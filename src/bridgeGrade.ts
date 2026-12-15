@@ -1,3 +1,4 @@
+import { latticeGround } from './lattice'
 import { riverGround } from './riverGrade'
 import { creekGround } from './creekSpans'
 import { firstLocal } from './firstPlan'
@@ -115,10 +116,7 @@ export function nearCreek(x: number, z: number) {
 }
 export function lowerGrade(x: number, z: number, bare: number) {
   bare = riverGround(x, z, bare)
-  if (x > -30 && x < -19 && z > 1570 && z < 1581) {
-    const r = Math.hypot(x + 24.76, z - 1575.21)
-    bare += (7.04 - bare) * Math.min(1, Math.max(0, (5 - r) / 3))
-  }
+  bare = latticeGround(x, z, bare)
   if (nearCreek(x, z)) bare = creekGround(x, z, bare)
   if (byFirst(x, z)) {
     bare = firstGround(x, z, bare)

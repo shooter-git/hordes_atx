@@ -18,14 +18,15 @@ import {
 } from 'postprocessing'
 import { Downtown, night, surfaces, asphalt, concrete, earth } from './downtown'
 import { Horde } from './horde'
-import { Effects, interior } from './effects'
+import { Effects } from './effects'
+import { RoomCache } from './roomCache'
 import { vehicle, cockpit } from './fleet'
 import { Hands, pickup } from './gear'
 import { Batch, hash } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
 import type { Player, Simulation, Sfx } from './sim'
-import { cfg, $ } from './input'
+import { cfg, $, mobile } from './input'
 
 const rad = Math.PI / 180
 // Local solar hour angle, latitude and approximate declination for Dec 13.
@@ -65,7 +66,7 @@ export class GameView {
   hands = new Hands()
   focus = new CameraFocus()
   props = new Map<string, T.Group>()
-  interiors = new Map<string, T.Mesh>()
+  private interiors = new RoomCache(this.scene)
   effects = new Effects()
   private background = new Background()
   private composer?: EffectComposer
@@ -133,7 +134,7 @@ export class GameView {
     r.info.autoReset = false
     this.resize()
     window.addEventListener('resize', () => this.resize())
-    this.ready = surfaces(r, this.city.world)
+    this.ready = surfaces(r, this.city.world, mobile)
   }
   resize() {
     const q = (this.quality = cfg.quality),
@@ -148,6 +149,7 @@ export class GameView {
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
     this.sun.castShadow = r.shadowMap.enabled = q >= 2
+    this.background.selectTargets(this.sun.castShadow, this.sun.shadow)
     // EffectComposer disables automatic clearing. Restore it before
     // returning to direct rendering, including the stationary frame cache.
     if (q < 2 && this.composer) {
@@ -250,17 +252,8 @@ export class GameView {
   }
   place(sim: Simulation, p: Player, dt: number) {
     for (const o of this.props.values()) o.visible = false
-    for (const o of this.interiors.values()) o.visible = false
     this.city.visible = !p.inside
-    if (p.inside) {
-      const a = sim.access.find((a) => a.id === p.inside)!
-      if (!this.interiors.has(a.id)) {
-        const room = interior(a)
-        this.interiors.set(a.id, room)
-        this.scene.add(room)
-      }
-      this.interiors.get(a.id)!.visible = true
-    }
+    const room = this.interiors.show(p.inside ? sim.access.find((a) => a.id === p.inside) : undefined)
     const prop = (id: string, make: () => T.Group) => {
       if (!this.props.has(id)) {
         const obj = make()
@@ -318,7 +311,6 @@ export class GameView {
       const o = prop(a.id + a.name, () => pickup(a.name))
       const stamp = a.inside || this.city.children.length
       if (o.userData.stamp !== stamp || o.position.x !== a.x || o.position.z !== a.z) {
-        const room = this.interiors.get(a.inside)
         room?.updateMatrixWorld(true)
         const surfaces = room ? [room] : this.surfacesAt(a.x, a.z)
         const yaw = (hash(a.id + a.name) % 360) * rad
@@ -339,6 +331,7 @@ export class GameView {
       this.cabin.rotation.set(-p.pitch, p.yaw - v.yaw, 0, 'XYZ')
       this.cabin.position.y = Math.sin(this.elapsed * 15) * Math.min(0.018, Math.abs(v.speed) * 0.0009)
     }
+    return room
   }
   private prepareScene() {
     if (this.city.visible) {
@@ -388,7 +381,8 @@ export class GameView {
     this.horde.visible = false
     this.contacts.visible = false
     this.effects.visible = false
-    for (const o of [...this.props.values(), ...this.interiors.values()]) o.visible = false
+    for (const o of this.props.values()) o.visible = false
+    this.interiors.show()
     this.city.visible = true
     this.city.stream(x, z, cfg.quality, true)
     this.light(hour)
@@ -432,13 +426,16 @@ export class GameView {
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
     this.light(sim.state.hours, !!p.inside)
-    this.place(sim, p, dt)
+    const room = this.place(sim, p, dt)
     const visible = this.prepareScene()
     this.horde.update(sim, p, this.quality, dt, visible, this.focus.kind ? this.focus.scale : 1)
     this.contacts.update(sim, p, this.props)
     this.hands.update(p, dt, events)
+    // A narrow viewport crops the foreground at a fixed vertical FOV.
+    // Pull the resting pose inward without stretching it or changing aim.
+    if (cam.aspect < 1) this.hands.position.x *= Math.max(0.6, Math.sqrt(cam.aspect))
     if (this.focus.concealed) this.hands.visible = false
-    this.effects.update(sim, p, cam, this.city, dt, events)
+    this.effects.update(sim, p, cam, this.city, dt, events, room)
     this.present(sim.state.hours)
   }
   stats() {

@@ -145,12 +145,14 @@ test('stationary street captures retain camera lights, exclude actors and expire
   let target: T.WebGLRenderTarget | null = null,
     width = 960
   const records: string[] = []
+  const targets = new Set<T.WebGLRenderTarget>()
   const renderer = {
     autoClear: true,
     extensions: { has: (name: string) => name === 'EXT_color_buffer_float' },
     getDrawingBufferSize: (v: T.Vector2) => v.set(width, 540),
     setRenderTarget: (image: T.WebGLRenderTarget | null) => {
       target = image
+      if (image) targets.add(image)
     },
     clear: () => {},
     render: (o: T.Object3D) => {
@@ -210,8 +212,35 @@ test('stationary street captures retain camera lights, exclude actors and expire
   width = 840
   assert.equal(draw(next, 2, 1), 'full')
   assert.equal(draw(next, 2, 1), 'street quad actors')
+  assert.equal(targets.size, 1)
+  const [image] = targets
+  let dropped = 0
+  image.addEventListener('dispose', () => dropped++)
+  const sun = new T.DirectionalLight()
+  cache.selectTargets(true, sun.shadow)
+  cache.selectTargets(true, sun.shadow)
+  assert.equal(dropped, 1)
+  cache.selectTargets(false, sun.shadow)
+  assert.equal(draw(next, 2, 1), 'full')
+  assert.equal(draw(next, 2, 1), 'street quad actors')
   eye.position.z += 0.1
   assert.equal(draw(next, 2, 1), 'full')
+})
+
+test('returning to direct rendering retires the shadow buffers once', () => {
+  const cache = new Background(),
+    shadow = new T.DirectionalLight().shadow
+  let releases = 0
+  shadow.map = new T.WebGLRenderTarget(2048, 2048, { depthTexture: new T.DepthTexture(2048, 2048) })
+  shadow.mapPass = new T.WebGLRenderTarget(2048, 2048)
+  for (const target of [shadow.map, shadow.mapPass]) target.addEventListener('dispose', () => releases++)
+  cache.selectTargets(true, shadow)
+  assert.equal(releases, 0)
+  cache.selectTargets(false, shadow)
+  cache.selectTargets(false, shadow)
+  assert.equal(shadow.map, null)
+  assert.equal(shadow.mapPass, null)
+  assert.equal(releases, 2)
 })
 
 // The 501 × 576 DEM has a partial column (20 cells) and row (23 cells).

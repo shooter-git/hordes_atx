@@ -1,0 +1,37 @@
+import * as T from 'three'
+
+// Keep a stable parent in the draw order. Prepare one section per stream
+// tick on approach. Teleports finish the group before making it visible.
+export class Scenery extends T.Group {
+  private pending?: Generator<void>
+  private ready = false
+  constructor(
+    private readonly assemble: (group: T.Group) => Generator<void>,
+    private margin: number
+  ) {
+    super()
+    this.visible = false
+  }
+
+  updateDistance(distance: number) {
+    const show = distance < 0
+    if (distance < this.margin && !this.ready) {
+      this.pending ??= this.assemble(this)
+      do {
+        this.ready = !!this.pending.next().done
+      } while (show && !this.ready)
+      if (this.ready) this.pending = undefined
+    } else if (distance > this.margin * 2 && (this.pending || this.ready)) {
+      this.pending?.return(undefined)
+      this.pending = undefined
+      this.ready = false
+      this.traverse((obj) => {
+        if (obj instanceof T.Mesh) obj.geometry.dispose()
+      })
+      this.clear()
+    }
+    const changed = this.visible !== show
+    this.visible = show
+    return changed
+  }
+}

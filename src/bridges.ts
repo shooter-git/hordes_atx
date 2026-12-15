@@ -1,4 +1,4 @@
-import {latticeClearance} from './lattice'
+import {byLattice,latticeClearance} from './lattice'
 import {byFirst} from './firstGrade'
 import {firstBridge} from './firstBridge'
 import {firstSurface} from './firstStreet'
@@ -102,15 +102,16 @@ function boardwalk(group:T.Group,r:Road){
   add(group,b,r.name!)
 }
 
-export function bridges(world:World,asphalt:T.Material,grade:(x:number,z:number)=>number):T.Group {
-  const group=new T.Group()
+export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:number,z:number)=>number) {
   railway(group)
+  yield
   if(world.roads.some(isFirst)){
     const deck=new Batch(),lights=new Batch(),paving=new Batch()
     firstSurface(paving,deck,world,grade)
     firstBridge(deck,lights)
     add(group,deck,'Drake Bridge')
     group.add(lights.mesh(lit),paving.mesh(asphalt))
+    yield
   }
   for(const p of riverPlans){
     if(!world.roads.some(r=>riverFor(r)===p))continue
@@ -119,28 +120,36 @@ export function bridges(world:World,asphalt:T.Material,grade:(x:number,z:number)
     riverBridge(deck,lights,p)
     add(group,deck,p.id==='lamar'?'Lamar Boulevard Bridge':'Congress Avenue Bridge')
     group.add(lights.mesh(lit),paving.mesh(asphalt))
+    yield
   }
-  for(const road of world.roads)if(road.bridge&&road.name==='Boardwalk Trail')boardwalk(group,road)
+  for(const road of world.roads)if(road.bridge&&road.name==='Boardwalk Trail'){
+    boardwalk(group,road)
+    yield
+  }
   if(world.roads.some(r=>r.name==='Pfluger Bridge')){
     const deck=new Batch(),lights=new Batch()
     pflugerBridge(deck,lights,pfluger)
     add(group,deck,'Pfluger Bridge')
     group.add(lights.mesh(lit))
+    yield
   }
   const t=world.terrain
   const ground=(x:number,z:number)=>{
-    if(byFirst(x,z)||byRiver(x,z))return grade(x,z)
+    if(byFirst(x,z)||byRiver(x,z)||byLattice(x,z))return grade(x,z)
     const a=(x-t.x)/t.step,b=(z-t.z)/t.step
     const j=Math.floor(b)*t.cols+Math.floor(a)
     const y=(i:number)=>t.heights[i]*(1-a%1)+t.heights[i+1]*(a%1)
     return y(j)*(1-b%1)+y(j+t.cols)*(b%1)
   }
   group.add(embankment(world,ground))
+  yield
   add(group,parkingLines(world,ground),'West Fifth and south bank parking')
+  yield
   const waterfront=new Batch()
   docks(waterfront)
   confluence(waterfront,ground)
   add(group,waterfront,'Rowing docks and Confluence walk')
+  yield
   group.add(grove(parking.planting as Point[],ground))
   const cells=new Map<number,Point[]>()
   const paths={...world,roads:Object.values(landings.walks).map(p=>({p,w:5.8}))}
@@ -158,5 +167,4 @@ export function bridges(world:World,asphalt:T.Material,grade:(x:number,z:number)
     cells.get(key)!.push(p)
   }
   for(const points of cells.values())group.add(grove(points,ground,true))
-  return group
 }

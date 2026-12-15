@@ -10,7 +10,8 @@ async function controls(t: TestContext) {
     setPointerCapture() {},
     getBoundingClientRect: () => ({ left: 0, top: 0 }),
     onpointerdown: (_event: { pointerId: number; clientX: number; clientY: number }) => {},
-    onlostpointercapture: () => {},
+    hasPointerCapture: () => true,
+    onpointermove: (_event: { pointerId: number; clientX: number; clientY: number }) => {},
   }
   const elements: Record<string, unknown> = {
     '#world': new EventTarget(),
@@ -58,17 +59,24 @@ async function controls(t: TestContext) {
     input.zoomStep = 0
     return step
   }
-  function tapAim() {
+  function press(action: string, pointerId = 4) {
     win.dispatchEvent(new Event('touchstart'))
     const surface = elements['#touch'] as HTMLElement
     surface.onpointerdown?.({
-      target: { dataset: { action: 'aim' }, setPointerCapture() {} },
+      target: { dataset: { action }, setPointerCapture() {} },
       pointerType: 'touch',
-      pointerId: 4,
+      pointerId,
       preventDefault() {},
     } as unknown as PointerEvent)
   }
-  return { p, input, key, stick, cfg, wheel, tapAim }
+  function release(pointerId: number, type = 'pointerup') {
+    win.dispatchEvent(Object.assign(new Event(type), { pointerId }))
+  }
+  function tapAim() {
+    press('aim')
+    release(4)
+  }
+  return { p, input, key, stick, cfg, wheel, tapAim, press, release, win, doc }
 }
 
 test('explicit number bindings override quick slots and unbound digits still select gear', async (t) => {
@@ -125,7 +133,7 @@ test('held movement survives lobby, roof and vehicle transitions until release',
 })
 
 test('an unmoved touch stick keeps working across a door but clears on release or pause', async (t) => {
-  const { input, p, stick } = await controls(t)
+  const { input, p, stick, release } = await controls(t)
   const press = () => stick.onpointerdown({ pointerId: 3, clientX: 73, clientY: 13 })
   press()
   assert.equal(input.command(p).forward, 1)
@@ -134,7 +142,7 @@ test('an unmoved touch stick keeps working across a door but clears on release o
   assert.equal(crossed.forward, 1)
   assert.equal(crossed.right, 0.5)
   assert.equal(crossed.sprint, true)
-  stick.onlostpointercapture()
+  release(3, 'lostpointercapture')
   assert.equal(input.command(p).forward, 0)
   press()
   input.reset(p)
@@ -144,7 +152,10 @@ test('an unmoved touch stick keeps working across a door but clears on release o
 test('a continuous wheel gesture keeps stepping zoom and resumes gear changes on release', async (t) => {
   const { input, p, wheel } = await controls(t)
   input.canZoom = true
-  assert.deepEqual([0, 80, 160, 240, 320].map((time) => wheel(time, -5)), [1, 0, 1, 0, 1])
+  assert.deepEqual(
+    [0, 80, 160, 240, 320].map((time) => wheel(time, -5)),
+    [1, 0, 1, 0, 1]
+  )
   assert.equal(wheel(500, 5), -1)
   assert.equal(input.command(p).cycle, undefined)
   input.canZoom = false
@@ -165,4 +176,56 @@ test('Shift plus Equal can adjust touch zoom without cancelling the toggle', asy
   assert.equal(input.zoomStep, 1)
   tapAim()
   assert.equal(input.command(p).aim, false)
+})
+
+test('interrupted touches drop queued taps and release only the owning pointer', async (t) => {
+  const { input, p, stick, press, release } = await controls(t)
+  const move = { pointerId: 3, clientX: 73, clientY: 13 }
+  stick.onpointerdown(move)
+  press('jump', 4)
+  press('use', 5)
+  release(4, 'pointercancel')
+  release(5)
+  release(5, 'lostpointercapture')
+  const command = input.command(p)
+  assert.equal(command.jump, undefined)
+  assert.equal(command.brake, false)
+  assert.equal(command.use, true)
+  assert.equal(command.forward, 1)
+  assert.equal(input.command(p).use, undefined)
+  release(3, 'pointercancel')
+  stick.onpointermove(move)
+  assert.equal(input.command(p).forward, 0)
+  press('cycle', 7)
+  release(7, 'lostpointercapture')
+  assert.equal(input.command(p).cycle, 1)
+  for (const event of ['pointercancel', 'lostpointercapture']) {
+    press('reload', 6)
+    assert.ok(input.command(p).reload)
+    release(6, event)
+    assert.equal(input.command(p).reload, false)
+  }
+})
+
+test('rotation, blur and hiding the document cancel pending input before the next frame', async (t) => {
+  const { input, p, stick, press, win, doc, tapAim } = await controls(t)
+  for (const event of ['orientationchange', 'blur', 'visibilitychange']) {
+    const move = { pointerId: 2, clientX: 93, clientY: 53 }
+    stick.onpointerdown(move)
+    tapAim()
+    press('use', 7)
+    press('cycle', 8)
+    input.canZoom = true
+    win.dispatchEvent(Object.assign(new Event('wheel'), { deltaY: -1 }))
+    assert.equal(input.zoomStep, 1)
+    if (event === 'visibilitychange') Object.assign(doc, { hidden: true }).dispatchEvent(new Event(event))
+    else win.dispatchEvent(new Event(event))
+    stick.onpointermove(move)
+    const c = input.command(p)
+    assert.equal(c.right, 0)
+    assert.equal(c.cycle, undefined)
+    assert.equal(c.use, undefined)
+    assert.equal(c.aim, false)
+    assert.equal(input.zoomStep, 0)
+  }
 })

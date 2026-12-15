@@ -5,6 +5,16 @@ Public development starts with the verified South First build. The earlier commi
 
 The initial development snapshot passed 282 Node tests, eight local Chromium cases, lint, type checking, transfer and privacy checks. Accelerated command, keyboard and mouse, touch and gamepad runs held the city clear for 24 game hours. The device and current-city accuracy goals are still open.
 
+## Home Screen and memory, version 0.2.0
+
+- The [player guide](README.md) now links directly to the game. The main menu shows the package version and offers installation on phones. Installed launches request a verified offline copy after the starting scene loads. Current sessions stay on their active release while an update downloads.
+- The [Node scene test](bench/scene-memory.mjs) measures buffers and retained JavaScript independently of a renderer. At the runner start, Low geometry fell from 140 MB to 78 MB after compacting static attributes and deferring distant scenery. The first Medium to Low return retained 78 MB of geometry instead of 212 MB.
+- The [phone tour](bench/phone.mjs) compared the previous public build with the streaming candidate in Chromium 156 with software rendering at 844 × 390, DPR 2. The sampled main JavaScript isolate including backing storage peaked at 788 MB before and 463 MB after. Retained memory after garbage collection fell from 331 MB to 221 MB. The separate WebGL allocation estimate peaked at 215 MB after the changes. Transfers through the first submitted frame measured 17.75 MB. The tour restores player health to avoid a premature ending. None of these samples measures physical phone RAM or certifies mobile frame rates.
+- In the local WPE WebKit portrait probe, the first completed frame after starting took 111 seconds on the previous build and 7.4 seconds with trilinear filtering on touch terrain. WebKit completed the map, waypoint, save and resume checks across 11 layouts. Extra main menu checks with saved progress cover nine sizes and simulated system margins.
+- Updated all six upper Waller Creek path connections and the East Fourth bikeway. See [crossing evidence](docs/river-bridges.md).
+
+Local release checks passed lint, types, 317 Node tests and the asset budget (22.74 MB compressed). Chromium accepted the manifest under a nested site path in a temporary profile. The worker cached all 160 runtime files, 36,324,276 bytes. With the preview server shut down and browser networking disabled, the cached app moved 14.49 m under touch input. WPE WebKit separately relaunched offline, set a waypoint, saved and resumed. Display mode and prompt outcomes were simulated. No app was installed on a physical device.
+
 ## Mobile and river crossings
 
 The public build loaded from the Pages subdirectory in Chromium on desktop and in phone emulation. The first hosted Low frame check missed its 450 ms limit. The follow-up changes initialize frame averaging with real samples and react sooner to sustained slow frames. The time limit stays unchanged.

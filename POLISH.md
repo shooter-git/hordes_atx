@@ -487,3 +487,9 @@ Still open. Review current materials and the parking islands, limited paint visi
 The old north trail climbed into the Guadalupe and Lavaca fork. The south side used a flat 8.5 m deck. Independent tests now cover both crossings, car and kayak travel, a reload below traffic, and all eight stair flights. Lateral checks caught rail gaps and older saves inside piers. The regressions now pass. Early High images also exposed lifted shoreline geometry, a tree crossing the west rail and grass protruding through the north abutment. Those areas now share corrected terrain and clearance checks.
 
 Open items include underpass material detail, pier spacing, transitions to the surrounding streets, contemporary tree coverage, the precise upstream camera pose and the missing present-day comparison. The 2016 photograph cannot confirm later changes. Citywide day and night review and device profiling remain open.
+
+## Mobile installation review
+
+- Corrected the hidden phone version, the short landscape menu overlapping the home gesture area with a save present, and releases of interrupted touch gestures. The portrait foreground now stays farther inside the frame.
+- Rechecked the project path, decoded launcher icons and simulated cutouts. Keep installation from a physical Safari share sheet and an Android launcher, system interruption and resume, offline relaunch, and device thermal tests open.
+- The six creek landings now have closed slab ends and graded banks. Separate clearance checks found pavement above the lip near North and Corgan. The revised trail surfaces tuck below the deck. Keep exact 2026 materials and bank elevations open pending additional measurements.

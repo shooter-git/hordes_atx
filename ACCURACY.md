@@ -1,5 +1,7 @@
 # Austin map accuracy
 
+The [Waller Creek notes](docs/river-bridges.md#waller-creek-approaches) distinguish fitted grades and path clearances from surveyed building geometry. The East Fourth service-scale facade is inferred.
+
 ## Extent and evidence
 
 The play boundary follows 24th Street to the north, the I-35 corridor to the east, Riverside Drive and Barton Springs Road with a South Congress extension through Monroe Street to the south and Lamar Boulevard to the west. The street envelope is approximate. It includes the University of Texas Main Building, Capitol, Bullock Museum, the county complex, Congress Avenue, East Sixth, Rainey, Republic Square and Seaholm. The southern trails include the boardwalk as far east as the edge of the map. The [City street layer](https://maps.austintexas.gov/gis/rest/Shared/Property/MapServer/1), [urban trails](https://maps.austintexas.gov/gis/rest/Shared/Transportation_1/MapServer/5) and [lake outlines](https://maps.austintexas.gov/gis/rest/Shared/Environmental_1/MapServer/6) supply positions. The Capitol and UT grounds still need a path-by-path audit. Central Library and Seaholm use the general massing system.

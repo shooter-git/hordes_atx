@@ -18,6 +18,24 @@ export function hash(s: string) {
   for (const c of s) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0
   return h >>> 0
 }
+// Vertex colors are already linear. Eight bits would erase dark sRGB shades.
+// A single HDR, negative or very dim channel keeps the whole attribute in floats.
+function staticColors(rgb: number[]) {
+  const data = new Uint16Array(rgb.length)
+  for (let i = 0; i < rgb.length; i++) {
+    const c = rgb[i]
+    if (c !== 0 && !(c >= 1 / 65535 && c <= 1)) return new T.Float32BufferAttribute(rgb, 3)
+    data[i] = Math.round(c * 65535)
+  }
+  return new T.BufferAttribute(data, 3, true)
+}
+
+function staticNormals(src: ArrayLike<number>) {
+  const data = new Int16Array(src.length)
+  for (let i = 0; i < src.length; i++) data[i] = Math.round(src[i] * 32767)
+  return new T.BufferAttribute(data, 3, true)
+}
+
 export class Batch {
   pos: number[] = []
   rgb: number[] = []
@@ -107,18 +125,31 @@ export class Batch {
     if (!cylinders.has(n)) cylinders.set(n, new T.CylinderGeometry(1, 1, 1, n))
     this.add(cylinders.get(n)!, c, x, y, z, r, h, r, rx, 0, rz)
   }
-  geo() {
+  geo(material?: T.Material) {
+    // Direct geo() callers edit raw arrays for morph targets. Subclasses may
+    // slice attributes into separate moving parts or override vertex normals.
+    const compact = material !== undefined && this.constructor === Batch
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(this.pos, 3))
-    g.setAttribute('color', new T.Float32BufferAttribute(this.rgb, 3))
-    g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
+    g.setAttribute('color', compact ? staticColors(this.rgb) : new T.Float32BufferAttribute(this.rgb, 3))
+    // Other materials, including clones, can use UVs for shader tags and CPU
+    // picking even when they have no texture assigned at construction time.
+    if (
+      !compact ||
+      (material !== paint && material !== lit) ||
+      material.onBeforeCompile !== T.Material.prototype.onBeforeCompile ||
+      Object.values(material).some((value) => value?.isTexture)
+    )
+      g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
     g.setIndex(this.idx)
+    // Accumulate area-weighted faces in floats before reducing to unit vectors.
     g.computeVertexNormals()
+    if (compact) g.setAttribute('normal', staticNormals(g.attributes.normal.array))
     g.computeBoundingSphere()
     return g
   }
   mesh(mat: T.Material = paint) {
-    const m = new T.Mesh(this.geo(), mat)
+    const m = new T.Mesh(this.geo(mat), mat)
     m.castShadow = m.receiveShadow = true
     return m
   }

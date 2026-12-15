@@ -1,4 +1,6 @@
-import {latticeClearance,replacesLattice} from './lattice'
+import { Scenery } from './scenery'
+import { bikewayBuilding, bikewayExterior } from './bikeway'
+import {crossesLanding,latticePaving,latticeClearance,replacesLattice} from './lattice'
 import {riverDisplay} from './riverSurface'
 import {riverFor} from './riverPlan'
 import {creekCrossings,onCreekRoad,isCreekSpan,onCreekSpan} from './creekSpans'
@@ -224,6 +226,7 @@ type Cell = {
   group?: T.Group
   details?: T.Group
   high: boolean
+  builtQuality: number
 }
 const size = 240
 function grid(w: World, x: number, z: number) {
@@ -245,7 +248,7 @@ const asphalt = new T.MeshStandardMaterial({
   polygonOffsetUnits: -1,
 })
 const earth = new T.MeshStandardMaterial({ color: 0xaaa18a, side: T.DoubleSide, roughness: 1 })
-export function surfaces(renderer: T.WebGLRenderer, world: World) {
+export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false) {
   lampAtlas.value = pools(world)
   baked(earth, asphalt)
   baked(asphalt)
@@ -277,7 +280,8 @@ export function surfaces(renderer: T.WebGLRenderer, world: World) {
           .loadAsync(import.meta.env.BASE_URL + 'surfaces/' + name + '_' + type + '.ktx2')
           .then((t) => {
             t.wrapS = t.wrapT = T.RepeatWrapping
-            t.anisotropy = 4
+            // Keep ordinary trilinear mip filtering on touch devices.
+            if (!mobile) t.anisotropy = 4
             if (type === 'diff') {
               t.colorSpace = T.SRGBColorSpace
               m.map = t
@@ -399,6 +403,13 @@ function dispose(group: T.Group) {
   })
   group.removeFromParent()
 }
+// Keep the BVH lazy, without retaining a cell's temporary wall, street
+// and decoration arrays through the builder's lexical scope.
+function castFacade(this: T.Mesh, ray: T.Raycaster, hits: T.Intersection[]) {
+  if (!this.geometry.boundsTree) this.geometry.boundsTree = new MeshBVH(this.geometry)
+  acceleratedRaycast.call(this, ray, hits)
+}
+
 export class Downtown extends T.Group {
   cells = new Map<number, Cell>()
   world: World
@@ -406,8 +417,9 @@ export class Downtown extends T.Group {
   rooms: Access[]
   dome = new T.PointLight(0xffc589, 0, 155, 1.7)
   water: ReturnType<typeof lake>
-  spans: T.Group
-  gardens: T.Group
+  spans: Scenery
+  gardens: Scenery
+  private previousQuality = -1
   land: T.Group
   bands: TerrainBands
   collision: T.Mesh[] = []
@@ -441,6 +453,7 @@ export class Downtown extends T.Group {
           trees: [],
           planted: [],
           high: false,
+          builtQuality: -1,
         })
       return this.cells.get(i)!
     }
@@ -503,10 +516,14 @@ export class Downtown extends T.Group {
         )
     }
     this.water = lake(w.water, night)
-    this.gardens = grounds(this.ground)
+    const ground = this.ground
+    this.gardens = new Scenery(function* (group) {
+      group.add(grounds(ground))
+      yield
+    }, 50)
     this.dome.position.set(-48, this.ground(-33, 2) + 68, 45)
     this.add(this.dome, this.outskirts)
-    this.spans = bridges(w,asphalt,this.ground)
+    this.spans = new Scenery((group) => bridges(group, w, asphalt, ground), 140)
     this.add(this.water.mirror, this.gardens, this.spans)
     // Creek crossings extend far north of the lake streaming boundary.
     // Give each its own bounding sphere and keep it outside the lake group.
@@ -534,9 +551,14 @@ export class Downtown extends T.Group {
       this.works.visible =
         !this.hideWorks &&
         Math.hypot(this.works.position.x - x, this.works.position.z - z) < [470, 720, 1010, 1370][quality]
-    this.spans.visible = z > (quality > 1 ? -150 : 660) || Math.abs(x) > 1200
+    const bank = Math.min((quality > 1 ? -150 : 660) - z, 1200 - Math.abs(x))
+    const park = Math.max(Math.abs(x) - 630, z - (quality ? 400 : 280), -1670 - z)
+    if (this.spans.updateDistance(bank)) this.revision++
+    if (this.gardens.updateDistance(park)) this.revision++
     this.water.select(x, z, quality)
-    this.gardens.visible = Math.abs(x) < 630 && z < (quality ? 400 : 280) && z > -1670
+    const far = [1370, 1870, 3540, 4440][quality]
+    const downgrade = quality < this.previousQuality
+    this.previousQuality = quality
     const range = [440, 870, 1430, 2020][quality],
       detail = [175, 335, 440, 580][quality]
     for (const c of this.cells.values()) c.distance = c.extent.distance(x, z)
@@ -545,43 +567,46 @@ export class Downtown extends T.Group {
       const distance = d(c),
         near = distance < range,
         high = distance < detail
-      if (
-        !c.group &&
-        (near ||
-          c.buildings.some(
-            (b) =>
-              b.landmark ||
-              b.h >= (quality ? 30 : 70) ||
-              isHall(b.id) ||
-              b.id === stacks ||
-              houses.has(b.id) ||
-              b.id === dobieGarage ||
-              b.id === catholicCenter ||
-              b.id === churchId
-          )) &&
-        (immediate || n < 3)
-      ) {
-        c.group = this.build(c, near)
-        c.high = near
-        this.add(c.group)
-        n++
-      } else if (c.group && near && !c.high && (immediate || n < 3)) {
-        dispose(c.group)
-        c.group = this.build(c, true)
-        c.high = true
-        this.add(c.group)
-        n++
-      } else if (c.group && distance > range + 350 && c.high) {
-        this.revision++
+      // Release cells that cannot contribute to this preset. On a quality
+      // drop, skip the usual movement buffer around each detailed ring.
+      if (c.group && distance > far + 160) {
         dispose(c.group)
         c.group = undefined
         c.high = false
+        this.revision++
+      }
+      const reduce = c.high && distance > range + (quality < c.builtQuality ? 0 : quality ? 350 : 135)
+      if ((!c.group || reduce || (near && !c.high)) && (immediate || n < 3)) {
+        const needed = near || (distance < far + 80 && c.buildings.some(
+          (b) =>
+            b.landmark ||
+            b.h >= (quality ? 30 : 70) ||
+            isHall(b.id) ||
+            b.id === stacks ||
+            houses.has(b.id) ||
+            b.id === dobieGarage ||
+            b.id === catholicCenter ||
+            b.id === churchId
+        ))
+        if (c.group) {
+          dispose(c.group)
+          c.group = undefined
+          c.high = false
+          this.revision++
+        }
+        if (needed) {
+          c.group = this.build(c, near)
+          c.high = near
+          c.builtQuality = quality
+          this.add(c.group)
+          n++
+        }
       }
       if (!c.details && high && (immediate || n < 3)) {
         c.details = this.detail(c)
         this.add(c.details)
         n++
-      } else if (c.details && distance > detail + 120) {
+      } else if (c.details && distance > detail + (downgrade ? 0 : 120)) {
         this.revision++
         dispose(c.details)
         c.details = undefined
@@ -593,7 +618,7 @@ export class Downtown extends T.Group {
     // Fade the farthest geometry into the atmosphere before its supporting
     // terrain ends. Keep nearby detail and collision data independent.
     for (const c of this.cells.values())
-      if (c.group) c.group.visible = d(c) < [1370, 1870, 3540, 4440][quality]
+      if (c.group) c.group.visible = d(c) < far
     for (const c of this.cells.values())
       if (c.group && d(c) < 420)
         for (const o of c.group.children)
@@ -657,6 +682,10 @@ export class Downtown extends T.Group {
         x = (Math.min(...xs) + Math.max(...xs)) / 2,
         z = (Math.min(...zs) + Math.max(...zs)) / 2
       const y = this.ground(x, z)
+      if (b.id === bikewayBuilding) {
+        bikewayExterior(mat, b, y)
+        continue
+      }
       if (b.id === stacks) {
         archive(b, mat, near)
         librarySite(mat, this.ground, near, lighting)
@@ -910,12 +939,7 @@ export class Downtown extends T.Group {
     if (walls.pos.length) {
       const m = walls.mesh(facade)
       m.geometry.setAttribute('parcel', new T.Float32BufferAttribute(parcels, 2))
-      if (near) {
-        m.raycast = function (ray, hits) {
-          if (!m.geometry.boundsTree) m.geometry.boundsTree = new MeshBVH(m.geometry)
-          acceleratedRaycast.call(m, ray, hits)
-        }
-      }
+      if (near) m.raycast = castFacade
       g.add(m)
     }
     if (skyline.pos.length) {
@@ -939,17 +963,15 @@ export class Downtown extends T.Group {
       const u = (X - x) / len,
         v = (Z - z) / len,
         bank = r.foot && r.bridge===undefined && (byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
-        n = Math.ceil(len / (bank ? .7 : r.foot ? 2.8 : 4)),
+        landing = !water && r.foot && r.bridge === undefined && crossesLanding(x,z,u,v,len),
+        n = Math.ceil(len / (landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
         step = len / n,
         angle = Math.atan2(u, v)
       const pt = (a: number, b: number, offset = 0): V => {
         const dx = x + u * a + v * b,
           dz = z + v * a - u * b
-        return [
-          dx,
-          (r.bridge ?? this.ground(dx, dz)) + (water ? 0.035 : r.foot ? 0.038 : 0.073) + offset,
-          dz,
-        ]
+        const h = (r.bridge ?? this.ground(dx, dz)) + (water ? 0.035 : r.foot ? 0.038 : 0.073) + offset
+        return [dx, landing ? latticePaving(dx, dz, h) : h, dz]
       }
       const bounds = mark && !r.foot && !customPaint && w >= 3 ? approaches(this.world, r, i) : undefined
       const stripeStart = bounds?.from ?? 0
@@ -968,7 +990,7 @@ export class Downtown extends T.Group {
           const h = this.ground(xx, zz) + (water ? 0.035 : main ? 0.073 : 0.038)
           batch.vertex(
             xx,
-            h,
+            landing ? latticePaving(xx, zz, h) : h,
             zz,
             water ? 0x517477 : main ? 0xededef : 0xb2aa97,
             xx / 6,
@@ -1013,7 +1035,7 @@ export class Downtown extends T.Group {
             mz = z + v * mid
           if (!lowerTrail(mx, mz) && inLane(this.world, mx, mz, r)) continue
         }
-        const strips = main ? Math.ceil(w / 4.5) : 1
+        const strips = main ? Math.ceil(w / 4.5) : landing ? Math.ceil(w / 0.4) : 1
         for (let m = -strips; m < strips; m++)
           strip(
             main ? paving : extra,
