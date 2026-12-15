@@ -2,6 +2,19 @@
 
 This ledger distinguishes measured checks from pending review. A green CI run only covers executable gates.
 
+## Signals and street lighting
+
+- The solid red signal lenses now alternate with unlit red glass. An early build rendered bright orange under filmic tone mapping. Lowered the emissive intensity and removed most of the green. Verified both phases in daylight and at night, with the same phase restored after loading. Check long play on a physical phone and the stationary background cache during a real campaign.
+- The curb interpolation initially left eight signal shafts outside the revised sidewalk bake. Regenerated the paving and checked the supports again. The midblock lamp west of Lavaca near Second now stands in the wider recess.
+- The [eight-block check](docs/side-streets.md) identifies directional differences on both axes. Ground walls, upper projections, active construction, sign placement and the current state of trees remain open.
+
+## César Chávez to Fifth on the two outer strips
+
+- The north curb of East Third reached three earlier trunk centers. Refit the wells clear of the cycle approach. Clear the Whitley garage, the San Jacinto entries, the hotel court opening on West César Chávez and the narrow south walk along East Fourth of lamp bases. The independent fixture scan found no driveway core overlap.
+- The 301 Brazos lower southeast corner stopped short of the surveyed sidewalk. Extending the base and garage by 1.27 m reduced uncovered roof samples from seven to one. The easternmost 2023 aerial trace at u196.64 still differs from the façade returns around u193.11. The wide service opening and higher setback stay open.
+- Current elevations and storefront details need photo review. Verify the remaining narrow sidewalk opposite the Lavaca apartments, the outlet by the garage on San Jacinto and the separation between the transit shelters and adjacent façades. The Fourth Street marker and cabinet need a close camera check.
+- Keep the 2017 comparison separate for the Hanover and 300 Colorado towers and the active Fifth Street construction site. The earlier structures occupied those lots during the flight. The small utility building and pub lack enough classified roof samples.
+
 ## The lake approach, 0.2.12
 
 - Removed a 1.5 m sidewalk remnant over the 3.5 m trail and corrected downward pavement normals. Reduced self-shadow bands on mobile. The landing, fork and connecting path cleared 32,225 samples after trimming.

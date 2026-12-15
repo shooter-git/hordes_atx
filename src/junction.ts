@@ -170,9 +170,13 @@ export function approaches(w: World, road: Road, i: number) {
     const paths = pavement.get(w) ?? registerPedestrians(w)
     const options=clearance(a)>clearance(b)?[a,b]:[b,a]
     if(crossStreet(road)) options.push(edge+sign*1.35,edge+sign*3.35,edge+sign*4.35)
+    // Both usual offsets land in the San Jacinto return or the
+    // crossing walk. Keep signal 150 and seat the mast further inland.
+    const jacinto = sign===-1 && road.name==='E CESAR CHAVEZ ST' && x===-309.2
+    if(jacinto)options.push(edge-5.24)
     for (const post of options) {
       if (clearance(post) < 0.94) continue
-      const nominal = -sign * (half + 0.22)
+      const nominal = -sign * (half + (jacinto ? .72 : crossStreet(road)>=16 ? .43 : .22))
       const side = fittedRoad(road)?.offset(post,nominal)??nominal
       const px = x + u * post + v * side,
         pz = z + v * post - u * side
@@ -223,10 +227,11 @@ export function mast(
       const pos = b + sign * (1 - k) * 0.413
       const base = lights.pos.length / 3
       // Faces point back into the junction. Discs share a flat backplate.
-      const tint = k === 0 ? 0xff3518 : k === 1 ? 0x3a3424 : 0x1b342c
+      // A negative V marks a flashing lens in the existing lighting batch.
+      const tint = k === 0 ? 0xff0905 : k === 1 ? 0x3a3424 : 0x1b342c
       for (let j = 0; j < 10; j++) {
         const t = (Math.PI * j) / 5
-        lights.vertex(...at(pos + 0.151 * Math.cos(t), 5.96 + 0.151 * Math.sin(t), -sign * 0.159), tint)
+        lights.vertex(...at(pos + 0.151 * Math.cos(t), 5.96 + 0.151 * Math.sin(t), -sign * 0.159), tint, 0, k === 0 ? -1 : 0)
       }
       for (let j = 1; j < 9; j++) lights.idx.push(base, base + j, base + j + 1)
       // Exchange the twelve triangles of the solid visor for a cutaway

@@ -1,3 +1,5 @@
+import {lavacaFixtures,lavacaCanopy} from '../src/lavacaEastPlan'
+import {sideCanopy} from '../src/sideWalk'
 import { gatewayCanopy } from '../src/gatewayWalk'
 import { secondCanopy } from '../src/secondWalk'
 import { readFileSync } from 'node:fs'
@@ -64,16 +66,16 @@ test('Surveyed garden crowns and mapped trees are clear of traffic and the green
   assert.ok(group.trees.length > 800)
   assert.equal(
     group.trees.filter((t) => t.length === 5).length,
-    17 + secondCanopy.length + gatewayCanopy.length
+    17 + sideCanopy.length + lavacaCanopy.length + secondCanopy.length + gatewayCanopy.length
   )
   assert.equal(secondCanopy.length, 29)
   const beds = firstRampObstacles('622486').filter((b) => b.id.startsWith('first-ramp-planter-'))
   for (const tree of group.trees) {
     const [x, z] = tree
-    const planted = gatewayCanopy.some((t) => t === tree)
+    const planted = gatewayCanopy.some((t) => t === tree) || lavacaCanopy.some(t=>t===tree)
     if (planted)
       assert.ok(
-        beds.some((b) => within(x, z, b.p)),
+        [...beds,...lavacaFixtures('624210')].some((b) => within(x, z, b.p)),
         [x, z].join()
       )
     assert.ok(!inLane(display, x, z) && !city.wet(x, z), [x, z].join())
@@ -85,7 +87,7 @@ test('Surveyed garden crowns and mapped trees are clear of traffic and the green
 
 test('Capital Metro inventory fits the mapped curb and keeps both sidewalk routes open', () => {
   const sites = group.fixtures.filter((item) => item.kind === 'stop' || item.kind === 'shelter')
-  assert.equal(sites.length, 6)
+  assert.equal(sites.length, 15)
   assert.ok(display.sidewalks?.length)
   // The lane check includes 0.24 m on either side, giving a full 1.8 m path.
   const route = { ...display, roads: display.sidewalks.map((r) => ({ ...r, foot: false, w: 1.32 })) }

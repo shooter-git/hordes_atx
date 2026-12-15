@@ -19,6 +19,8 @@ Single-player · First-person survival · Free to play · No account required
 3. **Watch the wave count.** Infected follow noise. Nine waves can bring them back through the creeks, drains, lakeshore and underpasses. The gaps between waves get shorter at night.
 4. **Hold the whole city.** A clear district is progress. The 24-hour streak starts when the citywide count hits zero.
 
+**Watch the traffic lights.** Red signals flash once a second until 10 AM on day two. When the grid goes down, streetlights, shop windows and the Capitol go dark. Your headlamp still works. Saving and resuming preserves the outage.
+
 > **Playing tonight?** Choose **Settings → Game clock → 30×**. Each game hour takes two real minutes, so the final hold takes 48 minutes. At the default 2× it takes 12 hours. Pausing stops the clock.
 
 ## Controls

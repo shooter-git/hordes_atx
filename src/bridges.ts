@@ -1,3 +1,4 @@
+import {cityLamps} from './signArt'
 import {byLattice,latticeClearance} from './lattice'
 import {byFirst} from './firstGrade'
 import {firstBridge} from './firstBridge'
@@ -17,7 +18,7 @@ import {landings} from './landingPlan'
 import {within} from './city'
 import {embankment} from './banks'
 import * as T from 'three'
-import {Batch,random,type V,lit} from './mesh'
+import {Batch,random,type V} from './mesh'
 import type {World,Point,Road} from './world'
 import shore from './data/lakeside.json'
 import {grove} from './trees'
@@ -110,7 +111,7 @@ export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:n
     firstSurface(paving,deck,world,grade)
     firstBridge(deck,lights)
     add(group,deck,'Drake Bridge')
-    group.add(lights.mesh(lit),paving.mesh(asphalt))
+    group.add(lights.mesh(cityLamps),paving.mesh(asphalt))
     yield
   }
   for(const p of riverPlans){
@@ -119,7 +120,7 @@ export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:n
     riverSurface(paving,deck,p,grade)
     riverBridge(deck,lights,p)
     add(group,deck,p.id==='lamar'?'Lamar Boulevard Bridge':'Congress Avenue Bridge')
-    group.add(lights.mesh(lit),paving.mesh(asphalt))
+    group.add(lights.mesh(cityLamps),paving.mesh(asphalt))
     yield
   }
   for(const road of world.roads)if(road.bridge&&road.name==='Boardwalk Trail'){
@@ -130,7 +131,7 @@ export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:n
     const deck=new Batch(),lights=new Batch()
     pflugerBridge(deck,lights,pfluger)
     add(group,deck,'Pfluger Bridge')
-    group.add(lights.mesh(lit))
+    group.add(lights.mesh(cityLamps))
     yield
   }
   const t=world.terrain

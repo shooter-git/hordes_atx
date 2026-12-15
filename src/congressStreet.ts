@@ -261,12 +261,15 @@ export function avenuePaving(r: Road, g: Batch, ground: Ground, world: World) {
 // Flush metal grates surround the individual mapped trunks. Fit their
 // vertices to the local grade rather than flattening a slope at the tree.
 export function treeGrate(g: Batch, x: number, z: number, ground: Ground, world: World) {
-  if (x < -570 || x > -78 || z < 199 || z > 1303) return
+  if (x < -695 || x > -42 || z < 199 || z > 1360) return
   const east = 0.95354,
     south = 0.30125
   const u = x * east + z * south,
     v = z * east - x * south
-  if (v < 578) {
+  const side = ((u> -276&&u< -177)||(u>100&&u<201))&&v>897&&v<1320
+  if(side){
+    if(u> -240 &&u< -213&&v>1298&&v<1313)return
+  } else if (v < 578) {
     const offset = Math.abs(u + 33.05)
     if (v < 246 || offset < 10.8 || offset > 17.15) return
   } else if (v>=1224&&v<1318){

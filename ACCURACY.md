@@ -22,7 +22,7 @@ The [2017 USGS surface check](docs/campus-survey.csv) measures 94,389 paired roo
 
 ## Downtown tower sections and construction
 
-The [citywide survey](docs/flight.csv) matches 3,441 historical roof and ground observations by record. The [method and building references](docs/setbacks.md) document the 623 sparse or small records, observed coverage and the detailed comparisons for 67 building records. Median absolute difference across their 775,972 paired half-metre cells is 0.120 m. The [Sixth Street study](docs/sixth.md) records a **3.8 m ground-wall exception** on the south edge of 569077. The [study at Seventh](docs/seventh.md) separates 10 fronts and quantifies the canopy outliers. The [Guadalupe study](docs/guadalupe.md) covers the separate county roof sample, the eight sections at 1010 Lavaca and park elevations. The [library study](docs/library.md) documents the separate roofs, approaches and bridge within City record 652349. The [Capitol study](docs/capitol.md) covers the north garden, south entrance, roof and grounds. The [South Mall study](docs/littlefield.md) covers the 21st Street grade, church roof, pool and sculpture. See the [waterfront survey](docs/waterfront.md) for the Spring tower, former newspaper plant, shoreline, parking and path elevations. The flight predates later construction. These results are separate from the plan overlay and from published height checks.
+The [citywide survey](docs/flight.csv) matches 3,443 historical roof and ground observations by record. The [method and building references](docs/setbacks.md) document the 623 sparse or small records, observed coverage and the detailed comparisons for 82 building records. Median absolute difference across their 918,909 paired half-metre cells is 0.130 m. The [Sixth Street study](docs/sixth.md) records a **3.8 m ground-wall exception** on the south edge of 569077. The [study at Seventh](docs/seventh.md) separates 10 fronts and quantifies the canopy outliers. The [Guadalupe study](docs/guadalupe.md) covers the separate county roof sample, the eight sections at 1010 Lavaca and park elevations. The [library study](docs/library.md) documents the separate roofs, approaches and bridge within City record 652349. The [Capitol study](docs/capitol.md) covers the north garden, south entrance, roof and grounds. The [South Mall study](docs/littlefield.md) covers the 21st Street grade, church roof, pool and sculpture. See the [waterfront survey](docs/waterfront.md) for the Spring tower, former newspaper plant, shoreline, parking and path elevations. The flight predates later construction. These results are separate from the plan overlay and from published height checks.
 
 The City height column for 718540 describes the roof, with a separate spire in the game. The 2023 outline for 655736 remains the closed boundary of the convention worksite. It counts toward historical plan agreement and is excluded from current building-height claims.
 
@@ -32,7 +32,9 @@ The [east](docs/ninth-east.md) and [west](docs/ninth-west.md) sides of Congress 
 
 ## Block and street review
 
-The [block register](docs/blocks.csv) assigns each of the 4,064 primary outlines to a review group. The [street profiles](docs/grades.csv) cover 1,559 segments. Ground observations are available at 35,141 of 36,952 sample positions after excluding 47 decks. See the [north Congress study](docs/north-streets.md) for methods, sources and the remaining gaps in roads, sidewalks, trees, seating, lights and signs.
+The [eight blocks between César Chávez and Fifth](docs/side-streets.md) add twenty individual exterior studies. The [directional measurements](docs/frontages.csv) cover ground and projected walls on both axes as well as both street directions. See the individual results before using a source ring as an actual street wall.
+
+The [block register](docs/blocks.csv) assigns each of the 4,066 primary outlines to a review group. The [street profiles](docs/grades.csv) cover 1,559 segments. Ground observations are available at 35,141 of 36,952 sample positions after excluding 47 decks. See the [north Congress study](docs/north-streets.md) for methods, sources and the remaining gaps in roads, sidewalks, trees, seating, lights and signs.
 
 The [north bank trail crossing](docs/river-bridges.md#north-bank-trail-bridge-and-overlook) and its rounded east lookout follow three visible City outlines. The obscured center, railing detail, support positions and deck grade are estimated. The approach check covers 734 historical ground samples.
 
@@ -54,7 +56,7 @@ All 19 outlines in groups 0264, 0274, 0256 and 0244 now have individual exterior
 
 ## Measurement results
 
-The updated overlay found 4,064 exported exterior rings matched to their source, with a maximum sampled Hausdorff distance of 0.296 m rounded up against a 1 m threshold. The comparison uses the same local metre conversion in both sets. It measures simplification error, not survey accuracy. The 26,179 city polygons in the download envelope include 22,115 records outside the play area. Six old structures inside were replaced with six newer OSM footprints. No other downloaded city polygons touching the play boundary were omitted. The [outlying building register](docs/skyline.csv) covers 18,964 additional exteriors intersecting the elevation raster. These include 18,768 city maxima and 196 estimated heights. Their corner errors describe compressed mesh precision relative to the source rings. Independent vertical confirmation remains open. The lower detail stream omits buildings below 10 m. Gaps beyond the terrain coverage, interior holes and most post-2023 changes remain unresolved.
+The updated overlay found 4,066 exported exterior rings matched to their source, with a maximum sampled Hausdorff distance of 0.296 m rounded up against a 1 m threshold. The comparison uses the same local metre conversion in both sets. It measures simplification error, not survey accuracy. The 26,179 city polygons in the download envelope include 22,115 records outside the play area. Six old structures inside were replaced with six newer OSM footprints. Two additional OSM outlines recover the surviving hotel and public house along East Third. No other downloaded city polygons touching the play boundary were omitted. The [outlying building register](docs/skyline.csv) covers 18,964 additional exteriors intersecting the elevation raster. These include 18,768 city maxima and 196 estimated heights. Their corner errors describe compressed mesh precision relative to the source rings. Independent vertical confirmation remains open. The lower detail stream omits buildings below 10 m. Gaps beyond the terrain coverage, interior holes and most post-2023 changes remain unresolved.
 
 The plan overlay now tests fifteen named heights including The Travis and Seaholm Residences. The largest absolute difference from the selected publication values is 0.0041%. QA separately checked eleven modeled landmark peaks within 3% of their metadata. The latter also includes three GIS-only heights lacking separate published targets. These checks do not certify the silhouettes or every viewpoint. Run `python tests/check_overlay.py` after rebuilding the raw cache for the plan overlay and differences. The [camera register](tests/views.json) contains twelve named views with attribution. Historic photos vary in date, framing and perspective. Visual parity with late 2026 remains unverified.
 
@@ -94,7 +96,7 @@ These three buildings are exterior studies. Reported elevations refer to publish
 
 <!-- building index -->
 
-Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b701f4`
+Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b04114964`
 
 |Source ID|Landmark|Footprint|Height source|Metres|Plan / height|
 |---|---|---|---|---:|---|
@@ -1000,7 +1002,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |463377||COA|MAX|4.76|matched / pending|
 |463418||COA|MAX|13.76|matched / pending|
 |463422||COA|MAX|2.73|matched / pending|
-|463431|300 Colorado|COA|City table|135.94|matched / target|
+|463431|300 Colorado|COA|City table|135.94|matched / published target|
 |463449||COA|MAX|2.80|matched / pending|
 |463452||COA|MAX|11.33|matched / pending|
 |463473||COA|MAX|3.01|matched / pending|
@@ -1743,7 +1745,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |527364||COA|MAX|10.26|matched / pending|
 |527404||COA|MAX|9.79|matched / pending|
 |527464||COA|MAX|9.07|matched / pending|
-|527469||COA|MAX|33.30|matched / pending|
+|527469|201 Lavaca|COA|MAX|33.30|matched / 2017 roof comparison|
 |527480|111 Congress|COA|MAX|119.99|matched / 2017 roof fit|
 |527491||COA|MAX|6.15|matched / pending|
 |527498||COA|MAX|5.30|matched / pending|
@@ -1770,7 +1772,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |528179||COA|MAX|40.01|matched / pending|
 |528235||COA|MAX|8.70|matched / pending|
 |528236||COA|MAX|10.75|matched / pending|
-|528250||COA|estimate|4.00|matched / pending|
+|528250|West Second enclosure|COA|estimate|4.00|matched / small core|
 |528264||COA|MAX|4.76|matched / pending|
 |528301||COA|MAX|25.26|matched / pending|
 |528308||COA|MAX|17.66|matched / pending|
@@ -1805,7 +1807,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |528844||COA|MAX|12.50|matched / pending|
 |528868||COA|MAX|10.50|matched / pending|
 |528896||COA|MAX|7.24|matched / pending|
-|528939||COA|MAX|9.89|matched / pending|
+|528939|301 Lavaca|COA|MAX|9.89|matched / 2017 roof comparison|
 |528971||COA|MAX|6.38|matched / pending|
 |528975||COA|MAX|7.40|matched / pending|
 |529010||COA|MAX|7.10|matched / pending|
@@ -1856,7 +1858,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |530127||COA|MAX|10.14|matched / pending|
 |530132||COA|MAX|10.60|matched / pending|
 |530133||COA|MAX|11.86|matched / pending|
-|530183||COA|MAX|20.25|matched / pending|
+|530183|Brazos Lofts|COA|MAX|20.25|matched / 2017 roof comparison|
 |530223||COA|MAX|6.71|matched / pending|
 |530248||COA|MAX|7.43|matched / pending|
 |530265||COA|MAX|4.46|matched / pending|
@@ -1998,7 +2000,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |549981||COA|MAX|10.84|matched / pending|
 |550107||COA|MAX|9.06|matched / pending|
 |550152||COA|MAX|9.87|matched / pending|
-|550157||COA|MAX|76.82|matched / pending|
+|550157|201 West Fifth|COA|MAX|76.82|matched / 2017 roof comparison|
 |550166||COA|MAX|10.47|matched / pending|
 |550179||COA|MAX|13.28|matched / pending|
 |550196||COA|MAX|4.17|matched / pending|
@@ -2284,7 +2286,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |570895||COA|MAX|5.95|matched / pending|
 |570915||COA|MAX|2.38|matched / pending|
 |570925||COA|MAX|65.25|matched / pending|
-|570947||COA|MAX|9.46|matched / pending|
+|570947|415 Lavaca worksite|COA|MAX (former building)|9.46|former ring / construction|
 |570989||COA|MAX|19.89|matched / pending|
 |570997||COA|MAX|7.18|matched / pending|
 |571035||COA|MAX|10.90|matched / pending|
@@ -2569,7 +2571,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |593034||COA|MAX|8.67|matched / pending|
 |593073||COA|MAX|3.99|matched / pending|
 |593088||COA|MAX|7.92|matched / pending|
-|593096||COA|MAX|54.93|matched / pending|
+|593096|301 Brazos|COA|MAX|54.93|matched / 2017 roof comparison|
 |593158||COA|MAX|11.40|matched / pending|
 |59317||COA|MAX|9.08|matched / pending|
 |593296||COA|MAX|8.63|matched / pending|
@@ -2748,13 +2750,13 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |612411||COA|MAX|10.03|matched / pending|
 |612461||COA|MAX|2.40|matched / pending|
 |612464||COA|MAX|5.92|matched / pending|
-|612472||COA|MAX|13.35|matched / pending|
+|612472|Fourth Street south|COA|MAX|13.35|matched / 2017 roof comparison|
 |612499||COA|MAX|5.61|matched / pending|
 |612504||COA|MAX|23.59|matched / pending|
 |612515||COA|MAX|6.30|matched / pending|
 |612523||COA|MAX|4.20|matched / pending|
 |612564||COA|MAX|3.12|matched / pending|
-|612572||COA|MAX|35.66|matched / pending|
+|612572|206 East César Chávez|COA|MAX|35.66|matched / 2017 roof comparison|
 |612573||COA|MAX|6.80|matched / pending|
 |612608||COA|MAX|7.87|matched / pending|
 |612630||COA|MAX|12.08|matched / pending|
@@ -2923,7 +2925,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |623466||COA|MAX|3.33|matched / pending|
 |623468||COA|MAX|3.47|matched / pending|
 |623528||COA|MAX|6.47|matched / pending|
-|623539||COA|MAX|15.27|matched / pending|
+|623539|201 East Fourth|COA|MAX|15.27|matched / 2017 roof comparison|
 |623544||COA|MAX|7.00|matched / pending|
 |623549||COA|MAX|9.14|matched / pending|
 |623651||COA|MAX|8.30|matched / pending|
@@ -2948,7 +2950,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |624111||COA|MAX|11.40|matched / pending|
 |624170||COA|MAX|11.71|matched / pending|
 |624194||COA|MAX|31.88|matched / pending|
-|624210||COA|MAX|35.41|matched / pending|
+|624210|200 West César Chávez|COA|MAX|35.41|matched / 2017 roof comparison|
 |624213||COA|MAX|2.38|matched / pending|
 |624226||COA|MAX|6.39|matched / pending|
 |624236||COA|MAX|10.09|matched / pending|
@@ -3103,7 +3105,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |652449||COA|MAX|12.88|matched / pending|
 |652493||COA|MAX|21.32|matched / pending|
 |652499||COA|MAX|2.45|matched / pending|
-|652515||COA|MAX|38.71|matched / pending|
+|652515|East Second garage|COA|MAX|38.71|matched / 2017 roof comparison|
 |652526||COA|MAX|11.18|matched / pending|
 |652537||COA|MAX|15.05|matched / pending|
 |652563||COA|MAX|5.97|matched / pending|
@@ -3349,7 +3351,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |675652||COA|MAX|8.85|matched / pending|
 |675662||COA|MAX|6.98|matched / pending|
 |675677||COA|MAX|10.72|matched / pending|
-|675735||COA|MAX|5.22|matched / pending|
+|675735|Rear carport|COA|MAX|5.22|matched / 2017 roof comparison|
 |675823||COA|MAX|5.80|matched / pending|
 |675827||COA|MAX|3.42|matched / pending|
 |675864||COA|MAX|3.08|matched / pending|
@@ -3583,7 +3585,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |699259||COA|MAX|3.99|matched / pending|
 |699307||COA|MAX|8.54|matched / pending|
 |699324||COA|MAX|6.62|matched / pending|
-|699336||COA|MAX|14.61|matched / pending|
+|699336|204–216 East Fourth|COA|MAX|14.61|matched / 2017 roof comparison|
 |699436||COA|MAX|5.04|matched / pending|
 |699450||COA|MAX|7.27|matched / pending|
 |699462||COA|MAX|9.55|matched / pending|
@@ -3835,7 +3837,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |718610||COA|MAX|4.14|matched / pending|
 |718615|Mulva Hall construction|COA|MAX (former garage)|22.32|former ring / estimated site|
 |718635||COA|MAX|5.94|matched / pending|
-|718665||COA|MAX|52.00|matched / pending|
+|718665|Second Street hotel and café|COA|MAX|52.00|matched / 2017 roof comparison|
 |718701||COA|MAX|5.29|matched / pending|
 |718713||COA|MAX|7.19|matched / pending|
 |718718||COA|MAX|6.34|matched / pending|
@@ -3981,7 +3983,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |733182||COA|MAX|5.52|matched / pending|
 |733184|Lavaca garden structure|COA|MAX|3.55|matched / pending|
 |733229|800 to 816 Congress and Municipal Building|COA|MAX|74.92|matched / 2017 roof fit|
-|733321||COA|MAX|13.48|matched / pending|
+|733321|Fourth Street north|COA|MAX|13.48|matched / 2017 roof comparison|
 |733369||COA|MAX|6.56|matched / pending|
 |733414||COA|MAX|7.67|matched / pending|
 |733463||COA|MAX|25.58|matched / pending|
@@ -4156,11 +4158,13 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |97856||COA|MAX|13.54|matched / pending|
 |97998||COA|MAX|5.03|matched / pending|
 |98143||COA|MAX|7.13|matched / pending|
+|osm-1032979883|201 Brazos B|OSM|estimate|8.50|source overlap / estimated height|
 |osm-1120921408||OSM|OSM tag|216.00|matched / pending|
 |osm-1124723253||OSM|OSM tag|200.56|matched / pending|
 |osm-1195809570|Waterline|OSM|WL|312.42|matched / target|
+|osm-231125471|211 East Third|OSM|estimate|62.00|matched / 2017 roof comparison|
 |osm-328631279|415 Colorado|OSM|OSM tag|195.07|matched / post-flight exterior study|
-|osm-55932516||OSM|OSM tag|156.36|matched / pending|
+|osm-55932516|215 Brazos|OSM|OSM tag|156.36|matched / post-flight tower|
 |osm-55932534||OSM|OSM tag|205.74|matched / pending|
 
 ## Junctions and approaches

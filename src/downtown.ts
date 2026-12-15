@@ -1,3 +1,8 @@
+import { busLane } from './sideStreets'
+import { gridPower } from './gridPower'
+import {sidePaving,sideWalks} from './sidePaving'
+import {cedarGround} from './lavacaMidPlan'
+import {cedarTerrain,refineCedar} from './lavacaMid'
 import {butlerSpan,trailLanding} from './butlerSpan'
 import {isTrailBridge,trailSoil} from './butlerPlan'
 import {gatewayPaving} from './gatewayStreet'
@@ -23,7 +28,7 @@ import {northLamp} from './northLamp'
 import { avenueGrade } from './avenueGrade'
 import { fourthPocket, crossPaint, crossSection, crossStreet,direction } from './northStreets'
 import { bakeryPlaza } from './bakeryPlaza'
-import { wayfinding,roadside,signsFor,signFinish } from './streetSigns'
+import { celebrate, wayfinding,roadside,signsFor,signFinish } from './streetSigns'
 import { congressWalls } from './congressWalls'
 import { congressWalk,cornerBase } from './congressWalk'
 import { ninthExterior, ninthWest } from './ninthWest'
@@ -75,7 +80,7 @@ import { creekGrade } from './creekGrades'
 import { fitCreeks, creekMaterial } from './creekFit'
 import { creekRuns } from './visibleRuns'
 import { loadCast } from './complexion'
-import { marketTower, colorado, monarch, shoal } from './marketTowers'
+import { marketTower, monarch, shoal } from './marketTowers'
 import { loadRoadReflections, vehicleNight } from './vehicleGlass'
 import { campusTower, westgate, union24 } from './campusTowers'
 import { StreamRange } from './streamRange'
@@ -124,6 +129,7 @@ const detailPaint = shopPaint(night)
 const distant = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
 distant.onBeforeCompile = (shader) => {
   shader.uniforms.night = night
+  shader.uniforms.gridPower = gridPower
   shader.vertexShader =
     'varying vec3 streetPos;varying float wallFace;\n' +
     shader.vertexShader.replace(
@@ -131,7 +137,7 @@ distant.onBeforeCompile = (shader) => {
       '#include <begin_vertex>\nstreetPos=(modelMatrix*vec4(position,1.)).xyz;wallFace=1.-abs(normal.y);'
     )
   shader.fragmentShader =
-    'varying vec3 streetPos;varying float wallFace;uniform float night;\n' +
+    'varying vec3 streetPos;varying float wallFace;uniform float night,gridPower;\n' +
     shader.fragmentShader.replace(
       '#include <color_fragment>',
       `#include <color_fragment>
@@ -142,13 +148,14 @@ distant.onBeforeCompile = (shader) => {
     float panel=fract(sin(dot(floor(grid),vec2(32.1,73.7)))*1189.3);
     float fade=1.-smoothstep(.52,1.66,fwidth(grid.y));
     diffuseColor.rgb*=.84-.41*windowMask*fade;
-    totalEmissiveRadiance+=fade*windowMask*step(.85,panel)*night*vec3(.47,.30,.12);`
+    totalEmissiveRadiance+=fade*windowMask*step(.85,panel)*night*gridPower*vec3(.47,.30,.12);`
     )
 }
 const rowFor = new WeakMap<Building, number>()
 const facade = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
 facade.onBeforeCompile = (s) => {
   s.uniforms.uNight = night
+  s.uniforms.gridPower = gridPower
   s.uniforms.skyline = horizon
   s.vertexShader =
     'attribute vec2 parcel; varying vec2 wall; varying vec3 wp, wallNormal; flat varying float seed, probeV;\n' +
@@ -157,7 +164,7 @@ facade.onBeforeCompile = (s) => {
       '#include <begin_vertex>\nwall=uv; wp=position; wallNormal=normal; seed=parcel.x;probeV=parcel.y;'
     )
   s.fragmentShader =
-    'uniform float uNight;uniform sampler2D skyline;varying vec2 wall;varying vec3 wp, wallNormal; flat varying float seed, probeV;\n' +
+    'uniform float uNight,gridPower;uniform sampler2D skyline;varying vec2 wall;varying vec3 wp, wallNormal; flat varying float seed, probeV;\n' +
     s.fragmentShader
       .replace(
         '#include <color_fragment>',
@@ -255,8 +262,8 @@ facade.onBeforeCompile = (s) => {
         '#include <emissivemap_fragment>',
         `
  #include <emissivemap_fragment>
- if(style==14.)totalEmissiveRadiance+=uNight*(1.-mask)*vec3(.69,.34,.095)*(.47+.53*cell.y);
- totalEmissiveRadiance+=mask*(uNight*step(.79,r)*vec3(1.,.61,.23)*.8+reflected*.085);
+ if(style==14.)totalEmissiveRadiance+=uNight*gridPower*(1.-mask)*vec3(.69,.34,.095)*(.47+.53*cell.y);
+ totalEmissiveRadiance+=mask*(uNight*gridPower*step(.79,r)*vec3(1.,.61,.23)*.8+reflected*.085);
  `
       )
 }
@@ -396,7 +403,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       dz,
       (i, j) =>
         refine(c + i, r + j) ||
-        (extension && (refineFirstEast(x+10*i,z+10*j)||refineFirstRamp(x+10*i,z+10*j))) ||
+        (extension && (refineCedar(x+10*i,z+10*j)||refineFirstEast(x+10*i,z+10*j)||refineFirstRamp(x+10*i,z+10*j))) ||
         (t.step===10 && refineBank(x+10*i,z+10*j)) ||
         (civic && x + 10 * i >= -640 && x + 10 * i <= -460 && z + 10 * j >= 150 && z + 10 * j <= 330) ||
         trail(c + i, r + j) ||
@@ -442,6 +449,10 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
         const w=Math.min(1,Math.max(0,edge/3,Math.min(x-l,r-x,z-top,b-z)/3))
         return dem+(Y-Math.max(.094,bare-dem)-dem)*w
       })
+      m.userData.fine=m.geometry.index
+    }
+    if(extension && x < -490 && x+10*dx > -520 && z < 890 && z+10*dz > 830){
+      coarse=cedarTerrain(m.geometry,coarse,(a,b)=>avenueGrade(a,b,grade(a,b)))
       m.userData.fine=m.geometry.index
     }
     if(extension && x < -310 && x+10*dx > -520 && z < 1350 && z+10*dz > 1170){
@@ -496,7 +507,7 @@ export class Downtown extends T.Group {
     const w = (this.world = riverDisplay(firstDisplay(profileStreets(clearRoads(sim.world), sim.world))))
     this.rooms = sim.access
     this.ground = (x, z) =>
-      byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z)))))
+      byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z))))))
     const cell = ([x, z]: Point) => {
       const a = Math.floor(x / size),
         b = Math.floor(z / size),
@@ -549,7 +560,7 @@ export class Downtown extends T.Group {
       if (b.p.length > 2) cell(b.p[0]).buildings.push(b)
     })
     for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !replacedSpan(r)) cell(r.p[Math.floor(r.p.length / 2)]).roads.push(r)
-    for (const r of w.sidewalks ?? []) if (r.p.length) cell(r.p[0]).walks.push(r)
+    for (const r of sideWalks(w.sidewalks ?? [])) if (r.p.length) cell(r.p[0]).walks.push(r)
     const treeSize=mappedCrowns(sim.world.trees)
     for (const t of w.trees ?? []) if (keepCityTree(t) && !replacedTree(t) && !latticeClearance(t[0],t[1],4)) {
       const place=treeSize(t)
@@ -814,7 +825,7 @@ export class Downtown extends T.Group {
       }
       if (steppedBuilding(b, y, this.ground, near, walls, mat, lighting, parcels, rowFor.get(b)!))
         continue
-      if (b.id === colorado || b.id === monarch || b.id === shoal) {
+      if (b.id === monarch || b.id === shoal) {
         marketTower(b, y, this.ground, near, walls, mat, parcels, rowFor.get(b)!)
         continue
       }
@@ -1096,6 +1107,7 @@ export class Downtown extends T.Group {
       const stripeStart = bounds?.from ?? 0
       const to = bounds?.to ?? len
       const crossing=mark&&crossStreet(r)
+      const bus = crossing && busLane(crossing, stripeStart, to)
       if(crossing)crossPaint(r,extra,this.ground,stripeStart,to)
       const avenueStripes=mark&&congressBlock(r)
       // Track the painted carriageway only. No wheel bands in the
@@ -1184,7 +1196,14 @@ export class Downtown extends T.Group {
           for (const [left, right] of [[-edge, -shoulder], [shoulder, edge]])
             strip(paving, lo, hi, left, right, 0xededef)
         }
-        for (let m = -strips; m < strips; m++)
+        for (let m = -strips; m < strips; m++){
+          if(bus && m===-strips && hi>bus.first && lo<bus.last){
+            const a=Math.max(lo,bus.first), b=Math.min(hi,bus.last)
+            if(lo<a)strip(paving,lo,a,-shoulder,-lane,0xededef)
+            strip(paving,a,b,-shoulder,-lane,0xfa9494)
+            if(b<hi)strip(paving,b,hi,-shoulder,-lane,0xededef)
+            continue
+          }
           strip(
             main ? paving : extra,
             lo,
@@ -1193,6 +1212,7 @@ export class Downtown extends T.Group {
             ((m + 1) * shoulder) / strips,
             water ? 0x517477 : main ? 0xededef : 0xb2aa97
           )
+        }
         if (main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
           const lo = Math.max(a, stripeStart),
             hi = Math.min(b, to)
@@ -1287,12 +1307,15 @@ export class Downtown extends T.Group {
       serviceLanes(id,walk,parking,extra,this.ground)
       if(id==='505265')cornerBase(walk,this.ground)
     }
+    sidePaving(c.buildings,walk,parking,extra,this.ground)
     if (parking.pos.length)g.add(this.paving.track(parking.mesh(asphalt)))
     for(const [x,z] of c.trees)treeGrate(walk,x,z,this.ground,this.world)
     if (walk.pos.length) g.add(this.paving.track(walk.mesh(concrete)))
     const hasGuide = c.buildings.some(b=>b.id==='610792')
-    if(c.signs.length||hasGuide){
+    const history=c.buildings.some(b=>b.id==='612472')
+    if(c.signs.length||hasGuide||history){
       const faces=new Batch()
+      if(history)celebrate(extra,faces,this.ground)
       if(hasGuide)wayfinding(extra,faces,this.ground)
       for(const row of c.signs)roadside(row,extra,faces,this.ground)
       g.add(faces.mesh(signFinish()))

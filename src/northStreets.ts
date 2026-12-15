@@ -1,4 +1,5 @@
-import { avenue, eighthTree, fourthTree, thirdTree, secondTree, gatewayTree,oldGatewayTree } from './avenuePlan'
+import {sideIndex,sideRoads,sidePaint,busLane,busStencil} from './sideStreets'
+import { avenue, eighthTree, fourthTree, thirdTree, secondTree, gatewayTree,oldGatewayTree,sideTree,retiredTree } from './avenuePlan'
 import { paving as fittedRoad } from './pavedEdges'
 import { inLane } from './clearance'
 import type { Batch, V } from './mesh'
@@ -44,6 +45,8 @@ const display = (p: Point) => junctions.find(([from]) => same(p, from))?.[1] ?? 
 
 export function crossStreet(r: Road) {
   if (r.p.length !== 2 || r.bridge != null || r.foot) return 0
+  const side=sideIndex(r)
+  if(side)return side
   const start = surveyNode(r.p[0])
   if(same(start,[-440.1,1255.5])&&/^[WE] CESAR CHAVEZ ST$/.test(r.name??''))return 15
   if((same(start,[-564.1,1213.3])&&r.name==='COLORADO ST')||(same(start,[-309.2,1294.6])&&r.name==='BRAZOS ST'))return 3
@@ -99,12 +102,12 @@ export function northStreets(w: World, source: World) {
   const result = { ...w, roads }
   const changed = { ...w, roads: affected }
   if (w.trees && source.trees) {
-    const trees = w.trees.filter((p) => !oldGatewayTree(p)&&!inLane(changed, ...p))
+    const trees = w.trees.filter((p) => !retiredTree(p)&&!oldGatewayTree(p)&&!inLane(changed, ...p))
     const kept = new Set(trees)
     // Restore rejected stations seated in sidewalk openings. Apply offsets before sign, lamp and
     // furniture clearance so they all see the same tree positions.
     for (const p of source.trees)
-      if (!kept.has(p) && (eighthTree(p) || fourthTree(p) || thirdTree(p) || secondTree(p)||gatewayTree(p))) trees.push(p)
+      if (!kept.has(p) && (eighthTree(p) || fourthTree(p) || thirdTree(p) || secondTree(p)||gatewayTree(p)||sideTree(p))) trees.push(p)
     for (const p of source.trees) {
       if (kept.has(p) || p[0] < -190 || p[0] > -100 || p[1] < 215 || p[1] > 420) continue
       const u = p[0] * Math.cos(0.306) + p[1] * Math.sin(0.306)
@@ -122,7 +125,7 @@ export function northStreets(w: World, source: World) {
       const point = moved ?? sourcePoint
       if (!inLane(result, ...point)) trees.push(point)
     }
-    result.trees = trees.map((p) => eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? gatewayTree(p) ?? p)
+    result.trees = trees.map((p) => sideTree(p) ?? eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? gatewayTree(p) ?? p)
   }
   // Only trim walks against the changed sections. Shorten perpendicular
   // curb returns up to the first point that clears both road edges.
@@ -157,6 +160,7 @@ export function northStreets(w: World, source: World) {
 // The sign is positive when the lane travels away from the avenue.
 export function direction(r: Road) {
   const street = crossStreet(r)
+  if(street>=16)return sideRoads[street-16].direction
   if (street === 1) return 1
   if (street < 5 || street >= 11) return 0
   return (street % 2 ? 1 : -1) * (r.name?.startsWith('E ') ? 1 : -1)
@@ -165,6 +169,7 @@ export function direction(r: Road) {
 // Pitch between traffic lanes. The space outside the edge stripes remains
 // unmarked, and the asphalt wear follows the same offsets as the paint.
 export function crossSection(n: number, road: Road) {
+  if(n>=16){const {lanes,span}=sideRoads[n-16];return {lanes,span}}
   if(n===15)return {lanes:6,span:2.54}
   if (n === 14) return { lanes: 2, span: 3.08 }
   if (n === 13) return { lanes: 2, span: 2.95 }
@@ -221,11 +226,14 @@ export function crossPaint(
     )
   }
   const { lanes, span } = crossSection(n, r)
+  const bus=busLane(n,first,last)
+  if(bus)busStencil(bus,mark)
   const steps = Math.ceil((last - first) / 3.5),
     step = (last - first) / steps
   for (let j = 0; j < steps; j++) {
     const start = first + j * step,
       end = start + step
+    if(n>=16){sidePaint(sideRoads[n-16],mark,start,end,j%2===1);continue}
     // From Colorado eastward the two through lanes fan out with
     // the extra turn pockets. The slip itself runs past the island.
     if(n===15&&r.name==='W CESAR CHAVEZ ST'){

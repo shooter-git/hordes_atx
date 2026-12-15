@@ -63,7 +63,7 @@ export function cameras() {
   return shots
 }
 
-export async function runViews(cameraPlan, folder, port) {
+export async function runViews(cameraPlan, folder, port, checkpoints) {
   const out = process.argv[2] || join('test-results', folder),
     qualities = process.argv.slice(3)
   if (!qualities.length) qualities.push('Low', 'Medium')
@@ -108,14 +108,24 @@ export async function runViews(cameraPlan, folder, port) {
       const hashes = new Set()
       let previous = 0
       for (const shot of views)
-        for (const [label, hour] of [
+        for (const [label, hour, phase, repeat] of checkpoints ?? [
           ['day', 10],
           ['night', 22],
         ]) {
           stage = [quality, shot.id, label].join('-')
           assert.ok(shot.range > 0 && Number.isFinite(shot.range), 'Invalid camera target')
           const result = await page.evaluate(
-            async ({ shot, hour }) => {
+            async ({ shot, hour, phase }) => {
+              if (phase !== undefined) {
+                const { sim } = atx
+                sim.state.tick = phase
+                sim.state.hours = hour
+                const saved = sim.save()
+                sim.state.hours = 10
+                sim.state.tick = 0
+                sim.load(saved)
+                if (sim.state.hours !== hour) throw Error('Clock changed during reload')
+              }
               const { x, y, z, yaw, pitch, fov } = shot
               atx.view(x, y, z, yaw, pitch, hour, fov)
               const stream = await atx.skyline()
@@ -130,14 +140,14 @@ export async function runViews(cameraPlan, folder, port) {
                 image: canvas.toDataURL().split(',')[1],
               }
             },
-            { shot, hour }
+            { shot, hour, phase }
           )
           const { image, ...metrics } = result,
             { stream, projection, calls, triangles, width, height, tick } = metrics
           assert.equal(stream.failed, 0)
           assert.equal(stream.pending, 0)
           assert.equal(stream.visible, stream.wanted)
-          assert.equal(tick, 0)
+          assert.equal(tick, phase ?? 0)
           assert.equal(projection.fov, shot.fov)
           assert.ok(Math.abs(width / height - viewport.width / viewport.height) < 0.01)
           assert.ok(calls > 0 && triangles > 0)
@@ -145,7 +155,9 @@ export async function runViews(cameraPlan, folder, port) {
           previous = metrics.frames
           const bytes = Buffer.from(image, 'base64'),
             hash = createHash('sha256').update(bytes).digest('hex')
-          assert.ok(bytes.length > 8000 && !hashes.has(hash), 'Blank or repeated framebuffer')
+          assert.ok(bytes.length > 8000, 'Blank framebuffer')
+          if (repeat) assert.equal(hash, rows.at(-1)?.hash, 'Blink changed an unpowered frame')
+          else assert.ok(!hashes.has(hash), 'Repeated framebuffer')
           hashes.add(hash)
           writeFileSync(join(out, stage + '.png'), bytes)
           rows.push({ stage, shot, hour, hash, ...metrics })

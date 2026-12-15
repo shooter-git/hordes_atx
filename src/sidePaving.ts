@@ -1,0 +1,125 @@
+import { avenue, inAvenue } from './avenuePlan'
+import type { Batch, V } from './mesh'
+import type { Building, Point, Road } from './world'
+import sheets from './data/sidePaving.json'
+
+// The measured curb returns and new walk panels fully replace these two
+// stretches of the older sidewalk layer. Clip through lines at the limits
+// instead of discarding continuations outside the district.
+const blocks = [
+  [-281, -171, 892, 1325],
+  [97, 206, 895, 1328],
+]
+export function sideWalks(walks: Road[]): Road[] {
+  function outside(r: Road, [l, h, n, s]: number[]) {
+    const inside = (u: number, v: number) => u > l && u < h && v > n && v < s
+    const points = r.p.map((p) => inAvenue(...p))
+    const result: Road[] = []
+    let run: Point[] = []
+    let cut = false
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = points[i - 1],
+        [c, d] = points[i]
+      const [x, y] = r.p[i - 1],
+        [X, Y] = r.p[i]
+      const point = (t: number): Point => [x + (X - x) * t, y + (Y - y) * t]
+      const stops = [0, 1]
+      if (Math.max(a, c) > l && Math.min(a, c) < h && Math.max(b, d) > n && Math.min(b, d) < s) {
+        for (const t of [(l - a) / (c - a), (h - a) / (c - a), (n - b) / (d - b), (s - b) / (d - b)])
+          if (t > 0 && t < 1) stops.push(t)
+        stops.sort((p, q) => p - q)
+      }
+      for (let j = 1; j < stops.length; j++) {
+        const t = stops[j - 1],
+          u = stops[j],
+          mid = (u + t) / 2
+        if (u - t < 1e-9) continue
+        if (inside(a + (c - a) * mid, b + (d - b) * mid)) {
+          cut = true
+          if (run.length > 1) result.push({ ...r, p: run })
+          run = []
+        } else {
+          if (!run.length) run.push(point(t))
+          run.push(point(u))
+        }
+      }
+    }
+    if (!cut) return [r]
+    if (run.length > 1) result.push({ ...r, p: run })
+    return result
+  }
+  return blocks.reduce((parts, box) => parts.flatMap((r) => outside(r, box)), walks)
+}
+
+type Ground = (x: number, z: number) => number
+
+// Each horizontal patch belongs to one persistent building. Centimetre
+// vertices are shared across the driveway, service aisle and front walk.
+// The same rise on both sides of a joint avoids gaps at material changes.
+export function sidePaving(
+  buildings: ReadonlyArray<Pick<Building, 'id'>>,
+  walk: Batch,
+  parking: Batch,
+  paint: Batch,
+  grade: Ground
+) {
+  const point = (u: number, v: number, h: number): V => {
+    const [x, z] = avenue(u, v)
+    return [x, grade(x, z) + h, z]
+  }
+  for (const { id } of buildings) {
+    const patch = sheets[id as keyof typeof sheets]
+    if (!patch) continue
+    for (const { kind, p, i, rim } of patch) {
+      const island = kind === 3
+      const g = kind === 1 ? parking : walk
+      const base = g.pos.length / 3
+      const shade = [0xbeb6a6, 0xb0adaa, 0x98948c, 0xd4cdbb, 0xb7a48b][kind]
+      for (let j = 0; j < p.length; j += 2) {
+        const u = p[j] / 100,
+          v = p[j + 1] / 100
+        const [x, y, z] = point(u, v, island ? 0.226 : 0.054)
+        if (kind === 1) g.vertex(x, y, z, shade, x / 6, z / 6)
+        else g.vertex(x, y, z, shade, u * 0.72, (885 - v) * 0.53)
+      }
+      for (const j of i) g.idx.push(base + j)
+      // Use exactly the same subdivision for deck and wall, including the
+      // long tapered grade on César Chávez. A single chord cuts the crown.
+      const at = (j: number, h: number) => point(p[j * 2] / 100, p[j * 2 + 1] / 100, h)
+      for (let j = 0; j < rim.length; j += 2) {
+        const a = rim[j],
+          b = rim[j + 1]
+        walk.quad(at(b, 0.022), at(a, 0.022), at(a, 0.226), at(b, 0.226), 0x999287)
+      }
+    }
+    // Keep both accesses and the through service alley open. The stall
+    // pitch follows the post spacing of the Railyard canopy.
+    function stripe(u: number, v: number, end: number) {
+      const n = Math.ceil(Math.abs(end - v) / 1.5)
+      for (let j = 0; j < n; j++) {
+        const a = v + ((end - v) * j) / n,
+          b = v + ((end - v) * (j + 1)) / n
+        paint.quad(
+          point(u, a, 0.077),
+          point(u, b, 0.077),
+          point(u + 0.084, b, 0.077),
+          point(u + 0.084, a, 0.077),
+          0xc7c3af
+        )
+      }
+    }
+    if (id === '699336') {
+      for (let j = 0; j <= 13; j++) stripe(155 + j * 2.72, 952.8, 957.36)
+      for (let j = 0; j <= 10; j++) stripe(157 + j * 2.72, 966.74, 971.44)
+    }
+    if (id === '623539')
+      for (let j = 1; j < 28; j++) {
+        const u = 109.17 + j * 2.965
+        if (j % 2) stripe(u, 1047.04, 1052.17)
+        else {
+          stripe(u, 1047.04, 1049.47)
+          stripe(u, 1050.15, 1052.17)
+        }
+      }
+  }
+}

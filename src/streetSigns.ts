@@ -1,3 +1,5 @@
+import {fourthMarker,markerLettering} from './fourthMarker'
+import sidePosts from './data/sidePosts.json'
 import { avenue } from './avenuePlan'
 import * as T from 'three'
 import register from './data/blades.json'
@@ -22,11 +24,16 @@ const columns = 8,
   rows = Math.ceil(blades.length / columns)
 const W = 192,
   H = 52
+const atlasWidth=W*columns+256
+export function celebrate(g:Batch,faces:Batch,ground:(x:number,z:number)=>number){
+ fourthMarker(g,faces,ground,atlasWidth,H*rows,W*columns)
+}
 const paper = '#faf9ed',
   ink = '#172224'
 function paint(canvas: HTMLCanvasElement) {
   const c = canvas.getContext('2d')!
   c.clearRect(0, 0, canvas.width, canvas.height)
+  markerLettering(c,W*columns)
   blades.forEach((name, i) => {
     c.save()
     c.translate((i % columns) * W + W / 2, Math.floor(i / columns) * H + H / 2)
@@ -166,7 +173,7 @@ let material: T.MeshLambertMaterial | undefined
 export function signFinish() {
   if (!material) {
     const canvas = document.createElement('canvas')
-    canvas.width = W * columns
+    canvas.width = atlasWidth
     canvas.height = H * rows
     paint(canvas)
     const map = new T.CanvasTexture(canvas)
@@ -186,7 +193,12 @@ export function signFinish() {
 // to another corner or copy inventory metadata into the game.
 // Some sign coordinates predate the curb survey. Move them onto the
 // adjacent lip on the same side, keeping the recorded panels and bearings.
+const postMoves=new Map(sidePosts.map(([x,z,u,v])=>[x+','+z,avenue(u,v)]))
 function fittedPost(x: number, z: number) {
+  if(x>=-702&&x<=-42&&z>742&&z<1360){
+    const moved=postMoves.get(x+','+z)
+    if(moved)return moved
+  }
   if (x === -521.6 && z === 1103.1) return avenue(-163.89, 1208.99)
   if (x === -514.1 && z === 1111.3) return avenue(-155.43, 1213.84)
   if (x === -498.0 && z === 1025.9) return avenue(-163.63, 1128.03)
@@ -373,8 +385,8 @@ export function roadside(
     const width = blade ? 188 : arrow ? 144 : i === 0 ? 48 : 34
     const dx = (face % columns) * W + W / 2,
       dy = Math.floor(face / columns) * H + H / 2
-    const l = (dx - width / 2) / (W * columns),
-      r = (dx + width / 2) / (W * columns)
+    const l = (dx - width / 2) / atlasWidth,
+      r = (dx + width / 2) / atlasWidth
     const b = 1 - (dy + 24) / (H * rows),
       t = 1 - (dy - 24) / (H * rows)
     const a = w / 2,
@@ -434,8 +446,8 @@ export function wayfinding(solid: Batch, faces: Batch, ground: (x: number, z: nu
       dx = ((face % columns) + 0.5) * W,
       dy = (Math.floor(face / columns) + 0.5) * H
     const half = i === 3 ? 24 : 94,
-      left = (dx - half) / (columns * W),
-      right = (dx + half) / (columns * W),
+      left = (dx - half) / atlasWidth,
+      right = (dx + half) / atlasWidth,
       bottom = 1 - (dy + 24) / (rows * H),
       top = 1 - (dy - 24) / (rows * H)
     faces.uv.splice(-8, 8, left, bottom, right, bottom, right, top, left, top)

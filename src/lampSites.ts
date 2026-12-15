@@ -1,3 +1,5 @@
+import sideLights from './data/sideLights.json'
+import {sideIndex,sideRoads} from './sideStreets'
 import gateway from './data/firstStreet.json'
 import congressLamps from './data/congressLamps.json'
 import { surveyNode } from './northStreets'
@@ -66,6 +68,16 @@ export function lampSites(
     return
   }
   const fit = fittedRoad(road)
+  const section=sideRoads[sideIndex(road)-16]
+  if(fit&&section){
+    // Fitted banner supports and estimates in the gaps. Keep the lanes,
+    // inset loading bays and narrow south sidewalk of East Fourth clear.
+    for(const [id,side,s] of sideLights){
+      if(id!==section.id)continue
+      place(s,fit.offset(s,side*(half+.68)),side,section.bike?2.18:1.93)
+    }
+    return
+  }
   // The banner inventory identifies an equipped subset of the
   // lampposts. Remaining supports use estimated sidewalk spacing.
   if (index === 1 && road.name === 'CONGRESS AVE' && !deck) {
@@ -150,6 +162,11 @@ export function lampSites(
           const [X,Z]=avenue(stop===44?-85.73:-117.7,stop===44?1342.8:1341.43)
           if(stop!==12)place((X-x)*u+(Z-z)*v,(X-x)*v-(Z-z)*u,side,2)
           continue
+        }
+        if(stop===12){
+          if(road.name==="COLORADO ST"&&z===1009.1&&side>0)a=16.7
+          if(road.name==="BRAZOS ST"&&z===881&&side<0)a=16.4
+          if(road.name==="COLORADO ST"&&z===801&&side>0)a=16.5
         }
         const b = fit.offset(a, side * (half + 0.58))
         // Short lantern standards face the historic Sixth Street hotel.

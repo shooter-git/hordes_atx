@@ -1,3 +1,4 @@
+import { gridPower, redLight } from './gridPower'
 import * as T from 'three'
 import { lit, type Batch } from './mesh'
 
@@ -307,32 +308,48 @@ function faces() {
   return atlas
 }
 
-let material: T.MeshBasicMaterial | undefined
-export function signLamps(batch: Batch, night: { value: number }) {
-  if (!marked.has(batch)) return lit
-  if (!material) {
-    material = lit.clone()
-    material.customProgramCacheKey = () => 'congress-panels-1'
-    material.onBeforeCompile = (s) => {
+// Signals and steady lamps share one draw per tile. Keep vehicles and
+// portable light sources on their independent materials during the outage.
+function cityLights(night?: { value: number }) {
+  const material = lit.clone()
+  material.customProgramCacheKey = () => (night ? 'grid-panels-1' : 'grid-lamps-1')
+  material.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { gridPower, redLight })
+    if (night) {
       s.uniforms.signs = { value: faces() }
       s.uniforms.signNight = night
-      s.vertexShader =
-        'varying vec2 vSign;\n' +
-        s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSign=uv;')
-      s.fragmentShader =
-        'varying vec2 vSign;uniform sampler2D signs;uniform float signNight;\n' +
-        s.fragmentShader.replace(
-          '#include <opaque_fragment>',
-          `
-    if(vSign.x<-.5){
+    }
+    s.vertexShader =
+      'varying vec2 vSign;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSign=uv;')
+    s.fragmentShader =
+      'varying vec2 vSign;uniform float gridPower,redLight;\n' +
+      (night ? 'uniform sampler2D signs;uniform float signNight;\n' : '') +
+      s.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+    if(vSign.y<-.5){
+      outgoingLight=mix(vec3(.027,.006,.004),outgoingLight*1.21,redLight);
+    }${
+      night
+        ? `else if(vSign.x<-.5){
       vec3 face=texture2D(signs,vec2(vSign.x+2.,vSign.y)).rgb;
       bool paint=vSign.x+2.>.286&&vSign.x+2.<.78&&vSign.y<.37;
-      outgoingLight=face*(paint?.77-.65*signNight:.81+.65*signNight);
+      outgoingLight=face*((paint||gridPower<.5)?.77-.65*signNight:.81+.65*signNight);
+    }`
+        : ''
+    }else{
+      outgoingLight=mix(vec3(.034,.032,.029),outgoingLight,gridPower);
     }
     #include <opaque_fragment>
    `
-        )
-    }
+      )
   }
   return material
+}
+export const cityLamps = cityLights()
+let material: T.MeshBasicMaterial | undefined
+export function signLamps(batch: Batch, night: { value: number }) {
+  if (!marked.has(batch)) return cityLamps
+  return (material ??= cityLights(night))
 }

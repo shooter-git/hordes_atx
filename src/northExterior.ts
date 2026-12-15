@@ -2,6 +2,10 @@ import { isFirstWest } from './firstWestPlan'
 import { isSecondWest } from './secondWestPlan'
 import { isThirdWest } from './thirdWestPlan'
 import { isFourthWest } from './fourthWestPlan'
+import { isBrazosPair } from './brazosPairPlan'
+import { isBrazosNorth } from './brazosNorthPlan'
+import { isLavacaEast } from './lavacaEastPlan'
+import { isLavacaMid } from './lavacaMidPlan'
 import { isFirstEast } from './firstEastPlan'
 import { isSecondEast } from './secondEastPlan'
 import { isThirdEast } from './thirdEastPlan'
@@ -10,6 +14,10 @@ import { firstWestExterior } from './firstWest'
 import { secondWestExterior } from './secondWest'
 import { thirdWestExterior } from './thirdWest'
 import { fourthWestExterior } from './fourthWest'
+import { brazosPairExterior } from './brazosPair'
+import { brazosNorthExterior } from './brazosNorth'
+import { lavacaEastExterior } from './lavacaEast'
+import { lavacaMidExterior } from './lavacaMid'
 import { firstEastExterior } from './firstEast'
 import { secondEastExterior } from './secondEast'
 import { thirdEastExterior } from './thirdEast'
@@ -51,6 +59,10 @@ export function northExterior(id: string) {
   if (isSecondWest(id)) return secondWestExterior
   if (isThirdWest(id)) return thirdWestExterior
   if (isFourthWest(id)) return fourthWestExterior
+  if (isBrazosPair(id)) return brazosPairExterior
+  if (isBrazosNorth(id)) return brazosNorthExterior
+  if (isLavacaEast(id)) return lavacaEastExterior
+  if (isLavacaMid(id)) return lavacaMidExterior
   if (isFirstEast(id)) return firstEastExterior
   if (isSecondEast(id)) return secondEastExterior
   if (isThirdEast(id)) return thirdEastExterior

@@ -2,6 +2,10 @@ import { isFirstWest, firstWestVolumes } from './firstWestPlan'
 import { isSecondWest, secondWestPlates } from './secondWestPlan'
 import { isThirdWest, thirdWestPlates } from './thirdWestPlan'
 import { isFourthWest, fourthWestPlates } from './fourthWestPlan'
+import { isBrazosPair, brazosPairPlates } from './brazosPairPlan'
+import { isBrazosNorth, brazosNorthPlates } from './brazosNorthPlan'
+import { isLavacaEast, lavacaEastPlates } from './lavacaEastPlan'
+import { isLavacaMid, lavacaMidPlates } from './lavacaMidPlan'
 import { isFirstEast, firstEastPlates } from './firstEastPlan'
 import { isSecondEast, secondEastPlates } from './secondEastPlan'
 import { isThirdEast, thirdEastPlates } from './thirdEastPlan'
@@ -31,6 +35,10 @@ export function northPlan(id: string) {
   if (isSecondWest(id)) return secondWestPlates
   if (isThirdWest(id)) return thirdWestPlates
   if (isFourthWest(id)) return fourthWestPlates
+  if (isBrazosPair(id)) return brazosPairPlates
+  if (isBrazosNorth(id)) return brazosNorthPlates
+  if (isLavacaEast(id)) return lavacaEastPlates
+  if (isLavacaMid(id)) return lavacaMidPlates
   if (isFirstEast(id)) return firstEastPlates
   if (isSecondEast(id)) return secondEastPlates
   if (isThirdEast(id)) return thirdEastPlates

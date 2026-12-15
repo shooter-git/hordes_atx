@@ -1,3 +1,4 @@
+import { gridPower } from './gridPower'
 import { paint, type Batch } from './mesh'
 import { shopAtlas } from './shopAtlas'
 
@@ -20,6 +21,7 @@ export function shopPaint(night: { value: number }) {
   m.onBeforeCompile = (s) => {
     s.uniforms.shopAtlas = { value: shopAtlas() }
     s.uniforms.shopNight = night
+    s.uniforms.gridPower = gridPower
     s.vertexShader =
       varying +
       s.vertexShader.replace(
@@ -32,7 +34,7 @@ export function shopPaint(night: { value: number }) {
       )
     s.fragmentShader =
       varying +
-      'uniform sampler2D shopAtlas; uniform float shopNight;\n' +
+      'uniform sampler2D shopAtlas; uniform float shopNight,gridPower;\n' +
       s.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
@@ -63,7 +65,7 @@ export function shopPaint(night: { value: number }) {
         vec3 room=mix(wall,front.rgb,front.a);
         float glow=(.52+.51*shopNight)*(.43+.57*smoothstep(.12,.78,view));
         float haze=(.028+.14*pow(1.-clamp(view,0.,1.),3.))*(1.-.92*shopNight);
-        outgoingLight=outgoingLight*.22+room*glow+vec3(.49,.78,1.)*haze;
+        outgoingLight=outgoingLight*.22+room*glow*mix(.32-.28*shopNight,1.,gridPower)+vec3(.49,.78,1.)*haze;
       }else if(id>8.5){
         // A shallow apron catches warm shop light. The outer edge rolls
         // off to the street's existing ambient level.
@@ -72,11 +74,11 @@ export function shopPaint(night: { value: number }) {
         vec2 local=fract(windowUV*vec2(4.,2.));
         vec2 seam=min(local,1.-local);
         float joints=smoothstep(.0,.026,min(seam.x,seam.y));
-        outgoingLight=(outgoingLight+vec3(.36,.22,.11)*pool*pool*shopNight)*(.71+.29*joints);
+        outgoingLight=(outgoingLight+vec3(.36,.22,.11)*pool*pool*shopNight*gridPower)*(.71+.29*joints);
       }else if(id>7.5){
         // Linear fixtures recessed into a fascia or a civic wall sconce.
         float falloff=1.-.47*abs(2.*windowUV.y-1.);
-        outgoingLight+=vec3(1.,.73,.40)*falloff*(.21+1.7*shopNight);
+        outgoingLight+=vec3(1.,.73,.40)*falloff*gridPower*(.21+1.7*shopNight);
       }else{
         vec3 N=transformDirectionByInverseViewMatrix(normal,viewMatrix);
         vec3 E=normalize(vShopEye);
@@ -120,7 +122,7 @@ export function shopPaint(night: { value: number }) {
         float cloud=skyline*(.44+.56*smoothstep(.08,.25,bar));
         float fresnel=pow(1.-clamp(incidence,0.,1.),3.);
         vec3 reflection=vec3(.43,.61,.76)*cloud*(.11+.43*fresnel)*(1.-shopNight*.93)*(.14+.86*retail);
-        outgoingLight=outgoingLight*.17+shade*strength*room*grade+reflection+vec3(.006,.009,.012);
+        outgoingLight=outgoingLight*.17+shade*strength*room*grade*mix(.58-.55*shopNight,1.,gridPower)+reflection+vec3(.006,.009,.012);
       }
     }
     #include <opaque_fragment>

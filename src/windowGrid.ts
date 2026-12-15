@@ -1,3 +1,4 @@
+import { gridPower } from './gridPower'
 import type { Texture } from 'three'
 import { paint, type Batch } from './mesh'
 
@@ -45,6 +46,7 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
   material.customProgramCacheKey = () => 'custom-lit-bays-v7'
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uDarkness = night
+    shader.uniforms.gridPower = gridPower
     shader.uniforms.uHorizon = horizon
     shader.uniforms.uTrailGrain = trailGrain
     shader.vertexShader =
@@ -60,7 +62,7 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
     `
       )
     shader.fragmentShader =
-      'uniform float uDarkness; uniform sampler2D uHorizon,uTrailGrain; varying vec2 vSuite; flat varying float vHorizon;\n' +
+      'uniform float uDarkness,gridPower; uniform sampler2D uHorizon,uTrailGrain; varying vec2 vSuite; flat varying float vHorizon;\n' +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -128,12 +130,12 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       float close=1.-smoothstep(.005,.037,max(dxPane.x,dxPane.y));
       float panel=1.+.29*grain*close-.43*(1.-smoothstep(.002,.013+dxPane.x*.6,joint))*close;
       diffuseColor.rgb*=panel*(1.-.63*under)*(1.-.17*side);
-      totalEmissiveRadiance+=vec3(.54,.235,.034)*panel*spill*lampReach*uDarkness;
+      totalEmissiveRadiance+=vec3(.54,.235,.034)*panel*spill*lampReach*uDarkness*gridPower;
     }
     if(vSuite.x>19750. && vSuite.x<19850.){
       float h=vSuite.y;
       float light=smoothstep(.0,1.25,h)*(1.-smoothstep(1.2,1.31,h));
-      totalEmissiveRadiance+=vec3(.92,.5,.092)*light*uDarkness;
+      totalEmissiveRadiance+=vec3(.92,.5,.092)*light*uDarkness*gridPower;
     }
     if(vHorizon>0.){
       vec3 eyeRay=inverseTransformDirection(-vViewPosition,viewMatrix);
@@ -178,7 +180,7 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       float shaft=.18+.24*(1.-smoothstep(23.,66.,h));
       float crown=.52+.2*(1.-smoothstep(80.,94.,h));
       float falloff=mix(shaft,crown,smoothstep(66.,72.,h));
-      totalEmissiveRadiance+=diffuseColor.rgb*vec3(.93,.82,.66)*falloff*uplight*uDarkness;
+      totalEmissiveRadiance+=diffuseColor.rgb*vec3(.93,.82,.66)*falloff*uplight*uDarkness*gridPower;
     }
     if(vSuite.x<5000. && uDarkness>.0001){
       vec2 room=floor(vSuite);
@@ -195,7 +197,7 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       float coarse=smoothstep(.48,1.8,max(dxPane.x,dxPane.y));
       float inside=activeWindow*glass*(.24+.5*dice.y)*(.72+.35*local.y);
       vec3 illumination=mix(tone*inside,vec3(.066,.047,.031),coarse);
-      totalEmissiveRadiance+=illumination*smoothstep(.04,.89,uDarkness+.25*(dice.x-.5));
+      totalEmissiveRadiance+=illumination*gridPower*smoothstep(.04,.89,uDarkness+.25*(dice.x-.5));
     }
     `
         )
