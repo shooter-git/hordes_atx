@@ -26,6 +26,12 @@ The [Pfluger study](pfluger.md) covers the main deck and branches. [Five other t
 
 The [City boardwalk plan](https://services.austintexas.gov/edims/document.cfm?id=171313#page=3) indicates 14-foot main sections and 8-foot connectors. The [completed trail](https://www.austintexas.gov/parks/locations/ann-and-roy-butler-hike-and-bike-trail-and-boardwalk-lady-bird-lake) extends outside the playable area. The game applies the planned widths to corresponding City trail segments. Width exceptions, the boardwalk's vertical profile, overlooks and temporary changes need as-built verification.
 
+## Waller Creek approaches
+
+At North, Corgan and Hartman, both ends now use short terrain transitions across the full walkway width. Bank elevations are fitted to the terrain. They are estimates, as are the abutment details. Tests sample the centre and both sides in both travel directions, every 12.5 cm from the deck to four metres inland.
+
+On East Fourth, the City bikeway line LAB 2305 cuts through footprint 528656. [OpenStreetMap way 1030793338](https://www.openstreetmap.org/way/1030793338/history) version 3 bends north of it. The [game alignment](../src/bikeway.ts) follows that bend with roughly one metre of additional clearance for the path width. The older lidar returns predate the structure. The City footprint remains solid at its registered height. Use, cladding and doors are unconfirmed. © OpenStreetMap contributors, ODbL.
+
 ## Checks
 
-Run `node --import tsx --test tests/river-bridges.test.ts tests/bridge-motion.test.ts tests/first-bridge.test.ts tests/landings.test.ts`. The tests check travel, clearance, surface heights, save migration and supports. A successful traversal verifies the game geometry only.
+Run `node --import tsx --test tests/river-bridges.test.ts tests/bridge-motion.test.ts tests/first-bridge.test.ts tests/landings.test.ts tests/bikeway.test.ts tests/lattice-approaches.test.ts`. The tests check travel, clearance, surface heights, save migration and supports. A successful traversal verifies the game geometry only.

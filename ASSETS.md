@@ -4,6 +4,10 @@ The [lake crossings](docs/river-bridges.md) use original procedural meshes, exis
 
 Triangle counts describe generated geometry before visibility culling unless otherwise noted. Original work stays under the project owner's control pending a license decision. Art direction, geometry and audio are still under review. [Credits](CREDITS.md) covers the source terms. [Polish](POLISH.md) tracks quality gaps.
 
+## Installation and player guide
+
+Original H and star vector artwork in [pipeline/icon.svg](pipeline/icon.svg) supplies the opaque Apple touch icon at 180 px, launcher icons at 192 and 512 px, and a maskable 512 px version. The [compact mark](public/favicon.svg) has a 32 px PNG fallback. These are flat UI assets. The README banner uses existing title artwork and the title typography. The remaining images under `docs/play` are browser captures from this project's game and map. None of the README captures is part of the playable download.
+
 ## World
 
 | Set | Source and rights | Geometry and levels of detail | Maps and status |
