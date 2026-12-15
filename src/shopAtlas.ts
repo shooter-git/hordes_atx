@@ -42,7 +42,7 @@ export function shopAtlas() {
       brass = 0xd9ab65,
       pale = 0xffedbb
     const deck = kind >= 6
-    const wall = [0xbb774b, 0x75948f, 0xb69a6b, 0x697c94, 0xbc8f71, 0x876857, 0x849da8, 0x9b9989][kind]
+    const wall = [0x9d795f, 0x718b80, 0xa7a296, 0x758897, 0x907c71, 0x6d6b64, 0x849da8, 0x9b9989][kind]
     const colors = [0xab4331, 0xc09255, 0x566d56, 0x84715b, 0x604b49, 0xb8b59e, 0x3e657b]
     const color = () => colors[Math.floor(rnd() * colors.length)]
     for (let y = 0; y < 96; y++)
@@ -87,8 +87,8 @@ export function shopAtlas() {
     } else {
       for (let j = 0; j < 6; j++) {
         const x = 13 + j * 42
-        if (kind === 2 || kind === 4 || j === kind) rack(x)
-        else if ((j + kind) % 2 === 0) art(x)
+        if (kind === 4 || (kind === 2 && j % 3 !== 0) || j === kind) rack(x)
+        else if (kind !== 3 && (j + kind) % 2 === 0) art(x)
         else {
           rect(x, 24, 35, 42, 0x2e363a)
           rect(x + 2, 25, 31, 39, kind === 3 ? 0x8ba2ac : 0x49595d)
@@ -96,15 +96,18 @@ export function shopAtlas() {
         }
       }
     }
-    for (let j = 0; j < 4; j++) {
-      const x = 27 + j * 66
-      glow(x, 52, 41, 39, deck ? 0x495e65 : 0x9f6935)
-      const h = deck || kind === 3 ? 73 : 52 + Math.floor(rnd() * 14)
-      rect(x, h, 1, 93 - h, metal)
-      rect(x - 5, h, 11, 5, metal)
-      glow(x, h, 20, 13, 0xf3be76)
-      const r = deck ? 14 : 5
-      rect(x - r, h - 1, r * 2, 3, deck ? 0xe0f8ff : pale)
+    // Pendant pools, diffuse ceiling strips and isolated task lights.
+    // Leave unlit gaps between them so the street never reads as one lamp.
+    const fixtures = [3, 2, 4, 2, 3, 5, 4, 4][kind]
+    const strip = deck || kind === 2 || kind === 3
+    for (let j = 0; j < fixtures; j++) {
+      const x = Math.floor(((j + 0.5) * 256) / fixtures)
+      const h = strip ? 73 : 53 + Math.floor(rnd() * 13)
+      if (!strip) rect(x, h, 1, 93 - h, metal)
+      const r = strip ? 14 : kind === 5 ? 3 : 5
+      rect(x - r - 1, h, 2 * r + 2, 4, metal)
+      glow(x, h - 5, strip ? 35 : 19, strip ? 18 : 24, strip ? 0x596469 : 0x936d49)
+      rect(x - r, h - 1, r * 2, 3, strip ? 0xeaf2ec : pale)
     }
     front = true
     function plant(x: number) {
@@ -147,7 +150,15 @@ export function shopAtlas() {
         }
         rect(x + 12, 30, 5, 6, pale)
       }
-    } else if (kind === 1 || kind === 2 || kind === 4) {
+    } else if (kind === 1) {
+      // A long upholstered bench in front of the glazed garden wall.
+      rect(47, 5, 152, 13, 0x333536)
+      for (let j = 0; j < 4; j++) {
+        rect(47 + 38 * j, 14, 37, 17, 0x546561)
+        rect(47 + 38 * j, 14, 37, 4, 0x75837b)
+      }
+      plant(179)
+    } else if (kind === 2 || kind === 4) {
       for (let j = 0; j < 5; j++) {
         const x = j * 53 + 7
         rect(x, 3, 40, 16, oak)

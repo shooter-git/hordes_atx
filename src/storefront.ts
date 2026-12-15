@@ -171,6 +171,10 @@ export function shops(buildings:Building[],ground:(x:number,z:number)=>number,ex
       const retail=!tower||rng()<.43
       const count=Math.min(6,Math.max(1,Math.round(length/(retail?7.8:10.2))))
       const span=length/count
+      // The polynomial hash advances by one between adjacent bays. Give
+      // each frontage its own starting room and a separate dimmer sequence.
+      const first=hash(edge+'@'+id)%6
+      const layouts=tower?[3,1,5,2,0,4]:[1,0,4,3,2,5]
       for(let i=0;i<count;i++){
         const mid=(i+.5)*span, mx=x+u*mid,mz=z+v*mid
         const y=ground(mx,mz),w=span*.5-.074
@@ -192,7 +196,8 @@ export function shops(buildings:Building[],ground:(x:number,z:number)=>number,ex
         // Limit uninterrupted rows of service doors, especially on South First.
         const industrial=shutter&&(i===0||i%3===0)
         const tint=hash(id+'/'+edge+'/'+i)
-        const use=tower&&i%3===0?3:tint%6
+        const use=layouts[(first+i)%6]
+        const lighting=Math.imul(tint,0x9e3779b1)>>>0
         const color=canvas[Math.floor(rng()*canvas.length)]
         const glass=panes[Math.floor(rng()*panes.length)]
         panel(-.89,high,-w,w,.051,metal,.39)
@@ -204,7 +209,7 @@ export function shops(buildings:Building[],ground:(x:number,z:number)=>number,ex
           panel(.23,.48,-w+.215,w-.215,.11,0x40464a)
         }else{
           panel(.314,high-.511,-w+.212,w-.212,.095,glass,.58)
-          display(extra,use,2*w-.424,tint)
+          display(extra,use,2*w-.424,lighting)
           panel(high-.813,high-.76,-w+.212,w-.212,.124,trim)
           if(tint%3!==0){
             const width=Math.min(2.17,w*.57)
@@ -214,7 +219,7 @@ export function shops(buildings:Building[],ground:(x:number,z:number)=>number,ex
           panel(.315,.404,-w+.201,w-.201,.145,sill)
           panel(.063,high-.46,-.532,.532,.14,0x273334)
           panel(.244,high-.824,-.453,.453,.151,glass)
-          display(extra,use,1,tint)
+          display(extra,use,1,lighting)
           panel(1.18,1.81,.31,.359,.169,pale)
           const n=Math.min(9,Math.max(2,Math.round(span/1.7)))
           for(let k=1;k<n;k++){

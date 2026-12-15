@@ -85,3 +85,29 @@ test('district glazing covers dark frontage, keeps custom rows and stays in the 
   assert.ok(entrances > 4000)
   assert.ok(triangles < 750000)
 })
+
+test('the six Congress bays nearest the start vary independently and keep matching door glass', () => {
+  const front = w.buildings.find((b) => b.id === '655370')
+  assert.ok(front)
+  const g = new Batch()
+  shops([front], city.ground, g, street)
+  const windows: number[][] = [],
+    doors: number[][] = []
+  for (let i = 0; i < g.uv.length; i += 8) {
+    const kind = Math.floor((g.uv[i] + 512) / 4)
+    if (kind >= 6) continue
+    const j = 1.5 * i
+    const x = (g.pos[j] + g.pos[j + 3]) * 0.5,
+      z = (g.pos[j + 2] + g.pos[j + 5]) * 0.5
+    if (x > -155 || z < 443 || z > 482) continue
+    const width = (Math.floor(g.uv[i + 1] / 2) % 100) * 0.5
+    const row = [kind, Math.floor(g.uv[i + 1] / 200), Math.floor((g.uv[i] + 512) / 2) % 2]
+    if (width === 1) doors.push(row)
+    else windows.push(row)
+  }
+  assert.equal(windows.length, 6)
+  assert.deepEqual(doors, windows)
+  assert.equal(new Set(windows.map(([kind]) => kind)).size, 6)
+  const levels = windows.map(([, light]) => light)
+  assert.ok(Math.max(...levels) - Math.min(...levels) >= 14)
+})
