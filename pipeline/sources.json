@@ -46,6 +46,15 @@
       "idSetSHA256": "9a088ec422ae260f48d26f8329b22edeef7801e6827edb2bd4f27fcc6f57d0a1"
     }
   },
+  "stationObservation": {
+    "provider": "CapMetro Bikeshare",
+    "version": "GBFS v3.0, 2026-12-15T07:44:05Z",
+    "url": "https://austin.publicbikesystem.net/customer/gbfs/v3.0/station_information.json",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "station": "W 4th/Congress",
+    "capacity": 15,
+    "avenue_m": [-68.83, 993.0]
+  },
   "referenceOnly": {
     "contours": {
       "path": "PlanimetricsSurvey_2/MapServer/0",

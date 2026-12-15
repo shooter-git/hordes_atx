@@ -27,6 +27,10 @@ Original H and star vector artwork in [pipeline/icon.svg](pipeline/icon.svg) sup
 | Menu | Original fictional illustration from built-in OpenAI imagegen, [prompt](docs/artwork.md) | Screen layer only | 1672 × 941 PNG, tracked in LFS. No reference imagery embedded |
 | HUD and menus | Original SVG and CSS, OFL typefaces | Scalable vector elements and system layout | WOFF2 supplied by Fontsource. Landscape touch smoke test |
 
+### Fourth and Fifth, 0.2.9
+
+[West models](docs/fourth-west.md) use 18,781 near and 5,957 far triangles before shop panes. [East models](docs/fourth-east.md) use 15,383 and 5,445 plus 274 and 218 luminous triangles. The fitted street, grates, docked bicycles, stalls, directory and arcade walk are original geometry. They share the existing city, shop, road and light batches. Four additional sign designs occupy unused cells of the 1,536 × 832 sign atlas. The [source notes](docs/fourth-streets.md) describe estimates and conditions still to be verified.
+
 ### Fifth and Sixth, 0.2.8
 
 [West exterior models](docs/fifth-west.md) contain 13,348 triangles nearby and 4,540 at distance, plus 43 near display panels. The [east models](docs/fifth-east.md) contain 14,928 and 5,754 triangles respectively. Both use existing glass, material and reflection batches. The [sidewalk details](docs/fifth-streets.md) add original near geometry for the patio, planting, bins, loops, slatted seats and historic street blades. Both new blade faces use spare cells in the 1536 × 832 runtime sign atlas. The street lamps share the light pool map. No new image downloads or third-party textures. Geometry tests cover both levels of detail. Current finishes remain under review.

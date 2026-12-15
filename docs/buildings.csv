@@ -1993,7 +1993,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 554722,,backdrop,7.94,masonry,#c4b39e,2,3 2 2 4 2 1 1 1 2 3 2 3,extrusion,mechanical units,BONHAM TER,procedural estimate
 554724,,backdrop,4.55,masonry,#d3ccc1,1,2 2 2 2 2 3 6 3,extrusion,flat,AVONDALE RD,procedural estimate
 554729,,play,8.73,masonry,#c4b39e,2,1 1 2 4 1 2 1 1 2 1 2 7,extrusion,mechanical units,E ELIZABETH ST,procedural estimate
-554736,,play,107.49,glass,#788486,28,21 30 21 30,extrusion,mechanical units,COLORADO ST,procedural estimate
+554736,405 Colorado,play,107.49,terracotta and glass,rust and blue,25,21 30 21 30,faceted offices above open terrace,penthouse,COLORADO ST,"City height and architect photographs, post-flight construction"
 554750,,play,56.71,glass,#788486,15,33 21 33 21,extrusion,mechanical units,N IH 35 SVRD SB,procedural estimate
 554805,,play,3.95,masonry,#aaaba3,1,1 1 1 1,extrusion,flat,NICKERSON ST,procedural estimate
 554812,,backdrop,6.49,masonry,#aaaba3,2,1 1 1 1 1 3 3 3,extrusion,flat,DRAKE AVE,procedural estimate
@@ -2495,7 +2495,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 593681,,backdrop,31.41,masonry,#9b8271,9,6 1 1 1 1 1 2 1 2 7 1 9 4 9 6 4 2 2 2 1 2 1 4 1 1 4 3 1 2 3 16 1 3 14 4 4 5 1 1 1 1 9 3 4 7 2 1 2 23 1 2 1 2 17 1 1 1 5 26 5 1 12 1 1 1 1 1 1 2 1 1 2 2 1 5 10 4 11 2 1 6 8 8 2 1 4 8 8 6 14 4 1 4 1 7 1 1 3 8 3 1 1 2 1 5 1 7 2 3 11 5 1 6 3 9 1 1 3 1 1 1 1 1 6 1 1 1 3 4 9 2 1 1 1 4 3 23,extrusion,mechanical units,COLE ST,procedural estimate
 593712,,play,12.69,masonry,#c4b39e,4,1 2 1 2 4 5 1 1 1 1 1 1 1 1,extrusion,flat,SAN ANTONIO ST,procedural estimate
 593734,,backdrop,5.46,masonry,#c3937c,2,4 1 1 2 1 1 2 1 1 1 1 3,extrusion,flat,SPENCE ST,procedural estimate
-593735,Frost Bank Tower,play,157.28,glazed curtain wall,blue,42,50 7 1 7 1 15 1 31 34 1 17 28 17 2 2 17 28,tiered facets,illuminated crown,E 4TH ST,landmark approximation
+593735,Frost Bank Tower and Fifth Street,play,157.28,limestone and curtain wall,buff and blue,33,50 7 1 7 1 15 1 31 34 1 17 28 17 2 2 17 28,arcade and stepped shoulders,four illuminated tips,E 4TH ST,USGS roof fit and dated exterior references
 593743,,backdrop,5.99,masonry,#986358,2,2 5 4 4 2 1,extrusion,flat,E 3RD ST,procedural estimate
 593767,,backdrop,6.11,masonry,#aaaba3,2,4 2 1 2 1 1 3 1 1 1 1 2,extrusion,flat,E 2ND ST,procedural estimate
 593810,,play,3.93,masonry,#c4b39e,1,2 3 2 3,extrusion,flat,RIO GRANDE ST,procedural estimate
@@ -2591,7 +2591,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 610753,,backdrop,2.69,masonry,#986358,1,1 1 1 1,extrusion,flat,CLERMONT AVE,procedural estimate
 610756,University Christian Church,play,36.95,shell and cream limestone,buff and gray-green,2,1 9 3 3,west doors into courtyard,intersecting gables and four-sided belfry,UNIVERSITY AVE,USGS roof fit and owner photographs
 610779,Hyatt Regency Austin,play,58.7,concrete and glass,sand,16,3 6 8 2 7 12 6 7 6 24 4 10 22 1 8 2 17 8 1 14 4 6 2 18 45 4 2 2 6 9 7 8 10 8 11 22 3 4 5 11 7 9 5 6 3 6 7 3 21,river wing and garage,stepped,BARTON SPRINGS RD,USGS roof fit and estimated facade
-610792,,play,40.25,glass,#94a8ab,11,1 12 1 17 16 1 12 9 1 8 1 8 1 8 29 4,extrusion,mechanical units,W 5TH ST,procedural estimate
+610792,408–422 Congress,play,40.25,"brick, stucco and rusticated stone","red, pink and cream",3,1 12 1 17 16 1 12 9 1 8 1 8 1 8 29 4,"five fronts, one to three stories",steel frame and stepped roofs,W 5TH ST,USGS roof fit and dated exterior references
 610795,,play,4.05,masonry,#986358,1,3 2 3 2,extrusion,flat,E 3RD ST,procedural estimate
 610800,,play,9.48,masonry,#c3937c,3,3 1 2 1 2 1 2 1 2 1 2 1 2 1 2 1 2 3 2 1 1 1 1 1 1 1 7 1 1 1 1 1 2 1 1 1 3 1 2 4,extrusion,mechanical units,HAYWOOD AVE,procedural estimate
 610825,,backdrop,6.75,masonry,#d3c49e,2,2 1 1 1 1 2 3 1 1 2,extrusion,mechanical units,E 13TH ST,procedural estimate
@@ -4060,6 +4060,6 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 osm-1120921408,,play,216,glass,#788486,57,48 33 3 3 11 2 6 2 12 2 13 3 3 33,extrusion,mechanical units,W 3RD ST,procedural estimate
 osm-1124723253,,play,200.558,glass,#788486,53,22 21 3 1 19 22,extrusion,mechanical units,DAVIS ST,procedural estimate
 osm-1195809570,Waterline,play,312.42,glazed curtain wall,blue and copper,83,9 16 14 9 2 5 2 3 24 4 27 59 5 6 23 18,stacked terraces,penthouse,WILLOW ST,landmark approximation
-osm-328631279,,play,195.072,glass,#94a8ab,52,29 28 29 28,extrusion,mechanical units,W 5TH ST,procedural estimate
+osm-328631279,415 Colorado,play,195.072,glazing and pale ribs,blue-green and ivory,47,29 28 29 28,office podium and staggered balconies,curved crown,W 5TH ST,"OSM height and completed tower photographs, post-flight construction"
 osm-55932516,,play,156.362,glass,#788486,41,22 24 22 24,extrusion,mechanical units,BRAZOS ST,procedural estimate
 osm-55932534,,play,205.74,glass,#788486,54,29 21 29 21,extrusion,mechanical units,GUADALUPE ST,procedural estimate

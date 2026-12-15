@@ -183,3 +183,7 @@ node bench/historic.mjs .cache/historic
 ## Fifth to Sixth
 
 Follow the regeneration order above. The two blocks share four hand-authored plate sets with the ground visibility and lighting passes. The [pavement profiles](../src/pavedEdges.ts) use the 2023 Paved Road polygon. The service slab fits the recessed east ground walls. See the [street study](../docs/fifth-streets.md) for sources and known differences. To reproduce the 30 camera pairs for both presets after building, run `ATX_BUILD_DIR=dist node bench/fifth.mjs .cache/fifth`.
+
+## Fourth to Fifth
+
+Use the regeneration order above. The [street study](../docs/fourth-streets.md) identifies the five new road sections and [surface comparison](../docs/flight.csv). Split the single combined Frost record with the same plates in the city and lighting passes. The two post-flight Colorado towers are excluded from the historical comparison. The bicycle station is a dated observation. Recheck the operator feed before revising dock count or alignment. Run `ATX_BUILD_DIR=dist node bench/fourth.mjs` after a production build for both day and night on Low and Medium.
