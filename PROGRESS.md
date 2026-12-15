@@ -5,6 +5,14 @@ Public development starts with the verified South First build. The earlier commi
 
 The initial development snapshot passed 282 Node tests, eight local Chromium cases, lint, type checking, transfer and privacy checks. Accelerated command, keyboard and mouse, touch and gamepad runs held the city clear for 24 game hours. The device and current-city accuracy goals are still open.
 
+## Crowd animation and ground contact, version 0.2.3
+
+A five-character encounter on Congress exposed faceted distant bodies, abrupt changes in clothing, static poses while attacking and soles buried in the street. A shared indexed mesh now follows thirteen motion clips with smoothly interpolated poses. Near models use shaped hair, separate garment panels and folded sleeves. The pavement lookup retains the complete street when rendering discards triangles outside the camera. The shadow under each planted shoe follows the same height target.
+
+The repeated amber lobby art and lamps were especially prominent along Congress. The retail shader now balances reflection with interior light across six room designs, without adding geometry. Both sedans retain two exterior draws and use fewer triangles for the new wheel arches, rims, glazing and bodywork. The estimated traffic light housings now have open hoods and separate rear panels within the previous 196 triangles per assembly.
+
+The initial matched run captured seven distances and poses at two times of day on Low and Medium. All 28 pairs matched on actors, camera, animation draw selection and tick. No JavaScript or WebGL errors appeared. A separate camera-turn sweep at 121 sampled street positions showed consistent heights. A 500-actor fixture uses one instanced crowd draw and 1,497,600 bytes of animation data. Headless tests leave frame rate on personal devices unmeasured.
+
 ## Installed display and street rendering, version 0.2.2
 
 - The two installed portrait views left the bottom of the screen unpainted. The [viewport check](bench/viewport.mjs) reproduces a 793 px fixed layout inside a 393 × 852 screen. The installed document now uses the full viewport height. Art, game and projected labels follow that box. Only controls and edge labels use safe margins. The camera and WebGL drawing buffer follow the displayed canvas through a resize observer.

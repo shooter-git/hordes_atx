@@ -14,6 +14,10 @@ The playable build is published from the public repository on GitHub Pages. New 
 
 The [progress log](PROGRESS.md) records measured results. The [polish ledger](POLISH.md) lists observations requiring recheck. A passing headless suite does not supersede those release gates. The map register separates measured geometry, inferred features and unconfirmed details.
 
+## Street and character detail 0.2.3
+
+Compare the same five characters on both sides of the distance threshold during the day and at night. Check contact on inclined roads and sidewalks as well as stairs and ramps. Recheck the opening street on a portrait phone after the crowd and scenery changes. Preserve the download and animation memory budgets. Physical phone and integrated laptop measurements remain open.
+
 ## Installed viewport and street rendering 0.2.2
 
 Verify the installed menu and opening street at the same screen dimensions, including rotation, stale browser metrics and late CSS layout changes. Compare the opening crowd, foliage, window reflections, pavement and cast shadows. Check a cached upgrade with an existing save. Keep the physical iPhone safe-area check and sustained moving frame times open until measured on hardware.

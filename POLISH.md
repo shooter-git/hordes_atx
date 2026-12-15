@@ -2,6 +2,12 @@
 
 This ledger distinguishes measured checks from pending review. A green CI run only covers executable gates.
 
+## Character review, 0.2.3
+
+- Run `node bench/characters.mjs` after building. Compare the outside and inside frames for color, posture and ground contact. Evaluate the advance and face frames separately. Include the night captures. These staged frames isolate a particular encounter.
+- Four upright models on the opening street had roughly 70–75 mm of shoe penetration before the pavement correction. The moving sample came within 3 mm after correction. Check more curbs and sloped intersections. Crawler support remains approximate, especially when reaching across a grade.
+- The high-detail hair, caps, fingers and jacket silhouettes still change at close range. Compare the new distant mesh in motion on physical phones. Continue reviewing street-level repetition, vehicles, transitions, lighting and distant window detail in each district.
+
 ## Phone display review, 0.2.2
 
 - Both the installed title and street lost the bottom 59 CSS pixels in a simulated short fixed layout. Run `node bench/viewport.mjs` after building. Repeat with `ATX_ENGINE=webkit` using Playwright WebKit. This checks painted pixels, crosshair alignment, control hit areas, rotation and ordinary tabs. Physical iPhone confirmation remains open.
