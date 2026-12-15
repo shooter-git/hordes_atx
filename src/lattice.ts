@@ -69,6 +69,42 @@ const hartman = route(
 const legs = [...north, ...corgan, ...hartman]
 type Leg = (typeof legs)[number]
 
+// The gridded terrain predates these crossings. Meet the entire end
+// cut, then taper into the bank without filling the creek below the span.
+const landings = [north, corgan, hartman].flatMap((route) =>
+  [1, -1].map((sign) => {
+    const leg = sign === 1 ? route[0] : route[route.length - 1]
+    const [x, y, z] = leg.at(sign === 1 ? 0 : leg.length, 0)
+    return {
+      x,
+      y,
+      z,
+      u: sign * leg.u,
+      v: sign * leg.v,
+      slope: sign * (leg.height(1) - leg.height(0)),
+      r: leg.r,
+    }
+  })
+)
+export function byLattice(x: number, z: number) {
+  return x > -120 && x < 18 && z > 1472 && z < 1687
+}
+export function latticeGround(x: number, z: number, bare: number) {
+  if (!byLattice(x, z)) return bare
+  for (const end of landings) {
+    const dx = x - end.x,
+      dz = z - end.z
+    const along = dx * end.u + dz * end.v
+    if (along < -7 || along > 3) continue
+    const across = Math.abs(dx * end.v - dz * end.u)
+    const falloff = Math.max((across - end.r - 0.6) / 3, (-along - 1) / 6, (along - 0.4) / 2.6, 0)
+    if (falloff >= 1) continue
+    const target = end.y + end.slope * Math.max(0, along)
+    return target + (bare - target) * falloff
+  }
+  return bare
+}
+
 export function replacesLattice(road: Road) {
   return (
     !!road.foot &&

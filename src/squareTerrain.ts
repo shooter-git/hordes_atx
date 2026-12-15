@@ -122,6 +122,13 @@ export function gradePatch(
 const northLamar = [-1660, 820, -1510, 950] as const
 export const bankPatches = [
   ...creekPatches,
+  // North, Corgan and Hartman landings on Waller Creek
+  [-50, 1470, -20, 1500],
+  [-10, 1510, 20, 1540],
+  [-100, 1550, -70, 1580],
+  [-40, 1560, -10, 1590],
+  [-120, 1610, -90, 1640],
+  [-100, 1660, -70, 1690],
   [-1510, 860, -1470, 920],
   [-520, 1240, -410, 1380],
   [-590, 1520, -480, 1660],

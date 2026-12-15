@@ -1,4 +1,4 @@
-import {latticeClearance} from './lattice'
+import {byLattice,latticeClearance} from './lattice'
 import {byFirst} from './firstGrade'
 import {firstBridge} from './firstBridge'
 import {firstSurface} from './firstStreet'
@@ -129,7 +129,7 @@ export function bridges(world:World,asphalt:T.Material,grade:(x:number,z:number)
   }
   const t=world.terrain
   const ground=(x:number,z:number)=>{
-    if(byFirst(x,z)||byRiver(x,z))return grade(x,z)
+    if(byFirst(x,z)||byRiver(x,z)||byLattice(x,z))return grade(x,z)
     const a=(x-t.x)/t.step,b=(z-t.z)/t.step
     const j=Math.floor(b)*t.cols+Math.floor(a)
     const y=(i:number)=>t.heights[i]*(1-a%1)+t.heights[i+1]*(a%1)
