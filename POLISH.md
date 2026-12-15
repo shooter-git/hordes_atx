@@ -2,6 +2,13 @@
 
 This ledger distinguishes measured checks from pending review. A green CI run only covers executable gates.
 
+## Fifth to Sixth, 0.2.8
+
+- Fixed eight unpaved corner gaps, two lamp positions inside the western building, the south walk behind the lofts and bare ground in both alleys. A second pass found a small gap by the western rooftop venue and uncovered strips beneath the east projections. The corrected surfaces passed the independent sampling check.
+- Moved an East Sixth sign and lamp out of the surveyed driveway area. Twelve new bike hoops clear the regular pedestrian ribbons. Corrected two review cameras obstructed by fixtures and added four close views.
+- The 500-block turn arrows crossed the sidewalk in the first render. Corrected the coordinate order and tested every stripe vertex against the variable curb line. Shortened the opposing signal arm to maintain clearance at the narrower corner. A second regression test measures the paint area of the combined East Fifth arrow after correcting its folded contour.
+- Open review includes present seating, actual post offsets, upper bays along Fifth, the southwest courtyard, the 515 tower edge and through access. The [reference notes](docs/fifth-streets.md) distinguish conditions visible in older photographs from survey points. Hardware and full day and night checks across the city remain open.
+
 ## Sixth to Seventh, 0.2.7
 
 - The street-level comparison showed exposed terrain at the Sixth and Brazos corner. Added a rounded return and landing at the two measured curb ends. Local texture coordinates keep the vertical curb face in the concrete material. A mesh test checks the material range, orientation and both end heights.

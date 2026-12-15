@@ -42,7 +42,7 @@ export function inLane(world: World, x: number, z: number, ownRoad?: Road) {
     const t = Math.min(1, Math.max(0, (u * a.dx + v * a.dz) / a.l2))
     if (a.profile && t > 0 && t < 1) {
       const len = Math.sqrt(a.l2), s = t * len, d = (u * a.dz - v * a.dx) / len
-      if (d >= a.profile.offset(s, -8) - .24 && d <= a.profile.offset(s, 8) + .24) return true
+      if (d >= a.profile.offset(s, -a.r+.24) - .24 && d <= a.profile.offset(s, a.r-.24) + .24) return true
       continue
     }
     if ((u - t * a.dx) ** 2 + (v - t * a.dz) ** 2 <= a.r ** 2) return true

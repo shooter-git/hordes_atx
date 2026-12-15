@@ -1,6 +1,7 @@
 import { paving as fittedRoad } from './pavedEdges'
 import { northRoof, westGreenhouse } from './westYardPlan'
 import { fixture,placeFurniture,type Fixture } from './furniture'
+import { fifthWalk } from './fifthWalk'
 import { serviceLanes } from './serviceLanes'
 import {northExterior} from './northExterior'
 import {northLamp} from './northLamp'
@@ -757,6 +758,7 @@ export class Downtown extends T.Group {
       }
       congressWalls(b, shells)
       if(custom){
+        if(near)fifthWalk(b.id,mat,lighting,this.ground)
         custom(b,mat,this.ground,near,rowFor.get(b)!,lighting)
         continue
       }
@@ -1051,7 +1053,7 @@ export class Downtown extends T.Group {
       const avenueStripes=mark&&congressBlock(r)
       // Track the painted carriageway only. No wheel bands in the
       // protected cycle lanes, curb parking or across stop lines.
-      const section = crossing && crossing <= 8 ? crossSection(crossing, r) : undefined
+      const section = avenueStripes===500 ? {lanes:5,span:2.8}:crossing && crossing <= 8 ? crossSection(crossing, r) : undefined
       const lane = section ? section.span : avenueStripes ? 3.2 : 3.4
       const offset = section && section.lanes % 2 ? 0.5 : 0
       const shoulder = section ? section.lanes * lane * 0.5 : w
@@ -1165,7 +1167,7 @@ export class Downtown extends T.Group {
       if (mark && !r.foot && (w > 4 || boulevard(r)) && len > 24) {
         if (!bridgeFixtures(r))
           lampSites(this.world, r, i, (a, b, s, reach) => {
-            if (congressBlock(r)>=700) {
+            if (congressBlock(r)>=700||congressBlock(r)===500) {
               northLamp(extra,light,pt,a,b,s,reach,angle)
               return
             }

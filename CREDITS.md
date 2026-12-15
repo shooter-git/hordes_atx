@@ -6,6 +6,8 @@ The H and star icon, title layout and game screenshots in the player guide are o
 
 ## Geography
 
+The [Fifth Street study](docs/fifth-streets.md) uses City of Austin building, driveway, roadway, tree and sign data, USGS lidar and © OpenStreetMap contributors under the [Open Database License](https://www.openstreetmap.org/copyright). The [west](docs/fifth-west.md) and [east](docs/fifth-east.md) studies link to the architects, owners, leasing brokers and contractor photographs consulted for the original models. All photographs are reference only.
+
 The [Sixth and Seventh study](docs/historic-streets.md) uses City of Austin 2023 planimetrics, USGS elevation data and © OpenStreetMap contributors under the [ODbL](https://www.openstreetmap.org/copyright). The [Driskill](docs/driskill.md) and [Colorado Street](docs/henry.md) sheets identify the archive, owner, architect and photographer references. Photographs are used for visual research only.
 
 The [Eighth Street study](docs/eighth.md) credits City of Austin planimetrics, address points, lot lines and historical records, USGS 3DEP and the linked architectural references. Capital Metro supplied the August 2026 [transit fixture inventory](docs/transit.md) through the City of Austin. [Brazos Place](docs/brazos-place.md), [Norwood Tower](docs/norwood.md) and [Perry-Brooks](docs/perry-brooks.md) list their visual references. The game uses original models and lettering.

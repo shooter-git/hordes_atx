@@ -1288,7 +1288,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 502991,,play,6.51,masonry,#aaaba3,2,7 3 6 1 1 2,extrusion,mechanical units,W 11TH ST,procedural estimate
 502996,,play,4.14,masonry,#9b8271,1,1 1 1 1,extrusion,flat,E 24TH ST,procedural estimate
 503002,,backdrop,8.25,masonry,#986358,2,5 9 1 1 1 1 2 2 1 1 1 1 1 1 1 4,extrusion,mechanical units,CATALPA ST,procedural estimate
-503010,,play,29.04,masonry,#9b8271,8,3 1 1 1 1 1 1 8 1 1 1 1 18 1 9 16 9 1 19,extrusion,mechanical units,BRAZOS ST,procedural estimate
+503010,Littlefield Lofts and garages,play,29.04,brick and metal,tan and silver,9,3 1 1 1 1 1 1 8 1 1 1 1 18 1 9 16 9 1 19,projecting duplex bays,sloped decks and two caps,BRAZOS ST,USGS roof fit and dated exterior references
 503017,,play,5.46,masonry,#9b8271,2,5 5 5 5,extrusion,flat,N IH 35 SVRD SB,procedural estimate
 503025,,play,14.15,masonry,#d3c49e,4,1 1 4 1 1 1 2 2 2 2 1 1 4 1 1 3,extrusion,mechanical units,ALTA VISTA AVE,procedural estimate
 503029,,backdrop,5.29,masonry,#d3ccc1,2,5 2 1 1 3 1 1 2,extrusion,flat,E MONROE ST,procedural estimate
@@ -1384,7 +1384,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 504973,,play,2.89,masonry,#c4b39e,1,1 1 1 1,extrusion,flat,W 12TH ST,procedural estimate
 505044,,play,11.83,masonry,#c3937c,3,5 5 1 1 1 4 2 1 6 1 3 1 2 4 2 1 1 2 1 2 3 9 1 2 3 5 2,extrusion,mechanical units,W RIVERSIDE DR,procedural estimate
 505068,,play,8.86,masonry,#9b8271,3,7 4 6 1 1 2 1 2,extrusion,mechanical units,W 10TH ST,procedural estimate
-505100,515 Congress,play,102.45,steel and glazing,black,26,39 1 11 23 1 6 49 29,northwest shaft,recessed plant,E 5TH ST,USGS roof fit and estimated facade
+505100,515 and 501 Congress,play,102.45,vertical fins and pale piers,charcoal and aqua,26,39 1 11 23 1 6 49 29,tower and five-storey atrium,plant and terrace,E 5TH ST,USGS roof fit and dated exterior references
 505116,,play,2.71,masonry,#986358,1,1 1 1 1,extrusion,flat,E ELIZABETH ST,procedural estimate
 505140,,play,4.78,masonry,#aaaba3,1,1 1 3 2 3 2,extrusion,flat,RAINEY ST,procedural estimate
 505191,,backdrop,8.17,masonry,#c3937c,2,2 3 2 3,extrusion,mechanical units,NICKERSON ST,procedural estimate
@@ -2100,7 +2100,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 569077,Littlefield and hotel,play,102.61,"brick, limestone, metal and glass",buff and silver,33,45 1 1 1 27 17 2 3 1 4 5 9 5 16 29,"rounded south corner, six stores and a north hotel",balustrade and four service rooms,E 7TH ST,USGS roof fit and estimated facade
 569108,,play,11.64,masonry,#c3937c,3,5 2 1 2 4 5,extrusion,flat,NUECES ST,procedural estimate
 569124,,backdrop,7.08,masonry,#986358,2,4 3 4 3,extrusion,mechanical units,E 15TH ST,procedural estimate
-569132,,play,40.43,glass,#4e6774,11,13 1 9 2 28 28 3 1 6 1 41 27,extrusion,mechanical units,W 6TH ST,procedural estimate
+569132,Scarbrough and 500–506 Congress,play,40.43,brick and polished stone,tan and black,8,13 1 9 2 28 28 3 1 6 1 41 27,Art Deco base and low shops,cornice and plant,W 6TH ST,USGS roof fit and dated exterior references
 569147,,backdrop,6.89,masonry,#d3c49e,2,4 2 4 2,extrusion,mechanical units,N IH 35 SVRD NB,procedural estimate
 569196,,backdrop,4.82,masonry,#d3c49e,1,3 10 3 7 1 2 1 1,extrusion,flat,,procedural estimate
 569258,,backdrop,6.67,masonry,#9b8271,2,2 4 1 1 1 2 1 1 1 1 2 2 2 6 2 1 1 4,extrusion,flat,E 15TH ST,procedural estimate
@@ -3494,7 +3494,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 699548,,play,22.51,masonry,#986358,6,1 1 2 2 5 1 1 1 1 2 1 13 5 3 1 4 5 1 2 6,extrusion,mechanical units,W 22ND ST,procedural estimate
 699570,,play,24.18,masonry,#9b8271,7,21 21 21 21,extrusion,mechanical units,INNER CAMPUS DR,procedural estimate
 699588,,backdrop,7.07,masonry,#c3937c,2,1 5 3 2 1 2,extrusion,mechanical units,ALAMEDA DR,procedural estimate
-699591,,play,29.7,masonry,#9b8271,8,1 10 23 1 2 1 2 1 1 10 1 1 1 5 4 1 5 1 18 6,extrusion,mechanical units,COLORADO ST,procedural estimate
+699591,Former American National Bank and Colorado row,play,29.7,brick and glass,red and charcoal,7,1 10 23 1 2 1 2 1 1 10 1 1 1 5 4 1 5 1 18 6,"bank, deck and courtyard",split deck and roof terrace,COLORADO ST,USGS roof fit and dated exterior references
 699602,,play,8.38,masonry,#c3937c,2,1 2 5 2 4 1,extrusion,mechanical units,NUECES ST,procedural estimate
 699620,,backdrop,8.88,masonry,#d3c49e,3,7 1 1 1 2 2 1 1 1 3 5 4 3 4 2 6,extrusion,mechanical units,BRANCH ST,procedural estimate
 699640,,play,9.6,masonry,#9b8271,3,4 3 1 1 4 3,extrusion,mechanical units,NUECES ST,procedural estimate

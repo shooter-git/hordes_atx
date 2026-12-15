@@ -29,10 +29,10 @@ test('three East Sixth display widths change without moving the street centerlin
   }
 })
 
-test('recovered Sixth trees and continuous south walks clear the revised carriageways', () => {
+test('recovered Fifth and Sixth trees and continuous south walks clear the revised carriageways', () => {
   const prior = new Set(display.trees)
   const trees = revised.trees!.filter((t) => !prior.has(t) && t[1]>800 && t[1]<1000)
-  assert.equal(trees.length, 16)
+  assert.equal(trees.length, 19)
   for (const p of trees) {
     assert.ok(source.trees!.includes(p))
     assert.ok(!inLane(revised, ...p))

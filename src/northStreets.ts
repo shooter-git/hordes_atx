@@ -8,6 +8,9 @@ import type { Road, Point, World } from './world'
 // On the north side of W Sixth the inventory falls within the old roadway.
 // Keep the spacing and seat the trunks in the nearest strip of pavement.
 const restored: [Point, Point?][] = [
+  [[-166, 824.7]],
+  [[-310.7, 824.2]],
+  [[-308.6, 816.5]],
   [[-193.4, 753.6]],
   [[-154.6, 765]],
   [[-288.8, 723]],
@@ -33,6 +36,9 @@ const display = (p: Point) => junctions.find(([from]) => same(p, from))?.[1] ?? 
 export function crossStreet(r: Road) {
   if (r.p.length !== 2 || r.bridge != null || r.foot) return 0
   const start = surveyNode(r.p[0])
+  if (same(start, [-305.8, 840.8]) && /^[WE] 5TH ST$/.test(r.name ?? '')) return 5
+  if (same(start, [-430.7, 801]) && r.name === 'COLORADO ST') return 3
+  if (same(start, [-177.5, 881]) && r.name === 'BRAZOS ST') return 4
   if (same(start, [-271.3, 735.7]) && /^[WE] 6TH ST$/.test(r.name ?? '')) return 6
   if (r.name === 'BRAZOS ST' && fittedRoad(r)) return 1
   if (r.name === 'COLORADO ST' && fittedRoad(r)) return 2
@@ -122,13 +128,16 @@ export function northStreets(w: World, source: World) {
 export function direction(r: Road) {
   const street = crossStreet(r)
   if (street === 1) return 1
-  if (!street || street === 2 || street === 11) return 0
+  if (street < 5 || street === 11) return 0
   return (street % 2 ? 1 : -1) * (r.name?.startsWith('E ') ? 1 : -1)
 }
 
 // Pitch between traffic lanes. The space outside the edge stripes remains
 // unmarked, and the asphalt wear follows the same offsets as the paint.
 export function crossSection(n: number, road: Road) {
+  if (n === 3) return { lanes: 2, span: 3.2 }
+  if (n === 4) return { lanes: 3, span: 3.2 }
+  if (n === 5) return road.name === 'W 5TH ST' ? { lanes: 4, span: 3 } : { lanes: 3, span: 3.1 }
   if (n === 1) return { lanes: 2, span: 3.2 }
   if (n === 2) return { lanes: 3, span: 3.2 }
   if (n === 6) return { lanes: 4, span: 3 }
@@ -178,9 +187,21 @@ export function crossPaint(
   for (let j = 0; j < steps; j++) {
     const start = first + j * step,
       end = start + step
+    // The northbound approach to Sixth gains a lane at v810.57.
+    // Open it out on the east side while the opposing lane continues.
+    if (n === 4) {
+      const taper = (s: number) => Math.max(0, Math.min(1, (s - (length - 37)) / 11))
+      const divider = (s: number) => 1.6 * taper(s)
+      for (const side of [-0.11, 0.11])
+        mark(start, divider(start) + side, end, divider(end) + side, 0.105, 0xd5a345)
+      if (j % 2 === 1 && taper(start) === 1) mark(start + 0.19, -1.6, end - 0.31, -1.6)
+      for (const side of [-1, 1])
+        mark(start, side * (span + divider(start)), end, side * (span + divider(end)))
+      continue
+    }
     for (let k = 1; k < lanes; k++) {
       const d = span * (k - lanes / 2)
-      if ((n === 11 && k === 2) || (n === 2 && k === 1))
+      if (n === 3 || (n === 11 && k === 2) || (n === 2 && k === 1))
         for (const side of [-0.11, 0.11]) mark(start, d + side, end, d + side, 0.105, 0xd5a345)
       else if (j % 2 === 1) mark(start + 0.19, d, end - 0.31, d)
     }
@@ -190,7 +211,7 @@ export function crossPaint(
       if (n === 11) mark(start, edge + side * 1.8, end, edge + side * 1.8)
     }
   }
-  if (n === 2 || n > 8 || last - first < 15) return
+  if ((n >= 2 && n <= 4) || n > 8 || last - first < 15) return
   // Lane order is left to right as seen by traffic. OSM turn:lanes on the
   // final approaches to Congress and Colorado constrain the Eighth arrows.
   const dir = direction(r)
@@ -220,19 +241,41 @@ export function crossPaint(
     [0.26, -0.13],
     [-2.28, -0.13],
   ]
+  const onlyLeft: Point[] = [
+    [-2.28, -0.13],
+    [0.58, -0.13],
+    [0.58, 0.57],
+    [1.04, 0.46],
+    [0.44, 1.25],
+    [-0.16, 0.46],
+    [0.3, 0.57],
+    [0.3, 0.13],
+    [-2.28, 0.13],
+  ]
   for (let i = 0; i < lanes; i++) {
     const center = span * ((lanes - 1) / 2 - i)
     const shape: Point[] =
-      n === 8 && lanes === 3 && i === 2
-        ? right
-        : [
-            ...through,
-            [-2.28, -0.13],
-            [-2.28, 0.13],
-            ...(n === 8 && i === 0 ? left : []),
-            [0.68, 0.13],
-            [0.39, 0.57],
-          ]
+      n === 5 && i === 0
+        ? onlyLeft
+        : n === 8 && lanes === 3 && i === 2
+          ? right
+          : [
+              ...through,
+              [-2.28, -0.13],
+              [-2.28, 0.13],
+              ...(n === 8 && i === 0 ? left : []),
+              [0.68, 0.13],
+              [0.39, 0.57],
+            ]
+    if (n === 5 && lanes === 3 && i === 2)
+      shape.splice(
+        through.length,
+        0,
+        ...left
+          .slice()
+          .reverse()
+          .map(([x, z]): Point => [x, -z])
+      )
     const start = g.pos.length
     const vertices = shape.map(([s, d]) => point(station + dir * s, dir * (center + d)))
     g.cap(

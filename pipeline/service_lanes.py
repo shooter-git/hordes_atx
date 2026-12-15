@@ -1,4 +1,4 @@
-"""Clip Congress parking and service surfaces to Sixth through Eleventh."""
+"""Clip Congress parking and service surfaces to Fifth through Eleventh."""
 import math
 import hashlib
 import json
@@ -11,7 +11,7 @@ ways = {27398035: 16, 134566740: 11, 436612055: 3, 818448574: 2, 818449052: 3, 1
         733008663: 2, 733008664: 2, 1317011689: 2, 1317011690: 2, 1317011691: 2, 1316929336: 1}
 
 
-south = {818448574: 2, 818448575: 1, 37783070: 7, 37783068: 15, 818449052: 3}
+south = {818437865: 6, 1505491833: 1, 818448574: 2, 818448575: 1, 37783070: 7, 37783068: 15, 818449052: 3}
 
 
 def source(name):
@@ -30,12 +30,16 @@ def lower_alleys():
     paths = {w["id"]: [nodes[n] for n in w["nodes"]] for w in data
              if w["type"] == "way" and w["id"] in south and south[w["id"]] == w["version"]}
     if paths.keys() != south.keys():
-        raise ValueError("Review missing or updated Seventh and Eighth alley lines")
+        raise ValueError("Review missing or updated lower Congress alley lines")
     # Upper slabs already cover the segment from Ninth northwards. The
     # eastern way continues between the two hotels to Sixth.
     west = paths[37783070] + paths[818448575][1:] + paths[818448574][1:3]
     east = paths[818449052][3:-3]
     lines = {"nw": west, "sw": paths[37783068], "ne": east[3:], "se": east[:4], "hotel": paths[818449052][:4]}
+
+    # Pinned node order runs south through Scarbrough and north past the lofts.
+    lines["westFifth"] = paths[818437865][2:6]
+    lines["eastFifth"] = paths[1505491833]
 
     # Clip to the City walls except in the covered passage at 816 Congress.
     # The measured centreline bends east inside the old roof perimeter.
@@ -43,7 +47,8 @@ def lower_alleys():
     passage = sh.Polygon([(c*u-s*v, s*u+c*v) for u, v in
                           [(-106.6, 468), (-101.1, 468), (-101.1, 508.4), (-106.6, 508.4)]])
     world = json.loads((root / "public/data/world.json").read_bytes())
-    blocks = {"733229", "655370", "508060", "588848", "697547", "613259", "651841", "548940", "569077"}
+    blocks = {"733229", "655370", "508060", "588848", "697547", "613259", "651841", "548940", "569077",
+              "505100", "503010", "699591", "569132"}
     walls = sh.union_all([sh.Polygon(b["p"]) for b in world["buildings"] if b["id"] in blocks])
     walls = walls.difference(passage)
     # Tuck the apron 20 cm under each road edge, including shifted widths
@@ -63,15 +68,27 @@ def lower_alleys():
     for a, b in [(667.32, 684.35), (778.1, 792.55)]:
         crossings.append(sh.Polygon([(c*u-s*v, s*u+c*v) for u,v in
                           [(31,a), (40,a+.12), (40,b+.06), (31,b)]]))
+    for left, right, v in [(-111,-101,789.2), (-111,-101,883.2), (29,39,886.3)]:
+        inner = 783 if v < 800 else 892
+        crossings.append(sh.Polygon([(c*u-s*v, s*u+c*v) for u,v in
+                          [(left,v), (right,v), (right,inner), (left,inner)]]))
     apron = sh.union_all(crossings)
     mask = apron.union(walls)
     slabs = {}
     for k, path in lines.items():
         strip = sh.LineString(path).buffer(2.66, cap_style="flat", join_style="bevel")
+        if k in ("westFifth", "eastFifth"):
+            # The centreline buffer leaves strips of lawn against the
+            # walls. Fill between the buildings behind each curb ramp.
+            l,r = (-111,-101.8) if k == "westFifth" else (29.8,37.65)
+            strip = strip.union(sh.Polygon([(c*u-s*v, s*u+c*v) for u,v in
+                               [(l,794.2), (r,794.2), (r,881), (l,881)]]))
         if k == "nw":
             # Fill the recessed floor to the inside of both passage walls.
             strip = strip.union(passage)
-        slabs[k] = strip.difference(mask)
+        # The east City rings include upper projections. The slab meets
+        # the recessed ground walls in fifthEastPlan.ts instead.
+        slabs[k] = strip.difference(apron if k == "eastFifth" else mask)
     return slabs, apron
 
 

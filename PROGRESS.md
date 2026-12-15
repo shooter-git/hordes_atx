@@ -5,6 +5,14 @@ Public development starts with the verified South First build. The earlier commi
 
 The initial development snapshot passed 282 Node tests, eight local Chromium cases, lint, type checking, transfer and privacy checks. Accelerated command, keyboard and mouse, touch and gamepad runs held the city clear for 24 game hours. The device and current-city accuracy goals are still open.
 
+## Fifth to Sixth, version 0.2.8
+
+Modeled the [Scarbrough and Colorado block](docs/fifth-west.md) and the [two Congress offices, lofts and garages](docs/fifth-east.md). The revised surface comparison includes 55 sites citywide. The tower edge at 515 Congress still has large local differences. Details of the [curbs, grade and street furnishings](docs/fifth-streets.md) include the estimated features.
+
+The largest residual along the five newly fitted streets dropped from 0.246 m to 0.113 m against the historical flight. The play area now shows the three recovered tree sites, twelve more bicycle stands, slatted seating and the dark Sixth and Brazos signs. After the curb and alley fixes, independent sampling found no missing ground in the eight corner boxes or 56,400 alley samples. New test coverage caught a turn arrow drawn outside the road and a signal arm too far over the divider. Both were corrected.
+
+Version 0.2.7 passed 392 Node cases, the route and stair checks and all twelve browser cases after merge. Pages, saved games and offline restart passed in test browsers. The software-rendered 45-frame sample averaged 23.0 fps on Low and 16.4 fps on Medium. Target laptop and phone measurements remain open.
+
 ## Sixth to Seventh, version 0.2.7
 
 The [two blocks](docs/historic-streets.md) have six City records. Added three exterior studies, corrected the Sampson register and separated the low East Seventh projection from the wall beneath it. The [Driskill](docs/driskill.md) has two porticoes and a separate annex. [O. Henry Hall](docs/henry.md) has a raised arcade and pitched central roof. The 17-storey hotel next door postdates the flight.

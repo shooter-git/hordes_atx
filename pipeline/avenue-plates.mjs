@@ -1,3 +1,4 @@
+import {coloradoTree} from '../src/fifthWalk.ts'
 import { northRoof, westGreenhouse, westYardPlates } from '../src/westYardPlan.ts'
 import { northPlan } from '../src/northPlan.ts'
 import { ninthPlates, ninthWest } from '../src/ninthWest.ts'
@@ -92,4 +93,4 @@ surfaces[northRoof].push(...westYardPlates(westGreenhouse))
 surfaces[ninthWest] = ninthPlates(building(ninthWest))
 for (const id of [offices, bakery]) surfaces[id] = tenthPlates(building(id))
 const trees = world.trees.flatMap((p) => (treeByShop(p) === p ? [] : [[p, treeByShop(p)]]))
-process.stdout.write(JSON.stringify({ surfaces, trees, west: westWall(street) }))
+process.stdout.write(JSON.stringify({ surfaces, trees, coloradoTree, west: westWall(street) }))

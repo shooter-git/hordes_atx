@@ -1,3 +1,4 @@
+import { paving } from '../src/pavedEdges'
 import { approaches } from '../src/junction'
 import { congressBlock, avenueFrame, avenuePaint, avenuePaving, treeGrate } from '../src/congressStreet'
 import { probeWindows, windowBand } from '../src/windowGrid'
@@ -210,12 +211,12 @@ test('Congress pavements turn around the clock, marquee and hotel columns', () =
   }
   assert.ok(checked > 2000)
 })
-test('five Congress blocks keep paired cycling lanes and sloped paving clear of intersections', () => {
+test('six Congress blocks keep paired cycling lanes and sloped paving clear of intersections', () => {
   const display = profileStreets(clearRoads(w), w)
   const selected = display.roads.filter((r) => congressBlock(r))
   assert.deepEqual(
     selected.map((r) => congressBlock(r)).sort((a, b) => a - b),
-    [600, 700, 800, 900, 1000]
+    [500, 600, 700, 800, 900, 1000]
   )
   for (const r of selected) {
     const { local, len } = avenueFrame(r)
@@ -224,16 +225,24 @@ test('five Congress blocks keep paired cycling lanes and sloped paving clear of 
     avenuePaint(r, markings, city.ground, 12, len - 12)
     avenuePaving(r, walks, city.ground, display)
     assert.ok(walks.idx.length > 500 && markings.idx.length > 600)
+    const fit = paving(r)
     const lines = new Set<number>()
     for (let i = 0; i < markings.pos.length; i += 3) {
       const [x, y, z] = markings.pos.slice(i, i + 3)
       const [s, d] = local(x, z)
-      assert.ok(s >= 11.84 && s <= len - 11.84 && Math.abs(d) < 9.5)
+      assert.ok(s >= 11.84 && s <= len - 11.84)
+      if (fit)
+        assert.ok(
+          -d > fit.offset(s, -10) && -d < fit.offset(s, 10),
+          JSON.stringify([s, d, fit.offset(s, -10), fit.offset(s, 10)])
+        )
+      else assert.ok(Math.abs(d) < 9.5)
       assert.ok(y - city.ground(x, z) > 0.103)
-      lines.add(Math.round(d * 100))
+      lines.add(Math.round((d + (fit?.offset(s, 0) ?? 0)) * 100))
     }
     for (const side of [-1, 1])
-      for (const x of [314, 326, 634, 646, 706, 718, 922, 934]) assert.ok(lines.has(side * x))
+      for (const x of fit ? [414, 426, 694] : [314, 326, 634, 646, 706, 718, 922, 934])
+        assert.ok(lines.has(side * x))
     for (let i = 0; i < walks.pos.length; i += 3) {
       const [x, y, z] = walks.pos.slice(i, i + 3)
       assert.ok(!inLane(display, x, z))

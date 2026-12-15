@@ -45,7 +45,8 @@ def assignment(world):
                     "622577", "720433", "526399", "613025", "593895", "626468",
                     "465443", "466471", "464701", "591121", "700443", "733184",
                     "733229", "655370", "508060", "588848", "697547", "613259", "651841",
-                    "528638", "594752", "548940", "633923", "466764", "569077"}
+                    "528638", "594752", "548940", "633923", "466764", "569077",
+                    "503010", "505100", "569132", "699591"}
     yield ["area", "play", "backdrop", "street_segments", "boundaries", "building_ids", "roof_compared_ids", "review"]
     for key, items in sorted(members.items(), key=lambda pair: (not play.intersection(pair[1]), pair[0] < 0, abs(pair[0]))):
         if key >= 0:

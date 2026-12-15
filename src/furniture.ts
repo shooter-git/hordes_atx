@@ -1,3 +1,4 @@
+import { fifthSites, coloradoTree } from './fifthWalk'
 import lavacaTrees from './data/lavacaTrees.json'
 import furniture from './data/furniture.json'
 import { avenue } from './avenuePlan'
@@ -16,13 +17,7 @@ export function placeFurniture<
     for (const row of furniture[kind]) cell([row[0], row[1]]).fixtures.push({ kind, row })
   // Capital Metro, 2026-08-15. Approximate shelter centers behind the
   // curb. The Eighth stop pin is on the edge of the historic street polygon.
-  const add = (
-    kind: 'stop' | 'shelter' | 'rack',
-    u: number,
-    v: number,
-    angle: number,
-    ...detail: number[]
-  ) => {
+  const add = (kind: Fixture['kind'], u: number, v: number, angle: number, ...detail: number[]) => {
     const p = avenue(u, v)
     cell(p).fixtures.push({ kind, row: [...p, angle, ...detail] })
   }
@@ -30,6 +25,8 @@ export function placeFurniture<
   // between the walking line and the surveyed curb, outside the alley.
   add('rack', -47.3, 764.5, 0.306 + Math.PI / 2)
   for (const u of [-79.86, -78.54]) add('rack', u, 775.78, 0.306)
+  for (const [kind, u, v, a, ...detail] of fifthSites) add(kind, u, v, a, ...detail)
+  cell(coloradoTree).trees.push([...coloradoTree, 5.55, 1.91, 0])
   const south = 0.313,
     north = 0.326 - Math.PI
   add('stop', -11.44, 559.42, south)
@@ -76,14 +73,14 @@ export function fixture(
   }
   if (kind === 'bench') {
     const width = Math.min(2.12, 0.62 * seats + 0.13)
-    if (material >= 2) {
+    if (material === 2 || material === 3) {
       const stone = material === 2 ? 0xc4b599 : 0x999994
       for (const end of [-1, 1]) foot(stone, end * width * 0.32, 0.35, 0.21, 0.42)
       box(stone, 0, 0.397, 0, width, 0.144, 0.54)
       if (back) box(stone, 0, 0.665, 0.205, width, 0.41, 0.137, -0.1)
       return
     }
-    const finish = material === 1 ? 0xa56c42 : trim
+    const finish = material === 4 ? 0xb6a994 : material === 1 ? 0xa56c42 : trim
     for (const end of [-1, 1]) {
       const u = end * (width / 2 - 0.102)
       foot(iron, u, 0.427, 0.085, 0.18)
