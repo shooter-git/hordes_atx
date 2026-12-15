@@ -1,0 +1,133 @@
+"""Index every primary footprint by street enclosure and compare road grades.
+
+Use the same ten pinned 3DEP tiles and projection as city_scan.py.
+Keep incomplete rings, grade-separated crossings and coverage gaps visible.
+"""
+import argparse
+import csv
+import io
+import json
+import math
+import subprocess
+from collections import defaultdict
+
+import numpy as np
+import shapely as sh
+from city_scan import base, cell, empty, lake, root, surfaces
+
+
+def assignment(world):
+    shapes = [sh.Polygon(b["p"]) for b in world["buildings"]]
+    roads = {i: sh.LineString(r["p"]) for i, r in enumerate(world["roads"])
+             if not r.get("foot") and "bridge" not in r}
+    cells = list(sh.get_parts(sh.polygonize(sh.get_parts(sh.union_all(list(roads.values()))))))
+    cells.sort(key=lambda p: (p.centroid.y, p.centroid.x))
+    blocks = sh.STRtree(cells)
+    links = sh.STRtree(list(roads.values()))
+    ids = list(roads)
+    members = defaultdict(list)
+    for b, shape in zip(world["buildings"], shapes):
+        # Assign once, including concave outlines and buildings at the edge
+        # of the exported street graph. Never turn a nearest edge into a block.
+        anchor = shape.representative_point()
+        hits = blocks.query(anchor, predicate="within")
+        if len(hits):
+            key = int(hits.min())
+        else:
+            candidates = links.query_nearest(anchor)
+            key = -1 - ids[int(candidates.min())]
+        members[key].append(b["id"])
+    scope = sh.Polygon(world["boundary"])
+    play = {b["id"] for b, p in zip(world["buildings"], shapes) if p.intersects(scope)}
+    paired = {row["building_id"] for row in csv.DictReader((root / "docs/flight.csv").read_text().splitlines())
+              if row["mesh_medae"]}
+    investigated = {"548575", "505265", "734453", "593966", "698845", "488208", "615189",
+                    "622577", "720433", "526399", "613025", "593895", "626468",
+                    "465443", "466471", "464701", "591121", "700443", "733184"}
+    yield ["area", "play", "backdrop", "street_segments", "boundaries", "building_ids", "roof_compared_ids", "review"]
+    for key, items in sorted(members.items(), key=lambda pair: (not play.intersection(pair[1]), pair[0] < 0, abs(pair[0]))):
+        if key >= 0:
+            ring = cells[key].boundary
+            # A small tolerance accounts for rounding at newly noded intersections.
+            edge = ring.buffer(0.01)
+            sides = sorted(ids[j] for j in links.query(ring)
+                           if roads[ids[j]].intersection(edge).length > 0.5)
+            label = f"block-{key:04d}"
+        else:
+            sides = [-key - 1]
+            label = f"open-{sides[0]:04d}"
+        names = sorted({world["roads"][i]["name"] for i in sides})
+        n = len(play.intersection(items))
+        reviewed = investigated.intersection(items)
+        state = "open"
+        if reviewed:
+            state = "exteriors modeled - review open" if len(reviewed) == len(items) else "partial - review open"
+        yield [label, n, len(items)-n, " ".join(map(str, sides)), " / ".join(names),
+               " ".join(sorted(items)), " ".join(sorted(paired.intersection(items))), state]
+
+
+def survey(world, terrain):
+    x0, z0, grid = terrain
+    ground = grid[2]
+    def observed(x, z):
+        col, row = (x-x0)/cell, (z-z0)/cell
+        i, j = math.floor(col), math.floor(row)
+        if i < 3 or j < 3 or i+3 >= ground.shape[1] or j+3 >= ground.shape[0]:
+            return None
+        window = ground[j-3:j+4, i-3:i+4]
+        distance = (np.arange(i-3, i+4)+0.5-col)**2 + (np.arange(j-3, j+4)[:, None]+0.5-row)**2
+        hits = window[(window != empty) & (distance <= (1.25 / cell)**2)]
+        return np.median(hits)*0.01 + base - lake if len(hits) >= 4 else None
+
+    samples = {}
+    for i, road in enumerate(world["roads"]):
+        line = sh.LineString(road["p"])
+        n = max(1, math.ceil(line.length / 5))
+        samples[i] = [list(line.interpolate(j/n, normalized=True).coords[0]) for j in range(n+1)]
+    script = """
+import {readFileSync} from 'node:fs'
+import {City} from './src/city.ts'
+const city=new City(JSON.parse(readFileSync('public/data/world.json')))
+const rows=JSON.parse(readFileSync(0))
+console.log(JSON.stringify(rows.map(points=>points.map(([x,z])=>city.ground(x,z)))))
+"""
+    heights = json.loads(subprocess.check_output(
+        ["node", "--import", "tsx", "--input-type=module", "-e", script], cwd=root,
+        input=json.dumps(list(samples.values())).encode()))
+    yield ["segment", "street", "kind", "x_start", "z_start", "x_end", "z_end", "game_start_m",
+           "game_end_m", "ground_start_m", "ground_end_m", "samples", "paired", "median_abs_m", "p90_abs_m",
+           "max_abs_m", "worst_x", "worst_z"]
+    for i, points in samples.items():
+        r, h = world["roads"][i], heights[i]
+        deck = "bridge" in r
+        values = [None if deck else observed(*p) for p in points]
+        pairs = [(abs(h[j]-v), j) for j, v in enumerate(values) if v is not None]
+        def fmt(v):
+            return "" if v is None else round(float(v), 3)
+        stats = [""]*5
+        if pairs:
+            err, j = max(pairs)
+            stats = [fmt(t) for t in [*np.percentile([e for e, _ in pairs], [50, 90]), err, *points[j]]]
+        yield [i, r.get("name", ""), "deck" if deck else "path" if r.get("foot") else "street",
+               *points[0], *points[-1], fmt(h[0]), fmt(h[-1]), fmt(values[0]), fmt(values[-1]),
+               len(points), len(pairs), *stats]
+
+
+def report(name, rows, check):
+    out = io.StringIO()
+    csv.writer(out, lineterminator="\n").writerows(rows)
+    path = root / "docs" / name
+    if check:
+        if out.getvalue() != path.read_text():
+            raise ValueError(f"Rerun block_scan.py to review {name}")
+    else:
+        path.write_text(out.getvalue())
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
+    world = json.loads((root / "public/data/world.json").read_bytes())
+    report("blocks.csv", assignment(world), args.check)
+    report("grades.csv", survey(world, surfaces(world)), args.check)
