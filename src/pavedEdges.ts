@@ -22,7 +22,7 @@ function profile(
     const [X, Z] = vertical ? avenue(d, station) : avenue(station, d)
     return [(X - x) * a + (Z - z) * b, (X - x) * b - (Z - z) * a]
   }
-  const width = name === 'CONGRESS AVE' ? 10 : 8
+  const width = name === 'CONGRESS AVE' ? 10 : name.endsWith('4TH ST') ? 5.5 : 8
   const first = vertical ? 9.4 : 11,
     last = length - 9
   function edge(side: number) {
@@ -56,18 +56,27 @@ function profile(
   const mid = knots.map((s) => {
     const l = at(low, s),
       r = at(high, s)
+    // Keep through lanes straight across the two short service insets.
     const center =
-      name === 'E 6TH ST'
-        ? -0.64 + 0.002 * s
-        : name === 'E 7TH ST'
-          ? 3.12 - 0.015 * s
-          : name === 'E 5TH ST'
-            ? 1.98 - 0.008 * s
-            : name === 'W 5TH ST'
-              ? -2.2 - 0.004 * s
-              : name === 'BRAZOS ST' && start[1] === 881
-                ? -2.32 + 0.032 * s
-                : (l + r) / 2
+      name === 'BRAZOS ST' && start[1] === 983.2
+        ? 1.36 - 0.024 * s
+        : name === 'COLORADO ST' && start[1] === 901.8
+          ? 0.83 + 0.0051 * s
+          : name === 'E 4TH ST'
+            ? -1.32 - 0.007 * s
+            : name === 'W 4TH ST'
+              ? 1.21 + 0.001 * s
+              : name === 'E 6TH ST'
+                ? -0.64 + 0.002 * s
+                : name === 'E 7TH ST'
+                  ? 3.12 - 0.015 * s
+                  : name === 'E 5TH ST'
+                    ? 1.98 - 0.008 * s
+                    : name === 'W 5TH ST'
+                      ? -2.2 - 0.004 * s
+                      : name === 'BRAZOS ST' && start[1] === 881
+                        ? -2.32 + 0.032 * s
+                        : (l + r) / 2
     return [s, s <= first || s >= last ? 0 : Math.max(l + half + 0.07, Math.min(r - half - 0.07, center))]
   })
   function offset(s: number, d: number) {
@@ -95,7 +104,103 @@ const eastSeventh: Point = [-107.5, 676]
 const fifth: Point = [-305.8, 840.8],
   westFifth: Point = [-430.7, 801],
   eastFifth: Point = [-177.5, 881]
+const fourth: Point = [-337.1, 941.7],
+  westFourth: Point = [-463.6, 901.8],
+  eastFourth: Point = [-207.6, 983.2]
 const sections = [
+  profile(
+    'CONGRESS AVE',
+    fourth,
+    fifth,
+    6.4,
+    [
+      [906, -46.29, -27.83],
+      [964.5, -46.21, -28.47],
+      [970.75, -46.21, -28.39],
+      [987.75, -46.26, -28.21],
+      [990, -46.3, -27.82],
+    ],
+    true
+  ),
+  profile(
+    'BRAZOS ST',
+    eastFourth,
+    eastFifth,
+    3.2,
+    [
+      [906, 90.45, 104.08],
+      [926.75, 90.41, 104.09],
+      [937.5, 90.36, 103.77],
+      [942.25, 90.34, 103.95],
+      [944, 90.33, 105.32],
+      [944.75, 90.33, 107.64],
+      [949.5, 90.31, 108.87],
+      [950.25, 90.3, 105.47],
+      [951.75, 90.3, 104.11],
+      [952.25, 90.3, 104.02],
+      [984.5, 90.15, 103.65],
+      [990, 90.07, 104.01],
+    ],
+    true
+  ),
+  profile(
+    'COLORADO ST',
+    westFourth,
+    westFifth,
+    3.2,
+    [
+      [906, -178.24, -163.81],
+      [930, -177.89, -163.85],
+      [939, -177.75, -164.08],
+      [940.5, -177.86, -164.11],
+      [942, -179.11, -164.14],
+      [942.75, -180.94, -164.15],
+      [947.75, -181.17, -164.23],
+      [949.25, -178.84, -164.25],
+      [950.75, -177.92, -164.26],
+      [987.75, -178.1, -164.37],
+      [990, -178.11, -164.09],
+    ],
+    true
+  ),
+  profile('E 4TH ST', fourth, eastFourth, 4.5, [
+    [-24, 994.05, 1007.99],
+    [-22.75, 994.43, 1007.72],
+    [-16, 994.46, 1007.52],
+    [-13.75, 994.47, 1009.2],
+    [-11.25, 992.31, 1009.41],
+    [-6, 992.3, 1009.54],
+    [-5.75, 991.21, 1009.54],
+    [6, 991.26, 1009.82],
+    [6.25, 992, 1009.82],
+    [15.5, 992.12, 1010.04],
+    [15.75, 994.33, 1010.05],
+    [31, 994.65, 1010.41],
+    [66.25, 994.78, 1010.8],
+    [67.5, 992.79, 1010.81],
+    [73.5, 992.94, 1010.86],
+    [76, 993, 1010.41],
+    [79.75, 993.15, 1008.71],
+    [80.5, 994.83, 1008.54],
+    [81.25, 995.08, 1008.43],
+    [84, 995.09, 1008.64],
+  ]),
+  profile('W 4TH ST', fourth, westFourth, 4.5, [
+    [-157, 995.12, 1006.86],
+    [-113.75, 995.49, 1006.86],
+    [-111.75, 995.09, 1007.44],
+    [-111, 994.38, 1007.96],
+    [-110.5, 993.47, 1009.13],
+    [-110.25, 991.3, 1009.83],
+    [-104.25, 991.32, 1009.84],
+    [-103.5, 991.36, 1009.84],
+    [-68, 991.75, 1009.79],
+    [-65.5, 994.35, 1009.79],
+    [-63.5, 994.36, 1009.78],
+    [-60.25, 994.38, 1007.57],
+    [-51, 994.3, 1007.53],
+  ]),
+
   profile('E 5TH ST', fifth, eastFifth, 4.65, [
     [-24, 885.8, 899.5],
     [-22.95, 886.36, 899.33],
@@ -301,7 +406,7 @@ const sections = [
 ]
 const seventh = { cuts: seventhCuts, offset: seventhOffset, first: 10.95, last: 123.15 }
 export function paving(r: Road) {
-  if (r.foot || r.bridge != null || r.p.length !== 2 || (r.w !== 16 && r.w !== 20)) return
+  if (r.foot || r.bridge != null || r.p.length !== 2 || (r.w !== 16 && r.w !== 20 && r.w !== 11)) return
   if (westSeventh(r)) return seventh
   return sections.find(
     (p) =>

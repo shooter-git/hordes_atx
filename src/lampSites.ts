@@ -66,7 +66,8 @@ export function lampSites(
   if (fit && road.name === 'CONGRESS AVE') {
     // Four candidates on the west walk, inferred from the 2017 flight.
     // Match their cadence across the street. Leave the corner landing open.
-    for (const a of [13, 41, 68.5, 97])
+    const lower = road.p[0][1] === 941.7
+    for (const a of lower ? [10.0, 37.6, 67.37, 94.35] : [13, 41, 68.5, 97])
       for (const side of [-1, 1]) {
         const b = fit.offset(a, side * (half + (side > 0 ? 2.36 : 1.65)))
         place(a, b, side, 1.9)
@@ -87,6 +88,12 @@ export function lampSites(
         if (road.name === 'E 6TH ST' && side === -1 && stop === 44) a = 27.6
         if (road.name === 'COLORADO ST' && road.p[0][1] === 801 && stop === 44) a = side < 0 ? 42.42 : 36
         if (road.name === 'BRAZOS ST' && road.p[0][1] === 881 && stop === 44) a = 34
+        if (road.name === 'BRAZOS ST' && road.p[0][1] === 983.2 && stop === 76 && side > 0) a = 73.6
+        if (road.name === 'COLORADO ST' && road.p[0][1] === 901.8 && stop === 12 && side < 0) a = 13.78
+        if (road.name === 'W 5TH ST' && side === 1 && stop === 44) a = 89
+        if (road.name === 'W 4TH ST' && stop === 44 && side < 0) a = 51
+        if (road.name === 'E 4TH ST' && stop === 76) a = 78.21
+        if (road.name === 'E 4TH ST' && side === 1 && stop === 44) a = 40.2
         if (road.name === 'E 5TH ST' && stop === 76) a = 79.1
         const b = fit.offset(a, side * (half + 0.58))
         // Short lantern standards face the historic Sixth Street hotel.

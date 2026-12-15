@@ -6,8 +6,18 @@ import type { World, Point } from './world'
 import type { City } from './city'
 import { inLane } from './clearance'
 
-// Two additional faces share spare cells in the existing sign texture.
-const blades = [...register.names, 'BRAZOS', 'E. 6TH STREET']
+// Use the remaining cells for the two historic street blades and a
+// pedestrian directory. Its destinations are player guidance.
+const guide = register.names.length + 2
+const blades = [
+  ...register.names,
+  'BRAZOS',
+  'E. 6TH STREET',
+  'CAPITOL  →',
+  'SIXTH ST  →',
+  '←  LAKE TRAIL',
+  'DOWNTOWN',
+]
 const columns = 8,
   rows = Math.ceil(blades.length / columns)
 const W = 192,
@@ -33,7 +43,29 @@ function paint(canvas: HTMLCanvasElement) {
       c.fillStyle = color
       c.fillText(word, 0, y, width)
     }
-    if (i >= register.names.length) {
+    if (i >= guide) {
+      if (i < guide + 3) {
+        rectangle(188, 46, '#153d43')
+        c.fillStyle = '#bfad7d'
+        c.fillRect(-90, 18, 180, 2)
+        text(name, 27, 163, -1, paper)
+      } else {
+        rectangle(48, 48, '#14363b')
+        c.fillStyle = '#d5c8ac'
+        c.fillRect(-22, -12, 44, 34)
+        c.fillStyle = '#eee9db'
+        for (let d = -20; d < 23; d += 6) c.fillRect(d, -12, 1, 34)
+        for (let d = -10; d < 21; d += 5) c.fillRect(-22, d, 44, 1)
+        c.fillStyle = '#45929c'
+        c.fillRect(-22, 14, 44, 4)
+        c.fillStyle = '#b34b26'
+        c.fillRect(-2, -12, 2, 34)
+        c.beginPath()
+        c.arc(-3, 3, 2.6, 0, 2 * Math.PI)
+        c.fill()
+        text(name, 8, 40, -17, paper)
+      }
+    } else if (i >= register.names.length) {
       c.fillStyle = '#322f2c'
       c.strokeStyle = paper
       c.lineWidth = 1.2
@@ -152,6 +184,24 @@ export function signFinish() {
 // Keep only field observations that still clear the playable road surfaces,
 // walls, entries and previously placed trunks. Do not shift rejected points
 // to another corner or copy inventory metadata into the game.
+// Some sign coordinates predate the curb survey. Move them onto the
+// adjacent lip on the same side, keeping the recorded panels and bearings.
+function fourthPost(x: number, z: number) {
+  if (x === -188.5 && z === 894.6) return avenue(89.72, 908.97)
+  if (x === -239.2 && z === 875.7) return avenue(36.96, 907.08)
+  if (x === -432.9 && z === 826) return avenue(-163.16, 918.04)
+  if (x === -430.5 && z === 817.7) return avenue(-163.19, 909.4)
+  if (x === -448.2 && z === 873.3) return avenue(-163.61, 967.75)
+  if (x === -452.8 && z === 887.3) return avenue(-163.64, 981.92)
+  if (x === -447.4 && z === 902.8) return avenue(-154.65, 994.51)
+  if (x === -408.2 && z === 915.2) return avenue(-112.83, 994.82)
+  if (x === -396.6 && z === 914.3) return avenue(-102.75, 990.71)
+  if (x === -385.5 && z === 918.2) return avenue(-90.99, 990.85)
+  if (x === -377.3 && z === 920.9) return avenue(-82.35, 990.96)
+  if (x === -364.7 && z === 925.2) return avenue(-69.04, 991.07)
+  if (x === -310.1 && z === 943) return avenue(-11.62, 991.76)
+  if (x === -287.2 && z === 950.4) return avenue(12.45, 991.43)
+}
 export function signsFor(w: World, city: City, occupied: Point[] = []) {
   if (w.terrain.step !== 10 || !w.buildings.some((b) => b.id === '505265')) return []
   const nearby = new Map<number, Point[]>()
@@ -167,8 +217,12 @@ export function signsFor(w: World, city: City, occupied: Point[] = []) {
   for (const site of register.points) {
     // The inventory point falls in driveway 556042. Seat the post on
     // the east return of the same curb, preserving its type and bearing.
-    const row =
-      site[0] === -226.5 && site[1] === 761.6 ? [...avenue(16.3, 794.45), ...site.slice(2)] : site
+    const moved = fourthPost(site[0], site[1])
+    const row = moved
+      ? [...moved, ...site.slice(2)]
+      : site[0] === -226.5 && site[1] === 761.6
+        ? [...avenue(16.3, 794.45), ...site.slice(2)]
+        : site
     const [x, z] = row
     if (inLane(w, x, z) || city.blocked(x, z, 0.41) || city.wet(x, z)) continue
     let clear = true
@@ -194,21 +248,41 @@ export function roadside(
 ) {
   const [x, z] = row
   let y = ground(x, z) + 0.12
+  const reserved = x === -339.4 && z === 900.6
   const historic = x === -159.1 && z === 782.4
   const tall = row[2] >= 5
   const height = tall ? 3.72 : 2.73
   solid.cyl(
-    tall ? 0x445153 : 0x999c94,
+    reserved ? 0x29362f : tall ? 0x445153 : 0x999c94,
     x,
     y + height / 2 - 0.19,
     z,
-    historic ? 0.102 : tall ? 0.048 : 0.034,
+    historic ? 0.102 : reserved ? 0.063 : tall ? 0.048 : 0.034,
     height + 0.45,
     0,
     0,
     6
   )
   if (tall) solid.cyl(0x535954, x, y - 0.013, z, 0.086, 0.607, 0, 0, 7)
+  if (reserved) {
+    for (const h of [0.16, 0.31, 1.83, 2.85])
+      solid.cyl(0x303832, x, y + h, z, h < 1 ? 0.131 : 0.088, 0.068, 0, 0, 10)
+    solid.cyl(0x26332f, x, y + 0.45, z, 0.102, 1.026, 0, 0, 10)
+    for (let j = 0; j < 8; j++) {
+      const a = (j * Math.PI) / 4
+      solid.cyl(
+        0x39433e,
+        x + 0.064 * Math.cos(a),
+        y + 1.49,
+        z + 0.064 * Math.sin(a),
+        0.009,
+        1.022,
+        0,
+        0,
+        5
+      )
+    }
+  }
   if (historic) {
     for (let i = 0; i < 10; i++) {
       const a = (i * Math.PI) / 5
@@ -273,7 +347,7 @@ export function roadside(
       for (let j = 1; j < 7; j++) solid.idx.push(start, start + j + 1, start + j)
     } else solid.box(0x8f9796, ...at(0, 0, 0.05), w - 0.008, h - 0.008, 0.017, -angle)
     for (const side of blade ? [1, -1] : [1]) {
-      const d = (historic ? 0.009 : 0.064) * side
+      const d = (historic ? 0.009 : reserved ? 0.086 : 0.064) * side
       signs.quad(
         at(-a * side, -c, d),
         at(a * side, -c, d),
@@ -284,5 +358,43 @@ export function roadside(
       signs.uv.splice(-8, 8, l, b, r, b, r, t, l, t)
     }
     y += historic ? h / 2 : -(h / 2 + 0.055)
+  }
+}
+
+// South of the 400 Congress drive. Keep all lettering original, and
+// distinguish this inferred wayfinding post from the City road inventory.
+export const fourthGuide = avenue(-48.37, 975.61)
+export function wayfinding(solid: Batch, faces: Batch, ground: (x: number, z: number) => number) {
+  const [x, z] = fourthGuide
+  const y = ground(x, z)
+  const pole = 0x293a35
+  solid.cyl(pole, x, y + 1.79, z, 0.09, 3.82, 0, 0, 12)
+  solid.cyl(pole, x, y + 0.42, z, 0.156, 0.87, 0, 0, 12)
+  for (const h of [0.21, 0.82, 2.22, 3.52, 3.62]) solid.cyl(0x555846, x, y + h, z, 0.132, 0.059, 0, 0, 12)
+  for (const [i, height] of [3.33, 2.99, 2.65, 1.59].entries()) {
+    const width = i === 3 ? 0.72 : 1.32,
+      h = i === 3 ? 0.89 : 0.303
+    const d = i === 3 ? 0.137 : 0.119
+    const point = (u: number, v: number, t: number): V => {
+      const [a, b] = avenue(-48.37 + u, 975.61 + v)
+      return [a, y + height + t, b]
+    }
+    solid.box(pole, ...point(d, 0, 0), 0.074, h + 0.031, width + 0.024, -0.306)
+    faces.quad(
+      point(d + 0.04, width / 2, -h / 2),
+      point(d + 0.04, -width / 2, -h / 2),
+      point(d + 0.04, -width / 2, h / 2),
+      point(d + 0.04, width / 2, h / 2),
+      0xffffff
+    )
+    const face = guide + i,
+      dx = ((face % columns) + 0.5) * W,
+      dy = (Math.floor(face / columns) + 0.5) * H
+    const half = i === 3 ? 24 : 94,
+      left = (dx - half) / (columns * W),
+      right = (dx + half) / (columns * W),
+      bottom = 1 - (dy + 24) / (rows * H),
+      top = 1 - (dy - 24) / (rows * H)
+    faces.uv.splice(-8, 8, left, bottom, right, bottom, right, top, left, top)
   }
 }

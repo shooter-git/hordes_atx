@@ -1,3 +1,4 @@
+import { fourthSites } from '../src/fourthWalk.ts'
 // node --import tsx pipeline/furniture.mjs [--check]
 // Reduce the dated extracts to anonymous public fixtures at their mapped points.
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -107,7 +108,7 @@ for (const p of [
   [-19.5, 262.7],
 ])
   add(avenue(...p), 1)
-for (const [, u, v] of fifthSites) add(avenue(u, v), 1)
+for (const [, u, v] of [...fifthSites, ...fourthSites]) add(avenue(u, v), 1)
 add(coloradoTree, 1.1)
 const out = { bench: [], bin: [], rack: [], lamp: [], tree: [] }
 const kinds = {

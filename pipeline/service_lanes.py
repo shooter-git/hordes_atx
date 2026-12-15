@@ -1,4 +1,4 @@
-"""Clip Congress parking and service surfaces to Fifth through Eleventh."""
+"""Clip Congress parking and service surfaces to Fourth through Eleventh."""
 import math
 import hashlib
 import json
@@ -11,7 +11,7 @@ ways = {27398035: 16, 134566740: 11, 436612055: 3, 818448574: 2, 818449052: 3, 1
         733008663: 2, 733008664: 2, 1317011689: 2, 1317011690: 2, 1317011691: 2, 1316929336: 1}
 
 
-south = {818437865: 6, 1505491833: 1, 818448574: 2, 818448575: 1, 37783070: 7, 37783068: 15, 818449052: 3}
+south = {1195551464: 2, 240456366: 10, 818449053: 1, 1505491832: 1, 818437865: 6, 1505491833: 1, 818448574: 2, 818448575: 1, 37783070: 7, 37783068: 15, 818449052: 3}
 
 
 def source(name):
@@ -40,6 +40,9 @@ def lower_alleys():
     # Pinned node order runs south through Scarbrough and north past the lofts.
     lines["westFifth"] = paths[818437865][2:6]
     lines["eastFifth"] = paths[1505491833]
+    lines["westFourth"] = paths[818437865][5:11]
+    lines["eastFourth"] = paths[240456366] + paths[818449053][1:] + paths[1505491832][1:]
+    lines["fourthLot"] = paths[1195551464]
 
     # Clip to the City walls except in the covered passage at 816 Congress.
     # The measured centreline bends east inside the old roof perimeter.
@@ -47,7 +50,7 @@ def lower_alleys():
     passage = sh.Polygon([(c*u-s*v, s*u+c*v) for u, v in
                           [(-106.6, 468), (-101.1, 468), (-101.1, 508.4), (-106.6, 508.4)]])
     world = json.loads((root / "public/data/world.json").read_bytes())
-    blocks = {"733229", "655370", "508060", "588848", "697547", "613259", "651841", "548940", "569077",
+    blocks = {"610792", "554736", "osm-328631279", "733229", "655370", "508060", "588848", "697547", "613259", "651841", "548940", "569077",
               "505100", "503010", "699591", "569132"}
     walls = sh.union_all([sh.Polygon(b["p"]) for b in world["buildings"] if b["id"] in blocks])
     walls = walls.difference(passage)
@@ -72,6 +75,11 @@ def lower_alleys():
         inner = 783 if v < 800 else 892
         crossings.append(sh.Polygon([(c*u-s*v, s*u+c*v) for u,v in
                           [(left,v), (right,v), (right,inner), (left,inner)]]))
+    def band(l, r, start, end):
+        return sh.Polygon([(c*u-s*v, s*u+c*v) for u,v in
+                           [(l,start), (r,start), (r,end), (l,end)]])
+    crossings.extend([band(-112,-100,890,901.97), band(29,40,890,901.39),
+                      band(-112,-100,991.5,1004), band(29,40,994.88,1004)])
     apron = sh.union_all(crossings)
     mask = apron.union(walls)
     slabs = {}
@@ -83,12 +91,25 @@ def lower_alleys():
             l,r = (-111,-101.8) if k == "westFifth" else (29.8,37.65)
             strip = strip.union(sh.Polygon([(c*u-s*v, s*u+c*v) for u,v in
                                [(l,794.2), (r,794.2), (r,881), (l,881)]]))
+        if k == "eastFourth":
+            strip = strip.union(band(31.08,37.52,902.3,992))
+        if k == "westFourth":
+            strip = strip.union(band(-111.23,-101.88,903,990))
+        if k == "fourthLot":
+            # Continue the asphalt under the lot edge and the lowered
+            # Congress driveway. Keep it below the separate walk slab.
+            strip = strip.union(band(-104.12,-53.4,960.01,990.11))
+            strip = strip.union(band(-53.6,-46.45,966.43,972.37))
+            strip = strip.difference(band(-111.23,-104.12,960,991))
         if k == "nw":
             # Fill the recessed floor to the inside of both passage walls.
             strip = strip.union(passage)
         # The east City rings include upper projections. The slab meets
         # the recessed ground walls in fifthEastPlan.ts instead.
         slabs[k] = strip.difference(apron if k == "eastFifth" else mask)
+    # Narrow graded reveal at the joint of the two separate Colorado
+    # parcels. Extend just below both walls so the lawn cannot show through.
+    slabs["coloradoJoint"] = band(-159.6,-110.22,953.08,954.02)
     return slabs, apron
 
 
