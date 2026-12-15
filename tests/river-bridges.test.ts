@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Raycaster, Vector3 } from 'three'
-import { creekBridges, isCreekSpan } from '../src/creekSpans'
+import { creekCrossings, isCreekSpan } from '../src/creekSpans'
 import { City } from '../src/city'
 import { Batch } from '../src/mesh'
 import { riverBridge } from '../src/riverBridges'
@@ -290,9 +290,9 @@ const creeks = [
 ] as const
 
 test('the five City trail bridges have measured decks, separate low ground and clear headroom', () => {
-  const g = new Batch()
-  creekBridges(g)
-  const mesh = g.mesh()
+  const meshes = creekCrossings()
+  assert.equal(meshes.length, creeks.length)
+  assert.ok(meshes.every(m => m.geometry.boundingSphere!.radius < 100))
   const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0))
   for (const [index, x, z, high] of creeks) {
     assert.ok(isCreekSpan(roads[index]))
@@ -303,7 +303,7 @@ test('the five City trail bridges have measured decks, separate low ground and c
     assert.ok(Math.abs(city.ground(x, z, high) - upper) < 0.03, label)
     assert.ok(upper - lower > 1.3, label)
     ray.ray.origin.set(x, 30, z)
-    const hits = ray.intersectObject(mesh).map((hit) => hit.point.y)
+    const hits = ray.intersectObjects(meshes).map((hit) => hit.point.y)
     assert.ok(
       hits.some((h) => Math.abs(h - upper) < 0.08),
       [label, ...hits].join()
@@ -313,7 +313,7 @@ test('the five City trail bridges have measured decks, separate low ground and c
       [label, ...hits].join()
     )
   }
-  mesh.geometry.dispose()
+  meshes.forEach(mesh => mesh.geometry.dispose())
 })
 
 test('travel across every in-bounds creek span without falling through the deck', async () => {

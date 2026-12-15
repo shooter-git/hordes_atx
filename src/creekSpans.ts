@@ -1,4 +1,4 @@
-import type { Batch, V } from './mesh'
+import { Batch, type V } from './mesh'
 import type { Road } from './world'
 
 // USGS 2017 3DEP transects at five City trail bridge records. Non-withheld
@@ -395,7 +395,14 @@ function roadBridges(g: Batch) {
   }
 }
 
-export function creekBridges(g: Batch) {
-  for (const p of spans) footbridge(g, p)
-  roadBridges(g)
+export function creekCrossings() {
+  return spans.map((p) => {
+    const g = new Batch()
+    footbridge(g, p)
+    if (p === riverside) roadBridges(g)
+    const mesh = g.mesh()
+    mesh.name = 'Creek crossing ' + p.id
+    mesh.geometry.computeBoundingSphere()
+    return mesh
+  })
 }

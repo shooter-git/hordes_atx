@@ -39,6 +39,8 @@ The follow-up run used the revised Red River, Sixth Street, Rainey, South First 
 
 ## Mobile and crossing review
 
+* The Pease Park crossing disappeared with the distant lake group in the first High review. The five creek crossings now have independent visibility bounds. The geometry check casts a ray against those production meshes at each route.
+
 * Fixed two overlapping touch targets on narrow phones, the low joystick at short heights and a drag handler that depended on relative mouse motion. Check two simultaneous fingers, rotation, map selection and pause/save/resume after layout changes.
 * Adjusted the north Lamar connection, both low landings at Congress and the east Corgan transition. The trail east of Waller Creek still intersects building 528656 about 34 m from the crossing. Check the trail alignment and overhang against current photography before changing the building.
 * The initial hosted software renderer missed the Low frame-time limit. Phone heat, memory, frame pacing, safe-area behavior on hardware and current bridge finishes remain open.

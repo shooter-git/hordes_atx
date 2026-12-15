@@ -8,7 +8,6 @@ import {pflugerBridge} from './pfluger'
 import {riverPlans,riverFor} from './riverPlan'
 import {riverSurface,nearRail} from './riverSurface'
 import {riverBridge} from './riverBridges'
-import {creekBridges} from './creekSpans'
 import {byRiver} from './riverGrade'
 import parking from './data/parking.json'
 import {parkingLines} from './parking'
@@ -113,9 +112,6 @@ export function bridges(world:World,asphalt:T.Material,grade:(x:number,z:number)
     add(group,deck,'Drake Bridge')
     group.add(lights.mesh(lit),paving.mesh(asphalt))
   }
-  const creek=new Batch()
-  creekBridges(creek)
-  add(group,creek,'Creek crossings')
   for(const p of riverPlans){
     if(!world.roads.some(r=>riverFor(r)===p))continue
     const deck=new Batch(),lights=new Batch(),paving=new Batch()

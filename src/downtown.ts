@@ -1,7 +1,7 @@
 import {latticeClearance,replacesLattice} from './lattice'
 import {riverDisplay} from './riverSurface'
 import {riverFor} from './riverPlan'
-import {onCreekRoad,isCreekSpan,onCreekSpan} from './creekSpans'
+import {creekCrossings,onCreekRoad,isCreekSpan,onCreekSpan} from './creekSpans'
 import {firstSoil} from './firstGrade'
 import {firstDisplay,firstShade} from './firstStreet'
 import {isFirst} from './firstPlan'
@@ -508,6 +508,9 @@ export class Downtown extends T.Group {
     this.add(this.dome, this.outskirts)
     this.spans = bridges(w,asphalt,this.ground)
     this.add(this.water.mirror, this.gardens, this.spans)
+    // Creek crossings extend far north of the lake streaming boundary.
+    // Give each its own bounding sphere and keep it outside the lake group.
+    if (w.roads.some(isCreekSpan)) this.add(...creekCrossings())
     for (const p of w.creeks ?? []) this.road({ p, w: 4, foot: true }, water, water, water, false, true)
     const { group, surface } = terrain(w, water, (x, z) => grid(w, x, z))
     if (w.buildings.some((b) => b.landmark === 'capitol')) this.add(northCourt(this.ground).mesh())
