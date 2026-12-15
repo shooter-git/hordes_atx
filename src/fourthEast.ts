@@ -240,12 +240,15 @@ function crown(g: Batch, lighting: Batch | undefined, near: boolean) {
       else g.quad(a, b, c, d, col)
       const at = (x: number, y: number, depth: number) =>
         out(between(between(a, b, x), between(d, c, x), y), depth)
+      // The upper fins are typically viewed from 200 m or more. Separate
+      // the luminous face and ribs sufficiently for the depth buffer.
+      const relief = glow ? 0.244 : 0.074
       if (glow && lighting) {
         lighting.quad(
-          at(0.024, 0.019, 0.027),
-          at(0.976, 0.019, 0.027),
-          at(0.976, 0.985, 0.027),
-          at(0.024, 0.985, 0.027),
+          at(0.024, 0.019, 0.171),
+          at(0.976, 0.019, 0.171),
+          at(0.976, 0.985, 0.171),
+          at(0.024, 0.985, 0.171),
           col
         )
       }
@@ -254,19 +257,20 @@ function crown(g: Batch, lighting: Batch | undefined, near: boolean) {
       for (let k = 0; k <= count; k++) {
         const t = k === 0 || k === count ? 0.009 : 0.0037,
           x = Math.min(1 - t, Math.max(t, k / count))
-        const a = at(x - t, 0, 0.048),
-          b = at(x + t, 0, 0.048),
-          c1 = at(x + t, 1, 0.048)
-        if (c === d) triangle(g, a, b, c1, slate)
-        else g.quad(a, b, c1, at(x - t, 1, 0.048), slate)
+        const a = at(x - t, 0, relief),
+          b = at(x + t, 0, relief),
+          c1 = at(x + t, 1, relief)
+        const frame = glow ? 0x879ca2 : slate
+        if (c === d) triangle(g, a, b, c1, frame)
+        else g.quad(a, b, c1, at(x - t, 1, relief), frame)
       }
       for (let k = 1; k < rows; k++) {
         const y = k / rows
         g.quad(
-          at(0, y - 0.003, 0.051),
-          at(1, y - 0.003, 0.051),
-          at(1, y + 0.003, 0.051),
-          at(0, y + 0.003, 0.051),
+          at(0, y - 0.003, relief + 0.012),
+          at(1, y - 0.003, relief + 0.012),
+          at(1, y + 0.003, relief + 0.012),
+          at(0, y + 0.003, relief + 0.012),
           0x637987
         )
       }
@@ -319,13 +323,13 @@ function crown(g: Batch, lighting: Batch | undefined, near: boolean) {
         pt(10.54, s * 0.18, 151.83),
         pt(10.54, s * 10.54, 151.83),
         tip,
-        pt(6.76, s * 0.18, 166.53),
+        pt(6.633, s * 0.18, 166.53),
         s === 1 ? 0xd5e6df : 0xaccdd2,
         5,
         8,
         true
       )
-      const a = pt(6.76, s * 0.18, 166.53),
+      const a = pt(6.633, s * 0.18, 166.53),
         b = pt(4.61, s * 4.61, frostApex)
       g.quad(out(a, 0.052), out(b, 0.052), out(b, 0.159), out(a, 0.159), silver)
     }
@@ -565,7 +569,7 @@ function screen(f: Face, lo: number, top: number, count: number, near: boolean, 
   f.box(cream, f.m, top - 0.14, 0.183, f.length + 0.108, 0.289, 0.582)
   f.plate(shade, f.m, top - 0.32, 0.382, f.length, 0.094)
 }
-function garage(g: Batch, near: boolean) {
+function garage(g: Batch, near: boolean, lighting?: Batch) {
   const p = frostBase
   for (const q of Object.values(p)) {
     if (q === p.lantern) continue
@@ -643,18 +647,64 @@ function garage(g: Batch, near: boolean) {
       f.plate(slate, pitch * (j + 0.5), 24.373, 0.129, pitch - 0.56, 0.478)
     }
   }
-  // Dark dado and dado trim at either edge of the through lane. No
-  // horizontal walls or decorative closures on the passage centerline.
+  serviceLane(g, near, lighting)
+}
+
+// The surveyed span stays unobstructed. Exposed concrete ribs, service
+// lighting and protective shoes are a generic interpretation below it.
+function serviceLane(g: Batch, near: boolean, lighting?: Batch) {
+  const north = 934.12,
+    south = 989.18
+  const stations = Array.from({ length: 8 }, (_, i) => north + 0.55 + ((south - north - 1.1) * i) / 7)
+  const across = face(g, 31.15, north, 37.4, north)
+  const warm = 0xfff0cf
+  for (const v of stations) {
+    const d = v - north
+    across.box(0xb6ae9f, across.m, 23.66, d, across.length, 0.594, 0.402)
+    across.box(charcoal, across.m, 23.273, d, 3.17, 0.18, 0.508)
+    for (const s of [-1, 1]) {
+      across.plate(warm, across.m, 23.282, d + s * 0.269, 2.905, 0.124, lighting)
+    }
+    const under = lighting ?? g
+    under.quad(
+      across.at(1.67, 23.163, d - 0.202),
+      across.at(4.58, 23.163, d - 0.202),
+      across.at(4.58, 23.163, d + 0.202),
+      across.at(1.67, 23.163, d + 0.202),
+      warm
+    )
+  }
   for (const u of [31.15, 37.4]) {
-    const f = u < 34 ? face(g, u, 989.18, u, 934.12) : face(g, u, 934.12, u, 989.8)
-    f.plate(cement, f.m, 17.36, 0.026, f.length, 3.261)
-    f.plate(shade, f.m, 19.005, 0.058, f.length, 0.12)
-    if (near)
-      for (let i = 0; i <= 7; i++) {
-        const t = (f.length * i) / 7
-        f.plate(cement, t, 19.67, 0.074, 0.642, 8.539)
-        f.plate(0x453d31, t, 16.84, 0.087, 0.67, 2.41)
+    const f = u < 34 ? face(g, u, south, u, north) : face(g, u, north, u, south)
+    f.plate(cement, f.m, 17.17, 0.026, f.length, 3.682)
+    f.plate(0x645e54, f.m, 19, 0.058, f.length, 0.144)
+    f.plate(0xa09784, f.m, 19.121, 0.062, f.length, 0.098)
+    if (near) {
+      f.box(steelTint, f.m, 23.796, 0.85, f.length, 0.311, 0.149)
+      f.box(0xaba390, f.m, 22.862, 0.113, f.length, 0.11, 0.226)
+      f.plate(shade, f.m, 16.354, 0.063, f.length, 0.439)
+    }
+    if (near) {
+      // Give the exposed approach a lower masonry plinth and rain leaders.
+      const open = u < 34 ? face(g, u, north, u, 905.55) : face(g, u, 905.87, u, north)
+      open.plate(u < 34 ? 0xaba396 : 0x987551, open.m, 16.5, 0.02, open.length, 2.6)
+      open.plate(shade, open.m, 17.811, 0.04, open.length, 0.107)
+      for (const t of [5.45, 16.09]) {
+        const top = u < 34 ? 30.91 : 26.83
+        pier(open, steelTint, t, 16.09, top, 0.184, 0.168)
+        open.plate(silver, t - 0.061, (16.09 + top) / 2, 0.201, 0.032, top - 16.09)
+        for (let y = 17.94; y < top; y += 3.81) open.plate(charcoal, t, y, 0.213, 0.22, 0.092)
       }
+    }
+    for (const v of stations) {
+      const t = u < 34 ? south - v : v - north
+      if (near) {
+        pier(f, 0xaaa599, t, 15.4, 23.94, 0.215, 0.579)
+        pier(f, steelTint, t, 15.4, 18.06, 0.274, 0.641, 0.106)
+        for (const h of [17.61, 17.919]) f.plate(0xffc356, t, h, 0.294, 0.637, 0.134)
+        f.plate(cream, t - 0.238, 20.707, 0.241, 0.061, 5.263)
+      } else f.plate(steelTint, t, 19.67, 0.163, 0.579, 8.54)
+    }
   }
 }
 
@@ -830,7 +880,7 @@ export function fourthEastExterior(
 ) {
   if (!isFourthEast(b.id)) return
   const start = g.uv.length
-  garage(g, near)
+  garage(g, near, lighting)
   offices(g, lighting, near)
   crown(g, lighting, near)
   arcade(g, ground, near, lighting)

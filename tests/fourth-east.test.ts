@@ -163,6 +163,14 @@ for (const near of [true, false])
         assert.ok(underside && Math.abs(underside.point.y - 23.95) < 0.013)
       }
     }
+    const fixtures = new Mesh(light.geo(), mesh.material)
+    for (const v of [934.67, 988.63]) {
+      const hit = first(avenue(34.275, v), 17.4, new Vector3(0, 1, 0))
+      assert.ok(hit && hit.point.y > 23.16 && hit.point.y < 23.22)
+      const lamp = ray.intersectObject(fixtures)[0]
+      assert.ok(lamp && lamp.point.y < hit.point.y && lamp.point.y > 23.14)
+    }
+    fixtures.geometry.dispose()
     for (const u of [-5.7, 0, 9, 15.5]) {
       const clearance = first(avenue(u, 991.2), 18.3, south.clone().negate())
       assert.ok(clearance && clearance.distance > 1.45)
