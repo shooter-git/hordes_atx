@@ -1,4 +1,5 @@
 import './style.css'
+import { homeScreen } from './install'
 import { SessionProfile } from './performance'
 import { $, cfg, qualityNames, Input, persist, defaults } from './input'
 import { createSim, type Simulation, type Role, type Sfx } from './sim'
@@ -28,12 +29,17 @@ let time = 0,
   debt = 0,
   loading = false,
   prepared = false
+const installation = homeScreen()
 function navigate(code: string) {
+  if (installation.guide.open) {
+    if (code === 'Enter' || code === 'Space') installation.guide.close()
+    return
+  }
   const list =
     screen === 'home'
       ? [
           ...document.querySelectorAll<HTMLElement>('#menu button'),
-          ...document.querySelectorAll<HTMLElement>('.tools button'),
+          ...document.querySelectorAll<HTMLElement>('.tools button:not([hidden])'),
         ]
       : Array.from(document.querySelectorAll<HTMLElement>('#panel button, #panel input, #panel select'))
   const i = list.indexOf(document.activeElement as HTMLElement)
@@ -80,6 +86,10 @@ function play() {
   debt = 0
 }
 function menu(s: string) {
+  if (installation.guide.open) {
+    if (s === 'back' || s === 'pause') installation.guide.close()
+    return
+  }
   if (loading) return
   const from = screen
   if (s === 'back') input.remap = ''
@@ -176,6 +186,7 @@ const ready = Promise.all([
     await view.ready
     view.city.stream(p().x, p().z, cfg.quality, true)
     prepared = true
+    installation.cityReady()
     if (debug)
       Object.assign(window, {
         atx: {

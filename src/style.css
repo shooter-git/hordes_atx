@@ -1250,3 +1250,78 @@ article a {
   #hud:has(#touch:not([hidden])) #heading small {display:none}
   #touch #zoom-step {bottom:calc(5vh + 62px)}
 }
+
+/* Home Screen installation and release information */
+.tools {z-index:2}
+.tools #install {
+  width:auto;
+  padding-inline:14px;
+  gap:8px;
+  font-size:15px;
+  letter-spacing:.09em;
+  white-space:nowrap;
+}
+#install svg {width:19px;height:19px;color:var(--ember)}
+#install:hover svg, #install:focus-visible svg {color:inherit}
+footer {
+  display:flex;
+  bottom:max(4vh, calc(10px + var(--safe-b)));
+  right:max(4vw, calc(12px + var(--safe-r)));
+  pointer-events:none;
+}
+.release {display:flex;align-items:center;gap:12px;color:var(--milk);text-shadow:0 1px 4px #000}
+#version {display:inline;font-size:11px;letter-spacing:.08em;text-transform:none}
+#offline {font-size:10px}
+#offline:empty {display:none}
+#install-guide {
+  box-sizing:border-box;
+  margin:auto;
+  width:min(372px, calc(94vw - var(--safe-l) - var(--safe-r)));
+  max-height:calc(95dvh - var(--safe-t) - var(--safe-b));
+  background:linear-gradient(155deg,#1e2a28,#0c1415 60%);
+  color:var(--milk);
+  border:1px solid var(--line);
+  border-top:3px solid var(--ember);
+  padding:clamp(18px,4.5vh,28px);
+  touch-action:pan-y;
+  overscroll-behavior:contain;
+  overflow:auto;
+  box-shadow:0 20px 80px #000a;
+}
+#install-guide::backdrop {background:#050909cf;backdrop-filter:blur(6px)}
+.app-name {display:flex;align-items:center;gap:14px;font:500 13px var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.app-name img {border-radius:11px}
+#install-guide h2 {font:400 clamp(24px,7.5vw,33px)/1.15 Anton,sans-serif;text-transform:uppercase;margin:22px 0 16px}
+#install-steps {padding-left:24px;font-size:19px;line-height:1.28}
+#install-steps li {padding:4px 0 4px 6px}
+#install-steps li::marker {color:var(--ember);font:500 14px var(--mono)}
+#install-guide p {font-size:16px;line-height:1.35;color:#bdc9c7}
+#install-close {margin:20px 0 0;width:100%;justify-content:center;min-height:44px}
+@media (max-height:550px) {
+  footer {left:auto}
+  #hints {display:none}
+  .tools {gap:6px}
+  #install-guide {width:min(620px,calc(94vw - var(--safe-l) - var(--safe-r)));padding:16px 22px}
+  #install-guide h2 {font-size:24px;margin:0}
+  .app-name {display:none}
+  #install-steps {font-size:17px;margin:6px 0}
+  #install-guide p {font-size:14px}
+  #install-close {margin-top:10px}
+}
+@media (orientation:portrait) and (max-width:420px) {
+  footer:has(#offline:not(:empty)) #hints {display:none}
+  .release {margin-left:auto}
+}
+@media (orientation:portrait) and (max-height:700px) {
+  #main {padding-bottom:max(9vh,calc(34px + var(--safe-b)))}
+  #main nav {margin-top:2.5vh;gap:1px}
+  #main nav button {min-height:44px}
+}
+.tools button:is(:hover,:focus-visible) {background:#101718e8;border-color:var(--ember)}
+@media (orientation:landscape) and (max-height:550px) {
+  #home {box-sizing:border-box;padding-block:var(--safe-t) var(--safe-b)}
+  #home:has(#load) h1 {font-size:16vh}
+  #home:has(#load) header p {display:none}
+  #home:has(#load) nav {margin-top:2vh}
+  #home nav button {min-height:clamp(40px,12.2vh,44px)}
+}
