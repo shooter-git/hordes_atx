@@ -139,10 +139,13 @@ export function bicycleDocks(
   grade: Grade,
   side: 1 | -1,
   occupied: number[],
-  curb = side < 0 ? 0.08 : 0
+  curb = side < 0 ? 0.08 : 0,
+  avenueRow = false
 ) {
+  // A quarter turn takes the station from a cross street to an avenue.
+  const yaw = -angle + (side < 0 ? Math.PI : 0) - (avenueRow ? Math.PI / 2 : 0)
   function at(u: number, v: number, h: number): V {
-    const [x, z] = avenue(u * side, v * side)
+    const [x, z] = avenueRow ? avenue(-v * side, u * side) : avenue(u * side, v * side)
     return [x, grade(x, z) + h + curb, z]
   }
   function box(
@@ -155,21 +158,21 @@ export function bicycleDocks(
     height: number,
     rx = 0
   ) {
-    g.box(color, ...at(u, v, h), w, height, d, -angle + (side < 0 ? Math.PI : 0), rx)
+    g.box(color, ...at(u, v, h), w, height, d, yaw, rx)
   }
   const steel = 0x989c99,
     dark = 0x2b3234,
     ink = 0x19212a
   // Docking plates, brushed metal uprights, weather seals and status lights.
   for (const [i, [U, V]] of sites.entries()) {
-    const u = U * side,
-      v = V * side
+    const u = (avenueRow ? V : U) * side,
+      v = (avenueRow ? -U : V) * side
     box(dark, u, v, 0.104, 0.822, 0.67, 0.091)
     box(steel, u, v, 0.461, 0.226, 0.335, 0.67)
     box(0xc2c2bb, u, v, 0.795, 0.215, 0.314, 0.04)
     box(ink, u, v + 0.199, 0.724, 0.205, 0.124, 0.137)
     box(ink, u, v - 0.171, 0.579, 0.108, 0.017, 0.358)
-    lights.box(i === 8 ? 0xc97c48 : 0x68ae96, ...at(u, v + 0.265, 0.764), 0.052, 0.016, 0.009, -angle)
+    lights.box(i === 8 ? 0xc97c48 : 0x68ae96, ...at(u, v + 0.265, 0.764), 0.052, 0.016, 0.009, yaw)
     if (!occupied.includes(i)) continue
     // Step-through frame, wire wheels and a black front carrier. Build in
     // side elevation so both tyres stay in contact on the sloped roadway.

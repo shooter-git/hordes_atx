@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { avenue, inAvenue } from '../src/avenuePlan'
+import { avenue, inAvenue, sideTree } from '../src/avenuePlan'
 import { City } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
 import { paving } from '../src/pavedEdges'
@@ -132,7 +132,12 @@ test('Seating, twelve bicycle stands and bins clear the curb at both feet', () =
       assert.ok(!inLane(w, ...p) && !city.blocked(...p, 0.27), [u, v].join())
     }
   }
-  for (const id of [9574, 9598, 9757]) assert.ok(w.trees!.includes(source.trees![id]))
+  for (const id of [9574, 9598, 9757]) {
+    const raw = source.trees![id]
+    const p = sideTree(raw) ?? raw
+    assert.ok(w.trees!.some(([x,z])=>x===p[0]&&z===p[1]))
+    assert.ok(Math.hypot(p[0]-raw[0],p[1]-raw[1])<1.8 && !inLane(w,...p))
+  }
   const g = new Batch(),
     lights = new Batch()
   for (const id of ['505100', '569132']) fifthWalk(id, g, lights, city.ground)

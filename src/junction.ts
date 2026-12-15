@@ -170,13 +170,22 @@ export function approaches(w: World, road: Road, i: number) {
     const paths = pavement.get(w) ?? registerPedestrians(w)
     const options=clearance(a)>clearance(b)?[a,b]:[b,a]
     if(crossStreet(road)) options.push(edge+sign*1.35,edge+sign*3.35,edge+sign*4.35)
+    // On wide approaches the updated curb can meet a pedestrian route
+    // across both default positions. Try the gaps on this same corner.
+    if(crossStreet(road)>=16)for(const t of [0.86,1.86,2.84,3.86,4.89,5.4])options.push(edge+sign*t)
     // Both usual offsets land in the San Jacinto return or the
     // crossing walk. Keep signal 150 and seat the mast further inland.
     const jacinto = sign===-1 && road.name==='E CESAR CHAVEZ ST' && x===-309.2
     if(jacinto)options.push(edge-5.24)
-    for (const post of options) {
+    // The Eighth Street corners and West Seventh at Lavaca have tree
+    // wells or walk returns immediately alongside the curb. When the
+    // standard pedestal line is occupied, check further into the verge.
+    const tight = (road.name==='E 8TH ST' && sign<0 && (x===-204.1 || x===-75.8)) ||
+      (sign>0 && ((road.name==='W 7TH ST' && x===-466.9) || (road.name==='W 8TH ST' && x===-432.5)))
+    if(tight)for(let t=.6;t<=7.5;t+=.25)options.push(edge+sign*t)
+    for(const setback of tight?[0,.31,.62,.93,1.24,1.55,1.86]:[0])for (const post of options) {
       if (clearance(post) < 0.94) continue
-      const nominal = -sign * (half + (jacinto ? .72 : crossStreet(road)>=16 ? .43 : .22))
+      const nominal = -sign * (half + setback + (jacinto ? .72 : crossStreet(road)>=16 ? .43 : .22))
       const side = fittedRoad(road)?.offset(post,nominal)??nominal
       const px = x + u * post + v * side,
         pz = z + v * post - u * side

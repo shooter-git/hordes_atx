@@ -3,16 +3,12 @@ import type { Road } from './world'
 
 export const sideRoads = rows
 type Profile = (typeof rows)[number]
-const byStart = new Map(rows.map((r, index) => [r.start.join(','), [r, index] as const]))
-
+// Several adjacent numbered streets and avenues share their first
+// junction. Keep the ordered endpoint pair and street name together.
+const bySection = new Map(rows.map((r, index) => [r.name + '|' + r.start + '|' + r.end, 16 + index]))
 export function sideIndex(r: Road) {
-  if (r.p.length !== 2 || r.bridge != null || r.foot) return 0
-  const match = byStart.get(r.p[0].join(','))
-  if (!match) return 0
-  const [section, index] = match
-  return section.name === r.name && r.p[1][0] === section.end[0] && r.p[1][1] === section.end[1]
-    ? 16 + index
-    : 0
+  if (r.p.length !== 2 || r.foot || r.bridge != null) return 0
+  return bySection.get(r.name + '|' + r.p[0] + '|' + r.p[1]) ?? 0
 }
 
 export function sideEntrances(r: Road, side: number) {
@@ -78,10 +74,10 @@ export function sidePaint(row: Profile, mark: Mark, start: number, end: number, 
 // through the color change without an overlay floating above the asphalt.
 export function busLane(n: number, first: number, last: number) {
   const row = rows[n - 16]
-  if (!row || (row.id !== 666 && row.id !== 1245)) return
+  if (!row || row.name !== 'LAVACA ST' || row.id === 493 || row.id === 727) return
   const end = row.id === 1245 ? Math.min(last, 69.5) : last
   if (end - first < 12) return
-  return { first, last: end, center: -1.5 * row.span }
+  return { first, last: end, center: ((1 - row.lanes) / 2) * row.span, inner: (1 - row.lanes / 2) * row.span }
 }
 
 export function busStencil(lane: NonNullable<ReturnType<typeof busLane>>, mark: Mark) {

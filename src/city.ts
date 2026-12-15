@@ -1,3 +1,9 @@
+import { isBrazosSixth } from './brazosSixthPlan'
+import { isBrazosEighth } from './brazosEighthPlan'
+import { isBrazosTenth } from './brazosTenthPlan'
+import { isLavacaSixth, sixthFixtures, sixthWalk } from './lavacaSixthPlan'
+import { isLavacaEighth, eighthWalk } from './lavacaEighthPlan'
+import { isLavacaTenth } from './lavacaTenthPlan'
 import {fourthPlinths} from './fourthMarker'
 import {fourthSouth,cedarWalk,isLavacaMid} from './lavacaMidPlan'
 import {lavacaFixtures,isLavacaEast} from './lavacaEastPlan'
@@ -156,7 +162,7 @@ export class City {
   // The low shop roofs must not obscure the upper stories across the street.
   for(let i=obstacles.length-1;i>=0;i--){
     const b=obstacles[i]
-    if(northPlan(b.id))obstacles.splice(i,1,...northVolumes(b),...firstRampObstacles(b.id),...lavacaFixtures(b.id))
+    if(northPlan(b.id))obstacles.splice(i,1,...northVolumes(b),...firstRampObstacles(b.id),...lavacaFixtures(b.id),...sixthFixtures(b.id))
   }
   const west=obstacles.findIndex(b=>b.id===ninthWest)
   if(west!==-1)obstacles.splice(west,1,...ninthPlates(obstacles[west]).map(([p,,h])=>({id:ninthWest,p,h})))
@@ -236,6 +242,10 @@ export class City {
   const a=t.heights
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
+  if(this.hasCapitol&&deck===undefined){
+   if(x>=-524&&x<=-416&&z>=565&&z<=747)return sixthWalk(x,z,avenueGrade(x,z,surface))
+   if(x>=-390&&x<=-363&&z>=443&&z<=464)return eighthWalk(x,z,avenueGrade(x,z,surface))
+  }
   if(this.hasCapitol&&deck===undefined&&x>=-520&&x<=-490&&z>=830&&z<=890)return cedarWalk(x,z,avenueGrade(x,z,surface))
   // The garden courts and Colorado drive sit below street level.
   // Keep the bridge deck separate from the terrain underneath it.
@@ -244,10 +254,10 @@ export class City {
    return firstEastWalk(x,z,firstRampGround(x,z,h))
   }
   if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)||byRiver(x,z)||byLattice(x,z)||this.creeks&&nearCreek(x,z)))return lowerGrade(x,z,surface)
-  // Keep the extension around Fourth local. The courthouse and library
-  // have their own finer terrain corrections beyond the avenue grid.
-  if(this.hasCapitol&&deck===undefined&&((x> -456&&x<44&&z>156&&z<908)||(x> -696&&x<44&&z>738&&z<1216)))return avenueGrade(x,z,surface)
+  // Preserve the courthouse forecourt before the street survey. Both
+  // approaches to the avenue use the same bounds as the rendered road.
   if(this.hasCivic&&byCivic(x,z))return garageGrade(x,z,civicGrade(x,z,surface))
+  if(this.hasCapitol&&deck===undefined&&z>112&&z<1216&&x> -696&&x<212)return avenueGrade(x,z,surface)
   if(this.hasCapitol&&((x> -55&&x< -38&&z>34&&z<50)||(x> -31&&x< -4&&z< -38&&z> -57)))return frontGrade(x,z,surface)
   if(this.hasLibrary&&atPlaza(x,z))return plazaGrade(x,z,surface)
   if(this.campusCourt&&atCourt(x,z))return courtyard(x,z,surface)
@@ -306,7 +316,7 @@ export class City {
  }
  protected insideNewFixture(x:number,z:number,r:number){
   if(this.strandedVehicle(x,z,r))return true
-  return this.index.get(key(x,z))?.some(({b})=>(b.id===sixth||b.id==='sixth-portal'||b.id===clockFoot.id||b.id===artsBlock||b.id==='eighth-corner-post'||b.id.startsWith('civic-')||b.id==='library-retaining-wall'||b.id==='link-pier'||b.id==='capitol-stone'||b.id==='mall-fixture'||b.id==='littlefield-edge'||b.id===catholicCenter||b.id===dobieGarage||b.id==='651841'||b.id==='484073'||b.id==='507047'||((isBrazosPair(b.id)||isBrazosNorth(b.id)||isLavacaMid(b.id)||isLavacaEast(b.id)||b.id.startsWith('lavaca-bed-')||isFirstEast(b.id)||isFirstWest(b.id)||b.id.startsWith('first-ramp-')||isSecondWest(b.id)||isSecondEast(b.id)||b.id===frostId||b.id===thirdEastId||isThirdWest(b.id)||b.id===trailerBody.id)&&b.underside===undefined))&&within(x,z,b.p,r))
+  return this.index.get(key(x,z))?.some(({b})=>(b.id===sixth||b.id==='sixth-portal'||b.id===clockFoot.id||b.id===artsBlock||b.id==='eighth-corner-post'||b.id.startsWith('civic-')||b.id==='library-retaining-wall'||b.id==='link-pier'||b.id==='capitol-stone'||b.id==='mall-fixture'||b.id==='littlefield-edge'||b.id===catholicCenter||b.id===dobieGarage||b.id==='651841'||b.id==='484073'||b.id==='507047'||((isBrazosSixth(b.id)||isBrazosEighth(b.id)||isBrazosTenth(b.id)||isLavacaSixth(b.id)||isLavacaEighth(b.id)||isLavacaTenth(b.id)||b.id.startsWith('sixth-bed-')||isBrazosPair(b.id)||isBrazosNorth(b.id)||isLavacaMid(b.id)||isLavacaEast(b.id)||b.id.startsWith('lavaca-bed-')||isFirstEast(b.id)||isFirstWest(b.id)||b.id.startsWith('first-ramp-')||isSecondWest(b.id)||isSecondEast(b.id)||b.id===frostId||b.id===thirdEastId||isThirdWest(b.id)||b.id===trailerBody.id)&&b.underside===undefined))&&within(x,z,b.p,r))
  }
  // Ground-plane continuous collision against wall segments for fast bodies.
  sweep(a:Pos,dx:number,dz:number,r:number){

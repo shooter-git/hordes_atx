@@ -57,10 +57,10 @@ test('each block closes on four City junctions and has two layers on all eight b
 })
 
 test('opposing fitted curbs preserve the transverse coordinates at each surveyed station', () => {
-  assert.equal(sideRoads.length, 18)
+  assert.equal(sideRoads.length, 54)
   let samples = 0
   for (const row of sideRoads) {
-    const r = world.roads[row.id],
+    const r = { ...world.roads[row.id], w: row.width * 2 },
       n = crossStreet(r)
     assert.equal(sideIndex(r), n)
     assert.equal(direction(r), row.direction)
@@ -104,12 +104,12 @@ test('Lavaca transit markings sit between the northbound lanes and the bicycle b
     assert.ok(ink.length > 20)
     for (const [s, d] of ink) {
       assert.ok(s > 12 && s < lane.last)
-      assert.ok(d > -2 * row.span && d < -row.span)
+      assert.ok(Math.abs(d - lane.center) < 0.5 * row.span)
     }
   }
   assert.deepEqual(
     marked.sort((a, b) => a - b),
-    [666, 1245]
+    [527, 648, 658, 666, 692, 927, 1039, 1245]
   )
 })
 
@@ -117,8 +117,7 @@ test('the relocated lamp clears drive aprons and both Fourth Street plinths are 
   assert.ok(poles.some(([id, side, t]) => id === 727 && side === 1 && t === 31))
   for (const [id, side, t] of poles) {
     const section = sideRoads.find((row) => row.id === id)!
-    for (const [s, a, b] of section.entries)
-      if (side === s) assert.ok(t < a || t > b, [id, side, t].join())
+    for (const [s, a, b] of section.entries) if (side === s) assert.ok(t < a || t > b, [id, side, t].join())
   }
   assert.ok(city.blocked(...avenue(-186.85, 1007.93), 0.2))
   assert.ok(city.blocked(...avenue(-186.14, 1007.12), 0.2))
