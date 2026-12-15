@@ -22,7 +22,7 @@ The [2017 USGS surface check](docs/campus-survey.csv) measures 94,389 paired roo
 
 ## Downtown tower sections and construction
 
-The [citywide survey](docs/flight.csv) matches 3,441 historical roof and ground observations by record. The [method and building references](docs/setbacks.md) document the 623 sparse or small records, observed coverage and the detailed comparisons for 50 building records. Median absolute difference across their 606,495 paired half-metre cells is 0.130 m. The [Sixth Street study](docs/sixth.md) records a **3.8 m ground-wall exception** on the south edge of 569077. The [study at Seventh](docs/seventh.md) separates 10 fronts and quantifies the canopy outliers. The [Guadalupe study](docs/guadalupe.md) covers the separate county roof sample, the eight sections at 1010 Lavaca and park elevations. The [library study](docs/library.md) documents the separate roofs, approaches and bridge within City record 652349. The [Capitol study](docs/capitol.md) covers the north garden, south entrance, roof and grounds. The [South Mall study](docs/littlefield.md) covers the 21st Street grade, church roof, pool and sculpture. See the [waterfront survey](docs/waterfront.md) for the Spring tower, former newspaper plant, shoreline, parking and path elevations. The flight predates later construction. These results are separate from the plan overlay and from published height checks.
+The [citywide survey](docs/flight.csv) matches 3,441 historical roof and ground observations by record. The [method and building references](docs/setbacks.md) document the 623 sparse or small records, observed coverage and the detailed comparisons for 52 building records. Median absolute difference across their 622,046 paired half-metre cells is 0.140 m. The [Sixth Street study](docs/sixth.md) records a **3.8 m ground-wall exception** on the south edge of 569077. The [study at Seventh](docs/seventh.md) separates 10 fronts and quantifies the canopy outliers. The [Guadalupe study](docs/guadalupe.md) covers the separate county roof sample, the eight sections at 1010 Lavaca and park elevations. The [library study](docs/library.md) documents the separate roofs, approaches and bridge within City record 652349. The [Capitol study](docs/capitol.md) covers the north garden, south entrance, roof and grounds. The [South Mall study](docs/littlefield.md) covers the 21st Street grade, church roof, pool and sculpture. See the [waterfront survey](docs/waterfront.md) for the Spring tower, former newspaper plant, shoreline, parking and path elevations. The flight predates later construction. These results are separate from the plan overlay and from published height checks.
 
 The City height column for 718540 describes the roof, with a separate spire in the game. The 2023 outline for 655736 remains the closed boundary of the convention worksite. It counts toward historical plan agreement and is excluded from current building-height claims.
 
@@ -33,6 +33,8 @@ The [east](docs/ninth-east.md) and [west](docs/ninth-west.md) sides of Congress 
 ## Block and street review
 
 The [block register](docs/blocks.csv) assigns each of the 4,064 primary outlines to a review group. The [street profiles](docs/grades.csv) cover 1,559 segments. Ground observations are available at 35,141 of 36,952 sample positions after excluding 47 decks. See the [north Congress study](docs/north-streets.md) for methods, sources and the remaining gaps in roads, sidewalks, trees, seating, lights and signs.
+
+The [Sixth to Seventh blocks](docs/historic-streets.md) have six City outlines, including [the Driskill and annex](docs/driskill.md) and [O. Henry Hall](docs/henry.md). At the Driskill, 45 sample cells outside the historic mesh are scored at ground elevation. 617 Colorado has no historical roof returns. The shading projection on East Seventh and setbacks of the newer hotel are estimates.
 
 The four [Eighth Street blocks](docs/eighth.md) contain seven City outlines. Five new exterior studies cover 75,454 paired cells. Their median absolute roof gaps range from 0.05 to 0.15 m. The largest single difference is 65.75 m. The older theatre and hotel model includes post-flight work and remains outside this comparison. The [fixture audit](docs/eighth-furniture.md) and [122 transit records](docs/transit.md) distinguish modeled details from inventory points. The official inventory specifies counts by stop. Exact seating positions and current shelter finishes remain open.
 
@@ -1778,7 +1780,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |528581||COA|MAX|66.44|matched / pending|
 |528582||COA|MAX|5.75|matched / pending|
 |528613||COA|MAX|8.54|matched / pending|
-|528638||COA|MAX|23.84|matched / pending|
+|528638|O. Henry Hall|COA|MAX|23.84|matched / 2017 roof fit|
 |528656||COA|MAX|2.79|matched / pending|
 |528667||COA|MAX|9.15|matched / pending|
 |528680||COA|MAX|8.05|matched / pending|
@@ -1938,7 +1940,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |548904|Sixth and Guadalupe|COA|CVU|266.70|matched / target|
 |548905||COA|MAX|7.95|matched / pending|
 |548918||COA|MAX|9.47|matched / pending|
-|548940||COA|MAX|53.66|matched / pending|
+|548940|Driskill Hotel and annex|COA|MAX|53.66|matched / 2017 roof fit|
 |548947||COA|MAX|4.23|matched / pending|
 |548958||COA|MAX|6.01|matched / pending|
 |549011||COA|MAX|10.19|matched / pending|
@@ -2627,7 +2629,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |594670||COA|MAX|3.52|matched / pending|
 |594714||COA|MAX|3.13|matched / pending|
 |594740||COA|MAX|3.04|matched / pending|
-|594752||COA|MAX|62.28|matched / pending|
+|594752|617 Colorado hotel|COA|MAX|62.28|matched / 2017 roof fit|
 |594761||COA|MAX|2.53|matched / pending|
 |594830||COA|MAX|4.45|matched / pending|
 |594858||COA|MAX|2.85|matched / pending|
@@ -3024,7 +3026,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |633858||COA|MAX|18.78|matched / pending|
 |633883||COA|MAX|4.13|matched / pending|
 |633912||COA|MAX|9.66|matched / pending|
-|633923||COA|MAX|18.02|matched / pending|
+|633923|Sampson Building|COA|MAX|18.02|matched / 2017 roof fit|
 |633980||COA|MAX|23.16|matched / pending|
 |633994||COA|MAX|8.10|matched / pending|
 |634059||COA|MAX|9.47|matched / pending|

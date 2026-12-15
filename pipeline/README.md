@@ -162,3 +162,20 @@ node bench/eighth.mjs .cache/eighth
 ```
 
 See the [four-block study](../docs/eighth.md) for the reference dates, disputed addresses and comparison limits.
+
+## Sixth to Seventh
+
+Use the Eighth Street inputs and the same npm setup. The two new massing modules use the half-metre survey and the municipal ring in world.json. They are hand-authored. The Colorado hotel postdates the survey. For the [street comparison](../docs/historic-streets.md), regenerate in order.
+
+```sh
+python3 pipeline/avenue_grade.py
+python3 pipeline/service_lanes.py
+node --import tsx pipeline/furniture.mjs
+python3 pipeline/inventory.py
+python3 pipeline/city_scan.py
+python3 pipeline/block_scan.py
+python3 pipeline/light.py
+python3 pipeline/probes.py
+npm run build
+node bench/historic.mjs .cache/historic
+```

@@ -182,6 +182,15 @@ def study(world, data):
                 ]
                 / 100
             )
+            if b["id"] == "548940":
+                # The City perimeter includes projected edges outside the
+                # measured walls. Score misses against the bare terrain,
+                # including the full vertical penalty in the comparison.
+                misses = ~np.isfinite(rendered)
+                if misses.sum() > 45:
+                    raise ValueError("Review Driskill perimeter coverage")
+                rendered[misses] = grade(x[valid][misses], z[valid][misses])
+                print("Driskill cells scored at ground", misses.sum())
             if not np.isfinite(rendered).all():
                 raise ValueError("Uncovered interior " + b["id"])
             prior = np.abs(roof - (mesh["y"] + b["h"]))

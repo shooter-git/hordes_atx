@@ -14,6 +14,10 @@ The playable build is published from the public repository on GitHub Pages. New 
 
 The [progress log](PROGRESS.md) records measured results. The [polish ledger](POLISH.md) lists observations requiring recheck. A passing headless suite does not supersede those release gates. The map register separates measured geometry, inferred features and unconfirmed details.
 
+## Sixth to Seventh, 0.2.7
+
+Review the [two blocks](docs/historic-streets.md) from Colorado to Brazos, including both arcades and the canopy on Seventh. The next pair runs from Sixth to Fifth, including the Scarbrough Building, the two Congress towers, smaller storefronts, garage and alley approaches. Separate observed installations from future phases of the mobility project.
+
 ## Eighth and Congress, 0.2.6
 
 Check the [four Eighth Street blocks](docs/eighth.md) along the Seventh to Ninth stretch. Track the combined roof rings, revised street grades, service passages, bike separators and the [stop inventory](docs/transit.md) independently. The next group runs from Seventh to Sixth, including the Driskill. Compare current views before accepting facade or curb details. Review the 809 site again when there is evidence of completed work.
