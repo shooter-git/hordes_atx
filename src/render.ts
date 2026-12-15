@@ -437,6 +437,9 @@ export class GameView {
     this.horde.update(sim, p, this.quality, dt, visible, this.focus.kind ? this.focus.scale : 1)
     this.contacts.update(sim, p, this.props)
     this.hands.update(p, dt, events)
+    // A narrow viewport crops the foreground at a fixed vertical FOV.
+    // Pull the resting pose inward without stretching it or changing aim.
+    if (cam.aspect < 1) this.hands.position.x *= Math.max(0.6, Math.sqrt(cam.aspect))
     if (this.focus.concealed) this.hands.visible = false
     this.effects.update(sim, p, cam, this.city, dt, events)
     this.present(sim.state.hours)
