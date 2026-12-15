@@ -1068,7 +1068,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |465115||COA|MAX|3.59|matched / pending|
 |465128||COA|MAX|10.83|matched / pending|
 |465177||COA|MAX|7.81|matched / pending|
-|465188||COA|MAX|75.84|matched / pending|
+|465188|Capitol Tower|COA|MAX|75.84|matched / 2017 roof comparison|
 |465201||COA|MAX|3.03|matched / pending|
 |465277||COA|MAX|23.34|matched / pending|
 |465293||COA|MAX|5.25|matched / pending|
@@ -1610,7 +1610,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |507834||COA|MAX|7.52|matched / pending|
 |507859||COA|MAX|6.46|matched / pending|
 |507893||COA|MAX|18.69|matched / pending|
-|507924||COA|MAX|83.46|matched / pending|
+|507924|UT System headquarters|COA|MAX|83.46|matched / 2017 roof comparison|
 |507945||COA|MAX|6.55|matched / pending|
 |508033||COA|MAX|8.59|matched / pending|
 |508060|Brazos Place and Ninth Street wing|COA|MAX|45.40|matched / 2017 roof fit|
@@ -1648,7 +1648,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |512700||COA|MAX|5.59|matched / pending|
 |512707||COA|MAX|12.85|matched / pending|
 |512710||COA|MAX|11.51|matched / pending|
-|512794||COA|MAX|17.56|matched / pending|
+|512794|221 East Ninth|COA|MAX|17.56|matched / 2017 roof comparison|
 |512809||COA|MAX|2.88|matched / pending|
 |512818||COA|MAX|22.99|matched / pending|
 |512851||COA|MAX|4.20|matched / pending|
@@ -1750,7 +1750,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |527491||COA|MAX|6.15|matched / pending|
 |527498||COA|MAX|5.30|matched / pending|
 |527523||COA|MAX|11.27|matched / pending|
-|527540||COA|MAX|22.84|matched / pending|
+|527540|Travis County Probate Court|COA|MAX|22.84|matched / 2017 roof comparison|
 |527558||COA|MAX|24.99|matched / pending|
 |527563||COA|MAX|4.15|matched / pending|
 |527629||COA|MAX|3.59|matched / pending|
@@ -1759,7 +1759,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |527728||COA|MAX|3.87|matched / pending|
 |527760||COA|MAX|14.51|matched / pending|
 |527841||COA|MAX|10.63|matched / pending|
-|527903||COA|MAX|108.84|matched / pending|
+|527903|Fifth and Brazos|COA|MAX|108.84|matched / post-flight exterior study|
 |527909||COA|MAX|32.46|matched / pending|
 |527961||COA|MAX|6.79|matched / pending|
 |527965||COA|MAX|20.75|matched / pending|
@@ -2103,7 +2103,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |56197||COA|MAX|3.24|matched / pending|
 |56326||COA|MAX|12.04|matched / pending|
 |566642||COA|MAX|35.75|matched / pending|
-|566651||COA|MAX|19.07|matched / pending|
+|566651|East Sixth north|COA|MAX|19.07|matched / 2017 roof comparison|
 |566662||COA|MAX|3.08|matched / pending|
 |566683||COA|MAX|5.56|matched / pending|
 |566723||COA|MAX|7.22|matched / pending|
@@ -2195,7 +2195,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |568949||COA|MAX|7.33|matched / pending|
 |569015||COA|MAX|12.68|matched / pending|
 |569033||COA|MAX|6.71|matched / pending|
-|569034||COA|MAX|18.94|matched / pending|
+|569034|Former post office|COA|MAX|18.94|matched / 2017 roof comparison|
 |569049||COA|MAX|10.64|matched / pending|
 |569069||COA|MAX|24.40|matched / pending|
 |569077|Littlefield and hotel|COA|MAX|102.61|matched / 2017 roof fit|
@@ -2250,7 +2250,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |570172||COA|MAX|3.00|matched / pending|
 |570223||COA|MAX|8.93|matched / pending|
 |570309||COA|MAX|33.71|matched / pending|
-|570316||COA|MAX|43.45|matched / pending|
+|570316|Brown Building and garage|COA|MAX|43.45|matched / 2017 roof comparison|
 |570324||COA|MAX|11.47|matched / pending|
 |570328||COA|MAX|8.38|matched / pending|
 |570335||COA|MAX|6.58|matched / pending|
@@ -2401,7 +2401,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |588344||COA|MAX|11.18|matched / pending|
 |588360||COA|MAX|7.37|matched / pending|
 |588361||COA|MAX|4.76|matched / pending|
-|588427||COA|MAX|18.96|matched / pending|
+|588427|East Sixth south|COA|MAX|18.96|matched / 2017 roof comparison|
 |588435||COA|MAX|4.53|matched / pending|
 |588439|Hilton Austin|COA|MAX|115.78|matched / pending|
 |588517||COA|MAX|6.98|matched / pending|
@@ -2486,7 +2486,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |590681||COA|MAX|8.68|matched / pending|
 |590729||COA|MAX|3.33|matched / pending|
 |590734||COA|MAX|10.41|matched / pending|
-|590770||COA|MAX|28.94|matched / pending|
+|590770|220 East Eighth garage|COA|MAX|28.94|matched / 2017 roof comparison|
 |590800||COA|MAX|5.23|matched / pending|
 |59083||COA|MAX|17.28|matched / pending|
 |590865||COA|MAX|11.85|matched / pending|
@@ -2767,7 +2767,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |612786||COA|MAX|3.61|matched / pending|
 |612874||COA|MAX|11.53|matched / pending|
 |612877||COA|MAX|11.29|matched / pending|
-|612995||COA|MAX|17.57|matched / pending|
+|612995|Central Presbyterian Church|COA|MAX|17.57|matched / 2017 roof comparison|
 |612996||COA|MAX|3.53|matched / pending|
 |613024||COA|MAX|5.36|matched / pending|
 |613025|Greer State Highway Building|COA|MAX|51.01|matched / 2017 roof fit|
@@ -2778,7 +2778,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |613165||COA|MAX|7.67|matched / pending|
 |613200||COA|MAX|3.70|matched / pending|
 |613242||COA|MAX|2.79|matched / pending|
-|613254||COA|MAX|34.93|matched / pending|
+|613254|Thomas Jefferson Rusk Building|COA|MAX|34.93|matched / 2017 roof comparison|
 |613259|Perry-Brooks and garage|COA|MAX|51.51|matched / 2017 roof fit|
 |613267||COA|MAX|11.43|matched / pending|
 |613301||COA|MAX|6.62|matched / pending|
@@ -3004,7 +3004,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |625759||COA|MAX|2.95|matched / pending|
 |626323||COA|MAX|5.16|matched / pending|
 |626357||COA|MAX|6.88|matched / pending|
-|626371||COA|MAX|164.94|matched / pending|
+|626371|West Sixth glass tower|COA|MAX|164.94|matched / post-flight exterior study|
 |626392||COA|MAX|2.91|matched / pending|
 |626399||COA|MAX|9.34|matched / pending|
 |626419||COA|MAX|10.44|matched / pending|
@@ -3137,7 +3137,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |653112||COA|MAX|43.33|matched / pending|
 |653152||COA|MAX|5.23|matched / pending|
 |653170||COA|MAX|12.03|matched / pending|
-|653216||COA|MAX|104.24|matched / pending|
+|653216|West Fifth offices and skybridge|COA|MAX|104.24|matched / 2017 roof comparison|
 |653276||COA|MAX|16.19|matched / pending|
 |653305||COA|MAX|4.73|matched / pending|
 |653326||COA|MAX|7.06|matched / pending|
@@ -3162,7 +3162,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |653947||COA|MAX|12.25|matched / pending|
 |653987||COA|MAX|24.08|matched / pending|
 |653992|Ashton|COA|MAX|127.42|matched / 2017 roof fit|
-|654017||COA|MAX|34.66|matched / pending|
+|654017|Travis Building and garage|COA|MAX|34.66|matched / 2017 roof comparison|
 |654050||COA|MAX|20.17|matched / pending|
 |654063||COA|MAX|19.10|matched / pending|
 |654081||COA|MAX|5.65|matched / pending|
@@ -3186,7 +3186,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |654535||COA|MAX|6.49|matched / pending|
 |654552||COA|MAX|11.52|matched / pending|
 |654647||COA|MAX|9.28|matched / pending|
-|654648||COA|MAX|3.32|matched / pending|
+|654648|Rusk outbuilding|COA|MAX|3.32|matched / sparse roof, estimated finish|
 |654654||COA|MAX|3.89|matched / pending|
 |654672||COA|MAX|7.05|matched / pending|
 |654735||COA|MAX|3.56|matched / pending|
@@ -3194,7 +3194,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |654793||COA|MAX|3.68|matched / pending|
 |654836||COA|MAX|4.14|matched / pending|
 |654850||COA|MAX|8.56|matched / pending|
-|654878||COA|MAX|3.04|matched / pending|
+|654878|East Sixth rear structure|COA|MAX|3.04|matched / small core|
 |654882||COA|MAX|2.52|matched / pending|
 |654890||COA|MAX|12.16|matched / pending|
 |654912||COA|MAX|10.58|matched / pending|
@@ -3289,7 +3289,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |657252||COA|MAX|9.86|matched / pending|
 |657289||COA|MAX|12.28|matched / pending|
 |657309||COA|MAX|4.35|matched / pending|
-|657311||COA|MAX|38.44|matched / pending|
+|657311|Saint Mary Cathedral and parish|COA|MAX|38.44|matched / 2017 roof comparison|
 |657366||COA|MAX|7.60|matched / pending|
 |657371||COA|MAX|6.27|matched / pending|
 |657377||COA|MAX|3.99|matched / pending|
@@ -3358,7 +3358,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |675884||COA|MAX|3.85|matched / pending|
 |675931||COA|MAX|13.23|matched / pending|
 |675932||COA|MAX|8.51|matched / pending|
-|675955||COA|MAX|33.01|matched / pending|
+|675955|James Earl Rudder Building|COA|MAX|33.01|matched / 2017 roof comparison|
 |675961||COA|estimate|4.00|matched / pending|
 |675964||COA|MAX|3.35|matched / pending|
 |675967||COA|MAX|7.43|matched / pending|
@@ -3373,7 +3373,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |676109||COA|MAX|2.84|matched / pending|
 |676111||COA|MAX|8.64|matched / pending|
 |676147||COA|MAX|11.42|matched / pending|
-|676151||COA|MAX|23.08|matched / pending|
+|676151|Insurance Building Annex|COA|MAX|23.08|matched / 2017 roof comparison|
 |676183||COA|MAX|8.26|matched / pending|
 |676189||COA|MAX|9.47|matched / pending|
 |676217||COA|MAX|9.53|matched / pending|
@@ -3440,7 +3440,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |677723||COA|MAX|11.49|matched / pending|
 |677728||COA|MAX|4.51|matched / pending|
 |677770||COA|MAX|3.40|matched / pending|
-|677777||COA|MAX|74.91|matched / pending|
+|677777|Austin Centre and hotel|COA|MAX|74.91|matched / 2017 roof comparison|
 |677821||COA|MAX|5.60|matched / pending|
 |677863|Congress and Third|COA|MAX|10.65|matched / 2017 roof fit|
 |677864||COA|MAX|8.39|matched / pending|
@@ -3497,7 +3497,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |697180||COA|MAX|6.17|matched / pending|
 |697203||COA|MAX|6.16|matched / pending|
 |697222||COA|MAX|7.76|matched / pending|
-|697223|East Seventh office block|COA|MAX|59.75|matched / pending|
+|697223|211 East Seventh and historic fire station|COA|MAX|59.75|matched / 2017 roof comparison|
 |697232||COA|MAX|6.13|matched / pending|
 |697283||COA|MAX|4.75|matched / pending|
 |697325||COA|MAX|6.61|matched / pending|
@@ -3754,7 +3754,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |716378||COA|MAX|66.78|matched / pending|
 |716408||COA|MAX|121.17|matched / pending|
 |716494||COA|MAX|9.26|matched / pending|
-|716578||COA|MAX|45.02|matched / pending|
+|716578|815 Brazos and Vaughn building|COA|MAX|45.02|matched / 2017 roof comparison|
 |716581||COA|MAX|9.38|matched / pending|
 |716599||COA|MAX|7.09|matched / pending|
 |716678||COA|MAX|2.82|matched / pending|
@@ -3942,7 +3942,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |726379||COA|MAX|9.51|matched / pending|
 |726431||COA|MAX|21.07|matched / pending|
 |726436||COA|MAX|3.72|matched / pending|
-|726444||COA|MAX|38.09|matched / pending|
+|726444|203 West Tenth|COA|MAX|38.09|matched / post-flight exterior study|
 |732323||COA|MAX|19.96|matched / pending|
 |732330||COA|MAX|4.90|matched / pending|
 |732333||COA|MAX|8.07|matched / pending|
@@ -3963,7 +3963,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |732644||COA|MAX|11.66|matched / pending|
 |732648||COA|MAX|6.70|matched / pending|
 |732681||COA|MAX|9.60|matched / pending|
-|732706||COA|MAX|47.28|matched / pending|
+|732706|Former newspaper offices|COA|MAX|47.28|matched / 2017 roof comparison|
 |732838||COA|MAX|3.48|matched / pending|
 |732864||COA|MAX|5.55|matched / pending|
 |732896||COA|MAX|5.23|matched / pending|
@@ -4036,7 +4036,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |734780||COA|MAX|9.88|matched / pending|
 |734783||COA|MAX|10.40|matched / pending|
 |734804||COA|MAX|3.89|matched / pending|
-|734968||COA|MAX|29.45|matched / pending|
+|734968|901 Lavaca|COA|MAX|29.45|matched / 2017 roof comparison|
 |735025||COA|MAX|3.22|matched / pending|
 |735026||COA|MAX|7.37|matched / pending|
 |735032||COA|MAX|6.37|matched / pending|
