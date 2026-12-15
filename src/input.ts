@@ -24,6 +24,8 @@ export const cfg = {
   deadzone: 0.17,
   quality: mobile ? 0 : 1,
   volume: true,
+  sfx: 0.8,
+  music: 0.6,
   adaptive: true,
   hour: 1800,
 }

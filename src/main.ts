@@ -181,6 +181,7 @@ function frame(now: number) {
 ui.init()
 ui.home(role, input)
 sound.mute(!cfg.volume)
+sound.volumes(cfg.sfx, cfg.music)
 const ready = Promise.all([
   fetch(import.meta.env.BASE_URL + 'data/world.json').then((r) => {
     if (!r.ok) throw Error('City download failed')
@@ -353,6 +354,10 @@ document.addEventListener('click', (e) => {
     default:
       if (b.id) menu(b.id)
   }
+})
+document.addEventListener('input', (e) => {
+  const id = (e.target as HTMLElement).id
+  if (id === 'sfx' || id === 'music') sound.volumes(cfg.sfx, cfg.music)
 })
 document.addEventListener('change', (e) => {
   if ((e.target as HTMLElement).id === 'hour' && sim) sim.state.secondsPerHour = cfg.hour

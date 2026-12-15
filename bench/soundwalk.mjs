@@ -1,7 +1,7 @@
 import { chromium } from '@playwright/test'
 import { build } from 'esbuild'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 // Offline mix diagnostic using real single-player events. Schedule audio at
 // fixed game ticks so slow software rendering cannot skew event spacing.
@@ -13,7 +13,12 @@ const { outputFiles } = await build({
 import {Sound} from './src/audio.ts'
 import {createSim} from './src/sim.ts'
 import {sweep} from './tests/sweep-bot.mjs'
-window.capture=async (world, hour, seconds)=>{
+window.capture=async (world, hour, seconds, clips)=>{
+  // The page is offline: serve the recorded clips from memory.
+  window.fetch=async url=>{
+    const clip=clips[String(url).split('/').pop()]
+    return clip?new Response(Uint8Array.from(atob(clip),c=>c.charCodeAt(0))):new Response(null,{status:404})
+  }
   let time=0, seed=87931
   Math.random=()=>((seed=Math.imul(seed,16807)>>>0)/4294967296)
   window.AudioContext=class extends OfflineAudioContext{
@@ -25,6 +30,7 @@ window.capture=async (world, hour, seconds)=>{
   s.hours=hour
   const sound=new Sound()
   sound.start()
+  await sound.loaded
   const context=sound.context
   // Translate updates to the moving listener into sample-time automation.
   const prop=Object.getOwnPropertyDescriptor(AudioParam.prototype,'value')
@@ -68,6 +74,11 @@ const browser = await chromium.launch({
   args: ['--disable-gpu'],
 })
 const world = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
+const clips = Object.fromEntries(
+  readdirSync('public/sfx')
+    .filter((f) => f.endsWith('.webm'))
+    .map((f) => [f, readFileSync('public/sfx/' + f).toString('base64')])
+)
 try {
   for (const hour of [10, 22]) {
     const page = await browser.newPage({ offline: true })
@@ -78,8 +89,8 @@ try {
     })
     await page.addScriptTag({ content: outputFiles[0].text })
     const { parts, ...log } = await page.evaluate(
-      async ([w, h]) => window.capture(w, h, 36),
-      [world, hour]
+      async ([w, h, c]) => window.capture(w, h, 36, c),
+      [world, hour, clips]
     )
     assert.deepEqual(errors, [])
     assert.equal(log.ticks, 36 * 60)

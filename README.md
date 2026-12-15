@@ -37,7 +37,7 @@ Single-player · First-person survival · Free to play · No account required
 | Change zoom | Wheel or + / − | D-pad up / down | Zoom |
 | Map / pause | M / Escape | View / Start | Map / Ⅱ |
 
-Remap keys under **Controls**. Adjust sensitivity, gamepad deadzone, sound and graphics in **Settings**. While driving, steer with the movement controls and push forward or back to accelerate or reverse.
+Remap keys under **Controls**. Adjust sensitivity, gamepad deadzone, effects and music volume, and graphics in **Settings**. While driving, steer with the movement controls and push forward or back to accelerate or reverse.
 
 ## Play on your phone
 
