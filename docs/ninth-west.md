@@ -16,7 +16,7 @@ The local USGS Central Texas 2017 lidar tile 3097433c1 supplies class 6 elevatio
 | 920           | 33.95, raised section 37.00 | 34.47 plus pediment |
 | 922           |    30.43 front, 36.45 alley |               31.08 |
 
-At 900, 752 roof points between stations 5 and 13 and depths 22 and 42 gave a median of 49.1 m on the large core. The smaller raised mass near station 18 reaches 47.7 m. The exposed main deck sits near 44.9 m. The first 23 m along West Ninth have a higher parapet than the west return. The alley roof by Tenth steps up as ground rises westward. Elevations simplify drainage slopes, raised equipment and small projections. The lights and reflections use the same main roof plates and four principal raised volumes as the exterior.
+At 900, 752 roof points between stations 5 and 13 and depths 22 and 42 gave a median of 49.1 m on the large core. The smaller raised mass near station 18 reaches 47.7 m. The exposed main deck sits near 44.9 m. On the north return, 17 returns between u −100 and −80 and v 424 and 425 place the parapet at 45.71 m. The raised areas behind it include a lower tail on the main plant at 48.25 m and a smaller volume near 46.80 m. No photograph confirms openings on that return, so the modeled wall is opaque. The first 23 m along West Ninth have a higher parapet than the west return. The alley roof by Tenth steps up as ground rises westward. Elevations simplify drainage slopes, raised equipment and small projections. The lights and reflections use the same main roof plates and raised volumes as the exterior.
 
 ## Exterior references and limits
 

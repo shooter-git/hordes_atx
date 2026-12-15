@@ -31,7 +31,7 @@ test('three East Sixth display widths change without moving the street centerlin
 
 test('recovered Sixth trees and continuous south walks clear the revised carriageways', () => {
   const prior = new Set(display.trees)
-  const trees = revised.trees!.filter((t) => !prior.has(t))
+  const trees = revised.trees!.filter((t) => !prior.has(t) && t[1]>800 && t[1]<1000)
   assert.equal(trees.length, 16)
   for (const p of trees) {
     assert.ok(source.trees!.includes(p))
@@ -80,10 +80,10 @@ test('Sixth markings have three or four westbound lanes with no competing center
 test('Rainey tapers to its City intersections and recovers western paving with no planned-only infill', () => {
   assert.deepEqual(
     changedRoads.filter((r) => r.bridge === undefined).map((r) => r.name).sort(),
-    ['E 6TH ST', 'E 6TH ST', 'E 6TH ST', 'E RIVERSIDE DR', 'RAINEY ST', 'SAN ANTONIO ST']
+    ['CONGRESS AVE', 'CONGRESS AVE', 'E 10TH ST', 'E 11TH ST', 'E 11TH ST', 'E 6TH ST', 'E 6TH ST', 'E 6TH ST', 'E 9TH ST', 'E RIVERSIDE DR', 'RAINEY ST', 'SAN ANTONIO ST', 'W 10TH ST', 'W 11TH ST', 'W 11TH ST', 'W 9TH ST']
   )
   assert.equal(changedRoads.filter(r => r.bridge === 13.1 && r.w === 81.2*.3048).length, 2)
-  assert.equal(changedRoads.length, 8)
+  assert.equal(changedRoads.length, 18)
   const street = changedRoads.find((r) => r.name === 'RAINEY ST')!
   const input = source.roads[revised.roads.indexOf(street)]
   assert.equal(input.w, 11)

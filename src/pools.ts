@@ -1,3 +1,4 @@
+import furniture from './data/furniture.json'
 import * as T from 'three'
 import { lampSites } from './lampSites'
 import type { World } from './world'
@@ -27,6 +28,18 @@ export function pools(world: World) {
       })
     }
   }
+  // Pedestrian fixtures have lower heads and tighter pools than road lights.
+  if (world.buildings.some((b) => b.id === '505265'))
+    for (const [x, z] of furniture.lamp) {
+      const u = (x + 2100) / 2,
+        v = (z + 1500) / 2
+      for (let j = Math.floor(v) - 5; j <= v + 5; j++)
+        for (let i = Math.floor(u) - 5; i <= u + 5; i++) {
+          if (i < 0 || i >= width || j < 0 || j >= height) continue
+          const k = j * width + i
+          bytes[k] = Math.min(255, bytes[k] + 193 * Math.exp(-((i - u) ** 2 + (j - v) ** 2) / 3.1))
+        }
+    }
   const tex = new T.DataTexture(bytes, width, height, T.RedFormat)
   tex.magFilter = tex.minFilter = T.LinearFilter
   tex.needsUpdate = true

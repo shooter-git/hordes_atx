@@ -1,3 +1,4 @@
+import { northPlan } from './northPlan'
 import type { Batch } from './mesh'
 import { ninthPlates, ninthWest } from './ninthPlan'
 import { bakery, offices, rect, tenthPlates } from './tenthPlan'
@@ -14,7 +15,10 @@ export function congressWalls(b: Building, g: Batch) {
       g.quad([x, 22, z], [X, 22, Z], [X, top, Z], [x, top, z], 0xffffff)
     }
   }
-  if (b.id === '505265') {
+  const plates = northPlan(b.id)
+  if (plates) {
+    for (const [p, base, top] of plates(b)) if (base === null) shell(p, top - 0.04)
+  } else if (b.id === '505265') {
     // Recessed west windows and the south gallery project beyond these
     // solid cores. Stop the tower before the triangular roof.
     shell(rect(-12.55, 361.5, 30, 389.9), 80.91)

@@ -14,6 +14,10 @@ The playable build is published from the public repository on GitHub Pages. New 
 
 The [progress log](PROGRESS.md) records measured results. The [polish ledger](POLISH.md) lists observations requiring recheck. A passing headless suite does not supersede those release gates. The map register separates measured geometry, inferred features and unconfirmed details.
 
+## North Congress blocks, 0.2.5
+
+Use the [block register](docs/blocks.csv) to follow each building around the block, including returns and alleys. Check the [street grades](docs/grades.csv), crossings, curb cuts, signs, lights, tree locations, planting, seating and bike facilities from both directions. The [street study](docs/north-streets.md) tracks evidence and outstanding work in four groups. All 19 City outlines in these four groups have individual models. Continue to adjacent groups, and revisit the carriage house, rear walls, walks and alleys as better references become available. Treat present-day appearance as an open question wherever only survey data or a proposal exists.
+
 ## Congress Avenue approach, 0.2.4
 
 Work outward from the opening view. Separate addresses sharing one municipal ring, then compare roofs, facades, paving and sight lines from both directions. The [east row](docs/ninth-east.md), [west row](docs/ninth-west.md) and [Tenth Street study](docs/tenth.md) cover four records. Continue to the side streets and alley buildings. Track street elevations, sidewalk ramps, lane markings, poles, signs, trees, planting beds and benches alongside every block. A street-facing model alone leaves the block open.

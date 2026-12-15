@@ -1,3 +1,4 @@
+import { crossStreet, surveyNode } from './northStreets'
 import { cut } from './roadJoin'
 import { lampSites } from './lampSites'
 import tables from './data/signals.json'
@@ -70,7 +71,7 @@ const active = new Set(tables.map(([x, z]) => key([x, z])))
 // The lamp and curb tests use a segment grid. Reuse that grid for
 // pedestrian paths and trunks, independently of the driveable lanes.
 const pavement = new WeakMap<World, World>()
-export function registerPedestrians(w: World, planted: Point[] = []) {
+export function registerPedestrians(w: World, planted: Point[] = [], lamps?: Point[]) {
   const roads: Road[] = (w.sidewalks ?? []).map((r) => ({ ...r, foot: false }))
   for (const [x, z] of [...(w.trees ?? []), ...planted]) {
     // A 2 cm segment with rounded ends approximates a trunk keepout.
@@ -93,6 +94,7 @@ export function registerPedestrians(w: World, planted: Point[] = []) {
       lampSites(w, r, i, (along, side) => {
         const px = x + u * along + v * side,
           pz = z + v * along - u * side
+        lamps?.push([px,pz])
         roads.push({
           w: 1,
           p: [
@@ -121,7 +123,7 @@ export function approaches(w: World, road: Road, i: number) {
     if (
       to - from < 11 ||
       half < 3 ||
-      !active.has(key(p)) ||
+      !active.has(key(surveyNode(p))) ||
       road.bridge != null ||
       road.foot ||
       (sign === 1 ? from === 0 : to === length)
@@ -132,7 +134,9 @@ export function approaches(w: World, road: Road, i: number) {
       b = edge + sign * 2.32
     const clearance = (t: number) => Math.abs(t - 12 - 32 * Math.round((t - 12) / 32))
     const paths = pavement.get(w) ?? registerPedestrians(w)
-    for (const post of clearance(a) > clearance(b) ? [a, b] : [b, a]) {
+    const options=clearance(a)>clearance(b)?[a,b]:[b,a]
+    if(crossStreet(road)) options.push(edge+sign*1.35,edge+sign*3.35,edge+sign*4.35)
+    for (const post of options) {
       if (clearance(post) < 0.94) continue
       const side = -sign * (half + 0.22)
       const px = x + u * post + v * side,

@@ -1,3 +1,4 @@
+import { surveyNode } from '../src/northStreets'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -88,7 +89,7 @@ test('City signal nodes drive far-side lights and stay out of mapped lanes, path
       assert.ok(to >= from)
       for (const arm of [start, end]) {
         if (!arm) continue
-        const [nx, nz] = r.p[i - (arm === start ? 1 : 0)]
+        const [nx, nz] = surveyNode(r.p[i - (arm === start ? 1 : 0)])
         assert.ok(table.some(([e, s]) => e === nx && s === nz))
         locations.add(nx + ',' + nz)
         const at = (t: number, h: number, y = 0): [number, number, number] => [
@@ -123,7 +124,7 @@ test('City signal nodes drive far-side lights and stay out of mapped lanes, path
     'No mast placed',
     table.filter(([x, z]) => !locations.has(x + ',' + z))
   )
-  assert.equal(poles.length, 672)
+  assert.equal(poles.length, 673)
   for (const s of ['-662.1,1947.8', '-271.3,735.7', '-107.1,216.1']) assert.ok(locations.has(s))
   console.log('Mapped visible junctions', locations.size, 'approaches', poles.length)
 })

@@ -27,9 +27,17 @@ Original H and star vector artwork in [pipeline/icon.svg](pipeline/icon.svg) sup
 | Menu | Original fictional illustration from built-in OpenAI imagegen, [prompt](docs/artwork.md) | Screen layer only | 1672 × 941 PNG, tracked in LFS. No reference imagery embedded |
 | HUD and menus | Original SVG and CSS, OFL typefaces | Scalable vector elements and system layout | WOFF2 supplied by Fontsource. Landscape touch smoke test |
 
+### Colorado to Brazos, 0.2.5
+
+The [block studies](docs/north-streets.md) link the historical surveys and exterior references. New original near and distant geometry shares the existing facade materials. The combined Colorado buildings use 1,490 and 466 triangles, the two small court structures 18 and 10 each, the studio 1,432 and 654, the opera house and adjoining garage 3,986 and 758, the East Tenth garage group 1,822 and 728 and Greer 3,962 and 1,670. The separate annex and small rear structures still need individual cost review.
+
+The [Lavaca study](docs/lavaca-row.md) records 3,990 and 894 triangles for the main building and 628 and 130 for the carriage house. The [four smaller outlines and glasshouse](docs/west-yard.md) total 2,182 and 848. The glasshouse uses the nearby roof’s reflection probe. Added vegetation uses the existing instanced foliage and branch meshes and 256 × 256 generated spray. The 357 additional mapped fixtures use 77,344 triangles across all cells and share the street paint and emissive batches. These meshes stream with nearby geometry and have no distant version.
+
+The road sign layer uses a single generated 1,536 × 832 canvas. The street test counted 106,320 triangles across the map before streaming. Original nearby fixtures include signal and lamp details, river banners, grates, lane posts, racks and seating. Street meshes reuse existing materials. The two light maps and skyline reflection atlas were rebaked. Colors, fittings, movable items and several placement intervals are estimates.
+
 ### Ninth to Eleventh on Congress
 
-Original near and distant geometry uses City outlines, USGS roof returns and the [reference studies](docs/tenth.md). The [east row](docs/ninth-east.md) uses fewer than 6,000 and 3,000 triangles respectively for its custom details. The [west row](docs/ninth-west.md) uses fewer than 2,450 and 850 plus nine display panels. The combined 1001 and 1005 exterior uses 8,338 and 1,444 triangles. The bakery uses 2,326 and 440. All use shared glass, storefront and masonry materials. No new texture downloads. The existing baked lighting and 256 × 4,064 reflection atlas include updated massing. Dated appearance studies remain subject to review.
+Original near and distant geometry uses City outlines, USGS roof returns and the [reference studies](docs/tenth.md). The [east row](docs/ninth-east.md) uses fewer than 6,000 and 3,000 triangles respectively for its custom details. The [west row](docs/ninth-west.md) uses 2,478 and 842 plus nine display panels. The combined 1001 and 1005 exterior uses 8,338 and 1,444 triangles. The bakery uses 2,326 and 440. All use shared glass, storefront and masonry materials. No new texture downloads. The existing baked lighting and 256 × 4,064 reflection atlas include updated massing. Dated appearance studies remain subject to review.
 
 ### Streets, reflections and interiors
 

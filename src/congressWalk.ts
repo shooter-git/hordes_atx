@@ -3,6 +3,9 @@ import { inLane } from './clearance'
 import type { Batch } from './mesh'
 import type { World } from './world'
 
+export const apronRise = (u: number, v: number) =>
+  0.107 + 0.018 * Math.cos(0.19 * u) - 0.014 * Math.sin(0.16 * v)
+
 // Extend the municipal sidewalk ribbons into the recesses and toward
 // the ground floor walls. Keep the cross-street slabs clear of traffic.
 export function congressWalk(
@@ -39,7 +42,7 @@ export function congressWalk(
         for (const { x, z, u, v } of points) {
           const scale = brick ? 4.2 : 1
           // Negative V selects paving in curbs.ts. Stay below the centre of the existing paved footpath.
-          const lift = 0.107 + 0.018 * Math.cos(0.19 * u) - 0.014 * Math.sin(0.16 * v)
+          const lift = apronRise(u, v)
           walk.vertex(x, ground(x, z) + lift, z, tint, scale * u, scale * (v - 460))
         }
         walk.idx.push(first, first + 2, first + 1, first, first + 3, first + 2)
@@ -49,11 +52,15 @@ export function congressWalk(
     case '734453':
       apron(-26.08, 296.41, -23.85, 341.89, true)
       apron(-23.85, 296.41, -14.91, 341.89)
+      apron(-14.91, 294.78, 34.31, 298.05)
       apron(-14.91, 336.62, 34.31, 341.89)
       break
     case '593966':
+      // The bus stop, bin and bench occupy the southern walk at Eleventh.
+      apron(-81.2, 249.48, -43.12, 255.28)
       apron(-54, 309.79, -46.83, 316.1)
       apron(-65.83, 316.1, -46.83, 335.71, true)
+      apron(-66.1, 335.71, -43.32, 339.92)
       break
     case '505265':
       apron(-25.8, 354.5, -13.9, 452.23)
@@ -64,5 +71,38 @@ export function congressWalk(
       apron(-54.15, 353.85, -43.85, 449.85)
       apron(-100.5, 443.65, -54.15, 449.85)
       apron(-98.35, 353.85, -54.15, 361.92)
+  }
+}
+
+// Fill the narrow margin left between the end of a clipped curb and
+// the intersecting road. Extend below the asphalt so either grade wins
+// cleanly at the boundary, including through the slope of the crossing.
+export function cornerBase(g: Batch, ground: (x: number, z: number) => number) {
+  for (const [u, v, half] of [
+    [-33.05, 348, 7.9],
+    [-33.3, 457.7, 7.5],
+    [-32.9, 238.3, 10.25],
+  ]) {
+    for (const dx of [-1, 1])
+      for (const dz of [-1, 1]) {
+        if (v === 238.3 && dz === -1) continue
+        for (let i = 0; i < 10; i++)
+          for (let j = 0; j < 4; j++) {
+            const start = g.pos.length / 3
+            for (const [a, b] of [
+              [0, 0],
+              [0, 1],
+              [1, 1],
+              [1, 0],
+            ]) {
+              const U = u + dx * (9.6 + i + a),
+                V = v + dz * (half - 0.5 + j + b)
+              const [x, z] = avenue(U, V)
+              g.vertex(x, ground(x, z) + 0.022, z, 0xb9afa0, U, V - 500)
+            }
+            if (dx * dz > 0) g.idx.push(start, start + 1, start + 2, start, start + 2, start + 3)
+            else g.idx.push(start, start + 2, start + 1, start, start + 3, start + 2)
+          }
+      }
   }
 }

@@ -5,6 +5,12 @@ Public development starts with the verified South First build. The earlier commi
 
 The initial development snapshot passed 282 Node tests, eight local Chromium cases, lint, type checking, transfer and privacy checks. Accelerated command, keyboard and mouse, touch and gamepad runs held the city clear for 24 game hours. The device and current-city accuracy goals are still open.
 
+## Ninth through Eleventh side streets, version 0.2.5
+
+Fifteen additional City records now use individual building models. These include the Millett Opera House gallery, the Greer Building, a studio and annex, garages, Colorado Street roof steps and the [Lavaca garden block](docs/lavaca-row.md). Rebuilt the light and reflection maps. The [survey comparison](docs/setbacks.md) now covers 47 records with 569,966 roof cells.
+
+The [street study](docs/north-streets.md) covers local grade corrections, one-way paint, bike buffers, alleys, parking, tree rows, signs, poles, racks and seating. The importer strips maintenance fields and free text. Geometry checks retain 2,758 signs at 2,343 locations across the map. Independent clearance review found duplicate lamps on the Pfluger crossing, unsupported bases and potential path conflicts. Rechecked after exclusion and support changes. The five extracts contribute 357 additional furnishings and lights and 869 tree sites. A further 16 Lavaca crowns come from class 5 returns. The new block index distinguishes open edges from enclosed blocks. Current construction, final visual comparisons and physical device checks remain open.
+
 ## The Capitol approach, version 0.2.4
 
 The two sides of Congress between Ninth and Eleventh now use separate roof planes, recessed glass, varied upper windows, balcony returns, textured masonry and a walkable gallery at the Old Bakery. The light and reflection atlases were rebuilt. CPU visibility surfaces follow the solid parts of the new walls. Facade coordinates stay constant across a pane to prevent noisy night windows.

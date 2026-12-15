@@ -1,3 +1,6 @@
+import { northRoof, westGreenhouse } from './westYardPlan'
+import { northPlan,northVolumes } from './northPlan'
+import {avenueGrade} from './avenueGrade'
 import {ninthPlates,ninthWest} from './ninthPlan'
 import {bakery,offices,tenthObstacles} from './tenthPlan'
 import {resolveBikeway} from './bikeway'
@@ -103,6 +106,7 @@ export class City {
   // The raised fountain wall blocks walkers and vehicles. It is not an
   // occupiable building and is excluded from the source building register.
   const obstacles=this.hasBasin?[...world.buildings,...fountainWalls,...chains,...arcade]:[...world.buildings]
+  if(world.buildings.some(b=>b.id===northRoof))obstacles.push(westGreenhouse)
   if(this.hasCivic)obstacles.push(...civicObstacles)
   if(this.hasLibrary)obstacles.push(lightWell,...piers)
   if(this.campusCourt)obstacles.push(shelter,...porches)
@@ -132,8 +136,11 @@ export class City {
    obstacles[corner]={...obstacles[corner],p:sixthWall}
    obstacles.push(clockFoot)
   }
-  // Split the west block at its party walls so the low shop roofs
-  // do not hide the upper floors across the street.
+  // The low shop roofs must not obscure the upper stories across the street.
+  for(let i=obstacles.length-1;i>=0;i--){
+    const b=obstacles[i]
+    if(northPlan(b.id))obstacles.splice(i,1,...northVolumes(b))
+  }
   const west=obstacles.findIndex(b=>b.id===ninthWest)
   if(west!==-1)obstacles.splice(west,1,...ninthPlates(obstacles[west]).map(([p,,h])=>({id:ninthWest,p,h})))
   for(const id of [offices,bakery]){
@@ -171,7 +178,7 @@ export class City {
   return this.world.roads.find(r=>r.bridge===height&&replacedSpan(r)&&
    r.p.some((p,i)=>i>0&&edgeDist(x,z,r.p[i-1],p)<=r.w/2))
  }
- private bridge(x:number,z:number,level?:number){
+ bridge(x:number,z:number,level?:number){
   // A pedestrian can be under a road. Select the nearest deck in height
   // for a moving actor. Initial road placements keep their road priority.
   if(this.river&&byRiver(x,z)){
@@ -212,6 +219,7 @@ export class City {
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
   if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)||byRiver(x,z)||byLattice(x,z)||this.creeks&&nearCreek(x,z)))return lowerGrade(x,z,surface)
+  if(this.hasCapitol&&x> -316&&x<44&&z>156&&z<488&&deck===undefined)return avenueGrade(x,z,surface)
   if(this.hasCivic&&byCivic(x,z))return garageGrade(x,z,civicGrade(x,z,surface))
   if(this.hasCapitol&&((x> -55&&x< -38&&z>34&&z<50)||(x> -31&&x< -4&&z< -38&&z> -57)))return frontGrade(x,z,surface)
   if(this.hasLibrary&&atPlaza(x,z))return plazaGrade(x,z,surface)
@@ -291,7 +299,7 @@ export class City {
      return y<(Math.abs(u-71.12)<.31||Math.abs(u-78.1)<.31?32.29:29.32)
     }
     if(b.id==='civic-court-north'||b.id==='civic-court-south')return y<38.71&&within(x,z,b.p)
-    if(b.id===offices||b.id===bakery||b.id===ninthWest)return y<b.h&&within(x,z,b.p)
+    if(northPlan(b.id)||b.id===offices||b.id===bakery||b.id===ninthWest)return y<b.h&&within(x,z,b.p)
     if(b.id===artsBlock)return within(x,z,b.p)&&westTop(...inAvenue(x,z),y)>y
     if(b.id===sampson)return within(x,z,b.p)&&y<sampsonTop(...inAvenue(x,z))
     if(b.id==='651841'&&b.h===105.461){

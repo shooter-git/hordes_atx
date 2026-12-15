@@ -35,10 +35,13 @@ def outside_square(p):
     return not (19<c*x+s*z<113 and 66<c*z-s*x<164)
 curb={tuple(a):b for a,b in avenue()['trees']}
 existing=[Point(curb.get(tuple(p),p)) for p in world['trees'] if outside_square(p)]
+existing.extend(Point(p) for p in json.loads(Path('src/data/furniture.json').read_text())['tree'])
 c,s=math.cos(.306),math.sin(.306)
 civic=json.loads(Path('src/data/wooldridgePark.json').read_text())
 park=[Point(-569.91+c*u-s*v,120.065+s*u+c*v).buffer(r,quad_segs=3)
       for u,v,_,r,*_id in civic['crowns']+civic['courthouse']]
+park.extend(Point(x,z).buffer(r,quad_segs=3) for x,z,h,r,_ in
+            json.loads(Path('src/data/lavacaTrees.json').read_text()))
 trees=mask([p.buffer(3.3,quad_segs=2) for p in [*existing,*oaks]]+park)
 def bake(hour):
     lat,dec,a=map(math.radians,[30.27,-23.18,(hour-12.42)*15])

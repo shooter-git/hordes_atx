@@ -14,6 +14,7 @@ const credits = [
   'https://www.openstreetmap.org/copyright',
   'https://opendatacommons.org/licenses/odbl/1-0/',
   'City of Austin Watershed Protection, Transportation and Public Works, Parks and Recreation and Austin Technology Services GIS. Elevation by USGS 3DEP.',
+  'Roadway Sign Assets, City of Austin. https://data.austintexas.gov/d/ggnk-3ykn',
   'Traffic and pedestrian signal inventory, City of Austin. https://catalog.data.gov/dataset/traffic-signals-and-pedestrian-signals',
   'Materials from Poly Haven (CC0) https://polyhaven.com/a/asphalt_02 and https://polyhaven.com/a/grass_path_2.',
   'Basis Universal transcoder, Binomial LLC. Apache License 2.0.',

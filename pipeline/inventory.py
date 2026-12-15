@@ -114,6 +114,21 @@ fallback = {
 # roof sections, independent spire and construction exception are documented
 # in docs/setbacks.md. Floor counts describe the principal shaft.
 blocks = {
+    "465443": ("Texas Governor’s Mansion", "painted masonry", "warm white", "Greek Revival portico and wings", "hipped with chimneys", 2),
+    "466471": ("Carriage house", "estimated brick", "warm brick", "two levels", "sloped caps", 2),
+    "464701": ("Garden gazebo", "painted trim", "white", "octagonal pavilion", "pitched", 1),
+    "591121": ("North garden structure", "estimated masonry", "warm neutral", "low enclosure", "pitched", 1),
+    "700443": ("West Tenth garden structure", "estimated masonry", "warm neutral", "low enclosure", "low central rise", 1),
+    "733184": ("Lavaca garden structure", "estimated masonry", "warm neutral", "low enclosure", "sloped", 1),
+    "698845": ("Ninth and Colorado", "brick and stone", "russet and beige", "tall north and low south", "stepped with service volumes", 11),
+    "488208": ("West court structure", "estimated masonry", "taupe", "low enclosure", "flat", 1),
+    "615189": ("West court low structure", "estimated masonry", "taupe", "low enclosure", "flat", 1),
+    "622577": ("Millett Opera House and garage", "masonry and concrete", "cream and white", "gallery and ribbed screen", "gable and stepped decks", 4),
+    "720433": ("Tenth Street studio", "brick and concrete", "brown and cream", "west wing and studio", "stepped plant", 5),
+    "526399": ("Tenth Street annex", "estimated masonry", "sand", "low enclosure", "stepped roof", 2),
+    "613025": ("Greer State Highway Building", "limestone and granite", "cream and rose", "ribbed tower on wide base", "stepped terraces", 9),
+    "593895": ("East Eleventh outbuilding", "estimated masonry", "buff", "low enclosure", "flat", 1),
+    "626468": ("East Tenth garage and Brazos corner", "concrete and masonry", "warm stone", "garage with elevated links", "separate roofs", 6),
     "190232": ("Spring and Fifth at Lamar", "glass, concrete and metal", "silver and blue", "point tower and low retail", "split penthouse", 42),
     "505907": ("Waller Creek Boathouse", "wood, steel and glazing", "cedar and slate", "two levels on a slope", "swept canopy", 2),
     "715185": ("Four Seasons Hotel Austin", "masonry and glazing", "warm ivory", "west block and low ballroom", "three hips", 10),
@@ -261,8 +276,10 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
             if i == "718615":
                 origin = "MAX (former garage)"
                 status = "former ring / estimated site"
-            if i in ("466764", "569077", "610756", "699919", "190232", "504145", "505907", "715185", "505265", "548575", "734453", "593966"):
+            if i in ("465443", "466471", "591121", "700443", "466764", "569077", "610756", "699919", "190232", "504145", "505907", "715185", "698845", "622577", "720433", "526399", "613025", "593895", "626468", "505265", "548575", "734453", "593966"):
                 status = "matched / 2017 roof fit"
+            if i == "615189":
+                status = "matched / 1.13 m modeled from City MAX"
         f.write(f"|{i}|{name}|{source}|{origin}|{h:.2f}|{status}|\n")
         geom = sh.Polygon(b["p"])
         nearest = road[index.nearest(geom)]
@@ -311,7 +328,10 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
                 "October 2026 construction report" if i == "655736" else
                 "UT construction references and estimated December progress" if i == "718615" else
                 "USGS roof fit and owner photographs" if i in ("699919", "610756") else
-                "USGS roof fit and dated exterior references" if i in ("505265", "548575", "734453", "593966") else
+                "City MAX and historic garden records" if i == "464701" else
+                "City MAX and estimated finish" if i == "733184" else
+                "City MAX with estimated material and function" if i in ("488208", "615189") else
+                "USGS roof fit and dated exterior references" if i in ("465443", "698845", "622577", "720433", "613025", "626468", "505265", "548575", "734453", "593966") else
                 "USGS roof fit and estimated facade" if i in blocks or i == "568150" else
                 "landmark approximation" if k or i in studies or i in ("125542", "681625", "507192", "470235", "271967", "463431", "490441") else "procedural estimate",
             ]
