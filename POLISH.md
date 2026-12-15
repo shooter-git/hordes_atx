@@ -2,6 +2,14 @@
 
 This ledger distinguishes measured checks from pending review. A green CI run only covers executable gates.
 
+## Cross streets and rear elevations, 0.2.5
+
+Review found floating grates and bench feet, gaps at the curb, missing alley pavement and an abrupt transition on Eleventh. Fitted the supports to the grade, extended paving and continued the adjacent road profiles. The [street study](docs/north-streets.md) records the assumptions behind the corrections.
+
+A small exposed patch on East Tenth came from an alley apron approximately 4 mm above the asphalt. Lowered the overlapping ends, rechecked four locations and compared both lighting states. Filtered lamps overlapping Pfluger and corrected the bench slat tilt and foot depth. A bench near campus still leaves approximately 1.18 m of clear passage in the mapped walk. Recheck after path refinement.
+
+Open review includes carriage house finishes, rear walls with sparse detail, exposed grass at some alley edges, curb ramps, parking layout, present signal and lamp spacing, tree species and pruning, secondary facades, sign rotation and current movable furniture. Day and night stills exclude the horde and interface. Motion, physical phone and laptop performance, and final photo comparison remain open.
+
 ## Ninth through Eleventh on Congress, 0.2.4
 
 - The first integrated render lost an exterior return, left grass at entrances, and used the grass texture channel on some concrete. The review also found speckles in night windows and excessive geometry drawn behind buildings. The corrected captures show continuous balcony walls, visible paving joints and stable window panes.
