@@ -1,3 +1,4 @@
+import { northRoof, westGreenhouse, westYardPlates } from '../src/westYardPlan.ts'
 import { northPlan } from '../src/northPlan.ts'
 import { ninthPlates, ninthWest } from '../src/ninthWest.ts'
 import { offices, bakery, tenthPlates } from '../src/tenthPlan.ts'
@@ -84,6 +85,8 @@ for(const b of world.buildings) {
   const fitted = northPlan(b.id)
   if(fitted) surfaces[b.id] = fitted(b)
 }
+// The supplemental greenhouse shares a reflection probe with this survey row.
+surfaces[northRoof].push(...westYardPlates(westGreenhouse))
 surfaces[ninthWest] = ninthPlates(building(ninthWest))
 for (const id of [offices, bakery]) surfaces[id] = tenthPlates(building(id))
 const trees = world.trees.flatMap((p) => (treeByShop(p) === p ? [] : [[p, treeByShop(p)]]))
