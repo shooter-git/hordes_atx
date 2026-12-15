@@ -42,5 +42,6 @@
  "engine-heavy": 1,
  "bike": 1,
  "ui-click": 1,
- "ambience-night": 1
+ "ambience-night": 1,
+ "ambience-day": 1
 }

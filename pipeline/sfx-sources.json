@@ -926,5 +926,17 @@
     "duration": 62
    }
   ]
+ },
+ "ambience-day": {
+  "loop": true,
+  "crossfade": 2,
+  "rms": -24,
+  "variants": [
+   {
+    "file": "x/bsb-0625.ogg",
+    "start": 20,
+    "duration": 62
+   }
+  ]
  }
 }
