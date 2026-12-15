@@ -1,3 +1,7 @@
+import {isFourthWest} from './fourthWestPlan'
+import {fourthWestDisplays} from './fourthWest'
+import {isFourthEast} from './fourthEastPlan'
+import {fourthEastDisplays} from './fourthEast'
 import {isFifthWest} from './fifthWestPlan'
 import {fifthWestDisplays} from './fifthWest'
 import {isEighth} from './eighthPlan'
@@ -152,6 +156,8 @@ export function shops(buildings:Building[],ground:(x:number,z:number)=>number,ex
   for(const building of buildings){
     const {id,h,p}=building
     if(id===ninthWest){ninthDisplays(building,extra,ground);continue}
+    if(isFourthWest(id)){fourthWestDisplays(building,extra,ground);continue}
+    if(isFourthEast(id)){fourthEastDisplays(building,extra,ground);continue}
     if(isFifthWest(id)){fifthWestDisplays(building,extra,ground);continue}
     if(isEighth(id)){eighthDisplays(building,extra,ground);continue}
     if(northPlan(id)||id===offices||id===bakery||id==='505265')continue

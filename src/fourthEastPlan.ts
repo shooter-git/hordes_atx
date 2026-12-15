@@ -1,3 +1,4 @@
+import districts from './data/districts.json'
 import { avenue } from './avenuePlan'
 import type { Building, Point } from './world'
 
@@ -10,10 +11,10 @@ export type FourthPlate = [Point[], number | null, number]
 const c = Math.cos(0.007),
   s = Math.sin(0.007)
 export const frostPoint = (x: number, z: number) => avenue(18.43 + x * c - z * s, 961.79 + x * s + z * c)
-export const frostLanding = frostPoint(28.48, 0)
-export const frostDeckY = 96.29
+export const frostLanding = frostPoint(districts.frost.east, districts.frost.south)
+export const frostDeckY = districts.frost.deck
 export const frostApex = 174.14
-export const frostDoor = avenue(-11.4, 961.3)
+export const frostDoor = avenue(districts.frost.door[0], districts.frost.door[1])
 
 function rect(a: number, b: number, A: number, B: number, lo: number | null, hi: number): FourthPlate {
   return [[avenue(a, b), avenue(a, B), avenue(A, B), avenue(A, b)], lo, hi]

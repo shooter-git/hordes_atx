@@ -1,3 +1,4 @@
+import { fourthEastExterior } from '../src/fourthEast'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
@@ -14,6 +15,7 @@ test('only upright glazing carries the night lighting grid on all eight tower cr
     const g = new Batch()
     if (b.id === '125542') seaholm(b, 0, g)
     else if (b.id === '681625') riverTower(b, 0, g)
+    else if (b.landmark === 'frost') fourthEastExterior(b, g, () => 16.86, true)
     else if (b.landmark) icon(b, 0, 0, 0, g, new Batch())
     else continue
     assert.equal(g.uv.length * 3, g.pos.length * 2)

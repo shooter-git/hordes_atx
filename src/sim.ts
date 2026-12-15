@@ -1,3 +1,4 @@
+import {frostId} from './fourthEastPlan'
 import {latticeRail} from './lattice'
 import {byRiver,riverDeck,riverBarrier,recoverRiver} from './riverGrade'
 import {firstDeck,firstBarrier,recoverFirstWater} from './firstGrade'
@@ -140,6 +141,16 @@ export class Simulation extends City{
   if(east)for(const p of Object.values(this.state.players)){
    const offset=p.y-(east.y+22)
    if(p.roof===east.id&&offset>=-.05&&offset<=1.2)p.y=east.roofY+Math.max(0,offset)
+  }
+  // Old saves used a pad displaced from the tower. Retain each visitor's
+  // local displacement up to the terrace edge and preserve jump velocity.
+  const terrace=this.rooms.get(frostId)
+  if(terrace)for(const p of Object.values(this.state.players)){
+   if(p.roof!==frostId||this.onRoof(p.x,p.z,frostId))continue
+   const dx=p.x-terrace.x-26,dz=p.z-terrace.z-10
+   const scale=Math.min(1,(config.frost.radius-.001)/Math.max(.001,Math.hypot(dx,dz)))
+   const rise=clamp(p.y-127.14095,0,1.2)
+   Object.assign(p,{x:terrace.roofX+dx*scale,z:terrace.roofZ+dz*scale,y:terrace.roofY+rise})
   }
   // Prior to the county survey, the center roof inherited the
   // peak of another wing. Preserve motion on all unaffected roofs.
@@ -439,6 +450,7 @@ export class Simulation extends City{
      const y=garageWalk(x,z)
      return y!==undefined&&(oldFloor===undefined||Math.abs(oldFloor-y)<.19)
     }
+    if(room.id===frostId)return this.onRoof(x,z,frostId)
     if(room.name!=='Lobby')return Math.abs(x-room.roofX)<=4&&Math.abs(z-room.roofZ)<=4
     return this.onRoof(x,z,room.id)
    }
