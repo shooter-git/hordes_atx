@@ -101,6 +101,9 @@ test('City signal nodes drive far-side lights and stay out of mapped lanes, path
         assert.ok(arm.sign * arm.side < 0)
         assert.ok(!inLane(w, px, pz, r) && !inLane(paths, px, pz))
         assert.ok(!poles.some(([u, v]) => (u - px) ** 2 + (v - pz) ** 2 < 0.55 ** 2))
+        if ([479,481,870,1040].includes(w.roads.indexOf(r))) {
+          assert.ok(!city.blocked(px,pz,.21) && !city.wet(px,pz), [r.name,px,pz].join())
+        }
         poles.push([px, pz])
         const solid = new Batch(),
           light = new Batch()

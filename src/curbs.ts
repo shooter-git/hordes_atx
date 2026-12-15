@@ -187,7 +187,8 @@ function walkWidth(r: Road, side: number, station: number) {
 export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number, z: number) => number) {
   if (westSeventh(r)) return seventhWalk(batch, ground)
   const fit = fittedRoad(r)
-  if (fit && r.name === 'E 6TH ST') brazosCorner(batch, ground)
+  // The south-west return belongs to the Congress to Brazos reach only.
+  if (fit && r.name === 'E 6TH ST' && r.p[0][1] === 735.7) brazosCorner(batch, ground)
   // The ends of the two curb runs are cut separately at a junction.
   // Carry the subslab under both lips, below the road and walk surfaces.
   if (fit) {

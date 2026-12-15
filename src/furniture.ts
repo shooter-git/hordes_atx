@@ -112,6 +112,9 @@ export function fixture(
       silver = 0xc3cacc,
       edge = 0x5e6d77,
       mesh = 0x87939a
+    const length = row[6] ?? 3.2,
+      half = length / 2,
+      post = half - 0.13
     const front = depth / 2,
       rear = -front + 0.12
     function point(u: number, h: number, v: number): V {
@@ -147,35 +150,35 @@ export function fixture(
     for (let j = 0; j < 6; j++) {
       const p = -front + (j * depth) / 6,
         q = p + depth / 6
-      g.quad(roof(-1.6, p), roof(-1.6, q), roof(1.6, q), roof(1.6, p), silver)
+      g.quad(roof(-half, p), roof(-half, q), roof(half, q), roof(half, p), silver)
       g.quad(
-        roof(-1.6, p, -0.067),
-        roof(1.6, p, -0.067),
-        roof(1.6, q, -0.067),
-        roof(-1.6, q, -0.067),
+        roof(-half, p, -0.067),
+        roof(half, p, -0.067),
+        roof(half, q, -0.067),
+        roof(-half, q, -0.067),
         frame
       )
-      for (const t of [-1.6, 1.6])
+      for (const t of [-half, half])
         g.quad(roof(t, p), roof(t, q), roof(t, q, -0.067), roof(t, p, -0.067), edge)
     }
-    box(0x245792, 0, 2.235, front - 0.041, 3.2, 0.31, 0.082)
-    box(silver, 0, 2.1, front - 0.028, 3.2, 0.033, 0.058)
-    box(frame, 0, 2.35, -front + 0.033, 3.2, 0.08, 0.066)
-    box(edge, 0, 2.26, rear, 3, 0.06, 0.058)
-    box(edge, 0, 0.3, rear, 3, 0.05, 0.058)
-    for (const u of [-1.47, 0, 1.47]) support(u, rear, cap(rear) - 0.05, 0.073)
+    box(0x245792, 0, 2.235, front - 0.041, length, 0.31, 0.082)
+    box(silver, 0, 2.1, front - 0.028, length, 0.033, 0.058)
+    box(frame, 0, 2.35, -front + 0.033, length, 0.08, 0.066)
+    box(edge, 0, 2.26, rear, length - 0.2, 0.06, 0.058)
+    box(edge, 0, 0.3, rear, length - 0.2, 0.05, 0.058)
+    for (const u of [-post, 0, post]) support(u, rear, cap(rear) - 0.05, 0.073)
     // A short return on one side keeps the other end open for boarding.
-    const side = -1.47,
+    const side = -post,
       tip = front - 0.092
     support(side, tip, 2.38, 0.073)
     for (const h of [0.3, 2.26]) box(frame, side, h, (rear + tip) / 2, 0.061, 0.06, tip - rear)
     for (let i = 0; i < 26; i++) {
       const h = 0.334 + i * 0.073
       g.quad(
-        point(-1.47, h, rear),
-        point(1.47, h, rear),
-        point(1.47, h + 0.037, rear),
-        point(-1.47, h + 0.037, rear),
+        point(-post, h, rear),
+        point(post, h, rear),
+        point(post, h + 0.037, rear),
+        point(-post, h + 0.037, rear),
         mesh
       )
       g.quad(

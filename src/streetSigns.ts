@@ -195,7 +195,7 @@ export function signFinish() {
 // adjacent lip on the same side, keeping the recorded panels and bearings.
 const postMoves=new Map(sidePosts.map(([x,z,u,v])=>[x+','+z,avenue(u,v)]))
 function fittedPost(x: number, z: number) {
-  if(x>=-702&&x<=-42&&z>742&&z<1360){
+  if(x>=-702&&x<=166&&z>104&&z<1360){
     const moved=postMoves.get(x+','+z)
     if(moved)return moved
   }

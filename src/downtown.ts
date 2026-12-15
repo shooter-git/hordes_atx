@@ -1,3 +1,7 @@
+import {upperDocks} from './sideWalk'
+import {sixthGround} from './lavacaSixthPlan'
+import {refineSixth,sixthTerrain} from './lavacaSixth'
+import {upperWalks,upperPaving} from './upperPaving'
 import { busLane } from './sideStreets'
 import { gridPower } from './gridPower'
 import {sidePaving,sideWalks} from './sidePaving'
@@ -403,7 +407,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       dz,
       (i, j) =>
         refine(c + i, r + j) ||
-        (extension && (refineCedar(x+10*i,z+10*j)||refineFirstEast(x+10*i,z+10*j)||refineFirstRamp(x+10*i,z+10*j))) ||
+        (extension && (refineSixth(x+10*i,z+10*j)||refineCedar(x+10*i,z+10*j)||refineFirstEast(x+10*i,z+10*j)||refineFirstRamp(x+10*i,z+10*j))) ||
         (t.step===10 && refineBank(x+10*i,z+10*j)) ||
         (civic && x + 10 * i >= -640 && x + 10 * i <= -460 && z + 10 * j >= 150 && z + 10 * j <= 330) ||
         trail(c + i, r + j) ||
@@ -449,6 +453,10 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
         const w=Math.min(1,Math.max(0,edge/3,Math.min(x-l,r-x,z-top,b-z)/3))
         return dem+(Y-Math.max(.094,bare-dem)-dem)*w
       })
+      m.userData.fine=m.geometry.index
+    }
+    if(extension && x < -416 && x+10*dx > -524 && z < 747 && z+10*dz > 565){
+      coarse=sixthTerrain(m.geometry,coarse,(a,b)=>avenueGrade(a,b,grade(a,b)))
       m.userData.fine=m.geometry.index
     }
     if(extension && x < -490 && x+10*dx > -520 && z < 890 && z+10*dz > 830){
@@ -507,7 +515,7 @@ export class Downtown extends T.Group {
     const w = (this.world = riverDisplay(firstDisplay(profileStreets(clearRoads(sim.world), sim.world))))
     this.rooms = sim.access
     this.ground = (x, z) =>
-      byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z))))))
+      byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : sixthGround(x,z,cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z)))))))
     const cell = ([x, z]: Point) => {
       const a = Math.floor(x / size),
         b = Math.floor(z / size),
@@ -560,7 +568,7 @@ export class Downtown extends T.Group {
       if (b.p.length > 2) cell(b.p[0]).buildings.push(b)
     })
     for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !replacedSpan(r)) cell(r.p[Math.floor(r.p.length / 2)]).roads.push(r)
-    for (const r of sideWalks(w.sidewalks ?? [])) if (r.p.length) cell(r.p[0]).walks.push(r)
+    for (const r of upperWalks(sideWalks(w.sidewalks ?? []))) if (r.p.length) cell(r.p[0]).walks.push(r)
     const treeSize=mappedCrowns(sim.world.trees)
     for (const t of w.trees ?? []) if (keepCityTree(t) && !replacedTree(t) && !latticeClearance(t[0],t[1],4)) {
       const place=treeSize(t)
@@ -808,6 +816,9 @@ export class Downtown extends T.Group {
           if(near)secondArrival(mat,lighting,this.ground)
         }
         if(b.id==="622486"||b.id==="527480"||b.id==="462758")gatewayPaving(b.id,road,mat,this.ground)
+        if(near&&b.id==="626371")bicycleDocks(upperDocks[0],mat,lighting,this.ground,1,[0,1,4],.08,true)
+        if(near&&b.id==="507924")bicycleDocks(upperDocks[1],mat,lighting,this.ground,1,[1,3,4,6],.08,true)
+        if(near&&b.id==="677777")bicycleDocks(upperDocks[2],mat,lighting,this.ground,1,[0,2,3,5,9,11,13],.08,true)
         if(near&&b.id==="622486")bicycleDocks(gatewayDocks,mat,lighting,this.ground,-1,[0,2,4,5,8,11,13,14,16,20,21],-.063)
         if(near&&b.id==="589044")gatewayWalk(mat,this.ground,planting)
         if(near&&b.id==="655110")secondWalk(mat,lighting,this.ground,planting)
@@ -1198,10 +1209,12 @@ export class Downtown extends T.Group {
         }
         for (let m = -strips; m < strips; m++){
           if(bus && m===-strips && hi>bus.first && lo<bus.last){
+            const lip=bus.inner
+            if(lip< -shoulder*.5)strip(paving,lo,hi,lip,-shoulder*.5,0xededef)
             const a=Math.max(lo,bus.first), b=Math.min(hi,bus.last)
-            if(lo<a)strip(paving,lo,a,-shoulder,-lane,0xededef)
-            strip(paving,a,b,-shoulder,-lane,0xfa9494)
-            if(b<hi)strip(paving,b,hi,-shoulder,-lane,0xededef)
+            if(lo<a)strip(paving,lo,a,-shoulder,lip,0xededef)
+            strip(paving,a,b,-shoulder,lip,0xfa9494)
+            if(b<hi)strip(paving,b,hi,-shoulder,lip,0xededef)
             continue
           }
           strip(
@@ -1308,6 +1321,7 @@ export class Downtown extends T.Group {
       if(id==='505265')cornerBase(walk,this.ground)
     }
     sidePaving(c.buildings,walk,parking,extra,this.ground)
+    upperPaving(c.buildings,walk,parking,extra,this.ground)
     if (parking.pos.length)g.add(this.paving.track(parking.mesh(asphalt)))
     for(const [x,z] of c.trees)treeGrate(walk,x,z,this.ground,this.world)
     if (walk.pos.length) g.add(this.paving.track(walk.mesh(concrete)))

@@ -89,6 +89,11 @@ export function northStreets(w: World, source: World) {
   const affected: Road[] = []
   const roads = w.roads.map((r) => {
     const n = crossStreet(r)
+    if (n>=16 && r.w !== sideRoads[n-16].width*2) {
+      const copy={ ...r, w: sideRoads[n-16].width*2 }
+      affected.push(copy)
+      return copy
+    }
     // Seventh has a display taper. Keep the City keys, walks and trees intact.
     if ((n < 9 || n >= 12) && !r.p.some((p) => p !== display(p))) return r
     const copy = {
@@ -107,7 +112,10 @@ export function northStreets(w: World, source: World) {
     // Restore rejected stations seated in sidewalk openings. Apply offsets before sign, lamp and
     // furniture clearance so they all see the same tree positions.
     for (const p of source.trees)
-      if (!kept.has(p) && (eighthTree(p) || fourthTree(p) || thirdTree(p) || secondTree(p)||gatewayTree(p)||sideTree(p))) trees.push(p)
+      if (!kept.has(p) && (eighthTree(p) || fourthTree(p) || thirdTree(p) || secondTree(p)||gatewayTree(p)||sideTree(p))) {
+        kept.add(p)
+        trees.push(p)
+      }
     for (const p of source.trees) {
       if (kept.has(p) || p[0] < -190 || p[0] > -100 || p[1] < 215 || p[1] > 420) continue
       const u = p[0] * Math.cos(0.306) + p[1] * Math.sin(0.306)
@@ -233,7 +241,7 @@ export function crossPaint(
   for (let j = 0; j < steps; j++) {
     const start = first + j * step,
       end = start + step
-    if(n>=16){sidePaint(sideRoads[n-16],mark,start,end,j%2===1);continue}
+    if(n>=16 && sideRoads[n-16].id!==667){sidePaint(sideRoads[n-16],mark,start,end,j%2===1);continue}
     // From Colorado eastward the two through lanes fan out with
     // the extra turn pockets. The slip itself runs past the island.
     if(n===15&&r.name==='W CESAR CHAVEZ ST'){
@@ -266,7 +274,7 @@ export function crossPaint(
     }
     // The northbound approach to Sixth gains a lane at v810.57.
     // Open it out on the east side while the opposing lane continues.
-    if (n === 4) {
+    if (n === 4 || sideRoads[n-16]?.id===667) {
       const taper = (s: number) => Math.max(0, Math.min(1, (s - (length - 37)) / 11))
       const divider = (s: number) => 1.6 * taper(s)
       for (const side of [-0.11, 0.11])
