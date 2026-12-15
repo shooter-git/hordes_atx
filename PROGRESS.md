@@ -11,7 +11,7 @@ The [Eighth Street comparison](docs/eighth.md) follows four groups from Colorado
 
 Ten additional street profiles use historical ground corrections. The Seventh and Eighth approaches now have directional paint. Four rear paths have their own surface. The 816 passage now admits walkers throughout its length while the floors above it block elevated views. Original lettering marks 823. Source positions for four west-side trees move to the furnishing strip in the game. Regenerating the OSM additions removed four overlapping candidates.
 
-The [Capital Metro inventory](docs/transit.md) covers the playable boundary and records counts separately from game placement. The City record at Eighth conflicted with an earlier map tag. The August 2026 record takes precedence. Current tenant changes, individual canopy positions and hardware performance remain open.
+The [Capital Metro inventory](docs/transit.md) covers the playable boundary and records counts separately from game placement. The City record at Eighth conflicted with an earlier map tag. The August 2026 record takes precedence. The updated West Seventh curb and light positions accommodate the two shelters at 6314. Both stops together have three shelters and two benches. Street profile tests retained 2,760 panels at 2,345 locations. The fixture test covers 362 items and 78,862 triangles before streaming. Current tenant changes, individual canopy positions and hardware performance remain open.
 
 ## Ninth through Eleventh side streets, version 0.2.5
 

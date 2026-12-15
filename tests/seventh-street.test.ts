@@ -51,6 +51,11 @@ test('The west Seventh road matches both measured edges and returns to its City 
 test('Stop 6314 has a continuous boarding area and a clear sidewalk behind both canopies', () => {
   const g = new Batch()
   seventhWalk(g, city.ground)
+  for (let j = 0; j < g.idx.length; j += 3) {
+    const [a, b, c] = g.idx.slice(j, j + 3).map((i) => new Vector3().fromArray(g.pos, i * 3))
+    const normal = b.sub(a).cross(c.sub(a))
+    assert.ok(normal.y >= -1e-8, 'pavement faces down at ' + j)
+  }
   const mesh = new Mesh(g.geo(), new MeshBasicMaterial({ side: DoubleSide }))
   for (let u = -150.5; u <= -140.8; u += 0.25) {
     for (const v of [681.1, 681.4, 682.2, 683.2, 684.6, 685.2, 685.8]) {

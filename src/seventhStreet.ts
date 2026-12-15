@@ -115,8 +115,14 @@ export function seventhWalk(g: Batch, ground: (x: number, z: number) => number) 
       add(width, 0.085, 0xbfb5a8)
       add(width, -0.12, 0x847d6e)
       if (prev >= 0)
-        for (let i = 0; i < 8; i++)
-          g.idx.push(prev + i, prev + i + 1, row + i, row + i, row + i + 1, prev + i + 1)
+        for (let i = 0; i < 8; i++) {
+          // Winding mirrors across the street. Both halves of each paving
+          // panel need the same normal for sunlight and baked shading.
+          const l = prev + i,
+            r = row + i
+          if (side < 0) g.idx.push(l, l + 1, r, r, l + 1, r + 1)
+          else g.idx.push(l, r, l + 1, r, r + 1, l + 1)
+        }
       prev = row
     }
   }
