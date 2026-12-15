@@ -1,6 +1,6 @@
 """Index every primary footprint by street enclosure and compare road grades.
 
-Use the same ten pinned 3DEP tiles and projection as city_scan.py.
+Use the same eleven pinned 3DEP tiles and projection as city_scan.py.
 Keep incomplete rings, grade-separated crossings and coverage gaps visible.
 """
 import argparse
@@ -43,7 +43,8 @@ def assignment(world):
               if row["mesh_medae"]}
     investigated = {"548575", "505265", "734453", "593966", "698845", "488208", "615189",
                     "622577", "720433", "526399", "613025", "593895", "626468",
-                    "465443", "466471", "464701", "591121", "700443", "733184"}
+                    "465443", "466471", "464701", "591121", "700443", "733184",
+                    "733229", "655370", "508060", "588848", "697547", "613259", "651841"}
     yield ["area", "play", "backdrop", "street_segments", "boundaries", "building_ids", "roof_compared_ids", "review"]
     for key, items in sorted(members.items(), key=lambda pair: (not play.intersection(pair[1]), pair[0] < 0, abs(pair[0]))):
         if key >= 0:

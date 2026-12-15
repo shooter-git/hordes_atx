@@ -2,6 +2,12 @@
 
 This ledger distinguishes measured checks from pending review. A green CI run only covers executable gates.
 
+## Eighth Street and Congress, 0.2.6
+
+* Corrected the blocked passage under 816, raised sight lines through its walls, pavement crossing the lower rear glazing, the offset wing and four misassigned storefronts. The walking test samples 1,001 stations along three parallel lines. Four tree grate checks cover lamp clearance, signs and lane edges.
+* Keep the historic roof comparison open. The [record-level results](docs/eighth.md) include large local misses at the roof transitions. The 2017 returns cannot determine the current condition of the rear work at 809 or the post-flight hotel.
+* Check the [furniture audit](docs/eighth-furniture.md) against recent licensed views, especially the stop locations, traffic sign omissions and any new street trees. The [agency inventory](docs/transit.md) describes 122 sites, with individual placement still pending for much of the map.
+
 ## Cross streets and rear elevations, 0.2.5
 
 Review found floating grates and bench feet, gaps at the curb, missing alley pavement and an abrupt transition on Eleventh. Fitted the supports to the grade, extended paving and continued the adjacent road profiles. The [street study](docs/north-streets.md) records the assumptions behind the corrections.

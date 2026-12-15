@@ -1512,7 +1512,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 507924,,play,83.46,glass,#94a8ab,22,8 3 40 20 18 22 1 8 17,extrusion,mechanical units,LAVACA ST,procedural estimate
 507945,,play,6.55,masonry,#9b8271,2,4 1 3 1 1 2 1 2 5 3 2 2,extrusion,mechanical units,EVA DR,procedural estimate
 508033,,play,8.59,masonry,#c3937c,2,1 2 4 4 6 3,extrusion,mechanical units,NUECES ST,procedural estimate
-508060,,play,45.4,glass,#7996a4,12,17 18 13 1 20 14 1 7 1 2 1 6 3 1 3 1 17 1 11 1 3 11 4 3,extrusion,flat,E 9TH ST,procedural estimate
+508060,Brazos Place and Ninth Street wing,play,45.4,glass and metal,blue gray and bronze,14,17 18 13 1 20 14 1 7 1 2 1 6 3 1 3 1 17 1 11 1 3 11 4 3,balconies and angled corner,stepped shoulders and parking,E 9TH ST,USGS roof fit and dated exterior references
 508084,,backdrop,8.3,masonry,#986358,2,1 2 2 1 1 1 1 2 1 2 1 2 3 1 1 3 1 1 1 2,extrusion,mechanical units,LAMBIE ST,procedural estimate
 508087,,play,8.49,masonry,#aaaba3,2,3 1 2 1 1 1 1 1 4 1 2 3,extrusion,mechanical units,W 22ND HALF ST,procedural estimate
 508093,,play,10.37,masonry,#d3c49e,3,5 1 1 2 1 1 1 1 2 2 2 2 5 1 1 4,extrusion,flat,PEARL ST,procedural estimate
@@ -2315,7 +2315,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 588778,,play,8.22,masonry,#c3937c,2,2 2 2 2,extrusion,mechanical units,CONGRESS AVE,procedural estimate
 588821,,backdrop,3.69,masonry,#d3ccc1,1,1 1 1 1 1 1 2 1,extrusion,flat,WALLER ST,procedural estimate
 588845,,play,3.72,masonry,#d3c49e,1,1 1 1 3 1 1,extrusion,flat,W MONROE ST,procedural estimate
-588848,,play,59.59,glass,#94a8ab,16,13 3 8 17 49 29 9 1 2 1 13 5 3 3,extrusion,mechanical units,W 8TH ST,procedural estimate
+588848,"Norwood Tower, Motoramp and 119 W Eighth",play,59.59,cast stone and concrete,cream,16,13 3 8 17 49 29 9 1 2 1 13 5 3 3,arched clock tower and garage,cross-shaped crown,W 8TH ST,USGS roof fit and dated exterior references
 588891,,play,4,masonry,#d3ccc1,1,1 2 1 2,extrusion,flat,W 17TH ST,procedural estimate
 588908,,play,10.2,masonry,#d3c49e,3,1 1 1 3 4 3 2 1,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
 588919,,backdrop,5.27,masonry,#d3ccc1,2,6 6 1 2 3 2 1 2 2 2 1 1 2 2,extrusion,flat,S IH 35 SVRD SB,procedural estimate
@@ -2678,7 +2678,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 613200,,backdrop,3.7,masonry,#c4b39e,1,2 2 2 2,extrusion,flat,ALTA VISTA AVE,procedural estimate
 613242,,backdrop,2.79,masonry,#c4b39e,1,1 1 1 1,extrusion,flat,COMAL ST,procedural estimate
 613254,,play,34.93,masonry,#d3c49e,10,6 2 1 1 6 7 1 2 1 7 6 2 3 4 3 3 16,extrusion,flat,BRAZOS ST,procedural estimate
-613259,,play,51.51,glass,#788486,14,29 49 29 49,extrusion,mechanical units,E 8TH ST,procedural estimate
+613259,Perry-Brooks and garage,play,51.51,limestone and glass,ivory and blue gray,12,29 49 29 49,ribbon windows and open decks,two parking heights,E 8TH ST,USGS roof fit and dated exterior references
 613267,,play,11.43,masonry,#9b8271,3,1 1 1 2 3 1 1 2 1 1 1 2 3 1 1 3,extrusion,mechanical units,PEARL ST,procedural estimate
 613301,,play,6.62,masonry,#986358,2,1 1 1 2 4 3 5 1 1 2 1 1 7 1 1 3 1 5 3 5 1 1 2 1,extrusion,mechanical units,BARTON SPRINGS RD,procedural estimate
 613350,,backdrop,2.38,masonry,#986358,1,1 1 1 1,extrusion,flat,MANOR RD,procedural estimate
@@ -3113,7 +3113,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 655326,,play,7.29,masonry,#c4b39e,2,8 2 2 2 3 2 3 3,extrusion,flat,W 10TH ST,procedural estimate
 655340,,play,12.06,masonry,#c4b39e,3,1 4 3 1 1 1 9 1 1 9 7 3 3 1 2 2 1 1 1 1 2 1 1 1 1 1 1 2 2 5 2 1 2 1 4 1 1 1 1 1 1 7 22 1 2,extrusion,flat,NECHES ST,procedural estimate
 655347,,play,6.32,masonry,#c4b39e,2,4 3 4 3,extrusion,mechanical units,NUECES ST,procedural estimate
-655370,823 Congress,play,72.05,glazing and concrete,ivory,15,25 1 3 1 4 1 1 1 8 1 7 3 7 1 21 17 4 4 3 5 2 25 29,hooked office floors,recessed plant,E 9TH ST,USGS roof fit and estimated facade
+655370,801 to 823 Congress,play,72.05,"brick, concrete and glass","gold, red and ivory",15,25 1 3 1 4 1 1 1 8 1 7 3 7 1 21 17 4 4 3 5 2 25 29,hooked office and five low fronts,two offset caps and awnings,E 9TH ST,USGS roof fit and dated exterior references
 655373,,play,73.23,glass,#7996a4,19,1 1 1 2 7 2 1 25 2 2 1 2 1 3 3 4 1 1 1 2 4 9 8 6 3 1 2 2 1 1 2 3 5 3 4 3 2 2 3 7 3 12 8 19 28 12 7 16 7 1 7 2 25 1 1 12 2 62 1 2 1 1 43 2 2 2 62 1 8 1 4 30 5 4 4 1 2 1 4 3 1 2 1 1 2 2 2 2 23 13 6 20 1 2 5 3 1 3 1 3 1 3 1 3 1 3 1 3 7 3 1 1 2 29 1 1 1 2 2 2 2 2 2 1 1 2 2 3 8 3 6 9 4 1 1 1 1 4 2 1 1 2 2 1 1 2 2 25 1 2 6 2 1 5 1 1 1 6 1 1 1 4,extrusion,flat,ROBERT DEDMAN DR,procedural estimate
 655393,,backdrop,6.09,masonry,#9b8271,2,4 4 1 1 1 1 2 3,extrusion,mechanical units,BRACKENRIDGE ST,procedural estimate
 655419,,play,5.66,masonry,#d3ccc1,2,5 1 2 3 2 1 5 3,extrusion,flat,E 7TH ST,procedural estimate
@@ -3412,7 +3412,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 697492,,play,14.13,masonry,#d3c49e,4,6 15 5 15,extrusion,flat,E 11TH ST,procedural estimate
 697495,,play,6.58,masonry,#c3937c,2,22 2 22 2,extrusion,mechanical units,,procedural estimate
 697539,,play,10.14,masonry,#986358,3,1 2 7 2 1 2 2 1 2 1 3 2 1 1,extrusion,mechanical units,W 17TH ST,procedural estimate
-697547,,play,20.49,masonry,#9b8271,6,1 4 4 1 5 1 5 1 1 1 7 1 5 8 1 5 1 2 3 3 2 3 11 1 2 4 2 1 2 2 5 13,extrusion,mechanical units,W 8TH ST,procedural estimate
+697547,700 to 722 Congress,play,20.49,"brick, stone and glass",tan and red,4,1 4 4 1 5 1 5 1 1 1 7 1 5 8 1 5 1 2 3 3 2 3 11 1 2 4 2 1 2 2 5 13,ten shopfronts,terrace and split rear roofs,W 8TH ST,USGS roof fit and dated exterior references
 697553,,backdrop,16.0,masonry,#986358,5,1 2 8 1 1 1 8 1 2 1 1 17 1 1 2 1 1 1 15 5 1 12,extrusion,mechanical units,SAN GABRIEL ST,procedural estimate
 697562,,play,9.48,masonry,#d3c49e,3,2 1 1 1 1 2 1 3 3 4 1 1,extrusion,flat,WEST AVE,procedural estimate
 697576,,backdrop,9.1,masonry,#d3c49e,3,1 3 4 1 1 1 1 2 1 1 4 1,extrusion,mechanical units,E 14TH ST,procedural estimate
@@ -3881,7 +3881,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 733167,,backdrop,5.44,masonry,#c3937c,2,6 3 2 1 4 3,extrusion,flat,AVONDALE RD,procedural estimate
 733182,,backdrop,5.52,masonry,#d3ccc1,2,1 1 1 1 1 7 3 1 1 1 1 1 2 1 1 4,extrusion,flat,E ANNIE ST,procedural estimate
 733184,Lavaca garden structure,play,3.55,estimated masonry,warm neutral,1,1 1 1 1,low enclosure,sloped,LAVACA ST,City MAX and estimated finish
-733229,Colorado Street office block,play,74.92,concrete and glazing,smoke and sand,19,45 3 3 12 3 12 11 1 4 2 7 4 18 1 8 28 8 1 27 9 7 2 5 2 4 52,diagonal joint,raised core,COLORADO ST,USGS roof fit and estimated facade
+733229,800 to 816 Congress and Municipal Building,play,74.92,"brick, sandstone and glazing","red, sand and gray",20,45 3 3 12 3 12 11 1 4 2 7 4 18 1 8 28 8 1 27 9 7 2 5 2 4 52,diagonal wings and covered terrace,raised core,COLORADO ST,USGS roof fit and dated exterior references
 733321,,play,13.48,masonry,#c3937c,4,1 1 1 1 1 5 1 1 1 3 1 1 4 1 1 6 1 2 1 4 7 11 2 11 2 1 9 13 5 1 2 2 1 1 1 1 1 2 1 1 3 6 7 1 1 3 1 3 1 3 1 3 3 1 1 1 2 1 3 1,extrusion,mechanical units,W 4TH ST,procedural estimate
 733369,,backdrop,6.56,masonry,#c4b39e,2,1 1 3 2 1 2 1 1 1 1 2 2,extrusion,mechanical units,ACADEMY DR,procedural estimate
 733414,,backdrop,7.67,masonry,#986358,2,2 8 2 4 1 2 1 1,extrusion,mechanical units,E 13TH ST,procedural estimate

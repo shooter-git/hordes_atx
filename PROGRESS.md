@@ -5,6 +5,14 @@ Public development starts with the verified South First build. The earlier commi
 
 The initial development snapshot passed 282 Node tests, eight local Chromium cases, lint, type checking, transfer and privacy checks. Accelerated command, keyboard and mouse, touch and gamepad runs held the city clear for 24 game hours. The device and current-city accuracy goals are still open.
 
+## Eighth Street, version 0.2.6
+
+The [Eighth Street comparison](docs/eighth.md) follows four groups from Colorado to Brazos. Five new exterior studies bring the number of surveyed mesh comparisons to 50. On the two joined Congress records, 90th-percentile roof differences fell from 9.85 to 3.06 m and 9.24 to 2.03 m. The 2017 flight is also the fitting source. The municipal address register corrected a one-frontage shift at 811. Omit unverified changes behind the front at 809.
+
+Ten additional street profiles use historical ground corrections. The Seventh and Eighth approaches now have directional paint. Four rear paths have their own surface. The 816 passage now admits walkers throughout its length while the floors above it block elevated views. Original lettering marks 823. Source positions for four west-side trees move to the furnishing strip in the game. Regenerating the OSM additions removed four overlapping candidates.
+
+The [Capital Metro inventory](docs/transit.md) covers the playable boundary and records counts separately from game placement. The City record at Eighth conflicted with an earlier map tag. The August 2026 record takes precedence. Current tenant changes, individual canopy positions and hardware performance remain open.
+
 ## Ninth through Eleventh side streets, version 0.2.5
 
 Fifteen additional City records now use individual building models. These include the Millett Opera House gallery, the Greer Building, a studio and annex, garages, Colorado Street roof steps and the [Lavaca garden block](docs/lavaca-row.md). Rebuilt the light and reflection maps. The [survey comparison](docs/setbacks.md) now covers 47 records with 569,966 roof cells.

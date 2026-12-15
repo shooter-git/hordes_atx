@@ -147,14 +147,18 @@ blocks = {
     "653992": ("Ashton", "stone, metal and glazing", "brass and blue", "north slab", "penthouse", 36),
     "655110": ("JW Marriott Austin", "limestone and metal", "rust", "east slab and north wing", "stepped", 34),
     "655236": ("Four Seasons Residences", "masonry and glazing", "stone and blue", "north wing", "penthouse", 32),
-    "655370": ("823 Congress", "glazing and concrete", "ivory", "hooked office floors", "recessed plant", 15),
+    "655370": ("801 to 823 Congress", "brick, concrete and glass", "gold, red and ivory", "hooked office and five low fronts", "two offset caps and awnings", 15),
+    "508060": ("Brazos Place and Ninth Street wing", "glass and metal", "blue gray and bronze", "balconies and angled corner", "stepped shoulders and parking", 14),
+    "588848": ("Norwood Tower, Motoramp and 119 W Eighth", "cast stone and concrete", "cream", "arched clock tower and garage", "cross-shaped crown", 16),
+    "613259": ("Perry-Brooks and garage", "limestone and glass", "ivory and blue gray", "ribbon windows and open decks", "two parking heights", 12),
+    "697547": ("700 to 722 Congress", "brick, stone and glass", "tan and red", "ten shopfronts", "terrace and split rear roofs", 4),
     "655736": ("Austin Convention Center redevelopment", "steel and concrete", "rust and yellow", "fenced worksite", "three tower cranes", 0),
     "697223": ("East Seventh office block", "masonry and glazing", "buff", "western shaft", "mech enclosure", 15),
     "718540": ("Fairmont Austin", "glass and concrete", "blue", "north slab", "illuminated crest and spire", 37),
     "718615": ("Mulva Hall construction", "concrete and glazing", "pale and blue", "estimated 2026 pour", "two tower cranes", 16),
     "610756": ("University Christian Church", "shell and cream limestone", "buff and gray-green", "west doors into courtyard", "intersecting gables and four-sided belfry", 2),
     "699919": ("University Catholic Center", "stone, plaster and metal", "buff and ivory", "recessed corner", "chapel ridge and cupola", 2),
-    "733229": ("Colorado Street office block", "concrete and glazing", "smoke and sand", "diagonal joint", "raised core", 19),
+    "733229": ("800 to 816 Congress and Municipal Building", "brick, sandstone and glazing", "red, sand and gray", "diagonal wings and covered terrace", "raised core", 20),
     "734506": ("300 West Sixth", "metal and glazing", "bronze", "south slab", "curved vault", 23),
 }
 studies = {
@@ -276,7 +280,7 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
             if i == "718615":
                 origin = "MAX (former garage)"
                 status = "former ring / estimated site"
-            if i in ("465443", "466471", "591121", "700443", "466764", "569077", "610756", "699919", "190232", "504145", "505907", "715185", "698845", "622577", "720433", "526399", "613025", "593895", "626468", "505265", "548575", "734453", "593966"):
+            if i in ("733229", "655370", "508060", "588848", "613259", "697547", "465443", "466471", "591121", "700443", "466764", "569077", "610756", "699919", "190232", "504145", "505907", "715185", "698845", "622577", "720433", "526399", "613025", "593895", "626468", "505265", "548575", "734453", "593966"):
                 status = "matched / 2017 roof fit"
             if i == "615189":
                 status = "matched / 1.13 m modeled from City MAX"
@@ -331,7 +335,7 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
                 "City MAX and historic garden records" if i == "464701" else
                 "City MAX and estimated finish" if i == "733184" else
                 "City MAX with estimated material and function" if i in ("488208", "615189") else
-                "USGS roof fit and dated exterior references" if i in ("465443", "698845", "622577", "720433", "613025", "626468", "505265", "548575", "734453", "593966") else
+                "USGS roof fit and dated exterior references" if i in ("733229", "655370", "508060", "588848", "613259", "697547", "465443", "698845", "622577", "720433", "613025", "626468", "505265", "548575", "734453", "593966") else
                 "USGS roof fit and estimated facade" if i in blocks or i == "568150" else
                 "landmark approximation" if k or i in studies or i in ("125542", "681625", "507192", "470235", "271967", "463431", "490441") else "procedural estimate",
             ]
