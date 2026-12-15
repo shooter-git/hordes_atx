@@ -22,9 +22,22 @@ function profile(
     const [X, Z] = vertical ? avenue(d, station) : avenue(station, d)
     return [(X - x) * a + (Z - z) * b, (X - x) * b - (Z - z) * a]
   }
-  const width = name === 'CONGRESS AVE' ? 10 : name.endsWith('4TH ST') ? 5.5 : 8
+  const width =
+    name === 'CONGRESS AVE' ? 10 : name.endsWith('4TH ST') || name.endsWith('3RD ST') ? 5.5 : 8
   const first = vertical ? 9.4 : 11,
     last = length - 9
+  // Project the through lanes separately from flared parking and service
+  // bays. The Third Street graph runs over the southern cycle refuges.
+  const axis = (s: number) => {
+    if (name === 'E 3RD ST') return 5.56 - 0.0196 * s
+    if (name === 'W 3RD ST') return -5.78 + 0.007 * s
+    if (name === 'BRAZOS ST' && start[1] === 983.2) return 1.36 - 0.024 * s
+    if (name === 'COLORADO ST' && start[1] === 901.8) return 0.83 + 0.0051 * s
+    if (name === 'E 4TH ST') return -1.32 - 0.007 * s
+    if (name === 'W 4TH ST') return 1.21 + 0.001 * s
+    if (name === 'BRAZOS ST' && start[1] === 1089.5) return 1.08 + 0.005 * s
+    if (name === 'COLORADO ST' && start[1] === 1009.1) return 2.31 - 0.014 * s
+  }
   function edge(side: number) {
     const points = survey
       .map(([s, l, r]) => {
@@ -33,12 +46,22 @@ function profile(
         return side * (left[1] - right[1]) > 0 ? left : right
       })
       .sort((p, q) => p[0] - q[0])
+    // Continue the measured section to the crosswalk before blending
+    // into the intersection. Avoid steering stripes into a single knot.
+    if (axis(0) != null) {
+      const inner = points.filter(([s]) => s > first && s < last)
+      const endAt = (s: number, d: number) => [
+        s,
+        side * Math.max(side * d, side * axis(s)! + half + 0.12),
+      ]
+      return [endAt(first, points[0][1]), ...inner, endAt(last, points[points.length - 1][1])]
+    }
     return [[first, side * width], ...points, [last, side * width]]
   }
   const low = edge(-1),
     high = edge(1)
   function at(p: number[][], s: number) {
-    if (s <= first) return p[0][1]
+    if (s <= p[0][0]) return p[0][1]
     for (let i = 1; i < p.length; i++) {
       const [t, d] = p[i]
       if (s <= t) {
@@ -58,29 +81,28 @@ function profile(
       r = at(high, s)
     // Keep through lanes straight across the two short service insets.
     const center =
-      name === 'BRAZOS ST' && start[1] === 983.2
-        ? 1.36 - 0.024 * s
-        : name === 'COLORADO ST' && start[1] === 901.8
-          ? 0.83 + 0.0051 * s
-          : name === 'E 4TH ST'
-            ? -1.32 - 0.007 * s
-            : name === 'W 4TH ST'
-              ? 1.21 + 0.001 * s
-              : name === 'E 6TH ST'
-                ? -0.64 + 0.002 * s
-                : name === 'E 7TH ST'
-                  ? 3.12 - 0.015 * s
-                  : name === 'E 5TH ST'
-                    ? 1.98 - 0.008 * s
-                    : name === 'W 5TH ST'
-                      ? -2.2 - 0.004 * s
-                      : name === 'BRAZOS ST' && start[1] === 881
-                        ? -2.32 + 0.032 * s
-                        : (l + r) / 2
-    return [s, s <= first || s >= last ? 0 : Math.max(l + half + 0.07, Math.min(r - half - 0.07, center))]
+      name === 'E 6TH ST'
+        ? -0.64 + 0.002 * s
+        : name === 'E 7TH ST'
+          ? 3.12 - 0.015 * s
+          : name === 'E 5TH ST'
+            ? 1.98 - 0.008 * s
+            : name === 'W 5TH ST'
+              ? -2.2 - 0.004 * s
+              : name === 'BRAZOS ST' && start[1] === 881
+                ? -2.32 + 0.032 * s
+                : (l + r) / 2
+    const shift = axis(s)
+    const terminal = shift == null ? s <= first || s >= last : s <= 0 || s >= length
+    return [s, terminal ? 0 : Math.max(l + half + 0.07, Math.min(r - half - 0.07, shift ?? center))]
   })
-  function offset(s: number, d: number) {
-    if (s <= first || s >= last) return d
+  function offset(s: number, d: number): number {
+    if (s < first || s > last) {
+      if (axis(0) == null || s <= 0 || s >= length) return d
+      const t = s < first ? s / first : (length - s) / (length - last)
+      return d + (offset(s < first ? first : last, d) - d) * t
+    }
+    if (axis(0) == null && (s === first || s === last)) return d
     const side = Math.sign(d),
       curb = at(d < 0 ? low : high, s)
     if (Math.abs(d) >= width) return curb + d - side * width
@@ -107,7 +129,88 @@ const fifth: Point = [-305.8, 840.8],
 const fourth: Point = [-337.1, 941.7],
   westFourth: Point = [-463.6, 901.8],
   eastFourth: Point = [-207.6, 983.2]
+const third: Point = [-372.8, 1049.2],
+  westThird: Point = [-496.8, 1009.1],
+  eastThird: Point = [-241.8, 1089.5]
 const sections = [
+  profile(
+    'CONGRESS AVE',
+    third,
+    fourth,
+    6.4,
+    [
+      [1012, -47.22, -28],
+      [1012.75, -47.17, -28.2],
+      [1014.75, -47.14, -28.32],
+      [1016.11, -47.37, -28.33],
+      [1025.58, -47.01, -28.35],
+      [1030.34, -46.8, -28.37],
+      [1039.73, -46.98, -28.33],
+      [1042.79, -47.03, -28.25],
+      [1051.81, -46.97, -28.05],
+      [1058.02, -46.95, -28.12],
+      [1067.45, -46.71, -28.22],
+      [1095.75, -47.12, -28.53],
+      [1097, -47.33, -28.57],
+    ],
+    true
+  ),
+  profile(
+    'BRAZOS ST',
+    eastThird,
+    eastFourth,
+    3.2,
+    [
+      [1012, 88.8, 104.2],
+      [1013.25, 89.5, 103.66],
+      [1014, 89.79, 103.48],
+      [1014.5, 89.85, 103.41],
+      [1023.75, 89.82, 103.18],
+      [1059.25, 89.71, 103.5],
+      [1098, 89.61, 103.53],
+    ],
+    true
+  ),
+  profile(
+    'COLORADO ST',
+    westThird,
+    westFourth,
+    3.2,
+    [
+      [1012, -178.45, -164.91],
+      [1030.75, -178.39, -165.03],
+      [1036.5, -178.37, -164.98],
+      [1051.25, -178.63, -164.86],
+      [1054, -178.64, -164.85],
+      [1060.25, -178.66, -165.02],
+      [1074.25, -178.7, -165.04],
+      [1081, -178.72, -165.15],
+      [1096.5, -179.25, -165.41],
+      [1098, -179.3, -165.13],
+    ],
+    true
+  ),
+  profile('E 3RD ST', third, eastThird, 2.95, [
+    [-24, 1101.95, 1117.54],
+    [-22.5, 1102.29, 1117.46],
+    [-13, 1102.47, 1116.99],
+    [34.75, 1103.37, 1117.04],
+    [75.5, 1103.55, 1117.08],
+    [79.5, 1103.57, 1117.01],
+    [83, 1103.41, 1116.95],
+  ]),
+  profile('W 3RD ST', third, westThird, 2.95, [
+    [-157, 1102.21, 1115.47],
+    [-115, 1101.92, 1115.82],
+    [-101.75, 1102, 1115.92],
+    [-67.5, 1102.17, 1115.88],
+    [-56.5, 1102.36, 1115.87],
+    [-53, 1102.22, 1115.87],
+    [-52.5, 1102.13, 1115.87],
+    [-52, 1102.01, 1115.91],
+    [-51, 1101.63, 1116.12],
+  ]),
+
   profile(
     'CONGRESS AVE',
     fourth,

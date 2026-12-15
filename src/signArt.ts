@@ -16,7 +16,8 @@ export const rects = {
   winter: [446, 100, 858, 92],
   closed: [446, 206, 320, 110],
   shows: [780, 206, 320, 110],
-  pizza: [446, 330, 1064, 154],
+  pizza: [446, 330, 1064, 116],
+  coffee: [446, 455, 850, 35],
   takeout: [446, 500, 772, 142],
   open: [1308, 500, 202, 142],
   menu: [248, 790, 182, 214],
@@ -101,7 +102,18 @@ function draw(canvas: HTMLCanvasElement) {
       type(s, '#ffdf9b', top, H, W, 2.4)
     }
     bar(ink, 0, 0, w, h)
-    if (id === 'avenue823') {
+    if (id === 'coffee') {
+      bar('#211e22', 0, 0, w, h)
+      type(
+        'ESPRESSO       •       POUR OVER       •       COLD BREW',
+        '#f3edd9',
+        7,
+        21,
+        787,
+        0,
+        'Barlow Condensed'
+      )
+    } else if (id === 'avenue823') {
       bar('#202c35', 0, 0, w, h)
       for (const [i, digit] of [...'823'].entries())
         type(digit, '#f8f4de', 8 + 44 * i, 37, 29, 0, 'Barlow Condensed')

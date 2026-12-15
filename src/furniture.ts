@@ -1,3 +1,4 @@
+import { thirdSites } from './thirdWalk'
 import { fourthSites } from './fourthWalk'
 import { fifthSites, coloradoTree } from './fifthWalk'
 import lavacaTrees from './data/lavacaTrees.json'
@@ -26,7 +27,7 @@ export function placeFurniture<
   // between the walking line and the surveyed curb, outside the alley.
   add('rack', -47.3, 764.5, 0.306 + Math.PI / 2)
   for (const u of [-79.86, -78.54]) add('rack', u, 775.78, 0.306)
-  for (const [kind, u, v, a, ...detail] of [...fifthSites, ...fourthSites]) add(kind, u, v, a, ...detail)
+  for (const [kind, u, v, a, ...detail] of [...fifthSites, ...fourthSites, ...thirdSites]) add(kind, u, v, a, ...detail)
   cell(coloradoTree).trees.push([...coloradoTree, 5.55, 1.91, 0])
   const south = 0.313,
     north = 0.326 - Math.PI

@@ -55,6 +55,10 @@ export function paintBounds(w: World, road: Road, i: number) {
       const width = (other.w + road.w * cosine) * 0.5
       gap = Math.max(gap, width / sine + 0.42)
     }
+    // Third's routing line crosses the southern bike refuges. Its north
+    // curb is at avenue v=1102.2, 10.6 m north of the Congress node.
+    if (road.name === 'CONGRESS AVE' && p === a && p[0] === -372.8 && p[1] === 1049.2)
+      gap = Math.max(gap, 10.95)
     return gap
   }
   const shift = cut(road, i)

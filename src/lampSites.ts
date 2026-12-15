@@ -66,6 +66,19 @@ export function lampSites(
   if (fit && road.name === 'CONGRESS AVE') {
     // Four candidates on the west walk, inferred from the 2017 flight.
     // Match their cadence across the street. Leave the corner landing open.
+    if (road.p[0][1] === 1049.2) {
+      // Approximate 28 m cadence in the 2017 returns west of Congress.
+      // Keep the east supports in the same sidewalk strip, off the patio.
+      for (const [a, b] of [
+        [14.4, 2.32],
+        [42.75, 1.85],
+        [69.87, 1.98],
+        [99.15, 2.31],
+      ])
+        place(a, fit.offset(a, half + b), 1, 1.9)
+      for (const a of [14.1, 42.45, 77.1, 97.86]) place(a, fit.offset(a, -half - 1.02), -1, 1.9)
+      return
+    }
     const lower = road.p[0][1] === 941.7
     for (const a of lower ? [10.0, 37.6, 67.37, 94.35] : [13, 41, 68.5, 97])
       for (const side of [-1, 1]) {
@@ -95,6 +108,21 @@ export function lampSites(
         if (road.name === 'E 4TH ST' && stop === 76) a = 78.21
         if (road.name === 'E 4TH ST' && side === 1 && stop === 44) a = 40.2
         if (road.name === 'E 5TH ST' && stop === 76) a = 79.1
+        if (road.name === 'BRAZOS ST' && road.p[0][1] === 1089.5 && stop === 76 && side > 0) a = 70.12
+        if (road.name === 'COLORADO ST' && road.p[0][1] === 1009.1) {
+          if (stop === 44 && side > 0) a = 34.25
+          if (stop === 76 && side < 0) a = 77.3
+        }
+        if (road.name === 'W 3RD ST' && stop === 12) a = 15.51
+        if (road.name === 'W 3RD ST' && stop === 44 && side < 0) a = 39.2
+        if (road.name === 'E 3RD ST' && stop === 12) a = 16.2
+        if (road.name === 'E 3RD ST' && stop === 76) a = 79.74
+        if (road.name === 'W 3RD ST' && side > 0) {
+          // Stay between wells 1116–1117, clear of the lot entrance.
+          if (stop === 44) a = 45.56
+          if (stop === 76) a = 78.46
+          if (stop === 108) a = 105.48
+        }
         const b = fit.offset(a, side * (half + 0.58))
         // Short lantern standards face the historic Sixth Street hotel.
         const lantern =

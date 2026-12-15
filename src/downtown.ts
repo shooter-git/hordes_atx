@@ -1,3 +1,5 @@
+import { thirdWalk } from './thirdWalk'
+import {thirdRefuges,thirdWorks} from "./thirdPaving"
 import { fourthWalk } from './fourthWalk'
 import { paving as fittedRoad } from './pavedEdges'
 import { northRoof, westGreenhouse } from './westYardPlan'
@@ -760,6 +762,8 @@ export class Downtown extends T.Group {
       congressWalls(b, shells)
       if(custom){
         if(near)fifthWalk(b.id,mat,lighting,this.ground)
+        if(near&&b.id==="570352")thirdWorks(mat,this.ground)
+        if(near)thirdWalk(b.id,mat,lighting,this.ground)
         if(near)fourthWalk(b.id,mat,lighting,this.ground)
         custom(b,mat,this.ground,near,rowFor.get(b)!,lighting)
         continue
@@ -1055,11 +1059,11 @@ export class Downtown extends T.Group {
       const avenueStripes=mark&&congressBlock(r)
       // Track the painted carriageway only. No wheel bands in the
       // protected cycle lanes, curb parking or across stop lines.
-      const section = avenueStripes===500 ? {lanes:5,span:2.8}:avenueStripes===400 ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing === 12) ? crossSection(crossing, r) : undefined
+      const section = avenueStripes===500 ? {lanes:5,span:2.8}:(avenueStripes===300||avenueStripes===400) ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing >= 12) ? crossSection(crossing, r) : undefined
       const lane = section ? section.span : avenueStripes ? 3.2 : 3.4
       const offset = section && section.lanes % 2 ? 0.5 : 0
       const shoulder = section ? section.lanes * lane * 0.5 : w
-      const traffic = mark && !r.foot && !customPaint && (w >= 7 || crossing===12) && r.bridge == null
+      const traffic = mark && !r.foot && !customPaint && (w >= 7 || crossing && crossing>=12) && r.bridge == null
       if(avenueStripes)avenuePaint(r,extra,this.ground,stripeStart,to)
       const join = cut(r, i)
       const patch = bevel(r, i)
@@ -1226,6 +1230,7 @@ export class Downtown extends T.Group {
     for (const r of c.roads) curbLine(walk, r, this.world, this.ground)
     for (const r of c.roads) {
       paveSixth(r, walk, this.ground, this.world)
+      thirdRefuges(r,walk,this.ground)
       avenuePaving(r,walk,this.ground,this.world)
     }
     for(const {id} of c.buildings) {

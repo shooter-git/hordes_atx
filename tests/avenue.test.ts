@@ -211,12 +211,12 @@ test('Congress pavements turn around the clock, marquee and hotel columns', () =
   }
   assert.ok(checked > 2000)
 })
-test('seven Congress blocks keep paired cycling lanes and sloped paving clear of intersections', () => {
+test('eight Congress blocks keep paired cycling lanes and sloped paving clear of intersections', () => {
   const display = profileStreets(clearRoads(w), w)
   const selected = display.roads.filter((r) => congressBlock(r))
   assert.deepEqual(
     selected.map((r) => congressBlock(r)).sort((a, b) => a - b),
-    [400, 500, 600, 700, 800, 900, 1000]
+    [300, 400, 500, 600, 700, 800, 900, 1000]
   )
   for (const r of selected) {
     const { local, len } = avenueFrame(r)
@@ -241,7 +241,7 @@ test('seven Congress blocks keep paired cycling lanes and sloped paving clear of
       // Invert the fitted shoulder when checking separation stripes.
       // The edge of Fourth follows a different lane group than Fifth.
       let offset=d+(fit?.offset(s,0)??0)
-      if(fit && congressBlock(r)===400 && Math.abs(offset)>6.4){
+      if(fit && congressBlock(r)<=400 && Math.abs(offset)>6.4){
         const side=Math.sign(offset)
         const reach=side*(fit.offset(s,0)-fit.offset(s,-side*10))
         offset=side*(6.4+(Math.abs(offset)-6.4)*3.6/(reach-6.4))
