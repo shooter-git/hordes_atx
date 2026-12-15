@@ -66,26 +66,44 @@ test('Surveyed garden crowns and mapped trees are clear of traffic and the green
   assert.ok(!world.buildings.some((b) => b.id === westGreenhouse.id))
 })
 
-test('the uncovered Eighth Street bus stop faces the road and leaves the walk clear', () => {
-  const items = group.fixtures.filter((item) => item.kind === 'stop')
-  assert.equal(items.length, 1)
-  const [item] = items
-  const [x, z] = item.row
-  const [u, v] = inAvenue(x, z)
-  assert.ok(Math.hypot(u + 3.767, v - 559.054) < 0.01)
+test('Capital Metro inventory fits the mapped curb and keeps both sidewalk routes open', () => {
+  const sites = group.fixtures.filter((item) => item.kind === 'stop' || item.kind === 'shelter')
+  assert.equal(sites.length, 5)
   assert.ok(display.sidewalks?.length)
-  const route = { ...display, roads: display.sidewalks.map((r) => ({ ...r, foot: false, w: 0.46 })) }
-  assert.ok(!inLane(route, x, z))
-  const g = new Batch(),
-    light = new Batch()
-  fixture(item, g, light, city.ground)
-  assert.equal(light.idx.length, 0)
-  let front = -Infinity
-  for (let i = 0; i < g.pos.length; i += 3) {
-    const [X, H, Z] = g.pos.slice(i, i + 3)
-    assert.ok(!inLane(display, X, Z))
-    if (H - city.ground(x, z) > 2.3) front = Math.max(front, inAvenue(X, Z)[1] - v)
+  // The lane check includes 0.24 m on either side, giving a full 1.8 m path.
+  const route = { ...display, roads: display.sidewalks.map((r) => ({ ...r, foot: false, w: 1.32 })) }
+  for (const [u, v, sign, count] of [
+    [-11.44, 560.6, 1, 1],
+    [-142.46, 682.09, -1, 2],
+  ]) {
+    const close = sites.filter(({ row: [x, z] }) => {
+      const [a, b] = inAvenue(x, z)
+      return Math.hypot(a - u, b - v) < 6
+    })
+    const shelters = close.filter(({ kind }) => kind === 'shelter')
+    assert.equal(shelters.length, count)
+    assert.equal(shelters.filter(({ row }) => row[4] === 1).length, 1)
+    assert.equal(close.length, count + 1)
+    for (const item of close) {
+      const [x, z] = item.row
+      const [a, b] = inAvenue(x, z)
+      const g = new Batch(),
+        light = new Batch()
+      fixture(item, g, light, city.ground)
+      let front = -Infinity
+      const pole = item.kind === 'stop'
+      if (pole) assert.ok(Math.abs(a - u) < 0.01 && Math.abs(b - v) < 1.2)
+      for (let i = 0; i < g.pos.length; i += 3) {
+        const [X, H, Z] = g.pos.slice(i, i + 3)
+        const [, V] = inAvenue(X, Z)
+        assert.ok(!inLane(display, X, Z) && !city.blocked(X, Z, 0.16), [a, b, V].join())
+        const h = H - city.ground(X, Z)
+        if ((h > 0.18 && h < 2.1) || h < -0.4) assert.ok(!inLane(route, X, Z), [a, b, V].join())
+        if (H - city.ground(x, z) > 2.3) front = Math.max(front, (V - b) * sign)
+      }
+      assert.ok(pole ? front > 0.1 && front < 0.13 : front > 0.69 && front < 0.95)
+      assert.ok(g.idx.length / 3 < (pole ? 125 : 600))
+      assert.equal(light.idx.length, 0)
+    }
   }
-  assert.ok(front > 0.1 && front < 0.13)
-  assert.ok(g.idx.length / 3 < 125)
 })

@@ -4,7 +4,7 @@ import { avenue } from './avenuePlan'
 import type { Batch, V } from './mesh'
 import type { Point, World } from './world'
 
-export type Fixture = { kind: 'bench' | 'bin' | 'lamp' | 'rack' | 'stop'; row: number[] }
+export type Fixture = { kind: 'bench' | 'bin' | 'lamp' | 'rack' | 'stop' | 'shelter'; row: number[] }
 
 // Keep the static fixtures in the same streaming cells and daytime/night
 // batches as the mapped streets. Ground each support separately on slopes.
@@ -14,9 +14,19 @@ export function placeFurniture<
   if (!w.buildings.some((b) => b.id === '505265')) return
   for (const kind of ['bench', 'bin', 'lamp', 'rack'] as const)
     for (const row of furniture[kind]) cell([row[0], row[1]]).fixtures.push({ kind, row })
-  // OSM node 12421303000, north side of Eighth. The stop faces traffic.
-  const p = avenue(-3.77, 559.05)
-  cell(p).fixtures.push({ kind: 'stop', row: [...p, 0.313] })
+  // Capital Metro, 2026-08-15. Approximate shelter centers behind the
+  // curb. The Eighth stop pin is on the edge of the historic street polygon.
+  const add = (kind: 'stop' | 'shelter', u: number, v: number, angle: number, ...detail: number[]) => {
+    const p = avenue(u, v)
+    cell(p).fixtures.push({ kind, row: [...p, angle, ...detail] })
+  }
+  const south = 0.313,
+    north = 0.326 - Math.PI
+  add('stop', -11.44, 559.42, south)
+  add('shelter', -9.47, 559.27, south, 1.42, 1, 1)
+  add('stop', -142.46, 682.09, north)
+  add('shelter', -144.36, 682.27, north, 1.8, 0)
+  add('shelter', -147.73, 682.2, north, 1.8, 1)
   for (const [x, z, h, r] of lavacaTrees) cell([x, z]).trees.push([x, z, h, r, 0])
   for (const [x, z] of furniture.tree) cell([x, z]).trees.push([x, z])
 }
@@ -78,8 +88,103 @@ export function fixture(
       box(finish, 0, 0.45, j * 0.079 - 0.198, width, 0.046, 0.069)
       if (back && j < 5) box(finish, 0, 0.54 + j * 0.079, 0.171 + j * 0.01, width, 0.067, 0.04, 0.13)
     }
+  } else if (kind === 'shelter') {
+    // Local +v faces traffic. A shallow segmented barrel roof, painted fascia
+    // and open bands approximate the aluminum shell and perforated screens.
+    const depth = row[3],
+      bench = row[4]
+    const frame = 0x929fa7,
+      silver = 0xc3cacc,
+      edge = 0x5e6d77,
+      mesh = 0x87939a
+    const front = depth / 2,
+      rear = -front + 0.12
+    function point(u: number, h: number, v: number): V {
+      return [x + c * u - s * v, y + h, z + s * u + c * v]
+    }
+    if (row[5]) {
+      // Join the Eighth Street footway to the narrow raised curb. Follow
+      // the crossfall independently of the horizontal roof and seat.
+      function slab(u: number, v: number, low = false): V {
+        const [X, , Z] = point(u, 0, v)
+        return [X, ground(X, Z) + (low ? -0.14 : 0.114 + 0.014 * v), Z]
+      }
+      for (let i = 0; i < 3; i++) {
+        const l = -2.72 + i * 1.51,
+          r = l + 1.51
+        const t = -0.85,
+          b = 0.62
+        const fill = i === 1 ? 0xc2b9aa : 0xc9beaf
+        g.quad(slab(l, t), slab(l, b), slab(r, b), slab(r, t), fill)
+        for (const d of [t, b])
+          g.quad(slab(l, d), slab(r, d), slab(r, d, true), slab(l, d, true), 0x958f85)
+        for (const k of i === 0 ? [l] : i === 2 ? [r] : [])
+          g.quad(slab(k, t), slab(k, b), slab(k, b, true), slab(k, t, true), 0x958f85)
+      }
+    }
+    function support(u: number, v: number, top: number, size: number) {
+      const [X, , Z] = point(u, 0, v)
+      const lo = ground(X, Z) - 0.51
+      g.box(frame, X, (lo + y + top) / 2, Z, size, y + top - lo, size, -a)
+    }
+    const cap = (v: number) => 2.53 - 0.14 * (v / front) ** 2
+    const roof = (u: number, v: number, h = 0) => point(u, cap(v) + h, v)
+    for (let j = 0; j < 6; j++) {
+      const p = -front + (j * depth) / 6,
+        q = p + depth / 6
+      g.quad(roof(-1.6, p), roof(-1.6, q), roof(1.6, q), roof(1.6, p), silver)
+      g.quad(
+        roof(-1.6, p, -0.067),
+        roof(1.6, p, -0.067),
+        roof(1.6, q, -0.067),
+        roof(-1.6, q, -0.067),
+        frame
+      )
+      for (const t of [-1.6, 1.6])
+        g.quad(roof(t, p), roof(t, q), roof(t, q, -0.067), roof(t, p, -0.067), edge)
+    }
+    box(0x245792, 0, 2.235, front - 0.041, 3.2, 0.31, 0.082)
+    box(silver, 0, 2.1, front - 0.028, 3.2, 0.033, 0.058)
+    box(frame, 0, 2.35, -front + 0.033, 3.2, 0.08, 0.066)
+    box(edge, 0, 2.26, rear, 3, 0.06, 0.058)
+    box(edge, 0, 0.3, rear, 3, 0.05, 0.058)
+    for (const u of [-1.47, 0, 1.47]) support(u, rear, cap(rear) - 0.05, 0.073)
+    // A short return on one side keeps the other end open for boarding.
+    const side = -1.47,
+      tip = front - 0.092
+    support(side, tip, 2.38, 0.073)
+    for (const h of [0.3, 2.26]) box(frame, side, h, (rear + tip) / 2, 0.061, 0.06, tip - rear)
+    for (let i = 0; i < 26; i++) {
+      const h = 0.334 + i * 0.073
+      g.quad(
+        point(-1.47, h, rear),
+        point(1.47, h, rear),
+        point(1.47, h + 0.037, rear),
+        point(-1.47, h + 0.037, rear),
+        mesh
+      )
+      g.quad(
+        point(side, h, rear),
+        point(side, h, tip),
+        point(side, h + 0.037, tip),
+        point(side, h + 0.037, rear),
+        mesh
+      )
+    }
+    if (bench) {
+      const d = rear + 0.37
+      for (const end of [-0.54, 0.54]) {
+        support(end, d, 0.418, 0.087)
+        box(edge, end, 0.405, d, 0.068, 0.064, 0.462)
+      }
+      for (let j = 0; j < 5; j++) box(frame, 0, 0.451, d + (j - 2) * 0.09, 1.71, 0.047, 0.08)
+      for (const t of [-0.802, 0, 0.802]) {
+        for (const e of [-0.157, 0.157]) box(edge, t, 0.535, d + e, 0.039, 0.173, 0.044)
+        box(edge, t, 0.635, d, 0.041, 0.04, 0.351)
+      }
+    }
   } else if (kind === 'stop') {
-    // Uncovered platform with an original bus pictogram and route strips.
+    // Original bus pictogram and route strips.
     // Offset the face toward the street so the pole stays behind the panel.
     const paper = 0xf3f1e7,
       blue = 0x1f526b
