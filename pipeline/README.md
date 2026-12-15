@@ -179,3 +179,7 @@ python3 pipeline/probes.py
 npm run build
 node bench/historic.mjs .cache/historic
 ```
+
+## Fifth to Sixth
+
+Follow the regeneration order above. The two blocks share four hand-authored plate sets with the ground visibility and lighting passes. The [pavement profiles](../src/pavedEdges.ts) use the 2023 Paved Road polygon. The service slab fits the recessed east ground walls. See the [street study](../docs/fifth-streets.md) for sources and known differences. To reproduce the 30 camera pairs for both presets after building, run `ATX_BUILD_DIR=dist node bench/fifth.mjs .cache/fifth`.

@@ -27,6 +27,10 @@ Original H and star vector artwork in [pipeline/icon.svg](pipeline/icon.svg) sup
 | Menu | Original fictional illustration from built-in OpenAI imagegen, [prompt](docs/artwork.md) | Screen layer only | 1672 × 941 PNG, tracked in LFS. No reference imagery embedded |
 | HUD and menus | Original SVG and CSS, OFL typefaces | Scalable vector elements and system layout | WOFF2 supplied by Fontsource. Landscape touch smoke test |
 
+### Fifth and Sixth, 0.2.8
+
+[West exterior models](docs/fifth-west.md) contain 13,348 triangles nearby and 4,540 at distance, plus 43 near display panels. The [east models](docs/fifth-east.md) contain 14,928 and 5,754 triangles respectively. Both use existing glass, material and reflection batches. The [sidewalk details](docs/fifth-streets.md) add original near geometry for the patio, planting, bins, loops, slatted seats and historic street blades. Both new blade faces use spare cells in the 1536 × 832 runtime sign atlas. The street lamps share the light pool map. No new image downloads or third-party textures. Geometry tests cover both levels of detail. Current finishes remain under review.
+
 ### Sixth and Seventh, 0.2.7
 
 [Driskill](docs/driskill.md), [O. Henry Hall and the Colorado hotel](docs/henry.md) use original procedural meshes with the existing brick, stone, glass, probe and window systems. Near and far triangle counts are 14,873 / 4,298, 7,764 / 2,406 and 2,471 / 601 respectively. The [grade and curb data](docs/historic-streets.md), street signs, lanterns, restored trees and bicycle stands reuse the existing material batches. No new image textures. The lobby doors are decorative.
