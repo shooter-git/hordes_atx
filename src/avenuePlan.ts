@@ -125,9 +125,23 @@ export function eighthTree([x, z]: Point): Point | undefined {
 
 // Keep the source inventory intact. Move four trees into the furnishing strip
 // where the rendered trunks and branches otherwise intersect the awnings.
+// Snap the Brazos and Fourth Street rows to the City's mapped sidewalk
+// wells. Use the same stations for shadows, clearance and rendering.
+export function fourthTree([x, z]: Point): Point | undefined {
+  if (x === -249.3 && z === 980.7) return avenue(57.71, 1011.69)
+  if (x === -239 && z === 983.6) return avenue(68.41, 1011.75)
+  if (x === -451.7 && z === 888.6) return avenue(-163.53, 983.39)
+  if (x === -194.9 && z === 915) return avenue(89.13, 930.24)
+  if (x === -192.7 && z === 908.5) return avenue(89.28, 923.69)
+  if (x === -191 && z === 902.3) return avenue(89.31, 916.93)
+  if (x === -188.8 && z === 895.8) return avenue(89.36, 910.35)
+  if (x === -278.3 && z === 954.3) return avenue(18.9, 993.39)
+  if (x === -272.3 && z === 956.6) return avenue(26.24, 993.39)
+  return undefined
+}
 export function treeByShop(p: Point): Point {
   const [x, z] = p
-  const planter = eighthTree(p)
+  const planter = eighthTree(p) ?? fourthTree(p)
   if (planter) return planter
   if (x === -228.8 && z === 573) return [-230.47, 572.45]
   if (x === -248 && z === 614.7) return [-245.2, 615.6]

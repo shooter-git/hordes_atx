@@ -50,8 +50,26 @@ concrete.onBeforeCompile = function (s, r) {
 // Distances from the first City junction, in metres. Include the
 // transitions to the City 2023 driveway returns in the asphalt stations.
 function entrances(r: Road, side: number): [number, number][] {
+  if (r.name === 'E 4TH ST')
+    return side > 0
+      ? [
+          [67.91, 75.77],
+          [84.04, 90],
+          [91.28, 100.81],
+        ]
+      : [[68.99, 74.23]]
+  if (r.name === 'W 4TH ST' && side < 0) return [[66.1, 72.58]]
+  if (r.name === 'CONGRESS AVE' && r.p[0][1] === 941.7 && side > 0) return [[25.9, 34.32]]
+  if (r.name === 'COLORADO ST' && r.p[0][1] === 901.8)
+    return side > 0
+      ? [
+          [51.7, 57.1],
+          [61.56, 72.57],
+        ]
+      : [[18.86, 25.64]]
+  if (r.name === 'BRAZOS ST' && r.p[0][1] === 983.2) return side > 0 ? [[52.02, 62.79]] : [[50.52, 55.76]]
   if (r.name === 'W 6TH ST' && side === 1) return [[66.45, 71.84]]
-  if (r.name === 'W 5TH ST' && side === -1) return [[65.19, 72.47]]
+  if (r.name === 'W 5TH ST') return side === -1 ? [[65.19, 72.47]] : [[66.04, 71.09]]
   if (r.name === 'E 5TH ST') return [side === 1 ? [69.41, 74.61] : [68.07, 77.01]]
   if (r.name === 'E 6TH ST')
     return side === 1
@@ -73,14 +91,51 @@ function entrances(r: Road, side: number): [number, number][] {
   return []
 }
 
+function walkWidth(r: Road, side: number, station: number) {
+  switch (r.name) {
+    case 'CONGRESS AVE':
+      return 2.05
+    case 'W 4TH ST':
+      // The inset parking bay stops short of the wheel barriers. Follow
+      // its northern edge rather than carrying the tower sidewalk across it.
+      if (side > 0) return 3.5
+      return 2.87 + 3.53 * Math.max(0, Math.min(1, (station - 67) / 6), Math.min(1, (31 - station) / 3))
+    case 'E 4TH ST':
+      return side > 0 ? 5.9 : 3.5
+    case 'COLORADO ST':
+      if (side < 0 && r.p[0][1] === 901.8) return 5.2
+      if (side < 0 && r.p[0][1] === 801) return 6.4
+      return 3.5
+    case 'BRAZOS ST':
+      return side === 1 ? (r.p[0][1] === 983.2 ? 7.4 : 5.4) : 3.5
+    case 'W 6TH ST':
+      return side === 1 ? 5.2 : 3.5
+    case 'W 5TH ST':
+      return side === 1 ? 7.5 : 6.6
+    case 'E 5TH ST':
+    case 'E 6TH ST':
+      return 6.6
+    default:
+      return 3.5
+  }
+}
+
 export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number, z: number) => number) {
   if (westSeventh(r)) return seventhWalk(batch, ground)
   const fit = fittedRoad(r)
   if (fit && r.name === 'E 6TH ST') brazosCorner(batch, ground)
   // The ends of the two curb runs are cut separately at a junction.
   // Carry the subslab under both lips, below the road and walk surfaces.
-  if (fit && r.name === 'CONGRESS AVE') {
+  if (fit && r.name === 'CONGRESS AVE' && r.p[0][1] === 840.8) {
     for (const [u, v, w, h] of [
+      [-162.3, 990.3, 0.8, 3.6],
+      [-48.7, 990.7, 0.8, 3.2],
+      [-27.7, 990.1, 0.8, 3.8],
+      [89.3, 990.9, 0.6, 3.4],
+      [-161.3, 901.7, 0.6, 0.6],
+      [-49.3, 901.9, 1, 1],
+      [-28.1, 901.9, 0.8, 0.8],
+      [87.3, 901.7, 0.8, 1],
       [-127.75, 878.04, 0.75, 0.1],
       [-161.3, 792.3, 0.8, 0.8],
       [-47.9, 791.5, 0.6, 0.6],
@@ -211,22 +266,7 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
           add(0.264, 0.156, 0x827c71)
           add(0.94, 0.141, 0xb8b2a5)
           if (fit) {
-            const reach =
-              r.name === 'CONGRESS AVE'
-                ? 2.05
-                : r.name === 'BRAZOS ST' && s === 1
-                  ? 5.4
-                  : r.name === 'W 6TH ST' && s === 1
-                    ? 5.2
-                    : r.name === 'E 5TH ST' && s === 1
-                      ? 6.6
-                      : r.name === 'W 5TH ST' && s === -1
-                        ? 6.6
-                        : r.name === 'E 6TH ST'
-                          ? 6.6
-                          : r.name === 'COLORADO ST' && s === -1 && r.p[0][1] === 801
-                            ? 6.4
-                            : 3.5
+            const reach = walkWidth(r, s, along)
             add(reach * 0.6, 0.111, 0xbfb5a8)
             add(reach, 0.089, 0xc5bfb3)
             add(reach, -0.13, 0x746c5e)

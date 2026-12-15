@@ -22,7 +22,7 @@ The [2017 USGS surface check](docs/campus-survey.csv) measures 94,389 paired roo
 
 ## Downtown tower sections and construction
 
-The [citywide survey](docs/flight.csv) matches 3,441 historical roof and ground observations by record. The [method and building references](docs/setbacks.md) document the 623 sparse or small records, observed coverage and the detailed comparisons for 55 building records. Median absolute difference across their 664,086 paired half-metre cells is 0.130 m. The [Sixth Street study](docs/sixth.md) records a **3.8 m ground-wall exception** on the south edge of 569077. The [study at Seventh](docs/seventh.md) separates 10 fronts and quantifies the canopy outliers. The [Guadalupe study](docs/guadalupe.md) covers the separate county roof sample, the eight sections at 1010 Lavaca and park elevations. The [library study](docs/library.md) documents the separate roofs, approaches and bridge within City record 652349. The [Capitol study](docs/capitol.md) covers the north garden, south entrance, roof and grounds. The [South Mall study](docs/littlefield.md) covers the 21st Street grade, church roof, pool and sculpture. See the [waterfront survey](docs/waterfront.md) for the Spring tower, former newspaper plant, shoreline, parking and path elevations. The flight predates later construction. These results are separate from the plan overlay and from published height checks.
+The [citywide survey](docs/flight.csv) matches 3,441 historical roof and ground observations by record. The [method and building references](docs/setbacks.md) document the 623 sparse or small records, observed coverage and the detailed comparisons for 57 building records. Median absolute difference across their 703,315 paired half-metre cells is 0.140 m. The [Sixth Street study](docs/sixth.md) records a **3.8 m ground-wall exception** on the south edge of 569077. The [study at Seventh](docs/seventh.md) separates 10 fronts and quantifies the canopy outliers. The [Guadalupe study](docs/guadalupe.md) covers the separate county roof sample, the eight sections at 1010 Lavaca and park elevations. The [library study](docs/library.md) documents the separate roofs, approaches and bridge within City record 652349. The [Capitol study](docs/capitol.md) covers the north garden, south entrance, roof and grounds. The [South Mall study](docs/littlefield.md) covers the 21st Street grade, church roof, pool and sculpture. See the [waterfront survey](docs/waterfront.md) for the Spring tower, former newspaper plant, shoreline, parking and path elevations. The flight predates later construction. These results are separate from the plan overlay and from published height checks.
 
 The City height column for 718540 describes the roof, with a separate spire in the game. The 2023 outline for 655736 remains the closed boundary of the convention worksite. It counts toward historical plan agreement and is excluded from current building-height claims.
 
@@ -33,6 +33,8 @@ The [east](docs/ninth-east.md) and [west](docs/ninth-west.md) sides of Congress 
 ## Block and street review
 
 The [block register](docs/blocks.csv) assigns each of the 4,064 primary outlines to a review group. The [street profiles](docs/grades.csv) cover 1,559 segments. Ground observations are available at 35,141 of 36,952 sample positions after excluding 47 decks. See the [north Congress study](docs/north-streets.md) for methods, sources and the remaining gaps in roads, sidewalks, trees, seating, lights and signs.
+
+The [Fourth to Fifth study](docs/fourth-streets.md) covers four outlines. The two with historical roof comparisons contribute 39,229 cells. The largest gap is 140.09 m at Frost, where an isolated ground-level observation sits among high returns. The two Colorado towers postdate the flight. All 126 ground checks on the five new street segments paired. Current finish, doorway and street furniture comparisons are still open.
 
 The [Fifth to Sixth review](docs/fifth-streets.md) covers four combined outlines and 56,799 historical roof cells. Each median difference is at most 0.13 m. The largest individual gap is 96.69 m at 505100. The street grade comparison has 183 samples across seven segments. These comparisons measure fit to the historical observations. Current storefronts and exact furniture positions still require confirmation.
 
@@ -2082,7 +2084,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |554722||COA|MAX|7.94|matched / pending|
 |554724||COA|MAX|4.55|matched / pending|
 |554729||COA|MAX|8.73|matched / pending|
-|554736||COA|MAX|107.49|matched / pending|
+|554736|405 Colorado|COA|MAX|107.49|matched / post-flight exterior study|
 |554750||COA|MAX|56.71|matched / pending|
 |554805||COA|MAX|3.95|matched / pending|
 |554812||COA|MAX|6.49|matched / pending|
@@ -2584,7 +2586,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |593681||COA|MAX|31.41|matched / pending|
 |593712||COA|MAX|12.69|matched / pending|
 |593734||COA|MAX|5.46|matched / pending|
-|593735|Frost Bank Tower|COA|CVU|157.28|matched / target|
+|593735|Frost Bank Tower and Fifth Street|COA|CVU|157.28|matched / 2017 roof fit|
 |593743||COA|MAX|5.99|matched / pending|
 |593767||COA|MAX|6.11|matched / pending|
 |593810||COA|MAX|3.93|matched / pending|
@@ -2680,7 +2682,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |610753||COA|MAX|2.69|matched / pending|
 |610756|University Christian Church|COA|MAX|36.95|matched / 2017 roof fit|
 |610779|Hyatt Regency Austin|COA|MAX|58.70|matched / pending|
-|610792||COA|MAX|40.25|matched / pending|
+|610792|408–422 Congress|COA|MAX|40.25|matched / 2017 roof fit|
 |610795||COA|MAX|4.05|matched / pending|
 |610800||COA|MAX|9.48|matched / pending|
 |610825||COA|MAX|6.75|matched / pending|
@@ -4149,7 +4151,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |osm-1120921408||OSM|OSM tag|216.00|matched / pending|
 |osm-1124723253||OSM|OSM tag|200.56|matched / pending|
 |osm-1195809570|Waterline|OSM|WL|312.42|matched / target|
-|osm-328631279||OSM|OSM tag|195.07|matched / pending|
+|osm-328631279|415 Colorado|OSM|OSM tag|195.07|matched / post-flight exterior study|
 |osm-55932516||OSM|OSM tag|156.36|matched / pending|
 |osm-55932534||OSM|OSM tag|205.74|matched / pending|
 

@@ -14,6 +14,10 @@ The playable build is published from the public repository on GitHub Pages. New 
 
 The [progress log](PROGRESS.md) records measured results. The [polish ledger](POLISH.md) lists observations requiring recheck. A passing headless suite does not supersede those release gates. The map register separates measured geometry, inferred features and unconfirmed details.
 
+## Fourth to Fifth, 0.2.9
+
+The two [Fourth Street blocks](docs/fourth-streets.md) have individual models and street fittings. Check the 400 block construction stage, the two post-flight Colorado towers, garage openings and roof outliers against current sources. Continue toward Third on both sides of Congress, including its protected crossings, west curb recesses and surface parking. Keep building, traffic, bicycle and pedestrian routes in the same grade system. No milestone claim until its full acceptance checks pass.
+
 ## Fifth to Sixth, 0.2.8
 
 The [two blocks on Congress](docs/fifth-streets.md) now have separate exterior models for each of the four combined rings. Check the current terrace furniture and garage openings in dated photos. Continue to Fourth on both sides of Congress. Check the existing Frost shaft, deck and roof arrival against the survey together.

@@ -2,6 +2,13 @@
 
 This ledger distinguishes measured checks from pending review. A green CI run only covers executable gates.
 
+## Fourth to Fifth, 0.2.9
+
+- The original Frost roof was unsupported and the alley was closed. The new east terrace, covered lane, arcade and old saves have independent movement and surface checks. Lighting, soffit beams and drains break up the initial plain passage.
+- Patched eight corner gaps, three raised service lips, bare ground by the western towers, a seam between the towers and a lamp that narrowed the walk. The Colorado and Brazos centerlines stay straight across the short loading insets. Identified two tree points on the new south carriageway and moved them to the adjacent walk. Retained the narrow 1.1 m section of West Fifth dictated by wall and curb.
+- A grade correction extended into the courthouse landing. Restricted it to the southern extension and repeated the landing rays. Updated the rooftop tests to sample the actual Frost mesh and terrace perimeter.
+- Replaced the first blocked review cameras, refined the repeated lobby displays, corrected surface markings, and separated crown lighting from the glass. Current [reference gaps](docs/fourth-streets.md) include large individual roof errors, the exact 408 lot condition and street work, new tower offsets and current fixture placement.
+
 ## Fifth to Sixth, 0.2.8
 
 - Fixed eight unpaved corner gaps, two lamp positions inside the western building, the south walk behind the lofts and bare ground in both alleys. A second pass found a small gap by the western rooftop venue and uncovered strips beneath the east projections. The corrected surfaces passed the independent sampling check.

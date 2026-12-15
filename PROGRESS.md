@@ -5,6 +5,14 @@ Public development starts with the verified South First build. The earlier commi
 
 The initial development snapshot passed 282 Node tests, eight local Chromium cases, lint, type checking, transfer and privacy checks. Accelerated command, keyboard and mouse, touch and gamepad runs held the city clear for 24 game hours. The device and current-city accuracy goals are still open.
 
+## Fourth to Fifth, version 0.2.9
+
+Separated [Frost and the older Fifth Street buildings](docs/fourth-east.md) and the [west shops and Colorado towers](docs/fourth-west.md). The through lane, three-bay arcade and terrace now use the same surveyed geometry for the exterior, visibility and gameplay. The previous roof center hung over the garage. Old saves preserve jump phase and move to the supported terrace. Ten legacy walker and driver examples that intersected a shifted wall now recover. Three unaffected saves in the arcade and under the deck retain their position.
+
+The [street study](docs/fourth-streets.md) includes 43 sign locations, 30 road lamps, 32 City trees, the 422 bench, waste bin, bicycle loops, the wayfinding panel and 15 West Fourth docks. All 126 new grade stations paired. Largest absolute residual fell from 0.240 to 0.085 m against the historical flight. Independent checks included sedan runs in both alleys, covering the garage passage from both directions. The field condition of the construction zone and exact furnishing positions remain open.
+
+After merge, 0.2.8 passed 408 Node tests, both route checks, all 12 Chromium cases and GitHub CI. Public desktop movement, phone map, save and resume, WebKit and Chromium offline restarts passed. Two Chromium installs reported a network change before a clean retry succeeded. The worker now retries only the interrupted group and keeps the previous release until all new bytes pass integrity checks. With parallel street capture, SwiftShader averaged 10.6 and 7.6 fps at Low and Medium over 45 frames at 466 × 262 and 614 × 345. Hardware results remain open.
+
 ## Fifth to Sixth, version 0.2.8
 
 Modeled the [Scarbrough and Colorado block](docs/fifth-west.md) and the [two Congress offices, lofts and garages](docs/fifth-east.md). The revised surface comparison includes 55 sites citywide. The tower edge at 515 Congress still has large local differences. Details of the [curbs, grade and street furnishings](docs/fifth-streets.md) include the estimated features.

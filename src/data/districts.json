@@ -6,9 +6,9 @@
   "ut":{"x":28.5,"z":7.8,"rise":21},
   "bullock":{"x":14,"z":7,"factor":0.67},
   "jail":{"x":-4,"z":-6,"rise":12.04},
-  "block185":{"x":19,"z":6},
-  "frost":{"x":26,"z":10,"offset":-47}
+  "block185":{"x":19,"z":6}
  },
+ "frost":{"east":28.48,"south":0,"deck":96.29,"radius":3.4,"door":[-11.4,961.3]},
  "sectors":[
   ["UT South",50,-1100,"Golf cart","Golf club","Pistol"],
   ["West Campus",-540,-1070,"Bike","Baseball bat","Crossbow"],

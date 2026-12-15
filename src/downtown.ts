@@ -1,3 +1,4 @@
+import { fourthWalk } from './fourthWalk'
 import { paving as fittedRoad } from './pavedEdges'
 import { northRoof, westGreenhouse } from './westYardPlan'
 import { fixture,placeFurniture,type Fixture } from './furniture'
@@ -6,9 +7,9 @@ import { serviceLanes } from './serviceLanes'
 import {northExterior} from './northExterior'
 import {northLamp} from './northLamp'
 import { avenueGrade } from './avenueGrade'
-import { crossPaint, crossSection, crossStreet,direction } from './northStreets'
+import { fourthPocket, crossPaint, crossSection, crossStreet,direction } from './northStreets'
 import { bakeryPlaza } from './bakeryPlaza'
-import { roadside,signsFor,signFinish } from './streetSigns'
+import { wayfinding,roadside,signsFor,signFinish } from './streetSigns'
 import { congressWalls } from './congressWalls'
 import { congressWalk,cornerBase } from './congressWalk'
 import { ninthExterior, ninthWest } from './ninthWest'
@@ -759,6 +760,7 @@ export class Downtown extends T.Group {
       congressWalls(b, shells)
       if(custom){
         if(near)fifthWalk(b.id,mat,lighting,this.ground)
+        if(near)fourthWalk(b.id,mat,lighting,this.ground)
         custom(b,mat,this.ground,near,rowFor.get(b)!,lighting)
         continue
       }
@@ -1053,11 +1055,11 @@ export class Downtown extends T.Group {
       const avenueStripes=mark&&congressBlock(r)
       // Track the painted carriageway only. No wheel bands in the
       // protected cycle lanes, curb parking or across stop lines.
-      const section = avenueStripes===500 ? {lanes:5,span:2.8}:crossing && crossing <= 8 ? crossSection(crossing, r) : undefined
+      const section = avenueStripes===500 ? {lanes:5,span:2.8}:avenueStripes===400 ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing === 12) ? crossSection(crossing, r) : undefined
       const lane = section ? section.span : avenueStripes ? 3.2 : 3.4
       const offset = section && section.lanes % 2 ? 0.5 : 0
       const shoulder = section ? section.lanes * lane * 0.5 : w
-      const traffic = mark && !r.foot && !customPaint && w >= 7 && r.bridge == null
+      const traffic = mark && !r.foot && !customPaint && (w >= 7 || crossing===12) && r.bridge == null
       if(avenueStripes)avenuePaint(r,extra,this.ground,stripeStart,to)
       const join = cut(r, i)
       const patch = bevel(r, i)
@@ -1101,7 +1103,7 @@ export class Downtown extends T.Group {
           else if (r.foot) batch.vertex(...p, color, along, side, byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
           else if (traffic && batch === paving && left >= -shoulder && right <= shoulder) {
             const fade = Math.max(0, Math.min(1, (along - stripeStart) / 5, (to - along) / 5))
-            batch.vertex(...p, color, laneTag + side / lane + offset, fade)
+            batch.vertex(...p, color, laneTag + side / lane + (crossing===12 ? .5*fourthPocket(r,along) : offset), fade)
           } else batch.vertex(...p, color, p[0] / 6, p[2] / 6)
         }
         batch.idx.push(j, j + 1, j + 2, j, j + 2, j + 3)
@@ -1234,8 +1236,10 @@ export class Downtown extends T.Group {
     if (parking.pos.length)g.add(this.paving.track(parking.mesh(asphalt)))
     for(const [x,z] of c.trees)treeGrate(walk,x,z,this.ground,this.world)
     if (walk.pos.length) g.add(this.paving.track(walk.mesh(concrete)))
-    if(c.signs.length){
+    const hasGuide = c.buildings.some(b=>b.id==='610792')
+    if(c.signs.length||hasGuide){
       const faces=new Batch()
+      if(hasGuide)wayfinding(extra,faces,this.ground)
       for(const row of c.signs)roadside(row,extra,faces,this.ground)
       g.add(faces.mesh(signFinish()))
     }

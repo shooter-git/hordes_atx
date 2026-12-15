@@ -1,3 +1,5 @@
+import { isFourthWest, fourthWestPlates } from './fourthWestPlan'
+import { isFourthEast, fourthEastPlates } from './fourthEastPlan'
 import { isFifthWest, fifthWestPlates } from './fifthWestPlan'
 import { isFifthEast, fifthEastPlates } from './fifthEastPlan'
 import { driskillId, driskillPlates } from './driskillPlan'
@@ -19,6 +21,8 @@ import type { Building, Point } from './world'
 // sight-line mesh. These roofs are absolute heights above the lake.
 export function northPlan(id: string) {
   if (id === driskillId) return driskillPlates
+  if (isFourthWest(id)) return fourthWestPlates
+  if (isFourthEast(id)) return fourthEastPlates
   if (isFifthWest(id)) return fifthWestPlates
   if (isFifthEast(id)) return fifthEastPlates
   if (isHenry(id)) return henryPlates

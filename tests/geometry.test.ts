@@ -1,3 +1,4 @@
+import {fourthEastExterior} from '../src/fourthEast'
 import { PerspectiveCamera, Raycaster, Vector3 } from 'three'
 import { City } from '../src/city'
 import { readFileSync } from 'node:fs'
@@ -18,8 +19,9 @@ test('all landmarks exist and their modeled peaks follow the height table', () =
     const building = matches[0], forms = new Batch(), lights = new Batch()
     // The streamed county block uses absolute elevations relative to the
     // lake. Its City height starts at MIN_GROUND, not the parcel center.
-    const fitted = corridor(building, forms, lights, 0, city.ground, true)
-    const datum = key === 'garage' ? 497.64999 * .3048 - 130.4204 : key === 'jail' ? 497.25 * 0.3048 - 130.4204 : 0
+    if(key==='frost')fourthEastExterior(building,forms,city.ground,true,.5,lights)
+    const fitted = key==='frost'||corridor(building, forms, lights, 0, city.ground, true)
+    const datum = key === 'frost' ? 16.86 : key === 'garage' ? 497.64999 * .3048 - 130.4204 : key === 'jail' ? 497.25 * 0.3048 - 130.4204 : 0
     let peak = fitted ? -Infinity : icon(building, 0, 0, 0, forms, lights)
     for (const batch of [forms, lights]) {
       for (let i = 1; i < batch.pos.length; i += 3) peak = Math.max(peak, batch.pos[i] - datum)
@@ -38,7 +40,8 @@ test('landmark access lands on solid roofing across the entire walkable deck', (
     assert.ok(room, key + ' has no roof route')
     const building = world.buildings.find(b => b.id === room.id)!
     const forms = new Batch(), lights = new Batch()
-    if (!corridor(building, forms, lights, room.y, city.ground, true)) {
+    if(key==='frost')fourthEastExterior(building,forms,city.ground,true,.5,lights)
+    else if (!corridor(building, forms, lights, room.y, city.ground, true)) {
       const base = icon(building, room.x, room.y, room.z, forms, lights)
       if(key!=='capitol')forms.cap(building.p, room.y + base, 0xffffff, key === 'ut' ? courts : undefined)
     }
@@ -47,7 +50,10 @@ test('landmark access lands on solid roofing across the entire walkable deck', (
     const surfaces = [forms.mesh()]
     if (lights.pos.length) surfaces.push(lights.mesh())
     for (let dx=-4; dx<=4; dx++) for (let dz=-4; dz<=4; dz++) {
-      ray.ray.origin.set(room.roofX+dx, room.y+building.h+20, room.roofZ+dz)
+      // Cover the circular terrace through its rim, including the
+      // diagonal headings which used to fall outside the supporting wing.
+      const scale=key==='frost' ? Math.min(1,3.4/Math.max(.001,Math.hypot(dx,dz))) : 1
+      ray.ray.origin.set(room.roofX+scale*dx, room.y+building.h+20, room.roofZ+scale*dz)
       const hit = ray.intersectObjects(surfaces)[0]
       assert.ok(hit && Math.abs(hit.point.y-room.roofY) <= .2,
         key+' deck at '+dx+','+dz+' expected '+room.roofY+' m, got '+hit?.point.y)

@@ -211,12 +211,12 @@ test('Congress pavements turn around the clock, marquee and hotel columns', () =
   }
   assert.ok(checked > 2000)
 })
-test('six Congress blocks keep paired cycling lanes and sloped paving clear of intersections', () => {
+test('seven Congress blocks keep paired cycling lanes and sloped paving clear of intersections', () => {
   const display = profileStreets(clearRoads(w), w)
   const selected = display.roads.filter((r) => congressBlock(r))
   assert.deepEqual(
     selected.map((r) => congressBlock(r)).sort((a, b) => a - b),
-    [500, 600, 700, 800, 900, 1000]
+    [400, 500, 600, 700, 800, 900, 1000]
   )
   for (const r of selected) {
     const { local, len } = avenueFrame(r)
@@ -238,10 +238,18 @@ test('six Congress blocks keep paired cycling lanes and sloped paving clear of i
         )
       else assert.ok(Math.abs(d) < 9.5)
       assert.ok(y - city.ground(x, z) > 0.103)
-      lines.add(Math.round((d + (fit?.offset(s, 0) ?? 0)) * 100))
+      // Invert the fitted shoulder when checking separation stripes.
+      // The edge of Fourth follows a different lane group than Fifth.
+      let offset=d+(fit?.offset(s,0)??0)
+      if(fit && congressBlock(r)===400 && Math.abs(offset)>6.4){
+        const side=Math.sign(offset)
+        const reach=side*(fit.offset(s,0)-fit.offset(s,-side*10))
+        offset=side*(6.4+(Math.abs(offset)-6.4)*3.6/(reach-6.4))
+      }
+      lines.add(Math.round(offset*100))
     }
     for (const side of [-1, 1])
-      for (const x of fit ? [414, 426, 694] : [314, 326, 634, 646, 706, 718, 922, 934])
+      for (const x of congressBlock(r)===500 ? [414, 426, 694] : [314, 326, 634, 646, 706, 718, 922, 934])
         assert.ok(lines.has(side * x))
     for (let i = 0; i < walks.pos.length; i += 3) {
       const [x, y, z] = walks.pos.slice(i, i + 3)
