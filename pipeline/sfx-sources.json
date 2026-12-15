@@ -925,18 +925,21 @@
     "start": 0,
     "duration": 62
    }
-  ]
+  ],
+  "streamed": true
  },
  "ambience-day": {
   "loop": true,
-  "crossfade": 2,
+  "crossfade": 3,
   "rms": -24,
+  "filter": "highpass=f=60,lowpass=f=900,acompressor=threshold=-30dB:ratio=3:attack=200:release=1500",
   "variants": [
    {
     "file": "x/bsb-0625.ogg",
-    "start": 20,
-    "duration": 62
+    "start": 47,
+    "duration": 43
    }
-  ]
+  ],
+  "streamed": true
  }
 }

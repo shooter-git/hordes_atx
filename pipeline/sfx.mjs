@@ -6,6 +6,7 @@
 // Loops are made seamless with an equal-power crossfade of their tail into their head.
 //   node pipeline/sfx.mjs            build every key
 //   node pipeline/sfx.mjs step pump  build only these keys
+// A key's optional `filter` is an FFmpeg audio filter chain applied on decode.
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -16,10 +17,12 @@ const sources = JSON.parse(readFileSync('pipeline/sfx-sources.json', 'utf8'))
 const only = process.argv.slice(2)
 const db = (v) => 10 ** (v / 20)
 
-function decode(file, start = 0, duration) {
+function decode(file, start = 0, duration, filter) {
   const args = ['-v', 'error', '-ss', String(start)]
   if (duration) args.push('-t', String(duration))
-  args.push('-i', file, '-ac', '1', '-ar', String(rate), '-f', 'f32le', 'pipe:1')
+  args.push('-i', file)
+  if (filter) args.push('-af', filter)
+  args.push('-ac', '1', '-ar', String(rate), '-f', 'f32le', 'pipe:1')
   const r = spawnSync('ffmpeg', args, { maxBuffer: 1 << 30 })
   if (r.status !== 0) throw Error(file + ': ' + r.stderr.toString())
   const b = r.stdout
@@ -93,6 +96,29 @@ function limit(a, drive, recover = 0.06) {
   return o
 }
 
+// Lossy encoders smear the first and last milliseconds of a file, and a
+// streamed loop replays those edges each time round. Rotate the loop so the
+// join lands at its quietest 50 ms, then fade 4 ms either side of it.
+function quietSeam(a) {
+  const w = Math.round(0.05 * rate)
+  let best = 0,
+    least = Infinity,
+    sum = 0
+  for (let i = 0; i < a.length; i++) {
+    sum += a[i] * a[i] - (i >= w ? a[i - w] * a[i - w] : 0)
+    if (i >= w && sum < least) ((least = sum), (best = i - (w >> 1)))
+  }
+  const o = new Float32Array(a.length)
+  o.set(a.subarray(best))
+  o.set(a.subarray(0, best), a.length - best)
+  const f = Math.round(0.004 * rate)
+  for (let i = 0; i < f; i++) {
+    o[i] *= i / f
+    o[o.length - 1 - i] *= i / f
+  }
+  return o
+}
+
 function normalize(a, { loop, peak = -1, rms = -20 }) {
   let p = 0,
     sum = 0
@@ -117,8 +143,10 @@ for (const [key, spec] of Object.entries(sources)) {
   for (const f of readdirSync(out))
     if (f.startsWith(key + '-') || f.startsWith(key + '.')) rmSync(join(out, f))
   variants.forEach((v, i) => {
-    let a = decode(join('raw/sfx', v.file), v.start, v.duration)
+    let a = decode(join('raw/sfx', v.file), v.start, v.duration, spec.filter)
     if (spec.loop) a = seamless(a, spec.crossfade)
+    // Only streamed beds need it: decoded loops repeat sample-accurately.
+    if (spec.streamed) a = quietSeam(a)
     else a = fade(trim(a, db(spec.threshold ?? -48)), spec.fade)
     a = normalize(limit(a, spec.drive, spec.recover), { loop: spec.loop, peak: spec.peak, rms: spec.rms })
     if (v.gain) for (let j = 0; j < a.length; j++) a[j] *= db(v.gain)

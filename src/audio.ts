@@ -453,7 +453,7 @@ export class Sound {
   // Crossfade over dawn and dusk; walls take most of the street away.
   const night=h<5?1:h<7?(7-h)/2:h<18.5?0:h<20.5?(h-18.5)/2:1
   const inside=p.inside?.3:1
-  this.ambience.day?.gain.gain.setTargetAtTime(.32*(1-night)*inside,t,.6)
+  this.ambience.day?.gain.gain.setTargetAtTime(.14*(1-night)*inside,t,.6)
   this.ambience.night?.gain.gain.setTargetAtTime(.17*night*inside,t,.6)
  }
  update(sim:Simulation,p:Player,events:Sfx[]){

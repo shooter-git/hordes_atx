@@ -15,7 +15,7 @@ music bus  ──┼─ master (mute and pause) ─ safety limiter ─ speakers
 - Each event plays one clip through a 3D panner and a distance and occlusion low-pass filter. Each key has several versions, used in rotation, with ±3% pitch variation.
 - More than 28 clips at once drops the quietest new events. Gunshots, blasts and the player's own sounds always play.
 - Vehicle engines, the bicycle and a held chainsaw are looping clips. Their pitch follows speed, and they fade out when their events stop.
-- Ambience beds stream through media elements, so they are never fully decoded in memory. They drop when you are indoors. The night bed (insects) fades in at dusk, 18:30–20:30, and out at dawn, 05:00–07:00. The city is abandoned, so the day bed is wind only (BigSoundBank 0625, "Strong Wind in a Village"), checked for traffic rumble, voices and insect tones. Any replacement must carry none of those.
+- Ambience beds stream through media elements, so they are never fully decoded in memory. They drop when you are indoors. The night bed (insects) fades in at dusk, 18:30–20:30, and out at dawn, 05:00–07:00. The city is abandoned, so the day bed is low, steady wind only (the calmest 40 s of BigSoundBank 0625, "Strong Wind in a Village", low-passed at 900 Hz and gently compressed), checked for traffic rumble, voices and insect tones. Any replacement must carry none of those.
 - Every zombie growls on a timer wherever it is. Only growls within 30 m are heard, or 13.5 m when a wall or building is in between, and at most one starts every 0.8 s.
 - Explosions layer a close bang, a slowed shotgun blast for the body, a far explosion for the tail, then debris and glass, so most of the energy sits above 100 Hz where small speakers can play it.
 - Menus tick when focus moves by mouse, keyboard or gamepad. A choice clicks a magazine home, Back drops it, and New game or Load racks the shotgun. Menu sounds bypass the pause mute but follow the Sound switch and Effects volume. Their clips are downloaded when the page opens and decoded first, so the first click is heard.
@@ -38,6 +38,8 @@ To rebuild:
 
 - `loop` makes a seamless loop with an equal-power crossfade.
 - `drive` and `recover` push gunshots and blasts into a look-ahead limiter, so their body is as loud as the crack.
+- `filter` runs an FFmpeg audio filter chain on decode. The day wind uses it to cut everything above 900 Hz and even out the gusts.
+- `streamed` marks a bed that plays through a media element. Its loop join is moved to the quietest 50 ms and faded over 4 ms, because lossy encoders smear a file's edges and a streamed loop replays them on every pass.
 - `threshold` sets how far below the peak silence is trimmed.
 - `peak` and `rms` set the normalization targets.
 
