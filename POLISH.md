@@ -2,6 +2,12 @@
 
 This ledger distinguishes measured checks from pending review. A green CI run only covers executable gates.
 
+## Fifth to Eleventh
+
+- Closed the missing roof samples at the cathedral return and the join on the Ninth Street garage. Kept six missing intersection approaches in the signal inventory when applying the new curb profiles.
+- Check [directional differences](docs/upper-streets.md), especially East Eighth to Tenth, against current photographs. Do not close open passages to improve agreement with an overhead outline.
+- Verify lamp spacing, shelter offsets and the adjusted dock positions. Inspect the Lavaca crossing where the survey has a break under the skybridge. Keep present-day planting, curb signs and materials open for review.
+
 ## Signals and street lighting
 
 - The solid red signal lenses now alternate with unlit red glass. An early build rendered bright orange under filmic tone mapping. Lowered the emissive intensity and removed most of the green. Verified both phases in daylight and at night, with the same phase restored after loading. Check long play on a physical phone and the stationary background cache during a real campaign.

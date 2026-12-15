@@ -14,6 +14,10 @@ The playable build is published from the public repository on GitHub Pages. New 
 
 The [progress log](PROGRESS.md) records measured results. The [polish ledger](POLISH.md) lists observations requiring recheck. A passing headless suite does not supersede those release gates. The map register separates measured geometry, inferred features and unconfirmed details.
 
+## Fifth to Eleventh, 0.2.14
+
+Check both directions along [41 streets](docs/upper-streets.md), compare both layers on all eight bearings and review close views in the browser. Keep current photography, equipment and street furniture verification open. Continue west to Guadalupe and east to Trinity. Check each new grade against adjacent roads and preserve existing access.
+
 ## Signal behavior in 0.2.13
 
 Use the saved simulation tick for each red flash and the continuous clock for a grid failure after the first day. Keep visibility from the sky and the player headlamp independent. Check pre-outage and post-outage frames on both phone and desktop, including a save reload. Continue directional wall and pavement checks through Eleventh.

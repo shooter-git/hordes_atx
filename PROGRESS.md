@@ -1,5 +1,11 @@
 # Development log
 
+## Fifth to Eleventh, 0.2.14
+
+The [twelve-block study](docs/upper-streets.md) extends the street and building review along Lavaca, Colorado, Brazos and San Jacinto. It covers 33 City outlines including 26 new exteriors. The new profiles and earlier sections share 41 roads. A ground fit reduced the largest West Tenth centerline difference from 0.535 m to 0.103 m. Road and sidewalk surfaces, signals, transit, tree sites, elevation corrections and lighting have been rebuilt together.
+
+Lint, type checking, 583 unit tests, stair contact, doorway routes, production build, size and privacy checks passed. The initial payload measures 38,093,306 raw bytes and 23,334,962 gzip bytes. The camera plan includes the two ends of every street and 41 close views. See [capture script](bench/upper.mjs).
+
 ## Scope and publication
 Public development starts with the verified South First build. The earlier commit IDs below identify local research checkpoints. Raw survey downloads, local captures, comparison photographs and working files remain outside the public repository. Git LFS holds the runtime art. GitHub Pages serves the compiled game. No Google imagery or geometry was used.
 
