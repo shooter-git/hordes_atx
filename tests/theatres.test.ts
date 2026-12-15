@@ -5,8 +5,8 @@ import { readFileSync } from 'node:fs'
 import { City, within } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
 import { corridor, corridorDetail } from '../src/corridor'
-import { Batch, lit } from '../src/mesh'
-import { signLamps, rects } from '../src/signArt'
+import { Batch } from '../src/mesh'
+import { signLamps, rects, cityLamps } from '../src/signArt'
 import { createSim, vehicles } from '../src/sim'
 import { profileStreets } from '../src/streetProfiles'
 import { groundLots, onFront, takeoutWalls } from '../src/theatrePlan'
@@ -117,8 +117,8 @@ test('both sides of the Congress signs share one lamp draw with valid mip gutter
         assert.ok(light.uv[i + 1] > 0 && light.uv[i + 1] < 1)
       }
     const night = { value: 0 }
-    assert.notEqual(signLamps(light, night), lit)
-    assert.equal(signLamps(meshes(id, false).light, night), lit)
+    assert.notEqual(signLamps(light, night), cityLamps)
+    assert.equal(signLamps(meshes(id, false).light, night), cityLamps)
   }
 })
 test('old porch saves restore walkers and occupied vehicles to free ground once', async () => {

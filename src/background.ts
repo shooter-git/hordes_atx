@@ -1,3 +1,4 @@
+import { gridPower, redLight } from './gridPower'
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 
@@ -77,6 +78,8 @@ export class Background {
       size.y,
       Math.floor(hour * 60 + 1e-7),
       revision,
+      redLight.value,
+      gridPower.value,
     ].join(',')
     if (this.last !== key) {
       this.last = key

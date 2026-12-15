@@ -1,4 +1,5 @@
 import { busLane } from './sideStreets'
+import { gridPower } from './gridPower'
 import {sidePaving,sideWalks} from './sidePaving'
 import {cedarGround} from './lavacaMidPlan'
 import {cedarTerrain,refineCedar} from './lavacaMid'
@@ -128,6 +129,7 @@ const detailPaint = shopPaint(night)
 const distant = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
 distant.onBeforeCompile = (shader) => {
   shader.uniforms.night = night
+  shader.uniforms.gridPower = gridPower
   shader.vertexShader =
     'varying vec3 streetPos;varying float wallFace;\n' +
     shader.vertexShader.replace(
@@ -135,7 +137,7 @@ distant.onBeforeCompile = (shader) => {
       '#include <begin_vertex>\nstreetPos=(modelMatrix*vec4(position,1.)).xyz;wallFace=1.-abs(normal.y);'
     )
   shader.fragmentShader =
-    'varying vec3 streetPos;varying float wallFace;uniform float night;\n' +
+    'varying vec3 streetPos;varying float wallFace;uniform float night,gridPower;\n' +
     shader.fragmentShader.replace(
       '#include <color_fragment>',
       `#include <color_fragment>
@@ -146,13 +148,14 @@ distant.onBeforeCompile = (shader) => {
     float panel=fract(sin(dot(floor(grid),vec2(32.1,73.7)))*1189.3);
     float fade=1.-smoothstep(.52,1.66,fwidth(grid.y));
     diffuseColor.rgb*=.84-.41*windowMask*fade;
-    totalEmissiveRadiance+=fade*windowMask*step(.85,panel)*night*vec3(.47,.30,.12);`
+    totalEmissiveRadiance+=fade*windowMask*step(.85,panel)*night*gridPower*vec3(.47,.30,.12);`
     )
 }
 const rowFor = new WeakMap<Building, number>()
 const facade = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
 facade.onBeforeCompile = (s) => {
   s.uniforms.uNight = night
+  s.uniforms.gridPower = gridPower
   s.uniforms.skyline = horizon
   s.vertexShader =
     'attribute vec2 parcel; varying vec2 wall; varying vec3 wp, wallNormal; flat varying float seed, probeV;\n' +
@@ -161,7 +164,7 @@ facade.onBeforeCompile = (s) => {
       '#include <begin_vertex>\nwall=uv; wp=position; wallNormal=normal; seed=parcel.x;probeV=parcel.y;'
     )
   s.fragmentShader =
-    'uniform float uNight;uniform sampler2D skyline;varying vec2 wall;varying vec3 wp, wallNormal; flat varying float seed, probeV;\n' +
+    'uniform float uNight,gridPower;uniform sampler2D skyline;varying vec2 wall;varying vec3 wp, wallNormal; flat varying float seed, probeV;\n' +
     s.fragmentShader
       .replace(
         '#include <color_fragment>',
@@ -259,8 +262,8 @@ facade.onBeforeCompile = (s) => {
         '#include <emissivemap_fragment>',
         `
  #include <emissivemap_fragment>
- if(style==14.)totalEmissiveRadiance+=uNight*(1.-mask)*vec3(.69,.34,.095)*(.47+.53*cell.y);
- totalEmissiveRadiance+=mask*(uNight*step(.79,r)*vec3(1.,.61,.23)*.8+reflected*.085);
+ if(style==14.)totalEmissiveRadiance+=uNight*gridPower*(1.-mask)*vec3(.69,.34,.095)*(.47+.53*cell.y);
+ totalEmissiveRadiance+=mask*(uNight*gridPower*step(.79,r)*vec3(1.,.61,.23)*.8+reflected*.085);
  `
       )
 }

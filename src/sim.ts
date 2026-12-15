@@ -1,3 +1,4 @@
+import { openingHour, simulationHz } from './gridPower'
 import {atTrailBridge, recoverTrail, spanHeight, trailBarrier} from './butlerPlan'
 import {austonian} from './secondWestPlan'
 import {frostId} from './fourthEastPlan'
@@ -38,7 +39,7 @@ export function lobbyY(room:Access,z:number){
  const t=clamp((room.z-room.d*.1-z)/(room.d*.4-1),0,1)
  return room.y+1.8*(room.name==='garage'?t:Math.floor(t*10+.00001)/10)
 }
-const dt=1/60
+const dt=1/simulationHz
 const item=(name:string):Item=>({name,ammo:weapons[name].mag,reserve:weapons[name].reload?weapons[name].mag*8:0})
 const body=(id:string,{x,y,z}:Pos,yaw=0):Body=>({id,x,y,z,yaw,hp:100,inside:'',roof:'',speed:0})
 const at=({x,y,z}:Pos):Pos=>({x,y,z})
@@ -76,7 +77,7 @@ export class Simulation extends City{
   super(world)
   this.addAccess()
   for(const a of this.access)this.rooms.set(a.id,a)
-  const s:State={gas:[],players:{},sectors:[],zombies:[],vehicles:[],pickups:[],streak:0,won:false,tick:0,hours:10,secondsPerHour:1800,remaining:0,infiltration:true,waves:config.horde.initialWaves,nextWave:11.25,seed:12778,serial:0}
+  const s:State={gas:[],players:{},sectors:[],zombies:[],vehicles:[],pickups:[],streak:0,won:false,tick:0,hours:openingHour,secondsPerHour:1800,remaining:0,infiltration:true,waves:config.horde.initialWaves,nextWave:11.25,seed:12778,serial:0}
   this.state=s
   const {x,z,road}=config.start
   const start=this.road(x,z,road)

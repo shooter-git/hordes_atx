@@ -228,7 +228,7 @@ const ready = Promise.all([
             screen = 'inspect'
             $('home').hidden = $('overlay').hidden = $('hud').hidden = true
             view.city.hideWorks = hideWorks
-            view.view(x, y, z, yaw, pitch, hour, fov)
+            view.view(x, y, z, yaw, pitch, hour, fov, sim.state.tick)
           },
           skyline: async () => {
             const status = await view.city.outskirts.settle(view.camera, cfg.quality)

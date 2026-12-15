@@ -1,3 +1,4 @@
+import { gridPower, setGridTime } from './gridPower'
 import { StreetShadow } from './streetShadow'
 import { phoneScale, pixelRatio } from './resolution'
 import { streetOcclusion } from './occlusion'
@@ -192,13 +193,14 @@ export class GameView {
     if (this.bloom) this.bloom.enabled = q === 3
     this.composer?.setSize(w, h, false)
   }
-  light(hour: number, inside = false) {
+  light(hour: number, inside = false, tick = 0) {
+    setGridTime(hour, tick)
     const dir = sunlight(hour % 24),
       pos = this.camera.position,
       day = clamp((dir.y + 0.18) * 5.6, 0),
       hot = clamp(1 - Math.abs(dir.y) * 2.65, 0)
     night.value = 1 - day
-    this.horde.light(inside ? 0 : night.value, lampAtlas.value)
+    this.horde.light(inside ? 0 : night.value * gridPower.value, lampAtlas.value)
     groundLight(hour)
     squareSun.value.copy(dir)
     this.city.clock?.setTime(hour)
@@ -214,7 +216,7 @@ export class GameView {
     sky.mieCoefficient.value = 0.004
     sky.cloudScale.value = mobile ? 0.00054 : 0.0002
     sky.cloudCoverage.value = mobile ? 0.51 : this.quality === 0 ? 0 : 0.38
-    this.city.dome.intensity = night.value * 9400
+    this.city.dome.intensity = night.value * gridPower.value * 9400
     this.sun.color.copy(noon).lerp(warm, hot)
     this.sun.intensity = inside ? 0.8 : day * 3.42 + (1 - day) * 0.51
     // Blend to a cool moon above the horizon, never light from under terrain.
@@ -385,7 +387,7 @@ export class GameView {
     this.calls = r.info.render.calls
     this.triangles = r.info.render.triangles
   }
-  view(x: number, y: number, z: number, yaw: number, pitch: number, hour: number, fov = 65) {
+  view(x: number, y: number, z: number, yaw: number, pitch: number, hour: number, fov = 65, tick = 0) {
     if (cfg.quality !== this.quality) this.resize()
     this.camera.position.set(x, y, z)
     this.camera.rotation.set(pitch, -yaw, 0, 'YXZ')
@@ -400,7 +402,7 @@ export class GameView {
     this.interiors.show()
     this.city.visible = true
     this.city.stream(x, z, cfg.quality, true)
-    this.light(hour)
+    this.light(hour, false, tick)
     this.render()
   }
   draw(sim: Simulation, p: Player, dt: number, events: Sfx[], zoomStep: ZoomStep = 0) {
@@ -454,7 +456,7 @@ export class GameView {
     cam.fov = this.focus.fov
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
-    this.light(sim.state.hours, !!p.inside)
+    this.light(sim.state.hours, !!p.inside, sim.state.tick)
     const room = this.place(sim, p, dt)
     const visible = this.prepareScene()
     // Allocate detailed skins by their projected size on a dense phone.

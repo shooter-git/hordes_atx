@@ -1,3 +1,4 @@
+import { gridPower } from './gridPower'
 import { loadLightImage } from './lightImage'
 import { canopyLight } from './canopy'
 import * as T from 'three'
@@ -44,7 +45,7 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
   const land = !!road
   m.customProgramCacheKey = () => (land ? 'terrain-cover' : 'paved-road')
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { mapA: textures[0], mapB: textures[1], solarHour: time, lamps: lampAtlas })
+    Object.assign(s.uniforms, { mapA: textures[0], mapB: textures[1], solarHour: time, gridPower, lamps: lampAtlas })
     if (road)
       Object.assign(s.uniforms, {
         coverMap: { value: cover },
@@ -62,7 +63,7 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
   `
       )
     s.fragmentShader =
-      'varying vec2 vLightUV;varying float alt;uniform sampler2D mapA,mapB,lamps,coverMap;uniform float solarHour;\n' +
+      'varying vec2 vLightUV;varying float alt;uniform sampler2D mapA,mapB,lamps,coverMap;uniform float solarHour,gridPower;\n' +
       s.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
@@ -112,7 +113,7 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
    // diffuse sky and reflected wall light in the baked street canyons.
    vec3 shade=mix(vec3(.65,.74,.86),vec3(.27,.32,.4),darkness);
    outgoingLight*=mix(shade,vec3(1.15,1.05,.95),occlusion);
-   outgoingLight+=diffuseColor.rgb*vec3(1.2,.7,.28)*texture2D(lamps,vLightUV).r*darkness*smoothstep(0.,.015,bakeBorder);
+   outgoingLight+=diffuseColor.rgb*vec3(1.2,.7,.28)*gridPower*texture2D(lamps,vLightUV).r*darkness*smoothstep(0.,.015,bakeBorder);
    #include <opaque_fragment>
   `
       )
