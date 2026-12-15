@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Raycaster, Vector3 } from 'three'
+import { creekBridges, isCreekSpan } from '../src/creekSpans'
 import { City } from '../src/city'
 import { Batch } from '../src/mesh'
 import { riverBridge } from '../src/riverBridges'
@@ -83,6 +84,33 @@ async function crossing() {
   sim.state.infiltration = false
   return sim
 }
+function sprint(
+  sim: Awaited<ReturnType<typeof crossing>>,
+  name: string,
+  path: Point[],
+  y: number,
+  valid: (h: number) => boolean
+) {
+  const actor = sim.state.players.visitor
+  for (const points of [path, path.slice().reverse()]) {
+    const [[x, z]] = points
+    Object.assign(actor, { x, z, y: city.ground(x, z, y), vy: 0 })
+    for (let j = 1; j < points.length; j++) {
+      const [u, v] = points[j]
+      const distance = () => Math.hypot(actor.x - u, actor.z - v)
+      const limit = distance() * 10 + 4
+      for (let i = 0; distance() > 0.08; i++) {
+        const prev = actor.y
+        assert.ok(i < limit, [name, 'stuck', actor.x, actor.z, u, v].join())
+        sim.step({ visitor: { yaw: Math.atan2(u - actor.x, actor.z - v), sprint: true, forward: 1 } })
+        assert.ok(
+          valid(actor.y) && Math.abs(actor.y - prev) < 0.16,
+          [name, actor.x, actor.z, prev, actor.y].join()
+        )
+      }
+    }
+  }
+}
 for (const p of riverPlans) {
   const routes = trails.filter((t) => t.river === p.id)
   const walk = (p.width / 2 + p.half) * 0.5
@@ -106,30 +134,12 @@ for (const p of riverPlans) {
 
   test(p.id + ' keeps paths beneath the deck passable at a sprint in both directions', async () => {
     const sim = await crossing()
-    const actor = sim.state.players.visitor
     for (const { name, path, s, y } of routes) {
       const q = riverAt(p, s)
       const low = city.ground(q.x, q.z, y)
       assert.ok(Math.abs(low - y) < 0.32, [name, low, y].join())
       assert.ok(city.ground(q.x, q.z) - low > 3.5)
-      for (const points of [path, path.slice().reverse()]) {
-        const [[x, z]] = points
-        Object.assign(actor, { x, z, y: city.ground(x, z, y), vy: 0 })
-        for (let j = 1; j < points.length; j++) {
-          const [u, v] = points[j]
-          const distance = () => Math.hypot(actor.x - u, actor.z - v)
-          const limit = distance() * 10 + 4
-          for (let i = 0; distance() > 0.08; i++) {
-            const prev = actor.y
-            assert.ok(i < limit, [name, 'stuck', actor.x, actor.z, u, v].join())
-            sim.step({ visitor: { yaw: Math.atan2(u - actor.x, actor.z - v), sprint: true, forward: 1 } })
-            assert.ok(
-              actor.y > 0 && actor.y < 4 && Math.abs(actor.y - prev) < 0.16,
-              [name, actor.x, actor.z, prev, actor.y].join()
-            )
-          }
-        }
-      }
+      sprint(sim, name, path, y, (h) => h > 0 && h < 4)
     }
   })
 
@@ -260,5 +270,51 @@ test('West Cesar Chavez carries traffic through the north arch without climbing 
     }
     assert.equal(car.hp, hp)
     assert.ok(sign * riverLocal(p, car.x, car.z).d >= 13)
+  }
+})
+
+// USGS class 13 medians at City trail stations 15.6, 20.2, 13.1,
+// 15.3 and 21.5 m. The western half of 1536 lies outside the map.
+const creeks = [
+  [1428, 331.71, 1170.1, 11.24],
+  [1447, -998.02, 835.24, 12.89],
+  [1475, -1001.24, 739.48, 10.61],
+  [1531, -1427.82, 1209.68, 4.21],
+  [1536, -1037.99, -696.08, 16.71],
+] as const
+
+test('the five City trail bridges have measured decks, separate low ground and clear headroom', () => {
+  const g = new Batch()
+  creekBridges(g)
+  const mesh = g.mesh()
+  const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0))
+  for (const [index, x, z, high] of creeks) {
+    assert.ok(isCreekSpan(roads[index]))
+    const upper = city.ground(x, z)
+    const lower = city.ground(x, z, 1)
+    const label = [index, x, z, high, upper, lower].join()
+    assert.ok(Math.abs(upper - high) < 0.18, label)
+    assert.ok(Math.abs(city.ground(x, z, high) - upper) < 0.03, label)
+    assert.ok(upper - lower > 1.3, label)
+    ray.ray.origin.set(x, 30, z)
+    const hits = ray.intersectObject(mesh).map((hit) => hit.point.y)
+    assert.ok(
+      hits.some((h) => Math.abs(h - upper) < 0.08),
+      [label, ...hits].join()
+    )
+    assert.ok(
+      hits.every((h) => h < upper + 0.2 || h > upper + 1.9),
+      [label, ...hits].join()
+    )
+  }
+  mesh.geometry.dispose()
+})
+
+test('travel across every in-bounds creek span without falling through the deck', async () => {
+  const sim = await crossing()
+  for (const [index, , , high] of creeks) {
+    const path = roads[index].p
+    const route: Point[] = index === 1536 ? [[-1037.99, -696.08], ...path.slice(-2)] : path
+    sprint(sim, String(index), route, high, (h) => Math.abs(h - high) < 1.3)
   }
 })
