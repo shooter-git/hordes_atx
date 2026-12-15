@@ -1,0 +1,319 @@
+"""Generate the building index and facade worksheet from a game map."""
+
+import csv, hashlib, json
+from pathlib import Path
+import shapely as sh
+
+root = Path(__file__).resolve().parents[1]
+data = (root / "public/data/world.json").read_bytes()
+city = json.loads(data)
+digest = hashlib.sha256(data).hexdigest()
+# The plan check covers the building records and play boundary. Later
+# terrain-only improvements do not change the verified plan coordinates.
+plan = json.dumps([city["buildings"], city["boundary"]], separators=(",", ":"))
+checked = hashlib.sha256(plan.encode()).hexdigest() == "96393e438ec9104dd9b2b3d28872631e6f632b65e3cdf6578da7207b59c13bde"
+doc = root / "ACCURACY.md"
+separator = "<!-- building index -->"
+prefix, _, remaining = doc.read_text().partition(separator)
+suffix = remaining.partition("\n\n## ")[2]
+info = {
+    "capitol": (
+        "Texas State Capitol",
+        "pink granite",
+        "pink",
+        "dome and colonnade",
+        "lantern and statue",
+    ),
+    "ut": ("UT Main Building", "limestone", "cream", "central clock shaft", "belfry"),
+    "bullock": (
+        "Bullock Museum",
+        "stone",
+        "cream",
+        "circular atrium",
+        "patinated dome",
+    ),
+    "jail": (
+        "County Jail complex",
+        "masonry",
+        "sand",
+        "combined city footprint",
+        "unresolved",
+    ),
+    "garage": ("San Antonio Garage", "concrete", "grey", "open decks and solid west", "two sloped ramps and east stair"),
+    "waterline": (
+        "Waterline",
+        "glazed curtain wall",
+        "blue and copper",
+        "stacked terraces",
+        "penthouse",
+    ),
+    "block185": (
+        "Block 185",
+        "glazed curtain wall",
+        "blue",
+        "curved western sail",
+        "tapered crown",
+    ),
+    "frost": (
+        "Frost Bank Tower",
+        "glazed curtain wall",
+        "blue",
+        "tiered facets",
+        "illuminated crown",
+    ),
+    "independent": (
+        "The Independent",
+        "glass and concrete",
+        "blue and white",
+        "offset volumes",
+        "open crown",
+    ),
+    "austonian": ("The Austonian", "glass", "blue", "rounded shaft", "screened cap"),
+    "sixth": (
+        "Sixth and Guadalupe",
+        "glass",
+        "steel blue",
+        "podium and setbacks",
+        "screened plant",
+    ),
+}
+heights = {
+    "capitol": "SPB",
+    "ut": "UT",
+    "waterline": "WL",
+    "block185": "B185",
+    "frost": "CVU",
+    "independent": "TOW",
+    "austonian": "CVU",
+    "sixth": "CVU",
+}
+fallback = {
+    124107,
+    127981,
+    274850,
+    275120,
+    397458,
+    466858,
+    470244,
+    502231,
+    510490,
+    528250,
+    530093,
+    531841,
+    588891,
+    593897,
+    615189,
+    625713,
+    663109,
+    675961,
+    704817,
+    718081,
+    736574,
+}
+# The height column retains the source perimeter record. The rendered
+# roof sections, independent spire and construction exception are documented
+# in docs/setbacks.md. Floor counts describe the principal shaft.
+blocks = {
+    "190232": ("Spring and Fifth at Lamar", "glass, concrete and metal", "silver and blue", "point tower and low retail", "split penthouse", 42),
+    "505907": ("Waller Creek Boathouse", "wood, steel and glazing", "cedar and slate", "two levels on a slope", "swept canopy", 2),
+    "715185": ("Four Seasons Hotel Austin", "masonry and glazing", "warm ivory", "west block and low ballroom", "three hips", 10),
+    "504145": ("Former Statesman printing plant", "concrete, glazing and metal", "sand and gray", "west offices and east press hall", "three rises", 2),
+    "484112": ("Dobie Twenty21", "metal and glass", "smoke", "diagonal slab", "two plant levels", 27),
+    "505100": ("515 Congress", "steel and glazing", "black", "northwest shaft", "recessed plant", 26),
+    "505265": ("Ninth Street and Capitol Center", "masonry", "sand", "two blocks and low center", "setbacks", 17),
+    "466764": ("One American Center", "stone and bronze-framed glazing", "ivory and brown", "three stepped crowns", "barrel vaults and plant", 32),
+    "569077": ("Littlefield and hotel", "brick, limestone, metal and glass", "buff and silver", "rounded south corner, six stores and a north hotel", "balustrade and four service rooms", 33),
+    "570352": ("301 Congress", "granite and glass", "rose", "chamfered tower", "glass skylight", 22),
+    "588439": ("Hilton Austin", "concrete and glazing", "ivory and blue", "L-shaped tower", "recessed plant", 31),
+    "610779": ("Hyatt Regency Austin", "concrete and glass", "sand", "river wing and garage", "stepped", 16),
+    "653992": ("Ashton", "stone, metal and glazing", "brass and blue", "north slab", "penthouse", 36),
+    "655110": ("JW Marriott Austin", "limestone and metal", "rust", "east slab and north wing", "stepped", 34),
+    "655236": ("Four Seasons Residences", "masonry and glazing", "stone and blue", "north wing", "penthouse", 32),
+    "655370": ("823 Congress", "glazing and concrete", "ivory", "hooked office floors", "recessed plant", 15),
+    "655736": ("Austin Convention Center redevelopment", "steel and concrete", "rust and yellow", "fenced worksite", "three tower cranes", 0),
+    "697223": ("East Seventh office block", "masonry and glazing", "buff", "western shaft", "mech enclosure", 15),
+    "718540": ("Fairmont Austin", "glass and concrete", "blue", "north slab", "illuminated crest and spire", 37),
+    "718615": ("Mulva Hall construction", "concrete and glazing", "pale and blue", "estimated 2026 pour", "two tower cranes", 16),
+    "610756": ("University Christian Church", "shell and cream limestone", "buff and gray-green", "west doors into courtyard", "intersecting gables and four-sided belfry", 2),
+    "699919": ("University Catholic Center", "stone, plaster and metal", "buff and ivory", "recessed corner", "chapel ridge and cupola", 2),
+    "733229": ("Colorado Street office block", "concrete and glazing", "smoke and sand", "diagonal joint", "raised core", 19),
+    "734506": ("300 West Sixth", "metal and glazing", "bronze", "south slab", "curved vault", 23),
+}
+studies = {
+    "651841": ("Paramount and State theatres, 700 Congress", "brick, stucco and glazing", "oxide red and white", "five lots", "stepped and tiled"),
+    "677681": ("County Jail and Heman Marion Sweatt Courthouse", "masonry and limestone", "sand and cream", "three connected sections", "stepped fins"),
+    "484073": ("Home Slice Pizza", "painted storefront", "red", "canopy and counter", "flat"),
+    "507047": ("More Home Slice", "stucco", "cream", "corner awnings", "flat"),
+    "714471": ("Batts, Mezes and Benedict Halls", "pale masonry", "buff", "three connected halls", "red tile"),
+    "732528": ("Parlin, Calhoun and Rainey Halls", "pale masonry", "buff", "three connected halls", "red tile"),
+}
+road = [r for r in city["roads"] if not r.get("foot") and r.get("name")]
+index = sh.STRtree([sh.LineString(r["p"]) for r in road])
+play = sh.Polygon(city["boundary"])
+
+
+def tint(key):
+    h = 27
+    for c in key:
+        h = (h * 31 + ord(c)) & 0xFFFFFFFF
+    return h
+
+
+with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
+    f.write(prefix + separator + "\n\n")
+    f.write(f"Source map SHA-256 `{digest}`\n\n")
+    f.write(
+        "|Source ID|Landmark|Footprint|Height source|Metres|Plan / height|\n|---|---|---|---|---:|---|\n"
+    )
+    rows = csv.writer(sheet, lineterminator="\n")
+    rows.writerow(
+        [
+            "building_id",
+            "landmark",
+            "scope",
+            "height_m",
+            "facade_target",
+            "color_target",
+            "estimated_wall_floors",
+            "estimated_bays_per_edge",
+            "massing_target",
+            "roof_target",
+            "nearest_street_candidate",
+            "evidence",
+        ]
+    )
+    for b in sorted(city["buildings"], key=lambda b: b["id"]):
+        i, h, k = b["id"], b["h"], b.get("landmark", "")
+        source = "OSM" if i.startswith("osm-") else "COA"
+        origin = heights.get(
+            k,
+            "OSM tag"
+            if source == "OSM"
+            else "estimate"
+            if int(i.split("-")[0]) in fallback
+            else "MAX",
+        )
+        status = (
+            "pending / pending"
+            if not checked
+            else "matched / target"
+            if k in heights
+            else "matched / pending"
+        )
+        glass = h > 38 and k not in ("jail", "garage", "capitol", "ut", "bullock")
+        color = (
+            ["7996a4", "788486", "94a8ab", "4e6774"]
+            if glass
+            else ["c4b39e", "c3937c", "d3ccc1", "986358", "9b8271", "d3c49e", "aaaba3"]
+        )
+        name, material, tone, form, roof = info.get(
+            k,
+            (
+                "",
+                "glass" if glass else "masonry",
+                "#" + color[tint(i) % len(color)],
+                "extrusion",
+                "mechanical units" if h > 6 and tint(i) % 4 else "flat",
+            ),
+        )
+        if i == "125542":
+            name, material, tone, form, roof = ("Seaholm Residences", "glass and concrete",
+                "blue-gray", "residential slab and podium", "stepped cap")
+            origin = "CVU"
+            if checked:
+                status = "matched / target"
+        if i == "681625":
+            name, material, tone, form, roof = ("The Travis", "blue-gray glass", "blue-gray",
+                                               "narrow upper slab", "terrace")
+            origin = "CVU"
+            if checked:
+                status = "matched / target"
+        if i in ("507192", "470235"):
+            if i == "507192":
+                name, material, tone, form, roof = ("Westgate Tower", "brick and concrete",
+                    "light brown", "ten-bay shaft and corner recesses", "flat")
+                origin = "CVU"
+            else:
+                name, material, tone, form, roof = ("Union on 24th", "metal and glazing",
+                    "graphite", "H-shaped residential floors over base", "pool terrace")
+                origin = "elevations"
+            if checked:
+                status = "matched / target"
+        if i in ("271967", "463431", "490441"):
+            name, material, tone, form, roof = {
+                "271967": ("The Monarch", "glazing and concrete", "cream", "rounded residential slab", "recessed crown"),
+                "463431": ("300 Colorado", "curtain wall", "deep blue", "garage podium with terrace", "flat"),
+                "490441": ("Third + Shoal", "metal and glazing", "blue gray", "screened parking pedestal", "terrace"),
+            }[i]
+            origin = "CVU" if i == "490441" else "City table"
+            if checked:
+                status = "matched / target"
+        if i in studies:
+            name, material, tone, form, roof = studies[i]
+        if i in blocks:
+            name, material, tone, form, roof, _ = blocks[i]
+            if i == "655736":
+                origin = "MAX (former hall)"
+                status = "former ring / construction"
+            if i == "718615":
+                origin = "MAX (former garage)"
+                status = "former ring / estimated site"
+            if i in ("466764", "569077", "610756", "699919", "190232", "504145", "505907", "715185"):
+                status = "matched / 2017 roof fit"
+        f.write(f"|{i}|{name}|{source}|{origin}|{h:.2f}|{status}|\n")
+        geom = sh.Polygon(b["p"])
+        nearest = road[index.nearest(geom)]
+        floors = max(1, int(0.5 + h / (3.78 if glass else 3.5)))
+        if i == "568150":
+            floors = 6
+        if i == "681625":
+            floors = 50
+        if i == "125542":
+            floors = 30
+        if i == "507192":
+            floors = 26
+        if i == "470235":
+            floors = 29
+        if i in ("271967", "463431", "490441"):
+            floors = 32 if i == "463431" else 29
+        if i in studies:
+            floors = {"651841": 31, "677681": 15, "732528": 4, "714471": 4}.get(i, 1)
+        if i in blocks:
+            floors = blocks[i][-1]
+        bays = " ".join(
+            str(
+                max(
+                    1,
+                    int(0.5 + sh.LineString([a, b]).length /
+                        (3.18 if i == "271967" else 2.37 if i in ("463431", "490441") else 2.8 if i in ("507192", "470235") else 1.72 if glass else 3.1)),
+                )
+            )
+            for a, b in zip(b["p"], b["p"][1:] + b["p"][:1])
+        )
+        rows.writerow(
+            [
+                i,
+                name,
+                "play" if play.intersects(geom) else "backdrop",
+                h,
+                material,
+                tone,
+                floors,
+                "0 6 4 6" if i == "568150" else "" if i in ("655736", "718615") else "1 9 3 3" if i == "610756" else "7 7 8 6" if i == "699919" else bays,
+                form,
+                roof,
+                nearest["name"]
+                if sh.LineString(nearest["p"]).distance(geom) < 90
+                else "",
+                "October 2026 construction report" if i == "655736" else
+                "UT construction references and estimated December progress" if i == "718615" else
+                "USGS roof fit and owner photographs" if i in ("699919", "610756") else
+                "USGS roof fit and estimated facade" if i in blocks or i == "568150" else
+                "landmark approximation" if k or i in studies or i in ("125542", "681625", "507192", "470235", "271967", "463431", "490441") else "procedural estimate",
+            ]
+        )
+
+# Preserve the source discussion following the generated table.
+if suffix:
+    with doc.open("a") as f:
+        f.write("\n## " + suffix)

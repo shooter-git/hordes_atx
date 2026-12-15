@@ -1,0 +1,87 @@
+import * as T from 'three'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { Batch } from '../src/mesh'
+import { City } from '../src/city'
+import { clearRoads, inLane } from '../src/clearance'
+import { profileStreets } from '../src/streetProfiles'
+import { shopPaint, shops } from '../src/storefront'
+import { shopAtlas } from '../src/shopAtlas'
+import type { World } from '../src/world'
+
+const w: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
+const city = new City(w)
+const street = profileStreets(clearRoads(w), w)
+
+test('street interiors share a two-layer atlas and use the existing day/night clock', () => {
+  const night = { value: 0 },
+    m = shopPaint(night)
+  const shader = { ...T.ShaderLib.standard, uniforms: {} } as Parameters<typeof m.onBeforeCompile>[0]
+  m.onBeforeCompile(shader, {} as T.WebGLRenderer)
+  assert.equal(shader.uniforms.shopNight, night)
+  assert.match(shader.fragmentShader, /texture2D\(shopAtlas/)
+  assert.match(shader.vertexShader, /vShop=uv/)
+  const atlas = shopAtlas()
+  assert.equal(shader.uniforms.shopAtlas.value, atlas)
+  const { width, height, data } = atlas.image
+  assert.equal(width, 1024)
+  assert.equal(height, 576)
+  const pixels = data as Uint8Array
+  for (let scene = 0; scene < 8; scene++) {
+    const offset: number = (scene % 4) * 256 + Math.floor(scene / 4) * 96 * width
+    let solid = 0,
+      lights = 0
+    for (let y = 0; y < 96; y++)
+      for (let x = 0; x < 256; x++) {
+        const k: number = 4 * (offset + y * width + x)
+        assert.equal(pixels[k + 3], 255)
+        if (pixels[k] > 220) lights++
+        if (pixels[k + 3 + 192 * width * 4]) solid++
+      }
+    assert.ok(lights > 40 && solid > 200 && solid < 19000)
+  }
+  m.dispose()
+})
+
+test('district glazing covers dark frontage, keeps custom rows and stays in the decor batch', () => {
+  let triangles = 0,
+    entrances = 0
+  const seen = new Map<string, number[]>()
+  for (const b of w.buildings) {
+    const g = new Batch()
+    shops([b], city.ground, g, street)
+    triangles += g.idx.length / 3
+    if (['641304', '734425'].includes(b.id)) assert.equal(g.pos.length, 0)
+    const kinds: number[] = []
+    for (let j = 0; j < g.uv.length; j += 2) {
+      if (g.uv[j] >= -100) continue
+      const kind = Math.floor((g.uv[j] + 512) / 4)
+      assert.ok(kind >= 0 && kind <= 12)
+      if (kind === 9) {
+        const [x, y, z] = g.pos.slice(1.5 * j, 1.5 * j + 3)
+        assert.ok(!inLane(street, x, z))
+        assert.ok(Math.abs(y - city.ground(x, z) - 0.027) < 0.00001)
+        entrances++
+      }
+      kinds.push(kind)
+    }
+    if (kinds.length) seen.set(b.id, kinds)
+  }
+  for (const id of ['592649', '625411', '528308', '588021', '527469', '463431', '588686']) {
+    assert.ok(
+      seen.get(id)?.some((k) => k < 6),
+      id
+    )
+  }
+  assert.equal(seen.get('573761')?.filter((k) => k === 6 || k === 7).length, 60 * 4)
+  assert.equal(seen.get('677681')?.filter((k) => k === 8).length, 8 * 4)
+  for (const [id, kind, n] of [
+    ['484073', 10, 7],
+    ['507047', 11, 6],
+    ['507047', 12, 9],
+  ] as const)
+    assert.equal(seen.get(id)?.filter((k) => k === kind).length, n * 4)
+  assert.ok(entrances > 4000)
+  assert.ok(triangles < 750000)
+})

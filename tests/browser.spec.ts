@@ -1,0 +1,369 @@
+import { test as base, expect, type Page, type TestInfo } from '@playwright/test'
+import { readFileSync, writeFileSync } from 'node:fs'
+import type { Simulation } from '../src/sim'
+import baseline from './baselines/swiftshader-low.json' with { type: 'json' }
+import views from './views.json' with { type: 'json' }
+
+declare const atx: {
+  sim: Simulation
+  local: string
+  bind(id: string): void
+  play(): void
+  pause(): void
+  view(x: number, y: number, z: number, yaw: number, pitch: number, hour: number, fov?: number): void
+  skyline(): Promise<{visible:number; pending:number; wanted:number; failed:number; resident:number; triangles:number}>
+  projection(): {fov:number; hands:boolean; scale:number}
+  stats(): {calls: number, triangles: number, frames: number}
+}
+
+// Keep per-page error collection active through navigation, play and capture.
+const test = base.extend({
+  page: async ({page}, use) => {
+    const problems: string[] = []
+    page.on('pageerror', error => problems.push(error.message))
+    page.on('console', message => {
+      if (message.type() === 'error') problems.push(message.text())
+    })
+    await use(page)
+    expect(problems).toEqual([])
+  }
+})
+
+async function boot(page: Page, quality = 'Low', players = 1, profile = players === 2) {
+  await page.goto('/?debug=1&quality=' + quality + '&players=' + players + (profile ? '&profile=1' : ''))
+  await page.waitForFunction(() => typeof atx !== 'undefined' && atx.sim?.state.players.p1, undefined, {timeout: 60_000})
+  await expect(page.locator('#play')).toBeVisible()
+}
+
+async function frames(page: Page, count: number) {
+  await page.evaluate(async n => {
+    for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame)
+  }, count)
+}
+
+async function capture(page: Page, info: TestInfo, file: string) {
+  await page.screenshot({path: info.outputPath(file)})
+}
+
+async function checkProfile(page: Page) {
+  const [download] = await Promise.all([page.waitForEvent('download'),page.locator('#profile').click()])
+  expect(download.suggestedFilename()).toBe('hordes-performance.json')
+  const report = JSON.parse(readFileSync(await download.path(),'utf8'))
+  expect(Object.keys(report).some(k => k.startsWith('Low '))).toBe(true)
+}
+
+// Isolate the final encounter. The long command-only city run lives in sweep.mjs.
+async function finishEncounter(page: Page, mode: 'touch'|'pad'|'keyboard') {
+  const kills = await page.evaluate(() => {
+    const {sim, local} = atx
+    const p = sim.state.players[local]
+    sim.state.secondsPerHour = .04
+    sim.state.infiltration = false
+    sim.state.zombies = []
+    const last = sim.spawn({x:p.x+Math.sin(p.yaw)*4, y:p.y, z:p.z-Math.cos(p.yaw)*4})
+    Object.assign(last, {kind:'shambler', hp:1, climb:4})
+    return p.kills
+  })
+  if (mode === 'touch') await page.locator('#touch .fire').tap()
+  if (mode === 'pad') await page.evaluate(() => document.dispatchEvent(new Event('qa-fire')))
+  if (mode === 'keyboard') await page.keyboard.press('f')
+  await page.waitForFunction(() => atx.sim.state.won, undefined, {timeout: 30_000})
+  await expect(page.locator('#panel h2')).toHaveText('Austin is clear')
+  const final = await page.evaluate(() => {
+    const s = atx.sim.state
+    return {streak:s.streak, remaining:s.remaining, kills:s.players[atx.local].kills}
+  })
+  if (mode !== 'keyboard') await expect(page.locator('#profile')).toHaveCount(0)
+  expect(final).toEqual({streak:24, remaining:0, kills:kills+1})
+}
+
+test('deploy, route input and HUD by ID, inspect map, save and restore', async ({page}, info) => {
+  await boot(page, 'Low', 2)
+  await capture(page, info, 'title.png')
+  await page.locator('#menu #settings').click()
+  await expect(page.locator('#quality option')).toHaveText(['Low', 'Medium', 'High', 'Ultra'])
+  await expect(page.locator('#hour')).toHaveValue('2× · 30 min')
+  const resolution=page.locator('#adaptive')
+  await expect(resolution).toHaveValue('Adaptive')
+  await resolution.selectOption({index:1})
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('atx-prefs')!).adaptive)).toBe(false)
+  await resolution.selectOption({index:0})
+  await page.locator('#hour').selectOption({index: 2})
+  await page.locator('#back').click()
+  await page.locator('#menu #controls').click()
+  const forward = page.locator('[data-bind=forward]')
+  await forward.click()
+  await page.keyboard.press('i')
+  await expect(forward).toHaveText('I')
+  await page.locator('#back').click()
+  await page.locator('#menu #roles').click()
+  await page.locator('[data-role=clearer]').click()
+  await page.locator('#play').click()
+  const hud = page.locator('#hud')
+  await expect(hud).toBeVisible()
+  await expect(hud).toHaveAttribute('data-player', 'p1')
+  await page.evaluate(() => atx.bind('p2'))
+  await expect(hud).toHaveAttribute('data-player', 'p2')
+  const before = await page.evaluate(() => atx.sim.state.players)
+  expect(before.p2.role).toBe('clearer')
+  expect(await page.evaluate(() => atx.sim.state.secondsPerHour)).toBe(30)
+  await page.keyboard.down('i')
+  await page.waitForFunction(z => Math.abs(atx.sim.state.players.p2.z - z) > .25, before.p2.z)
+  await page.keyboard.up('i')
+  await expect.poll(() => page.evaluate(() => atx.sim.state.players.p1.z)).toBeCloseTo(before.p1.z, 3)
+  await capture(page, info, 'hud.png')
+  await page.keyboard.press('m')
+  await expect(page.locator('.atlas svg').first()).toBeVisible()
+  await expect(page.locator('.atlas .list button')).toHaveCount(await page.evaluate(() => atx.sim.state.sectors.length))
+  await capture(page, info, 'map.png')
+  await expect(page.locator('#atlas .zone')).toHaveCount(21)
+  const atlasWidth=()=>page.locator('#atlas').evaluate(el=>(el as SVGSVGElement).viewBox.baseVal.width)
+  const originalWidth=await atlasWidth()
+  await page.locator('#mapNear').click()
+  expect(await atlasWidth()).toBe(originalWidth/2)
+  await page.locator('.list button').last().focus()
+  await expect(page.locator('[data-zone="20"]')).toHaveClass(/focused/)
+  await expect(page.locator('#shown')).toContainText('21 / 21')
+  await page.locator('#mapFar').click()
+  expect(await atlasWidth()).toBe(originalWidth)
+  await page.keyboard.press('m')
+  await expect(page.locator('#overlay')).toBeHidden()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#save')).toBeVisible()
+  await checkProfile(page)
+  const pausedAt = await page.evaluate(() => atx.sim.state.hours)
+  await page.locator('#settings').click()
+  await page.locator('#hour').selectOption({label: '2× · 30 min'})
+  await page.locator('#back').click()
+  expect(await page.evaluate(() => atx.sim.state.hours)).toBe(pausedAt)
+  expect(await page.evaluate(() => atx.sim.state.secondsPerHour)).toBe(1800)
+  await page.locator('#save').click()
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('atx-save-1'))).toBeTruthy()
+  const snapshot = await page.evaluate(() => {
+    const original = Object.values(atx.sim.state.players).map(p => p.x)
+    for (const p of Object.values(atx.sim.state.players)) p.x += 9
+    return original
+  })
+  await page.locator('#load').click()
+  await expect.poll(() => page.evaluate(() => Object.values(atx.sim.state.players).map(p => p.x))).toEqual(snapshot)
+})
+
+test.describe('touch', () => {
+  test.use({viewport: {width: 844, height: 390}, hasTouch: true, isMobile: true})
+  test('deploy on phone and walk with virtual stick', async ({page}, info) => {
+    await boot(page)
+    await page.locator('#play').tap()
+    const stick = page.locator('#stick')
+    await expect(stick).toBeVisible()
+    await capture(page, info, 'phone.png')
+    const box = await stick.boundingBox()
+    if (!box) throw new Error('Missing virtual stick bounds')
+    const session = await page.context().newCDPSession(page)
+    const x = box.x + box.width / 2, y = box.y + box.height / 2
+    const z = await page.evaluate(() => atx.sim.state.players.p1.z)
+    await session.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]})
+    await session.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y: y - 40}]})
+    await page.waitForFunction(z => Math.abs(atx.sim.state.players.p1.z - z) > .2, z)
+    await session.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []})
+    await frames(page, 2)
+    await finishEncounter(page, 'touch')
+  })
+})
+
+test('gamepad polling accepts movement outside deadzone', async ({page}) => {
+  await page.addInitScript(() => {
+    const pad = {connected: true, id: 'QA controller', index: 0, mapping: 'standard',
+      buttons: Array.from({length: 18}, () => ({pressed: false, value: 0})), axes: [0, .03, 0, 0]}
+    Object.defineProperty(navigator, 'getGamepads', {value: () => [pad]})
+    document.addEventListener('qa-move', () => { pad.axes[1] = -1 })
+    document.addEventListener('qa-fire', () => { pad.axes[1] = 0; pad.buttons[7].pressed = true })
+  })
+  await boot(page)
+  await page.locator('#play').click()
+  await expect(page.locator('#hud')).toBeVisible()
+  const z = await page.evaluate(() => atx.sim.state.players.p1.z)
+  await frames(page, 4)
+  expect(await page.evaluate(() => atx.sim.state.players.p1.z)).toBeCloseTo(z, 3)
+  await page.evaluate(() => document.dispatchEvent(new Event('qa-move')))
+  await page.waitForFunction(z => Math.abs(atx.sim.state.players.p1.z - z) > .2, z)
+  await finishEncounter(page, 'pad')
+})
+
+test('keyboard can complete the final encounter', async ({page}) => {
+  await boot(page, 'Low', 1, true)
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#hud')).toBeVisible()
+  await frames(page, 2)
+  await finishEncounter(page, 'keyboard')
+  await checkProfile(page)
+  await page.locator('#panel #play').click()
+  await expect(page.locator('#hud')).toBeVisible()
+  await page.evaluate(() => { atx.sim.state.players[atx.local].hp = 0 })
+  await expect(page.locator('#panel h2')).toHaveText('Overrun')
+  await checkProfile(page)
+  await expect(page.locator('#panel h2')).toHaveText('Overrun')
+})
+
+for (const quality of ['Low', 'Medium']) {
+  test('frame timing at ' + quality, async ({page}, info) => {
+    const cpuRate = Number(process.env.ATX_CPU_RATE ?? 1)
+    if (cpuRate > 1) {
+      const session = await page.context().newCDPSession(page)
+      await session.send('Emulation.setCPUThrottlingRate', {rate: cpuRate})
+    }
+    // Match bench/traverse's six simulation ticks per browser frame.
+    // Slow software renderers must not advance the horde to the result
+    // screen mid-sample. performance.now() and the RAF cadence stay real.
+    await page.addInitScript(() => {
+      const raf = window.requestAnimationFrame.bind(window)
+      let clock = 0, last = -1
+      window.requestAnimationFrame = callback => raf(timestamp => {
+        const hud = document.getElementById('hud')
+        if (!hud || hud.hidden) {
+          clock = 0
+          return callback(timestamp)
+        }
+        if (timestamp !== last) {
+          clock = clock ? clock + 100 : performance.now()
+          last = timestamp
+        }
+        callback(clock)
+      })
+    })
+    await boot(page, quality)
+    await page.locator('#play').click()
+    await expect(page.locator('#hud')).toBeVisible()
+    await frames(page, 8)
+    const result = await page.evaluate(async () => {
+      const canvas = document.querySelector<HTMLCanvasElement>('#world')!
+      const gl = canvas.getContext('webgl2')
+      const debug = gl?.getExtension('WEBGL_debug_renderer_info')
+      const renderer = debug && gl ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : 'unknown'
+      const start = atx.stats().frames
+      const initialTick = atx.sim.state.tick
+      const deltas: number[] = [], calls: number[] = [], counts: number[] = []
+      let last = performance.now()
+      for (let i = 0; i < 45; i++) {
+        await new Promise(requestAnimationFrame)
+        const now = performance.now()
+        deltas.push(now - last)
+        calls.push(atx.stats().calls)
+        counts.push(atx.stats().triangles)
+        last = now
+      }
+      const sorted = deltas.slice().sort((a,b) => a-b)
+      return {renderer, dimensions: [canvas.width, canvas.height],
+        draws: Math.max(...calls), triangles:Math.max(...counts), frameCount: atx.stats().frames - start,
+        simulationTicks: atx.sim.state.tick - initialTick,
+        p50: sorted[22], p90: sorted[40], fps: 1000 * deltas.length / deltas.reduce((a,b) => a+b),
+        intervalsMs: deltas}
+    })
+    const report = {quality, cpuRate, ...result}
+    console.log(JSON.stringify(report))
+    writeFileSync(info.outputPath('frames.json'), JSON.stringify(report, null, 2))
+    expect(result.frameCount).toBe(45)
+    expect(result.simulationTicks).toBe(270)
+    expect(result.draws).toBeGreaterThan(0)
+    if (quality === 'Medium') expect(result.draws).toBeLessThan(800)
+    // Compare against the original Low software rasterizer trace. The median
+    // guards sustained work. Retain the stricter 450 ms cap on the slow tail.
+    if (quality === 'Low' && cpuRate === 1) {
+      expect(result.p50).toBeLessThan(baseline.p50 * 1.35)
+      expect(result.p90).toBeLessThan(Math.min(450, baseline.p90 * 1.35))
+    }
+  })
+}
+
+async function reference(page: Page, info: TestInfo, i: number) {
+  const view = views[i]
+  await page.evaluate(v => {
+    const x = (v.lon + 97.74) * 96200, z = (30.2747 - v.lat) * 110980
+    atx.view(x, v.elevation || atx.sim.ground(x,z) + 1.7, z, v.yaw * Math.PI / 180, v.pitch * Math.PI / 180, v.hour, v.fov)
+  }, view)
+  const tiles=await page.evaluate(()=>atx.skyline())
+  expect(tiles.failed).toBe(0)
+  expect(tiles.pending).toBe(0)
+  expect(tiles.visible).toBe(tiles.wanted)
+  await frames(page, 5)
+  const image = 'reference-' + i + '.png'
+  await capture(page, info, image)
+  return `<h2>${view.name}</h2><div><img alt="Game" src="${image}"><img alt="Reference" src="${view.image}"></div>
+  <p>Game at left · <a href="${view.source}">${view.author}, ${view.year}</a> · <a href="${view.href}">${view.license}</a> · ${view.method}</p>`
+}
+
+test('fixed camera and optional full city review', async ({page}, info) => {
+  test.setTimeout(900_000)
+  const review = process.env.ATX_REVIEW === '1'
+  await boot(page, review ? 'High' : 'Low')
+  const parts = [`<!doctype html><meta charset="utf-8"><title>Austin comparisons</title>
+    <style>body{background:#151515;color:#eee;font:16px system-ui}a{color:#ffb884}div{display:flex;gap:8px}img{width:49%;object-fit:contain}</style>
+    <h1>Austin comparison sheet</h1><p>Reference years vary. Check camera alignment and construction dates before scoring.</p>`]
+  for (const i of review ? views.keys() : [0]) parts.push(await reference(page, info, i))
+  if (review) {
+    const sectors = await page.evaluate(() => atx.sim.state.sectors)
+    for (const s of sectors) {
+      parts.push('<h2>' + s.name + '</h2><div>')
+      for (const hour of [12, 22]) {
+        await page.evaluate(({s, hour}) => atx.view(s.x, s.y+1.7, s.z, s.yaw, .06, hour), {s, hour})
+        await page.evaluate(()=>atx.skyline())
+        await frames(page, 5)
+        const file = s.id + '-' + hour + '.png'
+        await capture(page, info, file)
+        parts.push('<img alt="' + hour + 'h" src="' + file + '">')
+      }
+      parts.push('</div>')
+    }
+  }
+  writeFileSync(info.outputPath('index.html'), parts.join('\n'))
+})
+
+// This exercises the rendered projection as well as the HUD. A static
+// overlay or a scaled canvas cannot pass the field-of-view check.
+test('live zoom uses the selected local camera and restores the street view', async ({ page }, info) => {
+  await boot(page, 'Low', 2, false)
+  await page.locator('#play').click()
+  await expect(page.locator('#hud')).toBeVisible()
+  await page.evaluate(() => {
+    const p = atx.sim.state.players[atx.local]
+    p.gear[0].name = 'Rifle'
+    p.gear[1].name = 'Scoped rifle'
+    p.slot = 0
+  })
+  const expectZoom = async (scale: number) => {
+    await page.waitForFunction((x) => atx.projection().scale === x, scale)
+    const row = await page.evaluate(() => atx.projection())
+    expect(Math.tan((35 * Math.PI) / 180) / Math.tan((row.fov * Math.PI) / 360)).toBeCloseTo(scale, 5)
+    expect(row.hands).toBe(scale === 1)
+    const overlay = page.locator('#scope')
+    if (scale === 1) {
+      await expect(overlay).toBeHidden()
+      await expect(page.locator('#cross')).toBeVisible()
+      return
+    }
+    await expect(overlay).toBeVisible()
+    await expect(page.locator('#cross')).toBeHidden()
+    await expect(page.locator('#power')).toHaveText(scale + '×')
+    const centered = await page.locator('.focus-point').evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      return Math.hypot(r.x + r.width / 2 - innerWidth / 2, r.y + r.height / 2 - innerHeight / 2)
+    })
+    expect(centered).toBeLessThan(0.2)
+  }
+  await page.mouse.down({ button: 'right' })
+  await expectZoom(2)
+  await capture(page, info, 'wide.png')
+  await page.mouse.wheel(0, -120)
+  await expectZoom(3)
+  await page.keyboard.press('Minus')
+  await expectZoom(2)
+  await page.mouse.up({ button: 'right' })
+  await expectZoom(1)
+  await page.keyboard.press('Digit2')
+  await page.keyboard.down('c')
+  await expectZoom(5)
+  await capture(page, info, 'round.png')
+  await page.keyboard.press('Equal')
+  await expectZoom(7)
+  await page.keyboard.up('c')
+  await expectZoom(1)
+})

@@ -1,0 +1,157 @@
+import { apron, driveways } from './southCongress'
+import { cut } from './roadJoin'
+import * as T from 'three'
+import { boulevard } from './trees'
+import { inLane } from './clearance'
+import { baked } from './lighting'
+import { Batch, type V } from './mesh'
+import type { Road, World } from './world'
+
+// Segment-length coordinates preserve slab joints and a small bevel along
+// raised curb edges. Lighting uses the same AO, sun and lamp atlases as roads.
+export const concrete = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+baked(concrete)
+const inject = concrete.onBeforeCompile
+concrete.onBeforeCompile = function (s, r) {
+  inject.call(this, s, r)
+  s.vertexShader =
+    'varying vec2 slab;\n' +
+    s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n slab=uv;')
+  s.fragmentShader =
+    'varying vec2 slab;\n' +
+    s.fragmentShader.replace(
+      '#include <color_fragment>',
+      `
+    #include <color_fragment>
+    vec2 tile=vec2(slab.x*.54,slab.y*.66);
+    vec2 edge=abs(fract(tile+.5)-.5);
+    vec2 aa=max(vec2(.001),fwidth(tile));
+    vec2 seam=1.-smoothstep(vec2(.004),vec2(.007)+aa*.6,edge);
+    float grain=fract(sin(dot(floor(tile*43.),vec2(47.5,14.2)))*5543.21);
+    float aging=fract(sin(dot(floor(tile),vec2(16.8,69.3)))*823.6);
+    // Grass strips share the baked material and texture-coordinate channel
+    // with the concrete. Use soft mowing bands in place of the slab joints.
+    if(slab.y>20.){
+      float blade=fract(sin(dot(floor(tile*87.),vec2(7.35,53.4)))*2492.73);
+      float band=.075*sin(slab.x*1.45+slab.y*.61);
+      float fine=1.-smoothstep(.018,.08,max(aa.x,aa.y));
+      diffuseColor.rgb*=.91+band+.06*aging+((blade-.5)*.39+(grain-.5)*.31)*fine;
+    }else{
+    diffuseColor.rgb*=.84+.13*aging+.09*grain;
+    diffuseColor.rgb*=1.-.31*max(seam.x,seam.y)*(1.-smoothstep(.018,.08,max(aa.x,aa.y)));
+    }
+  `
+    )
+}
+
+export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number, z: number) => number) {
+  const garden = boulevard(r)
+  if (r.foot || r.bridge != null || (r.w < 8 && !garden) || /IH 35|RAMP|EXPY/.test(r.name ?? '')) return
+  const w = r.w * 0.5
+  let start = 0
+  for (let i = 1; i < r.p.length; i++) {
+    const [x, z] = r.p[i - 1],
+      [X, Z] = r.p[i]
+    const d = Math.hypot(X - x, Z - z)
+    if (d < 0.1) continue
+    const u = (X - x) / d,
+      v = (Z - z) / d
+    const n = Math.ceil(d / 2.5)
+    const join = cut(r, i)
+    for (const s of [-1, 1]) {
+      function p(along: number, side: number, raise: number): V {
+        // Continue the cut through the curb, then limit it across wide lawns.
+        along += join(along, (w + Math.min(side, 0.35)) * s)
+        const a = x + along * u + v * (w + side) * s,
+          b = z + along * v - u * (w + side) * s
+        return [a, ground(a, b) + raise, b]
+      }
+      const entries = driveways(r, i).filter((drive) => drive.side === s)
+      const cuts = entries.length ? Array.from({ length: n + 1 }, (_, k) => (d * k) / n) : []
+      for (const { start, end } of entries) cuts.push(start - 0.85, start, end, end + 0.85)
+      if (entries.length) cuts.sort((a, b) => a - b)
+      for (let j = 0; j < (entries.length ? cuts.length - 1 : n); j++) {
+        const a = cuts[j] ?? (d * j) / n,
+          b = cuts[j + 1] ?? (d * (j + 1)) / n
+        if (b - a < 0.001) continue
+        const drive = entries.find((e) => (a + b) * 0.5 >= e.start && (a + b) * 0.5 <= e.end)
+        const clear = (along: number, side: number) => {
+          const [cx, , cz] = p(along, side, 0)
+          return !inLane(world, cx, cz, r)
+        }
+        if (!clear(a, 0.27) || !clear(b, 0.27) || !clear((a + b) * 0.5, 0.92)) continue
+        // Break for cross streets and bridge approaches. These narrow, modeled
+        // curb bands supplement the separately mapped sidewalk centerlines.
+        if (garden) {
+          // Flush drainage strip between pavement marking and curb reveal.
+          // Stop at each intersection. Height stays below the paint.
+          const strip = (
+            startAt: number,
+            endAt: number,
+            left: number,
+            right: number,
+            y: number,
+            color: number
+          ) => {
+            batch.quad(
+              p(startAt, left, y),
+              p(startAt, right, y),
+              p(endAt, right, y),
+              p(endAt, left, y),
+              color
+            )
+          }
+          strip(a, b, -0.28, 0.015, 0.092, 0x827f75)
+          if (drive) {
+            apron(batch, drive, a, b, p)
+            continue
+          }
+          if (j % 13 === 5 && b - a > 1.12) {
+            const startAt = (a + b) / 2 - 0.4
+            strip(startAt, startAt + 0.8, -0.278, -0.015, 0.107, 0x2f3130)
+            for (let t = 0; t < 8; t++)
+              strip(startAt + t * 0.1, startAt + t * 0.1 + 0.048, -0.26, -0.033, 0.117, 0x555752)
+          }
+          // Graded verge lies under the mapped sidewalk network. Bound its
+          // width at crossing streets and follow the same road sample spacing.
+          const end = r.w < 8 ? 6.4 : 8.5
+          const cuts = [0.94, 2.6, 4.6, end]
+          const colors = [0x69693d, 0x879349, 0x92964b, 0x94884c]
+          for (let m = 1; m < cuts.length; m++) {
+            const l = cuts[m - 1],
+              h = cuts[m]
+            if (!clear(a, h) || !clear(b, h) || !clear((a + b) / 2, (l + h) / 2)) break
+            const k = batch.pos.length / 3
+            for (const along of [a, b]) {
+              batch.vertex(...p(along, l, 0.006), colors[m - 1], start + along, 32 + l)
+              batch.vertex(...p(along, h, 0.006), colors[m], start + along, 32 + h)
+            }
+            batch.idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3)
+          }
+        }
+        const row = (along: number) => {
+          const blend = entries.reduce(
+            (k, e) => Math.min(k, Math.abs(along - e.start) / 0.85, Math.abs(along - e.end) / 0.85),
+            1
+          )
+          const add = (side: number, h: number, c: number) => {
+            const low = 0.092 - (0.024 * side) / 1.8
+            batch.vertex(...p(along, side, h > 0 ? low + (h - low) * blend : h), c, start + along, side)
+          }
+          add(0, -0.09, 0x48443c)
+          add(0, 0.154, 0x9a968a)
+          add(0.036, 0.177, 0xd5ccba)
+          add(0.234, 0.178, 0xc8c1b5)
+          add(0.264, 0.156, 0x827c71)
+          add(0.94, 0.141, 0xb8b2a5)
+          add(0.94, -0.13, 0x746c5e)
+        }
+        const k = batch.pos.length / 3
+        row(a)
+        row(b)
+        for (let t = k; t < k + 6; t++) batch.idx.push(t, t + 1, t + 7, t + 7, t + 1, t + 8)
+      }
+    }
+    start += d
+  }
+}

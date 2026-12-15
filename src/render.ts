@@ -1,0 +1,446 @@
+import { streetOcclusion } from './occlusion'
+import { CameraFocus, type ZoomStep } from './focus'
+import { Contacts } from './contact'
+import { squareSun } from './canopy'
+import { Background } from './background'
+import { groundLight, lampAtlas } from './lighting'
+import * as T from 'three'
+import { Sky } from 'three/addons/objects/Sky.js'
+import {
+  EffectComposer,
+  RenderPass,
+  EffectPass,
+  VignetteEffect,
+  BloomEffect,
+  FXAAEffect,
+  ToneMappingEffect,
+  ToneMappingMode,
+} from 'postprocessing'
+import { Downtown, night, surfaces, asphalt, concrete, earth } from './downtown'
+import { Horde } from './horde'
+import { Effects, interior } from './effects'
+import { vehicle, cockpit } from './fleet'
+import { Hands, pickup } from './gear'
+import { Batch, hash } from './mesh'
+import { settle, wheelSpans, vehiclePose } from './settle'
+import { dist, clamp } from './city'
+import type { Player, Simulation, Sfx } from './sim'
+import { cfg, $ } from './input'
+
+const rad = Math.PI / 180
+// Local solar hour angle, latitude and approximate declination for Dec 13.
+export function sunlight(hour: number) {
+  const lat = 30.27 * rad,
+    d = -23.18 * rad,
+    a = (hour - 12.42) * 15 * rad
+  const u = Math.cos(d) * Math.cos(a)
+  return new T.Vector3(
+    -Math.cos(d) * Math.sin(a),
+    Math.sin(lat) * Math.sin(d) + Math.cos(lat) * u,
+    Math.sin(lat) * u - Math.cos(lat) * Math.sin(d)
+  )
+}
+const moonlight = new T.Color(0x99c3ff)
+const warm = new T.Color(0xffb074),
+  noon = new T.Color(0xffe9c5)
+const haze = new T.Color(0xbfcfd4),
+  dawn = new T.Color(0xffb484),
+  dark = new T.Color(0x17202f)
+export class GameView {
+  ready: Promise<unknown>
+  camera = new T.PerspectiveCamera(70, 1, 0.045, 5900)
+  scene = new T.Scene()
+  renderer = new T.WebGLRenderer({
+    canvas: $('world'),
+    antialias: false,
+    powerPreference: 'high-performance',
+  })
+  sky = new Sky()
+  sun = new T.DirectionalLight()
+  hemi = new T.HemisphereLight(0xd3edff, 0x988875)
+  headlamp = new T.PointLight(0xffe3b3, 0, 17)
+  city: Downtown
+  horde = new Horde()
+  contacts = new Contacts()
+  hands = new Hands()
+  focus = new CameraFocus()
+  props = new Map<string, T.Group>()
+  interiors = new Map<string, T.Mesh>()
+  effects = new Effects()
+  private background = new Background()
+  private composer?: EffectComposer
+  private bloom?: EffectPass
+  private quality = -1
+  private adaptive = cfg.adaptive
+  private scale = 1
+  private frames = 0
+  private elapsed = 0
+  private avg = 0
+  private cabin?: T.Group
+  private car = ''
+  private lastX = Infinity
+  private lastZ = Infinity
+  private calls = 0
+  private triangles = 0
+  constructor(sim: Simulation) {
+    const r = this.renderer
+    this.city = new Downtown(sim)
+    this.scene.add(
+      this.city,
+      this.sky,
+      this.camera,
+      this.sun,
+      this.sun.target,
+      this.hemi,
+      this.horde,
+      this.contacts,
+      this.effects
+    )
+    this.camera.add(this.hands, this.headlamp)
+    this.scene.fog = new T.FogExp2(0xd6d3c2, 0.0007)
+    this.sky.scale.setScalar(9500)
+    this.sky.material.fragmentShader = this.sky.material.fragmentShader.replace(
+      'gl_FragColor = vec4( texColor, 1.0 );',
+      `
+   float y=clamp(direction.y,0.,1.);
+   float sunHeight=vSunDirection.y;
+   float day=smoothstep(-.18,.025,sunHeight);
+   float dawn=1.-smoothstep(.04,.4,abs(sunHeight));
+   float glow=pow(1.-y,3.);
+   vec3 base=mix(vec3(.018,.031,.063),vec3(.12,.28,.56),day);
+   vec3 edge=mix(vec3(.061,.087,.14),mix(vec3(.71,.78,.87),vec3(1.45,.48,.19),dawn),day);
+   vec3 tint=mix(base,edge,glow);
+   gl_FragColor=vec4(texColor*.7+tint*(.8-.36*day*(1.-dawn)),1.);
+  `
+    )
+    this.headlamp.position.set(-0.14, 0.34, -1.59)
+    this.headlamp.distance = 26
+    this.headlamp.decay = 1.32
+    r.toneMapping = T.ACESFilmicToneMapping
+    r.toneMappingExposure = 1.02
+    r.shadowMap.type = T.PCFShadowMap
+    this.sun.shadow.mapSize.set(2048, 2048)
+    Object.assign(this.sun.shadow.camera, {
+      left: -70,
+      right: 70,
+      top: 70,
+      bottom: -70,
+      near: 0.5,
+      far: 500,
+    })
+    this.sun.shadow.normalBias = 0.05
+    this.sun.shadow.bias = -0.0003
+    r.info.autoReset = false
+    this.resize()
+    window.addEventListener('resize', () => this.resize())
+    this.ready = surfaces(r, this.city.world)
+  }
+  resize() {
+    const q = (this.quality = cfg.quality),
+      r = this.renderer
+    const w = innerWidth,
+      h = innerHeight
+    const dpr =
+      Math.min(devicePixelRatio, [0.76, 1, 1.35, 2][q], [960, 1440, 1920, 2880][q] / Math.max(w, h)) *
+      this.scale
+    r.setPixelRatio(dpr)
+    r.setSize(w, h, false)
+    this.camera.aspect = w / h
+    this.camera.updateProjectionMatrix()
+    this.sun.castShadow = r.shadowMap.enabled = q >= 2
+    // EffectComposer disables automatic clearing. Restore it before
+    // returning to direct rendering, including the stationary frame cache.
+    if (q < 2 && this.composer) {
+      this.composer.dispose()
+      this.composer = undefined
+      this.bloom = undefined
+      r.autoClear = true
+    }
+    if (q >= 2 && !this.composer && r.extensions.has('EXT_color_buffer_float')) {
+      this.composer = new EffectComposer(r, { frameBufferType: T.HalfFloatType })
+      this.composer.addPass(new RenderPass(this.scene, this.camera))
+      this.bloom = new EffectPass(
+        this.camera,
+        new BloomEffect({ intensity: 0.45, luminanceThreshold: 0.83, mipmapBlur: true }),
+        new VignetteEffect({ darkness: 0.42, offset: 0.25 })
+      )
+      this.composer.addPass(this.bloom)
+      this.composer.addPass(
+        new EffectPass(
+          this.camera,
+          new FXAAEffect(),
+          streetOcclusion(this.camera),
+          new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC })
+        )
+      )
+    }
+    if (this.bloom) this.bloom.enabled = q === 3
+    this.composer?.setSize(w, h, false)
+  }
+  light(hour: number, inside = false) {
+    const dir = sunlight(hour % 24),
+      pos = this.camera.position,
+      day = clamp((dir.y + 0.18) * 5.6, 0),
+      hot = clamp(1 - Math.abs(dir.y) * 2.65, 0)
+    night.value = 1 - day
+    this.horde.light(inside ? 0 : night.value, lampAtlas.value)
+    groundLight(hour)
+    squareSun.value.copy(dir)
+    this.city.clock?.setTime(hour)
+    this.city.streetClock?.setTime(hour)
+    this.city.sixthClock?.setTime(hour)
+    const sky = this.sky.material.uniforms
+    this.sky.visible = !inside
+    this.sky.position.copy(pos)
+    sky.sunPosition.value.copy(dir)
+    sky.time.value = this.elapsed
+    sky.rayleigh.value = 1.7 + hot * 1.3
+    sky.turbidity.value = 5.5
+    sky.mieCoefficient.value = 0.004
+    sky.cloudCoverage.value = this.quality === 0 ? 0 : 0.38
+    this.city.dome.intensity = night.value * 9400
+    this.sun.color.copy(noon).lerp(warm, hot)
+    this.sun.intensity = inside ? 0.8 : day * 3.42 + (1 - day) * 0.51
+    // Blend to a cool moon above the horizon, never light from under terrain.
+    if (!inside && dir.y < 0) {
+      const moon = 1 - day
+      this.sun.color.lerp(moonlight, moon)
+      dir.y = Math.abs(dir.y)
+      dir.normalize()
+    }
+    this.sun.target.position.copy(pos)
+    this.sun.position.copy(pos).addScaledVector(dir, 245)
+    this.hemi.intensity = inside ? 2.35 : 1.01 + day * 1.52
+    this.hemi.color.setHex(inside ? 0xffe1c4 : 0xd3e4ff)
+    this.hemi.groundColor.setRGB(0.15 + 0.17 * day, 0.16 + 0.079 * day, 0.16 + 0.04 * day)
+    this.headlamp.intensity = inside ? 4.6 : (1 - day) * 6.3
+    this.headlamp.color.setHex(inside ? 0xffdfb2 : 0xffedcf)
+    const fog = this.scene.fog as T.FogExp2
+    fog.color
+      .copy(haze)
+      .lerp(dawn, hot * 0.67)
+      .lerp(dark, 1 - day)
+    // At High the far skyline reaches 2.35 km. Keep more contrast in the
+    // daylight corridor while retaining the denser sunrise and night haze.
+    const hazeScale = this.quality >= 2 ? 1 - (0.29 - 0.09 * hot) * day : 1
+    fog.density =
+      hazeScale *
+      (1 + night.value * 0.85 + hot * 0.78) *
+      [0.00127, 0.00095, 0.00069, 0.00048][this.quality]
+  }
+  private surfacesAt(x: number, z: number) {
+    const meshes: T.Mesh[] = []
+    // These city batches use absolute world coordinates and identity transforms.
+    // Include adjacent cells because road strips extend past their owning tile.
+    const collect = (group?: T.Group) => {
+      if (!group) return
+      for (const o of group.children) {
+        if (!(o instanceof T.Mesh) || ![asphalt, concrete, earth].includes(o.material)) continue
+        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox()
+        const { min, max } = o.geometry.boundingBox
+        if (x >= min.x - 6 && x <= max.x + 6 && z >= min.z - 6 && z <= max.z + 6) meshes.push(o)
+      }
+    }
+    for (const c of this.city.cells.values()) {
+      collect(c.group)
+      collect(c.details)
+    }
+    collect(this.city.land)
+    return meshes
+  }
+  place(sim: Simulation, p: Player, dt: number) {
+    for (const o of this.props.values()) o.visible = false
+    for (const o of this.interiors.values()) o.visible = false
+    this.city.visible = !p.inside
+    if (p.inside) {
+      const a = sim.access.find((a) => a.id === p.inside)!
+      if (!this.interiors.has(a.id)) {
+        const room = interior(a)
+        this.interiors.set(a.id, room)
+        this.scene.add(room)
+      }
+      this.interiors.get(a.id)!.visible = true
+    }
+    const prop = (id: string, make: () => T.Group) => {
+      if (!this.props.has(id)) {
+        const obj = make()
+        this.props.set(id, obj)
+        this.scene.add(obj)
+      }
+      const obj = this.props.get(id)!
+      obj.visible = true
+      return obj
+    }
+    if (!p.inside) {
+      for (const v of sim.state.vehicles) {
+        if (p.vehicle === v.id || dist(p, v) > 320) continue
+        const o = prop(v.id + v.name, () => vehicle(v.name))
+        if (vehiclePose(o, v, (x, z) => sim.ground(x, z, v.y) + 0.073, dt)) continue
+        const parked = !v.driver && !v.speed && v.hp && v.name !== 'Pontoon boat' && v.name !== 'Kayak'
+        if (parked && dist(p, v) < 65) {
+          if (
+            o.userData.stamp !== this.city.children.length ||
+            o.position.x !== v.x ||
+            o.position.z !== v.z ||
+            o.userData.yaw !== v.yaw
+          ) {
+            settle(o, v, v.yaw, this.surfacesAt(v.x, v.z), ...wheelSpans(v))
+            o.userData.stamp = this.city.children.length
+            o.userData.yaw = v.yaw
+          }
+        } else {
+          o.userData.stamp = undefined
+          o.position.set(v.x, v.y, v.z)
+          o.rotation.set(0, -v.yaw, v.hp ? 0 : 0.32)
+          if (!v.hp) o.position.y -= 0.22
+        }
+      }
+      for (const a of sim.state.gas) {
+        if (dist(a, p) > 125) continue
+        const o = prop('gas' + a.x, () => {
+          const b = new Batch()
+          b.cyl(0x6b655c, 0, 0.55, 0, 0.21, 1.1)
+          b.cyl(0xb4502e, 0, 1, 0, 0.25, 0.22)
+          b.cyl(0x928777, 0, 1.26, 0, 0.13, 0.3)
+          b.cyl(0xc03721, 0, 1.43, 0, 0.24, 0.05)
+          const o = new T.Group()
+          o.add(b.mesh())
+          return o
+        })
+        if (o.userData.stamp !== this.city.children.length || o.position.z !== a.z) {
+          settle(o, a, 0, this.surfacesAt(a.x, a.z))
+          o.userData.stamp = this.city.children.length
+        }
+      }
+    }
+    for (const a of sim.state.pickups) {
+      if (a.inside !== p.inside || dist(a, p) > 45) continue
+      const o = prop(a.id + a.name, () => pickup(a.name))
+      const stamp = a.inside || this.city.children.length
+      if (o.userData.stamp !== stamp || o.position.x !== a.x || o.position.z !== a.z) {
+        const room = this.interiors.get(a.inside)
+        room?.updateMatrixWorld(true)
+        const surfaces = room ? [room] : this.surfacesAt(a.x, a.z)
+        const yaw = (hash(a.id + a.name) % 360) * rad
+        settle(o, a, yaw, surfaces)
+        o.userData.stamp = stamp
+      }
+    }
+    if (this.car !== p.vehicle) {
+      this.car = p.vehicle
+      if (this.cabin) this.camera.remove(this.cabin)
+      if (this.car) {
+        this.cabin = cockpit(sim.state.vehicles.find((v) => v.id === this.car)!.name)
+        this.camera.add(this.cabin)
+      }
+    }
+    if (this.cabin && p.vehicle) {
+      const v = sim.state.vehicles.find((v) => v.id === p.vehicle)!
+      this.cabin.rotation.set(-p.pitch, p.yaw - v.yaw, 0, 'XYZ')
+      this.cabin.position.y = Math.sin(this.elapsed * 15) * Math.min(0.018, Math.abs(v.speed) * 0.0009)
+    }
+  }
+  private prepareScene() {
+    if (this.city.visible) {
+      this.camera.updateMatrixWorld()
+      const shadow = this.sun.castShadow ? this.sun.shadow : undefined
+      if (shadow) {
+        this.sun.updateMatrixWorld()
+        this.sun.target.updateMatrixWorld()
+        shadow.updateMatrices(this.sun)
+      }
+      const reflecting = this.city.water.update(this.quality, this.elapsed, this.camera.position)
+      return this.city.cull(this.camera, this.quality, reflecting, shadow?.getFrustum())
+    }
+  }
+  render() {
+    this.prepareScene()
+    this.present()
+  }
+  private present(hour?: number) {
+    const r = this.renderer
+    r.info.reset()
+    if (this.quality >= 2 && this.composer) this.composer.render()
+    else if (this.quality <= 1 && this.city.visible && hour !== undefined && this.camera.position.z < 750)
+      this.background.composite(
+        r,
+        this.scene,
+        this.camera,
+        this.city,
+        this.sky,
+        hour,
+        this.city.revision + this.city.outskirts.revision,
+        this.quality
+      )
+    else r.render(this.scene, this.camera)
+    this.frames++
+    this.calls = r.info.render.calls
+    this.triangles = r.info.render.triangles
+  }
+  view(x: number, y: number, z: number, yaw: number, pitch: number, hour: number, fov = 65) {
+    if (cfg.quality !== this.quality) this.resize()
+    this.camera.position.set(x, y, z)
+    this.camera.rotation.set(pitch, -yaw, 0, 'YXZ')
+    this.focus.reset()
+    this.camera.fov = fov
+    this.camera.updateProjectionMatrix()
+    this.camera.children.forEach((o) => (o.visible = false))
+    this.horde.visible = false
+    this.contacts.visible = false
+    this.effects.visible = false
+    for (const o of [...this.props.values(), ...this.interiors.values()]) o.visible = false
+    this.city.visible = true
+    this.city.stream(x, z, cfg.quality, true)
+    this.light(hour)
+    this.render()
+  }
+  draw(sim: Simulation, p: Player, dt: number, events: Sfx[], zoomStep: ZoomStep = 0) {
+    this.elapsed += dt
+    this.avg = T.MathUtils.lerp(this.avg, dt, 0.08)
+    if (cfg.quality !== this.quality || cfg.adaptive !== this.adaptive) {
+      this.adaptive = cfg.adaptive
+      this.scale = 1
+      this.resize()
+    }
+    if (cfg.adaptive && this.frames % 60 === 4) {
+      const next = clamp(
+        this.scale + (this.avg > 0.045 ? -0.36 : this.avg > 0.023 ? -0.12 : this.avg < 0.018 ? 0.04 : 0),
+        [0.64, 0.64, 0.84, 0.92][this.quality],
+        1
+      )
+      if (next !== this.scale) {
+        this.scale = next
+        this.resize()
+      }
+    }
+    const cam = this.camera
+    this.horde.visible = true
+    this.headlamp.visible = true
+    this.effects.visible = true
+    if (!p.inside && (this.frames % 4 === 0 || Math.hypot(p.x - this.lastX, p.z - this.lastZ) > 5)) {
+      this.city.stream(p.x, p.z, this.quality, false)
+      this.lastX = p.x
+      this.lastZ = p.z
+    }
+    const bob = Math.sin(this.elapsed * 11) * Math.min(0.032, 0.006 * p.speed)
+    const eye = p.vehicle ? 1.46 : 1.62
+    cam.position.set(p.x, p.y + eye + bob, p.z)
+    cam.rotation.set(p.pitch + this.effects.shake * (Math.random() - 0.5) * 0.16, -p.yaw, 0, 'YXZ')
+    this.focus.update(p, dt, zoomStep)
+    cam.fov = this.focus.fov
+    cam.updateProjectionMatrix()
+    cam.updateMatrixWorld()
+    this.light(sim.state.hours, !!p.inside)
+    this.place(sim, p, dt)
+    const visible = this.prepareScene()
+    this.horde.update(sim, p, this.quality, dt, visible, this.focus.kind ? this.focus.scale : 1)
+    this.contacts.update(sim, p, this.props)
+    this.hands.update(p, dt, events)
+    if (this.focus.concealed) this.hands.visible = false
+    this.effects.update(sim, p, cam, this.city, dt, events)
+    this.present(sim.state.hours)
+  }
+  stats() {
+    return { calls: this.calls, triangles: this.triangles, frames: this.frames }
+  }
+}

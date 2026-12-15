@@ -1,0 +1,21 @@
+# East 21st and Speedway
+
+City feature 652349 describes a joined outline. Its 36.10 m height above the central terrain sample produced an almost 70 m top in lake-relative coordinates. The two buildings have different ground levels, entrances, roof projections and window patterns.
+
+The [UT library plans](https://www.lib.utexas.edu/visit-us/locations/pcl/floor-plan) identify six levels, with the main entry on level two. The [UT Welcome Center](https://admissions.utexas.edu/explore/visit-campus/welcome-centers/) has its own entrance facing Speedway on the lower floor. The [teaching center](https://calendar.utexas.edu/teaching_center) presents a nearly blind upper wall, two long openings and a group of narrow windows to 21st. The [McCombs tour, page 6](https://www.mccombs.utexas.edu/wp-content/uploads/2024/06/MPA-Self-Guided-McCombs-Tour.pdf#page=6) confirms the elevated link to the business school. The added span is scenery. Streets remain playable beneath the crossing. The teaching center and library have exterior-only models.
+
+The [2019 library photograph](https://commons.wikimedia.org/wiki/File:University_of_Texas_at_Austin_August_2019_26_%28Perry%E2%80%93Casta%C3%B1eda_Library%29.jpg) is by Michael Barera, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Original SHA-256 347715002227340f319cdce1504ab261d1495bfe3de7f00882a0531c8d7f3d9c. Metadata removed and size reduced in the local reference gallery. The reduced photograph retains CC BY-SA 4.0. No part of it is a game texture. University photographs inform materials only.
+
+## Survey frame
+
+The northwest corner of the classroom building is (96.97, −973.55) in map space. Its x axis turns 0.0815 radians toward positive z. The City outline remains the registered building. The split follows OSM 172047490 and 25795473, with smaller offsets fitted to the open court in USGS 3DEP tile 3097433a3. OSM way 129733853 and the 2017 flight place the crossing between the teaching center and building 733879. The bridge and roof details use original geometry. © OpenStreetMap contributors, ODbL.
+
+The classroom building has a 56.45 m roof and the library has a 57.49 m roof above the game lake. The four upright blades reach 61.03 m and two high returns reach 62.76 and 62.71 m. The internal lower court is an exterior approximation. The public pavement descends toward the east, retaining a 285.2 m² lower strip along the northeast wall behind a parapet. The wall and its rail sit above the lower windows. The walk south of the library needs a separate comparison against the [Sánchez plaza works](https://construction.utexas.edu/SZB-Plaza-Renovations) scheduled for July 2026 to February 2027.
+
+## What the samples establish
+
+Of 44,164 half-metre core cells, 38,536 pair with classified building returns. The median absolute gap for the combined City extrusion was 12.348 m. Against the new roof geometry the median is 0.04 m and P90 is 0.11 m. The maximum remains 24.13 m where a 61.03 m fin lies over a return at 36.90 m. A small horizontal offset can select a different roof. The 2017 flight supports these profiles and cannot establish 2026 conditions by itself.
+
+The 156 m street section uses one-metre samples at local v = −13.1. The ground falls from 39.82 to 33.542 m toward Speedway. At the link there is approximately 4.87 m of clearance. The bridge has a split deck, a descending run of 25 steps and two supports. Both street approaches and the path under the span remain open. The [campus access description](https://parking.utexas.edu/campus-access) identifies Speedway as a pedestrian mall. The paving uses the two mapped sidewalk edges and OSM 1206016151. The precise paving pattern, planting beds, gates and extent of vehicle restrictions remain unverified in the game.
+
+Seven tree centers correspond to OSM nodes 14218538102 through 14218538108. Twelve more came from local maxima of the 2017 canopy over ground, smoothed at about 1.4 m over a half-metre grid. The model treats these as estimates. One crown center moved 0.7 m off a pedestrian route to estimate a trunk. Crown depths, furniture, night lighting and materials are approximate. The photograph has lower and denser branching, dark grey paving, a different distant skyline and different weather. The game view faces southwest from a nearby point with a wider crop. No photographic pass is claimed.

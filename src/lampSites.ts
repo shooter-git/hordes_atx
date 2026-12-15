@@ -1,0 +1,65 @@
+import { isFirst, firstAt } from './firstPlan'
+import { firstLights, firstStreetLights } from './firstSites'
+import { isDrive } from './southCongress'
+import type { Road, World } from './world'
+import { inLane } from './clearance'
+import { boulevard } from './trees'
+
+export const bridgeFixtures = (r: Road) =>
+  r.bridge != null && /^(S CONGRESS AVE|CONGRESS AVE|S 1ST ST|S LAMAR BLVD)$/.test(r.name ?? '')
+
+// Shared deck stations, in metres along each mapped span. The cap hangs
+// inward of its support. Use the same span and offsets for the light map.
+export const bridgeLamp = { first: 18, spacing: 41, reach: 1.948 }
+
+export function lampSites(
+  world: World,
+  road: Road,
+  index: number,
+  place: (a: number, b: number, side: number, reach: number) => void
+) {
+  const deck = bridgeFixtures(road),
+    half = road.w / 2
+  if (road.foot || (!deck && half <= 4 && !boulevard(road))) return
+  const [x, z] = road.p[index - 1],
+    [endX, endZ] = road.p[index]
+  const length = Math.hypot(endX - x, endZ - z)
+  if (!deck && length <= 24) return
+  const u = (endX - x) / length,
+    v = (endZ - z) / length
+  if (isFirst(road)) {
+    if (index !== 1) return
+    // Project every real fixture once into the atlas callback's local
+    // axes. The new alignment spans several old City road segments.
+    for (const set of [firstLights, firstStreetLights]) {
+      const reach = set === firstLights ? 1.3 : 3.15
+      for (const { s, d, side } of set) {
+        const p = firstAt(s),
+          b = d - side * reach
+        const X = p.x + p.dz * b - x,
+          Z = p.z - p.dx * b - z
+        place(u * X + v * Z, v * X - u * Z + side * reach, side, reach)
+      }
+    }
+    return
+  }
+  for (let a = deck ? bridgeLamp.first : 12; a < length; a += deck ? bridgeLamp.spacing : 32) {
+    for (const side of [-1, 1]) {
+      const b = side * (deck ? half : half + 0.58)
+      const X = x + u * a + v * b,
+        Z = z + v * a - u * b
+      if (!deck && (inLane(world, X, Z, road) || isDrive(X, Z, 0.43))) continue
+      // Short campus lanterns light the pavement directly below them.
+      const campus =
+        (road.name === 'W 21ST ST' ||
+          road.name === 'UNIVERSITY AVE' ||
+          road.name === 'WHITIS AVE' ||
+          road.name === 'W 20TH ST') &&
+        X >= -99 &&
+        X <= 58 &&
+        Z >= -1019 &&
+        Z <= -853
+      place(a, b, side, deck ? bridgeLamp.reach : campus ? 0 : 2)
+    }
+  }
+}

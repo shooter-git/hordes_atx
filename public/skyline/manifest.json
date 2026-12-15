@@ -1,0 +1,1347 @@
+{
+  "source": "2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b701f4",
+  "size": 720,
+  "axes": "x east, y up, z south",
+  "tiles": [
+    {
+      "x": -3,
+      "z": -2,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-3_-2_lod0.glb",
+          "count": 594,
+          "triangles": 23463,
+          "bytes": 306688,
+          "sha256": "9fa8f958af6e672df975f600b891b6b30fa36584dde575d1799793d980bed5e3"
+        },
+        {
+          "lod": 1,
+          "path": "-3_-2_lod1.glb",
+          "count": 101,
+          "triangles": 6746,
+          "bytes": 87180,
+          "sha256": "6abfd48c6bbb6e3ffed9a9c91c6c49d7b20ffa555e3ec01ed2860cba24e12bc6"
+        }
+      ]
+    },
+    {
+      "x": -3,
+      "z": -1,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-3_-1_lod0.glb",
+          "count": 852,
+          "triangles": 30468,
+          "bytes": 402036,
+          "sha256": "3367bb9db863db01ff70ceb08931bbfb89a35a907dd9c6a0963164c93b91427f"
+        },
+        {
+          "lod": 1,
+          "path": "-3_-1_lod1.glb",
+          "count": 98,
+          "triangles": 5387,
+          "bytes": 71176,
+          "sha256": "c38b432d127b5582ce7c91ec8d96d395a5d82b209abb94f56aa60203a00c803e"
+        }
+      ]
+    },
+    {
+      "x": -4,
+      "z": -2,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-4_-2_lod0.glb",
+          "count": 196,
+          "triangles": 6919,
+          "bytes": 93560,
+          "sha256": "0433d258377a8554f130dcdca1f6c8eb7cd31aea4efa8cac6ffe566df1407739"
+        },
+        {
+          "lod": 1,
+          "path": "-4_-2_lod1.glb",
+          "count": 15,
+          "triangles": 765,
+          "bytes": 12160,
+          "sha256": "771180d2b2122380dab020ff5e177e3d8d3fc9a68420f15eba6d863c26886ca2"
+        }
+      ]
+    },
+    {
+      "x": -3,
+      "z": 4,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-3_4_lod0.glb",
+          "count": 566,
+          "triangles": 19955,
+          "bytes": 264040,
+          "sha256": "afecc7bf3d84d0fae74d035c97655e457ddab7d802b02c8d5e2a5a841899aafd"
+        },
+        {
+          "lod": 1,
+          "path": "-3_4_lod1.glb",
+          "count": 29,
+          "triangles": 1802,
+          "bytes": 24932,
+          "sha256": "2f2175cb1b6f631238365fa7460b7cbdd5b638e70826959ea498929369d60136"
+        }
+      ]
+    },
+    {
+      "x": -3,
+      "z": 0,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-3_0_lod0.glb",
+          "count": 253,
+          "triangles": 9634,
+          "bytes": 128576,
+          "sha256": "23c93eb5affb6d29e2dd4a2331be7eaa723eb87d30a43612283373dae9c520de"
+        },
+        {
+          "lod": 1,
+          "path": "-3_0_lod1.glb",
+          "count": 40,
+          "triangles": 2410,
+          "bytes": 33360,
+          "sha256": "b5a80eab4e02035f327c39a11483055a16cf38849bf34059ca8873b2e6efa1bd"
+        }
+      ]
+    },
+    {
+      "x": -3,
+      "z": 3,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-3_3_lod0.glb",
+          "count": 843,
+          "triangles": 27600,
+          "bytes": 365852,
+          "sha256": "62439cafd64439b81ce71673b0124e6e322402d3437e2de843366f4b46163100"
+        },
+        {
+          "lod": 1,
+          "path": "-3_3_lod1.glb",
+          "count": 66,
+          "triangles": 3435,
+          "bytes": 46136,
+          "sha256": "ced005e3b6dc873b812c9431f231453c8ab9ad04e68e795d336ca8bc768e0c59"
+        }
+      ]
+    },
+    {
+      "x": -3,
+      "z": -3,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-3_-3_lod0.glb",
+          "count": 485,
+          "triangles": 19361,
+          "bytes": 253888,
+          "sha256": "9e3be591fbb47fb709951c0fb810ac9964b82a294c3446074958ba2c4daa7df6"
+        },
+        {
+          "lod": 1,
+          "path": "-3_-3_lod1.glb",
+          "count": 69,
+          "triangles": 4296,
+          "bytes": 56248,
+          "sha256": "7459a015c7c2e31d65a87e63a8fe538a5926b9fc102a927bc5ddfe1614040ad9"
+        }
+      ]
+    },
+    {
+      "x": -4,
+      "z": 3,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-4_3_lod0.glb",
+          "count": 139,
+          "triangles": 6385,
+          "bytes": 85336,
+          "sha256": "22c9494bd2e84db77149f31f8d7013f4834dfd69076c5bbf758561365f3d796c"
+        },
+        {
+          "lod": 1,
+          "path": "-4_3_lod1.glb",
+          "count": 18,
+          "triangles": 2235,
+          "bytes": 30548,
+          "sha256": "a60c05ad610a6773f5885d33f85ebd379bc4ce68fcd29d27135ae5b2649d94e9"
+        }
+      ]
+    },
+    {
+      "x": -4,
+      "z": 4,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-4_4_lod0.glb",
+          "count": 207,
+          "triangles": 8085,
+          "bytes": 105476,
+          "sha256": "bd6863cdbefc005b4dbe5733f67f4f86046c5ea40fbb6dc22bf112f272720738"
+        },
+        {
+          "lod": 1,
+          "path": "-4_4_lod1.glb",
+          "count": 17,
+          "triangles": 872,
+          "bytes": 13688,
+          "sha256": "95f1941a9e1743a37619270c6c0658834e3b9a35fd49c1026696d9f7e8a20d9d"
+        }
+      ]
+    },
+    {
+      "x": -4,
+      "z": 2,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-4_2_lod0.glb",
+          "count": 378,
+          "triangles": 14613,
+          "bytes": 192308,
+          "sha256": "1e7c6432645bf1ecbbc259643490a7e8d1624e8d56a587ce38d1148f63f827b3"
+        },
+        {
+          "lod": 1,
+          "path": "-4_2_lod1.glb",
+          "count": 38,
+          "triangles": 2840,
+          "bytes": 37740,
+          "sha256": "70b26401a3351f8cf79d6d909eb025a956d62e892bf433b897550595c03ed8c6"
+        }
+      ]
+    },
+    {
+      "x": -4,
+      "z": -3,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-4_-3_lod0.glb",
+          "count": 279,
+          "triangles": 11274,
+          "bytes": 149392,
+          "sha256": "6bb0839a1e00388fe2387e4287eb21952db95d7aba39c760f9640d47d9bec5cc"
+        },
+        {
+          "lod": 1,
+          "path": "-4_-3_lod1.glb",
+          "count": 26,
+          "triangles": 1583,
+          "bytes": 22688,
+          "sha256": "fc273d34afb860232021389428bee85bcdf41bd111a1de0aa6df6c4e27e97955"
+        }
+      ]
+    },
+    {
+      "x": -2,
+      "z": -1,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-2_-1_lod0.glb",
+          "count": 112,
+          "triangles": 4231,
+          "bytes": 57724,
+          "sha256": "220d10c9d87ac655b94495216af308dd787a03343c6bddf5dc678a49817ec774"
+        },
+        {
+          "lod": 1,
+          "path": "-2_-1_lod1.glb",
+          "count": 14,
+          "triangles": 1070,
+          "bytes": 15736,
+          "sha256": "cfa04c4ed5e4c3e55c0c4a60a4dd521234ee2a709339742a134602bf9319ace4"
+        }
+      ]
+    },
+    {
+      "x": -2,
+      "z": 2,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-2_2_lod0.glb",
+          "count": 50,
+          "triangles": 2381,
+          "bytes": 33576,
+          "sha256": "5a73f84616db27de7b9fbeb6913c14d6cdd2107ceb03a3f3a150dfa473e9a811"
+        },
+        {
+          "lod": 1,
+          "path": "-2_2_lod1.glb",
+          "count": 20,
+          "triangles": 1325,
+          "bytes": 20084,
+          "sha256": "053667d4a69506810d6defd2b22864ea86c781f9f1a81912c169964140410395"
+        }
+      ]
+    },
+    {
+      "x": -3,
+      "z": 2,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-3_2_lod0.glb",
+          "count": 315,
+          "triangles": 11559,
+          "bytes": 154316,
+          "sha256": "a897e7638383e507df118b7e06623603dab855821224284338860697c33c627e"
+        },
+        {
+          "lod": 1,
+          "path": "-3_2_lod1.glb",
+          "count": 39,
+          "triangles": 2982,
+          "bytes": 39768,
+          "sha256": "7f665812206d195327b15e22d53b2b7c01be029083daf31805840b3edec4af24"
+        }
+      ]
+    },
+    {
+      "x": -2,
+      "z": -4,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-2_-4_lod0.glb",
+          "count": 157,
+          "triangles": 7150,
+          "bytes": 94360,
+          "sha256": "c418c0f597f011fd503a627e2883ce234623fe8c062210bb815f365bafd16c6b"
+        },
+        {
+          "lod": 1,
+          "path": "-2_-4_lod1.glb",
+          "count": 24,
+          "triangles": 1686,
+          "bytes": 23952,
+          "sha256": "bb44b23b59a11f143106a50b3165183a4e30be778071f4be68fa8c9987001d60"
+        }
+      ]
+    },
+    {
+      "x": -4,
+      "z": -1,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-4_-1_lod0.glb",
+          "count": 216,
+          "triangles": 9504,
+          "bytes": 125076,
+          "sha256": "7953dda75d51867ad52fc5d293ad4c88998ddf5712d27da716326ab8e31328ac"
+        },
+        {
+          "lod": 1,
+          "path": "-4_-1_lod1.glb",
+          "count": 34,
+          "triangles": 2614,
+          "bytes": 35264,
+          "sha256": "9d7b6cef2f1312bca724893865fecd57d28dcacf7cf299f25d7a8ced7c2eae5f"
+        }
+      ]
+    },
+    {
+      "x": -2,
+      "z": -3,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-2_-3_lod0.glb",
+          "count": 148,
+          "triangles": 8197,
+          "bytes": 106560,
+          "sha256": "d5edb4893e2c7d678cb1d06caaf5c322964dd170c7e25cff126ef115e5695e2c"
+        },
+        {
+          "lod": 1,
+          "path": "-2_-3_lod1.glb",
+          "count": 38,
+          "triangles": 3491,
+          "bytes": 45428,
+          "sha256": "d3c69e79f58c17e4cb7d3ec2320acbdacb9c07762569e00c7ae6b6747390009c"
+        }
+      ]
+    },
+    {
+      "x": -2,
+      "z": 4,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-2_4_lod0.glb",
+          "count": 260,
+          "triangles": 8621,
+          "bytes": 115692,
+          "sha256": "931222ad74fa8ed90a6c82de2b79bc0d24199cdadcf9afeb2f7b55fc8576c950"
+        },
+        {
+          "lod": 1,
+          "path": "-2_4_lod1.glb",
+          "count": 21,
+          "triangles": 1194,
+          "bytes": 17464,
+          "sha256": "425a29c0d22b90bc5afc7f085db5dee039f30b168863126aa97672b967510bee"
+        }
+      ]
+    },
+    {
+      "x": -4,
+      "z": 0,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-4_0_lod0.glb",
+          "count": 29,
+          "triangles": 1700,
+          "bytes": 24244,
+          "sha256": "ccd1087d242f0f7ef5f30066acc0d63983a2f42a232be2d47b1bdc146b9ddae3"
+        },
+        {
+          "lod": 1,
+          "path": "-4_0_lod1.glb",
+          "count": 4,
+          "triangles": 862,
+          "bytes": 13116,
+          "sha256": "3cc4759135873ddf546021e3cd640f3d5d5c74ed012aa17812c891dd658daf0d"
+        }
+      ]
+    },
+    {
+      "x": -2,
+      "z": 3,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-2_3_lod0.glb",
+          "count": 100,
+          "triangles": 3094,
+          "bytes": 43664,
+          "sha256": "36a1dd7781fdbcaff889d68c08d22df3fe32d3cf6116599a2db273dbefbea130"
+        },
+        {
+          "lod": 1,
+          "path": "-2_3_lod1.glb",
+          "count": 24,
+          "triangles": 1014,
+          "bytes": 15620,
+          "sha256": "1d71855a33fcec0a18816fb207f8c5f00f625cddcf9ba16e3b63cde0b56eea40"
+        }
+      ]
+    },
+    {
+      "x": -4,
+      "z": -4,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-4_-4_lod0.glb",
+          "count": 106,
+          "triangles": 4636,
+          "bytes": 64344,
+          "sha256": "2250c8b9c589697da930878eddac37eaa08823dc078ba4b746ab7eb601540fb3"
+        },
+        {
+          "lod": 1,
+          "path": "-4_-4_lod1.glb",
+          "count": 17,
+          "triangles": 926,
+          "bytes": 14808,
+          "sha256": "679c25f7ed561817203b614c594c551d45b113b243495adbdcb1968b8872d949"
+        }
+      ]
+    },
+    {
+      "x": -3,
+      "z": -4,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-3_-4_lod0.glb",
+          "count": 191,
+          "triangles": 7793,
+          "bytes": 104044,
+          "sha256": "9342be3ae0dab4473189866a1c4999ee17ac8f3c1b6eba433aeb6f49ee3a1948"
+        },
+        {
+          "lod": 1,
+          "path": "-3_-4_lod1.glb",
+          "count": 34,
+          "triangles": 2017,
+          "bytes": 28008,
+          "sha256": "e7ead3bb462b9fabb892f61d59a65e6cc65b74a2f1056896816e5a60e11725e6"
+        }
+      ]
+    },
+    {
+      "x": -4,
+      "z": 1,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-4_1_lod0.glb",
+          "count": 90,
+          "triangles": 3330,
+          "bytes": 47240,
+          "sha256": "e671bef4765582900aad7c70c02f62823724440555b8ee5c8fef1a975c90e19d"
+        },
+        {
+          "lod": 1,
+          "path": "-4_1_lod1.glb",
+          "count": 13,
+          "triangles": 940,
+          "bytes": 14672,
+          "sha256": "ac1e5bc76a6e8c99cfdcc6a64727c53a71849025cb96e9637f9ae1a32a956e5a"
+        }
+      ]
+    },
+    {
+      "x": -3,
+      "z": 1,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-3_1_lod0.glb",
+          "count": 112,
+          "triangles": 4486,
+          "bytes": 60628,
+          "sha256": "50868af8fcae775ffb300fdb2dc303ded1da6f161bb712490a8392f1c52a5726"
+        },
+        {
+          "lod": 1,
+          "path": "-3_1_lod1.glb",
+          "count": 9,
+          "triangles": 1443,
+          "bytes": 20852,
+          "sha256": "5358e72a6ddba711ea9896fdaedd1b1108767bf17e70227f6c2b310f4aa4d4b1"
+        }
+      ]
+    },
+    {
+      "x": -2,
+      "z": -2,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-2_-2_lod0.glb",
+          "count": 14,
+          "triangles": 623,
+          "bytes": 11108,
+          "sha256": "3d4593cc602e2387274b76a16d0335a96bbbfab32e0b59fdf51a94f323fb7418"
+        },
+        {
+          "lod": 1,
+          "path": "-2_-2_lod1.glb",
+          "count": 2,
+          "triangles": 134,
+          "bytes": 4248,
+          "sha256": "e02f8b65a38033993c067829330bf4ccec94b1087fb936a4ac7e647ab67d3cea"
+        }
+      ]
+    },
+    {
+      "x": 3,
+      "z": 2,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "3_2_lod0.glb",
+          "count": 342,
+          "triangles": 10590,
+          "bytes": 142772,
+          "sha256": "6235fae0f224d190fcf6de240a05f8518f0b3c4d8e8db0a77db62422db53cdfd"
+        },
+        {
+          "lod": 1,
+          "path": "3_2_lod1.glb",
+          "count": 13,
+          "triangles": 646,
+          "bytes": 11136,
+          "sha256": "ba77a7e758a61319b4dd1bd302bff3c809003ef6e70c53e554d8e874c7b2e3d0"
+        }
+      ]
+    },
+    {
+      "x": 3,
+      "z": 3,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "3_3_lod0.glb",
+          "count": 304,
+          "triangles": 8470,
+          "bytes": 118604,
+          "sha256": "c5ba87f8d53e0b9ef189bdcf4d480bfcbd89903c9c74536eedb61b26a4a80158"
+        },
+        {
+          "lod": 1,
+          "path": "3_3_lod1.glb",
+          "count": 3,
+          "triangles": 114,
+          "bytes": 3956,
+          "sha256": "d6bb352df28e5b3a85635c8e403cb124e58db606f0e3ea10185ab94d532c7214"
+        }
+      ]
+    },
+    {
+      "x": 2,
+      "z": -3,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "2_-3_lod0.glb",
+          "count": 654,
+          "triangles": 22908,
+          "bytes": 302112,
+          "sha256": "7a9a176e047ea3f7493e7305f75f17925c0c6883f1943130c8be33879f5f5a2f"
+        },
+        {
+          "lod": 1,
+          "path": "2_-3_lod1.glb",
+          "count": 12,
+          "triangles": 1806,
+          "bytes": 24596,
+          "sha256": "64f13637738d403e636b812634e86fe411077438ed0829b5420cb93e11713120"
+        }
+      ]
+    },
+    {
+      "x": 1,
+      "z": 2,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "1_2_lod0.glb",
+          "count": 814,
+          "triangles": 28423,
+          "bytes": 373384,
+          "sha256": "2be563befb847865066f38bd84af0319fb7ab6387de18fcde2b65f5dc94e6003"
+        },
+        {
+          "lod": 1,
+          "path": "1_2_lod1.glb",
+          "count": 34,
+          "triangles": 3277,
+          "bytes": 42716,
+          "sha256": "213730a3ffc08d4d74891d9b5498942b68b23345575427fa4d4501bc07e17b39"
+        }
+      ]
+    },
+    {
+      "x": 1,
+      "z": 1,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "1_1_lod0.glb",
+          "count": 391,
+          "triangles": 15379,
+          "bytes": 201836,
+          "sha256": "ba2fabdd811c6505743cca890a198f9c96b01a29181858010e7ae15d4db8f9ac"
+        },
+        {
+          "lod": 1,
+          "path": "1_1_lod1.glb",
+          "count": 49,
+          "triangles": 4165,
+          "bytes": 53916,
+          "sha256": "28033ecfdf85e7384fd9c45809965265738d1009998fc9aad28d901d05d2e7fd"
+        }
+      ]
+    },
+    {
+      "x": 2,
+      "z": 0,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "2_0_lod0.glb",
+          "count": 618,
+          "triangles": 22296,
+          "bytes": 291480,
+          "sha256": "ef2a6a18b785400c519641ee8483df15f26d7ed0a2fd7ec42c8749abd4d181c1"
+        },
+        {
+          "lod": 1,
+          "path": "2_0_lod1.glb",
+          "count": 25,
+          "triangles": 2056,
+          "bytes": 27504,
+          "sha256": "1e2f201dc9185ad63b19f74a1808c4c40e83ce14542f122321f1f6f641e76cd5"
+        }
+      ]
+    },
+    {
+      "x": 2,
+      "z": 1,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "2_1_lod0.glb",
+          "count": 705,
+          "triangles": 23352,
+          "bytes": 308524,
+          "sha256": "60be022a0b930127bbf23bdf4ce09357abfc7d6d8ecae42152e43bf1abde45e4"
+        },
+        {
+          "lod": 1,
+          "path": "2_1_lod1.glb",
+          "count": 49,
+          "triangles": 3436,
+          "bytes": 45596,
+          "sha256": "8c805db9972de5bf53be03d63ca4165e5cc8b71f64ddc524677bca0ec0db735a"
+        }
+      ]
+    },
+    {
+      "x": 1,
+      "z": 3,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "1_3_lod0.glb",
+          "count": 608,
+          "triangles": 17696,
+          "bytes": 237104,
+          "sha256": "55e96e0dd09627442671b8a0cff67c2e113ab6598eb21c8aaf9830dcb188ec1d"
+        },
+        {
+          "lod": 1,
+          "path": "1_3_lod1.glb",
+          "count": 18,
+          "triangles": 1092,
+          "bytes": 16256,
+          "sha256": "f62761fd09258b5e23fcd968bba9353500484a67f38d16a08992a42994ba0cb5"
+        }
+      ]
+    },
+    {
+      "x": 2,
+      "z": 2,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "2_2_lod0.glb",
+          "count": 602,
+          "triangles": 21212,
+          "bytes": 279784,
+          "sha256": "4ae4c02327b4c2341e4cafdf3648f0611161cb2934a76ae33081c9129d0d02f5"
+        },
+        {
+          "lod": 1,
+          "path": "2_2_lod1.glb",
+          "count": 29,
+          "triangles": 3506,
+          "bytes": 45128,
+          "sha256": "17b420565ca5059837a8d83be63fa941cbdc3a5e79f276a3341a0651f7235d51"
+        }
+      ]
+    },
+    {
+      "x": 2,
+      "z": 3,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "2_3_lod0.glb",
+          "count": 704,
+          "triangles": 19676,
+          "bytes": 266328,
+          "sha256": "2873d2c1cd3e3db3fc20e36550dec0cba979f15e9d9ec0fb602c17a4839e2652"
+        },
+        {
+          "lod": 1,
+          "path": "2_3_lod1.glb",
+          "count": 15,
+          "triangles": 822,
+          "bytes": 13004,
+          "sha256": "4192511b72391c035229019c2cc0b4cb605cef3914af2fe503dde8c51889947b"
+        }
+      ]
+    },
+    {
+      "x": 3,
+      "z": -2,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "3_-2_lod0.glb",
+          "count": 335,
+          "triangles": 11648,
+          "bytes": 155436,
+          "sha256": "59a99b1fc71b30b18ff3fb149c5271e9ee2c546f9258f084d26dafc7c0bccbfb"
+        },
+        {
+          "lod": 1,
+          "path": "3_-2_lod1.glb",
+          "count": 4,
+          "triangles": 253,
+          "bytes": 5648,
+          "sha256": "f2668aadb1a9eddbc7f0c217af63225bc0db5c45aec3803e3f8bbd9dd64fb4bd"
+        }
+      ]
+    },
+    {
+      "x": 1,
+      "z": 0,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "1_0_lod0.glb",
+          "count": 473,
+          "triangles": 16628,
+          "bytes": 217808,
+          "sha256": "4772bc81bab2f74decaf7cbdc60e8ebfb5e42f98b93a65b96fa20c3f0a303bdc"
+        },
+        {
+          "lod": 1,
+          "path": "1_0_lod1.glb",
+          "count": 45,
+          "triangles": 2610,
+          "bytes": 34172,
+          "sha256": "7b3d8884df182c6a2555c242cf18c6de8c375b24b8694df4e1da0cec664e992c"
+        }
+      ]
+    },
+    {
+      "x": -1,
+      "z": -4,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-1_-4_lod0.glb",
+          "count": 172,
+          "triangles": 6319,
+          "bytes": 85276,
+          "sha256": "dc81d2b3ed6d23ff49ca3b7a51c0634617fc3803f328f83cd926c797617d45f1"
+        },
+        {
+          "lod": 1,
+          "path": "-1_-4_lod1.glb",
+          "count": 27,
+          "triangles": 1584,
+          "bytes": 22572,
+          "sha256": "48ca13cedfc37e86c48709cfcb27684f90e71a0e534451fc04bb6fcac3deeca4"
+        }
+      ]
+    },
+    {
+      "x": 0,
+      "z": -3,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "0_-3_lod0.glb",
+          "count": 178,
+          "triangles": 8023,
+          "bytes": 106616,
+          "sha256": "ea7fe31422fbc2a8c9ab15cc2f21c5e5db0b827b09db443769deb87645c6af19"
+        },
+        {
+          "lod": 1,
+          "path": "0_-3_lod1.glb",
+          "count": 61,
+          "triangles": 3967,
+          "bytes": 52900,
+          "sha256": "816e25901a75b78e6c473ae0bce41b470af9da224051d720581107cd15f12d8e"
+        }
+      ]
+    },
+    {
+      "x": 1,
+      "z": -3,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "1_-3_lod0.glb",
+          "count": 441,
+          "triangles": 16356,
+          "bytes": 216756,
+          "sha256": "d2d33633d17fd5e012456c30a33a5cfd3747abead5cb8e995958bfc986ddc8d1"
+        },
+        {
+          "lod": 1,
+          "path": "1_-3_lod1.glb",
+          "count": 48,
+          "triangles": 3843,
+          "bytes": 50248,
+          "sha256": "7d2a72aea3612e48980c7ad76e369c9fd1d30c73579a410c3c43e69ebb966e10"
+        }
+      ]
+    },
+    {
+      "x": 2,
+      "z": -1,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "2_-1_lod0.glb",
+          "count": 639,
+          "triangles": 21912,
+          "bytes": 287596,
+          "sha256": "9e468d91e0174e7d5a25d8cb9a515eee7a302c0afc49756d68c087109ae7d003"
+        },
+        {
+          "lod": 1,
+          "path": "2_-1_lod1.glb",
+          "count": 36,
+          "triangles": 2301,
+          "bytes": 31132,
+          "sha256": "4cb7b4718f238e1d6565cc3838826618d3001659ea19d195167b482b5bea737a"
+        }
+      ]
+    },
+    {
+      "x": -1,
+      "z": 3,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-1_3_lod0.glb",
+          "count": 141,
+          "triangles": 4833,
+          "bytes": 66904,
+          "sha256": "637c2263478677db0c51c121c1056b6547bc240d064cf974b8d0ec64233e646f"
+        },
+        {
+          "lod": 1,
+          "path": "-1_3_lod1.glb",
+          "count": 23,
+          "triangles": 1181,
+          "bytes": 18420,
+          "sha256": "ad65f33a475e15bee2eadf9698b76d9c73a31a929b2eccff8e2dc72a1a5cd886"
+        }
+      ]
+    },
+    {
+      "x": 3,
+      "z": 1,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "3_1_lod0.glb",
+          "count": 476,
+          "triangles": 13457,
+          "bytes": 182708,
+          "sha256": "ec7b1680d2d02ea86098f86a74c5125f09be703f9932b63d1993adf1124d179f"
+        },
+        {
+          "lod": 1,
+          "path": "3_1_lod1.glb",
+          "count": 23,
+          "triangles": 875,
+          "bytes": 13852,
+          "sha256": "07feed8128e2befe4ee67e469c64c8594f403ba4b96e5731590784a5549337ca"
+        }
+      ]
+    },
+    {
+      "x": 2,
+      "z": -2,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "2_-2_lod0.glb",
+          "count": 721,
+          "triangles": 24454,
+          "bytes": 322344,
+          "sha256": "45d1ba159794e9714cc48d15b92151ad25042d3fcdd310b201d7fee956470481"
+        },
+        {
+          "lod": 1,
+          "path": "2_-2_lod1.glb",
+          "count": 20,
+          "triangles": 1319,
+          "bytes": 18700,
+          "sha256": "25c5b92030b63f45d3c2e22260e93165ee83754aee7ea30e2d4aa39845c1e4bd"
+        }
+      ]
+    },
+    {
+      "x": 3,
+      "z": -3,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "3_-3_lod0.glb",
+          "count": 418,
+          "triangles": 12982,
+          "bytes": 174320,
+          "sha256": "4891b3b87b9906b379d6cd7db3bc29ab71d9009427055174e279bf9f85fda7eb"
+        },
+        {
+          "lod": 1,
+          "path": "3_-3_lod1.glb",
+          "count": 8,
+          "triangles": 770,
+          "bytes": 11756,
+          "sha256": "d697b46fa80db4376ae06d1576b239f19a4bb8b43de87993b826d1344243e88c"
+        }
+      ]
+    },
+    {
+      "x": 3,
+      "z": -1,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "3_-1_lod0.glb",
+          "count": 451,
+          "triangles": 14848,
+          "bytes": 198112,
+          "sha256": "e6203bca430378a407e1cc707fd663d79dad08bda7f55ff42584dd47089d241b"
+        },
+        {
+          "lod": 1,
+          "path": "3_-1_lod1.glb",
+          "count": 23,
+          "triangles": 977,
+          "bytes": 15008,
+          "sha256": "cc915a2e8f55bcf084137abb806787a0941cac24c97823ce8e58b2d11271d993"
+        }
+      ]
+    },
+    {
+      "x": -1,
+      "z": -3,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-1_-3_lod0.glb",
+          "count": 168,
+          "triangles": 9552,
+          "bytes": 124100,
+          "sha256": "f989e06013fe0ee5fef1fedd314e8f12e204c126da1750d9b441505abe0ae6f0"
+        },
+        {
+          "lod": 1,
+          "path": "-1_-3_lod1.glb",
+          "count": 65,
+          "triangles": 6215,
+          "bytes": 80076,
+          "sha256": "6f8b30728695bc64358f209927e08d58d3c9ceee7f849ff56ce447ac2cd8a09f"
+        }
+      ]
+    },
+    {
+      "x": 3,
+      "z": 0,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "3_0_lod0.glb",
+          "count": 234,
+          "triangles": 7875,
+          "bytes": 105888,
+          "sha256": "90ec06c266ef5e6e35318fe0e6bf47d205872818914dea030d0fe820a2200cea"
+        },
+        {
+          "lod": 1,
+          "path": "3_0_lod1.glb",
+          "count": 16,
+          "triangles": 745,
+          "bytes": 12116,
+          "sha256": "570cabcb77245f72cc87331ecc430752e6e5b4895a68a7a1dbb76b35d8b4cdde"
+        }
+      ]
+    },
+    {
+      "x": 3,
+      "z": -4,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "3_-4_lod0.glb",
+          "count": 107,
+          "triangles": 3320,
+          "bytes": 47688,
+          "sha256": "a4a49907c4a67b7dc4381d6ff9069f7e56367ae9adc85fcc5dee36011077ec69"
+        },
+        {
+          "lod": 1,
+          "path": "3_-4_lod1.glb",
+          "count": 1,
+          "triangles": 112,
+          "bytes": 3828,
+          "sha256": "f1895a97e258d359e93aebb0b32cce38e1195618e293633ae73a79c15866cd67"
+        }
+      ]
+    },
+    {
+      "x": 0,
+      "z": 3,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "0_3_lod0.glb",
+          "count": 21,
+          "triangles": 672,
+          "bytes": 11524,
+          "sha256": "3aa710e0cf508220ab066cb1d24628d9303fc287010f4bfc61686d618e6b70c1"
+        },
+        {
+          "lod": 1,
+          "path": "0_3_lod1.glb",
+          "count": 2,
+          "triangles": 164,
+          "bytes": 4540,
+          "sha256": "09696673f90777b50236ffd854277333f84e1c086124e1599fe325ece04962fb"
+        }
+      ]
+    },
+    {
+      "x": 2,
+      "z": -4,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "2_-4_lod0.glb",
+          "count": 203,
+          "triangles": 7265,
+          "bytes": 97756,
+          "sha256": "df186c759a5bca0d0a1d5ef3e24f632099bf1dec0392fe6277fb857db1a1e1d1"
+        },
+        {
+          "lod": 1,
+          "path": "2_-4_lod1.glb",
+          "count": 8,
+          "triangles": 548,
+          "bytes": 9232,
+          "sha256": "d281574677ed85328529c945a1a3b1f7198ee8e1e4526e11fbc68bd61b7d21a3"
+        }
+      ]
+    },
+    {
+      "x": 1,
+      "z": -4,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "1_-4_lod0.glb",
+          "count": 251,
+          "triangles": 8729,
+          "bytes": 117344,
+          "sha256": "5e9483cb9438e01948b02202765febf4385469a0451b5f59e29ed4e740f2dc81"
+        },
+        {
+          "lod": 1,
+          "path": "1_-4_lod1.glb",
+          "count": 22,
+          "triangles": 1255,
+          "bytes": 18388,
+          "sha256": "7babd82a2eba391b483c7bc8b0af94f081d1e396b86e4f0a31413ce36d1729f1"
+        }
+      ]
+    },
+    {
+      "x": -1,
+      "z": 4,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-1_4_lod0.glb",
+          "count": 401,
+          "triangles": 13046,
+          "bytes": 175928,
+          "sha256": "882effb9ea72ed5f4c042a1be2af67799b1c9e03ec02b5fc79d471c0afd5c637"
+        },
+        {
+          "lod": 1,
+          "path": "-1_4_lod1.glb",
+          "count": 46,
+          "triangles": 2347,
+          "bytes": 32376,
+          "sha256": "b810783416332430a3eb77cd3cd135acc82d7e5acf313947d63ffdd3e9a6fff3"
+        }
+      ]
+    },
+    {
+      "x": 0,
+      "z": 2,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "0_2_lod0.glb",
+          "count": 236,
+          "triangles": 7628,
+          "bytes": 99416,
+          "sha256": "bb6207af7d42938b1cc75b91ffa1932978336f2fa437cf7cc26ba4184d00f6c1"
+        },
+        {
+          "lod": 1,
+          "path": "0_2_lod1.glb",
+          "count": 4,
+          "triangles": 253,
+          "bytes": 5628,
+          "sha256": "303e5743892a53ac702d5f8b55146eef2ac1c01d5bbb0ebd8e9c3a2cae458129"
+        }
+      ]
+    },
+    {
+      "x": 0,
+      "z": -4,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "0_-4_lod0.glb",
+          "count": 162,
+          "triangles": 7308,
+          "bytes": 96916,
+          "sha256": "4465d8f93d521a9d68fb1f2500855cc4642397529dc93704e50a2fe42213ebba"
+        },
+        {
+          "lod": 1,
+          "path": "0_-4_lod1.glb",
+          "count": 31,
+          "triangles": 2287,
+          "bytes": 31700,
+          "sha256": "e751681aa1978ecdf3d7aa6b11e16755ef3fd02f6d402935121984aeabe4b116"
+        }
+      ]
+    },
+    {
+      "x": 0,
+      "z": 4,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "0_4_lod0.glb",
+          "count": 188,
+          "triangles": 6629,
+          "bytes": 89504,
+          "sha256": "48707db5120ba13c1b1fe1b17880bb8f1b8a3536f25fce5da6e0348933b432dc"
+        },
+        {
+          "lod": 1,
+          "path": "0_4_lod1.glb",
+          "count": 18,
+          "triangles": 1101,
+          "bytes": 16404,
+          "sha256": "f2b660f38e7cb348406e6572883788a18e31627d170aaf3fc329214b731d239a"
+        }
+      ]
+    },
+    {
+      "x": 2,
+      "z": 4,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "2_4_lod0.glb",
+          "count": 11,
+          "triangles": 197,
+          "bytes": 5128,
+          "sha256": "c2ef43cdfea9798348d0884da9102ae3313e2f38ee0cbd88a677711c2e967077"
+        }
+      ]
+    },
+    {
+      "x": 1,
+      "z": 4,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "1_4_lod0.glb",
+          "count": 62,
+          "triangles": 3707,
+          "bytes": 50160,
+          "sha256": "f4ee3292ae89f0e66fe4caa4db016c7399162a2b9f916b2861cc9f648eeffe35"
+        },
+        {
+          "lod": 1,
+          "path": "1_4_lod1.glb",
+          "count": 14,
+          "triangles": 2210,
+          "bytes": 29788,
+          "sha256": "2280c92d62cdea458321e81a636a3c900bd6d5abde4fb735b28310dd2fdf157d"
+        }
+      ]
+    },
+    {
+      "x": 1,
+      "z": -1,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "1_-1_lod0.glb",
+          "count": 23,
+          "triangles": 635,
+          "bytes": 10836,
+          "sha256": "3e232a3635fdb14d1ac42122eab0828ecdb6dd683674f1ea41db80a2f9c7a666"
+        },
+        {
+          "lod": 1,
+          "path": "1_-1_lod1.glb",
+          "count": 2,
+          "triangles": 89,
+          "bytes": 3556,
+          "sha256": "c5269a49b1d22cceffced698a34aaf5b094551c7aca5f8cca5e1b6573e570618"
+        }
+      ]
+    },
+    {
+      "x": 1,
+      "z": -2,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "1_-2_lod0.glb",
+          "count": 4,
+          "triangles": 46,
+          "bytes": 2960,
+          "sha256": "23299ace3b4e6405991c4a6ee319b26bf3a5e87840386c2177f8b582944c65b3"
+        }
+      ]
+    },
+    {
+      "x": 0,
+      "z": 1,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "0_1_lod0.glb",
+          "count": 8,
+          "triangles": 248,
+          "bytes": 5840,
+          "sha256": "fa6a435b63a955ce5acccbecab81ba75872c5ce5e464278b14ea29d27a4c800c"
+        }
+      ]
+    },
+    {
+      "x": 3,
+      "z": 4,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "3_4_lod0.glb",
+          "count": 6,
+          "triangles": 114,
+          "bytes": 4076,
+          "sha256": "147e9eb5ce081b3986cdc06b0babfcf4f6c4bca4f7796a3a0fa1d4db3ddb363e"
+        },
+        {
+          "lod": 1,
+          "path": "3_4_lod1.glb",
+          "count": 2,
+          "triangles": 38,
+          "bytes": 2932,
+          "sha256": "a21ba2e35b59076007a71df122276450f40d87432e7438a1cd3d6deecaf584b6"
+        }
+      ]
+    }
+  ]
+}

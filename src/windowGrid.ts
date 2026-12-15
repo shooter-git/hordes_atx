@@ -1,0 +1,147 @@
+import type { Texture } from 'three'
+import { paint, type Batch } from './mesh'
+
+// These custom windows share the original opaque draw and depth buffer.
+// Only the painted city material interprets these reserved UV coordinates.
+// U stores bay position relative to -10000. V stores height in stories.
+export function windowBand(g: Batch, cols: number, floor: number, phase: number) {
+  const u = -10000 + phase
+  g.uv.splice(-8, 8, u, floor, u + cols, floor, u + cols, floor + 1, u, floor + 1)
+}
+export function windowBox(g: Batch, stories: number, phase: number) {
+  // BoxGeometry emits four distinct vertices for each face. Derive bay
+  // count from the real edge length, including on rotated podiums.
+  const start = g.pos.length / 3 - 24
+  for (let face = 0; face < 6; face++) {
+    const j = start + face * 4,
+      p = 3 * j
+    if (Math.abs(g.pos[p + 1] - g.pos[p + 7]) < 0.1) continue
+    const length = Math.hypot(g.pos[p] - g.pos[p + 3], g.pos[p + 2] - g.pos[p + 5])
+    const u = -10000 + phase + face * 43,
+      v = u + Math.max(1, Math.round(length / 2.85))
+    g.uv.splice(j * 2, 8, u, stories, v, stories, u, 0, v, 0)
+  }
+}
+export function roundWindows(g: Batch, first: number, sides: number, stories: number, phase: number) {
+  // CylinderGeometry has two rings and duplicates the seam. Exclude both caps.
+  for (let ring = 0; ring <= 1; ring++)
+    for (let i = 0; i <= sides; i++) {
+      const k = 2 * (first + ring * (sides + 1) + i)
+      g.uv[k] = -10000 + phase + i
+      g.uv[k + 1] = ring ? 0 : stories
+    }
+}
+
+// The UV channel already identifies the marked panes. Store a quantized
+// probe row above the floor bits. Even the largest value is an exact
+// Float32 integer and is unpacked before rasterization.
+export function probeWindows(g: Batch, start: number, row: number) {
+  const shift = 128 * (1 + Math.floor(row * 65536))
+  for (let i = start; i < g.uv.length; i += 2) if (g.uv[i] < -5000) g.uv[i + 1] += shift
+}
+
+export function windowPaint(night: { value: number }, horizon: { value: Texture | null }) {
+  const material = paint.clone()
+  material.customProgramCacheKey = () => 'custom-lit-bays-v4'
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uDarkness = night
+    shader.uniforms.uHorizon = horizon
+    shader.vertexShader =
+      'varying vec2 vSuite; varying float vHorizon;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+    #include <begin_vertex>
+    vSuite=vec2(uv.x+10000.,uv.y);
+    float row=uv.x < -5000. ? floor(uv.y/128.) : 0.;
+    vHorizon=(row-.5)/65536.;
+    vSuite.y-=row*128.;
+    `
+      )
+    shader.fragmentShader =
+      'uniform float uDarkness; uniform sampler2D uHorizon; varying vec2 vSuite; varying float vHorizon;\n' +
+      shader.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `
+    #include <color_fragment>
+    // Interlocking clay tiles, with the seams filtered out in the distance.
+    if(vSuite.x>=16000. && vSuite.x<18000.){
+      vec2 t=fract(vSuite);
+      vec2 stepSize=fwidth(vSuite);
+      float visibleTile=1.-smoothstep(.23,1.25,max(stepSize.x,stepSize.y));
+      float ridge=sin(t.x*6.2831853);
+      float tint=fract(sin(dot(floor(vSuite),vec2(.723,41.93)))*876.45)-.5;
+      float shade=.16*ridge+.21*tint-.28*(1.-smoothstep(.0,.12,t.y));
+      diffuseColor.rgb*=1.+visibleTile*shade;
+    }
+    if(vSuite.x>=11000. && vSuite.x<14000.){
+      bool brick=vSuite.x<13000.;
+      vec2 uv=vSuite-vec2(brick?11000.:13000.,0.);
+      vec2 stepSize=max(fwidth(uv),vec2(.001));
+      uv.x+=mod(floor(uv.y),2.)*.5;
+      vec2 block=floor(uv);
+      float seed=fract(sin(dot(block,vec2(3.13,76.97)))*892.38);
+      vec2 edge=.5-abs(fract(uv)-.5);
+      vec2 seam=smoothstep(vec2(0.),(brick?vec2(.029,.058):vec2(.007,.013))+stepSize*.34,edge);
+      float mask=1.-smoothstep(.38,1.22,max(stepSize.x,stepSize.y));
+      diffuseColor.rgb*=1.+mask*((seed-.5)*(brick?.31:.112)+(1.-seam.x*seam.y)*(brick?.31:-.22));
+    }
+    `
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `
+    #include <emissivemap_fragment>
+    // View-dependent reflected sky and nearby buildings on the historic
+    // glazing. Use the same 256 bearings as the generic street material.
+    if(vHorizon>0.){
+      vec3 eyeRay=inverseTransformDirection(-vViewPosition,viewMatrix);
+      vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+      float bearing=atan(ray.x,ray.z)*.15915494+.5;
+      vec3 cell=texture2D(uHorizon,vec2(bearing,vHorizon)).rgb;
+      float dist=2400.*cell.g*cell.g;
+      float level=cameraPosition.y+eyeRay.y*length(vViewPosition)+dist*ray.y/max(.015,length(ray.xz));
+      float roof=400.*cell.r*cell.r-32.;
+      float fade=1.2+dist*.017;
+      float sky=dist<1.?1.:smoothstep(roof-fade,roof+fade,level);
+      vec3 surface=mix(vec3(.071,.104,.138),vec3(.37,.30,.208),cell.b);
+      float stripe=abs(fract(.277*level)-.5);
+      surface*=.73+.27*smoothstep(.22,.45,stripe);
+      surface=mix(surface,vec3(.072,.066,.061),smoothstep(.02,.61,-ray.y));
+      vec3 air=mix(vec3(.55,.686,.779),vec3(.163,.309,.488),smoothstep(.05,.76,ray.y));
+      float glancing=1.-abs(dot(normalize(vViewPosition),normal));
+      float glaze=.232+.32*glancing*glancing+.038*fract(vSuite.y);
+      totalEmissiveRadiance+=glaze*mix(surface,air,sky)*(1.-.85*uDarkness);
+    }
+    if(vSuite.x>=15200. && vSuite.x<15216. && uDarkness>.0001){
+      float h=vSuite.y;
+      float side=vSuite.x-15200.;
+      float uplight=.38+.62*pow(abs(cos(side*.47)),2.);
+      float shaft=.18+.24*(1.-smoothstep(23.,66.,h));
+      float crown=.52+.2*(1.-smoothstep(80.,94.,h));
+      float falloff=mix(shaft,crown,smoothstep(66.,72.,h));
+      totalEmissiveRadiance+=diffuseColor.rgb*vec3(.93,.82,.66)*falloff*uplight*uDarkness;
+    }
+    if(vSuite.x<5000. && uDarkness>.0001){
+      vec2 room=floor(vSuite);
+      // Neighboring panes in the same suite share a light. A slow sunset
+      // transition avoids flicker and a simultaneous switch at dusk.
+      vec2 suite=vec2(floor((room.x+mod(room.y,2.))*.5),room.y);
+      vec2 dice=fract(sin(vec2(dot(suite,vec2(12.66,47.49)),dot(room,vec2(4.87,71.3))))*4217.43);
+      vec2 blur=clamp(fwidth(vSuite)*.48,.012,.45);
+      vec2 local=fract(vSuite);
+      vec2 pane=smoothstep(vec2(.085,.16)-blur,vec2(.085,.16)+blur,min(local,1.-local));
+      float glass=pane.x*pane.y;
+      float activeWindow=smoothstep(.65,.69,dice.x);
+      vec3 tone=mix(vec3(1.,.59,.265),vec3(.53,.72,.89),smoothstep(.9,.98,dice.x));
+      float coarse=smoothstep(.48,1.8,max(fwidth(vSuite.x),fwidth(vSuite.y)));
+      float inside=activeWindow*glass*(.24+.5*dice.y)*(.72+.35*local.y);
+      vec3 illumination=mix(tone*inside,vec3(.066,.047,.031),coarse);
+      totalEmissiveRadiance+=illumination*smoothstep(.04,.89,uDarkness+.25*(dice.x-.5));
+    }
+    `
+        )
+  }
+  return material
+}

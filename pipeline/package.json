@@ -1,0 +1,1 @@
+{"name":"atx-tile-pipeline","type":"module","private":true,"scripts":{"build":"node tiles.mjs"},"dependencies":{"@gltf-transform/core":"4.5.1","@gltf-transform/extensions":"4.5.1","@gltf-transform/functions":"4.5.1","earcut":"3.2.4","meshoptimizer":"1.3.0"}}

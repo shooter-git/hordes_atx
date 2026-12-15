@@ -1,0 +1,339 @@
+import './style.css'
+import { SessionProfile } from './performance'
+import { $, cfg, qualityNames, Input, persist, defaults } from './input'
+import { createSim, type Simulation, type Role, type Sfx } from './sim'
+import { Sound } from './audio'
+import * as ui from './ui'
+import { svg } from './symbols'
+import type { GameView } from './render'
+const query = new URLSearchParams(location.search),
+  debug = query.has('debug')
+const profile = query.get('profile') === '1' ? new SessionProfile() : undefined
+const ids = Array.from(
+  { length: debug ? Math.max(1, Math.min(4, Number(query.get('players')) || 1)) : 1 },
+  (_, i) => 'p' + (i + 1)
+)
+const quality = qualityNames.indexOf(query.get('quality') ?? '')
+if (quality !== -1) cfg.quality = quality
+let local = ids[0],
+  sim: Simulation,
+  view: GameView,
+  role: Role = 'runner',
+  screen = 'home',
+  paused = false
+const p = () => sim.state.players[local],
+  sound = new Sound()
+const input = new Input(menu, navigate)
+let time = 0,
+  debt = 0,
+  loading = false,
+  prepared = false
+function navigate(code: string) {
+  const list =
+    screen === 'home'
+      ? [
+          ...document.querySelectorAll<HTMLElement>('#menu button'),
+          ...document.querySelectorAll<HTMLElement>('.tools button'),
+        ]
+      : Array.from(document.querySelectorAll<HTMLElement>('#panel button, #panel input, #panel select'))
+  const i = list.indexOf(document.activeElement as HTMLElement)
+  if (!list.length) return
+  const el = list[Math.max(i, 0)]
+  if (code === 'Enter' || code === 'Space') el.click()
+  else if (code === 'ArrowLeft' || code === 'ArrowRight') {
+    const sign = code === 'ArrowRight' ? 1 : -1
+    if (el instanceof HTMLSelectElement) {
+      el.selectedIndex = Math.max(0, Math.min(el.length - 1, el.selectedIndex + sign))
+      el.dispatchEvent(new Event('change'))
+    }
+    if (el instanceof HTMLInputElement) {
+      el.stepUp(sign)
+      el.dispatchEvent(new Event('input'))
+    }
+  } else
+    list[
+      (i < 0
+        ? code === 'ArrowDown'
+          ? 0
+          : list.length - 1
+        : i + (code === 'ArrowDown' ? 1 : -1) + list.length) % list.length
+    ].focus()
+}
+function stop() {
+  input.active = false
+  document.exitPointerLock?.()
+  sound.pause(true)
+}
+function play() {
+  profile?.resume()
+  $('menu').innerHTML = $('panel').innerHTML = ''
+  $('overlay').hidden = $('home').hidden = true
+  $('hud').hidden = false
+  $('hud').dataset.player = local
+  screen = 'play'
+  paused = false
+  input.active = true
+  input.reset(p())
+  input.lock()
+  sound.pause(false)
+  time = performance.now()
+  debt = 0
+}
+function menu(s: string) {
+  if (loading) return
+  const from = screen
+  if (s === 'back') input.remap = ''
+  if (s === 'pause' || s === 'back') {
+    if (from === 'home') return
+    if (from === 'result') s = 'quit'
+    else if (from === 'pause' || from === 'map') {
+      play()
+      return
+    } else if (from !== 'play') s = paused ? 'pause' : 'quit'
+  }
+  if (s === 'map') {
+    if (from === 'map') {
+      play()
+      return
+    }
+    if (!['play', 'pause'].includes(from)) return
+  }
+  if (from === 'play') paused = true
+  if (s === 'pause' || s === 'map' || s === 'quit' || s === 'result') stop()
+  screen = s
+  switch (s) {
+    case 'pause':
+      ui.pause()
+      profile?.button($('panel'))
+      break
+    case 'map':
+      ui.map(sim, p())
+      break
+    case 'settings':
+      ui.settings()
+      break
+    case 'controls':
+      ui.controls()
+      break
+    case 'roles':
+      ui.roles(role)
+      break
+    case 'result':
+      ui.result(p(), sim.state.won)
+      profile?.button($('panel'))
+      break
+    default:
+      $('panel').innerHTML = ''
+      screen = 'home'
+      paused = false
+      ui.home(role, input)
+  }
+}
+function frame(now: number) {
+  requestAnimationFrame(frame)
+  input.axes = input.poll()
+  if (!input.active || !sim || !view) return
+  const elapsed = Math.max(0, (now - time) / 1000)
+  const dt = Math.min(0.1, elapsed)
+  time = now
+  // Preserve clock rate through slow frames while bounding catch-up after an OS stall.
+  debt += Math.min(0.5, elapsed)
+  const events: Sfx[] = []
+  while (debt >= 1 / 60) {
+    events.push(...sim.step({ [local]: input.command(p()) }))
+    debt -= 1 / 60
+  }
+  view.draw(sim, p(), dt, events, input.zoomStep)
+  input.zoomStep = 0
+  input.canZoom = view.focus.adjustable
+  if (profile) {
+    const canvas = view.renderer.domElement
+    const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory
+    profile.sample(
+      qualityNames[cfg.quality],
+      Math.abs(p().speed) > 0.05,
+      elapsed * 1000,
+      view.stats(),
+      canvas.width * canvas.height,
+      heap?.usedJSHeapSize
+    )
+  }
+  input.magnification = view.focus.scale
+  ui.hud(sim, p(), input, view.camera, events, dt, view.focus)
+  sound.update(sim, p(), events)
+  if (sim.state.won || p().hp <= 0) menu('result')
+}
+ui.init()
+ui.home(role, input)
+sound.mute(!cfg.volume)
+const ready = Promise.all([
+  fetch(import.meta.env.BASE_URL + 'data/world.json').then((r) => r.json()),
+  import('./render'),
+])
+  .then(async ([world, { GameView }]) => {
+    sim = await createSim(world, ids, role)
+    view = new GameView(sim)
+    await view.ready
+    view.city.stream(p().x, p().z, cfg.quality, true)
+    prepared = true
+    if (debug)
+      Object.assign(window, {
+        atx: {
+          get sim() {
+            return sim
+          },
+          get local() {
+            return local
+          },
+          play,
+          pause: () => menu('pause'),
+          bind: (id: string) => {
+            if (sim.state.players[id]) {
+              local = id
+              input.reset(p())
+              $('hud').dataset.player = local
+            }
+          },
+          view: (
+            x: number,
+            y: number,
+            z: number,
+            yaw: number,
+            pitch: number,
+            hour: number,
+            fov?: number,
+            hideWorks = false
+          ) => {
+            stop()
+            screen = 'inspect'
+            $('home').hidden = $('overlay').hidden = $('hud').hidden = true
+            view.city.hideWorks = hideWorks
+            view.view(x, y, z, yaw, pitch, hour, fov)
+          },
+          skyline: async () => {
+            const status = await view.city.outskirts.settle(view.camera, cfg.quality)
+            if (screen === 'inspect') view.render()
+            return status
+          },
+          stats: () => view.stats(),
+          projection: () => ({
+            fov: view.camera.fov,
+            hands: view.hands.visible,
+            scale: view.focus.scale,
+          }),
+        },
+      })
+    return world
+  })
+  .catch((e) => {
+    ui.toast('City unavailable · ' + e.message)
+    return null
+  })
+async function start(load: boolean) {
+  if (loading) return
+  loading = true
+  if (!prepared) {
+    const button = $(load ? 'load' : 'play')
+    button.textContent = 'Loading downtown…'
+    button.setAttribute('disabled', '')
+  }
+  const world = await ready
+  loading = false
+  $('toast').hidden = true
+  if (!world) {
+    ui.home(role, input)
+    ui.toast('Unable to load the city. Check WebGL 2 and refresh.')
+    return
+  }
+  if (load) {
+    try {
+      const snapshot = localStorage.getItem(ui.slot)
+      if (!snapshot) throw new Error()
+      const next = await createSim(world, ids, role)
+      next.load(snapshot)
+      if (!next.state.players[local]) local = Object.keys(next.state.players)[0]
+      if (!next.state.players[local]) throw new Error()
+      sim = next
+      cfg.hour = next.state.secondsPerHour
+    } catch {
+      ui.toast('Could not read this save')
+      return
+    }
+  } else {
+    local = ids[0]
+    if (sim.state.tick || p().role !== role) sim = await createSim(world, ids, role)
+    sim.state.secondsPerHour = cfg.hour
+  }
+  ui.setTarget(sim, undefined)
+  play()
+}
+document.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest('button')
+  if (!b || b.closest('#touch')) return
+  sound.start()
+  sound.click()
+  if (loading) return
+  if (b.dataset.role) {
+    role = b.dataset.role as Role
+    menu('back')
+    return
+  }
+  if (b.dataset.bind) {
+    input.remap = b.dataset.bind
+    b.textContent = 'Press key'
+    return
+  }
+  if (b.dataset.district) {
+    ui.setTarget(sim, sim.state.sectors[+b.dataset.district])
+    play()
+    return
+  }
+  switch (b.id) {
+    case 'mapNear':
+    case 'mapFar':
+      // These buttons adjust the current map in place.
+      break
+    case 'sound':
+    case 'mute':
+      cfg.volume = !cfg.volume
+      persist()
+      sound.mute(!cfg.volume)
+      $('sound').innerHTML = svg(cfg.volume ? 'sound' : 'mute')
+      if (screen === 'settings') ui.settings()
+      break
+    case 'full':
+      if (document.fullscreenElement) void document.exitFullscreen()
+      else if (document.documentElement.requestFullscreen)
+        document.documentElement.requestFullscreen().catch(() => ui.toast('Fullscreen unavailable'))
+      else ui.toast('Fullscreen unavailable')
+      break
+    case 'load':
+    case 'play':
+      void start(b.id === 'load')
+      break
+    case 'resume':
+      play()
+      break
+    case 'save':
+      try {
+        localStorage.setItem(ui.slot, sim.save())
+        ui.pause()
+        profile?.button($('panel'))
+        ui.toast('Progress saved on this device')
+      } catch {
+        ui.toast('No storage available')
+      }
+      break
+    case 'reset':
+      cfg.keys = { ...defaults }
+      persist()
+      ui.controls()
+      break
+    default:
+      if (b.id) menu(b.id)
+  }
+})
+document.addEventListener('change', (e) => {
+  if ((e.target as HTMLElement).id === 'hour' && sim) sim.state.secondsPerHour = cfg.hour
+})
+requestAnimationFrame(frame)

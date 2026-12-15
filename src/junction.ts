@@ -1,0 +1,190 @@
+import { cut } from './roadJoin'
+import { lampSites } from './lampSites'
+import tables from './data/signals.json'
+import { inLane } from './clearance'
+import type { Batch, V } from './mesh'
+import type { Point, Road, World } from './world'
+
+// Only trim at real shared road nodes, never at a crossing inferred from
+// bounding boxes. City linework is quantized to decimetres.
+type Arm = { road: Road; u: number; v: number }
+const nodes = new WeakMap<World, Map<string, Arm[]>>()
+const key = (p: Point) => Math.round(p[0] * 10) + ',' + Math.round(p[1] * 10)
+
+function index(world: World) {
+  const map = new Map<string, Arm[]>()
+  nodes.set(world, map)
+  for (const r of world.roads) {
+    if (r.foot || r.bridge != null || r.w < 6) continue
+    for (let i = 1; i < r.p.length; i++) {
+      const a = r.p[i - 1],
+        b = r.p[i]
+      const x = b[0] - a[0],
+        z = b[1] - a[1],
+        size = Math.hypot(x, z)
+      if (size < 0.25) continue
+      const arm = { road: r, u: x / size, v: z / size }
+      for (const p of [a, b]) {
+        const k = key(p)
+        if (!map.has(k)) map.set(k, [])
+        map.get(k)!.push(arm)
+      }
+    }
+  }
+  return map
+}
+
+export function paintBounds(w: World, road: Road, i: number) {
+  const a = road.p[i - 1],
+    b = road.p[i]
+  const x = b[0] - a[0],
+    z = b[1] - a[1],
+    length = Math.hypot(x, z)
+  if (length < 0.25 || road.bridge != null || road.foot || road.w < 6) return { from: 0, to: length }
+  const map = nodes.get(w) ?? index(w)
+  const offset = (p: Point) => {
+    let gap = 0
+    for (const { road: other, u, v } of map.get(key(p)) ?? []) {
+      if (other === road) continue
+      const sine = Math.abs(x * v - z * u) / length
+      // At shallow forks neither line defines a true cross street.
+      if (sine < 0.58) continue
+      const cosine = Math.abs(x * u + z * v) / length
+      const width = (other.w + road.w * cosine) * 0.5
+      gap = Math.max(gap, width / sine + 0.42)
+    }
+    return gap
+  }
+  const shift = cut(road, i)
+  // Join offsets vary affinely along each edge. Reserve the larger end
+  // displacement so a bend cannot slide either stripe back into the junction.
+  const guard = Math.max(Math.abs(shift(0, road.w / 2)), Math.abs(shift(length, road.w / 2)))
+  const first = offset(a),
+    last = offset(b)
+  const from = Math.min(length, first ? first + guard : 0)
+  return { from, to: Math.max(from, length - (last ? last + guard : 0)) }
+}
+
+const active = new Set(tables.map(([x, z]) => key([x, z])))
+
+// The lamp and curb tests use a segment grid. Reuse that grid for
+// pedestrian paths and trunks, independently of the driveable lanes.
+const pavement = new WeakMap<World, World>()
+export function registerPedestrians(w: World, planted: Point[] = []) {
+  const roads: Road[] = (w.sidewalks ?? []).map((r) => ({ ...r, foot: false }))
+  for (const [x, z] of [...(w.trees ?? []), ...planted]) {
+    // A 2 cm segment with rounded ends approximates a trunk keepout.
+    roads.push({
+      w: 1.4,
+      p: [
+        [x - 0.01, z],
+        [x + 0.01, z],
+      ],
+    })
+  }
+  for (const r of w.roads)
+    for (let i = 1; i < r.p.length; i++) {
+      const [x, z] = r.p[i - 1],
+        [a, b] = r.p[i]
+      const length = Math.hypot(a - x, b - z)
+      if (length < 0.25) continue
+      const u = (a - x) / length,
+        v = (b - z) / length
+      lampSites(w, r, i, (along, side) => {
+        const px = x + u * along + v * side,
+          pz = z + v * along - u * side
+        roads.push({
+          w: 1,
+          p: [
+            [px - 0.01, pz],
+            [px + 0.01, pz],
+          ],
+        })
+      })
+    }
+  const paths = { ...w, roads }
+  pavement.set(w, paths)
+  return paths
+}
+
+export function approaches(w: World, road: Road, i: number) {
+  const { from, to } = paintBounds(w, road, i)
+  const [x, z] = road.p[i - 1],
+    [endX, endZ] = road.p[i]
+  const length = Math.hypot(endX - x, endZ - z)
+  const u = (endX - x) / length,
+    v = (endZ - z) / length
+  const half = road.w / 2
+  // Restrict furniture to usable, level road approaches. A node inside
+  // a clipped span has no room for a full pedestrian crossing.
+  function stop(sign: number, p: Point, edge: number) {
+    if (
+      to - from < 11 ||
+      half < 3 ||
+      !active.has(key(p)) ||
+      road.bridge != null ||
+      road.foot ||
+      (sign === 1 ? from === 0 : to === length)
+    )
+      return
+    // Pick the end of the crossing farther from nearby streetlamps.
+    const a = edge + sign * 0.38,
+      b = edge + sign * 2.32
+    const clearance = (t: number) => Math.abs(t - 12 - 32 * Math.round((t - 12) / 32))
+    const paths = pavement.get(w) ?? registerPedestrians(w)
+    for (const post of clearance(a) > clearance(b) ? [a, b] : [b, a]) {
+      if (clearance(post) < 0.94) continue
+      const side = -sign * (half + 0.22)
+      const px = x + u * post + v * side,
+        pz = z + v * post - u * side
+      if (inLane(w, px, pz, road) || inLane(paths, px, pz)) continue
+      return { post, side, start: edge, end: edge + sign * 2.7, sign }
+    }
+  }
+  const start = stop(1, road.p[i - 1], from)
+  const end = stop(-1, road.p[i], to)
+  return { from: start ? from + 3.5 : from, to: end ? to - 3.5 : to, start, end }
+}
+
+export function mast(
+  solid: Batch,
+  lights: Batch,
+  pt: (along: number, side: number, up?: number) => V,
+  stop: NonNullable<ReturnType<typeof approaches>['start']>,
+  angle: number,
+  street?: string
+) {
+  const { post, side, sign } = stop
+  const [x, y, z] = pt(post, side)
+  const u = Math.sin(angle),
+    v = Math.cos(angle)
+  const at = (s: number, up: number, d = 0): V => [
+    x + (s - side) * v + d * u,
+    y + up,
+    z - (s - side) * u + d * v,
+  ]
+  const paint = 0x424947
+  const span = Math.abs(side)
+  solid.cyl(paint, x, y + 3.21, z, 0.124, 6.42, 0, 0, 7)
+  // Keep each head over its own approach on the broad Capitol axis.
+  // Arm lengths are inferred. Pole and crosswalk coordinates stay fixed.
+  const avenue = street === 'CONGRESS AVE' && span >= 8
+  const length = avenue ? 0.8 : 1.18
+  solid.box(paint, ...at(side * (1 - length / 2), 6.26), span * length, 0.145, 0.155, angle)
+  solid.box(0x4a524e, ...at(side, 1.52), 0.37, 0.45, 0.32, angle)
+  for (const b of avenue ? [side * 0.69, side * 0.31] : [side * 0.52, -side * 0.044]) {
+    solid.box(0x252924, ...at(b, 5.96), 1.39, 0.53, 0.276, angle)
+    for (let k = 0; k < 3; k++) {
+      const pos = b + sign * (1 - k) * 0.413
+      const base = lights.pos.length / 3
+      // Faces point back into the junction. Discs share a flat backplate.
+      const tint = k === 0 ? 0xff3518 : k === 1 ? 0x3a3424 : 0x1b342c
+      for (let j = 0; j < 10; j++) {
+        const t = (Math.PI * j) / 5
+        lights.vertex(...at(pos + 0.151 * Math.cos(t), 5.96 + 0.151 * Math.sin(t), -sign * 0.159), tint)
+      }
+      for (let j = 1; j < 9; j++) lights.idx.push(base, base + j, base + j + 1)
+      solid.box(0x292e2b, ...at(pos, 6.15, -sign * 0.24), 0.37, 0.046, 0.256, angle)
+    }
+  }
+}

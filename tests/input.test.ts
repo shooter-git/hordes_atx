@@ -1,0 +1,168 @@
+import assert from 'node:assert/strict'
+import { test, type TestContext } from 'node:test'
+import type { Player } from '../src/sim'
+
+// Only the browser event surface used by Input. Exercise the actual key and
+// stick handlers without a canvas, asset loading or a running render loop.
+async function controls(t: TestContext) {
+  const win = new EventTarget()
+  const stick = {
+    setPointerCapture() {},
+    getBoundingClientRect: () => ({ left: 0, top: 0 }),
+    onpointerdown: (_event: { pointerId: number; clientX: number; clientY: number }) => {},
+    onlostpointercapture: () => {},
+  }
+  const elements: Record<string, unknown> = {
+    '#world': new EventTarget(),
+    '#touch': Object.assign(new EventTarget(), { appendChild() {} }),
+    '#stick': stick,
+    '#nub': { style: {} },
+  }
+  const doc = Object.assign(new EventTarget(), {
+    querySelector: (s: string) => elements[s],
+    createElement: () => ({ setAttribute() {} }),
+  })
+  for (const [key, value] of Object.entries({
+    window: win,
+    document: doc,
+    navigator: { maxTouchPoints: 0 },
+    matchMedia: () => ({ matches: false }),
+    localStorage: { getItem: () => null, setItem: () => {} },
+  })) {
+    const before = Object.getOwnPropertyDescriptor(globalThis, key)
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+    t.after(() => {
+      if (before) Object.defineProperty(globalThis, key, before)
+      else Reflect.deleteProperty(globalThis, key)
+    })
+  }
+  const { Input, cfg, defaults } = await import('../src/input')
+  const input = new Input(
+    () => {},
+    () => {}
+  )
+  t.after(() => {
+    cfg.keys = { ...defaults }
+  })
+  const p = { yaw: 0.2, pitch: 0.05, vehicle: '', inside: '', roof: '' } as Player
+  input.reset(p)
+  input.active = true
+  function key(code: string, down = true, repeat = false) {
+    win.dispatchEvent(Object.assign(new Event(down ? 'keydown' : 'keyup'), { code, repeat }))
+  }
+  function wheel(timeStamp: number, deltaY: number) {
+    const event = Object.assign(new Event('wheel'), { deltaY })
+    Object.defineProperty(event, 'timeStamp', { value: timeStamp })
+    win.dispatchEvent(event)
+    const step = input.zoomStep
+    input.zoomStep = 0
+    return step
+  }
+  function tapAim() {
+    win.dispatchEvent(new Event('touchstart'))
+    const surface = elements['#touch'] as HTMLElement
+    surface.onpointerdown?.({
+      target: { dataset: { action: 'aim' }, setPointerCapture() {} },
+      pointerType: 'touch',
+      pointerId: 4,
+      preventDefault() {},
+    } as unknown as PointerEvent)
+  }
+  return { p, input, key, stick, cfg, wheel, tapAim }
+}
+
+test('explicit number bindings override quick slots and unbound digits still select gear', async (t) => {
+  const { input, key, p, cfg } = await controls(t)
+  input.active = false
+  input.remap = 'use'
+  key('Digit1')
+  key('Digit1', false)
+  assert.equal(cfg.keys.use, 'Digit1')
+  input.active = true
+  key('Digit1')
+  const cmd = input.command(p)
+  assert.ok(cmd.use)
+  assert.equal(cmd.slot, undefined)
+  assert.equal(input.command(p).use, undefined)
+  key('Digit1', false)
+  key('Digit2')
+  assert.equal(input.command(p).slot, 1)
+})
+
+test('held movement survives lobby, roof and vehicle transitions until release', async (t) => {
+  const { input, key, p } = await controls(t)
+  key('KeyW')
+  key('ShiftLeft')
+  key('KeyA')
+  key('KeyE')
+  const start = input.command(p)
+  assert.ok(start.use)
+  for (const [inside, roof, vehicle] of [
+    ['a', '', ''],
+    ['', 'a', ''],
+    ['a', '', ''],
+    ['', '', ''],
+    ['', '', 'car'],
+    ['', '', ''],
+  ]) {
+    Object.assign(p, { inside, roof, vehicle, yaw: 1.7 })
+    key('KeyW', true, true)
+    const next = input.command(p)
+    assert.equal(next.yaw, vehicle ? 0 : 1.7)
+    assert.equal(next.forward, 1)
+    assert.equal(next.sprint, true)
+    assert.equal(next.right, -1)
+    assert.equal(next.use, undefined)
+  }
+  key('KeyW', false)
+  key('KeyA', false)
+  key('ShiftLeft', false)
+  assert.equal(input.command(p).forward, 0)
+  assert.equal(input.command(p).right, 0)
+  key('KeyS')
+  input.reset(p)
+  assert.equal(input.command(p).forward, 0)
+})
+
+test('an unmoved touch stick keeps working across a door but clears on release or pause', async (t) => {
+  const { input, p, stick } = await controls(t)
+  const press = () => stick.onpointerdown({ pointerId: 3, clientX: 73, clientY: 13 })
+  press()
+  assert.equal(input.command(p).forward, 1)
+  p.inside = 'lobby'
+  const crossed = input.command(p)
+  assert.equal(crossed.forward, 1)
+  assert.equal(crossed.right, 0.5)
+  assert.equal(crossed.sprint, true)
+  stick.onlostpointercapture()
+  assert.equal(input.command(p).forward, 0)
+  press()
+  input.reset(p)
+  assert.equal(input.command(p).right, 0)
+})
+
+test('a continuous wheel gesture keeps stepping zoom and resumes gear changes on release', async (t) => {
+  const { input, p, wheel } = await controls(t)
+  input.canZoom = true
+  assert.deepEqual([0, 80, 160, 240, 320].map((time) => wheel(time, -5)), [1, 0, 1, 0, 1])
+  assert.equal(wheel(500, 5), -1)
+  assert.equal(input.command(p).cycle, undefined)
+  input.canZoom = false
+  assert.equal(wheel(510, 5), 0)
+  assert.equal(input.command(p).cycle, 1)
+})
+
+test('Shift plus Equal can adjust touch zoom without cancelling the toggle', async (t) => {
+  const { input, p, key, tapAim } = await controls(t)
+  tapAim()
+  input.canZoom = true
+  key('ShiftLeft')
+  key('Equal')
+  key('Equal', false)
+  key('ShiftLeft', false)
+  assert.equal(input.command(p).aim, true)
+  assert.equal(input.touch, true)
+  assert.equal(input.zoomStep, 1)
+  tapAim()
+  assert.equal(input.command(p).aim, false)
+})

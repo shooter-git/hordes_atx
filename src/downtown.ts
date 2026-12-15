@@ -1,0 +1,1129 @@
+import {firstSoil} from './firstGrade'
+import {firstDisplay,firstShade} from './firstStreet'
+import {isFirst} from './firstPlan'
+import {byPfluger,byFirst,replacedSpan,underLamar,lowerGrade} from './bridgeGrade'
+import {countyGarage,inGarage} from './garagePlan'
+import {sixth,townClock,clockHeight} from './sixthPlan'
+import { squareTerrain, gradePatch, bankPatches, refineBank } from './squareTerrain'
+import { civicBlock, byCivic } from './civicGrade'
+import { squareTrees, wooldridge, replacedTree } from './wooldridge'
+import { archive } from './library'
+import { atPlaza, stacks, libraryTrees, refineLibrary } from './libraryPlan'
+import { librarySite } from './librarySite'
+import plaza from './data/plaza.json'
+import { atCourt } from './courtGrade'
+import { churchId, cornerTrees } from './churchPlan'
+import { church } from './ucc'
+import { fountainCut, cutGrade } from './fountainCut'
+import { underCongress } from './landingPlan'
+import { catholicCenter, chapelOaks } from './chapelPlan'
+import { chapel } from './chapel'
+import { dobieGarage, perimeter } from './mulvaPlan'
+import { mulvaHall } from './mulvaHall'
+import { signLamps } from './signArt'
+import { convention, conventionWorks, constructionCut, worksiteFloor } from './works'
+import { plant } from './roofPlan'
+import { steppedBuilding } from './setbacks'
+import { campusTrees, refineCampus, isHall } from './hallsPlan'
+import { academicHall } from './academicHall'
+import { courts } from './universityPlan'
+import { restoration } from './restoration'
+import { lightCourts, northCourt, pavilion } from './extension'
+import { houses, courtCut, refineCourt } from './extensionPlan'
+import { boardwalkCells, pierClear } from './boardwalk'
+import { corridor } from './corridor'
+import { creekGrade } from './creekGrades'
+import { fitCreeks, creekMaterial } from './creekFit'
+import { creekRuns } from './visibleRuns'
+import { loadCast } from './complexion'
+import { marketTower, colorado, monarch, shoal } from './marketTowers'
+import { loadRoadReflections, vehicleNight } from './vehicleGlass'
+import { campusTower, westgate, union24 } from './campusTowers'
+import { StreamRange } from './streamRange'
+import { approaches, mast, registerPedestrians } from './junction'
+import { congressBlock, avenuePaint, avenuePaving, treeGrate } from './congressStreet'
+import { windowPaint, probeWindows } from './windowGrid'
+import { bevel, cut } from './roadJoin'
+import { concrete, curbLine } from './curbs'
+import { StreetVisibility, cullDecor } from './streetVisibility'
+import { exterior, family, trim, pitched } from './exteriors'
+import levels from './data/levels.json'
+import { pools } from './pools'
+import { within } from './city'
+import { bridgeFixtures, lampSites } from './lampSites'
+import { profileStreets, paintSixth, paveSixth } from './streetProfiles'
+import { clearRoads, inLane } from './clearance'
+import { bridges } from './bridges'
+import { lake } from './lake'
+import { keepCityTree } from './canopy'
+import { grounds } from './grounds'
+import { shops, historicRow, shopPaint } from './storefront'
+import { seaholm } from './seaholm'
+import { riverTower } from './river'
+import { TerrainBands, coarseIndices } from './terrainBands'
+import { artsBlock, avenue, treeByShop } from './avenuePlan'
+import { TowerTime } from './towerTime'
+import { FarBuildings } from './farBuildings'
+import { cullGrove, grove, streetTrees, beds, boulevard } from './trees'
+import { baked, lampAtlas, lightingReady } from './lighting'
+import * as T from 'three'
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
+import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'
+import { Batch, hash, type V } from './mesh'
+import { icon } from './landmarks'
+import type { World, Road, Point, Building } from './world'
+import type { Access, Simulation } from './sim'
+
+export const night = vehicleNight
+const horizon = { value: null as T.Texture | null }
+const cityPaint = windowPaint(night,horizon)
+const detailPaint = shopPaint(night)
+// Cheap distant glazing on both streamed blocks and the outer rings of
+// the active city. Preserve world scale across quantized GLB transforms.
+const distant = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+distant.onBeforeCompile = (shader) => {
+  shader.uniforms.night = night
+  shader.vertexShader =
+    'varying vec3 streetPos;varying float wallFace;\n' +
+    shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nstreetPos=(modelMatrix*vec4(position,1.)).xyz;wallFace=1.-abs(normal.y);'
+    )
+  shader.fragmentShader =
+    'varying vec3 streetPos;varying float wallFace;uniform float night;\n' +
+    shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+    vec2 grid=vec2(streetPos.x+streetPos.z,streetPos.y)/vec2(2.67,3.63);
+    float row=1.-smoothstep(.25,.43,abs(fract(grid.y)-.5));
+    float bay=1.-smoothstep(.28,.49,abs(fract(grid.x)-.5));
+    float windowMask=wallFace*row*bay;
+    float panel=fract(sin(dot(floor(grid),vec2(32.1,73.7)))*1189.3);
+    float fade=1.-smoothstep(.52,1.66,fwidth(grid.y));
+    diffuseColor.rgb*=.84-.41*windowMask*fade;
+    totalEmissiveRadiance+=fade*windowMask*step(.85,panel)*night*vec3(.47,.30,.12);`
+    )
+}
+const rowFor = new WeakMap<Building, number>()
+const facade = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
+facade.onBeforeCompile = (s) => {
+  s.uniforms.uNight = night
+  s.uniforms.skyline = horizon
+  s.vertexShader =
+    'attribute vec2 parcel; varying vec2 wall; varying vec3 wp, wallNormal; varying float seed, probeV;\n' +
+    s.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\nwall=uv; wp=position; wallNormal=normal; seed=parcel.x;probeV=parcel.y;'
+    )
+  s.fragmentShader =
+    'uniform float uNight;uniform sampler2D skyline;varying vec2 wall;varying vec3 wp, wallNormal; varying float seed, probeV;\n' +
+    s.fragmentShader
+      .replace(
+        '#include <color_fragment>',
+        `
+ #include <color_fragment>
+ vec2 p=vec2(wall.x,mod(wall.y,256.0));
+ float style=floor(wall.y/256.0);
+ vec2 cell=fract(p);
+ float r=fract(sin(dot(floor(p),vec2(16.213,35.97))+seed)*4375.891);
+ float glass=float(style==2.||style==3.||style==10.);
+ vec2 inset=mix(vec2(.18,.17),vec2(.022,.055),glass);
+ if(style==1.)inset=vec2(.105,.23);
+ if(style==4.)inset=vec2(.25,.14);
+ if(style==5.)inset=vec2(.03,.16);
+ if(style==6.)inset=vec2(.09,.11);
+ if(style==7.)inset=vec2(.2,.09);
+ if(style==9.)inset=vec2(.165,.135);
+ if(style==10.)inset=vec2(.037,.18);
+ if(style==11.)inset=vec2(.16,.075);
+ if(style==12.)inset=vec2(.125,.138);
+ if(style>=13.)inset=vec2(.178,.165);
+ vec2 edge=min(cell,1.0-cell);
+ float aa=max(.001,min(.14,fwidth(p.x)+fwidth(p.y)));
+ float opening=min(edge.x-inset.x,edge.y-inset.y);
+ if(style==7.||style==9.)opening=min(opening,.31-length(vec2(cell.x-.5,max(0.,cell.y-.58))));
+ float mask=smoothstep(0.,aa,opening);
+ vec3 viewDir=normalize(wp-cameraPosition);
+ vec3 refl=reflect(viewDir,normalize(wallNormal));
+ float bearing=atan(refl.x,refl.z);
+ // The most prominent surveyed neighbor in this bearing, baked per footprint.
+ vec3 probe=texture2D(skyline, vec2(bearing*.15915494+.5,probeV)).rgb;
+ float range=2400.*probe.g*probe.g;
+ float surfaceY=wp.y+range*refl.y/max(.015,length(refl.xz));
+ float top=400.*probe.r*probe.r-32.;
+ float blur=.75+range*.025;
+ float sky=mix(1.,smoothstep(top-blur,top+blur,surfaceY),step(1.,range));
+ vec3 skyTint=mix(vec3(.52,.69,.76),vec3(.13,.27,.46),smoothstep(.04,.69,refl.y));
+ vec3 neighbor=mix(vec3(.043,.066,.078),vec3(.235,.218,.186),probe.b);
+ float band=abs(fract(surfaceY*.264)-.5);
+ float glassStrip=1.-smoothstep(.26,.44,band);
+ neighbor*=1.-.38*glassStrip*(1.-smoothstep(50.,225.,range));
+ neighbor=mix(neighbor,vec3(.034,.038,.036),smoothstep(.14,.76,-refl.y));
+ vec3 reflected=mix(neighbor,skyTint,sky)*(1.1-.86*uNight);
+ vec3 glazing=reflected*(.38+r*.45+glass*.1);
+ float facing=abs(dot(viewDir,normalize(wallNormal)));
+ glazing*=mix(1.38,.72,facing);
+ if(style==5.) glazing=vec3(.025,.027,.028)+vec3(.02,.017,.014)*step(.48,cell.y);
+ if(style==7.) glazing=mix(vec3(.121,.034,.027),vec3(.025,.061,.11),step(.32,r));
+ if(style==6.) glazing*=mix(.39,1.,smoothstep(.27,.32,cell.y));
+ glazing*=1.-.5*step(.92,cell.y);
+ vec2 row=vec2(p.x*8.+.5*mod(floor(p.y*22.),2.),p.y*22.);
+ float brick=max(step(.94,fract(row.y)),step(.96,fract(row.x)))*float(style==0.||style==8.||style==9.||style==11.)*.22*(1.-smoothstep(12.,56.,distance(wp,cameraPosition)));
+ float border=step(.1,mask)*(1.-smoothstep(0.,.027,min(edge.x-inset.x,edge.y-inset.y)));
+ glazing*=1.-.52*border;
+ glazing*=1.-.52*(1.-smoothstep(0.,.012,abs(cell.x-.5)))*(1.-glass);
+ glazing+=vec3(.065,.058,.051)*smoothstep(.57,.61,cell.y)*step(r,.32);
+ 
+ float sill=1.-smoothstep(.0,.052+aa,abs(opening));
+ float shadow=1.-.4*smoothstep(.76,.96,cell.y);
+ if(style==1.||style==4.||style==8.)shadow*=1.-.35*(1.-smoothstep(0.,.033,edge.y));
+ vec3 cladding=diffuseColor.rgb*(1.-brick)*shadow;
+ if(style>=13.){
+   cladding/=mix(1.,shadow,.73);
+   glazing*=vec3(.54,.47,.44);
+   glazing=mix(glazing,cladding*.74,(1.-smoothstep(.013,.022+aa*.22,abs(cell.x-.5)))*(1.-smoothstep(.2,.6,aa)));
+   cladding*=1.-.43*(1.-smoothstep(.012,.04+aa,abs(cell.y-.15)))*step(.16,edge.x);
+ }
+ if(style==12.){
+   float direction=mod(floor(p.y)+floor(p.x),2.)*2.-1.;
+   float fold=smoothstep(-.05,.05,cell.y-.5+direction*(cell.x-.5));
+   cladding*=mix(.68,1.31,fold)*(.76+.57*smoothstep(0.,24.,p.y));
+   glazing*=.8+.2*step(.38,cell.y);
+ }
+ cladding*=1.+sill*.45;
+ cladding*=1.-(style>=13. ? .066 : .26)*(1.-smoothstep(.014,.055,edge.x));
+ glazing*=.60+.40*smoothstep(0.,.1,opening);
+ diffuseColor.rgb=mix(cladding,glazing,mask);
+ diffuseColor.rgb*=.76+.24*smoothstep(0.,1.,p.y);
+ if(style==3.)diffuseColor.rgb*=mix(vec3(1.),vec3(.51,.66,.73),mask);
+ `
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `
+ #include <emissivemap_fragment>
+ if(style==14.)totalEmissiveRadiance+=uNight*(1.-mask)*vec3(.69,.34,.095)*(.47+.53*cell.y);
+ totalEmissiveRadiance+=mask*(uNight*step(.79,r)*vec3(1.,.61,.23)*.8+reflected*.085);
+ `
+      )
+}
+type Cell = {
+  x: number
+  z: number
+  extent: StreamRange
+  distance: number
+  buildings: Building[]
+  roads: Road[]
+  walks: Road[]
+  trees: (Point | [number, number, number, number, number])[]
+  planted: Point[]
+  group?: T.Group
+  details?: T.Group
+  high: boolean
+}
+const size = 240
+function grid(w: World, x: number, z: number) {
+  const t = w.terrain,
+    u = Math.max(0, Math.min(t.cols - 1.001, (x - t.x) / t.step)),
+    v = Math.max(0, Math.min(t.rows - 1.001, (z - t.z) / t.step))
+  const i = Math.floor(v) * t.cols + Math.floor(u),
+    s = u % 1,
+    q = v % 1,
+    a = t.heights
+  return (a[i] * (1 - s) + a[i + 1] * s) * (1 - q) + (a[i + t.cols] * (1 - s) + a[i + t.cols + 1] * s) * q
+}
+const asphalt = new T.MeshStandardMaterial({
+  vertexColors: true,
+  side: T.DoubleSide,
+  roughness: 0.81,
+  polygonOffset: true,
+  polygonOffsetFactor: -0.2,
+  polygonOffsetUnits: -1,
+})
+const earth = new T.MeshStandardMaterial({ color: 0xaaa18a, side: T.DoubleSide, roughness: 1 })
+export function surfaces(renderer: T.WebGLRenderer, world: World) {
+  lampAtlas.value = pools(world)
+  baked(earth, asphalt)
+  baked(asphalt)
+  const loader = new KTX2Loader()
+    .setTranscoderPath(import.meta.env.BASE_URL + 'basis/')
+    .setWorkerLimit(1)
+    .detectSupport(renderer)
+  const tasks = [
+    lightingReady,
+    loader.loadAsync(import.meta.env.BASE_URL + 'surfaces/cast.ktx2').then(loadCast),
+    new T.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'surfaces/skyline.png').then((tex) => {
+      tex.flipY = false
+      tex.minFilter = tex.magFilter = T.NearestFilter
+      tex.generateMipmaps = false
+      tex.wrapS = T.RepeatWrapping
+      if (tex.image.height !== world.buildings.length)
+        throw Error('Rebake skyline probes after updating the city')
+      horizon.value = tex
+      loadRoadReflections(world.buildings, tex)
+    }),
+  ]
+  for (const [name, m] of [
+    ['asphalt_02', asphalt],
+    ['grass_path_2', earth],
+  ] as const)
+    for (const type of ['diff', 'nor_gl']) {
+      tasks.push(
+        loader
+          .loadAsync(import.meta.env.BASE_URL + 'surfaces/' + name + '_' + type + '.ktx2')
+          .then((t) => {
+            t.wrapS = t.wrapT = T.RepeatWrapping
+            t.anisotropy = 4
+            if (type === 'diff') {
+              t.colorSpace = T.SRGBColorSpace
+              m.map = t
+            } else {
+              m.normalMap = t
+              m.normalScale.setScalar(0.65)
+            }
+            m.needsUpdate = true
+          })
+      )
+    }
+  return Promise.all(tasks).finally(() => loader.dispose())
+}
+function terrain(w: World, water: Batch, grade: (x: number, z: number) => number) {
+  const rebuilding = w.buildings.some((b) => b.id === convention) && w.terrain.step === 10
+  const t = w.terrain,
+    group = new T.Group(),
+    count = 24
+  for (let r = 0; r < t.rows - 1; r += count)
+    for (let c = 0; c < t.cols - 1; c += count) {
+      const dx = Math.min(t.cols - c - 1, count),
+        dz = Math.min(t.rows - r - 1, count)
+      const g = new T.PlaneGeometry(dx * t.step, dz * t.step, dx, dz)
+      const { position, uv } = g.attributes
+      for (let j = 0; j <= dz; j++)
+        for (let i = 0; i <= dx; i++) {
+          const x = t.x + (c + i) * t.step,
+            z = t.z + (r + j) * t.step,
+            k = j * (dx + 1) + i
+          position.setXYZ(
+            k,
+            x,
+            t.heights[(j + r) * t.cols + i + c] - (inLane(w, x, z) ? 0.33 : 0.085) - creekGrade(x, z),
+            z
+          )
+          uv.setXY(k, x / 8, z / 8)
+        }
+      g.computeVertexNormals()
+      g.computeBoundingSphere()
+      const m = new T.Mesh(g, earth)
+      m.receiveShadow = true
+      group.add(m)
+      m.userData.fine = g.index
+    }
+  const { surface, refine } = fitCreeks(water, t, group)
+  const trail = boardwalkCells(w)
+  const civic = t.step === 10 && w.buildings.some((b) => b.id === civicBlock)
+  const campusLibrary = t.step === 10 && w.buildings.some((b) => b.id === stacks)
+  const extension = w.buildings.some((b) => b.landmark === 'capitol') && t.step === 10
+  for (const child of group.children) {
+    const m = child as T.Mesh<T.PlaneGeometry>
+    const { widthSegments: dx, heightSegments: dz } = m.geometry.parameters
+    const start = m.geometry.attributes.position
+    const c = Math.round((start.getX(0) - t.x) / t.step),
+      r = Math.round((start.getZ(0) - t.z) / t.step)
+    const x = start.getX(0),
+      z = start.getZ(0)
+    const cut = extension && x <= 20 && x + dx * 10 >= 0 && z <= -120 && z + dz * 10 >= -150
+    let coarse = coarseIndices(
+      dx,
+      dz,
+      (i, j) =>
+        refine(c + i, r + j) ||
+        (t.step===10 && refineBank(x+10*i,z+10*j)) ||
+        (civic && x + 10 * i >= -640 && x + 10 * i <= -460 && z + 10 * j >= 150 && z + 10 * j <= 330) ||
+        trail(c + i, r + j) ||
+        (rebuilding &&
+          x + 10 * i >= -110 &&
+          x + 10 * i <= 200 &&
+          z + 10 * j >= 1020 &&
+          z + 10 * j <= 1400) ||
+        (t.step === 10 && refineCampus(x + 10 * i, z + 10 * j)) ||
+        (campusLibrary && refineLibrary(x + 10 * i, z + 10 * j)) ||
+        (cut && refineCourt(x + 10 * i, z + 10 * j))
+    )
+    if (rebuilding && x <= 200 && x + dx * 10 >= -110 && z <= 1400 && z + dz * 10 >= 1020) {
+      m.geometry.setIndex(constructionCut(m.geometry.index!.array, dx + 1, x, z))
+      m.userData.fine = m.geometry.index
+      coarse = constructionCut(coarse, dx + 1, x, z)
+    }
+    if (t.step === 10 && x <= 20 && x + dx * 10 >= 60 && z <= -1030 && z + dz * 10 >= -1000) {
+      coarse = fountainCut(m.geometry, coarse)
+      m.userData.fine = m.geometry.index
+    }
+    if (campusLibrary && x <= 160 && x + dx * 10 >= 190 && z <= -960 && z + dz * 10 >= -920) {
+      coarse = cutGrade(m.geometry, coarse, plaza.pieces, plaza.ring, 30.48)
+      m.userData.fine = m.geometry.index
+    }
+    if (cut) {
+      m.geometry.setIndex(courtCut(m.geometry.index!.array, dx + 1, x, z))
+      m.userData.fine = m.geometry.index
+      coarse = courtCut(coarse, dx + 1, x, z)
+    }
+    if (civic && x < -460 && x + dx * 10 > -610 && z < 330 && z + dz * 10 > 180) {
+      coarse = squareTerrain(m.geometry, coarse, grade)
+      m.userData.fine = m.geometry.index
+    }
+    if(t.step===10)for (const patch of bankPatches){
+      const [l,top,r,b]=patch
+      if(x>=r||x+10*dx<=l||z>=b||z+10*dz<=top)continue
+      coarse=gradePatch(m.geometry,coarse,patch,(x,z,dem)=>{
+        const bare=grade(x,z)
+        const Y=firstSoil(x,z,lowerGrade(x,z,bare))
+        // Avoid bringing the bank back up through adjacent paving.
+        const w=Math.min(1,Math.max(0,Math.min(x-l,r-x,z-top,b-z)/3))
+        return dem+(Y-Math.max(.094,bare-dem)-dem)*w
+      })
+      m.userData.fine=m.geometry.index
+    }
+    m.userData.coarse = new T.Uint16BufferAttribute(coarse, 1)
+  }
+  return { group, surface }
+}
+function dispose(group: T.Group) {
+  group.traverse((obj) => {
+    if (obj instanceof T.Mesh) {
+      obj.geometry.dispose()
+    }
+  })
+  group.removeFromParent()
+}
+export class Downtown extends T.Group {
+  cells = new Map<number, Cell>()
+  world: World
+  ground: (x: number, z: number) => number
+  rooms: Access[]
+  dome = new T.PointLight(0xffc589, 0, 155, 1.7)
+  water: ReturnType<typeof lake>
+  spans: T.Group
+  gardens: T.Group
+  land: T.Group
+  bands: TerrainBands
+  collision: T.Mesh[] = []
+  private solidWalls: T.Mesh[] = []
+  outskirts = new FarBuildings(distant)
+  revision = 0
+  clock?: TowerTime
+  streetClock?: TowerTime
+  sixthClock?: TowerTime
+  works?: T.Mesh
+  hideWorks = false
+  constructor(sim: Simulation) {
+    super()
+    const w = (this.world = firstDisplay(profileStreets(clearRoads(sim.world), sim.world)))
+    this.rooms = sim.access
+    this.ground = (x, z) =>
+      byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : lowerGrade(x,z,grid(w, x, z))
+    const cell = ([x, z]: Point) => {
+      const a = Math.floor(x / size),
+        b = Math.floor(z / size),
+        i = a * 1000 + b
+      if (!this.cells.has(i))
+        this.cells.set(i, {
+          x: (a + 0.5) * size,
+          z: (b + 0.5) * size,
+          extent: new StreamRange((a + 0.5) * size, (b + 0.5) * size),
+          distance: Infinity,
+          buildings: [],
+          roads: [],
+          walks: [],
+          trees: [],
+          planted: [],
+          high: false,
+        })
+      return this.cells.get(i)!
+    }
+    w.buildings.forEach((b, i) => {
+      if(b.id===sixth){
+        const [x,z]=townClock
+        this.sixthClock=new TowerTime(x,this.ground(x,z)+clockHeight,z,true)
+        this.add(this.sixthClock)
+      }
+      if(b.id===artsBlock){
+        const [x,z]=avenue(-53.10+2.302,577.41+1.04)
+        const y=(this.ground(...avenue(-53.10,588.6))+this.ground(...avenue(-53.10,577.41)))/2
+        this.streetClock=new TowerTime(x,y+3.79,z,true)
+        this.add(this.streetClock)
+      }
+      if (b.landmark === 'ut') {
+        const xs = b.p.map((v) => v[0]),
+          zs = b.p.map((v) => v[1])
+        const x = (Math.min(...xs) + Math.max(...xs)) / 2,
+          z = (Math.min(...zs) + Math.max(...zs)) / 2
+        this.clock = new TowerTime(x, this.ground(x, z), z)
+        this.works = restoration(x, this.ground(x, z), z)
+        this.add(this.clock, this.works)
+      }
+      rowFor.set(b, (i + 0.5) / w.buildings.length)
+      if (b.p.length > 2) cell(b.p[0]).buildings.push(b)
+    })
+    for (const r of w.roads) if (r.p.length && !isFirst(r) && !replacedSpan(r)) cell(r.p[Math.floor(r.p.length / 2)]).roads.push(r)
+    for (const r of w.sidewalks ?? []) if (r.p.length) cell(r.p[0]).walks.push(r)
+    for (const t of w.trees ?? []) if (keepCityTree(t) && !replacedTree(t)) {
+      const place=treeByShop(t)
+      cell(place).trees.push(place)
+    }
+    if (w.buildings.some((b) => b.id === catholicCenter))
+      for (const t of chapelOaks) cell(t).trees.push(t)
+    if (w.buildings.some((b) => b.id === stacks))
+      for (const t of libraryTrees) cell([t[0], t[1]]).trees.push(t)
+    if (w.buildings.some((b) => b.id === churchId)) for (const t of cornerTrees) cell(t).trees.push(t)
+    // 2017 class 5 clusters in the spiral, clear of the lower trail.
+    if (w.roads.some(r=>r.name==='Pfluger Bridge')) {
+      for(const [x,z,h,r] of [[-1469,944,3.2,1.35],[-1467,948,3.1,1.25],[-1472,948,3.45,1.4],[-1478,942,3.12,1.05]])
+        cell([x,z]).trees.push([x,z,h,r,0])
+    }
+    for (const t of campusTrees) cell(t).trees.push(t)
+    const planted = streetTrees(w, sim)
+    registerPedestrians(w, planted)
+    for (const p of planted) {
+      const c = cell(p)
+      c.trees.push(p)
+      c.planted.push(p)
+    }
+    const water = new Batch()
+    for (const c of this.cells.values()) {
+      for (const r of c.roads) c.extent.add(r.p, r.w / 2 + 2)
+      for (const r of c.walks) c.extent.add(r.p, r.w / 2)
+      for (const b of c.buildings)
+        c.extent.add(
+          b.id === dobieGarage ? perimeter : b.p,
+          b.id === dobieGarage ? 56 : b.id === civicBlock ? 138 : 0
+        )
+    }
+    this.water = lake(w.water, night)
+    this.gardens = grounds(this.ground)
+    this.dome.position.set(-48, this.ground(-33, 2) + 68, 45)
+    this.add(this.dome, this.outskirts)
+    this.spans = bridges(w,asphalt,this.ground)
+    this.add(this.water.mirror, this.gardens, this.spans)
+    for (const p of w.creeks ?? []) this.road({ p, w: 4, foot: true }, water, water, water, false, true)
+    const { group, surface } = terrain(w, water, (x, z) => grid(w, x, z))
+    if (w.buildings.some((b) => b.landmark === 'capitol')) this.add(northCourt(this.ground).mesh())
+    if (w.terrain.step === 10 && w.buildings.some((b) => b.id === convention)) {
+      const floor = new Batch()
+      worksiteFloor(floor, this.ground)
+      this.add(floor.mesh(cityPaint))
+    }
+    this.land = group
+    this.bands = new TerrainBands(this.land, earth)
+    this.add(this.bands)
+    const creek = surface.mesh(creekMaterial(this.water.mirror.material as T.ShaderMaterial))
+    this.creeks = creekRuns(creek.geometry)
+    this.add(this.land, creek)
+  }
+  stream(x: number, z: number, quality: number, immediate = false) {
+    let n = 0
+    if(this.sixthClock)this.sixthClock.visible=Math.hypot(this.sixthClock.position.x-x,this.sixthClock.position.z-z)<165
+    if(this.streetClock)this.streetClock.visible=Math.hypot(this.streetClock.position.x-x,this.streetClock.position.z-z)<165
+    if (this.works)
+      this.works.visible =
+        !this.hideWorks &&
+        Math.hypot(this.works.position.x - x, this.works.position.z - z) < [470, 720, 1010, 1370][quality]
+    this.spans.visible = z > (quality > 1 ? -150 : 660) || Math.abs(x) > 1200
+    this.water.select(x, z, quality)
+    this.gardens.visible = Math.abs(x) < 630 && z < (quality ? 400 : 280) && z > -1670
+    const range = [440, 870, 1430, 2020][quality],
+      detail = [175, 335, 440, 580][quality]
+    for (const c of this.cells.values()) c.distance = c.extent.distance(x, z)
+    const d = (c: Cell) => c.distance
+    for (const c of [...this.cells.values()].sort((a, b) => d(a) - d(b))) {
+      const distance = d(c),
+        near = distance < range,
+        high = distance < detail
+      if (
+        !c.group &&
+        (near ||
+          c.buildings.some(
+            (b) =>
+              b.landmark ||
+              b.h >= (quality ? 30 : 70) ||
+              isHall(b.id) ||
+              b.id === stacks ||
+              houses.has(b.id) ||
+              b.id === dobieGarage ||
+              b.id === catholicCenter ||
+              b.id === churchId
+          )) &&
+        (immediate || n < 3)
+      ) {
+        c.group = this.build(c, near)
+        c.high = near
+        this.add(c.group)
+        n++
+      } else if (c.group && near && !c.high && (immediate || n < 3)) {
+        dispose(c.group)
+        c.group = this.build(c, true)
+        c.high = true
+        this.add(c.group)
+        n++
+      } else if (c.group && distance > range + 350 && c.high) {
+        this.revision++
+        dispose(c.group)
+        c.group = undefined
+        c.high = false
+      }
+      if (!c.details && high && (immediate || n < 3)) {
+        c.details = this.detail(c)
+        this.add(c.details)
+        n++
+      } else if (c.details && distance > detail + 120) {
+        this.revision++
+        dispose(c.details)
+        c.details = undefined
+      }
+    }
+    if (n) this.revision++
+    this.collision = []
+    this.solidWalls = []
+    // Fade the farthest geometry into the atmosphere before its supporting
+    // terrain ends. Keep nearby detail and collision data independent.
+    for (const c of this.cells.values())
+      if (c.group) c.group.visible = d(c) < [1370, 1870, 3540, 4440][quality]
+    for (const c of this.cells.values())
+      if (c.group && d(c) < 420)
+        for (const o of c.group.children)
+          if(o instanceof T.Mesh) {
+            if(o.material===facade)this.solidWalls.push(o)
+            if(o.material===facade||o.name===countyGarage)this.collision.push(o)
+          }
+  }
+  private creeks: ReturnType<typeof creekRuns>
+  private visibility = new StreetVisibility()
+  private trimmed = false
+  cull(camera: T.PerspectiveCamera, quality: number, reflecting: boolean, shadow?: T.Frustum) {
+    // Planar reflections and shadow maps need geometry outside the main frustum.
+    const active = !reflecting && (quality < 2 || !!shadow)
+    if (active) this.visibility.begin(camera, this.solidWalls, shadow)
+    const cover = active ? this.visibility : undefined
+    this.bands.update(
+      camera.position.x,
+      camera.position.z,
+      [275, 335, 440, 580][quality],
+      [1560, 2040, 3750, 4650][quality],
+      cover
+    )
+    this.outskirts.update(camera, quality, cover)
+    if (!active && !this.trimmed) return
+    this.trimmed = active
+    this.creeks.select(cover)
+    for (const cell of this.cells.values()) {
+      for (const group of [cell.group, cell.details]) {
+        if (!group) continue
+        for (const obj of group.children) {
+          if (obj instanceof T.Mesh && obj.material !== facade) cullDecor(obj, cover)
+          else if (obj instanceof T.Group) cullGrove(obj, cover)
+        }
+      }
+    }
+    return quality < 2 ? cover?.frustum : undefined
+  }
+  build(c: Cell, near: boolean) {
+    const parcels: number[] = []
+    const g = new T.Group(),
+      mat = new Batch(),
+      walls = new Batch(),
+      lighting = new Batch(),
+      skyline = new Batch(),
+      road = new Batch()
+    for (const b of c.buildings) {
+      if (
+        !near &&
+        !b.landmark &&
+        b.h < 30 &&
+        !isHall(b.id) &&
+        !houses.has(b.id) &&
+        b.id !== dobieGarage &&
+        b.id !== catholicCenter &&
+        b.id !== churchId
+      )
+        continue
+      const xs = b.p.map((p) => p[0]),
+        zs = b.p.map((p) => p[1]),
+        x = (Math.min(...xs) + Math.max(...xs)) / 2,
+        z = (Math.min(...zs) + Math.max(...zs)) / 2
+      const y = this.ground(x, z)
+      if (b.id === stacks) {
+        archive(b, mat, near)
+        librarySite(mat, this.ground, near, lighting)
+        continue
+      }
+      if (b.id === churchId) {
+        church(mat, b, near)
+        continue
+      }
+      if (b.id === catholicCenter) {
+        chapel(mat, this.ground, near)
+        continue
+      }
+      if (b.id === dobieGarage) {
+        mulvaHall(this.ground, mat, lighting, near)
+        continue
+      }
+      if (b.id === convention) {
+        conventionWorks(b, this.ground, mat, lighting, near)
+        continue
+      }
+      if (steppedBuilding(b, y, this.ground, near, walls, mat, lighting, parcels, rowFor.get(b)!))
+        continue
+      if (b.id === colorado || b.id === monarch || b.id === shoal) {
+        marketTower(b, y, this.ground, near, walls, mat, parcels, rowFor.get(b)!)
+        continue
+      }
+      if (b.id === westgate || b.id === union24) {
+        campusTower(b, y, this.ground, near, walls, mat, parcels, rowFor.get(b)!)
+        continue
+      }
+      if (academicHall(b, mat, y, this.ground, near)) continue
+      if (b.id === civicBlock) {
+        wooldridge(mat, lighting, near, this.ground)
+        g.add(grove(squareTrees, this.ground, !near))
+      }
+      // The open sides cannot serve as solid occlusion polygons.
+      if (b.id === countyGarage) {
+        const shell=new Batch()
+        corridor(b,shell,lighting,y,this.ground,near)
+        const structure=shell.mesh(concrete)
+        // Project concrete seams in metres, with horizontal expansion
+        // joints on the decks and vertical formwork on the walls.
+        const {position,normal,uv}=structure.geometry.attributes
+        for(let j=0;j<position.count;j++){
+          const [u,v]=inGarage(position.getX(j),position.getZ(j))
+          const above=Math.abs(normal.getY(j))>.71
+          const along=Math.abs(normal.getX(j))>.7?v:u
+          uv.setXY(j,(above?u:along)*.547,above?v*.4:(position.getY(j)-41.29)*.497)
+        }
+        structure.name=countyGarage
+        g.add(structure)
+        continue
+      }
+      const first=mat.uv.length
+      if (corridor(b, mat, lighting, y, this.ground, near)) {
+        probeWindows(mat, first, rowFor.get(b)!)
+        const deck = this.rooms.find((r) => r.id === b.id)
+        if (deck) mat.box(0x777c79, deck.roofX, deck.roofY - 0.17, deck.roofZ, 9, 0.34, 9)
+        continue
+      }
+      // Stream the eight glass courts and planting once, with the central
+      // eastern pavilion, so they don't burden distant campus views.
+      if (near && b.id === '590681') {
+        const courts = new Batch()
+        lightCourts(courts, this.ground)
+        g.add(courts.mesh())
+      }
+      if (pavilion(b, y, mat, near)) continue
+      if (near && historicRow(b, y, this.ground, mat)) continue
+      const river = b.id === '681625',
+        residences = b.id === '125542'
+      if (!near && !b.landmark && !river && !residences) {
+        // The simplified shape still follows the geographic perimeter.
+        const roof = y + b.h,
+          color = b.h > 44 ? 0x7294a6 : 0xb69b82
+        skyline.cap(b.p, roof, 0x827f78)
+        for (let i = 0; i < b.p.length; i++) {
+          const [a, u] = b.p[i],
+            [c, v] = b.p[(i + 1) % b.p.length]
+          const floor = Math.min(y - 1, this.ground(a, u) - 1, this.ground(c, v) - 1)
+          skyline.quad([a, floor, u], [c, floor, v], [c, roof, v], [a, roof, u], color, 1, 1, 0.56)
+        }
+        continue
+      }
+      const tags = exterior(b)
+      const rise =
+        tags?.roof === 'hipped' && !this.rooms.some((a) => a.id === b.id) ? Math.min(4.2, b.h * 0.175) : 0
+      const h = residences
+        ? seaholm(b, y, mat)
+        : river
+          ? riverTower(b, y, mat)
+          : b.landmark
+            ? icon(b, x, y, z, mat, lighting, near)
+            : b.h - rise
+      // The Capitol supplies its own walls, roof and landing on the east wing.
+      if (b.landmark === 'capitol') continue
+      const deck = b.landmark && this.rooms.find((r) => r.id === b.id)
+      if (deck && b.landmark !== 'ut') {
+        const { roofX: dx, roofY: dy, roofZ: dz } = deck
+        mat.box(0x777c79, dx, dy - 0.17, dz, 9, 0.34, 9)
+        if (b.landmark === 'block185') {
+          for (const u of [-1, 1])
+            for (const v of [-1, 1]) mat.cyl(0x656a6b, dx + u * 3, dy - 5, dz + v * 3, 0.14, 10)
+        }
+      }
+      const r = hash(b.id),
+        glass = b.h > 38 && !['jail', 'ut', 'garage', 'bullock'].includes(b.landmark ?? '')
+      const civic = ['ut', 'bullock'].includes(b.landmark ?? '')
+      const style = family(b, glass ? 2 + (r % 2) : r % 2)
+      const color = tags?.paint
+        ? parseInt(tags.paint.slice(1), 16)
+        : style === 4
+          ? 0xdac7a5
+          : style === 5
+            ? 0xa6a09a
+            : style === 7
+              ? 0xb6aa92
+              : style === 9
+                ? 0x8f5544
+                : civic
+                  ? b.landmark === 'ut'
+                    ? 0xe2d1b0
+                    : 0xc59980
+                  : glass
+                    ? [0x7996a4, 0x788486, 0x94a8ab, 0x4e6774][r % 4]
+                    : [0xc4b39e, 0xc3937c, 0xd3ccc1, 0x986358, 0x9b8271, 0xd3c49e, 0xaaaba3][r % 7]
+
+      const floors = residences
+        ? 6
+        : river
+          ? 9
+          : civic
+            ? 3
+            : ((levels as Record<string, number>)[b.id] ??
+              Math.max(1, Math.round(h / (glass ? 3.78 : 3.5))))
+      for (let i = 0; i < b.p.length; i++) {
+        const [x0, z0] = b.p[i],
+          [x1, z1] = b.p[(i + 1) % b.p.length]
+        const length = Math.hypot(x1 - x0, z1 - z0),
+          bottom = Math.min(y - 1, this.ground(x0, z0) - 0.7, this.ground(x1, z1) - 0.7)
+        const u = Math.max(1, Math.round(length / (civic ? 4.8 : glass ? 1.72 : 3.1)))
+        const seed = (r % 1093) * 0.033 + i * 0.852
+        const probe = rowFor.get(b)!
+        parcels.push(seed, probe, seed, probe, seed, probe, seed, probe)
+        walls.quad(
+          [x0, y, z0],
+          [x1, y, z1],
+          [x1, y + h, z1],
+          [x0, y + h, z0],
+          color,
+          u,
+          floors,
+          0.55,
+          style * 256
+        )
+        if (near && !b.landmark && !residences && length > 3)
+          trim(mat, b, i, x0, z0, x1 - x0, z1 - z0, y, h, floors, u, style, color)
+        // The six-metre campus approaches have no retail frontage overlays.
+        // Give their long, bare podiums recessed bays between projecting
+        // masonry piers. The bay dimensions are estimates on the City shells.
+        if (near && length > 14 && (b.id === '573761' || b.id === '550711' || b.id === '487284')) {
+          const dx = (x1 - x0) / length,
+            dz = (z1 - z0) / length
+          const yaw = -Math.atan2(dz, dx)
+          const deck = b.id === '573761'
+          const limestone = deck ? 0xbba791 : 0xe4cfac
+          const column = deck ? 0xa7795e : 0xc0a583
+          const count = Math.max(2, Math.round(u / (deck ? 3 : 2)))
+          const pitch = length / count
+          const band = (c: number, t: number, lo: number, hi: number, w: number, d: number) =>
+            mat.box(c, x0 + dx * t, (lo + hi) / 2, z0 + dz * t, w, hi - lo, d, yaw)
+          for (let j = 0; j <= count; j++) {
+            const t = pitch * j
+            const grade = this.ground(x0 + dx * t, z0 + dz * t)
+            band(column, t, grade - 0.3, y + h - 0.29, deck ? 0.85 : 0.54, deck ? 1.08 : 0.88)
+            band(limestone, t, y + h - 0.93, y + h - 0.22, deck ? 1.12 : 0.83, 1.23)
+            band(limestone, t, grade - 0.23, grade + 0.91, deck ? 1.14 : 0.84, 1.12)
+          }
+          for (let j = 1; j <= floors; j++) {
+            const top = y + (h * j) / floors
+            band(limestone, length * 0.5, top - (deck ? 0.54 : 0.24), top - 0.06, length + 0.23, 0.78)
+            if (deck || j === 1 || j === floors)
+              band(0x655448, length * 0.5, top - 0.66, top - 0.57, length + 0.18, 0.64)
+          }
+          for (let j = 0; j < count; j++) {
+            const t = pitch * (j + 0.5)
+            const grade = this.ground(x0 + dx * t, z0 + dz * t)
+            if (deck || j % 4 === 2) {
+              const low = grade + 0.72,
+                high = y + h - 0.96
+              for (let m = 0; m < (deck ? floors : 1); m++) {
+                const top = deck ? y + ((m + 1) * h) / floors - 0.72 : high
+                const foot = deck ? Math.max(low, y + (m * h) / floors + 0.27) : low
+                if (top - foot < 0.32) continue
+                const width = pitch - (deck ? 0.85 : 0.54)
+                band(deck ? 0x303536 : 0x52666d, t, foot, top, width, 0.195)
+                if (deck) {
+                  band(0x5f605e, t, foot + 0.19, foot + 0.35, width, 0.27)
+                  band(0x87877e, t, foot + 0.38, foot + 0.45, width, 0.32)
+                } else {
+                  for (const off of [-0.25, 0, 0.25])
+                    band(0x797c78, t + width * off, foot, top, 0.13, 0.45)
+                }
+              }
+            }
+            if (!deck && j % 3 === 0) band(0x605849, t, grade + 3.02, grade + 3.27, pitch - 0.32, 2.34)
+          }
+        }
+        // The south court has custom masonry and an arcade. A generic
+        // floor band across that elevation slices the arch openings.
+        const court = b.landmark === 'ut' && (z0 + z1) * 0.5 > z + 24
+        if (civic && length > 2 && !court) {
+          for (const f of [1, h * 0.32, h * 0.35, h * 0.85, h * 0.89, h - 0.5]) {
+            mat.box(
+              f < 2 ? 0x9c8770 : 0xe0c4a3,
+              (x0 + x1) / 2,
+              y + f,
+              (z0 + z1) / 2,
+              length + 0.32,
+              f < 2 ? 2 : 0.33,
+              1.03,
+              -Math.atan2(z1 - z0, x1 - x0)
+            )
+          }
+        }
+        mat.quad([x0, bottom, z0], [x1, bottom, z1], [x1, y, z1], [x0, y, z0], 0x70685f)
+      }
+      if (rise) pitched(mat, b, y + h, rise)
+      else mat.cap(b.p, y + h, 0x89847a, b.landmark === 'ut' ? courts : undefined)
+      if (
+        near &&
+        !river &&
+        !residences &&
+        !rise &&
+        !b.landmark &&
+        h > 6 &&
+        !this.rooms.some((a) => a.id === b.id)
+      ) {
+        for (let j = 0; j < r % 4; j++) {
+          if (
+            ![-1, 1].every((s) => [-1, 1].every((t) => within(x + j * 2.7 + s * 1.2, z + t * 1.5, b.p)))
+          )
+            continue
+          mat.box(0x797975, x + j * 2.7, y + h + 0.72, z, 2.4, 1.44, 3)
+          mat.cyl(0x363936, x + j * 2.7, y + h + 1.47, z, 0.91, 0.07, 0, 0, 6)
+        }
+      }
+    }
+    if (near) for (const r of c.roads) this.road(r, road, mat, lighting, true)
+    if (walls.pos.length) {
+      const m = walls.mesh(facade)
+      m.geometry.setAttribute('parcel', new T.Float32BufferAttribute(parcels, 2))
+      if (near) {
+        m.raycast = function (ray, hits) {
+          if (!m.geometry.boundsTree) m.geometry.boundsTree = new MeshBVH(m.geometry)
+          acceleratedRaycast.call(m, ray, hits)
+        }
+      }
+      g.add(m)
+    }
+    if (skyline.pos.length) {
+      const far = skyline.mesh(distant)
+      far.castShadow = far.receiveShadow = false
+      g.add(far)
+    }
+    if (mat.pos.length) g.add(mat.mesh(cityPaint))
+    if (road.pos.length) g.add(road.mesh(asphalt))
+    if (lighting.pos.length) g.add(lighting.mesh(signLamps(lighting, night)))
+    return g
+  }
+  road(r: Road, paving: Batch, extra: Batch, light: Batch, mark: boolean, water = false) {
+    const w = r.w * 0.5
+    const customPaint = mark && paintSixth(r, extra, this.ground)
+    for (let i = 1; i < r.p.length; i++) {
+      const [x, z] = r.p[i - 1],
+        [X, Z] = r.p[i],
+        len = Math.hypot(X - x, Z - z)
+      if (len < 0.05) continue
+      const u = (X - x) / len,
+        v = (Z - z) / len,
+        bank = r.foot && r.bridge===undefined && (byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
+        n = Math.ceil(len / (bank ? .7 : r.foot ? 2.8 : 4)),
+        step = len / n,
+        angle = Math.atan2(u, v)
+      const pt = (a: number, b: number, offset = 0): V => {
+        const dx = x + u * a + v * b,
+          dz = z + v * a - u * b
+        return [
+          dx,
+          (r.bridge ?? this.ground(dx, dz)) + (water ? 0.035 : r.foot ? 0.038 : 0.073) + offset,
+          dz,
+        ]
+      }
+      const bounds = mark && !r.foot && !customPaint && w >= 3 ? approaches(this.world, r, i) : undefined
+      const stripeStart = bounds?.from ?? 0
+      const to = bounds?.to ?? len
+      const avenueStripes=mark&&congressBlock(r)
+      if(avenueStripes)avenuePaint(r,extra,this.ground,stripeStart,to)
+      const join = cut(r, i)
+      const patch = bevel(r, i)
+      const lowerTrail = (u: number, v: number) =>
+        (r.name === 'Ann and Roy Butler Hike and Bike Trail'||r.name==='LAB') && (underCongress(u,v)||byFirst(u,v)||byPfluger(u,v)||underLamar(u,v))
+      if (patch && (water || !r.foot || lowerTrail(x, z) || !inLane(this.world, x, z, r))) {
+        const main = !r.foot && mark
+        const batch = main ? paving : extra
+        const base = batch.pos.length / 3
+        for (const [xx, zz] of patch) {
+          const h = this.ground(xx, zz) + (water ? 0.035 : main ? 0.073 : 0.038)
+          batch.vertex(
+            xx,
+            h,
+            zz,
+            water ? 0x517477 : main ? 0xededef : 0xb2aa97,
+            xx / 6,
+            water ? Number(xx !== x || zz !== z) : zz / 6
+          )
+        }
+        batch.idx.push(base, base + 1, base + 2)
+      }
+      const strip = (
+        batch: Batch,
+        a: number,
+        b: number,
+        left: number,
+        right: number,
+        color: number,
+        height = 0
+      ) => {
+        const j = batch.pos.length / 3
+        for (const [along, side] of [
+          [a, left],
+          [a, right],
+          [b, right],
+          [b, left],
+        ]) {
+          const p = pt(along + join(along, side), side, height)
+          if (water) batch.vertex(...p, color, along, Math.abs(side) / w)
+          else if (r.foot) batch.vertex(...p, color, along, side, byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
+          else batch.vertex(...p, color, p[0] / 6, p[2] / 6)
+        }
+        batch.idx.push(j, j + 1, j + 2, j, j + 2, j + 3)
+      }
+      for (let j = 0; j < n; j++) {
+        const a = j * step,
+          b = (j + 1) * step
+        const main = !r.foot && mark
+        if (r.foot && !water && r.bridge === undefined) {
+          const mid = (a + b) * 0.5
+          const mx = x + u * mid,
+            mz = z + v * mid
+          if (!lowerTrail(mx, mz) && inLane(this.world, mx, mz, r)) continue
+        }
+        const strips = main ? Math.ceil(w / 4.5) : 1
+        for (let m = -strips; m < strips; m++)
+          strip(
+            main ? paving : extra,
+            a - 0.025,
+            b + 0.025,
+            (m * w) / strips,
+            ((m + 1) * w) / strips,
+            water ? 0x517477 : main ? 0xededef : 0xb2aa97
+          )
+        if (main && w >= 4 && !customPaint && !avenueStripes) {
+          const lo = Math.max(a, stripeStart),
+            hi = Math.min(b, to)
+          if (hi > lo + 0.03)
+            for (const s of [-1, 1]) {
+              strip(extra, lo, hi, s * 0.052, s * 0.16, 0xdbac57, 0.026)
+              const dash = Math.min(hi, a + step * 0.49)
+              if (w >= 7 && step > 2 && dash > lo + 0.12)
+                strip(extra, lo, dash, s * 3.4, s * 3.53, 0xd5d2bd, 0.031)
+              strip(extra, lo, hi, s * (w - 0.43), s * (w - 0.31), 0xd3cfbb, 0.03)
+            }
+        }
+        if (r.bridge != null) {
+          extra.box(0x797977, ...pt(a + step / 2, 0, -0.57), w * 2, 1.02, step + 0.09, angle)
+          if (j % 5 === 0) {
+            const radius = Math.min(w * 0.48, 1.4)
+            const p = pt(a, 0, -5.2)
+            if (!underLamar(p[0],p[2])&&(r.foot || pierClear(this.world, p[0], p[2], radius))) extra.cyl(0x8a8b83, ...p, radius, 10)
+          }
+          if (!/CONGRESS AVE|S 1ST ST|S LAMAR BLVD|Pfluger Bridge|Boardwalk Trail/.test(r.name ?? ''))
+            for (const s of [-1, 1]) {
+              extra.box(0x918a7d, ...pt(a + step / 2, s * w, 0.93), 0.16, 0.15, step + 0.12, angle)
+              extra.box(0x6e716c, ...pt(a, s * w, 0.48), 0.15, 0.99, 0.15, angle)
+            }
+        }
+      }
+      if (mark && !r.foot && (w > 4 || boulevard(r)) && len > 24) {
+        if (!bridgeFixtures(r))
+          lampSites(this.world, r, i, (a, b, s, reach) => {
+            if (!reach) {
+              const post = 0x353c38
+              extra.cyl(post, ...pt(a, b, 1.98), 0.074, 3.96, 0, 0, 9)
+              for (const [height, r, h] of [
+                [0.104, 0.192, 0.217],
+                [0.4, 0.143, 0.501],
+                [0.736, 0.165, 0.13],
+                [3.8, 0.147, 0.149],
+                [3.94, 0.211, 0.131],
+                [4.42, 0.273, 0.115],
+                [4.52, 0.145, 0.103],
+                [4.64, 0.049, 0.17],
+              ])
+                extra.cyl(post, ...pt(a, b, height), r, h, 0, 0, 10)
+              light.oval(0xffdfa4, ...pt(a, b, 4.187), 0.195, 0.271, 0.195)
+              for (const d of [-0.19, 0.19]) extra.cyl(post, ...pt(a + d, b, 4.18), 0.019, 0.46, 0, 0, 5)
+              return
+            }
+            extra.cyl(0x40494b, ...pt(a, b, 4.2), 0.105, 8.4, 0, 0, 7)
+            extra.box(0x525e60, ...pt(a, b - 1.15 * s, 8.36), 2.55, 0.14, 0.13, angle)
+            light.box(0xffe0ac, ...pt(a, b - reach * s, 8.25), 1, 0.14, 0.43, angle)
+          })
+      }
+      if (bounds)
+        for (const arm of [bounds.start, bounds.end]) {
+          if (!arm) continue
+          const width = w - 0.48
+          const pitch = (width * 2) / Math.floor((width * 2) / 0.97)
+          for (let j = 0; j < Math.floor((width * 2) / 0.97); j++) {
+            const offset = -width + (j + 0.25) * pitch
+            strip(extra, arm.start, arm.end, offset, offset + pitch * 0.5, 0xcac9b9, 0.044)
+          }
+          strip(
+            extra,
+            arm.end + arm.sign * 0.32,
+            arm.end + arm.sign * 0.63,
+            arm.sign * 0.2,
+            arm.sign * (w - 0.45),
+            0xddd8c6,
+            0.043
+          )
+          mast(extra, light, pt, arm, angle, r.name)
+        }
+    }
+  }
+  detail(c: Cell) {
+    const g = new T.Group(),
+      extra = new Batch()
+    const walk = new Batch()
+    for (const r of c.walks) this.road({ ...r, foot: true }, walk, walk, walk, false)
+    for (const r of c.roads) curbLine(walk, r, this.world, this.ground)
+    for (const r of c.roads) {
+      paveSixth(r, walk, this.ground, this.world)
+      avenuePaving(r,walk,this.ground,this.world)
+    }
+    for(const [x,z] of c.trees)treeGrate(walk,x,z,this.ground,this.world)
+    if (walk.pos.length) g.add(walk.mesh(concrete))
+    shops(c.buildings, this.ground, extra, this.world)
+    beds(c.planted, this.ground, extra)
+    g.add(grove(c.trees, this.ground))
+    for (const room of this.rooms) {
+      if (room.id === countyGarage || room.id === civicBlock || room.id === plant || room.name === 'capitol') continue // custom portico
+      const { door: p } = room
+      if (Math.abs(p.x - c.x) >= size / 2 || Math.abs(p.z - c.z) >= size / 2) continue
+      const angle = Math.atan2(p.x - room.x, p.z - room.z)
+      extra.box(0x1e2c2f, p.x, p.y + 1.61, p.z, 2.6, 3.22, 0.27, angle)
+      for (const s of [-1, 1])
+        extra.box(
+          0x91a5a0,
+          p.x + s * 0.62 * Math.cos(angle),
+          p.y + 1.98,
+          p.z - s * 0.62 * Math.sin(angle),
+          1.07,
+          1.8,
+          0.29,
+          angle
+        )
+      extra.box(0xd78238, p.x, p.y + 3.28, p.z, 3.1, 0.19, 1.6, angle)
+    }
+    if (extra.pos.length) g.add(extra.mesh(detailPaint))
+    return g
+  }
+}
+
+export { asphalt, concrete, earth }

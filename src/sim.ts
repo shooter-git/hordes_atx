@@ -1,0 +1,629 @@
+import {firstDeck,firstBarrier,recoverFirstWater} from './firstGrade'
+import {firstAt,firstLocal,firstRoadHalf,firstRoadY} from './firstPlan'
+import {byPfluger,byFirst,underLamar,recoverSpan,pflugerDeck} from './bridgeGrade'
+import {countyGarage,garageWalk} from './garagePlan'
+import {byCivic,civicBlock} from './civicGrade'
+import {atPlaza} from './libraryPlan'
+import parking from './data/parking.json'
+import {plant} from './roofPlan'
+import {mallRise} from './universityPlan'
+import type { World } from './world'
+export type Role='runner'|'marksman'|'clearer'
+export type Command={forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean}
+export type Pos={x:number,y:number,z:number}
+export type Body=Pos & {jumpFloor?:number,id:string,yaw:number,hp:number,inside:string,roof:string,speed:number}
+export type Item={name:string,ammo:number,reserve:number}
+export type Player=Body & {role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
+export type Zombie=Body & {kind:'shambler'|'runner'|'crawler'|'heavy',hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
+export type Vehicle=Body & {name:string,driver:string}
+export type Pickup=Pos & {id:string,name:string,inside:string}
+export type Sector=Pos & {id:string,yaw:number,name:string,count:number,clear:boolean}
+export type Access=Pos & {id:string,name:string,door:Pos,roofX:number,roofY:number,roofZ:number,w:number,d:number}
+export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win',id:string,name:string}
+export type State={tick:number,hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+import { init } from '@dimforge/rapier3d-compat'
+import config from './data/districts.json'
+import catalog from './data/gear.json'
+import { City, clamp, dist } from './city'
+
+export type Weapon={kind:string,mag:number,reload:number,range:number,delay:number,damage:number}
+export const weapons:Record<string,Weapon>=Object.fromEntries(Object.entries(catalog.weapons).map(([k,[kind,mag,reload,range,delay,damage]])=>[k,{kind,mag,reload,range,delay,damage} as Weapon]))
+export const vehicles:Record<string,{speed:number,water:boolean,accel:number,r:number}>=Object.fromEntries(Object.entries(catalog.vehicles).map(([k,[speed,water,accel,r]])=>[k,{speed,water:!!water,accel,r}]))
+export function lobbyY(room:Access,z:number){
+ const t=clamp((room.z-room.d*.1-z)/(room.d*.4-1),0,1)
+ return room.y+1.8*(room.name==='garage'?t:Math.floor(t*10+.00001)/10)
+}
+const dt=1/60
+const item=(name:string):Item=>({name,ammo:weapons[name].mag,reserve:weapons[name].reload?weapons[name].mag*8:0})
+const body=(id:string,{x,y,z}:Pos,yaw=0):Body=>({id,x,y,z,yaw,hp:100,inside:'',roof:'',speed:0})
+const at=({x,y,z}:Pos):Pos=>({x,y,z})
+const offset=(a:Pos,yaw:number,d:number,r=0)=>({x:a.x+d*Math.sin(yaw)+r*Math.cos(yaw),y:a.y,z:a.z-d*Math.cos(yaw)+r*Math.sin(yaw)})
+// Interactions and body contacts must not cross a deck. The lowest mapped
+// boardwalk is two metres above the water, ordinary road slopes are gentler.
+const sameLevel=(a:Pos,b:Pos)=>Math.abs(a.y-b.y)<2
+const swimY=-.7
+const nearest=<T extends Pos>(a:Pos,arr:T[])=>{
+ let result=arr[0],best=Infinity
+ for(const b of arr){
+  const d=(b.x-a.x)**2+(b.z-a.z)**2
+  if(d<best){result=b;best=d}
+ }
+ return result
+}
+const velocities={shambler:1.18,runner:4.7,crawler:1.04,heavy:1.62}
+const elevation={shambler:1.64,runner:1.57,crawler:.6,heavy:2.04}
+const decay=(n:number)=>Math.max(0,n-dt)
+type Source=Pos & {id:string}
+let ready:Promise<void>|undefined
+export async function createSim(world:World,ids:string[],role:Role='runner'){
+ await (ready??=init())
+ return new Simulation(world,ids,role)
+}
+
+export class Simulation extends City{
+ state:State
+ private events:Sfx[]=[]
+ private rooms=new Map<string,Access>()
+ private next(){return 'e'+this.state.serial++}
+ private random(){return (this.state.seed=(Math.imul(this.state.seed,1664525)+1013904223)>>>0)/4294967296}
+ private fx(type:Sfx['type'],a:Source,name=''){this.events.push({type,id:a.id,...at(a),name})}
+ constructor(world:World,ids:string[],role:Role){
+  super(world)
+  this.addAccess()
+  for(const a of this.access)this.rooms.set(a.id,a)
+  const s:State={gas:[],players:{},sectors:[],zombies:[],vehicles:[],pickups:[],streak:0,won:false,tick:0,hours:10,secondsPerHour:1800,remaining:0,infiltration:true,waves:config.horde.initialWaves,nextWave:11.25,seed:12778,serial:0}
+  this.state=s
+  const {x,z,road}=config.start
+  const start=this.road(x,z,road)
+  for(const [i,id] of ids.entries()){
+   const a=offset(start,start.yaw,0,i*1.4)
+   s.players[id]={...body(id,this.free(a.x,a.z),start.yaw),pitch:0,role,gear:catalog.roles[role].map(item),slot:0,aim:false,kills:0,cooldown:0,reload:0,vehicle:'',vy:0,hurt:0,idle:0}
+  }
+  const car=(name:string,a:Pos,yaw:number)=>s.vehicles.push({...body(this.next(),a,yaw),name,driver:''})
+  for(const [i,row] of config.sectors.entries()){
+   const [name,x,z,v,w1,w2]=row as [string,number,number,string,string,string]
+   const a=name==='Congress'?start:this.road(x,z)
+   s.sectors.push({...a,name,count:0,id:'s'+i,clear:false})
+   const spot=(d:number,r:number,rad=.4)=>{
+    const t=offset(a,a.yaw,d,r)
+    return this.free(t.x,t.z,rad)
+   }
+   // Authored in each road anchor's local frame, [forward, right] in metres.
+   // Keep the campaign random stream independent of level dressing.
+   const {pickup,pipe}=config.streetOffsets[name as keyof typeof config.streetOffsets]
+   s.gas.push(spot(pipe[0],pipe[1],1.25))
+   car(v,spot(4,-3.9,1.85),a.yaw)
+   car(config.fleet[i%config.fleet.length],spot(-36,3.9,1.8),a.yaw+Math.PI)
+   s.pickups.push({id:this.next(),...spot(pickup[0],pickup[1],1.5),name:w1,inside:''})
+   const lobby=nearest(a,this.access)
+   s.pickups.push(lobby?{id:this.next(),name:w2,...at(lobby),inside:lobby.id}:{id:this.next(),name:w2,...spot(-5,2),inside:''})
+   for(let j=0;j<config.horde.street;j++){
+    const t=spot((j%2?1:-1)*(21+this.random()*139),this.random()*71-35)
+    if(dist(start,t)>14)this.spawn(t)
+   }
+  }
+  for(const row of config.docks){
+   const [x,z,name]=row as [number,number,string]
+   const a=this.free(x,z,1,true)
+   if(this.wet(a.x,a.z))car(name,{...a,y:0},Math.PI/2)
+  }
+  for(const a of this.access){
+   for(let i=0;i<config.horde.inside;i++){
+    const pos=offset(a,0,this.random()*a.d*.45,(this.random()-.5)*a.w*.69)
+    pos.y=lobbyY(a,pos.z)
+    this.spawn(pos,a.id)
+   }
+  }
+  for(let i=0;i<config.horde.local;i++){
+   const a=offset(start,start.yaw,19+i*2.5,(this.random()-.5)*14)
+   this.spawn(this.free(a.x,a.z))
+  }
+  // Add measured-lot vehicles after the legacy spawns to retain stable IDs.
+  if(this.access.some(r=>r.id===plant)){
+   for(const row of parking.cars){
+    const [name,x,z,yaw]=row as [string,number,number,number]
+    car(name,this.pos(x,z),yaw)
+   }
+  }
+  this.recount()
+ }
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,state:this.state})}
+ load(json:string){
+  const {version,state,bridgeRevision,firstRevision}=JSON.parse(json)
+  if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
+  this.state=state
+  // Preserve a standing or airborne visitor on the old east landing
+  // when opening a save from the flat Capitol roof.
+  const east=this.access.find(r=>r.name==='capitol')
+  if(east)for(const p of Object.values(this.state.players)){
+   const offset=p.y-(east.y+22)
+   if(p.roof===east.id&&offset>=-.05&&offset<=1.2)p.y=east.roofY+Math.max(0,offset)
+  }
+  // Prior to the county survey, the center roof inherited the
+  // peak of another wing. Preserve motion on all unaffected roofs.
+  const county=this.access.find(r=>r.name==='jail')
+  if(county)for(const p of Object.values(this.state.players)){
+   // A held jump can start 15 cm above the surface and gain another
+   // 93 cm. Transfer its offset and velocity, including on descent.
+   const offset=p.y-(county.y+62.78)
+   if(p.roof===county.id&&offset>=-.05&&offset<=1.2)
+    p.y=county.roofY+Math.max(0,offset)
+  }
+  // Move occupants of the former flat center pad to the flat west
+  // landing, retaining the original in-pad position and jump phase.
+  const garage=this.rooms.get(countyGarage)
+  if(garage)for(const p of Object.values(this.state.players)){
+   const jump=p.y-(garage.y+27.3)
+   if(p.roof!==countyGarage||jump<-.05||jump>1.2)continue
+   const x=garage.roofX+(p.x-garage.x),z=garage.roofZ+(p.z-garage.z)
+   const standing=garageWalk(x,z)
+   if(standing===undefined)Object.assign(p,{x:garage.roofX,z:garage.roofZ})
+   else Object.assign(p,{x,z})
+   p.y=(standing??garage.roofY)+Math.max(0,jump)
+  }
+  // The old plant used one high surface across the entire site. Keep
+  // valid positions and the phase of a jump on the middle roof.
+  const office=this.rooms.get(plant)
+  if(office)for(const p of Object.values(this.state.players)){
+   if(p.roof!==plant)continue
+   const offset=p.y-(office.y+30.11)
+   if(offset>=-.05&&offset<=1.2)p.y=office.roofY+Math.max(0,offset)
+   if(!this.onRoof(p.x,p.z,plant))Object.assign(p,{x:office.roofX,z:office.roofZ})
+  }
+  const restoreBridge=(body:Pos,r=.35)=>{
+   if(this.first&&!firstRevision&&body.y<=0&&byFirst(body.x,body.z)){
+    const point=recoverFirstWater(body.x,body.z,r,(x,z)=>this.water(x,z))
+    if(point)Object.assign(body,point)
+   }
+   if(this.first&&!firstRevision&&body.y>5.95&&byFirst(body.x,body.z)){
+    const {s,d}=firstLocal(body.x,body.z)
+    if(Math.abs(d)<=firstAt(s).w/2&&firstDeck(body.x,body.z)!==undefined){
+     // The old flat road ran west of the measured axis. Keep old cars
+     // on the traffic side of the divider, including old edge positions.
+     const limit=firstRoadHalf(s)-r-.12
+     const offset=clamp(d,-limit,limit),p=firstAt(s)
+     const y=firstRoadY(s,offset)
+     const jump='vy' in body&&body.vy?clamp(body.y-Number('jumpFloor' in body?body.jumpFloor??8.5:8.5),0,1.8):0
+     Object.assign(body,{x:p.x+p.dz*offset,z:p.z-p.dx*offset,y:y+jump})
+     if(jump)Object.assign(body,{jumpFloor:y})
+    }
+   }
+   if(bridgeRevision||!byPfluger(body.x,body.z)||body.y<=0)return
+   const {x,z,y}=body
+   // An old approach can lie over dry ground, including the Butler path.
+   // Restrict the migration to the former deck and its jump envelope.
+   const level=y>=7.8?7.8:2
+   if(y<level||y>level+1.2)return
+   const road=this.previousSpan(x,z,level)
+   if(road||this.water(x,z)){
+    const restored=recoverSpan(x,z,y,road)
+    if(restored){
+     Object.assign(body,restored)
+     if('vy' in body&&body.vy)Object.assign(body,{jumpFloor:restored.y-Math.min(1.1,y-level)})
+    }
+   }
+  }
+  for(const v of state.vehicles as Vehicle[]){
+   if(!vehicles[v.name].water&&(!bridgeRevision||!firstRevision&&byFirst(v.x,v.z))){
+    restoreBridge(v,vehicles[v.name].r)
+    if(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||underLamar(v.x,v.z))v.y=this.ground(v.x,v.z,v.y)
+    if(v.driver)Object.assign(state.players[v.driver],at(v))
+   }
+   const r=vehicles[v.name].r
+   if(vehicles[v.name].water&&!firstRevision&&byFirst(v.x,v.z)){
+    restoreBridge(v,r)
+    if(v.driver)Object.assign(state.players[v.driver],at(v))
+   }
+   if(vehicles[v.name].water&&this.dock(v.x,v.z,r)){
+    const spot=this.free(v.x,v.z,r,true)
+    Object.assign(v,{x:spot.x,y:0,z:spot.z})
+    if(v.driver)Object.assign(state.players[v.driver],at(v))
+   }else if(this.insideNewFixture(v.x,v.z,r)){
+    Object.assign(v,this.free(v.x,v.z,r))
+    if(v.driver)Object.assign(state.players[v.driver],at(v))
+   }else if(!vehicles[v.name].water&&(atPlaza(v.x,v.z)||byCivic(v.x,v.z))){
+    // The upper walk now crosses above the old smoothed terrain.
+    v.y=this.ground(v.x,v.z)
+    if(v.driver)state.players[v.driver].y=v.y
+   }
+  }
+  for(const actor of [...Object.values(this.state.players),...this.state.zombies]){
+   if(actor.inside||actor.roof||('vehicle' in actor&&actor.vehicle))continue
+   restoreBridge(actor)
+   if(byCivic(actor.x,actor.z)){
+    const y=this.ground(actor.x,actor.z)
+    if(!('vy' in actor)||!actor.vy||actor.y<y)actor.y=y
+   }
+   if(atPlaza(actor.x,actor.z))actor.y=Math.max(actor.y,this.ground(actor.x,actor.z))
+   if(!this.insideNewFixture(actor.x,actor.z,.35))continue
+   const rise=Math.max(0,actor.y-this.ground(actor.x,actor.z))
+   Object.assign(actor,this.recoverWalker(actor.x,actor.z))
+   actor.y+=rise
+  }
+  // Older saves could put a player above the newly opened east court.
+  const ut=this.access.find(r=>r.name==='ut')
+  if(ut)for(const p of Object.values(this.state.players)){
+   if(p.roof===ut.id&&(Math.abs(p.x-ut.roofX)>4||Math.abs(p.z-ut.roofZ)>4)){
+    Object.assign(p,{x:ut.roofX,y:ut.roofY,z:ut.roofZ,vy:0})
+   }
+  }
+  this.events=[]
+ }
+ spawn(a:Pos,inside=''){
+  const r=this.random(),kind=r<.05?'heavy':r<.2?'runner':r<.31?'crawler':'shambler'
+  const m:Zombie={...body(this.next(),a,this.random()*Math.PI*2),kind,inside,hp:kind==='heavy'?265:kind==='crawler'?58:90,hit:0,dead:0,phase:this.random()*6.28,climb:0,alert:0,tx:a.x,tz:a.z,attack:0}
+  this.state.zombies.push(m)
+  this.state.streak=0
+  this.fx('spawn',m,kind)
+  return m
+ }
+ private recount(){
+  const s=this.state
+  for(const sec of s.sectors)sec.count=0
+  s.remaining=0
+  for(const m of s.zombies)if(m.hp>0){
+   // Map pins lead to the door even when the room spans two districts.
+   const location=m.inside?this.rooms.get(m.inside)?.door??m:m
+   nearest(location,s.sectors).count++
+   s.remaining++
+  }
+  for(const sec of s.sectors)sec.clear=!sec.count
+ }
+ private wave(){
+  const s=this.state
+  if(!s.infiltration||s.waves<=0||s.hours<s.nextWave)return
+  const groups=Object.values(config.waves),group=groups[s.waves%groups.length]
+  const [x,z]=group[Math.floor(this.random()*group.length)]
+  const night=s.hours%24>=19||s.hours%24<6
+  for(let i=0;i<(night?7:4);i++)this.spawn(this.free(x+this.random()*8,z+this.random()*8))
+  s.waves--
+  s.nextWave=s.hours+config.horde.interval*(night?.5:1)*(1+this.random())
+ }
+ private interaction(p:Player):{label:string,run:()=>void}|undefined{
+  const s=this.state
+  const v=s.vehicles.find(v=>v.id===p.vehicle)
+  if(v)return {label:'Exit '+v.name,run:()=>this.exit(p,v)}
+  const pick=nearest(p,s.pickups.filter(a=>a.inside===p.inside&&sameLevel(p,a)))
+  if(pick && !p.roof && dist(p,pick)<2.55)return {label:'Take '+pick.name,run:()=>{
+   const i=p.gear.findIndex(w=>w.name===pick.name)
+   const loot=item(pick.name)
+   if(i===-1)p.gear.push(loot)
+   else {loot.reserve+=p.gear[i].reserve;p.gear[i]=loot}
+   p.slot=i===-1?p.gear.length-1:i;p.reload=0
+   s.pickups.splice(s.pickups.indexOf(pick),1)
+   this.fx('pickup',p,pick.name)
+  }}
+  const room=this.rooms.get(p.inside||p.roof)
+  if(room){
+   if(p.roof){
+    if(Math.hypot(p.x-room.roofX,p.z-room.roofZ)<3.5)return {label:'Return to lobby',run:()=>{
+     Object.assign(p,at(room),{z:room.z-room.d/2+1.3,y:lobbyY(room,room.z-room.d/2+1.3),inside:room.id,roof:'',yaw:Math.PI,vy:0})
+     this.fx('enter',p,'Lobby')
+    }}
+   }else if(Math.abs(p.x-room.x)<3){
+    if(p.z>room.z+room.d/2-3)return {label:'Exit to street',run:()=>{
+     Object.assign(p,room.door,{inside:'',vy:0})
+     if(room.id===civicBlock)p.yaw=Math.PI/2+.306
+     this.fx('exit',p,room.name)
+    }}
+    if(p.z<room.z-room.d/2+3)return {label:'Access roof',run:()=>{
+     Object.assign(p,{x:room.roofX,y:room.roofY,z:room.roofZ,inside:'',roof:room.id,vy:0})
+     this.fx('enter',p,'Roof')
+    }}
+   }
+   return
+  }
+  const car=nearest(p,s.vehicles.filter(a=>a.hp>0&&!a.driver&&sameLevel(p,a)))
+  if(car&&dist(p,car)<4)return {label:'Drive '+car.name,run:()=>{
+   car.driver=p.id;p.vehicle=car.id;p.vy=0;p.reload=0
+   delete p.jumpFloor
+   Object.assign(p,at(car),{yaw:car.yaw,pitch:0})
+   this.fx('enter',p,car.name)
+  }}
+  const entry=this.access.find(a=>sameLevel(p,a.door)&&dist(p,a.door)<3.6)
+  if(entry)return {label:'Enter '+entry.name,run:()=>{
+   Object.assign(p,at(entry),{z:entry.z+entry.d/2-1.3,yaw:0,pitch:0,inside:entry.id,vy:0})
+   this.fx('enter',p,entry.name)
+  }}
+ }
+ prompt(id:string){const p=this.state.players[id];return p?.hp>0?this.interaction(p)?.label??'':''}
+ private dismount(v:Vehicle){
+  const spec=vehicles[v.name]
+  // Try both sides first, then the corners and ends. Searching the whole
+  // map for dry terrain can move a boater to the far shore or onto a bridge.
+  for(const turn of [0,Math.PI,.62,-.62,Math.PI+.62,Math.PI-.62,Math.PI/2,-Math.PI/2]){
+   const a=offset(v,v.yaw+turn,0,-spec.r-1.1)
+   if(this.blocked(a.x,a.z,.4)||this.sweep(v,a.x-v.x,a.z-v.z,.35))continue
+   if(!spec.water&&this.wet(a.x,a.z))continue
+   a.y=spec.water&&this.water(a.x,a.z)?swimY:this.ground(a.x,a.z,v.y)
+   if(!sameLevel(v,a)||this.first&&firstBarrier(a.x,a.z,a.y,.35))continue
+   if(this.state.vehicles.some(o=>o!==v&&sameLevel(a,o)&&dist(a,o)<vehicles[o.name].r+.4))continue
+   return a
+  }
+  // An enclosed wreck still has to release its occupant on the same surface.
+  return {...at(v),y:spec.water?swimY:v.y}
+ }
+ private exit(p:Player,v:Vehicle){
+  Object.assign(p,this.dismount(v),{vehicle:'',speed:0,vy:0})
+  delete p.jumpFloor
+  v.driver='';v.speed=0
+  this.fx('exit',p,v.name)
+ }
+ private damage(m:Zombie,p:Player,d:number,part='torso'){
+  if(m.hp<=0)return
+  m.hp=Math.max(0,m.hp-d)
+  m.hit=.22;m.reaction=part
+  this.fx('hit',m,part)
+  if(!m.hp){m.dead=dt;p.kills++;this.fx('death',m,m.kind)}
+ }
+ private blast(p:Player,a:Pos,name:string){
+  this.fx('blast',{...at(a),id:p.id},name)
+  for(const m of this.state.zombies){
+   const d=Math.hypot(m.y-a.y,dist(m,a))
+   if(d<9 && m.inside===p.inside)this.damage(m,p,(weapons[name]?.damage??300)*(1-d/10),'blast')
+  }
+  if(!p.inside)for(const pipe of [...this.state.gas])if(Math.hypot(a.y-pipe.y,dist(a,pipe))<8&&this.state.gas.includes(pipe)){
+   this.state.gas.splice(this.state.gas.indexOf(pipe),1)
+   this.blast(p,pipe,'Gas line')
+  }
+  if(!p.inside)for(const v of this.state.vehicles){
+   const d=Math.hypot(v.y-a.y,dist(v,a))
+   if(v.hp>0&&d<8)this.wreck(v,p,190*(1-d/9))
+  }
+ }
+ private wreck(v:Vehicle,p:Player,amount:number){
+  if(v.hp<=0)return
+  v.hp=Math.max(0,v.hp-amount)
+  if(!v.hp){
+   if(v.driver){const q=this.state.players[v.driver];q.hp=Math.max(0,q.hp-32);this.exit(q,v)}
+   this.blast(p,v,v.name)
+  }
+ }
+ private drive(p:Player,v:Vehicle,c:Command){
+  const k=vehicles[v.name]
+  const gas=clamp(c.forward??0),turn=clamp(c.right??0)
+  const resistance=v.speed*(Math.abs(v.speed)*k.accel/(k.speed*k.speed)+(gas===0?.42:0))
+  v.speed+=dt*(gas*k.accel-resistance)
+  if(c.brake)v.speed*=.9
+  v.speed=clamp(v.speed,-k.speed*.4,k.speed)
+  v.yaw+=turn*dt*clamp(v.speed/3)*(2.45-1.38*Math.abs(v.speed/k.speed))
+  const a=offset(v,v.yaw,v.speed*dt),speed=Math.abs(v.speed)
+  const obstacle=this.state.vehicles.find(o=>o.id!==v.id&&sameLevel(o,v)&&dist(o,a)<k.r+vehicles[o.name].r &&dist(o,a)<dist(o,v))
+  const leavesDeck=!k.water&&(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||underLamar(v.x,v.z))&&Math.abs(this.ground(a.x,a.z,v.y)-v.y)>.43
+  if(obstacle||leavesDeck||this.first&&firstBarrier(a.x,a.z,v.y,k.r)||this.blocked(a.x,a.z,k.r)||(k.water?!this.water(a.x,a.z)||this.dock(a.x,a.z,k.r):this.wet(a.x,a.z))||this.sweep(v,a.x-v.x,a.z-v.z,k.r)){
+   v.speed*=-.29
+   if(speed>3){
+    this.fx('crash',v,v.name)
+    if(obstacle)this.wreck(obstacle,p,speed*2)
+    this.wreck(v,p,speed*1.4)
+   }
+  }else{
+   Object.assign(v,a,{y:k.water?0:this.ground(a.x,a.z,v.y)})
+  }
+  if(!v.hp)return
+  for(const m of this.state.zombies){
+   if(m.hp<=0||m.inside||speed<1.8||!sameLevel(m,v)||dist(m,v)>k.r+1.1)continue
+   this.damage(m,p,speed*32,'ram')
+   v.speed*=.94
+   this.wreck(v,p,1.2)
+   if(!v.hp)return
+  }
+  Object.assign(p,at(v),{speed:v.speed,yaw:v.yaw+(c.yaw??0),pitch:clamp(c.pitch??0,-1.4,1.4)})
+  if(this.state.tick%12===0&&speed>.1)this.fx('drive',v,v.name)
+ }
+ // Preserve the swimmer's layer without introducing a new save field.
+ // A foot traveler on the same x,z continues to follow the deck instead.
+ private swimming(a:Body){
+  return a.y===swimY&&'vy' in a?this.water(a.x,a.z):this.wet(a.x,a.z)
+ }
+ private move(a:Body,dx:number,dz:number){
+  const room=this.rooms.get(a.inside||a.roof)
+  const ramp=a.roof===countyGarage
+  const span=!room&&(byPfluger(a.x,a.z)||byFirst(a.x,a.z)||underLamar(a.x,a.z))&&a.y>0
+  const oldFloor=ramp?garageWalk(a.x,a.z):span?this.ground(a.x,a.z,a.jumpFloor??a.y):undefined
+  const valid=(x:number,z:number)=>{
+   if(room){
+    if(a.inside)return Math.abs(x-room.x)<room.w/2-.38&&Math.abs(z-room.z)<room.d/2-.38
+    if(ramp){
+     const y=garageWalk(x,z)
+     return y!==undefined&&(oldFloor===undefined||Math.abs(oldFloor-y)<.19)
+    }
+    if(room.name!=='Lobby')return Math.abs(x-room.roofX)<=4&&Math.abs(z-room.roofZ)<=4
+    return this.onRoof(x,z,room.id)
+   }
+   if(span&&oldFloor!==undefined){
+    const water=this.wet(x,z)
+    if(water&&(pflugerDeck(a.x,a.z,oldFloor)!==undefined||this.first&&firstDeck(a.x,a.z,oldFloor)!==undefined))return false
+    if(!water&&Math.abs(this.ground(x,z,oldFloor)-oldFloor)>.22)return false
+   }
+   return !(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!this.blocked(x,z)
+  }
+  if(dx&&valid(a.x+dx,a.z))a.x+=dx
+  if(dz&&valid(a.x,a.z+dz))a.z+=dz
+  if(ramp||span){
+   if(span&&this.swimming(a))return swimY
+   const floor=span?this.ground(a.x,a.z,oldFloor):garageWalk(a.x,a.z)??room!.roofY
+   if(a.y===oldFloor&&'vy' in a&&a.vy===0)a.y=floor
+   return floor
+  }
+  return room?(a.roof?room.roofY:lobbyY(room,a.z)):this.swimming(a)?swimY:this.ground(a.x,a.z,a.y)+mallRise(a.x,a.z)
+ }
+ private shoot(p:Player,w:Weapon,name:string,assist:boolean){
+  const s=this.state,melee=w.kind==='melee',spread=w.kind==='spread'
+  this.fx('shot',p,name)
+  const from={x:p.x,z:p.z,y:p.y+1.62}
+  const x=Math.sin(p.yaw),z=-Math.cos(p.yaw)
+  const candidates:{m:Zombie,d:number,part:string}[]=[]
+  const target=offset(from,p.yaw,w.range)
+  target.y=p.inside?p.y:this.ground(target.x,target.z,p.y)
+  for(const m of s.zombies){
+   if(m.hp<=0||m.inside!==p.inside)continue
+   const dx=m.x-p.x,dz=m.z-p.z,d=dx*x+dz*z
+   if(d<-.05||d>w.range)continue
+   const side=Math.abs(dx*z-dz*x)
+   const h=elevation[m.kind]
+   const tolerance=(melee?.75:spread?.08:assist?.032:0)*d
+   const y=from.y+Math.tan(p.pitch)*d-m.y
+   if(side>(m.kind==='heavy'?.59:.39)+tolerance||(!melee&&(y<-.05-tolerance||y>h+.2+tolerance)))continue
+   if(!p.inside&&!this.visible(from,{x:m.x,z:m.z,y:m.y+h*.8},p.roof))continue
+   candidates.push({m,d,part:y>h*.8&&!melee?'head':y<h*.34?'leg':'torso'})
+  }
+  candidates.sort((a,b)=>a.d-b.d)
+  const vehicle=p.inside?undefined:s.vehicles.filter(v=>{
+   const d=dist(v,p)
+   return v.hp>0&&d<Math.min(w.range,candidates[0]?.d??Infinity)&&Math.abs(from.y+Math.tan(p.pitch)*d-v.y-.95)<1&&dist(offset(p,p.yaw,d),v)<vehicles[v.name].r&&this.visible(from,{...at(v),y:v.y+1},p.roof)
+  }).sort((a,b)=>dist(p,a)-dist(p,b))[0]
+  const pipe=p.inside?undefined:s.gas.find(a=>{
+   const d=dist(a,p)
+   return d<Math.min(w.range,candidates[0]?.d??Infinity,vehicle?dist(p,vehicle):Infinity)&&dist(offset(p,p.yaw,d),a)<.5&&Math.abs(from.y+Math.tan(p.pitch)*d-a.y-.8)<1&&this.visible(from,{...a,y:a.y+1},p.roof)
+  })
+  if(pipe){
+   s.gas.splice(s.gas.indexOf(pipe),1)
+   this.blast(p,pipe,'Gas line')
+  }else if(w.kind==='blast')this.blast(p,vehicle??candidates[0]?.m??target,name)
+  else if(vehicle)this.wreck(vehicle,p,w.damage*.42)
+  else for(const {m,part} of candidates.slice(0,spread?6:melee?3:1)){
+   this.damage(m,p,w.damage*(part==='head'?2:part==='leg'?.8:1),part)
+  }
+  const radius=melee?8:w.kind==='bolt'?35:140
+  for(const m of s.zombies){
+   if(m.inside===p.inside&&dist(m,p)<radius){m.alert=14;m.tx=p.x;m.tz=p.z}
+   else if(!p.inside&&m.inside&&dist(this.rooms.get(m.inside)!.door,p)<radius*.8){
+    m.alert=30;m.tx=p.x;m.tz=p.z
+   }
+  }
+ }
+ private input(p:Player,c:Command){
+  const s=this.state
+  p.cooldown=decay(p.cooldown);p.hurt=decay(p.hurt)
+  if(p.hp<=0)return
+  if(c.use){const interaction=this.interaction(p);if(interaction){interaction.run();return}}
+  const v=s.vehicles.find(a=>a.id===p.vehicle)
+  if(v){p.aim=false;this.drive(p,v,c);return}
+  p.yaw=c.yaw??p.yaw;p.pitch=clamp(c.pitch??p.pitch,-1.49,1.49);p.aim=!!c.aim
+  const f=clamp(c.forward??0),r=clamp(c.right??0)
+  const wet=!p.inside&&!p.roof&&this.swimming(p)
+  const top=wet?2.85:p.aim?2.3:c.sprint?(p.role==='runner'?9.1:7.2):4.6
+  const d=top*dt/Math.max(1,Math.hypot(f,r))
+  const a=offset(p,p.yaw,f*d,r*d)
+  const x=p.x,z=p.z
+  const y=this.move(p,a.x-x,a.z-z)
+  p.speed=Math.hypot(p.x-x,p.z-z)/dt
+  if(c.jump&&p.y<=y+.15&&!wet)p.vy=5.1
+  p.vy-=dt*14
+  p.y=Math.max(y,p.y+p.vy*dt)
+  if(p.y<=y)p.vy=0
+  // The landing directly below a descending jump can move beyond
+  // the layer tolerance before the player returns to the ground.
+  if(p.vy&&!p.inside&&!p.roof&&byPfluger(p.x,p.z))p.jumpFloor=y
+  else if(p.jumpFloor!==undefined)delete p.jumpFloor
+  if(p.speed>.2&&s.tick%(c.sprint?18:27)===0&&p.vy===0)this.fx('step',p,wet?'water':'street')
+  if(!p.hurt&&s.tick%12===0)p.hp=Math.min(100,p.hp+1)
+  if(c.cycle||c.slot!==undefined){
+   const i=c.slot??(p.slot+(c.cycle??0)+p.gear.length)%p.gear.length
+   if(i!==p.slot&&p.gear[i]){p.slot=i;p.reload=0;this.fx('pickup',p,p.gear[i].name)}
+  }
+  const loot=p.gear[p.slot],w=weapons[loot.name]
+  p.idle=!p.speed&&!loot.ammo&&!loot.reserve?p.idle+dt:0
+  if(p.idle>=5){
+   p.idle=0
+   Object.assign(loot,item(loot.name))
+   this.fx('pickup',p,loot.name)
+  }
+  if(p.reload>0){
+   p.reload=decay(p.reload)
+   if(!p.reload){const n=Math.min(w.mag-loot.ammo,loot.reserve);loot.reserve-=n;loot.ammo+=n}
+  }else if((c.reload||!loot.ammo)&&loot.reserve&&loot.ammo<w.mag){
+   p.reload=w.reload;this.fx('reload',p,loot.name)
+  }else if(c.fire&&!p.cooldown&&loot.ammo>0){
+   p.cooldown=w.delay
+   loot.ammo--
+   this.shoot(p,w,loot.name,!!c.assist)
+   if(!loot.ammo&&!loot.reserve&&!w.reload&&p.gear.length>1){
+    p.gear.splice(p.slot,1);p.slot%=p.gear.length
+   }
+  }
+ }
+ private think(m:Zombie,players:Player[],i:number){
+  if(m.hp<=0){m.dead+=dt;return}
+  const s=this.state
+  if(m.climb>0){m.climb=decay(m.climb);m.speed=0;return}
+  m.attack=decay(m.attack);m.hit=decay(m.hit);m.alert=decay(m.alert)
+  let distance=Infinity,target:Player|undefined,contact=false
+  for(const p of players){
+   if(p.hp<=0||p.inside!==m.inside)continue
+   const d=dist(p,m)
+   // A closer player on another deck or behind a wall cannot block
+   // contact with a reachable player. Preserve nearest pursuit otherwise.
+   if(contact&&d>=distance)continue
+   const reach=d<(p.vehicle?2.7:1.56)&&!p.roof&&(p.vehicle?sameLevel(p,m):Math.abs(p.y-m.y)<2.3)
+   const touch=reach&&(!!m.inside||this.visible({...at(m),y:m.y+1},{...at(p),y:p.y+1}))
+   if(touch||(!contact&&d<distance)){distance=d;target=p;contact=touch}
+  }
+  if(m.inside&&m.alert&&!target){
+   const a=this.rooms.get(m.inside)!
+   const d={x:a.x,z:a.z+a.d/2-.68}
+   if(dist(d,m)<.55){
+    Object.assign(m,a.door,{inside:'',climb:1+m.phase*.12})
+    m.yaw=Math.atan2(m.tx-m.x,m.z-m.tz)
+    this.fx('crash',m,'Breach')
+   }else{
+    m.yaw=Math.atan2(d.x-m.x,m.z-d.z);m.speed=2.35
+    m.y=this.move(m,Math.sin(m.yaw)*dt*m.speed,-Math.cos(m.yaw)*dt*m.speed)
+   }
+   return
+  }
+  if(distance>180&&!m.alert&&(s.tick+i)%30!==0)return
+  const elapsed=distance>180&&!m.alert?.5:dt
+  const active=target&&(distance<(target.vehicle?89:target.speed>5?48:31)||m.alert)
+  if(target&&active){
+   if(distance<31||target.vehicle||target.speed>5){m.tx=target.x;m.tz=target.z}
+   if(contact){
+    m.speed=0
+    m.yaw=Math.atan2(target.x-m.x,m.z-target.z)
+    if(!m.attack&&!m.hit){
+     m.attack=m.kind==='runner'?.86:1.26
+     const v=s.vehicles.find(a=>a.id===target.vehicle)
+     if(v)this.wreck(v,target,m.kind==='heavy'?14:4)
+     else{
+      target.hp=Math.max(0,target.hp-(m.kind==='heavy'?23:9))
+      target.hurt=4
+      this.fx('hurt',target,m.kind)
+     }
+    }
+    return
+   }
+   if((s.tick+i*31)%411===0)this.fx('growl',m,m.kind)
+  }else if((s.tick+i)%240<elapsed*60||dist(m,{x:m.tx,z:m.tz})<.2){
+   m.tx=m.x+this.random()*12-6;m.tz=m.z+this.random()*12-6
+  }
+  const angle=Math.atan2(m.tx-m.x,m.z-m.tz)
+  const turn=Math.atan2(Math.sin(angle-m.yaw),Math.cos(angle-m.yaw))
+  m.yaw+=clamp(turn,-elapsed*5,elapsed*5)
+  m.speed=(active?velocities[m.kind]:.54)*(.92+.17*Math.sin(m.phase))*(m.hit?.15:1)
+  const d=m.speed*elapsed
+  const x=m.x,z=m.z
+  m.y=this.move(m,Math.sin(m.yaw)*d,-Math.cos(m.yaw)*d)
+  if(m.x===x&&m.z===z){m.yaw+=Math.PI/2;m.tx=m.x;m.tz=m.z}
+ }
+ step(commands:Record<string,Command>={}):Sfx[]{
+  this.events=[]
+  const s=this.state
+  if(s.won)return this.events
+  const delta=dt/Math.max(.001,s.secondsPerHour)
+  s.tick++;s.hours+=delta
+  const players=Object.values(s.players)
+  for(const p of players)this.input(p,commands[p.id]??{})
+  this.wave()
+  for(let i=0;i<s.zombies.length;i++)this.think(s.zombies[i],players,i)
+  s.zombies=s.zombies.filter(m=>m.dead<8)
+  this.recount()
+  s.streak=s.remaining?0:s.streak+delta
+  if(s.streak>=24-1e-9){
+   s.streak=24;s.won=true
+   for(const p of players)this.fx('win',p)
+  }
+  return this.events
+ }
+}
+

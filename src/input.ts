@@ -1,0 +1,355 @@
+import type { ZoomStep } from './focus'
+import type { Command, Player } from './sim'
+export const $ = (s: string) => document.querySelector<HTMLElement>('#' + s)!
+export const defaults: Record<string, string> = {
+  forward: 'KeyW',
+  back: 'KeyS',
+  left: 'KeyA',
+  right: 'KeyD',
+  use: 'KeyE',
+  reload: 'KeyR',
+  sprint: 'ShiftLeft',
+  jump: 'Space',
+  cycle: 'KeyQ',
+  map: 'KeyM',
+  pause: 'Escape',
+  fire: 'KeyF',
+  aim: 'KeyC',
+}
+export const mobile = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0
+export const qualityNames = ['Low', 'Medium', 'High', 'Ultra']
+export const cfg = {
+  keys: { ...defaults },
+  sensitivity: 1,
+  deadzone: 0.17,
+  quality: mobile ? 0 : 1,
+  volume: true,
+  adaptive: true,
+  hour: 1800,
+}
+try {
+  Object.assign(cfg, JSON.parse(localStorage.getItem('atx-prefs') || '{}'))
+} catch {
+  /* private storage */
+}
+export function persist() {
+  try {
+    localStorage.setItem('atx-prefs', JSON.stringify(cfg))
+  } catch {
+    /* ephemeral preferences */
+  }
+}
+const movement = new Set(['forward', 'back', 'left', 'right', 'sprint'])
+const name = (code: string) => code.replace(/^(Key|Digit)/, '').replace('ShiftLeft', 'Shift')
+export const key = (s: string) => name(cfg.keys[s])
+export class Input {
+  magnification = 1
+  canZoom = false
+  zoomStep: ZoomStep = 0
+  private lastScroll = -Infinity
+  yaw = 0
+  pitch = 0
+  active = false
+  touch = mobile
+  pad = false
+  remap = ''
+  private held = new Set<string>()
+  private edges: Command = {}
+  private btn: boolean[] = []
+  private sx = 0
+  private sz = 0
+  private drag = -1
+  private aim = false
+  private vehicle = ''
+  private room = ''
+  private roof = ''
+  constructor(
+    private menu: (s: string) => void,
+    private nav: (k: string) => void
+  ) {
+    const tap = (s: string) => {
+      if (s === 'pause' || s === 'map') {
+        this.menu(s)
+        return
+      }
+      if (!this.active) return
+      if (s === 'use' || s === 'jump' || s === 'fire') this.edges[s] = true
+      if (s === 'cycle') this.edges.cycle = 1
+      this.held.add(s)
+    }
+    const action = (code: string) => Object.keys(cfg.keys).find((k) => cfg.keys[k] === code) ?? ''
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+      if (this.remap) {
+        e.preventDefault()
+        const old = action(e.code)
+        if (old) cfg.keys[old] = cfg.keys[this.remap]
+        cfg.keys[this.remap] = e.code
+        this.remap = ''
+        persist()
+        this.menu('controls')
+        return
+      }
+      if (!this.active) {
+        if (e.code === 'Escape' || action(e.code) === 'pause' || action(e.code) === 'map') {
+          this.menu(action(e.code) === 'map' ? 'map' : 'pause')
+          return
+        }
+        if (['ArrowUp', 'ArrowDown', 'Enter', 'Space'].includes(e.code)) {
+          e.preventDefault()
+          this.nav(e.code)
+        }
+        return
+      }
+      e.preventDefault()
+      const bound = action(e.code)
+      // A physical + key may send Shift before Equal. Keep the touch
+      // toggle latched until the chord resolves.
+      if (this.aim && this.canZoom && bound === 'sprint' && e.code.startsWith('Shift')) {
+        tap(bound)
+        return
+      }
+      if (!bound && this.canZoom) {
+        if (e.code === 'Equal' || e.code === 'NumpadAdd') {
+          this.zoomStep = 1
+          return
+        }
+        if (e.code === 'Minus' || e.code === 'NumpadSubtract') {
+          this.zoomStep = -1
+          return
+        }
+      }
+      if (this.touch) this.aim = false
+      this.touch = this.pad = false
+      if (bound) tap(bound)
+      else if (/^Digit[1-9]$/.test(e.code)) this.edges.slot = Number(e.code.at(-1)) - 1
+    })
+    window.addEventListener('keyup', (e) => this.held.delete(action(e.code)))
+    window.addEventListener('blur', () => {
+      if (this.active) this.menu('pause')
+    })
+    document.addEventListener('pointerlockchange', () => {
+      if (!document.pointerLockElement && this.active && !this.touch && !this.pad) this.menu('pause')
+    })
+    document.addEventListener('contextmenu', (e) => e.preventDefault())
+    const touch = $('touch')
+    const mouseDown = (e: MouseEvent) => {
+      if (this.active) {
+        // Mobile browsers may synthesize a compatibility mouse click after a tap.
+        if (
+          (e as MouseEvent & { sourceCapabilities?: { firesTouchEvents: boolean } }).sourceCapabilities
+            ?.firesTouchEvents
+        )
+          return
+        if (this.touch) {
+          this.aim = false
+          this.sx = this.sz = 0
+          this.drag = -1
+          this.held.clear()
+        }
+        this.pad = this.touch = false
+        this.lock()
+        tap(e.button === 2 ? 'aim' : 'fire')
+      }
+    }
+    $('world').addEventListener('mousedown', mouseDown)
+    touch.addEventListener('mousedown', (e) => {
+      if (e.target === touch) mouseDown(e)
+    })
+    window.addEventListener('mouseup', (e) => this.held.delete(e.button === 2 ? 'aim' : 'fire'))
+    window.addEventListener('mousemove', (e) => {
+      if (this.active && (document.pointerLockElement || e.buttons) && !this.touch)
+        this.look(e.movementX, e.movementY, 0.0021)
+    })
+    window.addEventListener('wheel', (e) => {
+      if (!this.active || !e.deltaY) return
+      if (this.canZoom) {
+        if (e.timeStamp - this.lastScroll > 110) {
+          this.zoomStep = e.deltaY < 0 ? 1 : -1
+          this.lastScroll = e.timeStamp
+        }
+      } else this.edges.cycle = Math.sign(e.deltaY)
+    })
+    touch.innerHTML =
+      '<div id="stick"><div id="nub"></div></div>' +
+      [
+        ['fire', 'Fire', '5%', '27%'],
+        ['aim', 'Aim', '16%', '16%'],
+        ['use', 'Use', '5%', '49%'],
+        ['reload', 'Reload', '14%', '43%'],
+        ['cycle', 'Swap', '23%', '28%'],
+        ['jump', 'Jump', '25%', '9%'],
+        ['map', 'Map', '12%', '82%'],
+        ['pause', 'Ⅱ', '3%', '82%'],
+      ]
+        .map(
+          ([id, label, x, y]) =>
+            '<button class="' +
+            id +
+            '" style="right:' +
+            x +
+            ';bottom:' +
+            y +
+            '" data-action="' +
+            id +
+            '">' +
+            label +
+            '</button>'
+        )
+        .join('')
+    const step = document.createElement('button')
+    step.id = 'zoom-step'
+    step.type = 'button'
+    step.hidden = true
+    step.setAttribute('aria-label', 'Change zoom')
+    step.textContent = 'Zoom'
+    step.onpointerdown = (e) => {
+      e.preventDefault()
+      if (this.active && this.canZoom) this.zoomStep = 'cycle'
+    }
+    touch.appendChild(step)
+    const stick = $('stick')
+    const move = (e: PointerEvent) => {
+      const r = stick.getBoundingClientRect()
+      this.sx = Math.min(1, Math.max(-1, (e.clientX - r.left - 53) / 40))
+      this.sz = Math.min(1, Math.max(-1, (r.top + 53 - e.clientY) / 40))
+      $('nub').style.transform = 'translate(' + this.sx * 34 + 'px,' + -this.sz * 34 + 'px)'
+    }
+    stick.onpointerdown = (e) => {
+      stick.setPointerCapture(e.pointerId)
+      move(e)
+    }
+    stick.onpointermove = (e) => {
+      if (stick.hasPointerCapture(e.pointerId)) move(e)
+    }
+    stick.onlostpointercapture = () => {
+      this.sx = this.sz = 0
+      $('nub').style.transform = ''
+    }
+    touch.onpointerdown = (e) => {
+      if (e.target === touch && e.pointerType === 'mouse') return
+      if (e.pointerType === 'touch') e.preventDefault()
+      const el = e.target as HTMLElement,
+        s = el.dataset.action
+      if (el === touch) {
+        this.drag = e.pointerId
+        touch.setPointerCapture(e.pointerId)
+      }
+      if (s) {
+        el.setPointerCapture(e.pointerId)
+        if (s === 'aim') this.aim = !this.aim
+        else tap(s)
+      }
+    }
+    touch.onpointermove = (e) => {
+      if (this.drag === e.pointerId) this.look(e.movementX, e.movementY, 0.005)
+    }
+    touch.addEventListener('lostpointercapture', (e) => {
+      const s = (e.target as HTMLElement).dataset.action
+      if (s) this.held.delete(s)
+      if (e.pointerId === this.drag) this.drag = -1
+    })
+    window.addEventListener(
+      'touchstart',
+      () => {
+        this.touch = true
+        if (document.pointerLockElement) document.exitPointerLock?.()
+        this.pad = false
+      },
+      { passive: true }
+    )
+  }
+  lock() {
+    if (!this.touch && !this.pad && !document.pointerLockElement)
+      try {
+        $('world')
+          .requestPointerLock?.()
+          ?.catch(() => {})
+      } catch {
+        /* drag aiming */
+      }
+  }
+  look(x: number, y: number, gain: number) {
+    const focus = this.aim || this.held.has('aim') || this.btn[6]
+    const k = gain * cfg.sensitivity * Math.min(focus ? 0.45 : 1, 1 / this.magnification)
+    this.yaw += x * k
+    this.pitch = Math.min(1.47, Math.max(-1.47, this.pitch - y * k))
+  }
+  reset(p: Player, keepMovement = false) {
+    // Door and seat transitions realign the view. A held key or stationary
+    // stick may not send another event until the player releases it.
+    if (keepMovement) {
+      for (const action of this.held) if (!movement.has(action)) this.held.delete(action)
+    } else {
+      this.held.clear()
+      this.sx = this.sz = 0
+    }
+    this.edges = {}
+    this.magnification = 1
+    this.canZoom = false
+    this.zoomStep = 0
+    this.lastScroll = -Infinity
+    this.vehicle = p.vehicle
+    this.room = p.inside
+    this.roof = p.roof
+    this.yaw = p.vehicle ? 0 : p.yaw
+    this.pitch = p.pitch
+    this.aim = false
+  }
+  poll() {
+    const gp = Array.from(navigator.getGamepads?.() ?? []).find((g) => g?.connected)
+    if (!gp) {
+      this.pad = false
+      this.btn = []
+      return [0, 0, 0, 0]
+    }
+    const buttons = gp.buttons.map((b) => b.pressed || b.value > 0.4)
+    const axes = gp.axes.map(
+      (a) => (Math.sign(a) * Math.max(0, Math.abs(a) - cfg.deadzone)) / (1 - cfg.deadzone)
+    )
+    // Keep the touch toggle available during stick drift or a D-pad adjustment.
+    const takeover = !this.aim || buttons.some((down, i) => down && i !== 12 && i !== 13)
+    if (takeover && (axes.some(Boolean) || buttons.some(Boolean))) {
+      this.pad = true
+      this.aim = false
+      this.touch = false
+    }
+    const press = (i: number) => buttons[i] && !this.btn[i]
+    if (press(9) || press(1)) this.menu('pause')
+    else if (press(8)) this.menu('map')
+    else if (this.active) {
+      if (this.canZoom && (press(12) || press(13))) this.zoomStep = buttons[12] ? 1 : -1
+      if (press(0)) this.edges.jump = true
+      if (press(2)) this.edges.use = true
+      if (press(4) || press(5)) this.edges.cycle = press(4) ? -1 : 1
+    } else {
+      if (press(12) || press(13)) this.nav(press(12) ? 'ArrowUp' : 'ArrowDown')
+      if (press(0)) this.nav('Enter')
+      if (press(14) || press(15)) this.nav(press(14) ? 'ArrowLeft' : 'ArrowRight')
+    }
+    this.btn = buttons
+    return axes
+  }
+  axes = [0, 0, 0, 0]
+  command(p: Player): Command {
+    if (this.vehicle !== p.vehicle || this.room !== p.inside || this.roof !== p.roof) this.reset(p, true)
+    const h = (s: string) => Number(this.held.has(s)),
+      [x = 0, z = 0, u = 0, v = 0] = this.axes
+    this.look(u, v, 0.041)
+    const e = this.edges
+    this.edges = {}
+    return {
+      yaw: this.yaw,
+      pitch: this.pitch,
+      forward: h('forward') - h('back') - z + this.sz,
+      right: h('right') - h('left') + x + this.sx,
+      sprint: !!h('sprint') || this.btn[10] || this.sz > 0.85,
+      fire: !!h('fire') || !!this.btn[7],
+      aim: this.aim || !!h('aim') || !!this.btn[6],
+      reload: !!h('reload') || !!this.btn[3],
+      assist: this.pad || this.touch,
+      brake: !!h('jump') || !!this.btn[0],
+      ...e,
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+ "weapons":{
+  "Pistol":["shot",16,1.15,150,0.22,49],
+  "Shotgun":["spread",7,2,60,0.81,155],
+  "Rifle":["shot",30,1.7,300,0.115,57],
+  "Scoped rifle":["scope",6,2.2,710,0.94,275],
+  "Crossbow":["bolt",1,0.83,155,0.7,165],
+  "Baseball bat":["melee",65,0,2.7,0.49,88],
+  "Crowbar":["melee",90,0,2.35,0.41,75],
+  "Fire axe":["melee",55,0,2.55,0.66,149],
+  "Machete":["melee",80,0,2.5,0.34,90],
+  "Golf club":["melee",39,0,3,0.59,112],
+  "Guitar":["melee",14,0,2.9,0.65,153],
+  "Road sign":["melee",30,0,3.2,0.77,154],
+  "Nail gun":["bolt",45,1.06,41,0.088,40],
+  "Chainsaw":["melee",220,0,2.1,0.08,49],
+  "Propane tank":["blast",4,0,25,1.27,290],
+  "Fireworks":["blast",7,0,47,0.88,160],
+  "Molotov":["blast",5,0,32,1.02,198],
+  "Cinder block":["throw",8,0,16,0.75,195]
+ },
+ "vehicles":{
+  "E-scooter":[10,0,6,0.4],"Bike":[13,0,5,0.48],"Pedicab":[9,0,4,0.86],"Sedan":[32,0,9,1.18],
+  "Pickup":[29,0,8,1.3],"City bus":[20,0,4,1.7],"Police cruiser":[37,0,11,1.24],"Fire truck":[24,0,6,1.65],
+  "Golf cart":[16,0,6,0.88],"Kayak":[6,1,3,0.52],"Pontoon boat":[14,1,5,1.5]
+ },
+ "roles":{
+  "runner":["Pistol","Baseball bat","Fireworks"],
+  "marksman":["Scoped rifle","Rifle","Crowbar"],
+  "clearer":["Shotgun","Pistol","Machete"]
+ }
+}

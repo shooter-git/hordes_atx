@@ -1,0 +1,348 @@
+import {firstDeck} from './firstGrade'
+import {isFirst} from './firstPlan'
+import {byPfluger,byFirst,underLamar,pflugerDeck,lowerGrade,replacedSpan} from './bridgeGrade'
+import {countyGarage,garageWalk,garageTop,westY,landing,garageAccess,garageGrade} from './garagePlan'
+import {sixth,sixthWall,centerId,entryWalls,clockFoot,townClock} from './sixthPlan'
+import {byCivic,civicBlock, civicGrade, civicObstacles, justiceTop, inCounty,countyPoint} from './civicGrade'
+import {atPlaza,stacks,plazaGrade,inLibrary,topOfStack,lightWell,piers} from './libraryPlan'
+import {capitol,capitolPoint,frontGrade,facadeWalls,cheeks,capitolHeight} from './capitolPlan'
+import {atCourt,courtyard} from './courtGrade'
+import {shelter,porches,churchTop,churchId} from './churchPlan'
+import {underCongress,bankLevel,onBank,congressDeck,landings,bridgeWidth,pierLevel,trailDeck} from './landingPlan'
+import {plant,plantDeck,setbacks} from './roofPlan'
+import {catholicCenter,chapelWalls,chapelTop} from './chapelPlan'
+import {dobieGarage,mulvaTop,mulvaVolumes} from './mulvaPlan'
+import {artsBlock,inAvenue,westTop,westWall,avenue,podium,towerDepth,sampson,sampsonTop,clockPost,stonePiers} from './avenuePlan'
+import {theatreObstacles,takeoutObstacles,patioObstacles} from './theatrePlan'
+import {openWalk,passageHeight,solidWings} from './hallsPlan'
+import {arcade} from './universityPlan'
+import {houses,pavilionTop,obstacles as northCourt} from './extensionPlan'
+import {pool,chains,fountainTop,fountainWalls} from './fountainPlan'
+import type { World, Point, Building, Road } from './world'
+import type { Pos, Access } from './sim'
+import districts from './data/districts.json'
+import { Ball, Segment } from '@dimforge/rapier3d-compat'
+
+export const clamp = (x:number,a=-1,b=1)=>Math.min(b,Math.max(a,x))
+type Flat={x:number,z:number}
+export const dist=(a:Flat,b:Flat)=>Math.hypot(b.x-a.x,b.z-a.z)
+const edgeDist=(x:number,z:number,[a,b]:Point,[c,d]:Point)=>{
+ const dx=c-a,dz=d-b
+ const t=clamp(((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1),0)
+ return Math.hypot(x-a-t*dx,z-b-t*dz)
+}
+export function within(x:number,z:number,p:Point[],r=0){
+ let inside=false
+ for(let i=0,j=p.length-1;i<p.length;j=i++){
+  const a=p[i][0],b=p[i][1],c=p[j][0],d=p[j][1]
+  if(r>0 && x>=Math.min(a,c)-r&&x<=Math.max(a,c)+r&&z>=Math.min(b,d)-r&&z<=Math.max(b,d)+r&&edgeDist(x,z,p[i],p[j])<r) return true
+  if((b>z)!=(d>z)&&x<(c-a)*(z-b)/(d-b)+a) inside=!inside
+ }
+ return inside
+}
+const key=(x:number,z:number)=>Math.floor(x/48)*4096+Math.floor(z/48)
+const zero={x:0,y:0,z:0}, identity={...zero,w:1}
+const xyz=([x,z]:Point)=>({x,y:0,z})
+type MapRoad=Road & {foot?:boolean,bridge?:number}
+const bounds:Point[]=[[-1200,-1680],[1350,-1200],[300,2600],[-2050,1540]]
+export class City {
+ private index=new Map<number,{b:Building,x0:number,x1:number,z0:number,z1:number}[]>()
+ private passageFloor?:number
+ private roads:MapRoad[]
+ private bridges=new Map<number,MapRoad[]>()
+ private shore=new Map<number,[Point,Point][]>()
+ private hasCivic:boolean
+ private hasLibrary:boolean
+ private hasBasin:boolean
+ private hasCapitol:boolean
+ private campusCourt:boolean
+ private waterfront:boolean
+ protected first:boolean
+ private roofs=new Map<string,Building>()
+ boundary:Point[]
+ access:Access[]=[]
+ world:World
+ constructor(world:World & {boundary?:Point[]}){
+  this.world=world
+  this.hasCapitol=world.buildings.some(b=>b.id===capitol)
+  this.hasCivic=world.buildings.some(b=>b.id===civicBlock)
+  this.hasLibrary=world.buildings.some(b=>b.id===stacks)
+  this.hasBasin=world.buildings.some(b=>b.landmark==='ut')
+  this.campusCourt=world.buildings.some(b=>b.id===churchId)
+  this.first=world.roads.some(isFirst)
+  this.waterfront=world.buildings.some(b=>b.id===plant)
+  this.boundary=world.boundary??bounds
+  this.roads=(world.roads as MapRoad[]).filter(r=>!r.foot)
+  for (const p of world.water) for(let i=0,j=p.length-1;i<p.length;j=i++){
+    const a=p[i],b=p[j]
+    for(let k=Math.floor(Math.min(a[1],b[1])/48);k<=Math.floor(Math.max(a[1],b[1])/48);k++){
+     if(!this.shore.has(k))this.shore.set(k,[])
+     this.shore.get(k)!.push([a,b])
+    }
+  }
+  for(const road of world.roads as MapRoad[])if(road.bridge!==undefined&&!isFirst(road)&&!replacedSpan(road))for(let i=1;i<road.p.length;i++){
+   const [ax,az]=road.p[i-1],[bx,bz]=road.p[i],r=bridgeWidth(road)/2
+   const segment={...road,w:r*2,p:[road.p[i-1],road.p[i]]}
+   for(let x=Math.min(ax,bx)-r;x<=Math.max(ax,bx)+r+48;x+=48)for(let z=Math.min(az,bz)-r;z<=Math.max(az,bz)+r+48;z+=48){
+    const k=key(x,z)
+    if(!this.bridges.has(k))this.bridges.set(k,[])
+    this.bridges.get(k)!.push(segment)
+   }
+  }
+  // The raised fountain wall blocks walkers and vehicles. It is not an
+  // occupiable building and is excluded from the source building register.
+  const obstacles=this.hasBasin?[...world.buildings,...fountainWalls,...chains,...arcade]:[...world.buildings]
+  if(this.hasCivic)obstacles.push(...civicObstacles)
+  if(this.hasLibrary)obstacles.push(lightWell,...piers)
+  if(this.campusCourt)obstacles.push(shelter,...porches)
+  if(world.buildings.some(b=>b.landmark==='capitol')){
+   for(const b of northCourt)obstacles.push(b)
+   const index=obstacles.findIndex(b=>b.id===capitol)
+   if(index>=0)obstacles.splice(index,1,facadeWalls(obstacles[index]),...cheeks)
+  }
+  // The public Welch walk continues beneath the southwest link. Keep
+  // the full City outline in the register and index the ground walls.
+  const hall=obstacles.findIndex(b=>b.id==='507353')
+  if(hall!==-1){
+   const xs=obstacles[hall].p.map(p=>p[0]), zs=obstacles[hall].p.map(p=>p[1])
+   this.passageFloor=this.ground((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2)
+   obstacles.splice(hall,1,...solidWings)
+  }
+  // The current worksite extends east of the former garage.
+  const chapel=obstacles.findIndex(b=>b.id===catholicCenter)
+  if(chapel!==-1)obstacles[chapel]={id:catholicCenter,h:10.6,p:chapelWalls}
+  const garage=obstacles.findIndex(b=>b.id===dobieGarage)
+  if(garage!==-1)obstacles.splice(garage,1,...mulvaVolumes)
+  // City capture includes the marquees and the South Congress order window.
+  // Index the same recessed walls used by the renderer.
+  if(obstacles.some(b=>b.id===centerId))obstacles.push(...entryWalls)
+  const corner=obstacles.findIndex(b=>b.id===sixth)
+  if(corner!==-1){
+   obstacles[corner]={...obstacles[corner],p:sixthWall}
+   obstacles.push(clockFoot)
+  }
+  const arts=obstacles.findIndex(b=>b.id===artsBlock)
+  if(arts!==-1){
+   const b=obstacles[arts]
+   obstacles[arts]={...b,p:westWall(b.p)}
+   obstacles.push(...stonePiers())
+   obstacles.push({id:'eighth-corner-post',h:3.05,p:[avenue(-51.63,577.45),avenue(-51.18,577.45),avenue(-51.18,577.9),avenue(-51.63,577.9)]})
+  }
+  const theatre=obstacles.findIndex(b=>b.id==='651841')
+  if(theatre!==-1)obstacles.splice(theatre,1,...theatreObstacles(obstacles[theatre]))
+  const takeout=obstacles.findIndex(b=>b.id==='507047')
+  if(takeout!==-1)obstacles.splice(takeout,1,...takeoutObstacles(obstacles[takeout]))
+  const patio=obstacles.find(b=>b.id==='484073')
+  if(patio)obstacles.push(...patioObstacles(patio))
+  for(const b of obstacles){
+   let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
+   for (const [x,z] of b.p){ x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z) }
+   for(let x=x0-4;x<=x1+52;x+=48)for(let z=z0-4;z<=z1+52;z+=48){
+    const k=key(x,z)
+    if(!this.index.has(k)) this.index.set(k,[])
+    this.index.get(k)!.push({b,x0,x1,z0,z1})
+   }
+  }
+ }
+ dock(x:number,z:number,r=0){
+  if(!this.waterfront||x< -270-r||x> -161+r||z<1550-r||z>1653+r)return
+  return landings.docks.find(d=>within(x,z,d.p,r))
+ }
+ protected previousSpan(x:number,z:number,height:number){
+  return this.world.roads.find(r=>r.bridge===height&&replacedSpan(r)&&
+   r.p.some((p,i)=>i>0&&edgeDist(x,z,r.p[i-1],p)<=r.w/2))
+ }
+ private bridge(x:number,z:number,level?:number){
+  // A pedestrian can be under a road. Select the nearest deck in height
+  // for a moving actor. Initial road placements keep their road priority.
+  if(this.first&&byFirst(x,z)){
+   const y=firstDeck(x,z,level)
+   if(y!==undefined)return y
+  }
+  if(this.waterfront){
+   if(byPfluger(x,z)){
+    const deck=pflugerDeck(x,z,level)
+    if(deck!==undefined)return deck
+   }
+   const dock=this.dock(x,z)
+   if(dock)return pierLevel(dock.id,x,z)
+   const walk=trailDeck(x,z)
+   if(walk!==undefined&&(level===undefined||level>walk-1.45))return walk
+  }
+  let best:number|undefined
+  for(const road of this.bridges.get(key(x,z))??[]) for(let i=1;i<road.p.length;i++){
+    if(edgeDist(x,z,road.p[i-1],road.p[i])>road.w/2)continue
+    if(level===undefined)return road.bridge
+    // Keep walkers on the dry Butler trail below the overpass when
+    // they enter its footprint from the low south bank.
+    if(level<6.8&&road.name==='S LAMAR BLVD'&&underLamar(x,z)&&!this.water(x,z))continue
+    if(congressDeck(road)&&level<7&&underCongress(x,z)&&!this.water(x,z))continue
+    if(best===undefined||Math.abs(road.bridge!-level)<Math.abs(best-level))best=road.bridge
+  }
+  return best
+ }
+ ground=(x:number,z:number,level?:number)=>{
+  const t=this.world.terrain
+  const u=clamp((x-t.x)/t.step,0,t.cols-1.00001),v=clamp((z-t.z)/t.step,0,t.rows-1.00001)
+  const i=Math.floor(v)*t.cols+Math.floor(u),s=u%1,q=v%1
+  const a=t.heights
+  const deck=this.bridge(x,z,level)
+  const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
+  if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)))return lowerGrade(x,z,surface)
+  if(this.hasCivic&&byCivic(x,z))return garageGrade(x,z,civicGrade(x,z,surface))
+  if(this.hasCapitol&&((x> -55&&x< -38&&z>34&&z<50)||(x> -31&&x< -4&&z< -38&&z> -57)))return frontGrade(x,z,surface)
+  if(this.hasLibrary&&atPlaza(x,z))return plazaGrade(x,z,surface)
+  if(this.campusCourt&&atCourt(x,z))return courtyard(x,z,surface)
+  return this.waterfront&&surface<bankLevel&&onBank(x,z)&&!this.water(x,z)?bankLevel:surface
+ }
+ pos(x:number,z:number){return {x,y:this.ground(x,z),z}}
+ water(x:number,z:number){
+  if(this.dock(x,z))return false
+  let wet=false
+  for(const [[a,b],[c,d]] of this.shore.get(Math.floor(z/48))??[]){
+   if((b>z)!=(d>z)&&x<(c-a)*(z-b)/(d-b)+a)wet=!wet
+  }
+  return wet
+ }
+ wet(x:number,z:number){return this.water(x,z)&&this.bridge(x,z)===undefined}
+ onRoof(x:number,z:number,id:string){
+  if(id===countyGarage)return garageWalk(x,z)!==undefined
+  if(id!==plant)return within(x,z,this.roofs.get(id)!.p)
+  const rim=plantDeck.p!
+  // Keep feet inside this deck and away from the raised press hall.
+  return within(x,z,rim)&&!rim.some((a,i)=>edgeDist(x,z,a,rim[(i+1)%rim.length])<.36)&&
+   !setbacks[plant].some(s=>s.top>plantDeck.top&&within(x,z,s.p!,.36))
+ }
+ blocked(x:number,z:number,r=.35) {
+  return !within(x,z,this.boundary) || !!this.index.get(key(x,z))?.some(a=>x>=a.x0-r&&x<=a.x1+r&&z>=a.z0-r&&z<=a.z1+r&&within(x,z,a.b.p,r))
+ }
+ // A version-one save can predate the campus works, porch posts and patio tables.
+ // Only relocate bodies actually intersecting these new fixtures.
+ protected recoverWalker(x:number,z:number){
+  const [u,v]=inAvenue(x,z)
+  if(v>=768&&v<773.1&&u>-17.5&&u<32.2){
+   const [a,b]=avenue(u,773.9+Math.max(0,u+19.6)*.008)
+   if(!this.blocked(a,b,.35)&&!this.wet(a,b))return this.pos(a,b)
+  }
+  return this.free(x,z,.35)
+ }
+ protected insideNewFixture(x:number,z:number,r:number){
+  return this.index.get(key(x,z))?.some(({b})=>(b.id===sixth||b.id==='sixth-portal'||b.id===clockFoot.id||b.id===artsBlock||b.id==='eighth-corner-post'||b.id.startsWith('civic-')||b.id==='library-retaining-wall'||b.id==='link-pier'||b.id==='capitol-stone'||b.id==='mall-fixture'||b.id==='littlefield-edge'||b.id===catholicCenter||b.id===dobieGarage||b.id==='651841'||b.id==='484073'||b.id==='507047')&&within(x,z,b.p,r))
+ }
+ // Ground-plane continuous collision against wall segments for fast bodies.
+ sweep(a:Pos,dx:number,dz:number,r:number){
+  const ball=new Ball(r)
+  for(const {b} of this.index.get(key(a.x,a.z))??[]){
+   for(let j=0,i=b.p.length-1;j<b.p.length;i=j++){
+    if(edgeDist(a.x,a.z,b.p[i],b.p[j])>r+Math.hypot(dx,dz)) continue
+    const wall=new Segment(xyz(b.p[i]),xyz(b.p[j]))
+    if(ball.castShape({x:a.x,y:0,z:a.z},identity,{x:dx,y:0,z:dz},wall,zero,identity,zero,0,1,false)) return true
+   }
+  }
+  return false
+ }
+ visible(from:Pos,to:Pos,ignore=''){
+  // The pool and sub-metre wing walls need finer visibility samples.
+  const garden=this.hasBasin&&Math.max(from.x,to.x)>16&&Math.min(from.x,to.x)<58&&Math.max(from.z,to.z)> -1043&&Math.min(from.z,to.z)< -1000
+  const civic=this.hasCivic&&Math.max(from.x,to.x)>-610&&Math.min(from.x,to.x)<-455&&Math.max(from.z,to.z)>130&&Math.min(from.z,to.z)<330&&dist(from,to)<38
+  const byPost=([x,z]:Point)=>Math.min(from.x,to.x)<x+.45&&Math.max(from.x,to.x)>x-.45&&Math.min(from.z,to.z)<z+.45&&Math.max(from.z,to.z)>z-.45
+  const post=(byPost(clockPost)&&edgeDist(...clockPost,[from.x,from.z],[to.x,to.z])<.4)||(byPost(townClock)&&edgeDist(...townClock,[from.x,from.z],[to.x,to.z])<.4)
+  const portal=Math.max(from.x,to.x)>-277&&Math.min(from.x,to.x)<-269&&Math.max(from.z,to.z)>676&&Math.min(from.z,to.z)<691&&edgeDist(...avenue(-53.51,734.5),[from.x,from.z],[to.x,to.z])<5
+  const piers=Math.max(from.x,to.x)>-242&&Math.min(from.x,to.x)<-234&&Math.max(from.z,to.z)>568&&Math.min(from.z,to.z)<585&&dist(from,to)<40
+  const byGarage=Math.max(from.x,to.x)>-663&&Math.min(from.x,to.x)<-588&&Math.max(from.z,to.z)>166&&Math.min(from.z,to.z)<227&&Math.max(from.y,to.y)>38
+  const n=Math.ceil(dist(from,to)/(byGarage ? .12 : post||piers||portal ? .18 : civic ? .216 : garden ? .27 : 1.25))
+  for(let i=1;i<n;i++){
+   const t=i/n,x=from.x+(to.x-from.x)*t,z=from.z+(to.z-from.z)*t
+   const y=from.y+(to.y-from.y)*t
+   const ground=this.ground(x,z,y)
+   if(this.passageFloor!==undefined&&ignore!=='507353'&&y>=this.passageFloor+passageHeight&&y<this.passageFloor+16&&z< -1280&&within(x,z,openWalk))return false
+   if((ground>y&&!(garden&&within(x,z,pool)))||this.index.get(key(x,z))?.some(({b})=>{
+    // An external camera may target this building. A visitor standing
+    // on the east landing still has the drum between them and the west.
+    if(b.id===countyGarage)return y<garageTop(x,z)&&within(x,z,b.p)
+    if(b.id===civicBlock)return within(x,z,b.p)&&justiceTop(...inCounty(x,z))>y
+    if(b.id===ignore&&b.id!==plant&&(b.id!==capitol||!within(from.x,from.z,b.p)))return false
+    if(b.id.startsWith('civic-bench')){
+     if(!within(x,z,b.p))return false
+     const [u]=inCounty(x,z)
+     return y<(Math.abs(u-71.12)<.31||Math.abs(u-78.1)<.31?32.29:29.32)
+    }
+    if(b.id==='civic-court-north'||b.id==='civic-court-south')return y<38.71&&within(x,z,b.p)
+    if(b.id===artsBlock)return within(x,z,b.p)&&westTop(...inAvenue(x,z),y)>y
+    if(b.id===sampson)return within(x,z,b.p)&&y<sampsonTop(...inAvenue(x,z))
+    if(b.id==='651841'&&b.h===105.461){
+     if(!within(x,z,b.p))return false
+     const [a,c]=b.p
+     const base=(this.ground(...a)+this.ground(...c))/2
+     const depth=((x-a[0])*(c[1]-a[1])-(z-a[1])*(c[0]-a[0]))/Math.hypot(c[1]-a[1],c[0]-a[0])
+     return y<base+(depth<towerDepth?podium:b.h)
+    }
+    if(b.id===stacks)return topOfStack(...inLibrary(x,z))>y&&within(x,z,b.p)
+    if(houses.has(b.id))return pavilionTop(b.id)>y&&within(x,z,b.p)
+    if(b.id===capitol)return capitolHeight(x,z)>y&&within(x,z,b.p)
+    if(b.id==='littlefield-edge')return b.h>y&&within(x,z,b.p)
+    if(b.id==='littlefield')return fountainTop(x,z)>y&&within(x,z,b.p)
+    if(b.id===churchId)return churchTop(x,z)>y&&within(x,z,b.p)
+    const plates=setbacks[b.id]
+    if(plates)return plates.some(s=>s.top>y&&s.finish!=='spire'&&within(x,z,s.p??b.p))
+    const high=b.id===dobieGarage?mulvaTop(b,ground):b.id===catholicCenter?chapelTop(x,z):ground+b.h
+    return high>y&&within(x,z,b.p)
+   }))return false
+  }
+  return true
+ }
+ free(x:number,z:number,r=.5,wet=false){
+  for(let i=0;i<900;i++){
+   const a=i*2.399963,d=Math.sqrt(i)*(wet?7:3)
+   const u=x+Math.cos(a)*d,v=z+Math.sin(a)*d
+   if(!this.blocked(u,v,r)&&this.wet(u,v)===wet&&(!wet||!this.dock(u,v,r)))return this.pos(u,v)
+  }
+  return this.pos(x,z)
+ }
+ road(x:number,z:number,name=''){
+  let best=Infinity,goal: (Pos & {yaw:number}) | undefined
+  for(const road of this.roads){
+   if(name&&!road.name?.toLowerCase().includes(name.toLowerCase()))continue
+   for(let i=1;i<road.p.length;i++){
+    const [ax,az]=road.p[i-1],[bx,bz]=road.p[i],dx=bx-ax,dz=bz-az
+    const t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0)
+    const u=ax+t*dx,v=az+t*dz,d=Math.hypot(u-x,v-z)
+    if(d<best && !this.blocked(u,v,2)&&!this.wet(u,v)){
+     const dir=dz>0?-1:1
+     best=d; goal={...this.pos(u,v),yaw:Math.atan2(dx*dir,-dz*dir)}
+    }
+   }
+  }
+  return goal??{...this.free(x,z,2),yaw:0}
+ }
+ addAccess(){
+  const spec=districts.access
+  for(const b of [...this.world.buildings].sort((a,b)=>Number(!!b.landmark)-Number(!!a.landmark))){
+   const xs=b.p.map(p=>p[0]),zs=b.p.map(p=>p[1])
+   const x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
+   const x=(x0+x1)/2,z=(z0+z1)/2
+   if(!b.landmark && (!within(x,z,b.p)||Math.min(x1-x0,z1-z0)<spec.minimum || b.h<4 || !within(x,z,this.boundary)||this.access.some(a=>dist(a,{x,z})<spec.distance)))continue
+   let door:Pos|undefined,best=-1
+   for(let i=0,j=b.p.length-1;i<b.p.length;j=i++){
+    const [ax,az]=b.p[i],[bx,bz]=b.p[j],l=Math.hypot(ax-bx,az-bz)
+    if(l<=best) continue
+    for(const s of [1.4,-1.4]){
+     const u=(ax+bx)/2+(bz-az)*s/l,v=(az+bz)/2-(bx-ax)*s/l
+     if(!this.blocked(u,v,.6)&&!this.wet(u,v)){door=this.pos(u,v);best=l;break}
+    }
+   }
+   if(b.id===countyGarage)door=this.pos(...garageAccess)
+   if(b.id===civicBlock)door=this.pos(...countyPoint(97,6.35))
+   if(b.id===capitol)door=this.pos(...capitolPoint(0,40.4))
+   if(!door&&!b.landmark)continue
+   const y=this.ground(x,z)
+   const decks:Record<string,{x:number,z:number,rise?:number,factor?:number,offset?:number}>=districts.decks
+   const deck=decks[b.landmark??'']
+   const roofX=b.id===countyGarage?landing[0]:x+(deck?.x??0),roofZ=b.id===countyGarage?landing[1]:z+(deck?.z??0)
+   const roofY=b.id===countyGarage?westY:b.id===plant?plantDeck.top:y+(deck?.rise??(b.h*(deck?.factor??1)+(deck?.offset??0)))
+   this.roofs.set(b.id,b)
+   this.access.push({x,y,z,id:b.id,name:b.landmark??'Lobby',door:door??this.free(x,z),roofX,roofY,roofZ,w:Math.min(spec.width,x1-x0),d:Math.min(b.landmark==='garage'?spec.garageDepth:spec.depth,z1-z0)})
+  }
+ }
+}
+

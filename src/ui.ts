@@ -1,0 +1,493 @@
+import type { CameraFocus } from './focus'
+import { svg, distress } from './symbols'
+import { $, cfg, persist, key, qualityNames, type Input } from './input'
+import { dist } from './city'
+import type { Player, Role, Simulation, Sfx, Pos } from './sim'
+import gear from './data/gear.json'
+import type { Point } from './world'
+import { Vector3, type Camera } from 'three'
+
+export const slot = 'atx-save-1'
+const button = (id: string, title: string, icon = '', end = '', css = 'row') =>
+  '<button id="' +
+  id +
+  '" class="' +
+  css +
+  '">' +
+  (icon ? svg(icon) : '') +
+  title +
+  (end ? '<span class="end">' + end + '</span>' : '') +
+  '</button>'
+const back = button('back', 'Back', 'back', '', 'back')
+export const hasSave = () => {
+  try {
+    return !!localStorage.getItem(slot)
+  } catch {
+    return false
+  }
+}
+let toastTimer = 0
+export function toast(s: string) {
+  $('toast').hidden = false
+  $('toast').textContent = s
+  clearTimeout(toastTimer)
+  toastTimer = window.setTimeout(() => ($('toast').hidden = true), 2400)
+}
+export function init() {
+  distress()
+  $('sound').innerHTML = svg(cfg.volume ? 'sound' : 'mute')
+  $('full').innerHTML = svg('full')
+  $('ashes').innerHTML = Array.from(
+    { length: 65 },
+    () =>
+      '<b style="left:' +
+      Math.random() * 99 +
+      '%;top:' +
+      (65 + Math.random() * 45) +
+      '%;animation-delay:-' +
+      Math.random() * 10 +
+      's;animation-duration:' +
+      (4 + Math.random() * 7) +
+      's"></b>'
+  ).join('')
+  $('cross').innerHTML = svg('cross')
+}
+export function home(role: Role, input: Input) {
+  $('home').hidden = false
+  $('overlay').hidden = $('hud').hidden = true
+  const saved = hasSave()
+  $('menu').innerHTML =
+    (saved ? button('load', 'Continue', 'load', svg('arrows'), 'primary') : '') +
+    button('play', 'New game', 'play', saved ? '' : svg('arrows'), saved ? '' : 'primary') +
+    button('roles', 'Loadout', 'bag', '<small>' + role + '</small>' + svg('forward'), '') +
+    button('settings', 'Settings', 'settings', '', '') +
+    button('controls', 'Controls', 'controls', '', '')
+  $('hints').innerHTML = input.touch
+    ? 'Touch controls'
+    : input.pad
+      ? '<kbd>D-pad</kbd><span>Navigate</span><kbd>A</kbd>Select'
+      : '<kbd>↑</kbd><kbd>↓</kbd><span>Navigate</span><kbd>Enter</kbd>Select'
+}
+export function panel(title: string, html: string, subtitle = 'Hordes / ATX', css = '') {
+  $('overlay').hidden = false
+  const el = $('panel')
+  el.className = css
+  el.innerHTML = '<div class="eyebrow">' + subtitle + '</div><h2>' + title + '</h2>' + html
+  el.scrollTop = 0
+}
+export function pause() {
+  panel(
+    'Paused',
+    button('resume', 'Resume', 'play', svg('arrows'), 'primary') +
+      button('map', 'District map', 'map') +
+      button('save', 'Save game') +
+      (hasSave() ? button('load', 'Load save') : '') +
+      button('settings', 'Settings') +
+      button('controls', 'Controls') +
+      button('quit', 'Main menu')
+  )
+}
+export function result(p: Player, won: boolean) {
+  panel(
+    won ? 'Austin is clear' : 'Overrun',
+    '<p>' +
+      p.kills +
+      ' kills · ' +
+      (won ? '24 hours without a single infected.' : 'Your run has ended.') +
+      '</p>' +
+      (hasSave() ? button('load', 'Load save', 'load') : '') +
+      button('play', 'New game', 'play') +
+      button('quit', 'Main menu')
+  )
+}
+export function roles(role: Role) {
+  panel(
+    'Loadout',
+    Object.entries(gear.roles)
+      .map(
+        ([name, e]) =>
+          '<button data-role="' +
+          name +
+          '" class="row ' +
+          (name === role ? 'active' : '') +
+          '">' +
+          name +
+          '<small>' +
+          e.join(' · ') +
+          '</small></button>'
+      )
+      .join('') +
+      '<p>Runners move fastest. Marksmen start with a scope for rooftop shots. Clearers carry a shotgun for tight spaces.</p>' +
+      back,
+    'Choose a starting role'
+  )
+}
+export function settings() {
+  const labels = (arr: string[], i: number) =>
+    arr.map((a, j) => '<option ' + (j === i ? 'selected' : '') + '>' + a + '</option>').join('')
+  const hours = [2, 15, 30, 60, 120, 240, 600, 900, 1800, 3600]
+  panel(
+    'Settings',
+    '<label class="row">Quality<select id="quality">' +
+      labels(qualityNames, cfg.quality) +
+      '</select></label>' +
+      '<label class="row">Resolution<select id="adaptive">' +
+      labels(['Adaptive', 'Fixed'], cfg.adaptive ? 0 : 1) +
+      '</select></label>' +
+      '<label class="row">Look sensitivity<input type="range" id="sensitivity" min=".15" max="2.5" step=".05" value="' +
+      cfg.sensitivity +
+      '"></label>' +
+      '<label class="row">Stick deadzone<input type="range" id="deadzone" min=".05" max=".45" step=".01" value="' +
+      cfg.deadzone +
+      '"></label>' +
+      '<label class="row">Game clock<select id="hour">' +
+      labels(
+        hours.map((n) => 3600 / n + '× · ' + (n < 60 ? n + ' sec' : n / 60 + ' min')),
+        hours.indexOf(cfg.hour)
+      ) +
+      '</select></label>' +
+      '<p>Each duration is the real time for one game hour. Change it any time while paused.</p><button class="row" id="mute">Sound <small>' +
+      (cfg.volume ? 'On' : 'Off') +
+      '</small></button><p>Map © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, City of Austin and USGS. <a target="_blank" rel="noopener" href="./credits.txt">Credits</a></p>' +
+      back
+  )
+  ;($('quality') as HTMLSelectElement).onchange = (e) => {
+    cfg.quality = (e.target as HTMLSelectElement).selectedIndex
+    persist()
+  }
+  ;($('adaptive') as HTMLSelectElement).onchange = (e) => {
+    cfg.adaptive = (e.target as HTMLSelectElement).selectedIndex === 0
+    persist()
+  }
+  ;($('hour') as HTMLSelectElement).onchange = (e) => {
+    cfg.hour = hours[(e.target as HTMLSelectElement).selectedIndex]
+    persist()
+  }
+  for (const k of ['sensitivity', 'deadzone'] as const)
+    $(k).oninput = (e) => {
+      cfg[k] = +(e.target as HTMLInputElement).value
+      persist()
+    }
+}
+export function controls() {
+  panel(
+    'Controls',
+    '<p>Move with WASD. Look with your mouse, fire with left click and aim with right click. Use the wheel or number keys to switch gear. Space brakes while driving.</p>' +
+      '<p>Hold Aim to zoom the game camera. While zoomed, use the wheel, + and −, D-pad up or down, or the Zoom button. On touch, tap Aim again to leave zoom.</p>' +
+      '<p>On touch, drag to look and push the stick fully to sprint. On a pad, use both sticks, RT to fire, LT to aim, X to interact, Y to reload, A to jump or brake, LB / RB for gear, L3 to sprint, View for the map and Start to pause.</p>' +
+      Object.keys(cfg.keys)
+        .map(
+          (k) =>
+            '<div class="row">' +
+            k +
+            '<button class="bound" data-bind="' +
+            k +
+            '">' +
+            key(k) +
+            '</button></div>'
+        )
+        .join('') +
+      button('reset', 'Restore defaults') +
+      back,
+    'Select a key to rebind'
+  )
+}
+let roads = ''
+export let target: Pos | undefined
+export function map(sim: Simulation, p: Player) {
+  const w = sim.world,
+    s = sim.state
+  const path = (a: Point[]) => 'M' + a.map(([x, z]) => Math.round(x) + ',' + Math.round(z)).join(' ')
+  if (!roads)
+    roads =
+      '<path fill="#114153" d="' +
+      w.water.map(path).join('') +
+      '"/><path stroke="#566466" stroke-width="8" d="' +
+      w.roads
+        .filter((r) => !r.foot)
+        .map((r) => path(r.p))
+        .join('') +
+      '"/><path stroke="#e4dcbd" stroke-width="6" stroke-dasharray="28 15" d="' +
+      path(w.boundary ?? []) +
+      'Z"/>'
+  const dot = (o: Pos, color: string, r: number) =>
+    '<circle cx="' + o.x + '" cy="' + o.z + '" r="' + r + '" fill="' + color + '"/>'
+  const doors = new Map(sim.access.map((a) => [a.id, a.door]))
+  const markers =
+    sim.access.map((a) => dot(a.door, '#ffce77', 13)).join('') +
+    s.vehicles
+      .filter((a) => a.hp > 0)
+      .map((a) => dot(a, '#7dbada', 15))
+      .join('') +
+    s.zombies
+      .filter((a) => a.hp > 0)
+      .map((a) => dot(doors.get(a.inside) ?? a, '#ff6340', 12))
+      .join('') +
+    s.sectors
+      .map(
+        (a, i) =>
+          `<g class="zone" data-zone="${i}" transform="translate(${a.x} ${a.z - 143})"><circle r="105" fill="#0e191b" stroke="${a.clear ? '#8ddfbd' : '#ded9ca'}" stroke-width="12"/><text y="4" dominant-baseline="central" font-size="161" font-weight="700" stroke="none" text-anchor="middle" fill="${a.clear ? '#8ddfbd' : '#fff9e7'}">${i + 1}</text></g>`
+      )
+      .join('') +
+    (target ? dot(target, '#ffad5a', 66) : '') +
+    '<path transform="translate(' +
+    p.x +
+    ' ' +
+    p.z +
+    ') rotate(' +
+    (p.yaw * 180) / Math.PI +
+    ')" d="M0 -103L64 55L0 32L-64 55Z" fill="#fff" stroke="#121315" stroke-width="13"/>'
+  panel(
+    'District map',
+    '<div class="atlas"><div class="survey"><svg viewBox="-2360 -1830 4200 4950" id="atlas" aria-label="Choose a waypoint">' +
+      roads +
+      markers +
+      '</svg><div class="scale"><button id="mapNear" aria-label="Zoom in">+</button><button id="mapFar" aria-label="Zoom out">−</button></div><span class="north">↑ N</span></div><div class="directory"><div class="range"><span>Districts</span><output id="shown"></output></div><div class="list">' +
+      s.sectors
+        .map(
+          (a, i) =>
+            '<button class="row" data-district="' +
+            i +
+            '">' +
+            '<em>' +
+            String(i + 1).padStart(2, '0') +
+            '</em>' +
+            a.name +
+            '<small style="color:' +
+            (a.clear ? '#83d6aa' : '#ff976f') +
+            '">' +
+            (a.clear ? 'Clear' : a.count) +
+            '</small></button>'
+        )
+        .join('') +
+      '</div></div></div>' +
+      '<div class="legend"><span style="color:#ff6340">● Infected</span><span style="color:#ffce77">● Entrance</span><span style="color:#7dbada">● Vehicle</span> Select a destination</div>' +
+      back,
+    s.remaining + ' remaining / ' + s.waves + ' waves pending',
+    'map'
+  )
+  const atlas = $('atlas') as unknown as SVGSVGElement
+  const list = document.querySelector<HTMLElement>('.atlas .list')!
+  const rows = [...list.querySelectorAll('button')]
+  let zoom = 1
+  let center = p.inside ? (doors.get(p.inside) ?? p) : p
+  const show = () => {
+    // Count visible row labels, including when text wraps on a phone.
+    const area = list.getBoundingClientRect()
+    const visible = rows
+      .map((row, i) => {
+        const r = row.getBoundingClientRect()
+        const y = (r.top + r.bottom) / 2
+        return y >= area.top && y <= area.bottom ? i + 1 : 0
+      })
+      .filter(Boolean)
+    if (!visible.length) return
+    const low = visible[0],
+      high = visible[visible.length - 1]
+    $('shown').textContent =
+      (low > 1 ? '↑ ' : '') + low + '–' + high + ' / ' + rows.length + (high < rows.length ? ' ↓' : '')
+  }
+  list.onscroll = show
+  const watcher = new ResizeObserver(() => {
+    if (!list.isConnected) watcher.disconnect()
+    else show()
+  })
+  watcher.observe(list)
+  show()
+  const scale = () => {
+    const width = 4200 / zoom,
+      height = 4950 / zoom
+    const x = Math.max(-2360, Math.min(1840 - width, center.x - width / 2))
+    const z = Math.max(-1830, Math.min(3120 - height, center.z - height / 2))
+    atlas.setAttribute('viewBox', [x, z, width, height].join(' '))
+    $('mapNear').setAttribute('aria-disabled', String(zoom === 4))
+    $('mapFar').setAttribute('aria-disabled', String(zoom === 1))
+  }
+  $('mapNear').onclick = () => {
+    zoom = Math.min(zoom * 2, 4)
+    scale()
+  }
+  $('mapFar').onclick = () => {
+    zoom = Math.max(zoom / 2, 1)
+    scale()
+  }
+  scale()
+  rows.forEach((row, i) => {
+    const g = atlas.querySelector<SVGGElement>('[data-zone="' + i + '"]')!
+    const focus = () => {
+      atlas.querySelector('.focused')?.classList.remove('focused')
+      list.querySelector('.focused')?.classList.remove('focused')
+      row.classList.add('focused')
+      g.classList.add('focused')
+      center = s.sectors[i]
+      scale()
+    }
+    row.onfocus = focus
+    row.onpointerenter = focus
+    g.onpointerenter = () => {
+      if (zoom === 1) focus()
+    }
+    g.onclick = (e) => {
+      e.stopPropagation()
+      row.click()
+    }
+  })
+  atlas.onclick = (e) => {
+    const svg = e.currentTarget as SVGSVGElement
+    const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse())
+    setTarget(sim, { x: point.x, y: 0, z: point.y })
+    $('back').click()
+  }
+}
+export function setTarget(sim: Simulation, a: Pos | undefined) {
+  target = a ? { x: a.x, y: sim.ground(a.x, a.z), z: a.z } : undefined
+}
+const time = (hour: number) =>
+  [Math.floor(hour), Math.floor((hour % 1) * 60)].map((n) => String(n).padStart(2, '0')).join(':')
+let info = 0,
+  flash = 0,
+  damage = 0,
+  last = -10,
+  life = 0
+function html(id: string, t: string) {
+  const el = $(id)
+  if (el.dataset.last !== t) {
+    el.dataset.last = t
+    el.innerHTML = t
+  }
+}
+export function hud(
+  sim: Simulation,
+  p: Player,
+  input: Input,
+  camera: Camera,
+  events: Sfx[],
+  dt: number,
+  focus: CameraFocus
+) {
+  const s = sim.state,
+    item = p.gear[p.slot],
+    now = performance.now()
+  $('hud').dataset.player = p.id
+  $('touch').hidden = !input.touch
+  const lens = $('scope')
+  const zoomed = focus.progress > 0
+  if (zoomed) {
+    lens.dataset.shape = focus.kind
+    lens.style.opacity = String(focus.opacity)
+    lens.style.setProperty('--enter', String(1.23 - 0.23 * focus.progress))
+    const power = focus.scale.toFixed(1).replace(/\.0$/, '') + '×'
+    if ($('power').textContent !== power) $('power').textContent = power
+  }
+  lens.hidden = !zoomed
+  $('zoom-step').hidden = !focus.adjustable
+  $('bearing').hidden = $('heading').hidden = zoomed
+  $('cross').hidden = !!p.vehicle || zoomed
+  $('markers').hidden = $('prompt').hidden = $('notice').hidden = zoomed
+  if (input.touch) {
+    const button = $('touch').querySelector('.aim')
+    if (button?.getAttribute('aria-pressed') !== String(p.aim))
+      button?.setAttribute('aria-pressed', String(p.aim))
+  }
+  if (events.some((e) => e.type === 'hit')) flash = 0.18
+  if (events.some((e) => e.id === p.id && e.type === 'hurt')) damage = 0.83
+  if (events.some((e) => e.type === 'spawn')) {
+    info = 3.4
+    html('notice', 'Breach &nbsp; / &nbsp; ' + s.waves + ' waves left')
+  }
+  if (life !== p.hp && p.hp === 100 && s.tick <= 10) {
+    info = 4
+    html('notice', 'Clear every district. Hold for 24 hours.')
+  }
+  life = p.hp
+  damage = Math.max(0, damage - dt * 1.5)
+  flash = Math.max(0, flash - dt)
+  info -= dt
+  $('blood').style.opacity = String(Math.max(damage, (30 - p.hp) / 50))
+  html('hit', flash > 0 ? svg('hit') : '')
+  if (info <= 0) html('notice', '')
+  if (now - last < 80) return
+  last = now
+  const here = p.inside ? (sim.access.find((a) => a.id === p.inside)?.door ?? p) : p
+  const district = s.sectors.reduce((a, b) => (dist(a, here) <= dist(b, here) ? a : b))
+  const day = Math.floor(s.hours / 24) + 1
+  const bearing = ((Math.round((p.yaw * 180) / Math.PI) % 360) + 360) % 360
+  const direction = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(bearing / 45) % 8]
+  const count = Math.ceil(p.hp)
+  html(
+    'top',
+    `<span><small>Day ${day}</small>${svg('clock')}${time(s.hours % 24)}</span><span><small>Infected</small><b>${s.remaining}</b></span><span><small>Clear streak</small>${time(s.streak)} <span class="muted">/ 24h</span><i style="--hold:${Math.min(100, (s.streak / 24) * 100)}%"></i></span>`
+  )
+  html(
+    'heading',
+    `<small>${input.touch ? 'District' : (input.pad ? 'View' : key('map')) + ' · Map'}</small>${district.name} <b>${district.count || 'Clear'}</b>`
+  )
+  html('bearing', `<i></i><span>${direction} <b>${String(bearing).padStart(3, '0')}°</b></span><i></i>`)
+  html(
+    'health',
+    `<span class="${count <= 30 ? 'critical' : ''}">${svg('health')}${count}</span><i style="--hp:${count}%"></i>`
+  )
+  const car = s.vehicles.find((v) => v.id === p.vehicle)
+  html(
+    'ammo',
+    car
+      ? '<small>' +
+          car.name +
+          ' · ' +
+          Math.ceil(car.hp) +
+          '%</small>' +
+          Math.abs(car.speed * 2.237).toFixed() +
+          ' mph'
+      : '<small>' +
+          item.name +
+          ' · ' +
+          p.kills +
+          ' kills</small>' +
+          (p.reload
+            ? 'Reloading'
+            : '<strong>' +
+              item.ammo +
+              '</strong> <b>/</b> <span class="muted">' +
+              item.reserve +
+              '</span>')
+  )
+  const text = sim.prompt(p.id)
+  html(
+    'prompt',
+    text ? '<kbd>' + (input.touch ? 'Use' : input.pad ? 'X' : key('use')) + '</kbd> ' + text : ''
+  )
+  let markers = ''
+  const mark = (o: Pos, label: string, range: number, raise: number) => {
+    if (dist(o, p) > range) return
+    const v = new Vector3(o.x, o.y + raise, o.z).project(camera)
+    if (v.z > 1 || v.z < 0 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) return
+    markers +=
+      '<span class="pin" style="left:' +
+      ((v.x + 1) * 50).toFixed(2) +
+      '%;top:' +
+      ((1 - v.y) * 50).toFixed(2) +
+      '%">' +
+      label +
+      '</span>'
+  }
+  for (const a of sim.access) {
+    if (p.inside === a.id) {
+      mark({ ...a, z: a.z - a.d / 2 + 1 }, '↑ Roof', 50, 4)
+      mark({ ...a, z: a.z + a.d / 2 - 1 }, 'Exit', 50, 2.3)
+    } else if (p.roof === a.id) mark({ x: a.roofX, y: a.roofY, z: a.roofZ }, '↓ Lobby', 100, 1.6)
+    else if (!p.inside && !p.roof) mark(a.door, '↑ Entry', 45, 3.6)
+  }
+  for (const a of s.pickups) if (p.inside === a.inside && !p.roof) mark(a, a.name, 14, 1.1)
+  if (!p.vehicle && !p.inside && !p.roof)
+    for (const v of s.vehicles) if (v.hp > 0) mark(v, v.name, 13, 2.3)
+  if (target) {
+    if (dist(target, p) < 10) target = undefined
+    else {
+      const a = Math.atan2(target.x - p.x, p.z - target.z) - p.yaw
+      const x = 50 + Math.min(42, Math.max(-42, Math.atan2(Math.sin(a), Math.cos(a)) * 56))
+      markers +=
+        '<span class="pin" style="left:' + x + '%;top:22%">◆ ' + Math.round(dist(target, p)) + ' m</span>'
+    }
+  }
+  html('markers', markers)
+}

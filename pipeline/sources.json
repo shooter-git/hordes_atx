@@ -1,0 +1,417 @@
+{
+  "provider": "City of Austin",
+  "root": "https://maps.austintexas.gov/gis/rest/Shared/",
+  "version": "ArcGIS Server 11.1, December 13 2026 extraction",
+  "bounds": [
+    -97.767,
+    30.244,
+    -97.713,
+    30.297
+  ],
+  "layers": {
+    "buildings": {
+      "path": "PlanimetricsSurvey_1/MapServer/0",
+      "version": "2023 aerial update",
+      "fields": "OBJECTID,MAX_HEIGHT,ELEVATION,BASE_ELEVATION",
+      "idSetSHA256": "631ea14d7db980a9625808cb9eb27ddbb2b3f82b09f9be4494885cb998d0cd3d"
+    },
+    "streets": {
+      "path": "Property/MapServer/1",
+      "version": "2026-12-13",
+      "fields": "OBJECTID,FULL_STREET_NAME,ROAD_CLASS,BUILT_STATUS",
+      "idSetSHA256": "36363ad33977eb9840f9866ccbe1142d02bc6707e897ebca7f0cb07eac227048"
+    },
+    "lakes": {
+      "path": "Environmental_1/MapServer/6",
+      "version": "2026-12-13",
+      "fields": "OBJECTID,NAME,REG_ELEVATION",
+      "idSetSHA256": "aadc8c4c1a79599904f94b1f3104f6d9ae34b1419273a37de0a094e0266b1b37"
+    },
+    "creeks": {
+      "path": "Environmental_1/MapServer/5",
+      "version": "2026-12-13",
+      "fields": "OBJECTID,STREAM_NAME,WATERSHED_NAME",
+      "idSetSHA256": "ddd27d315629e22c6e55010f550d3ed1aa06a6942d5200cedc6fde361d42140a"
+    },
+    "trails": {
+      "path": "Transportation_1/MapServer/5",
+      "version": "2026-12-13",
+      "fields": "OBJECTID,PHASE_SIMPLE,SYSTEM_NAME,SEGMENT_NAME,TRAIL_STRUCTURES",
+      "idSetSHA256": "b067e85a2781a2fec449795254ab60707fca0572151fc4e119f93bd9f7f4e730"
+    },
+    "sidewalks": {
+      "path": "Transportation_1/MapServer/15",
+      "version": "2026-12-13",
+      "fields": "OBJECTID,WIDTH_SIDEWALK,PEDESTRIAN_FACILITY_TYPE",
+      "idSetSHA256": "9a088ec422ae260f48d26f8329b22edeef7801e6827edb2bd4f27fcc6f57d0a1"
+    }
+  },
+  "referenceOnly": {
+    "contours": {
+      "path": "PlanimetricsSurvey_2/MapServer/0",
+      "version": "2021 contours",
+      "fields": "OBJECTID,ELEVATION"
+    }
+  },
+  "surveyFiles": {
+    "3097424b4.laz": {
+      "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/laz/USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097424b4_LAS_2019.laz",
+      "provider": "USGS National Map, TX Central B1 2017",
+      "version": "2019-11-08",
+      "bytes": 99688853,
+      "sourceId": "5dcbcdaee4b06957975ecc85",
+      "bounds": {
+        "minX": -97.7656225491,
+        "maxX": -97.7500021188,
+        "minY": 30.2811022573,
+        "maxY": 30.2970227297
+      },
+      "sha256": "1080281cfdf61265215c5bb2afc5f591bce216c44b8cc2e3f7660e84e48518ad"
+    },
+    "3097424d2.laz": {
+      "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/laz/USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097424d2_LAS_2019.laz",
+      "provider": "USGS National Map, TX Central B1 2017",
+      "version": "2019-11-08",
+      "bytes": 79917654,
+      "sourceId": "5dcbcdb0e4b06957975ecc91",
+      "bounds": {
+        "minX": -97.7656220209,
+        "maxX": -97.7500027298,
+        "minY": 30.2654768379,
+        "maxY": 30.2813976509
+      },
+      "sha256": "f698b7a6507f596e026a4242d9664accd964383eca4a90feca44d56f519eca8d"
+    },
+    "3097424d4.laz": {
+      "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/laz/USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097424d4_LAS_2019.laz",
+      "provider": "USGS National Map, TX Central B1 2017",
+      "version": "2019-11-08",
+      "bytes": 86568954,
+      "sourceId": "5dcbcdb1e4b06957975ecc95",
+      "bounds": {
+        "minX": -97.7656225403,
+        "maxX": -97.7500025081,
+        "minY": 30.2498523675,
+        "maxY": 30.2657729074
+      },
+      "sha256": "0daf9ac7b3e8ac9d1d0898a574091de56ed6ef054b73235481584a6979e31c99"
+    },
+    "3097433a4.laz": {
+      "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/laz/USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097433a4_LAS_2019.laz",
+      "provider": "USGS National Map, TX Central B1 2017",
+      "version": "2019-11-08",
+      "bytes": 83281531,
+      "sourceId": "5dcbcdc3e4b06957975eccdd",
+      "bounds": {
+        "minX": -97.734371958,
+        "maxX": -97.7187526026,
+        "minY": 30.2810991449,
+        "maxY": 30.2970266731
+      },
+      "sha256": "f66ff798db4ba940af1f4db6b151f2f34262f3589e4ddb72a70ea48b25466a82"
+    },
+    "3097433c2.laz": {
+      "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/laz/USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097433c2_LAS_2019.laz",
+      "provider": "USGS National Map, TX Central B1 2017",
+      "version": "2019-11-08",
+      "bytes": 72242081,
+      "sourceId": "5dcbcdc4e4b06957975ecce9",
+      "bounds": {
+        "minX": -97.7343717109,
+        "maxX": -97.7187521389,
+        "minY": 30.2654736279,
+        "maxY": 30.281401328
+      },
+      "sha256": "eba7a7499bdeb60f4edc518767f4967a6e8937a18f8641c0edee9ec88d802a2d"
+    },
+    "3097433c3.laz": {
+      "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/laz/USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097433c3_LAS_2019.laz",
+      "provider": "USGS National Map, TX Central B1 2017",
+      "version": "2019-11-08",
+      "bytes": 67038085,
+      "sourceId": "5dcbcdc5e4b06957975ecceb",
+      "bounds": {
+        "minX": -97.7499971942,
+        "maxX": -97.7343837224,
+        "minY": 30.2498503609,
+        "maxY": 30.2657742793
+      },
+      "sha256": "744dc5f3be371c316a9a26c9f7e16fe5ac71c96d677b466234982bab53903eac"
+    },
+    "3097433c4.laz": {
+      "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/laz/USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097433c4_LAS_2019.laz",
+      "provider": "USGS National Map, TX Central B1 2017",
+      "version": "2019-11-08",
+      "bytes": 90384164,
+      "sourceId": "5dcbcdc5e4b06957975ecced",
+      "bounds": {
+        "minX": -97.7343728173,
+        "maxX": -97.7187522587,
+        "minY": 30.2498518709,
+        "maxY": 30.2657765921
+      },
+      "sha256": "c6f1080c4b698f1d7aad7a078bb7ac8432a0ea36cba5e9b5a694ce02892dca70"
+    },
+    "3097502b2.laz": {
+      "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/laz/USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097502b2_LAS_2019.laz",
+      "provider": "USGS National Map, TX Central B1 2017",
+      "version": "2019-11-08",
+      "bytes": 89726922,
+      "sourceId": "5dcbce71e4b06957975ecfad",
+      "bounds": {
+        "minX": -97.7656225582,
+        "maxX": -97.7500024041,
+        "minY": 30.2342276823,
+        "maxY": 30.2501476723
+      },
+      "sha256": "f677a87566b4739fc8012199c1e361c25a7e242a54ab0955000657ccf55881bd"
+    },
+    "3097511a1.laz": {
+      "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/laz/USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097511a1_LAS_2019.laz",
+      "provider": "USGS National Map, TX Central B1 2017",
+      "version": "2019-11-08",
+      "bytes": 111622178,
+      "sourceId": "5dcbce85e4b06957975ed003",
+      "bounds": {
+        "minX": -97.7499974058,
+        "maxX": -97.7343774682,
+        "minY": 30.2342254822,
+        "maxY": 30.2501404296
+      },
+      "sha256": "89b2b9e2fb94f6d404b08ea42e8933c32207f5b48d2759aed0493d187cc6e959"
+    }
+  },
+  "files": {
+    "3097433c1.laz": {
+      "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/laz/USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097433c1_LAS_2019.laz",
+      "provider": "USGS National Map, TX Central B1 2017",
+      "version": "2019-11-08",
+      "bytes": 69841680,
+      "sourceId": "5dcbcdc4e4b06957975ecce7",
+      "bounds": {
+        "minX": -97.7499978372,
+        "maxX": -97.734377206,
+        "minY": 30.2654749905,
+        "maxY": 30.2813989881
+      },
+      "sha256": "95bc339407b5426ede75ff23c187f97beebd5d75bbed70fa9eb310ebe2e5e93d"
+    },
+    "campus-2017.laz": {
+      "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/laz/USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097433a3_LAS_2019.laz",
+      "provider": "USGS National Map, TX Central B1 2017",
+      "version": "2019-11-08",
+      "bytes": 82811261,
+      "sourceId": "5dcbcdc2e4b06957975eccdb",
+      "bounds": {
+        "minX": -97.7499980622,
+        "maxX": -97.7343774407,
+        "minY": 30.2811007326,
+        "maxY": 30.2970247402
+      },
+      "sha256": "b223aa2f50321857d445f26cfabb6962fa1e64530655dfcdf96f80796f8d0bb1"
+    },
+    "dem.tif": {
+      "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/13/TIFF/current/n31w098/USGS_13_n31w098.tif",
+      "provider": "USGS 3DEP 1/3 arc-second DEM",
+      "version": "n31w098 2026-12-13",
+      "sha256": "103871be7e764ed3ce031f56be07cdc6549aca4da206d2fa264fb9ab8a808dba"
+    },
+    "trees.json": {
+      "url": "https://datahub.austintexas.gov/resource/wrik-xasw.json",
+      "params": {
+        "$select": "geometry,diameter",
+        "$where": "within_box(geometry,30.29,-97.760,30.248,-97.723)",
+        "$limit": 50000
+      },
+      "version": "2026-12-13"
+    },
+    "parks.json": {
+      "url": "https://services.arcgis.com/0L95CJ0VTaxqcmED/arcgis/rest/services/BOUNDARIES_city_of_austin_parks/FeatureServer/0/query",
+      "params": {
+        "f": "geojson",
+        "inSR": 4326,
+        "outSR": 4326,
+        "geometry": "-97.76,30.248,-97.723,30.29",
+        "geometryType": "esriGeometryEnvelope",
+        "outFields": "*"
+      },
+      "version": "2026-12-13"
+    },
+    "towers.json": {
+      "url": "https://api.openstreetmap.org/api/0.6/map.json?bbox=-97.7516,30.2604,-97.737,30.271",
+      "provider": "\u00a9 OpenStreetMap contributors, Open Database License 1.0",
+      "version": "2026-12-13",
+      "ways": {
+        "55932516": 6,
+        "55932534": 9,
+        "328631279": 7,
+        "1120921408": 9,
+        "1124723253": 5,
+        "1195809570": 12,
+        "849962551": 6,
+        "849962552": 4,
+        "1525221887": 1,
+        "1525221888": 1,
+        "1525865921": 1,
+        "1355259850": 17,
+        "1518521971": 8,
+        "1355259849": 13,
+        "1503654938": 11,
+        "1503654935": 11,
+        "1503654940": 9,
+        "979665854": 2,
+        "1519092027": 2,
+        "970256292": 10,
+        "1526656990": 2,
+        "969955632": 1,
+        "1518521972": 4,
+        "849962549": 7
+      }
+    },
+    "train.json": {
+      "url": "https://api.openstreetmap.org/api/0.6/map.json?bbox=-97.756,30.263,-97.750,30.267",
+      "provider": "\u00a9 OpenStreetMap contributors, Open Database License 1.0",
+      "version": "2026-12-13",
+      "ways": {
+        "170833594": 17
+      }
+    },
+    "north.json": {
+      "url": "https://api.openstreetmap.org/api/0.6/map.json?bbox=-97.748,30.271,-97.738,30.288",
+      "provider": "\u00a9 OpenStreetMap contributors, Open Database License 1.0",
+      "version": "2026-12-13"
+    },
+    "west-sixth.json": {
+      "url": "https://api.openstreetmap.org/api/0.6/map.json?bbox=-97.756,30.267,-97.7516,30.272",
+      "provider": "\u00a9 OpenStreetMap contributors, Open Database License 1.0",
+      "version": "2026-12-13"
+    },
+    "east-sixth.json": {
+      "url": "https://api.openstreetmap.org/api/0.6/map.json?bbox=-97.737,30.264,-97.731,30.269",
+      "provider": "\u00a9 OpenStreetMap contributors, Open Database License 1.0",
+      "version": "2026-12-13"
+    },
+    "ground-apron.geojson": {
+      "url": "https://maps.austintexas.gov/arcgis/rest/services/Shared/PlanimetricsSurvey_1/MapServer/1/query?where=FEATURE%20IN%20(%27Pavement%27%2C%27Paved%20Alley%27%2C%27Courtyard%27%2C%27Recreation%20Court%2FBall%20Field%27%2C%27Unpaved%20Parking%27)&geometry=-97.764%2C30.249%2C-97.724%2C30.291&inSR=4326&geometryType=esriGeometryEnvelope&spatialRel=esriSpatialRelIntersects&f=geojson&outSR=4326&geometryPrecision=7&outFields=OBJECTID%2CFEATURE",
+      "source": "City of Austin Watershed Protection Department, Impervious Cover 2023, layer 1, retrieved 2026-12-14",
+      "features": 4130,
+      "idSetSHA256": "9504e4a5daa7d63761dd662e2c8c3d3a19296bdadcc621d87ce7be2f49aa223a"
+    },
+    "ground-lot.geojson": {
+      "url": "https://maps.austintexas.gov/arcgis/rest/services/Shared/PlanimetricsSurvey_1/MapServer/1/query?where=FEATURE%3D%27Paved%20Parking%27&geometry=-97.764%2C30.249%2C-97.724%2C30.291&inSR=4326&geometryType=esriGeometryEnvelope&spatialRel=esriSpatialRelIntersects&f=geojson&outSR=4326&geometryPrecision=7&outFields=OBJECTID%2CFEATURE",
+      "source": "City of Austin Watershed Protection Department, Impervious Cover 2023, layer 1, retrieved 2026-12-14",
+      "features": 1718,
+      "idSetSHA256": "0f6c82816ccc4fc3f4fe47e463e47ba1dee63fadc1e0fc8ac5e32838b6ff7fa4"
+    },
+    "ground-drive.geojson": {
+      "url": "https://maps.austintexas.gov/arcgis/rest/services/Shared/PlanimetricsSurvey_1/MapServer/1/query?where=FEATURE%20IN%20(%27Paved%20Driveway%27%2C%27Unpaved%20Driveway%27)&geometry=-97.764%2C30.249%2C-97.724%2C30.291&inSR=4326&geometryType=esriGeometryEnvelope&spatialRel=esriSpatialRelIntersects&f=geojson&outSR=4326&geometryPrecision=7&outFields=OBJECTID%2CFEATURE",
+      "source": "City of Austin Watershed Protection Department, Impervious Cover 2023, layer 1, retrieved 2026-12-14",
+      "features": 6112,
+      "idSetSHA256": "9105bc616d55e35098c3e63e13f2b42fe96b78a760a7262898e8f0a2bc8ce1a0"
+    },
+    "landings.geojson": {
+      "url": "https://maps.austintexas.gov/arcgis/rest/services/Shared/PlanimetricsSurvey_1/MapServer/1/query?where=OBJECTID%20IN%20(616477%2C554080%2C724878%2C598565%2C479186%2C519695%2C564901%2C690160%2C731781%2C662804%2C553758%2C736523%2C615484%2C726089%2C713685%2C695538%2C497684%2C720963%2C562858%2C650413%2C472877)&geometry=-97.764%2C30.249%2C-97.724%2C30.291&inSR=4326&geometryType=esriGeometryEnvelope&spatialRel=esriSpatialRelIntersects&f=geojson&outSR=4326&geometryPrecision=7&outFields=OBJECTID%2CFEATURE",
+      "source": "City of Austin Watershed Protection Department, 2023 Impervious Cover, 2026-12-14 extraction",
+      "objectIDs": [
+        472877,
+        479186,
+        497684,
+        519695,
+        553758,
+        554080,
+        562858,
+        564901,
+        598565,
+        615484,
+        616477,
+        650413,
+        662804,
+        690160,
+        695538,
+        713685,
+        720963,
+        724878,
+        726089,
+        731781,
+        736523
+      ]
+    }
+  },
+  "outputSHA256": "2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b701f4",
+  "towerUpdates": {
+    "681625": {
+      "name": "The Travis",
+      "heightM": 171.3,
+      "levels": 50,
+      "version": "December 2026",
+      "url": "https://www.skyscrapercenter.com/building/the-travis/48257",
+      "city": "https://services.austintexas.gov/edims/document.cfm?id=486621#page=13"
+    },
+    "125542": {
+      "name": "Seaholm Residences",
+      "heightM": 103.94,
+      "levels": 30,
+      "version": "2015 City development table and CVU entry checked December 2026",
+      "url": "https://www.skyscrapercenter.com/building/wd/16082",
+      "city": "https://services.austintexas.gov/edims/document.cfm?id=234828#page=27"
+    },
+    "507192": {
+      "name": "Westgate Tower",
+      "heightM": 79.55,
+      "levels": 26,
+      "version": "261 ft, checked December 2026",
+      "url": "https://www.skyscrapercenter.com/building/wd/10786",
+      "city": "https://services.austintexas.gov/edims/document.cfm?id=392781#page=101",
+      "owner": "https://www.westgatetower.org/history",
+      "architecture": "https://sah-archipedia.org/buildings/TX-01-AU5"
+    },
+    "470235": {
+      "name": "Union on 24th",
+      "heightM": 97.54,
+      "levels": 29,
+      "version": "320 ft mechanical roof parapet, checked December 2026",
+      "url": "https://skyscraperpage.com/b120190/austin/union-on-24th",
+      "architect": "https://perkinswill.com/project/union-on-24th/",
+      "engineer": "https://www.datumengineers.com/our-work/union-24th.html",
+      "registration": "https://www.tdlr.texas.gov/TABS/Projects/TABS2021018769",
+      "materials": "https://www.alucobondusa.com/blog/a-prefabrication-and-material-masterclass/"
+    },
+    "463431": {
+      "name": "300 Colorado",
+      "heightM": 135.94,
+      "levels": 32,
+      "version": "City comparison 446 ft, checked December 2026. Design architect lists 432 ft.",
+      "url": "https://services.austintexas.gov/edims/document.cfm?id=474278#page=15",
+      "register": "https://www.skyscrapercenter.com/building/300-colorado/35593",
+      "architect": "https://www.pickardchilton.com/work/300-colorado",
+      "associate": "https://www.kendall-heaton.com/projects/300-colorado/"
+    },
+    "490441": {
+      "name": "Third + Shoal",
+      "heightM": 117.96,
+      "levels": 29,
+      "version": "387 ft architectural top, checked December 2026. CVU 28 floors, consultant 29.",
+      "url": "https://www.skyscrapercenter.com/building/third-shoal/30699",
+      "architect": "https://www.gensler.com/projects/third-and-shoal",
+      "consultant": "https://www.triviumadvisors.com/projects/third-and-shoal",
+      "owner": "https://thirdandshoal.com/building/features.html"
+    },
+    "271967": {
+      "name": "The Monarch",
+      "heightM": 98.45,
+      "levels": 29,
+      "version": "City comparison 323 ft, checked December 2026",
+      "url": "https://services.austintexas.gov/edims/document.cfm?id=234828#page=27",
+      "register": "https://www.skyscrapercenter.com/building/wd/18770",
+      "operator": "https://www.windsorcommunities.com/properties/the-monarch-by-windsor/",
+      "photos": "https://www.windsorcommunities.com/properties/the-monarch-by-windsor/gallery/"
+    }
+  },
+  "trafficSignals": {
+    "provider": "City of Austin Transportation and Public Works",
+    "catalog": "https://catalog.data.gov/dataset/traffic-signals-and-pedestrian-signals",
+    "url": "https://services.arcgis.com/0L95CJ0VTaxqcmED/ArcGIS/rest/services/TRANSPORTATION_signals2/FeatureServer/0/query?where=1%3D1&geometry=-97.767,30.244,-97.713,30.297&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects&outFields=SIGNAL_ID,SIGNAL_TYPE,SIGNAL_STATUS,PRIMARY_ST,CROSS_ST&orderByFields=SIGNAL_ID&f=geojson",
+    "version": "2026-12-13, source edit 1797055538405",
+    "sha256": "4d3c605d0e4041ac2e7399f475867c15bdc594790692565ff4ad4fe462df700b"
+  }
+}

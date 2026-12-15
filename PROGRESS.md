@@ -1,0 +1,390 @@
+# Development log
+
+## Scope and publication
+Public development starts with the verified South First build. The earlier commit IDs below identify local research checkpoints. Raw survey downloads, local captures, comparison photographs and working files remain outside the public repository. Git LFS holds the runtime art. GitHub Pages serves the compiled game. No Google imagery or geometry was used.
+
+The initial development snapshot passed 282 Node tests, eight local Chromium cases, lint, type checking, transfer and privacy checks. Accelerated command, keyboard and mouse, touch and gamepad runs held the city clear for 24 game hours. The device and current-city accuracy goals are still open.
+
+## Current checkpoints
+1. The approved open-data extraction yielded 4,064 building rings, 10 m elevation samples and vector roads, water, trails and vegetation. The offline export produced 442 compressed GLBs across 236 cells. Runtime generates Three.js geometry from the local geographic database.
+2. The game uses fixed 60 Hz simulation and JSON command streams. New runs start at 10 AM and advance at twice real time per the revised preference. The original 120-second hour remains available.
+3. The first 12 reference comparisons showed missing landmark entrances and generic bases. Revisions include offset roof landings, a rebuilt portico, Main Mall landscaping, the Bullock drum and dome, street furniture, near-field shops, a reflective lake and rail bridge. Full facade correspondence is open.
+4. The command-only simulation completed a 516-kill campaign with zero remaining, 100 health and a 24-hour clear streak. The accelerated two-second hour ended at tick 340,321 with aim assist and tick 348,252 without it. This bot reads the simulation for routing. Browser tests separately exercise keyboard, synthetic gamepad and emulated touch controls.
+5. Street pavement and lawns use CC0 surface maps and six channels of baked occlusion and direct light. The 24-second offline audio fixture measured −15.9 LUFS integrated and −1.0 dBFS true peak. A full run can differ.
+6. Independent QA checked 21 district routes, 69 lobby routes, 891 rooftop samples, the timer reset, command replay and two-player save binding. First High review captured 54 viewpoints across 2,700 frames. A blank-frame scan is narrower than an animation review.
+7. The first Low baseline on a shared SwiftShader host exceeded the 450 ms regression limit. A later pass measured 117 ms median and 664 ms p90. Caching street depth and color, simplifying terrain and removing unnecessary redraws are under review. No physical GPU, phone or controller is attached. Software results cannot validate physical hardware budgets.
+
+See [the defect ledger](POLISH.md) and [geographic evidence](ACCURACY.md) before treating any milestone as released.
+
+## Local integration review
+
+* The first complete local CI pass ran 17 tests and 7 browser cases. On Chromium with SwiftShader, 45 stationary samples on Low measured 65.6 ms median, 142.3 ms p90, 12.7 fps and 16 draw calls. Medium measured 98.3 ms median, 185 ms p90, 9.5 fps and 20 calls. The cached background excludes much of the cost of moving through town. These figures fall short of the requested frame rates on this host.
+* A subsequent [OSM crosswalk](docs/exteriors.csv) matched another set of 195 usage records to the city polygons. These overlaps may include records in the separate floor-count table. There are 34 civic buildings, 18 parking structures, 32 offices, 50 residential or hotel buildings, 26 shops, 12 entertainment venues and 23 places of worship. Five have roof-shape tags. New wall treatments include piers, slab bands, recessed windows and cornices.
+* A third High capture covered 54 views. The 2,693-frame scan found 56 transitions and no uniformly blank frames. Spot checks show the traffic lights no longer covering the Capitol's finial, a visible crown at Frost, more distinct arches along Sixth and pools of light along Congress at night. The remaining facade repetitions and reference mismatches need further work. The capture precedes the final reflection-normal and apartment lighting changes.
+* Browser checks now cover changing time scale while paused. The simulation catches up at a fixed timestep for delays up to half a second. Longer stalls lose simulation time. Street and controller tests use a real browser with software graphics. Complete physical playthroughs and peak device memory traces remain unavailable.
+* The original development workflow used requests for pull from the four heads and checks their combined working tree. A local, static preview is excluded from source control. No release tags have been issued. Milestone gates remain in [PLAN.md](PLAN.md).
+
+## Second local integration
+
+Five anchors were on adjacent streets. The Rainey and Red River markers landed on I-35. Sixth Street resolved to Seventh. South First and SoCo resolved to Barton Springs and Riverside. The revised anchors resolve to the named centerlines, with a repeatable lower-than-0.1 m distance check. Existing local snapshots preserve their saved world state. Start a new game to use the revised placements.
+
+* QA ran three complete browser input campaigns on the earlier anchors and three more on the revision. The revised keyboard and mouse and touch runs cleared 513 infected. The gamepad run cleared 516. All three reached exactly 24 clear hours and zero remaining. The harness runs the ordinary simulation and maps synthetic input through the production input module. It skips drawing and reads the simulation to plan its route. [QA evidence](POLISH.md) distinguishes synthetic input from physical tests.
+* Switching from a pad or touch to the mouse could leave light assist active or ignore mouse motion. QA reproduced four failed checks before the fix. All six now pass. The follow-up direct command bot won with assist at tick 344,831 and without at 326,778, both with 513 infected cleared.
+* Updated the Capitol, UT Tower, Bullock and Block 185 profiles and historic Sixth Street shopfronts. Generated one reflection probe per mapped building and 256 azimuth samples per probe. Raised curb bands, lamp-lit concrete slabs and contact shadows improve the street view. Architectural details, street furniture and surface finishes still include estimates.
+* The nine lobby styles have individual lit signs and surface details. Interior ray tests check 30 floor samples for each of the 69 entrances. The skinned near characters now place feet against the local surface. The far animation texture is interpolated. The contact and collapse tests do not replace recording review.
+
+### Traversal measurements
+
+The earlier performance check, measured with cached scenery, did not establish the cost of movement. The new production browser check runs a 23.76 m walk and sprint along Congress Avenue with a controlled animation clock. It samples 36 frames and drops six for warmup. The first exploratory capture advanced the simulated clock once per callback, counting the harness and game separately. That capture was discarded. The corrected version advances once per distinct browser frame and rejects interrupted movement.
+
+| Software Chromium | Median ms | p90 ms | fps | Max calls | Max triangles | Sampled JS heap MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Low, initial integrated build | 917.3 | 2,284.9 | 0.84 | 66 | 299,929 | 107.7 |
+| Low, probes and visibility | 1,143.8 | 1,955.8 | 0.78 | 66 | 197,675 | 111.6 |
+| Medium, initial integrated build | 1,470.0 | 3,216.2 | 0.54 | 141 | 491,827 | 187.6 |
+| Medium, probes and visibility | 758.8 | 1,311.0 | 1.08 | 141 | 323,088 | 193.1 |
+
+The second trace includes the skyline and visibility work and precedes the new curbs, contacts, model refinements and interior integration. Chromium reported SwiftShader, throttle 1, 960 × 540 viewport, dynamic resolution. Transferred bytes were 12,265,840 before and 13,039,538 in the candidate. Timings on this busy CPU host varied. The lower triangle counts do not establish a speedup on a real GPU. Neither set reaches the requested frame rates here. No physical graphics device is available to this process. JavaScript heap readings exclude native allocations and GPU memory. Run `node bench/traverse.mjs` for current measurements.
+
+The combined tree passed lint, TypeScript, 23 automated tests, a production build, bundle limits and all seven browser cases before acceptance. The High interior walkthrough entered all nine room types using the interact key from their exterior doors. Inspection showed identifiable gallery, garage, rotunda and library details. Several rooms still share similar layouts, and the surfaces and furnishings need more variety.
+
+## Street contact and skyline review
+
+The main build at `813fce3` passed 23 tests and seven browser checks again after integration. Its 45-sample stationary Low run had a 194.7 ms median, 288.3 ms p90 and 20 peak draws. Medium measured 149.1 ms, 375.5 ms and 21 draws. Chromium used SwiftShader. These traces do not establish frame rates, thermals or peak memory on integrated graphics or phones.
+
+The High review covered 168 street frames at 21 district anchors and 18 interior frames. All decoded with no blank or consecutive duplicate samples. The short motion excerpts exposed floating items, slope errors under parked wheels, pipes encroaching on streets and repeated lobbies. See [independent QA findings](POLISH.md). The 12 updated [photo comparisons](docs/viewpoints.md) remain open. The source photos vary in age, season and focal length.
+
+* The street revision moves 42 outdoor props to separate district offsets. A test walks every outdoor item route, avoids the parked vehicle bounds and confirms collection. Item meshes now rest on their broad side or base. The renderer samples the loaded surfaces under loose props and parked wheels. This does not change the physics of driven vehicles.
+* Canopy, lawns, curb drains and campus facade details address bare verges. New roadside vegetation represents plausible locations, without field confirmation. The terrain under the planted strip and the vehicle collision model remain independent.
+* The Pfluger and aerial comparisons informed revised tower profiles, metal fins, setbacks, a roof crown and facade divisions. Model peak, sightline and walkable landing tests passed. The evidence does not verify all exterior details or fix the transition to missing distant blocks.
+* After moving the utility props, three synthetic browser runs with accelerated time again finished at 100 health and 24 clear hours. Mouse and keyboard cleared 513 by tick 330,878, touch cleared 513 by tick 367,665, and gamepad cleared 516 by tick 422,284. The mixed-input regression passed all six assertions. These tests skip rendering and use a planner with world-state access.
+* Local CI now scans the unignored project and static build for private path patterns, credential formats and accidental configuration files. The scanner checks bundled WebAssembly as well. Review history and attribution separately before any public release.
+
+## Wider skyline, street profiles and time
+
+The previous integration at `3e8743b` passed 28 Node tests and seven browser checks on main. The next local review includes the following changes.
+
+* Rebuilt the local map from the cached provider data and confirmed byte-identical output in an isolated run. The overlay matched 3,501 rings with 0.29545 m maximum error and nine publication heights within 0.004%. Corrected The Travis from the 2023 building layer to 171.30 m. See [measurement limits and sources](ACCURACY.md). The inner-city offline export now has 421 files in 221 cells.
+* Generated 121 compressed skyline meshes totaling 10,925,580 bytes across 62 neighborhoods. The [outer register](docs/skyline.csv) includes 19,527 more exteriors. Independent tests decode both levels, verify checksums and examine geometry. The terrain blends mapped land cover beyond the street detail range. The far mesh keeps the same edge samples as nearby land. Loading failures can retry after five seconds.
+* UT clock hands now use the same simulated minute as the HUD, including a backward time change. Corrected a cache that could hide the lamp and delay clock changes on Low and Medium. Replaced the museum entrance, added civic landscaping and revised limestone shores, wind ripples and reflections. The first High browser check caught a shader naming collision on the concrete material. The bake shader now uses its own border variable.
+* [East Sixth 400–600](docs/east-sixth.md) now has westbound paint, sixteen separate frontage treatments and narrower pavement derived from nearby walkway and tree positions. This recovers 16 tree positions and about 66 m of sidewalk. The width, frontage detailing and glazing are estimates. A separate audit flagged about 168 m of masked west sidewalk along Rainey. The sampled South Congress corridor contains eight driveways, with procedural trees due to absent tree records.
+* Wheels and suspension now move on land vehicles. The simulation separates boats from bridge traffic and retains water level on dismount. The entrance determines the district for indoor counts and HUD. Explicit digit bindings override gear shortcuts and held movement continues through doors and vehicle transitions.
+* The first integrated movement probe before terrain edge stitching and final street changes ran 36 frames at 960 × 540 on Chromium SwiftShader. Low covered 23.68 m with 466.9 ms median, 849.4 ms p90, 76 peak draws and 204.8 MB sampled JS heap. Medium covered 23.76 m with 724 ms median, 1,086 ms p90, 154 peak draws and 316.4 MB sampled JS heap. Medium had previously measured 546.9 ms median. Software timing varies with CPU load and does not establish device performance. Terrain cells outside the view or screened by walls now skip the distant draw on supported presets.
+* An opt-in session report separates still and moving frames per preset. It collects aggregate counts only. No data leaves the browser. Its JavaScript heap samples, when available, exclude graphics and native memory. The target phone and integrated laptop remain untested.
+
+## Waterfront and indoor movement review
+
+After the skyline integration, local main at `b149713` passed all 56 Node tests and seven Playwright checks. The static build totaled 31,873,662 bytes. Its offline scan covered 267 project files and 151 build files. The stationary Chromium runs used 45 SwiftShader samples each.
+
+| Quality | Median ms | p90 ms | Average fps | Peak draws |
+| --- | ---: | ---: | ---: | ---: |
+| Low | 63.3 | 127.2 | 14.0 | 19 |
+| Medium | 91.4 | 160.2 | 9.6 | 20 |
+
+All three accelerated synthetic campaigns reached 24 clear hours with full health and zero remaining. The mouse and keyboard run finished at tick 339,371 with 513 kills, touch at 367,665 with 513 kills and gamepad at 422,284 with 516 kills. The mixed-input probe also passed. These runs used browser events and the simulation without GPU rendering.
+
+The next local changes restore [Rainey's west sidewalk and driveway returns](docs/rainey.md), correct strip joins and align lamp footprints with poles. Congress, South First and Lamar use the dedicated bridge fixtures alone. Independent tests cover 8,684 surface probes around Rainey's two new tapers and 240 stair and ramp poses. See [QA evidence](POLISH.md). A roof-to-street, day-to-night motion audit and physical device checks are still open.
+
+## Seaholm Residences and height cross-checks
+
+The waterfront merge at `9f93983` passed 62 automated checks and seven browser cases before acceptance. The repeat on main passed 62 code checks and six of seven browser cases. The idle character died during the Low benchmark. Only 27 of the 45 measured intervals included a rendered game frame. The new test follows the moving route test's 100 ms simulation intervals, retaining real browser timing and the original frame-time thresholds. It now requires all 45 frames and 270 simulation ticks. The gameplay clock is unchanged. Six paired captures showed a continuous western walk at the inspected Rainey bends, lighting over the new paving and fewer lamps at the bridge. Both captures of each pair use the same position, hour and lens. Actors are hidden for those checks.
+
+The next pass cross-checked cached OSM building ways against City footprints and found a height mismatch in Seaholm. [Sources and limitations](ACCURACY.md) record the evidence for the correction. The isolated offline build matched the expected single height change byte for byte. The overlay matched all 3,501 rings. Ten published heights are within 0.004%. All 121 exterior GLBs remained identical. Terrain lighting, the skyline probe texture, the manifest and the offline core tile set were regenerated. The new architectural model uses the photographed balcony rhythm with estimated setbacks.
+
+The other 40 City and OSM disagreements remain review items. The 403 pairs are concentrated around the north of the map, with overlapping source material. Agreement is insufficient to verify every height. Keep M7 and all release tags pending while the open findings, filmed campaign review, visual acceptance and physical device measurements remain outstanding.
+
+## North bank and tower lights
+
+Local CI on `171fff9` passed all 67 code tests and seven browser cases after integration. The latest three synthetic campaigns repeated the prior win results with the revised Seaholm data. No full physical run has been observed.
+
+The next comparison set combines 367 inferred near-bank plants, reduced balcony geometry and evening windows on eight landmark towers. Twelve fixed views and two twelve-time sequences completed with no reported missing skyline tiles. UT clock hand samples all matched the predicted dark pixels. Mean brightness at South Mall ranged from 39 to 181 and at Pfluger Bridge from 35 to 159. The western view now shows illuminated rooms behind the rail bridge. This improves a specific night mismatch. Architectural and motion sign-off are still open.
+
+## Street crossings and close character detail
+
+The earlier bank merge `fb47839` passed 73 automated code and seven browser cases after integration. Software Chromium reported 45 stationary intervals per preset. Low recorded 87.0 ms median and 196.6 ms p90 with a peak of 18 draws. Medium recorded 227.4 ms and 446.9 ms with a peak of 20 draws. These traces vary substantially with host load. A scan of 958 reachable Git objects, local source and static output found no project path or identity matches. The packaged preview passed archive and hash checks.
+
+The next review combines the [signal inventory and crossing checks](ACCURACY.md#junctions-and-approaches), [South Congress and Riverside corrections](docs/south-congress.md) and 12 revised character models averaging 16% fewer near triangles. The first geometry check found paint encroaching on 18 bends. With the additional joint allowance, all 14,886 endpoint checks passed. A new mast clearance check keeps lamp bodies separated. QA also checked the projected faces, driveway continuity and the updated window-light samples. These tests leave moving character and interaction review open.
+
+## Interface, lighting and character review
+
+Local CI on the crossings merge `84ec531` passed 78 automated code and seven browser tests. The 45 stationary frame samples reported median and p90 of 50.1 and 99.0 ms at Low and 61.6 and 90.8 ms at Medium. These are software-renderer measurements. All three accelerated synthetic campaigns won again. A local 45-second inspection video contains 270 frames played back at six frames per second. QA compared 42 staged street clips and nine rooms. The 160 reduced-resolution street captures and weak nighttime contrast are documented in [the QA notes](POLISH.md).
+
+The next pass added fixed rendering as a preference and raised the adaptive floor on the two highest presets. The field HUD relocates the objective to the left. The district screen pairs numbered map badges with a scroll range and zoom. An initial interaction check found the menu router treating zoom as a navigation request. The corrected in-place handlers displayed the enlarged map and returned to the overview. A browser regression covers that route.
+
+First-person glove fingers, cuffs and woven material now use continuous profiles. The fictional prop exteriors use shaped inlays and a shared local reflection environment, following the [Three.js material guidance](https://threejs.org/docs/pages/MeshStandardMaterial.html). There are no real-world product markings. Close infected share an original procedural surface atlas. Nine redesigned room styles rendered in Chromium. A cool nighttime light, a softer local fill and contact shadows in rooms address weak visibility. Close art review, fixture captures and geometry tests do not establish the requested production quality during a sustained playthrough.
+
+
+## Street-level lighting and continuity
+
+The previous local merge `c3ce158` passed 84 automated tests and seven Playwright cases. At 2× CPU throttling, the moving software-browser route returned 338.6 ms median / 515.8 ms p90 at Low and 691.0 / 934.7 ms at Medium. This included 73 and 152 peak draws respectively. The measurements are separate from the cached stationary regression cases and do not establish laptop or phone performance.
+
+QA found 440 missing samples along five northern I-35 links at cold Low starts. Stream selection now includes outlying parcel and road extents. Independent resampling found zero missing along those same stretches. QA also reproduced a co-op contact being diverted by a different player under a bridge. Prioritizing reachable contact fixed the case, including replay after save and restore. The automated browser campaigns after that change started at 10 AM with 474 infected, accelerated the clock for the victory check and reached a 24-hour streak at 100 health. Mouse, touch and gamepad reached ticks 339,371, 367,665 and 422,284 with 513, 513 and 516 kills. The harness drives input adapters with a state-aware planner. It skips graphics.
+
+The new High and Ultra passes use FXAA and ACES when floating-point render targets are available. On streets without planar reflections the renderer retains the shadow frustum while dropping unseen decor. Revised lighting includes mapped lamp contributions to nearby actors, original parallax shop artwork, individual bay dimmers and reduced floodlighting on the dome. A first paired High capture showed 970,988 triangles versus 1,526,928 in the fourth frame of the Congress noon approach, with 413 calls versus 376. That sample preceded dimmer tuning. Two specialist turns ended at a usage limit. The lead preserved their pending local glove and regression edits for review. Physical controller campaigns, full-length recordings, licensed viewpoint approval, open quality defects and actual hardware measurements remain outstanding.
+
+Street-level inspection also exposed unnecessary planar reflections at inland cameras. The lake now fades to its sky shader at the limit for each preset. The same range gates the second city render, including shoreline segments between vertices. The view remains available to elevated cameras. A local browser check switches from Low to High, Ultra, Medium, High and Low while sampling the actual drawing buffer and testing depth clears.
+
+## Second height cross-check
+
+The local integration at `dc406bb` passed 95 automated code tests plus seven browser cases on main. Stationary software Chromium median / p90 were 66.2 / 130.7 ms on Low and 81.9 / 170.8 ms on Medium. The initial moving camera run, at 2× CPU throttling, measured 731.8 / 1,443.4 ms and 694.0 / 899.1 ms respectively. Low overlapped with the local release audit and ZIP generation. Low and Medium used 77 and 163 peak draws in the moving samples. A six-step quality switch exercised all four modes without WebGL errors. In the paired High noon view on Sixth Street, skipping the unnecessary lake reflection and preserving shadow casters reduced 704 draws to 425 and 2,911,603 triangles to 690,257. More extensive streaming of long street segments also increased draws at some points, including Congress.
+
+The next offline rebuild changed only two numeric height fields in the world data. The [documented tower updates](ACCURACY.md#westgate-and-union-on-24th) bring the additional sample to 365 of 403 within 3%, with 38 disagreements and 17 estimated heights still needing review. The plan comparison matched all 3,501 outlines, maximum sampled discrepancy 0.29545 m, and the 12 published target differences were below 0.005%. The source overlay measures the selected data, not the real-world error of the sources. The access list contains 69 rooms in both builds. No new interiors were assigned to these two residential buildings.
+
+A second throttled run on the same `dc406bb` Low build submitted the same peak 77 draws and 219,478 triangles but measured 1,869.9 ms median and 2,536.5 ms p90 with other Chromium processes on the host. Neither run establishes a clean frame-time comparison with the earlier revision. The substantial slowdown in these traces needs further profiling. Neither the 60 fps Medium target nor the 30 fps phone target is signed off.
+
+## Daylight, gloves, road vehicles and tower profiles
+
+* The first fixed-resolution High street review on `537a768` failed the day/night contrast gate on three shaded streets. After revising diffuse daylight, all 21 lighting pairs passed. The two 270-frame reviews each include nine interiors. [Review notes](POLISH.md#fixed-resolution-high-review-and-mix-diagnostics) record the short duration, repeated assets and open issues. The second set peaked at 409 draws and 1,082,803 submitted triangles. These captures precede the three newest tower corrections.
+* The glove web now has a broader base and a flexible panel with fitted seams. Six matched poses cover fictional items. The parked and animated closed vehicles now share tinted cabin outlines and an approximation of the surrounding skyline with no separate draw. Twelve earlier street comparisons isolate these changes before the indirect lighting update.
+* A 24-second scripted mix measured −14.1 LUFS with a −0.6 dB true peak. Two moving 36-second offline listener tests measured −15.6 LUFS at 10 am and −15.9 at 10 pm, with true peaks of −1.1 and −0.6 dB. Both cover over 187 m of simulated travel and include two blasts. The final three building changes followed this sound check.
+* The opt-in performance report now distinguishes long frames beyond the previous 1,250 ms histogram ceiling. The local machine still has no physical graphics device exposed. During a separate unthrottled software traversal on `537a768`, Low measured 1,143.8 ms median and 1,955.8 ms p90 with 66 calls. Medium measured 758.8 ms median and 1,311 ms p90 with 141 calls. Concurrent workloads affect these results. They cannot demonstrate the target laptop or phone budgets.
+* [Three skyline corrections](ACCURACY.md#colorado-street-and-shoal-creek) bring the independent register to 15 published targets. All 3,501 source rings matched and the largest outline error was 0.296 m rounded up. The City and OSM cross-check now has 368 of 403 within 3%, leaving 35 differences. All 121 skyline GLB hashes were checked. The Monarch, Third + Shoal and 300 Colorado received separate podium, tower and terrace treatments. Two initial camera locations were obstructed by surrounding buildings. The comparison was recaptured with unobstructed approaches.
+* Synthetic input campaigns repeated on the revised map. Mouse and keyboard cleared 513 at tick 339,371, touch cleared 513 at tick 367,665 and gamepad cleared 516 at tick 422,284. Each finished with 100 health, zero infected and 24 continuous game hours clear. The test bot observes simulation state, skips rendering and accelerates time. See the README for physical testing and reporting limits. No milestone tag or remote publication was made.
+
+## Close characters and first-person surfaces
+
+* Six generated fictional adult faces are mapped to 12 skinned variants. The eyes, mouth, hair, ears, jaw hinge, neck and collars have revised geometry or shading. The two expression targets affect positions and normals. Team colors and the material reset when the renderer reuses a character for a different entity.
+* The 12 front views and two sets of six profile views were captured in WebGL before and after. An independent review of the first candidate identified stretched temples, angular beard edges, repeated expressions and the risk of rendering a second player as infected. Corrections and remaining limits are in POLISH.md.
+* All 18 original game items and both gloves have offline vertex occlusion. Each item uses a different wear offset. Five foreground models have revised trim or panels. The shared lighting bake reduces illumination in creases without increasing the number of passes. The new shadows are static in object space. No real product diagrams, branding or external game assets were used.
+* A second encounter pass addresses the shoulder seam identified beside the bus. The sleeve fabric now follows the upper arms. The neck follows the skull above the collar. Close models use 6,422–7,116 triangles. Two staged approaches at noon and 10 pm are used for comparisons.
+
+## Clothing, hands and lower-body motion
+
+* The earlier independent comparison on `47a0090` identified an angular shoulder overlap and a texture break at the elbow. New armholes share the shirt perimeter. Each sleeve is continuous through the elbow, with a separate texture boundary against the skin. Hand geometry includes curved fingers with closed tips, opposed thumbs, knuckles and wrist rotation.
+* The waist now joins the lower shirt to the trousers, and both legs use a common inseam. Knee weights interpolate between the thigh and shin. Shaped footwear uses the existing joint and ground-contact intervals. The 12 near outfits measure 6,398 to 7,188 triangles. The distant geometry and draw strategy are unchanged.
+* The first review reel contained 12 paired two-second segments. A second QA pass caught overly bright knees and a sharp transition at the back of the hips. The revised profiles round into a common waist. All 32 lower shirt vertices follow the belt, with the next four rows gradually following the torso. The regression tests check directed mesh edges, the lower shirt boundary and 24 coincident cuff pairs on each outfit through 60 steps of reaching, running and crawling.
+* The earlier local integration run on `47a0090` had a Low p90 of 554.9 ms and passed on a full repeat at 101.6 ms with no change in thresholds or code. The Low and Medium traces came from a software renderer. That variability and the very slow moving camera still need investigation.
+
+## Foreground materials and instrument
+
+* The clothing revision at `3cc30fe` passed the 113 Node checks, seven browser cases and offline privacy scan. The four High street pairs match on hour, player position, tick and draw count. All 480 paired motion frames decoded. Independent review found no open seams in those samples. Stacked fingertips and the waist flare remain visible at some angles.
+* Roughness and metalness now come from explicit surface presets before applying the lighting bake. A shared tile also gives local relief and oriented grain. The first guitar render exposed the background through the opening and showed strings crossing the thumb. The revised model has an inner lining, a curved outline, and a dedicated pose. Regression coverage includes 192 oblique rays into the cavity.
+* The second material pass has 19 paired studio views covering the 18 original items and a low-light repeat. Local Chromium checked every pair at widths of 390 and 1,280 pixels. The offline studio switched through all 30 models. These tests cover image generation and interaction. They do not establish physical-device performance or cinematic quality.
+* Independent visual review accepted the instrument change. Low-light feedback led to a further adjustment of sky reflection on the gloves. The repeated silhouette and hand pose remain open.
+
+## Visibility on the move
+The camera now filters groups of creek triangles, street trees and posed actors. Collision, clocks and actor state stay independent of drawing. A reflection restores the full set. The paired browser captures on Low, Medium and High produced 42 identical PNG pairs against `8ce0d04`, including a half turn and return, movement, foliage, Shoal Creek and lake reflections.
+
+The geometry check covered 168 poses in 21 districts. Before the renderer's own culling, 4,514 of 16,460 streamed trees remained on Low, 13,374 of 55,212 on Medium and 210,884 of 972,048 creek triangles on each. All 42 reflection restores and collision checks passed. These counts exclude image loads and distant GLBs. An independent actor check covered 38 frames and 608 close poses. None of 425 omitted actors had a visible vertex in those samples. The 146 retained distant transforms, phases and colors matched.
+
+The 23.76 m route matched all 36 samples per preset with 2× CPU throttling requested in Chromium with SwiftShader. The table uses the final 30 intervals. The baseline partly overlapped another capture and the host was heavily loaded, so timings cannot isolate the effect of culling. Frame rates are far below the device targets on this host.
+
+| Preset | Mean triangles | Reduction | Mean draws | Median ms | fps |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Low | 208,207 → 179,328 | 13.9% | 74.5 → 70.1 | 2,025.7 → 1,105.5 | 0.50 → 0.84 |
+| Medium | 355,316 → 319,362 | 10.1% | 158.6 → 154.2 | 1,527.4 → 995.4 | 0.62 → 1.03 |
+
+## Hand contact
+The visibility build at `6aa6b58` passed all 119 automated tests and seven browser cases on main. The local release audit checked 1,387 reachable objects, 131 LFS copies and all 152 archived files. The archive contained 20,811,213 bytes. Its benchmarks describe that build.
+
+The next revision changes the poses for the block, tank, bottle and bundle. CPU triangle tests on the earlier meshes found crossings on all six visible gloves. The final candidate has no glove-to-prop triangle crossings on those six meshes, and the minimum separations are 0.53–0.78 mm. A separate test follows the relative transforms for 60 frames per item. Contact shading belongs to the held copy. Floor copies keep their original material.
+
+Four camera angles per object exposed a pointed fingertip shape in the first revision. The rounded pass fixed that shape. An independent reviewer still saw stiff fingers at the edge of the block and a kink at the base of the thumb on the larger cylinder. The next pass curls the fingertips past the edge, softens that bend and adds contact shadows. The tests cover surface intersection and continuity. Finger pressure, natural motion and perceived weight need further review.
+
+## Hand contact review
+The hand contact build at `254d957` passed all 122 automated tests and seven browser cases on main. All 16 image pairs reproduced exactly from the compared revisions. The independent reviewer accepted the contact and fingertip changes, with a broad thumb shadow and stiff middle segments still visible in close-ups. The local scan covered 1,405 Git objects.
+
+## Terrain and water
+The water used to disappear through the hillside over 2.43 m of the Shoal Creek centerline in a camera near (−1203, 642). The source strips now split at the north-east to south-west diagonal of each ground cell. Wet cells preserve the fine triangles when the surrounding terrain uses the coarser mesh. The adjoining cells share edge vertices. Wind ripples use the lake's existing filtered wave texture. The terrain uses a small render-only adjustment at 15 vertices around seven crossings. The maximum local adjustment is 231 mm. It leaves the survey and simulation heights intact. Local placement rays may hit the revised ground at a different height.
+
+The independent geometry check and the lead's triangle overlay agree on 32,666 water triangles. The stream is 24.984 to 25.019 mm above both ground meshes. The smallest clearance below a path is 10.034 mm, below a road is 10.156 mm and below a bridge deck is 3.235 m. Supports extend below the water. These are visual clearances. They do not measure actual water depth. An initial deck test measured the bottom of the supports. The corrected test isolates the deck triangles and checks overlapping polygons at all their corners.
+
+A four-view Medium comparison changed only the two creek frames. The sunset and night lake frames retained identical PNG hashes. The creek view adds 552 triangles. The lake passes add 24,886 and 25,008 triangles because those views retain the complete scene for the planar reflection. Draw totals stayed at 93, 197, 205 and 89 across the four views. Coarse terrain now uses 102,706 triangles across the whole map, up from 96,198. Real hardware measurements remain outstanding.
+
+## Opt-in session reports
+Creek integration at `05d2e66` passed 126 automated tests, the privacy scan and seven browser cases on local main. The reachability scan covered 1,432 objects. Short production walks in Chromium at 940 × 528 with adaptive resolution used the native browser clock and SwiftShader. The Low run on the creek build recorded 12 moving intervals at 1.65 fps and the Medium run on the result-export candidate recorded 12 at 1.97 fps. The nine stationary intervals on each include stalls of 9.400 and 10.300 seconds respectively. The walks ran separately under varying host load. These measurements miss the frame budgets and cannot rank presets or represent target hardware.
+
+Two earlier Medium attempts timed out looking for an export button after Escape. The earlier screen was not captured. Inspection identified a separate gap in the finish menu. The new browser case checks opt-in downloads on both results and confirms the default game leaves the button out. The successful Medium walk paused while still in play.
+
+## First-person surface pass
+The opt-in results branch passed 126 automated tests and seven browser cases before integration at `f7c23c7`. All three export points produced readable JSON. The ordinary game omitted the extra control. The offline viewer displayed all four motion buckets at both tested widths and retained the last valid report on an invalid import.
+
+The next material candidate changes no simulation rules or mesh outlines. Growth lines and pores use an object-space radial coordinate and the filtered wear map. A packed eight-byte vertex attribute carries the four distances to painted borders. The shader dims narrow highlights and attenuates subpixel grain. A sky reflection changes with viewing angle on the smoke glass. It approximates the sky and does not sample buildings. These changes reuse the current texture and draw calls but add shader work.
+
+Ten pairs of studio images use identical poses and light at 1,760 × 990. The first iteration over-brightened narrow metal strips. Reducing gloss according to the strip width improved that result. A separate reviewer accepted the walnut, graphite, smoke glass and guitar changes in the final stills. The review pages passed at 390 and 1,280 pixels. This is a material assessment only. Physical-device performance and full animation review are open.
+
+## Blender shapes for Runner and Clearer
+The material-only review kept the previous shapes. The subsequent Blender pass replaces the decorative upper surface of the Runner's starting item and the long exposed walnut surface of the Clearer's. The editable scenes reopened with 21 and 88 objects. The original saved copies contained a local file browser folder. The exporter now clears that field before the offline review. The two final surfaces have 7,568 and 9,792 triangles. The old tiny terminal ring collapsed 11 triangles on export. Both meshes now pass the quantized face tests after changing the closure. The two related items were rebaked with the same 48-ray lighting process. Models other than these two retain their earlier geometry. A test helper needed an explicit vector return type after the initial type check failed.
+
+Subpixel motion on the intermediate material study showed that dark ridges and thin guitar strings remain sensitive to small camera shifts. The final Blender models need a separate comparison because they change silhouette and projected area.
+
+## Complete foreground silhouettes and hand fit
+
+Local main `ced8d7b` passed 130 Node tests and seven browser cases. The earlier study changed only part of two surfaces. The user rejected the older shapes. Four replacement designs use fully modeled silhouettes and distinct materials in the compact, walnut, olive and sand versions. The local Blender scene reopened with 729 objects. Only evaluated surfaces enter the game. One triangle collapsed on quantization. Filtering collinear faces preserves the other 50,695 faces. All four world and handheld copies passed the topology and split normal test. No outside imagery was imported.
+
+The intermediate glove study corrected the earlier hand and object overlaps and the pinched palms on bulky items. The final art changes the Runner to a one-handed pose. A first pass through the motion exposed sleeve crossings in two longer designs. A change to the wrist path cleared them. Independent review sampled 51 poses per item for six items and found no surface crossings or folded glove faces. The smallest and largest nearest gaps in the four replacements were 0.09 and 1.07 mm. A separate ten-item fit gallery preserves the intermediate study. Only the latest four-model gallery reflects the final shapes.
+
+## Adjustable camera magnification
+
+The earlier artwork candidate `0f8effa` passed 134 Node tests. Its browser run stopped after six cases with exit status 143. Low measured 171.4 ms at the 90th percentile. A repeat against the same build measured 574.3 ms and failed the 450 ms cutoff. The first run left the server port occupied. The failure capture and timing record are retained locally. The timing threshold is unchanged.
+
+The wide camera now opens at 2× and the circular camera at 5×. Each has three levels. The game changes the actual projection and animates the transition back to the normal field of view. Only the local view owns this state. The zoomed view prioritizes detail on visible characters and keeps the previous character budget. Desktop, touch and synthetic gamepad tests cover entry, level changes, exit and rebinding players. Independent review confirmed the camera angles and player isolation. It also found a wheel debounce issue, loss of the touch toggle on keyboard zoom and a small-screen overlap. The revision accepts sustained scrolling, preserves touch zoom during shortcut use and moves buttons away from the health panel.
+
+## Local main 64e4627 and skyline review
+
+The adjusted controls and four replacement designs passed 140 Node tests and eight browser cases on the review branch and again after integration. The local ZIP matched all 152 output files. All 131 LFS files matched, 121 GLBs were self-contained and a scan of 1,544 reachable objects found no personal path or credential matches. Low p90 was 165.1 ms before integration and 241.8 ms after. Medium p90 was 297.6 ms after integration. These software traces do not establish target hardware performance.
+
+The following local study revises four landmarks using the references in docs/viewpoints.md. A second reviewer noted an open first tier on Frost, which extends beyond its podium. The revised underside passed an upward ray grid covering more than 1,700 positions. The other changes include a deeper gallery on Waterline, longer fins on Block 185, a recessed Capitol lantern and reduced daytime haze at High and Ultra. High comparisons used six positions at 1152 × 648. Calls stayed level, with 48 to 7,576 additional triangles per image. The observations remain provisional. A separate input check covers pressing Shift and Equal together after touch activation. Small landscape layouts reserve room for both lens shapes.
+
+The initial skyline branch passed 143 Node tests and eight browser tests. A separate six-size touch review led to a further CSS correction for the transition and lower controls. The review sizes are 568 × 320, 640 × 360, 667 × 375, 740 × 360, 844 × 390 and 932 × 430. The desktop recording shows both camera modes over 88 frames using fixed 50 ms steps. It is a motion sample, independent of hardware speed.
+
+## Congress grade and civic sites
+
+* Extended the South Congress play boundary through Monroe. Regenerated the 4,064-ring map, 18,964 outer records, lighting, reflections and 121 runtime tiles. The source overlay has zero omissions, maximum deviation 0.29545 m and 15 named height checks. Twenty-one primary records still have fallback heights.
+* The first centerline test exposed a 19.8% drop past the original deck. Moving the landing to the 13 m contour and blending the dry approach brought the route peak below 6.4% at two-metre spacing. The independent geographic pass checked three parallel tracks with 34,791 samples, with no blocked or wet positions. The route climbs 29.14 m from Riverside to Monroe.
+* Replaced two merged block facades with the theaters, hotels, jail and courthouse. Added both pizza fronts, six university halls, Littlefield Fountain, two Capitol fountains and 325 mapped path sections. [Site records and unresolved dimensions](docs/avenue.md) distinguish measured plans from inferred roof heights.
+* A failed view from the boardwalk revealed the hillside covering the camera. The shelf clears all 5,180 inspected deck triangles by at least 0.223 m on the fine grid. A separate review caught a coarse-grid conflict, four pier conflicts and 102 m where road decks won selection. Added fine cells at distance, pier clearance and height-aware movement. A first street-art regression also caught paving reaching a lane. The revised builder filters the corners against the road grid.
+* The next checks are identical camera comparisons and integration gates. Open work includes photo parity, surveyed roofs by section, hardware timing and the district review.
+
+Independent review matched 320 source way IDs and versions. It measured a maximum centerline deviation of 8.9 mm and no overlap with the basin. It also verified both terrain levels, 77,620 deck samples including 5,434 overlapping road samples and removal of the four conflicting columns. Final visual adjustments lowered the column tops into the slab, closed a 45 mm eave gap and used individual tagged heights for five campus halls. Calhoun remains an estimate.
+
+## Indoor contact and overlapping walkways
+
+Both the Congress branch and its integration on local main 3559892 passed 150 tests and eight browser cases. The software renderer measured 133.9 ms Low and 151.4 ms Medium p90 on main. The accelerated command run on the reviewed map reached 24 hours with zero remaining after 528 kills. The local gallery has 23 paired views and a separate elevation viewer.
+
+A subsequent full-skin check found a fallen body 56 mm through a UT tread and a live crawler 61 mm through the garage ramp. The first correction missed oblique shoe edges. Independent angle checks found two further runner failures where the lower garment reached the step. The contact sample now uses both joint slots, including blended vertices around the knee. Settled bodies use a cached measurement of their rendered surface. At the I-35 crossing, foot sampling now follows the actor's current level.
+
+The CI probe covers the original 240 poses plus 1,152 more at multiple angles and phases. Its largest gap was 3.01 mm rounded up with no measured penetration. A separate 896-pose run gave the same result. Independent review covered 1,536 poses and 128 continuous falls with a maximum final clearance of 3.45 mm. At the underpass all 144 samples per deck selected the correct floor. A separate 4,161-pair headroom probe covered 73 rooms with 3.331 m minimum clearance and 24 mm maximum floor error. These checks are limited to the sampled poses and locations.
+
+## North Capitol grounds
+
+The stair integration on local main 5a6eab1 passed 150 tests, 1,392 poses and all eight browser cases again. Subsequent inspection of the north Capitol grounds exposed an omitted rotunda and a depression where the smoothed raster combined the courtyard and the promenade. The new model uses the [documented circle diameter and separate surfaces](docs/avenue.md#capitol-extension-and-the-north-garden). Exactly 18 samples changed and the rest of the runtime map matched the previous export. All 4,064 outlines still match within 0.296 m. The six pavilions retain the City heights.
+
+Independent checks found two western skylights outside their plans and six paths conflicting with building walls. After correcting those, three path edges still obstructed movement. Six further adjustments made all 20,671 center and 41,206 edge probes clear at 35 cm radius. Both terrain resolutions leave the same 600 m² rectangle for the circular plaza and lower courtyard. The eight skylights are inset from the public footprints. The lowest measured edge clearance to a building is 39.32 cm. The gallery uses eight paired cameras and a section across the walk. Actual planting, window profiles, wall materials and court depth remain estimates.
+
+## Main Mall
+
+Local main f380226 passed 154 tests, 1,392 stair contact poses and eight browser cases after the north grounds integration. Independent inspection then found the Main Building shaft about 29 m south of its mapped position. The [university revision](docs/university.md) realigns the tower, opens both mapped courtyards, moves the roof landing, rebuilds the arcade and adds the temporary works. The former clock dimensions and camera remain in the historical daylight inspector.
+
+Independent checks covered 1,369 deck locations, 1,814 courtyard samples and 1,350 stair samples. The largest measured difference between the new moving surface and treads was 2.31 cm. The first campaign after changing collision and roof access won at tick 368,129 with 528 kills and a 24-hour streak. The final art pass removes a duplicate deck, tucks back banner poles, extends the landing and lights the tower. Local integration checks and gallery results are recorded in the ignored preview report. Physical device, reference and motion review remain open.
+
+## Campus halls and Welch
+
+Local main e658e4c passed 159 tests, 1,392 stair poses and eight browser cases following the Main Mall integration. This [campus pass](docs/halls.md) splits ten City lots into 24 roof sections, restores the open Welch court and covered path, and adds 123 OSM tree locations. The clipped pedestrian network spans about 3.73 km. A regeneration of the derived JSON produced identical bytes.
+
+The local visitor test follows the passage and steps in both directions. All 37,924 path samples cleared the player radius. Independent checks found 2.75 m minimum headroom under the beams and confirmed both near and distant terrain now clear the paving. Trunks including their lean and radius leave at least 25 cm of space to paving. The sixteen before and after views passed the offline gallery checks at 1,366, 390 and 320 px.
+
+The accelerated simulation won at tick 368,129 with 528 kills. Synthetic keyboard and mouse, touch and gamepad campaigns each held zero remaining for 24 game hours with 100 health. The campaigns exercised input without graphics. Local CI, packaging and privacy results are kept with the local preview report. The hardware frame rates, exact building heights, photo comparisons and final motion review remain open.
+
+## USGS campus elevations
+
+Local main 1f5163b passed 165 tests, 1,392 stair poses and eight browser checks. The first post-merge run stopped with status 143 during its last case. The full rerun used a verified local loopback preview. SwiftShader reached 7.6 fps Low and 5.0 Medium on that run. The earlier branch reached 15.9 and 12.3. These are software results under varying load. Target devices remain unverified.
+
+The [campus survey](docs/halls.md#survey-comparison) pairs the actual roof triangles with classified USGS returns. Five sites use revised elevations, including an independently adjusted deck and equipment levels on Flawn. The repeatable offline check reproduced all eleven records. The original City register, OSM heights, simulation data and collision surfaces are unchanged. Independent review measured lower median and 90th percentile gaps on each revised lot. The newer Welch roofs and citywide comparisons still need evidence.
+
+The distant renderer previously dropped the revised halls at the 30 m cutoff. Both streaming and mesh generation now retain their lightweight versions within the normal viewing range. Independent checks found no gaps across 6,153 wall sections and no changes to the roof coverage masks.
+
+## North Capitol levels
+
+The previous campus integration c6fcec1 passed 166 tests and eight browser checks on the local preview. The next pass used 1,098 [USGS survey returns](docs/court-survey.json) to separate the sloping lower floor, open gallery and upper walk. The rebuild changed only 23 nearby terrain samples in the world data. The overlay still matched 4,064 records. Rebuilt the reflection probes and skyline manifest. Five courtyard checks cover the rail, underside, ground transitions, skylights, paths and both terrain resolutions.
+
+The offline elevation viewer compares the game with ground observations at 1,251 stations along Congress from 11th to Monroe, 702 between campus and 11th, and 87 around the county block. The median absolute gaps are 0.11, 0.08 and 0.11 m respectively. The campus profile follows a 12 m arc around the courtyard. The chart separates bridge deck readings and missing observations. All sixteen stops and three widths passed. The 2017 flight predates changes to the mall and skyline.
+
+## Capitol Square
+
+Local main 029c8e9 passed all 167 automated tests, 1,392 stair poses and eight browser cases after the court integration. All three synthetic campaigns reached the win and the accelerated simulation reached tick 368,129 with 528 kills and 24 clear hours. The privacy checks covered 1,882 reachable objects and 606 review files. The 152-file ZIP matched the local build. The Low and Medium SwiftShader runs reached 8.5 and 6.1 fps during this run, with target hardware still untested.
+
+The [Great Walk and planting register](docs/avenue.md#capitol-square-and-the-great-walk) replace the duplicate path and estimated south lawn positions. The new planting plan keeps 173 mapped locations, 80 inferred peaks and 18 City locations. Three layers of canopy shade move with the solar direction. The offline regeneration matched the planting export. Five tests check the path, trees, shadows and four memorials. The 2017 canopy indicator rose from 39% to 90% within 10 m. The survey predates current planting and construction.
+
+## County elevation reference
+
+Main e3af920 passed 172 tests, 1,392 poses and eight Chromium cases. Low and Medium measured 11.6 and 11.2 fps in the software renderer. The audit covered 1,913 reachable objects and 633 local review files. All 152 ZIP members matched the production build. These results leave physical hardware performance open.
+
+The [county study](docs/avenue.md#county-block) separates the western tower, podium, south block and eastern courthouse using one elevation reference. The nine local Congress and county cases include curved surfaces at both distances and migration from the old rooftop in a two-player save. The mapped perimeter and lobby shape stay fixed. Historical coverage is incomplete and current finishes remain unverified.
+
+Independent review reproduced near and far median differences of 0.08 m and perimeter ground median of 0.26 m. It also found the mid-jump save defect. Local regression checks now cover two players at frames 14, 22 and 36 of a jump, a second load and the landing. The ten-view comparison opened offline at 1366, 390 and 320 pixels. Full revision and integration checks are recorded separately with the local build.
+
+## Downtown roof levels and 2026 construction
+
+County integration 2f99a43 passed 175 automated tests, 1,392 pose checks and eight browser cases. The first post-merge browser process stopped after six tests. All eight passed when the browser stage was rerun against the byte-matched local server. The 152 files in the archive matched the build. SwiftShader measured 10.8 fps on Low and 8.7 on Medium. Hardware results remain open.
+
+The [flight comparison](docs/setbacks.md) matched 4,064 register records on repeat. The detailed comparison uses 286,578 observed cells on 15 blocks. Their 80 sections include the illuminated Fairmont spire and the curved roof of 300 West Sixth. The former convention hall is now a closed construction site. The City and OSM overlay repeated the same 0.296 m rounded-up maximum difference. An independent check verified 606 unobstructed balconies, all three crane assemblies, 126 foundation locations and a 26,600 m² terrain cut at both resolutions. Added four focused regression tests, 13 camera pairs for local review and updated reflection and ground-light bakes. The fit is historical. Facade realism, current heights outside the comparison, landscaping and hardware measurements remain open.
+
+## Theatre row and South Congress
+
+Local main 1717298 passed 179 tests, 1,392 pose samples and all eight browser cases after the roofline merge. The preview matched the tested files. No identities or paths were flagged across 1,994 reachable Git objects and 687 review files. The local register includes 4,064 searchable USGS coverage records and passed offline checks at widths 320, 390 and 1,280.
+
+The next change separates the overhead City polygon from the walls at sidewalk height. The 2017 point cloud informed [six roof sections](docs/frontages.md). Independent checks covered 33 fixture centres, 2,344 frontage samples and 1,512 steps along the 75.6 m sidewalk. The accelerated simulation reached zero remaining for 24 hours at tick 368,129 with 528 eliminations. The access list still contains the same 73 building IDs. A combined synthetic controller process ended after the mouse run. Separate touch and gamepad runs use the same simulation revision.
+
+## University Avenue and West 20th
+
+Local main 8402fd9 passed 185 tests and eight browser checks after the Congress merge. The served files matched the build, the archive matched all 152 distribution files, and the sanitation scans found no personal path or credential matches across 2,030 reachable objects and 724 review files.
+
+The [two campus sites](docs/south-campus.md) replace an obsolete garage and the six-story extrusion across from Littlefield. QA reproduced all 5,869 paired chapel roof cells and 1,469 grade samples. It also checked 3,773 road and 3,007 sidewalk samples around the worksite, the opening between buildings and save relocation. All 73 access records stayed unchanged. A pre-existing obstacle on walk 5452 and short sight-line sampling remain open.
+
+The same input adapters ran full Chromium campaigns on the revised layout at two seconds per game hour. Mouse won at tick 366,304 with 528 kills, touch at 383,172 with 528 and gamepad at 480,978 with 531. Each held for 24 hours with health 100. Input switching passed. The direct simulation won at 329,442 with 528. A half-metre search around narrow openings and a full-block detour when a wall hides the goal changed only the bot. These tests skip rendering and use synthetic devices.
+
+The High and Ultra final pass now samples nearby depth for contact shading when floating point color is available. The South Congress dining room, kitchen and order counter have separate panoramic interiors and parallax. Low and Medium retain their existing lighting path. GPU time on real devices, motion quality, full-city photo agreement and release approval remain open.
+
+## Waterfront revision · December 14
+
+- The previous main build passed 190 tests and eight local browser checks. The ZIP matched the 152 build files and the privacy check covered 2,089 reachable objects. The Low and Medium stationary SwiftShader samples were 17.5 and 15.2 FPS. These are software-rendered CI samples.
+- [Site notes](docs/waterfront.md) describe the dock outlines, two grades at Congress, Waller Creek crossing, roof restoration and parking evidence. The detailed comparison now uses 398,352 pairs across 19 sites. Re-reading the eleven raw lidar files and reassembling the cached observation planes produced byte-identical 4,064-row reports. Ground and roof data use the same lake datum.
+- The game-only accelerated sweep won on tick 330,303 with 528 kills. Synthetic Chromium input campaigns finished on mouse at 366,304 ticks, touch at 376,391 and gamepad at 480,371. All ended at 100 health with zero infected and 24 clear hours. Gamepad encountered 531 infected. The other campaigns encountered 528. The tests use accelerated time and omit rendering. Physical hardware, sound and visual quality remain separate checks.
+- Independent QA found the Butler elevation jump, west entrance clipping, a ramp seam and bridge rail discontinuity. The new tests sample the bank in both directions, test six dock surfaces, load roof and boat saves, and compare the corner vertices of the rail and curb pieces. The two targeted suites passed 14 tests. Integrated CI and gallery results are recorded locally after the request for pull.
+
+## South Mall and 21st Street · December 14
+
+- Local main at fec9fe6 passed 200 tests and eight browser checks. The ZIP matched 153 files and the privacy audit covered 2,181 reachable objects and 789 local review files.
+- The [new study](docs/littlefield.md) includes a terrain cut at both detail levels, the raised bronze ensemble, reflective pool, landing walls, joined paths, a 9.336 m climb over 164 m, the courtyard, roof profiles, median and lamp positions. The revised skyline probes cover all 4,064 IDs. The raw 11-tile flight and separate cached run produced identical CSVs. The 20 selected sites have 401,974 samples, 0.31 m median absolute gap and 4.64 m at P90.
+- Seven contact, geometry and save checks passed, followed by an eighth test for 27 joined path pieces. Independent probes covered 3,129 lower-bowl samples, 5,700 outside samples, 9,204 spillway checks and 864 short sightlines through the flanking walls.
+- Accelerated command sweep at c7d2d2d reached 24 hours clear on tick 330,303. The synthetic Chromium runs also won at tick 366,304 on mouse, 376,391 on touch and 480,371 on gamepad. Kills were 528, 528 and 531 respectively. These checks use the input adapters and simulation without rendering. The final paving update changes only rendering and derived path data.
+
+## The Capitol and north extension · December 14
+
+- Local main at 958cbb9 passed 208 tests and eight browser checks. The package matched 153 files. The local checks covered 2,245 reachable Git objects and 823 review files.
+- The [Capitol survey](docs/capitol.md) now includes seven individual meshes in the wider register. All eleven raw tiles reproduced 4,064 rows. Among 429,586 paired cells at 27 selected sites, the median absolute difference is 0.29 m and P90 is 4.54 m. Capitol roof median and P90 fell from 5.60 and 11.84 m to 0.16 and 1.16 m.
+- Five new tests cover the roof profiles, approaches, sight lines and old saves. Independent probes confirmed north and south access, roof support, incompatible old placements and the prior visibility issue. The review caught a floating floor, overlapping windows, a gap at the first step and a roof opening. Dedicated checks now include the graded approach and horizontal rays across the roof.
+- Accelerated campaigns on simulation 4f57222 all reached 24 hours clear with 100 health. The command run won at tick 362,985. Synthetic Chromium campaigns won at ticks 339,525 on mouse, 383,802 on touch and 453,553 on gamepad, with 528, 528 and 531 kills. Later geometry and garden changes affect rendering only.
+- Fourteen fixed High comparisons include a 162 m walk rising 9.71 m. A thirteenth reference photograph adds the north garden to the city comparison. The historical survey is separate from final visual acceptance. Hardware timing, current construction, film review and full input testing on physical devices remain open.
+
+## Library and teaching center
+
+- Local main at 7e4bdfd passed 213 tests and eight browser checks. The package matched 153 files. Local checks covered 2,312 reachable Git objects and 861 review files.
+- Split the two roof levels within City 652349, added the bridge, Welcome Center, lower windows and plaza. The [survey](docs/library.md) records a 6.278 m fall along East 21st. Eleven raw tiles reproduced all 4,064 rows. The 28 selected sites have 468,122 paired cells, a 0.22 m median gap and a 4.30 m 90th percentile. The maximum remains 137.37 m across that set.
+- Seven regression tests cover roof levels, street clearance, retention, the six Capitol garden houses, old carts, walking and both detail levels. Independent review tested 16,438 road and sidewalk samples, verified old carts after 120 ticks and caught a missing 52 panes, the disconnected east walk and terrain clipping. All three now have regression coverage.
+- The accelerated command campaign on e361d48 won at tick 362,985. Synthetic mouse, touch and gamepad runs reached 24 clear hours at ticks 339,525, 369,511 and 453,553 respectively. All ended at full health with 528, 528 and 531 kills. The final refinement changes the distant terrain drawing only. Physical-device timing remains open.
+
+## County entrance and Wooldridge Square
+
+- Local main at 896c110 passed 220 tests and eight browser checks. Local sanitization checks covered 2,371 reachable Git objects and 897 review files. The ZIP matched all 153 files.
+- Restored the stepped wings, second-floor entrance, canopy trees, flared path and open bandstand. The [survey](docs/guadalupe.md) tracks the 6.45 m fall and 2.20 m rise across the square and the reappearance of the dome above 1010 Lavaca. Eleven USGS tiles reproduced all 4,064 records. The 29 selected sites have 475,253 paired cells with a median absolute difference of 0.21 m and P90 of 4.24 m. Maximum error remains 137.37 m.
+- Independent review checked the entry lanes, bench, handrail, lobby exits, 231 legacy cases, 1,800 path positions and 101 sill samples. The south sills now clear the lawn by 0.297 to 0.796 m. A final check found six folded triangles approaching the steps. Adjusted the turn to meet the landing and added a winding test. All seven new regressions passed.
+- On simulation revision 600639e the accelerated replay reached the win at tick 362,211. Mouse, touch and gamepad finished at 340,760, 371,076 and 467,004 ticks, respectively, with 528, 528 and 531 kills and full health. The interrupted touch run was repeated in isolation. The subsequent changes affect presentation only. Tests use synthetic browser controls. Device timing remains open.
+
+## The western side of Congress
+
+- The county release on local main at f5bb80b passed 227 tests and eight browser checks. Local audits examined 2,454 reachable objects and 935 review files. All 153 files matched the 22,417,623-byte package. Software rendering recorded 13.9 fps at Low and 6.4 at Medium with 14 and 16 draw calls. The physical device targets remain unverified.
+- Separated ten addresses on 697547 and the stone front at 620–622. Added a live clock, the open museum roof, the raised garden at 721, paving and bike markings. The [street profile](docs/seventh.md) rises 2.875 m from Sixth to Eighth. Across 31 selected sites the median absolute difference is 0.20 m, with P90 4.17 m and maximum 137.37 m in 490,763 paired cells.
+- Independent QA measured 25,080 samples on 1,672 paint triangles. All marks cleared the road by 19.3–63.3 mm. The 2,978 paving triangles avoided traffic lanes. Fixed buried grilles, old saves, narrow column visibility, the clock obstruction and four tree offsets. The 37 targeted tests include 12 new cases.
+- At ab22e21 the command replay won at tick 361,290. Accelerated synthetic browser runs won at 369,376 ticks for mouse and keyboard, 350,157 for touch and 467,004 for gamepad. Each retained full health and held zero infected for 24 hours. Subsequent changes affect the render and offline surveys.
+
+## Sixth and Congress
+
+- Local main at fe15b03 passed 239 unit tests and eight browser checks. The archive and loopback preview matched the static build. The local scans covered 2,522 reachable Git objects and 975 review files.
+- Separated the ground outline from the municipal roof record at Littlefield. Added six shops, a post clock, the hotel and sloping pergola. Across the street the survey now drives 18 levels including the crowns, roof caps and stepped arcade. Rebuilt the light maps and all 4,064 skyline probe rows.
+- Independent review found a doorway gap, skipped posts on longer sightlines, an obstructed tower angle and a tenth window row. Added checks for these profiles, both clock approaches, cross-street walks and legacy positions. Nine rows now wrap the arc. The Sixth sidewalk drops 0.693 m over 51 m.
+- At a590d02 the accelerated command sweep won at tick 361,290. The mouse and keyboard, touch and gamepad runs won at 369,376, 350,157 and 467,004 with 24 hours clear, zero infected and 100 health. These checks use synthetic controls without rendering. They do not certify device performance.
+- Open issues include the 3.8 m wall difference, roof outliers, upper service elevations, photo alignment, late construction, actual hardware budgets and the garage roof elevation. See [the site notes](docs/sixth.md).
+
+## County block and grade
+
+Local main c56428f passed 250 unit tests and all eight browser tests after restarting the interrupted browser phase. The distribution matched the local server and 1,029 review files passed the privacy scan.
+
+[Garage and county study](docs/garage.md). Both roof slopes and the south wing use measured heights. The exposed mid-wall lobby was an invention. After review, four City pavement records replaced it and the game prompt moved to a mapped approach. Actual openings and finishes remain unverified. Independent checks of the roof covered 859,188 walkable points, 1,608 sprint ticks, 408 divider attempts and 822 saved positions. The driveway change did not alter roof motion. Both raw and cached roof checks matched all 4,064 records. The separate county comparison improved from 2.46 to 2.03 m at the 90th percentile. Next is the lower Butler path and the two layers of the north spiral. Hardware performance and final visual acceptance remain open.
+
+The first east elevation review missed a band and closed the stair tower. A second review found the [2013 panorama and 2016 park photograph](docs/garage.md#san-antonio-street-from-wooldridge-square). Corrected the four horizontal bands, exposed the flights, added paired teal uprights and followed both flared aprons to their curb edges. The footage supports this older appearance only. Updated regression checks cover all four bays at eight heights at two distances.
+
+## San Antonio sightline and Pfluger crossings
+
+Local main a6ebab6 passed 255 unit and eight browser checks after the interrupted browser phase was rerun. Its 22,444,368-byte static ZIP matched all 153 build files. No project path or credential matches appeared in the audit of 2,673 reachable Git objects or 1,074 preview files. These are local checks only.
+
+[San Antonio sections](docs/garage.md#the-park-sightline-and-san-antonio-curbs) support the two restored curb trees. Nine road sections give a median width of 12.16 m. The previous pavement masked both trunks. The test build now follows the driveway edges, separates the sidewalk from the stair wall and carries soil up to each apron. The park photo still shows a different canopy.
+
+The [Pfluger study](docs/pfluger.md) separates six walkable routes, the north spiral, and the lower Butler Trail underpasses. A second raw lidar pass caught a 0.42 m reference height error on both Lamar approaches. The revised terrain keeps the detailed north bank grid on distant meshes. Independent tests found no wrong-level transitions in 13,888 movement ticks, 224 jumps, 148 midair reloads or 3,375 additional approach ticks. All 6,205 older player and cart positions passed after the dry landing, stair jump and main-span recovery fixes. All 9,524 points inside the deck edges and 15,156 interior clearance rays passed. Both bank meshes passed 25,704 coverage samples and 10,689 path samples each. The north Lamar heights agreed in both views at all 39,712 locations sampled.
+
+Exact historical appearance, current street-level evidence, a complete day and night review and real hardware timing remain open.
+
+## South First Street
+
+Local revision 4bc51bd uses separate roadway, west and east walks, both Butler underpasses, two stair approaches and two outer ramps. Twelve crossing tests passed. Independent QA loaded older saves at 19 water positions and 165 roadway positions. Occupants recovered with their craft and a 0.50 m jump kept its offset. The [measurements](docs/drake.md) distinguish surveyed grades from the estimated concrete and ironwork. Hardware and late-2026 photo checks remain open.

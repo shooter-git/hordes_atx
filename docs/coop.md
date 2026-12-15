@@ -1,0 +1,37 @@
+# Simulation and co-op
+
+The current game runs locally. No room service, networking or remote authentication ships with this build.
+
+## Local protocol
+
+`createSim(world, ids, role)` constructs a simulation from immutable map data, unique player IDs and a starting role. The first role applies to everyone at creation. Each player owns an independent inventory, pose, cooldowns, movement, damage, vehicle link, room and roof link. `runner` has the fastest sprint. `marksman` starts with long-range equipment. `clearer` starts with close-range equipment.
+
+Run one `sim.step(commands)` per 1/60 second. Each record key identifies a player. Missing keys produce neutral input. Commands contain only JSON primitives. View angles are absolute radians on foot, with yaw relative to the chassis while driving. Positive forward heads down world −Z at yaw zero. Positive right turns or strafes east. Movement axes range from −1 to +1. Aiming, firing, sprinting and braking are held states. Jump, use, cycling and direct slot selection are edges. A slot is zero-based.
+
+```ts
+const sim = await createSim(world, ['p1', 'p2'], 'runner')
+const events = sim.step({
+  p1: { forward: .7, right: .1, yaw: .32, sprint: true },
+  p2: { cycle: 1 }
+})
+const snapshot = sim.save()
+sim.load(snapshot)
+```
+
+The returned events describe transient effects. Presentation reads the simulation after the tick. It must re-resolve player IDs after a load. The simulation imports no DOM, Three.js, Web Audio or input state. Rapier shape queries are stateless. Gameplay randomization uses a snapshotted linear congruential generator. The map index, entry layout, bridge index and terrain are reconstructed from the same map and configuration.
+
+The JSON save envelope has version 1. Its state includes the tick, elapsed game hours, seconds per hour, streak, victory flag, wave schedule, random seed, entity serial, roster, infected, vehicles, pickups, gas lines and district totals. The player and vehicle records store each other's ID during occupancy. Districts use the nearest configured road anchor. Counts are recomputed after movement and combat. An arrival immediately breaks the shared streak. Nine finite incursions let a finished sweep stay clear. Local pause suspends ticks.
+
+## Exercising the boundary
+
+- Open `/?debug&players=2` and start a run. Inspect `window.atx.sim.state.players` and call `window.atx.bind('p2')`. Camera, HUD and input follow that ID. Bind back to `p1` to inspect independent inventory and pose. Up to four IDs are available in this harness.
+- `npm test` includes replay, transport, gear, shape casts, roster and clock checks. `node --import=tsx tests/sweep.mjs` runs a longer command-only route with a two-second game hour. It reads the map and live entities for navigation. It requires a living player, no remaining infected and a full day clear.
+- Snapshots from a different map revision may reference missing entries. Keep a matching map and catalog alongside saves until the next format revision adds a compatibility digest.
+
+## Server plan
+
+1. Move map loading and `Simulation` construction into a headless authority process. Assign IDs and distinct roles at join. Require a protocol version, map digest and equipment configuration digest on every join. Keep an ordered roster so simultaneous pickups and driver-seat requests resolve identically. Validate ID ownership, finite values, input rates and monotonically increasing command sequences.
+2. Accept command batches keyed by sequence and intended tick. The server runs the same fixed step, owns hits, damage, movement bounds, inventories, spawns and the campaign clock, and broadcasts snapshots at 15–20 Hz. Keep full keyframes for joins, reconnects and recovery. Delta snapshots carry changed records, removals, authoritative tick and last processed sequence per ID.
+3. Predict local locomotion, aim and presentation. On a correction, restore the authoritative baseline and replay unacknowledged commands in order. Smooth visual errors over several frames. Interpolate other bodies from buffered authoritative snapshots. Deduplicate effects with tick and event ordinal. Do not require lockstep floating-point behavior between engines.
+4. Replace local pause and save with a server vote and server-side checkpoint. Define disconnect grace periods and expiry, release seats on expiry, and support spectator or revive transitions for downed players. Global victory remains authoritative. Keep debug hooks out of competitive or hosted sessions.
+5. Exercise 2–4 clients with input loss, delayed snapshots, stale sequences, malformed commands, simultaneous interactions and reconnects. Compare server counters and saved state after reconciliation. This remains future work.

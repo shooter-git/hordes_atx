@@ -1,0 +1,87 @@
+# Credits and use
+
+## Geography
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The combined geographic database, including the derived geographic tables, is provided under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The base database is available in [world.json](public/data/world.json), served as data/world.json alongside the game. Retain attribution, the database and source generation instructions when redistributing the map. Review provision of the derivative tables before a public release.
+
+* City of Austin Watershed Protection, Austin Technology Services GIS, Transportation and Public Works, and Parks and Recreation supplied footprints, height fields, streets, sidewalks, vegetation, water, parks and trail data. See [City open data terms](https://datahub.austintexas.gov/stories/s/ranj-cccq) and the [source manifest](pipeline/sources.json).
+* [USGS TX Central B1 2017 tile 3097433c1](https://www.sciencebase.gov/catalog/item/5dcbcdc4e4b06957975ecce7), issued November 2019, provided public-domain elevations for the Capitol court, gallery and walk. The original point cloud stays outside the repository.
+* US Geological Survey 3D Elevation Program supplied the public-domain ground elevation raster. [Pipeline documentation](pipeline/README.md) explains the processing.
+* [USGS TX Central B1 2017](https://www.sciencebase.gov/catalog/item/5dcbcdc2e4b06957975eccdb), published November 2019, supplied the public-domain airborne elevations for the campus checks.
+* Travis County public maps and facility records, the University of Texas and the other credited publications in [ACCURACY.md](ACCURACY.md) and [street notes](docs/streets.md) served as references. No endorsement is implied.
+* The [campus building sheets](docs/halls.md) list the UT and Texas Historical Commission accounts used for visual reference. The additional campus trees, walkways and roof subdivisions use © OpenStreetMap contributors under ODbL.
+* Wikimedia Commons photographers and individual license links appear in the [camera register](tests/views.json) and [viewpoint notes](docs/viewpoints.md). Photographs are for visual comparison only. The game contains no downloaded street photography.
+
+## Art and sound
+
+* [Poly Haven](https://polyhaven.com/license) supplied [Asphalt 02](https://polyhaven.com/a/asphalt_02) and [Grass Path 2](https://polyhaven.com/a/grass_path_2) under CC0. Maps were compressed and mipmapped.
+* The title illustration and six fictional adult faces in the near-character texture sheet were made with OpenAI imagegen. The [original prompt](docs/artwork.md) documents the title illustration. The playable geometry, interface, effects, synthesized sounds and music were created for this project. No commercial character or motion pack is bundled.
+* Anton, Barlow Condensed and IBM Plex Mono are distributed through Fontsource under the SIL Open Font License. The generated credits file includes their authors and terms.
+
+## Software
+
+Three.js, three-mesh-bvh and the runtime [Meshoptimizer decoder](pipeline/meshopt-license.txt) use MIT licenses. Rapier 3D and the Basis Universal transcoder use Apache 2.0. The pmndrs postprocessing library uses the zlib license. See the generated credits.txt in the static build for bundled license notices. Vite, TypeScript, ESLint, tsx and Playwright support building and testing. The offline pipeline uses Python, NumPy, SciPy, rasterio, GDAL, Shapely, requests, glTF Transform and Meshoptimizer. Dependency versions are recorded in the lockfiles and [Python requirements](pipeline/requirements.txt). The project has no selected public code license yet.
+
+The [Traffic Signals and Pedestrian Signals inventory](https://catalog.data.gov/dataset/traffic-signals-and-pedestrian-signals) is provided by the City of Austin, Transportation and Public Works. The project uses approximate point locations from the December 2026 snapshot. The illustrated hardware and crossings are original. See [source metadata](pipeline/sources.json).
+
+### Additional tower references
+
+Westgate Tower uses published dimensions and design descriptions from [CVU](https://www.skyscrapercenter.com/building/wd/10786), [Westgate Tower](https://www.westgatetower.org/history), [City of Austin](https://services.austintexas.gov/edims/document.cfm?id=392781#page=101) and the [Society of Architectural Historians](https://sah-archipedia.org/buildings/TX-01-AU5). Union on 24th uses [SkyscraperPage](https://skyscraperpage.com/b120190/austin/union-on-24th), the [state project registration](https://www.tdlr.texas.gov/TABS/Projects/TABS2021018769), [Perkins&Will](https://perkinswill.com/project/union-on-24th/), [Datum Engineers](https://www.datumengineers.com/our-work/union-24th.html) and the [exterior fabricator case study](https://www.alucobondusa.com/blog/a-prefabrication-and-material-masterclass/). All artwork was generated locally from geometric descriptions. Reference photography and third-party models are excluded from the game.
+
+## Civic gardens and Congress Avenue
+
+[Route and site references](docs/avenue.md) list the City outlines, USGS terrain, © OpenStreetMap contributors under [ODbL 1.0](https://www.openstreetmap.org/copyright), and visual references for the Texas theaters, historic courthouse, pizza storefronts and UT South Mall. The new garden paths and basin data are derived from the pinned OSM north extract. Commercial names identify locations for research. All modeled lettering and figures were drawn for this project. No external reference photograph is bundled in the game.
+
+The [State Preservation Board](https://tspb.texas.gov/prop/tc/tc-architecture/index.html) and the [Texas Capitol Complex Guide](https://ftp.txdot.gov/pub/txdot-info/library/pubs/travel/capitol-complex.pdf) informed the north terrace and open-air rotunda. [Site notes](docs/avenue.md) identify the individual OpenStreetMap and City records used. No photographs were incorporated into these models.
+
+### Main Building and Mall
+
+The [UT building sheet](docs/university.md) lists the eight mapped components and walks by © OpenStreetMap contributors under ODbL, City of Austin 2023 building geometry, university restoration reporting, Austin History Center description and the 2012 photograph by Guðsþegn (Wikimedia Commons, CC BY-SA 3.0). The photograph is confined to the credited local review. The game artwork, covering and banners are original.
+
+The State Preservation Board’s [Trail of Trees](https://tspb.texas.gov/plan/brochures/doc/out_of_print/trees_brochure/trees_brochure.pdf) and [grounds monument descriptions](https://tspb.texas.gov/PROP/tcg/tcg-monuments/index.html) informed the Great Walk and the four south memorial groups. No published artwork is included. The [site notes](docs/avenue.md#capitol-square-and-the-great-walk) distinguish OSM and City positions from inferred USGS canopy peaks.
+
+The [county exterior reference](https://www.tcsheriff.org/inmate-jail-info/jail-info/facilities) informed the green curved roofs at the western end of the county complex. The City of Austin and USGS supplied the measured elevations. The [Travis County archive](https://traviscountyhistory.org/the-courthouse/) informed the historic courthouse treatment. These photographs are reference only.
+
+The additional [roof and ground survey](docs/setbacks.md) uses USGS 3DEP TX Central B1 2017, distributed through the National Map, and City of Austin exterior rings. The complete file list, National Map identifiers and SHA-256 values are in [the source manifest](pipeline/sources.json). Map data also includes © OpenStreetMap contributors under ODbL 1.0. The building studies link the architect, university, owner, municipal and construction project references used for visual interpretation. No images from these additional references ship in the game.
+
+[Congress references](docs/frontages.md) include City of Austin historic preservation reports, the Austin Theatre Alliance restoration journal, venue and restaurant pages and corridor guides. These informed the design only. The game uses original generic signs and original decorative art. The same USGS survey, City footprint, OpenStreetMap and font credits apply.
+
+### University Avenue and West 20th
+
+The [research notes](docs/south-campus.md) identify the McCombs School of Business, UT System, Perkins&Will, the University Catholic Center and Michael Barera as visual references. The models use original geometry, the City footprints and the USGS flight credited above. No reference photographs are included in the game.
+
+The City of Austin Watershed Protection Department supplied [2023 impervious cover](https://maps.austintexas.gov/arcgis/rest/services/Shared/PlanimetricsSurvey_1/MapServer/1) for the pavement mask, dock perimeters and parking layouts. Additional trail alignments and forest boundaries are © OpenStreetMap contributors under [ODbL 1.0](https://www.openstreetmap.org/copyright). [Waterfront references](docs/waterfront.md) describe the architectural and park evidence. Reference photographs remain separate from game textures.
+
+## Littlefield and University Christian Church
+
+[South Mall source notes](docs/littlefield.md) credit the University of Texas at Austin, the Retired Faculty-Staff Association, Smithsonian American Art Museum and University Christian Church for reference material. Geometry is original. OSM contributors supplied path, lawn, pool, crossing and shelter positions under ODbL. City of Austin building data and USGS historical lidar inform footprints, heights and slopes. No Google imagery, photograph or third-party texture was incorporated into this study.
+
+## State Capitol and north garden
+
+[Texas Capitol Building – North](https://commons.wikimedia.org/wiki/File:Texas_Capitol_Building_-_North.jpg) by Clairissa Simmons, 2015, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), resized and stripped of metadata for the local review page. [Research notes](docs/capitol.md) credit the Texas State Preservation Board, National Park Service and Portal to Texas History. Additional input comes from the City of Austin, USGS 3DEP and © OpenStreetMap contributors, ODbL. All modeled detail is original. The photograph is excluded from the game.
+
+## Speedway comparison
+
+[Michael Barera, University of Texas at Austin, August 2019, Perry–Castañeda Library](https://commons.wikimedia.org/wiki/File:University_of_Texas_at_Austin_August_2019_26_%28Perry%E2%80%93Casta%C3%B1eda_Library%29.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The local comparison copy was resized and stripped of metadata and retains this license. The game uses original geometry. See the [block notes](docs/library.md) for the University, City, USGS and © OpenStreetMap contributors (ODbL) records.
+
+## The Guadalupe Street comparison
+
+[Larry D. Moore, Travis courthouse, 2011](https://commons.wikimedia.org/wiki/File:Travis_courthouse_2011.jpg), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Spawnzilla, Wooldridge Park, 2016](https://commons.wikimedia.org/wiki/File:Wooldridge_Park_20160904164457.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The resized local comparison copies omit metadata and retain their respective licenses. The [site study](docs/guadalupe.md) lists Travis County history, City of Austin park records, USGS elevation data and positions from © OpenStreetMap contributors under ODbL.
+
+## Walter Tips Building comparison
+
+[The Walter Tips Company Building, Austin, Texas, 2022](https://commons.wikimedia.org/wiki/File:The_Walter_Tips_Company_Building_Austin_Texas_2022.jpg), © 2022 Larry D. Moore, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The reduced copy retains its license and omits metadata. It appears only in the local reference gallery. The [site record](docs/seventh.md) lists City, Texas Historical Commission, USGS and architectural references. Map positions include © OpenStreetMap contributors under ODbL.
+
+## Comparison photographs at Sixth and Congress
+
+LoneStarMike photographed [One American Center in July 2010](https://commons.wikimedia.org/wiki/File:OnemericanCenter-Jul2010-a.JPG), [the tower at dusk in January 2009](https://commons.wikimedia.org/wiki/File:OneAmericanCenter-Jan2009.JPG), [Littlefield on Congress in 2007](https://commons.wikimedia.org/wiki/File:LittlefieldBldg-2007-a.JPG) and [its Sixth Street side in 2010](https://commons.wikimedia.org/wiki/File:LittlefieldBldg-2010-08-c.JPG). The photographs and reduced comparison copies use [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
+
+Sk5893 photographed [the hotel on Seventh in 2019](https://commons.wikimedia.org/wiki/File:Aloft_Element_Austin.jpg). The photograph and reduced comparison copy use [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The separate reference sheets use resized JPEGs with metadata removed. These files stay outside the game and Git. City documents and architects' illustrations listed in [the survey](docs/sixth.md) were consulted for reference only.
+
+The [garage and county study](docs/garage.md) uses Austin sidewalk inventory records and the 2023 Watershed Protection Department impervious cover survey, USGS 3DEP and Travis County facility records. OpenStreetMap contributors supplied adjoining building divisions under ODbL. The game uses its own materials and markings.
+
+The local San Antonio comparison includes a cropped detail of [Wooldridge Park 20160904164131.jpg](https://commons.wikimedia.org/wiki/File:Wooldridge_Park_20160904164131.jpg) by Spawnzilla, 4 September 2016. The crop at (3530, 1180) is 1500 × 700 pixels and was re-encoded without metadata. The photo and derivative use [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Original SHA-256 `5345e4547479c3442b596fc4c982e7879a18582d79beceee1ec721df35e6466f`. The [City presentation on Wooldridge Square, page 6](https://services.austintexas.gov/edims/document.cfm?id=190065#page=6) is a visual reference only. Neither image is a game texture.
+
+The [Pfluger study](docs/pfluger.md) records the City survey, USGS 3DEP and © OpenStreetMap contributors under ODbL. The local comparison includes a resized, re-encoded copy of [Ramp, Pfluger Pedestrian Bridge, Austin, Texas, 2023](https://commons.wikimedia.org/wiki/File:Ramp_Pfluger_Pedestrian_Bridge_Austin_Texas_2023.jpg) by Larry D. Moore, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), with metadata removed. Other linked photographs informed visual review only. The game contains no pixels from those photographs.
+
+[South First survey and sources](docs/drake.md) include City of Austin, USGS 3DEP and © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. [1st Street Bridge Austin](https://commons.wikimedia.org/wiki/File:1st_Street_Bridge_Austin.JPG) by Fredlyfish4, 7 March 2016, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The local review copy was resized, re-encoded and stripped of metadata and retains that license. The game contains no pixels from this photo.

@@ -1,0 +1,115 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { PerspectiveCamera, Vector3 } from 'three'
+import { CameraFocus } from '../src/focus'
+import type { Player } from '../src/sim'
+
+const player = (name: string) =>
+  ({ id: 'viewer', hp: 100, slot: 0, gear: [{ name }], reload: 0, aim: true }) as Player
+
+for (const [name, zoom] of [
+  ['Rifle', 2],
+  ['Scoped rifle', 5],
+] as const) {
+  test(name + ' camera zooms the live scene and returns to its original projection', () => {
+    for (const aspect of [16 / 9, 9 / 16, 1])
+      for (const fps of [10, 24, 60, 144]) {
+        const c = new PerspectiveCamera(70, aspect, 0.045, 5900)
+        const view = new CameraFocus(),
+          p = player(name)
+        const projected = () => new Vector3(0.6, 1, -25).project(c)
+        const base = projected()
+        for (const aiming of [true, false]) {
+          p.aim = aiming
+          for (let i = 0; i < Math.ceil(0.32 * fps); i++) {
+            const previous = view.scale
+            view.update(p, 1 / fps)
+            assert.ok(aiming ? view.scale >= previous : view.scale <= previous)
+            c.fov = view.fov
+            c.updateProjectionMatrix()
+            const v = projected()
+            assert.ok(Math.abs(v.x / base.x - view.scale) < 1e-6)
+            assert.ok(Math.abs(v.y / base.y - view.scale) < 1e-6)
+            assert.ok(Math.abs(v.z - base.z) < 1e-6)
+          }
+          assert.equal(view.concealed, aiming)
+          assert.equal(view.scale, aiming ? zoom : 1)
+          assert.equal(view.opacity, Number(aiming))
+        }
+      }
+  })
+}
+
+test('camera focus can reverse smoothly and cannot leak to a different player, seat or item', () => {
+  const view = new CameraFocus(),
+    p = player('Scoped rifle')
+  view.update(p, 0.12)
+  const mid = view.scale
+  assert.ok(mid > 1 && mid < 5)
+  p.aim = false
+  view.update(p, 0)
+  assert.equal(view.scale, mid)
+  view.update(p, 0.04)
+  assert.ok(view.scale < mid && view.scale > 1)
+  p.aim = true
+  view.update(p, 0.4)
+  assert.equal(view.scale, 5)
+  p.reload = 0.7
+  view.update(p, 0.2)
+  assert.equal(view.scale, 1)
+  p.reload = 0
+  view.update(p, 0.4)
+  p.gear[0].name = 'Pistol'
+  view.update(p, 0)
+  assert.equal(view.opacity, 0)
+  assert.equal(view.fov, 70)
+  view.update(p, 0.4)
+  assert.ok(Math.abs(view.fov - 48) < 0.0001)
+  p.gear[0].name = 'Rifle'
+  view.update(p, 0.3)
+  assert.equal(view.scale, 2)
+  p.vehicle = 'car'
+  view.update(p, 0)
+  assert.equal(view.scale, 1)
+  p.vehicle = ''
+  view.update(p, 0.3)
+  assert.equal(view.scale, 2)
+  view.update({ ...p, id: 'two', aim: false }, 0)
+  assert.equal(view.scale, 1)
+  assert.equal(view.opacity, 0)
+})
+
+test('magnification steps clamp at the ends, cycle on touch and default again after release', () => {
+  for (const [name, levels] of [
+    ['Rifle', [1.5, 2, 3]],
+    ['Scoped rifle', [3, 5, 7]],
+  ] as const) {
+    const p = player(name)
+    const view = new CameraFocus()
+    view.update(p, 1)
+    for (const [step, expected] of [
+      [1, 2],
+      [1, 2],
+      [-1, 1],
+      [-1, 0],
+      [-1, 0],
+      ['cycle', 1],
+      ['cycle', 2],
+      ['cycle', 0],
+    ] as const) {
+      const old = view.scale
+      view.update(p, 0, step)
+      assert.equal(view.scale, old)
+      view.update(p, 0.15)
+      assert.equal(view.scale, levels[expected])
+      assert.equal(view.opacity, 1)
+      assert.ok(view.adjustable)
+    }
+    p.aim = false
+    view.update(p, 0.2)
+    assert.equal(view.adjustable, false)
+    p.aim = true
+    view.update(p, 0.31)
+    assert.equal(view.scale, levels[1])
+  }
+})

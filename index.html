@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#080e0e" />
+    <title>Hordes ATX</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'%3E%3Cpath fill='%23ff5c28' d='M2 2h45v45H2z'/%3E%3Cpath d='M10 7v35h10V28h9v14h10V7H29v13h-9V7z'/%3E%3C/svg%3E"
+    />
+    <link rel="preload" as="image" href="/dusk.png" />
+  </head>
+  <body>
+    <canvas id="world"></canvas>
+    <div id="hud" hidden>
+      <div id="scope" hidden>
+        <div class="lens" aria-hidden="true">
+          <svg class="focus-ring" viewBox="-100 -100 200 200" fill="none">
+            <circle r="97" stroke="#d8faff" opacity=".18" stroke-width=".5" stroke-dasharray="36 116.37" transform="rotate(-51)"/>
+            <circle r="94" stroke="#101719" opacity=".7" stroke-width=".4"/>
+            <path class="focus-lines" d="M-100 0h92M8 0h92M0 -100v92M0 8v92" stroke="#131616" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
+            <path d="M-100 0h52M48 0h52M0 48v52" stroke="#101415" stroke-width="1.25"/>
+          </svg>
+          <svg class="focus-point" viewBox="-24 -24 48 48" fill="none">
+            <path class="focus-arc" d="M-13 -7A15 15 0 0 1 13 -7M-13 7A15 15 0 0 0 13 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <circle r="3.5" fill="#171615"/>
+            <circle r="2.25" fill="#ff5628"/>
+            <circle r="1" fill="#fff8dd"/>
+          </svg>
+          <span id="power"></span>
+        </div>
+      </div>
+      <div id="top"></div>
+      <div id="bearing"></div>
+      <div id="heading"></div>
+      <div id="health"></div>
+      <div id="ammo"></div>
+      <div id="cross"></div>
+      <div id="hit"></div>
+      <div id="blood"></div>
+      <div id="prompt"></div>
+      <div id="notice"></div>
+      <div id="markers"></div>
+      <div id="touch"></div>
+    </div>
+    <section id="home">
+      <div id="ashes"></div>
+      <div class="tools">
+        <button id="sound" title="Sound" aria-label="Toggle sound"></button
+        ><button id="full" title="Fullscreen" aria-label="Toggle fullscreen"></button>
+      </div>
+      <div id="main">
+        <header>
+          <div class="eyebrow"><span>★</span> Austin, Texas <i></i> 2026</div>
+          <h1>HORDES<span>ATX</span></h1>
+          <p>Clear downtown. Hold it for 24 hours.</p>
+        </header>
+        <nav id="menu"></nav>
+      </div>
+      <footer><span id="hints"></span><span id="version">ATX &nbsp; // &nbsp; V.0.1.0</span></footer>
+    </section>
+    <section id="overlay" hidden><article id="panel"></article></section>
+    <div id="toast" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
