@@ -48,6 +48,8 @@ Launch the new icon while online. Wait for **Offline ready** on the main menu be
 
 **Save before you leave.** Choose **Pause → Save game**, then **Continue** on your next visit. There’s one local save slot. Saving replaces it. Use the same browser or installed app each time. Clearing site storage deletes your progress.
 
+**Connection dropped during launch?** The game tries once more when you’re online. If you see **Try again**, tap it after reconnecting. Your saved game stays in place.
+
 ## Explore Austin
 
 | ![Aerial game view looking west over Lady Bird Lake](docs/play/high.jpg) | ![Downtown at dusk from the south end of Congress Avenue Bridge](docs/play/lake.jpg) |

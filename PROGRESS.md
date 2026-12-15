@@ -5,6 +5,12 @@ Public development starts with the verified South First build. The earlier commi
 
 The initial development snapshot passed 282 Node tests, eight local Chromium cases, lint, type checking, transfer and privacy checks. Accelerated command, keyboard and mouse, touch and gamepad runs held the city clear for 24 game hours. The device and current-city accuracy goals are still open.
 
+## Startup recovery, version 0.2.1
+
+The public site returned valid files and the installed copy reopened offline. During separate cold launches Chromium reported a network change while fetching a lighting map and the renderer module. The game now offers one automatic startup retry, waits for a connection when offline and provides a manual retry after repeated failures. A successful scene load clears the retry flag. WebGL setup failures get a graphics hint instead of an automatic retry.
+
+The 0.2.0 automated campaigns started with 486 infected. Mouse and touch each cleared 528 and gamepad cleared 531 including reinforcements. Each finished with zero remaining and 24 continuous game hours clear. The hosted verification workflow passed on main.
+
 ## Home Screen and memory, version 0.2.0
 
 - The [player guide](README.md) now links directly to the game. The main menu shows the package version and offers installation on phones. Installed launches request a verified offline copy after the starting scene loads. Current sessions stay on their active release while an update downloads.

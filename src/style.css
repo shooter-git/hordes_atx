@@ -1325,3 +1325,5 @@ footer {
   #home:has(#load) nav {margin-top:2vh}
   #home nav button {min-height:clamp(40px,12.2vh,44px)}
 }
+#reconnect::backdrop {background:#050909dc;backdrop-filter:blur(5px)}
+#try-again:focus-visible {outline:2px solid #eeeade;outline-offset:3px}

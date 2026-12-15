@@ -14,6 +14,10 @@ The playable build is published from the public repository on GitHub Pages. New 
 
 The [progress log](PROGRESS.md) records measured results. The [polish ledger](POLISH.md) lists observations requiring recheck. A passing headless suite does not supersede those release gates. The map register separates measured geometry, inferred features and unconfirmed details.
 
+## Connection recovery 0.2.1
+
+Test dropped startup scripts and lighting maps, retained local saves and the retry limit. Recheck the published version, desktop controls and standalone caching after deployment.
+
 ## Mobile release 0.2.0
 
 Verify the [player guide](README.md), browser install prompt, Apple Home Screen instructions and project-relative icons on the Pages site. Exercise cold and offline launch with a clean profile. Keep the physical phone, integrated graphics and full city review gates open. Camera inspections and browser emulation cover only part of the release criteria.
