@@ -1,3 +1,5 @@
+import { ninthPlates, ninthWest } from '../src/ninthWest.ts'
+import { offices, bakery, tenthPlates } from '../src/tenthPlan.ts'
 // Use the same party walls, surveyed roof levels and tree offsets as the
 // street model. The light and reflection generators sample these in Python.
 import { readFileSync } from 'node:fs'
@@ -77,5 +79,7 @@ surfaces[651841].push(
   [bounds(13.92, 29.76, 0.29, 47.68), 30.34, 71.87],
   [bounds(14.23, 25.75, 27.88, 42.6), 71.87, 77.08]
 )
+surfaces[ninthWest] = ninthPlates(building(ninthWest))
+for (const id of [offices, bakery]) surfaces[id] = tenthPlates(building(id))
 const trees = world.trees.flatMap((p) => (treeByShop(p) === p ? [] : [[p, treeByShop(p)]]))
 process.stdout.write(JSON.stringify({ surfaces, trees, west: westWall(street) }))

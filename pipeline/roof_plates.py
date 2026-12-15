@@ -62,7 +62,7 @@ def surfaces(building, ground):
         tall = key in ("590681", "676189")
         yield lot, ground, 43.8 if tall else 41.32
         yield lot.buffer(-2), 43.8 if tall else 41.32, 45.67 if tall else 42.31
-    elif key in ("697547", "633923", "651841"):
+    elif key in ("697547", "633923", "651841", "734453", "593966", "548575"):
         for points, base, top in avenue()["surfaces"][key]:
             yield Polygon(points), ground if base is None else base, top
     elif key == "568150":
