@@ -5,6 +5,12 @@ Public development starts with the verified South First build. The earlier commi
 
 The initial development snapshot passed 282 Node tests, eight local Chromium cases, lint, type checking, transfer and privacy checks. Accelerated command, keyboard and mouse, touch and gamepad runs held the city clear for 24 game hours. The device and current-city accuracy goals are still open.
 
+## Mobile and river crossings
+
+The public build loaded from the Pages subdirectory in Chromium on desktop and in phone emulation. The first hosted Low frame check missed its 450 ms limit. The follow-up changes initialize frame averaging with real samples and react sooner to sustained slow frames. The time limit stays unchanged.
+
+The [bridge inventory](docs/river-bridges.md) matched all three state and federal records. Independent testing covered 24 extended trips including upper and lower routes. Local checks passed 296 Node tests, stair contact, doorway routes, lint and type checking. Hardware acceptance is pending.
+
 ## Current checkpoints
 1. The approved open-data extraction yielded 4,064 building rings, 10 m elevation samples and vector roads, water, trails and vegetation. The offline export produced 442 compressed GLBs across 236 cells. Runtime generates Three.js geometry from the local geographic database.
 2. The game uses fixed 60 Hz simulation and JSON command streams. New runs start at 10 AM and advance at twice real time per the revised preference. The original 120-second hour remains available.

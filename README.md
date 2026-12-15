@@ -22,13 +22,13 @@ The Pages site serves the static game from the latest successful deployment of `
 
 ## Run locally
 
-Use Node 22, npm and a browser with WebGL 2. Install Git LFS before checking out the project elsewhere. Run `git lfs pull` if artwork or textures are still pointer files in a checkout with a configured LFS source. This local repository has no remote.
+Use Node 22, npm and a browser with WebGL 2. Install Git LFS before checking out the project elsewhere. Run `git lfs pull` if artwork or textures are still pointer files in a checkout with a configured LFS source.
 
 ```sh
 npm install && npm run dev
 ```
 
-Open the loopback URL Vite prints. Select a role and choose **New game**. The game needs a click or keypress for sound and mouse capture. Use the same browser, host and port to see previous saves. On touch devices turn the phone sideways for more room.
+Open the loopback URL Vite prints. Select a role and choose **New game**. The game needs a click or keypress for sound and mouse capture. Use the same browser, host and port to see previous saves. On a phone, tap **New game**, drag the left stick to move and swipe the open area to look. Rotate for a wider view. Tap **Ⅱ** to pause and save. When driving, push the stick forward or back to accelerate or reverse, steer sideways and tap **Exit** to get out.
 
 To produce the static site, run `npm run build`, then `npm run preview` to test it locally. Serve the **contents** of `dist/` over HTTP or HTTPS with WebAssembly support. Asset paths are relative. Do not open index.html directly as a file. Install copies the Basis transcoder and generates third-party notices. The map, fonts, textures and scripts are local.
 
@@ -76,6 +76,8 @@ npm run review:city
 The local CI script runs lint, type checks, simulation and geometry tests, production build, transfer budget and Chromium smoke tests, including a Low frame-time guard. The browser tests use SwiftShader. The stationary timing probe steps the game six ticks per animation frame, samples 45 real frame intervals and checks that the simulation stays active for all 270 ticks. Set PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH if needed. The campaign bot sends commands with a two-second game hour. It can inspect the world for routing. The browser suite separately tests all three control schemes on staged final encounters. Use the [co-op notes](docs/coop.md) to inspect two local IDs.
 
 The browser campaigns exercise the input module and simulation from a fresh game to victory. Add `mouse`, `gamepad`, `touch` or `mixed` to run one case. These are synthetic controls, with no GPU rendering in the long runs. The mixed case checks switching devices and disconnects. [QA results](POLISH.md) give the limitations and tick counts.
+
+The stationary browser benchmark submits eight warmup frames, waits for a single pixel readback, and records that wait separately as `warmupDrainMs`. It then times 45 uninterrupted frames. The Low software renderer check retains its 450 ms p90 ceiling. These checks detect regressions. Measure play speed and startup on actual devices separately.
 
 The traversal check loads a production preview on loopback and records 36 samples of a short street sprint and walk. The summary omits six warmup samples. It fails if gameplay stops or the character travels less than ten meters. The fixed animation clock controls the simulated workload. Frame times use the real browser clock. `ATX_CPU_RATE=2` requests CPU throttling. `ATX_NATIVE=1` removes forced software rendering. Verify the reported renderer before drawing hardware conclusions. The JavaScript heap samples exclude native and graphics memory.
 

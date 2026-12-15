@@ -1,4 +1,4 @@
-import { deckJoint } from '../src/deckJoint'
+import { riverAt, riverFor, riverLocal } from '../src/riverPlan'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -86,16 +86,17 @@ test('walk the Waller Creek bridge from both approaches without losing the lower
 test('Congress deck width is shared across the two directions and the lake remains open below', () => {
   const roads = view.roads.filter(congressDeck)
   assert.equal(roads.length, 2)
-  for (const { w, p } of roads) {
-    assert.equal(w, 24.55)
-    const [[x, z], [a, b]] = p,
-      l = Math.hypot(a - x, b - z)
-    for (const sign of [-1, 1]) {
-      const X = (x + a) / 2 + (sign * 11.95 * (b - z)) / l,
-        Z = (z + b) / 2 - (sign * 11.95 * (a - x)) / l
-      assert.equal(city.ground(X, Z), 13.1)
-      assert.ok(city.water(X, Z))
-      assert.equal(city.wet(X, Z), false)
+  for (const road of roads) {
+    const plan = riverFor(road)!
+    assert.equal(plan.id, 'congress')
+    assert.ok(Math.abs(road.w - plan.width) < 0.02)
+    const { s: a } = riverLocal(plan, ...road.p[0]),
+      { s: b } = riverLocal(plan, ...road.p[1])
+    for (const side of [-1, 1]) {
+      const { x, z, y } = riverAt(plan, (a + b) / 2, side * (plan.width / 2 - 0.38))
+      assert.ok(Math.abs(city.ground(x, z) - y) < 0.04)
+      assert.ok(city.water(x, z))
+      assert.equal(city.wet(x, z), false)
     }
   }
 })
@@ -135,7 +136,9 @@ test('the Butler trail stays on the low bank under the Congress deck', () => {
       y = h
     }
   }
-  assert.equal(city.ground(-534.319, 1550.289, 13), 13.1)
+  const plan = riverFor(world.roads.find(congressDeck)!)!
+  const { s, d } = riverLocal(plan, -534.319, 1550.289)
+  assert.ok(Math.abs(city.ground(-534.319, 1550.289, 13) - plan.grade(s, d)) < 0.02)
 })
 
 test('both parking lots retain usable drive aisles and separate the new cars from entries', async () => {
@@ -168,39 +171,19 @@ test('the apron fills only the dry bank between the lake ring and survey landing
   assert.equal(levels(-245, 1611).length, 0)
 })
 
-test('Congress rail, curb and lane divider meet at every bend including the reversed center joint', () => {
-  const [a, b] = view.roads.filter(congressDeck)
-  const halves = [a, b].map((r) => r.p.slice(1).map((_, i) => deckJoint([a, b], r, i + 1)))
-  const check = (
-    first: ReturnType<typeof deckJoint>,
-    second: ReturnType<typeof deckJoint>,
-    shared: boolean
-  ) => {
-    for (const d of [-12.275, -9.2, -6.96, 6.96, 9.2, 12.275]) {
-      const line = first.point(!shared, d, 1.22)
-      const next = second.point(false, shared ? -d : d, 1.22)
-      assert.ok(Math.hypot(line[0] - next[0], line[2] - next[2]) < 0.0001)
-      const left = new Batch(),
-        right = new Batch()
-      first.beam(left, 0xffffff, d, 1.22, 0.127, 0.096)
-      second.beam(right, 0xffffff, shared ? -d : d, 1.22, 0.127, 0.096)
-      let count = 0
-      for (let j = 0; j < left.pos.length; j += 3) {
-        const p = left.pos.slice(j, j + 3)
-        if (Math.hypot(p[0] - line[0], p[2] - line[2]) > 0.12) continue
-        count++
-        assert.ok(
-          right.pos.some(
-            (x, k) =>
-              k % 3 === 0 &&
-              Math.hypot(p[0] - x, p[1] - right.pos[k + 1], p[2] - right.pos[k + 2]) < 0.0001
-          )
-        )
-      }
-      assert.equal(count, 12)
-    }
+test('the reversed City centerline joint preserves both walks and the road crown', () => {
+  const [a, b] = world.roads.filter(congressDeck)
+  const p = riverFor(a)!
+  assert.deepEqual(a.p[0], b.p[0])
+  const { s } = riverLocal(p, ...a.p[0])
+  assert.ok(riverLocal(p, ...a.p[1]).s > s && riverLocal(p, ...b.p[1]).s < s)
+  const walk = (p.half + p.width / 2) / 2
+  for (const d of [-walk, -p.half * 0.75, 0, p.half * 0.75, walk]) {
+    const left = riverAt(p, s - 0.05, d),
+      right = riverAt(p, s + 0.05, d)
+    const from = city.ground(left.x, left.z),
+      to = city.ground(right.x, right.z, from)
+    assert.ok(Math.abs(from - left.y) < 0.02 && Math.abs(to - right.y) < 0.02)
+    assert.ok(Math.abs(from - to) < 0.015, [d, from, to].join())
   }
-  check(halves[0][0], halves[1][0], true)
-  for (const half of halves) for (let i = 1; i < half.length; i++) check(half[i - 1], half[i], false)
-  assert.notEqual(halves[0][0].skipFirst, halves[1][0].skipFirst)
 })

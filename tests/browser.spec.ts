@@ -150,6 +150,59 @@ test('deploy, route input and HUD by ID, inspect map, save and restore', async (
 
 test.describe('touch', () => {
   test.use({viewport: {width: 844, height: 390}, hasTouch: true, isMobile: true})
+  test('phone layout, two-thumb input, rotation and map navigation', async ({page}, info) => {
+    await page.goto('/?debug=1')
+    await page.locator('#play').tap()
+    await expect(page.locator('#stick')).toBeVisible({timeout: 90_000})
+    const session = await page.context().newCDPSession(page)
+    const initial = await page.evaluate(() => {
+      // Keep this layout test in play even on a slow software renderer.
+      atx.sim.state.zombies = []
+      atx.sim.state.infiltration = false
+      const {players} = atx.sim.state
+      return {yaw: players.p1.yaw, z: players.p1.z}
+    })
+    const stick = await page.locator('#stick').boundingBox()
+    if (!stick) throw Error('Stick missing')
+    const thumb = {x:stick.x + stick.width/2, y:stick.y + 15, id:1}
+    await session.send('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:[thumb]})
+    await session.send('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:[thumb,{x:445,y:190,id:2}]})
+    await session.send('Input.dispatchTouchEvent', {type:'touchMove',touchPoints:[thumb,{x:505,y:185,id:2}]})
+    await page.waitForFunction(({yaw,z}) => {
+      const p = atx.sim.state.players.p1
+      return Math.abs(p.yaw-yaw) > .1 && Math.abs(p.z-z) > .1
+    },initial)
+    await session.send('Input.dispatchTouchEvent', {type:'touchCancel',touchPoints:[]})
+    await page.locator('#touch .map').tap()
+    await expect(page.locator('.list button')).toHaveCount(21)
+    await page.locator('.list button').first().tap()
+    await expect(page.locator('#stick')).toBeVisible()
+    for (const [width,height] of [[320,568],[390,844],[768,1024],[568,320],[740,360],[844,390]]) {
+      await page.setViewportSize({width,height})
+      await frames(page,2)
+      const errors = await page.evaluate(() => {
+        const nodes = [...document.querySelectorAll<HTMLElement>('#touch button,#stick,#top,#health,#ammo,#heading')]
+          .filter(el => el.offsetWidth)
+        const bad:string[] = []
+        for (const [i,a] of nodes.entries()) {
+          const r=a.getBoundingClientRect()
+          if (r.top<0 || r.left<0 || r.bottom>innerHeight+.1 || r.right>innerWidth+.1) bad.push(a.id||a.className)
+          for (const b of nodes.slice(i+1)) {
+            const v=b.getBoundingClientRect()
+            if (r.top<v.bottom && r.bottom>v.top && r.left<v.right && r.right>v.left)
+              bad.push([a.id||a.className,b.id||b.className].join(' / '))
+          }
+        }
+        return bad
+      })
+      expect(errors, width + ' × ' + height).toEqual([])
+      if (width===390) await capture(page, info, 'portrait.png')
+    }
+    await page.locator('#touch .pause').tap()
+    await page.locator('#save').tap()
+    await page.locator('#resume').tap()
+    await expect(page.locator('#stick')).toBeVisible()
+  })
   test('deploy on phone and walk with virtual stick', async ({page}, info) => {
     await boot(page)
     await page.locator('#play').tap()
@@ -239,6 +292,14 @@ for (const quality of ['Low', 'Medium']) {
       const gl = canvas.getContext('webgl2')
       const debug = gl?.getExtension('WEBGL_debug_renderer_info')
       const renderer = debug && gl ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : 'unknown'
+      if (!gl || gl.isContextLost()) throw Error('WebGL unavailable during frame timing')
+      // RAF can get well ahead of the GPU during shader compilation. Wait
+      // for the eight submitted warmup frames before timing steady play.
+      // Read one pixel once, never inside the measured loop.
+      const submitted = performance.now()
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+      const warmupDrainMs = performance.now() - submitted
+      if (gl.isContextLost()) throw Error('Lost WebGL during warmup')
       const start = atx.stats().frames
       const initialTick = atx.sim.state.tick
       const deltas: number[] = [], calls: number[] = [], counts: number[] = []
@@ -252,7 +313,7 @@ for (const quality of ['Low', 'Medium']) {
         last = now
       }
       const sorted = deltas.slice().sort((a,b) => a-b)
-      return {renderer, dimensions: [canvas.width, canvas.height],
+      return {renderer, warmupDrainMs, dimensions: [canvas.width, canvas.height],
         draws: Math.max(...calls), triangles:Math.max(...counts), frameCount: atx.stats().frames - start,
         simulationTicks: atx.sim.state.tick - initialTick,
         p50: sorted[22], p90: sorted[40], fps: 1000 * deltas.length / deltas.reduce((a,b) => a+b),

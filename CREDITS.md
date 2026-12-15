@@ -1,5 +1,7 @@
 # Credits and use
 
+The [lake crossing source register](docs/river-bridges.md) credits TxDOT, the US Department of Transportation, City of Austin, USGS, Texas Historical Commission, Waterloo Greenway and © OpenStreetMap contributors (ODbL). Reference photographs and drawings remain with their publishers.
+
 ## Geography
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The combined geographic database, including the derived geographic tables, is provided under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The base database is available in [world.json](public/data/world.json), served as data/world.json alongside the game. Retain attribution, the database and source generation instructions when redistributing the map. Review provision of the derivative tables before a public release.

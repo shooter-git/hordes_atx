@@ -1,3 +1,4 @@
+import { riverFor } from './riverPlan'
 import type { Point, Road } from './world'
 import data from './data/landings.json'
 export const landings = data as unknown as {
@@ -11,10 +12,21 @@ export function congressDeck(r: Road) {
   return r.bridge === 13.1 && (r.name === 'S CONGRESS AVE' || r.name === 'CONGRESS AVE')
 }
 
-// Keep the City street centerline. The three survey strips give a carriageway
-// about 18.4 m wide and two walks just over 3 m each.
+// Boardwalk Trail access spurs and main route. The 8 and 14 foot
+// sections come from the City plan, pending field checks for exceptions.
+const spurs = new Set([
+  '489.8,2845.1',
+  '520.9,2953.6',
+  '503.1,2884.9',
+  '466.4,2835.5',
+  '-41.8,2546.9',
+  '-86,2565.2',
+])
+// Out-to-out measured deck width. Source routing keeps its original centerline.
 export function bridgeWidth(r: Road) {
-  return congressDeck(r) ? 24.55 : r.w
+  if (r.name === 'Boardwalk Trail' && r.bridge !== undefined)
+    return (spurs.has(String(r.p[0])) ? 8 : 14) * 0.3048
+  return riverFor(r)?.width ?? r.w
 }
 
 export function pierLevel(id: number, x: number, z: number) {
@@ -32,15 +44,6 @@ export const crossing = [1518521971, 1355259849, 1503654938].map((key, i) => {
   const levels = [7.87, 6.61, 6.05, 7.04]
   return { x, z, a, b, l, u, v, high: (t: number) => levels[i] + ((levels[i + 1] - levels[i]) * t) / l }
 })
-
-export function trailDeck(x: number, z: number) {
-  if (x < -84 || x > -23 || z < 1559 || z > 1577) return
-  for (const r of crossing) {
-    const t = (x - r.x) * r.u + (z - r.z) * r.v
-    const d = (x - r.x) * r.v - (z - r.z) * r.u
-    if (t >= -0.04 && t <= r.l + 0.04 && Math.abs(d) < 1.32) return r.high(t)
-  }
-}
 
 export const bankLevel = 0.28
 export const onBank = (x: number, z: number) => x >= -280 && x <= -151 && z >= 1540 && z <= 1658

@@ -72,7 +72,7 @@ function approach(paving: Batch, lines: Batch, r: Road, side: number, ground: Gr
   const north = side !== 0
   const s = north ? firstStart : firstEnd
   const p = firstAt(s),
-    w = north ? 7.4 : 11.5,
+    w = north ? 7.4 : firstRoadHalf(firstEnd),
     mid = side * w
   const [[x, z], [X, Z]] = r.p,
     len = Math.hypot(X - x, Z - z)

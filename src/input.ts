@@ -59,6 +59,8 @@ export class Input {
   private sx = 0
   private sz = 0
   private drag = -1
+  private dragX = 0
+  private dragY = 0
   private aim = false
   private vehicle = ''
   private room = ''
@@ -207,6 +209,7 @@ export class Input {
       e.preventDefault()
       if (this.active && this.canZoom) this.zoomStep = 'cycle'
     }
+    touch.querySelector?.('.pause')?.setAttribute('aria-label', 'Pause')
     touch.appendChild(step)
     const stick = $('stick')
     const move = (e: PointerEvent) => {
@@ -233,6 +236,8 @@ export class Input {
         s = el.dataset.action
       if (el === touch) {
         this.drag = e.pointerId
+        this.dragX = e.clientX
+        this.dragY = e.clientY
         touch.setPointerCapture(e.pointerId)
       }
       if (s) {
@@ -242,12 +247,27 @@ export class Input {
       }
     }
     touch.onpointermove = (e) => {
-      if (this.drag === e.pointerId) this.look(e.movementX, e.movementY, 0.005)
+      if (this.drag !== e.pointerId || !this.active) return
+      // Touch pointers can report zero movementX/Y while crossing the screen.
+      this.look(e.clientX - this.dragX, e.clientY - this.dragY, 0.005)
+      this.dragX = e.clientX
+      this.dragY = e.clientY
     }
-    touch.addEventListener('lostpointercapture', (e) => {
+    const release = (e: PointerEvent) => {
       const s = (e.target as HTMLElement).dataset.action
       if (s) this.held.delete(s)
       if (e.pointerId === this.drag) this.drag = -1
+    }
+    for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
+      touch.addEventListener(name, release)
+    window.addEventListener('orientationchange', () => {
+      this.drag = -1
+      this.sx = this.sz = 0
+      this.held.clear()
+      $('nub').style.transform = ''
+    })
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.active) this.menu('pause')
     })
     window.addEventListener(
       'touchstart',
@@ -282,6 +302,8 @@ export class Input {
       for (const action of this.held) if (!movement.has(action)) this.held.delete(action)
     } else {
       this.held.clear()
+      this.drag = -1
+      $('nub').style.transform = ''
       this.sx = this.sz = 0
     }
     this.edges = {}

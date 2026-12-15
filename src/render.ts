@@ -396,13 +396,14 @@ export class GameView {
   }
   draw(sim: Simulation, p: Player, dt: number, events: Sfx[], zoomStep: ZoomStep = 0) {
     this.elapsed += dt
-    this.avg = T.MathUtils.lerp(this.avg, dt, 0.08)
+    // Avoid interpreting the initial zero as 60 fast frames on slow devices.
+    this.avg = this.frames < 4 ? (this.avg * this.frames + dt) / (this.frames + 1) : T.MathUtils.lerp(this.avg, dt, 0.08)
     if (cfg.quality !== this.quality || cfg.adaptive !== this.adaptive) {
       this.adaptive = cfg.adaptive
       this.scale = 1
       this.resize()
     }
-    if (cfg.adaptive && this.frames % 60 === 4) {
+    if (cfg.adaptive && this.frames % (this.avg > 0.045 ? 15 : 60) === 4) {
       const next = clamp(
         this.scale + (this.avg > 0.045 ? -0.36 : this.avg > 0.023 ? -0.12 : this.avg < 0.018 ? 0.04 : 0),
         [0.64, 0.64, 0.84, 0.92][this.quality],
