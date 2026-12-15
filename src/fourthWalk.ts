@@ -39,9 +39,7 @@ export function fourthWalk(id: string, g: Batch, lights: Batch, grade: Grade) {
   ) {
     g.box(color, ...at(u, v, h), w, height, d, -angle, rx)
   }
-  const steel = 0x989c99,
-    dark = 0x2b3234,
-    ink = 0x19212a
+  const dark = 0x2b3234
   if (id === frostId) {
     // Shallow drain covers and service seams under the parking levels.
     // Avoid a bright strip at the lighting transition at either end.
@@ -131,15 +129,47 @@ export function fourthWalk(id: string, g: Batch, lights: Batch, grade: Grade) {
   const [x, y, z] = at(-53.76, 961.78, 0.59)
   g.cyl(0xa6412d, x, y, z, 0.092, 1.1, 0, 0, 10)
   g.cyl(0xdad5ba, x, y + 0.38, z, 0.094, 0.077, 0, 0, 10)
+  bicycleDocks(fourthDocks, g, lights, grade, 1, [1, 2, 5, 9, 10, 13])
+}
+
+export function bicycleDocks(
+  sites: readonly (readonly [number, number])[],
+  g: Batch,
+  lights: Batch,
+  grade: Grade,
+  side: 1 | -1,
+  occupied: number[]
+) {
+  function at(u: number, v: number, h: number): V {
+    const [x, z] = avenue(u * side, v * side)
+    return [x, grade(x, z) + h + (side < 0 ? 0.08 : 0), z]
+  }
+  function box(
+    color: number,
+    u: number,
+    v: number,
+    h: number,
+    w: number,
+    d: number,
+    height: number,
+    rx = 0
+  ) {
+    g.box(color, ...at(u, v, h), w, height, d, -angle + (side < 0 ? Math.PI : 0), rx)
+  }
+  const steel = 0x989c99,
+    dark = 0x2b3234,
+    ink = 0x19212a
   // Docking plates, brushed metal uprights, weather seals and status lights.
-  for (const [i, [u, v]] of fourthDocks.entries()) {
+  for (const [i, [U, V]] of sites.entries()) {
+    const u = U * side,
+      v = V * side
     box(dark, u, v, 0.104, 0.822, 0.67, 0.091)
     box(steel, u, v, 0.461, 0.226, 0.335, 0.67)
     box(0xc2c2bb, u, v, 0.795, 0.215, 0.314, 0.04)
     box(ink, u, v + 0.199, 0.724, 0.205, 0.124, 0.137)
     box(ink, u, v - 0.171, 0.579, 0.108, 0.017, 0.358)
     lights.box(i === 8 ? 0xc97c48 : 0x68ae96, ...at(u, v + 0.265, 0.764), 0.052, 0.016, 0.009, -angle)
-    if (![1, 2, 5, 9, 10, 13].includes(i)) continue
+    if (!occupied.includes(i)) continue
     // Step-through frame, wire wheels and a black front carrier. Build in
     // side elevation so both tyres stay in contact on the sloped roadway.
     const teal = i % 2 ? 0x29888e : 0x25848c

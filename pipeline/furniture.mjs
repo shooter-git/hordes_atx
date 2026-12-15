@@ -1,3 +1,4 @@
+import { secondSites, secondCanopy } from '../src/secondWalk.ts'
 import { thirdSites } from '../src/thirdWalk.ts'
 import { fourthSites } from '../src/fourthWalk.ts'
 // node --import tsx pipeline/furniture.mjs [--check]
@@ -109,8 +110,10 @@ for (const p of [
   [-19.5, 262.7],
 ])
   add(avenue(...p), 1)
-for (const [, u, v] of [...fifthSites, ...fourthSites, ...thirdSites]) add(avenue(u, v), 1)
+for (const [, u, v] of [...fifthSites, ...fourthSites, ...thirdSites, ...secondSites])
+  add(avenue(u, v), 1)
 add(coloradoTree, 1.1)
+for (const [x, z] of secondCanopy) add([x, z], 1.2)
 const out = { bench: [], bin: [], rack: [], lamp: [], tree: [] }
 const kinds = {
   bench: 'bench',

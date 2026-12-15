@@ -1,3 +1,4 @@
+import { secondCanopy } from '../src/secondWalk'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -59,7 +60,8 @@ test('Mapped street furniture stays on land, clear of decks, traffic and buildin
 
 test('Surveyed garden crowns and mapped trees are clear of traffic and the greenhouse', () => {
   assert.ok(group.trees.length > 800)
-  assert.equal(group.trees.filter((t) => t.length === 5).length, 17)
+  assert.equal(group.trees.filter((t) => t.length === 5).length, 17 + secondCanopy.length)
+  assert.equal(secondCanopy.length, 29)
   for (const [x, z] of group.trees)
     assert.ok(!inLane(display, x, z) && !city.blocked(x, z, 0.27) && !city.wet(x, z), [x, z].join())
   assert.ok(city.blocked(...centre(westGreenhouse.p)))

@@ -1,4 +1,4 @@
-import { avenue, eighthTree, fourthTree, thirdTree } from './avenuePlan'
+import { avenue, eighthTree, fourthTree, thirdTree, secondTree } from './avenuePlan'
 import { paving as fittedRoad } from './pavedEdges'
 import { inLane } from './clearance'
 import type { Batch, V } from './mesh'
@@ -45,6 +45,12 @@ const display = (p: Point) => junctions.find(([from]) => same(p, from))?.[1] ?? 
 export function crossStreet(r: Road) {
   if (r.p.length !== 2 || r.bridge != null || r.foot) return 0
   const start = surveyNode(r.p[0])
+  if (same(start, [-404.4, 1151.4]) && /^[WE] 2ND ST$/.test(r.name ?? '')) return 14
+  if (
+    (same(start, [-530.9, 1111.2]) && r.name === 'COLORADO ST') ||
+    (same(start, [-276.1, 1192.8]) && r.name === 'BRAZOS ST')
+  )
+    return 3
   if (same(start, [-372.8, 1049.2]) && /^[WE] 3RD ST$/.test(r.name ?? '')) return 13
   if (
     (same(start, [-496.8, 1009.1]) && r.name === 'COLORADO ST') ||
@@ -96,7 +102,7 @@ export function northStreets(w: World, source: World) {
     // Restore rejected stations seated in sidewalk openings. Apply offsets before sign, lamp and
     // furniture clearance so they all see the same tree positions.
     for (const p of source.trees)
-      if (!kept.has(p) && (eighthTree(p) || fourthTree(p) || thirdTree(p))) trees.push(p)
+      if (!kept.has(p) && (eighthTree(p) || fourthTree(p) || thirdTree(p) || secondTree(p))) trees.push(p)
     for (const p of source.trees) {
       if (kept.has(p) || p[0] < -190 || p[0] > -100 || p[1] < 215 || p[1] > 420) continue
       const u = p[0] * Math.cos(0.306) + p[1] * Math.sin(0.306)
@@ -114,7 +120,7 @@ export function northStreets(w: World, source: World) {
       const point = moved ?? sourcePoint
       if (!inLane(result, ...point)) trees.push(point)
     }
-    result.trees = trees.map((p) => eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? p)
+    result.trees = trees.map((p) => eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? p)
   }
   // Only trim walks against the changed sections. Shorten perpendicular
   // curb returns up to the first point that clears both road edges.
@@ -157,6 +163,7 @@ export function direction(r: Road) {
 // Pitch between traffic lanes. The space outside the edge stripes remains
 // unmarked, and the asphalt wear follows the same offsets as the paint.
 export function crossSection(n: number, road: Road) {
+  if (n === 14) return { lanes: 2, span: 3.08 }
   if (n === 13) return { lanes: 2, span: 2.95 }
   if (n === 12) return { lanes: 3, span: 3 }
   if (n === 3) return { lanes: 2, span: 3.2 }
@@ -216,7 +223,7 @@ export function crossPaint(
   for (let j = 0; j < steps; j++) {
     const start = first + j * step,
       end = start + step
-    if (n === 13) {
+    if (n === 13 || n === 14) {
       for (const side of [-1, 1]) {
         mark(start, side * 0.11, end, side * 0.11, 0.11, 0xd5a345)
         mark(start, side * span, end, side * span)

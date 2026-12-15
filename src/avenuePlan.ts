@@ -182,9 +182,46 @@ export function thirdTree([x, z]: Point): Point | undefined {
   if (x === -222.3 && z === 998.8) return avenue(88.47, 1018.71)
   if (x === -373.6 && z === 1022.9) return avenue(-48.21, 1088.06)
 }
+// Sidewalk wells and the reconfigured 200 block. Keep a distinction
+// between City trunk records and canopy inferred from the 2017 flight.
+export function secondTree([x, z]: Point): Point | undefined {
+  if (x === -368.8 && z === 1085.1) return avenue(-25.85, 1142.75)
+  if (x === -364.7 && z === 1073.2) return avenue(-25.77, 1131.07)
+  if (x === -361.1 && z === 1065.6) return avenue(-25.73, 1125.45)
+  if (x === -423.5 && z === 1139.6) return avenue(-61.01, 1214.47)
+  if (x === -431.7 && z === 1137.7) return avenue(-69.86, 1214.35)
+  if (x === -439.0 && z === 1134.9) return avenue(-77.37, 1214.26)
+  if (x === -449.1 && z === 1131.7) return avenue(-88.04, 1214.17)
+  if (x === -457.1 && z === 1130.0) return avenue(-95.46, 1214.11)
+  if (x === -499.0 && z === 1037.2) return avenue(-163.46, 1138.66)
+  if (x === -255.6 && z === 1102.8) return avenue(87.84, 1128.62)
+  if (x === -331.7 && z === 1070.7) return avenue(6.28, 1119.08)
+  if (x === -330.6 && z === 1081.9) return avenue(11.3, 1132)
+  if (x === -415.1 && z === 1141.8) return avenue(-51.7, 1213.36)
+  // Fit the trunk and grate south of the canopy on City deck 670378.
+  if (x === -384.8 && z === 1146.2) return avenue(-21.75, 1210.75)
+  if (x === -358.0 && z === 1061.3) return avenue(-21.74, 1119.51)
+  if (x === -385.3 && z === 1051.5) return avenue(-50.62, 1118.72)
+  if (x === -385.7 && z === 1059.8) return avenue(-48.99, 1125.94)
+  if (x === -388.2 && z === 1066.1) return avenue(-49.03, 1132.83)
+  if (x === -389.9 && z === 1072.6) return avenue(-49.1, 1139.44)
+  if (x === -394.5 && z === 1086.5) return avenue(-49.13, 1154.07)
+  if (x === -404.7 && z === 1120.0) return avenue(-49.44, 1188.75)
+  if (x === -407.2 && z === 1126.3) return avenue(-49.43, 1195.75)
+  if (x === -518.9 && z === 1098.0) return avenue(-163.95, 1203.31)
+  if (x === -517.3 && z === 1092.3) return avenue(-163.95, 1197.39)
+  if (x === -515.3 && z === 1085.8) return avenue(-163.95, 1190.59)
+  if (x === -512.1 && z === 1076.4) return avenue(-163.95, 1180.67)
+  if (x === -510.1 && z === 1070.4) return avenue(-163.95, 1174.34)
+  if (x === -508.1 && z === 1063.4) return avenue(-163.95, 1167.06)
+  if (x === -506.2 && z === 1057.2) return avenue(-163.95, 1160.58)
+  if (x === -504.2 && z === 1051.3) return avenue(-163.95, 1154.35)
+  if (x === -497.6 && z === 1032.3) return avenue(-163.51, 1134.25)
+  if (x === -496.2 && z === 1027.8) return avenue(-163.53, 1129.53)
+}
 export function treeByShop(p: Point): Point {
   const [x, z] = p
-  const planter = eighthTree(p) ?? fourthTree(p) ?? thirdTree(p)
+  const planter = eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p)
   if (planter) return planter
   if (x === -228.8 && z === 573) return [-230.47, 572.45]
   if (x === -248 && z === 614.7) return [-245.2, 615.6]
