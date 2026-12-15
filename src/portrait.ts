@@ -1,3 +1,4 @@
+import {outfit} from './garments'
 import {torsoBand} from './sleeves'
 import {complexion} from './complexion'
 import {Batch, random} from './mesh'
@@ -289,10 +290,14 @@ function hairline(m:Batch,face:number,type:number,hair:number,side:number,cap:bo
 // The centre seam and stains stay flush with the shirt during animation.
 export function garment(m:Batch,type:number,shirt:number,skin:number){
  const rng=random(194+type*69),n=32
- const jacket=type%3===0,vest=type%4===1
- const tile=jacket?4:vest?5:6
+ const {cut,tile,across}=outfit(type)
+ const jacket=cut<2
+ // Larger stains vary independently of the flecks in the fabric tile.
+ const [cx,cy,radius]=[
+  [-100,1060,61],[78,1231,87],[59,1370,66],[92,1286,75],[-72,1170,70],[55,998,44],
+  [10,1365,56],[-73,1299,52],[-96,1018,66],[-115,1074,58],[48,1153,78],[120,1222,53]
+ ][type]
  const fit=[1.09,.90,.82,1.05,.94,1.06,.88,.90,1.08,1.02,.93,.88][type]
- const side=type%2?1:-1
  const pattern=[
   [926,183,139,0,.52],[966,202,151,-8,.94],[987,182,147,0,.69],
   [1034,194,147,-5,1.03],[1093,180,140,0,.86],[1147,187,142,0,.98],
@@ -313,22 +318,41 @@ export function garment(m:Batch,type:number,shirt:number,skin:number){
    if(jacket&&a<3){
     depth+=a===1?-8:2
     y-=Math.max(0,i-10)*(3-a)*3.5
-    if(j===0){k*=.42;col=0x413b37}
+    if(j===0){k*=.87;col=0x776f63}
     else if(a===1)k*=1.28
    }
-   if(!jacket&&i>=13)k*=.53
-   if(vest&&i>1&&i<13&&(a===4||a===12||i===5)){
-    col=0xb7a868;k*=1.17
+   // Contrast yokes, bound necks and the two reflective vest panels.
+   if(!jacket&&i>=13)k*=.66
+   if(i===0||i===2||i===13)k*=.85
+   if(i===11)k*=1.07
+   if(i>=11&&i<=14&&(type===3||type===8||type===9))col=type===9?0x6c5342:0x282e34
+   if(cut===2&&i>1&&i<13&&(a===3||a===13||i===5)){
+    col=type===1?0xcab773:0xbabd9f
+    k*=1.14
    }
-   if(!jacket&&!vest&&type%3===2&&(i===9||i===10))col=0xb8b59e
-   const stain=Math.hypot((x-62*side)/79,(h-1295)/115)
-   if(i<=12&&stain+rng()*.62<(a<8?1.06:.72)){
-    col=rng()>.4?0x582923:0x44312b
-    k*=.72+rng()*.39
-   }
+   if(type===8&&i===9)col=0xaeafa1
+   if(type===11&&i>6&&a>=4&&a<=12)col=0x463d33
+   if(type===6&&a>=4&&a<=12)k*=.73
+   if((type===7||type===10)&&i>11&&a<4)k*=.72
    if(i<=3&&rng()>.76)k*=.66
-   const u=atlasU(tile,.5+Math.sin(t)*.48),v=atlasV(tile,(h-920)/578)
+   // Fold front and back over the shoulder instead of mirroring a
+   // second zipper and the chest stain onto the back. Collapse UVs at
+   // the two hidden side seams to keep the original watertight rings.
+   const rise=(h-926)/564
+   const face=Math.min(1,Math.max(0,.5+Math.cos(t)*2.6))
+   const pixel=(9+139*rise)*face+(203-47*rise)*(1-face)
+   const u=atlasU(tile,across(.97*Math.sin(t))),v=atlasV(tile,(pixel-6)/244)
    m.vertex(x*.001,y*.001,depth*.001,col,u,v,k*1.09)
+   // Blend into the underlying dye. A binary vertex tint leaves hard
+   // quadrilateral patches, especially across the light work jacket.
+   if(i<13&&a<8){
+    const distance=Math.hypot(x-cx,(h-cy)*.72)/radius
+    const bleed=Math.min(.98,Math.max(0,1.24-distance)*(.86+rng()*.58))
+    const q=m.rgb.length-3
+    m.rgb[q]=m.rgb[q]*(1-bleed)+.087*bleed*k
+    m.rgb[q+1]=m.rgb[q+1]*(1-bleed)+.021*bleed*k
+    m.rgb[q+2]=m.rgb[q+2]*(1-bleed)+.014*bleed*k
+   }
   }
   if(i)torsoBand(m,off,i)
  }

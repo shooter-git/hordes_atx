@@ -1,3 +1,4 @@
+import { fabric } from './garments'
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter } from 'three'
 import { random } from './mesh'
 
@@ -99,30 +100,7 @@ export function surfaceAtlas() {
         line(x,y,x-9,y+44,x+next()*18,y+105,.7+next(),i%3 ? crease : light,.42)
       }
     } else {
-      // Fabric abrasion, drips, creases and raised seams follow the garment.
-      for(let i=0;i<85;i++){
-        const x=next()*256, y=next()*242
-        line(x,y,x+12,y+next()*12,x+35,y+7,.74+next(),i%2 ? light : crease,.2)
-      }
-      for(let i=0;i<230;i++){
-        const x=next()*248, y=next()**3*157
-        const r=1+next()**2*9
-        dab(x,y,r,r*.79,crease,.06+next()*.34)
-      }
-      const stainX=[86,159,107][tile-4]
-      for(let i=0;i<300;i++){
-        const x=stainX+(next()+next()-1)*64, y=148+(next()+next()-1)*66
-        const r=next()**3*8+.82
-        dab(x,y,r,r*(next()*1.8+1),i%4 ? rust : crease,.3+next()*.62)
-        if(i%17===0)line(x,y,x+1,y-4,x+3,y-next()*39,1.47,rust,.54)
-      }
-      if(tile===4){
-        line(128,0,128,120,128,245,3,crease,.43)
-        for(let j=0;j<29;j++){
-          dab(126,j*8+8,2.1,2.5,light,.82)
-          dab(130,j*8+8,2.1,2.5,light,.82)
-        }
-      }
+      fabric(tile, next, dab, line)
     }
   }
   const map = new DataTexture(pixels, width, height)

@@ -1,3 +1,4 @@
+import { outfit } from './garments'
 import { MathUtils } from 'three'
 import { Batch } from './mesh'
 import { atlasU, atlasV } from './surface'
@@ -49,6 +50,12 @@ const sections = [
   [255, 777, 39, 33, 0, 0.81],
 ]
 
+// A coat continues through the T-shirt hem, then gathers over the elbow.
+// Radial allowance in millimetres and local occlusion for rings 6–19.
+// Use the original stations for rig weights regardless of fabric thickness.
+const jacketEase = [0, -4, -3, 4, 9, 10, 12, 7, 4, 9, 6, 5, 8, 7]
+const jacketLight = [0.93, 0.98, 0.94, 0.87, 0.87, 0.94, 1, 0.77, 0.87, 1.05, 0.95, 1, 0.98, 0.72]
+
 function opening(m: Batch, start: number, s: number) {
   const edge: number[] = []
   for (let i = 0; i < 24; i++) {
@@ -78,13 +85,15 @@ export function sleeveGeometry(
   indices: number[]
 ) {
   const openingEdge = opening(m, start, s)
-  const long = type % 3 === 0
-  const cloth = long ? 4 : type % 4 === 1 ? 5 : 6
+  const { tile: cloth, cut, along } = outfit(type)
+  const long = cut < 2
   const triangle = (a: number, b: number, c: number) => {
     if (s > 0) m.idx.push(a, b, c)
     else m.idx.push(a, c, b)
   }
   const skinStart = long ? 24 : 10
+  const sleeve = type === 6 ? 0x897f71 : type === 11 ? 0x4e4439 : shirt
+  const border = type === 8 ? 0xaeafa1 : type === 3 ? 0x2e3238 : type === 9 ? 0x6c5342 : sleeve
   let forearm = 0
   for (let i = 0; i < sections.length; i++) {
     if (!long && (i === 20 || i === 22 || i === 23)) continue
@@ -114,6 +123,12 @@ export function sleeveGeometry(
     const [center, height, w, d, lift, light, z = 0] = sections[i]
     const clothHere = i < skinStart
     const cuff = long && i >= 20 && i <= 23
+    const loose = long && i >= 6 && i <= 19
+    const bulk = loose ? jacketEase[i - 6] : !long && i === 21 ? -4 : 0
+    const elbow = loose ? Math.max(0, 1 - Math.abs(i - 14) * 0.25) : 0
+    const hem =
+      !long && clothHere ? MathUtils.smoothstep(i, 2, 7) * (cut === 3 ? -19 : type === 4 ? 18 : 0) : 0
+    const tone = loose ? jacketLight[i - 6] : !long && i >= 19 ? 0.83 : light
     const off = m.pos.length / 3
     for (let j = 0; j < 12; j++) {
       const angle = (j * Math.PI) / 6,
@@ -122,27 +137,27 @@ export function sleeveGeometry(
       const crease = clothHere
         ? Math.sin(angle * 3 + i * 0.84 + type) * 0.67 + Math.cos(angle * 5 - i * 0.83) * 0.33
         : 0
-      const bulk = long && i >= 10 && i <= 19 ? 4 : !long && i === 21 ? -4 : 0
-      const x = s * (center + outer * (w + crease * 3 + bulk))
-      const y = height + outer * lift + crease * 2
-      const depth = z + rear * (d + 2 * crease + bulk)
-      const shade =
-        (!long && i >= 19 ? 0.83 : light) * (0.92 + 0.08 * outer + crease * 0.14) * (cuff ? 0.65 : 1)
-      // Map the side of the sleeve to the edge of the textile, avoiding
-      // the zipper down the centre of the jacket. Exposed skin uses the
-      // clean upper band of the complexion atlas.
-      const tile = clothHere ? cloth : type % 4
-      const u = clothHere ? 0.235 + 0.195 * rear : 0.5 + 0.41 * outer
-      const v = clothHere ? 0.09 + (0.78 * (height - 770)) / 550 : 0.824 + (0.158 * (height - 770)) / 400
-      m.vertex(
-        x * 0.001,
-        y * 0.001,
-        depth * 0.001,
-        clothHere ? shirt : skin,
-        atlasU(tile, u),
-        atlasV(tile, v),
-        shade
-      )
+      const fold = elbow * Math.sin(angle * 2 + i * 2.15 + type + s)
+      const x = s * (center + outer * (w + crease * 3 + bulk + fold * 4))
+      const y = height + outer * lift + crease * 2 + hem + elbow * (rear * 6 + outer * 5)
+      const depth = z + rear * (d + 2 * crease + bulk + fold * 5)
+      const shade = tone * (0.92 + 0.08 * outer + crease * 0.14 + 0.12 * fold) * (cuff ? 0.65 : 1)
+      // The first ring inherits the front/back transition of the armhole.
+      // Change to the long strip over the compressed shoulder seam only.
+      const root = openingEdge[2 * j] * 2
+      const distance = long ? (1316 - height) / 510 : (1316 - height) / 153
+      const wovenU = atlasU(cloth, along(0.02 + distance * 0.96))
+      const wovenV = atlasV(cloth, (222 + 17 * rear * s) / 244)
+      const u = clothHere ? (i === 0 ? m.uv[root] : wovenU) : atlasU(type % 4, 0.5 + 0.41 * outer)
+      const v = clothHere
+        ? i === 0
+          ? m.uv[root + 1]
+          : wovenV
+        : atlasV(type % 4, 0.824 + (0.158 * (height - 770)) / 400)
+      const bound = cuff || (!long && i >= 6 && i < 10)
+      const color = clothHere ? (bound ? border : sleeve) : skin
+      const piping = clothHere && (j === 6 || i === 1) ? 0.78 : 1
+      m.vertex(x * 0.001, y * 0.001, depth * 0.001, color, u, v, shade * piping)
       const chest = i < 6 ? (1 - i / 6) * (0.74 - 0.22 * outer) : 0
       const lower = MathUtils.smoothstep(1124 - height, 0, 106)
       if (chest > 0) {
