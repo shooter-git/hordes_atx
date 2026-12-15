@@ -1,3 +1,7 @@
+import { mappedCrowns } from '../src/mappedCrowns.ts'
+import { gatewayCanopy } from '../src/gatewayWalk.ts'
+import { secondCanopy } from '../src/secondWalk.ts'
+import { oldGatewayTree } from '../src/avenuePlan.ts'
 import {coloradoTree} from '../src/fifthWalk.ts'
 import { northRoof, westGreenhouse, westYardPlates } from '../src/westYardPlan.ts'
 import { northPlan } from '../src/northPlan.ts'
@@ -93,4 +97,6 @@ surfaces[northRoof].push(...westYardPlates(westGreenhouse))
 surfaces[ninthWest] = ninthPlates(building(ninthWest))
 for (const id of [offices, bakery]) surfaces[id] = tenthPlates(building(id))
 const trees = world.trees.flatMap((p) => (treeByShop(p) === p ? [] : [[p, treeByShop(p)]]))
-process.stdout.write(JSON.stringify({ surfaces, trees, coloradoTree, west: westWall(street) }))
+const fit=mappedCrowns(world.trees)
+const crowns=[...world.trees.filter(p=>!oldGatewayTree(p)).map(fit),...gatewayCanopy,...secondCanopy]
+process.stdout.write(JSON.stringify({ surfaces, trees, crowns, coloradoTree, west: westWall(street) }))

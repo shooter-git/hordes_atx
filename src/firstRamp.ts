@@ -1,3 +1,4 @@
+import type { Planting } from './trees'
 import type { PlaneGeometry } from 'three'
 import type { Batch, V } from './mesh'
 import { gradePatch } from './squareTerrain'
@@ -156,7 +157,14 @@ function drive(g: Batch, ground: Ground, near: boolean) {
   }
 }
 
-function planter(g: Batch, ground: Ground, ring: Point[], near: boolean, index: number) {
+function planter(
+  g: Batch,
+  ground: Ground,
+  ring: Point[],
+  near: boolean,
+  index: number,
+  planting?: Planting
+) {
   const u = ring.reduce((s, [u]) => s + u, 0) / ring.length
   const v = ring.reduce((s, [, v]) => s + v, 0) / ring.length
   const y = ground(...avenue(u, v))
@@ -197,17 +205,7 @@ function planter(g: Batch, ground: Ground, ring: Point[], near: boolean, index: 
       const a = (x + (X - x) * t) * (1 - w) + u * w,
         b = (z + (Z - z) * t) * (1 - w) + v * w
       const r = 0.319 + 0.098 * Math.sin(i * 7 + j)
-      g.oval(
-        [0x587044, 0x4c5c32, 0x597744, 0x697c46][(i + j + index) % 4],
-        ...at(a, b, lip + r * 0.52 - 0.065),
-        0.435,
-        r,
-        0.397,
-        0.15,
-        0.43 * i,
-        0.23,
-        true
-      )
+      planting?.shrub(at(a, b, lip - 0.112), 0.45, r * 1.62)
       if ((i + j) % 2) continue
       for (let k = 0; k < 5; k++) {
         const theta = 2.56 * k,
@@ -226,7 +224,7 @@ function planter(g: Batch, ground: Ground, ring: Point[], near: boolean, index: 
   }
 }
 
-function forecourt(g: Batch, ground: Ground, near: boolean) {
+function forecourt(g: Batch, ground: Ground, near: boolean, planting?: Planting) {
   const pink = 0xba9d87
   // Keep identical stations on each side of a change in width. The
   // extra line at the narrow eastern lip follows the drop to Congress.
@@ -258,10 +256,10 @@ function forecourt(g: Batch, ground: Ground, near: boolean) {
     for (let j = 0; j < 13; j++)
       joint(-75.24, 1260.73 + j * 1.973, -57.08, 1260.73 + j * 1.973, 0.024, 0x997a67)
   }
-  for (const [i, ring] of forecourtBeds.entries()) planter(g, ground, ring, near, i)
+  for (const [i, ring] of forecourtBeds.entries()) planter(g, ground, ring, near, i, planting)
 }
 
-export function firstRamp(id: string, g: Batch, ground: Ground, near: boolean) {
+export function firstRamp(id: string, g: Batch, ground: Ground, near: boolean, planting?: Planting) {
   if (id === ashton) drive(g, ground, near)
-  if (id === congress100) forecourt(g, ground, near)
+  if (id === congress100) forecourt(g, ground, near, planting)
 }
