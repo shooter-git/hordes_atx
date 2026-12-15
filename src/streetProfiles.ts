@@ -1,3 +1,4 @@
+import { northStreets } from './northStreets'
 import { garagePoint, inGarage } from './garagePlan'
 import { avenue } from './avenuePlan'
 import { within } from './city'
@@ -124,7 +125,7 @@ function riverside(display: World, source: World): World {
 
 /** Preserve source geometry and simulation data. All edits are display-only. */
 export function profileStreets(display: World, source: World): World {
-  display = riverside(display, source)
+  display = northStreets(riverside(display, source), source)
   const changed: Road[] = []
   let garage = false
   const rainey = display.roads.find(isRainey)

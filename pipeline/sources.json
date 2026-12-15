@@ -238,6 +238,7 @@
       "version": "2026-12-13"
     },
     "towers.json": {
+      "sha256": "34ceeb52808e358e07823919ed33f60d8146aae43632aaa18aebbeb381cd4f98",
       "url": "https://api.openstreetmap.org/api/0.6/map.json?bbox=-97.7516,30.2604,-97.737,30.271",
       "provider": "\u00a9 OpenStreetMap contributors, Open Database License 1.0",
       "version": "2026-12-13",
@@ -269,6 +270,7 @@
       }
     },
     "train.json": {
+      "sha256": "da60427714dadd7bf280f294f75869c5fd3b8f6918a2531da9ddadf68b966503",
       "url": "https://api.openstreetmap.org/api/0.6/map.json?bbox=-97.756,30.263,-97.750,30.267",
       "provider": "\u00a9 OpenStreetMap contributors, Open Database License 1.0",
       "version": "2026-12-13",
@@ -277,16 +279,19 @@
       }
     },
     "north.json": {
+      "sha256": "3f107d4a68757e9b380b14ed228183ea318e0650c7bcff73b444b2e9ec1805cb",
       "url": "https://api.openstreetmap.org/api/0.6/map.json?bbox=-97.748,30.271,-97.738,30.288",
       "provider": "\u00a9 OpenStreetMap contributors, Open Database License 1.0",
       "version": "2026-12-13"
     },
     "west-sixth.json": {
+      "sha256": "654bd8e550fcc6f756d0d923277830b413c887d5cfff720fb887f098c18e4049",
       "url": "https://api.openstreetmap.org/api/0.6/map.json?bbox=-97.756,30.267,-97.7516,30.272",
       "provider": "\u00a9 OpenStreetMap contributors, Open Database License 1.0",
       "version": "2026-12-13"
     },
     "east-sixth.json": {
+      "sha256": "8b20d657c55549b3709649bfb96dc069457fddfc51a32a9971174e3dea33ca4c",
       "url": "https://api.openstreetmap.org/api/0.6/map.json?bbox=-97.737,30.264,-97.731,30.269",
       "provider": "\u00a9 OpenStreetMap contributors, Open Database License 1.0",
       "version": "2026-12-13"
@@ -413,6 +418,12 @@
     "url": "https://services.arcgis.com/0L95CJ0VTaxqcmED/ArcGIS/rest/services/TRANSPORTATION_signals2/FeatureServer/0/query?where=1%3D1&geometry=-97.767,30.244,-97.713,30.297&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects&outFields=SIGNAL_ID,SIGNAL_TYPE,SIGNAL_STATUS,PRIMARY_ST,CROSS_ST&orderByFields=SIGNAL_ID&f=geojson",
     "version": "2026-12-13, source edit 1797055538405",
     "sha256": "4d3c605d0e4041ac2e7399f475867c15bdc594790692565ff4ad4fe462df700b"
+  },
+  "roadwaySigns": {
+    "catalog": "https://catalog.data.gov/dataset/roadway-sign-assets",
+    "url": "https://data.austintexas.gov/resource/ggnk-3ykn.json?%24select=sign_asset_id%2Casset_location_id%2Cmutcd_code%2Casset_category%2Casset_size%2Cdirection_facing%2Csign_mount%2Casset_name%2Csign_message%2Clatitude%2Clongitude%2Cqc_status&%24where=asset_status%3D1%20AND%20asset_removal_date%20is%20null%20AND%20latitude%20between%20%2730.246%27%20and%20%2730.289%27%20AND%20longitude%20between%20%27-97.723%27%20and%20%27-97.758%27&%24order=sign_asset_id&%24limit=50000",
+    "version": "2026-12-14 bounded query, quality review ongoing",
+    "sha256": "585eb6e79a9c8bc2197aea596af48abba3ebd6fb0dbfa5d4bafbdbc21a7c40ba"
   },
   "bridgeInventory": {
     "retrieved": "2026-12-14",

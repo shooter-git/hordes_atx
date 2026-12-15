@@ -69,6 +69,14 @@ export function blockCameras() {
   aim('ninth-west-rear', [-103, 410], [-87, 428], 9, 548575)
   aim('ninth-east-rear', [35.8, 355], [30, 385], 14, 505265)
   aim('tower-rear', [51, 293], [30, 298], 14, 734453)
+  aim('opera-gallery', [39, 467], [49, 441], 12, 622577)
+  aim('garage-screen', [77, 468], [75, 443], 13, 622577)
+  aim('studio', [75, 341], [68, 370], 16, 720433)
+  aim('greer', [59, 228], [63, 273], 20, 613025)
+  aim('plaza', [-50, 334], [-60, 320], 1)
+  aim('stop-506', [-53, 249], [-62, 254], -6)
+  aim('colorado', [-128, 464], [-131, 439], 20, 698845)
+  aim('east-return', [90, 351], [69, 326], 12, 626468)
   return shots
 }
 

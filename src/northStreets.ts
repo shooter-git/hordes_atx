@@ -1,0 +1,145 @@
+import { avenue } from './avenuePlan'
+import { inLane } from './clearance'
+import type { Batch, V } from './mesh'
+import type { Road, Point, World } from './world'
+
+// The junction center shifts with the curb line. All adjoining display
+// segments share the same endpoint. Preserve the original signal key.
+const junctions: [Point, Point][] = [
+  [[-139.5, 320.9], avenue(-33.05, 348)],
+  [[-107.1, 216.1], avenue(-32.9, 238.3)],
+]
+const same = (a: Point, b: Point) => a[0] === b[0] && a[1] === b[1]
+export const surveyNode = (p: Point) => junctions.find(([, to]) => same(p, to))?.[0] ?? p
+const display = (p: Point) => junctions.find(([from]) => same(p, from))?.[1] ?? p
+
+export function crossStreet(r: Road) {
+  if (r.p.length !== 2 || r.bridge != null || r.foot) return 0
+  const start = surveyNode(r.p[0])
+  if (r.name === 'W 11TH ST' && same(start, [-231.8, 176.8])) return 11
+  if (r.name === 'E 11TH ST' && same(start, [24.2, 259.1])) return 11
+  if (same(start, [-169.6, 426.4]) && /^[WE] 9TH ST$/.test(r.name ?? '')) return 9
+  if (same(start, junctions[0][0]) && /^[WE] 10TH ST$/.test(r.name ?? '')) return 10
+  if (same(start, junctions[1][0]) && /^[WE] 11TH ST$/.test(r.name ?? '')) return 11
+  return 0
+}
+
+export function northStreets(w: World, source: World) {
+  if (!w.roads.some((r) => crossStreet(r) === 11)) return w
+  const affected: Road[] = []
+  const roads = w.roads.map((r) => {
+    const n = crossStreet(r)
+    if (!n && !r.p.some((p) => p !== display(p))) return r
+    const copy = {
+      ...r,
+      p: r.p.map(display),
+      w: n === 9 ? 15 : n === 10 ? 15.8 : n === 11 ? (same(r.p[0], [-231.8, 176.8]) ? 15.8 : 20.5) : r.w,
+    }
+    affected.push(copy)
+    return copy
+  })
+  const result = { ...w, roads }
+  const changed = { ...w, roads: affected }
+  if (w.trees && source.trees) {
+    const trees = w.trees.filter((p) => !inLane(changed, ...p))
+    const kept = new Set(trees)
+    for (const p of source.trees) {
+      if (kept.has(p) || p[0] < -190 || p[0] > -100 || p[1] < 215 || p[1] > 420) continue
+      const u = p[0] * Math.cos(0.306) + p[1] * Math.sin(0.306)
+      if (
+        u > -48 &&
+        u < -42 &&
+        !inLane(result, ...p) &&
+        !trees.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.65)
+      )
+        trees.push(p)
+    }
+    result.trees = trees
+  }
+  // Only trim walks against the changed sections. Shorten perpendicular
+  // curb returns up to the first point that clears both road edges.
+  if (w.sidewalks)
+    result.sidewalks = w.sidewalks.flatMap((r) => {
+      const near = (p: Point) => inLane(changed, ...p)
+      if (!r.p.some(near)) return [r]
+      const segments: Road[] = []
+      for (let j = 1; j < r.p.length; j++) {
+        const [x, z] = r.p[j - 1],
+          [a, b] = r.p[j]
+        const n = Math.ceil(Math.hypot(a - x, b - z) / 0.25)
+        let first: Point | undefined, last: Point | undefined
+        for (let i = 0; i <= n && n; i++) {
+          const p: Point = [x + ((a - x) * i) / n, z + ((b - z) * i) / n]
+          if (!near(p)) {
+            first ??= p
+            last = p
+            if (i < n) continue
+          }
+          if (first && last && Math.hypot(last[0] - first[0], last[1] - first[1]) > 0.49)
+            segments.push({ ...r, p: [first, last] })
+          first = last = undefined
+        }
+      }
+      return segments
+    })
+  return result
+}
+
+// Ninth runs east, Tenth west. The one-way City chords start at Congress.
+// The sign is positive when the lane travels away from the avenue.
+export function direction(r: Road) {
+  const street = crossStreet(r)
+  return street === 9 || street === 10 ? (street === 9 ? 1 : -1) * (r.name?.startsWith('E ') ? 1 : -1) : 0
+}
+
+export function crossPaint(
+  r: Road,
+  g: Batch,
+  ground: (x: number, z: number) => number,
+  first: number,
+  last: number
+) {
+  const n = crossStreet(r)
+  if (!n) return
+  const [[x, z], [a, b]] = r.p
+  const length = Math.hypot(a - x, b - z),
+    u = (a - x) / length,
+    v = (b - z) / length
+  function point(s: number, d: number): V {
+    const px = x + u * s + v * d,
+      pz = z + v * s - u * d
+    return [px, ground(px, pz) + 0.111, pz]
+  }
+  const white = 0xdddcd2
+  function mark(from: number, d: number, to: number, e: number, w = 0.115, color = white) {
+    const f = w / (2 * Math.hypot(to - from, e - d)),
+      ds = (e - d) * f,
+      dd = (from - to) * f
+    g.quad(
+      point(from - ds, d - dd),
+      point(from + ds, d + dd),
+      point(to + ds, e + dd),
+      point(to - ds, e - dd),
+      color
+    )
+  }
+  const lanes = n === 9 ? 3 : n === 10 ? 2 : 4
+  const span = n === 11 ? 2.92 : n === 10 ? 3.35 : 3.1
+  const steps = Math.ceil((last - first) / 3.5),
+    step = (last - first) / steps
+  for (let j = 0; j < steps; j++) {
+    const start = first + j * step,
+      end = start + step
+    for (let k = 1; k < lanes; k++) {
+      const d = span * (k - lanes / 2)
+      if (n === 11 && k === 2)
+        for (const side of [-0.11, 0.11]) mark(start, side, end, side, 0.105, 0xd5a345)
+      else if (j % 2 === 1) mark(start + 0.19, d, end - 0.31, d)
+    }
+    for (const side of [-1, 1]) {
+      const edge = (side * lanes * span) / 2
+      mark(start, edge, end, edge)
+      if (n === 11) mark(start, edge + side * 1.8, end, edge + side * 1.8)
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { apronRise } from './congressWalk'
 import { inLane } from './clearance'
 import type { Batch, V } from './mesh'
 import type { Road, World, Point } from './world'
@@ -240,16 +241,45 @@ export function treeGrate(g: Batch, x: number, z: number, ground: Ground, world:
   const plate = (a: number, b: number, c: number, d: number, h: number, tint: number) => {
     g.quad(p(a, c, h), p(a, d, h), p(b, d, h), p(b, c, h), tint)
   }
-  for (const i of [-0.67, 0.67])
-    for (const j of [-0.67, 0.67]) {
+  for (const i of [-0.69, 0.69])
+    for (const j of [-0.69, 0.69]) {
       const [a, , b] = p(i, j, 0)
       if (inLane(world, a, b)) return
     }
-  plate(-0.666, 0.666, -0.666, 0.666, 0.18, 0x534e44)
-  plate(-0.611, 0.611, -0.611, 0.611, 0.19, 0x2c2924)
+  // Sink a tapered rim through the paving. On the west brick walk
+  // the lower furnishing strip is the only slab under the tree.
+  const brick = v < 342 && u > -46.14 && u < -42 && v > 256
+  const top = v < 450 ? (brick ? 0.059 : Math.max(0.088, apronRise(u, v) + 0.009)) : 0.159
+  for (const side of [-1, 1]) {
+    const outer = 0.689 * side,
+      inner = 0.666 * side
+    g.quad(
+      p(-0.689, outer, -0.12),
+      p(0.689, outer, -0.12),
+      p(0.666, inner, top),
+      p(-0.666, inner, top),
+      0x544e44
+    )
+    g.quad(
+      p(outer, -0.689, -0.12),
+      p(outer, 0.689, -0.12),
+      p(inner, 0.666, top),
+      p(inner, -0.666, top),
+      0x544e44
+    )
+  }
+  plate(-0.666, 0.666, -0.666, 0.666, top, 0x534e44)
+  plate(-0.611, 0.611, -0.611, 0.611, top + 0.006, 0x2c2924)
   for (let k = -6; k <= 6; k++) {
     const low = k * 0.088
     for (const side of [-1, 1])
-      plate(low - 0.021, low + 0.021, (Math.abs(k) < 3 ? 0.252 : 0) * side, 0.61 * side, 0.199, 0x66635a)
+      plate(
+        low - 0.021,
+        low + 0.021,
+        (Math.abs(k) < 3 ? 0.252 : 0) * side,
+        0.61 * side,
+        top + 0.013,
+        0x66635a
+      )
   }
 }
