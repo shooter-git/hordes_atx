@@ -1,3 +1,4 @@
+import { streetWear, laneTag } from './roadSurface'
 import { Scenery } from './scenery'
 import { bikewayBuilding, bikewayExterior } from './bikeway'
 import {crossesLanding,latticePaving,latticeClearance,replacesLattice} from './lattice'
@@ -252,6 +253,7 @@ export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false
   lampAtlas.value = pools(world)
   baked(earth, asphalt)
   baked(asphalt)
+  streetWear(asphalt)
   const loader = new KTX2Loader()
     .setTranscoderPath(import.meta.env.BASE_URL + 'basis/')
     .setWorkerLimit(1)
@@ -977,6 +979,10 @@ export class Downtown extends T.Group {
       const stripeStart = bounds?.from ?? 0
       const to = bounds?.to ?? len
       const avenueStripes=mark&&congressBlock(r)
+      // Track the painted carriageway only. No wheel bands in the
+      // protected cycle lanes, curb parking or across stop lines.
+      const lane = avenueStripes ? 3.2 : 3.4
+      const traffic = mark && !r.foot && !customPaint && w >= 7 && r.bridge == null
       if(avenueStripes)avenuePaint(r,extra,this.ground,stripeStart,to)
       const join = cut(r, i)
       const patch = bevel(r, i)
@@ -1018,7 +1024,10 @@ export class Downtown extends T.Group {
           const p = pt(along + join(along, side), side, height)
           if (water) batch.vertex(...p, color, along, Math.abs(side) / w)
           else if (r.foot) batch.vertex(...p, color, along, side, byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
-          else batch.vertex(...p, color, p[0] / 6, p[2] / 6)
+          else if (traffic && batch === paving) {
+            const fade = Math.max(0, Math.min(1, (along - stripeStart) / 5, (to - along) / 5))
+            batch.vertex(...p, color, laneTag + side / lane, fade)
+          } else batch.vertex(...p, color, p[0] / 6, p[2] / 6)
         }
         batch.idx.push(j, j + 1, j + 2, j, j + 2, j + 3)
       }
