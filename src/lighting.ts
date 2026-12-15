@@ -1,25 +1,23 @@
+import { loadLightImage } from './lightImage'
 import { canopyLight } from './canopy'
 import * as T from 'three'
 export const lampAtlas = { value: null as T.Texture | null }
 const time = { value: 7.25 }
-const images = new T.LoadingManager()
-export const lightingReady = new Promise<void>((resolve, reject) => {
-  images.onLoad = resolve
-  images.onError = (url) => reject(new Error('Unable to load ' + url))
-})
-const loader = new T.TextureLoader(images)
-const textures = [0, 1].map((n) => {
-  const texture = loader.load(import.meta.env.BASE_URL + 'surfaces/lighting' + n + '.png')
+const loader = new T.TextureLoader()
+const pending: Promise<void>[] = []
+function surface(name: string) {
+  const texture = new T.Texture()
   texture.flipY = false
-  return { value: texture }
-})
+  pending.push(loadLightImage(texture, loader, import.meta.env.BASE_URL + 'surfaces/' + name + '.png'))
+  return texture
+}
+const textures = [0, 1].map((n) => ({ value: surface('lighting' + n) }))
+const cover = surface('cover')
+const pavement = surface('pavement')
+export const lightingReady = Promise.all(pending).then(() => {})
 export function groundLight(hour: number) {
   time.value = hour % 24
 }
-const cover = loader.load(import.meta.env.BASE_URL + 'surfaces/cover.png')
-cover.flipY = false
-const pavement = loader.load(import.meta.env.BASE_URL + 'surfaces/pavement.png')
-pavement.flipY = false
 
 // Three adjoining strips in RGB keep both dimensions within 4K. Differentiate
 // the continuous coordinates before choosing the band to avoid mip seams.

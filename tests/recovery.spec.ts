@@ -34,6 +34,10 @@ test('a lighting request lost during startup recovers into playable touch contro
     viewport: { width: 390, height: 844 },
   })
   try {
+    let navigations = 0
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) navigations++
+    })
     let requests = 0
     await page.route('**/surfaces/lighting1.png', (route) => {
       requests++
@@ -44,6 +48,7 @@ test('a lighting request lost during startup recovers into playable touch contro
     await page.locator('#play').tap()
     await expect(page.locator('#stick')).toBeVisible({ timeout: 90000 })
     expect(await page.evaluate(() => sessionStorage.getItem('atx-retry:' + location.pathname))).toBeNull()
+    expect(navigations).toBe(1)
     await expect(page.locator('#reconnect')).toBeHidden()
   } finally {
     await page.close()
