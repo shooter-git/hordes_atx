@@ -148,7 +148,9 @@ blocks = {
     "593966": ("Old Bakery and Emporium", "brick and timber", "buff and green", "recessed gallery and rear annex", "stepped roof", 2),
     "466764": ("One American Center", "stone and bronze-framed glazing", "ivory and brown", "three stepped crowns", "barrel vaults and plant", 32),
     "569077": ("Littlefield and hotel", "brick, limestone, metal and glass", "buff and silver", "rounded south corner, six stores and a north hotel", "balustrade and four service rooms", 33),
-    "570352": ("301 Congress", "granite and glass", "rose", "chamfered tower", "glass skylight", 22),
+    "548286": ("303 Colorado and 117 W Fourth", "glass, masonry and wood", "blue and dark red", "bowed west wall and finned garage", "recessed plant and crown", 30),
+    "624367": ("308–320 Congress", "brick and stone", "cream and tan", "turret, arches, small stores", "stepped party walls and crest", 2),
+    "570352": ("301–327 Congress", "granite, brick and glass", "rose and blue", "stepped bays and glazed atrium", "ridge, clock and garage", 22),
     "588439": ("Hilton Austin", "concrete and glazing", "ivory and blue", "L-shaped tower", "recessed plant", 31),
     "610779": ("Hyatt Regency Austin", "concrete and glass", "sand", "river wing and garage", "stepped", 16),
     "653992": ("Ashton", "stone, metal and glazing", "brass and blue", "north slab", "penthouse", 36),
@@ -291,7 +293,7 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
             if i == "718615":
                 origin = "MAX (former garage)"
                 status = "former ring / estimated site"
-            if i in ("610792", "593735", "503010", "505100", "569132", "699591", "528638", "548940", "594752", "633923", "733229", "655370", "508060", "588848", "613259", "697547", "465443", "466471", "591121", "700443", "466764", "569077", "610756", "699919", "190232", "504145", "505907", "715185", "698845", "622577", "720433", "526399", "613025", "593895", "626468", "505265", "548575", "734453", "593966"):
+            if i in ("548286", "624367", "570352", "610792", "593735", "503010", "505100", "569132", "699591", "528638", "548940", "594752", "633923", "733229", "655370", "508060", "588848", "613259", "697547", "465443", "466471", "591121", "700443", "466764", "569077", "610756", "699919", "190232", "504145", "505907", "715185", "698845", "622577", "720433", "526399", "613025", "593895", "626468", "505265", "548575", "734453", "593966"):
                 status = "matched / 2017 roof fit"
             if i in ("554736", "osm-328631279"):
                 status = "matched / post-flight exterior study"
@@ -350,7 +352,7 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
                 "City MAX with estimated material and function" if i in ("488208", "615189") else
                 "City height and architect photographs, post-flight construction" if i in ("594752", "554736") else
                 "OSM height and completed tower photographs, post-flight construction" if i == "osm-328631279" else
-                "USGS roof fit and dated exterior references" if i in ("610792", "593735", "503010", "505100", "569132", "699591", "528638", "548940", "633923", "733229", "655370", "508060", "588848", "613259", "697547", "465443", "698845", "622577", "720433", "613025", "626468", "505265", "548575", "734453", "593966") else
+                "USGS roof fit and dated exterior references" if i in ("548286", "624367", "570352", "610792", "593735", "503010", "505100", "569132", "699591", "528638", "548940", "633923", "733229", "655370", "508060", "588848", "613259", "697547", "465443", "698845", "622577", "720433", "613025", "626468", "505265", "548575", "734453", "593966") else
                 "USGS roof fit and estimated facade" if i in blocks or i == "568150" else
                 "landmark approximation" if k or i in studies or i in ("125542", "681625", "507192", "470235", "271967", "463431", "490441") else "procedural estimate",
             ]

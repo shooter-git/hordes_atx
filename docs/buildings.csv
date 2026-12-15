@@ -1823,7 +1823,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 548241,,backdrop,6.34,masonry,#c3937c,2,1 1 2 1 1 1 1 2 1 2 4 2,extrusion,mechanical units,NICKERSON ST,procedural estimate
 548252,,backdrop,8.95,masonry,#d3c49e,3,3 4 1 4 3 8,extrusion,mechanical units,NEWNING AVE,procedural estimate
 548283,,play,10.06,masonry,#c3937c,3,1 1 5 1 1 3 1 1 5 3,extrusion,mechanical units,W 18TH ST,procedural estimate
-548286,,play,120.2,glass,#94a8ab,32,18 2 34 29 52 27,extrusion,mechanical units,COLORADO ST,procedural estimate
+548286,303 Colorado and 117 W Fourth,play,120.2,"glass, masonry and wood",blue and dark red,30,18 2 34 29 52 27,bowed west wall and finned garage,recessed plant and crown,COLORADO ST,USGS roof fit and dated exterior references
 548333,,play,19.93,masonry,#d3ccc1,6,5 3 1 3 1 3 1 3 1 3 3 1 1 3 1 5 1 2 1 2 1 2 4 7,extrusion,mechanical units,MUSIC LN,procedural estimate
 548348,,play,15.12,masonry,#986358,4,1 1 7 1 1 7 1 1 1 1 1 1 1 1 1 1 1 1 2 7,extrusion,mechanical units,W 22ND ST,procedural estimate
 548354,,backdrop,2.81,masonry,#d3ccc1,1,2 1 2 1,extrusion,flat,SAN MARCOS ST,procedural estimate
@@ -2153,7 +2153,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 570324,,backdrop,11.47,masonry,#aaaba3,3,6 2 1 2 6 4,extrusion,mechanical units,WALLER ST,procedural estimate
 570328,,play,8.38,masonry,#986358,2,5 15 5 1 1 14,extrusion,mechanical units,W ELIZABETH ST,procedural estimate
 570335,,backdrop,6.58,masonry,#986358,2,1 1 4 4 2 1 1 1 1 2,extrusion,mechanical units,E MILTON ST,procedural estimate
-570352,301 Congress,play,94.06,granite and glass,rose,22,30 17 1 8 1 23 2 2 57 2 2 18 3 5 3 25 22 22 1 8 11 30,chamfered tower,glass skylight,E 4TH ST,USGS roof fit and estimated facade
+570352,301–327 Congress,play,94.06,"granite, brick and glass",rose and blue,22,30 17 1 8 1 23 2 2 57 2 2 18 3 5 3 25 22 22 1 8 11 30,stepped bays and glazed atrium,"ridge, clock and garage",E 4TH ST,USGS roof fit and dated exterior references
 570361,,play,10.69,masonry,#c3937c,3,3 1 5 3 2 1 1 2 1 4 5 4 1 5,extrusion,mechanical units,W 8TH ST,procedural estimate
 570388,,backdrop,8.42,masonry,#c4b39e,2,5 3 1 2 2 2 3 2 1 5,extrusion,flat,RAVINE DR,procedural estimate
 570390,,backdrop,8.1,masonry,#d3ccc1,2,4 1 2 2 2 1 4 1 1 2,extrusion,mechanical units,BICKLER RD,procedural estimate
@@ -2860,7 +2860,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 624295,,play,8.71,masonry,#c4b39e,2,1 2 3 1 2 4 5 2 1 1,extrusion,mechanical units,W 10TH ST,procedural estimate
 624309,,play,13.53,masonry,#c4b39e,4,4 1 2 1 1 2 1 3 1 1 1 1 1 1 1 1 1 2 3,extrusion,mechanical units,WEST AVE,procedural estimate
 624330,,play,15.25,masonry,#c4b39e,4,32 2 1 8 1 1 1 11 34 22,extrusion,mechanical units,E 12TH ST,procedural estimate
-624367,,play,16.13,masonry,#d3ccc1,5,16 9 8 4 2 2 1 2 3 2 6 19,extrusion,mechanical units,W 4TH ST,procedural estimate
+624367,308–320 Congress,play,16.13,brick and stone,cream and tan,2,16 9 8 4 2 2 1 2 3 2 6 19,"turret, arches, small stores",stepped party walls and crest,W 4TH ST,USGS roof fit and dated exterior references
 624402,,play,98.39,glass,#788486,26,5 1 5 16 5 1 5 1 18 1 6 1 6 1 8 4 8 10 6 1 6 1 18 1,extrusion,mechanical units,E CESAR CHAVEZ ST,procedural estimate
 624497,,play,10.07,masonry,#aaaba3,3,2 1 2 2 1 3 4 5,extrusion,mechanical units,SAN GABRIEL ST,procedural estimate
 624536,,backdrop,7.94,masonry,#986358,2,1 1 1 2 2 1 1 2 1 2 3 2,extrusion,mechanical units,OLIVE ST,procedural estimate

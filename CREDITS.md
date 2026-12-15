@@ -6,6 +6,8 @@ The H and star icon, title layout and game screenshots in the player guide are o
 
 ## Geography
 
+The [Third Street study](docs/third-streets.md) uses City of Austin planimetrics, signs, trees and construction updates, USGS 3DEP and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. The [east](docs/third-east.md) and [west](docs/third-west.md) notes credit architectural, historical and operator photographs individually. The operator patio photograph and KUT street photograph are visual references only.
+
 The [Fourth Street study](docs/fourth-streets.md) credits City of Austin planimetrics, signs and tree inventories, USGS 3DEP, and © OpenStreetMap contributors under [ODbL](https://www.openstreetmap.org/copyright). The [CapMetro Bikeshare station feed](https://austin.publicbikesystem.net/customer/gbfs/v3.0/station_information.json) supplied the station location and capacity under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The scene adapts the position and uses original unbranded models. City filings, project and local media photographs are reference only.
 
 The [Fifth Street study](docs/fifth-streets.md) uses City of Austin building, driveway, roadway, tree and sign data, USGS lidar and © OpenStreetMap contributors under the [Open Database License](https://www.openstreetmap.org/copyright). The [west](docs/fifth-west.md) and [east](docs/fifth-east.md) studies link to the architects, owners, leasing brokers and contractor photographs consulted for the original models. All photographs are reference only.

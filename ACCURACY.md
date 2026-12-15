@@ -22,7 +22,7 @@ The [2017 USGS surface check](docs/campus-survey.csv) measures 94,389 paired roo
 
 ## Downtown tower sections and construction
 
-The [citywide survey](docs/flight.csv) matches 3,441 historical roof and ground observations by record. The [method and building references](docs/setbacks.md) document the 623 sparse or small records, observed coverage and the detailed comparisons for 57 building records. Median absolute difference across their 703,315 paired half-metre cells is 0.140 m. The [Sixth Street study](docs/sixth.md) records a **3.8 m ground-wall exception** on the south edge of 569077. The [study at Seventh](docs/seventh.md) separates 10 fronts and quantifies the canopy outliers. The [Guadalupe study](docs/guadalupe.md) covers the separate county roof sample, the eight sections at 1010 Lavaca and park elevations. The [library study](docs/library.md) documents the separate roofs, approaches and bridge within City record 652349. The [Capitol study](docs/capitol.md) covers the north garden, south entrance, roof and grounds. The [South Mall study](docs/littlefield.md) covers the 21st Street grade, church roof, pool and sculpture. See the [waterfront survey](docs/waterfront.md) for the Spring tower, former newspaper plant, shoreline, parking and path elevations. The flight predates later construction. These results are separate from the plan overlay and from published height checks.
+The [citywide survey](docs/flight.csv) matches 3,441 historical roof and ground observations by record. The [method and building references](docs/setbacks.md) document the 623 sparse or small records, observed coverage and the detailed comparisons for 59 building records. Median absolute difference across their 725,613 paired half-metre cells is 0.130 m. The [Sixth Street study](docs/sixth.md) records a **3.8 m ground-wall exception** on the south edge of 569077. The [study at Seventh](docs/seventh.md) separates 10 fronts and quantifies the canopy outliers. The [Guadalupe study](docs/guadalupe.md) covers the separate county roof sample, the eight sections at 1010 Lavaca and park elevations. The [library study](docs/library.md) documents the separate roofs, approaches and bridge within City record 652349. The [Capitol study](docs/capitol.md) covers the north garden, south entrance, roof and grounds. The [South Mall study](docs/littlefield.md) covers the 21st Street grade, church roof, pool and sculpture. See the [waterfront survey](docs/waterfront.md) for the Spring tower, former newspaper plant, shoreline, parking and path elevations. The flight predates later construction. These results are separate from the plan overlay and from published height checks.
 
 The City height column for 718540 describes the roof, with a separate spire in the game. The 2023 outline for 655736 remains the closed boundary of the convention worksite. It counts toward historical plan agreement and is excluded from current building-height claims.
 
@@ -33,6 +33,8 @@ The [east](docs/ninth-east.md) and [west](docs/ninth-west.md) sides of Congress 
 ## Block and street review
 
 The [block register](docs/blocks.csv) assigns each of the 4,064 primary outlines to a review group. The [street profiles](docs/grades.csv) cover 1,559 segments. Ground observations are available at 35,141 of 36,952 sample positions after excluding 47 decks. See the [north Congress study](docs/north-streets.md) for methods, sources and the remaining gaps in roads, sidewalks, trees, seating, lights and signs.
+
+The [Third to Fourth study](docs/third-streets.md) covers three combined outlines and 47,132 paired historical roof cells, including the revised 301 Congress record. Median absolute gaps are 0.110–0.190 m by outline, with large local residuals. Of 129 street grade probes, 128 paired. Exact temporary works, present-day tree condition and movable furnishings remain open.
 
 The [Fourth to Fifth study](docs/fourth-streets.md) covers four outlines. The two with historical roof comparisons contribute 39,229 cells. The largest gap is 140.09 m at Frost, where an isolated ground-level observation sits among high returns. The two Colorado towers postdate the flight. All 126 ground checks on the five new street segments paired. Current finish, doorway and street furniture comparisons are still open.
 
@@ -1914,7 +1916,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |548241||COA|MAX|6.34|matched / pending|
 |548252||COA|MAX|8.95|matched / pending|
 |548283||COA|MAX|10.06|matched / pending|
-|548286||COA|MAX|120.20|matched / pending|
+|548286|303 Colorado and 117 W Fourth|COA|MAX|120.20|matched / 2017 roof fit|
 |548333||COA|MAX|19.93|matched / pending|
 |548348||COA|MAX|15.12|matched / pending|
 |548354||COA|MAX|2.81|matched / pending|
@@ -2244,7 +2246,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |570324||COA|MAX|11.47|matched / pending|
 |570328||COA|MAX|8.38|matched / pending|
 |570335||COA|MAX|6.58|matched / pending|
-|570352|301 Congress|COA|MAX|94.06|matched / pending|
+|570352|301–327 Congress|COA|MAX|94.06|matched / 2017 roof fit|
 |570361||COA|MAX|10.69|matched / pending|
 |570388||COA|MAX|8.42|matched / pending|
 |570390||COA|MAX|8.10|matched / pending|
@@ -2951,7 +2953,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |624295||COA|MAX|8.71|matched / pending|
 |624309||COA|MAX|13.53|matched / pending|
 |624330||COA|MAX|15.25|matched / pending|
-|624367||COA|MAX|16.13|matched / pending|
+|624367|308–320 Congress|COA|MAX|16.13|matched / 2017 roof fit|
 |624402||COA|MAX|98.39|matched / pending|
 |624497||COA|MAX|10.07|matched / pending|
 |624536||COA|MAX|7.94|matched / pending|
