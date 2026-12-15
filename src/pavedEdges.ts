@@ -1,3 +1,4 @@
+import {sideRoads} from './sideStreets'
 import { avenue } from './avenuePlan'
 import { seventhCuts, seventhOffset, westSeventh } from './seventhStreet'
 import type { Point, Road } from './world'
@@ -12,7 +13,8 @@ function profile(
   end: Point,
   half: number,
   survey: Station[],
-  vertical = false
+  vertical = false,
+  fit?:{width:number,origin:number,skew:number}
 ) {
   const [x, z] = start,
     length = Math.hypot(end[0] - x, end[1] - z)
@@ -22,17 +24,18 @@ function profile(
     const [X, Z] = vertical ? avenue(d, station) : avenue(station, d)
     return [(X - x) * a + (Z - z) * b, (X - x) * b - (Z - z) * a]
   }
-  const width =
+  const width = fit?.width ?? (
     name === 'CONGRESS AVE'
       ? 10
       : name.endsWith('2ND ST') || name.endsWith('4TH ST') || name.endsWith('3RD ST')
         ? 5.5
-        : 8
+        : 8)
   const first = vertical ? 9.4 : 11,
     last = length - 9
   // Project the through lanes separately from flared parking and service
   // bays. The Third Street graph runs over the southern cycle refuges.
   const axis = (s: number) => {
+    if(fit)return fit.origin+fit.skew*s
     // Fit the through lanes to ordinary sections, away from the hotel
     // drives, Brazos alley flare and the Congress loading bay.
     if (name === 'COLORADO ST' && start[1] === 1213.3) return .84+.006*s
@@ -70,7 +73,10 @@ function profile(
         s,
         side * Math.max(side * d, side * axis(s)! + half + 0.12),
       ]
-      return [endAt(first, points[0][1]), ...inner, endAt(last, points[points.length - 1][1])]
+      // The terminal survey points can lie several metres into a junction.
+      // Sample each edge at its own cut, including oblique corner returns.
+      const end = (s: number, i: number) => fit ? [s,at(points,s)] : endAt(s,points[i][1])
+      return [end(first,0), ...inner, end(last,points.length-1)]
     }
     return [[first, side * width], ...points, [last, side * width]]
   }
@@ -153,6 +159,9 @@ const second: Point = [-404.4, 1151.4],
   eastSecond: Point = [-276.1, 1192.8]
 const cesar:Point=[-440.1,1255.5], westCesar:Point=[-564.1,1213.3], eastCesar:Point=[-309.2,1294.6]
 const sections = [
+...sideRoads.map(r=>profile(r.name,r.start as Point,r.end as Point,
+ Math.min(r.width-.32,r.lanes*r.span/2,r.id===888?4.15:Infinity),
+ r.curbs as Station[],r.vertical,r)),
 profile('COLORADO ST',westCesar,westSecond,3.2,[
 [1229, -179.93, -165.95],
 [1230.25, -179.92, -166.38],

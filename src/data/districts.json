@@ -48,7 +48,7 @@
   "Sixth Street":{"pickup":[-16,11],"pipe":[21,-11.5]},
   "Market District":{"pickup":[-15,11.5],"pipe":[-13,-11]},
   "Republic Square":{"pickup":[-4,12],"pipe":[22,-11]},
-  "Warehouse":{"pickup":[9,9.5],"pipe":[14,-8.5]},
+  "Warehouse":{"pickup":[11,11],"pipe":[14,-8.5]},
   "Seaholm":{"pickup":[-20,10],"pipe":[-21,-11]},
   "Convention Center":{"pickup":[-10,0.5],"pipe":[17,7.5]},
   "Rainey":{"pickup":[-14,9.5],"pipe":[23,-8.5]},

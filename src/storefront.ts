@@ -6,10 +6,18 @@ import {firstWestDisplays} from './firstWest'
 import {secondWestDisplays} from './secondWest'
 import {thirdWestDisplays} from './thirdWest'
 import {fourthWestDisplays} from './fourthWest'
+import {isBrazosPair} from './brazosPairPlan'
+import {isBrazosNorth} from './brazosNorthPlan'
+import {isLavacaEast} from './lavacaEastPlan'
+import {isLavacaMid} from './lavacaMidPlan'
 import {isFirstEast} from './firstEastPlan'
 import {isSecondEast} from './secondEastPlan'
 import {isThirdEast} from './thirdEastPlan'
 import {isFourthEast} from './fourthEastPlan'
+import {brazosPairDisplays} from './brazosPair'
+import {brazosNorthDisplays} from './brazosNorth'
+import {lavacaEastDisplays} from './lavacaEast'
+import {lavacaMidDisplays} from './lavacaMid'
 import {firstEastDisplays} from './firstEast'
 import {secondEastDisplays} from './secondEast'
 import {thirdEastDisplays} from './thirdEast'
@@ -172,6 +180,10 @@ export function shops(buildings:Building[],ground:(x:number,z:number)=>number,ex
     if(isSecondWest(id)){secondWestDisplays(building,extra,ground);continue}
     if(isThirdWest(id)){thirdWestDisplays(building,extra,ground);continue}
     if(isFourthWest(id)){fourthWestDisplays(building,extra,ground);continue}
+    if(isBrazosPair(id)){brazosPairDisplays(building,extra,ground);continue}
+    if(isBrazosNorth(id)){brazosNorthDisplays(building,extra,ground);continue}
+    if(isLavacaEast(id)){lavacaEastDisplays(building,extra,ground);continue}
+    if(isLavacaMid(id)){lavacaMidDisplays(building,extra,ground);continue}
     if(isFirstEast(id)){firstEastDisplays(building,extra,ground);continue}
     if(isSecondEast(id)){secondEastDisplays(building,extra,ground);continue}
     if(isThirdEast(id)){thirdEastDisplays(building,extra,ground);continue}

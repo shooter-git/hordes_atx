@@ -1,3 +1,4 @@
+import {sideIndex,sideRoads,sideEntrances} from './sideStreets'
 import { avenue } from './avenuePlan'
 import { brazosCorner, paving as fittedRoad } from './pavedEdges'
 import { westSeventh, seventhWalk } from './seventhStreet'
@@ -50,6 +51,8 @@ concrete.onBeforeCompile = function (s, r) {
 // Distances from the first City junction, in metres. Include the
 // transitions to the City 2023 driveway returns in the asphalt stations.
 function entrances(r: Road, side: number): [number, number][] {
+  const drop=sideEntrances(r,side)
+  if(drop)return drop
   if(r.name==='COLORADO ST'&&r.p[0][1]===1213.3)return side<0?[[58.74,69.43]]:[[57.68,69.54],[70.49,81.17]]
   if(r.name==='BRAZOS ST'&&r.p[0][1]===1294.6)return side>0?[[48.85,63.8],[68.21,76.68]]:[[30.35,46.46],[48.81,57.95],[61.83,75.29]]
   if(r.name==='W CESAR CHAVEZ ST'&&r.p[0][1]===1255.5&&side<0)return [[62.7,81.58]]
@@ -136,6 +139,8 @@ function entrances(r: Road, side: number): [number, number][] {
 }
 
 function walkWidth(r: Road, side: number, station: number) {
+  const section=sideRoads[sideIndex(r)-16]
+  if(section)return section.walk[side===-1?0:1]
   switch (r.name) {
     case 'CONGRESS AVE':
       return 2.05
@@ -364,6 +369,14 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
           add(0.036, 0.177, 0xd5ccba)
           add(0.234, 0.178, 0xc8c1b5)
           add(0.264, 0.156, 0x827c71)
+          const court = s<0&&r.name==='W CESAR CHAVEZ ST'&&r.p[0][1]===1213.3&&along>=40.44&&along<=69.24
+          if(court){
+            add(.27,.136,0xaba69c)
+            add(.28,.117,0xbfb5a8)
+            add(.29,.089,0xc5bfb3)
+            add(.29,-.13,0x746c5e)
+            return
+          }
           add(0.94, 0.141, 0xb8b2a5)
           if (fit) {
             const reach = walkWidth(r, s, along)

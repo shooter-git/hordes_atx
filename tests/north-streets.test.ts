@@ -30,14 +30,17 @@ registerPedestrians(w, beds, occupied)
 
 test('The cross streets preserve mapped nodes and draw the correct directions and crossing on W Ninth', () => {
   const roads = w.roads.filter(crossStreet)
-  assert.equal(roads.length, 36)
+  assert.equal(roads.length, 54)
   for (const road of roads) {
     const index = w.roads.indexOf(road),
       n = crossStreet(road)
     assert.deepEqual(road.p.map(surveyNode), src.roads[index].p)
-    assert.equal(road.w, n===15 ? 16 : n>=12 ? 11 : n <= 8 ? 16 : n === 9 ? 15 : n === 10 || index === 161 ? 15.8 : 20.5)
+    assert.equal(road.w, n>=16 ? src.roads[index].w : n===15 ? 16 : n>=12 ? 11 : n <= 8 ? 16 : n === 9 ? 15 : n === 10 || index === 161 ? 15.8 : 20.5)
     const dir = direction(road)
-    if (n === 1) assert.equal(dir, 1)
+    if(n>=16){
+      const north=road.name==='LAVACA ST'
+      assert.equal(dir,north?1:road.name==='SAN JACINTO BLVD'||index===684?-1:0)
+    } else if (n === 1) assert.equal(dir, 1)
     else if (n <= 4) assert.equal(dir, 0)
     else assert.equal(dir * Math.sign(road.p[1][0] - road.p[0][0]) || 0, n >= 11 ? 0 : n % 2 ? 1 : -1)
     const bounds = approaches(w, road, 1)
@@ -58,11 +61,11 @@ test('Local grade correction follows the survey and fades out at the perimeter',
   ]) {
     assert.ok(Math.abs(city.ground(x, z) - y) < 0.03)
   }
-  for (let x = -592; x <= 44; x += 4) {
-    for (const z of [156, 1332]) assert.equal(avenueGrade(x, z, 10), 10)
+  for (let x = -696; x <= 44; x += 4) {
+    for (const z of [156, 1360]) assert.equal(avenueGrade(x, z, 10), 10)
   }
-  for (let z = 156; z <= 1332; z += 4) {
-    for (const x of [-592, 44]) assert.equal(avenueGrade(x, z, 10), 10)
+  for (let z = 156; z <= 1360; z += 4) {
+    for (const x of [-696, 44]) assert.equal(avenueGrade(x, z, 10), 10)
   }
   const rise = city.ground(...w.roads[108].p[1]) - city.ground(...w.roads[108].p[0])
   assert.ok(rise > 8 && rise < 8.5)

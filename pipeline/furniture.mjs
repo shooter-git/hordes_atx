@@ -1,3 +1,4 @@
+import { sideSites,sideCanopy } from '../src/sideWalk.ts'
 import { gatewayCanopy, gatewaySites, gatewayDocks } from '../src/gatewayWalk.ts'
 import { secondSites, secondCanopy } from '../src/secondWalk.ts'
 import { thirdSites } from '../src/thirdWalk.ts'
@@ -111,11 +112,11 @@ for (const p of [
   [-19.5, 262.7],
 ])
   add(avenue(...p), 1)
-for (const [, u, v] of [...fifthSites, ...fourthSites, ...thirdSites, ...secondSites, ...gatewaySites])
+for (const [, u, v] of [...fifthSites, ...fourthSites, ...thirdSites, ...secondSites, ...gatewaySites,...sideSites])
   add(avenue(u, v), 1)
 add(coloradoTree, 1.1)
 for (const [u,v] of gatewayDocks) add(avenue(u,v),1.8)
-for (const [x, z] of [...secondCanopy,...gatewayCanopy]) add([x, z], 1.2)
+for (const [x, z] of [...secondCanopy,...gatewayCanopy,...sideCanopy]) add([x, z], 1.2)
 const out = { bench: [], bin: [], rack: [], lamp: [], tree: [] }
 const kinds = {
   bench: 'bench',

@@ -36,7 +36,7 @@ test('the world, source heights and skyline tiles refer to one Seaholm revision'
     assert.equal(fields[1], update.name)
     assert.equal(Number(fields[3]), update.heightM)
     assert.equal(Number(fields[6]), update.levels)
-    assert.equal(fields[11], 'landmark approximation')
+    assert.equal(fields[11], id === '463431' ? 'Survey outline with exterior references and estimated details' : 'landmark approximation')
   }
   assert.equal(homes.h, 103.94)
 })

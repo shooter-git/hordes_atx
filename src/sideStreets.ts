@@ -1,0 +1,112 @@
+import rows from './data/sideRoads.json'
+import type { Road } from './world'
+
+export const sideRoads = rows
+type Profile = (typeof rows)[number]
+const byStart = new Map(rows.map((r, index) => [r.start.join(','), [r, index] as const]))
+
+export function sideIndex(r: Road) {
+  if (r.p.length !== 2 || r.bridge != null || r.foot) return 0
+  const match = byStart.get(r.p[0].join(','))
+  if (!match) return 0
+  const [section, index] = match
+  return section.name === r.name && r.p[1][0] === section.end[0] && r.p[1][1] === section.end[1]
+    ? 16 + index
+    : 0
+}
+
+export function sideEntrances(r: Road, side: number) {
+  const section = rows[sideIndex(r) - 16]
+  return section?.entries.filter(([s]) => s === side).map(([, a, b]): [number, number] => [a, b])
+}
+
+type Mark = (from: number, d: number, to: number, e: number, width?: number, color?: number) => void
+
+// Positive transverse offsets lie to the left in the direction of
+// increasing station. Draw separators only on the continuous carriageway.
+export function sidePaint(row: Profile, mark: Mark, start: number, end: number, dash: boolean) {
+  const { lanes, span, direction, bike, forward, id } = row
+  const t = (s: number, a: number, b: number) => Math.max(0, Math.min(1, (s - a) / (b - a)))
+  const line = (fn: (s: number) => number, width = 0.105, color?: number, dashed = false) => {
+    if (dashed && !dash) return
+    const a = start + (dashed ? 0.19 : 0),
+      b = end - (dashed ? 0.31 : 0)
+    if (b > a) mark(a, fn(a), b, fn(b), width, color)
+  }
+  // On the west side of Colorado the left turn opens out of the
+  // median. The parallel hotel drop-off sits outside the through road.
+  if (id === 427) {
+    const border = (s: number) => -0.5 * span + 1.72 * t(s, 40, 73)
+    const south = (s: number) => 0.5 * span + 0.51 * t(s, 40, 73)
+    if (start < 45) {
+      for (const off of [-0.105, 0.105]) line((s) => border(s) + off, 0.105, 0xd3a746)
+    }
+    if (start < 38) line((s) => south(s))
+    line((s) => border(s) - span, 0.115, undefined, true)
+    line((s) => south(s) + span, 0.115, undefined, true)
+    return
+  }
+  // East of Brazos a westbound turn lane ends near u147.3.
+  if (id === 279) {
+    const median = (s: number) => (span * (t(s, 38, 53) - 1)) / 2
+    for (const off of [-0.11, 0.11]) line((s) => median(s) + off, 0.105, 0xd3a746)
+    line((s) => median(s) - span, 0.115, undefined, true)
+    if (end < 47) line((s) => median(s) + span, 0.115, undefined, true)
+    line((s) => span * (1.5 - 0.5 * t(s, 38, 53)), 0.115, undefined, true)
+    return
+  }
+  for (let k = 1; k < lanes; k++) {
+    const d = (k - lanes / 2) * span
+    if (!direction && k === forward) {
+      for (const off of [-0.11, 0.11]) line(() => d + off, 0.105, 0xd3a746)
+    } else if (!(id === 888 && k === 1 && end > 54)) {
+      line(() => d, 0.115, undefined, true)
+    }
+  }
+  for (const side of [-1, 1]) {
+    if (side !== bike && bike !== 2) continue
+    const d = (side * lanes * span) / 2
+    line(() => d, 0.136)
+    if (bike === 2) line(() => d + side * 1.84, 0.122)
+    if (bike === -1) line(() => d + side * 0.37, 0.095)
+  }
+}
+
+// The City identifies the red lane from Third north. The last section
+// before Fourth permits right turns (OSM 1343944165 starts at v1039.06).
+// Split existing asphalt faces so tire wear, aggregate and grade continue
+// through the color change without an overlay floating above the asphalt.
+export function busLane(n: number, first: number, last: number) {
+  const row = rows[n - 16]
+  if (!row || (row.id !== 666 && row.id !== 1245)) return
+  const end = row.id === 1245 ? Math.min(last, 69.5) : last
+  if (end - first < 12) return
+  return { first, last: end, center: -1.5 * row.span }
+}
+
+export function busStencil(lane: NonNullable<ReturnType<typeof busLane>>, mark: Mark) {
+  // Longitudinal strokes read from the northbound driver's seat.
+  const { first, last, center } = lane
+  const base = first + 0.31 * (last - first) - 1.6
+  const stroke = (a: number, d: number, b: number, e: number) =>
+    mark(base + a, center + d, base + b, center + e, 0.119, 0xe2dcd2)
+  const h = (a: number, d: number, e: number) => stroke(a, d, a, e)
+  const v = (d: number, a: number, b: number) => stroke(a, d, b, d)
+  v(0.81, 0, 3.2)
+  for (const y of [0, 1.6, 3.2]) h(y, 0.86, 0.49)
+  for (const y of [0, 1.6]) {
+    stroke(y, 0.49, y + 0.19, 0.34)
+    v(0.34, y + 0.19, y + 1.41)
+    stroke(y + 1.41, 0.34, y + 1.6, 0.49)
+  }
+  for (const d of [-0.22, 0.22]) {
+    v(d, 0.22, 3.2)
+    stroke(0.22, d, 0, d * 0.5)
+  }
+  h(0, 0.11, -0.11)
+  h(3.2, -0.34, -0.82)
+  v(-0.39, 1.55, 3.25)
+  h(1.6, -0.34, -0.87)
+  v(-0.82, -0.05, 1.65)
+  h(0, -0.34, -0.87)
+}

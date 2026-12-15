@@ -1,3 +1,4 @@
+import sideTreeSites from './data/sideTrees.json'
 import gatewayTreeSites from './data/gatewayTrees.json'
 import type { Point } from './world'
 
@@ -222,6 +223,14 @@ export function secondTree([x, z]: Point): Point | undefined {
 }
 // Retain individual inventory points in the 100 block where the City
 // surface survey and new plan show space for a planting well.
+const sideWells=new Map(sideTreeSites.positions.map(([x,z,u,v])=>[x+','+z,avenue(u,v)]))
+const retired=new Set(sideTreeSites.removed.map(([x,z])=>x+','+z))
+export function sideTree([x,z]:Point){
+ if(x>=-702&&x<=-42&&z>742&&z<1360)return sideWells.get(x+','+z)
+}
+export function retiredTree([x,z]:Point){
+ return x>=-702&&x<=-42&&z>742&&z<1360&&retired.has(x+','+z)
+}
 const gatewayWells=new Map(gatewayTreeSites.positions.map(([x,z,u,v])=>[x+','+z,avenue(u,v)]))
 const gatewaySuperseded=new Set(gatewayTreeSites.removed.map(([x,z])=>x+','+z))
 export function gatewayTree([x,z]:Point) {
@@ -233,7 +242,7 @@ export function oldGatewayTree([x,z]:Point){
 }
 export function treeByShop(p: Point): Point {
   const [x, z] = p
-  const planter = eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? gatewayTree(p)
+  const planter = sideTree(p) ?? eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? gatewayTree(p)
   if (planter) return planter
   if (x === -228.8 && z === 573) return [-230.47, 572.45]
   if (x === -248 && z === 614.7) return [-245.2, 615.6]
