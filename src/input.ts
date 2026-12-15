@@ -58,6 +58,8 @@ export class Input {
   private btn: boolean[] = []
   private sx = 0
   private sz = 0
+  private stickPointer = -1
+  private presses = new Map<number, string>()
   private drag = -1
   private dragX = 0
   private dragY = 0
@@ -127,8 +129,13 @@ export class Input {
       else if (/^Digit[1-9]$/.test(e.code)) this.edges.slot = Number(e.code.at(-1)) - 1
     })
     window.addEventListener('keyup', (e) => this.held.delete(action(e.code)))
-    window.addEventListener('blur', () => {
+    const interrupt = () => {
+      this.cancelControls()
       if (this.active) this.menu('pause')
+    }
+    window.addEventListener('blur', interrupt)
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) interrupt()
     })
     document.addEventListener('pointerlockchange', () => {
       if (!document.pointerLockElement && this.active && !this.touch && !this.pad) this.menu('pause')
@@ -143,12 +150,7 @@ export class Input {
             ?.firesTouchEvents
         )
           return
-        if (this.touch) {
-          this.aim = false
-          this.sx = this.sz = 0
-          this.drag = -1
-          this.held.clear()
-        }
+        if (this.touch) this.cancelControls()
         this.pad = this.touch = false
         this.lock()
         tap(e.button === 2 ? 'aim' : 'fire')
@@ -207,7 +209,10 @@ export class Input {
     step.textContent = 'Zoom'
     step.onpointerdown = (e) => {
       e.preventDefault()
-      if (this.active && this.canZoom) this.zoomStep = 'cycle'
+      if (this.active && this.canZoom) {
+        this.presses.set(e.pointerId, 'zoom-step')
+        this.zoomStep = 'cycle'
+      }
     }
     touch.querySelector?.('.pause')?.setAttribute('aria-label', 'Pause')
     touch.appendChild(step)
@@ -219,18 +224,17 @@ export class Input {
       $('nub').style.transform = 'translate(' + this.sx * 34 + 'px,' + -this.sz * 34 + 'px)'
     }
     stick.onpointerdown = (e) => {
+      if (!this.active || this.stickPointer !== -1) return
       stick.setPointerCapture(e.pointerId)
+      this.stickPointer = e.pointerId
       move(e)
     }
     stick.onpointermove = (e) => {
-      if (stick.hasPointerCapture(e.pointerId)) move(e)
-    }
-    stick.onlostpointercapture = () => {
-      this.sx = this.sz = 0
-      $('nub').style.transform = ''
+      if (this.active && this.stickPointer === e.pointerId && stick.hasPointerCapture(e.pointerId))
+        move(e)
     }
     touch.onpointerdown = (e) => {
-      if (e.target === touch && e.pointerType === 'mouse') return
+      if (!this.active || (e.target === touch && e.pointerType === 'mouse')) return
       if (e.pointerType === 'touch') e.preventDefault()
       const el = e.target as HTMLElement,
         s = el.dataset.action
@@ -242,6 +246,7 @@ export class Input {
       }
       if (s) {
         el.setPointerCapture(e.pointerId)
+        this.presses.set(e.pointerId, s)
         if (s === 'aim') this.aim = !this.aim
         else tap(s)
       }
@@ -253,22 +258,26 @@ export class Input {
       this.dragX = e.clientX
       this.dragY = e.clientY
     }
+    // Capture can be lost before a button receives pointerup. Match by ID
+    // even when the OS retargets the event to the document during rotation.
     const release = (e: PointerEvent) => {
-      const s = (e.target as HTMLElement).dataset.action
-      if (s) this.held.delete(s)
+      if (e.pointerId === this.stickPointer) this.centerStick()
       if (e.pointerId === this.drag) this.drag = -1
+      const s = this.presses.get(e.pointerId)
+      if (!s) return
+      this.presses.delete(e.pointerId)
+      for (const pressed of this.presses.values()) if (pressed === s) return
+      this.held.delete(s)
+      // Capture can also end on a completed quick tap. Only an explicit
+      // cancellation discards the pending action before its simulation tick.
+      if (e.type !== 'pointercancel') return
+      if (s === 'aim') this.aim = false
+      if (s === 'zoom-step') this.zoomStep = 0
+      if (s === 'jump' || s === 'fire' || s === 'use' || s === 'cycle') delete this.edges[s]
     }
     for (const name of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
-      touch.addEventListener(name, release)
-    window.addEventListener('orientationchange', () => {
-      this.drag = -1
-      this.sx = this.sz = 0
-      this.held.clear()
-      $('nub').style.transform = ''
-    })
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.active) this.menu('pause')
-    })
+      window.addEventListener(name, release, true)
+    window.addEventListener('orientationchange', () => this.cancelControls())
     window.addEventListener(
       'touchstart',
       () => {
@@ -295,28 +304,36 @@ export class Input {
     this.yaw += x * k
     this.pitch = Math.min(1.47, Math.max(-1.47, this.pitch - y * k))
   }
-  reset(p: Player, keepMovement = false) {
-    // Door and seat transitions realign the view. A held key or stationary
-    // stick may not send another event until the player releases it.
+  private centerStick() {
+    this.stickPointer = -1
+    this.sx = this.sz = 0
+    $('nub').style.transform = ''
+  }
+  private cancelControls(keepMovement = false) {
     if (keepMovement) {
       for (const action of this.held) if (!movement.has(action)) this.held.delete(action)
     } else {
-      this.held.clear()
+      this.centerStick()
       this.drag = -1
-      $('nub').style.transform = ''
-      this.sx = this.sz = 0
+      this.held.clear()
     }
+    this.presses.clear()
     this.edges = {}
-    this.magnification = 1
-    this.canZoom = false
+    this.aim = false
     this.zoomStep = 0
     this.lastScroll = -Infinity
+  }
+  reset(p: Player, keepMovement = false) {
+    // Door and seat transitions realign the view. A held key or stationary
+    // stick may not send another event until the player releases it.
+    this.cancelControls(keepMovement)
+    this.magnification = 1
+    this.canZoom = false
     this.vehicle = p.vehicle
     this.room = p.inside
     this.roof = p.roof
     this.yaw = p.vehicle ? 0 : p.yaw
     this.pitch = p.pitch
-    this.aim = false
   }
   poll() {
     const gp = Array.from(navigator.getGamepads?.() ?? []).find((g) => g?.connected)
