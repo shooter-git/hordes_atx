@@ -23,12 +23,23 @@ function profile(
     return [(X - x) * a + (Z - z) * b, (X - x) * b - (Z - z) * a]
   }
   const width =
-    name === 'CONGRESS AVE' ? 10 : name.endsWith('4TH ST') || name.endsWith('3RD ST') ? 5.5 : 8
+    name === 'CONGRESS AVE'
+      ? 10
+      : name.endsWith('2ND ST') || name.endsWith('4TH ST') || name.endsWith('3RD ST')
+        ? 5.5
+        : 8
   const first = vertical ? 9.4 : 11,
     last = length - 9
   // Project the through lanes separately from flared parking and service
   // bays. The Third Street graph runs over the southern cycle refuges.
   const axis = (s: number) => {
+    // Fit the through lanes to ordinary sections, away from the hotel
+    // drives, Brazos alley flare and the Congress loading bay.
+    if (name === 'E 2ND ST') return -0.66 + 0.0026 * s
+    if (name === 'W 2ND ST') return 0.68 - 0.0065 * s
+    if (name === 'BRAZOS ST' && start[1] === 1192.8) return 0.72 + 0.0074 * s
+    if (name === 'COLORADO ST' && start[1] === 1111.2) return 0.63 + 0.016 * s
+    if (name === 'CONGRESS AVE' && start[1] === 1151.4) return -0.25 - 0.0134 * s
     if (name === 'E 3RD ST') return 5.56 - 0.0196 * s
     if (name === 'W 3RD ST') return -5.78 + 0.007 * s
     if (name === 'BRAZOS ST' && start[1] === 983.2) return 1.36 - 0.024 * s
@@ -132,7 +143,81 @@ const fourth: Point = [-337.1, 941.7],
 const third: Point = [-372.8, 1049.2],
   westThird: Point = [-496.8, 1009.1],
   eastThird: Point = [-241.8, 1089.5]
+const second: Point = [-404.4, 1151.4],
+  westSecond: Point = [-530.9, 1111.2],
+  eastSecond: Point = [-276.1, 1192.8]
 const sections = [
+  profile(
+    'CONGRESS AVE',
+    second,
+    third,
+    6.4,
+    [
+      [1124, -47.39, -28.22],
+      [1155.75, -47.81, -28.45],
+      [1156.5, -47.81, -28.46],
+      [1156.75, -47.43, -28.46],
+      [1157.25, -47.43, -28.46],
+      [1193.5, -47.98, -28.72],
+      [1208, -47.85, -28.86],
+    ],
+    true
+  ),
+  profile(
+    'BRAZOS ST',
+    eastSecond,
+    eastThird,
+    3.2,
+    [
+      [1124, 89.45, 103.07],
+      [1132.25, 88.97, 102.95],
+      [1153.25, 88.93, 102.5],
+      [1159.75, 88.91, 102.88],
+      [1160.5, 88.91, 103.27],
+      [1161, 88.91, 103.75],
+      [1161.25, 88.91, 104.14],
+      [1166.5, 88.9, 103.19],
+      [1167, 88.9, 102.58],
+      [1167.5, 88.9, 102.32],
+      [1184, 88.87, 102.28],
+      [1200, 88.84, 102.05],
+      [1208, 88.82, 102.13],
+    ],
+    true
+  ),
+  profile(
+    'COLORADO ST',
+    westSecond,
+    westThird,
+    3.2,
+    [
+      [1124, -178.78, -165.47],
+      [1139.75, -178.9, -165.25],
+      [1208, -179.42, -164.8],
+    ],
+    true
+  ),
+  profile('E 2ND ST', second, eastSecond, 3.08, [
+    [-25, 1215.08, 1225.35],
+    [-23.5, 1215.51, 1225.11],
+    [-19, 1215.9, 1225.16],
+    [-14, 1215.94, 1225.21],
+    [-3, 1216.05, 1224.96],
+    [13.25, 1216.2, 1225.11],
+    [48.5, 1216.54, 1224.73],
+    [58.25, 1216.64, 1224.83],
+    [70, 1216.65, 1224.88],
+    [83, 1216.66, 1225.35],
+  ]),
+  profile('W 2ND ST', second, westSecond, 3.08, [
+    [-158, 1214.91, 1223.89],
+    [-100, 1215.39, 1224.53],
+    [-81.25, 1215.63, 1224.74],
+    [-53.75, 1215.98, 1224.46],
+    [-53, 1215.99, 1224.5],
+    [-52, 1215.87, 1224.68],
+  ]),
+
   profile(
     'CONGRESS AVE',
     third,

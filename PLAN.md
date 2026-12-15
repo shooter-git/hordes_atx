@@ -14,6 +14,10 @@ The playable build is published from the public repository on GitHub Pages. New 
 
 The [progress log](PROGRESS.md) records measured results. The [polish ledger](POLISH.md) lists observations requiring recheck. A passing headless suite does not supersede those release gates. The map register separates measured geometry, inferred features and unconfirmed details.
 
+## Second to Third, 0.2.11
+
+[Blocks 0392 and 0401](docs/second-streets.md) cover the two sides of Congress from Colorado to Brazos. Check current installation photos against the plan-based furniture positions and the outer edges of the upper floors. Continue to César Chávez, including plaza grades, the hotel terrace, tree wells and the start of the bridge. Review the adjoining blocks toward Lavaca and San Jacinto next.
+
 ## Third to Fourth, 0.2.10
 
 The [two blocks between Colorado and Brazos](docs/third-streets.md) have separate exterior models, street sections, sidewalk furnishings and grade probes. Compare the construction phase and temporary furniture with dated December photographs. Continue south to Second with the Austonian roof and lobby, the hotel drive, the historic western warehouse, new cycling facilities and street trees. Survey both curbs and the connecting alley before fixing the next intersections.

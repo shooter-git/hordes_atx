@@ -31,10 +31,10 @@ function model(id: string, near: boolean) {
   }
   return { g, light, walls, b }
 }
-test('twenty surveyed lots preserve the plant entrance and the survey peaks at both distances', () => {
+test('nineteen surveyed lots preserve the plant entrance and the survey peaks at both distances', () => {
   const ids = Object.keys(setbacks)
-  assert.equal(ids.length, 20)
-  assert.equal(Object.values(setbacks).flat().length, 138)
+  assert.equal(ids.length, 19)
+  assert.equal(Object.values(setbacks).flat().length, 132)
   assert.deepEqual(
     city.access.filter((a) => ids.includes(a.id) || a.id === convention).map((a) => a.id),
     [plant]

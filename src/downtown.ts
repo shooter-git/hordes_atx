@@ -1,3 +1,8 @@
+import {secondLot,secondLotRoad} from './secondLot'
+import {secondArrival,secondArrivalRoad} from './secondArrival'
+import {secondWalk} from './secondWalk'
+import {austonian} from './secondWestPlan'
+import {frostId} from './fourthEastPlan'
 import { thirdWalk } from './thirdWalk'
 import {thirdRefuges,thirdWorks} from "./thirdPaving"
 import { fourthWalk } from './fourthWalk'
@@ -763,6 +768,15 @@ export class Downtown extends T.Group {
       if(custom){
         if(near)fifthWalk(b.id,mat,lighting,this.ground)
         if(near&&b.id==="570352")thirdWorks(mat,this.ground)
+        if(b.id==='549930'){
+          secondLotRoad(road,this.ground)
+          if(near)secondLot(mat,lighting,this.ground)
+        }
+        if(b.id==='655110'){
+          secondArrivalRoad(road,this.ground)
+          if(near)secondArrival(mat,lighting,this.ground)
+        }
+        if(near&&b.id==="655110")secondWalk(mat,lighting,this.ground)
         if(near)thirdWalk(b.id,mat,lighting,this.ground)
         if(near)fourthWalk(b.id,mat,lighting,this.ground)
         custom(b,mat,this.ground,near,rowFor.get(b)!,lighting)
@@ -1059,7 +1073,7 @@ export class Downtown extends T.Group {
       const avenueStripes=mark&&congressBlock(r)
       // Track the painted carriageway only. No wheel bands in the
       // protected cycle lanes, curb parking or across stop lines.
-      const section = avenueStripes===500 ? {lanes:5,span:2.8}:(avenueStripes===300||avenueStripes===400) ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing >= 12) ? crossSection(crossing, r) : undefined
+      const section = avenueStripes===500 ? {lanes:5,span:2.8}:(avenueStripes===200||avenueStripes===300||avenueStripes===400) ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing >= 12) ? crossSection(crossing, r) : undefined
       const lane = section ? section.span : avenueStripes ? 3.2 : 3.4
       const offset = section && section.lanes % 2 ? 0.5 : 0
       const shoulder = section ? section.lanes * lane * 0.5 : w
@@ -1173,7 +1187,7 @@ export class Downtown extends T.Group {
       if (mark && !r.foot && (w > 4 || boulevard(r)) && len > 24) {
         if (!bridgeFixtures(r))
           lampSites(this.world, r, i, (a, b, s, reach) => {
-            if (congressBlock(r)>=700||congressBlock(r)===500) {
+            if (congressBlock(r)>=700||congressBlock(r)===500||congressBlock(r)===200) {
               northLamp(extra,light,pt,a,b,s,reach,angle)
               return
             }
@@ -1211,8 +1225,8 @@ export class Downtown extends T.Group {
           }
           if (!direction(r)||direction(r)===-arm.sign) strip(
             extra,
-            arm.end + arm.sign * 0.32,
-            arm.end + arm.sign * 0.63,
+            arm.end + arm.sign * (avenueStripes===200?(arm.sign===1?1.7:2.53):0.32),
+            arm.end + arm.sign * (avenueStripes===200?(arm.sign===1?2.01:2.84):0.63),
             direction(r)? -arm.sign*(w-.45):arm.sign * 0.2,
             arm.sign * (w - 0.45),
             0xddd8c6,
@@ -1253,6 +1267,9 @@ export class Downtown extends T.Group {
     beds(c.planted, this.ground, extra)
     g.add(grove(c.trees, this.ground))
     for (const room of this.rooms) {
+      // The interactive points lie on the walk in front of the custom
+      // glass entrances. Do not place a second freestanding door there.
+      if (room.id === austonian || room.id === frostId) continue
       if (room.id === countyGarage || room.id === civicBlock || room.id === plant || room.name === 'capitol') continue // custom portico
       const { door: p } = room
       if (Math.abs(p.x - c.x) >= size / 2 || Math.abs(p.z - c.z) >= size / 2) continue

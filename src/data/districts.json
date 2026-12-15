@@ -9,6 +9,7 @@
   "block185":{"x":19,"z":6}
  },
  "frost":{"east":28.48,"south":0,"deck":96.29,"radius":3.4,"door":[-11.4,961.3]},
+ "austonian":{"east":-89.25,"south":1178.9,"deck":221.22,"radius":4,"door":[-83,1207.65]},
  "sectors":[
   ["UT South",50,-1100,"Golf cart","Golf club","Pistol"],
   ["West Campus",-540,-1070,"Bike","Baseball bat","Crossbow"],

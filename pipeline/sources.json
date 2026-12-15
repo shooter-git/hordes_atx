@@ -429,6 +429,12 @@
       "photos": "https://www.windsorcommunities.com/properties/the-monarch-by-windsor/gallery/"
     }
   },
+  "bannerLampposts": {
+    "title": "Street Banner Lamppost, City of Austin",
+    "query": "https://maps.austintexas.gov/arcgis/rest/services/AmandaROW/SignsBanners/MapServer/1/query?f=json&where=1%3D1&outFields=OBJECTID%2CDISTRICT_NAME%2CBANNER_AREA%2CUSABLE%2CDOUBLE&returnGeometry=true&geometryType=esriGeometryEnvelope&geometry=-97.7590%2C30.2470%2C-97.7250%2C30.2888&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects&orderByFields=OBJECTID",
+    "version": "2026-12-15, 346 records before clipping",
+    "sha256": "c50f73f25b5bf66b4ba35d2f65c73dc9950081df1bdf5ab4c6b6c56007c008ff"
+  },
   "trafficSignals": {
     "provider": "City of Austin Transportation and Public Works",
     "catalog": "https://catalog.data.gov/dataset/traffic-signals-and-pedestrian-signals",

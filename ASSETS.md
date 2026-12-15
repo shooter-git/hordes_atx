@@ -27,6 +27,10 @@ Original H and star vector artwork in [pipeline/icon.svg](pipeline/icon.svg) sup
 | Menu | Original fictional illustration from built-in OpenAI imagegen, [prompt](docs/artwork.md) | Screen layer only | 1672 × 941 PNG, tracked in LFS. No reference imagery embedded |
 | HUD and menus | Original SVG and CSS, OFL typefaces | Scalable vector elements and system layout | WOFF2 supplied by Fontsource. Landscape touch smoke test |
 
+### Second and Third, 0.2.11
+
+The [five exterior records and street study](docs/second-streets.md) use project-built geometry. West has 18,722 near and 5,660 far solid triangles, plus 204 and 60 light triangles. East has 9,815 and 3,771 solid triangles plus 312 and 208 lights. Street-level displays add 48 west and 68 east near triangles. The lot, cycle separators, passenger bay, raised planters and marker share the existing pavement, furnishing and vegetation materials. No new photographic textures. Ground light and skyline atlases were regenerated at their existing sizes. Tree and lamp positions combine public records and estimates. Current details remain under review.
+
 ### Third and Fourth, 0.2.10
 
 [West models](docs/third-west.md) use 18,433 near and 5,715 far triangles, plus 79 near shop panels and 24 canopy light triangles. [East models](docs/third-east.md) use 13,757 and 4,868 with 148 and 116 luminous triangles. Both levels include the principal roof profiles. The [walk and pavement](docs/third-streets.md) add original geometry for planters, trailer, cafe furniture, cycle islands, stalls, lamps, barriers and the fitted curbs. These share the existing street, shop, lighting and 1,536 × 832 sign atlas resources. No photographs or new external textures are distributed. Temporary works and tenant details remain estimates.

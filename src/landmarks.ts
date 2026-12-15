@@ -1,7 +1,7 @@
 import { stateHouse } from './capitol'
 import campus from './data/university.json'
 import { mainTower, southHall } from './university'
-import { windowBand, windowBox, roundWindows } from './windowGrid'
+import { windowBand, windowBox } from './windowGrid'
 import { museum } from './civic'
 import { Batch, type V } from './mesh'
 import type { Building } from './world'
@@ -98,7 +98,7 @@ export function icon(
     }
     g.quad(ridge(top[10]), ridge(top[18]), top[19], top[20], stone)
     g.quad(ridge(top[0]), ridge(top[10]), top[20], top[21], metal)
-  } else if (k === 'independent' || k === 'waterline' || k === 'sixth' || k === 'austonian') {
+  } else if (k === 'independent' || k === 'waterline' || k === 'sixth') {
     base = Math.min(40, h * 0.2)
     const independent = k === 'independent',
       water = k === 'waterline'
@@ -112,17 +112,13 @@ export function icon(
       const top = water && j === n - 1
       const crown = top ? 14 : 0
       const body = a - crown
-      const first = g.pos.length / 3
-      if (k === 'austonian') g.cyl(0x57788a, 0, y0 + a / 2, 0, 18, a, 0, 0, 28)
-      else g.box(water ? 0x2f5069 : 0x4b7186, dx, y0 + body / 2, 0, w, body, d)
+      g.box(water ? 0x2f5069 : 0x4b7186, dx, y0 + body / 2, 0, w, body, d)
       const floors = Math.round(body / 3.7)
       const phase = (water ? 251 : independent ? 81 : 410) + j * 53
-      if (k === 'austonian') roundWindows(g, first, 28, floors, phase)
-      else windowBox(g, floors, phase)
+      windowBox(g, floors, phase)
       for (let i = 0; i < floors; i++) {
         const yy = y0 + (i * body) / floors
-        if (k === 'austonian') g.cyl(stone, 0, yy, 0, 18.6, 0.44, 0, 0, 28)
-        else if (!water || j < 2 || i % 2 === 0)
+        if (!water || j < 2 || i % 2 === 0)
           g.box(water ? 0xcbdbdc : 0xe6ebeb, dx, yy, 0, w + 1.5, independent ? 0.73 : 0.44, d + 1.5)
       }
       if (independent) {

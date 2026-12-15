@@ -2,7 +2,7 @@
   "name": "hordes-atx",
   "private": true,
   "type": "module",
-  "version": "0.2.10",
+  "version": "0.2.11",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

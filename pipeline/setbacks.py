@@ -382,18 +382,6 @@ plans = {
             (2, 29.81, 1, "press", [110, 82.63, 155.45, 106.72]),
         ],
     ),
-    # Second and Congress. The east slab rises above a lower west podium.
-    "655110": (
-        0.3124,
-        [
-            (-1, 41.75, 4, "sand", None),
-            (0, 46.83, 1, "stone", [-41, -30, 28.1, 30]),
-            (0, 91.71, 13, "bronze", [1, -55, 28, -30.3]),
-            (0, 127.46, 27, "copper", [28.2, -48, 51, 36]),
-            (3, 137.73, 3, "copper", [28, -42.6, 51, 28.4]),
-            (4, 138.5, 0, "cap", [32, -31, 46, 19]),
-        ],
-    ),
     # Red River. The illuminated architectural spire is independent of the roof.
     "718540": (
         0.3064,

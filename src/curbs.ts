@@ -50,6 +50,22 @@ concrete.onBeforeCompile = function (s, r) {
 // Distances from the first City junction, in metres. Include the
 // transitions to the City 2023 driveway returns in the asphalt stations.
 function entrances(r: Road, side: number): [number, number][] {
+  if (r.name === 'W 2ND ST' && r.p[0][1] === 1151.4)
+    return side < 0
+      ? [[62.57, 73.92]]
+      : [
+          [75.36, 83.07],
+          [65.88, 73.41],
+        ]
+  if (r.name === 'E 2ND ST' && r.p[0][1] === 1151.4)
+    return side > 0
+      ? [
+          [37.29, 44.69],
+          [93.24, 100.74],
+        ]
+      : [[77.39, 83.95]]
+  if (r.name === 'COLORADO ST' && r.p[0][1] === 1111.2 && side < 0) return [[70.08, 80.27]]
+  if (r.name === 'BRAZOS ST' && r.p[0][1] === 1192.8) return side > 0 ? [[58.29, 75.9]] : [[53.65, 60.16]]
   if (r.name === 'CONGRESS AVE' && r.p[0][1] === 1049.2 && side > 0) return [[29.79, 39.37]]
   if (r.name === 'BRAZOS ST' && r.p[0][1] === 1089.5)
     return side > 0
@@ -119,6 +135,10 @@ function walkWidth(r: Road, side: number, station: number) {
   switch (r.name) {
     case 'CONGRESS AVE':
       return 2.05
+    case 'W 2ND ST':
+      return side < 0 ? 10.35 : 4.9
+    case 'E 2ND ST':
+      return side > 0 ? 4.9 : 4.88
     case 'W 3RD ST':
       return side < 0 ? 5.9 : 3.5
     case 'E 3RD ST':
@@ -131,11 +151,13 @@ function walkWidth(r: Road, side: number, station: number) {
     case 'E 4TH ST':
       return side > 0 ? 5.9 : 8.2
     case 'COLORADO ST':
+      if (side < 0 && r.p[0][1] === 1111.2) return 6.85
       if (side < 0 && r.p[0][1] === 1009.1) return 8.3
       if (side < 0 && r.p[0][1] === 901.8) return 5.2
       if (side < 0 && r.p[0][1] === 801) return 6.4
       return 3.5
     case 'BRAZOS ST':
+      if (side > 0 && r.p[0][1] === 1192.8) return 6.95
       return side === 1 ? (r.p[0][1] === 983.2 ? 7.4 : 5.4) : 3.5
     case 'W 6TH ST':
       return side === 1 ? 5.2 : 3.5
@@ -159,45 +181,59 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
     // Stream each landing with its approach so a cold start at Brazos
     // does not depend on loading the Fifth and Congress detail cell.
     const fill =
-      r.name === 'COLORADO ST' && r.p[0][1] === 1009.1
+      r.name === 'CONGRESS AVE' && r.p[0][1] === 1151.4
         ? [
-            [-164.8, 1005.1, 3.3, 3.5],
-            [-164.9, 1102.45, 3.6, 1.6],
-            [-157.1, 1094.97, 4.06, 1.45],
+            [-29.35, 1117.61, 1.85, 4.04],
+            [-50.38, 1116.25, 2.89, 5.5],
+            [-49.75, 1210.5, 1.75, 5.25],
+            [-28.75, 1210.38, 1.0, 4.62],
           ]
-        : r.name === 'BRAZOS ST' && r.p[0][1] === 1089.5
+        : r.name === 'COLORADO ST' && r.p[0][1] === 1111.2
           ? [
-              [88.6, 1102.1, 1.2, 1.68],
-              [87.7, 1005.6, 2.6, 3.6],
+              [-165.25, 1115.5, 4.44, 5.5],
+              [-164.75, 1210.25, 2.25, 4.5],
             ]
-          : r.name === 'CONGRESS AVE' && r.p[0][1] === 1049.2
+          : r.name === 'BRAZOS ST' && r.p[0][1] === 1192.8
+          ? [[82,1117,7.5,4],[86.5,1211.125,2.125,5.5]]
+          : r.name === 'COLORADO ST' && r.p[0][1] === 1009.1
             ? [
-                [-49.33, 1101.88, 0.53, 0.46],
-                [-29.02, 1100.99, 0.65, 1.25],
-                [-48.7, 1005.1, 0.9, 3.5],
-                [-27.8, 1005.1, 1.3, 3.7],
+                [-164.8, 1005.1, 3.3, 3.5],
+                [-164.9, 1102.45, 3.6, 1.6],
+                [-157.1, 1094.97, 4.06, 1.45],
               ]
-            : r.name === 'CONGRESS AVE' && r.p[0][1] === 840.8
+            : r.name === 'BRAZOS ST' && r.p[0][1] === 1089.5
               ? [
-                  [-162.3, 990.3, 0.8, 3.6],
-                  [-48.7, 990.7, 0.8, 3.2],
-                  [-27.7, 990.1, 0.8, 3.8],
-                  [89.3, 990.9, 0.6, 3.4],
-                  [-161.3, 901.7, 0.6, 0.6],
-                  [-49.3, 901.9, 1, 1],
-                  [-28.1, 901.9, 0.8, 0.8],
-                  [87.3, 901.7, 0.8, 1],
-                  [-127.75, 878.04, 0.75, 0.1],
-                  [-161.3, 792.3, 0.8, 0.8],
-                  [-47.9, 791.5, 0.6, 0.6],
-                  [-27.1, 791.5, 0.8, 0.8],
-                  [91.3, 792.3, 0.6, 0.6],
-                  [-161.3, 884.3, 0.8, 1.2],
-                  [-49.1, 884.5, 0.8, 1.2],
-                  [-28.1, 884.7, 0.6, 1],
-                  [87.3, 883.9, 1, 1.6],
+                  [88.6, 1102.1, 1.2, 1.68],
+                  [87.7, 1005.6, 2.6, 3.6],
                 ]
-              : []
+              : r.name === 'CONGRESS AVE' && r.p[0][1] === 1049.2
+                ? [
+                    [-49.33, 1101.88, 0.53, 0.46],
+                    [-29.02, 1100.99, 0.65, 1.25],
+                    [-48.7, 1005.1, 0.9, 3.5],
+                    [-27.8, 1005.1, 1.3, 3.7],
+                  ]
+                : r.name === 'CONGRESS AVE' && r.p[0][1] === 840.8
+                  ? [
+                      [-162.3, 990.3, 0.8, 3.6],
+                      [-48.7, 990.7, 0.8, 3.2],
+                      [-27.7, 990.1, 0.8, 3.8],
+                      [89.3, 990.9, 0.6, 3.4],
+                      [-161.3, 901.7, 0.6, 0.6],
+                      [-49.3, 901.9, 1, 1],
+                      [-28.1, 901.9, 0.8, 0.8],
+                      [87.3, 901.7, 0.8, 1],
+                      [-127.75, 878.04, 0.75, 0.1],
+                      [-161.3, 792.3, 0.8, 0.8],
+                      [-47.9, 791.5, 0.6, 0.6],
+                      [-27.1, 791.5, 0.8, 0.8],
+                      [91.3, 792.3, 0.6, 0.6],
+                      [-161.3, 884.3, 0.8, 1.2],
+                      [-49.1, 884.5, 0.8, 1.2],
+                      [-28.1, 884.7, 0.6, 1],
+                      [87.3, 883.9, 1, 1.6],
+                    ]
+                  : []
     for (const [u, v, w, h] of fill) {
       const base = batch.pos.length / 3
       for (const a of [-0.54, w + 0.54])

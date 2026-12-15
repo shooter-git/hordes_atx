@@ -1,3 +1,7 @@
+import congressLamps from './data/congressLamps.json'
+import { surveyNode } from './northStreets'
+import layout from './data/secondStreet.json'
+import { avenue } from './avenuePlan'
 import { paving as fittedRoad } from './pavedEdges'
 import { westSeventh } from './seventhStreet'
 import { riverFor, riverAt } from './riverPlan'
@@ -60,32 +64,21 @@ export function lampSites(
     }
     return
   }
-  // Use fitted curb offsets for both render and light pool. Move the pole
-  // at the transit stop eight metres east to clear both canopies.
   const fit = fittedRoad(road)
-  if (fit && road.name === 'CONGRESS AVE') {
-    // Four candidates on the west walk, inferred from the 2017 flight.
-    // Match their cadence across the street. Leave the corner landing open.
-    if (road.p[0][1] === 1049.2) {
-      // Approximate 28 m cadence in the 2017 returns west of Congress.
-      // Keep the east supports in the same sidewalk strip, off the patio.
-      for (const [a, b] of [
-        [14.4, 2.32],
-        [42.75, 1.85],
-        [69.87, 1.98],
-        [99.15, 2.31],
-      ])
-        place(a, fit.offset(a, half + b), 1, 1.9)
-      for (const a of [14.1, 42.45, 77.1, 97.86]) place(a, fit.offset(a, -half - 1.02), -1, 1.9)
+  // The banner inventory identifies an equipped subset of the
+  // lampposts. Remaining supports use estimated sidewalk spacing.
+  if (index === 1 && road.name === 'CONGRESS AVE' && !deck) {
+    const start = surveyNode(road.p[0])[1]
+    const sites: Record<string, number[][]> = congressLamps
+    const block = start === 1151.4 ? [...layout.lampWest, ...layout.lampEast] : sites[start]
+    if (block) {
+      for (const [a, b] of block) {
+        const [X, Z] = avenue(a, b)
+        const d = (X - x) * v - (Z - z) * u
+        place((X - x) * u + (Z - z) * v, d, Math.sign(d), start === 1151.4 ? 1.96 : 1.9)
+      }
       return
     }
-    const lower = road.p[0][1] === 941.7
-    for (const a of lower ? [10.0, 37.6, 67.37, 94.35] : [13, 41, 68.5, 97])
-      for (const side of [-1, 1]) {
-        const b = fit.offset(a, side * (half + (side > 0 ? 2.36 : 1.65)))
-        place(a, b, side, 1.9)
-      }
-    return
   }
   if (fit) {
     for (const stop of [12, 44, 76, 108]) {
@@ -112,6 +105,26 @@ export function lampSites(
         if (road.name === 'COLORADO ST' && road.p[0][1] === 1009.1) {
           if (stop === 44 && side > 0) a = 34.25
           if (stop === 76 && side < 0) a = 77.3
+        }
+        // 2017 class 5/6 gaps beside the garage drives and parking cuts.
+        // Place supports behind the curb, with the head over the traffic side.
+        if (road.name === 'COLORADO ST' && road.p[0][1] === 1111.2) {
+          if (stop === 44) a = 42.13
+          if (stop === 76) a = 67.97
+        }
+        if (road.name === 'BRAZOS ST' && road.p[0][1] === 1192.8) {
+          if (stop === 44) a = side === 1 ? 40.6 : 37.12
+          if (stop === 76 && side === 1) a = 79.84
+        }
+        if (road.name === 'W 2ND ST' && road.p[0][1] === 1151.4) {
+          if (stop === 44) a = 52.4
+          if (stop === 76) a = 85.74
+          if (stop === 108) a = 119
+        }
+        if (road.name === 'E 2ND ST' && road.p[0][1] === 1151.4) {
+          if (stop === 44) a = 48
+          if (stop === 76) a = side === 1 ? 87.12 : 72
+          if (stop === 108) a = 106.2
         }
         if (road.name === 'W 3RD ST' && stop === 12) a = 15.51
         if (road.name === 'W 3RD ST' && stop === 44 && side < 0) a = 39.2

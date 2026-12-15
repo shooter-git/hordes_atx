@@ -1,3 +1,4 @@
+import { avenue } from './avenuePlan'
 import { paving as fittedRoad } from './pavedEdges'
 import { crossStreet, surveyNode } from './northStreets'
 import { cut } from './roadJoin'
@@ -134,6 +135,19 @@ export function approaches(w: World, road: Road, i: number) {
       (sign === 1 ? from === 0 : to === length)
     )
       return
+    // Register both arms and both zebras against the 200-block sheet.
+    // The controller stays beside the walk, several metres behind the
+    // stripe where the protected lane ends.
+    if (road.name === 'CONGRESS AVE' && x === -404.4 && z === 1151.4) {
+      const project = (a: number, b: number) => {
+        const [X,Z]=avenue(a,b)
+        return [(X-x)*u+(Z-z)*v,(X-x)*v-(Z-z)*u]
+      }
+      const [post,side]=sign===1?project(-27.42,1208.44):project(-48.93,1123.4)
+      const start=project(-38,sign===1?1213.87:1119.05)[0]
+      const end=project(-38,sign===1?1210.89:1121.98)[0]
+      return {post,side,start,end,sign}
+    }
     // Pick the end of the crossing farther from nearby streetlamps.
     const a = edge + sign * 0.38,
       b = edge + sign * 2.32
@@ -153,6 +167,8 @@ export function approaches(w: World, road: Road, i: number) {
   }
   const start = stop(1, road.p[i - 1], from)
   const end = stop(-1, road.p[i], to)
+  if (road.name === 'CONGRESS AVE' && x === -404.4 && z === 1151.4 && start && end)
+    return {from:start.end+2.01,to:end.end-2.84,start,end}
   return { from: start ? from + 3.5 : from, to: end ? to - 3.5 : to, start, end }
 }
 
@@ -175,7 +191,9 @@ export function mast(
   ]
   const paint = 0x515954
   const span = Math.abs(side)
-  solid.cyl(paint, x, y + 3.21, z, 0.124, 6.42, 0, 0, 7)
+  // The road reference sits above the low slab at curb ramps. Extend
+  // the lower end through that slab without moving the signal heads.
+  solid.cyl(paint, x, y + 3.16, z, 0.124, 6.52, 0, 0, 7)
   // Keep each head over its own approach on the broad Capitol axis.
   // Arm lengths are inferred. Pole and crosswalk coordinates stay fixed.
   const avenue = street === 'CONGRESS AVE' && span >= 8

@@ -6,6 +6,8 @@ The H and star icon, title layout and game screenshots in the player guide are o
 
 ## Geography
 
+The [Second Street study](docs/second-streets.md) credits the City of Austin Congress Avenue project, [banner lamppost inventory](https://maps.austintexas.gov/arcgis/rest/services/AmandaROW/SignsBanners/MapServer/1), planimetrics, roadway signs, trees, Capital Metro, the Texas Historical Commission, USGS 3DEP and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. Ziegler Cooper, AIA Austin, HKS, the Texas Society of Architects and the linked operator and historic records supplied visual references. No reference images are included.
+
 The [Third Street study](docs/third-streets.md) uses City of Austin planimetrics, signs, trees and construction updates, USGS 3DEP and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. The [east](docs/third-east.md) and [west](docs/third-west.md) notes credit architectural, historical and operator photographs individually. The operator patio photograph and KUT street photograph are visual references only.
 
 The [Fourth Street study](docs/fourth-streets.md) credits City of Austin planimetrics, signs and tree inventories, USGS 3DEP, and © OpenStreetMap contributors under [ODbL](https://www.openstreetmap.org/copyright). The [CapMetro Bikeshare station feed](https://austin.publicbikesystem.net/customer/gbfs/v3.0/station_information.json) supplied the station location and capacity under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The scene adapts the position and uses original unbranded models. City filings, project and local media photographs are reference only.
