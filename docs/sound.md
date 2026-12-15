@@ -1,0 +1,52 @@
+# Sound
+
+Sound effects are short recorded clips, and the music has its own bus. Players set **Effects volume** and **Music volume** separately in **Settings**, and the **Sound** switch mutes both. The settings are saved with the other preferences.
+
+## Runtime
+
+`src/audio.ts` builds this graph:
+
+```
+effects bus ─┐
+music bus  ──┼─ master (mute and pause) ─ safety limiter ─ speakers
+```
+
+- After the first click or key press, the clips listed in `src/data/sfx.json` load from `public/sfx/` and are decoded once. Browsers that play Opus get the `.webm` files. Any other browser, or one that fails to decode Opus, gets `.mp3`.
+- Each event plays one clip through a 3D panner and a distance and occlusion low-pass filter. Each key has several versions, used in rotation, with ±3% pitch variation.
+- More than 28 clips at once drops the quietest new events. Gunshots, blasts and the player's own sounds always play.
+- Vehicle engines, the bicycle and a held chainsaw are looping clips. Their pitch follows speed, and they fade out when their events stop.
+- The day and night ambience beds stream through media elements, so they are never fully decoded in memory. They crossfade at dawn and dusk and drop when you are indoors.
+- The generated horde pulse and the win chord play on the music bus until the soundtrack replaces them.
+
+The service worker precaches the Opus clips, about 1.5 MB, for offline play. The MP3 fallback is fetched only when a browser needs it. Decoded clips take about 21 MB of memory.
+
+## Rebuilding the clips
+
+The source recordings are CC0. They are not kept in Git. [pipeline/sfx-downloads.tsv](../pipeline/sfx-downloads.tsv) lists every file and its URL. The firearm recordings come from one more archive:
+
+- **The Free Firearm Sound Library**, OpenGameArt, CC0: <https://opengameart.org/content/the-free-firearm-sound-library>, file `Prepared SFX Library.7z` (194 MB).
+
+To rebuild:
+
+1. Download each file into `raw/sfx/dl/`. Unzip each archive into `raw/sfx/x/<name without .zip>/`, copy the loose `.ogg` and `.wav` files to `raw/sfx/x/`, and extract the firearm archive into `raw/sfx/x/firearms/`.
+2. Run `node pipeline/sfx.mjs`, or name keys to rebuild only those, for example `node pipeline/sfx.mjs step pump`.
+
+[pipeline/sfx-sources.json](../pipeline/sfx-sources.json) maps each game sound to the excerpts it uses. Each entry gives a file, a start and a length in seconds, and an optional gain in dB. Per-key settings:
+
+- `loop` makes a seamless loop with an equal-power crossfade.
+- `drive` and `recover` push gunshots and blasts into a look-ahead limiter, so their body is as loud as the crack.
+- `threshold` sets how far below the peak silence is trimmed.
+- `peak` and `rms` set the normalization targets.
+
+The script rewrites `public/sfx/` and `src/data/sfx.json`.
+
+## Checking the mix
+
+- `npm run test:soundwalk` renders two 36-second runs of the real simulation, at 10 am and 10 pm, and checks that both land between −16 and −14 LUFS. Set `CHROMIUM_PATH` if Playwright's bundled browser is missing.
+- `npm run test:mix` measures a 24-second scripted firefight.
+
+Neither offline check includes the streamed ambience.
+
+## Adding the soundtrack
+
+Route music into the music bus (`this.music`) so that the Music volume slider controls it. Stream long tracks through a media element, the way `stream()` plays the ambience, instead of decoding them. A 38 MB WAV would also break the 40 MB build budget, so encode tracks to Opus or MP3 first.

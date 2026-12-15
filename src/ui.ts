@@ -148,7 +148,13 @@ export function settings() {
       '</select></label>' +
       '<p>Each duration is the real time for one game hour. Change it any time while paused.</p><button class="row" id="mute">Sound <small>' +
       (cfg.volume ? 'On' : 'Off') +
-      '</small></button><p>Map © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, City of Austin and USGS. <a target="_blank" rel="noopener" href="./credits.txt">Credits</a></p>' +
+      '</small></button>' +
+      '<label class="row">Effects volume<input type="range" id="sfx" min="0" max="1" step=".05" value="' +
+      cfg.sfx +
+      '"></label>' +
+      '<label class="row">Music volume<input type="range" id="music" min="0" max="1" step=".05" value="' +
+      cfg.music +
+      '"></label><p>Map © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, City of Austin and USGS. <a target="_blank" rel="noopener" href="./credits.txt">Credits</a></p>' +
       back
   )
   ;($('quality') as HTMLSelectElement).onchange = (e) => {
@@ -163,7 +169,7 @@ export function settings() {
     cfg.hour = hours[(e.target as HTMLSelectElement).selectedIndex]
     persist()
   }
-  for (const k of ['sensitivity', 'deadzone'] as const)
+  for (const k of ['sensitivity', 'deadzone', 'sfx', 'music'] as const)
     $(k).oninput = (e) => {
       cfg[k] = +(e.target as HTMLInputElement).value
       persist()

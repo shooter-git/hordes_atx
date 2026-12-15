@@ -1,0 +1,942 @@
+{
+ "_note": "Sources for pipeline/sfx.mjs, relative to raw/sfx (see docs/sound.md). start and duration are in seconds; gain in dB.",
+ "shot-pistol": {
+  "variants": [
+   {
+    "file": "x/firearms/Prepared SFX Library/Walther PPQ/X_39P.wav",
+    "start": 1.37,
+    "duration": 0.9
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/Walther PPQ/X_39P.wav",
+    "start": 6.41,
+    "duration": 0.9
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/Walther PPQ/X_39P.wav",
+    "start": 10.63,
+    "duration": 0.9
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/1911/A_42P.wav",
+    "start": 0.91,
+    "duration": 0.9
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/1911/A_42P.wav",
+    "start": 4.97,
+    "duration": 0.9
+   }
+  ],
+  "threshold": -60,
+  "fade": 0.25,
+  "peak": -2,
+  "drive": 16,
+  "recover": 0.025
+ },
+ "shot-rifle": {
+  "variants": [
+   {
+    "file": "x/firearms/Prepared SFX Library/AR-15/D_32P.wav",
+    "start": 0.67,
+    "duration": 0.75
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/AR-15/D_32P.wav",
+    "start": 5.61,
+    "duration": 0.75
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/AK-47/C_28P.wav",
+    "start": 0.58,
+    "duration": 0.75
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/AK-47/C_28P.wav",
+    "start": 3.22,
+    "duration": 0.75
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/AK-47/C_28P.wav",
+    "start": 9.12,
+    "duration": 0.75
+   }
+  ],
+  "threshold": -60,
+  "fade": 0.25,
+  "peak": -2,
+  "drive": 16,
+  "recover": 0.025
+ },
+ "shot-shotgun": {
+  "variants": [
+   {
+    "file": "x/firearms/Prepared SFX Library/Nova/O_21P.wav",
+    "start": 0.4,
+    "duration": 1.5
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/Nova/O_21P.wav",
+    "start": 3.43,
+    "duration": 1.5
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/CD/H_21P.wav",
+    "start": 0.43,
+    "duration": 1.5
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/CD/H_21P.wav",
+    "start": 3.04,
+    "duration": 1.5
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/Model 12/K_22P.wav",
+    "start": 0.81,
+    "duration": 1.5
+   }
+  ],
+  "threshold": -60,
+  "fade": 0.5,
+  "peak": -2,
+  "drive": 15,
+  "recover": 0.025
+ },
+ "shot-sniper": {
+  "variants": [
+   {
+    "file": "x/firearms/Prepared SFX Library/Tikka/W_29P.wav",
+    "start": 0.54,
+    "duration": 2.4
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/Tikka/W_29P.wav",
+    "start": 5.63,
+    "duration": 2.4
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/Mosin Nagant/M_21P.wav",
+    "start": 1.0,
+    "duration": 2.4
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/Mosin Nagant/M_21P.wav",
+    "start": 4.98,
+    "duration": 2.4
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/1917/B_24P.wav",
+    "start": 1.27,
+    "duration": 2.4
+   }
+  ],
+  "threshold": -62,
+  "fade": 0.8,
+  "peak": -2,
+  "drive": 14,
+  "recover": 0.025
+ },
+ "shot-revolver": {
+  "variants": [
+   {
+    "file": "x/firearms/Prepared SFX Library/Smith & Wesson 642/V_27P.wav",
+    "start": 0.77,
+    "duration": 0.9
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/Smith & Wesson 642/V_27P.wav",
+    "start": 6.18,
+    "duration": 0.9
+   }
+  ],
+  "threshold": -60,
+  "fade": 0.25,
+  "drive": 16,
+  "recover": 0.025,
+  "peak": -2
+ },
+ "shot-lever": {
+  "variants": [
+   {
+    "file": "x/firearms/Prepared SFX Library/Marlin 336/I_22P.wav",
+    "start": 0.7,
+    "duration": 1.6
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/Marlin 336/I_22P.wav",
+    "start": 6.97,
+    "duration": 1.6
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/Model 1894/L_23P.wav",
+    "start": 0.54,
+    "duration": 1.6
+   },
+   {
+    "file": "x/firearms/Prepared SFX Library/Model 1894/L_23P.wav",
+    "start": 4.09,
+    "duration": 1.6
+   }
+  ],
+  "threshold": -62,
+  "fade": 0.6,
+  "drive": 15,
+  "recover": 0.025,
+  "peak": -2
+ },
+ "shot-crossbow": {
+  "variants": [
+   {
+    "file": "x/bsb-0549.ogg",
+    "start": 0.08,
+    "duration": 0.4
+   },
+   {
+    "file": "x/bsb-0549.ogg",
+    "start": 0.64,
+    "duration": 0.34
+   }
+  ],
+  "threshold": -30,
+  "peak": -2,
+  "drive": 4
+ },
+ "shot-nail": {
+  "variants": [
+   {
+    "file": "x/bsb-1580.ogg",
+    "start": 0.15,
+    "duration": 0.35
+   }
+  ],
+  "threshold": -30,
+  "peak": -2,
+  "drive": 4
+ },
+ "mag-out": {
+  "variants": [
+   {
+    "file": "x/oga-handgun-reload.wav",
+    "start": 0,
+    "duration": 0.45
+   }
+  ],
+  "threshold": -30,
+  "peak": -2
+ },
+ "mag-in": {
+  "variants": [
+   {
+    "file": "x/bsb-1988.ogg"
+   },
+   {
+    "file": "x/bsb-1989.ogg"
+   },
+   {
+    "file": "x/bsb-1990.ogg"
+   },
+   {
+    "file": "x/bsb-1991.ogg"
+   },
+   {
+    "file": "x/oga-handgun-reload.wav",
+    "start": 0.5,
+    "duration": 0.45
+   }
+  ],
+  "threshold": -30,
+  "peak": -2
+ },
+ "rack": {
+  "variants": [
+   {
+    "file": "x/bsb-1985.ogg"
+   },
+   {
+    "file": "x/bsb-1986.ogg"
+   },
+   {
+    "file": "x/bsb-1987.ogg"
+   },
+   {
+    "file": "x/oga-handgun-reload.wav",
+    "start": 0.98,
+    "duration": 0.5
+   }
+  ],
+  "threshold": -30,
+  "peak": -2
+ },
+ "bolt": {
+  "variants": [
+   {
+    "file": "x/bsb-1984.ogg",
+    "start": 0,
+    "duration": 0.35
+   },
+   {
+    "file": "x/bsb-1984.ogg",
+    "start": 1.4,
+    "duration": 0.23
+   },
+   {
+    "file": "x/bsb-1986.ogg"
+   }
+  ],
+  "threshold": -30,
+  "peak": -2
+ },
+ "pump": {
+  "variants": [
+   {
+    "file": "x/oga-shotgun-reload/ShotgunSounds/Rack.mp3"
+   },
+   {
+    "file": "x/oga-shotgun-reload/ShotgunSounds/4 Shell Reload.mp3",
+    "start": 4.4,
+    "duration": 0.6
+   }
+  ],
+  "threshold": -30,
+  "peak": -2
+ },
+ "shell": {
+  "variants": [
+   {
+    "file": "x/oga-shotgun-reload/ShotgunSounds/4 Shell Reload.mp3",
+    "start": 0.02,
+    "duration": 0.7
+   },
+   {
+    "file": "x/oga-shotgun-reload/ShotgunSounds/4 Shell Reload.mp3",
+    "start": 1.1,
+    "duration": 0.7
+   },
+   {
+    "file": "x/oga-shotgun-reload/ShotgunSounds/4 Shell Reload.mp3",
+    "start": 2.16,
+    "duration": 0.7
+   },
+   {
+    "file": "x/oga-shotgun-reload/ShotgunSounds/4 Shell Reload.mp3",
+    "start": 3.21,
+    "duration": 0.7
+   },
+   {
+    "file": "x/oga-shotgun-reload/ShotgunSounds/Subsequent Shells.mp3",
+    "start": 0.63,
+    "duration": 0.75
+   }
+  ],
+  "peak": -2
+ },
+ "casing": {
+  "variants": [
+   {
+    "file": "x/bsb-1361.ogg"
+   },
+   {
+    "file": "x/bsb-1367.ogg"
+   }
+  ],
+  "peak": -2
+ },
+ "swing": {
+  "variants": [
+   {
+    "file": "x/bsb-1795.ogg"
+   },
+   {
+    "file": "x/bsb-1796.ogg"
+   },
+   {
+    "file": "x/bsb-1800.ogg"
+   },
+   {
+    "file": "x/bsb-1801.ogg"
+   }
+  ],
+  "peak": -2
+ },
+ "chainsaw": {
+  "loop": true,
+  "crossfade": 0.25,
+  "rms": -18,
+  "variants": [
+   {
+    "file": "x/bsb-0982.ogg",
+    "start": 12,
+    "duration": 4
+   }
+  ]
+ },
+ "hit-blunt": {
+  "variants": [
+   {
+    "file": "x/bsb-2459.ogg"
+   },
+   {
+    "file": "x/bsb-2460.ogg"
+   },
+   {
+    "file": "x/bsb-2461.ogg"
+   },
+   {
+    "file": "x/bsb-1084.ogg",
+    "start": 10.36,
+    "duration": 0.45
+   },
+   {
+    "file": "x/bsb-1084.ogg",
+    "start": 13.7,
+    "duration": 0.45
+   },
+   {
+    "file": "x/bsb-1084.ogg",
+    "start": 17.13,
+    "duration": 0.45
+   },
+   {
+    "file": "x/bsb-1084.ogg",
+    "start": 23.56,
+    "duration": 0.45
+   }
+  ],
+  "threshold": -30,
+  "peak": -2,
+  "drive": 6
+ },
+ "hit-blade": {
+  "variants": [
+   {
+    "file": "x/bsb-0127.ogg"
+   },
+   {
+    "file": "x/bsb-2582.ogg",
+    "start": 0.3,
+    "duration": 0.6
+   }
+  ],
+  "threshold": -30,
+  "peak": -2
+ },
+ "hit-flesh": {
+  "variants": [
+   {
+    "file": "x/bsb-2593.ogg",
+    "start": 0.1,
+    "duration": 0.45
+   },
+   {
+    "file": "x/bsb-2587.ogg",
+    "start": 0.08,
+    "duration": 0.4
+   },
+   {
+    "file": "x/bsb-2582.ogg",
+    "start": 0.3,
+    "duration": 0.3,
+    "gain": -3
+   }
+  ],
+  "threshold": -30,
+  "peak": -2,
+  "drive": 4
+ },
+ "body-fall": {
+  "variants": [
+   {
+    "file": "x/bsb-2452.ogg",
+    "start": 0,
+    "duration": 0.6
+   },
+   {
+    "file": "x/bsb-2453.ogg"
+   }
+  ],
+  "threshold": -30,
+  "peak": -2
+ },
+ "explosion": {
+  "variants": [
+   {
+    "file": "x/bsb-1808.ogg"
+   },
+   {
+    "file": "x/bsb-1807.ogg"
+   }
+  ],
+  "peak": -2,
+  "drive": 6
+ },
+ "boom": {
+  "variants": [
+   {
+    "file": "x/bsb-1023.ogg",
+    "start": 0,
+    "duration": 2.5
+   }
+  ],
+  "fade": 1.2,
+  "peak": -2,
+  "drive": 8
+ },
+ "debris": {
+  "variants": [
+   {
+    "file": "x/oga-75-breaking-hit/bfh1_rock_falling_01.ogg"
+   },
+   {
+    "file": "x/oga-75-breaking-hit/bfh1_rock_falling_02.ogg"
+   },
+   {
+    "file": "x/oga-75-breaking-hit/bfh1_rock_falling_03.ogg"
+   },
+   {
+    "file": "x/oga-75-breaking-hit/bfh1_metal_falling_01.ogg"
+   }
+  ],
+  "threshold": -30,
+  "peak": -2
+ },
+ "fireworks": {
+  "variants": [
+   {
+    "file": "x/bsb-1137.ogg"
+   },
+   {
+    "file": "x/bsb-1138.ogg"
+   },
+   {
+    "file": "x/bsb-1140.ogg"
+   }
+  ],
+  "peak": -2,
+  "drive": 4
+ },
+ "glass": {
+  "variants": [
+   {
+    "file": "x/bsb-0148.ogg",
+    "start": 0,
+    "duration": 1.5
+   },
+   {
+    "file": "x/oga-75-breaking-hit/bfh1_glass_breaking_01.ogg"
+   },
+   {
+    "file": "x/oga-75-breaking-hit/bfh1_glass_breaking_02.ogg"
+   },
+   {
+    "file": "x/oga-75-breaking-hit/bfh1_glass_breaking_03.ogg"
+   }
+  ],
+  "peak": -2
+ },
+ "fire": {
+  "variants": [
+   {
+    "file": "x/bsb-1341.ogg",
+    "start": 0,
+    "duration": 3
+   }
+  ],
+  "fade": 1.2,
+  "peak": -2
+ },
+ "breach": {
+  "variants": [
+   {
+    "file": "x/oga-100-metal-wood/wood_breaking_01.ogg"
+   },
+   {
+    "file": "x/oga-100-metal-wood/wood_breaking_02.ogg"
+   },
+   {
+    "file": "x/oga-75-breaking-hit/bfh1_wood_breaking_01.ogg"
+   },
+   {
+    "file": "x/oga-75-breaking-hit/bfh1_wood_breaking_02.ogg"
+   }
+  ],
+  "peak": -2,
+  "drive": 6
+ },
+ "crash": {
+  "variants": [
+   {
+    "file": "x/bsb-1776.ogg"
+   },
+   {
+    "file": "x/bsb-1777.ogg"
+   },
+   {
+    "file": "x/oga-100-metal-wood/metal_slam_01.ogg"
+   },
+   {
+    "file": "x/oga-75-breaking-hit/bfh1_metal_hit_01.ogg"
+   }
+  ],
+  "peak": -2,
+  "drive": 6
+ },
+ "zombie-growl": {
+  "variants": [
+   {
+    "file": "x/bsb-2106.ogg",
+    "start": 4.71,
+    "duration": 1.56
+   },
+   {
+    "file": "x/bsb-2106.ogg",
+    "start": 6.14,
+    "duration": 2.7600000000000002
+   },
+   {
+    "file": "x/bsb-2106.ogg",
+    "start": 10.58,
+    "duration": 2.83
+   },
+   {
+    "file": "x/bsb-2107.ogg",
+    "start": 0,
+    "duration": 1.38
+   },
+   {
+    "file": "x/bsb-2107.ogg",
+    "start": 3.37,
+    "duration": 3.2
+   },
+   {
+    "file": "x/bsb-2107.ogg",
+    "start": 7.9,
+    "duration": 2.48
+   },
+   {
+    "file": "x/bsb-2108.ogg",
+    "start": 1.37,
+    "duration": 1.25
+   },
+   {
+    "file": "x/bsb-2108.ogg",
+    "start": 3.72,
+    "duration": 1.51
+   },
+   {
+    "file": "x/bsb-2108.ogg",
+    "start": 6.03,
+    "duration": 1.27
+   },
+   {
+    "file": "x/bsb-2110.ogg",
+    "start": 0,
+    "duration": 2
+   },
+   {
+    "file": "x/bsb-2111.ogg"
+   },
+   {
+    "file": "x/bsb-2112.ogg"
+   }
+  ],
+  "peak": -2
+ },
+ "zombie-attack": {
+  "variants": [
+   {
+    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell1.wav"
+   },
+   {
+    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell2.wav"
+   },
+   {
+    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell4.wav"
+   },
+   {
+    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell6.wav"
+   },
+   {
+    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell9.wav"
+   },
+   {
+    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell10.wav"
+   }
+  ],
+  "peak": -2
+ },
+ "zombie-death": {
+  "variants": [
+   {
+    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieDeath1.wav"
+   },
+   {
+    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieDeath2.wav"
+   },
+   {
+    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieDeath3.wav"
+   },
+   {
+    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieDeath4.wav"
+   }
+  ],
+  "peak": -2
+ },
+ "player-hurt": {
+  "variants": [
+   {
+    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/humanYell1.wav"
+   },
+   {
+    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/humanYell2.wav"
+   },
+   {
+    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/humanYell4.wav"
+   },
+   {
+    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/humanYell5.wav"
+   },
+   {
+    "file": "x/bsb-2361.ogg"
+   }
+  ],
+  "peak": -2
+ },
+ "step": {
+  "variants": [
+   {
+    "file": "x/bsb-1318.ogg",
+    "start": 0.67,
+    "duration": 0.3
+   },
+   {
+    "file": "x/bsb-1318.ogg",
+    "start": 1.92,
+    "duration": 0.3
+   },
+   {
+    "file": "x/bsb-1318.ogg",
+    "start": 2.54,
+    "duration": 0.3
+   },
+   {
+    "file": "x/bsb-1318.ogg",
+    "start": 3.15,
+    "duration": 0.3
+   },
+   {
+    "file": "x/bsb-1318.ogg",
+    "start": 4.37,
+    "duration": 0.3
+   },
+   {
+    "file": "x/bsb-1318.ogg",
+    "start": 4.92,
+    "duration": 0.3
+   },
+   {
+    "file": "x/bsb-1318.ogg",
+    "start": 6.84,
+    "duration": 0.3
+   },
+   {
+    "file": "x/bsb-1318.ogg",
+    "start": 9.82,
+    "duration": 0.3
+   }
+  ],
+  "threshold": -55,
+  "fade": 0.08,
+  "peak": -2
+ },
+ "step-water": {
+  "variants": [
+   {
+    "file": "x/bsb-0495.ogg",
+    "start": 2.47,
+    "duration": 0.45
+   },
+   {
+    "file": "x/bsb-0495.ogg",
+    "start": 3.31,
+    "duration": 0.45
+   },
+   {
+    "file": "x/bsb-0495.ogg",
+    "start": 6.47,
+    "duration": 0.45
+   },
+   {
+    "file": "x/bsb-0495.ogg",
+    "start": 7.04,
+    "duration": 0.45
+   },
+   {
+    "file": "x/bsb-0495.ogg",
+    "start": 7.84,
+    "duration": 0.45
+   },
+   {
+    "file": "x/bsb-0495.ogg",
+    "start": 8.47,
+    "duration": 0.45
+   }
+  ],
+  "threshold": -55,
+  "fade": 0.1,
+  "peak": -2
+ },
+ "car-door": {
+  "variants": [
+   {
+    "file": "x/bsb-1524.ogg",
+    "start": 2.38,
+    "duration": 0.45
+   },
+   {
+    "file": "x/bsb-1526.ogg",
+    "start": 3.25,
+    "duration": 0.5
+   }
+  ],
+  "threshold": -30,
+  "peak": -2
+ },
+ "door": {
+  "variants": [
+   {
+    "file": "x/bsb-1703.ogg",
+    "start": 0,
+    "duration": 0.6
+   },
+   {
+    "file": "x/bsb-1704.ogg",
+    "start": 2.6,
+    "duration": 0.6
+   },
+   {
+    "file": "x/bsb-0103.ogg",
+    "start": 1.9,
+    "duration": 0.5
+   }
+  ],
+  "threshold": -30,
+  "peak": -2
+ },
+ "pickup": {
+  "variants": [
+   {
+    "file": "x/bsb-0445.ogg",
+    "start": 2.56,
+    "duration": 0.6
+   },
+   {
+    "file": "x/bsb-0445.ogg",
+    "start": 3.72,
+    "duration": 0.35
+   },
+   {
+    "file": "x/bsb-0445.ogg",
+    "start": 4.57,
+    "duration": 0.6
+   }
+  ],
+  "threshold": -30,
+  "peak": -2
+ },
+ "paddle": {
+  "variants": [
+   {
+    "file": "x/bsb-1513.ogg",
+    "start": 0.09,
+    "duration": 1.4
+   },
+   {
+    "file": "x/bsb-1513.ogg",
+    "start": 2.15,
+    "duration": 1.4
+   },
+   {
+    "file": "x/bsb-1513.ogg",
+    "start": 4.56,
+    "duration": 1.4
+   },
+   {
+    "file": "x/bsb-1513.ogg",
+    "start": 7.03,
+    "duration": 1.4
+   },
+   {
+    "file": "x/bsb-1513.ogg",
+    "start": 9.66,
+    "duration": 1.4
+   }
+  ],
+  "threshold": -30,
+  "peak": -2
+ },
+ "engine": {
+  "loop": true,
+  "rms": -18,
+  "variants": [
+   {
+    "file": "x/bsb-0966.ogg",
+    "start": 14,
+    "duration": 6
+   }
+  ]
+ },
+ "engine-heavy": {
+  "loop": true,
+  "rms": -18,
+  "variants": [
+   {
+    "file": "x/bsb-1145.ogg",
+    "start": 8,
+    "duration": 6
+   }
+  ]
+ },
+ "bike": {
+  "loop": true,
+  "rms": -22,
+  "variants": [
+   {
+    "file": "x/bsb-0140.ogg",
+    "start": 8,
+    "duration": 6
+   }
+  ]
+ },
+ "ui-click": {
+  "variants": [
+   {
+    "file": "x/bsb-1735.ogg"
+   }
+  ],
+  "peak": -6
+ },
+ "ambience-day": {
+  "loop": true,
+  "crossfade": 2,
+  "rms": -24,
+  "variants": [
+   {
+    "file": "x/bsb-1713.ogg",
+    "start": 0,
+    "duration": 62
+   }
+  ]
+ },
+ "ambience-night": {
+  "loop": true,
+  "crossfade": 2,
+  "rms": -24,
+  "variants": [
+   {
+    "file": "x/bsb-0110.ogg",
+    "start": 0,
+    "duration": 62
+   }
+  ]
+ }
+}
