@@ -1,3 +1,4 @@
+import {resolveBikeway} from './bikeway'
 import {latticeDeck,replacesLattice} from './lattice'
 import {riverDeck,byRiver} from './riverGrade'
 import {riverFor} from './riverPlan'
@@ -69,7 +70,7 @@ export class City {
  access:Access[]=[]
  world:World
  constructor(world:World & {boundary?:Point[]}){
-  this.world=world
+  this.world=resolveBikeway(world)
   this.hasCapitol=world.buildings.some(b=>b.id===capitol)
   this.hasCivic=world.buildings.some(b=>b.id===civicBlock)
   this.hasLibrary=world.buildings.some(b=>b.id===stacks)

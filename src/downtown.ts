@@ -1,3 +1,4 @@
+import { bikewayBuilding, bikewayExterior } from './bikeway'
 import {latticeClearance,replacesLattice} from './lattice'
 import {riverDisplay} from './riverSurface'
 import {riverFor} from './riverPlan'
@@ -665,6 +666,10 @@ export class Downtown extends T.Group {
         x = (Math.min(...xs) + Math.max(...xs)) / 2,
         z = (Math.min(...zs) + Math.max(...zs)) / 2
       const y = this.ground(x, z)
+      if (b.id === bikewayBuilding) {
+        bikewayExterior(mat, b, y)
+        continue
+      }
       if (b.id === stacks) {
         archive(b, mat, near)
         librarySite(mat, this.ground, near, lighting)
