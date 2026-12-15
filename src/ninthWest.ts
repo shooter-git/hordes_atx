@@ -273,9 +273,24 @@ export function ninthExterior(b: Building, g: Batch, ground: Ground, near: boole
     if (i === 0) {
       office(f, f.length, near, false)
       office(wall(g, b.p[28], b.p[0], 0), 23.4, near, true)
-      f.box(0xa79f90, 9.54, 46.99, -32.7, 7.66, 4.24, 20.63)
+      f.box(0xa79f90, 9.54, 46.99, -30.4925, 7.66, 4.24, 16.215)
+      f.box(0xaca290, 9.54, 46.56, -41.1, 7.66, 3.38, 5)
+      f.box(0x96938b, 17, 45.83, -36.2, 2.4, 1.94, 1.8)
+      const rear = wall(g, b.p[26], b.p[27], 0)
+      rear.box(stone, rear.m, 45.285, -0.184, rear.length, 0.85, 0.368)
+      // The survey shows a parapet. Keep the return opaque where
+      // imagery cannot confirm openings. Recess the vertical joints.
+      if (near) {
+        rear.plate(trim, rear.m, 45.635, 0.053, rear.length, 0.14)
+        const y0 = ground(...b.p[27]) - 0.9
+        for (let j = 1; j < 6; j++) {
+          const a = (j * rear.length) / 6
+          rear.plate(0x867f70, a, (45.6 + y0) / 2, 0.018, 0.048, 45.6 - y0)
+        }
+        rear.plate(0x82796e, rear.m, 29.03, 0.022, rear.length, 0.136)
+      }
       f.box(0xc6c2b8, 18.33, 46.29, -9.38, 3.49, 2.85, 5.34)
-      if (near) f.box(0x77786e, 9.54, 49.08, -32.7, 7.78, 0.124, 20.8)
+      if (near) f.box(0x77786e, 9.54, 49.08, -30.4925, 7.78, 0.124, 16.35)
     } else {
       historic(f, i, ground(...lerp(q[0], q[1], 0.5)), near)
       if (i === 6) f.box(0xb69b81, f.m, 35.65, -6.93, f.length - 0.12, 3.52, 13.6)

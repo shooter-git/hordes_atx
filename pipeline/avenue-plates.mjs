@@ -1,3 +1,4 @@
+import { northPlan } from '../src/northPlan.ts'
 import { ninthPlates, ninthWest } from '../src/ninthWest.ts'
 import { offices, bakery, tenthPlates } from '../src/tenthPlan.ts'
 // Use the same party walls, surveyed roof levels and tree offsets as the
@@ -79,6 +80,10 @@ surfaces[651841].push(
   [bounds(13.92, 29.76, 0.29, 47.68), 30.34, 71.87],
   [bounds(14.23, 25.75, 27.88, 42.6), 71.87, 77.08]
 )
+for(const b of world.buildings) {
+  const fitted = northPlan(b.id)
+  if(fitted) surfaces[b.id] = fitted(b)
+}
 surfaces[ninthWest] = ninthPlates(building(ninthWest))
 for (const id of [offices, bakery]) surfaces[id] = tenthPlates(building(id))
 const trees = world.trees.flatMap((p) => (treeByShop(p) === p ? [] : [[p, treeByShop(p)]]))

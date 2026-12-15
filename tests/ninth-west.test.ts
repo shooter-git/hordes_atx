@@ -29,7 +29,7 @@ test('Congress west roofs and mechanical cores match the lighting plates at both
   for (const near of [true, false]) {
     const g = new Batch()
     ninthExterior(site, g, city.ground, near)
-    assert.ok(g.idx.length / 3 < (near ? 2450 : 850))
+    assert.ok(g.idx.length / 3 < (near ? 2500 : 850))
     assert.equal(g.uv.filter((v) => v < -5000).length, 4 * (8 * 5 + 8 * 3))
     const object = new Mesh(g.geo(), new MeshBasicMaterial({ side: DoubleSide }))
     const ray = new Raycaster()
@@ -43,6 +43,8 @@ test('Congress west roofs and mechanical cores match the lighting plates at both
       [12, 9, 18],
       [15, 8, 60],
       [16, 9, 72],
+      [17, 41, 9],
+      [18, 36, 17],
     ]) {
       const [x0, z0] = site.p[0]
       const c = Math.cos(0.321),

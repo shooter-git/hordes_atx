@@ -1,3 +1,4 @@
+import {northPlan} from './northPlan'
 import { ninthDisplays, ninthWest } from './ninthWest'
 import { offices, bakery } from './tenthPlan'
 import {sixth as sixthBlock} from './sixthPlan'
@@ -147,7 +148,7 @@ export function shops(buildings:Building[],ground:(x:number,z:number)=>number,ex
   for(const building of buildings){
     const {id,h,p}=building
     if(id===ninthWest){ninthDisplays(building,extra,ground);continue}
-    if(id===offices||id===bakery||id==='505265')continue
+    if(northPlan(id)||id===offices||id===bakery||id==='505265')continue
     if(id===sixthBlock){eastDisplays(extra,ground);continue}
     if(id==='466764'||id==='505907'||id==='715185'||id===plant||isHall(id)||id===convention||id===dobieGarage||id===catholicCenter||id===churchId)continue
     civicEdge(building,ground,extra)

@@ -43,11 +43,14 @@ export function ninthPlates(b: Building): [Point[], number | null, number][] {
     const at = (t: number, d: number): Point => [a[0] + (t * x + d * z) / k, a[1] + (t * z - d * x) / k]
     out.push([[at(start, offset), at(end, offset), at(end, depth), at(start, depth)], roofs[i], top])
   }
-  add(0, 5.71, 13.37, 22.385, 43.015, 49.11)
+  add(0, 5.71, 13.37, 22.385, 38.6, 49.11)
   add(0, 16.585, 20.075, 6.71, 12.05, 47.715)
   add(0, 0, 21.83, 0, 0.46, 48.14)
   add(0, 0, 0.46, 0.46, 23.4, 48.14)
   add(6, 0.06, 7.51, 0.13, 13.73, 37.41)
   add(8, 0.04, 4.32, 4.015, 13.225, 37)
+  add(0, 5.71, 13.37, 38.6, 43.6, 48.25)
+  add(0, 15.8, 18.2, 35.3, 37.1, 46.8)
+  add(0, 21.4, 21.77, 28.65, 48.7, 45.71)
   return out
 }
