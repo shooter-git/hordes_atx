@@ -31,6 +31,7 @@ export function thirdCameras() {
       }
       if (inside(x, z) || !inside(tx, tz)) throw new Error('Invalid facade anchor ' + id)
     }
+    if (sim.blocked(x, z, 0.3)) throw new Error('Obstructed viewpoint ' + id)
     const y = sim.ground(x, z) + 1.62
     if (!Number.isFinite(y)) throw new Error('Invalid walking height ' + id)
     const shot = { id, x, y, z, yaw, pitch, range, fov, building }
@@ -68,7 +69,7 @@ export function thirdCameras() {
   aim('parking', [-53.5, 1080], [-97, 1080], 0)
   aim('cafe', [-92.7, 1100.45], [-96.35, 1094], 1)
   aim('west-lane', [-107, 1006], [-107, 1099], -1)
-  aim('117', [-140, 989], [-137, 1030], 11, 548286)
+  aim('117', [-141, 996.5], [-137, 1030], 9, 548286)
   aim('319-colorado', [-180, 1010], [-135, 1031], 10, 548286)
   aim('303', [-181, 1112], [-134, 1075], 38, 548286, 82)
   aim('canopy', [-171, 1105], [-143, 1084], 13, 548286)
