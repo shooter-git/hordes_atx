@@ -3,8 +3,8 @@ import { lit, type Batch } from './mesh'
 
 // Original two-sided sign faces. All coordinates have a gutter for mipmaps.
 // Only cells with these panels sample the atlas. The other lamps stay solid.
-const rects = {
-  avenue823: [1110, 500, 62, 142],
+export const rects = {
+  avenue823: [1232, 500, 62, 142],
   history: [1116, 206, 88, 110],
   revival: [1218, 206, 88, 110],
   jazz: [1320, 206, 88, 110],
@@ -17,7 +17,7 @@ const rects = {
   closed: [446, 206, 320, 110],
   shows: [780, 206, 320, 110],
   pizza: [446, 330, 1064, 154],
-  takeout: [446, 500, 848, 142],
+  takeout: [446, 500, 772, 142],
   open: [1308, 500, 202, 142],
   menu: [248, 790, 182, 214],
   mural: [446, 656, 736, 348],

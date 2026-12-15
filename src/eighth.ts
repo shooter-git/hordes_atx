@@ -371,11 +371,13 @@ export function eighthExterior(
       }
       const front = f.length > 3 && show(f, name, a, end)
       if (name === '823' && front) {
-        const y = 30.45
-        f.box(ink, f.m, y, 0.285, 1.38, 4.54, 0.59)
-        if (lighting) panel(f, lighting, 'avenue823', f.m, y, 0.597, 1.32, 4.45)
+        // Use the pier between tree crowns, one bay south of the central lamp.
+        const t = (f.length * 2) / 3,
+          y = 30.45
+        f.box(ink, t, y, 0.285, 1.38, 4.54, 0.59)
+        if (lighting) panel(f, lighting, 'avenue823', t, y, 0.597, 1.32, 4.45)
         if (near)
-          for (const side of [-1, 1]) f.box(0xad9972, f.m + side * 0.692, y, 0.589, 0.046, 4.56, 0.069)
+          for (const side of [-1, 1]) f.box(0xad9972, t + side * 0.692, y, 0.589, 0.046, 4.56, 0.069)
       }
       if (front && !l) shop(f, name, ground, false, near)
       if (name === 'bremond' && U > u && v > 554 && near) {

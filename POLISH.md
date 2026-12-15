@@ -4,6 +4,8 @@ This ledger distinguishes measured checks from pending review. A green CI run on
 
 ## Eighth Street and Congress, 0.2.6
 
+* A second sidewalk view revealed overlapping atlas cells at 823. The address and takeaway lettering now occupy separate regions. A regression test checks the full set of rectangles and the space between them.
+
 * A Low camera revealed alternating dark triangles on the West Seventh boarding pad. Corrected the surface winding on both sides of the street. The regression test checks each triangle against the upward direction.
 * Corrected the blocked passage under 816, raised sight lines through its walls, pavement crossing the lower rear glazing, the offset wing and four misassigned storefronts. The walking test samples 1,001 stations along three parallel lines. Four tree grate checks cover lamp clearance, signs and lane edges.
 * Keep the historic roof comparison open. The [record-level results](docs/eighth.md) include large local misses at the roof transitions. The 2017 returns cannot determine the current condition of the rear work at 809 or the post-flight hotel.
