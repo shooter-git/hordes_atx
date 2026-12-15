@@ -152,6 +152,16 @@ function highRise(g: Batch, near: boolean, l?: Batch) {
 
 function thirdHotel(g: Batch, near: boolean, l?: Batch) {
   for (const [i, p] of place.entries()) shell(g, p, i < 4 ? clay : 0xb6a693, concrete, i < 4)
+  // The high wing projects over the alley. Finish the exposed soffit
+  // between the podium face and the surveyed roof edge.
+  const lip = side(g, place[3], 3)
+  lip.g.quad(
+    lip.at(0, 32.39, 0),
+    lip.at(0, 32.39, -0.79),
+    lip.at(lip.length, 32.39, -0.79),
+    lip.at(lip.length, 32.39, 0),
+    concrete
+  )
   recess(face(g, 191.27, 1157.38, 191.27, 1149.42), 9.15, 12.58, 18.22, near, l)
   for (let i = 0; i < 4; i++) {
     const f = side(g, place[1], i)

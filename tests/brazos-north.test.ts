@@ -21,7 +21,7 @@ test('Brazos between Third and Fifth keeps the five municipal records and a sepa
   brazosNorthDisplays(other, g, ground)
   assert.equal(g.idx.length, 0)
   const plates = buildings.flatMap(brazosNorthPlates)
-  assert.equal(plates.length, 42)
+  assert.equal(plates.length, 44)
   for (const [p, base, h] of plates) {
     let area = 0
     for (let i = 0; i < p.length; i++) {
@@ -120,6 +120,13 @@ for (const near of [false, true]) {
         const h = cast(u, 1069.35 + d, 14.33, 1)
         assert.ok(h > 19.45 && h < 19.73, [u, d, h].join())
       }
+    for (const [u, v, base] of [
+      [133, 1022.41, 23.91],
+      [165, 1022.66, 23.72],
+    ]) {
+      assert.ok(Math.abs(cast(u, v, 16, 1) - base) < 0.01)
+      assert.ok(cast(u, v) > 24.34 && cast(u, v) < 25.22)
+    }
     for (let v = 1013.87; v < 1024.1; v += 0.47) assert.equal(cast(147.92, v, 16, 1), undefined)
     for (let i = 0; i < 14; i++) assert.ok(cast(112.18 + i * 5.93, 1049.81, 14.6, 1) > 17.2)
     mesh.geometry.dispose()

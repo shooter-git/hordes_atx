@@ -62,6 +62,12 @@ export const yardSections = [
   [109.11, 1020.7, 115.36, 1024.37, 23.89, 25.13],
 ]
 export const yard = yardSections.map(([u, v, U, V, , h]) => rect(u, v, U, V, null, h))
+// Two raised roof projections measured over the interior passage. The
+// ground outline and circulation between the wings remain independent.
+export const yardEaves = [
+  rect(128.61, 1019.28, 142.62, 1022.73, 23.91, 24.98),
+  rect(149.75, 1020.06, 169.78, 1023.0, 23.72, 24.86),
+]
 // An open canopy, not a solid wall between the drive and alley.
 export const parking = Array.from({ length: 15 }, (_, i) => {
   const x = 109.21 + 5.93 * i
@@ -77,8 +83,8 @@ export const tower = [
       [110.44, 1097.12],
       [111.35, 1097.57],
       [112.22, 1097.71],
-      [191.64, 1098.78],
-      [191.64, 1084.92],
+      [192.91, 1098.78],
+      [192.91, 1084.92],
       [193.11, 1084.92],
       [193.11, 1074.31],
       [183.3, 1074.31],
@@ -105,8 +111,8 @@ export const tower = [
       [110.44, 1097.12],
       [111.35, 1097.57],
       [112.22, 1097.71],
-      [191.64, 1098.78],
-      [191.64, 1084.92],
+      [192.91, 1098.78],
+      [192.91, 1084.92],
       [193.11, 1084.92],
       [193.11, 1061.23],
       [190.84, 1061.23],
@@ -127,8 +133,8 @@ export const tower = [
       [109.62, 1086.36],
       [169.81, 1086.36],
       [169.81, 1098.36],
-      [191.42, 1098.36],
-      [191.42, 1061.53],
+      [191.96, 1098.36],
+      [191.96, 1061.53],
       [190.72, 1061.53],
       [190.72, 1059.47],
       [171.47, 1059.47],
@@ -151,7 +157,7 @@ export const towerPool = rect(119.34, 1089.32, 136.49, 1094.52, 32.91, 33.17)
 const plots = new Map<string, BrazosPlate[]>([
   [loftId, warehouses],
   [hallId, [hallBase, hallCover, service, ...office]],
-  [yardId, yard],
+  [yardId, [...yard, ...yardEaves]],
   [parkingId, [canopy, ...parking]],
   [whitleyId, tower],
 ])

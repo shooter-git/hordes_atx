@@ -47,6 +47,7 @@ import {
   yard,
   yardId,
   yardSections,
+  yardEaves,
 } from './brazosNorthPlan'
 import { radial, wall, type Face } from './frontage'
 import type { Batch } from './mesh'
@@ -321,6 +322,29 @@ function yardHomes(g: Batch, ground: Ground, near: boolean, l?: Batch) {
       }
     }
     ledge(f, sand, yardSections[k][4] - 0.11, 0.21, 0.166, near)
+  }
+  for (const p of yardEaves) {
+    const f = side(g, p, 1)
+    const low = p[1]!,
+      high = p[2],
+      depth = side(g, p, 0).length
+    const at = (t: number, d: number) => f.at(t, high - (0.42 * d) / depth, d - depth)
+    g.quad(at(0, 0), at(0, depth), at(f.length, depth), at(f.length, 0), 0x615456)
+    g.quad(
+      f.at(0, low, 0),
+      f.at(f.length, low, 0),
+      f.at(f.length, low, -depth),
+      f.at(0, low, -depth),
+      sand
+    )
+    for (const t of [0, f.length])
+      g.quad(f.at(t, low, 0), at(t, depth), at(t, 0), f.at(t, low, -depth), 0xb78b75)
+    f.box(iron, f.m, (high + low - 0.42) / 2, 0, f.length + 0.08, high - low - 0.42, 0.095)
+    if (near) {
+      for (let j = 1; j < 8; j++)
+        f.box(iron, (j * f.length) / 8, low - 0.036, -depth * 0.31, 0.074, 0.088, depth * 0.66)
+      f.box(sand, f.m, low + 0.072, 0.035, f.length + 0.13, 0.107, 0.111)
+    }
   }
   // Keep the courtyard passage traversable, with a paved connection below
   // the gap in the northern pair. The complex spans two distinct blocks.

@@ -42,7 +42,11 @@ test('Six distinct buildings preserve both public alleys and road setbacks', () 
       area += x * Z - X * z
       const [u, v] = inAvenue(x, z)
       assert.ok(u > 106 && u < 195.6 && v > 1125 && v < 1313)
-      assert.ok(v < 1162.3 || v > 1168.6)
+      if (v >= 1162.3 && v <= 1168.6) {
+        assert.ok(Math.abs(v - 1163.05) < 0.001 && u >= 173.87 && u <= 191.28)
+        assert.equal(base, 32.39)
+        assert.equal(top, 67.16)
+      }
       assert.ok(v < 1271.5 || v > 1277.3)
     }
     assert.ok(area < 0)
@@ -121,7 +125,14 @@ for (const near of [false, true]) {
       }
       for (let u = 103; u < 196; u += 0.53)
         for (const v of [1164.52, 1274.73])
-          for (const offset of [-1.66, 0, 1.66]) assert.equal(cast(u, v + offset, 12.88, 1), undefined)
+          for (const offset of [-1.66, 0, 1.66]) {
+            const h = cast(u, v + offset, 12.88, 1)
+            if (v === 1164.52 && u > 173.88 && u < 191.27 && offset < 0)
+              assert.ok(h !== undefined && Math.abs(h - 32.39) < 0.005, [u, v, h].join())
+            else if (near && v === 1164.52 && u > 173.48 && u < 191.67 && offset < 0)
+              assert.ok(h === undefined || Math.abs(h - 32.415) < 0.005, [u, v, h].join())
+            else assert.equal(h, undefined)
+          }
       mesh.geometry.dispose()
       mesh.material.dispose()
     }
