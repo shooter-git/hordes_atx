@@ -10,9 +10,13 @@ const designs = [
   ['Shotgun', art.cedar],
   ['Rifle', art.olive],
   ['Scoped rifle', art.sand],
+  ['Revolver', art.steel],
+  ['Flare gun', art.ember],
+  ['Lever-action', art.hickory],
+  ['Double-barrel', art.briar],
 ] as const
 
-test('four complete Blender silhouettes use the exported topology and split normals in the game', () => {
+test('eight complete Blender silhouettes use the exported topology and split normals in the game', () => {
   const hands = new Hands()
   for (const [name, design] of designs) {
     const p = { id: 'p', gear: [{ name }], hp: 100, slot: 0, reload: 0, speed: 0, yaw: 0 } as Player
@@ -52,6 +56,7 @@ test('four complete Blender silhouettes use the exported topology and split norm
       }
       total += indices.length / 3
     }
-    assert.ok(total >= 6000 && total < 22000)
+    // The later handguns and long guns are simpler than the original four.
+    assert.ok(total >= 3000 && total < 22000, name + ' ' + total)
   }
 })

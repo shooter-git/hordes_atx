@@ -42,7 +42,7 @@ test('gloves follow each animated surface without crossings and rest within 2 mm
   )
   for (const name of supportFits.keys()) {
     const { p, body, gloves } = select(h, name)
-    assert.equal(gloves.length, name === 'Pistol' ? 1 : 2)
+    assert.equal(gloves.length, supportFits.get(name) === 'palm' ? 1 : 2)
     const parts: T.Mesh[] = []
     body.parent!.traverseVisible((m) => {
       if (m instanceof T.Mesh) parts.push(m)
@@ -134,7 +134,7 @@ test('posed gloves have eight connected pieces without folded or collapsed faces
       assert.equal(attached.size, 7, name + ' ' + m.name)
     }
   }
-  assert.equal(seen.size, 10)
+  assert.equal(seen.size, 11)
 })
 
 test('artwork uses pose-specific occlusion and independent wrist shadows only while held', () => {

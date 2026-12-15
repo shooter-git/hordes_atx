@@ -17,7 +17,15 @@
   "Propane tank":["blast",4,0,25,1.27,290],
   "Fireworks":["blast",7,0,47,0.88,160],
   "Molotov":["blast",5,0,32,1.02,198],
-  "Cinder block":["throw",8,0,16,0.75,195]
+  "Cinder block":["throw",8,0,16,0.75,195],
+  "Revolver":["shot",6,2.1,170,0.42,92],
+  "Lever-action":["shot",7,0.55,340,0.6,128,{"feed":1}],
+  "Double-barrel":["spread",2,1.9,48,0.18,190],
+  "Compound bow":["bolt",1,0.75,190,0.6,175],
+  "Flare gun":["blast",1,1.6,70,0.5,110,{"radius":3.2}],
+  "Sledgehammer":["melee",45,0,2.6,0.95,210],
+  "Shovel":["melee",70,0,2.9,0.6,95],
+  "Pipe bomb":["blast",3,0,26,1.15,280,{"radius":7}]
  },
  "vehicles":{
   "E-scooter":[10,0,6,0.4],"Bike":[13,0,5,0.48],"Pedicab":[9,0,4,0.86],"Sedan":[32,0,9,1.18],

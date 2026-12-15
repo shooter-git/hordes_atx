@@ -23,17 +23,26 @@ export type Player=Body & {role:Role,pitch:number,gear:Item[],slot:number,reload
 export type Zombie=Body & {kind:'shambler'|'runner'|'crawler'|'heavy',hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 export type Vehicle=Body & {name:string,driver:string}
 export type Pickup=Pos & {id:string,name:string,inside:string}
+// A street ammo cache can be used again once it has been restocked.
+export type Cache=Pos & {id:string,inside:string,ready:number}
 export type Sector=Pos & {id:string,yaw:number,name:string,count:number,clear:boolean}
 export type Access=Pos & {id:string,name:string,door:Pos,roofX:number,roofY:number,roofZ:number,w:number,d:number}
 export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win',id:string,name:string}
-export type State={tick:number,hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+export type State={tick:number,hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
 import { init } from '@dimforge/rapier3d-compat'
 import config from './data/districts.json'
 import catalog from './data/gear.json'
 import { City, clamp, dist } from './city'
 
-export type Weapon={kind:string,mag:number,reload:number,range:number,delay:number,damage:number}
-export const weapons:Record<string,Weapon>=Object.fromEntries(Object.entries(catalog.weapons).map(([k,[kind,mag,reload,range,delay,damage]])=>[k,{kind,mag,reload,range,delay,damage} as Weapon]))
+// radius: blast reach in metres. feed: rounds load one at a time and
+// firing interrupts the reload, as with a tube magazine.
+export type Weapon={kind:string,mag:number,reload:number,range:number,delay:number,damage:number,radius:number,feed:boolean}
+type Entry=[string,number,number,number,number,number,{radius?:number,feed?:number}?]
+export const weapons:Record<string,Weapon>=Object.fromEntries(Object.entries(catalog.weapons as unknown as Record<string,Entry>).map(([k,[kind,mag,reload,range,delay,damage,extra]])=>[k,{kind,mag,reload,range,delay,damage,radius:extra?.radius??9,feed:!!extra?.feed}]))
+// Hand-thrown stock is used up. A launcher with a reload keeps a reserve.
+export const thrown=(w:Weapon)=>(w.kind==='throw'||w.kind==='blast')&&!w.reload
+// Game hours before an emptied ammo cache can be used again.
+export const restock=1
 export const vehicles:Record<string,{speed:number,water:boolean,accel:number,r:number}>=Object.fromEntries(Object.entries(catalog.vehicles).map(([k,[speed,water,accel,r]])=>[k,{speed,water:!!water,accel,r}]))
 export function lobbyY(room:Access,z:number){
  const t=clamp((room.z-room.d*.1-z)/(room.d*.4-1),0,1)
@@ -77,7 +86,7 @@ export class Simulation extends City{
   super(world)
   this.addAccess()
   for(const a of this.access)this.rooms.set(a.id,a)
-  const s:State={gas:[],players:{},sectors:[],zombies:[],vehicles:[],pickups:[],streak:0,won:false,tick:0,hours:openingHour,secondsPerHour:1800,remaining:0,infiltration:true,waves:config.horde.initialWaves,nextWave:11.25,seed:12778,serial:0}
+  const s:State={gas:[],players:{},sectors:[],zombies:[],vehicles:[],pickups:[],caches:[],streak:0,won:false,tick:0,hours:openingHour,secondsPerHour:1800,remaining:0,infiltration:true,waves:config.horde.initialWaves,nextWave:11.25,seed:12778,serial:0}
   this.state=s
   const {x,z,road}=config.start
   const start=this.road(x,z,road)
@@ -131,12 +140,26 @@ export class Simulation extends City{
     car(name,this.pos(x,z),yaw)
    }
   }
+  // The later street arsenal and ammo caches follow every legacy spawn so
+  // their IDs leave earlier entities unchanged.
+  for(const [i,row] of config.sectors.entries()){
+   const a=s.sectors[i],w3=row[6] as string
+   const {extra,ammo}=config.streetOffsets[a.name as keyof typeof config.streetOffsets]
+   const spot=([d,r]:number[],rad:number)=>{
+    const t=offset(a,a.yaw,d,r)
+    return this.free(t.x,t.z,rad)
+   }
+   s.pickups.push({id:this.next(),...spot(extra,1.5),name:w3,inside:''})
+   s.caches.push({id:this.next(),...spot(ammo,1.5),inside:'',ready:0})
+  }
   this.recount()
  }
  save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
+  // Saves from before the ammo caches receive full ones.
+  state.caches??=this.state.caches.map(a=>({...a,ready:0}))
   this.state=state
   // Preserve a standing or airborne visitor on the old east landing
   // when opening a save from the flat Capitol roof.
@@ -339,6 +362,16 @@ export class Simulation extends City{
    s.pickups.splice(s.pickups.indexOf(pick),1)
    this.fx('pickup',p,pick.name)
   }}
+  const cache=nearest(p,s.caches.filter(a=>a.inside===p.inside&&sameLevel(p,a)))
+  if(cache&&!p.roof&&dist(p,cache)<2.55){
+   const low=p.gear.filter(g=>weapons[g.name].reload&&g.reserve<weapons[g.name].mag*8)
+   if(low.length&&cache.ready>s.hours)return {label:'Ammo cache restocks in '+Math.ceil((cache.ready-s.hours)*60)+' min',run:()=>{}}
+   if(low.length)return {label:'Restock ammo',run:()=>{
+    for(const g of low)g.reserve=weapons[g.name].mag*8
+    cache.ready=s.hours+restock
+    this.fx('reload',p,'Ammo')
+   }}
+  }
   const room=this.rooms.get(p.inside||p.roof)
   if(room){
    if(p.roof){
@@ -404,17 +437,18 @@ export class Simulation extends City{
  }
  private blast(p:Player,a:Pos,name:string){
   this.fx('blast',{...at(a),id:p.id},name)
+  const r=weapons[name]?.radius??9
   for(const m of this.state.zombies){
    const d=Math.hypot(m.y-a.y,dist(m,a))
-   if(d<9 && m.inside===p.inside)this.damage(m,p,(weapons[name]?.damage??300)*(1-d/10),'blast')
+   if(d<r && m.inside===p.inside)this.damage(m,p,(weapons[name]?.damage??300)*(1-d/(r+1)),'blast')
   }
-  if(!p.inside)for(const pipe of [...this.state.gas])if(Math.hypot(a.y-pipe.y,dist(a,pipe))<8&&this.state.gas.includes(pipe)){
+  if(!p.inside)for(const pipe of [...this.state.gas])if(Math.hypot(a.y-pipe.y,dist(a,pipe))<r-1&&this.state.gas.includes(pipe)){
    this.state.gas.splice(this.state.gas.indexOf(pipe),1)
    this.blast(p,pipe,'Gas line')
   }
   if(!p.inside)for(const v of this.state.vehicles){
    const d=Math.hypot(v.y-a.y,dist(v,a))
-   if(v.hp>0&&d<8)this.wreck(v,p,190*(1-d/9))
+   if(v.hp>0&&d<r-1)this.wreck(v,p,190*r/9*(1-d/r))
   }
  }
  private wreck(v:Vehicle,p:Player,amount:number){
@@ -577,9 +611,14 @@ export class Simulation extends City{
    Object.assign(loot,item(loot.name))
    this.fx('pickup',p,loot.name)
   }
+  // A tube-fed weapon can fire whatever is already loaded.
+  if(p.reload>0&&w.feed&&c.fire&&loot.ammo>0)p.reload=0
   if(p.reload>0){
    p.reload=decay(p.reload)
-   if(!p.reload){const n=Math.min(w.mag-loot.ammo,loot.reserve);loot.reserve-=n;loot.ammo+=n}
+   if(!p.reload){
+    const n=Math.min(w.feed?1:w.mag,w.mag-loot.ammo,loot.reserve);loot.reserve-=n;loot.ammo+=n
+    if(w.feed&&loot.ammo<w.mag&&loot.reserve){p.reload=w.reload;this.fx('reload',p,loot.name)}
+   }
   }else if((c.reload||!loot.ammo)&&loot.reserve&&loot.ammo<w.mag){
    p.reload=w.reload;this.fx('reload',p,loot.name)
   }else if(c.fire&&!p.cooldown&&loot.ammo>0){

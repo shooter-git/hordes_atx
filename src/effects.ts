@@ -19,6 +19,7 @@ const halo = glow(),
   ring = new T.RingGeometry(0.94, 1, 48),
   shard = new T.BoxGeometry(0.09, 0.08, 0.19)
 const colors = [0xff5d0f, 0xff8c35, 0xfbb341, 0xffe7a6]
+const flares = [0xff2f3c, 0xff7a6e, 0xffd9cf]
 type Part = {
   o: T.Sprite | T.Mesh
   vel: T.Vector3
@@ -75,17 +76,20 @@ export class Effects extends T.Group {
     for (const e of events) {
       const v = new T.Vector3(e.x, e.y + 0.8, e.z)
       if (e.type === 'blast') {
-        this.shake = Math.max(this.shake, 1 / Math.max(1, dist(e, p)))
+        // Scale the fireball to the weapon's reach. A flare bursts magnesium red.
+        const k = (weapons[e.name]?.radius ?? 9) / 9,
+          flare = e.name === 'Flare gun'
+        this.shake = Math.max(this.shake, k / Math.max(1, dist(e, p)))
         this.burst.position.copy(v)
-        this.burst.intensity = 1800
-        for (let i = 0; i < 28; i++) {
-          this.spawn('fire', v, colors[i % 4], 3 + Math.random() * 4, 7, 0.45 + Math.random() * 0.6)
-          if (i % 2) this.spawn('smoke', v, 0x383532, 5, 4, 4)
-          this.spawn('shard', v, 0x473a2b, 1, 13, 1.6)
+        this.burst.intensity = 1800 * k * k
+        for (let i = 0; i < Math.round(28 * k); i++) {
+          this.spawn('fire', v, flare ? flares[i % 3] : colors[i % 4], (3 + Math.random() * 4) * k, 7 * k, 0.45 + Math.random() * 0.6)
+          if (i % 2) this.spawn('smoke', v, flare ? 0xb9a6a2 : 0x383532, 5 * k, 4 * k, 4)
+          if (!flare) this.spawn('shard', v, 0x473a2b, 1, 13 * k, 1.6)
         }
-        const wave = this.spawn('wave', v, 0xffeebe, 11, 0, 0.45)
+        const wave = this.spawn('wave', v, flare ? 0xffb3a6 : 0xffeebe, 11 * k, 0, 0.45)
         wave.lookAt(camera.position)
-        this.spawn('soot', v.setY(e.y + 0.06), 0x161311, 5, 0, 20).rotation.x=-Math.PI/2
+        this.spawn('soot', v.setY(e.y + 0.06), 0x161311, 5 * k, 0, 20).rotation.x=-Math.PI/2
       } else if (e.type === 'hit') {
         v.y = e.y + (e.name === 'head' ? 1.57 : e.name === 'leg' ? 0.38 : 1)
         for (let i = 0; i < 7; i++) this.spawn('blood', v, 0x760f08, 0.3, 2, 0.41)
@@ -94,6 +98,14 @@ export class Effects extends T.Group {
           w = weapons[name]
         const origin = camera.position.clone(),
           direction = camera.getWorldDirection(new T.Vector3())
+        if (!w) continue
+        if (w.kind === 'blast' && w.reload) {
+          const pos = camera.localToWorld(new T.Vector3(p.aim ? 0 : 0.15, -0.1, -0.7))
+          this.burst.position.copy(pos)
+          this.burst.intensity = 6
+          this.spawn('flash', pos, 0xff5a4e, 0.4, 0, 0.12)
+          for (let i = 0; i < 3; i++) this.spawn('smoke', pos, 0xd9c7c4, 0.5, 1.2, 0.9)
+        }
         if (['shot', 'scope', 'spread'].includes(w.kind)) {
           const pos = camera.localToWorld(new T.Vector3(p.aim ? 0 : 0.17, -0.1, -0.88))
           this.burst.position.copy(pos)

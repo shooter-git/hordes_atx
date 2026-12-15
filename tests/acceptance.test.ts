@@ -119,7 +119,7 @@ test('all equipment classes are present and can be picked up or boarded in the c
   s.zombies = []
   const p = s.players.p1
   const use = () => sim.step({p1: {use: true}})
-  assert.equal(new Set(s.pickups.map(a => a.name)).size, 18)
+  assert.equal(new Set(s.pickups.map(a => a.name)).size, 26)
   assert.equal(new Set(s.vehicles.map(v => v.name)).size, 11)
   for (const loot of s.pickups.slice()) {
     const {x, y, z, inside} = loot

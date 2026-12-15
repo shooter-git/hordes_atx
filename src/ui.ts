@@ -219,6 +219,7 @@ export function map(sim: Simulation, p: Player) {
       .filter((a) => a.hp > 0)
       .map((a) => dot(a, '#7dbada', 15))
       .join('') +
+    (s.caches ?? []).map((a) => dot(a, a.ready <= s.hours ? '#d9c25a' : '#6d6a5c', 22)).join('') +
     s.zombies
       .filter((a) => a.hp > 0)
       .map((a) => dot(doors.get(a.inside) ?? a, '#ff6340', 12))
@@ -485,6 +486,10 @@ export function hud(
     else if (!p.inside && !p.roof) mark(a.door, '↑ Entry', 45, 3.6)
   }
   for (const a of s.pickups) if (p.inside === a.inside && !p.roof) mark(a, a.name, 14, 1.1)
+  // Caches are resupply points, so they are signposted from further away.
+  for (const a of s.caches ?? [])
+    if (p.inside === a.inside && !p.roof && !p.vehicle)
+      mark(a, a.ready <= s.hours ? 'Ammo' : 'Ammo · restocking', 60, 1)
   if (!p.vehicle && !p.inside && !p.roof)
     for (const v of s.vehicles) if (v.hp > 0) mark(v, v.name, 13, 2.3)
   if (target) {

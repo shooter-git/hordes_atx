@@ -1,4 +1,4 @@
-"""Original closed, solid scenery for four fictional first-person props.
+"""Original closed, solid scenery for eight fictional first-person props.
 Run blender -b -t 2 --factory-startup --python-exit-code 1 -P pipeline/form.py
 The profile drawings are in character rig coordinates. No interiors or working
 parts. The only animation is rigid movement of painted surfaces in the game.
@@ -100,9 +100,10 @@ def groove(c,z,y,d,h,x,t=0):
     for sign in (-1,1):
         strip(c,z,y,d,h,1,.58,sign*x,t)
 
-def shadow_loop():
-    panel(rubber,[(-38,-15),(-42,-25),(-49,-30),(-81,-30),(-88,-28),(-94,-12),
-            (-104,-18),(-99,-30),(-91,-35),(-80,-36),(-46,-36),(-37,-33),(-33,-22)],8,1.9,seg=2)
+def shadow_loop(c=rubber,k=1):
+    # k shortens the guard toward the grip for a compact frame.
+    panel(c,[(-33+(z+33)*k,y) for z,y in [(-38,-15),(-42,-25),(-49,-30),(-81,-30),(-88,-28),(-94,-12),
+            (-104,-18),(-99,-30),(-91,-35),(-80,-36),(-46,-36),(-37,-33),(-33,-22)]],8,1.9,seg=2)
 
 def short_art():
     global layer
@@ -314,24 +315,141 @@ def long_art(style):
     layer='motion'
     strip(graphite,-61,26,22,11,31,1.5)
 
-for index, variant in enumerate(['ash','cedar','olive','sand']):
+
+# The later street arsenal. Each keeps the shared fitted grip and the guard
+# loop, so the gloves close on the same surfaces as the original four.
+def revolver_art():
+    global layer
+    st,dk,bore=0xb4b9bb,0x7d8487,0x202326
+    layer='shell'
+    shadow_loop(st,.55)
+    # Frame: recoil shield, top strap and grip frame over the fitted grip.
+    panel(st,[(-64,-12),(-64,32),(4,36),(22,34),(36,22),(44,6),(50,-8),(40,-20),
+              (28,-34),(-42,-34),(-52,-22)],14,2,seg=2)
+    bead(st,-35,10,21,42,0,30)
+    for z in (-57,-13):
+        bead(dk,z,10,19.5,2.4,0,30)
+    for k in range(6):
+        a=k*pi/3+pi/6
+        bead(dk,-36,10+18.6*sin(a),3,30,18.6*cos(a),10)
+    bead(st,-137,20,8.5,150,0,24)
+    bead(bore,-212.4,20,4.6,1.2,0,16)
+    panel(st,[(-62,16),(-212,16),(-212,4),(-206,-2),(-70,-2),(-62,-8)],7,1.2,seg=2)
+    strip(st,-137,29.5,146,3,4.2,.8)
+    panel(st,[(-196,30),(-208,30),(-205,41),(-198,41)],1.8,.5)
+    strip(0xc8402a,-201,37.5,4,4,1.95,.3)
+    strip(dk,4,38,10,4,6,.6)
+    for s in (-1,1):
+        strip(0x1a1c1e,4,40.6,8,2,1.8,.3,s*3.6)
+    strip(dk,-6,14,12,6,2,.5,-14.6)
+    for s in (-1,1):
+        panel(dk,[(-8,-6),(-8,24),(14,28),(28,16),(24,-6)],.5,.4,s*14.2)
+    dots(12,2,14.6,2.6)
+    bead(bore,-11.5,10,15,1.2,0,24)
+    layer='motion'
+    panel(dk,[(24,30),(30,44),(40,52),(46,50),(44,42),(34,30),(32,22)],3.5,.8,seg=2)
+
+def flare_art():
+    global layer
+    o,d,ink2=0xe25a1f,0xa53c12,0x1b1b1b
+    layer='shell'
+    shadow_loop(o,.55)
+    panel(o,[(-44,-10),(-44,30),(10,36),(30,34),(44,22),(50,4),(46,-10),(36,-22),
+             (28,-34),(-42,-34),(-52,-22)],18,2.5,seg=2)
+    # The break-open twelve-gauge barrel with its moulded muzzle collar.
+    oval(o,[(-46,22,20,20),(-44,22,21,21),(-172,22,21,21),(-176,22,23.5,23.5),
+            (-192,22,23.5,23.5),(-195,22,21.5,21.5)],1,32)
+    bead(ink2,-195.4,22,15.5,1,0,32)
+    disk(d,-46,4,7,0,38,16)
+    strip(d,-38,38,16,6,9,1)
+    for s in (-1,1):
+        panel(0xefe2c4,[(-84,13),(-84,31),(-150,31),(-150,13)],.5,.3,s*21.2)
+        for k in range(4):
+            strip(d,-176+k*5,22,1.6,46,24,.4)
+    layer='motion'
+    panel(0x1c1c1c,[(30,30),(36,46),(46,52),(50,48),(46,38),(40,28)],4,.8,seg=2)
+
+def lever_art():
+    global layer
+    layer='shell'
+    tail(walnut,True)
+    shadow_loop(blue)
+    # Slab-sided receiver inside the original lower receiver's envelope.
+    panel(blue,[(56,-4),(50,30),(40,46),(20,52),(-150,52),(-160,46),(-160,-14),
+                (-110,-28),(-98,-19),(-54,-19),(-42,-32),(23,-32),(28,-21),(47,-17)],19,2.5,seg=2)
+    panel(graphite,[(-124,0),(-124,24),(-72,24),(-66,4)],.8,.5,19.6)
+    strip(slate,-34,38,92,12,1,.5,19.6)
+    for s in (-1,1):
+        dots(-18,30,19*s,3)
+        dots(14,8,19*s,3)
+    # The finger lever continues ahead of the guard loop.
+    strip(blue,-95,-45,8,30,4,1)
+    strip(blue,-122,-63,62,8,4,1)
+    strip(blue,-152,-45,8,40,4,1,0,4)
+    bead(blue,-390,44,9.5,460,0,24)
+    bead(0x101214,-620.4,44,5,1,0,16)
+    bead(blue,-370,24,8,400,0,20)
+    bead(slate,-571,24,7,3,0,20)
+    oval(walnut,[(-425,3,28,33),(-419,3,31,36),(-406,3,32,36),(-230,3,32,36),
+                 (-208,3,31,36),(-188,3,28,34)],.55)
+    for z in (-430,-562):
+        oval(blue,[(z-4,34,12,22),(z+4,34,12,22)],1,20)
+    panel(blue,[(-600,52),(-612,52),(-610,64),(-604,64)],1.6,.4)
+    bead(0xd6c27a,-606,64,1.8,2,0,12)
+    panel(blue,[(-250,52),(-262,52),(-262,58),(-259,62),(-253,62),(-250,58)],7,.6)
+    layer='motion'
+    panel(blue,[(36,40),(44,58),(56,64),(60,60),(54,50),(46,38)],4,.8,seg=2)
+
+def double_art():
+    global layer
+    case,dk=0x6f6759,0x4b463d
+    layer='shell'
+    tail(walnut,True)
+    shadow_loop(case)
+    # Boxlock action and standing breech below the barrels.
+    panel(case,[(56,-4),(47,-17),(28,-21),(23,-32),(-42,-32),(-54,-19),(-98,-19),
+                (-118,-6),(-132,14),(-132,36),(-120,44),(-100,46),(0,46),(30,44),
+                (50,34),(56,14)],22,3,seg=2)
+    for s in (-1,1):
+        panel(0x857b68,[(-110,0),(-110,34),(16,34),(32,20),(28,0)],.6,.4,s*22.4)
+        dots(-60,18,22*s,3.4)
+        bead(blue,-340,38,11.5,440,s*11.5,24)
+        bead(0x0f1012,-560.4,38,8.5,1,s*11.5,20)
+    strip(blue,-340,50.5,436,3,4,.8)
+    strip(blue,-340,27,436,4,8,.8)
+    bead(0xd6c27a,-552,54,2,3,0,12)
+    oval(walnut,[(-380,3,28,33),(-374,3,31,36),(-362,3,32,36),(-170,3,32,36),
+                 (-156,3,31,36),(-148,3,28,34)],.5)
+    strip(case,-372,-30,16,6,6,.6)
+    layer='motion'
+    panel(dk,[(30,48),(40,50),(60,44),(58,40),(36,42)],5,.8)
+    for s in (-1,1):
+        panel(dk,[(14,40),(20,58),(30,66),(34,63),(28,52),(24,38)],3,.6,s*9,seg=2)
+
+# Grip finishes: the moulded rubber of the originals, then wood and polymer.
+grips={'steel':(0x5b2a1c,0x6d3523,0x4a2014),'ember':(0xe25a1f,0xbf4716,0xa53c12),
+       'hickory':(walnut,umber,0x3a2219),'briar':(walnut,umber,0x3a2219)}
+variants=['ash','cedar','olive','sand','steel','ember','hickory','briar']
+for index, variant in enumerate(variants):
     shift=(index-1.5)*.28
     group=bpy.data.collections.new(variant.title())
     scene.collection.children.link(group)
     art[variant]={}
     is_patch=True
     layer='shell'
-    oval(rubber,[(-44,-73,12,44),(-40,-74,21,49),(-30,-74,26,53),
+    body,side_plate,inset=grips.get(variant,(rubber,grey,rubber))
+    oval(body,[(-44,-73,12,44),(-40,-74,21,49),(-30,-74,26,53),
         (-20,-74,28,54),(21,-74,28,54),(34,-74,25,54),(41,-74,14,53),(42,-74,9,52)],.31,20)
     for side in (-1,1):
-        panel(grey,[(-30,-34),(-21,-24),(22,-24),(32,-41),(32,-118),(-19,-121),
+        panel(side_plate,[(-30,-34),(-21,-24),(22,-24),(32,-41),(32,-118),(-19,-121),
                     (-26,-113)],1.7,1.3,side*26.6,2)
-        panel(rubber,[(-23,-44),(-18,-35),(18,-35),(25,-44),(25,-111),
+        panel(inset,[(-23,-44),(-18,-35),(18,-35),(25,-44),(25,-111),
                       (-16,-112)],1.05,.95,side*27.6)
         dots(14,-37,28,3)
     is_patch=False
     if index==0: short_art()
-    else: long_art(variant)
+    elif index<4: long_art(variant)
+    else: dict(steel=revolver_art,ember=flare_art,hickory=lever_art,briar=double_art)[variant]()
 
 # Bake only the visual surface, evaluating edge highlights and quantizing
 # each loop normal. A new point is needed only at a hard edge.
