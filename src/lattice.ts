@@ -130,6 +130,21 @@ function find(x: number, z: number, pad: number, level?: number, rails = false) 
   }
 }
 export const latticeDeck = (x: number, z: number, level?: number) => find(x, z, 0.015, level)
+export function crossesLanding(x: number, z: number, u: number, v: number, length: number) {
+  if (!byLattice(x, z) && !byLattice(x + u * length, z + v * length)) return false
+  return landings.some((tip) => {
+    const dx = tip.x - x,
+      dz = tip.z - z
+    const t = Math.max(0, Math.min(length, dx * u + dz * v))
+    return (dx - t * u) ** 2 + (dz - t * v) ** 2 < 49
+  })
+}
+// Recess adjoining trail triangles under the lip. Include one sample
+// of overlap so the last triangle cannot break through an oblique cut.
+export function latticePaving(x: number, z: number, path: number) {
+  const deck = find(x, z, 0.4)
+  return deck === undefined ? path : Math.min(path, deck - 0.03)
+}
 export const latticeClearance = (x: number, z: number, r: number) => find(x, z, r) !== undefined
 export const latticeRail = (x: number, z: number, y: number, r: number) =>
   find(x, z, r, y, true) !== undefined
@@ -234,6 +249,15 @@ function truss(g: Batch, leg: Leg) {
 }
 
 export function latticeBridges(g: Batch) {
+  for (const route of [north, corgan, hartman]) {
+    for (const side of [-1, 1]) {
+      const leg = side < 0 ? route[0] : route[route.length - 1]
+      const t = side < 0 ? -0.012 : leg.length + 0.012
+      const { at, r } = leg
+      const d = side * r
+      g.quad(at(t, d), at(t, -d), at(t, -d, -0.231), at(t, d, -0.231), 0xa89e8e)
+    }
+  }
   for (const leg of legs) {
     const { r, at, length, main } = leg
     // Split at short stations so the sloped turns interpolate smoothly.
@@ -253,12 +277,14 @@ export function latticeBridges(g: Batch) {
           0x9a9285
         )
     }
+    const a = main ? 0 : -0.012
+    const b = length - a
     for (const side of [-1, 1]) {
       const d = r * side
-      g.quad(at(0, d), at(length, d), at(length, d, -0.231), at(0, d, -0.231), 0xa89e8e)
+      g.quad(at(a, d), at(b, d), at(b, d, -0.231), at(a, d, -0.231), 0xa89e8e)
       if (main) railing(g, leg, side)
     }
-    g.quad(at(0, -r, -0.231), at(0, r, -0.231), at(length, r, -0.231), at(length, -r, -0.231), 0x968c7b)
+    g.quad(at(a, -r, -0.231), at(a, r, -0.231), at(b, r, -0.231), at(b, -r, -0.231), 0x968c7b)
     if (main) truss(g, leg)
   }
 }

@@ -1,4 +1,4 @@
-import {latticeBridges} from './lattice'
+import {latticeBridges,latticePaving} from './lattice'
 import { within } from './city'
 import { Batch, random, type V } from './mesh'
 import { bankLevel, landings, pierLevel } from './landingPlan'
@@ -82,7 +82,8 @@ export function confluence(g: Batch, ground: Ground) {
       const at = (t: number, d: number): V => {
         const X = x + t * (a - x) + (d * (b - z)) / l,
           Z = z + t * (b - z) - (d * (a - x)) / l
-        return [X, Math.max(ground(X, Z), within(X, Z, landings.bank) ? bankLevel : -2) + 0.065, Z]
+        const level = Math.max(ground(X, Z), within(X, Z, landings.bank) ? bankLevel : -2) + 0.065
+        return [X, latticePaving(X, Z, level), Z]
       }
       const n = Math.ceil(l / 1.6)
       for (let k = 0; k < n; k++)

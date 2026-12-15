@@ -1,6 +1,6 @@
 import { Scenery } from './scenery'
 import { bikewayBuilding, bikewayExterior } from './bikeway'
-import {latticeClearance,replacesLattice} from './lattice'
+import {crossesLanding,latticePaving,latticeClearance,replacesLattice} from './lattice'
 import {riverDisplay} from './riverSurface'
 import {riverFor} from './riverPlan'
 import {creekCrossings,onCreekRoad,isCreekSpan,onCreekSpan} from './creekSpans'
@@ -963,17 +963,15 @@ export class Downtown extends T.Group {
       const u = (X - x) / len,
         v = (Z - z) / len,
         bank = r.foot && r.bridge===undefined && (byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
-        n = Math.ceil(len / (bank ? .7 : r.foot ? 2.8 : 4)),
+        landing = !water && r.foot && r.bridge === undefined && crossesLanding(x,z,u,v,len),
+        n = Math.ceil(len / (landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
         step = len / n,
         angle = Math.atan2(u, v)
       const pt = (a: number, b: number, offset = 0): V => {
         const dx = x + u * a + v * b,
           dz = z + v * a - u * b
-        return [
-          dx,
-          (r.bridge ?? this.ground(dx, dz)) + (water ? 0.035 : r.foot ? 0.038 : 0.073) + offset,
-          dz,
-        ]
+        const h = (r.bridge ?? this.ground(dx, dz)) + (water ? 0.035 : r.foot ? 0.038 : 0.073) + offset
+        return [dx, landing ? latticePaving(dx, dz, h) : h, dz]
       }
       const bounds = mark && !r.foot && !customPaint && w >= 3 ? approaches(this.world, r, i) : undefined
       const stripeStart = bounds?.from ?? 0
@@ -992,7 +990,7 @@ export class Downtown extends T.Group {
           const h = this.ground(xx, zz) + (water ? 0.035 : main ? 0.073 : 0.038)
           batch.vertex(
             xx,
-            h,
+            landing ? latticePaving(xx, zz, h) : h,
             zz,
             water ? 0x517477 : main ? 0xededef : 0xb2aa97,
             xx / 6,
@@ -1037,7 +1035,7 @@ export class Downtown extends T.Group {
             mz = z + v * mid
           if (!lowerTrail(mx, mz) && inLane(this.world, mx, mz, r)) continue
         }
-        const strips = main ? Math.ceil(w / 4.5) : 1
+        const strips = main ? Math.ceil(w / 4.5) : landing ? Math.ceil(w / 0.4) : 1
         for (let m = -strips; m < strips; m++)
           strip(
             main ? paving : extra,
