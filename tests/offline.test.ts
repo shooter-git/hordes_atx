@@ -24,13 +24,14 @@ const files = [
 ]
 
 // Run the built classic worker against isolated CacheStorage doubles.
-function worker(source: string, stored: Set<string>, fail = false) {
+function worker(source: string, stored: Set<string>, fail: boolean | 'transient' | 'persistent' = false) {
   const batches: Request[][] = []
   const listeners: Record<string, (event: unknown) => void> = {}
   let claimed = false
   runInNewContext(source, {
     URL,
     Request,
+    setTimeout: (callback: () => void) => callback(),
     self: {
       registration: { scope },
       clients: {
@@ -48,7 +49,12 @@ function worker(source: string, stored: Set<string>, fail = false) {
         return {
           async addAll(batch: Request[]) {
             batches.push(batch)
-            if (fail && batches.length === 2) throw Error('quota exceeded')
+            if (
+              (fail === 'persistent' && batches.length >= 2) ||
+              (fail === 'transient' && batches.length === 2)
+            )
+              throw new TypeError('Network request failed')
+            if (fail === true && batches.length === 2) throw Error('quota exceeded')
           },
         }
       },
@@ -134,8 +140,17 @@ test('standalone worker installs exact project assets and preserves the last com
   assert.notEqual(updated, source)
   await assert.rejects(worker(updated, stored, true).phase('install'), /quota/)
   assert.deepEqual([...stored], [active, sibling, 'unrelated'])
-  const next = worker(updated, stored)
+  const interrupted = worker(updated, stored, 'persistent')
+  await assert.rejects(interrupted.phase('install'), /Network request failed/)
+  assert.equal(interrupted.batches.length, 4)
+  assert.deepEqual([...stored], [active, sibling, 'unrelated'])
+  const next = worker(updated, stored, 'transient')
   await next.phase('install')
+  assert.equal(next.batches.length, 4)
+  assert.deepEqual(
+    next.batches[1].map((r) => [r.url, r.integrity]),
+    next.batches[2].map((r) => [r.url, r.integrity])
+  )
   assert.equal(stored.size, 4)
   assert.equal(next.claimed(), false)
   assert.equal(await first.load(''), scope + 'index.html')

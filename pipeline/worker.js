@@ -12,19 +12,28 @@ async function install() {
     // Fetch static bytes only. An incomplete upload or a full device must
     // fail installation before the current release is eligible for eviction.
     for (let i = 0; i < entries.length; i += 6) {
-      await cache.addAll(
-        entries.slice(i, i + 6).map(
-          ([url, integrity]) =>
-            new Request(url, {
-              mode: 'same-origin',
-              credentials: 'omit',
-              cache: 'reload',
-              redirect: 'error',
-              referrerPolicy: 'no-referrer',
-              integrity,
-            })
-        )
+      const requests = entries.slice(i, i + 6).map(
+        ([url, integrity]) =>
+          new Request(url, {
+            mode: 'same-origin',
+            credentials: 'omit',
+            cache: 'reload',
+            redirect: 'error',
+            referrerPolicy: 'no-referrer',
+            integrity,
+          })
       )
+      // A connectivity change can cancel a whole group during installation.
+      // Retry only that group, preserving the integrity check on every fetch.
+      for (let attempt = 0; ; attempt++) {
+        try {
+          await cache.addAll(requests)
+          break
+        } catch (error) {
+          if (attempt >= 2 || error?.name !== 'TypeError') throw error
+          await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)))
+        }
+      }
     }
   } catch (error) {
     await caches.delete(cacheName)
