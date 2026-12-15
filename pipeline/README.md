@@ -203,3 +203,17 @@ Follow the [street study](../docs/first-streets.md). Generate the world before f
 Use the Second Street sequence above, with the new tree file in place before the light bake. The residence at 653992 now has dedicated geometry. The hotel and terrace share one projection for roof comparisons. Pavilion 589044 stays in the inventory as a sparse historical observation. The survey-derived vertices and plan stations in `gatewayPaving.json`, `firstStreet.json` and `gatewayTrees.json` are authored inputs in avenue metres. The cleared approaches, planted beds and curb changes use these inputs.
 
 After a production build, run `ATX_BUILD_DIR=dist node bench/first.mjs` for the 40 paired day and night cameras.
+
+## Lavaca and San Jacinto through Fifth
+
+The map builder restores two pinned OSM rings from the shared extract using [brazos_pair.py](brazos_pair.py). Keep the source polygons intact for the overlay. The game plates separate the surviving public house from the kitchen. Run the usual street, clearance, lighting and city survey sequence before comparing [the new blocks](../docs/side-streets.md). With project dependencies installed, the horizontal cross sections can also be regenerated independently.
+
+```sh
+python3 pipeline/frontages.py
+python3 pipeline/frontages.py --check
+python3 -m unittest discover -s pipeline
+node bench/sides.mjs
+node bench/signals.mjs
+```
+
+The browser scripts use a local production build by default. The first looks along each of the 26 shared streets from both directions and adds 28 exterior views. The second reloads a local snapshot for each lighting state and checks that the two signal phases render identically after power loss.

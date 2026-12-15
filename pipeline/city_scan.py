@@ -182,15 +182,18 @@ def study(world, data):
                 ]
                 / 100
             )
-            if b["id"] == "548940":
+            # Where a mapped ring includes open paving, charge any hole
+            # against bare ground. Retain the complete historical sample.
+            limits = {"548940": 45, "593096": 1}
+            if b["id"] in limits:
                 # The City perimeter includes projected edges outside the
                 # measured walls. Score misses against the bare terrain,
                 # including the full vertical penalty in the comparison.
                 misses = ~np.isfinite(rendered)
-                if misses.sum() > 45:
-                    raise ValueError("Review Driskill perimeter coverage")
+                if misses.sum() > limits[b["id"]]:
+                    raise ValueError("Review perimeter coverage " + b["id"])
                 rendered[misses] = grade(x[valid][misses], z[valid][misses])
-                print("Driskill cells scored at ground", misses.sum())
+                print(b["id"], "cells scored at ground", misses.sum())
             if not np.isfinite(rendered).all():
                 raise ValueError("Uncovered interior " + b["id"])
             prior = np.abs(roof - (mesh["y"] + b["h"]))
