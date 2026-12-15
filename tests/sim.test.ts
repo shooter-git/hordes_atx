@@ -18,9 +18,10 @@ async function setup(){
 }
 test('catalog and spawns cover all equipment categories',async()=>{
  const sim=await setup()
- assert.equal(Object.keys(weapons).length,18)
+ assert.equal(Object.keys(weapons).length,26)
  assert.equal(Object.keys(vehicles).length,11)
  assert.deepEqual(new Set(sim.state.pickups.map(w=>w.name)),new Set(Object.keys(weapons)))
+ assert.equal(sim.state.caches.length,sim.state.sectors.length)
 })
 test('new encounters and commands replay identically from a snapshot',async()=>{
  const sim=await setup()
@@ -217,4 +218,62 @@ test('a lobby spanning a district boundary counts all its infected at the mapped
  Object.assign(m,across,{inside:''})
  assert.deepEqual(counts(),[[0,true],[1,false]])
  assert.equal(s.remaining,1)
+})
+
+test('a tube magazine loads one round at a time and firing interrupts it',async()=>{
+ const sim=await setup()
+ const p=sim.state.players.one,w=weapons['Lever-action']
+ p.gear=[{name:'Lever-action',ammo:0,reserve:20}]
+ p.slot=0
+ sim.step({})
+ assert.ok(Math.abs(p.reload-w.reload)<.05)
+ const until=(test:()=>boolean)=>{for(let i=0;i<400&&!test();i++)sim.step({})}
+ until(()=>p.gear[0].ammo===2)
+ assert.equal(p.gear[0].reserve,18)
+ assert.ok(p.reload>0)
+ const events=sim.step({one:{fire:true}})
+ assert.ok(events.some(e=>e.type==='shot'))
+ assert.equal(p.gear[0].ammo,1)
+})
+test('blast reach follows the weapon',async()=>{
+ const sim=await setup()
+ const p=sim.state.players.one
+ sim.state.vehicles=[]
+ const reach=(name:string,d:number)=>{
+  sim.state.zombies=[]
+  const target=sim.spawn({x:p.x,y:p.y,z:p.z-12})
+  const bystander=sim.spawn({x:p.x+d,y:p.y,z:p.z-12})
+  const hp=[target.hp,bystander.hp]
+  p.gear=[{name,ammo:1,reserve:0}];p.slot=0;p.cooldown=p.reload=0
+  sim.step({one:{fire:true,assist:true,pitch:-.12}})
+  assert.ok(target.hp<hp[0],name)
+  return bystander.hp<hp[1]
+ }
+ assert.equal(reach('Flare gun',5),false)
+ assert.equal(reach('Pipe bomb',5),true)
+ assert.equal(reach('Pipe bomb',8),false)
+ assert.equal(reach('Propane tank',8),true)
+})
+test('an ammo cache refills firearm reserves, then restocks after an hour',async()=>{
+ const sim=await setup()
+ const s=sim.state,p=s.players.one
+ s.pickups=[]
+ const cache=s.caches[0]
+ Object.assign(p,{x:cache.x,y:cache.y,z:cache.z+1,inside:''})
+ p.gear=[{name:'Revolver',ammo:2,reserve:3},{name:'Molotov',ammo:2,reserve:0},{name:'Compound bow',ammo:0,reserve:0}]
+ assert.equal(sim.prompt('one'),'Restock ammo')
+ sim.step({one:{use:true}})
+ assert.deepEqual(p.gear.map(g=>g.reserve),[weapons.Revolver.mag*8,0,weapons['Compound bow'].mag*8])
+ assert.equal(p.gear[1].ammo,2)
+ p.gear[0].reserve=0
+ assert.match(sim.prompt('one'),/^Ammo cache restocks in \d+ min$/)
+ sim.step({one:{use:true}})
+ assert.equal(p.gear[0].reserve,0)
+ s.hours=cache.ready
+ assert.equal(sim.prompt('one'),'Restock ammo')
+ const restored=JSON.parse(sim.save())
+ delete restored.state.caches
+ sim.load(JSON.stringify(restored))
+ assert.equal(sim.state.caches.length,s.sectors.length)
+ assert.ok(sim.state.caches.every(a=>a.ready===0))
 })

@@ -1,5 +1,5 @@
 import { dist } from './city'
-import { weapons, type Player, type Sfx, type Simulation } from './sim'
+import { thrown, weapons, type Player, type Sfx, type Simulation } from './sim'
 
 type Bus=AudioNode
 // Input trim for both startup and resuming the dynamic mix.
@@ -113,16 +113,22 @@ export class Sound {
    case 'shot':{
     const w=weapons[e.name]
     if(!w)break
-    if(['melee','throw','blast'].includes(w.kind)){
+    if(w.kind==='melee'||thrown(w)){
      this.hiss(b,t,.26,420*k,.37,1,.084)
      if(e.name==='Chainsaw')this.tone(b,t,.14,92*k,168*k,.064,'sawtooth')
      else this.tone(b,t,.21,93*k,53*k,.095,'triangle',.036)
+    }else if(w.kind==='blast'){
+     // A flare cartridge: a hollow pop, then the burning star hissing away.
+     this.tone(b,t,.18,240*k,70,.34,'triangle')
+     this.hiss(b,t,.09,2100*k,.5)
+     this.hiss(b,t+.05,1.1,1150*k,.16,.7,.05)
     }else if(w.kind==='bolt'){
-     this.metal(b,t,k*1.16)
+     // A crossbow's prod slaps its stops; a bow string only twangs.
+     if(e.name!=='Compound bow')this.metal(b,t,k*1.16)
      this.tone(b,t,.16,345*k,84*k,.18,'triangle')
      this.hiss(b,t,.15,713*k,.28)
     }else{
-     const size=w.kind==='scope'?1.34:w.kind==='spread'?1.15:e.name==='Pistol'?.74:.91
+     const size=e.name==='Double-barrel'?1.3:e.name==='Revolver'?.97:e.name==='Lever-action'?1.06:w.kind==='scope'?1.34:w.kind==='spread'?1.15:e.name==='Pistol'?.74:.91
      this.hiss(b,t,.07,4240*k,.73)
      this.hiss(b,t+.005,.34*size,630*k/size,.91)
      this.hiss(b,t+.034,.49*size,251*k,.39)

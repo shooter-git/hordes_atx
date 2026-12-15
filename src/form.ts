@@ -8,6 +8,10 @@ const designs = new Map<string, Design>([
   ['Shotgun', art.cedar],
   ['Rifle', art.olive],
   ['Scoped rifle', art.sand],
+  ['Revolver', art.steel],
+  ['Flare gun', art.ember],
+  ['Lever-action', art.hickory],
+  ['Double-barrel', art.briar],
 ])
 
 function decode(s: string) {

@@ -24,7 +24,7 @@ import { Horde } from './horde'
 import { Effects } from './effects'
 import { RoomCache } from './roomCache'
 import { vehicle, cockpit } from './fleet'
-import { Hands, pickup } from './gear'
+import { Hands, ammoCache, pickup } from './gear'
 import { Batch, hash } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
@@ -321,6 +321,15 @@ export class GameView {
           settle(o, a, 0, this.surfacesAt(a.x, a.z))
           o.userData.stamp = this.city.children.length
         }
+      }
+    }
+    for (const a of sim.state.caches ?? []) {
+      if (a.inside !== p.inside || dist(a, p) > 70) continue
+      const full = a.ready <= sim.state.hours
+      const o = prop(a.id + (full ? 'full' : 'empty'), () => ammoCache(full))
+      if (o.userData.stamp !== this.city.children.length || o.position.x !== a.x || o.position.z !== a.z) {
+        settle(o, a, (hash(a.id) % 360) * rad, this.surfacesAt(a.x, a.z))
+        o.userData.stamp = this.city.children.length
       }
     }
     for (const a of sim.state.pickups) {
