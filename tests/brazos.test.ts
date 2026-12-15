@@ -73,6 +73,27 @@ test('Ninth street gable, balcony, garage levels and columns survive both distan
       assert.ok(distance(u) < 1.35)
       if (i < 5) assert.ok(distance(u + 1.86) > 3.67)
     }
+    // Two recessed vehicle bays sit west of the broad white plinth.
+    function depth(u: number, y: number) {
+      const [x, z] = avenue(u, 452)
+      ray.ray.origin.set(x, y, z)
+      return 452 - ray.intersectObject(mesh)[0].distance
+    }
+    for (const t of [61.3, 66.3]) {
+      assert.ok(depth(t, 26.9) < 445.01)
+      assert.ok(depth(t, 28.1) > 445.09)
+    }
+    assert.ok(depth(63.72, 26.9) > 445.09)
+    assert.ok(depth(71.1, 26.9) > 445.09)
+    const [a, d] = avenue(-1, 0)
+    ray.ray.direction.set(a, 0, d)
+    // The taller plain return farther north has no projected deck bands.
+    for (const v of [435, 417]) {
+      const [x, z] = avenue(95, v)
+      ray.ray.origin.set(x, 40.05, z)
+      const u = 95 - ray.intersectObject(mesh)[0].distance
+      assert.ok(v === 435 ? u > 89.32 : u < 89.25)
+    }
     mesh.geometry.dispose()
   }
 })

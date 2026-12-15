@@ -210,43 +210,95 @@ function gallery(f: Face, grade: Grade, near: boolean) {
   }
 }
 
+// The overhead doors are closed to play. Recess the dark face behind
+// the bright street wall and round the two upper corners of each opening.
+function arch(f: Face, l: number, r: number, floor: number, near: boolean) {
+  const y = 27.98,
+    d = 0.163
+  const arc = [
+    [l, floor],
+    [l, y - 0.76],
+    [l + 0.08, y - 0.36],
+    [l + 0.26, y - 0.11],
+    [l + 0.52, y],
+    [r - 0.52, y],
+    [r - 0.26, y - 0.11],
+    [r - 0.08, y - 0.36],
+    [r, y - 0.76],
+    [r, floor],
+  ]
+  const start = f.g.pos.length / 3
+  for (const [t, h] of arc) f.g.vertex(...f.at(t, h, 0.006), 0x181919)
+  for (let i = 1; i < arc.length - 1; i++) f.g.idx.push(start, start + i, start + i + 1)
+  for (let i = 1; i < arc.length; i++) {
+    const [a, b] = arc[i - 1],
+      [x, z] = arc[i]
+    f.g.quad(
+      f.at(a, b, d),
+      f.at(a, b, 0.006),
+      f.at(x, z, 0.006),
+      f.at(x, z, d),
+      i === 5 ? 0x5c605e : 0x99988e
+    )
+    if (z !== floor && x > a)
+      f.g.quad(f.at(a, b, d), f.at(x, z, d), f.at(x, y + 0.03, d), f.at(a, y + 0.03, d), 0xe3e2db)
+  }
+  if (near) {
+    f.plate(0x363732, (l + r) / 2, y - 0.26, 0.011, r - l - 0.88, 0.272)
+    f.plate(0xcbc9bb, (l + r) / 2, y - 0.35, 0.017, r - l - 1.31, 0.06)
+  }
+}
+
 function parkingFace(f: Face, top: number, floor: number, south: boolean, near: boolean) {
   const { length: w, m, g } = f
-  // The narrow cream blades turn a dark, recessed band into individual
-  // openings. Keep their rhythm on the distant street-facing wall.
-  const n = Math.round(w / (south ? 0.548 : 0.81))
-  f.plate(0x252627, m, (top + floor) / 2, 0, w, top - floor)
-  const base = top - (south ? 4 : 3) * 2.935
-  for (let h = top; h >= base - 0.01; h -= 2.935) {
-    f.plate(h === base ? stone : 0xc3bba9, m, h - 0.173, 0.069, w, h === base ? 0.73 : 0.389)
-    f.plate(0x594f44, m, h - 0.409, 0.045, w, 0.102)
+  const base = 28.79
+  const pale = 0xe3e2db
+  f.plate(0x202122, m, (top + base) / 2, 0, w, top - base)
+  if (south) {
+    for (const [l, r] of [
+      [0.56, 4.52],
+      [4.96, 9.31],
+    ])
+      arch(f, l, r, floor, near)
+    for (const [l, r] of [
+      [0, 0.56],
+      [4.52, 4.96],
+      [9.31, w],
+    ])
+      f.plate(pale, (l + r) / 2, (floor + 28.01) / 2, 0.163, r - l, 28.01 - floor)
+    f.plate(pale, m, (28.01 + base) / 2, 0.163, w, base - 28.01)
+  } else f.plate(pale, m, (floor + base) / 2, 0.163, w, base - floor)
+  // Four bands turn the corner together. Widen the tips of the narrow
+  // concrete blades where they meet a slab. Skip this relief in the distance.
+  for (let k = 0; k < 4; k++) {
+    const y = top - (k * (top - base)) / 4
+    f.plate(0xb7ac9b, m, y - 0.448, 0.204, w, 0.896)
+    f.plate(0x71675a, m, y - 0.935, 0.151, w, 0.078)
   }
-  for (let i = 0; i <= n; i++) {
-    const t = (i * w) / n,
-      l = Math.max(t - 0.076, 0),
-      r = Math.min(t + 0.076, w)
-    const y = i % 8 === 0 ? floor : base - 0.14
-    const c = [0xd8cbb3, 0xe1d4bd, 0xd7cab3, 0xe5d9c3][i % 4]
-    f.plate(c, (l + r) / 2, (y + top) * 0.5, 0.32, r - l, top - y)
-    if (near)
-      for (const x of [l, r])
-        g.quad(f.at(x, y, 0), f.at(x, top, 0), f.at(x, top, 0.32), f.at(x, y, 0.32), 0xab9f8d)
-  }
-  // Narrow slab lips catch the light above each row of exposed openings.
-  f.box(0xbfb29e, m, top + 0.149, 0.04, w, 0.297, 0.59)
-  if (near && south) {
-    for (let i = 0; i < 7; i++) {
-      const t = ((i + 0.5) * w) / 7
-      f.plate(
-        i < 2 ? 0x272826 : 0x746e63,
-        t,
-        (floor + base - 0.61) / 2,
-        0.039,
-        w / 7 - 0.35,
-        base - 0.61 - floor
+  const count = south ? 53 : 24
+  for (let i = 0; i < count; i++) {
+    const t = ((i + 0.5) * w) / count
+    const c = [0xd0c3af, 0xdbcfb9, 0xcec1ac, 0xd6c8b5][i % 4]
+    f.plate(c, t, (base + top) / 2, 0.386, 0.136, top - base)
+    if (!near) continue
+    for (const x of [t - 0.068, t + 0.068])
+      g.quad(f.at(x, base, 0), f.at(x, top, 0), f.at(x, top, 0.386), f.at(x, base, 0.386), 0xa69885)
+    for (let k = 0; k < 4; k++) {
+      const y = top - (k * (top - base)) / 4
+      g.quad(
+        f.at(t - 0.118, y - 0.94, 0.394),
+        f.at(t + 0.118, y - 0.94, 0.394),
+        f.at(t + 0.118, y, 0.42),
+        f.at(t - 0.118, y, 0.42),
+        c,
+        1,
+        1,
+        0.76
       )
     }
   }
+  if (south) f.box(0xaea99e, w, (floor + top) / 2, 0.023, 0.49, top - floor, 0.484)
+  g.quad(f.at(0, base, 0), f.at(w, base, 0), f.at(w, base, 0.163), f.at(0, base, 0.163), 0x8a7f72)
 }
 
 function hallRoof(g: Batch, p: Point[], low: number, ridge: number) {
@@ -300,8 +352,15 @@ export function brazosExterior(b: Building, g: Batch, ground: Grade, near: boole
         b = p[(j + 1) % p.length]
       const f = wall(g, a, b, 0)
       const h = base ?? Math.min(ground(...a), ground(...b)) - 0.94
-      if ((i === 3 && j === 4) || (i === 4 && j === 2) || (i === 5 && (j === 1 || j === 2))) {
-        parkingFace(f, top, h, i === 5 && j === 1, near)
+      if ((i === 3 && j === 4) || (i === 4 && j === 2)) {
+        // The taller, solid white wall north of the finned garage and its
+        // plainer rear continuation follow their respective roof levels.
+        f.plate(i === 4 ? 0xe4e3db : 0xc4bfb4, f.m, (top + h) / 2, 0, f.length, top - h)
+        f.plate(0xbcb6aa, f.m, top - 0.09, 0.03, f.length, 0.17)
+        continue
+      }
+      if (i === 5 && (j === 1 || j === 2)) {
+        parkingFace(f, top, h, j === 1, near)
         continue
       }
       if (i === 2 && j === 2) {
