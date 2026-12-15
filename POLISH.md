@@ -2,6 +2,14 @@
 
 This ledger distinguishes measured checks from pending review. A green CI run only covers executable gates.
 
+## The lake approach, 0.2.12
+
+- Closed a 1.7 m gap at the west walk of Congress. Graded the Butler fork and replaced the flat strip beneath the road with the [north bank trail crossing](docs/river-bridges.md#north-bank-trail-bridge-and-overlook). Removed grass covering up to 73 cm of the deck edge. Independent checks found no further terrain intrusion in 64,782 samples at both detail levels. Fourteen directional routes and five jumping routes passed. Verify the hidden curve, approach grades and illuminated railing against additional photographs.
+- Moved a shade post off the north stairs. Added physical edges at the garden seat and mist poles. Old saves now recover outside the sealed pool terrace and two vehicle pockets. Independent checks cover 54 placement cases.
+- Corrected five crossing centers, added the bridge approach crossing, closed a thin gap under the angled landing and moved both cycle transitions clear of the curb. The largest East César Chávez grade error fell from 0.361 m to 0.071 m.
+- Moved a blade away from the lamp at Congress, shifted light standards off several drives, cleared the hotel entrance and moved a shrub off the bike stand. The original faceted shrubs have been replaced with the leafy material. Confirm the 100 block poles, bins, planted species and the inferred garage recess in current photos.
+- [The roof comparison](docs/first-streets.md) still has large outliers, including a 3.45 m median offset at the lake terrace. Check the redeveloped shade roof and the missing historic pavilion. The steep garden turf beside the paths is approximate. The lakeshore end of Brazos still differs from historical ground by almost two metres.
+
 ## Second to Third, 0.2.11
 
 - Fixed two concrete tapers cutting into the southbound cycle route by up to 52 cm. The independent check now clears the central 2.25 m along both tracks. Grounded eight signal masts and moved the tree well clear of the restaurant shade. Check foliage at full maturity and after seasonal planting.

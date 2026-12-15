@@ -14,6 +14,12 @@ The playable build is published from the public repository on GitHub Pages. New 
 
 The [progress log](PROGRESS.md) records measured results. The [polish ledger](POLISH.md) lists observations requiring recheck. A passing headless suite does not supersede those release gates. The map register separates measured geometry, inferred features and unconfirmed details.
 
+## The lake approach, 0.2.12
+
+[Blocks 0407 and 0415](docs/first-streets.md) extend the Congress review to César Chávez. Two more exterior models cover the hotel and its terrace on the bank. Preserve the trail, covered drives, narrow bike strips and landings in future changes. Continue outward along the flanking blocks from Lavaca to Colorado and Brazos to San Jacinto. Verify the lakeside end of Brazos and structure 568078 separately. Keep installed street furniture distinct from proposed positions and historical trees.
+
+The [north bank trail crossing](docs/river-bridges.md#north-bank-trail-bridge-and-overlook) replaces the former flat trail strip. Check the estimated heights, pier placement and underpass curve against a post-construction survey. Continue east and west in matched pairs of blocks from César Chávez to Fifth.
+
 ## Second to Third, 0.2.11
 
 [Blocks 0392 and 0401](docs/second-streets.md) cover the two sides of Congress from Colorado to Brazos. Check current installation photos against the plan-based furniture positions and the outer edges of the upper floors. Continue to César Chávez, including plaza grades, the hotel terrace, tree wells and the start of the bridge. Review the adjoining blocks toward Lavaca and San Jacinto next.

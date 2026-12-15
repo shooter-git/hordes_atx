@@ -5,6 +5,16 @@ Public development starts with the verified South First build. The earlier commi
 
 The initial development snapshot passed 282 Node tests, eight local Chromium cases, lint, type checking, transfer and privacy checks. Accelerated command, keyboard and mouse, touch and gamepad runs held the city clear for 24 game hours. The device and current-city accuracy goals are still open.
 
+## Lake approach, version 0.2.12
+
+The [street study](docs/first-streets.md) covers The Ashton, 100 Congress, One Eleven, the garden pavilion, The LINE and its terrace. Seven street segments have 183 paired stations. The 100 block contains 77 trees, 18 posts, 30 lamps, eight signal supports, eight benches, 15 stands, 11 bins and the existing 15-dock station. A separate 23-dock station sits along the trail. The citywide class 5 comparison found usable canopy returns at 7,482 of 10,832 source points.
+
+The [north bank trail crossing](docs/river-bridges.md#north-bank-trail-bridge-and-overlook) follows the two visible ends and the rounded turnout. The first turn now climbs gradually from the path junction. The 319 historical comparisons on that path have an 8.1 cm maximum difference. Independent QA checked all 1,946 legacy standing and airborne placements and the three affected kayak saves.
+
+Local release checks passed lint, type checking, 502 tests, 1,392 stair poses and both doorway routes. The production build contains 37,325,592 bytes, with a 23,101,058 byte compressed estimate. Independent terrain checks cleared both resolutions of the trail deck and the western approach. The 12 browser cases passed before the final trail changes. The full rerun and physical device measurements remain open.
+
+After merge, 0.2.11 passed 469 unit and 12 browser tests plus both route probes. The candidate, main and Pages jobs passed. Public checks covered the controls, 21 districts, phone rotation, desktop movement, icons, site manifest, save continuity and offline launch. A network change interrupted several requests during initial Chromium caching. Automatic retries filled all 160 cache entries and both engines reopened offline. Fresh online phone and desktop checks had no errors. Simulated Low and Medium ran at 12.76 and 10.65 fps using SwiftShader. Physical hardware measurements remain open.
+
 ## Second to Third, version 0.2.11
 
 The [200 block study](docs/second-streets.md) covers the Austonian and its restored neighboring frontage, 201 Colorado, the hotel, the corner gallery and the restaurant row. It includes five pavement grades, the parking aisle and promenade, covered arrival, depot marker, accessible bays, cycle bypass, 153 trees and fixtures between the street centerlines and the dock station across Second. The street profile check found ground observations at all 125 points, with a maximum difference of 0.068 m. The 2017 roof check covers 44,834 cells here. The game still needs current photo comparisons.

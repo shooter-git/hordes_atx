@@ -27,6 +27,12 @@ Original H and star vector artwork in [pipeline/icon.svg](pipeline/icon.svg) sup
 | Menu | Original fictional illustration from built-in OpenAI imagegen, [prompt](docs/artwork.md) | Screen layer only | 1672 × 941 PNG, tracked in LFS. No reference imagery embedded |
 | HUD and menus | Original SVG and CSS, OFL typefaces | Scalable vector elements and system layout | WOFF2 supplied by Fontsource. Landscape touch smoke test |
 
+### Lake approach, 0.2.12
+
+The [north bank trail crossing](docs/river-bridges.md#north-bank-trail-bridge-and-overlook) uses one original procedural model with 22,601 solid and 1,008 lamp triangles. It shares street materials and near-tile visibility with the approach. Rail light spill and joints use local coordinates. No extra textures or distant duplicate.
+
+[Six original exterior models](docs/first-streets.md) reuse the existing facade materials, lighting and display atlases. West has 17,049 near and 5,957 distant solid triangles plus 82 and six for lights, with six display triangles nearby. East has 15,856 and 6,612 solid triangles plus 652 and 616 for lights, with 88 display triangles nearby. Streets, approaches, furnishings, trees and terrain are separate. Low plants use six double-sided leaf sprays per clump in a shared instanced batch. Their 256 × 256 alpha texture is the existing generated crown atlas. The City wells use [historical vegetation estimates](pipeline/tree_heights.py) where available. Shapes and material colors are approximations.
+
 ### Second and Third, 0.2.11
 
 The [five exterior records and street study](docs/second-streets.md) use project-built geometry. West has 18,722 near and 5,660 far solid triangles, plus 204 and 60 light triangles. East has 9,815 and 3,771 solid triangles plus 312 and 208 lights. Street-level displays add 48 west and 68 east near triangles. The lot, cycle separators, passenger bay, raised planters and marker share the existing pavement, furnishing and vegetation materials. No new photographic textures. Ground light and skyline atlases were regenerated at their existing sizes. Tree and lamp positions combine public records and estimates. Current details remain under review.

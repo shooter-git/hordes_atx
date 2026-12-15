@@ -35,3 +35,21 @@ On East Fourth, the City bikeway line LAB 2305 cuts through footprint 528656. [O
 ## Checks
 
 Run `node --import tsx --test tests/river-bridges.test.ts tests/bridge-motion.test.ts tests/first-bridge.test.ts tests/landings.test.ts tests/bikeway.test.ts tests/lattice-approaches.test.ts`. The tests check travel, clearance, surface heights, save migration and supports. A successful traversal verifies the game geometry only.
+
+## North bank trail bridge and overlook
+
+The [Trail Conservancy](https://thetrailconservancy.org/projects/trail-bridge-at-congress-avenue/) describes the 14 ft path and east overlook completed in May 2018. The old wooden crossing predates this work. [Freese and Nichols](https://www.freese.com/innovations/a-better-view-of-austins-bats/) reports a 175 ft crossing (53.34 m). [Jay-Reese](https://www.jayreese.net/projects/north-congress-bridge/) documents the four piers, precast panels, galvanized framing, railing and lighting. The [engineer's evening photo](https://www.freese.com/sites/default/files/TFF%20Best%204.jpg) shows warm light below the cap and alternating inclined pickets. No photograph is included in the game.
+
+The [City 2023 planimetrics](https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/1) show the west and east ends as 565668 and 577746, the rounded turnout as 643885 and the connections as 736094 and 533160. The road above hides about 25 m. The fitted middle interpolates the two visible tangents. The two outer edge lengths average 53.64 m, 0.30 m longer than the published length. The exterior edge includes room for railing, and available width varies on the curves. The overlook covers about 46 m². The player can walk out onto it. The road remains on a separate upper level.
+
+Deck elevation is estimated at 3.38 m above the game lake datum. The [City March 2021 contours](https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_2/MapServer/0) bracket the approaches near 438–440 ft. The 2017 USGS flight predates the replacement. Its ground returns at the water's edge do not measure the deck. Four pier positions, actual panel joints, lighting falloff, rail dimensions and the covered curve still need as-built checks.
+
+The north paths use USGS 3097433c3 class 2 medians within 0.75 m of City line vertices. The independent check resampled every half metre and at all vertices. Absolute height differences in metres follow below. This checks agreement with historical terrain, including where the approaches have since changed.
+
+| City route index | Samples | Median | 90th percentile | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| 1398 upper spur | 231 | 0.006 | 0.023 | 0.035 |
+| 1426 switchback | 319 | 0.011 | 0.042 | 0.081 |
+| 1455 west approach | 184 | 0.014 | 0.049 | 0.287 |
+
+Separate clearance checks include the fork, the edges at both entrances, the pedestrian deck, the turnout and the onward trail. Run `node --import tsx tests/butler.test.ts` and `node --import tsx tests/river-bridges.test.ts`. After building, `ATX_BUILD_DIR=dist node bench/butler.mjs test-results/butler Medium Low` captures eight day and night pairs per preset.
