@@ -2,6 +2,12 @@
 
 This ledger distinguishes measured checks from pending review. A green CI run only covers executable gates.
 
+## Ninth through Eleventh on Congress, 0.2.4
+
+- The first integrated render lost an exterior return, left grass at entrances, and used the grass texture channel on some concrete. The review also found speckles in night windows and excessive geometry drawn behind buildings. The corrected captures show continuous balcony walls, visible paving joints and stable window panes.
+- Reproduce with `node bench/congress.mjs` on a production build. Inspect all 16 views on both presets by day and night. These street-only captures complement the character review.
+- Open issues include turf and a slab edge at the southwest Tenth crossing, the extent of protected bicycle lanes and posts, current street furniture, the streets toward Brazos and Colorado, and registration of tall roof edges. A complete recorded review and physical phone test remain open.
+
 ## Character review, 0.2.3
 
 - Run `node bench/characters.mjs` after building. Compare the outside and inside frames for color, posture and ground contact. Evaluate the advance and face frames separately. Include the night captures. These staged frames isolate a particular encounter.

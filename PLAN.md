@@ -14,6 +14,10 @@ The playable build is published from the public repository on GitHub Pages. New 
 
 The [progress log](PROGRESS.md) records measured results. The [polish ledger](POLISH.md) lists observations requiring recheck. A passing headless suite does not supersede those release gates. The map register separates measured geometry, inferred features and unconfirmed details.
 
+## Congress Avenue approach, 0.2.4
+
+Work outward from the opening view. Separate addresses sharing one municipal ring, then compare roofs, facades, paving and sight lines from both directions. The [east row](docs/ninth-east.md), [west row](docs/ninth-west.md) and [Tenth Street study](docs/tenth.md) cover four records. Continue to the side streets and alley buildings. Track street elevations, sidewalk ramps, lane markings, poles, signs, trees, planting beds and benches alongside every block. A street-facing model alone leaves the block open.
+
 ## Street and character detail 0.2.3
 
 Compare the same five characters on both sides of the distance threshold during the day and at night. Check contact on inclined roads and sidewalks as well as stairs and ramps. Recheck the opening street on a portrait phone after the crowd and scenery changes. Preserve the download and animation memory budgets. Physical phone and integrated laptop measurements remain open.

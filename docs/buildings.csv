@@ -1393,7 +1393,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 505235,,play,8.71,masonry,#986358,2,2 1 1 6 2 1 1 5 1 3 3 3 1 2 7 3 2 2 2 2 3 2 5 1 4 1 3 1 2 2 6 4 1 5,extrusion,mechanical units,PEARL ST,procedural estimate
 505243,,play,21.91,masonry,#9b8271,6,1 5 9 1 1 1 12 8 12 1 1 1 9 3,extrusion,mechanical units,MUSIC LN,procedural estimate
 505253,,play,2.27,masonry,#c4b39e,1,1 2 1 2,extrusion,flat,EDGECLIFF TER,procedural estimate
-505265,Ninth Street and Capitol Center,play,66.42,masonry,sand,17,17 2 8 1 25 28 25 1 8 1 17 27,two blocks and low center,setbacks,E 9TH ST,USGS roof fit and estimated facade
+505265,901–919 Congress,play,66.42,"brick, stone and glazing",sand and red,15,17 2 8 1 25 28 25 1 8 1 17 27,folded facade and low center,gable and stepped roofs,E 9TH ST,USGS roof fit and dated exterior references
 505291,,backdrop,10.37,masonry,#986358,3,5 2 1 1 2 1 2 1 1 2,extrusion,mechanical units,WALLER ST,procedural estimate
 505303,,backdrop,7.67,masonry,#c3937c,2,1 1 4 2 1 2 1 1 2 1 2 1,extrusion,mechanical units,E 7TH ST,procedural estimate
 505374,,play,8.86,masonry,#d3ccc1,3,4 4 1 1 1 1 3 3 1 3 1 1,extrusion,mechanical units,NUECES ST,procedural estimate
@@ -1837,7 +1837,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 548481,,backdrop,7.36,masonry,#986358,2,4 3 1 1 3 4 8 4 2 5,extrusion,mechanical units,,procedural estimate
 548482,,play,4.74,masonry,#9b8271,1,1 1 1 1 2 4 1 1 1 1 1 2,extrusion,flat,W 12TH ST,procedural estimate
 548562,,play,15.08,masonry,#c4b39e,4,3 1 4 1 3 8 1 1 2 1 1 1 1 2 1 2 4 2 1 2 1 1 1 1 2 1 1 8,extrusion,mechanical units,W 22ND ST,procedural estimate
-548575,,play,26.77,masonry,#aaaba3,8,7 1 11 1 2 1 4 1 2 1 15 2 2 2 1 2 7 2 1 1 1 2 2 2 1 7 7 7 16,extrusion,mechanical units,W 9TH ST,procedural estimate
+548575,900 Congress and Larmour Block,play,26.77,"stone, brick and glass",ivory and russet,5,7 1 11 1 2 1 4 1 2 1 15 2 2 2 1 2 7 2 1 1 1 2 2 2 1 7 7 7 16,office and nine historic fronts,stepped roofs and plant,W 9TH ST,USGS roof fit and dated exterior references
 548582,,play,38.14,glass,#788486,10,9 25 9 25,extrusion,mechanical units,GUADALUPE ST,procedural estimate
 548590,,play,25.1,masonry,#c4b39e,7,1 4 1 1 1 3 2 1 11 1 1 2 3 5 1 1 1 4 1 1 1 5 3 1 1 1 9 1 1 1 3 10,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
 548660,,backdrop,5.91,masonry,#c4b39e,2,2 1 2 2 2 2 4 1 2 2 2 1 1 2,extrusion,flat,BONHAM TER,procedural estimate
@@ -2509,7 +2509,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 593904,,backdrop,3.11,masonry,#986358,1,1 2 1 2,extrusion,flat,,procedural estimate
 593915,,backdrop,4.13,masonry,#c4b39e,1,2 1 1 1 1 1 1 1,extrusion,flat,E 14TH ST,procedural estimate
 593943,,play,10.62,masonry,#c4b39e,3,2 1 1 1 2 2 1 1 1 1 2 4 1 1 3 1 2,extrusion,flat,RIO GRANDE ST,procedural estimate
-593966,,play,10.88,masonry,#d3ccc1,3,1 3 1 10 2 7 2 3 2 5 1 1 2 1 1 3,extrusion,mechanical units,CONGRESS AVE,procedural estimate
+593966,Old Bakery and Emporium,play,10.88,brick and timber,buff and green,2,1 3 1 10 2 7 2 3 2 5 1 1 2 1 1 3,recessed gallery and rear annex,stepped roof,CONGRESS AVE,USGS roof fit and dated exterior references
 593994,,backdrop,2.85,masonry,#d3ccc1,1,1 2 1 2,extrusion,flat,SAN MARCOS ST,procedural estimate
 594044,,play,15.92,masonry,#986358,5,1 5 8 1 1 7 7 3 3 1,extrusion,mechanical units,W GIBSON ST,procedural estimate
 594125,,play,5.47,masonry,#c4b39e,2,4 1 1 3 2 1 3 3,extrusion,flat,ACADEMY DR,procedural estimate
@@ -3923,7 +3923,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 734406,,play,5.0,masonry,#c3937c,1,1 2 7 2 1 2 8 1 1 1,extrusion,flat,NUECES ST,procedural estimate
 734425,,play,9.24,masonry,#aaaba3,3,1 4 1 1 1 1 6 1 1 14 4 4 4 1 1 1 1 1 1 2,extrusion,mechanical units,SABINE ST,procedural estimate
 734438,,backdrop,9.45,masonry,#d3c49e,3,1 1 6 4 1 1 5 4,extrusion,flat,SAN MARCOS ST,procedural estimate
-734453,,play,44.05,glass,#788486,12,29 4 1 4 1 16 29 8 15,extrusion,mechanical units,E 10TH ST,procedural estimate
+734453,1001 and 1005 Congress,play,44.05,"brick, precast and glass",sand and bronze,10,29 4 1 4 1 16 29 8 15,four-story corner and ten-story tower,two service roofs,E 10TH ST,USGS roof fit and dated exterior references
 734456,,play,23.95,masonry,#d3ccc1,7,1 2 13 1 7 4 3 1 1 8 1 3 3 1 1 1 3 1 1 1 4 1 1 1 3 11 1 4,extrusion,flat,INNER CAMPUS DR,procedural estimate
 734466,,play,24.42,masonry,#d3c49e,7,1 5 1 4 7 4 1 2 1 1 1 1 1 4 7 4,extrusion,mechanical units,INNER CAMPUS DR,procedural estimate
 734506,300 West Sixth,play,101.58,metal and glazing,bronze,23,47 15 1 5 1 18 1 3 2 9 19 2 2 3 12 19 11 31,south slab,curved vault,GUADALUPE ST,USGS roof fit and estimated facade
