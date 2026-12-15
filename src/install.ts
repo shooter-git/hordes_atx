@@ -56,6 +56,7 @@ export function homeScreen() {
   }
 
   function refresh() {
+    document.documentElement.toggleAttribute('data-standalone', standalone())
     button.hidden = installed || standalone() || (!mobile && !request)
     $('full').hidden = standalone() || !document.fullscreenEnabled
     void keepOffline()

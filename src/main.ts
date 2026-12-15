@@ -76,6 +76,7 @@ function stop() {
 }
 function play() {
   profile?.resume()
+  $('toast').hidden = true
   $('menu').innerHTML = $('panel').innerHTML = ''
   $('overlay').hidden = $('home').hidden = true
   $('hud').hidden = false
@@ -236,6 +237,7 @@ const ready = Promise.all([
           },
           stats: () => view.stats(),
           projection: () => ({
+            aspect: view.camera.aspect,
             fov: view.camera.fov,
             hands: view.hands.visible,
             scale: view.focus.scale,
