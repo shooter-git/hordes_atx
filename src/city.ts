@@ -1,3 +1,5 @@
+import {trailerBody,koppelRow,isThirdWest} from './thirdWestPlan'
+import {thirdEastId} from './thirdEastPlan'
 import {frostLanding,frostDeckY,frostDoor,frostId} from './fourthEastPlan'
 import { northRoof, westGreenhouse } from './westYardPlan'
 import { northPlan,northVolumes,type Volume } from './northPlan'
@@ -107,6 +109,7 @@ export class City {
   // The raised fountain wall blocks walkers and vehicles. It is not an
   // occupiable building and is excluded from the source building register.
   const obstacles=this.hasBasin?[...world.buildings,...fountainWalls,...chains,...arcade]:[...world.buildings]
+  if(world.buildings.some(b=>b.id===koppelRow))obstacles.push(trailerBody)
   if(world.buildings.some(b=>b.id===northRoof))obstacles.push(westGreenhouse)
   if(this.hasCivic)obstacles.push(...civicObstacles)
   if(this.hasLibrary)obstacles.push(lightWell,...piers)
@@ -222,7 +225,7 @@ export class City {
   if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)||byRiver(x,z)||byLattice(x,z)||this.creeks&&nearCreek(x,z)))return lowerGrade(x,z,surface)
   // Keep the extension around Fourth local. The courthouse and library
   // have their own finer terrain corrections beyond the avenue grid.
-  if(this.hasCapitol&&deck===undefined&&((x> -456&&x<44&&z>156&&z<908)||(x> -492&&x< -150&&z>800&&z<1012)))return avenueGrade(x,z,surface)
+  if(this.hasCapitol&&deck===undefined&&((x> -456&&x<44&&z>156&&z<908)||(x> -520&&x< -150&&z>800&&z<1116)))return avenueGrade(x,z,surface)
   if(this.hasCivic&&byCivic(x,z))return garageGrade(x,z,civicGrade(x,z,surface))
   if(this.hasCapitol&&((x> -55&&x< -38&&z>34&&z<50)||(x> -31&&x< -4&&z< -38&&z> -57)))return frontGrade(x,z,surface)
   if(this.hasLibrary&&atPlaza(x,z))return plazaGrade(x,z,surface)
@@ -253,7 +256,17 @@ export class City {
  }
  // A version-one save can predate the campus works, porch posts and patio tables.
  // Only relocate bodies actually intersecting these new fixtures.
+ protected recoverTrailer(x:number,z:number,r:number){
+  if(!within(x,z,trailerBody.p,r))return
+  // The south side contains folding furniture. Recover on the open
+  // parking aisle north of the fence, preserving the east-west offset.
+  const [u]=inAvenue(x,z)
+  const [a,b]=avenue(u,1088.1)
+  if(!this.blocked(a,b,r)&&!this.wet(a,b))return this.pos(a,b)
+ }
  protected recoverWalker(x:number,z:number){
+  const aisle=this.recoverTrailer(x,z,.35)
+  if(aisle)return aisle
   const [u,v]=inAvenue(x,z)
   if(v>=768&&v<773.1&&u>-17.5&&u<32.2){
    const [a,b]=avenue(u,773.9+Math.max(0,u+19.6)*.008)
@@ -262,7 +275,7 @@ export class City {
   return this.free(x,z,.35)
  }
  protected insideNewFixture(x:number,z:number,r:number){
-  return this.index.get(key(x,z))?.some(({b})=>(b.id===sixth||b.id==='sixth-portal'||b.id===clockFoot.id||b.id===artsBlock||b.id==='eighth-corner-post'||b.id.startsWith('civic-')||b.id==='library-retaining-wall'||b.id==='link-pier'||b.id==='capitol-stone'||b.id==='mall-fixture'||b.id==='littlefield-edge'||b.id===catholicCenter||b.id===dobieGarage||b.id==='651841'||b.id==='484073'||b.id==='507047'||(b.id===frostId&&b.underside===undefined))&&within(x,z,b.p,r))
+  return this.index.get(key(x,z))?.some(({b})=>(b.id===sixth||b.id==='sixth-portal'||b.id===clockFoot.id||b.id===artsBlock||b.id==='eighth-corner-post'||b.id.startsWith('civic-')||b.id==='library-retaining-wall'||b.id==='link-pier'||b.id==='capitol-stone'||b.id==='mall-fixture'||b.id==='littlefield-edge'||b.id===catholicCenter||b.id===dobieGarage||b.id==='651841'||b.id==='484073'||b.id==='507047'||((b.id===frostId||b.id===thirdEastId||isThirdWest(b.id)||b.id===trailerBody.id)&&b.underside===undefined))&&within(x,z,b.p,r))
  }
  // Ground-plane continuous collision against wall segments for fast bodies.
  sweep(a:Pos,dx:number,dz:number,r:number){

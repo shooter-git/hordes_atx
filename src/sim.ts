@@ -241,7 +241,7 @@ export class Simulation extends City{
     Object.assign(v,{x:spot.x,y:0,z:spot.z})
     if(v.driver)Object.assign(state.players[v.driver],at(v))
    }else if(this.insideNewFixture(v.x,v.z,r)){
-    Object.assign(v,this.free(v.x,v.z,r))
+    Object.assign(v,this.recoverTrailer(v.x,v.z,r)??this.free(v.x,v.z,r))
     if(v.driver)Object.assign(state.players[v.driver],at(v))
    }else if(!vehicles[v.name].water&&(atPlaza(v.x,v.z)||byCivic(v.x,v.z))){
     // The upper walk now crosses above the old smoothed terrain.

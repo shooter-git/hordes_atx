@@ -266,6 +266,11 @@ function shops(q: Plates, g: Batch, ground: Grade, near: boolean, interior: bool
 }
 
 function koppelFourth(f: Face, ground: Grade, near: boolean) {
+  // The Fourth Street cornice overhangs the ground wall. A strip of
+  // class 6 observations about 0.6 m beyond it clusters at y26.39.
+  f.box(putty, f.m, 26.065, 0.218, f.length, 0.19, 0.539)
+  f.box(buff, f.m, 26.211, 0.259, f.length + 0.343, 0.123, 0.639)
+  f.box(cream, f.m, 26.331, 0.332, f.length + 0.407, 0.118, 0.842)
   const cuts = [0, 3.64, 11.48, 19.46, 27.47, 35.43, 41.32, f.length]
   for (let i = 0; i < cuts.length - 1; i++) {
     const t = cuts[i],

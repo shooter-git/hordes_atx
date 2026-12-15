@@ -4,6 +4,19 @@ import type { Building, Point } from './world'
 export const koppelRow = '624367',
   colorado303 = '548286'
 
+// Physical base of the street-facing trailer. It is an obstacle, separate
+// from the City roof outline and the two adjacent service paths.
+export const trailer = { u: -96.12, v: 1092.71 }
+export const trailerBody: Building = {
+  id: 'third-trailer',
+  h: 3.09,
+  p: [
+    a(trailer.u - 2.97, trailer.v - 1.19),
+    a(trailer.u - 2.97, trailer.v + 1.19),
+    a(trailer.u + 2.97, trailer.v + 1.19),
+    a(trailer.u + 2.97, trailer.v - 1.19),
+  ],
+}
 export function isThirdWest(id: string) {
   return id === koppelRow || id === colorado303
 }
