@@ -5,6 +5,14 @@ Public development starts with the verified South First build. The earlier commi
 
 The initial development snapshot passed 282 Node tests, eight local Chromium cases, lint, type checking, transfer and privacy checks. Accelerated command, keyboard and mouse, touch and gamepad runs held the city clear for 24 game hours. The device and current-city accuracy goals are still open.
 
+## Second to Third, version 0.2.11
+
+The [200 block study](docs/second-streets.md) covers the Austonian and its restored neighboring frontage, 201 Colorado, the hotel, the corner gallery and the restaurant row. It includes five pavement grades, the parking aisle and promenade, covered arrival, depot marker, accessible bays, cycle bypass, 153 trees and fixtures between the street centerlines and the dock station across Second. The street profile check found ground observations at all 125 points, with a maximum difference of 0.068 m. The 2017 roof check covers 44,834 cells here. The game still needs current photo comparisons.
+
+The lamp inventory moves 35 Congress supports from Third to Eleventh toward distinct banner records. Eight more use the 200 block plan. Two divider tapers, a canopy intersection, a tree grate and duplicate tower doors were corrected during review. Lint, type checking, 469 unit cases and both route probes passed. The estimated first-play payload is 37,226,367 bytes raw and 23,087,441 gzip.
+
+After merge, 0.2.10 passed 446 unit tests, 12 browser tests and both route probes. CI and Pages passed. Public checks covered phone rotation, the map, movement, save recovery and offline reopens in WebKit and Chromium. Chromium needed a fresh install after a network interruption. Concurrent software-rendered tests gave 9.27 fps Low and 11.08 Medium. Representative device performance remains open.
+
 ## Third to Fourth, version 0.2.10
 
 The [east block](docs/third-east.md) now separates the glazed entrance at 301 Congress, the garage, clock corner and three other historic fronts. The [west block](docs/third-west.md) includes the Koppel corner, Smith building, warehouse and Colorado Tower with its curved lobby. All 47,132 observed roof cells paired. Median absolute differences by record range from 0.110 to 0.190 m. The 2017 flight does not verify current construction.

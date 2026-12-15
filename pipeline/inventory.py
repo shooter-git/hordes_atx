@@ -68,7 +68,7 @@ info = {
         "offset volumes",
         "open crown",
     ),
-    "austonian": ("The Austonian", "glass", "blue", "rounded shaft", "screened cap"),
+    "austonian": ("The Austonian", "glass", "blue", "lens-shaped shaft with terraced balconies", "rounded screen and landing"),
     "sixth": (
         "Sixth and Guadalupe",
         "glass",
@@ -154,6 +154,9 @@ blocks = {
     "588439": ("Hilton Austin", "concrete and glazing", "ivory and blue", "L-shaped tower", "recessed plant", 31),
     "610779": ("Hyatt Regency Austin", "concrete and glass", "sand", "river wing and garage", "stepped", 16),
     "653992": ("Ashton", "stone, metal and glazing", "brass and blue", "north slab", "penthouse", 36),
+    "549930": ("201 Colorado", "brick and stone", "red", "two warehouse bays", "split parapets", 2),
+    "677863": ("Congress and Third", "masonry", "cream", "corner storefront", "flat", 2),
+    "715379": ("217–221 Congress", "masonry", "tan", "stepped storefronts", "service hood", 2),
     "655110": ("JW Marriott Austin", "limestone and metal", "rust", "east slab and north wing", "stepped", 34),
     "655236": ("Four Seasons Residences", "masonry and glazing", "stone and blue", "north wing", "penthouse", 32),
     "655370": ("801 to 823 Congress", "brick, concrete and glass", "gold, red and ivory", "hooked office and five low fronts", "two offset caps and awnings", 15),
@@ -293,7 +296,7 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
             if i == "718615":
                 origin = "MAX (former garage)"
                 status = "former ring / estimated site"
-            if i in ("548286", "624367", "570352", "610792", "593735", "503010", "505100", "569132", "699591", "528638", "548940", "594752", "633923", "733229", "655370", "508060", "588848", "613259", "697547", "465443", "466471", "591121", "700443", "466764", "569077", "610756", "699919", "190232", "504145", "505907", "715185", "698845", "622577", "720433", "526399", "613025", "593895", "626468", "505265", "548575", "734453", "593966"):
+            if i in ("504193", "549930", "677863", "715379", "655110", "548286", "624367", "570352", "610792", "593735", "503010", "505100", "569132", "699591", "528638", "548940", "594752", "633923", "733229", "655370", "508060", "588848", "613259", "697547", "465443", "466471", "591121", "700443", "466764", "569077", "610756", "699919", "190232", "504145", "505907", "715185", "698845", "622577", "720433", "526399", "613025", "593895", "626468", "505265", "548575", "734453", "593966"):
                 status = "matched / 2017 roof fit"
             if i in ("554736", "osm-328631279"):
                 status = "matched / post-flight exterior study"
@@ -352,7 +355,7 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
                 "City MAX with estimated material and function" if i in ("488208", "615189") else
                 "City height and architect photographs, post-flight construction" if i in ("594752", "554736") else
                 "OSM height and completed tower photographs, post-flight construction" if i == "osm-328631279" else
-                "USGS roof fit and dated exterior references" if i in ("548286", "624367", "570352", "610792", "593735", "503010", "505100", "569132", "699591", "528638", "548940", "633923", "733229", "655370", "508060", "588848", "613259", "697547", "465443", "698845", "622577", "720433", "613025", "626468", "505265", "548575", "734453", "593966") else
+                "USGS roof fit and dated exterior references" if i in ("504193", "549930", "677863", "715379", "655110", "548286", "624367", "570352", "610792", "593735", "503010", "505100", "569132", "699591", "528638", "548940", "633923", "733229", "655370", "508060", "588848", "613259", "697547", "465443", "698845", "622577", "720433", "613025", "626468", "505265", "548575", "734453", "593966") else
                 "USGS roof fit and estimated facade" if i in blocks or i == "568150" else
                 "landmark approximation" if k or i in studies or i in ("125542", "681625", "507192", "470235", "271967", "463431", "490441") else "procedural estimate",
             ]

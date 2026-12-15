@@ -1346,7 +1346,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 504094,,backdrop,11.83,masonry,#986358,3,2 2 5 1 1 2 1 2 6 2,extrusion,mechanical units,E RIVERSIDE DR,procedural estimate
 504145,Former Statesman printing plant,play,30.11,"concrete, glazing and metal",sand and gray,2,11 7 26 23 2 5 2 4 1 2 1 15 3 4 1 3 7 18 2 3 10 10 21 5 3 1 1 1 1 1 1 1 1 2 10 7 4 10,west offices and east press hall,three rises,S CONGRESS AVE,USGS roof fit and estimated facade
 504172,,backdrop,3.15,masonry,#9b8271,1,1 1 1 1,extrusion,flat,SAN MARCOS ST,procedural estimate
-504193,The Austonian,play,208.18,glass,blue,55,28 32 25 2 3 30,rounded shaft,screened cap,W 2ND ST,landmark approximation
+504193,The Austonian,play,208.18,glass,blue,55,28 32 25 2 3 30,lens-shaped shaft with terraced balconies,rounded screen and landing,W 2ND ST,USGS roof fit and dated exterior references
 504223,,play,11.49,masonry,#aaaba3,3,3 3 3 3 3 3 3 3,extrusion,mechanical units,WHITIS AVE,procedural estimate
 504227,,backdrop,11.58,masonry,#986358,3,3 3 4 2 1 2,extrusion,mechanical units,JUNIPER ST,procedural estimate
 504250,,backdrop,8.94,masonry,#d3c49e,3,3 1 2 1 1 1 1 1 3 1 3 2 1 2,extrusion,mechanical units,NEWNING AVE,procedural estimate
@@ -1892,7 +1892,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 549828,,play,25.48,masonry,#aaaba3,7,21 8 1 4 21 6 1 6,extrusion,mechanical units,SAN ANTONIO ST,procedural estimate
 549856,,backdrop,3.66,masonry,#aaaba3,1,1 1 2 2 1 1,extrusion,flat,BRUSHY ST,procedural estimate
 549899,,play,8.12,masonry,#c4b39e,2,1 1 4 3 1 4 2 1 1 4 1 2,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
-549930,,play,11.77,masonry,#986358,3,16 18 16 18,extrusion,mechanical units,COLORADO ST,procedural estimate
+549930,201 Colorado,play,11.77,brick and stone,red,2,16 18 16 18,two warehouse bays,split parapets,COLORADO ST,USGS roof fit and dated exterior references
 549953,,play,11.54,masonry,#d3c49e,3,11 10 11 10,extrusion,flat,W 14TH ST,procedural estimate
 549965,,play,12.64,masonry,#986358,4,2 1 3 2 1 1 4 1 1 1 1 2 1 1 5 3 1 1 2 1 1 1 2 1 1 1,extrusion,mechanical units,W 21ST ST,procedural estimate
 549974,,backdrop,3.8,masonry,#d3c49e,1,1 1 1 1 1 1 1 1 1 1 1 1,extrusion,flat,W MILTON ST,procedural estimate
@@ -3102,7 +3102,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 655063,,play,6.38,masonry,#986358,2,1 1 5 2 1 2 4 1 1 1 1 2,extrusion,mechanical units,W 11TH ST,procedural estimate
 655081,,play,42.23,glass,#94a8ab,11,3 3 9 2 28 15 23 26 2 5 3 3 1 3 2 7 1 28 2 1 14 1 3 2 5 4 2 3 4 5 4 4 5 4 3 2 4 5 2 2 1 18 1 2 5 8 22 6 2 7 4 1 23 11 1 1 31 13 2 3 26 2 61 3 1 2 1 13 6 1 1 8 5 2 1 18 1 3 1 14 3 2 3 3 14 1 3 2 18 1 3 6 11 20 1 31 2 12 2 3 2 30 1 9,extrusion,mechanical units,WICHITA ST,procedural estimate
 655109,,play,7.27,masonry,#c4b39e,2,1 8 2 7 1 1 1 2 1 1 1 1 2 2,extrusion,mechanical units,SAN ANTONIO ST,procedural estimate
-655110,JW Marriott Austin,play,124.7,limestone and metal,rust,34,5 4 23 14 32 40 46 2 14 48,east slab and north wing,stepped,E 2ND ST,USGS roof fit and estimated facade
+655110,JW Marriott Austin,play,124.7,limestone and metal,rust,34,5 4 23 14 32 40 46 2 14 48,east slab and north wing,stepped,E 2ND ST,USGS roof fit and dated exterior references
 655165,,backdrop,9.88,masonry,#c4b39e,3,1 1 1 3 1 1 2 1 1 1 2 2 1 3 3 1 2 1,extrusion,mechanical units,NEWNING AVE,procedural estimate
 655222,,backdrop,3.03,masonry,#c3937c,1,1 1 1 1 1 1 3 1,extrusion,flat,BRANCH ST,procedural estimate
 655236,Four Seasons Residences,play,123.12,masonry and glazing,stone and blue,32,2 3 15 1 28 33 28 1 15 4 2 28,north wing,penthouse,E CESAR CHAVEZ ST,USGS roof fit and estimated facade
@@ -3341,7 +3341,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 677770,,play,3.4,masonry,#d3ccc1,1,1 1 1 1,extrusion,flat,E RIVERSIDE DR,procedural estimate
 677777,,play,74.91,glass,#7996a4,20,7 25 26 25 7 41 4 40,extrusion,flat,E 8TH ST,procedural estimate
 677821,,play,5.6,masonry,#9b8271,2,6 6 6 6,extrusion,flat,E 7TH ST,procedural estimate
-677863,,play,10.65,masonry,#9b8271,3,9 1 2 10 2,extrusion,mechanical units,E 3RD ST,procedural estimate
+677863,Congress and Third,play,10.65,masonry,cream,2,9 1 2 10 2,corner storefront,flat,E 3RD ST,USGS roof fit and dated exterior references
 677864,,backdrop,8.39,masonry,#d3c49e,2,1 1 5 2 5 1 1 1,extrusion,mechanical units,,procedural estimate
 677882,,play,32.48,masonry,#d3ccc1,9,12 2 2 2 2 12 12 16,extrusion,mechanical units,E 12TH ST,procedural estimate
 677912,,backdrop,5.15,masonry,#9b8271,1,2 1 1 1 1 2 1 1 3 1 1 1 1 1 1 1 1 2 2 1 1 1 2 1 1 2 1 1 1 1 2 1 1 1 2 1 1 1 2 1,extrusion,flat,LAMBIE ST,procedural estimate
@@ -3605,7 +3605,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 715305,,play,22.66,masonry,#986358,6,1 6 4 6 1 1 2 1,extrusion,flat,W 16TH ST,procedural estimate
 715321,,backdrop,12.22,masonry,#d3c49e,3,6 4 6 4,extrusion,mechanical units,LEON ST,procedural estimate
 715375,,play,11.18,masonry,#986358,3,1 9 5 1 8 9 1 10 1 8 7 5 1 3 5 10,extrusion,mechanical units,E 7TH ST,procedural estimate
-715379,,play,9.47,masonry,#c4b39e,3,5 9 5 9,extrusion,mechanical units,E 3RD ST,procedural estimate
+715379,217–221 Congress,play,9.47,masonry,tan,2,5 9 5 9,stepped storefronts,service hood,E 3RD ST,USGS roof fit and dated exterior references
 715394,,backdrop,7.35,masonry,#c3937c,2,3 4 3 4,extrusion,mechanical units,W 25TH ST,procedural estimate
 715399,,backdrop,53.68,glass,#4e6774,14,1 1 2 1 1 7 50 3 1 43 1 2 39 4 3 14 12 22,extrusion,mechanical units,SAN JACINTO BLVD,procedural estimate
 715408,,play,15.07,masonry,#c3937c,4,2 1 1 1 5 9 5 1 1 2 1 2 1 2,extrusion,flat,W MARTIN LUTHER KING JR BLVD,procedural estimate

@@ -22,7 +22,7 @@ The [2017 USGS surface check](docs/campus-survey.csv) measures 94,389 paired roo
 
 ## Downtown tower sections and construction
 
-The [citywide survey](docs/flight.csv) matches 3,441 historical roof and ground observations by record. The [method and building references](docs/setbacks.md) document the 623 sparse or small records, observed coverage and the detailed comparisons for 59 building records. Median absolute difference across their 725,613 paired half-metre cells is 0.130 m. The [Sixth Street study](docs/sixth.md) records a **3.8 m ground-wall exception** on the south edge of 569077. The [study at Seventh](docs/seventh.md) separates 10 fronts and quantifies the canopy outliers. The [Guadalupe study](docs/guadalupe.md) covers the separate county roof sample, the eight sections at 1010 Lavaca and park elevations. The [library study](docs/library.md) documents the separate roofs, approaches and bridge within City record 652349. The [Capitol study](docs/capitol.md) covers the north garden, south entrance, roof and grounds. The [South Mall study](docs/littlefield.md) covers the 21st Street grade, church roof, pool and sculpture. See the [waterfront survey](docs/waterfront.md) for the Spring tower, former newspaper plant, shoreline, parking and path elevations. The flight predates later construction. These results are separate from the plan overlay and from published height checks.
+The [citywide survey](docs/flight.csv) matches 3,441 historical roof and ground observations by record. The [method and building references](docs/setbacks.md) document the 623 sparse or small records, observed coverage and the detailed comparisons for 63 building records. Median absolute difference across their 744,395 paired half-metre cells is 0.120 m. The [Sixth Street study](docs/sixth.md) records a **3.8 m ground-wall exception** on the south edge of 569077. The [study at Seventh](docs/seventh.md) separates 10 fronts and quantifies the canopy outliers. The [Guadalupe study](docs/guadalupe.md) covers the separate county roof sample, the eight sections at 1010 Lavaca and park elevations. The [library study](docs/library.md) documents the separate roofs, approaches and bridge within City record 652349. The [Capitol study](docs/capitol.md) covers the north garden, south entrance, roof and grounds. The [South Mall study](docs/littlefield.md) covers the 21st Street grade, church roof, pool and sculpture. See the [waterfront survey](docs/waterfront.md) for the Spring tower, former newspaper plant, shoreline, parking and path elevations. The flight predates later construction. These results are separate from the plan overlay and from published height checks.
 
 The City height column for 718540 describes the roof, with a separate spire in the game. The 2023 outline for 655736 remains the closed boundary of the convention worksite. It counts toward historical plan agreement and is excluded from current building-height claims.
 
@@ -33,6 +33,8 @@ The [east](docs/ninth-east.md) and [west](docs/ninth-west.md) sides of Congress 
 ## Block and street review
 
 The [block register](docs/blocks.csv) assigns each of the 4,064 primary outlines to a review group. The [street profiles](docs/grades.csv) cover 1,559 segments. Ground observations are available at 35,141 of 36,952 sample positions after excluding 47 decks. See the [north Congress study](docs/north-streets.md) for methods, sources and the remaining gaps in roads, sidewalks, trees, seating, lights and signs.
+
+The [Second to Third study](docs/second-streets.md) covers five records, 44,834 paired roof cells and 125 street measurements. The pooled historical roof median gap is 0.16 m. The maximum is 204.16 m, including low returns near the crown of the Austonian. The maximum pavement grade difference is 0.068 m. Counts of trees and street furniture distinguish plan estimates from public inventory. Current photographic review is open.
 
 The [Third to Fourth study](docs/third-streets.md) covers three combined outlines and 47,132 paired historical roof cells, including the revised 301 Congress record. Median absolute gaps are 0.110–0.190 m by outline, with large local residuals. Of 129 street grade probes, 128 paired. Exact temporary works, present-day tree condition and movable furnishings remain open.
 
@@ -1985,7 +1987,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |549828||COA|MAX|25.48|matched / pending|
 |549856||COA|MAX|3.66|matched / pending|
 |549899||COA|MAX|8.12|matched / pending|
-|549930||COA|MAX|11.77|matched / pending|
+|549930|201 Colorado|COA|MAX|11.77|matched / 2017 roof fit|
 |549953||COA|MAX|11.54|matched / pending|
 |549965||COA|MAX|12.64|matched / pending|
 |549974||COA|MAX|3.80|matched / pending|
@@ -3195,7 +3197,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |655063||COA|MAX|6.38|matched / pending|
 |655081||COA|MAX|42.23|matched / pending|
 |655109||COA|MAX|7.27|matched / pending|
-|655110|JW Marriott Austin|COA|MAX|124.70|matched / pending|
+|655110|JW Marriott Austin|COA|MAX|124.70|matched / 2017 roof fit|
 |655165||COA|MAX|9.88|matched / pending|
 |655222||COA|MAX|3.03|matched / pending|
 |655236|Four Seasons Residences|COA|MAX|123.12|matched / pending|
@@ -3434,7 +3436,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |677770||COA|MAX|3.40|matched / pending|
 |677777||COA|MAX|74.91|matched / pending|
 |677821||COA|MAX|5.60|matched / pending|
-|677863||COA|MAX|10.65|matched / pending|
+|677863|Congress and Third|COA|MAX|10.65|matched / 2017 roof fit|
 |677864||COA|MAX|8.39|matched / pending|
 |677882||COA|MAX|32.48|matched / pending|
 |677912||COA|MAX|5.15|matched / pending|
@@ -3698,7 +3700,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |715305||COA|MAX|22.66|matched / pending|
 |715321||COA|MAX|12.22|matched / pending|
 |715375||COA|MAX|11.18|matched / pending|
-|715379||COA|MAX|9.47|matched / pending|
+|715379|217–221 Congress|COA|MAX|9.47|matched / 2017 roof fit|
 |715394||COA|MAX|7.35|matched / pending|
 |715399||COA|MAX|53.68|matched / pending|
 |715408||COA|MAX|15.07|matched / pending|

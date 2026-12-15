@@ -191,3 +191,7 @@ Use the regeneration order above. The [street study](../docs/fourth-streets.md) 
 ## Third to Fourth
 
 Regenerate the section table with `python3 pipeline/setbacks.py` before running the roof comparison. Record 570352 now uses dedicated geometry. Follow the Sixth Street regeneration order above for the [street grades, service alleys, furniture, inventory and lighting](../docs/third-streets.md). The [pavement strips](../src/data/thirdPaving.json) are simplified in the avenue frame from the listed City features. The street construction phase is an estimate. Recheck the bulletin before changing it. Run `ATX_BUILD_DIR=dist node bench/third.mjs` after building to capture the 36 fixed viewpoints.
+
+## Second to Third
+
+Run the Third Street sequence above. Record 655110 now uses a dedicated set of plates. The [street study](../docs/second-streets.md) lists the height samples, plan references and remaining installation checks. The curb and divider points in `src/data/secondStreet.json` use the avenue frame in metres. Track and centerline samples store south first, other points east first. The Congress lamp table uses the original segment start coordinate as key and the banner layer object ID as the third column. Zero denotes an estimate. The test for the 54 northern lamps checks road clearance and distinct record IDs. Use `ATX_BUILD_DIR=dist node bench/second.mjs .cache/second` for both presets.

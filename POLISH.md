@@ -2,6 +2,13 @@
 
 This ledger distinguishes measured checks from pending review. A green CI run only covers executable gates.
 
+## Second to Third, 0.2.11
+
+- Fixed two concrete tapers cutting into the southbound cycle route by up to 52 cm. The independent check now clears the central 2.25 m along both tracks. Grounded eight signal masts and moved the tree well clear of the restaurant shade. Check foliage at full maturity and after seasonal planting.
+- Removed duplicate entrance geometry in front of the Austonian and Frost. The roof check now uses the actual Austonian mesh and landing. Corrected the gallery party wall after 37 missing cells in the restaurant roof comparison.
+- Repositioned lamps along Congress, including a post on a tree well in the 900 block. Some supports remain estimates. Check the remaining corner records against current photography before adding any further posts.
+- Large roof outliers remain visible in the [historical comparison](docs/second-streets.md). Current paint at 201 Colorado and the precise furniture and planting installed on Congress remain open. The adjacent 100 block still needs its plazas and walkable grade changes.
+
 ## Third to Fourth, 0.2.10
 
 - Fixed the missing northeast signal at Third and Congress. The route node sits near the bike refuge. Using half a nominal street width placed the crossing in traffic. The crossing now starts beyond the surveyed north curb. The junction suite checks all 675 candidate approaches and the new local test checks the crossing and pole clearances.
