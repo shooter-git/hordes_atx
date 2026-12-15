@@ -1,3 +1,5 @@
+import { riverGround } from './riverGrade'
+import { creekGround } from './creekSpans'
 import { firstLocal } from './firstPlan'
 import { byFirst, firstGround } from './firstGrade'
 export { byFirst } from './firstGrade'
@@ -98,7 +100,26 @@ const anchors = [
   [-1496.4, 937.5, 3.96, 3.7, 8.2],
   [-1479.8, 949.6, 2.7, 3.5, 7.2],
 ] as const
+export const creekPatches = [
+  [290, 1140, 370, 1200],
+  [-1040, 800, -950, 870],
+  [-1040, 710, -960, 770],
+  [-1480, 1180, -1390, 1260],
+  [-1080, -720, -1000, -670],
+] as const
+export function nearCreek(x: number, z: number) {
+  if (z < -710 || z > 1230 || x < -1460 || x > 360) return false
+  for (const [left, top, right, bottom] of creekPatches)
+    if (x >= left && x <= right && z >= top && z <= bottom) return true
+  return false
+}
 export function lowerGrade(x: number, z: number, bare: number) {
+  bare = riverGround(x, z, bare)
+  if (x > -30 && x < -19 && z > 1570 && z < 1581) {
+    const r = Math.hypot(x + 24.76, z - 1575.21)
+    bare += (7.04 - bare) * Math.min(1, Math.max(0, (5 - r) / 3))
+  }
+  if (nearCreek(x, z)) bare = creekGround(x, z, bare)
   if (byFirst(x, z)) {
     bare = firstGround(x, z, bare)
     if (z < 1270) {

@@ -1,3 +1,4 @@
+import { creekPatches } from './bridgeGrade'
 import * as T from 'three'
 import { garageGrade, inGarage } from './garagePlan'
 import { inCounty, lawn } from './civicGrade'
@@ -118,8 +119,12 @@ export function gradePatch(
 
 // Retain the old terrain on the edges of each patch. The lower lake
 // trails follow the surveyed ground even when a road crosses above.
-const northLamar = [-1610, 890, -1510, 950] as const
+const northLamar = [-1660, 820, -1510, 950] as const
 export const bankPatches = [
+  ...creekPatches,
+  [-1510, 860, -1470, 920],
+  [-520, 1240, -410, 1380],
+  [-590, 1520, -480, 1660],
   [-830, 1150, -640, 1260],
   [-880, 1380, -760, 1550],
   [-1650, 1060, -1530, 1150],

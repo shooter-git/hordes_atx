@@ -30,8 +30,8 @@ test('deck lights and their illumination share only the bridge station pattern',
         if (road.name === 'S 1ST ST') {
           assert.equal(reach, lamps < 48 ? 1.3 : 3.15)
         } else {
-          assert.equal(station, 18 + Math.floor(lamps / 2) * 41)
-          assert.equal(lateral, (side * road.w) / 2)
+          assert.equal(reach, road.name === 'S LAMAR BLVD' ? 2.21 : 2.62)
+          assert.equal(side, lamps % 2 ? -1 : 1)
         }
         const u = (X - x) / length,
           v = (Z - z) / length,
@@ -44,7 +44,15 @@ test('deck lights and their illumination share only the bridge station pattern',
       })
       assert.equal(
         lamps,
-        road.name === 'S 1ST ST' ? (i === 1 ? 60 : 0) : Math.max(0, Math.ceil((length - 18) / 41)) * 2
+        i !== 1
+          ? 0
+          : road.name === 'S 1ST ST'
+            ? 60
+            : road.name === 'CONGRESS AVE'
+              ? 9
+              : road.name === 'S LAMAR BLVD'
+                ? 7
+                : 0
       )
       total += lamps
     }

@@ -1,3 +1,6 @@
+import { riverFor, riverAt } from './riverPlan'
+import { riverLamps } from './riverSites'
+import { onCreekRoad } from './creekSpans'
 import { isFirst, firstAt } from './firstPlan'
 import { firstLights, firstStreetLights } from './firstSites'
 import { isDrive } from './southCongress'
@@ -27,6 +30,18 @@ export function lampSites(
   if (!deck && length <= 24) return
   const u = (endX - x) / length,
     v = (endZ - z) / length
+  const plan = riverFor(road)
+  if (plan) {
+    if (index !== 1 || road.name === 'S CONGRESS AVE') return
+    for (const { s, d, reach } of riverLamps(plan)) {
+      const side = Math.sign(d),
+        pt = riverAt(plan, s, d - side * reach)
+      const X = pt.x - x,
+        Z = pt.z - z
+      place(u * X + v * Z, v * X - u * Z + side * reach, side, reach)
+    }
+    return
+  }
   if (isFirst(road)) {
     if (index !== 1) return
     // Project every real fixture once into the atlas callback's local
@@ -48,6 +63,7 @@ export function lampSites(
       const b = side * (deck ? half : half + 0.58)
       const X = x + u * a + v * b,
         Z = z + v * a - u * b
+      if (road.name === 'W RIVERSIDE DR' && onCreekRoad(X, Z)) continue
       if (!deck && (inLane(world, X, Z, road) || isDrive(X, Z, 0.43))) continue
       // Short campus lanterns light the pavement directly below them.
       const campus =

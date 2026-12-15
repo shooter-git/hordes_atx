@@ -2,7 +2,7 @@ import { firstAt, firstRoadHalf, firstRoadY, firstWalkY } from './firstPlan'
 
 // Approximate concrete bent positions from lake views. The southern pair
 // sit landward, with the final row kept north of the Butler Trail crossing.
-export const firstPiers = [1, 35, 81, 125, 163, 190]
+export const firstPiers = [-1.93, 35, 80.72, 125, 163, 190]
 export const firstColumns = [-11.05, -5.525, 0, 5.525, 11.05]
 
 // Light support centers, not individual globes. USGS 3DEP 3097433c3

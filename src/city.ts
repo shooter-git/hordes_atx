@@ -1,6 +1,10 @@
+import {latticeDeck,replacesLattice} from './lattice'
+import {riverDeck,byRiver} from './riverGrade'
+import {riverFor} from './riverPlan'
+import {creekDeck,creekRoad,isCreekSpan} from './creekSpans'
 import {firstDeck} from './firstGrade'
 import {isFirst} from './firstPlan'
-import {byPfluger,byFirst,underLamar,pflugerDeck,lowerGrade,replacedSpan} from './bridgeGrade'
+import {nearCreek,byPfluger,byFirst,underLamar,pflugerDeck,lowerGrade,replacedSpan} from './bridgeGrade'
 import {countyGarage,garageWalk,garageTop,westY,landing,garageAccess,garageGrade} from './garagePlan'
 import {sixth,sixthWall,centerId,entryWalls,clockFoot,townClock} from './sixthPlan'
 import {byCivic,civicBlock, civicGrade, civicObstacles, justiceTop, inCounty,countyPoint} from './civicGrade'
@@ -8,7 +12,7 @@ import {atPlaza,stacks,plazaGrade,inLibrary,topOfStack,lightWell,piers} from './
 import {capitol,capitolPoint,frontGrade,facadeWalls,cheeks,capitolHeight} from './capitolPlan'
 import {atCourt,courtyard} from './courtGrade'
 import {shelter,porches,churchTop,churchId} from './churchPlan'
-import {underCongress,bankLevel,onBank,congressDeck,landings,bridgeWidth,pierLevel,trailDeck} from './landingPlan'
+import {bankLevel,onBank,landings,bridgeWidth,pierLevel} from './landingPlan'
 import {plant,plantDeck,setbacks} from './roofPlan'
 import {catholicCenter,chapelWalls,chapelTop} from './chapelPlan'
 import {dobieGarage,mulvaTop,mulvaVolumes} from './mulvaPlan'
@@ -58,6 +62,8 @@ export class City {
  private campusCourt:boolean
  private waterfront:boolean
  protected first:boolean
+ protected river:boolean
+ protected creeks:boolean
  private roofs=new Map<string,Building>()
  boundary:Point[]
  access:Access[]=[]
@@ -70,6 +76,8 @@ export class City {
   this.hasBasin=world.buildings.some(b=>b.landmark==='ut')
   this.campusCourt=world.buildings.some(b=>b.id===churchId)
   this.first=world.roads.some(isFirst)
+  this.river=world.roads.some(riverFor)
+  this.creeks=world.roads.some(isCreekSpan)
   this.waterfront=world.buildings.some(b=>b.id===plant)
   this.boundary=world.boundary??bounds
   this.roads=(world.roads as MapRoad[]).filter(r=>!r.foot)
@@ -80,7 +88,7 @@ export class City {
      this.shore.get(k)!.push([a,b])
     }
   }
-  for(const road of world.roads as MapRoad[])if(road.bridge!==undefined&&!isFirst(road)&&!replacedSpan(road))for(let i=1;i<road.p.length;i++){
+  for(const road of world.roads as MapRoad[])if(road.bridge!==undefined&&!replacesLattice(road)&&!isFirst(road)&&!riverFor(road)&&!replacedSpan(road))for(let i=1;i<road.p.length;i++){
    const [ax,az]=road.p[i-1],[bx,bz]=road.p[i],r=bridgeWidth(road)/2
    const segment={...road,w:r*2,p:[road.p[i-1],road.p[i]]}
    for(let x=Math.min(ax,bx)-r;x<=Math.max(ax,bx)+r+48;x+=48)for(let z=Math.min(az,bz)-r;z<=Math.max(az,bz)+r+48;z+=48){
@@ -155,6 +163,14 @@ export class City {
  private bridge(x:number,z:number,level?:number){
   // A pedestrian can be under a road. Select the nearest deck in height
   // for a moving actor. Initial road placements keep their road priority.
+  if(this.river&&byRiver(x,z)){
+   const y=riverDeck(x,z,level)
+   if(y!==undefined)return y
+  }
+  if(this.creeks){
+   const y=creekDeck(x,z,level)??creekRoad(x,z,level)
+   if(y!==undefined)return y
+  }
   if(this.first&&byFirst(x,z)){
    const y=firstDeck(x,z,level)
    if(y!==undefined)return y
@@ -166,17 +182,13 @@ export class City {
    }
    const dock=this.dock(x,z)
    if(dock)return pierLevel(dock.id,x,z)
-   const walk=trailDeck(x,z)
+   const walk=latticeDeck(x,z,level)
    if(walk!==undefined&&(level===undefined||level>walk-1.45))return walk
   }
   let best:number|undefined
   for(const road of this.bridges.get(key(x,z))??[]) for(let i=1;i<road.p.length;i++){
     if(edgeDist(x,z,road.p[i-1],road.p[i])>road.w/2)continue
     if(level===undefined)return road.bridge
-    // Keep walkers on the dry Butler trail below the overpass when
-    // they enter its footprint from the low south bank.
-    if(level<6.8&&road.name==='S LAMAR BLVD'&&underLamar(x,z)&&!this.water(x,z))continue
-    if(congressDeck(road)&&level<7&&underCongress(x,z)&&!this.water(x,z))continue
     if(best===undefined||Math.abs(road.bridge!-level)<Math.abs(best-level))best=road.bridge
   }
   return best
@@ -188,7 +200,7 @@ export class City {
   const a=t.heights
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
-  if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)))return lowerGrade(x,z,surface)
+  if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)||byRiver(x,z)||this.creeks&&nearCreek(x,z)))return lowerGrade(x,z,surface)
   if(this.hasCivic&&byCivic(x,z))return garageGrade(x,z,civicGrade(x,z,surface))
   if(this.hasCapitol&&((x> -55&&x< -38&&z>34&&z<50)||(x> -31&&x< -4&&z< -38&&z> -57)))return frontGrade(x,z,surface)
   if(this.hasLibrary&&atPlaza(x,z))return plazaGrade(x,z,surface)

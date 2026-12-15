@@ -413,5 +413,90 @@
     "url": "https://services.arcgis.com/0L95CJ0VTaxqcmED/ArcGIS/rest/services/TRANSPORTATION_signals2/FeatureServer/0/query?where=1%3D1&geometry=-97.767,30.244,-97.713,30.297&geometryType=esriGeometryEnvelope&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects&outFields=SIGNAL_ID,SIGNAL_TYPE,SIGNAL_STATUS,PRIMARY_ST,CROSS_ST&orderByFields=SIGNAL_ID&f=geojson",
     "version": "2026-12-13, source edit 1797055538405",
     "sha256": "4d3c605d0e4041ac2e7399f475867c15bdc594790692565ff4ad4fe462df700b"
+  },
+  "bridgeInventory": {
+    "retrieved": "2026-12-14",
+    "txdot": {
+      "url": "https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/TxDOT_Bridges_SNBI/FeatureServer/0/query",
+      "fields": [
+        "ID01_BRDG_NBR",
+        "G02_TOT_BRDG_LNGTH",
+        "G03_MAX_SPAN_LNGTH",
+        "G04_MIN_SPAN_LNGTH",
+        "G05_BRDG_WDTH_OUT_OUT",
+        "G06_BRDG_WDTH_CURB_CURB",
+        "G07_LT_CURB_SDWALK_WDTH",
+        "G08_RT_CURB_SDWALK_WDTH"
+      ],
+      "units": "feet",
+      "records": {
+        "142270011312065": [
+          659,
+          110,
+          108,
+          51,
+          41.2,
+          3.5,
+          3.5
+        ],
+        "142270B00003017": [
+          812,
+          150,
+          56,
+          101,
+          77,
+          10,
+          10
+        ],
+        "142270B00425007": [
+          954,
+          118.8,
+          117.5,
+          81.2,
+          60,
+          9.4,
+          9.4
+        ]
+      }
+    },
+    "ntad": {
+      "url": "https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_National_Bridge_Inventory/FeatureServer/0/query",
+      "fields": [
+        "STRUCTURE_NUMBER_008",
+        "MAIN_UNIT_SPANS_045",
+        "APPR_SPANS_046",
+        "MAX_SPAN_LEN_MT_048",
+        "STRUCTURE_LEN_MT_049",
+        "ROADWAY_WIDTH_MT_051",
+        "DECK_WIDTH_MT_052"
+      ],
+      "units": "metres",
+      "records": {
+        "142270011312065": [
+          6,
+          0,
+          33.5,
+          200.9,
+          12.6,
+          15.5
+        ],
+        "142270B00003017": [
+          6,
+          1,
+          45.7,
+          247.5,
+          23.5,
+          30.8
+        ],
+        "142270B00425007": [
+          8,
+          0,
+          36.2,
+          290.8,
+          18.3,
+          24.8
+        ]
+      }
+    }
   }
 }

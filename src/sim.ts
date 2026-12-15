@@ -1,3 +1,5 @@
+import {latticeRail} from './lattice'
+import {byRiver,riverDeck,riverBarrier,recoverRiver} from './riverGrade'
 import {firstDeck,firstBarrier,recoverFirstWater} from './firstGrade'
 import {firstAt,firstLocal,firstRoadHalf,firstRoadY} from './firstPlan'
 import {byPfluger,byFirst,underLamar,recoverSpan,pflugerDeck} from './bridgeGrade'
@@ -127,9 +129,9 @@ export class Simulation extends City{
   }
   this.recount()
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   this.state=state
   // Preserve a standing or airborne visitor on the old east landing
@@ -170,7 +172,16 @@ export class Simulation extends City{
    if(offset>=-.05&&offset<=1.2)p.y=office.roofY+Math.max(0,offset)
    if(!this.onRoof(p.x,p.z,plant))Object.assign(p,{x:office.roofX,z:office.roofZ})
   }
-  const restoreBridge=(body:Pos,r=.35)=>{
+  const restoreBridge=(body:Pos,r=.35,vehicle=false)=>{
+   if(this.river&&!riverRevision&&byRiver(body.x,body.z)){
+    const point=recoverRiver(body.x,body.z,body.y,r,(x,z)=>this.water(x,z),vehicle)
+    if(point){
+     const old=byRiver(body.x,body.z)?.id==='lamar'?8:13.1
+     const height='vy' in body&&body.vy?clamp(body.y-Number('jumpFloor' in body?body.jumpFloor??old:old),0,1.8):0
+     Object.assign(body,point)
+     if(height)Object.assign(body,{jumpFloor:point.y,y:point.y+height})
+    }
+   }
    if(this.first&&!firstRevision&&body.y<=0&&byFirst(body.x,body.z)){
     const point=recoverFirstWater(body.x,body.z,r,(x,z)=>this.water(x,z))
     if(point)Object.assign(body,point)
@@ -204,13 +215,13 @@ export class Simulation extends City{
    }
   }
   for(const v of state.vehicles as Vehicle[]){
-   if(!vehicles[v.name].water&&(!bridgeRevision||!firstRevision&&byFirst(v.x,v.z))){
-    restoreBridge(v,vehicles[v.name].r)
-    if(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||underLamar(v.x,v.z))v.y=this.ground(v.x,v.z,v.y)
+   if(!vehicles[v.name].water&&(!bridgeRevision||!firstRevision&&byFirst(v.x,v.z)||!riverRevision&&byRiver(v.x,v.z))){
+    restoreBridge(v,vehicles[v.name].r,true)
+    if(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||byRiver(v.x,v.z)||underLamar(v.x,v.z))v.y=this.ground(v.x,v.z,v.y)
     if(v.driver)Object.assign(state.players[v.driver],at(v))
    }
    const r=vehicles[v.name].r
-   if(vehicles[v.name].water&&!firstRevision&&byFirst(v.x,v.z)){
+   if(vehicles[v.name].water&&(!firstRevision&&byFirst(v.x,v.z)||!riverRevision&&byRiver(v.x,v.z))){
     restoreBridge(v,r)
     if(v.driver)Object.assign(state.players[v.driver],at(v))
    }
@@ -336,7 +347,7 @@ export class Simulation extends City{
    if(this.blocked(a.x,a.z,.4)||this.sweep(v,a.x-v.x,a.z-v.z,.35))continue
    if(!spec.water&&this.wet(a.x,a.z))continue
    a.y=spec.water&&this.water(a.x,a.z)?swimY:this.ground(a.x,a.z,v.y)
-   if(!sameLevel(v,a)||this.first&&firstBarrier(a.x,a.z,a.y,.35))continue
+   if(!sameLevel(v,a)||this.river&&riverBarrier(a.x,a.z,a.y,.35)||this.first&&firstBarrier(a.x,a.z,a.y,.35))continue
    if(this.state.vehicles.some(o=>o!==v&&sameLevel(a,o)&&dist(a,o)<vehicles[o.name].r+.4))continue
    return a
   }
@@ -389,8 +400,8 @@ export class Simulation extends City{
   v.yaw+=turn*dt*clamp(v.speed/3)*(2.45-1.38*Math.abs(v.speed/k.speed))
   const a=offset(v,v.yaw,v.speed*dt),speed=Math.abs(v.speed)
   const obstacle=this.state.vehicles.find(o=>o.id!==v.id&&sameLevel(o,v)&&dist(o,a)<k.r+vehicles[o.name].r &&dist(o,a)<dist(o,v))
-  const leavesDeck=!k.water&&(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||underLamar(v.x,v.z))&&Math.abs(this.ground(a.x,a.z,v.y)-v.y)>.43
-  if(obstacle||leavesDeck||this.first&&firstBarrier(a.x,a.z,v.y,k.r)||this.blocked(a.x,a.z,k.r)||(k.water?!this.water(a.x,a.z)||this.dock(a.x,a.z,k.r):this.wet(a.x,a.z))||this.sweep(v,a.x-v.x,a.z-v.z,k.r)){
+  const leavesDeck=!k.water&&(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||byRiver(v.x,v.z)||underLamar(v.x,v.z))&&Math.abs(this.ground(a.x,a.z,v.y)-v.y)>.43
+  if(obstacle||leavesDeck||this.river&&riverBarrier(a.x,a.z,v.y,k.r)||this.first&&firstBarrier(a.x,a.z,v.y,k.r)||this.blocked(a.x,a.z,k.r)||(k.water?!this.water(a.x,a.z)||this.dock(a.x,a.z,k.r):this.wet(a.x,a.z))||this.sweep(v,a.x-v.x,a.z-v.z,k.r)){
    v.speed*=-.29
    if(speed>3){
     this.fx('crash',v,v.name)
@@ -419,7 +430,7 @@ export class Simulation extends City{
  private move(a:Body,dx:number,dz:number){
   const room=this.rooms.get(a.inside||a.roof)
   const ramp=a.roof===countyGarage
-  const span=!room&&(byPfluger(a.x,a.z)||byFirst(a.x,a.z)||underLamar(a.x,a.z))&&a.y>0
+  const span=!room&&(byPfluger(a.x,a.z)||byFirst(a.x,a.z)||byRiver(a.x,a.z)||underLamar(a.x,a.z))&&a.y>0
   const oldFloor=ramp?garageWalk(a.x,a.z):span?this.ground(a.x,a.z,a.jumpFloor??a.y):undefined
   const valid=(x:number,z:number)=>{
    if(room){
@@ -433,10 +444,10 @@ export class Simulation extends City{
    }
    if(span&&oldFloor!==undefined){
     const water=this.wet(x,z)
-    if(water&&(pflugerDeck(a.x,a.z,oldFloor)!==undefined||this.first&&firstDeck(a.x,a.z,oldFloor)!==undefined))return false
-    if(!water&&Math.abs(this.ground(x,z,oldFloor)-oldFloor)>.22)return false
+    if(water&&(this.river&&riverDeck(a.x,a.z,oldFloor)!==undefined||pflugerDeck(a.x,a.z,oldFloor)!==undefined||this.first&&firstDeck(a.x,a.z,oldFloor)!==undefined))return false
+    if(!water&&Math.abs(this.ground(x,z,oldFloor)-oldFloor)>(this.river&&riverDeck(x,z,oldFloor)!==undefined?.36:.22))return false
    }
-   return !(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!this.blocked(x,z)
+   return !latticeRail(x,z,oldFloor??a.y,.32)&&!(this.river&&riverBarrier(x,z,oldFloor??a.y,.32))&&!(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!this.blocked(x,z)
   }
   if(dx&&valid(a.x+dx,a.z))a.x+=dx
   if(dz&&valid(a.x,a.z+dz))a.z+=dz

@@ -82,7 +82,7 @@ test('Rainey tapers to its City intersections and recovers western paving with n
     changedRoads.filter((r) => r.bridge === undefined).map((r) => r.name).sort(),
     ['E 6TH ST', 'E 6TH ST', 'E 6TH ST', 'E RIVERSIDE DR', 'RAINEY ST', 'SAN ANTONIO ST']
   )
-  assert.equal(changedRoads.filter(r => r.bridge === 13.1 && r.w === 24.55).length, 2)
+  assert.equal(changedRoads.filter(r => r.bridge === 13.1 && r.w === 81.2*.3048).length, 2)
   assert.equal(changedRoads.length, 8)
   const street = changedRoads.find((r) => r.name === 'RAINEY ST')!
   const input = source.roads[revised.roads.indexOf(street)]

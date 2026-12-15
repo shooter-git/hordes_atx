@@ -13,9 +13,12 @@ import type { Road } from './world'
 // Cross-check: © OpenStreetMap contributors, ODbL. Ways 15396293 (six
 // lanes and buffered cycle lanes), 206109260 and 206109246 (walks).
 export const firstLength = 254
-export const firstWalk = 3.35
+// TxDOT 142270B00003017. Account for the outside concrete edge on each side.
+const roadHalf = (77 * 0.3048) / 2
+export const firstWalk = (101 * 0.3048) / 2 - roadHalf - 0.43
 export const firstStart = -19
 export const firstEnd = 274
+export const firstAbutment = firstStart + 812 * 0.3048
 
 const chord = Math.hypot(81, 240.7)
 const eastX = 240.7 / chord,
@@ -93,8 +96,8 @@ export function firstWalkY(s: number, side = 1) {
 }
 
 export function firstRoadHalf(s: number) {
-  // Six lanes to |d|=9.18, buffer stripes at 9.75, cycle lanes to 11.5.
-  return 11.5 + 3.3 * Math.max(0, Math.min(1, (-3 - s) / 16))
+  // Six lanes to |d|=9.18, buffer stripes at 9.75, cycle lanes out to the curbs.
+  return roadHalf + (14.8 - roadHalf) * Math.max(0, Math.min(1, (-3 - s) / 16))
 }
 
 export function firstRoadY(s: number, d = 0) {

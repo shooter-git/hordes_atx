@@ -1,5 +1,7 @@
 # Asset register
 
+The [lake crossings](docs/river-bridges.md) use original procedural meshes, existing pavement and shared lighting. They have no added image downloads. Member profiles and bridge finishes remain estimates.
+
 Triangle counts describe generated geometry before visibility culling unless otherwise noted. Original work stays under the project owner's control pending a license decision. Art direction, geometry and audio are still under review. [Credits](CREDITS.md) covers the source terms. [Polish](POLISH.md) tracks quality gaps.
 
 ## World

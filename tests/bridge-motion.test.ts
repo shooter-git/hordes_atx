@@ -64,7 +64,7 @@ test('both ends of Lamar preserve the lower trail and overhead roadway', async (
     [-1625.9, 1076.1, 0.81],
   ]) {
     assert.ok(Math.abs(sim.ground(x, z, 2) - expected) < 0.04)
-    assert.equal(sim.ground(x, z, 8), 8)
+    assert.ok(Math.abs(sim.ground(x, z, 8) - 8.32)<.08)
   }
 })
 test('dry legacy approaches preserve drivers and airborne walkers over the lower path', async () => {

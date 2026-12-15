@@ -1,3 +1,7 @@
+import {latticeClearance,replacesLattice} from './lattice'
+import {riverDisplay} from './riverSurface'
+import {riverFor} from './riverPlan'
+import {onCreekRoad,isCreekSpan,onCreekSpan} from './creekSpans'
 import {firstSoil} from './firstGrade'
 import {firstDisplay,firstShade} from './firstStreet'
 import {isFirst} from './firstPlan'
@@ -417,7 +421,7 @@ export class Downtown extends T.Group {
   hideWorks = false
   constructor(sim: Simulation) {
     super()
-    const w = (this.world = firstDisplay(profileStreets(clearRoads(sim.world), sim.world)))
+    const w = (this.world = riverDisplay(firstDisplay(profileStreets(clearRoads(sim.world), sim.world))))
     this.rooms = sim.access
     this.ground = (x, z) =>
       byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : lowerGrade(x,z,grid(w, x, z))
@@ -464,9 +468,9 @@ export class Downtown extends T.Group {
       rowFor.set(b, (i + 0.5) / w.buildings.length)
       if (b.p.length > 2) cell(b.p[0]).buildings.push(b)
     })
-    for (const r of w.roads) if (r.p.length && !isFirst(r) && !replacedSpan(r)) cell(r.p[Math.floor(r.p.length / 2)]).roads.push(r)
+    for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !replacedSpan(r)) cell(r.p[Math.floor(r.p.length / 2)]).roads.push(r)
     for (const r of w.sidewalks ?? []) if (r.p.length) cell(r.p[0]).walks.push(r)
-    for (const t of w.trees ?? []) if (keepCityTree(t) && !replacedTree(t)) {
+    for (const t of w.trees ?? []) if (keepCityTree(t) && !replacedTree(t) && !latticeClearance(t[0],t[1],4)) {
       const place=treeByShop(t)
       cell(place).trees.push(place)
     }
@@ -485,7 +489,7 @@ export class Downtown extends T.Group {
     registerPedestrians(w, planted)
     for (const p of planted) {
       const c = cell(p)
-      c.trees.push(p)
+      if(!latticeClearance(p[0],p[1],4))c.trees.push(p)
       c.planted.push(p)
     }
     const water = new Batch()
@@ -997,6 +1001,9 @@ export class Downtown extends T.Group {
         const a = j * step,
           b = (j + 1) * step
         const main = !r.foot && mark
+        const cx=x+u*(a+b)/2,cz=z+v*(a+b)/2
+        if(r.name==='W RIVERSIDE DR'&&onCreekRoad(cx,cz))continue
+        if(r.foot&&!r.name&&onCreekSpan(cx,cz))continue
         if (r.foot && !water && r.bridge === undefined) {
           const mid = (a + b) * 0.5
           const mx = x + u * mid,

@@ -1,6 +1,7 @@
+import {latticeBridges} from './lattice'
 import { within } from './city'
 import { Batch, random, type V } from './mesh'
-import { bankLevel, crossing, landings, pierLevel } from './landingPlan'
+import { bankLevel, landings, pierLevel } from './landingPlan'
 
 type Ground = (x: number, z: number) => number
 
@@ -88,37 +89,5 @@ export function confluence(g: Batch, ground: Ground) {
         g.quad(at(k / n, -0.85), at(k / n, 0.85), at((k + 1) / n, 0.85), at((k + 1) / n, -0.85), 0xcdbda6)
     }
   }
-  for (const r of crossing) {
-    const at = (t: number, d: number, h = 0): V => [
-      r.x + t * r.u + d * r.v,
-      r.high(t) + h,
-      r.z + t * r.v - d * r.u,
-    ]
-    const n = Math.ceil(r.l / 1.73)
-    g.quad(at(0, -1.32), at(r.l, -1.32), at(r.l, 1.32), at(0, 1.32), 0xd1c2ac)
-    g.quad(at(0, -1.32, -0.34), at(r.l, -1.32, -0.34), at(r.l, 1.32, -0.34), at(0, 1.32, -0.34), 0x8d7764)
-    for (const side of [-1, 1]) {
-      const d = side * 1.32
-      const rail = (h: number, H: number, col: number) =>
-        g.quad(at(0, d, h), at(r.l, d, h), at(r.l, d, H), at(0, d, H), col)
-      rail(-0.34, 0, 0x966844)
-      rail(0.074, 0.132, 0x3a3934)
-      rail(1.12, 1.19, 0x4d453c)
-      for (let j = 1; j <= 7; j++) rail(0.12 + j * 0.123, 0.134 + j * 0.123, 0x777268)
-      const pitch = -Math.atan2(r.high(r.l) - r.high(0), r.l)
-      g.box(0xb18b66, ...at(r.l / 2, d, 1.2), 0.117, 0.055, r.l + 0.04, Math.atan2(r.u, r.v), pitch)
-      for (let k = 0; k <= n; k++) {
-        const t = (k * r.l) / n
-        g.box(0x50453b, ...at(t, d, 0.53), 0.079, 1.29, 0.049, Math.atan2(r.u, r.v))
-        if (side > 0)
-          g.quad(
-            at(t, -1.3, 0.007),
-            at(t, 1.3, 0.007),
-            at(t + 0.024, 1.3, 0.007),
-            at(t + 0.024, -1.3, 0.007),
-            0x685d53
-          )
-      }
-    }
-  }
+  latticeBridges(g)
 }

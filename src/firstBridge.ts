@@ -1,6 +1,14 @@
 import { firstStairs, firstStairD } from './firstStairs'
 import type { Batch, V } from './mesh'
-import { firstAt, firstRoadY, firstRoadHalf, firstWalkY, firstStart, firstEnd } from './firstPlan'
+import {
+  firstAt,
+  firstAbutment,
+  firstRoadY,
+  firstRoadHalf,
+  firstWalkY,
+  firstStart,
+  firstEnd,
+} from './firstPlan'
 import { firstPiers, firstColumns, firstLights, firstStreetLights } from './firstSites'
 
 // Drake Bridge. Independent station profiles for the six-lane roadway and
@@ -54,7 +62,7 @@ function samples(from: number, to: number, spacing: number) {
 function structure(g: Batch) {
   // Closed girder ends against the two concrete abutments. The deep
   // longitudinal webs and cross beams remain visible from both trails.
-  const breaks = [firstStart, -3, 0, ...firstPiers, 228]
+  const breaks = [firstStart, -3, 0, ...firstPiers, firstAbutment]
   sweep(g, breaks, [0x696760], (s) => {
     const d = firstRoadHalf(s),
       y = firstAt(s).y - 0.37
@@ -72,12 +80,12 @@ function structure(g: Batch) {
       ]
     })
   }
-  for (let s = -17; s < 228; s += 9.15) {
+  for (let s = -17; s < firstAbutment; s += 9.15) {
     const y = firstAt(s).y
     block(g, steel, s, 0, y - 0.94, 22.8, 1.19, 0.08)
     block(g, 0x444943, s, 0, y - 1.55, 22.8, 0.08, 0.31)
   }
-  for (const s of [firstStart, 228]) {
+  for (const s of [firstStart, firstAbutment]) {
     const y = firstWalkY(s) - 0.07
     block(g, 0xb3ada0, s, 0, (y - 1) * 0.5, firstAt(s).w, y + 1, 1)
     block(g, 0x918c81, s, 0, y - 0.36, firstAt(s).w + 0.06, 0.54, 1.18)
@@ -137,7 +145,7 @@ function walks(g: Batch, { side, join: [near, far] }: (typeof firstStairs)[numbe
     180,
     200,
     220,
-    228,
+    firstAbutment,
     236,
     240,
     244,
@@ -245,7 +253,7 @@ function walks(g: Batch, { side, join: [near, far] }: (typeof firstStairs)[numbe
         0xa69f93
       )
     }
-    if (s < 228) {
+    if (s < firstAbutment) {
       const width = outer(s) - inner(s)
       block(g, 0x6b7369, s, side * (inner(s) + width * 0.51), low(s) - 0.613, width * 0.94, 0.14, 0.15)
     }
@@ -291,7 +299,7 @@ function walks(g: Batch, { side, join: [near, far] }: (typeof firstStairs)[numbe
   }
   sweep(
     g,
-    ends.filter((s) => s >= 228),
+    ends.filter((s) => s >= firstAbutment),
     [0xb6ae9e, 0x847f75],
     (s) => [walk(s, 0, -0.53), walk(s, 0, -1.25), point(s, side * outer(s), 1)]
   )
@@ -549,7 +557,7 @@ export function firstBridge(g: Batch, lights: Batch) {
         180,
         200,
         220,
-        228,
+        firstAbutment,
         236,
         near,
       ],

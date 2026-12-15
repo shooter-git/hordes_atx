@@ -109,7 +109,7 @@ test('Congress centerline climbs from the lake to Monroe with a continuous south
   assert.ok(Math.abs(length - 2890.52) < 0.1)
   for (const [x, z, h] of [
     [-107.1, 216.1, 26.96],
-    [-496.8, 1442.2, 13.1],
+    [-496.8, 1442.2, 13.46],
     [-591.5, 1729.4, 9.08],
     [-662.1, 1947.8, 6.7],
     [-956.7, 2860, 32.87],
