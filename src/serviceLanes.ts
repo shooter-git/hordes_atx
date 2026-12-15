@@ -32,6 +32,7 @@ export function serviceLanes(
   if (id === '733229') return slab(lanes.nw, true)
   if (id === '655370') return slab(lanes.ne, true)
   if (id === '697547') return slab(lanes.sw, true)
+  if (id === '548940') return slab(lanes.hotel, true)
   if (id === '651841') return slab(lanes.se, true)
   if (id === '505265') return slab(lanes.concrete, true)
   if (id !== '593966') return

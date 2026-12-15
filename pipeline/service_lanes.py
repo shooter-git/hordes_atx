@@ -1,4 +1,4 @@
-"""Clip Congress parking and service surfaces to Seventh through Eleventh."""
+"""Clip Congress parking and service surfaces to Sixth through Eleventh."""
 import math
 import hashlib
 import json
@@ -32,10 +32,10 @@ def lower_alleys():
     if paths.keys() != south.keys():
         raise ValueError("Review missing or updated Seventh and Eighth alley lines")
     # Upper slabs already cover the segment from Ninth northwards. The
-    # eastern way continues to Sixth. Stop this pass at the Seventh node.
+    # eastern way continues between the two hotels to Sixth.
     west = paths[37783070] + paths[818448575][1:] + paths[818448574][1:3]
     east = paths[818449052][3:-3]
-    lines = {"nw": west, "sw": paths[37783068], "ne": east[3:], "se": east[:4]}
+    lines = {"nw": west, "sw": paths[37783068], "ne": east[3:], "se": east[:4], "hotel": paths[818449052][:4]}
 
     # Clip to the City walls except in the covered passage at 816 Congress.
     # The measured centreline bends east inside the old roof perimeter.
@@ -43,7 +43,7 @@ def lower_alleys():
     passage = sh.Polygon([(c*u-s*v, s*u+c*v) for u, v in
                           [(-106.6, 468), (-101.1, 468), (-101.1, 508.4), (-106.6, 508.4)]])
     world = json.loads((root / "public/data/world.json").read_bytes())
-    blocks = {"733229", "655370", "508060", "588848", "697547", "613259", "651841"}
+    blocks = {"733229", "655370", "508060", "588848", "697547", "613259", "651841", "548940", "569077"}
     walls = sh.union_all([sh.Polygon(b["p"]) for b in world["buildings"] if b["id"] in blocks])
     walls = walls.difference(passage)
     # Tuck the apron 20 cm under each road edge, including shifted widths
@@ -59,6 +59,10 @@ def lower_alleys():
     # nominal strip. Carry the slab 20 cm below it across the entry.
     crossings.append(sh.Polygon([(c*u-s*v, s*u+c*v) for u,v in
                       [(-110,665.37), (-102,665.43), (-102,676), (-110,676)]]))
+    # Actual east curb edges at the north and south alley mouths.
+    for a, b in [(667.32, 684.35), (778.1, 792.55)]:
+        crossings.append(sh.Polygon([(c*u-s*v, s*u+c*v) for u,v in
+                          [(31,a), (40,a+.12), (40,b+.06), (31,b)]]))
     apron = sh.union_all(crossings)
     mask = apron.union(walls)
     slabs = {}

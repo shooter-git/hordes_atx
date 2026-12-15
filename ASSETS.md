@@ -27,6 +27,10 @@ Original H and star vector artwork in [pipeline/icon.svg](pipeline/icon.svg) sup
 | Menu | Original fictional illustration from built-in OpenAI imagegen, [prompt](docs/artwork.md) | Screen layer only | 1672 × 941 PNG, tracked in LFS. No reference imagery embedded |
 | HUD and menus | Original SVG and CSS, OFL typefaces | Scalable vector elements and system layout | WOFF2 supplied by Fontsource. Landscape touch smoke test |
 
+### Sixth and Seventh, 0.2.7
+
+[Driskill](docs/driskill.md), [O. Henry Hall and the Colorado hotel](docs/henry.md) use original procedural meshes with the existing brick, stone, glass, probe and window systems. Near and far triangle counts are 14,873 / 4,298, 7,764 / 2,406 and 2,471 / 601 respectively. The [grade and curb data](docs/historic-streets.md), street signs, lanterns, restored trees and bicycle stands reuse the existing material batches. No new image textures. The lobby doors are decorative.
+
 ### Congress and Eighth, 0.2.6
 
 [Survey and reference notes](docs/eighth.md) cover City planimetrics, USGS 3DEP and OpenStreetMap data under the existing geographic credits. The five exterior meshes are original work. The high and low detail triangle counts are 9,104 / 2,542 for 733229, 8,255 / 3,061 for 655370, 3,881 / 1,631 for Brazos Place, 8,703 / 3,919 for Norwood and 6,306 / 2,270 for Perry-Brooks. Separate lamp and storefront batches share the existing materials. The vertical numerals occupy a 62 × 142 cell in the 1,536 × 1,024 original sign atlas. The half-metre roof comparison, approach measurements and [fixture study](docs/eighth-furniture.md) leave current appearance open.

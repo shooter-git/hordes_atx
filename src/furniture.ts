@@ -16,10 +16,20 @@ export function placeFurniture<
     for (const row of furniture[kind]) cell([row[0], row[1]]).fixtures.push({ kind, row })
   // Capital Metro, 2026-08-15. Approximate shelter centers behind the
   // curb. The Eighth stop pin is on the edge of the historic street polygon.
-  const add = (kind: 'stop' | 'shelter', u: number, v: number, angle: number, ...detail: number[]) => {
+  const add = (
+    kind: 'stop' | 'shelter' | 'rack',
+    u: number,
+    v: number,
+    angle: number,
+    ...detail: number[]
+  ) => {
     const p = avenue(u, v)
     cell(p).fixtures.push({ kind, row: [...p, angle, ...detail] })
   }
+  // Mapped stands on Sixth and Congress. Keep their feet in the strip
+  // between the walking line and the surveyed curb, outside the alley.
+  add('rack', -47.3, 764.5, 0.306 + Math.PI / 2)
+  for (const u of [-79.86, -78.54]) add('rack', u, 775.78, 0.306)
   const south = 0.313,
     north = 0.326 - Math.PI
   add('stop', -11.44, 559.42, south)

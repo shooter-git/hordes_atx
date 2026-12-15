@@ -1,4 +1,4 @@
-import { seventhCuts, seventhOffset, westSeventh } from './seventhStreet'
+import { paving as fittedRoad } from './pavedEdges'
 import { northRoof, westGreenhouse } from './westYardPlan'
 import { fixture,placeFurniture,type Fixture } from './furniture'
 import { serviceLanes } from './serviceLanes'
@@ -1033,8 +1033,8 @@ export class Downtown extends T.Group {
         v = (Z - z) / len,
         bank = r.foot && r.bridge===undefined && (byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
         landing = !water && r.foot && r.bridge === undefined && crossesLanding(x,z,u,v,len),
-        fitted = westSeventh(r),
-        n = fitted ? seventhCuts.length - 1 : Math.ceil(len / (landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
+        fitted = fittedRoad(r),
+        n = fitted ? fitted.cuts.length - 1 : Math.ceil(len / (landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
         step = len / n,
         angle = Math.atan2(u, v)
       const pt = (a: number, b: number, offset = 0): V => {
@@ -1094,7 +1094,7 @@ export class Downtown extends T.Group {
           [b, right],
           [b, left],
         ]) {
-          const p = pt(along + join(along, side), fitted ? seventhOffset(along, side) : side, height)
+          const p = pt(along + join(along, side), fitted ? fitted.offset(along, side) : side, height)
           if (water) batch.vertex(...p, color, along, Math.abs(side) / w)
           else if (r.foot) batch.vertex(...p, color, along, side, byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
           else if (traffic && batch === paving && left >= -shoulder && right <= shoulder) {
@@ -1105,8 +1105,8 @@ export class Downtown extends T.Group {
         batch.idx.push(j, j + 1, j + 2, j, j + 2, j + 3)
       }
       for (let j = 0; j < n; j++) {
-        const a = fitted ? seventhCuts[j] : j * step,
-          b = fitted ? seventhCuts[j + 1] : (j + 1) * step
+        const a = fitted ? fitted.cuts[j] : j * step,
+          b = fitted ? fitted.cuts[j + 1] : (j + 1) * step
         const main = !r.foot && mark
         const cx=x+u*(a+b)/2,cz=z+v*(a+b)/2
         if(r.name==='W RIVERSIDE DR'&&onCreekRoad(cx,cz))continue

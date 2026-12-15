@@ -1693,7 +1693,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 528581,,play,66.44,glass,#94a8ab,18,11 17 1 6 12 22,extrusion,mechanical units,W 17TH ST,procedural estimate
 528582,,play,5.75,masonry,#d3c49e,2,3 3 3 3,extrusion,flat,EVA DR,procedural estimate
 528613,,backdrop,8.54,masonry,#c3937c,2,2 3 2 3,extrusion,flat,,procedural estimate
-528638,,play,23.84,masonry,#d3c49e,7,3 1 4 1 3 1 1 5 1 1 3 1 5 1 3 6,extrusion,mechanical units,COLORADO ST,procedural estimate
+528638,O. Henry Hall,play,23.84,stone and wood,warm limestone,3,3 1 4 1 3 1 1 5 1 1 3 1 5 1 3 6,arcaded loggias,pyramid and chimney,COLORADO ST,USGS roof fit and dated exterior references
 528656,,play,2.79,masonry,#d3ccc1,1,2 1 2 1,extrusion,flat,E 4TH ST,procedural estimate
 528667,,play,9.15,masonry,#aaaba3,3,4 4 3 5 7 8,extrusion,mechanical units,LAVACA ST,procedural estimate
 528680,,play,8.05,masonry,#d3c49e,2,2 1 3 1 1 15 3 2 3 13 1 1,extrusion,mechanical units,THE CIRCLE,procedural estimate
@@ -1853,7 +1853,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 548904,Sixth and Guadalupe,play,266.7,glass,steel blue,71,11 32 49 49 7 1 10 1 20 17,podium and setbacks,screened plant,W 7TH ST,landmark approximation
 548905,,play,7.95,masonry,#c4b39e,2,2 3 2 3,extrusion,flat,E GIBSON ST,procedural estimate
 548918,,play,9.47,masonry,#aaaba3,3,5 1 1 5 1 7 8 21 3 6 6 1 4 13,extrusion,mechanical units,SAN JACINTO BLVD,procedural estimate
-548940,,play,53.66,glass,#4e6774,14,9 3 11 1 6 1 9 3 5 2 7 17 29 29 1 18 4 8 2 6 2,extrusion,mechanical units,E 6TH ST,procedural estimate
+548940,Driskill Hotel and annex,play,53.66,brick and carved stone,red and cream,13,9 3 11 1 6 1 9 3 5 2 7 17 29 29 1 18 4 8 2 6 2,arched bays and projecting balconies,gables and stepped annex,E 6TH ST,USGS roof fit and dated exterior references
 548947,,play,4.23,masonry,#c4b39e,1,1 6 1 6,extrusion,flat,E 15TH ST,procedural estimate
 548958,,backdrop,6.01,masonry,#9b8271,2,4 4 4 4,extrusion,mechanical units,SPENCE ST,procedural estimate
 549011,,play,10.19,masonry,#c3937c,3,3 2 1 1 1 2 1 1 3 6,extrusion,mechanical units,W 16TH ST,procedural estimate
@@ -2542,7 +2542,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 594670,,play,3.52,masonry,#aaaba3,1,1 2 1 2,extrusion,flat,COLORADO ST,procedural estimate
 594714,,play,3.13,masonry,#c3937c,1,1 1 1 1,extrusion,flat,S CONGRESS AVE,procedural estimate
 594740,,play,3.04,masonry,#aaaba3,1,1 2 1 2,extrusion,flat,SABINE ST,procedural estimate
-594752,,play,62.28,glass,#4e6774,16,16 17 7 4 9 20,extrusion,mechanical units,W 7TH ST,procedural estimate
+594752,617 Colorado hotel,play,62.28,metal and dark stone,silver and charcoal,17,16 17 7 4 9 20,paired bays with a recessed lounge,terrace and pool,W 7TH ST,"City height and architect photographs, post-flight construction"
 594761,,backdrop,2.53,masonry,#aaaba3,1,2 1 2 1,extrusion,flat,E RIVERSIDE DR,procedural estimate
 594830,,play,4.45,masonry,#d3c49e,1,1 1 1 1 1 1 1 1 1 2 6 4 3 1 2 1,extrusion,flat,SAN MARCOS ST,procedural estimate
 594858,,backdrop,2.85,masonry,#d3c49e,1,2 1 2 1,extrusion,flat,NICKERSON ST,procedural estimate
@@ -2939,7 +2939,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 633858,,play,18.78,masonry,#c3937c,5,10 6 10 6,extrusion,flat,W 7TH ST,procedural estimate
 633883,,play,4.13,masonry,#d3c49e,1,4 1 2 1 3 1,extrusion,flat,N IH 35 SVRD SB,procedural estimate
 633912,,backdrop,9.66,masonry,#aaaba3,3,2 3 1 2 1 2 1 2 4 2 1 2 1 1 3 2 2 2,extrusion,mechanical units,LAMBIE ST,procedural estimate
-633923,,play,18.02,masonry,#986358,5,4 16 4 16,extrusion,mechanical units,W 7TH ST,procedural estimate
+633923,Sampson Building,play,18.02,stone and wood,cream,3,4 16 4 16,four arched front bays,sloped rear,W 7TH ST,USGS roof fit and dated exterior references
 633980,,play,23.16,masonry,#9b8271,7,6 1 2 2 3 6 3 3 2 1 1 1 6 13,extrusion,mechanical units,E 24TH ST,procedural estimate
 633994,,play,8.1,masonry,#9b8271,2,1 1 1 2 2 1 3 4 6 1,extrusion,mechanical units,WEST AVE,procedural estimate
 634059,,play,9.47,masonry,#aaaba3,3,2 4 1 1 4 1 1 4 3 1,extrusion,flat,WEST AVE,procedural estimate

@@ -2,6 +2,14 @@
 
 This ledger distinguishes measured checks from pending review. A green CI run only covers executable gates.
 
+## Sixth to Seventh, 0.2.7
+
+- The street-level comparison showed exposed terrain at the Sixth and Brazos corner. Added a rounded return and landing at the two measured curb ends. Local texture coordinates keep the vertical curb face in the concrete material. A mesh test checks the material range, orientation and both end heights.
+- The old Driskill mass obstructed the arcade. The replacement keeps supports outside both walking lines and separates roof and ground collision. The near view showed blinds stretched across tall entry arches. The entries now have glazing bars, brass trim and door reveals.
+- The hotel on Seventh had no pedestrian opening on its south side once the road moved. The low canopy now overhangs the walk. Recheck the inferred wall line against a current side view. One additional signal approach now clears the pole placement tests.
+- A north lamp on Seventh intersected the building. Removed it. Check the Brazos sign by the restored tree from both sidewalk directions. Its post clears the trunk but foliage may obstruct the face.
+- Open review includes the exact canopy dimensions, the current Seventh annex entrance, the covered alley west of Congress and the newer hotel terrace. The 2017 comparison retains 45 perimeter misses on the Driskill.
+
 ## Eighth Street and Congress, 0.2.6
 
 * A second sidewalk view revealed overlapping atlas cells at 823. The address and takeaway lettering now occupy separate regions. A regression test checks the full set of rectangles and the space between them.

@@ -5,6 +5,14 @@ Public development starts with the verified South First build. The earlier commi
 
 The initial development snapshot passed 282 Node tests, eight local Chromium cases, lint, type checking, transfer and privacy checks. Accelerated command, keyboard and mouse, touch and gamepad runs held the city clear for 24 game hours. The device and current-city accuracy goals are still open.
 
+## Sixth to Seventh, version 0.2.7
+
+The [two blocks](docs/historic-streets.md) have six City records. Added three exterior studies, corrected the Sampson register and separated the low East Seventh projection from the wall beneath it. The [Driskill](docs/driskill.md) has two porticoes and a separate annex. [O. Henry Hall](docs/henry.md) has a raised arcade and pitched central roof. The 17-storey hotel next door postdates the flight.
+
+Fitted five street sections to pavement observations, extended the local grade mesh, restored ten tree sites, added three stands, updated signs and lanterns and paved the eastern service route. Independent inspection covered 792 pedestrian samples and 66 balcony rays. The new canopy test checks the opening and 241 more stations on the north walk. Current tenant finishes, lamp positions and the passage through One American Center remain uncertain.
+
+After merging 0.2.6, all 379 Node cases, route and stair checks, 12 browser tests and published game checks passed. Chromium and WebKit reopened offline with a save intact. Physical hardware frame rates remain open.
+
 ## Eighth Street, version 0.2.6
 
 The [Eighth Street comparison](docs/eighth.md) follows four groups from Colorado to Brazos. Five new exterior studies bring the number of surveyed mesh comparisons to 50. On the two joined Congress records, 90th-percentile roof differences fell from 9.85 to 3.06 m and 9.24 to 2.03 m. The 2017 flight is also the fitting source. The municipal address register corrected a one-frontage shift at 811. Omit unverified changes behind the front at 809.

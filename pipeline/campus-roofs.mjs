@@ -32,7 +32,7 @@ const fitted = process.argv.includes('--setbacks')
 const shops = process.argv.includes('--congress')
 const county = process.argv.includes('--county')
 for (const b of w.buildings.filter((b) =>
-  capitol ? b.landmark === 'capitol' : chapelSite ? b.id === catholicCenter : shops ? ['651841','484073','507047'].includes(b.id) : fitted ? (northExterior(b.id) && !['488208','615189','464701','733184'].includes(b.id)) || [offices,bakery,ninthWest].includes(b.id) || b.id==='568150'||b.id==='697547' || b.id==='633923' || b.id===stacks || houses.has(b.id) || b.landmark === 'capitol' || b.id === churchId || setbacks[b.id] : county ? b.id === '677681' : isHall(b.id) || b.landmark === 'ut'
+  capitol ? b.landmark === 'capitol' : chapelSite ? b.id === catholicCenter : shops ? ['651841','484073','507047'].includes(b.id) : fitted ? (northExterior(b.id) && !['488208','615189','464701','733184','594752'].includes(b.id)) || [offices,bakery,ninthWest].includes(b.id) || b.id==='568150'||b.id==='697547' || b.id==='633923' || b.id===stacks || houses.has(b.id) || b.landmark === 'capitol' || b.id === churchId || setbacks[b.id] : county ? b.id === '677681' : isHall(b.id) || b.landmark === 'ut'
 )) {
   const span = (k) => b.p.map((p) => p[k])
   const center = (k) => (Math.min(...span(k)) + Math.max(...span(k))) / 2

@@ -1,3 +1,5 @@
+import { driskillId, driskillPlates } from './driskillPlan'
+import { isHenry, henryPlates } from './henryPlan'
 import { perryBrooksId, perryBrooksPlates } from './perryBrooksPlan'
 import { isEighth, terraceColumns, eighthPlates } from './eighthPlan'
 import { brazosPlaceId, brazosPlacePlates } from './brazosPlacePlan'
@@ -14,6 +16,8 @@ import type { Building, Point } from './world'
 // Keep parcel joins shared by the city, the lighting pipeline and the
 // sight-line mesh. These roofs are absolute heights above the lake.
 export function northPlan(id: string) {
+  if (id === driskillId) return driskillPlates
+  if (isHenry(id)) return henryPlates
   if (isEighth(id)) return eighthPlates
   if (id === brazosPlaceId) return brazosPlacePlates
   if (id === perryBrooksId) return perryBrooksPlates

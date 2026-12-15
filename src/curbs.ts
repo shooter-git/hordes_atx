@@ -1,3 +1,4 @@
+import { brazosCorner, paving as fittedRoad } from './pavedEdges'
 import { westSeventh, seventhWalk } from './seventhStreet'
 import { apron, driveways } from './southCongress'
 import { cut } from './roadJoin'
@@ -47,6 +48,8 @@ concrete.onBeforeCompile = function (s, r) {
 
 export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number, z: number) => number) {
   if (westSeventh(r)) return seventhWalk(batch, ground)
+  const fit = fittedRoad(r)
+  if (fit && r.name === 'E 6TH ST') brazosCorner(batch, ground)
   const garden = boulevard(r)
   if (r.foot || r.bridge != null || (r.w < 8 && !garden) || /IH 35|RAMP|EXPY/.test(r.name ?? '')) return
   const w = r.w * 0.5
@@ -58,24 +61,29 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
     if (d < 0.1) continue
     const u = (X - x) / d,
       v = (Z - z) / d
-    const n = Math.ceil(d / 2.5)
+    const n = fit ? fit.cuts.length - 1 : Math.ceil(d / 2.5)
     const join = cut(r, i)
     for (const s of [-1, 1]) {
       function p(along: number, side: number, raise: number): V {
         // Continue the cut through the curb, then limit it across wide lawns.
         along += join(along, (w + Math.min(side, 0.35)) * s)
-        const a = x + along * u + v * (w + side) * s,
-          b = z + along * v - u * (w + side) * s
+        const lateral = fit ? fit.offset(along, (w + side) * s) : (w + side) * s
+        const a = x + along * u + v * lateral,
+          b = z + along * v - u * lateral
         return [a, ground(a, b) + raise, b]
       }
       const entries = driveways(r, i).filter((drive) => drive.side === s)
-      const cuts = entries.length ? Array.from({ length: n + 1 }, (_, k) => (d * k) / n) : []
+      const cuts = fit
+        ? fit.cuts
+        : entries.length
+          ? Array.from({ length: n + 1 }, (_, k) => (d * k) / n)
+          : []
       for (const { start, end } of entries) cuts.push(start - 0.85, start, end, end + 0.85)
       if (entries.length) cuts.sort((a, b) => a - b)
       for (let j = 0; j < (entries.length ? cuts.length - 1 : n); j++) {
         const a = cuts[j] ?? (d * j) / n,
           b = cuts[j + 1] ?? (d * (j + 1)) / n
-        if (b - a < 0.001) continue
+        if (b - a < 0.001 || (fit && (a < fit.first - 1e-5 || b > fit.last + 1e-5))) continue
         const drive = entries.find((e) => (a + b) * 0.5 >= e.start && (a + b) * 0.5 <= e.end)
         const clear = (along: number, side: number) => {
           const [cx, , cz] = p(along, side, 0)
@@ -132,12 +140,19 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
           }
         }
         const row = (along: number) => {
+          const mouth =
+            fit && ((r.name === 'E 6TH ST' && s === 1) || r.name === 'E 7TH ST')
+              ? Math.max(
+                  0,
+                  Math.min(1, (Math.abs(along - (r.name === 'E 6TH ST' ? 72.05 : 71.45)) - 2.4) / 0.93)
+                )
+              : 1
           const blend = entries.reduce(
             (k, e) => Math.min(k, Math.abs(along - e.start) / 0.85, Math.abs(along - e.end) / 0.85),
-            1
+            mouth
           )
           const add = (side: number, h: number, c: number) => {
-            const low = 0.092 - (0.024 * side) / 1.8
+            const low = fit ? 0.083 : 0.092 - (0.024 * side) / 1.8
             batch.vertex(...p(along, side, h > 0 ? low + (h - low) * blend : h), c, start + along, side)
           }
           add(0, -0.09, 0x48443c)
@@ -146,12 +161,24 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
           add(0.234, 0.178, 0xc8c1b5)
           add(0.264, 0.156, 0x827c71)
           add(0.94, 0.141, 0xb8b2a5)
-          add(0.94, -0.13, 0x746c5e)
+          if (fit) {
+            const reach =
+              r.name === 'BRAZOS ST' && s === 1 ? 5.4 : r.name === 'E 6TH ST' && s === 1 ? 6.6 : 3.5
+            add(reach * 0.6, 0.111, 0xbfb5a8)
+            add(reach, 0.089, 0xc5bfb3)
+            add(reach, -0.13, 0x746c5e)
+          } else add(0.94, -0.13, 0x746c5e)
         }
         const k = batch.pos.length / 3
         row(a)
         row(b)
-        for (let t = k; t < k + 6; t++) batch.idx.push(t, t + 1, t + 7, t + 7, t + 1, t + 8)
+        const width = fit ? 9 : 7
+        for (let t = k; t < k + width - 1; t++) {
+          const end = t + width
+          if ((fit || r.name === 'CONGRESS AVE') && s > 0)
+            batch.idx.push(t, end, t + 1, end, end + 1, t + 1)
+          else batch.idx.push(t, t + 1, end, end, t + 1, end + 1)
+        }
       }
     }
     start += d
