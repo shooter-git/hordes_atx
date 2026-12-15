@@ -1,4 +1,5 @@
 import { avenue, eighthTree } from './avenuePlan'
+import { westSeventh, seventhOffset } from './seventhStreet'
 import { inLane } from './clearance'
 import type { Batch, V } from './mesh'
 import type { Road, Point, World } from './world'
@@ -31,7 +32,7 @@ export function northStreets(w: World, source: World) {
   const affected: Road[] = []
   const roads = w.roads.map((r) => {
     const n = crossStreet(r)
-    // Seventh and Eighth change paint only. Keep their City walks and trees intact.
+    // Seventh has a display taper. Keep the City keys, walks and trees intact.
     if (n < 9 && !r.p.some((p) => p !== display(p))) return r
     const copy = {
       ...r,
@@ -122,7 +123,9 @@ export function crossPaint(
   const length = Math.hypot(a - x, b - z),
     u = (a - x) / length,
     v = (b - z) / length
+  const fitted = westSeventh(r)
   function point(s: number, d: number): V {
+    if (fitted) d = seventhOffset(s, d)
     const px = x + u * s + v * d,
       pz = z + v * s - u * d
     return [px, ground(px, pz) + 0.111, pz]

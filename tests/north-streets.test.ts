@@ -1,3 +1,4 @@
+import { seventhOffset, westSeventh } from '../src/seventhStreet'
 import { DoubleSide, Mesh, MeshBasicMaterial, Vector3, Raycaster } from 'three'
 import { congressWalk, cornerBase } from '../src/congressWalk'
 import { serviceLanes } from '../src/serviceLanes'
@@ -199,8 +200,8 @@ test('Seventh and Eighth preserve their City widths and paint one-way lanes up t
       // avenueFrame's lateral axis is opposite the cross-street paint axis.
       const [s, d] = local(x, z)
       const forward = dir * (s - (dir > 0 ? to - 9 : from + 9))
-      const across = -dir * d
-      assert.ok(s >= from - 0.001 && s <= to + 0.001 && Math.abs(d) < road.w / 2)
+      const across = dir * (-d - (westSeventh(road) ? seventhOffset(s, 0) : 0))
+      assert.ok(s >= from - 0.001 && s <= to + 0.001 && Math.abs(across) < road.w / 2)
       assert.ok(Math.abs(y - city.ground(x, z) - 0.111) < 0.001)
       if (Math.abs(forward) > 3) lines.add(Math.round(across / span + lanes / 2))
       if (Math.abs(forward - 1.95) < 0.001) through++
@@ -244,7 +245,7 @@ test('Service paving covers the four alleys and the passage at 816 without cross
   }
   for (const [start, end, u1, u2] of [
     [465, 559, -103.1, -104.8],
-    [578, 667, -105.5, -106.4],
+    [578, 664, -105.5, -106.4],
     [468, 559, 35.4, 34.5],
     [578, 668, 34.3, 35.5],
   ]) {

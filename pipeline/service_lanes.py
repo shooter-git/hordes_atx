@@ -55,6 +55,10 @@ def lower_alleys():
             continue
         width = 15 if "9TH" in r["name"] else r["w"]
         crossings.append(sh.LineString(r["p"]).buffer(width/2 - .2, cap_style="flat"))
+    # The fitted north curb at the west alley is 3.6 m north of the
+    # nominal strip. Carry the slab 20 cm below it across the entry.
+    crossings.append(sh.Polygon([(c*u-s*v, s*u+c*v) for u,v in
+                      [(-110,665.37), (-102,665.43), (-102,676), (-110,676)]]))
     apron = sh.union_all(crossings)
     mask = apron.union(walls)
     slabs = {}

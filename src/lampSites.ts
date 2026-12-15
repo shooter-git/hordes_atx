@@ -1,3 +1,4 @@
+import { westSeventh, seventhOffset } from './seventhStreet'
 import { riverFor, riverAt } from './riverPlan'
 import { riverLamps } from './riverSites'
 import { onCreekRoad } from './creekSpans'
@@ -54,6 +55,18 @@ export function lampSites(
         const X = p.x + p.dz * b - x,
           Z = p.z - p.dx * b - z
         place(u * X + v * Z, v * X - u * Z + side * reach, side, reach)
+      }
+    }
+    return
+  }
+  // Use fitted curb offsets for both render and light pool. Move the pole
+  // at the transit stop eight metres east to clear both canopies.
+  if (westSeventh(road)) {
+    for (const stop of [12, 44, 76, 108]) {
+      for (const side of [-1, 1]) {
+        const a = stop === 108 && side === 1 ? 100 : stop
+        const b = seventhOffset(a, side * (half + 0.58))
+        if (!inLane(world, x + u * a + v * b, z + v * a - u * b, road)) place(a, b, side, 2)
       }
     }
     return

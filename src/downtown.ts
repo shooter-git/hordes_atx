@@ -1,3 +1,4 @@
+import { seventhCuts, seventhOffset, westSeventh } from './seventhStreet'
 import { northRoof, westGreenhouse } from './westYardPlan'
 import { fixture,placeFurniture,type Fixture } from './furniture'
 import { serviceLanes } from './serviceLanes'
@@ -1032,7 +1033,8 @@ export class Downtown extends T.Group {
         v = (Z - z) / len,
         bank = r.foot && r.bridge===undefined && (byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
         landing = !water && r.foot && r.bridge === undefined && crossesLanding(x,z,u,v,len),
-        n = Math.ceil(len / (landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
+        fitted = westSeventh(r),
+        n = fitted ? seventhCuts.length - 1 : Math.ceil(len / (landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
         step = len / n,
         angle = Math.atan2(u, v)
       const pt = (a: number, b: number, offset = 0): V => {
@@ -1092,7 +1094,7 @@ export class Downtown extends T.Group {
           [b, right],
           [b, left],
         ]) {
-          const p = pt(along + join(along, side), side, height)
+          const p = pt(along + join(along, side), fitted ? seventhOffset(along, side) : side, height)
           if (water) batch.vertex(...p, color, along, Math.abs(side) / w)
           else if (r.foot) batch.vertex(...p, color, along, side, byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
           else if (traffic && batch === paving && left >= -shoulder && right <= shoulder) {
@@ -1103,8 +1105,8 @@ export class Downtown extends T.Group {
         batch.idx.push(j, j + 1, j + 2, j, j + 2, j + 3)
       }
       for (let j = 0; j < n; j++) {
-        const a = j * step,
-          b = (j + 1) * step
+        const a = fitted ? seventhCuts[j] : j * step,
+          b = fitted ? seventhCuts[j + 1] : (j + 1) * step
         const main = !r.foot && mark
         const cx=x+u*(a+b)/2,cz=z+v*(a+b)/2
         if(r.name==='W RIVERSIDE DR'&&onCreekRoad(cx,cz))continue
@@ -1116,15 +1118,20 @@ export class Downtown extends T.Group {
           if (!lowerTrail(mx, mz) && inLane(this.world, mx, mz, r)) continue
         }
         const strips = main ? Math.ceil(w / 4.5) : landing ? Math.ceil(w / 0.4) : 1
+        // The fitted walk shares the asphalt's stations. Seat the asphalt
+        // just inside its raised face to close the seam at sharp tapers.
+        const lo = fitted && j ? a : a - 0.025
+        const hi = fitted && j < n - 1 ? b : b + 0.025
         if (section) {
-          for (const [left, right] of [[-w, -shoulder], [shoulder, w]])
-            strip(paving, a - 0.025, b + 0.025, left, right, 0xededef)
+          const edge = fitted ? w + 0.035 : w
+          for (const [left, right] of [[-edge, -shoulder], [shoulder, edge]])
+            strip(paving, lo, hi, left, right, 0xededef)
         }
         for (let m = -strips; m < strips; m++)
           strip(
             main ? paving : extra,
-            a - 0.025,
-            b + 0.025,
+            lo,
+            hi,
             (m * shoulder) / strips,
             ((m + 1) * shoulder) / strips,
             water ? 0x517477 : main ? 0xededef : 0xb2aa97
