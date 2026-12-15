@@ -2,6 +2,13 @@
 
 This ledger distinguishes measured checks from pending review. A green CI run only covers executable gates.
 
+## Third to Fourth, 0.2.10
+
+- Fixed the missing northeast signal at Third and Congress. The route node sits near the bike refuge. Using half a nominal street width placed the crossing in traffic. The crossing now starts beyond the surveyed north curb. The junction suite checks all 675 candidate approaches and the new local test checks the crossing and pole clearances.
+- Restored 16 suppressed trees and four sign posts. The west alley and Colorado garage drives stay clear. The trailer stops movement and legacy saves resume outside its footprint. Check recent imagery for signs displaced by roadwork and for the current trailer position, canopy spread, street seating, tree condition and lamp types.
+- Extended the Koppel cornice to cover 32 missed roof cells while leaving the street wall recessed. The maximum residual at Colorado Tower is still 120.72 m. Check abrupt edges and lower surfaces individually. Floor counts and upper screening remain approximate.
+- A network change interrupted a lighting request during an earlier public test. The texture now retries twice without replacing its material or navigating the page. Recheck on real phones switching networks.
+
 ## Fourth to Fifth, 0.2.9
 
 - The original Frost roof was unsupported and the alley was closed. The new east terrace, covered lane, arcade and old saves have independent movement and surface checks. Lighting, soffit beams and drains break up the initial plain passage.

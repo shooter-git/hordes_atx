@@ -31,10 +31,10 @@ function model(id: string, near: boolean) {
   }
   return { g, light, walls, b }
 }
-test('twenty-one surveyed lots preserve the plant entrance and the survey peaks at both distances', () => {
+test('twenty surveyed lots preserve the plant entrance and the survey peaks at both distances', () => {
   const ids = Object.keys(setbacks)
-  assert.equal(ids.length, 21)
-  assert.equal(Object.values(setbacks).flat().length, 146)
+  assert.equal(ids.length, 20)
+  assert.equal(Object.values(setbacks).flat().length, 138)
   assert.deepEqual(
     city.access.filter((a) => ids.includes(a.id) || a.id === convention).map((a) => a.id),
     [plant]
@@ -55,9 +55,9 @@ test('twenty-one surveyed lots preserve the plant entrance and the survey peaks 
       }
     }
 })
-test('the Congress skylight, curved west roof and Fairmont spire keep distinct profiles', () => {
+test('the curved west roof and Fairmont spire keep distinct profiles', () => {
   for (const near of [false, true])
-    for (const id of ['570352', '734506', '718540']) {
+    for (const id of ['734506', '718540']) {
       const { g, light } = model(id, near)
       const meshes = [g, light].filter((b) => b.idx.length).map((m) => m.mesh())
       const ray = new Raycaster(new Vector3(), new Vector3(0, -1, 0))
@@ -77,9 +77,7 @@ test('the Congress skylight, curved west roof and Fairmont spire keep distinct p
         )
       for (const t of [0.1, 0.25, 0.5, 0.75, 0.9]) {
         const expected =
-          id === '570352'
-            ? 107.9 - 11.2 * Math.abs(0.5 - t)
-            : 105.82 + Math.sqrt(15.97 ** 2 - ((t - 0.5) * 25.9) ** 2)
+          105.82 + Math.sqrt(15.97 ** 2 - ((t - 0.5) * 25.9) ** 2)
         assert.ok(Math.abs(level(t) - expected) < 0.12, id + ' at ' + t)
       }
     }

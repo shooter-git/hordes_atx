@@ -1,4 +1,4 @@
-import { avenue, eighthTree, fourthTree } from './avenuePlan'
+import { avenue, eighthTree, fourthTree, thirdTree } from './avenuePlan'
 import { paving as fittedRoad } from './pavedEdges'
 import { inLane } from './clearance'
 import type { Batch, V } from './mesh'
@@ -8,6 +8,10 @@ import type { Road, Point, World } from './world'
 // On the north side of W Sixth the inventory falls within the old roadway.
 // Keep the spacing and seat the trunks in the nearest strip of pavement.
 const restored: [Point, Point?][] = [
+  [[-484.8, 992.3]],
+  [[-483.1, 985.7]],
+  [[-480.7, 979.3]],
+  [[-474.8, 961]],
   // Leave tree 4943 and 5000 out of the two active garage drives.
   [[-331.2, 889.7]],
   [[-324.8, 867.7]],
@@ -41,6 +45,12 @@ const display = (p: Point) => junctions.find(([from]) => same(p, from))?.[1] ?? 
 export function crossStreet(r: Road) {
   if (r.p.length !== 2 || r.bridge != null || r.foot) return 0
   const start = surveyNode(r.p[0])
+  if (same(start, [-372.8, 1049.2]) && /^[WE] 3RD ST$/.test(r.name ?? '')) return 13
+  if (
+    (same(start, [-496.8, 1009.1]) && r.name === 'COLORADO ST') ||
+    (same(start, [-241.8, 1089.5]) && r.name === 'BRAZOS ST')
+  )
+    return 3
   if (same(start, [-337.1, 941.7]) && /^[WE] 4TH ST$/.test(r.name ?? '')) return 12
   if (
     (same(start, [-463.6, 901.8]) && r.name === 'COLORADO ST') ||
@@ -69,7 +79,7 @@ export function northStreets(w: World, source: World) {
   const roads = w.roads.map((r) => {
     const n = crossStreet(r)
     // Seventh has a display taper. Keep the City keys, walks and trees intact.
-    if ((n < 9 || n === 12) && !r.p.some((p) => p !== display(p))) return r
+    if ((n < 9 || n >= 12) && !r.p.some((p) => p !== display(p))) return r
     const copy = {
       ...r,
       p: r.p.map(display),
@@ -83,9 +93,10 @@ export function northStreets(w: World, source: World) {
   if (w.trees && source.trees) {
     const trees = w.trees.filter((p) => !inLane(changed, ...p))
     const kept = new Set(trees)
-    // Restore three rejected stations. Apply offsets before sign, lamp and
+    // Restore rejected stations seated in sidewalk openings. Apply offsets before sign, lamp and
     // furniture clearance so they all see the same tree positions.
-    for (const p of source.trees) if (!kept.has(p) && (eighthTree(p) || fourthTree(p))) trees.push(p)
+    for (const p of source.trees)
+      if (!kept.has(p) && (eighthTree(p) || fourthTree(p) || thirdTree(p))) trees.push(p)
     for (const p of source.trees) {
       if (kept.has(p) || p[0] < -190 || p[0] > -100 || p[1] < 215 || p[1] > 420) continue
       const u = p[0] * Math.cos(0.306) + p[1] * Math.sin(0.306)
@@ -103,7 +114,7 @@ export function northStreets(w: World, source: World) {
       const point = moved ?? sourcePoint
       if (!inLane(result, ...point)) trees.push(point)
     }
-    result.trees = trees.map((p) => eighthTree(p) ?? fourthTree(p) ?? p)
+    result.trees = trees.map((p) => eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? p)
   }
   // Only trim walks against the changed sections. Shorten perpendicular
   // curb returns up to the first point that clears both road edges.
@@ -146,6 +157,7 @@ export function direction(r: Road) {
 // Pitch between traffic lanes. The space outside the edge stripes remains
 // unmarked, and the asphalt wear follows the same offsets as the paint.
 export function crossSection(n: number, road: Road) {
+  if (n === 13) return { lanes: 2, span: 2.95 }
   if (n === 12) return { lanes: 3, span: 3 }
   if (n === 3) return { lanes: 2, span: 3.2 }
   if (n === 4) return { lanes: 3, span: 3.2 }
@@ -204,6 +216,13 @@ export function crossPaint(
   for (let j = 0; j < steps; j++) {
     const start = first + j * step,
       end = start + step
+    if (n === 13) {
+      for (const side of [-1, 1]) {
+        mark(start, side * 0.11, end, side * 0.11, 0.11, 0xd5a345)
+        mark(start, side * span, end, side * span)
+      }
+      continue
+    }
     if (n === 12) {
       const shift = (s: number) => 1.5 * fourthPocket(r, s)
       for (const d of [-0.11, 0.11]) mark(start, d - shift(start), end, d - shift(end), 0.105, 0xd5a345)

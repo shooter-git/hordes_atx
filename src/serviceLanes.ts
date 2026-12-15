@@ -29,7 +29,13 @@ export function serviceLanes(
     }
     for (const i of data.i) g.idx.push(first + i)
   }
+  if (id === '548286') return slab(lanes.lobbyCorner, true)
   if (id === '554736') return slab(lanes.coloradoJoint, true)
+  if (id === '570352') return slab(lanes.eastThird, true)
+  if (id === '624367') {
+    slab(lanes.westThird, true)
+    return slab(lanes.thirdLot, false)
+  }
   if (id === '593735') return slab(lanes.eastFourth, true)
   if (id === '610792') {
     slab(lanes.westFourth, true)

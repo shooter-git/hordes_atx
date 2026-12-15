@@ -5,6 +5,14 @@ Public development starts with the verified South First build. The earlier commi
 
 The initial development snapshot passed 282 Node tests, eight local Chromium cases, lint, type checking, transfer and privacy checks. Accelerated command, keyboard and mouse, touch and gamepad runs held the city clear for 24 game hours. The device and current-city accuracy goals are still open.
 
+## Third to Fourth, version 0.2.10
+
+The [east block](docs/third-east.md) now separates the glazed entrance at 301 Congress, the garage, clock corner and three other historic fronts. The [west block](docs/third-west.md) includes the Koppel corner, Smith building, warehouse and Colorado Tower with its curved lobby. All 47,132 observed roof cells paired. Median absolute differences by record range from 0.110 to 0.190 m. The 2017 flight does not verify current construction.
+
+The [street study](docs/third-streets.md) covers five segments, four pairs of cycle refuge islands, thirteen driveway and crossing strips, the two alleys, 58 trees, 24 sign posts, 30 road lamps, eight signal poles, two benches and six bicycle stands. Of 129 grade probes, 128 paired with survey ground points. The maximum absolute difference was 0.140 m. The cafe trailer now has collision and an open aisle for recovery. Temporary works on the east side of Congress represent an estimated phase. The [camera set](bench/third.mjs) includes 36 views for day and night at both quality levels.
+
+After merge, 0.2.9 passed 427 Node tests, both route probes, all 12 browser cases and GitHub CI. Public desktop and phone movement, map, rotation, save and resume passed, as did offline relaunch on Chromium and WebKit. One lighting request failed on a network change and passed on repeat. The new retry path preserves the menu and has a single-navigation check. Concurrent software rendering measured 14.78 fps Low and 15.63 fps Medium in 0.2.9. Physical hardware testing remains open.
+
 ## Fourth to Fifth, version 0.2.9
 
 Separated [Frost and the older Fifth Street buildings](docs/fourth-east.md) and the [west shops and Colorado towers](docs/fourth-west.md). The through lane, three-bay arcade and terrace now use the same surveyed geometry for the exterior, visibility and gameplay. The previous roof center hung over the garage. Old saves preserve jump phase and move to the supported terrace. Ten legacy walker and driver examples that intersected a shifted wall now recover. Three unaffected saves in the arcade and under the deck retain their position.

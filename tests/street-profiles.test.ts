@@ -1,5 +1,5 @@
 import { isRiverside, driveways, apron, isDrive } from '../src/southCongress'
-import {fourthTree} from '../src/avenuePlan'
+import {fourthTree,thirdTree} from '../src/avenuePlan'
 import { streetTrees } from '../src/trees'
 import { lampSites } from '../src/lampSites'
 import { readFileSync } from 'node:fs'
@@ -30,13 +30,13 @@ test('three East Sixth display widths change without moving the street centerlin
   }
 })
 
-test('recovered Fourth through Sixth trees and continuous south walks clear the revised carriageways', () => {
+test('recovered Third through Sixth trees and continuous south walks clear the revised carriageways', () => {
   const prior = new Set(display.trees)
   const trees = revised.trees!.filter((t) => !prior.has(t) && t[1]>800 && t[1]<1000)
-  assert.equal(trees.length, 32)
+  assert.equal(trees.length, 51)
   for (const p of trees) {
     assert.ok(source.trees!.includes(p) || source.trees!.some(q=>{
-      const moved=fourthTree(q)
+      const moved=fourthTree(q)??thirdTree(q)
       return moved && moved[0]===p[0]&&moved[1]===p[1]
     }))
     assert.ok(!inLane(revised, ...p))

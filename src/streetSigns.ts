@@ -186,7 +186,21 @@ export function signFinish() {
 // to another corner or copy inventory metadata into the game.
 // Some sign coordinates predate the curb survey. Move them onto the
 // adjacent lip on the same side, keeping the recorded panels and bearings.
-function fourthPost(x: number, z: number) {
+function fittedPost(x: number, z: number) {
+  if (x === -216.8 && z === 1036.2) return avenue(105.42, 1051.2)
+  if (x === -404.4 && z === 932.3) return avenue(-103.1, 1010.82)
+  if (x === -487.2 && z === 995.6) return avenue(-163.83, 1096.12)
+  if (x === -475.6 && z === 957.7) return avenue(-164, 1056.48)
+  if (x === -469.8 && z === 939.7) return avenue(-164.16, 1036.06)
+  if (x === -466.4 && z === 929.2) return avenue(-164.13, 1026.54)
+  if (x === -454 && z === 913.5) return avenue(-157.72, 1008.3)
+  if (x === -412.2 && z === 927.5) return avenue(-113.65, 1009.82)
+  if (x === -387.2 && z === 1032.9) return avenue(-58.06, 1100.82)
+  if (x === -359.8 && z === 966.9) return avenue(-51.4, 1030.57)
+  if (x === -331.5 && z === 972.2) return avenue(-21.94, 1026.65)
+  if (x === -254.8 && z === 1076.6) return avenue(81.36, 1102.04)
+  if (x === -227.4 && z === 1015.9) return avenue(88.67, 1036.81)
+
   if (x === -188.5 && z === 894.6) return avenue(89.72, 908.97)
   if (x === -239.2 && z === 875.7) return avenue(36.96, 907.08)
   if (x === -432.9 && z === 826) return avenue(-163.16, 918.04)
@@ -217,7 +231,7 @@ export function signsFor(w: World, city: City, occupied: Point[] = []) {
   for (const site of register.points) {
     // The inventory point falls in driveway 556042. Seat the post on
     // the east return of the same curb, preserving its type and bearing.
-    const moved = fourthPost(site[0], site[1])
+    const moved = fittedPost(site[0], site[1])
     const row = moved
       ? [...moved, ...site.slice(2)]
       : site[0] === -226.5 && site[1] === 761.6

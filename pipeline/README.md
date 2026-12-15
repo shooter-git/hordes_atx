@@ -187,3 +187,7 @@ Follow the regeneration order above. The two blocks share four hand-authored pla
 ## Fourth to Fifth
 
 Use the regeneration order above. The [street study](../docs/fourth-streets.md) identifies the five new road sections and [surface comparison](../docs/flight.csv). Split the single combined Frost record with the same plates in the city and lighting passes. The two post-flight Colorado towers are excluded from the historical comparison. The bicycle station is a dated observation. Recheck the operator feed before revising dock count or alignment. Run `ATX_BUILD_DIR=dist node bench/fourth.mjs` after a production build for both day and night on Low and Medium.
+
+## Third to Fourth
+
+Regenerate the section table with `python3 pipeline/setbacks.py` before running the roof comparison. Record 570352 now uses dedicated geometry. Follow the Sixth Street regeneration order above for the [street grades, service alleys, furniture, inventory and lighting](../docs/third-streets.md). The [pavement strips](../src/data/thirdPaving.json) are simplified in the avenue frame from the listed City features. The street construction phase is an estimate. Recheck the bulletin before changing it. Run `ATX_BUILD_DIR=dist node bench/third.mjs` after building to capture the 36 fixed viewpoints.
