@@ -37,6 +37,7 @@ function driver(mode, input, player) {
     const amount = Math.min(1, Math.abs(value) / 0.041)
     return Math.sign(value) * (cfg.deadzone + (1 - cfg.deadzone) * amount)
   }
+  let x = 0, y = 0
   let forward = 0,
     fire = false,
     sprint = false,
@@ -91,8 +92,8 @@ function driver(mode, input, player) {
       if (trigger !== fire) button(controls.querySelector('.fire'), 4, trigger)
       if (dx || dy)
         pointer(controls, 'pointermove', 1, {
-          movementX: Math.round(dx / 0.005),
-          movementY: Math.round(dy / 0.005),
+          clientX: (x += Math.round(dx / 0.005)),
+          clientY: (y += Math.round(dy / 0.005)),
         })
     } else {
       pad.axes = [0, -next, axis(dx), axis(dy)]

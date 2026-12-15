@@ -385,7 +385,14 @@ export function hud(
   $('cross').hidden = !!p.vehicle || zoomed
   $('markers').hidden = $('prompt').hidden = $('notice').hidden = zoomed
   if (input.touch) {
-    const button = $('touch').querySelector('.aim')
+    const panel = $('touch')
+    const driving = !!p.vehicle
+    if (panel.dataset.driving !== String(driving)) {
+      panel.dataset.driving = String(driving)
+      panel.querySelector('.jump')!.textContent = driving ? 'Brake' : 'Jump'
+      panel.querySelector('.use')!.textContent = driving ? 'Exit' : 'Use'
+    }
+    const button = panel.querySelector('.aim')
     if (button?.getAttribute('aria-pressed') !== String(p.aim))
       button?.setAttribute('aria-pressed', String(p.aim))
   }
@@ -486,7 +493,7 @@ export function hud(
       const a = Math.atan2(target.x - p.x, p.z - target.z) - p.yaw
       const x = 50 + Math.min(42, Math.max(-42, Math.atan2(Math.sin(a), Math.cos(a)) * 56))
       markers +=
-        '<span class="pin" style="left:' + x + '%;top:22%">◆ ' + Math.round(dist(target, p)) + ' m</span>'
+        '<span class="pin destination" style="--position:' + x + '%">◆ ' + Math.round(dist(target, p)) + ' m</span>'
     }
   }
   html('markers', markers)

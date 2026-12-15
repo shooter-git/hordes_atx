@@ -1,6 +1,6 @@
 # Hordes ATX
 
-The playable build lives in a single local repository. New runs begin at 10 AM and advance at 2× real time. Settings retain both slower and faster clocks. No online service or advertising is included. All development and review artifacts remain local.
+The playable build is published from the public repository on GitHub Pages. New runs begin at 10 AM and advance at 2× real time. Settings retain both slower and faster clocks. Gameplay runs on the device. Raw research and local review captures stay outside the public repository.
 
 | Stage | Implemented scope | Release gate |
 | --- | --- | --- |
