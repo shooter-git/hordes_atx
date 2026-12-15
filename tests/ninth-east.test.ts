@@ -54,6 +54,20 @@ test('Ninth and Congress keeps a folded tower, pitched crown, and two balcony cl
       return ray.intersectObject(mesh)[0].distance
     }
     assert.ok(front(373.55) > front(366.1) + 1.29)
+    // From within the Ninth Street balcony, a ray looking north must hit
+    // the party wall before reaching the previous storefront's interior.
+    const [dx, dz] = avenue(0, -1)
+    ray.ray.direction.set(dx, 0, dz)
+    for (const u of [-17.96, -16.21, -14.71]) {
+      const [x, z] = avenue(u, 434.5)
+      for (const y of [23.94, 25, 28.42, 32.1]) {
+        ray.ray.origin.set(x, y, z)
+        const d = ray.intersectObject(mesh)[0]?.distance
+        assert.ok(Math.abs(d - 1.66) < 0.025)
+      }
+    }
+    assert.ok(g.uv.some((v, i) => i % 2 === 0 && v === 1000))
+    assert.ok(g.uv.some((v, i) => i % 2 === 0 && v === 3000))
     mesh.geometry.dispose()
   }
 })
