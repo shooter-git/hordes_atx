@@ -2,6 +2,12 @@
 
 This ledger distinguishes measured checks from pending review. A green CI run only covers executable gates.
 
+## Phone display review, 0.2.2
+
+- Both the installed title and street lost the bottom 59 CSS pixels in a simulated short fixed layout. Run `node bench/viewport.mjs` after building. Repeat with `ATX_ENGINE=webkit` using Playwright WebKit. This checks painted pixels, crosshair alignment, control hit areas, rotation and ordinary tabs. Physical iPhone confirmation remains open.
+- A stationary shadow refresh could run while the street was hidden. Force a visible draw for solar changes and the first outdoor frame after indoor reconfiguration. Check the cached street between 59.9 and 60.01 game seconds.
+- Visual review remains open. At the Congress start, sparse street furniture, repeated facades, vehicle surfaces and distant character silhouettes still need improvement. Measure moving frame times on actual hardware after the resolution increase.
+
 ## Reproduced and fixed
 
 | Observation | Recheck |

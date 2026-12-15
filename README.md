@@ -46,6 +46,10 @@ Remap keys under **Controls**. Adjust sensitivity, gamepad deadzone, sound and g
 
 Launch the new icon while online. Wait for **Offline ready** on the main menu before disconnecting. For browser play, use a WebGL 2 browser with hardware acceleration enabled.
 
+**Get an update.** Open the game online and leave it on the menu while the update downloads. Close the game and any other tabs running it, then reopen it. Check the version in the corner. Keep your Home Screen icon and saved data in place.
+
+**Prefer a sharper view?** In **Settings**, choose **Resolution → Fixed**. If movement feels less smooth, switch back to **Adaptive**.
+
 **Save before you leave.** Choose **Pause → Save game**, then **Continue** on your next visit. There’s one local save slot. Saving replaces it. Use the same browser or installed app each time. Clearing site storage deletes your progress.
 
 **Connection dropped during launch?** The game tries once more when you’re online. If you see **Try again**, tap it after reconnecting. Your saved game stays in place.
