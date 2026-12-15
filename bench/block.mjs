@@ -77,7 +77,18 @@ export function blockCameras() {
   aim('stop-506', [-53, 249], [-62, 254], -6)
   aim('colorado', [-128, 464], [-131, 439], 20, 698845)
   aim('east-return', [90, 351], [69, 326], 12, 626468)
-  return shots
+  aim('lavaca-lawn', [-169, 290], [-218, 294], 8, 465443)
+  aim('lavaca-row', [-279, 282], [-258, 269], 9, 466471)
+  const local = (x, z) => [c * x + s * z, c * z - s * x]
+  for (const [name, x, z, angle, tilt] of [
+    ['downtown-bench', -335.02, 470.86, -0.6951, -11],
+    ['capitol-seating', -49.55, 73.4, -0.5236, -10],
+    ['campus-light', -181.6, -861, Math.PI, 3],
+    ['bike-stand', -735.21, 715.86, -1.2638, -13],
+    ['wood-bench', -759.13, 757.21, -1.8151, -13],
+  ])
+    aim(name, local(x, z), local(x + 6 * Math.sin(angle), z - 6 * Math.cos(angle)), tilt)
+  return [...shots.slice(18), ...shots.slice(0, 18)]
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)

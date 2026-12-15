@@ -1,3 +1,4 @@
+import { northRoof, westGreenhouse } from './westYardPlan'
 import { northPlan,northVolumes } from './northPlan'
 import {avenueGrade} from './avenueGrade'
 import {ninthPlates,ninthWest} from './ninthPlan'
@@ -105,6 +106,7 @@ export class City {
   // The raised fountain wall blocks walkers and vehicles. It is not an
   // occupiable building and is excluded from the source building register.
   const obstacles=this.hasBasin?[...world.buildings,...fountainWalls,...chains,...arcade]:[...world.buildings]
+  if(world.buildings.some(b=>b.id===northRoof))obstacles.push(westGreenhouse)
   if(this.hasCivic)obstacles.push(...civicObstacles)
   if(this.hasLibrary)obstacles.push(lightWell,...piers)
   if(this.campusCourt)obstacles.push(shelter,...porches)
@@ -176,7 +178,7 @@ export class City {
   return this.world.roads.find(r=>r.bridge===height&&replacedSpan(r)&&
    r.p.some((p,i)=>i>0&&edgeDist(x,z,r.p[i-1],p)<=r.w/2))
  }
- private bridge(x:number,z:number,level?:number){
+ bridge(x:number,z:number,level?:number){
   // A pedestrian can be under a road. Select the nearest deck in height
   // for a moving actor. Initial road placements keep their road priority.
   if(this.river&&byRiver(x,z)){

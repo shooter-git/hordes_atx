@@ -1,5 +1,14 @@
+import { northRoof, westGreenhouse } from './westYardPlan'
+import { fixture,placeFurniture,type Fixture } from './furniture'
+import { serviceLanes } from './serviceLanes'
+import {northExterior} from './northExterior'
+import {northLamp} from './northLamp'
+import { avenueGrade } from './avenueGrade'
+import { crossPaint, crossStreet,direction } from './northStreets'
+import { bakeryPlaza } from './bakeryPlaza'
+import { roadside,signsFor,signFinish } from './streetSigns'
 import { congressWalls } from './congressWalls'
-import { congressWalk } from './congressWalk'
+import { congressWalk,cornerBase } from './congressWalk'
 import { ninthExterior, ninthWest } from './ninthWest'
 import { offices, bakery } from './tenthPlan'
 import { tenthExterior } from './tenth'
@@ -240,6 +249,8 @@ type Cell = {
   buildings: Building[]
   roads: Road[]
   walks: Road[]
+  fixtures: Fixture[]
+  signs: number[][]
   trees: (Point | [number, number, number, number, number])[]
   planted: Point[]
   group?: T.Group
@@ -457,7 +468,7 @@ export class Downtown extends T.Group {
     const w = (this.world = riverDisplay(firstDisplay(profileStreets(clearRoads(sim.world), sim.world))))
     this.rooms = sim.access
     this.ground = (x, z) =>
-      byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : lowerGrade(x,z,grid(w, x, z))
+      byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z)))
     const cell = ([x, z]: Point) => {
       const a = Math.floor(x / size),
         b = Math.floor(z / size),
@@ -471,6 +482,8 @@ export class Downtown extends T.Group {
           buildings: [],
           roads: [],
           walks: [],
+          fixtures: [],
+          signs: [],
           trees: [],
           planted: [],
           high: false,
@@ -500,6 +513,11 @@ export class Downtown extends T.Group {
         this.add(this.clock, this.works)
       }
       rowFor.set(b, (i + 0.5) / w.buildings.length)
+      // Use a neighboring reflection probe without changing the public outline order.
+      if(b.id===northRoof){
+        rowFor.set(westGreenhouse,rowFor.get(b)!)
+        cell(westGreenhouse.p[0]).buildings.push(westGreenhouse)
+      }
       if (b.p.length > 2) cell(b.p[0]).buildings.push(b)
     })
     for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !replacedSpan(r)) cell(r.p[Math.floor(r.p.length / 2)]).roads.push(r)
@@ -520,7 +538,10 @@ export class Downtown extends T.Group {
     }
     for (const t of campusTrees) cell(t).trees.push(t)
     const planted = streetTrees(w, sim)
-    registerPedestrians(w, planted)
+    const occupied = planted.slice()
+    registerPedestrians(w, planted,occupied)
+    for(const row of signsFor(w,sim,occupied))cell([row[0],row[1]]).signs.push(row)
+    placeFurniture(w,cell)
     for (const p of planted) {
       const c = cell(p)
       if(!latticeClearance(p[0],p[1],4))c.trees.push(p)
@@ -529,6 +550,9 @@ export class Downtown extends T.Group {
     const water = new Batch()
     for (const c of this.cells.values()) {
       for (const r of c.roads) c.extent.add(r.p, r.w / 2 + 2)
+      for(const [x,z] of c.trees)c.extent.add([[x,z]],4)
+      for(const {row:[x,z]} of c.fixtures)c.extent.add([[x,z]],1.4)
+      for(const [x,z] of c.signs)c.extent.add([[x,z]],1.5)
       for (const r of c.walks) c.extent.add(r.p, r.w / 2)
       for (const b of c.buildings)
         c.extent.add(
@@ -688,10 +712,11 @@ export class Downtown extends T.Group {
       skyline = new Batch(),
       road = new Batch()
     for (const b of c.buildings) {
+      const custom=northExterior(b.id)
       if (
         !near &&
         !b.landmark &&
-        b.h < 30 && b.id !== ninthWest && b.id !== bakery &&
+        b.h < 30 && !custom && b.id !== ninthWest && b.id !== bakery &&
         !isHall(b.id) &&
         !houses.has(b.id) &&
         b.id !== dobieGarage &&
@@ -730,6 +755,10 @@ export class Downtown extends T.Group {
         continue
       }
       congressWalls(b, shells)
+      if(custom){
+        custom(b,mat,this.ground,near,rowFor.get(b)!)
+        continue
+      }
       if (b.id === offices || b.id === bakery || b.id === ninthWest) {
         const start = mat.uv.length
         if (b.id === ninthWest) ninthExterior(b, mat, this.ground, near)
@@ -965,6 +994,7 @@ export class Downtown extends T.Group {
         }
       }
     }
+    if(near) for(const item of c.fixtures)fixture(item,mat,lighting,this.ground)
     if (near) for (const r of c.roads) this.road(r, road, mat, lighting, true)
     if (shells.pos.length) {
       // CPU-only proxy. StreetVisibility reads four vertices per wall.
@@ -1014,6 +1044,8 @@ export class Downtown extends T.Group {
       const bounds = mark && !r.foot && !customPaint && w >= 3 ? approaches(this.world, r, i) : undefined
       const stripeStart = bounds?.from ?? 0
       const to = bounds?.to ?? len
+      const crossing=mark&&crossStreet(r)
+      if(crossing)crossPaint(r,extra,this.ground,stripeStart,to)
       const avenueStripes=mark&&congressBlock(r)
       // Track the painted carriageway only. No wheel bands in the
       // protected cycle lanes, curb parking or across stop lines.
@@ -1090,7 +1122,7 @@ export class Downtown extends T.Group {
             ((m + 1) * w) / strips,
             water ? 0x517477 : main ? 0xededef : 0xb2aa97
           )
-        if (main && w >= 4 && !customPaint && !avenueStripes) {
+        if (main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
           const lo = Math.max(a, stripeStart),
             hi = Math.min(b, to)
           if (hi > lo + 0.03)
@@ -1119,6 +1151,10 @@ export class Downtown extends T.Group {
       if (mark && !r.foot && (w > 4 || boulevard(r)) && len > 24) {
         if (!bridgeFixtures(r))
           lampSites(this.world, r, i, (a, b, s, reach) => {
+            if (congressBlock(r)>=800) {
+              northLamp(extra,light,pt,a,b,s,reach,angle)
+              return
+            }
             if (!reach) {
               const post = 0x353c38
               extra.cyl(post, ...pt(a, b, 1.98), 0.074, 3.96, 0, 0, 9)
@@ -1151,32 +1187,43 @@ export class Downtown extends T.Group {
             const offset = -width + (j + 0.25) * pitch
             strip(extra, arm.start, arm.end, offset, offset + pitch * 0.5, 0xcac9b9, 0.044)
           }
-          strip(
+          if (!direction(r)||direction(r)===-arm.sign) strip(
             extra,
             arm.end + arm.sign * 0.32,
             arm.end + arm.sign * 0.63,
-            arm.sign * 0.2,
+            direction(r)? -arm.sign*(w-.45):arm.sign * 0.2,
             arm.sign * (w - 0.45),
             0xddd8c6,
             0.043
           )
-          mast(extra, light, pt, arm, angle, r.name)
+          if(!direction(r)||direction(r)===arm.sign)mast(extra, light, pt, arm, angle, r.name)
         }
     }
   }
   detail(c: Cell) {
     const g = new T.Group(),
       extra = new Batch()
-    const walk = new Batch()
+    const walk = new Batch(), parking=new Batch()
     for (const r of c.walks) this.road({ ...r, foot: true }, walk, walk, walk, false)
     for (const r of c.roads) curbLine(walk, r, this.world, this.ground)
     for (const r of c.roads) {
       paveSixth(r, walk, this.ground, this.world)
       avenuePaving(r,walk,this.ground,this.world)
     }
-    for(const {id} of c.buildings) congressWalk(id, walk, this.ground, this.world)
+    for(const {id} of c.buildings) {
+      congressWalk(id, walk, this.ground, this.world)
+      serviceLanes(id,walk,parking,extra,this.ground)
+      if(id==='505265')cornerBase(walk,this.ground)
+    }
+    if (parking.pos.length)g.add(this.paving.track(parking.mesh(asphalt)))
     for(const [x,z] of c.trees)treeGrate(walk,x,z,this.ground,this.world)
     if (walk.pos.length) g.add(this.paving.track(walk.mesh(concrete)))
+    if(c.signs.length){
+      const faces=new Batch()
+      for(const row of c.signs)roadside(row,extra,faces,this.ground)
+      g.add(faces.mesh(signFinish()))
+    }
+    if(c.buildings.some(b=>b.id===bakery))bakeryPlaza(extra,this.ground)
     shops(c.buildings, this.ground, extra, this.world)
     beds(c.planted, this.ground, extra)
     g.add(grove(c.trees, this.ground))

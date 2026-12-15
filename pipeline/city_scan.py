@@ -45,7 +45,7 @@ def scan(path, row, bounds, planes):
         geo = Transformer.from_crs(horiz, 6318, always_xy=True)
         for p in reader.chunk_iterator(500_000):
             codes = np.asarray(p.classification)
-            use = (np.asarray(p.withheld) == 0) & ((codes == 2) | (codes == 6))
+            use = (np.asarray(p.withheld) == 0) & np.isin(codes, list(planes))
             if not use.any():
                 continue
             lon, lat = geo.transform(np.asarray(p.x)[use], np.asarray(p.y)[use])

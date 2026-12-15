@@ -1,3 +1,5 @@
+import { isLavacaRow, lavacaRowPlates } from './lavacaRowPlan'
+import { isWestYard, westYardPlates } from './westYardPlan'
 import { isTenthEast, tenthEastPlates } from './tenthEastPlan'
 import { isGreer, greerPlates } from './greerPlan'
 import { brazosColumns, brazosId, brazosPlates } from './brazosPlan'
@@ -8,6 +10,8 @@ import type { Building, Point } from './world'
 // Keep parcel joins shared by the city, the lighting pipeline and the
 // sight-line mesh. These roofs are absolute heights above the lake.
 export function northPlan(id: string) {
+  if (isLavacaRow(id)) return lavacaRowPlates
+  if (isWestYard(id)) return westYardPlates
   if (id === brazosId) return brazosPlates
   if (isColorado(id)) return coloradoPlates
   if (isGreer(id)) return greerPlates
