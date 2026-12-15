@@ -5,6 +5,22 @@ Public development starts with the verified South First build. The earlier commi
 
 The initial development snapshot passed 282 Node tests, eight local Chromium cases, lint, type checking, transfer and privacy checks. Accelerated command, keyboard and mouse, touch and gamepad runs held the city clear for 24 game hours. The device and current-city accuracy goals are still open.
 
+## Street lighting and grid failure, 0.2.13
+
+Traffic signals blink red at 1 Hz, using the saved simulation tick. The fictional outage occurs 24 game hours after the 10 AM opening. It uses absolute game hours independent of the clear streak. The grid controls the red lenses, stationary lights, pools on roads and actors, window illumination, retail lighting, bridge fixtures and Capitol floodlight. The sky, fog, moon, vehicle lights, headlamp and interior play lighting remain independent. The stationary view cache keys include phase and power state. No save migration is required.
+
+At Lavaca and Second, Chromium captured seven states on both Medium desktop and Low portrait. The two phases before the outage differed. Replaying both phases at 10 PM after failure produced identical frames after save and load. The final run reported no console or streaming errors. The fixed views used 185 and 67 draws respectively. Hardware frame rate remains unverified.
+
+## Four sides of eight blocks, local review
+
+From César Chávez to Fifth the two outer strips share 26 road segments. Their 18 new profiles use Austin's surface survey and keep the original street endpoints. All 421 paired 5 m grade samples along those 18 have absolute residuals of 0.131 m or less. Lavaca by Fourth reached 0.36 m before allowing coherent pavement returns to correct the coarse terrain. Independent travel checks covered 16,116 dry positions on 52 directed approaches at 1.22 m radius. The maximum adjacent height change was 0.078 m. The [street study](docs/side-streets.md) records the remaining differences by block.
+
+The four-side recheck covers 28,532 section samples outside drive flares with less than 0.061 m difference from the interpolated road survey. Counts inside the eight blocks are 94 signposts, 96 road lamps, 30 signal poles, 127 tree sites, 8 benches, 3 shelters, 6 bins and 5 bicycle stands. These describe the reconstruction. Only some positions have an individual survey anchor.
+
+The local build passed lint, type checks, 541 game tests, five independent tests of the section math, route checks and the offline privacy scan. The maximum gap in 1,392 stair poses was 0.003 m. The startup budget is 37,605,792 bytes or 23,186,747 gzip. In matched color checks on Lavaca, switching the signal phase changed 308 desktop pixels or 697 portrait pixels, all on red lenses. The two dark frames matched byte for byte on both presets.
+
+The [frontage register](docs/frontages.csv) takes half-metre sections along both map axes and the rotated street grid. It records missing sections, extra sections and signed distances for ground and projected outlines. The map shows the surveyed shape for comparison even when newer evidence changes the modeled elevation. See [Brazos south](docs/brazos-pair.md), [Brazos north](docs/brazos-north.md), [Lavaca south](docs/lavaca-east.md), [Lavaca north](docs/lavaca-mid.md) and [paving](docs/side-paving.md).
+
 ## Lake approach, version 0.2.12
 
 The [street study](docs/first-streets.md) covers The Ashton, 100 Congress, One Eleven, the garden pavilion, The LINE and its terrace. Seven street segments have 183 paired stations. The 100 block contains 77 trees, 18 posts, 30 lamps, eight signal supports, eight benches, 15 stands, 11 bins and the existing 15-dock station. A separate 23-dock station sits along the trail. The citywide class 5 comparison found usable canopy returns at 7,482 of 10,832 source points.

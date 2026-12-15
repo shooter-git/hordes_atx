@@ -21,6 +21,8 @@ Each cell below counts building faces for which every paired section differs by 
 | 0404 · East Second to Third | 8 | 0 / 1 | 0 / 1 | 0 / 0 | 0 / 0 |
 | 0416 · East César Chávez to Second | 4 | 0 / 4 | 0 / 1 | 4 / 4 | 0 / 0 |
 
+For the nearest-edge measurement, 108 of the 160 ground faces and 122 of the 160 projected faces stay below one metre in both directions. This includes all four street-grid and four compass directions per record. A match against the original outline cannot establish a current built condition.
+
 ### What is still open
 
 - [West Fourth and Fifth](lavaca-mid.md) include the cut-through at 733321, projecting upper floors at 300 Colorado and a construction site. Check the existing work against built conditions before updating it to any proposed design.

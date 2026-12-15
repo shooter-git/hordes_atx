@@ -14,6 +14,14 @@ The playable build is published from the public repository on GitHub Pages. New 
 
 The [progress log](PROGRESS.md) records measured results. The [polish ledger](POLISH.md) lists observations requiring recheck. A passing headless suite does not supersede those release gates. The map register separates measured geometry, inferred features and unconfirmed details.
 
+## Signal behavior in 0.2.13
+
+Use the saved simulation tick for each red flash and the continuous clock for a grid failure after the first day. Keep visibility from the sky and the player headlamp independent. Check pre-outage and post-outage frames on both phone and desktop, including a save reload. Continue directional wall and pavement checks through Eleventh.
+
+## César Chávez to Fifth along Lavaca and San Jacinto
+
+Audit the west and east sides of both strips independently, then north and south. Check both travel directions against the surveyed curbs. Retain the ground wall and overhead outlines separately so an arcade does not become a solid wall. The eight local blocks include twenty exterior records. Follow the two strips up to Eleventh after the first eight. Preserve dated evidence, document mismatches and leave current-photo review open for each unconfirmed elevation.
+
 ## The lake approach, 0.2.12
 
 [Blocks 0407 and 0415](docs/first-streets.md) extend the Congress review to César Chávez. Two more exterior models cover the hotel and its terrace on the bank. Preserve the trail, covered drives, narrow bike strips and landings in future changes. Continue outward along the flanking blocks from Lavaca to Colorado and Brazos to San Jacinto. Verify the lakeside end of Brazos and structure 568078 separately. Keep installed street furniture distinct from proposed positions and historical trees.
