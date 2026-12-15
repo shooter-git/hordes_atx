@@ -1,3 +1,5 @@
+import { StreetShadow } from './streetShadow'
+import { phoneScale, pixelRatio } from './resolution'
 import { streetOcclusion } from './occlusion'
 import { CameraFocus, type ZoomStep } from './focus'
 import { Contacts } from './contact'
@@ -69,11 +71,14 @@ export class GameView {
   private interiors = new RoomCache(this.scene)
   effects = new Effects()
   private background = new Background()
+  private streetShadow = new StreetShadow()
   private composer?: EffectComposer
   private bloom?: EffectPass
+  private viewport = new T.Vector2()
   private quality = -1
   private adaptive = cfg.adaptive
   private scale = 1
+  private actorDetail = 1
   private frames = 0
   private elapsed = 0
   private avg = 0
@@ -100,6 +105,7 @@ export class GameView {
     this.camera.add(this.hands, this.headlamp)
     this.scene.fog = new T.FogExp2(0xd6d3c2, 0.0007)
     this.sky.scale.setScalar(9500)
+    this.sky.renderOrder = 1000
     this.sky.material.fragmentShader = this.sky.material.fragmentShader.replace(
       'gl_FragColor = vec4( texColor, 1.0 );',
       `
@@ -120,7 +126,6 @@ export class GameView {
     r.toneMapping = T.ACESFilmicToneMapping
     r.toneMappingExposure = 1.02
     r.shadowMap.type = T.PCFShadowMap
-    this.sun.shadow.mapSize.set(2048, 2048)
     Object.assign(this.sun.shadow.camera, {
       left: -70,
       right: 70,
@@ -131,25 +136,34 @@ export class GameView {
     })
     this.sun.shadow.normalBias = 0.05
     this.sun.shadow.bias = -0.0003
+    this.sun.shadow.camera.updateProjectionMatrix()
     r.info.autoReset = false
     this.resize()
-    window.addEventListener('resize', () => this.resize())
+    const syncViewport = () => this.resize()
+    new ResizeObserver(syncViewport).observe(r.domElement)
+    window.addEventListener('resize', syncViewport)
+    window.addEventListener('pageshow', syncViewport)
     this.ready = surfaces(r, this.city.world, mobile)
   }
   resize() {
-    const q = (this.quality = cfg.quality),
+    const q = cfg.quality,
       r = this.renderer
-    const w = innerWidth,
-      h = innerHeight
-    const dpr =
-      Math.min(devicePixelRatio, [0.76, 1, 1.35, 2][q], [960, 1440, 1920, 2880][q] / Math.max(w, h)) *
-      this.scale
-    r.setPixelRatio(dpr)
-    r.setSize(w, h, false)
+    const { clientWidth: w, clientHeight: h } = r.domElement
+    if (!w || !h) return
+    const dpr = pixelRatio(w, h, devicePixelRatio, q, mobile, this.scale)
+    const { x, y } = r.getSize(this.viewport)
+    // Reassigning the same width or height also clears the current frame.
+    if (x === w && y === h && r.getPixelRatio() === dpr && this.quality === q) return
+    this.quality = q
+    this.actorDetail = mobile
+      ? clamp((h * pixelRatio(w, h, devicePixelRatio, q, true, 1)) / 600, 1, 2.5)
+      : 1
+    r.setDrawingBufferSize(w, h, dpr)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
-    this.sun.castShadow = r.shadowMap.enabled = q >= 2
-    this.background.selectTargets(this.sun.castShadow, this.sun.shadow)
+    this.sun.castShadow = r.shadowMap.enabled = q >= 2 || mobile
+    this.streetShadow.configure(this.sun, q < 2 && mobile)
+    this.background.selectTargets(q >= 2, this.sun.shadow)
     // EffectComposer disables automatic clearing. Restore it before
     // returning to direct rendering, including the stationary frame cache.
     if (q < 2 && this.composer) {
@@ -197,9 +211,10 @@ export class GameView {
     sky.sunPosition.value.copy(dir)
     sky.time.value = this.elapsed
     sky.rayleigh.value = 1.7 + hot * 1.3
-    sky.turbidity.value = 5.5
+    sky.turbidity.value = mobile ? 3.8 : 5.5
     sky.mieCoefficient.value = 0.004
-    sky.cloudCoverage.value = this.quality === 0 ? 0 : 0.38
+    sky.cloudScale.value = mobile ? 0.00054 : 0.0002
+    sky.cloudCoverage.value = mobile ? 0.51 : this.quality === 0 ? 0 : 0.38
     this.city.dome.intensity = night.value * 9400
     this.sun.color.copy(noon).lerp(warm, hot)
     this.sun.intensity = inside ? 0.8 : day * 3.42 + (1 - day) * 0.51
@@ -210,9 +225,10 @@ export class GameView {
       dir.y = Math.abs(dir.y)
       dir.normalize()
     }
+    this.sun.shadow.intensity = this.sun.shadow.autoUpdate ? 1 : inside ? 0 : 0.77
     this.sun.target.position.copy(pos)
     this.sun.position.copy(pos).addScaledVector(dir, 245)
-    this.hemi.intensity = inside ? 2.35 : 1.01 + day * 1.52
+    this.hemi.intensity = inside ? 2.35 : 1.01 + day * (mobile ? 1.05 : 1.52)
     this.hemi.color.setHex(inside ? 0xffe1c4 : 0xd3e4ff)
     this.hemi.groundColor.setRGB(0.15 + 0.17 * day, 0.16 + 0.079 * day, 0.16 + 0.04 * day)
     this.headlamp.intensity = inside ? 4.6 : (1 - day) * 6.3
@@ -224,7 +240,7 @@ export class GameView {
       .lerp(dark, 1 - day)
     // At High the far skyline reaches 2.35 km. Keep more contrast in the
     // daylight corridor while retaining the denser sunrise and night haze.
-    const hazeScale = this.quality >= 2 ? 1 - (0.29 - 0.09 * hot) * day : 1
+    const hazeScale = this.quality >= 2 ? 1 - (0.29 - 0.09 * hot) * day : mobile ? 1 - 0.21 * day : 1
     fog.density =
       hazeScale *
       (1 + night.value * 0.85 + hot * 0.78) *
@@ -336,14 +352,14 @@ export class GameView {
   private prepareScene() {
     if (this.city.visible) {
       this.camera.updateMatrixWorld()
-      const shadow = this.sun.castShadow ? this.sun.shadow : undefined
-      if (shadow) {
-        this.sun.updateMatrixWorld()
-        this.sun.target.updateMatrixWorld()
-        shadow.updateMatrices(this.sun)
-      }
+      const shadow = this.sun.castShadow
+        ? this.streetShadow.prepare(this.sun, this.city, this.city.revision)
+        : undefined
+      // A solar update may fall between the background cache's minute
+      // boundaries. Render the casters before hiding the city for compositing.
+      if (shadow && !this.sun.shadow.autoUpdate) this.background.invalidate()
       const reflecting = this.city.water.update(this.quality, this.elapsed, this.camera.position)
-      return this.city.cull(this.camera, this.quality, reflecting, shadow?.getFrustum())
+      return this.city.cull(this.camera, this.quality, reflecting, shadow)
     }
   }
   render() {
@@ -390,19 +406,33 @@ export class GameView {
   }
   draw(sim: Simulation, p: Player, dt: number, events: Sfx[], zoomStep: ZoomStep = 0) {
     this.elapsed += dt
-    // Avoid interpreting the initial zero as 60 fast frames on slow devices.
-    this.avg = this.frames < 4 ? (this.avg * this.frames + dt) / (this.frames + 1) : T.MathUtils.lerp(this.avg, dt, 0.08)
+    // First-use shader compilation and texture uploads distort the first few
+    // samples. Start the phone average after the city and actors have drawn.
+    if (mobile) {
+      if (this.frames >= 6) this.avg = this.avg ? T.MathUtils.lerp(this.avg, dt, 0.08) : dt
+    } else {
+      this.avg =
+        this.frames < 4
+          ? (this.avg * this.frames + dt) / (this.frames + 1)
+          : T.MathUtils.lerp(this.avg, dt, 0.08)
+    }
     if (cfg.quality !== this.quality || cfg.adaptive !== this.adaptive) {
       this.adaptive = cfg.adaptive
       this.scale = 1
       this.resize()
     }
-    if (cfg.adaptive && this.frames % (this.avg > 0.045 ? 15 : 60) === 4) {
-      const next = clamp(
-        this.scale + (this.avg > 0.045 ? -0.36 : this.avg > 0.023 ? -0.12 : this.avg < 0.018 ? 0.04 : 0),
-        [0.64, 0.64, 0.84, 0.92][this.quality],
-        1
-      )
+    const sample = mobile
+      ? this.frames > 0 && this.frames % 24 === 0
+      : this.frames % (this.avg > 0.045 ? 15 : 60) === 4
+    if (cfg.adaptive && sample) {
+      const next = mobile
+        ? phoneScale(this.scale, this.avg, this.quality)
+        : clamp(
+            this.scale +
+              (this.avg > 0.045 ? -0.36 : this.avg > 0.023 ? -0.12 : this.avg < 0.018 ? 0.04 : 0),
+            [0.64, 0.64, 0.84, 0.92][this.quality],
+            1
+          )
       if (next !== this.scale) {
         this.scale = next
         this.resize()
@@ -428,7 +458,16 @@ export class GameView {
     this.light(sim.state.hours, !!p.inside)
     const room = this.place(sim, p, dt)
     const visible = this.prepareScene()
-    this.horde.update(sim, p, this.quality, dt, visible, this.focus.kind ? this.focus.scale : 1)
+    // Allocate detailed skins by their projected size on a dense phone.
+    // Keep the existing count limit and give priority to visible figures.
+    this.horde.update(
+      sim,
+      p,
+      this.quality,
+      dt,
+      visible,
+      this.actorDetail * (this.focus.kind ? this.focus.scale : 1)
+    )
     this.contacts.update(sim, p, this.props)
     this.hands.update(p, dt, events)
     // A narrow viewport crops the foreground at a fixed vertical FOV.

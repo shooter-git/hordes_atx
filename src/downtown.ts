@@ -170,6 +170,18 @@ facade.onBeforeCompile = (s) => {
  vec3 glazing=reflected*(.38+r*.45+glass*.1);
  float facing=abs(dot(viewDir,normalize(wallNormal)));
  glazing*=mix(1.38,.72,facing);
+ // Vary the depth visible through individual panes. A high sky
+ // reflection obscures blinds while shaded rooms pick up the street.
+ float room=1.-smoothstep(.04,.74,sky);
+ float blind=1.-smoothstep(.22,.27,abs(r-.46));
+ float lower=.34+.52*fract(r*36.7);
+ float drape=blind*smoothstep(lower-aa,lower+aa,cell.y);
+ float slat=1.-smoothstep(.21,.46,abs(fract(p.y*19.)-.5));
+ vec3 interior=mix(vec3(.021,.035,.047),vec3(.117,.102,.078),r);
+ interior*=1.-.21*slat*(1.-smoothstep(.012,.047,aa));
+ glazing+=room*(1.-uNight)*interior*(.22+.68*drape);
+ glazing*=1.-(1.-glass)*.47*(1.-smoothstep(.0,.088+aa,1.-cell.y-inset.y));
+
  if(style==5.) glazing=vec3(.025,.027,.028)+vec3(.02,.017,.014)*step(.48,cell.y);
  if(style==7.) glazing=mix(vec3(.121,.034,.027),vec3(.025,.061,.11),step(.32,r));
  if(style==6.) glazing*=mix(.39,1.,smoothstep(.27,.32,cell.y));

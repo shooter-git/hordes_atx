@@ -204,6 +204,9 @@ test('stationary street captures retain camera lights, exclude actors and expire
   assert.equal(draw(10), 'full')
   assert.equal(draw(10), 'street quad actors')
   assert.equal(draw(10.01), 'quad actors')
+  // Cached sun depth can expire before the clock rolls over to a new minute.
+  cache.invalidate()
+  assert.equal(draw(10 + 59.9 / 3600), 'full')
   const next = 10 + 1 / 60
   assert.equal(draw(next), 'full')
   assert.equal(draw(next), 'street quad actors')

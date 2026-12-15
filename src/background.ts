@@ -32,13 +32,16 @@ export class Background {
    }`,
     })
   )
+  invalidate() {
+    this.last = this.drawn = ''
+  }
   // The stationary street cache and the high-quality shadow path are
   // mutually exclusive. Release the old targets before allocating the next set.
   selectTargets(shadows: boolean, shadow: T.DirectionalLightShadow) {
     if (shadows) {
-      this.last = this.drawn = ''
+      this.invalidate()
       this.image.setSize(1, 1)
-    } else if (shadow.map || shadow.mapPass) {
+    } else if (shadow.autoUpdate && (shadow.map || shadow.mapPass)) {
       shadow.dispose()
       // Three allocates a new target when it sees a null map on reactivation.
       shadow.map = shadow.mapPass = null

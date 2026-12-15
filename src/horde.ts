@@ -96,7 +96,7 @@ function body(type:number,material:T.MeshLambertMaterial,low=false){
  geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4))
  const model=new T.SkinnedMesh(geo,material)
  model.add(bones[0]);model.bind(new T.Skeleton(bones))
- model.frustumCulled=false;model.castShadow=true
+ model.frustumCulled=false;model.castShadow=model.receiveShadow=true
  return model
 }
 // A grounded stride is linear during the planted part. The other shoe swings
@@ -414,7 +414,7 @@ function farBatch(light:ActorLight){
  const palette=new T.InstancedBufferAttribute(new Float32Array(2048*3),3)
  g.setAttribute('palette',palette)
  light.apply(mat,tex)
- const mesh=new T.InstancedMesh(g,mat,2048);mesh.frustumCulled=false
+ const mesh=new T.InstancedMesh(g,mat,2048);mesh.frustumCulled=false;mesh.receiveShadow=true
  for(const a of [phase,palette,mesh.instanceMatrix])a.setUsage(T.DynamicDrawUsage)
  return {mesh,phase,palette,envelope}
 }

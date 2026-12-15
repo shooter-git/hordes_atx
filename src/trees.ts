@@ -189,7 +189,9 @@ export function grove(points:(Point | [number,number,number,number,number])[],gr
   wood.boundingSphere=sphere
   leaf.boundingSphere=sphere.clone()
   if(!distant)runs.set(group,treeRuns(wood,leaf,points.length))
-  group.add(new T.Mesh(wood,bark),new T.Mesh(leaf,leaves()))
+  const trunk=new T.Mesh(wood,bark), canopy=new T.Mesh(leaf,leaves())
+  trunk.receiveShadow=canopy.receiveShadow=true
+  group.add(trunk,canopy)
   return group
 }
 bark.onBeforeCompile=s=>{
