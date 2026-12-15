@@ -25,7 +25,7 @@ import { Batch, hash } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
 import type { Player, Simulation, Sfx } from './sim'
-import { cfg, $ } from './input'
+import { cfg, $, mobile } from './input'
 
 const rad = Math.PI / 180
 // Local solar hour angle, latitude and approximate declination for Dec 13.
@@ -133,7 +133,7 @@ export class GameView {
     r.info.autoReset = false
     this.resize()
     window.addEventListener('resize', () => this.resize())
-    this.ready = surfaces(r, this.city.world)
+    this.ready = surfaces(r, this.city.world, mobile)
   }
   resize() {
     const q = (this.quality = cfg.quality),

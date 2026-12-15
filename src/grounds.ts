@@ -183,24 +183,26 @@ export function grounds(ground: (x: number, z: number) => number) {
   }
   gardenPaths(path, grass, ground)
   mall(path, ground, trees)
-  const lawn = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
-  lawn.onBeforeCompile = (s) => {
-    s.vertexShader =
-      'varying vec3 w;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nw=position;')
-    s.fragmentShader =
-      'varying vec3 w;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-   #include <color_fragment>
-   diffuseColor.rgb*=.82+.13*sin(floor(w.x*.13+w.z*.044)*3.14)+.29*fract(sin(dot(floor(w.xz*8.),vec2(19.24,63.61)))*1256.422);
-  `
-      )
-    canopyLight(s)
-  }
-  const paving = paint.clone()
-  paving.onBeforeCompile = canopyLight
   group.add(grass.mesh(lawn), path.mesh(paving), grove([...trees, ...crowns], ground))
   return group
 }
+
+// Shared material callbacks must not close over the source geometry.
+const lawn = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
+lawn.onBeforeCompile = (s) => {
+  s.vertexShader =
+    'varying vec3 w;\n' +
+    s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nw=position;')
+  s.fragmentShader =
+    'varying vec3 w;\n' +
+    s.fragmentShader.replace(
+      '#include <color_fragment>',
+      `
+ #include <color_fragment>
+ diffuseColor.rgb*=.82+.13*sin(floor(w.x*.13+w.z*.044)*3.14)+.29*fract(sin(dot(floor(w.xz*8.),vec2(19.24,63.61)))*1256.422);
+`
+    )
+  canopyLight(s)
+}
+const paving = paint.clone()
+paving.onBeforeCompile = canopyLight

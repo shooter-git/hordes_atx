@@ -245,7 +245,7 @@ const asphalt = new T.MeshStandardMaterial({
   polygonOffsetUnits: -1,
 })
 const earth = new T.MeshStandardMaterial({ color: 0xaaa18a, side: T.DoubleSide, roughness: 1 })
-export function surfaces(renderer: T.WebGLRenderer, world: World) {
+export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false) {
   lampAtlas.value = pools(world)
   baked(earth, asphalt)
   baked(asphalt)
@@ -277,7 +277,8 @@ export function surfaces(renderer: T.WebGLRenderer, world: World) {
           .loadAsync(import.meta.env.BASE_URL + 'surfaces/' + name + '_' + type + '.ktx2')
           .then((t) => {
             t.wrapS = t.wrapT = T.RepeatWrapping
-            t.anisotropy = 4
+            // Keep ordinary trilinear mip filtering on touch devices.
+            if (!mobile) t.anisotropy = 4
             if (type === 'diff') {
               t.colorSpace = T.SRGBColorSpace
               m.map = t
@@ -399,6 +400,13 @@ function dispose(group: T.Group) {
   })
   group.removeFromParent()
 }
+// Keep the BVH lazy, without retaining a cell's temporary wall, street
+// and decoration arrays through the builder's lexical scope.
+function castFacade(this: T.Mesh, ray: T.Raycaster, hits: T.Intersection[]) {
+  if (!this.geometry.boundsTree) this.geometry.boundsTree = new MeshBVH(this.geometry)
+  acceleratedRaycast.call(this, ray, hits)
+}
+
 export class Downtown extends T.Group {
   cells = new Map<number, Cell>()
   world: World
@@ -910,12 +918,7 @@ export class Downtown extends T.Group {
     if (walls.pos.length) {
       const m = walls.mesh(facade)
       m.geometry.setAttribute('parcel', new T.Float32BufferAttribute(parcels, 2))
-      if (near) {
-        m.raycast = function (ray, hits) {
-          if (!m.geometry.boundsTree) m.geometry.boundsTree = new MeshBVH(m.geometry)
-          acceleratedRaycast.call(m, ray, hits)
-        }
-      }
+      if (near) m.raycast = castFacade
       g.add(m)
     }
     if (skyline.pos.length) {
