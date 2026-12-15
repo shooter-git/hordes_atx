@@ -1,4 +1,4 @@
-import { paving as fittedRoad } from './pavedEdges'
+import { brazosCorner, paving as fittedRoad } from './pavedEdges'
 import { westSeventh, seventhWalk } from './seventhStreet'
 import { apron, driveways } from './southCongress'
 import { cut } from './roadJoin'
@@ -49,6 +49,7 @@ concrete.onBeforeCompile = function (s, r) {
 export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number, z: number) => number) {
   if (westSeventh(r)) return seventhWalk(batch, ground)
   const fit = fittedRoad(r)
+  if (fit && r.name === 'E 6TH ST') brazosCorner(batch, ground)
   const garden = boulevard(r)
   if (r.foot || r.bridge != null || (r.w < 8 && !garden) || /IH 35|RAMP|EXPY/.test(r.name ?? '')) return
   const w = r.w * 0.5

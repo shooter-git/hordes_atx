@@ -4,7 +4,7 @@ import test from 'node:test'
 import { avenue, inAvenue } from '../src/avenuePlan'
 import { City } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
-import { paving } from '../src/pavedEdges'
+import { brazosCorner, paving } from '../src/pavedEdges'
 import { lampSites } from '../src/lampSites'
 import { profileStreets } from '../src/streetProfiles'
 import { placeFurniture, type Fixture } from '../src/furniture'
@@ -127,4 +127,31 @@ test('The low East Seventh canopy leaves a continuous through walk and overhead 
   }
   assert.ok(city.visible(pt(-14, 23), pt(30, 23)))
   assert.ok(!city.visible(pt(-14, 25.23), pt(30, 25.23)))
+})
+
+test('The Sixth and Brazos crosswalks meet at a continuous raised corner', () => {
+  const g = new Batch()
+  brazosCorner(g, city.ground)
+  const endpoints = [
+    [91.393, 776.241],
+    [92.402, 774.85],
+  ]
+  for (const [u, v] of endpoints) {
+    const [x, z] = avenue(u, v)
+    assert.ok(
+      g.pos.some(
+        (X, i) =>
+          i % 3 === 0 &&
+          Math.hypot(X - x, g.pos[i + 2] - z) < 0.003 &&
+          Math.abs(g.pos[i + 1] - city.ground(x, z) - 0.154) < 0.002
+      )
+    )
+  }
+  for (let i = 0; i < g.idx.length; i += 3) {
+    const [a, b, c] = g.idx.slice(i, i + 3).map((j) => j * 3)
+    const area =
+      (g.pos[b + 2] - g.pos[a + 2]) * (g.pos[c] - g.pos[a]) -
+      (g.pos[b] - g.pos[a]) * (g.pos[c + 2] - g.pos[a + 2])
+    assert.ok(area >= -1e-7)
+  }
 })

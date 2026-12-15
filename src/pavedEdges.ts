@@ -177,3 +177,48 @@ export function paving(r: Road) {
       p.end[1] === r.p[1][1]
   )
 }
+
+// Northwest corner at Sixth and Brazos. The perpendicular runs stop at
+// the crosswalks. Meet them with a rounded lip and a lowered concrete
+// landing. Positions are the two terminal sections in avenue metres.
+export function brazosCorner(g: import('./mesh').Batch, ground: (x: number, z: number) => number) {
+  const center: Point = [91.404, 774.843]
+  function add(u: number, v: number, y: number, tint: number) {
+    const [x, z] = avenue(u, v)
+    g.vertex(x, ground(x, z) + y, z, tint, u, v)
+  }
+  const pivot = g.pos.length / 3
+  add(...center, 0.137, 0xb8b2a5)
+  // The apron under the outer arc continues to the intersection of the
+  // two asphalt strips. Sink it just below the stripe height.
+  for (const [u, v] of [
+    [91.36, 776.2],
+    [92.42, 776.27],
+    [92.42, 774.81],
+    [91.36, 774.81],
+  ])
+    add(u, v, 0.081, 0x797974)
+  g.idx.push(pivot + 1, pivot + 2, pivot + 3, pivot + 1, pivot + 3, pivot + 4)
+  const profile = [
+    [0, -0.068, 0x48443c],
+    [0, 0.154, 0x9a968a],
+    [0.036, 0.177, 0xd5ccba],
+    [0.234, 0.178, 0xc8c1b5],
+    [0.264, 0.156, 0x827c71],
+    [0.94, 0.141, 0xb8b2a5],
+  ]
+  for (let i = 0; i <= 8; i++) {
+    const theta = (i * Math.PI) / 16
+    const k = g.pos.length / 3
+    for (const [d, y, tint] of profile) {
+      const u = center[0] + (0.998 - d) * Math.sin(theta) - (0.011 - 0.008 * d) * Math.cos(theta)
+      const v = center[1] + (1.398 - d) * Math.cos(theta) + (0.007 - 0.007 * d) * Math.sin(theta)
+      add(u, v, y, tint)
+    }
+    if (!i) continue
+    const prev = k - profile.length
+    for (let j = 0; j < profile.length - 1; j++)
+      g.idx.push(prev + j, k + j, prev + j + 1, k + j, k + j + 1, prev + j + 1)
+    g.idx.push(pivot, k - 1, k + profile.length - 1)
+  }
+}
