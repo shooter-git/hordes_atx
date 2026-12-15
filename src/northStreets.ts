@@ -269,7 +269,7 @@ export function crossPaint(
             ]
     if (n === 5 && lanes === 3 && i === 2)
       shape.splice(
-        2,
+        through.length,
         0,
         ...left
           .slice()

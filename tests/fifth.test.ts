@@ -17,7 +17,7 @@ import { signsFor, roadside } from '../src/streetSigns'
 import { registerPedestrians } from '../src/junction'
 import { streetTrees } from '../src/trees'
 import { avenuePaint, congressBlock } from '../src/congressStreet'
-import { direction, crossSection, crossStreet } from '../src/northStreets'
+import { direction, crossSection, crossStreet, crossPaint } from '../src/northStreets'
 
 const source: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
 const w = profileStreets(clearRoads(source), source)
@@ -147,4 +147,21 @@ test('Seating, twelve bicycle stands and bins clear the curb at both feet', () =
   roadside(corner, g, panels, city.ground)
   assert.equal(panels.idx.length, 24)
   assert.ok(panels.uv.every((t) => t >= 0 && t <= 1))
+})
+
+test('The eastbound combined arrow joins the shaft without crossing the through head', () => {
+  const paint = new Batch()
+  crossPaint(w.roads[668], paint, city.ground, 14, 119)
+  // The last lane has a fourteen-point contour. Check the rendered fill
+  // as well as its triangulation, including the small inside shoulders.
+  const first = paint.pos.length / 3 - 14
+  const triangles = paint.idx.filter((i) => i >= first)
+  assert.equal(triangles.length, 36)
+  let area = 0
+  for (let k = 0; k < triangles.length; k += 3) {
+    const [a, b, c] = triangles.slice(k, k + 3).map((i) => i * 3)
+    const p = paint.pos
+    area += Math.abs((p[b] - p[a]) * (p[c + 2] - p[a + 2]) - (p[c] - p[a]) * (p[b + 2] - p[a + 2])) / 2
+  }
+  assert.ok(Math.abs(area - 1.91285) < 0.002, String(area))
 })
