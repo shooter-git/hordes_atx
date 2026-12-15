@@ -4,6 +4,7 @@ import { lit, type Batch } from './mesh'
 // Original two-sided sign faces. All coordinates have a gutter for mipmaps.
 // Only cells with these panels sample the atlas. The other lamps stay solid.
 const rects = {
+  avenue823: [1110, 500, 62, 142],
   history: [1116, 206, 88, 110],
   revival: [1218, 206, 88, 110],
   jazz: [1320, 206, 88, 110],
@@ -100,7 +101,11 @@ function draw(canvas: HTMLCanvasElement) {
       type(s, '#ffdf9b', top, H, W, 2.4)
     }
     bar(ink, 0, 0, w, h)
-    if (id === 'palace' || id === 'arts') {
+    if (id === 'avenue823') {
+      bar('#202c35', 0, 0, w, h)
+      for (const [i, digit] of [...'823'].entries())
+        type(digit, '#f8f4de', 8 + 44 * i, 37, 29, 0, 'Barlow Condensed')
+    } else if (id === 'palace' || id === 'arts') {
       const main = id === 'palace',
         word = main ? 'PALACE' : 'ARTS',
         pad = main ? 35 : 24

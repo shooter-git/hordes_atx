@@ -756,7 +756,7 @@ export class Downtown extends T.Group {
       }
       congressWalls(b, shells)
       if(custom){
-        custom(b,mat,this.ground,near,rowFor.get(b)!)
+        custom(b,mat,this.ground,near,rowFor.get(b)!,lighting)
         continue
       }
       if (b.id === offices || b.id === bakery || b.id === ninthWest) {

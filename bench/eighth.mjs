@@ -55,6 +55,8 @@ export function eighthCameras() {
   aim('congress-south', [-35.5, 510], [-36.8, 646], -3)
 
   // Avenue storefronts and the taller 823 office above them.
+  aim('portal', [-32, 505], [-56, 514], 12, 733229)
+  aim('bus-stop', [-10, 565], [-3.8, 559], 0)
   aim('northwest', [-32, 561], [-57, 547], 10, 733229)
   aim('northeast', [-42, 550], [-15, 534], 10, 655370)
   aim('office-823', [-41, 500], [-14, 496], 29, 655370, 80)
@@ -68,6 +70,7 @@ export function eighthCameras() {
   aim('brazos-south', [105, 563], [75, 589], 23, 613259, 76)
 
   // Narrow service lanes and curbside details at the southwest corner.
+  aim('north-passage', [-104.6, 524], [-103.1, 467], -1)
   aim('west-alley', [-105.3, 559], [-105.7, 644], -3)
   aim('east-alley', [34.8, 575], [35.2, 505], -3)
   aim('street-blades', [-45.2, 572.4], [-49.79, 577], 14)
