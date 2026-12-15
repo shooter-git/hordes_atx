@@ -46,7 +46,7 @@ export const oneElevenTiers = [73.07, 84.94, 96.8, 108.66, 120.57, 132.32].map((
 })
 export const lowerRear = plate(
   [
-    [40.78, 1258.79],
+    [40.14, 1258.29],
     [76.8, 1295.55],
     [77.12, 1278.34],
     [56.24, 1258.79],
@@ -83,7 +83,7 @@ export const pavilionRoof = plate(
 // The lower court sits more than four metres down from the street.
 // Keep all fixed shade feet clear of the two flights and common paths.
 export const shadeFeet = [
-  [5.06, 1268.12],
+  [4.21, 1268.61],
   [10.95, 1283.78],
   [19.84, 1287.11],
   [15.45, 1281.91],
@@ -111,7 +111,7 @@ export const courtWall = rect(14.88, 1315.22, 57.8, 1315.53, null, 13.54)
 export const hotel = rect(-20.95, 1360.5, 82.24, 1382, null, 47.45)
 export const riverWing = rect(57.1, 1382, 82.24, 1407.04, null, 47.45)
 export const highBay = rect(38.01, 1363.6, 51.22, 1378.89, 47.45, 53.91)
-export const lakeLobby = rect(1.11, 1350.68, 21.13, 1360.5, 17.16, 18.1)
+export const lakeLobby = rect(0.32, 1350.68, 21.13, 1360.5, 17.16, 18.1)
 export const lobbyPosts = [2.21, 8.09, 13.97, 19.85].map((u) =>
   rect(u - 0.304, 1352.38, u + 0.304, 1352.99, null, 17.16)
 )
@@ -148,12 +148,29 @@ export const balcony = plate(
 export const deckShade = rect(13.4, 1382, 40.99, 1396.8, 25.89, 26.26)
 export const connector = rect(41.5, 1382, 57.1, 1405.91, null, 26.24)
 
+function guard([x, z]: Point, [X, Z]: Point): FirstPlate {
+  const d = 0.046 / Math.hypot(X - x, Z - z)
+  const a = (Z - z) * d,
+    b = (x - X) * d
+  return [
+    [
+      [x + a, z + b],
+      [x - a, z - b],
+      [X - a, Z - b],
+      [X + a, Z + b],
+    ],
+    null,
+    13.963,
+  ]
+}
 const office = [
   ...oneElevenTiers,
   lowerRear,
   summit,
   shade,
   courtWall,
+  rect(7.755, 1289.32, 8.45, 1301.19, null, 9.336),
+  ...mist.map(([u, v, h]) => rect(u - 0.047, v - 0.047, u + 0.047, v + 0.047, null, h)),
   ...shadeFeet.map(([u, v]) => rect(u - 0.084, v - 0.084, u + 0.084, v + 0.084, null, 12.64)),
 ]
 const lake = [hotel, riverWing, highBay, lakeLobby, garage, connector, ...lobbyPosts]
@@ -164,7 +181,9 @@ export function firstEastPlates(b: Building): FirstPlate[] {
     case pavilionId:
       return [pavilion, pavilionRoof]
     case lakeHotelId:
-      return lake
+      // No public stair reaches this raised deck. Reserve it for placement
+      // and save recovery, with the actual low deck height for visibility.
+      return [...lake, ...lakeGuards, [lakeDeck, null, lakePoolY]]
     case lakeAnnexId:
       return [balcony, deckShade]
     default:
@@ -182,6 +201,11 @@ export const lakeDeck: Point[] = [
   [10.34, 1399.4],
   [10.34, 1381.8],
 ].map(([u, v]) => avenue(u, v))
+// The raised terrace has three fixed rails and a privacy screen.
+const lakeGuards = [
+  ...lakeDeck.slice(0, 3).map((p, i) => guard(p, lakeDeck[i + 1])),
+  rect(6.895, 1385.13, 7.075, 1397.62, null, 15.424),
+]
 export const lakePool: Point[] = [
   [-13.53, 1388.89],
   [-13.46, 1394.96],

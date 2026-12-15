@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
 import { City } from '../src/city'
 import { Batch } from '../src/mesh'
-import { avenue } from '../src/avenuePlan'
+import { avenue,inAvenue } from '../src/avenuePlan'
 
 import {
   firstEastPlates,
@@ -17,7 +17,6 @@ import {
   stairAt,
 } from '../src/firstEastPlan'
 import { firstEastExterior, firstEastDisplays } from '../src/firstEast'
-import { inAvenue } from '../src/avenuePlan'
 
 import type { Point, World } from '../src/world'
 
@@ -195,7 +194,7 @@ for (const near of [true, false])
             [u, v] = path[i],
             L = Math.hypot(u - a, v - b)
           for (let t = 0.071; t < L; t += 0.671)
-            for (let d of [-0.58, 0, 0.58]) {
+            for (const d of [-0.58, 0, 0.58]) {
               const p = avenue(a + ((u - a) * t - (v - b) * d) / L, b + ((v - b) * t + (u - a) * d) / L)
               const y = ground(...p)
               assert.ok(!contains(p, y + 1.61), [t, d, i].join())

@@ -1,6 +1,6 @@
 import { wall, radial, type Face } from './frontage'
 import { avenue } from './avenuePlan'
-import { ashton, congress100, firstWestPlates, rampPortal } from './firstWestPlan'
+import { ashton, congress100, firstWestPlates, rampPortal, coloradoBay } from './firstWestPlan'
 import { probeWindows, windowBand } from './windowGrid'
 import { display } from './shopGlass'
 import type { Batch } from './mesh'
@@ -91,6 +91,16 @@ function baseWalls(g: Batch, q: Plates, near: boolean, offices: boolean) {
         if (j >= 0 && r[(j + 1) % r.length] === a) y = H
       }
       if (y >= Y) continue
+      if (!offices && k === 0 && i === 0) {
+        const { center, half, soffit } = coloradoBay
+        const start = center - 1234.2 - half,
+          end = start + 2 * half
+        course(f, limestone, start / 2, start, y, soffit)
+        course(f, limestone, (end + f.length) / 2, f.length - end, y, soffit)
+        course(f, limestone, f.m, f.length, soffit, Y)
+        ledge(f, chalk, f.m, f.length, Y - 0.176, 0.176, 0.102, -0.062)
+        continue
+      }
       course(f, offices ? 0xd6c5b3 : limestone, f.m, f.length, y, Y)
       if (near) ledge(f, chalk, f.m, f.length + 0.06, Y - 0.176, 0.176, 0.102, -0.062)
       else f.plate(shell, f.m, Y - 0.143, 0.069, f.length, 0.24)
@@ -435,7 +445,7 @@ function residentialBase(g: Batch, q: Plates, ground: Grade, near: boolean, ligh
       f.plate(metal, f.m, 15.68, 0.099, f.length, 0.065)
       continue
     }
-    const drive = 1263.4 - 1234.2
+    const drive = coloradoBay.center - 1234.2
     for (let j = 0; j < n; j++) {
       const x = (j + 0.5) * w,
         b = grade(f, x, ground)
@@ -465,12 +475,52 @@ function residentialBase(g: Batch, q: Plates, ground: Grade, near: boolean, ligh
       }
     }
     if (west) {
-      f.plate(deep, drive, 14.443, 0.052, 7.522, 4.924)
-      for (const s of [-1, 1]) pier(f, shell, drive + 3.854 * s, 0.286, 12.44, 17.18, 0.173)
-      ledge(f, metal, drive, 8.27, 16.96, 0.284, 0.669)
+      // Narrow projected edges on the Colorado side. Class 6 hits
+      // at the parapet, garage lip and short driveway canopy extend
+      // past the recessed wall, not down to the sidewalk.
+      f.box(shell, 10.18, 138.636, 0.282, 14.82, 0.336, 1.64)
+      f.box(shell, 10.18, 137.249, -0.847, 14.82, 2.53, 0.325)
+      f.box(shell, 37.31, 34.409, 0.143, 39.92, 0.273, 0.659)
+      const { face, back, half, soffit } = coloradoBay
+      const depth = back - face
+      ledge(f, metal, drive, 10.07, soffit + 0.002, 0.238, 0.738)
+      f.box(charcoal, drive, soffit + 0.06, -depth / 2, half * 2, 0.12, depth)
+      const surface = (u: number, d: number) => {
+        const [x, , z] = f.at(drive + u, 0, -d)
+        return f.at(drive + u, ground(x, z) + 0.096, -d)
+      }
+      // The service path stops under the lintel. The recessed shutter,
+      // guide rails and drainage channel are representative finishes.
+      f.plate(charcoal, drive, 14, -depth, 2 * half, 4.23)
+      for (const side of [-1, 1]) {
+        const edge = drive + half * side
+        pier(f, shell, edge + side * 0.138, 0.276, 12.22, 16.24, 0.173)
+        f.box(0x8e8980, edge + side * 0.06, 13.996, -depth / 2, 0.12, 4.088, depth)
+        if (near) f.box(steel, edge - side * 0.075, 14.09, 0.105 - depth, 0.122, 3.88, 0.18)
+      }
+      for (let j = 0; j < 6; j++) {
+        const d = (j * depth) / 6,
+          D = ((j + 1) * depth) / 6
+        g.quad(
+          surface(-half, d),
+          surface(half, d),
+          surface(half, D),
+          surface(-half, D),
+          [0x928d86, 0x817d77, 0x77726b, 0x66615c, 0x54504d, 0x444039][j]
+        )
+      }
       if (near) {
-        for (let j = 0; j < 13; j++) f.plate(steel, drive, 14.249 + j * 0.203, 0.09, 7.498, 0.041)
-        if (light) f.plate(0xffdfba, drive, 16.947, 0.57, 1.442, 0.063, light)
+        for (let j = 0; j < 25; j++) {
+          const h = soffit - 0.107 - j * 0.142
+          f.plate(0x525960, drive, h, 0.016 - depth, 2 * half - 0.22, 0.13)
+          f.plate(0x788087, drive, h + 0.042, 0.025 - depth, 2 * half - 0.23, 0.019)
+        }
+        f.box(steel, drive, soffit - 0.092, -0.42, 5.65, 0.17, 0.23)
+        for (const side of [-1, 1]) {
+          const t = drive + side * 1.84
+          f.box(0xdcd5be, t, soffit - 0.183, -0.42, 1.403, 0.028, 0.15)
+          if (light) f.plate(0xffdfba, t, soffit - 0.183, -0.337, 1.37, 0.038, light)
+        }
       }
     }
   }

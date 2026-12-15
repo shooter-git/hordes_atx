@@ -20,7 +20,6 @@ import {
   riverWing,
   highBay,
   lakeHotelId,
-  lakeAnnexId,
   lakeLobby,
   lobbyPosts,
   garage,
@@ -692,7 +691,11 @@ function lake(g: Batch, near: boolean, lights?: Batch) {
   }
   // A broad colour field on the west end preserves the mural's scale
   // while using original forms, without reproducing the protected art.
+  // The scan picks up the outer eave and lower projecting slab
+  // west of the room wall. Keep the path below the slab open.
   const west = side(g, hotel, 0)
+  west.box(white, west.m, 48.036, 0.494, west.length, 0.404, 1.146)
+  west.box(cream, west.m, 16.058, 0.621, west.length, 0.324, 1.405)
   west.plate(0x225358, west.m, 32.145, 0.13, west.length - 0.047, 29.414)
   const colours = [0x70b8a6, 0xdfc387, 0xc67d58, 0xa74840, 0xedb447, 0xebd8ab]
   const subdivisions = near ? 27 : 11

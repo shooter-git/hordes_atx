@@ -164,7 +164,8 @@ for (const near of [false, true])
         const top = hit(-117, 1282.17, 20, down)?.point.y
         assert.ok(Math.abs(top - rampPortal.top) < 0.001)
         const x = hit(-167, 1263.4, 14.7, east).distance
-        assert.ok(Math.abs(x - 6.7) < 0.07)
+        assert.ok(Math.abs(x - 8.7) < 0.07)
+        assert.ok(Math.abs(hit(-167, 1263.4, 16.66, east).distance - 6.76) < 0.07)
         for (let v = 1235; v <= 1291; v += 0.657) assert.equal(hit(-163, v, 23, down), undefined)
       }
       m.geometry.dispose()

@@ -93,3 +93,17 @@ export function firstWestPlates(b: Building): Plate[] {
   if (b.id === congress100) return office(b.p)
   return []
 }
+
+// Way 794169288 ends inside the outer wall. Leave room through
+// the surveyed end of the driveway, with a shallow covered recess.
+// Retain the full projection above the garage lintel.
+export const coloradoBay = { face: -160.24, back: -158.28, center: 1263.4, half: 3.76, soffit: 16.04 }
+export function firstWestVolumes(b: Building): Plate[] {
+  const plates = firstWestPlates(b)
+  if (b.id !== ashton) return plates
+  const { face, back, center, half, soffit } = coloradoBay
+  const opening = box(face, center - half, back, center + half, soffit, plates[0][2])
+  const [l, r, R, L] = opening[0]
+  plates[0][0].splice(1, 0, l, L, R, r)
+  return [...plates, opening]
+}

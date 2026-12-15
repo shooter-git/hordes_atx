@@ -243,7 +243,7 @@ function rays(near: boolean, alternate: boolean) {
 for (const near of [true, false]) {
   test('Mixed terrain detail levels and bank edges match in both directions, near = ' + near, () => {
     const probe = rays(near, true)
-    for (let [x, z, X, Z] of [
+    for (const [x, z, X, Z] of [
       [-410, 1240, -410, 1289],
       [-410, 1300, -410, 1350],
       [-430, 1240, -310, 1240],
