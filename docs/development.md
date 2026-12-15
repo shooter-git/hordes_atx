@@ -69,6 +69,8 @@ Run `node --expose-gc bench/scene-memory.mjs` to measure retained geometry and J
 
 The main menu reads its version from `package.json`. Keep it in sync with the lockfile. The icon source is `pipeline/icon.svg`. Regenerate the PNG set with `node pipeline/icons.mjs` after installing Playwright Chromium. The compact tab mark lives in `public/favicon.svg`.
 
+Run `node bench/install.mjs` after building to verify icons, launch identity, safe areas, install prompts and a worker-controlled offline restart with the server shut down. It uses a disposable Chromium profile and simulated installation flags.
+
 The manifest resolves relative to the deployment directory. Standalone launches and installation events register the production worker once the starting scene is ready. The browser keeps an installed build active while it is open. Close all game windows and relaunch to take a downloaded update. Use HTTPS or loopback for installation tests.
 
 ## World and artwork

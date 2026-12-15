@@ -13,6 +13,8 @@ The initial development snapshot passed 282 Node tests, eight local Chromium cas
 - In the local WPE WebKit portrait probe, the first completed frame after starting took 111 seconds on the previous build and 7.4 seconds with trilinear filtering on touch terrain. WebKit completed the map, waypoint, save and resume checks across 11 layouts. Extra main menu checks with saved progress cover nine sizes and simulated system margins.
 - Updated all six upper Waller Creek path connections and the East Fourth bikeway. See [crossing evidence](docs/river-bridges.md).
 
+Local release checks passed lint, types, 317 Node tests and the asset budget (22.74 MB compressed). Chromium accepted the manifest under a nested site path in a temporary profile. The worker cached all 160 runtime files, 36,324,276 bytes. With the preview server shut down and browser networking disabled, the cached app moved 14.49 m under touch input. WPE WebKit separately relaunched offline, set a waypoint, saved and resumed. Display mode and prompt outcomes were simulated. No app was installed on a physical device.
+
 ## Mobile and river crossings
 
 The public build loaded from the Pages subdirectory in Chromium on desktop and in phone emulation. The first hosted Low frame check missed its 450 ms limit. The follow-up changes initialize frame averaging with real samples and react sooner to sustained slow frames. The time limit stays unchanged.
