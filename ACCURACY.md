@@ -22,11 +22,13 @@ The [2017 USGS surface check](docs/campus-survey.csv) measures 94,389 paired roo
 
 ## Downtown tower sections and construction
 
-The [citywide survey](docs/flight.csv) matches 3,441 historical roof and ground observations by record. The [method and building references](docs/setbacks.md) document the 623 sparse or small records, observed coverage and the detailed comparisons for 33 blocks. Median absolute difference across their 515,546 paired half-metre cells is 0.180 m. The [Sixth Street study](docs/sixth.md) records a **3.8 m ground-wall exception** on the south edge of 569077. The [study at Seventh](docs/seventh.md) separates 10 fronts and quantifies the canopy outliers. The [Guadalupe study](docs/guadalupe.md) covers the separate county roof sample, the eight sections at 1010 Lavaca and park elevations. The [library study](docs/library.md) documents the separate roofs, approaches and bridge within City record 652349. The [Capitol study](docs/capitol.md) covers the north garden, south entrance, roof and grounds. The [South Mall study](docs/littlefield.md) covers the 21st Street grade, church roof, pool and sculpture. See the [waterfront survey](docs/waterfront.md) for the Spring tower, former newspaper plant, shoreline, parking and path elevations. The flight predates later construction. These results are separate from the plan overlay and from published height checks.
+The [citywide survey](docs/flight.csv) matches 3,441 historical roof and ground observations by record. The [method and building references](docs/setbacks.md) document the 623 sparse or small records, observed coverage and the detailed comparisons for 36 building records. Median absolute difference across their 532,451 paired half-metre cells is 0.180 m. The [Sixth Street study](docs/sixth.md) records a **3.8 m ground-wall exception** on the south edge of 569077. The [study at Seventh](docs/seventh.md) separates 10 fronts and quantifies the canopy outliers. The [Guadalupe study](docs/guadalupe.md) covers the separate county roof sample, the eight sections at 1010 Lavaca and park elevations. The [library study](docs/library.md) documents the separate roofs, approaches and bridge within City record 652349. The [Capitol study](docs/capitol.md) covers the north garden, south entrance, roof and grounds. The [South Mall study](docs/littlefield.md) covers the 21st Street grade, church roof, pool and sculpture. See the [waterfront survey](docs/waterfront.md) for the Spring tower, former newspaper plant, shoreline, parking and path elevations. The flight predates later construction. These results are separate from the plan overlay and from published height checks.
 
 The City height column for 718540 describes the roof, with a separate spire in the game. The 2023 outline for 655736 remains the closed boundary of the convention worksite. It counts toward historical plan agreement and is excluded from current building-height claims.
 
 The [University Avenue study](docs/south-campus.md) replaces the former Dobie Garage at 718615 with a construction estimate. The 22.32 m value belongs to the demolished building. At 699919 the table height describes the highest feature. The roof includes a lower two-story wing and a gable measured independently from the entrance.
+
+The [east](docs/ninth-east.md) and [west](docs/ninth-west.md) sides of Congress at Ninth and [the approach from Tenth](docs/tenth.md) include four composite City outlines. Their 30,753 sampled cells have median absolute roof differences of 0.21 to 0.34 m per outline. Parapets, narrow roof edges, canopies and later alterations remain uncertain. Some outlines include several different buildings. The register gives the tallest main building’s floor count, with the divisions documented in the studies.
 
 ## Measurement results
 
@@ -1468,7 +1470,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |505235||COA|MAX|8.71|matched / pending|
 |505243||COA|MAX|21.91|matched / pending|
 |505253||COA|MAX|2.27|matched / pending|
-|505265|Ninth Street and Capitol Center|COA|MAX|66.42|matched / pending|
+|505265|901–919 Congress|COA|MAX|66.42|matched / 2017 roof fit|
 |505291||COA|MAX|10.37|matched / pending|
 |505303||COA|MAX|7.67|matched / pending|
 |505374||COA|MAX|8.86|matched / pending|
@@ -1912,7 +1914,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |548481||COA|MAX|7.36|matched / pending|
 |548482||COA|MAX|4.74|matched / pending|
 |548562||COA|MAX|15.08|matched / pending|
-|548575||COA|MAX|26.77|matched / pending|
+|548575|900 Congress and Larmour Block|COA|MAX|26.77|matched / 2017 roof fit|
 |548582||COA|MAX|38.14|matched / pending|
 |548590||COA|MAX|25.10|matched / pending|
 |548660||COA|MAX|5.91|matched / pending|
@@ -2584,7 +2586,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |593904||COA|MAX|3.11|matched / pending|
 |593915||COA|MAX|4.13|matched / pending|
 |593943||COA|MAX|10.62|matched / pending|
-|593966||COA|MAX|10.88|matched / pending|
+|593966|Old Bakery and Emporium|COA|MAX|10.88|matched / 2017 roof fit|
 |593994||COA|MAX|2.85|matched / pending|
 |594044||COA|MAX|15.92|matched / pending|
 |594125||COA|MAX|5.47|matched / pending|
@@ -3998,7 +4000,7 @@ Source map SHA-256 `2fccdf21ca521cf0cbc007aa08d31d453dd3e2b38f88071f62f3f62049b7
 |734406||COA|MAX|5.00|matched / pending|
 |734425||COA|MAX|9.24|matched / pending|
 |734438||COA|MAX|9.45|matched / pending|
-|734453||COA|MAX|44.05|matched / pending|
+|734453|1001 and 1005 Congress|COA|MAX|44.05|matched / 2017 roof fit|
 |734456||COA|MAX|23.95|matched / pending|
 |734466||COA|MAX|24.42|matched / pending|
 |734506|300 West Sixth|COA|MAX|101.58|matched / pending|

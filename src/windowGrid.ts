@@ -42,12 +42,12 @@ export function probeWindows(g: Batch, start: number, row: number) {
 
 export function windowPaint(night: { value: number }, horizon: { value: Texture | null }) {
   const material = paint.clone()
-  material.customProgramCacheKey = () => 'custom-lit-bays-v4'
+  material.customProgramCacheKey = () => 'custom-lit-bays-v5'
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uDarkness = night
     shader.uniforms.uHorizon = horizon
     shader.vertexShader =
-      'varying vec2 vSuite; varying float vHorizon;\n' +
+      'varying vec2 vSuite; flat varying float vHorizon;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `
@@ -59,7 +59,7 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
     `
       )
     shader.fragmentShader =
-      'uniform float uDarkness; uniform sampler2D uHorizon; varying vec2 vSuite; varying float vHorizon;\n' +
+      'uniform float uDarkness; uniform sampler2D uHorizon; varying vec2 vSuite; flat varying float vHorizon;\n' +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -95,6 +95,8 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
     #include <emissivemap_fragment>
     // View-dependent reflected sky and nearby buildings on the historic
     // glazing. Use the same 256 bearings as the generic street material.
+    // Derivatives must run outside the material and lighting branches.
+    vec2 dxPane=max(fwidth(vSuite),vec2(.0001));
     if(vHorizon>0.){
       vec3 eyeRay=inverseTransformDirection(-vViewPosition,viewMatrix);
       vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
@@ -111,8 +113,25 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       surface=mix(surface,vec3(.072,.066,.061),smoothstep(.02,.61,-ray.y));
       vec3 air=mix(vec3(.55,.686,.779),vec3(.163,.309,.488),smoothstep(.05,.76,ray.y));
       float glancing=1.-abs(dot(normalize(vViewPosition),normal));
-      float glaze=.232+.32*glancing*glancing+.038*fract(vSuite.y);
-      totalEmissiveRadiance+=glaze*mix(surface,air,sky)*(1.-.85*uDarkness);
+      // A pane retains the same shade setting as the camera moves.
+      // Fade narrow mullions before their pitch becomes subpixel.
+      vec2 bay=fract(vSuite);
+      vec2 cellId=floor(vSuite);
+      vec2 edge=min(bay,1.-bay);
+      float hashRoom=fract(sin(dot(cellId,vec2(13.361,81.12))+vHorizon*37.)*437.73);
+      float shadeHeight=.12+.85*fract(hashRoom*17.3);
+      float visible=1.-smoothstep(.13,.8,max(dxPane.x,dxPane.y));
+      float fabric=visible*smoothstep(.46,.6,hashRoom)*smoothstep(shadeHeight-dxPane.y,shadeHeight+dxPane.y,bay.y);
+      float slat=1.-smoothstep(.21,.45,abs(fract(bay.y*24.)-.5));
+      fabric*=1.-.28*slat*(1.-smoothstep(.015,.05,dxPane.y));
+      vec2 jamb=smoothstep(vec2(.012,.024)-dxPane*.5,vec2(.033,.062)+dxPane*.5,edge);
+      float frame=mix(1.,.43+.57*jamb.x*jamb.y,visible);
+      float glaze=.19+.35*glancing*glancing+.042*bay.y;
+      vec3 reflected=mix(surface,air,sky)*(.78+.37*hashRoom);
+      vec3 blind=vec3(.089,.078,.059)*fabric*(1.-.82*sky);
+      totalEmissiveRadiance+=frame*(glaze*reflected+blind)*(1.-.85*uDarkness);
+      reflectedLight.directDiffuse*=frame;
+      reflectedLight.indirectDiffuse*=frame;
     }
     if(vSuite.x>=15200. && vSuite.x<15216. && uDarkness>.0001){
       float h=vSuite.y;
@@ -129,13 +148,13 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       // transition avoids flicker and a simultaneous switch at dusk.
       vec2 suite=vec2(floor((room.x+mod(room.y,2.))*.5),room.y);
       vec2 dice=fract(sin(vec2(dot(suite,vec2(12.66,47.49)),dot(room,vec2(4.87,71.3))))*4217.43);
-      vec2 blur=clamp(fwidth(vSuite)*.48,.012,.45);
+      vec2 blur=clamp(dxPane*.48,.012,.45);
       vec2 local=fract(vSuite);
       vec2 pane=smoothstep(vec2(.085,.16)-blur,vec2(.085,.16)+blur,min(local,1.-local));
       float glass=pane.x*pane.y;
       float activeWindow=smoothstep(.65,.69,dice.x);
       vec3 tone=mix(vec3(1.,.59,.265),vec3(.53,.72,.89),smoothstep(.9,.98,dice.x));
-      float coarse=smoothstep(.48,1.8,max(fwidth(vSuite.x),fwidth(vSuite.y)));
+      float coarse=smoothstep(.48,1.8,max(dxPane.x,dxPane.y));
       float inside=activeWindow*glass*(.24+.5*dice.y)*(.72+.35*local.y);
       vec3 illumination=mix(tone*inside,vec3(.066,.047,.031),coarse);
       totalEmissiveRadiance+=illumination*smoothstep(.04,.89,uDarkness+.25*(dice.x-.5));

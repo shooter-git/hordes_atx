@@ -1,3 +1,5 @@
+import {ninthPlates,ninthWest} from './ninthPlan'
+import {bakery,offices,tenthObstacles} from './tenthPlan'
 import {resolveBikeway} from './bikeway'
 import {byLattice,latticeDeck,replacesLattice} from './lattice'
 import {riverDeck,byRiver} from './riverGrade'
@@ -129,6 +131,14 @@ export class City {
   if(corner!==-1){
    obstacles[corner]={...obstacles[corner],p:sixthWall}
    obstacles.push(clockFoot)
+  }
+  // Split the west block at its party walls so the low shop roofs
+  // do not hide the upper floors across the street.
+  const west=obstacles.findIndex(b=>b.id===ninthWest)
+  if(west!==-1)obstacles.splice(west,1,...ninthPlates(obstacles[west]).map(([p,,h])=>({id:ninthWest,p,h})))
+  for(const id of [offices,bakery]){
+   const index=obstacles.findIndex(b=>b.id===id)
+   if(index!==-1)obstacles.splice(index,1,...tenthObstacles(obstacles[index]))
   }
   const arts=obstacles.findIndex(b=>b.id===artsBlock)
   if(arts!==-1){
@@ -281,6 +291,7 @@ export class City {
      return y<(Math.abs(u-71.12)<.31||Math.abs(u-78.1)<.31?32.29:29.32)
     }
     if(b.id==='civic-court-north'||b.id==='civic-court-south')return y<38.71&&within(x,z,b.p)
+    if(b.id===offices||b.id===bakery||b.id===ninthWest)return y<b.h&&within(x,z,b.p)
     if(b.id===artsBlock)return within(x,z,b.p)&&westTop(...inAvenue(x,z),y)>y
     if(b.id===sampson)return within(x,z,b.p)&&y<sampsonTop(...inAvenue(x,z))
     if(b.id==='651841'&&b.h===105.461){

@@ -32,6 +32,10 @@ The [Traffic Signals and Pedestrian Signals inventory](https://catalog.data.gov/
 
 Westgate Tower uses published dimensions and design descriptions from [CVU](https://www.skyscrapercenter.com/building/wd/10786), [Westgate Tower](https://www.westgatetower.org/history), [City of Austin](https://services.austintexas.gov/edims/document.cfm?id=392781#page=101) and the [Society of Architectural Historians](https://sah-archipedia.org/buildings/TX-01-AU5). Union on 24th uses [SkyscraperPage](https://skyscraperpage.com/b120190/austin/union-on-24th), the [state project registration](https://www.tdlr.texas.gov/TABS/Projects/TABS2021018769), [Perkins&Will](https://perkinswill.com/project/union-on-24th/), [Datum Engineers](https://www.datumengineers.com/our-work/union-24th.html) and the [exterior fabricator case study](https://www.alucobondusa.com/blog/a-prefabrication-and-material-masterclass/). All artwork was generated locally from geometric descriptions. Reference photography and third-party models are excluded from the game.
 
+## Ninth, Tenth and Eleventh
+
+The [east](docs/ninth-east.md), [west](docs/ninth-west.md) and [Old Bakery and office](docs/tenth.md) studies link the City of Austin preservation files, Texas Historical Commission inventory, property photographs and other dated exterior references. These inform original models. The roof comparison uses USGS 3DEP TX Central B1. The 901 gallery also uses © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL 1.0. No photographs or reproductions of the original mural ship with the game.
+
 ## Civic gardens and Congress Avenue
 
 [Route and site references](docs/avenue.md) list the City outlines, USGS terrain, © OpenStreetMap contributors under [ODbL 1.0](https://www.openstreetmap.org/copyright), and visual references for the Texas theaters, historic courthouse, pizza storefronts and UT South Mall. The new garden paths and basin data are derived from the pinned OSM north extract. Commercial names identify locations for research. All modeled lettering and figures were drawn for this project. No external reference photograph is bundled in the game.

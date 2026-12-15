@@ -5,6 +5,14 @@ Public development starts with the verified South First build. The earlier commi
 
 The initial development snapshot passed 282 Node tests, eight local Chromium cases, lint, type checking, transfer and privacy checks. Accelerated command, keyboard and mouse, touch and gamepad runs held the city clear for 24 game hours. The device and current-city accuracy goals are still open.
 
+## The Capitol approach, version 0.2.4
+
+The two sides of Congress between Ninth and Eleventh now use separate roof planes, recessed glass, varied upper windows, balcony returns, textured masonry and a walkable gallery at the Old Bakery. The light and reflection atlases were rebuilt. CPU visibility surfaces follow the solid parts of the new walls. Facade coordinates stay constant across a pane to prevent noisy night windows.
+
+The 2017 flight comparison covered 30,753 interior samples across the four records. There were no holes after repairing a join above the old shops. Per-record median absolute differences range from 0.21 to 0.34 m. The largest difference is 55.13 m, so edge and roof verification remains open.
+
+All 64 camera poses matched the preceding build, with no console errors. Mean visible triangles in the static city study changed from 109,122 to 97,655 on Low and 552,742 to 466,648 on Medium. Draw calls ranged from 33 to 77 and 124 to 183 respectively. No actors or HUD were present. These software-rendered measurements cannot establish frame rates on target devices. The 335 Node tests, lint, type checks, stair and doorway runs, build, size and offline privacy checks passed. The transfer check measured 22,758,700 compressed bytes.
+
 ## Crowd animation and ground contact, version 0.2.3
 
 A five-character encounter on Congress exposed faceted distant bodies, abrupt changes in clothing, static poses while attacking and soles buried in the street. A shared indexed mesh now follows thirteen motion clips with smoothly interpolated poses. Near models use shaped hair, separate garment panels and folded sleeves. The pavement lookup retains the complete street when rendering discards triangles outside the camera. The shadow under each planted shoe follows the same height target.

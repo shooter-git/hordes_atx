@@ -1,0 +1,27 @@
+import type { Batch } from './mesh'
+import { ninthPlates, ninthWest } from './ninthPlan'
+import { bakery, offices, rect, tenthPlates } from './tenthPlan'
+import type { Building, Point } from './world'
+
+// Retain the occlusion and effect surfaces of replaced procedural walls.
+// Only closed ground volumes belong here. Canopies, the open gallery,
+// roof plant, and individual ornamental trim cannot hide a city block.
+export function congressWalls(b: Building, g: Batch) {
+  const shell = (p: Point[], top: number) => {
+    for (let j = 0; j < p.length; j++) {
+      const [x, z] = p[j],
+        [X, Z] = p[(j + 1) % p.length]
+      g.quad([x, 22, z], [X, 22, Z], [X, top, Z], [x, top, z], 0xffffff)
+    }
+  }
+  if (b.id === '505265') {
+    // Recessed west windows and the south gallery project beyond these
+    // solid cores. Stop the tower before the triangular roof.
+    shell(rect(-12.55, 361.5, 30, 389.9), 80.91)
+    shell(rect(-16.54, 392.9, 30, 432.6), 33.3)
+    shell(rect(-14.24, 433.1, 30, 445.95), 46.3)
+  } else if (b.id === ninthWest || b.id === offices || b.id === bakery) {
+    const lots = b.id === ninthWest ? ninthPlates(b) : tenthPlates(b)
+    for (const [ring, base, top] of lots) if (base === null) shell(ring, top - 0.04)
+  }
+}

@@ -27,6 +27,10 @@ Original H and star vector artwork in [pipeline/icon.svg](pipeline/icon.svg) sup
 | Menu | Original fictional illustration from built-in OpenAI imagegen, [prompt](docs/artwork.md) | Screen layer only | 1672 × 941 PNG, tracked in LFS. No reference imagery embedded |
 | HUD and menus | Original SVG and CSS, OFL typefaces | Scalable vector elements and system layout | WOFF2 supplied by Fontsource. Landscape touch smoke test |
 
+### Ninth to Eleventh on Congress
+
+Original near and distant geometry uses City outlines, USGS roof returns and the [reference studies](docs/tenth.md). The [east row](docs/ninth-east.md) uses fewer than 6,000 and 3,000 triangles respectively for its custom details. The [west row](docs/ninth-west.md) uses fewer than 2,450 and 850 plus nine display panels. The combined 1001 and 1005 exterior uses 8,338 and 1,444 triangles. The bakery uses 2,326 and 440. All use shared glass, storefront and masonry materials. No new texture downloads. The existing baked lighting and 256 × 4,064 reflection atlas include updated massing. Dated appearance studies remain subject to review.
+
 ### Streets, reflections and interiors
 
 * The downtown north bank includes 367 additional decorative plants placed around dry margins. Positions are inferred. Full geometry uses 6,606 triangles across two draws with the existing wind and foliage materials.

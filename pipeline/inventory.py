@@ -120,7 +120,10 @@ blocks = {
     "504145": ("Former Statesman printing plant", "concrete, glazing and metal", "sand and gray", "west offices and east press hall", "three rises", 2),
     "484112": ("Dobie Twenty21", "metal and glass", "smoke", "diagonal slab", "two plant levels", 27),
     "505100": ("515 Congress", "steel and glazing", "black", "northwest shaft", "recessed plant", 26),
-    "505265": ("Ninth Street and Capitol Center", "masonry", "sand", "two blocks and low center", "setbacks", 17),
+    "505265": ("901–919 Congress", "brick, stone and glazing", "sand and red", "folded facade and low center", "gable and stepped roofs", 15),
+    "548575": ("900 Congress and Larmour Block", "stone, brick and glass", "ivory and russet", "office and nine historic fronts", "stepped roofs and plant", 5),
+    "734453": ("1001 and 1005 Congress", "brick, precast and glass", "sand and bronze", "four-story corner and ten-story tower", "two service roofs", 10),
+    "593966": ("Old Bakery and Emporium", "brick and timber", "buff and green", "recessed gallery and rear annex", "stepped roof", 2),
     "466764": ("One American Center", "stone and bronze-framed glazing", "ivory and brown", "three stepped crowns", "barrel vaults and plant", 32),
     "569077": ("Littlefield and hotel", "brick, limestone, metal and glass", "buff and silver", "rounded south corner, six stores and a north hotel", "balustrade and four service rooms", 33),
     "570352": ("301 Congress", "granite and glass", "rose", "chamfered tower", "glass skylight", 22),
@@ -258,7 +261,7 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
             if i == "718615":
                 origin = "MAX (former garage)"
                 status = "former ring / estimated site"
-            if i in ("466764", "569077", "610756", "699919", "190232", "504145", "505907", "715185"):
+            if i in ("466764", "569077", "610756", "699919", "190232", "504145", "505907", "715185", "505265", "548575", "734453", "593966"):
                 status = "matched / 2017 roof fit"
         f.write(f"|{i}|{name}|{source}|{origin}|{h:.2f}|{status}|\n")
         geom = sh.Polygon(b["p"])
@@ -308,6 +311,7 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
                 "October 2026 construction report" if i == "655736" else
                 "UT construction references and estimated December progress" if i == "718615" else
                 "USGS roof fit and owner photographs" if i in ("699919", "610756") else
+                "USGS roof fit and dated exterior references" if i in ("505265", "548575", "734453", "593966") else
                 "USGS roof fit and estimated facade" if i in blocks or i == "568150" else
                 "landmark approximation" if k or i in studies or i in ("125542", "681625", "507192", "470235", "271967", "463431", "490441") else "procedural estimate",
             ]

@@ -1,3 +1,6 @@
+import { ninthWest, ninthExterior } from '../src/ninthWest.ts'
+import { offices, bakery } from '../src/tenthPlan.ts'
+import { tenthExterior } from '../src/tenth.ts'
 import { houses } from '../src/extensionPlan.ts'
 import { archive } from '../src/library.ts'
 import { stacks } from '../src/libraryPlan.ts'
@@ -28,7 +31,7 @@ const fitted = process.argv.includes('--setbacks')
 const shops = process.argv.includes('--congress')
 const county = process.argv.includes('--county')
 for (const b of w.buildings.filter((b) =>
-  capitol ? b.landmark === 'capitol' : chapelSite ? b.id === catholicCenter : shops ? ['651841','484073','507047'].includes(b.id) : fitted ? b.id==='568150'||b.id==='697547' || b.id==='633923' || b.id===stacks || houses.has(b.id) || b.landmark === 'capitol' || b.id === churchId || setbacks[b.id] : county ? b.id === '677681' : isHall(b.id) || b.landmark === 'ut'
+  capitol ? b.landmark === 'capitol' : chapelSite ? b.id === catholicCenter : shops ? ['651841','484073','507047'].includes(b.id) : fitted ? [offices,bakery,ninthWest].includes(b.id) || b.id==='568150'||b.id==='697547' || b.id==='633923' || b.id===stacks || houses.has(b.id) || b.landmark === 'capitol' || b.id === churchId || setbacks[b.id] : county ? b.id === '677681' : isHall(b.id) || b.landmark === 'ut'
 )) {
   const span = (k) => b.p.map((p) => p[k])
   const center = (k) => (Math.min(...span(k)) + Math.max(...span(k))) / 2
@@ -37,7 +40,11 @@ for (const b of w.buildings.filter((b) =>
     y = c.ground(x, z)
   const g = new Batch(),
     metal = new Batch()
-  if (b.id===stacks) {
+  if (b.id === offices || b.id === bakery) {
+    tenthExterior(b, g, c.ground, true)
+  } else if (b.id === ninthWest) {
+    ninthExterior(b, g, c.ground, true)
+  } else if (b.id===stacks) {
     archive(b,g,true)
   } else if (b.landmark === 'capitol') {
     icon(b, x, y, z, g, metal)
