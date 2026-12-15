@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { inAvenue } from '../src/avenuePlan'
 import { City } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
 import { profileStreets } from '../src/streetProfiles'
@@ -63,4 +64,28 @@ test('Surveyed garden crowns and mapped trees are clear of traffic and the green
     assert.ok(!inLane(display, x, z) && !city.blocked(x, z, 0.27) && !city.wet(x, z), [x, z].join())
   assert.ok(city.blocked(...centre(westGreenhouse.p)))
   assert.ok(!world.buildings.some((b) => b.id === westGreenhouse.id))
+})
+
+test('the uncovered Eighth Street bus stop faces the road and leaves the walk clear', () => {
+  const items = group.fixtures.filter((item) => item.kind === 'stop')
+  assert.equal(items.length, 1)
+  const [item] = items
+  const [x, z] = item.row
+  const [u, v] = inAvenue(x, z)
+  assert.ok(Math.hypot(u + 3.767, v - 559.054) < 0.01)
+  assert.ok(display.sidewalks?.length)
+  const route = { ...display, roads: display.sidewalks.map((r) => ({ ...r, foot: false, w: 0.46 })) }
+  assert.ok(!inLane(route, x, z))
+  const g = new Batch(),
+    light = new Batch()
+  fixture(item, g, light, city.ground)
+  assert.equal(light.idx.length, 0)
+  let front = -Infinity
+  for (let i = 0; i < g.pos.length; i += 3) {
+    const [X, H, Z] = g.pos.slice(i, i + 3)
+    assert.ok(!inLane(display, X, Z))
+    if (H - city.ground(x, z) > 2.3) front = Math.max(front, inAvenue(X, Z)[1] - v)
+  }
+  assert.ok(front > 0.1 && front < 0.13)
+  assert.ok(g.idx.length / 3 < 125)
 })

@@ -1,9 +1,10 @@
 import lavacaTrees from './data/lavacaTrees.json'
 import furniture from './data/furniture.json'
-import type { Batch } from './mesh'
+import { avenue } from './avenuePlan'
+import type { Batch, V } from './mesh'
 import type { Point, World } from './world'
 
-export type Fixture = { kind: 'bench' | 'bin' | 'lamp' | 'rack'; row: number[] }
+export type Fixture = { kind: 'bench' | 'bin' | 'lamp' | 'rack' | 'stop'; row: number[] }
 
 // Keep the static fixtures in the same streaming cells and daytime/night
 // batches as the mapped streets. Ground each support separately on slopes.
@@ -13,6 +14,9 @@ export function placeFurniture<
   if (!w.buildings.some((b) => b.id === '505265')) return
   for (const kind of ['bench', 'bin', 'lamp', 'rack'] as const)
     for (const row of furniture[kind]) cell([row[0], row[1]]).fixtures.push({ kind, row })
+  // OSM node 12421303000, north side of Eighth. The stop faces traffic.
+  const p = avenue(-3.77, 559.05)
+  cell(p).fixtures.push({ kind: 'stop', row: [...p, 0.313] })
   for (const [x, z, h, r] of lavacaTrees) cell([x, z]).trees.push([x, z, h, r, 0])
   for (const [x, z] of furniture.tree) cell([x, z]).trees.push([x, z])
 }
@@ -73,6 +77,33 @@ export function fixture(
     for (let j = 0; j < 6; j++) {
       box(finish, 0, 0.45, j * 0.079 - 0.198, width, 0.046, 0.069)
       if (back && j < 5) box(finish, 0, 0.54 + j * 0.079, 0.171 + j * 0.01, width, 0.067, 0.04, 0.13)
+    }
+  } else if (kind === 'stop') {
+    // Uncovered platform with an original bus pictogram and route strips.
+    // Offset the face toward the street so the pole stays behind the panel.
+    const paper = 0xf3f1e7,
+      blue = 0x1f526b
+    pole(0x82918e, 1.197, 0.046, 3.55)
+    pole(trim, 0.041, 0.076, 0.334)
+    box(0xdce3db, 0, 2.583, 0.072, 0.447, 0.856, 0.043)
+    const panel = (tone: number, u: number, h: number, d: number, w: number, r: number) => {
+      const pt = (offset: number, H: number): V => [
+        x + c * (u + offset) - s * d,
+        y + h + H,
+        z + s * (u + offset) + c * d,
+      ]
+      g.quad(pt(-w / 2, -r / 2), pt(w / 2, -r / 2), pt(w / 2, r / 2), pt(-w / 2, r / 2), tone)
+    }
+    panel(blue, 0, 2.771, 0.098, 0.414, 0.444)
+    panel(paper, 0, 2.795, 0.105, 0.251, 0.242)
+    panel(blue, 0, 2.811, 0.112, 0.196, 0.111)
+    for (const sign of [-1, 1]) {
+      panel(paper, sign * 0.081, 2.654, 0.105, 0.043, 0.041)
+      panel(blue, sign * 0.081, 2.715, 0.112, 0.029, 0.021)
+    }
+    for (let i = 0; i < 4; i++) {
+      panel(i === 0 ? 0xc78946 : blue, -0.157, 2.475 - i * 0.078, 0.105, 0.043, 0.043)
+      panel(blue, 0.036, 2.475 - i * 0.078, 0.105, 0.268, 0.022)
     }
   } else if (kind === 'rack') {
     for (const k of [-1, 1]) {
