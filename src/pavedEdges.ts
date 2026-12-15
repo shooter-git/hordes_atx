@@ -35,6 +35,11 @@ function profile(
   const axis = (s: number) => {
     // Fit the through lanes to ordinary sections, away from the hotel
     // drives, Brazos alley flare and the Congress loading bay.
+    if (name === 'COLORADO ST' && start[1] === 1213.3) return .84+.006*s
+    if (name === 'BRAZOS ST' && start[1] === 1294.6) return .244+.0087*s
+    if (name === 'CONGRESS AVE' && start[1] === 1255.5) return -2.35+.0185*s
+    if (name === 'W CESAR CHAVEZ ST' && start[1]===1255.5) return -1.67+.0199*s
+    if (name === 'E CESAR CHAVEZ ST' && start[1]===1255.5) return 1.94-.0132*s
     if (name === 'E 2ND ST') return -0.66 + 0.0026 * s
     if (name === 'W 2ND ST') return 0.68 - 0.0065 * s
     if (name === 'BRAZOS ST' && start[1] === 1192.8) return 0.72 + 0.0074 * s
@@ -146,7 +151,61 @@ const third: Point = [-372.8, 1049.2],
 const second: Point = [-404.4, 1151.4],
   westSecond: Point = [-530.9, 1111.2],
   eastSecond: Point = [-276.1, 1192.8]
+const cesar:Point=[-440.1,1255.5], westCesar:Point=[-564.1,1213.3], eastCesar:Point=[-309.2,1294.6]
 const sections = [
+profile('COLORADO ST',westCesar,westSecond,3.2,[
+[1229, -179.93, -165.95],
+[1230.25, -179.92, -166.38],
+[1259.25, -179.56, -166.38],
+[1270.25, -179.78, -166.37],
+[1307.5, -179.96, -166.37],
+[1312, -180.17, -166.37]
+],true),
+profile('CONGRESS AVE',cesar,second,6.4,[
+[1229, -47.8, -29.03],
+[1230.25, -47.63, -29.39],
+[1231.25, -47.63, -29.48],
+[1270.5, -47.64, -29.92],
+[1276.75, -47.64, -29.97],
+[1312.25, -47.93, -30.15],
+[1314, -47.94, -29.88]
+],true),
+profile('W CESAR CHAVEZ ST',cesar,westCesar,0.55,[
+[-158, 1318.76, 1337.05],
+[-146, 1318.88, 1337.27],
+[-144.25, 1318.8, 1337.28],
+[-123, 1317.86, 1337.33],
+[-110.25, 1317.84, 1337.35],
+[-58, 1318.14, 1337.46],
+[-57.75, 1318.14, 1338.41],
+[-55, 1318.16, 1338.46]
+]),
+profile('BRAZOS ST',eastCesar,eastSecond,3.2,[
+[1230, 87.82, 102.54],
+[1230.75, 87.96, 102.18],
+[1231.75, 87.95, 101.84],
+[1233.75, 87.93, 101.58],
+[1234.75, 87.92, 101.58],
+[1249.5, 87.55, 101.58],
+[1263.5, 88.04, 101.58],
+[1281.25, 88.31, 101.58],
+[1298.25, 88.42, 101.58],
+[1314, 88.2, 101.64]
+],true),
+profile('E CESAR CHAVEZ ST',cesar,eastCesar,0.55,[
+[-24, 1318.24, 1338.81],
+[-23, 1318.28, 1337.71],
+[-22, 1318.32, 1337.01],
+[-21, 1318.35, 1336.56],
+[-19.25, 1318.35, 1336.24],
+[5, 1318.6, 1336.4],
+[18, 1318.73, 1336.6],
+[22.25, 1318.73, 1336.67],
+[69.5, 1318.68, 1336.48],
+[72.75, 1318.67, 1336.51],
+[82, 1318.37, 1336.61]
+]),
+
   profile(
     'CONGRESS AVE',
     second,

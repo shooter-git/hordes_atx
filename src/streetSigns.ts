@@ -228,6 +228,8 @@ function fittedPost(x: number, z: number) {
   if (x === -254.8 && z === 1076.6) return avenue(81.36, 1102.04)
   if (x === -227.4 && z === 1015.9) return avenue(88.67, 1036.81)
 
+  if (x === -419.2 && z === 1246.2) return avenue(-22.92,1315.12)
+  if (x === -536.9 && z === 1150.2) return avenue(-165.29,1256.41)
   if (x === -188.5 && z === 894.6) return avenue(89.72, 908.97)
   if (x === -239.2 && z === 875.7) return avenue(36.96, 907.08)
   if (x === -432.9 && z === 826) return avenue(-163.16, 918.04)

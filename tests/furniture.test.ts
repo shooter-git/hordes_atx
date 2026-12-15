@@ -1,9 +1,11 @@
+import { gatewayCanopy } from '../src/gatewayWalk'
 import { secondCanopy } from '../src/secondWalk'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { inAvenue } from '../src/avenuePlan'
-import { City } from '../src/city'
+import { firstRampObstacles } from '../src/firstRampPlan'
+import { City, within } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
 import { profileStreets } from '../src/streetProfiles'
 import { fixture, placeFurniture, type Fixture } from '../src/furniture'
@@ -60,23 +62,37 @@ test('Mapped street furniture stays on land, clear of decks, traffic and buildin
 
 test('Surveyed garden crowns and mapped trees are clear of traffic and the greenhouse', () => {
   assert.ok(group.trees.length > 800)
-  assert.equal(group.trees.filter((t) => t.length === 5).length, 17 + secondCanopy.length)
+  assert.equal(
+    group.trees.filter((t) => t.length === 5).length,
+    17 + secondCanopy.length + gatewayCanopy.length
+  )
   assert.equal(secondCanopy.length, 29)
-  for (const [x, z] of group.trees)
-    assert.ok(!inLane(display, x, z) && !city.blocked(x, z, 0.27) && !city.wet(x, z), [x, z].join())
+  const beds = firstRampObstacles('622486').filter((b) => b.id.startsWith('first-ramp-planter-'))
+  for (const tree of group.trees) {
+    const [x, z] = tree
+    const planted = gatewayCanopy.some((t) => t === tree)
+    if (planted)
+      assert.ok(
+        beds.some((b) => within(x, z, b.p)),
+        [x, z].join()
+      )
+    assert.ok(!inLane(display, x, z) && !city.wet(x, z), [x, z].join())
+    assert.equal(city.blocked(x, z, 0.27), planted, [x, z].join())
+  }
   assert.ok(city.blocked(...centre(westGreenhouse.p)))
   assert.ok(!world.buildings.some((b) => b.id === westGreenhouse.id))
 })
 
 test('Capital Metro inventory fits the mapped curb and keeps both sidewalk routes open', () => {
   const sites = group.fixtures.filter((item) => item.kind === 'stop' || item.kind === 'shelter')
-  assert.equal(sites.length, 5)
+  assert.equal(sites.length, 6)
   assert.ok(display.sidewalks?.length)
   // The lane check includes 0.24 m on either side, giving a full 1.8 m path.
   const route = { ...display, roads: display.sidewalks.map((r) => ({ ...r, foot: false, w: 1.32 })) }
   for (const [u, v, sign, count] of [
     [-11.44, 560.6, 1, 1],
     [-142.46, 682.09, -1, 2],
+    [82.55, 1339.06, -1, 0],
   ]) {
     const close = sites.filter(({ row: [x, z] }) => {
       const [a, b] = inAvenue(x, z)
@@ -84,7 +100,7 @@ test('Capital Metro inventory fits the mapped curb and keeps both sidewalk route
     })
     const shelters = close.filter(({ kind }) => kind === 'shelter')
     assert.equal(shelters.length, count)
-    assert.equal(shelters.filter(({ row }) => row[4] === 1).length, 1)
+    assert.equal(shelters.filter(({ row }) => row[4] === 1).length, Math.min(count, 1))
     assert.equal(close.length, count + 1)
     for (const item of close) {
       const [x, z] = item.row
