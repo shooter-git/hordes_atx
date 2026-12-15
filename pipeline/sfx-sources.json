@@ -915,18 +915,6 @@
   ],
   "peak": -6
  },
- "ambience-day": {
-  "loop": true,
-  "crossfade": 2,
-  "rms": -24,
-  "variants": [
-   {
-    "file": "x/bsb-1713.ogg",
-    "start": 0,
-    "duration": 62
-   }
-  ]
- },
  "ambience-night": {
   "loop": true,
   "crossfade": 2,

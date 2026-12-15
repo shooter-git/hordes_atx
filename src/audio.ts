@@ -14,6 +14,10 @@ const hash=(s:string)=>[...s].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7)
 const taper=(v:number)=>Math.max(0,Math.min(1,v))**2
 // More simultaneous clips than this are dropped, quiet events first.
 const voiceBudget=28
+// Clips the menus use, decoded ahead of the rest.
+const menuClips=['ui-click','mag-in','mag-out','pump','shell']
+// Metres within which a zombie's idle growl can be heard.
+const growlRange=30
 const blades=new Set(['Machete','Fire axe','Chainsaw'])
 const heavySwings=new Set(['Fire axe','Road sign','Sledgehammer','Shovel'])
 const pedal=new Set(['Bike','Pedicab','E-scooter'])
@@ -34,6 +38,11 @@ export class Sound {
  /** Resolves once every clip has been fetched and decoded (or has failed). */
  loaded:Promise<void>=Promise.resolve()
  private master!:GainNode
+ private interface!:GainNode
+ private uiReady:Promise<void>=Promise.resolve()
+ private prefetched=new Map<string,Promise<ArrayBuffer>>()
+ private lastHover=0
+ private lastSelect=0
  private effects!:GainNode
  private music!:GainNode
  private returns!:GainNode
@@ -72,6 +81,9 @@ export class Sound {
    limit.connect(c.destination)
    this.master=this.gain(this.muted||this.paused?0:mixGain,limit)
    this.effects=this.gain(taper(this.levels.sfx),this.master)
+   // Menu sounds bypass the pause mute (the pause menu needs them) but follow
+   // the Sound switch and the effects level.
+   this.interface=this.gain(this.muted?0:taper(this.levels.sfx)*mixGain,limit)
    this.music=this.gain(taper(this.levels.music),this.master)
    // A few early reflections give gunfire and explosions an outdoor street.
    const filter=c.createBiquadFilter()
@@ -86,19 +98,38 @@ export class Sound {
   }
   if(this.context.state==='suspended')void this.context.resume().catch(()=>{})
  }
- private async load(c:AudioContext){
+ private locate(){
   const probe=globalThis.Audio?new Audio():undefined
   // Opus is a third the size; a browser that cannot decode it switches to MP3.
   this.ext=probe?.canPlayType('audio/webm; codecs="opus"')?'.webm':'.mp3'
   this.base=(import.meta.env?.BASE_URL??'./')+'sfx/'
+ }
+ /** Downloads the menu clips before the first click, so that click is heard. */
+ prefetch(){
+  this.locate()
+  for(const [key,count] of Object.entries(bank as Record<string,number>)){
+   if(!menuClips.includes(key))continue
+   for(let i=1;i<=count;i++){
+    const name=key+(count>1?'-'+i:'')
+    const bytes=fetch(this.base+name+this.ext).then(r=>r.ok?r.arrayBuffer():Promise.reject(Error(r.statusText)))
+    bytes.catch(()=>{})
+    this.prefetched.set(name,bytes)
+   }
+  }
+ }
+ private async load(c:AudioContext){
+  if(!this.prefetched.size)this.locate()
   const get=async(name:string)=>{
-   const r=await fetch(this.base+name+this.ext)
-   if(!r.ok)throw Error(r.statusText)
-   return c.decodeAudioData(await r.arrayBuffer())
+   const early=this.prefetched.get(name)
+   this.prefetched.delete(name)
+   const bytes=early?await early.catch(()=>fetch(this.base+name+this.ext).then(r=>r.arrayBuffer())):
+    await fetch(this.base+name+this.ext).then(r=>r.ok?r.arrayBuffer():Promise.reject(Error(r.statusText)))
+   return c.decodeAudioData(bytes)
   }
   // Long beds stream from their files instead of sitting decoded in memory.
-  const decoded=Object.entries(bank as Record<string,number>).filter(([key])=>!key.startsWith('ambience-'))
-  await Promise.all(decoded.map(async([key,count])=>{
+  // Menu clips decode first so the click that started sound can be heard.
+  const all=Object.entries(bank as Record<string,number>).filter(([key])=>!key.startsWith('ambience-'))
+  const fill=async([key,count]:[string,number])=>{
    const set:AudioBuffer[]=[]
    this.clips.set(key,set)
    for(let i=1;i<=count;i++){
@@ -110,7 +141,10 @@ export class Sound {
      try{set.push(await get(name))}catch{/* a missing clip leaves that event quieter, never broken */}
     }
    }
-  }))
+  }
+  this.uiReady=Promise.all(all.filter(([key])=>menuClips.includes(key)).map(fill)).then(()=>{})
+  await this.uiReady
+  await Promise.all(all.filter(([key])=>!menuClips.includes(key)).map(fill))
  }
  mute(muted:boolean){this.muted=muted;this.level()}
  pause(paused:boolean){this.paused=paused;this.level()}
@@ -119,6 +153,7 @@ export class Sound {
   const c=this.context
   if(!c)return
   this.effects.gain.setTargetAtTime(taper(sfx),c.currentTime,.03)
+  if(!this.muted)this.interface.gain.setTargetAtTime(taper(sfx)*mixGain,c.currentTime,.03)
   this.music.gain.setTargetAtTime(taper(music),c.currentTime,.03)
  }
  private level(){
@@ -126,6 +161,7 @@ export class Sound {
   if(!c)return
   const silent=this.muted||this.paused
   this.master.gain.setTargetAtTime(silent?0:mixGain,c.currentTime,.022)
+  this.interface.gain.setTargetAtTime(this.muted?0:taper(this.levels.sfx)*mixGain,c.currentTime,.022)
   for(const s of Object.values(this.ambience)){
    if(silent)s.element.pause()
    else if(s.element.src)void s.element.play().catch(()=>{})
@@ -180,9 +216,31 @@ export class Sound {
   gain.gain.setTargetAtTime(volume,c.currentTime,.15)
   return {src,gain}
  }
- click(){
-  if(!this.context||this.muted||this.paused)return
-  this.play('ui-click',this.effects,this.context.currentTime,.5,1,true)
+ /**
+  * Menu feedback: a light tick when focus moves, and the gun's own action for
+  * choices. Selecting a game racks the shotgun; going back drops the magazine.
+  */
+ ui(kind:'hover'|'select'|'back'|'start'){
+  const c=this.context
+  if(!c||this.muted)return
+  const now=performance.now()
+  if(kind==='hover'){
+   // A click also focuses its button; that focus should not tick.
+   if(now-this.lastHover<70||now-this.lastSelect<200)return
+   this.lastHover=now
+  }else this.lastSelect=now
+  void this.uiReady.then(()=>{
+   const t=c.currentTime,out=this.interface
+   if(kind==='hover')this.play('ui-click',out,t,.28,1.3,true)
+   else if(kind==='select'){
+    this.play('ui-click',out,t,.45,1,true)
+    this.play('mag-in',out,t+.01,.3,1.15,true)
+   }else if(kind==='back')this.play('mag-out',out,t,.4,1.1,true)
+   else{
+    this.play('pump',out,t,.55,1,true)
+    this.play('shell',out,t+.05,.2,1.2,true)
+   }
+  })
  }
  private speaker(e:Pos,reflect:boolean){
   const c=this.context!,speaker=c.createPanner()
@@ -195,7 +253,7 @@ export class Sound {
  }
  private event(sim:Simulation,p:Player,e:Sfx,mine:boolean){
   const c=this.context!,d=Math.hypot(dist(p,e),p.y-e.y)
-  if(d>220||(e.type==='step'&&d>40)||(e.type==='growl'&&d>70))return
+  if(d>220||(e.type==='step'&&d>40)||(e.type==='growl'&&d>growlRange))return
   const occluded=d>4&&!!(p.inside?!sim.state.zombies.some(z=>z.id===e.id&&z.inside===p.inside):
    !sim.visible({x:p.x,z:p.z,y:p.y+1.58},{x:e.x,z:e.z,y:e.y+1.25},p.roof))
   const t=c.currentTime+d/342
@@ -268,9 +326,13 @@ export class Sound {
      this.play('fire',b,t+.05,.6,1.2)
     }
     else{
+     // A close bang for the crack, a slowed shotgun blast for the body and a
+     // far explosion for the rolling tail, all above the range small speakers lose.
      played=this.play('explosion',b,t,1,1,true)
-     this.play('boom',b,t,.9,.62,true)
-     this.play('debris',b,t+.28,.5)
+     this.play('shot-shotgun',b,t+.005,.95,.45,true)
+     this.play('boom',b,t+.02,1,.85,true)
+     this.play('debris',b,t+.3,.6)
+     this.play('glass',b,t+.22,.3,.9)
     }
     break
    case 'crash':
@@ -281,8 +343,10 @@ export class Sound {
     }
     break
    case 'growl':{
-    if(t<this.nextGrowl)break
-    this.nextGrowl=t+.35
+    // Every zombie growls on a timer wherever it is. Only those close enough
+    // to matter are heard, and walls shorten that range further.
+    if(t<this.nextGrowl||(occluded&&d>growlRange*.45))break
+    this.nextGrowl=t+.8
     const rate=e.name==='heavy'?.78:e.name==='runner'?1.1:e.name==='crawler'?1.05:.95
     played=this.play('zombie-growl',b,t,.38,rate*(.94+hash(e.id)%12/100))
     break
@@ -382,7 +446,7 @@ export class Sound {
   if(t<this.nextAmbient)return
   this.nextAmbient=t+.5
   for(const k of ['day','night'] as const){
-   if(this.ambience[k])continue
+   if(this.ambience[k]||!(('ambience-'+k) in bank))continue
    this.ambience[k]=this.stream('ambience-'+k,this.effects)
   }
   const h=hours%24

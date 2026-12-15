@@ -182,6 +182,22 @@ ui.init()
 ui.home(role, input)
 sound.mute(!cfg.volume)
 sound.volumes(cfg.sfx, cfg.music)
+sound.prefetch()
+// Moving through menus by mouse, keyboard or gamepad ticks.
+const hover = (e: Event) => {
+  const el = (e.target as Element | null)?.closest?.('button, input, select')
+  if (el && !el.closest('#touch')) sound.ui('hover')
+}
+// A mouse press focuses its button too; only keyboard and gamepad focus ticks.
+let pressed = 0
+document.addEventListener('pointerdown', () => (pressed = performance.now()), true)
+document.addEventListener('focusin', (e) => {
+  if (performance.now() - pressed > 300) hover(e)
+})
+document.addEventListener('mouseover', (e) => {
+  const el = (e.target as Element | null)?.closest?.('button')
+  if (el && el !== (e.relatedTarget as Element | null)?.closest?.('button')) hover(e)
+})
 const ready = Promise.all([
   fetch(import.meta.env.BASE_URL + 'data/world.json').then((r) => {
     if (!r.ok) throw Error('City download failed')
@@ -293,7 +309,7 @@ document.addEventListener('click', (e) => {
   const b = (e.target as Element).closest('button')
   if (!b || b.closest('#touch')) return
   sound.start()
-  sound.click()
+  sound.ui(b.id === 'back' ? 'back' : b.id === 'play' || b.id === 'load' ? 'start' : 'select')
   if (loading) return
   if (b.dataset.role) {
     role = b.dataset.role as Role
