@@ -30,6 +30,8 @@ const shorts=new Set([...compacts,'Nail gun'])
 const longs=new Set(['Rifle','Shotgun','Scoped rifle','Lever-action','Double-barrel'])
 // A revolver keeps its brass and a break-action is emptied when reopened.
 const ejects=new Set(['Pistol','Rifle','Shotgun','Scoped rifle','Lever-action'])
+// These guns move only an exposed hammer, which stays put under recoil.
+const hammers=new Set(['Revolver','Flare gun','Lever-action','Double-barrel'])
 
 function model(name:string){
  const cached=models.get(name)
@@ -328,6 +330,7 @@ export class Hands extends T.Group{
  private aim=0
  private swing=0
  private draw=0
+ private tube=0
  private flash=new T.Mesh(new T.IcosahedronGeometry(.035,0),new T.MeshBasicMaterial({color:0xffdc83,blending:T.AdditiveBlending,transparent:true,depthWrite:false}))
  private light=new T.PointLight(0xffbd73,0,1.1)
  private shells:T.Mesh[]=[]
@@ -421,7 +424,15 @@ export class Hands extends T.Group{
   const rx=walking*Math.sin(this.phase)*.017+Math.sin(this.time*1.3)*.002
   const ry=walking*Math.cos(this.phase*2)*.011+Math.cos(this.time*1.9)*.003
   const progress=w.reload?1-p.reload/w.reload:0
-  const reload=Math.sin(progress*Math.PI)
+  let reload=Math.sin(progress*Math.PI)
+  if(w.feed){
+   // Topping up a tube round by round holds the gun at the loading gate,
+   // with a small push for each round rather than a full dip.
+   this.tube+=((p.reload>0?.42:0)-this.tube)*Math.min(1,delta*9)
+   reload=this.tube+(p.reload>0?.12*reload:0)
+  }
+  // A bow only dips while an arrow is nocked; a full tilt sweeps the limbs across the view.
+  if(name==='Compound bow')reload*=.3
   const arc=1-this.swing
   const swipe=Math.sin(arc*Math.PI)**2
   const strike=Math.sin(Math.max(0,arc-.17)*Math.PI/.83)**2
@@ -471,7 +482,7 @@ export class Hands extends T.Group{
    else if(load)load.position.y=-lower*.24
   }
   const motion=this.held.getObjectByName('motion')
-  if(motion)motion.position.z=this.kick*(short?.026:.016)
+  if(motion)motion.position.z=hammers.has(name)?0:this.kick*(short?.026:.016)
   this.flash.position.set(0,.025,short?-.247:w.kind==='scope'?-.73:-.598)
   this.light.position.copy(this.flash.position)
   for(const shell of this.shells){
