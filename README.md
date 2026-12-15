@@ -77,6 +77,8 @@ The local CI script runs lint, type checks, simulation and geometry tests, produ
 
 The browser campaigns exercise the input module and simulation from a fresh game to victory. Add `mouse`, `gamepad`, `touch` or `mixed` to run one case. These are synthetic controls, with no GPU rendering in the long runs. The mixed case checks switching devices and disconnects. [QA results](POLISH.md) give the limitations and tick counts.
 
+The stationary browser benchmark submits eight warmup frames, waits for a single pixel readback, and records that wait separately as `warmupDrainMs`. It then times 45 uninterrupted frames. The Low software renderer check retains its 450 ms p90 ceiling. These checks detect regressions. Measure play speed and startup on actual devices separately.
+
 The traversal check loads a production preview on loopback and records 36 samples of a short street sprint and walk. The summary omits six warmup samples. It fails if gameplay stops or the character travels less than ten meters. The fixed animation clock controls the simulated workload. Frame times use the real browser clock. `ATX_CPU_RATE=2` requests CPU throttling. `ATX_NATIVE=1` removes forced software rendering. Verify the reported renderer before drawing hardware conclusions. The JavaScript heap samples exclude native and graphics memory.
 
 For a before and after comparison, keep a copy of the earlier static build in `.cache/previous`. Build the candidate in `dist` and run these checks from the project root. The browser measurements run sequentially.

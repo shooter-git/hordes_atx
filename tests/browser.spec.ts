@@ -292,6 +292,14 @@ for (const quality of ['Low', 'Medium']) {
       const gl = canvas.getContext('webgl2')
       const debug = gl?.getExtension('WEBGL_debug_renderer_info')
       const renderer = debug && gl ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : 'unknown'
+      if (!gl || gl.isContextLost()) throw Error('WebGL unavailable during frame timing')
+      // RAF can get well ahead of the GPU during shader compilation. Wait
+      // for the eight submitted warmup frames before timing steady play.
+      // Read one pixel once, never inside the measured loop.
+      const submitted = performance.now()
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+      const warmupDrainMs = performance.now() - submitted
+      if (gl.isContextLost()) throw Error('Lost WebGL during warmup')
       const start = atx.stats().frames
       const initialTick = atx.sim.state.tick
       const deltas: number[] = [], calls: number[] = [], counts: number[] = []
@@ -305,7 +313,7 @@ for (const quality of ['Low', 'Medium']) {
         last = now
       }
       const sorted = deltas.slice().sort((a,b) => a-b)
-      return {renderer, dimensions: [canvas.width, canvas.height],
+      return {renderer, warmupDrainMs, dimensions: [canvas.width, canvas.height],
         draws: Math.max(...calls), triangles:Math.max(...counts), frameCount: atx.stats().frames - start,
         simulationTicks: atx.sim.state.tick - initialTick,
         p50: sorted[22], p90: sorted[40], fps: 1000 * deltas.length / deltas.reduce((a,b) => a+b),
