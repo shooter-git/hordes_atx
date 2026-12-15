@@ -14,6 +14,10 @@ export class StreetShadow {
     shadow.camera.layers.set(cached ? 1 : 0)
     this.revision = -1
     const size = cached ? 1024 : 2048
+    // The phone map projects a larger patch of ground per texel. Keep
+    // the comparison taps off the receiving plane, especially at low sun.
+    shadow.bias = cached ? -0.00058 : -0.0003
+    shadow.radius = cached ? 0.66 : 1
     shadow.mapSize.set(size, size)
     shadow.needsUpdate = true
   }

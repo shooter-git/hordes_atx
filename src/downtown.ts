@@ -1,3 +1,10 @@
+import {butlerSpan,trailLanding} from './butlerSpan'
+import {isTrailBridge,trailSoil} from './butlerPlan'
+import {gatewayPaving} from './gatewayStreet'
+import {gatewayWalk,gatewayDocks} from './gatewayWalk'
+import {firstEastGround,firstEastTerrain,refineFirstEast} from './firstEastSurface'
+import {firstRamp,firstRampTerrain,refineFirstRamp} from './firstRamp'
+import {firstRampGround} from './firstRampPlan'
 import {secondLot,secondLotRoad} from './secondLot'
 import {secondArrival,secondArrivalRoad} from './secondArrival'
 import {secondWalk} from './secondWalk'
@@ -5,7 +12,7 @@ import {austonian} from './secondWestPlan'
 import {frostId} from './fourthEastPlan'
 import { thirdWalk } from './thirdWalk'
 import {thirdRefuges,thirdWorks} from "./thirdPaving"
-import { fourthWalk } from './fourthWalk'
+import { fourthWalk,bicycleDocks } from './fourthWalk'
 import { paving as fittedRoad } from './pavedEdges'
 import { northRoof, westGreenhouse } from './westYardPlan'
 import { fixture,placeFurniture,type Fixture } from './furniture'
@@ -27,7 +34,7 @@ import { streetWear, laneTag } from './roadSurface'
 import { Scenery } from './scenery'
 import { bikewayBuilding, bikewayExterior } from './bikeway'
 import {crossesLanding,latticePaving,latticeClearance,replacesLattice} from './lattice'
-import {riverDisplay} from './riverSurface'
+import {butlerJoin, riverDisplay} from './riverSurface'
 import {riverFor} from './riverPlan'
 import {creekCrossings,onCreekRoad,isCreekSpan,onCreekSpan} from './creekSpans'
 import {firstSoil} from './firstGrade'
@@ -93,10 +100,11 @@ import { shops, historicRow, shopPaint } from './storefront'
 import { seaholm } from './seaholm'
 import { riverTower } from './river'
 import { TerrainBands, coarseIndices } from './terrainBands'
-import { artsBlock, avenue, treeByShop } from './avenuePlan'
+import {mappedCrowns} from './mappedCrowns'
+import { artsBlock, avenue } from './avenuePlan'
 import { TowerTime } from './towerTime'
 import { FarBuildings } from './farBuildings'
-import { cullGrove, grove, streetTrees, beds, boulevard } from './trees'
+import { Planting,cullGrove, grove, streetTrees, beds, boulevard } from './trees'
 import { baked, lampAtlas, lightingReady } from './lighting'
 import * as T from 'three'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
@@ -108,7 +116,8 @@ import type { Access, Simulation } from './sim'
 
 export const night = vehicleNight
 const horizon = { value: null as T.Texture | null }
-const cityPaint = windowPaint(night,horizon)
+const trailGrain = {value: null as T.Texture | null}
+const cityPaint = windowPaint(night,horizon,trailGrain)
 const detailPaint = shopPaint(night)
 // Cheap distant glazing on both streamed blocks and the outer rings of
 // the active city. Preserve world scale across quantized GLB transforms.
@@ -326,6 +335,7 @@ export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false
             if (type === 'diff') {
               t.colorSpace = T.SRGBColorSpace
               m.map = t
+              if(m===asphalt)trailGrain.value=t
             } else {
               m.normalMap = t
               m.normalScale.setScalar(0.65)
@@ -386,6 +396,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       dz,
       (i, j) =>
         refine(c + i, r + j) ||
+        (extension && (refineFirstEast(x+10*i,z+10*j)||refineFirstRamp(x+10*i,z+10*j))) ||
         (t.step===10 && refineBank(x+10*i,z+10*j)) ||
         (civic && x + 10 * i >= -640 && x + 10 * i <= -460 && z + 10 * j >= 150 && z + 10 * j <= 330) ||
         trail(c + i, r + j) ||
@@ -425,11 +436,18 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       if(x>=r||x+10*dx<=l||z>=b||z+10*dz<=top)continue
       coarse=gradePatch(m.geometry,coarse,patch,(x,z,dem)=>{
         const bare=grade(x,z)
-        const Y=firstSoil(x,z,lowerGrade(x,z,bare))
+        const Y=trailSoil(x,z,firstSoil(x,z,lowerGrade(x,z,bare)))
         // Avoid bringing the bank back up through adjacent paving.
-        const w=Math.min(1,Math.max(0,Math.min(x-l,r-x,z-top,b-z)/3))
+        const edge=(x>-421&&x< -399&&z>1350&&z<1430)?Math.min(z-1350,1430-z):0
+        const w=Math.min(1,Math.max(0,edge/3,Math.min(x-l,r-x,z-top,b-z)/3))
         return dem+(Y-Math.max(.094,bare-dem)-dem)*w
       })
+      m.userData.fine=m.geometry.index
+    }
+    if(extension && x < -310 && x+10*dx > -520 && z < 1350 && z+10*dz > 1170){
+      const base=(a:number,b:number)=>lowerGrade(a,b,avenueGrade(a,b,grade(a,b)))
+      coarse=firstRampTerrain(m.geometry,coarse,base)
+      coarse=firstEastTerrain(m.geometry,coarse,base)
       m.userData.fine=m.geometry.index
     }
     m.userData.coarse = new T.Uint16BufferAttribute(coarse, 1)
@@ -478,7 +496,7 @@ export class Downtown extends T.Group {
     const w = (this.world = riverDisplay(firstDisplay(profileStreets(clearRoads(sim.world), sim.world))))
     this.rooms = sim.access
     this.ground = (x, z) =>
-      byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z)))
+      byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z)))))
     const cell = ([x, z]: Point) => {
       const a = Math.floor(x / size),
         b = Math.floor(z / size),
@@ -532,9 +550,10 @@ export class Downtown extends T.Group {
     })
     for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !replacedSpan(r)) cell(r.p[Math.floor(r.p.length / 2)]).roads.push(r)
     for (const r of w.sidewalks ?? []) if (r.p.length) cell(r.p[0]).walks.push(r)
+    const treeSize=mappedCrowns(sim.world.trees)
     for (const t of w.trees ?? []) if (keepCityTree(t) && !replacedTree(t) && !latticeClearance(t[0],t[1],4)) {
-      const place=treeByShop(t)
-      cell(place).trees.push(place)
+      const place=treeSize(t)
+      cell([place[0],place[1]]).trees.push(place)
     }
     if (w.buildings.some((b) => b.id === catholicCenter))
       for (const t of chapelOaks) cell(t).trees.push(t)
@@ -720,7 +739,7 @@ export class Downtown extends T.Group {
       walls = new Batch(),
       lighting = new Batch(),
       skyline = new Batch(),
-      road = new Batch()
+      road = new Batch(),planting=new Planting()
     for (const b of c.buildings) {
       const custom=northExterior(b.id)
       if (
@@ -766,6 +785,7 @@ export class Downtown extends T.Group {
       }
       congressWalls(b, shells)
       if(custom){
+        firstRamp(b.id,mat,this.ground,near,planting)
         if(near)fifthWalk(b.id,mat,lighting,this.ground)
         if(near&&b.id==="570352")thirdWorks(mat,this.ground)
         if(b.id==='549930'){
@@ -776,7 +796,10 @@ export class Downtown extends T.Group {
           secondArrivalRoad(road,this.ground)
           if(near)secondArrival(mat,lighting,this.ground)
         }
-        if(near&&b.id==="655110")secondWalk(mat,lighting,this.ground)
+        if(b.id==="622486"||b.id==="527480"||b.id==="462758")gatewayPaving(b.id,road,mat,this.ground)
+        if(near&&b.id==="622486")bicycleDocks(gatewayDocks,mat,lighting,this.ground,-1,[0,2,4,5,8,11,13,14,16,20,21],-.063)
+        if(near&&b.id==="589044")gatewayWalk(mat,this.ground,planting)
+        if(near&&b.id==="655110")secondWalk(mat,lighting,this.ground,planting)
         if(near)thirdWalk(b.id,mat,lighting,this.ground)
         if(near)fourthWalk(b.id,mat,lighting,this.ground)
         custom(b,mat,this.ground,near,rowFor.get(b)!,lighting)
@@ -1038,25 +1061,29 @@ export class Downtown extends T.Group {
       far.castShadow = far.receiveShadow = false
       g.add(far)
     }
+    planting.attach(g)
     if (mat.pos.length) g.add(mat.mesh(cityPaint))
     if (road.pos.length) g.add(this.paving.track(road.mesh(asphalt)))
     if (lighting.pos.length) g.add(lighting.mesh(signLamps(lighting, night)))
     return g
   }
   road(r: Road, paving: Batch, extra: Batch, light: Batch, mark: boolean, water = false) {
+    if(!water&&isTrailBridge(r))return butlerSpan(extra, light)
     const w = r.w * 0.5
     const customPaint = mark && paintSixth(r, extra, this.ground)
+    const connection = !water && r.bridge === undefined ? butlerJoin(r) : undefined
     for (let i = 1; i < r.p.length; i++) {
       const [x, z] = r.p[i - 1],
         [X, Z] = r.p[i],
         len = Math.hypot(X - x, Z - z)
       if (len < 0.05) continue
+      const cap = !water ? trailLanding(r,i) : undefined
       const u = (X - x) / len,
         v = (Z - z) / len,
-        bank = r.foot && r.bridge===undefined && (byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
+        bank = r.foot && r.bridge===undefined && (connection || (x>=-563&&x<=-490&&z>=1277&&z<1330) || byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
         landing = !water && r.foot && r.bridge === undefined && crossesLanding(x,z,u,v,len),
         fitted = fittedRoad(r),
-        n = fitted ? fitted.cuts.length - 1 : Math.ceil(len / (landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
+        n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
         step = len / n,
         angle = Math.atan2(u, v)
       const pt = (a: number, b: number, offset = 0): V => {
@@ -1073,17 +1100,19 @@ export class Downtown extends T.Group {
       const avenueStripes=mark&&congressBlock(r)
       // Track the painted carriageway only. No wheel bands in the
       // protected cycle lanes, curb parking or across stop lines.
-      const section = avenueStripes===500 ? {lanes:5,span:2.8}:(avenueStripes===200||avenueStripes===300||avenueStripes===400) ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing >= 12) ? crossSection(crossing, r) : undefined
+      const section = avenueStripes===100 ? {lanes:4,span:3.05}:avenueStripes===500 ? {lanes:5,span:2.8}:(avenueStripes===200||avenueStripes===300||avenueStripes===400) ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing >= 12) ? crossSection(crossing, r) : undefined
       const lane = section ? section.span : avenueStripes ? 3.2 : 3.4
       const offset = section && section.lanes % 2 ? 0.5 : 0
       const shoulder = section ? section.lanes * lane * 0.5 : w
       const traffic = mark && !r.foot && !customPaint && (w >= 7 || crossing && crossing>=12) && r.bridge == null
       if(avenueStripes)avenuePaint(r,extra,this.ground,stripeStart,to)
       const join = cut(r, i)
+      const trailEnd = i === r.p.length - 1 ? connection : undefined
+      const approach = connection && i >= r.p.length - 2
       const patch = bevel(r, i)
       const lowerTrail = (u: number, v: number) =>
         (r.name === 'Ann and Roy Butler Hike and Bike Trail'||r.name==='LAB') && (underCongress(u,v)||byFirst(u,v)||byPfluger(u,v)||underLamar(u,v))
-      if (patch && (water || !r.foot || lowerTrail(x, z) || !inLane(this.world, x, z, r))) {
+      if (patch && (water || !r.foot || approach || lowerTrail(x, z) || !inLane(this.world, x, z, r))) {
         const main = !r.foot && mark
         const batch = main ? paving : extra
         const base = batch.pos.length / 3
@@ -1116,15 +1145,21 @@ export class Downtown extends T.Group {
           [b, right],
           [b, left],
         ]) {
-          const p = pt(along + join(along, side), fitted ? fitted.offset(along, side) : side, height)
+          const p = cap && (cap.west ? along >= len : along <= 0) ? cap.point(side) : trailEnd && along >= len ? trailEnd(side) : pt(along + join(along, side), fitted ? fitted.offset(along, side) : side, height)
           if (water) batch.vertex(...p, color, along, Math.abs(side) / w)
+          else if (mark && r.foot && r.name === 'Ann and Roy Butler Hike and Bike Trail' && r.bridge === undefined) {
+            batch.vertex(...p,color,22000+p[0],p[2],byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
+          }
           else if (r.foot) batch.vertex(...p, color, along, side, byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
           else if (traffic && batch === paving && left >= -shoulder && right <= shoulder) {
             const fade = Math.max(0, Math.min(1, (along - stripeStart) / 5, (to - along) / 5))
             batch.vertex(...p, color, laneTag + side / lane + (crossing===12 ? .5*fourthPocket(r,along) : offset), fade)
           } else batch.vertex(...p, color, p[0] / 6, p[2] / 6)
         }
-        batch.idx.push(j, j + 1, j + 2, j, j + 2, j + 3)
+        // Keep the geometric normal above the pavement. Double-sided
+        // shading flips the fragment normal but shadow bias uses the vertex.
+        if ((left < right) === (a < b)) batch.idx.push(j, j + 2, j + 1, j, j + 3, j + 2)
+        else batch.idx.push(j, j + 1, j + 2, j, j + 2, j + 3)
       }
       for (let j = 0; j < n; j++) {
         const a = fitted ? fitted.cuts[j] : j * step,
@@ -1137,13 +1172,13 @@ export class Downtown extends T.Group {
           const mid = (a + b) * 0.5
           const mx = x + u * mid,
             mz = z + v * mid
-          if (!lowerTrail(mx, mz) && inLane(this.world, mx, mz, r)) continue
+          if (!approach && !lowerTrail(mx, mz) && inLane(this.world, mx, mz, r)) continue
         }
         const strips = main ? Math.ceil(w / 4.5) : landing ? Math.ceil(w / 0.4) : 1
         // The fitted walk shares the asphalt's stations. Seat the asphalt
         // just inside its raised face to close the seam at sharp tapers.
-        const lo = fitted && j ? a : a - 0.025
-        const hi = fitted && j < n - 1 ? b : b + 0.025
+        const lo = (fitted || cap) && j ? a : a - 0.025
+        const hi = (fitted || cap) && j < n - 1 ? b : b + 0.025
         if (section) {
           const edge = fitted ? w + 0.035 : w
           for (const [left, right] of [[-edge, -shoulder], [shoulder, edge]])
@@ -1187,7 +1222,7 @@ export class Downtown extends T.Group {
       if (mark && !r.foot && (w > 4 || boulevard(r)) && len > 24) {
         if (!bridgeFixtures(r))
           lampSites(this.world, r, i, (a, b, s, reach) => {
-            if (congressBlock(r)>=700||congressBlock(r)===500||congressBlock(r)===200) {
+            if (congressBlock(r)>=700||congressBlock(r)===500||congressBlock(r)===200||congressBlock(r)===100) {
               northLamp(extra,light,pt,a,b,s,reach,angle)
               return
             }
@@ -1228,7 +1263,7 @@ export class Downtown extends T.Group {
             arm.end + arm.sign * (avenueStripes===200?(arm.sign===1?1.7:2.53):0.32),
             arm.end + arm.sign * (avenueStripes===200?(arm.sign===1?2.01:2.84):0.63),
             direction(r)? -arm.sign*(w-.45):arm.sign * 0.2,
-            arm.sign * (w - 0.45),
+            arm.sign * (avenueStripes===100&&arm.sign===-1?6.17:w - 0.45),
             0xddd8c6,
             0.043
           )

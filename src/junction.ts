@@ -138,16 +138,31 @@ export function approaches(w: World, road: Road, i: number) {
     // Register both arms and both zebras against the 200-block sheet.
     // The controller stays beside the walk, several metres behind the
     // stripe where the protected lane ends.
-    if (road.name === 'CONGRESS AVE' && x === -404.4 && z === 1151.4) {
+    if (road.name === 'CONGRESS AVE' && ((x === -404.4 && z === 1151.4)||(x===-440.1&&z===1255.5))) {
       const project = (a: number, b: number) => {
         const [X,Z]=avenue(a,b)
         return [(X-x)*u+(Z-z)*v,(X-x)*v-(Z-z)*u]
+      }
+      if(z===1255.5){
+        const [post,side]=sign===1?project(-28.16,1315.64):project(-49.13,1232.92)
+        const start=project(-38,sign===1?1317.95:1226.49)[0]
+        const end=project(-38,sign===1?1314.94:1229.48)[0]
+        return {post,side,start,end,sign}
       }
       const [post,side]=sign===1?project(-27.42,1208.44):project(-48.93,1123.4)
       const start=project(-38,sign===1?1213.87:1119.05)[0]
       const end=project(-38,sign===1?1210.89:1121.98)[0]
       return {post,side,start,end,sign}
     }
+    // Painted crossings follow the mapped walks even where the
+    // supporting mast stands well back on the corner.
+    let shift=0
+    if(sign===1){
+      if(z===1255.5&&road.name==='E CESAR CHAVEZ ST')shift=5.98
+      if(z===1255.5&&road.name==='W CESAR CHAVEZ ST')shift=2.54
+      if(z===1213.3&&road.name==='COLORADO ST')shift=2.84
+      if(z===1294.6&&road.name==='BRAZOS ST')shift=3.87
+    }else if(z===1255.5&&road.name==='W CESAR CHAVEZ ST')shift=-2.03
     // Pick the end of the crossing farther from nearby streetlamps.
     const a = edge + sign * 0.38,
       b = edge + sign * 2.32
@@ -162,14 +177,16 @@ export function approaches(w: World, road: Road, i: number) {
       const px = x + u * post + v * side,
         pz = z + v * post - u * side
       if (inLane(w, px, pz, road) || inLane(paths, px, pz)) continue
-      return { post, side, start: edge, end: edge + sign * 2.7, sign }
+      return { post, side, start: edge+shift, end: edge+shift + sign * 2.7, sign }
     }
   }
   const start = stop(1, road.p[i - 1], from)
   const end = stop(-1, road.p[i], to)
+  if(road.name==='CONGRESS AVE'&&x===-440.1&&z===1255.5&&start&&end)
+    return {from:start.end+.94,to:end.end-.51,start,end}
   if (road.name === 'CONGRESS AVE' && x === -404.4 && z === 1151.4 && start && end)
     return {from:start.end+2.01,to:end.end-2.84,start,end}
-  return { from: start ? from + 3.5 : from, to: end ? to - 3.5 : to, start, end }
+  return {from:start?start.end+.8:from,to:end?end.end-.8:to,start,end}
 }
 
 export function mast(

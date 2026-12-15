@@ -1,3 +1,4 @@
+import type { Planting } from './trees'
 import { avenue } from './avenuePlan'
 import { bicycleDocks } from './fourthWalk'
 import type { Fixture } from './furniture'
@@ -21,7 +22,7 @@ for (const [u, v] of layout.bins) {
 secondSites.push(['rack', 17.22, 1227.64, a])
 export const secondDocks = layout.docks.map(([u, v]) => [u, v] as const)
 
-export function secondWalk(g: Batch, lights: Batch, grade: Ground) {
+export function secondWalk(g: Batch, lights: Batch, grade: Ground, planting?:Planting) {
   function pt(u: number, v: number, h: number): V {
     const [x, z] = avenue(u, v)
     return [x, grade(x, z) + h, z]
@@ -69,16 +70,6 @@ export function secondWalk(g: Batch, lights: Batch, grade: Ground) {
       if (layout.treesEast.some(([u, v]) => Math.hypot(u - x, v - z) < 0.77) || (z > 1142.0 && i > 1))
         continue
       const l = (j + 3 * i) % 5
-      g.oval(
-        [0x536138, 0x748250, 0x535e3c, 0x67733d, 0x889050][l],
-        ...pt(x, z, 0.415),
-        0.46,
-        0.24 + 0.026 * l,
-        0.39,
-        0.25 * Math.sin(j),
-        a,
-        0.32 * Math.cos(i + j),
-        true
-      )
+      planting?.shrub(pt(x,z,.148),.46,.49+.05*l)
     }
 }

@@ -78,7 +78,7 @@ const trails: { river: RiverPlan['id']; name: string; s: number; y: number; path
     river: 'congress',
     name: 'Butler north',
     s: 99.31,
-    y: 2,
+    y: 3.38,
     path: [roads[1400].p[1], ...roads[1454].p, roads[1455].p.at(-2)!],
   },
   { river: 'congress', name: 'Butler south', s: 309.49, y: 2.08, path: roads[1421].p },

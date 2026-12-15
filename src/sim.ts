@@ -1,3 +1,4 @@
+import {atTrailBridge, recoverTrail, spanHeight, trailBarrier} from './butlerPlan'
 import {austonian} from './secondWestPlan'
 import {frostId} from './fourthEastPlan'
 import {latticeRail} from './lattice'
@@ -131,7 +132,7 @@ export class Simulation extends City{
   }
   this.recount()
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
@@ -195,7 +196,18 @@ export class Simulation extends City{
    if(!this.onRoof(p.x,p.z,plant))Object.assign(p,{x:office.roofX,z:office.roofZ})
   }
   const restoreBridge=(body:Pos,r=.35,vehicle=false)=>{
-   if(this.river&&!riverRevision&&byRiver(body.x,body.z)){
+   if(this.river&&riverRevision!==2&&byRiver(body.x,body.z)){
+    if(riverRevision===1&&body.y>0&&!atTrailBridge(body.x,body.z))return
+    if(body.y>=1.95&&body.y<=3.85&&atTrailBridge(body.x,body.z)){
+     const y=this.ground(body.x,body.z,body.y)
+     const h='vy' in body&&body.vy?clamp(body.y-Number('jumpFloor' in body?body.jumpFloor??2:2),0,1.8):0
+     if(trailBarrier(body.x,body.z,spanHeight,r)||this.wet(body.x,body.z)){
+      const onTrail=recoverTrail(body.x,body.z,r)
+      if(onTrail)Object.assign(body,onTrail)
+     }else body.y=y
+     if(h)Object.assign(body,{jumpFloor:body.y,y:body.y+h})
+     return
+    }
     const point=recoverRiver(body.x,body.z,body.y,r,(x,z)=>this.water(x,z),vehicle)
     if(point){
      const old=byRiver(body.x,body.z)?.id==='lamar'?8:13.1
@@ -237,13 +249,13 @@ export class Simulation extends City{
    }
   }
   for(const v of state.vehicles as Vehicle[]){
-   if(!vehicles[v.name].water&&(!bridgeRevision||!firstRevision&&byFirst(v.x,v.z)||!riverRevision&&byRiver(v.x,v.z))){
+   if(!vehicles[v.name].water&&(!bridgeRevision||!firstRevision&&byFirst(v.x,v.z)||riverRevision!==2&&byRiver(v.x,v.z))){
     restoreBridge(v,vehicles[v.name].r,true)
     if(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||byRiver(v.x,v.z)||underLamar(v.x,v.z))v.y=this.ground(v.x,v.z,v.y)
     if(v.driver)Object.assign(state.players[v.driver],at(v))
    }
    const r=vehicles[v.name].r
-   if(vehicles[v.name].water&&(!firstRevision&&byFirst(v.x,v.z)||!riverRevision&&byRiver(v.x,v.z))){
+   if(vehicles[v.name].water&&(!firstRevision&&byFirst(v.x,v.z)||riverRevision!==2&&byRiver(v.x,v.z))){
     restoreBridge(v,r)
     if(v.driver)Object.assign(state.players[v.driver],at(v))
    }

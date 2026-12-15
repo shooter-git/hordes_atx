@@ -73,7 +73,7 @@ function leaves(){
         float tilt=spread.z + .018*sin(wind*1.8+branch.w);
         vec2 q=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt))*p;
         vec3 center=branch.xyz;
-        center.x+=.074*sin(wind*1.05+center.x*.14+center.z*.2)+.025*sin(wind*2.+branch.w);
+        center.x+=min(1.,abs(spread.y)*.31)*(.074*sin(wind*1.05+center.x*.14+center.z*.2)+.025*sin(wind*2.+branch.w));
         vec3 transformed=center+vec3(vec4(q,0.,0.)*viewMatrix);
       `)
       .replace('#include <uv_vertex>',`
@@ -309,5 +309,39 @@ export function beds(points:Point[],ground:(x:number,z:number)=>number,batch:Bat
           [px+u*reach*.4-v*w,y+peak*.36,pz+v*reach*.4+u*w],colors[k%3],1,1,.41)
       }
     }
+  }
+}
+
+// The small plants share the crown atlas and vertex format. One draw per
+// occupied detail cell, without an artificial stem through each clump.
+export class Planting {
+  private branches:number[]=[]
+  private spans:number[]=[]
+  private bounds=new T.Box3()
+  shrub([x,y,z]:[number,number,number],radius:number,height:number) {
+    const rng=random(hash(x+','+z))
+    const phase=rng()*Math.PI*2
+    const tint=.58+rng()*.47,cool=rng()<.27
+    for(let i=0;i<6;i++){
+      const a=phase+i*2.4,top=i===5
+      const d=top?0:radius*(.35+.36*rng())
+      const w=radius*(1.21+.48*rng())
+      const h=height*(top?1:.57+.36*rng())
+      const u=x+d*Math.cos(a),v=z+d*Math.sin(a)
+      this.branches.push(u,y+.43*h,v,(cool?-1:1)*(a+1))
+      this.spans.push(i%2?w:-w,h,rng()*.67-.335,tint*(top?1.28:.78+.24*rng()))
+      this.bounds.expandByPoint(new T.Vector3(u,y,v))
+    }
+  }
+  attach(group:T.Group) {
+    if(!this.spans.length)return
+    const leaf=instances(plane)
+    leaf.instanceCount=this.spans.length/4
+    leaf.setAttribute('branch',new T.InstancedBufferAttribute(new Float32Array(this.branches),4))
+    leaf.setAttribute('spread',new T.InstancedBufferAttribute(new Float32Array(this.spans),4))
+    leaf.boundingSphere=this.bounds.expandByScalar(1.32).getBoundingSphere(new T.Sphere())
+    const mesh=new T.Mesh(leaf,leaves())
+    mesh.receiveShadow=true
+    group.add(mesh)
   }
 }

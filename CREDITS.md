@@ -6,6 +6,10 @@ The H and star icon, title layout and game screenshots in the player guide are o
 
 ## Geography
 
+The [north bank trail crossing](docs/river-bridges.md#north-bank-trail-bridge-and-overlook) draws on the City of Austin, USGS, The Trail Conservancy, Freese and Nichols and Jay-Reese Contractors. Project photos served only as visual references.
+
+The [lake approach](docs/first-streets.md) uses City of Austin street, sign, tree, building and project records, OpenStreetMap contributors, the CapMetro station inventory and the historical USGS point clouds. The [west](docs/first-west.md) and [east](docs/first-east.md) studies credit the architectural and operator references. The meshes and foliage are original. No third-party photographs ship in these models.
+
 The [Second Street study](docs/second-streets.md) credits the City of Austin Congress Avenue project, [banner lamppost inventory](https://maps.austintexas.gov/arcgis/rest/services/AmandaROW/SignsBanners/MapServer/1), planimetrics, roadway signs, trees, Capital Metro, the Texas Historical Commission, USGS 3DEP and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. Ziegler Cooper, AIA Austin, HKS, the Texas Society of Architects and the linked operator and historic records supplied visual references. No reference images are included.
 
 The [Third Street study](docs/third-streets.md) uses City of Austin planimetrics, signs, trees and construction updates, USGS 3DEP and [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. The [east](docs/third-east.md) and [west](docs/third-west.md) notes credit architectural, historical and operator photographs individually. The operator patio photograph and KUT street photograph are visual references only.

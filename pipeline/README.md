@@ -195,3 +195,11 @@ Regenerate the section table with `python3 pipeline/setbacks.py` before running 
 ## Second to Third
 
 Run the Third Street sequence above. Record 655110 now uses a dedicated set of plates. The [street study](../docs/second-streets.md) lists the height samples, plan references and remaining installation checks. The curb and divider points in `src/data/secondStreet.json` use the avenue frame in metres. Track and centerline samples store south first, other points east first. The Congress lamp table uses the original segment start coordinate as key and the banner layer object ID as the third column. Zero denotes an estimate. The test for the 54 northern lamps checks road clearance and distinct record IDs. Use `ATX_BUILD_DIR=dist node bench/second.mjs .cache/second` for both presets.
+
+## From Second to César Chávez
+
+Follow the [street study](../docs/first-streets.md). Generate the world before fitting trees. Run `python3 pipeline/tree_heights.py` with the same dependencies and pinned lidar files as `city_scan.py`. The output packs decimetres as 100 times the height plus the radius, with zero for unmatched trees. Rebuild it whenever the ordered City tree inventory changes. The tree coordinates stay in the world register.
+
+Use the Second Street sequence above, with the new tree file in place before the light bake. The residence at 653992 now has dedicated geometry. The hotel and terrace share one projection for roof comparisons. Pavilion 589044 stays in the inventory as a sparse historical observation. The survey-derived vertices and plan stations in `gatewayPaving.json`, `firstStreet.json` and `gatewayTrees.json` are authored inputs in avenue metres. The cleared approaches, planted beds and curb changes use these inputs.
+
+After a production build, run `ATX_BUILD_DIR=dist node bench/first.mjs` for the 40 paired day and night cameras.

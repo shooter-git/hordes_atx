@@ -1,4 +1,4 @@
-import { avenue, eighthTree, fourthTree, thirdTree, secondTree } from './avenuePlan'
+import { avenue, eighthTree, fourthTree, thirdTree, secondTree, gatewayTree,oldGatewayTree } from './avenuePlan'
 import { paving as fittedRoad } from './pavedEdges'
 import { inLane } from './clearance'
 import type { Batch, V } from './mesh'
@@ -45,6 +45,8 @@ const display = (p: Point) => junctions.find(([from]) => same(p, from))?.[1] ?? 
 export function crossStreet(r: Road) {
   if (r.p.length !== 2 || r.bridge != null || r.foot) return 0
   const start = surveyNode(r.p[0])
+  if(same(start,[-440.1,1255.5])&&/^[WE] CESAR CHAVEZ ST$/.test(r.name??''))return 15
+  if((same(start,[-564.1,1213.3])&&r.name==='COLORADO ST')||(same(start,[-309.2,1294.6])&&r.name==='BRAZOS ST'))return 3
   if (same(start, [-404.4, 1151.4]) && /^[WE] 2ND ST$/.test(r.name ?? '')) return 14
   if (
     (same(start, [-530.9, 1111.2]) && r.name === 'COLORADO ST') ||
@@ -97,12 +99,12 @@ export function northStreets(w: World, source: World) {
   const result = { ...w, roads }
   const changed = { ...w, roads: affected }
   if (w.trees && source.trees) {
-    const trees = w.trees.filter((p) => !inLane(changed, ...p))
+    const trees = w.trees.filter((p) => !oldGatewayTree(p)&&!inLane(changed, ...p))
     const kept = new Set(trees)
     // Restore rejected stations seated in sidewalk openings. Apply offsets before sign, lamp and
     // furniture clearance so they all see the same tree positions.
     for (const p of source.trees)
-      if (!kept.has(p) && (eighthTree(p) || fourthTree(p) || thirdTree(p) || secondTree(p))) trees.push(p)
+      if (!kept.has(p) && (eighthTree(p) || fourthTree(p) || thirdTree(p) || secondTree(p)||gatewayTree(p))) trees.push(p)
     for (const p of source.trees) {
       if (kept.has(p) || p[0] < -190 || p[0] > -100 || p[1] < 215 || p[1] > 420) continue
       const u = p[0] * Math.cos(0.306) + p[1] * Math.sin(0.306)
@@ -120,7 +122,7 @@ export function northStreets(w: World, source: World) {
       const point = moved ?? sourcePoint
       if (!inLane(result, ...point)) trees.push(point)
     }
-    result.trees = trees.map((p) => eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? p)
+    result.trees = trees.map((p) => eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? gatewayTree(p) ?? p)
   }
   // Only trim walks against the changed sections. Shorten perpendicular
   // curb returns up to the first point that clears both road edges.
@@ -163,6 +165,7 @@ export function direction(r: Road) {
 // Pitch between traffic lanes. The space outside the edge stripes remains
 // unmarked, and the asphalt wear follows the same offsets as the paint.
 export function crossSection(n: number, road: Road) {
+  if(n===15)return {lanes:6,span:2.54}
   if (n === 14) return { lanes: 2, span: 3.08 }
   if (n === 13) return { lanes: 2, span: 2.95 }
   if (n === 12) return { lanes: 3, span: 3 }
@@ -223,6 +226,22 @@ export function crossPaint(
   for (let j = 0; j < steps; j++) {
     const start = first + j * step,
       end = start + step
+    // From Colorado eastward the two through lanes fan out with
+    // the extra turn pockets. The slip itself runs past the island.
+    if(n===15&&r.name==='W CESAR CHAVEZ ST'){
+      const fraction=(s:number)=>Math.max(0,Math.min(1,(108-s)/37))
+      const change=(s:number)=>-span*fraction(s)
+      const line=(k:number,s:number)=>span*k+change(s)
+      for(const side of [-1,1]){
+        mark(start,change(start)+side*.11,end,change(end)+side*.11,.105,0xd5a345)
+        if(j%2===1)mark(start+.19,line(side,start+.19),end-.31,line(side,end-.31))
+      }
+      mark(start,line(-2,start),end,line(-2,end))
+      if(start>105)mark(start,span*2,end,span*2)
+      if(j%2===1&&end<92)mark(start+.19,line(2,start+.19),end-.31,line(2,end-.31))
+      if(j%2===1&&end<73)mark(start+.19,line(3,start+.19),end-.31,line(3,end-.31))
+      continue
+    }
     if (n === 13 || n === 14) {
       for (const side of [-1, 1]) {
         mark(start, side * 0.11, end, side * 0.11, 0.11, 0xd5a345)
@@ -251,7 +270,7 @@ export function crossPaint(
     }
     for (let k = 1; k < lanes; k++) {
       const d = span * (k - lanes / 2)
-      if (n === 3 || (n === 11 && k === 2) || (n === 2 && k === 1))
+      if ((n===15&&k===3) || n === 3 || (n === 11 && k === 2) || (n === 2 && k === 1))
         for (const side of [-0.11, 0.11]) mark(start, d + side, end, d + side, 0.105, 0xd5a345)
       else if (j % 2 === 1) mark(start + 0.19, d, end - 0.31, d)
     }

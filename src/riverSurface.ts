@@ -10,6 +10,21 @@ const white = 0xe1ddd0,
   stone = 0xb9b1a2
 type Row = (d: number, h: number) => V
 type Ground = (x: number, z: number) => number
+// Both north-bank Butler branches stop just outside the west walk. The
+// clearance envelope includes the last turn, but the walk mesh does not.
+// End each strip square to the stone edge, even at the oblique approach.
+export function butlerJoin(r: Road) {
+  if (!r.foot || r.p.length < 2 || r.name !== 'Ann and Roy Butler Hike and Bike Trail') return
+  const p = riverPlans[1], [x, z] = r.p[r.p.length - 1]
+  const { s, d } = riverLocal(p, x, z)
+  const edge = -p.width / 2
+  if (s < 31 || s > 36 || Math.abs(d - edge) > 0.15) return
+  return (side: number): V => {
+    const end = riverAt(p, s - side, edge + 0.025)
+    return [end.x, end.y + 0.006, end.z]
+  }
+}
+
 function strip(g: Batch, a: Row, b: Row, l: number, r: number, color = 0xededef, h = 0) {
   const i = g.pos.length / 3
   for (const [x, y, z] of [a(l, h), b(l, h), b(r, h), a(r, h)]) g.vertex(x, y, z, color, x / 6, z / 6)
@@ -26,6 +41,16 @@ export function riverSurface(g: Batch, b: Batch, p: RiverPlan, ground: Ground) {
       const v = riverAt(p, s, d)
       return [v.x, v.y + h, v.z]
     }
+  // The north-bank crossing (OSM way 868358803) spans the
+  // actual crowned roadway. Set the paint on each deck section.
+  if(!lamar){
+    const pitch=(2*half-.34)/18
+    for(let i=0;i<18;i++){
+      const d=-half+.17+(i+.25)*pitch
+      for(const a of [12.2,13.2,14.2])strip(b,at(a),at(a+1),d,d+pitch/2,white,.026)
+    }
+    strip(b,at(15.86),at(16.18),.21,half-.3,white,.026)
+  }
   const stations = [
     p.start,
     ...Array.from(
@@ -48,7 +73,7 @@ export function riverSurface(g: Batch, b: Batch, p: RiverPlan, ground: Ground) {
     for (const side of [-1, 1]) {
       const stripe = (x: number, color: number, w = 0.061) =>
         strip(b, A, B, side * x - w, side * x + w, color, 0.023)
-      if (a > p.start + (lamar ? 0 : 10) && c < p.end - 8) {
+      if (a > p.start + (lamar ? 0 : 16) && c < p.end - 8) {
         stripe(0.12, yellow)
         if ((a + 36) % 12 < 3) stripe(lamar ? 3.14 : 3.36, white)
         if (!lamar) {
@@ -106,7 +131,12 @@ export function riverDisplay(world: World): World {
   })
   const sidewalks = world.sidewalks?.flatMap((r) => {
     const [x, z] = r.p[0]
-    if ((x === -537.5 && z === 1534.8) || (x === -426.9 && z === 1274.4)) return []
+    // clearRoads splits the old west bridge walk. Its landward fragment
+    // shadows the 3.5 m trail and competes with its surface in depth.
+    const last = r.p[r.p.length - 1]
+    const prev = r.p[r.p.length - 2]
+    if (last[0] === -464.1 && last[1] === 1269.6 && prev?.[0] === -465.5 && prev[1] === 1274.9) return []
+    if (x === -426.9 && z === 1274.4) return []
     return [r]
   })
   const trees = world.trees?.filter(([x, z]) => riverDeck(x, z) === undefined)

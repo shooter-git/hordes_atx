@@ -1,3 +1,4 @@
+import gateway from '../src/data/firstStreet.json'
 import {along} from '../src/secondStreet'
 import layout from '../src/data/secondStreet.json'
 import { paving } from '../src/pavedEdges'
@@ -218,7 +219,7 @@ test('nine Congress blocks keep paired cycling lanes and sloped paving clear of 
   const selected = display.roads.filter((r) => congressBlock(r))
   assert.deepEqual(
     selected.map((r) => congressBlock(r)).sort((a, b) => a - b),
-    [200, 300, 400, 500, 600, 700, 800, 900, 1000]
+    [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000]
   )
   for (const r of selected) {
     const { local, len } = avenueFrame(r)
@@ -232,6 +233,13 @@ test('nine Congress blocks keep paired cycling lanes and sloped paving clear of 
     for (let i = 0; i < markings.pos.length; i += 3) {
       const [x, y, z] = markings.pos.slice(i, i + 3)
       const [s, d] = local(x, z)
+      if(congressBlock(r)===100){
+        const [u,v]=inAvenue(x,z),h=y-city.ground(x,z)
+        assert.ok(v>1229.99&&v<1314.01&&u> -52&&u< -25,[u,v].join())
+        assert.ok(h>.058&&h<.3,[u,v,h].join())
+        if(Math.abs(h-.112)<1e-4)lines.add(Math.round((u-along(gateway.yellow,v))*1000))
+        continue
+      }
       if(congressBlock(r)===200){
         // This block is registered against the two crosswalks. The raised
         // bypass extends beyond the old curb, behind the loading island.
@@ -260,7 +268,9 @@ test('nine Congress blocks keep paired cycling lanes and sloped paving clear of 
       }
       lines.add(Math.round(offset*100))
     }
-    for (const side of [-1, 1])
+    if(congressBlock(r)===100){
+      for(const edge of [2874,2986,-2944,-3056,-5894,-6006,-8854,-8966])assert.ok(lines.has(edge),String(edge))
+    }else for (const side of [-1, 1])
       for (const x of congressBlock(r)===200?[2984,3112,6344,6456]:congressBlock(r)===500 ? [414, 426, 694] : [314, 326, 634, 646, 706, 718, 922, 934])
         assert.ok(lines.has(side * x))
     for (let i = 0; i < walks.pos.length; i += 3) {

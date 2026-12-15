@@ -1,3 +1,4 @@
+import {firstMarkings} from './gatewayStreet'
 import { secondMarkings } from './secondStreet'
 import { paving } from './pavedEdges'
 import { apronRise } from './congressWalk'
@@ -15,6 +16,7 @@ export function congressBlock(r: Road) {
   // City alignment. Match the Tenth junction on either street profile.
   if (Math.hypot(x + 139.5, z - 320.9) < 5) return 1000
   if (x === -169.6 && z === 426.4) return 900
+  if(x===-440.1&&z===1255.5)return 100
   if (x === -404.4 && z === 1151.4) return 200
   if (x === -372.8 && z === 1049.2) return 300
   if (x === -337.1 && z === 941.7) return 400
@@ -37,6 +39,7 @@ export function avenueFrame(road: Road) {
 }
 
 export function avenuePaint(road: Road, batch: Batch, grade: Ground, from: number, to: number) {
+  if(congressBlock(road)===100)return firstMarkings(batch,grade)
   if (congressBlock(road) === 200) return secondMarkings(batch, grade)
   const frame = avenueFrame(road)
   const fit = paving(road)
@@ -224,7 +227,7 @@ export function avenuePaving(r: Road, g: Batch, ground: Ground, world: World) {
       block === 700 && side === 1
         ? [10.88, 11.23, 13.51, 13.85, 15.38, 16.58]
         : [10.88, 11.23, 13.51, 13.85, 15.6, 17.05, 18.42]
-    if (block === 200 || block === 300 || block === 400 || block === 500) widths.push(20.96)
+    if (block === 100 || block === 200 || block === 300 || block === 400 || block === 500) widths.push(20.96)
     if (block === 600 && side === 1) widths.push(20.25)
     const base = (s: number, d: number) =>
       Math.max(0.04, 0.142 - 0.0098 * (d - 10.9) - 0.059 * Math.max(0, 1 - Math.min(s, len - s) / 13))
@@ -258,7 +261,7 @@ export function avenuePaving(r: Road, g: Batch, ground: Ground, world: World) {
 // Flush metal grates surround the individual mapped trunks. Fit their
 // vertices to the local grade rather than flattening a slope at the tree.
 export function treeGrate(g: Batch, x: number, z: number, ground: Ground, world: World) {
-  if (x < -510 || x > -78 || z < 199 || z > 1191) return
+  if (x < -570 || x > -78 || z < 199 || z > 1303) return
   const east = 0.95354,
     south = 0.30125
   const u = x * east + z * south,
@@ -266,6 +269,11 @@ export function treeGrate(g: Batch, x: number, z: number, ground: Ground, world:
   if (v < 578) {
     const offset = Math.abs(u + 33.05)
     if (v < 246 || offset < 10.8 || offset > 17.15) return
+  } else if (v>=1224&&v<1318){
+    // Only the hardscape wells along the cross streets. The avenue
+    // uses continuous planted beds and the plaza has its own masonry.
+    if (u< -166||u>87.5|| (v>1231&&v<1315&&u> -161.7&&u<85))return
+    if(u> -58&&u< -19)return
   } else if (v >= 1116 && v <= 1216) {
     if (u < -165 || u > 89.6) return
   } else if (v >= 1007 && v <= 1102.34) {

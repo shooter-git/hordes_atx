@@ -1,3 +1,4 @@
+import gateway from './data/firstStreet.json'
 import congressLamps from './data/congressLamps.json'
 import { surveyNode } from './northStreets'
 import layout from './data/secondStreet.json'
@@ -70,7 +71,7 @@ export function lampSites(
   if (index === 1 && road.name === 'CONGRESS AVE' && !deck) {
     const start = surveyNode(road.p[0])[1]
     const sites: Record<string, number[][]> = congressLamps
-    const block = start === 1151.4 ? [...layout.lampWest, ...layout.lampEast] : sites[start]
+    const block = start===1255.5?[...gateway.lampWest,...gateway.lampEast]:start === 1151.4 ? [...layout.lampWest, ...layout.lampEast] : sites[start]
     if (block) {
       for (const [a, b] of block) {
         const [X, Z] = avenue(a, b)
@@ -135,6 +136,20 @@ export function lampSites(
           if (stop === 44) a = 45.56
           if (stop === 76) a = 78.46
           if (stop === 108) a = 105.48
+        }
+        // Keep the standards between the curb returns, clear of the
+        // loading lanes, alley and tree wells on the last block.
+        if (z===1255.5 && road.name==='E CESAR CHAVEZ ST' && side<0 && stop===44) a=46.3
+        if (z===1255.5 && road.name==='W CESAR CHAVEZ ST' && side<0 && stop===76) a=83.4
+        if (z===1294.6 && road.name==='BRAZOS ST'){
+          if (stop===76) a=81.34
+          if (stop===44 && side<0) a=28.92
+        }
+        if (z===1213.3 && road.name==='COLORADO ST' && side>0 && stop===76) a=83.43
+        if(z===1255.5 && road.name==='W CESAR CHAVEZ ST' && side>0 && stop<108){
+          const [X,Z]=avenue(stop===44?-85.73:-117.7,stop===44?1342.8:1341.43)
+          if(stop!==12)place((X-x)*u+(Z-z)*v,(X-x)*v-(Z-z)*u,side,2)
+          continue
         }
         const b = fit.offset(a, side * (half + 0.58))
         // Short lantern standards face the historic Sixth Street hotel.

@@ -138,11 +138,12 @@ export function bicycleDocks(
   lights: Batch,
   grade: Grade,
   side: 1 | -1,
-  occupied: number[]
+  occupied: number[],
+  curb = side < 0 ? 0.08 : 0
 ) {
   function at(u: number, v: number, h: number): V {
     const [x, z] = avenue(u * side, v * side)
-    return [x, grade(x, z) + h + (side < 0 ? 0.08 : 0), z]
+    return [x, grade(x, z) + h + curb, z]
   }
   function box(
     color: number,

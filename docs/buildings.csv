@@ -869,7 +869,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 448794,,backdrop,3.38,masonry,#986358,1,1 1 1 2 1 1 1 1,extrusion,flat,TOOMEY RD,procedural estimate
 462649,,play,3.75,masonry,#d3c49e,1,1 3 1 3,extrusion,flat,NUECES ST,procedural estimate
 462674,,backdrop,1.98,masonry,#d3ccc1,1,1 1 1 1,extrusion,flat,SPENCE ST,procedural estimate
-462758,,play,44.86,glass,#788486,12,12 5 4 7 4 27 16 23 31 2 3 2 2 2 3 2 3 3 2 3 3 2 3 1 2 13 4 12 4 16,extrusion,mechanical units,E CESAR CHAVEZ ST,procedural estimate
+462758,Lakefront hotel,play,44.86,concrete and glazing,ivory,12,12 5 4 7 4 27 16 23 31 2 3 2 2 2 3 2 3 3 2 3 3 2 3 1 2 13 4 12 4 16,east return,plant,E CESAR CHAVEZ ST,USGS roof fit and dated exterior references
 462772,,backdrop,2.96,masonry,#d3ccc1,1,2 2 2 2,extrusion,flat,SAN MARCOS ST,procedural estimate
 462804,,play,5.04,masonry,#aaaba3,1,1 1 2 11 4 7 1 4,extrusion,flat,NUECES ST,procedural estimate
 462806,,play,5.81,masonry,#c3937c,2,1 1 1 1,extrusion,flat,E RIVERSIDE DR,procedural estimate
@@ -1497,7 +1497,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 507594,,backdrop,7.36,masonry,#986358,2,2 1 2 3 2 1 2 2,extrusion,mechanical units,SAN MARCOS ST,procedural estimate
 507598,,play,5.44,masonry,#c4b39e,2,4 1 2 2 6 3,extrusion,flat,E GIBSON ST,procedural estimate
 507601,,play,10.02,masonry,#986358,3,4 4 4 4,extrusion,mechanical units,W 13TH HALF ST,procedural estimate
-507616,,play,36.96,masonry,#9b8271,11,11 7 6 4 7,extrusion,mechanical units,CONGRESS AVE,procedural estimate
+507616,Lakefront annex,play,36.96,concrete,pale,3,11 7 6 4 7,deck,terrace,CONGRESS AVE,USGS roof fit and dated exterior references
 507630,,play,7.92,masonry,#9b8271,2,1 3 3 1 2 2 1 1 1 1 1 1 2 1 2 3,extrusion,mechanical units,W 17TH ST,procedural estimate
 507672,,backdrop,10.17,masonry,#9b8271,3,6 2 1 1 1 2 4 2 1 2,extrusion,flat,BICKLER RD,procedural estimate
 507693,,backdrop,7.21,masonry,#9b8271,2,5 1 1 2 3 1 2 3,extrusion,mechanical units,E 7TH ST,procedural estimate
@@ -1645,7 +1645,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 527404,,play,9.79,masonry,#986358,3,3 3 3 3,extrusion,mechanical units,W 15TH ST,procedural estimate
 527464,,play,9.07,masonry,#c4b39e,3,2 1 2 4 4 4,extrusion,mechanical units,NUECES ST,procedural estimate
 527469,,play,33.3,masonry,#d3c49e,10,27 27 27 27,extrusion,flat,W 3RD ST,procedural estimate
-527480,,play,119.99,glass,#788486,32,11 37 11 21 17 8 8 11,extrusion,mechanical units,E CESAR CHAVEZ ST,procedural estimate
+527480,111 Congress,play,119.99,stone and glass,red and bronze,30,11 37 11 21 17 8 8 11,diagonal wings,tiered,E CESAR CHAVEZ ST,USGS roof fit and dated exterior references
 527491,,play,6.15,masonry,#aaaba3,2,2 1 1 1 2 2 2 1 1 1 1 1 1 2,extrusion,mechanical units,GUADALUPE ST,procedural estimate
 527498,,backdrop,5.3,masonry,#aaaba3,2,2 2 2 2,extrusion,flat,THE CIRCLE,procedural estimate
 527523,,backdrop,11.27,masonry,#986358,3,5 3 1 3 2 3 3 3,extrusion,mechanical units,E ELIZABETH ST,procedural estimate
@@ -2325,7 +2325,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 588983,,backdrop,1.95,masonry,#986358,1,2 2 2 2,extrusion,flat,,procedural estimate
 588988,,play,8.38,masonry,#c3937c,2,4 11 4 11,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
 589019,,backdrop,12.1,masonry,#9b8271,3,2 1 2 1 2 3 5 3,extrusion,mechanical units,BONNIEVIEW,procedural estimate
-589044,,play,6.38,masonry,#c3937c,2,1 5 4 1 3 2 9,extrusion,mechanical units,E 2ND ST,procedural estimate
+589044,Garden pavilion,play,6.38,metal and glass,bronze,1,1 5 4 1 3 2 9,angled return,canopy,E 2ND ST,"City height and exterior references, no historical roof returns"
 589046,,play,17.23,masonry,#986358,5,6 9 2 1 7 2 1 1 4 3 1 2 8 2 1 3 4 1 1 3 3 1 1 1 1 2 1 8,extrusion,mechanical units,E CESAR CHAVEZ ST,procedural estimate
 589052,,backdrop,13.12,masonry,#d3ccc1,4,3 2 1 1 1 2 3 5,extrusion,mechanical units,E RIVERSIDE DR,procedural estimate
 589065,,play,2.87,masonry,#c3937c,1,1 1 1 1 2 2,extrusion,flat,E 15TH ST,procedural estimate
@@ -2784,7 +2784,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 622467,,play,7.34,masonry,#aaaba3,2,2 5 2 5,extrusion,mechanical units,S CONGRESS AVE,procedural estimate
 622471,,backdrop,2.91,masonry,#986358,1,1 1 1 1,extrusion,flat,WILLOW ST,procedural estimate
 622473,,play,22.1,masonry,#d3c49e,6,3 1 3 1 4 3 1 1 1 1 3 1 3 1 3 1 1 2,extrusion,mechanical units,MUSIC LN,procedural estimate
-622486,,play,102.02,glass,#4e6774,27,3 8 1 17 48 18 2 10 5 3 3 3 2 3 3 2 15 2 3 3 3 3 3 3 5 2,extrusion,mechanical units,W 2ND ST,procedural estimate
+622486,100 Congress,play,102.02,granite and glass,warm gray,22,3 8 1 17 48 18 2 10 5 3 3 3 2 3 3 2 15 2 3 3 3 3 3 3 5 2,stepped,crown,W 2ND ST,USGS roof fit and dated exterior references
 622509,,play,6.36,masonry,#aaaba3,2,3 3 3 3,extrusion,mechanical units,W 22ND ST,procedural estimate
 622523,,backdrop,10.12,masonry,#aaaba3,3,6 3 1 4 1 4 3,extrusion,mechanical units,E MILTON ST,procedural estimate
 622541,,backdrop,5.43,masonry,#986358,2,3 3 3 3,extrusion,flat,DRAKE AVE,procedural estimate
@@ -3060,7 +3060,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 653933,,play,14.11,masonry,#c4b39e,4,6 11 6 11,extrusion,flat,E MONROE ST,procedural estimate
 653947,,play,12.25,masonry,#c4b39e,4,8 6 8 6,extrusion,mechanical units,W 15TH ST,procedural estimate
 653987,,play,24.08,masonry,#d3c49e,7,25 11 3 6 5 9 1 3 1 3 20,extrusion,mechanical units,BARTON SPRINGS RD,procedural estimate
-653992,Ashton,play,127.42,"stone, metal and glazing",brass and blue,36,36 1 10 3 2 17 3 2 31 7 15 29,north slab,penthouse,COLORADO ST,USGS roof fit and estimated facade
+653992,Ashton,play,127.42,"stone, metal and glazing",brass and blue,36,36 1 10 3 2 17 3 2 31 7 15 29,north slab,penthouse,COLORADO ST,USGS roof fit and dated exterior references
 654017,,play,34.66,masonry,#c4b39e,10,9 1 18 13 18 1 9 12,extrusion,flat,LAVACA ST,procedural estimate
 654050,,play,20.17,masonry,#d3c49e,6,1 1 1 1 3 1 1 1 3 1 1 1 1 13 1 1 1 1 6 1 1 1 1 13,extrusion,mechanical units,ACADEMY DR,procedural estimate
 654063,,backdrop,19.1,masonry,#9b8271,5,5 3 1 1 14 8 4 2 1 2 10 3 5 12,extrusion,mechanical units,WHITIS AVE,procedural estimate

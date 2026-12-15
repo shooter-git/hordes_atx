@@ -135,7 +135,6 @@ export class GameView {
       far: 500,
     })
     this.sun.shadow.normalBias = 0.05
-    this.sun.shadow.bias = -0.0003
     this.sun.shadow.camera.updateProjectionMatrix()
     r.info.autoReset = false
     this.resize()

@@ -50,6 +50,10 @@ concrete.onBeforeCompile = function (s, r) {
 // Distances from the first City junction, in metres. Include the
 // transitions to the City 2023 driveway returns in the asphalt stations.
 function entrances(r: Road, side: number): [number, number][] {
+  if(r.name==='COLORADO ST'&&r.p[0][1]===1213.3)return side<0?[[58.74,69.43]]:[[57.68,69.54],[70.49,81.17]]
+  if(r.name==='BRAZOS ST'&&r.p[0][1]===1294.6)return side>0?[[48.85,63.8],[68.21,76.68]]:[[30.35,46.46],[48.81,57.95],[61.83,75.29]]
+  if(r.name==='W CESAR CHAVEZ ST'&&r.p[0][1]===1255.5&&side<0)return [[62.7,81.58]]
+  if(r.name==='E CESAR CHAVEZ ST'&&r.p[0][1]===1255.5&&side<0)return [[26.69,39.54],[63.67,72.04]]
   if (r.name === 'W 2ND ST' && r.p[0][1] === 1151.4)
     return side < 0
       ? [[62.57, 73.92]]
@@ -63,7 +67,7 @@ function entrances(r: Road, side: number): [number, number][] {
           [37.29, 44.69],
           [93.24, 100.74],
         ]
-      : [[77.39, 83.95]]
+      : [[74.41, 87.86]]
   if (r.name === 'COLORADO ST' && r.p[0][1] === 1111.2 && side < 0) return [[70.08, 80.27]]
   if (r.name === 'BRAZOS ST' && r.p[0][1] === 1192.8) return side > 0 ? [[58.29, 75.9]] : [[53.65, 60.16]]
   if (r.name === 'CONGRESS AVE' && r.p[0][1] === 1049.2 && side > 0) return [[29.79, 39.37]]
@@ -135,6 +139,10 @@ function walkWidth(r: Road, side: number, station: number) {
   switch (r.name) {
     case 'CONGRESS AVE':
       return 2.05
+    case 'W CESAR CHAVEZ ST':
+      return side<0?4.75:3.6
+    case 'E CESAR CHAVEZ ST':
+      return side>0?3.82:3.04
     case 'W 2ND ST':
       return side < 0 ? 10.35 : 4.9
     case 'E 2ND ST':
@@ -280,6 +288,9 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
         const a = cuts[j] ?? (d * j) / n,
           b = cuts[j + 1] ?? (d * (j + 1)) / n
         if (b - a < 0.001 || (fit && (a < fit.first - 1e-5 || b > fit.last + 1e-5))) continue
+        // The eastbound slip road diverges here. Its own outside
+        // curb and island replace the edge of the through carriageway.
+        if(r.name==='W CESAR CHAVEZ ST'&&r.p[0][1]===1255.5&&s>0&&a<107.4)continue
         const drive = entries.find((e) => (a + b) * 0.5 >= e.start && (a + b) * 0.5 <= e.end)
         const clear = (along: number, side: number) => {
           const [cx, , cz] = p(along, side, 0)

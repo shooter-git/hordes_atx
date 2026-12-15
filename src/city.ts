@@ -1,3 +1,8 @@
+import {isTrailBridge,spanPolygon,spanHeight,atTrailBridge} from './butlerPlan'
+import {firstRampGround,firstRampObstacles,firstRampBlocks} from './firstRampPlan'
+import {firstEastWalk} from './firstEastSurface'
+import {isFirstEast} from './firstEastPlan'
+import {isFirstWest} from './firstWestPlan'
 import {austonian,austonianDoor,austonianLanding,austonianDeckY,isSecondWest} from './secondWestPlan'
 import {isSecondEast} from './secondEastPlan'
 import {trailerBody,koppelRow,isThirdWest} from './thirdWestPlan'
@@ -99,7 +104,7 @@ export class City {
      this.shore.get(k)!.push([a,b])
     }
   }
-  for(const road of world.roads as MapRoad[])if(road.bridge!==undefined&&!replacesLattice(road)&&!isFirst(road)&&!riverFor(road)&&!replacedSpan(road))for(let i=1;i<road.p.length;i++){
+  for(const road of world.roads as MapRoad[])if(road.bridge!==undefined&&!replacesLattice(road)&&!isFirst(road)&&!riverFor(road)&&!replacedSpan(road)&&!isTrailBridge(road))for(let i=1;i<road.p.length;i++){
    const [ax,az]=road.p[i-1],[bx,bz]=road.p[i],r=bridgeWidth(road)/2
    const segment={...road,w:r*2,p:[road.p[i-1],road.p[i]]}
    for(let x=Math.min(ax,bx)-r;x<=Math.max(ax,bx)+r+48;x+=48)for(let z=Math.min(az,bz)-r;z<=Math.max(az,bz)+r+48;z+=48){
@@ -145,7 +150,7 @@ export class City {
   // The low shop roofs must not obscure the upper stories across the street.
   for(let i=obstacles.length-1;i>=0;i--){
     const b=obstacles[i]
-    if(northPlan(b.id))obstacles.splice(i,1,...northVolumes(b))
+    if(northPlan(b.id))obstacles.splice(i,1,...northVolumes(b),...firstRampObstacles(b.id))
   }
   const west=obstacles.findIndex(b=>b.id===ninthWest)
   if(west!==-1)obstacles.splice(west,1,...ninthPlates(obstacles[west]).map(([p,,h])=>({id:ninthWest,p,h})))
@@ -190,6 +195,7 @@ export class City {
   if(this.river&&byRiver(x,z)){
    const y=riverDeck(x,z,level)
    if(y!==undefined)return y
+   if(atTrailBridge(x,z)&&within(x,z,spanPolygon,.025))return spanHeight
   }
   if(this.creeks){
    const y=creekDeck(x,z,level)??creekRoad(x,z,level)
@@ -224,10 +230,16 @@ export class City {
   const a=t.heights
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
+  // The garden courts and Colorado drive sit below street level.
+  // Keep the bridge deck separate from the terrain underneath it.
+  if(deck===undefined&&this.hasCapitol&&x> -592&&x< -150&&z>1158&&z<1346){
+   const h=lowerGrade(x,z,avenueGrade(x,z,surface))
+   return firstEastWalk(x,z,firstRampGround(x,z,h))
+  }
   if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)||byRiver(x,z)||byLattice(x,z)||this.creeks&&nearCreek(x,z)))return lowerGrade(x,z,surface)
   // Keep the extension around Fourth local. The courthouse and library
   // have their own finer terrain corrections beyond the avenue grid.
-  if(this.hasCapitol&&deck===undefined&&((x> -456&&x<44&&z>156&&z<908)||(x> -556&&x< -150&&z>800&&z<1216)))return avenueGrade(x,z,surface)
+  if(this.hasCapitol&&deck===undefined&&((x> -456&&x<44&&z>156&&z<908)||(x> -592&&x< -150&&z>800&&z<1216)))return avenueGrade(x,z,surface)
   if(this.hasCivic&&byCivic(x,z))return garageGrade(x,z,civicGrade(x,z,surface))
   if(this.hasCapitol&&((x> -55&&x< -38&&z>34&&z<50)||(x> -31&&x< -4&&z< -38&&z> -57)))return frontGrade(x,z,surface)
   if(this.hasLibrary&&atPlaza(x,z))return plazaGrade(x,z,surface)
@@ -277,8 +289,17 @@ export class City {
   }
   return this.free(x,z,.35)
  }
+ // A wide vehicle fits between the garden misters or behind the
+ // garage wall but cannot exit. Exclude those isolated pockets from
+ // placement and recovery while keeping both footpaths accessible.
+ private strandedVehicle(x:number,z:number,r:number){
+  if(r<.8||!this.hasCapitol||x< -530||x> -367||z<1175||z>1262)return false
+  const [u,v]=inAvenue(x,z)
+  return (u> -123.4&&u< -121.3&&v>1282&&v<1314)||Math.hypot(u-14.166,v-1297.138)<1.6
+ }
  protected insideNewFixture(x:number,z:number,r:number){
-  return this.index.get(key(x,z))?.some(({b})=>(b.id===sixth||b.id==='sixth-portal'||b.id===clockFoot.id||b.id===artsBlock||b.id==='eighth-corner-post'||b.id.startsWith('civic-')||b.id==='library-retaining-wall'||b.id==='link-pier'||b.id==='capitol-stone'||b.id==='mall-fixture'||b.id==='littlefield-edge'||b.id===catholicCenter||b.id===dobieGarage||b.id==='651841'||b.id==='484073'||b.id==='507047'||((isSecondWest(b.id)||isSecondEast(b.id)||b.id===frostId||b.id===thirdEastId||isThirdWest(b.id)||b.id===trailerBody.id)&&b.underside===undefined))&&within(x,z,b.p,r))
+  if(this.strandedVehicle(x,z,r))return true
+  return this.index.get(key(x,z))?.some(({b})=>(b.id===sixth||b.id==='sixth-portal'||b.id===clockFoot.id||b.id===artsBlock||b.id==='eighth-corner-post'||b.id.startsWith('civic-')||b.id==='library-retaining-wall'||b.id==='link-pier'||b.id==='capitol-stone'||b.id==='mall-fixture'||b.id==='littlefield-edge'||b.id===catholicCenter||b.id===dobieGarage||b.id==='651841'||b.id==='484073'||b.id==='507047'||((isFirstEast(b.id)||isFirstWest(b.id)||b.id.startsWith('first-ramp-')||isSecondWest(b.id)||isSecondEast(b.id)||b.id===frostId||b.id===thirdEastId||isThirdWest(b.id)||b.id===trailerBody.id)&&b.underside===undefined))&&within(x,z,b.p,r))
  }
  // Ground-plane continuous collision against wall segments for fast bodies.
  sweep(a:Pos,dx:number,dz:number,r:number){
@@ -320,6 +341,7 @@ export class City {
      return y<(Math.abs(u-71.12)<.31||Math.abs(u-78.1)<.31?32.29:29.32)
     }
     if(b.id==='civic-court-north'||b.id==='civic-court-south')return y<38.71&&within(x,z,b.p)
+    if(b.id.startsWith('first-ramp-'))return within(x,z,b.p)&&firstRampBlocks(b.id,x,z,y,this.ground(x,z),b.h)
     if(b.underside!==undefined)return y>=b.underside&&y<b.h&&within(x,z,b.p)
     if(northPlan(b.id)||b.id===offices||b.id===bakery||b.id===ninthWest)return y<b.h&&within(x,z,b.p)
     if(b.id===artsBlock)return within(x,z,b.p)&&westTop(...inAvenue(x,z),y)>y
@@ -349,7 +371,7 @@ export class City {
   for(let i=0;i<900;i++){
    const a=i*2.399963,d=Math.sqrt(i)*(wet?7:3)
    const u=x+Math.cos(a)*d,v=z+Math.sin(a)*d
-   if(!this.blocked(u,v,r)&&this.wet(u,v)===wet&&(!wet||!this.dock(u,v,r)))return this.pos(u,v)
+   if(!this.strandedVehicle(u,v,r)&&!this.blocked(u,v,r)&&this.wet(u,v)===wet&&(!wet||!this.dock(u,v,r)))return this.pos(u,v)
   }
   return this.pos(x,z)
  }
