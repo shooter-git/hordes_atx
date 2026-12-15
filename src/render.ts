@@ -149,6 +149,7 @@ export class GameView {
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
     this.sun.castShadow = r.shadowMap.enabled = q >= 2
+    this.background.selectTargets(this.sun.castShadow, this.sun.shadow)
     // EffectComposer disables automatic clearing. Restore it before
     // returning to direct rendering, including the stationary frame cache.
     if (q < 2 && this.composer) {
