@@ -46,8 +46,9 @@ const rollingModels = new Map<string,T.Group>()
 class RoadBody extends Batch {
   wheels:WheelRange[]=[]
   pane=-31
+  paintColor=0
   override vertex(x:number,y:number,z:number,c:number,u=0,v=0,k=1) {
-    super.vertex(x,y,z,c,c===glass?this.pane:u,v,k)
+    super.vertex(x,y,z,c,c===glass?this.pane:this.paintColor&&(c===this.paintColor||c===0xe8e7df)?-28:u,v,k)
   }
   markWheel(first:number,x:number,r:number,z:number) {
     this.wheels.push({first,end:this.idx.length,hub:new T.Vector3(x,r,z)})
@@ -114,16 +115,179 @@ function axle(g:RoadBody,w:number,z:number,r:number,width:number) {
   }
 }
 
-function car(g:RoadBody,l:Batch,name:string) {
-  const police=name==='Police cruiser', truck=name==='Pickup'
-  g.pane=truck?-32:-31
-  const w=truck?.99:.91, end=truck?2.64:2.27, h=truck?1.12:.91
-  const c=truck?0xb65730:police?0x242b32:0x476a73
-  const r=truck?.395:.33, roof=h+.58, nose=truck?-.9:-.96, tail=truck?.59:1.5
+// The same hub centres and contact radii drive the parked and rolling batches.
+// A turned profile replaces stacked cylinders. Share angular vertices within
+// each band for smooth sidewalls but keep the machined lip edges hard.
+function roadWheel(g:RoadBody,s:number,z:number){
+  const hub=(.91-.248*.37)*s, first=g.idx.length
+  function point(d:number,r:number,a:number):V{
+    return [hub+s*d,.33+r*Math.cos(a),z+r*Math.sin(a)]
+  }
+  const rings=[
+    [-.109,.001,black],[-.109,.302,black],[-.083,.33,0x26292c],
+    [.075,.33,0x35383a],[.103,.308,0x434649],[.114,.267,0x303135],
+    [.107,.221,0x1f2024],[.114,.215,0xe2e5e5],[.112,.202,0x737b82],
+    [.053,.188,0x363d44],[.052,.001,black],
+  ]
+  const count=20
+  for(let j=1;j<rings.length;j++){
+    const [d,r,c]=rings[j], [D,R]=rings[j-1], base=g.pos.length/3
+    for(let i=0;i<count;i++){
+      const a=i*2*pi/count
+      g.vertex(...point(D,R,a),c)
+      g.vertex(...point(d,r,a),c)
+      const k=base+2*i,n=base+2*((i+1)%count)
+      g.idx.push(k,k+1,n+1,k,n+1,n)
+    }
+  }
+  // Dished alloy faces with a recessed brake disc behind the open spokes.
+  for(let i=0;i<5;i++){
+    const a=i*2*pi/5
+    for(const t of [-1,1]){
+      const A=point(.12,.052,a), B=point(.109,.056,a+.52*t)
+      const C=point(.089,.205,a+.29*t), D=point(.111,.205,a+.15*t)
+      g.quad(A,B,C,D,t===1?0xc3c8cb:0x8d969d)
+      g.quad(B,point(.064,.055,a+.52*t),point(.063,.20,a+.29*t),C,0x515861)
+      g.quad(A,D,point(.068,.199,a+.15*t),point(.065,.05,a),0x444c56)
+    }
+  }
+  g.cyl(0xb9c2c7,hub+s*.098,.33,z,.061,.057,0,half,10)
+  g.cyl(0x434951,hub+s*.128,.33,z,.032,.008,0,half,10)
+  g.markWheel(first,hub,.33,z)
+}
+
+function sedan(g:RoadBody,l:Batch,police:boolean){
+  const c=police?0x303842:0x476a73,door=police?0xe8e7df:c
+  g.paintColor=c
+  for(const z of [-1.43,1.42])for(const s of [-1,1])roadWheel(g,s,z)
+  // Cut the arches out of the lower body and wrap the lips into the wells.
+  for(const s of [-1,1]){
+    function p(x:number,y:number,z:number):V{return [s*x,y,z]}
+    const lower=(z:number,y=.263)=>p(.876+.041*Math.min(1,(y-.263)*4),y,z)
+    const waist=(z:number)=>p(.921,.775,z)
+    for(const z of [-1.43,1.42]){
+      g.quad(p(.686,.254,z-.39),p(.686,.254,z+.39),p(.686,.761,z+.39),p(.686,.761,z-.39),black)
+      let prev=lower(z-.367),inner=p(.919,.263,z-.349)
+      for(let i=1;i<=12;i++){
+        const a=i*pi/12
+        const Z=z-(i===12?.367:.379)*Math.cos(a),Y=i===12?.263:.33+.381*Math.sin(a)
+        const next=lower(Z,Y),lip=i===12?p(.919,.263,z+.349):p(.936,.33+.36*Math.sin(a),z-.36*Math.cos(a))
+        g.quad(prev,next,waist(Z),waist(prev[2]),c,1,1,.59)
+        g.quad(prev,inner,lip,next,c)
+        g.quad(inner,p(.686,inner[1],inner[2]),p(.686,lip[1],lip[2]),lip,black)
+        prev=next;inner=lip
+      }
+    }
+    // Sill, undercut, door skins and the curled shoulder below the windows.
+    const path=[[.876,.263],[.904,.329],[.896,.379],[.923,.687],[.921,.775]]
+    // Close the sill ends where the side stamping meets each arch.
+    for(const z of [-1.797,-1.063,1.053,1.787]){
+      const start=g.pos.length/3
+      for(const [x,y] of path)g.vertex(...p(x,y,z),black)
+      for(let i=1;i<path.length-1;i++)g.idx.push(start,start+i,start+i+1)
+    }
+    for(const [a,b,color] of [[-2.06,-1.797,c],[-1.063,-.965,c],[-.965,.11,door],[.11,.995,door],[.995,1.053,c],[1.787,2.06,c]]){
+      for(let i=1;i<path.length;i++){
+        const [x,y]=path[i-1], [X,Y]=path[i]
+        g.quad(p(x,y,a),p(x,y,b),p(X,Y,b),p(X,Y,a),i===1?black:color,1,1,i===3?.56:.81)
+      }
+    }
+    for(const [a,b,color] of [[-2.06,-.965,c],[-.965,.11,door],[.11,.995,door],[.995,2.06,c]]){
+      g.quad(waist(a),waist(b),p(.917,.818,b),p(.917,.818,a),color,1,1,.65)
+      g.quad(p(.917,.818,a),p(.917,.818,b),p(.866,.91,b),p(.866,.91,a),color)
+    }
+    for(const z of [-.965,.11,.995]){
+      for(const [x,y,X,Y] of [[.907,.33,.899,.379],[.899,.379,.926,.687],[.926,.687,.92,.818],[.92,.818,.869,.91]]){
+        g.quad(p(x,y,z-.006),p(x,y,z+.006),p(X,Y,z+.006),p(X,Y,z-.006),0x303337)
+      }
+    }
+    for(const z of [-.038,.846]){
+      g.box(0x646769,s*.926,.733,z,.008,.047,.172)
+      g.box(silver,s*.938,.744,z,.03,.028,.157)
+    }
+    if(police)for(const z of [.611,.712,.813]){
+      g.quad(p(.903,.425,z-.182),p(.903,.425,z-.124),p(.925,.682,z+.058),p(.925,.682,z),0x505964)
+    }
+    g.box(gunmetal,s*.909,.385,.009,.023,.039,1.933)
+    g.box(silver,s*.923,.405,.009,.014,.009,1.93)
+    // Side windows follow the roof arc and taper inward above the belt.
+    const panes=[[-1.04,-.47,-.959,-.375,c],[-.959,-.375,.056,.063,glass],
+      [.056,.063,.168,.187,black],[.168,.187,.948,.768,glass],
+      [.948,.768,.991,.814,black],[.991,.814,1.234,.884,glass],[1.234,.884,1.544,.967,c]]
+    for(const [a,b,A,B,color] of panes){
+      const base=(z:number)=>p(.854,.91,z),top=(z:number)=>p(.706,1.425,z)
+      const mid=(z:number,Z:number)=>p(.809,1.14,z*.55+Z*.45)
+      g.quad(base(a),base(A),mid(A,B),mid(a,b),color)
+      g.quad(mid(a,b),mid(A,B),top(B),top(b),color)
+      g.quad(top(b),top(B),p(.705,1.461,B),p(.705,1.461,b),c)
+    }
+    g.box(black,.861*s,.922,.246,.018,.041,2.532)
+    g.box(silver,.874*s,.913,.151,.013,.018,2.273)
+    g.box(black,s*.879,1.003,-.766,.208,.048,.095)
+    g.oval(c,s*.994,1.047,-.786,.134,.068,.092)
+    g.box(silver,s*.992,1.046,-.708,.152,.048,.012)
+    g.quad(p(.656,.915,-2.06),p(.59,.921,-1.073),p(.524,.921,-1.073),p(.62,.915,-2.06),c)
+    g.box(black,s*.355,.951,-1.087,.58,.013,.029,-.052*s,0,-.016)
+  }
+  g.box(black,0,.262,0,1.378,.061,4.145)
+  // Raked screens. The outer facet wraps back toward the pillars.
+  for(const side of [-1,1]){
+    const rear=side===1, z=rear?1.544:-1.04, Z=rear?.967:-.47
+    for(const [a,b] of [[-1,-.82],[-.82,.82],[.82,1]]){
+      const base=(k:number):V=>[.854*k,.91,z+(Math.abs(k)===1?0:side*.082)]
+      const top=(k:number):V=>[.706*k,1.425,Z+(Math.abs(k)===1?0:side*.042)]
+      g.quad(base(a),base(b),top(b),top(a),glass)
+      if(a===-1||b===1){
+        const k=a===-1?-1:1
+        g.quad([k*.79,.911,z+side*.047],[k*.857,.911,z],[k*.71,1.431,Z],[k*.636,1.431,Z+.04*side],c)
+      }
+      g.quad(top(a),top(b),[b*.705,1.461,Z],[a*.705,1.461,Z],c)
+    }
+    const deck=side*2.06
+    g.quad([-.866,.91,z],[.866,.91,z],[.866,.91,deck],[-.866,.91,deck],c)
+    const end=[[.876,.263,.714,2.175],[.904,.329,.782,2.25],[.896,.379,.8,2.27],
+      [.923,.687,.761,2.235],[.921,.775,.735,2.21],[.917,.818,.701,2.158],[.866,.91,.691,2.09]]
+    for(let j=1;j<end.length;j++){
+      const strip=(i:number):V[]=>{
+        const [x,y,w,d]=end[i]
+        return [[-x,y,deck],[-w,y,side*d],[w,y,side*d],[x,y,deck]]
+      }
+      const a=strip(j-1),b=strip(j)
+      for(let i=0;i<3;i++)g.quad(a[i],a[i+1],b[i+1],b[i],j===1?black:c)
+    }
+    g.quad([-.866,.91,deck],[.866,.91,deck],[.691,.91,side*2.09],[-.691,.91,side*2.09],c)
+    const x=side*.584
+    g.box(black,x,.713,-2.223,.353,.154,.076)
+    l.box(0xffebcc,x,.719,-2.262,.288,.085,.012)
+    l.box(0xd98229,x+.142*side,.719,-2.266,.034,.094,.012)
+    l.box(0xb32222,x,.711,2.226,.32,.127,.079)
+    g.box(black,x,.71,2.27,.324,.023,.008)
+    if(police){
+      g.box(black,.365*side,1.511,.018,.086,.077,.214)
+      for(let i=0;i<4;i++)l.box(side>0?0x4796ff:0xff3527,side*(.08+i*.136),1.592,.018,.126,.061,.152)
+      g.box(gunmetal,.322*side,.538,-2.364,.046,.419,.074)
+    }
+  }
+  body(g,c,[[1.455,.706,-.472,.97,.009],[1.499,.577,-.341,.798,.109]])
+  g.box(black,0,.679,-2.237,.812,.201,.092)
+  for(let i=0;i<4;i++)g.box(0x89919b,0,.75-i*.047,-2.286,.777,.012,.014)
+  g.box(black,0,.445,-2.257,1.261,.107,.053)
+  g.box(ivory,0,.637,2.233,.302,.144,.077)
+  if(police){
+    g.box(gunmetal,0,1.551,.018,1.117,.037,.196)
+    g.box(gunmetal,0,1.631,.018,1.115,.018,.183)
+    g.box(black,0,.54,-2.354,1.09,.048,.069)
+  }
+}
+
+function pickup(g:RoadBody,l:Batch) {
+  g.pane=-32
+  const w=.99, end=2.64, h=1.12, c=0xb65730
+  const r=.395, roof=h+.58, nose=-.9, tail=.59
   body(g,c,[[.26,w-.08,-end+.12,end-.13,.17],[.45,w,-end,end,.12],
     [h-.11,w,-end+.04,end-.04,.14],[h,w-.055,-end+.22,end-.18,.1]])
-  body(g,glass,[[h,w-.06,nose,tail,.105],[roof,w-.18,-.47,tail-(truck?.08:.55),.115]])
-  body(g,c,[[roof-.022,w-.163,-.52,tail-(truck?.04:.5),.09],[roof+.048,w-.24,-.39,tail-(truck?.15:.61),.11]])
+  body(g,glass,[[h,w-.06,nose,tail,.105],[roof,w-.18,-.47,tail-.08,.115]])
+  body(g,c,[[roof-.022,w-.163,-.52,tail-.04,.09],[roof+.048,w-.24,-.39,tail-.15,.11]])
   // Shaded windshield visor and parked wipers follow the slope of the glass.
   bar(g,0x526469,[-w+.29,roof-.046,-.525],[w-.29,roof-.046,-.525],.022)
   for (const side of [-1,1]){
@@ -131,26 +295,21 @@ function car(g:RoadBody,l:Batch,name:string) {
     bar(g,black,[side*.32-.16,h+.07,nose+.032],[side*.32+.39,h+.07,nose+.032],.01)
     bar(g,gunmetal,[side*(w-.29),h+.006,-end+.26],[side*(w-.37),h+.006,nose-.013],.009)
   }
-  axle(g,w,truck?-1.67:-1.43,r,.248)
-  axle(g,w,truck?1.65:1.42,r,.248)
+  axle(g,w,-1.67,r,.248)
+  axle(g,w,1.65,r,.248)
   // Painted fenders leave the lower half of each tire exposed.
   for(const s of [-1,1]) {
-    for(const z of truck?[-1.67,1.65]:[-1.43,1.42]) {
+    for(const z of [-1.67,1.65]) {
       for(let j=0;j<10;j++) {
         const a=(j+.5)*pi/10
-        g.box(truck?gunmetal:c,s*(w+.016),r+Math.sin(a)*(r+.04),z+Math.cos(a)*(r+.04),.078,.057,.37*r,0,a)
+        g.box(gunmetal,s*(w+.016),r+Math.sin(a)*(r+.04),z+Math.cos(a)*(r+.04),.078,.057,.37*r,0,a)
       }
     }
-    for(const [z,Z] of [[nose+.08,-.43],[.14,.14],[tail-.08,tail-(truck?.13:.61)]])
+    for(const [z,Z] of [[nose+.08,-.43],[.14,.14],[tail-.08,tail-.13]])
       bar(g,z===.14?black:c,[s*(w-.061),h,z],[s*(w-.17),roof,Z],.047)
     g.box(black,s*w,.32,0,.035,.085,2.07)
     g.box(silver,s*(w-.048),h+.001,(tail+nose)/2,.024,.032,tail-nose-.14)
-    if(police) g.box(ivory,s*(w+.003),.63,.04,.01,.51,1.81)
-    if(police){
-      for(let j=0;j<4;j++)
-        g.box(gunmetal,s*(w+.011),.65,-.674+j*.089,.016,.338,.042,0,-.3)
-    }
-    for(const z of truck?[.01]:[.012,.87]) {
+    for(const z of [.01]) {
       g.box(silver,s*(w+.02),h-.158,z,.034,.043,.176)
       g.box(black,s*(w+.011),h-.37,z+.134,.008,.441,.012)
     }
@@ -162,26 +321,16 @@ function car(g:RoadBody,l:Batch,name:string) {
     l.box(0xe38225,lightX+.14*s,h-.225,-end-.042,.045,.126,.012)
     l.box(0xcd2822,lightX,h-.23,end-.014,.335,.162,.096)
     g.cyl(gunmetal,s*.68,.247,end-.026,.056,.159,half)
-    if(truck)g.box(silver,s*(w+.034),.303,0,.157,.064,2.115)
-    if(police){
-      l.box(s>0?0x4796ff:0xff3527,s*.27,roof+.145,.018,.52,.095,.173)
-      g.cyl(black,s*.32,.494,-end-.111,.041,.48)
-    }
+    g.box(silver,s*(w+.034),.303,0,.157,.064,2.115)
   }
   g.box(black,0,h-.288,-end+.016,w-.086,.25,.115)
   for(let i=0;i<5;i++)g.box(silver,0,h-.19-i*.05,-end-.047,w-.14,.014,.021)
-  for(const s of [-1,1])g.box(truck?silver:gunmetal,0,.391,s*(end-.012),1.65,.146,.17)
+  for(const s of [-1,1])g.box(silver,0,.391,s*(end-.012),1.65,.146,.17)
   g.box(ivory,0,.63,end-.013,.302,.144,.083)
-  if(police) {
-    g.box(gunmetal,0,roof+.078,.018,1.21,.066,.231)
-    g.box(black,0,.53,-end-.11,1.09,.06,.08)
-  }
-  if(truck){
-    g.box(black,0,h+.014,1.505,1.68,.032,1.728)
-    for(let i=-6;i<=6;i++)g.box(gunmetal,i*.121,h+.037,1.514,.055,.018,1.7)
-    for(const s of [-1,1])g.box(c,s*.874,h+.095,1.533,.127,.211,1.882)
-    g.box(c,0,h+.081,2.431,1.719,.18,.124)
-  }
+  g.box(black,0,h+.014,1.505,1.68,.032,1.728)
+  for(let i=-6;i<=6;i++)g.box(gunmetal,i*.121,h+.037,1.514,.055,.018,1.7)
+  for(const s of [-1,1])g.box(c,s*.874,h+.095,1.533,.127,.211,1.882)
+  g.box(c,0,h+.081,2.431,1.719,.18,.124)
 }
 
 function heavy(g:RoadBody,l:Batch,fire:boolean) {
@@ -373,7 +522,8 @@ export function vehicle(name:string):T.Group {
   else if(name==='Golf cart')cart(g,l)
   else if(name==='Kayak')kayak(g)
   else if(name==='Pontoon boat')pontoon(g,l)
-  else car(g,l,name)
+  else if(name==='Pickup')pickup(g,l)
+  else sedan(g,l,name==='Police cruiser')
   if(g.wheels.length) wheelRanges.set(name,g.wheels)
   return finish(g,l,name)
 }
