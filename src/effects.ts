@@ -1,14 +1,7 @@
 import * as T from 'three'
-import { weapons, type Player, type Simulation, type Sfx, type Access } from './sim'
-import { interior as buildRoom } from './rooms'
+import { weapons, type Player, type Simulation, type Sfx } from './sim'
 import { dist } from './city'
 import type { Downtown } from './downtown'
-const interiors = new Map<string,T.Mesh>()
-export function interior(a:Access) {
-  const mesh=buildRoom(a)
-  interiors.set(a.id,mesh)
-  return mesh
-}
 function glow() {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 128
@@ -71,7 +64,7 @@ export class Effects extends T.Group {
     this.parts.push({ o, kind, vel, r, life, age: 0, y: v.y - 0.6 })
     return o
   }
-  update(sim: Simulation, p: Player, camera: T.Camera, city: Downtown, dt: number, events: Sfx[]) {
+  update(sim: Simulation, p: Player, camera: T.Camera, city: Downtown, dt: number, events: Sfx[], room?: T.Mesh) {
     if(this.activeRoom!==p.inside){
       for(const part of this.parts)part.age=part.life
       this.activeRoom=p.inside
@@ -112,7 +105,6 @@ export class Effects extends T.Group {
         if (!events.some((a) => a.type === 'hit')) {
           this.ray.set(origin, direction)
           this.ray.far = w.range
-          const room=interiors.get(p.inside)
           const hit = room ? this.ray.intersectObject(room,false)[0] : this.ray.intersectObjects(city.collision, false)[0]
           if (hit) {
             const glass = !room && hit.uv && (hit.uv.y > 512 || Math.abs((hit.uv.x % 1) - 0.5) < 0.3)
