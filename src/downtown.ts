@@ -1,3 +1,4 @@
+import { Paving } from './paving'
 import { streetWear, laneTag } from './roadSurface'
 import { Scenery } from './scenery'
 import { bikewayBuilding, bikewayExterior } from './bikeway'
@@ -426,6 +427,7 @@ function castFacade(this: T.Mesh, ray: T.Raycaster, hits: T.Intersection[]) {
 
 export class Downtown extends T.Group {
   cells = new Map<number, Cell>()
+  paving = new Paving()
   world: World
   ground: (x: number, z: number) => number
   rooms: Access[]
@@ -962,7 +964,7 @@ export class Downtown extends T.Group {
       g.add(far)
     }
     if (mat.pos.length) g.add(mat.mesh(cityPaint))
-    if (road.pos.length) g.add(road.mesh(asphalt))
+    if (road.pos.length) g.add(this.paving.track(road.mesh(asphalt)))
     if (lighting.pos.length) g.add(lighting.mesh(signLamps(lighting, night)))
     return g
   }
@@ -1151,7 +1153,7 @@ export class Downtown extends T.Group {
       avenuePaving(r,walk,this.ground,this.world)
     }
     for(const [x,z] of c.trees)treeGrate(walk,x,z,this.ground,this.world)
-    if (walk.pos.length) g.add(walk.mesh(concrete))
+    if (walk.pos.length) g.add(this.paving.track(walk.mesh(concrete)))
     shops(c.buildings, this.ground, extra, this.world)
     beds(c.planted, this.ground, extra)
     g.add(grove(c.trees, this.ground))

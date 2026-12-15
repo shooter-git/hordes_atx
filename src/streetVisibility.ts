@@ -125,6 +125,11 @@ function partition(g: T.BufferGeometry) {
   parts.set(g, list)
   return list
 }
+// After partitioning, the active index buffer only contains the visible
+// prefix. This immutable copy still includes every triangle in the cell.
+export function completeIndices(g: T.BufferGeometry) {
+  return parts.get(g)?.[0]?.indices ?? g.index?.array
+}
 export function cullDecor(m: T.Mesh, visibility?: StreetVisibility) {
   const g = m.geometry,
     index = g.index
