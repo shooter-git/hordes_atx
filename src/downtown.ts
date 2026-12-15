@@ -4,7 +4,7 @@ import { serviceLanes } from './serviceLanes'
 import {northExterior} from './northExterior'
 import {northLamp} from './northLamp'
 import { avenueGrade } from './avenueGrade'
-import { crossPaint, crossStreet,direction } from './northStreets'
+import { crossPaint, crossSection, crossStreet,direction } from './northStreets'
 import { bakeryPlaza } from './bakeryPlaza'
 import { roadside,signsFor,signFinish } from './streetSigns'
 import { congressWalls } from './congressWalls'
@@ -1049,7 +1049,10 @@ export class Downtown extends T.Group {
       const avenueStripes=mark&&congressBlock(r)
       // Track the painted carriageway only. No wheel bands in the
       // protected cycle lanes, curb parking or across stop lines.
-      const lane = avenueStripes ? 3.2 : 3.4
+      const section = crossing && crossing <= 8 ? crossSection(crossing, r) : undefined
+      const lane = section ? section.span : avenueStripes ? 3.2 : 3.4
+      const offset = section && section.lanes % 2 ? 0.5 : 0
+      const shoulder = section ? section.lanes * lane * 0.5 : w
       const traffic = mark && !r.foot && !customPaint && w >= 7 && r.bridge == null
       if(avenueStripes)avenuePaint(r,extra,this.ground,stripeStart,to)
       const join = cut(r, i)
@@ -1092,9 +1095,9 @@ export class Downtown extends T.Group {
           const p = pt(along + join(along, side), side, height)
           if (water) batch.vertex(...p, color, along, Math.abs(side) / w)
           else if (r.foot) batch.vertex(...p, color, along, side, byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
-          else if (traffic && batch === paving) {
+          else if (traffic && batch === paving && left >= -shoulder && right <= shoulder) {
             const fade = Math.max(0, Math.min(1, (along - stripeStart) / 5, (to - along) / 5))
-            batch.vertex(...p, color, laneTag + side / lane, fade)
+            batch.vertex(...p, color, laneTag + side / lane + offset, fade)
           } else batch.vertex(...p, color, p[0] / 6, p[2] / 6)
         }
         batch.idx.push(j, j + 1, j + 2, j, j + 2, j + 3)
@@ -1113,13 +1116,17 @@ export class Downtown extends T.Group {
           if (!lowerTrail(mx, mz) && inLane(this.world, mx, mz, r)) continue
         }
         const strips = main ? Math.ceil(w / 4.5) : landing ? Math.ceil(w / 0.4) : 1
+        if (section) {
+          for (const [left, right] of [[-w, -shoulder], [shoulder, w]])
+            strip(paving, a - 0.025, b + 0.025, left, right, 0xededef)
+        }
         for (let m = -strips; m < strips; m++)
           strip(
             main ? paving : extra,
             a - 0.025,
             b + 0.025,
-            (m * w) / strips,
-            ((m + 1) * w) / strips,
+            (m * shoulder) / strips,
+            ((m + 1) * shoulder) / strips,
             water ? 0x517477 : main ? 0xededef : 0xb2aa97
           )
         if (main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
@@ -1151,7 +1158,7 @@ export class Downtown extends T.Group {
       if (mark && !r.foot && (w > 4 || boulevard(r)) && len > 24) {
         if (!bridgeFixtures(r))
           lampSites(this.world, r, i, (a, b, s, reach) => {
-            if (congressBlock(r)>=800) {
+            if (congressBlock(r)>=700) {
               northLamp(extra,light,pt,a,b,s,reach,angle)
               return
             }

@@ -50,7 +50,7 @@ export function avenuePaint(road: Road, batch: Batch, grade: Ground, from: numbe
   }
   const chalk = 0xe1ded1
   const n = Math.ceil((to - from) / 3.6)
-  const separated = congressBlock(road) >= 800
+  const separated = congressBlock(road) >= 700
   for (const side of [-1, 1]) {
     for (let i = 0; i < n; i++) {
       const s = from + (i * (to - from)) / n,

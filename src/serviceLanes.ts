@@ -14,21 +14,26 @@ export function serviceLanes(
   function slab(data: typeof lanes.lots, walk: boolean) {
     const g = walk ? concrete : asphalt
     const first = g.pos.length / 3
-    for (const [a, b] of data.p) {
+    for (const [a, b, rise] of data.p) {
       const x = a * 0.01,
         z = b * 0.01
       const [u, v] = inAvenue(x, z)
       // The service lines run to the road centre. Sink the overlapping
       // apron under the asphalt as the two meshes sample different grades.
+      // The lower alley slabs carry their fitted edge rise in millimetres.
       const edge = Math.min(Math.abs(v - 459) - 7.5, Math.abs(v - 348) - 7.9, Math.abs(v - 238) - 10.25)
       const blend = Math.min(1, Math.max(0, (edge + 0.75) / 2))
-      const y = grade(x, z) + 0.006 + blend * (walk ? 0.05 : 0.04)
+      const y = grade(x, z) + (rise === undefined ? 0.006 + blend * (walk ? 0.05 : 0.04) : rise * 0.001)
       if (walk) g.vertex(x, y, z, 0xa79e8f, u * 0.72, (v - 490) * 0.53)
       else g.vertex(x, y, z, 0xbfbdba, x / 6, z / 6)
     }
     for (const i of data.i) g.idx.push(first + i)
   }
-  if (id === '505265') slab(lanes.concrete, true)
+  if (id === '733229') return slab(lanes.nw, true)
+  if (id === '655370') return slab(lanes.ne, true)
+  if (id === '697547') return slab(lanes.sw, true)
+  if (id === '651841') return slab(lanes.se, true)
+  if (id === '505265') return slab(lanes.concrete, true)
   if (id !== '593966') return
   slab(lanes.drive, false)
   slab(lanes.lots, false)
