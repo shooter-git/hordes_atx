@@ -4,6 +4,7 @@ import {
   patioWest,
   patioEast,
   smokehouse,
+  coping,
   smokeHood,
   galleryId,
   hotel,
@@ -569,7 +570,7 @@ function restaurant(g: Batch, ground: Ground, near: boolean, lights?: Batch) {
     [1176.71, 1184.05, 17.214],
     [1185.33, 1188.57, 17.204],
     [1195.12, 1198.01, 17.222],
-    [1199.03, 1209.2, 18.003],
+    [1199.03, 1208.3, 18.003],
   ]) {
     const t = (start + end) * 0.5 - 1175.93,
       w = end - start
@@ -763,6 +764,7 @@ function patio(g: Batch, near: boolean, lights?: Batch) {
 function restaurantRow(g: Batch, near: boolean, lights?: Batch) {
   patio(g, near, lights)
   shell(g, smokehouse, 0xac8055, 0x82705c, true)
+  shell(g, coping, 0x9f8f73, 0xbcaa91)
   shell(g, smokeHood, 0x806e60, 0x625949)
   const f = side(g, smokehouse, 0)
   f.box(0xa28a66, f.m, 23.447, -0.17, f.length, 0.721, 0.554)

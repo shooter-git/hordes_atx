@@ -1,6 +1,6 @@
 import { wall, type Face } from './frontage'
 import { avenue } from './avenuePlan'
-import { austonian, colorado201, secondWestPlates } from './secondWestPlan'
+import { austonian, austonianLanding, colorado201, secondWestPlates } from './secondWestPlan'
 import { probeWindows, windowBand } from './windowGrid'
 import { display } from './shopGlass'
 import type { Batch, V } from './mesh'
@@ -61,6 +61,8 @@ function windows(
   rows = 1
 ) {
   f.plate(c, t, (y + Y) / 2, d, w, Y - y)
+  // Short transom glass does not represent a floor of occupied rooms.
+  if (Y - y <= 1) return
   windowBand(f.g, n, level, seed)
   const a = f.g.uv
   a[a.length - 1] = a[a.length - 3] = level + rows
@@ -583,7 +585,7 @@ function terrace(g: Batch, p: Point[], near: boolean) {
 }
 function colonnade(g: Batch, p: Point[], near: boolean) {
   const inset = p.map(([x, z]) => {
-    const [X, Z] = avenue(-89.35, 1179.3)
+    const [X, Z] = austonianLanding
     return [x + 0.147 * (X - x), z + 0.147 * (Z - z)] as Point
   })
   for (let j = 0; j < p.length; j++) {

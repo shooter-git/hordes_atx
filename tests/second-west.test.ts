@@ -74,7 +74,9 @@ const rowRoofs = [
 const towerRoofs = [
   [-82, 1151, 41.25],
   [-89, 1162, 203.14],
-  [-76, 1178, 151.76],
+  // The eastern flight samples step down between the two adjacent strips.
+  [-76, 1178, 203.14],
+  [-75, 1178, 151.76],
   [-80, 1178, 217.86],
   [-86, 1178, 221.22],
 ]

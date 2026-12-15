@@ -1,3 +1,4 @@
+import {austonian} from './secondWestPlan'
 import {frostId} from './fourthEastPlan'
 import {latticeRail} from './lattice'
 import {byRiver,riverDeck,riverBarrier,recoverRiver} from './riverGrade'
@@ -141,6 +142,16 @@ export class Simulation extends City{
   if(east)for(const p of Object.values(this.state.players)){
    const offset=p.y-(east.y+22)
    if(p.roof===east.id&&offset>=-.05&&offset<=1.2)p.y=east.roofY+Math.max(0,offset)
+  }
+  // The original Austonian landing was at the podium center, 8.44 m
+  // from the roof. Keep jump phase and project its square corners inwards.
+  const home=this.rooms.get(austonian)
+  if(home)for(const p of Object.values(this.state.players)){
+   if(p.roof!==austonian||this.onRoof(p.x,p.z,austonian))continue
+   const dx=p.x-home.x,dz=p.z-home.z
+   const scale=Math.min(1,(config.austonian.radius-.001)/Math.max(.001,Math.hypot(dx,dz)))
+   const rise=clamp(p.y-221.57395,0,1.2)
+   Object.assign(p,{x:home.roofX+dx*scale,z:home.roofZ+dz*scale,y:home.roofY+rise})
   }
   // Old saves used a pad displaced from the tower. Retain each visitor's
   // local displacement up to the terrace edge and preserve jump velocity.
@@ -450,7 +461,7 @@ export class Simulation extends City{
      const y=garageWalk(x,z)
      return y!==undefined&&(oldFloor===undefined||Math.abs(oldFloor-y)<.19)
     }
-    if(room.id===frostId)return this.onRoof(x,z,frostId)
+    if(room.id===frostId||room.id===austonian)return this.onRoof(x,z,room.id)
     if(room.name!=='Lobby')return Math.abs(x-room.roofX)<=4&&Math.abs(z-room.roofZ)<=4
     return this.onRoof(x,z,room.id)
    }

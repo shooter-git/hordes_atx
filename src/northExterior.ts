@@ -1,9 +1,13 @@
+import { isSecondWest } from './secondWestPlan'
 import { isThirdWest } from './thirdWestPlan'
 import { isFourthWest } from './fourthWestPlan'
+import { isSecondEast } from './secondEastPlan'
 import { isThirdEast } from './thirdEastPlan'
 import { isFourthEast } from './fourthEastPlan'
+import { secondWestExterior } from './secondWest'
 import { thirdWestExterior } from './thirdWest'
 import { fourthWestExterior } from './fourthWest'
+import { secondEastExterior } from './secondEast'
 import { thirdEastExterior } from './thirdEast'
 import { fourthEastExterior } from './fourthEast'
 import { isFifthWest } from './fifthWestPlan'
@@ -39,8 +43,10 @@ import { stationExterior } from './station'
 
 export function northExterior(id: string) {
   if (id === driskillId) return driskillExterior
+  if (isSecondWest(id)) return secondWestExterior
   if (isThirdWest(id)) return thirdWestExterior
   if (isFourthWest(id)) return fourthWestExterior
+  if (isSecondEast(id)) return secondEastExterior
   if (isThirdEast(id)) return thirdEastExterior
   if (isFourthEast(id)) return fourthEastExterior
   if (isFifthWest(id)) return fifthWestExterior

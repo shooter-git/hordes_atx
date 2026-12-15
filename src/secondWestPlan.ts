@@ -1,11 +1,12 @@
+import districts from './data/districts.json'
 import { avenue as a, inAvenue } from './avenuePlan'
 import type { Building, Point } from './world'
 
 export const austonian = '504193',
   colorado201 = '549930'
-export const austonianDoor = a(-83, 1207.65)
-export const austonianLanding = a(-89.35, 1179.3),
-  austonianDeckY = 221.22
+export const austonianDoor = a(districts.austonian.door[0], districts.austonian.door[1])
+export const austonianLanding = a(districts.austonian.east, districts.austonian.south),
+  austonianDeckY = districts.austonian.deck
 export function isSecondWest(id: string) {
   return id === austonian || id === colorado201
 }
@@ -22,7 +23,12 @@ function floor(quarter: Point[]) {
   for (let i = 0; i < 4 * n; i++) {
     const k = i % (2 * n)
     const [u, v] = quarter[k < n ? k : 2 * n - k]
-    ring.push(a(-89.35 + (i < 2 * n ? -u : u), 1179.3 + (i < n || i > 3 * n ? -v : v)))
+    ring.push(
+      a(
+        districts.austonian.east + (i < 2 * n ? -u : u),
+        districts.austonian.south + (i < n || i > 3 * n ? -v : v)
+      )
+    )
   }
   return ring
 }
@@ -70,7 +76,7 @@ function tower(p: Point[]): Plate[] {
     ],
     // Upper strip above the rounded screen. The flat centre carries the
     // playable rooftop, keeping a full four metre radius clear.
-    box(-94.0, 1164.34, -84.11, 1194.14, 217.86, austonianDeckY),
+    box(-93.9, 1163.94, -84.01, 1193.74, 217.86, austonianDeckY),
   ]
 }
 function split(A: Point, B: Point) {

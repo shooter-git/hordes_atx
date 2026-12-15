@@ -70,6 +70,8 @@ test('Second east separates three city records and leaves the full drive and its
     [73, 1149, 137.73],
     [71, 1207, 127.4],
     [48, 1138, 91.7],
+    [48, 1144.5, 47.07],
+    [39, 1144.5, 51.62],
     [31, 1185, 46.92],
     [-2, 1127, 24.11],
     [-10, 1136, 23.1],

@@ -1,3 +1,5 @@
+import {austonian,austonianDoor,austonianLanding,austonianDeckY,isSecondWest} from './secondWestPlan'
+import {isSecondEast} from './secondEastPlan'
 import {trailerBody,koppelRow,isThirdWest} from './thirdWestPlan'
 import {thirdEastId} from './thirdEastPlan'
 import {frostLanding,frostDeckY,frostDoor,frostId} from './fourthEastPlan'
@@ -225,7 +227,7 @@ export class City {
   if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)||byRiver(x,z)||byLattice(x,z)||this.creeks&&nearCreek(x,z)))return lowerGrade(x,z,surface)
   // Keep the extension around Fourth local. The courthouse and library
   // have their own finer terrain corrections beyond the avenue grid.
-  if(this.hasCapitol&&deck===undefined&&((x> -456&&x<44&&z>156&&z<908)||(x> -520&&x< -150&&z>800&&z<1116)))return avenueGrade(x,z,surface)
+  if(this.hasCapitol&&deck===undefined&&((x> -456&&x<44&&z>156&&z<908)||(x> -556&&x< -150&&z>800&&z<1216)))return avenueGrade(x,z,surface)
   if(this.hasCivic&&byCivic(x,z))return garageGrade(x,z,civicGrade(x,z,surface))
   if(this.hasCapitol&&((x> -55&&x< -38&&z>34&&z<50)||(x> -31&&x< -4&&z< -38&&z> -57)))return frontGrade(x,z,surface)
   if(this.hasLibrary&&atPlaza(x,z))return plazaGrade(x,z,surface)
@@ -244,6 +246,7 @@ export class City {
  wet(x:number,z:number){return this.water(x,z)&&this.bridge(x,z)===undefined}
  onRoof(x:number,z:number,id:string){
   if(id===countyGarage)return garageWalk(x,z)!==undefined
+  if(id===austonian)return Math.hypot(x-austonianLanding[0],z-austonianLanding[1])<=districts.austonian.radius
   if(id===frostId)return Math.hypot(x-frostLanding[0],z-frostLanding[1])<=districts.frost.radius
   if(id!==plant)return within(x,z,this.roofs.get(id)!.p)
   const rim=plantDeck.p!
@@ -275,7 +278,7 @@ export class City {
   return this.free(x,z,.35)
  }
  protected insideNewFixture(x:number,z:number,r:number){
-  return this.index.get(key(x,z))?.some(({b})=>(b.id===sixth||b.id==='sixth-portal'||b.id===clockFoot.id||b.id===artsBlock||b.id==='eighth-corner-post'||b.id.startsWith('civic-')||b.id==='library-retaining-wall'||b.id==='link-pier'||b.id==='capitol-stone'||b.id==='mall-fixture'||b.id==='littlefield-edge'||b.id===catholicCenter||b.id===dobieGarage||b.id==='651841'||b.id==='484073'||b.id==='507047'||((b.id===frostId||b.id===thirdEastId||isThirdWest(b.id)||b.id===trailerBody.id)&&b.underside===undefined))&&within(x,z,b.p,r))
+  return this.index.get(key(x,z))?.some(({b})=>(b.id===sixth||b.id==='sixth-portal'||b.id===clockFoot.id||b.id===artsBlock||b.id==='eighth-corner-post'||b.id.startsWith('civic-')||b.id==='library-retaining-wall'||b.id==='link-pier'||b.id==='capitol-stone'||b.id==='mall-fixture'||b.id==='littlefield-edge'||b.id===catholicCenter||b.id===dobieGarage||b.id==='651841'||b.id==='484073'||b.id==='507047'||((isSecondWest(b.id)||isSecondEast(b.id)||b.id===frostId||b.id===thirdEastId||isThirdWest(b.id)||b.id===trailerBody.id)&&b.underside===undefined))&&within(x,z,b.p,r))
  }
  // Ground-plane continuous collision against wall segments for fast bodies.
  sweep(a:Pos,dx:number,dz:number,r:number){
@@ -382,6 +385,7 @@ export class City {
      if(!this.blocked(u,v,.6)&&!this.wet(u,v)){door=this.pos(u,v);best=l;break}
     }
    }
+   if(b.id===austonian)door=this.pos(...austonianDoor)
    if(b.id===frostId)door=this.pos(...frostDoor)
    if(b.id===countyGarage)door=this.pos(...garageAccess)
    if(b.id===civicBlock)door=this.pos(...countyPoint(97,6.35))
@@ -390,8 +394,8 @@ export class City {
    const y=this.ground(x,z)
    const decks:Record<string,{x:number,z:number,rise?:number,factor?:number,offset?:number}>=districts.decks
    const deck=decks[b.landmark??'']
-   const roofX=b.id===frostId?frostLanding[0]:b.id===countyGarage?landing[0]:x+(deck?.x??0),roofZ=b.id===frostId?frostLanding[1]:b.id===countyGarage?landing[1]:z+(deck?.z??0)
-   const roofY=b.id===frostId?frostDeckY:b.id===countyGarage?westY:b.id===plant?plantDeck.top:y+(deck?.rise??(b.h*(deck?.factor??1)+(deck?.offset??0)))
+   const roofX=b.id===austonian?austonianLanding[0]:b.id===frostId?frostLanding[0]:b.id===countyGarage?landing[0]:x+(deck?.x??0),roofZ=b.id===austonian?austonianLanding[1]:b.id===frostId?frostLanding[1]:b.id===countyGarage?landing[1]:z+(deck?.z??0)
+   const roofY=b.id===austonian?austonianDeckY:b.id===frostId?frostDeckY:b.id===countyGarage?westY:b.id===plant?plantDeck.top:y+(deck?.rise??(b.h*(deck?.factor??1)+(deck?.offset??0)))
    this.roofs.set(b.id,b)
    this.access.push({x,y,z,id:b.id,name:b.landmark??'Lobby',door:door??this.free(x,z),roofX,roofY,roofZ,w:Math.min(spec.width,x1-x0),d:Math.min(b.landmark==='garage'?spec.garageDepth:spec.depth,z1-z0)})
   }

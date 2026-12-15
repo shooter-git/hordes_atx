@@ -25,18 +25,21 @@ function rect(u: number, v: number, U: number, V: number, low: number | null, to
 
 // Street walls are inside the overhanging City polygons. The diagonal
 // corner is the older gallery's street entrance.
+// Class 6 returns locate a raised party wall before the lower roof.
+const partyLine = 1130.21
 export const gallery = plate(
   [
     [-16.38, 1122.94],
     [-18.75, 1125.12],
-    [-18.75, 1130.73],
-    [10.18, 1130.73],
+    [-18.75, partyLine],
+    [10.18, partyLine],
     [10.18, 1122.94],
   ],
   null,
   24.11
 )
-export const smokehouse = rect(-18.75, 1130.73, 7.97, 1146.5, null, 23.1)
+export const smokehouse = rect(-18.75, partyLine, 7.97, 1146.5, null, 23.1)
+export const coping = rect(-18.71, partyLine, 7.97, 1130.55, 23.1, 24.34)
 export const smokeHood = rect(1.12, 1138.99, 5.62, 1145.33, 23.1, 24.51)
 
 // The two rear covers step down into the court behind the restaurant.
@@ -70,12 +73,14 @@ export const hotel = {
   north: rect(35.7, 1123.27, 61.25, 1146.5, null, poolDeckY),
   tip: rect(61.25, 1123.27, 74.81, 1129.81, null, poolDeckY),
 }
+// The south edge of the short wing meets the lower service
+// roof where the flight drops from 93.6 to 48–52 metres.
 export const upperHotel = {
   low: plate(
     [
       [35.7, 1123.27],
-      [35.7, 1145.47],
-      [63.66, 1145.47],
+      [35.7, 1143.68],
+      [63.66, 1143.68],
       [63.66, 1129.81],
       [74.81, 1129.81],
       [74.81, 1123.27],
@@ -89,8 +94,8 @@ export const upperHotel = {
   blade: rect(61.25, 1133.33, 63.66, 1143.84, 91.7, 138.07),
   westHall: rect(-7.15, 1152.01, 18.16, 1198.38, poolDeckY, 46.36),
   eastHall: rect(18.16, 1152.01, 63.66, 1202.31, poolDeckY, 46.92),
-  stub: rect(35.7, 1145.47, 44.36, 1152.01, poolDeckY, 51.62),
-  link: rect(44.36, 1145.47, 63.66, 1152.01, poolDeckY, 47.07),
+  stub: rect(35.7, 1143.68, 44.36, 1152.01, poolDeckY, 51.62),
+  link: rect(44.36, 1143.68, 63.66, 1152.01, poolDeckY, 47.07),
   lift: rect(-2.1, 1202.78, 9.71, 1207.32, poolDeckY, 44.89),
 }
 export const hotelColumns = facadePosts.map((t) =>
@@ -107,6 +112,6 @@ const planters = gardenBoxes.map(([v, w]) =>
 const hotelPlates = [...planters, ...Object.values(hotel), ...Object.values(upperHotel), ...hotelColumns]
 export function secondEastPlates(b: Building): SecondPlate[] {
   if (b.id === galleryId) return [gallery]
-  if (b.id === smokehouseId) return [smokehouse, smokeHood, patioWest, patioEast]
+  if (b.id === smokehouseId) return [smokehouse, coping, smokeHood, patioWest, patioEast]
   return b.id === hotelId ? hotelPlates : []
 }
