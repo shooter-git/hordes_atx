@@ -1,3 +1,4 @@
+import { avenue } from './avenuePlan'
 import * as T from 'three'
 import register from './data/blades.json'
 import type { Batch, V } from './mesh'
@@ -5,8 +6,10 @@ import type { World, Point } from './world'
 import type { City } from './city'
 import { inLane } from './clearance'
 
+// Two additional faces share spare cells in the existing sign texture.
+const blades = [...register.names, 'BRAZOS', 'E. 6TH STREET']
 const columns = 8,
-  rows = Math.ceil(register.names.length / columns)
+  rows = Math.ceil(blades.length / columns)
 const W = 192,
   H = 52
 const paper = '#faf9ed',
@@ -14,7 +17,7 @@ const paper = '#faf9ed',
 function paint(canvas: HTMLCanvasElement) {
   const c = canvas.getContext('2d')!
   c.clearRect(0, 0, canvas.width, canvas.height)
-  register.names.forEach((name, i) => {
+  blades.forEach((name, i) => {
     c.save()
     c.translate((i % columns) * W + W / 2, Math.floor(i / columns) * H + H / 2)
     c.textAlign = 'center'
@@ -30,7 +33,25 @@ function paint(canvas: HTMLCanvasElement) {
       c.fillStyle = color
       c.fillText(word, 0, y, width)
     }
-    if (i >= 5) {
+    if (i >= register.names.length) {
+      c.fillStyle = '#322f2c'
+      c.strokeStyle = paper
+      c.lineWidth = 1.2
+      c.beginPath()
+      c.moveTo(-93, -10)
+      c.lineTo(-53, -10)
+      c.bezierCurveTo(-35, -28, 35, -28, 53, -10)
+      c.lineTo(93, -10)
+      c.lineTo(93, 23)
+      c.lineTo(-93, 23)
+      c.closePath()
+      c.fill()
+      c.stroke()
+      text('HISTORIC DISTRICT', 10, 85, -11, paper)
+      const sixth = name === 'E. 6TH STREET'
+      text(name, sixth ? 21 : 26, 173, sixth ? 1 : 7, paper)
+      if (sixth) text('(PECAN ST.)    100', 11, 94, 16, paper)
+    } else if (i >= 5) {
       rectangle(188, 48, '#125949')
       c.strokeStyle = paper
       c.lineWidth = 1.5
@@ -143,7 +164,11 @@ export function signsFor(w: World, city: City, occupied: Point[] = []) {
   for (const p of w.trees ?? []) add(p)
   for (const p of occupied) add(p)
   const result: number[][] = []
-  for (const row of register.points) {
+  for (const site of register.points) {
+    // The inventory point falls in driveway 556042. Seat the post on
+    // the east return of the same curb, preserving its type and bearing.
+    const row =
+      site[0] === -226.5 && site[1] === 761.6 ? [...avenue(16.3, 794.45), ...site.slice(2)] : site
     const [x, z] = row
     if (inLane(w, x, z) || city.blocked(x, z, 0.41) || city.wet(x, z)) continue
     let clear = true
@@ -169,6 +194,7 @@ export function roadside(
 ) {
   const [x, z] = row
   let y = ground(x, z) + 0.12
+  const historic = x === -159.1 && z === 782.4
   const tall = row[2] >= 5
   const height = tall ? 3.72 : 2.73
   solid.cyl(
@@ -176,13 +202,32 @@ export function roadside(
     x,
     y + height / 2 - 0.19,
     z,
-    tall ? 0.048 : 0.034,
+    historic ? 0.102 : tall ? 0.048 : 0.034,
     height + 0.45,
     0,
     0,
     6
   )
   if (tall) solid.cyl(0x535954, x, y - 0.013, z, 0.086, 0.607, 0, 0, 7)
+  if (historic) {
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5
+      solid.cyl(
+        0x39423c,
+        x + 0.092 * Math.cos(a),
+        y + 1.79,
+        z + 0.092 * Math.sin(a),
+        0.014,
+        3.63,
+        0,
+        0,
+        5
+      )
+    }
+    for (const t of [0.18, 0.36, 3.25, 3.54, 3.72])
+      solid.cyl(t > 3 ? 0xc5c3b7 : 0x40473d, x, y + t, z, 0.129, 0.052, 0, 0, 10)
+    solid.cyl(0x374342, x, y + 3.79, z, 0.082, 0.146)
+  }
   y += height
   for (let k = 2; k < row.length; k += 2) {
     const i = row[k],
@@ -201,10 +246,16 @@ export function roadside(
     const u = Math.cos(angle),
       v = Math.sin(angle)
     // Normal to the front is (sin a,0,-cos a), measured clockwise from north.
-    const at = (s: number, t: number, d: number): V => [x - u * s + v * d, y + t, z - v * s - u * d]
+    const shift = historic ? w / 2 + 0.107 : 0
+    const at = (s: number, t: number, d: number): V => [
+      x - u * (s + shift) + v * d,
+      y + t,
+      z - v * (s + shift) - u * d,
+    ]
+    const face = historic ? register.names.length + (k - 2) / 2 : i
     const width = blade ? 188 : arrow ? 144 : i === 0 ? 48 : 34
-    const dx = (i % columns) * W + W / 2,
-      dy = Math.floor(i / columns) * H + H / 2
+    const dx = (face % columns) * W + W / 2,
+      dy = Math.floor(face / columns) * H + H / 2
     const l = (dx - width / 2) / (W * columns),
       r = (dx + width / 2) / (W * columns)
     const b = 1 - (dy + 24) / (H * rows),
@@ -212,7 +263,7 @@ export function roadside(
     const a = w / 2,
       c = h / 2
     if (blade) {
-      solid.box(0x596a60, x, y, z, w - 0.012, h - 0.012, 0.105, -angle)
+      if (!historic) solid.box(0x596a60, x, y, z, w - 0.012, h - 0.012, 0.105, -angle)
     } else if (i === 0) {
       const start = solid.pos.length / 3
       for (let j = 0; j < 8; j++) {
@@ -222,7 +273,7 @@ export function roadside(
       for (let j = 1; j < 7; j++) solid.idx.push(start, start + j + 1, start + j)
     } else solid.box(0x8f9796, ...at(0, 0, 0.05), w - 0.008, h - 0.008, 0.017, -angle)
     for (const side of blade ? [1, -1] : [1]) {
-      const d = 0.064 * side
+      const d = (historic ? 0.009 : 0.064) * side
       signs.quad(
         at(-a * side, -c, d),
         at(a * side, -c, d),
@@ -232,6 +283,6 @@ export function roadside(
       )
       signs.uv.splice(-8, 8, l, b, r, b, r, t, l, t)
     }
-    y -= h / 2 + 0.055
+    y += historic ? h / 2 : -(h / 2 + 0.055)
   }
 }

@@ -1,3 +1,4 @@
+import { avenue } from './avenuePlan'
 import { brazosCorner, paving as fittedRoad } from './pavedEdges'
 import { westSeventh, seventhWalk } from './seventhStreet'
 import { apron, driveways } from './southCongress'
@@ -46,10 +47,59 @@ concrete.onBeforeCompile = function (s, r) {
     )
 }
 
+// Distances from the first City junction, in metres. Include the
+// transitions to the City 2023 driveway returns in the asphalt stations.
+function entrances(r: Road, side: number): [number, number][] {
+  if (r.name === 'W 6TH ST' && side === 1) return [[66.45, 71.84]]
+  if (r.name === 'W 5TH ST' && side === -1) return [[65.19, 72.47]]
+  if (r.name === 'E 5TH ST') return [side === 1 ? [69.41, 74.61] : [68.07, 77.01]]
+  if (r.name === 'E 6TH ST')
+    return side === 1
+      ? [[68.04, 74.59]]
+      : [
+          [37.25, 52.71],
+          [68.04, 74.59],
+        ]
+  if (r.name === 'E 7TH ST') return [[68.12, 74.78]]
+  if (r.name === 'COLORADO ST' && r.p[0][1] === 801)
+    return side < 0
+      ? [
+          [30.15, 41.54],
+          [43.51, 49.45],
+          [51.25, 66.87],
+        ]
+      : [[39.03, 48.34]]
+  if (r.name === 'BRAZOS ST' && r.p[0][1] === 881) return side > 0 ? [[40.17, 54.48]] : [[38.31, 48.7]]
+  return []
+}
+
 export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number, z: number) => number) {
   if (westSeventh(r)) return seventhWalk(batch, ground)
   const fit = fittedRoad(r)
   if (fit && r.name === 'E 6TH ST') brazosCorner(batch, ground)
+  // The ends of the two curb runs are cut separately at a junction.
+  // Carry the subslab under both lips, below the road and walk surfaces.
+  if (fit && r.name === 'CONGRESS AVE') {
+    for (const [u, v, w, h] of [
+      [-127.75, 878.04, 0.75, 0.1],
+      [-161.3, 792.3, 0.8, 0.8],
+      [-47.9, 791.5, 0.6, 0.6],
+      [-27.1, 791.5, 0.8, 0.8],
+      [91.3, 792.3, 0.6, 0.6],
+      [-161.3, 884.3, 0.8, 1.2],
+      [-49.1, 884.5, 0.8, 1.2],
+      [-28.1, 884.7, 0.6, 1],
+      [87.3, 883.9, 1, 1.6],
+    ]) {
+      const base = batch.pos.length / 3
+      for (const a of [-0.54, w + 0.54])
+        for (const b of [-0.54, h + 0.54]) {
+          const [x, z] = avenue(u + a, v + b)
+          batch.vertex(x, ground(x, z) + 0.024, z, 0xb5afa2, a, b)
+        }
+      batch.idx.push(base, base + 1, base + 2, base + 2, base + 1, base + 3)
+    }
+  }
   const garden = boulevard(r)
   if (r.foot || r.bridge != null || (r.w < 8 && !garden) || /IH 35|RAMP|EXPY/.test(r.name ?? '')) return
   const w = r.w * 0.5
@@ -73,14 +123,16 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
         return [a, ground(a, b) + raise, b]
       }
       const entries = driveways(r, i).filter((drive) => drive.side === s)
+      const mouths = fit ? entrances(r, s) : []
       const cuts = fit
-        ? fit.cuts
+        ? fit.cuts.slice()
         : entries.length
           ? Array.from({ length: n + 1 }, (_, k) => (d * k) / n)
           : []
       for (const { start, end } of entries) cuts.push(start - 0.85, start, end, end + 0.85)
-      if (entries.length) cuts.sort((a, b) => a - b)
-      for (let j = 0; j < (entries.length ? cuts.length - 1 : n); j++) {
+      for (const [lo, hi] of mouths) cuts.push(lo, lo + 1, hi - 1, hi)
+      if (entries.length || mouths.length) cuts.sort((a, b) => a - b)
+      for (let j = 0; j < (entries.length || mouths.length ? cuts.length - 1 : n); j++) {
         const a = cuts[j] ?? (d * j) / n,
           b = cuts[j + 1] ?? (d * (j + 1)) / n
         if (b - a < 0.001 || (fit && (a < fit.first - 1e-5 || b > fit.last + 1e-5))) continue
@@ -140,13 +192,10 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
           }
         }
         const row = (along: number) => {
-          const mouth =
-            fit && ((r.name === 'E 6TH ST' && s === 1) || r.name === 'E 7TH ST')
-              ? Math.max(
-                  0,
-                  Math.min(1, (Math.abs(along - (r.name === 'E 6TH ST' ? 72.05 : 71.45)) - 2.4) / 0.93)
-                )
-              : 1
+          const mouth = mouths.reduce(
+            (scale, [lo, hi]) => Math.min(scale, Math.max(0, lo + 1 - along, along - hi + 1)),
+            1
+          )
           const blend = entries.reduce(
             (k, e) => Math.min(k, Math.abs(along - e.start) / 0.85, Math.abs(along - e.end) / 0.85),
             mouth
@@ -163,7 +212,21 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
           add(0.94, 0.141, 0xb8b2a5)
           if (fit) {
             const reach =
-              r.name === 'BRAZOS ST' && s === 1 ? 5.4 : r.name === 'E 6TH ST' && s === 1 ? 6.6 : 3.5
+              r.name === 'CONGRESS AVE'
+                ? 2.05
+                : r.name === 'BRAZOS ST' && s === 1
+                  ? 5.4
+                  : r.name === 'W 6TH ST' && s === 1
+                    ? 5.2
+                    : r.name === 'E 5TH ST' && s === 1
+                      ? 6.6
+                      : r.name === 'W 5TH ST' && s === -1
+                        ? 6.6
+                        : r.name === 'E 6TH ST'
+                          ? 6.6
+                          : r.name === 'COLORADO ST' && s === -1 && r.p[0][1] === 801
+                            ? 6.4
+                            : 3.5
             add(reach * 0.6, 0.111, 0xbfb5a8)
             add(reach, 0.089, 0xc5bfb3)
             add(reach, -0.13, 0x746c5e)

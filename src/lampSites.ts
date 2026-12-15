@@ -63,6 +63,16 @@ export function lampSites(
   // Use fitted curb offsets for both render and light pool. Move the pole
   // at the transit stop eight metres east to clear both canopies.
   const fit = fittedRoad(road)
+  if (fit && road.name === 'CONGRESS AVE') {
+    // Four candidates on the west walk, inferred from the 2017 flight.
+    // Match their cadence across the street. Leave the corner landing open.
+    for (const a of [13, 41, 68.5, 97])
+      for (const side of [-1, 1]) {
+        const b = fit.offset(a, side * (half + (side > 0 ? 2.36 : 1.65)))
+        place(a, b, side, 1.9)
+      }
+    return
+  }
   if (fit) {
     for (const stop of [12, 44, 76, 108]) {
       for (const side of [-1, 1]) {
@@ -70,12 +80,20 @@ export function lampSites(
         // No separate pavement between the north projection and the City road.
         if (road.name === 'E 7TH ST' && side === 1 && stop === 44) continue
         let a = westSeventh(road) && stop === 108 && side === 1 ? 100 : stop
-        if (road.name === 'BRAZOS ST' && side === 1 && stop === 44) a = 53
+        if (road.name === 'BRAZOS ST' && road.p[0][1] === 778.1 && side === 1 && stop === 44) a = 53
         if (road.name === 'E 6TH ST' && side === 1 && stop === 108) a = 111
+        if (road.name === 'BRAZOS ST' && road.p[0][1] === 881 && side === 1 && stop === 12) a = 15.1
+        // Keep supports away from mapped alley and garage flares.
+        if (road.name === 'E 6TH ST' && side === -1 && stop === 44) a = 27.6
+        if (road.name === 'COLORADO ST' && road.p[0][1] === 801 && stop === 44) a = side < 0 ? 42.42 : 36
+        if (road.name === 'BRAZOS ST' && road.p[0][1] === 881 && stop === 44) a = 34
+        if (road.name === 'E 5TH ST' && stop === 76) a = 79.1
         const b = fit.offset(a, side * (half + 0.58))
         // Short lantern standards face the historic Sixth Street hotel.
         const lantern =
-          side === 1 && ((road.name === 'BRAZOS ST' && a < 60) || (road.name === 'E 6TH ST' && a >= 76))
+          side === 1 &&
+          ((road.name === 'BRAZOS ST' && road.p[0][1] === 778.1 && a < 60) ||
+            (road.name === 'E 6TH ST' && a >= 76))
         if (!inLane(world, x + u * a + v * b, z + v * a - u * b, road)) place(a, b, side, lantern ? 0 : 2)
       }
     }

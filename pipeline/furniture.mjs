@@ -3,6 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
+import { fifthSites, coloradoTree } from '../src/fifthWalk.ts'
 import { City, within } from '../src/city.ts'
 import { clearRoads, inLane } from '../src/clearance.ts'
 import { profileStreets } from '../src/streetProfiles.ts'
@@ -16,7 +17,7 @@ import { libraryTrees } from '../src/libraryPlan.ts'
 import { campusTrees } from '../src/hallsPlan.ts'
 import { chapelOaks } from '../src/chapelPlan.ts'
 import { cornerTrees } from '../src/churchPlan.ts'
-import { avenue } from '../src/avenuePlan.ts'
+import { avenue, inAvenue } from '../src/avenuePlan.ts'
 import { isDrive } from '../src/southCongress.ts'
 
 const sources = JSON.parse(readFileSync('pipeline/sources.json')).files
@@ -106,6 +107,8 @@ for (const p of [
   [-19.5, 262.7],
 ])
   add(avenue(...p), 1)
+for (const [, u, v] of fifthSites) add(avenue(u, v), 1)
+add(coloradoTree, 1.1)
 const out = { bench: [], bin: [], rack: [], lamp: [], tree: [] }
 const kinds = {
   bench: 'bench',
@@ -142,6 +145,11 @@ for (const kind of Object.keys(out)) {
       continue
     if (kind === 'lamp' && bulbs.some(([a, b]) => (x - a) ** 2 + (z - b) ** 2 < 81)) continue
     if (kind === 'tree' && inLane(walks, x, z)) continue
+    // The west walk here already carries the eight City tree stations.
+    if (kind === 'tree') {
+      const [u, v] = inAvenue(x, z)
+      if (u > -54 && u < -45 && v > 794 && v < 882) continue
+    }
     // Leave the custom bridge approaches and seating in Wooldridge Square alone.
     if (x > -610 && x < -456 && z > 130 && z < 330) continue
     const h = city.ground(x, z)

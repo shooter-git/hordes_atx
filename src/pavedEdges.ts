@@ -22,6 +22,7 @@ function profile(
     const [X, Z] = vertical ? avenue(d, station) : avenue(station, d)
     return [(X - x) * a + (Z - z) * b, (X - x) * b - (Z - z) * a]
   }
+  const width = name === 'CONGRESS AVE' ? 10 : 8
   const first = vertical ? 9.4 : 11,
     last = length - 9
   function edge(side: number) {
@@ -32,7 +33,7 @@ function profile(
         return side * (left[1] - right[1]) > 0 ? left : right
       })
       .sort((p, q) => p[0] - q[0])
-    return [[first, side * 8], ...points, [last, side * 8]]
+    return [[first, side * width], ...points, [last, side * width]]
   }
   const low = edge(-1),
     high = edge(1)
@@ -56,18 +57,28 @@ function profile(
     const l = at(low, s),
       r = at(high, s)
     const center =
-      name === 'E 6TH ST' ? -0.64 + 0.002 * s : name === 'E 7TH ST' ? 3.12 - 0.015 * s : (l + r) / 2
+      name === 'E 6TH ST'
+        ? -0.64 + 0.002 * s
+        : name === 'E 7TH ST'
+          ? 3.12 - 0.015 * s
+          : name === 'E 5TH ST'
+            ? 1.98 - 0.008 * s
+            : name === 'W 5TH ST'
+              ? -2.2 - 0.004 * s
+              : name === 'BRAZOS ST' && start[1] === 881
+                ? -2.32 + 0.032 * s
+                : (l + r) / 2
     return [s, s <= first || s >= last ? 0 : Math.max(l + half + 0.07, Math.min(r - half - 0.07, center))]
   })
   function offset(s: number, d: number) {
     if (s <= first || s >= last) return d
     const side = Math.sign(d),
       curb = at(d < 0 ? low : high, s)
-    if (Math.abs(d) >= 8) return curb + d - side * 8
+    if (Math.abs(d) >= width) return curb + d - side * width
     const center = at(mid, s)
     if (Math.abs(d) <= half) return center + d
     const line = center + half * side
-    return line + ((curb - line) * (Math.abs(d) - half)) / (8 - half)
+    return line + ((curb - line) * (Math.abs(d) - half)) / (width - half)
   }
   const cuts = [0]
   for (const stop of knots) {
@@ -75,13 +86,137 @@ function profile(
     const n = Math.ceil((stop - prev) / 1.45)
     for (let i = 1; i <= n; i++) cuts.push(prev + ((stop - prev) * i) / n)
   }
-  return { name, start, end, offset, cuts, first, last }
+  return { width, name, start, end, offset, cuts, first, last }
 }
 const congress: Point = [-271.3, 735.7],
   colorado: Point = [-397.8, 696.7],
   brazos: Point = [-140.6, 778.1]
 const eastSeventh: Point = [-107.5, 676]
+const fifth: Point = [-305.8, 840.8],
+  westFifth: Point = [-430.7, 801],
+  eastFifth: Point = [-177.5, 881]
 const sections = [
+  profile('E 5TH ST', fifth, eastFifth, 4.65, [
+    [-24, 885.8, 899.5],
+    [-22.95, 886.36, 899.33],
+    [-22.3, 886.45, 899.23],
+    [-21.21, 886.61, 899.22],
+    [-11.66, 886.46, 899.1],
+    [-8.85, 886.41, 901.11],
+    [8.34, 886.14, 901.14],
+    [19.1, 885.97, 901.4],
+    [19.15, 885.97, 901.4],
+    [38.7, 886.12, 901.63],
+    [52.68, 886.23, 901.95],
+    [59.86, 886.28, 902.02],
+    [75.2, 886.36, 902.18],
+    [81.74, 886.4, 902.36],
+    [82.04, 886.4, 900.38],
+    [82.29, 886.4, 900.06],
+    [82.98, 886.4, 899.86],
+    [83.73, 886.41, 899.8],
+    [84.21, 886.41, 899.83],
+    [85.2, 886.21, 899.89],
+    [85.68, 886.11, 900.02],
+    [86.86, 885.69, 900.34],
+    [86.9, 885.69, 900.35],
+  ]),
+  profile('W 5TH ST', fifth, westFifth, 6, [
+    [-158.74, 883.94, 897.74],
+    [-158.72, 883.94, 897.74],
+    [-155.82, 884.38, 897.4],
+    [-155.65, 884.39, 897.38],
+    [-154.37, 884.49, 897.42],
+    [-127, 884.83, 898.18],
+    [-126.7, 882.85, 898.19],
+    [-113.13, 882.93, 898.57],
+    [-111.68, 882.94, 898.86],
+    [-110.35, 882.95, 899.53],
+    [-109.24, 882.96, 900.51],
+    [-108.41, 882.96, 901.75],
+    [-108.26, 882.97, 902.09],
+    [-103.53, 882.99, 901.74],
+    [-94.67, 883.05, 901.81],
+    [-65.09, 883.4, 902.03],
+    [-63.8, 883.42, 900.83],
+    [-61.68, 885.72, 898.87],
+    [-61.54, 885.87, 898.87],
+    [-52.65, 885.96, 899.17],
+    [-50.22, 885.55, 899.26],
+    [-50.13, 885.55, 899.26],
+  ]),
+  profile(
+    'COLORADO ST',
+    westFifth,
+    colorado,
+    3.2,
+    [
+      [793.37, -177.79, -163.13],
+      [793.53, -177.79, -163.19],
+      [794.47, -177.77, -163.51],
+      [798.99, -177.69, -163.78],
+      [824.53, -177.22, -163.91],
+      [826.67, -177.24, -163.92],
+      [845.2, -177.38, -163.81],
+      [862.25, -177.35, -163.7],
+      [873.89, -177.32, -163.85],
+      [875.82, -177.32, -163.83],
+      [877.54, -177.39, -163.81],
+      [878.98, -177.45, -163.64],
+      [879.25, -177.53, -163.61],
+      [880.68, -177.96, -163.18],
+      [880.87, -177.96, -163.12],
+    ],
+    true
+  ),
+  profile(
+    'BRAZOS ST',
+    eastFifth,
+    brazos,
+    4.8,
+    [
+      [793.93, 90.18, 105.28],
+      [793.95, 90.19, 105.28],
+      [795.52, 90.94, 105.22],
+      [797.84, 91.38, 105.14],
+      [806.27, 91.29, 104.83],
+      [815.9, 91.19, 104.85],
+      [818.41, 91.17, 104.86],
+      [831.05, 91.09, 104.65],
+      [833.68, 91.07, 104.67],
+      [835.73, 91.06, 107.21],
+      [841.64, 91.02, 107.21],
+      [844.71, 91.0, 104.3],
+      [872.69, 90.82, 104.2],
+      [876.43, 90.69, 104.18],
+      [880.32, 90.85, 104.17],
+      [881.12, 90.88, 104.35],
+      [881.15, 90.88, 104.36],
+    ],
+    true
+  ),
+  profile(
+    'CONGRESS AVE',
+    fifth,
+    congress,
+    7,
+    [
+      [793.68, -46.14, -26.75],
+      [794.09, -46.14, -26.89],
+      [794.62, -46.02, -27.06],
+      [795.28, -45.86, -27.12],
+      [796.18, -45.79, -27.21],
+      [799.23, -45.56, -27.22],
+      [815.48, -45.21, -27.25],
+      [843.29, -45.55, -27.32],
+      [879.51, -45.61, -27.4],
+      [880.15, -45.61, -27.33],
+      [881.07, -45.85, -27.23],
+      [881.1, -45.86, -27.23],
+    ],
+    true
+  ),
+
   profile('W 6TH ST', congress, colorado, 6, [
     [-155, 776.09, 789.3],
     [-124.8, 776.18, 789.37],
@@ -166,10 +301,11 @@ const sections = [
 ]
 const seventh = { cuts: seventhCuts, offset: seventhOffset, first: 10.95, last: 123.15 }
 export function paving(r: Road) {
-  if (r.foot || r.bridge != null || r.p.length !== 2 || r.w !== 16) return
+  if (r.foot || r.bridge != null || r.p.length !== 2 || (r.w !== 16 && r.w !== 20)) return
   if (westSeventh(r)) return seventh
   return sections.find(
     (p) =>
+      p.width === r.w / 2 &&
       p.name === r.name &&
       p.start[0] === r.p[0][0] &&
       p.start[1] === r.p[0][1] &&

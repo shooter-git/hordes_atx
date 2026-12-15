@@ -175,7 +175,7 @@ export function mast(
   // Keep each head over its own approach on the broad Capitol axis.
   // Arm lengths are inferred. Pole and crosswalk coordinates stay fixed.
   const avenue = street === 'CONGRESS AVE' && span >= 8
-  const length = avenue ? 0.8 : 1.18
+  const length = avenue ? Math.min(0.8, 1 - 1.98 / span) : 1.18
   solid.box(paint, ...at(side * (1 - length / 2), 6.26), span * length, 0.145, 0.155, angle)
   solid.box(0x4a524e, ...at(side, 1.52), 0.37, 0.45, 0.32, angle)
   for (const b of avenue ? [side * 0.69, side * 0.31] : [side * 0.52, -side * 0.044]) {

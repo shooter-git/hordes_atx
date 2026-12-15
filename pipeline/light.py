@@ -35,6 +35,7 @@ def outside_square(p):
     return not (19<c*x+s*z<113 and 66<c*z-s*x<164)
 curb={tuple(a):b for a,b in avenue()['trees']}
 existing=[Point(curb.get(tuple(p),p)) for p in world['trees'] if outside_square(p)]
+existing.append(Point(avenue()['coloradoTree']))
 existing.extend(Point(p) for p in json.loads(Path('src/data/furniture.json').read_text())['tree'])
 c,s=math.cos(.306),math.sin(.306)
 civic=json.loads(Path('src/data/wooldridgePark.json').read_text())
