@@ -114,10 +114,21 @@ export function stonePiers() {
     }
   })
 }
+// Retain the along-street stations of the four west-side City trees.
+// Align their grates to the furnishing strip on the 800 block.
+export function eighthTree([x, z]: Point): Point | undefined {
+  if (x === -195.6 && z === 471.8) return [-196.96, 471.36]
+  if (x === -199.1 && z === 485.1) return [-201.24, 484.4]
+  if (x === -202.8 && z === 496) return [-204.83, 495.33]
+  if (x === -205.7 && z === 507.2) return [-208.43, 506.3]
+}
+
 // Keep the source inventory intact. Move four trees into the furnishing strip
 // where the rendered trunks and branches otherwise intersect the awnings.
 export function treeByShop(p: Point): Point {
   const [x, z] = p
+  const planter = eighthTree(p)
+  if (planter) return planter
   if (x === -228.8 && z === 573) return [-230.47, 572.45]
   if (x === -248 && z === 614.7) return [-245.2, 615.6]
   if (x === -238.4 && z === 595.2) return [-237.2, 595.6]

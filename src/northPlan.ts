@@ -1,3 +1,7 @@
+import { perryBrooksId, perryBrooksPlates } from './perryBrooksPlan'
+import { isEighth, terraceColumns, eighthPlates } from './eighthPlan'
+import { brazosPlaceId, brazosPlacePlates } from './brazosPlacePlan'
+import { norwoodId, norwoodPlates } from './norwoodPlan'
 import { isLavacaRow, lavacaRowPlates } from './lavacaRowPlan'
 import { isWestYard, westYardPlates } from './westYardPlan'
 import { isTenthEast, tenthEastPlates } from './tenthEastPlan'
@@ -10,6 +14,10 @@ import type { Building, Point } from './world'
 // Keep parcel joins shared by the city, the lighting pipeline and the
 // sight-line mesh. These roofs are absolute heights above the lake.
 export function northPlan(id: string) {
+  if (isEighth(id)) return eighthPlates
+  if (id === brazosPlaceId) return brazosPlacePlates
+  if (id === perryBrooksId) return perryBrooksPlates
+  if (id === norwoodId) return norwoodPlates
   if (isLavacaRow(id)) return lavacaRowPlates
   if (isWestYard(id)) return westYardPlates
   if (id === brazosId) return brazosPlates
@@ -19,19 +27,24 @@ export function northPlan(id: string) {
   if (isStation(id)) return stationPlates
 }
 
-export function northVolumes(b: Building): Building[] {
+// A raised plate blocks the view only between its soffit and roof.
+export type Volume = Building & { underside?: number }
+export function northVolumes(b: Building): Volume[] {
   const plates = northPlan(b.id)
   if (!plates) return [b]
-  const solids = plates(b)
-    .filter(([, base]) => base === null)
-    .map(([p, , h]) => ({ id: b.id, p, h }))
-  if (b.id === brazosId) {
-    for (const [x, z] of brazosColumns) {
+  const solids: Volume[] = plates(b).map(([p, base, h]) => ({
+    id: b.id,
+    p,
+    h,
+    underside: base ?? undefined,
+  }))
+  if (b.id === brazosId || b.id === '733229') {
+    for (const [x, z] of b.id === brazosId ? brazosColumns : terraceColumns) {
       const p = Array.from({ length: 8 }, (_, k): Point => [
         x + 0.2 * Math.sin((k * Math.PI) / 4),
         z + 0.2 * Math.cos((k * Math.PI) / 4),
       ])
-      solids.push({ id: b.id, p, h: 32.81 })
+      solids.push({ id: b.id, p, h: b.id === brazosId ? 32.81 : 28.74 })
     }
   }
   return solids

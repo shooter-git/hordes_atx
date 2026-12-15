@@ -6,7 +6,7 @@ import { City, within } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
 import { corridor, corridorDetail } from '../src/corridor'
 import { Batch, lit } from '../src/mesh'
-import { signLamps } from '../src/signArt'
+import { signLamps, rects } from '../src/signArt'
 import { createSim, vehicles } from '../src/sim'
 import { profileStreets } from '../src/streetProfiles'
 import { groundLots, onFront, takeoutWalls } from '../src/theatrePlan'
@@ -161,6 +161,19 @@ test('street camera stops clear of the frames and glass at both pizzeria entranc
       )
       const [hit] = ray.intersectObject(forms)
       assert.ok(hit && hit.distance > 0.045 && hit.distance < 0.17, id + ' ' + t + ' ' + hit?.distance)
+    }
+  }
+})
+
+test('Each address and marquee has its own atlas cell with a mipmap gutter', () => {
+  const cells = Object.entries(rects)
+  for (const [i, [name, [x, y, w, h]]] of cells.entries()) {
+    assert.ok(x >= 8 && y >= 8 && x + w <= 1536 - 8 && y + h <= 1024 - 8, name)
+    for (const [other, [X, Y, W, H]] of cells.slice(i + 1)) {
+      assert.ok(
+        x + w + 8 <= X || X + W + 8 <= x || y + h + 8 <= Y || Y + H + 8 <= y,
+        name + ' overlaps ' + other
+      )
     }
   }
 })

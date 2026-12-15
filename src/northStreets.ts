@@ -1,4 +1,5 @@
-import { avenue } from './avenuePlan'
+import { avenue, eighthTree } from './avenuePlan'
+import { westSeventh, seventhOffset } from './seventhStreet'
 import { inLane } from './clearance'
 import type { Batch, V } from './mesh'
 import type { Road, Point, World } from './world'
@@ -16,6 +17,8 @@ const display = (p: Point) => junctions.find(([from]) => same(p, from))?.[1] ?? 
 export function crossStreet(r: Road) {
   if (r.p.length !== 2 || r.bridge != null || r.foot) return 0
   const start = surveyNode(r.p[0])
+  if (same(start, [-238.5, 635.7]) && /^[WE] 7TH ST$/.test(r.name ?? '')) return 7
+  if (same(start, [-204.1, 531.5]) && /^[WE] 8TH ST$/.test(r.name ?? '')) return 8
   if (r.name === 'W 11TH ST' && same(start, [-231.8, 176.8])) return 11
   if (r.name === 'E 11TH ST' && same(start, [24.2, 259.1])) return 11
   if (same(start, [-169.6, 426.4]) && /^[WE] 9TH ST$/.test(r.name ?? '')) return 9
@@ -29,7 +32,8 @@ export function northStreets(w: World, source: World) {
   const affected: Road[] = []
   const roads = w.roads.map((r) => {
     const n = crossStreet(r)
-    if (!n && !r.p.some((p) => p !== display(p))) return r
+    // Seventh has a display taper. Keep the City keys, walks and trees intact.
+    if (n < 9 && !r.p.some((p) => p !== display(p))) return r
     const copy = {
       ...r,
       p: r.p.map(display),
@@ -43,6 +47,9 @@ export function northStreets(w: World, source: World) {
   if (w.trees && source.trees) {
     const trees = w.trees.filter((p) => !inLane(changed, ...p))
     const kept = new Set(trees)
+    // Restore three rejected stations. Apply offsets before sign, lamp and
+    // furniture clearance so they all see the same tree positions.
+    for (const p of source.trees) if (!kept.has(p) && eighthTree(p)) trees.push(p)
     for (const p of source.trees) {
       if (kept.has(p) || p[0] < -190 || p[0] > -100 || p[1] < 215 || p[1] > 420) continue
       const u = p[0] * Math.cos(0.306) + p[1] * Math.sin(0.306)
@@ -54,7 +61,7 @@ export function northStreets(w: World, source: World) {
       )
         trees.push(p)
     }
-    result.trees = trees
+    result.trees = trees.map((p) => eighthTree(p) ?? p)
   }
   // Only trim walks against the changed sections. Shorten perpendicular
   // curb returns up to the first point that clears both road edges.
@@ -85,11 +92,22 @@ export function northStreets(w: World, source: World) {
   return result
 }
 
-// Ninth runs east, Tenth west. The one-way City chords start at Congress.
+// Seventh and Ninth run east, Eighth and Tenth west. City chords start at Congress.
 // The sign is positive when the lane travels away from the avenue.
 export function direction(r: Road) {
   const street = crossStreet(r)
-  return street === 9 || street === 10 ? (street === 9 ? 1 : -1) * (r.name?.startsWith('E ') ? 1 : -1) : 0
+  if (!street || street === 11) return 0
+  return (street % 2 ? 1 : -1) * (r.name?.startsWith('E ') ? 1 : -1)
+}
+
+// Pitch between traffic lanes. The space outside the edge stripes remains
+// unmarked, and the asphalt wear follows the same offsets as the paint.
+export function crossSection(n: number, road: Road) {
+  if (n === 7) return { lanes: 4, span: 3.12 }
+  if (n === 8 && road.name === 'W 8TH ST') return { lanes: 2, span: 3.35 }
+  if (n === 8 || n === 9) return { lanes: 3, span: 3.1 }
+  if (n === 10) return { lanes: 2, span: 3.35 }
+  return { lanes: 4, span: 2.92 }
 }
 
 export function crossPaint(
@@ -105,7 +123,9 @@ export function crossPaint(
   const length = Math.hypot(a - x, b - z),
     u = (a - x) / length,
     v = (b - z) / length
+  const fitted = westSeventh(r)
   function point(s: number, d: number): V {
+    if (fitted) d = seventhOffset(s, d)
     const px = x + u * s + v * d,
       pz = z + v * s - u * d
     return [px, ground(px, pz) + 0.111, pz]
@@ -123,8 +143,7 @@ export function crossPaint(
       color
     )
   }
-  const lanes = n === 9 ? 3 : n === 10 ? 2 : 4
-  const span = n === 11 ? 2.92 : n === 10 ? 3.35 : 3.1
+  const { lanes, span } = crossSection(n, r)
   const steps = Math.ceil((last - first) / 3.5),
     step = (last - first) / steps
   for (let j = 0; j < steps; j++) {
@@ -141,5 +160,57 @@ export function crossPaint(
       mark(start, edge, end, edge)
       if (n === 11) mark(start, edge + side * 1.8, end, edge + side * 1.8)
     }
+  }
+  if (n > 8 || last - first < 15) return
+  // Lane order is left to right as seen by traffic. OSM turn:lanes on the
+  // final approaches to Congress and Colorado constrain the Eighth arrows.
+  const dir = direction(r)
+  const station = dir === 1 ? last - 9 : first + 9
+  const through: Point[] = [
+    [1.95, 0],
+    [0.39, -0.57],
+    [0.68, -0.13],
+  ]
+  const left: Point[] = [
+    [-0.58, 0.13],
+    [-0.58, 0.68],
+    [-1, 0.57],
+    [-0.44, 1.25],
+    [0.1, 0.57],
+    [-0.29, 0.68],
+    [-0.29, 0.13],
+  ]
+  const right: Point[] = [
+    [-2.28, 0.13],
+    [0.55, 0.13],
+    [0.55, -0.64],
+    [1.24, -0.46],
+    [0.4, -1.25],
+    [-0.45, -0.46],
+    [0.26, -0.64],
+    [0.26, -0.13],
+    [-2.28, -0.13],
+  ]
+  for (let i = 0; i < lanes; i++) {
+    const center = span * ((lanes - 1) / 2 - i)
+    const shape: Point[] =
+      n === 8 && lanes === 3 && i === 2
+        ? right
+        : [
+            ...through,
+            [-2.28, -0.13],
+            [-2.28, 0.13],
+            ...(n === 8 && i === 0 ? left : []),
+            [0.68, 0.13],
+            [0.39, 0.57],
+          ]
+    const start = g.pos.length
+    const vertices = shape.map(([s, d]) => point(station + dir * s, dir * (center + d)))
+    g.cap(
+      vertices.map(([x, , z]) => [x, z]),
+      0,
+      white
+    )
+    for (let k = 0; k < vertices.length; k++) g.pos[start + 3 * k + 1] = vertices[k][1]
   }
 }

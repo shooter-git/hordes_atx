@@ -1,5 +1,5 @@
 import { northRoof, westGreenhouse } from './westYardPlan'
-import { northPlan,northVolumes } from './northPlan'
+import { northPlan,northVolumes,type Volume } from './northPlan'
 import {avenueGrade} from './avenueGrade'
 import {ninthPlates,ninthWest} from './ninthPlan'
 import {bakery,offices,tenthObstacles} from './tenthPlan'
@@ -56,7 +56,7 @@ const xyz=([x,z]:Point)=>({x,y:0,z})
 type MapRoad=Road & {foot?:boolean,bridge?:number}
 const bounds:Point[]=[[-1200,-1680],[1350,-1200],[300,2600],[-2050,1540]]
 export class City {
- private index=new Map<number,{b:Building,x0:number,x1:number,z0:number,z1:number}[]>()
+ private index=new Map<number,{b:Volume,x0:number,x1:number,z0:number,z1:number}[]>()
  private passageFloor?:number
  private roads:MapRoad[]
  private bridges=new Map<number,MapRoad[]>()
@@ -219,7 +219,7 @@ export class City {
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
   if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)||byRiver(x,z)||byLattice(x,z)||this.creeks&&nearCreek(x,z)))return lowerGrade(x,z,surface)
-  if(this.hasCapitol&&x> -316&&x<44&&z>156&&z<488&&deck===undefined)return avenueGrade(x,z,surface)
+  if(this.hasCapitol&&x> -396&&x<44&&z>156&&z<720&&deck===undefined)return avenueGrade(x,z,surface)
   if(this.hasCivic&&byCivic(x,z))return garageGrade(x,z,civicGrade(x,z,surface))
   if(this.hasCapitol&&((x> -55&&x< -38&&z>34&&z<50)||(x> -31&&x< -4&&z< -38&&z> -57)))return frontGrade(x,z,surface)
   if(this.hasLibrary&&atPlaza(x,z))return plazaGrade(x,z,surface)
@@ -245,7 +245,7 @@ export class City {
    !setbacks[plant].some(s=>s.top>plantDeck.top&&within(x,z,s.p!,.36))
  }
  blocked(x:number,z:number,r=.35) {
-  return !within(x,z,this.boundary) || !!this.index.get(key(x,z))?.some(a=>x>=a.x0-r&&x<=a.x1+r&&z>=a.z0-r&&z<=a.z1+r&&within(x,z,a.b.p,r))
+  return !within(x,z,this.boundary) || !!this.index.get(key(x,z))?.some(a=>a.b.underside===undefined&&x>=a.x0-r&&x<=a.x1+r&&z>=a.z0-r&&z<=a.z1+r&&within(x,z,a.b.p,r))
  }
  // A version-one save can predate the campus works, porch posts and patio tables.
  // Only relocate bodies actually intersecting these new fixtures.
@@ -264,6 +264,7 @@ export class City {
  sweep(a:Pos,dx:number,dz:number,r:number){
   const ball=new Ball(r)
   for(const {b} of this.index.get(key(a.x,a.z))??[]){
+   if(b.underside!==undefined)continue
    for(let j=0,i=b.p.length-1;j<b.p.length;i=j++){
     if(edgeDist(a.x,a.z,b.p[i],b.p[j])>r+Math.hypot(dx,dz)) continue
     const wall=new Segment(xyz(b.p[i]),xyz(b.p[j]))
@@ -299,6 +300,7 @@ export class City {
      return y<(Math.abs(u-71.12)<.31||Math.abs(u-78.1)<.31?32.29:29.32)
     }
     if(b.id==='civic-court-north'||b.id==='civic-court-south')return y<38.71&&within(x,z,b.p)
+    if(b.underside!==undefined)return y>=b.underside&&y<b.h&&within(x,z,b.p)
     if(northPlan(b.id)||b.id===offices||b.id===bakery||b.id===ninthWest)return y<b.h&&within(x,z,b.p)
     if(b.id===artsBlock)return within(x,z,b.p)&&westTop(...inAvenue(x,z),y)>y
     if(b.id===sampson)return within(x,z,b.p)&&y<sampsonTop(...inAvenue(x,z))

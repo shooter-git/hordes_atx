@@ -141,3 +141,24 @@ python3 pipeline/city_scan.py --check
 ## Seventh Street and Congress
 
 The [site study](../docs/seventh.md) covers City 697547, 633923 and the elevated garden on 651841. The two western sites use the standard half-metre comparison in `python3 pipeline/city_scan.py --check`. Use `python3 pipeline/congress_scan.py --check` for the six theatre and restaurant strips. Both read the original survey tiles. The 2017 returns cannot establish the height of the newer tower. The ground and reflection bakes invoke `pipeline/avenue-plates.mjs` via Node with tsx for the roof sections and tree offsets. Rebuild with `python3 pipeline/light.py` and `python3 pipeline/probes.py`.
+
+## Eighth Street
+
+After preparing the world, survey tiles and the extracts referenced in the [street study](../docs/north-streets.md), run the following from the project root. These commands rebuild the two joined outlines, street geometry, furniture filters, survey tables, lighting and reflections. The other three models read their City rings directly.
+
+```sh
+python3 pipeline/eighth.py
+python3 pipeline/transit.py --check
+python3 pipeline/avenue_grade.py
+python3 pipeline/service_lanes.py
+node --import tsx pipeline/furniture.mjs
+python3 pipeline/inventory.py
+python3 pipeline/city_scan.py
+python3 pipeline/block_scan.py
+python3 pipeline/light.py
+python3 pipeline/probes.py
+npm run build
+node bench/eighth.mjs .cache/eighth
+```
+
+See the [four-block study](../docs/eighth.md) for the reference dates, disputed addresses and comparison limits.

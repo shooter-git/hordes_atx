@@ -1,4 +1,4 @@
-"""Clip Congress parking and service surfaces to the four active review areas."""
+"""Clip Congress parking and service surfaces to Seventh through Eleventh."""
 import math
 import hashlib
 import json
@@ -11,14 +11,68 @@ ways = {27398035: 16, 134566740: 11, 436612055: 3, 818448574: 2, 818449052: 3, 1
         733008663: 2, 733008664: 2, 1317011689: 2, 1317011690: 2, 1317011691: 2, 1316929336: 1}
 
 
-def extract():
-    raw = (root / "raw/north.json").read_bytes()
+south = {818448574: 2, 818448575: 1, 37783070: 7, 37783068: 15, 818449052: 3}
+
+
+def source(name):
+    raw = (root / "raw" / name).read_bytes()
     spec = json.loads((root / "pipeline/sources.json").read_bytes())
-    if hashlib.sha256(raw).hexdigest() != spec["files"]["north.json"]["sha256"]:
-        raise ValueError("Review changes in the OSM northern extract")
+    if hashlib.sha256(raw).hexdigest() != spec["files"][name]["sha256"]:
+        raise ValueError(f"Review changes in the OSM extract {name}")
     data = json.loads(raw)["elements"]
     nodes = {row["id"]: ((row["lon"] + 97.74)*96200, (30.2747-row["lat"])*110980)
              for row in data if row["type"] == "node"}
+    return data, nodes
+
+
+def lower_alleys():
+    data, nodes = source("towers.json")
+    paths = {w["id"]: [nodes[n] for n in w["nodes"]] for w in data
+             if w["type"] == "way" and w["id"] in south and south[w["id"]] == w["version"]}
+    if paths.keys() != south.keys():
+        raise ValueError("Review missing or updated Seventh and Eighth alley lines")
+    # Upper slabs already cover the segment from Ninth northwards. The
+    # eastern way continues to Sixth. Stop this pass at the Seventh node.
+    west = paths[37783070] + paths[818448575][1:] + paths[818448574][1:3]
+    east = paths[818449052][3:-3]
+    lines = {"nw": west, "sw": paths[37783068], "ne": east[3:], "se": east[:4]}
+
+    # Clip to the City walls except in the covered passage at 816 Congress.
+    # The measured centreline bends east inside the old roof perimeter.
+    c, s = math.cos(.306), math.sin(.306)
+    passage = sh.Polygon([(c*u-s*v, s*u+c*v) for u, v in
+                          [(-106.6, 468), (-101.1, 468), (-101.1, 508.4), (-106.6, 508.4)]])
+    world = json.loads((root / "public/data/world.json").read_bytes())
+    blocks = {"733229", "655370", "508060", "588848", "697547", "613259", "651841"}
+    walls = sh.union_all([sh.Polygon(b["p"]) for b in world["buildings"] if b["id"] in blocks])
+    walls = walls.difference(passage)
+    # Tuck the apron 20 cm under each road edge, including shifted widths
+    # at Ninth. Keeping concrete out of the junction prevents flashes on slopes.
+    crossings = []
+    streets = {f"{side} {n}TH ST" for side in "EW" for n in (7, 8, 9)}
+    for r in world["roads"]:
+        if r.get("name") not in streets or r.get("foot") or r.get("bridge") is not None:
+            continue
+        width = 15 if "9TH" in r["name"] else r["w"]
+        crossings.append(sh.LineString(r["p"]).buffer(width/2 - .2, cap_style="flat"))
+    # The fitted north curb at the west alley is 3.6 m north of the
+    # nominal strip. Carry the slab 20 cm below it across the entry.
+    crossings.append(sh.Polygon([(c*u-s*v, s*u+c*v) for u,v in
+                      [(-110,665.37), (-102,665.43), (-102,676), (-110,676)]]))
+    apron = sh.union_all(crossings)
+    mask = apron.union(walls)
+    slabs = {}
+    for k, path in lines.items():
+        strip = sh.LineString(path).buffer(2.66, cap_style="flat", join_style="bevel")
+        if k == "nw":
+            # Fill the recessed floor to the inside of both passage walls.
+            strip = strip.union(passage)
+        slabs[k] = strip.difference(mask)
+    return slabs, apron
+
+
+def extract():
+    data, nodes = source("north.json")
     groups = {}
     colorado = {}
     found = {}
@@ -51,12 +105,12 @@ def extract():
     groups["drive"] = groups["drive"].difference(groups["lots"])
     # Split before triangulation so even long narrow slabs hug the grade.
     # Store centimetres in the local projection. No raw feature metadata.
-    def mesh(g):
+    def mesh(g, step=4):
         indices, vertices = [], {}
         a, b, c, d = g.bounds
-        for i in range(math.floor(a/4), math.ceil(c/4)):
-            for j in range(math.floor(b/4), math.ceil(d/4)):
-                patch = sh.clip_by_rect(g, 4*i, 4*j, 4*i+4, 4*j+4)
+        for i in range(math.floor(a/step), math.ceil(c/step)):
+            for j in range(math.floor(b/step), math.ceil(d/step)):
+                patch = sh.clip_by_rect(g, step*i, step*j, step*(i+1), step*(j+1))
                 if patch.is_empty:
                     continue
                 for tri in sh.get_parts(sh.constrained_delaunay_triangles(patch)):
@@ -67,7 +121,16 @@ def extract():
                             indices.append(vertices.setdefault(point,len(vertices)))
         return dict(p=list(vertices), i=indices)
 
-    return {k: mesh(g) for k,g in groups.items()}
+    meshes = {k: mesh(g) for k,g in groups.items()}
+    alleys, apron = lower_alleys()
+    for k, g in alleys.items():
+        slab = mesh(g, 2)
+        # Blend from 6 to 56 mm over the first 1.5 m. Do the road distance
+        # calculation offline against the same polygon used to clip the mesh.
+        slab["p"] = [(x, z, round(6 + 50*min(1, apron.distance(sh.Point(x/100, z/100))/1.5)))
+                     for x, z in slab["p"]]
+        meshes[k] = slab
+    return meshes
 
 
 if __name__ == "__main__":

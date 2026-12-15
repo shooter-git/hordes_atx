@@ -1,3 +1,4 @@
+import { seventhOffset, westSeventh } from '../src/seventhStreet'
 import { DoubleSide, Mesh, MeshBasicMaterial, Vector3, Raycaster } from 'three'
 import { congressWalk, cornerBase } from '../src/congressWalk'
 import { serviceLanes } from '../src/serviceLanes'
@@ -10,7 +11,8 @@ import { profileStreets } from '../src/streetProfiles'
 import { crossPaint, crossStreet, direction, surveyNode } from '../src/northStreets'
 import { registerPedestrians, approaches } from '../src/junction'
 import { avenueGrade } from '../src/avenueGrade'
-import { avenue } from '../src/avenuePlan'
+import { avenue, eighthTree } from '../src/avenuePlan'
+import { avenueFrame, avenuePaint, treeGrate } from '../src/congressStreet'
 import { brazosColumns } from '../src/brazosPlan'
 import { Batch } from '../src/mesh'
 import { signsFor, roadside } from '../src/streetSigns'
@@ -28,14 +30,14 @@ registerPedestrians(w, beds, occupied)
 
 test('The cross streets preserve mapped nodes and draw the correct directions and crossing on W Ninth', () => {
   const roads = w.roads.filter(crossStreet)
-  assert.equal(roads.length, 8)
+  assert.equal(roads.length, 12)
   for (const road of roads) {
     const index = w.roads.indexOf(road),
       n = crossStreet(road)
     assert.deepEqual(road.p.map(surveyNode), src.roads[index].p)
-    assert.equal(road.w, n === 9 ? 15 : n === 10 || index === 161 ? 15.8 : 20.5)
+    assert.equal(road.w, n <= 8 ? 16 : n === 9 ? 15 : n === 10 || index === 161 ? 15.8 : 20.5)
     const dir = direction(road)
-    assert.equal(dir * Math.sign(road.p[1][0] - road.p[0][0]) || 0, n === 9 ? 1 : n === 10 ? -1 : 0)
+    assert.equal(dir * Math.sign(road.p[1][0] - road.p[0][0]) || 0, n === 11 ? 0 : n % 2 ? 1 : -1)
     const bounds = approaches(w, road, 1)
     if (road.name === 'W 9TH ST') assert.ok(bounds.start)
     const g = new Batch()
@@ -54,11 +56,11 @@ test('Local grade correction follows the survey and fades out at the perimeter',
   ]) {
     assert.ok(Math.abs(city.ground(x, z) - y) < 0.03)
   }
-  for (let x = -316; x <= 44; x += 4) {
-    for (const z of [156, 488]) assert.equal(avenueGrade(x, z, 10), 10)
+  for (let x = -396; x <= 44; x += 4) {
+    for (const z of [156, 720]) assert.equal(avenueGrade(x, z, 10), 10)
   }
-  for (let z = 156; z <= 488; z += 4) {
-    for (const x of [-316, 44]) assert.equal(avenueGrade(x, z, 10), 10)
+  for (let z = 156; z <= 720; z += 4) {
+    for (const x of [-396, 44]) assert.equal(avenueGrade(x, z, 10), 10)
   }
   const rise = city.ground(...w.roads[108].p[1]) - city.ground(...w.roads[108].p[0])
   assert.ok(rise > 8 && rise < 8.5)
@@ -173,4 +175,110 @@ test('The alleys meet Ninth and Tenth below the asphalt on the downhill side', (
   }
   obj.geometry.dispose()
   obj.material.dispose()
+})
+
+test('Seventh and Eighth preserve their City widths and paint one-way lanes up to the crossing', () => {
+  for (const [id, lanes, span, dir] of [
+    [389, 4, 3.12, -1],
+    [539, 4, 3.12, 1],
+    [656, 2, 3.35, 1],
+    [481, 3, 3.1, -1],
+  ]) {
+    const road = w.roads[id]
+    assert.strictEqual(road, src.roads[id])
+    assert.equal(direction(road), dir)
+    const { from, to } = approaches(w, road, 1)
+    const { local } = avenueFrame(road)
+    const g = new Batch()
+    crossPaint(road, g, city.ground, from, to)
+    const lines = new Set<number>()
+    let through = 0,
+      left = 0,
+      right = 0
+    for (let j = 0; j < g.pos.length; j += 3) {
+      const [x, y, z] = g.pos.slice(j, j + 3)
+      // avenueFrame's lateral axis is opposite the cross-street paint axis.
+      const [s, d] = local(x, z)
+      const forward = dir * (s - (dir > 0 ? to - 9 : from + 9))
+      const across = dir * (-d - (westSeventh(road) ? seventhOffset(s, 0) : 0))
+      assert.ok(s >= from - 0.001 && s <= to + 0.001 && Math.abs(across) < road.w / 2)
+      assert.ok(Math.abs(y - city.ground(x, z) - 0.111) < 0.001)
+      if (Math.abs(forward) > 3) lines.add(Math.round(across / span + lanes / 2))
+      if (Math.abs(forward - 1.95) < 0.001) through++
+      if (Math.abs(across - ((lanes - 1) * span) / 2 - 1.25) < 0.001) left++
+      if (Math.abs(across + ((lanes - 1) * span) / 2 + 1.25) < 0.001) right++
+    }
+    assert.equal(lines.size, lanes + 1)
+    assert.equal(through, id === 481 ? 2 : lanes)
+    assert.equal(left, id === 481 || id === 656 ? 1 : 0)
+    assert.equal(right, id === 481 ? 1 : 0)
+  }
+})
+
+test('Seventh to Eighth separators sit inside each hatched strip and clear both crossings', () => {
+  const r = w.roads[801]
+  const { from, to } = approaches(w, r, 1)
+  const { local } = avenueFrame(r)
+  const g = new Batch()
+  avenuePaint(r, g, city.ground, from, to)
+  const posts = [new Set<number>(), new Set<number>()]
+  for (let i = 0; i < g.pos.length; i += 3) {
+    const [x, y, z] = g.pos.slice(i, i + 3)
+    if (y - city.ground(x, z) < 0.8) continue
+    const [s, d] = local(x, z)
+    assert.ok(Math.abs(Math.abs(d) - 6.76) < 0.07)
+    assert.ok(s > from + 2 && s < to - 2 && !inLane(w, x, z, r))
+    posts[Number(d > 0)].add(Math.floor(s * 0.5))
+  }
+  assert.ok(posts.every((p) => p.size >= 12))
+})
+
+test('Service paving covers the four alleys and the passage at 816 without crossing Seventh through Ninth', () => {
+  const slab = new Batch()
+  for (const id of ['733229', '655370', '697547', '651841'])
+    serviceLanes(id, slab, new Batch(), new Batch(), city.ground)
+  const mesh = new Mesh(slab.geo(), new MeshBasicMaterial({ side: DoubleSide }))
+  function surface(u: number, v: number) {
+    const [x, z] = avenue(u, v)
+    const hit = new Raycaster(new Vector3(x, 80, z), new Vector3(0, -1, 0)).intersectObject(mesh)[0]
+    return hit && hit.point.y - city.ground(x, z)
+  }
+  for (const [start, end, u1, u2] of [
+    [465, 559, -103.1, -104.8],
+    [578, 664, -105.5, -106.4],
+    [468, 559, 35.4, 34.5],
+    [578, 668, 34.3, 35.5],
+  ]) {
+    for (let v = start; v <= end; v += 1.25)
+      for (const side of [-1.3, 0, 1.3]) {
+        const u = u1 + ((u2 - u1) * (v - start)) / (end - start) + side
+        const rise = surface(u, v)
+        assert.ok(rise > -0.035 && rise < 0.155, 'missing service slab or grade error at ' + [u, v])
+      }
+  }
+  for (const u of [-106.4, -101.3]) assert.ok(Number.isFinite(surface(u, 493)))
+  for (const v of [457, 568, 678, 699]) for (const u of [-105, 35]) assert.equal(surface(u, v), undefined)
+  for (let i = 0; i < slab.pos.length; i += 3) {
+    const [x, y, z] = slab.pos.slice(i, i + 3)
+    if (inLane(w, x, z)) assert.ok(y - city.ground(x, z) < 0.03)
+  }
+  mesh.geometry.dispose()
+  mesh.material.dispose()
+})
+
+test('Four west-side tree wells at 800 Congress clear lamp and sign poles and stay outside the bike lane', () => {
+  const frame = avenueFrame(w.roads[472])
+  const positions = src.trees!.map(eighthTree).filter((p) => p !== undefined)
+  assert.equal(positions.length, 4)
+  const signs = signsFor(w, city, occupied)
+  for (const [x, z] of positions) {
+    assert.equal(w.trees!.filter(([X, Z]) => x === X && z === Z).length, 1)
+    assert.ok(Math.abs(frame.local(x, z)[1] + 11.97) < 0.012)
+    const g = new Batch()
+    treeGrate(g, x, z, city.ground, w)
+    assert.ok(g.pos.length)
+    for (let j = 0; j < g.pos.length; j += 3)
+      assert.ok(!inLane(w, g.pos[j], g.pos[j + 2]) && !city.blocked(g.pos[j], g.pos[j + 2], 0.02))
+    for (const [u, v] of [...occupied, ...signs]) assert.ok(Math.hypot(x - u, z - v) > 1.2)
+  }
 })

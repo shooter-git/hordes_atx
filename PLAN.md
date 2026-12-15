@@ -14,6 +14,10 @@ The playable build is published from the public repository on GitHub Pages. New 
 
 The [progress log](PROGRESS.md) records measured results. The [polish ledger](POLISH.md) lists observations requiring recheck. A passing headless suite does not supersede those release gates. The map register separates measured geometry, inferred features and unconfirmed details.
 
+## Eighth and Congress, 0.2.6
+
+Check the [four Eighth Street blocks](docs/eighth.md) along the Seventh to Ninth stretch. Track the combined roof rings, revised street grades, service passages, bike separators and the [stop inventory](docs/transit.md) independently. The next group runs from Seventh to Sixth, including the Driskill. Compare current views before accepting facade or curb details. Review the 809 site again when there is evidence of completed work.
+
 ## North Congress blocks, 0.2.5
 
 Use the [block register](docs/blocks.csv) to follow each building around the block, including returns and alleys. Check the [street grades](docs/grades.csv), crossings, curb cuts, signs, lights, tree locations, planting, seating and bike facilities from both directions. The [street study](docs/north-streets.md) tracks evidence and outstanding work in four groups. All 19 City outlines in these four groups have individual models. Continue to adjacent groups, and revisit the carriage house, rear walls, walks and alleys as better references become available. Treat present-day appearance as an open question wherever only survey data or a proposal exists.

@@ -1,3 +1,11 @@
+import { perryBrooksId } from './perryBrooksPlan'
+import { perryBrooksExterior } from './perryBrooks'
+import { isEighth } from './eighthPlan'
+import { eighthExterior } from './eighth'
+import { brazosPlaceId } from './brazosPlacePlan'
+import { brazosPlaceExterior } from './brazosPlace'
+import { norwoodId } from './norwoodPlan'
+import { norwoodExterior } from './norwood'
 import { isLavacaRow } from './lavacaRowPlan'
 import { lavacaRowExterior } from './lavacaRow'
 import { isWestYard } from './westYardPlan'
@@ -14,6 +22,10 @@ import { isStation } from './stationPlan'
 import { stationExterior } from './station'
 
 export function northExterior(id: string) {
+  if (isEighth(id)) return eighthExterior
+  if (id === brazosPlaceId) return brazosPlaceExterior
+  if (id === perryBrooksId) return perryBrooksExterior
+  if (id === norwoodId) return norwoodExterior
   if (isLavacaRow(id)) return lavacaRowExterior
   if (isWestYard(id)) return westYardExterior
   if (id === brazosId) return brazosExterior

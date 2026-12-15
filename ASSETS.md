@@ -27,6 +27,12 @@ Original H and star vector artwork in [pipeline/icon.svg](pipeline/icon.svg) sup
 | Menu | Original fictional illustration from built-in OpenAI imagegen, [prompt](docs/artwork.md) | Screen layer only | 1672 × 941 PNG, tracked in LFS. No reference imagery embedded |
 | HUD and menus | Original SVG and CSS, OFL typefaces | Scalable vector elements and system layout | WOFF2 supplied by Fontsource. Landscape touch smoke test |
 
+### Congress and Eighth, 0.2.6
+
+[Survey and reference notes](docs/eighth.md) cover City planimetrics, USGS 3DEP and OpenStreetMap data under the existing geographic credits. The five exterior meshes are original work. The high and low detail triangle counts are 9,104 / 2,542 for 733229, 8,255 / 3,061 for 655370, 3,881 / 1,631 for Brazos Place, 8,703 / 3,919 for Norwood and 6,306 / 2,270 for Perry-Brooks. Separate lamp and storefront batches share the existing materials. The vertical numerals occupy a 62 × 142 cell in the 1,536 × 1,024 original sign atlas. The half-metre roof comparison, approach measurements and [fixture study](docs/eighth-furniture.md) leave current appearance open.
+
+The [shelters and seats](docs/eighth-furniture.md) at stops 5937 and 6314 add 1,306 original near-detail triangles to existing street batches. Their graphics use geometry and vertex colors. The [Capital Metro data](docs/transit.md) locate the stops and give fixture counts. Frame, screen and canopy dimensions are estimates.
+
 ### Colorado to Brazos, 0.2.5
 
 The [block studies](docs/north-streets.md) link the historical surveys and exterior references. New original near and distant geometry shares the existing facade materials. The combined Colorado buildings use 1,490 and 466 triangles, the two small court structures 18 and 10 each, the studio 1,432 and 654, the opera house and adjoining garage 3,986 and 758, the East Tenth garage group 1,822 and 728 and Greer 3,962 and 1,670. The separate annex and small rear structures still need individual cost review.

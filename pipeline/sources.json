@@ -182,6 +182,14 @@
     }
   },
   "files": {
+    "transit.geojson": {
+      "url": "https://maps.austintexas.gov/gis/rest/Shared/Transportation_1/MapServer/3/query?where=STATUS%3D%27Active%27&geometry=-97.767%2C30.244%2C-97.713%2C30.297&inSR=4326&geometryType=esriGeometryEnvelope&spatialRel=esriSpatialRelIntersects&f=geojson&outSR=4326&geometryPrecision=8&outFields=OBJECTID%2CSTOP_ID%2CBENCHES%2CSHELTERS%2CBIKERACKS%2CTRASHCANS%2CSTOP_TYPE%2CSTATUS%2CSOURCEDATE&orderByFields=STOP_ID%2COBJECTID",
+      "source": "Capital Metro via City of Austin, 2026-08-15",
+      "features": 356,
+      "bytes": 93964,
+      "sha256": "df0304e46efba961087325a799b961cdf02423115941931076007778581e42e9",
+      "idSetSHA256": "08ca4b932cd3ce7b83f3c3391da94e7b5993f6edb9389adc7b21393ab6682249"
+    },
     "3097433c1.laz": {
       "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/laz/USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097433c1_LAS_2019.laz",
       "provider": "USGS National Map, TX Central B1 2017",

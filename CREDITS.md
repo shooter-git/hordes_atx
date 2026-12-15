@@ -6,6 +6,8 @@ The H and star icon, title layout and game screenshots in the player guide are o
 
 ## Geography
 
+The [Eighth Street study](docs/eighth.md) credits City of Austin planimetrics, address points, lot lines and historical records, USGS 3DEP and the linked architectural references. Capital Metro supplied the August 2026 [transit fixture inventory](docs/transit.md) through the City of Austin. [Brazos Place](docs/brazos-place.md), [Norwood Tower](docs/norwood.md) and [Perry-Brooks](docs/perry-brooks.md) list their visual references. The game uses original models and lettering.
+
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The combined geographic database, including the derived geographic tables, is provided under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The base database is available in [world.json](public/data/world.json), served as data/world.json alongside the game. Retain attribution, the database and source generation instructions when redistributing the map. Review provision of the derivative tables before a public release.
 
 * City of Austin Watershed Protection, Austin Technology Services GIS, Transportation and Public Works, and Parks and Recreation supplied footprints, height fields, streets, sidewalks, vegetation, water, parks and trail data. See [City open data terms](https://datahub.austintexas.gov/stories/s/ranj-cccq) and the [source manifest](pipeline/sources.json).
