@@ -1,3 +1,4 @@
+import { approaches } from '../src/junction'
 import { congressBlock, avenueFrame, avenuePaint, avenuePaving, treeGrate } from '../src/congressStreet'
 import { probeWindows, windowBand } from '../src/windowGrid'
 import { clearRoads, inLane } from '../src/clearance'
@@ -178,11 +179,7 @@ test('the six stone piers guard the columns and narrow views between doors', () 
     const v = 628.5 - 2.92 * i
     assert.ok(city.blocked(...avenue(-52.84, v), 0.35))
     assert.ok(!city.blocked(...avenue(-52.27, v), 0.35))
-    assert.equal(
-      city.visible(point(-52.86, v - 0.9, 24), point(-52.86, v + 1.1, 24)),
-      false,
-      'pier ' + i
-    )
+    assert.equal(city.visible(point(-52.86, v - 0.9, 24), point(-52.86, v + 1.1, 24)), false, 'pier ' + i)
   }
 })
 test('Congress pavements turn around the clock, marquee and hotel columns', () => {
@@ -213,10 +210,13 @@ test('Congress pavements turn around the clock, marquee and hotel columns', () =
   }
   assert.ok(checked > 2000)
 })
-test('two Congress blocks keep paired cycling lanes and sloped paving clear of intersections', () => {
+test('five Congress blocks keep paired cycling lanes and sloped paving clear of intersections', () => {
   const display = profileStreets(clearRoads(w), w)
   const selected = display.roads.filter((r) => congressBlock(r))
-  assert.deepEqual(selected.map((r) => congressBlock(r)).sort(), [600, 700])
+  assert.deepEqual(
+    selected.map((r) => congressBlock(r)).sort((a, b) => a - b),
+    [600, 700, 800, 900, 1000]
+  )
   for (const r of selected) {
     const { local, len } = avenueFrame(r)
     const markings = new Batch(),
@@ -275,5 +275,71 @@ test('the four displaced avenue trees have clear grates outside the traffic lane
       assert.ok(!inLane(display, g.pos[i], g.pos[i + 2]))
       assert.ok(!city.blocked(g.pos[i], g.pos[i + 2], 0.02))
     }
+  }
+})
+
+test('upper Congress separators stay in the buffers and both walk edges meet each corner', () => {
+  // Check both the source centerlines and the shifted Tenth/Eleventh crowns.
+  for (const shifted of [false, true]) {
+    const streets = clearRoads(w)
+    const display = {
+      ...streets,
+      roads: streets.roads.map((road) => ({
+        ...road,
+        p: road.p.map(([x, z]): Point => {
+          if (shifted && x === -139.5 && z === 320.9) return avenue(-33.05, inAvenue(x, z)[1])
+          if (shifted && x === -107.1 && z === 216.1) return avenue(-32.9, inAvenue(x, z)[1])
+          return [x, z]
+        }),
+      })),
+    }
+    const selected = display.roads.filter((r) => congressBlock(r) >= 800)
+    assert.equal(selected.length, 3)
+    for (const r of selected) {
+      const { local, len } = avenueFrame(r)
+      const { from, to } = approaches(display, r, 1)
+      const paint = new Batch(),
+        walk = new Batch()
+      avenuePaint(r, paint, city.ground, from, to)
+      avenuePaving(r, walk, city.ground, display)
+      const sides = [-1, 1]
+      const stations = [new Set<number>(), new Set<number>()]
+      for (let i = 0; i < paint.pos.length; i += 3) {
+        const [x, y, z] = paint.pos.slice(i, i + 3)
+        if (y - city.ground(x, z) < 0.8) continue
+        const [s, d] = local(x, z)
+        assert.ok(Math.abs(Math.abs(d) - 6.76) < 0.07)
+        assert.ok(s > from + 2 && s < to - 2 && !inLane(display, x, z, r))
+        stations[Number(d > 0)].add(Math.round(s))
+      }
+      for (const side of sides) {
+        assert.ok(stations[Number(side > 0)].size >= 12)
+        let first = len,
+          last = 0
+        for (let i = 0; i < walk.pos.length; i += 3) {
+          const [x, y, z] = walk.pos.slice(i, i + 3)
+          assert.ok(!inLane(display, x, z) && y > city.ground(x, z))
+          const [s, d] = local(x, z)
+          if (Math.abs(d * side - 10.27) > 0.001) continue
+          first = Math.min(first, s)
+          last = Math.max(last, s)
+        }
+        assert.ok(first < 10 && last > len - 10)
+      }
+    }
+    let count = 0
+    for (const [x, z] of display.trees ?? []) {
+      const [, v] = inAvenue(x, z)
+      if (v < 246 || v >= 578) continue
+      const g = new Batch()
+      treeGrate(g, x, z, city.ground, display)
+      if (!g.pos.length) continue
+      count++
+      for (let i = 0; i < g.pos.length; i += 3) {
+        const [a, , b] = g.pos.slice(i, i + 3)
+        assert.ok(!inLane(display, a, b) && !city.blocked(a, b, 0.02))
+      }
+    }
+    assert.ok(count >= 26)
   }
 })
