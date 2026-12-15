@@ -1,0 +1,76 @@
+// ATX_BUILD_DIR=dist node bench/block.mjs [output directory] [Low|Medium]
+// Complement the Congress storefront views with lanes, slopes and rear returns.
+import { pathToFileURL } from 'node:url'
+import { runViews } from './congress.mjs'
+
+export function blockCameras() {
+  const sim = atx.sim,
+    c = Math.cos(0.306),
+    s = Math.sin(0.306)
+  // Avenue coordinates in metres east and south. Keep these survey anchors
+  // independent of road widths so each build frames the same part of the curb.
+  const point = ([u, v]) => [c * u - s * v, s * u + c * v]
+  const shots = []
+  function aim(id, from, to, pitch, building) {
+    const [x, z] = point(from),
+      [tx, tz] = point(to),
+      range = Math.hypot(tx - x, tz - z),
+      yaw = Math.atan2(tx - x, z - tz)
+    const profile = {}
+    if (building) {
+      const ring = sim.world.buildings.find((b) => String(b.id) === String(building)).p
+      function inside(px, pz) {
+        let found = false
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+          const [a, b] = ring[i],
+            [d, e] = ring[j]
+          if (b > pz !== e > pz && px < a + ((d - a) * (pz - b)) / (e - b)) found = !found
+        }
+        return found
+      }
+      if (inside(x, z) || !inside(tx, tz)) throw new Error('Invalid rear target ' + id)
+      profile.building = building
+    } else {
+      // Walking elevations along the sight line, plus the cross section
+      // eight metres ahead, left to right at 2 m spacing.
+      function ground(forward, right = 0) {
+        const u = forward / range,
+          v = right / range
+        return sim.ground(x + (tx - x) * u - (tz - z) * v, z + (tz - z) * u + (tx - x) * v)
+      }
+      profile.along = [0, range / 2, range].map((d) => ground(d))
+      profile.across = [-6, -4, -2, 0, 2, 4, 6].map((d) => ground(8, d))
+      if (![...profile.along, ...profile.across].every(Number.isFinite))
+        throw new Error('Non-finite street elevation ' + id)
+    }
+    shots.push({
+      id,
+      x,
+      y: sim.ground(x, z) + 1.62,
+      z,
+      yaw,
+      range,
+      pitch: (pitch * Math.PI) / 180,
+      fov: 70,
+      ...profile,
+    })
+  }
+  // One-way approaches and both directions past the Capitol gate.
+  aim('ninth-downhill', [-82, 459], [-27, 459], -6)
+  aim('tenth-downhill', [40, 348], [-42, 348], -5)
+  aim('eleventh-eastbound', [-79, 242.5], [-19, 242.5], -6)
+  aim('eleventh-westbound', [16, 236.5], [-51, 236.5], -5)
+  // Tight enough to see racks, lights, posts and uneven corner landings.
+  aim('northbound-cycle', [-25.6, 399], [-25.6, 345], -4)
+  aim('tenth-curb', [-49.5, 336], [-49.7, 359], -7)
+  // The service lanes are narrow. Stay clear of party walls and use the
+  // opening on the north side of 1005 for the northeast return.
+  aim('bakery-rear', [-112, 288], [-82, 312], 5, 593966)
+  aim('ninth-west-rear', [-103, 410], [-87, 428], 9, 548575)
+  aim('ninth-east-rear', [35.8, 355], [30, 385], 14, 505265)
+  aim('tower-rear', [51, 293], [30, 298], 14, 734453)
+  return shots
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  await runViews(blockCameras, 'block', 4314)
