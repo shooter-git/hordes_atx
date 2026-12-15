@@ -163,7 +163,7 @@ export function mast(
     y + up,
     z - (s - side) * u + d * v,
   ]
-  const paint = 0x424947
+  const paint = 0x515954
   const span = Math.abs(side)
   solid.cyl(paint, x, y + 3.21, z, 0.124, 6.42, 0, 0, 7)
   // Keep each head over its own approach on the broad Capitol axis.
@@ -173,7 +173,7 @@ export function mast(
   solid.box(paint, ...at(side * (1 - length / 2), 6.26), span * length, 0.145, 0.155, angle)
   solid.box(0x4a524e, ...at(side, 1.52), 0.37, 0.45, 0.32, angle)
   for (const b of avenue ? [side * 0.69, side * 0.31] : [side * 0.52, -side * 0.044]) {
-    solid.box(0x252924, ...at(b, 5.96), 1.39, 0.53, 0.276, angle)
+    solid.box(0x353a36, ...at(b, 5.96), 1.39, 0.53, 0.276, angle)
     for (let k = 0; k < 3; k++) {
       const pos = b + sign * (1 - k) * 0.413
       const base = lights.pos.length / 3
@@ -184,7 +184,31 @@ export function mast(
         lights.vertex(...at(pos + 0.151 * Math.cos(t), 5.96 + 0.151 * Math.sin(t), -sign * 0.159), tint)
       }
       for (let j = 1; j < 9; j++) lights.idx.push(base, base + j, base + j + 1)
-      solid.box(0x292e2b, ...at(pos, 6.15, -sign * 0.24), 0.37, 0.046, 0.256, angle)
+      // Exchange the twelve triangles of the solid visor for a cutaway
+      // hood and a folded access panel. The facing direction is local to
+      // each approach. These details are inferred, like the arm length.
+      const rim = (i: number, outer: boolean) => {
+        const t = (i * Math.PI) / 4
+        const depth = outer ? 0.26 + 0.14 * Math.sin(t) : 0.137
+        return at(pos + 0.185 * Math.cos(t), 5.96 + 0.19 * Math.sin(t), -sign * depth)
+      }
+      for (let i = 0; i < 4; i++) {
+        solid.quad(rim(i, false), rim(i, true), rim(i + 1, true), rim(i + 1, false), 0x424947, 1, 1, 0.58)
+      }
+      const panel = (height: number, d: number, width: number, end: number) =>
+        at(pos + width * end, height, sign * d)
+      for (const end of [-1, 1]) {
+        solid.quad(
+          panel(5.763, 0.15, 0.187, end),
+          panel(5.755, 0.201, 0, 0),
+          panel(6.165, 0.201, 0, 0),
+          panel(6.157, 0.15, 0.187, end),
+          0x737974,
+          1,
+          1,
+          0.6
+        )
+      }
     }
   }
 }

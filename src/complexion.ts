@@ -20,7 +20,7 @@ const landmarks = [
   [257, 65, 199, 153, 287, 349, 436, 0.95],
   [256, 69, 181, 143, 253, 326, 450, 1.08],
 ]
-const cast = [0, 3, 4, 1, 2, 5, 3, 1, 4, 2, 0, 5]
+export const cast = [0, 3, 4, 1, 2, 5, 3, 1, 4, 2, 0, 5]
 const across = [0, 0.26, 0.51, 0.75, 1, 1.24, 1.52, 1.74, 1.84, 1.89]
 
 export function complexion(geo: BufferGeometry, first: number, cols: number, type: number) {

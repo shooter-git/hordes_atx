@@ -43,7 +43,7 @@ export function loadRoadReflections(buildings: Building[], skyline: T.Texture) {
 
 const varying = 'varying vec4 roadPane; varying vec3 cabinEye; varying float sideWindow;\n'
 export function roadGlass(m: T.MeshStandardMaterial) {
-  m.customProgramCacheKey = () => 'road-glazing-v1'
+  m.customProgramCacheKey = () => 'road-glazing-v2'
   m.onBeforeCompile = (s) => {
     s.uniforms.roadRows = rowMap
     s.uniforms.roadAtlas = probes
@@ -65,7 +65,15 @@ export function roadGlass(m: T.MeshStandardMaterial) {
       s.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
-      if(roadPane.w < -30.){
+      if(abs(roadPane.w+28.) < .5){
+        // A broad horizon reflection rolls over the curved shoulder and bonnet.
+        vec3 eye=normalize(vViewPosition);
+        float horizon=inverseTransformDirection(reflect(-eye,normal),viewMatrix).y;
+        float grazing=1.-clamp(dot(eye,normal),0.,1.);
+        vec3 clearcoat=mix(vec3(.029,.027,.024),vec3(.13,.19,.25),smoothstep(.015,.18,horizon));
+        clearcoat+=vec3(.14,.16,.17)*(1.-smoothstep(.0,.13,abs(horizon-.24)));
+        outgoingLight+=clearcoat*(.065+.315*grazing*grazing)*(1.-.88*roadNight);
+      }else if(roadPane.w < -30.){
         vec3 eye=normalize(vViewPosition);
         vec3 ray=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
         vec3 wp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
@@ -104,7 +112,11 @@ export function roadGlass(m: T.MeshStandardMaterial) {
         float silhouette=smoothstep(.79,1.01,head)*smoothstep(-.09,.03,seat.y);
         vec3 cabin=mix(vec3(.013,.023,.028),vec3(.082,.124,.133),backLight*pillar*silhouette);
         cabin*=1.-.67*roadNight;
-        outgoingLight=outgoingLight*.18+cabin+bounced*(.24+.48*edge);
+        float height=p.y-belt;
+        float trim=roadPane.w < -31.5?1.:smoothstep(.012,.058,height)*(1.-smoothstep(.45,.528,height));
+        float tint=mix(.15,.09,smoothstep(.16,.91,p.z)*sideWindow);
+        if(roadPane.w < -31.5) outgoingLight=outgoingLight*.18+cabin+bounced*(.24+.48*edge);
+        else outgoingLight=outgoingLight*.12+cabin*trim+bounced*(tint+.48*edge)*(.48+.52*trim);
       }
       #include <opaque_fragment>
       `

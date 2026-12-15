@@ -1,3 +1,4 @@
+import {outfit} from './garments'
 import {torsoBand} from './sleeves'
 import {complexion} from './complexion'
 import {Batch, random} from './mesh'
@@ -127,8 +128,9 @@ export function portrait(m:Batch,type:number,skin:number,hair:number,shirt:numbe
     if(i>=10&&i<=12&&a<3)z+=(type%4-2)*2
    }else{
     k*=i<8?.74:.92
-    if(!bald&&i>=11)col=hair
+    if(!bald&&i>=19)col=hair
    }
+   if(a===9&&i>=11&&i<=19)k*=.66
    const u=atlasU(scalp,.5+.495*f*(type%3===0?-1:1))
    const height=Math.max(0,(y-1480)/284)
    const v=atlasV(scalp,a>9?.82+.175*height:height)
@@ -149,12 +151,13 @@ export function portrait(m:Batch,type:number,skin:number,hair:number,shirt:numbe
  for(const s of [-1,1]){
   // Roll the outer rim inwards, over a recessed shell and lower lobe.
   const start=m.pos.length/3,n=12
-  for(const [radius,offset,shade] of [[1,84,.63],[.93,102,.96],[.74,104,.89],[.58,99,.45],[.35,100,.68]]){
+  for(const [radius,offset,shade] of [[1,86,.47],[.94,105,.99],[.77,107,.92],[.59,100,.41],[.35,101,.65]]){
    for(let i=0;i<n;i++){
     const t=i*tau/n,up=Math.cos(t)*radius,out=Math.sin(t)*radius*s
     const y=1.595+.034*up
-    const z=-.035+.019*out*(1+.29*up)+.009*up
-    const x=(offset+3*up+10*out-10*up**2)*s*width
+    const z=-.035+.019*out*(1+.34*up)+.012*up
+    const notch=Math.max(0,-out-.33)*Math.max(0,1-Math.abs(up)*2.6)
+    const x=(offset+up+8*out-6*up**2-10*notch)*s*width
     const j=m.pos.length/3,k=j+(i===n-1?1-n:1)
     m.vertex(x*.001,y,z,skin,atlasU(scalp,.14+.075*out),atlasV(scalp,.23+.099*up),shade)
     if(j>=start+n)m.idx.push(j-n,k-n,j,k-n,k,j)
@@ -165,55 +168,121 @@ export function portrait(m:Batch,type:number,skin:number,hair:number,shirt:numbe
   for(let i=0;i<n;i++)m.idx.push(canal-n+i,canal-n+(i+1)%n,canal)
  }
  if(bald)return
- // A continuous hairline goes lower round the temples and across the nape.
- // Shift the part, length and sweep per actor so the outline varies in crowds.
- const length=cap?3:[0,9,25,3,28,0,12,31,4,3,0,17][type]
- const long=type===2||type===7||type===11
- const fringe=Array.from({length:cols},()=>rng()*length*.59)
- const heights=[1668,1689,1724,1751,1765]
- const hairStart=m.pos.length/3
- for(let i=0;i<5;i++){
-  const off=m.pos.length/3
-  for(let j=-9;j<cols-9;j++){
-   const t=(j-9)*Math.PI/10,f=profile(j),front=Math.abs(j)<=9
-   const curve=front?-Math.sqrt(1-f*f):Math.sin(t)
-   const nape=long?Math.max(0,1+Math.min(curve,0)*1.35)*37:0
-   const fall=((front?Math.abs(f)**3*65:75+curve*53)+nape)*(i===0?1:i===1?.66:0)
-   const lift=long&&front?Math.min(1,Math.abs(f))*16:0
-   const y=heights[i]-fall+(i===0?-fringe[j+9]+(j*side>0?7:18)+lift:length*i*.18)
-   const w=[94,103,98,72,29][i]+(i>0?length*.25:0)
-   const d=[136,151,134,93,42][i]
-   const rough=(rng()-.5)*length*.23
-   const x=f*(w+rough+(i===0?-nape*.08:i===1?nape*.24:0))*width+side*i*length*.09
-   const z=curve*((curve>0?d*.89:d)+rough)-[39,36,34,29,26][i]
-   m.vertex(x*.001,y*.001,z*.001,hair,atlasU(7,.5+.49*f),atlasV(7,i*.24), (i===0?.68:1.29)+rng()*.69)
-  }
-  if(i)bridge(m,off,cols)
-  if(i===4)seal(m,off,true)
- }
- // Split the edge into swept, tapered locks. Their roots lie on the
- // existing hair shell and share its color and local strand direction.
- const locks=cap?1:4
- for(let j=0;j<cols;j++){
-  const a=hairStart+j,b=hairStart+(j+1)%cols
-  for(let k=0;k<locks;k++){
-   const t=(k+rng()*.41)/locks,span=(.77+.6*rng())/locks
-   const curl=(rng()-.25)*length*.00048*side
-   const drop=(.004+length*.0004)*(.63+.37*Math.sin(j*1.5)+rng()*.72)
-   const start=m.pos.length/3
-   for(const [u,v] of [[t,0],[t+span,0],[t+span*.57,1]]){
-    const x=m.pos[3*a]*(1-u)+m.pos[3*b]*u
-    const y=m.pos[3*a+1]*(1-u)+m.pos[3*b+1]*u
-    const z=m.pos[3*a+2]*(1-u)+m.pos[3*b+2]*u
-    m.vertex(x*(1+.02*v)+curl*v,y-v*drop,z*(1+.02*v),hair,
-     atlasU(7,.5+x*4),atlasV(7,.35-.18*v),.88+.35*rng())
-   }
-   m.idx.push(start,start+1,start+2)
-  }
- }
+ hairline(m,face,type,hair,side,cap,rng)
  if(cap){
   m.oval(shirt,0,1.716,-.039,.119,.079,.149)
   m.oval(shirt,0,1.695,-.16,.109,.013,.087,.045)
+ }
+}
+
+// Fit each ring to the actor's scalp. Extra temple samples carry the
+// sideburn down in front of the ear and lift the hairline over the helix.
+function hairline(m:Batch,face:number,type:number,hair:number,side:number,cap:boolean,rng:()=>number){
+ const length=[0,9,25,3,28,0,12,31,4,3,0,17][type]
+ const recession=[0,12,0,0,2,0,8,0,15,0,0,6][type]
+ const long=type===2||type===7||type===11
+ const hairStart=m.pos.length/3
+ const columns=[-9,-8.67,-8.33,...Array.from({length:17},(_,i)=>i-8),8.33,8.67,...Array.from({length:10},(_,i)=>i+9)]
+ const count=columns.length
+ const part=[0,-3,5,0,-5,0,2,-4,0,0,0,3][type]
+ const roots=columns.map(j=>{
+  const a=j>14?28-j:Math.abs(j)
+  if(a===10)return 1625+rng()*5
+  if(a>10)return 1598-13*(a-11)-(long?29:1)+rng()*8
+  if(a===9)return 1637+rng()*5
+  if(a>8)return (a>8.5?1624:1652)-length*.25+rng()*8
+  const peak=(a<6?a/6:1)*recession
+  const temple=Math.max(0,a-6)
+  const sweep=Math.min(1,Math.abs(j-part)*.23)
+  return Math.min(1715,1694+recession+peak-6*temple**2 - sweep*length*.44 + (rng()-.5)*13)
+ })
+ const top=cap?3:type===6?4:5
+ for(let i=0;i<=top;i++){
+  const off=m.pos.length/3
+  for(let j=0;j<count;j++){
+   const col=columns[j],edge=roots[j]
+   const h=[edge,edge+(1720-edge)*.42,1723,1741,1756,1761][i]
+   let row=1
+   while(sections[row][0]<h)row++
+   const t=(h-sections[row-1][0])/(sections[row][0]-sections[row-1][0])
+   const left=Math.floor(col),frac=col-left
+   // Reuse the actual head contour between rows, retaining millimetres
+   // for the radial offsets and the changing length at the nape.
+   const sample=(axis:number)=>{
+    const a=(face+(row-1)*cols+left+9)*3+axis
+    const b=a+cols*3
+    if(!frac)return 1000*((1-t)*m.pos[a]+t*m.pos[b])
+    return 1000*((1-t)*(m.pos[a]*(1-frac)+m.pos[a+3]*frac)+t*(m.pos[b]*(1-frac)+m.pos[b+3]*frac))
+   }
+   const x=sample(0),z=sample(2)
+   const distance=Math.hypot(x,z+33)
+   const volume=length*(.32+.12*Math.sin(j*.58+part)+.1*rng())
+   const lift=(i/top)**2*(5+volume*1.18)
+   const radial=i===0?2.5:[0,5,6,5,4,1][i]+volume
+   const nape=col>9?Math.sin((col-9)*Math.PI/10)*Math.max(0,(1626-h)/96):0
+   const sweep=side*length*i*.094
+   const u=col>9?1-(col-9)*.2:Math.abs(col)<=8?col*.073:Math.sign(col)*(.584+(Math.abs(col)-8)*.416)
+   const streak=rng()+Math.sin(j*1.8)*.42
+   m.vertex((x+x/distance*radial+sweep)*.001,(h+lift)*.001,(z+(z+33)/distance*radial+nape*(long?26:8))*.001,hair,
+    atlasU(7,.5+.39*u+side*i*.019),atlasV(7,(h+lift-1490)/320),(.9+.26*i)+streak*.73)
+  }
+  if(i)bridge(m,off,count)
+ }
+ const peak=m.pos.length/3
+ m.vertex(side*length*.00044,cap?1.751:1.771+length*.00058,-.026,hair,atlasU(7,.51),atlasV(7,.95),2.35)
+ for(let j=0;j<count;j++)m.idx.push(peak,peak-count+(j+1)%count,peak-count+j)
+
+ // Each lock follows its own tilted strip of the strand tile. Fork a few
+ // away from the part, with the length biased towards the swept side.
+ for(let j=0;j<count;j++){
+  const col=columns[j]
+  const front=Math.abs(col)<=8, temple=Math.abs(col)>8&&Math.abs(col)<=9
+  // The side and back edges cover more arc per column. Keep the tufts
+  // narrow there without adding geometry under the caps or heavy collars.
+  const locks=cap?1:type===6?2:front?3:5
+  const delta=col-part
+  const fall=front?(.18+Math.max(0,1-Math.abs(col-part*.55)*.2)):(long&&!temple?.91:.35)
+  for(let k=0;k<=locks;k++){
+   const tuft=k===locks
+   if(tuft&&cap)continue
+   const row=tuft?2+j%(top-2):0, start=m.pos.length/3
+   const a=hairStart+row*count+j,b=hairStart+row*count+(j+1)%count
+   const t=tuft?rng()*.44:(k+.43*rng())/locks
+   const span=Math.min(1.02-t,(.82+.72*rng())/locks)
+   const sweep=(front?Math.sign(delta||side):side*.13)*(3+length*.68)*(.32+rng())
+   const drop=(5+length*fall)*(.21+rng()**1.24*.98)
+   const u=.13+.74*rng()
+   function strand(f:number,high:number,reach:number,dy:number,shade:number){
+    const blend=(axis:number)=>{
+     const lo=3*a+axis,hi=3*b+axis
+     return (1-f)*((1-high)*m.pos[lo]+high*m.pos[lo+3*count])+f*((1-high)*m.pos[hi]+high*m.pos[hi+3*count])
+    }
+    const x=blend(0),y=blend(1),z=blend(2)
+    const d=Math.hypot(x,z+.033)
+    const out=tuft?.0015+reach*.004:.0007+reach*(.002+drop*(front?.00034:.00009))
+    m.vertex(x+out*x/d+sweep*reach*.001,y+dy*.001,z+out*(z+.033)/d,hair,
+     atlasU(7,u+(f-t)*.078),atlasV(7,.72-reach*.54),shade)
+   }
+   if(tuft){
+    strand(t,.95,0,0,1.55)
+    strand(t+.45,.95,0,0,2.7)
+    strand(t+.22,.06,.74,-6*rng(),1.52)
+    m.idx.push(start,start+1,start+2)
+   }else if(cap){
+    strand(t,0,0,0,1)
+    strand(t+span,0,0,0,1.33)
+    strand(t+span*.5,0,1,-drop,1.4)
+    m.idx.push(start,start+1,start+2)
+   }else{
+    const light=1.15+rng()*1.85
+    strand(t,.48,0,0,light*.68)
+    strand(t+span,.48,0,0,light*.98)
+    strand(t+.1*span,0,.39,-drop*.28,light*.82)
+    strand(t+.87*span,0,.39,-drop*.32,light*1.14)
+    strand(t+.54*span,0,1,-drop,light*.64)
+    m.idx.push(start,start+1,start+2,start+1,start+3,start+2,start+2,start+3,start+4)
+   }
+  }
  }
 }
 
@@ -221,10 +290,14 @@ export function portrait(m:Batch,type:number,skin:number,hair:number,shirt:numbe
 // The centre seam and stains stay flush with the shirt during animation.
 export function garment(m:Batch,type:number,shirt:number,skin:number){
  const rng=random(194+type*69),n=32
- const jacket=type%3===0,vest=type%4===1
- const tile=jacket?4:vest?5:6
+ const {cut,tile,across}=outfit(type)
+ const jacket=cut<2
+ // Larger stains vary independently of the flecks in the fabric tile.
+ const [cx,cy,radius]=[
+  [-100,1060,61],[78,1231,87],[59,1370,66],[92,1286,75],[-72,1170,70],[55,998,44],
+  [10,1365,56],[-73,1299,52],[-96,1018,66],[-115,1074,58],[48,1153,78],[120,1222,53]
+ ][type]
  const fit=[1.09,.90,.82,1.05,.94,1.06,.88,.90,1.08,1.02,.93,.88][type]
- const side=type%2?1:-1
  const pattern=[
   [926,183,139,0,.52],[966,202,151,-8,.94],[987,182,147,0,.69],
   [1034,194,147,-5,1.03],[1093,180,140,0,.86],[1147,187,142,0,.98],
@@ -245,22 +318,41 @@ export function garment(m:Batch,type:number,shirt:number,skin:number){
    if(jacket&&a<3){
     depth+=a===1?-8:2
     y-=Math.max(0,i-10)*(3-a)*3.5
-    if(j===0){k*=.42;col=0x413b37}
+    if(j===0){k*=.87;col=0x776f63}
     else if(a===1)k*=1.28
    }
-   if(!jacket&&i>=13)k*=.53
-   if(vest&&i>1&&i<13&&(a===4||a===12||i===5)){
-    col=0xb7a868;k*=1.17
+   // Contrast yokes, bound necks and the two reflective vest panels.
+   if(!jacket&&i>=13)k*=.66
+   if(i===0||i===2||i===13)k*=.85
+   if(i===11)k*=1.07
+   if(i>=11&&i<=14&&(type===3||type===8||type===9))col=type===9?0x6c5342:0x282e34
+   if(cut===2&&i>1&&i<13&&(a===3||a===13||i===5)){
+    col=type===1?0xcab773:0xbabd9f
+    k*=1.14
    }
-   if(!jacket&&!vest&&type%3===2&&(i===9||i===10))col=0xb8b59e
-   const stain=Math.hypot((x-62*side)/79,(h-1295)/115)
-   if(i<=12&&stain+rng()*.62<(a<8?1.06:.72)){
-    col=rng()>.4?0x582923:0x44312b
-    k*=.72+rng()*.39
-   }
+   if(type===8&&i===9)col=0xaeafa1
+   if(type===11&&i>6&&a>=4&&a<=12)col=0x463d33
+   if(type===6&&a>=4&&a<=12)k*=.73
+   if((type===7||type===10)&&i>11&&a<4)k*=.72
    if(i<=3&&rng()>.76)k*=.66
-   const u=atlasU(tile,.5+Math.sin(t)*.48),v=atlasV(tile,(h-920)/578)
+   // Fold front and back over the shoulder instead of mirroring a
+   // second zipper and the chest stain onto the back. Collapse UVs at
+   // the two hidden side seams to keep the original watertight rings.
+   const rise=(h-926)/564
+   const face=Math.min(1,Math.max(0,.5+Math.cos(t)*2.6))
+   const pixel=(9+139*rise)*face+(203-47*rise)*(1-face)
+   const u=atlasU(tile,across(.97*Math.sin(t))),v=atlasV(tile,(pixel-6)/244)
    m.vertex(x*.001,y*.001,depth*.001,col,u,v,k*1.09)
+   // Blend into the underlying dye. A binary vertex tint leaves hard
+   // quadrilateral patches, especially across the light work jacket.
+   if(i<13&&a<8){
+    const distance=Math.hypot(x-cx,(h-cy)*.72)/radius
+    const bleed=Math.min(.98,Math.max(0,1.24-distance)*(.86+rng()*.58))
+    const q=m.rgb.length-3
+    m.rgb[q]=m.rgb[q]*(1-bleed)+.087*bleed*k
+    m.rgb[q+1]=m.rgb[q+1]*(1-bleed)+.021*bleed*k
+    m.rgb[q+2]=m.rgb[q+2]*(1-bleed)+.014*bleed*k
+   }
   }
   if(i)torsoBand(m,off,i)
  }

@@ -64,3 +64,24 @@ test('only window triangles carry glass tags and the animated chassis shares the
     assert.equal(glass > 0, tag !== 0, name)
   }
 })
+
+test('sedan exterior keeps its two draws, four rolling hubs and paint separate from glass', () => {
+  for (const name of ['Police cruiser', 'Sedan']) {
+    const car = vehicle(name)
+    const meshes = car.children as Mesh[]
+    assert.equal(meshes.length, 2)
+    assert.ok(meshes.reduce((n, m) => n + m.geometry.index!.count / 3, 0) < 4000)
+    const frame = rollingFrame(car)!
+    const hubs = frame.children.filter((m) => m.name === 'wheel')
+    assert.deepEqual(hubs.map((m) => m.position.z), [-1.43, -1.43, 1.42, 1.42])
+    const { index, attributes } = meshes[0].geometry
+    let lacquer = 0
+    for (let i = 0; i < index!.count; i += 3) {
+      const tags = [0, 1, 2].map((k) => attributes.uv.getX(index!.getX(i + k)))
+      if (!tags.includes(-28)) continue
+      assert.ok(tags.every((tag) => tag === -28))
+      lacquer++
+    }
+    assert.ok(lacquer > 0)
+  }
+})

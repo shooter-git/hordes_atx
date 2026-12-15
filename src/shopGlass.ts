@@ -16,7 +16,7 @@ export function display(g: Batch, kind: number, width: number, seed: number) {
 const varying = 'varying vec2 vShop; varying vec3 vShopEye;\n'
 export function shopPaint(night: { value: number }) {
   const m = paint.clone()
-  m.customProgramCacheKey = () => 'street-interiors-v2'
+  m.customProgramCacheKey = () => 'street-interiors-v3'
   m.onBeforeCompile = (s) => {
     s.uniforms.shopAtlas = { value: shopAtlas() }
     s.uniforms.shopNight = night
@@ -88,27 +88,39 @@ export function shopPaint(night: { value: number }) {
         float flip=mod(floor(code.x*.5),2.)*2.-1.;
         // A narrow door shows a slice of the room.
         flip*=min(1.,width/4.7);
-        vec2 back=(uv-1.19*shift)*vec2(.79*flip,.71)+.5;
-        vec2 nearLayer=(uv-.31*shift)*vec2(.91*flip,.88)+.5;
-        // Beyond each end of the room, a darker return reveals the recess.
-        vec2 seam=max(abs(back-.5)-.47,vec2(0.));
+        float retail=1.-step(5.5,id);
+        float variant=fract(dimmer*7.31+id*.377);
+        vec2 back=(uv-(1.26+.68*variant)*shift)*vec2(.79*flip,.71)+.5;
+        vec2 nearLayer=(uv-.38*shift)*vec2(.91*flip,.88)+.5;
+        // Stop the rear wall at a dark reveal. Clip the nearer displays
+        // independently to avoid dragging furniture across the side wall.
+        vec2 seam=abs(back-.5);
+        vec2 edge=abs(nearLayer-.5);
         vec2 tile=vec2(mod(id,4.),floor(id/4.));
         vec3 interior=texture2D(shopAtlas,(tile+clamp(back,.026,.974))*vec2(.25,1./6.)).rgb;
         vec4 fittings=texture2D(shopAtlas,(tile+vec2(0.,2.)+clamp(nearLayer,.026,.974))*vec2(.25,1./6.));
-        float depth=1.-.62*smoothstep(0.,.18,max(seam.x,seam.y));
-        float shade=1.-.47*smoothstep(.74,1.,windowUV.y);
-        float warm=step(6.,id);
+        float depth=1.-smoothstep(.45,.51,max(seam.x,seam.y));
+        vec3 room=mix(vec3(.034,.038,.04),interior,depth);
+        room=mix(room,fittings.rgb,fittings.a*(1.-smoothstep(.45,.5,max(edge.x,edge.y))));
+        // A few woven roller shades, with a weighted hem set just behind
+        // the glass. Do not draw them over door leaves or service grilles.
+        float drop=retail*step(2.5,width)*smoothstep(.52,.95,variant);
+        float hem=windowUV.y-clamp(.095*shift.y,-.04,.04)-1.05+.57*drop;
+        vec3 linen=mix(vec3(.17,.18,.17),vec3(.48,.44,.36),dimmer);
+        room=mix(room,linen*(.51+.49*smoothstep(.0,.023,hem)),.93*smoothstep(-.008,.005,hem));
+        float shade=1.-.54*smoothstep(.71,1.,windowUV.y);
         float open=mix(.055,1.,smoothstep(.18,.68,dimmer));
-        vec3 grade=mix(vec3(1.03,.93,.81),vec3(.77,.94,1.11),warm);
-        vec3 roomColor=mix(interior*depth,fittings.rgb,fittings.a)*grade;
-        float strength=mix(.21+.18*dimmer,open*.83,shopNight);
-        strength*=mix(.52,1.,smoothstep(.09,.74,incidence));
-        // Sky reflection and neighboring building strips fade at sunset.
-        float bar=abs(fract((E.x+E.z)*4.+.53*uv.x)-.5);
-        float cloud=(.14+.86*smoothstep(.01,.92,windowUV.y))*(.62+.38*smoothstep(.05,.16,bar));
+        float strength=mix(.105+.185*dimmer,open*.82,shopNight);
+        strength*=mix(.36,1.,smoothstep(.07,.83,incidence));
+        vec3 grade=mix(vec3(.76,.92,1.),vec3(1.03,.94,.84),shopNight*retail);
+        // Reflect broad, broken street silhouettes and a pale sky in the
+        // upper panes. Grazing angles obscure the interior in daylight.
+        float bar=abs(fract((E.x+E.z)*3.1)-.5);
+        float skyline=.22+.78*smoothstep(-.028,.04,-E.y+.18*bar-.065);
+        float cloud=skyline*(.44+.56*smoothstep(.08,.25,bar));
         float fresnel=pow(1.-clamp(incidence,0.,1.),3.);
-        vec3 reflection=vec3(.34,.54,.71)*cloud*(.17+.41*fresnel)*(1.-shopNight*.91)*(1.-.86*warm);
-        outgoingLight=outgoingLight*.19+shade*strength*roomColor+reflection+vec3(.011,.015,.021);
+        vec3 reflection=vec3(.43,.61,.76)*cloud*(.11+.43*fresnel)*(1.-shopNight*.93)*(.14+.86*retail);
+        outgoingLight=outgoingLight*.17+shade*strength*room*grade+reflection+vec3(.006,.009,.012);
       }
     }
     #include <opaque_fragment>

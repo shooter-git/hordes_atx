@@ -1,10 +1,14 @@
 import * as T from 'three'
 import { lobbyY, type Simulation, type Player } from './sim'
 import { dist } from './city'
+import type { Paving } from './paving'
+
+export type Sole = { x: number; y: number; z: number; yaw: number; scale: number; opacity: number }
 
 // Analytic contact darkening beneath actors. One transparent draw, with the
 // local surface gradient included in the instance basis on sloping streets.
 export class Contacts extends T.InstancedMesh {
+  private density = new T.InstancedBufferAttribute(new Float32Array(768), 1)
   private basis = new T.Matrix4()
   private flat = new T.Matrix4().makeRotationX(-Math.PI / 2)
   private scaleVector = new T.Vector3()
@@ -17,28 +21,34 @@ export class Contacts extends T.InstancedMesh {
       polygonOffsetUnits: -3,
       polygonOffsetFactor: -0.75,
       vertexShader: `
+        attribute float density;
         varying vec2 v;
+        varying float alpha;
         void main(){
+          alpha=density;
           v=uv*2.-1.;
           gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
         }`,
       fragmentShader: `
         varying vec2 v;
+        varying float alpha;
         void main(){
           float a=1.-smoothstep(.026,1.,dot(v,v));
-          gl_FragColor=vec4(.011,.008,.007,.79*a*(.42+.58*a));
+          gl_FragColor=vec4(.011,.008,.007,alpha*.79*a*(.42+.58*a));
           #include <colorspace_fragment>
         }`,
     })
     material.forceSinglePass = true
     super(new T.PlaneGeometry(2, 2), material, 768)
+    this.geometry.setAttribute('density', this.density.setUsage(T.DynamicDrawUsage))
     this.frustumCulled = false
     this.instanceMatrix.setUsage(T.DynamicDrawUsage)
     this.count = 0
   }
-  update(sim: Simulation, p: Player, props: Map<string, T.Group>) {
+  update(sim: Simulation, p: Player, props: Map<string, T.Group>, paving?: Paving, soles: Sole[] = []) {
+    this.density.array.fill(1)
     let n = 0
-    const add = (x: number, y: number, z: number, angle: number, w: number, h: number) => {
+    const add = (x: number, y: number, z: number, angle: number, w: number, h: number, sole?: Sole) => {
       if (n >= this.instanceMatrix.count) return
       const level = sim.ground(x, z, y)
       if (Math.abs(level - y) > 0.4) return
@@ -47,6 +57,8 @@ export class Contacts extends T.InstancedMesh {
       if (Math.max(Math.abs(sx), Math.abs(sz)) > 0.5) return
       const s = Math.sin(angle),
         c = Math.cos(angle)
+      const surface = sole?.y ?? paving?.height(x, z, level) ?? level
+      if (sole) this.density.setX(n, sole.opacity)
       this.basis.set(
         c * w,
         -s * h,
@@ -55,7 +67,7 @@ export class Contacts extends T.InstancedMesh {
         (c * sx + s * sz) * w,
         (c * sz - s * sx) * h,
         1,
-        level + 0.115,
+        surface + (sole ? 0.012 : surface > level ? 0.029 : 0.115),
         s * w,
         c * h,
         0,
@@ -94,6 +106,10 @@ export class Contacts extends T.InstancedMesh {
           m.dead || m.kind === 'crawler' ? 1.4 : 0.55
         )
       }
+      for (const foot of soles) {
+        const { x, y, z, yaw, scale } = foot
+        add(x, y, z, yaw, 0.153 * scale, 0.292 * scale, foot)
+      }
       for (const a of sim.state.vehicles) {
         if (dist(a, p) > 95 || a.name === 'Kayak' || a.name === 'Pontoon boat') continue
         const narrow = a.name === 'E-scooter' || a.name === 'Bike'
@@ -113,6 +129,12 @@ export class Contacts extends T.InstancedMesh {
     }
     this.count = n
     this.visible = n > 0
-    if (n) this.instanceMatrix.needsUpdate = true
+    if (n) {
+      for (const attr of [this.instanceMatrix, this.density]) {
+        attr.clearUpdateRanges()
+        attr.addUpdateRange(0, n * attr.itemSize)
+        attr.needsUpdate = true
+      }
+    }
   }
 }
