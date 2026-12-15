@@ -1,3 +1,4 @@
+import { ninthEastWall } from './ninthEast'
 import { sixth, centerId as american } from './sixthPlan'
 import { sixthFront } from './sixth'
 import { probeWindows } from './windowGrid'
@@ -158,7 +159,9 @@ export function steppedBuilding(
     const [style, color, trim, pitch] = b.id === american ? palettes.cap : palettes[finish]
     const rise = top - low,
       step = rise / Math.max(floors, 1)
-    g.cap(p, top, finish === 'deck' ? 0x686961 : finish === 'cap' ? 0xbdb7ae : 0x928d82)
+    // Custom terraces and gable close these roofs below.
+    if (b.id !== '505265' || ![0, 1, 3, 4].includes(index))
+      g.cap(p, top, finish === 'deck' ? 0x686961 : finish === 'cap' ? 0xbdb7ae : 0x928d82)
     for (let i = 0; i < p.length; i++) {
       const [x, z] = p[i],
         [X, Z] = p[(i + 1) % p.length]
@@ -171,7 +174,8 @@ export function steppedBuilding(
         to.quad(at(t, h, d), at(t + w, h, d), at(t + w, H, d), at(t, H, d), c)
       const bays = Math.max(1, Math.round(L / pitch)),
         span = L / bays
-      if (parent < 0) panel(0x746d64, 0, L, Math.min(y, grade(x, z), grade(X, Z)) - 1, y, 0)
+      if (parent < 0 && !(b.id === '505265' && (i === 4 || i === 5))) panel(0x746d64, 0, L, Math.min(y, grade(x, z), grade(X, Z)) - 1, y, 0)
+      if (b.id === '505265' && ninthEastWall(wall(g, [x,z], [X,Z], 0), light, index, i, low, top, near, grade, probe)) continue
       if (b.id === american) {
         americanWall(
           wall(g, [x, z], [X, Z], 0),

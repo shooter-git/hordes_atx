@@ -1,3 +1,8 @@
+import { congressWalls } from './congressWalls'
+import { congressWalk } from './congressWalk'
+import { ninthExterior, ninthWest } from './ninthWest'
+import { offices, bakery } from './tenthPlan'
+import { tenthExterior } from './tenth'
 import { Paving } from './paving'
 import { streetWear, laneTag } from './roadSurface'
 import { Scenery } from './scenery'
@@ -118,13 +123,13 @@ facade.onBeforeCompile = (s) => {
   s.uniforms.uNight = night
   s.uniforms.skyline = horizon
   s.vertexShader =
-    'attribute vec2 parcel; varying vec2 wall; varying vec3 wp, wallNormal; varying float seed, probeV;\n' +
+    'attribute vec2 parcel; varying vec2 wall; varying vec3 wp, wallNormal; flat varying float seed, probeV;\n' +
     s.vertexShader.replace(
       '#include <begin_vertex>',
       '#include <begin_vertex>\nwall=uv; wp=position; wallNormal=normal; seed=parcel.x;probeV=parcel.y;'
     )
   s.fragmentShader =
-    'uniform float uNight;uniform sampler2D skyline;varying vec2 wall;varying vec3 wp, wallNormal; varying float seed, probeV;\n' +
+    'uniform float uNight;uniform sampler2D skyline;varying vec2 wall;varying vec3 wp, wallNormal; flat varying float seed, probeV;\n' +
     s.fragmentShader
       .replace(
         '#include <color_fragment>',
@@ -677,6 +682,7 @@ export class Downtown extends T.Group {
     const parcels: number[] = []
     const g = new T.Group(),
       mat = new Batch(),
+      shells = new Batch(),
       walls = new Batch(),
       lighting = new Batch(),
       skyline = new Batch(),
@@ -685,7 +691,7 @@ export class Downtown extends T.Group {
       if (
         !near &&
         !b.landmark &&
-        b.h < 30 &&
+        b.h < 30 && b.id !== ninthWest && b.id !== bakery &&
         !isHall(b.id) &&
         !houses.has(b.id) &&
         b.id !== dobieGarage &&
@@ -721,6 +727,14 @@ export class Downtown extends T.Group {
       }
       if (b.id === convention) {
         conventionWorks(b, this.ground, mat, lighting, near)
+        continue
+      }
+      congressWalls(b, shells)
+      if (b.id === offices || b.id === bakery || b.id === ninthWest) {
+        const start = mat.uv.length
+        if (b.id === ninthWest) ninthExterior(b, mat, this.ground, near)
+        else tenthExterior(b, mat, this.ground, near)
+        probeWindows(mat, start, rowFor.get(b)!)
         continue
       }
       if (steppedBuilding(b, y, this.ground, near, walls, mat, lighting, parcels, rowFor.get(b)!))
@@ -952,6 +966,14 @@ export class Downtown extends T.Group {
       }
     }
     if (near) for (const r of c.roads) this.road(r, road, mat, lighting, true)
+    if (shells.pos.length) {
+      // CPU-only proxy. StreetVisibility reads four vertices per wall.
+      // Keep these out of the GPU and the dynamic shadow pass.
+      const shell = shells.mesh(facade)
+      shell.visible = shell.castShadow = shell.receiveShadow = false
+      shell.raycast = castFacade
+      g.add(shell)
+    }
     if (walls.pos.length) {
       const m = walls.mesh(facade)
       m.geometry.setAttribute('parcel', new T.Float32BufferAttribute(parcels, 2))
@@ -1152,6 +1174,7 @@ export class Downtown extends T.Group {
       paveSixth(r, walk, this.ground, this.world)
       avenuePaving(r,walk,this.ground,this.world)
     }
+    for(const {id} of c.buildings) congressWalk(id, walk, this.ground, this.world)
     for(const [x,z] of c.trees)treeGrate(walk,x,z,this.ground,this.world)
     if (walk.pos.length) g.add(this.paving.track(walk.mesh(concrete)))
     shops(c.buildings, this.ground, extra, this.world)

@@ -464,7 +464,14 @@ export function ninthEastWall(
         0x938e85
       )
       g.cap(
-        [avenue(-18.49, 403.84), avenue(-18.29, 432.84), avenue(30.57, 432.54), avenue(30.43, 404.14)],
+        [
+          avenue(-18.49, 403.84),
+          avenue(-18.337, 432.84),
+          avenue(-14.5, 432.84),
+          avenue(30.57, 432.54),
+          avenue(30.43, 404.14),
+          avenue(-17.48, 403.82),
+        ],
         top,
         0x9a9185
       )
