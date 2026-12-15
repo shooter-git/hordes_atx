@@ -1,3 +1,4 @@
+import { Scenery } from './scenery'
 import { bikewayBuilding, bikewayExterior } from './bikeway'
 import {latticeClearance,replacesLattice} from './lattice'
 import {riverDisplay} from './riverSurface'
@@ -225,6 +226,7 @@ type Cell = {
   group?: T.Group
   details?: T.Group
   high: boolean
+  builtQuality: number
 }
 const size = 240
 function grid(w: World, x: number, z: number) {
@@ -415,8 +417,9 @@ export class Downtown extends T.Group {
   rooms: Access[]
   dome = new T.PointLight(0xffc589, 0, 155, 1.7)
   water: ReturnType<typeof lake>
-  spans: T.Group
-  gardens: T.Group
+  spans: Scenery
+  gardens: Scenery
+  private previousQuality = -1
   land: T.Group
   bands: TerrainBands
   collision: T.Mesh[] = []
@@ -450,6 +453,7 @@ export class Downtown extends T.Group {
           trees: [],
           planted: [],
           high: false,
+          builtQuality: -1,
         })
       return this.cells.get(i)!
     }
@@ -512,10 +516,14 @@ export class Downtown extends T.Group {
         )
     }
     this.water = lake(w.water, night)
-    this.gardens = grounds(this.ground)
+    const ground = this.ground
+    this.gardens = new Scenery(function* (group) {
+      group.add(grounds(ground))
+      yield
+    }, 50)
     this.dome.position.set(-48, this.ground(-33, 2) + 68, 45)
     this.add(this.dome, this.outskirts)
-    this.spans = bridges(w,asphalt,this.ground)
+    this.spans = new Scenery((group) => bridges(group, w, asphalt, ground), 140)
     this.add(this.water.mirror, this.gardens, this.spans)
     // Creek crossings extend far north of the lake streaming boundary.
     // Give each its own bounding sphere and keep it outside the lake group.
@@ -543,9 +551,14 @@ export class Downtown extends T.Group {
       this.works.visible =
         !this.hideWorks &&
         Math.hypot(this.works.position.x - x, this.works.position.z - z) < [470, 720, 1010, 1370][quality]
-    this.spans.visible = z > (quality > 1 ? -150 : 660) || Math.abs(x) > 1200
+    const bank = Math.min((quality > 1 ? -150 : 660) - z, 1200 - Math.abs(x))
+    const park = Math.max(Math.abs(x) - 630, z - (quality ? 400 : 280), -1670 - z)
+    if (this.spans.updateDistance(bank)) this.revision++
+    if (this.gardens.updateDistance(park)) this.revision++
     this.water.select(x, z, quality)
-    this.gardens.visible = Math.abs(x) < 630 && z < (quality ? 400 : 280) && z > -1670
+    const far = [1370, 1870, 3540, 4440][quality]
+    const downgrade = quality < this.previousQuality
+    this.previousQuality = quality
     const range = [440, 870, 1430, 2020][quality],
       detail = [175, 335, 440, 580][quality]
     for (const c of this.cells.values()) c.distance = c.extent.distance(x, z)
@@ -554,43 +567,46 @@ export class Downtown extends T.Group {
       const distance = d(c),
         near = distance < range,
         high = distance < detail
-      if (
-        !c.group &&
-        (near ||
-          c.buildings.some(
-            (b) =>
-              b.landmark ||
-              b.h >= (quality ? 30 : 70) ||
-              isHall(b.id) ||
-              b.id === stacks ||
-              houses.has(b.id) ||
-              b.id === dobieGarage ||
-              b.id === catholicCenter ||
-              b.id === churchId
-          )) &&
-        (immediate || n < 3)
-      ) {
-        c.group = this.build(c, near)
-        c.high = near
-        this.add(c.group)
-        n++
-      } else if (c.group && near && !c.high && (immediate || n < 3)) {
-        dispose(c.group)
-        c.group = this.build(c, true)
-        c.high = true
-        this.add(c.group)
-        n++
-      } else if (c.group && distance > range + 350 && c.high) {
-        this.revision++
+      // Release cells that cannot contribute to this preset. On a quality
+      // drop, skip the usual movement buffer around each detailed ring.
+      if (c.group && distance > far + 160) {
         dispose(c.group)
         c.group = undefined
         c.high = false
+        this.revision++
+      }
+      const reduce = c.high && distance > range + (quality < c.builtQuality ? 0 : quality ? 350 : 135)
+      if ((!c.group || reduce || (near && !c.high)) && (immediate || n < 3)) {
+        const needed = near || (distance < far + 80 && c.buildings.some(
+          (b) =>
+            b.landmark ||
+            b.h >= (quality ? 30 : 70) ||
+            isHall(b.id) ||
+            b.id === stacks ||
+            houses.has(b.id) ||
+            b.id === dobieGarage ||
+            b.id === catholicCenter ||
+            b.id === churchId
+        ))
+        if (c.group) {
+          dispose(c.group)
+          c.group = undefined
+          c.high = false
+          this.revision++
+        }
+        if (needed) {
+          c.group = this.build(c, near)
+          c.high = near
+          c.builtQuality = quality
+          this.add(c.group)
+          n++
+        }
       }
       if (!c.details && high && (immediate || n < 3)) {
         c.details = this.detail(c)
         this.add(c.details)
         n++
-      } else if (c.details && distance > detail + 120) {
+      } else if (c.details && distance > detail + (downgrade ? 0 : 120)) {
         this.revision++
         dispose(c.details)
         c.details = undefined
@@ -602,7 +618,7 @@ export class Downtown extends T.Group {
     // Fade the farthest geometry into the atmosphere before its supporting
     // terrain ends. Keep nearby detail and collision data independent.
     for (const c of this.cells.values())
-      if (c.group) c.group.visible = d(c) < [1370, 1870, 3540, 4440][quality]
+      if (c.group) c.group.visible = d(c) < far
     for (const c of this.cells.values())
       if (c.group && d(c) < 420)
         for (const o of c.group.children)

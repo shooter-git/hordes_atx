@@ -87,7 +87,7 @@ export class StreetVisibility {
   }
 }
 
-type Portion = { box: T.Box3; indices: Uint32Array; start: number; end: number; showing: boolean }
+type Portion = { box: T.Box3; indices: Uint32Array | Uint16Array; start: number; end: number; showing: boolean }
 const parts = new WeakMap<T.BufferGeometry, Portion[]>()
 
 // Keep one draw per material. Rebuild the visible index prefix only when a
@@ -114,7 +114,7 @@ function partition(g: T.BufferGeometry) {
     bucket.box.expandByPoint(tmp.fromBufferAttribute(pos, c))
     bucket.indices.push(a, b, c)
   }
-  const sorted = new Uint32Array(index.count)
+  const sorted = index.array instanceof Uint16Array ? new Uint16Array(index.count) : new Uint32Array(index.count)
   const list: Portion[] = []
   let start = 0
   for (const { box, indices } of buckets.values()) {
