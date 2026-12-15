@@ -65,39 +65,106 @@ function shell(g: Batch, p: Point[], i: number, ground: Ground) {
     const base = Math.min(ground(...a), ground(...b)) - 1.35
     f.plate(finish[i], f.m, (y + base) / 2, 0, f.length, y - base)
     const brick = i !== 0 && i !== 9
-    const u = brick ? 1000 : 3000,
-      w = f.length / (brick ? 0.227 : 0.94),
-      h = (y - base) / (brick ? 0.084 : 1.21)
-    g.uv.splice(-8, 8, u, -h, u + w, -h, u + w, 0, u, 0)
+    masonry(g, brick, f.length / (brick ? 0.227 : 0.94), base, y)
   }
+}
+
+// UVs for the existing cut-stone and brick finishes. Keep vertical courses
+// continuous as the wall steps over the concealed roof edge.
+function masonry(g: Batch, brick: boolean, cols: number, base: number, top: number, offset = 0) {
+  const u = (brick ? 1000 : 3000) + offset
+  const height = brick ? 0.084 : 1.21
+  const low = (base - 48.14) / height,
+    high = (top - 48.14) / height
+  g.uv.splice(-8, 8, u, low, u + cols, low, u + cols, high, u, high)
 }
 
 function office(f: Face, span: number, near: boolean, side: boolean) {
   const start = side ? f.length - span : 0,
     pitch = span / 4
+  const edge = 0xe8e6df
   // The screen wraps the corner. The blank stone return to its west
   // follows the lower parapet beyond the end of the curtain wall.
   f.box(stone, start + span / 2, 46.46, -0.23, span, 3.36, 0.49)
   f.box(stone, start + span / 2, 48.07, 0.026, span, 0.14, 0.46)
   if (side) f.box(stone, start / 2, 45.23, -0.22, start, 0.94, 0.44)
+  if (near) {
+    f.plate(stone, start + span / 2, 46.8, 0.051, span, 2.4)
+    masonry(f.g, false, span / 0.94, 45.6, 48)
+    f.plate(0xaaa598, start + span / 2, 47.94, 0.11, span, 0.089)
+    // Piers project from the glazing. Separate stone returns give a dark
+    // jamb and a bright arris even along Congress at a grazing angle.
+    for (let k = 0; k <= 4; k++) {
+      const axis = start + k * pitch
+      const l = Math.max(start, axis - 0.41),
+        r = Math.min(f.length, axis + 0.41)
+      const depth = 0.225,
+        low = 24,
+        high = 45.58
+      f.plate(stone, (l + r) / 2, (low + high) / 2, depth, r - l, high - low)
+      masonry(f.g, false, 0.32, low, high, 0.091)
+      for (const [x, s] of [
+        [l, 1],
+        [r, -1],
+      ]) {
+        f.g.quad(
+          f.at(x, low, 0.03),
+          f.at(x, low, depth),
+          f.at(x, high, depth),
+          f.at(x, high, 0.03),
+          0xaba79e,
+          1,
+          1,
+          0.67
+        )
+        f.plate(edge, x + s * 0.019, (low + high) / 2, depth + 0.008, 0.036, high - low)
+      }
+    }
+  }
   for (let j = 0; j < 4; j++) {
     const x = start + (j + 0.5) * pitch,
       w = pitch - 0.82
     for (let r = 0; r < 5; r++) {
       const top = 30.05 + r * 3.88,
         base = r === 0 ? 24.1 : top - 3.85
-      f.plate(glass, x, (base + top) / 2, 0.062, w, top - base)
+      f.plate(r ? 0x355362 : 0x374d47, x, (base + top) / 2, 0.062, w, top - base)
       windowBand(f.g, 3, r, 88 + (side ? 20 : 0) + j * 3)
-      if (near) f.plate(r ? 0x81919a : 0xc2bfaf, x, top - 0.66, 0.079, w, 1.26)
+      if (near) {
+        const l = x - w * 0.5,
+          h = x + w * 0.5
+        f.g.quad(
+          f.at(l, top - 1.26, 0.1),
+          f.at(h, top - 1.26, 0.1),
+          f.at(h, top, 0.1),
+          f.at(l, top, 0.1),
+          r ? 0x708b99 : 0xd2d1c6,
+          1,
+          1,
+          r ? 0.56 : 0.84
+        )
+        f.plate(0x273d44, x, top - 1.35, 0.114, w, 0.145)
+        for (const dy of [0, -1.26]) f.plate(edge, x, top + dy, 0.141, w, 0.084)
+      }
     }
     if (!near) continue
-    for (const dx of [-1, 1]) f.plate(stone, x + (dx * w) / 6, 35.03, 0.097, 0.069, 21.94)
-    for (let r = 0; r < 5; r++)
-      for (const dy of [0, -1.26]) f.plate(stone, x, 30.05 + 3.88 * r + dy, 0.093, w, 0.077)
+    for (const dx of [-1, 1]) f.plate(edge, x + (dx * w) / 6, 34.84, 0.159, 0.081, 21.46)
+    // The lower sash has its own high transom below the metal spandrel.
+    f.plate(edge, x, 27.86, 0.173, w, 0.083)
     if (j === 0 && side) {
       f.box(0xc7c6bc, x, 28.71, 0.73, w + 0.39, 0.45, 1.56)
-      f.plate(iron, x, 26.36, 0.11, 2.04, 3.41)
-      for (const sign of [-1, 1]) f.plate(glass, x + sign * 0.495, 26.35, 0.117, 0.925, 3.24)
+      f.plate(iron, x, 26.36, 0.18, 2.04, 3.41)
+      for (const sign of [-1, 1]) {
+        f.plate(glass, x + sign * 0.495, 26.35, 0.195, 0.925, 3.24)
+        f.plate(0xb69f7d, x + sign * 0.13, 26.02, 0.213, 0.052, 0.8)
+      }
+      for (const k of [-1, 0, 1])
+        f.g.quad(
+          f.at(x + k * 1.65 - 0.06, 28.47, 0.42),
+          f.at(x + k * 1.65 + 0.06, 28.47, 0.42),
+          f.at(x + k * 1.65 + 0.06, 28.47, 1.28),
+          f.at(x + k * 1.65 - 0.06, 28.47, 1.28),
+          0xffedc1
+        )
     }
   }
 }
@@ -110,6 +177,11 @@ function historic(f: Face, i: number, y: number, near: boolean) {
   const head = north ? top - 0.63 : 29.84
   const cornice = i === 8 ? 0xf1ead8 : trim
   f.box(finish[i], t, (top + roofs[i]) / 2 - 0.08, -0.155, w, top - roofs[i] + 0.25, 0.33)
+  // Carry the same masonry across the taller street parapet rather than
+  // covering the top of every brick facade with a blank strip of plaster.
+  const low = Math.min(roofs[i], top - 1.5) - 0.083
+  f.plate(finish[i], t, (low + top) * 0.5, 0.022, w, top - low)
+  masonry(f.g, !north, w / (north ? 0.94 : 0.227), low, top)
   f.box(cornice, t, top - 0.105, 0.1, w, 0.21, 0.51)
   f.plate(north ? 0x252e29 : iron, t, (head + y) / 2 - 0.21, 0.033, w - 0.28, head - y + 0.42)
   if (!north) {
@@ -125,11 +197,31 @@ function historic(f: Face, i: number, y: number, near: boolean) {
       if (!near) continue
       f.plate(cornice, center, sill + height * 0.53, 0.091, 1.06, 0.074)
       f.plate(cornice, center, sill + height * 0.5, 0.09, 0.047, height)
-      f.box(cornice, center, sill + height + 0.08, 0.081, 1.4, 0.22, 0.32)
+      // The pediment covers the top, the brickwork the back. Keep the
+      // underside and the two returns that catch light at street level.
+      const underside = sill + height - 0.03
+      const l = center - 0.7,
+        r = center + 0.7
+      f.plate(cornice, center, underside + 0.11, 0.241, 1.4, 0.22)
+      f.g.quad(
+        f.at(l, underside, 0.025),
+        f.at(r, underside, 0.025),
+        f.at(r, underside, 0.241),
+        f.at(l, underside, 0.241),
+        cornice
+      )
+      for (const side of [l, r])
+        f.g.quad(
+          f.at(side, underside, 0.025),
+          f.at(side, underside, 0.241),
+          f.at(side, underside + 0.22, 0.241),
+          f.at(side, underside + 0.22, 0.025),
+          cornice
+        )
       const gable = sill + height + 0.19
       f.g.quad(
-        f.at(center - 0.75, gable, 0.175),
-        f.at(center + 0.75, gable, 0.175),
+        f.at(center - 0.75, gable, 0.241),
+        f.at(center + 0.75, gable, 0.241),
         f.at(center + 0.04, gable + 0.27, 0.175),
         f.at(center - 0.04, gable + 0.27, 0.175),
         cornice
@@ -154,18 +246,30 @@ function historic(f: Face, i: number, y: number, near: boolean) {
   }
   if (!near) return
   const width = w - 0.85
-  const frame = i === 8 ? 0xa04c34 : i === 7 ? 0x204237 : north ? 0x285449 : 0x624739
+  const frame = [
+    iron,
+    0x563b30,
+    0x423c33,
+    0x73503b,
+    0x314346,
+    0x503c31,
+    0x342f2c,
+    0x204237,
+    0xa04c34,
+    0x285449,
+  ][i]
   const h = head - y
   f.box(frame, t, head - 0.26, 0.129, width + 0.14, 0.39, 0.31)
   f.plate(frame, t, y + h * 0.68, 0.143, width, 0.14)
   f.plate(frame, t, y + 0.21, 0.147, width, 0.28)
-  for (let j = 0; j <= 5; j++)
+  const lights = [0, 5, 4, 5, 4, 4, 5, 4, 5, 4][i]
+  for (let j = 0; j <= lights; j++)
     f.plate(
       frame,
-      t + (j / 5 - 0.5) * width,
+      t + (j / lights - 0.5) * width,
       y + h * 0.49,
       0.148,
-      j === 0 || j === 5 ? 0.16 : 0.078,
+      j === 0 || j === lights ? 0.16 : 0.078,
       h - 0.23
     )
   if (i === 8) {
@@ -215,7 +319,7 @@ export function ninthDisplays(b: Building, g: Batch, ground: Ground) {
     const f = wall(g, q[0], q[1], 0),
       y = ground(...lerp(q[0], q[1], 0.5))
     const h = (i === 9 ? tops[i] - 0.63 : 29.84) - y - 0.91
-    f.plate(glass, f.m, y + 0.35 + h / 2, 0.093, f.length - 0.85, h)
+    f.plate(glass, f.m, y + 0.35 + h / 2, 0.068, f.length - 0.85, h)
     display(g, [0, 3, 2, 1, 0, 4, 3, 5, 3, 2][i], f.length - 0.85, i * 11)
   }
 }

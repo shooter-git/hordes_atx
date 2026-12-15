@@ -59,3 +59,31 @@ test('Congress west roofs and mechanical cores match the lighting plates at both
   assert.equal(g.idx.length, 9 * 6)
   assert.ok(g.uv.every((v, i) => i % 2 === 1 || (v >= -512 && v < -488)))
 })
+
+test('Ninth and Congress glass sits inside the stone returns', () => {
+  const g = new Batch()
+  ninthExterior(site, g, city.ground, true)
+  const object = new Mesh(g.geo(), new MeshBasicMaterial({ side: DoubleSide }))
+  for (const [a, b] of [
+    [0, 1],
+    [28, 0],
+  ]) {
+    const [x, z] = site.p[a]
+    const dx = site.p[b][0] - x,
+      dz = site.p[b][1] - z,
+      length = Math.hypot(dx, dz)
+    const u = dx / length,
+      v = dz / length
+    function surface(t: number) {
+      const ray = new Raycaster(
+        new Vector3(x + u * t - v * 2, 31.3, z + v * t + u * 2),
+        new Vector3(v, 0, -u)
+      )
+      return ray.intersectObject(object)[0].distance
+    }
+    const offset = surface(length - 2.84) - surface(length - 0.24)
+    assert.ok(offset > 0.14 && offset < 0.18)
+  }
+  object.material.dispose()
+  object.geometry.dispose()
+})
