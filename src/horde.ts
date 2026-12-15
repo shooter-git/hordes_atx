@@ -1,3 +1,6 @@
+import type { Sole } from './contact'
+import type { Paving } from './paving'
+import {crowdShape,bakedNormal,frames,clips,clipPose,crowdSample,type Movement} from './crowd'
 import {trousers,footwear} from './trousers'
 import * as T from 'three'
 import {garment,portrait,expressions,eyelidWeight} from './portrait'
@@ -12,14 +15,17 @@ import {clamp} from './city'
 
 const shirts=[0x85544a,0x365454,0xaa966e,0x46505c,0x87433e,0x677451,0x474452,0x89745e,0x37516a,0xbab6a1,0x657c79,0x876137]
 const skin=[0x978775,0xb1a28d,0x8f796b,0x6b574d,0x9c977d,0x786958,0x968171,0x766252,0x978c78,0x9f8a6b,0x968374,0x786451]
-const dark=0x211b18
+const trousersColors=[0x303d46,0x453c2f,0x333739,0x575748]
+const hairColors=[0x34271f,0x211e1b,0x573e33,0x4f4536,0x30231f,0x433e39,0x433125,0x64563f,0x241e1b,0x332922,0x625144,0x51463d]
+const colors=(list:number[])=>list.map(hex=>new T.Color(hex))
+const textiles={skin:colors(skin),hair:colors(hairColors),pants:colors(trousersColors)}
 const stride=Math.PI*2
 let atlas:T.DataTexture|undefined
 const Vec=T.Vector3
 function body(type:number,material:T.MeshLambertMaterial,low=false){
  const m=new Batch(),bones:T.Bone[]=[],weights:number[]=[],indices:number[]=[]
- const shirt=shirts[type%shirts.length],flesh=skin[type],pants=[0x303d46,0x453c2f,0x333739,0x575748][type%4]
- const hair=[0x34271f,0x211e1b,0x573e33,0x4f4536,0x30231f,0x433e39,0x433125,0x64563f,0x241e1b,0x332922,0x625144,0x51463d][type]
+ const shirt=shirts[type%shirts.length],flesh=skin[type],pants=trousersColors[type%4]
+ const hair=hairColors[type]
  function joint(parent:number,x:number,y:number,z:number){
   const bone=new T.Bone()
   if(parent>=0)bones[parent].add(bone)
@@ -31,39 +37,31 @@ function body(type:number,material:T.MeshLambertMaterial,low=false){
   }
  }
  joint(-1,0,.9,0)
- if(low)m.oval(pants,0,.878,.01,.186,.128,.133,0,0,0,true)
  bind()
  joint(0,0,.04,0)
- if(low)m.oval(shirt,0,1.18,0,.237,.342,.152,0,0,0,true)
  const garmentStart=m.pos.length/3
  const neckStart=low?0:garment(m,type,shirt,flesh)
  bind()
  joint(1,0,.54,0)
  const head=m.pos.length/3
- if(low)m.oval(flesh,0,1.612,-.037,.112,.151,.13,0,0,0,true)
- else portrait(m,type,flesh,hair,shirt)
+ if(!low)portrait(m,type,flesh,hair,shirt)
  bind()
  for(const s of [-1,1]){
   joint(1,.219*s,.425,0)
-  if(low)m.oval(shirt,.238*s,1.277,0,.087,.154,.094,0,0,0,true)
   const forearm=low?0:sleeveGeometry(m,garmentStart,s,type,shirt,flesh,bones.length-1,weights,indices)
   bind()
   joint(bones.length-1,.036*s,-.292,0)
-  if(low)m.oval(flesh,.26*s,.93,0,.06,.195,.067,0,0,0,true)
-  else handGeometry(m,s,type,flesh,forearm)
+  if(!low)handGeometry(m,s,type,flesh,forearm)
   bind()
   joint(0,s*.099,-.03,0)
-  if(low)m.oval(pants,s*.104,.665,0,.096,.242,.11,0,0,0,true)
   bind()
   joint(bones.length-1,0,-.4,0)
-  if(low)m.oval(pants,s*.11,.277,.009,.075,.235,.084,0,0,0,true)
   bind()
  }
  if(!low)trousers(m,garmentStart,type,pants,indices,weights)
  for(const s of [-1,1]){
   joint(s<0?6:10,0,-.383,0)
-  if(low)m.oval(dark,s*.103,.061,-.051,.075,.057,.137,0,0,0,true)
-  else footwear(m,s,type)
+  if(!low)footwear(m,s,type)
   bind()
  }
  if(!low){
@@ -89,7 +87,9 @@ function body(type:number,material:T.MeshLambertMaterial,low=false){
    weights[i*4]=1-t
    weights[i*4+1]=t
  }
+ const region=low?crowdShape(m,indices,weights):undefined
  const geo=m.geo()
+ if(region)geo.setAttribute('region',region)
  if(!low){
   expressions(geo,head,type)
  }
@@ -188,7 +188,7 @@ function crawlHands(b:T.Bone[],swing:number,swipe:number){
     const lift=Math.max(0,(j===3?-1:1)*swing)*.106+(j===3?.12:.04)*swipe
     const elbow=shoulder+support(b[j],upAxis,b[j+1].position,.074+lift-shoulder)
     localAxis.copy(upAxis).applyQuaternion(inverse.copy(b[j].quaternion).invert())
-    support(b[j+1],localAxis,fingers,.028+lift-elbow)
+    support(b[j+1],localAxis,fingers,.051+lift-elbow)
   }
 }
 
@@ -371,16 +371,12 @@ class Collapse{
 function farBatch(light:ActorLight){
  const mat=new T.MeshLambertMaterial({vertexColors:true})
  const model=body(0,mat,true),g=model.geometry
- const frames=24,n=g.attributes.position.count,data=new Float32Array(n*frames*4*5),v=new Vec()
- const outfit=new Float32Array(n)
- const c=new T.Color(shirts[0])
- for(let j=0;j<n;j++)if(Math.abs(g.attributes.color.getZ(j)/g.attributes.color.getX(j)-c.b/c.r)<.001)outfit[j]=1
- g.setAttribute('shirt',new T.BufferAttribute(outfit,1))
- for(let mode=0;mode<5;mode++)for(let j=0;j<frames;j++){
-  const crawl=mode===2||mode===4
+ const n=g.attributes.position.count,data=new Float32Array(n*frames*4*clips.length),v=new Vec()
+ for(const [mode,name] of clips.entries())for(let j=0;j<frames;j++){
+  const {time,breath,rush,crawl,cycle,attack,climb,weight,fall}=clipPose(name,j)
   const b=model.skeleton.bones
-  pose(b,j/frames*stride,mode===1,crawl,0,0,0,0,1)
-  if(mode>=3){
+  pose(b,time,rush,crawl,cycle,0,attack,climb,weight,undefined,'',breath)
+  if(fall){
    const f=Math.min(1,j/17)
    b[0].position.y=(crawl?.21:.89)*(1-f)+.16*f
    b[0].rotation.x=(crawl?-1.35:0)+(crawl?-.19:1.57)*f
@@ -395,11 +391,7 @@ function farBatch(light:ActorLight){
   for(let k=0;k<n;k++){
    const offset=4*((mode*frames+j)*n+k)
    model.getVertexPosition(k,v);v.toArray(data,offset)
-   // Far geometry uses rigid, single-bone weights with translation-only
-   // bind transforms. Rotate its normals by the same joint as the position.
-   const joint=b[g.attributes.skinIndex.getX(k)]
-   v.fromBufferAttribute(g.attributes.normal,k).transformDirection(joint.matrixWorld)
-   data[offset+3]=packNormal(v)
+   data[offset+3]=packNormal(bakedNormal(model,k,v))
   }
  }
  // A single sphere contains every baked pose, including the interpolated
@@ -408,12 +400,12 @@ function farBatch(light:ActorLight){
  for(let i=0;i<data.length;i+=4)bounds.expandByPoint(v.fromArray(data,i))
  const envelope=bounds.getBoundingSphere(new T.Sphere())
  envelope.radius+=.002
- const tex=new T.DataTexture(data,n,frames*5,T.RGBAFormat,T.FloatType);tex.needsUpdate=true
- const phase=new T.InstancedBufferAttribute(new Float32Array(2048),1)
+ const tex=new T.DataTexture(data,n,frames*clips.length,T.RGBAFormat,T.FloatType);tex.needsUpdate=true
+ const phase=new T.InstancedBufferAttribute(new Float32Array(2048*3),3)
  g.setAttribute('phase',phase)
- const palette=new T.InstancedBufferAttribute(new Float32Array(2048*3),3)
+ const palette=new T.InstancedBufferAttribute(new Float32Array(2048*4),4)
  g.setAttribute('palette',palette)
- light.apply(mat,tex)
+ light.apply(mat,{texture:tex,cloth:atlas??=surfaceAtlas(),...textiles})
  const mesh=new T.InstancedMesh(g,mat,2048);mesh.frustumCulled=false;mesh.receiveShadow=true
  for(const a of [phase,palette,mesh.instanceMatrix])a.setUsage(T.DynamicDrawUsage)
  return {mesh,phase,palette,envelope}
@@ -422,12 +414,13 @@ const friendly=new T.Color(0x28ccb9)
 const lights=shirts.map(hex=>new T.Color(hex))
 const poses=(a:Pos,p:Pos)=>(a.x-p.x)**2+(a.z-p.z)**2
 export class Horde extends T.Group{
+ readonly soles:Sole[]=[]
  private near:T.SkinnedMesh[][]=shirts.map(()=>[])
  private illumination=new ActorLight()
  private material=new T.MeshLambertMaterial({vertexColors:true})
  private teammate=new T.MeshLambertMaterial({vertexColors:true,color:0x91fff6})
  private far=farBatch(this.illumination)
- private clocks=new Map<string,{x:number,z:number,t:number,breath:number,pace:number,left:number,right:number}>()
+ private clocks=new Map<string,{x:number,z:number,t:number,breath:number,pace:number,left:number,right:number,motion?:Movement}>()
  private world?: Simulation
  private fallen=new Map<string,Collapse>()
  private obj=new T.Object3D()
@@ -446,10 +439,11 @@ export class Horde extends T.Group{
  light(night:number,lamps:T.Texture|null){
   this.illumination.set(night,lamps)
  }
- update(sim:Simulation,p:Player,quality:number,dt:number,view?:T.Frustum,magnification=1){
+ update(sim:Simulation,p:Player,quality:number,dt:number,view?:T.Frustum,magnification=1,paving?:Paving){
   if(this.world!==sim){this.clocks.clear();this.fallen.clear();this.world=sim}
   const {mesh,phase,palette}=this.far
   mesh.count=0
+  this.soles.length=0
   const taken=new Uint16Array(shirts.length)
   const room=p.inside?sim.access.find(a=>a.id===p.inside):undefined
   const limit=[180,300,490,780][quality]
@@ -476,6 +470,10 @@ export class Horde extends T.Group{
    const a=entities[rank]
    const z='kind' in a?a:null
    const crawl=z?.kind==='crawler',rush=z?.kind==='runner',scale=z?.kind==='heavy'?1.27:rush?.95:1
+   // The scene has raised pavement over the simulation terrain. Project
+   // only outdoor actors at street level, never a roof or a lobby.
+   const street=paving&&!a.inside&&!a.roof&&a.y>=0?paving:undefined
+   const level=street?.height(a.x,a.z,a.y)??a.y
    const identity=hash(a.id),variant=identity%shirts.length
    const cycle=variant%3
    const prior=this.clocks.get(a.id),speed=Math.abs(a.speed)
@@ -485,7 +483,8 @@ export class Horde extends T.Group{
    const t=(prior?.t??z?.phase??0)+delta*rate/scale
    const breath=(prior?.breath??z?.phase??0)+dt*2.35
    const paceWeight=prior?T.MathUtils.damp(prior.pace,speed,18,dt):speed
-   const clock={x:a.x,z:a.z,t,breath,pace:paceWeight,left:0,right:0}
+   const motion=rank>=nearCount?crowdSample(t,breath,paceWeight,cycle,rush,crawl,z?.dead??0,z?.attack??0,z?.climb??0,dt,prior?.motion):undefined
+   const clock={x:a.x,z:a.z,t,breath,pace:paceWeight,left:0,right:0,motion}
    this.clocks.set(a.id,clock)
    if(rank<nearCount){
     const pool=this.near[variant],index=taken[variant]++
@@ -496,17 +495,24 @@ export class Horde extends T.Group{
     }
     m.material=z?this.material:this.teammate
     orient(m,a,crawl?room:undefined);m.scale.setScalar(scale);m.visible=true
+    if(street)m.position.y=level
     const feet=[0,1].map(j=>{
      const f=strideFoot(t,j,rush,cycle,clamp(paceWeight*1.41,0))
      const lateral=(j?1:-1)*.099*scale
      const x=a.x+lateral*Math.cos(a.yaw)+scale*f.reach*Math.sin(a.yaw)
-     const z=a.z+lateral*Math.sin(a.yaw)-scale*f.reach*Math.cos(a.yaw)
+     const depth=a.z+lateral*Math.sin(a.yaw)-scale*f.reach*Math.cos(a.yaw)
      // Sample the uphill edge of the sole. The ankle can still be on
      // the previous tread while a toe or heel projects into the riser.
      const cos=Math.cos(a.yaw)
      const sole=room&&room.name!=='garage'?scale*((cos>0?.191:-.089)*cos+.078*Math.abs(Math.sin(a.yaw))):0
-     const floor=room?lobbyY(room,z-sole):a.roof||a.y<0?a.y:sim.ground(x,z,a.y)
-     f.floor=clamp((floor-a.y)/scale,-.27,.32)
+     const floor=room?lobbyY(room,depth-sole):a.roof||a.y<0?a.y:sim.ground(x,depth,a.y)
+     const surface=street?.height(x,depth,floor)??floor
+     // Use the same contact as the leg solve. The dark patch lightens
+     // through the swing and vanishes when the foot leaves the ground.
+     if(street&&z&&!crawl&&!z.dead&&!z.climb&&f.lift<.115){
+       this.soles.push({x,y:surface,z:depth,yaw:a.yaw,scale,opacity:(1-f.lift/.115)**2})
+     }
+     f.floor=clamp((surface-level)/scale,-.27,.32)
      return f
     })
     const bones=m.skeleton.bones
@@ -547,21 +553,32 @@ export class Horde extends T.Group{
      m.userData.fallen=true
     }
     if(room&&!z?.dead&&!z?.climb)plantContact(m,room,crawl)
+    if(street&&crawl&&!z?.dead&&!z?.climb){
+      // A prone body spans more than two metres. Fit its length to
+      // the street grade before bringing the grounded hand into contact.
+      const dx=Math.sin(a.yaw),dz=-Math.cos(a.yaw)
+      const end=(n:number)=>{
+        const x=a.x+dx*n,z=a.z+dz*n
+        return street.height(x,z,sim.ground(x,z,a.y))
+      }
+      const front=end(1),rear=end(-1)
+      m.rotation.set(clamp(Math.atan((front-rear)/2),-.18,.18),-a.yaw,0,'YXZ')
+      m.position.y=Math.max(level,(front+rear)*.5)+.018
+    }
     if(room&&z?.dead)this.fallen.get(a.id)!.seat(m,room,z.dead)
     // Keep animation, neighbour contacts and pool order independent of
     // the camera. Allow full climbing height plus the outstretched arm.
     // Fallen bodies can travel away from the original floor contact.
     if(view&&!z?.dead)m.visible=view.intersectsSphere(this.bounds.set(m.position,3.2*scale))
-   }else if(mesh.count<2048){
+   }else if(motion&&mesh.count<2048){
     const o=this.obj
     orient(o,a,crawl||z?.dead?room:undefined);o.scale.setScalar(scale)
+    if(street)o.position.y=level
     o.updateMatrix()
     if(view&&!view.intersectsSphere(this.bounds.copy(this.far.envelope).applyMatrix4(o.matrix)))continue
-    const mode=z?.dead?(crawl?4:3):crawl?2:rush?1:0
-    const tick=z?.dead?Math.min(23,z.dead*33):t%stride/stride*24
-    phase.setX(mesh.count,mode*24+tick)
+    phase.setXYZ(mesh.count,motion.from,motion.to,motion.weight)
     const tint=z?lights[variant]:friendly
-    palette.setXYZ(mesh.count,tint.r,tint.g,tint.b)
+    palette.setXYZW(mesh.count,tint.r,tint.g,tint.b,variant)
     mesh.setMatrixAt(mesh.count++,o.matrix)
    }
   }

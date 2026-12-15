@@ -39,12 +39,14 @@ test('near and far actors share night lighting and the original two animation re
   const image = (batch.uniforms.anim.value as T.DataTexture).image
   assert.ok(image.data instanceof Float32Array)
   const normals = far.geometry.attributes.normal
-  assert.equal(image.data.length,4*normals.count*24*5)
+  assert.equal(image.height,24*13)
+  assert.equal(image.data.length,4*normals.count*image.height)
+  assert.ok(image.data.byteLength<=780*120*16)
   assert.equal(batch.vertexShader.match(/texelFetch\(/g)?.length,2)
   assert.ok(batch.vertexShader.indexOf('objectNormal = mix') < batch.vertexShader.indexOf('#include <defaultnormal_vertex>'))
   const unposed = new T.Vector3(), posed = new T.Vector3()
   let crawlerRotation = 0, maxError = 0
-  for(let frame=0;frame<120;frame++){
+  for(let frame=0;frame<image.height;frame++){
     for(let i=0;i<normals.count;i++){
       const bits=image.data[4*(frame*normals.count+i)+3]
       posed.set(bits%256,Math.floor(bits/256)%256,Math.floor(bits/65536))

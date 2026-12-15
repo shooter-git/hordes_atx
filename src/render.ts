@@ -466,9 +466,10 @@ export class GameView {
       this.quality,
       dt,
       visible,
-      this.actorDetail * (this.focus.kind ? this.focus.scale : 1)
+      this.actorDetail * (this.focus.kind ? this.focus.scale : 1),
+      this.city.paving
     )
-    this.contacts.update(sim, p, this.props)
+    this.contacts.update(sim, p, this.props, this.city.paving, this.horde.soles)
     this.hands.update(p, dt, events)
     // A narrow viewport crops the foreground at a fixed vertical FOV.
     // Pull the resting pose inward without stretching it or changing aim.
