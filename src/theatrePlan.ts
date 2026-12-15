@@ -44,7 +44,18 @@ export function groundLots(p: Point[]) {
     const n = ring.length,
       r = ring[n - 1],
       s = ring[n - 2]
-    return [inset(ring[0], r), inset(ring[n - 3], s), s, r]
+    const front = inset(ring[0], r),
+      end = inset(ring[n - 3], s)
+    // Along East Seventh the survey returns change from the hotel roof
+    // to a low canopy near v664. Ground returns continue underneath.
+    if (i === 4) {
+      const shorten = (a: Point, b: Point): Point => {
+        const t = 2.09 / Math.hypot(b[0] - a[0], b[1] - a[1])
+        return [b[0] + (a[0] - b[0]) * t, b[1] + (a[1] - b[1]) * t]
+      }
+      return [front, shorten(front, end), shorten(r, s), r]
+    }
+    return [front, end, s, r]
   })
 }
 export function takeoutWalls(p: Point[]): Point[] {
@@ -81,6 +92,16 @@ function fixture(b: Building, p: Point[], t: number, w: number, d: number, depth
     ],
   }
 }
+export function seventhShade(lot: Point[]) {
+  const edge = [lot[1], lot[2]],
+    length = width(edge)
+  return {
+    id: 'seventh-canopy',
+    underside: 25.04,
+    h: 25.43,
+    p: [...edge, onFront(edge, length, 3.39), onFront(edge, 0, 3.39)],
+  }
+}
 export function theatreObstacles(b: Building): Building[] {
   const lots = groundLots(b.p)
   const walls = lots.map((p, i) => ({ ...b, p, h: [105.461, 12.2, 19.2024, 10.15, b.h][i] }))
@@ -100,6 +121,7 @@ export function theatreObstacles(b: Building): Building[] {
   walls.push(fixture(b, hotel, H / 2, H, 0, 0.65, 8.5))
   for (let i = 0; i <= 6; i++)
     walls.push(fixture(b, hotel, 0.65 + (i * (H - 1.3)) / 6, 0.64, 0.21, 0.835, 9.1))
+  walls.push(seventhShade(hotel))
   return walls
 }
 export function takeoutObstacles(b: Building): Building[] {

@@ -237,7 +237,7 @@ export function profileStreets(display: World, source: World): World {
           ],
         }
       if (same(a, [-219.7, 627.9]))
-        return { ...r, p: [avenue(-20.3, 667.75), avenue(32.96, 667.75), avenue(33.07, 665.28)] }
+        return { ...r, p: [avenue(-20.3, 667.75), avenue(-18.6,666.35),avenue(-11.1,665.46),avenue(32.96,665.46), avenue(33.07, 665.28)] }
       if (same(a, [-170.3, 643.9])) return { ...r, p: [avenue(33.07, 665.28), b] }
       if (same(a, [-299.3, 602.2])) return { ...r, p: [a, avenue(-51.47, 664.69)] }
       return r

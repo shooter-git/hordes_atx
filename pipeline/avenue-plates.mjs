@@ -19,7 +19,7 @@ import {
   sampsonSlope,
   inAvenue,
 } from '../src/avenuePlan.ts'
-import { groundLots, onFront } from '../src/theatrePlan.ts'
+import { groundLots, onFront, seventhShade } from '../src/theatrePlan.ts'
 import { City } from '../src/city.ts'
 
 const world = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -71,6 +71,8 @@ for (let i = 1; i < 5; i++) {
   surfaces[651841].push([lots[i], null, [0, base + 12.2, base + 19.2024, 30.22, 30.34][i]])
 }
 const south = lots[4]
+const shade = seventhShade(south)
+surfaces[651841].push([shade.p,shade.underside,shade.h])
 const bounds = (a, b, d, e) => [
   onFront(south, a, -d),
   onFront(south, b, -d),

@@ -218,6 +218,14 @@ function theaters(p: Point[], g: Batch, light: Batch, grade: Grade, near: boolea
   for (let i = 0; i < 22; i++)
     upper.box(cream, ((i + 0.5) * upper.length) / 22, -0.96, 0.254, 0.2, 0.32, 0.26)
   theatreDetails(lots, y, g, light)
+  const awning=wall(g,lots[4][1],lots[4][2],0)
+  awning.box(0x564437,awning.m,25.235,1.695,awning.length,.39,3.39)
+  awning.box(0xc2a573,awning.m,25.37,3.413,awning.length,.074,.05)
+  if(near)for(let i=0;i<16;i++){
+    const t=(i+.5)*awning.length/16
+    awning.box(0x463930,t,25.01,1.71,.105,.113,3.4)
+    light.cyl(0xffe2ad,...awning.at(t+.5,25.03,2.31),.093,.06,0,0,6)
+  }
   terrace(hotel, light)
   hotel.box(stone, hotel.m, 4.32, 0.16, hotel.length, 9.8, 0.67)
   glazing(hotel, 0.65, hotel.length - 0.65, -0.61, 4.8, 12, 0.58)

@@ -39,6 +39,59 @@ function pane(f: Face, t: number, y: number, w: number, h: number, d: number, n 
 }
 // Recessed segmental and semicircular heads. The fanlight, reveal and
 // staggered limestone arch are separate surfaces on the same material.
+// A gridded storefront with a solid sill and a brass transom. Do not
+// stretch the upper-storey blind shader across the public ground arches.
+function storefront(f: Face, t: number, y: number, top: number, w: number, near: boolean) {
+  const height = top - y,
+    middle = (y + top) / 2,
+    transom = top - 0.61
+  const edge = 0x302b23,
+    brass = 0x99754b
+  f.plate(0x273939, t, middle, 0.061, w, height)
+  f.plate(0x544537, t, y + 0.26, 0.101, w, 0.52)
+  f.plate(edge, t, transom, 0.123, w, 0.109)
+  if (!near) return
+  const panes = w > 3 ? 4 : 3
+  for (let i = 0; i < panes; i++) {
+    const u = t + ((i + 0.5 - panes / 2) * w) / panes
+    const h = transom - y - 0.52
+    f.plate(
+      (Math.floor(3 * t) + i) % 3 === 0 ? 0x2a3737 : 0x384743,
+      u,
+      y + 0.52 + h / 2,
+      0.08,
+      w / panes - 0.059,
+      h - 0.075
+    )
+    f.plate(0x78654a, u, top - 0.31, 0.084, w / panes - 0.072, 0.41)
+    f.plate(0x392e25, u, y + 0.28, 0.108, w / panes - 0.125, 0.292)
+  }
+  f.plate(brass, t, y + 0.536, 0.121, w, 0.044)
+  f.plate(edge, t, y + 1.35, 0.114, w, 0.053)
+  f.plate(brass, t, transom + 0.05, 0.128, w, 0.027)
+}
+// The main entrance and clipped corner have glazed double doors with
+// independent reveals and raised pulls. Their leaves are fixed scenery.
+function entrance(f: Face, t: number, y: number, near: boolean) {
+  const bronze = 0x59402d,
+    brass = 0xc49a60
+  f.plate(0x242b2b, t, y + 1.29, 0.131, 2.1, 2.59)
+  for (const s of [-1, 1]) {
+    const u = t + s * 0.491
+    f.plate(bronze, u, y + 1.28, 0.145, 0.964, 2.51)
+    f.plate(0x2c3937, u, y + 1.514, 0.156, 0.77, 1.75)
+    if (!near) continue
+    f.plate(0x30251d, u, y + 0.356, 0.16, 0.784, 0.421)
+    f.plate(0x705038, u, y + 0.356, 0.17, 0.69, 0.319)
+    f.plate(brass, u, y + 0.146, 0.182, 0.909, 0.16)
+    f.plate(brass, u, y + 1.55, 0.184, 0.765, 0.038)
+    f.plate(brass, u, y + 1.514, 0.185, 0.03, 1.75)
+    f.box(brass, t + s * 0.113, y + 1.17, 0.246, 0.039, 0.535, 0.044)
+    f.box(bronze, t + s * 1.034, y + 1.315, 0.157, 0.114, 2.666, 0.129)
+  }
+  f.plate(0x9e8157, t, y + 2.563, 0.196, 2.18, 0.079)
+}
+
 function arch(
   f: Face,
   t: number,
@@ -57,7 +110,8 @@ function arch(
     h = spring - bottom
   const top = 0.055,
     edge = near ? 0.198 : 0.109
-  pane(f, t, mid, w, h, top, w > 3.8 ? 2 : 1)
+  if (bottom < 24) storefront(f, t, bottom, spring, w, near)
+  else pane(f, t, mid, w, h, top, w > 3.8 ? 2 : 1)
   const pt = (i: number, out: number, z: number) =>
     f.at(
       t + (r + out) * Math.cos((Math.PI * i) / n),
@@ -311,6 +365,7 @@ function historicFace(f: Face, side: 'east' | 'south' | 'west', near: boolean, g
   }
   // Deep central arch and the pair of smaller lights over the balcony.
   arch(f, center, lower - 0.32, 22.797, 4.657, 1.56, near, 0.341)
+  entrance(f, center, groundAt(f, center, ground) + 0.08, near)
   arch(f, center, 25.443, 28.462, 3.883, 1.492, near, 0.295)
   arch(f, center, 31.194, 36.917, 4.312, 2.41, near, 0.332)
   for (const dir of [-1, 1]) {
@@ -329,6 +384,7 @@ function chamfer(f: Face, near: boolean, ground: Ground) {
   const t = f.m
   gable(f, t, f.length, 42.13, 2.27, near)
   arch(f, t, groundAt(f, t, ground) - 0.146, 22.344, 2.447, 1.36, near, 0.34)
+  entrance(f, t, groundAt(f, t, ground) + 0.08, near)
   for (const [bottom, spring, w] of [
     [25.14, 28.246, 2.131],
     [30.287, 33.013, 2.072],
@@ -350,6 +406,7 @@ function tower(f: Face, north: boolean, near: boolean, ground: Ground) {
     for (let i = 0; i < 3; i++) {
       const t = pitch * (i + 0.5)
       arch(f, t, groundAt(f, t, ground) - 0.235, 26.061, pitch - 0.821, 2.452, near, 0.326)
+      if (i === 1) entrance(f, t, groundAt(f, t, ground) + 0.08, near)
       f.plate(i === 1 ? 0x73432f : 0x955d39, t, 46.692, 0.032, 2.306, 33.24)
       for (const s of [-1, 1]) {
         f.plate(i === 1 ? brick : stone, t + s * 1.067, 46.7, 0.127, 0.194, 33.17)
