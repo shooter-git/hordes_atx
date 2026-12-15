@@ -1,4 +1,4 @@
-import { avenue } from './avenuePlan'
+import { avenue, eighthTree } from './avenuePlan'
 import { inLane } from './clearance'
 import type { Batch, V } from './mesh'
 import type { Road, Point, World } from './world'
@@ -46,6 +46,9 @@ export function northStreets(w: World, source: World) {
   if (w.trees && source.trees) {
     const trees = w.trees.filter((p) => !inLane(changed, ...p))
     const kept = new Set(trees)
+    // Restore three rejected stations. Apply offsets before sign, lamp and
+    // furniture clearance so they all see the same tree positions.
+    for (const p of source.trees) if (!kept.has(p) && eighthTree(p)) trees.push(p)
     for (const p of source.trees) {
       if (kept.has(p) || p[0] < -190 || p[0] > -100 || p[1] < 215 || p[1] > 420) continue
       const u = p[0] * Math.cos(0.306) + p[1] * Math.sin(0.306)
@@ -57,7 +60,7 @@ export function northStreets(w: World, source: World) {
       )
         trees.push(p)
     }
-    result.trees = trees
+    result.trees = trees.map((p) => eighthTree(p) ?? p)
   }
   // Only trim walks against the changed sections. Shorten perpendicular
   // curb returns up to the first point that clears both road edges.

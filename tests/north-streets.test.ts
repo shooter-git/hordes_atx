@@ -10,8 +10,8 @@ import { profileStreets } from '../src/streetProfiles'
 import { crossPaint, crossStreet, direction, surveyNode } from '../src/northStreets'
 import { registerPedestrians, approaches } from '../src/junction'
 import { avenueGrade } from '../src/avenueGrade'
-import { avenue } from '../src/avenuePlan'
-import { avenueFrame, avenuePaint } from '../src/congressStreet'
+import { avenue, eighthTree } from '../src/avenuePlan'
+import { avenueFrame, avenuePaint, treeGrate } from '../src/congressStreet'
 import { brazosColumns } from '../src/brazosPlan'
 import { Batch } from '../src/mesh'
 import { signsFor, roadside } from '../src/streetSigns'
@@ -55,11 +55,11 @@ test('Local grade correction follows the survey and fades out at the perimeter',
   ]) {
     assert.ok(Math.abs(city.ground(x, z) - y) < 0.03)
   }
-  for (let x = -316; x <= 44; x += 4) {
-    for (const z of [156, 488]) assert.equal(avenueGrade(x, z, 10), 10)
+  for (let x = -396; x <= 44; x += 4) {
+    for (const z of [156, 720]) assert.equal(avenueGrade(x, z, 10), 10)
   }
-  for (let z = 156; z <= 488; z += 4) {
-    for (const x of [-316, 44]) assert.equal(avenueGrade(x, z, 10), 10)
+  for (let z = 156; z <= 720; z += 4) {
+    for (const x of [-396, 44]) assert.equal(avenueGrade(x, z, 10), 10)
   }
   const rise = city.ground(...w.roads[108].p[1]) - city.ground(...w.roads[108].p[0])
   assert.ok(rise > 8 && rise < 8.5)
@@ -263,4 +263,21 @@ test('Service paving covers the four alleys and the passage at 816 without cross
   }
   mesh.geometry.dispose()
   mesh.material.dispose()
+})
+
+test('Four west-side tree wells at 800 Congress clear lamp and sign poles and stay outside the bike lane', () => {
+  const frame = avenueFrame(w.roads[472])
+  const positions = src.trees!.map(eighthTree).filter((p) => p !== undefined)
+  assert.equal(positions.length, 4)
+  const signs = signsFor(w, city, occupied)
+  for (const [x, z] of positions) {
+    assert.equal(w.trees!.filter(([X, Z]) => x === X && z === Z).length, 1)
+    assert.ok(Math.abs(frame.local(x, z)[1] + 11.97) < 0.012)
+    const g = new Batch()
+    treeGrate(g, x, z, city.ground, w)
+    assert.ok(g.pos.length)
+    for (let j = 0; j < g.pos.length; j += 3)
+      assert.ok(!inLane(w, g.pos[j], g.pos[j + 2]) && !city.blocked(g.pos[j], g.pos[j + 2], 0.02))
+    for (const [u, v] of [...occupied, ...signs]) assert.ok(Math.hypot(x - u, z - v) > 1.2)
+  }
 })
