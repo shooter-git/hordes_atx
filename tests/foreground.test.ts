@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { Mesh, Box3, Vector3 } from 'three'
 import { glove } from '../src/gloves'
 import { Hands, pickup } from '../src/gear'
-import { weapons, type Player } from '../src/sim'
+import { weapons, type Player, type Sfx } from '../src/sim'
 
 test('stitched glove meshes have complete attributes and mirrored reach', () => {
   const hands = [glove(-1), glove(1)]
@@ -78,4 +78,16 @@ test('all 26 finishes match the offline occlusion bake and keep their own patter
   }
   assert.equal(offsets.size, 26)
   assert.deepEqual(keys.sort(), Object.keys(bake).sort())
+})
+
+test('a slide recoils but an exposed hammer stays on its gun', () => {
+  const hands = new Hands()
+  const travel = (name: string) => {
+    const p = { id: 'p', gear: [{ name }], slot: 0, hp: 100, speed: 0, yaw: 0, reload: 0 } as Player
+    for (let i = 0; i < 30; i++) hands.update(p, 1 / 60, [])
+    hands.update(p, 1 / 60, [{ type: 'shot', id: 'p', name, x: 0, y: 0, z: 0 } as Sfx])
+    return hands.getObjectByName('motion')!.position.z
+  }
+  assert.ok(travel('Pistol') > 0.01)
+  for (const name of ['Revolver', 'Flare gun', 'Lever-action', 'Double-barrel']) assert.equal(travel(name), 0, name)
 })
