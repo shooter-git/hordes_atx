@@ -15,8 +15,8 @@ const black = 0x222527,
   cream = 0xded4be,
   chalk = 0xe4e1d8,
   buff = 0xc9b79e,
-  pink = 0xbe9a87,
-  red = 0x934936,
+  pink = 0xb89987,
+  red = 0x874b3e,
   sand = 0xbb9a72,
   putty = 0x938879,
   glass = 0x354149,
@@ -95,7 +95,9 @@ function arch(
   d: number,
   depth: number
 ) {
-  const n = near ? 14 : 8
+  const n = near ? 14 : 8,
+    rough = rise === 1.25,
+    trim = rough ? 0.303 : 0.142
   const ring = (i: number, dr: number, h: number) => {
     const a = Math.PI * (1 - i / n)
     return f.at(t + (r + dr) * Math.cos(a), y + (rise + dr) * Math.sin(a), h)
@@ -106,19 +108,28 @@ function arch(
       b = ring(i + 1, 0, d)
     f.g.quad(a, b, head(i + 1), head(i), c)
     f.g.quad(ring(i, 0, depth), ring(i + 1, 0, depth), b, a, putty)
+    const stone = rough ? [0xbeb9ad, 0xc9c2b4, 0xaca796, 0xb7b3a8][i % 4] : edge
     f.g.quad(
       ring(i, 0, d + 0.044),
       ring(i + 1, 0, d + 0.044),
-      ring(i + 1, 0.142, d + 0.044),
-      ring(i, 0.142, d + 0.044),
-      edge
+      ring(i + 1, trim, d + 0.044),
+      ring(i, trim, d + 0.044),
+      stone
     )
+    if (rough && near)
+      f.g.quad(
+        ring(i, trim, d + 0.045),
+        ring(i + 1, trim, d + 0.045),
+        ring(i + 1, trim + 0.055, d + 0.045),
+        ring(i, trim + 0.055, d + 0.045),
+        cream
+      )
     if (near && i > 0)
       f.g.quad(
-        ring(i, 0, d + 0.047),
-        ring(i + 0.046, 0, d + 0.047),
-        ring(i + 0.046, 0.142, d + 0.047),
-        ring(i, 0.142, d + 0.047),
+        ring(i, 0, d + 0.055),
+        ring(i + 0.046, 0, d + 0.055),
+        ring(i + 0.046, trim, d + 0.055),
+        ring(i, trim, d + 0.055),
         putty
       )
   }
@@ -155,7 +166,7 @@ function shop(
       bar = head - (id === 412 ? 1.461 : id === 410 ? 0.179 : 0.693)
     if (interior) {
       f.plate(chalk, t, (bottom + bar) / 2, d, w, bar - bottom)
-      display(f.g, id === 416 ? 4 : id === 412 ? 2 : 0, w, id + 3 * j)
+      display(f.g, id === 416 ? 3 : id === 412 ? (j < 3 ? 5 : 1) : 2, w, id + 3 * j)
       continue
     }
     f.plate(black, t, (y + head) / 2, d - 0.072, w + 0.038, head - y + 0.025)
@@ -169,7 +180,12 @@ function shop(
       post(f, frame, x, y - 1, cap, l, 0.101, -0.83)
       if (near && id !== 412) {
         f.box(frame, x, head - 0.064, 0.088, l + 0.164, 0.184, 0.316)
-        for (let k = 0; k < 6; k++) f.plate(putty, x, y + 0.42 + k * 0.47, 0.108, l, 0.022)
+        for (let k = 0; k < 6; k++) {
+          const z = y + 0.398 + k * 0.432
+          if (id === 410)
+            f.plate(k % 2 === 0 ? 0xaaa391 : 0xbbb4a1, x, z - 0.214, 0.119, l - 0.031, 0.397)
+          f.plate(putty, x, z, id === 410 ? 0.133 : 0.124, l, 0.026)
+        }
       }
     }
     if (j === 0) jamb(cuts[j] * f.length + pier / 4, pier / 2)
@@ -202,6 +218,8 @@ function shops(q: Plates, g: Batch, ground: Grade, near: boolean, interior: bool
 
 export function fourthWestDisplays(b: Building, g: Batch, ground: Grade) {
   if (b.id === fourthRow) shops(fourthWestPlates(b), g, ground, true, true)
+  if (b.id === colorado405 || b.id === colorado415)
+    lobbies(g, b.p, ground, true, b.id === colorado405, true)
 }
 
 function gasCompany(g: Batch, q: Plates, near: boolean, ground: Grade) {
@@ -219,14 +237,14 @@ function gasCompany(g: Batch, q: Plates, near: boolean, ground: Grade) {
       const span = (f.length - opening) / doors,
         t = opening + (i + 0.5) * span
       f.plate(0xd5cbb6, t, 19.338, -0.41, span, 3.251)
+      // Use one row of the filtered masonry pattern for the board joints.
+      // A separate narrow strip per joint breaks into dots at road distance.
+      const u = 3000 + 32 * i,
+        U = u + Math.ceil(span / 0.178)
+      g.uv.splice(-8, 8, u, 0.21, U, 0.21, U, 0.79, u, 0.79)
       f.plate(slate, t, 17.25, -0.407, span, 0.932)
       post(f, cream, t - span / 2 + 0.088, base, 21.2, 0.186, 0.02, -0.67)
-      if (near) {
-        const boards = Math.ceil(span / 0.178)
-        for (let a = 0; a < boards; a++)
-          f.plate(0xb1a994, t + span * ((a + 0.5) / boards - 0.5), 19.338, -0.401, 0.012, 3.236)
-        f.plate(putty, t, 20.91, -0.39, span, 0.088)
-      }
+      if (near) f.plate(putty, t, 20.91, -0.39, span, 0.088)
     }
     post(f, cream, f.length - 0.089, base, 21.2, 0.185, 0.021, -0.67)
     if (east) {
@@ -335,12 +353,13 @@ function robertson(f: Face, near: boolean) {
           0,
           -sign * Math.atan2(h, l)
         )
-        f.box(cream, t + sign * 0.13, 32.037, 0.109, 0.131, 0.531, 0.215, 0, sign * 0.602)
+        f.box(pink, t + sign * 0.083, 32.042, 0.109, 0.147, 0.329, 0.212, 0, sign * 0.754)
       }
     }
     if (near) {
       f.box(cream, t, 33.403, 0.219, 0.331, 0.299, 0.398)
-      f.plate(pink, t, 31.732, 0.098, 0.889, 0.209)
+      f.plate(pink, t, 31.79, 0.098, 0.433, 0.129)
+      f.plate(0x6b4134, t, 31.913, 0.226, 0.118, 0.129)
       for (let k = 0; k < 9; k++) f.plate(cream, t + (w * (k - 4)) / 9, 26.515, 0.146, 0.169, 0.126)
     }
   }
@@ -539,6 +558,19 @@ function historic(q: Plates, g: Batch, ground: Grade, near: boolean) {
 
 // Tall street glazing behind the columns. The return walls give the
 // garage and the lobby doors real depth without adding a playable entry.
+function lobbies(g: Batch, p: Point[], ground: Grade, near: boolean, office: boolean, interior = false) {
+  if (office) {
+    const west = side(g, p, 0),
+      south = side(g, p, 1)
+    lobby(west, ground, near, 0, 19.41, 22.912, 2, interior)
+    lobby(west, ground, near, 27.71, west.length, 22.912, -1, interior)
+    lobby(south, ground, near, 0, south.length, 22.912, 2, interior)
+  } else
+    for (const j of [1, 2]) {
+      const f = side(g, p, j)
+      lobby(f, ground, near, 0, f.length, 25.584, j === 1 ? 4 : 2, interior)
+    }
+}
 function lobby(
   f: Face,
   ground: Grade,
@@ -546,7 +578,8 @@ function lobby(
   left: number,
   right: number,
   head: number,
-  door: number
+  door: number,
+  interior: boolean
 ) {
   const len = right - left,
     n = Math.ceil(len / 5.72),
@@ -566,9 +599,16 @@ function lobby(
       y = atGrade(f, x, ground)
     const entrance = k === door,
       d = entrance ? -1.11 : -0.321
-    f.box(putty, x, y - 0.558, d / 2, w, 1.11, 0.104 - d)
+    if (interior) {
+      const seed = 30 + Math.round(head) * 5 + door + 7 * k
+      f.plate(0x8f9695, x, y + 1.6425, d + 0.016, w - 0.08, 3.245)
+      display(f.g, entrance || k % 3 === 1 ? 3 : 1, w - 0.08, seed)
+      continue
+    }
+    f.box(putty, x, y - 0.558, d / 2, w, 1.154, 0.104 - d)
     f.plate(iron, x, (y + head) / 2, d - 0.075, w, head - y + 0.015)
-    pane(f, entrance ? 0x595448 : glass, x, y + 0.05, head, d, w - 0.08, 4, 0, 57 + k * 4)
+    pane(f, entrance ? 0x504539 : 0x263a43, x, y + 0.02, y + 3.265, d - 0.046, w - 0.08, 4, 0, 57 + k * 4)
+    pane(f, 0x304952, x, y + 3.265, head, d, w - 0.08, 4, 0, 103 + k * 4)
     const pier = (x: number) => post(f, steel, x, y - 1.18, head, 0.143, 0.056, -1.198)
     pier(x - w / 2)
     if (k === n - 1) pier(right)
@@ -576,11 +616,16 @@ function lobby(
     for (let j = 1; j < 4; j++)
       f.plate(iron, x + w * (j / 4 - 0.5), (y + head) / 2, d + 0.056, 0.071, head - y)
     f.plate(steel, x, y + 0.201, d + 0.076, w, 0.17)
-    if (entrance)
+    if (entrance) {
+      f.box(slate, x, y + 3.191, -0.431, w, 0.231, 1.53)
+      f.plate(ash, x, y + 3.208, 0.344, w, 0.133)
       for (const sign of [-1, 1]) {
-        f.box(steel, x + sign * 0.152, y + 1.255, d + 0.127, 0.049, 1.024, 0.069)
-        f.box(iron, x + (sign * w) / 4, y + 1.583, d + 0.017, 0.117, 3.098, 0.226)
+        f.box(ash, x + sign * 0.152, y + 1.287, d + 0.139, 0.058, 1.174, 0.069)
+        f.box(steel, x + (sign * w) / 4, y + 1.583, d + 0.017, 0.117, 3.098, 0.226)
+        post(f, ash, x + sign * (w / 2 - 0.143), y - 0.391, y + 3.206, 0.239, 0.173, -1.189)
+        f.plate(cream, x + sign * w * 0.351, y + 1.38, d + 0.12, 0.423, 0.159)
       }
+    }
     f.box(ash, x, head - 0.062, -0.473, w, 0.145, 1.336)
   }
 }
@@ -626,14 +671,22 @@ function screen405(f: Face, near: boolean, j: number) {
   const west = j === 0,
     south = j === 1,
     east = j === 2
-  const n = west ? 6 : south ? 8 : east ? 5 : 10
+  // The glazed strip sits left of centre on Colorado and the north
+  // end has an almost solid run of terracotta. Fourth has tighter bays.
+  const stations = west
+    ? [0, 0.148, 0.221, 0.434, 0.506, 0.687, 1]
+    : south
+      ? [0, 0.105, 0.221, 0.39, 0.506, 0.63, 0.747, 0.887, 1]
+      : Array.from({ length: east ? 6 : 11 }, (_, i) => i / (east ? 5 : 10))
+  const n = stations.length - 1,
+    x = stations.map((a) => 0.29 + (f.length - 0.58) * a)
   const y = 22.89,
     h = 62.38 - y,
     pitch = h / 12
-  f.plate(0x482f25, f.m, y + h / 2, -0.231, f.length, h)
+  f.plate(0x613729, f.m, y + h / 2, -0.231, f.length, h)
   const glassBay = west ? 2 : south ? 2 : -1
-  const bay = (f.length - 0.58) / n
-  if (glassBay >= 0) pane(f, 0x38444a, bay * (glassBay + 0.5) + 0.29, y, 62.38, -0.047, bay, 4, 1, 71, 12)
+  if (glassBay >= 0) pane(f, 0x38444a, (x[2] + x[3]) / 2, y, 62.38, -0.047, x[3] - x[2], 4, 1, 71, 12)
+  if (west) f.plate(0xa34f30, x[1] / 2, y + h / 2, 0.02, x[1], h)
   const bar = (t: number, end: boolean) => {
     const w = end ? 0.638 : n === 10 ? 0.569 : 1.153
     post(f, rust, t, y, 62.38, w, 0.118, -0.249)
@@ -642,23 +695,18 @@ function screen405(f: Face, near: boolean, j: number) {
       f.plate(0xdc8760, t - w * 0.445, y + h / 2, 0.125, 0.045, h)
     }
   }
-  for (let i = 0; i <= n; i++) bar(0.29 + i * bay, i === 0 || i === n)
+  for (let i = 0; i <= n; i++) bar(x[i], i === 0 || i === n)
   for (let k = 0; k < 12; k++) {
     const z = y + (k + 0.5) * pitch
     f.plate(0x863c27, f.m, z - 0.994, 0.016, f.length, 0.72)
     f.plate(0xcf7950, f.m, z - 1.439, 0.06, f.length, 0.341)
     if (!near) continue
     for (const sign of [-1, 1]) {
-      const t =
-        glassBay < 0
-          ? f.m
-          : sign < 0
-            ? 0.29 + bay * glassBay * 0.5
-            : f.length - 0.29 - bay * (n - glassBay - 1) * 0.5
+      const t = glassBay < 0 ? f.m : sign < 0 ? x[2] / 2 : (f.length + x[3]) / 2
       if (glassBay < 0 && sign > 0) continue
-      const span = glassBay < 0 ? f.length : bay * (sign < 0 ? glassBay : n - glassBay - 1)
-      for (let k = 0; k < 7; k++)
-        f.plate(k % 2 === 0 ? 0xc26d47 : 0xb75d3a, t, z - 0.65 + k * 0.335, 0.073, span, 0.168)
+      const span = glassBay < 0 ? f.length : sign < 0 ? x[2] : f.length - x[3]
+      for (let k = 0; k < 5; k++)
+        f.plate(k % 2 === 0 ? 0xac5e3f : 0x9a4f32, t, z - 0.554 + k * 0.477, 0.073, span, 0.214)
     }
   }
   if (!near) {
@@ -666,17 +714,17 @@ function screen405(f: Face, near: boolean, j: number) {
       const z = y + ((i + 0.5) * h) / 36
       if (glassBay < 0) f.plate(rust, f.m, z, 0.06, f.length, 0.342)
       else {
-        f.plate(rust, 0.29 + (glassBay * bay) / 2, z, 0.06, glassBay * bay, 0.342)
-        const w = bay * (n - glassBay - 1)
-        f.plate(rust, f.length - 0.29 - w / 2, z, 0.06, w, 0.342)
+        f.plate(rust, x[2] / 2, z, 0.06, x[2], 0.342)
+        const w = f.length - x[3]
+        f.plate(rust, f.length - w / 2, z, 0.06, w, 0.342)
       }
     }
   } else {
     for (let i = 0; i < n; i++)
       if (i !== glassBay) {
-        const x = 0.29 + (i + 0.5) * bay
-        for (const d of [-0.34, -0.17, 0, 0.17, 0.34])
-          f.plate(0x9f4b31, x + bay * d, y + h / 2, 0.086, 0.082, h)
+        const w = x[i + 1] - x[i]
+        for (const d of [0.16, 0.33, 0.5, 0.67, 0.84])
+          f.plate(0x9f4b31, x[i] + w * d, y + h / 2, 0.086, 0.082, h)
       }
   }
   f.box(0xca7955, f.m, 62.313, 0.036, f.length + 0.18, 0.247, 0.339)
@@ -712,16 +760,15 @@ function office(g: Batch, q: Plates, ground: Grade, near: boolean) {
     high = q[2][0]
   for (const [r, , h] of q) g.cap(r, h, 0xaaa99f)
   g.cap(p, 68.09, 0x976d46)
+  lobbies(g, p, ground, near, true)
   for (let j = 0; j < 4; j++) {
     const f = side(g, p, j),
       lounge = side(g, core, j)
     if (j === 0) {
-      lobby(f, ground, near, 0, 19.41, 22.912, 2)
       drive(f, ground, near, 19.41, 27.71)
-      lobby(f, ground, near, 27.71, f.length, 22.912, -1)
+
       soffit(f, 9.71, 19.37, 22.77, 1.313, near)
     } else if (j === 1) {
-      lobby(f, ground, near, 0, f.length, 22.912, 2)
       soffit(f, 14.02, 28.04, 22.77, 2.342, near)
     } else {
       const low = Math.min(atGrade(f, 0, ground), atGrade(f, f.length, ground)) - 0.898
@@ -773,7 +820,6 @@ function office(g: Batch, q: Plates, ground: Grade, near: boolean) {
 
 function podium415(f: Face, ground: Grade, near: boolean, j: number) {
   if (j === 1 || j === 2) {
-    lobby(f, ground, near, 0, f.length, 25.584, j === 1 ? 4 : 2)
     soffit(f, j === 1 ? 31.45 : 13.51, j === 1 ? 29.52 : 24.21, 24.676, j === 1 ? 1.178 : 1.828, near)
   } else {
     const low = Math.min(atGrade(f, 0, ground), atGrade(f, f.length, ground)) - 1.073
@@ -785,7 +831,7 @@ function podium415(f: Face, ground: Grade, near: boolean, j: number) {
     }
   }
   // Recessed garage slots below the office band.
-  f.plate(0x282c2e, f.m, 43.223, -0.278, f.length, 35.381)
+  f.plate(0x333b40, f.m, 43.223, -0.278, f.length, 35.381)
   for (let i = 0; i < 11; i++) {
     const y = 25.575 + i * 3.21
     f.plate(0x465053, f.m, y + 0.494, -0.135, f.length, 0.982)
@@ -888,6 +934,7 @@ function apartments(g: Batch, q: Plates, ground: Grade, near: boolean) {
     body = q[1][0],
     lounge = q[2][0],
     crown = q[3][0]
+  lobbies(g, p, ground, near, false)
   for (const [r, , h] of q) g.cap(r, h, 0xa7a79e)
   for (let i = 0; i < 4; i++) {
     podium415(side(g, p, i), ground, near, i)

@@ -175,11 +175,11 @@ for (const near of [false, true])
     )
   }
 
-test('display pass excludes boarded fronts and keeps all panes above adjacent grade', () => {
+test('display pass excludes boarded fronts, covers both lobbies and keeps all panes above adjacent grade', () => {
   for (const b of buildings) {
     const g = new Batch()
     fourthWestDisplays(b, g, city.ground)
-    assert.equal(g.idx.length / 6, b.id === fourthRow ? 11 : 0)
+    assert.equal(g.idx.length / 6, b.id === fourthRow ? 11 : b.id === colorado405 ? 15 : 18)
     for (let i = 0; i < g.uv.length; i += 2) assert.ok(g.uv[i] >= -512 && g.uv[i] < -483)
     for (let j = 0; j < g.pos.length; j += 12) {
       const x = (g.pos[j] + g.pos[j + 3]) / 2,

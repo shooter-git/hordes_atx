@@ -12,7 +12,7 @@ Roof levels use clusters in the 2017 [USGS 3097433c1 flight](https://rockyweb.us
 - **410**. The [Register, page 14](https://www.thc.texas.gov/public/upload/preserve/survey/highway/Congress%20Ave%20Historic%20District%20Austin.pdf#page=14) and the same leasing photo document two rusticated arches and five smaller arched windows. The stepped parapet stands above the front roof at 26.84. The middle roof is at 26.26 and the rear at 22.30.
 - **408**. [December 2026 City packet, photos 1–7](https://services.austintexas.gov/edims/document.cfm?id=486157) shows one shop level, dark glazing, a low canopy and a whitewashed wall with a filled arch beside the parking lot. The front is at 22.28 and the back at 20.95. The [City review, page 2](https://services.austintexas.gov/edims/document.cfm?id=486158#page=2) records a demolition approval. As of December 15, 2026, the review found no confirmation of completed demolition at either 408 or 422. These models retain their documented appearances.
 
-Shop displays use the existing interior atlas. Tenant contents, rear walls and exact sash depths remain approximate. The 422 shade and small rooftop volumes have separate bases for sightlines.
+Shop displays and the ground-floor Colorado lobbies use the existing interior atlas. Tenant contents, rear walls and exact sash depths remain approximate. The 422 shade and small rooftop volumes have separate bases for sightlines.
 
 ## Colorado
 
@@ -24,4 +24,4 @@ Both towers postdate the flight. Their absolute tops combine published dimension
 
 ## Verification
 
-Run `node --import tsx tests/fourth-west.test.ts`. The checks cover perimeter continuity, heights, probe rows, both detail levels, eleven recessed shop panes, the open lot and alley, the raised shade, the garage recess and the direction changes in the inclined glass. The near and distant meshes respectively use 7,620 and 2,774 triangles for the historic row, 4,004 and 1,442 for 405, and 7,635 and 1,739 for 415. They share existing city and shop batches.
+Run `node --import tsx tests/fourth-west.test.ts`. The checks cover perimeter continuity, heights, probe rows, both detail levels, eleven recessed shop panes, 33 lobby panes, the open lot and alley, the raised shade, the garage recess and the direction changes in the inclined glass. The near and distant meshes respectively use 7,242 and 2,774 triangles for the historic row, 3,808 and 1,444 for 405, and 7,731 and 1,739 for 415. They share existing city and shop batches.
