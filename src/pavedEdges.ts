@@ -185,7 +185,7 @@ export function brazosCorner(g: import('./mesh').Batch, ground: (x: number, z: n
   const center: Point = [91.404, 774.843]
   function add(u: number, v: number, y: number, tint: number) {
     const [x, z] = avenue(u, v)
-    g.vertex(x, ground(x, z) + y, z, tint, u, v)
+    g.vertex(x, ground(x, z) + y, z, tint, u - center[0], v - center[1])
   }
   const pivot = g.pos.length / 3
   add(...center, 0.137, 0xb8b2a5)

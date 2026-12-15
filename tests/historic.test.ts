@@ -132,6 +132,8 @@ test('The low East Seventh canopy leaves a continuous through walk and overhead 
 test('The Sixth and Brazos crosswalks meet at a continuous raised corner', () => {
   const g = new Batch()
   brazosCorner(g, city.ground)
+  // Concrete uses the first 20 metres of the shared sidewalk texture coordinates.
+  assert.ok(g.uv.every((d) => Math.abs(d) < 2))
   const endpoints = [
     [91.393, 776.241],
     [92.402, 774.85],
