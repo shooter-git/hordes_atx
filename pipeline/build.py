@@ -1,6 +1,7 @@
 """Bake deterministic, metre-space gameplay data (from the project root)."""
 
 from pathlib import Path
+from brazos_pair import additions
 import json
 import shapely as sh
 from shapely.ops import substring
@@ -368,6 +369,7 @@ if __name__ == "__main__":
     for f in (creeks, trees, parks, buildings, sidewalks):
         city[f.__name__] = list(f())
         print(f.__name__, len(city[f.__name__]), flush=True)
+    city["buildings"].extend(additions(cache, city["buildings"]))
     (out / "world.json").write_text(
         json.dumps(city, separators=(",", ":"), allow_nan=False) + "\n"
     )

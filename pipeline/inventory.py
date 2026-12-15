@@ -11,7 +11,7 @@ digest = hashlib.sha256(data).hexdigest()
 # The plan check covers the building records and play boundary. Later
 # terrain-only improvements do not change the verified plan coordinates.
 plan = json.dumps([city["buildings"], city["boundary"]], separators=(",", ":"))
-checked = hashlib.sha256(plan.encode()).hexdigest() == "96393e438ec9104dd9b2b3d28872631e6f632b65e3cdf6578da7207b59c13bde"
+checked = hashlib.sha256(plan.encode()).hexdigest() == "653217cfd08512897610f578846e23d3a0a8ba13db223f5ff24007f97ecf4f67"
 doc = root / "ACCURACY.md"
 separator = "<!-- building index -->"
 prefix, _, remaining = doc.read_text().partition(separator)
@@ -113,7 +113,30 @@ fallback = {
 # The height column retains the source perimeter record. The rendered
 # roof sections, independent spire and construction exception are documented
 # in docs/setbacks.md. Floor counts describe the principal shaft.
+sides = {
+    "527469": ("201 Lavaca", "masonry balconies", "warm tan", "courtyard apartments", "pool and towers", 7),
+    "528250": ("West Second enclosure", "estimated metal", "grey", "small enclosure", "low cover", 1),
+    "624210": ("200 West César Chávez", "stone and window bands", "pale grey and navy", "projecting street bays", "mechanical screens", 6),
+    "550157": ("201 West Fifth", "glass over garage", "blue with dark bands", "angular east corner", "stepped plant", 18),
+    "570947": ("415 Lavaca worksite", "fencing", "charcoal", "cleared site", "no roof", 0),
+    "733321": ("Fourth Street north", "masonry", "warm brick", "split warehouse row", "courtyard and raised roofs", 2),
+    "612472": ("Fourth Street south", "brick", "mixed reddish brown", "multiple storefronts", "stepped roofs", 2),
+    "528939": ("301 Lavaca", "masonry and glazing", "dark red", "split restaurant row", "covered dining terrace", 2),
+    "463431": ("300 Colorado", "curtain wall", "deep blue", "garage podium with terrace", "stepped crown", 32),
+    "530183": ("Brazos Lofts", "brick and sash", "red with pale lintels", "five warehouse bays", "staggered parapets", 3),
+    "699336": ("204–216 East Fourth", "masonry", "mixed brick", "hall and shop row", "raised venue shade", 3),
+    "623539": ("201 East Fourth", "estimated stucco", "warm cream", "courtyard ranges", "three pitched ridges", 3),
+    "675735": ("Rear carport", "metal", "light grey", "open on posts", "long canopy", 1),
+    "593096": ("301 Brazos", "stone and glass", "sand and blue-grey", "garage and apartment tower", "pool and roof screen", 16),
+    "osm-55932516": ("215 Brazos", "glass and balconies", "blue-grey", "residential tower", "screened plant", 45),
+    "osm-231125471": ("211 East Third", "masonry and glazing", "brown and blue", "L-shaped hotel", "stepped podium and roof", 18),
+    "osm-1032979883": ("201 Brazos B", "masonry", "brick", "public house", "terrace", 2),
+    "718665": ("Second Street hotel and café", "masonry and iron gallery", "pale", "hotel and courtyard", "pool and plant", 16),
+    "652515": ("East Second garage", "concrete", "grey", "garage with side drives", "open parking", 10),
+    "612572": ("206 East César Chávez", "concrete", "grey", "garage and street bays", "parking deck", 9),
+}
 blocks = {
+    **sides,
     "465443": ("Texas Governor’s Mansion", "painted masonry", "warm white", "Greek Revival portico and wings", "hipped with chimneys", 2),
     "466471": ("Carriage house", "estimated brick", "warm brick", "two levels", "sloped caps", 2),
     "464701": ("Garden gazebo", "painted trim", "white", "octagonal pavilion", "pitched", 1),
@@ -303,6 +326,20 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
                 status = "former ring / estimated site"
             if i in ("622486", "653992", "527480", "462758", "507616", "504193", "549930", "677863", "715379", "655110", "548286", "624367", "570352", "610792", "593735", "503010", "505100", "569132", "699591", "528638", "548940", "594752", "633923", "733229", "655370", "508060", "588848", "613259", "697547", "465443", "466471", "591121", "700443", "466764", "569077", "610756", "699919", "190232", "504145", "505907", "715185", "698845", "622577", "720433", "526399", "613025", "593895", "626468", "505265", "548575", "734453", "593966"):
                 status = "matched / 2017 roof fit"
+            if i in sides and checked:
+                status = "matched / 2017 roof comparison"
+                if i == "570947":
+                    origin, status = "MAX (former building)", "former ring / construction"
+                if i == "528250":
+                    status = "matched / small core"
+                if i == "osm-55932516":
+                    status = "matched / post-flight tower"
+                if i == "463431":
+                    status = "matched / published target"
+                if i == "osm-1032979883":
+                    origin, status = "estimate", "source overlap / estimated height"
+                if i == "osm-231125471":
+                    origin = "estimate"
             if i == "589044":
                 status = "post-flight pavilion / estimated height"
             if i in ("554736", "osm-328631279"):
@@ -348,12 +385,14 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
                 material,
                 tone,
                 floors,
-                "0 6 4 6" if i == "568150" else "" if i in ("655736", "718615") else "1 9 3 3" if i == "610756" else "7 7 8 6" if i == "699919" else bays,
+                "0 6 4 6" if i == "568150" else "" if i in ("655736", "718615", "570947") else "1 9 3 3" if i == "610756" else "7 7 8 6" if i == "699919" else bays,
                 form,
                 roof,
                 nearest["name"]
                 if sh.LineString(nearest["p"]).distance(geom) < 90
                 else "",
+                "2026 demolition with estimated worksite progress" if i=="570947" else
+                "Survey outline with exterior references and estimated details" if i in sides else
                 "October 2026 construction report" if i == "655736" else
                 "UT construction references and estimated December progress" if i == "718615" else
                 "USGS roof fit and owner photographs" if i in ("699919", "610756") else

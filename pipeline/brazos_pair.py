@@ -38,11 +38,8 @@ def additions(cache, buildings):
         if version != way["version"] or hashlib.sha256(data).hexdigest() != digest:
             raise ValueError(f"Review changed geometry of {ident}")
         poly = sh.Polygon((np.array(pairs) + [97.74, -30.2747]) * [96200, -110980])
-        if key == 1032979883:
-            # Preserve the City's projecting kitchen and adjoining hotel.
-            # Allow for independent centimetre rounding of both outlines.
-            neighbor = sh.Polygon(current["718665"])
-            poly = poly.difference(neighbor.buffer(0.04, join_style="mitre"))
+        # Keep each source outline intact. The display and collision plates
+        # partition the overlap with 718665, as audited in frontages.csv.
         outline = sh.set_precision(poly.simplify(0.02), 0.01)
         ring = sh.get_coordinates(outline.exterior).round(2).tolist()[:-1]
         yield {"id": ident, "p": ring, "h": height}
