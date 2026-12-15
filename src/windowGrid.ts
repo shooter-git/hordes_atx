@@ -40,12 +40,13 @@ export function probeWindows(g: Batch, start: number, row: number) {
   for (let i = start; i < g.uv.length; i += 2) if (g.uv[i] < -5000) g.uv[i + 1] += shift
 }
 
-export function windowPaint(night: { value: number }, horizon: { value: Texture | null }) {
+export function windowPaint(night: { value: number }, horizon: { value: Texture | null }, trailGrain: { value: Texture | null } = {value:null}) {
   const material = paint.clone()
-  material.customProgramCacheKey = () => 'custom-lit-bays-v6'
+  material.customProgramCacheKey = () => 'custom-lit-bays-v7'
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uDarkness = night
     shader.uniforms.uHorizon = horizon
+    shader.uniforms.uTrailGrain = trailGrain
     shader.vertexShader =
       'varying vec2 vSuite; flat varying float vHorizon;\n' +
       shader.vertexShader.replace(
@@ -59,12 +60,21 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
     `
       )
     shader.fragmentShader =
-      'uniform float uDarkness; uniform sampler2D uHorizon; varying vec2 vSuite; flat varying float vHorizon;\n' +
+      'uniform float uDarkness; uniform sampler2D uHorizon,uTrailGrain; varying vec2 vSuite; flat varying float vHorizon;\n' +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
           `
     #include <color_fragment>
+    // Retain the pale aggregate on Butler and reuse high-frequency
+    // luminance from the existing asphalt scan in metre space.
+    if(vSuite.x>28000.){
+      vec2 p=vec2(vSuite.x-32000.,vSuite.y)/4.1;
+      float grit=texture2D(uTrailGrain,p).g;
+      float fine=texture2D(uTrailGrain,mat2(.61,-.79,.79,.61)*p*2.35).g;
+      float coarse=texture2D(uTrailGrain,p*.36).g;
+      diffuseColor.rgb*=clamp(.64+2.5*grit+1.2*fine+.93*coarse,.55,1.42);
+    }
     // Interlocking clay tiles, with the seams filtered out in the distance.
     if(vSuite.x>=16000. && vSuite.x<18000.){
       vec2 t=fract(vSuite);

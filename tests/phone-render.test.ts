@@ -36,6 +36,8 @@ test('phone sun map excludes moving actors and refreshes on motion, streamed sce
   const cache = new StreetShadow()
   cache.configure(light, true)
   const shadow = light.shadow
+  const mobileBias = shadow.bias,
+    mobileRadius = shadow.radius
   const frame = (revision = 1) => {
     const bounds = cache.prepare(light, city, revision)
     assert.equal(!!bounds, shadow.needsUpdate)
@@ -59,5 +61,7 @@ test('phone sun map excludes moving actors and refreshes on motion, streamed sce
   assert.ok(frame(2))
   cache.configure(light, false)
   assert.ok(shadow.autoUpdate)
+  assert.ok(mobileBias < shadow.bias && shadow.bias < 0)
+  assert.ok(mobileRadius < shadow.radius && mobileRadius > 0)
   assert.ok(actor.layers.test(shadow.camera.layers))
 })

@@ -116,7 +116,8 @@ import type { Access, Simulation } from './sim'
 
 export const night = vehicleNight
 const horizon = { value: null as T.Texture | null }
-const cityPaint = windowPaint(night,horizon)
+const trailGrain = {value: null as T.Texture | null}
+const cityPaint = windowPaint(night,horizon,trailGrain)
 const detailPaint = shopPaint(night)
 // Cheap distant glazing on both streamed blocks and the outer rings of
 // the active city. Preserve world scale across quantized GLB transforms.
@@ -334,6 +335,7 @@ export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false
             if (type === 'diff') {
               t.colorSpace = T.SRGBColorSpace
               m.map = t
+              if(m===asphalt)trailGrain.value=t
             } else {
               m.normalMap = t
               m.normalScale.setScalar(0.65)
@@ -1145,13 +1147,19 @@ export class Downtown extends T.Group {
         ]) {
           const p = cap && (cap.west ? along >= len : along <= 0) ? cap.point(side) : trailEnd && along >= len ? trailEnd(side) : pt(along + join(along, side), fitted ? fitted.offset(along, side) : side, height)
           if (water) batch.vertex(...p, color, along, Math.abs(side) / w)
+          else if (mark && r.foot && r.name === 'Ann and Roy Butler Hike and Bike Trail' && r.bridge === undefined) {
+            batch.vertex(...p,color,22000+p[0],p[2],byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
+          }
           else if (r.foot) batch.vertex(...p, color, along, side, byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
           else if (traffic && batch === paving && left >= -shoulder && right <= shoulder) {
             const fade = Math.max(0, Math.min(1, (along - stripeStart) / 5, (to - along) / 5))
             batch.vertex(...p, color, laneTag + side / lane + (crossing===12 ? .5*fourthPocket(r,along) : offset), fade)
           } else batch.vertex(...p, color, p[0] / 6, p[2] / 6)
         }
-        batch.idx.push(j, j + 1, j + 2, j, j + 2, j + 3)
+        // Keep the geometric normal above the pavement. Double-sided
+        // shading flips the fragment normal but shadow bias uses the vertex.
+        if ((left < right) === (a < b)) batch.idx.push(j, j + 2, j + 1, j, j + 3, j + 2)
+        else batch.idx.push(j, j + 1, j + 2, j, j + 2, j + 3)
       }
       for (let j = 0; j < n; j++) {
         const a = fitted ? fitted.cuts[j] : j * step,

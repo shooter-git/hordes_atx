@@ -131,7 +131,12 @@ export function riverDisplay(world: World): World {
   })
   const sidewalks = world.sidewalks?.flatMap((r) => {
     const [x, z] = r.p[0]
-    if ((x === -537.5 && z === 1534.8) || (x === -426.9 && z === 1274.4)) return []
+    // clearRoads splits the old west bridge walk. Its landward fragment
+    // shadows the 3.5 m trail and competes with its surface in depth.
+    const last = r.p[r.p.length - 1]
+    const prev = r.p[r.p.length - 2]
+    if (last[0] === -464.1 && last[1] === 1269.6 && prev?.[0] === -465.5 && prev[1] === 1274.9) return []
+    if (x === -426.9 && z === 1274.4) return []
     return [r]
   })
   const trees = world.trees?.filter(([x, z]) => riverDeck(x, z) === undefined)

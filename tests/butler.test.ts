@@ -3,6 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Raycaster, Vector3 } from 'three'
 import { avenue } from '../src/avenuePlan'
+import { clearRoads } from '../src/clearance'
+import { riverDisplay } from '../src/riverSurface'
 import { City } from '../src/city'
 import { Batch } from '../src/mesh'
 import { createSim } from '../src/sim'
@@ -104,4 +106,15 @@ test('Saved boats clear the new supports with their riders and a second reload s
     sim.load(sim.save())
     assert.deepEqual(sim.state.vehicles[0], v)
   }
+})
+
+test('Clearance fragments never draw the old 1.5 m walk over the widened Butler landing', () => {
+  const source = clearRoads(w)
+  const found = source.sidewalks!.find((r) => r.p[0][0] === -460.24 && r.p[0][1] === 1285.28)
+  assert.ok(found)
+  const view = riverDisplay(source)
+  assert.ok(!view.sidewalks!.includes(found))
+  assert.ok(view.roads.includes(w.roads[1398]))
+  assert.ok(view.roads.includes(w.roads[1426]))
+  assert.ok(source.sidewalks!.includes(found))
 })

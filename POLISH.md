@@ -4,6 +4,8 @@ This ledger distinguishes measured checks from pending review. A green CI run on
 
 ## The lake approach, 0.2.12
 
+- Removed a 1.5 m sidewalk remnant over the 3.5 m trail and corrected downward pavement normals. Reduced self-shadow bands on mobile. The landing, fork and connecting path cleared 32,225 samples after trimming.
+
 - Closed a 1.7 m gap at the west walk of Congress. Graded the Butler fork and replaced the flat strip beneath the road with the [north bank trail crossing](docs/river-bridges.md#north-bank-trail-bridge-and-overlook). Removed grass covering up to 73 cm of the deck edge. Independent checks found no further terrain intrusion in 64,782 samples at both detail levels. Fourteen directional routes and five jumping routes passed. Verify the hidden curve, approach grades and illuminated railing against additional photographs.
 - Moved a shade post off the north stairs. Added physical edges at the garden seat and mist poles. Old saves now recover outside the sealed pool terrace and two vehicle pockets. Independent checks cover 54 placement cases.
 - Corrected five crossing centers, added the bridge approach crossing, closed a thin gap under the angled landing and moved both cycle transitions clear of the curb. The largest East César Chávez grade error fell from 0.361 m to 0.071 m.
