@@ -242,13 +242,18 @@ function deck(o: Pass, q: Plates) {
   if (o.displayOnly) return
   const { g, near } = o
   const ramp = (x: number, v: number, north: boolean, d = 0) => at(x, v, deckY(x, north) + d)
+  // Both slopes share a single measured break line. Interpolating
+  // separately from two skewed outer corners left an open hairline.
+  const [left, low] = inAvenue(...q[0][0][1])
+  const [right, high] = inAvenue(...q[0][0][2])
+  const joint = (u: number) => low + (u-left)*(high-low)/(right-left)
   for (const north of [true, false]) {
     const p = q[north ? 0 : 1][0]
     const [U, V] = inAvenue(...p[0]),
       [E, Z] = inAvenue(...p[2])
     const [, SW] = inAvenue(...p[1]),
       [, NE] = inAvenue(...p[3])
-    const v = (u: number, s: boolean) => (s ? SW : V) + ((u - U) / (E - U)) * (s ? Z - SW : NE - V)
+    const v = (u: number, s: boolean) => s === north ? joint(u) : (s ? SW : V) + ((u - U) / (E - U)) * (s ? Z - SW : NE - V)
     const west = face(g, p, 0),
       east = face(g, p, 2),
       front = face(g, p, north ? 3 : 1)

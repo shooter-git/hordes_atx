@@ -28,7 +28,7 @@ test('Capitol Tower, cathedral and state office block records and roof plates', 
   brazosTenthDisplays(other, g, ground)
   assert.equal(g.idx.length, 0)
   const plates = buildings.flatMap(brazosTenthPlates)
-  assert.equal(plates.length, 32)
+  assert.equal(plates.length, 34)
   for (const [p, base, h] of plates) {
     let area = 0
     for (let i = 0; i < p.length; i++) {

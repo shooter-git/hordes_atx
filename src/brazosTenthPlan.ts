@@ -57,6 +57,10 @@ export const cathedral = [
   rectangle(175.69, 373.09, 191.99, 389.18, null, 41.23),
   rectangle(175.69, 389.18, 191.11, 394.09, null, 41.86),
   rectangle(191.99, 373.09, 197.03, 375.83, null, 42.04),
+  // Lower returns beside the bell tower, separate from the high nave.
+  // The north porch only has sparse returns, around 41 m above the datum.
+  rectangle(132.28, 359.77, 137.37, 365.63, null, 40.89),
+  rectangle(130.53, 369.31, 133.8, 373.46, null, 35.34),
 ]
 export const rudder = [
   rectangle(115.71, 255.13, 151.24, 291.21, null, 54.66),
