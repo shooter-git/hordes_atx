@@ -1,3 +1,5 @@
+import {butlerSpan,trailLanding} from './butlerSpan'
+import {isTrailBridge,trailSoil} from './butlerPlan'
 import {gatewayPaving} from './gatewayStreet'
 import {gatewayWalk,gatewayDocks} from './gatewayWalk'
 import {firstEastGround,firstEastTerrain,refineFirstEast} from './firstEastSurface'
@@ -432,9 +434,10 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       if(x>=r||x+10*dx<=l||z>=b||z+10*dz<=top)continue
       coarse=gradePatch(m.geometry,coarse,patch,(x,z,dem)=>{
         const bare=grade(x,z)
-        const Y=firstSoil(x,z,lowerGrade(x,z,bare))
+        const Y=trailSoil(x,z,firstSoil(x,z,lowerGrade(x,z,bare)))
         // Avoid bringing the bank back up through adjacent paving.
-        const w=Math.min(1,Math.max(0,Math.min(x-l,r-x,z-top,b-z)/3))
+        const edge=(x>-421&&x< -399&&z>1350&&z<1430)?Math.min(z-1350,1430-z):0
+        const w=Math.min(1,Math.max(0,edge/3,Math.min(x-l,r-x,z-top,b-z)/3))
         return dem+(Y-Math.max(.094,bare-dem)-dem)*w
       })
       m.userData.fine=m.geometry.index
@@ -1063,6 +1066,7 @@ export class Downtown extends T.Group {
     return g
   }
   road(r: Road, paving: Batch, extra: Batch, light: Batch, mark: boolean, water = false) {
+    if(!water&&isTrailBridge(r))return butlerSpan(extra, light)
     const w = r.w * 0.5
     const customPaint = mark && paintSixth(r, extra, this.ground)
     const connection = !water && r.bridge === undefined ? butlerJoin(r) : undefined
@@ -1071,12 +1075,13 @@ export class Downtown extends T.Group {
         [X, Z] = r.p[i],
         len = Math.hypot(X - x, Z - z)
       if (len < 0.05) continue
+      const cap = !water ? trailLanding(r,i) : undefined
       const u = (X - x) / len,
         v = (Z - z) / len,
-        bank = r.foot && r.bridge===undefined && (byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
+        bank = r.foot && r.bridge===undefined && (connection || (x>=-563&&x<=-490&&z>=1277&&z<1330) || byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
         landing = !water && r.foot && r.bridge === undefined && crossesLanding(x,z,u,v,len),
         fitted = fittedRoad(r),
-        n = fitted ? fitted.cuts.length - 1 : Math.ceil(len / (landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
+        n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
         step = len / n,
         angle = Math.atan2(u, v)
       const pt = (a: number, b: number, offset = 0): V => {
@@ -1138,7 +1143,7 @@ export class Downtown extends T.Group {
           [b, right],
           [b, left],
         ]) {
-          const p = trailEnd && along >= len ? trailEnd(side) : pt(along + join(along, side), fitted ? fitted.offset(along, side) : side, height)
+          const p = cap && (cap.west ? along >= len : along <= 0) ? cap.point(side) : trailEnd && along >= len ? trailEnd(side) : pt(along + join(along, side), fitted ? fitted.offset(along, side) : side, height)
           if (water) batch.vertex(...p, color, along, Math.abs(side) / w)
           else if (r.foot) batch.vertex(...p, color, along, side, byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
           else if (traffic && batch === paving && left >= -shoulder && right <= shoulder) {
@@ -1164,8 +1169,8 @@ export class Downtown extends T.Group {
         const strips = main ? Math.ceil(w / 4.5) : landing ? Math.ceil(w / 0.4) : 1
         // The fitted walk shares the asphalt's stations. Seat the asphalt
         // just inside its raised face to close the seam at sharp tapers.
-        const lo = fitted && j ? a : a - 0.025
-        const hi = fitted && j < n - 1 ? b : b + 0.025
+        const lo = (fitted || cap) && j ? a : a - 0.025
+        const hi = (fitted || cap) && j < n - 1 ? b : b + 0.025
         if (section) {
           const edge = fitted ? w + 0.035 : w
           for (const [left, right] of [[-edge, -shoulder], [shoulder, edge]])

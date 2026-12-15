@@ -1,3 +1,5 @@
+import {trailBarrier} from './butlerPlan'
+import { butlerGrade } from './butlerGrade'
 import { riverPlans, riverLocal, riverAt, type RiverPlan } from './riverPlan'
 import { riverPiers } from './riverSites'
 
@@ -7,7 +9,7 @@ const [lamar, congress] = riverPlans
 const piers = new Map(riverPlans.map((p) => [p, riverPiers(p)]))
 export function byRiver(x: number, z: number) {
   if (x >= -1690 && x < -1460 && z > 765 && z < 1160) return lamar
-  if (x > -610 && x < -398 && z > 1220 && z < 1670) return congress
+  if (x > -610 && (x < -398 || (x < -365 && z >= 1350 && z < 1420)) && z > 1220 && z < 1670) return congress
 }
 export function riverDeck(x: number, z: number, level?: number) {
   const p = byRiver(x, z)
@@ -27,6 +29,7 @@ export function riverBarrier(x: number, z: number, y: number, r: number) {
   const p = byRiver(x, z)
   if (!p) return false
   const { s, d } = riverLocal(p, x, z)
+  if (p===congress && trailBarrier(x,z,y,r)) return true
   if (s < p.deckStart || s > p.deckEnd) return false
   if (y < (p === lamar ? 5.4 : 8.3)) {
     return piers.get(p)!.some((t) => Math.abs(s - t.s) < t.l / 2 + r && Math.abs(d - t.d) < t.w / 2 + r)
@@ -145,6 +148,7 @@ export function riverGround(x: number, z: number, bare: number) {
   if (!p) return bare
   const { s, d } = riverLocal(p, x, z)
   if (p === lamar) return belowLamar(s, d, bare)
+  bare = butlerGrade(x, z, bare)
   const a = Math.abs(d)
   if (s < -12 || s > 415 || a > 44) return bare
   if (s >= 295 && s < 330) {
@@ -152,14 +156,11 @@ export function riverGround(x: number, z: number, bare: number) {
     const y = 2.08 + 0.005 * d
     return blend(bare, y, clamp((7 - Math.abs(s - 309.48)) / 4) * clamp((29 - a) / 11))
   }
-  // The north trail turns into the first arch from two higher banks.
-  // Feather each end beyond the last elevated trail segment.
-  if (s > 62 && s < 118) {
-    const east = Math.hypot(x + 449.6, z - 1356.2)
-    const west = Math.hypot(x + 494.3, z - 1329.7)
-    const approach = clamp((16 - Math.min(east, west)) / 11)
-    const trail = clamp((8 - Math.abs(s - 99)) / 4) * clamp((26 - a) / 7)
-    bare = blend(bare, 1.95, Math.max(approach, trail))
+  // Keep the shoreline below the elevated trail, matching the landings
+  // before the first arch. Historic returns under the deck are occluded.
+  if (s > 83 && s < 118) {
+    const trail = clamp((8 - Math.abs(s - 99)) / 4) * clamp((21 - a) / 6)
+    bare = blend(bare, Math.min(1.95, bare), trail)
   }
   const h = p.grade(s, d)
   const weight = clamp((18 - a) / 5)

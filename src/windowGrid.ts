@@ -42,7 +42,7 @@ export function probeWindows(g: Batch, start: number, row: number) {
 
 export function windowPaint(night: { value: number }, horizon: { value: Texture | null }) {
   const material = paint.clone()
-  material.customProgramCacheKey = () => 'custom-lit-bays-v5'
+  material.customProgramCacheKey = () => 'custom-lit-bays-v6'
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uDarkness = night
     shader.uniforms.uHorizon = horizon
@@ -97,6 +97,34 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
     // glazing. Use the same 256 bearings as the generic street material.
     // Derivatives must run outside the material and lighting branches.
     vec2 dxPane=max(fwidth(vSuite),vec2(.0001));
+    // Butler Trail concrete, galvanized uprights and under-rail lamps.
+    // Keep the glazing atlas and the rest of the shared batch untouched.
+    if(vSuite.x>19500. && vSuite.x<19600.){
+      vec2 p=vSuite-vec2(19600.,0.);
+      float x=p.x+39.5;
+      float bend=max(0.,-x-2.);
+      float v=29.7-.011*bend*bend-.0033*max(x,0.)*max(x,0.);
+      float edge=abs(p.y-v);
+      float bay=length(p-vec2(-18.,33.56));
+      float side=smoothstep(.24,2.62,edge);
+      float spill=mix(.24+.76*side,.14+.7*smoothstep(.5,4.2,bay),1.-smoothstep(3.9,5.2,bay));
+      float west=smoothstep(-70.35,-66.1,p.x+.78*(p.y-16.5));
+      float east=1.-smoothstep(-18.2,-13.63,p.x+.21*(p.y-28.8));
+      float lampReach=west*max(east,smoothstep(30.5,32.8,p.y));
+      float under=1.-smoothstep(9.2,15.,abs(x));
+      float station=p.x+.014*min(x,0.)*(p.y-30.);
+      float joint=abs(fract(station/2.72)-.5)*2.72;
+      float grain=fract(sin(dot(floor(p*182.),vec2(6.29,52.1)))*441.13)-.5;
+      float close=1.-smoothstep(.005,.037,max(dxPane.x,dxPane.y));
+      float panel=1.+.29*grain*close-.43*(1.-smoothstep(.002,.013+dxPane.x*.6,joint))*close;
+      diffuseColor.rgb*=panel*(1.-.63*under)*(1.-.17*side);
+      totalEmissiveRadiance+=vec3(.54,.235,.034)*panel*spill*lampReach*uDarkness;
+    }
+    if(vSuite.x>19750. && vSuite.x<19850.){
+      float h=vSuite.y;
+      float light=smoothstep(.0,1.25,h)*(1.-smoothstep(1.2,1.31,h));
+      totalEmissiveRadiance+=vec3(.92,.5,.092)*light*uDarkness;
+    }
     if(vHorizon>0.){
       vec3 eyeRay=inverseTransformDirection(-vViewPosition,viewMatrix);
       vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);

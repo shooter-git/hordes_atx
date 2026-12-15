@@ -1,3 +1,4 @@
+import {isTrailBridge,spanPolygon,spanHeight,atTrailBridge} from './butlerPlan'
 import {firstRampGround,firstRampObstacles,firstRampBlocks} from './firstRampPlan'
 import {firstEastWalk} from './firstEastSurface'
 import {isFirstEast} from './firstEastPlan'
@@ -103,7 +104,7 @@ export class City {
      this.shore.get(k)!.push([a,b])
     }
   }
-  for(const road of world.roads as MapRoad[])if(road.bridge!==undefined&&!replacesLattice(road)&&!isFirst(road)&&!riverFor(road)&&!replacedSpan(road))for(let i=1;i<road.p.length;i++){
+  for(const road of world.roads as MapRoad[])if(road.bridge!==undefined&&!replacesLattice(road)&&!isFirst(road)&&!riverFor(road)&&!replacedSpan(road)&&!isTrailBridge(road))for(let i=1;i<road.p.length;i++){
    const [ax,az]=road.p[i-1],[bx,bz]=road.p[i],r=bridgeWidth(road)/2
    const segment={...road,w:r*2,p:[road.p[i-1],road.p[i]]}
    for(let x=Math.min(ax,bx)-r;x<=Math.max(ax,bx)+r+48;x+=48)for(let z=Math.min(az,bz)-r;z<=Math.max(az,bz)+r+48;z+=48){
@@ -194,6 +195,7 @@ export class City {
   if(this.river&&byRiver(x,z)){
    const y=riverDeck(x,z,level)
    if(y!==undefined)return y
+   if(atTrailBridge(x,z)&&within(x,z,spanPolygon,.025))return spanHeight
   }
   if(this.creeks){
    const y=creekDeck(x,z,level)??creekRoad(x,z,level)
