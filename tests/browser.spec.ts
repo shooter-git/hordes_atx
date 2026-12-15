@@ -385,6 +385,10 @@ test('live zoom uses the selected local camera and restores the street view', as
   await page.locator('#play').click()
   await expect(page.locator('#hud')).toBeVisible()
   await page.evaluate(() => {
+    // The camera sequence spans multiple screenshots. A player killed
+    // while a software renderer drains its queue has no first-person view.
+    atx.sim.state.zombies = []
+    atx.sim.state.infiltration = false
     const p = atx.sim.state.players[atx.local]
     p.gear[0].name = 'Rifle'
     p.gear[1].name = 'Scoped rifle'
