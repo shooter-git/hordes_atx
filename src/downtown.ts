@@ -1,3 +1,4 @@
+import { streetWear, laneTag } from './roadSurface'
 import { Scenery } from './scenery'
 import { bikewayBuilding, bikewayExterior } from './bikeway'
 import {crossesLanding,latticePaving,latticeClearance,replacesLattice} from './lattice'
@@ -169,6 +170,18 @@ facade.onBeforeCompile = (s) => {
  vec3 glazing=reflected*(.38+r*.45+glass*.1);
  float facing=abs(dot(viewDir,normalize(wallNormal)));
  glazing*=mix(1.38,.72,facing);
+ // Vary the depth visible through individual panes. A high sky
+ // reflection obscures blinds while shaded rooms pick up the street.
+ float room=1.-smoothstep(.04,.74,sky);
+ float blind=1.-smoothstep(.22,.27,abs(r-.46));
+ float lower=.34+.52*fract(r*36.7);
+ float drape=blind*smoothstep(lower-aa,lower+aa,cell.y);
+ float slat=1.-smoothstep(.21,.46,abs(fract(p.y*19.)-.5));
+ vec3 interior=mix(vec3(.021,.035,.047),vec3(.117,.102,.078),r);
+ interior*=1.-.21*slat*(1.-smoothstep(.012,.047,aa));
+ glazing+=room*(1.-uNight)*interior*(.22+.68*drape);
+ glazing*=1.-(1.-glass)*.47*(1.-smoothstep(.0,.088+aa,1.-cell.y-inset.y));
+
  if(style==5.) glazing=vec3(.025,.027,.028)+vec3(.02,.017,.014)*step(.48,cell.y);
  if(style==7.) glazing=mix(vec3(.121,.034,.027),vec3(.025,.061,.11),step(.32,r));
  if(style==6.) glazing*=mix(.39,1.,smoothstep(.27,.32,cell.y));
@@ -252,6 +265,7 @@ export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false
   lampAtlas.value = pools(world)
   baked(earth, asphalt)
   baked(asphalt)
+  streetWear(asphalt)
   const loader = new KTX2Loader()
     .setTranscoderPath(import.meta.env.BASE_URL + 'basis/')
     .setWorkerLimit(1)
@@ -977,6 +991,10 @@ export class Downtown extends T.Group {
       const stripeStart = bounds?.from ?? 0
       const to = bounds?.to ?? len
       const avenueStripes=mark&&congressBlock(r)
+      // Track the painted carriageway only. No wheel bands in the
+      // protected cycle lanes, curb parking or across stop lines.
+      const lane = avenueStripes ? 3.2 : 3.4
+      const traffic = mark && !r.foot && !customPaint && w >= 7 && r.bridge == null
       if(avenueStripes)avenuePaint(r,extra,this.ground,stripeStart,to)
       const join = cut(r, i)
       const patch = bevel(r, i)
@@ -1018,7 +1036,10 @@ export class Downtown extends T.Group {
           const p = pt(along + join(along, side), side, height)
           if (water) batch.vertex(...p, color, along, Math.abs(side) / w)
           else if (r.foot) batch.vertex(...p, color, along, side, byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
-          else batch.vertex(...p, color, p[0] / 6, p[2] / 6)
+          else if (traffic && batch === paving) {
+            const fade = Math.max(0, Math.min(1, (along - stripeStart) / 5, (to - along) / 5))
+            batch.vertex(...p, color, laneTag + side / lane, fade)
+          } else batch.vertex(...p, color, p[0] / 6, p[2] / 6)
         }
         batch.idx.push(j, j + 1, j + 2, j, j + 2, j + 3)
       }

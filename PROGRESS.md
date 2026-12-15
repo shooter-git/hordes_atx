@@ -5,6 +5,14 @@ Public development starts with the verified South First build. The earlier commi
 
 The initial development snapshot passed 282 Node tests, eight local Chromium cases, lint, type checking, transfer and privacy checks. Accelerated command, keyboard and mouse, touch and gamepad runs held the city clear for 24 game hours. The device and current-city accuracy goals are still open.
 
+## Installed display and street rendering, version 0.2.2
+
+- The two installed portrait views left the bottom of the screen unpainted. The [viewport check](bench/viewport.mjs) reproduces a 793 px fixed layout inside a 393 × 852 screen. The installed document now uses the full viewport height. Art, game and projected labels follow that box. Only controls and edge labels use safe margins. The camera and WebGL drawing buffer follow the displayed canvas through a resize observer.
+- On a 393 × 852 phone at DPR 3, Low previously rendered at 298 × 647 and could shrink to 191 × 414. Low now starts at 743 × 1,612. It skips initial shader preparation in its frame samples and holds steady at 30 Hz. A prolonged slow run can fall to 416 × 903 on this profile. Fixed resolution bypasses adaptation. The phone Low budget is 1.2 million pixels.
+- Mobile Low and Medium cache a 1,024 × 1,024 sun map with only static scenery as casters. Sun motion, camera travel and city streaming invalidate the map and the street image together. The nine nearby skin slots on Low cover more visible people in portrait. Leaf sprays, coated windows and road wear use existing texture sources.
+- A short portrait comparison in Chromium software rendering measured 140.79 MB vs 167.51 MB peak tracked WebGL allocations and 165.14 MB vs 171.74 MB retained JavaScript and backing storage. Median idle frame time increased from 32.1 to 220.5 ms. This early lighting candidate preceded the additional slow-frame fallback. These are diagnostic measurements of a software rasterizer, with no claim of native GPU speed or total mobile memory.
+- Installed WebKit emulation showed 1,207 distinct colors in the last ten rows on the opening street. The previous short layout had one. Automated tests cannot reproduce every iOS shell. Confirm the bottom edge, status area, saved game and a sustained walk on physical devices.
+
 ## Startup recovery, version 0.2.1
 
 The public site returned valid files and the installed copy reopened offline. During separate cold launches Chromium reported a network change while fetching a lighting map and the renderer module. The game now offers one automatic startup retry, waits for a connection when offline and provides a manual retry after repeated failures. A successful scene load clears the retry flag. WebGL setup failures get a graphics hint instead of an automatic retry.

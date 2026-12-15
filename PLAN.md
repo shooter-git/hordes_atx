@@ -14,6 +14,10 @@ The playable build is published from the public repository on GitHub Pages. New 
 
 The [progress log](PROGRESS.md) records measured results. The [polish ledger](POLISH.md) lists observations requiring recheck. A passing headless suite does not supersede those release gates. The map register separates measured geometry, inferred features and unconfirmed details.
 
+## Installed viewport and street rendering 0.2.2
+
+Verify the installed menu and opening street at the same screen dimensions, including rotation, stale browser metrics and late CSS layout changes. Compare the opening crowd, foliage, window reflections, pavement and cast shadows. Check a cached upgrade with an existing save. Keep the physical iPhone safe-area check and sustained moving frame times open until measured on hardware.
+
 ## Connection recovery 0.2.1
 
 Test dropped startup scripts and lighting maps, retained local saves and the retry limit. Recheck the published version, desktop controls and standalone caching after deployment.
