@@ -31,6 +31,10 @@ let time = 0,
   prepared = false
 const installation = homeScreen()
 function navigate(code: string) {
+  if (($('reconnect') as HTMLDialogElement).open) {
+    if (code === 'Enter' || code === 'Space') $('try-again').click()
+    return
+  }
   if (installation.guide.open) {
     if (code === 'Enter' || code === 'Space') installation.guide.close()
     return
@@ -177,7 +181,10 @@ ui.init()
 ui.home(role, input)
 sound.mute(!cfg.volume)
 const ready = Promise.all([
-  fetch(import.meta.env.BASE_URL + 'data/world.json').then((r) => r.json()),
+  fetch(import.meta.env.BASE_URL + 'data/world.json').then((r) => {
+    if (!r.ok) throw Error('City download failed')
+    return r.json()
+  }),
   import('./render'),
 ])
   .then(async ([world, { GameView }]) => {
@@ -186,6 +193,7 @@ const ready = Promise.all([
     await view.ready
     view.city.stream(p().x, p().z, cfg.quality, true)
     prepared = true
+    window.dispatchEvent(new Event('atx-city-ready'))
     installation.cityReady()
     if (debug)
       Object.assign(window, {
@@ -237,7 +245,8 @@ const ready = Promise.all([
     return world
   })
   .catch((e) => {
-    ui.toast('City unavailable · ' + e.message)
+    const graphics = /WebGL|graphics context/i.test(String(e?.message))
+    window.dispatchEvent(new CustomEvent('atx-load-failed', { detail: graphics }))
     return null
   })
 async function start(load: boolean) {
@@ -253,7 +262,6 @@ async function start(load: boolean) {
   $('toast').hidden = true
   if (!world) {
     ui.home(role, input)
-    ui.toast('Unable to load the city. Check WebGL 2 and refresh.')
     return
   }
   if (load) {

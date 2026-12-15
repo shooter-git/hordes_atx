@@ -18,8 +18,68 @@
     <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="preload" as="image" href="/dusk.png" />
+    <script>
+      // A dropped entry module cannot bring up the game's own UI. Install
+      // this small handler before Vite injects its stylesheet and script.
+      (() => {
+        const key = 'atx-retry:' + location.pathname
+        let failed = false
+        function recover(graphics) {
+          if (failed) return
+          failed = true
+          function show() {
+            const panel = document.getElementById('reconnect')
+            const note = document.getElementById('load-note')
+            document.getElementById('try-again').onclick = () => location.reload()
+            panel.oncancel = (event) => event.preventDefault()
+            panel.showModal()
+            if (graphics) {
+              note.textContent = 'Enable WebGL 2 and hardware acceleration, then try again.'
+              return
+            }
+            // A browser can remember a failed module import for the entire
+            // document. Allow one new document until a city loads successfully.
+            try {
+              if (sessionStorage.getItem(key)) return
+              sessionStorage.setItem(key, '1')
+            } catch {
+              return
+            }
+            function retry() {
+              note.textContent = 'Connection interrupted. Retrying…'
+              setTimeout(() => location.reload(), 1500)
+            }
+            if (navigator.onLine) retry()
+            else {
+              note.textContent = 'Waiting for a connection…'
+              window.addEventListener('online', retry, { once: true })
+            }
+          }
+          if (document.readyState === 'loading')
+            document.addEventListener('DOMContentLoaded', show, { once: true })
+          else show()
+        }
+        function resource(event) {
+          if (event.target instanceof HTMLScriptElement ||
+              (event.target instanceof HTMLLinkElement && event.target.rel === 'stylesheet'))
+            recover(false)
+        }
+        window.addEventListener('error', resource, true)
+        window.addEventListener('atx-load-failed', (event) => recover(event.detail), { once: true })
+        window.addEventListener('atx-city-ready', () => {
+          window.removeEventListener('error', resource, true)
+          if (failed) return
+          try { sessionStorage.removeItem(key) } catch {}
+        }, { once: true })
+      })()
+    </script>
   </head>
   <body>
+    <dialog id="reconnect" aria-labelledby="load-title" style="margin:auto;max-width:min(90vw,360px);padding:24px;color:#eeeade;background:#101718;border:none;border-top:3px solid #ff622a;font:18px/1.4 system-ui,sans-serif">
+      <strong id="load-title">Hordes ATX couldn’t start</strong>
+      <p id="load-note" role="status" style="margin:12px 0">Check your connection and try again.</p>
+      <button id="try-again" style="min-height:44px;padding:0 20px;background:#ff622a;color:#101718;border:0;font-weight:bold;cursor:pointer">Try again</button>
+    </dialog>
     <canvas id="world"></canvas>
     <div id="hud" hidden>
       <div id="scope" hidden>
