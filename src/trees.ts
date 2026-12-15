@@ -14,24 +14,39 @@ function spray(){
   c.width=c.height=256
   const ctx=c.getContext('2d')!
   const rnd=random(88061)
-  for(let j=0;j<45;j++) {
-    const angle=j*2.4
-    const radius=94*Math.sqrt(1-j/45)
-    const x=128+Math.cos(angle)*radius,y=122+Math.sin(angle)*radius
-    ctx.strokeStyle='#755d45'
-    ctx.lineWidth=1+1.2*rnd()
-    ctx.beginPath();ctx.moveTo(127,155)
-    ctx.quadraticCurveTo((x+128)*.5+8*rnd(),y+25,x,y);ctx.stroke()
-    const size=19+rnd()*15
-    const green=48+Math.floor(rnd()*51)+(190-y)*.38
-    for(let k=0;k<97;k++){
-      const a=rnd()*Math.PI*2,r=size*Math.sqrt(rnd())
-      const value=Math.floor(green+39*rnd()+12*Math.sin(a)-.43*r*Math.sin(a))
-      const hue=Math.floor(rnd()*22)
-      ctx.fillStyle='rgb('+Math.floor(.78*value+hue)+','+value+','+Math.floor(.39*value)+')'
-      ctx.beginPath()
-      ctx.ellipse(x+r*Math.cos(a),y+r*Math.sin(a),3+3*rnd(),1.6+1.6*rnd(),a+rnd()-.5,0,Math.PI*2)
-      ctx.fill()
+  // Taper each shoot into alternating side twigs. Leave wide enough gaps
+  // around the edges to survive the mip levels used across the street.
+  const twig=(x:number,y:number,u:number,v:number,width:number)=>{
+    ctx.strokeStyle='#63513d'
+    ctx.lineWidth=width
+    ctx.beginPath()
+    ctx.moveTo(x,y)
+    ctx.quadraticCurveTo((x+u)*.5+6,(y+v)*.5+8,u,v)
+    ctx.stroke()
+  }
+  for(let j=0;j<13;j++){
+    const a=j*2.4+.27*rnd()
+    const dx=Math.cos(a)*(70+37*rnd())
+    const dy=Math.sin(a)*(65+30*rnd())-26
+    twig(126,156,126+dx,156+dy,1.7)
+    for(let k=1;k<=5;k++){
+      const t=(k+.45*rnd())*.189
+      const fork=(k%2?1:-1)*(.08+.2*rnd())
+      const x=126+t*dx+dy*fork,y=156+t*dy-dx*fork-6
+      twig(126+dx*(t-.21),156+dy*(t-.21),x,y,.88)
+      const size=12+11*rnd()
+      const light=66+(165-y)*.24+55*rnd()
+      for(let n=0;n<47;n++){
+        const angle=rnd()*Math.PI*2,r=size*Math.sqrt(rnd())
+        const u=x+r*Math.cos(angle),v=y+r*Math.sin(angle)*.82
+        if(u<7||u>249||v<7||v>249)continue
+        const value=Math.floor(light+47*rnd()-1.5*(v-y))
+        const red=Math.floor(.78*value+18*rnd()),blue=Math.floor(.44*value+7*rnd())
+        ctx.fillStyle='rgb('+red+','+value+','+blue+')'
+        ctx.beginPath()
+        ctx.ellipse(u,v,3+3.3*rnd(),1.4+1.5*rnd(),angle+rnd()-.5,0,Math.PI*2)
+        ctx.fill()
+      }
     }
   }
   const map=new T.CanvasTexture(c)
@@ -48,7 +63,10 @@ function leaves(){
     s.uniforms.wind=breeze
     s.vertexShader='uniform float wind; attribute vec4 branch; attribute vec4 spread;\n'+s.vertexShader
       .replace('#include <beginnormal_vertex>',`
-        vec3 objectNormal=normalize(vec3(position.x*.43,1.,position.y*.44));
+        // Keep the sunlit side of the crown on the same branches as the eye turns.
+        float direction=abs(branch.w);
+        vec3 slope=vec3(.55*sin(direction),.84,.55*cos(direction));
+        vec3 objectNormal=normalize(slope+vec3(vec4(position.xy*.78,.28,0.)*viewMatrix));
       `)
       .replace('#include <begin_vertex>',`
         vec2 p=position.xy*abs(spread.xy);
@@ -66,8 +84,9 @@ function leaves(){
         #include <color_vertex>
         // A signed height distinguishes cool narrow crowns from broad oaks.
         // The lower leaf sprays stay darker inside the crown.
-        vec3 tone=spread.y<0.?vec3(.61,.85,1.34):vec3(.88,1.,.93);
-        vTint=tone*spread.w*(.91+.31*position.y);
+        vec3 tone=spread.y<0.?vec3(.68,.82,1.26):vec3(.94,.93,.97);
+        if(branch.w<0.)tone*=vec3(.79,.85,1.18);
+        vTint=tone*spread.w*(.9+.51*position.y);
       `)
     s.vertexShader='varying vec3 vTint;\n'+s.vertexShader
     s.fragmentShader='varying vec3 vTint;\n'+s.fragmentShader.replace('#include <map_fragment>',`
@@ -109,7 +128,8 @@ export function grove(points:(Point | [number,number,number,number,number])[],gr
   let padding=9
   for(const point of points){
     const [x,z]=point
-    const rng=random(hash(x+','+z))
+    const seed=hash(x+','+z)
+    const rng=random(seed)
     const surveyed=point.length===5
     const tall=surveyed ? point[3]/point[2]<.274 : rng()<.22
     const h=surveyed ? point[2]*.93 : 4.7+rng()*5.9
@@ -121,7 +141,7 @@ export function grove(points:(Point | [number,number,number,number,number])[],gr
     const root=new T.Vector3(x,y-.7,z)
     const middle=new T.Vector3(x+bow*(rng()-.5),y+h*split,z+bow*(rng()-.5))
     const crown=middle.clone().add(new T.Vector3(.54*rng()-.27,h*(.638-split),.54*rng()-.27))
-    const tone=new T.Color(rng()<.5?0x77634d:0x665442)
+    const tone=new T.Color(rng()<.5?0x6d6050:0x5f5247)
     if(surveyed)tone.multiplyScalar(.47+.48*rng())
     const trunk=(surveyed ? .018:.014)*h+.061*rng()
     if(distant)limb(root,crown,1.45*trunk,tone)
@@ -129,11 +149,15 @@ export function grove(points:(Point | [number,number,number,number,number])[],gr
       limb(root,middle,1.47*trunk,tone)
       limb(middle,crown,trunk,tone)
     }
-    const tint=surveyed ? .63+.42*rng():.88+.44*rng()
+    const tint=surveyed ? .63+.42*rng():.72+.52*rng()
+    const cool=seed%7<3
     function card(v:T.Vector3,scale:number,light:number){
       // Keep even the bottom corner of a rotating leaf spray above head height.
       const center=surveyed?Math.max(v.y,ground(v.x,v.z)+2.35+scale*(tall?.82:.75)):v.y
-      branches.push(v.x,center,v.z,rng()*9)
+      // The phase tracks the outward direction of the branch in plan.
+      // Its sign identifies cooler crowns without an extra attribute.
+      const angle=2*Math.PI+Math.atan2(v.x-x,v.z-z)+.42*(rng()-.5)
+      branches.push(v.x,center,v.z,cool?-angle:angle)
       spans.push(scale*(rng()>.5?1:-1),scale*(.74+rng()*.35)*(tall?-1.17:1.),rng()*1.4-.7,tint*light*(.68+.38*rng()))
     }
     for(let j=0;j<(distant?0:4);j++){
