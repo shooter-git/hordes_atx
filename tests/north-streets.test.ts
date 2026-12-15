@@ -1,4 +1,4 @@
-import { seventhOffset, westSeventh } from '../src/seventhStreet'
+import { paving } from '../src/pavedEdges'
 import { DoubleSide, Mesh, MeshBasicMaterial, Vector3, Raycaster } from 'three'
 import { congressWalk, cornerBase } from '../src/congressWalk'
 import { serviceLanes } from '../src/serviceLanes'
@@ -30,14 +30,16 @@ registerPedestrians(w, beds, occupied)
 
 test('The cross streets preserve mapped nodes and draw the correct directions and crossing on W Ninth', () => {
   const roads = w.roads.filter(crossStreet)
-  assert.equal(roads.length, 12)
+  assert.equal(roads.length, 16)
   for (const road of roads) {
     const index = w.roads.indexOf(road),
       n = crossStreet(road)
     assert.deepEqual(road.p.map(surveyNode), src.roads[index].p)
     assert.equal(road.w, n <= 8 ? 16 : n === 9 ? 15 : n === 10 || index === 161 ? 15.8 : 20.5)
     const dir = direction(road)
-    assert.equal(dir * Math.sign(road.p[1][0] - road.p[0][0]) || 0, n === 11 ? 0 : n % 2 ? 1 : -1)
+    if (n === 1) assert.equal(dir, 1)
+    else if (n === 2) assert.equal(dir, 0)
+    else assert.equal(dir * Math.sign(road.p[1][0] - road.p[0][0]) || 0, n === 11 ? 0 : n % 2 ? 1 : -1)
     const bounds = approaches(w, road, 1)
     if (road.name === 'W 9TH ST') assert.ok(bounds.start)
     const g = new Batch()
@@ -56,11 +58,11 @@ test('Local grade correction follows the survey and fades out at the perimeter',
   ]) {
     assert.ok(Math.abs(city.ground(x, z) - y) < 0.03)
   }
-  for (let x = -396; x <= 44; x += 4) {
-    for (const z of [156, 720]) assert.equal(avenueGrade(x, z, 10), 10)
+  for (let x = -424; x <= 44; x += 4) {
+    for (const z of [156, 808]) assert.equal(avenueGrade(x, z, 10), 10)
   }
-  for (let z = 156; z <= 720; z += 4) {
-    for (const x of [-396, 44]) assert.equal(avenueGrade(x, z, 10), 10)
+  for (let z = 156; z <= 808; z += 4) {
+    for (const x of [-424, 44]) assert.equal(avenueGrade(x, z, 10), 10)
   }
   const rise = city.ground(...w.roads[108].p[1]) - city.ground(...w.roads[108].p[0])
   assert.ok(rise > 8 && rise < 8.5)
@@ -180,7 +182,7 @@ test('The alleys meet Ninth and Tenth below the asphalt on the downhill side', (
 test('Seventh and Eighth preserve their City widths and paint one-way lanes up to the crossing', () => {
   for (const [id, lanes, span, dir] of [
     [389, 4, 3.12, -1],
-    [539, 4, 3.12, 1],
+    [539, 4, 3.06, 1],
     [656, 2, 3.35, 1],
     [481, 3, 3.1, -1],
   ]) {
@@ -200,7 +202,7 @@ test('Seventh and Eighth preserve their City widths and paint one-way lanes up t
       // avenueFrame's lateral axis is opposite the cross-street paint axis.
       const [s, d] = local(x, z)
       const forward = dir * (s - (dir > 0 ? to - 9 : from + 9))
-      const across = dir * (-d - (westSeventh(road) ? seventhOffset(s, 0) : 0))
+      const across = dir * (-d - (paving(road)?.offset(s, 0) ?? 0))
       assert.ok(s >= from - 0.001 && s <= to + 0.001 && Math.abs(across) < road.w / 2)
       assert.ok(Math.abs(y - city.ground(x, z) - 0.111) < 0.001)
       if (Math.abs(forward) > 3) lines.add(Math.round(across / span + lanes / 2))
@@ -247,7 +249,7 @@ test('Service paving covers the four alleys and the passage at 816 without cross
     [465, 559, -103.1, -104.8],
     [578, 664, -105.5, -106.4],
     [468, 559, 35.4, 34.5],
-    [578, 668, 34.3, 35.5],
+    [578, 667, 34.3, 35.5],
   ]) {
     for (let v = start; v <= end; v += 1.25)
       for (const side of [-1.3, 0, 1.3]) {

@@ -1,3 +1,4 @@
+import { paving as fittedRoad } from './pavedEdges'
 import { crossStreet, surveyNode } from './northStreets'
 import { cut } from './roadJoin'
 import { lampSites } from './lampSites'
@@ -138,7 +139,8 @@ export function approaches(w: World, road: Road, i: number) {
     if(crossStreet(road)) options.push(edge+sign*1.35,edge+sign*3.35,edge+sign*4.35)
     for (const post of options) {
       if (clearance(post) < 0.94) continue
-      const side = -sign * (half + 0.22)
+      const nominal = -sign * (half + 0.22)
+      const side = fittedRoad(road)?.offset(post,nominal)??nominal
       const px = x + u * post + v * side,
         pz = z + v * post - u * side
       if (inLane(w, px, pz, road) || inLane(paths, px, pz)) continue

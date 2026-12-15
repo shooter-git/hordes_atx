@@ -124,7 +124,7 @@ test('City signal nodes drive far-side lights and stay out of mapped lanes, path
     'No mast placed',
     table.filter(([x, z]) => !locations.has(x + ',' + z))
   )
-  assert.equal(poles.length, 673)
+  assert.equal(poles.length, 674)
   for (const s of ['-662.1,1947.8', '-271.3,735.7', '-107.1,216.1']) assert.ok(locations.has(s))
   console.log('Mapped visible junctions', locations.size, 'approaches', poles.length)
 })

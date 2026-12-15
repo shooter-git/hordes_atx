@@ -1,4 +1,5 @@
-import { westSeventh, seventhOffset } from './seventhStreet'
+import { paving as fittedRoad } from './pavedEdges'
+import { westSeventh } from './seventhStreet'
 import { riverFor, riverAt } from './riverPlan'
 import { riverLamps } from './riverSites'
 import { onCreekRoad } from './creekSpans'
@@ -61,12 +62,21 @@ export function lampSites(
   }
   // Use fitted curb offsets for both render and light pool. Move the pole
   // at the transit stop eight metres east to clear both canopies.
-  if (westSeventh(road)) {
+  const fit = fittedRoad(road)
+  if (fit) {
     for (const stop of [12, 44, 76, 108]) {
       for (const side of [-1, 1]) {
-        const a = stop === 108 && side === 1 ? 100 : stop
-        const b = seventhOffset(a, side * (half + 0.58))
-        if (!inLane(world, x + u * a + v * b, z + v * a - u * b, road)) place(a, b, side, 2)
+        if (stop >= length - 8) continue
+        // No separate pavement between the north projection and the City road.
+        if (road.name === 'E 7TH ST' && side === 1 && stop === 44) continue
+        let a = westSeventh(road) && stop === 108 && side === 1 ? 100 : stop
+        if (road.name === 'BRAZOS ST' && side === 1 && stop === 44) a = 53
+        if (road.name === 'E 6TH ST' && side === 1 && stop === 108) a = 111
+        const b = fit.offset(a, side * (half + 0.58))
+        // Short lantern standards face the historic Sixth Street hotel.
+        const lantern =
+          side === 1 && ((road.name === 'BRAZOS ST' && a < 60) || (road.name === 'E 6TH ST' && a >= 76))
+        if (!inLane(world, x + u * a + v * b, z + v * a - u * b, road)) place(a, b, side, lantern ? 0 : 2)
       }
     }
     return

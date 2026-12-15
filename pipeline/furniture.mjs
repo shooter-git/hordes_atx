@@ -96,6 +96,9 @@ for (const p of signsFor(world, city, [...extra, ...bulbs])) add(p, 0.31)
 for (const p of bulbs) add(p, 0.37)
 for (const a of city.access) add([a.door.x, a.door.z], 2.6)
 for (const p of [
+  [-47.3, 764.5],
+  [-79.86, 775.78],
+  [-78.54, 775.78],
   [-60.52, 253.54],
   [-62.75, 253.53],
   [-58.17, 251.42],

@@ -1,4 +1,4 @@
-"""Fit street grades from Seventh through Eleventh, including Congress and its flanks."""
+"""Fit street grades from Sixth through Eleventh, including Congress and its flanks."""
 import json
 import numpy as np
 import shapely as sh
@@ -10,10 +10,10 @@ def grade(w, terrain):
     x0, z0, planes = terrain
     grid = planes[2]
     mask = []
-    for i in [108, 164, 240, 241, 297, 695, 761, 1043, 320, 389, 472, 480, 481, 538, 539, 656, 801, 868]:
+    for i in [108, 164, 240, 241, 297, 695, 761, 1043, 320, 389, 472, 480, 481, 538, 539, 656, 801, 868, 98, 547, 548, 599, 659]:
         road = w["roads"][i]
         mask.append(sh.LineString(road["p"]).buffer(11))
-    x, z = np.meshgrid(np.arange(-396,45,4), np.arange(156,721,4))
+    x, z = np.meshgrid(np.arange(-424,45,4), np.arange(156,809,4))
     selected = sh.contains_xy(sh.union_all(mask), x, z)
     t = w["terrain"]
     current = map_coordinates(np.array(t["heights"]).reshape(t["rows"], t["cols"]),

@@ -1,9 +1,9 @@
-import { westSeventh, seventhOffset } from './seventhStreet'
+import { paving as fittedRoad } from './pavedEdges'
 import type { Point, Road, World } from './world'
 import clearance from './data/clearance.json'
 
 type DisplayMap = World & { trees?: Point[], sidewalks?: Road[] }
-type Segment = { road: Road, x: number, z: number, dx: number, dz: number, l2: number, r: number, seventh: boolean }
+type Segment = { road: Road, x: number, z: number, dx: number, dz: number, l2: number, r: number, profile: ReturnType<typeof fittedRoad> }
 const cells = new WeakMap<World, Map<number, Segment[]>>()
 const key = (i: number, j: number) => i * 4096 + j
 const cell = (v: number) => Math.floor(v / 32)
@@ -15,13 +15,13 @@ function index(world: World) {
   cells.set(world, grid)
   for (const road of world.roads) {
     if ((road as Road & { foot?: boolean }).foot) continue
-    const seventh = westSeventh(road)
-    const r = road.w / 2 + .24, pad = seventh ? 13 : r
+    const profile = fittedRoad(road)
+    const r = road.w / 2 + .24, pad = profile ? 13 : r
     for (let k = 1; k < road.p.length; k++) {
       const [x, z] = road.p[k - 1], [bx, bz] = road.p[k]
       const dx = bx - x, dz = bz - z, l2 = dx * dx + dz * dz
       if (!l2) continue
-      const segment = { road, x, z, dx, dz, l2, r, seventh }
+      const segment = { road, x, z, dx, dz, l2, r, profile }
       for (let i = cell(Math.min(x, bx) - pad); i <= cell(Math.max(x, bx) + pad); i++) {
         for (let j = cell(Math.min(z, bz) - pad); j <= cell(Math.max(z, bz) + pad); j++) {
           const id = key(i, j)
@@ -40,9 +40,9 @@ export function inLane(world: World, x: number, z: number, ownRoad?: Road) {
     if (a.road === ownRoad) continue
     const u = x - a.x, v = z - a.z
     const t = Math.min(1, Math.max(0, (u * a.dx + v * a.dz) / a.l2))
-    if (a.seventh && t > 0 && t < 1) {
+    if (a.profile && t > 0 && t < 1) {
       const len = Math.sqrt(a.l2), s = t * len, d = (u * a.dz - v * a.dx) / len
-      if (d >= seventhOffset(s, -8) - .24 && d <= seventhOffset(s, 8) + .24) return true
+      if (d >= a.profile.offset(s, -8) - .24 && d <= a.profile.offset(s, 8) + .24) return true
       continue
     }
     if ((u - t * a.dx) ** 2 + (v - t * a.dz) ** 2 <= a.r ** 2) return true
