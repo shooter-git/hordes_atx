@@ -24,6 +24,7 @@ import { Horde } from './horde'
 import { Effects } from './effects'
 import { RoomCache } from './roomCache'
 import { vehicle, cockpit, seats } from './fleet'
+import { Flight } from './flight'
 import { Hands, ammoCache, pickup } from './gear'
 import { Batch, hash } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
@@ -71,6 +72,10 @@ export class GameView {
   props = new Map<string, T.Group>()
   private interiors = new RoomCache(this.scene)
   effects = new Effects()
+  private flight = new Flight()
+  // The state whose broken fixtures the city shows, and how many it has applied.
+  private fixtureState?: object
+  private brokenShown = 0
   private background = new Background()
   private streetShadow = new StreetShadow()
   private composer?: EffectComposer
@@ -101,7 +106,8 @@ export class GameView {
       this.hemi,
       this.horde,
       this.contacts,
-      this.effects
+      this.effects,
+      this.flight
     )
     this.camera.add(this.hands, this.headlamp)
     this.scene.fog = new T.FogExp2(0xd6d3c2, 0.0007)
@@ -452,6 +458,14 @@ export class GameView {
     this.horde.visible = true
     this.headlamp.visible = true
     this.effects.visible = true
+    // A new game or a loaded save brings its own record of broken fixtures.
+    if (this.fixtureState !== sim.state) {
+      this.fixtureState = sim.state
+      this.brokenShown = 0
+      this.city.restoreFixtures()
+    }
+    for (const broken = sim.state.broken; this.brokenShown < broken.length; this.brokenShown++)
+      this.city.breakFixture(broken[this.brokenShown])
     if (!p.inside && (this.frames % 4 === 0 || Math.hypot(p.x - this.lastX, p.z - this.lastZ) > 5)) {
       this.city.stream(p.x, p.z, this.quality, false)
       this.lastX = p.x
@@ -489,6 +503,7 @@ export class GameView {
     if (cam.aspect < 1) this.hands.position.x *= Math.max(0.6, Math.sqrt(cam.aspect))
     if (this.focus.concealed) this.hands.visible = false
     this.effects.update(sim, p, cam, this.city, dt, events, room)
+    this.flight.update(sim, p, cam)
     this.present(sim.state.hours)
   }
   stats() {

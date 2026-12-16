@@ -20,7 +20,7 @@ import {thirdRefuges,thirdWorks} from "./thirdPaving"
 import { fourthWalk,bicycleDocks } from './fourthWalk'
 import { paving as fittedRoad } from './pavedEdges'
 import { northRoof, westGreenhouse } from './westYardPlan'
-import { fixture,placeFurniture,type Fixture } from './furniture'
+import { fixture,fixtureId,placeFurniture,type Fixture } from './furniture'
 import { fifthWalk } from './fifthWalk'
 import { serviceLanes } from './serviceLanes'
 import {northExterior} from './northExterior'
@@ -473,6 +473,19 @@ function dispose(group: T.Group) {
   })
   group.removeFromParent()
 }
+// A fixture's vertex ranges in its cell's paint and lamp batches.
+type Piece = [id: string, paint0: number, paint1: number, lamp0: number, lamp1: number]
+// Fold a fixture's vertices onto one point so it vanishes from a shared
+// batch. Batch never shares vertices between primitives, and cullDecor
+// reorders and rewrites the index buffer, so the vertices are what to edit.
+function collapse(mesh: T.Mesh | undefined, from: number, to: number) {
+  const position = mesh?.geometry.attributes.position
+  if (!(position instanceof T.BufferAttribute) || to <= from) return
+  const a = position.array
+  for (let i = from * 3; i < to * 3; i += 3) a.copyWithin(i, from * 3, from * 3 + 3)
+  position.addUpdateRange(from * 3, (to - from) * 3)
+  position.needsUpdate = true
+}
 // Keep the BVH lazy, without retaining a cell's temporary wall, street
 // and decoration arrays through the builder's lexical scope.
 function castFacade(this: T.Mesh, ray: T.Raycaster, hits: T.Intersection[]) {
@@ -497,6 +510,9 @@ export class Downtown extends T.Group {
   private solidWalls: T.Mesh[] = []
   outskirts = new FarBuildings(distant)
   revision = 0
+  // Street fixtures the simulation has broken. A built cell collapses their
+  // triangles; a cell built later leaves them out.
+  private broken = new Set<string>()
   clock?: TowerTime
   streetClock?: TowerTime
   sixthClock?: TowerTime
@@ -1051,7 +1067,17 @@ export class Downtown extends T.Group {
         }
       }
     }
-    if(near) for(const item of c.fixtures)fixture(item,mat,lighting,this.ground)
+    const pieces: Piece[] = []
+    if (near)
+      for (const item of c.fixtures) {
+        const id = fixtureId(item)
+        if (this.broken.has(id)) continue
+        const paint0 = mat.pos.length / 3,
+          lamp0 = lighting.pos.length / 3
+        fixture(item, mat, lighting, this.ground)
+        pieces.push([id, paint0, mat.pos.length / 3, lamp0, lighting.pos.length / 3])
+      }
+    g.userData.fixtures = pieces
     if (near) for (const r of c.roads) this.road(r, road, mat, lighting, true)
     if (shells.pos.length) {
       // CPU-only proxy. StreetVisibility reads four vertices per wall.
@@ -1073,10 +1099,34 @@ export class Downtown extends T.Group {
       g.add(far)
     }
     planting.attach(g)
-    if (mat.pos.length) g.add(mat.mesh(cityPaint))
+    if (mat.pos.length) g.add((g.userData.paint = mat.mesh(cityPaint)))
     if (road.pos.length) g.add(this.paving.track(road.mesh(asphalt)))
-    if (lighting.pos.length) g.add(lighting.mesh(signLamps(lighting, night)))
+    if (lighting.pos.length) g.add((g.userData.lamps = lighting.mesh(signLamps(lighting, night))))
     return g
+  }
+  breakFixture(id: string) {
+    if (this.broken.has(id)) return
+    this.broken.add(id)
+    for (const c of this.cells.values()) {
+      const piece = (c.group?.userData.fixtures as Piece[] | undefined)?.find((a) => a[0] === id)
+      if (!piece) continue
+      collapse(c.group!.userData.paint, piece[1], piece[2])
+      collapse(c.group!.userData.lamps, piece[3], piece[4])
+      this.revision++
+    }
+  }
+  // A new game or an older save: rebuild the cells that lost fixtures.
+  restoreFixtures() {
+    if (!this.broken.size) return
+    const gone = this.broken
+    this.broken = new Set()
+    for (const c of this.cells.values()) {
+      if (!(c.group?.userData.fixtures as Piece[] | undefined)?.some((a) => gone.has(a[0]))) continue
+      dispose(c.group!)
+      c.group = undefined
+      c.high = false
+      this.revision++
+    }
   }
   road(r: Road, paving: Batch, extra: Batch, light: Batch, mark: boolean, water = false) {
     if(!water&&isTrailBridge(r))return butlerSpan(extra, light)

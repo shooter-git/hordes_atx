@@ -334,45 +334,51 @@ export class City {
   for(let i=1;i<n;i++){
    const t=i/n,x=from.x+(to.x-from.x)*t,z=from.z+(to.z-from.z)*t
    const y=from.y+(to.y-from.y)*t
-   const ground=this.ground(x,z,y)
-   if(this.passageFloor!==undefined&&ignore!=='507353'&&y>=this.passageFloor+passageHeight&&y<this.passageFloor+16&&z< -1280&&within(x,z,openWalk))return false
-   if((ground>y&&!(garden&&within(x,z,pool)))||this.index.get(key(x,z))?.some(({b})=>{
-    // An external camera may target this building. A visitor standing
-    // on the east landing still has the drum between them and the west.
-    if(b.id===countyGarage)return y<garageTop(x,z)&&within(x,z,b.p)
-    if(b.id===civicBlock)return within(x,z,b.p)&&justiceTop(...inCounty(x,z))>y
-    if(b.id===ignore&&b.id!==plant&&(b.id!==capitol||!within(from.x,from.z,b.p)))return false
-    if(b.id.startsWith('civic-bench')){
-     if(!within(x,z,b.p))return false
-     const [u]=inCounty(x,z)
-     return y<(Math.abs(u-71.12)<.31||Math.abs(u-78.1)<.31?32.29:29.32)
-    }
-    if(b.id==='civic-court-north'||b.id==='civic-court-south')return y<38.71&&within(x,z,b.p)
-    if(b.id.startsWith('first-ramp-'))return within(x,z,b.p)&&firstRampBlocks(b.id,x,z,y,this.ground(x,z),b.h)
-    if(b.underside!==undefined)return y>=b.underside&&y<b.h&&within(x,z,b.p)
-    if(northPlan(b.id)||b.id===offices||b.id===bakery||b.id===ninthWest)return y<b.h&&within(x,z,b.p)
-    if(b.id===artsBlock)return within(x,z,b.p)&&westTop(...inAvenue(x,z),y)>y
-    if(b.id===sampson)return within(x,z,b.p)&&y<sampsonTop(...inAvenue(x,z))
-    if(b.id==='651841'&&b.h===105.461){
-     if(!within(x,z,b.p))return false
-     const [a,c]=b.p
-     const base=(this.ground(...a)+this.ground(...c))/2
-     const depth=((x-a[0])*(c[1]-a[1])-(z-a[1])*(c[0]-a[0]))/Math.hypot(c[1]-a[1],c[0]-a[0])
-     return y<base+(depth<towerDepth?podium:b.h)
-    }
-    if(b.id===stacks)return topOfStack(...inLibrary(x,z))>y&&within(x,z,b.p)
-    if(houses.has(b.id))return pavilionTop(b.id)>y&&within(x,z,b.p)
-    if(b.id===capitol)return capitolHeight(x,z)>y&&within(x,z,b.p)
-    if(b.id==='littlefield-edge')return b.h>y&&within(x,z,b.p)
-    if(b.id==='littlefield')return fountainTop(x,z)>y&&within(x,z,b.p)
-    if(b.id===churchId)return churchTop(x,z)>y&&within(x,z,b.p)
-    const plates=setbacks[b.id]
-    if(plates)return plates.some(s=>s.top>y&&s.finish!=='spire'&&within(x,z,s.p??b.p))
-    const high=b.id===dobieGarage?mulvaTop(b,ground):b.id===catholicCenter?chapelTop(x,z):ground+b.h
-    return high>y&&within(x,z,b.p)
-   }))return false
+   if(this.solid(x,y,z,from,ignore,garden))return false
   }
   return true
+ }
+ // Whether a point lies inside terrain or a building, exactly as visible()
+ // samples its line. Thrown bodies test the end of each short step with it.
+ solid(x:number,y:number,z:number,from:Pos={x,y,z},ignore='',garden=this.hasBasin&&x>16&&x<58&&z> -1043&&z< -1000){
+  const ground=this.ground(x,z,y)
+  if(this.passageFloor!==undefined&&ignore!=='507353'&&y>=this.passageFloor+passageHeight&&y<this.passageFloor+16&&z< -1280&&within(x,z,openWalk))return true
+  if((ground>y&&!(garden&&within(x,z,pool)))||this.index.get(key(x,z))?.some(({b})=>{
+   // An external camera may target this building. A visitor standing
+   // on the east landing still has the drum between them and the west.
+   if(b.id===countyGarage)return y<garageTop(x,z)&&within(x,z,b.p)
+   if(b.id===civicBlock)return within(x,z,b.p)&&justiceTop(...inCounty(x,z))>y
+   if(b.id===ignore&&b.id!==plant&&(b.id!==capitol||!within(from.x,from.z,b.p)))return false
+   if(b.id.startsWith('civic-bench')){
+    if(!within(x,z,b.p))return false
+    const [u]=inCounty(x,z)
+    return y<(Math.abs(u-71.12)<.31||Math.abs(u-78.1)<.31?32.29:29.32)
+   }
+   if(b.id==='civic-court-north'||b.id==='civic-court-south')return y<38.71&&within(x,z,b.p)
+   if(b.id.startsWith('first-ramp-'))return within(x,z,b.p)&&firstRampBlocks(b.id,x,z,y,this.ground(x,z),b.h)
+   if(b.underside!==undefined)return y>=b.underside&&y<b.h&&within(x,z,b.p)
+   if(northPlan(b.id)||b.id===offices||b.id===bakery||b.id===ninthWest)return y<b.h&&within(x,z,b.p)
+   if(b.id===artsBlock)return within(x,z,b.p)&&westTop(...inAvenue(x,z),y)>y
+   if(b.id===sampson)return within(x,z,b.p)&&y<sampsonTop(...inAvenue(x,z))
+   if(b.id==='651841'&&b.h===105.461){
+    if(!within(x,z,b.p))return false
+    const [a,c]=b.p
+    const base=(this.ground(...a)+this.ground(...c))/2
+    const depth=((x-a[0])*(c[1]-a[1])-(z-a[1])*(c[0]-a[0]))/Math.hypot(c[1]-a[1],c[0]-a[0])
+    return y<base+(depth<towerDepth?podium:b.h)
+   }
+   if(b.id===stacks)return topOfStack(...inLibrary(x,z))>y&&within(x,z,b.p)
+   if(houses.has(b.id))return pavilionTop(b.id)>y&&within(x,z,b.p)
+   if(b.id===capitol)return capitolHeight(x,z)>y&&within(x,z,b.p)
+   if(b.id==='littlefield-edge')return b.h>y&&within(x,z,b.p)
+   if(b.id==='littlefield')return fountainTop(x,z)>y&&within(x,z,b.p)
+   if(b.id===churchId)return churchTop(x,z)>y&&within(x,z,b.p)
+   const plates=setbacks[b.id]
+   if(plates)return plates.some(s=>s.top>y&&s.finish!=='spire'&&within(x,z,s.p??b.p))
+   const high=b.id===dobieGarage?mulvaTop(b,ground):b.id===catholicCenter?chapelTop(x,z):ground+b.h
+   return high>y&&within(x,z,b.p)
+  }))return true
+  return false
  }
  free(x:number,z:number,r=.5,wet=false){
   for(let i=0;i<900;i++){

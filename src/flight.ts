@@ -1,0 +1,100 @@
+import * as T from 'three'
+import { pickup } from './gear'
+import { Batch, lit } from './mesh'
+import { thrown, weapons, type Player, type Shot, type Simulation } from './sim'
+
+// Bodies slow enough to follow by eye, and the arc a held throwable would
+// take. Rounds faster than this cross the screen inside a frame.
+const visible = 120
+const dots = 48
+
+export class Flight extends T.Group {
+  private bodies = new Map<string, T.Object3D>()
+  // Drawn over the scene: the landing ring would otherwise sink into
+  // paving that sits a few centimetres above the terrain.
+  private arc = new T.InstancedMesh(
+    new T.SphereGeometry(1, 6, 4),
+    new T.MeshBasicMaterial({ color: 0xfff1d6, transparent: true, opacity: 0.8, depthWrite: false, depthTest: false }),
+    dots
+  )
+  private mark = new T.Mesh(
+    new T.RingGeometry(0.8, 1, 40),
+    new T.MeshBasicMaterial({ color: 0xffd38a, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, side: T.DoubleSide })
+  )
+  private dot = new T.Object3D()
+  constructor() {
+    super()
+    this.arc.frustumCulled = false
+    this.arc.renderOrder = this.mark.renderOrder = 10
+    this.mark.rotation.x = -Math.PI / 2
+    this.add(this.arc, this.mark)
+  }
+  update(sim: Simulation, p: Player, camera: T.Camera) {
+    const seen = new Set<string>()
+    for (const s of sim.state.shots) {
+      const w = weapons[s.name]
+      if (s.inside !== p.inside || (!thrown(w) && w.speed > visible)) continue
+      seen.add(s.id)
+      let o = this.bodies.get(s.id)
+      if (!o) {
+        o = make(s)
+        this.bodies.set(s.id, o)
+        this.add(o)
+      }
+      o.position.set(s.x, s.y, s.z)
+      // Thrown stock tumbles end over end; bolts and flares point along the path.
+      if (thrown(w)) o.rotation.set(s.age * 11, Math.atan2(s.vx, s.vz), 0, 'YXZ')
+      else o.lookAt(s.x + s.vx, s.y + s.vy, s.z + s.vz)
+    }
+    for (const [id, o] of this.bodies)
+      if (!seen.has(id)) {
+        this.remove(o)
+        this.bodies.delete(id)
+      }
+    const path = sim.predictThrow(p.id)
+    this.arc.visible = this.mark.visible = !!path
+    if (!path) return
+    // Skip the first points, which sit in front of the face.
+    const shown = path.slice(3, -1)
+    const step = Math.max(1, shown.length / dots)
+    let n = 0
+    // Keep each dot a few pixels across, near or far.
+    const eye = camera.position
+    for (let i = 0; i < shown.length && n < dots; i += step) {
+      const a = shown[Math.floor(i)]
+      this.dot.position.set(a.x, a.y, a.z)
+      this.dot.scale.setScalar(Math.min(0.12, Math.max(0.018, 0.0065 * eye.distanceTo(this.dot.position))))
+      this.dot.updateMatrix()
+      this.arc.setMatrixAt(n++, this.dot.matrix)
+    }
+    this.arc.count = n
+    this.arc.instanceMatrix.needsUpdate = true
+    const end = path.at(-1)!
+    this.mark.position.set(end.x, end.y + 0.04, end.z)
+    this.mark.scale.setScalar(Math.max(0.42, 0.022 * eye.distanceTo(this.mark.position)))
+  }
+}
+
+function make(s: Shot): T.Object3D {
+  const group = new T.Group()
+  if (thrown(weapons[s.name])) {
+    // Spin the resting model about its own middle.
+    const model = pickup(s.name)
+    const center = new T.Box3().setFromObject(model).getCenter(new T.Vector3())
+    model.position.sub(center)
+    group.add(model)
+  } else if (s.name === 'Flare gun') {
+    const b = new Batch()
+    b.oval(0xff4a32, 0, 0, 0, 0.05, 0.05, 0.09)
+    b.oval(0xffd2b8, 0, 0, 0.03, 0.025, 0.025, 0.04)
+    group.add(b.mesh(lit))
+  } else {
+    // A bolt or nail: shaft along +z with dark vanes at the tail.
+    const b = new Batch()
+    const nail = s.name === 'Nail gun'
+    b.cyl(nail ? 0x9aa1a6 : 0x3a332b, 0, 0, 0, nail ? 0.003 : 0.005, nail ? 0.09 : 0.5, Math.PI / 2)
+    if (!nail) for (const r of [0, Math.PI / 2]) b.box(0x1c1d1f, 0, 0, -0.21, 0.002, 0.04, 0.09, 0, 0, r)
+    group.add(b.mesh())
+  }
+  return group
+}

@@ -96,8 +96,6 @@ export class Effects extends T.Group {
       } else if (e.type === 'shot' && e.id === p.id) {
         const name = e.name,
           w = weapons[name]
-        const origin = camera.position.clone(),
-          direction = camera.getWorldDirection(new T.Vector3())
         if (!w) continue
         if (w.kind === 'blast' && w.reload) {
           const pos = camera.localToWorld(new T.Vector3(p.aim ? 0 : 0.15, -0.1, -0.7))
@@ -114,20 +112,36 @@ export class Effects extends T.Group {
           const brass = camera.localToWorld(new T.Vector3(0.16, -0.105, -0.38))
           this.spawn('shard', brass, 0xf7b363, 0.1, 1.4, 0.63)
         }
-        if (!events.some((a) => a.type === 'hit')) {
-          this.ray.set(origin, direction)
-          this.ray.far = w.range
-          const hit = room ? this.ray.intersectObject(room,false)[0] : this.ray.intersectObjects(city.collision, false)[0]
-          if (hit) {
-            const glass = !room && hit.uv && (hit.uv.y > 512 || Math.abs((hit.uv.x % 1) - 0.5) < 0.3)
-            for (let i = 0; i < 6; i++)
-              this.spawn('dust', hit.point, glass ? 0xb8d8e2 : 0xb7a998, 0.34, 1.3, 0.47)
-            const normal=hit.face?.normal.clone().transformDirection(hit.object.matrixWorld)??direction.clone().negate()
-            if(normal.dot(direction)>0)normal.negate()
-            const stain=this.spawn('soot',hit.point.addScaledVector(normal,.013),0x141313,.25,0,10)
-            stain.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),normal)
-          }
+      } else if (e.type === 'impact') {
+        // The simulation reports where a round actually came down after its
+        // drop. Find the struck face from the camera for the mark's normal.
+        const point = new T.Vector3(e.x, e.y, e.z)
+        if (e.name === 'water') {
+          for (let i = 0; i < 7; i++) this.spawn('dust', point, 0xdfeef2, 0.3, 1.8, 0.5)
+          continue
         }
+        const direction = point.clone().sub(camera.position)
+        const far = direction.length()
+        this.ray.set(camera.position, direction.normalize())
+        this.ray.far = far + 1
+        const found = room ? this.ray.intersectObject(room, false)[0] : this.ray.intersectObjects(city.collision, false)[0]
+        const hit = found && found.point.distanceTo(point) < 1 ? found : undefined
+        const glass = !room && hit?.uv && (hit.uv.y > 512 || Math.abs((hit.uv.x % 1) - 0.5) < 0.3)
+        const metal = e.name === 'vehicle'
+        for (let i = 0; i < 6; i++)
+          this.spawn(metal ? 'fire' : 'dust', point, metal ? 0xffd27a : glass ? 0xb8d8e2 : 0xb7a998, metal ? 0.12 : 0.34, 1.3, metal ? 0.18 : 0.47)
+        // Bodies and fixtures move or break; only walls and ground keep a mark.
+        if (!weapons[e.name]) continue
+        const normal = hit?.face?.normal.clone().transformDirection(hit.object.matrixWorld) ?? new T.Vector3(0, 1, 0)
+        if (normal.dot(direction) > 0) normal.negate()
+        const stain = this.spawn('soot', (hit?.point ?? point).addScaledVector(normal, 0.013), 0x141313, 0.25, 0, 10)
+        stain.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), normal)
+      } else if (e.type === 'break') {
+        // Splinters, panels and glass in the fixture's own finish.
+        const tone = { bench: 0xa56c42, bin: 0x3e5653, rack: 0x9eadaf, stop: 0x1f526b, shelter: 0x929fa7 }[e.name] ?? 0x8a8a84
+        for (let i = 0; i < 16; i++) this.spawn('shard', v, tone, 1.3, 5.5, 1.5)
+        if (e.name === 'shelter') for (let i = 0; i < 22; i++) this.spawn('shard', v, 0xc8e4ec, 0.8, 6, 1.2)
+        for (let i = 0; i < 8; i++) this.spawn('dust', v, 0xb7a998, 0.6, 1.8, 0.7)
       }
     }
     this.parts = this.parts.filter((a) => {
