@@ -15,13 +15,13 @@ music bus  ──┼─ master (mute and pause) ─ safety limiter ─ speakers
 - Each event plays one clip through a 3D panner and a distance and occlusion low-pass filter. Each key has several versions, used in rotation, with ±3% pitch variation.
 - More than 28 clips at once drops the quietest new events. Gunshots, blasts and the player's own sounds always play.
 - Vehicle engines, the bicycle and a held chainsaw are looping clips. Their pitch follows speed, and they fade out when their events stop.
-- Ambience beds stream through media elements, so they are never fully decoded in memory. They drop when you are indoors. The night bed (insects) fades in at dusk, 18:30–20:30, and out at dawn, 05:00–07:00. The city is abandoned, so the day bed is low, steady wind only (the calmest 40 s of BigSoundBank 0625, "Strong Wind in a Village", low-passed at 900 Hz and gently compressed), checked for traffic rumble, voices and insect tones. Any replacement must carry none of those.
+- The ambience bed streams through a media element, so it is never fully decoded in memory. It drops when you are indoors. The city is abandoned, so day and night share one low, steady wind bed (the calmest 40 s of BigSoundBank 0625, "Strong Wind in a Village", low-passed at 900 Hz and gently compressed), checked for traffic rumble, voices and insect tones. Any replacement must carry none of those. Crickets and other insects belong only in Zilker Park, which lies west of the map's edge; add an insect bed only for that park, if the map reaches it.
 - Every zombie growls on a timer wherever it is. Only growls within 30 m are heard, or 13.5 m when a wall or building is in between, and at most one starts every 0.8 s.
 - Explosions layer a close bang, a slowed shotgun blast for the body, a far explosion for the tail, then debris and glass, so most of the energy sits above 100 Hz where small speakers can play it.
 - Menus tick when focus moves by mouse, keyboard or gamepad. A choice clicks a magazine home, Back drops it, and New game or Load racks the shotgun. Menu sounds bypass the pause mute but follow the Sound switch and Effects volume. Their clips are downloaded when the page opens and decoded first, so the first click is heard.
 - The generated horde pulse and the win chord play on the music bus until the soundtrack replaces them.
 
-The service worker precaches the Opus clips, about 1.5 MB, for offline play. The MP3 fallback is fetched only when a browser needs it. Decoded clips take about 21 MB of memory.
+The service worker precaches the Opus clips, about 1.1 MB, for offline play. The MP3 fallback is fetched only when a browser needs it. Decoded clips take about 21 MB of memory.
 
 ## Rebuilding the clips
 
