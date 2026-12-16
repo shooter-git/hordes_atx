@@ -335,6 +335,11 @@ export class Sound {
      this.play('glass',b,t+.22,.3,.9)
     }
     break
+   case 'break':
+    // A lighter, higher crash for street furniture; shelters shed glass.
+    played=this.play('crash',b,t,.5,e.name==='bin'||e.name==='stop'?1.35:1.15)
+    if(e.name==='shelter')this.play('glass',b,t+.03,.7)
+    break
    case 'crash':
     if(e.name==='Breach')played=this.play('breach',b,t,.8,1,true)
     else{

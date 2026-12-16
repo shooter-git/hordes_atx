@@ -46,13 +46,16 @@ test('gear emits events, observes cooldowns and depletes',async()=>{
   p.gear=[{name,ammo:w.mag,reserve:w.mag}]
   p.cooldown=p.reload=0
   sim.state.zombies=[]
+  sim.state.shots=[]
   const m=sim.spawn(pos)
   const hp=m.hp
   const events=sim.step({one:{fire:true,assist:true,pitch:m.kind==='crawler'?-.65:-.25}})
   assert.ok(events.some(e=>e.type==='shot'&&e.name===name),name)
-  assert.ok(m.hp<hp,name)
   assert.equal(p.gear[0].ammo,w.mag-1)
   assert.ok(!sim.step({one:{fire:true}}).some(e=>e.type==='shot'))
+  // Slow bolts and thrown stock reach the target a few ticks later.
+  for(let i=0;i<90&&m.hp>=hp;i++)sim.step({})
+  assert.ok(m.hp<hp,name)
  }
 })
 test('moving circle casts hit a thin wall even when destination is clear',async()=>{
@@ -245,7 +248,9 @@ test('blast reach follows the weapon',async()=>{
   const bystander=sim.spawn({x:p.x+d,y:p.y,z:p.z-12})
   const hp=[target.hp,bystander.hp]
   p.gear=[{name,ammo:1,reserve:0}];p.slot=0;p.cooldown=p.reload=0
+  sim.state.shots=[]
   sim.step({one:{fire:true,assist:true,pitch:-.12}})
+  for(let i=0;i<180&&sim.state.shots.length;i++)sim.step({})
   assert.ok(target.hp<hp[0],name)
   return bystander.hp<hp[1]
  }

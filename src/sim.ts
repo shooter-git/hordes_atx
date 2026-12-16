@@ -27,18 +27,23 @@ export type Pickup=Pos & {id:string,name:string,inside:string}
 export type Cache=Pos & {id:string,inside:string,ready:number}
 export type Sector=Pos & {id:string,yaw:number,name:string,count:number,clear:boolean}
 export type Access=Pos & {id:string,name:string,door:Pos,roofX:number,roofY:number,roofZ:number,w:number,d:number}
-export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win',id:string,name:string}
-export type State={tick:number,hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break',id:string,name:string}
+// A launched body in flight: bullet, bolt, flare or thrown stock. cone widens
+// the hit radius with distance for spread charges and aim assist.
+export type Shot=Pos & {id:string,owner:string,name:string,vx:number,vy:number,vz:number,travel:number,age:number,inside:string,roof:string,hits:string[],cone:number}
+export type State={tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
 import { init } from '@dimforge/rapier3d-compat'
 import config from './data/districts.json'
 import catalog from './data/gear.json'
 import { City, clamp, dist } from './city'
+import { boxHit, breakables, cylinderHit, durability, gravity, lob, throwSpeed, type Breakable } from './ballistics'
 
 // radius: blast reach in metres. feed: rounds load one at a time and
 // firing interrupts the reload, as with a tube magazine.
-export type Weapon={kind:string,mag:number,reload:number,range:number,delay:number,damage:number,radius:number,feed:boolean}
-type Entry=[string,number,number,number,number,number,{radius?:number,feed?:number}?]
-export const weapons:Record<string,Weapon>=Object.fromEntries(Object.entries(catalog.weapons as unknown as Record<string,Entry>).map(([k,[kind,mag,reload,range,delay,damage,extra]])=>[k,{kind,mag,reload,range,delay,damage,radius:extra?.radius??9,feed:!!extra?.feed}]))
+// speed: muzzle velocity in m/s. Hand-thrown stock derives its own from range.
+export type Weapon={kind:string,mag:number,reload:number,range:number,delay:number,damage:number,radius:number,feed:boolean,speed:number}
+type Entry=[string,number,number,number,number,number,{radius?:number,feed?:number,speed?:number}?]
+export const weapons:Record<string,Weapon>=Object.fromEntries(Object.entries(catalog.weapons as unknown as Record<string,Entry>).map(([k,[kind,mag,reload,range,delay,damage,extra]])=>[k,{kind,mag,reload,range,delay,damage,radius:extra?.radius??9,feed:!!extra?.feed,speed:extra?.speed??0}]))
 // Hand-thrown stock is used up. A launcher with a reload keeps a reserve.
 export const thrown=(w:Weapon)=>(w.kind==='throw'||w.kind==='blast')&&!w.reload
 // Game hours before an emptied ammo cache can be used again.
@@ -52,16 +57,24 @@ const dt=1/simulationHz
 const item=(name:string):Item=>({name,ammo:weapons[name].mag,reserve:weapons[name].reload?weapons[name].mag*8:0})
 const body=(id:string,{x,y,z}:Pos,yaw=0):Body=>({id,x,y,z,yaw,hp:100,inside:'',roof:'',speed:0})
 const at=({x,y,z}:Pos):Pos=>({x,y,z})
+const eye=(p:Player):Pos=>({x:p.x,y:p.y+1.62,z:p.z})
+const look=(p:Player)=>({x:Math.sin(p.yaw)*Math.cos(p.pitch),y:Math.sin(p.pitch),z:-Math.cos(p.yaw)*Math.cos(p.pitch)})
+const lerp=(a:Pos,b:Pos,t:number):Pos=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t})
+const cellOf=(x:number,z:number)=>(Math.floor(x/10)+2048)*4096+Math.floor(z/10)+2048
+// What a flight segment struck first, as a fraction t along it.
+type Strike={t:number,kind:'zombie'|'vehicle'|'gas'|'prop'|'world'|'water',zombie?:Zombie,part?:string,vehicle?:Vehicle,gas?:Pos,prop?:Breakable}
+type Flight={inside:string,roof:string,hits:string[],cone:number,travel:number}
 const offset=(a:Pos,yaw:number,d:number,r=0)=>({x:a.x+d*Math.sin(yaw)+r*Math.cos(yaw),y:a.y,z:a.z-d*Math.cos(yaw)+r*Math.sin(yaw)})
 // Interactions and body contacts must not cross a deck. The lowest mapped
 // boardwalk is two metres above the water, ordinary road slopes are gentler.
 const sameLevel=(a:Pos,b:Pos)=>Math.abs(a.y-b.y)<2
 // Body outlines measured from the fleet.ts models without their mirrors:
 // half width, then reach toward the nose (model -z) and toward the tail.
-export const hulls:Record<string,[number,number,number]>={
- 'E-scooter':[.22,.59,.59],Bike:[.22,.87,.87],Pedicab:[.6,.87,1.57],Sedan:[.95,2.29,2.27],
- Pickup:[1.02,2.71,2.71],'City bus':[1.45,6.08,5.85],'Police cruiser':[.95,2.4,2.27],
- 'Fire truck':[1.45,4.79,4.56],'Golf cart':[.68,1.22,1.2],Kayak:[.4,1.87,1.87],'Pontoon boat':[1.21,3.11,2.96],
+// The fourth figure is the body's height for shots.
+export const hulls:Record<string,[number,number,number,number]>={
+ 'E-scooter':[.22,.59,.59,1.16],Bike:[.22,.87,.87,1.16],Pedicab:[.6,.87,1.57,1.82],Sedan:[.95,2.29,2.27,1.5],
+ Pickup:[1.02,2.71,2.71,1.75],'City bus':[1.45,6.08,5.85,3.41],'Police cruiser':[.95,2.4,2.27,1.64],
+ 'Fire truck':[1.45,4.79,4.56,3.17],'Golf cart':[.68,1.22,1.2,1.88],Kayak:[.4,1.87,1.87,.53],'Pontoon boat':[1.21,3.11,2.96,1.4],
 }
 const walker=.3
 // Signed clearance from a point to a vehicle's outline, negative inside it.
@@ -94,6 +107,10 @@ export async function createSim(world:World,ids:string[],role:Role='runner'){
 export class Simulation extends City{
  state:State
  private events:Sfx[]=[]
+ // Breakable street fixtures in a 10 m grid. Their damage lives in state.
+ props:Breakable[]=[]
+ private propGrid=new Map<number,Breakable[]>()
+ private brokenSet=new Set<string>()
  private rooms=new Map<string,Access>()
  private next(){return 'e'+this.state.serial++}
  private random(){return (this.state.seed=(Math.imul(this.state.seed,1664525)+1013904223)>>>0)/4294967296}
@@ -102,7 +119,8 @@ export class Simulation extends City{
   super(world)
   this.addAccess()
   for(const a of this.access)this.rooms.set(a.id,a)
-  const s:State={gas:[],players:{},sectors:[],zombies:[],vehicles:[],pickups:[],caches:[],streak:0,won:false,tick:0,hours:openingHour,secondsPerHour:1800,remaining:0,infiltration:true,waves:config.horde.initialWaves,nextWave:11.25,seed:12778,serial:0}
+  this.placeProps(breakables(world,(x,z)=>this.ground(x,z)))
+  const s:State={shots:[],wear:{},broken:[],gas:[],players:{},sectors:[],zombies:[],vehicles:[],pickups:[],caches:[],streak:0,won:false,tick:0,hours:openingHour,secondsPerHour:1800,remaining:0,infiltration:true,waves:config.horde.initialWaves,nextWave:11.25,seed:12778,serial:0}
   this.state=s
   const {x,z,road}=config.start
   const start=this.road(x,z,road)
@@ -176,7 +194,10 @@ export class Simulation extends City{
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
+  // Saves from before projectiles and breakable fixtures.
+  state.shots??=[];state.wear??={};state.broken??=[]
   this.state=state
+  this.brokenSet=new Set(state.broken)
   // Preserve a standing or airborne visitor on the old east landing
   // when opening a save from the flat Capitol roof.
   const east=this.access.find(r=>r.name==='capitol')
@@ -472,6 +493,10 @@ export class Simulation extends City{
    const d=Math.hypot(v.y-a.y,dist(v,a))
    if(v.hp>0&&d<r-1)this.wreck(v,p,190*r/9*(1-d/r))
   }
+  if(!p.inside)for(const b of this.propsNear(a.x,a.z,r)){
+   const d=Math.hypot(b.y+b.h/2-a.y,dist(b,a))
+   if(d<r)this.wearProp(b,(weapons[name]?.damage??300)*1.3*(1-d/(r+1)))
+  }
  }
  private wreck(v:Vehicle,p:Player,amount:number){
   if(v.hp<=0)return
@@ -503,6 +528,14 @@ export class Simulation extends City{
    Object.assign(v,a,{y:k.water?0:this.ground(a.x,a.z,v.y)})
   }
   if(!v.hp)return
+  // Fixtures in the way give at speed: bins and stops at a jog, shelters at a run.
+  if(speed>1.5)for(const b of this.propsNear(v.x,v.z,7)){
+   if(!sameLevel(b,v)||![0,1,-1].some(k=>hullGap(v,b.x+b.ux*b.hu*k,b.z+b.uz*b.hu*k)<b.hv))continue
+   this.wearProp(b,speed*45)
+   v.speed*=.9
+   this.wreck(v,p,.6)
+   if(!v.hp)return
+  }
   for(const m of this.state.zombies){
    if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>7||Math.abs(m.z-v.z)>7||!sameLevel(m,v))continue
    const gap=hullGap(v,m.x,m.z)
@@ -582,24 +615,43 @@ export class Simulation extends City{
   return room?(a.roof?room.roofY:lobbyY(room,a.z)):this.swimming(a)?swimY:this.ground(a.x,a.z,a.y)+mallRise(a.x,a.z)
  }
  private shoot(p:Player,w:Weapon,name:string,assist:boolean){
-  const s=this.state,melee=w.kind==='melee',spread=w.kind==='spread'
+  const s=this.state
   this.fx('shot',p,name)
+  if(w.kind==='melee')this.swing(p,w)
+  else{
+   // Firearms launch along the line of sight; thrown stock is lobbed onto
+   // whatever the reticle rests on. Both then fly under gravity.
+   const from=eye(p),dir=look(p)
+   const v=thrown(w)?lob(from,this.aimPoint(p,w),throwSpeed(w.range),p.yaw,p.pitch):{x:dir.x*w.speed,y:dir.y*w.speed,z:dir.z*w.speed}
+   const shot:Shot={id:this.next(),owner:p.id,name,...from,vx:v.x,vy:v.y,vz:v.z,travel:0,age:0,inside:p.inside,roof:p.roof,hits:[],cone:w.kind==='spread'?.08:assist?.032:0}
+   s.shots.push(shot)
+   this.fly(shot)
+  }
+  const radius=w.kind==='melee'?8:w.kind==='bolt'?35:140
+  for(const m of s.zombies){
+   if(m.inside===p.inside&&dist(m,p)<radius){m.alert=14;m.tx=p.x;m.tz=p.z}
+   else if(!p.inside&&m.inside&&dist(this.rooms.get(m.inside)!.door,p)<radius*.8){
+    m.alert=30;m.tx=p.x;m.tz=p.z
+   }
+  }
+ }
+ // Melee lands at once along the line of sight, as before projectiles.
+ private swing(p:Player,w:Weapon){
+  const s=this.state
   const from={x:p.x,z:p.z,y:p.y+1.62}
   const x=Math.sin(p.yaw),z=-Math.cos(p.yaw)
   const candidates:{m:Zombie,d:number,part:string}[]=[]
-  const target=offset(from,p.yaw,w.range)
-  target.y=p.inside?p.y:this.ground(target.x,target.z,p.y)
   for(const m of s.zombies){
    if(m.hp<=0||m.inside!==p.inside)continue
    const dx=m.x-p.x,dz=m.z-p.z,d=dx*x+dz*z
    if(d<-.05||d>w.range)continue
    const side=Math.abs(dx*z-dz*x)
    const h=elevation[m.kind]
-   const tolerance=(melee?.75:spread?.08:assist?.032:0)*d
+   const tolerance=.75*d
    const y=from.y+Math.tan(p.pitch)*d-m.y
-   if(side>(m.kind==='heavy'?.59:.39)+tolerance||(!melee&&(y<-.05-tolerance||y>h+.2+tolerance)))continue
+   if(side>(m.kind==='heavy'?.59:.39)+tolerance)continue
    if(!p.inside&&!this.visible(from,{x:m.x,z:m.z,y:m.y+h*.8},p.roof))continue
-   candidates.push({m,d,part:y>h*.8&&!melee?'head':y<h*.34?'leg':'torso'})
+   candidates.push({m,d,part:y<h*.34?'leg':'torso'})
   }
   candidates.sort((a,b)=>a.d-b.d)
   const vehicle=p.inside?undefined:s.vehicles.filter(v=>{
@@ -613,18 +665,182 @@ export class Simulation extends City{
   if(pipe){
    s.gas.splice(s.gas.indexOf(pipe),1)
    this.blast(p,pipe,'Gas line')
-  }else if(w.kind==='blast')this.blast(p,vehicle??candidates[0]?.m??target,name)
-  else if(vehicle)this.wreck(vehicle,p,w.damage*.42)
-  else for(const {m,part} of candidates.slice(0,spread?6:melee?3:1)){
-   this.damage(m,p,w.damage*(part==='head'?2:part==='leg'?.8:1),part)
+  }else if(vehicle)this.wreck(vehicle,p,w.damage*.42)
+  else if(candidates.length)for(const {m,part} of candidates.slice(0,3)){
+   this.damage(m,p,w.damage*(part==='leg'?.8:1),part)
+  }else if(!p.inside){
+   // Nothing alive in reach: the swing lands on a fixture.
+   const from=eye(p),dir=look(p),to={x:from.x+dir.x*w.range,y:from.y+dir.y*w.range,z:from.z+dir.z*w.range}
+   const hit=this.propStrike(from,to,.25)
+   if(hit)this.wearProp(hit.prop!,w.damage)
   }
-  const radius=melee?8:w.kind==='bolt'?35:140
+ }
+ // The point under the reticle: the first body, fixture, wall or ground the
+ // line of sight meets within reach of a throw, or the end of that line.
+ private aimPoint(p:Player,w:Weapon){
+  const from=eye(p),dir=look(p),reach=Math.min(70,w.range*1.6)
+  const to={x:from.x+dir.x*reach,y:from.y+dir.y*reach,z:from.z+dir.z*reach}
+  const hit=this.collide(from,to,{inside:p.inside,roof:p.roof,hits:[],cone:0,travel:0})
+  return hit?lerp(from,to,hit.t):to
+ }
+ // The arc the held throwable would follow now, ending where it lands.
+ predictThrow(id:string):Pos[]|undefined{
+  const p=this.state.players[id],item=p?.gear[p.slot],w=item&&weapons[item.name]
+  if(!p||p.hp<=0||p.vehicle||!w||!thrown(w)||!item.ammo)return
+  const from=eye(p),v=lob(from,this.aimPoint(p,w),throwSpeed(w.range),p.yaw,p.pitch)
+  const flight:Flight={inside:p.inside,roof:p.roof,hits:[],cone:0,travel:0}
+  const path=[from],step=dt*3
+  let a=from
+  for(let t=0;t<8;t+=step){
+   const b={x:a.x+v.x*step,y:a.y+v.y*step-.5*gravity*step*step,z:a.z+v.z*step}
+   const hit=this.collide(a,b,flight)
+   if(hit){path.push(lerp(a,b,hit.t));return path}
+   v.y-=gravity*step
+   path.push(a=b)
+  }
+  return path
+ }
+ private placeProps(list:Breakable[]){
+  this.props=list
+  this.propGrid.clear()
+  for(const b of list){
+   const k=cellOf(b.x,b.z)
+   if(!this.propGrid.has(k))this.propGrid.set(k,[])
+   this.propGrid.get(k)!.push(b)
+  }
+ }
+ private propsNear(x:number,z:number,r:number){
+  const out:Breakable[]=[]
+  if(!this.props.length)return out
+  for(let i=Math.floor((x-r-3)/10);i<=Math.floor((x+r+3)/10);i++)
+   for(let j=Math.floor((z-r-3)/10);j<=Math.floor((z+r+3)/10);j++)
+    for(const b of this.propGrid.get((i+2048)*4096+j+2048)??[])
+     if(!this.brokenSet.has(b.id)&&dist(b,{x,z})<r+3)out.push(b)
+  return out
+ }
+ private propStrike(a:Pos,b:Pos,grow=0):Strike|undefined{
+  let best:Strike|undefined
+  const mid={x:(a.x+b.x)/2,z:(a.z+b.z)/2},half=Math.hypot(b.x-a.x,b.z-a.z)/2
+  for(const prop of this.propsNear(mid.x,mid.z,half)){
+   const t=boxHit(a,b,prop.x,prop.y,prop.z,prop.ux,prop.uz,prop.vx,prop.vz,-prop.hu-grow,prop.hu+grow,-prop.hv-grow,prop.hv+grow,0,prop.h+grow)
+   if(t!==undefined&&(!best||t<best.t))best={t,kind:'prop',prop}
+  }
+  return best
+ }
+ private wearProp(b:Breakable,amount:number){
+  const s=this.state
+  if(this.brokenSet.has(b.id))return
+  s.wear[b.id]=(s.wear[b.id]??0)+amount
+  if(s.wear[b.id]<durability[b.kind]!)return
+  delete s.wear[b.id]
+  s.broken.push(b.id)
+  this.brokenSet.add(b.id)
+  this.fx('break',{...at(b),id:b.id},b.kind)
+ }
+ // The first thing the segment a→b strikes, for a body flying with c.
+ private collide(a:Pos,b:Pos,c:Flight):Strike|undefined{
+  const s=this.state,len=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)
+  let best:Strike|undefined
+  const take=(hit:Strike)=>{if(!best||hit.t<best.t)best=hit}
+  const x0=Math.min(a.x,b.x)-7,x1=Math.max(a.x,b.x)+7,z0=Math.min(a.z,b.z)-7,z1=Math.max(a.z,b.z)+7
+  const slack=c.cone*(c.travel+len)
   for(const m of s.zombies){
-   if(m.inside===p.inside&&dist(m,p)<radius){m.alert=14;m.tx=p.x;m.tz=p.z}
-   else if(!p.inside&&m.inside&&dist(this.rooms.get(m.inside)!.door,p)<radius*.8){
-    m.alert=30;m.tx=p.x;m.tz=p.z
-   }
+   if(m.hp<=0||m.inside!==c.inside||m.x<x0||m.x>x1||m.z<z0||m.z>z1||c.hits.includes(m.id))continue
+   const h=elevation[m.kind]
+   const t=cylinderHit(a,b,m.x,m.z,(m.kind==='heavy'?.59:.39)+slack,m.y-.05-slack,m.y+h+.2+slack)
+   if(t===undefined)continue
+   const y=a.y+(b.y-a.y)*t-m.y
+   take({t,kind:'zombie',zombie:m,part:y>h*.8?'head':y<h*.34?'leg':'torso'})
   }
+  if(c.inside){
+   // Rooms are open boxes from the stepped lobby floor to a 6 m ceiling.
+   const room=this.rooms.get(c.inside)!
+   const open=(q:Pos)=>{const f=lobbyY(room,q.z);return Math.abs(q.x-room.x)<room.w/2&&Math.abs(q.z-room.z)<room.d/2&&q.y>=f&&q.y<f+6}
+   if(!open(b)){
+    let lo=0,hi=1
+    for(let i=0;i<10;i++){const mid=(lo+hi)/2;if(open(lerp(a,b,mid)))lo=mid;else hi=mid}
+    take({t:hi,kind:'world'})
+   }
+   return best
+  }
+  for(const v of s.vehicles){
+   if(v.x<x0||v.x>x1||v.z<z0||v.z>z1)continue
+   const [w,front,rear,h]=hulls[v.name]??[1,1,1,1.5]
+   const cy=Math.cos(v.yaw),sy=Math.sin(v.yaw)
+   const t=boxHit(a,b,v.x,v.y,v.z,cy,sy,sy,-cy,-w,w,-rear,front,.12,h)
+   if(t!==undefined)take({t,kind:'vehicle',vehicle:v})
+  }
+  for(const g of s.gas){
+   const t=cylinderHit(a,b,g.x,g.z,.5,g.y-.2,g.y+1.8)
+   if(t!==undefined)take({t,kind:'gas',gas:g})
+  }
+  const prop=this.propStrike(a,b)
+  if(prop)take(prop)
+  // Terrain and buildings. visible() samples inside the segment; solid()
+  // covers its end, since a slow throw moves well under a sample a tick.
+  if(!this.visible(a,b,c.roof)||this.solid(b.x,b.y,b.z,a,c.roof)){
+   let lo=0,hi=1
+   for(let i=0;i<10;i++){
+    const mid=(lo+hi)/2,q=lerp(a,b,mid)
+    if(this.visible(a,q,c.roof)&&!this.solid(q.x,q.y,q.z,a,c.roof))lo=mid;else hi=mid
+   }
+   take({t:hi,kind:'world'})
+  }
+  const roof=c.roof?this.rooms.get(c.roof):undefined
+  if(roof&&a.y>=roof.roofY&&b.y<roof.roofY){
+   const t=(a.y-roof.roofY)/(a.y-b.y),q=lerp(a,b,t)
+   if(this.onRoof(q.x,q.z,roof.id))take({t,kind:'world'})
+  }
+  if(b.y<=0&&this.wet(b.x,b.z))take({t:a.y>0?a.y/(a.y-b.y):0,kind:'water'})
+  return best
+ }
+ // Advance one tick under gravity and resolve whatever the shot strikes.
+ private fly(b:Shot){
+  const s=this.state,w=weapons[b.name],p=s.players[b.owner]
+  const blasting=w.kind==='blast'
+  const done=()=>{const i=s.shots.indexOf(b);if(i>=0)s.shots.splice(i,1)}
+  b.age+=dt
+  const a=at(b),end={x:b.x+b.vx*dt,y:b.y+b.vy*dt-.5*gravity*dt*dt,z:b.z+b.vz*dt}
+  const hit=p?this.collide(a,end,b):undefined
+  if(!hit){
+   b.travel+=Math.hypot(end.x-a.x,end.y-a.y,end.z-a.z)
+   Object.assign(b,end)
+   b.vy-=gravity*dt
+   // Rounds are spent beyond their reach; a flare bursts there. Thrown
+   // stock flies until it lands.
+   const spent=!thrown(w)&&b.travel>w.range
+   if(spent&&blasting&&p)this.blast(p,at(b),b.name)
+   if(spent||b.age>12||b.y< -80||!p)done()
+   return
+  }
+  const q=lerp(a,end,hit.t)
+  // Explosives go off where they strike; the fireball sits on the ground
+  // under a body or vehicle, or on the surface that stopped them.
+  if(blasting){
+   done()
+   const y=hit.zombie?hit.zombie.y:hit.vehicle?hit.vehicle.y:hit.kind==='water'?0:q.y
+   if(hit.gas){s.gas.splice(s.gas.indexOf(hit.gas),1);this.blast(p,hit.gas,'Gas line')}
+   else this.blast(p,{x:q.x,y,z:q.z},b.name)
+   return
+  }
+  const m=hit.zombie
+  if(m){
+   this.damage(m,p,w.damage*(hit.part==='head'?2:hit.part==='leg'?.8:1),hit.part)
+   // A spread charge carries on through up to six bodies.
+   if(w.kind==='spread'&&b.hits.length<5){
+    b.hits.push(m.id)
+    b.travel+=Math.hypot(q.x-a.x,q.y-a.y,q.z-a.z)
+    Object.assign(b,q)
+    return
+   }
+  }else if(hit.vehicle){
+   if(hit.vehicle.hp>0)this.wreck(hit.vehicle,p,w.damage*.42)
+  }else if(hit.gas){
+   s.gas.splice(s.gas.indexOf(hit.gas),1)
+   this.blast(p,hit.gas,'Gas line')
+  }else if(hit.prop)this.wearProp(hit.prop,w.damage)
+  if(!m&&!hit.gas)this.fx('impact',{...q,id:b.id},hit.kind==='water'?'water':hit.kind==='world'?b.name:hit.kind)
+  done()
  }
  private input(p:Player,c:Command){
   const s=this.state
@@ -752,6 +968,7 @@ export class Simulation extends City{
   const delta=dt/Math.max(.001,s.secondsPerHour)
   s.tick++;s.hours+=delta
   const players=Object.values(s.players)
+  for(const b of [...s.shots])this.fly(b)
   for(const p of players)this.input(p,commands[p.id]??{})
   this.wave()
   for(let i=0;i<s.zombies.length;i++)this.think(s.zombies[i],players,i)
