@@ -36,14 +36,16 @@ import { init } from '@dimforge/rapier3d-compat'
 import config from './data/districts.json'
 import catalog from './data/gear.json'
 import { City, clamp, dist } from './city'
-import { boxHit, breakables, cylinderHit, durability, gravity, lob, throwSpeed, type Breakable } from './ballistics'
+import { advance, boxHit, breakables, cylinderHit, durability, gravity, lob, throwSpeed, type Breakable } from './ballistics'
 
 // radius: blast reach in metres. feed: rounds load one at a time and
 // firing interrupts the reload, as with a tube magazine.
 // speed: muzzle velocity in m/s. Hand-thrown stock derives its own from range.
-export type Weapon={kind:string,mag:number,reload:number,range:number,delay:number,damage:number,radius:number,feed:boolean,speed:number}
-type Entry=[string,number,number,number,number,number,{radius?:number,feed?:number,speed?:number}?]
-export const weapons:Record<string,Weapon>=Object.fromEntries(Object.entries(catalog.weapons as unknown as Record<string,Entry>).map(([k,[kind,mag,reload,range,delay,damage,extra]])=>[k,{kind,mag,reload,range,delay,damage,radius:extra?.radius??9,feed:!!extra?.feed,speed:extra?.speed??0}]))
+// drag: air drag per metre. A round keeps e^(-drag*d) of its muzzle speed
+// after d metres: buckshot sheds speed fast, rifle bullets hold it longest.
+export type Weapon={kind:string,mag:number,reload:number,range:number,delay:number,damage:number,radius:number,feed:boolean,speed:number,drag:number}
+type Entry=[string,number,number,number,number,number,{radius?:number,feed?:number,speed?:number,drag?:number}?]
+export const weapons:Record<string,Weapon>=Object.fromEntries(Object.entries(catalog.weapons as unknown as Record<string,Entry>).map(([k,[kind,mag,reload,range,delay,damage,extra]])=>[k,{kind,mag,reload,range,delay,damage,radius:extra?.radius??9,feed:!!extra?.feed,speed:extra?.speed??0,drag:extra?.drag??0}]))
 // Hand-thrown stock is used up. A launcher with a reload keeps a reserve.
 export const thrown=(w:Weapon)=>(w.kind==='throw'||w.kind==='blast')&&!w.reload
 // Game hours before an emptied ammo cache can be used again.
@@ -620,7 +622,8 @@ export class Simulation extends City{
   if(w.kind==='melee')this.swing(p,w)
   else{
    // Firearms launch along the line of sight; thrown stock is lobbed onto
-   // whatever the reticle rests on. Both then fly under gravity.
+   // whatever the reticle rests on. Both then fly under gravity, and
+   // rounds lose speed to the air as they go.
    const from=eye(p),dir=look(p)
    const v=thrown(w)?lob(from,this.aimPoint(p,w),throwSpeed(w.range),p.yaw,p.pitch):{x:dir.x*w.speed,y:dir.y*w.speed,z:dir.z*w.speed}
    const shot:Shot={id:this.next(),owner:p.id,name,...from,vx:v.x,vy:v.y,vz:v.z,travel:0,age:0,inside:p.inside,roof:p.roof,hits:[],cone:w.kind==='spread'?.08:assist?.032:0}
@@ -794,18 +797,17 @@ export class Simulation extends City{
   if(b.y<=0&&this.wet(b.x,b.z))take({t:a.y>0?a.y/(a.y-b.y):0,kind:'water'})
   return best
  }
- // Advance one tick under gravity and resolve whatever the shot strikes.
+ // Advance one tick under drag and gravity and resolve whatever the shot strikes.
  private fly(b:Shot){
   const s=this.state,w=weapons[b.name],p=s.players[b.owner]
   const blasting=w.kind==='blast'
   const done=()=>{const i=s.shots.indexOf(b);if(i>=0)s.shots.splice(i,1)}
   b.age+=dt
-  const a=at(b),end={x:b.x+b.vx*dt,y:b.y+b.vy*dt-.5*gravity*dt*dt,z:b.z+b.vz*dt}
+  const a=at(b),{end,v}=advance(a,{x:b.vx,y:b.vy,z:b.vz},w.drag,dt)
   const hit=p?this.collide(a,end,b):undefined
   if(!hit){
    b.travel+=Math.hypot(end.x-a.x,end.y-a.y,end.z-a.z)
-   Object.assign(b,end)
-   b.vy-=gravity*dt
+   Object.assign(b,end,{vx:v.x,vy:v.y,vz:v.z})
    // Rounds are spent beyond their reach; a flare bursts there. Thrown
    // stock flies until it lands.
    const spent=!thrown(w)&&b.travel>w.range
