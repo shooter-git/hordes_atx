@@ -915,20 +915,7 @@
   ],
   "peak": -6
  },
- "ambience-night": {
-  "loop": true,
-  "crossfade": 2,
-  "rms": -24,
-  "variants": [
-   {
-    "file": "x/bsb-0110.ogg",
-    "start": 0,
-    "duration": 62
-   }
-  ],
-  "streamed": true
- },
- "ambience-day": {
+ "ambience-wind": {
   "loop": true,
   "crossfade": 3,
   "rms": -24,

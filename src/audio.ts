@@ -49,7 +49,7 @@ export class Sound {
  private clips=new Map<string,AudioBuffer[]>()
  private last=new Map<string,number>()
  private loops=new Map<string,Loop>()
- private ambience:{day?:Stream,night?:Stream}={}
+ private ambience:{wind?:Stream}={}
  private ext='.webm'
  private base='./sfx/'
  private muted=false
@@ -446,20 +446,14 @@ export class Sound {
   osc.connect(g);osc.start(t);osc.stop(t+d+.01)
   osc.onended=()=>g.disconnect()
  }
- private ambient(p:Player,hours:number){
+ private ambient(p:Player){
   const c=this.context!,t=c.currentTime
   if(t<this.nextAmbient)return
   this.nextAmbient=t+.5
-  for(const k of ['day','night'] as const){
-   if(this.ambience[k]||!(('ambience-'+k) in bank))continue
-   this.ambience[k]=this.stream('ambience-'+k,this.effects)
-  }
-  const h=hours%24
-  // Crossfade over dawn and dusk; walls take most of the street away.
-  const night=h<5?1:h<7?(7-h)/2:h<18.5?0:h<20.5?(h-18.5)/2:1
-  const inside=p.inside?.3:1
-  this.ambience.day?.gain.gain.setTargetAtTime(.14*(1-night)*inside,t,.6)
-  this.ambience.night?.gain.gain.setTargetAtTime(.17*night*inside,t,.6)
+  // The city is abandoned: one low wind bed day and night, with no insects or
+  // traffic. Walls take most of it away.
+  if(!this.ambience.wind&&'ambience-wind' in bank)this.ambience.wind=this.stream('ambience-wind',this.effects)
+  this.ambience.wind?.gain.gain.setTargetAtTime(.14*(p.inside?.3:1),t,.6)
  }
  update(sim:Simulation,p:Player,events:Sfx[]){
   const c=this.context
@@ -481,7 +475,7 @@ export class Sound {
   }
   for(const [id,loop] of this.loops)if(t-loop.seen>.5)this.stop(id)
   const s=sim.state
-  this.ambient(p,s.hours)
+  this.ambient(p)
   this.score(s,p,t)
  }
  // Generated horde pulse on the music bus until the soundtrack replaces it.
