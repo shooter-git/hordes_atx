@@ -7,6 +7,22 @@ export const gravity = 9.81
 // Hand-thrown stock: the catalog range is its reach on flat ground at 45°.
 export const throwSpeed = (range: number) => Math.sqrt(gravity * range)
 
+// One tick of flight. Air drag slows a round along its path in proportion to
+// the square of its speed, so over d metres its speed falls to e^(-drag*d) of
+// what it was. Along a straight path that leaves 1/(1+x) of the speed after
+// the tick and covers ln(1+x)/x of the drag-free distance, for x = drag*speed*dt.
+// Gravity then pulls it down. Thrown stock has no drag, so it keeps the arc
+// `lob` solves for.
+export function advance(a: P, v: P, drag: number, dt: number): { end: P; v: P } {
+  const x = drag * Math.hypot(v.x, v.y, v.z) * dt
+  const reach = x > 1e-9 ? Math.log1p(x) / x : 1,
+    keep = 1 / (1 + x)
+  return {
+    end: { x: a.x + v.x * dt * reach, y: a.y + v.y * dt * reach - 0.5 * gravity * dt * dt, z: a.z + v.z * dt * reach },
+    v: { x: v.x * keep, y: v.y * keep - gravity * dt, z: v.z * keep },
+  }
+}
+
 // Launch velocity that carries a throw from `from` onto `to`. A near mark
 // gets an easy lob above the line of sight; a far one the arc the arm can
 // still reach; one out of reach gets the longest throw toward it.

@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
-import { createSim, type Sfx } from '../src/sim'
+import { createSim, weapons, type Sfx } from '../src/sim'
 import { gravity, type Breakable } from '../src/ballistics'
 import type { World } from '../src/world'
 
@@ -32,6 +32,21 @@ async function setup(gear: string) {
   return { sim, s, p, fire }
 }
 const flat = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z)
+// A level-ground flight path in fine steps, apart from the game's 60 Hz tick:
+// dv/dt = -drag·|v|·v - g. Returns the drop and speed where the path reaches
+// the distance, or where it falls to the floor.
+function path(name: string, angle: number, distance: number, floor = -Infinity) {
+  const { speed, drag } = weapons[name], h = 1e-4
+  let x = 0, y = 0, vx = speed * Math.cos(angle), vy = speed * Math.sin(angle)
+  while (x < distance && y > floor) {
+    const v = Math.hypot(vx, vy)
+    vx -= drag * v * vx * h
+    vy -= (drag * v * vy + gravity) * h
+    x += vx * h
+    y += vy * h
+  }
+  return { x, y, speed: Math.hypot(vx, vy) }
+}
 
 test('a thrown explosive lands where the reticle meets the ground, in any direction', async () => {
   const { p, fire } = await setup('Pipe bomb')
@@ -67,20 +82,51 @@ test('the predicted arc ends where the throw actually lands', async () => {
   assert.equal(sim.predictThrow('one'), undefined)
 })
 
-test('bolts drop under gravity: level aim falls short, raised aim connects', async () => {
+test('bolts drop under gravity and drag: level aim falls short, raised aim connects', async () => {
   const { sim, s, fire } = await setup('Crossbow')
   const m = sim.spawn({ x: 0, y: 4, z: 40 })
   Object.assign(m, { kind: 'shambler', hp: 400 })
-  // At 95 m/s a level bolt from eye height meets the ground near 54.6 m.
+  // A level bolt from eye height meets the ground near 52.7 m. Without drag
+  // it would carry to 54.6 m.
   const short = fire(0, 0).find((e) => e.type === 'impact')!
   assert.equal(m.hp, 400)
-  assert.ok(Math.abs(100 - short.z - Math.sqrt((2 * eye * 95 * 95) / gravity)) < 0.5)
-  // Hold over by the ballistic angle for 60 m to the chest, 1.62 m below... 0.6 m.
-  const v2 = 95 * 95, D = 60, H = 1 - eye
-  const angle = Math.atan((v2 - Math.sqrt(v2 * v2 - gravity * (gravity * D * D + 2 * H * v2))) / (gravity * D))
-  fire(0, angle)
+  const ground = path('Crossbow', 0, Infinity, -eye).x
+  assert.ok(Math.abs(100 - short.z - ground) < 0.3, `${(100 - short.z).toFixed(2)} m, expected ${ground.toFixed(2)}`)
+  assert.ok(ground < Math.sqrt((2 * eye * 95 * 95) / gravity) - 1.5)
+  // Hold over by the angle that reaches the chest at 60 m, 0.62 m below the eye.
+  let low = 0, high = 0.2
+  for (let i = 0; i < 40; i++) {
+    const mid = (low + high) / 2
+    if (path('Crossbow', mid, 60).y < 1 - eye) low = mid
+    else high = mid
+  }
+  fire(0, low)
   assert.ok(m.hp < 400)
   assert.equal(s.shots.length, 0)
+})
+
+test('rounds lose speed to the air, buckshot fastest and rifle bullets slowest', async () => {
+  const { sim, s } = await setup('Rifle')
+  const speeds: Record<string, number> = {}
+  for (const [name, distance] of [['Rifle', 300], ['Shotgun', 40], ['Pistol', 100]] as const) {
+    s.players.one.gear = [{ name, ammo: 9, reserve: 9 }]
+    s.players.one.cooldown = 0
+    sim.step({ one: { fire: true, yaw: 0, pitch: 0 } })
+    // Follow the first pellet or bullet until it has flown the distance.
+    const shot = s.shots[0]
+    while (shot.travel < distance) sim.step({ one: { yaw: 0, pitch: 0 } })
+    const speed = Math.hypot(shot.vx, shot.vy, shot.vz)
+    const { speed: muzzle, drag } = weapons[name]
+    // Quadratic drag leaves e^(-drag·d) of the muzzle speed after d metres.
+    assert.ok(Math.abs(speed / (muzzle * Math.exp(-drag * shot.travel)) - 1) < 0.01, `${name}: ${speed.toFixed(1)} m/s`)
+    speeds[name] = speed / muzzle
+    s.shots.length = 0
+  }
+  assert.ok(speeds.Shotgun < 0.75 && speeds.Pistol < 0.85 && speeds.Rifle < 0.7)
+  // Every fired round slows down; thrown stock keeps the drag-free arc it aims with.
+  for (const [name, w] of Object.entries(weapons))
+    if (w.speed) assert.ok(w.drag > 0, name)
+    else assert.equal(w.drag, 0, name)
 })
 
 test('rifle rounds keep a flat path at short range and drop at long range', async () => {
@@ -92,7 +138,8 @@ test('rifle rounds keep a flat path at short range and drop at long range', asyn
   let events = fire(0, Math.atan((1.45 - eye) / 40))
   hits.push(...events.filter((e) => e.type === 'hit').map((e) => e.name))
   near.z = -300
-  // 400 m: the same hold drops about 1.1 m, from the head to the shin.
+  // 400 m: the same hold drops about 1.3 m, from the head to the shin. Without
+  // drag it would drop 1.1 m.
   events = fire(0, Math.atan((1.45 - eye) / 400))
   hits.push(...events.filter((e) => e.type === 'hit').map((e) => e.name))
   assert.deepEqual(hits, ['head', 'leg'])
