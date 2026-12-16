@@ -56,6 +56,22 @@ const offset=(a:Pos,yaw:number,d:number,r=0)=>({x:a.x+d*Math.sin(yaw)+r*Math.cos
 // Interactions and body contacts must not cross a deck. The lowest mapped
 // boardwalk is two metres above the water, ordinary road slopes are gentler.
 const sameLevel=(a:Pos,b:Pos)=>Math.abs(a.y-b.y)<2
+// Body outlines measured from the fleet.ts models without their mirrors:
+// half width, then reach toward the nose (model -z) and toward the tail.
+export const hulls:Record<string,[number,number,number]>={
+ 'E-scooter':[.22,.59,.59],Bike:[.22,.87,.87],Pedicab:[.6,.87,1.57],Sedan:[.95,2.29,2.27],
+ Pickup:[1.02,2.71,2.71],'City bus':[1.45,6.08,5.85],'Police cruiser':[.95,2.4,2.27],
+ 'Fire truck':[1.45,4.79,4.56],'Golf cart':[.68,1.22,1.2],Kayak:[.4,1.87,1.87],'Pontoon boat':[1.21,3.11,2.96],
+}
+const walker=.3
+// Signed clearance from a point to a vehicle's outline, negative inside it.
+export function hullGap(v:Vehicle,x:number,z:number){
+ const [w,front,rear]=hulls[v.name]??[vehicles[v.name].r,vehicles[v.name].r,vehicles[v.name].r]
+ const dx=x-v.x,dz=z-v.z,s=Math.sin(v.yaw),c=Math.cos(v.yaw)
+ const ex=Math.abs(dx*c+dz*s)-w,ahead=dx*s-dz*c
+ const ez=ahead>0?ahead-front:-ahead-rear
+ return ex>0||ez>0?Math.hypot(Math.max(ex,0),Math.max(ez,0)):Math.max(ex,ez)
+}
 const swimY=-.7
 const nearest=<T extends Pos>(a:Pos,arr:T[])=>{
  let result=arr[0],best=Infinity
@@ -392,8 +408,14 @@ export class Simulation extends City{
    }
    return
   }
-  const car=nearest(p,s.vehicles.filter(a=>a.hp>0&&!a.driver&&sameLevel(p,a)))
-  if(car&&dist(p,car)<4)return {label:'Drive '+car.name,run:()=>{
+  // Long bodies are boarded from anywhere along their sides and ends.
+  let car:Vehicle|undefined,gap=Infinity
+  for(const a of s.vehicles){
+   if(a.hp<=0||a.driver||!sameLevel(p,a)||Math.abs(p.x-a.x)>8||Math.abs(p.z-a.z)>8)continue
+   const g=hullGap(a,p.x,p.z)
+   if(g<gap&&(g<1.6||dist(p,a)<4)){car=a;gap=g}
+  }
+  if(car)return {label:'Drive '+car.name,run:()=>{
    car.driver=p.id;p.vehicle=car.id;p.vy=0;p.reload=0
    delete p.jumpFloor
    Object.assign(p,at(car),{yaw:car.yaw,pitch:0})
@@ -412,11 +434,11 @@ export class Simulation extends City{
   // map for dry terrain can move a boater to the far shore or onto a bridge.
   for(const turn of [0,Math.PI,.62,-.62,Math.PI+.62,Math.PI-.62,Math.PI/2,-Math.PI/2]){
    const a=offset(v,v.yaw+turn,0,-spec.r-1.1)
-   if(this.blocked(a.x,a.z,.4)||this.sweep(v,a.x-v.x,a.z-v.z,.35))continue
+   if(hullGap(v,a.x,a.z)<walker+.1||this.blocked(a.x,a.z,.4)||this.sweep(v,a.x-v.x,a.z-v.z,.35))continue
    if(!spec.water&&this.wet(a.x,a.z))continue
    a.y=spec.water&&this.water(a.x,a.z)?swimY:this.ground(a.x,a.z,v.y)
    if(!sameLevel(v,a)||this.river&&riverBarrier(a.x,a.z,a.y,.35)||this.first&&firstBarrier(a.x,a.z,a.y,.35))continue
-   if(this.state.vehicles.some(o=>o!==v&&sameLevel(a,o)&&dist(a,o)<vehicles[o.name].r+.4))continue
+   if(this.state.vehicles.some(o=>o!==v&&sameLevel(a,o)&&hullGap(o,a.x,a.z)<walker+.1))continue
    return a
   }
   // An enclosed wreck still has to release its occupant on the same surface.
@@ -482,7 +504,14 @@ export class Simulation extends City{
   }
   if(!v.hp)return
   for(const m of this.state.zombies){
-   if(m.hp<=0||m.inside||speed<1.8||!sameLevel(m,v)||dist(m,v)>k.r+1.1)continue
+   if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>7||Math.abs(m.z-v.z)>7||!sameLevel(m,v))continue
+   const gap=hullGap(v,m.x,m.z)
+   if(speed<1.8){
+    // Creeping bodies shove a walker aside along the nearer face.
+    if(gap<walker)this.shove(m,v,walker-gap)
+    continue
+   }
+   if(gap>.55)continue
    this.damage(m,p,speed*32,'ram')
    v.speed*=.94
    this.wreck(v,p,1.2)
@@ -491,10 +520,33 @@ export class Simulation extends City{
   Object.assign(p,at(v),{speed:v.speed,yaw:v.yaw+(c.yaw??0),pitch:clamp(c.pitch??0,-1.4,1.4)})
   if(this.state.tick%12===0&&speed>.1)this.fx('drive',v,v.name)
  }
+ private shove(m:Zombie,v:Vehicle,depth:number){
+  const [w,front,rear]=hulls[v.name]??[1,1,1]
+  const dx=m.x-v.x,dz=m.z-v.z,s=Math.sin(v.yaw),c=Math.cos(v.yaw)
+  const side=dx*c+dz*s,ahead=dx*s-dz*c
+  const d=depth+.02
+  if(w-Math.abs(side)<(ahead>0?front-ahead:rear+ahead)){
+   const k=Math.sign(side)||1
+   m.y=this.move(m,c*d*k,s*d*k)
+  }else{
+   const k=ahead>0?1:-1
+   m.y=this.move(m,s*d*k,-c*d*k)
+  }
+ }
  // Preserve the swimmer's layer without introducing a new save field.
  // A foot traveler on the same x,z continues to follow the deck instead.
  private swimming(a:Body){
   return a.y===swimY&&'vy' in a?this.water(a.x,a.z):this.wet(a.x,a.z)
+ }
+ // How far a walker at x,z would overlap the nearest parked or moving body.
+ // A walker already caught inside one may still step out of it.
+ private crowding(a:Pos,x:number,z:number){
+  let worst=0
+  for(const v of this.state.vehicles){
+   if(Math.abs(x-v.x)>6.5||Math.abs(z-v.z)>6.5||!sameLevel(a,v))continue
+   worst=Math.max(worst,walker-hullGap(v,x,z))
+  }
+  return worst
  }
  private move(a:Body,dx:number,dz:number){
   const room=this.rooms.get(a.inside||a.roof)
@@ -517,7 +569,7 @@ export class Simulation extends City{
     if(water&&(this.river&&riverDeck(a.x,a.z,oldFloor)!==undefined||pflugerDeck(a.x,a.z,oldFloor)!==undefined||this.first&&firstDeck(a.x,a.z,oldFloor)!==undefined))return false
     if(!water&&Math.abs(this.ground(x,z,oldFloor)-oldFloor)>(this.river&&riverDeck(x,z,oldFloor)!==undefined?.36:.22))return false
    }
-   return !latticeRail(x,z,oldFloor??a.y,.32)&&!(this.river&&riverBarrier(x,z,oldFloor??a.y,.32))&&!(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!this.blocked(x,z)
+   return !latticeRail(x,z,oldFloor??a.y,.32)&&!(this.river&&riverBarrier(x,z,oldFloor??a.y,.32))&&!(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!this.blocked(x,z)&&this.crowding(a,x,z)<=this.crowding(a,a.x,a.z)
   }
   if(dx&&valid(a.x+dx,a.z))a.x+=dx
   if(dz&&valid(a.x,a.z+dz))a.z+=dz
@@ -642,7 +694,8 @@ export class Simulation extends City{
    // A closer player on another deck or behind a wall cannot block
    // contact with a reachable player. Preserve nearest pursuit otherwise.
    if(contact&&d>=distance)continue
-   const reach=d<(p.vehicle?2.7:1.56)&&!p.roof&&(p.vehicle?sameLevel(p,m):Math.abs(p.y-m.y)<2.3)
+   const car=p.vehicle&&d<8?s.vehicles.find(v=>v.id===p.vehicle):undefined
+   const reach=(car?hullGap(car,m.x,m.z)<.9:!p.vehicle&&d<1.56)&&!p.roof&&(p.vehicle?sameLevel(p,m):Math.abs(p.y-m.y)<2.3)
    const touch=reach&&(!!m.inside||this.visible({...at(m),y:m.y+1},{...at(p),y:p.y+1}))
    if(touch||(!contact&&d<distance)){distance=d;target=p;contact=touch}
   }
