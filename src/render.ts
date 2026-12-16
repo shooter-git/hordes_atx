@@ -23,7 +23,7 @@ import { Downtown, night, surfaces, asphalt, concrete, earth } from './downtown'
 import { Horde } from './horde'
 import { Effects } from './effects'
 import { RoomCache } from './roomCache'
-import { vehicle, cockpit } from './fleet'
+import { vehicle, cockpit, seats } from './fleet'
 import { Hands, ammoCache, pickup } from './gear'
 import { Batch, hash } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
@@ -458,8 +458,11 @@ export class GameView {
       this.lastZ = p.z
     }
     const bob = Math.sin(this.elapsed * 11) * Math.min(0.032, 0.006 * p.speed)
-    const eye = p.vehicle ? 1.46 : 1.62
-    cam.position.set(p.x, p.y + eye + bob, p.z)
+    // Long cab-forward bodies seat the driver high, right behind the screen.
+    const ride = p.vehicle ? sim.state.vehicles.find((v) => v.id === p.vehicle) : undefined
+    const [ahead, eye] = (ride && seats[ride.name]) ?? [0, p.vehicle ? 1.46 : 1.62]
+    const yaw = ride?.yaw ?? 0
+    cam.position.set(p.x + Math.sin(yaw) * ahead, p.y + eye + bob, p.z - Math.cos(yaw) * ahead)
     cam.rotation.set(p.pitch + this.effects.shake * (Math.random() - 0.5) * 0.16, -p.yaw, 0, 'YXZ')
     this.focus.update(p, dt, zoomStep)
     cam.fov = this.focus.fov

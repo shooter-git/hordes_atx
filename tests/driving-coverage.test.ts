@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { dist } from '../src/city'
-import { createSim, vehicles, type Command } from '../src/sim'
+import { createSim, hullGap, hulls, vehicles, type Command } from '../src/sim'
 import type { World } from '../src/world'
 
 // A straight channel with a north-south bridge, a dry test lane and a thin wall.
@@ -59,7 +59,8 @@ test('all transport types respond to approach, steering, braking, reverse and di
   for (const [name, spec] of Object.entries(vehicles)) {
     const start = { x: -190, y: spec.water ? 0 : 3, z: spec.water ? 0 : 180, yaw: Math.PI / 2 }
     Object.assign(v, start, { name, hp: 100, speed: 0 })
-    Object.assign(driver, start, { x: start.x - 6, vy: 0 })
+    // Approach from the same distance behind each body's tail.
+    Object.assign(driver, start, { x: start.x - hulls[name][2] - 3.7, vy: 0 })
     Object.assign(other, start, { x: start.x - 2, vy: 0 })
     assert.equal(sim.prompt('driver'), '', name)
     for (let i = 0; i < 56; i++) step({ forward: 1 })
@@ -198,4 +199,35 @@ test('a kayak rider below a bridge cannot draw contact away from a nearby player
   const result = run()
   sim.load(initial)
   assert.equal(run(), result)
+})
+
+test('walkers stop at a parked body and a moving one rams or shoves them', async () => {
+  const { sim, step, driver, v } = await fixture()
+  const start = { x: -190, y: 3, z: 180, yaw: Math.PI / 2 }
+  Object.assign(v, start, { name: 'City bus', hp: 100, speed: 0 })
+  // A zombie chasing a player across the bus's waist must go around it.
+  Object.assign(driver, { x: -190, y: 3, z: 186, vy: 0 })
+  const m = sim.spawn({ x: -190, y: 3, z: 174 })
+  m.alert = 30
+  for (let i = 0; i < 240; i++) {
+    sim.step({})
+    assert.ok(hullGap(v, m.x, m.z) > 0.29, 'zombie entered the bus outline')
+  }
+  // A creeping car pushes the zombie out ahead of it instead of overlapping.
+  Object.assign(v, start, { name: 'Sedan', hp: 100, speed: 0 })
+  Object.assign(driver, { x: start.x - 3, y: 3, z: start.z, vy: 0 })
+  step({ use: true })
+  assert.equal(driver.vehicle, v.id)
+  Object.assign(m, { x: v.x + 2.65, z: v.z, hp: 90, alert: 0, tx: v.x + 2.65, tz: v.z })
+  for (let i = 0; i < 20; i++) {
+    v.speed = 1
+    step({})
+    assert.ok(hullGap(v, m.x, m.z) > 0.27, 'creeping car overlapped the zombie')
+  }
+  assert.equal(m.hp, 90)
+  // At speed the same contact is a ram.
+  Object.assign(m, { x: v.x + 3.2, z: v.z })
+  v.speed = 12
+  for (let i = 0; i < 10 && m.hp > 0; i++) step({ forward: 1 })
+  assert.equal(m.hp, 0)
 })
