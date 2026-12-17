@@ -45,6 +45,7 @@ import {houses,pavilionTop,obstacles as northCourt} from './extensionPlan'
 import {pool,chains,fountainTop,fountainWalls} from './fountainPlan'
 import type { World, Point, Building, Road } from './world'
 import type { Pos, Access } from './sim'
+import {inSite,longCenterId,palmerId,palmerRoof,siteGround} from './longCenterPlan'
 import districts from './data/districts.json'
 import { Ball, Segment } from '@dimforge/rapier3d-compat'
 
@@ -82,6 +83,7 @@ export class City {
  private hasCapitol:boolean
  private campusCourt:boolean
  private waterfront:boolean
+ private longCenter:boolean
  protected first:boolean
  protected river:boolean
  protected creeks:boolean
@@ -100,6 +102,7 @@ export class City {
   this.river=world.roads.some(riverFor)
   this.creeks=world.roads.some(isCreekSpan)
   this.waterfront=world.buildings.some(b=>b.id===plant)
+  this.longCenter=world.buildings.some(b=>b.id===longCenterId)
   this.boundary=world.boundary??bounds
   this.roads=(world.roads as MapRoad[]).filter(r=>!r.foot)
   for (const p of world.water) for(let i=0,j=p.length-1;i<p.length;j=i++){
@@ -243,6 +246,8 @@ export class City {
    const h=lowerGrade(x,z,avenueGrade(x,z,surface))
    return firstEastWalk(x,z,firstRampGround(x,z,h))
   }
+  // The Long Center terrace, its retaining walls, the upper lawn and Palmer Pond.
+  if(deck===undefined&&this.longCenter&&inSite(x,z))return siteGround(x,z,surface)
   if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)||byRiver(x,z)||byLattice(x,z)||this.creeks&&nearCreek(x,z)))return lowerGrade(x,z,surface)
   // Keep the extension around Fourth local. The courthouse and library
   // have their own finer terrain corrections beyond the avenue grid.
@@ -346,9 +351,18 @@ export class City {
   if((ground>y&&!(garden&&within(x,z,pool)))||this.index.get(key(x,z))?.some(({b})=>{
    // An external camera may target this building. A visitor standing
    // on the east landing still has the drum between them and the west.
+   if(b.id!==countyGarage&&b.id!==civicBlock&&b.id===ignore&&b.id!==plant&&(b.id!==capitol||!within(from.x,from.z,b.p)))return false
+   return this.volumeSolid(b,x,z,y,ground)
+  }))return true
+  return false
+ }
+ // Whether one mapped volume occupies the point. Shared by sight lines,
+ // projectiles and flight.
+ private volumeSolid(b:Volume,x:number,z:number,y:number,ground:number):boolean{
+  // The Palmer Events Center roof is a surface rising to a raised rim.
+  if(b.id===palmerId&&this.longCenter)return within(x,z,b.p)&&palmerRoof(x,z,b.p)>y
    if(b.id===countyGarage)return y<garageTop(x,z)&&within(x,z,b.p)
    if(b.id===civicBlock)return within(x,z,b.p)&&justiceTop(...inCounty(x,z))>y
-   if(b.id===ignore&&b.id!==plant&&(b.id!==capitol||!within(from.x,from.z,b.p)))return false
    if(b.id.startsWith('civic-bench')){
     if(!within(x,z,b.p))return false
     const [u]=inCounty(x,z)
@@ -377,8 +391,36 @@ export class City {
    if(plates)return plates.some(s=>s.top>y&&s.finish!=='spire'&&within(x,z,s.p??b.p))
    const high=b.id===dobieGarage?mulvaTop(b,ground):b.id===catholicCenter?chapelTop(x,z):ground+b.h
    return high>y&&within(x,z,b.p)
-  }))return true
-  return false
+ }
+ // The highest building, canopy or fixture surface at or below y. Aircraft
+ // settle on it and a pilot who steps out walks it. A point inside a volume
+ // returns itself with inside set, which the caller treats as a wall.
+ roofTop(x:number,z:number,y:number):{y:number,id:string,inside:boolean}|undefined{
+  let best:{y:number,id:string,inside:boolean}|undefined
+  const ground=this.ground(x,z)
+  for(const {b,x0,x1,z0,z1} of this.index.get(key(x,z))??[]){
+   if(x<x0||x>x1||z<z0||z>z1||!within(x,z,b.p))continue
+   const plates=setbacks[b.id]
+   const ceiling=Math.max(b.h,ground+b.h,...(plates?plates.map(s=>s.top):[]))+3
+   if(best&&best.y>=Math.min(y,ceiling))continue
+   const test=(h:number)=>this.volumeSolid(b,x,z,h,ground)
+   let h=Math.min(y,ceiling)
+   if(h===y&&test(h)){
+    best={y,id:b.id,inside:true}
+    continue
+   }
+   const floor=Math.max(ground-1,best?.y??-Infinity)
+   let empty=h
+   while(h>floor&&!test(h)){empty=h;h-=.45}
+   if(h<=floor)continue
+   for(let i=0;i<9;i++){
+    const mid=(h+empty)/2
+    if(test(mid))h=mid
+    else empty=mid
+   }
+   if(!best||h>best.y)best={y:h,id:b.id,inside:false}
+  }
+  return best
  }
  free(x:number,z:number,r=.5,wet=false){
   for(let i=0;i<900;i++){

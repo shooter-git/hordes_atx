@@ -27,7 +27,7 @@ varying vec3 vDetail;
 uniform vec4 panels[12];
 attribute vec3 region;
 attribute vec4 palette;
-uniform vec3 skinTones[12], hairTones[12], denim[4];
+uniform vec3 skinTones[24], hairTones[24], denim[24];
 vec3 posedNormal(highp float bits) {
   highp vec3 lanes = floor(bits * vec3(1., 1./256., 1./65536.));
   return mod(lanes,256.) / 127.5 - 1.;
@@ -46,7 +46,9 @@ objectNormal = mix(posedNormal(aPose.w),posedNormal(bPose.w),phase.z);
 // high visibility strips and the dark edge of a jacket.
 const dress = `
 #include <color_vertex>
-int variant = int(palette.w);
+// Looks 12-23 wear new clothes on rigged body look%12.
+int look = int(palette.w);
+int variant = look - 12 * (look / 12);
 int area = int(region.x);
 bool jacket = variant%3==0;
 vec3 dye = palette.rgb;
@@ -60,13 +62,18 @@ if (area==6) {
   if (jacket && region.y<0.) dye*=.51;
   if ((variant==1 || variant==5) && region.y>0.) dye=mix(dye,vec3(.45,.39,.12),.43);
   if (variant==8 && region.z>0.) dye=mix(dye,vec3(.48,.46,.35),.54);
-} else if (area==1 || (area==5 && !jacket)) dye=skinTones[variant];
-else if (area==2) dye=variant%5==0 ? skinTones[variant] : (variant%6==3 ? palette.rgb : hairTones[variant]);
-else if (area==3) dye=denim[variant%4];
+} else if (area==1 || (area==5 && !jacket)) dye=skinTones[look];
+else if (area==2) dye=variant%5==0 ? skinTones[look] : (variant%6==3 ? palette.rgb : hairTones[look]);
+else if (area==3) dye=denim[look];
 else if (area==4) dye=vec3(.019,.014,.012);
 else if (area==0 || area==5) {
   if (variant==6) dye=vec3(.25,.21,.166);
   if (variant==11) dye=vec3(.076,.058,.041);
+}
+if (look>=12 && area!=4) {
+  // Distant gore: blotches down the front, matching the near skins.
+  float n = sin(position.x*21.+float(look))*sin(position.y*15.)*sin(position.z*27.+float(look)*1.3);
+  dye = mix(dye*.88, vec3(.045,.006,.004), smoothstep(.2,.55,n+(position.z<0.?.22:0.))*.8);
 }
 if (region.z<0.){
   float faceY=clamp(.38+3.3*(1.627-position.y),.07,.86);

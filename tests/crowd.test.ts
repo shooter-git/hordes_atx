@@ -3,7 +3,7 @@ import test from 'node:test'
 import * as T from 'three'
 import { clips, frames, crowdSample, type Movement } from '../src/crowd'
 import { Contacts } from '../src/contact'
-import { Horde } from '../src/horde'
+import { Horde, looks } from '../src/horde'
 import { cullDecor, StreetVisibility } from '../src/streetVisibility'
 import { Paving } from '../src/paving'
 import type { Player, Simulation } from '../src/sim'
@@ -108,7 +108,7 @@ test('a crowd of 500 shares one indexed animated mesh with stable colors and no 
   assert.ok(mesh.geometry.index)
   assert.equal(mesh.count, 500)
   const { palette, region, skinWeight } = mesh.geometry.attributes
-  assert.equal(new Set(zombies.map((_, i) => palette.getW(i))).size, 12)
+  assert.equal(new Set(zombies.map((_, i) => palette.getW(i))).size, looks)
   assert.equal(new Set(Array.from({ length: region.count }, (_, i) => region.getX(i))).size, 7)
   assert.ok(skinWeight.array.some((x) => x > 0 && x < 1))
   const instance = new T.Matrix4()

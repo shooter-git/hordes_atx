@@ -479,6 +479,28 @@ input {
 #hit {
   color: #ff511e;
 }
+/* Fixed-gun pipper: where the nose M249 is pointing, 150 m out. */
+.pipper {
+  position: var(--screen-layer, fixed);
+  width: 26px;
+  height: 26px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #9dffb0;
+  border-radius: 50%;
+  filter: drop-shadow(0 1px 2px black);
+  pointer-events: none;
+}
+.pipper::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  border-radius: 50%;
+  background: #9dffb0;
+}
 #scope {
   position: absolute;
   inset: 0;

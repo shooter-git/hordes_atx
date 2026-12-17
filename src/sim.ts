@@ -1,4 +1,4 @@
-import { openingHour, simulationHz } from './gridPower'
+import { openingHour, outageHour, simulationHz } from './gridPower'
 import {atTrailBridge, recoverTrail, spanHeight, trailBarrier} from './butlerPlan'
 import {austonian} from './secondWestPlan'
 import {frostId} from './fourthEastPlan'
@@ -15,13 +15,16 @@ import {plant} from './roofPlan'
 import {mallRise} from './universityPlan'
 import type { World } from './world'
 export type Role='runner'|'marksman'|'clearer'
-export type Command={forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean}
+export type Command={forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean,descend?:boolean}
 export type Pos={x:number,y:number,z:number}
 export type Body=Pos & {jumpFloor?:number,id:string,yaw:number,hp:number,inside:string,roof:string,speed:number}
 export type Item={name:string,ammo:number,reserve:number}
-export type Player=Body & {role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
+export type Player=Body & {carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
 export type Zombie=Body & {kind:'shambler'|'runner'|'crawler'|'heavy',hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
-export type Vehicle=Body & {name:string,driver:string}
+// Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
+// flight computer has reached, expressed as horizontal acceleration.
+export type Airframe={repair?:number,mechanic?:string,vx:number,vy:number,vz:number,ax:number,az:number,battery:number,ammo:number,reserve:number,reload:number,cooldown:number,base:number,landed:boolean,strike:number,noise:number}
+export type Vehicle=Body & {name:string,driver:string,air?:Airframe}
 export type Pickup=Pos & {id:string,name:string,inside:string}
 // A street ammo cache can be used again once it has been restocked.
 export type Cache=Pos & {id:string,inside:string,ready:number}
@@ -31,11 +34,14 @@ export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step
 // A launched body in flight: bullet, bolt, flare or thrown stock. cone widens
 // the hit radius with distance for spread charges and aim assist.
 export type Shot=Pos & {id:string,owner:string,name:string,vx:number,vy:number,vz:number,travel:number,age:number,inside:string,roof:string,hits:string[],cone:number}
-export type State={tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+export type Resupply=Pos & {name:string,at:number}
+// The start location and outbreak size chosen for a new game.
+export type Setup={start:string,horde:string}
+export type State={setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
 import { init } from '@dimforge/rapier3d-compat'
 import config from './data/districts.json'
 import catalog from './data/gear.json'
-import { City, clamp, dist } from './city'
+import { City, clamp, dist, within } from './city'
 import { advance, boxHit, breakables, cylinderHit, durability, gravity, lob, throwSpeed, type Breakable } from './ballistics'
 
 // radius: blast reach in metres. feed: rounds load one at a time and
@@ -50,7 +56,50 @@ export const weapons:Record<string,Weapon>=Object.fromEntries(Object.entries(cat
 export const thrown=(w:Weapon)=>(w.kind==='throw'||w.kind==='blast')&&!w.reload
 // Game hours before an emptied ammo cache can be used again.
 export const restock=1
+// Vehicle-mounted guns are never carried. M249: 200-round belt, about 750
+// rounds a minute, 5.56 mm at 915 m/s, 800 m area-target range, five-second
+// belt change.
+export const mounted:Record<string,Weapon>={M249:{kind:'shot',mag:200,reload:5.4,range:800,delay:.08,damage:57,radius:0,feed:false,speed:915,drag:.0013}}
+export const arms=(name:string):Weapon|undefined=>weapons[name]??mounted[name]
 export const vehicles:Record<string,{speed:number,water:boolean,accel:number,r:number}>=Object.fromEntries(Object.entries(catalog.vehicles).map(([k,[speed,water,accel,r]])=>[k,{speed,water:!!water,accel,r}]))
+export const aircraft=new Set(['Grackle'])
+// Supply crates hold belts for the mounted gun and a charged swap pack.
+export const ammoCrate='M249 ammo'
+export const mountedGun='M249'
+// A pilot who steps out on a building top walks the mapped roof surface.
+export const sky='sky'
+export const flightSpec={
+ // Grackle, after production single-seat eVTOL figures: 102 km/h software
+ // limit, about 20 minutes per pack, 1,500 ft AGL ceiling. Tilt, climb and yaw rates are typical for a crewed multirotor.
+ tilt:35*Math.PI/180,climb:5,sink:3.5,yawRate:1.75,lag:.22,endurance:1200,ceiling:457,
+ motors:[[-.62,-.86],[.62,-.86],[-.62,.86],[.62,.86]] as [number,number][],prop:.52,
+}
+// Upkeep. Packs charge only on a pad: the Long Center pad runs on the
+// venue's standby generator, the rooftop pads on the city grid until it
+// fails. Hull repairs happen on foot beside the landed aircraft: a full
+// service on a pad, or a field repair that gets a downed airframe flying.
+export const service={pad:1/240,grid:1/300,reach:3,padReach:4.5,repair:15,field:40,fieldHull:35}
+export const batteryPack='Battery pack'
+export type Charger=Pos & {name:string,grid:boolean}
+const airframe=(ammo=config.grackle.ammo,reserve=config.grackle.reserve):Airframe=>({vx:0,vy:0,vz:0,ax:0,az:0,battery:1,ammo,reserve,reload:0,cooldown:0,base:0,landed:true,strike:0,noise:0})
+// Thrust tilt of a multirotor: nose down to accelerate, banked into a strafe.
+export function attitude(v:Vehicle){
+ const a=v.air
+ if(!a)return {nose:0,roll:0}
+ const s=Math.sin(v.yaw),c=Math.cos(v.yaw)
+ const ahead=a.ax*s-a.az*c,right=a.ax*c+a.az*s
+ return {nose:-Math.atan(ahead/9.81),roll:-Math.atan(right/9.81)}
+}
+// The M249 is fixed under the nose, boresighted 3 degrees below the airframe
+// datum. The pilot aims by pointing the aircraft: yaw turns it and forward
+// stick drops the nose up to 35 degrees, as in a gun run.
+export const boresight=3*Math.PI/180
+export function gunAim(v:Vehicle){
+ const {nose}=attitude(v),pitch=nose-boresight
+ // Muzzle in model space (0, .26, -1.76), carried through the nose attitude.
+ const y=.26*Math.cos(nose)+1.76*Math.sin(nose),ahead=1.76*Math.cos(nose)+.26*Math.sin(nose)
+ return {x:v.x+Math.sin(v.yaw)*ahead,y:v.y+y,z:v.z-Math.cos(v.yaw)*ahead,yaw:v.yaw,pitch}
+}
 export function lobbyY(room:Access,z:number){
  const t=clamp((room.z-room.d*.1-z)/(room.d*.4-1),0,1)
  return room.y+1.8*(room.name==='garage'?t:Math.floor(t*10+.00001)/10)
@@ -77,6 +126,7 @@ export const hulls:Record<string,[number,number,number,number]>={
  'E-scooter':[.22,.59,.59,1.16],Bike:[.22,.87,.87,1.16],Pedicab:[.6,.87,1.57,1.82],Sedan:[.95,2.29,2.27,1.5],
  Pickup:[1.02,2.71,2.71,1.75],'City bus':[1.45,6.08,5.85,3.41],'Police cruiser':[.95,2.4,2.27,1.64],
  'Fire truck':[1.45,4.79,4.56,3.17],'Golf cart':[.68,1.22,1.2,1.88],Kayak:[.4,1.87,1.87,.53],'Pontoon boat':[1.21,3.11,2.96,1.4],
+ 'Grackle':[.62,1.26,1.18,1.12],
 }
 const walker=.3
 // Signed clearance from a point to a vehicle's outline, negative inside it.
@@ -99,11 +149,15 @@ const nearest=<T extends Pos>(a:Pos,arr:T[])=>{
 const velocities={shambler:1.18,runner:4.7,crawler:1.04,heavy:1.62}
 const elevation={shambler:1.64,runner:1.57,crawler:.6,heavy:2.04}
 const decay=(n:number)=>Math.max(0,n-dt)
+const districtKey=Symbol('district')
+type DistrictCache={i:number,x:number,z:number,slack:number}
 type Source=Pos & {id:string}
 let ready:Promise<void>|undefined
-export async function createSim(world:World,ids:string[],role:Role='runner'){
+export const starts=config.starts
+export const outbreaks=config.outbreaks as Record<string,{name:string,scale:number,note:string}>
+export async function createSim(world:World,ids:string[],role:Role='runner',setup:Partial<Setup>={}){
  await (ready??=init())
- return new Simulation(world,ids,role)
+ return new Simulation(world,ids,role,setup)
 }
 
 export class Simulation extends City{
@@ -117,18 +171,33 @@ export class Simulation extends City{
  private next(){return 'e'+this.state.serial++}
  private random(){return (this.state.seed=(Math.imul(this.state.seed,1664525)+1013904223)>>>0)/4294967296}
  private fx(type:Sfx['type'],a:Source,name=''){this.events.push({type,id:a.id,...at(a),name})}
- constructor(world:World,ids:string[],role:Role){
+ constructor(world:World,ids:string[],role:Role,options:Partial<Setup>={}){
   super(world)
   this.addAccess()
   for(const a of this.access)this.rooms.set(a.id,a)
   this.placeProps(breakables(world,(x,z)=>this.ground(x,z)))
-  const s:State={shots:[],wear:{},broken:[],gas:[],players:{},sectors:[],zombies:[],vehicles:[],pickups:[],caches:[],streak:0,won:false,tick:0,hours:openingHour,secondsPerHour:1800,remaining:0,infiltration:true,waves:config.horde.initialWaves,nextWave:11.25,seed:12778,serial:0}
+  const setup:Setup={start:'congress',horde:'heavy',...options}
+  const choice=starts.find(a=>a.id===setup.start)??starts[0]
+  setup.start=choice.id
+  if(!outbreaks[setup.horde])setup.horde='heavy'
+  const scale=outbreaks[setup.horde].scale
+  const s:State={setup,shots:[],wear:{},broken:[],gas:[],players:{},sectors:[],zombies:[],vehicles:[],pickups:[],caches:[],streak:0,won:false,tick:0,hours:openingHour,secondsPerHour:1800,remaining:0,infiltration:true,waves:config.horde.initialWaves,nextWave:11.25,seed:12778,serial:0}
   this.state=s
   const {x,z,road}=config.start
+  // Congress anchors its district. The chosen start places the players.
   const start=this.road(x,z,road)
+  const origin=this.origin(choice,start)
   for(const [i,id] of ids.entries()){
-   const a=offset(start,start.yaw,0,i*1.4)
-   s.players[id]={...body(id,this.free(a.x,a.z),start.yaw),pitch:0,role,gear:catalog.roles[role].map(item),slot:0,aim:false,kills:0,cooldown:0,reload:0,vehicle:'',vy:0,hurt:0,idle:0}
+   const a=origin.roof?origin:offset(origin,origin.yaw,0,i*1.4)
+   const spot=origin.roof?a:this.free(a.x,a.z)
+   const p:Player={...body(id,spot,origin.yaw),roof:origin.roof,pitch:0,role,gear:catalog.roles[role].map(item),slot:0,aim:false,kills:0,cooldown:0,reload:0,vehicle:'',vy:0,hurt:0,idle:0}
+   if(choice.perk)p.perk=choice.perk
+   for(const [name,extra] of choice.gear as [string,number][]){
+    const held=p.gear.find(w=>w.name===name)
+    if(held)held.reserve+=extra
+    else{const loot=item(name);loot.reserve+=extra;p.gear.push(loot)}
+   }
+   s.players[id]=p
   }
   const car=(name:string,a:Pos,yaw:number)=>s.vehicles.push({...body(this.next(),a,yaw),name,driver:''})
   for(const [i,row] of config.sectors.entries()){
@@ -148,9 +217,9 @@ export class Simulation extends City{
    s.pickups.push({id:this.next(),...spot(pickup[0],pickup[1],1.5),name:w1,inside:''})
    const lobby=nearest(a,this.access)
    s.pickups.push(lobby?{id:this.next(),name:w2,...at(lobby),inside:lobby.id}:{id:this.next(),name:w2,...spot(-5,2),inside:''})
-   for(let j=0;j<config.horde.street;j++){
+   for(let j=0;j<config.horde.street*scale;j++){
     const t=spot((j%2?1:-1)*(21+this.random()*139),this.random()*71-35)
-    if(dist(start,t)>14)this.spawn(t)
+    if(dist(start,t)>14&&(choice.id==='congress'||dist(origin.street,t)>60))this.spawn(t)
    }
   }
   for(const row of config.docks){
@@ -159,14 +228,17 @@ export class Simulation extends City{
    if(this.wet(a.x,a.z))car(name,{...a,y:0},Math.PI/2)
   }
   for(const a of this.access){
-   for(let i=0;i<config.horde.inside;i++){
+   for(let i=0;i<config.horde.inside*scale;i++){
     const pos=offset(a,0,this.random()*a.d*.45,(this.random()-.5)*a.w*.69)
     pos.y=lobbyY(a,pos.z)
     this.spawn(pos,a.id)
    }
   }
+  // The opening crowd gathers ahead of the start, at street level. Other
+  // starts leave room to use their advantage before the first contact.
+  const near=choice.id==='congress'?19:60
   for(let i=0;i<config.horde.local;i++){
-   const a=offset(start,start.yaw,19+i*2.5,(this.random()-.5)*14)
+   const a=offset(origin.street,origin.yaw,near+i*2.5,(this.random()-.5)*14)
    this.spawn(this.free(a.x,a.z))
   }
   // Add measured-lot vehicles after the legacy spawns to retain stable IDs.
@@ -188,11 +260,68 @@ export class Simulation extends City{
    s.pickups.push({id:this.next(),...spot(extra,1.5),name:w3,inside:''})
    s.caches.push({id:this.next(),...spot(ammo,1.5),inside:'',ready:0})
   }
+  this.addAircraft()
+  // A start's own vehicle waits at the curb beside the players.
+  if(choice.vehicle){
+   const at=offset(origin.street,origin.yaw,6,3.8)
+   car(choice.vehicle,this.free(at.x,at.z,vehicles[choice.vehicle].r+.6),origin.yaw)
+  }
   this.recount()
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,state:this.state})}
+ // Where the players begin: a street point, a lawn beside the Grackle or a
+ // landmark roof. street is the ground point the opening crowd faces from.
+ private origin(choice:(typeof starts)[number],start:Pos & {yaw:number}):Pos & {yaw:number,roof:string,street:Pos}{
+  if('roof' in choice&&choice.roof){
+   const room=this.access.find(a=>a.name===choice.roof)
+   if(room){
+    // Face south over the mall; the crowd gathers below the door.
+    return {x:room.roofX,y:room.roofY,z:room.roofZ,yaw:Math.PI,roof:room.id,street:room.door}
+   }
+  }
+  if('aircraft' in choice&&choice.aircraft){
+   const {x,z,yaw}=config.grackle
+   const pad=this.free(x,z,1.4)
+   // Stand off the right side of the airframe, facing it.
+   const a=offset(pad,yaw,0,3.2)
+   const p={...this.free(a.x,a.z),yaw:yaw-Math.PI/2,roof:''}
+   return {...p,street:p}
+  }
+  if(choice.id==='congress'||!('x' in choice))return {...start,roof:'',street:start}
+  const r=this.road(choice.x!,choice.z!,choice.road)
+  return {...r,roof:'',street:r}
+ }
+ // The Grackle waits on the upper lawn beside the Long Center, facing the skyline.
+ // Crates sit on flat roofs near each district and on the lawn beside it.
+ private addAircraft(){
+  const s=this.state,{x,z,yaw}=config.grackle
+  if(!s.vehicles.some(v=>aircraft.has(v.name))){
+   const pad=this.free(x,z,1.4)
+   s.vehicles.push({...body(this.next(),pad,yaw),name:'Grackle',driver:'',air:{...airframe(),base:yaw}})
+  }
+  this.chargers=(config.grackle.chargers as [number,number,string,boolean][]).map(([x,z,name,grid])=>({...this.dropAt(x,z),name,grid}))
+  s.resupply??=[]
+  if(!s.pickups.some(a=>a.name===ammoCrate)&&!s.resupply.length)for(const row of config.drops){
+   const [x,z]=row as [number,number,string]
+   s.pickups.push({id:this.next(),...this.dropAt(x,z),name:ammoCrate,inside:''})
+  }
+ }
+ private dropAt(x:number,z:number):Pos{
+  const top=this.roofTop(x,z,600)
+  // A roof crate keeps the surveyed point. A street crate avoids fixtures.
+  if(top&&!top.inside&&top.y>this.ground(x,z)+.3)return {x,y:top.y,z}
+  return this.free(x,z,.6)
+ }
+ // The surface an aircraft skid or a rooftop walker rests on at x,z: the
+ // highest building top or ground deck at or below level, or the lake.
+ support(x:number,z:number,level:number):{y:number,id:string,inside:boolean}{
+  const top=this.roofTop(x,z,level)
+  const g=this.wet(x,z)?Math.max(0,this.ground(x,z,level)):this.ground(x,z,level)
+  if(top&&(top.inside||top.y>g))return top
+  return {y:g,id:'',inside:false}
+ }
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,outbreakRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,outbreakRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -312,6 +441,7 @@ export class Simulation extends City{
    }
   }
   for(const v of state.vehicles as Vehicle[]){
+   if(aircraft.has(v.name))continue
    if(!vehicles[v.name].water&&(!bridgeRevision||!firstRevision&&byFirst(v.x,v.z)||riverRevision!==2&&byRiver(v.x,v.z))){
     restoreBridge(v,vehicles[v.name].r,true)
     if(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||byRiver(v.x,v.z)||underLamar(v.x,v.z))v.y=this.ground(v.x,v.z,v.y)
@@ -355,6 +485,11 @@ export class Simulation extends City{
     Object.assign(p,{x:ut.roofX,y:ut.roofY,z:ut.roofZ,vy:0})
    }
   }
+  // The aircraft was briefly saved under its prototype name.
+  for(const v of this.state.vehicles)if((v.name as string)==='Jetson One')v.name='Grackle'
+  // Saves from before the outbreak update gain the aircraft and its crates.
+  if(!outbreakRevision)this.addAircraft()
+  else this.chargers=(config.grackle.chargers as [number,number,string,boolean][]).map(([x,z,name,grid])=>({...this.dropAt(x,z),name,grid}))
   this.events=[]
  }
  spawn(a:Pos,inside=''){
@@ -365,14 +500,33 @@ export class Simulation extends City{
   this.fx('spawn',m,kind)
   return m
  }
+ // Each body keeps its district until it has moved half the gap between its
+ // nearest and second-nearest district centres, which cannot change the answer.
+ // The cache rides on the body under a symbol, which saves never serialize.
+ private district(m:Zombie){
+  // Map pins lead to the door even when the room spans two districts.
+  const location=m.inside?this.rooms.get(m.inside)?.door??m:m
+  const known=(m as Zombie & {[districtKey]?:DistrictCache})[districtKey]
+  if(known){
+   const dx=location.x-known.x,dz=location.z-known.z
+   if(dx*dx+dz*dz<known.slack*known.slack)return known.i
+  }
+  const sectors=this.state.sectors
+  let i=0,best=Infinity,next=Infinity
+  for(let k=0;k<sectors.length;k++){
+   const d=(sectors[k].x-location.x)**2+(sectors[k].z-location.z)**2
+   if(d<best){next=best;best=d;i=k}
+   else if(d<next)next=d
+  }
+  ;(m as Zombie & {[districtKey]?:DistrictCache})[districtKey]={i,x:location.x,z:location.z,slack:(Math.sqrt(next)-Math.sqrt(best))/2}
+  return i
+ }
  private recount(){
   const s=this.state
   for(const sec of s.sectors)sec.count=0
   s.remaining=0
   for(const m of s.zombies)if(m.hp>0){
-   // Map pins lead to the door even when the room spans two districts.
-   const location=m.inside?this.rooms.get(m.inside)?.door??m:m
-   nearest(location,s.sectors).count++
+   s.sectors[this.district(m)].count++
    s.remaining++
   }
   for(const sec of s.sectors)sec.clear=!sec.count
@@ -383,15 +537,78 @@ export class Simulation extends City{
   const groups=Object.values(config.waves),group=groups[s.waves%groups.length]
   const [x,z]=group[Math.floor(this.random()*group.length)]
   const night=s.hours%24>=19||s.hours%24<6
-  for(let i=0;i<(night?7:4);i++)this.spawn(this.free(x+this.random()*8,z+this.random()*8))
+  const scale=outbreaks[s.setup?.horde??'heavy']?.scale??1
+  for(let i=0;i<(night?7:4)*scale;i++)this.spawn(this.free(x+this.random()*8*Math.sqrt(scale),z+this.random()*8*Math.sqrt(scale)))
   s.waves--
   s.nextWave=s.hours+config.horde.interval*(night?.5:1)*(1+this.random())
+ }
+ // Pads within reach of a landed aircraft that have power right now.
+ chargers:Charger[]=[]
+ charger(v:Vehicle){
+  if(!v.air?.landed)return
+  return this.chargers.find(c=>Math.hypot(c.x-v.x,c.z-v.z)<service.padReach&&Math.abs(c.y-v.y)<1.5&&(!c.grid||this.state.hours<outageHour))
+ }
+ // A downed airframe can be field-repaired anywhere; a damaged one on a pad.
+ repairJob(v:Vehicle){
+  if(!v.air||v.driver)return
+  if(v.hp<=0)return {time:service.field,hull:service.fieldHull}
+  if(v.hp<100&&this.chargers.some(c=>Math.hypot(c.x-v.x,c.z-v.z)<service.padReach&&Math.abs(c.y-v.y)<1.5))return {time:service.repair,hull:100}
+ }
+ private upkeep(){
+  const s=this.state
+  for(const v of s.vehicles){
+   const a=v.air
+   if(!a)continue
+   const pad=this.charger(v)
+   if(pad&&v.hp>0)a.battery=Math.min(1,a.battery+dt*(pad.grid?service.grid:service.pad))
+   if(!a.mechanic)continue
+   const m=s.players[a.mechanic],job=this.repairJob(v)
+   if(!m||m.hp<=0||m.vehicle||!job){delete a.mechanic;delete a.repair;continue}
+   // The work pauses while the mechanic is away from the airframe or under attack.
+   if(dist(m,v)>service.reach+.8||!sameLevel(m,v)||m.hurt>3.5)continue
+   a.repair=(a.repair??0)+dt
+   if(s.tick%45===0)this.fx('reload',m,'Repair')
+   if(a.repair>=job.time){
+    v.hp=Math.max(v.hp,job.hull)
+    delete a.repair;delete a.mechanic
+    this.fx('pickup',m,'Repaired')
+   }
+  }
+ }
+ private restock(){
+  const s=this.state
+  if(s.tick%60||!s.resupply?.length)return
+  for(const r of [...s.resupply])if(s.hours>=r.at){
+   s.pickups.push({id:this.next(),x:r.x,y:r.y,z:r.z,name:r.name,inside:''})
+   s.resupply.splice(s.resupply.indexOf(r),1)
+  }
+ }
+ // Alarm runs through a crowd. An agitated body drags the ones around it
+ // toward the same noise, weakening with each hand-off.
+ private herd(){
+  const s=this.state
+  if(s.tick%15)return
+  const cells=new Map<number,Zombie[]>()
+  const cell=(x:number,z:number)=>Math.floor(x/14+512)*4096+Math.floor(z/14+512)
+  for(const m of s.zombies)if(m.hp>0&&!m.inside){
+   const k=cell(m.x,m.z),list=cells.get(k)
+   if(list)list.push(m);else cells.set(k,[m])
+  }
+  for(const m of s.zombies){
+   if(m.hp<=0||m.inside||m.alert<4)continue
+   const cx=Math.floor(m.x/14+512),cz=Math.floor(m.z/14+512)
+   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const n of cells.get((cx+i)*4096+cz+j)??[]){
+    if(n.alert>=m.alert-3||dist(n,m)>14||!sameLevel(n,m))continue
+    n.alert=m.alert-3;n.tx=m.tx;n.tz=m.tz
+   }
+  }
  }
  private interaction(p:Player):{label:string,run:()=>void}|undefined{
   const s=this.state
   const v=s.vehicles.find(v=>v.id===p.vehicle)
+  if(v&&v.air&&!v.air.landed)return v.y-this.support(v.x,v.z,v.y+.3).y<8?{label:'Land to exit',run:()=>{}}:undefined
   if(v)return {label:'Exit '+v.name,run:()=>this.exit(p,v)}
-  const pick=nearest(p,s.pickups.filter(a=>a.inside===p.inside&&sameLevel(p,a)))
+  const pick=nearest(p,s.pickups.filter(a=>a.inside===p.inside&&a.name!==ammoCrate&&sameLevel(p,a)))
   if(pick && !p.roof && dist(p,pick)<2.55)return {label:'Take '+pick.name,run:()=>{
    const i=p.gear.findIndex(w=>w.name===pick.name)
    const loot=item(pick.name)
@@ -431,6 +648,26 @@ export class Simulation extends City{
    }
    return
   }
+  // Service an aircraft on foot: install a carried pack, repair on a pad,
+  // or field-repair a downed airframe. A second press boards instead.
+  const craft=s.vehicles.find(a=>a.air&&!a.driver&&sameLevel(p,a)&&dist(p,a)<service.reach+.8)
+  if(craft?.air&&!p.roof){
+   const air=craft.air
+   if(p.carry===batteryPack&&air.battery<.99)return {label:'Install battery pack',run:()=>{
+    air.battery=1;air.reserve+=config.grackle.refill;delete p.carry
+    this.fx('pickup',p,batteryPack)
+   }}
+   const job=this.repairJob(craft)
+   if(job&&air.mechanic!==p.id)return {label:(craft.hp>0?'Repair ':'Field-repair ')+craft.name,run:()=>{air.mechanic=p.id}}
+  }
+  // A crate on the ground can be broken open on foot for its spare pack.
+  const crate=s.pickups.find(a=>a.name===ammoCrate&&!a.inside&&sameLevel(p,a)&&dist(p,a)<2.6)
+  if(crate&&!p.carry)return {label:'Take battery pack and belts',run:()=>{
+   p.carry=batteryPack
+   s.pickups.splice(s.pickups.indexOf(crate),1)
+   ;(s.resupply??=[]).push({...at(crate),name:crate.name,at:s.hours+config.grackle.respawnHours})
+   this.fx('pickup',p,ammoCrate)
+  }}
   // Long bodies are boarded from anywhere along their sides and ends.
   let car:Vehicle|undefined,gap=Infinity
   for(const a of s.vehicles){
@@ -438,9 +675,10 @@ export class Simulation extends City{
    const g=hullGap(a,p.x,p.z)
    if(g<gap&&(g<1.6||dist(p,a)<4)){car=a;gap=g}
   }
-  if(car)return {label:'Drive '+car.name,run:()=>{
-   car.driver=p.id;p.vehicle=car.id;p.vy=0;p.reload=0
+  if(car)return {label:(car.air?'Fly ':'Drive ')+car.name,run:()=>{
+   car.driver=p.id;p.vehicle=car.id;p.vy=0;p.reload=0;p.roof=''
    delete p.jumpFloor
+   if(car.air){car.air.base=car.yaw;delete car.air.mechanic}
    Object.assign(p,at(car),{yaw:car.yaw,pitch:0})
    this.fx('enter',p,car.name)
   }}
@@ -451,6 +689,22 @@ export class Simulation extends City{
   }}
  }
  prompt(id:string){const p=this.state.players[id];return p?.hp>0?this.interaction(p)?.label??'':''}
+ // Step off the skids onto whatever carries them: a roof, a deck or the street.
+ private alight(v:Vehicle){
+  const here=this.support(v.x,v.z,v.y+.6)
+  const roofOf=(t:{y:number,id:string})=>t.id&&t.y>this.ground(v.x,v.z)+.3?sky:''
+  for(const turn of [Math.PI/2,-Math.PI/2,Math.PI,0,.62,-.62,Math.PI+.62,Math.PI-.62]){
+   for(const d of [1.25,1.7]){
+    const a=offset(v,v.yaw+turn,0,-d)
+    if(!within(a.x,a.z,this.boundary)||this.wet(a.x,a.z))continue
+    const t=this.support(a.x,a.z,v.y+.6)
+    if(t.inside||Math.abs(t.y-v.y)>.6)continue
+    if(!t.id&&this.blocked(a.x,a.z,.35))continue
+    return {...a,y:t.y,roof:roofOf(t)}
+   }
+  }
+  return {...at(v),y:here.inside?v.y:here.y,roof:here.inside?'':roofOf(here)}
+ }
  private dismount(v:Vehicle){
   const spec=vehicles[v.name]
   // Try both sides first, then the corners and ends. Searching the whole
@@ -468,6 +722,13 @@ export class Simulation extends City{
   return {...at(v),y:spec.water?swimY:v.y}
  }
  private exit(p:Player,v:Vehicle){
+  if(v.air){
+   Object.assign(p,this.alight(v),{vehicle:'',speed:0,vy:0})
+   delete p.jumpFloor
+   v.driver='';v.speed=0
+   this.fx('exit',p,v.name)
+   return
+  }
   Object.assign(p,this.dismount(v),{vehicle:'',speed:0,vy:0})
   delete p.jumpFloor
   v.driver='';v.speed=0
@@ -504,6 +765,13 @@ export class Simulation extends City{
   if(v.hp<=0)return
   v.hp=Math.max(0,v.hp-amount)
   if(!v.hp){
+   if(v.air&&!v.air.landed){
+    // The ballistic parachute lowers airframe and pilot to the surface below.
+    const t=this.support(v.x,v.z,v.y+.3)
+    v.y=t.inside?v.y:t.y
+    Object.assign(v.air,{vx:0,vy:0,vz:0,ax:0,az:0,landed:true})
+    if(v.driver)this.fx('exit',v,'Parachute')
+   }
    if(v.driver){const q=this.state.players[v.driver];q.hp=Math.max(0,q.hp-32);this.exit(q,v)}
    this.blast(p,v,v.name)
   }
@@ -555,6 +823,165 @@ export class Simulation extends City{
   Object.assign(p,at(v),{speed:v.speed,yaw:v.yaw+(c.yaw??0),pitch:clamp(c.pitch??0,-1.4,1.4)})
   if(this.state.tick%12===0&&speed>.1)this.fx('drive',v,v.name)
  }
+ // Attitude-command multirotor, as on production single-seat eVTOLs: the
+ // sticks set a thrust tilt, released sticks brake into a hands-free hover,
+ // and climb or sink commands hold altitude when let go.
+ private pilot(p:Player,v:Vehicle,c:Command){
+  const a=v.air!,k=flightSpec,s=this.state,g=9.81
+  const top=vehicles[v.name].speed,reach=g*Math.tan(k.tilt)
+  const look=a.base+(c.yaw??0),pitch=clamp(c.pitch??0,-1.4,1.4)
+  p.aim=!!c.aim
+  const powered=a.battery>0&&v.hp>0
+  const climb=powered?Number(!!c.brake)-Number(!!c.descend):-1
+  if(a.landed&&climb>0)a.landed=false
+  if(a.landed){
+   a.vx=a.vy=a.vz=a.ax=a.az=0
+  }else{
+   // The airframe yaws toward the pilot's view at its turn rate.
+   const turn=Math.atan2(Math.sin(look-v.yaw),Math.cos(look-v.yaw))
+   v.yaw+=clamp(turn,-k.yawRate*dt,k.yawRate*dt)
+   const sin=Math.sin(v.yaw),cos=Math.cos(v.yaw)
+   let f=clamp(c.forward??0),r=clamp(c.right??0)
+   const hands=Math.hypot(f,r)>.05
+   if(hands){const n=Math.max(1,Math.hypot(f,r));f/=n;r/=n}
+   let tx=hands?(f*sin+r*cos)*reach:-a.vx/1.1
+   let tz=hands?(-f*cos+r*sin)*reach:-a.vz/1.1
+   const t=Math.hypot(tx,tz)
+   if(t>reach){tx*=reach/t;tz*=reach/t}
+   const lag=Math.min(1,dt/k.lag)
+   a.ax+=(tx-a.ax)*lag;a.az+=(tz-a.az)*lag
+   // Quadratic drag balances full tilt at the software speed limit.
+   const speed=Math.hypot(a.vx,a.vz),drag=reach/(top*top)
+   a.vx+=dt*(a.ax-drag*a.vx*speed);a.vz+=dt*(a.az-drag*a.vz*speed)
+   const now=Math.hypot(a.vx,a.vz)
+   if(now>top){a.vx*=top/now;a.vz*=top/now}
+   const under=this.support(v.x,v.z,v.y+.3),agl=v.y-under.y
+   let rate=climb>0?k.climb:climb<0?(powered?-k.sink:-1.5):0
+   // Radar-assisted touchdown: the sink rate eases off over the last metres.
+   if(rate<0&&agl<3)rate=Math.max(rate,-.45-agl*.6)
+   if(v.y>this.ground(v.x,v.z)+k.ceiling)rate=Math.min(rate,0)
+   a.vy+=clamp(rate-a.vy,-5*dt,5*dt)
+   const tilt=Math.hypot(a.ax,a.az)/reach
+   a.battery=Math.max(0,a.battery-dt/k.endurance*(.85+.15*tilt+.2*Math.max(0,a.vy)/k.climb))
+   this.glide(p,v,a,climb)
+   if(v.hp<=0)return
+   this.rotors(p,v,a)
+  }
+  this.resupply(p,v,a)
+  this.mountedFire(p,v,a,c)
+  v.speed=Math.hypot(a.vx,a.vz)
+  Object.assign(p,at(v),{speed:v.speed,yaw:look,pitch})
+  if(!a.landed&&s.tick%12===0)this.fx('drive',v,v.name)
+ }
+ // The skids and the four rotor hubs carry the airframe. Report the highest
+ // surface below level under any of them, or a wall that one would enter.
+ private hull(v:Vehicle,x:number,z:number,level:number){
+  let y=-Infinity,id='',inside=false
+  const sin=Math.sin(v.yaw),cos=Math.cos(v.yaw)
+  for(const [u,w] of [[0,0],...flightSpec.motors]){
+   const px=x+u*cos-w*sin,pz=z+u*sin+w*cos
+   if(!within(px,pz,this.boundary))return {y:Infinity,id:'',inside:true,edge:true}
+   const t=this.support(px,pz,level)
+   if(t.inside)inside=true
+   if(t.y>y){y=t.y;id=t.id}
+  }
+  return {y,id,inside,edge:false}
+ }
+ private glide(p:Player,v:Vehicle,a:Airframe,climb:number){
+  const step=.45
+  const clear=(x:number,z:number)=>{
+   const h=this.hull(v,x,z,v.y+step)
+   if(h.inside||h.y>v.y+step||this.roofTop(x,z,v.y+1.1)?.inside)return
+   return h
+  }
+  const nx=v.x+a.vx*dt,nz=v.z+a.vz*dt
+  let floor=a.vx||a.vz?clear(nx,nz):this.hull(v,v.x,v.z,v.y+step)
+  if(floor&&(a.vx||a.vz)){v.x=nx;v.z=nz}
+  else if(!floor){
+   const speed=Math.hypot(a.vx,a.vz)
+   // The map edge is a soft limit. Buildings and decks are not.
+   if(speed>7&&!this.hull(v,nx,nz,v.y+step).edge){
+    this.fx('crash',v,v.name)
+    this.wreck(v,p,(speed-5)*4)
+    if(v.hp<=0)return
+   }
+   // Slide along the face that stopped the airframe.
+   const sx=clear(nx,v.z),sz=sx?undefined:clear(v.x,nz)
+   if(sx){v.x=nx;a.vz*=-.2;floor=sx}
+   else if(sz){v.z=nz;a.vx*=-.2;floor=sz}
+   else{a.vx*=-.25;a.vz*=-.25}
+   a.ax*=.3;a.az*=.3
+   floor??=this.hull(v,v.x,v.z,v.y+step)
+  }
+  const ny=v.y+a.vy*dt
+  if(a.vy>0&&this.roofTop(v.x,v.z,ny+1.15)?.inside)a.vy=0
+  else v.y=ny
+  const below=floor.inside||!Number.isFinite(floor.y)?this.support(v.x,v.z,v.y+step).y:floor.y
+  if(v.y<=below){
+   const impact=-a.vy
+   v.y=below;a.vy=0
+   if(impact>4.5){
+    this.fx('crash',v,v.name)
+    this.wreck(v,p,(impact-4)*9)
+    if(v.hp<=0)return
+   }
+   if(climb<=0&&Math.hypot(a.vx,a.vz)<3){
+    a.landed=true
+    a.vx=a.vz=a.ax=a.az=0
+   }else{a.vx*=.85;a.vz*=.85}
+  }
+ }
+ // Low passes put the infected into the rotor discs.
+ private rotors(p:Player,v:Vehicle,a:Airframe){
+  a.strike=decay(a.strike)
+  const sin=Math.sin(v.yaw),cos=Math.cos(v.yaw)
+  for(const m of this.state.zombies){
+   if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>2.4||Math.abs(m.z-v.z)>2.4)continue
+   if(m.y+elevation[m.kind]<v.y+.38||m.y>v.y+.92)continue
+   for(const [u,w] of flightSpec.motors){
+    if(Math.hypot(v.x+u*cos-w*sin-m.x,v.z+u*sin+w*cos-m.z)>flightSpec.prop+.22)continue
+    this.damage(m,p,62,'ram')
+    if(!a.strike){a.strike=.3;this.wreck(v,p,1.5)}
+    break
+   }
+  }
+  // Eight rotors carry a long way. The infected below turn toward the noise.
+  if((this.state.tick+3)%30===0)for(const m of this.state.zombies){
+   if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>75||Math.abs(m.z-v.z)>75)continue
+   if(Math.hypot(dist(m,v),v.y-m.y)>75)continue
+   m.alert=Math.max(m.alert,5);m.tx=v.x;m.tz=v.z
+  }
+ }
+ private resupply(p:Player,v:Vehicle,a:Airframe){
+  const s=this.state
+  for(const crate of s.pickups){
+   if(crate.name!==ammoCrate||Math.abs(crate.x-v.x)>3.4||Math.abs(crate.z-v.z)>3.4||Math.abs(crate.y-v.y)>2.6)continue
+   a.reserve+=config.grackle.refill
+   a.battery=1
+   v.hp=Math.min(100,v.hp+25)
+   s.pickups.splice(s.pickups.indexOf(crate),1)
+   ;(s.resupply??=[]).push({...at(crate),name:crate.name,at:s.hours+config.grackle.respawnHours})
+   this.fx('pickup',p,ammoCrate)
+   return
+  }
+ }
+ private mountedFire(p:Player,v:Vehicle,a:Airframe,c:Command){
+  const w=mounted[mountedGun]
+  a.cooldown=decay(a.cooldown)
+  if(a.reload>0){
+   a.reload=decay(a.reload)
+   if(!a.reload){const n=Math.min(w.mag-a.ammo,a.reserve);a.reserve-=n;a.ammo+=n}
+  }else if((c.reload||!a.ammo)&&a.reserve&&a.ammo<w.mag){
+   a.reload=w.reload;this.fx('reload',p,mountedGun)
+  }else if(c.fire&&!a.cooldown&&a.ammo>0&&v.hp>0){
+   a.cooldown=w.delay;a.ammo--
+   const aim=gunAim(v)
+   // About 4 MOA of cone from a hard mount on a vibrating airframe.
+   aim.yaw+=(this.random()-.5)*.0024;aim.pitch+=(this.random()-.5)*.0024
+   // A fixed gun gets no aim assist: the pilot points the aircraft.
+   this.shoot(p,w,mountedGun,false,aim)
+  }
+ }
  private shove(m:Zombie,v:Vehicle,depth:number){
   const [w,front,rear]=hulls[v.name]??[1,1,1]
   const dx=m.x-v.x,dz=m.z-v.z,s=Math.sin(v.yaw),c=Math.cos(v.yaw)
@@ -584,6 +1011,18 @@ export class Simulation extends City{
   return worst
  }
  private move(a:Body,dx:number,dz:number){
+  if(a.roof===sky){
+   // Walk the building top the aircraft set down on. The edge holds.
+   const here=this.support(a.x,a.z,a.y+.3).y
+   const valid=(x:number,z:number)=>{
+    if(!within(x,z,this.boundary))return false
+    const t=this.support(x,z,here+.5)
+    return !t.inside&&Math.abs(t.y-here)<.5&&this.crowding(a,x,z)<=this.crowding(a,a.x,a.z)
+   }
+   if(dx&&valid(a.x+dx,a.z))a.x+=dx
+   if(dz&&valid(a.x,a.z+dz))a.z+=dz
+   return this.support(a.x,a.z,here+.5).y
+  }
   const room=this.rooms.get(a.inside||a.roof)
   const ramp=a.roof===countyGarage
   const span=!room&&(byPfluger(a.x,a.z)||byFirst(a.x,a.z)||byRiver(a.x,a.z)||underLamar(a.x,a.z))&&a.y>0
@@ -616,15 +1055,16 @@ export class Simulation extends City{
   }
   return room?(a.roof?room.roofY:lobbyY(room,a.z)):this.swimming(a)?swimY:this.ground(a.x,a.z,a.y)+mallRise(a.x,a.z)
  }
- private shoot(p:Player,w:Weapon,name:string,assist:boolean){
+ // A mounted gun passes its muzzle and fixed line. Hand weapons fire from the eye.
+ private shoot(p:Player,w:Weapon,name:string,assist:boolean,gun?:Pos & {yaw:number,pitch:number}){
   const s=this.state
-  this.fx('shot',p,name)
+  this.fx('shot',gun?{...at(gun),id:p.id}:p,name)
   if(w.kind==='melee')this.swing(p,w)
   else{
    // Firearms launch along the line of sight; thrown stock is lobbed onto
    // whatever the reticle rests on. Both then fly under gravity, and
    // rounds lose speed to the air as they go.
-   const from=eye(p),dir=look(p)
+   const from=gun?at(gun):eye(p),dir=gun?{x:Math.sin(gun.yaw)*Math.cos(gun.pitch),y:Math.sin(gun.pitch),z:-Math.cos(gun.yaw)*Math.cos(gun.pitch)}:look(p)
    const v=thrown(w)?lob(from,this.aimPoint(p,w),throwSpeed(w.range),p.yaw,p.pitch):{x:dir.x*w.speed,y:dir.y*w.speed,z:dir.z*w.speed}
    const shot:Shot={id:this.next(),owner:p.id,name,...from,vx:v.x,vy:v.y,vz:v.z,travel:0,age:0,inside:p.inside,roof:p.roof,hits:[],cone:w.kind==='spread'?.08:assist?.032:0}
    s.shots.push(shot)
@@ -799,7 +1239,7 @@ export class Simulation extends City{
  }
  // Advance one tick under drag and gravity and resolve whatever the shot strikes.
  private fly(b:Shot){
-  const s=this.state,w=weapons[b.name],p=s.players[b.owner]
+  const s=this.state,w=arms(b.name)!,p=s.players[b.owner]
   const blasting=w.kind==='blast'
   const done=()=>{const i=s.shots.indexOf(b);if(i>=0)s.shots.splice(i,1)}
   b.age+=dt
@@ -850,6 +1290,7 @@ export class Simulation extends City{
   if(p.hp<=0)return
   if(c.use){const interaction=this.interaction(p);if(interaction){interaction.run();return}}
   const v=s.vehicles.find(a=>a.id===p.vehicle)
+  if(v?.air){this.pilot(p,v,c);return}
   if(v){p.aim=false;this.drive(p,v,c);return}
   p.yaw=c.yaw??p.yaw;p.pitch=clamp(c.pitch??p.pitch,-1.49,1.49);p.aim=!!c.aim
   const f=clamp(c.forward??0),r=clamp(c.right??0)
@@ -869,7 +1310,8 @@ export class Simulation extends City{
   if(p.vy&&!p.inside&&!p.roof&&byPfluger(p.x,p.z))p.jumpFloor=y
   else if(p.jumpFloor!==undefined)delete p.jumpFloor
   if(p.speed>.2&&s.tick%(c.sprint?18:27)===0&&p.vy===0)this.fx('step',p,wet?'water':'street')
-  if(!p.hurt&&s.tick%12===0)p.hp=Math.min(100,p.hp+1)
+  // A field medic heals three times as fast.
+  if(!p.hurt&&s.tick%(p.perk==='medic'?4:12)===0)p.hp=Math.min(100,p.hp+1)
   if(c.cycle||c.slot!==undefined){
    const i=c.slot??(p.slot+(c.cycle??0)+p.gear.length)%p.gear.length
    if(i!==p.slot&&p.gear[i]){p.slot=i;p.reload=0;this.fx('pickup',p,p.gear[i].name)}
@@ -930,8 +1372,11 @@ export class Simulation extends City{
    }
    return
   }
-  if(distance>180&&!m.alert&&(s.tick+i)%30!==0)return
-  const elapsed=distance>180&&!m.alert?.5:dt
+  // Calm bodies update in coarser steps with distance: every other step past
+  // 90 m, twice a second past 180 m and once a second past 300 m.
+  const calm=distance>90&&!m.alert,period=distance>300?60:distance>180?30:2
+  if(calm&&(s.tick+i)%period!==0)return
+  const elapsed=calm?period/60:dt
   const active=target&&(distance<(target.vehicle?89:target.speed>5?48:31)||m.alert)
   if(target&&active){
    if(distance<31||target.vehicle||target.speed>5){m.tx=target.x;m.tz=target.z}
@@ -973,8 +1418,14 @@ export class Simulation extends City{
   for(const b of [...s.shots])this.fly(b)
   for(const p of players)this.input(p,commands[p.id]??{})
   this.wave()
+  this.restock()
+  this.upkeep()
   for(let i=0;i<s.zombies.length;i++)this.think(s.zombies[i],players,i)
-  s.zombies=s.zombies.filter(m=>m.dead<8)
+  this.herd()
+  // Drop settled bodies in place; most steps have none to remove.
+  let kept=0
+  for(const m of s.zombies)if(m.dead<8)s.zombies[kept++]=m
+  s.zombies.length=kept
   this.recount()
   s.streak=s.remaining?0:s.streak+delta
   if(s.streak>=24-1e-9){

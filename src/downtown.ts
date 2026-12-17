@@ -24,6 +24,7 @@ import { fixture,fixtureId,placeFurniture,type Fixture } from './furniture'
 import { fifthWalk } from './fifthWalk'
 import { serviceLanes } from './serviceLanes'
 import {northExterior} from './northExterior'
+import { inSite, longCenterId, siteGround, terrainBox } from './longCenterPlan'
 import {northLamp} from './northLamp'
 import { avenueGrade } from './avenueGrade'
 import { fourthPocket, crossPaint, crossSection, crossStreet,direction } from './northStreets'
@@ -389,6 +390,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
   const civic = t.step === 10 && w.buildings.some((b) => b.id === civicBlock)
   const campusLibrary = t.step === 10 && w.buildings.some((b) => b.id === stacks)
   const extension = w.buildings.some((b) => b.landmark === 'capitol') && t.step === 10
+  const siteTerrain = t.step === 10 && w.buildings.some((b) => b.id === longCenterId)
   for (const child of group.children) {
     const m = child as T.Mesh<T.PlaneGeometry>
     const { widthSegments: dx, heightSegments: dz } = m.geometry.parameters
@@ -449,6 +451,11 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
         const w=Math.min(1,Math.max(0,edge/3,Math.min(x-l,r-x,z-top,b-z)/3))
         return dem+(Y-Math.max(.094,bare-dem)-dem)*w
       })
+      m.userData.fine=m.geometry.index
+    }
+    if(siteTerrain && x < terrainBox[2] && x+10*dx > terrainBox[0] && z < terrainBox[3] && z+10*dz > terrainBox[1]){
+      // Long Center terrace, retaining walls, upper lawn and Palmer Pond at 1 m.
+      coarse=gradePatch(m.geometry,coarse,terrainBox,(a,b)=>siteGround(a,b,grade(a,b))-(inLane(w,a,b)?0.33:0.085))
       m.userData.fine=m.geometry.index
     }
     if(extension && x < -490 && x+10*dx > -520 && z < 890 && z+10*dz > 830){
@@ -522,7 +529,9 @@ export class Downtown extends T.Group {
     super()
     const w = (this.world = riverDisplay(firstDisplay(profileStreets(clearRoads(sim.world), sim.world))))
     this.rooms = sim.access
+    const site = w.terrain.step === 10 && w.buildings.some((b) => b.id === longCenterId)
     this.ground = (x, z) =>
+      site && inSite(x, z) ? siteGround(x, z, grid(w, x, z)) :
       byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z))))))
     const cell = ([x, z]: Point) => {
       const a = Math.floor(x / size),

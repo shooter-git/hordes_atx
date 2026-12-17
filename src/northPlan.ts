@@ -1,3 +1,4 @@
+import { isLongCenterSite, longCenterSitePlates } from './longCenterPlan'
 import { isFirstWest, firstWestVolumes } from './firstWestPlan'
 import { isSecondWest, secondWestPlates } from './secondWestPlan'
 import { isThirdWest, thirdWestPlates } from './thirdWestPlan'
@@ -30,6 +31,7 @@ import type { Building, Point } from './world'
 // Keep parcel joins shared by the city, the lighting pipeline and the
 // sight-line mesh. These roofs are absolute heights above the lake.
 export function northPlan(id: string) {
+  if (isLongCenterSite(id)) return longCenterSitePlates
   if (id === driskillId) return driskillPlates
   if (isFirstWest(id)) return firstWestVolumes
   if (isSecondWest(id)) return secondWestPlates

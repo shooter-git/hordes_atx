@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
-import { createSim, vehicles, weapons } from '../src/sim'
+import { ammoCrate, createSim, vehicles, weapons } from '../src/sim'
+import config from '../src/data/districts.json'
 import type { World } from '../src/world'
 
 const plaza:World={
@@ -19,8 +20,9 @@ async function setup(){
 test('catalog and spawns cover all equipment categories',async()=>{
  const sim=await setup()
  assert.equal(Object.keys(weapons).length,26)
- assert.equal(Object.keys(vehicles).length,11)
- assert.deepEqual(new Set(sim.state.pickups.map(w=>w.name)),new Set(Object.keys(weapons)))
+ assert.equal(Object.keys(vehicles).length,12)
+ assert.deepEqual(new Set(sim.state.pickups.filter(w=>w.name!==ammoCrate).map(w=>w.name)),new Set(Object.keys(weapons)))
+ assert.equal(sim.state.pickups.filter(w=>w.name===ammoCrate).length,config.drops.length)
  assert.equal(sim.state.caches.length,sim.state.sectors.length)
 })
 test('new encounters and commands replay identically from a snapshot',async()=>{
@@ -30,7 +32,7 @@ test('new encounters and commands replay identically from a snapshot',async()=>{
  const seed=sim.save()
  const run=()=>{
   for(let i=0;i<130;i++)sim.step({one:{forward:.67,yaw:i*.03,jump:i===3},two:{fire:i%13===0}})
-  assert.ok(sim.state.waves<9)
+  assert.ok(sim.state.waves<config.horde.initialWaves)
   return sim.save()
  }
  const first=run()
@@ -92,7 +94,7 @@ test('a wave due during an empty interval breaks the count immediately',async()=
  s.infiltration=true
  s.hours=s.nextWave
  sim.step({})
- assert.equal(s.waves,8)
+ assert.equal(s.waves,config.horde.initialWaves-1)
  assert.equal(s.remaining,4)
  assert.equal(s.streak,0)
  assert.equal(s.won,false)

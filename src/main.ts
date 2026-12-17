@@ -133,6 +133,12 @@ function menu(s: string) {
     case 'roles':
       ui.roles(role)
       break
+    case 'starts':
+      ui.startPicker(cfg.start)
+      break
+    case 'outbreak':
+      ui.outbreakPicker(cfg.horde)
+      break
     case 'result':
       ui.result(p(), sim.state.won)
       profile?.button($('panel'))
@@ -206,7 +212,7 @@ const ready = Promise.all([
   import('./render'),
 ])
   .then(async ([world, { GameView }]) => {
-    sim = await createSim(world, ids, role)
+    sim = await createSim(world, ids, role, { start: cfg.start, horde: cfg.horde })
     view = new GameView(sim)
     await view.ready
     view.city.stream(p().x, p().z, cfg.quality, true)
@@ -299,7 +305,9 @@ async function start(load: boolean) {
     }
   } else {
     local = ids[0]
-    if (sim.state.tick || p().role !== role) sim = await createSim(world, ids, role)
+    const setup = sim.state.setup
+    if (sim.state.tick || p().role !== role || setup?.start !== cfg.start || setup?.horde !== cfg.horde)
+      sim = await createSim(world, ids, role, { start: cfg.start, horde: cfg.horde })
     sim.state.secondsPerHour = cfg.hour
   }
   ui.setTarget(sim, undefined)
@@ -313,6 +321,13 @@ document.addEventListener('click', (e) => {
   if (loading) return
   if (b.dataset.role) {
     role = b.dataset.role as Role
+    menu('back')
+    return
+  }
+  if (b.dataset.start || b.dataset.horde) {
+    if (b.dataset.start) cfg.start = b.dataset.start
+    if (b.dataset.horde) cfg.horde = b.dataset.horde
+    persist()
     menu('back')
     return
   }
