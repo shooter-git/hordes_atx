@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Box3 } from 'three'
-import { createSim } from '../src/sim'
+import { ammoCrate, createSim } from '../src/sim'
 import { dist } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
 import { vehicle } from '../src/fleet'
@@ -13,7 +13,7 @@ const world: World = JSON.parse(readFileSync('public/data/world.json','utf8'))
 test('street equipment and utility props stay clear of traffic, vehicles and entrances', async()=>{
   const sim=await createSim(world,['one'])
   const {sectors,pickups,gas,vehicles,caches}=sim.state
-  const outdoor=pickups.filter(p=>!p.inside)
+  const outdoor=pickups.filter(p=>!p.inside&&p.name!==ammoCrate)
   const trees=clearRoads(world).trees??[]
   const offsets=new Set<string>()
   const n=sectors.length

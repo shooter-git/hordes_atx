@@ -2,7 +2,9 @@ import type { CameraFocus } from './focus'
 import { svg, distress } from './symbols'
 import { $, cfg, persist, key, qualityNames, type Input } from './input'
 import { dist } from './city'
-import type { Player, Role, Simulation, Sfx, Pos } from './sim'
+import { ammoCrate, batteryPack, gunAim, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos } from './sim'
+import config from './data/districts.json'
+import { outageHour } from './gridPower'
 import gear from './data/gear.json'
 import type { Point } from './world'
 import { Vector3, type Camera } from 'three'
@@ -56,10 +58,13 @@ export function home(role: Role, input: Input) {
   $('home').hidden = false
   $('overlay').hidden = $('hud').hidden = true
   const saved = hasSave()
+  const start = starts.find((a) => a.id === cfg.start) ?? starts[0]
   $('menu').innerHTML =
     (saved ? button('load', 'Continue', 'load', svg('arrows'), 'primary') : '') +
     button('play', 'New game', 'play', saved ? '' : svg('arrows'), saved ? '' : 'primary') +
     button('roles', 'Loadout', 'bag', '<small>' + role + '</small>' + svg('forward'), '') +
+    button('starts', 'Start', 'map', '<small>' + start.name + '</small>' + svg('forward'), '') +
+    button('outbreak', 'Outbreak', 'skull', '<small>' + (outbreaks[cfg.horde]?.name ?? '') + '</small>' + svg('forward'), '') +
     button('settings', 'Settings', 'settings', '', '') +
     button('controls', 'Controls', 'controls', '', '')
   $('hints').innerHTML = input.touch
@@ -120,6 +125,49 @@ export function roles(role: Role) {
       '<p>Runners move fastest. Marksmen start with a scope for rooftop shots. Clearers carry a shotgun for tight spaces.</p>' +
       back,
     'Choose a starting role'
+  )
+}
+// Each start trades the classic opening for one clear advantage.
+export function startPicker(current: string) {
+  panel(
+    'Start location',
+    starts
+      .map(
+        (a) =>
+          '<button data-start="' +
+          a.id +
+          '" class="row ' +
+          (a.id === current ? 'active' : '') +
+          '">' +
+          a.name +
+          '<small>' +
+          a.advantage +
+          '</small></button>'
+      )
+      .join('') + back,
+    'Where the run begins'
+  )
+}
+export function outbreakPicker(current: string) {
+  panel(
+    'Outbreak size',
+    Object.entries(outbreaks)
+      .map(
+        ([id, o]) =>
+          '<button data-horde="' +
+          id +
+          '" class="row ' +
+          (id === current ? 'active' : '') +
+          '">' +
+          o.name +
+          '<small>' +
+          o.note +
+          '</small></button>'
+      )
+      .join('') +
+      '<p>Applies to the next new game. Larger outbreaks fill every street and lobby, and each wave brings more. Infected out of sight wait where they stand until you come near.</p>' +
+      back,
+    'How many infected'
   )
 }
 export function settings() {
@@ -223,7 +271,14 @@ export function map(sim: Simulation, p: Player) {
     sim.access.map((a) => dot(a.door, '#ffce77', 13)).join('') +
     s.vehicles
       .filter((a) => a.hp > 0)
-      .map((a) => dot(a, '#7dbada', 15))
+      .map((a) => dot(a, a.air ? '#f4f1e8' : '#7dbada', a.air ? 24 : 15))
+      .join('') +
+    s.pickups
+      .filter((a) => a.name === ammoCrate)
+      .map((a) => dot(a, '#ffd34d', 17))
+      .join('') +
+    sim.chargers
+      .map((a) => dot(a, a.grid && s.hours >= outageHour ? '#7b6a5a' : '#6fe39a', 21))
       .join('') +
     (s.caches ?? []).map((a) => dot(a, a.ready <= s.hours ? '#d9c25a' : '#6d6a5c', 22)).join('') +
     s.zombies
@@ -363,6 +418,32 @@ function html(id: string, t: string) {
     el.innerHTML = t
   }
 }
+// The M249 is hard-mounted: show where the airframe points it, every frame.
+let sight: HTMLElement | undefined
+function pipper(sim: Simulation, p: Player, camera: Camera, zoomed: boolean) {
+  if (!sight) {
+    sight = document.createElement('span')
+    sight.className = 'pipper'
+    $('hud').appendChild(sight)
+  }
+  const ride = sim.state.vehicles.find((v) => v.id === p.vehicle)
+  let shown = false
+  if (ride?.air && !zoomed) {
+    const aim = gunAim(ride),
+      c = Math.cos(aim.pitch)
+    const v = new Vector3(
+      aim.x + Math.sin(aim.yaw) * c * 150,
+      aim.y + Math.sin(aim.pitch) * 150,
+      aim.z - Math.cos(aim.yaw) * c * 150
+    ).project(camera)
+    shown = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05
+    if (shown) {
+      sight.style.left = ((v.x + 1) * 50).toFixed(2) + '%'
+      sight.style.top = ((1 - v.y) * 50).toFixed(2) + '%'
+    }
+  }
+  sight.hidden = !shown
+}
 export function hud(
   sim: Simulation,
   p: Player,
@@ -389,15 +470,18 @@ export function hud(
   lens.hidden = !zoomed
   $('zoom-step').hidden = !focus.adjustable
   $('bearing').hidden = $('heading').hidden = zoomed
+  const flying = s.vehicles.find((v) => v.id === p.vehicle)?.air
   $('cross').hidden = !!p.vehicle || zoomed
   $('markers').hidden = $('prompt').hidden = $('notice').hidden = zoomed
   if (input.touch) {
     const panel = $('touch')
-    const driving = !!p.vehicle
-    if (panel.dataset.driving !== String(driving)) {
-      panel.dataset.driving = String(driving)
-      panel.querySelector('.jump')!.textContent = driving ? 'Brake' : 'Jump'
-      panel.querySelector('.use')!.textContent = driving ? 'Exit' : 'Use'
+    const ride = s.vehicles.find((v) => v.id === p.vehicle)
+    const driving = ride?.air ? 'flying' : String(!!p.vehicle)
+    if (panel.dataset.driving !== driving) {
+      panel.dataset.driving = driving
+      panel.querySelector('.jump')!.textContent = ride?.air ? 'Up' : ride ? 'Brake' : 'Jump'
+      panel.querySelector('.use')!.textContent = ride ? 'Exit' : 'Use'
+      panel.querySelector('.cycle')!.textContent = ride?.air ? 'Down' : 'Swap'
     }
     const button = panel.querySelector('.aim')
     if (button?.getAttribute('aria-pressed') !== String(p.aim))
@@ -405,6 +489,49 @@ export function hud(
   }
   if (events.some((e) => e.type === 'hit')) flash = 0.18
   if (events.some((e) => e.id === p.id && e.type === 'hurt')) damage = 0.83
+  if (events.some((e) => e.id === p.id && e.type === 'pickup' && e.name === ammoCrate)) {
+    info = 3.4
+    html(
+      'notice',
+      p.vehicle
+        ? 'Resupplied &nbsp; / &nbsp; +' + config.grackle.refill + ' rounds, fresh battery'
+        : 'Battery pack and belts &nbsp; / &nbsp; install them at the Grackle'
+    )
+  }
+  if (events.some((e) => e.id === p.id && e.type === 'pickup' && e.name === batteryPack)) {
+    info = 3
+    html('notice', 'Battery installed &nbsp; / &nbsp; +' + config.grackle.refill + ' rounds')
+  }
+  if (events.some((e) => e.id === p.id && e.type === 'pickup' && e.name === 'Repaired')) {
+    info = 3
+    html('notice', 'Grackle repaired')
+  }
+  // Work in progress beside the airframe, and charging on a pad.
+  const job = s.vehicles.find((v) => v.air?.mechanic === p.id)
+  if (job?.air) {
+    const need = job.hp > 0 ? service.repair : service.field
+    info = 0.3
+    html('notice', 'Repairing ' + Math.floor(((job.air.repair ?? 0) / need) * 100) + '% &nbsp; / &nbsp; stay beside the airframe')
+  } else if (p.carry === batteryPack && info <= 0) {
+    info = 0.3
+    html('notice', 'Carrying a battery pack')
+  }
+  const ride = s.vehicles.find((v) => v.id === p.vehicle)
+  if (ride?.air?.landed && info <= 0) {
+    const pad = sim.charger(ride)
+    if (pad && ride.air.battery < 1) {
+      info = 0.3
+      html('notice', 'Charging at ' + pad.name + ' &nbsp; / &nbsp; ' + Math.floor(ride.air.battery * 100) + '%')
+    }
+  }
+  if (events.some((e) => e.type === 'exit' && e.name === 'Parachute')) {
+    info = 4
+    html('notice', 'Ballistic parachute deployed')
+  }
+  if (flying && !flying.landed && flying.battery < 0.15 && info <= 0) {
+    info = 2.5
+    html('notice', flying.battery > 0 ? 'Battery low &nbsp; / &nbsp; land on a charging pad or find a supply drop' : 'Battery empty &nbsp; / &nbsp; auto-landing')
+  }
   if (events.some((e) => e.type === 'spawn')) {
     info = 3.4
     html('notice', 'Breach &nbsp; / &nbsp; ' + s.waves + ' waves left')
@@ -420,6 +547,7 @@ export function hud(
   $('blood').style.opacity = String(Math.max(damage, (30 - p.hp) / 50))
   html('hit', flash > 0 ? svg('hit') : '')
   if (info <= 0) html('notice', '')
+  pipper(sim, p, camera, zoomed)
   if (now - last < 80) return
   last = now
   const here = p.inside ? (sim.access.find((a) => a.id === p.inside)?.door ?? p) : p
@@ -442,9 +570,26 @@ export function hud(
     `<span class="${count <= 30 ? 'critical' : ''}">${svg('health')}${count}</span><i style="--hp:${count}%"></i>`
   )
   const car = s.vehicles.find((v) => v.id === p.vehicle)
+  const air = car?.air
+  const altitude = air ? Math.max(0, car!.y - sim.support(car!.x, car!.z, car!.y + 0.3).y) : 0
   html(
     'ammo',
-    car
+    air
+      ? '<small>' +
+          car!.name +
+          ' · ' +
+          Math.ceil(car!.hp) +
+          '% · ' +
+          Math.abs(car!.speed * 2.237).toFixed() +
+          ' mph · ' +
+          Math.round(altitude * 3.281) +
+          ' ft · ' +
+          Math.ceil(air.battery * 100) +
+          '% battery</small>' +
+          (air.reload
+            ? 'Reloading'
+            : '<strong>' + air.ammo + '</strong> <b>/</b> <span class="muted">' + air.reserve + '</span>')
+      : car
       ? '<small>' +
           car.name +
           ' · ' +
@@ -491,7 +636,17 @@ export function hud(
     } else if (p.roof === a.id) mark({ x: a.roofX, y: a.roofY, z: a.roofZ }, '↓ Lobby', 100, 1.6)
     else if (!p.inside && !p.roof) mark(a.door, '↑ Entry', 45, 3.6)
   }
-  for (const a of s.pickups) if (p.inside === a.inside && !p.roof) mark(a, a.name, 14, 1.1)
+  // Pilots see the three nearest supply drops; walkers only a close one.
+  const drops = s.pickups
+    .filter((a) => a.name === ammoCrate && !p.inside)
+    .sort((a, b) => dist(a, p) - dist(b, p))
+    .slice(0, flying ? 3 : 1)
+  for (const a of drops) mark(a, '▼ Ammo ' + Math.round(Math.hypot(dist(a, p), a.y - p.y)) + ' m', flying ? 1500 : 60, 1.2)
+  // Powered charging pads within reach of the battery.
+  if (flying)
+    for (const c of sim.chargers.filter((c) => !c.grid || s.hours < outageHour).sort((a, b) => dist(a, p) - dist(b, p)).slice(0, 2))
+      mark(c, '⚡ ' + c.name + ' ' + Math.round(Math.hypot(dist(c, p), c.y - p.y)) + ' m', 3000, 2)
+  for (const a of s.pickups) if (a.name !== ammoCrate && p.inside === a.inside && !p.roof) mark(a, a.name, 14, 1.1)
   // Caches are resupply points, so they are signposted from further away.
   for (const a of s.caches ?? [])
     if (p.inside === a.inside && !p.roof && !p.vehicle)

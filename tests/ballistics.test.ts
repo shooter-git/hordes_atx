@@ -85,7 +85,9 @@ test('the predicted arc ends where the throw actually lands', async () => {
 test('bolts drop under gravity and drag: level aim falls short, raised aim connects', async () => {
   const { sim, s, fire } = await setup('Crossbow')
   const m = sim.spawn({ x: 0, y: 4, z: 40 })
-  Object.assign(m, { kind: 'shambler', hp: 400 })
+  // Hold the target in place (as when climbing through a breach) so the
+  // result depends on the bolt's path, not on how the body wanders.
+  Object.assign(m, { kind: 'shambler', hp: 400, climb: 1e9 })
   // A level bolt from eye height meets the ground near 52.7 m. Without drag
   // it would carry to 54.6 m.
   const short = fire(0, 0).find((e) => e.type === 'impact')!

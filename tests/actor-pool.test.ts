@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Frustum, PerspectiveCamera, SkinnedMesh, Vector3 } from 'three'
-import { Horde } from '../src/horde'
+import { Horde, looks } from '../src/horde'
 import { hash } from '../src/mesh'
 import type { Simulation, Player } from '../src/sim'
 
 test('actors sharing a mesh keep independent blinking and head poses when their viewer order flips', () => {
-  const actors = ['a', 'm'].map((id, i) => ({
+  const actors = ['a', 'y'].map((id, i) => ({
     id,
     x: i * 2 - 1,
     y: 0,
@@ -18,7 +18,7 @@ test('actors sharing a mesh keep independent blinking and head poses when their 
     phase: 0,
     dead: 0,
   }))
-  assert.equal(hash(actors[0].id) % 12, hash(actors[1].id) % 12)
+  assert.equal(hash(actors[0].id) % looks, hash(actors[1].id) % looks)
   const sim = { state: { zombies: actors, players: {} }, ground: () => 0 } as unknown as Simulation
   const viewer = { x: -1, y: 1.6, z: -3 } as Player
   const fixed = new Horde(),

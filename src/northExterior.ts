@@ -1,3 +1,5 @@
+import { isLongCenterSite } from './longCenterPlan'
+import { longCenterExterior } from './longCenter'
 import { isFirstWest } from './firstWestPlan'
 import { isSecondWest } from './secondWestPlan'
 import { isThirdWest } from './thirdWestPlan'
@@ -54,6 +56,7 @@ import { isStation } from './stationPlan'
 import { stationExterior } from './station'
 
 export function northExterior(id: string) {
+  if (isLongCenterSite(id)) return longCenterExterior
   if (id === driskillId) return driskillExterior
   if (isFirstWest(id)) return firstWestExterior
   if (isSecondWest(id)) return secondWestExterior

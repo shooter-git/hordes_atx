@@ -1,4 +1,4 @@
-import { gridPower, setGridTime } from './gridPower'
+import { gridPower, outageHour, setGridTime } from './gridPower'
 import { StreetShadow } from './streetShadow'
 import { phoneScale, pixelRatio } from './resolution'
 import { streetOcclusion } from './occlusion'
@@ -29,7 +29,8 @@ import { Hands, ammoCache, pickup } from './gear'
 import { Batch, hash } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
-import type { Player, Simulation, Sfx } from './sim'
+import { ammoCrate, attitude, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
+import { animateGrackle, chargePad, lookThrough, supplyCrate } from './grackle'
 import { cfg, $, mobile } from './input'
 
 const rad = Math.PI / 180
@@ -289,8 +290,12 @@ export class GameView {
     }
     if (!p.inside) {
       for (const v of sim.state.vehicles) {
-        if (p.vehicle === v.id || dist(p, v) > 320) continue
+        if (p.vehicle === v.id || dist(p, v) > (v.air ? 900 : 320)) continue
         const o = prop(v.id + v.name, () => vehicle(v.name))
+        if (v.air) {
+          this.poseAircraft(o, v, sim, dt)
+          continue
+        }
         if (vehiclePose(o, v, (x, z) => sim.ground(x, z, v.y) + 0.073, dt)) continue
         const parked = !v.driver && !v.speed && v.hp && v.name !== 'Pontoon boat' && v.name !== 'Kayak'
         if (parked && dist(p, v) < 65) {
@@ -329,6 +334,14 @@ export class GameView {
         }
       }
     }
+    for (const c of sim.chargers) {
+      if (p.inside || dist(c, p) > 700) continue
+      const o = prop('charger' + c.name, chargePad)
+      o.position.set(c.x, c.y + 0.01, c.z)
+      const powered = !c.grid || sim.state.hours < outageHour
+      o.getObjectByName('on')!.visible = powered
+      o.getObjectByName('off')!.visible = !powered
+    }
     for (const a of sim.state.caches ?? []) {
       if (a.inside !== p.inside || dist(a, p) > 70) continue
       const full = a.ready <= sim.state.hours
@@ -339,6 +352,16 @@ export class GameView {
       }
     }
     for (const a of sim.state.pickups) {
+      if (a.name === ammoCrate) {
+        // Drops are spotted from the air. Roof crates keep the surveyed height.
+        if (p.inside || dist(a, p) > 700) continue
+        const o = prop(a.id + a.name, supplyCrate)
+        o.position.set(a.x, a.y + 0.01, a.z)
+        o.rotation.y = (hash(a.id) % 360) * rad
+        const strobe = o.getObjectByName('strobe')
+        if (strobe) strobe.visible = this.elapsed % 1.2 < 0.12
+        continue
+      }
       if (a.inside !== p.inside || dist(a, p) > 45) continue
       const o = prop(a.id + a.name, () => pickup(a.name))
       const stamp = a.inside || this.city.children.length
@@ -362,8 +385,26 @@ export class GameView {
       const v = sim.state.vehicles.find((v) => v.id === p.vehicle)!
       this.cabin.rotation.set(-p.pitch, p.yaw - v.yaw, 0, 'XYZ')
       this.cabin.position.y = Math.sin(this.elapsed * 15) * Math.min(0.018, Math.abs(v.speed) * 0.0009)
+      if (v.air) {
+        const tilt = this.cabin.children[0] as T.Group,
+          frame = tilt.children[0] as T.Group,
+          { roll, nose } = attitude(v)
+        // Lean the airframe about the eye; the horizon stays level.
+        tilt.rotation.set(nose, 0, roll, 'YXZ')
+        this.cabin.position.y += Math.sin(this.elapsed * 23) * (v.air.landed ? 0 : 0.004)
+        animateGrackle(frame, v.air.landed ? 0.15 : 1, dt)
+        lookThrough(frame, p.pitch)
+      }
     }
     return room
+  }
+  private poseAircraft(o: T.Group, v: Vehicle, sim: Simulation, dt: number) {
+    const a = v.air!,
+      { nose, roll } = attitude(v)
+    const hover = a.landed ? 0 : Math.sin(this.elapsed * 1.7 + v.x) * 0.03
+    o.position.set(v.x, v.y + hover, v.z)
+    o.rotation.set(v.hp ? nose : 0.12, -v.yaw, v.hp ? roll : 0.2, 'YXZ')
+    animateGrackle(o, !v.hp ? 0 : a.landed ? (v.driver ? 0.15 : 0) : 1, dt)
   }
   private prepareScene() {
     if (this.city.visible) {

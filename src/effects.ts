@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { weapons, type Player, type Simulation, type Sfx } from './sim'
+import { arms, gunAim, mountedGun, weapons, type Player, type Simulation, type Sfx } from './sim'
 import { dist } from './city'
 import type { Downtown } from './downtown'
 function glow() {
@@ -17,7 +17,8 @@ function glow() {
 const halo = glow(),
   mark = new T.PlaneGeometry(1,1),
   ring = new T.RingGeometry(0.94, 1, 48),
-  shard = new T.BoxGeometry(0.09, 0.08, 0.19)
+  shard = new T.BoxGeometry(0.09, 0.08, 0.19),
+  streak = new T.BoxGeometry(0.035, 0.035, 5)
 const colors = [0xff5d0f, 0xff8c35, 0xfbb341, 0xffe7a6]
 const flares = [0xff2f3c, 0xff7a6e, 0xffd9cf]
 type Part = {
@@ -34,6 +35,7 @@ export class Effects extends T.Group {
   private activeRoom=''
   burst = new T.PointLight(0xff811e, 0, 25)
   shake = 0
+  private rounds = 0
   ray = new T.Raycaster()
   constructor() {
     super()
@@ -42,11 +44,11 @@ export class Effects extends T.Group {
   }
   spawn(kind: string, v: T.Vector3, color: number, r: number, speed: number, life: number) {
     const hot = kind === 'fire' || kind === 'flash',
-      mesh = kind === 'wave' || kind === 'shard' || kind === 'soot'
+      mesh = kind === 'wave' || kind === 'shard' || kind === 'soot' || kind === 'tracer'
     const o = mesh
       ? new T.Mesh(
-          kind === 'wave' ? ring : kind === 'soot' ? mark : shard,
-          new T.MeshBasicMaterial({ color, map:kind==='soot'?halo:null, transparent: true, side: T.DoubleSide, depthWrite: false })
+          kind === 'wave' ? ring : kind === 'soot' ? mark : kind === 'tracer' ? streak : shard,
+          new T.MeshBasicMaterial({ color, map:kind==='soot'?halo:null, transparent: true, side: T.DoubleSide, depthWrite: false, blending: kind === 'tracer' ? T.AdditiveBlending : T.NormalBlending })
         )
       : new T.Sprite(
           new T.SpriteMaterial({
@@ -95,7 +97,7 @@ export class Effects extends T.Group {
         for (let i = 0; i < 7; i++) this.spawn('blood', v, 0x760f08, 0.3, 2, 0.41)
       } else if (e.type === 'shot' && e.id === p.id) {
         const name = e.name,
-          w = weapons[name]
+          w = arms(name)
         if (!w) continue
         if (w.kind === 'blast' && w.reload) {
           const pos = camera.localToWorld(new T.Vector3(p.aim ? 0 : 0.15, -0.1, -0.7))
@@ -104,7 +106,24 @@ export class Effects extends T.Group {
           this.spawn('flash', pos, 0xff5a4e, 0.4, 0, 0.12)
           for (let i = 0; i < 3; i++) this.spawn('smoke', pos, 0xd9c7c4, 0.5, 1.2, 0.9)
         }
-        if (['shot', 'scope', 'spread'].includes(w.kind)) {
+        const ride = name === mountedGun ? sim.state.vehicles.find((v) => v.id === p.vehicle) : undefined
+        if (ride) {
+          // The fixed nose gun fires along the airframe from the muzzle.
+          const aim = gunAim(ride)
+          const direction = new T.Vector3(Math.sin(aim.yaw) * Math.cos(aim.pitch), Math.sin(aim.pitch), -Math.cos(aim.yaw) * Math.cos(aim.pitch))
+          const muzzle = new T.Vector3(e.x, e.y, e.z)
+          this.burst.position.copy(muzzle)
+          this.burst.intensity = 9
+          this.spawn('flash', muzzle, 0xffb054, 0.62, 0, 0.05)
+          // Links and brass drop from the receiver, behind the barrel.
+          this.spawn('shard', muzzle.clone().addScaledVector(direction, -0.8).setY(muzzle.y - 0.08), 0xd9a24a, 0.09, 1.6, 0.9)
+          // Belts are linked four ball to one tracer.
+          if (this.rounds++ % 4 === 0) {
+            const tracer = this.spawn('tracer', muzzle.clone().addScaledVector(direction, 2.5), 0xff6a2a, 1, 0, 0.75)
+            tracer.lookAt(muzzle.clone().addScaledVector(direction, 10))
+            this.parts[this.parts.length - 1].vel.copy(direction).multiplyScalar(620)
+          }
+        } else if (['shot', 'scope', 'spread'].includes(w.kind)) {
           const pos = camera.localToWorld(new T.Vector3(p.aim ? 0 : 0.17, -0.1, -0.88))
           this.burst.position.copy(pos)
           this.burst.intensity = 4
@@ -131,7 +150,7 @@ export class Effects extends T.Group {
         for (let i = 0; i < 6; i++)
           this.spawn(metal ? 'fire' : 'dust', point, metal ? 0xffd27a : glass ? 0xb8d8e2 : 0xb7a998, metal ? 0.12 : 0.34, 1.3, metal ? 0.18 : 0.47)
         // Bodies and fixtures move or break; only walls and ground keep a mark.
-        if (!weapons[e.name]) continue
+        if (!arms(e.name)) continue
         const normal = hit?.face?.normal.clone().transformDirection(hit.object.matrixWorld) ?? new T.Vector3(0, 1, 0)
         if (normal.dot(direction) > 0) normal.negate()
         const stain = this.spawn('soot', (hit?.point ?? point).addScaledVector(normal, 0.013), 0x141313, 0.25, 0, 10)
@@ -165,7 +184,7 @@ export class Effects extends T.Group {
       }
       if (a.kind === 'smoke') a.vel.x += dt * 0.5
       const k = a.kind === 'wave' ? f : a.kind === 'smoke' || a.kind === 'fire' ? 0.5 + f : 1
-      o.scale.setScalar(k * a.r)
+      if (a.kind !== 'tracer') o.scale.setScalar(k * a.r)
       if (!Array.isArray(o.material)) o.material.opacity = (1 - f) * (a.kind === 'smoke' ? 0.5 : 1)
       return true
     })

@@ -39,6 +39,36 @@ Single-player · First-person survival · Free to play · No account required
 
 Remap keys under **Controls**. Adjust sensitivity, gamepad deadzone, effects and music volume, and graphics in **Settings**. While driving, steer with the movement controls and push forward or back to accelerate or reverse.
 
+### Start location and outbreak size
+
+Pick **Start** on the main menu to choose where the run begins. Each start trades the classic opening for one advantage:
+
+| Start | Advantage |
+| --- | --- |
+| Congress Avenue | The middle of downtown, a police cruiser at the curb and a rifle cache a block away |
+| Long Center | The Grackle aircraft and its M249, with supply crates on the lawn and the roof |
+| UT Tower | The observation deck, out of reach, with a scoped rifle and 48 extra rounds |
+| Fire Station 1 | A fire truck at Fifth and Trinity, plus a fire axe and Molotovs |
+| Dell Seton Medical Center | A field medic's kit: health returns three times faster |
+
+Pick **Outbreak** to set how many infected fill the city: **Heavy** (about 1,500, lightest on older phones), **Outbreak** (about 5,500, the default) or **Apocalypse** (about 8,200, best on recent phones and computers). Waves grow with it. Infected beyond your view range wait where they stand and cost nothing until you come near or noise reaches them, so the larger outbreaks stay playable on phones.
+
+### Grackle
+
+The Grackle is a single-seat electric multirotor, fictional but built to the size and performance of current production aircraft in its class. It waits on the upper lawn beside the Long Center, facing the skyline. It has a 102 km/h software limit, about 20 minutes per battery and a 1,500 ft ceiling. Release the sticks and it brakes into a hands-free hover. It can set down on any roof, and you can step out and walk that roof.
+
+Its M249 is hard-mounted under the nose. Aim by flying: turn to swing the nose, push forward to dip it as you would on a gun run. The green ring on the HUD shows where the gun points.
+
+| Action | Keyboard & mouse | Gamepad | Touch |
+| --- | --- | --- | --- |
+| Turn / look | Mouse | Right stick | Swipe |
+| Fly forward, back, sideways | WASD | Left stick | Left stick |
+| Climb / descend | Space / Shift or Q | A / LB or press left stick | Up / Down |
+| Fire / change belt | Left click / R | RT / Y | Fire / Reload |
+| Board / exit after landing | E | X | Use / Exit |
+
+Supply crates sit on a flat roof in most districts and on the Long Center lawn and roof. Hover within about 3 m of one to load 600 rounds, swap in a charged battery and patch the airframe. Each crate restocks three game hours after you take it. The rotors are loud and draw the infected from about 75 m away. Fly low and they walk into the props.
+
 ## Play on your phone
 
 [Open Hordes ATX](https://shooter-git.github.io/hordes_atx/) and tap **Install** on the main menu. Rotate to landscape for a wider view. Phones start on **Low** with touch controls.

@@ -1,5 +1,5 @@
 import { dist } from './city'
-import { thrown, weapons, type Player, type Pos, type Sfx, type Simulation } from './sim'
+import { arms, thrown, type Player, type Pos, type Sfx, type Simulation } from './sim'
 import bank from './data/sfx.json'
 
 type Bus=AudioNode
@@ -258,7 +258,7 @@ export class Sound {
    !sim.visible({x:p.x,z:p.z,y:p.y+1.58},{x:e.x,z:e.z,y:e.y+1.25},p.roof))
   const t=c.currentTime+d/342
   if(e.type==='drive'){this.drive(sim,e,occluded);return}
-  const loud=e.type==='shot'&&!['melee','throw','blast'].includes(weapons[e.name]?.kind??'')||e.type==='blast'||e.type==='crash'
+  const loud=e.type==='shot'&&!['melee','throw','blast'].includes(arms(e.name)?.kind??'')||e.type==='blast'||e.type==='crash'
   const speaker=this.speaker(e,loud||e.type==='growl')
   const b=c.createBiquadFilter()
   b.type='lowpass';b.frequency.value=occluded?650:Math.max(2200,19000-d*95)
@@ -266,7 +266,7 @@ export class Sound {
   let played=false
   switch(e.type){
    case 'shot':{
-    const w=weapons[e.name]
+    const w=arms(e.name)
     if(!w)break
     if(w.kind==='melee'){
      this.melee={name:e.name,t}
@@ -289,7 +289,7 @@ export class Sound {
     break
    }
    case 'reload':{
-    const r=weapons[e.name]?.reload??1
+    const r=arms(e.name)?.reload??1
     if(e.name==='Ammo')played=this.play('pickup',b,t,.55,.9,mine)
     else if(e.name==='Lever-action'){
      // Tube-fed: one event per round.
@@ -386,7 +386,7 @@ export class Sound {
    }
    case 'pickup':
     // Switching weapons racks the action; loose items rattle.
-    played=weapons[e.name]&&weapons[e.name].kind!=='melee'?this.play('rack',b,t,.4,1.1,mine):this.play('pickup',b,t,.5,1,mine)
+    played=arms(e.name)&&arms(e.name)!.kind!=='melee'?this.play('rack',b,t,.4,1.1,mine):this.play('pickup',b,t,.5,1,mine)
     break
    case 'win':{
     const m=this.music
@@ -402,6 +402,11 @@ export class Sound {
   const speed=Math.abs(v?.speed??0)
   if(e.name==='Kayak'){
    if(this.serial++%3===0)this.play('paddle',this.speaker(e,false),this.context!.currentTime,.4)
+   return
+  }
+  if(e.name==='Grackle'){
+   // Eight electric rotors: a high, fast motor whine that climbs with airspeed.
+   this.hold(e,'engine',e.id,.5,1.75+Math.min(1,speed/28)*.45,occluded)
    return
   }
   const bike=pedal.has(e.name),heavy=heavyVehicles.has(e.name),cart=e.name==='Golf cart'

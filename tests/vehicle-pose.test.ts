@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import type { Vehicle } from '../src/sim'
+import { aircraft, type Vehicle } from '../src/sim'
 import { vehicle } from '../src/fleet'
 import { vehiclePose } from '../src/settle'
 import { vehicles } from '../src/data/gear.json'
@@ -33,7 +33,7 @@ function triangles(o: T.Group) {
 }
 test('each occupied land vehicle follows a bank at arbitrary bearings and retains the same visible geometry', () => {
   for (const [name, [, water]] of Object.entries(vehicles)) {
-    if (water) continue
+    if (water || aircraft.has(name)) continue
     const o = vehicle(name),
       original = o.children.slice(),
       count = triangles(o)

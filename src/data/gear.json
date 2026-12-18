@@ -30,7 +30,8 @@
  "vehicles":{
   "E-scooter":[10,0,6,0.4],"Bike":[13,0,5,0.48],"Pedicab":[9,0,4,0.86],"Sedan":[32,0,9,1.18],
   "Pickup":[29,0,8,1.3],"City bus":[20,0,4,1.7],"Police cruiser":[37,0,11,1.24],"Fire truck":[24,0,6,1.65],
-  "Golf cart":[16,0,6,0.88],"Kayak":[6,1,3,0.52],"Pontoon boat":[14,1,5,1.5]
+  "Golf cart":[16,0,6,0.88],"Kayak":[6,1,3,0.52],"Pontoon boat":[14,1,5,1.5],
+  "Grackle":[28.3,0,6.9,1.36]
  },
  "roles":{
   "runner":["Pistol","Baseball bat","Fireworks"],

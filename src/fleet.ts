@@ -1,6 +1,7 @@
 import { roadGlass } from './vehicleGlass'
 import * as T from 'three'
 import { Batch, lit, type V } from './mesh'
+import { cockpitFrame, grackleModel, pilotEye } from './grackle'
 
 const black = 0x17191b, rubber = 0x282825, silver = 0xb8bdbc, gunmetal = 0x41484e
 const ivory = 0xe8e2d3, yellow = 0xedb332, red = 0xad231b, glass = 0x23393f
@@ -540,7 +541,7 @@ cabs['City bus']={w:1.2,top:1.18,belt:-.57,roof:.78,head:.57,floor:-1.4,front:-1
 cabs['Fire truck']={w:1.2,top:1.18,belt:-.56,roof:.84,head:.58,floor:-1.3,front:-1.02,brow:-.98,sides:bays(2,1.6),
   rear:1.6,rearTop:1.6,inset:.3,paint:red,hood:-1.12,bench:true}
 // Driver's seat ahead of the vehicle centre and eye height above its ground.
-export const seats:Record<string,[forward:number,eye:number]>={'City bus':[4.72,2.3],'Fire truck':[3.43,2.1]}
+export const seats:Record<string,[forward:number,eye:number]>={'City bus':[4.72,2.3],'Fire truck':[3.43,2.1],'Grackle':pilotEye}
 
 function cabin(g:Batch,gl:Batch,c:Cab){
   const {w,top,belt,roof,head,floor,front,brow}=c
@@ -651,6 +652,7 @@ function finish(g:Batch,l:Batch,name:string,gl?:Batch) {
 export function vehicle(name:string):T.Group {
   const existing=models.get(name)
   if(existing)return existing.clone()
+  if(name==='Grackle')return grackleModel()
   const g=new RoadBody(),l=new Batch()
   if(name==='City bus'||name==='Fire truck')heavy(g,l,name==='Fire truck')
   else if(['Bike','E-scooter','Pedicab'].includes(name))cycle(g,l,name)
@@ -666,6 +668,18 @@ export function vehicle(name:string):T.Group {
 export function cockpit(name:string):T.Group {
   const key='cockpit '+name,existing=models.get(key)
   if(existing)return existing.clone()
+  if(name==='Grackle'){
+    // An open cockpit: the airframe itself around the eye, nose ahead. The
+    // tilt group pivots at the eye, so a nose-down attitude drops the nose
+    // away in front instead of swinging the seat and hoops past the face.
+    const group=new T.Group(),tilt=new T.Group(),frame=cockpitFrame()
+    frame.position.set(0,-pilotEye[1],pilotEye[0])
+    tilt.name='tilt'
+    tilt.add(frame)
+    group.add(tilt)
+    group.name=key
+    return group
+  }
   const g=new Batch(),l=new Batch(),gl=new Batch()
   if(name==='Kayak'){
     for(const s of [-1,1]){

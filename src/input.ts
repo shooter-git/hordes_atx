@@ -28,6 +28,10 @@ export const cfg = {
   music: 0.6,
   adaptive: true,
   hour: 1800,
+  // New-game choices. Sleeping crowds beyond sight keep Outbreak affordable
+  // on phones as well.
+  start: 'congress',
+  horde: 'outbreak',
 }
 try {
   Object.assign(cfg, JSON.parse(localStorage.getItem('atx-prefs') || '{}'))
@@ -390,6 +394,8 @@ export class Input {
       reload: !!h('reload') || !!this.btn[3],
       assist: this.pad || this.touch,
       brake: !!h('jump') || !!this.btn[0],
+      // Aircraft sink: Shift or Q, a held Swap button, LB or a pressed left stick.
+      descend: !!h('sprint') || !!h('cycle') || !!this.btn[4] || !!this.btn[10],
       ...e,
     }
   }

@@ -133,6 +133,12 @@ function menu(s: string) {
     case 'roles':
       ui.roles(role)
       break
+    case 'starts':
+      ui.startPicker(cfg.start)
+      break
+    case 'outbreak':
+      ui.outbreakPicker(cfg.horde)
+      break
     case 'result':
       ui.result(p(), sim.state.won)
       profile?.button($('panel'))
@@ -154,6 +160,9 @@ function frame(now: number) {
   // Preserve clock rate through slow frames while bounding catch-up after an OS stall.
   debt += Math.min(0.5, elapsed)
   const events: Sfx[] = []
+  // Bodies beyond the crowd range of this quality preset, plus a margin,
+  // sleep in the simulation until a player comes near.
+  sim.sight = [180, 300, 490, 780][cfg.quality] + 60
   while (debt >= 1 / 60) {
     events.push(...sim.step({ [local]: input.command(p()) }))
     debt -= 1 / 60
@@ -206,11 +215,21 @@ const ready = Promise.all([
   import('./render'),
 ])
   .then(async ([world, { GameView }]) => {
-    sim = await createSim(world, ids, role)
+    sim = await createSim(world, ids, role, { start: cfg.start, horde: cfg.horde })
     view = new GameView(sim)
     await view.ready
     view.city.stream(p().x, p().z, cfg.quality, true)
     prepared = true
+    // Build the close-up infected skins in idle time on the menu, so a new
+    // look walking into view mid-fight does not stall a frame. Play pauses it;
+    // any look still missing is built on demand as before.
+    const warm = () => {
+      if (screen === 'play') return void setTimeout(warm, 1500)
+      if (!view.horde.warm()) return
+      if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 400 })
+      else setTimeout(warm, 60)
+    }
+    setTimeout(warm, 500)
     window.dispatchEvent(new Event('atx-city-ready'))
     installation.cityReady()
     if (debug)
@@ -221,6 +240,9 @@ const ready = Promise.all([
           },
           get local() {
             return local
+          },
+          get game() {
+            return view
           },
           play,
           pause: () => menu('pause'),
@@ -299,7 +321,9 @@ async function start(load: boolean) {
     }
   } else {
     local = ids[0]
-    if (sim.state.tick || p().role !== role) sim = await createSim(world, ids, role)
+    const setup = sim.state.setup
+    if (sim.state.tick || p().role !== role || setup?.start !== cfg.start || setup?.horde !== cfg.horde)
+      sim = await createSim(world, ids, role, { start: cfg.start, horde: cfg.horde })
     sim.state.secondsPerHour = cfg.hour
   }
   ui.setTarget(sim, undefined)
@@ -313,6 +337,13 @@ document.addEventListener('click', (e) => {
   if (loading) return
   if (b.dataset.role) {
     role = b.dataset.role as Role
+    menu('back')
+    return
+  }
+  if (b.dataset.start || b.dataset.horde) {
+    if (b.dataset.start) cfg.start = b.dataset.start
+    if (b.dataset.horde) cfg.horde = b.dataset.horde
+    persist()
     menu('back')
     return
   }
