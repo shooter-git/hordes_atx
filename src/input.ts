@@ -285,6 +285,10 @@ export class Input {
         else tap(s)
       }
     }
+    // A held finger, on Fire or dragging to look, otherwise brings up iOS's
+    // text magnifier over the game. Claiming the touch stops it; pointer
+    // events still arrive.
+    touch.addEventListener('touchstart', (e) => e.cancelable && e.preventDefault(), { passive: false })
     touch.onpointermove = (e) => {
       const held = this.fireDrag.get(e.pointerId)
       if (held && this.active) {
