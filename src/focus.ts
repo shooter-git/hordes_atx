@@ -56,6 +56,8 @@ export class CameraFocus {
       this.reset()
       this.owner = p
       this.kind = kind
+      // The gun sight opens wide; zoom in from there.
+      if (kind === 'sight') this.level = 0
     }
     this.adjustable = active && !!kind
     if (!active) this.level = 1
