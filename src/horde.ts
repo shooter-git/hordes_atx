@@ -449,7 +449,7 @@ export class Horde extends T.Group{
  private material=new T.MeshLambertMaterial({vertexColors:true})
  private teammate=new T.MeshLambertMaterial({vertexColors:true,color:0x91fff6})
  private far=farBatch(this.illumination)
- private clocks=new Map<string,{x:number,z:number,t:number,breath:number,pace:number,left:number,right:number,motion?:Movement}>()
+ private clocks=new Map<string,{x:number,z:number,t:number,breath:number,pace:number,left:number,right:number,motion?:Movement,lx?:number,lz?:number,level?:number}>()
  private world?: Simulation
  private fallen=new Map<string,Collapse>()
  private obj=new T.Object3D()
@@ -465,6 +465,15 @@ export class Horde extends T.Group{
   this.illumination.apply(this.teammate)
   this.add(this.far.mesh)
  }
+ /** Build one look's close-up skin ahead of need. False once every look exists. */
+ warm(){
+  const look=this.near.findIndex(pool=>!pool.length)
+  if(look<0)return false
+  const m=body(look,this.material)
+  m.visible=false
+  this.near[look].push(m);this.add(m)
+  return this.near.some(pool=>!pool.length)
+ }
  light(night:number,lamps:T.Texture|null){
   this.illumination.set(night,lamps)
  }
@@ -476,7 +485,8 @@ export class Horde extends T.Group{
   const taken=new Uint16Array(shirts.length)
   const room=p.inside?sim.access.find(a=>a.id===p.inside):undefined
   const limit=[180,300,490,780][quality]
-  const entities:(Zombie|Player)[]=sim.state.zombies.filter(a=>a.inside===p.inside&&poses(a,p)<limit**2)
+  // Only bodies awake in the simulation can be within the crowd range.
+  const entities:(Zombie|Player)[]=(sim.active??sim.state.zombies).filter(a=>a.inside===p.inside&&poses(a,p)<limit**2)
   for(const other of Object.values(sim.state.players))if(other.id!==p.id&&other.inside===p.inside)entities.push(other)
   const corpses=new Set<string>()
   // During zoom, spend the existing skin budget on actors enlarged on
@@ -502,7 +512,13 @@ export class Horde extends T.Group{
    // The scene has raised pavement over the simulation terrain. Project
    // only outdoor actors at street level, never a roof or a lobby.
    const street=paving&&!a.inside&&!a.roof&&a.y>=0?paving:undefined
-   const level=street?.height(a.x,a.z,a.y)??a.y
+   // The pavement lookup is the costliest part of a crowd frame. A body moves
+   // a few centimetres per frame, so keep its kerb height until it has gone
+   // a third of a metre (more further out), where the change is invisible.
+   const was=this.clocks.get(a.id)
+   const settle=poses(a,p)<60*60?.35:1.5
+   const level=!street?a.y:was?.level!==undefined&&Math.abs(a.x-was.lx!)<settle&&Math.abs(a.z-was.lz!)<settle&&Math.abs(a.y-was.level)<.6?was.level:street.height(a.x,a.z,a.y)
+   const kerb=was?.level===level?{lx:was.lx,lz:was.lz,level}:{lx:a.x,lz:a.z,level}
    const identity=hash(a.id),variant=identity%shirts.length
    const cycle=variant%3
    const prior=this.clocks.get(a.id),speed=Math.abs(a.speed)
@@ -513,7 +529,7 @@ export class Horde extends T.Group{
    const breath=(prior?.breath??z?.phase??0)+dt*2.35
    const paceWeight=prior?T.MathUtils.damp(prior.pace,speed,18,dt):speed
    const motion=rank>=nearCount?crowdSample(t,breath,paceWeight,cycle,rush,crawl,z?.dead??0,z?.attack??0,z?.climb??0,dt,prior?.motion):undefined
-   const clock={x:a.x,z:a.z,t,breath,pace:paceWeight,left:0,right:0,motion}
+   const clock={x:a.x,z:a.z,t,breath,pace:paceWeight,left:0,right:0,motion,...(street?kerb:{})}
    this.clocks.set(a.id,clock)
    if(rank<nearCount){
     const pool=this.near[variant],index=taken[variant]++

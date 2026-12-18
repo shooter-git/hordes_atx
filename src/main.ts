@@ -160,6 +160,9 @@ function frame(now: number) {
   // Preserve clock rate through slow frames while bounding catch-up after an OS stall.
   debt += Math.min(0.5, elapsed)
   const events: Sfx[] = []
+  // Bodies beyond the crowd range of this quality preset, plus a margin,
+  // sleep in the simulation until a player comes near.
+  sim.sight = [180, 300, 490, 780][cfg.quality] + 60
   while (debt >= 1 / 60) {
     events.push(...sim.step({ [local]: input.command(p()) }))
     debt -= 1 / 60
@@ -217,6 +220,16 @@ const ready = Promise.all([
     await view.ready
     view.city.stream(p().x, p().z, cfg.quality, true)
     prepared = true
+    // Build the close-up infected skins in idle time on the menu, so a new
+    // look walking into view mid-fight does not stall a frame. Play pauses it;
+    // any look still missing is built on demand as before.
+    const warm = () => {
+      if (screen === 'play') return void setTimeout(warm, 1500)
+      if (!view.horde.warm()) return
+      if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 400 })
+      else setTimeout(warm, 60)
+    }
+    setTimeout(warm, 500)
     window.dispatchEvent(new Event('atx-city-ready'))
     installation.cityReady()
     if (debug)
@@ -227,6 +240,9 @@ const ready = Promise.all([
           },
           get local() {
             return local
+          },
+          get game() {
+            return view
           },
           play,
           pause: () => menu('pause'),

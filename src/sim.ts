@@ -496,6 +496,7 @@ export class Simulation extends City{
   const r=this.random(),kind=r<.05?'heavy':r<.2?'runner':r<.31?'crawler':'shambler'
   const m:Zombie={...body(this.next(),a,this.random()*Math.PI*2),kind,inside,hp:kind==='heavy'?265:kind==='crawler'?58:90,hit:0,dead:0,phase:this.random()*6.28,climb:0,alert:0,tx:a.x,tz:a.z,attack:0}
   this.state.zombies.push(m)
+  this.awake.push(m);this.rosterSize=this.state.zombies.length
   this.state.streak=0
   this.fx('spawn',m,kind)
   return m
@@ -521,11 +522,44 @@ export class Simulation extends City{
   ;(m as Zombie & {[districtKey]?:DistrictCache})[districtKey]={i,x:location.x,z:location.z,slack:(Math.sqrt(next)-Math.sqrt(best))/2}
   return i
  }
+ // Infected out of every player's sight sleep where they stand. The renderer
+ // never draws a body beyond its crowd range, so nothing is lost by not
+ // moving it. Approach, gunfire, rotor noise, alarms and damage wake them.
+ // sight is that crowd range plus a margin; the device sets it.
+ sight=840
+ private awake:Zombie[]=[]
+ private roster?:Zombie[]
+ private rosterSize=-1
+ private stale=true
+ /** Bodies the simulation and renderer currently need. */
+ get active(){return this.awake}
+ private wake(players:Player[]){
+  const s=this.state,r2=this.sight*this.sight
+  this.awake.length=0
+  for(const m of s.zombies){
+   if(m.hp<=0||m.alert>0||m.climb>0||m.hit>0||m.attack>0){this.awake.push(m);continue}
+   // A lobby's occupants wake with a player inside or near their door.
+   const at=m.inside?this.rooms.get(m.inside)?.door??m:m
+   for(const p of players){
+    if(m.inside&&m.inside===p.inside||(at.x-p.x)**2+(at.z-p.z)**2<r2){this.awake.push(m);break}
+   }
+  }
+  this.roster=s.zombies;this.rosterSize=s.zombies.length;this.stale=false
+  const awake=new Set(this.awake)
+  this.sleeping=s.sectors.map(()=>0);this.sleepers=0;this.tallied=s.sectors
+  for(const m of s.zombies)if(m.hp>0&&!awake.has(m)){this.sleeping[this.district(m)]++;this.sleepers++}
+ }
+ // Sleepers neither move nor die without waking, so their district tallies
+ // are taken once per refresh and only the waking bodies are counted each step.
+ private sleeping:number[]=[]
+ private sleepers=0
+ private tallied?:Sector[]
  private recount(){
   const s=this.state
-  for(const sec of s.sectors)sec.count=0
-  s.remaining=0
-  for(const m of s.zombies)if(m.hp>0){
+  const full=this.stale||this.tallied!==s.sectors||this.roster!==s.zombies
+  for(const [i,sec] of s.sectors.entries())sec.count=full?0:this.sleeping[i]
+  s.remaining=full?0:this.sleepers
+  for(const m of full?s.zombies:this.awake)if(m.hp>0){
    s.sectors[this.district(m)].count++
    s.remaining++
   }
@@ -590,11 +624,11 @@ export class Simulation extends City{
   if(s.tick%15)return
   const cells=new Map<number,Zombie[]>()
   const cell=(x:number,z:number)=>Math.floor(x/14+512)*4096+Math.floor(z/14+512)
-  for(const m of s.zombies)if(m.hp>0&&!m.inside){
+  for(const m of this.awake)if(m.hp>0&&!m.inside){
    const k=cell(m.x,m.z),list=cells.get(k)
    if(list)list.push(m);else cells.set(k,[m])
   }
-  for(const m of s.zombies){
+  for(const m of this.awake){
    if(m.hp<=0||m.inside||m.alert<4)continue
    const cx=Math.floor(m.x/14+512),cz=Math.floor(m.z/14+512)
    for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const n of cells.get((cx+i)*4096+cz+j)??[]){
@@ -736,6 +770,8 @@ export class Simulation extends City{
  }
  private damage(m:Zombie,p:Player,d:number,part='torso'){
   if(m.hp<=0)return
+  // A blast or a long shot can reach a sleeper; it wakes at once.
+  if(!m.alert&&!m.hit)this.stale=true
   m.hp=Math.max(0,m.hp-d)
   m.hit=.22;m.reaction=part
   this.fx('hit',m,part)
@@ -935,7 +971,7 @@ export class Simulation extends City{
  private rotors(p:Player,v:Vehicle,a:Airframe){
   a.strike=decay(a.strike)
   const sin=Math.sin(v.yaw),cos=Math.cos(v.yaw)
-  for(const m of this.state.zombies){
+  for(const m of this.awake){
    if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>2.4||Math.abs(m.z-v.z)>2.4)continue
    if(m.y+elevation[m.kind]<v.y+.38||m.y>v.y+.92)continue
    for(const [u,w] of flightSpec.motors){
@@ -949,6 +985,7 @@ export class Simulation extends City{
   if((this.state.tick+3)%30===0)for(const m of this.state.zombies){
    if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>75||Math.abs(m.z-v.z)>75)continue
    if(Math.hypot(dist(m,v),v.y-m.y)>75)continue
+   if(!m.alert)this.stale=true
    m.alert=Math.max(m.alert,5);m.tx=v.x;m.tz=v.z
   }
  }
@@ -1002,22 +1039,25 @@ export class Simulation extends City{
  }
  // How far a walker at x,z would overlap the nearest parked or moving body.
  // A walker already caught inside one may still step out of it.
- private crowding(a:Pos,x:number,z:number){
+ private crowding(a:Pos,x:number,z:number,near:Vehicle[]=this.state.vehicles){
   let worst=0
-  for(const v of this.state.vehicles){
+  for(const v of near){
    if(Math.abs(x-v.x)>6.5||Math.abs(z-v.z)>6.5||!sameLevel(a,v))continue
    worst=Math.max(worst,walker-hullGap(v,x,z))
   }
   return worst
  }
  private move(a:Body,dx:number,dz:number){
+  // Walkers only ever touch vehicles a few metres away; gather those once.
+  let near:Vehicle[]|undefined
+  const close=()=>near??=this.state.vehicles.filter(v=>Math.abs(a.x-v.x)<9&&Math.abs(a.z-v.z)<9)
   if(a.roof===sky){
    // Walk the building top the aircraft set down on. The edge holds.
    const here=this.support(a.x,a.z,a.y+.3).y
    const valid=(x:number,z:number)=>{
     if(!within(x,z,this.boundary))return false
     const t=this.support(x,z,here+.5)
-    return !t.inside&&Math.abs(t.y-here)<.5&&this.crowding(a,x,z)<=this.crowding(a,a.x,a.z)
+    return !t.inside&&Math.abs(t.y-here)<.5&&this.crowding(a,x,z,close())<=this.crowding(a,a.x,a.z,close())
    }
    if(dx&&valid(a.x+dx,a.z))a.x+=dx
    if(dz&&valid(a.x,a.z+dz))a.z+=dz
@@ -1043,7 +1083,7 @@ export class Simulation extends City{
     if(water&&(this.river&&riverDeck(a.x,a.z,oldFloor)!==undefined||pflugerDeck(a.x,a.z,oldFloor)!==undefined||this.first&&firstDeck(a.x,a.z,oldFloor)!==undefined))return false
     if(!water&&Math.abs(this.ground(x,z,oldFloor)-oldFloor)>(this.river&&riverDeck(x,z,oldFloor)!==undefined?.36:.22))return false
    }
-   return !latticeRail(x,z,oldFloor??a.y,.32)&&!(this.river&&riverBarrier(x,z,oldFloor??a.y,.32))&&!(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!this.blocked(x,z)&&this.crowding(a,x,z)<=this.crowding(a,a.x,a.z)
+   return !latticeRail(x,z,oldFloor??a.y,.32)&&!(this.river&&riverBarrier(x,z,oldFloor??a.y,.32))&&!(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!this.blocked(x,z)&&this.crowding(a,x,z,close())<=this.crowding(a,a.x,a.z,close())
   }
   if(dx&&valid(a.x+dx,a.z))a.x+=dx
   if(dz&&valid(a.x,a.z+dz))a.z+=dz
@@ -1072,8 +1112,9 @@ export class Simulation extends City{
   }
   const radius=w.kind==='melee'?8:w.kind==='bolt'?35:140
   for(const m of s.zombies){
-   if(m.inside===p.inside&&dist(m,p)<radius){m.alert=14;m.tx=p.x;m.tz=p.z}
+   if(m.inside===p.inside&&dist(m,p)<radius){if(!m.alert)this.stale=true;m.alert=14;m.tx=p.x;m.tz=p.z}
    else if(!p.inside&&m.inside&&dist(this.rooms.get(m.inside)!.door,p)<radius*.8){
+    if(!m.alert)this.stale=true
     m.alert=30;m.tx=p.x;m.tz=p.z
    }
   }
@@ -1187,7 +1228,8 @@ export class Simulation extends City{
   const take=(hit:Strike)=>{if(!best||hit.t<best.t)best=hit}
   const x0=Math.min(a.x,b.x)-7,x1=Math.max(a.x,b.x)+7,z0=Math.min(a.z,b.z)-7,z1=Math.max(a.z,b.z)+7
   const slack=c.cone*(c.travel+len)
-  for(const m of s.zombies){
+  // Rounds meet the bodies in sight; sleepers beyond it are never drawn.
+  for(const m of this.awake){
    if(m.hp<=0||m.inside!==c.inside||m.x<x0||m.x>x1||m.z<z0||m.z>z1||c.hits.includes(m.id))continue
    const h=elevation[m.kind]
    const t=cylinderHit(a,b,m.x,m.z,(m.kind==='heavy'?.59:.39)+slack,m.y-.05-slack,m.y+h+.2+slack)
@@ -1372,9 +1414,10 @@ export class Simulation extends City{
    }
    return
   }
-  // Calm bodies update in coarser steps with distance: every other step past
-  // 90 m, twice a second past 180 m and once a second past 300 m.
-  const calm=distance>90&&!m.alert,period=distance>300?60:distance>180?30:2
+  // Calm wanderers update in coarser steps with distance: every other step
+  // past 30 m (9 mm strides at their pace), twice a second past 180 m and once
+  // a second past 300 m. Anything alerted or chasing runs every step.
+  const calm=distance>30&&!m.alert,period=distance>300?60:distance>180?30:2
   if(calm&&(s.tick+i)%period!==0)return
   const elapsed=calm?period/60:dt
   const active=target&&(distance<(target.vehicle?89:target.speed>5?48:31)||m.alert)
@@ -1416,16 +1459,24 @@ export class Simulation extends City{
   s.tick++;s.hours+=delta
   const players=Object.values(s.players)
   for(const b of [...s.shots])this.fly(b)
+  // Refresh the sleepers before anything acts, so a shot or a contact never
+  // meets a body that has left the roster.
+  if(this.stale||s.zombies!==this.roster||s.zombies.length!==this.rosterSize||s.tick%30===0)this.wake(players)
   for(const p of players)this.input(p,commands[p.id]??{})
   this.wave()
   this.restock()
   this.upkeep()
-  for(let i=0;i<s.zombies.length;i++)this.think(s.zombies[i],players,i)
+  if(this.stale)this.wake(players)
+  const awake=this.awake
+  for(let i=0;i<awake.length;i++)this.think(awake[i],players,i)
   this.herd()
-  // Drop settled bodies in place; most steps have none to remove.
-  let kept=0
-  for(const m of s.zombies)if(m.dead<8)s.zombies[kept++]=m
-  s.zombies.length=kept
+  // Drop settled bodies in place. Only awake bodies fall, so check those first.
+  if(this.awake.some(m=>m.dead>=8)||s.zombies!==this.roster){
+   let kept=0
+   for(const m of s.zombies)if(m.dead<8)s.zombies[kept++]=m
+   if(kept<s.zombies.length)this.stale=true
+   s.zombies.length=kept
+  }
   this.recount()
   s.streak=s.remaining?0:s.streak+delta
   if(s.streak>=24-1e-9){

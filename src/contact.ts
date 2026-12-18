@@ -81,7 +81,7 @@ export class Contacts extends T.InstancedMesh {
     }
     const room = p.inside ? sim.access.find((r) => r.id === p.inside) : undefined
     if (room) {
-      for (const m of sim.state.zombies) {
+      for (const m of sim.active ?? sim.state.zombies) {
         if (m.inside !== room.id || n >= this.instanceMatrix.count) continue
         const floor = lobbyY(room, m.z),
           trough = lobbyY(room, m.z + 0.32),
@@ -95,7 +95,7 @@ export class Contacts extends T.InstancedMesh {
       }
     }
     if (!p.inside) {
-      for (const m of sim.state.zombies) {
+      for (const m of sim.active ?? sim.state.zombies) {
         if (m.inside || dist(m, p) > 75) continue
         add(
           m.x,

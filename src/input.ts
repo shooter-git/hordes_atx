@@ -28,9 +28,10 @@ export const cfg = {
   music: 0.6,
   adaptive: true,
   hour: 1800,
-  // New-game choices. Phones default to the lighter outbreak.
+  // New-game choices. Sleeping crowds beyond sight keep Outbreak affordable
+  // on phones as well.
   start: 'congress',
-  horde: mobile ? 'heavy' : 'outbreak',
+  horde: 'outbreak',
 }
 try {
   Object.assign(cfg, JSON.parse(localStorage.getItem('atx-prefs') || '{}'))

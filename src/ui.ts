@@ -165,7 +165,7 @@ export function outbreakPicker(current: string) {
           '</small></button>'
       )
       .join('') +
-      '<p>Applies to the next new game. Larger outbreaks fill every street and lobby, and each wave brings more.</p>' +
+      '<p>Applies to the next new game. Larger outbreaks fill every street and lobby, and each wave brings more. Infected out of sight wait where they stand until you come near.</p>' +
       back,
     'How many infected'
   )

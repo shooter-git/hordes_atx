@@ -51,7 +51,7 @@ Pick **Start** on the main menu to choose where the run begins. Each start trade
 | Fire Station 1 | A fire truck at Fifth and Trinity, plus a fire axe and Molotovs |
 | Dell Seton Medical Center | A field medic's kit: health returns three times faster |
 
-Pick **Outbreak** to set how many infected fill the city: **Heavy** (about 1,500, the phone default), **Outbreak** (about 5,500, the desktop default) or **Apocalypse** (about 8,200, for fast computers). Waves grow with it.
+Pick **Outbreak** to set how many infected fill the city: **Heavy** (about 1,500, lightest on older phones), **Outbreak** (about 5,500, the default) or **Apocalypse** (about 8,200, best on recent phones and computers). Waves grow with it. Infected beyond your view range wait where they stand and cost nothing until you come near or noise reaches them, so the larger outbreaks stay playable on phones.
 
 ### Grackle
 
