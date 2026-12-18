@@ -29,8 +29,8 @@ import { Hands, ammoCache, pickup } from './gear'
 import { Batch, hash } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
-import { ammoCrate, attitude, gunAim, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
-import { animateGrackle, chargePad, lookThrough, supplyCrate } from './grackle'
+import { ammoCrate, attitude, gunAim, kitName, payload, type Kit, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
+import { animateGrackle, chargePad, kitModel, lookThrough, supplyCrate } from './grackle'
 import { Parachute } from './parachute'
 import { cfg, $, mobile } from './input'
 
@@ -76,6 +76,17 @@ export class GameView {
   effects = new Effects()
   private flight = new Flight()
   private chutes = new Map<string, Parachute>()
+  // The searchlight: a faint beam and a pool where it lands at every quality,
+  // and a real spotlight above Low once a pod is fitted.
+  private beam = new T.Mesh(
+    new T.ConeGeometry(1, 1, 24, 1, true).translate(0, -0.5, 0).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({ color: 0xfff1d6, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })
+  )
+  private pool = new T.Mesh(
+    new T.CircleGeometry(1, 32).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({ color: 0xfff1d6, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false })
+  )
+  private spot?: T.SpotLight
   private jumps = new T.Group()
   // The state whose broken fixtures the city shows, and how many it has applied.
   private fixtureState?: object
@@ -112,8 +123,11 @@ export class GameView {
       this.contacts,
       this.effects,
       this.flight,
-      this.jumps
+      this.jumps,
+      this.beam,
+      this.pool
     )
+    this.beam.frustumCulled = this.pool.frustumCulled = false
     this.camera.add(this.hands, this.headlamp)
     this.scene.fog = new T.FogExp2(0xd6d3c2, 0.0007)
     this.sky.scale.setScalar(9500)
@@ -367,7 +381,8 @@ export class GameView {
         continue
       }
       if (a.inside !== p.inside || dist(a, p) > 45) continue
-      const o = prop(a.id + a.name, () => pickup(a.name))
+      const kit = (Object.keys(kitName) as Kit[]).find((k) => kitName[k] === a.name)
+      const o = prop(a.id + a.name, () => (kit ? kitModel(kit) : pickup(a.name)))
       const stamp = a.inside || this.city.children.length
       if (o.userData.stamp !== stamp || o.position.x !== a.x || o.position.z !== a.z) {
         room?.updateMatrixWorld(true)
@@ -400,10 +415,58 @@ export class GameView {
         this.cabin.position.y += Math.sin(this.elapsed * 23) * (v.air.landed ? 0 : 0.004)
         animateGrackle(frame, v.air.landed ? 0.15 : 1, dt)
         aimGun(frame, v)
+        fitKits(frame, v)
         lookThrough(frame, p.pitch)
       }
     }
     return room
+  }
+  // A helicopter-class lamp, about 8 degrees wide, slaved to the gun mount.
+  private searchlight(sim: Simulation) {
+    const v = sim.state.vehicles.find((a) => a.air?.light && a.hp > 0)
+    const fitted = sim.state.vehicles.some((a) => a.air?.kits?.pod)
+    if (fitted && !this.spot && cfg.quality > 0) {
+      // Added once, when a pod is first fitted: a new light recompiles shaders.
+      this.spot = new T.SpotLight(0xfff3dd, 0, 260, (8 * Math.PI) / 180, 0.35, 1)
+      this.scene.add(this.spot, this.spot.target)
+    }
+    const on = !!v && !!v.air
+    this.beam.visible = this.pool.visible = on
+    if (this.spot) this.spot.intensity = 0
+    if (!on) return
+    const aim = gunAim(v),
+      c = Math.cos(aim.pitch)
+    const dir = new T.Vector3(Math.sin(aim.yaw) * c, Math.sin(aim.pitch), -Math.cos(aim.yaw) * c)
+    const from = new T.Vector3(aim.x, aim.y, aim.z)
+    // Find where the beam meets the ground or a roof, up to 260 m.
+    let reach = 260
+    for (let t = 2; t < 260; t += 2) {
+      const q = from.clone().addScaledVector(dir, t)
+      if (q.y <= sim.support(q.x, q.z, q.y + 0.5).y) {
+        reach = t
+        break
+      }
+    }
+    const spread = Math.tan((4 * Math.PI) / 180)
+    const dark = night.value
+    // The visible shaft starts a few metres out, so it never glares in the
+    // pilot's face from right beside the lamp.
+    const start = Math.min(6, reach * 0.5)
+    this.beam.visible = reach > 8
+    this.beam.position.copy(from).addScaledVector(dir, start)
+    this.beam.lookAt(from.clone().add(dir.clone().multiplyScalar(start + 1)))
+    this.beam.scale.set(reach * spread, reach * spread, reach - start)
+    ;(this.beam.material as T.MeshBasicMaterial).opacity = 0.015 + 0.06 * dark
+    const hit = from.clone().addScaledVector(dir, reach)
+    this.pool.visible = reach < 260
+    this.pool.position.copy(hit).setY(hit.y + 0.05)
+    this.pool.scale.setScalar(Math.max(1, (reach * spread) / Math.max(0.25, -dir.y)))
+    ;(this.pool.material as T.MeshBasicMaterial).opacity = 0.05 + 0.4 * dark
+    if (this.spot) {
+      this.spot.position.copy(from)
+      this.spot.target.position.copy(hit)
+      this.spot.intensity = 900 * (0.2 + dark)
+    }
   }
   // Every jumper's canopy, pivoted at their shoulders: it banks into a turn,
   // so the jumper swings out under it, and rocks back in a flare.
@@ -439,6 +502,7 @@ export class GameView {
     o.rotation.set(v.hp ? nose : 0.12, -v.yaw, v.hp ? roll : 0.2, 'YXZ')
     animateGrackle(o, !v.hp ? 0 : a.landed ? (v.driver ? 0.15 : 0) : 1, dt)
     aimGun(o, v)
+    fitKits(o, v)
   }
   private prepareScene() {
     if (this.city.visible) {
@@ -580,6 +644,7 @@ export class GameView {
     this.effects.update(sim, p, cam, this.city, dt, events, room)
     this.flight.update(sim, p, cam)
     this.poseChutes(sim, p)
+    this.searchlight(sim)
     this.present(sim.state.hours)
   }
   stats() {
@@ -594,4 +659,23 @@ function aimGun(o: T.Object3D, v: Vehicle) {
   if (!gun) return
   const aim = gunAim(v)
   gun.rotation.set(aim.pitch - attitude(v).nose, -(aim.yaw - v.yaw), 0, 'YXZ')
+}
+
+// Show the fitted kits, the grenades left on the rack, and a lit lens.
+function fitKits(o: T.Object3D, v: Vehicle) {
+  const a = v.air
+  if (!a) return
+  const parts = (o.userData.kits ??= {
+    flame: o.getObjectByName('flame-kit'),
+    lamp: o.getObjectByName('pod-lamp'),
+    horn: o.getObjectByName('pod-siren'),
+    lens: o.getObjectByName('lens'),
+    cans: o.getObjectByName('rack')?.children.filter((c) => c.name === 'grenade') ?? [],
+  }) as { flame?: T.Object3D; lamp?: T.Object3D; horn?: T.Object3D; lens?: T.Object3D; cans: T.Object3D[] }
+  if (parts.flame) parts.flame.visible = !!a.kits?.flame
+  if (parts.lamp) parts.lamp.visible = !!a.kits?.pod
+  if (parts.horn) parts.horn.visible = !!a.kits?.pod
+  if (parts.lens) parts.lens.visible = !!a.light
+  const left = a.rack ?? payload.rack
+  parts.cans.forEach((c, i) => (c.visible = i < left))
 }

@@ -2,7 +2,7 @@ import type { CameraFocus } from './focus'
 import { svg, distress } from './symbols'
 import { $, cfg, persist, key, qualityNames, type Input } from './input'
 import { dist } from './city'
-import { ammoCrate, batteryPack, chute, gunAim, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos } from './sim'
+import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos } from './sim'
 import config from './data/districts.json'
 import { outageHour } from './gridPower'
 import gear from './data/gear.json'
@@ -277,6 +277,10 @@ export function map(sim: Simulation, p: Player) {
       .filter((a) => a.name === ammoCrate)
       .map((a) => dot(a, '#ffd34d', 17))
       .join('') +
+    s.pickups
+      .filter((a) => kitNames.includes(a.name))
+      .map((a) => dot(a, '#ff8a3d', 24))
+      .join('') +
     sim.chargers
       .map((a) => dot(a, a.grid && s.hours >= outageHour ? '#7b6a5a' : '#6fe39a', 21))
       .join('') +
@@ -418,6 +422,23 @@ function html(id: string, t: string) {
     el.innerHTML = t
   }
 }
+// What Fire is set to in the Grackle, and how much of it is left.
+const kitNames = Object.values(kitName)
+function armed(air: Airframe) {
+  const muted = (s: string) => '<span class="muted">' + s + '</span>'
+  switch (air.arm ?? 'gun') {
+    case 'thermite':
+      return muted('Thermite ') + '<strong>' + (air.rack ?? payload.rack) + '</strong> <b>/</b> ' + muted(String(payload.rack))
+    case 'flame':
+      return muted('Flame ') + '<strong>' + Math.ceil(air.fuel ?? 0) + '</strong> ' + muted('s')
+    case 'light':
+      return muted('Light ') + '<strong>' + (air.light ? 'on' : 'off') + '</strong>'
+    case 'siren':
+      return muted('Siren ') + '<strong>' + (air.siren ? 'on' : 'off') + '</strong>'
+    default:
+      return air.reload ? 'Reloading' : '<strong>' + air.ammo + '</strong> <b>/</b> ' + muted(String(air.reserve))
+  }
+}
 // Show where the M249 actually points, every frame: along the airframe when
 // stowed, or wherever the mount has slewed to under the gun sight.
 let sight: HTMLElement | undefined
@@ -487,6 +508,8 @@ export function hud(
       panel.querySelector('.jump')!.textContent = ride?.air ? 'Up' : ride ? 'Brake' : jumping === 'pull' ? 'Pull' : jumping === 'flare' ? 'Flare' : 'Jump'
       panel.querySelector('.use')!.textContent = ride ? 'Exit' : 'Use'
       panel.querySelector('.cycle')!.textContent = ride?.air ? 'Down' : 'Swap'
+      // In the air, Reload steps through the payloads instead.
+      panel.querySelector('.reload')!.textContent = ride?.air ? 'Arm' : 'Reload'
       // In the aircraft, Aim frees the nose gun from the airframe.
       panel.querySelector('.aim')!.textContent = ride?.air ? 'Gun' : 'Aim'
     }
@@ -508,6 +531,11 @@ export function hud(
   if (events.some((e) => e.id === p.id && e.type === 'pickup' && e.name === batteryPack)) {
     info = 3
     html('notice', 'Battery installed &nbsp; / &nbsp; +' + config.grackle.refill + ' rounds')
+  }
+  const fitted = events.find((e) => e.id === p.id && e.type === 'pickup' && e.name.startsWith('Fitted '))
+  if (fitted) {
+    info = 3
+    html('notice', fitted.name.slice(7) + ' fitted to the Grackle')
   }
   if (events.some((e) => e.id === p.id && e.type === 'pickup' && e.name === 'Repaired')) {
     info = 3
@@ -632,9 +660,7 @@ export function hud(
           ' ft · ' +
           Math.ceil(air.battery * 100) +
           '% battery</small>' +
-          (air.reload
-            ? 'Reloading'
-            : '<strong>' + air.ammo + '</strong> <b>/</b> <span class="muted">' + air.reserve + '</span>')
+          armed(air)
       : car
       ? '<small>' +
           car.name +

@@ -15,7 +15,7 @@ import {plant} from './roofPlan'
 import {mallRise} from './universityPlan'
 import type { World } from './world'
 export type Role='runner'|'marksman'|'clearer'
-export type Command={forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean,descend?:boolean}
+export type Command={arm?:number,forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean,descend?:boolean}
 export type Pos={x:number,y:number,z:number}
 export type Body=Pos & {jumpFloor?:number,id:string,yaw:number,hp:number,inside:string,roof:string,speed:number}
 export type Item={name:string,ammo:number,reserve:number}
@@ -25,27 +25,33 @@ export type Item={name:string,ammo:number,reserve:number}
 // positions (0 up, 1 at full brake); bank is drawn by the renderer.
 export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:number,vz:number,heading:number,speed:number,left:number,right:number,bank:number,stall:number,pack?:number}
 export type Player=Body & {rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
-export type Zombie=Body & {kind:'shambler'|'runner'|'crawler'|'heavy',hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
+export type Zombie=Body & {burn?:number,burner?:string,kind:'shambler'|'runner'|'crawler'|'heavy',hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
 // ferry: flying itself to a charging pad after a call; salvage: the game
 // hour a recovery crew delivers a rebuilt airframe to the Long Center pad.
 export type Ferry={x:number,y:number,z:number,cruise:number,phase:'climb'|'cruise'|'descend'}
-export type Airframe={ferry?:Ferry,salvage?:number,gun?:{yaw:number,pitch:number},repair?:number,mechanic?:string,vx:number,vy:number,vz:number,ax:number,az:number,battery:number,ammo:number,reserve:number,reload:number,cooldown:number,base:number,landed:boolean,strike:number,noise:number}
+// Grackle payloads. arm is the one Fire uses; rack counts thermite grenades;
+// fuel is flamethrower seconds; kits are the upgrades fitted; light and siren
+// are switched on; fitting is a kit being installed on foot.
+export type Payload='gun'|'thermite'|'flame'|'light'|'siren'
+export type Kit='flame'|'pod'
+export type Fire=Pos & {id:string,r:number,left:number,owner:string,kind:'thermite'|'fuel'}
+export type Airframe={arm?:Payload,rack?:number,fuel?:number,kits?:{flame?:boolean,pod?:boolean},light?:boolean,siren?:boolean,trigger?:boolean,drop?:number,fitting?:{kit:Kit,by:string,t:number},ferry?:Ferry,salvage?:number,gun?:{yaw:number,pitch:number},repair?:number,mechanic?:string,vx:number,vy:number,vz:number,ax:number,az:number,battery:number,ammo:number,reserve:number,reload:number,cooldown:number,base:number,landed:boolean,strike:number,noise:number}
 export type Vehicle=Body & {name:string,driver:string,air?:Airframe}
 export type Pickup=Pos & {id:string,name:string,inside:string}
 // A street ammo cache can be used again once it has been restocked.
 export type Cache=Pos & {id:string,inside:string,ready:number}
 export type Sector=Pos & {id:string,yaw:number,name:string,count:number,clear:boolean}
 export type Access=Pos & {id:string,name:string,door:Pos,roofX:number,roofY:number,roofZ:number,w:number,d:number}
-export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break',id:string,name:string}
+export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren',id:string,name:string}
 // A launched body in flight: bullet, bolt, flare or thrown stock. cone widens
 // the hit radius with distance for spread charges and aim assist.
 export type Shot=Pos & {id:string,owner:string,name:string,vx:number,vy:number,vz:number,travel:number,age:number,inside:string,roof:string,hits:string[],cone:number}
 export type Resupply=Pos & {name:string,at:number}
 // The start location and outbreak size chosen for a new game.
 export type Setup={start:string,horde:string}
-export type State={setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+export type State={fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
 import { init } from '@dimforge/rapier3d-compat'
 import config from './data/districts.json'
 import catalog from './data/gear.json'
@@ -67,7 +73,28 @@ export const restock=1
 // Vehicle-mounted guns are never carried. M249: 200-round belt, about 750
 // rounds a minute, 5.56 mm at 915 m/s, 800 m area-target range, five-second
 // belt change.
-export const mounted:Record<string,Weapon>={M249:{kind:'shot',mag:200,reload:5.4,range:800,delay:.08,damage:57,radius:0,feed:false,speed:915,drag:.0013}}
+// Payloads after real equipment:
+// - AN-M14 TH3 thermite grenade: 0.9 kg, burns about 40 s at about 2,200 C.
+//   Six ride a belly rack and drop from a hover, as small drones drop munitions.
+// - Throwflame TF-19 WASP drone flamethrower, as utility crews use to burn
+//   debris off power lines: about 7.6 m (25 ft) of flame, about 100 s of fuel.
+// - A helicopter-class searchlight (about 1.6 kW) and a long-range siren
+//   (about 0.4 kW) that carries several hundred metres.
+// The airframe draws about 45 kW in the hover, so the lamp costs about 4%
+// of the battery's rate and the siren about 1%.
+export const payload={
+ rack:6,drop:.45,
+ thermite:{time:40,radius:2.5,dps:45,player:25,vehicle:25},
+ burning:{time:6,dps:12},
+ flame:{reach:7.6,cone:.21,fuel:100,dps:70,patch:{time:6,radius:1.4}},
+ light:.016/.45,siren:{radius:450,draw:.004/.45},
+ fit:20,
+}
+export const kitName:Record<Kit,string>={flame:'Flamethrower kit',pod:'Searchlight pod'}
+export const kitSites=config.grackle.kits as [Kit,number,number,string][]
+export const thermite='Thermite'
+const kitNames=new Set(Object.values(kitName))
+export const mounted:Record<string,Weapon>={[thermite]:{kind:'fire',mag:6,reload:0,range:5000,delay:.45,damage:30,radius:2.5,feed:false,speed:0,drag:.004},M249:{kind:'shot',mag:200,reload:5.4,range:800,delay:.08,damage:57,radius:0,feed:false,speed:915,drag:.0013}}
 export const arms=(name:string):Weapon|undefined=>weapons[name]??mounted[name]
 export const vehicles:Record<string,{speed:number,water:boolean,accel:number,r:number}>=Object.fromEntries(Object.entries(catalog.vehicles).map(([k,[speed,water,accel,r]])=>[k,{speed,water:!!water,accel,r}]))
 export const aircraft=new Set(['Grackle'])
@@ -340,6 +367,18 @@ export class Simulation extends City{
    const [x,z]=row as [number,number,string]
    s.pickups.push({id:this.next(),...this.dropAt(x,z),name:ammoCrate,inside:''})
   }
+  this.placeKits()
+ }
+ // The two upgrade kits wait at their sites unless they are already lying
+ // there, carried, fitted or due back.
+ private placeKits(){
+  const s=this.state
+  for(const [kit,x,z] of kitSites){
+   const name=kitName[kit]
+   const somewhere=s.pickups.some(a=>a.name===name)||Object.values(s.players).some(q=>q.carry===name)||
+    s.vehicles.some(v=>v.air?.kits?.[kit])||(s.resupply??[]).some(r=>r.name===name)
+   if(!somewhere)s.pickups.push({id:this.next(),...this.free(x,z,.6),name,inside:''})
+  }
  }
  private dropAt(x:number,z:number):Pos{
   const top=this.roofTop(x,z,600)
@@ -355,9 +394,9 @@ export class Simulation extends City{
   if(top&&(top.inside||top.y>g))return top
   return {y:g,id:'',inside:false}
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,outbreakRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,outbreakRevision:1,kitRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,outbreakRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,outbreakRevision,kitRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -525,7 +564,11 @@ export class Simulation extends City{
   for(const v of this.state.vehicles)if((v.name as string)==='Jetson One')v.name='Grackle'
   // Saves from before the outbreak update gain the aircraft and its crates.
   if(!outbreakRevision)this.addAircraft()
-  else this.chargers=(config.grackle.chargers as [number,number,string,boolean][]).map(([x,z,name,grid])=>({...this.dropAt(x,z),name,grid}))
+  else{
+   this.chargers=(config.grackle.chargers as [number,number,string,boolean][]).map(([x,z,name,grid])=>({...this.dropAt(x,z),name,grid}))
+   // Saves from before the Grackle's upgrade kits gain them at their sites.
+   if(!kitRevision)this.placeKits()
+  }
   this.events=[]
  }
  spawn(a:Pos,inside=''){
@@ -633,6 +676,21 @@ export class Simulation extends City{
    if(a.salvage!==undefined&&s.hours>=a.salvage)this.rebuild(v,a)
    const pad=this.charger(v)
    if(pad&&v.hp>0)a.battery=Math.min(1,a.battery+dt*(pad.grid?service.grid:service.pad))
+   if(a.fitting){
+    // Fitting a kit: the fitter stays beside the airframe, holding the kit.
+    const f=a.fitting,m=s.players[f.by]
+    if(!m||m.hp<=0||m.vehicle||m.carry!==kitName[f.kit]||v.driver)delete a.fitting
+    else if(dist(m,v)<=service.reach+.8&&sameLevel(m,v)&&m.hurt<=3.5){
+     f.t+=dt
+     if(s.tick%45===0)this.fx('reload',m,'Repair')
+     if(f.t>=payload.fit){
+      (a.kits??={})[f.kit]=true
+      if(f.kit==='flame')a.fuel=payload.flame.fuel
+      delete m.carry;delete a.fitting
+      this.fx('pickup',m,'Fitted '+kitName[f.kit])
+     }
+    }
+   }
    if(!a.mechanic)continue
    const m=s.players[a.mechanic],job=this.repairJob(v)
    if(!m||m.hp<=0||m.vehicle||!job){delete a.mechanic;delete a.repair;continue}
@@ -687,6 +745,8 @@ export class Simulation extends City{
   const pad=this.chargers[0]
   Object.assign(v,{x:pad.x,y:pad.y,z:pad.z,yaw:config.grackle.yaw,hp:100,speed:0,driver:''})
   v.air={...airframe(a.ammo,a.reserve),base:config.grackle.yaw}
+  // Fitted kits were lost with the wreck; replacements wait at their sites.
+  for(const [kit,x,z] of kitSites)if(a.kits?.[kit])(this.state.resupply??=[]).push({...this.free(x,z,.6),name:kitName[kit],at:this.state.hours})
   this.fx('pickup',v,'Grackle rebuilt')
  }
  private restock(){
@@ -735,7 +795,14 @@ export class Simulation extends City{
    return
   }
   if(v)return {label:'Exit '+v.name,run:()=>this.exit(p,v)}
-  const pick=nearest(p,s.pickups.filter(a=>a.inside===p.inside&&a.name!==ammoCrate&&sameLevel(p,a)))
+  // An upgrade kit is carried to the aircraft and fitted there.
+  const kit=s.pickups.find(a=>kitNames.has(a.name)&&a.inside===p.inside&&sameLevel(p,a)&&dist(p,a)<2.6)
+  if(kit&&!p.roof)return p.carry?{label:'Hands full',run:()=>{},info:true}:{label:'Take '+kit.name.toLowerCase(),run:()=>{
+   p.carry=kit.name
+   s.pickups.splice(s.pickups.indexOf(kit),1)
+   this.fx('pickup',p,kit.name)
+  }}
+  const pick=nearest(p,s.pickups.filter(a=>a.inside===p.inside&&a.name!==ammoCrate&&!kitNames.has(a.name)&&sameLevel(p,a)))
   if(pick && !p.roof && dist(p,pick)<2.55)return {label:'Take '+pick.name,run:()=>{
    const i=p.gear.findIndex(w=>w.name===pick.name)
    const loot=item(pick.name)
@@ -805,8 +872,15 @@ export class Simulation extends City{
   const craft=s.vehicles.find(a=>a.air&&!a.driver&&sameLevel(p,a)&&dist(p,a)<service.reach+.8)
   if(craft?.air){
    const air=craft.air
+   const fit=(Object.keys(kitName) as Kit[]).find(k=>kitName[k]===p.carry)
+   if(fit){
+    if(air.kits?.[fit])return {label:'The Grackle already has a '+kitName[fit].toLowerCase(),run:()=>{},info:true}
+    if(air.fitting?.by===p.id)return {label:'Fitting '+Math.floor(air.fitting.t/payload.fit*100)+'%',run:()=>{},info:true}
+    return {label:'Fit '+kitName[fit].toLowerCase(),run:()=>{air.fitting={kit:fit,by:p.id,t:0}}}
+   }
    if(p.carry===batteryPack&&air.battery<.99)return {label:'Install battery pack',run:()=>{
     air.battery=1;air.reserve+=config.grackle.refill;delete p.carry
+    this.restockPayloads(air)
     this.fx('pickup',p,batteryPack)
    }}
    const job=this.repairJob(craft)
@@ -1038,7 +1112,7 @@ export class Simulation extends City{
   }
   this.resupply(p,v,a)
   this.traverse(v,a,gunner,look,pitch)
-  this.mountedFire(p,v,a,c)
+  this.payloads(p,v,a,c)
   v.speed=Math.hypot(a.vx,a.vz)
   Object.assign(p,at(v),{speed:v.speed,yaw:look,pitch})
   if(!a.landed&&s.tick%12===0)this.fx('drive',v,v.name)
@@ -1130,6 +1204,7 @@ export class Simulation extends City{
    a.reserve+=config.grackle.refill
    a.battery=1
    v.hp=Math.min(100,v.hp+25)
+   this.restockPayloads(a)
    s.pickups.splice(s.pickups.indexOf(crate),1)
    ;(s.resupply??=[]).push({...at(crate),name:crate.name,at:s.hours+config.grackle.respawnHours})
    this.fx('pickup',p,ammoCrate)
@@ -1269,6 +1344,125 @@ export class Simulation extends City{
   const step=m.slew*dt
   g.yaw+=clamp(yaw-g.yaw,-step,step)
   g.pitch+=clamp(elevation-g.pitch,-step,step)
+ }
+ // ---- Grackle payloads ----
+ private restockPayloads(a:Airframe){
+  a.rack=payload.rack
+  if(a.kits?.flame)a.fuel=payload.flame.fuel
+ }
+ // What Fire can be set to, in order: the gun, the thermite rack, then any kits.
+ payloadList(a:Airframe):Payload[]{
+  const list:Payload[]=['gun','thermite']
+  if(a.kits?.flame)list.push('flame')
+  if(a.kits?.pod)list.push('light','siren')
+  return list
+ }
+ private payloads(p:Player,v:Vehicle,a:Airframe,c:Command){
+  const list=this.payloadList(a)
+  let arm:Payload=a.arm&&list.includes(a.arm)?a.arm:'gun'
+  if(c.slot!==undefined&&list[c.slot])arm=list[c.slot]
+  if(c.arm)arm=list[(list.indexOf(arm)+c.arm+list.length)%list.length]
+  if(arm!==a.arm){a.arm=arm;this.fx('reload',p,'Payload')}
+  const pressed=!!c.fire&&!a.trigger
+  a.trigger=!!c.fire
+  a.drop=decay(a.drop??0)
+  // The gun keeps changing belts whatever Fire is set to.
+  this.mountedFire(p,v,a,arm==='gun'?c:{...c,fire:false})
+  const able=v.hp>0
+  if(arm==='thermite'&&c.fire&&able&&!a.drop&&(a.rack??payload.rack)>0)this.release(p,v,a)
+  if(arm==='flame'&&c.fire&&able)this.spray(p,v,a)
+  if(arm==='light'&&pressed)a.light=!a.light
+  if(arm==='siren'&&pressed)a.siren=!a.siren
+  if(!a.kits?.pod||!able||a.battery<=0){a.light=false;a.siren=false}
+  // The lamp and the siren run off the flight battery.
+  a.battery=Math.max(0,a.battery-dt/flightSpec.endurance*((a.light?payload.light:0)+(a.siren?payload.siren.draw:0)))
+  if(a.siren)this.wail(v)
+ }
+ // One grenade off the rack. It leaves with the aircraft's own motion.
+ private release(p:Player,v:Vehicle,a:Airframe){
+  a.rack=(a.rack??payload.rack)-1;a.drop=payload.drop
+  const shot:Shot={id:this.next(),owner:p.id,name:thermite,x:v.x,y:v.y+.1,z:v.z,vx:a.vx,vy:a.vy-1,vz:a.vz,travel:0,age:0,inside:'',roof:'',hits:[],cone:0}
+  this.state.shots.push(shot)
+  this.fx('reload',p,thermite)
+ }
+ private ignite(p:Player,at:Pos,kind:'thermite'|'fuel'){
+  const fires=this.state.fires??=[]
+  const k=kind==='thermite'?payload.thermite:payload.flame.patch
+  // Fuel landing on a patch already alight keeps it going instead.
+  const near=kind==='fuel'?fires.find(f=>f.kind==='fuel'&&Math.hypot(f.x-at.x,f.z-at.z)<1&&Math.abs(f.y-at.y)<1):undefined
+  if(near){near.left=k.time;return}
+  fires.push({id:this.next(),x:at.x,y:at.y,z:at.z,r:k.radius,left:k.time,owner:p.id,kind})
+  this.fx('ignite',{x:at.x,y:at.y,z:at.z,id:p.id},kind)
+ }
+ // The flamethrower rides the gun mount beside the barrel and points with it.
+ private spray(p:Player,v:Vehicle,a:Airframe){
+  if((a.fuel??0)<=0)return
+  a.fuel=Math.max(0,(a.fuel??0)-dt)
+  const k=payload.flame,aim=gunAim(v)
+  const dir={x:Math.sin(aim.yaw)*Math.cos(aim.pitch),y:Math.sin(aim.pitch),z:-Math.cos(aim.yaw)*Math.cos(aim.pitch)}
+  for(const m of this.awake){
+   if(m.hp<=0||m.inside||Math.abs(m.x-aim.x)>k.reach+1||Math.abs(m.z-aim.z)>k.reach+1)continue
+   const dx=m.x-aim.x,dy=m.y+1-aim.y,dz=m.z-aim.z,d=Math.hypot(dx,dy,dz)
+   const along=dx*dir.x+dy*dir.y+dz*dir.z
+   // The stream widens a little as it goes; a body counts across its width.
+   if(d>k.reach+.4||along<=0||Math.acos(clamp(along/d,-1,1))>k.cone+.45/Math.max(1,d))continue
+   if(!this.visible(aim,{...at(m),y:m.y+1}))continue
+   this.scorch(m,p,k.dps*dt)
+   this.kindle(m,p)
+  }
+  // Where the stream meets the ground, the fuel keeps burning.
+  if(this.state.tick%18===0)for(let t=.5;t<=k.reach;t+=.5){
+   const x=aim.x+dir.x*t,y=aim.y+dir.y*t,z=aim.z+dir.z*t,floor=this.support(x,z,y+.3)
+   if(floor.inside)break
+   if(y<=floor.y+.15){this.ignite(p,{x,y:floor.y,z},'fuel');break}
+  }
+  if(this.state.tick%4===0)this.fx('flame',{...at(aim),id:p.id},'Flamethrower')
+ }
+ // A siren carries hundreds of metres: the crowd within reach turns toward
+ // the aircraft, waking whoever slept.
+ private wail(v:Vehicle){
+  const s=this.state,k=payload.siren
+  if(s.tick%15===0)this.fx('siren',v,v.name)
+  if(s.tick%30)return
+  for(const m of s.zombies){
+   if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>k.radius||Math.abs(m.z-v.z)>k.radius||dist(m,v)>k.radius)continue
+   if(!m.alert)this.stale=true
+   m.alert=Math.max(m.alert,20);m.tx=v.x+(this.random()-.5)*8;m.tz=v.z+(this.random()-.5)*8
+  }
+ }
+ // Fire wounds quietly: no stagger, no blood, only the slow kill.
+ private scorch(m:Zombie,p:Player|undefined,d:number){
+  if(m.hp<=0)return
+  if(!m.alert&&!m.burn)this.stale=true
+  m.hp=Math.max(0,m.hp-d)
+  if(!m.hp){m.dead=dt;if(p)p.kills++;this.fx('death',m,m.kind)}
+ }
+ private kindle(m:Zombie,p:Player|undefined){
+  m.burn=Math.max(m.burn??0,payload.burning.time)
+  if(p)m.burner=p.id
+ }
+ // Burning ground and burning bodies.
+ private burn(){
+  const s=this.state,k=payload,fires=s.fires
+  if(fires?.length){
+   for(let i=fires.length-1;i>=0;i--)if((fires[i].left-=dt)<=0)fires.splice(i,1)
+   for(const f of fires){
+    const owner=s.players[f.owner]
+    const dps=f.kind==='thermite'?k.thermite.dps:k.flame.dps*.5
+    const inside=(a:Pos)=>Math.abs(a.x-f.x)<f.r&&Math.abs(a.z-f.z)<f.r&&Math.hypot(a.x-f.x,a.z-f.z)<f.r&&Math.abs(a.y-f.y)<2
+    for(const m of this.awake)if(m.hp>0&&!m.inside&&inside(m)){this.scorch(m,owner,dps*dt);this.kindle(m,owner)}
+    for(const q of Object.values(s.players))if(q.hp>0&&!q.vehicle&&!q.inside&&inside(q)){
+     q.hp=Math.max(0,q.hp-k.thermite.player*dt);q.hurt=4
+     if(s.tick%20===0)this.fx('hurt',q,'Fire')
+    }
+    // Thermite burns through an engine block.
+    if(f.kind==='thermite'&&owner)for(const v of s.vehicles)if(v.hp>0&&Math.hypot(v.x-f.x,v.z-f.z)<f.r+1&&Math.abs(v.y-f.y)<2)this.wreck(v,owner,k.thermite.vehicle*dt)
+   }
+  }
+  for(const m of this.awake)if(m.burn&&m.hp>0){
+   m.burn=Math.max(0,m.burn-dt)
+   this.scorch(m,m.burner?s.players[m.burner]:undefined,k.burning.dps*dt)
+  }
  }
  private mountedFire(p:Player,v:Vehicle,a:Airframe,c:Command){
   const w=mounted[mountedGun]
@@ -1563,12 +1757,21 @@ export class Simulation extends City{
    // stock flies until it lands.
    const spent=!thrown(w)&&b.travel>w.range
    if(spent&&blasting&&p)this.blast(p,at(b),b.name)
-   if(spent||b.age>12||b.y< -80||!p)done()
+   if(spent||b.age>(w.kind==='fire'?40:12)||b.y< -80||!p)done()
    return
   }
   const q=lerp(a,end,hit.t)
   // Explosives go off where they strike; the fireball sits on the ground
   // under a body or vehicle, or on the surface that stopped them.
+  // A thermite grenade ignites where it lands: on the ground under a body or
+  // vehicle, on the water, or on the surface that stopped it.
+  if(w.kind==='fire'){
+   done()
+   if(hit.zombie)this.damage(hit.zombie,p,w.damage)
+   const y=hit.zombie?hit.zombie.y:hit.vehicle?hit.vehicle.y:hit.kind==='water'?0:q.y
+   this.ignite(p,{x:q.x,y,z:q.z},'thermite')
+   return
+  }
   if(blasting){
    done()
    const y=hit.zombie?hit.zombie.y:hit.vehicle?hit.vehicle.y:hit.kind==='water'?0:q.y
@@ -1741,6 +1944,7 @@ export class Simulation extends City{
   const awake=this.awake
   for(let i=0;i<awake.length;i++)this.think(awake[i],players,i)
   this.herd()
+  this.burn()
   // Drop settled bodies in place. Only awake bodies fall, so check those first.
   if(this.awake.some(m=>m.dead>=8)||s.zombies!==this.roster){
    let kept=0

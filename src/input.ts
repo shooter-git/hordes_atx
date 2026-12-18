@@ -15,6 +15,8 @@ export const defaults: Record<string, string> = {
   pause: 'Escape',
   fire: 'KeyF',
   aim: 'KeyC',
+  // In the aircraft: the next payload on the Fire trigger.
+  arm: 'KeyX',
 }
 export const mobile = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0
 export const qualityNames = ['Low', 'Medium', 'High', 'Ultra']
@@ -35,6 +37,10 @@ export const cfg = {
 }
 try {
   Object.assign(cfg, JSON.parse(localStorage.getItem('atx-prefs') || '{}'))
+  // Saved bindings predate later actions; add those on their default keys
+  // when the key is still free.
+  for (const [k, code] of Object.entries(defaults))
+    if (!(k in cfg.keys) && !Object.values(cfg.keys).includes(code)) cfg.keys[k] = code
 } catch {
   /* private storage */
 }
@@ -88,6 +94,12 @@ export class Input {
       if (!this.active) return
       if (s === 'use' || s === 'jump' || s === 'fire') this.edges[s] = true
       if (s === 'cycle') this.edges.cycle = 1
+      // In the air, the touch Reload button steps through the payloads; the
+      // gun changes belts by itself when one runs out.
+      if (s === 'arm' || (s === 'reload' && this.touch && $('touch')?.dataset?.driving === 'flying')) {
+        this.edges.arm = 1
+        return
+      }
       this.held.add(s)
     }
     const action = (code: string) => Object.keys(cfg.keys).find((k) => cfg.keys[k] === code) ?? ''
@@ -380,6 +392,7 @@ export class Input {
       if (press(0)) this.edges.jump = true
       if (press(2)) this.edges.use = true
       if (press(4) || press(5)) this.edges.cycle = press(4) ? -1 : 1
+      if (press(15)) this.edges.arm = 1
     } else {
       if (press(12) || press(13)) this.nav(press(12) ? 'ArrowUp' : 'ArrowDown')
       if (press(0)) this.nav('Enter')

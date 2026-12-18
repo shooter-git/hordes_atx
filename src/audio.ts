@@ -1,5 +1,5 @@
 import { dist } from './city'
-import { arms, thrown, type Player, type Pos, type Sfx, type Simulation } from './sim'
+import { arms, thermite, thrown, type Player, type Pos, type Sfx, type Simulation } from './sim'
 import bank from './data/sfx.json'
 
 type Bus=AudioNode
@@ -71,6 +71,7 @@ export class Sound {
   if(!this.context){
    if(!globalThis.AudioContext)return
    const c=this.context=new AudioContext({latencyHint:'interactive'})
+   this.clips.set('siren',[wail(c)])
    const limit=c.createDynamicsCompressor()
    // A safety ceiling: the clips are already limited, so this only catches pile-ups.
    limit.threshold.value=-4
@@ -289,6 +290,9 @@ export class Sound {
     break
    }
    case 'reload':{
+    // A payload selector click, and a grenade leaving the rack.
+    if(e.name==='Payload'){played=this.play('bolt',b,t,.3,1.45,mine);break}
+    if(e.name===thermite){played=this.play('bolt',b,t,.55,.75,mine);break}
     const r=arms(e.name)?.reload??1
     if(e.name==='Ammo')played=this.play('pickup',b,t,.55,.9,mine)
     else if(e.name==='Lever-action'){
@@ -316,6 +320,15 @@ export class Sound {
     }
     break
    }
+   case 'ignite':
+    played=this.play('fire',b,t,e.name==='thermite'?1:.45,e.name==='thermite'?.8:1.25,true)
+    break
+   case 'flame':
+    this.hold(e,'fire','flame:'+e.id,.85,1.6,occluded)
+    break
+   case 'siren':
+    this.hold(e,'siren','siren:'+e.id,.9,1,occluded)
+    break
    case 'blast':
     if(e.name==='Molotov'){
      played=this.play('glass',b,t,.8,1,true)
@@ -478,6 +491,10 @@ export class Sound {
    if(++count>24)break
    this.event(sim,p,e,e.id===p.id)
   }
+  // The nearest burning ground roars while it lasts.
+  let blaze:Pos|undefined,near=70
+  if(!p.inside)for(const f of sim.state.fires??[]){const d=Math.hypot(dist(f,p),f.y-p.y);if(d<near){near=d;blaze=f}}
+  if(blaze)this.hold(blaze,'fire','blaze',Math.min(.9,4/Math.max(1,near))+.15,.85,false)
   for(const [id,loop] of this.loops)if(t-loop.seen>.5)this.stop(id)
   const s=sim.state
   this.ambient(p)
@@ -495,4 +512,22 @@ export class Sound {
   if(n%4===0)this.tone(this.music,t,beat*9,pitch(root),.07)
   if(horde>=4&&n%2===0)this.tone(this.music,t+.027,beat*1.5,pitch(root+[12,19,24,15,19,24,27,19][n%8]),.04*pressure)
  }
+}
+
+// An electronic wail siren: a horn-like tone sweeping about 700 to 1,250 Hz
+// and back every four seconds, built once so it loops without a seam.
+function wail(c: BaseAudioContext) {
+ const rate=c.sampleRate,period=4,n=Math.round(rate*period)
+ const freq=(t:number)=>700+550*(.5-.5*Math.cos(2*Math.PI*t/period))
+ // Scale the sweep so the loop holds a whole number of cycles.
+ let cycles=0
+ for(let i=0;i<n;i++)cycles+=freq(i/rate)/rate
+ const k=Math.round(cycles)/cycles
+ const buffer=c.createBuffer(1,n,rate),data=buffer.getChannelData(0)
+ let phase=0
+ for(let i=0;i<n;i++){
+  phase+=2*Math.PI*freq(i/rate)*k/rate
+  data[i]=Math.tanh(2.4*Math.sin(phase))*.5
+ }
+ return buffer
 }

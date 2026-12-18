@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ammoCrate, createSim } from '../src/sim'
+import { ammoCrate, createSim, kitName } from '../src/sim'
 import type { World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -119,8 +119,9 @@ test('all equipment classes are present and can be picked up or boarded in the c
   s.zombies = []
   const p = s.players.p1
   const use = () => sim.step({p1: {use: true}})
-  // Supply crates refill the aircraft's gun and are not carried by hand.
-  const carried = s.pickups.filter(a => a.name !== ammoCrate)
+  // Supply crates refill the aircraft's gun and are not carried by hand;
+  // the Grackle's upgrade kits are carried to it and fitted.
+  const carried = s.pickups.filter(a => a.name !== ammoCrate && !Object.values(kitName).includes(a.name))
   assert.equal(new Set(carried.map(a => a.name)).size, 26)
   assert.equal(new Set(s.vehicles.map(v => v.name)).size, 12)
   for (const loot of carried) {

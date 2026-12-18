@@ -280,6 +280,100 @@ function machineGun() {
   return g.mesh(shell)
 }
 
+// AN-M14 TH3 incendiary grenade: a 6.4 cm by 14.6 cm grey can with a
+// purple band and lettering, a fuze and spoon on top.
+const grenadeShape = (() => {
+  const g = new Batch()
+  g.cyl(0x6e7274, 0, 0, 0, 0.032, 0.12, 0, 0, 14)
+  g.cyl(0x5b3a6e, 0, 0.035, 0, 0.0325, 0.022, 0, 0, 14)
+  g.cyl(0x8d9296, 0, 0.07, 0, 0.012, 0.022, 0, 0, 8)
+  g.box(0x8d9296, 0.017, 0.045, 0, 0.006, 0.06, 0.012)
+  return g.mesh(shell)
+})()
+export function thermiteGrenade(): T.Object3D {
+  return grenadeShape.clone()
+}
+// A release rack under the seat: two rails and six grenades hanging spoon-up.
+function thermiteRack() {
+  const rack = new T.Group()
+  rack.name = 'rack'
+  const g = new Batch()
+  for (const x of [-0.07, 0.07]) g.box(frame, x, 0.27, 0.05, 0.02, 0.02, 0.62)
+  for (const z of [-0.22, 0.32]) g.box(frame, 0, 0.27, z, 0.18, 0.02, 0.02)
+  rack.add(g.mesh(shell))
+  for (let i = 0; i < 6; i++) {
+    const can = thermiteGrenade()
+    can.name = 'grenade'
+    can.position.set(i % 2 ? 0.07 : -0.07, 0.195, -0.17 + Math.floor(i / 2) * 0.22)
+    rack.add(can)
+  }
+  return rack
+}
+// A Throwflame TF-19 WASP-style drone flamethrower: a one-gallon fuel bottle,
+// a pump body and a nozzle with its igniter, clamped beside the gun.
+function flamethrower() {
+  const g = new Batch()
+  g.cyl(0xb23a2a, 0.02, 0, 0.12, 0.062, 0.3, pi / 2, 0, 16)
+  g.cyl(0x2b2d2f, 0.02, 0, -0.04, 0.064, 0.02, pi / 2, 0, 16)
+  g.box(0x2b2d2f, 0.02, -0.005, -0.09, 0.07, 0.07, 0.09)
+  g.cyl(0x8d9296, 0.02, 0.0, -0.33, 0.012, 0.42, pi / 2, 0, 10)
+  g.cyl(0x3a3d40, 0.02, 0.0, -0.55, 0.02, 0.05, pi / 2, 0, 10)
+  g.cyl(0xd9a24a, 0.045, -0.02, -0.52, 0.006, 0.06, pi / 2, 0, 6)
+  for (const z of [0.02, 0.22]) g.box(metal, -0.04, 0, z, 0.06, 0.02, 0.02)
+  return g.mesh(shell)
+}
+// A helicopter-class searchlight: lamp head, finned back and yoke. The lens
+// glows when it is on.
+function searchlight() {
+  const group = new T.Group()
+  const g = new Batch()
+  g.cyl(0x2b2d2f, 0, 0, 0, 0.09, 0.2, pi / 2, 0, 18)
+  g.cyl(0x1d1f21, 0, 0, 0.12, 0.07, 0.06, pi / 2, 0, 18)
+  for (let i = 0; i < 6; i++) g.box(0x1d1f21, 0, 0, 0.16 + i * 0.012, 0.15, 0.15, 0.004)
+  g.box(metal, 0.1, 0, 0.0, 0.02, 0.03, 0.08)
+  g.cyl(0xdfe6ea, 0, 0, -0.101, 0.078, 0.004, pi / 2, 0, 18)
+  group.add(g.mesh(shell))
+  const lens = new T.Mesh(
+    new T.CircleGeometry(0.078, 18),
+    new T.MeshBasicMaterial({ color: 0xfff6e0, transparent: true, opacity: 0.95, blending: T.AdditiveBlending, depthWrite: false })
+  )
+  lens.name = 'lens'
+  lens.position.z = -0.104
+  lens.rotation.y = pi
+  lens.visible = false
+  group.add(lens)
+  return group
+}
+// A long-range siren horn with its driver, under the tail.
+function siren() {
+  const g = new Batch()
+  g.cyl(0x2b2d2f, 0, 0, 0, 0.05, 0.14, pi / 2, 0, 14)
+  g.cyl(0x3a3d40, 0, 0, 0.13, 0.11, 0.12, pi / 2, 0, 18)
+  g.cyl(0x101112, 0, 0, 0.19, 0.1, 0.004, pi / 2, 0, 18)
+  g.box(0x2b2d2f, 0, 0.06, -0.02, 0.12, 0.05, 0.16)
+  return g.mesh(shell)
+}
+// An upgrade kit as found: the unit strapped to a hard case lid.
+export function kitModel(kit: 'flame' | 'pod'): T.Group {
+  const group = new T.Group()
+  const g = new Batch()
+  g.box(0x2f3a2c, 0, 0.09, 0, 0.62, 0.18, 0.42)
+  g.box(0x232a20, 0, 0.185, 0, 0.64, 0.012, 0.44)
+  for (const x of [-0.18, 0.18]) g.box(0x101112, x, 0.19, 0, 0.04, 0.012, 0.45)
+  group.add(g.mesh(shell))
+  const unit = kit === 'flame' ? flamethrower() : searchlight()
+  unit.position.set(0, kit === 'flame' ? 0.27 : 0.29, 0)
+  unit.rotation.y = pi / 2
+  group.add(unit)
+  if (kit === 'pod') {
+    const horn = siren()
+    horn.position.set(0.1, 0.25, 0.12)
+    group.add(horn)
+  }
+  group.userData.footprint = [0.64, 0.44]
+  return group
+}
+
 let base: T.Group | undefined
 export function grackleModel(): T.Group {
   if (!base) {
@@ -316,7 +410,23 @@ export function grackleModel(): T.Group {
     mount.position.copy(gunPivot)
     mount.rotation.x = -3 * (pi / 180)
     mount.add(machineGun())
+    // Upgrades ride the same mount and point with the gun. They show once fitted.
+    const flame = flamethrower()
+    flame.name = 'flame-kit'
+    flame.position.set(0.13, -0.02, 0)
+    flame.visible = false
+    const lamp = searchlight()
+    lamp.name = 'pod-lamp'
+    lamp.position.set(-0.22, 0.01, -0.12)
+    lamp.visible = false
+    mount.add(flame, lamp)
     base.add(mount)
+    const horn = siren()
+    horn.name = 'pod-siren'
+    horn.position.set(0, 0.17, 0.62)
+    horn.visible = false
+    base.add(horn)
+    base.add(thermiteRack())
     // Post from the chin to the gun cradle.
     const post = new Batch()
     post.cyl(metal, 0, 0.29, -0.98, 0.02, 0.09)
