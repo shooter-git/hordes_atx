@@ -28,7 +28,8 @@ export type Player=Body & {rig?:Rig,carry?:string,perk?:string,role:Role,pitch:n
 // flesh: what is left of a body to feed on (1 when it falls). meal: the body
 // this one is feeding on. pile and rank: the climbing pile it is part of.
 // trek: where a migrating herd is bound.
-export type Zombie=Body & {flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:'shambler'|'runner'|'crawler'|'heavy',hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
+export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'
+export type Zombie=Body & {flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
 // ferry: flying itself to a charging pad after a call; salvage: the game
@@ -47,7 +48,7 @@ export type Pickup=Pos & {id:string,name:string,inside:string}
 export type Cache=Pos & {id:string,inside:string,ready:number}
 export type Sector=Pos & {id:string,yaw:number,name:string,count:number,clear:boolean}
 export type Access=Pos & {id:string,name:string,door:Pos,roofX:number,roofY:number,roofZ:number,w:number,d:number}
-export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure',id:string,name:string}
+export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl',id:string,name:string}
 // A launched body in flight: bullet, bolt, flare or thrown stock. cone widens
 // the hit radius with distance for spread charges and aim assist.
 export type Shot=Pos & {id:string,owner:string,name:string,vx:number,vy:number,vz:number,travel:number,age:number,inside:string,roof:string,hits:string[],cone:number}
@@ -225,7 +226,30 @@ const nearest=<T extends Pos>(a:Pos,arr:T[])=>{
  }
  return result
 }
-const velocities={shambler:1.18,runner:4.7,crawler:1.04,heavy:1.62}
+const velocities:Record<Kind,number>={shambler:1.18,runner:4.7,crawler:1.04,heavy:1.62,gorger:1.7,howler:3.9,spire:4.6}
+// Rare infected, each a few per district or fewer.
+// - Gorger: eats the dead and grows with every body, from about 2 m to about
+//   5 m. It gains toughness and reach as it slows, plows parked cars aside,
+//   swats an aircraft hovering within reach, and is weakest in the gut.
+// - Howler: screams on sight. Every infected within 300 m wakes and comes,
+//   while it stands there screaming for a second and a half.
+// - Spire: long-limbed and quick. It climbs a building wall straight up to a
+//   player on the roof and leaps short gaps between roofs, but dies easily.
+// every: districts per specimen (about).
+export const species={
+ gorger:{hp:520,perBody:120,grow:.07,widen:.025,maxMass:26,eat:.2,reach:80,hit:30,hitGrow:2.2,slow:.018,swat:1.2,every:5},
+ howler:{hp:75,radius:300,sight:45,cooldown:25,hold:1.6,every:2},
+ spire:{hp:70,climb:2.2,leap:9,every:3},
+}
+// Size for drawing and for hits: overall scale and how much wider than tall.
+export function build(m:{kind:Kind,mass?:number}){
+ if(m.kind==='gorger'){const n=m.mass??0;return {scale:1.25+species.gorger.grow*n,width:1+species.gorger.widen*n}}
+ if(m.kind==='howler')return {scale:1.04,width:.82}
+ if(m.kind==='spire')return {scale:1.2,width:.74}
+ return {scale:m.kind==='heavy'?1.27:m.kind==='runner'?.95:1,width:1}
+}
+const height=(m:Zombie)=>m.kind in elevation?elevation[m.kind as keyof typeof elevation]:1.64*build(m).scale
+const girth=(m:Zombie)=>m.kind==='heavy'?.59:m.kind==='gorger'?.42*build(m).scale*build(m).width:m.kind==='howler'||m.kind==='spire'?.33:.39
 // How the horde behaves as a crowd.
 // - corpse: bodies stay until eaten or burned, at most life seconds and cap
 //   bodies; calm infected within reach go to one and feed, eat a share each
@@ -359,6 +383,7 @@ export class Simulation extends City{
   }
   this.addAircraft()
   this.placeLures()
+  this.placeSpecies()
   // A start's own vehicle waits at the curb beside the players.
   if(choice.vehicle){
    const at=offset(origin.street,origin.yaw,6,3.8)
@@ -440,9 +465,9 @@ export class Simulation extends City{
   if(top&&(top.inside||top.y>g))return top
   return {y:g,id:'',inside:false}
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,outbreakRevision:1,kitRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,outbreakRevision:1,kitRevision:1,speciesRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,outbreakRevision,kitRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,outbreakRevision,kitRevision,speciesRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -615,11 +640,14 @@ export class Simulation extends City{
    // Saves from before the Grackle's upgrade kits gain them at their sites.
    if(!kitRevision)this.placeKits()
   }
+  // Saves from before the rare infected gain them.
+  if(!speciesRevision)this.placeSpecies()
   this.events=[]
  }
- spawn(a:Pos,inside=''){
-  const r=this.random(),kind=r<.05?'heavy':r<.2?'runner':r<.31?'crawler':'shambler'
-  const m:Zombie={...body(this.next(),a,this.random()*Math.PI*2),kind,inside,hp:kind==='heavy'?265:kind==='crawler'?58:90,hit:0,dead:0,phase:this.random()*6.28,climb:0,alert:0,tx:a.x,tz:a.z,attack:0}
+ spawn(a:Pos,inside='',special?:Kind){
+  const r=special?0:this.random(),kind:Kind=special??(r<.05?'heavy':r<.2?'runner':r<.31?'crawler':'shambler')
+  const hp=kind==='gorger'||kind==='howler'||kind==='spire'?species[kind].hp:kind==='heavy'?265:kind==='crawler'?58:90
+  const m:Zombie={...body(this.next(),a,this.random()*Math.PI*2),kind,inside,hp,hit:0,dead:0,phase:this.random()*6.28,climb:0,alert:0,tx:a.x,tz:a.z,attack:0}
   this.state.zombies.push(m)
   this.awake.push(m);this.rosterSize=this.state.zombies.length
   this.state.streak=0
@@ -1244,7 +1272,7 @@ export class Simulation extends City{
   const sin=Math.sin(v.yaw),cos=Math.cos(v.yaw)
   for(const m of this.awake){
    if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>2.4||Math.abs(m.z-v.z)>2.4)continue
-   if(m.y+elevation[m.kind]<v.y+.38||m.y>v.y+.92)continue
+   if(m.y+height(m)<v.y+.38||m.y>v.y+.92)continue
    for(const [u,w] of flightSpec.motors){
     if(Math.hypot(v.x+u*cos-w*sin-m.x,v.z+u*sin+w*cos-m.z)>flightSpec.prop+.22)continue
     this.damage(m,p,62,'ram')
@@ -1697,10 +1725,10 @@ export class Simulation extends City{
    const dx=m.x-p.x,dz=m.z-p.z,d=dx*x+dz*z
    if(d<-.05||d>w.range)continue
    const side=Math.abs(dx*z-dz*x)
-   const h=elevation[m.kind]
+   const h=height(m)
    const tolerance=.75*d
    const y=from.y+Math.tan(p.pitch)*d-m.y
-   if(side>(m.kind==='heavy'?.59:.39)+tolerance)continue
+   if(side>girth(m)+tolerance)continue
    if(!p.inside&&!this.visible(from,{x:m.x,z:m.z,y:m.y+h*.8},p.roof))continue
    candidates.push({m,d,part:y<h*.34?'leg':'torso'})
   }
@@ -1798,8 +1826,8 @@ export class Simulation extends City{
   // Rounds meet the bodies in sight; sleepers beyond it are never drawn.
   for(const m of this.awake){
    if(m.hp<=0||m.inside!==c.inside||m.x<x0||m.x>x1||m.z<z0||m.z>z1||c.hits.includes(m.id))continue
-   const h=elevation[m.kind]
-   const t=cylinderHit(a,b,m.x,m.z,(m.kind==='heavy'?.59:.39)+slack,m.y-.05-slack,m.y+h+.2+slack)
+   const h=height(m)
+   const t=cylinderHit(a,b,m.x,m.z,girth(m)+slack,m.y-.05-slack,m.y+h+.2+slack)
    if(t===undefined)continue
    const y=a.y+(b.y-a.y)*t-m.y
    take({t,kind:'zombie',zombie:m,part:y>h*.8?'head':y<h*.34?'leg':'torso'})
@@ -1886,7 +1914,9 @@ export class Simulation extends City{
   }
   const m=hit.zombie
   if(m){
-   this.damage(m,p,w.damage*(hit.part==='head'?2:hit.part==='leg'?.8:1),hit.part)
+   // A Gorger's head is small for its bulk; its swollen gut is the soft spot.
+   const gorger=m.kind==='gorger'
+   this.damage(m,p,w.damage*(hit.part==='head'?(gorger?1:2):hit.part==='leg'?.8:gorger?1.5:1),hit.part)
    // A spread charge carries on through up to six bodies.
    if(w.kind==='spread'&&b.hits.length<5){
     b.hits.push(m.id)
@@ -1968,14 +1998,115 @@ export class Simulation extends City{
   const h=this.state.hours%24
   return h>=20||h<5.5?horde.temper.night:h>=13&&h<18?horde.temper.heat:1
  }
+ // ---- Species ----
+ // A Gorger plows parked and driven cars aside, swats an aircraft hovering
+ // within its reach, and shakes the street as it walks.
+ private rampage(m:Zombie,target?:Player){
+  const s=this.state
+  const beat=s.tick+Number(m.id.slice(1))
+  if(m.speed>.2&&beat%36===0)this.fx('step',m,'gorger')
+  if(beat%330===0)this.fx('growl',m,'gorger')
+  if(s.tick%15)return
+  const size=build(m),g=girth(m),top=m.y+height(m)+1
+  const blame=target??Object.values(s.players)[0]
+  if(!blame)return
+  for(const v of s.vehicles){
+   if(v.hp<=0||Math.abs(v.x-m.x)>g+4||Math.abs(v.z-m.z)>g+4)continue
+   const d=Math.hypot(v.x-m.x,v.z-m.z)
+   if(v.air&&!v.air.landed){
+    if(d<g+2.5&&v.y<top&&v.y>m.y-1){this.wreck(v,s.players[v.driver]??blame,20+(m.mass??0));this.fx('crash',v,'Swat')}
+    continue
+   }
+   if(d>g+1.6)continue
+   this.wreck(v,s.players[v.driver]??blame,3+(m.mass??0)*.3)
+   // Shoved aside, a little further the bigger it has grown.
+   const push=.25*size.scale,ux=(v.x-m.x)/(d||1),uz=(v.z-m.z)/(d||1)
+   if(!this.blocked(v.x+ux*push,v.z+uz*push,.5)){v.x+=ux*push;v.z+=uz*push}
+  }
+ }
+ // A Howler stops and screams: everything within earshot wakes and comes.
+ private howl(m:Zombie,p:Player){
+  const k=species.howler,s=this.state
+  m.shout=k.cooldown;m.climb=k.hold;m.speed=0
+  m.yaw=Math.atan2(p.x-m.x,m.z-p.z)
+  this.fx('howl',m,'howler')
+  for(const o of s.zombies){
+   if(o.hp<=0||o.inside||Math.abs(o.x-m.x)>k.radius||Math.abs(o.z-m.z)>k.radius||dist(o,m)>k.radius)continue
+   if(!o.alert)this.stale=true
+   o.alert=Math.max(o.alert,25);o.tx=p.x+(this.random()-.5)*8;o.tz=p.z+(this.random()-.5)*8
+   delete o.meal
+  }
+ }
+ // A Spire meets a wall under a player on its roof and starts straight up.
+ private scaleTo(m:Zombie,p:Player){
+  if(!p.roof||p.vehicle||m.roof||m.inside||p.y-m.y<2||Math.hypot(p.x-m.x,p.z-m.z)>25)return false
+  const yaw=Math.atan2(p.x-m.x,m.z-p.z),ahead=offset(m,yaw,.8)
+  if(!this.blocked(ahead.x,ahead.z,.3))return false
+  const beyond=offset(m,yaw,1.6),top=this.support(beyond.x,beyond.z,p.y+.5)
+  if(top.inside||Math.abs(top.y-p.y)>1.5)return false
+  m.wall={top:top.y,roof:p.roof,yaw};m.climb=1;m.speed=0;m.yaw=yaw
+  return true
+ }
+ private scale(m:Zombie){
+  const w=m.wall!
+  m.y+=species.spire.climb*dt;m.climb=1;m.speed=0;m.yaw=w.yaw
+  if(m.y<w.top)return
+  // Over the parapet and onto the roof.
+  let spot:Pos={...offset(m,w.yaw,.8),y:w.top}
+  for(const d of [.8,1.4,2.2,3]){
+   const q=offset(m,w.yaw,d),t=this.support(q.x,q.z,w.top+.5)
+   if(!t.inside&&Math.abs(t.y-w.top)<.6){spot={x:q.x,y:t.y,z:q.z};break}
+  }
+  Object.assign(m,spot,{roof:w.roof,climb:.3,alert:Math.max(m.alert,10)})
+  delete m.wall
+  this.fx('growl',m,m.kind)
+ }
+ // Across a gap of up to 9 m, toward the player, to a roof at their height.
+ private bound(m:Zombie,p:Player){
+  if(!m.roof||!p.roof||Math.abs(p.y-m.y)>4)return false
+  const yaw=Math.atan2(p.x-m.x,m.z-p.z)
+  let gap=false
+  for(let d=.5;d<=species.spire.leap+1;d+=.5){
+   const q=offset(m,yaw,d),t=this.support(q.x,q.z,p.y+.5)
+   if(t.inside)return false
+   if(t.y<p.y-1.5){
+    // Only from the edge: the drop must start within a stride.
+    if(!gap&&d>1.5)return false
+    gap=true;continue
+   }
+   if(gap&&Math.abs(t.y-p.y)<.8){
+    Object.assign(m,{x:q.x,y:t.y,z:q.z,roof:p.roof,climb:.45,yaw})
+    this.fx('growl',m,m.kind)
+    return true
+   }
+  }
+  return false
+ }
+ // A few of each rare kind, spread through the districts away from the start.
+ private placeSpecies(){
+  const s=this.state,start=Object.values(s.players)[0]
+  const scale=outbreaks[s.setup?.horde??'heavy']?.scale??1
+  s.sectors.forEach((sec,i)=>{
+   const kinds:Kind[]=[]
+   if(i%species.gorger.every===2)kinds.push('gorger')
+   if(i%species.howler.every===0)for(let n=0;n<(scale>=4?2:1);n++)kinds.push('howler')
+   if(i%species.spire.every===1)for(let n=0;n<(scale>=6?2:1);n++)kinds.push('spire')
+   kinds.forEach((kind,j)=>{
+    const a=(i*2.39+j*1.7)%(Math.PI*2),r=30+((i*37+j*53)%60)
+    const at=this.free(sec.x+Math.cos(a)*r,sec.z+Math.sin(a)*r,.8)
+    if(start&&dist(start,at)<120)return
+    this.spawn(at,'',kind)
+   })
+  })
+ }
  // A calm body near a fallen one goes to it and feeds. search: whether to look
  // for a new meal this step.
- private feed(m:Zombie,elapsed:number,search:boolean){
-  if(m.alert)return false
+ private feed(m:Zombie,elapsed:number,search:boolean,reach=horde.corpse.reach,eat=horde.corpse.eat,hungry=false){
+  if(m.alert&&!hungry)return false
   let body=m.meal?this.corpseIds.get(m.meal):undefined
   if(m.meal&&!body)delete m.meal
   if(!body&&search){
-   let best=horde.corpse.reach**2
+   let best=reach**2
    for(const c of this.corpses){
     if(c.inside!==m.inside||Math.abs(c.y-m.y)>2)continue
     const d=(c.x-m.x)**2+(c.z-m.z)**2
@@ -1987,13 +2118,16 @@ export class Simulation extends City{
   const d=dist(m,body)
   m.yaw=Math.atan2(body.x-m.x,m.z-body.z)
   if(d>.85){
-   m.speed=.7*this.temper()
+   m.speed=(m.kind==='gorger'?1.2:.7)*this.temper()
    const step=Math.min(d-.8,m.speed*elapsed)
    m.y=this.move(m,Math.sin(m.yaw)*step,-Math.cos(m.yaw)*step)
    return true
   }
   m.speed=0
-  body.flesh=Math.max(0,(body.flesh??1)-horde.corpse.eat*elapsed)
+  const bite=Math.min(body.flesh??1,eat*elapsed)
+  body.flesh=(body.flesh??1)-bite
+  // A Gorger grows with what it eats.
+  if(m.kind==='gorger'&&(m.mass??0)<species.gorger.maxMass){m.mass=(m.mass??0)+bite;m.hp+=species.gorger.perBody*bite}
   // Tearing at the body now and then.
   if(!m.attack&&this.random()<elapsed*.7)m.attack=1.26
   return true
@@ -2002,7 +2136,7 @@ export class Simulation extends City{
  // where the wall stops this body. True once it has joined a pile.
  private climbTo(m:Zombie,p:Player){
   const k=horde.pile
-  if(!p.roof||p.vehicle||m.inside||m.roof||m.kind==='crawler')return false
+  if(!p.roof||p.vehicle||m.inside||m.roof||m.kind==='crawler'||m.kind==='gorger'||m.kind==='spire')return false
   const rise=p.y-m.y
   if(rise<1.6||rise>k.max)return false
   const piles=this.state.piles??=[]
@@ -2096,7 +2230,9 @@ export class Simulation extends City{
  private think(m:Zombie,players:Player[],i:number){
   if(m.hp<=0){m.dead+=dt;return}
   const s=this.state
+  if(m.wall){this.scale(m);return}
   if(m.climb>0){m.climb=decay(m.climb);m.speed=0;return}
+  if(m.shout)m.shout=decay(m.shout)
   m.attack=decay(m.attack);m.hit=decay(m.hit);m.alert=decay(m.alert)
   let distance=Infinity,target:Player|undefined,contact=false
   for(const p of players){
@@ -2107,7 +2243,8 @@ export class Simulation extends City{
    if(contact&&d>=distance)continue
    const car=p.vehicle&&d<8?s.vehicles.find(v=>v.id===p.vehicle):undefined
    // A player on a roof is out of reach unless this body has climbed up too.
-   const reach=(car?hullGap(car,m.x,m.z)<.9:!p.vehicle&&d<1.56)&&(!p.roof||!!m.roof)&&(p.vehicle?sameLevel(p,m):Math.abs(p.y-m.y)<2.3)
+   const big=m.kind==='gorger'?girth(m)*.8:0
+   const reach=(car?hullGap(car,m.x,m.z)<.9+big:!p.vehicle&&d<1.56+big)&&(!p.roof||!!m.roof)&&(p.vehicle?sameLevel(p,m):Math.abs(p.y-m.y)<2.3)
    const touch=reach&&(!!m.inside||this.visible({...at(m),y:m.y+1},{...at(p),y:p.y+1}))
    if(touch||(!contact&&d<distance)){distance=d;target=p;contact=touch}
   }
@@ -2124,6 +2261,8 @@ export class Simulation extends City{
    }
    return
   }
+  // A Gorger goes for the dead unless a player is close or it is being hurt.
+  if(m.kind==='gorger'&&!(target&&distance<14)&&!m.hit&&this.feed(m,dt,(s.tick+i)%30===0,species.gorger.reach,species.gorger.eat,true)){this.rampage(m,target);return}
   // Calm wanderers update in coarser steps with distance: every other step
   // past 30 m (9 mm strides at their pace), twice a second past 180 m and once
   // a second past 300 m. Anything alerted or chasing runs every step.
@@ -2139,9 +2278,10 @@ export class Simulation extends City{
     if(!m.attack&&!m.hit){
      m.attack=m.kind==='runner'?.86:1.26
      const v=s.vehicles.find(a=>a.id===target.vehicle)
-     if(v)this.wreck(v,target,m.kind==='heavy'?14:4)
+     const mass=m.mass??0
+     if(v)this.wreck(v,target,m.kind==='gorger'?30+2*mass:m.kind==='heavy'?14:4)
      else{
-      target.hp=Math.max(0,target.hp-(m.kind==='heavy'?23:9))
+      target.hp=Math.max(0,target.hp-(m.kind==='gorger'?species.gorger.hit+species.gorger.hitGrow*mass:m.kind==='heavy'?23:9))
       target.hurt=4
       this.fx('hurt',target,m.kind)
      }
@@ -2149,6 +2289,8 @@ export class Simulation extends City{
     return
    }
    if((s.tick+i*31)%411===0)this.fx('growl',m,m.kind)
+   if(m.kind==='howler'&&!m.shout&&distance<species.howler.sight&&this.visible({...at(m),y:m.y+1.5},{...at(target),y:target.y+1.5})){this.howl(m,target);return}
+   if(m.kind==='spire'&&(this.scaleTo(m,target)||m.roof&&target.roof&&(s.tick+i)%10===0&&this.bound(m,target)))return
    // Under a player on a low roof, join or start a climbing pile at the wall.
    if(this.climbTo(m,target))return
   }else if(this.feed(m,elapsed,(s.tick+i)%240<elapsed*60)){
@@ -2162,11 +2304,15 @@ export class Simulation extends City{
   const angle=Math.atan2(m.tx-m.x,m.z-m.tz)
   const turn=Math.atan2(Math.sin(angle-m.yaw),Math.cos(angle-m.yaw))
   m.yaw+=clamp(turn,-elapsed*5,elapsed*5)
-  m.speed=(active?velocities[m.kind]:m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit?.15:1)*this.temper()
+  const heft=m.kind==='gorger'?Math.max(.5,1-species.gorger.slow*(m.mass??0)):1
+  m.speed=(active?velocities[m.kind]:m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit?.15:1)*this.temper()*heft
   const d=m.speed*elapsed
   const x=m.x,z=m.z
   m.y=this.move(m,Math.sin(m.yaw)*d,-Math.cos(m.yaw)*d)
-  if(m.x===x&&m.z===z){m.yaw+=Math.PI/2;m.tx=m.x;m.tz=m.z}
+  if(m.kind==='gorger')this.rampage(m,target)
+  if(m.x===x&&m.z===z){
+   m.yaw+=Math.PI/2;m.tx=m.x;m.tz=m.z
+  }
  }
  step(commands:Record<string,Command>={}):Sfx[]{
   this.events=[]

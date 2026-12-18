@@ -976,5 +976,42 @@
     "duration": 12
    }
   ]
+ },
+ "howl": {
+  "peak": -1,
+  "fade": 0.4,
+  "variants": [
+   {
+    "file": "x/bsb-3618.ogg",
+    "start": 1.5,
+    "duration": 5
+   },
+   {
+    "file": "x/bsb-3617.ogg",
+    "start": 0.3,
+    "duration": 2.2
+   }
+  ]
+ },
+ "gorger": {
+  "peak": -1,
+  "fade": 0.15,
+  "variants": [
+   {
+    "file": "x/bsb-0486.ogg",
+    "start": 2.0,
+    "duration": 1.35
+   },
+   {
+    "file": "x/bsb-0486.ogg",
+    "start": 5.6,
+    "duration": 0.9
+   },
+   {
+    "file": "x/bsb-0486.ogg",
+    "start": 8.9,
+    "duration": 0.65
+   }
+  ]
  }
 }
