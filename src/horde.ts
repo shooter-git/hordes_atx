@@ -11,7 +11,7 @@ import {shoulderRoom,yieldShoulder} from './shoulderRoom'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {Batch,random,hash} from './mesh'
 import {broodModel,breathe} from './brood'
-import {animateGorger,gorgerModel} from './gorger'
+import {GorgerBody,gorgerReady,loadGorger} from './gorger'
 import {build,lobbyY,type Access,type Zombie,type Simulation,type Player,type Pos} from './sim'
 import {clamp} from './city'
 
@@ -466,6 +466,8 @@ export class Horde extends T.Group{
   this.teammate.defines={TEAMMATE:1}
   this.illumination.apply(this.teammate)
   this.add(this.far.mesh)
+  // Fetch the Gorger's model in the background, ready before one is met.
+  void loadGorger()
  }
  /** Build one look's close-up skin ahead of need. False once every look exists. */
  warm(){
@@ -479,34 +481,30 @@ export class Horde extends T.Group{
  light(night:number,lamps:T.Texture|null){
   this.illumination.set(night,lamps)
  }
- private gorgers=new Map<string,{o:T.Group,x:number,z:number,t:number,pace:number,level:number}>()
+ private gorgers=new Map<string,GorgerBody>()
  private gorge(list:Zombie[],dt:number,paving?:Paving){
-  const seen=new Set<string>(),time=performance.now()/1000
+  if(!gorgerReady()){if(list.length)loadGorger();return}
+  const seen=new Set<string>()
   for(const z of list){
    seen.add(z.id)
    let g=this.gorgers.get(z.id)
    if(!g){
-    const o=gorgerModel()
-    this.add(o)
-    g={o,x:z.x,z:z.z,t:z.phase,pace:0,level:z.y}
+    g=new GorgerBody()
+    this.add(g.object)
     this.gorgers.set(z.id,g)
    }
+   // build() gives its size: 1.25 when it has eaten nothing, about 2 m
+   // tall. Its own frame is already broad, so it widens half as fast as
+   // its hull.
    const {scale,width}=build(z)
-   // Stride on the ground it covers, about 1.1 m a step at its own size.
-   const moved=Math.hypot(z.x-g.x,z.z-g.z)
-   if(moved<2)g.t+=moved/(1.1*scale)*Math.PI
-   g.x=z.x;g.z=z.z
-   g.pace=T.MathUtils.damp(g.pace,clamp(Math.abs(z.speed)/1.2,0,1),6,dt)
+   const size=scale*1.64/g.height,broad=Math.sqrt(width)
    const street=paving&&!z.inside&&!z.roof&&z.y>=0
-   g.level=street?paving.height(z.x,z.z,z.y):z.y
-   g.o.position.set(z.x,g.level,z.z)
-   g.o.rotation.y=-z.yaw
-   // Its own build is already broad: widen it half as much as the hull.
-   const broad=Math.sqrt(width)
-   g.o.scale.set(scale*broad,scale,scale*broad)
-   animateGorger(g.o,{t:g.t,pace:z.hp>0?g.pace:0,swing:z.hp>0&&z.attack>0?1-z.attack/1.26:0,eating:z.hp>0&&!!z.meal&&z.speed<.2,hit:z.hit,dead:z.hp>0?0:Math.max(z.dead,.001),mass:z.mass??0,time:time+z.phase})
+   g.object.position.set(z.x,street?paving.height(z.x,z.z,z.y):z.y,z.z)
+   g.object.rotation.y=-z.yaw
+   g.object.scale.set(size*broad,size,size*broad)
+   g.update({speed:z.hp>0?Math.abs(z.speed):0,swing:z.hp>0&&z.attack>0?1-z.attack/1.26:0,eating:z.hp>0&&!!z.meal&&z.speed<.2,dead:z.hp<=0},size,dt)
   }
-  for(const [id,g] of this.gorgers)if(!seen.has(id)){this.remove(g.o);this.gorgers.delete(id)}
+  for(const [id,g] of this.gorgers)if(!seen.has(id)){this.remove(g.object);g.dispose();this.gorgers.delete(id)}
  }
  private broods=new Map<string,T.Group>()
  private nest(list:Zombie[]){

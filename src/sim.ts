@@ -230,7 +230,7 @@ const velocities:Record<Kind,number>={shambler:1.18,runner:4.7,crawler:1.04,heav
 // Rare infected, each a few per district or fewer.
 // - Gorger: eats the dead and grows with every body, from about 2 m to about
 //   5 m. It gains toughness and reach as it slows, plows parked cars aside,
-//   swats an aircraft hovering within reach, and is weakest in its open chest.
+//   swats an aircraft hovering within reach, and is weakest in its torn body.
 // - Howler: screams on sight. Every infected within 300 m wakes and comes,
 //   while it stands there screaming for a second and a half.
 // - Spire: long-limbed and quick. It climbs a building wall straight up to a

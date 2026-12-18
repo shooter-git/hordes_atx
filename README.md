@@ -97,10 +97,10 @@ Supply crates sit on a flat roof in most districts and on the Long Center lawn a
 **Rare infected.** A few of each roam the districts.
 
 - **Gorger:** it eats the dead and grows with every body.
-  - Look: a headless, hulking amalgam of everything it has eaten. It knuckle-walks on huge forearms, with bone spines along its back, and feeds through a toothed maw that splits its chest open. The ribcages and arms of the bodies it eats push out through its hide, more of them the more it has eaten.
+  - Look: a hunched giant on gaunt arms that drag long claws along the street. A fused hump of flesh rises over its shoulders, crested with bone. Ribs break through its flanks and its gut is torn open. Its eyeless skull splits into two mandibles that splay open over rows of needle teeth. When it strikes, it rears up with its claws flung wide and brings them down.
   - Size: from about 2 m tall to about 5 m, broadening as it grows.
   - Grown: it is tougher and hits harder, but slows down. It shoves parked cars aside and swats an aircraft hovering within its reach. The street shakes as it walks.
-  - Weak spot: its open chest takes half again as much damage, and the top of its back takes no extra.
+  - Weak spot: its body takes half again as much damage, and the top of its hump takes no extra.
   - Counter: burn the bodies before it finds them. It forages bodies up to 80 m away unless you are close.
 - **Howler:** gaunt and quick. When it sees you it screams. Every infected within 300 m wakes and comes, while it stands screaming for a second and a half. Kill it first, from out of its sight if you can.
 - **Spire:** long-limbed, fast and fragile. It climbs a building wall straight up to you on the roof, at any height, and leaps gaps of up to 9 m between roofs. Neither tall roofs nor the Grackle on a rooftop are safe from it.
