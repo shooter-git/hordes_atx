@@ -1189,10 +1189,11 @@ article a {
   /* Fire and Aim sit clear of the ammo panel, about 76 px tall. */
   #touch .fire {width:84px;height:84px;right:3% !important;bottom:max(22%, 82px) !important}
   #touch .use {right:calc(3% + 20px) !important;bottom:max(52%, 172px) !important}
-  #touch .reload {right:calc(3% + 92px) !important;bottom:max(45%, 140px) !important}
+  /* Reload just over Aim, and Up just over Down. */
+  #touch .reload {right:calc(3% + 92px) !important;bottom:calc(max(22%, 82px) + 52px) !important}
   #touch .aim {right:calc(3% + 92px) !important;bottom:max(22%, 82px) !important}
-  #touch .cycle {right:calc(3% + 143px) !important;bottom:max(37%, 5vh + 112px) !important}
-  #touch .jump {right:calc(3% + 143px) !important;bottom:max(18%, 5vh + 62px) !important}
+  #touch .jump {right:calc(3% + 143px) !important;bottom:calc(max(18%, 5vh + 62px) + 52px) !important}
+  #touch .cycle {right:calc(3% + 143px) !important;bottom:max(18%, 5vh + 62px) !important}
   #touch .map {right:calc(3% + 52px) !important}
   /* Keep the frame inside the controls during entry, too. The live
      projection and the vignette still animate on small displays. */
@@ -1265,12 +1266,14 @@ article a {
     transform:translateX(50%);text-align:center;border:0
   }
   #touch #stick {left:4%;bottom:23%}
+  /* Three columns beside the stick, each a pair: Use over Fire, Reload
+     over Aim, and Up over Down (Jump over Swap on foot). */
   #touch .fire {right:4% !important;bottom:28% !important}
-  #touch .use {right:4% !important;bottom:calc(28% + 82px) !important}
-  #touch .aim {right:calc(4% + 76px) !important;bottom:23% !important}
-  #touch .cycle {right:calc(4% + 76px) !important;bottom:calc(23% + 56px) !important}
-  #touch .reload {right:calc(4% + 76px) !important;bottom:calc(23% + 112px) !important}
-  #touch .jump {right:4% !important;bottom:calc(28% - 58px) !important}
+  #touch .use {right:4% !important;bottom:calc(28% + 86px) !important}
+  #touch .aim {right:calc(4% + 86px) !important;bottom:calc(28% + 16px) !important}
+  #touch .reload {right:calc(4% + 86px) !important;bottom:calc(28% + 69px) !important}
+  #touch .jump {right:calc(4% + 139px) !important;bottom:calc(28% + 42px) !important}
+  #touch .cycle {right:calc(4% + 139px) !important;bottom:calc(28% - 11px) !important}
   #touch #zoom-step {bottom:13%}
   #top {top:calc(var(--safe-t) + 12px)}
 }
@@ -1286,7 +1289,8 @@ article a {
   white-space:nowrap;
 }
 @media (max-height:360px) and (orientation:landscape) {
-  #touch .jump {bottom:calc(5vh + 64px) !important}
+  #touch .jump {bottom:calc(5vh + 116px) !important}
+  #touch .cycle {bottom:calc(5vh + 64px) !important}
 }
 @media (pointer:coarse) {
   .tools {top:calc(3vh + var(--safe-t));right:max(4vw, var(--safe-r))}
@@ -1381,8 +1385,8 @@ footer {
   #touch .use {right:calc(5% + 20px) !important;bottom:calc(27% + 104px) !important}
   #touch .reload {right:calc(5% + 104px) !important;bottom:calc(27% + 62px) !important}
   #touch .aim {right:calc(5% + 104px) !important;bottom:calc(27% - 4px) !important}
-  #touch .cycle {right:calc(5% + 166px) !important;bottom:calc(27% + 30px) !important}
-  #touch .jump {right:calc(5% + 166px) !important;bottom:calc(27% - 32px) !important}
+  #touch .jump {right:calc(5% + 166px) !important;bottom:calc(27% + 30px) !important}
+  #touch .cycle {right:calc(5% + 166px) !important;bottom:calc(27% - 32px) !important}
 }
 /* Grackle gun sight: a stabilised camera feed, so no glass or bezel and the
    surroundings stay visible. Corner marks frame the zoomed field. */
@@ -1425,6 +1429,8 @@ footer {
     max-width: 50vw;
   }
 }
+/* The map drags to move around it. */
+.atlas > svg.dragging {cursor:grabbing}
 /* Map legend: each entry draws the same glyph the map uses. */
 .legend {
   row-gap: 0.45em;
