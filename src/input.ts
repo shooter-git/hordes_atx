@@ -66,6 +66,9 @@ export class Input {
   private sz = 0
   private stickPointer = -1
   private presses = new Map<number, string>()
+  // A thumb held on Fire also steers as it slides, so a phone player can
+  // turn onto a target while shooting with only two thumbs.
+  private fireDrag = new Map<number, { x: number; y: number }>()
   private drag = -1
   private dragX = 0
   private dragY = 0
@@ -253,11 +256,19 @@ export class Input {
       if (s) {
         el.setPointerCapture(e.pointerId)
         this.presses.set(e.pointerId, s)
+        if (s === 'fire') this.fireDrag.set(e.pointerId, { x: e.clientX, y: e.clientY })
         if (s === 'aim') this.aim = !this.aim
         else tap(s)
       }
     }
     touch.onpointermove = (e) => {
+      const held = this.fireDrag.get(e.pointerId)
+      if (held && this.active) {
+        this.look(e.clientX - held.x, e.clientY - held.y, 0.005)
+        held.x = e.clientX
+        held.y = e.clientY
+        return
+      }
       if (this.drag !== e.pointerId || !this.active) return
       // Touch pointers can report zero movementX/Y while crossing the screen.
       this.look(e.clientX - this.dragX, e.clientY - this.dragY, 0.005)
@@ -269,6 +280,7 @@ export class Input {
     const release = (e: PointerEvent) => {
       if (e.pointerId === this.stickPointer) this.centerStick()
       if (e.pointerId === this.drag) this.drag = -1
+      this.fireDrag.delete(e.pointerId)
       const s = this.presses.get(e.pointerId)
       if (!s) return
       this.presses.delete(e.pointerId)
@@ -324,6 +336,7 @@ export class Input {
       this.held.clear()
     }
     this.presses.clear()
+    this.fireDrag.clear()
     this.edges = {}
     this.aim = false
     this.zoomStep = 0
