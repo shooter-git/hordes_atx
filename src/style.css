@@ -1266,14 +1266,14 @@ article a {
     transform:translateX(50%);text-align:center;border:0
   }
   #touch #stick {left:4%;bottom:23%}
-  /* Use over Fire; Reload stacked over Aim to its left; Up and Down side
-     by side beneath it (Jump and Swap on foot). */
+  /* Use over Fire; Reload stacked over Aim to its left; Down and Up side
+     by side beneath it, Up on the right (Swap and Jump on foot). */
   #touch .fire {right:4% !important;bottom:28% !important}
   #touch .use {right:4% !important;bottom:calc(28% + 86px) !important}
   #touch .aim {right:calc(4% + 86px) !important;bottom:calc(28% - 10px) !important}
   #touch .reload {right:calc(4% + 86px) !important;bottom:calc(28% + 43px) !important}
-  #touch .jump {right:calc(4% + 50px) !important;bottom:calc(28% - 54px) !important}
-  #touch .cycle {right:4% !important;bottom:calc(28% - 54px) !important}
+  #touch .jump {right:4% !important;bottom:calc(28% - 54px) !important}
+  #touch .cycle {right:calc(4% + 50px) !important;bottom:calc(28% - 54px) !important}
   #touch #zoom-step {bottom:13%}
   #top {top:calc(var(--safe-t) + 12px)}
 }
@@ -1385,8 +1385,8 @@ footer {
   #touch .use {right:calc(5% + 20px) !important;bottom:calc(27% + 104px) !important}
   #touch .reload {right:calc(5% + 104px) !important;bottom:calc(27% + 62px) !important}
   #touch .aim {right:calc(5% + 104px) !important;bottom:calc(27% - 4px) !important}
-  #touch .jump {right:calc(5% + 60px) !important;bottom:calc(27% - 62px) !important}
-  #touch .cycle {right:5% !important;bottom:calc(27% - 62px) !important}
+  #touch .jump {right:5% !important;bottom:calc(27% - 62px) !important}
+  #touch .cycle {right:calc(5% + 60px) !important;bottom:calc(27% - 62px) !important}
 }
 /* Grackle gun sight: a stabilised camera feed, so no glass or bezel and the
    surroundings stay visible. Corner marks frame the zoomed field. */
