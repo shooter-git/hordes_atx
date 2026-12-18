@@ -254,7 +254,7 @@ export class Sound {
  private event(sim:Simulation,p:Player,e:Sfx,mine:boolean){
   const c=this.context!,d=Math.hypot(dist(p,e),p.y-e.y)
   // Bells carry further than anything else in the city.
-  if(d>(e.type==='lure'&&e.name==='bells'?560:220)||(e.type==='step'&&d>40)||(e.type==='growl'&&d>growlRange))return
+  if(d>(e.type==='lure'&&e.name==='bells'?560:e.type==='howl'?320:220)||(e.type==='step'&&d>40)||(e.type==='growl'&&d>growlRange))return
   const occluded=d>4&&!!(p.inside?!sim.state.zombies.some(z=>z.id===e.id&&z.inside===p.inside):
    !sim.visible({x:p.x,z:p.z,y:p.y+1.58},{x:e.x,z:e.z,y:e.y+1.25},p.roof))
   const t=c.currentTime+d/342
@@ -369,7 +369,9 @@ export class Sound {
     // to matter are heard, and walls shorten that range further.
     if(t<this.nextGrowl||(occluded&&d>growlRange*.45))break
     this.nextGrowl=t+.8
-    const rate=e.name==='heavy'?.78:e.name==='runner'?1.1:e.name==='crawler'?1.05:.95
+    // A Gorger has its own guttural voice; the others pitch the common growls.
+    if(e.name==='gorger'){played=this.play('gorger',b,t,.75,.85,true);break}
+    const rate=e.name==='heavy'?.78:e.name==='runner'?1.1:e.name==='crawler'?1.05:e.name==='spire'?1.28:e.name==='howler'?1.18:.95
     played=this.play('zombie-growl',b,t,.38,rate*(.94+hash(e.id)%12/100))
     break
    }
@@ -392,7 +394,12 @@ export class Sound {
     break
    }
    case 'step':
+    // A Gorger's tread lands like a dropped body.
+    if(e.name==='gorger'){played=this.play('body-fall',b,t,.8,.55,true);break}
     played=this.play(e.name==='water'?'step-water':'step',b,t,mine?.26:.34)
+    break
+   case 'howl':
+    played=this.play('howl',b,t,1,.92+hash(e.id)%10/100,true)
     break
    case 'enter':
    case 'exit':{

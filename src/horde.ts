@@ -10,7 +10,7 @@ import {ActorLight,packNormal} from './actorLight'
 import {shoulderRoom,yieldShoulder} from './shoulderRoom'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {Batch,random,hash} from './mesh'
-import {lobbyY,type Access,type Zombie,type Simulation,type Player,type Pos} from './sim'
+import {build,lobbyY,type Access,type Zombie,type Simulation,type Player,type Pos} from './sim'
 import {clamp} from './city'
 
 // Twelve rigged bodies. Looks 12-23 reuse body look%12 in the clothes of
@@ -508,7 +508,8 @@ export class Horde extends T.Group{
   for(let rank=0;rank<entities.length;rank++){
    const a=entities[rank]
    const z='kind' in a?a:null
-   const crawl=z?.kind==='crawler',rush=z?.kind==='runner',scale=z?.kind==='heavy'?1.27:rush?.95:1
+   const crawl=z?.kind==='crawler',rush=z?.kind==='runner'||z?.kind==='spire'||z?.kind==='howler'
+   const form=z?build(z):{scale:1,width:1},scale=form.scale
    // The scene has raised pavement over the simulation terrain. Project
    // only outdoor actors at street level, never a roof or a lobby.
    const street=paving&&!a.inside&&!a.roof&&a.y>=0?paving:undefined
@@ -539,7 +540,8 @@ export class Horde extends T.Group{
      pool.push(m);this.add(m)
     }
     m.material=z?this.material:this.teammate
-    orient(m,a,crawl?room:undefined);m.scale.setScalar(scale);m.visible=true
+    orient(m,a,crawl?room:undefined);m.scale.set(scale*form.width,scale,scale*form.width);m.visible=true
+    gut(m,z)
     if(street)m.position.y=level
     const feet=[0,1].map(j=>{
      const f=strideFoot(t,j,rush,cycle,clamp(paceWeight*1.41,0))
@@ -617,7 +619,7 @@ export class Horde extends T.Group{
     if(view&&!z?.dead)m.visible=view.intersectsSphere(this.bounds.set(m.position,3.2*scale))
    }else if(motion&&mesh.count<2048){
     const o=this.obj
-    orient(o,a,crawl||z?.dead?room:undefined);o.scale.setScalar(scale)
+    orient(o,a,crawl||z?.dead?room:undefined);o.scale.set(scale*form.width,scale,scale*form.width)
     if(street)o.position.y=level
     o.updateMatrix()
     if(view&&!view.intersectsSphere(this.bounds.copy(this.far.envelope).applyMatrix4(o.matrix)))continue
@@ -644,3 +646,23 @@ export class Horde extends T.Group{
  }
 }
 
+// A Gorger's distended gut: a pale, veined swelling on the torso that grows
+// with every body it eats. Pooled skins pass between bodies, so it is shown
+// or hidden each frame.
+const gutShape=new T.SphereGeometry(1,18,12)
+const gutSkin=new T.MeshLambertMaterial({color:0xb7a493,emissive:0x2a0c0c})
+function gut(m:T.SkinnedMesh,z:Zombie|null){
+ let belly=m.userData.gut as T.Mesh|undefined
+ if(!z||z.kind!=='gorger'){if(belly)belly.visible=false;return}
+ if(!belly){
+  belly=new T.Mesh(gutShape,gutSkin)
+  m.skeleton.bones[1].add(belly)
+  m.userData.gut=belly
+ }
+ const n=z.mass??0
+ belly.visible=true
+ // A bulge on the front of the stomach, pushing further out as it fills.
+ // The body is already drawn wider and taller as it grows.
+ belly.position.set(0,.16,-.07-n*.002)
+ belly.scale.set(.16+n*.002,.15+n*.002,.1+n*.004)
+}

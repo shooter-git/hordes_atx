@@ -92,6 +92,16 @@ Supply crates sit on a flat roof in most districts and on the Long Center lawn a
 - **Low roofs are not safe.** On a roof up to about 7 m high (two storeys), the crowd blocked at your wall climbs on itself. The heap rises a body at a time, and once it reaches the edge they come over one after another. Taller roofs stay out of reach.
 - **Migrations.** Each evening at about 19:30, part of the most crowded district sets off for the next one over, so a district you cleared can fill again. They can be seen moving on the map.
 
+**Rare infected.** A few of each roam the districts.
+
+- **Gorger:** it eats the dead and grows with every body.
+  - Size: from about 2 m tall to about 5 m, swelling wider, with a distended gut.
+  - Grown: it is tougher and hits harder, but slows down. It shoves parked cars aside and swats an aircraft hovering within its reach. The street shakes as it walks.
+  - Weak spot: the gut takes half again as much damage, and the head takes no extra.
+  - Counter: burn the bodies before it finds them. It forages bodies up to 80 m away unless you are close.
+- **Howler:** gaunt and quick. When it sees you it screams. Every infected within 300 m wakes and comes, while it stands screaming for a second and a half. Kill it first, from out of its sight if you can.
+- **Spire:** long-limbed, fast and fragile. It climbs a building wall straight up to you on the roof, at any height, and leaps gaps of up to 9 m between roofs. Neither tall roofs nor the Grackle on a rooftop are safe from it.
+
 **Drawing the horde without firing.** Noise brings the infected, and three real sources make plenty:
 
 - **Fire alarms:** Austin Fire Station 1 (East Fifth) and Station 2 (West Martin Luther King Jr. Boulevard) have alarm pull stations outside. A pull rings the station's bell for 90 seconds with strobes flashing. It draws the crowd within about 220 m, and the station can sound again 20 minutes later.

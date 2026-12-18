@@ -46,5 +46,7 @@
  "alarm": 1,
  "bells": 1,
  "car-alarm": 1,
- "siren": 1
+ "siren": 1,
+ "howl": 2,
+ "gorger": 3
 }
