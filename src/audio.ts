@@ -369,12 +369,12 @@ export class Sound {
    case 'growl':{
     // A Gorger's roar and its feeding are heard over the crowd's growling.
     if(e.name==='gorger-roar'){
-     // A slowed cow's bellow under a slowed zombie growl: deep and huge.
-     // Each runs about three seconds; one at a time from each Gorger.
+     // A bison's rut bellow, slowed to sound bigger, over a grizzly's
+     // growl. One at a time from each Gorger.
      if(t<(this.roared.get(e.id)??0))break
-     this.roared.set(e.id,t+3.5)
-     played=this.play('gorger-roar',b,t,.95,.72+hash(e.id)%6/100,true)
-     this.play('gorger-bellow',b,t+.04,.85,.5,true)
+     this.roared.set(e.id,t+3)
+     played=this.play('gorger-roar',b,t,1,.8+hash(e.id)%6/100,true)
+     this.play('gorger-growl',b,t,.8,.85,true)
      break
     }
     if(e.name==='gorger-eat'){
@@ -394,8 +394,9 @@ export class Sound {
    }
    case 'death':{
     if(e.name==='gorger'){
-     // A long bellow dying away, then the weight of it hitting the street.
-     played=this.play('gorger-death',b,t,1,.5,true)
+     // A deep bellow, slowed, dying away; then its weight hits the street.
+     played=this.play('gorger-death',b,t,1,.6,true)
+     this.play('gorger-growl',b,t+.2,.5,.6)
      this.play('body-fall',b,t+1.1,1,.4,true)
      this.play('body-fall',b,t+1.45,.7,.5)
      break
