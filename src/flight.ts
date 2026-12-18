@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { pickup } from './gear'
 import { Batch, lit } from './mesh'
-import { thrown, weapons, type Player, type Shot, type Simulation } from './sim'
+import { arms, thrown, type Player, type Shot, type Simulation } from './sim'
 
 // Bodies slow enough to follow by eye, and the arc a held throwable would
 // take. Rounds faster than this cross the screen inside a frame.
@@ -32,8 +32,9 @@ export class Flight extends T.Group {
   update(sim: Simulation, p: Player, camera: T.Camera) {
     const seen = new Set<string>()
     for (const s of sim.state.shots) {
-      const w = weapons[s.name]
-      if (s.inside !== p.inside || (!thrown(w) && w.speed > visible)) continue
+      // Vehicle-mounted guns are not in the carried-weapon table.
+      const w = arms(s.name)
+      if (!w || s.inside !== p.inside || (!thrown(w) && w.speed > visible)) continue
       seen.add(s.id)
       let o = this.bodies.get(s.id)
       if (!o) {
@@ -77,7 +78,7 @@ export class Flight extends T.Group {
 
 function make(s: Shot): T.Object3D {
   const group = new T.Group()
-  if (thrown(weapons[s.name])) {
+  if (thrown(arms(s.name)!)) {
     // Spin the resting model about its own middle.
     const model = pickup(s.name)
     const center = new T.Box3().setFromObject(model).getCenter(new T.Vector3())
