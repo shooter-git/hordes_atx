@@ -28,8 +28,8 @@ export type Player=Body & {rig?:Rig,carry?:string,perk?:string,role:Role,pitch:n
 // flesh: what is left of a body to feed on (1 when it falls). meal: the body
 // this one is feeding on. pile and rank: the climbing pile it is part of.
 // trek: where a migrating herd is bound.
-export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'
-export type Zombie=Body & {flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
+export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'|'brood'|'drowned'
+export type Zombie=Body & {mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
 // ferry: flying itself to a charging pad after a call; salvage: the game
@@ -48,7 +48,7 @@ export type Pickup=Pos & {id:string,name:string,inside:string}
 export type Cache=Pos & {id:string,inside:string,ready:number}
 export type Sector=Pos & {id:string,yaw:number,name:string,count:number,clear:boolean}
 export type Access=Pos & {id:string,name:string,door:Pos,roofX:number,roofY:number,roofZ:number,w:number,d:number}
-export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl',id:string,name:string}
+export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood',id:string,name:string}
 // A launched body in flight: bullet, bolt, flare or thrown stock. cone widens
 // the hit radius with distance for spread charges and aim assist.
 export type Shot=Pos & {id:string,owner:string,name:string,vx:number,vy:number,vz:number,travel:number,age:number,inside:string,roof:string,hits:string[],cone:number}
@@ -226,7 +226,7 @@ const nearest=<T extends Pos>(a:Pos,arr:T[])=>{
  }
  return result
 }
-const velocities:Record<Kind,number>={shambler:1.18,runner:4.7,crawler:1.04,heavy:1.62,gorger:1.7,howler:3.9,spire:4.6}
+const velocities:Record<Kind,number>={shambler:1.18,runner:4.7,crawler:1.04,heavy:1.62,gorger:1.7,howler:3.9,spire:4.6,brood:0,drowned:3.3}
 // Rare infected, each a few per district or fewer.
 // - Gorger: eats the dead and grows with every body, from about 2 m to about
 //   5 m. It gains toughness and reach as it slows, plows parked cars aside,
@@ -240,6 +240,16 @@ export const species={
  gorger:{hp:520,perBody:120,grow:.07,widen:.025,maxMass:26,eat:.2,reach:80,hit:30,hitGrow:2.2,slow:.018,swat:1.2,every:5},
  howler:{hp:75,radius:300,sight:45,cooldown:25,hold:1.6,every:2},
  spire:{hp:70,climb:2.2,leap:9,every:3},
+ // - Brood: a swollen mass rooted at the back of a lobby. While a player is
+ //   within reach it births a crawler every so often, up to a brood of ten,
+ //   and they pour out when a player is near the door. It never moves and
+ //   keeps its district from clearing; blasts hurt it half as much again.
+ brood:{hp:900,every:4,interval:20,reach:150,brood:10,door:60,blast:1.5},
+ // - Drowned: lurks under Lady Bird Lake and the creeks. It surfaces for a
+ //   player in a boat or swimming within reach, swims faster than a swimmer,
+ //   batters boats, can tip a kayak and drags at swimmers. It never leaves
+ //   the water, and the lake is no district street: it does not count.
+ drowned:{hp:120,reach:30,hit:12,boat:10,tip:.35,deep:1.8,lake:8},
 }
 // Size for drawing and for hits: overall scale and how much wider than tall.
 export function build(m:{kind:Kind,mass?:number}){
@@ -248,8 +258,9 @@ export function build(m:{kind:Kind,mass?:number}){
  if(m.kind==='spire')return {scale:1.2,width:.74}
  return {scale:m.kind==='heavy'?1.27:m.kind==='runner'?.95:1,width:1}
 }
-const height=(m:Zombie)=>m.kind in elevation?elevation[m.kind as keyof typeof elevation]:1.64*build(m).scale
-const girth=(m:Zombie)=>m.kind==='heavy'?.59:m.kind==='gorger'?.42*build(m).scale*build(m).width:m.kind==='howler'||m.kind==='spire'?.33:.39
+const special=new Set<Kind>(['gorger','howler','spire','brood','drowned'])
+const height=(m:Zombie)=>m.kind==='brood'?1.6:m.kind in elevation?elevation[m.kind as keyof typeof elevation]:1.64*build(m).scale
+const girth=(m:Zombie)=>m.kind==='brood'?1.3:m.kind==='heavy'?.59:m.kind==='gorger'?.42*build(m).scale*build(m).width:m.kind==='howler'||m.kind==='spire'?.33:.39
 // How the horde behaves as a crowd.
 // - corpse: bodies stay until eaten or burned, at most life seconds and cap
 //   bodies; calm infected within reach go to one and feed, eat a share each
@@ -384,6 +395,7 @@ export class Simulation extends City{
   this.addAircraft()
   this.placeLures()
   this.placeSpecies()
+  this.placeDepths()
   // A start's own vehicle waits at the curb beside the players.
   if(choice.vehicle){
    const at=offset(origin.street,origin.yaw,6,3.8)
@@ -465,7 +477,7 @@ export class Simulation extends City{
   if(top&&(top.inside||top.y>g))return top
   return {y:g,id:'',inside:false}
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,outbreakRevision:1,kitRevision:1,speciesRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,outbreakRevision:1,kitRevision:1,speciesRevision:2,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision,outbreakRevision,kitRevision,speciesRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
@@ -642,16 +654,18 @@ export class Simulation extends City{
   }
   // Saves from before the rare infected gain them.
   if(!speciesRevision)this.placeSpecies()
+  if((speciesRevision??0)<2)this.placeDepths()
   this.events=[]
  }
- spawn(a:Pos,inside='',special?:Kind){
+ spawn(a:Pos,inside='',special?:Kind,quiet=false){
   const r=special?0:this.random(),kind:Kind=special??(r<.05?'heavy':r<.2?'runner':r<.31?'crawler':'shambler')
-  const hp=kind==='gorger'||kind==='howler'||kind==='spire'?species[kind].hp:kind==='heavy'?265:kind==='crawler'?58:90
+  const hp=kind==='gorger'||kind==='howler'||kind==='spire'||kind==='brood'||kind==='drowned'?species[kind].hp:kind==='heavy'?265:kind==='crawler'?58:90
   const m:Zombie={...body(this.next(),a,this.random()*Math.PI*2),kind,inside,hp,hit:0,dead:0,phase:this.random()*6.28,climb:0,alert:0,tx:a.x,tz:a.z,attack:0}
   this.state.zombies.push(m)
   this.awake.push(m);this.rosterSize=this.state.zombies.length
   this.state.streak=0
-  this.fx('spawn',m,kind)
+  // quiet: born of a Brood, not a breaching wave.
+  if(!quiet)this.fx('spawn',m,kind)
   return m
  }
  // Each body keeps its district until it has moved half the gap between its
@@ -700,7 +714,8 @@ export class Simulation extends City{
   this.roster=s.zombies;this.rosterSize=s.zombies.length;this.stale=false
   const awake=new Set(this.awake)
   this.sleeping=s.sectors.map(()=>0);this.sleepers=0;this.tallied=s.sectors
-  for(const m of s.zombies)if(m.hp>0&&!awake.has(m)){this.sleeping[this.district(m)]++;this.sleepers++}
+  // The Drowned keep to the lake, which is no district street.
+  for(const m of s.zombies)if(m.hp>0&&m.kind!=='drowned'&&!awake.has(m)){this.sleeping[this.district(m)]++;this.sleepers++}
  }
  // Sleepers neither move nor die without waking, so their district tallies
  // are taken once per refresh and only the waking bodies are counted each step.
@@ -712,7 +727,7 @@ export class Simulation extends City{
   const full=this.stale||this.tallied!==s.sectors||this.roster!==s.zombies
   for(const [i,sec] of s.sectors.entries())sec.count=full?0:this.sleeping[i]
   s.remaining=full?0:this.sleepers
-  for(const m of full?s.zombies:this.awake)if(m.hp>0){
+  for(const m of full?s.zombies:this.awake)if(m.hp>0&&m.kind!=='drowned'){
    s.sectors[this.district(m)].count++
    s.remaining++
   }
@@ -1072,7 +1087,7 @@ export class Simulation extends City{
   const r=weapons[name]?.radius??9
   for(const m of this.state.zombies){
    const d=Math.hypot(m.y-a.y,dist(m,a))
-   if(d<r && m.inside===p.inside)this.damage(m,p,(weapons[name]?.damage??300)*(1-d/(r+1)),'blast')
+   if(d<r && m.inside===p.inside)this.damage(m,p,(weapons[name]?.damage??300)*(1-d/(r+1))*(m.kind==='brood'?species.brood.blast:1),'blast')
   }
   if(!p.inside)for(const pipe of [...this.state.gas])if(Math.hypot(a.y-pipe.y,dist(a,pipe))<r-1&&this.state.gas.includes(pipe)){
    this.state.gas.splice(this.state.gas.indexOf(pipe),1)
@@ -2101,6 +2116,74 @@ export class Simulation extends City{
    if(!this.blocked(v.x+ux*push,v.z+uz*push,.5)){v.x+=ux*push;v.z+=uz*push}
   }
  }
+ // A Brood births a crawler now and then while a player is within reach,
+ // and sends its brood out when one comes near the door.
+ private breed(m:Zombie,players:Player[]){
+  const k=species.brood,s=this.state,room=this.rooms.get(m.inside)
+  m.speed=0
+  if(!room)return
+  const near=players.filter(p=>p.hp>0&&(p.inside===m.inside||dist(p,room.door)<k.reach))
+  if(!near.length)return
+  m.birth=(m.birth??k.interval)-dt
+  if(s.tick%90===0)this.fx('growl',m,'brood')
+  const close=near.find(p=>p.inside===m.inside||dist(p,room.door)<k.door)
+  if(m.birth<=0){
+   m.birth=k.interval
+   const young=this.awake.filter(c=>c.mother===m.id&&c.hp>0).length
+   if(young<k.brood){
+    const c=this.spawn({...offset(m,m.yaw,1.4),y:m.y},m.inside,'crawler',true)
+    c.mother=m.id
+    if(close){c.alert=14;c.tx=close.x;c.tz=close.z}
+    this.fx('brood',m,'birth')
+   }
+  }
+  // A player at the door sets the brood moving.
+  if(close&&s.tick%60===0)for(const c of this.awake)if(c.mother===m.id&&c.hp>0&&!c.alert){c.alert=14;c.tx=close.x;c.tz=close.z}
+ }
+ // A Drowned waits under the water for a boat or a swimmer.
+ private lurk(m:Zombie,players:Player[]){
+  const k=species.drowned,s=this.state
+  m.attack=decay(m.attack);m.hit=decay(m.hit)
+  let prey:Player|undefined,best=k.reach
+  for(const p of players){
+   if(p.hp<=0||p.inside)continue
+   const boat=p.vehicle?s.vehicles.find(v=>v.id===p.vehicle&&vehicles[v.name].water):undefined
+   const swimming=!p.vehicle&&p.y===swimY
+   if(!boat&&!swimming)continue
+   const d=dist(p,m)
+   if(d<best){best=d;prey=p}
+  }
+  // Submerged out of sight until there is prey; then head and shoulders up.
+  const surface=swimY-.35,deep=swimY-k.deep
+  m.y+=clamp((prey?surface:deep)-m.y,-1.2*dt,1.2*dt)
+  if(!prey){m.speed=0;return}
+  if(!m.alert)this.stale=true
+  m.alert=Math.max(m.alert,5)
+  const yaw=Math.atan2(prey.x-m.x,m.z-prey.z)
+  m.yaw=yaw
+  const boat=prey.vehicle?s.vehicles.find(v=>v.id===prey!.vehicle):undefined
+  const gap=boat?hullGap(boat,m.x,m.z):dist(prey,m)
+  if(gap<(boat?.9:1.2)){
+   m.speed=0
+   if(!m.attack){
+    m.attack=1.26
+    this.fx('hurt',prey,'drowned')
+    if(boat){
+     this.wreck(boat,prey,k.boat)
+     // A kayak can go over; its paddler is in the water with the Drowned.
+     if(boat.name==='Kayak'&&boat.hp>0&&this.random()<k.tip){this.exit(prey,boat);this.fx('crash',boat,'Capsized')}
+    }else{
+     prey.hp=Math.max(0,prey.hp-k.hit);prey.hurt=4
+    }
+   }
+   return
+  }
+  // It swims only where there is water.
+  m.speed=velocities.drowned*this.temper()
+  const step=m.speed*dt,nx=m.x+Math.sin(yaw)*step,nz=m.z-Math.cos(yaw)*step
+  if(this.water(nx,nz)){m.x=nx;m.z=nz}
+  if(s.tick%24===0)this.fx('step',m,'water')
+ }
  // A Howler stops and screams: everything within earshot wakes and comes.
  private howl(m:Zombie,p:Player){
   const k=species.howler,s=this.state
@@ -2158,6 +2241,30 @@ export class Simulation extends City{
    }
   }
   return false
+ }
+ // Brood nests at the back of a lobby, one per few districts' worth of
+ // lobbies; Drowned spread through open water away from the shore.
+ private placeDepths(){
+  const s=this.state,scale=outbreaks[s.setup?.horde??'heavy']?.scale??1
+  const lobbies=this.access.filter(a=>a.name==='Lobby')
+  const nests=Math.max(1,Math.round(s.sectors.length/species.brood.every))
+  for(let i=0;i<nests&&lobbies.length;i++){
+   const a=lobbies[Math.floor((i+.5)*lobbies.length/nests)]
+   // At the back of the lobby, away from the street door on its +z side.
+   const at=offset(a,0,a.d*.32)
+   const m=this.spawn({...at,y:lobbyY(a,at.z)},a.id,'brood')
+   m.yaw=Math.PI;m.birth=6
+  }
+  // Open water: points with water all round them, spread along the lake.
+  const spots:Pos[]=[]
+  for(const poly of this.world.water??[]){
+   let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
+   for(const [x,z] of poly){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
+   for(let x=x0+20;x<x1;x+=45)for(let z=z0+20;z<z1;z+=45)
+    if([[0,0],[8,0],[-8,0],[0,8],[0,-8]].every(([dx,dz])=>this.water(x+dx,z+dz)))spots.push({x,y:swimY-species.drowned.deep,z})
+  }
+  const count=Math.min(spots.length,Math.round(species.drowned.lake*Math.sqrt(scale)))
+  for(let i=0;i<count;i++)this.spawn(spots[Math.floor((i+.5)*spots.length/count)],'','drowned')
  }
  // A few of each rare kind, spread through the districts away from the start.
  private placeSpecies(){
@@ -2292,7 +2399,7 @@ export class Simulation extends City{
   if(from<0)return
   const source=s.sectors[from]
   const to=s.sectors.filter(a=>a!==source).reduce((a,b)=>dist(b,source)<dist(a,source)?b:a)
-  const pool=s.zombies.filter(m=>m.hp>0&&!m.inside&&!m.alert&&!m.pile&&this.district(m)===from)
+  const pool=s.zombies.filter(m=>m.hp>0&&!m.inside&&!m.alert&&!m.pile&&!special.has(m.kind)&&this.district(m)===from)
   pool.sort((a,b)=>dist(a,source)-dist(b,source))
   const scale=outbreaks[s.setup?.horde??'heavy']?.scale??1
   const n=Math.min(Math.round(k.max*scale),Math.ceil(pool.length*k.share))
@@ -2308,6 +2415,8 @@ export class Simulation extends City{
   if(m.hp<=0){m.dead+=dt;return}
   const s=this.state
   if(m.wall){this.scale(m);return}
+  if(m.kind==='brood'){this.breed(m,players);return}
+  if(m.kind==='drowned'){this.lurk(m,players);return}
   if(m.climb>0){m.climb=decay(m.climb);m.speed=0;return}
   if(m.shout)m.shout=decay(m.shout)
   m.attack=decay(m.attack);m.hit=decay(m.hit);m.alert=decay(m.alert)

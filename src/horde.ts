@@ -10,6 +10,7 @@ import {ActorLight,packNormal} from './actorLight'
 import {shoulderRoom,yieldShoulder} from './shoulderRoom'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {Batch,random,hash} from './mesh'
+import {broodModel,breathe} from './brood'
 import {build,lobbyY,type Access,type Zombie,type Simulation,type Player,type Pos} from './sim'
 import {clamp} from './city'
 
@@ -477,6 +478,23 @@ export class Horde extends T.Group{
  light(night:number,lamps:T.Texture|null){
   this.illumination.set(night,lamps)
  }
+ private broods=new Map<string,T.Group>()
+ private nest(list:Zombie[]){
+  const seen=new Set<string>(),t=performance.now()/1000
+  for(const z of list){
+   seen.add(z.id)
+   let o=this.broods.get(z.id)
+   if(!o){o=broodModel();this.broods.set(z.id,o);this.add(o)}
+   o.position.set(z.x,z.y,z.z)
+   o.rotation.y=-z.yaw
+   // Dead, it sags into the floor over three seconds.
+   o.visible=z.hp>0||z.dead<3
+   if(z.hp<=0)o.scale.setScalar(Math.max(.05,1-z.dead/3))
+   // A birth comes every twenty seconds; heave for the first of them.
+   breathe(o,t,z.birth!==undefined&&z.birth>18.8?1:0)
+  }
+  for(const [id,o] of this.broods)if(!seen.has(id)){this.remove(o);this.broods.delete(id)}
+ }
  update(sim:Simulation,p:Player,quality:number,dt:number,view?:T.Frustum,magnification=1,paving?:Paving){
   if(this.world!==sim){this.clocks.clear();this.fallen.clear();this.world=sim}
   const {mesh,phase,palette}=this.far
@@ -486,7 +504,10 @@ export class Horde extends T.Group{
   const room=p.inside?sim.access.find(a=>a.id===p.inside):undefined
   const limit=[180,300,490,780][quality]
   // Only bodies awake in the simulation can be within the crowd range.
-  const entities:(Zombie|Player)[]=(sim.active??sim.state.zombies).filter(a=>a.inside===p.inside&&poses(a,p)<limit**2)
+  const near=(sim.active??sim.state.zombies).filter(a=>a.inside===p.inside&&poses(a,p)<limit**2)
+  // A Brood is a mound of flesh, not a body: drawn on its own.
+  this.nest(near.filter(a=>a.kind==='brood'))
+  const entities:(Zombie|Player)[]=near.filter(a=>a.kind!=='brood')
   for(const other of Object.values(sim.state.players))if(other.id!==p.id&&other.inside===p.inside)entities.push(other)
   const corpses=new Set<string>()
   // During zoom, spend the existing skin budget on actors enlarged on

@@ -179,6 +179,9 @@ export class Effects extends T.Group {
         if (normal.dot(direction) > 0) normal.negate()
         const stain = this.spawn('soot', (hit?.point ?? point).addScaledVector(normal, 0.013), 0x141313, gun ? 0.55 : 0.25, 0, gun ? 20 : 10)
         stain.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), normal)
+      } else if (e.type === 'brood') {
+        // A crawler slides out of its caul in a spray of fluid.
+        for (let i = 0; i < 10; i++) this.spawn('blood', new T.Vector3(e.x, e.y + 0.7, e.z), i % 2 ? 0x760f08 : 0x9a7a52, 0.35, 2.2, 0.6)
       } else if (e.type === 'step' && e.name === 'gorger') {
         // The ground shakes under a Gorger's tread, harder the closer it is.
         this.shake = Math.max(this.shake, 0.6 / Math.max(1, dist(e, p) / 6))
