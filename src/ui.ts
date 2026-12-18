@@ -348,7 +348,7 @@ export function map(sim: Simulation, p: Player) {
   const list = document.querySelector<HTMLElement>('.atlas .list')!
   const rows = [...list.querySelectorAll('button')]
   let zoom = 1
-  let center = p.inside ? (doors.get(p.inside) ?? p) : p
+  let center: Pos = p.inside ? (doors.get(p.inside) ?? p) : p
   const show = () => {
     // Count visible row labels, including when text wraps on a phone.
     const area = list.getBoundingClientRect()
@@ -377,6 +377,9 @@ export function map(sim: Simulation, p: Player) {
       height = 4950 / zoom
     const x = Math.max(-2360, Math.min(1840 - width, center.x - width / 2))
     const z = Math.max(-1830, Math.min(3120 - height, center.z - height / 2))
+    // Keep the centre on the map, so dragging past an edge doesn't build
+    // up slack that must be dragged back first.
+    center = { x: x + width / 2, y: 0, z: z + height / 2 }
     atlas.setAttribute('viewBox', [x, z, width, height].join(' '))
     $('mapNear').setAttribute('aria-disabled', String(zoom === 4))
     $('mapFar').setAttribute('aria-disabled', String(zoom === 1))
@@ -390,6 +393,40 @@ export function map(sim: Simulation, p: Player) {
     scale()
   }
   scale()
+  // Drag to move around the map. A press that doesn't move still sets a
+  // waypoint or picks a district.
+  let drag: { id: number; x: number; y: number; from: Pos; moved: boolean } | undefined
+  let dragged = false
+  atlas.style.touchAction = 'none'
+  atlas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: center, moved: false }
+    dragged = false
+  })
+  atlas.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return
+    const dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return
+    if (!drag.moved) {
+      drag.moved = true
+      atlas.setPointerCapture(e.pointerId)
+      atlas.classList.add('dragging')
+    }
+    // Map units per screen pixel: the view fits inside the box.
+    const box = atlas.getBoundingClientRect()
+    const unit = Math.max(4200 / zoom / box.width, 4950 / zoom / box.height)
+    center = { x: drag.from.x - dx * unit, y: 0, z: drag.from.z - dy * unit }
+    scale()
+  })
+  const release = (e: PointerEvent) => {
+    if (!drag || e.pointerId !== drag.id) return
+    dragged = drag.moved
+    drag = undefined
+    atlas.classList.remove('dragging')
+  }
+  atlas.addEventListener('pointerup', release)
+  atlas.addEventListener('pointercancel', release)
   rows.forEach((row, i) => {
     const g = atlas.querySelector<SVGGElement>('[data-zone="' + i + '"]')!
     const focus = () => {
@@ -403,14 +440,19 @@ export function map(sim: Simulation, p: Player) {
     row.onfocus = focus
     row.onpointerenter = focus
     g.onpointerenter = () => {
-      if (zoom === 1) focus()
+      if (zoom === 1 && !drag) focus()
     }
     g.onclick = (e) => {
       e.stopPropagation()
-      row.click()
+      if (dragged) dragged = false
+      else row.click()
     }
   })
   atlas.onclick = (e) => {
+    if (dragged) {
+      dragged = false
+      return
+    }
     const svg = e.currentTarget as SVGSVGElement
     const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse())
     setTarget(sim, { x: point.x, y: 0, z: point.y })
