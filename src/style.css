@@ -1382,3 +1382,28 @@ footer {
   #touch .cycle {right:calc(5% + 166px) !important;bottom:calc(27% + 30px) !important}
   #touch .jump {right:calc(5% + 166px) !important;bottom:calc(27% - 32px) !important}
 }
+/* Grackle gun sight: a stabilised camera feed, so no glass or bezel and the
+   surroundings stay visible. Corner marks frame the zoomed field. */
+#scope[data-shape=sight] {
+  background: radial-gradient(ellipse at center, transparent 58%, #0306084d);
+}
+#scope[data-shape=sight] .lens {
+  width: min(74vw, 118vh);
+  aspect-ratio: 1.6;
+  border-radius: 0;
+  box-shadow: none;
+  --mark: #d9f6ffcc;
+  background:
+    linear-gradient(var(--mark) 0 0) top left / 34px 2px no-repeat,
+    linear-gradient(var(--mark) 0 0) top left / 2px 34px no-repeat,
+    linear-gradient(var(--mark) 0 0) top right / 34px 2px no-repeat,
+    linear-gradient(var(--mark) 0 0) top right / 2px 34px no-repeat,
+    linear-gradient(var(--mark) 0 0) bottom left / 34px 2px no-repeat,
+    linear-gradient(var(--mark) 0 0) bottom left / 2px 34px no-repeat,
+    linear-gradient(var(--mark) 0 0) bottom right / 34px 2px no-repeat,
+    linear-gradient(var(--mark) 0 0) bottom right / 2px 34px no-repeat;
+}
+#scope[data-shape=sight] .lens:before,
+#scope[data-shape=sight] .focus-ring {
+  display: none;
+}

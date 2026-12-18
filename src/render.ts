@@ -29,8 +29,9 @@ import { Hands, ammoCache, pickup } from './gear'
 import { Batch, hash } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
-import { ammoCrate, attitude, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
+import { ammoCrate, attitude, gunAim, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
 import { animateGrackle, chargePad, lookThrough, supplyCrate } from './grackle'
+import { Parachute } from './parachute'
 import { cfg, $, mobile } from './input'
 
 const rad = Math.PI / 180
@@ -74,6 +75,8 @@ export class GameView {
   private interiors = new RoomCache(this.scene)
   effects = new Effects()
   private flight = new Flight()
+  private chutes = new Map<string, Parachute>()
+  private jumps = new T.Group()
   // The state whose broken fixtures the city shows, and how many it has applied.
   private fixtureState?: object
   private brokenShown = 0
@@ -108,7 +111,8 @@ export class GameView {
       this.horde,
       this.contacts,
       this.effects,
-      this.flight
+      this.flight,
+      this.jumps
     )
     this.camera.add(this.hands, this.headlamp)
     this.scene.fog = new T.FogExp2(0xd6d3c2, 0.0007)
@@ -383,6 +387,8 @@ export class GameView {
     }
     if (this.cabin && p.vehicle) {
       const v = sim.state.vehicles.find((v) => v.id === p.vehicle)!
+      // The gun sight is a camera on the mount: no cockpit in its picture.
+      this.cabin.visible = !(this.focus.kind === 'sight' && this.focus.progress > 0)
       this.cabin.rotation.set(-p.pitch, p.yaw - v.yaw, 0, 'XYZ')
       this.cabin.position.y = Math.sin(this.elapsed * 15) * Math.min(0.018, Math.abs(v.speed) * 0.0009)
       if (v.air) {
@@ -393,10 +399,37 @@ export class GameView {
         tilt.rotation.set(nose, 0, roll, 'YXZ')
         this.cabin.position.y += Math.sin(this.elapsed * 23) * (v.air.landed ? 0 : 0.004)
         animateGrackle(frame, v.air.landed ? 0.15 : 1, dt)
+        aimGun(frame, v)
         lookThrough(frame, p.pitch)
       }
     }
     return room
+  }
+  // Every jumper's canopy, pivoted at their shoulders: it banks into a turn,
+  // so the jumper swings out under it, and rocks back in a flare.
+  private poseChutes(sim: Simulation, p: Player) {
+    const seen = new Set<string>()
+    for (const q of Object.values(sim.state.players)) {
+      const r = q.rig
+      if (!r || q.inside !== p.inside || (r.phase !== 'deploy' && r.phase !== 'canopy' && r.phase !== 'down')) continue
+      seen.add(q.id)
+      let o = this.chutes.get(q.id)
+      if (!o) {
+        o = new Parachute()
+        this.chutes.set(q.id, o)
+        this.jumps.add(o)
+      }
+      o.position.set(q.x, q.y + 1.45, q.z)
+      const brakes = (r.left + r.right) / 2
+      o.rotation.set(r.phase === 'canopy' ? 0.2 * brakes : 0, -r.heading, -r.bank, 'YXZ')
+      o.pose(r, this.elapsed)
+    }
+    for (const [id, o] of this.chutes)
+      if (!seen.has(id)) {
+        this.jumps.remove(o)
+        o.dispose()
+        this.chutes.delete(id)
+      }
   }
   private poseAircraft(o: T.Group, v: Vehicle, sim: Simulation, dt: number) {
     const a = v.air!,
@@ -405,6 +438,7 @@ export class GameView {
     o.position.set(v.x, v.y + hover, v.z)
     o.rotation.set(v.hp ? nose : 0.12, -v.yaw, v.hp ? roll : 0.2, 'YXZ')
     animateGrackle(o, !v.hp ? 0 : a.landed ? (v.driver ? 0.15 : 0) : 1, dt)
+    aimGun(o, v)
   }
   private prepareScene() {
     if (this.city.visible) {
@@ -519,7 +553,7 @@ export class GameView {
     const yaw = ride?.yaw ?? 0
     cam.position.set(p.x + Math.sin(yaw) * ahead, p.y + eye + bob, p.z - Math.cos(yaw) * ahead)
     cam.rotation.set(p.pitch + this.effects.shake * (Math.random() - 0.5) * 0.16, -p.yaw, 0, 'YXZ')
-    this.focus.update(p, dt, zoomStep)
+    this.focus.update(p, dt, zoomStep, !!ride?.air && p.aim && ride.hp > 0)
     cam.fov = this.focus.fov
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
@@ -545,9 +579,19 @@ export class GameView {
     if (this.focus.concealed) this.hands.visible = false
     this.effects.update(sim, p, cam, this.city, dt, events, room)
     this.flight.update(sim, p, cam)
+    this.poseChutes(sim, p)
     this.present(sim.state.hours)
   }
   stats() {
     return { calls: this.calls, triangles: this.triangles, frames: this.frames }
   }
+}
+
+// Turn the gun on its mount to the bearing and elevation the simulation
+// holds. The model leans with the airframe, so take its nose pitch back out.
+function aimGun(o: T.Object3D, v: Vehicle) {
+  const gun = (o.userData.gun ??= o.getObjectByName('gun')) as T.Object3D | undefined
+  if (!gun) return
+  const aim = gunAim(v)
+  gun.rotation.set(aim.pitch - attitude(v).nose, -(aim.yaw - v.yaw), 0, 'YXZ')
 }

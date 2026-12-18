@@ -1,7 +1,8 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { ammoCrate, createSim, flightSpec, mounted, sky, type Command } from '../src/sim'
+import { ammoCrate, createSim, flightSpec, gunAim, gunMount, mounted, sky, type Command, type Player } from '../src/sim'
+import { CameraFocus } from '../src/focus'
 import { dist } from '../src/city'
 import config from '../src/data/districts.json'
 import site from '../src/data/longCenter.json'
@@ -307,4 +308,123 @@ test('a stranded pilot can carry a spare pack from a ground crate', async () => 
   assert.equal(jet.air!.battery, 1)
   assert.equal(jet.air!.reserve, reserve + config.grackle.refill)
   assert.equal(p.carry, undefined)
+})
+
+test('holding aim slaves the gun mount to the sight; the airframe holds heading inside its arc', async () => {
+  const a = await aboard()
+  const { jet, run } = a
+  run(240, { brake: true })
+  const heading = jet.yaw
+  // Look one radian right and well down: the mount follows, the airframe does not.
+  run(60, { aim: true, yaw: 1, pitch: -0.6 })
+  const aim = gunAim(jet)
+  assert.ok(Math.abs(jet.yaw - heading) < 0.01, 'airframe held heading')
+  assert.ok(Math.abs(aim.yaw - (heading + 1)) < 0.02, 'gun bearing ' + (aim.yaw - heading))
+  assert.ok(Math.abs(aim.pitch + 0.6) < 0.02, 'gun elevation ' + aim.pitch)
+  // Elevation stops at 75 degrees down.
+  run(60, { aim: true, yaw: 1, pitch: -1.4 })
+  assert.ok(Math.abs(gunAim(jet).pitch + gunMount.down * -1) < 0.01)
+  // Looking past the arc swings the airframe just enough to keep the target in it.
+  run(180, { aim: true, yaw: 2.6, pitch: 0 })
+  const off = Math.atan2(Math.sin(heading + 2.6 - jet.yaw), Math.cos(heading + 2.6 - jet.yaw))
+  assert.ok(Math.abs(off - (gunMount.arc - 0.17)) < 0.03, 'offset ' + off)
+  assert.ok(Math.abs(gunAim(jet).yaw - (heading + 2.6)) < 0.03)
+  // Released, the gun stows to boresight and the airframe follows the view again.
+  run(120, { yaw: 2.6 })
+  assert.ok(Math.abs(jet.air!.gun!.yaw) < 1e-6)
+  assert.ok(Math.abs(jet.yaw - (heading + 2.6)) < 0.02)
+})
+
+test('the gun sight opens at 3 times and steps to 6 and 1.5 while the pilot aims', () => {
+  const focus = new CameraFocus()
+  const pilot = { id: 'p', vehicle: 'g', hp: 100, aim: true, reload: 0, slot: 0, gear: [{ name: 'Pistol', ammo: 1, reserve: 0 }] } as unknown as Player
+  const settle = (step: 0 | 1 | -1 | 'cycle' = 0) => {
+    focus.update(pilot, 1 / 60, step, true)
+    for (let i = 0; i < 30; i++) focus.update(pilot, 1 / 60, 0, true)
+  }
+  // Like the scopes, the sight opens at its middle power.
+  settle()
+  assert.equal(focus.kind, 'sight')
+  assert.ok(focus.adjustable)
+  assert.ok(Math.abs(focus.scale - 3) < 1e-9)
+  settle(1)
+  assert.ok(Math.abs(focus.scale - 6) < 1e-9)
+  settle('cycle')
+  assert.ok(Math.abs(focus.scale - 1.5) < 1e-9)
+  // Letting go of aim drops the sight.
+  focus.update(pilot, 1 / 60, 0, false)
+  assert.equal(focus.kind, undefined)
+})
+
+test('a pilot on foot calls the Grackle to a charging pad, where it flies itself and lands', async () => {
+  const sim = await createSim(world, ['p'])
+  const s = sim.state,
+    p = s.players.p,
+    jet = s.vehicles.find((v) => v.name === 'Grackle')!
+  s.infiltration = false
+  s.zombies = []
+  const pad = sim.chargers.find((c) => c.name === 'Congress')!
+  // The Congress pad is on a rooftop.
+  Object.assign(p, { x: pad.x + 1, y: pad.y, z: pad.z, inside: '', roof: sky })
+  assert.match(sim.prompt('p'), /^Call Grackle · 1\.\d km$/)
+  jet.air!.battery = 0.05
+  assert.match(sim.prompt('p'), /too low/)
+  jet.air!.battery = 1
+  sim.step({ p: { use: true } })
+  assert.ok(jet.air!.ferry)
+  assert.equal(sim.prompt('p'), 'Grackle inbound')
+  let n = 0
+  while (jet.air!.ferry && n < 60 * 300) {
+    sim.step({ p: {} })
+    n++
+  }
+  assert.ok(!jet.air!.ferry, 'arrived')
+  assert.ok(jet.air!.landed)
+  assert.ok(Math.hypot(jet.x - pad.x, jet.z - pad.z) < 0.5)
+  assert.ok(Math.abs(jet.y - pad.y) < 0.05)
+  assert.ok(jet.air!.battery < 1 && jet.air!.battery > 0.8, 'battery ' + jet.air!.battery)
+  // Over the whole trip it never dipped below the tallest roof on the way.
+  assert.ok(sim.recallPlan(jet, pad).cruise > sim.skyline)
+  // This pad also holds a supply crate; with it taken, the pilot boards.
+  s.pickups = s.pickups.filter((a) => Math.hypot(a.x - pad.x, a.z - pad.z) > 5)
+  assert.equal(sim.prompt('p'), 'Fly Grackle')
+})
+
+test('a destroyed Grackle is rebuilt at the Long Center when a crew is sent from any pad', async () => {
+  const sim = await createSim(world, ['p'])
+  const s = sim.state,
+    p = s.players.p,
+    jet = s.vehicles.find((v) => v.name === 'Grackle')!
+  s.infiltration = false
+  s.zombies = []
+  Object.assign(jet, { x: jet.x + 500, hp: 0 })
+  const pad = sim.chargers.find((c) => c.name === 'Rainey')!
+  Object.assign(p, { x: pad.x, y: pad.y, z: pad.z + 1, inside: '', roof: '' })
+  assert.equal(sim.prompt('p'), 'Request Grackle recovery')
+  sim.step({ p: { use: true } })
+  assert.match(sim.prompt('p'), /^Grackle rebuild ready in 30 min$/)
+  s.hours += 0.5
+  sim.step({ p: {} })
+  const home = sim.chargers[0]
+  assert.equal(jet.hp, 100)
+  assert.ok(Math.hypot(jet.x - home.x, jet.z - home.z) < 0.01)
+  assert.equal(jet.air!.battery, 1)
+  assert.equal(jet.air!.salvage, undefined)
+})
+
+test('a pilot can bail out on the BASE rig above 60 m and the aircraft lets itself down', async () => {
+  const a = await aboard()
+  const { sim, p, jet, run } = a
+  run(60 * 18, { brake: true })
+  assert.match(sim.prompt('p'), /^Bail out · \d+ m$/)
+  sim.step({ p: { use: true } })
+  assert.equal(p.vehicle, '')
+  assert.equal(p.rig?.phase, 'freefall')
+  assert.equal(jet.driver, '')
+  run(30)
+  sim.step({ p: { jump: true } })
+  for (let i = 0; i < 60 * 60 && !jet.air!.landed; i++) sim.step({ p: {} })
+  assert.ok(jet.air!.landed)
+  const under = sim.support(jet.x, jet.z, jet.y + 0.3)
+  assert.ok(Math.abs(jet.y - under.y) < 0.05)
 })

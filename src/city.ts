@@ -395,6 +395,19 @@ export class City {
  // The highest building, canopy or fixture surface at or below y. Aircraft
  // settle on it and a pilot who steps out walks it. A point inside a volume
  // returns itself with inside set, which the caller treats as a wall.
+ // Height of the highest roof anywhere, an upper bound for safe transit.
+ private tallest?:number
+ get skyline(){
+  if(this.tallest===undefined){
+   let top=0
+   for(const b of this.world.buildings){
+    const [x,z]=b.p[0],plates=setbacks[b.id]
+    top=Math.max(top,b.h,this.ground(x,z)+b.h,...(plates?plates.map(s=>s.top):[]))
+   }
+   this.tallest=top
+  }
+  return this.tallest
+ }
  roofTop(x:number,z:number,y:number):{y:number,id:string,inside:boolean}|undefined{
   let best:{y:number,id:string,inside:boolean}|undefined
   const ground=this.ground(x,z)

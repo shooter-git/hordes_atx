@@ -19,11 +19,19 @@ export type Command={forward?:number,right?:number,yaw?:number,pitch?:number,fir
 export type Pos={x:number,y:number,z:number}
 export type Body=Pos & {jumpFloor?:number,id:string,yaw:number,hp:number,inside:string,roof:string,speed:number}
 export type Item={name:string,ammo:number,reserve:number}
-export type Player=Body & {carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
+// A BASE rig after the jumper has left the roof. An absent rig is packed.
+// heading and speed belong to the canopy, which flies on its own while the
+// jumper looks and shoots wherever they like. left and right are the toggle
+// positions (0 up, 1 at full brake); bank is drawn by the renderer.
+export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:number,vz:number,heading:number,speed:number,left:number,right:number,bank:number,stall:number,pack?:number}
+export type Player=Body & {rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
 export type Zombie=Body & {kind:'shambler'|'runner'|'crawler'|'heavy',hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
-export type Airframe={repair?:number,mechanic?:string,vx:number,vy:number,vz:number,ax:number,az:number,battery:number,ammo:number,reserve:number,reload:number,cooldown:number,base:number,landed:boolean,strike:number,noise:number}
+// ferry: flying itself to a charging pad after a call; salvage: the game
+// hour a recovery crew delivers a rebuilt airframe to the Long Center pad.
+export type Ferry={x:number,y:number,z:number,cruise:number,phase:'climb'|'cruise'|'descend'}
+export type Airframe={ferry?:Ferry,salvage?:number,gun?:{yaw:number,pitch:number},repair?:number,mechanic?:string,vx:number,vy:number,vz:number,ax:number,az:number,battery:number,ammo:number,reserve:number,reload:number,cooldown:number,base:number,landed:boolean,strike:number,noise:number}
 export type Vehicle=Body & {name:string,driver:string,air?:Airframe}
 export type Pickup=Pos & {id:string,name:string,inside:string}
 // A street ammo cache can be used again once it has been restocked.
@@ -79,6 +87,26 @@ export const flightSpec={
 // fails. Hull repairs happen on foot beside the landed aircraft: a full
 // service on a pad, or a field repair that gets a downed airframe flying.
 export const service={pad:1/240,grid:1/300,reach:3,padReach:4.5,repair:15,field:40,fieldHull:35}
+// Calling the Grackle to a pad: it climbs over the skyline, cruises at
+// 22 m/s and lets down onto the pad. A wreck is rebuilt in half a game hour.
+// BASE jumping, after published figures for a 270 sq ft seven-cell BASE
+// canopy at 90 kg exit weight (about 0.73 lb/sq ft): see docs/base-jumping.md.
+// Freefall: belly-to-earth terminal velocity about 54 m/s. Slider-off
+// hand deploy: about 2 s from the pitch to a flying canopy. Canopy flight:
+// 10 m/s forward and 4.5 m/s sink in full flight, 7 and 2.8 at half brakes,
+// 5.5 and 1.8 in deep brakes; a held full-brake pull stalls it. One toggle
+// turns about 33 degrees a second at 30 degrees of bank.
+export const chute={
+ terminal:54,track:2.5,exit:3.2,opening:2,span:6.6,chord:3.6,lines:5,
+ brakes:[0,.5,.8,1],forward:[10,7,5.5,4.5],sink:[4.5,2.8,1.8,2.2],
+ turn:.58,hands:2.6,settle:1.3,bleed:.7,lift:1.1,floor:.5,stallSink:7,stallAfter:2,
+ clean:{sink:2,run:5},injury:{sink:6,run:9},minimum:12,reach:6,repack:45,
+}
+const ramp=(xs:number[],ys:number[],x:number)=>{
+ for(let i=1;i<xs.length;i++)if(x<=xs[i]){const t=(x-xs[i-1])/(xs[i]-xs[i-1]);return ys[i-1]+(ys[i]-ys[i-1])*t}
+ return ys[ys.length-1]
+}
+export const recall={speed:22,clearance:25,margin:.06,rebuild:.5}
 export const batteryPack='Battery pack'
 export type Charger=Pos & {name:string,grid:boolean}
 const airframe=(ammo=config.grackle.ammo,reserve=config.grackle.reserve):Airframe=>({vx:0,vy:0,vz:0,ax:0,az:0,battery:1,ammo,reserve,reload:0,cooldown:0,base:0,landed:true,strike:0,noise:0})
@@ -90,15 +118,23 @@ export function attitude(v:Vehicle){
  const ahead=a.ax*s-a.az*c,right=a.ax*c+a.az*s
  return {nose:-Math.atan(ahead/9.81),roll:-Math.atan(right/9.81)}
 }
-// The M249 is fixed under the nose, boresighted 3 degrees below the airframe
-// datum. The pilot aims by pointing the aircraft: yaw turns it and forward
-// stick drops the nose up to 35 degrees, as in a gun run.
+// The M249 rides a powered, stabilised mount under the nose, like a gunship
+// chin turret. Stowed, it is boresighted 3 degrees below the airframe datum
+// and the pilot aims by pointing the aircraft. Holding aim slaves it to the
+// pilot's sight: 100 degrees either side of the nose, 15 up to 75 down,
+// slewing at 100 degrees a second. Its pivot sits at (0, .25, -.98) in model
+// space with the muzzle .78 m out along the barrel.
 export const boresight=3*Math.PI/180
+export const gunMount={arc:100*Math.PI/180,up:15*Math.PI/180,down:-75*Math.PI/180,slew:100*Math.PI/180,barrel:.78}
+export const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
 export function gunAim(v:Vehicle){
- const {nose}=attitude(v),pitch=nose-boresight
- // Muzzle in model space (0, .26, -1.76), carried through the nose attitude.
- const y=.26*Math.cos(nose)+1.76*Math.sin(nose),ahead=1.76*Math.cos(nose)+.26*Math.sin(nose)
- return {x:v.x+Math.sin(v.yaw)*ahead,y:v.y+y,z:v.z-Math.cos(v.yaw)*ahead,yaw:v.yaw,pitch}
+ const {nose}=attitude(v),g=v.air?.gun
+ const pitch=g?g.pitch:nose-boresight,yaw=v.yaw+(g?.yaw??0)
+ // The pivot is carried through the nose attitude; the barrel then points
+ // along the mount's own bearing and elevation.
+ const py=.25*Math.cos(nose)+.98*Math.sin(nose),pa=.98*Math.cos(nose)-.25*Math.sin(nose)
+ const c=Math.cos(pitch),b=gunMount.barrel
+ return {x:v.x+Math.sin(v.yaw)*pa+Math.sin(yaw)*c*b,y:v.y+py+Math.sin(pitch)*b,z:v.z-Math.cos(v.yaw)*pa-Math.cos(yaw)*c*b,yaw,pitch}
 }
 export function lobbyY(room:Access,z:number){
  const t=clamp((room.z-room.d*.1-z)/(room.d*.4-1),0,1)
@@ -114,7 +150,7 @@ const lerp=(a:Pos,b:Pos,t:number):Pos=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a
 const cellOf=(x:number,z:number)=>(Math.floor(x/10)+2048)*4096+Math.floor(z/10)+2048
 // What a flight segment struck first, as a fraction t along it.
 type Strike={t:number,kind:'zombie'|'vehicle'|'gas'|'prop'|'world'|'water',zombie?:Zombie,part?:string,vehicle?:Vehicle,gas?:Pos,prop?:Breakable}
-type Flight={inside:string,roof:string,hits:string[],cone:number,travel:number}
+type Flight={inside:string,roof:string,hits:string[],cone:number,travel:number,owner?:string}
 const offset=(a:Pos,yaw:number,d:number,r=0)=>({x:a.x+d*Math.sin(yaw)+r*Math.cos(yaw),y:a.y,z:a.z-d*Math.cos(yaw)+r*Math.sin(yaw)})
 // Interactions and body contacts must not cross a deck. The lowest mapped
 // boardwalk is two metres above the water, ordinary road slopes are gentler.
@@ -593,6 +629,8 @@ export class Simulation extends City{
   for(const v of s.vehicles){
    const a=v.air
    if(!a)continue
+   if(a.ferry&&!v.driver&&v.hp>0)this.ferry(v,a)
+   if(a.salvage!==undefined&&s.hours>=a.salvage)this.rebuild(v,a)
    const pad=this.charger(v)
    if(pad&&v.hp>0)a.battery=Math.min(1,a.battery+dt*(pad.grid?service.grid:service.pad))
    if(!a.mechanic)continue
@@ -608,6 +646,48 @@ export class Simulation extends City{
     this.fx('pickup',m,'Repaired')
    }
   }
+ }
+ // The flight time and charge a call from here would take, and whether it can.
+ recallPlan(v:Vehicle,pad:Pos){
+  const k=flightSpec,cruise=this.skyline+recall.clearance
+  const time=Math.max(0,cruise-v.y)/k.climb+Math.hypot(pad.x-v.x,pad.z-v.z)/recall.speed+Math.max(0,cruise-pad.y)/k.sink
+  const charge=time/k.endurance*1.05
+  return {time,charge,cruise,able:(v.air?.battery??0)>=charge+recall.margin}
+ }
+ private ferry(v:Vehicle,a:Airframe){
+  const f=a.ferry!,k=flightSpec
+  a.landed=false
+  const dx=f.x-v.x,dz=f.z-v.z,d=Math.hypot(dx,dz)
+  a.vx=a.vz=a.vy=0
+  if(f.phase==='climb'){
+   a.vy=k.climb
+   if(v.y>=f.cruise)f.phase='cruise'
+  }else if(f.phase==='cruise'){
+   const speed=Math.min(recall.speed,d)
+   if(d>.05){a.vx=dx/d*speed;a.vz=dz/d*speed;v.yaw=Math.atan2(dx,-dz)}
+   if(d<.3)f.phase='descend'
+  }else{
+   const height=v.y-f.y
+   a.vy=-(height>3?k.sink:Math.max(.45,height*.6))
+   if(height+a.vy*dt<=0){
+    Object.assign(v,{x:f.x,y:f.y,z:f.z,speed:0})
+    Object.assign(a,{vx:0,vy:0,vz:0,ax:0,az:0,landed:true})
+    delete a.ferry
+    this.fx('pickup',v,'Grackle landed')
+    return
+   }
+  }
+  v.x+=a.vx*dt;v.y+=a.vy*dt;v.z+=a.vz*dt
+  v.speed=Math.hypot(a.vx,a.vz)
+  a.battery=Math.max(0,a.battery-dt/k.endurance)
+  if(this.state.tick%12===0)this.fx('drive',v,v.name)
+ }
+ // A recovery crew trucks the wreck to the Long Center and rebuilds it there.
+ private rebuild(v:Vehicle,a:Airframe){
+  const pad=this.chargers[0]
+  Object.assign(v,{x:pad.x,y:pad.y,z:pad.z,yaw:config.grackle.yaw,hp:100,speed:0,driver:''})
+  v.air={...airframe(a.ammo,a.reserve),base:config.grackle.yaw}
+  this.fx('pickup',v,'Grackle rebuilt')
  }
  private restock(){
   const s=this.state
@@ -640,7 +720,19 @@ export class Simulation extends City{
  private interaction(p:Player):{label:string,run:()=>void}|undefined{
   const s=this.state
   const v=s.vehicles.find(v=>v.id===p.vehicle)
-  if(v&&v.air&&!v.air.landed)return v.y-this.support(v.x,v.z,v.y+.3).y<8?{label:'Land to exit',run:()=>{}}:undefined
+  if(v&&v.air&&!v.air.landed){
+   const under=this.support(v.x,v.z,v.y+.3),agl=v.y-under.y
+   if(agl<8)return {label:'Land to exit',run:()=>{}}
+   // Step out with the BASE rig high enough to open; the aircraft lets
+   // itself down onto whatever is below.
+   if(agl>=60&&!p.rig&&v.hp>0)return {label:'Bail out · '+Math.round(agl)+' m',run:()=>{
+    const a=v.air!
+    a.ferry={x:v.x,y:under.y,z:v.z,cruise:v.y,phase:'descend'}
+    v.driver='';p.vehicle=''
+    this.leap(p,{x:v.x,y:v.y-.2,z:v.z},v.yaw,a.vx,a.vy,a.vz)
+   }}
+   return
+  }
   if(v)return {label:'Exit '+v.name,run:()=>this.exit(p,v)}
   const pick=nearest(p,s.pickups.filter(a=>a.inside===p.inside&&a.name!==ammoCrate&&sameLevel(p,a)))
   if(pick && !p.roof && dist(p,pick)<2.55)return {label:'Take '+pick.name,run:()=>{
@@ -662,6 +754,35 @@ export class Simulation extends City{
     this.fx('reload',p,'Ammo')
    }}
   }
+  // A roof edge within reach offers a jump; on a stair roof the stairs come first.
+  const jump=()=>{
+   const edge=this.baseExit(p)
+   return edge&&{label:'BASE jump · '+Math.round(edge.drop)+' m',run:()=>this.leap(p,edge,p.yaw,Math.sin(p.yaw)*chute.exit,.8,-Math.cos(p.yaw)*chute.exit)}
+  }
+  const open=p.roof===sky?jump():undefined
+  if(open)return open
+  if(p.rig?.phase==='spent'&&p.rig.pack===undefined&&!p.inside)return {label:'Repack canopy',run:()=>{p.rig!.pack=0;this.fx('reload',p,'Repack')}}
+  // At a charging pad, call the aircraft in or send for a rebuilt one.
+  const pad=p.inside?undefined:this.chargers.find(c=>Math.hypot(c.x-p.x,c.z-p.z)<service.padReach&&Math.abs(c.y-p.y)<1.5)
+  const bird=pad&&s.vehicles.find(a=>a.air&&!a.driver&&Math.hypot(a.x-pad.x,a.z-pad.z)>=service.padReach)
+  const call=bird?.air
+  if(pad&&bird&&call){
+   if(call.salvage!==undefined)return {label:'Grackle rebuild ready in '+Math.ceil((call.salvage-s.hours)*60)+' min',run:()=>{}}
+   if(bird.hp<=0)return {label:'Request Grackle recovery',run:()=>{
+    call.salvage=s.hours+recall.rebuild
+    delete call.mechanic;delete call.repair
+    this.fx('pickup',p,'Recovery requested')
+   }}
+   if(call.ferry)return {label:'Grackle inbound',run:()=>{}}
+   const plan=this.recallPlan(bird,pad)
+   const km=(Math.hypot(bird.x-pad.x,bird.z-pad.z)/1000).toFixed(1)
+   if(!plan.able)return {label:'Grackle battery too low to fly '+km+' km here',run:()=>{}}
+   return {label:'Call Grackle · '+km+' km',run:()=>{
+    call.ferry={x:pad.x,y:pad.y,z:pad.z,cruise:plan.cruise,phase:'climb'}
+    delete call.mechanic;delete call.repair
+    this.fx('pickup',p,'Grackle called')
+   }}
+  }
   const room=this.rooms.get(p.inside||p.roof)
   if(room){
    if(p.roof){
@@ -669,6 +790,8 @@ export class Simulation extends City{
      Object.assign(p,at(room),{z:room.z-room.d/2+1.3,y:lobbyY(room,room.z-room.d/2+1.3),inside:room.id,roof:'',yaw:Math.PI,vy:0})
      this.fx('enter',p,'Lobby')
     }}
+    const edge=jump()
+    if(edge)return edge
    }else if(Math.abs(p.x-room.x)<3){
     if(p.z>room.z+room.d/2-3)return {label:'Exit to street',run:()=>{
      Object.assign(p,room.door,{inside:'',vy:0})
@@ -698,6 +821,8 @@ export class Simulation extends City{
   const crate=s.pickups.find(a=>a.name===ammoCrate&&!a.inside&&sameLevel(p,a)&&dist(p,a)<2.6)
   if(crate&&!p.carry)return {label:'Take battery pack and belts',run:()=>{
    p.carry=batteryPack
+   // Every drop carries a packed BASE rig.
+   if(p.rig?.phase==='spent')delete p.rig
    s.pickups.splice(s.pickups.indexOf(crate),1)
    ;(s.resupply??=[]).push({...at(crate),name:crate.name,at:s.hours+config.grackle.respawnHours})
    this.fx('pickup',p,ammoCrate)
@@ -870,11 +995,14 @@ export class Simulation extends City{
   const powered=a.battery>0&&v.hp>0
   const climb=powered?Number(!!c.brake)-Number(!!c.descend):-1
   if(a.landed&&climb>0)a.landed=false
+  // Holding aim hands the sight to the gun: the airframe keeps its heading
+  // and turns only as far as needed to keep the target inside the mount's arc.
+  const gunner=!!c.aim&&v.hp>0
   if(a.landed){
    a.vx=a.vy=a.vz=a.ax=a.az=0
   }else{
-   // The airframe yaws toward the pilot's view at its turn rate.
-   const turn=Math.atan2(Math.sin(look-v.yaw),Math.cos(look-v.yaw))
+   const off=wrap(look-v.yaw),edge=gunMount.arc-.17
+   const turn=!gunner?off:off>edge?off-edge:off<-edge?off+edge:0
    v.yaw+=clamp(turn,-k.yawRate*dt,k.yawRate*dt)
    const sin=Math.sin(v.yaw),cos=Math.cos(v.yaw)
    let f=clamp(c.forward??0),r=clamp(c.right??0)
@@ -904,6 +1032,7 @@ export class Simulation extends City{
    this.rotors(p,v,a)
   }
   this.resupply(p,v,a)
+  this.traverse(v,a,gunner,look,pitch)
   this.mountedFire(p,v,a,c)
   v.speed=Math.hypot(a.vx,a.vz)
   Object.assign(p,at(v),{speed:v.speed,yaw:look,pitch})
@@ -1001,6 +1130,140 @@ export class Simulation extends City{
    this.fx('pickup',p,ammoCrate)
    return
   }
+ }
+ // ---- BASE jumping ----
+ // The jump point ahead of a rooftop walker: the first spot within reach
+ // along their facing where the drop below is at least the minimum.
+ baseExit(p:Player){
+  if(!p.roof||p.inside||p.vehicle||p.rig||p.hp<=0)return
+  for(let d=.3;d<=chute.reach;d+=.3){
+   const a=offset(p,p.yaw,d)
+   if(!within(a.x,a.z,this.boundary))return
+   const t=this.support(a.x,a.z,p.y+.5)
+   if(t.inside||t.y>p.y+.6)return
+   if(p.y-t.y>=chute.minimum)return {x:a.x,y:p.y,z:a.z,drop:p.y-t.y}
+   if(p.y-t.y>.6)return
+  }
+ }
+ private leap(p:Player,from:Pos,heading:number,vx:number,vy:number,vz:number){
+  p.rig={phase:'freefall',t:0,vx,vz,heading,speed:0,left:0,right:0,bank:0,stall:0}
+  Object.assign(p,at(from),{vy,roof:'',inside:''})
+  delete p.jumpFloor
+  this.fx('exit',p,'BASE')
+ }
+ private injure(p:Player,amount:number,cause:string){
+  if(amount<=0)return
+  p.hp=Math.max(0,p.hp-amount);p.hurt=4
+  this.fx('hurt',p,cause)
+ }
+ // Fly a jumper. True while airborne, when the walking code stands aside.
+ private skydive(p:Player,r:Rig,c:Command):boolean{
+  const k=chute,g=9.81
+  if(r.phase==='spent'){
+   // Repacking needs the jumper to stand still and stay unhurt.
+   if(r.pack!==undefined){
+    if(Math.abs(c.forward??0)>.1||Math.abs(c.right??0)>.1||c.fire||p.hurt>3.5)delete r.pack
+    else if((r.pack+=dt)>=k.repack){delete p.rig;this.fx('pickup',p,'Canopy packed')}
+   }
+   return false
+  }
+  if(r.phase==='down'){
+   r.t+=dt
+   if(r.t>=1.2){r.phase='spent';r.t=0}
+   return false
+  }
+  r.t+=dt
+  let vx=r.vx,vz=r.vz,vy=p.vy
+  if(r.phase==='freefall'||r.phase==='deploy'&&r.t<1){
+   // Body drag toward a 54 m/s terminal; the stick tracks along the view.
+   const drag=g/(k.terminal*k.terminal)*(r.phase==='deploy'?1.15:1)
+   const f=r.phase==='freefall'?clamp(c.forward??0):0,side=r.phase==='freefall'?clamp(c.right??0):0
+   const ax=(f*Math.sin(p.yaw)+side*Math.cos(p.yaw))*k.track,az=(-f*Math.cos(p.yaw)+side*Math.sin(p.yaw))*k.track
+   const speed=Math.hypot(vx,vy,vz)
+   vx+=dt*(ax-drag*vx*speed);vz+=dt*(az-drag*vz*speed);vy+=dt*(-g-drag*vy*speed)
+   if(r.phase==='freefall'){
+    r.heading=p.yaw
+    if(c.jump||c.use||c.brake&&r.t>.1){r.phase='deploy';r.t=0;this.fx('reload',p,'Pilot chute')}
+   }else if(r.t+dt>=1){
+    // Line stretch. About one opening in twenty comes in 30 to 90 degrees
+    // off heading, and one in a hundred turns right around.
+    const roll=this.random()
+    if(roll<.01)r.heading+=Math.PI
+    else if(roll<.06)r.heading+=(this.random()<.5?-1:1)*(.52+this.random()*1.05)
+   }
+  }else{
+   if(r.phase==='deploy'&&r.t>=k.opening){r.phase='canopy';r.t=0;r.speed=Math.hypot(vx,vz)}
+   // Toggles: stick back pulls both, sideways pulls one; a held flare pulls
+   // both to the stops. Hands move at a finite rate.
+   const flare=!!c.brake||!!c.jump
+   const brake=Math.max(0,-clamp(c.forward??0)),turn=clamp(c.right??0)
+   const wantL=flare?1:clamp(brake+Math.max(0,-turn),0,1),wantR=flare?1:clamp(brake+Math.max(0,turn),0,1)
+   const hand=k.hands*dt
+   r.left+=clamp(wantL-r.left,-hand,hand);r.right+=clamp(wantR-r.right,-hand,hand)
+   // Only the brake both toggles share slows the wing; the difference banks
+   // it into a turn that keeps flying speed and trades height for it.
+   const b=Math.min(r.left,r.right),diff=r.right-r.left
+   r.stall=b>.95?r.stall+dt:Math.max(0,r.stall-2*dt)
+   const stalled=r.stall>k.stallAfter
+   const cruise=stalled?.5:ramp(k.brakes,k.forward,b)
+   const opening=r.phase==='deploy'
+   // During inflation the wing slows the jumper over about half a second,
+   // a peak near 3.5 g from a two-second delay.
+   const settle=opening?.45:r.speed>cruise?k.bleed:k.settle
+   const excess=Math.max(0,r.speed-cruise)
+   r.speed+=(cruise-r.speed)*Math.min(1,dt/settle)
+   const rate=opening?0:k.turn*diff*clamp(r.speed/10,.4,1)
+   r.heading+=rate*dt
+   r.bank=Math.atan(r.speed*rate/g)
+   // Flare: speed above the brake setting's own turns into lift for a moment.
+   let sink=stalled?k.stallSink:ramp(k.brakes,k.sink,b)/Math.cos(r.bank)**2
+   if(!opening)sink=Math.max(k.floor,sink-k.lift*excess)
+   const ease=Math.min(1,dt/(opening?.45:.25))
+   if(opening){
+    vx+=(Math.sin(r.heading)*k.forward[0]-vx)*ease
+    vz+=(-Math.cos(r.heading)*k.forward[0]-vz)*ease
+    r.speed=Math.hypot(vx,vz)
+   }else{vx=Math.sin(r.heading)*r.speed;vz=-Math.cos(r.heading)*r.speed}
+   vy+=(-sink-vy)*ease
+  }
+  // Move, meeting walls and the surface below.
+  let nx=p.x+vx*dt,nz=p.z+vz*dt
+  const ny=p.y+vy*dt
+  if(!within(nx,nz,this.boundary)){nx=p.x;nz=p.z;vx=vz=0}
+  const wall=this.roofTop(nx,nz,ny+.9)
+  if(wall?.inside){
+   // An object strike: the jumper slams into the face and swings away.
+   const hit=Math.hypot(vx,vz)
+   this.injure(p,Math.max(5,hit*4),'Wall')
+   nx=p.x;nz=p.z
+   r.heading+=Math.PI*.6;r.speed*=.3;vx=vz=0
+  }
+  const floor=this.support(nx,nz,p.y+.3)
+  if(ny<=floor.y){
+   const down=-vy,run=Math.hypot(vx,vz)
+   const clean=down<=k.clean.sink&&run<=k.clean.run
+   const harm=clean?0:Math.max(0,down-k.clean.sink)*6+Math.max(0,run-k.clean.run)*4+Math.max(0,down-k.injury.sink)**2*4
+   const roof=floor.id&&!floor.inside&&floor.y>this.ground(nx,nz)+.3
+   Object.assign(p,{x:nx,z:nz,y:floor.y,vy:0,speed:0,roof:roof?sky:'',inside:''})
+   if(!roof&&!floor.id&&this.wet(nx,nz))p.y=swimY
+   r.vx=r.vz=0
+   if(r.phase==='freefall')delete p.rig
+   else{r.phase='down';r.t=0}
+   if(harm)this.injure(p,harm,'Landing');else this.fx('step',p,'street')
+   return true
+  }
+  Object.assign(p,{x:nx,y:ny,z:nz,vy,speed:Math.hypot(vx,vz),roof:'',inside:''})
+  r.vx=vx;r.vz=vz
+  return true
+ }
+ // Slew the mount toward the sight, or back to boresight when stowed.
+ private traverse(v:Vehicle,a:Airframe,gunner:boolean,look:number,pitch:number){
+  const m=gunMount,{nose}=attitude(v),g=a.gun??={yaw:0,pitch:nose-boresight}
+  const yaw=gunner?clamp(wrap(look-v.yaw),-m.arc,m.arc):0
+  const elevation=gunner?clamp(pitch,m.down,m.up):nose-boresight
+  const step=m.slew*dt
+  g.yaw+=clamp(yaw-g.yaw,-step,step)
+  g.pitch+=clamp(elevation-g.pitch,-step,step)
  }
  private mountedFire(p:Player,v:Vehicle,a:Airframe,c:Command){
   const w=mounted[mountedGun]
@@ -1249,7 +1512,8 @@ export class Simulation extends City{
    return best
   }
   for(const v of s.vehicles){
-   if(v.x<x0||v.x>x1||v.z<z0||v.z>z1)continue
+   // A gunner's rounds never strike the craft they are fired from.
+   if(v.x<x0||v.x>x1||v.z<z0||v.z>z1||c.owner&&v.driver===c.owner)continue
    const [w,front,rear,h]=hulls[v.name]??[1,1,1,1.5]
    const cy=Math.cos(v.yaw),sy=Math.sin(v.yaw)
    const t=boxHit(a,b,v.x,v.y,v.z,cy,sy,sy,-cy,-w,w,-rear,front,.12,h)
@@ -1335,6 +1599,7 @@ export class Simulation extends City{
   if(v?.air){this.pilot(p,v,c);return}
   if(v){p.aim=false;this.drive(p,v,c);return}
   p.yaw=c.yaw??p.yaw;p.pitch=clamp(c.pitch??p.pitch,-1.49,1.49);p.aim=!!c.aim
+  if(!(p.rig&&this.skydive(p,p.rig,c))){
   const f=clamp(c.forward??0),r=clamp(c.right??0)
   const wet=!p.inside&&!p.roof&&this.swimming(p)
   const top=wet?2.85:p.aim?2.3:c.sprint?(p.role==='runner'?9.1:7.2):4.6
@@ -1352,6 +1617,7 @@ export class Simulation extends City{
   if(p.vy&&!p.inside&&!p.roof&&byPfluger(p.x,p.z))p.jumpFloor=y
   else if(p.jumpFloor!==undefined)delete p.jumpFloor
   if(p.speed>.2&&s.tick%(c.sprint?18:27)===0&&p.vy===0)this.fx('step',p,wet?'water':'street')
+  }
   // A field medic heals three times as fast.
   if(!p.hurt&&s.tick%(p.perk==='medic'?4:12)===0)p.hp=Math.min(100,p.hp+1)
   if(c.cycle||c.slot!==undefined){
