@@ -38,20 +38,20 @@ export type Payload='gun'|'thermite'|'flame'|'light'|'siren'
 export type Kit='flame'|'pod'
 export type Fire=Pos & {id:string,r:number,left:number,owner:string,kind:'thermite'|'fuel'}
 export type Airframe={arm?:Payload,rack?:number,fuel?:number,kits?:{flame?:boolean,pod?:boolean},light?:boolean,siren?:boolean,trigger?:boolean,drop?:number,fitting?:{kit:Kit,by:string,t:number},ferry?:Ferry,salvage?:number,gun?:{yaw:number,pitch:number},repair?:number,mechanic?:string,vx:number,vy:number,vz:number,ax:number,az:number,battery:number,ammo:number,reserve:number,reload:number,cooldown:number,base:number,landed:boolean,strike:number,noise:number}
-export type Vehicle=Body & {name:string,driver:string,air?:Airframe}
+export type Vehicle=Body & {alarmed?:boolean,name:string,driver:string,air?:Airframe}
 export type Pickup=Pos & {id:string,name:string,inside:string}
 // A street ammo cache can be used again once it has been restocked.
 export type Cache=Pos & {id:string,inside:string,ready:number}
 export type Sector=Pos & {id:string,yaw:number,name:string,count:number,clear:boolean}
 export type Access=Pos & {id:string,name:string,door:Pos,roofX:number,roofY:number,roofZ:number,w:number,d:number}
-export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren',id:string,name:string}
+export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure',id:string,name:string}
 // A launched body in flight: bullet, bolt, flare or thrown stock. cone widens
 // the hit radius with distance for spread charges and aim assist.
 export type Shot=Pos & {id:string,owner:string,name:string,vx:number,vy:number,vz:number,travel:number,age:number,inside:string,roof:string,hits:string[],cone:number}
 export type Resupply=Pos & {name:string,at:number}
 // The start location and outbreak size chosen for a new game.
 export type Setup={start:string,horde:string}
-export type State={fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+export type State={lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
 import { init } from '@dimforge/rapier3d-compat'
 import config from './data/districts.json'
 import catalog from './data/gear.json'
@@ -90,6 +90,19 @@ export const payload={
  light:.016/.45,siren:{radius:450,draw:.004/.45},
  fit:20,
 }
+// Noise that draws a crowd without a shot fired, after real equipment:
+// - A building fire alarm: bells sounding the standard temporal-three
+//   evacuation pattern, with strobes, from an outdoor bell and the open bays.
+//   Audible across about a block and a half.
+// - Church bells rung in a peal carry furthest, across several blocks.
+// - A car alarm sounds when a parked sedan or pickup is struck: a shot, a
+//   ram or anything thrown at it. About a block.
+// time is seconds sounding; rearm is game hours before a site can sound again.
+export type LureKind='alarm'|'bells'|'car'
+export type Lure=Pos & {id:string,kind:LureKind,left:number,radius:number,source:Pos}
+export const lures={alarm:{radius:220,time:90,rearm:1/3},bells:{radius:500,time:60,rearm:.5},car:{radius:120,time:45}}
+export type LureSite={id:string,kind:'alarm'|'bells',name:string,at:Pos,source:Pos}
+const alarmed=new Set(['Sedan','Pickup'])
 export const kitName:Record<Kit,string>={flame:'Flamethrower kit',pod:'Searchlight pod'}
 export const kitSites=config.grackle.kits as [Kit,number,number,string][]
 export const thermite='Thermite'
@@ -324,6 +337,7 @@ export class Simulation extends City{
    s.caches.push({id:this.next(),...spot(ammo,1.5),inside:'',ready:0})
   }
   this.addAircraft()
+  this.placeLures()
   // A start's own vehicle waits at the curb beside the players.
   if(choice.vehicle){
    const at=offset(origin.street,origin.yaw,6,3.8)
@@ -368,6 +382,17 @@ export class Simulation extends City{
    s.pickups.push({id:this.next(),...this.dropAt(x,z),name:ammoCrate,inside:''})
   }
   this.placeKits()
+ }
+ // Fire stations and bell towers that can be set sounding, from their
+ // OpenStreetMap positions. The trigger is the open ground nearest the
+ // building; the sound comes from its roof.
+ lureSites:LureSite[]=[]
+ private placeLures(){
+  this.lureSites=(config.lures as [LureSite['kind'],string,number,number][]).map(([kind,name,x,z])=>{
+   const top=this.roofTop(x,z,600)
+   const ground=this.ground(x,z)
+   return {id:'lure:'+name,kind,name,at:this.free(x,z,.6),source:{x,z,y:top&&!top.inside?top.y:ground+(kind==='bells'?24:8)}}
+  })
  }
  // The two upgrade kits wait at their sites unless they are already lying
  // there, carried, fitted or due back.
@@ -830,6 +855,18 @@ export class Simulation extends City{
   const open=p.roof===sky?jump():undefined
   if(open)return open
   if(p.rig?.phase==='spent'&&p.rig.pack===undefined&&!p.inside)return {label:'Repack canopy',run:()=>{p.rig!.pack=0;this.fx('reload',p,'Repack')}}
+  // A fire alarm pull station or a bell rope, by the building.
+  const site=p.inside?undefined:this.lureSites.find(a=>dist(p,a.at)<3&&Math.abs(p.y-a.at.y)<2)
+  if(site){
+   const what=site.kind==='alarm'?'Fire alarm':'Bells'
+   if(s.lures?.some(l=>l.id===site.id))return {label:site.kind==='alarm'?'Fire alarm sounding':'Bells ringing',run:()=>{},info:true}
+   const ready=s.rung?.[site.id]??0
+   if(ready>s.hours)return {label:what+' ready again in '+Math.ceil((ready-s.hours)*60)+' min',run:()=>{},info:true}
+   return {label:site.kind==='alarm'?'Pull the fire alarm':'Ring the bells',run:()=>{
+    this.sound(site.id,site.kind,site.at,site.source)
+    ;(s.rung??={})[site.id]=s.hours+lures[site.kind].rearm
+   }}
+  }
   // At a charging pad, call the aircraft in or send for a rebuilt one.
   const pad=p.inside?undefined:this.chargers.find(c=>Math.hypot(c.x-p.x,c.z-p.z)<service.padReach&&Math.abs(c.y-p.y)<1.5)
   const bird=pad&&s.vehicles.find(a=>a.air&&!a.driver&&Math.hypot(a.x-pad.x,a.z-pad.z)>=service.padReach)
@@ -1003,6 +1040,11 @@ export class Simulation extends City{
  }
  private wreck(v:Vehicle,p:Player,amount:number){
   if(v.hp<=0)return
+  // A parked car's alarm goes off the first time it is struck.
+  if(!v.driver&&!v.alarmed&&alarmed.has(v.name)){
+   v.alarmed=true
+   this.sound('car:'+v.id,'car',v,{...at(v),y:v.y+1})
+  }
   v.hp=Math.max(0,v.hp-amount)
   if(!v.hp){
    if(v.air&&!v.air.landed){
@@ -1344,6 +1386,29 @@ export class Simulation extends City{
   const step=m.slew*dt
   g.yaw+=clamp(yaw-g.yaw,-step,step)
   g.pitch+=clamp(elevation-g.pitch,-step,step)
+ }
+ // ---- Lures ----
+ private sound(id:string,kind:LureKind,at:Pos,source:Pos){
+  const k=lures[kind]
+  ;(this.state.lures??=[]).push({id,kind,x:at.x,y:at.y,z:at.z,left:k.time,radius:k.radius,source})
+  this.fx('lure',{...source,id},kind)
+ }
+ // Sounding alarms and bells: the crowd within earshot heads for the spot,
+ // waking whoever slept, while it lasts.
+ private lure(){
+  const s=this.state,list=s.lures
+  if(!list?.length)return
+  for(let i=list.length-1;i>=0;i--)if((list[i].left-=dt)<=0)list.splice(i,1)
+  for(const l of list){
+   if(s.tick%15===0)this.fx('lure',{...l.source,id:l.id},l.kind)
+   if(s.tick%30)continue
+   for(const m of s.zombies){
+    if(m.hp<=0||m.inside||Math.abs(m.x-l.x)>l.radius||Math.abs(m.z-l.z)>l.radius||dist(m,l)>l.radius)continue
+    if(!m.alert)this.stale=true
+    m.alert=Math.max(m.alert,20)
+    m.tx=l.x+(this.random()-.5)*10;m.tz=l.z+(this.random()-.5)*10
+   }
+  }
  }
  // ---- Grackle payloads ----
  private restockPayloads(a:Airframe){
@@ -1945,6 +2010,7 @@ export class Simulation extends City{
   for(let i=0;i<awake.length;i++)this.think(awake[i],players,i)
   this.herd()
   this.burn()
+  this.lure()
   // Drop settled bodies in place. Only awake bodies fall, so check those first.
   if(this.awake.some(m=>m.dead>=8)||s.zombies!==this.roster){
    let kept=0

@@ -218,6 +218,7 @@ export class Effects extends T.Group {
     }
     this.trace(sim, p, camera)
     this.blaze(sim, p, camera)
+    this.signal(sim, p, camera)
     this.parts = this.parts.filter((a) => {
       a.age += dt
       if (a.age >= a.life) {
@@ -243,6 +244,61 @@ export class Effects extends T.Group {
       if (!Array.isArray(o.material)) o.material.opacity = (1 - f) * (a.kind === 'smoke' ? 0.5 : 1)
       return true
     })
+  }
+  private lamps = new Map<string, T.Sprite[]>()
+  // Alarm strobes and hazard lights, timed to the simulation clock.
+  // A fire alarm's strobes flash white once a second with a red beacon
+  // turning above them; a car alarm blinks its four amber hazards.
+  private signal(sim: Simulation, p: Player, camera: T.Camera) {
+    const eye = camera.position,
+      t = sim.state.tick / 60,
+      shown = new Set<string>()
+    for (const l of sim.state.lures ?? []) {
+      if (l.kind === 'bells' || p.inside || Math.hypot(l.x - eye.x, l.z - eye.z) > 320) continue
+      shown.add(l.id)
+      let set = this.lamps.get(l.id)
+      if (!set) {
+        const lamp = (color: number, size: number) => {
+          const o = new T.Sprite(new T.SpriteMaterial({ map: halo, color, transparent: true, blending: T.AdditiveBlending, depthWrite: false }))
+          o.scale.setScalar(size)
+          this.add(o)
+          return o
+        }
+        set = l.kind === 'alarm' ? [lamp(0xffffff, 2.6), lamp(0xffffff, 2.6), lamp(0xff2a1c, 1.4)] : [0, 1, 2, 3].map(() => lamp(0xffa21a, 0.7))
+        this.lamps.set(l.id, set)
+      }
+      if (l.kind === 'alarm') {
+        const flash = t % 1 < 0.08
+        set[0].position.set(l.x - 1.2, l.y + 2.7, l.z)
+        set[1].position.set(l.x + 1.2, l.y + 2.7, l.z)
+        set[0].visible = set[1].visible = flash
+        // The beacon sweeps: bright when its reflector faces the viewer.
+        set[2].position.set(l.x, l.y + 3.4, l.z)
+        ;(set[2].material as T.SpriteMaterial).opacity = 0.25 + 0.75 * Math.max(0, Math.sin(t * Math.PI * 2 * 1.5)) ** 4
+        if (flash && this.burst.intensity < 30) {
+          this.burst.position.set(l.x, l.y + 2.7, l.z)
+          this.burst.intensity = 30
+        }
+      } else {
+        const car = sim.state.vehicles.find((v) => 'car:' + v.id === l.id)
+        if (!car) continue
+        const on = t % 0.66 < 0.36,
+          s = Math.sin(car.yaw),
+          c = Math.cos(car.yaw)
+        ;[[-0.82, 2.2], [0.82, 2.2], [-0.82, -2.25], [0.82, -2.25]].forEach(([side, ahead], i) => {
+          set![i].position.set(car.x + side * c + ahead * s, car.y + 0.78, car.z + side * s - ahead * c)
+          set![i].visible = on
+        })
+      }
+    }
+    for (const [id, set] of this.lamps)
+      if (!shown.has(id)) {
+        for (const o of set) {
+          this.remove(o)
+          o.material.dispose()
+        }
+        this.lamps.delete(id)
+      }
   }
   private glows = new Map<string, T.Mesh>()
   private tick = 0

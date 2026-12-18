@@ -42,5 +42,9 @@
  "engine-heavy": 1,
  "bike": 1,
  "ui-click": 1,
- "ambience-wind": 1
+ "ambience-wind": 1,
+ "alarm": 1,
+ "bells": 1,
+ "car-alarm": 1,
+ "siren": 1
 }

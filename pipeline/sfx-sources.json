@@ -928,5 +928,53 @@
    }
   ],
   "streamed": true
+ },
+ "alarm": {
+  "loop": true,
+  "crossfade": 0.3,
+  "rms": -17,
+  "variants": [
+   {
+    "file": "x/bsb-1925.ogg",
+    "start": 1,
+    "duration": 8
+   }
+  ]
+ },
+ "bells": {
+  "loop": true,
+  "crossfade": 1,
+  "rms": -17,
+  "variants": [
+   {
+    "file": "x/bsb-0829.ogg",
+    "start": 14,
+    "duration": 12
+   }
+  ]
+ },
+ "car-alarm": {
+  "loop": true,
+  "crossfade": 0.2,
+  "rms": -17,
+  "variants": [
+   {
+    "file": "x/soundbible-888.wav",
+    "start": 0,
+    "duration": 6.6
+   }
+  ]
+ },
+ "siren": {
+  "loop": true,
+  "crossfade": 0.4,
+  "rms": -17,
+  "variants": [
+   {
+    "file": "x/bsb-3259.ogg",
+    "start": 9.1,
+    "duration": 12
+   }
+  ]
  }
 }

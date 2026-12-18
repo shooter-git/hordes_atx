@@ -281,6 +281,10 @@ export function map(sim: Simulation, p: Player) {
       .filter((a) => kitNames.includes(a.name))
       .map((a) => dot(a, '#ff8a3d', 24))
       .join('') +
+    // Fire stations red, bell towers violet; brighter while sounding.
+    sim.lureSites
+      .map((a) => dot(a.at, (s.lures ?? []).some((l) => l.id === a.id) ? '#ffffff' : a.kind === 'alarm' ? '#ff5a4d' : '#c9b2ff', 22))
+      .join('') +
     sim.chargers
       .map((a) => dot(a, a.grid && s.hours >= outageHour ? '#7b6a5a' : '#6fe39a', 21))
       .join('') +
