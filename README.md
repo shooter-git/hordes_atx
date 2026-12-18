@@ -84,6 +84,14 @@ Supply crates sit on a flat roof in most districts and on the Long Center lawn a
 
 **Restocking.** Every supply crate refills the thermite rack and the flamethrower's fuel along with the belts and battery. The searchlight and siren run off the battery.
 
+**How the horde behaves.**
+
+- **Bodies stay where they fall.** Calm infected within about 20 m go to a body and feed on it. While they feed they hear gunfire only half as far, and they notice you only half as far away. A big fight leaves a feeding ground that pulls more of them in. Fire and thermite burn bodies away.
+- **Fire spreads.** A burning infected sets alight the ones it brushes against, so fire runs through a packed street.
+- **Day and night.** The infected are a quarter faster and hear a quarter further after dark. They are slower and duller in the afternoon heat.
+- **Low roofs are not safe.** On a roof up to about 7 m high (two storeys), the crowd blocked at your wall climbs on itself. The heap rises a body at a time, and once it reaches the edge they come over one after another. Taller roofs stay out of reach.
+- **Migrations.** Each evening at about 19:30, part of the most crowded district sets off for the next one over, so a district you cleared can fill again. They can be seen moving on the map.
+
 **Drawing the horde without firing.** Noise brings the infected, and three real sources make plenty:
 
 - **Fire alarms:** Austin Fire Station 1 (East Fifth) and Station 2 (West Martin Luther King Jr. Boulevard) have alarm pull stations outside. A pull rings the station's bell for 90 seconds with strobes flashing. It draws the crowd within about 220 m, and the station can sound again 20 minutes later.

@@ -25,7 +25,10 @@ export type Item={name:string,ammo:number,reserve:number}
 // positions (0 up, 1 at full brake); bank is drawn by the renderer.
 export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:number,vz:number,heading:number,speed:number,left:number,right:number,bank:number,stall:number,pack?:number}
 export type Player=Body & {rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
-export type Zombie=Body & {burn?:number,burner?:string,kind:'shambler'|'runner'|'crawler'|'heavy',hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
+// flesh: what is left of a body to feed on (1 when it falls). meal: the body
+// this one is feeding on. pile and rank: the climbing pile it is part of.
+// trek: where a migrating herd is bound.
+export type Zombie=Body & {flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:'shambler'|'runner'|'crawler'|'heavy',hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
 // ferry: flying itself to a charging pad after a call; salvage: the game
@@ -51,7 +54,7 @@ export type Shot=Pos & {id:string,owner:string,name:string,vx:number,vy:number,v
 export type Resupply=Pos & {name:string,at:number}
 // The start location and outbreak size chosen for a new game.
 export type Setup={start:string,horde:string}
-export type State={lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+export type State={piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
 import { init } from '@dimforge/rapier3d-compat'
 import config from './data/districts.json'
 import catalog from './data/gear.json'
@@ -223,6 +226,24 @@ const nearest=<T extends Pos>(a:Pos,arr:T[])=>{
  return result
 }
 const velocities={shambler:1.18,runner:4.7,crawler:1.04,heavy:1.62}
+// How the horde behaves as a crowd.
+// - corpse: bodies stay until eaten or burned, at most life seconds and cap
+//   bodies; calm infected within reach go to one and feed, eat a share each
+//   second, and hear half as well while they do.
+// - spread: a burning body sets alight others it brushes against.
+// - temper: faster and sharper-eared after dark, sluggish in the afternoon heat.
+// - pile: blocked at the wall under a player on a roof up to max metres high,
+//   they climb on each other, a body height at a time; once the pile is within
+//   reach of the edge they go up one after another.
+// - trek: each dusk part of the most crowded district sets off for the next.
+export const horde={
+ corpse:{life:240,cap:300,reach:22,eat:.025,burn:.3},
+ spread:{gap:.9,chance:.3},
+ temper:{night:1.25,heat:.82},
+ pile:{body:.34,rate:.4,max:7,cap:30,climb:1.2,reach:1.3},
+ trek:{hour:19.5,share:.12,max:60,speed:1.05,arrive:20},
+}
+export type Pile=Pos & {id:string,target:string,height:number,next:number,count:number}
 const elevation={shambler:1.64,runner:1.57,crawler:.6,heavy:2.04}
 const decay=(n:number)=>Math.max(0,n-dt)
 const districtKey=Symbol('district')
@@ -641,7 +662,7 @@ export class Simulation extends City{
   const s=this.state,r2=this.sight*this.sight
   this.awake.length=0
   for(const m of s.zombies){
-   if(m.hp<=0||m.alert>0||m.climb>0||m.hit>0||m.attack>0){this.awake.push(m);continue}
+   if(m.hp<=0||m.alert>0||m.climb>0||m.hit>0||m.attack>0||m.trek){this.awake.push(m);continue}
    // A lobby's occupants wake with a player inside or near their door.
    const at=m.inside?this.rooms.get(m.inside)?.door??m:m
    for(const p of players){
@@ -1515,7 +1536,12 @@ export class Simulation extends City{
     const owner=s.players[f.owner]
     const dps=f.kind==='thermite'?k.thermite.dps:k.flame.dps*.5
     const inside=(a:Pos)=>Math.abs(a.x-f.x)<f.r&&Math.abs(a.z-f.z)<f.r&&Math.hypot(a.x-f.x,a.z-f.z)<f.r&&Math.abs(a.y-f.y)<2
-    for(const m of this.awake)if(m.hp>0&&!m.inside&&inside(m)){this.scorch(m,owner,dps*dt);this.kindle(m,owner)}
+    for(const m of this.awake){
+     if(m.inside||!inside(m))continue
+     if(m.hp>0){this.scorch(m,owner,dps*dt);this.kindle(m,owner)}
+     // Bodies in the fire burn away and feed no one.
+     else m.flesh=Math.max(0,(m.flesh??1)-horde.corpse.burn*dt)
+    }
     for(const q of Object.values(s.players))if(q.hp>0&&!q.vehicle&&!q.inside&&inside(q)){
      q.hp=Math.max(0,q.hp-k.thermite.player*dt);q.hurt=4
      if(s.tick%20===0)this.fx('hurt',q,'Fire')
@@ -1527,6 +1553,19 @@ export class Simulation extends City{
   for(const m of this.awake)if(m.burn&&m.hp>0){
    m.burn=Math.max(0,m.burn-dt)
    this.scorch(m,m.burner?s.players[m.burner]:undefined,k.burning.dps*dt)
+  }
+  // A burning body sets alight the ones it brushes against.
+  if(s.tick%6)return
+  const lit=this.awake.filter(m=>m.burn&&m.hp>0&&!m.inside)
+  if(!lit.length)return
+  const g=horde.spread.gap
+  for(const m of this.awake){
+   if(m.hp<=0||m.burn||m.inside)continue
+   for(const b of lit){
+    if(Math.abs(b.x-m.x)>g||Math.abs(b.z-m.z)>g||(b.x-m.x)**2+(b.z-m.z)**2>g*g||Math.abs(b.y-m.y)>1.5)continue
+    if(this.random()<horde.spread.chance)this.kindle(m,b.burner?s.players[b.burner]:undefined)
+    break
+   }
   }
  }
  private mountedFire(p:Player,v:Vehicle,a:Airframe,c:Command){
@@ -1637,9 +1676,10 @@ export class Simulation extends City{
    s.shots.push(shot)
    this.fly(shot)
   }
-  const radius=w.kind==='melee'?8:w.kind==='bolt'?35:140
+  const radius=(w.kind==='melee'?8:w.kind==='bolt'?35:140)*this.temper()
   for(const m of s.zombies){
-   if(m.inside===p.inside&&dist(m,p)<radius){if(!m.alert)this.stale=true;m.alert=14;m.tx=p.x;m.tz=p.z}
+   // A body bent over a meal hears half as far.
+   if(m.inside===p.inside&&dist(m,p)<radius*(m.meal?.5:1)){if(!m.alert)this.stale=true;m.alert=14;m.tx=p.x;m.tz=p.z;delete m.meal}
    else if(!p.inside&&m.inside&&dist(this.rooms.get(m.inside)!.door,p)<radius*.8){
     if(!m.alert)this.stale=true
     m.alert=30;m.tx=p.x;m.tz=p.z
@@ -1923,6 +1963,136 @@ export class Simulation extends City{
    }
   }
  }
+ // Speed and hearing for the hour: sharper after dark, duller in the heat.
+ temper(){
+  const h=this.state.hours%24
+  return h>=20||h<5.5?horde.temper.night:h>=13&&h<18?horde.temper.heat:1
+ }
+ // A calm body near a fallen one goes to it and feeds. search: whether to look
+ // for a new meal this step.
+ private feed(m:Zombie,elapsed:number,search:boolean){
+  if(m.alert)return false
+  let body=m.meal?this.corpseIds.get(m.meal):undefined
+  if(m.meal&&!body)delete m.meal
+  if(!body&&search){
+   let best=horde.corpse.reach**2
+   for(const c of this.corpses){
+    if(c.inside!==m.inside||Math.abs(c.y-m.y)>2)continue
+    const d=(c.x-m.x)**2+(c.z-m.z)**2
+    if(d<best){best=d;body=c}
+   }
+   if(body)m.meal=body.id
+  }
+  if(!body)return false
+  const d=dist(m,body)
+  m.yaw=Math.atan2(body.x-m.x,m.z-body.z)
+  if(d>.85){
+   m.speed=.7*this.temper()
+   const step=Math.min(d-.8,m.speed*elapsed)
+   m.y=this.move(m,Math.sin(m.yaw)*step,-Math.cos(m.yaw)*step)
+   return true
+  }
+  m.speed=0
+  body.flesh=Math.max(0,(body.flesh??1)-horde.corpse.eat*elapsed)
+  // Tearing at the body now and then.
+  if(!m.attack&&this.random()<elapsed*.7)m.attack=1.26
+  return true
+ }
+ // Chasing a player on a low roof: head for the pile under them, or start one
+ // where the wall stops this body. True once it has joined a pile.
+ private climbTo(m:Zombie,p:Player){
+  const k=horde.pile
+  if(!p.roof||p.vehicle||m.inside||m.roof||m.kind==='crawler')return false
+  const rise=p.y-m.y
+  if(rise<1.6||rise>k.max)return false
+  const piles=this.state.piles??=[]
+  const near=piles.find(a=>a.target===p.id&&Math.abs(a.y-m.y)<1&&dist(a,m)<20)
+  if(near&&dist(near,m)>1.4){m.tx=near.x;m.tz=near.z;return false}
+  let pile=near
+  if(!pile){
+   if(Math.hypot(p.x-m.x,p.z-m.z)>20)return false
+   const toward=Math.atan2(p.x-m.x,m.z-p.z),ahead=offset(m,toward,.8)
+   if(!this.blocked(ahead.x,ahead.z,.3))return false
+   // Only the wall of the player's own roof: its top must be where they stand.
+   const beyond=offset(m,toward,1.6),top=this.support(beyond.x,beyond.z,p.y+.5)
+   if(top.inside||Math.abs(top.y-p.y)>1)return false
+   pile={id:this.next(),target:p.id,x:m.x,y:m.y,z:m.z,height:0,next:0,count:0}
+   piles.push(pile)
+  }
+  if(pile.count>=k.cap)return false
+  m.pile=pile.id;m.rank=this.state.tick+m.phase;m.climb=1;m.speed=0;pile.count++
+  delete m.meal
+  return true
+ }
+ // Piles rise a body at a time toward the edge; once within reach the one on
+ // top climbs onto the roof. A pile falls apart when its player leaves.
+ private climbing(){
+  const s=this.state,piles=s.piles,k=horde.pile
+  if(!piles?.length)return
+  const groups=new Map<string,Zombie[]>()
+  for(const m of this.awake)if(m.pile&&m.hp>0){const g=groups.get(m.pile);if(g)g.push(m);else groups.set(m.pile,[m])}
+  for(let i=piles.length-1;i>=0;i--){
+   const pile=piles[i],p=s.players[pile.target],members=(groups.get(pile.id)??[]).sort((a,b)=>(a.rank??0)-(b.rank??0))
+   const rise=p?p.y-pile.y:0
+   const held=!!p&&p.hp>0&&!p.vehicle&&!!p.roof&&rise>1.2&&rise<=k.max+.5&&Math.hypot(p.x-pile.x,p.z-pile.z)<25
+   if(!held||!members.length){
+    for(const m of members){delete m.pile;delete m.rank;m.y=pile.y;m.climb=.6}
+    piles.splice(i,1)
+    continue
+   }
+   pile.count=members.length
+   pile.height+=clamp(Math.min(members.length*k.body,rise)-pile.height,-2*k.rate*dt,k.rate*dt)
+   const toward=Math.atan2(p.x-pile.x,pile.z-p.z),side=toward+Math.PI/2
+   // A heap against the wall: the widest layer at the foot, each one above
+   // narrower and closer in, rising with the pile. Later arrivals climb higher.
+   const layers:Zombie[][]=[]
+   for(let j=0,size=4;j<members.length;size=Math.max(1,size-(layers.length%2)))layers.push(members.slice(j,j+=size))
+   const step=layers.length>1?pile.height/(layers.length-1):0
+   layers.forEach((layer,t)=>layer.forEach((m,j)=>{
+    const across=(j-(layer.length-1)/2)*.5,back=.3+(layers.length-1-t)*.38
+    m.x=pile.x+Math.sin(side)*across-Math.sin(toward)*back
+    m.z=pile.z-Math.cos(side)*across+Math.cos(toward)*back
+    m.y=pile.y+t*step
+    m.climb=1;m.speed=0;m.yaw=toward
+   }))
+   pile.next=Math.max(0,pile.next-dt)
+   if(pile.height+k.reach>=rise&&!pile.next){
+    const top=members[members.length-1]
+    let spot:Pos|undefined
+    for(const d of [1,1.6,2.4,3.2]){
+     const q=offset(pile,toward,d),t=this.support(q.x,q.z,p.y+.5)
+     if(!t.inside&&Math.abs(t.y-p.y)<.6){spot={x:q.x,y:t.y,z:q.z};break}
+    }
+    spot??={...offset(p,toward+Math.PI,1),y:p.y}
+    Object.assign(top,spot,{roof:p.roof,climb:.5,alert:Math.max(top.alert,10),tx:p.x,tz:p.z})
+    delete top.pile;delete top.rank
+    pile.next=k.climb
+    this.fx('growl',top,top.kind)
+   }
+  }
+ }
+ // At dusk part of the most crowded district sets off for its neighbour.
+ private migrate(){
+  const s=this.state,k=horde.trek,day=Math.floor(s.hours/24)
+  if(s.hours%24<k.hour||(s.migrated??-1)>=day)return
+  s.migrated=day
+  let from=-1
+  s.sectors.forEach((a,i)=>{if(a.count>0&&(from<0||a.count>s.sectors[from].count))from=i})
+  if(from<0)return
+  const source=s.sectors[from]
+  const to=s.sectors.filter(a=>a!==source).reduce((a,b)=>dist(b,source)<dist(a,source)?b:a)
+  const pool=s.zombies.filter(m=>m.hp>0&&!m.inside&&!m.alert&&!m.pile&&this.district(m)===from)
+  pool.sort((a,b)=>dist(a,source)-dist(b,source))
+  const scale=outbreaks[s.setup?.horde??'heavy']?.scale??1
+  const n=Math.min(Math.round(k.max*scale),Math.ceil(pool.length*k.share))
+  for(const m of pool.slice(0,n)){
+   m.trek={x:to.x+(this.random()-.5)*30,z:to.z+(this.random()-.5)*30}
+   delete m.meal
+  }
+  if(n){this.stale=true;this.fx('pickup',{...to,id:'herd'},'Herd '+source.name+' > '+to.name)}
+ }
+ private corpses:Zombie[]=[]
+ private corpseIds=new Map<string,Zombie>()
  private think(m:Zombie,players:Player[],i:number){
   if(m.hp<=0){m.dead+=dt;return}
   const s=this.state
@@ -1936,7 +2106,8 @@ export class Simulation extends City{
    // contact with a reachable player. Preserve nearest pursuit otherwise.
    if(contact&&d>=distance)continue
    const car=p.vehicle&&d<8?s.vehicles.find(v=>v.id===p.vehicle):undefined
-   const reach=(car?hullGap(car,m.x,m.z)<.9:!p.vehicle&&d<1.56)&&!p.roof&&(p.vehicle?sameLevel(p,m):Math.abs(p.y-m.y)<2.3)
+   // A player on a roof is out of reach unless this body has climbed up too.
+   const reach=(car?hullGap(car,m.x,m.z)<.9:!p.vehicle&&d<1.56)&&(!p.roof||!!m.roof)&&(p.vehicle?sameLevel(p,m):Math.abs(p.y-m.y)<2.3)
    const touch=reach&&(!!m.inside||this.visible({...at(m),y:m.y+1},{...at(p),y:p.y+1}))
    if(touch||(!contact&&d<distance)){distance=d;target=p;contact=touch}
   }
@@ -1959,7 +2130,7 @@ export class Simulation extends City{
   const calm=distance>30&&!m.alert,period=distance>300?60:distance>180?30:2
   if(calm&&(s.tick+i)%period!==0)return
   const elapsed=calm?period/60:dt
-  const active=target&&(distance<(target.vehicle?89:target.speed>5?48:31)||m.alert)
+  const active=target&&(distance<(target.vehicle?89:target.speed>5?48:31)*(m.meal?.5:1)||m.alert)
   if(target&&active){
    if(distance<31||target.vehicle||target.speed>5){m.tx=target.x;m.tz=target.z}
    if(contact){
@@ -1978,13 +2149,20 @@ export class Simulation extends City{
     return
    }
    if((s.tick+i*31)%411===0)this.fx('growl',m,m.kind)
+   // Under a player on a low roof, join or start a climbing pile at the wall.
+   if(this.climbTo(m,target))return
+  }else if(this.feed(m,elapsed,(s.tick+i)%240<elapsed*60)){
+   return
+  }else if(m.trek&&!m.inside){
+   m.tx=m.trek.x;m.tz=m.trek.z
+   if(dist(m,m.trek)<horde.trek.arrive)delete m.trek
   }else if((s.tick+i)%240<elapsed*60||dist(m,{x:m.tx,z:m.tz})<.2){
    m.tx=m.x+this.random()*12-6;m.tz=m.z+this.random()*12-6
   }
   const angle=Math.atan2(m.tx-m.x,m.z-m.tz)
   const turn=Math.atan2(Math.sin(angle-m.yaw),Math.cos(angle-m.yaw))
   m.yaw+=clamp(turn,-elapsed*5,elapsed*5)
-  m.speed=(active?velocities[m.kind]:.54)*(.92+.17*Math.sin(m.phase))*(m.hit?.15:1)
+  m.speed=(active?velocities[m.kind]:m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit?.15:1)*this.temper()
   const d=m.speed*elapsed
   const x=m.x,z=m.z
   m.y=this.move(m,Math.sin(m.yaw)*d,-Math.cos(m.yaw)*d)
@@ -2007,14 +2185,22 @@ export class Simulation extends City{
   this.upkeep()
   if(this.stale)this.wake(players)
   const awake=this.awake
+  this.corpses.length=0;this.corpseIds.clear()
+  for(const m of awake)if(m.hp<=0&&(m.flesh??1)>0){this.corpses.push(m);this.corpseIds.set(m.id,m)}
   for(let i=0;i<awake.length;i++)this.think(awake[i],players,i)
   this.herd()
   this.burn()
   this.lure()
-  // Drop settled bodies in place. Only awake bodies fall, so check those first.
-  if(this.awake.some(m=>m.dead>=8)||s.zombies!==this.roster){
+  this.climbing()
+  this.migrate()
+  // Bodies stay until eaten, burned away or old; past the cap the oldest go.
+  // Only awake bodies fall, so check those first.
+  const c=horde.corpse
+  const oldest=this.corpses.length>c.cap?this.corpses.map(m=>m.dead).sort((a,b)=>b-a)[c.cap]:Infinity
+  const gone=(m:Zombie)=>m.hp<=0&&(m.dead>=c.life||(m.flesh??1)<=0||m.dead>=oldest)
+  if(this.awake.some(gone)||s.zombies!==this.roster){
    let kept=0
-   for(const m of s.zombies)if(m.dead<8)s.zombies[kept++]=m
+   for(const m of s.zombies)if(!gone(m))s.zombies[kept++]=m
    if(kept<s.zombies.length)this.stale=true
    s.zombies.length=kept
   }
