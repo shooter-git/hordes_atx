@@ -1423,3 +1423,32 @@ footer {
     max-width: 50vw;
   }
 }
+/* Map legend: each entry draws the same glyph the map uses. */
+.legend {
+  row-gap: 0.45em;
+}
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  white-space: nowrap;
+}
+.legend svg {
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+}
+.legend .muted {
+  color: #b9b4a6;
+}
+@media (max-width: 700px) {
+  /* Phones: a tight three-column key, without the pointer instruction. */
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 0.35em 0.8em;
+  }
+  .legend .hint {
+    display: none;
+  }
+}

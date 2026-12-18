@@ -264,34 +264,42 @@ export function map(sim: Simulation, p: Player) {
       '"/><path stroke="#e4dcbd" stroke-width="6" stroke-dasharray="28 15" d="' +
       path(w.boundary ?? []) +
       'Z"/>'
-  const dot = (o: Pos, color: string, r: number) =>
-    '<circle cx="' + o.x + '" cy="' + o.z + '" r="' + r + '" fill="' + color + '"/>'
+  const dot = (o: Pos, color: string, r: number) => glyph(o.x, o.z, 'circle', color, r)
   const doors = new Map(sim.access.map((a) => [a.id, a.door]))
+  const sounding = new Set((s.lures ?? []).map((l) => l.id))
   const markers =
-    sim.access.map((a) => dot(a.door, '#ffce77', 13)).join('') +
+    sim.access.map((a) => dot(a.door, marks.entrance.color, 13)).join('') +
     s.vehicles
       .filter((a) => a.hp > 0)
-      .map((a) => dot(a, a.air ? '#f4f1e8' : '#7dbada', a.air ? 24 : 15))
+      .map((a) => dot(a, marks.vehicle.color, 15))
       .join('') +
     s.pickups
       .filter((a) => a.name === ammoCrate)
-      .map((a) => dot(a, '#ffd34d', 17))
+      .map((a) => glyph(a.x, a.z, marks.crate.shape, marks.crate.color, 19))
       .join('') +
     s.pickups
       .filter((a) => kitNames.includes(a.name))
-      .map((a) => dot(a, '#ff8a3d', 24))
-      .join('') +
-    // Fire stations red, bell towers violet; brighter while sounding.
-    sim.lureSites
-      .map((a) => dot(a.at, (s.lures ?? []).some((l) => l.id === a.id) ? '#ffffff' : a.kind === 'alarm' ? '#ff5a4d' : '#c9b2ff', 22))
+      .map((a) => glyph(a.x, a.z, marks.kit.shape, marks.kit.color, 30))
       .join('') +
     sim.chargers
-      .map((a) => dot(a, a.grid && s.hours >= outageHour ? '#7b6a5a' : '#6fe39a', 21))
+      .map((a) => glyph(a.x, a.z, marks.pad.shape, a.grid && s.hours >= outageHour ? spent : marks.pad.color, 22))
       .join('') +
-    (s.caches ?? []).map((a) => dot(a, a.ready <= s.hours ? '#d9c25a' : '#6d6a5c', 22)).join('') +
+    (s.caches ?? []).map((a) => glyph(a.x, a.z, marks.cache.shape, a.ready <= s.hours ? marks.cache.color : spent, 24)).join('') +
+    // Fire stations and bell towers; a white ring while they sound.
+    sim.lureSites
+      .map((a) => {
+        const m = a.kind === 'alarm' ? marks.alarm : marks.bells
+        return glyph(a.at.x, a.at.z, m.shape, m.color, 26, '#fff3') + (sounding.has(a.id) ? glyph(a.at.x, a.at.z, 'ring', marks.sounding.color, 52) : '')
+      })
+      .join('') +
+    // A car whose alarm is sounding.
+    s.vehicles
+      .filter((a) => sounding.has('car:' + a.id))
+      .map((a) => glyph(a.x, a.z, 'ring', marks.sounding.color, 40))
+      .join('') +
     s.zombies
       .filter((a) => a.hp > 0)
-      .map((a) => dot(doors.get(a.inside) ?? a, '#ff6340', 12))
+      .map((a) => dot(doors.get(a.inside) ?? a, marks.infected.color, 12))
       .join('') +
     s.sectors
       .map(
@@ -299,7 +307,7 @@ export function map(sim: Simulation, p: Player) {
           `<g class="zone" data-zone="${i}" transform="translate(${a.x} ${a.z - 143})"><circle r="105" fill="#0e191b" stroke="${a.clear ? '#8ddfbd' : '#ded9ca'}" stroke-width="12"/><text y="4" dominant-baseline="central" font-size="161" font-weight="700" stroke="none" text-anchor="middle" fill="${a.clear ? '#8ddfbd' : '#fff9e7'}">${i + 1}</text></g>`
       )
       .join('') +
-    (target ? dot(target, '#ffad5a', 66) : '') +
+    (target ? dot(target, marks.waypoint.color, 66) : '') +
     '<path transform="translate(' +
     p.x +
     ' ' +
@@ -331,7 +339,7 @@ export function map(sim: Simulation, p: Player) {
         )
         .join('') +
       '</div></div></div>' +
-      '<div class="legend"><span style="color:#ff6340">● Infected</span><span style="color:#ffce77">● Entrance</span><span style="color:#7dbada">● Vehicle</span> Select a destination</div>' +
+      legend() +
       back,
     s.remaining + ' remaining / ' + s.waves + ' waves pending',
     'map'
@@ -428,6 +436,66 @@ function html(id: string, t: string) {
 }
 // What Fire is set to in the Grackle, and how much of it is left.
 const kitNames = Object.values(kitName)
+// Every mark the district map draws, by shape and colour, so none is told
+// apart by colour alone; aircraft are vehicles like any other. The legend
+// draws the same glyphs.
+type Shape = 'circle' | 'square' | 'diamond' | 'triangle' | 'ring' | 'arrow'
+const marks: Record<string, { label: string; shape: Shape; color: string }> = {
+  you: { label: 'You', shape: 'arrow', color: '#ffffff' },
+  infected: { label: 'Infected', shape: 'circle', color: '#ff6340' },
+  entrance: { label: 'Entrance', shape: 'circle', color: '#ffce77' },
+  vehicle: { label: 'Vehicle', shape: 'circle', color: '#7dbada' },
+  crate: { label: 'Supply crate', shape: 'square', color: '#ffd34d' },
+  cache: { label: 'Ammo cache', shape: 'diamond', color: '#d9c25a' },
+  pad: { label: 'Charging pad', shape: 'ring', color: '#6fe39a' },
+  kit: { label: 'Upgrade kit', shape: 'triangle', color: '#ff8a3d' },
+  alarm: { label: 'Fire alarm', shape: 'square', color: '#ff3b3b' },
+  bells: { label: 'Church bells', shape: 'diamond', color: '#c9b2ff' },
+  sounding: { label: 'Sounding', shape: 'ring', color: '#ffffff' },
+  waypoint: { label: 'Waypoint', shape: 'circle', color: '#ffad5a' },
+}
+// Spent caches and pads without power turn grey.
+const spent = '#6d6a5c'
+function glyph(x: number, y: number, shape: Shape, color: string, r: number, outline = '') {
+  const stroke = outline ? ' stroke="' + outline + '" stroke-width="' + r * 0.3 + '"' : ''
+  switch (shape) {
+    case 'square':
+      return `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${color}"${stroke}/>`
+    case 'diamond':
+      return `<path d="M${x} ${y - r * 1.3}L${x + r * 1.3} ${y}L${x} ${y + r * 1.3}L${x - r * 1.3} ${y}Z" fill="${color}"${stroke}/>`
+    case 'triangle':
+      return `<path d="M${x} ${y - r * 1.2}L${x + r * 1.1} ${y + r * 0.8}L${x - r * 1.1} ${y + r * 0.8}Z" fill="${color}"${stroke}/>`
+    case 'ring':
+      return `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${color}" stroke-width="${r * 0.4}"/>`
+    case 'arrow':
+      return `<path d="M${x} ${y - r}L${x + r * 0.62} ${y + r * 0.55}L${x} ${y + r * 0.3}L${x - r * 0.62} ${y + r * 0.55}Z" fill="${color}" stroke="#121315" stroke-width="${r * 0.13}"/>`
+    default:
+      return `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"${stroke}/>`
+  }
+}
+function legend() {
+  const item = (m: { label: string; shape: Shape; color: string }, outline = '') =>
+    '<span><svg viewBox="-12 -12 24 24" aria-hidden="true">' + glyph(0, 0, m.shape, m.color, m.shape === 'ring' ? 7 : 8, outline) + '</svg>' + m.label + '</span>'
+  return (
+    '<div class="legend">' +
+    item(marks.you) +
+    item(marks.infected) +
+    item(marks.entrance) +
+    item(marks.vehicle) +
+    item(marks.crate) +
+    item(marks.cache) +
+    item(marks.pad) +
+    item(marks.kit) +
+    item(marks.alarm, '#fff3') +
+    item(marks.bells, '#fff3') +
+    item(marks.sounding) +
+    item(marks.waypoint) +
+    '<span class="zones"><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9" fill="#0e191b" stroke="#ded9ca" stroke-width="2"/><text y="1" dominant-baseline="central" text-anchor="middle" font-size="11" font-weight="700" fill="#fff9e7">1</text></svg>District (green: clear)</span>' +
+    '<span class="muted">Grey: spent or no power</span>' +
+    '<span class="hint">Select a destination</span>' +
+    '</div>'
+  )
+}
 function armed(air: Airframe) {
   const muted = (s: string) => '<span class="muted">' + s + '</span>'
   switch (air.arm ?? 'gun') {
