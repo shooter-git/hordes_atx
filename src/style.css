@@ -670,10 +670,12 @@ input {
   width: 44px;
   height: 44px;
 }
+/* Fire is the largest target: it is held to shoot and slid to steer. */
 #touch .fire {
   background: #ff5e29af;
-  width: 72px;
-  height: 72px;
+  width: 92px;
+  height: 92px;
+  font-size: 16px;
 }
 #touch button:active {
   background: var(--ember);
@@ -825,8 +827,8 @@ h1 span {
     font-size: 12px;
   }
   #touch .fire {
-    width: 58px;
-    height: 58px;
+    width: 76px;
+    height: 76px;
   }
   #top {
     top: 14px;
@@ -1182,12 +1184,13 @@ article a {
 }
 @media (max-height: 500px) and (orientation: landscape) {
   #touch button {width:44px;height:44px;font-size:13px}
-  #touch .fire {width:60px;height:60px;right:3% !important;bottom:26% !important}
-  #touch .use {right:4% !important;bottom:48% !important}
-  #touch .reload {right:calc(3% + 65px) !important;bottom:43% !important}
-  #touch .aim {right:calc(3% + 65px) !important;bottom:25% !important}
-  #touch .cycle {right:calc(3% + 116px) !important;bottom:max(37%, 5vh + 112px) !important}
-  #touch .jump {right:calc(3% + 116px) !important;bottom:max(18%, 5vh + 62px) !important}
+  /* Fire and Aim sit clear of the ammo panel, about 76 px tall. */
+  #touch .fire {width:84px;height:84px;right:3% !important;bottom:max(22%, 82px) !important}
+  #touch .use {right:calc(3% + 20px) !important;bottom:max(52%, 172px) !important}
+  #touch .reload {right:calc(3% + 92px) !important;bottom:max(45%, 140px) !important}
+  #touch .aim {right:calc(3% + 92px) !important;bottom:max(22%, 82px) !important}
+  #touch .cycle {right:calc(3% + 143px) !important;bottom:max(37%, 5vh + 112px) !important}
+  #touch .jump {right:calc(3% + 143px) !important;bottom:max(18%, 5vh + 62px) !important}
   #touch .map {right:calc(3% + 52px) !important}
   /* Keep the frame inside the controls during entry, too. The live
      projection and the vignette still animate on small displays. */
@@ -1225,7 +1228,7 @@ article a {
   -webkit-tap-highlight-color: transparent;
 }
 #touch button {min-width:44px;min-height:44px;touch-action:none}
-#touch .fire {min-width:58px;min-height:58px}
+#touch .fire {min-width:76px;min-height:76px}
 #touch[data-driving=true] :is(.aim,.fire,.cycle,.reload) {display:none}
 #touch[data-driving=true] .jump {right:5% !important;bottom:26% !important;width:62px;height:62px}
 #touch :is(.pause,.map) {top:12px;bottom:auto !important}
@@ -1369,3 +1372,13 @@ footer {
 }
 #reconnect::backdrop {background:#050909dc;backdrop-filter:blur(5px)}
 #try-again:focus-visible {outline:2px solid #eeeade;outline-offset:3px}
+/* Tablets: the 92 px Fire anchors its neighbours, which keep a clear gap
+   from it in either orientation. */
+@media (min-width: 481px) and (min-height: 501px) {
+  #touch .fire {right:5% !important;bottom:27% !important}
+  #touch .use {right:calc(5% + 20px) !important;bottom:calc(27% + 104px) !important}
+  #touch .reload {right:calc(5% + 104px) !important;bottom:calc(27% + 62px) !important}
+  #touch .aim {right:calc(5% + 104px) !important;bottom:calc(27% - 4px) !important}
+  #touch .cycle {right:calc(5% + 166px) !important;bottom:calc(27% + 30px) !important}
+  #touch .jump {right:calc(5% + 166px) !important;bottom:calc(27% - 32px) !important}
+}

@@ -31,7 +31,7 @@ Single-player · First-person survival · Free to play · No account required
 | Sprint | Shift | Press left stick | Push stick fully |
 | Jump / brake | Space | A | Jump / Brake |
 | Interact / ride / exit | E | X | Use / Exit |
-| Attack / aim | Left / right click | RT / LT | Fire / Aim |
+| Attack / aim | Left / right click | RT / LT | Fire (slide it to turn while firing) / Aim |
 | Reload | R | Y | Reload |
 | Switch gear | Wheel, Q or 1–9 | Bumpers | Swap |
 | Change zoom | Wheel or + / − | D-pad up / down | Zoom |
@@ -61,7 +61,7 @@ Its M249 is hard-mounted under the nose. Aim by flying: turn to swing the nose, 
 
 | Action | Keyboard & mouse | Gamepad | Touch |
 | --- | --- | --- | --- |
-| Turn / look | Mouse | Right stick | Swipe |
+| Turn / look | Mouse | Right stick | Swipe, or slide a held Fire |
 | Fly forward, back, sideways | WASD | Left stick | Left stick |
 | Climb / descend | Space / Shift or Q | A / LB or press left stick | Up / Down |
 | Fire / change belt | Left click / R | RT / Y | Fire / Reload |

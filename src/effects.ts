@@ -18,7 +18,15 @@ const halo = glow(),
   mark = new T.PlaneGeometry(1,1),
   ring = new T.RingGeometry(0.94, 1, 48),
   shard = new T.BoxGeometry(0.09, 0.08, 0.19),
-  streak = new T.BoxGeometry(0.035, 0.035, 5)
+  beam = new T.BoxGeometry(1, 1, 1)
+// A tracer reads as a streak of light about this long, the distance a round
+// covers in the eye's persistence. It is never drawn thinner than about
+// three pixels, or it vanishes against the sky a few metres out.
+// Seen from the seat a round flies nearly along the line of sight, so its
+// streak shortens to a few pixels; the burning head then carries the eye.
+const streakLength = 36,
+  minWidth = 0.0045
+type Tracer = { core: T.Mesh; glow: T.Mesh; head: T.Sprite; from: T.Vector3 }
 const colors = [0xff5d0f, 0xff8c35, 0xfbb341, 0xffe7a6]
 const flares = [0xff2f3c, 0xff7a6e, 0xffd9cf]
 type Part = {
@@ -36,6 +44,8 @@ export class Effects extends T.Group {
   burst = new T.PointLight(0xff811e, 0, 25)
   shake = 0
   private rounds = 0
+  private belt = new Set<string>()
+  private tracers = new Map<string, Tracer>()
   ray = new T.Raycaster()
   constructor() {
     super()
@@ -44,11 +54,11 @@ export class Effects extends T.Group {
   }
   spawn(kind: string, v: T.Vector3, color: number, r: number, speed: number, life: number) {
     const hot = kind === 'fire' || kind === 'flash',
-      mesh = kind === 'wave' || kind === 'shard' || kind === 'soot' || kind === 'tracer'
+      mesh = kind === 'wave' || kind === 'shard' || kind === 'soot'
     const o = mesh
       ? new T.Mesh(
-          kind === 'wave' ? ring : kind === 'soot' ? mark : kind === 'tracer' ? streak : shard,
-          new T.MeshBasicMaterial({ color, map:kind==='soot'?halo:null, transparent: true, side: T.DoubleSide, depthWrite: false, blending: kind === 'tracer' ? T.AdditiveBlending : T.NormalBlending })
+          kind === 'wave' ? ring : kind === 'soot' ? mark : shard,
+          new T.MeshBasicMaterial({ color, map:kind==='soot'?halo:null, transparent: true, side: T.DoubleSide, depthWrite: false, blending: T.NormalBlending })
         )
       : new T.Sprite(
           new T.SpriteMaterial({
@@ -115,14 +125,12 @@ export class Effects extends T.Group {
           this.burst.position.copy(muzzle)
           this.burst.intensity = 9
           this.spawn('flash', muzzle, 0xffb054, 0.62, 0, 0.05)
+          // The muzzle sits under the nose fairing, out of the pilot's sight;
+          // the flame front reaches past it, where the pilot sees it.
+          this.spawn('flash', muzzle.clone().addScaledVector(direction, 1.4), 0xffc46a, 0.45, 0, 0.045)
+          this.shake = Math.max(this.shake, 0.05)
           // Links and brass drop from the receiver, behind the barrel.
           this.spawn('shard', muzzle.clone().addScaledVector(direction, -0.8).setY(muzzle.y - 0.08), 0xd9a24a, 0.09, 1.6, 0.9)
-          // Belts are linked four ball to one tracer.
-          if (this.rounds++ % 4 === 0) {
-            const tracer = this.spawn('tracer', muzzle.clone().addScaledVector(direction, 2.5), 0xff6a2a, 1, 0, 0.75)
-            tracer.lookAt(muzzle.clone().addScaledVector(direction, 10))
-            this.parts[this.parts.length - 1].vel.copy(direction).multiplyScalar(620)
-          }
         } else if (['shot', 'scope', 'spread'].includes(w.kind)) {
           const pos = camera.localToWorld(new T.Vector3(p.aim ? 0 : 0.17, -0.1, -0.88))
           this.burst.position.copy(pos)
@@ -135,25 +143,40 @@ export class Effects extends T.Group {
         // The simulation reports where a round actually came down after its
         // drop. Find the struck face from the camera for the mark's normal.
         const point = new T.Vector3(e.x, e.y, e.z)
-        if (e.name === 'water') {
-          for (let i = 0; i < 7; i++) this.spawn('dust', point, 0xdfeef2, 0.3, 1.8, 0.5)
-          continue
-        }
         const direction = point.clone().sub(camera.position)
         const far = direction.length()
+        // The nose gun strikes from the air, often a hundred metres out:
+        // its puffs keep their size on screen and kick up off the surface.
+        // A round seen in flight last frame is the gun's, whatever it struck.
+        // Sized against distance, a strike reads about 20 px across and
+        // climbs clear of the gun ring at any range.
+        const gun = e.name === mountedGun || this.belt.has(e.id),
+          k = gun ? Math.min(30, Math.max(1, far / 10)) : 1
+        if (e.name === 'water') {
+          for (let i = 0; i < 7; i++) {
+            this.spawn('dust', point, 0xdfeef2, 0.3 * k, (gun ? 0.8 : 1.8) * k, gun ? 0.8 : 0.5)
+            if (gun) this.parts[this.parts.length - 1].vel.y += 1.4 * k
+          }
+          continue
+        }
         this.ray.set(camera.position, direction.normalize())
         this.ray.far = far + 1
         const found = room ? this.ray.intersectObject(room, false)[0] : this.ray.intersectObjects(city.collision, false)[0]
         const hit = found && found.point.distanceTo(point) < 1 ? found : undefined
         const glass = !room && hit?.uv && (hit.uv.y > 512 || Math.abs((hit.uv.x % 1) - 0.5) < 0.3)
         const metal = e.name === 'vehicle'
-        for (let i = 0; i < 6; i++)
-          this.spawn(metal ? 'fire' : 'dust', point, metal ? 0xffd27a : glass ? 0xb8d8e2 : 0xb7a998, metal ? 0.12 : 0.34, 1.3, metal ? 0.18 : 0.47)
+        // Earth and grit thrown up from the ground read darker than wall dust.
+        const soil = gun && !hit && !metal
+        for (let i = 0; i < (gun ? 8 : 6); i++) {
+          this.spawn(metal ? 'fire' : 'dust', point, metal ? 0xffd27a : glass ? 0xb8d8e2 : soil ? 0x6e5a42 : 0xb7a998, (metal ? 0.12 : 0.34) * k, (gun ? 0.8 : 1.3) * k, metal ? 0.18 : gun ? 0.8 : 0.47)
+          if (gun) this.parts[this.parts.length - 1].vel.y += 1.4 * k
+        }
+        if (gun) this.spawn('flash', point, 0xffe0a8, 0.45 * k, 0, 0.07)
         // Bodies and fixtures move or break; only walls and ground keep a mark.
         if (!arms(e.name)) continue
         const normal = hit?.face?.normal.clone().transformDirection(hit.object.matrixWorld) ?? new T.Vector3(0, 1, 0)
         if (normal.dot(direction) > 0) normal.negate()
-        const stain = this.spawn('soot', (hit?.point ?? point).addScaledVector(normal, 0.013), 0x141313, 0.25, 0, 10)
+        const stain = this.spawn('soot', (hit?.point ?? point).addScaledVector(normal, 0.013), 0x141313, gun ? 0.55 : 0.25, 0, gun ? 20 : 10)
         stain.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), normal)
       } else if (e.type === 'break') {
         // Splinters, panels and glass in the fixture's own finish.
@@ -163,6 +186,7 @@ export class Effects extends T.Group {
         for (let i = 0; i < 8; i++) this.spawn('dust', v, 0xb7a998, 0.6, 1.8, 0.7)
       }
     }
+    this.trace(sim, p, camera)
     this.parts = this.parts.filter((a) => {
       a.age += dt
       if (a.age >= a.life) {
@@ -184,9 +208,57 @@ export class Effects extends T.Group {
       }
       if (a.kind === 'smoke') a.vel.x += dt * 0.5
       const k = a.kind === 'wave' ? f : a.kind === 'smoke' || a.kind === 'fire' ? 0.5 + f : 1
-      if (a.kind !== 'tracer') o.scale.setScalar(k * a.r)
+      o.scale.setScalar(k * a.r)
       if (!Array.isArray(o.material)) o.material.opacity = (1 - f) * (a.kind === 'smoke' ? 0.5 : 1)
       return true
     })
+  }
+  // Belts are linked four ball to one tracer. Each tracer rides its round in
+  // the simulation, so it ends exactly where the round strikes.
+  private trace(sim: Simulation, p: Player, camera: T.Camera) {
+    const now = new Set<string>()
+    const eye = camera.getWorldPosition(new T.Vector3()),
+      head = new T.Vector3(),
+      back = new T.Vector3()
+    for (const b of sim.state.shots) {
+      if (b.name !== mountedGun || b.inside !== p.inside) continue
+      now.add(b.id)
+      let t = this.tracers.get(b.id)
+      if (!t && !this.belt.has(b.id) && this.rounds++ % 4 === 0) {
+        const glowing = (color: number, opacity: number) => {
+          const m = new T.Mesh(beam, new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: T.AdditiveBlending }))
+          m.frustumCulled = false
+          this.add(m)
+          return m
+        }
+        const burning = new T.Sprite(new T.SpriteMaterial({ map: halo, color: 0xff6a2e, transparent: true, depthWrite: false, blending: T.AdditiveBlending }))
+        burning.frustumCulled = false
+        this.add(burning)
+        t = { core: glowing(0xffd8a0, 1), glow: glowing(0xff4d1c, 0.5), head: burning, from: new T.Vector3(b.x, b.y, b.z) }
+        this.tracers.set(b.id, t)
+      }
+      if (!t) continue
+      head.set(b.x, b.y, b.z)
+      back.set(b.vx, b.vy, b.vz).normalize()
+      const length = Math.max(0.1, Math.min(streakLength, head.distanceTo(t.from)))
+      const middle = head.clone().addScaledVector(back, -length / 2)
+      const width = Math.max(0.03, middle.distanceTo(eye) * minWidth)
+      for (const [m, w] of [[t.core, width], [t.glow, width * 2.6]] as const) {
+        m.position.copy(middle)
+        m.lookAt(head)
+        m.scale.set(w, w, length)
+      }
+      t.head.position.copy(head)
+      t.head.scale.setScalar(Math.max(0.35, head.distanceTo(eye) * 0.011))
+    }
+    for (const [id, t] of this.tracers)
+      if (!now.has(id)) {
+        for (const m of [t.core, t.glow, t.head]) {
+          this.remove(m)
+          ;(m.material as T.Material).dispose()
+        }
+        this.tracers.delete(id)
+      }
+    this.belt = now
   }
 }
