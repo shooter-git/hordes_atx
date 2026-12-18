@@ -48,5 +48,10 @@
  "car-alarm": 1,
  "siren": 1,
  "howl": 2,
- "gorger": 3
+ "gorger": 3,
+ "gorger-roar": 5,
+ "gorger-eat": 4,
+ "gorger-crunch": 4,
+ "gorger-death": 1,
+ "gorger-growl": 3
 }

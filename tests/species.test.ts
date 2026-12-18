@@ -229,3 +229,50 @@ test('a Drowned batters a kayak from below', async () => {
   }
   assert.ok(kayak.hp < 100, 'struck the kayak')
 })
+
+test('a Heavy shoves a parked car out of its way, where a shambler is held up', async () => {
+  for (const kind of ['heavy', 'shambler'] as const) {
+    const { sim, s, p, run } = await setup()
+    // A car parked across the road between the infected and the player.
+    s.vehicles.push({ id: 'car', name: 'Sedan', x: 0, y: 4, z: 0, yaw: Math.PI / 2, hp: 100, inside: '', roof: '', speed: 0, driver: '' })
+    Object.assign(p, { x: 0, z: 14 })
+    const m = sim.spawn({ x: 0.2, y: 4, z: -5 }, '', kind)
+    m.alert = 30
+    run(60 * 6)
+    const moved = Math.hypot(s.vehicles[0].x, s.vehicles[0].z)
+    if (kind === 'heavy') assert.ok(moved > 1, 'shoved ' + moved.toFixed(2))
+    else assert.equal(moved, 0)
+  }
+})
+
+test('crawlers are about 6% of an ordinary horde', async () => {
+  const { sim } = await setup()
+  let crawlers = 0
+  for (let i = 0; i < 4000; i++) if (sim.spawn({ x: i, y: 4, z: 0 }).kind === 'crawler') crawlers++
+  assert.ok(crawlers > 4000 * 0.045 && crawlers < 4000 * 0.075, String(crawlers))
+})
+
+test('a Gorger roars as it strikes and is heard tearing at its meals', async () => {
+  const { sim, s, p } = await setup()
+  const g = sim.spawn({ x: 0, y: 4, z: 0 }, '', 'gorger')
+  // A body to feed on, with the player far away.
+  Object.assign(p, { x: 0, z: 200 })
+  const corpse = sim.spawn({ x: 3, y: 4, z: 0 })
+  corpse.hp = 0
+  corpse.dead = 0.01
+  let eats = 0
+  for (let i = 0; i < 60 * 20; i++) {
+    p.hp = 100
+    eats += sim.step({ one: {} }).filter((e) => e.type === 'growl' && e.name === 'gorger-eat').length
+  }
+  assert.ok(eats > 0, 'heard feeding')
+  // Then the player comes within reach: it roars as it strikes.
+  Object.assign(p, { x: g.x, z: g.z + 1.2 })
+  g.alert = 20
+  let roars = 0
+  for (let i = 0; i < 60 * 3; i++) {
+    p.hp = 100
+    roars += sim.step({ one: {} }).filter((e) => e.type === 'growl' && e.name === 'gorger-roar').length
+  }
+  assert.ok(roars > 0 && s.players.one.hp > 0, 'roared')
+})
