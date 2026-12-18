@@ -67,9 +67,13 @@ test('a feeding body hears gunfire at half the distance', async () => {
 test('fire spreads through a packed crowd', async () => {
   const { sim, run } = await setup()
   const crowd = [0, 1, 2, 3, 4, 5].map((i) => sim.spawn({ x: i * 0.6, y: 4, z: 0 }))
-  for (const m of crowd) m.speed = 0
-  crowd[0].burn = horde.spread.chance && 6
-  run(60 * 3)
+  crowd[0].burn = 6
+  // Packed shoulder to shoulder: hold them in line, since only the spread is
+  // under test and an idle crowd would otherwise drift apart.
+  for (let i = 0; i < 60 * 3; i++) {
+    crowd.forEach((m, j) => Object.assign(m, { x: j * 0.6, z: 0, speed: 0 }))
+    run(1)
+  }
   assert.ok(crowd.filter((m) => m.burn || m.hp <= 0).length >= 4, 'caught along the line')
 })
 

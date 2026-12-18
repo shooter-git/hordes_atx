@@ -102,6 +102,14 @@ Supply crates sit on a flat roof in most districts and on the Long Center lawn a
   - Counter: burn the bodies before it finds them. It forages bodies up to 80 m away unless you are close.
 - **Howler:** gaunt and quick. When it sees you it screams. Every infected within 300 m wakes and comes, while it stands screaming for a second and a half. Kill it first, from out of its sight if you can.
 - **Spire:** long-limbed, fast and fragile. It climbs a building wall straight up to you on the roof, at any height, and leaps gaps of up to 9 m between roofs. Neither tall roofs nor the Grackle on a rooftop are safe from it.
+- **Brood:** a swollen mound of fused flesh rooted at the back of a lobby, with one nest for every four districts.
+  - While you are within 150 m of its door it births a crawler every 20 seconds, with no more than ten alive at once. When you come near the door, its brood crawls out for you.
+  - It never moves. Its district never clears while it lives.
+  - Counter: it has 900 health and blasts do half again as much damage. Throw a pipe bomb through the door.
+- **Drowned:** waits under Lady Bird Lake, out of sight.
+  - When you swim or take a boat within 30 m, it surfaces and swims after you, faster than you can swim.
+  - It batters boats, and can tip a kayak and put you in the water with it. It drags at swimmers.
+  - It never leaves the water, and the lake counts toward no district.
 
 **Drawing the horde without firing.** Noise brings the infected, and three real sources make plenty:
 

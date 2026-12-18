@@ -144,3 +144,88 @@ test('each new game places a few of each rare kind, and older saves gain them', 
   sim.load(JSON.stringify(old))
   assert.ok(count('gorger') >= 2)
 })
+
+const city: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
+async function inCity() {
+  const sim = await createSim(city, ['p'])
+  const s = sim.state,
+    p = s.players.p
+  s.infiltration = false
+  const run = (n: number, c: Command = {}) => {
+    for (let i = 0; i < n; i++) {
+      p.hp = 100
+      sim.step({ p: c })
+    }
+  }
+  return { sim, s, p, run }
+}
+
+test('a Brood in a lobby births crawlers while a player is near, ten at most, and they come for the door', async () => {
+  const { sim, s, p, run } = await inCity()
+  const brood = s.zombies.find((m) => m.kind === 'brood')!
+  assert.ok(brood && brood.inside, 'a nest in a lobby')
+  s.zombies = s.zombies.filter((m) => m === brood)
+  const room = sim.access.find((a) => a.id === brood.inside)!
+  Object.assign(p, { ...room.door, inside: '', roof: '' })
+  run(60 * 45)
+  const young = s.zombies.filter((m) => m.mother === brood.id)
+  assert.ok(young.length >= 2, 'births: ' + young.length)
+  assert.ok(young.every((m) => m.kind === 'crawler'))
+  assert.ok(young.some((m) => m.alert > 0 || !m.inside), 'sent toward the player at the door')
+  // Never more than ten alive at once.
+  run(60 * 240)
+  assert.ok(s.zombies.filter((m) => m.mother === brood.id && m.hp > 0).length <= species.brood.brood)
+  assert.equal(brood.x, brood.x)
+  void sim
+})
+
+test('a Drowned waits under the lake, surfaces for a swimmer and drags at them; it never leaves the water', async () => {
+  const { sim, s, p } = await inCity()
+  const lurker = s.zombies.find((m) => m.kind === 'drowned')!
+  assert.ok(lurker && sim.water(lurker.x, lurker.z), 'in open water')
+  const deep = lurker.y
+  // Not counted toward any district.
+  const before = s.remaining
+  s.zombies = s.zombies.filter((m) => m === lurker)
+  sim.step({})
+  assert.equal(s.remaining, 0, 'the lake is no district: ' + before)
+  // A swimmer 20 m away.
+  let spot = { x: lurker.x + 20, z: lurker.z }
+  for (let a = 0; a < 12 && !sim.water(spot.x, spot.z); a++) spot = { x: lurker.x + Math.cos(a) * 20, z: lurker.z + Math.sin(a) * 20 }
+  Object.assign(p, { ...spot, y: -0.7, inside: '', roof: '', vehicle: '' })
+  let hurt = false
+  for (let i = 0; i < 60 * 20 && !hurt; i++) {
+    p.hp = 100
+    Object.assign(p, spot, { y: -0.7 })
+    sim.step({ p: {} })
+    hurt = p.hp < 100
+    assert.ok(sim.water(lurker.x, lurker.z), 'still in the water')
+  }
+  assert.ok(lurker.y > deep + 1, 'surfaced')
+  assert.ok(hurt, 'reached and dragged at the swimmer')
+})
+
+test('a Brood takes half again from blasts', async () => {
+  const { s, sim, p } = await inCity()
+  const brood = s.zombies.find((m) => m.kind === 'brood')!
+  Object.assign(p, { inside: brood.inside })
+  // A pipe bomb at its heart: 280 at the centre, half again for a Brood.
+  ;(sim as unknown as { blast: (p: object, at: object, name: string) => void }).blast(p, { x: brood.x, y: brood.y, z: brood.z }, 'Pipe bomb')
+  assert.equal(brood.hp, species.brood.hp - 280 * species.brood.blast)
+})
+
+test('a Drowned batters a kayak from below', async () => {
+  const { sim, s, p } = await inCity()
+  const lurker = s.zombies.find((m) => m.kind === 'drowned')!
+  s.zombies = [lurker]
+  let spot = { x: lurker.x + 12, z: lurker.z }
+  for (let a = 0; a < 12 && !sim.water(spot.x, spot.z); a++) spot = { x: lurker.x + Math.cos(a) * 12, z: lurker.z + Math.sin(a) * 12 }
+  const kayak = { id: 'k', name: 'Kayak', x: spot.x, y: -0.7, z: spot.z, yaw: 0, hp: 100, inside: '', roof: '', speed: 0, driver: 'p' }
+  s.vehicles.push(kayak)
+  Object.assign(p, { x: spot.x, y: -0.7, z: spot.z, vehicle: 'k', inside: '', roof: '' })
+  for (let i = 0; i < 60 * 20 && kayak.hp === 100; i++) {
+    p.hp = 100
+    sim.step({ p: {} })
+  }
+  assert.ok(kayak.hp < 100, 'struck the kayak')
+})

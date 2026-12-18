@@ -371,7 +371,7 @@ export class Sound {
     this.nextGrowl=t+.8
     // A Gorger has its own guttural voice; the others pitch the common growls.
     if(e.name==='gorger'){played=this.play('gorger',b,t,.75,.85,true);break}
-    const rate=e.name==='heavy'?.78:e.name==='runner'?1.1:e.name==='crawler'?1.05:e.name==='spire'?1.28:e.name==='howler'?1.18:.95
+    const rate=e.name==='heavy'?.78:e.name==='runner'?1.1:e.name==='crawler'?1.05:e.name==='spire'?1.28:e.name==='howler'?1.18:e.name==='brood'?.5:e.name==='drowned'?.85:.95
     played=this.play('zombie-growl',b,t,.38,rate*(.94+hash(e.id)%12/100))
     break
    }
@@ -397,6 +397,11 @@ export class Sound {
     // A Gorger's tread lands like a dropped body.
     if(e.name==='gorger'){played=this.play('body-fall',b,t,.8,.55,true);break}
     played=this.play(e.name==='water'?'step-water':'step',b,t,mine?.26:.34)
+    break
+   case 'brood':
+    // A wet tearing as a crawler slides out of its caul.
+    played=this.play('hit-flesh',b,t,.8,.55,true)
+    this.play('body-fall',b,t+.25,.6,.7)
     break
    case 'howl':
     played=this.play('howl',b,t,1,.92+hash(e.id)%10/100,true)
