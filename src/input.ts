@@ -94,9 +94,7 @@ export class Input {
       if (!this.active) return
       if (s === 'use' || s === 'jump' || s === 'fire') this.edges[s] = true
       if (s === 'cycle') this.edges.cycle = 1
-      // In the air, the touch Reload button steps through the payloads; the
-      // gun changes belts by itself when one runs out.
-      if (s === 'arm' || (s === 'reload' && this.touch && $('touch')?.dataset?.driving === 'flying')) {
+      if (s === 'arm') {
         this.edges.arm = 1
         return
       }
@@ -259,6 +257,14 @@ export class Input {
       if (e.pointerType === 'touch') e.preventDefault()
       const el = e.target as HTMLElement,
         s = el.dataset.action
+      // A tap on the weapon panel switches: the next weapon on foot, the next
+      // payload in the aircraft.
+      const panel = $('ammo')?.getBoundingClientRect?.()
+      if (el === touch && panel && e.clientX >= panel.left && e.clientX <= panel.right && e.clientY >= panel.top && e.clientY <= panel.bottom) {
+        if (touch.dataset.driving === 'flying') this.edges.arm = 1
+        else this.edges.cycle = 1
+        return
+      }
       if (el === touch) {
         this.drag = e.pointerId
         this.dragX = e.clientX
