@@ -645,6 +645,12 @@ export function hud(
     info = 4
     html('notice', 'Rebuilt Grackle waiting on the Long Center pad')
   }
+  const herd = events.find((e) => e.type === 'pickup' && e.id === 'herd')
+  if (herd) {
+    const [from, to] = herd.name.slice(5).split(' > ')
+    info = 5
+    html('notice', 'A herd is moving from ' + from + ' toward ' + to)
+  }
   if (events.some((e) => e.type === 'exit' && e.name === 'Parachute')) {
     info = 4
     html('notice', 'Ballistic parachute deployed')
