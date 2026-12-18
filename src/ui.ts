@@ -511,8 +511,9 @@ function armed(air: Airframe) {
       return muted('M249 ') + (air.reload ? 'Reloading' : '<strong>' + air.ammo + '</strong> <b>/</b> ' + muted(String(air.reserve)))
   }
 }
-// Show where the M249 actually points, every frame: along the airframe when
-// stowed, or wherever the mount has slewed to under the gun sight.
+// One mark for the M249, every frame: where its rounds will strike the street
+// or a building, along the airframe when stowed or wherever the mount has
+// slewed to under the gun sight. With nothing in reach, 400 m out.
 let sight: HTMLElement | undefined
 function pipper(sim: Simulation, p: Player, camera: Camera, zoomed: boolean) {
   if (!sight) {
@@ -525,11 +526,24 @@ function pipper(sim: Simulation, p: Player, camera: Camera, zoomed: boolean) {
   if (ride?.air && !zoomed) {
     const aim = gunAim(ride),
       c = Math.cos(aim.pitch)
-    const v = new Vector3(
-      aim.x + Math.sin(aim.yaw) * c * 150,
-      aim.y + Math.sin(aim.pitch) * 150,
-      aim.z - Math.cos(aim.yaw) * c * 150
-    ).project(camera)
+    const dx = Math.sin(aim.yaw) * c,
+      dy = Math.sin(aim.pitch),
+      dz = -Math.cos(aim.yaw) * c
+    const below = (t: number) => aim.y + dy * t <= sim.support(aim.x + dx * t, aim.z + dz * t, aim.y + dy * t + 0.5).y
+    let reach = 400
+    for (let t = 2; t <= 400; t += 2)
+      if (below(t)) {
+        // Close in on the surface to a few centimetres.
+        let a = t - 2
+        reach = t
+        for (let i = 0; i < 6; i++) {
+          const m = (a + reach) / 2
+          if (below(m)) reach = m
+          else a = m
+        }
+        break
+      }
+    const v = new Vector3(aim.x + dx * reach, aim.y + dy * reach, aim.z + dz * reach).project(camera)
     shown = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05
     if (shown) {
       sight.style.left = ((v.x + 1) * 50).toFixed(2) + '%'

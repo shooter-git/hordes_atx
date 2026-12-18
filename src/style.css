@@ -479,7 +479,7 @@ input {
 #hit {
   color: #ff511e;
 }
-/* Fixed-gun pipper: where the nose M249 is pointing, 150 m out. */
+/* Gun pipper: where the nose M249's rounds will strike. */
 .pipper {
   position: var(--screen-layer, fixed);
   width: 26px;
@@ -1405,7 +1405,9 @@ footer {
     linear-gradient(var(--mark) 0 0) bottom right / 34px 2px no-repeat,
     linear-gradient(var(--mark) 0 0) bottom right / 2px 34px no-repeat;
 }
+/* The gun's own impact mark is the sight's only reticle. */
 #scope[data-shape=sight] .lens:before,
+#scope[data-shape=sight] .focus-point,
 #scope[data-shape=sight] .focus-ring {
   display: none;
 }
