@@ -2,7 +2,7 @@ import type { CameraFocus } from './focus'
 import { svg, distress } from './symbols'
 import { $, cfg, persist, key, qualityNames, type Input } from './input'
 import { dist } from './city'
-import { ammoCrate, batteryPack, gunAim, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos } from './sim'
+import { ammoCrate, batteryPack, chute, gunAim, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos } from './sim'
 import config from './data/districts.json'
 import { outageHour } from './gridPower'
 import gear from './data/gear.json'
@@ -418,7 +418,8 @@ function html(id: string, t: string) {
     el.innerHTML = t
   }
 }
-// The M249 is hard-mounted: show where the airframe points it, every frame.
+// Show where the M249 actually points, every frame: along the airframe when
+// stowed, or wherever the mount has slewed to under the gun sight.
 let sight: HTMLElement | undefined
 function pipper(sim: Simulation, p: Player, camera: Camera, zoomed: boolean) {
   if (!sight) {
@@ -476,10 +477,12 @@ export function hud(
   if (input.touch) {
     const panel = $('touch')
     const ride = s.vehicles.find((v) => v.id === p.vehicle)
-    const driving = ride?.air ? 'flying' : String(!!p.vehicle)
+    const phase = p.rig?.phase
+    const jumping = phase === 'freefall' ? 'pull' : phase === 'deploy' || phase === 'canopy' ? 'flare' : ''
+    const driving = ride?.air ? 'flying' : jumping || String(!!p.vehicle)
     if (panel.dataset.driving !== driving) {
       panel.dataset.driving = driving
-      panel.querySelector('.jump')!.textContent = ride?.air ? 'Up' : ride ? 'Brake' : 'Jump'
+      panel.querySelector('.jump')!.textContent = ride?.air ? 'Up' : ride ? 'Brake' : jumping === 'pull' ? 'Pull' : jumping === 'flare' ? 'Flare' : 'Jump'
       panel.querySelector('.use')!.textContent = ride ? 'Exit' : 'Use'
       panel.querySelector('.cycle')!.textContent = ride?.air ? 'Down' : 'Swap'
     }
@@ -524,6 +527,21 @@ export function hud(
       html('notice', 'Charging at ' + pad.name + ' &nbsp; / &nbsp; ' + Math.floor(ride.air.battery * 100) + '%')
     }
   }
+  // Calls and recovery from a charging pad.
+  const word = (name: string) => events.some((e) => e.type === 'pickup' && e.name === name)
+  if (word('Grackle called')) {
+    info = 4
+    html('notice', 'Grackle inbound &nbsp; / &nbsp; climbing over the skyline to this pad')
+  } else if (word('Grackle landed')) {
+    info = 4
+    html('notice', 'The Grackle has landed on the pad')
+  } else if (word('Recovery requested')) {
+    info = 4
+    html('notice', 'Recovery crew dispatched &nbsp; / &nbsp; a rebuilt Grackle reaches the Long Center pad in 30 min')
+  } else if (word('Grackle rebuilt')) {
+    info = 4
+    html('notice', 'Rebuilt Grackle waiting on the Long Center pad')
+  }
   if (events.some((e) => e.type === 'exit' && e.name === 'Parachute')) {
     info = 4
     html('notice', 'Ballistic parachute deployed')
@@ -540,6 +558,30 @@ export function hud(
     info = 4
     html('notice', 'Clear every district. Hold for 24 hours.')
   }
+  // BASE: an altimeter and the next action, from exit to the packed rig.
+  const rig = p.rig
+  if (rig && !p.vehicle) {
+    const below = sim.support(p.x, p.z, p.y + 0.3).y,
+      agl = Math.max(0, p.y - below)
+    const keys = input.touch ? { pull: 'Pull', flare: 'hold Flare', steer: 'stick back brakes, sideways turns' } : { pull: 'Space', flare: 'hold Space', steer: 'S brakes, A and D turn' }
+    let line = ''
+    if (rig.phase === 'freefall') line = 'Freefall &nbsp; ' + Math.round(agl) + ' m &nbsp; / &nbsp; ' + keys.pull + ' to pull'
+    else if (rig.phase === 'deploy') line = 'Opening &nbsp; ' + Math.round(agl) + ' m'
+    else if (rig.phase === 'canopy')
+      line =
+        Math.round(agl) + ' m &nbsp; ' + rig.speed.toFixed(0) + ' m/s &nbsp; sink ' + Math.max(0, -p.vy).toFixed(1) +
+        ' &nbsp; / &nbsp; ' + (agl < 4 ? '<strong>Flare</strong> (' + keys.flare + ')' : keys.steer)
+    else if (rig.phase === 'spent' && rig.pack !== undefined)
+      line = 'Packing canopy ' + Math.floor((rig.pack / chute.repack) * 100) + '% &nbsp; / &nbsp; stand still'
+    if (line) {
+      info = 0.2
+      html('notice', line)
+    }
+  }
+  if (events.some((e) => e.id === p.id && e.type === 'pickup' && e.name === 'Canopy packed')) {
+    info = 3
+    html('notice', 'Canopy packed &nbsp; / &nbsp; ready to jump')
+  }
   life = p.hp
   damage = Math.max(0, damage - dt * 1.5)
   flash = Math.max(0, flash - dt)
@@ -547,7 +589,7 @@ export function hud(
   $('blood').style.opacity = String(Math.max(damage, (30 - p.hp) / 50))
   html('hit', flash > 0 ? svg('hit') : '')
   if (info <= 0) html('notice', '')
-  pipper(sim, p, camera, zoomed)
+  pipper(sim, p, camera, zoomed && focus.kind !== 'sight')
   if (now - last < 80) return
   last = now
   const here = p.inside ? (sim.access.find((a) => a.id === p.inside)?.door ?? p) : p
@@ -610,11 +652,16 @@ export function hud(
               item.reserve +
               '</span>')
   )
-  const text = sim.prompt(p.id)
+  // The Use key hint, and the touch Use button, appear only when pressing it
+  // would do something; a status line such as 'Grackle inbound' shows alone.
+  const text = sim.prompt(p.id),
+    usable = sim.actionable(p.id)
   html(
     'prompt',
-    text ? '<kbd>' + (input.touch ? 'Use' : input.pad ? 'X' : key('use')) + '</kbd> ' + text : ''
+    text ? (usable ? '<kbd>' + (input.touch ? 'Use' : input.pad ? 'X' : key('use')) + '</kbd> ' : '') + text : ''
   )
+  const use = $('touch').querySelector<HTMLElement>('.use')
+  if (use && use.hidden === usable) use.hidden = !usable
   let markers = ''
   const mark = (o: Pos, label: string, range: number, raise: number) => {
     if (dist(o, p) > range) return

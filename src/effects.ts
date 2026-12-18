@@ -144,7 +144,8 @@ export class Effects extends T.Group {
         // drop. Find the struck face from the camera for the mark's normal.
         const point = new T.Vector3(e.x, e.y, e.z)
         const direction = point.clone().sub(camera.position)
-        const far = direction.length()
+        // Distance as it looks through the current zoom.
+        const far = direction.length() / this.zoom(camera)
         // The nose gun strikes from the air, often a hundred metres out:
         // its puffs keep their size on screen and kick up off the surface.
         // A round seen in flight last frame is the gun's, whatever it struck.
@@ -213,10 +214,16 @@ export class Effects extends T.Group {
       return true
     })
   }
+  // Magnification against the ordinary 70 degree view.
+  private zoom(camera: T.Camera) {
+    const fov = (camera as T.PerspectiveCamera).fov
+    return fov ? Math.tan((35 * Math.PI) / 180) / Math.tan((fov * Math.PI) / 360) : 1
+  }
   // Belts are linked four ball to one tracer. Each tracer rides its round in
   // the simulation, so it ends exactly where the round strikes.
   private trace(sim: Simulation, p: Player, camera: T.Camera) {
     const now = new Set<string>()
+    const zoom = this.zoom(camera)
     const eye = camera.getWorldPosition(new T.Vector3()),
       head = new T.Vector3(),
       back = new T.Vector3()
@@ -242,14 +249,14 @@ export class Effects extends T.Group {
       back.set(b.vx, b.vy, b.vz).normalize()
       const length = Math.max(0.1, Math.min(streakLength, head.distanceTo(t.from)))
       const middle = head.clone().addScaledVector(back, -length / 2)
-      const width = Math.max(0.03, middle.distanceTo(eye) * minWidth)
+      const width = Math.max(0.03, (middle.distanceTo(eye) / zoom) * minWidth)
       for (const [m, w] of [[t.core, width], [t.glow, width * 2.6]] as const) {
         m.position.copy(middle)
         m.lookAt(head)
         m.scale.set(w, w, length)
       }
       t.head.position.copy(head)
-      t.head.scale.setScalar(Math.max(0.35, head.distanceTo(eye) * 0.011))
+      t.head.scale.setScalar(Math.max(0.35, (head.distanceTo(eye) / zoom) * 0.011))
     }
     for (const [id, t] of this.tracers)
       if (!now.has(id)) {

@@ -57,7 +57,7 @@ Pick **Outbreak** to set how many infected fill the city: **Heavy** (about 1,500
 
 The Grackle is a single-seat electric multirotor, fictional but built to the size and performance of current production aircraft in its class. It waits on the upper lawn beside the Long Center, facing the skyline. It has a 102 km/h software limit, about 20 minutes per battery and a 1,500 ft ceiling. Release the sticks and it brakes into a hands-free hover. It can set down on any roof, and you can step out and walk that roof.
 
-Its M249 is hard-mounted under the nose. Aim by flying: turn to swing the nose, push forward to dip it as you would on a gun run. The green ring on the HUD shows where the gun points.
+Its M249 sits on a powered, stabilised mount under the nose. Let go of aim and it locks to the nose, so you aim by flying, as on a gun run. Hold aim and the gun follows your view instead: up to 100° either side of the nose, 15° up and 75° down, at 100° a second. The aircraft holds its heading while you hover and shoot, and turns only when you look past the gun's reach. Aiming also brings up the gun sight at 3×; zoom it to 6× or out to 1.5× as you would a scope. The green ring on the HUD always shows where the gun points.
 
 | Action | Keyboard & mouse | Gamepad | Touch |
 | --- | --- | --- | --- |
@@ -65,9 +65,24 @@ Its M249 is hard-mounted under the nose. Aim by flying: turn to swing the nose, 
 | Fly forward, back, sideways | WASD | Left stick | Left stick |
 | Climb / descend | Space / Shift or Q | A / LB or press left stick | Up / Down |
 | Fire / change belt | Left click / R | RT / Y | Fire / Reload |
+| Aim the gun / zoom the sight | Right click or C / wheel | LT / D-pad | Aim, then slide Fire / Zoom |
 | Board / exit after landing | E | X | Use / Exit |
+| Bail out on the BASE rig (60 m and up) | E | X | Use |
 
 Supply crates sit on a flat roof in most districts and on the Long Center lawn and roof. Hover within about 3 m of one to load 600 rounds, swap in a charged battery and patch the airframe. Each crate restocks three game hours after you take it. The rotors are loud and draw the infected from about 75 m away. Fly low and they walk into the props.
+
+**Getting the Grackle back.** Stand on any charging pad and press Use to call it. It climbs above the tallest roof, flies itself over at 22 m/s and lands on the pad, if its battery covers the trip. If it was shot down, its ballistic parachute lowers it to the surface below. Field-repair it where it lies (40 s of work), or send a recovery crew from any pad, and a rebuilt Grackle waits on the Long Center pad 30 game minutes later.
+
+### BASE jumping
+
+Every survivor carries a BASE rig. Walk to any roof edge at least 12 m above what lies below, face out and press Use to jump. The physics follow a 270 sq ft seven-cell BASE canopy; see [docs/base-jumping.md](docs/base-jumping.md).
+
+1. **Freefall:** you reach 19 m/s after 2 s and 54 m/s at terminal velocity. Press Jump (Space) to pull. A higher roof gives a longer delay and a longer glide.
+2. **Opening:** the canopy flies about 2 s after the pull and 30–60 m lower. About one opening in twenty comes in off heading.
+3. **Canopy flight:** full flight is 10 m/s forward and 4.5 m/s sink, a glide of about 2.2. Hold back to brake both toggles: half brakes are 7 m/s and 2.8 m/s sink. Push sideways to pull one toggle: the canopy banks about 30°, turns at about 33° a second and sinks faster.
+4. **Flare:** hold Jump at about 3 m. Sink drops briefly toward zero and you land softly. Flare too early and the wing stalls; skip the flare and the landing hurts.
+5. **Steering and shooting:** you look, aim and shoot freely while the canopy holds its own course. Glide onto any lower roof, then walk it.
+6. **Afterwards:** pack the canopy where you stand (Use, then 45 s standing still), or take a supply crate, which carries a fresh rig.
 
 ## Play on your phone
 

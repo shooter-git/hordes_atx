@@ -5,8 +5,9 @@ import type { Player } from './sim'
 const base = Math.tan((35 * Math.PI) / 180)
 export const fieldAngle = (scale: number) => (360 / Math.PI) * Math.atan(base / scale)
 const ordinary = base / Math.tan((24 * Math.PI) / 180)
-export type FocusKind = 'wide' | 'round'
-const levels = { wide: [1.5, 2, 3], round: [3, 5, 7] }
+// The Grackle's gun sight is a stabilised day camera on the mount.
+export type FocusKind = 'wide' | 'round' | 'sight'
+const levels = { wide: [1.5, 2, 3], round: [3, 5, 7], sight: [1.5, 3, 6] }
 export type ZoomStep = -1 | 0 | 1 | 'cycle'
 const smooth = (v: number) => v * v * (3 - 2 * v)
 
@@ -40,15 +41,17 @@ export class CameraFocus {
   get concealed() {
     return !!this.kind && this.progress >= 0.36
   }
-  update(p: Player, dt: number, step: ZoomStep = 0) {
-    if (p !== this.owner || p.vehicle || p.hp <= 0) {
+  // gunSight: the pilot is aiming the aircraft's mounted gun.
+  update(p: Player, dt: number, step: ZoomStep = 0, gunSight = false) {
+    const seated = !!p.vehicle && !gunSight
+    if (p !== this.owner || seated || p.hp <= 0) {
       this.reset()
       this.owner = p
     }
-    if (p.vehicle || p.hp <= 0) return
+    if (seated || p.hp <= 0) return
     const name = p.gear[p.slot].name
-    const kind = name === 'Rifle' ? 'wide' : name === 'Scoped rifle' ? 'round' : undefined
-    const active = p.aim && p.reload <= 0
+    const kind = gunSight ? 'sight' : name === 'Rifle' ? 'wide' : name === 'Scoped rifle' ? 'round' : undefined
+    const active = gunSight || (p.aim && p.reload <= 0)
     if (kind !== this.kind) {
       this.reset()
       this.owner = p
