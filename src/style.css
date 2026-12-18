@@ -1184,10 +1184,11 @@ article a {
 }
 @media (max-height: 500px) and (orientation: landscape) {
   #touch button {width:44px;height:44px;font-size:13px}
-  #touch .fire {width:84px;height:84px;right:3% !important;bottom:22% !important}
-  #touch .use {right:calc(3% + 20px) !important;bottom:52% !important}
-  #touch .reload {right:calc(3% + 92px) !important;bottom:45% !important}
-  #touch .aim {right:calc(3% + 92px) !important;bottom:22% !important}
+  /* Fire and Aim sit clear of the ammo panel, about 76 px tall. */
+  #touch .fire {width:84px;height:84px;right:3% !important;bottom:max(22%, 82px) !important}
+  #touch .use {right:calc(3% + 20px) !important;bottom:max(52%, 172px) !important}
+  #touch .reload {right:calc(3% + 92px) !important;bottom:max(45%, 140px) !important}
+  #touch .aim {right:calc(3% + 92px) !important;bottom:max(22%, 82px) !important}
   #touch .cycle {right:calc(3% + 143px) !important;bottom:max(37%, 5vh + 112px) !important}
   #touch .jump {right:calc(3% + 143px) !important;bottom:max(18%, 5vh + 62px) !important}
   #touch .map {right:calc(3% + 52px) !important}
@@ -1371,3 +1372,13 @@ footer {
 }
 #reconnect::backdrop {background:#050909dc;backdrop-filter:blur(5px)}
 #try-again:focus-visible {outline:2px solid #eeeade;outline-offset:3px}
+/* Tablets: the 92 px Fire anchors its neighbours, which keep a clear gap
+   from it in either orientation. */
+@media (min-width: 481px) and (min-height: 501px) {
+  #touch .fire {right:5% !important;bottom:27% !important}
+  #touch .use {right:calc(5% + 20px) !important;bottom:calc(27% + 104px) !important}
+  #touch .reload {right:calc(5% + 104px) !important;bottom:calc(27% + 62px) !important}
+  #touch .aim {right:calc(5% + 104px) !important;bottom:calc(27% - 4px) !important}
+  #touch .cycle {right:calc(5% + 166px) !important;bottom:calc(27% + 30px) !important}
+  #touch .jump {right:calc(5% + 166px) !important;bottom:calc(27% - 32px) !important}
+}
