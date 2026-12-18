@@ -66,10 +66,23 @@ Its M249 sits on a powered, stabilised mount under the nose. Let go of aim and i
 | Climb / descend | Space / Shift or Q | A / LB or press left stick | Up / Down |
 | Fire / change belt | Left click / R | RT / Y | Fire / Reload |
 | Aim the gun / zoom the sight | Right click or C / wheel | LT / D-pad | Aim, then slide Fire / Zoom |
+| Choose what Fire does | 1–5 or X | D-pad right | Arm |
 | Board / exit after landing | E | X | Use / Exit |
 | Bail out on the BASE rig (60 m and up) | E | X | Use |
 
 Supply crates sit on a flat roof in most districts and on the Long Center lawn and roof. Hover within about 3 m of one to load 600 rounds, swap in a charged battery and patch the airframe. Each crate restocks three game hours after you take it. The rotors are loud and draw the infected from about 75 m away. Fly low and they walk into the props.
+
+**Payloads.** Fire works whichever payload is selected; the HUD shows which and how much is left.
+
+1. **M249:** the gun, as above.
+2. **Thermite:** six AN-M14 thermite grenades ride a rack under the seat; each press drops one. Each grenade falls with the aircraft's own motion and burns for about 40 seconds at about 2,200 °C. It kills the infected standing in it, sets them alight and burns through vehicles. Keep clear of it on foot.
+3. **Flamethrower (upgrade):** a drone flamethrower of the kind utility crews use to burn debris off power lines. About 7.6 m of flame and about 100 seconds of fuel. It rides the gun mount, so it points where the gun does. It sets the infected and the ground alight.
+4. **Searchlight (upgrade):** a helicopter-class lamp slaved to the gun mount. Fire switches it on and off. It costs about 4% more battery while it burns.
+5. **Siren (upgrade):** comes in the same pod as the searchlight. Fire switches it on and off. It turns every infected within about 450 m toward the aircraft, waking those asleep.
+
+**Fitting the upgrades.** The flamethrower kit waits at the Seaholm substation, an Austin Energy site. The searchlight and siren pod waits at Austin Police headquarters on East Eighth Street. Both show on the map. Carry one to the Grackle and press Use to fit it: 20 seconds beside the airframe, and getting hurt pauses the work. If the Grackle is rebuilt after a wreck, its kits are lost and new ones wait at the same sites.
+
+**Restocking.** Every supply crate refills the thermite rack and the flamethrower's fuel along with the belts and battery. The searchlight and siren run off the battery.
 
 **Getting the Grackle back.** Stand on any charging pad and press Use to call it. It climbs above the tallest roof, flies itself over at 22 m/s and lands on the pad, if its battery covers the trip. If it was shot down, its ballistic parachute lowers it to the surface below. Field-repair it where it lies (40 s of work), or send a recovery crew from any pad, and a rebuilt Grackle waits on the Long Center pad 30 game minutes later.
 

@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { pickup } from './gear'
 import { Batch, lit } from './mesh'
-import { arms, thrown, type Player, type Shot, type Simulation } from './sim'
+import { thermiteGrenade } from './grackle'
+import { arms, thermite, thrown, type Player, type Shot, type Simulation } from './sim'
 
 // Bodies slow enough to follow by eye, and the arc a held throwable would
 // take. Rounds faster than this cross the screen inside a frame.
@@ -84,6 +85,11 @@ function make(s: Shot): T.Object3D {
     const center = new T.Box3().setFromObject(model).getCenter(new T.Vector3())
     model.position.sub(center)
     group.add(model)
+  } else if (s.name === thermite) {
+    // A thermite grenade off the Grackle's rack, falling along its path.
+    const can = thermiteGrenade()
+    can.rotation.x = Math.PI / 2
+    group.add(can)
   } else if (s.name === 'Flare gun') {
     const b = new Batch()
     b.oval(0xff4a32, 0, 0, 0, 0.05, 0.05, 0.09)

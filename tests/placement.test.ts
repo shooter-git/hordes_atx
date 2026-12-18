@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Box3 } from 'three'
-import { ammoCrate, createSim } from '../src/sim'
+import { ammoCrate, createSim, kitName } from '../src/sim'
 import { dist } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
 import { vehicle } from '../src/fleet'
@@ -13,7 +13,14 @@ const world: World = JSON.parse(readFileSync('public/data/world.json','utf8'))
 test('street equipment and utility props stay clear of traffic, vehicles and entrances', async()=>{
   const sim=await createSim(world,['one'])
   const {sectors,pickups,gas,vehicles,caches}=sim.state
-  const outdoor=pickups.filter(p=>!p.inside&&p.name!==ammoCrate)
+  const kits=Object.values(kitName)
+  const outdoor=pickups.filter(p=>!p.inside&&p.name!==ammoCrate&&!kits.includes(p.name))
+  // The Grackle's two upgrade kits lie at their sites on open ground too.
+  for(const kit of pickups.filter(p=>kits.includes(p.name))){
+    assert.ok(Math.abs(kit.y-sim.ground(kit.x,kit.z))<.001,kit.name)
+    assert.ok(!sim.wet(kit.x,kit.z)&&!sim.blocked(kit.x,kit.z,.6),kit.name)
+    assert.ok(!inLane(world,kit.x,kit.z),kit.name)
+  }
   const trees=clearRoads(world).trees??[]
   const offsets=new Set<string>()
   const n=sectors.length

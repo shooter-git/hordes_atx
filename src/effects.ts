@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { arms, gunAim, mountedGun, weapons, type Player, type Simulation, type Sfx } from './sim'
+import { arms, gunAim, mountedGun, weapons, type Fire, type Player, type Simulation, type Sfx } from './sim'
 import { dist } from './city'
 import type { Downtown } from './downtown'
 function glow() {
@@ -179,6 +179,35 @@ export class Effects extends T.Group {
         if (normal.dot(direction) > 0) normal.negate()
         const stain = this.spawn('soot', (hit?.point ?? point).addScaledVector(normal, 0.013), 0x141313, gun ? 0.55 : 0.25, 0, gun ? 20 : 10)
         stain.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), normal)
+      } else if (e.type === 'ignite') {
+        // Thermite catches with a white flash and a shower of sparks.
+        const at = new T.Vector3(e.x, e.y + 0.3, e.z)
+        if (e.name === 'thermite') {
+          this.burst.position.copy(at)
+          this.burst.intensity = 220
+          this.spawn('flash', at, 0xffffff, 2.4, 0, 0.18)
+          for (let i = 0; i < 14; i++) this.spawn('fire', at, i % 2 ? 0xfff2c8 : 0xffb347, 0.25, 7, 0.5)
+        } else this.spawn('fire', at, 0xff8c35, 0.8, 1.5, 0.4)
+      } else if (e.type === 'flame') {
+        // A rolling stream out of the nozzle along the gun's line.
+        const ride = sim.state.vehicles.find((v) => v.driver === e.id)
+        if (!ride) continue
+        const aim = gunAim(ride),
+          c = Math.cos(aim.pitch)
+        const dir = new T.Vector3(Math.sin(aim.yaw) * c, Math.sin(aim.pitch), -Math.cos(aim.yaw) * c)
+        const from = new T.Vector3(e.x, e.y, e.z)
+        // A thin jet that blooms as it goes: small at the nozzle, broad at the end.
+        for (let i = 0; i < 7; i++) {
+          this.spawn('fire', from.clone().addScaledVector(dir, 0.5 + i * 0.25), colors[i % 4], 0.12 + i * 0.05, 0, 0.62 + Math.random() * 0.15)
+          const vel = this.parts[this.parts.length - 1].vel
+          vel.copy(dir).multiplyScalar(10 + Math.random() * 2)
+          vel.x += (Math.random() - 0.5) * 1.6
+          vel.y += (Math.random() - 0.3) * 1.6
+          vel.z += (Math.random() - 0.5) * 1.6
+        }
+        if (Math.random() < 0.5) this.spawn('smoke', from.clone().addScaledVector(dir, 6), 0x2a2522, 1.6, 1.2, 2.2)
+        this.burst.position.copy(from)
+        this.burst.intensity = Math.max(this.burst.intensity, 40)
       } else if (e.type === 'break') {
         // Splinters, panels and glass in the fixture's own finish.
         const tone = { bench: 0xa56c42, bin: 0x3e5653, rack: 0x9eadaf, stop: 0x1f526b, shelter: 0x929fa7 }[e.name] ?? 0x8a8a84
@@ -188,6 +217,7 @@ export class Effects extends T.Group {
       }
     }
     this.trace(sim, p, camera)
+    this.blaze(sim, p, camera)
     this.parts = this.parts.filter((a) => {
       a.age += dt
       if (a.age >= a.life) {
@@ -213,6 +243,64 @@ export class Effects extends T.Group {
       if (!Array.isArray(o.material)) o.material.opacity = (1 - f) * (a.kind === 'smoke' ? 0.5 : 1)
       return true
     })
+  }
+  private glows = new Map<string, T.Mesh>()
+  private tick = 0
+  // Burning ground and burning bodies, nearest first and capped for phones.
+  private blaze(sim: Simulation, p: Player, camera: T.Camera) {
+    const eye = camera.position,
+      fires = (sim.state.fires ?? []).filter((f) => !p.inside && Math.hypot(f.x - eye.x, f.z - eye.z) < 260)
+    fires.sort((a, b) => Math.hypot(a.x - eye.x, a.z - eye.z) - Math.hypot(b.x - eye.x, b.z - eye.z))
+    const shown = new Set<string>()
+    this.tick++
+    for (const f of fires.slice(0, 10) as Fire[]) {
+      shown.add(f.id)
+      const hot = f.kind === 'thermite'
+      // Molten metal glows on the ground under a thermite fire.
+      let glow = this.glows.get(f.id)
+      if (!glow) {
+        glow = new T.Mesh(
+          new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
+          new T.MeshBasicMaterial({ color: hot ? 0xffd08a : 0xff7a2e, transparent: true, blending: T.AdditiveBlending, depthWrite: false })
+        )
+        this.glows.set(f.id, glow)
+        this.add(glow)
+      }
+      glow.position.set(f.x, f.y + 0.04, f.z)
+      glow.scale.setScalar(f.r * (hot ? 0.55 : 0.8))
+      const fade = Math.min(1, f.left / 3)
+      ;(glow.material as T.MeshBasicMaterial).opacity = (0.55 + Math.random() * 0.2) * fade
+      const spot = () => {
+        const a = Math.random() * Math.PI * 2,
+          d = Math.sqrt(Math.random()) * f.r * 0.6
+        return new T.Vector3(f.x + Math.cos(a) * d, f.y + 0.15, f.z + Math.sin(a) * d)
+      }
+      const flames = hot ? 2 : 1
+      for (let i = 0; i < flames; i++) {
+        this.spawn('fire', spot(), hot ? (i ? 0xfff4d6 : 0xffb347) : colors[i % 4], hot ? 0.55 : 0.7, 0, 0.5 + Math.random() * 0.3)
+        this.parts[this.parts.length - 1].vel.set((Math.random() - 0.5) * 0.6, hot ? 2.2 : 1.5, (Math.random() - 0.5) * 0.6)
+      }
+      if (this.tick % (hot ? 5 : 8) === 0) {
+        this.spawn('smoke', spot().setY(f.y + 1.2), hot ? 0xd6d2cc : 0x2b2622, hot ? 1.8 : 1.4, 0.6, 3.5)
+        this.parts[this.parts.length - 1].vel.y += 1.6
+      }
+    }
+    for (const [id, glow] of this.glows)
+      if (!shown.has(id)) {
+        this.remove(glow)
+        glow.geometry.dispose()
+        ;(glow.material as T.Material).dispose()
+        this.glows.delete(id)
+      }
+    // Burning infected carry their flames with them.
+    if (this.tick % 3) return
+    let n = 0
+    for (const m of sim.active ?? sim.state.zombies) {
+      if (!m.burn || m.hp <= 0 || m.inside !== p.inside || Math.hypot(m.x - eye.x, m.z - eye.z) > 120) continue
+      this.spawn('fire', new T.Vector3(m.x, m.y + 0.5 + Math.random() * 1.1, m.z), colors[n % 4], 0.45, 0, 0.45)
+      this.parts[this.parts.length - 1].vel.set(0, 1.6, 0)
+      if (++n >= 30) break
+    }
   }
   // Magnification against the ordinary 70 degree view.
   private zoom(camera: T.Camera) {
