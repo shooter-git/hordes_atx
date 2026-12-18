@@ -785,15 +785,8 @@ export class Simulation extends City{
    }}
   }
   const room=this.rooms.get(p.inside||p.roof)
-  if(room){
-   if(p.roof){
-    if(Math.hypot(p.x-room.roofX,p.z-room.roofZ)<3.5)return {label:'Return to lobby',run:()=>{
-     Object.assign(p,at(room),{z:room.z-room.d/2+1.3,y:lobbyY(room,room.z-room.d/2+1.3),inside:room.id,roof:'',yaw:Math.PI,vy:0})
-     this.fx('enter',p,'Lobby')
-    }}
-    const edge=jump()
-    if(edge)return edge
-   }else if(Math.abs(p.x-room.x)<3){
+  if(room&&p.inside){
+   if(Math.abs(p.x-room.x)<3){
     if(p.z>room.z+room.d/2-3)return {label:'Exit to street',run:()=>{
      Object.assign(p,room.door,{inside:'',vy:0})
      if(room.id===civicBlock)p.yaw=Math.PI/2+.306
@@ -808,8 +801,9 @@ export class Simulation extends City{
   }
   // Service an aircraft on foot: install a carried pack, repair on a pad,
   // or field-repair a downed airframe. A second press boards instead.
+  // An aircraft on a roof is served and boarded there too.
   const craft=s.vehicles.find(a=>a.air&&!a.driver&&sameLevel(p,a)&&dist(p,a)<service.reach+.8)
-  if(craft?.air&&!p.roof){
+  if(craft?.air){
    const air=craft.air
    if(p.carry===batteryPack&&air.battery<.99)return {label:'Install battery pack',run:()=>{
     air.battery=1;air.reserve+=config.grackle.refill;delete p.carry
@@ -842,6 +836,14 @@ export class Simulation extends City{
    Object.assign(p,at(car),{yaw:car.yaw,pitch:0})
    this.fx('enter',p,car.name)
   }}
+  // A stair roof: the way back down, then any edge to jump from.
+  if(room&&p.roof){
+   if(Math.hypot(p.x-room.roofX,p.z-room.roofZ)<3.5)return {label:'Return to lobby',run:()=>{
+    Object.assign(p,at(room),{z:room.z-room.d/2+1.3,y:lobbyY(room,room.z-room.d/2+1.3),inside:room.id,roof:'',yaw:Math.PI,vy:0})
+    this.fx('enter',p,'Lobby')
+   }}
+   return jump()
+  }
   const entry=this.access.find(a=>sameLevel(p,a.door)&&dist(p,a.door)<3.6)
   if(entry)return {label:'Enter '+entry.name,run:()=>{
    Object.assign(p,at(entry),{z:entry.z+entry.d/2-1.3,yaw:0,pitch:0,inside:entry.id,vy:0})

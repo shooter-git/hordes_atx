@@ -335,22 +335,22 @@ test('holding aim slaves the gun mount to the sight; the airframe holds heading 
   assert.ok(Math.abs(jet.yaw - (heading + 2.6)) < 0.02)
 })
 
-test('the gun sight opens at 3 times and steps to 6 and 1.5 while the pilot aims', () => {
+test('the gun sight opens at 1.5 times and steps to 3 and 6 while the pilot aims', () => {
   const focus = new CameraFocus()
   const pilot = { id: 'p', vehicle: 'g', hp: 100, aim: true, reload: 0, slot: 0, gear: [{ name: 'Pistol', ammo: 1, reserve: 0 }] } as unknown as Player
   const settle = (step: 0 | 1 | -1 | 'cycle' = 0) => {
     focus.update(pilot, 1 / 60, step, true)
     for (let i = 0; i < 30; i++) focus.update(pilot, 1 / 60, 0, true)
   }
-  // Like the scopes, the sight opens at its middle power.
+  // It opens wide, so freeing the gun keeps the surroundings in view.
   settle()
   assert.equal(focus.kind, 'sight')
   assert.ok(focus.adjustable)
-  assert.ok(Math.abs(focus.scale - 3) < 1e-9)
-  settle(1)
-  assert.ok(Math.abs(focus.scale - 6) < 1e-9)
-  settle('cycle')
   assert.ok(Math.abs(focus.scale - 1.5) < 1e-9)
+  settle(1)
+  assert.ok(Math.abs(focus.scale - 3) < 1e-9)
+  settle('cycle')
+  assert.ok(Math.abs(focus.scale - 6) < 1e-9)
   // Letting go of aim drops the sight.
   focus.update(pilot, 1 / 60, 0, false)
   assert.equal(focus.kind, undefined)
@@ -430,4 +430,22 @@ test('a pilot can bail out on the BASE rig above 60 m and the aircraft lets itse
   assert.ok(jet.air!.landed)
   const under = sim.support(jet.x, jet.z, jet.y + 0.3)
   assert.ok(Math.abs(jet.y - under.y) < 0.05)
+})
+
+test('a pilot who walked up the stairs boards an aircraft parked on that roof', async () => {
+  const sim = await createSim(world, ['p'])
+  const s = sim.state,
+    p = s.players.p,
+    jet = s.vehicles.find((v) => v.name === 'Grackle')!
+  s.infiltration = false
+  s.zombies = []
+  const room = sim.access.find((r) => r.name === 'Lobby' && sim.onRoof(r.roofX + 4, r.roofZ, r.id) && sim.onRoof(r.roofX + 6, r.roofZ, r.id))!
+  Object.assign(p, { x: room.roofX, y: room.roofY, z: room.roofZ, inside: '', roof: room.id })
+  assert.equal(sim.prompt('p'), 'Return to lobby')
+  // The aircraft sits beside the stair head; boarding comes first.
+  Object.assign(jet, { x: room.roofX + 4.2, y: room.roofY, z: room.roofZ })
+  Object.assign(p, { x: room.roofX + 2.4 })
+  assert.equal(sim.prompt('p'), 'Fly Grackle')
+  sim.step({ p: { use: true } })
+  assert.equal(p.vehicle, jet.id)
 })

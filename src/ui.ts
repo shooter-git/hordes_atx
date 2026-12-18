@@ -473,7 +473,9 @@ export function hud(
   $('bearing').hidden = $('heading').hidden = zoomed
   const flying = s.vehicles.find((v) => v.id === p.vehicle)?.air
   $('cross').hidden = !!p.vehicle || zoomed
-  $('markers').hidden = $('prompt').hidden = $('notice').hidden = zoomed
+  // The gun sight is a camera picture, not a scope: keep the notices.
+  $('markers').hidden = $('prompt').hidden = zoomed
+  $('notice').hidden = zoomed && focus.kind !== 'sight'
   if (input.touch) {
     const panel = $('touch')
     const ride = s.vehicles.find((v) => v.id === p.vehicle)
@@ -485,6 +487,8 @@ export function hud(
       panel.querySelector('.jump')!.textContent = ride?.air ? 'Up' : ride ? 'Brake' : jumping === 'pull' ? 'Pull' : jumping === 'flare' ? 'Flare' : 'Jump'
       panel.querySelector('.use')!.textContent = ride ? 'Exit' : 'Use'
       panel.querySelector('.cycle')!.textContent = ride?.air ? 'Down' : 'Swap'
+      // In the aircraft, Aim frees the nose gun from the airframe.
+      panel.querySelector('.aim')!.textContent = ride?.air ? 'Gun' : 'Aim'
     }
     const button = panel.querySelector('.aim')
     if (button?.getAttribute('aria-pressed') !== String(p.aim))
