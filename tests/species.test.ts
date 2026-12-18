@@ -251,3 +251,28 @@ test('crawlers are about 6% of an ordinary horde', async () => {
   for (let i = 0; i < 4000; i++) if (sim.spawn({ x: i, y: 4, z: 0 }).kind === 'crawler') crawlers++
   assert.ok(crawlers > 4000 * 0.045 && crawlers < 4000 * 0.075, String(crawlers))
 })
+
+test('a Gorger roars as it strikes and is heard tearing at its meals', async () => {
+  const { sim, s, p } = await setup()
+  const g = sim.spawn({ x: 0, y: 4, z: 0 }, '', 'gorger')
+  // A body to feed on, with the player far away.
+  Object.assign(p, { x: 0, z: 200 })
+  const corpse = sim.spawn({ x: 3, y: 4, z: 0 })
+  corpse.hp = 0
+  corpse.dead = 0.01
+  let eats = 0
+  for (let i = 0; i < 60 * 20; i++) {
+    p.hp = 100
+    eats += sim.step({ one: {} }).filter((e) => e.type === 'growl' && e.name === 'gorger-eat').length
+  }
+  assert.ok(eats > 0, 'heard feeding')
+  // Then the player comes within reach: it roars as it strikes.
+  Object.assign(p, { x: g.x, z: g.z + 1.2 })
+  g.alert = 20
+  let roars = 0
+  for (let i = 0; i < 60 * 3; i++) {
+    p.hp = 100
+    roars += sim.step({ one: {} }).filter((e) => e.type === 'growl' && e.name === 'gorger-roar').length
+  }
+  assert.ok(roars > 0 && s.players.one.hp > 0, 'roared')
+})

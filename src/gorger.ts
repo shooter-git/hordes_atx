@@ -90,7 +90,8 @@ export class GorgerBody {
   }
   /** size: the model's scale, for matching the walk to the ground covered. */
   update(state: GorgerState, size: number, dt: number) {
-    const want: Clip = state.dead ? 'die' : state.swing > 0 ? 'attack' : state.eating ? 'eat' : state.speed > 0.15 ? 'walk' : 'idle'
+    // Each tear at a meal counts as a swing in the simulation: feeding wins.
+    const want: Clip = state.dead ? 'die' : state.eating ? 'eat' : state.swing > 0 ? 'attack' : state.speed > 0.15 ? 'walk' : 'idle'
     const action = this.actions.get(want)
     if (!action) return
     if (want !== this.playing) {

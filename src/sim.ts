@@ -2341,8 +2341,8 @@ export class Simulation extends City{
   body.flesh=(body.flesh??1)-bite
   // A Gorger grows with what it eats.
   if(m.kind==='gorger'&&(m.mass??0)<species.gorger.maxMass){m.mass=(m.mass??0)+bite;m.hp+=species.gorger.perBody*bite}
-  // Tearing at the body now and then.
-  if(!m.attack&&this.random()<elapsed*.7)m.attack=1.26
+  // Tearing at the body now and then; a Gorger's is heard down the street.
+  if(!m.attack&&this.random()<elapsed*.7){m.attack=1.26;if(m.kind==='gorger')this.fx('growl',m,'gorger-eat')}
   return true
  }
  // Chasing a player on a low roof: head for the pile under them, or start one
@@ -2492,6 +2492,7 @@ export class Simulation extends City{
     m.yaw=Math.atan2(target.x-m.x,m.z-target.z)
     if(!m.attack&&!m.hit){
      m.attack=m.kind==='runner'?.86:1.26
+     if(m.kind==='gorger')this.fx('growl',m,'gorger-roar')
      const v=s.vehicles.find(a=>a.id===target.vehicle)
      const mass=m.mass??0
      if(v)this.wreck(v,target,m.kind==='gorger'?30+2*mass:m.kind==='heavy'?14:4)
@@ -2503,7 +2504,8 @@ export class Simulation extends City{
     }
     return
    }
-   if((s.tick+i*31)%411===0)this.fx('growl',m,m.kind)
+   // A Gorger on the hunt roars rather than growls.
+   if((s.tick+i*31)%411===0)this.fx('growl',m,m.kind==='gorger'?'gorger-roar':m.kind)
    if(m.kind==='howler'&&!m.shout&&distance<species.howler.sight&&this.visible({...at(m),y:m.y+1.5},{...at(target),y:target.y+1.5})){this.howl(m,target);return}
    if(m.kind==='spire'&&(this.scaleTo(m,target)||m.roof&&target.roof&&(s.tick+i)%10===0&&this.bound(m,target)))return
    // Under a player on a low roof, join or start a climbing pile at the wall.

@@ -1013,5 +1013,122 @@
     "duration": 0.65
    }
   ]
+ },
+ "gorger-roar": {
+  "peak": -1,
+  "fade": 0.25,
+  "variants": [
+   {
+    "file": "x/bsb-2106.ogg",
+    "start": 11.3,
+    "duration": 2.4
+   },
+   {
+    "file": "x/bsb-2106.ogg",
+    "start": 7.2,
+    "duration": 1.8
+   },
+   {
+    "file": "x/bsb-2107.ogg",
+    "start": 0.0,
+    "duration": 1.0
+   },
+   {
+    "file": "x/bsb-2107.ogg",
+    "start": 8.7,
+    "duration": 1.2
+   },
+   {
+    "file": "x/bsb-2108.ogg",
+    "start": 4.0,
+    "duration": 1.2
+   }
+  ]
+ },
+ "gorger-bellow": {
+  "peak": -1,
+  "fade": 0.3,
+  "variants": [
+   {
+    "file": "x/bsb-2382.ogg",
+    "start": 1.0,
+    "duration": 1.6
+   },
+   {
+    "file": "x/bsb-2384.ogg",
+    "start": 0.8,
+    "duration": 2.0
+   },
+   {
+    "file": "x/bsb-2386.ogg",
+    "start": 0.5,
+    "duration": 1.9
+   }
+  ]
+ },
+ "gorger-eat": {
+  "peak": -1,
+  "fade": 0.08,
+  "variants": [
+   {
+    "file": "x/bsb-2588.ogg",
+    "start": 0.5,
+    "duration": 1.0
+   },
+   {
+    "file": "x/bsb-2597.ogg",
+    "start": 2.2,
+    "duration": 0.8
+   },
+   {
+    "file": "x/bsb-2587.ogg",
+    "start": 0.0,
+    "duration": 0.6
+   },
+   {
+    "file": "x/bsb-2597.ogg",
+    "start": 0.4,
+    "duration": 0.8
+   }
+  ],
+  "drive": 14
+ },
+ "gorger-crunch": {
+  "peak": -1,
+  "fade": 0.06,
+  "variants": [
+   {
+    "file": "x/bsb-2593.ogg",
+    "start": 0.0,
+    "duration": 1.0
+   },
+   {
+    "file": "x/bsb-2594.ogg",
+    "start": 0.0,
+    "duration": 0.5
+   },
+   {
+    "file": "x/bsb-2595.ogg",
+    "start": 0.0,
+    "duration": 1.0
+   },
+   {
+    "file": "x/bsb-2596.ogg",
+    "start": 0.2,
+    "duration": 1.0
+   }
+  ],
+  "drive": 10
+ },
+ "gorger-death": {
+  "peak": -1,
+  "fade": 0.6,
+  "variants": [
+   {
+    "file": "x/bsb-0546.ogg",
+    "start": 8.4,
+    "duration": 2.6
+   }
+  ]
  }
 }

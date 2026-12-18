@@ -58,6 +58,8 @@ export class Sound {
  private voices=0
  private serial=0
  private nextBeat=0
+ // When each Gorger may roar again.
+ private roared=new Map<string,number>()
  private nextGrowl=0
  private nextAmbient=0
  private melee={name:'',t:-9}
@@ -365,6 +367,21 @@ export class Sound {
     }
     break
    case 'growl':{
+    // A Gorger's roar and its feeding are heard over the crowd's growling.
+    if(e.name==='gorger-roar'){
+     // A slowed cow's bellow under a slowed zombie growl: deep and huge.
+     // Each runs about three seconds; one at a time from each Gorger.
+     if(t<(this.roared.get(e.id)??0))break
+     this.roared.set(e.id,t+3.5)
+     played=this.play('gorger-roar',b,t,.95,.72+hash(e.id)%6/100,true)
+     this.play('gorger-bellow',b,t+.04,.85,.5,true)
+     break
+    }
+    if(e.name==='gorger-eat'){
+     played=this.play('gorger-eat',b,t,.8,.8,true)
+     if(Math.random()<.5)this.play('gorger-crunch',b,t+.12+Math.random()*.25,.7,.75)
+     break
+    }
     // Every zombie growls on a timer wherever it is. Only those close enough
     // to matter are heard, and walls shorten that range further.
     if(t<this.nextGrowl||(occluded&&d>growlRange*.45))break
@@ -376,6 +393,13 @@ export class Sound {
     break
    }
    case 'death':{
+    if(e.name==='gorger'){
+     // A long bellow dying away, then the weight of it hitting the street.
+     played=this.play('gorger-death',b,t,1,.5,true)
+     this.play('body-fall',b,t+1.1,1,.4,true)
+     this.play('body-fall',b,t+1.45,.7,.5)
+     break
+    }
     const rate=e.name==='heavy'?.8:1
     played=this.play('zombie-death',b,t,.55,rate,d<25)
     this.play('body-fall',b,t+.55,.45,rate)
@@ -384,6 +408,8 @@ export class Sound {
    case 'hurt':
     // The player is the target; the attacker is beside them.
     if(e.id===p.id)played=this.play('player-hurt',this.effects,c.currentTime,.5,1,true)
+    // A Gorger's blow lands with a snap of bone.
+    if(e.name==='gorger'){this.play('gorger-crunch',b,t,.9,.7,true);this.play('body-fall',b,t,.7,.6,true);break}
     this.play('zombie-attack',b,t,.45,e.name==='heavy'?.82:1,true)
     break
    case 'hit':{
