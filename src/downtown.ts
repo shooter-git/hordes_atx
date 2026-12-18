@@ -612,6 +612,14 @@ export class Downtown extends T.Group {
       if(!latticeClearance(p[0],p[1],4))c.trees.push(p)
       c.planted.push(p)
     }
+    // The simulation collides with exactly the trunks and posts drawn here.
+    const posts: { x: number; z: number; r: number }[] = []
+    for (const c of this.cells.values()) {
+      for (const t of c.trees) posts.push({ x: t[0], z: t[1], r: t.length > 2 ? Math.min(0.35, Math.max(0.14, (t[2] as number) * 0.035)) : 0.25 })
+      for (const f of c.fixtures) if (f.kind === 'lamp') posts.push({ x: f.row[0], z: f.row[1], r: 0.15 })
+      for (const [x, z] of c.signs) posts.push({ x, z, r: 0.08 })
+    }
+    sim.plant(posts)
     const water = new Batch()
     for (const c of this.cells.values()) {
       for (const r of c.roads) c.extent.add(r.p, r.w / 2 + 2)

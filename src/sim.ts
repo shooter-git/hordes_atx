@@ -1090,7 +1090,9 @@ export class Simulation extends City{
   const a=offset(v,v.yaw,v.speed*dt),speed=Math.abs(v.speed)
   const obstacle=this.state.vehicles.find(o=>o.id!==v.id&&sameLevel(o,v)&&dist(o,a)<k.r+vehicles[o.name].r &&dist(o,a)<dist(o,v))
   const leavesDeck=!k.water&&(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||byRiver(v.x,v.z)||underLamar(v.x,v.z))&&Math.abs(this.ground(a.x,a.z,v.y)-v.y)>.43
-  if(obstacle||leavesDeck||this.river&&riverBarrier(a.x,a.z,v.y,k.r)||this.first&&firstBarrier(a.x,a.z,v.y,k.r)||this.blocked(a.x,a.z,k.r)||(k.water?!this.water(a.x,a.z)||this.dock(a.x,a.z,k.r):this.wet(a.x,a.z))||this.sweep(v,a.x-v.x,a.z-v.z,k.r)){
+  // Trees, lamp and sign posts never give; a fixture still standing holds too.
+  const post=!k.water&&this.rams(v,a,speed)
+  if(post||obstacle||leavesDeck||this.river&&riverBarrier(a.x,a.z,v.y,k.r)||this.first&&firstBarrier(a.x,a.z,v.y,k.r)||this.blocked(a.x,a.z,k.r)||(k.water?!this.water(a.x,a.z)||this.dock(a.x,a.z,k.r):this.wet(a.x,a.z))||this.sweep(v,a.x-v.x,a.z-v.z,k.r)){
    v.speed*=-.29
    if(speed>3){
     this.fx('crash',v,v.name)
@@ -1649,10 +1651,30 @@ export class Simulation extends City{
     if(water&&(this.river&&riverDeck(a.x,a.z,oldFloor)!==undefined||pflugerDeck(a.x,a.z,oldFloor)!==undefined||this.first&&firstDeck(a.x,a.z,oldFloor)!==undefined))return false
     if(!water&&Math.abs(this.ground(x,z,oldFloor)-oldFloor)>(this.river&&riverDeck(x,z,oldFloor)!==undefined?.36:.22))return false
    }
-   return !latticeRail(x,z,oldFloor??a.y,.32)&&!(this.river&&riverBarrier(x,z,oldFloor??a.y,.32))&&!(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!this.blocked(x,z)&&this.crowding(a,x,z,close())<=this.crowding(a,a.x,a.z,close())
+   return !latticeRail(x,z,oldFloor??a.y,.32)&&!(this.river&&riverBarrier(x,z,oldFloor??a.y,.32))&&!(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!this.blocked(x,z)&&this.crowding(a,x,z,close())<=this.crowding(a,a.x,a.z,close())&&
+    // Tree trunks, posts and unbroken street fixtures stand in the way.
+    // A walker already caught in one may still step out of it.
+    (a.inside||this.snag(x,z,walker,a.y)<=Math.max(0,this.snag(a.x,a.z,walker,a.y)-1e-6))
   }
+  const x0=a.x,z0=a.z
   if(dx&&valid(a.x+dx,a.z))a.x+=dx
   if(dz&&valid(a.x,a.z+dz))a.z+=dz
+  // Held up against a trunk or post: slide round its side the way the
+  // step was heading, as a person would.
+  const step=Math.hypot(dx,dz)
+  if(step&&Math.hypot(a.x-x0,a.z-z0)<step*.5&&!a.inside){
+   let near:{x:number,z:number,r:number}|undefined,gap=Infinity
+   for(const o of this.postsNear(a.x,a.z,1.5)){const d=Math.hypot(a.x-o.x,a.z-o.z)-o.r;if(d<gap){gap=d;near=o}}
+   if(near&&gap<walker+.25){
+    const nx=(a.x-near.x)/(gap+near.r),nz=(a.z-near.z)/(gap+near.r)
+    let tx=-nz,tz=nx
+    if(tx*dx+tz*dz<0){tx=-tx;tz=-tz}
+    // A head-on step has no side to prefer; keep to the right.
+    if(Math.abs(tx*dx+tz*dz)<1e-9*step){tx=nz;tz=-nx}
+    const sx=tx*step,sz=tz*step
+    if(valid(a.x+sx,a.z+sz)){a.x+=sx;a.z+=sz}
+   }
+  }
   if(ramp||span){
    if(span&&this.swimming(a))return swimY
    const floor=span?this.ground(a.x,a.z,oldFloor):garageWalk(a.x,a.z)??room!.roofY
@@ -1750,6 +1772,61 @@ export class Simulation extends City{
    path.push(a=b)
   }
   return path
+ }
+ // ---- Solid street objects ----
+ // Tree trunks and lamp and sign posts, as the renderer draws them, in an
+ // 8 m grid. r is the trunk or post radius.
+ private posts=new Map<number,{x:number,y:number,z:number,r:number}[]>()
+ plant(list:{x:number,z:number,r:number}[]){
+  this.posts.clear()
+  for(const p of list){
+   // Rooted on the ground: a deck or roof above passes over.
+   const o={...p,y:this.ground(p.x,p.z)}
+   const k=Math.floor(o.x/8+4096)*8192+Math.floor(o.z/8+4096)
+   const cell=this.posts.get(k)
+   if(cell)cell.push(o);else this.posts.set(k,[o])
+  }
+ }
+ private postsNear(x:number,z:number,reach:number){
+  const out:{x:number,y:number,z:number,r:number}[]=[]
+  for(let i=Math.floor((x-reach)/8+4096);i<=Math.floor((x+reach)/8+4096);i++)
+   for(let j=Math.floor((z-reach)/8+4096);j<=Math.floor((z+reach)/8+4096);j++)
+    for(const o of this.posts.get(i*8192+j)??[])out.push(o)
+  return out
+ }
+ // How far a walker of radius r at x,z would sink into a post or a standing
+ // fixture at its level; zero when clear.
+ snag(x:number,z:number,r:number,y:number){
+  let worst=0
+  for(const o of this.postsNear(x,z,r+1)){
+   if(Math.abs(o.y-y)>2.5)continue
+   const d=Math.hypot(x-o.x,z-o.z)
+   worst=Math.max(worst,r+o.r-d)
+  }
+  if(this.props.length)for(let i=Math.floor((x-r-3)/10);i<=Math.floor((x+r+3)/10);i++)
+   for(let j=Math.floor((z-r-3)/10);j<=Math.floor((z+r+3)/10);j++)
+    for(const b of this.propGrid.get((i+2048)*4096+j+2048)??[]){
+     if(this.brokenSet.has(b.id)||Math.abs(b.y-y)>2)continue
+     const dx=x-b.x,dz=z-b.z,u=Math.abs(dx*b.ux+dz*b.uz)-b.hu,v=Math.abs(dx*b.vx+dz*b.vz)-b.hv
+     // Outside the box: r less the distance to it. Inside: r plus the depth.
+     worst=Math.max(worst,r-Math.hypot(Math.max(0,u),Math.max(0,v))+(u<0&&v<0?Math.min(-u,-v):0))
+    }
+  return worst
+ }
+ // A vehicle moving to a meets a post or a standing fixture: posts stop it;
+ // a fixture is battered at speed and holds only if it survives.
+ private rams(v:Vehicle,a:Pos,speed:number){
+  const k=vehicles[v.name],moved={...v,x:a.x,z:a.z}
+  for(const o of this.postsNear(a.x,a.z,k.r+1))
+   if(Math.abs(o.y-v.y)<2.5&&hullGap(moved,o.x,o.z)<o.r&&hullGap(moved,o.x,o.z)<hullGap(v,o.x,o.z))return true
+  for(const b of this.propsNear(a.x,a.z,k.r)){
+   if(!sameLevel(b,v))continue
+   const touching=(w:Vehicle)=>[0,1,-1,.5,-.5].some(t=>hullGap(w,b.x+b.ux*b.hu*t,b.z+b.uz*b.hu*t)<b.hv)
+   if(!touching(moved)||touching(v))continue
+   if(speed>1.5)this.wearProp(b,speed*45)
+   if(!this.brokenSet.has(b.id))return true
+  }
+  return false
  }
  private placeProps(list:Breakable[]){
   this.props=list
