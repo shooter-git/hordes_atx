@@ -610,7 +610,10 @@ export class GameView {
       this.lastX = p.x
       this.lastZ = p.z
     }
-    const bob = Math.sin(this.elapsed * 11) * Math.min(0.032, 0.006 * p.speed)
+    // No footfalls in the air: a jumper's speed is the wind's.
+    const rig = p.rig?.phase
+    const aloft = rig === 'freefall' || rig === 'deploy' || rig === 'canopy'
+    const bob = aloft ? 0 : Math.sin(this.elapsed * 11) * Math.min(0.032, 0.006 * p.speed)
     // Long cab-forward bodies seat the driver high, right behind the screen.
     const ride = p.vehicle ? sim.state.vehicles.find((v) => v.id === p.vehicle) : undefined
     const [ahead, eye] = (ride && seats[ride.name]) ?? [0, p.vehicle ? 1.46 : 1.62]

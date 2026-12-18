@@ -387,7 +387,9 @@ export class Hands extends T.Group{
    this.last=p.yaw
   }
   const delta=Math.min(.06,dt)
-  this.phase+=Math.abs(p.speed)*delta*2.06
+  // In the air there is no stride: a jumper's speed is the wind's, not legs'.
+  const rig=p.rig?.phase,flying=rig==='freefall'||rig==='deploy'||rig==='canopy'
+  if(!flying)this.phase+=Math.abs(p.speed)*delta*2.06
   this.time+=delta
   const impulse=Math.min(1,delta*15)
   this.yawLag+=(T.MathUtils.clamp(this.last-p.yaw,-.05,.05)-this.yawLag)*impulse
@@ -420,9 +422,18 @@ export class Hands extends T.Group{
    }
   }
   const a=this.aim,s=.5-.5*Math.cos(this.draw*Math.PI)
-  const walking=Math.min(1,Math.abs(p.speed)/5)*(1-a*.9)
-  const rx=walking*Math.sin(this.phase)*.017+Math.sin(this.time*1.3)*.002
-  const ry=walking*Math.cos(this.phase*2)*.011+Math.cos(this.time*1.9)*.003
+  const walking=flying?0:Math.min(1,Math.abs(p.speed)/5)*(1-a*.9)
+  let rx=walking*Math.sin(this.phase)*.017+Math.sin(this.time*1.3)*.002
+  let ry=walking*Math.cos(this.phase*2)*.011+Math.cos(this.time*1.9)*.003
+  if(rig==='canopy'){
+   // Hanging in the harness: a slow pendulum, leaning into the turns.
+   rx+=Math.sin(this.time*.9)*.006
+   ry+=Math.sin(this.time*.6)*.008+(p.rig!.bank??0)*.05
+  }else if(flying){
+   // Freefall: a light, quick buffet from the wind.
+   rx+=Math.sin(this.time*17)*.0025+Math.sin(this.time*29)*.0015
+   ry+=Math.cos(this.time*23)*.002
+  }
   const progress=w.reload?1-p.reload/w.reload:0
   let reload=Math.sin(progress*Math.PI)
   if(w.feed){
