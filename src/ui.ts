@@ -381,8 +381,8 @@ export function map(sim: Simulation, p: Player) {
     // up slack that must be dragged back first.
     center = { x: x + width / 2, y: 0, z: z + height / 2 }
     atlas.setAttribute('viewBox', [x, z, width, height].join(' '))
-    $('mapNear').setAttribute('aria-disabled', String(zoom === 4))
-    $('mapFar').setAttribute('aria-disabled', String(zoom === 1))
+    $('mapNear').setAttribute('aria-disabled', String(zoom >= 3.999))
+    $('mapFar').setAttribute('aria-disabled', String(zoom <= 1.001))
   }
   $('mapNear').onclick = () => {
     zoom = Math.min(zoom * 2, 4)
@@ -393,17 +393,52 @@ export function map(sim: Simulation, p: Player) {
     scale()
   }
   scale()
-  // Drag to move around the map. A press that doesn't move still sets a
-  // waypoint or picks a district.
+  // Drag to move around the map, pinch or wheel to zoom it. A press that
+  // doesn't move still sets a waypoint or picks a district.
+  const pointers = new Map<number, { x: number; y: number }>()
   let drag: { id: number; x: number; y: number; from: Pos; moved: boolean } | undefined
+  let pinch: { d: number; zoom: number; at: DOMPoint } | undefined
   let dragged = false
   atlas.style.touchAction = 'none'
+  const onMap = (x: number, y: number) => new DOMPoint(x, y).matrixTransform(atlas.getScreenCTM()!.inverse())
+  // Zoom to z, keeping the map point `at` under the screen point (x, y).
+  const zoomTo = (z: number, at: DOMPoint, x: number, y: number) => {
+    zoom = Math.min(4, Math.max(1, z))
+    scale()
+    const now = onMap(x, y)
+    center = { x: center.x + at.x - now.x, y: 0, z: center.z + at.y - now.y }
+    scale()
+  }
+  const both = () => {
+    const [a, b] = [...pointers.values()]
+    return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+  }
+  const begin = (id: number, x: number, y: number) => (drag = { id, x, y, from: center, moved: false })
   atlas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: center, moved: false }
-    dragged = false
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pointers.size === 1) {
+      begin(e.pointerId, e.clientX, e.clientY)
+      dragged = false
+    } else if (pointers.size === 2) {
+      // A second finger turns the drag into a pinch.
+      const m = both()
+      pinch = { d: m.d, zoom, at: onMap(m.x, m.y) }
+      for (const id of pointers.keys()) atlas.setPointerCapture(id)
+      drag = undefined
+      dragged = true
+    }
   })
   atlas.addEventListener('pointermove', (e) => {
+    const p = pointers.get(e.pointerId)
+    if (!p) return
+    p.x = e.clientX
+    p.y = e.clientY
+    if (pinch && pointers.size >= 2) {
+      const m = both()
+      zoomTo(pinch.zoom * (m.d / pinch.d), pinch.at, m.x, m.y)
+      return
+    }
     if (!drag || e.pointerId !== drag.id) return
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y
@@ -420,6 +455,14 @@ export function map(sim: Simulation, p: Player) {
     scale()
   })
   const release = (e: PointerEvent) => {
+    if (!pointers.delete(e.pointerId)) return
+    if (pinch) {
+      // One finger left from a pinch carries on as a drag.
+      if (pointers.size < 2) pinch = undefined
+      const [id, p] = [...pointers.entries()][0] ?? []
+      if (id !== undefined && p) begin(id, p.x, p.y)
+      return
+    }
     if (!drag || e.pointerId !== drag.id) return
     dragged = drag.moved
     drag = undefined
@@ -427,6 +470,15 @@ export function map(sim: Simulation, p: Player) {
   }
   atlas.addEventListener('pointerup', release)
   atlas.addEventListener('pointercancel', release)
+  atlas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault()
+      // Trackpad pinches arrive as wheel events with small, fine steps.
+      zoomTo(zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), onMap(e.clientX, e.clientY), e.clientX, e.clientY)
+    },
+    { passive: false }
+  )
   rows.forEach((row, i) => {
     const g = atlas.querySelector<SVGGElement>('[data-zone="' + i + '"]')!
     const focus = () => {
@@ -440,7 +492,7 @@ export function map(sim: Simulation, p: Player) {
     row.onfocus = focus
     row.onpointerenter = focus
     g.onpointerenter = () => {
-      if (zoom === 1 && !drag) focus()
+      if (zoom <= 1.001 && !drag && !pinch) focus()
     }
     g.onclick = (e) => {
       e.stopPropagation()

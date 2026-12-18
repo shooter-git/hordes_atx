@@ -1429,6 +1429,13 @@ footer {
     max-width: 50vw;
   }
 }
+/* Nothing in the game's HUD or controls is text to select: a held finger
+   must not bring up iOS's magnifier or callout. */
+#hud, #hud *, #touch, #touch * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
 /* The map drags to move around it. */
 .atlas > svg.dragging {cursor:grabbing}
 /* Map legend: each entry draws the same glyph the map uses. */
