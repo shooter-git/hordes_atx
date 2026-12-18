@@ -72,6 +72,8 @@ export class Input {
   private sz = 0
   private stickPointer = -1
   private presses = new Map<number, string>()
+  // When a finger last touched or left the screen.
+  private touched = -Infinity
   // A thumb held on Fire also steers as it slides, so a phone player can
   // turn onto a target while shooting with only two thumbs.
   private fireDrag = new Map<number, { x: number; y: number }>()
@@ -163,10 +165,13 @@ export class Input {
     const touch = $('touch')
     const mouseDown = (e: MouseEvent) => {
       if (this.active) {
-        // Mobile browsers may synthesize a compatibility mouse click after a tap.
+        // Mobile browsers synthesize a compatibility mouse click after a
+        // still tap. Chromium marks it; Safari does not, so also ignore any
+        // mouse press that follows a touch within a second.
         if (
           (e as MouseEvent & { sourceCapabilities?: { firesTouchEvents: boolean } }).sourceCapabilities
-            ?.firesTouchEvents
+            ?.firesTouchEvents ||
+          performance.now() - this.touched < 1000
         )
           return
         if (this.touch) this.cancelControls()
@@ -180,6 +185,7 @@ export class Input {
       if (e.target === touch) mouseDown(e)
     })
     window.addEventListener('mouseup', (e) => this.held.delete(e.button === 2 ? 'aim' : 'fire'))
+    window.addEventListener('touchend', () => (this.touched = performance.now()), { passive: true })
     window.addEventListener('mousemove', (e) => {
       if (this.active && (document.pointerLockElement || e.buttons) && !this.touch)
         this.look(e.movementX, e.movementY, 0.0021)
@@ -317,6 +323,7 @@ export class Input {
     window.addEventListener(
       'touchstart',
       () => {
+        this.touched = performance.now()
         this.touch = true
         if (document.pointerLockElement) document.exitPointerLock?.()
         this.pad = false
