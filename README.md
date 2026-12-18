@@ -90,6 +90,7 @@ Supply crates sit on a flat roof in most districts and on the Long Center lawn a
 - **Fire spreads.** A burning infected sets alight the ones it brushes against, so fire runs through a packed street.
 - **Day and night.** The infected are a quarter faster and hear a quarter further after dark. They are slower and duller in the afternoon heat.
 - **Low roofs are not safe.** On a roof up to about 7 m high (two storeys), the crowd blocked at your wall climbs on itself. The heap rises a body at a time, and once it reaches the edge they come over one after another. Taller roofs stay out of reach.
+- **Nothing walks through things.** Tree trunks, lamp posts and sign poles are solid for the infected, for you on foot and for every vehicle. The infected step round them. Benches, bins, bike racks, bus stops and shelters stand in the way until broken. A car at speed smashes through them; a crawling car stops. Driving into a tree or post stops you dead and costs the vehicle.
 - **Migrations.** Each evening at about 19:30, part of the most crowded district sets off for the next one over, so a district you cleared can fill again. They can be seen moving on the map.
 
 **Rare infected.** A few of each roam the districts.
