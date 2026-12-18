@@ -71,7 +71,6 @@ export class Sound {
   if(!this.context){
    if(!globalThis.AudioContext)return
    const c=this.context=new AudioContext({latencyHint:'interactive'})
-   this.clips.set('siren',[wail(c)])
    const limit=c.createDynamicsCompressor()
    // A safety ceiling: the clips are already limited, so this only catches pile-ups.
    limit.threshold.value=-4
@@ -254,7 +253,8 @@ export class Sound {
  }
  private event(sim:Simulation,p:Player,e:Sfx,mine:boolean){
   const c=this.context!,d=Math.hypot(dist(p,e),p.y-e.y)
-  if(d>220||(e.type==='step'&&d>40)||(e.type==='growl'&&d>growlRange))return
+  // Bells carry further than anything else in the city.
+  if(d>(e.type==='lure'&&e.name==='bells'?560:220)||(e.type==='step'&&d>40)||(e.type==='growl'&&d>growlRange))return
   const occluded=d>4&&!!(p.inside?!sim.state.zombies.some(z=>z.id===e.id&&z.inside===p.inside):
    !sim.visible({x:p.x,z:p.z,y:p.y+1.58},{x:e.x,z:e.z,y:e.y+1.25},p.roof))
   const t=c.currentTime+d/342
@@ -328,6 +328,10 @@ export class Sound {
     break
    case 'siren':
     this.hold(e,'siren','siren:'+e.id,.9,1,occluded)
+    break
+   case 'lure':
+    // Recorded loops: an electric fire alarm bell, a church peal, a car alarm.
+    this.hold(e,e.name==='car'?'car-alarm':e.name,'lure:'+e.id,e.name==='bells'?1:e.name==='alarm'?.8:.7,1,occluded)
     break
    case 'blast':
     if(e.name==='Molotov'){
@@ -512,22 +516,4 @@ export class Sound {
   if(n%4===0)this.tone(this.music,t,beat*9,pitch(root),.07)
   if(horde>=4&&n%2===0)this.tone(this.music,t+.027,beat*1.5,pitch(root+[12,19,24,15,19,24,27,19][n%8]),.04*pressure)
  }
-}
-
-// An electronic wail siren: a horn-like tone sweeping about 700 to 1,250 Hz
-// and back every four seconds, built once so it loops without a seam.
-function wail(c: BaseAudioContext) {
- const rate=c.sampleRate,period=4,n=Math.round(rate*period)
- const freq=(t:number)=>700+550*(.5-.5*Math.cos(2*Math.PI*t/period))
- // Scale the sweep so the loop holds a whole number of cycles.
- let cycles=0
- for(let i=0;i<n;i++)cycles+=freq(i/rate)/rate
- const k=Math.round(cycles)/cycles
- const buffer=c.createBuffer(1,n,rate),data=buffer.getChannelData(0)
- let phase=0
- for(let i=0;i<n;i++){
-  phase+=2*Math.PI*freq(i/rate)*k/rate
-  data[i]=Math.tanh(2.4*Math.sin(phase))*.5
- }
- return buffer
 }

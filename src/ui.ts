@@ -281,6 +281,10 @@ export function map(sim: Simulation, p: Player) {
       .filter((a) => kitNames.includes(a.name))
       .map((a) => dot(a, '#ff8a3d', 24))
       .join('') +
+    // Fire stations red, bell towers violet; brighter while sounding.
+    sim.lureSites
+      .map((a) => dot(a.at, (s.lures ?? []).some((l) => l.id === a.id) ? '#ffffff' : a.kind === 'alarm' ? '#ff5a4d' : '#c9b2ff', 22))
+      .join('') +
     sim.chargers
       .map((a) => dot(a, a.grid && s.hours >= outageHour ? '#7b6a5a' : '#6fe39a', 21))
       .join('') +
@@ -436,7 +440,7 @@ function armed(air: Airframe) {
     case 'siren':
       return muted('Siren ') + '<strong>' + (air.siren ? 'on' : 'off') + '</strong>'
     default:
-      return air.reload ? 'Reloading' : '<strong>' + air.ammo + '</strong> <b>/</b> ' + muted(String(air.reserve))
+      return muted('M249 ') + (air.reload ? 'Reloading' : '<strong>' + air.ammo + '</strong> <b>/</b> ' + muted(String(air.reserve)))
   }
 }
 // Show where the M249 actually points, every frame: along the airframe when
@@ -491,8 +495,11 @@ export function hud(
   }
   lens.hidden = !zoomed
   $('zoom-step').hidden = !focus.adjustable
-  $('bearing').hidden = $('heading').hidden = zoomed
   const flying = s.vehicles.find((v) => v.id === p.vehicle)?.air
+  // On a phone in the air, the district box gives way to the aircraft panel;
+  // the map still names the district.
+  $('bearing').hidden = zoomed
+  $('heading').hidden = zoomed || (input.touch && !!flying)
   $('cross').hidden = !!p.vehicle || zoomed
   // The gun sight is a camera picture, not a scope: keep the notices.
   $('markers').hidden = $('prompt').hidden = zoomed
@@ -508,10 +515,6 @@ export function hud(
       panel.querySelector('.jump')!.textContent = ride?.air ? 'Up' : ride ? 'Brake' : jumping === 'pull' ? 'Pull' : jumping === 'flare' ? 'Flare' : 'Jump'
       panel.querySelector('.use')!.textContent = ride ? 'Exit' : 'Use'
       panel.querySelector('.cycle')!.textContent = ride?.air ? 'Down' : 'Swap'
-      // In the air, Reload steps through the payloads instead.
-      panel.querySelector('.reload')!.textContent = ride?.air ? 'Arm' : 'Reload'
-      // In the aircraft, Aim frees the nose gun from the airframe.
-      panel.querySelector('.aim')!.textContent = ride?.air ? 'Gun' : 'Aim'
     }
     const button = panel.querySelector('.aim')
     if (button?.getAttribute('aria-pressed') !== String(p.aim))
@@ -655,11 +658,11 @@ export function hud(
           Math.ceil(car!.hp) +
           '% · ' +
           Math.abs(car!.speed * 2.237).toFixed() +
-          ' mph · ' +
+          '&nbsp;mph · ' +
           Math.round(altitude * 3.281) +
-          ' ft · ' +
+          '&nbsp;ft · ' +
           Math.ceil(air.battery * 100) +
-          '% battery</small>' +
+          '%&nbsp;battery</small>' +
           armed(air)
       : car
       ? '<small>' +

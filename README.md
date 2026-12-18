@@ -33,7 +33,7 @@ Single-player · First-person survival · Free to play · No account required
 | Interact / ride / exit | E | X | Use / Exit |
 | Attack / aim | Left / right click | RT / LT | Fire (slide it to turn while firing) / Aim |
 | Reload | R | Y | Reload |
-| Switch gear | Wheel, Q or 1–9 | Bumpers | Swap |
+| Switch gear | Wheel, Q or 1–9 | Bumpers | Swap, or tap the weapon panel |
 | Change zoom | Wheel or + / − | D-pad up / down | Zoom |
 | Map / pause | M / Escape | View / Start | Map / Ⅱ |
 
@@ -57,7 +57,7 @@ Pick **Outbreak** to set how many infected fill the city: **Heavy** (about 1,500
 
 The Grackle is a single-seat electric multirotor, fictional but built to the size and performance of current production aircraft in its class. It waits on the upper lawn beside the Long Center, facing the skyline. It has a 102 km/h software limit, about 20 minutes per battery and a 1,500 ft ceiling. Release the sticks and it brakes into a hands-free hover. It can set down on any roof, and you can step out and walk that roof.
 
-Its M249 sits on a powered, stabilised mount under the nose. Let go of aim and it locks to the nose, so you aim by flying, as on a gun run. Hold aim and the gun follows your view instead: up to 100° either side of the nose, 15° up and 75° down, at 100° a second. The aircraft holds its heading while you hover and shoot, and turns only when you look past the gun's reach. Aiming also brings up the gun sight at 1.5×; zoom it to 3× or 6× as you would a scope. On touch, the Aim button reads **Gun** in the aircraft: tap it to free the gun, swipe or slide Fire to aim, and tap it again to lock the gun forward. The green ring on the HUD always shows where the gun points.
+Its M249 sits on a powered, stabilised mount under the nose. Let go of aim and it locks to the nose, so you aim by flying, as on a gun run. Hold aim and the gun follows your view instead: up to 100° either side of the nose, 15° up and 75° down, at 100° a second. The aircraft holds its heading while you hover and shoot, and turns only when you look past the gun's reach. Aiming also brings up the gun sight at 1.5×; zoom it to 3× or 6× as you would a scope. On touch, tap Aim to free the mount, swipe or slide Fire to aim it, and tap Aim again to lock it forward. The green ring on the HUD always shows where the gun points.
 
 | Action | Keyboard & mouse | Gamepad | Touch |
 | --- | --- | --- | --- |
@@ -66,7 +66,7 @@ Its M249 sits on a powered, stabilised mount under the nose. Let go of aim and i
 | Climb / descend | Space / Shift or Q | A / LB or press left stick | Up / Down |
 | Fire / change belt | Left click / R | RT / Y | Fire / Reload |
 | Aim the gun / zoom the sight | Right click or C / wheel | LT / D-pad | Aim, then slide Fire / Zoom |
-| Choose what Fire does | 1–5 or X | D-pad right | Arm |
+| Choose what Fire does | 1–5 or X | D-pad right | Tap the weapon panel |
 | Board / exit after landing | E | X | Use / Exit |
 | Bail out on the BASE rig (60 m and up) | E | X | Use |
 
@@ -83,6 +83,14 @@ Supply crates sit on a flat roof in most districts and on the Long Center lawn a
 **Fitting the upgrades.** The flamethrower kit waits at the Seaholm substation, an Austin Energy site. The searchlight and siren pod waits at Austin Police headquarters on East Eighth Street. Both show on the map. Carry one to the Grackle and press Use to fit it: 20 seconds beside the airframe, and getting hurt pauses the work. If the Grackle is rebuilt after a wreck, its kits are lost and new ones wait at the same sites.
 
 **Restocking.** Every supply crate refills the thermite rack and the flamethrower's fuel along with the belts and battery. The searchlight and siren run off the battery.
+
+**Drawing the horde without firing.** Noise brings the infected, and three real sources make plenty:
+
+- **Fire alarms:** Austin Fire Station 1 (East Fifth) and Station 2 (West Martin Luther King Jr. Boulevard) have alarm pull stations outside. A pull rings the station's bell for 90 seconds with strobes flashing. It draws the crowd within about 220 m, and the station can sound again 20 minutes later.
+- **Church bells:** ring the bells of St. Mary Cathedral or St. David's Episcopal Church from beside the church. A peal carries about 500 m for a minute, and the bells can ring again after half an hour.
+- **Car alarms:** a parked sedan or pickup goes off the first time it's struck: shoot it, ram it, or hit it with anything thrown from a roof. It sounds for 45 seconds, flashes its hazard lights and draws the crowd within about 120 m.
+
+All of them wake sleeping infected within earshot, and all show on the map: fire stations in red, bell towers in violet.
 
 **Getting the Grackle back.** Stand on any charging pad and press Use to call it. It climbs above the tallest roof, flies itself over at 22 m/s and lands on the pad, if its battery covers the trip. If it was shot down, its ballistic parachute lowers it to the surface below. Field-repair it where it lies (40 s of work), or send a recovery crew from any pad, and a rebuilt Grackle waits on the Long Center pad 30 game minutes later.
 
