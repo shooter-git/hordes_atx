@@ -91,14 +91,16 @@ Supply crates sit on a flat roof in most districts and on the Long Center lawn a
 - **Day and night.** The infected are a quarter faster and hear a quarter further after dark. They are slower and duller in the afternoon heat.
 - **Low roofs are not safe.** On a roof up to about 7 m high (two storeys), the crowd blocked at your wall climbs on itself. The heap rises a body at a time, and once it reaches the edge they come over one after another. Taller roofs stay out of reach.
 - **Nothing walks through things.** Tree trunks, lamp posts and sign poles are solid for the infected, for you on foot and for every vehicle. The infected step round them. Benches, bins, bike racks, bus stops and shelters stand in the way until broken. A car at speed smashes through them; a crawling car stops. Driving into a tree or post stops you dead and costs the vehicle.
+- **Heavies shove vehicles.** A Heavy held up by a vehicle in its way leans into it and shoves it aside, at a little under its walking pace, so a parked car is no wall against one.
 - **Migrations.** Each evening at about 19:30, part of the most crowded district sets off for the next one over, so a district you cleared can fill again. They can be seen moving on the map.
 
 **Rare infected.** A few of each roam the districts.
 
 - **Gorger:** it eats the dead and grows with every body.
-  - Size: from about 2 m tall to about 5 m, swelling wider, with a distended gut.
+  - Look: a headless, hulking amalgam of everything it has eaten. It knuckle-walks on huge forearms, with bone spines along its back, and feeds through a toothed maw that splits its chest open. The ribcages and arms of the bodies it eats push out through its hide, more of them the more it has eaten.
+  - Size: from about 2 m tall to about 5 m, broadening as it grows.
   - Grown: it is tougher and hits harder, but slows down. It shoves parked cars aside and swats an aircraft hovering within its reach. The street shakes as it walks.
-  - Weak spot: the gut takes half again as much damage, and the head takes no extra.
+  - Weak spot: its open chest takes half again as much damage, and the top of its back takes no extra.
   - Counter: burn the bodies before it finds them. It forages bodies up to 80 m away unless you are close.
 - **Howler:** gaunt and quick. When it sees you it screams. Every infected within 300 m wakes and comes, while it stands screaming for a second and a half. Kill it first, from out of its sight if you can.
 - **Spire:** long-limbed, fast and fragile. It climbs a building wall straight up to you on the roof, at any height, and leaps gaps of up to 9 m between roofs. Neither tall roofs nor the Grackle on a rooftop are safe from it.

@@ -11,6 +11,7 @@ import {shoulderRoom,yieldShoulder} from './shoulderRoom'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {Batch,random,hash} from './mesh'
 import {broodModel,breathe} from './brood'
+import {animateGorger,gorgerModel} from './gorger'
 import {build,lobbyY,type Access,type Zombie,type Simulation,type Player,type Pos} from './sim'
 import {clamp} from './city'
 
@@ -478,6 +479,35 @@ export class Horde extends T.Group{
  light(night:number,lamps:T.Texture|null){
   this.illumination.set(night,lamps)
  }
+ private gorgers=new Map<string,{o:T.Group,x:number,z:number,t:number,pace:number,level:number}>()
+ private gorge(list:Zombie[],dt:number,paving?:Paving){
+  const seen=new Set<string>(),time=performance.now()/1000
+  for(const z of list){
+   seen.add(z.id)
+   let g=this.gorgers.get(z.id)
+   if(!g){
+    const o=gorgerModel()
+    this.add(o)
+    g={o,x:z.x,z:z.z,t:z.phase,pace:0,level:z.y}
+    this.gorgers.set(z.id,g)
+   }
+   const {scale,width}=build(z)
+   // Stride on the ground it covers, about 1.1 m a step at its own size.
+   const moved=Math.hypot(z.x-g.x,z.z-g.z)
+   if(moved<2)g.t+=moved/(1.1*scale)*Math.PI
+   g.x=z.x;g.z=z.z
+   g.pace=T.MathUtils.damp(g.pace,clamp(Math.abs(z.speed)/1.2,0,1),6,dt)
+   const street=paving&&!z.inside&&!z.roof&&z.y>=0
+   g.level=street?paving.height(z.x,z.z,z.y):z.y
+   g.o.position.set(z.x,g.level,z.z)
+   g.o.rotation.y=-z.yaw
+   // Its own build is already broad: widen it half as much as the hull.
+   const broad=Math.sqrt(width)
+   g.o.scale.set(scale*broad,scale,scale*broad)
+   animateGorger(g.o,{t:g.t,pace:z.hp>0?g.pace:0,swing:z.hp>0&&z.attack>0?1-z.attack/1.26:0,eating:z.hp>0&&!!z.meal&&z.speed<.2,hit:z.hit,dead:z.hp>0?0:Math.max(z.dead,.001),mass:z.mass??0,time:time+z.phase})
+  }
+  for(const [id,g] of this.gorgers)if(!seen.has(id)){this.remove(g.o);this.gorgers.delete(id)}
+ }
  private broods=new Map<string,T.Group>()
  private nest(list:Zombie[]){
   const seen=new Set<string>(),t=performance.now()/1000
@@ -505,9 +535,11 @@ export class Horde extends T.Group{
   const limit=[180,300,490,780][quality]
   // Only bodies awake in the simulation can be within the crowd range.
   const near=(sim.active??sim.state.zombies).filter(a=>a.inside===p.inside&&poses(a,p)<limit**2)
-  // A Brood is a mound of flesh, not a body: drawn on its own.
+  // A Brood is a mound of flesh and a Gorger a body of its own: each drawn
+  // apart from the crowd.
   this.nest(near.filter(a=>a.kind==='brood'))
-  const entities:(Zombie|Player)[]=near.filter(a=>a.kind!=='brood')
+  this.gorge(near.filter(a=>a.kind==='gorger'),dt,paving)
+  const entities:(Zombie|Player)[]=near.filter(a=>a.kind!=='brood'&&a.kind!=='gorger')
   for(const other of Object.values(sim.state.players))if(other.id!==p.id&&other.inside===p.inside)entities.push(other)
   const corpses=new Set<string>()
   // During zoom, spend the existing skin budget on actors enlarged on
@@ -562,7 +594,6 @@ export class Horde extends T.Group{
     }
     m.material=z?this.material:this.teammate
     orient(m,a,crawl?room:undefined);m.scale.set(scale*form.width,scale,scale*form.width);m.visible=true
-    gut(m,z)
     if(street)m.position.y=level
     const feet=[0,1].map(j=>{
      const f=strideFoot(t,j,rush,cycle,clamp(paceWeight*1.41,0))
@@ -670,20 +701,3 @@ export class Horde extends T.Group{
 // A Gorger's distended gut: a pale, veined swelling on the torso that grows
 // with every body it eats. Pooled skins pass between bodies, so it is shown
 // or hidden each frame.
-const gutShape=new T.SphereGeometry(1,18,12)
-const gutSkin=new T.MeshLambertMaterial({color:0xb7a493,emissive:0x2a0c0c})
-function gut(m:T.SkinnedMesh,z:Zombie|null){
- let belly=m.userData.gut as T.Mesh|undefined
- if(!z||z.kind!=='gorger'){if(belly)belly.visible=false;return}
- if(!belly){
-  belly=new T.Mesh(gutShape,gutSkin)
-  m.skeleton.bones[1].add(belly)
-  m.userData.gut=belly
- }
- const n=z.mass??0
- belly.visible=true
- // A bulge on the front of the stomach, pushing further out as it fills.
- // The body is already drawn wider and taller as it grows.
- belly.position.set(0,.16,-.07-n*.002)
- belly.scale.set(.16+n*.002,.15+n*.002,.1+n*.004)
-}

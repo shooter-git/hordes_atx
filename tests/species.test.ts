@@ -229,3 +229,25 @@ test('a Drowned batters a kayak from below', async () => {
   }
   assert.ok(kayak.hp < 100, 'struck the kayak')
 })
+
+test('a Heavy shoves a parked car out of its way, where a shambler is held up', async () => {
+  for (const kind of ['heavy', 'shambler'] as const) {
+    const { sim, s, p, run } = await setup()
+    // A car parked across the road between the infected and the player.
+    s.vehicles.push({ id: 'car', name: 'Sedan', x: 0, y: 4, z: 0, yaw: Math.PI / 2, hp: 100, inside: '', roof: '', speed: 0, driver: '' })
+    Object.assign(p, { x: 0, z: 14 })
+    const m = sim.spawn({ x: 0.2, y: 4, z: -5 }, '', kind)
+    m.alert = 30
+    run(60 * 6)
+    const moved = Math.hypot(s.vehicles[0].x, s.vehicles[0].z)
+    if (kind === 'heavy') assert.ok(moved > 1, 'shoved ' + moved.toFixed(2))
+    else assert.equal(moved, 0)
+  }
+})
+
+test('crawlers are about 6% of an ordinary horde', async () => {
+  const { sim } = await setup()
+  let crawlers = 0
+  for (let i = 0; i < 4000; i++) if (sim.spawn({ x: i, y: 4, z: 0 }).kind === 'crawler') crawlers++
+  assert.ok(crawlers > 4000 * 0.045 && crawlers < 4000 * 0.075, String(crawlers))
+})

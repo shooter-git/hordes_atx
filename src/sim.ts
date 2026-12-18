@@ -230,7 +230,7 @@ const velocities:Record<Kind,number>={shambler:1.18,runner:4.7,crawler:1.04,heav
 // Rare infected, each a few per district or fewer.
 // - Gorger: eats the dead and grows with every body, from about 2 m to about
 //   5 m. It gains toughness and reach as it slows, plows parked cars aside,
-//   swats an aircraft hovering within reach, and is weakest in the gut.
+//   swats an aircraft hovering within reach, and is weakest in its open chest.
 // - Howler: screams on sight. Every infected within 300 m wakes and comes,
 //   while it stands there screaming for a second and a half.
 // - Spire: long-limbed and quick. It climbs a building wall straight up to a
@@ -658,7 +658,7 @@ export class Simulation extends City{
   this.events=[]
  }
  spawn(a:Pos,inside='',special?:Kind,quiet=false){
-  const r=special?0:this.random(),kind:Kind=special??(r<.05?'heavy':r<.2?'runner':r<.31?'crawler':'shambler')
+  const r=special?0:this.random(),kind:Kind=special??(r<.05?'heavy':r<.2?'runner':r<.26?'crawler':'shambler')
   const hp=kind==='gorger'||kind==='howler'||kind==='spire'||kind==='brood'||kind==='drowned'?species[kind].hp:kind==='heavy'?265:kind==='crawler'?58:90
   const m:Zombie={...body(this.next(),a,this.random()*Math.PI*2),kind,inside,hp,hit:0,dead:0,phase:this.random()*6.28,climb:0,alert:0,tx:a.x,tz:a.z,attack:0}
   this.state.zombies.push(m)
@@ -2113,8 +2113,37 @@ export class Simulation extends City{
    this.wreck(v,s.players[v.driver]??blame,3+(m.mass??0)*.3)
    // Shoved aside, a little further the bigger it has grown.
    const push=.25*size.scale,ux=(v.x-m.x)/(d||1),uz=(v.z-m.z)/(d||1)
-   if(!this.blocked(v.x+ux*push,v.z+uz*push,.5)){v.x+=ux*push;v.z+=uz*push}
+   this.budge(v,ux*push,uz*push)
   }
+ }
+ // Move a vehicle by hand, only where it could be driven: never into another
+ // vehicle, a building, a tree or post, or off the land.
+ private budge(v:Vehicle,dx:number,dz:number){
+  const k=vehicles[v.name],a={x:v.x+dx,y:v.y,z:v.z+dz}
+  if(k.water||v.air&&!v.air.landed)return false
+  if(this.state.vehicles.some(o=>o!==v&&sameLevel(o,v)&&dist(o,a)<k.r+vehicles[o.name].r&&dist(o,a)<dist(o,v)))return false
+  if(this.blocked(a.x,a.z,k.r)||this.wet(a.x,a.z)||this.sweep(v,dx,dz,k.r)||this.snag(a.x,a.z,k.r*.5,v.y)>this.snag(v.x,v.z,k.r*.5,v.y))return false
+  v.x=a.x;v.z=a.z
+  return true
+ }
+ // A Heavy walked into a vehicle in its way leans into it and shoves it
+ // aside, at a little under its walking pace.
+ private barge(m:Zombie,step:number,target?:Player){
+  const s=this.state,ux=Math.sin(m.yaw),uz=-Math.cos(m.yaw)
+  const ahead={x:m.x+ux*.55,z:m.z+uz*.55}
+  const v=s.vehicles.find(o=>o.hp>0&&sameLevel(m,o)&&!(o.air&&!o.air.landed)&&Math.abs(o.x-m.x)<7&&Math.abs(o.z-m.z)<7&&hullGap(o,ahead.x,ahead.z)<walker+.15)
+  if(!v)return false
+  // Pushed along its heading and a little off to the side, as a body
+  // shoulders past a car rather than straight through it.
+  const off=Math.sign(((v.x-m.x)*uz-(v.z-m.z)*ux)||1)*.35
+  const push=step*.8
+  if(!this.budge(v,(ux-uz*off)*push,(uz+ux*off)*push))return false
+  if((s.tick+Number(m.id.slice(1)))%45===0){
+   this.fx('crash',v,'Shove')
+   const blame=s.players[v.driver]??target??Object.values(s.players)[0]
+   if(blame)this.wreck(v,blame,1)
+  }
+  return true
  }
  // A Brood births a crawler now and then while a player is within reach,
  // and sends its brood out when one comes near the door.
@@ -2496,6 +2525,8 @@ export class Simulation extends City{
   const x=m.x,z=m.z
   m.y=this.move(m,Math.sin(m.yaw)*d,-Math.cos(m.yaw)*d)
   if(m.kind==='gorger')this.rampage(m,target)
+  // A Heavy held up by a vehicle shoves it out of the way.
+  if(m.kind==='heavy'&&Math.hypot(m.x-x,m.z-z)<d*.5&&this.barge(m,d,target))return
   if(m.x===x&&m.z===z){
    m.yaw+=Math.PI/2;m.tx=m.x;m.tz=m.z
   }
