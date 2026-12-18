@@ -1178,6 +1178,8 @@ article a {
   background: #11181aed;
 }
 #touch #zoom-step[hidden] {display:none}
+/* Use shows only when there is something to use. */
+#touch .use[hidden] {display:none}
 @media (orientation: landscape) {
   #touch #zoom-step {left:max(188px, 22%);bottom:9%;width:66px}
   #touch .aim {bottom:21% !important}

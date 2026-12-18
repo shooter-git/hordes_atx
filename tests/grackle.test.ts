@@ -373,6 +373,8 @@ test('a pilot on foot calls the Grackle to a charging pad, where it flies itself
   sim.step({ p: { use: true } })
   assert.ok(jet.air!.ferry)
   assert.equal(sim.prompt('p'), 'Grackle inbound')
+  // A status line only: the Use button stays hidden.
+  assert.equal(sim.actionable('p'), false)
   let n = 0
   while (jet.air!.ferry && n < 60 * 300) {
     sim.step({ p: {} })
@@ -388,6 +390,7 @@ test('a pilot on foot calls the Grackle to a charging pad, where it flies itself
   // This pad also holds a supply crate; with it taken, the pilot boards.
   s.pickups = s.pickups.filter((a) => Math.hypot(a.x - pad.x, a.z - pad.z) > 5)
   assert.equal(sim.prompt('p'), 'Fly Grackle')
+  assert.equal(sim.actionable('p'), true)
 })
 
 test('a destroyed Grackle is rebuilt at the Long Center when a crew is sent from any pad', async () => {

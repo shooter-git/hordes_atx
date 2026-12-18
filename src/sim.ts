@@ -717,12 +717,13 @@ export class Simulation extends City{
    }
   }
  }
- private interaction(p:Player):{label:string,run:()=>void}|undefined{
+ // info marks a prompt that only tells the player something; Use does nothing.
+ private interaction(p:Player):{label:string,run:()=>void,info?:boolean}|undefined{
   const s=this.state
   const v=s.vehicles.find(v=>v.id===p.vehicle)
   if(v&&v.air&&!v.air.landed){
    const under=this.support(v.x,v.z,v.y+.3),agl=v.y-under.y
-   if(agl<8)return {label:'Land to exit',run:()=>{}}
+   if(agl<8)return {label:'Land to exit',run:()=>{},info:true}
    // Step out with the BASE rig high enough to open; the aircraft lets
    // itself down onto whatever is below.
    if(agl>=60&&!p.rig&&v.hp>0)return {label:'Bail out · '+Math.round(agl)+' m',run:()=>{
@@ -747,7 +748,7 @@ export class Simulation extends City{
   const cache=nearest(p,s.caches.filter(a=>a.inside===p.inside&&sameLevel(p,a)))
   if(cache&&!p.roof&&dist(p,cache)<2.55){
    const low=p.gear.filter(g=>weapons[g.name].reload&&g.reserve<weapons[g.name].mag*8)
-   if(low.length&&cache.ready>s.hours)return {label:'Ammo cache restocks in '+Math.ceil((cache.ready-s.hours)*60)+' min',run:()=>{}}
+   if(low.length&&cache.ready>s.hours)return {label:'Ammo cache restocks in '+Math.ceil((cache.ready-s.hours)*60)+' min',run:()=>{},info:true}
    if(low.length)return {label:'Restock ammo',run:()=>{
     for(const g of low)g.reserve=weapons[g.name].mag*8
     cache.ready=s.hours+restock
@@ -767,16 +768,16 @@ export class Simulation extends City{
   const bird=pad&&s.vehicles.find(a=>a.air&&!a.driver&&Math.hypot(a.x-pad.x,a.z-pad.z)>=service.padReach)
   const call=bird?.air
   if(pad&&bird&&call){
-   if(call.salvage!==undefined)return {label:'Grackle rebuild ready in '+Math.ceil((call.salvage-s.hours)*60)+' min',run:()=>{}}
+   if(call.salvage!==undefined)return {label:'Grackle rebuild ready in '+Math.ceil((call.salvage-s.hours)*60)+' min',run:()=>{},info:true}
    if(bird.hp<=0)return {label:'Request Grackle recovery',run:()=>{
     call.salvage=s.hours+recall.rebuild
     delete call.mechanic;delete call.repair
     this.fx('pickup',p,'Recovery requested')
    }}
-   if(call.ferry)return {label:'Grackle inbound',run:()=>{}}
+   if(call.ferry)return {label:'Grackle inbound',run:()=>{},info:true}
    const plan=this.recallPlan(bird,pad)
    const km=(Math.hypot(bird.x-pad.x,bird.z-pad.z)/1000).toFixed(1)
-   if(!plan.able)return {label:'Grackle battery too low to fly '+km+' km here',run:()=>{}}
+   if(!plan.able)return {label:'Grackle battery too low to fly '+km+' km here',run:()=>{},info:true}
    return {label:'Call Grackle · '+km+' km',run:()=>{
     call.ferry={x:pad.x,y:pad.y,z:pad.z,cruise:plan.cruise,phase:'climb'}
     delete call.mechanic;delete call.repair
@@ -848,6 +849,8 @@ export class Simulation extends City{
   }}
  }
  prompt(id:string){const p=this.state.players[id];return p?.hp>0?this.interaction(p)?.label??'':''}
+ // Whether pressing Use would do anything for this player right now.
+ actionable(id:string){const p=this.state.players[id];const a=p?.hp>0?this.interaction(p):undefined;return !!a&&!a.info}
  // Step off the skids onto whatever carries them: a roof, a deck or the street.
  private alight(v:Vehicle){
   const here=this.support(v.x,v.z,v.y+.6)

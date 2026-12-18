@@ -652,11 +652,16 @@ export function hud(
               item.reserve +
               '</span>')
   )
-  const text = sim.prompt(p.id)
+  // The Use key hint, and the touch Use button, appear only when pressing it
+  // would do something; a status line such as 'Grackle inbound' shows alone.
+  const text = sim.prompt(p.id),
+    usable = sim.actionable(p.id)
   html(
     'prompt',
-    text ? '<kbd>' + (input.touch ? 'Use' : input.pad ? 'X' : key('use')) + '</kbd> ' + text : ''
+    text ? (usable ? '<kbd>' + (input.touch ? 'Use' : input.pad ? 'X' : key('use')) + '</kbd> ' : '') + text : ''
   )
+  const use = $('touch').querySelector<HTMLElement>('.use')
+  if (use && use.hidden === usable) use.hidden = !usable
   let markers = ''
   const mark = (o: Pos, label: string, range: number, raise: number) => {
     if (dist(o, p) > range) return

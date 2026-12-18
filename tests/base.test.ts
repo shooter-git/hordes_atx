@@ -31,10 +31,12 @@ async function onTower() {
 test('a rooftop edge offers a BASE jump with the drop below', async () => {
   const { sim, p } = await onTower()
   assert.match(sim.prompt('p'), /^BASE jump · 200 m$/)
+  assert.equal(sim.actionable('p'), true)
   // Facing back across the roof there is no edge within reach.
   p.yaw = Math.PI
   p.z = 15
   assert.equal(sim.prompt('p'), '')
+  assert.equal(sim.actionable('p'), false)
 })
 
 test('freefall follows a 54 m/s terminal body: 4.9 m after one second, 19 m after two', async () => {
