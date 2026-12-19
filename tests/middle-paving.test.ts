@@ -8,6 +8,9 @@ import { Batch } from '../src/mesh'
 import { avenue, inAvenue } from '../src/avenuePlan'
 import { middlePaving, middleWalks } from '../src/middlePaving'
 import type { World } from '../src/world'
+import returns from '../src/data/middleReturns.json'
+import { inLane, clearRoads } from '../src/clearance'
+import { profileStreets } from '../src/streetProfiles'
 import sheets from '../src/data/middlePaving.json'
 const w: World = JSON.parse(readFileSync('public/data/world.json', 'utf8')),
   city = new City(w)
@@ -90,4 +93,56 @@ test('Trim old sidewalk chords only inside the two fitted strips', () => {
       [315, 328],
     ]
   )
+})
+
+test('Cross-street returns carry the sidewalk to the opposite corner without folding', () => {
+  for (const [id, { p, i }] of Object.entries(returns)) {
+    assert.equal(w.buildings.filter((b) => b.id === id).length, 1)
+    assert.ok(i.length > 0 && i.length % 3 === 0)
+    for (let j = 0; j < i.length; j += 3) {
+      const a = i[j] * 2,
+        b = i[j + 1] * 2,
+        c = i[j + 2] * 2
+      assert.ok((p[b] - p[a]) * (p[c + 1] - p[a + 1]) < (p[b + 1] - p[a + 1]) * (p[c] - p[a]), id)
+    }
+  }
+  // City walks 711667, 629797, 512258, 458421, 602647, 693596,
+  // 523264, 493974 and the paved edges immediately beside them.
+  for (const [u, v] of [
+    [-259, 881],
+    [-395, 573.4],
+    [-397, 899.6],
+    [-285, 229.5],
+    [-398, 681.9],
+    [-379.35, 226.25],
+    [-397, 790.1],
+    [-397.3, 662.25],
+    [-397.5, 773.5],
+    [322.5, 796],
+    [326.05, 686.19],
+    [220, 231],
+    [322, 905.5],
+    [324, 781.5],
+    [326, 578.8],
+    [202.47, 228.9],
+    [325.61, 695.09],
+    [327.73, 561.04],
+  ]) {
+    const h = at(u, v)
+    assert.ok(h > -0.035 && h < 0.06, [u, v, h].join())
+  }
+})
+
+test('West Fifth carries the joint between both Guadalupe sections without a second walk', () => {
+  const display = profileStreets(clearRoads(w), w)
+  const cross = display.roads[605],
+    crossing = { ...display, roads: [cross] }
+  assert.equal(cross.name, 'W 5TH ST')
+  assert.deepEqual(cross.p[0], display.roads[604].p[0])
+  assert.deepEqual(cross.p[0], display.roads[1246].p[1])
+  for (let v = 890.75; v < 891.26; v += 0.05) {
+    const [x, z] = avenue(-391.88, v)
+    assert.ok(inLane(crossing, x, z))
+    assert.equal(at(-391.88, v), -Infinity)
+  }
 })
