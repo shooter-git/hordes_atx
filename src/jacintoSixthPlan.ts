@@ -39,6 +39,13 @@ export const northRear = [
   rect(219.15, 733.32, 232.57, 743.09, null, 28.77),
   rect(288.55, 734.21, 306.46, 744.99, null, 23.61),
 ]
+// The northern shed pitches east. Its plate uses the high edge.
+export const shed = rect(269.76, 736.06, 275.42, 739.23, null, 25.58)
+export const alleySteps = [
+  rect(232.31, 828.16, 233.02, 830.11, null, 23.95),
+  rect(233.02, 828.16, 234.54, 830.11, null, 21.43),
+  rect(234.54, 828.16, 237.01, 830.11, null, 20.8),
+]
 export const southRear = rect(218.84, 824.97, 232.31, 835.73, null, 22.76)
 export const southShades = [
   rect(219.28, 793.74, 232.28, 796.66, 21.84, 22.11),
@@ -79,8 +86,8 @@ export const east = [
 const plans = new Map<string, BrazosPlate[]>([
   [westId, west],
   [eastId, east],
-  [northId, [...upper, ...northRear, ...northShades]],
-  [southId, [...lower, southRear, ...southShades]],
+  [northId, [...upper, ...northRear, ...northShades, shed]],
+  [southId, [...lower, southRear, ...southShades, ...alleySteps]],
 ])
 export const isJacintoSixth = (id: string) => plans.has(id)
 export const jacintoSixthPlates = (b: Building): BrazosPlate[] => plans.get(b.id) ?? []

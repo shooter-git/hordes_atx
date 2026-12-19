@@ -30,7 +30,7 @@ test('Hotel Trinity, Fourth Street arrival and rail warehouses records and roof 
   jacintoFourthDisplays(other, g, ground)
   assert.equal(g.idx.length, 0)
   const plates = buildings.flatMap(jacintoFourthPlates)
-  assert.equal(plates.length, 53)
+  assert.equal(plates.length, 58)
   for (const [p, base, h] of plates) {
     let area = 0
     for (let i = 0; i < p.length; i++) {
@@ -101,6 +101,12 @@ for (const near of [false, true]) {
         [285, 1036.29, 27.38],
         [229, 1051.2, 17.19],
         [264, 1052, 16.69],
+        [260, 1049.82, 16.44],
+        [260, 1051.06, 16.61],
+        [236.45, 1062.84, 17.26],
+        [236.45, 1063.89, 14.5],
+        [235.89, 1064.48, 18.67],
+        [237.01, 1064.31, 17.72],
         [223, 1077, 19.92],
         [253, 1085, 19.86],
         [270, 1067, 17.97],
@@ -108,6 +114,10 @@ for (const near of [false, true]) {
         [289, 1070, 15.73],
       ])
         assert.ok(Math.abs(cast(u, v) - h) < 0.061, [u, v, h, cast(u, v)].join())
+      assert.ok(Math.abs(cast(260, 1051, 15, 1) - 16.02) < 0.01)
+      assert.ok(Math.abs(cast(236.52, 1062.92, 15, 1) - 16.24) < 0.01)
+      assert.equal(cast(260, 1053), undefined)
+      assert.equal(cast(236.5, 1061.5), undefined)
       for (let u = 215; u <= 303; u += 1.05)
         for (const v of [945.87, 947.52, 950.69, 1040.66, 1044.03, 1047.84, 1055.31, 1057.14, 1058.94])
           assert.ok((cast(u, v, 15, 1) ?? 30) > 17.89, [u, v].join())

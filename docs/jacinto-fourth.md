@@ -8,3 +8,9 @@ The seven [City outlines](https://maps.austintexas.gov/gis/rest/Shared/Planimetr
 - **699715** combines the [301 San Jacinto](https://www.openstreetmap.org/way/328634434) dining front and [304 East Third warehouse](https://www.openstreetmap.org/way/328634466). The old roof pair remains at 19.92 and 19.86. A temporary event at 304 is recorded as 2026-139380 BP in the City register. There is no verified replacement for [Block 32](https://services.austintexas.gov/edims/document.cfm?id=415349#page=1). **633631** at [310](https://www.openstreetmap.org/way/328634445) reaches 17.98 beside parking 512355 and unpaved 488031. **651813** is a small outbuilding, y15.73 estimated from City height. Retail colors, terminal equipment and exact openings are interpretations.
 
 Tests measure the segmented heights, courtyard and drive openings, and the alleys at v947.5 and 1057.4 on both detail levels. Street terrain, lighting anchors, traffic, public artwork and trees are handled separately.
+
+## Rear roofs and headroom
+
+On **732908**, 30 half-metre checks across the gap between the two parking covers fit a short metal roof that rises about 0.135 m per metre toward the south. City geometry leaves the southern part open from v1052.25. The link spans above the parking surface with no centre post. At both detail levels the 16 crossbeam positions are checked above local terrain on either side of their posts.
+
+On **699715**, the City recess remains open from v1059.55 to 1061.71. Ground returns continue to v1062.2 at about y13.8. Mixed returns near 16.24 and 17.26 suggest an overhead lintel. Farther back, seven low returns near y14.5 between higher end walls suggest a platform. Its use, wall thicknesses and the lintel profile are uncertain. No new entrance is assigned.

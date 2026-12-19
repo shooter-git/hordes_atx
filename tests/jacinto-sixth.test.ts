@@ -21,7 +21,7 @@ test('Platt arches, Sixth theater and east-facing pool deck records and roof pla
   jacintoSixthDisplays(other, g, ground)
   assert.equal(g.idx.length, 0)
   const plates = buildings.flatMap(jacintoSixthPlates)
-  assert.equal(plates.length, 40)
+  assert.equal(plates.length, 44)
   for (const [p, base, h] of plates) {
     let area = 0
     for (let i = 0; i < p.length; i++) {
@@ -80,6 +80,11 @@ for (const near of [false, true]) {
         [254, 751, 27.43],
         [265, 751, 23.24],
         [270, 751, 28.4],
+        [270.16, 737.3, 24.49],
+        [275.11, 737.3, 25.52],
+        [232.8, 829, 23.95],
+        [233.89, 829, 21.43],
+        [235.92, 829, 20.8],
         [279, 751, 28.43],
         [297, 751, 26.31],
         [228, 811, 27.03],

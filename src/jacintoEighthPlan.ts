@@ -70,6 +70,9 @@ export const parking = [
   rect(246.04, 613.86, 253.05, 615.7, 30.91, 32.66),
   rect(247.72, 615.7, 249.69, 624.91, 31.23, 32.66),
   rect(277.34, 613.12, 289.36, 621.68, 33.68, 43.58),
+  // Southern roof lip above the lower gallery. No new support in the passage.
+  rect(248.12, 613.12, 253.05, 614.18, 46.73, 47.36),
+  rect(248.28, 613.12, 249.39, 614.18, 47.36, 48.85),
 ]
 export const isJacintoEighth = (id: string) => id === officeId || id === churchId
 export function jacintoEighthPlates(b: Building): BrazosPlate[] {

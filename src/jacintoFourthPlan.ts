@@ -116,6 +116,8 @@ export const covers = [
   rect(217.46, 1048.63, 256.93, 1054.41, 16.62, 17.19),
   rect(262.44, 1048.84, 301.74, 1054.62, 16.12, 16.69),
 ]
+// The parking canopy continues across the north part of the opening only.
+export const coverLink = rect(256.93, 1048.84, 262.44, 1052.25, 16.02, 16.77)
 export const posts = [217.46, 262.44].flatMap((u, i) =>
   Array.from({ length: 8 }, (_, j) => {
     const x = u + 1.13 + j * 5.27,
@@ -133,14 +135,20 @@ export const hall = [
   rect(218.33, 1094.73, 227.09, 1096.62, 17.16, 17.62),
   rect(235.32, 1094.73, 242.85, 1096.64, 17.16, 17.62),
 ]
+export const alleyRecess = [
+  rect(235.78, 1062.53, 237.04, 1063.23, 16.24, 17.26),
+  rect(235.78, 1063.29, 237.04, 1064.87, null, 14.5),
+  rect(235.78, 1063.29, 235.97, 1064.87, 14.5, 18.67),
+  rect(236.97, 1063.29, 237.04, 1064.87, 14.5, 17.72),
+]
 export const shed = rect(287.06, 1073.96, 300.87, 1098.88, null, 17.98)
 export const box = rect(288.34, 1069.5, 292.49, 1072.34, null, 15.73)
 const plans = new Map<string, BrazosPlate[]>([
   [fifthId, fifth],
   [innsId, inns],
   [railId, rails],
-  [coverId, [...covers, ...posts]],
-  [hallId, hall],
+  [coverId, [...covers, ...posts, coverLink]],
+  [hallId, [...hall, ...alleyRecess]],
   [eastId, [shed]],
   [boxId, [box]],
 ])

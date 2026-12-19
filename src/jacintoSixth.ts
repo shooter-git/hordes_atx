@@ -31,6 +31,8 @@ import { radial } from './frontage'
 import {
   east,
   eastId,
+  alleySteps,
+  shed,
   isJacintoSixth,
   lower,
   north,
@@ -159,6 +161,21 @@ function oldRow(g: Batch, n: boolean, near: boolean, l?: Batch) {
       }
     }
   }
+  if (n) {
+    const low = 24.41,
+      high = shed[2]
+    const f = side(g, shed, 1),
+      w = f.length,
+      d = -side(g, shed, 0).length
+    shell(g, [shed[0], null, low], brick, iron, true)
+    g.quad(f.at(0, low, 0), f.at(w, high, 0), f.at(w, high, d), f.at(0, low, d), steel)
+    for (const z of [0, d]) {
+      const k = g.pos.length / 3
+      for (const a of [f.at(0, low, z), f.at(w, low, z), f.at(w, high, z)]) g.vertex(...a, iron)
+      g.idx.push(k, k + 1, k + 2)
+    }
+    g.quad(f.at(w, low, 0), f.at(w, high, 0), f.at(w, high, d), f.at(w, low, d), brick)
+  } else for (const p of alleySteps) shell(g, p, brick, concrete, true)
   for (const p of n ? northRear : [southRear]) {
     shell(g, p, brick, concrete, true)
     const f = side(g, p, p === northRear[1] ? 2 : 0)

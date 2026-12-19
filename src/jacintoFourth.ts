@@ -32,6 +32,8 @@ import { numerals } from './brazosSixth'
 import {
   box,
   coverId,
+  coverLink,
+  alleyRecess,
   covers,
   eastId,
   fifth,
@@ -274,8 +276,25 @@ function carport(g: Batch, near: boolean) {
         f.box(iron, 1.13 + 5.27 * i, underside - 0.077, -2.89, 0.136, 0.171, 5.67)
   }
   for (const p of posts) shell(g, p, iron)
+  const f = side(g, coverLink, 1),
+    w = f.length,
+    d = -side(g, coverLink, 0).length
+  const bottom = coverLink[1]!,
+    high = coverLink[2],
+    low = 16.31
+  g.quad(f.at(0, high, 0), f.at(w, high, 0), f.at(w, low, d), f.at(0, low, d), steel)
+  g.quad(f.at(0, bottom, 0), f.at(w, bottom, 0), f.at(w, bottom, d), f.at(0, bottom, d), iron)
+  for (const [z, top] of [
+    [0, high],
+    [d, low],
+  ])
+    g.quad(f.at(0, bottom, z), f.at(w, bottom, z), f.at(w, top, z), f.at(0, top, z), steel)
+  for (const t of [0, w])
+    g.quad(f.at(t, bottom, 0), f.at(t, high, 0), f.at(t, low, d), f.at(t, bottom, d), iron)
 }
 function warehouses(g: Batch, near: boolean, l?: Batch) {
+  for (const p of alleyRecess) shell(g, p, brick, concrete, true)
+  g.cap(alleyRecess[0][0], alleyRecess[0][1]!, iron)
   for (const [i, p] of hall.entries()) {
     shell(g, p, i === 0 ? brick : i >= 6 ? iron : clay, concrete, i < 6)
     const f = side(g, p, 1)

@@ -13,3 +13,7 @@ The long stone nave rises to y43.43 and the projecting tower to 45.14. Pointed l
 The [GSA architectural history](https://www.gsa.gov/orphaned/gsa-home-page/real-estate/explore-historic-buildings/find-a-historic-federal-building/jj-pickle-federal-building-austin-tx) and [2020 account](https://www.gsa.gov/cdnstatic/FY2020%20Austin%20TX%20JJ%20Pickle%20Federal%20Building.pdf#page=2) describe the 1964 office block. A polished granite base carries ten bands of chamfered concrete surrounds and dark glass. The base steps at y31.24, main roof at 68.65 and west screen at 74.31. Keep the north plaza 515119 and eastern parking 665169. The adjacent outline across Ninth belongs to the next pair.
 
 Ridge plates bound the sloping roofs for simulation. Bay counts, links, dormer profiles, lower glazing, hand-set colours, small roof equipment, parapets, address plaques and recess depths are approximations. The glass uses abstract colours. No photo texture or logo is included.
+
+## Parking deck edge
+
+On **656414**, the 2017 roof returns around y47.36 continue over the north end of the lower gallery near v613.6. Several higher returns between 48.30 and 49.02 support a raised west corner. The small cap and underside thickness are approximations. Both volumes start above the gallery and leave the passage open at ground level.

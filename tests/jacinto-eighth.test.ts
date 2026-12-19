@@ -21,7 +21,7 @@ test('Seventh stone church and Eighth office grid records and roof plates', () =
   jacintoEighthDisplays(other, g, ground)
   assert.equal(g.idx.length, 0)
   const plates = buildings.flatMap(jacintoEighthPlates)
-  assert.equal(plates.length, 27)
+  assert.equal(plates.length, 29)
   for (const [p, base, h] of plates) {
     let area = 0
     for (let i = 0; i < p.length; i++) {
@@ -86,8 +86,11 @@ for (const near of [false, true]) {
       [268, 591, 52.61],
       [277, 606, 51.85],
       [250, 591, 47.14],
+      [250, 613.6, 47.36],
+      [248.89, 613.64, 48.85],
     ])
       assert.ok(Math.abs(cast(u, v) - h) < 0.071, [u, v, h, cast(u, v)].join())
+    assert.ok(Math.abs(cast(250, 613.6, 30, 1) - 46.73) < 0.04)
     for (let u = 295; u < 304; u += 0.43)
       for (const v of [602.1, 605.88, 608.86])
         assert.ok(Math.abs(cast(u, v, 23, 1) - 28.39) < 0.32, [u, v].join())

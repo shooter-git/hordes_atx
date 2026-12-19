@@ -8,3 +8,7 @@ The [City](https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/Map
 - **677163** is the [Coppertank block](https://www.openstreetmap.org/way/99259768) and [adjoining restaurant use](https://micheladasaustin.com/), stepped y21.19–21.99 with a return at 23.46. Windows and cladding inferred from the low warehouse form.
 
 Keep lots 474133 and 603171 open south of Seventh, and preserve 523647 between the hotel and venue. Alleys run near v731 and 839. No generic Sixth shop overlay should cover the custom windows. Ray tests check both detail levels, roof and marquee heights, through streets, parking and the awning bottoms. The mural designs, exact tenant signs and private interiors are omitted.
+
+## Rear roof sections
+
+On **549629**, 59 half-metre samples behind 316 fit a shed rising about 0.206 m per metre to the east, with little variation north to south. Its high edge at y25.58 bounds the sloped roof for simulation. Ground returns near v735.5 leave an open margin before the roof starts near v736.06. On **617611**, the small projection ending by v830.11 has two low sections around y21.43 and 20.80. At the narrow west edge, returns vary from 22.67 to 23.97. The high cap represents the upper end of that range. Wall materials, shape under the roof and current use are uncertain.
