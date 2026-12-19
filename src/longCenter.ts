@@ -1,3 +1,4 @@
+import { ShapeUtils, Vector2 } from 'three'
 import { glass, type Ground } from './brazosFacade'
 import data from './data/longCenter.json'
 import {
@@ -14,7 +15,7 @@ import {
   palmerHeights,
   palmerId,
   palmerGarageId,
-  palmerRoof,
+  palmerSlope,
   pondLevel,
   pondOutline,
   ring,
@@ -74,8 +75,19 @@ function edges(ring: Point[]): Edge[] {
 }
 const lift = (p: Point, n: Point, d: number): Point => [p[0] + n[0] * d, p[1] + n[1] * d]
 // A wall strip from per-end bottoms to a top, pushed out by d.
-function strip(g: Batch, e: Edge, t0: number, t1: number, y0: number, y1: number, c: number, d = 0, Y0?: number) {
-  const p = (t: number): Point => lift([e.a[0] + ((e.b[0] - e.a[0]) * t) / e.len, e.a[1] + ((e.b[1] - e.a[1]) * t) / e.len], e.n, d)
+function strip(
+  g: Batch,
+  e: Edge,
+  t0: number,
+  t1: number,
+  y0: number,
+  y1: number,
+  c: number,
+  d = 0,
+  Y0?: number
+) {
+  const p = (t: number): Point =>
+    lift([e.a[0] + ((e.b[0] - e.a[0]) * t) / e.len, e.a[1] + ((e.b[1] - e.a[1]) * t) / e.len], e.n, d)
   const [ax, az] = p(t0),
     [bx, bz] = p(t1)
   g.quad([ax, y0, az], [bx, Y0 ?? y0, bz], [bx, y1, bz], [ax, y1, az], c)
@@ -84,7 +96,16 @@ function foot(e: Edge, ground: Ground) {
   return Math.min(ground(e.a[0], e.a[1]), ground(e.b[0], e.b[1])) - 0.4
 }
 // Rectangular cladding panels in a seeded tint mix.
-function panels(g: Batch, e: Edge, y0: number, y1: number, palette: number[], seed: number, pw = 2.4, ph = 1.2) {
+function panels(
+  g: Batch,
+  e: Edge,
+  y0: number,
+  y1: number,
+  palette: number[],
+  seed: number,
+  pw = 2.4,
+  ph = 1.2
+) {
   const rng = random(seed)
   const cols = Math.max(1, Math.round(e.len / pw)),
     rows = Math.max(1, Math.round((y1 - y0) / ph))
@@ -104,7 +125,10 @@ const northEast: Point = [Math.sin((47 * Math.PI) / 180), -Math.cos((47 * Math.P
 function facesTerrace(e: Edge) {
   const mx = (e.a[0] + e.b[0]) / 2,
     mz = (e.a[1] + e.b[1]) / 2
-  return Math.hypot(mx - ring.cx, mz - ring.cz) < ring.inner - 2 && e.n[0] * northEast[0] + e.n[1] * northEast[1] > 0.35
+  return (
+    Math.hypot(mx - ring.cx, mz - ring.cz) < ring.inner - 2 &&
+    e.n[0] * northEast[0] + e.n[1] * northEast[1] > 0.35
+  )
 }
 const lobbyTop = ringBase + 0.4
 function lobbyGlass(g: Batch, e: Edge, near: boolean, phase: number) {
@@ -114,15 +138,33 @@ function lobbyGlass(g: Batch, e: Edge, near: boolean, phase: number) {
     const t0 = (j / bays) * e.len + 0.05,
       t1 = ((j + 1) / bays) * e.len - 0.05
     const accent = (j * 7 + phase * 3) % 9 === 0
-    strip(g, e, t0, t1, terraceY + 0.1, lobbyTop - 0.5, accent ? accents[(j + phase) % accents.length] : glass, 0.05)
+    strip(
+      g,
+      e,
+      t0,
+      t1,
+      terraceY + 0.1,
+      lobbyTop - 0.5,
+      accent ? accents[(j + phase) % accents.length] : glass,
+      0.05
+    )
     if (!accent) windowBand(g, 1, Math.floor((terraceY + 2) / 3.58), (phase * 17 + j) % 64)
   }
-  if (near) for (const y of [terraceY + 4.6, lobbyTop - 0.45]) strip(g, e, 0, e.len, y - 0.08, y + 0.08, silver, 0.09)
+  if (near)
+    for (const y of [terraceY + 4.6, lobbyTop - 0.45])
+      strip(g, e, 0, e.len, y - 0.08, y + 0.08, silver, 0.09)
 }
 function roof(g: Batch, ring: Point[], y: number, c: number) {
   g.cap(ring, y, c)
 }
-function volume(g: Batch, ring: Point[], top: number, ground: Ground, wall: (g: Batch, e: Edge, y0: number, k: number) => void, cap: number) {
+function volume(
+  g: Batch,
+  ring: Point[],
+  top: number,
+  ground: Ground,
+  wall: (g: Batch, e: Edge, y0: number, k: number) => void,
+  cap: number
+) {
   for (const [k, e] of edges(ring).entries()) {
     const y0 = foot(e, ground)
     strip(g, e, 0, e.len, y0, top, charcoal)
@@ -148,15 +190,55 @@ function longCenter(g: Batch, ground: Ground, near: boolean, l?: Batch) {
           strip(g, e, 0, e.len, lobbyTop, lc.lobby.top, silver, 0.03)
         } else {
           strip(g, e, 0, e.len, y0, Math.max(y0, terraceY + 3.2), buff, 0.04)
-          if (near) panels(g, e, Math.max(y0, terraceY + 3.2), lc.lobby.top, [charcoal, 0x535b60, 0x474e52], 31 + i)
+          if (near)
+            panels(
+              g,
+              e,
+              Math.max(y0, terraceY + 3.2),
+              lc.lobby.top,
+              [charcoal, 0x535b60, 0x474e52],
+              31 + i
+            )
         }
       },
       membrane
     )
   }
+  // The service wing continues through the back of the ring, with
+  // two raised sections along the fly tower and the south return.
+  for (const part of [lc.service, lc.dock]) {
+    for (const p of part.p) {
+      volume(
+        g,
+        p as Point[],
+        part.top,
+        ground,
+        (g, e, y0, i) => {
+          if (facesTerrace(e)) {
+            lobbyGlass(g, e, near, i)
+            strip(g, e, 0, e.len, lobbyTop, part.top, silver, 0.03)
+          } else {
+            const band = Math.min(terraceY + 3.2, part.top)
+            strip(g, e, 0, e.len, y0, band, buff, 0.04)
+            if (near && e.len > 1)
+              panels(g, e, band, part.top, [charcoal, 0x535b60, 0x474e52], 43 + i, 3, 1.5)
+            strip(g, e, 0, e.len, part.top - 0.24, part.top, silver, 0.06)
+          }
+        },
+        membrane
+      )
+    }
+  }
   // Service annexes outside the circle: buff cast stone.
   for (const p of lc.annex.p)
-    volume(g, p as Point[], lc.annex.top, ground, (g, e, y0) => strip(g, e, 0, e.len, y0, lc.annex.top, buff, 0.04), 0xb9b6ad)
+    volume(
+      g,
+      p as Point[],
+      lc.annex.top,
+      ground,
+      (g, e, y0) => strip(g, e, 0, e.len, y0, lc.annex.top, buff, 0.04),
+      0xb9b6ad
+    )
   // Side volumes in charcoal and blue-grey metal panel.
   for (const [k, p] of lc.wing.p.entries())
     volume(
@@ -167,7 +249,16 @@ function longCenter(g: Batch, ground: Ground, near: boolean, l?: Batch) {
       (g, e, y0, i) => {
         const glazed = facesTerrace(e)
         if (glazed) lobbyGlass(g, e, near, 40 + i + k * 7)
-        panels(g, e, glazed ? lobbyTop : Math.max(y0, lc.lobby.top - 0.2), lc.wing.top, [charcoal, 0x50595f, 0x5a6268], 71 + k * 13 + i, 3, 1.5)
+        panels(
+          g,
+          e,
+          glazed ? lobbyTop : Math.max(y0, lc.lobby.top - 0.2),
+          lc.wing.top,
+          [charcoal, 0x50595f, 0x5a6268],
+          71 + k * 13 + i,
+          3,
+          1.5
+        )
       },
       0xa9aaa6
     )
@@ -189,12 +280,20 @@ function longCenter(g: Batch, ground: Ground, near: boolean, l?: Batch) {
     )
   // Fly tower in plain dark taupe with six smoke hatches.
   for (const p of lc.fly.p) {
-    volume(g, p as Point[], lc.fly.top, ground, (g, e, y0) => strip(g, e, 0, e.len, Math.max(y0, lc.hall.top - 0.3), lc.fly.top, taupe, 0.03), 0x8f8b84)
+    volume(
+      g,
+      p as Point[],
+      lc.fly.top,
+      ground,
+      (g, e, y0) => strip(g, e, 0, e.len, Math.max(y0, lc.hall.top - 0.3), lc.fly.top, taupe, 0.03),
+      0x8f8b84
+    )
     if (near) {
       const ring = p as Point[]
       const cx = ring.reduce((s, q) => s + q[0], 0) / ring.length,
         cz = ring.reduce((s, q) => s + q[1], 0) / ring.length
-      for (let k = 0; k < 6; k++) g.box(0x6f6a63, cx + ((k % 3) - 1) * 5.5, lc.fly.top + 0.35, cz + (k < 3 ? -3 : 3), 2.6, 0.7, 2.6)
+      for (let k = 0; k < 6; k++)
+        g.box(0x6f6a63, cx + ((k % 3) - 1) * 5.5, lc.fly.top + 0.35, cz + (k < 3 ? -3 : 3), 2.6, 0.7, 2.6)
     }
   }
   // The ring beam: a white slab with a deep fascia, on round white columns.
@@ -204,10 +303,34 @@ function longCenter(g: Batch, ground: Ground, near: boolean, l?: Batch) {
     return [ring.cx + r * Math.sin(a), y, ring.cz - r * Math.cos(a)]
   }
   for (let k = 0; k < n; k++) {
-    g.quad(at(ring.inner, k, ring.top), at(ring.inner, k + 1, ring.top), at(ring.outer, k + 1, ring.top), at(ring.outer, k, ring.top), ringWhite)
-    g.quad(at(ring.outer, k, ringBase), at(ring.outer, k + 1, ringBase), at(ring.inner, k + 1, ringBase), at(ring.inner, k, ringBase), soffit)
-    g.quad(at(ring.outer, k, ringBase), at(ring.outer, k, ring.top), at(ring.outer, k + 1, ring.top), at(ring.outer, k + 1, ringBase), ringWhite)
-    g.quad(at(ring.inner, k + 1, ringBase), at(ring.inner, k + 1, ring.top), at(ring.inner, k, ring.top), at(ring.inner, k, ringBase), ringWhite)
+    g.quad(
+      at(ring.inner, k, ring.top),
+      at(ring.inner, k + 1, ring.top),
+      at(ring.outer, k + 1, ring.top),
+      at(ring.outer, k, ring.top),
+      ringWhite
+    )
+    g.quad(
+      at(ring.outer, k, ringBase),
+      at(ring.outer, k + 1, ringBase),
+      at(ring.inner, k + 1, ringBase),
+      at(ring.inner, k, ringBase),
+      soffit
+    )
+    g.quad(
+      at(ring.outer, k, ringBase),
+      at(ring.outer, k, ring.top),
+      at(ring.outer, k + 1, ring.top),
+      at(ring.outer, k + 1, ringBase),
+      ringWhite
+    )
+    g.quad(
+      at(ring.inner, k + 1, ringBase),
+      at(ring.inner, k + 1, ring.top),
+      at(ring.inner, k, ring.top),
+      at(ring.inner, k, ringBase),
+      ringWhite
+    )
     if (l && near && k % 2 === 0) {
       // Soffit uplights along the inner edge.
       const [x, , z] = at(ring.inner + 0.6, k + 0.5, 0)
@@ -236,7 +359,11 @@ function terrace(g: Batch, ground: Ground, near: boolean, l?: Batch) {
   // outer edge, wherever the ground sits at the terrace level.
   const dr = near ? 2 : 4,
     da = near ? 3 : 6
-  const P = (r: number, t: number): V => [ring.cx + r * Math.sin((t * Math.PI) / 180), y, ring.cz - r * Math.cos((t * Math.PI) / 180)]
+  const P = (r: number, t: number): V => [
+    ring.cx + r * Math.sin((t * Math.PI) / 180),
+    y,
+    ring.cz - r * Math.cos((t * Math.PI) / 180),
+  ]
   for (let r = 0; r < ring.outer + 0.5; r += dr) {
     const R = Math.min(ring.outer + 0.5, r + dr)
     for (let t = 0; t < 360; t += da) {
@@ -268,8 +395,20 @@ function terrace(g: Batch, ground: Ground, near: boolean, l?: Batch) {
     const a = wall[i - 1],
       b = wall[i]
     if (Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) > 6) continue
-    g.quad([a.p[0], a.low - 0.4, a.p[1]], [b.p[0], b.low - 0.4, b.p[1]], [b.p[0], terraceY + 0.25, b.p[1]], [a.p[0], terraceY + 0.25, a.p[1]], buff)
-    g.quad([a.p[0], terraceY + 0.25, a.p[1]], [b.p[0], terraceY + 0.25, b.p[1]], [b.p[0], terraceY + 1.25, b.p[1]], [a.p[0], terraceY + 1.25, a.p[1]], 0x9fb8bc)
+    g.quad(
+      [a.p[0], a.low - 0.4, a.p[1]],
+      [b.p[0], b.low - 0.4, b.p[1]],
+      [b.p[0], terraceY + 0.25, b.p[1]],
+      [a.p[0], terraceY + 0.25, a.p[1]],
+      buff
+    )
+    g.quad(
+      [a.p[0], terraceY + 0.25, a.p[1]],
+      [b.p[0], terraceY + 0.25, b.p[1]],
+      [b.p[0], terraceY + 1.25, b.p[1]],
+      [a.p[0], terraceY + 1.25, a.p[1]],
+      0x9fb8bc
+    )
     if (near) {
       g.box(silver, (a.p[0] + b.p[0]) / 2, terraceY + 1.27, (a.p[1] + b.p[1]) / 2, 0.08, 0.06, 0.08)
       // Wall washers light the face white at night.
@@ -316,8 +455,75 @@ function hebStage(g: Batch, ground: Ground) {
       b = ((k + 1) / n) * Math.PI * 2
     const o = (r: number, t: number, yy: number): V => [x + r * Math.sin(t), yy, z - r * Math.cos(t)]
     g.quad(o(R + 0.6, a, hy), o(R + 0.6, b, hy), o(R + 0.6, b, hy + 0.45), o(R + 0.6, a, hy + 0.45), rust)
-    g.quad(o(R + 0.15, a, hy + 0.45), o(R + 0.15, b, hy + 0.45), o(R + 0.6, b, hy + 0.45), o(R + 0.6, a, hy + 0.45), rust)
+    g.quad(
+      o(R + 0.15, a, hy + 0.45),
+      o(R + 0.15, b, hy + 0.45),
+      o(R + 0.6, b, hy + 0.45),
+      o(R + 0.6, a, hy + 0.45),
+      rust
+    )
   }
+}
+
+// Triangulate the exact annulus. Rays from the eaves used to skip the
+// re-entrant corners of the membrane. Bisect shared edges at identical
+// points so adjacent triangles meet at the same height even on the crest.
+const span = (near: boolean) => (near ? 4 : 9)
+function standingSeam(g: Batch, footprint: Point[], near: boolean) {
+  const vectors = (p: Point[]) => p.map(([x, z]) => new Vector2(x, z))
+  const faces = ShapeUtils.triangulateShape(vectors(footprint), [vectors(palmerFlat)])
+  const points = [...footprint, ...palmerFlat]
+  const start = g.pos.length / 3
+  const split = new Map<string, number>()
+  function emit([x, z]: Point) {
+    g.vertex(x, palmerSlope(x, z), z, seam, x / 6, z / 6)
+  }
+  for (const p of points) emit(p)
+  const length = (i: number, j: number) =>
+    (points[i][0] - points[j][0]) ** 2 + (points[i][1] - points[j][1]) ** 2
+  function face(a: number, b: number, c: number) {
+    const ab = length(a, b),
+      bc = length(b, c),
+      ca = length(c, a)
+    if (Math.max(ab, bc, ca) <= span(near) ** 2) {
+      g.idx.push(start + a, start + c, start + b)
+      return
+    }
+    if (bc > ab && bc >= ca) [a, b, c] = [b, c, a]
+    else if (ca > ab && ca > bc) [a, b, c] = [c, a, b]
+    const key = Math.min(a, b) + '/' + Math.max(a, b)
+    let m = split.get(key)
+    if (m === undefined) {
+      const mid: Point = [(points[a][0] + points[b][0]) / 2, (points[a][1] + points[b][1]) / 2]
+      m = points.push(mid) - 1
+      split.set(key, m)
+      emit(mid)
+    }
+    face(a, m, c)
+    face(m, b, c)
+  }
+  for (const [a, b, c] of faces) face(a, b, c)
+}
+
+// Match each perimeter subdivision from the roof, including the
+// vertical returns around the recess. Keep the glazing below the lip.
+function fascia(g: Batch, e: Edge, base: number, material: number, near: boolean) {
+  const n = 2 ** Math.max(0, Math.ceil(Math.log2(e.len / span(near))))
+  let a = e.a,
+    y = palmerSlope(...a),
+    low = y
+  for (let i = 1; i <= n; i++) {
+    const b: Point = [e.a[0] + ((e.b[0] - e.a[0]) * i) / n, e.a[1] + ((e.b[1] - e.a[1]) * i) / n]
+    const h = palmerSlope(...b)
+    low = Math.min(low, h)
+    const lip = near ? 0.32 : 0
+    g.quad([a[0], base, a[1]], [b[0], base, b[1]], [b[0], h - lip, b[1]], [a[0], y - lip, a[1]], material)
+    if (near)
+      g.quad([a[0], y - lip, a[1]], [b[0], h - lip, b[1]], [b[0], h, b[1]], [a[0], y, a[1]], silver)
+    y = h
+    a = b
+  }
+  return low
 }
 
 // Palmer Events Center: tan limestone piers and glazing under the low
@@ -326,8 +532,7 @@ function palmerHall(b: Building, g: Batch, ground: Ground, near: boolean, l?: Ba
   const P = palmerHeights
   for (const [i, e] of edges(b.p).entries()) {
     const y0 = foot(e, ground)
-    const eave = P.eave
-    strip(g, e, 0, e.len, y0, eave, limestone)
+    const eave = fascia(g, e, y0, limestone, near)
     const bays = Math.max(1, Math.round(e.len / 6))
     for (let j = 0; j < bays; j++) {
       const t0 = (j / bays) * e.len + 0.45,
@@ -336,46 +541,21 @@ function palmerHall(b: Building, g: Batch, ground: Ground, near: boolean, l?: Ba
       strip(g, e, t0, t1, gy + 0.3, Math.min(eave - 1.4, gy + 7.5), glass, 0.04)
       windowBand(g, 1, Math.floor((gy + 2) / 3.58), (i * 11 + j) % 64)
     }
-    if (near) strip(g, e, 0, e.len, eave - 0.55, eave + 0.05, silver, 0.6)
-    if (l && near && i % 3 === 0) l.box(0xffe6b8, (e.a[0] + e.b[0]) / 2 + e.n[0] * 0.7, eave - 0.6, (e.a[1] + e.b[1]) / 2 + e.n[1] * 0.7, 0.4, 0.05, 0.4)
+    if (l && near && i % 3 === 0)
+      l.box(
+        0xffe6b8,
+        (e.a[0] + e.b[0]) / 2 + e.n[0] * 0.7,
+        eave - 0.6,
+        (e.a[1] + e.b[1]) / 2 + e.n[1] * 0.7,
+        0.4,
+        0.05,
+        0.4
+      )
   }
-  // Roof: loft from the densified eave outline to the flat's outline.
-  const cx = palmerFlat.reduce((s, q) => s + q[0], 0) / palmerFlat.length,
-    cz = palmerFlat.reduce((s, q) => s + q[1], 0) / palmerFlat.length
-  const outline: Point[] = []
-  for (const e of edges(b.p)) {
-    const n = Math.max(1, Math.ceil(e.len / (near ? 3 : 8)))
-    for (let k = 0; k < n; k++) outline.push([e.a[0] + ((e.b[0] - e.a[0]) * k) / n, e.a[1] + ((e.b[1] - e.a[1]) * k) / n])
-  }
-  const toFlat = (p: Point): Point => {
-    // March toward the centre until inside the flat.
-    let t = 0
-    while (t < 1 && !inside(p[0] + (cx - p[0]) * t, p[1] + (cz - p[1]) * t, palmerFlat)) t += 0.01
-    return [p[0] + (cx - p[0]) * t, p[1] + (cz - p[1]) * t]
-  }
-  const inner = outline.map(toFlat)
-  const rings = near ? 12 : 6
-  const height = (x: number, z: number) => palmerRoof(x, z, b.p)
-  for (let k = 0; k < outline.length; k++) {
-    const a0 = outline[k],
-      a1 = outline[(k + 1) % outline.length],
-      b0 = inner[k],
-      b1 = inner[(k + 1) % outline.length]
-    for (let j = 0; j < rings; j++) {
-      const s = j / rings,
-        t = (j + 1) / rings
-      const mix = (a: Point, c: Point, u: number): V => {
-        const x = a[0] + (c[0] - a[0]) * u,
-          z = a[1] + (c[1] - a[1]) * u
-        return [x, u >= 1 ? P.flat + 1.4 : height(x, z), z]
-      }
-      const c = near && k % 4 === 0 ? 0xa7abad : seam
-      g.quad(mix(a0, b0, s), mix(a1, b1, s), mix(a1, b1, t), mix(a0, b0, t), c)
-    }
-  }
+  standingSeam(g, b.p, near)
   // The flat: a white membrane set below the rim with a short clerestory.
   g.cap(palmerFlat, P.flat, membrane)
-  for (const e of edges(palmerFlat)) strip(g, e, 0, e.len, P.flat, P.flat + 1.4, glass, -0.02)
+  for (const e of edges(palmerFlat)) fascia(g, e, P.flat, glass, near)
 }
 
 // The shared garage: four open decks with concrete spandrels and buff
@@ -427,7 +607,13 @@ function paths(g: Batch, ground: Ground, near: boolean, west: boolean) {
           x1 = ax + (bx - ax) * t,
           z1 = az + (bz - az) * t
         const y = (x: number, z: number) => ground(x, z) + 0.05
-        g.quad([x0 - nx, y(x0 - nx, z0 - nz), z0 - nz], [x1 - nx, y(x1 - nx, z1 - nz), z1 - nz], [x1 + nx, y(x1 + nx, z1 + nz), z1 + nz], [x0 + nx, y(x0 + nx, z0 + nz), z0 + nz], c)
+        g.quad(
+          [x0 - nx, y(x0 - nx, z0 - nz), z0 - nz],
+          [x1 - nx, y(x1 - nx, z1 - nz), z1 - nz],
+          [x1 + nx, y(x1 + nx, z1 + nz), z1 + nz],
+          [x0 + nx, y(x0 + nx, z0 + nz), z0 + nz],
+          c
+        )
       }
     }
   }
@@ -444,7 +630,13 @@ function pond(g: Batch, near: boolean) {
       b = lift(e.b, e.n, 0.25),
       c = lift(e.b, e.n, 0.85),
       d = lift(e.a, e.n, 0.85)
-    g.quad([a[0], pondLevel + 0.32, a[1]], [b[0], pondLevel + 0.32, b[1]], [c[0], pondLevel + 0.32, c[1]], [d[0], pondLevel + 0.32, d[1]], stone)
+    g.quad(
+      [a[0], pondLevel + 0.32, a[1]],
+      [b[0], pondLevel + 0.32, b[1]],
+      [c[0], pondLevel + 0.32, c[1]],
+      [d[0], pondLevel + 0.32, d[1]],
+      stone
+    )
   }
 }
 
@@ -456,7 +648,8 @@ function fountain(g: Batch, ground: Ground, near: boolean, l?: Batch) {
     const cx = star.reduce((s, q) => s + q[0], 0) / star.length,
       cz = star.reduce((s, q) => s + q[1], 0) / star.length
     const y = ground(cx, cz) + 0.06
-    for (let r = 19; r > 0; r -= 2.5) g.cyl(r % 5 < 2.5 ? granite : 0xa9a7a2, cx, y - 0.02 + (19 - r) * 0.001, cz, r, 0.04, 0, 0, 48)
+    for (let r = 19; r > 0; r -= 2.5)
+      g.cyl(r % 5 < 2.5 ? granite : 0xa9a7a2, cx, y - 0.02 + (19 - r) * 0.001, cz, r, 0.04, 0, 0, 48)
     g.cap(star, y + 0.03, 0x8f9a9c)
     if (!near) continue
     for (let k = 0; k < 24; k++) {
@@ -466,7 +659,16 @@ function fountain(g: Batch, ground: Ground, near: boolean, l?: Batch) {
       const p = (t: number): V => [cx + 19.4 * Math.sin(t), y, cz - 19.4 * Math.cos(t)]
       const [ax, , az] = p(a),
         [bx, , bz] = p(b)
-      g.box(darkGranite, (ax + bx) / 2, y + 0.23, (az + bz) / 2, Math.hypot(bx - ax, bz - az), 0.46, 0.55, -Math.atan2(bz - az, bx - ax))
+      g.box(
+        darkGranite,
+        (ax + bx) / 2,
+        y + 0.23,
+        (az + bz) / 2,
+        Math.hypot(bx - ax, bz - az),
+        0.46,
+        0.55,
+        -Math.atan2(bz - az, bx - ax)
+      )
     }
     const rng = random(97)
     for (let k = 0; k < 14; k++) {
@@ -480,29 +682,64 @@ function fountain(g: Batch, ground: Ground, near: boolean, l?: Batch) {
 // Doug Sahm Hill summit: a paved circle with a Texas map inlay and a
 // curved buff bench on pink granite piers facing downtown.
 const texas: Point[] = [
-  [-0.35, -1], [-0.02, -1], [-0.02, -0.55], [0.25, -0.5], [0.55, -0.38], [0.72, -0.4], [0.74, 0.05], [0.82, 0.25],
-  [0.62, 0.5], [0.3, 0.68], [0.12, 0.98], [-0.1, 0.92], [-0.2, 0.62], [-0.48, 0.28], [-0.72, 0.18], [-0.95, 0.02],
-  [-0.62, -0.12], [-0.4, -0.15],
+  [-0.35, -1],
+  [-0.02, -1],
+  [-0.02, -0.55],
+  [0.25, -0.5],
+  [0.55, -0.38],
+  [0.72, -0.4],
+  [0.74, 0.05],
+  [0.82, 0.25],
+  [0.62, 0.5],
+  [0.3, 0.68],
+  [0.12, 0.98],
+  [-0.1, 0.92],
+  [-0.2, 0.62],
+  [-0.48, 0.28],
+  [-0.72, 0.18],
+  [-0.95, 0.02],
+  [-0.62, -0.12],
+  [-0.4, -0.15],
 ]
 function summit(g: Batch, ground: Ground) {
   if (!hillTop) return
   const { x, z } = hillTop,
     y = ground(x, z) + 0.05
   g.cyl(0xb7afa3, x, y, z, 6.5, 0.08, 0, 0, 40)
-  g.cap(texas.map(([u, v]) => [x + u * 3.2, z + v * 3.2]), y + 0.05, 0xb07f74)
+  g.cap(
+    texas.map(([u, v]) => [x + u * 3.2, z + v * 3.2]),
+    y + 0.05,
+    0xb07f74
+  )
   for (let k = 0; k < 9; k++) {
     const a = Math.PI * (0.55 + k / 14),
       b = Math.PI * (0.55 + (k + 1) / 14)
     const p = (t: number): Point => [x + 5.4 * Math.sin(t), z - 5.4 * Math.cos(t)]
     const [ax, az] = p(a),
       [bx, bz] = p(b)
-    g.box(0xd7c8a6, (ax + bx) / 2, y + 0.45, (az + bz) / 2, Math.hypot(bx - ax, bz - az), 0.12, 0.5, -Math.atan2(bz - az, bx - ax))
+    g.box(
+      0xd7c8a6,
+      (ax + bx) / 2,
+      y + 0.45,
+      (az + bz) / 2,
+      Math.hypot(bx - ax, bz - az),
+      0.12,
+      0.5,
+      -Math.atan2(bz - az, bx - ax)
+    )
     if (k % 2 === 0) g.box(0xb98c80, ax, y + 0.2, az, 0.35, 0.4, 0.35)
   }
 }
 
 export function longCenterDisplays(_b: Building, _g: Batch, _ground: Ground) {}
-export function longCenterExterior(b: Building, g: Batch, ground: Ground, near: boolean, probe = 0.5, l?: Batch) {
+export function longCenterExterior(
+  b: Building,
+  g: Batch,
+  ground: Ground,
+  near: boolean,
+  probe = 0.5,
+  l?: Batch
+) {
   const start = g.uv.length
   if (b.id === longCenterId) {
     longCenter(g, ground, near, l)

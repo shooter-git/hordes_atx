@@ -370,7 +370,7 @@ export class City {
  // projectiles and flight.
  private volumeSolid(b:Volume,x:number,z:number,y:number,ground:number):boolean{
   // The Palmer Events Center roof is a surface rising to a raised rim.
-  if(b.id===palmerId&&this.longCenter)return within(x,z,b.p)&&palmerRoof(x,z,b.p)>y
+  if(b.id===palmerId&&this.longCenter)return within(x,z,b.p)&&palmerRoof(x,z)>y
    if(b.id===countyGarage)return y<garageTop(x,z)&&within(x,z,b.p)
    if(b.id===civicBlock)return within(x,z,b.p)&&justiceTop(...inCounty(x,z))>y
    if(b.id.startsWith('civic-bench')){

@@ -34,22 +34,32 @@ export const glassDisc: Point = [-1024.1, 1560.6]
 export const stage = { x: -1009.9, z: 1547.9, facing: (225 * Math.PI) / 180 }
 
 const lc = data.longCenter
-const solids = (name: keyof typeof lc) => lc[name].p.map((p): BrazosPlate => [p as Point[], null, lc[name].top])
+const solids = (name: keyof typeof lc) =>
+  lc[name].p.map((p): BrazosPlate => [p as Point[], null, lc[name].top])
 function annulus(count: number): BrazosPlate[] {
   const out: BrazosPlate[] = []
   for (let k = 0; k < count; k++) {
     const a = (k / count) * Math.PI * 2,
       b = ((k + 1) / count) * Math.PI * 2
     const at = (r: number, t: number): Point => [ring.cx + r * Math.sin(t), ring.cz - r * Math.cos(t)]
-    out.push([[at(ring.inner, a), at(ring.outer, a), at(ring.outer, b), at(ring.inner, b)], ringBase, ring.top])
+    out.push([
+      [at(ring.inner, a), at(ring.outer, a), at(ring.outer, b), at(ring.inner, b)],
+      ringBase,
+      ring.top,
+    ])
   }
   return out
 }
 const octagon = ([x, z]: Point, r: number): Point[] =>
-  Array.from({ length: 8 }, (_, k): Point => [x + r * Math.cos((k * Math.PI) / 4), z + r * Math.sin((k * Math.PI) / 4)])
+  Array.from({ length: 8 }, (_, k): Point => [
+    x + r * Math.cos((k * Math.PI) / 4),
+    z + r * Math.sin((k * Math.PI) / 4),
+  ])
 const longCenterPlates: BrazosPlate[] = [
   ...solids('lobby'),
   ...solids('annex'),
+  ...solids('service'),
+  ...solids('dock'),
   ...solids('wing'),
   ...solids('hall'),
   ...solids('fly'),
@@ -60,7 +70,8 @@ const garagePlates: BrazosPlate[] = [
   ...data.garage.towers.map((p): BrazosPlate => [p as Point[], null, data.garage.towerTop]),
 ]
 
-export const isLongCenterSite = (id: string) => id === longCenterId || id === palmerId || id === palmerGarageId
+export const isLongCenterSite = (id: string) =>
+  id === longCenterId || id === palmerId || id === palmerGarageId
 export function longCenterSitePlates(b: Building): BrazosPlate[] {
   if (b.id === longCenterId) return longCenterPlates
   // The Palmer roof is a surface, not a plate; solid() samples palmerRoof.
@@ -94,14 +105,23 @@ export function inside(x: number, z: number, p: Point[]) {
   }
   return hit
 }
-// The rim crest lies about 11 m outside the flat; the eaves are the outline.
-const crest = 11
-export function palmerRoof(x: number, z: number, footprint: Point[]) {
-  if (inside(x, z, center)) return palmer.flat
-  const d = edgeDistance(x, z, center)
-  if (d < crest) return palmer.flat + 1.4 + (palmer.rim - palmer.flat - 1.4) * Math.sin(((d / crest) * Math.PI) / 2)
-  const D = edgeDistance(x, z, footprint)
-  return palmer.eave + ((palmer.rim - palmer.eave) * D) / (D + d - crest)
+// One measured surface drives both the skin and the solid query.
+const skin = palmer.skin
+const bytes = (s: string) =>
+  typeof atob === 'function' ? Uint8Array.from(atob(s), (c) => c.charCodeAt(0)) : Buffer.from(s, 'base64')
+const sampled = bytes(skin.samples)
+export function palmerRoof(x: number, z: number) {
+  return inside(x, z, center) ? palmer.flat : palmerSlope(x, z)
+}
+export function palmerSlope(x: number, z: number) {
+  const u = Math.max(0, Math.min(skin.cols - 1.0001, (x - skin.x) / skin.step))
+  const v = Math.max(0, Math.min(skin.rows - 1.0001, (z - skin.z) / skin.step))
+  const i = Math.floor(v) * skin.cols + Math.floor(u),
+    s = u % 1,
+    t = v % 1
+  const a = sampled[i] * (1 - s) + sampled[i + 1] * s
+  const b = sampled[i + skin.cols] * (1 - s) + sampled[i + skin.cols + 1] * s
+  return 12 + 0.08 * (a * (1 - t) + b * t)
 }
 export const palmerFlat = center
 
@@ -109,14 +129,19 @@ export const palmerFlat = center
 // upper lawn, blended into the 10 m terrain over its last 4 m.
 const G = data.ground
 const cm = (() => {
-  const bytes = typeof atob === 'function' ? Uint8Array.from(atob(G.cm), (c) => c.charCodeAt(0)) : Buffer.from(G.cm, 'base64')
-  return new Int16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2)
+  const raw = bytes(G.cm)
+  return new Int16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2)
 })()
 export const siteBox = [G.x, G.z, G.x + (G.cols - 1) * G.step, G.z + (G.rows - 1) * G.step] as const
 const pond = (data.ponds[0] ?? []) as Point[]
 export const pondLevel = data.pondLevels[0] ?? 0
 const pondBox = pond.length
-  ? [Math.min(...pond.map((p) => p[0])) - 3, Math.min(...pond.map((p) => p[1])) - 3, Math.max(...pond.map((p) => p[0])) + 3, Math.max(...pond.map((p) => p[1])) + 3]
+  ? [
+      Math.min(...pond.map((p) => p[0])) - 3,
+      Math.min(...pond.map((p) => p[1])) - 3,
+      Math.max(...pond.map((p) => p[0])) + 3,
+      Math.max(...pond.map((p) => p[1])) + 3,
+    ]
   : [0, 0, 0, 0]
 export const pondOutline = pond
 // One box for the rendered retessellation covering both areas. gradePatch
@@ -140,7 +165,11 @@ function patch(x: number, z: number) {
   const i = Math.floor(v) * G.cols + Math.floor(u),
     s = u % 1,
     q = v % 1
-  return ((cm[i] * (1 - s) + cm[i + 1] * s) * (1 - q) + (cm[i + G.cols] * (1 - s) + cm[i + G.cols + 1] * s) * q) / 100
+  return (
+    ((cm[i] * (1 - s) + cm[i + 1] * s) * (1 - q) +
+      (cm[i + G.cols] * (1 - s) + cm[i + G.cols + 1] * s) * q) /
+    100
+  )
 }
 // The surveyed surface at x,z given the coarse terrain value there.
 export function siteGround(x: number, z: number, coarse: number) {
@@ -151,7 +180,8 @@ export function siteGround(x: number, z: number, coarse: number) {
     y = coarse + (patch(x, z) - coarse) * w
   }
   // Palmer Pond: a shallow stone-edged basin under its water surface.
-  if (pond.length && inside(x, z, pond)) y = Math.min(y, pondLevel - Math.min(0.55, 0.25 + edgeDistance(x, z, pond) * 0.3))
+  if (pond.length && inside(x, z, pond))
+    y = Math.min(y, pondLevel - Math.min(0.55, 0.25 + edgeDistance(x, z, pond) * 0.3))
   return y
 }
 export const sitePaths = data.paths as { w: number; p: Point[] }[]

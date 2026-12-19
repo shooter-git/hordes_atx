@@ -199,6 +199,12 @@ def main():
 
     ring = circle_fit(top, B[LC])
     disk = Point(ring["cx"], ring["cz"]).buffer(ring["inner"] + 0.3, 128)
+    # Ground is visible under the canopy. Meter-wide raster cells
+    # containing the beam also reach just inside the disk. Treat that
+    # arc as overhead structure only, between the two lobby returns.
+    a = np.radians(np.linspace(-7.5, 104.5, 48))
+    arc = Polygon([(ring["cx"], ring["cz"]), *zip(
+        ring["cx"] + 48 * np.sin(a), ring["cz"] - 48 * np.cos(a))])
     site = Polygon(B[LC]["p"]).buffer(6)
     out = {"ring": ring}
     terrace = [
@@ -214,11 +220,25 @@ def main():
         ("fly", 35.3, 40, site),
         ("hall", 30.5, 35.3, site),
         ("wing", 24, 30.5, site),
-        ("lobby", 17.2, 24, disk),
+        ("lobby", 17.2, 24, disk.difference(arc)),
         ("annex", 10.4, 17.2, site.difference(disk)),
     ]:
         p, h = band(roof, lo, hi, clip)
         lc[name] = {"top": round(h, 2), "p": ring_points(p)}
+    # The ring is overhead structure. The old inner disk clipped two
+    # lower service roofs, while extending it all around would enclose
+    # the terrace. Stop behind the two lobby returns at the hall front.
+    front = LineString([(-1074, 1565.3), (-1034, 1609.7)])
+    rear = sh.affinity.scale(front, 5, 5).buffer(160, single_sided=True)
+    annex = unary_union([Polygon(a) for a in lc["annex"]["p"]])
+    service = Polygon(B[LC]["p"]).intersection(rear).difference(annex.buffer(-0.15, join_style="mitre"))
+    dock, _ = band(roof, 21.2, 24, service, 1)
+    # Restrict heights to each roof instead of taking a citywide band median.
+    rows, cols = np.indices(roof.shape)
+    for name, part, low, high in [("service", service, 17.2, 21.2), ("dock", dock, 21.2, 24)]:
+        samples = roof[sh.contains_xy(part, cols + x0 + 0.5, rows + z0 + 0.5)]
+        height = np.median(samples[(samples >= low) & (samples < high)])
+        lc[name] = {"top": round(float(height), 2), "p": ring_points(part.simplify(0.12))}
     out["longCenter"] = lc
 
     pb = Polygon(B[PALMER]["p"])
@@ -227,12 +247,24 @@ def main():
     labels = measure.label(binary_opening(flat, iterations=2))
     lab = labels[int(center.y - z0), int(center.x - x0)]
     inner = polygon(labels == lab, simplify=1.0)
-    rim, rim_top = band(roof, 24.4, 29, pb.buffer(2), opening=0)
+    # The high edge follows the recess, with asymmetric slopes to the
+    # four corners. Measure the skin separately from the lower membrane.
+    row, col = np.indices(roof.shape)
+    mask = sh.contains_xy(pb.difference(inner.buffer(0.65)), col + x0 + 0.5, row + z0 + 0.5)
+    mask &= (roof > 12) & (roof < 30)
+    filled_skin = roof[tuple(distance_transform_edt(~mask, return_distances=False, return_indices=True))]
+    # A two-metre sample grid with a one-cell border. Quantization
+    # contributes at most 4 cm. Store unsigned decimetre fractions.
+    x, z, east, south = np.floor(pb.bounds).astype(int)
+    surface = median_filter(filled_skin, size=3)[z-z0-2:south-z0+5:2, x-x0-2:east-x0+5:2]
+    samples = np.rint((surface - 12) / 0.08).astype(np.uint8)
     eave = [roof[int(z - z0), int(x - x0)] for x, z in list(pb.buffer(-1.5).exterior.coords) if np.isfinite(roof[int(z - z0), int(x - x0)])]
     out["palmer"] = {
         "center": ring_points(inner)[0],
+        "skin": dict(x=x.item()-1.5, z=z.item()-1.5, step=2, cols=surface.shape[1], rows=surface.shape[0],
+                     samples=base64.b64encode(samples.tobytes()).decode()),
         "flat": round(float(np.median(roof[labels == lab])), 2),
-        "rim": round(float(np.percentile(roof[np.isfinite(roof) & (roof > 24.4) & (roof < 29)], 75)), 2),
+        "rim": round(float(np.max(samples)*0.08 + 12), 2),
         "eave": round(float(np.median(eave)), 2),
     }
 
