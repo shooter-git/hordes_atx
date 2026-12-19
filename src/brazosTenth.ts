@@ -1,10 +1,8 @@
-import { avenue } from './avenuePlan'
 import {
   blue,
   blueGrey,
   bronze,
   concrete,
-  dark,
   face,
   glass,
   iron,
@@ -30,6 +28,7 @@ import {
   annex,
   annexId,
   cathedral,
+  cathedralFace,
   cathedralId,
   classicalId,
   isBrazosTenth,
@@ -40,7 +39,8 @@ import {
   tower,
   towerId,
 } from './brazosTenthPlan'
-import { radial, type Face } from './frontage'
+import { cathedralFront } from './cathedralFront'
+import { type Face } from './frontage'
 import type { Batch, V } from './mesh'
 import type { Building } from './world'
 import { probeWindows } from './windowGrid'
@@ -56,13 +56,13 @@ function triangle(g: Batch, a: V, b: V, c: V, color: number) {
 }
 // Two circular arcs meeting at a point. The outer archivolt uses a
 // slightly taller rise, leaving a frame visible even at street distance.
-function lancet(f: Face, t: number, y: number, w: number, h: number, near: boolean, door = false) {
+function lancet(f: Face, t: number, y: number, w: number, h: number, near: boolean) {
   const height = w * 0.77,
     bottom = y + h - height
   for (const [width, rise, d, color] of [
     [w / 2 + 0.232, height + 0.402, 0.09, ivory],
     [w / 2 + 0.115, height + 0.196, 0.117, granite],
-    [w / 2, height, 0.143, door ? wood : glass],
+    [w / 2, height, 0.143, glass],
   ]) {
     f.plate(color, t, (bottom + y) / 2, d, 2 * width, bottom - y)
     for (const s of [-1, 1]) {
@@ -72,53 +72,44 @@ function lancet(f: Face, t: number, y: number, w: number, h: number, near: boole
       for (let j = 0; j < n; j++) triangle(f.g, f.at(t, bottom, d), edge(j), edge(j + 1), color)
     }
   }
-  if (!door) pane(f, blue, t, (bottom + y) / 2, 0.159, w - 0.05, bottom - y, 2, Math.floor(t * 7))
-  f.plate(door ? dark : pale, t, (bottom + y) / 2, 0.184, 0.075, bottom - y)
-  f.plate(door ? dark : ivory, t, bottom, 0.193, w, 0.102)
+  pane(f, blue, t, (bottom + y) / 2, 0.159, w - 0.05, bottom - y, 2, Math.floor(t * 7))
+  f.plate(pale, t, (bottom + y) / 2, 0.184, 0.075, bottom - y)
+  f.plate(ivory, t, bottom, 0.193, w, 0.102)
   if (!near) return
   for (const s of [-1, 1]) {
     pier(f, ivory, t + (s * (w + 0.33)) / 2, y, bottom, 0.257, 0.148)
-    if (door) {
-      for (const h of [0.27, 0.79])
-        f.plate(dark, t + s * 0.25 * w, y + h * (bottom - y), 0.195, w * 0.44, 0.115)
-      f.plate(0xd6b579, t + s * 0.138, y + 1.3, 0.201, 0.053, 0.62)
-    } else {
-      for (let i = 0; i < 4; i++)
-        f.plate(
-          [copper, 0x413556, 0x873e36, 0x755940][(i + (s + 1)) % 4],
-          t + s * w * 0.246,
-          y + (i + 0.5) * (bottom - y) * 0.25,
-          0.166,
-          w * 0.377,
-          (bottom - y) * 0.221
-        )
-    }
-  }
-}
-function pinnacle(g: Batch, u: number, v: number, y: number, top: number, w: number, near: boolean) {
-  const [x, z] = avenue(u, v),
-    rise = (top - y) * 0.55
-  g.box(stone, x, y + rise / 2, z, w, rise, w, -0.306)
-  const a = face(g, u + w / 2, v - w / 2, u - w / 2, v - w / 2)
-  const q = [a.at(0, y + rise, 0), a.at(w, y + rise, 0), a.at(w, y + rise, -w), a.at(0, y + rise, -w)]
-  for (let j = 0; j < 4; j++) triangle(g, q[j], q[(j + 1) % 4], [x, top, z], ivory)
-  if (near) {
-    for (const r of [0.49, 0.93]) g.box(pale, x, y + rise * r, z, 1.31 * w, 0.18, 1.31 * w, -0.306)
-    g.box(white, x, top - 0.13, z, 0.12, 0.49, 0.12)
+    for (let i = 0; i < 4; i++)
+      f.plate(
+        [copper, 0x413556, 0x873e36, 0x755940][(i + (s + 1)) % 4],
+        t + s * w * 0.246,
+        y + (i + 0.5) * (bottom - y) * 0.25,
+        0.166,
+        w * 0.377,
+        (bottom - y) * 0.221
+      )
   }
 }
 function cathedralRoofs(g: Batch, near: boolean) {
-  const a = face(g, 129.08, 361.8, 112.81, 361.8),
+  const a = face(g, 129.08, cathedralFace, 112.81, cathedralFace),
     w = a.length,
-    d = 34.09
+    d = 395.89 - cathedralFace
   for (const z of [0, -d]) {
-    triangle(g, a.at(0, 44.02, z), a.at(w, 44.02, z), a.at(7.35, 53.61, z), stone)
-    if (z === 0)
-      for (const j of [0, w]) {
-        const p = a.at(j, 44.02, 0.151),
-          q = a.at(7.35, 53.61, 0.151)
-        g.quad(p, q, [q[0], q[1] - 0.55, q[2]], [p[0], p[1] - 0.55, p[2]], ivory)
-      }
+    // Recess the tympanum behind the flush tower faces. The forward
+    // raking mouldings terminate at the towers in cathedralFront.
+    const foot = z === 0 ? -0.048 : z
+    triangle(g, a.at(0, 44.02, foot), a.at(w, 44.02, foot), a.at(7.35, 53.61, z), 0xc4b8a2)
+    if (z === 0) {
+      g.uv.splice(
+        -6,
+        6,
+        3000,
+        44.02 / 0.264,
+        3000 + w / 0.552,
+        44.02 / 0.264,
+        3000 + 7.35 / 0.552,
+        53.61 / 0.264
+      )
+    }
   }
   for (const j of [0, w]) {
     g.quad(a.at(j, 44.02, 0), a.at(j, 44.02, -d), a.at(7.35, 53.61, -d), a.at(7.35, 53.61, 0), 0x454852)
@@ -146,47 +137,21 @@ function cathedralRoofs(g: Batch, near: boolean) {
     triangle(g, c.at(s, 44.02, -16.27), c.at(c.m, 49.68, -16.27), c.at(c.m, 44.02, -16.27), stone)
   }
 }
-function rose(f: Face, t: number, y: number, near: boolean) {
-  for (const [r, d, c] of [
-    [2.99, 0.099, ivory],
-    [2.8, 0.13, granite],
-    [2.64, 0.156, stone],
-    [2.46, 0.174, glass],
-  ])
-    radial(f, c, t, y, d, r, r)
-  for (let i = 0; i < 12; i++) {
-    const a = (Math.PI * i) / 6,
-      dx = Math.cos(a),
-      dy = Math.sin(a)
-    const p = (r: number, w: number) => f.at(t + dx * r + dy * w, y + dy * r - dx * w, 0.215)
-    f.g.quad(p(0.58, -0.05), p(2.46, -0.083), p(2.46, 0.083), p(0.58, 0.05), ivory)
-    if (near) {
-      const x = t + Math.cos(a + 0.262) * 1.82,
-        h = y + Math.sin(a + 0.262) * 1.82
-      radial(f, ivory, x, h, 0.207, 0.417, 0.417)
-      radial(f, [0x3c5a73, 0x913a32, 0x456a5f][i % 3], x, h, 0.222, 0.323, 0.323)
-    }
-  }
-  radial(f, ivory, t, y, 0.239, 0.706, 0.706)
-  radial(f, 0x994639, t, y, 0.251, 0.539, 0.539)
-}
 function campus(g: Batch, near: boolean, l?: Batch) {
-  for (const [i, p] of cathedral.entries())
-    shell(g, p, i < 3 ? stone : i < 5 ? sand : 0xc2966d, concrete, i >= 5)
-  cathedralRoofs(g, near)
-  const west = side(g, cathedral[0], 0),
-    front = side(g, cathedral[0], 5)
-  const mid = 126.43 - 121.73
-  lancet(front, mid, 32.31, 4.56, 8.19, near, true)
-  rose(front, mid, 44.49, near)
-  for (const s of [-1, 1]) {
-    const t = mid + s * 4.13
-    pier(front, stone, t, 31.56, 48.04, 0.543, 0.842)
-    for (const y of [35.67, 40.22, 46.41]) front.box(ivory, t, y, 0.39, 1.114, 0.244, 0.71)
-    pinnacle(g, 126.43 - t, 361.86, 47.98, 52.86, 0.72, near)
+  for (const [i, p] of cathedral.entries()) {
+    const start = g.uv.length
+    const masonry = i < 3 || i === 14
+    shell(g, p, masonry ? 0xc4b8a2 : i < 5 ? sand : 0xc2966d, concrete, i >= 5 && i !== 14)
+    if (masonry)
+      for (let j = start; j < g.uv.length; j += 2)
+        if (g.uv[j] >= 3000) {
+          g.uv[j] = 3000 + ((g.uv[j] - 3000) * 1.25) / 0.552
+          g.uv[j + 1] *= 0.58 / 0.264
+        }
   }
-  front.box(ivory, mid, 53.74, 0.016, 0.185, 2.47, 0.178)
-  front.box(ivory, mid, 54.23, 0.016, 1.324, 0.183, 0.178)
+  cathedralRoofs(g, near)
+  cathedralFront(g, near)
+  const west = side(g, cathedral[0], 0)
   for (const d of [0, 1]) {
     const f = d ? face(g, 129.08, 395.89, 129.08, 369.85) : west,
       n = d ? 6 : 8
@@ -195,32 +160,10 @@ function campus(g: Batch, near: boolean, l?: Batch) {
       if (t > 4.43 || d) lancet(f, t, 35.21, 1.996, 7.58, near)
       const x = t - (f.length * 0.5) / n + 0.306
       pier(f, stone, x, 31.21, 44.18, 0.48, 0.511)
-      if (near) for (const y of [34.11, 40.01, 43.91]) f.box(ivory, x, y, 0.29, 0.717, 0.232, 0.622)
+      if (near) for (const y of [34.11, 40.01, 43.91]) f.plate(ivory, x, y, 0.517, 0.717, 0.232)
     }
-    ledge(f, ivory, 43.61, 0.33, 0.213, near)
+    ledge(d ? f : face(g, 112.81, cathedralFace + 3.49, 112.81, 395.89), ivory, 43.61, 0.33, 0.213, near)
   }
-  const bell = cathedral[2]
-  for (let i = 0; i < 4; i++) {
-    const f = side(g, bell, i)
-    if (i === 3 || i === 2) {
-      lancet(f, f.m, 32.55, 2.32, 6.17, near, i === 3)
-      lancet(f, f.m, 41.21, 1.319, 6.95, near)
-    }
-    for (let k = 0; k < 2; k++) {
-      const t = f.m + (k - 0.5) * 1.996
-      lancet(f, t, 53.67, 1.536, 7.29, near)
-      if (near) for (let y = 54; y < 59.31; y += 0.36) f.plate(dark, t, y, 0.234, 1.45, 0.164)
-    }
-    for (const y of [40.11, 50.27, 52.09, 61.83, 62.88]) ledge(f, ivory, y, 0.319, 0.308, near)
-    for (const x of [0.373, f.length - 0.373])
-      pier(f, stone, x, i === 1 || i === 0 ? 44.09 : 31.59, 63.08, 0.227, 0.613)
-    for (let j = 0; j < 7; j++) f.plate(granite, (f.length * (j + 0.5)) / 7, 62.44, 0.209, 0.278, 0.43)
-  }
-  for (const u of [126.97, 131.74])
-    for (const v of [363.88, 368.79]) pinnacle(g, u, v, 63.09, 70.42, 0.748, near)
-  for (const u of [113.75, 116.27]) pinnacle(g, u, 363.67, 44.02, u < 115 ? 58.31 : 52.85, 0.823, near)
-  lancet(front, 11.37, 32.41, 1.85, 6.14, near, true)
-  lancet(front, 11.37, 40.29, 1.64, 4.88, near)
   for (const [index, list] of [
     [3, [3]],
     [4, [0, 1, 2]],
@@ -250,11 +193,6 @@ function campus(g: Batch, near: boolean, l?: Batch) {
   if (near) {
     const office = side(g, cathedral[3], 3)
     numerals(office, 203, office.m, 37.63, 0.273, 0.386, bronze, white, l)
-    for (const s of [-1, 1]) {
-      const t = mid + s * 2.82
-      front.box(iron, t, 36.19, 0.308, 0.337, 0.936, 0.36)
-      front.plate(0xffdd99, t, 36.21, 0.492, 0.26, 0.78, l)
-    }
   }
 }
 

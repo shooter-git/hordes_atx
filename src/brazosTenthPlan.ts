@@ -31,23 +31,26 @@ export const tower = [
   rectangle(136.01, 419.67, 187.55, 432.29, 94.7, 98.51),
   rectangle(136.88, 423.46, 149.49, 430.44, 98.51, 104.51),
 ]
+// USGS facade returns start near v363.1 on the projections. The footprint at
+// v361.8 includes the landing. Set the wall behind the projecting stone.
+export const cathedralFace = 363.46
 export const cathedral = [
   // Main nave, apse and east bell tower. The raised diagonal roofs are
   // separate meshes resting at these eaves.
   lot(
     [
-      [112.81, 361.8],
+      [112.81, cathedralFace],
       [112.81, 395.89],
       [129.08, 395.89],
       [129.08, 369.85],
       [126.43, 369.85],
-      [126.43, 361.8],
+      [126.43, cathedralFace],
     ],
     null,
     44.02
   ),
   rectangle(113.54, 395.89, 134.09, 401.47, null, 39.6),
-  rectangle(126.43, 361.8, 132.28, 369.85, null, 63.09),
+  rectangle(126.43, cathedralFace, 132.28, 369.85, null, 51.91),
   rectangle(132.28, 365.63, 147.37, 369.31, null, 41.44),
   rectangle(133.8, 369.31, 144.79, 390.31, null, 41.44),
   rectangle(147.37, 362.86, 197.07, 373.09, null, 42.12),
@@ -61,6 +64,8 @@ export const cathedral = [
   // The north porch only has sparse returns, around 41 m above the datum.
   rectangle(132.28, 359.77, 137.37, 365.63, null, 40.89),
   rectangle(130.53, 369.31, 133.8, 373.46, null, 35.34),
+  // The bell chamber continues the tower above the nave.
+  rectangle(126.43, cathedralFace, 132.28, 369.85, 51.91, 63.09),
 ]
 export const rudder = [
   rectangle(115.71, 255.13, 151.24, 291.21, null, 54.66),
@@ -168,9 +173,39 @@ export const kiosk = lot(
   null,
   37.69
 )
+// The jambs flare towards the street. Keep the centre open all the way
+// to the door, without letting a walker pass through a projecting plinth.
+const jambs = [
+  lot(
+    [
+      [118.565, 362.93],
+      [118.565, cathedralFace],
+      [120.47, cathedralFace],
+      [120.47, 363.15],
+      [119.92, 362.65],
+      [118.91, 362.65],
+      [118.91, 362.93],
+    ],
+    null,
+    36.76
+  ),
+  lot(
+    [
+      [122.99, 363.15],
+      [122.99, cathedralFace],
+      [124.895, cathedralFace],
+      [124.895, 362.93],
+      [124.55, 362.93],
+      [124.55, 362.65],
+      [123.54, 362.65],
+    ],
+    null,
+    36.76
+  ),
+]
 const plans = new Map<string, BrazosPlate[]>([
   [towerId, tower],
-  [cathedralId, cathedral],
+  [cathedralId, [...cathedral, ...jambs]],
   [officeId, offices],
   [classicalId, rudder],
   [annexId, annex],

@@ -30,7 +30,7 @@ import { serviceLanes } from './serviceLanes'
 import {northExterior} from './northExterior'
 import { inSite, longCenterId, siteGround, terrainBox } from './longCenterPlan'
 import {northLamp} from './northLamp'
-import { avenueGrade } from './avenueGrade'
+import { avenueGrade, roadbedCut, upperSoil } from './avenueGrade'
 import { fourthPocket, crossPaint, crossSection, crossStreet,direction } from './northStreets'
 import { bakeryPlaza } from './bakeryPlaza'
 import { celebrate, wayfinding,roadside,signsFor,signFinish } from './streetSigns'
@@ -363,6 +363,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
   const t = w.terrain,
     group = new T.Group(),
     count = 24
+  const extension = w.buildings.some((b) => b.landmark === 'capitol') && t.step === 10
   for (let r = 0; r < t.rows - 1; r += count)
     for (let c = 0; c < t.cols - 1; c += count) {
       const dx = Math.min(t.cols - c - 1, count),
@@ -377,7 +378,8 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
           position.setXYZ(
             k,
             x,
-            t.heights[(j + r) * t.cols + i + c] - (inLane(w, x, z) ? 0.33 : 0.085) - creekGrade(x, z),
+            t.heights[(j + r) * t.cols + i + c] -
+              Math.max(inLane(w, x, z) ? 0.33 : 0.085, extension ? roadbedCut(x, z) : 0) - creekGrade(x, z),
             z
           )
           uv.setXY(k, x / 8, z / 8)
@@ -393,7 +395,6 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
   const trail = boardwalkCells(w)
   const civic = t.step === 10 && w.buildings.some((b) => b.id === civicBlock)
   const campusLibrary = t.step === 10 && w.buildings.some((b) => b.id === stacks)
-  const extension = w.buildings.some((b) => b.landmark === 'capitol') && t.step === 10
   const siteTerrain = t.step === 10 && w.buildings.some((b) => b.id === longCenterId)
   for (const child of group.children) {
     const m = child as T.Mesh<T.PlaneGeometry>
@@ -409,7 +410,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       dz,
       (i, j) =>
         refine(c + i, r + j) ||
-        (extension && (refineSixth(x+10*i,z+10*j)||refineCedar(x+10*i,z+10*j)||refineFirstEast(x+10*i,z+10*j)||refineFirstRamp(x+10*i,z+10*j))) ||
+        (extension && (upperSoil(x+10*i+15,z+10*j+15,24)||refineSixth(x+10*i,z+10*j)||refineCedar(x+10*i,z+10*j)||refineFirstEast(x+10*i,z+10*j)||refineFirstRamp(x+10*i,z+10*j))) ||
         (t.step===10 && refineBank(x+10*i,z+10*j)) ||
         (civic && x + 10 * i >= -640 && x + 10 * i <= -460 && z + 10 * j >= 150 && z + 10 * j <= 330) ||
         trail(c + i, r + j) ||
@@ -454,6 +455,22 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
         const edge=(x>-421&&x< -399&&z>1350&&z<1430)?Math.min(z-1350,1430-z):0
         const w=Math.min(1,Math.max(0,edge/3,Math.min(x-l,r-x,z-top,b-z)/3))
         return dem+(Y-Math.max(.094,bare-dem)-dem)*w
+      })
+      m.userData.fine=m.geometry.index
+    }
+    if(extension && x < 100 && x+10*dx > 0 && z < 300 && z+10*dz > 220){
+      coarse=gradePatch(m.geometry,coarse,[0,220,100,300],(a,b,dem)=>{
+        const h=avenueGrade(a,b,grade(a,b))
+        const blend=Math.min(1,Math.max(0,Math.min(a,100-a,b-220,300-b)/5))
+        return dem+blend*(h-.31-dem)
+      })
+      m.userData.fine=m.geometry.index
+    }
+    if(extension && x < 50 && x+10*dx > -40 && z < 420 && z+10*dz > 330){
+      coarse=gradePatch(m.geometry,coarse,[-40,330,50,420],(a,b,dem)=>{
+        const h=avenueGrade(a,b,grade(a,b))
+        const blend = Math.min(1, Math.max(0, Math.min(a+40,50-a,b-330,420-b)/3))
+        return dem+blend*Math.min(0,h-.19-dem)
       })
       m.userData.fine=m.geometry.index
     }

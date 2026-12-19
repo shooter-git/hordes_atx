@@ -113,3 +113,20 @@ test('upper station rows keep capacity and their full bicycle length out of traf
       }
   }
 })
+
+test('East Eleventh follows the low side of the Capitol bank up to the north curb', () => {
+  const level = (u: number, v: number) => city.ground(...avenue(u, v))
+  // USGS 3097433c1 ground cells below the bank along East Eleventh.
+  for (const [u, v, y] of [
+    [106.14, 230.83, 32.8],
+    [120.98, 230.3, 33.55],
+    [108, 233.8, 33.11],
+    [135, 233.8, 34.43],
+  ]) {
+    assert.ok(Math.abs(level(u, v) - y) < 0.06)
+  }
+  // The former outer lane spanned a 0.7 m drop between sampled points.
+  for (let u = 96; u <= 138; u += 0.5)
+    for (let v = 228.25; v < 235; v += 0.25)
+      assert.ok(Math.abs(level(u, v + 0.25) - level(u, v)) < 0.04, [u, v].join(' '))
+})
