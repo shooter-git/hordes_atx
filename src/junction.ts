@@ -72,7 +72,24 @@ export function paintBounds(w: World, road: Road, i: number) {
   return { from, to: Math.max(from, length - (last ? last + guard : 0)) }
 }
 
-const active = new Set(tables.map(([x, z]) => key([x, z])))
+const active = new Map(tables.map(([x, z, id]) => [key([x, z]), id]))
+
+// The City table locates intersections. Individual poles are estimated.
+// On these approaches a widened cross street or continuous walk covers the
+// ordinary pedestal line. Measure the crossing and post independently from
+// the junction cut, and measure the lateral setback from the fitted curb.
+type Corner = [street: string, sign: number, crossing: number, pole?: [along: number, setback: number]]
+const cornerFit = new Map<number, Corner>([
+  [256, ['E 11TH ST', 1, 4.6, [3.1, 0.92]]],
+  [317, ['TRINITY ST', -1, 0, [0.5, 3.25]]],
+  [147, ['W CESAR CHAVEZ ST', -1, 2.65, [8.5, 0.88]]],
+  [296, ['E 7TH ST', -1, 7.42, [6.6, 0.8]]],
+  [272, ['GUADALUPE ST', 1, 7.1, [8.1, 2.15]]],
+  [286, ['E 8TH ST', 1, 8.03]], // San Jacinto opens to avenue u226 here.
+  [287, ['E 8TH ST', -1, 7.04, [7.06, 0.82]]],
+  [300, ['W 6TH ST', 1, 3.45, [4.5, 0.73]]],
+  [251, ['W 11TH ST', 1, 3.65, [4.4, 3.2]]],
+])
 
 // The lamp and curb tests use a segment grid. Reuse that grid for
 // pedestrian paths and trunks, independently of the driveable lanes.
@@ -126,10 +143,11 @@ export function approaches(w: World, road: Road, i: number) {
   // Restrict furniture to usable, level road approaches. A node inside
   // a clipped span has no room for a full pedestrian crossing.
   function stop(sign: number, p: Point, edge: number) {
+    const signal = active.get(key(surveyNode(p)))
     if (
       to - from < 11 ||
       half < 3 ||
-      !active.has(key(surveyNode(p))) ||
+      signal === undefined ||
       road.bridge != null ||
       road.foot ||
       (sign === 1 ? from === 0 : to === length)
@@ -156,7 +174,9 @@ export function approaches(w: World, road: Road, i: number) {
     }
     // Painted crossings follow the mapped walks even where the
     // supporting mast stands well back on the corner.
-    let shift=0
+    const fit = cornerFit.get(signal)
+    const corner = fit && fit[0] === road.name && fit[1] === sign ? fit : undefined
+    let shift = corner ? sign * corner[2] : 0
     if(sign===1){
       if(z===1255.5&&road.name==='E CESAR CHAVEZ ST')shift=5.98
       if(z===1255.5&&road.name==='W CESAR CHAVEZ ST')shift=2.54
@@ -183,15 +203,25 @@ export function approaches(w: World, road: Road, i: number) {
     const tight = (road.name==='E 8TH ST' && sign<0 && (x===-204.1 || x===-75.8)) ||
       (sign>0 && ((road.name==='W 7TH ST' && x===-466.9) || (road.name==='W 8TH ST' && x===-432.5)))
     if(tight)for(let t=.6;t<=7.5;t+=.25)options.push(edge+sign*t)
-    for(const setback of tight?[0,.31,.62,.93,1.24,1.55,1.86]:[0])for (const post of options) {
-      if (clearance(post) < 0.94) continue
-      const nominal = -sign * (half + setback + (jacinto ? .72 : crossStreet(road)>=16 ? .43 : .22))
-      const side = fittedRoad(road)?.offset(post,nominal)??nominal
+    function candidate(post: number, margin: number, checkCurb = false) {
+      if (clearance(post) < 0.94) return
+      const nominal = -sign * (half + margin)
+      const side = fittedRoad(road)?.offset(post, nominal) ?? nominal
       const px = x + u * post + v * side,
         pz = z + v * post - u * side
-      if (inLane(w, px, pz, road) || inLane(paths, px, pz)) continue
-      return { post, side, start: edge+shift, end: edge+shift + sign * 2.7, sign }
+      if (inLane(w, px, pz, checkCurb ? undefined : road) || inLane(paths, px, pz)) return
+      return { post, side, start: edge + shift, end: edge + shift + sign * 2.7, sign }
     }
+    const margin = jacinto ? 0.72 : crossStreet(road) >= 16 ? 0.43 : 0.22
+    for (const setback of tight ? [0, 0.31, 0.62, 0.93, 1.24, 1.55, 1.86] : [0]) {
+      for (const post of options) {
+        const arm = candidate(post, margin + setback)
+        if (arm) return arm
+      }
+    }
+    const fallback = corner?.[3]
+    if (fallback && fallback[0] < to - from)
+      return candidate(edge + sign * fallback[0], fallback[1], true)
   }
   const start = stop(1, road.p[i - 1], from)
   const end = stop(-1, road.p[i], to)
