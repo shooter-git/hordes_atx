@@ -15,7 +15,8 @@
 | Fly tower | 37.49 | Class 6 band |
 | Service annexes | 13.87 | Class 6 band, median of four |
 | Palmer flat membrane | 21.61 | Connected class 6 region at the centre |
-| Palmer rim / eaves | 28.53 / 17.57 | 75th percentile of the rim band / median of the eave line |
+| Service wing / raised roofs | 20.15 / 22.08 | Median within each footprint and elevation band |
+| Palmer skin maximum / typical eaves | 29.60 / 17.57 | Maximum filtered sample / median around inset perimeter |
 | Garage deck / stair towers | 19.26 / 22.70 | Class 6 bands |
 | Palmer Pond surface | 5.78 | Lowest bank sample |
 
@@ -36,3 +37,17 @@ Photographs informed colours and details only. No imagery is embedded. The refer
 - **Palmer Events Center:** limestone piers and glazing under a standing-seam roof. The roof follows a fitted surface rising from the eaves to the rim and falling to the flat.
 
 The column count, the ring's fascia depth, the stage's exact plan and all colours remain estimates. The 2017 flight predates the 2023 H-E-B Stage.
+
+## Coverage at the south service drive and terrace
+
+The shared service area is on the south side, as described in the [venue specifications, p. 4](https://thelongcenter.org/wp-content/uploads/2025/11/FINAL-Dell-Hall-Tech-Specs-25-11-06.pdf#page=4). Two height bands were previously clipped to the old auditorium circle. The rear volume now follows the City perimeter behind the lobby, excluding the four lower annexes. The wall materials and the line between lobby returns are estimates. The survey also picked up the ring over open space. Only the overhead slab and columns cross the free arc between bearings −7.5° and 104.5°. Walking and projectile tests check both the ring and the approach beneath it.
+
+The Palmer roof climbs to the edge of a recessed membrane. A 105 × 103 grid sampled every two metres stores elevations of the surrounding metal roof. Each unsigned byte is a height in 8 cm increments above 12 m. A 3 × 3 median filter limits isolated returns. The slope, rim and eaves now share the same boundary subdivisions. Collision uses the same field and a separate level for the membrane. The survey shows the north point about 4 m below the typical eave.
+
+| City outline | Half-metre cells | Median absolute error | 90th percentile | Largest |
+| --- | ---: | ---: | ---: | ---: |
+| 1329477 · Long Center | 22,578 | 0.10 m | 0.79 m | 20.05 m |
+| 27978 · Palmer | 53,590 | 0.14 m | 0.31 m | 13.53 m |
+| 1329594 · Garage | 41,214 | 0.07 m | 1.86 m | 15.77 m |
+
+Four Long Center samples still fall outside the modeled surfaces. Two are just inside the open ring, one is 9 cm outside its rim and one lies 25 cm beyond the east lobby. The [comparison](flight.csv) scores those against bare terrain. The same 2017 survey informed the fit, so the table measures agreement with historical returns. Current exterior details, loading openings, apron paving, lights and vegetation remain open for photo checks.

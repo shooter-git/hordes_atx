@@ -117,7 +117,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 1329397,,backdrop,5.91,masonry,#d3c49e,2,4 2 1 3 1 3 4 3 1 2 1 3,extrusion,flat,S 1ST ST,procedural estimate
 1329421,,play,11.74,masonry,#c3937c,3,6 3 6 3,extrusion,mechanical units,W 8TH ST,procedural estimate
 1329469,,play,8.26,masonry,#c4b39e,2,1 1 5 1 1 5 2 1 4 1 2 1 2 6,extrusion,mechanical units,WEST AVE,procedural estimate
-1329477,,play,33.55,masonry,#c3937c,10,3 2 1 2 2 2 4 1 5 9 2 3 2 1 2 2 6 1 4 2 2 4 1 4 3 4 3 2 3 11 1 3 2 2 3 3 3 3 2 3 3 3,extrusion,flat,W RIVERSIDE DR,procedural estimate
+1329477,Long Center,play,33.55,"glass, metal and stone",grey and buff,2,3 2 1 2 2 2 4 1 5 9 2 3 2 1 2 2 6 1 4 2 2 4 1 4 3 4 3 2 3 11 1 3 2 2 3 3 3 3 2 3 3 3,"hall, fly tower and open ring",terrace canopy and service roofs,W RIVERSIDE DR,USGS roof fit and estimated facade
 1329479,,play,12.56,masonry,#986358,4,19 6 19 6,extrusion,mechanical units,WEST AVE,procedural estimate
 1329481,,play,12.61,masonry,#d3c49e,4,1 4 3 1 1 2 2 3 1 9 7 6,extrusion,mechanical units,S CONGRESS AVE,procedural estimate
 1329484,,play,7.52,masonry,#c3937c,2,8 1 2 2 3 5 13 3,extrusion,flat,LEON ST,procedural estimate
@@ -126,7 +126,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 1329537,,backdrop,26.04,masonry,#d3c49e,7,1 2 1 1 3 1 3 1 6 4 1 15 12 2 1 14,extrusion,mechanical units,LEON ST,procedural estimate
 1329538,,play,4.21,masonry,#aaaba3,1,2 2 1 1 1 2,extrusion,flat,W 22ND HALF ST,procedural estimate
 1329590,,play,22.02,masonry,#d3ccc1,6,1 1 1 1 1 1 1 10 1 5 1 1 1 2 3 17 1 1 8 4 1 5 8 1 3 12 1 4 5 1 1 1 2 1 1 1 1 1 1 1 2 1 1 1 1 1 1 1 1 1 1 6 1 1 1 1 2 1 2 1 1 1 2 1 1 1 4 1 8 1 1 7 8 1 6 1 1 1 2 1 2 1 7 1 1 1 1 1,extrusion,flat,W 5TH ST,procedural estimate
-1329594,,play,21.92,masonry,#aaaba3,6,1 3 4 1 16 10 6 4 1 4 1 10 3 6 2 3 3 10 1 4 1 2 8 4 3 13 4 1 3 6 10 10 2 18 10 17 10,extrusion,flat,BARTON SPRINGS RD,procedural estimate
+1329594,Palmer garage,play,21.92,open concrete decks,grey and buff,4,1 3 4 1 16 10 6 4 1 4 1 10 3 6 2 3 3 10 1 4 1 2 8 4 3 13 4 1 3 6 10 10 2 18 10 17 10,parking decks,deck and stair towers,BARTON SPRINGS RD,USGS roof fit and estimated facade
 1329595,,play,7.74,masonry,#c4b39e,2,2 4 3 12 3 5 2 2,extrusion,mechanical units,N LAMAR NB TO W 15TH EB RAMP,procedural estimate
 1329635,,play,8.57,masonry,#d3c49e,2,2 4 2 4,extrusion,flat,LEON ST,procedural estimate
 1329638,,play,15.4,masonry,#c3937c,4,7 20 7 1 2 11 1 2 1 2 2 5,extrusion,mechanical units,SHOAL CREEK BLVD,procedural estimate
@@ -532,7 +532,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 276110,,backdrop,4.31,masonry,#d3ccc1,1,1 4 1 4,extrusion,flat,TOOMEY RD,procedural estimate
 27683,,backdrop,5.33,masonry,#d3c49e,2,3 1 1 2 1 2 3 4,extrusion,flat,W ANNIE ST,procedural estimate
 27737,,backdrop,5.09,masonry,#986358,1,1 1 1 1 2 1 1 1 1 1 1 1 4 2,extrusion,flat,DANIEL DR,procedural estimate
-27978,,play,23.32,masonry,#aaaba3,7,11 10 9 11 7 7 6 7 6 6 8 8 2 9 6 6 11 10 9 3 9 8 20,extrusion,mechanical units,BARTON SPRINGS RD,procedural estimate
+27978,Palmer Events Center,play,23.32,glazing and piers,tan and silver,2,11 10 9 11 7 7 6 7 6 6 8 8 2 9 6 6 11 10 9 3 9 8 20,concave hall,rising metal with recessed membrane,BARTON SPRINGS RD,USGS roof fit and estimated facade
 28046,,backdrop,8.92,masonry,#9b8271,3,1 2 6 2 2 2 1 1 1 1 1 1,extrusion,mechanical units,E WINDSOR RD,procedural estimate
 28064,,backdrop,3.94,masonry,#c3937c,1,2 3 2 3,extrusion,flat,BAYLOR ST,procedural estimate
 28100,,backdrop,11.85,masonry,#d3ccc1,3,4 4 5 4 1 1,extrusion,flat,BAYLOR ST,procedural estimate

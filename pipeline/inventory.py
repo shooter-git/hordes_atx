@@ -161,7 +161,13 @@ sides = {
     "652515": ("East Second garage", "concrete", "grey", "garage with side drives", "open parking", 10),
     "612572": ("206 East César Chávez", "concrete", "grey", "garage and street bays", "parking deck", 9),
 }
+venues = {
+    "1329477": ("Long Center", "glass, metal and stone", "grey and buff", "hall, fly tower and open ring", "terrace canopy and service roofs", 2),
+    "27978": ("Palmer Events Center", "glazing and piers", "tan and silver", "concave hall", "rising metal with recessed membrane", 2),
+    "1329594": ("Palmer garage", "open concrete decks", "grey and buff", "parking decks", "deck and stair towers", 4),
+}
 blocks = {
+    **venues,
     **sides,
     "465443": ("Texas Governor’s Mansion", "painted masonry", "warm white", "Greek Revival portico and wings", "hipped with chimneys", 2),
     "466471": ("Carriage house", "estimated brick", "warm brick", "two levels", "sloped caps", 2),
@@ -351,6 +357,8 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
                 status = "former ring / estimated site"
             if i in ("622486", "653992", "527480", "462758", "507616", "504193", "549930", "677863", "715379", "655110", "548286", "624367", "570352", "610792", "593735", "503010", "505100", "569132", "699591", "528638", "548940", "594752", "633923", "733229", "655370", "508060", "588848", "613259", "697547", "465443", "466471", "591121", "700443", "466764", "569077", "610756", "699919", "190232", "504145", "505907", "715185", "698845", "622577", "720433", "526399", "613025", "593895", "626468", "505265", "548575", "734453", "593966"):
                 status = "matched / 2017 roof fit"
+            if i in venues and checked:
+                status = "matched / 2017 roof comparison"
             if i in sides and checked:
                 status = "matched / 2017 roof comparison"
                 if i == "570947":

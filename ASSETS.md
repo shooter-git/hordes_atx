@@ -6,7 +6,9 @@ Triangle counts describe generated geometry before visibility culling unless oth
 
 ## Fifth to Eleventh
 
-The [26 new exterior models](docs/upper-streets.md) use original procedural geometry and the shared facade, glass, light and sign materials. The main meshes have 81,613 near and 35,027 distant triangles. Light batches add 1,594 near and 88 distant triangles. Display geometry contributes 714 near triangles. [Paving](docs/upper-paving.md) adds 14,250 pedestrian, 1,996 parking and 576 marking triangles. These use existing texture atlases. No reference photos are distributed. Geometry and current finish review remain open.
+The [26 new exterior models](docs/upper-streets.md) use original procedural geometry and the shared facade, glass, light and sign materials. The main meshes have 84,427 near and 35,036 distant triangles. Light batches add 1,590 near and 88 distant triangles. Display geometry contributes 714 near triangles. [Paving](docs/upper-paving.md) adds 14,250 pedestrian, 1,996 parking and 576 marking triangles. The East Tenth corner and alley supports add 722 triangles using the existing concrete material. These use existing texture atlases. No reference photos are distributed. Geometry and current finish review remain open.
+
+The [Long Center, Palmer and garage](docs/long-center.md) use the City outlines and 2017 USGS survey. At near detail the site batches contain 24,112, 16,513 and 932 triangles respectively, plus 2,164 light triangles. Distant geometry uses 6,298, 7,116 and 700 triangles. The procedural models use shared materials and add no image textures. The roof grid is part of the site data. The wall finishes and changes since the flight still need review.
 
 ## Installation and player guide
 

@@ -32,3 +32,19 @@ Register `upperWalks(sideWalks(...))` before creating sidewalk cells, and call `
 The registered walks reach 4.00 m east of Lavaca by the park, 1.65 m by the bank drive, 4.95 m north of Eighth by the court and 2.22 m north of Sixth by the post office. The concrete returns make up the balance away from these features. At the Lavaca underpass near v834 the survey partly follows the loading drive and loses the far curb under the roof. Continue the west curb near u−287.66 until v841.5 and keep the east edge near u−269.99 beside the sloping garage drive. Extending the roadway to the extremity of the drive here would cover the descent.
 
 When changing a profile or moving a ground wall, check material ownership at both ends of the corresponding aisle. Keep neighboring polygons on one centimetre grid before splitting at the grade sample intervals. This avoids a narrow second surface beside diagonal planting beds and long, nearly straight parking edges.
+
+## East Tenth between Congress and Brazos
+
+Road 695 is the approach immediately west of the 41 segments in the main comparison. The City survey shows a parking recess along the south edge. Its street-grid coordinate changes from v358.67 to v355.91 over 1.38 m approaching Brazos. The [profile](../src/pavedEdges.ts) keeps the original signal endpoints and follows the two edges of 1329703 separately. The sidewalks have varying widths.
+
+| City surface | Use |
+| --- | --- |
+| 453846 and 681997 | North walk and Congress return |
+| 511147 and 578736 | South walk, the studio frontage and the corner at Brazos |
+| 598040 | Congress parking access |
+| 625829, 625830, 625831 | North apron and paving under the elevated links of 626468 |
+| 647950 | Alley south of the studio driveway |
+
+The 2023 survey supplies plan positions. Slab joints, surface colors, continuity under overhead buildings and the curb tapers are estimates. The dense local review projects the two edges, eight lamp bases, six sign locations and two trunks. All eight lamp placements are approximately 0.58 m behind the modeled edge. None of these fixtures obstructed the two passage mouths. This tests placement against the mapped drives. Current curbside equipment still needs dated photographs.
+
+Across the local test window, 151,814 unblocked samples at 0.14 m spacing over eight City polygons all hit hardscape or asphalt. This tests contact, not material or curb classification. For instance, 65 of 9,703 sidewalk 578736 samples hit the road. The garage approach, return and alley sweeps checked 54,729 points at each level of terrain detail. A fine pass found a small lip at the southwest return and two along the west side of the alley. Their supports now extend beneath the adjoining edges. Three lines through the northern passage crossed the joins without a vertical step above 9 cm at 5 cm intervals. Use [eight street cameras](../bench/tenth.mjs) for the surface, station and cathedral.

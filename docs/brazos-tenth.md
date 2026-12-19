@@ -16,3 +16,9 @@ The [State Preservation Board map](https://tspb.texas.gov/plan/maps/doc/capitol_
 - **676151** is the Insurance Annex at 221 East Eleventh. The northern roof is 50.51, rising to 54.94 over the central core. The southern half falls to 39.24 and 41.68. The paving at 462616 supports a small recess u164.59–170.33. Window colors, materials and setback depth are estimates where no close current exterior photo was found.
 
 Ray tests at both detail levels check the skyline, canopy clearances, vehicle openings, cathedral court, west parking and the alley between the two Eleventh Street buildings.
+
+## Cathedral entrance on Tenth
+
+Two photographs by Farragutful from July 2025 show the [front elevation](https://commons.wikimedia.org/wiki/File:St._Mary_-_Austin_01.jpg) and [Brazos return](https://commons.wikimedia.org/wiki/File:St._Mary_-_Austin_02.jpg). The central portal is a single recessed opening. Paired bell openings, the tracery in the rose, dormers and the short west turret are separate geometry. Carvings, glass, masonry color, tread dimensions and handrails are interpretations. The photographs are reference only.
+
+USGS 2017 tile 3097433c1 puts the small pinnacle near u114.69 v364.85 at 58.39 m above the lake. The bell pinnacles fall near v364.35 and v368.79. The wall plane follows v363.46. The landing runs back from ten lower steps with three more risers at the door. Ground and roof comparisons retain the mismatch with the City projection at the stairs. Control points and both jambs are exercised by the [building tests](../tests/brazos-tenth.test.ts).

@@ -4,6 +4,9 @@ This ledger distinguishes measured checks from pending review. A green CI run on
 
 ## Fifth to Eleventh
 
+- Corrected soil showing through the Brazos approach, high asphalt along East Eleventh, the offset west pinnacle and the cathedral doorway. Closed the southwest return near u91 v356.2. Check transitions behind the curb on steep slopes. Residual height differences around 0.32–0.36 m remain on Brazos and on West Tenth and Eleventh.
+- Removed a false wall beneath the Long Center canopy, restored service roofs and closed the Palmer roof returns. Four canopy and lobby edge observations score against bare ground. Review the Palmer approach, paving markings, service doors, terrace details and event lighting against current ground photography.
+
 - Closed the missing roof samples at the cathedral return and the join on the Ninth Street garage. Kept six missing intersection approaches in the signal inventory when applying the new curb profiles.
 - Check [directional differences](docs/upper-streets.md), especially East Eighth to Tenth, against current photographs. Do not close open passages to improve agreement with an overhead outline.
 - Verify lamp spacing, shelter offsets and the adjusted dock positions. Inspect the Lavaca crossing where the survey has a break under the skybridge. Keep present-day planting, curb signs and materials open for review.

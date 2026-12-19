@@ -1,5 +1,7 @@
 # Credits and use
 
+Farragutful’s [front](https://commons.wikimedia.org/wiki/File:St._Mary_-_Austin_01.jpg) and [side](https://commons.wikimedia.org/wiki/File:St._Mary_-_Austin_02.jpg) photographs of Saint Mary Cathedral are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Both were consulted as references only. The [south shore venue record](docs/long-center.md) credits the City, USGS, OpenStreetMap contributors and visual references for the Long Center and Palmer.
+
 The [lake crossing source register](docs/river-bridges.md) credits TxDOT, the US Department of Transportation, City of Austin, USGS, Texas Historical Commission, Waterloo Greenway and © OpenStreetMap contributors (ODbL). Reference photographs and drawings remain with their publishers.
 
 The H and star icon, title layout and game screenshots in the player guide are original project assets. The README uses the same title artwork and font credits as the main menu.

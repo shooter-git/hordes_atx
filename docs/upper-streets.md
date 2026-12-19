@@ -21,7 +21,7 @@ Read each cell as the count at ground level / the count with upper floors projec
 | 0280 · 9–10 | 4 | 1 / 2 | 0 / 2 | 2 / 2 | 0 / 2 |
 | 0262 · 10–11 | 8 | 7 / 8 | 7 / 8 | 5 / 5 | 4 / 4 |
 
-Across the 26 new records, the strict section test passes 124 of 208 ground faces and 152 of 208 projected faces. Measuring the maximum distance to the nearest edge in both directions instead gives 161 and 194 faces under one metre. This second test tolerates small changes to a corner that expose a deep recess on a single ray. Both compare model boundaries with mapped roof perimeters. A projection over open space can agree with the perimeter while a ground wall behind it fails. Neither test verifies current finishes, doors or tenants.
+Across the 26 new records, the strict section test passes 124 of 208 ground faces and 152 of 208 projected faces. Measuring the maximum distance to the nearest edge in both directions instead gives 160 and 193 faces under one metre. This second test tolerates small changes to a corner that expose a deep recess on a single ray. Both compare model boundaries with mapped roof perimeters. A projection over open space can agree with the perimeter while a ground wall behind it fails. Neither test verifies current finishes, doors or tenants.
 
 ## Building evidence
 
@@ -43,3 +43,9 @@ The [City surface survey](https://maps.austintexas.gov/gis/rest/Shared/Planimetr
 The [City transit program](https://www.austintexas.gov/transportation-public-works/programs/transit-enhancement-program) informs the red bus lane on Lavaca. Eight stops include five shelters. The [station inventory](https://austin.publicbikesystem.net/customer/gbfs/v3.0/station_information.json) gives capacities of seven at Sixth and Lavaca, seven at Eighth and Lavaca and fifteen at Eighth and San Jacinto. The stands use estimated spacing. The last group sits about thirteen metres north of its point to clear the stop and sign. Only four of 212 road lamp placements on the new profiles use measured pole positions. The rest use estimated intervals. See [street inventory methods](north-streets.md) for the other sources.
 
 Counting inside these twelve polygons gives 188 tree sites, 154 road lamps, 125 signposts, 34 signal poles, 15 bicycle docks, 12 bins, nine bicycle stands, six separate benches, five shelters and four pedestrian lamps. Opposite sidewalks may fall outside the polygons. Some tree sites moved to nearby wells to clear walls and traffic. Current tree condition, pole spacing, individual signs and seating still need site evidence.
+
+## Contact at curbs and crossings
+
+On East Eleventh, the high side of the Capitol bank entered the north lane through interpolation. Two strips of USGS ground cells from tile 3097433c1 now hold the street below the bank. They cover u90 to u150 in 3 m increments at v230.8 and v233.8. The exact transition behind the north sidewalk remains an estimate. The [grade function](../src/avenueGrade.ts) also recesses the underlying terrain between 10 m vertices. Paving and simulation continue to sample the surveyed surface.
+
+A 0.24 m grid test sampled five boxes around Eleventh, Brazos and the cathedral in both terrain detail levels. After adding [the adjoining studio return](upper-paving.md), 36,111 of 40,247 unblocked samples per level hit roadway, curb or hardscape. No terrain pierced those surfaces. Points beyond the modeled paving are excluded from the clipping count. Recheck exposed sidewalk backs and approaches along both sides of each block.

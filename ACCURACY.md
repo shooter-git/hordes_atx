@@ -22,7 +22,7 @@ The [2017 USGS surface check](docs/campus-survey.csv) measures 94,389 paired roo
 
 ## Downtown tower sections and construction
 
-The [citywide survey](docs/flight.csv) matches 3,443 historical roof and ground observations by record. The [method and building references](docs/setbacks.md) document the 623 sparse or small records, observed coverage and the detailed comparisons for 102 building records. Median absolute difference across their 1,086,039 paired half-metre cells is 0.130 m. The [Sixth Street study](docs/sixth.md) records a **3.8 m ground-wall exception** on the south edge of 569077. The [study at Seventh](docs/seventh.md) separates 10 fronts and quantifies the canopy outliers. The [Guadalupe study](docs/guadalupe.md) covers the separate county roof sample, the eight sections at 1010 Lavaca and park elevations. The [library study](docs/library.md) documents the separate roofs, approaches and bridge within City record 652349. The [Capitol study](docs/capitol.md) covers the north garden, south entrance, roof and grounds. The [South Mall study](docs/littlefield.md) covers the 21st Street grade, church roof, pool and sculpture. See the [waterfront survey](docs/waterfront.md) for the Spring tower, former newspaper plant, shoreline, parking and path elevations. The flight predates later construction. These results are separate from the plan overlay and from published height checks.
+The [citywide survey](docs/flight.csv) matches 3,443 historical roof and ground observations by record. The [method and building references](docs/setbacks.md) document the 623 sparse or small records, observed coverage and the detailed comparisons for 105 building records including the [Long Center, Palmer and the garage](docs/long-center.md). Median absolute difference across their 1,203,421 paired half-metre cells is 0.130 m. The [Sixth Street study](docs/sixth.md) records a **3.8 m ground-wall exception** on the south edge of 569077. The [study at Seventh](docs/seventh.md) separates 10 fronts and quantifies the canopy outliers. The [Guadalupe study](docs/guadalupe.md) covers the separate county roof sample, the eight sections at 1010 Lavaca and park elevations. The [library study](docs/library.md) documents the separate roofs, approaches and bridge within City record 652349. The [Capitol study](docs/capitol.md) covers the north garden, south entrance, roof and grounds. The [South Mall study](docs/littlefield.md) covers the 21st Street grade, church roof, pool and sculpture. See the [waterfront survey](docs/waterfront.md) for the Spring tower, former newspaper plant, shoreline, parking and path elevations. The flight predates later construction. These results are separate from the plan overlay and from published height checks.
 
 The City height column for 718540 describes the roof, with a separate spire in the game. The 2023 outline for 655736 remains the closed boundary of the convention worksite. It counts toward historical plan agreement and is excluded from current building-height claims.
 
@@ -220,7 +220,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |1329397||COA|MAX|5.91|matched / pending|
 |1329421||COA|MAX|11.74|matched / pending|
 |1329469||COA|MAX|8.26|matched / pending|
-|1329477||COA|MAX|33.55|matched / pending|
+|1329477|Long Center|COA|MAX|33.55|matched / 2017 roof comparison|
 |1329479||COA|MAX|12.56|matched / pending|
 |1329481||COA|MAX|12.61|matched / pending|
 |1329484||COA|MAX|7.52|matched / pending|
@@ -229,7 +229,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |1329537||COA|MAX|26.04|matched / pending|
 |1329538||COA|MAX|4.21|matched / pending|
 |1329590||COA|MAX|22.02|matched / pending|
-|1329594||COA|MAX|21.92|matched / pending|
+|1329594|Palmer garage|COA|MAX|21.92|matched / 2017 roof comparison|
 |1329595||COA|MAX|7.74|matched / pending|
 |1329635||COA|MAX|8.57|matched / pending|
 |1329638||COA|MAX|15.40|matched / pending|
@@ -635,7 +635,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |276110||COA|MAX|4.31|matched / pending|
 |27683||COA|MAX|5.33|matched / pending|
 |27737||COA|MAX|5.09|matched / pending|
-|27978||COA|MAX|23.32|matched / pending|
+|27978|Palmer Events Center|COA|MAX|23.32|matched / 2017 roof comparison|
 |28046||COA|MAX|8.92|matched / pending|
 |28064||COA|MAX|3.94|matched / pending|
 |28100||COA|MAX|11.85|matched / pending|

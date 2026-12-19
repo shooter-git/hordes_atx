@@ -16,7 +16,7 @@ The [progress log](PROGRESS.md) records measured results. The [polish ledger](PO
 
 ## Fifth to Eleventh, 0.2.14
 
-Check both directions along [41 streets](docs/upper-streets.md), compare both layers on all eight bearings and review close views in the browser. Keep current photography, equipment and street furniture verification open. Continue west to Guadalupe and east to Trinity. Check each new grade against adjacent roads and preserve existing access.
+Recheck the cathedral stairs, East Eleventh grade and [south shore venue roofs](docs/long-center.md) after integration with the aircraft and driving changes. Check both directions along [41 streets](docs/upper-streets.md), compare both layers on all eight bearings and review close views in the browser. Keep current photography, equipment and street furniture verification open. Continue west to Guadalupe and east to Trinity. Check each new grade against adjacent roads and preserve existing access.
 
 ## Signal behavior in 0.2.13
 
