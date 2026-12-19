@@ -906,7 +906,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 463452,,play,11.33,masonry,#986358,3,7 5 4 1 3 1 1 3,extrusion,mechanical units,W MARTIN LUTHER KING JR BLVD,procedural estimate
 463473,,backdrop,3.01,masonry,#986358,1,3 1 3 1,extrusion,flat,TRAVIS HEIGHTS BLVD,procedural estimate
 463478,,backdrop,3.05,masonry,#c3937c,1,2 1 2 1,extrusion,flat,ACADEMY DR,procedural estimate
-463503,,play,98.51,glass,#94a8ab,26,3 2 19 49 22 51,extrusion,mechanical units,GUADALUPE ST,procedural estimate
+463503,Hotel ZaZa and Gables Republic Square,play,98.51,"brick, masonry and glass",red and pale stone,24,3 2 19 49 22 51,balconies over masonry podium,"upper terraces, pool and plant screens",GUADALUPE ST,"2019 hotel and residences, published 93 m and City exterior photograph"
 463524,,backdrop,5.57,masonry,#d3c49e,2,4 1 1 2 4 3,extrusion,flat,OLANDER ST,procedural estimate
 463535,,play,4.46,masonry,#d3ccc1,1,1 1 1 1,extrusion,flat,DAVIS ST,procedural estimate
 463549,,play,7.11,masonry,#d3ccc1,2,1 4 3 1 1 3 1 1 2 1,extrusion,flat,RAINEY ST,procedural estimate
@@ -998,7 +998,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 465985,,play,5.28,masonry,#d3ccc1,2,2 2 1 6 3 1 1 8,extrusion,flat,NICKERSON ST,procedural estimate
 465998,,play,23.13,masonry,#c3937c,7,21 1 2 3 1 7 4 2 5 14 3 1 1 3 1 10 3 1 1 1 3 15 16 14 1 2 4 3 1 11 12 1 1 1 7 1 1 1 12 1 10 6 2 6,extrusion,flat,E 11TH ST,procedural estimate
 466015,,play,4.16,masonry,#9b8271,1,2 2 2 2,extrusion,flat,TRINITY ST,procedural estimate
-466030,,play,70.1,glass,#7996a4,19,24 22 10 2 9 2 5 22,extrusion,flat,SAN JACINTO BLVD,procedural estimate
+466030,Westin Austin Downtown,play,70.1,glass and metal,blue and bronze,18,24 22 10 2 9 2 5 22,upper wings and glazed base,pool terrace and screen,SAN JACINTO BLVD,"USGS roof tiers, engineer and hotel references, estimated pool layout"
 466037,,backdrop,3.56,masonry,#d3c49e,1,1 1 1 2 1 1 1 2,extrusion,flat,BRUSHY ST,procedural estimate
 466059,,backdrop,13.34,masonry,#aaaba3,4,1 1 8 1 1 1 3 1 1 1 7 5 2 3 7 1 1 1 1 1 5 1 6 8,extrusion,mechanical units,E MONROE ST,procedural estimate
 466061,,backdrop,2.92,masonry,#c3937c,1,1 1 1 1,extrusion,flat,HOLLY ST,procedural estimate
@@ -1185,7 +1185,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 487145,,play,9.64,masonry,#c3937c,3,3 5 3 5,extrusion,mechanical units,W 10TH ST,procedural estimate
 487224,,play,9.31,masonry,#986358,3,1 1 4 1 1 2 5 2,extrusion,flat,W 17TH ST,procedural estimate
 487225,,backdrop,4.37,masonry,#9b8271,1,3 2 1 1 3 2,extrusion,flat,W 24TH ST,procedural estimate
-487267,,play,6.97,masonry,#9b8271,2,2 4 2 4,extrusion,mechanical units,LAVACA ST,procedural estimate
+487267,Probable Hirshfeld carriage house,play,6.97,estimated masonry,warm neutral,2,2 4 2 4,two-level rear building,pitched roof,LAVACA ST,"USGS roof and historical context, carriage-house identification uncertain"
 487284,,play,22.66,masonry,#c4b39e,6,15 2 4 6 2 26 2 1 13 1 2 34,extrusion,mechanical units,E 20TH ST,procedural estimate
 487309,,backdrop,8.3,masonry,#9b8271,2,1 1 3 1 2 1 1 2 4 2 2 2 1 1 1 2,extrusion,flat,BONNIEVIEW,procedural estimate
 487324,,play,6.84,masonry,#d3c49e,2,5 5 8 6 2 2,extrusion,mechanical units,W RIVERSIDE DR,procedural estimate
@@ -1254,7 +1254,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 502107,,play,2.78,masonry,#9b8271,1,1 2 1 2,extrusion,flat,,procedural estimate
 502117,,backdrop,7.89,masonry,#c4b39e,2,3 7 2 3 1 4,extrusion,mechanical units,E MILTON ST,procedural estimate
 502161,,play,26.36,masonry,#d3ccc1,8,3 14 4 2 1 1 1 1 1 1 1 1 3 3 4 8 1 1 1 6 4 3 3 12 1 3 14 3 2 1 1 1 1 1 1 1 1 4 3 3 9 1 1 1 5 4 3 4 9 1,extrusion,flat,W MARTIN LUTHER KING JR BLVD,procedural estimate
-502206,,play,59.98,glass,#7996a4,16,36 1 7 23 10 4 2 3 2 1 1 1 6 1 1 1 2 1 2 2 3 3 21 23 6 2,extrusion,flat,SAN JACINTO BLVD,procedural estimate
+502206,Residence Inn and Courtyard,play,59.98,brick and concrete,red and tan,11,36 1 7 23 10 4 2 3 2 1 1 1 6 1 1 1 2 1 2 2 3 3 21 23 6 2,two wings over a recessed court,two heights and a service cap,SAN JACINTO BLVD,"USGS split roofs and hotel galleries, modeled height 42.8 m"
 502231,,play,4,masonry,#d3ccc1,1,1 1 1 1,extrusion,flat,W 16TH ST,procedural estimate
 502317,,backdrop,4.09,masonry,#9b8271,1,1 3 1 3,extrusion,flat,NEWNING AVE,procedural estimate
 502366,,play,27.23,masonry,#9b8271,8,8 2 3 1 1 2 2 3 2 3 4 9 16 2 8 7 6 11 7 1 1 1 6 2 5 1 8 1 2 1 1 3 1 2 1 2 1 2 5 13 5 9,extrusion,mechanical units,TRINITY ST,procedural estimate
@@ -1265,7 +1265,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 502499,,backdrop,3.61,masonry,#9b8271,1,1 1 1 1,extrusion,flat,BRACKENRIDGE ST,procedural estimate
 502500,,play,3.9,masonry,#d3c49e,1,2 2 2 2,extrusion,flat,RAINEY ST,procedural estimate
 502579,,backdrop,9.39,masonry,#c4b39e,3,4 2 1 2 2 1 2 1 2 2 1 3,extrusion,mechanical units,E 14TH ST,procedural estimate
-502598,,play,31.99,masonry,#d3c49e,9,27 12 27 12,extrusion,flat,GUADALUPE ST,procedural estimate
+502598,West Eighth county garage,play,31.99,concrete,pale gray,8,27 12 27 12,open decks and paired approaches,sloped parking deck and raised enclosure,GUADALUPE ST,"County reports seven stories, mapped eight levels include the roof deck"
 502611,,backdrop,7.89,masonry,#9b8271,2,4 5 4 5,extrusion,mechanical units,BRACKENRIDGE ST,procedural estimate
 502635,,play,8.31,masonry,#c4b39e,2,5 3 5 3,extrusion,flat,NUECES ST,procedural estimate
 502636,,play,10.28,masonry,#c3937c,3,6 1 1 4 4 1 2 3,extrusion,mechanical units,EDGECLIFF TER,procedural estimate
@@ -1311,7 +1311,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 503353,,backdrop,4.48,masonry,#9b8271,1,2 2 2 2,extrusion,flat,ACADEMY DR,procedural estimate
 503354,,play,6.61,masonry,#d3c49e,2,4 3 4 3,extrusion,mechanical units,RAINEY ST,procedural estimate
 503402,,play,25.26,masonry,#9b8271,7,2 1 1 1 6 5 5 1 5 1 1 3 12,extrusion,mechanical units,W 8TH ST,procedural estimate
-503420,,play,28.91,masonry,#c3937c,8,23 1 4 1 1 12 5 1 22 1 13,extrusion,mechanical units,E 5TH ST,procedural estimate
+503420,301 to 311 East Fifth and Hotel Trinity,play,28.91,brick and composite panels,clay and sand,14,23 1 4 1 1 12 5 1 22 1 13,"restaurant, music venue and hotel",pool deck and lounge,E 5TH ST,"USGS west roofs and DPR 2026 completion, estimated 47.53 m for the east hotel"
 503426,,play,11.09,masonry,#c4b39e,3,4 1 6 1 1 4 11 4,extrusion,mechanical units,W 13TH ST,procedural estimate
 503450,,backdrop,10.09,masonry,#986358,3,5 3 2 2 1 1 1 1 3 2 2 2,extrusion,mechanical units,CATALPA ST,procedural estimate
 503455,,backdrop,7.53,masonry,#c3937c,2,1 1 2 1 2 1 3 2 1 3 5 1 1 2,extrusion,mechanical units,HARWOOD PL,procedural estimate
@@ -1351,7 +1351,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 504227,,backdrop,11.58,masonry,#986358,3,3 3 4 2 1 2,extrusion,mechanical units,JUNIPER ST,procedural estimate
 504250,,backdrop,8.94,masonry,#d3c49e,3,3 1 2 1 1 1 1 1 3 1 3 2 1 2,extrusion,mechanical units,NEWNING AVE,procedural estimate
 504272,,backdrop,3.76,masonry,#aaaba3,1,2 2 2 2,extrusion,flat,SAN MARCOS ST,procedural estimate
-504304,,play,67.79,glass,#788486,18,6 26 27 12 1 8 11 7 27 23 24 15,extrusion,mechanical units,W 8TH ST,procedural estimate
+504304,700 Lavaca county offices,play,67.79,stone bands and glazing,light stone and dark gray,15,6 26 27 12 1 8 11 7 27 23 24 15,diagonal shaft above low triangular wings,three raised service volumes,W 8TH ST,"County study, City photograph and USGS diagonal upper volumes"
 504311,,play,25.8,masonry,#986358,7,3 1 3 1 4 12 3 2 2 5 1 1 7,extrusion,mechanical units,RAINEY ST,procedural estimate
 504319,,play,5.36,masonry,#9b8271,2,2 1 3 2 1 1 2 1,extrusion,flat,W 15TH ST,procedural estimate
 504332,,play,16.57,masonry,#986358,5,7 2 1 1 1 1 2 6 1 2 1 2 2 1 3 2 1 5 5 2 1 1 1 1 2 3 1 3 1 2 1 3 1 3 2 1 1 1 1 2,extrusion,flat,ROBBINS PL,procedural estimate
@@ -1374,7 +1374,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 504817,,play,3.05,masonry,#d3c49e,1,1 1 1 1,extrusion,flat,W MARTIN LUTHER KING JR BLVD,procedural estimate
 504842,,play,5.42,masonry,#d3ccc1,2,2 2 2 2,extrusion,flat,WEST AVE,procedural estimate
 504852,,backdrop,7.16,masonry,#d3c49e,2,2 1 1 1 2 1 1 2 5 2,extrusion,mechanical units,E 7TH ST,procedural estimate
-504868,,play,12.2,masonry,#c4b39e,3,2 1 1 1 1 6 1 1 1 1 11 4 2 2 1 7 3 1 10 5,extrusion,flat,E 3RD ST,procedural estimate
+504868,Third and Trinity corner,play,12.2,brick and metal,clay and bronze,1,2 1 1 1 1 6 1 1 1 1 11 4 2 2 1 7 3 1 10 5,service court and corner canopy,split terrace,E 3RD ST,"USGS roof and OSM service recess, estimated canopy and finishes"
 504872,,play,9.27,masonry,#9b8271,3,1 3 1 4 3 5 1 1 1 1 1 2 3 2,extrusion,mechanical units,E RIVERSIDE DR,procedural estimate
 504892,,play,3.5,masonry,#986358,1,12 2 12 2,extrusion,flat,E RIVERSIDE DR,procedural estimate
 504902,,play,19.15,masonry,#aaaba3,5,18 38 8 3 2 3 1 2 1 2 2 1 1 1 2 36 1 1 1 1,extrusion,mechanical units,RED RIVER ST,procedural estimate
@@ -1453,7 +1453,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 506563,,play,21.96,masonry,#c3937c,6,21 12 21 13,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
 506568,,backdrop,9.52,masonry,#aaaba3,3,1 1 3 2 1 1 1 1 1 1 2 1 1 1 1 1 2 3 1 2,extrusion,mechanical units,E ELIZABETH ST,procedural estimate
 506614,,play,7.88,masonry,#986358,2,17 2 17 2,extrusion,mechanical units,EVA DR,procedural estimate
-506699,,play,11.33,masonry,#9b8271,3,13 5 13 5,extrusion,mechanical units,E 10TH ST,procedural estimate
+506699,East Tenth low row,play,11.33,brick,tan,2,13 5 13 5,two rows of windows,flat,E 10TH ST,"USGS roof median, estimated facade"
 506704,,play,19.33,masonry,#d3ccc1,6,2 1 1 2 2 1 7 2 1 9 13 9,extrusion,mechanical units,W 6TH ST,procedural estimate
 506710,,play,13.52,masonry,#c3937c,4,1 1 1 1 1 2 6 2 1 2 1 1 2 2 2 2,extrusion,mechanical units,SAN ANTONIO ST,procedural estimate
 506762,,play,5.08,masonry,#9b8271,1,3 3 3 3,extrusion,flat,WEST AVE,procedural estimate
@@ -1469,7 +1469,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 507024,,play,4.77,masonry,#c4b39e,1,1 2 1 1 3 2 3 1,extrusion,flat,PEARL ST,procedural estimate
 507047,More Home Slice,play,6.55,stucco,cream,1,1 1 5 2 1 5 2 4 6 1 3 2 8,corner awnings,flat,E ELIZABETH ST,landmark approximation
 507084,,play,2.41,masonry,#9b8271,1,1 1 1 1,extrusion,flat,E 22ND ST,procedural estimate
-507138,,play,11.14,masonry,#d3ccc1,3,1 3 7 7 2 2 1 2 4,extrusion,mechanical units,LAVACA ST,procedural estimate
+507138,Rusk Building at 910 Lavaca,play,11.14,masonry and tile,cream and terracotta,2,1 3 7 7 2 2 1 2 4,former garage with L-shaped loft,crossing ridges and turret,LAVACA ST,"County inventory, architectural archive and USGS ridges, turret estimated"
 507192,Westgate Tower,play,79.55,brick and concrete,light brown,26,2 2 10 2 2 10 2 2 10 2 2 10,ten-bay shaft and corner recesses,flat,LAVACA ST,landmark approximation
 507198,,play,23.38,masonry,#aaaba3,7,6 18 1 1 1 2 1 1 1 3 13 11 3 1 2 1 6 7 1 2 1 6,extrusion,mechanical units,W 16TH ST,procedural estimate
 507202,,play,3.38,masonry,#986358,1,2 2 2 2,extrusion,flat,S CONGRESS AVE,procedural estimate
@@ -1621,7 +1621,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 526530,,play,2.44,masonry,#9b8271,1,3 2 3 2,extrusion,flat,E 15TH ST,procedural estimate
 526587,,play,35.32,masonry,#d3c49e,10,1 1 35 1 1 11 5 1 1 1 1 5 1 1 1 1 2 1 1 1 1 5 1 1 6 1 1 5 1 1 1 1 4 1 1 1 6 5 1 1 6 1 1 1 1 2 1 1 1 5 1 1 6 11,extrusion,mechanical units,W 23RD ST,procedural estimate
 526589,,play,5.84,masonry,#c4b39e,2,4 1 1 2 1 1 3 2 1 2,extrusion,flat,NUECES ST,procedural estimate
-526673,,play,6.85,masonry,#c4b39e,2,7 12 7 12,extrusion,flat,W 9TH ST,procedural estimate
+526673,306 West Ninth,play,6.85,estimated masonry,tan,1,7 12 7 12,one level with driveway opening,flat parapet,W 9TH ST,"USGS low roof and City driveway, finish estimated"
 526703,,backdrop,44.38,glass,#7996a4,12,1 12 52 3 1 32 7 1 5 1 6 1 15 1 6 1 3 1 4 16 1 1 6 1 1 6 1 2,extrusion,flat,N IH 35 SVRD SB,procedural estimate
 526723,,play,52.99,glass,#94a8ab,14,2 1 3 1 4 1 1 9 3 2 2 1 6 1 3 4 12 6 3 4 11 6 4 5 18 4 1 2 3 2 7 4 16 7 4 3 7 1 4 4 1 4 2 2 3 3 17 1 1 1 5 1 3 4 3 3 3 16 1 1 1 6 1 1 1 16 1 2 2 7 1 11 3 3 4 3 1 10 1 2 6 3 8 3 2 1 4 1 4 10 3 6 3 4 1 3 1 5 3 6 3 2 1 2 2 1 15 1 3 2 3 26 3 2 11 2 3 1 6 1 15 3 1 4 1 1 13 2 7 3 1 2 6 14,extrusion,mechanical units,JESTER CIR,procedural estimate
 526742,,backdrop,8.81,masonry,#aaaba3,3,4 4 4 4,extrusion,mechanical units,BONHAM TER,procedural estimate
@@ -1650,7 +1650,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 527498,,backdrop,5.3,masonry,#aaaba3,2,2 2 2 2,extrusion,flat,THE CIRCLE,procedural estimate
 527523,,backdrop,11.27,masonry,#986358,3,5 3 1 3 2 3 3 3,extrusion,mechanical units,E ELIZABETH ST,procedural estimate
 527540,Travis County Probate Court,play,22.84,limestone and cast iron,light stone,4,1 1 2 1 6 3 1 1 1 4 4 4 1 7 6 1 4 1 1 6 10,projecting entrance,raised central volume,W 8TH ST,Survey outline with exterior references and estimated details
-527558,,play,24.99,masonry,#986358,7,6 1 1 9 1 2 1 1 28 2 1 2 1 1 1 2 1 1 1 2 1 1 1 3 14 1 2 1 5 1,extrusion,mechanical units,SAN JACINTO BLVD,procedural estimate
+527558,Veterans Building and Capital Studios,play,24.99,brick and metal panels,"clay, jade and blue",6,6 1 1 9 1 2 1 1 28 2 1 2 1 1 1 2 1 1 1 2 1 1 1 3 14 1 2 1 5 1,shaded office and courtyard housing,stepped roofs,SAN JACINTO BLVD,"USGS roof split, state and housing architect references, estimated window counts"
 527563,,backdrop,4.15,masonry,#c3937c,1,2 2 2 2,extrusion,flat,E 16TH ST,procedural estimate
 527629,,backdrop,3.59,masonry,#9b8271,1,1 2 1 2,extrusion,flat,ALAMEDA DR,procedural estimate
 527644,,play,6.5,masonry,#d3c49e,2,1 1 1 1,extrusion,mechanical units,W 22ND HALF ST,procedural estimate
@@ -1726,7 +1726,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 529392,,backdrop,7.62,masonry,#986358,2,5 2 1 4 2 2 2 5,extrusion,mechanical units,RUTHERFORD PL,procedural estimate
 529473,,play,9.6,masonry,#c4b39e,3,1 1 2 7 1 1 2 1 1 1 1 2 1 1 1 1 1 1 1 3 1 1 1,extrusion,mechanical units,EAST AVE,procedural estimate
 529482,,backdrop,7.05,masonry,#d3ccc1,2,2 1 1 2 1 1 1 1 1 1 4 2 4 1 2 5,extrusion,mechanical units,SAN MARCOS ST,procedural estimate
-529498,,play,55.36,glass,#94a8ab,15,2 1 1 18 1 1 1 1 1 47 23 47 1 1,extrusion,mechanical units,W 5TH ST,procedural estimate
+529498,"Plaza Lofts, West Fifth venues and Hanover Republic Square",play,55.36,"masonry, glass and metal",buff and reflective blue,44,2 1 1 18 1 1 1 1 1 47 23 47 1 1,"lofts, two low venues and tower over garage",split low roofs and high eastern crown,W 5TH ST,"USGS west roofs, post-flight 157.3 m east tower on a shared City record"
 529505,,backdrop,3.29,masonry,#9b8271,1,2 1 2 1,extrusion,flat,NICKERSON ST,procedural estimate
 529575,,backdrop,3.99,masonry,#9b8271,1,2 2 2 2,extrusion,flat,SAN MARCOS ST,procedural estimate
 529585,,play,5.58,masonry,#c4b39e,2,2 3 2 3,extrusion,flat,SAN GABRIEL ST,procedural estimate
@@ -1852,7 +1852,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 548887,,play,12.74,masonry,#986358,4,1 1 4 5 2 1 3 5,extrusion,mechanical units,WEST AVE,procedural estimate
 548904,Sixth and Guadalupe,play,266.7,glass,steel blue,71,11 32 49 49 7 1 10 1 20 17,podium and setbacks,screened plant,W 7TH ST,landmark approximation
 548905,,play,7.95,masonry,#c4b39e,2,2 3 2 3,extrusion,flat,E GIBSON ST,procedural estimate
-548918,,play,9.47,masonry,#aaaba3,3,5 1 1 5 1 7 8 21 3 6 6 1 4 13,extrusion,mechanical units,SAN JACINTO BLVD,procedural estimate
+548918,Block 16 restaurant ranges,play,9.47,brick,ochre and red,1,5 1 1 5 1 7 8 21 3 6 6 1 4 13,two ranges with covered decks,flat with raised returns,SAN JACINTO BLVD,"USGS roofs and City decks 473234 and 580519, Block 16 proposal excluded"
 548940,Driskill Hotel and annex,play,53.66,brick and carved stone,red and cream,13,9 3 11 1 6 1 9 3 5 2 7 17 29 29 1 18 4 8 2 6 2,arched bays and projecting balconies,gables and stepped annex,E 6TH ST,USGS roof fit and dated exterior references
 548947,,play,4.23,masonry,#c4b39e,1,1 6 1 6,extrusion,flat,E 15TH ST,procedural estimate
 548958,,backdrop,6.01,masonry,#9b8271,2,4 4 4 4,extrusion,mechanical units,SPENCE ST,procedural estimate
@@ -1879,11 +1879,11 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 549531,,play,3.77,masonry,#986358,1,2 1 2 1,extrusion,flat,SABINE ST,procedural estimate
 549543,,backdrop,6.14,masonry,#c3937c,2,4 2 2 1 2 1 1 1,extrusion,mechanical units,E 15TH ST,procedural estimate
 549603,,backdrop,8.42,masonry,#d3c49e,2,2 2 1 2 1 2 1 2 1 1 2 2 1 2 1 2 1 1 1 1,extrusion,mechanical units,LAMBIE ST,procedural estimate
-549629,,play,12.48,masonry,#986358,4,13 2 1 4 1 3 1 3 1 1 1 1 1 2 1 5 1 2 1 5 8 1 1 1 3 10 1 2 1 1 2 2 4 14,extrusion,mechanical units,SAN JACINTO BLVD,procedural estimate
+549629,East Sixth north row at Trinity,play,12.48,brick and stone,buff and red,3,13 2 1 4 1 3 1 3 1 1 1 1 1 2 1 5 1 2 1 5 8 1 1 1 3 10 1 2 1 1 2 2 4 14,"nine fronts, arches and marquee",stepped parapets,SAN JACINTO BLVD,"USGS roof breaks and Texas Historical Commission district survey, original marquee"
 549696,,play,8.17,masonry,#c4b39e,2,2 2 2 2,extrusion,flat,CONGRESS AVE,procedural estimate
 549705,,play,12.39,masonry,#d3ccc1,4,2 1 2 4 3 3,extrusion,mechanical units,W 15TH ST,procedural estimate
 549711,,backdrop,10.17,masonry,#c3937c,3,4 2 1 2 5 3,extrusion,flat,E 2ND ST,procedural estimate
-549738,,play,3.56,masonry,#c4b39e,1,2 2 2 2,extrusion,flat,W 9TH ST,procedural estimate
+549738,Hirshfeld western outbuilding,play,3.56,estimated masonry,neutral,1,2 2 2 2,small detached structure,low hipped roof,W 9TH ST,"City plan and USGS roof comparison, use and finish unknown"
 549754,,play,11.91,masonry,#d3ccc1,3,1 1 2 1 1 2 1 4 5 6,extrusion,mechanical units,W 8TH ST,procedural estimate
 549767,,play,5.92,masonry,#c3937c,2,1 1 2 1 1 4 3 1 2 5,extrusion,flat,EDGECLIFF TER,procedural estimate
 549778,,backdrop,8.17,masonry,#d3c49e,2,5 1 1 2 1 1 4 1 1 2,extrusion,mechanical units,RUTHERFORD PL,procedural estimate
@@ -1951,11 +1951,11 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 551262,,play,6.41,masonry,#d3c49e,2,4 6 3 6,extrusion,flat,N IH 35 SVRD SB,procedural estimate
 551319,,play,7.15,masonry,#aaaba3,2,1 2 1 1 3 1 1 3 1 1 3 2,extrusion,mechanical units,NICKERSON ST,procedural estimate
 551320,,backdrop,17.21,masonry,#c4b39e,5,3 8 5 22 5 7 3 3,extrusion,mechanical units,WHITIS AVE,procedural estimate
-551321,,play,13.65,masonry,#c3937c,4,1 1 2 1 1 1 2 1 3 2 2 1 1 2 1 2 1 1 5 1 1 3 1 2,extrusion,flat,W 9TH ST,procedural estimate
+551321,Hirshfeld House,play,13.65,"brick, stone and wood",warm brick and pale trim,2,1 1 2 1 1 1 2 1 3 2 2 1 1 2 1 2 1 1 5 1 1 3 1 2,curved wraparound gallery and west wing,stepped roof with flanking chimneys,W 9TH ST,"State heritage records, 2026–27 inspection list and USGS roof returns"
 551343,,backdrop,14.0,masonry,#d3ccc1,4,1 3 1 8 1 6 6 7 1 11 6 1,extrusion,flat,NUECES ST,procedural estimate
 551375,,backdrop,6.72,masonry,#aaaba3,2,3 2 1 2 1 1 1 1 1 4,extrusion,mechanical units,WALLER ST,procedural estimate
 551391,,play,9.79,masonry,#c3937c,3,3 5 3 5,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
-551482,,play,10.59,masonry,#c3937c,3,11 9 1 2 8 2 2 9,extrusion,flat,SAN JACINTO BLVD,procedural estimate
+551482,207 San Jacinto dining row,play,10.59,brick and glass,red and brown,1,11 9 1 2 8 2 2 9,three bays and clerestory,flat with equipment,SAN JACINTO BLVD,"USGS roof and operator photographs, interpreted shop divisions"
 551486,,backdrop,9.69,masonry,#d3c49e,3,1 1 1 1 1 1 2 1 1 1 3 1 2 1 1 1 2 1 2 2 2 1 1 1 3 1 1 1 1 1,extrusion,flat,SUNNY LN,procedural estimate
 551489,,play,10.35,masonry,#c3937c,3,1 4 1 2 5 3 1 1 1 3 5 2,extrusion,mechanical units,W 21ST ST,procedural estimate
 551525,,play,4.09,masonry,#d3ccc1,1,3 2 1 1 1 1 1 2,extrusion,flat,NUECES ST,procedural estimate
@@ -2009,7 +2009,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 566741,,play,11.44,masonry,#c4b39e,3,1 3 4 3 1 1 2 2 2 3 2 1 1 1 2 7,extrusion,mechanical units,SAN GABRIEL ST,procedural estimate
 566743,,play,8.75,masonry,#d3ccc1,3,4 3 3 1 1 2,extrusion,flat,RED RIVER ST,procedural estimate
 566777,,play,10.34,masonry,#c3937c,3,6 1 1 4 6 4,extrusion,mechanical units,E 6TH ST,procedural estimate
-566828,,play,3.62,masonry,#986358,1,1 1 1 1,extrusion,flat,E 10TH ST,procedural estimate
+566828,Tenth Street small structure,play,3.62,metal,steel gray,1,1 1 1 1,detached bay,flat,E 10TH ST,"City height, use and finish unverified"
 566988,,play,7.52,masonry,#d3ccc1,2,5 6 5 2 2 1 1 1 2 2,extrusion,mechanical units,SHOAL CREEK BLVD,procedural estimate
 567131,,backdrop,8.74,masonry,#d3c49e,2,2 1 1 4 3 3 1 1,extrusion,flat,RUTHERFORD PL,procedural estimate
 567165,,play,6.22,masonry,#9b8271,2,1 1 3 3 1 1 2 3 1 1 1 2 1 1 1 1 1 7 1 2,extrusion,mechanical units,NUECES ST,procedural estimate
@@ -2045,7 +2045,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 56806,,backdrop,6.71,masonry,#c3937c,2,4 8 4 8,extrusion,mechanical units,JESSIE ST,procedural estimate
 568069,,play,12.09,masonry,#d3c49e,3,10 1 1 1 1 2 1 2 1 2 7 1 3 1 1 2,extrusion,mechanical units,E 10TH ST,procedural estimate
 568072,,play,3.43,masonry,#c3937c,1,2 2 2 2,extrusion,flat,SAN ANTONIO ST,procedural estimate
-568078,,play,11.68,masonry,#c4b39e,3,10 6 10 6,extrusion,mechanical units,BRAZOS ST,procedural estimate
+568078,San Jacinto lakeside annex,play,11.68,stone and glass,pink and charcoal,2,10 6 10 6,lower level exposed to the trail,flat with small overrun,BRAZOS ST,"USGS roof, City patio and OSM footprint, use unverified"
 568100,,play,13.64,masonry,#c3937c,4,2 2 7 5 5 2 1 1,extrusion,mechanical units,W 16TH ST,procedural estimate
 568113,,backdrop,3.9,masonry,#c4b39e,1,2 3 1 1 1 1 2 3,extrusion,flat,SAN MARCOS ST,procedural estimate
 568116,,play,6.58,masonry,#986358,2,1 5 5 6 4 1,extrusion,mechanical units,E RIVERSIDE DR,procedural estimate
@@ -2139,7 +2139,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 570069,,play,2.54,masonry,#986358,1,1 1 1 1,extrusion,flat,W 16TH ST,procedural estimate
 570094,,backdrop,3.4,masonry,#c4b39e,1,2 26 2 26,extrusion,flat,HASKELL ST,procedural estimate
 570096,,play,8.52,masonry,#d3ccc1,2,2 1 2 5 1 1 1 2 2 2 1 1 1 1 2 1 2,extrusion,mechanical units,WEST AVE,procedural estimate
-570103,,play,21.65,masonry,#d3ccc1,6,21 5 5 11 1 8 1 12 18 12 8 24,extrusion,mechanical units,SAN JACINTO BLVD,procedural estimate
+570103,Former post office at Ninth,play,21.65,concrete and glass,gray and ivory,3,21 5 5 11 1 8 1 12 18 12 8 24,long slab and plaza return,western screen,SAN JACINTO BLVD,"USGS roof, public law and GSA history, estimated screen"
 570118,,backdrop,3.72,masonry,#986358,1,1 3 1 3,extrusion,flat,BRUSHY ST,procedural estimate
 570123,,play,11.77,masonry,#c3937c,3,2 1 2 1 1 1 2 1 2 1 1 1 1 1 3 1 2 1 1 1 1 1 2 1 2 3 1 1 1 1 1 1 2 4 2 1 2 1 2 1 2 1 2 1 2 1 1 2 2 1 2 1 2 1 1 1 2 1 2 1 2 1 2 1 1 2 1 1 1 1 2 2 1 1 2 1 1 1 1 1,extrusion,mechanical units,S CONGRESS AVE,procedural estimate
 570152,,play,4.11,masonry,#d3ccc1,1,2 3 2 3,extrusion,flat,W 17TH ST,procedural estimate
@@ -2255,7 +2255,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 587187,,backdrop,4.92,masonry,#aaaba3,1,1 1 1 1 2 2 4 1,extrusion,flat,NEWNING AVE,procedural estimate
 587253,,play,10.18,masonry,#d3ccc1,3,1 1 3 5 4 4,extrusion,mechanical units,W 22ND ST,procedural estimate
 587273,,play,4.8,masonry,#c3937c,1,2 2 2 2,extrusion,flat,COLORADO ST,procedural estimate
-587277,,play,14.17,masonry,#d3c49e,4,2 1 2 1,extrusion,mechanical units,TRINITY ST,procedural estimate
+587277,Hotel east return,play,14.17,stone and glass,cream and blue gray,1,2 1 2 1,narrow projection,flat,TRINITY ST,"Measured roof return, use and finish unverified"
 587313,,play,7.63,masonry,#aaaba3,2,1 1 2 1 4 1 1 1 1 2 1 1 2 1 6 3,extrusion,flat,W 18TH ST,procedural estimate
 587326,,backdrop,4.76,masonry,#d3c49e,1,3 2 3 2,extrusion,flat,TRAVIS HEIGHTS BLVD,procedural estimate
 587378,,play,10.19,masonry,#c3937c,3,2 1 2 1 1 1 1 2 1 2 1 1 3 1 1 4,extrusion,mechanical units,W 21ST ST,procedural estimate
@@ -2358,7 +2358,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 590023,,play,5.11,masonry,#c4b39e,1,5 2 1 1 1 1 3 1 1 3,extrusion,flat,W 17TH ST,procedural estimate
 590051,,play,10.84,masonry,#c4b39e,3,6 3 5 1 1 2,extrusion,mechanical units,W 15TH ST,procedural estimate
 590092,,play,2.89,masonry,#aaaba3,1,1 1 1 1,extrusion,flat,E 7TH ST,procedural estimate
-590100,,play,57.2,glass,#7996a4,15,6 4 41 26 6 1 6 14 11 7 2 1 11 5 3 1 5 2 1 2 24 9 3 1 28 3,extrusion,flat,GUADALUPE ST,procedural estimate
+590100,Former William P. Hobby state offices,play,57.2,"concrete, stucco and glazing",sand and bronze,14,6 4 41 26 6 1 6 14 11 7 2 1 11 5 3 1 5 2 1 2 24 9 3 1 28 3,two office groups around forecourt,stepped shoulders and raised cores,GUADALUPE ST,"USGS complex retained, later redevelopment proposed and current condition uncertain"
 590101,,play,11.3,masonry,#c3937c,3,3 7 2 1 1 6,extrusion,mechanical units,EDGECLIFF TER,procedural estimate
 590121,,play,12.48,masonry,#c4b39e,4,4 13 5 5 1 5 1 3,extrusion,mechanical units,SAN GABRIEL ST,procedural estimate
 590128,,play,3.87,masonry,#c4b39e,1,1 1 1 1,extrusion,flat,E RIVERSIDE DR,procedural estimate
@@ -2375,7 +2375,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 590430,,play,3.18,masonry,#c3937c,1,1 2 1 2,extrusion,flat,W 6TH ST,procedural estimate
 590488,,backdrop,3.88,masonry,#986358,1,2 1 2 1,extrusion,flat,ACADEMY DR,procedural estimate
 590499,,backdrop,4.9,masonry,#c4b39e,1,3 2 1 1 3 3,extrusion,flat,BRUSHY ST,procedural estimate
-590584,,play,2.94,masonry,#c3937c,1,1 1 1 1,extrusion,flat,TRINITY ST,procedural estimate
+590584,Ninth Street small structure,play,2.94,metal,steel gray,1,1 1 1 1,detached bay,flat,TRINITY ST,"City height, use and finish unverified"
 590585,,backdrop,3.66,masonry,#d3ccc1,1,2 1 2 1,extrusion,flat,E MILTON ST,procedural estimate
 590610,,backdrop,5.43,masonry,#aaaba3,2,2 2 2 1 4 1 1 3 2 1 2 1,extrusion,flat,WALLER ST,procedural estimate
 59062,,backdrop,6.6,masonry,#986358,2,13 10 6 1 1 1 1 1 5 10,extrusion,mechanical units,JESSIE ST,procedural estimate
@@ -2565,7 +2565,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 596889,,play,9.63,masonry,#aaaba3,3,1 1 1 1 1 2 2 1 1 2,extrusion,mechanical units,DAVIS ST,procedural estimate
 59689,,backdrop,7.57,masonry,#c4b39e,2,2 3 2 3,extrusion,flat,W MILTON ST,procedural estimate
 596897,,play,15.73,masonry,#c4b39e,4,3 3 7 1 2 2 1 6 5 1 6 5,extrusion,mechanical units,W 11TH ST,procedural estimate
-596899,,play,9.35,masonry,#d3ccc1,3,9 1 3 2 1 5 9 1 4 9,extrusion,mechanical units,E 2ND ST,procedural estimate
+596899,Former restaurant at 307 East Second,play,9.35,removed,none,,,cleared site,none,E 2ND ST,City demolition permit 2024-161015 BP final 10 March 2025
 596929,,backdrop,13.15,masonry,#9b8271,4,2 1 3 1 1 2 3 2 4 1 5 2 1 2,extrusion,mechanical units,TRAVIS HEIGHTS BLVD,procedural estimate
 596939,,play,138.25,glass,#7996a4,37,22 23 6 1 6 1 9 23,extrusion,flat,N IH 35 SVRD SB,procedural estimate
 596959,,play,7.76,masonry,#aaaba3,2,1 1 1 1 1 1 2 1 2 1 3 3 6 2 1 1 4 1 1 2,extrusion,mechanical units,SAN ANTONIO ST,procedural estimate
@@ -2635,7 +2635,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 611865,,backdrop,6.28,masonry,#d3ccc1,2,2 2 1 1 1 2,extrusion,flat,LE GRANDE AVE,procedural estimate
 611891,,backdrop,5.78,masonry,#c4b39e,2,4 1 1 1 1 1 4 3,extrusion,flat,WILLOW ST,procedural estimate
 611969,,backdrop,5.21,masonry,#c3937c,1,6 5 6 5,extrusion,flat,E DEAN KEETON ST,procedural estimate
-611992,,play,8.83,masonry,#986358,3,1 2 13 5 1 5 7 1 2 1 2 7,extrusion,mechanical units,SAN JACINTO BLVD,procedural estimate
+611992,117 San Jacinto restaurant row,play,8.83,brick and glass,red clay,1,1 2 13 5 1 5 7 1 2 1 2 7,three glazed fronts,flat with overrun,SAN JACINTO BLVD,"USGS roof and operator listing, relocation announced but demolition unconfirmed"
 612018,,play,4.38,masonry,#c3937c,1,3 1 3 1,extrusion,flat,UNIVERSITY AVE,procedural estimate
 612064,,play,6.65,masonry,#d3c49e,2,4 2 2 5 1 1 5 6,extrusion,mechanical units,W 6TH ST,procedural estimate
 612076,,backdrop,7.29,masonry,#986358,2,7 3 7 3,extrusion,mechanical units,SAN MARCOS ST,procedural estimate
@@ -2643,7 +2643,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 612248,,play,19.56,masonry,#c4b39e,6,7 3 7 3,extrusion,mechanical units,SAN ANTONIO ST,procedural estimate
 612305,,backdrop,9.56,masonry,#c3937c,3,1 1 3 4 1 1 1 1 2 1 1 1 2 1 1 1 2 1 1 5 3 2,extrusion,flat,PARK LN,procedural estimate
 61232,,backdrop,6.36,masonry,#986358,2,6 8 6 8,extrusion,mechanical units,W 9TH ST,procedural estimate
-612352,,play,44.6,glass,#7996a4,12,32 22 31 1 20 24 19 1,extrusion,flat,TRINITY ST,procedural estimate
+612352,Austin Marriott Downtown,play,44.6,glass and metal,blue and silver,31,32 22 31 1 20 24 19 1,east tower and dining gallery,pool terrace and lounge,TRINITY ST,"CTBUH 117.7 m, builder and 2021 opening, post-flight tower"
 612370,,play,35.86,masonry,#986358,10,1 2 12 6 1 2 4 1 4 1 3 26 2 1 1 1 1 3 3 1 9 2 3 1 1 2 1 1 3 1 1 2 5 1 1 2 1 4 11 2 1 1 4 1 1 3 1 12 1 3,extrusion,flat,EMBASSY DR,procedural estimate
 612372,,play,14.68,masonry,#d3c49e,4,8 11 8 11,extrusion,mechanical units,W 14TH ST,procedural estimate
 612411,,play,10.03,masonry,#d3ccc1,3,1 1 1 1 1 2,extrusion,flat,E 15TH ST,procedural estimate
@@ -2753,7 +2753,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 617564,,play,62.64,glass,#94a8ab,17,6 1 2 1 6 53 2 1 6 1 2 1 2 1 2 1 2 23 12 21 1 1 11,extrusion,mechanical units,BARTON SPRINGS RD,procedural estimate
 617603,,play,3.2,masonry,#c4b39e,1,1 2 1 2,extrusion,flat,RAINEY ST,procedural estimate
 617610,,backdrop,2.95,masonry,#c4b39e,1,4 1 4 1,extrusion,flat,ALAMEDA DR,procedural estimate
-617611,,play,12.21,masonry,#c3937c,3,1 9 1 3 4 2 1 1 1 2 5 2 1 1 6 1 9 13 9 1 7 1 7 1 4 1,extrusion,mechanical units,E 6TH ST,procedural estimate
+617611,East Sixth south row at Trinity,play,12.21,brick and stone,red and cream,2,1 9 1 3 4 2 1 1 1 2 5 2 1 1 6 1 9 13 9 1 7 1 7 1 4 1,twelve fronts and corner arch,stepped parapets,E 6TH ST,"USGS roof breaks and district survey, interpreted shop widths and awnings"
 617709,,backdrop,9.49,masonry,#c3937c,3,7 5 3 3 3 2,extrusion,mechanical units,DRAKE AVE,procedural estimate
 621544,,backdrop,2.35,masonry,#c4b39e,1,1 1 1 1,extrusion,flat,HARWOOD PL,procedural estimate
 621628,,play,13.7,masonry,#c4b39e,4,1 1 1 1 1 2 2 1 1 1 1 2 3 2 1 2 1 1 3 8 9 1 1 1 1 1 1 1 1 1 1 1,extrusion,mechanical units,PEARL ST,procedural estimate
@@ -2779,7 +2779,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 622265,,play,9.35,masonry,#c4b39e,3,4 1 8 5 6 4 6 10,extrusion,mechanical units,W GIBSON ST,procedural estimate
 622290,,play,6.44,masonry,#9b8271,2,3 1 1 1 1 1 3 3,extrusion,mechanical units,E GIBSON ST,procedural estimate
 622419,,play,8.41,masonry,#c4b39e,2,1 2 1 2,extrusion,mechanical units,E 11TH ST,procedural estimate
-622435,,play,15.21,masonry,#d3ccc1,4,10 1 3 1 10 1 3 8 27 8 2 5 2 2 8 2 3 2 8 2 2 2 2 2 3 2 2 1 3 1 2 1 3 1 2 2 3 2 2 3,extrusion,mechanical units,SAN JACINTO BLVD,procedural estimate
+622435,Railyard east courts,play,15.21,brick,red and brown,3,10 1 3 1 10 1 3 8 27 8 2 5 2 2 8 2 3 2 8 2 2 2 2 2 3 2 2 1 3 1 2 1 3 1 2 2 3 2 2 3,two interlocking courts,pitched ridges,SAN JACINTO BLVD,"USGS ridges and owner references, estimated eaves"
 622439,,play,10.9,masonry,#aaaba3,3,1 1 4 3 1 1 5 2 1 1,extrusion,mechanical units,WEST AVE,procedural estimate
 622467,,play,7.34,masonry,#aaaba3,2,2 5 2 5,extrusion,mechanical units,S CONGRESS AVE,procedural estimate
 622471,,backdrop,2.91,masonry,#986358,1,1 1 1 1,extrusion,flat,WILLOW ST,procedural estimate
@@ -2861,7 +2861,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 624309,,play,13.53,masonry,#c4b39e,4,4 1 2 1 1 2 1 3 1 1 1 1 1 1 1 1 1 2 3,extrusion,mechanical units,WEST AVE,procedural estimate
 624330,,play,15.25,masonry,#c4b39e,4,32 2 1 8 1 1 1 11 34 22,extrusion,mechanical units,E 12TH ST,procedural estimate
 624367,308–320 Congress,play,16.13,brick and stone,cream and tan,2,16 9 8 4 2 2 1 2 3 2 6 19,"turret, arches, small stores",stepped party walls and crest,W 4TH ST,USGS roof fit and dated exterior references
-624402,,play,98.39,glass,#788486,26,5 1 5 16 5 1 5 1 18 1 6 1 6 1 8 4 8 10 6 1 6 1 18 1,extrusion,mechanical units,E CESAR CHAVEZ ST,procedural estimate
+624402,San Jacinto Center,play,98.39,limestone and granite,cream and pink,21,5 1 5 16 5 1 5 1 18 1 6 1 6 1 8 4 8 10 6 1 6 1 18 1,receding corner bays,pyramidal cap,E CESAR CHAVEZ ST,"USGS roof tiers, owner and historic exterior photograph"
 624497,,play,10.07,masonry,#aaaba3,3,2 1 2 2 1 3 4 5,extrusion,mechanical units,SAN GABRIEL ST,procedural estimate
 624536,,backdrop,7.94,masonry,#986358,2,1 1 1 2 2 1 1 2 1 2 3 2,extrusion,mechanical units,OLIVE ST,procedural estimate
 624564,,play,6.55,masonry,#986358,2,3 1 1 2 1 1 3 2,extrusion,mechanical units,E 3RD ST,procedural estimate
@@ -2878,7 +2878,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 625082,,play,25.16,masonry,#986358,7,1 9 5 1 21 12 23 1 1 1 4 2,extrusion,flat,RIO GRANDE ST,procedural estimate
 625146,,backdrop,12.26,masonry,#9b8271,4,1 3 7 1 1 1 2 1 1 2 2 1 5 1 1 1 1 1 4 1 1 10 6 3 1 5 1 1 4 1 1 3 1 1 4 2 2 1 1 1 1 1 1 1 2 4 1 1 3 1,extrusion,mechanical units,W 25TH ST,procedural estimate
 625156,,backdrop,8.24,masonry,#c4b39e,2,6 2 1 2 2 1 2 1 2 4,extrusion,flat,DRAKE AVE,procedural estimate
-625176,,play,11.41,masonry,#aaaba3,3,3 4 1 1 2 5,extrusion,mechanical units,TRINITY ST,procedural estimate
+625176,East Tenth low annex,play,11.41,concrete,gray,1,3 4 1 1 2 5,clipped corner,flat,TRINITY ST,USGS roof at local y35.16 takes precedence over the City height in the model
 625189,,play,17.44,masonry,#d3c49e,5,10 3 1 2 2 1 1 1 2 2 2 2 5 4 1 3 1 2 1 1 4 6 1 6 3 8,extrusion,flat,W MARTIN LUTHER KING JR BLVD,procedural estimate
 625240,,backdrop,4.95,masonry,#c4b39e,1,1 3 3 1 2 3 1 1 2 1,extrusion,flat,SAN MARCOS ST,procedural estimate
 625249,,backdrop,6.78,masonry,#d3ccc1,2,8 4 8 2 1 2,extrusion,mechanical units,BICKLER RD,procedural estimate
@@ -2928,15 +2928,15 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 633522,,backdrop,27.46,masonry,#c3937c,8,2 1 1 1 1 2 1 4 2 2 1 4 1 2 1 1 2 2 1 2 1 9 1 1 2 1 1 1 1 1 1 12 1 6 2 1 5 1 10 2 1 1 1,extrusion,mechanical units,WICHITA ST,procedural estimate
 633533,,play,17.19,masonry,#d3c49e,5,4 2 8 10 12 12,extrusion,mechanical units,W 4TH ST,procedural estimate
 633539,,play,5.97,masonry,#9b8271,2,2 2 1 1 1 2,extrusion,flat,W 23RD ST,procedural estimate
-633540,,play,19.22,masonry,#d3c49e,5,3 10 4 6 4 4 1 13 9 1 4 13,extrusion,mechanical units,LAVACA ST,procedural estimate
+633540,1010 Lavaca county offices,play,19.22,estimated brick and glass,buff and dark glazing,4,3 10 4 6 4 4 1 13 9 1 4 13,taller Eleventh wing with lower returns,stepped wings and equipment enclosure,LAVACA ST,"County project record, OSM levels and USGS roof sections"
 633570,,play,20.41,masonry,#c4b39e,6,1 2 9 2 1 1 6 1 1 1 2 1 1 1 1 1 2 1 1 1 1 1 2 1 1 1 2 1 2 1 2 1 1 1 3 1 3 1 3 2 1 2,extrusion,mechanical units,E MARTIN LUTHER KING JR BLVD,procedural estimate
 633606,,play,4.32,masonry,#c3937c,1,3 1 3 1,extrusion,flat,UNIVERSITY AVE,procedural estimate
-633631,,play,6.14,masonry,#d3c49e,2,8 4 8 4,extrusion,mechanical units,TRINITY ST,procedural estimate
+633631,310 East Third,play,6.14,brick,red,1,8 4 8 4,low street frontage,flat,TRINITY ST,"USGS roof and OSM 328634445, estimated finish"
 633682,,backdrop,9.31,masonry,#c4b39e,3,1 1 3 3 3 1 1 1 1 1,extrusion,mechanical units,LAMBIE ST,procedural estimate
 633756,,backdrop,4.63,masonry,#9b8271,1,2 2 2 2,extrusion,flat,HARWOOD PL,procedural estimate
 633760,,play,21.37,masonry,#c3937c,6,8 1 4 12 8 1 1 1 3 11,extrusion,mechanical units,GUADALUPE ST,procedural estimate
 633854,,play,12.57,masonry,#9b8271,4,1 2 1 2 1 1 3 1 2 1 1 5 4 1,extrusion,flat,E 11TH ST,procedural estimate
-633858,,play,18.78,masonry,#c3937c,5,10 6 10 6,extrusion,flat,W 7TH ST,procedural estimate
+633858,Royal Arch Masonic Lodge,play,18.78,brick and cast trim,buff and cream,3,10 6 10 6,seven storefront and lodge bays under awning,three stepped roof levels,W 7TH ST,National Register exterior description and USGS stepped roof
 633883,,play,4.13,masonry,#d3c49e,1,4 1 2 1 3 1,extrusion,flat,N IH 35 SVRD SB,procedural estimate
 633912,,backdrop,9.66,masonry,#aaaba3,3,2 3 1 2 1 2 1 2 4 2 1 2 1 1 3 2 2 2,extrusion,mechanical units,LAMBIE ST,procedural estimate
 633923,Sampson Building,play,18.02,stone and wood,cream,3,4 16 4 16,four arched front bays,sloped rear,W 7TH ST,USGS roof fit and dated exterior references
@@ -2977,7 +2977,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 651676,,play,7.83,masonry,#9b8271,2,1 1 3 1 2 3 3 3 6 3 4 5 1 7 1 6,extrusion,mechanical units,RED RIVER ST,procedural estimate
 651688,,play,31.03,masonry,#d3ccc1,9,5 1 10 5 1 3 2 9 2 1 2 1 1 1 1 7 1 1 1 2 1 4 1 10 1 4 1 4 8 2 1 1 1 1 4 10 10 1 1 8 1 1 2 1 1 8 1 5,extrusion,mechanical units,E 21ST ST,procedural estimate
 651804,,play,2.63,masonry,#aaaba3,1,1 1 1 1,extrusion,flat,RED RIVER ST,procedural estimate
-651813,,play,2.64,masonry,#c3937c,1,1 1 1 1,extrusion,flat,TRINITY ST,procedural estimate
+651813,Third Street outbuilding,play,2.64,concrete,gray,1,1 1 1 1,small detached volume,metal cap,TRINITY ST,"City height, use and finish unverified"
 651841,"Paramount and State theatres, 700 Congress",play,57.88,"brick, stucco and glazing",oxide red and white,31,1 1 7 1 5 1 4 1 13 2 4 2 19 31 52 28,five lots,stepped and tiled,E 8TH ST,landmark approximation
 651847,,backdrop,7.44,masonry,#c4b39e,2,2 2 2 2,extrusion,flat,E 15TH ST,procedural estimate
 651945,,backdrop,3.93,masonry,#c4b39e,1,3 4 3 4,extrusion,flat,SAN MARCOS ST,procedural estimate
@@ -3012,7 +3012,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 652605,,play,14.17,masonry,#d3ccc1,4,6 7 4 1 2 2 1 5,extrusion,mechanical units,SAN ANTONIO ST,procedural estimate
 652611,,play,6.46,masonry,#c3937c,2,6 2 1 9 5 10,extrusion,mechanical units,W 17TH ST,procedural estimate
 652618,,play,11.03,masonry,#c3937c,3,1 1 1 1 1 1 1 1 3 4 4 1,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
-652663,,play,6.92,masonry,#9b8271,2,7 13 7 13,extrusion,mechanical units,W 10TH ST,procedural estimate
+652663,Holt Building,play,6.92,estimated brick and glazing,warm tan,1,7 13 7 13,low county office,flat with southwest projection,W 10TH ST,"County inventory and USGS roof, facade estimated"
 652681,,play,3.22,masonry,#c3937c,1,1 1 1 2 1 1,extrusion,flat,RED RIVER ST,procedural estimate
 652715,,backdrop,4.21,masonry,#c4b39e,1,2 2 2 2,extrusion,flat,SPENCE ST,procedural estimate
 652720,,play,5.42,masonry,#d3c49e,2,8 2 8 2,extrusion,flat,E 6TH ST,procedural estimate
@@ -3105,7 +3105,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 655110,JW Marriott Austin,play,124.7,limestone and metal,rust,34,5 4 23 14 32 40 46 2 14 48,east slab and north wing,stepped,E 2ND ST,USGS roof fit and dated exterior references
 655165,,backdrop,9.88,masonry,#c4b39e,3,1 1 1 3 1 1 2 1 1 1 2 2 1 3 3 1 2 1,extrusion,mechanical units,NEWNING AVE,procedural estimate
 655222,,backdrop,3.03,masonry,#c3937c,1,1 1 1 1 1 1 3 1,extrusion,flat,BRANCH ST,procedural estimate
-655236,Four Seasons Residences,play,123.12,masonry and glazing,stone and blue,32,2 3 15 1 28 33 28 1 15 4 2 28,north wing,penthouse,E CESAR CHAVEZ ST,USGS roof fit and estimated facade
+655236,Four Seasons Residences,play,123.12,masonry and glazing,stone and blue,32,2 3 15 1 28 33 28 1 15 4 2 28,balconies and covered passage,stepped penthouse,E CESAR CHAVEZ ST,"USGS roof sequence and architects, estimated recess depths"
 655243,,play,5.46,masonry,#c3937c,2,1 1 1 1,extrusion,flat,E 17TH ST,procedural estimate
 655255,,backdrop,6.37,masonry,#aaaba3,2,2 1 3 3 3 1 2 4,extrusion,mechanical units,BONNIEVIEW,procedural estimate
 655276,,backdrop,9.55,masonry,#aaaba3,3,6 8 6 8,extrusion,mechanical units,E 24TH ST,procedural estimate
@@ -3157,7 +3157,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 656395,,backdrop,6.07,masonry,#d3c49e,2,1 1 1 1 1 1 1 5 3 2 1 2,extrusion,mechanical units,HASKELL ST,procedural estimate
 656397,,play,4.23,masonry,#c4b39e,1,2 2 2 2,extrusion,flat,ROBBINS PL,procedural estimate
 656406,,play,10.57,masonry,#d3ccc1,3,3 6 3 6,extrusion,mechanical units,S CONGRESS AVE,procedural estimate
-656414,,play,34.1,masonry,#986358,10,11 1 4 2 5 2 1 1 3 4 1 1 1 1 2 1 1 1 1 1 1 9 4 2 1 5 1 1 3 1 8 2 3 5 6 1 5 1 3 4 1 8 5 2 4 1 9 3 1 1 3 2 12 1 2 12 18,extrusion,mechanical units,E 8TH ST,procedural estimate
+656414,St David’s Episcopal Church and parish campus,play,34.1,stone and concrete,buff and gray,7,11 1 4 2 5 2 1 1 3 4 1 1 1 1 2 1 1 1 1 1 1 9 4 2 1 5 1 1 3 1 8 2 3 5 6 1 5 1 3 4 1 8 5 2 4 1 9 3 1 1 3 2 12 1 2 12 18,"nave, parish wings and garage",pitched halls and parking decks,E 8TH ST,"USGS ridges and decks, parish restoration and campus references"
 656434,,play,8.5,masonry,#d3ccc1,2,1 1 1 1,extrusion,mechanical units,E 24TH ST,procedural estimate
 656468,,backdrop,3.58,masonry,#c3937c,1,1 1 1 1,extrusion,flat,NASH HERNANDEZ SR RD,procedural estimate
 656509,,play,7.28,masonry,#c4b39e,2,1 1 5 1 1 1 1 1 1 1 1 1 3 1 1 1,extrusion,mechanical units,W 14TH ST,procedural estimate
@@ -3242,7 +3242,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 675359,,play,6.8,masonry,#aaaba3,2,2 2 3 1 3 4 2 1 2 1 2 2 1 3 1 1 1 1 1 2,extrusion,mechanical units,W MARTIN LUTHER KING JR BLVD,procedural estimate
 675400,,play,5.05,masonry,#d3c49e,1,2 2 2 2,extrusion,flat,W 10TH ST,procedural estimate
 675434,,backdrop,2.94,masonry,#9b8271,1,1 1 1 1,extrusion,flat,DRAKE AVE,procedural estimate
-675486,,play,11.89,masonry,#c4b39e,3,3 2 1 3 1 3 3 3 4 12 1 4 1,extrusion,mechanical units,W 6TH ST,procedural estimate
+675486,301 West Sixth venue row,play,11.89,brick with stone trim,red brown and cream,2,3 2 1 3 1 3 3 3 4 12 1 4 1,clipped entry corner and taller central bays,split roofs with stepped cornice,W 6TH ST,"USGS roof sections, historic review and later venue references"
 675538,,play,38.26,glass,#788486,10,42 43 15 19 3 12 3 10 13 33,extrusion,mechanical units,W 20TH ST,procedural estimate
 675539,,backdrop,8.93,masonry,#9b8271,3,4 3 4 1 1 2,extrusion,mechanical units,WALLER ST,procedural estimate
 675554,,backdrop,8.58,masonry,#d3c49e,2,3 2 1 1 2 3,extrusion,mechanical units,DRAKE AVE,procedural estimate
@@ -3311,7 +3311,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 677101,,backdrop,9.16,masonry,#d3c49e,3,3 1 1 2 3 3,extrusion,mechanical units,LE GRANDE AVE,procedural estimate
 677151,,play,6.03,masonry,#aaaba3,2,7 3 2 4 3 4 2 2,extrusion,mechanical units,W 16TH ST,procedural estimate
 677162,,play,10.58,masonry,#986358,3,3 1 3 2 4 5 4 2 3 1 4 4,extrusion,mechanical units,E RIVERSIDE DR,procedural estimate
-677163,,play,11.31,masonry,#9b8271,3,13 12 5 3 8 9,extrusion,mechanical units,TRINITY ST,procedural estimate
+677163,Coppertank block,play,11.31,brick,red,1,13 12 5 3 8 9,warehouse and dining bays,two roof levels,TRINITY ST,"USGS roofs, OSM and operator references, estimated openings"
 677168,,play,12.49,masonry,#d3ccc1,4,1 1 1 3 3 5 6 9 3 1,extrusion,flat,W 10TH ST,procedural estimate
 677173,,play,4.72,masonry,#c4b39e,1,2 2 2 2,extrusion,flat,CLYDE LITTLEFIELD DR,procedural estimate
 677250,,backdrop,9.79,masonry,#c4b39e,3,5 5 5 5,extrusion,mechanical units,ACADEMY DR,procedural estimate
@@ -3388,7 +3388,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 697071,,play,2.63,masonry,#9b8271,1,2 1 2 1,extrusion,flat,THE CIRCLE,procedural estimate
 697088,,play,26.37,masonry,#c4b39e,8,7 2 1 9 1 1 1 1 1 1 4 1 1 1 3 1 2 1 1 2 10 1 2 6 1 1 3 1 1 1 3 1 1 1 3 1 1 3 1 2 1 2 1 1 4 4 1 3 2 1 2 1 2 1 1 1 1 3 1 1 1 1 1 3 1 1 1 1 1 2 1 1 1 2 1 1 3 1 1 1 3 1 1 3 2 1 2 1 1 2 1 4 1 2 1 2 1 1 1 1 1 3 1 1 1 1 1 1 7 2 1 3 1 1 1 1 14 2 1 3 1 1 1 3 6 1 1 2 1 1 1 2 1 2 1 2 5 1 2 1 1 3 2 7 1 1 2 1 4 1 1 3 1 1 1 1 1 4 3 1 1 2 2 1 1 6 1 1 2 1 2 1 4 1 2 1 2 1 1 4 1 2 3 1 9 2 2 1 2 2 1 4 4 7 1 1 2 1 4 1 1 1 6 1 1 3 1 1 1 1 1 3 1 1 1 2 1 4 1 1 3 1 2 1 1 1 1 1 2 1 4 1 2 1 3,extrusion,mechanical units,MUSIC LN,procedural estimate
 697097,,backdrop,3.14,masonry,#d3ccc1,1,1 2 1 2,extrusion,flat,LAMBIE ST,procedural estimate
-697107,,play,53.01,glass,#4e6774,14,18 2 2 1 2 26 2 5 2 12 18 10 1 10 26,extrusion,mechanical units,SAN JACINTO BLVD,procedural estimate
+697107,J. J. Pickle Federal Building,play,53.01,concrete and granite,pale gray and charcoal,11,18 2 2 1 2 26 2 5 2 12 18 10 1 10 26,chamfered bays over a plinth,west equipment screen,SAN JACINTO BLVD,USGS roof tiers and GSA architectural history
 697129,,backdrop,7.92,masonry,#aaaba3,2,1 2 2 1 1 1 1 2 1 1 1 2 2 1 2 1 1 3 1 2,extrusion,mechanical units,BRACKENRIDGE ST,procedural estimate
 697151,,play,6.56,masonry,#c4b39e,2,3 3 1 1 2 3,extrusion,flat,W 8TH ST,procedural estimate
 697152,,play,56.88,glass,#788486,15,18 1 2 20 12 1 8 21,extrusion,mechanical units,W 22ND ST,procedural estimate
@@ -3401,7 +3401,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 697283,,backdrop,4.75,masonry,#aaaba3,1,2 2 2 2,extrusion,flat,E RIVERSIDE DR,procedural estimate
 697325,,play,6.61,masonry,#aaaba3,2,2 2 2 2,extrusion,mechanical units,LEON ST,procedural estimate
 697346,,backdrop,5.67,masonry,#aaaba3,2,1 1 2 3 2 1 1 1,extrusion,flat,E ELIZABETH ST,procedural estimate
-697347,,play,28.58,masonry,#c4b39e,8,5 1 1 11 15 1 10 1 5 4 5 4 5 5 3 7 6 1 1 2 1 1 1 4,extrusion,mechanical units,W 2ND ST,procedural estimate
+697347,Austin City Hall,play,28.58,limestone and copper,buff and weathered copper,4,5 1 1 11 15 1 10 1 5 4 5 4 5 5 3 7 6 1 1 2 1 1 1 4,faceted council building over terraced plaza,sloping planes and photovoltaic canopy,W 2ND ST,"City perimeter, USGS roof and plaza returns, architect and landscape records"
 697394,,play,12.48,masonry,#d3c49e,4,2 1 1 1 2 3 1 1 1 1 1 1 1 5 1 4 4 3 2 2 1 1 1 3 2 1 2 1 1 2 1 1 1 2 1 2 1 3 4 4,extrusion,mechanical units,PEARL ST,procedural estimate
 697396,,play,11.13,masonry,#c4b39e,3,2 1 1 5 2 1 2 6 2 1,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
 697412,,play,7.07,masonry,#d3ccc1,2,2 3 2 3,extrusion,flat,E RIVERSIDE DR,procedural estimate
@@ -3430,7 +3430,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 697920,,play,8.43,masonry,#aaaba3,2,2 3 2 3,extrusion,mechanical units,SAN GABRIEL ST,procedural estimate
 697934,,play,7.72,masonry,#aaaba3,2,2 1 1 1 2 3 4 1 3 2 1 2,extrusion,mechanical units,E RIVERSIDE DR,procedural estimate
 697943,,play,25.13,masonry,#c3937c,7,24 11 24 11,extrusion,mechanical units,W 8TH ST,procedural estimate
-697971,,play,2.54,masonry,#c3937c,1,1 1 1 1,extrusion,flat,TRINITY ST,procedural estimate
+697971,Poolside outbuilding,play,2.54,stone and glass,cream and blue gray,1,1 1 1 1,small detached volume,flat,TRINITY ST,"City height, use and finish unverified"
 697972,,play,23.25,masonry,#d3ccc1,7,10 11 10 11,extrusion,mechanical units,S CONGRESS AVE,procedural estimate
 698020,,backdrop,5.79,masonry,#c3937c,2,4 2 3 5 7 3,extrusion,flat,ALAMEDA DR,procedural estimate
 698042,,play,12.67,masonry,#d3ccc1,4,1 1 4 3 3 1 1 1 1 1 1 3,extrusion,flat,W 17TH ST,procedural estimate
@@ -3442,7 +3442,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 698210,,play,13.05,masonry,#d3ccc1,4,1 3 2 1 3 2 1 3 1 1 4 3,extrusion,mechanical units,W 16TH ST,procedural estimate
 698213,,play,3.83,masonry,#d3c49e,1,1 1 1 1 1 1 1 1 5 1,extrusion,flat,W 18TH ST,procedural estimate
 698232,,backdrop,8.15,masonry,#986358,2,6 2 1 1 1 1 1 1 1 1 4 4,extrusion,mechanical units,WALLER ST,procedural estimate
-698282,,play,8.09,masonry,#9b8271,2,2 5 1 2 2 2 2 3 1 1 2 1,extrusion,mechanical units,W 9TH ST,procedural estimate
+698282,Hirshfeld Cottage,play,8.09,stone,pale limestone,1,2 5 1 2 2 2 2 3 1 1 2 1,low cottage,three hipped sections,W 9TH ST,State heritage records and USGS hipped roof fit
 698296,,backdrop,12.84,masonry,#9b8271,4,1 1 1 1 5 1 3 5 2 1 4 4 1 1,extrusion,mechanical units,W 25TH ST,procedural estimate
 698316,,play,5.33,masonry,#986358,2,1 1 2 1 1 1 1 2 1 1 1 1 1 3,extrusion,flat,NICKERSON ST,procedural estimate
 698320,,backdrop,3.98,masonry,#c4b39e,1,1 1 3 3 5 3,extrusion,flat,WALLER ST,procedural estimate
@@ -3455,7 +3455,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 698542,,play,8.36,masonry,#d3c49e,2,2 4 2 4,extrusion,mechanical units,W 9TH ST,procedural estimate
 698571,,play,6.18,masonry,#aaaba3,2,2 1 1 3 3 4,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
 698590,,backdrop,6.28,masonry,#9b8271,2,5 2 1 3 1 1 1 1 5 2 1 1 4 1 4 1 1 1 1 1 2 5,extrusion,mechanical units,PARK LN,procedural estimate
-698592,,play,165.89,glass,#7996a4,44,47 37 1 4 2 1 8 2 2 11 27 8 48,extrusion,flat,LAVACA ST,procedural estimate
+698592,"Block 21, W Austin and music theater",play,165.89,"glass, metal and concrete",blue gray with warm soffits,36,47 37 1 4 2 1 8 2 2 11 27 8 48,recessed balcony tower over theater and podium,stepped crown and separate theater roof,LAVACA ST,"USGS elevations and published 145.3 m tower, City maximum differs"
 698600,,play,12.71,masonry,#c4b39e,4,2 1 4 1 2 7 8 7,extrusion,flat,RIO GRANDE ST,procedural estimate
 698614,,play,7.39,masonry,#c4b39e,2,4 3 4 3,extrusion,mechanical units,NUECES ST,procedural estimate
 698635,,play,4.48,masonry,#c4b39e,1,2 1 2 1,extrusion,flat,E 17TH ST,procedural estimate
@@ -3501,7 +3501,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 699673,,play,9.39,masonry,#d3ccc1,3,5 4 5 4,extrusion,mechanical units,W 18TH ST,procedural estimate
 699679,,play,26.65,masonry,#c3937c,8,2 1 9 1 1 9 13 9,extrusion,mechanical units,COLORADO ST,procedural estimate
 699708,,play,6.28,masonry,#d3ccc1,2,6 4 6 4,extrusion,flat,NUECES ST,procedural estimate
-699715,,play,9.72,masonry,#d3ccc1,3,1 10 1 1 1 7 11 1 1 3 1 3 1 2 1 1 1 9 13 2,extrusion,flat,SAN JACINTO BLVD,procedural estimate
+699715,301 San Jacinto and 304 East Third,play,9.72,brick and metal,red and clay,1,1 10 1 1 1 7 11 1 1 3 1 3 1 2 1 1 1 9 13 2,dining and warehouse bays,split flat roofs,SAN JACINTO BLVD,"USGS roof pair and OSM frontages, estimated finishes"
 699725,,play,7.44,masonry,#d3c49e,2,3 1 1 1 1 1 1 3 5 3,extrusion,mechanical units,ROBBINS PL,procedural estimate
 699793,,backdrop,9.35,masonry,#986358,3,3 9 1 1 1 4 4 14,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
 699820,,backdrop,10.32,masonry,#d3ccc1,3,4 2 4 2,extrusion,mechanical units,SUNNY LN,procedural estimate
@@ -3582,7 +3582,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 714806,,play,42.82,glass,#4e6774,11,5 7 1 3 10 1 11 1 4 23 15 13 14 26,extrusion,mechanical units,W 13TH ST,procedural estimate
 714843,,play,14.88,masonry,#986358,4,4 1 3 1 4 4 4 2 2 2 4 4,extrusion,flat,ROBBINS PL,procedural estimate
 714860,,play,8.42,masonry,#aaaba3,2,13 5 1 5 10 2 2 2 6 1 6 4,extrusion,mechanical units,W 14TH ST,procedural estimate
-714865,,play,1.87,masonry,#9b8271,1,1 1 1 1,extrusion,flat,W 9TH ST,procedural estimate
+714865,West Ninth small enclosure,play,1.87,estimated solid panels,neutral,1,1 1 1 1,compact detached enclosure,low cover,W 9TH ST,"City plan and sparse upper returns, height and use uncertain"
 714901,,play,10.28,masonry,#d3c49e,3,2 1 2 1,extrusion,mechanical units,W 16TH ST,procedural estimate
 714928,,backdrop,8.93,masonry,#9b8271,3,3 3 3 3,extrusion,flat,LAMBIE ST,procedural estimate
 714977,,backdrop,9.55,masonry,#9b8271,3,2 1 2 1 1 1 2 3 4 1 2 1 2 4,extrusion,mechanical units,ACADEMY DR,procedural estimate
@@ -3596,7 +3596,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 715114,,backdrop,7.61,masonry,#c3937c,2,1 1 1 1 2 4 2 1 1 1 1 3,extrusion,flat,SAN MARCOS ST,procedural estimate
 715120,,play,11.07,masonry,#c4b39e,3,4 4 4 4,extrusion,mechanical units,SAN ANTONIO ST,procedural estimate
 715160,,play,11.93,masonry,#d3c49e,3,4 2 4 1,extrusion,mechanical units,W 21ST ST,procedural estimate
-715185,Four Seasons Hotel Austin,play,41.84,masonry and glazing,warm ivory,10,8 8 1 1 3 2 2 1 9 1 10 12 10 1 9 1 1 1 1 2 1 4 4 1 2 1 9 1 6 5 2 1 2 2 2 5 5 1 1 3 3 2 2 4 1 2 11 2 3 2 4 2 3 2 2 6 3 6 4 6 7 8 2 10 1 11 2 3 1 1 8,west block and low ballroom,three hips,TRINITY ST,USGS roof fit and estimated facade
+715185,Four Seasons Hotel Austin,play,41.84,masonry and glazing,warm ivory,10,8 8 1 1 3 2 2 1 9 1 10 12 10 1 9 1 1 1 1 2 1 4 4 1 2 1 9 1 6 5 2 1 2 2 2 5 5 1 1 3 3 2 2 4 1 2 11 2 3 2 4 2 3 2 2 6 3 6 4 6 7 8 2 10 1 11 2 3 1 1 8,arrival canopy and low ballroom,three hips,TRINITY ST,"USGS roof tiers, owner and architect photographs, City deck and OSM pool"
 715245,,play,9.1,masonry,#aaaba3,3,3 1 1 5 1 1 1 1 2 1 1 3 1 2,extrusion,mechanical units,W 17TH ST,procedural estimate
 715255,,play,9.57,masonry,#d3ccc1,3,1 1 3 8 4 1 1 6,extrusion,mechanical units,W 22ND ST,procedural estimate
 715277,,backdrop,7.86,masonry,#986358,2,3 3 2 1 1 3,extrusion,mechanical units,HOLLY ST,procedural estimate
@@ -3867,7 +3867,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 732864,,backdrop,5.55,masonry,#aaaba3,2,5 3 5 3,extrusion,flat,E 15TH ST,procedural estimate
 732896,,backdrop,5.23,masonry,#986358,1,2 3 1 1 1 2,extrusion,flat,HARWOOD PL,procedural estimate
 732897,,play,56.82,glass,#4e6774,15,26 21 26 21,extrusion,mechanical units,SAN ANTONIO ST,procedural estimate
-732908,,play,7.67,masonry,#c3937c,2,2 13 1 2 1 13 2 27,extrusion,mechanical units,SAN JACINTO BLVD,procedural estimate
+732908,Railyard parking shelters,play,7.67,steel,gray,1,2 13 1 2 1 13 2 27,two open rows on posts,low metal covers,SAN JACINTO BLVD,"USGS cover strips and OSM 135049622, posts and beam depths estimated"
 732931,,play,10.39,masonry,#986358,3,4 1 2 5 6 5,extrusion,flat,W 11TH ST,procedural estimate
 732940,,play,13.92,masonry,#d3c49e,4,5 1 1 2 1 1 2 1 2 1 1 3,extrusion,mechanical units,WEST AVE,procedural estimate
 732944,,backdrop,15.55,masonry,#d3ccc1,4,1 2 1 2 1 5 3 5,extrusion,mechanical units,E 16TH ST,procedural estimate
@@ -3897,7 +3897,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 733642,,play,5.68,masonry,#c4b39e,2,2 3 4 2 1 3 1 1 7 3,extrusion,flat,W MARTIN LUTHER KING JR BLVD,procedural estimate
 733646,,play,7.13,masonry,#9b8271,2,3 1 4 1 1 3 1 1 2 1 1 1 2 5,extrusion,flat,SAN ANTONIO ST,procedural estimate
 733650,,play,4.09,masonry,#c3937c,1,2 3 2 3,extrusion,flat,W 8TH ST,procedural estimate
-733659,,play,11.53,masonry,#986358,3,13 5 13 5,extrusion,mechanical units,W 9TH ST,procedural estimate
+733659,West Ninth and Lavaca corner,play,11.53,estimated masonry and metal,taupe and gray,1,13 5 13 5,two east openings,flat roof with narrow elevated rails,W 9TH ST,"USGS flat roof and three narrow return bands, function unknown"
 733682,,backdrop,2.81,masonry,#d3c49e,1,2 1 2 1,extrusion,flat,COMAL ST,procedural estimate
 733708,,play,46.45,glass,#4e6774,12,1 2 8 1 4 1 11 5 1 5 1 13 4 24 2 2 2 2 3 2 4 3 5 3 1 2 2 4 7 1 2 1 5 1 4 1 7 1 4 1 7 1 2 1 10,extrusion,mechanical units,RAINEY ST,procedural estimate
 733744,,backdrop,11.35,masonry,#9b8271,3,1 2 1 19 1 1 1 2 1 1 5 26 2 1 1 1 2 1,extrusion,mechanical units,HASKELL ST,procedural estimate
@@ -3926,7 +3926,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 734453,1001 and 1005 Congress,play,44.05,"brick, precast and glass",sand and bronze,10,29 4 1 4 1 16 29 8 15,four-story corner and ten-story tower,two service roofs,E 10TH ST,USGS roof fit and dated exterior references
 734456,,play,23.95,masonry,#d3ccc1,7,1 2 13 1 7 4 3 1 1 8 1 3 3 1 1 1 3 1 1 1 4 1 1 1 3 11 1 4,extrusion,flat,INNER CAMPUS DR,procedural estimate
 734466,,play,24.42,masonry,#d3c49e,7,1 5 1 4 7 4 1 2 1 1 1 1 1 4 7 4,extrusion,mechanical units,INNER CAMPUS DR,procedural estimate
-734506,300 West Sixth,play,101.58,metal and glazing,bronze,23,47 15 1 5 1 18 1 3 2 9 19 2 2 3 12 19 11 31,south slab,curved vault,GUADALUPE ST,USGS roof fit and estimated facade
+734506,300 West Sixth,play,101.58,metal and glazing,bronze and blue gray,23,47 15 1 5 1 18 1 3 2 9 19 2 2 3 12 19 11 31,setback office slab and northern garage,curved vault and separate garage plant,GUADALUPE ST,"USGS garage comparison and measured curved vault, previous upper setbacks retained"
 734579,,play,7.45,masonry,#aaaba3,2,3 2 1 1 1 1 2 2,extrusion,mechanical units,NICKERSON ST,procedural estimate
 734587,,backdrop,9.58,masonry,#c4b39e,3,1 2 2 8 2 6,extrusion,mechanical units,SAN GABRIEL ST,procedural estimate
 734719,,backdrop,4.44,masonry,#aaaba3,1,1 1 4 5 3 1 2 2 1 1,extrusion,flat,LE GRANDE AVE,procedural estimate
@@ -4064,4 +4064,4 @@ osm-1195809570,Waterline,play,312.42,glazed curtain wall,blue and copper,83,9 16
 osm-231125471,211 East Third,play,62.0,masonry and glazing,brown and blue,18,24 22 24 22,L-shaped hotel,stepped podium and roof,E 3RD ST,Survey outline with exterior references and estimated details
 osm-328631279,415 Colorado,play,195.072,glazing and pale ribs,blue-green and ivory,47,29 28 29 28,office podium and staggered balconies,curved crown,W 5TH ST,"OSM height and completed tower photographs, post-flight construction"
 osm-55932516,215 Brazos,play,156.362,glass and balconies,blue-grey,45,22 24 22 24,residential tower,screened plant,BRAZOS ST,Survey outline with exterior references and estimated details
-osm-55932534,,play,205.74,glass,#788486,54,29 21 29 21,extrusion,mechanical units,GUADALUPE ST,procedural estimate
+osm-55932534,ATX Tower,play,205.74,aluminum and glazing,silver and cool blue,58,29 21 29 21,angled transfers above parking and office levels,terrace and raised screen,GUADALUPE ST,"Updated OSM plan, architect completion record and published 675 ft height"

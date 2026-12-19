@@ -1,3 +1,4 @@
+import { civicCanopy } from "../src/guadalupeEastPlan.ts"
 import { lavacaCanopy } from '../src/lavacaEastPlan.ts'
 import { mappedCrowns } from '../src/mappedCrowns.ts'
 import { gatewayCanopy } from '../src/gatewayWalk.ts'
@@ -100,5 +101,5 @@ surfaces[ninthWest] = ninthPlates(building(ninthWest))
 for (const id of [offices, bakery]) surfaces[id] = tenthPlates(building(id))
 const trees = world.trees.flatMap((p) => (treeByShop(p) === p ? [] : [[p, treeByShop(p)]]))
 const fit=mappedCrowns(world.trees)
-const crowns=[...world.trees.filter(p=>!retiredTree(p)&&!oldGatewayTree(p)).map(fit),...lavacaCanopy,...gatewayCanopy,...sideCanopy,...secondCanopy]
+const crowns=[...world.trees.filter(p=>!retiredTree(p)&&!oldGatewayTree(p)).map(fit),...civicCanopy,...lavacaCanopy,...gatewayCanopy,...sideCanopy,...secondCanopy]
 process.stdout.write(JSON.stringify({ surfaces, trees, crowns, coloradoTree, west: westWall(street) }))

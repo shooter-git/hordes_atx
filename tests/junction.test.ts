@@ -1,4 +1,7 @@
-import { surveyNode } from '../src/northStreets'
+import { signsFor } from '../src/streetSigns'
+import { cut } from '../src/roadJoin'
+import { paving } from '../src/pavedEdges'
+import { direction, surveyNode } from '../src/northStreets'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -73,7 +76,24 @@ test('City signal nodes drive far-side lights and stay out of mapped lanes, path
   const w = profileStreets(clearRoads(original), original)
   const city = new City(original)
   city.addAccess()
-  const paths = registerPedestrians(w, streetTrees(w, city))
+  const planted = streetTrees(w, city)
+  const occupied = planted.slice()
+  const paths = registerPedestrians(w, planted, occupied)
+  const signs = signsFor(w, city, occupied)
+  // Road, approach sign, City signal, and whether traffic travels out of
+  // this crossing on that road. The opposite direction only paints a stop.
+  const corners = new Map<string, [number, boolean]>([
+    ['53:1', [256, true]],
+    ['470:-1', [317, false]],
+    ['494:-1', [147, true]],
+    ['546:-1', [296, false]],
+    ['610:1', [316, true]],
+    ['762:1', [272, false]],
+    ['800:1', [286, false]],
+    ['800:-1', [287, true]],
+    ['802:1', [300, true]],
+    ['833:1', [251, true]],
+  ])
   const locations = new Set<string>(),
     poles: number[][] = []
   assert.equal(table.length, 202)
@@ -101,8 +121,41 @@ test('City signal nodes drive far-side lights and stay out of mapped lanes, path
         assert.ok(arm.sign * arm.side < 0)
         assert.ok(!inLane(w, px, pz, r) && !inLane(paths, px, pz))
         assert.ok(!poles.some(([u, v]) => (u - px) ** 2 + (v - pz) ** 2 < 0.55 ** 2))
-        if ([479,481,870,1040].includes(w.roads.indexOf(r))) {
-          assert.ok(!city.blocked(px,pz,.21) && !city.wet(px,pz), [r.name,px,pz].join())
+        if ([479, 481, 870, 1040].includes(w.roads.indexOf(r))) {
+          assert.ok(!city.blocked(px, pz, 0.21) && !city.wet(px, pz), [r.name, px, pz].join())
+        }
+        const corner = w.roads.indexOf(r) + ':' + arm.sign
+        const expected = corners.get(corner)
+        if (expected) {
+          assert.ok(
+            table.some(([e, s, id]) => e === nx && s === nz && id === expected[0]),
+            corner
+          )
+          assert.equal(!direction(r) || direction(r) === arm.sign, expected[1], corner)
+          assert.ok(!city.blocked(px, pz, 0.36) && !city.wet(px, pz), corner)
+          assert.ok(
+            signs.every(([x, z]) => Math.hypot(px - x, pz - z) > 0.78),
+            corner
+          )
+          // Check the full foot of the mast, including the fitted curb of
+          // its own road and the adjacent sidewalk, trunks and lamps.
+          for (let j = 0; j < 12; j++) {
+            const angle = (j * Math.PI) / 6
+            const X = px + 0.124 * Math.cos(angle),
+              Z = pz + 0.124 * Math.sin(angle)
+            assert.ok(!inLane(w, X, Z) && !inLane(paths, X, Z), corner)
+          }
+          const join = cut(r, i),
+            profile = paving(r)
+          assert.ok(Math.abs(arm.end - arm.start - arm.sign * 2.7) < 1e-6)
+          for (const t of [arm.start, (arm.start + arm.end) / 2, arm.end]) {
+            for (let j = -12; j <= 12; j++) {
+              const d = ((r.w / 2 - 0.48) * j) / 12
+              const [X, , Z] = at(t + join(t, d), profile?.offset(t, d) ?? d)
+              assert.ok(!inLane(w, X, Z, r), [corner, t, d].join())
+            }
+          }
+          corners.delete(corner)
         }
         poles.push([px, pz])
         const solid = new Batch(),
@@ -127,7 +180,8 @@ test('City signal nodes drive far-side lights and stay out of mapped lanes, path
     'No mast placed',
     table.filter(([x, z]) => !locations.has(x + ',' + z))
   )
-  assert.equal(poles.length, 676)
+  assert.deepEqual([...corners.keys()], [])
+  assert.equal(poles.length, 678)
   for (const s of ['-662.1,1947.8', '-271.3,735.7', '-107.1,216.1']) assert.ok(locations.has(s))
   console.log('Mapped visible junctions', locations.size, 'approaches', poles.length)
 })

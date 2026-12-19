@@ -1,3 +1,4 @@
+import { streetPlan } from './streetSheets'
 import { isBrazosSixth, brazosSixthPlates } from './brazosSixthPlan'
 import { isBrazosEighth, brazosEighthPlates } from './brazosEighthPlan'
 import { isBrazosTenth, brazosTenthPlates } from './brazosTenthPlan'
@@ -38,6 +39,8 @@ import type { Building, Point } from './world'
 // sight-line mesh. These roofs are absolute heights above the lake.
 export function northPlan(id: string) {
   if (isLongCenterSite(id)) return longCenterSitePlates
+  const plan = streetPlan(id)
+  if (plan) return plan
   if (id === driskillId) return driskillPlates
   if (isFirstWest(id)) return firstWestVolumes
   if (isSecondWest(id)) return secondWestPlates

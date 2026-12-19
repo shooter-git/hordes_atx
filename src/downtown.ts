@@ -1,8 +1,10 @@
+import {middleWalk} from './middleWalk'
+import {middleWalks,middlePaving} from './middlePaving'
 import {upperDocks} from './sideWalk'
 import {sixthGround} from './lavacaSixthPlan'
 import {refineSixth,sixthTerrain} from './lavacaSixth'
 import {upperWalks,upperPaving} from './upperPaving'
-import { busLane } from './sideStreets'
+import { busLane, sideRoads } from './sideStreets'
 import { gridPower } from './gridPower'
 import {sidePaving,sideWalks} from './sidePaving'
 import {cedarGround} from './lavacaMidPlan'
@@ -28,6 +30,9 @@ import { fixture,fixtureId,placeFurniture,type Fixture } from './furniture'
 import { fifthWalk } from './fifthWalk'
 import { serviceLanes } from './serviceLanes'
 import {northExterior} from './northExterior'
+import { hotelId } from './jacintoWaterfrontPlan'
+import { hotelWater } from './hotelDeck'
+import { poolBox, poolSoil, nearPool } from './hotelDeckPlan'
 import { inSite, longCenterId, siteGround, terrainBox } from './longCenterPlan'
 import {northLamp} from './northLamp'
 import { avenueGrade, roadbedCut, upperSoil } from './avenueGrade'
@@ -395,6 +400,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
   const trail = boardwalkCells(w)
   const civic = t.step === 10 && w.buildings.some((b) => b.id === civicBlock)
   const campusLibrary = t.step === 10 && w.buildings.some((b) => b.id === stacks)
+  const hotelPool = t.step === 10 && w.buildings.some((b) => b.id === hotelId)
   const siteTerrain = t.step === 10 && w.buildings.some((b) => b.id === longCenterId)
   for (const child of group.children) {
     const m = child as T.Mesh<T.PlaneGeometry>
@@ -410,6 +416,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       dz,
       (i, j) =>
         refine(c + i, r + j) ||
+        (hotelPool && nearPool(x + 10 * i, z + 10 * j, 30)) ||
         (extension && (upperSoil(x+10*i+15,z+10*j+15,24)||refineSixth(x+10*i,z+10*j)||refineCedar(x+10*i,z+10*j)||refineFirstEast(x+10*i,z+10*j)||refineFirstRamp(x+10*i,z+10*j))) ||
         (t.step===10 && refineBank(x+10*i,z+10*j)) ||
         (civic && x + 10 * i >= -640 && x + 10 * i <= -460 && z + 10 * j >= 150 && z + 10 * j <= 330) ||
@@ -477,6 +484,10 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
     if(extension && x < -416 && x+10*dx > -524 && z < 747 && z+10*dz > 565){
       coarse=sixthTerrain(m.geometry,coarse,(a,b)=>avenueGrade(a,b,grade(a,b)))
       m.userData.fine=m.geometry.index
+    }
+    if (hotelPool && x < poolBox[2] && x+10*dx > poolBox[0] && z < poolBox[3] && z+10*dz > poolBox[1]) {
+      coarse = gradePatch(m.geometry, coarse, poolBox, poolSoil)
+      m.userData.fine = m.geometry.index
     }
     if(siteTerrain && x < terrainBox[2] && x+10*dx > terrainBox[0] && z < terrainBox[3] && z+10*dz > terrainBox[1]){
       // Long Center terrace, retaining walls, upper lawn and Palmer Pond at 1 m.
@@ -554,8 +565,10 @@ export class Downtown extends T.Group {
     super()
     const w = (this.world = riverDisplay(firstDisplay(profileStreets(clearRoads(sim.world), sim.world))))
     this.rooms = sim.access
+    const hotelPool = w.terrain.step === 10 && w.buildings.some((b) => b.id === hotelId)
     const site = w.terrain.step === 10 && w.buildings.some((b) => b.id === longCenterId)
     this.ground = (x, z) =>
+      hotelPool && nearPool(x, z) ? sim.ground(x, z) :
       site && inSite(x, z) ? siteGround(x, z, grid(w, x, z)) :
       byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : sixthGround(x,z,cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z)))))))
     const cell = ([x, z]: Point) => {
@@ -610,7 +623,7 @@ export class Downtown extends T.Group {
       if (b.p.length > 2) cell(b.p[0]).buildings.push(b)
     })
     for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !replacedSpan(r)) cell(r.p[Math.floor(r.p.length / 2)]).roads.push(r)
-    for (const r of upperWalks(sideWalks(w.sidewalks ?? []))) if (r.p.length) cell(r.p[0]).walks.push(r)
+    for (const r of middleWalks(upperWalks(sideWalks(w.sidewalks ?? [])))) if (r.p.length) cell(r.p[0]).walks.push(r)
     const treeSize=mappedCrowns(sim.world.trees)
     for (const t of w.trees ?? []) if (keepCityTree(t) && !replacedTree(t) && !latticeClearance(t[0],t[1],4)) {
       const place=treeSize(t)
@@ -659,6 +672,7 @@ export class Downtown extends T.Group {
         )
     }
     this.water = lake(w.water, night)
+    if (hotelPool) this.add(hotelWater(this.water.mirror.material as T.ShaderMaterial))
     const ground = this.ground
     this.gardens = new Scenery(function* (group) {
       group.add(grounds(ground))
@@ -848,6 +862,7 @@ export class Downtown extends T.Group {
         mulvaHall(this.ground, mat, lighting, near)
         continue
       }
+      if(near)middleWalk(b.id,mat,lighting,this.ground)
       if (b.id === convention) {
         conventionWorks(b, this.ground, mat, lighting, near)
         continue
@@ -1202,6 +1217,10 @@ export class Downtown extends T.Group {
       const stripeStart = bounds?.from ?? 0
       const to = bounds?.to ?? len
       const crossing=mark&&crossStreet(r)
+      // The lateral slope changes within a single lane near the squares and West Seventh.
+      // Keep the same curb and paint stations, with shorter cross sections.
+      const segment = crossing && sideRoads[crossing - 16]?.id
+      const refineAcross = segment === 420 || segment === 473 || segment === 762
       const bus = crossing && busLane(crossing, stripeStart, to)
       if(crossing)crossPaint(r,extra,this.ground,stripeStart,to)
       const avenueStripes=mark&&congressBlock(r)
@@ -1281,25 +1300,36 @@ export class Downtown extends T.Group {
             mz = z + v * mid
           if (!approach && !lowerTrail(mx, mz) && inLane(this.world, mx, mz, r)) continue
         }
-        const strips = main ? Math.ceil(w / 4.5) : landing ? Math.ceil(w / 0.4) : 1
+        const strips = main ? Math.ceil(w / (refineAcross ? 1.15 : 4.5)) : landing ? Math.ceil(w / 0.4) : 1
         // The fitted walk shares the asphalt's stations. Seat the asphalt
         // just inside its raised face to close the seam at sharp tapers.
         const lo = (fitted || cap) && j ? a : a - 0.025
         const hi = (fitted || cap) && j < n - 1 ? b : b + 0.025
         if (section) {
           const edge = fitted ? w + 0.035 : w
-          for (const [left, right] of [[-edge, -shoulder], [shoulder, edge]])
-            strip(paving, lo, hi, left, right, 0xededef)
+          const count = refineAcross ? 5 : 1
+          for (const [left, right] of [[-edge, -shoulder], [shoulder, edge]]) {
+            const step = (right - left) / count
+            for (let k = 0; k < count; k++)
+              strip(paving, lo, hi, left + k * step, left + (k + 1) * step, 0xededef)
+          }
         }
         for (let m = -strips; m < strips; m++){
-          if(bus && m===-strips && hi>bus.first && lo<bus.last){
-            const lip=bus.inner
-            if(lip< -shoulder*.5)strip(paving,lo,hi,lip,-shoulder*.5,0xededef)
-            const a=Math.max(lo,bus.first), b=Math.min(hi,bus.last)
-            if(lo<a)strip(paving,lo,a,-shoulder,lip,0xededef)
-            strip(paving,a,b,-shoulder,lip,0xfa9494)
-            if(b<hi)strip(paving,b,hi,-shoulder,lip,0xededef)
-            continue
+          // A three-lane section puts the red cut through a second
+          // asphalt strip. Split only the portion inside the bus lane.
+          if (bus && hi > bus.first && lo < bus.last) {
+            const left = m * shoulder / strips, right = (m+1) * shoulder / strips
+            const l = bus.reverse ? Math.max(left, bus.inner) : left
+            const h = bus.reverse ? right : Math.min(right, bus.inner)
+            if (h > l) {
+              const a = Math.max(lo, bus.first), b = Math.min(hi, bus.last)
+              if (left < l) strip(paving,lo,hi,left,l,0xededef)
+              if (h < right) strip(paving,lo,hi,h,right,0xededef)
+              if (lo < a) strip(paving,lo,a,l,h,0xededef)
+              strip(paving,a,b,l,h,0xfa9494)
+              if (b < hi) strip(paving,b,hi,l,h,0xededef)
+              continue
+            }
           }
           strip(
             main ? paving : extra,
@@ -1406,6 +1436,7 @@ export class Downtown extends T.Group {
     }
     sidePaving(c.buildings,walk,parking,extra,this.ground)
     upperPaving(c.buildings,walk,parking,extra,this.ground)
+    middlePaving(c.buildings,walk,parking,this.ground)
     if (parking.pos.length)g.add(this.paving.track(parking.mesh(asphalt)))
     for(const [x,z] of c.trees)treeGrate(walk,x,z,this.ground,this.world)
     if (walk.pos.length) g.add(this.paving.track(walk.mesh(concrete)))

@@ -1,5 +1,13 @@
 # Development log
 
+## Guadalupe and Trinity, package 0.2.15
+
+Recovered the 52 records from the working branch and retained the newer vehicle, flight and save behavior on main. The preceding Fifth to Eleventh release passed the 669 unit tests and all 12 browser checks after merging. Pages served build 0.2.44. The menu counts first-parent commits. The package version is the fallback for builds with limited history.
+
+The [22 review groups](docs/middle-streets.md) cover the two additional corridors. City Hall, Block 21, the lakefront hotel and the Railyard have new grade, canopy or landing geometry. Three accessible roofs use measured arrival levels, including when loading an older save. The removed parcel keeps its registration index. Recomputed all 4,066 reflection probes and the ground lighting.
+
+The first integration run found a covered stage, changed signal placements and stale checks for the new office mesh, trees and two Eleventh Street widths. The focused rerun passed 110 tests. The first integrated build then passed all 756 unit tests and rendered 132 distinct daylight views. The browser review exposed a missing terrace around the hotel pool. The subsequent pass fits the two City rings and the adjoining steps, adjusts library trees and subdivides the asphalt by the two squares and West Seventh. The terrace rendered at both quality levels in daylight and darkness. The fine and coarse terrain checks found zero ground protrusions at 3,445,907 paved samples per level. Five traces along each of 41 streets gave 89,580 dry, unblocked movement samples. Those checks leave the [visual and directional discrepancies](POLISH.md) open.
+
 ## Fifth to Eleventh, 0.2.14
 
 The [twelve-block study](docs/upper-streets.md) extends the street and building review along Lavaca, Colorado, Brazos and San Jacinto. It covers 33 City outlines including 26 new exteriors. The new profiles and earlier sections share 41 roads. A ground fit reduced the largest West Tenth centerline difference from 0.535 m to 0.103 m. Road and sidewalk surfaces, signals, transit, tree sites, elevation corrections and lighting have been rebuilt together.

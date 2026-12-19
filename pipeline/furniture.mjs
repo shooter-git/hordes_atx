@@ -1,3 +1,5 @@
+import {middleSites,middleDocks} from '../src/middleWalk.ts'
+import {civicCanopy} from '../src/guadalupeEastPlan.ts'
 import { sideSites,sideCanopy,upperDocks } from '../src/sideWalk.ts'
 import { gatewayCanopy, gatewaySites, gatewayDocks } from '../src/gatewayWalk.ts'
 import { secondSites, secondCanopy } from '../src/secondWalk.ts'
@@ -37,7 +39,12 @@ const deck = {
 const walks = { roads: paths.map((r) => ({ ...r, foot: false })) }
 const route = { roads: paths.map((r) => ({ ...r, foot: false, w: 0.46 })) }
 const lines = [...paths, ...world.roads.filter((r) => !r.foot)]
-const fixed = new Set([3218108790, 3218108789, 3218108788, 11601239003, 11724873095])
+const fixed = new Set([
+  3218108790, 3218108789, 3218108788, 11601239003, 11724873095,
+  // Omit a post in the Seventh parking entrance (City 603171) and
+  // a tree intersecting Trinity driveway 584742 at the east return.
+  13036454272, 14403785988,
+])
 const nodes = new Map()
 for (const name of ['train', 'west-sixth', 'east-sixth', 'towers', 'north']) {
   const data = readFileSync('raw/' + name + '.json')
@@ -112,12 +119,13 @@ for (const p of [
   [-19.5, 262.7],
 ])
   add(avenue(...p), 1)
-for (const [, u, v] of [...fifthSites, ...fourthSites, ...thirdSites, ...secondSites, ...gatewaySites,...sideSites])
+for (const [, u, v] of [...fifthSites, ...fourthSites, ...thirdSites, ...secondSites, ...gatewaySites,...sideSites,...middleSites])
   add(avenue(u, v), 1)
 add(coloradoTree, 1.1)
+for (const [u,v] of middleDocks.flat()) add(avenue(u,v),1.88)
 for (const [u,v] of upperDocks.flat()) add(avenue(u-.62,v),1.23)
 for (const [u,v] of gatewayDocks) add(avenue(u,v),1.8)
-for (const [x, z] of [...secondCanopy,...gatewayCanopy,...sideCanopy]) add([x, z], 1.2)
+for (const [x, z] of [...secondCanopy,...gatewayCanopy,...sideCanopy,...civicCanopy]) add([x, z], 1.2)
 const out = { bench: [], bin: [], rack: [], lamp: [], tree: [] }
 const kinds = {
   bench: 'bench',

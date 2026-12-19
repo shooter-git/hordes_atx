@@ -50,9 +50,11 @@ export function avenueGrade(x: number, z: number, y: number) {
   return approachBase(x, z, y + correction(x, z))
 }
 
-// Fifth through Eleventh, including both ends of each cross street.
+// Guadalupe and Trinity continue south to the waterfront approaches.
 export function upperSoil(x: number, z: number, margin = 0) {
   const [u, v] = inAvenue(x, z)
+  if (v > 195 - margin && v < 1370 + margin &&
+      ((u > -445 - margin && u < -255 + margin) || (u > 182 - margin && u < 352 + margin))) return true
   // Across Tenth at the studio, the two passages share the same cut.
   if (u > 23 - margin && u < 51 + margin && v > 285 - margin && v < 415 + margin) return true
   if (u > -33 - margin && u < 90 + margin && v > 326 - margin && v < 373 + margin) return true
@@ -68,8 +70,12 @@ export function upperSoil(x: number, z: number, margin = 0) {
 // can cover an entire lane as the road drops towards the intersection.
 export function roadbedCut(x: number, z: number) {
   if (!upperSoil(x, z)) return 0
-  let depth = 0.19
+  // The return at Eleventh and the drive just south of Fifth dip
+  // between 10 m terrain vertices even after the street fit.
+  const [u, v] = inAvenue(x, z)
+  const cover = Math.hypot(u + 376, v - 954) < 16 ? 0.25 : Math.hypot(u + 428, v - 226) < 16 ? 0.23 : 0.19
+  let depth = cover
   for (let i = -6; i <= 6; i += 2)
-    for (let j = -6; j <= 6; j += 2) depth = Math.max(depth, 0.19 - correction(x + i, z + j))
+    for (let j = -6; j <= 6; j += 2) depth = Math.max(depth, cover - correction(x + i, z + j))
   return depth
 }

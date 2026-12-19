@@ -64,28 +64,44 @@ export function sidePaint(row: Profile, mark: Mark, start: number, end: number, 
     const d = (side * lanes * span) / 2
     line(() => d, 0.136)
     if (bike === 2) line(() => d + side * 1.84, 0.122)
-    if (bike === -1) line(() => d + side * 0.37, 0.095)
+    if (bike === -1 || (bike === 1 && row.name === 'GUADALUPE ST')) line(() => d + side * 0.37, 0.095)
   }
 }
 
-// The City identifies the red lane from Third north. The last section
+// Guadalupe runs south and Lavaca north from the same street graph.
+// The City identifies the red lanes from Third north. The last section
 // before Fourth permits right turns (OSM 1343944165 starts at v1039.06).
 // Split existing asphalt faces so tire wear, aggregate and grade continue
 // through the color change without an overlay floating above the asphalt.
 export function busLane(n: number, first: number, last: number) {
   const row = rows[n - 16]
-  if (!row || row.name !== 'LAVACA ST' || row.id === 493 || row.id === 727) return
+  if (!row) return
+  const reverse = row.name === 'GUADALUPE ST'
+  if (
+    reverse
+      ? row.id === 194 || row.id === 336
+      : row.name !== 'LAVACA ST' || row.id === 493 || row.id === 727
+  )
+    return
   const end = row.id === 1245 ? Math.min(last, 69.5) : last
   if (end - first < 12) return
-  return { first, last: end, center: ((1 - row.lanes) / 2) * row.span, inner: (1 - row.lanes / 2) * row.span }
+  const span = reverse ? -row.span : row.span
+  return {
+    first,
+    last: end,
+    center: ((1 - row.lanes) / 2) * span,
+    inner: (1 - row.lanes / 2) * span,
+    reverse,
+  }
 }
 
 export function busStencil(lane: NonNullable<ReturnType<typeof busLane>>, mark: Mark) {
-  // Longitudinal strokes read from the northbound driver's seat.
-  const { first, last, center } = lane
-  const base = first + 0.31 * (last - first) - 1.6
+  // Turn the entire stencil to face the approaching driver.
+  const { first, last, center, reverse } = lane
+  const sign = reverse ? -1 : 1
+  const base = (reverse ? last : first) + sign * (0.31 * (last - first) - 1.6)
   const stroke = (a: number, d: number, b: number, e: number) =>
-    mark(base + a, center + d, base + b, center + e, 0.119, 0xe2dcd2)
+    mark(base + sign * a, center + sign * d, base + sign * b, center + sign * e, 0.119, 0xe2dcd2)
   const h = (a: number, d: number, e: number) => stroke(a, d, a, e)
   const v = (d: number, a: number, b: number) => stroke(a, d, b, d)
   v(0.81, 0, 3.2)

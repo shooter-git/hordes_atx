@@ -1,4 +1,7 @@
 import {cathedralWalk} from './cathedralSteps'
+import {streetSheet,updateStreetHeights} from './streetSheets'
+import {streetDecks} from './streetDecks'
+import {civicWalk,civicFixtures} from './guadalupeEastPlan'
 import { isBrazosSixth } from './brazosSixthPlan'
 import { isBrazosEighth } from './brazosEighthPlan'
 import { isBrazosTenth } from './brazosTenthPlan'
@@ -52,6 +55,8 @@ import {houses,pavilionTop,obstacles as northCourt} from './extensionPlan'
 import {pool,chains,fountainTop,fountainWalls} from './fountainPlan'
 import type { World, Point, Building, Road } from './world'
 import type { Pos, Access } from './sim'
+import { hotelId } from './jacintoWaterfrontPlan'
+import { terraceFixtures, poolGrade, nearPool } from './hotelDeckPlan'
 import {inSite,longCenterId,palmerId,palmerRoof,siteGround} from './longCenterPlan'
 import districts from './data/districts.json'
 import { Ball, Segment } from '@dimforge/rapier3d-compat'
@@ -90,6 +95,7 @@ export class City {
  private hasCapitol:boolean
  private campusCourt:boolean
  private waterfront:boolean
+ private hotelPool:boolean
  private longCenter:boolean
  protected first:boolean
  protected river:boolean
@@ -99,6 +105,7 @@ export class City {
  access:Access[]=[]
  world:World
  constructor(world:World & {boundary?:Point[]}){
+  world=updateStreetHeights(world)
   this.world=resolveBikeway(world)
   this.hasCapitol=world.buildings.some(b=>b.id===capitol)
   this.hasCivic=world.buildings.some(b=>b.id===civicBlock)
@@ -109,6 +116,7 @@ export class City {
   this.river=world.roads.some(riverFor)
   this.creeks=world.roads.some(isCreekSpan)
   this.waterfront=world.buildings.some(b=>b.id===plant)
+  this.hotelPool=world.buildings.some(b=>b.id===hotelId)
   this.longCenter=world.buildings.some(b=>b.id===longCenterId)
   this.boundary=world.boundary??bounds
   this.roads=(world.roads as MapRoad[]).filter(r=>!r.foot)
@@ -131,6 +139,7 @@ export class City {
   // The raised fountain wall blocks walkers and vehicles. It is not an
   // occupiable building and is excluded from the source building register.
   const obstacles=this.hasBasin?[...world.buildings,...fountainWalls,...chains,...arcade]:[...world.buildings]
+  if(this.hotelPool)obstacles.push(...terraceFixtures())
   if(world.buildings.some(b=>b.id===koppelRow))obstacles.push(trailerBody)
   if(world.buildings.some(b=>b.id===northRoof))obstacles.push(westGreenhouse)
   if(this.hasCivic)obstacles.push(...civicObstacles)
@@ -166,7 +175,7 @@ export class City {
   // The low shop roofs must not obscure the upper stories across the street.
   for(let i=obstacles.length-1;i>=0;i--){
     const b=obstacles[i]
-    if(northPlan(b.id))obstacles.splice(i,1,...northVolumes(b),...firstRampObstacles(b.id),...lavacaFixtures(b.id),...sixthFixtures(b.id))
+    if(northPlan(b.id))obstacles.splice(i,1,...northVolumes(b),...firstRampObstacles(b.id),...lavacaFixtures(b.id),...sixthFixtures(b.id),...civicFixtures(b.id))
   }
   const west=obstacles.findIndex(b=>b.id===ninthWest)
   if(west!==-1)obstacles.splice(west,1,...ninthPlates(obstacles[west]).map(([p,,h])=>({id:ninthWest,p,h})))
@@ -248,6 +257,7 @@ export class City {
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
   if(this.hasCapitol&&deck===undefined){
    if(x>=-6&&x<=22&&z>=373&&z<=390)return cathedralWalk(x,z,avenueGrade(x,z,surface))
+   if(x>=-770&&x<=-599&&z>=978&&z<=1172)return civicWalk(x,z,lowerGrade(x,z,avenueGrade(x,z,surface)))
    if(x>=-524&&x<=-416&&z>=565&&z<=747)return sixthWalk(x,z,avenueGrade(x,z,surface))
    if(x>=-390&&x<=-363&&z>=443&&z<=464)return eighthWalk(x,z,avenueGrade(x,z,surface))
   }
@@ -259,12 +269,17 @@ export class City {
    return firstEastWalk(x,z,firstRampGround(x,z,h))
   }
   // The Long Center terrace, its retaining walls, the upper lawn and Palmer Pond.
+  if(deck===undefined&&this.hotelPool&&nearPool(x,z))return poolGrade(x,z,surface)
   if(deck===undefined&&this.longCenter&&inSite(x,z))return siteGround(x,z,surface)
-  if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)||byRiver(x,z)||byLattice(x,z)||this.creeks&&nearCreek(x,z)))return lowerGrade(x,z,surface)
-  // Preserve the courthouse forecourt before the street survey. Both
-  // approaches to the avenue use the same bounds as the rendered road.
-  if(this.hasCivic&&byCivic(x,z))return garageGrade(x,z,civicGrade(x,z,surface))
-  if(this.hasCapitol&&deck===undefined&&z>112&&z<1216&&x> -696&&x<212)return avenueGrade(x,z,surface)
+  if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)||byRiver(x,z)||byLattice(x,z)||this.creeks&&nearCreek(x,z)))return lowerGrade(x,z,this.hasCapitol?avenueGrade(x,z,surface):surface)
+  // Fade the street correction into the independent park and forecourt survey.
+  if(this.hasCivic&&byCivic(x,z)){
+   const street=this.hasCapitol&&deck===undefined?avenueGrade(x,z,surface):surface
+   const [east]=inCounty(x,z)
+   const weight=clamp(Math.min((x+610)/8,(-456-x)/8,(z-130)/8,(330-z)/8,(119-east)/4),0,1)
+   return garageGrade(x,z,civicGrade(x,z,street+(surface-street)*weight))
+  }
+  if(this.hasCapitol&&deck===undefined&&z>68&&z<1416&&x> -820&&x<276)return avenueGrade(x,z,surface)
   if(this.hasCapitol&&((x> -55&&x< -38&&z>34&&z<50)||(x> -31&&x< -4&&z< -38&&z> -57)))return frontGrade(x,z,surface)
   if(this.hasLibrary&&atPlaza(x,z))return plazaGrade(x,z,surface)
   if(this.campusCourt&&atCourt(x,z))return courtyard(x,z,surface)
@@ -281,6 +296,12 @@ export class City {
  }
  wet(x:number,z:number){return this.water(x,z)&&this.bridge(x,z)===undefined}
  onRoof(x:number,z:number,id:string){
+  const deck=streetDecks.get(id)
+  if(deck){
+   const [p,,h]=deck.plate
+   return within(x,z,p)&&!p.some((a,i)=>edgeDist(x,z,a,p[(i+1)%p.length])<.38)&&
+      !deck.volumes.some(([ring,base,top])=>top>h && (base??0)<h+1.9 && within(x,z,ring,.38))
+  }
   if(id===countyGarage)return garageWalk(x,z)!==undefined
   if(id===austonian)return Math.hypot(x-austonianLanding[0],z-austonianLanding[1])<=districts.austonian.radius
   if(id===frostId)return Math.hypot(x-frostLanding[0],z-frostLanding[1])<=districts.frost.radius
@@ -323,7 +344,7 @@ export class City {
  }
  protected insideNewFixture(x:number,z:number,r:number){
   if(this.strandedVehicle(x,z,r))return true
-  return this.index.get(key(x,z))?.some(({b})=>(b.id===sixth||b.id==='sixth-portal'||b.id===clockFoot.id||b.id===artsBlock||b.id==='eighth-corner-post'||b.id.startsWith('civic-')||b.id==='library-retaining-wall'||b.id==='link-pier'||b.id==='capitol-stone'||b.id==='mall-fixture'||b.id==='littlefield-edge'||b.id===catholicCenter||b.id===dobieGarage||b.id==='651841'||b.id==='484073'||b.id==='507047'||((isBrazosSixth(b.id)||isBrazosEighth(b.id)||isBrazosTenth(b.id)||isLavacaSixth(b.id)||isLavacaEighth(b.id)||isLavacaTenth(b.id)||b.id.startsWith('sixth-bed-')||isBrazosPair(b.id)||isBrazosNorth(b.id)||isLavacaMid(b.id)||isLavacaEast(b.id)||b.id.startsWith('lavaca-bed-')||isFirstEast(b.id)||isFirstWest(b.id)||b.id.startsWith('first-ramp-')||isSecondWest(b.id)||isSecondEast(b.id)||b.id===frostId||b.id===thirdEastId||isThirdWest(b.id)||b.id===trailerBody.id)&&b.underside===undefined))&&within(x,z,b.p,r))
+  return this.index.get(key(x,z))?.some(({b})=>(b.id===sixth||b.id==='sixth-portal'||b.id===clockFoot.id||b.id===artsBlock||b.id==='eighth-corner-post'||b.id.startsWith('civic-')||b.id==='library-retaining-wall'||b.id==='link-pier'||b.id==='capitol-stone'||b.id==='mall-fixture'||b.id==='littlefield-edge'||b.id===catholicCenter||b.id===dobieGarage||b.id==='651841'||b.id==='484073'||b.id==='507047'||((streetSheet(b.id)||isBrazosSixth(b.id)||isBrazosEighth(b.id)||isBrazosTenth(b.id)||isLavacaSixth(b.id)||isLavacaEighth(b.id)||isLavacaTenth(b.id)||b.id.startsWith('sixth-bed-')||isBrazosPair(b.id)||isBrazosNorth(b.id)||isLavacaMid(b.id)||isLavacaEast(b.id)||b.id.startsWith('lavaca-bed-')||isFirstEast(b.id)||isFirstWest(b.id)||b.id.startsWith('first-ramp-')||isSecondWest(b.id)||isSecondEast(b.id)||b.id===frostId||b.id===thirdEastId||isThirdWest(b.id)||b.id===trailerBody.id)&&b.underside===undefined))&&within(x,z,b.p,r))
  }
  // Ground-plane continuous collision against wall segments for fast bodies.
  sweep(a:Pos,dx:number,dz:number,r:number){
@@ -496,8 +517,9 @@ export class City {
    const y=this.ground(x,z)
    const decks:Record<string,{x:number,z:number,rise?:number,factor?:number,offset?:number}>=districts.decks
    const deck=decks[b.landmark??'']
-   const roofX=b.id===austonian?austonianLanding[0]:b.id===frostId?frostLanding[0]:b.id===countyGarage?landing[0]:x+(deck?.x??0),roofZ=b.id===austonian?austonianLanding[1]:b.id===frostId?frostLanding[1]:b.id===countyGarage?landing[1]:z+(deck?.z??0)
-   const roofY=b.id===austonian?austonianDeckY:b.id===frostId?frostDeckY:b.id===countyGarage?westY:b.id===plant?plantDeck.top:y+(deck?.rise??(b.h*(deck?.factor??1)+(deck?.offset??0)))
+   const landingSheet=streetDecks.get(b.id)
+   const roofX=landingSheet?landingSheet.point[0]:b.id===austonian?austonianLanding[0]:b.id===frostId?frostLanding[0]:b.id===countyGarage?landing[0]:x+(deck?.x??0),roofZ=landingSheet?landingSheet.point[1]:b.id===austonian?austonianLanding[1]:b.id===frostId?frostLanding[1]:b.id===countyGarage?landing[1]:z+(deck?.z??0)
+   const roofY=landingSheet?landingSheet.y:b.id===austonian?austonianDeckY:b.id===frostId?frostDeckY:b.id===countyGarage?westY:b.id===plant?plantDeck.top:y+(deck?.rise??(b.h*(deck?.factor??1)+(deck?.offset??0)))
    this.roofs.set(b.id,b)
    this.access.push({x,y,z,id:b.id,name:b.landmark??'Lobby',door:door??this.free(x,z),roofX,roofY,roofZ,w:Math.min(spec.width,x1-x0),d:Math.min(b.landmark==='garage'?spec.garageDepth:spec.depth,z1-z0)})
   }

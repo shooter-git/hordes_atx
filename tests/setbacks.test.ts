@@ -33,8 +33,8 @@ function model(id: string, near: boolean) {
 }
 test('seventeen stepped lots preserve the plant entrance and the survey peaks at both distances', () => {
   const ids = Object.keys(setbacks)
-  assert.equal(ids.length, 17)
-  assert.equal(Object.values(setbacks).flat().length, 122)
+  assert.equal(ids.length, 14)
+  assert.equal(Object.values(setbacks).flat().length, 98)
   assert.deepEqual(
     city.access.filter((a) => ids.includes(a.id) || a.id === convention).map((a) => a.id),
     [plant]

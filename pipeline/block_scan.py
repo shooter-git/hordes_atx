@@ -13,6 +13,8 @@ from collections import defaultdict
 
 import numpy as np
 import shapely as sh
+from jacinto_inventory import jacinto
+from guadalupe_inventory import guadalupe
 from city_scan import base, cell, empty, lake, root, surfaces
 
 
@@ -55,6 +57,8 @@ def assignment(world):
                     "733229", "655370", "508060", "588848", "697547", "613259", "651841",
                     "528638", "594752", "548940", "633923", "466764", "569077",
                     "503010", "505100", "569132", "699591", "622486", "653992", "527480", "589044", "462758", "507616", "504193", "549930", "677863", "715379", "655110", "548286", "624367", "570352", "610792", "593735", "554736", "osm-328631279"}
+    investigated.update(jacinto)
+    investigated.update(guadalupe)
     yield ["area", "play", "backdrop", "street_segments", "boundaries", "building_ids", "roof_compared_ids", "review"]
     for key, items in sorted(members.items(), key=lambda pair: (not play.intersection(pair[1]), pair[0] < 0, abs(pair[0]))):
         if key >= 0:

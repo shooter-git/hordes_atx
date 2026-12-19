@@ -1,3 +1,5 @@
+import {middleSites} from './middleWalk'
+import { civicCanopy } from './guadalupeEastPlan'
 import { sideSites,sideCanopy } from './sideWalk'
 import { lavacaCanopy } from './lavacaEastPlan'
 import { gatewayCanopy, gatewaySites } from "./gatewayWalk"
@@ -33,9 +35,9 @@ export function placeFurniture<
   // between the walking line and the surveyed curb, outside the alley.
   add('rack', -47.3, 764.5, 0.306 + Math.PI / 2)
   for (const u of [-79.86, -78.54]) add('rack', u, 775.78, 0.306)
-  for (const [kind, u, v, a, ...detail] of [...fifthSites, ...fourthSites, ...thirdSites, ...secondSites, ...gatewaySites,...sideSites])
+  for (const [kind, u, v, a, ...detail] of [...fifthSites, ...fourthSites, ...thirdSites, ...secondSites, ...gatewaySites,...sideSites,...middleSites])
     add(kind, u, v, a, ...detail)
-  for (const t of [...secondCanopy,...lavacaCanopy,...gatewayCanopy,...sideCanopy]) cell([t[0], t[1]]).trees.push(t)
+  for (const t of [...secondCanopy,...civicCanopy,...lavacaCanopy,...gatewayCanopy,...sideCanopy]) cell([t[0], t[1]]).trees.push(t)
   cell(coloradoTree).trees.push([...coloradoTree, 5.55, 1.91, 0])
   const south = 0.313,
     north = 0.326 - Math.PI

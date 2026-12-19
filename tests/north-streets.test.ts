@@ -31,7 +31,7 @@ registerPedestrians(w, beds, occupied)
 
 test('The cross streets preserve mapped nodes and draw the correct directions and crossing on W Ninth', () => {
   const roads = w.roads.filter(crossStreet)
-  assert.equal(roads.length, 84)
+  assert.equal(roads.length, 125)
   for (const road of roads) {
     const index = w.roads.indexOf(road),
       n = crossStreet(road)
@@ -39,9 +39,9 @@ test('The cross streets preserve mapped nodes and draw the correct directions an
     assert.equal(road.w, n>=16 ? sideRoads[n-16].width*2 : n===15 ? 16 : n>=12 ? 11 : n <= 8 ? 16 : n === 9 ? 15 : n === 10 || index === 161 ? 15.8 : 20.5)
     const dir = direction(road)
     if(n>=16){
-      const dirExpected = [527,648,658,1039,692,927,550,551,321,900,890].includes(index) ? 1
-        : [1045,487,601,869,350,698,659,538,480,1042,694,677,329,870,697,39].includes(index) ? -1
-        : road.name==='LAVACA ST'?1:road.name==='SAN JACINTO BLVD'||index===684?-1:0
+      const dirExpected = [527,648,658,1039,692,927,550,551,321,900,890,295,546,649,1040].includes(index) ? 1
+        : [1045,487,601,869,350,698,659,538,480,1042,694,677,329,870,697,39,97,239,479,693,800,847].includes(index) ? -1
+        : road.name==='LAVACA ST'||road.name==='TRINITY ST'?1:road.name==='GUADALUPE ST'||road.name==='SAN JACINTO BLVD'||index===684?-1:0
       assert.equal(dir,dirExpected, String(index))
     } else if (n === 1) assert.equal(dir, 1)
     else if (n <= 4) assert.equal(dir, 0)
@@ -65,10 +65,10 @@ test('Local grade correction follows the survey and fades out at the perimeter',
     assert.ok(Math.abs(city.ground(x, z) - y) < 0.03)
   }
   for (let x = -696; x <= 212; x += 4) {
-    for (const z of [112, 1360]) assert.equal(avenueGrade(x, z, 10), 10)
+    for (const z of [68, 1416]) assert.equal(avenueGrade(x, z, 10), 10)
   }
   for (let z = 112; z <= 1360; z += 4) {
-    for (const x of [-696, 212]) assert.equal(avenueGrade(x, z, 10), 10)
+    for (const x of [-820, 276]) assert.equal(avenueGrade(x, z, 10), 10)
   }
   const rise = city.ground(...w.roads[108].p[1]) - city.ground(...w.roads[108].p[0])
   assert.ok(rise > 8 && rise < 8.5)
@@ -338,4 +338,19 @@ test('East Tenth follows the studio bay and both measured sidewalks into Brazos'
   }
   mesh.geometry.dispose()
   mesh.material.dispose()
+})
+
+test('The courthouse survey joins the streets without a step on either approach', () => {
+  for (const [x, z] of [[-456, 215.16], [-456, 217.23], [-456, 190.57], [-499.93, 330]]) {
+    assert.ok(Math.abs(city.ground(x + 0.08, z + 0.08) - city.ground(x - 0.08, z - 0.08)) < 0.04)
+  }
+})
+
+test('West Fourth and Guadalupe follow the road surface beside Republic Square and Wooldridge', () => {
+  // Medians of class 2 returns within 1.25 m of each station.
+  for (const [x, z, y] of [
+    [-638.543, 843.909, 14.82],
+    [-663.318, 810.568, 15.31],
+    [-482.843, 250.361, 32.9],
+  ]) assert.ok(Math.abs(city.ground(x, z) - y) < 0.17)
 })

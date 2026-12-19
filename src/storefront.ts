@@ -1,3 +1,4 @@
+import { streetModel } from './streetModels'
 import { isBrazosSixth } from './brazosSixthPlan'
 import { isBrazosEighth } from './brazosEighthPlan'
 import { isBrazosTenth } from './brazosTenthPlan'
@@ -192,6 +193,8 @@ export function shops(buildings:Building[],ground:(x:number,z:number)=>number,ex
     if(isSecondWest(id)){secondWestDisplays(building,extra,ground);continue}
     if(isThirdWest(id)){thirdWestDisplays(building,extra,ground);continue}
     if(isFourthWest(id)){fourthWestDisplays(building,extra,ground);continue}
+    const model=streetModel(id)
+    if(model){model.displays(building,extra,ground);continue}
     if(isBrazosSixth(id)){brazosSixthDisplays(building,extra,ground);continue}
     if(isBrazosEighth(id)){brazosEighthDisplays(building,extra,ground);continue}
     if(isBrazosTenth(id)){brazosTenthDisplays(building,extra,ground);continue}
@@ -210,7 +213,7 @@ export function shops(buildings:Building[],ground:(x:number,z:number)=>number,ex
     if(isEighth(id)){eighthDisplays(building,extra,ground);continue}
     if(northPlan(id)||id===offices||id===bakery||id==='505265')continue
     if(id===sixthBlock){eastDisplays(extra,ground);continue}
-    if(id==='466764'||id==='505907'||id==='715185'||id===plant||isHall(id)||id===convention||id===dobieGarage||id===catholicCenter||id===churchId)continue
+    if(id==='466764'||id==='505907'||id===plant||isHall(id)||id===convention||id===dobieGarage||id===catholicCenter||id===churchId)continue
     civicEdge(building,ground,extra)
     if(hasCorridor(id)){corridorDetail(building,extra,ground,world);continue}
     if(!edges[id]||customFront(id))continue
