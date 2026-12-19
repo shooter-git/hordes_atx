@@ -1,3 +1,4 @@
+import {middleWalks,middlePaving} from './middlePaving'
 import {upperDocks} from './sideWalk'
 import {sixthGround} from './lavacaSixthPlan'
 import {refineSixth,sixthTerrain} from './lavacaSixth'
@@ -610,7 +611,7 @@ export class Downtown extends T.Group {
       if (b.p.length > 2) cell(b.p[0]).buildings.push(b)
     })
     for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !replacedSpan(r)) cell(r.p[Math.floor(r.p.length / 2)]).roads.push(r)
-    for (const r of upperWalks(sideWalks(w.sidewalks ?? []))) if (r.p.length) cell(r.p[0]).walks.push(r)
+    for (const r of middleWalks(upperWalks(sideWalks(w.sidewalks ?? [])))) if (r.p.length) cell(r.p[0]).walks.push(r)
     const treeSize=mappedCrowns(sim.world.trees)
     for (const t of w.trees ?? []) if (keepCityTree(t) && !replacedTree(t) && !latticeClearance(t[0],t[1],4)) {
       const place=treeSize(t)
@@ -1413,6 +1414,7 @@ export class Downtown extends T.Group {
     }
     sidePaving(c.buildings,walk,parking,extra,this.ground)
     upperPaving(c.buildings,walk,parking,extra,this.ground)
+    middlePaving(c.buildings,walk,parking,this.ground)
     if (parking.pos.length)g.add(this.paving.track(parking.mesh(asphalt)))
     for(const [x,z] of c.trees)treeGrate(walk,x,z,this.ground,this.world)
     if (walk.pos.length) g.add(this.paving.track(walk.mesh(concrete)))
