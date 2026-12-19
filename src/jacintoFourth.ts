@@ -259,16 +259,19 @@ function yard(g: Batch, near: boolean, l?: Batch) {
 }
 function carport(g: Batch, near: boolean) {
   for (const p of covers) {
-    const f = side(g, p, 1)
+    const f = side(g, p, 1),
+      underside = p[1]!
     shell(g, p, steel, concrete)
     g.quad(
-      f.at(0, 16.12, 0),
-      f.at(0, 16.12, -5.78),
-      f.at(f.length, 16.12, -5.78),
-      f.at(f.length, 16.12, 0),
+      f.at(0, underside, 0),
+      f.at(0, underside, -5.78),
+      f.at(f.length, underside, -5.78),
+      f.at(f.length, underside, 0),
       iron
     )
-    if (near) for (let i = 0; i < 8; i++) f.box(iron, 1.22 + 5.27 * i, 16.043, -2.89, 0.136, 0.171, 5.67)
+    if (near)
+      for (let i = 0; i < 8; i++)
+        f.box(iron, 1.13 + 5.27 * i, underside - 0.077, -2.89, 0.136, 0.171, 5.67)
   }
   for (const p of posts) shell(g, p, iron)
 }

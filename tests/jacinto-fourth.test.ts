@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Mesh, MeshBasicMaterial, DoubleSide, Raycaster, Vector3 } from 'three'
+import { City } from '../src/city'
 import { Batch } from '../src/mesh'
 import { avenue, inAvenue } from '../src/avenuePlan'
 import { jacintoFourthExterior, jacintoFourthDisplays } from '../src/jacintoFourth'
@@ -98,7 +99,7 @@ for (const near of [false, true]) {
         [247, 1021.72, 26.98],
         [275, 1021.89, 27.12],
         [285, 1036.29, 27.38],
-        [229, 1051.2, 16.69],
+        [229, 1051.2, 17.19],
         [264, 1052, 16.69],
         [223, 1077, 19.92],
         [253, 1085, 19.86],
@@ -117,6 +118,25 @@ for (const near of [false, true]) {
         for (const v of [920.42, 922.45, 924.67]) assert.ok(cast(u, v, 17.41, 1) > 21.15)
       for (let u = 218; u < 301; u += 1.77)
         for (const v of [1050.2, 1053.1]) assert.ok((cast(u, v, 14.19, 1) ?? 17) > 15.84)
+      // Check the actual surface below every crossbeam and its centre post.
+      const city = new City(world)
+      for (const [u, v, soffit] of [
+        [218.59, 1051.53, 16.62],
+        [263.57, 1051.74, 16.12],
+      ]) {
+        for (let i = 0; i < 8; i++) {
+          const x = u + 5.27 * i
+          assert.ok(city.blocked(...avenue(x, v), 0.06))
+          for (const dz of [-2.55, -1.13, 1.13, 2.55]) {
+            const point = avenue(x, v + dz)
+            const base = city.ground(...point)
+            const h = cast(x, v + dz, base + 0.21, 1)
+            assert.ok(!city.blocked(...point, 0.35))
+            assert.ok(Math.abs(h - (soffit - (near ? 0.1625 : 0))) < 0.005, [x, v + dz, base, h].join())
+            assert.ok(h - base > 2.2, [x, v + dz, base, h].join())
+          }
+        }
+      }
       for (let v = 1059.5; v < 1099; v += 1.71) assert.equal(cast(280, v), undefined)
       assert.equal(cast(236.82, 1021), undefined)
       assert.equal(cast(282.08, 1021), undefined)

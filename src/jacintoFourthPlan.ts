@@ -113,14 +113,14 @@ export const rails = [
 ]
 export const railEave = 23.37
 export const covers = [
-  rect(217.46, 1048.63, 256.93, 1054.41, 16.12, 16.69),
+  rect(217.46, 1048.63, 256.93, 1054.41, 16.62, 17.19),
   rect(262.44, 1048.84, 301.74, 1054.62, 16.12, 16.69),
 ]
 export const posts = [217.46, 262.44].flatMap((u, i) =>
   Array.from({ length: 8 }, (_, j) => {
     const x = u + 1.13 + j * 5.27,
       v = 1051.53 + 0.21 * i
-    return rect(x - 0.089, v - 0.089, x + 0.089, v + 0.089, null, 16.12)
+    return rect(x - 0.089, v - 0.089, x + 0.089, v + 0.089, null, covers[i][1]!)
   })
 )
 export const hall = [
