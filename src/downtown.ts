@@ -4,7 +4,7 @@ import {upperDocks} from './sideWalk'
 import {sixthGround} from './lavacaSixthPlan'
 import {refineSixth,sixthTerrain} from './lavacaSixth'
 import {upperWalks,upperPaving} from './upperPaving'
-import { busLane } from './sideStreets'
+import { busLane, sideRoads } from './sideStreets'
 import { gridPower } from './gridPower'
 import {sidePaving,sideWalks} from './sidePaving'
 import {cedarGround} from './lavacaMidPlan'
@@ -1214,6 +1214,10 @@ export class Downtown extends T.Group {
       const stripeStart = bounds?.from ?? 0
       const to = bounds?.to ?? len
       const crossing=mark&&crossStreet(r)
+      // The lateral slope changes within a single lane at both squares.
+      // Keep the same curb and paint stations, with shorter cross sections.
+      const segment = crossing && sideRoads[crossing - 16]?.id
+      const refineAcross = segment === 420 || segment === 762
       const bus = crossing && busLane(crossing, stripeStart, to)
       if(crossing)crossPaint(r,extra,this.ground,stripeStart,to)
       const avenueStripes=mark&&congressBlock(r)
@@ -1293,15 +1297,19 @@ export class Downtown extends T.Group {
             mz = z + v * mid
           if (!approach && !lowerTrail(mx, mz) && inLane(this.world, mx, mz, r)) continue
         }
-        const strips = main ? Math.ceil(w / 4.5) : landing ? Math.ceil(w / 0.4) : 1
+        const strips = main ? Math.ceil(w / (refineAcross ? 1.15 : 4.5)) : landing ? Math.ceil(w / 0.4) : 1
         // The fitted walk shares the asphalt's stations. Seat the asphalt
         // just inside its raised face to close the seam at sharp tapers.
         const lo = (fitted || cap) && j ? a : a - 0.025
         const hi = (fitted || cap) && j < n - 1 ? b : b + 0.025
         if (section) {
           const edge = fitted ? w + 0.035 : w
-          for (const [left, right] of [[-edge, -shoulder], [shoulder, edge]])
-            strip(paving, lo, hi, left, right, 0xededef)
+          const count = refineAcross ? 5 : 1
+          for (const [left, right] of [[-edge, -shoulder], [shoulder, edge]]) {
+            const step = (right - left) / count
+            for (let k = 0; k < count; k++)
+              strip(paving, lo, hi, left + k * step, left + (k + 1) * step, 0xededef)
+          }
         }
         for (let m = -strips; m < strips; m++){
           // A three-lane section puts the red cut through a second
