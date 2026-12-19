@@ -1292,14 +1292,21 @@ export class Downtown extends T.Group {
             strip(paving, lo, hi, left, right, 0xededef)
         }
         for (let m = -strips; m < strips; m++){
-          if(bus && m===-strips && hi>bus.first && lo<bus.last){
-            const lip=bus.inner
-            if(lip< -shoulder*.5)strip(paving,lo,hi,lip,-shoulder*.5,0xededef)
-            const a=Math.max(lo,bus.first), b=Math.min(hi,bus.last)
-            if(lo<a)strip(paving,lo,a,-shoulder,lip,0xededef)
-            strip(paving,a,b,-shoulder,lip,0xfa9494)
-            if(b<hi)strip(paving,b,hi,-shoulder,lip,0xededef)
-            continue
+          // A three-lane section puts the red cut through a second
+          // asphalt strip. Split only the portion inside the bus lane.
+          if (bus && hi > bus.first && lo < bus.last) {
+            const left = m * shoulder / strips, right = (m+1) * shoulder / strips
+            const l = bus.reverse ? Math.max(left, bus.inner) : left
+            const h = bus.reverse ? right : Math.min(right, bus.inner)
+            if (h > l) {
+              const a = Math.max(lo, bus.first), b = Math.min(hi, bus.last)
+              if (left < l) strip(paving,lo,hi,left,l,0xededef)
+              if (h < right) strip(paving,lo,hi,h,right,0xededef)
+              if (lo < a) strip(paving,lo,a,l,h,0xededef)
+              strip(paving,a,b,l,h,0xfa9494)
+              if (b < hi) strip(paving,b,hi,l,h,0xededef)
+              continue
+            }
           }
           strip(
             main ? paving : extra,

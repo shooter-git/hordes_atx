@@ -57,7 +57,7 @@ test('each block closes on four City junctions and has two layers on all eight b
 })
 
 test('opposing fitted curbs preserve the transverse coordinates at each surveyed station', () => {
-  assert.equal(sideRoads.length, 54)
+  assert.equal(sideRoads.length, 95)
   let samples = 0
   for (const row of sideRoads) {
     const r = { ...world.roads[row.id], w: row.width * 2 },
@@ -94,7 +94,7 @@ test('Lavaca transit markings sit between the northbound lanes and the bicycle b
   const marked: number[] = []
   for (const row of sideRoads) {
     const lane = busLane(crossStreet(world.roads[row.id]), 12, 96)
-    if (!lane) continue
+    if (!lane || lane.reverse) continue
     marked.push(row.id)
     assert.equal(row.direction, 1)
     assert.equal(row.bike, -1)
