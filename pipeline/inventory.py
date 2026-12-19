@@ -2,6 +2,8 @@
 
 import csv, hashlib, json
 from pathlib import Path
+from jacinto_inventory import jacinto, jacinto_status, jacinto_evidence
+from guadalupe_inventory import guadalupe, guadalupe_status, guadalupe_evidence
 import shapely as sh
 
 root = Path(__file__).resolve().parents[1]
@@ -236,6 +238,10 @@ blocks = {
     "733229": ("800 to 816 Congress and Municipal Building", "brick, sandstone and glazing", "red, sand and gray", "diagonal wings and covered terrace", "raised core", 20),
     "734506": ("300 West Sixth", "metal and glazing", "bronze", "south slab", "curved vault", 23),
 }
+blocks.update(jacinto)
+blocks.update(guadalupe)
+middle_status = {**jacinto_status, **guadalupe_status}
+middle_evidence = {**jacinto_evidence, **guadalupe_evidence}
 studies = {
     "651841": ("Paramount and State theatres, 700 Congress", "brick, stucco and glazing", "oxide red and white", "five lots", "stepped and tiled"),
     "677681": ("County Jail and Heman Marion Sweatt Courthouse", "masonry and limestone", "sand and cream", "three connected sections", "stepped fins"),
@@ -383,6 +389,12 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
                 status = "matched / post-flight exterior study"
             if i == "615189":
                 status = "matched / 1.13 m modeled from City MAX"
+        if i in middle_status and checked:
+            status = middle_status[i]
+        if i == "596899":
+            origin = "MAX (former restaurant)"
+        if i == "osm-55932534":
+            origin = "CVU"
         f.write(f"|{i}|{name}|{source}|{origin}|{h:.2f}|{status}|\n")
         geom = sh.Polygon(b["p"])
         nearest = road[index.nearest(geom)]
@@ -421,13 +433,14 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
                 h,
                 material,
                 tone,
-                floors,
-                "0 6 4 6" if i == "568150" else "" if i in ("655736", "718615", "570947") else "1 9 3 3" if i == "610756" else "7 7 8 6" if i == "699919" else bays,
+                "" if i == "596899" else floors,
+                "0 6 4 6" if i == "568150" else "" if i in ("655736", "718615", "570947", "596899") else "1 9 3 3" if i == "610756" else "7 7 8 6" if i == "699919" else bays,
                 form,
                 roof,
                 nearest["name"]
                 if sh.LineString(nearest["p"]).distance(geom) < 90
                 else "",
+                middle_evidence[i] if i in middle_evidence else
                 "2026 demolition with estimated worksite progress" if i=="570947" else
                 "City height and exterior references, post-flight construction" if i in ("527903", "626371", "726444") else
                 "City height with estimated finish" if i in ("654648", "654878") else

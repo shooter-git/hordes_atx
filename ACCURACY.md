@@ -22,7 +22,7 @@ The [2017 USGS surface check](docs/campus-survey.csv) measures 94,389 paired roo
 
 ## Downtown tower sections and construction
 
-The [citywide survey](docs/flight.csv) matches 3,443 historical roof and ground observations by record. The [method and building references](docs/setbacks.md) document the 623 sparse or small records, observed coverage and the detailed comparisons for 105 building records including the [Long Center, Palmer and the garage](docs/long-center.md). Median absolute difference across their 1,203,421 paired half-metre cells is 0.130 m. The [Sixth Street study](docs/sixth.md) records a **3.8 m ground-wall exception** on the south edge of 569077. The [study at Seventh](docs/seventh.md) separates 10 fronts and quantifies the canopy outliers. The [Guadalupe study](docs/guadalupe.md) covers the separate county roof sample, the eight sections at 1010 Lavaca and park elevations. The [library study](docs/library.md) documents the separate roofs, approaches and bridge within City record 652349. The [Capitol study](docs/capitol.md) covers the north garden, south entrance, roof and grounds. The [South Mall study](docs/littlefield.md) covers the 21st Street grade, church roof, pool and sculpture. See the [waterfront survey](docs/waterfront.md) for the Spring tower, former newspaper plant, shoreline, parking and path elevations. The flight predates later construction. These results are separate from the plan overlay and from published height checks.
+The [citywide survey](docs/flight.csv) matches 3,443 historical roof and ground observations by record. The [method and building references](docs/setbacks.md) document the 623 sparse or small records, observed coverage and the detailed comparisons for 142 building records including the [Long Center, Palmer and the garage](docs/long-center.md). Median absolute difference across their 1,434,047 paired half-metre cells is 0.130 m. The [Sixth Street study](docs/sixth.md) records a **3.8 m ground-wall exception** on the south edge of 569077. The [study at Seventh](docs/seventh.md) separates 10 fronts and quantifies the canopy outliers. The [Guadalupe study](docs/guadalupe.md) covers the separate county roof sample, the eight sections at 1010 Lavaca and park elevations. The [library study](docs/library.md) documents the separate roofs, approaches and bridge within City record 652349. The [Capitol study](docs/capitol.md) covers the north garden, south entrance, roof and grounds. The [South Mall study](docs/littlefield.md) covers the 21st Street grade, church roof, pool and sculpture. See the [waterfront survey](docs/waterfront.md) for the Spring tower, former newspaper plant, shoreline, parking and path elevations. The flight predates later construction. These results are separate from the plan overlay and from published height checks.
 
 The City height column for 718540 describes the roof, with a separate spire in the game. The 2023 outline for 655736 remains the closed boundary of the convention worksite. It counts toward historical plan agreement and is excluded from current building-height claims.
 
@@ -31,6 +31,8 @@ The [University Avenue study](docs/south-campus.md) replaces the former Dobie Ga
 The [east](docs/ninth-east.md) and [west](docs/ninth-west.md) sides of Congress at Ninth and [the approach from Tenth](docs/tenth.md) include four composite City outlines. Their 30,753 sampled cells have median absolute roof differences of 0.21 to 0.34 m per outline. Parapets, narrow roof edges, canopies and later alterations remain uncertain. Some outlines include several different buildings. The register gives the tallest main building’s floor count, with the divisions documented in the studies.
 
 ## Block and street review
+
+The [Guadalupe and Trinity review](docs/middle-streets.md) covers 52 records in 19 closed blocks and three waterfront groups. The [west](docs/guadalupe-inventory.md) and [east](docs/jacinto-inventory.md) worksheets explain the differences between the register and the current model. The 51 standing records pass 286 of 408 ground faces and 303 of 408 projected faces. All 41 roads have survey readings. Of 953 centerline stations, 952 have sufficient ground returns. The largest measured difference is 0.157 m.
 
 The [twelve blocks between Fifth and Eleventh](docs/upper-streets.md) add 26 exterior studies with 208 faces per layer. The strict directional test puts 124 ground and 152 projected faces within a metre on every section. The 41 roads have 935 paired centerline readings. Review the Lavaca skybridge exception and the missing and extra sections before claiming a match.
 
@@ -1009,7 +1011,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |463452||COA|MAX|11.33|matched / pending|
 |463473||COA|MAX|3.01|matched / pending|
 |463478||COA|MAX|3.05|matched / pending|
-|463503||COA|MAX|98.51|matched / pending|
+|463503|Hotel ZaZa and Gables Republic Square|COA|MAX|98.51|matched / post-flight hotel|
 |463524||COA|MAX|5.57|matched / pending|
 |463535||COA|MAX|4.46|matched / pending|
 |463549||COA|MAX|7.11|matched / pending|
@@ -1101,7 +1103,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |465985||COA|MAX|5.28|matched / pending|
 |465998||COA|MAX|23.13|matched / pending|
 |466015||COA|MAX|4.16|matched / pending|
-|466030||COA|MAX|70.10|matched / pending|
+|466030|Westin Austin Downtown|COA|MAX|70.10|matched / 2017 roof fit|
 |466037||COA|MAX|3.56|matched / pending|
 |466059||COA|MAX|13.34|matched / pending|
 |466061||COA|MAX|2.92|matched / pending|
@@ -1288,7 +1290,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |487145||COA|MAX|9.64|matched / pending|
 |487224||COA|MAX|9.31|matched / pending|
 |487225||COA|MAX|4.37|matched / pending|
-|487267||COA|MAX|6.97|matched / pending|
+|487267|Probable Hirshfeld carriage house|COA|MAX|6.97|matched / 2017 roof fit, probable identification|
 |487284||COA|MAX|22.66|matched / pending|
 |487309||COA|MAX|8.30|matched / pending|
 |487324||COA|MAX|6.84|matched / pending|
@@ -1357,7 +1359,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |502107||COA|MAX|2.78|matched / pending|
 |502117||COA|MAX|7.89|matched / pending|
 |502161||COA|MAX|26.36|matched / pending|
-|502206||COA|MAX|59.98|matched / pending|
+|502206|Residence Inn and Courtyard|COA|MAX|59.98|matched / 2017 roof fit|
 |502231||COA|estimate|4.00|matched / pending|
 |502317||COA|MAX|4.09|matched / pending|
 |502366||COA|MAX|27.23|matched / pending|
@@ -1368,7 +1370,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |502499||COA|MAX|3.61|matched / pending|
 |502500||COA|MAX|3.90|matched / pending|
 |502579||COA|MAX|9.39|matched / pending|
-|502598||COA|MAX|31.99|matched / pending|
+|502598|West Eighth county garage|COA|MAX|31.99|matched / 2017 roof comparison|
 |502611||COA|MAX|7.89|matched / pending|
 |502635||COA|MAX|8.31|matched / pending|
 |502636||COA|MAX|10.28|matched / pending|
@@ -1414,7 +1416,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |503353||COA|MAX|4.48|matched / pending|
 |503354||COA|MAX|6.61|matched / pending|
 |503402||COA|MAX|25.26|matched / pending|
-|503420||COA|MAX|28.91|matched / pending|
+|503420|301 to 311 East Fifth and Hotel Trinity|COA|MAX|28.91|mixed ages / east hotel height estimated|
 |503426||COA|MAX|11.09|matched / pending|
 |503450||COA|MAX|10.09|matched / pending|
 |503455||COA|MAX|7.53|matched / pending|
@@ -1454,7 +1456,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |504227||COA|MAX|11.58|matched / pending|
 |504250||COA|MAX|8.94|matched / pending|
 |504272||COA|MAX|3.76|matched / pending|
-|504304||COA|MAX|67.79|matched / pending|
+|504304|700 Lavaca county offices|COA|MAX|67.79|matched / 2017 roof comparison|
 |504311||COA|MAX|25.80|matched / pending|
 |504319||COA|MAX|5.36|matched / pending|
 |504332||COA|MAX|16.57|matched / pending|
@@ -1477,7 +1479,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |504817||COA|MAX|3.05|matched / pending|
 |504842||COA|MAX|5.42|matched / pending|
 |504852||COA|MAX|7.16|matched / pending|
-|504868||COA|MAX|12.20|matched / pending|
+|504868|Third and Trinity corner|COA|MAX|12.20|matched / 2017 roof fit|
 |504872||COA|MAX|9.27|matched / pending|
 |504892||COA|MAX|3.50|matched / pending|
 |504902||COA|MAX|19.15|matched / pending|
@@ -1556,7 +1558,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |506563||COA|MAX|21.96|matched / pending|
 |506568||COA|MAX|9.52|matched / pending|
 |506614||COA|MAX|7.88|matched / pending|
-|506699||COA|MAX|11.33|matched / pending|
+|506699|East Tenth low row|COA|MAX|11.33|matched / 2017 roof fit|
 |506704||COA|MAX|19.33|matched / pending|
 |506710||COA|MAX|13.52|matched / pending|
 |506762||COA|MAX|5.08|matched / pending|
@@ -1572,7 +1574,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |507024||COA|MAX|4.77|matched / pending|
 |507047|More Home Slice|COA|MAX|6.55|matched / pending|
 |507084||COA|MAX|2.41|matched / pending|
-|507138||COA|MAX|11.14|matched / pending|
+|507138|Rusk Building at 910 Lavaca|COA|MAX|11.14|matched / 2017 roof comparison|
 |507192|Westgate Tower|COA|CVU|79.55|matched / target|
 |507198||COA|MAX|23.38|matched / pending|
 |507202||COA|MAX|3.38|matched / pending|
@@ -1724,7 +1726,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |526530||COA|MAX|2.44|matched / pending|
 |526587||COA|MAX|35.32|matched / pending|
 |526589||COA|MAX|5.84|matched / pending|
-|526673||COA|MAX|6.85|matched / pending|
+|526673|306 West Ninth|COA|MAX|6.85|matched / 2017 roof comparison|
 |526703||COA|MAX|44.38|matched / pending|
 |526723||COA|MAX|52.99|matched / pending|
 |526742||COA|MAX|8.81|matched / pending|
@@ -1753,7 +1755,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |527498||COA|MAX|5.30|matched / pending|
 |527523||COA|MAX|11.27|matched / pending|
 |527540|Travis County Probate Court|COA|MAX|22.84|matched / 2017 roof comparison|
-|527558||COA|MAX|24.99|matched / pending|
+|527558|Veterans Building and Capital Studios|COA|MAX|24.99|matched / 2017 roof fit|
 |527563||COA|MAX|4.15|matched / pending|
 |527629||COA|MAX|3.59|matched / pending|
 |527644||COA|MAX|6.50|matched / pending|
@@ -1829,7 +1831,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |529392||COA|MAX|7.62|matched / pending|
 |529473||COA|MAX|9.60|matched / pending|
 |529482||COA|MAX|7.05|matched / pending|
-|529498||COA|MAX|55.36|matched / pending|
+|529498|Plaza Lofts, West Fifth venues and Hanover Republic Square|COA|MAX|55.36|matched / mixed 2017 roofs and later tower|
 |529505||COA|MAX|3.29|matched / pending|
 |529575||COA|MAX|3.99|matched / pending|
 |529585||COA|MAX|5.58|matched / pending|
@@ -1955,7 +1957,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |548887||COA|MAX|12.74|matched / pending|
 |548904|Sixth and Guadalupe|COA|CVU|266.70|matched / target|
 |548905||COA|MAX|7.95|matched / pending|
-|548918||COA|MAX|9.47|matched / pending|
+|548918|Block 16 restaurant ranges|COA|MAX|9.47|matched / 2017 roof fit|
 |548940|Driskill Hotel and annex|COA|MAX|53.66|matched / 2017 roof fit|
 |548947||COA|MAX|4.23|matched / pending|
 |548958||COA|MAX|6.01|matched / pending|
@@ -1982,11 +1984,11 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |549531||COA|MAX|3.77|matched / pending|
 |549543||COA|MAX|6.14|matched / pending|
 |549603||COA|MAX|8.42|matched / pending|
-|549629||COA|MAX|12.48|matched / pending|
+|549629|East Sixth north row at Trinity|COA|MAX|12.48|matched / 2017 roof fit|
 |549696||COA|MAX|8.17|matched / pending|
 |549705||COA|MAX|12.39|matched / pending|
 |549711||COA|MAX|10.17|matched / pending|
-|549738||COA|MAX|3.56|matched / pending|
+|549738|Hirshfeld western outbuilding|COA|MAX|3.56|matched / 2017 roof fit, estimated finish|
 |549754||COA|MAX|11.91|matched / pending|
 |549767||COA|MAX|5.92|matched / pending|
 |549778||COA|MAX|8.17|matched / pending|
@@ -2054,11 +2056,11 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |551262||COA|MAX|6.41|matched / pending|
 |551319||COA|MAX|7.15|matched / pending|
 |551320||COA|MAX|17.21|matched / pending|
-|551321||COA|MAX|13.65|matched / pending|
+|551321|Hirshfeld House|COA|MAX|13.65|matched / 2017 roof comparison|
 |551343||COA|MAX|14.00|matched / pending|
 |551375||COA|MAX|6.72|matched / pending|
 |551391||COA|MAX|9.79|matched / pending|
-|551482||COA|MAX|10.59|matched / pending|
+|551482|207 San Jacinto dining row|COA|MAX|10.59|matched / 2017 roof fit|
 |551486||COA|MAX|9.69|matched / pending|
 |551489||COA|MAX|10.35|matched / pending|
 |551525||COA|MAX|4.09|matched / pending|
@@ -2112,7 +2114,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |566741||COA|MAX|11.44|matched / pending|
 |566743||COA|MAX|8.75|matched / pending|
 |566777||COA|MAX|10.34|matched / pending|
-|566828||COA|MAX|3.62|matched / pending|
+|566828|Tenth Street small structure|COA|MAX|3.62|matched / small structure, estimated finish|
 |566988||COA|MAX|7.52|matched / pending|
 |567131||COA|MAX|8.74|matched / pending|
 |567165||COA|MAX|6.22|matched / pending|
@@ -2148,7 +2150,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |56806||COA|MAX|6.71|matched / pending|
 |568069||COA|MAX|12.09|matched / pending|
 |568072||COA|MAX|3.43|matched / pending|
-|568078||COA|MAX|11.68|matched / pending|
+|568078|San Jacinto lakeside annex|COA|MAX|11.68|matched / roof fit, use unverified|
 |568100||COA|MAX|13.64|matched / pending|
 |568113||COA|MAX|3.90|matched / pending|
 |568116||COA|MAX|6.58|matched / pending|
@@ -2242,7 +2244,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |570069||COA|MAX|2.54|matched / pending|
 |570094||COA|MAX|3.40|matched / pending|
 |570096||COA|MAX|8.52|matched / pending|
-|570103||COA|MAX|21.65|matched / pending|
+|570103|Former post office at Ninth|COA|MAX|21.65|matched / 2017 roof fit|
 |570118||COA|MAX|3.72|matched / pending|
 |570123||COA|MAX|11.77|matched / pending|
 |570152||COA|MAX|4.11|matched / pending|
@@ -2358,7 +2360,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |587187||COA|MAX|4.92|matched / pending|
 |587253||COA|MAX|10.18|matched / pending|
 |587273||COA|MAX|4.80|matched / pending|
-|587277||COA|MAX|14.17|matched / pending|
+|587277|Hotel east return|COA|MAX|14.17|matched / roof return, use unverified|
 |587313||COA|MAX|7.63|matched / pending|
 |587326||COA|MAX|4.76|matched / pending|
 |587378||COA|MAX|10.19|matched / pending|
@@ -2461,7 +2463,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |590023||COA|MAX|5.11|matched / pending|
 |590051||COA|MAX|10.84|matched / pending|
 |590092||COA|MAX|2.89|matched / pending|
-|590100||COA|MAX|57.20|matched / pending|
+|590100|Former William P. Hobby state offices|COA|MAX|57.20|matched / 2017 condition, redevelopment uncertain|
 |590101||COA|MAX|11.30|matched / pending|
 |590121||COA|MAX|12.48|matched / pending|
 |590128||COA|MAX|3.87|matched / pending|
@@ -2478,7 +2480,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |590430||COA|MAX|3.18|matched / pending|
 |590488||COA|MAX|3.88|matched / pending|
 |590499||COA|MAX|4.90|matched / pending|
-|590584||COA|MAX|2.94|matched / pending|
+|590584|Ninth Street small structure|COA|MAX|2.94|matched / small structure, estimated finish|
 |590585||COA|MAX|3.66|matched / pending|
 |590610||COA|MAX|5.43|matched / pending|
 |59062||COA|MAX|6.60|matched / pending|
@@ -2668,7 +2670,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |596889||COA|MAX|9.63|matched / pending|
 |59689||COA|MAX|7.57|matched / pending|
 |596897||COA|MAX|15.73|matched / pending|
-|596899||COA|MAX|9.35|matched / pending|
+|596899|Former restaurant at 307 East Second|COA|MAX (former restaurant)|9.35|former ring / demolished|
 |596929||COA|MAX|13.15|matched / pending|
 |596939||COA|MAX|138.25|matched / pending|
 |596959||COA|MAX|7.76|matched / pending|
@@ -2738,7 +2740,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |611865||COA|MAX|6.28|matched / pending|
 |611891||COA|MAX|5.78|matched / pending|
 |611969||COA|MAX|5.21|matched / pending|
-|611992||COA|MAX|8.83|matched / pending|
+|611992|117 San Jacinto restaurant row|COA|MAX|8.83|matched / demolition unconfirmed|
 |612018||COA|MAX|4.38|matched / pending|
 |612064||COA|MAX|6.65|matched / pending|
 |612076||COA|MAX|7.29|matched / pending|
@@ -2746,7 +2748,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |612248||COA|MAX|19.56|matched / pending|
 |612305||COA|MAX|9.56|matched / pending|
 |61232||COA|MAX|6.36|matched / pending|
-|612352||COA|MAX|44.60|matched / pending|
+|612352|Austin Marriott Downtown|COA|MAX|44.60|matched / post-flight published height|
 |612370||COA|MAX|35.86|matched / pending|
 |612372||COA|MAX|14.68|matched / pending|
 |612411||COA|MAX|10.03|matched / pending|
@@ -2856,7 +2858,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |617564||COA|MAX|62.64|matched / pending|
 |617603||COA|MAX|3.20|matched / pending|
 |617610||COA|MAX|2.95|matched / pending|
-|617611||COA|MAX|12.21|matched / pending|
+|617611|East Sixth south row at Trinity|COA|MAX|12.21|matched / 2017 roof fit|
 |617709||COA|MAX|9.49|matched / pending|
 |621544||COA|MAX|2.35|matched / pending|
 |621628||COA|MAX|13.70|matched / pending|
@@ -2882,7 +2884,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |622265||COA|MAX|9.35|matched / pending|
 |622290||COA|MAX|6.44|matched / pending|
 |622419||COA|MAX|8.41|matched / pending|
-|622435||COA|MAX|15.21|matched / pending|
+|622435|Railyard east courts|COA|MAX|15.21|matched / 2017 roof fit|
 |622439||COA|MAX|10.90|matched / pending|
 |622467||COA|MAX|7.34|matched / pending|
 |622471||COA|MAX|2.91|matched / pending|
@@ -2964,7 +2966,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |624309||COA|MAX|13.53|matched / pending|
 |624330||COA|MAX|15.25|matched / pending|
 |624367|308–320 Congress|COA|MAX|16.13|matched / 2017 roof fit|
-|624402||COA|MAX|98.39|matched / pending|
+|624402|San Jacinto Center|COA|MAX|98.39|matched / 2017 roof fit|
 |624497||COA|MAX|10.07|matched / pending|
 |624536||COA|MAX|7.94|matched / pending|
 |624564||COA|MAX|6.55|matched / pending|
@@ -2981,7 +2983,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |625082||COA|MAX|25.16|matched / pending|
 |625146||COA|MAX|12.26|matched / pending|
 |625156||COA|MAX|8.24|matched / pending|
-|625176||COA|MAX|11.41|matched / pending|
+|625176|East Tenth low annex|COA|MAX|11.41|matched / 2017 roof replaces taller estimate|
 |625189||COA|MAX|17.44|matched / pending|
 |625240||COA|MAX|4.95|matched / pending|
 |625249||COA|MAX|6.78|matched / pending|
@@ -3031,15 +3033,15 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |633522||COA|MAX|27.46|matched / pending|
 |633533||COA|MAX|17.19|matched / pending|
 |633539||COA|MAX|5.97|matched / pending|
-|633540||COA|MAX|19.22|matched / pending|
+|633540|1010 Lavaca county offices|COA|MAX|19.22|matched / 2017 roof comparison|
 |633570||COA|MAX|20.41|matched / pending|
 |633606||COA|MAX|4.32|matched / pending|
-|633631||COA|MAX|6.14|matched / pending|
+|633631|310 East Third|COA|MAX|6.14|matched / 2017 roof fit|
 |633682||COA|MAX|9.31|matched / pending|
 |633756||COA|MAX|4.63|matched / pending|
 |633760||COA|MAX|21.37|matched / pending|
 |633854||COA|MAX|12.57|matched / pending|
-|633858||COA|MAX|18.78|matched / pending|
+|633858|Royal Arch Masonic Lodge|COA|MAX|18.78|matched / 2017 roof comparison|
 |633883||COA|MAX|4.13|matched / pending|
 |633912||COA|MAX|9.66|matched / pending|
 |633923|Sampson Building|COA|MAX|18.02|matched / 2017 roof fit|
@@ -3080,7 +3082,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |651676||COA|MAX|7.83|matched / pending|
 |651688||COA|MAX|31.03|matched / pending|
 |651804||COA|MAX|2.63|matched / pending|
-|651813||COA|MAX|2.64|matched / pending|
+|651813|Third Street outbuilding|COA|MAX|2.64|matched / small structure, estimated finish|
 |651841|Paramount and State theatres, 700 Congress|COA|MAX|57.88|matched / pending|
 |651847||COA|MAX|7.44|matched / pending|
 |651945||COA|MAX|3.93|matched / pending|
@@ -3115,7 +3117,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |652605||COA|MAX|14.17|matched / pending|
 |652611||COA|MAX|6.46|matched / pending|
 |652618||COA|MAX|11.03|matched / pending|
-|652663||COA|MAX|6.92|matched / pending|
+|652663|Holt Building|COA|MAX|6.92|matched / 2017 roof comparison|
 |652681||COA|MAX|3.22|matched / pending|
 |652715||COA|MAX|4.21|matched / pending|
 |652720||COA|MAX|5.42|matched / pending|
@@ -3208,7 +3210,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |655110|JW Marriott Austin|COA|MAX|124.70|matched / 2017 roof fit|
 |655165||COA|MAX|9.88|matched / pending|
 |655222||COA|MAX|3.03|matched / pending|
-|655236|Four Seasons Residences|COA|MAX|123.12|matched / pending|
+|655236|Four Seasons Residences|COA|MAX|123.12|matched / 2017 roof fit|
 |655243||COA|MAX|5.46|matched / pending|
 |655255||COA|MAX|6.37|matched / pending|
 |655276||COA|MAX|9.55|matched / pending|
@@ -3260,7 +3262,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |656395||COA|MAX|6.07|matched / pending|
 |656397||COA|MAX|4.23|matched / pending|
 |656406||COA|MAX|10.57|matched / pending|
-|656414||COA|MAX|34.10|matched / pending|
+|656414|St David’s Episcopal Church and parish campus|COA|MAX|34.10|matched / 2017 roof fit|
 |656434||COA|MAX|8.50|matched / pending|
 |656468||COA|MAX|3.58|matched / pending|
 |656509||COA|MAX|7.28|matched / pending|
@@ -3345,7 +3347,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |675359||COA|MAX|6.80|matched / pending|
 |675400||COA|MAX|5.05|matched / pending|
 |675434||COA|MAX|2.94|matched / pending|
-|675486||COA|MAX|11.89|matched / pending|
+|675486|301 West Sixth venue row|COA|MAX|11.89|matched / 2017 roof comparison|
 |675538||COA|MAX|38.26|matched / pending|
 |675539||COA|MAX|8.93|matched / pending|
 |675554||COA|MAX|8.58|matched / pending|
@@ -3414,7 +3416,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |677101||COA|MAX|9.16|matched / pending|
 |677151||COA|MAX|6.03|matched / pending|
 |677162||COA|MAX|10.58|matched / pending|
-|677163||COA|MAX|11.31|matched / pending|
+|677163|Coppertank block|COA|MAX|11.31|matched / 2017 roof fit|
 |677168||COA|MAX|12.49|matched / pending|
 |677173||COA|MAX|4.72|matched / pending|
 |677250||COA|MAX|9.79|matched / pending|
@@ -3491,7 +3493,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |697071||COA|MAX|2.63|matched / pending|
 |697088||COA|MAX|26.37|matched / pending|
 |697097||COA|MAX|3.14|matched / pending|
-|697107||COA|MAX|53.01|matched / pending|
+|697107|J. J. Pickle Federal Building|COA|MAX|53.01|matched / 2017 roof fit|
 |697129||COA|MAX|7.92|matched / pending|
 |697151||COA|MAX|6.56|matched / pending|
 |697152||COA|MAX|56.88|matched / pending|
@@ -3504,7 +3506,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |697283||COA|MAX|4.75|matched / pending|
 |697325||COA|MAX|6.61|matched / pending|
 |697346||COA|MAX|5.67|matched / pending|
-|697347||COA|MAX|28.58|matched / pending|
+|697347|Austin City Hall|COA|MAX|28.58|matched / 2017 roof fit, City maximum differs|
 |697394||COA|MAX|12.48|matched / pending|
 |697396||COA|MAX|11.13|matched / pending|
 |697412||COA|MAX|7.07|matched / pending|
@@ -3533,7 +3535,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |697920||COA|MAX|8.43|matched / pending|
 |697934||COA|MAX|7.72|matched / pending|
 |697943||COA|MAX|25.13|matched / pending|
-|697971||COA|MAX|2.54|matched / pending|
+|697971|Poolside outbuilding|COA|MAX|2.54|matched / small structure, estimated finish|
 |697972||COA|MAX|23.25|matched / pending|
 |698020||COA|MAX|5.79|matched / pending|
 |698042||COA|MAX|12.67|matched / pending|
@@ -3545,7 +3547,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |698210||COA|MAX|13.05|matched / pending|
 |698213||COA|MAX|3.83|matched / pending|
 |698232||COA|MAX|8.15|matched / pending|
-|698282||COA|MAX|8.09|matched / pending|
+|698282|Hirshfeld Cottage|COA|MAX|8.09|matched / 2017 roof comparison|
 |698296||COA|MAX|12.84|matched / pending|
 |698316||COA|MAX|5.33|matched / pending|
 |698320||COA|MAX|3.98|matched / pending|
@@ -3558,7 +3560,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |698542||COA|MAX|8.36|matched / pending|
 |698571||COA|MAX|6.18|matched / pending|
 |698590||COA|MAX|6.28|matched / pending|
-|698592||COA|MAX|165.89|matched / pending|
+|698592|Block 21, W Austin and music theater|COA|MAX|165.89|matched / published target and 2017 roof fit|
 |698600||COA|MAX|12.71|matched / pending|
 |698614||COA|MAX|7.39|matched / pending|
 |698635||COA|MAX|4.48|matched / pending|
@@ -3604,7 +3606,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |699673||COA|MAX|9.39|matched / pending|
 |699679||COA|MAX|26.65|matched / pending|
 |699708||COA|MAX|6.28|matched / pending|
-|699715||COA|MAX|9.72|matched / pending|
+|699715|301 San Jacinto and 304 East Third|COA|MAX|9.72|matched / 2017 roof fit|
 |699725||COA|MAX|7.44|matched / pending|
 |699793||COA|MAX|9.35|matched / pending|
 |699820||COA|MAX|10.32|matched / pending|
@@ -3685,7 +3687,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |714806||COA|MAX|42.82|matched / pending|
 |714843||COA|MAX|14.88|matched / pending|
 |714860||COA|MAX|8.42|matched / pending|
-|714865||COA|MAX|1.87|matched / pending|
+|714865|West Ninth small enclosure|COA|MAX|1.87|matched / sparse returns, estimated height|
 |714901||COA|MAX|10.28|matched / pending|
 |714928||COA|MAX|8.93|matched / pending|
 |714977||COA|MAX|9.55|matched / pending|
@@ -3970,7 +3972,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |732864||COA|MAX|5.55|matched / pending|
 |732896||COA|MAX|5.23|matched / pending|
 |732897||COA|MAX|56.82|matched / pending|
-|732908||COA|MAX|7.67|matched / pending|
+|732908|Railyard parking shelters|COA|MAX|7.67|matched / 2017 roof fit|
 |732931||COA|MAX|10.39|matched / pending|
 |732940||COA|MAX|13.92|matched / pending|
 |732944||COA|MAX|15.55|matched / pending|
@@ -4000,7 +4002,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |733642||COA|MAX|5.68|matched / pending|
 |733646||COA|MAX|7.13|matched / pending|
 |733650||COA|MAX|4.09|matched / pending|
-|733659||COA|MAX|11.53|matched / pending|
+|733659|West Ninth and Lavaca corner|COA|MAX|11.53|matched / 2017 roof fit, upper rails estimated|
 |733682||COA|MAX|2.81|matched / pending|
 |733708||COA|MAX|46.45|matched / pending|
 |733744||COA|MAX|11.35|matched / pending|
@@ -4029,7 +4031,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |734453|1001 and 1005 Congress|COA|MAX|44.05|matched / 2017 roof fit|
 |734456||COA|MAX|23.95|matched / pending|
 |734466||COA|MAX|24.42|matched / pending|
-|734506|300 West Sixth|COA|MAX|101.58|matched / pending|
+|734506|300 West Sixth|COA|MAX|101.58|matched / 2017 roof comparison|
 |734579||COA|MAX|7.45|matched / pending|
 |734587||COA|MAX|9.58|matched / pending|
 |734719||COA|MAX|4.44|matched / pending|
@@ -4167,7 +4169,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |osm-231125471|211 East Third|OSM|estimate|62.00|matched / 2017 roof comparison|
 |osm-328631279|415 Colorado|OSM|OSM tag|195.07|matched / post-flight exterior study|
 |osm-55932516|215 Brazos|OSM|OSM tag|156.36|matched / post-flight tower|
-|osm-55932534||OSM|OSM tag|205.74|matched / pending|
+|osm-55932534|ATX Tower|OSM|CVU|205.74|matched / post-flight tower|
 
 ## Junctions and approaches
 
