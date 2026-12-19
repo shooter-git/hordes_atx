@@ -14,6 +14,10 @@ The playable build is published from the public repository on GitHub Pages. New 
 
 The [progress log](PROGRESS.md) records measured results. The [polish ledger](POLISH.md) lists observations requiring recheck. A passing headless suite does not supersede those release gates. The map register separates measured geometry, inferred features and unconfirmed details.
 
+## Guadalupe and Trinity
+
+Review the [52 records and 41 streets](docs/middle-streets.md) from both ends in the integrated build. Prioritize the remaining outline differences, the changing sites around the convention center and the connections to the San Antonio–Guadalupe and Trinity–Neches blocks. Keep estimated railing, signage and planting details distinct from current photo checks. The [release gates](POLISH.md) still require recorded review and real phone and laptop measurements.
+
 ## Fifth to Eleventh, 0.2.14
 
 Recheck the cathedral stairs, East Eleventh grade and [south shore venue roofs](docs/long-center.md) after integration with the aircraft and driving changes. Check both directions along [41 streets](docs/upper-streets.md), compare both layers on all eight bearings and review close views in the browser. Keep current photography, equipment and street furniture verification open. Continue west to Guadalupe and east to Trinity. Check each new grade against adjacent roads and preserve existing access.

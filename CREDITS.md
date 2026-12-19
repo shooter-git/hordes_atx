@@ -1,5 +1,7 @@
 # Credits and use
 
+The [Guadalupe](docs/guadalupe-inventory.md), [San Jacinto](docs/jacinto-inventory.md) and [street](docs/middle-streets.md) worksheets link the City of Austin surveys and banner inventory, USGS 3DEP, CapMetro, Bikeshare, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL and the building-specific references. The project uses original modeled forms and materials. Published architectural images remain with their creators.
+
 Farragutful’s [front](https://commons.wikimedia.org/wiki/File:St._Mary_-_Austin_01.jpg) and [side](https://commons.wikimedia.org/wiki/File:St._Mary_-_Austin_02.jpg) photographs of Saint Mary Cathedral are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Both were consulted as references only. The [south shore venue record](docs/long-center.md) credits the City, USGS, OpenStreetMap contributors and visual references for the Long Center and Palmer.
 
 The [lake crossing source register](docs/river-bridges.md) credits TxDOT, the US Department of Transportation, City of Austin, USGS, Texas Historical Commission, Waterloo Greenway and © OpenStreetMap contributors (ODbL). Reference photographs and drawings remain with their publishers.
