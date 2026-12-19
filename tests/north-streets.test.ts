@@ -345,3 +345,12 @@ test('The courthouse survey joins the streets without a step on either approach'
     assert.ok(Math.abs(city.ground(x + 0.08, z + 0.08) - city.ground(x - 0.08, z - 0.08)) < 0.04)
   }
 })
+
+test('West Fourth and Guadalupe follow the road surface beside Republic Square and Wooldridge', () => {
+  // Medians of class 2 returns within 1.25 m of each station.
+  for (const [x, z, y] of [
+    [-638.543, 843.909, 14.82],
+    [-663.318, 810.568, 15.31],
+    [-482.843, 250.361, 32.9],
+  ]) assert.ok(Math.abs(city.ground(x, z) - y) < 0.17)
+})

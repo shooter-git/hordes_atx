@@ -70,8 +70,12 @@ export function upperSoil(x: number, z: number, margin = 0) {
 // can cover an entire lane as the road drops towards the intersection.
 export function roadbedCut(x: number, z: number) {
   if (!upperSoil(x, z)) return 0
-  let depth = 0.19
+  // The return at Eleventh and the drive just south of Fifth dip
+  // between 10 m terrain vertices even after the street fit.
+  const [u, v] = inAvenue(x, z)
+  const cover = Math.hypot(u + 376, v - 954) < 16 ? 0.25 : Math.hypot(u + 428, v - 226) < 16 ? 0.23 : 0.19
+  let depth = cover
   for (let i = -6; i <= 6; i += 2)
-    for (let j = -6; j <= 6; j += 2) depth = Math.max(depth, 0.19 - correction(x + i, z + j))
+    for (let j = -6; j <= 6; j += 2) depth = Math.max(depth, cover - correction(x + i, z + j))
   return depth
 }

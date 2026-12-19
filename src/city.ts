@@ -274,7 +274,8 @@ export class City {
   // Fade the street correction into the independent park and forecourt survey.
   if(this.hasCivic&&byCivic(x,z)){
    const street=this.hasCapitol&&deck===undefined?avenueGrade(x,z,surface):surface
-   const weight=Math.min(1,Math.min(x+610,-456-x,z-130,330-z)/8)
+   const [east]=inCounty(x,z)
+   const weight=clamp(Math.min((x+610)/8,(-456-x)/8,(z-130)/8,(330-z)/8,(119-east)/4),0,1)
    return garageGrade(x,z,civicGrade(x,z,street+(surface-street)*weight))
   }
   if(this.hasCapitol&&deck===undefined&&z>68&&z<1416&&x> -820&&x<276)return avenueGrade(x,z,surface)

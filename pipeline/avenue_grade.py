@@ -215,14 +215,16 @@ def grade(w, terrain):
             residual[j, i] = delta
         elif abs(delta) < 0.45:
             residual[j, i] = np.clip(delta, -0.16, 0.19)
-    # Fit surveyed curb-to-curb sections north of Fifth. Keep the earlier waterfront profiles.
+    # West Fourth and both adjoining Guadalupe blocks dip by up to a metre
+    # in the coarse grid beside Republic Square. Fit the carriageway on
+    # those three streets as well as the profiles north of Fifth.
     c, s = np.cos(0.306), np.sin(0.306)
-    north = [
+    fitted = [
         row
         for row in extra
-        if min(c * b - s * a for a, b in (row["start"], row["end"])) < 885
+        if row["id"] in (420, 515, 1246) or min(c * b - s * a for a, b in (row["start"], row["end"])) < 885
     ]
-    field = lane_residuals(w, terrain, north, x, z, gaussian_filter(residual, 0.73))
+    field = lane_residuals(w, terrain, fitted, x, z, gaussian_filter(residual, 0.73))
     cm = np.rint(field * 100).astype(int)
     assert not (cm[0].any() or cm[-1].any() or cm[:, 0].any() or cm[:, -1].any())
     return dict(
