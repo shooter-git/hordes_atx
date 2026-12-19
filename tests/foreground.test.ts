@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { Mesh, Box3, Vector3 } from 'three'
 import { glove } from '../src/gloves'
 import { Hands, pickup } from '../src/gear'
-import { weapons, type Player } from '../src/sim'
+import { weapons, type Player, type Sfx } from '../src/sim'
 
 test('stitched glove meshes have complete attributes and mirrored reach', () => {
   const hands = [glove(-1), glove(1)]
@@ -24,7 +24,7 @@ test('stitched glove meshes have complete attributes and mirrored reach', () => 
   assert.ok(Math.abs(a.min.x + b.max.x) < 0.006)
 })
 
-test('all 18 held items remain finite across the animation sequence and share the local reflection texture', () => {
+test('all 26 held items remain finite across the animation sequence and share the local reflection texture', () => {
   const hands = new Hands()
   const p = {
     id: 'p',
@@ -36,7 +36,7 @@ test('all 18 held items remain finite across the animation sequence and share th
     reload: 0,
   } as Player
   const env = new Set()
-  assert.equal(p.gear.length, 18)
+  assert.equal(p.gear.length, 26)
   for (const [slot, { name }] of p.gear.entries()) {
     p.slot = slot
     for (let i = 0; i < 36; i++) {
@@ -54,7 +54,7 @@ test('all 18 held items remain finite across the animation sequence and share th
   assert.ok(!env.has(null))
 })
 
-test('all 18 finishes match the offline occlusion bake and keep their own pattern', async () => {
+test('all 26 finishes match the offline occlusion bake and keep their own pattern', async () => {
   const { default: bake } = await import('../src/data/propShade.json', { with: { type: 'json' } })
   const keys: string[] = []
   const offsets = new Set<number>()
@@ -76,6 +76,18 @@ test('all 18 finishes match the offline occlusion bake and keep their own patter
     })
     assert.ok(shaded > 0, name)
   }
-  assert.equal(offsets.size, 18)
+  assert.equal(offsets.size, 26)
   assert.deepEqual(keys.sort(), Object.keys(bake).sort())
+})
+
+test('a slide recoils but an exposed hammer stays on its gun', () => {
+  const hands = new Hands()
+  const travel = (name: string) => {
+    const p = { id: 'p', gear: [{ name }], slot: 0, hp: 100, speed: 0, yaw: 0, reload: 0 } as Player
+    for (let i = 0; i < 30; i++) hands.update(p, 1 / 60, [])
+    hands.update(p, 1 / 60, [{ type: 'shot', id: 'p', name, x: 0, y: 0, z: 0 } as Sfx])
+    return hands.getObjectByName('motion')!.position.z
+  }
+  assert.ok(travel('Pistol') > 0.01)
+  for (const name of ['Revolver', 'Flare gun', 'Lever-action', 'Double-barrel']) assert.equal(travel(name), 0, name)
 })

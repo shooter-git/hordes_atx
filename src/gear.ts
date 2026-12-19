@@ -11,7 +11,7 @@ import { glove, finish } from './gloves'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Batch, hash } from './mesh'
-import { weapons, type Player, type Sfx } from './sim'
+import { thrown, weapons, type Player, type Sfx } from './sim'
 
 const dark=0x191d22, slate=0x414953, edge=0x88909a, tan=0x95603e, orange=0xdf6727, ivory=0xdfdac3
 const phi=Math.PI/2
@@ -24,6 +24,14 @@ const glow=new T.MeshBasicMaterial({vertexColors:true})
 const rounded=new RoundedBoxGeometry(1,1,1,1,.086)
 const box=(b:Batch,c:number,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0,rz=0)=>b.add(rounded,c,x,y,z,w,h,d,rx,ry,rz)
 const models=new Map<string,T.Group>()
+// Handguns share the short palm hold. Long guns extend toward the support hand.
+const compacts=new Set(['Pistol','Revolver','Flare gun'])
+const shorts=new Set([...compacts,'Nail gun'])
+const longs=new Set(['Rifle','Shotgun','Scoped rifle','Lever-action','Double-barrel'])
+// A revolver keeps its brass and a break-action is emptied when reopened.
+const ejects=new Set(['Pistol','Rifle','Shotgun','Scoped rifle','Lever-action'])
+// These guns move only an exposed hammer, which stays put under recoil.
+const hammers=new Set(['Revolver','Flare gun','Lever-action','Double-barrel'])
 
 function model(name:string){
  const cached=models.get(name)
@@ -32,18 +40,28 @@ function model(name:string){
  const hull=new Coated(),motion=new Coated(),accent=new Batch(),load=new Coated()
  const kind=weapons[name].kind
  const melee=kind==='melee'&&name!=='Chainsaw'
- const short=name==='Pistol'||name==='Nail gun'
+ const short=shorts.has(name)
  const metal=0xaeb5b9,wood=0xaa6439,grip=0x343336
+ const steel=0x5c6166
+ // The fitted gloves are sculpted around this grip, so every handgun and long
+ // gun shares its volume and only its finish changes.
+ const handle=(c:number,rib:number)=>{
+  box(hull,rib,0,-.06,0,.049,.135,.071,-.18)
+  box(hull,c,0,-.06,.009,.055,.091,.062,-.18)
+  for(let i=0;i<8;i++)box(hull,rib,0,-.027-i*.011,.01,.056,.004,.065,-.18)
+ }
  if(melee){
   const bat=name==='Baseball bat',golf=name==='Golf club'
   const axe=name==='Fire axe',sign=name==='Road sign',guitar=name==='Guitar'
-  const stick=bat||golf||axe||sign
-  const len=bat?.58:sign?.49:golf?.64:.47
-  const color=axe||bat?wood:sign||golf?metal:slate
+  const sledge=name==='Sledgehammer',shovel=name==='Shovel'
+  const stick=bat||golf||axe||sign||sledge||shovel
+  const len=bat?.58:sign?.49:golf?.64:sledge?.6:shovel?.5:.47
+  // Fiberglass sledge handles are safety yellow; shovels keep an ash shaft.
+  const color=axe||bat?wood:shovel?0xb98a55:sledge?0xd9a62b:sign||golf?metal:slate
   if(guitar){
    acoustic(hull)
   }else if(stick){
-   hull.cyl(color,0,(len-.16)/2,0,golf?.009:.017,len+.16,0,0,16)
+   hull.cyl(color,0,(len-.16)/2,0,golf?.009:sledge?.019:.017,len+.16,0,0,16)
   }
   if(!guitar){
    hull.cyl(grip,0,-.02,0,.021,.25)
@@ -73,13 +91,33 @@ function model(name:string){
     const a=i*.35
     hull.cyl(i<5?0x9e382c:edge,.042*Math.cos(a)-.042,.425+.042*Math.sin(a),0,.016,.021,0,a)
    }
+  }else if(sledge){
+   // Eight-pound double-faced head, wedge collar and an overmoulded neck.
+   box(hull,steel,0,len,0,.168,.066,.066)
+   for(const x of [-1,1]){
+    hull.cyl(0x9aa0a4,x*.088,len,0,.031,.012,0,phi,16)
+    hull.cyl(steel,x*.079,len,0,.035,.008,0,phi,16)
+   }
+   box(hull,dark,0,len-.055,0,.05,.05,.044)
+   hull.cyl(dark,0,len-.1,0,.024,.04,0,0,16)
+   box(hull,0xb73224,0,len,.034,.07,.024,.004)
+  }else if(shovel){
+   // Round-point digging shovel: tubular socket, rolled step and a dished blade.
+   const blade=0x3f5a3c,y=len+.12
+   hull.cyl(metal,0,len-.02,0,.021,.1,0,0,16)
+   box(hull,metal,0,len+.03,.004,.05,.08,.012)
+   box(hull,blade,0,y,.006,.21,.17,.007)
+   for(const x of [-1,1])box(hull,blade,x*.098,y,-.004,.03,.17,.007,0,x*.5)
+   box(hull,blade,0,y+.093,.006,.15,.15,.007,0,0,Math.PI/4)
+   box(hull,0x9ea4a7,0,y+.168,.006,.05,.05,.0075,0,0,Math.PI/4)
+   box(hull,blade,0,len+.035,.003,.22,.016,.026)
   }else if(name==='Machete'){
    box(hull,slate,0,.278,0,.072,.37,.012)
    box(hull,metal,-.034,.285,0,.013,.354,.008)
    box(hull,dark,.013,.114,0,.124,.021,.034)
    box(hull,slate,-.01,.468,0,.065,.061,.012,0,0,-.44)
   }
- }else if(kind==='blast'||kind==='throw'){
+ }else if(thrown(weapons[name])){
   if(name==='Propane tank'){
    hull.cyl(ivory,0,.05,0,.123,.244,0,0,24)
    for(const y of [-.072,.172])hull.oval(ivory,0,y,0,.123,.057,.123)
@@ -89,6 +127,18 @@ function model(name:string){
    hull.cyl(orange,0,.265,0,.044,.015)
    for(const x of [-1,1])box(hull,ivory,.065*x,.231,0,.018,.1,.048)
    box(hull,ivory,0,.286,0,.145,.018,.044)
+  }else if(name==='Pipe bomb'){
+   // Galvanised nipple between two threaded caps, taped, with a cannon fuse.
+   hull.cyl(0x8e9494,0,.08,0,.03,.13,0,0,20)
+   for(const y of [.009,.151]){
+    hull.cyl(0x878d8f,0,y,0,.036,.028,0,0,8)
+    hull.cyl(0x6f7578,0,y+(y<.1?-.015:.015),0,.03,.004,0,0,8)
+   }
+   for(let i=0;i<5;i++)hull.cyl(0x7b8082,0,.026+i*.006,0,.0305,.002,0,0,20)
+   hull.cyl(0x8d8d86,0,.08,0,.031,.045,0,0,20)
+   hull.cyl(0x2e4a2b,0,.18,0,.0032,.035)
+   hull.cyl(0x2e4a2b,.008,.205,0,.0032,.022,0,-.6)
+   accent.oval(orange,.016,.218,0,.005,.008,.005)
   }else if(name==='Cinder block'){
    for(const z of [-1,1])box(hull,0x9a9992,0,.02,z*.058,.281,.111,.029)
    for(const x of [-1,0,1])box(hull,0x878680,x*.125,.02,0,.028,.111,.121)
@@ -117,6 +167,38 @@ function model(name:string){
   for(const x of [-1,1])hull.cyl(dark,x*.09,.054,-.207,.014,.163)
   hull.cyl(grip,0,.128,-.207,.015,.202,0,phi)
   box(hull,grip,0,-.022,-.03,.04,.05,.145)
+ }else if(name==='Compound bow'){
+  // Machined riser held at the grip, parallel limbs, twin cams and a nocked broadhead.
+  const riser=0x34372f,limb=0x23251f
+  const bar=(b:Batch,c:number,[y0,z0]:number[],[y1,z1]:number[],w:number,d:number,x=0)=>
+   box(b,c,x,(y0+y1)/2,(z0+z1)/2,w,Math.hypot(y1-y0,z1-z0),d,Math.atan2(z1-z0,y1-y0))
+  handle(0x1c1d1a,riser)
+  const spine=[[-.34,.0],[-.24,-.04],[-.14,-.01],[.0,.0],[.08,-.035],[.2,-.055],[.34,.0]]
+  for(let i=1;i<spine.length;i++)if(i!==3)bar(hull,riser,spine[i-1],spine[i],.028,.034)
+  box(hull,riser,0,.02,-.006,.034,.03,.06)
+  for(const y of [-1,1]){
+   box(hull,riser,0,y*.345,.004,.04,.03,.05)
+   for(const x of [-1,1])bar(hull,limb,[y*.34,.0],[y*.405,.15],.009,.018,x*.012)
+   hull.cyl(0x8b8e88,0,y*.41,.155,.038,.012,0,phi,20)
+   hull.cyl(dark,0,y*.41,.155,.014,.026,0,phi,10)
+  }
+  box(hull,0xe7e1cf,0,0,.193,.003,.82,.003)
+  for(const x of [-1,1])bar(hull,0x6b6f66,[-.4,.14+.004*x],[.4,.17-.004*x],.002,.002)
+  hull.cyl(dark,.022,-.05,.06,.004,.16,phi)
+  box(hull,dark,0,.03,.193,.012,.01,.004)
+  box(hull,0x2f6f9a,-.02,.1,-.05,.008,.012,.07)
+  hull.cyl(dark,-.026,.1,-.09,.02,.006,phi,0,16)
+  for(let i=0;i<3;i++)accent.oval([0x9cff6a,0xffd35c,0xff6a5c][i],-.026,.108-i*.008,-.09,.0016,.0016,.001)
+  box(hull,metal,.004,.026,-.03,.004,.012,.004)
+  load.cyl(0x2b2d2a,0,.03,-.16,.004,.68,phi,0,8)
+  for(let i=0;i<3;i++){
+   const a=i*2.09
+   load.box(i?0xe7e1cf:0xe2572a,.007*Math.cos(a),.03+.007*Math.sin(a),.14,.0015,.012,.05,0,0,a)
+  }
+  load.cyl(0xe2572a,0,.03,.188,.0045,.012,phi,0,8)
+  load.box(metal,0,.03,-.515,.024,.002,.03)
+  load.box(metal,0,.03,-.515,.002,.024,.03)
+  load.cyl(metal,0,.03,-.535,.006,.012,phi,0,8)
  }else if(!form(name,hull,motion,load)){
   // The two salvage items retain their hand-authored painted casings.
   const bow=name==='Crossbow',nail=name==='Nail gun'
@@ -187,13 +269,42 @@ function model(name:string){
  models.set(name,obj)
  return obj.clone()
 }
+// A street ammo cache: a stencilled crate with two steel ammo cans on the lid.
+// Once emptied the cans are gone and the lid rests open until it restocks.
+export function ammoCache(full:boolean){
+ const b=new Coated(),drab=0x4c5534,batten=0x3a4128,can=0x56603b
+ box(b,drab,0,.17,0,.62,.32,.42)
+ for(const x of [-1,1])for(const z of [-1,1])box(b,batten,x*.29,.17,z*.19,.05,.34,.05)
+ for(const y of [.03,.31])for(const z of [-1,1])box(b,batten,0,y,z*.2,.6,.045,.03)
+ box(b,0xd0b247,0,.2,.212,.3,.05,.004)
+ box(b,0x1d1f17,0,.2,.214,.22,.012,.004)
+ for(const x of [-1,1])b.cyl(0x8b7a55,x*.315,.24,0,.012,.12,phi,0,8)
+ if(full){
+  box(b,batten,0,.345,0,.62,.03,.42)
+  for(const x of [-1,1]){
+   box(b,can,x*.155,.455,0,.15,.19,.3)
+   box(b,0x474f31,x*.155,.555,0,.155,.02,.305)
+   box(b,0x2b2f22,x*.155,.575,0,.02,.012,.14)
+   box(b,0xb9a65a,x*.155+.077,.47,0,.002,.03,.09)
+   box(b,0x6a6f63,x*.155,.53,.15,.06,.04,.012)
+  }
+ }else{
+  box(b,0x16170f,0,.33,0,.54,.012,.34)
+  box(b,batten,0,.48,-.33,.62,.03,.42,1.15)
+ }
+ const g=new T.Group(),mesh=b.mesh(armor)
+ mesh.castShadow=mesh.receiveShadow=false
+ g.add(mesh)
+ g.userData.footprint=[.62,.42]
+ return g
+}
 export function pickup(name:string){
  const group=new T.Group(),prop=model(name)
  // Rest the prop on its broad side. Keep the original mesh dimensions,
  // then center the footprint on the simulation point at local floor height.
- const kind=weapons[name].kind
+ const w=weapons[name],kind=w.kind
  if(kind==='melee'&&name!=='Chainsaw')prop.rotation.x=-phi
- else if(kind!=='throw'&&kind!=='blast'&&name!=='Crossbow')prop.rotation.z=phi
+ else if(!thrown(w)&&name!=='Crossbow')prop.rotation.z=phi
  const bounds=new T.Box3().setFromObject(prop,true)
  const center=bounds.getCenter(new T.Vector3())
  prop.position.set(-center.x,-bounds.min.y,-center.z)
@@ -219,6 +330,7 @@ export class Hands extends T.Group{
  private aim=0
  private swing=0
  private draw=0
+ private tube=0
  private flash=new T.Mesh(new T.IcosahedronGeometry(.035,0),new T.MeshBasicMaterial({color:0xffdc83,blending:T.AdditiveBlending,transparent:true,depthWrite:false}))
  private light=new T.PointLight(0xffbd73,0,1.1)
  private shells:T.Mesh[]=[]
@@ -238,8 +350,8 @@ export class Hands extends T.Group{
  }
  update(p:Player,dt:number,events:Sfx[]){
   const name=p.gear[p.slot].name,w=weapons[name]
-  const melee=w.kind==='melee'&&name!=='Chainsaw',throwing=['throw','blast'].includes(w.kind)
-  const short=name==='Pistol'||name==='Nail gun'
+  const melee=w.kind==='melee'&&name!=='Chainsaw',throwing=thrown(w)
+  const short=shorts.has(name)
   this.visible=!p.vehicle&&p.hp>0
   if(!this.visible)return
   const pose=loads.get(name)
@@ -275,7 +387,9 @@ export class Hands extends T.Group{
    this.last=p.yaw
   }
   const delta=Math.min(.06,dt)
-  this.phase+=Math.abs(p.speed)*delta*2.06
+  // In the air there is no stride: a jumper's speed is the wind's, not legs'.
+  const rig=p.rig?.phase,flying=rig==='freefall'||rig==='deploy'||rig==='canopy'
+  if(!flying)this.phase+=Math.abs(p.speed)*delta*2.06
   this.time+=delta
   const impulse=Math.min(1,delta*15)
   this.yawLag+=(T.MathUtils.clamp(this.last-p.yaw,-.05,.05)-this.yawLag)*impulse
@@ -294,29 +408,48 @@ export class Hands extends T.Group{
     const strength=(.77+hash(name)%51/100)*(w.kind==='spread'||w.kind==='scope'?1.56:name==='Chainsaw'?.18:.91)
     this.kick=strength
     this.lift=Math.min(1.7,this.lift+strength*.82)
-    if(['spread','shot','scope'].includes(w.kind)){
+    if(['spread','shot','scope'].includes(w.kind)||name==='Flare gun'){
      this.flash.visible=true
      this.flash.scale.set(1.24,.83,2.15)
      this.flash.rotation.z=this.phase+this.time*9
      this.light.intensity=.68
-     const shell=this.shells[this.index++%this.shells.length]
-     shell.visible=true
-     shell.userData.born=this.time
+     if(ejects.has(name)){
+      const shell=this.shells[this.index++%this.shells.length]
+      shell.visible=true
+      shell.userData.born=this.time
+     }
     }
    }
   }
   const a=this.aim,s=.5-.5*Math.cos(this.draw*Math.PI)
-  const walking=Math.min(1,Math.abs(p.speed)/5)*(1-a*.9)
-  const rx=walking*Math.sin(this.phase)*.017+Math.sin(this.time*1.3)*.002
-  const ry=walking*Math.cos(this.phase*2)*.011+Math.cos(this.time*1.9)*.003
+  const walking=flying?0:Math.min(1,Math.abs(p.speed)/5)*(1-a*.9)
+  let rx=walking*Math.sin(this.phase)*.017+Math.sin(this.time*1.3)*.002
+  let ry=walking*Math.cos(this.phase*2)*.011+Math.cos(this.time*1.9)*.003
+  if(rig==='canopy'){
+   // Hanging in the harness: a slow pendulum, leaning into the turns.
+   rx+=Math.sin(this.time*.9)*.006
+   ry+=Math.sin(this.time*.6)*.008+(p.rig!.bank??0)*.05
+  }else if(flying){
+   // Freefall: a light, quick buffet from the wind.
+   rx+=Math.sin(this.time*17)*.0025+Math.sin(this.time*29)*.0015
+   ry+=Math.cos(this.time*23)*.002
+  }
   const progress=w.reload?1-p.reload/w.reload:0
-  const reload=Math.sin(progress*Math.PI)
+  let reload=Math.sin(progress*Math.PI)
+  if(w.feed){
+   // Topping up a tube round by round holds the gun at the loading gate,
+   // with a small push for each round rather than a full dip.
+   this.tube+=((p.reload>0?.42:0)-this.tube)*Math.min(1,delta*9)
+   reload=this.tube+(p.reload>0?.12*reload:0)
+  }
+  // A bow only dips while an arrow is nocked; a full tilt sweeps the limbs across the view.
+  if(name==='Compound bow')reload*=.3
   const arc=1-this.swing
   const swipe=Math.sin(arc*Math.PI)**2
   const strike=Math.sin(Math.max(0,arc-.17)*Math.PI/.83)**2
-  const aimHeight=name==='Chainsaw'?.162:w.kind==='bolt'?.104:.081
-  const compact=name==='Pistol'
-  const extended=name==='Rifle'||name==='Shotgun'||name==='Scoped rifle'
+  const aimHeight=name==='Chainsaw'?.162:name==='Compound bow'?.072:w.kind==='bolt'?.104:.081
+  const compact=compacts.has(name)
+  const extended=longs.has(name)
   this.position.set(
    (melee?.24:throwing?.207:compact?.115:short?.147:extended?.158:.181)*(1-a)+rx+reload*.041-this.yawLag*.36-strike*(melee?.5:.14),
    (melee?-.181:throwing?-.155:compact?-.107:extended?-.136:-.117)*(1-a)-a*aimHeight+ry-.24*s-reload*.035+swipe*.14-this.kick*.004,
@@ -327,6 +460,14 @@ export class Hands extends T.Group{
    (melee?-.3:compact?.28:extended?.212:short?.26:.192)*(1-a)+this.yawLag*2-reload*.63+swipe*.47,
    (melee?-.34:throwing?-.1:compact?.065:extended?-.103:-.052)*(1-a)+rx*.86+reload*.67-.25*s+strike*1.2,'YXZ'
   )
+  if(name==='Compound bow'){
+   // Hold the riser out at arm's length, canted so both cams frame the view.
+   this.position.x-=.03*(1-a)
+   this.position.y-=.03*(1-a)
+   this.position.z-=.16+a*.08
+   this.rotation.y+=.2*(1-a)
+   this.rotation.z+=.2*(1-a)
+  }
   this.main.position.set(0,0,0)
   this.main.rotation.set(melee?.41:0,0,0)
   if(name==='Guitar'){
@@ -347,10 +488,12 @@ export class Hands extends T.Group{
     this.support.rotation.set(away*.22,0,0)
    }
    const load=this.held.getObjectByName('load')
-   if(load)load.position.y=-lower*.24
+   // A new arrow comes from the quiver; it is nocked once the draw is clear.
+   if(load&&name==='Compound bow')load.visible=progress<=0||progress>=1||lower<=0
+   else if(load)load.position.y=-lower*.24
   }
   const motion=this.held.getObjectByName('motion')
-  if(motion)motion.position.z=this.kick*(short?.026:.016)
+  if(motion)motion.position.z=hammers.has(name)?0:this.kick*(short?.026:.016)
   this.flash.position.set(0,.025,short?-.247:w.kind==='scope'?-.73:-.598)
   this.light.position.copy(this.flash.position)
   for(const shell of this.shells){

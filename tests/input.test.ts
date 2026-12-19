@@ -76,7 +76,8 @@ async function controls(t: TestContext) {
     press('aim')
     release(4)
   }
-  return { p, input, key, stick, cfg, wheel, tapAim, press, release, win, doc }
+  const world = elements['#world'] as EventTarget
+  return { p, input, key, stick, cfg, wheel, tapAim, press, release, win, doc, world }
 }
 
 test('explicit number bindings override quick slots and unbound digits still select gear', async (t) => {
@@ -228,4 +229,19 @@ test('rotation, blur and hiding the document cancel pending input before the nex
     assert.equal(c.aim, false)
     assert.equal(input.zoomStep, 0)
   }
+})
+
+test('a mouse press fires, but not the one a phone synthesizes after a tap', async (t) => {
+  const { input, p, world, win } = await controls(t)
+  const mouse = (type: string) => Object.assign(new Event(type), { button: 0 })
+  world.dispatchEvent(mouse('mousedown'))
+  assert.equal(input.command(p).fire, true)
+  win.dispatchEvent(mouse('mouseup'))
+  input.command(p)
+  // Safari follows a still tap with an unmarked compatibility mouse press.
+  win.dispatchEvent(new Event('touchstart'))
+  win.dispatchEvent(new Event('touchend'))
+  world.dispatchEvent(mouse('mousedown'))
+  assert.notEqual(input.command(p).fire, true)
+  assert.equal(input.touch, true, 'stays in touch mode')
 })

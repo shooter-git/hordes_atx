@@ -5,7 +5,7 @@ import { MeshBVH } from 'three-mesh-bvh'
 import { Hands, pickup } from '../src/gear'
 import { loads } from '../src/carry'
 import { shadowField } from '../src/contactShade'
-import { weapons, type Player } from '../src/sim'
+import { thrown, weapons, type Player } from '../src/sim'
 
 function select(hands: Hands, name: string) {
   const p = { id: 'p', gear: [{ name }], hp: 100, speed: 3.5, yaw: 0.2, reload: 0, slot: 0 } as Player
@@ -18,7 +18,7 @@ function select(hands: Hands, name: string) {
   return { body, gloves, p }
 }
 test('both sides of each carried model clear the posed gloves and stay within 2 mm', () => {
-  const names = Object.keys(weapons).filter((n) => ['throw', 'blast'].includes(weapons[n].kind))
+  const names = Object.keys(weapons).filter((n) => thrown(weapons[n]))
   assert.deepEqual([...loads.keys()].sort(), names.sort())
   const h = new Hands()
   let checks = 0
@@ -67,7 +67,7 @@ test('both sides of each carried model clear the posed gloves and stay within 2 
       assert.ok(object.matrix.equals(new T.Matrix4()))
     }
   }
-  assert.equal(checks, 6)
+  assert.equal(checks, 7)
 })
 test('soft contact belongs to the held copy and switching back restores the previous geometry', () => {
   const h = new Hands()

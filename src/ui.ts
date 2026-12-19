@@ -2,7 +2,9 @@ import type { CameraFocus } from './focus'
 import { svg, distress } from './symbols'
 import { $, cfg, persist, key, qualityNames, type Input } from './input'
 import { dist } from './city'
-import type { Player, Role, Simulation, Sfx, Pos } from './sim'
+import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting } from './sim'
+import config from './data/districts.json'
+import { outageHour } from './gridPower'
 import gear from './data/gear.json'
 import type { Point } from './world'
 import { Vector3, type Camera } from 'three'
@@ -56,10 +58,13 @@ export function home(role: Role, input: Input) {
   $('home').hidden = false
   $('overlay').hidden = $('hud').hidden = true
   const saved = hasSave()
+  const start = starts.find((a) => a.id === cfg.start) ?? starts[0]
   $('menu').innerHTML =
     (saved ? button('load', 'Continue', 'load', svg('arrows'), 'primary') : '') +
     button('play', 'New game', 'play', saved ? '' : svg('arrows'), saved ? '' : 'primary') +
     button('roles', 'Loadout', 'bag', '<small>' + role + '</small>' + svg('forward'), '') +
+    button('starts', 'Start', 'map', '<small>' + start.name + '</small>' + svg('forward'), '') +
+    button('outbreak', 'Outbreak', 'skull', '<small>' + (outbreaks[cfg.horde]?.name ?? '') + '</small>' + svg('forward'), '') +
     button('settings', 'Settings', 'settings', '', '') +
     button('controls', 'Controls', 'controls', '', '')
   $('hints').innerHTML = input.touch
@@ -122,6 +127,49 @@ export function roles(role: Role) {
     'Choose a starting role'
   )
 }
+// Each start trades the classic opening for one clear advantage.
+export function startPicker(current: string) {
+  panel(
+    'Start location',
+    starts
+      .map(
+        (a) =>
+          '<button data-start="' +
+          a.id +
+          '" class="row ' +
+          (a.id === current ? 'active' : '') +
+          '">' +
+          a.name +
+          '<small>' +
+          a.advantage +
+          '</small></button>'
+      )
+      .join('') + back,
+    'Where the run begins'
+  )
+}
+export function outbreakPicker(current: string) {
+  panel(
+    'Outbreak size',
+    Object.entries(outbreaks)
+      .map(
+        ([id, o]) =>
+          '<button data-horde="' +
+          id +
+          '" class="row ' +
+          (id === current ? 'active' : '') +
+          '">' +
+          o.name +
+          '<small>' +
+          o.note +
+          '</small></button>'
+      )
+      .join('') +
+      '<p>Applies to the next new game. Larger outbreaks fill every street and lobby, and each wave brings more. Infected out of sight wait where they stand until you come near.</p>' +
+      back,
+    'How many infected'
+  )
+}
 export function settings() {
   const labels = (arr: string[], i: number) =>
     arr.map((a, j) => '<option ' + (j === i ? 'selected' : '') + '>' + a + '</option>').join('')
@@ -148,7 +196,13 @@ export function settings() {
       '</select></label>' +
       '<p>Each duration is the real time for one game hour. Change it any time while paused.</p><button class="row" id="mute">Sound <small>' +
       (cfg.volume ? 'On' : 'Off') +
-      '</small></button><p>Map © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, City of Austin and USGS. <a target="_blank" rel="noopener" href="./credits.txt">Credits</a></p>' +
+      '</small></button>' +
+      '<label class="row">Effects volume<input type="range" id="sfx" min="0" max="1" step=".05" value="' +
+      cfg.sfx +
+      '"></label>' +
+      '<label class="row">Music volume<input type="range" id="music" min="0" max="1" step=".05" value="' +
+      cfg.music +
+      '"></label><p>Map © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, City of Austin and USGS. <a target="_blank" rel="noopener" href="./credits.txt">Credits</a></p>' +
       back
   )
   ;($('quality') as HTMLSelectElement).onchange = (e) => {
@@ -163,7 +217,7 @@ export function settings() {
     cfg.hour = hours[(e.target as HTMLSelectElement).selectedIndex]
     persist()
   }
-  for (const k of ['sensitivity', 'deadzone'] as const)
+  for (const k of ['sensitivity', 'deadzone', 'sfx', 'music'] as const)
     $(k).oninput = (e) => {
       cfg[k] = +(e.target as HTMLInputElement).value
       persist()
@@ -210,26 +264,54 @@ export function map(sim: Simulation, p: Player) {
       '"/><path stroke="#e4dcbd" stroke-width="6" stroke-dasharray="28 15" d="' +
       path(w.boundary ?? []) +
       'Z"/>'
-  const dot = (o: Pos, color: string, r: number) =>
-    '<circle cx="' + o.x + '" cy="' + o.z + '" r="' + r + '" fill="' + color + '"/>'
+  const dot = (o: Pos, color: string, r: number) => glyph(o.x, o.z, 'circle', color, r)
   const doors = new Map(sim.access.map((a) => [a.id, a.door]))
+  const sounding = new Set((s.lures ?? []).map((l) => l.id))
   const markers =
-    sim.access.map((a) => dot(a.door, '#ffce77', 13)).join('') +
+    sim.access.map((a) => dot(a.door, marks.entrance.color, 13)).join('') +
     s.vehicles
       .filter((a) => a.hp > 0)
-      .map((a) => dot(a, '#7dbada', 15))
+      .map((a) => dot(a, marks.vehicle.color, 15))
+      .join('') +
+    s.pickups
+      .filter((a) => a.name === ammoCrate)
+      .map((a) => glyph(a.x, a.z, marks.crate.shape, marks.crate.color, 19))
+      .join('') +
+    s.pickups
+      .filter((a) => kitNames.includes(a.name))
+      .map((a) => glyph(a.x, a.z, marks.kit.shape, marks.kit.color, 30))
+      .join('') +
+    sim.chargers
+      .map((a) => glyph(a.x, a.z, marks.pad.shape, a.grid && s.hours >= outageHour ? spent : marks.pad.color, 22))
+      .join('') +
+    (s.caches ?? []).map((a) => glyph(a.x, a.z, marks.cache.shape, a.ready <= s.hours ? marks.cache.color : spent, 24)).join('') +
+    // Fire stations and bell towers; a white ring while they sound.
+    sim.lureSites
+      .map((a) => {
+        const m = a.kind === 'alarm' ? marks.alarm : marks.bells
+        return glyph(a.at.x, a.at.z, m.shape, m.color, 26, '#fff3') + (sounding.has(a.id) ? glyph(a.at.x, a.at.z, 'ring', marks.sounding.color, 52) : '')
+      })
+      .join('') +
+    // A car whose alarm is sounding.
+    s.vehicles
+      .filter((a) => sounding.has('car:' + a.id))
+      .map((a) => glyph(a.x, a.z, 'ring', marks.sounding.color, 40))
       .join('') +
     s.zombies
       .filter((a) => a.hp > 0)
-      .map((a) => dot(doors.get(a.inside) ?? a, '#ff6340', 12))
+      .map((a) => dot(doors.get(a.inside) ?? a, marks.infected.color, 12))
       .join('') +
+    // Rare infected: a faint circle where each was last seen or heard,
+    // fading as the sighting ages. Faint enough that the infected show
+    // through.
+    sightings(s.sightings, s.tick) +
     s.sectors
       .map(
         (a, i) =>
           `<g class="zone" data-zone="${i}" transform="translate(${a.x} ${a.z - 143})"><circle r="105" fill="#0e191b" stroke="${a.clear ? '#8ddfbd' : '#ded9ca'}" stroke-width="12"/><text y="4" dominant-baseline="central" font-size="161" font-weight="700" stroke="none" text-anchor="middle" fill="${a.clear ? '#8ddfbd' : '#fff9e7'}">${i + 1}</text></g>`
       )
       .join('') +
-    (target ? dot(target, '#ffad5a', 66) : '') +
+    (target ? dot(target, marks.waypoint.color, 66) : '') +
     '<path transform="translate(' +
     p.x +
     ' ' +
@@ -261,7 +343,7 @@ export function map(sim: Simulation, p: Player) {
         )
         .join('') +
       '</div></div></div>' +
-      '<div class="legend"><span style="color:#ff6340">● Infected</span><span style="color:#ffce77">● Entrance</span><span style="color:#7dbada">● Vehicle</span> Select a destination</div>' +
+      legend() +
       back,
     s.remaining + ' remaining / ' + s.waves + ' waves pending',
     'map'
@@ -270,7 +352,7 @@ export function map(sim: Simulation, p: Player) {
   const list = document.querySelector<HTMLElement>('.atlas .list')!
   const rows = [...list.querySelectorAll('button')]
   let zoom = 1
-  let center = p.inside ? (doors.get(p.inside) ?? p) : p
+  let center: Pos = p.inside ? (doors.get(p.inside) ?? p) : p
   const show = () => {
     // Count visible row labels, including when text wraps on a phone.
     const area = list.getBoundingClientRect()
@@ -299,9 +381,12 @@ export function map(sim: Simulation, p: Player) {
       height = 4950 / zoom
     const x = Math.max(-2360, Math.min(1840 - width, center.x - width / 2))
     const z = Math.max(-1830, Math.min(3120 - height, center.z - height / 2))
+    // Keep the centre on the map, so dragging past an edge doesn't build
+    // up slack that must be dragged back first.
+    center = { x: x + width / 2, y: 0, z: z + height / 2 }
     atlas.setAttribute('viewBox', [x, z, width, height].join(' '))
-    $('mapNear').setAttribute('aria-disabled', String(zoom === 4))
-    $('mapFar').setAttribute('aria-disabled', String(zoom === 1))
+    $('mapNear').setAttribute('aria-disabled', String(zoom >= 3.999))
+    $('mapFar').setAttribute('aria-disabled', String(zoom <= 1.001))
   }
   $('mapNear').onclick = () => {
     zoom = Math.min(zoom * 2, 4)
@@ -312,6 +397,92 @@ export function map(sim: Simulation, p: Player) {
     scale()
   }
   scale()
+  // Drag to move around the map, pinch or wheel to zoom it. A press that
+  // doesn't move still sets a waypoint or picks a district.
+  const pointers = new Map<number, { x: number; y: number }>()
+  let drag: { id: number; x: number; y: number; from: Pos; moved: boolean } | undefined
+  let pinch: { d: number; zoom: number; at: DOMPoint } | undefined
+  let dragged = false
+  atlas.style.touchAction = 'none'
+  const onMap = (x: number, y: number) => new DOMPoint(x, y).matrixTransform(atlas.getScreenCTM()!.inverse())
+  // Zoom to z, keeping the map point `at` under the screen point (x, y).
+  const zoomTo = (z: number, at: DOMPoint, x: number, y: number) => {
+    zoom = Math.min(4, Math.max(1, z))
+    scale()
+    const now = onMap(x, y)
+    center = { x: center.x + at.x - now.x, y: 0, z: center.z + at.y - now.y }
+    scale()
+  }
+  const both = () => {
+    const [a, b] = [...pointers.values()]
+    return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+  }
+  const begin = (id: number, x: number, y: number) => (drag = { id, x, y, from: center, moved: false })
+  atlas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (pointers.size === 1) {
+      begin(e.pointerId, e.clientX, e.clientY)
+      dragged = false
+    } else if (pointers.size === 2) {
+      // A second finger turns the drag into a pinch.
+      const m = both()
+      pinch = { d: m.d, zoom, at: onMap(m.x, m.y) }
+      for (const id of pointers.keys()) atlas.setPointerCapture(id)
+      drag = undefined
+      dragged = true
+    }
+  })
+  atlas.addEventListener('pointermove', (e) => {
+    const p = pointers.get(e.pointerId)
+    if (!p) return
+    p.x = e.clientX
+    p.y = e.clientY
+    if (pinch && pointers.size >= 2) {
+      const m = both()
+      zoomTo(pinch.zoom * (m.d / pinch.d), pinch.at, m.x, m.y)
+      return
+    }
+    if (!drag || e.pointerId !== drag.id) return
+    const dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return
+    if (!drag.moved) {
+      drag.moved = true
+      atlas.setPointerCapture(e.pointerId)
+      atlas.classList.add('dragging')
+    }
+    // Map units per screen pixel: the view fits inside the box.
+    const box = atlas.getBoundingClientRect()
+    const unit = Math.max(4200 / zoom / box.width, 4950 / zoom / box.height)
+    center = { x: drag.from.x - dx * unit, y: 0, z: drag.from.z - dy * unit }
+    scale()
+  })
+  const release = (e: PointerEvent) => {
+    if (!pointers.delete(e.pointerId)) return
+    if (pinch) {
+      // One finger left from a pinch carries on as a drag.
+      if (pointers.size < 2) pinch = undefined
+      const [id, p] = [...pointers.entries()][0] ?? []
+      if (id !== undefined && p) begin(id, p.x, p.y)
+      return
+    }
+    if (!drag || e.pointerId !== drag.id) return
+    dragged = drag.moved
+    drag = undefined
+    atlas.classList.remove('dragging')
+  }
+  atlas.addEventListener('pointerup', release)
+  atlas.addEventListener('pointercancel', release)
+  atlas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault()
+      // Trackpad pinches arrive as wheel events with small, fine steps.
+      zoomTo(zoom * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), onMap(e.clientX, e.clientY), e.clientX, e.clientY)
+    },
+    { passive: false }
+  )
   rows.forEach((row, i) => {
     const g = atlas.querySelector<SVGGElement>('[data-zone="' + i + '"]')!
     const focus = () => {
@@ -325,14 +496,19 @@ export function map(sim: Simulation, p: Player) {
     row.onfocus = focus
     row.onpointerenter = focus
     g.onpointerenter = () => {
-      if (zoom === 1) focus()
+      if (zoom <= 1.001 && !drag && !pinch) focus()
     }
     g.onclick = (e) => {
       e.stopPropagation()
-      row.click()
+      if (dragged) dragged = false
+      else row.click()
     }
   })
   atlas.onclick = (e) => {
+    if (dragged) {
+      dragged = false
+      return
+    }
     const svg = e.currentTarget as SVGSVGElement
     const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse())
     setTarget(sim, { x: point.x, y: 0, z: point.y })
@@ -355,6 +531,151 @@ function html(id: string, t: string) {
     el.dataset.last = t
     el.innerHTML = t
   }
+}
+// What Fire is set to in the Grackle, and how much of it is left.
+const kitNames = Object.values(kitName)
+// Every mark the district map draws, by shape and colour, so none is told
+// apart by colour alone; aircraft are vehicles like any other. The legend
+// draws the same glyphs.
+type Shape = 'circle' | 'square' | 'diamond' | 'triangle' | 'ring' | 'arrow'
+const marks: Record<string, { label: string; shape: Shape; color: string }> = {
+  you: { label: 'You', shape: 'arrow', color: '#ffffff' },
+  infected: { label: 'Infected', shape: 'circle', color: '#ff6340' },
+  sighting: { label: 'Rare infected, last seen', shape: 'ring', color: '#ffb37a' },
+  entrance: { label: 'Entrance', shape: 'circle', color: '#ffce77' },
+  vehicle: { label: 'Vehicle', shape: 'circle', color: '#7dbada' },
+  crate: { label: 'Supply crate', shape: 'square', color: '#ffd34d' },
+  cache: { label: 'Ammo cache', shape: 'diamond', color: '#d9c25a' },
+  pad: { label: 'Charging pad', shape: 'ring', color: '#6fe39a' },
+  kit: { label: 'Upgrade kit', shape: 'triangle', color: '#ff8a3d' },
+  alarm: { label: 'Fire alarm', shape: 'square', color: '#ff3b3b' },
+  bells: { label: 'Church bells', shape: 'diamond', color: '#c9b2ff' },
+  sounding: { label: 'Sounding', shape: 'ring', color: '#ffffff' },
+  waypoint: { label: 'Waypoint', shape: 'circle', color: '#ffad5a' },
+}
+// Spent caches and pads without power turn grey.
+const spent = '#6d6a5c'
+function glyph(x: number, y: number, shape: Shape, color: string, r: number, outline = '') {
+  const stroke = outline ? ' stroke="' + outline + '" stroke-width="' + r * 0.3 + '"' : ''
+  switch (shape) {
+    case 'square':
+      return `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${color}"${stroke}/>`
+    case 'diamond':
+      return `<path d="M${x} ${y - r * 1.3}L${x + r * 1.3} ${y}L${x} ${y + r * 1.3}L${x - r * 1.3} ${y}Z" fill="${color}"${stroke}/>`
+    case 'triangle':
+      return `<path d="M${x} ${y - r * 1.2}L${x + r * 1.1} ${y + r * 0.8}L${x - r * 1.1} ${y + r * 0.8}Z" fill="${color}"${stroke}/>`
+    case 'ring':
+      return `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${color}" stroke-width="${r * 0.4}"/>`
+    case 'arrow':
+      return `<path d="M${x} ${y - r}L${x + r * 0.62} ${y + r * 0.55}L${x} ${y + r * 0.3}L${x - r * 0.62} ${y + r * 0.55}Z" fill="${color}" stroke="#121315" stroke-width="${r * 0.13}"/>`
+    default:
+      return `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"${stroke}/>`
+  }
+}
+// Rare infected: a faint circle where each was last seen or heard, fading
+// as the sighting ages. Labels of sightings close together stack below
+// one another rather than overprint.
+function sightings(all: Record<string, Sighting> | undefined, tick: number) {
+  const placed: { x: number; y: number }[] = []
+  return Object.values(all ?? {})
+    .sort((a, b) => a.z - b.z)
+    .map((g) => {
+      const fresh = Math.max(0.4, 1 - (tick - g.tick) / 60 / 600)
+      const name = g.kind[0].toUpperCase() + g.kind.slice(1)
+      let y = g.z + 110
+      while (placed.some((q) => Math.abs(q.x - g.x) < 260 && Math.abs(q.y - y) < 56)) y += 56
+      placed.push({ x: g.x, y })
+      const c = marks.sighting.color
+      return (
+        `<g class="sighting" opacity="${fresh.toFixed(2)}"><title>${name}: last seen or heard here</title>` +
+        `<circle cx="${g.x}" cy="${g.z}" r="60" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-opacity=".85" stroke-width="9" stroke-dasharray="18 12"/>` +
+        `<text x="${g.x}" y="${y}" font-size="52" font-weight="700" text-anchor="middle" fill="${c}" stroke="#0e191b" stroke-width="12" paint-order="stroke">${name}</text></g>`
+      )
+    })
+    .join('')
+}
+// A faint dashed circle, as drawn on the map.
+const sighted = () =>
+  `<span><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9" fill="${marks.sighting.color}" fill-opacity=".2" stroke="${marks.sighting.color}" stroke-opacity=".85" stroke-width="1.8" stroke-dasharray="3.4 2.2"/></svg>${marks.sighting.label}</span>`
+function legend() {
+  const item = (m: { label: string; shape: Shape; color: string }, outline = '') =>
+    '<span><svg viewBox="-12 -12 24 24" aria-hidden="true">' + glyph(0, 0, m.shape, m.color, m.shape === 'ring' ? 7 : 8, outline) + '</svg>' + m.label + '</span>'
+  return (
+    '<div class="legend">' +
+    item(marks.you) +
+    item(marks.infected) +
+    sighted() +
+    item(marks.entrance) +
+    item(marks.vehicle) +
+    item(marks.crate) +
+    item(marks.cache) +
+    item(marks.pad) +
+    item(marks.kit) +
+    item(marks.alarm, '#fff3') +
+    item(marks.bells, '#fff3') +
+    item(marks.sounding) +
+    item(marks.waypoint) +
+    '<span class="zones"><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9" fill="#0e191b" stroke="#ded9ca" stroke-width="2"/><text y="1" dominant-baseline="central" text-anchor="middle" font-size="11" font-weight="700" fill="#fff9e7">1</text></svg>District (green: clear)</span>' +
+    '<span class="muted">Grey: spent or no power</span>' +
+    '<span class="hint">Select a destination</span>' +
+    '</div>'
+  )
+}
+function armed(air: Airframe) {
+  const muted = (s: string) => '<span class="muted">' + s + '</span>'
+  switch (air.arm ?? 'gun') {
+    case 'thermite':
+      return muted('Thermite ') + '<strong>' + (air.rack ?? payload.rack) + '</strong> <b>/</b> ' + muted(String(payload.rack))
+    case 'flame':
+      return muted('Flame ') + '<strong>' + Math.ceil(air.fuel ?? 0) + '</strong> ' + muted('s')
+    case 'light':
+      return muted('Light ') + '<strong>' + (air.light ? 'on' : 'off') + '</strong>'
+    case 'siren':
+      return muted('Siren ') + '<strong>' + (air.siren ? 'on' : 'off') + '</strong>'
+    default:
+      return muted('M249 ') + (air.reload ? 'Reloading' : '<strong>' + air.ammo + '</strong> <b>/</b> ' + muted(String(air.reserve)))
+  }
+}
+// One mark for the M249, every frame: where its rounds will strike the street
+// or a building, along the airframe when stowed or wherever the mount has
+// slewed to under the gun sight. With nothing in reach, 400 m out.
+let sight: HTMLElement | undefined
+function pipper(sim: Simulation, p: Player, camera: Camera, zoomed: boolean) {
+  if (!sight) {
+    sight = document.createElement('span')
+    sight.className = 'pipper'
+    $('hud').appendChild(sight)
+  }
+  const ride = sim.state.vehicles.find((v) => v.id === p.vehicle)
+  let shown = false
+  if (ride?.air && !zoomed) {
+    const aim = gunAim(ride),
+      c = Math.cos(aim.pitch)
+    const dx = Math.sin(aim.yaw) * c,
+      dy = Math.sin(aim.pitch),
+      dz = -Math.cos(aim.yaw) * c
+    const below = (t: number) => aim.y + dy * t <= sim.support(aim.x + dx * t, aim.z + dz * t, aim.y + dy * t + 0.5).y
+    let reach = 400
+    for (let t = 2; t <= 400; t += 2)
+      if (below(t)) {
+        // Close in on the surface to a few centimetres.
+        let a = t - 2
+        reach = t
+        for (let i = 0; i < 6; i++) {
+          const m = (a + reach) / 2
+          if (below(m)) reach = m
+          else a = m
+        }
+        break
+      }
+    const v = new Vector3(aim.x + dx * reach, aim.y + dy * reach, aim.z + dz * reach).project(camera)
+    shown = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05
+    if (shown) {
+      sight.style.left = ((v.x + 1) * 50).toFixed(2) + '%'
+      sight.style.top = ((1 - v.y) * 50).toFixed(2) + '%'
+    }
+  }
+  sight.hidden = !shown
 }
 export function hud(
   sim: Simulation,
@@ -381,16 +702,26 @@ export function hud(
   }
   lens.hidden = !zoomed
   $('zoom-step').hidden = !focus.adjustable
-  $('bearing').hidden = $('heading').hidden = zoomed
+  const flying = s.vehicles.find((v) => v.id === p.vehicle)?.air
+  // On a phone in the air, the district box gives way to the aircraft panel;
+  // the map still names the district.
+  $('bearing').hidden = zoomed
+  $('heading').hidden = zoomed || (input.touch && !!flying)
   $('cross').hidden = !!p.vehicle || zoomed
-  $('markers').hidden = $('prompt').hidden = $('notice').hidden = zoomed
+  // The gun sight is a camera picture, not a scope: keep the notices.
+  $('markers').hidden = $('prompt').hidden = zoomed
+  $('notice').hidden = zoomed && focus.kind !== 'sight'
   if (input.touch) {
     const panel = $('touch')
-    const driving = !!p.vehicle
-    if (panel.dataset.driving !== String(driving)) {
-      panel.dataset.driving = String(driving)
-      panel.querySelector('.jump')!.textContent = driving ? 'Brake' : 'Jump'
-      panel.querySelector('.use')!.textContent = driving ? 'Exit' : 'Use'
+    const ride = s.vehicles.find((v) => v.id === p.vehicle)
+    const phase = p.rig?.phase
+    const jumping = phase === 'freefall' ? 'pull' : phase === 'deploy' || phase === 'canopy' ? 'flare' : ''
+    const driving = ride?.air ? 'flying' : jumping || String(!!p.vehicle)
+    if (panel.dataset.driving !== driving) {
+      panel.dataset.driving = driving
+      panel.querySelector('.jump')!.textContent = ride?.air ? 'Up' : ride ? 'Brake' : jumping === 'pull' ? 'Pull' : jumping === 'flare' ? 'Flare' : 'Jump'
+      panel.querySelector('.use')!.textContent = ride ? 'Exit' : 'Use'
+      panel.querySelector('.cycle')!.textContent = ride?.air ? 'Down' : 'Swap'
     }
     const button = panel.querySelector('.aim')
     if (button?.getAttribute('aria-pressed') !== String(p.aim))
@@ -398,6 +729,75 @@ export function hud(
   }
   if (events.some((e) => e.type === 'hit')) flash = 0.18
   if (events.some((e) => e.id === p.id && e.type === 'hurt')) damage = 0.83
+  if (events.some((e) => e.id === p.id && e.type === 'pickup' && e.name === ammoCrate)) {
+    info = 3.4
+    html(
+      'notice',
+      p.vehicle
+        ? 'Resupplied &nbsp; / &nbsp; +' + config.grackle.refill + ' rounds, fresh battery'
+        : 'Battery pack and belts &nbsp; / &nbsp; install them at the Grackle'
+    )
+  }
+  if (events.some((e) => e.id === p.id && e.type === 'pickup' && e.name === batteryPack)) {
+    info = 3
+    html('notice', 'Battery installed &nbsp; / &nbsp; +' + config.grackle.refill + ' rounds')
+  }
+  const fitted = events.find((e) => e.id === p.id && e.type === 'pickup' && e.name.startsWith('Fitted '))
+  if (fitted) {
+    info = 3
+    html('notice', fitted.name.slice(7) + ' fitted to the Grackle')
+  }
+  if (events.some((e) => e.id === p.id && e.type === 'pickup' && e.name === 'Repaired')) {
+    info = 3
+    html('notice', 'Grackle repaired')
+  }
+  // Work in progress beside the airframe, and charging on a pad.
+  const job = s.vehicles.find((v) => v.air?.mechanic === p.id)
+  if (job?.air) {
+    const need = job.hp > 0 ? service.repair : service.field
+    info = 0.3
+    html('notice', 'Repairing ' + Math.floor(((job.air.repair ?? 0) / need) * 100) + '% &nbsp; / &nbsp; stay beside the airframe')
+  } else if (p.carry === batteryPack && info <= 0) {
+    info = 0.3
+    html('notice', 'Carrying a battery pack')
+  }
+  const ride = s.vehicles.find((v) => v.id === p.vehicle)
+  if (ride?.air?.landed && info <= 0) {
+    const pad = sim.charger(ride)
+    if (pad && ride.air.battery < 1) {
+      info = 0.3
+      html('notice', 'Charging at ' + pad.name + ' &nbsp; / &nbsp; ' + Math.floor(ride.air.battery * 100) + '%')
+    }
+  }
+  // Calls and recovery from a charging pad.
+  const word = (name: string) => events.some((e) => e.type === 'pickup' && e.name === name)
+  if (word('Grackle called')) {
+    info = 4
+    html('notice', 'Grackle inbound &nbsp; / &nbsp; climbing over the skyline to this pad')
+  } else if (word('Grackle landed')) {
+    info = 4
+    html('notice', 'The Grackle has landed on the pad')
+  } else if (word('Recovery requested')) {
+    info = 4
+    html('notice', 'Recovery crew dispatched &nbsp; / &nbsp; a rebuilt Grackle reaches the Long Center pad in 30 min')
+  } else if (word('Grackle rebuilt')) {
+    info = 4
+    html('notice', 'Rebuilt Grackle waiting on the Long Center pad')
+  }
+  const herd = events.find((e) => e.type === 'pickup' && e.id === 'herd')
+  if (herd) {
+    const [from, to] = herd.name.slice(5).split(' > ')
+    info = 5
+    html('notice', 'A herd is moving from ' + from + ' toward ' + to)
+  }
+  if (events.some((e) => e.type === 'exit' && e.name === 'Parachute')) {
+    info = 4
+    html('notice', 'Ballistic parachute deployed')
+  }
+  if (flying && !flying.landed && flying.battery < 0.15 && info <= 0) {
+    info = 2.5
+    html('notice', flying.battery > 0 ? 'Battery low &nbsp; / &nbsp; land on a charging pad or find a supply drop' : 'Battery empty &nbsp; / &nbsp; auto-landing')
+  }
   if (events.some((e) => e.type === 'spawn')) {
     info = 3.4
     html('notice', 'Breach &nbsp; / &nbsp; ' + s.waves + ' waves left')
@@ -406,6 +806,30 @@ export function hud(
     info = 4
     html('notice', 'Clear every district. Hold for 24 hours.')
   }
+  // BASE: an altimeter and the next action, from exit to the packed rig.
+  const rig = p.rig
+  if (rig && !p.vehicle) {
+    const below = sim.support(p.x, p.z, p.y + 0.3).y,
+      agl = Math.max(0, p.y - below)
+    const keys = input.touch ? { pull: 'Pull', flare: 'hold Flare', steer: 'stick back brakes, sideways turns' } : { pull: 'Space', flare: 'hold Space', steer: 'S brakes, A and D turn' }
+    let line = ''
+    if (rig.phase === 'freefall') line = 'Freefall &nbsp; ' + Math.round(agl) + ' m &nbsp; / &nbsp; ' + keys.pull + ' to pull'
+    else if (rig.phase === 'deploy') line = 'Opening &nbsp; ' + Math.round(agl) + ' m'
+    else if (rig.phase === 'canopy')
+      line =
+        Math.round(agl) + ' m &nbsp; ' + rig.speed.toFixed(0) + ' m/s &nbsp; sink ' + Math.max(0, -p.vy).toFixed(1) +
+        ' &nbsp; / &nbsp; ' + (agl < 4 ? '<strong>Flare</strong> (' + keys.flare + ')' : keys.steer)
+    else if (rig.phase === 'spent' && rig.pack !== undefined)
+      line = 'Packing canopy ' + Math.floor((rig.pack / chute.repack) * 100) + '% &nbsp; / &nbsp; stand still'
+    if (line) {
+      info = 0.2
+      html('notice', line)
+    }
+  }
+  if (events.some((e) => e.id === p.id && e.type === 'pickup' && e.name === 'Canopy packed')) {
+    info = 3
+    html('notice', 'Canopy packed &nbsp; / &nbsp; ready to jump')
+  }
   life = p.hp
   damage = Math.max(0, damage - dt * 1.5)
   flash = Math.max(0, flash - dt)
@@ -413,6 +837,7 @@ export function hud(
   $('blood').style.opacity = String(Math.max(damage, (30 - p.hp) / 50))
   html('hit', flash > 0 ? svg('hit') : '')
   if (info <= 0) html('notice', '')
+  pipper(sim, p, camera, zoomed && focus.kind !== 'sight')
   if (now - last < 80) return
   last = now
   const here = p.inside ? (sim.access.find((a) => a.id === p.inside)?.door ?? p) : p
@@ -435,9 +860,24 @@ export function hud(
     `<span class="${count <= 30 ? 'critical' : ''}">${svg('health')}${count}</span><i style="--hp:${count}%"></i>`
   )
   const car = s.vehicles.find((v) => v.id === p.vehicle)
+  const air = car?.air
+  const altitude = air ? Math.max(0, car!.y - sim.support(car!.x, car!.z, car!.y + 0.3).y) : 0
   html(
     'ammo',
-    car
+    air
+      ? '<small>' +
+          car!.name +
+          ' · ' +
+          Math.ceil(car!.hp) +
+          '% · ' +
+          Math.abs(car!.speed * 2.237).toFixed() +
+          '&nbsp;mph · ' +
+          Math.round(altitude * 3.281) +
+          '&nbsp;ft · ' +
+          Math.ceil(air.battery * 100) +
+          '%&nbsp;battery</small>' +
+          armed(air)
+      : car
       ? '<small>' +
           car.name +
           ' · ' +
@@ -458,11 +898,16 @@ export function hud(
               item.reserve +
               '</span>')
   )
-  const text = sim.prompt(p.id)
+  // The Use key hint, and the touch Use button, appear only when pressing it
+  // would do something; a status line such as 'Grackle inbound' shows alone.
+  const text = sim.prompt(p.id),
+    usable = sim.actionable(p.id)
   html(
     'prompt',
-    text ? '<kbd>' + (input.touch ? 'Use' : input.pad ? 'X' : key('use')) + '</kbd> ' + text : ''
+    text ? (usable ? '<kbd>' + (input.touch ? 'Use' : input.pad ? 'X' : key('use')) + '</kbd> ' : '') + text : ''
   )
+  const use = $('touch').querySelector<HTMLElement>('.use')
+  if (use && use.hidden === usable) use.hidden = !usable
   let markers = ''
   const mark = (o: Pos, label: string, range: number, raise: number) => {
     if (dist(o, p) > range) return
@@ -484,7 +929,21 @@ export function hud(
     } else if (p.roof === a.id) mark({ x: a.roofX, y: a.roofY, z: a.roofZ }, '↓ Lobby', 100, 1.6)
     else if (!p.inside && !p.roof) mark(a.door, '↑ Entry', 45, 3.6)
   }
-  for (const a of s.pickups) if (p.inside === a.inside && !p.roof) mark(a, a.name, 14, 1.1)
+  // Pilots see the three nearest supply drops; walkers only a close one.
+  const drops = s.pickups
+    .filter((a) => a.name === ammoCrate && !p.inside)
+    .sort((a, b) => dist(a, p) - dist(b, p))
+    .slice(0, flying ? 3 : 1)
+  for (const a of drops) mark(a, '▼ Ammo ' + Math.round(Math.hypot(dist(a, p), a.y - p.y)) + ' m', flying ? 1500 : 60, 1.2)
+  // Powered charging pads within reach of the battery.
+  if (flying)
+    for (const c of sim.chargers.filter((c) => !c.grid || s.hours < outageHour).sort((a, b) => dist(a, p) - dist(b, p)).slice(0, 2))
+      mark(c, '⚡ ' + c.name + ' ' + Math.round(Math.hypot(dist(c, p), c.y - p.y)) + ' m', 3000, 2)
+  for (const a of s.pickups) if (a.name !== ammoCrate && p.inside === a.inside && !p.roof) mark(a, a.name, 14, 1.1)
+  // Caches are resupply points, so they are signposted from further away.
+  for (const a of s.caches ?? [])
+    if (p.inside === a.inside && !p.roof && !p.vehicle)
+      mark(a, a.ready <= s.hours ? 'Ammo' : 'Ammo · restocking', 60, 1)
   if (!p.vehicle && !p.inside && !p.roof)
     for (const v of s.vehicles) if (v.hp > 0) mark(v, v.name, 13, 2.3)
   if (target) {

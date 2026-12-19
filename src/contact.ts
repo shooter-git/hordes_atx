@@ -81,7 +81,7 @@ export class Contacts extends T.InstancedMesh {
     }
     const room = p.inside ? sim.access.find((r) => r.id === p.inside) : undefined
     if (room) {
-      for (const m of sim.state.zombies) {
+      for (const m of sim.active ?? sim.state.zombies) {
         if (m.inside !== room.id || n >= this.instanceMatrix.count) continue
         const floor = lobbyY(room, m.z),
           trough = lobbyY(room, m.z + 0.32),
@@ -95,7 +95,7 @@ export class Contacts extends T.InstancedMesh {
       }
     }
     if (!p.inside) {
-      for (const m of sim.state.zombies) {
+      for (const m of sim.active ?? sim.state.zombies) {
         if (m.inside || dist(m, p) > 75) continue
         add(
           m.x,
@@ -117,8 +117,11 @@ export class Contacts extends T.InstancedMesh {
         add(a.x, a.y, a.z, a.yaw, narrow ? 0.5 : heavy ? 2 : 1.65, narrow ? 1.35 : heavy ? 7 : 3.6)
       }
     }
-    for (const a of sim.state.pickups) {
-      const obj = props.get(a.id + a.name)
+    for (const a of [
+      ...sim.state.pickups.map((a) => a.id + a.name),
+      ...(sim.state.caches ?? []).map((a) => a.id + (a.ready <= sim.state.hours ? 'full' : 'empty')),
+    ]) {
+      const obj = props.get(a)
       if (!obj?.visible || n >= this.instanceMatrix.count) continue
       const [w, d] = obj.userData.footprint
       this.basis.makeRotationFromQuaternion(obj.quaternion)

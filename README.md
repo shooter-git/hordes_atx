@@ -31,13 +31,108 @@ Single-player · First-person survival · Free to play · No account required
 | Sprint | Shift | Press left stick | Push stick fully |
 | Jump / brake | Space | A | Jump / Brake |
 | Interact / ride / exit | E | X | Use / Exit |
-| Attack / aim | Left / right click | RT / LT | Fire / Aim |
+| Attack / aim | Left / right click | RT / LT | Fire (slide it to turn while firing) / Aim |
 | Reload | R | Y | Reload |
-| Switch gear | Wheel, Q or 1–9 | Bumpers | Swap |
+| Switch gear | Wheel, Q or 1–9 | Bumpers | Swap, or tap the weapon panel |
 | Change zoom | Wheel or + / − | D-pad up / down | Zoom |
 | Map / pause | M / Escape | View / Start | Map / Ⅱ |
 
-Remap keys under **Controls**. Adjust sensitivity, gamepad deadzone, sound and graphics in **Settings**. While driving, steer with the movement controls and push forward or back to accelerate or reverse.
+Remap keys under **Controls**. Adjust sensitivity, gamepad deadzone, effects and music volume, and graphics in **Settings**. While driving, steer with the movement controls and push forward or back to accelerate or reverse.
+
+### Start location and outbreak size
+
+Pick **Start** on the main menu to choose where the run begins. Each start trades the classic opening for one advantage:
+
+| Start | Advantage |
+| --- | --- |
+| Congress Avenue | The middle of downtown, a police cruiser at the curb and a rifle cache a block away |
+| Long Center | The Grackle aircraft and its M249, with supply crates on the lawn and the roof |
+| UT Tower | The observation deck, out of reach, with a scoped rifle and 48 extra rounds |
+| Fire Station 1 | A fire truck at Fifth and Trinity, plus a fire axe and Molotovs |
+| Dell Seton Medical Center | A field medic's kit: health returns three times faster |
+
+Pick **Outbreak** to set how many infected fill the city: **Heavy** (about 1,500, lightest on older phones), **Outbreak** (about 5,500, the default) or **Apocalypse** (about 8,200, best on recent phones and computers). Waves grow with it. Infected beyond your view range wait where they stand and cost nothing until you come near or noise reaches them, so the larger outbreaks stay playable on phones.
+
+### Grackle
+
+The Grackle is a single-seat electric multirotor, fictional but built to the size and performance of current production aircraft in its class. It waits on the upper lawn beside the Long Center, facing the skyline. It has a 102 km/h software limit, about 20 minutes per battery and a 1,500 ft ceiling. Release the sticks and it brakes into a hands-free hover. It can set down on any roof, and you can step out and walk that roof.
+
+Its M249 sits on a powered, stabilised mount under the nose. Let go of aim and it locks to the nose, so you aim by flying, as on a gun run. Hold aim and the gun follows your view instead: up to 100° either side of the nose, 15° up and 75° down, at 100° a second. The aircraft holds its heading while you hover and shoot, and turns only when you look past the gun's reach. Aiming also brings up the gun sight at 1.5×; zoom it to 3× or 6× as you would a scope. On touch, tap Aim to free the mount, swipe or slide Fire to aim it, and tap Aim again to lock it forward. The green ring on the HUD always shows where the gun points.
+
+| Action | Keyboard & mouse | Gamepad | Touch |
+| --- | --- | --- | --- |
+| Turn / look | Mouse | Right stick | Swipe, or slide a held Fire |
+| Fly forward, back, sideways | WASD | Left stick | Left stick |
+| Climb / descend | Space / Shift or Q | A / LB or press left stick | Up / Down |
+| Fire / change belt | Left click / R | RT / Y | Fire / Reload |
+| Aim the gun / zoom the sight | Right click or C / wheel | LT / D-pad | Aim, then slide Fire / Zoom |
+| Choose what Fire does | 1–5 or X | D-pad right | Tap the weapon panel |
+| Board / exit after landing | E | X | Use / Exit |
+| Bail out on the BASE rig (60 m and up) | E | X | Use |
+
+Supply crates sit on a flat roof in most districts and on the Long Center lawn and roof. Hover within about 3 m of one to load 600 rounds, swap in a charged battery and patch the airframe. Each crate restocks three game hours after you take it. The rotors are loud and draw the infected from about 75 m away. Fly low and they walk into the props.
+
+**Payloads.** Fire works whichever payload is selected; the HUD shows which and how much is left.
+
+1. **M249:** the gun, as above.
+2. **Thermite:** six AN-M14 thermite grenades ride a rack under the seat; each press drops one. Each grenade falls with the aircraft's own motion and burns for about 40 seconds at about 2,200 °C. It kills the infected standing in it, sets them alight and burns through vehicles. Keep clear of it on foot.
+3. **Flamethrower (upgrade):** a drone flamethrower of the kind utility crews use to burn debris off power lines. About 7.6 m of flame and about 100 seconds of fuel. It rides the gun mount, so it points where the gun does. It sets the infected and the ground alight.
+4. **Searchlight (upgrade):** a helicopter-class lamp slaved to the gun mount. Fire switches it on and off. It costs about 4% more battery while it burns.
+5. **Siren (upgrade):** comes in the same pod as the searchlight. Fire switches it on and off. It turns every infected within about 450 m toward the aircraft, waking those asleep.
+
+**Fitting the upgrades.** The flamethrower kit waits at the Seaholm substation, an Austin Energy site. The searchlight and siren pod waits at Austin Police headquarters on East Eighth Street. Both show on the map. Carry one to the Grackle and press Use to fit it: 20 seconds beside the airframe, and getting hurt pauses the work. If the Grackle is rebuilt after a wreck, its kits are lost and new ones wait at the same sites.
+
+**Restocking.** Every supply crate refills the thermite rack and the flamethrower's fuel along with the belts and battery. The searchlight and siren run off the battery.
+
+**How the horde behaves.**
+
+- **Bodies stay where they fall.** Calm infected within about 20 m go to a body and feed on it. While they feed they hear gunfire only half as far, and they notice you only half as far away. A big fight leaves a feeding ground that pulls more of them in. Fire and thermite burn bodies away.
+- **Fire spreads.** A burning infected sets alight the ones it brushes against, so fire runs through a packed street.
+- **Day and night.** The infected are a quarter faster and hear a quarter further after dark. They are slower and duller in the afternoon heat.
+- **Low roofs are not safe.** On a roof up to about 7 m high (two storeys), the crowd blocked at your wall climbs on itself. The heap rises a body at a time, and once it reaches the edge they come over one after another. Taller roofs stay out of reach.
+- **Nothing walks through things.** Tree trunks, lamp posts and sign poles are solid for the infected, for you on foot and for every vehicle. The infected step round them. Benches, bins, bike racks, bus stops and shelters stand in the way until broken. A car at speed smashes through them; a crawling car stops. Driving into a tree or post stops you dead and costs the vehicle.
+- **Heavies shove vehicles.** A Heavy held up by a vehicle in its way leans into it and shoves it aside, at a little under its walking pace, so a parked car is no wall against one.
+- **Migrations.** Each evening at about 19:30, part of the most crowded district sets off for the next one over, so a district you cleared can fill again. They can be seen moving on the map.
+
+**Rare infected.** A few of each roam the districts. Once you've seen one within about 150 m, or heard a Gorger roar, a Howler scream or a Brood birthing near its door, a faint circle marks where it was on the map, labelled with its kind. The circle sits a little off the true spot and fades as the sighting ages. It goes when that one dies.
+
+- **Gorger:** it eats the dead and grows with every body.
+  - Look: a hunched giant on gaunt arms that drag long claws along the street. A fused hump of flesh rises over its shoulders, crested with bone. Ribs break through its flanks and its gut is torn open. Its eyeless skull splits into two mandibles that splay open over rows of needle teeth. When it strikes, it rears up with its claws flung wide and brings them down.
+  - Size: from about 2 m tall to about 5 m, broadening as it grows.
+  - Grown: it is tougher and hits harder, but slows down. It shoves parked cars aside and swats an aircraft hovering within its reach. The street shakes as it walks.
+  - Weak spot: its body takes half again as much damage, and the top of its hump takes no extra.
+  - Counter: burn the bodies before it finds them. It forages bodies up to 80 m away unless you are close.
+- **Howler:** gaunt and quick. When it sees you it screams. Every infected within 300 m wakes and comes, while it stands screaming for a second and a half. Kill it first, from out of its sight if you can.
+- **Spire:** long-limbed, fast and fragile. It climbs a building wall straight up to you on the roof, at any height, and leaps gaps of up to 9 m between roofs. Neither tall roofs nor the Grackle on a rooftop are safe from it.
+- **Brood:** a swollen mound of fused flesh rooted at the back of a lobby, with one nest for every four districts.
+  - While you are within 150 m of its door it births a crawler every 20 seconds, with no more than ten alive at once. When you come near the door, its brood crawls out for you.
+  - It never moves. Its district never clears while it lives.
+  - Counter: it has 900 health and blasts do half again as much damage. Throw a pipe bomb through the door.
+- **Drowned:** waits under Lady Bird Lake, out of sight.
+  - When you swim or take a boat within 30 m, it surfaces and swims after you, faster than you can swim.
+  - It batters boats, and can tip a kayak and put you in the water with it. It drags at swimmers.
+  - It never leaves the water, and the lake counts toward no district.
+
+**Drawing the horde without firing.** Noise brings the infected, and three real sources make plenty:
+
+- **Fire alarms:** Austin Fire Station 1 (East Fifth) and Station 2 (West Martin Luther King Jr. Boulevard) have alarm pull stations outside. A pull rings the station's bell for 90 seconds with strobes flashing. It draws the crowd within about 220 m, and the station can sound again 20 minutes later.
+- **Church bells:** ring the bells of St. Mary Cathedral or St. David's Episcopal Church from beside the church. A peal carries about 500 m for a minute, and the bells can ring again after half an hour.
+- **Car alarms:** a parked sedan or pickup goes off the first time it's struck: shoot it, ram it, or hit it with anything thrown from a roof. It sounds for 45 seconds, flashes its hazard lights and draws the crowd within about 120 m.
+
+All of them wake sleeping infected within earshot, and all show on the map: fire stations in red, bell towers in violet.
+
+**Getting the Grackle back.** Stand on any charging pad and press Use to call it. It climbs above the tallest roof, flies itself over at 22 m/s and lands on the pad, if its battery covers the trip. If it was shot down, its ballistic parachute lowers it to the surface below. Field-repair it where it lies (40 s of work), or send a recovery crew from any pad, and a rebuilt Grackle waits on the Long Center pad 30 game minutes later.
+
+### BASE jumping
+
+Every survivor carries a BASE rig. Walk to any roof edge at least 12 m above what lies below, face out and press Use to jump. The physics follow a 270 sq ft seven-cell BASE canopy; see [docs/base-jumping.md](docs/base-jumping.md).
+
+1. **Freefall:** you reach 19 m/s after 2 s and 54 m/s at terminal velocity. Press Jump (Space) to pull. A higher roof gives a longer delay and a longer glide.
+2. **Opening:** the canopy flies about 2 s after the pull and 30–60 m lower. About one opening in twenty comes in off heading.
+3. **Canopy flight:** full flight is 10 m/s forward and 4.5 m/s sink, a glide of about 2.2. Hold back to brake both toggles: half brakes are 7 m/s and 2.8 m/s sink. Push sideways to pull one toggle: the canopy banks about 30°, turns at about 33° a second and sinks faster.
+4. **Flare:** hold Jump at about 3 m. Sink drops briefly toward zero and you land softly. Flare too early and the wing stalls; skip the flare and the landing hurts.
+5. **Steering and shooting:** you look, aim and shoot freely while the canopy holds its own course. Glide onto any lower roof, then walk it.
+6. **Afterwards:** pack the canopy where you stand (Use, then 45 s standing still), or take a supply crate, which carries a fresh rig.
 
 ## Play on your phone
 

@@ -19,7 +19,7 @@ export function homeScreen() {
   let installed = false,
     prepared = false,
     saving = false
-  $('version').textContent = 'v' + version
+  $('version').textContent = 'v' + (import.meta.env.VITE_BUILD ?? version)
 
   // Ordinary play streams outlying districts on demand. Only download the
   // complete area after installation and after the initial scene is ready.

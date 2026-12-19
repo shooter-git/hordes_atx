@@ -10,22 +10,37 @@ import {ActorLight,packNormal} from './actorLight'
 import {shoulderRoom,yieldShoulder} from './shoulderRoom'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {Batch,random,hash} from './mesh'
-import {lobbyY,type Access,type Zombie,type Simulation,type Player,type Pos} from './sim'
+import {broodModel,breathe} from './brood'
+import {GorgerBody,gorgerReady,loadGorger} from './gorger'
+import {build,lobbyY,type Access,type Zombie,type Simulation,type Player,type Pos} from './sim'
 import {clamp} from './city'
 
-const shirts=[0x85544a,0x365454,0xaa966e,0x46505c,0x87433e,0x677451,0x474452,0x89745e,0x37516a,0xbab6a1,0x657c79,0x876137]
-const skin=[0x978775,0xb1a28d,0x8f796b,0x6b574d,0x9c977d,0x786958,0x968171,0x766252,0x978c78,0x9f8a6b,0x968374,0x786451]
+// Twelve rigged bodies. Looks 12-23 reuse body look%12 in the clothes of
+// the people caught in the outbreak: hospital patient, paramedic, police
+// officer, construction crew, UT student, office worker, line cook, jogger,
+// firefighter, nurse, musician and National Guard, with pallid skin and gore.
+const shirts=[0x85544a,0x365454,0xaa966e,0x46505c,0x87433e,0x677451,0x474452,0x89745e,0x37516a,0xbab6a1,0x657c79,0x876137,
+ 0x8fa7b5,0x1f2a3a,0x1b2433,0xd9651e,0xbf5700,0x2e3034,0xd8d4c6,0xb5d82c,0x9c8456,0x2f7f86,0x4b6a8f,0x7a7458]
+const skin=[0x978775,0xb1a28d,0x8f796b,0x6b574d,0x9c977d,0x786958,0x968171,0x766252,0x978c78,0x9f8a6b,0x968374,0x786451,
+ 0x8d8a7c,0x7d7a68,0x6f6052,0x8a7d68,0x9a917a,0x8c8676,0x7a6a5a,0x88806a,0x6d5e50,0x958b78,0x847462,0x6b5e4f]
 const trousersColors=[0x303d46,0x453c2f,0x333739,0x575748]
-const hairColors=[0x34271f,0x211e1b,0x573e33,0x4f4536,0x30231f,0x433e39,0x433125,0x64563f,0x241e1b,0x332922,0x625144,0x51463d]
+const lookPants=[...Array.from({length:12},(_,i)=>trousersColors[i%4]),
+ 0x8fa7b5,0x222b38,0x1a2130,0x34445a,0x8c7a5a,0x2a2c30,0x2c2c2c,0x18191b,0x8f7a50,0x2c757b,0x252f40,0x726c52]
+const hairColors=[0x34271f,0x211e1b,0x573e33,0x4f4536,0x30231f,0x433e39,0x433125,0x64563f,0x241e1b,0x332922,0x625144,0x51463d,
+ 0x2f2620,0x1d1a17,0x221d19,0x4a3a2c,0x5a4030,0x3a2e26,0x1c1916,0x6a5238,0x2a221c,0x3c2c22,0x5c4a36,0x2a2420]
+// Blood and grime on the outbreak looks, as a share of soaked surface.
+const gore=[...Array(12).fill(0),.5,.42,.36,.3,.38,.33,.46,.28,.4,.44,.35,.3]
+export const looks=shirts.length
 const colors=(list:number[])=>list.map(hex=>new T.Color(hex))
-const textiles={skin:colors(skin),hair:colors(hairColors),pants:colors(trousersColors)}
+const textiles={skin:colors(skin),hair:colors(hairColors),pants:colors(lookPants)}
 const stride=Math.PI*2
 let atlas:T.DataTexture|undefined
 const Vec=T.Vector3
-function body(type:number,material:T.MeshLambertMaterial,low=false){
+function body(look:number,material:T.MeshLambertMaterial,low=false){
  const m=new Batch(),bones:T.Bone[]=[],weights:number[]=[],indices:number[]=[]
- const shirt=shirts[type%shirts.length],flesh=skin[type],pants=trousersColors[type%4]
- const hair=hairColors[type]
+ const type=look%12
+ const shirt=shirts[look],flesh=skin[look],pants=lookPants[look]
+ const hair=hairColors[look]
  function joint(parent:number,x:number,y:number,z:number){
   const bone=new T.Bone()
   if(parent>=0)bones[parent].add(bone)
@@ -87,6 +102,7 @@ function body(type:number,material:T.MeshLambertMaterial,low=false){
    weights[i*4]=1-t
    weights[i*4+1]=t
  }
+ if(!low&&gore[look])bloody(m,indices,look)
  const region=low?crowdShape(m,indices,weights):undefined
  const geo=m.geo()
  if(region)geo.setAttribute('region',region)
@@ -98,6 +114,21 @@ function body(type:number,material:T.MeshLambertMaterial,low=false){
  model.add(bones[0]);model.bind(new T.Skeleton(bones))
  model.frustumCulled=false;model.castShadow=model.receiveShadow=true
  return model
+}
+// Soak irregular patches of the torso, arms, hands and face in dried blood,
+// heaviest down the front, and dull the rest with grime.
+function bloody(m:Batch,indices:number[],look:number){
+ const share=gore[look],seed=look*7.31
+ const blood=new T.Color(0x3d0805),grime=new T.Color(0x2b2720),c=new T.Color()
+ for(let i=0;i<m.pos.length/3;i++){
+  const x=m.pos[3*i],y=m.pos[3*i+1],z=m.pos[3*i+2],joint=indices[4*i]
+  const n=Math.sin(x*21+seed)*Math.sin(y*15-seed*.7)*Math.sin(z*27+seed*1.3)+.45*Math.sin(x*57+y*43+z*51+seed*2.1)
+  // Front of the chest and chin take most of it; legs only spatter.
+  const front=z<0?.22:0,reach=joint===1||joint===2?1:joint===3||joint===4||joint===7||joint===8?.8:.45
+  const soak=T.MathUtils.smoothstep(n+front*reach,.62-share,.9-share)*reach
+  c.setRGB(m.rgb[3*i],m.rgb[3*i+1],m.rgb[3*i+2]).lerp(grime,.12).lerp(blood,soak*.85)
+  m.rgb[3*i]=c.r;m.rgb[3*i+1]=c.g;m.rgb[3*i+2]=c.b
+ }
 }
 // A grounded stride is linear during the planted part. The other shoe swings
 // forward with a toe lift. A two-link solve then chooses the knee bend that
@@ -420,7 +451,7 @@ export class Horde extends T.Group{
  private material=new T.MeshLambertMaterial({vertexColors:true})
  private teammate=new T.MeshLambertMaterial({vertexColors:true,color:0x91fff6})
  private far=farBatch(this.illumination)
- private clocks=new Map<string,{x:number,z:number,t:number,breath:number,pace:number,left:number,right:number,motion?:Movement}>()
+ private clocks=new Map<string,{x:number,z:number,t:number,breath:number,pace:number,left:number,right:number,motion?:Movement,lx?:number,lz?:number,level?:number}>()
  private world?: Simulation
  private fallen=new Map<string,Collapse>()
  private obj=new T.Object3D()
@@ -435,9 +466,62 @@ export class Horde extends T.Group{
   this.teammate.defines={TEAMMATE:1}
   this.illumination.apply(this.teammate)
   this.add(this.far.mesh)
+  // Fetch the Gorger's model in the background, ready before one is met.
+  void loadGorger()
+ }
+ /** Build one look's close-up skin ahead of need. False once every look exists. */
+ warm(){
+  const look=this.near.findIndex(pool=>!pool.length)
+  if(look<0)return false
+  const m=body(look,this.material)
+  m.visible=false
+  this.near[look].push(m);this.add(m)
+  return this.near.some(pool=>!pool.length)
  }
  light(night:number,lamps:T.Texture|null){
   this.illumination.set(night,lamps)
+ }
+ private gorgers=new Map<string,GorgerBody>()
+ private gorge(list:Zombie[],dt:number,paving?:Paving){
+  if(!gorgerReady()){if(list.length)loadGorger();return}
+  const seen=new Set<string>()
+  for(const z of list){
+   seen.add(z.id)
+   let g=this.gorgers.get(z.id)
+   if(!g){
+    g=new GorgerBody()
+    this.add(g.object)
+    this.gorgers.set(z.id,g)
+   }
+   // build() gives its size: 1.25 when it has eaten nothing, about 2 m
+   // tall. Its own frame is already broad, so it widens half as fast as
+   // its hull.
+   const {scale,width}=build(z)
+   const size=scale*1.64/g.height,broad=Math.sqrt(width)
+   const street=paving&&!z.inside&&!z.roof&&z.y>=0
+   g.object.position.set(z.x,street?paving.height(z.x,z.z,z.y):z.y,z.z)
+   g.object.rotation.y=-z.yaw
+   g.object.scale.set(size*broad,size,size*broad)
+   g.update({speed:z.hp>0?Math.abs(z.speed):0,swing:z.hp>0&&z.attack>0?1-z.attack/1.26:0,eating:z.hp>0&&!!z.meal&&z.speed<.2,dead:z.hp<=0},size,dt)
+  }
+  for(const [id,g] of this.gorgers)if(!seen.has(id)){this.remove(g.object);g.dispose();this.gorgers.delete(id)}
+ }
+ private broods=new Map<string,T.Group>()
+ private nest(list:Zombie[]){
+  const seen=new Set<string>(),t=performance.now()/1000
+  for(const z of list){
+   seen.add(z.id)
+   let o=this.broods.get(z.id)
+   if(!o){o=broodModel();this.broods.set(z.id,o);this.add(o)}
+   o.position.set(z.x,z.y,z.z)
+   o.rotation.y=-z.yaw
+   // Dead, it sags into the floor over three seconds.
+   o.visible=z.hp>0||z.dead<3
+   if(z.hp<=0)o.scale.setScalar(Math.max(.05,1-z.dead/3))
+   // A birth comes every twenty seconds; heave for the first of them.
+   breathe(o,t,z.birth!==undefined&&z.birth>18.8?1:0)
+  }
+  for(const [id,o] of this.broods)if(!seen.has(id)){this.remove(o);this.broods.delete(id)}
  }
  update(sim:Simulation,p:Player,quality:number,dt:number,view?:T.Frustum,magnification=1,paving?:Paving){
   if(this.world!==sim){this.clocks.clear();this.fallen.clear();this.world=sim}
@@ -447,7 +531,13 @@ export class Horde extends T.Group{
   const taken=new Uint16Array(shirts.length)
   const room=p.inside?sim.access.find(a=>a.id===p.inside):undefined
   const limit=[180,300,490,780][quality]
-  const entities:(Zombie|Player)[]=sim.state.zombies.filter(a=>a.inside===p.inside&&poses(a,p)<limit**2)
+  // Only bodies awake in the simulation can be within the crowd range.
+  const near=(sim.active??sim.state.zombies).filter(a=>a.inside===p.inside&&poses(a,p)<limit**2)
+  // A Brood is a mound of flesh and a Gorger a body of its own: each drawn
+  // apart from the crowd.
+  this.nest(near.filter(a=>a.kind==='brood'))
+  this.gorge(near.filter(a=>a.kind==='gorger'),dt,paving)
+  const entities:(Zombie|Player)[]=near.filter(a=>a.kind!=='brood'&&a.kind!=='gorger')
   for(const other of Object.values(sim.state.players))if(other.id!==p.id&&other.inside===p.inside)entities.push(other)
   const corpses=new Set<string>()
   // During zoom, spend the existing skin budget on actors enlarged on
@@ -469,11 +559,18 @@ export class Horde extends T.Group{
   for(let rank=0;rank<entities.length;rank++){
    const a=entities[rank]
    const z='kind' in a?a:null
-   const crawl=z?.kind==='crawler',rush=z?.kind==='runner',scale=z?.kind==='heavy'?1.27:rush?.95:1
+   const crawl=z?.kind==='crawler',rush=z?.kind==='runner'||z?.kind==='spire'||z?.kind==='howler'
+   const form=z?build(z):{scale:1,width:1},scale=form.scale
    // The scene has raised pavement over the simulation terrain. Project
    // only outdoor actors at street level, never a roof or a lobby.
    const street=paving&&!a.inside&&!a.roof&&a.y>=0?paving:undefined
-   const level=street?.height(a.x,a.z,a.y)??a.y
+   // The pavement lookup is the costliest part of a crowd frame. A body moves
+   // a few centimetres per frame, so keep its kerb height until it has gone
+   // a third of a metre (more further out), where the change is invisible.
+   const was=this.clocks.get(a.id)
+   const settle=poses(a,p)<60*60?.35:1.5
+   const level=!street?a.y:was?.level!==undefined&&Math.abs(a.x-was.lx!)<settle&&Math.abs(a.z-was.lz!)<settle&&Math.abs(a.y-was.level)<.6?was.level:street.height(a.x,a.z,a.y)
+   const kerb=was?.level===level?{lx:was.lx,lz:was.lz,level}:{lx:a.x,lz:a.z,level}
    const identity=hash(a.id),variant=identity%shirts.length
    const cycle=variant%3
    const prior=this.clocks.get(a.id),speed=Math.abs(a.speed)
@@ -484,7 +581,7 @@ export class Horde extends T.Group{
    const breath=(prior?.breath??z?.phase??0)+dt*2.35
    const paceWeight=prior?T.MathUtils.damp(prior.pace,speed,18,dt):speed
    const motion=rank>=nearCount?crowdSample(t,breath,paceWeight,cycle,rush,crawl,z?.dead??0,z?.attack??0,z?.climb??0,dt,prior?.motion):undefined
-   const clock={x:a.x,z:a.z,t,breath,pace:paceWeight,left:0,right:0,motion}
+   const clock={x:a.x,z:a.z,t,breath,pace:paceWeight,left:0,right:0,motion,...(street?kerb:{})}
    this.clocks.set(a.id,clock)
    if(rank<nearCount){
     const pool=this.near[variant],index=taken[variant]++
@@ -494,7 +591,7 @@ export class Horde extends T.Group{
      pool.push(m);this.add(m)
     }
     m.material=z?this.material:this.teammate
-    orient(m,a,crawl?room:undefined);m.scale.setScalar(scale);m.visible=true
+    orient(m,a,crawl?room:undefined);m.scale.set(scale*form.width,scale,scale*form.width);m.visible=true
     if(street)m.position.y=level
     const feet=[0,1].map(j=>{
      const f=strideFoot(t,j,rush,cycle,clamp(paceWeight*1.41,0))
@@ -572,7 +669,7 @@ export class Horde extends T.Group{
     if(view&&!z?.dead)m.visible=view.intersectsSphere(this.bounds.set(m.position,3.2*scale))
    }else if(motion&&mesh.count<2048){
     const o=this.obj
-    orient(o,a,crawl||z?.dead?room:undefined);o.scale.setScalar(scale)
+    orient(o,a,crawl||z?.dead?room:undefined);o.scale.set(scale*form.width,scale,scale*form.width)
     if(street)o.position.y=level
     o.updateMatrix()
     if(view&&!view.intersectsSphere(this.bounds.copy(this.far.envelope).applyMatrix4(o.matrix)))continue
@@ -599,3 +696,6 @@ export class Horde extends T.Group{
  }
 }
 
+// A Gorger's distended gut: a pale, veined swelling on the torso that grows
+// with every body it eats. Pooled skins pass between bodies, so it is shown
+// or hidden each frame.

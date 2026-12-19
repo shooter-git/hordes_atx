@@ -12,6 +12,8 @@ import type { Batch, V } from './mesh'
 import type { Point, World } from './world'
 
 export type Fixture = { kind: 'bench' | 'bin' | 'lamp' | 'rack' | 'stop' | 'shelter'; row: number[] }
+// Stable key shared by the street batches and the simulation's damage record.
+export const fixtureId = ({ kind, row }: Fixture) => `${kind}@${row[0].toFixed(2)},${row[1].toFixed(2)}`
 
 // Keep the static fixtures in the same streaming cells and daytime/night
 // batches as the mapped streets. Ground each support separately on slopes.

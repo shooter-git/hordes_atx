@@ -1,6 +1,7 @@
 import { roadGlass } from './vehicleGlass'
 import * as T from 'three'
 import { Batch, lit, type V } from './mesh'
+import { cockpitFrame, grackleModel, pilotEye } from './grackle'
 
 const black = 0x17191b, rubber = 0x282825, silver = 0xb8bdbc, gunmetal = 0x41484e
 const ivory = 0xe8e2d3, yellow = 0xedb332, red = 0xad231b, glass = 0x23393f
@@ -503,12 +504,147 @@ function pontoon(g:Batch,l:Batch){
   for(let i=0;i<7;i++)g.box(0x725b43,-.894+.298*i,.619,-.005,.016,.005,5.134)
 }
 
+// Thin tinted glazing for the driver's own cabin. The street stays readable
+// through it while the panes still mark where the body closes around the eye.
+const pane=new T.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.2,roughness:.06,metalness:.45,side:T.DoubleSide,depthWrite:false})
+const trim=0x45484c,liner=0xb9b4a8,carpet=0x2c2d2e,seat=0x404349,screen=0xc4dade,tint=0x4f6e76
+
+// Camera-space cabin around the eye at the origin, facing -z. Each side
+// strip runs from the belt line to the roof; a segment is either a glass
+// pane or a pillar, given by its z at the belt and at the glass head.
+type Cab={w:number,top:number,belt:number,roof:number,head:number,floor:number,front:number,brow:number,
+  sides:[number,number,number,number,boolean][],rear:number,rearTop:number,inset:number,
+  paint:number,hood?:number,deck?:'trunk'|'bed',bench?:boolean,rows?:number,cage?:boolean,ledge?:boolean}
+const cabs:Record<string,Cab>={}
+const car=(paint:number,more:Partial<Cab>={}):Cab=>({w:.873,top:.704,belt:-.36,roof:.5,head:.5,floor:-1.1,front:-1.04,brow:-.6,
+  sides:[[-1,-.56,.02,.02,true],[.02,.02,.15,.15,false],[.15,.15,.98,.8,true],[.98,.8,1.5,.9,false]],
+  rear:1.5,rearTop:.9,inset:0,paint,hood:-2.15,deck:'trunk',bench:true,ledge:true,...more})
+cabs['Sedan']=car(0x476a73)
+cabs['Police cruiser']=car(0x303842,{cage:true})
+cabs['Pickup']=car(0xb65730,{sides:[[-1,-.56,.38,.38,true],[.38,.38,.52,.52,false]],rear:.52,rearTop:.52,inset:.2,hood:-2.75,deck:'bed',bench:false})
+// Bus and fire truck windows repeat the exterior's 1.237 m bays from the
+// driver's seat just behind the windshield.
+const bays=(count:number,end:number):Cab['sides']=>{
+  const out:Cab['sides']=[]
+  let z=-1
+  for(let i=0;i<count;i++){
+    const c=-.32+1.237*i,a=c-.54,b=c+.54
+    if(a>z)out.push([z,z,a,a,false])
+    out.push([Math.max(a,z),Math.max(a,z),b,b,true])
+    z=b
+  }
+  out.push([z,z,end,end,false])
+  return out
+}
+cabs['City bus']={w:1.2,top:1.18,belt:-.57,roof:.78,head:.57,floor:-1.4,front:-1.02,brow:-.98,sides:bays(9,10.45),
+  rear:10.45,rearTop:10.45,inset:.25,paint:0xe1dcca,rows:11}
+cabs['Fire truck']={w:1.2,top:1.18,belt:-.56,roof:.84,head:.58,floor:-1.3,front:-1.02,brow:-.98,sides:bays(2,1.6),
+  rear:1.6,rearTop:1.6,inset:.3,paint:red,hood:-1.12,bench:true}
+// Driver's seat ahead of the vehicle centre and eye height above its ground.
+export const seats:Record<string,[forward:number,eye:number]>={'City bus':[4.72,2.3],'Fire truck':[3.43,2.1],'Grackle':pilotEye}
+
+function cabin(g:Batch,gl:Batch,c:Cab){
+  const {w,top,belt,roof,head,floor,front,brow}=c
+  // A point on the tapered side wall at height y, given its belt and head z.
+  const at=(s:number,y:number,zb:number,zt:number):V=>{
+    const f=(y-belt)/(roof-belt)
+    return [s*(w+(top-w)*f),y,zb+(zt-zb)*Math.min(1,(y-belt)/(head-belt))]
+  }
+  for(const s of [-1,1]){
+    for(const [b0,t0,b1,t1,clear] of c.sides){
+      const lo0=at(s,belt,b0,t0),lo1=at(s,belt,b1,t1),hi0=at(s,head,b0,t0),hi1=at(s,head,b1,t1)
+      if(clear)gl.quad(lo0,lo1,hi1,hi0,tint)
+      else g.quad(lo0,lo1,hi1,hi0,trim)
+      if(head<roof)g.quad(hi0,hi1,at(s,roof,t1,t1),at(s,roof,t0,t0),trim)
+    }
+    // Door card, sill ledge, armrest and pull handle below the glass.
+    g.quad([s*w,floor,front],[s*w,floor,c.rear],[s*w,belt,c.rear],[s*w,belt,front],trim)
+    g.quad([s*w,belt,front],[s*w,belt,c.rear],[s*(w-.07),belt-.02,c.rear],[s*(w-.07),belt-.02,front],0x1f2123)
+    if(c.ledge){
+      g.box(0x3a3d40,s*(w-.06),belt-.25,-.35,.1,.06,.7)
+      g.box(silver,s*(w-.015),belt-.12,-.78,.02,.03,.14)
+    }
+    // Exterior mirror on a short arm ahead of the door glass.
+    const mz=front+.24,mx=s*(w+.17)
+    bar(g,black,[s*w,belt+.03,mz],[mx,belt+.07,mz],.018)
+    g.box(black,mx,belt+.08,mz,.22,.13,.09)
+    g.box(0x9db1b8,mx,belt+.08,mz-.047,.19,.105,.006)
+  }
+  // Headliner, floor and the closed front below the dash.
+  g.quad([-top,roof,brow],[top,roof,brow],[top,roof,c.rearTop],[-top,roof,c.rearTop],liner)
+  g.quad([-w,floor,front],[w,floor,front],[w,floor,c.rear],[-w,floor,c.rear],carpet)
+  g.quad([-w,floor,front],[w,floor,front],[w,belt,front],[-w,belt,front],trim)
+  // Windshield, then the back glass inset between its pillars.
+  gl.quad([-w,belt,front],[w,belt,front],[top,roof,brow],[-top,roof,brow],screen)
+  const k=c.inset
+  const back=(x:number,y:number):V=>{const f=(y-belt)/(roof-belt);return [x*(w+(top-w)*f),y,c.rear+(c.rearTop-c.rear)*f]}
+  const glassTop=c.rear===c.rearTop?head:roof
+  gl.quad(back(-1+k,belt),back(1-k,belt),back(1-k,glassTop),back(-1+k,glassTop),tint)
+  for(const sx of [-1,1]){
+    const [a,b]=sx<0?[-1,-1+k]:[1-k,1]
+    if(k)g.quad(back(a,belt),back(b,belt),back(b,glassTop),back(a,glassTop),trim)
+  }
+  if(glassTop<roof)g.quad(back(-1,glassTop),back(1,glassTop),back(1,roof),back(-1,roof),trim)
+  g.quad([-w,floor,c.rear],[w,floor,c.rear],[w,belt,c.rear],[-w,belt,c.rear],trim)
+  // Driver and passenger seats sit just behind the eye.
+  g.box(seat,0,-.88,.02,.54,.13,.5)
+  g.box(seat,0,-.6,.33,.54,.56,.13,0,-.14)
+  if(c.ledge){
+    const x=.62
+    g.box(seat,x,-.88,.02,.44,.13,.5)
+    g.box(seat,x,-.58,.33,.44,.6,.13,0,-.14)
+    g.box(seat,x,-.15,.38,.28,.2,.12,0,-.1)
+  }
+  if(c.bench){
+    const z=c.rear-.42
+    g.box(seat,0,-.84,z-.2,2*w-.12,.14,.5)
+    g.box(seat,0,-.52,z+.06,2*w-.12,.56,.13,0,-.18)
+    for(const x of [-.45,.45])g.box(seat,x,-.15,z+.1,.26,.18,.1,0,-.1)
+  }
+  if(c.cage){
+    for(let i=-5;i<=5;i++)bar(g,gunmetal,[i*.14,belt-.15,.56],[i*.14,roof-.02,.56],.008)
+    for(const y of [belt-.15,.1,roof-.03])bar(g,gunmetal,[-w+.04,y,.56],[w-.04,y,.56],.012)
+  }
+  if(c.rows){
+    // Paired transverse seats along both walls with grab poles at the aisle.
+    for(let i=0;i<c.rows;i++){
+      const z=1.25+i*.8
+      for(const s of [-1,1])for(const x of [w-.3,w-.76]){
+        g.box(0x2f4c63,s*x,floor+.45,z,.42,.1,.42)
+        g.box(0x2f4c63,s*x,floor+.78,z+.2,.42,.6,.08,0,-.1)
+      }
+      if(i%3===1)for(const s of [-1,1])bar(g,yellow,[s*.32,floor,z+.4],[s*.32,roof,z+.4],.019)
+    }
+    bar(g,silver,[-w+.05,belt-.05,.6],[-.3,belt-.05,.6],.02)
+    for(const s of [-1,1])bar(g,silver,[s*.55,roof-.06,1],[s*.55,roof-.06,c.rear-.3],.014)
+  }
+  // Painted hood ahead of the screen and the trunk or bed behind the cab.
+  if(c.hood!==undefined){
+    const h=c.hood,p=c.paint
+    g.quad([-w+.04,belt-.02,front-.02],[w-.04,belt-.02,front-.02],[w-.14,belt-.16,h],[-w+.14,belt-.16,h],p)
+    for(const s of [-1,1])g.quad([s*(w-.04),belt-.02,front-.02],[s*(w-.14),belt-.16,h],[s*(w-.1),belt-.7,h],[s*w,belt-.7,front-.02],p)
+  }
+  if(c.deck==='trunk'){
+    g.quad([-w,belt-.01,c.rear],[w,belt-.01,c.rear],[w-.12,belt-.09,2.05],[-w+.12,belt-.09,2.05],c.paint)
+  }else if(c.deck==='bed'){
+    const end=2.7
+    for(const s of [-1,1])g.box(c.paint,s*(w-.03),belt-.07,(c.rear+end)/2,.07,.12,end-c.rear)
+    g.quad([-w,belt-.6,c.rear],[w,belt-.6,c.rear],[w,belt-.6,end],[-w,belt-.6,end],0x2a2b2c)
+    g.quad([-w,belt-.6,end],[w,belt-.6,end],[w,belt-.02,end],[-w,belt-.02,end],c.paint)
+  }
+}
+
 const models=new Map<string,T.Group>()
-function finish(g:Batch,l:Batch,name:string) {
+function finish(g:Batch,l:Batch,name:string,gl?:Batch) {
   const group=new T.Group()
   group.name=name
   group.add(g.mesh(shell))
   if(l.pos.length)group.add(l.mesh(lit))
+  if(gl?.pos.length){
+    const glazing=new T.Mesh(gl.geo(),pane)
+    glazing.renderOrder=1
+    group.add(glazing)
+  }
   models.set(name,group)
   return group.clone()
 }
@@ -516,6 +652,7 @@ function finish(g:Batch,l:Batch,name:string) {
 export function vehicle(name:string):T.Group {
   const existing=models.get(name)
   if(existing)return existing.clone()
+  if(name==='Grackle')return grackleModel()
   const g=new RoadBody(),l=new Batch()
   if(name==='City bus'||name==='Fire truck')heavy(g,l,name==='Fire truck')
   else if(['Bike','E-scooter','Pedicab'].includes(name))cycle(g,l,name)
@@ -531,7 +668,19 @@ export function vehicle(name:string):T.Group {
 export function cockpit(name:string):T.Group {
   const key='cockpit '+name,existing=models.get(key)
   if(existing)return existing.clone()
-  const g=new Batch(),l=new Batch()
+  if(name==='Grackle'){
+    // An open cockpit: the airframe itself around the eye, nose ahead. The
+    // tilt group pivots at the eye, so a nose-down attitude drops the nose
+    // away in front instead of swinging the seat and hoops past the face.
+    const group=new T.Group(),tilt=new T.Group(),frame=cockpitFrame()
+    frame.position.set(0,-pilotEye[1],pilotEye[0])
+    tilt.name='tilt'
+    tilt.add(frame)
+    group.add(tilt)
+    group.name=key
+    return group
+  }
+  const g=new Batch(),l=new Batch(),gl=new Batch()
   if(name==='Kayak'){
     for(const s of [-1,1]){
       bar(g,0xe88726,[s*.311,-.49,-.41],[0,-.451,-1.875],.058)
@@ -563,7 +712,12 @@ export function cockpit(name:string):T.Group {
     const tall=name==='City bus'||name==='Fire truck'
     const open=name==='Golf cart'||name==='Pontoon boat'
     const panel=open?ivory:gunmetal
-    g.box(panel,.181,-.545,-.888,open?.951:2.495,.361,.582)
+    const cab=cabs[name]??cabs['Sedan']
+    if(open)g.box(panel,.181,-.545,-.888,.951,.361,.582)
+    else{
+      g.box(panel,0,-.545,-.888,2*cab.w,.361,.582)
+      cabin(g,gl,cab)
+    }
     g.box(black,0,-.355,-.809,.481,.216,.214)
     if(!open){
       for(const s of [-1,1]){
@@ -578,7 +732,7 @@ export function cockpit(name:string):T.Group {
       for(let i=0;i<4;i++)l.box(i===1?red:yellow,.362+.034*i,-.349,-.719,.014,.012,.013)
       g.cyl(gunmetal,.49,-.308,-.728,.023,.031,half)
     }else if(name==='Pickup'){
-      g.box(0x734d32,.292,-.358,-.634,1.957,.054,.094)
+      g.box(0x734d32,0,-.358,-.634,2*cabs['Pickup'].w-.1,.054,.094)
       bar(g,gunmetal,[.398,-.32,-.69],[.679,-.32,-.69],.018)
     }else if(name==='City bus'){
       g.box(black,.472,-.289,-.783,.199,.236,.138,0,-.174)
@@ -591,8 +745,15 @@ export function cockpit(name:string):T.Group {
         g.cyl(i===0?red:yellow,.321+i*.085,-.285,-.723,.024,.035)
       }
     }else if(name==='Golf cart'){
-      for(const s of [-1,1])bar(g,gunmetal,[s*.548,-.411,-.777],[s*.548,.474,-.71],.023)
+      for(const s of [-1,1]){
+        bar(g,gunmetal,[s*.548,-.411,-.777],[s*.548,.474,-.71],.023)
+        bar(g,gunmetal,[s*.57,-.9,1.05],[s*.57,.49,.86],.023)
+        g.box(0x4d634e,s*.3,-.88,.05,.55,.12,.5)
+      }
       g.box(ivory,0,.474,-.668,1.292,.058,.339)
+      // Canopy over the bench, matching the exterior roof.
+      g.box(ivory,0,.52,.15,1.39,.05,1.95)
+      g.box(0x4d634e,0,-.55,.34,1.25,.5,.12,0,-.12)
     }else if(name==='Pontoon boat'){
       for(const s of [-1,1]){
         bar(g,silver,[s*.471,-.464,-1.486],[s*.471,-.215,-1.486],.017)
@@ -600,6 +761,15 @@ export function cockpit(name:string):T.Group {
       }
       bar(g,black,[.294,-.402,-.632],[.326,-.261,-.668],.019)
       g.box(gunmetal,.326,-.263,-.668,.083,.047,.084)
+      // Bimini top and the side fence panels of the deck.
+      g.box(0x295063,0,.96,.668,2.391,.06,2.904)
+      for(const s of [-1,1]){
+        for(const z of [-.7,2])bar(g,silver,[s*1.08,-.9,z],[s*1.08,.95,z],.022)
+        g.box(0x295063,s*1.113,-.57,.11,.062,.647,4.4)
+        g.box(ivory,s*1.113,-.65,.11,.07,.071,4.4)
+        bar(g,silver,[s*1.115,-.19,-2.13],[s*1.115,-.19,2.32],.028)
+      }
+      g.box(0xa7866a,0,-.92,0,2.416,.05,5.2)
     }
     for(const s of [-1,1]){
       const x=.111*s
@@ -610,9 +780,15 @@ export function cockpit(name:string):T.Group {
         l.box(i>13?0xff522c:ivory,x+.069*Math.sin(a),-.343+.069*Math.cos(a),-.673,.003,i%4?.008:.016,.004,0,0,-a)
       }
       bar(l,0xe96f47,[x,-.343,-.666],[x-.041,-.301,-.666],.004)
-      if(!open)bar(g,black,[s*.873,-.358,-1.038],[s*.704,.529,-.598],.04)
+      if(!open){
+        const c=cabs[name]??cabs['Sedan']
+        bar(g,black,[s*c.w,c.belt,c.front],[s*c.top,c.roof+.03,c.brow],.04)
+      }
     }
-    if(!open)g.box(black,0,.45,-.722,1.55,.091,.154)
+    if(!open){
+      const c=cabs[name]??cabs['Sedan']
+      g.box(black,0,c.roof-.05,c.brow-.12,2*c.top+.15,.091,.154)
+    }
     if(!open&&!tall){
       g.box(black,.364,.298,-.754,.237,.078,.064)
       g.box(0x697376,.364,.298,-.719,.214,.063,.01)
@@ -623,5 +799,5 @@ export function cockpit(name:string):T.Group {
     g.cyl(black,0,-.416,-.525,.068,.065,half)
     for(let i=0;i<4;i++)g.box(black,.408,-.391-i*.021,-.58,.167,.01,.038)
   }
-  return finish(g,l,key)
+  return finish(g,l,key,gl)
 }

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { weapons, type Player, type Simulation, type Sfx } from './sim'
+import { arms, gunAim, mountedGun, weapons, type Fire, type Player, type Simulation, type Sfx } from './sim'
 import { dist } from './city'
 import type { Downtown } from './downtown'
 function glow() {
@@ -17,8 +17,18 @@ function glow() {
 const halo = glow(),
   mark = new T.PlaneGeometry(1,1),
   ring = new T.RingGeometry(0.94, 1, 48),
-  shard = new T.BoxGeometry(0.09, 0.08, 0.19)
+  shard = new T.BoxGeometry(0.09, 0.08, 0.19),
+  beam = new T.BoxGeometry(1, 1, 1)
+// A tracer reads as a streak of light about this long, the distance a round
+// covers in the eye's persistence. It is never drawn thinner than about
+// three pixels, or it vanishes against the sky a few metres out.
+// Seen from the seat a round flies nearly along the line of sight, so its
+// streak shortens to a few pixels; the burning head then carries the eye.
+const streakLength = 36,
+  minWidth = 0.0045
+type Tracer = { core: T.Mesh; glow: T.Mesh; head: T.Sprite; from: T.Vector3 }
 const colors = [0xff5d0f, 0xff8c35, 0xfbb341, 0xffe7a6]
+const flares = [0xff2f3c, 0xff7a6e, 0xffd9cf]
 type Part = {
   o: T.Sprite | T.Mesh
   vel: T.Vector3
@@ -33,6 +43,9 @@ export class Effects extends T.Group {
   private activeRoom=''
   burst = new T.PointLight(0xff811e, 0, 25)
   shake = 0
+  private rounds = 0
+  private belt = new Set<string>()
+  private tracers = new Map<string, Tracer>()
   ray = new T.Raycaster()
   constructor() {
     super()
@@ -45,7 +58,7 @@ export class Effects extends T.Group {
     const o = mesh
       ? new T.Mesh(
           kind === 'wave' ? ring : kind === 'soot' ? mark : shard,
-          new T.MeshBasicMaterial({ color, map:kind==='soot'?halo:null, transparent: true, side: T.DoubleSide, depthWrite: false })
+          new T.MeshBasicMaterial({ color, map:kind==='soot'?halo:null, transparent: true, side: T.DoubleSide, depthWrite: false, blending: T.NormalBlending })
         )
       : new T.Sprite(
           new T.SpriteMaterial({
@@ -75,26 +88,50 @@ export class Effects extends T.Group {
     for (const e of events) {
       const v = new T.Vector3(e.x, e.y + 0.8, e.z)
       if (e.type === 'blast') {
-        this.shake = Math.max(this.shake, 1 / Math.max(1, dist(e, p)))
+        // Scale the fireball to the weapon's reach. A flare bursts magnesium red.
+        const k = (weapons[e.name]?.radius ?? 9) / 9,
+          flare = e.name === 'Flare gun'
+        this.shake = Math.max(this.shake, k / Math.max(1, dist(e, p)))
         this.burst.position.copy(v)
-        this.burst.intensity = 1800
-        for (let i = 0; i < 28; i++) {
-          this.spawn('fire', v, colors[i % 4], 3 + Math.random() * 4, 7, 0.45 + Math.random() * 0.6)
-          if (i % 2) this.spawn('smoke', v, 0x383532, 5, 4, 4)
-          this.spawn('shard', v, 0x473a2b, 1, 13, 1.6)
+        this.burst.intensity = 1800 * k * k
+        for (let i = 0; i < Math.round(28 * k); i++) {
+          this.spawn('fire', v, flare ? flares[i % 3] : colors[i % 4], (3 + Math.random() * 4) * k, 7 * k, 0.45 + Math.random() * 0.6)
+          if (i % 2) this.spawn('smoke', v, flare ? 0xb9a6a2 : 0x383532, 5 * k, 4 * k, 4)
+          if (!flare) this.spawn('shard', v, 0x473a2b, 1, 13 * k, 1.6)
         }
-        const wave = this.spawn('wave', v, 0xffeebe, 11, 0, 0.45)
+        const wave = this.spawn('wave', v, flare ? 0xffb3a6 : 0xffeebe, 11 * k, 0, 0.45)
         wave.lookAt(camera.position)
-        this.spawn('soot', v.setY(e.y + 0.06), 0x161311, 5, 0, 20).rotation.x=-Math.PI/2
+        this.spawn('soot', v.setY(e.y + 0.06), 0x161311, 5 * k, 0, 20).rotation.x=-Math.PI/2
       } else if (e.type === 'hit') {
         v.y = e.y + (e.name === 'head' ? 1.57 : e.name === 'leg' ? 0.38 : 1)
         for (let i = 0; i < 7; i++) this.spawn('blood', v, 0x760f08, 0.3, 2, 0.41)
       } else if (e.type === 'shot' && e.id === p.id) {
         const name = e.name,
-          w = weapons[name]
-        const origin = camera.position.clone(),
-          direction = camera.getWorldDirection(new T.Vector3())
-        if (['shot', 'scope', 'spread'].includes(w.kind)) {
+          w = arms(name)
+        if (!w) continue
+        if (w.kind === 'blast' && w.reload) {
+          const pos = camera.localToWorld(new T.Vector3(p.aim ? 0 : 0.15, -0.1, -0.7))
+          this.burst.position.copy(pos)
+          this.burst.intensity = 6
+          this.spawn('flash', pos, 0xff5a4e, 0.4, 0, 0.12)
+          for (let i = 0; i < 3; i++) this.spawn('smoke', pos, 0xd9c7c4, 0.5, 1.2, 0.9)
+        }
+        const ride = name === mountedGun ? sim.state.vehicles.find((v) => v.id === p.vehicle) : undefined
+        if (ride) {
+          // The fixed nose gun fires along the airframe from the muzzle.
+          const aim = gunAim(ride)
+          const direction = new T.Vector3(Math.sin(aim.yaw) * Math.cos(aim.pitch), Math.sin(aim.pitch), -Math.cos(aim.yaw) * Math.cos(aim.pitch))
+          const muzzle = new T.Vector3(e.x, e.y, e.z)
+          this.burst.position.copy(muzzle)
+          this.burst.intensity = 9
+          this.spawn('flash', muzzle, 0xffb054, 0.62, 0, 0.05)
+          // The muzzle sits under the nose fairing, out of the pilot's sight;
+          // the flame front reaches past it, where the pilot sees it.
+          this.spawn('flash', muzzle.clone().addScaledVector(direction, 1.4), 0xffc46a, 0.45, 0, 0.045)
+          this.shake = Math.max(this.shake, 0.05)
+          // Links and brass drop from the receiver, behind the barrel.
+          this.spawn('shard', muzzle.clone().addScaledVector(direction, -0.8).setY(muzzle.y - 0.08), 0xd9a24a, 0.09, 1.6, 0.9)
+        } else if (['shot', 'scope', 'spread'].includes(w.kind)) {
           const pos = camera.localToWorld(new T.Vector3(p.aim ? 0 : 0.17, -0.1, -0.88))
           this.burst.position.copy(pos)
           this.burst.intensity = 4
@@ -102,22 +139,92 @@ export class Effects extends T.Group {
           const brass = camera.localToWorld(new T.Vector3(0.16, -0.105, -0.38))
           this.spawn('shard', brass, 0xf7b363, 0.1, 1.4, 0.63)
         }
-        if (!events.some((a) => a.type === 'hit')) {
-          this.ray.set(origin, direction)
-          this.ray.far = w.range
-          const hit = room ? this.ray.intersectObject(room,false)[0] : this.ray.intersectObjects(city.collision, false)[0]
-          if (hit) {
-            const glass = !room && hit.uv && (hit.uv.y > 512 || Math.abs((hit.uv.x % 1) - 0.5) < 0.3)
-            for (let i = 0; i < 6; i++)
-              this.spawn('dust', hit.point, glass ? 0xb8d8e2 : 0xb7a998, 0.34, 1.3, 0.47)
-            const normal=hit.face?.normal.clone().transformDirection(hit.object.matrixWorld)??direction.clone().negate()
-            if(normal.dot(direction)>0)normal.negate()
-            const stain=this.spawn('soot',hit.point.addScaledVector(normal,.013),0x141313,.25,0,10)
-            stain.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),normal)
+      } else if (e.type === 'impact') {
+        // The simulation reports where a round actually came down after its
+        // drop. Find the struck face from the camera for the mark's normal.
+        const point = new T.Vector3(e.x, e.y, e.z)
+        const direction = point.clone().sub(camera.position)
+        // Distance as it looks through the current zoom.
+        const far = direction.length() / this.zoom(camera)
+        // The nose gun strikes from the air, often a hundred metres out:
+        // its puffs keep their size on screen and kick up off the surface.
+        // A round seen in flight last frame is the gun's, whatever it struck.
+        // Sized against distance, a strike reads about 20 px across and
+        // climbs clear of the gun ring at any range.
+        const gun = e.name === mountedGun || this.belt.has(e.id),
+          k = gun ? Math.min(30, Math.max(1, far / 10)) : 1
+        if (e.name === 'water') {
+          for (let i = 0; i < 7; i++) {
+            this.spawn('dust', point, 0xdfeef2, 0.3 * k, (gun ? 0.8 : 1.8) * k, gun ? 0.8 : 0.5)
+            if (gun) this.parts[this.parts.length - 1].vel.y += 1.4 * k
           }
+          continue
         }
+        this.ray.set(camera.position, direction.normalize())
+        this.ray.far = far + 1
+        const found = room ? this.ray.intersectObject(room, false)[0] : this.ray.intersectObjects(city.collision, false)[0]
+        const hit = found && found.point.distanceTo(point) < 1 ? found : undefined
+        const glass = !room && hit?.uv && (hit.uv.y > 512 || Math.abs((hit.uv.x % 1) - 0.5) < 0.3)
+        const metal = e.name === 'vehicle'
+        // Earth and grit thrown up from the ground read darker than wall dust.
+        const soil = gun && !hit && !metal
+        for (let i = 0; i < (gun ? 8 : 6); i++) {
+          this.spawn(metal ? 'fire' : 'dust', point, metal ? 0xffd27a : glass ? 0xb8d8e2 : soil ? 0x6e5a42 : 0xb7a998, (metal ? 0.12 : 0.34) * k, (gun ? 0.8 : 1.3) * k, metal ? 0.18 : gun ? 0.8 : 0.47)
+          if (gun) this.parts[this.parts.length - 1].vel.y += 1.4 * k
+        }
+        if (gun) this.spawn('flash', point, 0xffe0a8, 0.45 * k, 0, 0.07)
+        // Bodies and fixtures move or break; only walls and ground keep a mark.
+        if (!arms(e.name)) continue
+        const normal = hit?.face?.normal.clone().transformDirection(hit.object.matrixWorld) ?? new T.Vector3(0, 1, 0)
+        if (normal.dot(direction) > 0) normal.negate()
+        const stain = this.spawn('soot', (hit?.point ?? point).addScaledVector(normal, 0.013), 0x141313, gun ? 0.55 : 0.25, 0, gun ? 20 : 10)
+        stain.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), normal)
+      } else if (e.type === 'brood') {
+        // A crawler slides out of its caul in a spray of fluid.
+        for (let i = 0; i < 10; i++) this.spawn('blood', new T.Vector3(e.x, e.y + 0.7, e.z), i % 2 ? 0x760f08 : 0x9a7a52, 0.35, 2.2, 0.6)
+      } else if (e.type === 'step' && e.name === 'gorger') {
+        // The ground shakes under a Gorger's tread, harder the closer it is.
+        this.shake = Math.max(this.shake, 0.6 / Math.max(1, dist(e, p) / 6))
+      } else if (e.type === 'ignite') {
+        // Thermite catches with a white flash and a shower of sparks.
+        const at = new T.Vector3(e.x, e.y + 0.3, e.z)
+        if (e.name === 'thermite') {
+          this.burst.position.copy(at)
+          this.burst.intensity = 220
+          this.spawn('flash', at, 0xffffff, 2.4, 0, 0.18)
+          for (let i = 0; i < 14; i++) this.spawn('fire', at, i % 2 ? 0xfff2c8 : 0xffb347, 0.25, 7, 0.5)
+        } else this.spawn('fire', at, 0xff8c35, 0.8, 1.5, 0.4)
+      } else if (e.type === 'flame') {
+        // A rolling stream out of the nozzle along the gun's line.
+        const ride = sim.state.vehicles.find((v) => v.driver === e.id)
+        if (!ride) continue
+        const aim = gunAim(ride),
+          c = Math.cos(aim.pitch)
+        const dir = new T.Vector3(Math.sin(aim.yaw) * c, Math.sin(aim.pitch), -Math.cos(aim.yaw) * c)
+        const from = new T.Vector3(e.x, e.y, e.z)
+        // A thin jet that blooms as it goes: small at the nozzle, broad at the end.
+        for (let i = 0; i < 7; i++) {
+          this.spawn('fire', from.clone().addScaledVector(dir, 0.5 + i * 0.25), colors[i % 4], 0.12 + i * 0.05, 0, 0.62 + Math.random() * 0.15)
+          const vel = this.parts[this.parts.length - 1].vel
+          vel.copy(dir).multiplyScalar(10 + Math.random() * 2)
+          vel.x += (Math.random() - 0.5) * 1.6
+          vel.y += (Math.random() - 0.3) * 1.6
+          vel.z += (Math.random() - 0.5) * 1.6
+        }
+        if (Math.random() < 0.5) this.spawn('smoke', from.clone().addScaledVector(dir, 6), 0x2a2522, 1.6, 1.2, 2.2)
+        this.burst.position.copy(from)
+        this.burst.intensity = Math.max(this.burst.intensity, 40)
+      } else if (e.type === 'break') {
+        // Splinters, panels and glass in the fixture's own finish.
+        const tone = { bench: 0xa56c42, bin: 0x3e5653, rack: 0x9eadaf, stop: 0x1f526b, shelter: 0x929fa7 }[e.name] ?? 0x8a8a84
+        for (let i = 0; i < 16; i++) this.spawn('shard', v, tone, 1.3, 5.5, 1.5)
+        if (e.name === 'shelter') for (let i = 0; i < 22; i++) this.spawn('shard', v, 0xc8e4ec, 0.8, 6, 1.2)
+        for (let i = 0; i < 8; i++) this.spawn('dust', v, 0xb7a998, 0.6, 1.8, 0.7)
       }
     }
+    this.trace(sim, p, camera)
+    this.blaze(sim, p, camera)
+    this.signal(sim, p, camera)
     this.parts = this.parts.filter((a) => {
       a.age += dt
       if (a.age >= a.life) {
@@ -143,5 +250,172 @@ export class Effects extends T.Group {
       if (!Array.isArray(o.material)) o.material.opacity = (1 - f) * (a.kind === 'smoke' ? 0.5 : 1)
       return true
     })
+  }
+  private lamps = new Map<string, T.Sprite[]>()
+  // Alarm strobes and hazard lights, timed to the simulation clock.
+  // A fire alarm's strobes flash white once a second with a red beacon
+  // turning above them; a car alarm blinks its four amber hazards.
+  private signal(sim: Simulation, p: Player, camera: T.Camera) {
+    const eye = camera.position,
+      t = sim.state.tick / 60,
+      shown = new Set<string>()
+    for (const l of sim.state.lures ?? []) {
+      if (l.kind === 'bells' || p.inside || Math.hypot(l.x - eye.x, l.z - eye.z) > 320) continue
+      shown.add(l.id)
+      let set = this.lamps.get(l.id)
+      if (!set) {
+        const lamp = (color: number, size: number) => {
+          const o = new T.Sprite(new T.SpriteMaterial({ map: halo, color, transparent: true, blending: T.AdditiveBlending, depthWrite: false }))
+          o.scale.setScalar(size)
+          this.add(o)
+          return o
+        }
+        set = l.kind === 'alarm' ? [lamp(0xffffff, 2.6), lamp(0xffffff, 2.6), lamp(0xff2a1c, 1.4)] : [0, 1, 2, 3].map(() => lamp(0xffa21a, 0.7))
+        this.lamps.set(l.id, set)
+      }
+      if (l.kind === 'alarm') {
+        const flash = t % 1 < 0.08
+        set[0].position.set(l.x - 1.2, l.y + 2.7, l.z)
+        set[1].position.set(l.x + 1.2, l.y + 2.7, l.z)
+        set[0].visible = set[1].visible = flash
+        // The beacon sweeps: bright when its reflector faces the viewer.
+        set[2].position.set(l.x, l.y + 3.4, l.z)
+        ;(set[2].material as T.SpriteMaterial).opacity = 0.25 + 0.75 * Math.max(0, Math.sin(t * Math.PI * 2 * 1.5)) ** 4
+        if (flash && this.burst.intensity < 30) {
+          this.burst.position.set(l.x, l.y + 2.7, l.z)
+          this.burst.intensity = 30
+        }
+      } else {
+        const car = sim.state.vehicles.find((v) => 'car:' + v.id === l.id)
+        if (!car) continue
+        const on = t % 0.66 < 0.36,
+          s = Math.sin(car.yaw),
+          c = Math.cos(car.yaw)
+        ;[[-0.82, 2.2], [0.82, 2.2], [-0.82, -2.25], [0.82, -2.25]].forEach(([side, ahead], i) => {
+          set![i].position.set(car.x + side * c + ahead * s, car.y + 0.78, car.z + side * s - ahead * c)
+          set![i].visible = on
+        })
+      }
+    }
+    for (const [id, set] of this.lamps)
+      if (!shown.has(id)) {
+        for (const o of set) {
+          this.remove(o)
+          o.material.dispose()
+        }
+        this.lamps.delete(id)
+      }
+  }
+  private glows = new Map<string, T.Mesh>()
+  private tick = 0
+  // Burning ground and burning bodies, nearest first and capped for phones.
+  private blaze(sim: Simulation, p: Player, camera: T.Camera) {
+    const eye = camera.position,
+      fires = (sim.state.fires ?? []).filter((f) => !p.inside && Math.hypot(f.x - eye.x, f.z - eye.z) < 260)
+    fires.sort((a, b) => Math.hypot(a.x - eye.x, a.z - eye.z) - Math.hypot(b.x - eye.x, b.z - eye.z))
+    const shown = new Set<string>()
+    this.tick++
+    for (const f of fires.slice(0, 10) as Fire[]) {
+      shown.add(f.id)
+      const hot = f.kind === 'thermite'
+      // Molten metal glows on the ground under a thermite fire.
+      let glow = this.glows.get(f.id)
+      if (!glow) {
+        glow = new T.Mesh(
+          new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2),
+          new T.MeshBasicMaterial({ color: hot ? 0xffd08a : 0xff7a2e, transparent: true, blending: T.AdditiveBlending, depthWrite: false })
+        )
+        this.glows.set(f.id, glow)
+        this.add(glow)
+      }
+      glow.position.set(f.x, f.y + 0.04, f.z)
+      glow.scale.setScalar(f.r * (hot ? 0.55 : 0.8))
+      const fade = Math.min(1, f.left / 3)
+      ;(glow.material as T.MeshBasicMaterial).opacity = (0.55 + Math.random() * 0.2) * fade
+      const spot = () => {
+        const a = Math.random() * Math.PI * 2,
+          d = Math.sqrt(Math.random()) * f.r * 0.6
+        return new T.Vector3(f.x + Math.cos(a) * d, f.y + 0.15, f.z + Math.sin(a) * d)
+      }
+      const flames = hot ? 2 : 1
+      for (let i = 0; i < flames; i++) {
+        this.spawn('fire', spot(), hot ? (i ? 0xfff4d6 : 0xffb347) : colors[i % 4], hot ? 0.55 : 0.7, 0, 0.5 + Math.random() * 0.3)
+        this.parts[this.parts.length - 1].vel.set((Math.random() - 0.5) * 0.6, hot ? 2.2 : 1.5, (Math.random() - 0.5) * 0.6)
+      }
+      if (this.tick % (hot ? 5 : 8) === 0) {
+        this.spawn('smoke', spot().setY(f.y + 1.2), hot ? 0xd6d2cc : 0x2b2622, hot ? 1.8 : 1.4, 0.6, 3.5)
+        this.parts[this.parts.length - 1].vel.y += 1.6
+      }
+    }
+    for (const [id, glow] of this.glows)
+      if (!shown.has(id)) {
+        this.remove(glow)
+        glow.geometry.dispose()
+        ;(glow.material as T.Material).dispose()
+        this.glows.delete(id)
+      }
+    // Burning infected carry their flames with them.
+    if (this.tick % 3) return
+    let n = 0
+    for (const m of sim.active ?? sim.state.zombies) {
+      if (!m.burn || m.hp <= 0 || m.inside !== p.inside || Math.hypot(m.x - eye.x, m.z - eye.z) > 120) continue
+      this.spawn('fire', new T.Vector3(m.x, m.y + 0.5 + Math.random() * 1.1, m.z), colors[n % 4], 0.45, 0, 0.45)
+      this.parts[this.parts.length - 1].vel.set(0, 1.6, 0)
+      if (++n >= 30) break
+    }
+  }
+  // Magnification against the ordinary 70 degree view.
+  private zoom(camera: T.Camera) {
+    const fov = (camera as T.PerspectiveCamera).fov
+    return fov ? Math.tan((35 * Math.PI) / 180) / Math.tan((fov * Math.PI) / 360) : 1
+  }
+  // Belts are linked four ball to one tracer. Each tracer rides its round in
+  // the simulation, so it ends exactly where the round strikes.
+  private trace(sim: Simulation, p: Player, camera: T.Camera) {
+    const now = new Set<string>()
+    const zoom = this.zoom(camera)
+    const eye = camera.getWorldPosition(new T.Vector3()),
+      head = new T.Vector3(),
+      back = new T.Vector3()
+    for (const b of sim.state.shots) {
+      if (b.name !== mountedGun || b.inside !== p.inside) continue
+      now.add(b.id)
+      let t = this.tracers.get(b.id)
+      if (!t && !this.belt.has(b.id) && this.rounds++ % 4 === 0) {
+        const glowing = (color: number, opacity: number) => {
+          const m = new T.Mesh(beam, new T.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: T.AdditiveBlending }))
+          m.frustumCulled = false
+          this.add(m)
+          return m
+        }
+        const burning = new T.Sprite(new T.SpriteMaterial({ map: halo, color: 0xff6a2e, transparent: true, depthWrite: false, blending: T.AdditiveBlending }))
+        burning.frustumCulled = false
+        this.add(burning)
+        t = { core: glowing(0xffd8a0, 1), glow: glowing(0xff4d1c, 0.5), head: burning, from: new T.Vector3(b.x, b.y, b.z) }
+        this.tracers.set(b.id, t)
+      }
+      if (!t) continue
+      head.set(b.x, b.y, b.z)
+      back.set(b.vx, b.vy, b.vz).normalize()
+      const length = Math.max(0.1, Math.min(streakLength, head.distanceTo(t.from)))
+      const middle = head.clone().addScaledVector(back, -length / 2)
+      const width = Math.max(0.03, (middle.distanceTo(eye) / zoom) * minWidth)
+      for (const [m, w] of [[t.core, width], [t.glow, width * 2.6]] as const) {
+        m.position.copy(middle)
+        m.lookAt(head)
+        m.scale.set(w, w, length)
+      }
+      t.head.position.copy(head)
+      t.head.scale.setScalar(Math.max(0.35, (head.distanceTo(eye) / zoom) * 0.011))
+    }
+    for (const [id, t] of this.tracers)
+      if (!now.has(id)) {
+        for (const m of [t.core, t.glow, t.head]) {
+          this.remove(m)
+          ;(m.material as T.Material).dispose()
+        }
+        this.tracers.delete(id)
+      }
+    this.belt = now
   }
 }

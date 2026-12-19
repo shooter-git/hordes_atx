@@ -479,6 +479,28 @@ input {
 #hit {
   color: #ff511e;
 }
+/* Gun pipper: where the nose M249's rounds will strike. */
+.pipper {
+  position: var(--screen-layer, fixed);
+  width: 26px;
+  height: 26px;
+  transform: translate(-50%, -50%);
+  border: 2px solid #9dffb0;
+  border-radius: 50%;
+  filter: drop-shadow(0 1px 2px black);
+  pointer-events: none;
+}
+.pipper::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  border-radius: 50%;
+  background: #9dffb0;
+}
 #scope {
   position: absolute;
   inset: 0;
@@ -648,10 +670,12 @@ input {
   width: 44px;
   height: 44px;
 }
+/* Fire is the largest target: it is held to shoot and slid to steer. */
 #touch .fire {
   background: #ff5e29af;
-  width: 72px;
-  height: 72px;
+  width: 92px;
+  height: 92px;
+  font-size: 16px;
 }
 #touch button:active {
   background: var(--ember);
@@ -803,8 +827,8 @@ h1 span {
     font-size: 12px;
   }
   #touch .fire {
-    width: 58px;
-    height: 58px;
+    width: 76px;
+    height: 76px;
   }
   #top {
     top: 14px;
@@ -1154,18 +1178,22 @@ article a {
   background: #11181aed;
 }
 #touch #zoom-step[hidden] {display:none}
+/* Use shows only when there is something to use. */
+#touch .use[hidden] {display:none}
 @media (orientation: landscape) {
   #touch #zoom-step {left:max(188px, 22%);bottom:9%;width:66px}
   #touch .aim {bottom:21% !important}
 }
 @media (max-height: 500px) and (orientation: landscape) {
   #touch button {width:44px;height:44px;font-size:13px}
-  #touch .fire {width:60px;height:60px;right:3% !important;bottom:26% !important}
-  #touch .use {right:4% !important;bottom:48% !important}
-  #touch .reload {right:calc(3% + 65px) !important;bottom:43% !important}
-  #touch .aim {right:calc(3% + 65px) !important;bottom:25% !important}
-  #touch .cycle {right:calc(3% + 116px) !important;bottom:max(37%, 5vh + 112px) !important}
-  #touch .jump {right:calc(3% + 116px) !important;bottom:max(18%, 5vh + 62px) !important}
+  /* Fire and Aim sit clear of the ammo panel, about 76 px tall. */
+  #touch .fire {width:84px;height:84px;right:3% !important;bottom:max(22%, 82px) !important}
+  #touch .use {right:calc(3% + 20px) !important;bottom:max(52%, 172px) !important}
+  /* Reload just over Aim, and Up just over Down. */
+  #touch .reload {right:calc(3% + 92px) !important;bottom:calc(max(22%, 82px) + 52px) !important}
+  #touch .aim {right:calc(3% + 92px) !important;bottom:max(22%, 82px) !important}
+  #touch .jump {right:calc(3% + 143px) !important;bottom:calc(max(18%, 5vh + 62px) + 52px) !important}
+  #touch .cycle {right:calc(3% + 143px) !important;bottom:max(18%, 5vh + 62px) !important}
   #touch .map {right:calc(3% + 52px) !important}
   /* Keep the frame inside the controls during entry, too. The live
      projection and the vignette still animate on small displays. */
@@ -1203,7 +1231,7 @@ article a {
   -webkit-tap-highlight-color: transparent;
 }
 #touch button {min-width:44px;min-height:44px;touch-action:none}
-#touch .fire {min-width:58px;min-height:58px}
+#touch .fire {min-width:76px;min-height:76px}
 #touch[data-driving=true] :is(.aim,.fire,.cycle,.reload) {display:none}
 #touch[data-driving=true] .jump {right:5% !important;bottom:26% !important;width:62px;height:62px}
 #touch :is(.pause,.map) {top:12px;bottom:auto !important}
@@ -1238,12 +1266,14 @@ article a {
     transform:translateX(50%);text-align:center;border:0
   }
   #touch #stick {left:4%;bottom:23%}
+  /* Use over Fire; Reload stacked over Aim to its left; Down and Up side
+     by side beneath it, Up on the right (Swap and Jump on foot). */
   #touch .fire {right:4% !important;bottom:28% !important}
-  #touch .use {right:4% !important;bottom:calc(28% + 82px) !important}
-  #touch .aim {right:calc(4% + 76px) !important;bottom:23% !important}
-  #touch .cycle {right:calc(4% + 76px) !important;bottom:calc(23% + 56px) !important}
-  #touch .reload {right:calc(4% + 76px) !important;bottom:calc(23% + 112px) !important}
-  #touch .jump {right:4% !important;bottom:calc(28% - 58px) !important}
+  #touch .use {right:4% !important;bottom:calc(28% + 86px) !important}
+  #touch .aim {right:calc(4% + 86px) !important;bottom:calc(28% - 10px) !important}
+  #touch .reload {right:calc(4% + 86px) !important;bottom:calc(28% + 43px) !important}
+  #touch .jump {right:4% !important;bottom:calc(28% - 54px) !important}
+  #touch .cycle {right:calc(4% + 50px) !important;bottom:calc(28% - 54px) !important}
   #touch #zoom-step {bottom:13%}
   #top {top:calc(var(--safe-t) + 12px)}
 }
@@ -1259,7 +1289,8 @@ article a {
   white-space:nowrap;
 }
 @media (max-height:360px) and (orientation:landscape) {
-  #touch .jump {bottom:calc(5vh + 64px) !important}
+  #touch .jump {bottom:calc(5vh + 116px) !important}
+  #touch .cycle {bottom:calc(5vh + 64px) !important}
 }
 @media (pointer:coarse) {
   .tools {top:calc(3vh + var(--safe-t));right:max(4vw, var(--safe-r))}
@@ -1347,3 +1378,98 @@ footer {
 }
 #reconnect::backdrop {background:#050909dc;backdrop-filter:blur(5px)}
 #try-again:focus-visible {outline:2px solid #eeeade;outline-offset:3px}
+/* Tablets: the 92 px Fire anchors its neighbours, which keep a clear gap
+   from it in either orientation. */
+@media (min-width: 481px) and (min-height: 501px) {
+  #touch .fire {right:5% !important;bottom:27% !important}
+  #touch .use {right:calc(5% + 20px) !important;bottom:calc(27% + 104px) !important}
+  #touch .reload {right:calc(5% + 104px) !important;bottom:calc(27% + 62px) !important}
+  #touch .aim {right:calc(5% + 104px) !important;bottom:calc(27% - 4px) !important}
+  #touch .jump {right:5% !important;bottom:calc(27% - 62px) !important}
+  #touch .cycle {right:calc(5% + 60px) !important;bottom:calc(27% - 62px) !important}
+}
+/* Grackle gun sight: a stabilised camera feed, so no glass or bezel and the
+   surroundings stay visible. Corner marks frame the zoomed field. */
+#scope[data-shape=sight] {
+  background: radial-gradient(ellipse at center, transparent 58%, #0306084d);
+}
+#scope[data-shape=sight] .lens {
+  width: min(74vw, 118vh);
+  aspect-ratio: 1.6;
+  border-radius: 0;
+  box-shadow: none;
+  --mark: #d9f6ffcc;
+  background:
+    linear-gradient(var(--mark) 0 0) top left / 34px 2px no-repeat,
+    linear-gradient(var(--mark) 0 0) top left / 2px 34px no-repeat,
+    linear-gradient(var(--mark) 0 0) top right / 34px 2px no-repeat,
+    linear-gradient(var(--mark) 0 0) top right / 2px 34px no-repeat,
+    linear-gradient(var(--mark) 0 0) bottom left / 34px 2px no-repeat,
+    linear-gradient(var(--mark) 0 0) bottom left / 2px 34px no-repeat,
+    linear-gradient(var(--mark) 0 0) bottom right / 34px 2px no-repeat,
+    linear-gradient(var(--mark) 0 0) bottom right / 2px 34px no-repeat;
+}
+/* The gun's own impact mark is the sight's only reticle. */
+#scope[data-shape=sight] .lens:before,
+#scope[data-shape=sight] .focus-point,
+#scope[data-shape=sight] .focus-ring {
+  display: none;
+}
+/* On touch the weapon panel is a switch: tap it for the next weapon or payload. */
+#hud:has(#touch:not([hidden])) #ammo::after {
+  content: '\203A';
+  margin-left: 6px;
+  color: var(--accent, #ff814d);
+  font-weight: 700;
+}
+/* In portrait the aircraft's status line wraps rather than pushing the
+   panel across the health box. */
+@media (orientation: portrait) {
+  #hud:has(#touch:not([hidden])) #ammo {
+    max-width: 50vw;
+  }
+}
+/* Nothing in the game's HUD or controls is text to select: a held finger
+   must not bring up iOS's magnifier or callout. */
+#hud, #hud *, #touch, #touch * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* The map drags to move around it. */
+.atlas > svg.dragging {cursor:grabbing}
+/* Map legend: each entry draws the same glyph the map uses. */
+.legend {
+  row-gap: 0.45em;
+}
+.legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  white-space: nowrap;
+}
+.legend svg {
+  width: 1.2em;
+  height: 1.2em;
+  flex: none;
+}
+.legend .muted {
+  color: #b9b4a6;
+}
+@media (max-width: 700px) {
+  /* Phones: a tight three-column key, without the pointer instruction. */
+  .legend {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35em 0.8em;
+  }
+  /* Longer entries wrap inside their column rather than push the key off
+     the screen. */
+  .legend > span {
+    white-space: normal;
+    line-height: 1.15;
+  }
+  .legend .hint {
+    display: none;
+  }
+}

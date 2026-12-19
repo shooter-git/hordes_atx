@@ -133,6 +133,12 @@ function menu(s: string) {
     case 'roles':
       ui.roles(role)
       break
+    case 'starts':
+      ui.startPicker(cfg.start)
+      break
+    case 'outbreak':
+      ui.outbreakPicker(cfg.horde)
+      break
     case 'result':
       ui.result(p(), sim.state.won)
       profile?.button($('panel'))
@@ -154,6 +160,9 @@ function frame(now: number) {
   // Preserve clock rate through slow frames while bounding catch-up after an OS stall.
   debt += Math.min(0.5, elapsed)
   const events: Sfx[] = []
+  // Bodies beyond the crowd range of this quality preset, plus a margin,
+  // sleep in the simulation until a player comes near.
+  sim.sight = [180, 300, 490, 780][cfg.quality] + 60
   while (debt >= 1 / 60) {
     events.push(...sim.step({ [local]: input.command(p()) }))
     debt -= 1 / 60
@@ -181,6 +190,23 @@ function frame(now: number) {
 ui.init()
 ui.home(role, input)
 sound.mute(!cfg.volume)
+sound.volumes(cfg.sfx, cfg.music)
+sound.prefetch()
+// Moving through menus by mouse, keyboard or gamepad ticks.
+const hover = (e: Event) => {
+  const el = (e.target as Element | null)?.closest?.('button, input, select')
+  if (el && !el.closest('#touch')) sound.ui('hover')
+}
+// A mouse press focuses its button too; only keyboard and gamepad focus ticks.
+let pressed = 0
+document.addEventListener('pointerdown', () => (pressed = performance.now()), true)
+document.addEventListener('focusin', (e) => {
+  if (performance.now() - pressed > 300) hover(e)
+})
+document.addEventListener('mouseover', (e) => {
+  const el = (e.target as Element | null)?.closest?.('button')
+  if (el && el !== (e.relatedTarget as Element | null)?.closest?.('button')) hover(e)
+})
 const ready = Promise.all([
   fetch(import.meta.env.BASE_URL + 'data/world.json').then((r) => {
     if (!r.ok) throw Error('City download failed')
@@ -189,11 +215,21 @@ const ready = Promise.all([
   import('./render'),
 ])
   .then(async ([world, { GameView }]) => {
-    sim = await createSim(world, ids, role)
+    sim = await createSim(world, ids, role, { start: cfg.start, horde: cfg.horde })
     view = new GameView(sim)
     await view.ready
     view.city.stream(p().x, p().z, cfg.quality, true)
     prepared = true
+    // Build the close-up infected skins in idle time on the menu, so a new
+    // look walking into view mid-fight does not stall a frame. Play pauses it;
+    // any look still missing is built on demand as before.
+    const warm = () => {
+      if (screen === 'play') return void setTimeout(warm, 1500)
+      if (!view.horde.warm()) return
+      if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 400 })
+      else setTimeout(warm, 60)
+    }
+    setTimeout(warm, 500)
     window.dispatchEvent(new Event('atx-city-ready'))
     installation.cityReady()
     if (debug)
@@ -204,6 +240,9 @@ const ready = Promise.all([
           },
           get local() {
             return local
+          },
+          get game() {
+            return view
           },
           play,
           pause: () => menu('pause'),
@@ -282,7 +321,9 @@ async function start(load: boolean) {
     }
   } else {
     local = ids[0]
-    if (sim.state.tick || p().role !== role) sim = await createSim(world, ids, role)
+    const setup = sim.state.setup
+    if (sim.state.tick || p().role !== role || setup?.start !== cfg.start || setup?.horde !== cfg.horde)
+      sim = await createSim(world, ids, role, { start: cfg.start, horde: cfg.horde })
     sim.state.secondsPerHour = cfg.hour
   }
   ui.setTarget(sim, undefined)
@@ -292,10 +333,17 @@ document.addEventListener('click', (e) => {
   const b = (e.target as Element).closest('button')
   if (!b || b.closest('#touch')) return
   sound.start()
-  sound.click()
+  sound.ui(b.id === 'back' ? 'back' : b.id === 'play' || b.id === 'load' ? 'start' : 'select')
   if (loading) return
   if (b.dataset.role) {
     role = b.dataset.role as Role
+    menu('back')
+    return
+  }
+  if (b.dataset.start || b.dataset.horde) {
+    if (b.dataset.start) cfg.start = b.dataset.start
+    if (b.dataset.horde) cfg.horde = b.dataset.horde
+    persist()
     menu('back')
     return
   }
@@ -353,6 +401,10 @@ document.addEventListener('click', (e) => {
     default:
       if (b.id) menu(b.id)
   }
+})
+document.addEventListener('input', (e) => {
+  const id = (e.target as HTMLElement).id
+  if (id === 'sfx' || id === 'music') sound.volumes(cfg.sfx, cfg.music)
 })
 document.addEventListener('change', (e) => {
   if ((e.target as HTMLElement).id === 'hour' && sim) sim.state.secondsPerHour = cfg.hour

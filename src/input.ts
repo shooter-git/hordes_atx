@@ -15,6 +15,8 @@ export const defaults: Record<string, string> = {
   pause: 'Escape',
   fire: 'KeyF',
   aim: 'KeyC',
+  // In the aircraft: the next payload on the Fire trigger.
+  arm: 'KeyX',
 }
 export const mobile = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0
 export const qualityNames = ['Low', 'Medium', 'High', 'Ultra']
@@ -24,11 +26,21 @@ export const cfg = {
   deadzone: 0.17,
   quality: mobile ? 0 : 1,
   volume: true,
+  sfx: 0.8,
+  music: 0.6,
   adaptive: true,
   hour: 1800,
+  // New-game choices. Sleeping crowds beyond sight keep Outbreak affordable
+  // on phones as well.
+  start: 'congress',
+  horde: 'outbreak',
 }
 try {
   Object.assign(cfg, JSON.parse(localStorage.getItem('atx-prefs') || '{}'))
+  // Saved bindings predate later actions; add those on their default keys
+  // when the key is still free.
+  for (const [k, code] of Object.entries(defaults))
+    if (!(k in cfg.keys) && !Object.values(cfg.keys).includes(code)) cfg.keys[k] = code
 } catch {
   /* private storage */
 }
@@ -60,6 +72,11 @@ export class Input {
   private sz = 0
   private stickPointer = -1
   private presses = new Map<number, string>()
+  // When a finger last touched or left the screen.
+  private touched = -Infinity
+  // A thumb held on Fire also steers as it slides, so a phone player can
+  // turn onto a target while shooting with only two thumbs.
+  private fireDrag = new Map<number, { x: number; y: number }>()
   private drag = -1
   private dragX = 0
   private dragY = 0
@@ -79,6 +96,10 @@ export class Input {
       if (!this.active) return
       if (s === 'use' || s === 'jump' || s === 'fire') this.edges[s] = true
       if (s === 'cycle') this.edges.cycle = 1
+      if (s === 'arm') {
+        this.edges.arm = 1
+        return
+      }
       this.held.add(s)
     }
     const action = (code: string) => Object.keys(cfg.keys).find((k) => cfg.keys[k] === code) ?? ''
@@ -144,10 +165,13 @@ export class Input {
     const touch = $('touch')
     const mouseDown = (e: MouseEvent) => {
       if (this.active) {
-        // Mobile browsers may synthesize a compatibility mouse click after a tap.
+        // Mobile browsers synthesize a compatibility mouse click after a
+        // still tap. Chromium marks it; Safari does not, so also ignore any
+        // mouse press that follows a touch within a second.
         if (
           (e as MouseEvent & { sourceCapabilities?: { firesTouchEvents: boolean } }).sourceCapabilities
-            ?.firesTouchEvents
+            ?.firesTouchEvents ||
+          performance.now() - this.touched < 1000
         )
           return
         if (this.touch) this.cancelControls()
@@ -161,6 +185,7 @@ export class Input {
       if (e.target === touch) mouseDown(e)
     })
     window.addEventListener('mouseup', (e) => this.held.delete(e.button === 2 ? 'aim' : 'fire'))
+    window.addEventListener('touchend', () => (this.touched = performance.now()), { passive: true })
     window.addEventListener('mousemove', (e) => {
       if (this.active && (document.pointerLockElement || e.buttons) && !this.touch)
         this.look(e.movementX, e.movementY, 0.0021)
@@ -238,6 +263,14 @@ export class Input {
       if (e.pointerType === 'touch') e.preventDefault()
       const el = e.target as HTMLElement,
         s = el.dataset.action
+      // A tap on the weapon panel switches: the next weapon on foot, the next
+      // payload in the aircraft.
+      const panel = $('ammo')?.getBoundingClientRect?.()
+      if (el === touch && panel && e.clientX >= panel.left && e.clientX <= panel.right && e.clientY >= panel.top && e.clientY <= panel.bottom) {
+        if (touch.dataset.driving === 'flying') this.edges.arm = 1
+        else this.edges.cycle = 1
+        return
+      }
       if (el === touch) {
         this.drag = e.pointerId
         this.dragX = e.clientX
@@ -247,11 +280,23 @@ export class Input {
       if (s) {
         el.setPointerCapture(e.pointerId)
         this.presses.set(e.pointerId, s)
+        if (s === 'fire') this.fireDrag.set(e.pointerId, { x: e.clientX, y: e.clientY })
         if (s === 'aim') this.aim = !this.aim
         else tap(s)
       }
     }
+    // A held finger, on Fire or dragging to look, otherwise brings up iOS's
+    // text magnifier over the game. Claiming the touch stops it; pointer
+    // events still arrive.
+    touch.addEventListener('touchstart', (e) => e.cancelable && e.preventDefault(), { passive: false })
     touch.onpointermove = (e) => {
+      const held = this.fireDrag.get(e.pointerId)
+      if (held && this.active) {
+        this.look(e.clientX - held.x, e.clientY - held.y, 0.005)
+        held.x = e.clientX
+        held.y = e.clientY
+        return
+      }
       if (this.drag !== e.pointerId || !this.active) return
       // Touch pointers can report zero movementX/Y while crossing the screen.
       this.look(e.clientX - this.dragX, e.clientY - this.dragY, 0.005)
@@ -263,6 +308,7 @@ export class Input {
     const release = (e: PointerEvent) => {
       if (e.pointerId === this.stickPointer) this.centerStick()
       if (e.pointerId === this.drag) this.drag = -1
+      this.fireDrag.delete(e.pointerId)
       const s = this.presses.get(e.pointerId)
       if (!s) return
       this.presses.delete(e.pointerId)
@@ -281,6 +327,7 @@ export class Input {
     window.addEventListener(
       'touchstart',
       () => {
+        this.touched = performance.now()
         this.touch = true
         if (document.pointerLockElement) document.exitPointerLock?.()
         this.pad = false
@@ -318,6 +365,7 @@ export class Input {
       this.held.clear()
     }
     this.presses.clear()
+    this.fireDrag.clear()
     this.edges = {}
     this.aim = false
     this.zoomStep = 0
@@ -361,6 +409,7 @@ export class Input {
       if (press(0)) this.edges.jump = true
       if (press(2)) this.edges.use = true
       if (press(4) || press(5)) this.edges.cycle = press(4) ? -1 : 1
+      if (press(15)) this.edges.arm = 1
     } else {
       if (press(12) || press(13)) this.nav(press(12) ? 'ArrowUp' : 'ArrowDown')
       if (press(0)) this.nav('Enter')
@@ -388,6 +437,8 @@ export class Input {
       reload: !!h('reload') || !!this.btn[3],
       assist: this.pad || this.touch,
       brake: !!h('jump') || !!this.btn[0],
+      // Aircraft sink: Shift or Q, a held Swap button, LB or a pressed left stick.
+      descend: !!h('sprint') || !!h('cycle') || !!this.btn[4] || !!this.btn[10],
       ...e,
     }
   }

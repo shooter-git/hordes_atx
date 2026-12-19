@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Box3 } from 'three'
-import { createSim } from '../src/sim'
+import { ammoCrate, createSim, kitName } from '../src/sim'
 import { dist } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
 import { vehicle } from '../src/fleet'
@@ -12,14 +12,26 @@ const world: World = JSON.parse(readFileSync('public/data/world.json','utf8'))
 
 test('street equipment and utility props stay clear of traffic, vehicles and entrances', async()=>{
   const sim=await createSim(world,['one'])
-  const {sectors,pickups,gas,vehicles}=sim.state
-  const outdoor=pickups.filter(p=>!p.inside)
+  const {sectors,pickups,gas,vehicles,caches}=sim.state
+  const kits=Object.values(kitName)
+  const outdoor=pickups.filter(p=>!p.inside&&p.name!==ammoCrate&&!kits.includes(p.name))
+  // The Grackle's two upgrade kits lie at their sites on open ground too.
+  for(const kit of pickups.filter(p=>kits.includes(p.name))){
+    assert.ok(Math.abs(kit.y-sim.ground(kit.x,kit.z))<.001,kit.name)
+    assert.ok(!sim.wet(kit.x,kit.z)&&!sim.blocked(kit.x,kit.z,.6),kit.name)
+    assert.ok(!inLane(world,kit.x,kit.z),kit.name)
+  }
   const trees=clearRoads(world).trees??[]
   const offsets=new Set<string>()
-  assert.equal(outdoor.length,sectors.length)
-  assert.equal(gas.length,sectors.length)
+  const n=sectors.length
+  // The original street pickup per district, then the later street arsenal.
+  const [legacy,extra]=[outdoor.slice(0,n),outdoor.slice(n)]
+  assert.equal(outdoor.length,2*n)
+  assert.equal(gas.length,n)
+  assert.equal(caches.length,n)
   for(const [i,a] of sectors.entries()){
-    for(const p of [outdoor[i],gas[i]]){
+    const props=[legacy[i],gas[i],extra[i],caches[i]]
+    for(const p of props){
       assert.ok(Math.abs(p.y-sim.ground(p.x,p.z))<.001,a.name)
       assert.ok(!sim.wet(p.x,p.z)&&!sim.blocked(p.x,p.z,1.5),a.name)
       assert.ok(sim.access.every(b=>dist(b.door,p)>4),a.name)
@@ -33,11 +45,15 @@ test('street equipment and utility props stay clear of traffic, vehicles and ent
       const local=[dx*Math.sin(a.yaw)-dz*Math.cos(a.yaw),dx*Math.cos(a.yaw)+dz*Math.sin(a.yaw)]
       offsets.add(local.map(x=>x.toFixed(1)).join(','))
     }
-    assert.ok(dist(gas[i],outdoor[i])>9,a.name)
+    // Keep loot apart and out of a gas line's chain reaction.
+    for(const p of [legacy[i],extra[i],caches[i]])assert.ok(dist(gas[i],p)>9,a.name)
+    for(const [j,p] of props.entries())for(const q of props.slice(j+1))assert.ok(dist(p,q)>4,a.name)
+    assert.ok(dist(a,caches[i])<15,a.name+' cache within reach of the district start')
   }
-  assert.equal(offsets.size,2*sectors.length)
+  assert.equal(offsets.size,4*n)
   const coop=await createSim(world,['one','two','three','four'],'marksman')
   assert.deepEqual(coop.state.pickups,pickups)
+  assert.deepEqual(coop.state.caches,caches)
   assert.deepEqual(coop.state.gas,gas)
   assert.deepEqual(coop.state.vehicles,vehicles)
   assert.deepEqual(coop.state.zombies,sim.state.zombies)
@@ -49,9 +65,8 @@ test('each outdoor pickup can be reached on foot from its district road anchor',
   s.infiltration=false
   s.zombies=[]
   const cars=s.vehicles.map(v=>({v,box:new Box3().setFromObject(vehicle(v.name)).expandByScalar(.42)}))
-  const street=s.pickups.filter(item=>!item.inside)
-  for(const [i,sector] of s.sectors.entries()){
-    const item=street[i]
+  const street=s.pickups.filter(item=>!item.inside),n=s.sectors.length
+  const walk=(sector:typeof s.sectors[number],item:{x:number,z:number})=>{
     const yaw=Math.atan2(item.x-sector.x,sector.z-item.z)
     Object.assign(p,{x:sector.x,y:sector.y,z:sector.z})
     for(let step=0;step<500&&dist(item,p)>.5;step++){
@@ -63,9 +78,20 @@ test('each outdoor pickup can be reached on foot from its district road anchor',
       }
     }
     assert.ok(dist(item,p)<.5,sector.name)
-    assert.equal(sim.prompt('scout'),'Take '+item.name)
+  }
+  for(const [i,sector] of s.sectors.entries()){
+    for(const item of [street[i],street[n+i]]){
+      walk(sector,item)
+      assert.equal(sim.prompt('scout'),'Take '+item.name)
+      sim.step({scout:{use:true}})
+      assert.equal(p.gear[p.slot].name,item.name)
+    }
+    // Walking in with a spent revolver, the cache restocks it.
+    p.gear=[{name:'Revolver',ammo:0,reserve:0}];p.slot=0;p.reload=0
+    walk(sector,s.caches[i])
+    assert.equal(sim.prompt('scout'),'Restock ammo',sector.name)
     sim.step({scout:{use:true}})
-    assert.equal(p.gear[p.slot].name,item.name)
+    assert.equal(p.gear[0].reserve,48,sector.name)
   }
 })
 

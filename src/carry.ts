@@ -7,6 +7,7 @@ export const loads = new Map<string, Carry>([
   ['Propane tank', { radius: 0.124, y: 0.083, z: 0, paired: true }],
   ['Molotov', { radius: 0.049, y: 0.085, z: 0 }],
   ['Fireworks', { radius: 0.044, y: 0.072, z: 0 }],
+  ['Pipe bomb', { radius: 0.036, y: 0.08, z: 0 }],
 ])
 export function palmX(pose: Carry) {
   return pose.radius - 0.015
