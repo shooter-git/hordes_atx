@@ -1,0 +1,58 @@
+import { isGuadalupeEast, guadalupeEastPlates } from './guadalupeEastPlan'
+import { isGuadalupeMid, guadalupeMidPlates } from './guadalupeMidPlan'
+import { isGuadalupeSixth, guadalupeSixthPlates } from './guadalupeSixthPlan'
+import { isGuadalupeEighth, guadalupeEighthPlates } from './guadalupeEighthPlan'
+import { isGuadalupeTenth, guadalupeTenthPlates } from './guadalupeTenthPlan'
+import { isJacintoSecond, jacintoSecondPlates } from './jacintoSecondPlan'
+import { isJacintoFourth, jacintoFourthPlates } from './jacintoFourthPlan'
+import { isJacintoSixth, jacintoSixthPlates } from './jacintoSixthPlan'
+import { isJacintoEighth, jacintoEighthPlates } from './jacintoEighthPlan'
+import { isJacintoTenth, jacintoTenthPlates } from './jacintoTenthPlan'
+import { isJacintoWaterfront, jacintoWaterfrontPlates } from './jacintoWaterfrontPlan'
+import { jacintoSecondHeight } from './jacintoSecondPlan'
+import { jacintoFourthHeight } from './jacintoFourthPlan'
+import type { World } from './world'
+
+// Share one classification between simulation, occlusion, facade and display
+// passes. Keep the renderer out of the simulation's import graph.
+const sheets = {
+  guadalupeEast: { matches: isGuadalupeEast, plates: guadalupeEastPlates },
+  guadalupeMid: { matches: isGuadalupeMid, plates: guadalupeMidPlates },
+  guadalupeSixth: { matches: isGuadalupeSixth, plates: guadalupeSixthPlates },
+  guadalupeEighth: { matches: isGuadalupeEighth, plates: guadalupeEighthPlates },
+  guadalupeTenth: { matches: isGuadalupeTenth, plates: guadalupeTenthPlates },
+  jacintoSecond: { matches: isJacintoSecond, plates: jacintoSecondPlates },
+  jacintoFourth: { matches: isJacintoFourth, plates: jacintoFourthPlates },
+  jacintoSixth: { matches: isJacintoSixth, plates: jacintoSixthPlates },
+  jacintoEighth: { matches: isJacintoEighth, plates: jacintoEighthPlates },
+  jacintoTenth: { matches: isJacintoTenth, plates: jacintoTenthPlates },
+  jacintoWaterfront: { matches: isJacintoWaterfront, plates: jacintoWaterfrontPlates },
+}
+export type StreetSheet = keyof typeof sheets
+const keys = Object.keys(sheets) as StreetSheet[]
+const byId = new Map<string, StreetSheet | undefined>()
+export function streetSheet(id: string) {
+  if (!byId.has(id))
+    byId.set(
+      id,
+      keys.find((key) => sheets[key].matches(id))
+    )
+  return byId.get(id)
+}
+export function streetPlan(id: string) {
+  const key = streetSheet(id)
+  return key && sheets[key].plates
+}
+
+// Retain the original order for probe rows, saves and comparisons to the
+// 2023 map. A removed building has zero height and an empty plate list.
+export function updateStreetHeights(world: World) {
+  let changed = false
+  const buildings = world.buildings.map((b) => {
+    const h = jacintoSecondHeight(b.id) ?? jacintoFourthHeight(b.id)
+    if (h === undefined || h === b.h) return b
+    changed = true
+    return { ...b, h }
+  })
+  return changed ? { ...world, buildings } : world
+}

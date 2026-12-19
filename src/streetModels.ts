@@ -1,0 +1,30 @@
+import { guadalupeEastDisplays, guadalupeEastExterior } from './guadalupeEast'
+import { guadalupeMidDisplays, guadalupeMidExterior } from './guadalupeMid'
+import { guadalupeSixthDisplays, guadalupeSixthExterior } from './guadalupeSixth'
+import { guadalupeEighthDisplays, guadalupeEighthExterior } from './guadalupeEighth'
+import { guadalupeTenthDisplays, guadalupeTenthExterior } from './guadalupeTenth'
+import { jacintoSecondDisplays, jacintoSecondExterior } from './jacintoSecond'
+import { jacintoFourthDisplays, jacintoFourthExterior } from './jacintoFourth'
+import { jacintoSixthDisplays, jacintoSixthExterior } from './jacintoSixth'
+import { jacintoEighthDisplays, jacintoEighthExterior } from './jacintoEighth'
+import { jacintoTenthDisplays, jacintoTenthExterior } from './jacintoTenth'
+import { jacintoWaterfrontDisplays, jacintoWaterfrontExterior } from './jacintoWaterfront'
+import { streetSheet, type StreetSheet } from './streetSheets'
+
+const models = {
+  guadalupeEast: { exterior: guadalupeEastExterior, displays: guadalupeEastDisplays },
+  guadalupeMid: { exterior: guadalupeMidExterior, displays: guadalupeMidDisplays },
+  guadalupeSixth: { exterior: guadalupeSixthExterior, displays: guadalupeSixthDisplays },
+  guadalupeEighth: { exterior: guadalupeEighthExterior, displays: guadalupeEighthDisplays },
+  guadalupeTenth: { exterior: guadalupeTenthExterior, displays: guadalupeTenthDisplays },
+  jacintoSecond: { exterior: jacintoSecondExterior, displays: jacintoSecondDisplays },
+  jacintoFourth: { exterior: jacintoFourthExterior, displays: jacintoFourthDisplays },
+  jacintoSixth: { exterior: jacintoSixthExterior, displays: jacintoSixthDisplays },
+  jacintoEighth: { exterior: jacintoEighthExterior, displays: jacintoEighthDisplays },
+  jacintoTenth: { exterior: jacintoTenthExterior, displays: jacintoTenthDisplays },
+  jacintoWaterfront: { exterior: jacintoWaterfrontExterior, displays: jacintoWaterfrontDisplays },
+} satisfies Record<StreetSheet, unknown>
+export function streetModel(id: string) {
+  const key = streetSheet(id)
+  return key && models[key]
+}

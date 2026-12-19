@@ -1,4 +1,7 @@
 import {cathedralWalk} from './cathedralSteps'
+import {streetSheet,updateStreetHeights} from './streetSheets'
+import {streetDecks} from './streetDecks'
+import {civicWalk,civicFixtures} from './guadalupeEastPlan'
 import { isBrazosSixth } from './brazosSixthPlan'
 import { isBrazosEighth } from './brazosEighthPlan'
 import { isBrazosTenth } from './brazosTenthPlan'
@@ -99,6 +102,7 @@ export class City {
  access:Access[]=[]
  world:World
  constructor(world:World & {boundary?:Point[]}){
+  world=updateStreetHeights(world)
   this.world=resolveBikeway(world)
   this.hasCapitol=world.buildings.some(b=>b.id===capitol)
   this.hasCivic=world.buildings.some(b=>b.id===civicBlock)
@@ -166,7 +170,7 @@ export class City {
   // The low shop roofs must not obscure the upper stories across the street.
   for(let i=obstacles.length-1;i>=0;i--){
     const b=obstacles[i]
-    if(northPlan(b.id))obstacles.splice(i,1,...northVolumes(b),...firstRampObstacles(b.id),...lavacaFixtures(b.id),...sixthFixtures(b.id))
+    if(northPlan(b.id))obstacles.splice(i,1,...northVolumes(b),...firstRampObstacles(b.id),...lavacaFixtures(b.id),...sixthFixtures(b.id),...civicFixtures(b.id))
   }
   const west=obstacles.findIndex(b=>b.id===ninthWest)
   if(west!==-1)obstacles.splice(west,1,...ninthPlates(obstacles[west]).map(([p,,h])=>({id:ninthWest,p,h})))
@@ -248,6 +252,7 @@ export class City {
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
   if(this.hasCapitol&&deck===undefined){
    if(x>=-6&&x<=22&&z>=373&&z<=390)return cathedralWalk(x,z,avenueGrade(x,z,surface))
+   if(x>=-770&&x<=-599&&z>=978&&z<=1172)return civicWalk(x,z,avenueGrade(x,z,surface))
    if(x>=-524&&x<=-416&&z>=565&&z<=747)return sixthWalk(x,z,avenueGrade(x,z,surface))
    if(x>=-390&&x<=-363&&z>=443&&z<=464)return eighthWalk(x,z,avenueGrade(x,z,surface))
   }
@@ -281,6 +286,12 @@ export class City {
  }
  wet(x:number,z:number){return this.water(x,z)&&this.bridge(x,z)===undefined}
  onRoof(x:number,z:number,id:string){
+  const deck=streetDecks.get(id)
+  if(deck){
+   const [p,,h]=deck.plate
+   return within(x,z,p)&&!p.some((a,i)=>edgeDist(x,z,a,p[(i+1)%p.length])<.38)&&
+      !deck.volumes.some(([ring,base,top])=>top>h && (base??0)<h+1.9 && within(x,z,ring,.38))
+  }
   if(id===countyGarage)return garageWalk(x,z)!==undefined
   if(id===austonian)return Math.hypot(x-austonianLanding[0],z-austonianLanding[1])<=districts.austonian.radius
   if(id===frostId)return Math.hypot(x-frostLanding[0],z-frostLanding[1])<=districts.frost.radius
@@ -323,7 +334,7 @@ export class City {
  }
  protected insideNewFixture(x:number,z:number,r:number){
   if(this.strandedVehicle(x,z,r))return true
-  return this.index.get(key(x,z))?.some(({b})=>(b.id===sixth||b.id==='sixth-portal'||b.id===clockFoot.id||b.id===artsBlock||b.id==='eighth-corner-post'||b.id.startsWith('civic-')||b.id==='library-retaining-wall'||b.id==='link-pier'||b.id==='capitol-stone'||b.id==='mall-fixture'||b.id==='littlefield-edge'||b.id===catholicCenter||b.id===dobieGarage||b.id==='651841'||b.id==='484073'||b.id==='507047'||((isBrazosSixth(b.id)||isBrazosEighth(b.id)||isBrazosTenth(b.id)||isLavacaSixth(b.id)||isLavacaEighth(b.id)||isLavacaTenth(b.id)||b.id.startsWith('sixth-bed-')||isBrazosPair(b.id)||isBrazosNorth(b.id)||isLavacaMid(b.id)||isLavacaEast(b.id)||b.id.startsWith('lavaca-bed-')||isFirstEast(b.id)||isFirstWest(b.id)||b.id.startsWith('first-ramp-')||isSecondWest(b.id)||isSecondEast(b.id)||b.id===frostId||b.id===thirdEastId||isThirdWest(b.id)||b.id===trailerBody.id)&&b.underside===undefined))&&within(x,z,b.p,r))
+  return this.index.get(key(x,z))?.some(({b})=>(b.id===sixth||b.id==='sixth-portal'||b.id===clockFoot.id||b.id===artsBlock||b.id==='eighth-corner-post'||b.id.startsWith('civic-')||b.id==='library-retaining-wall'||b.id==='link-pier'||b.id==='capitol-stone'||b.id==='mall-fixture'||b.id==='littlefield-edge'||b.id===catholicCenter||b.id===dobieGarage||b.id==='651841'||b.id==='484073'||b.id==='507047'||((streetSheet(b.id)||isBrazosSixth(b.id)||isBrazosEighth(b.id)||isBrazosTenth(b.id)||isLavacaSixth(b.id)||isLavacaEighth(b.id)||isLavacaTenth(b.id)||b.id.startsWith('sixth-bed-')||isBrazosPair(b.id)||isBrazosNorth(b.id)||isLavacaMid(b.id)||isLavacaEast(b.id)||b.id.startsWith('lavaca-bed-')||isFirstEast(b.id)||isFirstWest(b.id)||b.id.startsWith('first-ramp-')||isSecondWest(b.id)||isSecondEast(b.id)||b.id===frostId||b.id===thirdEastId||isThirdWest(b.id)||b.id===trailerBody.id)&&b.underside===undefined))&&within(x,z,b.p,r))
  }
  // Ground-plane continuous collision against wall segments for fast bodies.
  sweep(a:Pos,dx:number,dz:number,r:number){
@@ -496,8 +507,9 @@ export class City {
    const y=this.ground(x,z)
    const decks:Record<string,{x:number,z:number,rise?:number,factor?:number,offset?:number}>=districts.decks
    const deck=decks[b.landmark??'']
-   const roofX=b.id===austonian?austonianLanding[0]:b.id===frostId?frostLanding[0]:b.id===countyGarage?landing[0]:x+(deck?.x??0),roofZ=b.id===austonian?austonianLanding[1]:b.id===frostId?frostLanding[1]:b.id===countyGarage?landing[1]:z+(deck?.z??0)
-   const roofY=b.id===austonian?austonianDeckY:b.id===frostId?frostDeckY:b.id===countyGarage?westY:b.id===plant?plantDeck.top:y+(deck?.rise??(b.h*(deck?.factor??1)+(deck?.offset??0)))
+   const landingSheet=streetDecks.get(b.id)
+   const roofX=landingSheet?landingSheet.point[0]:b.id===austonian?austonianLanding[0]:b.id===frostId?frostLanding[0]:b.id===countyGarage?landing[0]:x+(deck?.x??0),roofZ=landingSheet?landingSheet.point[1]:b.id===austonian?austonianLanding[1]:b.id===frostId?frostLanding[1]:b.id===countyGarage?landing[1]:z+(deck?.z??0)
+   const roofY=landingSheet?landingSheet.y:b.id===austonian?austonianDeckY:b.id===frostId?frostDeckY:b.id===countyGarage?westY:b.id===plant?plantDeck.top:y+(deck?.rise??(b.h*(deck?.factor??1)+(deck?.offset??0)))
    this.roofs.set(b.id,b)
    this.access.push({x,y,z,id:b.id,name:b.landmark??'Lobby',door:door??this.free(x,z),roofX,roofY,roofZ,w:Math.min(spec.width,x1-x0),d:Math.min(b.landmark==='garage'?spec.garageDepth:spec.depth,z1-z0)})
   }

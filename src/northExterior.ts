@@ -1,3 +1,4 @@
+import { streetModel } from './streetModels'
 import { isBrazosSixth } from './brazosSixthPlan'
 import { isBrazosEighth } from './brazosEighthPlan'
 import { isBrazosTenth } from './brazosTenthPlan'
@@ -69,6 +70,8 @@ import { stationExterior } from './station'
 
 export function northExterior(id: string) {
   if (isLongCenterSite(id)) return longCenterExterior
+  const model = streetModel(id)
+  if (model) return model.exterior
   if (id === driskillId) return driskillExterior
   if (isFirstWest(id)) return firstWestExterior
   if (isSecondWest(id)) return secondWestExterior

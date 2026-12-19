@@ -1,4 +1,5 @@
 import { openingHour, outageHour, simulationHz } from './gridPower'
+import {streetDecks} from './streetDecks'
 import {atTrailBridge, recoverTrail, spanHeight, trailBarrier} from './butlerPlan'
 import {austonian} from './secondWestPlan'
 import {frostId} from './fourthEastPlan'
@@ -482,9 +483,9 @@ export class Simulation extends City{
   if(top&&(top.inside||top.y>g))return top
   return {y:g,id:'',inside:false}
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,outbreakRevision:1,kitRevision:1,speciesRevision:2,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:1,outbreakRevision:1,kitRevision:1,speciesRevision:2,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,outbreakRevision,kitRevision,speciesRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -492,6 +493,12 @@ export class Simulation extends City{
   state.shots??=[];state.wear??={};state.broken??=[]
   this.state=state
   this.brokenSet=new Set(state.broken)
+  if(!streetRevision)for(const p of Object.values(this.state.players)){
+   const deck=streetDecks.get(p.roof)
+   if(!deck||!this.rooms.has(p.roof))continue
+   p.y=deck.y+clamp(p.y-deck.oldY,0,1.2)
+   if(!this.onRoof(p.x,p.z,p.roof)){p.x=deck.point[0];p.z=deck.point[1]}
+  }
   // Preserve a standing or airborne visitor on the old east landing
   // when opening a save from the flat Capitol roof.
   const east=this.access.find(r=>r.name==='capitol')
