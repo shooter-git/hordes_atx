@@ -55,7 +55,9 @@ export type Shot=Pos & {id:string,owner:string,name:string,vx:number,vy:number,v
 export type Resupply=Pos & {name:string,at:number}
 // The start location and outbreak size chosen for a new game.
 export type Setup={start:string,horde:string}
-export type State={piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+// Where a rare infected was last seen or heard, a little off the true spot.
+export type Sighting={kind:Kind,x:number,z:number,tick:number}
+export type State={sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
 import { init } from '@dimforge/rapier3d-compat'
 import config from './data/districts.json'
 import catalog from './data/gear.json'
@@ -259,6 +261,9 @@ export function build(m:{kind:Kind,mass?:number}){
  return {scale:m.kind==='heavy'?1.27:m.kind==='runner'?.95:1,width:1}
 }
 const special=new Set<Kind>(['gorger','howler','spire','brood','drowned'])
+// A rare infected is marked when seen within `seen` metres or heard roaring
+// within `heard`, somewhere within `blur` of where it really was.
+export const sighting={seen:150,heard:220,blur:25}
 const height=(m:Zombie)=>m.kind==='brood'?1.6:m.kind in elevation?elevation[m.kind as keyof typeof elevation]:1.64*build(m).scale
 const girth=(m:Zombie)=>m.kind==='brood'?1.3:m.kind==='heavy'?.59:m.kind==='gorger'?.42*build(m).scale*build(m).width:m.kind==='howler'||m.kind==='spire'?.33:.39
 // How the horde behaves as a crowd.
@@ -1080,7 +1085,7 @@ export class Simulation extends City{
   m.hp=Math.max(0,m.hp-d)
   m.hit=.22;m.reaction=part
   this.fx('hit',m,part)
-  if(!m.hp){m.dead=dt;p.kills++;this.fx('death',m,m.kind)}
+  if(!m.hp){m.dead=dt;p.kills++;this.fx('death',m,m.kind);delete this.state.sightings?.[m.id]}
  }
  private blast(p:Player,a:Pos,name:string){
   this.fx('blast',{...at(a),id:p.id},name)
@@ -1566,7 +1571,7 @@ export class Simulation extends City{
   if(m.hp<=0)return
   if(!m.alert&&!m.burn)this.stale=true
   m.hp=Math.max(0,m.hp-d)
-  if(!m.hp){m.dead=dt;if(p)p.kills++;this.fx('death',m,m.kind)}
+  if(!m.hp){m.dead=dt;if(p)p.kills++;this.fx('death',m,m.kind);delete this.state.sightings?.[m.id]}
  }
  private kindle(m:Zombie,p:Player|undefined){
   m.burn=Math.max(m.burn??0,payload.burning.time)
@@ -2145,6 +2150,29 @@ export class Simulation extends City{
   }
   return true
  }
+ // Rare infected a player can see: within range, in the open or in the same
+ // room, with a clear line between them. Drowned only count once surfaced.
+ private spot(players:Player[]){
+  for(const m of this.awake){
+   if(m.hp<=0||!special.has(m.kind))continue
+   if(m.kind==='drowned'&&m.y<swimY-1)continue
+   for(const p of players){
+    if(p.hp<=0||p.inside!==m.inside||Math.abs(p.x-m.x)>sighting.seen||Math.abs(p.z-m.z)>sighting.seen||dist(p,m)>sighting.seen)continue
+    if(!m.inside&&!this.visible(eye(p),{...at(m),y:m.y+Math.min(2,height(m)*.7)},p.roof))continue
+    this.sighted(m);break
+   }
+  }
+ }
+ // Mark where a rare infected was last seen or heard, somewhere within
+ // sighting.blur of the true spot. A Brood is marked at its lobby's door.
+ sighted(m:Zombie){
+  const s=this.state,at=m.inside?this.rooms.get(m.inside)?.door??m:m
+  const all=s.sightings??={},was=all[m.id]
+  // Still inside the last circle: keep it where it is, only fresher.
+  if(was&&Math.hypot(was.x-at.x,was.z-at.z)<sighting.blur){was.tick=s.tick;return}
+  const a=this.random()*Math.PI*2,r=this.random()*sighting.blur
+  all[m.id]={kind:m.kind,x:at.x+Math.cos(a)*r,z:at.z+Math.sin(a)*r,tick:s.tick}
+ }
  // A Brood births a crawler now and then while a player is within reach,
  // and sends its brood out when one comes near the door.
  private breed(m:Zombie,players:Player[]){
@@ -2162,7 +2190,7 @@ export class Simulation extends City{
    if(young<k.brood){
     const c=this.spawn({...offset(m,m.yaw,1.4),y:m.y},m.inside,'crawler',true)
     c.mother=m.id
-    if(close){c.alert=14;c.tx=close.x;c.tz=close.z}
+    if(close){c.alert=14;c.tx=close.x;c.tz=close.z;this.sighted(m)}
     this.fx('brood',m,'birth')
    }
   }
@@ -2219,6 +2247,8 @@ export class Simulation extends City{
   m.shout=k.cooldown;m.climb=k.hold;m.speed=0
   m.yaw=Math.atan2(p.x-m.x,m.z-p.z)
   this.fx('howl',m,'howler')
+  // A scream gives away where it came from.
+  this.sighted(m)
   for(const o of s.zombies){
    if(o.hp<=0||o.inside||Math.abs(o.x-m.x)>k.radius||Math.abs(o.z-m.z)>k.radius||dist(o,m)>k.radius)continue
    if(!o.alert)this.stale=true
@@ -2492,7 +2522,7 @@ export class Simulation extends City{
     m.yaw=Math.atan2(target.x-m.x,m.z-target.z)
     if(!m.attack&&!m.hit){
      m.attack=m.kind==='runner'?.86:1.26
-     if(m.kind==='gorger')this.fx('growl',m,'gorger-roar')
+     if(m.kind==='gorger'){this.fx('growl',m,'gorger-roar');this.sighted(m)}
      const v=s.vehicles.find(a=>a.id===target.vehicle)
      const mass=m.mass??0
      if(v)this.wreck(v,target,m.kind==='gorger'?30+2*mass:m.kind==='heavy'?14:4)
@@ -2504,8 +2534,8 @@ export class Simulation extends City{
     }
     return
    }
-   // A Gorger on the hunt roars rather than growls.
-   if((s.tick+i*31)%411===0)this.fx('growl',m,m.kind==='gorger'?'gorger-roar':m.kind)
+   // A Gorger on the hunt roars rather than growls, and is heard.
+   if((s.tick+i*31)%411===0){this.fx('growl',m,m.kind==='gorger'?'gorger-roar':m.kind);if(m.kind==='gorger'&&dist(m,target)<sighting.heard)this.sighted(m)}
    if(m.kind==='howler'&&!m.shout&&distance<species.howler.sight&&this.visible({...at(m),y:m.y+1.5},{...at(target),y:target.y+1.5})){this.howl(m,target);return}
    if(m.kind==='spire'&&(this.scaleTo(m,target)||m.roof&&target.roof&&(s.tick+i)%10===0&&this.bound(m,target)))return
    // Under a player on a low roof, join or start a climbing pile at the wall.
@@ -2556,6 +2586,7 @@ export class Simulation extends City{
   this.herd()
   this.burn()
   this.lure()
+  if(s.tick%30===0)this.spot(players)
   this.climbing()
   this.migrate()
   // Bodies stay until eaten, burned away or old; past the cap the oldest go.

@@ -1460,8 +1460,14 @@ footer {
   /* Phones: a tight three-column key, without the pointer instruction. */
   .legend {
     display: grid;
-    grid-template-columns: repeat(3, auto);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.35em 0.8em;
+  }
+  /* Longer entries wrap inside their column rather than push the key off
+     the screen. */
+  .legend > span {
+    white-space: normal;
+    line-height: 1.15;
   }
   .legend .hint {
     display: none;

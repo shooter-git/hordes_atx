@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { build, createSim, sky, species, type Command } from '../src/sim'
+import { build, createSim, sighting, sky, species, type Command } from '../src/sim'
 import type { World } from '../src/world'
 
 // Flat ground at 4 m, a 50 m hall, and two 30 m blocks 5 m apart.
@@ -275,4 +275,25 @@ test('a Gorger roars as it strikes and is heard tearing at its meals', async () 
     roars += sim.step({ one: {} }).filter((e) => e.type === 'growl' && e.name === 'gorger-roar').length
   }
   assert.ok(roars > 0 && s.players.one.hp > 0, 'roared')
+})
+
+test('a rare infected seen or heard is marked near where it was, and the mark goes when it dies', async () => {
+  const { sim, s, p, run } = await setup()
+  Object.assign(p, { x: 0, z: 0 })
+  const near = sim.spawn({ x: 0, y: 4, z: -100 }, '', 'spire')
+  const far = sim.spawn({ x: 0, y: 4, z: -400 }, '', 'gorger')
+  near.alert = far.alert = 0
+  run(31)
+  const mark = s.sightings?.[near.id]
+  assert.ok(mark && mark.kind === 'spire', 'seen at 100 m')
+  // The circle drawn round the mark (55 m) always holds where it really was.
+  assert.ok(Math.hypot(mark.x - near.x, mark.z - near.z) <= sighting.blur + 1)
+  assert.ok(!s.sightings?.[far.id], 'not seen at 400 m')
+  // Killed: the mark goes.
+  ;(sim as unknown as { damage: (m: object, p: object, n: number, part: string) => void }).damage(near, p, 9999, 'torso')
+  assert.ok(!s.sightings?.[near.id])
+  // A Howler's scream gives it away.
+  const h = sim.spawn({ x: 30, y: 4, z: 0 }, '', 'howler')
+  for (let i = 0; i < 120 && !s.sightings?.[h.id]; i++) run(1)
+  assert.ok(s.sightings?.[h.id], 'heard')
 })

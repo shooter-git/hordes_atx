@@ -94,7 +94,7 @@ Supply crates sit on a flat roof in most districts and on the Long Center lawn a
 - **Heavies shove vehicles.** A Heavy held up by a vehicle in its way leans into it and shoves it aside, at a little under its walking pace, so a parked car is no wall against one.
 - **Migrations.** Each evening at about 19:30, part of the most crowded district sets off for the next one over, so a district you cleared can fill again. They can be seen moving on the map.
 
-**Rare infected.** A few of each roam the districts.
+**Rare infected.** A few of each roam the districts. Once you've seen one within about 150 m, or heard a Gorger roar, a Howler scream or a Brood birthing near its door, a faint circle marks where it was on the map, labelled with its kind. The circle sits a little off the true spot and fades as the sighting ages. It goes when that one dies.
 
 - **Gorger:** it eats the dead and grows with every body.
   - Look: a hunched giant on gaunt arms that drag long claws along the street. A fused hump of flesh rises over its shoulders, crested with bone. Ribs break through its flanks and its gut is torn open. Its eyeless skull splits into two mandibles that splay open over rows of needle teeth. When it strikes, it rears up with its claws flung wide and brings them down.
