@@ -98,7 +98,7 @@ export function middleCameras() {
     ['residences', 317, 1322, 266, 1381, 33, 84],
     ['hotel-drive', 221, 1418, 239, 1427, 10],
     ['lake-pavilion', 157, 1461, 137, 1437, 9],
-    ['hotel-terrace', 284, 1492, 246, 1465, 14],
+    ['hotel-terrace', 287.7, 1499.9, 253, 1477, 9],
   ])
     add(id, ...pos(u, v), ...pos(U, V), pitch, fov)
   return shots
