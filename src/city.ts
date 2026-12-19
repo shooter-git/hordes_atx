@@ -256,7 +256,7 @@ export class City {
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
   if(this.hasCapitol&&deck===undefined){
    if(x>=-6&&x<=22&&z>=373&&z<=390)return cathedralWalk(x,z,avenueGrade(x,z,surface))
-   if(x>=-770&&x<=-599&&z>=978&&z<=1172)return civicWalk(x,z,avenueGrade(x,z,surface))
+   if(x>=-770&&x<=-599&&z>=978&&z<=1172)return civicWalk(x,z,lowerGrade(x,z,avenueGrade(x,z,surface)))
    if(x>=-524&&x<=-416&&z>=565&&z<=747)return sixthWalk(x,z,avenueGrade(x,z,surface))
    if(x>=-390&&x<=-363&&z>=443&&z<=464)return eighthWalk(x,z,avenueGrade(x,z,surface))
   }
@@ -270,10 +270,13 @@ export class City {
   // The Long Center terrace, its retaining walls, the upper lawn and Palmer Pond.
   if(deck===undefined&&this.hotelPool&&nearPool(x,z))return poolGrade(x,z,surface)
   if(deck===undefined&&this.longCenter&&inSite(x,z))return siteGround(x,z,surface)
-  if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)||byRiver(x,z)||byLattice(x,z)||this.creeks&&nearCreek(x,z)))return lowerGrade(x,z,surface)
-  // Preserve the courthouse forecourt before the street survey. Both
-  // approaches to the avenue use the same bounds as the rendered road.
-  if(this.hasCivic&&byCivic(x,z))return garageGrade(x,z,civicGrade(x,z,surface))
+  if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)||byRiver(x,z)||byLattice(x,z)||this.creeks&&nearCreek(x,z)))return lowerGrade(x,z,this.hasCapitol?avenueGrade(x,z,surface):surface)
+  // Fade the street correction into the independent park and forecourt survey.
+  if(this.hasCivic&&byCivic(x,z)){
+   const street=this.hasCapitol&&deck===undefined?avenueGrade(x,z,surface):surface
+   const weight=Math.min(1,Math.min(x+610,-456-x,z-130,330-z)/8)
+   return garageGrade(x,z,civicGrade(x,z,street+(surface-street)*weight))
+  }
   if(this.hasCapitol&&deck===undefined&&z>68&&z<1416&&x> -820&&x<276)return avenueGrade(x,z,surface)
   if(this.hasCapitol&&((x> -55&&x< -38&&z>34&&z<50)||(x> -31&&x< -4&&z< -38&&z> -57)))return frontGrade(x,z,surface)
   if(this.hasLibrary&&atPlaza(x,z))return plazaGrade(x,z,surface)

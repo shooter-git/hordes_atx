@@ -339,3 +339,9 @@ test('East Tenth follows the studio bay and both measured sidewalks into Brazos'
   mesh.geometry.dispose()
   mesh.material.dispose()
 })
+
+test('The courthouse survey joins the streets without a step on either approach', () => {
+  for (const [x, z] of [[-456, 215.16], [-456, 217.23], [-456, 190.57], [-499.93, 330]]) {
+    assert.ok(Math.abs(city.ground(x + 0.08, z + 0.08) - city.ground(x - 0.08, z - 0.08)) < 0.04)
+  }
+})

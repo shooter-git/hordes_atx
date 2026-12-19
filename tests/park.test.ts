@@ -10,7 +10,7 @@ import { countyPoint as point, civicBlock } from '../src/civicGrade'
 import { coarseIndices } from '../src/terrainBands'
 import { squareTerrain } from '../src/squareTerrain'
 import { bandstandMesh } from '../src/bandstand'
-import { steppedBuilding } from '../src/setbacks'
+import { guadalupeTenthExterior, guadalupeTenthDisplays } from '../src/guadalupeTenth'
 import { corridor } from '../src/corridor'
 import { diagonalWalk } from '../src/wooldridge'
 import park from '../src/data/wooldridgePark.json'
@@ -155,7 +155,9 @@ test('the 1010 Lavaca setbacks keep the upper dome visible from the park at both
     const g = new Batch(),
       walls = new Batch(),
       light = new Batch()
-    assert.ok(steppedBuilding(b, 36.1, city.ground, near, walls, g, light, [], 0.25))
+    guadalupeTenthExterior(b, walls, city.ground, near, 0.25, light)
+    if (near) guadalupeTenthDisplays(b, g, city.ground)
+    assert.ok(walls.idx.length > 0)
     for (const a of [walls, g, light])
       if (a.idx.length) assert.equal(ray.intersectObject(a.mesh()).length, 0)
   }
