@@ -2,7 +2,7 @@ import type { CameraFocus } from './focus'
 import { svg, distress } from './symbols'
 import { $, cfg, persist, key, qualityNames, type Input } from './input'
 import { dist } from './city'
-import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos } from './sim'
+import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting } from './sim'
 import config from './data/districts.json'
 import { outageHour } from './gridPower'
 import gear from './data/gear.json'
@@ -301,6 +301,10 @@ export function map(sim: Simulation, p: Player) {
       .filter((a) => a.hp > 0)
       .map((a) => dot(doors.get(a.inside) ?? a, marks.infected.color, 12))
       .join('') +
+    // Rare infected: a faint circle where each was last seen or heard,
+    // fading as the sighting ages. Faint enough that the infected show
+    // through.
+    sightings(s.sightings, s.tick) +
     s.sectors
       .map(
         (a, i) =>
@@ -537,6 +541,7 @@ type Shape = 'circle' | 'square' | 'diamond' | 'triangle' | 'ring' | 'arrow'
 const marks: Record<string, { label: string; shape: Shape; color: string }> = {
   you: { label: 'You', shape: 'arrow', color: '#ffffff' },
   infected: { label: 'Infected', shape: 'circle', color: '#ff6340' },
+  sighting: { label: 'Rare infected, last seen', shape: 'ring', color: '#ffb37a' },
   entrance: { label: 'Entrance', shape: 'circle', color: '#ffce77' },
   vehicle: { label: 'Vehicle', shape: 'circle', color: '#7dbada' },
   crate: { label: 'Supply crate', shape: 'square', color: '#ffd34d' },
@@ -567,6 +572,31 @@ function glyph(x: number, y: number, shape: Shape, color: string, r: number, out
       return `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"${stroke}/>`
   }
 }
+// Rare infected: a faint circle where each was last seen or heard, fading
+// as the sighting ages. Labels of sightings close together stack below
+// one another rather than overprint.
+function sightings(all: Record<string, Sighting> | undefined, tick: number) {
+  const placed: { x: number; y: number }[] = []
+  return Object.values(all ?? {})
+    .sort((a, b) => a.z - b.z)
+    .map((g) => {
+      const fresh = Math.max(0.4, 1 - (tick - g.tick) / 60 / 600)
+      const name = g.kind[0].toUpperCase() + g.kind.slice(1)
+      let y = g.z + 110
+      while (placed.some((q) => Math.abs(q.x - g.x) < 260 && Math.abs(q.y - y) < 56)) y += 56
+      placed.push({ x: g.x, y })
+      const c = marks.sighting.color
+      return (
+        `<g class="sighting" opacity="${fresh.toFixed(2)}"><title>${name}: last seen or heard here</title>` +
+        `<circle cx="${g.x}" cy="${g.z}" r="60" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-opacity=".85" stroke-width="9" stroke-dasharray="18 12"/>` +
+        `<text x="${g.x}" y="${y}" font-size="52" font-weight="700" text-anchor="middle" fill="${c}" stroke="#0e191b" stroke-width="12" paint-order="stroke">${name}</text></g>`
+      )
+    })
+    .join('')
+}
+// A faint dashed circle, as drawn on the map.
+const sighted = () =>
+  `<span><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9" fill="${marks.sighting.color}" fill-opacity=".2" stroke="${marks.sighting.color}" stroke-opacity=".85" stroke-width="1.8" stroke-dasharray="3.4 2.2"/></svg>${marks.sighting.label}</span>`
 function legend() {
   const item = (m: { label: string; shape: Shape; color: string }, outline = '') =>
     '<span><svg viewBox="-12 -12 24 24" aria-hidden="true">' + glyph(0, 0, m.shape, m.color, m.shape === 'ring' ? 7 : 8, outline) + '</svg>' + m.label + '</span>'
@@ -574,6 +604,7 @@ function legend() {
     '<div class="legend">' +
     item(marks.you) +
     item(marks.infected) +
+    sighted() +
     item(marks.entrance) +
     item(marks.vehicle) +
     item(marks.crate) +
