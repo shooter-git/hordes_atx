@@ -1,3 +1,4 @@
+import { hotelTerrace } from './hotelDeck'
 import {
   balconies,
   blue,
@@ -32,11 +33,9 @@ import {
   hotel,
   hotelId,
   homesId,
-  jacintoPool,
   jacintoWaterfrontPlates,
   office,
   officeId,
-  poolRing,
   residence,
   shades,
   supports,
@@ -339,33 +338,6 @@ function highrise(g: Batch, near: boolean, l?: Batch) {
     }
   }
 }
-function pool(g: Batch, near: boolean) {
-  const { ring, water, y } = jacintoPool,
-    rim = poolRing(0.48)
-  g.cap(ring, water, 0x2dabb6)
-  for (let i = 0; i < ring.length; i++) {
-    const j = (i + 1) % ring.length,
-      y0 = y + 0.077
-    const at = (a: [number, number][], k: number, h: number): V => [a[k][0], h, a[k][1]]
-    g.quad(at(ring, i, y0), at(rim, i, y0), at(rim, j, y0), at(ring, j, y0), i % 2 ? pale : limestone)
-    g.quad(at(ring, i, y0), at(ring, j, y0), at(ring, j, water), at(ring, i, water), white)
-    g.quad(at(rim, j, y0), at(rim, i, y0), at(rim, i, 8.7), at(rim, j, 8.7), sand)
-  }
-  if (near) {
-    const a = poolRing(-0.266),
-      b = poolRing(-0.32)
-    for (let i = 0; i < 32; i++) {
-      const j = (i + 1) % 32
-      g.quad(
-        [a[i][0], water + 0.021, a[i][1]],
-        [a[j][0], water + 0.021, a[j][1]],
-        [b[j][0], water + 0.021, b[j][1]],
-        [b[i][0], water + 0.021, b[i][1]],
-        0x6bccc9
-      )
-    }
-  }
-}
 function hotelCourts(g: Batch, near: boolean, l?: Batch) {
   for (const [j, p] of hotel.entries()) {
     if (j === 4 || j === 6 || j === 8 || j === 11) hip(g, p, j === 8 ? 0.039 : 0.122, near)
@@ -461,7 +433,7 @@ function hotelCourts(g: Batch, near: boolean, l?: Batch) {
       f.box(wood, f.m, 15.34, 0.067, f.length, 0.078, 0.137)
     }
   }
-  pool(g, near)
+  hotelTerrace(g, near)
 }
 export function jacintoWaterfrontDisplays(b: Building, g: Batch, _ground: Ground) {
   glazing(b, g, true, true)

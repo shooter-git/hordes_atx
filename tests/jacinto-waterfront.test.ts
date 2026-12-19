@@ -6,13 +6,8 @@ import { City } from '../src/city'
 import { Batch } from '../src/mesh'
 import { avenue, inAvenue } from '../src/avenuePlan'
 import { jacintoWaterfrontExterior, jacintoWaterfrontDisplays } from '../src/jacintoWaterfront'
-import {
-  jacintoPool,
-  poolRing,
-  jacintoPoolContains,
-  jacintoWaterfrontPlates,
-  isJacintoWaterfront,
-} from '../src/jacintoWaterfrontPlan'
+import { jacintoPool, poolRing, jacintoPoolContains, poolSoil, topDeck } from '../src/hotelDeckPlan'
+import { jacintoWaterfrontPlates, isJacintoWaterfront } from '../src/jacintoWaterfrontPlan'
 import type { World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -66,7 +61,7 @@ for (const near of [false, true]) {
         if (uv[j] < -5000) assert.equal(Math.floor(uv[j + 1] / 128), 1 + Math.floor(0.471 * 65536))
       jacintoWaterfrontDisplays(b, shops, ground)
     }
-    assert.ok(all.idx.length / 3 < (near ? 20350 : 9930))
+    assert.ok(all.idx.length / 3 < (near ? 24000 : 11300))
     assert.ok(lights.idx.length / 3 < (near ? 172 : 1))
     assert.ok(shops.idx.length / 3 > 108 && shops.idx.length / 3 < 124)
     assert.ok(shops.uv.every((u, i) => i % 2 === 1 || (u >= -512 && u < -480)))
@@ -75,7 +70,7 @@ for (const near of [false, true]) {
       assert.ok(g.idx.every((i) => i >= 0 && 3 * i < g.pos.length))
       for (let i = 0; i < g.pos.length; i += 3) {
         const [u, v] = inAvenue(g.pos[i], g.pos[i + 2])
-        assert.ok(u > 112 && u < 302 && v > 1339 && v < 1501, [u, v].join())
+        assert.ok(u > 112 && u < 302 && v > 1339 && v < 1502, [u, v].join())
         assert.ok(g.pos[i + 1] >= 1.99 && g.pos[i + 1] < 200)
       }
     }
@@ -111,6 +106,9 @@ for (const near of [false, true]) {
       [253, 1422, 27.15],
       [277.59, 1493.21, 9.09],
       [286.23, 1493.21, 9.237],
+      [281, 1481.64, topDeck],
+      [275, 1485.9, 9.16],
+      [269, 1493, 9.15],
     ])
       assert.ok(Math.abs(cast(u, v) - h) < 0.071, [u, v, h, cast(u, v)].join())
     for (let v = 1375; v < 1379.7; v += 0.91)
@@ -126,25 +124,40 @@ for (const near of [false, true]) {
     mesh.material.dispose()
   })
 }
-test('The 55 foot pool uses the same oval for the rendering and water query', () => {
-  const { ring, u, v, rx, rz } = jacintoPool
-  assert.equal(rx * 2, 55 * 0.3048)
-  assert.equal(ring.length, 32)
+test('The patio and water opening follow City 555153 and 555873', () => {
+  const { ring, u, v } = jacintoPool
+  const area =
+    ring.reduce((s, [x, z], i) => {
+      const [a, b] = ring[(i + 1) % ring.length]
+      return s + x * b - z * a
+    }, 0) / 2
+  assert.ok(Math.abs(area - 135.146) < 0.35)
   for (const [x, z] of ring) {
     assert.ok(jacintoPoolContains(x, z, 0.001))
     assert.ok(!jacintoPoolContains(x, z, -0.001))
   }
   assert.ok(jacintoPoolContains(...avenue(u, v)))
-  assert.ok(!jacintoPoolContains(...avenue(u - 0.74, v - rz - 0.17)))
+  assert.ok(!jacintoPoolContains(...avenue(278, 1486.97)))
 })
-
-test('The hotel pool stays below the water plane and the coping blocks pedestrians', () => {
+test('The coping stops walkers, soil clears the water and both terrace paths stay open', () => {
   const city = new City(world)
   const { u, v, water } = jacintoPool
   for (const [x, z] of [avenue(u, v), ...poolRing(), ...poolRing(0.46)]) {
-    assert.ok(Math.abs(city.ground(x, z) - water + 0.06) < 0.001)
+    assert.ok(poolSoil(x, z, 15) < water)
     assert.ok(city.blocked(x, z))
     assert.ok(!city.wet(x, z))
   }
-  assert.ok(!city.blocked(...avenue(u - 10, v)))
+  for (const x of [268.1, 288]) {
+    let last = topDeck
+    for (let z = 1482; z < 1484.6; z += 0.08) {
+      const p = avenue(x, z),
+        y = city.ground(...p)
+      assert.ok(!city.blocked(...p))
+      assert.ok(Math.abs(y - last) < 0.06)
+      last = y
+    }
+    assert.ok(last < 9.2)
+  }
+  assert.ok(city.blocked(...avenue(273.4, 1479.5)))
+  assert.ok(!city.blocked(...avenue(276.8, 1499)))
 })

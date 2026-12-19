@@ -1,7 +1,7 @@
-import { avenue, inAvenue } from './avenuePlan'
+import { inAvenue } from './avenuePlan'
 import type { BrazosPlate } from './brazosPairPlan'
 import { lot, rectangle as rect } from './brazosSixthPlan'
-import type { Building, Point } from './world'
+import type { Building } from './world'
 export const officeId = '624402',
   hotelId = '715185',
   homesId = '655236',
@@ -276,31 +276,4 @@ const records: Record<string, BrazosPlate[]> = {
 export const isJacintoWaterfront = (id: string) => Object.hasOwn(records, id)
 export function jacintoWaterfrontPlates(b: Building): BrazosPlate[] {
   return isJacintoWaterfront(b.id) ? records[b.id] : []
-}
-
-const u = 277.58,
-  v = 1493.21,
-  rx = 8.382,
-  rz = 5.38
-export function poolRing(d = 0): Point[] {
-  return Array.from({ length: 32 }, (_, i) =>
-    avenue(u + (rx + d) * Math.cos((i * Math.PI) / 16), v - (rz + d) * Math.sin((i * Math.PI) / 16))
-  )
-}
-export const jacintoPool = { u, v, rx, rz, y: 9.16, water: 9.09, ring: poolRing() }
-export function jacintoPoolContains(x: number, z: number, r = 0) {
-  const [a, b] = inAvenue(x, z)
-  return ((a - u) / (rx + r)) ** 2 + ((b - v) / (rz + r)) ** 2 <= 1
-}
-
-export const poolBox = [-210, 1490, -160, 1530] as const
-export const nearPool = (x: number, z: number, size = 0) =>
-  x + size >= poolBox[0] && z + size >= poolBox[1] && x <= poolBox[2] && z <= poolBox[3]
-
-// Keep the entire coping on a level bed. Fade out inside the refined patch.
-export function poolGrade(x: number, z: number, ground: number) {
-  const [a, b] = inAvenue(x, z)
-  const edge = Math.max(Math.abs(a - u) - rx, Math.abs(b - v) - rz)
-  const blend = Math.max(0, Math.min(1, (3.25 - edge) / 2.25))
-  return ground + blend * (jacintoPool.water - 0.06 - ground)
 }

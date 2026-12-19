@@ -55,7 +55,8 @@ import {houses,pavilionTop,obstacles as northCourt} from './extensionPlan'
 import {pool,chains,fountainTop,fountainWalls} from './fountainPlan'
 import type { World, Point, Building, Road } from './world'
 import type { Pos, Access } from './sim'
-import { hotelId, poolRing, poolGrade, nearPool } from './jacintoWaterfrontPlan'
+import { hotelId } from './jacintoWaterfrontPlan'
+import { terraceFixtures, poolGrade, nearPool } from './hotelDeckPlan'
 import {inSite,longCenterId,palmerId,palmerRoof,siteGround} from './longCenterPlan'
 import districts from './data/districts.json'
 import { Ball, Segment } from '@dimforge/rapier3d-compat'
@@ -138,7 +139,7 @@ export class City {
   // The raised fountain wall blocks walkers and vehicles. It is not an
   // occupiable building and is excluded from the source building register.
   const obstacles=this.hasBasin?[...world.buildings,...fountainWalls,...chains,...arcade]:[...world.buildings]
-  if(this.hotelPool)obstacles.push({id:"jacinto-pool",p:poolRing(.48),h:.207})
+  if(this.hotelPool)obstacles.push(...terraceFixtures())
   if(world.buildings.some(b=>b.id===koppelRow))obstacles.push(trailerBody)
   if(world.buildings.some(b=>b.id===northRoof))obstacles.push(westGreenhouse)
   if(this.hasCivic)obstacles.push(...civicObstacles)

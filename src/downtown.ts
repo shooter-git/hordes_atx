@@ -30,7 +30,9 @@ import { fixture,fixtureId,placeFurniture,type Fixture } from './furniture'
 import { fifthWalk } from './fifthWalk'
 import { serviceLanes } from './serviceLanes'
 import {northExterior} from './northExterior'
-import { hotelId, poolBox, poolGrade, nearPool } from './jacintoWaterfrontPlan'
+import { hotelId } from './jacintoWaterfrontPlan'
+import { hotelWater } from './hotelDeck'
+import { poolBox, poolSoil, nearPool } from './hotelDeckPlan'
 import { inSite, longCenterId, siteGround, terrainBox } from './longCenterPlan'
 import {northLamp} from './northLamp'
 import { avenueGrade, roadbedCut, upperSoil } from './avenueGrade'
@@ -484,7 +486,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       m.userData.fine=m.geometry.index
     }
     if (hotelPool && x < poolBox[2] && x+10*dx > poolBox[0] && z < poolBox[3] && z+10*dz > poolBox[1]) {
-      coarse = gradePatch(m.geometry, coarse, poolBox, poolGrade)
+      coarse = gradePatch(m.geometry, coarse, poolBox, poolSoil)
       m.userData.fine = m.geometry.index
     }
     if(siteTerrain && x < terrainBox[2] && x+10*dx > terrainBox[0] && z < terrainBox[3] && z+10*dz > terrainBox[1]){
@@ -670,6 +672,7 @@ export class Downtown extends T.Group {
         )
     }
     this.water = lake(w.water, night)
+    if (hotelPool) this.add(hotelWater(this.water.mirror.material as T.ShaderMaterial))
     const ground = this.ground
     this.gardens = new Scenery(function* (group) {
       group.add(grounds(ground))
@@ -1214,10 +1217,10 @@ export class Downtown extends T.Group {
       const stripeStart = bounds?.from ?? 0
       const to = bounds?.to ?? len
       const crossing=mark&&crossStreet(r)
-      // The lateral slope changes within a single lane at both squares.
+      // The lateral slope changes within a single lane near the squares and West Seventh.
       // Keep the same curb and paint stations, with shorter cross sections.
       const segment = crossing && sideRoads[crossing - 16]?.id
-      const refineAcross = segment === 420 || segment === 762
+      const refineAcross = segment === 420 || segment === 473 || segment === 762
       const bus = crossing && busLane(crossing, stripeStart, to)
       if(crossing)crossPaint(r,extra,this.ground,stripeStart,to)
       const avenueStripes=mark&&congressBlock(r)
