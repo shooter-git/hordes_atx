@@ -7,10 +7,14 @@ import {
   hall,
   block21,
   guadalupeEastPlates,
+  civicWalk,
   terrace,
   stage,
   plaza,
   theaterY,
+  theaterSteps,
+  stairNorth,
+  stairSouth,
   houseY,
 } from './guadalupeEastPlan'
 import {
@@ -42,7 +46,12 @@ function paving(o: Pass, u: number, v: number, U: number, V: number, c: number, 
   function p(i: number, j: number) {
     const x = u + ((U - u) * i) / n,
       z = v + ((V - v) * j) / m
-    return at(x, z, o.ground(...a(x, z)) + dy)
+    const pt = a(x, z)
+    // The gameplay height includes the raised lobby and stairs. Project the
+    // apron underneath them from the adjoining exposed strip to the east.
+    if (o.b.id === block21 && Number.isFinite(civicWalk(...pt, NaN)))
+      return at(x, z, o.ground(...a(z >= stairNorth ? -303.1 : -305.4, z)) + dy)
+    return at(x, z, o.ground(...pt) + dy)
   }
   for (let i = 0; i < n; i++)
     for (let j = 0; j < m; j++) o.g.quad(p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i + 1, j), c)
@@ -150,30 +159,52 @@ function theater(o: Pass, q: Plates) {
   for (let j = 0; j < deck.length; j++) {
     const f = face(g, deck, j)
     if (j !== 0) stone(f, slate, 11.98, stage)
-    if (j === 2) {
-      f.plate(0x42566c, f.m, stage + 0.526, 0.005, f.length, 0.995)
-      shelf(f, silver, f.m, f.length, stage + 1.061, 0.054, 0.091)
+    if (j >= 1 && j <= 4) {
+      // Keep the top of the stairs open from the upper terrace.
+      const w = j === 1 ? -306.7 - theaterSteps[1][0] : f.length,
+        x = f.length - w / 2
+      f.plate(0x42566c, x, stage + 0.526, 0.005, w, 0.995)
+      shelf(f, silver, x, w, stage + 1.061, 0.054, 0.091)
     }
   }
-  // Broad stairs along West Second. The break in the lidar is a flat intermediate landing.
-  function step(u: number, U: number, y: number) {
-    g.box(0xc1b9a9, ...at((u + U) / 2, 1200.44, (y + 12.16) / 2), U - u, y - 12.16, 4.42, -0.306)
-    for (const z of [1198.13, 1202.62]) {
-      if (z < 1200 && u < -320.82) continue
-      g.box(steel, ...at((u + U) / 2, z, y + 0.967), U - u, 0.12, 0.129, -0.306)
-      g.box(0x6f8083, ...at((u + U) / 2, z, y + 0.445), U - u, 0.919, 0.077, -0.306)
-    }
-  }
-  for (const [x, X, n] of [
-    [-324.26, -320.64, 1],
-    [-320.64, -315.21, 19],
-    [-315.21, -313.59, 1],
-    [-313.59, -307.97, 19],
-  ]) {
+  // Tread centres on the walking slope, continuous rails across each flight.
+  for (let j = 0; j < theaterSteps.length - 1; j++) {
+    const [x, y, n] = theaterSteps[j],
+      [X, Y] = theaterSteps[j + 1],
+      w = (X - x) / n
     for (let i = 0; i < n; i++) {
-      const u = x + ((X - x) * i) / n,
-        U = x + ((X - x) * (i + 1)) / n
-      step(u, U, theaterY((u + U) / 2))
+      const u = x + (i + 0.5) * w,
+        top = theaterY(u)
+      g.box(
+        0xc1b9a9,
+        ...at(u, (stairNorth + stairSouth) / 2, (top + 12.16) / 2),
+        w,
+        top - 12.16,
+        stairSouth - stairNorth,
+        -0.306
+      )
+    }
+    for (const v of [stairNorth + 0.14, stairSouth - 0.08]) {
+      if (!j && v < stairNorth + 1) continue
+      const f = wall(g, a(x, v), a(X, v), 0)
+      const rail = (c: number, h: number, H: number, d: number) => {
+        const A = f.at(0, y + h, -d),
+          B = f.at(f.length, Y + h, -d),
+          C = f.at(f.length, Y + H, -d),
+          D = f.at(0, y + H, -d),
+          E = f.at(0, y + h, d),
+          F = f.at(f.length, Y + h, d),
+          G = f.at(f.length, Y + H, d),
+          I = f.at(0, y + H, d)
+        g.quad(D, C, B, A, c)
+        g.quad(G, I, E, F, c)
+        g.quad(I, G, C, D, c)
+        g.quad(A, B, F, E, c)
+        if (j === (v < stairNorth + 1 ? 1 : 0)) g.quad(I, D, A, E, c)
+        if (j === theaterSteps.length - 2) g.quad(C, G, F, B, c)
+      }
+      rail(steel, 0.91, 1.028, 0.065)
+      rail(0x6f8083, -0.096, 0.91, 0.039)
     }
   }
   paving(o, -307.91, 1182.03, -289.23, 1203.43, 0xb4ac9d)

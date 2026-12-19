@@ -37,18 +37,36 @@ function civic(p: Point[]): Plate[] {
     [[w, p[9], p[12], m], 17.72, 21.94],
   ]
 }
+// West Second, west to east. Each level is followed by the number of
+// treads to the next break. A single slab connects identical levels.
+export const theaterSteps = [
+  [-324.26, stage, 1],
+  [-319.7, stage, 19],
+  [-313.9, 16.3, 1],
+  [-311.3, 16.3, 14],
+  [-307.2, 13.97, 1],
+  [-305.1, 13.97, 6],
+  [-303.2, 12.95, 0],
+] as const
+export const stairNorth = 1199.35,
+  stairSouth = 1202.65
+const insetU = -306.7,
+  insetV = 1196
 function music(p: Point[]): Plate[] {
   const sw = cut(p[1], p[2], -324.26),
     nw = cut(p[0], p[1], 1161.91, 1)
   const h = a(-324.14, 1162.03),
     b = a(-324.21, 1182.51),
     c = a(-309.89, 1182.1)
-  const z = cut(b, sw, 1198.25, 1)
+  const z = cut(b, sw, stairNorth, 1),
+    corner = a(insetU, stairNorth),
+    elbow = a(insetU, insetV),
+    end = cut(p[6], p[7], insetV, 1)
   return [
     [[p[0], nw, h, b, c, ...p.slice(9)], null, 31.64],
     [[nw, p[1], sw, b, h], null, 37.91],
-    [[b, z, p[6], p[7], p[8], c], 12.95, stage],
-    [[z, sw, p[2], p[3], p[4], p[5], p[6]], 13.09, stage],
+    [[b, z, corner, elbow, end, p[7], p[8], c], 12.95, stage],
+    [[z, sw, p[2], p[3], p[4], p[5], p[6], end, elbow, corner], 12.95, stage],
     // Tower massing from upper laser returns, including the low central roof.
     box(-372.45, 1121.98, -315.41, 1146.78, 31.64, 152.24),
     box(-372.45, 1121.98, -315.41, 1125.68, 152.24, 155.08),
@@ -70,13 +88,26 @@ export function houseY(v: number) {
   return terrace - 5.286 * clamp((v - 1278.21) / 17.66)
 }
 export function theaterY(u: number) {
-  return stage - 3.23 * clamp((u + 320.64) / 5.43) - 3.155 * clamp((u + 313.59) / 5.62)
+  for (let j = 1; j < theaterSteps.length; j++) {
+    const [U, Y] = theaterSteps[j]
+    if (u <= U) {
+      const [x, y] = theaterSteps[j - 1]
+      return y + (Y - y) * clamp((u - x) / (U - x))
+    }
+  }
+  return theaterSteps[theaterSteps.length - 1][1]
 }
 export function civicWalk(x: number, z: number, base: number) {
   if (x < -770 || x > -599 || z < 978 || z > 1172) return base
   const [u, v] = inAvenue(x, z)
-  if (v >= 1198.23 && v <= 1202.68 && u >= -324.26 && u <= -307.77) return theaterY(u)
-  if (u >= -324.26 && u <= -305.6 && v >= 1182.1 && v < 1198.23) return stage
+  if (
+    v >= stairNorth &&
+    v <= stairSouth &&
+    u >= theaterSteps[0][0] &&
+    u <= theaterSteps[theaterSteps.length - 1][0]
+  )
+    return theaterY(u)
+  if (u >= -324.26 && u <= (v >= insetV ? insetU : -305.55) && v >= 1182.1 && v < stairNorth) return stage
   if (u >= -344.48 && u <= -319.93 && v >= 1263.5 && v < 1278.03) return terrace
   if (u >= -327.97 && u <= -320.16 && v >= 1277.74 && v <= 1295.88) return houseY(v)
   if (u >= -328.57 && u <= -320.11 && v >= 1307.86 && v <= 1313.43) return 11.315
@@ -110,9 +141,11 @@ export const edges = [
   [-320.11, 1271.68, -319.79, 1278.02],
 ]
 export const stairRails = [
-  [-320.82, 1197.98, -305.6, 1198.28],
-  [-324.21, 1202.48, -307.93, 1202.73],
-  [-305.88, 1184.59, -305.53, 1198.18],
+  [theaterSteps[1][0], stairNorth - 0.13, -303.2, stairNorth + 0.19],
+  [-324.21, stairSouth - 0.17, -303.2, stairSouth + 0.08],
+  [-305.76, 1184.59, -305.45, insetV + 0.12],
+  [insetU - 0.14, insetV - 0.13, insetU + 0.14, stairNorth],
+  [insetU, insetV - 0.13, -305.55, insetV + 0.12],
 ]
 export function civicFixtures(id: string): Building[] {
   const shapes =
