@@ -301,11 +301,7 @@ export function steppedBuilding(
         panel(trim, 0, L, h, h + depth, 0.049)
         // Keep balconies off party walls where adjoining wings still
         // rise over the slab. Edge indices refer to the clipped plates.
-        const shared =
-          b.id === '655236'
-            ? (index === 1 && [4, 5, 6, 14, 15, 16].includes(i) && h < 57.7) ||
-              ((index === 5 || index === 6) && [0, 1, 3].includes(i))
-            : b.id === '653992' && index === 2 && i === 5 && h < 34.6
+        const shared = b.id === '653992' && index === 2 && i === 5 && h < 34.6
         if (
           (finish === 'terrace' ||
             (finish === 'hotel' && L > 12) ||
