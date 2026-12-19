@@ -1,6 +1,8 @@
-import rows from './data/sideRoads.json'
+import existing from './data/sideRoads.json'
+import county from './data/countyRoads.json'
 import type { Road } from './world'
 
+const rows = [...existing, ...county]
 export const sideRoads = rows
 type Profile = (typeof rows)[number]
 // Several adjacent numbered streets and avenues share their first
@@ -17,6 +19,45 @@ export function sideEntrances(r: Road, side: number) {
 }
 
 type Mark = (from: number, d: number, to: number, e: number, width?: number, color?: number) => void
+
+// Crossing centres projected from the mapped pedestrian links at the
+// stop-controlled intersections. No signal hardware on these approaches.
+const countyCrossings: Record<number, number[]> = {
+  49: [11.69, 102.18],
+  100: [6.54, 98.8],
+  109: [101.26],
+  165: [100.62],
+  262: [7.45, 98.68],
+  463: [7.51, 98.03],
+  734: [7.47, 96.16],
+  946: [93.42],
+  972: [10.31, 98.73],
+}
+
+// Project each short section independently over the transverse slope.
+// Trim lane separators before drawing the paired lines and stop bars.
+export function countyPaint(row: Profile, mark: Mark, first: number, last: number) {
+  const centres = countyCrossings[row.id]
+  if (!centres) return
+  const half = row.lanes * row.span * 0.5
+  const stripe = (s: number, a: number, b: number, width: number) => {
+    const count = Math.ceil(Math.abs(b - a) / 0.68)
+    for (let i = 0; i < count; i++)
+      mark(s, a + ((b - a) * i) / count, s, a + ((b - a) * (i + 1)) / count, width)
+  }
+  for (const centre of centres) {
+    const start = centre < 30
+    const sign = start ? 1 : -1
+    const s = start ? Math.max(first + 1.32, centre) : Math.min(last - 1.32, centre)
+    for (const edge of [s - 1.15, s + 1.15]) stripe(edge, 0.28 - row.width, row.width - 0.28, 0.15)
+    // The western block of Tenth is one way toward San Antonio.
+    if (!row.direction || row.direction === -sign)
+      stripe(s + sign * 1.98, row.direction ? -half : sign * 0.18, sign * half, 0.34)
+    if (start) first = s + 2.26
+    else last = s - 2.26
+  }
+  return { first, last }
+}
 
 // Positive transverse offsets lie to the left in the direction of
 // increasing station. Draw separators only on the continuous carriageway.

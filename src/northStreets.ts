@@ -1,4 +1,4 @@
-import {sideIndex,sideRoads,sidePaint,busLane,busStencil} from './sideStreets'
+import {sideIndex,sideRoads,sidePaint,countyPaint,busLane,busStencil} from './sideStreets'
 import { avenue, eighthTree, fourthTree, thirdTree, secondTree, gatewayTree,oldGatewayTree,sideTree,retiredTree } from './avenuePlan'
 import { paving as fittedRoad } from './pavedEdges'
 import { inLane } from './clearance'
@@ -234,6 +234,11 @@ export function crossPaint(
     )
   }
   const { lanes, span } = crossSection(n, r)
+  const limits = n >= 16 && countyPaint(sideRoads[n - 16], mark, first, last)
+  if (limits) {
+    first = limits.first
+    last = limits.last
+  }
   const bus=busLane(n,first,last)
   if(bus)busStencil(bus,mark)
   const steps = Math.ceil((last - first) / 3.5),
