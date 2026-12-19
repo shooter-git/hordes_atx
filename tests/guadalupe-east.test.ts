@@ -12,7 +12,7 @@ import {
   isGuadalupeEast,
 } from '../src/guadalupeEastPlan'
 import { guadalupeEastExterior, guadalupeEastDisplays } from '../src/guadalupeEast'
-import { checkBlocks } from './lavacaChecks'
+import { checkBlocks, city as site } from './lavacaChecks'
 
 checkBlocks(
   {
@@ -45,6 +45,23 @@ checkBlocks(
   guadalupeEastDisplays,
   (id, hit) => {
     const city = id === hall
+    if (city) {
+      for (const u of [-328.2, -325.9, -323, -320.46])
+        for (const v of [1308.19, 1309.56, 1311, 1313.15]) {
+          const top = hit(u, v)
+          assert.ok(Math.abs(top - civicWalk(...avenue(u, v), 0)) < 0.002, [u, v, top].join())
+        }
+      // No apron peaks beside the stair or either end of the stage.
+      for (const [u, v] of [
+        [-329.8, 1280.44],
+        [-318.6, 1283.1],
+        [-324, 1307.63],
+        [-324, 1313.62],
+      ]) {
+        const top = hit(u, v, 15)
+        assert.ok(Math.abs(top - (site.ground(...avenue(u, v)) + 0.079)) < 0.065, [u, v, top].join())
+      }
+    }
     const start = city ? 1274 : -323.64,
       end = city ? 1295.76 : -303.21
     for (let t = start; t <= end; t += 0.113) {

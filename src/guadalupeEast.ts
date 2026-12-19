@@ -47,11 +47,15 @@ function paving(o: Pass, u: number, v: number, U: number, V: number, c: number, 
     const x = u + ((U - u) * i) / n,
       z = v + ((V - v) * j) / m
     const pt = a(x, z)
-    // The gameplay height includes the raised lobby and stairs. Project the
-    // apron underneath them from the adjoining exposed strip to the east.
-    if (o.b.id === block21 && Number.isFinite(civicWalk(...pt, NaN)))
-      return at(x, z, o.ground(...a(z >= stairNorth ? -303.1 : -305.4, z)) + dy)
-    return at(x, z, o.ground(...pt) + dy)
+    // Gameplay includes the raised lobby, stairs and stage. Lay the paving
+    // underneath them at the surrounding grade, including on coarse tiles.
+    if (!Number.isFinite(civicWalk(...pt, NaN))) return at(x, z, o.ground(...pt) + dy)
+    if (o.b.id === block21) return at(x, z, o.ground(...a(z >= stairNorth ? -303.1 : -305.4, z)) + dy)
+    const left = z < 1278.03 ? -344.6 : -328.68,
+      right = -319.8
+    const y = o.ground(...a(left, z)),
+      Y = o.ground(...a(right, z))
+    return at(x, z, y + ((Y - y) * (x - left)) / (right - left) + dy)
   }
   for (let i = 0; i < n; i++)
     for (let j = 0; j < m; j++) o.g.quad(p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i + 1, j), c)
