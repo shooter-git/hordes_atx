@@ -55,6 +55,7 @@ import {houses,pavilionTop,obstacles as northCourt} from './extensionPlan'
 import {pool,chains,fountainTop,fountainWalls} from './fountainPlan'
 import type { World, Point, Building, Road } from './world'
 import type { Pos, Access } from './sim'
+import { hotelId, poolRing, poolGrade, nearPool } from './jacintoWaterfrontPlan'
 import {inSite,longCenterId,palmerId,palmerRoof,siteGround} from './longCenterPlan'
 import districts from './data/districts.json'
 import { Ball, Segment } from '@dimforge/rapier3d-compat'
@@ -93,6 +94,7 @@ export class City {
  private hasCapitol:boolean
  private campusCourt:boolean
  private waterfront:boolean
+ private hotelPool:boolean
  private longCenter:boolean
  protected first:boolean
  protected river:boolean
@@ -113,6 +115,7 @@ export class City {
   this.river=world.roads.some(riverFor)
   this.creeks=world.roads.some(isCreekSpan)
   this.waterfront=world.buildings.some(b=>b.id===plant)
+  this.hotelPool=world.buildings.some(b=>b.id===hotelId)
   this.longCenter=world.buildings.some(b=>b.id===longCenterId)
   this.boundary=world.boundary??bounds
   this.roads=(world.roads as MapRoad[]).filter(r=>!r.foot)
@@ -135,6 +138,7 @@ export class City {
   // The raised fountain wall blocks walkers and vehicles. It is not an
   // occupiable building and is excluded from the source building register.
   const obstacles=this.hasBasin?[...world.buildings,...fountainWalls,...chains,...arcade]:[...world.buildings]
+  if(this.hotelPool)obstacles.push({id:"jacinto-pool",p:poolRing(.48),h:.207})
   if(world.buildings.some(b=>b.id===koppelRow))obstacles.push(trailerBody)
   if(world.buildings.some(b=>b.id===northRoof))obstacles.push(westGreenhouse)
   if(this.hasCivic)obstacles.push(...civicObstacles)
@@ -264,12 +268,13 @@ export class City {
    return firstEastWalk(x,z,firstRampGround(x,z,h))
   }
   // The Long Center terrace, its retaining walls, the upper lawn and Palmer Pond.
+  if(deck===undefined&&this.hotelPool&&nearPool(x,z))return poolGrade(x,z,surface)
   if(deck===undefined&&this.longCenter&&inSite(x,z))return siteGround(x,z,surface)
   if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)||byRiver(x,z)||byLattice(x,z)||this.creeks&&nearCreek(x,z)))return lowerGrade(x,z,surface)
   // Preserve the courthouse forecourt before the street survey. Both
   // approaches to the avenue use the same bounds as the rendered road.
   if(this.hasCivic&&byCivic(x,z))return garageGrade(x,z,civicGrade(x,z,surface))
-  if(this.hasCapitol&&deck===undefined&&z>112&&z<1216&&x> -696&&x<212)return avenueGrade(x,z,surface)
+  if(this.hasCapitol&&deck===undefined&&z>68&&z<1416&&x> -820&&x<276)return avenueGrade(x,z,surface)
   if(this.hasCapitol&&((x> -55&&x< -38&&z>34&&z<50)||(x> -31&&x< -4&&z< -38&&z> -57)))return frontGrade(x,z,surface)
   if(this.hasLibrary&&atPlaza(x,z))return plazaGrade(x,z,surface)
   if(this.campusCourt&&atCourt(x,z))return courtyard(x,z,surface)

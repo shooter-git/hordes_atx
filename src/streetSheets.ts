@@ -3,14 +3,12 @@ import { isGuadalupeMid, guadalupeMidPlates } from './guadalupeMidPlan'
 import { isGuadalupeSixth, guadalupeSixthPlates } from './guadalupeSixthPlan'
 import { isGuadalupeEighth, guadalupeEighthPlates } from './guadalupeEighthPlan'
 import { isGuadalupeTenth, guadalupeTenthPlates } from './guadalupeTenthPlan'
-import { isJacintoSecond, jacintoSecondPlates } from './jacintoSecondPlan'
-import { isJacintoFourth, jacintoFourthPlates } from './jacintoFourthPlan'
+import { isJacintoSecond, jacintoSecondPlates, jacintoSecondHeight } from './jacintoSecondPlan'
+import { isJacintoFourth, jacintoFourthPlates, jacintoFourthHeight } from './jacintoFourthPlan'
 import { isJacintoSixth, jacintoSixthPlates } from './jacintoSixthPlan'
 import { isJacintoEighth, jacintoEighthPlates } from './jacintoEighthPlan'
 import { isJacintoTenth, jacintoTenthPlates } from './jacintoTenthPlan'
 import { isJacintoWaterfront, jacintoWaterfrontPlates } from './jacintoWaterfrontPlan'
-import { jacintoSecondHeight } from './jacintoSecondPlan'
-import { jacintoFourthHeight } from './jacintoFourthPlan'
 import type { World } from './world'
 
 // Share one classification between simulation, occlusion, facade and display
@@ -21,8 +19,8 @@ const sheets = {
   guadalupeSixth: { matches: isGuadalupeSixth, plates: guadalupeSixthPlates },
   guadalupeEighth: { matches: isGuadalupeEighth, plates: guadalupeEighthPlates },
   guadalupeTenth: { matches: isGuadalupeTenth, plates: guadalupeTenthPlates },
-  jacintoSecond: { matches: isJacintoSecond, plates: jacintoSecondPlates },
-  jacintoFourth: { matches: isJacintoFourth, plates: jacintoFourthPlates },
+  jacintoSecond: { matches: isJacintoSecond, plates: jacintoSecondPlates, jacintoSecondHeight },
+  jacintoFourth: { matches: isJacintoFourth, plates: jacintoFourthPlates, jacintoFourthHeight },
   jacintoSixth: { matches: isJacintoSixth, plates: jacintoSixthPlates },
   jacintoEighth: { matches: isJacintoEighth, plates: jacintoEighthPlates },
   jacintoTenth: { matches: isJacintoTenth, plates: jacintoTenthPlates },

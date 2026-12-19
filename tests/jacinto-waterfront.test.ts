@@ -2,11 +2,13 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Mesh, MeshBasicMaterial, DoubleSide, Raycaster, Vector3 } from 'three'
+import { City } from '../src/city'
 import { Batch } from '../src/mesh'
 import { avenue, inAvenue } from '../src/avenuePlan'
 import { jacintoWaterfrontExterior, jacintoWaterfrontDisplays } from '../src/jacintoWaterfront'
 import {
   jacintoPool,
+  poolRing,
   jacintoPoolContains,
   jacintoWaterfrontPlates,
   isJacintoWaterfront,
@@ -134,4 +136,15 @@ test('The 55 foot pool uses the same oval for the rendering and water query', ()
   }
   assert.ok(jacintoPoolContains(...avenue(u, v)))
   assert.ok(!jacintoPoolContains(...avenue(u - 0.74, v - rz - 0.17)))
+})
+
+test('The hotel pool stays below the water plane and the coping blocks pedestrians', () => {
+  const city = new City(world)
+  const { u, v, water } = jacintoPool
+  for (const [x, z] of [avenue(u, v), ...poolRing(), ...poolRing(0.46)]) {
+    assert.ok(Math.abs(city.ground(x, z) - water + 0.06) < 0.001)
+    assert.ok(city.blocked(x, z))
+    assert.ok(!city.wet(x, z))
+  }
+  assert.ok(!city.blocked(...avenue(u - 10, v)))
 })

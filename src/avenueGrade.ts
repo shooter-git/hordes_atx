@@ -50,9 +50,11 @@ export function avenueGrade(x: number, z: number, y: number) {
   return approachBase(x, z, y + correction(x, z))
 }
 
-// Fifth through Eleventh, including both ends of each cross street.
+// Guadalupe and Trinity continue south to the waterfront approaches.
 export function upperSoil(x: number, z: number, margin = 0) {
   const [u, v] = inAvenue(x, z)
+  if (v > 195 - margin && v < 1370 + margin &&
+      ((u > -445 - margin && u < -255 + margin) || (u > 182 - margin && u < 352 + margin))) return true
   // Across Tenth at the studio, the two passages share the same cut.
   if (u > 23 - margin && u < 51 + margin && v > 285 - margin && v < 415 + margin) return true
   if (u > -33 - margin && u < 90 + margin && v > 326 - margin && v < 373 + margin) return true

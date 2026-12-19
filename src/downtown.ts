@@ -30,6 +30,7 @@ import { fixture,fixtureId,placeFurniture,type Fixture } from './furniture'
 import { fifthWalk } from './fifthWalk'
 import { serviceLanes } from './serviceLanes'
 import {northExterior} from './northExterior'
+import { hotelId, poolBox, poolGrade, nearPool } from './jacintoWaterfrontPlan'
 import { inSite, longCenterId, siteGround, terrainBox } from './longCenterPlan'
 import {northLamp} from './northLamp'
 import { avenueGrade, roadbedCut, upperSoil } from './avenueGrade'
@@ -397,6 +398,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
   const trail = boardwalkCells(w)
   const civic = t.step === 10 && w.buildings.some((b) => b.id === civicBlock)
   const campusLibrary = t.step === 10 && w.buildings.some((b) => b.id === stacks)
+  const hotelPool = t.step === 10 && w.buildings.some((b) => b.id === hotelId)
   const siteTerrain = t.step === 10 && w.buildings.some((b) => b.id === longCenterId)
   for (const child of group.children) {
     const m = child as T.Mesh<T.PlaneGeometry>
@@ -412,6 +414,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       dz,
       (i, j) =>
         refine(c + i, r + j) ||
+        (hotelPool && nearPool(x + 10 * i, z + 10 * j, 30)) ||
         (extension && (upperSoil(x+10*i+15,z+10*j+15,24)||refineSixth(x+10*i,z+10*j)||refineCedar(x+10*i,z+10*j)||refineFirstEast(x+10*i,z+10*j)||refineFirstRamp(x+10*i,z+10*j))) ||
         (t.step===10 && refineBank(x+10*i,z+10*j)) ||
         (civic && x + 10 * i >= -640 && x + 10 * i <= -460 && z + 10 * j >= 150 && z + 10 * j <= 330) ||
@@ -479,6 +482,10 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
     if(extension && x < -416 && x+10*dx > -524 && z < 747 && z+10*dz > 565){
       coarse=sixthTerrain(m.geometry,coarse,(a,b)=>avenueGrade(a,b,grade(a,b)))
       m.userData.fine=m.geometry.index
+    }
+    if (hotelPool && x < poolBox[2] && x+10*dx > poolBox[0] && z < poolBox[3] && z+10*dz > poolBox[1]) {
+      coarse = gradePatch(m.geometry, coarse, poolBox, poolGrade)
+      m.userData.fine = m.geometry.index
     }
     if(siteTerrain && x < terrainBox[2] && x+10*dx > terrainBox[0] && z < terrainBox[3] && z+10*dz > terrainBox[1]){
       // Long Center terrace, retaining walls, upper lawn and Palmer Pond at 1 m.
@@ -556,8 +563,10 @@ export class Downtown extends T.Group {
     super()
     const w = (this.world = riverDisplay(firstDisplay(profileStreets(clearRoads(sim.world), sim.world))))
     this.rooms = sim.access
+    const hotelPool = w.terrain.step === 10 && w.buildings.some((b) => b.id === hotelId)
     const site = w.terrain.step === 10 && w.buildings.some((b) => b.id === longCenterId)
     this.ground = (x, z) =>
+      hotelPool && nearPool(x, z) ? sim.ground(x, z) :
       site && inSite(x, z) ? siteGround(x, z, grid(w, x, z)) :
       byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : sixthGround(x,z,cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z)))))))
     const cell = ([x, z]: Point) => {

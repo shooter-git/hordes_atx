@@ -292,3 +292,15 @@ export function jacintoPoolContains(x: number, z: number, r = 0) {
   const [a, b] = inAvenue(x, z)
   return ((a - u) / (rx + r)) ** 2 + ((b - v) / (rz + r)) ** 2 <= 1
 }
+
+export const poolBox = [-210, 1490, -160, 1530] as const
+export const nearPool = (x: number, z: number, size = 0) =>
+  x + size >= poolBox[0] && z + size >= poolBox[1] && x <= poolBox[2] && z <= poolBox[3]
+
+// Keep the entire coping on a level bed. Fade out inside the refined patch.
+export function poolGrade(x: number, z: number, ground: number) {
+  const [a, b] = inAvenue(x, z)
+  const edge = Math.max(Math.abs(a - u) - rx, Math.abs(b - v) - rz)
+  const blend = Math.max(0, Math.min(1, (3.25 - edge) / 2.25))
+  return ground + blend * (jacintoPool.water - 0.06 - ground)
+}

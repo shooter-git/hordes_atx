@@ -65,10 +65,10 @@ test('Local grade correction follows the survey and fades out at the perimeter',
     assert.ok(Math.abs(city.ground(x, z) - y) < 0.03)
   }
   for (let x = -696; x <= 212; x += 4) {
-    for (const z of [112, 1360]) assert.equal(avenueGrade(x, z, 10), 10)
+    for (const z of [68, 1416]) assert.equal(avenueGrade(x, z, 10), 10)
   }
   for (let z = 112; z <= 1360; z += 4) {
-    for (const x of [-696, 212]) assert.equal(avenueGrade(x, z, 10), 10)
+    for (const x of [-820, 276]) assert.equal(avenueGrade(x, z, 10), 10)
   }
   const rise = city.ground(...w.roads[108].p[1]) - city.ground(...w.roads[108].p[0])
   assert.ok(rise > 8 && rise < 8.5)

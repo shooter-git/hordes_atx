@@ -169,7 +169,7 @@ def grade(w, terrain):
     ]:
         road = w["roads"][i]
         mask.append(sh.LineString(road["p"]).buffer(11))
-    x, z = np.meshgrid(np.arange(-696, 213, 4), np.arange(112, 1361, 4))
+    x, z = np.meshgrid(np.arange(-820, 277, 4), np.arange(68, 1417, 4))
     # Broad crown along the lake between Congress and Brazos. The
     # 10 m base grid runs low for several consecutive samples here.
     east = sh.contains_xy(sh.LineString(w["roads"][732]["p"]).buffer(9), x, z)
