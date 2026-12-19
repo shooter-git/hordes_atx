@@ -1,6 +1,7 @@
 import {sideIndex,sideRoads,sideEntrances} from './sideStreets'
+import { upperSoil } from './avenueGrade'
 import { avenue } from './avenuePlan'
-import { brazosCorner, paving as fittedRoad } from './pavedEdges'
+import { brazosCorner, studioApron, studioStreet, studioWidth, paving as fittedRoad } from './pavedEdges'
 import { westSeventh, seventhWalk } from './seventhStreet'
 import { apron, driveways } from './southCongress'
 import { cut } from './roadJoin'
@@ -51,6 +52,8 @@ concrete.onBeforeCompile = function (s, r) {
 // Distances from the first City junction, in metres. Include the
 // transitions to the City 2023 driveway returns in the asphalt stations.
 function entrances(r: Road, side: number): [number, number][] {
+  // City 647950, 625829 and the parking strip along Congress.
+  if(studioStreet(r)) return side<0 ? [[11,13.76],[65.84,70.98]] : [[66.67,73.98]]
   const drop=sideEntrances(r,side)
   if(drop)return drop
   if(r.name==='COLORADO ST'&&r.p[0][1]===1213.3)return side<0?[[58.74,69.43]]:[[57.68,69.54],[70.49,81.17]]
@@ -139,6 +142,7 @@ function entrances(r: Road, side: number): [number, number][] {
 }
 
 function walkWidth(r: Road, side: number, station: number) {
+  if(studioStreet(r))return studioWidth(station,side)
   const section=sideRoads[sideIndex(r)-16]
   if(section)return section.walk[side===-1?0:1]
   switch (r.name) {
@@ -248,6 +252,7 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
                       [87.3, 883.9, 1, 1.6],
                     ]
                   : []
+    if (studioStreet(r)) studioApron(batch, ground)
     for (const [u, v, w, h] of fill) {
       const base = batch.pos.length / 3
       for (const a of [-0.54, w + 0.54])
@@ -383,8 +388,14 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
             const reach = walkWidth(r, s, along)
             add(reach * 0.6, 0.111, 0xbfb5a8)
             add(reach, 0.089, 0xc5bfb3)
-            add(reach, -0.13, 0x746c5e)
-          } else add(0.94, -0.13, 0x746c5e)
+            // Close the outside face where the fitted sidewalk crosses
+            // the recessed 10 m terrain on steep cross streets.
+            const [x,,z]=p(along,reach,0)
+            add(reach, upperSoil(x,z) ? -1.65 : -0.13, 0x746c5e)
+          } else {
+            const [x,,z]=p(along,.94,0)
+            add(0.94,upperSoil(x,z)?-1.65:-.13,0x746c5e)
+          }
         }
         const k = batch.pos.length / 3
         row(a)

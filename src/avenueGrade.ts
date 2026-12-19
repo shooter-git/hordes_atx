@@ -53,6 +53,9 @@ export function avenueGrade(x: number, z: number, y: number) {
 // Fifth through Eleventh, including both ends of each cross street.
 export function upperSoil(x: number, z: number, margin = 0) {
   const [u, v] = inAvenue(x, z)
+  // Across Tenth at the studio, the two passages share the same cut.
+  if (u > 23 - margin && u < 51 + margin && v > 285 - margin && v < 415 + margin) return true
+  if (u > -33 - margin && u < 90 + margin && v > 326 - margin && v < 373 + margin) return true
   return (
     v > 207 - margin &&
     v < 940 + margin &&
