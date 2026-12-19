@@ -1,3 +1,4 @@
+import {middleWalk} from './middleWalk'
 import {middleWalks,middlePaving} from './middlePaving'
 import {upperDocks} from './sideWalk'
 import {sixthGround} from './lavacaSixthPlan'
@@ -849,6 +850,7 @@ export class Downtown extends T.Group {
         mulvaHall(this.ground, mat, lighting, near)
         continue
       }
+      if(near)middleWalk(b.id,mat,lighting,this.ground)
       if (b.id === convention) {
         conventionWorks(b, this.ground, mat, lighting, near)
         continue
