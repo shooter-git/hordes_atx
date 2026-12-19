@@ -1,7 +1,23 @@
+import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { defineConfig } from 'vite'
+import pkg from './package.json'
+
+// The splash shows major.minor from package.json and a build number from git:
+// one per commit on main's first-parent line, so every merged PR advances it.
+// A shallow or missing history falls back to package.json's own version.
+function buildVersion() {
+  try {
+    const git = (args: string) => execSync('git ' + args, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+    if (git('rev-parse --is-shallow-repository') === 'true') return pkg.version
+    const [major, minor] = pkg.version.split('.')
+    return `${major}.${minor}.${git('rev-list --count --first-parent HEAD')} · ${git('rev-parse --short HEAD')}`
+  } catch {
+    return pkg.version
+  }
+}
 
 // Read the final output, including Vite's copied public assets. Use explicit
 // runtime formats so hidden files, source maps and extra HTML routes stay out.
@@ -33,6 +49,7 @@ export function writeWorker(dir: string) {
 
 export default defineConfig({
   base: './',
+  define: { 'import.meta.env.VITE_BUILD': JSON.stringify(buildVersion()) },
   plugins: [
     {
       name: 'standalone-offline',
