@@ -16,7 +16,7 @@ The [progress log](PROGRESS.md) records measured results. The [polish ledger](PO
 
 ## Guadalupe and Trinity
 
-Review the [52 records and 41 streets](docs/middle-streets.md) from both ends in the integrated build. Prioritize the remaining outline differences, the changing sites around the convention center and the connections to the San Antonio–Guadalupe and Trinity–Neches blocks. Keep estimated railing, signage and planting details distinct from current photo checks. The [release gates](POLISH.md) still require recorded review and real phone and laptop measurements.
+Recheck the [52 records and 41 streets](docs/middle-streets.md) from both ends in the integrated build. Prioritize the remaining outline differences, the changing sites around the convention center and the connections to the San Antonio–Guadalupe and Trinity–Neches blocks. Keep estimated railing, signage and planting details distinct from current photo checks. The [release gates](POLISH.md) still require recorded review and real phone and laptop measurements.
 
 ## Fifth to Eleventh, 0.2.14
 

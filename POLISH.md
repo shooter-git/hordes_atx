@@ -6,7 +6,7 @@ This ledger distinguishes measured checks from pending review. A green CI run on
 
 - Corrected the theater landing, three stair runs and low City Hall stage, and kept terrain below the waterfront pool. Recheck the estimated coping, stair treads and handrails against present-day photos.
 - Patched five roof gaps and the Block 21 landing at 116 previously uncovered survey cells. Review the remaining roof edge errors and the 122 ground and 105 projected faces outside the [directional test](docs/middle-streets.md).
-- Restored eight junction approaches, closed 18 paving gaps and resampled the road surface beside the two squares. Check painted offsets, temporary works, shelter orientation and inferred lamp spacing on the ground. Check the trees west of Guadalupe near the park where trunk centers meet the neighboring collision geometry.
+- Restored eight junction approaches, closed 18 paving gaps and resampled the road surface beside the two squares. Check painted offsets, temporary works, shelter orientation and inferred lamp spacing on the ground. Recheck the inferred trunk positions west of Guadalupe and the bike stand at West Fourth. The surveyed location has about 17 cm of variation across its base and was rejected by the placement check.
 - Inspect both screen orientations and the high-detail night route before final visual signoff.
 
 ## Fifth to Eleventh

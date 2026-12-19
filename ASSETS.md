@@ -6,7 +6,7 @@ Triangle counts describe generated geometry before visibility culling unless oth
 
 ## Guadalupe and Trinity
 
-The [52 record studies](docs/middle-streets.md) generate 51 standing exteriors. The opaque and facade batches total 139,034 near and 53,856 distant triangles. At close range the separate lighting and display batches contribute 2,704 and 1,100 more. They use the existing window, masonry, pavement and canopy materials. No new photo textures are distributed. The existing 1,800 × 2,325 ground light maps and 256 × 4,066 skyline probe atlas were regenerated. The cleared lot retains its probe index for stable saves. The model and material reviews are open.
+The [52 record studies](docs/middle-streets.md) generate 51 standing exteriors. The opaque and facade batches total 142,609 near and 55,365 distant triangles. At close range the separate lighting and display batches contribute 2,704 and 1,100 more. They use the existing window, masonry, pavement and canopy materials. No new photo textures are distributed. The existing 1,800 × 2,325 ground light maps and 256 × 4,066 skyline probe atlas were regenerated. The hotel water surface adds 50 triangles, sharing the 128 × 128 ripple map, sun and clock with the lake. The cleared lot retains its probe index for stable saves. The model and material reviews are open.
 
 ## Fifth to Eleventh
 
