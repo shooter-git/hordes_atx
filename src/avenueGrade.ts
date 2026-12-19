@@ -1,15 +1,17 @@
+import { inAvenue } from './avenuePlan'
+import { approachBase } from './cathedralSteps'
 import fit from './data/avenueGrade.json'
 
 // Smoothed class 2 correction, in centimetres. The outer samples are
 // zero so the local mesh blends continuously into the 10 m grid.
-export function avenueGrade(x: number, z: number, y: number) {
+function correction(x: number, z: number) {
   if (
     x < fit.x ||
     z < fit.z ||
     x >= fit.x + fit.step * (fit.cols - 1) ||
     z >= fit.z + fit.step * (fit.rows - 1)
   )
-    return y
+    return 0
   const a = (x - fit.x) / fit.step,
     b = (z - fit.z) / fit.step
   const i = Math.floor(a) + Math.floor(b) * fit.cols
@@ -17,5 +19,57 @@ export function avenueGrade(x: number, z: number, y: number) {
     v = b % 1,
     q = fit.cm
   const p = i + fit.cols
-  return y + ((q[i] * (1 - u) + q[i + 1] * u) * (1 - v) + (q[p] * (1 - u) + q[p + 1] * u) * v) * 0.01
+  return ((q[i] * (1 - u) + q[i + 1] * u) * (1 - v) + (q[p] * (1 - u) + q[p + 1] * u) * v) * 0.01
+}
+
+// East Eleventh climbs from Brazos past the Capitol. The survey includes
+// the high bank immediately north of the carriageway. Sample the low side
+// separately so interpolation across the bank cannot raise the outer lane.
+// USGS 3097433c1 class 2, medians every 3 m from u=90 through u=150,
+// ±1.4 m along and ±0.6 m across at v=230.8 and 233.8. Centimetres.
+const north = [
+  3198, 3212, 3223, 3241, 3258, 3274, 3290, 3306, 3323, 3337, 3350, 3365, 3378, 3392, 3408, 3421, 3442,
+  3466, 3493, 3506, 3506,
+]
+const south = [
+  3209, 3227, 3244, 3261, 3279, 3294, 3311, 3329, 3343, 3358, 3370, 3382, 3397, 3411, 3425, 3443, 3462,
+  3480, 3494, 3506, 3510,
+]
+function eleventh(u: number, v: number, h: number) {
+  const weight = Math.min(1, (u - 90) / 6, (150 - u) / 6, (v - 223) / 2.5, (237 - v) / 3.2)
+  if (weight <= 0) return h
+  const q = (u - 90) / 3,
+    i = Math.floor(q)
+  const at = (row: number[]) => row[i] + (row[i + 1] - row[i]) * (q - i)
+  const y = at(north)
+  const road = (y + (at(south) - y) * Math.max(0, Math.min(1, (v - 230.8) / 3))) * 0.01
+  return h + weight * (road - h)
+}
+export function avenueGrade(x: number, z: number, y: number) {
+  if (x > 12 && x < 78 && z > 238 && z < 273) return eleventh(...inAvenue(x, z), y + correction(x, z))
+  return approachBase(x, z, y + correction(x, z))
+}
+
+// Fifth through Eleventh, including both ends of each cross street.
+export function upperSoil(x: number, z: number, margin = 0) {
+  const [u, v] = inAvenue(x, z)
+  // Across Tenth at the studio, the two passages share the same cut.
+  if (u > 23 - margin && u < 51 + margin && v > 285 - margin && v < 415 + margin) return true
+  if (u > -33 - margin && u < 90 + margin && v > 326 - margin && v < 373 + margin) return true
+  return (
+    v > 207 - margin &&
+    v < 940 + margin &&
+    ((u > -315 - margin && u < -126 + margin) || (u > 72 - margin && u < 255 + margin))
+  )
+}
+
+// The terrain has 10 m spacing and paving uses a 4 m survey. Recess
+// the underlying soil for low points between vertices, or the terrain
+// can cover an entire lane as the road drops towards the intersection.
+export function roadbedCut(x: number, z: number) {
+  if (!upperSoil(x, z)) return 0
+  let depth = 0.19
+  for (let i = -6; i <= 6; i += 2)
+    for (let j = -6; j <= 6; j += 2) depth = Math.max(depth, 0.19 - correction(x + i, z + j))
+  return depth
 }

@@ -11,6 +11,9 @@ const blocks = [
   [97, 206, 895, 1328],
 ]
 export function sideWalks(walks: Road[]): Road[] {
+  return clipWalks(walks, blocks)
+}
+export function clipWalks(walks: Road[], limits: number[][]): Road[] {
   function outside(r: Road, [l, h, n, s]: number[]) {
     const inside = (u: number, v: number) => u > l && u < h && v > n && v < s
     const points = r.p.map((p) => inAvenue(...p))
@@ -48,10 +51,10 @@ export function sideWalks(walks: Road[]): Road[] {
     if (run.length > 1) result.push({ ...r, p: run })
     return result
   }
-  return blocks.reduce((parts, box) => parts.flatMap((r) => outside(r, box)), walks)
+  return limits.reduce((parts, box) => parts.flatMap((r) => outside(r, box)), walks)
 }
 
-type Ground = (x: number, z: number) => number
+export type PavingGrade = (x: number, z: number) => number
 
 // Each horizontal patch belongs to one persistent building. Centimetre
 // vertices are shared across the driveway, service aisle and front walk.
@@ -61,37 +64,15 @@ export function sidePaving(
   walk: Batch,
   parking: Batch,
   paint: Batch,
-  grade: Ground
+  grade: PavingGrade
 ) {
+  pavingSheets(buildings, walk, parking, grade, sheets, 885)
   const point = (u: number, v: number, h: number): V => {
     const [x, z] = avenue(u, v)
     return [x, grade(x, z) + h, z]
   }
   for (const { id } of buildings) {
-    const patch = sheets[id as keyof typeof sheets]
-    if (!patch) continue
-    for (const { kind, p, i, rim } of patch) {
-      const island = kind === 3
-      const g = kind === 1 ? parking : walk
-      const base = g.pos.length / 3
-      const shade = [0xbeb6a6, 0xb0adaa, 0x98948c, 0xd4cdbb, 0xb7a48b][kind]
-      for (let j = 0; j < p.length; j += 2) {
-        const u = p[j] / 100,
-          v = p[j + 1] / 100
-        const [x, y, z] = point(u, v, island ? 0.226 : 0.054)
-        if (kind === 1) g.vertex(x, y, z, shade, x / 6, z / 6)
-        else g.vertex(x, y, z, shade, u * 0.72, (885 - v) * 0.53)
-      }
-      for (const j of i) g.idx.push(base + j)
-      // Use exactly the same subdivision for deck and wall, including the
-      // long tapered grade on César Chávez. A single chord cuts the crown.
-      const at = (j: number, h: number) => point(p[j * 2] / 100, p[j * 2 + 1] / 100, h)
-      for (let j = 0; j < rim.length; j += 2) {
-        const a = rim[j],
-          b = rim[j + 1]
-        walk.quad(at(b, 0.022), at(a, 0.022), at(a, 0.226), at(b, 0.226), 0x999287)
-      }
-    }
+    if (id !== '623539' && id !== '699336') continue
     // Keep both accesses and the through service alley open. The stall
     // pitch follows the post spacing of the Railyard canopy.
     function stripe(u: number, v: number, end: number) {
@@ -121,5 +102,52 @@ export function sidePaving(
           stripe(u, 1050.15, 1052.17)
         }
       }
+  }
+}
+
+type Patch = {
+  kind: number
+  p: number[]
+  i: number[]
+  rim: number[]
+}
+export function pavingSheets(
+  buildings: ReadonlyArray<Pick<Building, 'id'>>,
+  walk: Batch,
+  parking: Batch,
+  grade: PavingGrade,
+  data: Record<string, Patch[]>,
+  origin: number
+) {
+  const point = (u: number, v: number, h: number): V => {
+    const [x, z] = avenue(u, v)
+    return [x, grade(x, z) + h, z]
+  }
+  for (const { id } of buildings) {
+    const patch = data[id]
+    if (!patch) continue
+    for (const { kind, p, i, rim } of patch) {
+      const island = kind === 3
+      const g = kind === 1 ? parking : walk
+      const base = g.pos.length / 3
+      const shade = [0xbeb6a6, 0xb0adaa, 0x98948c, 0xd4cdbb, 0xb7a48b, 0x838b4f][kind]
+      for (let j = 0; j < p.length; j += 2) {
+        const u = p[j] / 100,
+          v = p[j + 1] / 100
+        const [x, y, z] = point(u, v, island ? 0.226 : 0.054)
+        if (kind === 1) g.vertex(x, y, z, shade, x / 6, z / 6)
+        else if (kind === 5) g.vertex(x, y, z, shade, u * 0.72, 32 + (v - origin) * 0.53)
+        else g.vertex(x, y, z, shade, u * 0.72, (origin - v) * 0.53)
+      }
+      for (const j of i) g.idx.push(base + j)
+      // Use exactly the same subdivision for deck and wall, including the
+      // long tapered grade on César Chávez. A single chord cuts the crown.
+      const at = (j: number, h: number) => point(p[j * 2] / 100, p[j * 2 + 1] / 100, h)
+      for (let j = 0; j < rim.length; j += 2) {
+        const a = rim[j],
+          b = rim[j + 1]
+        walk.quad(at(b, 0.022), at(a, 0.022), at(a, 0.226), at(b, 0.226), 0x999287)
+      }
+    }
   }
 }

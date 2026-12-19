@@ -1,4 +1,4 @@
-import { sideSites,sideCanopy } from '../src/sideWalk.ts'
+import { sideSites,sideCanopy,upperDocks } from '../src/sideWalk.ts'
 import { gatewayCanopy, gatewaySites, gatewayDocks } from '../src/gatewayWalk.ts'
 import { secondSites, secondCanopy } from '../src/secondWalk.ts'
 import { thirdSites } from '../src/thirdWalk.ts'
@@ -115,6 +115,7 @@ for (const p of [
 for (const [, u, v] of [...fifthSites, ...fourthSites, ...thirdSites, ...secondSites, ...gatewaySites,...sideSites])
   add(avenue(u, v), 1)
 add(coloradoTree, 1.1)
+for (const [u,v] of upperDocks.flat()) add(avenue(u-.62,v),1.23)
 for (const [u,v] of gatewayDocks) add(avenue(u,v),1.8)
 for (const [x, z] of [...secondCanopy,...gatewayCanopy,...sideCanopy]) add([x, z], 1.2)
 const out = { bench: [], bin: [], rack: [], lamp: [], tree: [] }
@@ -143,6 +144,9 @@ for (const kind of Object.keys(out)) {
     if (kind === 'lamp' && t.support && t.support !== 'pole') continue
     const x = Math.round((lon + 97.74) * 962000) / 10,
       z = Math.round((30.2747 - lat) * 1109800) / 10
+    // The post office plaza at West Sixth has its own garden and stone seating.
+    const [east, south] = inAvenue(x,z)
+    if (east > -272 && east < -211 && south > 675 && south < 746) continue
     const r = { bench: 1.17, bin: 0.41, rack: 0.56, lamp: 0.45, tree: 1.92 }[kind]
     if (
       !within(x, z, raw.boundary) ||

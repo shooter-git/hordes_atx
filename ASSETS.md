@@ -4,6 +4,12 @@ The [lake crossings](docs/river-bridges.md) use original procedural meshes, exis
 
 Triangle counts describe generated geometry before visibility culling unless otherwise noted. Original work stays under the project owner's control pending a license decision. Art direction, geometry and audio are still under review. [Credits](CREDITS.md) covers the source terms. [Polish](POLISH.md) tracks quality gaps.
 
+## Fifth to Eleventh
+
+The [26 new exterior models](docs/upper-streets.md) use original procedural geometry and the shared facade, glass, light and sign materials. The main meshes have 84,427 near and 35,036 distant triangles. Light batches add 1,590 near and 88 distant triangles. Display geometry contributes 714 near triangles. [Paving](docs/upper-paving.md) adds 14,250 pedestrian, 1,996 parking and 576 marking triangles. The East Tenth corner and alley supports add 722 triangles using the existing concrete material. These use existing texture atlases. No reference photos are distributed. Geometry and current finish review remain open.
+
+The [Long Center, Palmer and garage](docs/long-center.md) use the City outlines and 2017 USGS survey. At near detail the site batches contain 24,112, 16,513 and 932 triangles respectively, plus 2,164 light triangles. Distant geometry uses 6,298, 7,116 and 700 triangles. The procedural models use shared materials and add no image textures. The roof grid is part of the site data. The wall finishes and changes since the flight still need review.
+
 ## Installation and player guide
 
 Original H and star vector artwork in [pipeline/icon.svg](pipeline/icon.svg) supplies the opaque Apple touch icon at 180 px, launcher icons at 192 and 512 px, and a maskable 512 px version. The [compact mark](public/favicon.svg) has a 32 px PNG fallback. These are flat UI assets. The README banner uses existing title artwork and the title typography. The remaining images under `docs/play` are browser captures from this project's game and map. None of the README captures is part of the playable download.

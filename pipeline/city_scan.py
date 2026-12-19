@@ -184,7 +184,11 @@ def study(world, data):
             )
             # Where a mapped ring includes open paving, charge any hole
             # against bare ground. Retain the complete historical sample.
-            limits = {"548940": 45, "593096": 1}
+            # Long Center: two returns within 46 cm of the inner edge,
+            # one 9 cm outside the canopy and one 25 cm beyond the
+            # southeast lobby return. Keep all four
+            # as misses rather than extending walls onto the terrace.
+            limits = {"548940": 45, "593096": 1, "1329477": 4}
             if b["id"] in limits:
                 # The City perimeter includes projected edges outside the
                 # measured walls. Score misses against the bare terrain,

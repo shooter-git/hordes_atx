@@ -114,6 +114,32 @@ fallback = {
 # roof sections, independent spire and construction exception are documented
 # in docs/setbacks.md. Floor counts describe the principal shaft.
 sides = {
+    "527903": ("Fifth and Brazos", "glazed balconies over masonry", "grey and blue", "main wing and lower spur", "terrace, pool and pavilion", 32),
+    "588427": ("East Sixth south", "stone, metal and masonry", "mixed buff and red", "ten storefronts", "recessed rear returns", 2),
+    "654878": ("East Sixth rear structure", "estimated masonry", "neutral", "small detached building", "low roof", 1),
+    "566651": ("East Sixth north", "brick and stone", "mixed brick", "eight street bays", "stepped parapets", 2),
+    "697223": ("211 East Seventh and historic fire station", "masonry and glazing", "buff and red brick", "tower, garage and station", "stepped plant", 15),
+    "677777": ("Austin Centre and hotel", "curtain wall and masonry", "blue glass and brown bands", "twin wings with atrium", "raised screens", 20),
+    "612995": ("Central Presbyterian Church", "limestone and stained glass", "warm stone", "sanctuary and wings", "intersecting ridges", 2),
+    "716578": ("815 Brazos and Vaughn building", "masonry and glazing", "dark ribbons and pale framing", "offices with annex", "two flats and lower rear", 10),
+    "590770": ("220 East Eighth garage", "concrete", "grey", "recessed drive", "sloped deck", 7),
+    "512794": ("221 East Ninth", "estimated masonry", "estimated pale stone", "aerial connector", "raised north block", 4),
+    "465188": ("Capitol Tower", "ribbon glazing", "white with dark glass", "stepped office", "canopied terrace", 20),
+    "657311": ("Saint Mary Cathedral and parish", "stone and tracery", "pale limestone", "sanctuary and bell tower", "ridge and transverse gable", 2),
+    "613254": ("Thomas Jefferson Rusk Building", "reflective glazing", "blue and pale grey", "angled tower", "enclosure and lower wing", 7),
+    "654648": ("Rusk outbuilding", "estimated masonry", "estimated grey", "small freestanding structure", "flat", 1),
+    "675955": ("James Earl Rudder Building", "dressed stone", "warm limestone", "recessed office bays", "cornice with small enclosures", 6),
+    "676151": ("Insurance Building Annex", "masonry and glazing", "pale grey", "tall north and low south", "raised core", 4),
+    "653216": ("West Fifth offices and skybridge", "granite and glazing", "dark curtain wall", "western tower, bridge and garage", "stepped mechanical roof", 22),
+    "569034": ("Former post office", "stone and columns", "pale stone", "arcaded entrances", "deep cornice", 3),
+    "626371": ("West Sixth glass tower", "curtain wall", "blue glass", "sloped tower over podium", "angular crown", 36),
+    "507924": ("UT System headquarters", "glazing and metal fins", "dark horizontal bands", "office above garage", "plant enclosure", 19),
+    "570316": ("Brown Building and garage", "brick and granite", "buff with red base", "offices with courtyard", "garage and office decks", 10),
+    "527540": ("Travis County Probate Court", "limestone and cast iron", "light stone", "projecting entrance", "raised central volume", 4),
+    "654017": ("Travis Building and garage", "concrete and glazing", "grey", "offices and garage", "two roof planes", 8),
+    "726444": ("203 West Tenth", "glazing and light frame", "silver and blue", "colonnaded corner", "terrace", 9),
+    "732706": ("Former newspaper offices", "granite, limestone and brick", "rose and blonde", "rounded corner and stair", "upper office levels", 9),
+    "734968": ("901 Lavaca", "concrete", "pale grey", "garage with portal", "open parking", 8),
     "527469": ("201 Lavaca", "masonry balconies", "warm tan", "courtyard apartments", "pool and towers", 7),
     "528250": ("West Second enclosure", "estimated metal", "grey", "small enclosure", "low cover", 1),
     "624210": ("200 West César Chávez", "stone and window bands", "pale grey and navy", "projecting street bays", "mechanical screens", 6),
@@ -135,7 +161,13 @@ sides = {
     "652515": ("East Second garage", "concrete", "grey", "garage with side drives", "open parking", 10),
     "612572": ("206 East César Chávez", "concrete", "grey", "garage and street bays", "parking deck", 9),
 }
+venues = {
+    "1329477": ("Long Center", "glass, metal and stone", "grey and buff", "hall, fly tower and open ring", "terrace canopy and service roofs", 2),
+    "27978": ("Palmer Events Center", "glazing and piers", "tan and silver", "concave hall", "rising metal with recessed membrane", 2),
+    "1329594": ("Palmer garage", "open concrete decks", "grey and buff", "parking decks", "deck and stair towers", 4),
+}
 blocks = {
+    **venues,
     **sides,
     "465443": ("Texas Governor’s Mansion", "painted masonry", "warm white", "Greek Revival portico and wings", "hipped with chimneys", 2),
     "466471": ("Carriage house", "estimated brick", "warm brick", "two levels", "sloped caps", 2),
@@ -197,7 +229,6 @@ blocks = {
     "613259": ("Perry-Brooks and garage", "limestone and glass", "ivory and blue gray", "ribbon windows and open decks", "two parking heights", 12),
     "697547": ("700 to 722 Congress", "brick, stone and glass", "tan and red", "ten shopfronts", "terrace and split rear roofs", 4),
     "655736": ("Austin Convention Center redevelopment", "steel and concrete", "rust and yellow", "fenced worksite", "three tower cranes", 0),
-    "697223": ("East Seventh office block", "masonry and glazing", "buff", "western shaft", "mech enclosure", 15),
     "718540": ("Fairmont Austin", "glass and concrete", "blue", "north slab", "illuminated crest and spire", 37),
     "718615": ("Mulva Hall construction", "concrete and glazing", "pale and blue", "estimated 2026 pour", "two tower cranes", 16),
     "610756": ("University Christian Church", "shell and cream limestone", "buff and gray-green", "west doors into courtyard", "intersecting gables and four-sided belfry", 2),
@@ -326,11 +357,17 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
                 status = "former ring / estimated site"
             if i in ("622486", "653992", "527480", "462758", "507616", "504193", "549930", "677863", "715379", "655110", "548286", "624367", "570352", "610792", "593735", "503010", "505100", "569132", "699591", "528638", "548940", "594752", "633923", "733229", "655370", "508060", "588848", "613259", "697547", "465443", "466471", "591121", "700443", "466764", "569077", "610756", "699919", "190232", "504145", "505907", "715185", "698845", "622577", "720433", "526399", "613025", "593895", "626468", "505265", "548575", "734453", "593966"):
                 status = "matched / 2017 roof fit"
+            if i in venues and checked:
+                status = "matched / 2017 roof comparison"
             if i in sides and checked:
                 status = "matched / 2017 roof comparison"
                 if i == "570947":
                     origin, status = "MAX (former building)", "former ring / construction"
-                if i == "528250":
+                if i in ("527903", "626371", "726444"):
+                    status = "matched / post-flight exterior study"
+                if i == "654648":
+                    status = "matched / sparse roof, estimated finish"
+                if i in ("528250", "654878"):
                     status = "matched / small core"
                 if i == "osm-55932516":
                     status = "matched / post-flight tower"
@@ -392,6 +429,8 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
                 if sh.LineString(nearest["p"]).distance(geom) < 90
                 else "",
                 "2026 demolition with estimated worksite progress" if i=="570947" else
+                "City height and exterior references, post-flight construction" if i in ("527903", "626371", "726444") else
+                "City height with estimated finish" if i in ("654648", "654878") else
                 "Survey outline with exterior references and estimated details" if i in sides else
                 "October 2026 construction report" if i == "655736" else
                 "UT construction references and estimated December progress" if i == "718615" else

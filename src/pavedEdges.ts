@@ -158,7 +158,153 @@ const second: Point = [-404.4, 1151.4],
   westSecond: Point = [-530.9, 1111.2],
   eastSecond: Point = [-276.1, 1192.8]
 const cesar:Point=[-440.1,1255.5], westCesar:Point=[-564.1,1213.3], eastCesar:Point=[-309.2,1294.6]
+// Back edges of sidewalks 511147 / 578736 and 681997 / 453846.
+// Interpolate widths at the same stations as the asphalt and the curb.
+const studioSouth = [
+  [-22, 4.15],
+  [-19.29, 4.97],
+  [-9.64, 5.38],
+  [-7.11, 3.04],
+  [10.57, 3.08],
+  [32.79, 2.63],
+  [37.93, 2.91],
+  [49.7, 2.91],
+  [49.84, 2.17],
+  [52.8, 2.15],
+  [52.99, 3.08],
+  [58.5, 3.02],
+  [58.65, 3.42],
+  [83.74, 3.18],
+  [84.29, 3.58],
+  [84.33, 5.27],
+  [85.12, 5.94],
+  [88.56, 5.46],
+  [91.91, 4.65],
+]
+const studioNorth = [
+  [-22, 2],
+  [-18.3, 2.54],
+  [-18.18, 4.65],
+  [-6.11, 4.9],
+  [-4.1, 3.49],
+  [33.62, 3.44],
+  [40.93, 4.06],
+  [73.1, 3.87],
+  [73.26, 2.86],
+  [86.31, 2.76],
+  [88.03, 4.25],
+  [91.91, 3.5],
+]
+export function studioWidth(s: number, side: number) {
+  const rows = side < 0 ? studioSouth : studioNorth
+  const u = s - 33.05
+  for (let i = 1; i < rows.length; i++) {
+    const [b, B] = rows[i]
+    if (u <= b) {
+      const [a, A] = rows[i - 1]
+      return A + (B - A) * Math.max(0, (u - a) / (b - a))
+    }
+  }
+  return rows[rows.length - 1][1]
+}
+
+// Underlay the turning lips and the exposed sides of the service
+// paving. Follow the grade at metre intervals. The north apron runs
+// under two upper links. The alley south of Tenth continues downhill.
+export function studioApron(g: import('./mesh').Batch, ground: (x: number, z: number) => number) {
+  function patch(u: number, v: number, U: number, V: number, endLeft = u, endRight = U) {
+    const n = Math.ceil(V - v),
+      m = Math.ceil(Math.max(U - u, endRight - endLeft) / 1.2)
+    const base = g.pos.length / 3
+    for (let j = 0; j <= n; j++) {
+      const t = j / n,
+        left = u + (endLeft - u) * t,
+        right = U + (endRight - U) * t
+      for (let i = 0; i <= m; i++) {
+        const a = left + ((right - left) * i) / m,
+          b = v + (V - v) * t
+        const [x, z] = avenue(a, b)
+        g.vertex(x, ground(x, z) + 0.024, z, 0xb5afa2, a, b)
+        if (i < m && j < n) {
+          const k = base + j * (m + 1) + i
+          g.idx.push(k, k + m + 1, k + 1, k + 1, k + m + 1, k + m + 2)
+        }
+      }
+    }
+  }
+  patch(87.93, 355.53, 92.04, 358.32)
+  patch(91.55, 338.32, 94.12, 341.38)
+  patch(-23.4, 340.48, -21.87, 341.75)
+  // Paving 625831, 625830 and 625829 continues beneath the garage
+  // links. Only the low surface joins them, leaving both soffits clear.
+  // Meet the surveyed north edge of the transverse parking aisle.
+  patch(34.68, 292.02, 39.49, 293.38)
+  patch(34.27, 296.74, 39.49, 298.3, 34.26, 40.54)
+  patch(34.26, 298.3, 40.54, 306.8, 34.21, 40.44)
+  patch(34.21, 306.8, 40.44, 323.7, 34.14, 40.24)
+  patch(34.14, 323.7, 40.24, 326.78, 34.21, 40.2)
+  patch(34.21, 326.78, 40.2, 337.96, 34.5, 40.08)
+  // The existing service slab follows the west edge of 647950 from
+  // v405 south. Fill the strip where the alley widens towards Tenth.
+  patch(32.59, 360.49, 33.53, 393.32, 32.84, 33.36)
+  patch(32.76, 393.32, 33.36, 405, 33.08, 33.27)
+  // Back edge of the walks on the Brazos side.
+  patch(87.82, 326.8, 88.56, 338.5)
+  patch(88.48, 361.68, 89.78, 368.02)
+}
+
+// City 1329703. Retain the measured recess in the south curb in front
+// of the studio, with separate stations for the alley and north apron.
+const studioStart = avenue(-33.05, 348)
+export function studioStreet(r: Road) {
+  return r.name === 'E 10TH ST' && r.p[0][0] === studioStart[0] && r.p[0][1] === studioStart[1]
+}
+const studioRoad = profile(
+  'E 10TH ST',
+  studioStart,
+  [-8.7, 362.4],
+  3.35,
+  [
+    [-22, 341.39, 356.973],
+    [-20.52, 341.76, 356.35],
+    [-19.29, 341.74, 356.16],
+    [-18.3, 341.72, 356.12],
+    [-9.64, 341.95, 355.73],
+    [-7.11, 342.01, 358.04],
+    [-6.11, 342.04, 358.05],
+    [-4.1, 340.6, 358.06],
+    [-1.13, 340.62, 358.08],
+    [10.57, 340.69, 357.92],
+    [21.86, 340.76, 358],
+    [32.79, 340.82, 358.24],
+    [33.62, 340.83, 358.25],
+    [37.93, 340.85, 358.29],
+    [40.93, 340.87, 358.31],
+    [49.7, 340.92, 358.39],
+    [49.84, 340.92, 358.39],
+    [52.8, 340.94, 358.41],
+    [52.99, 340.94, 358.41],
+    [58.56, 340.97, 358.46],
+    [73.1, 341.06, 358.58],
+    [73.28, 341.06, 358.58],
+    [83.74, 341.13, 358.67],
+    [84.07, 341.13, 358.56],
+    [84.29, 341.13, 358.26],
+    [84.32, 341.13, 356.57],
+    [84.4, 341.13, 356.28],
+    [84.68, 341.13, 355.99],
+    [85.12, 341.13, 355.91],
+    [86.31, 341.14, 356.09],
+    [88.03, 342.66, 356.36],
+    [89.76, 342.21, 356.62],
+    [90.81, 341.7, 357.22],
+    [91.91, 340.9, 358.16],
+  ],
+  false,
+  { width: 7.9, origin: -1.34, skew: 0.00139 }
+)
 const sections = [
+studioRoad,
 ...sideRoads.map(r=>profile(r.name,r.start as Point,r.end as Point,
  Math.min(r.width-.32,r.lanes*r.span/2,r.id===888?4.15:Infinity),
  r.curbs as Station[],r.vertical,r)),
@@ -662,7 +808,7 @@ profile('E CESAR CHAVEZ ST',cesar,eastCesar,0.55,[
 ]
 const seventh = { cuts: seventhCuts, offset: seventhOffset, first: 10.95, last: 123.15 }
 export function paving(r: Road) {
-  if (r.foot || r.bridge != null || r.p.length !== 2 || (r.w !== 16 && r.w !== 20 && r.w !== 11)) return
+  if (r.foot || r.bridge != null || r.p.length !== 2 || (r.w !== 16 && r.w !== 20 && r.w !== 11 && r.w !== 15.8 && r.w !== 20.5)) return
   if (westSeventh(r)) return seventh
   return sections.find(
     (p) =>

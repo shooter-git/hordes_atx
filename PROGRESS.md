@@ -1,5 +1,13 @@
 # Development log
 
+## Fifth to Eleventh, 0.2.14
+
+The [twelve-block study](docs/upper-streets.md) extends the street and building review along Lavaca, Colorado, Brazos and San Jacinto. It covers 33 City outlines including 26 new exteriors. The new profiles and earlier sections share 41 roads. A ground fit reduced the largest West Tenth centerline difference from 0.535 m to 0.103 m. Road and sidewalk surfaces, signals, transit, tree sites, elevation corrections and lighting have been rebuilt together.
+
+The resumed integration includes the subsequent aircraft, driving and asset changes from main. The [cathedral](docs/brazos-tenth.md) now has a single recessed entrance, a surveyed tower alignment and landings that match the steps. The [Tenth Street profile](docs/upper-paving.md) runs from Congress to Brazos. All 151,814 sampled City pavement points had support in the local test window. The [Long Center and Palmer](docs/long-center.md) comparison now includes service roofs, the open ring and the recessed membrane. Four roof samples outside the canopy or lobby still score against bare ground.
+
+The integrated checkpoint passed lint, types, 669 unit tests, stair and doorway checks. After the final edge adjustments, the 12 north street tests passed again. The production build measured 45,912,685 raw bytes and 29,280,206 gzip bytes for initial content. The local privacy scan passed. The [upper street comparison](bench/upper.mjs) pairs 492 earlier views with 492 study views at 123 positions, day and night, on Low and Medium. The full pair predates integration. Focused recaptures cover the revised cathedral, East Eleventh, Palmer and the terrace. Verify [Tenth Street](bench/tenth.mjs) from both directions. Current reference photography, full routes and hardware performance remain open.
+
 ## Scope and publication
 Public development starts with the verified South First build. The earlier commit IDs below identify local research checkpoints. Raw survey downloads, local captures, comparison photographs and working files remain outside the public repository. Git LFS holds the runtime art. GitHub Pages serves the compiled game. No Google imagery or geometry was used.
 
