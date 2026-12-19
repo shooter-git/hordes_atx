@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { avenue } from '../src/avenuePlan'
+import { avenue, inAvenue } from '../src/avenuePlan'
+import { within } from '../src/city'
+import { mappedCrowns } from '../src/mappedCrowns'
 import { busLane, busStencil, sideIndex, sideRoads } from '../src/sideStreets'
 import { profileStreets } from '../src/streetProfiles'
 import { clearRoads } from '../src/clearance'
@@ -82,4 +84,22 @@ test('Hold the eastern Fourth Street curb pinch and preserve the widened Elevent
   }
   assert.equal(display.roads[833].w, 15.8)
   assert.equal(display.roads[107].w, 20.5)
+})
+
+test('Mapped trees clear the old library walls and retain the three measured crowns', () => {
+  const library = raw.buildings.find((b) => b.id === '502652')!
+  const crown = mappedCrowns(raw.trees)
+  const near = display.trees!.filter(([x, z]) => {
+    const [u, v] = inAvenue(x, z)
+    return ((u > -414 && u < -409) || (u > -456 && u < -453)) && v > 473 && v < 481
+  })
+  assert.equal(near.length, 3)
+  for (const row of near) {
+    const tree = crown(row)
+    assert.equal(tree.length, 5)
+    assert.ok(!within(tree[0], tree[1], library.p, 0.9))
+  }
+  for (const a of near) {
+    for (const b of near) if (a !== b) assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 2.5)
+  }
 })
