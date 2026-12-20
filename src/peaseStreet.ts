@@ -69,9 +69,10 @@ export function peaseStripes(g: Batch, ground: Ground) {
   }
   // Junctions already supply the north/south approaches at W 12th.
   // Carry two ladder crossings over the short split arms beyond the
-  // median noses, plus the two school-side walks at W 11th.
+  // median noses, plus three school-side crossings at W 11th.
   for (const u of [-812.26, -719.62])
     for (let j = 0; j < 11; j++) paint(u, 91.92 + j * 1.44, 2.66, 0.49, 0.109, 0xd4d0c2)
-  for (const u of [-825.28, -716.03])
-    for (let j = 0; j < 7; j++) paint(u + j * 1.53, 221.83, 0.48, 2.53, 0.109, 0xd4d0c2)
+  for (const u of [-824.17, -714.75])
+    for (let j = 0; j < 5; j++) paint(u + j * 1.95, 221.83, 0.55, 2.53, 0.109, 0xd4d0c2)
+  for (let j = 0; j < 5; j++) paint(-812.63, 228.88 + j * 1.88, 2.53, 0.55, 0.109, 0xd4d0c2)
 }

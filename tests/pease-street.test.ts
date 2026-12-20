@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import { avenue, inAvenue } from '../src/avenuePlan'
 import { inLane } from '../src/clearance'
 import survey from '../src/data/peasePaving.json'
+import { lampSites } from '../src/lampSites'
 import { Batch } from '../src/mesh'
 import { northStreets } from '../src/northStreets'
 import { peaseStreet, peaseStripes } from '../src/peaseStreet'
@@ -101,4 +102,39 @@ test('Lot paint and wheel stops stay inside the surveyed paved outline and off t
     inside++
   }
   assert.ok(inside > 1000)
+})
+
+test('West bank seams follow both edges of the grade change', () => {
+  for (let v = 114; v < 222; v += 2) {
+    const foot = -810.623 - (v - 112) * 0.00966 + 0.03
+    for (const u of [foot, foot + 0.24]) {
+      const found = panels.some(({ p }) =>
+        p.some((x, i) => !(i % 2) && p[i + 1] === v * 100 && Math.abs(x - u * 100) <= 0.51)
+      )
+      assert.ok(found, String([u, v]))
+    }
+  }
+})
+
+test('Estimated lights clear the travel strips and all lowered driveway edges', () => {
+  const world = { roads: city.world.roads } as World
+  const display = northStreets(world, world)
+  for (const [id, n] of [
+    [1278, 7],
+    [1313, 6],
+    [1053, 8],
+  ]) {
+    const road = display.roads[id]
+    const [[x, z], [X, Z]] = road.p
+    const len = Math.hypot(X - x, Z - z)
+    let count = 0
+    lampSites(display, road, 1, (s, t, side) => {
+      const a = x + ((X - x) * s + (Z - z) * t) / len
+      const b = z + ((Z - z) * s - (X - x) * t) / len
+      assert.ok(!inLane(display, a, b))
+      assert.ok(!sideEntrances(road, side)?.some(([l, r]) => s > l - 0.9 && s < r + 0.9))
+      count++
+    })
+    assert.equal(count, n)
+  }
 })

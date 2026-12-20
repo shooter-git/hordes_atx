@@ -96,6 +96,11 @@ const countyCrossings: Record<number, number[]> = {
 // Project each short section independently over the transverse slope.
 // Trim lane separators before drawing the paired lines and stop bars.
 export function countyPaint(row: Profile, mark: Mark, first: number, last: number) {
+  // The three school-side zebra crossings follow the local avenue
+  // grid in peaseStripes. Stop the road separators before their bars.
+  if (row.id === 1278) return { first: Math.max(first, 12.8), last }
+  if (row.id === 1053) return { first: Math.max(first, 16.7), last }
+  if (row.id === 1313) return { first, last: Math.min(last, 95.6) }
   const centres = countyCrossings[row.id]
   if (!centres) return
   const half = row.lanes * row.span * 0.5
