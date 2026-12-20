@@ -1,3 +1,4 @@
+import pease from './data/peaseRoads.json'
 import rioEleventh from './data/rioEleventhRoads.json'
 import nueces from './data/nuecesRoads.json'
 import earle from './data/earleRoads.json'
@@ -8,7 +9,7 @@ import county from './data/countyRoads.json'
 import { avenue } from './avenuePlan'
 import type { Point, Road } from './world'
 
-const rows = [...existing, ...county, ...west, ...rio, ...earle, ...nueces, ...rioEleventh]
+const rows = [...existing, ...county, ...west, ...rio, ...earle, ...nueces, ...rioEleventh, ...pease]
 
 // The three turning polylines are measured against the chord between
 // their endpoints. Retain both City junction keys for crossings, but
@@ -23,7 +24,7 @@ export function westChord(r: Road): Road {
   return id === 352 || id === 1213 || id === 1214 ? { ...r, p } : r
 }
 export const sideRoads = rows
-const westIds = new Set([...west, ...rio, ...earle, ...nueces, ...rioEleventh].map((row) => row.id))
+const westIds = new Set([...west, ...rio, ...earle, ...nueces, ...rioEleventh, ...pease].map((row) => row.id))
 export const westRoad = (id: number) => westIds.has(id)
 type Profile = (typeof rows)[number]
 // Several adjacent numbered streets and avenues share their first
