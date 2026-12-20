@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
+import { test } from 'node:test'
+import bank from '../src/data/sfx.json'
+
+type Take = { file: string; start?: number; duration?: number; sha256?: string }
+const sources = JSON.parse(readFileSync('pipeline/sfx-sources.json', 'utf8')) as Record<
+  string,
+  { variants: Take[] }
+>
+const docs = (name: string) => readFileSync('docs/' + name + '.md', 'utf8')
+
+test('All installed effects match the bank and have a reviewed source', () => {
+  const bsb = docs('effect-sources')
+  const recordings = [
+    docs('car-alarm-recordings'),
+    docs('paramotor-audio'),
+    docs('gorger-recordings'),
+  ].join('\n')
+  const downloads = new Map(
+    readFileSync('pipeline/sfx-downloads.tsv', 'utf8')
+      .split('\n')
+      .map((line) => {
+        const [, file, url] = line.split('\t')
+        return [file, url]
+      })
+  )
+  const exported: string[] = []
+  for (const [name, n] of Object.entries(bank)) {
+    for (const [i, take] of sources[name].variants.entries()) {
+      const file = name + (n > 1 ? '-' + (i + 1) : '')
+      for (const ext of ['webm', 'mp3']) exported.push(file + '.' + ext)
+      const path = take.file
+      const number = path.match(/^x\/bsb-(\d{4})\.ogg$/)?.[1]
+      const sample = path.match(/^x\/fs-(\d+)\.mp3$/)?.[1]
+      if (number) {
+        assert.ok(bsb.includes('-s' + number + '.html)'), path)
+        assert.ok(downloads.get(path.slice(2))?.startsWith('https://bigsoundbank.com/'), path)
+      } else if (sample) {
+        assert.ok(recordings.includes('/sounds/' + sample + '/'), path)
+        assert.ok(downloads.get(path.slice(2))?.startsWith('https://cdn.freesound.org/'), path)
+        assert.match(take.sha256 ?? '', /^[0-9a-f]{64}$/)
+      } else {
+        assert.match(
+          path,
+          /^x\/(firearms\/Prepared SFX Library\/|oga-(?:75-breaking-hit|100-metal-wood|zombie-voices|shotgun-reload)\/|oga-handgun-reload\.wav$)/
+        )
+      }
+    }
+  }
+  assert.deepEqual(readdirSync('public/sfx').sort(), exported.sort())
+})
+
+test('Gasoline, heavy engine, wheel and saw loops use separate cuts of each pinned recording', () => {
+  for (const key of ['engine', 'engine-heavy', 'bike', 'chainsaw']) {
+    const variants = sources[key].variants
+    assert.equal(variants.length, 3)
+    let end = 0
+    for (const take of variants.slice().sort((a, b) => a.start! - b.start!)) {
+      assert.ok(take.duration && take.duration >= 4)
+      assert.ok(take.start && take.start >= end)
+      assert.match(take.sha256 ?? '', /^[0-9a-f]{64}$/)
+      assert.equal(take.sha256, variants[0].sha256)
+      end = take.start + take.duration
+    }
+  }
+})
