@@ -106,9 +106,9 @@ export function drawTenthSigns(g: Batch, h: Ground, sites: readonly TenthSign[],
     g.cyl(0x646965, x, base + 0.036, z, 0.062, 0.154, 0, 0, 7)
     const f = wall(g, p, [x - Math.cos(angle), z - Math.sin(angle)], y)
     if (kind === 'cross') {
-      const right = [757750, 757754, 757937, 757956, 13294, 13305, 13320, 13331].includes(id)
+      const right = [757750, 757754, 757937, 757956, 13294, 13305, 13320, 13331, 840956].includes(id)
       crossing(f, right ? 1 : -1)
-      if (id >= 13294 && id <= 13331)
+      if ((id >= 13294 && id <= 13331) || id === 840948 || id === 840956)
         crossing(wall(g, p, [x + Math.cos(angle), z + Math.sin(angle)], y), right ? -1 : 1)
     } else if (kind === 'school') {
       panel(g, p, y, bearing, kind)

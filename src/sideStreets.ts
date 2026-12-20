@@ -76,7 +76,6 @@ type Mark = (from: number, d: number, to: number, e: number, width?: number, col
 // stop-controlled intersections. No signal hardware on these approaches.
 const countyCrossings: Record<number, number[]> = {
   52: [9.78],
-  243: [9.06],
   419: [13.35, 99.87],
   474: [99.21],
   482: [98.51],
@@ -111,6 +110,7 @@ export function countyPaint(row: Profile, mark: Mark, first: number, last: numbe
     return { first, last: Math.min(last, row.id === 50 ? 96.94 : 97.28) }
   // Stop short of the three local zebra crossings along West Eleventh and Tenth.
   if (row.id === 992) return { first: Math.max(first, 11.2), last: Math.min(last, 95.2) }
+  if (row.id === 243) return { first:Math.max(first,12.5), last }
   if (row.id === 699 || row.id === 974)
     return {first:Math.max(first, row.id===699 ? 14.5 : 15),last:Math.min(last,row.id===699 ? 94 : 94.8)}
   if (row.id === 274 || row.id === 289)
