@@ -22,7 +22,7 @@ const files = [
   'surfaces/walls.ktx2',
   'credits.txt',
   ...['motor', 'prop', 'wind'].flatMap((name) =>
-    ['webm', 'mp3'].map((ext) => 'sfx/wing-' + name + '.' + ext)
+    [1, 2, 3].flatMap((take) => ['webm', 'mp3'].map((ext) => 'sfx/wing-' + name + '-' + take + '.' + ext))
   ),
 ]
 

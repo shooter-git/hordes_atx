@@ -26,7 +26,7 @@ const runtimeFiles = [
   /^skyline\/(?:manifest\.json|[\w-][\w.-]*\.glb)$/,
   /^(?:assets|basis)\/[\w-][\w.-]*\.(?:js|css|wasm|woff2?)$/,
   // Keep both flight formats for offline powered flight and gliding.
-  /^sfx\/wing-(?:motor|prop|wind)\.mp3$/,
+  /^sfx\/wing-(?:motor|prop|wind)-[1-3]\.mp3$/,
   /^sfx\/[\w-]+\.webm$/,
   /^(?:icons?\/|surfaces\/|assets\/)?[\w-][\w.-]*\.(?:ktx2|png|ico|svg|jpe?g|webp)$/,
 ]

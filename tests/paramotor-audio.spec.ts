@@ -25,8 +25,10 @@ for (const mode of ['opus', 'mp3', 'retry'] as const) {
       })
       await page.addScriptTag({ content: bundle.outputFiles[0].text })
       const clips: Record<string, string> = {}
+      const keys = ['wing-motor', 'wing-prop', 'wing-wind']
+      const names = keys.flatMap((key) => [1, 2, 3].map((i) => key + '-' + i))
       for (const ext of ['webm', 'mp3'])
-        for (const key of ['wing-motor', 'wing-prop', 'wing-wind', 'ui-click']) {
+        for (const key of [...names, 'ui-click']) {
           const file = key + '.' + ext
           clips[file] = readFileSync('public/sfx/' + file).toString('base64')
         }
@@ -44,11 +46,12 @@ for (const mode of ['opus', 'mp3', 'retry'] as const) {
             return new Response(Uint8Array.from(atob(clip), (c) => c.charCodeAt(0)))
           }
           let now = 0
+          // All three passes start at the same phase to make the test reproducible.
           Math.random = () => 0.36
           Object.defineProperty(window, 'AudioContext', {
             value: class extends OfflineAudioContext {
               constructor() {
-                super(2, 48000 * 12, 48000)
+                super(2, 48000 * 36, 48000)
               }
               get state(): AudioContextState {
                 return 'running'
@@ -85,14 +88,25 @@ for (const mode of ['opus', 'mp3', 'retry'] as const) {
           } as Player
           const sim = { state: { zombies: [], vehicles: [v] } } as unknown as Simulation
           const active: string[][] = []
-          for (let i = 0; i < 12 * 30; i++) {
+          const used: Record<string, number[]> = {}
+          const mixer = sound as unknown as {
+            loops: Map<string, { key: string; src: AudioBufferSourceNode }>
+            clips: Map<string, AudioBuffer[]>
+          }
+          for (let i = 0; i < 36 * 30; i++) {
             now = i / 30
-            v.wing.throttle = now < 1 || now >= 8 ? 0 : now < 3 ? 0.25 : 1
-            v.speed = now < 1 || now >= 10 ? 0 : now < 3 ? 4 : 11
+            const elapsed = now % 12
+            v.wing.throttle = elapsed < 1 || elapsed >= 8 ? 0 : elapsed < 3 ? 0.25 : 1
+            v.speed = elapsed < 1 || elapsed >= 10 ? 0 : elapsed < 3 ? 4 : 11
             sound.update(sim, p, i % 6 === 0 && v.wing.throttle > 0 ? [{ ...v, type: 'drive' }] : [])
+            if (i % 360 === 150) {
+              for (const { key, src } of mixer.loops.values()) {
+                const selected = mixer.clips.get(key)!.indexOf(src.buffer!)
+                ;(used[key] ??= []).push(selected)
+              }
+            }
             if ([0, 60, 150, 270, 330].includes(i)) {
-              const loops = (sound as unknown as { loops: Map<string, { key: string }> }).loops
-              active.push(Array.from(loops.values(), (l) => l.key).sort())
+              active.push(Array.from(mixer.loops.values(), (l) => l.key).sort())
             }
           }
           const ctx = sound.context as unknown as OfflineAudioContext
@@ -104,27 +118,33 @@ for (const mode of ['opus', 'mp3', 'retry'] as const) {
           return {
             requests,
             active,
+            used,
             quiet: rms(0, 0.8),
-            low: rms(2, 3),
-            full: rms(4, 8),
-            glide: rms(9, 10),
-            stop: rms(11, 12),
+            levels: [0, 12, 24].map((t) => ({
+              low: rms(t + 2, t + 3),
+              full: rms(t + 4, t + 8),
+              glide: rms(t + 9, t + 10),
+              stop: rms(t + 11, t + 12),
+            })),
           }
         },
         { mode, clips }
       )
-      const keys = ['wing-motor', 'wing-prop', 'wing-wind']
       expect(result.active).toEqual([[], keys, keys, ['wing-wind'], []])
-      for (const k of keys) {
+      for (const k of names) {
         expect(result.requests).toContain(k + (mode === 'opus' ? '.webm' : '.mp3'))
-        if (mode === 'retry') expect(result.requests).toContain(k + '.webm')
+        if (mode === 'retry' && k.endsWith('-1')) expect(result.requests).toContain(k + '.webm')
       }
       expect(result.quiet).toBeLessThan(0.0001)
-      expect(result.full).toBeGreaterThan(result.low * 1.4)
-      expect(result.low).toBeGreaterThan(0.01)
-      expect(result.glide).toBeGreaterThan(0.005)
-      expect(result.glide).toBeLessThan(result.full * 0.66)
-      expect(result.stop).toBeLessThan(0.0001)
+      for (const key of keys) expect(result.used[key].sort()).toEqual([0, 1, 2])
+      const levels = result.levels
+      for (const result of levels) {
+        expect(result.full).toBeGreaterThan(result.low * 1.4)
+        expect(result.low).toBeGreaterThan(0.01)
+        expect(result.glide).toBeGreaterThan(0.005)
+        expect(result.glide).toBeLessThan(result.full * 0.66)
+        expect(result.stop).toBeLessThan(0.0001)
+      }
     } finally {
       await page.close()
     }

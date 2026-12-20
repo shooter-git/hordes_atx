@@ -21,7 +21,7 @@ music bus  ──┼─ master (mute and pause) ─ safety limiter ─ speakers
 - Menus tick when focus moves by mouse, keyboard or gamepad. A choice clicks a magazine home, Back drops it, and New game or Load racks the shotgun. Menu sounds bypass the pause mute but follow the Sound switch and Effects volume. Their clips are downloaded when the page opens and decoded first, so the first click is heard.
 - The generated horde pulse and the win chord play on the music bus until the soundtrack replaces them.
 
-The service worker precaches the Opus clips, about 1.1 MB, for offline play. The MP3 fallback is fetched only when a browser needs it. Decoded clips take about 21 MB of memory.
+The service worker precaches the Opus clips (1.79 MB) and the [nine paramotor MP3s](paramotor-audio.md) for offline flight. Each flight layer cycles through three takes on successive starts. Only one take per layer plays at once. The nine decoded buffers occupy 6.57 MiB at 48 kHz mono.
 
 ## Rebuilding the clips
 
