@@ -128,7 +128,7 @@ export function westEighthNorth(
         sash(f, 7.01, base + 0.91, 0.835, 1.161, 1)
         sash(f, 10.04, base + 0.466, 2.069, 1.594, 2)
         sash(f, 10.04, eave + 0.732, 1.018, 1.337, 1)
-        arch(f, t, base + 2.194, 0.605, 0.494, 0.087, depth + 0.391, trim)
+        arch(f, t, base + 2.194, 0.605, 0.494, 0.087, depth + 0.326, trim)
         if (near) {
           for (let j = 1; j < 5; j++) f.plate(trim, t, base + 0.271 + j * 0.341, 0.182, 1.095, 0.044)
           for (const side of [-1, 1]) f.plate(trim, t + side * 0.246, base + 1.146, 0.183, 0.044, 1.822)
