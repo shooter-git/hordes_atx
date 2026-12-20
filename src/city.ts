@@ -528,9 +528,9 @@ export class City {
      continue
     }
    }
-   // A thin, sloping canopy can fit between two 45 cm samples.
-   if(b.id==="677392"&&b.underside!==undefined){
-    if(y>=b.underside)best={y:Math.min(b.h,y),id:b.id,inside:y<b.h}
+   // Thin canopies and porch slabs fit between two 45 cm samples.
+   if(b.underside!==undefined){
+    if(y>=b.underside&&(!best||best.y<Math.min(y,b.h)))best={y:Math.min(b.h,y),id:b.id,inside:y<b.h}
     continue
    }
    let h=Math.min(y,ceiling)
