@@ -1,5 +1,11 @@
 # Development log
 
+## Pilot and harness, package 0.2.27
+
+- A landscape flight capture exposed risers inside both sleeves. The lower ends now stay on the harness and the upper ends follow the first three branches of each suspension group. The intermediate guides travel over the propeller cage during inflation.
+- The elbows follow the wrists, the padded jacket reaches both sleeves and the pilot leans forward when looking down. The center ray clears the seat at maximum downward pitch. [Regression checks](tests/webbing.test.ts) exercise the same model as the game.
+- Independent checks found no shoulder gaps in 1,860 sampled arm poses after padding. The closest measured riser centerline was 0.756 m from the hub within the cage depth. The outer hoop radius is 0.731 m. The cockpit adds four mesh draws. Check device performance and installed controls on hardware.
+
 ## District sound and recorded variations, package 0.2.26
 
 - The [bank](docs/effect-sources.md) has 235 takes across 60 groups, including three or more in every group. The added recordings cover the 13 groups that were short. The [source interval test](tests/effect-sources.test.ts) caught cuts shared by two Gorger sounds and ordinary impacts, plus 130 ms shared between two growls. New edits remove the overlaps.

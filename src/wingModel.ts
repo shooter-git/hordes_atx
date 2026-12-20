@@ -1,7 +1,7 @@
 import { animateLeg, pilotLeg, lap } from './pilotLeg'
 import * as T from 'three'
 import { Batch, type V } from './mesh'
-import { glove } from './gloves'
+import { glove, upperLength, upperSleeve } from './gloves'
 import type { Vehicle } from './sim'
 
 export const wingEye = 1.54
@@ -31,6 +31,29 @@ function rod(g: Batch, c: number, a: V, b: V, r: number, n = 5) {
     -Math.atan2(dx, Math.hypot(dy, dz)),
     n
   )
+}
+
+const hookX = 0.212,
+  hookY = 1.29,
+  hookZ = 0.085
+const tapes = [0.09, 0.36, 0.71, 1]
+const guideZ = (t: number) => (t === 1 ? -0.285 : -0.22 + t * 0.27)
+
+// Keep the eight riser tapes in one draw. The lower ends stay on the
+// harness while the upper ends follow the moving suspension junctions.
+function webbing() {
+  const g = new Batch()
+  g.box(0x41423e, 0, 0, 0, 0.015, 1, 0.0035)
+  for (const s of [-1, 1]) {
+    g.box(0x887860, s * 0.0056, 0, 0, 0.001, 1, 0.004)
+    g.box(0x242827, 0, s * 0.466, 0, 0.017, 0.068, 0.006)
+    g.box(0xc66032, 0, s * 0.443, 0, 0.0174, 0.009, 0.0064)
+  }
+  const part = g.mesh()
+  const mesh = new T.InstancedMesh(part.geometry, part.material, 8)
+  mesh.name = 'webbing'
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  return mesh
 }
 
 function powerplant(interior: boolean) {
@@ -67,9 +90,32 @@ function powerplant(interior: boolean) {
     rod(g, ash, [s * 0.195, 0.047, 0.432], [s * 0.195, 0.61, 0.146], 0.014)
     g.box(ink, s * 0.195, 0.027, 0.268, 0.054, 0.05, 0.37)
     rod(g, carbon, [s * 0.19, 0.65, -0.174], [s * 0.234, 1.12, -0.056], 0.021)
-    g.box(orange, s * 0.191, 0.95, -0.04, 0.052, 0.55, 0.04, 0, 0.16)
-    for (const y of [0.81, 0.87, 1.06])
-      g.box(ink, s * 0.191, y, -0.032 + (y - 0.95) * 0.16, 0.067, 0.021, 0.08)
+    // Webbing from the seat to the gate, with a pair of reinforced hems.
+    const x = s * hookX
+    for (const [edge, color, width] of [
+      [0, 0x323839, 0.043],
+      [-0.016, 0xa95932, 0.002],
+      [0.016, 0x927756, 0.002],
+    ]) {
+      g.box(color, x + edge, 0.915, 0.065 - (edge ? 0.004 : 0), width, 0.65, 0.006, 0.06)
+    }
+    rod(g, ash, [s * 0.195, 1.205, 0.112], [x, 1.205, hookZ], 0.014)
+    g.box(carbon, x, 1.205, hookZ, 0.049, 0.058, 0.014)
+    for (let i = -2; i <= 2; i++)
+      g.box(0xa18961, x, 1.202 + i * 0.006, hookZ - 0.007, 0.037, 0.001, 0.001)
+    // Rounded gate with a barrel lock and a pivot.
+    const pin = (j: number): V => {
+      const a = (tau * j) / 20
+      return [
+        x + s * Math.sin(a) * (0.025 + Math.cos(a) * 0.004),
+        hookY - 0.031 + 0.031 * Math.cos(a),
+        hookZ,
+      ]
+    }
+    for (let i = 0; i < 20; i++)
+      rod(g, i > 12 && i < 17 ? aluminum : 0x858589, pin(i), pin(i + 1), 0.005, 8)
+    rod(g, 0xb65c27, pin(14), pin(16), 0.008, 10)
+    for (const i of [14, 16]) g.oval(carbon, ...pin(i), 0.008, 0.003, 0.008)
     g.box(carbon, s * 0.103, 0.306, 0.153, 0.034, 0.315, 0.018)
     rod(g, aluminum, [s * 0.185, 0.55, 0.145], [s * 0.214, 0.864, -0.178], 0.012)
   }
@@ -130,6 +176,7 @@ function powerplant(interior: boolean) {
   prop.name = 'pusher'
   prop.position.set(0, 0.86, 0.478)
   const frame = g.mesh()
+  frame.name = 'pack'
   frame.add(prop)
   return frame
 }
@@ -148,6 +195,29 @@ function foil(u: number, t: number, top = false): V {
     0.66 * s * s + chord * (t - 0.46),
   ]
 }
+const familyColors = [ivory, ash, aluminum, orange]
+// The first three branches of each cascade start above the frame.
+// Only their upper ends travel with the deflating wing.
+const splits = [-1, 1].flatMap((side) =>
+  tapes.flatMap((t) =>
+    [0, 1, 2].map((i) => {
+      const root = foil((side * (i + 0.5)) / 3, t)
+      return new T.Vector3(side * 0.27 + root[0] * 0.48, 2.68, root[2] * 0.48)
+    })
+  )
+)
+function leaders() {
+  const g = new Batch()
+  g.cyl(0xffffff, 0, 0, 0, 0.004, 1, 0, 0, 3)
+  const part = g.mesh()
+  const mesh = new T.InstancedMesh(part.geometry, part.material, splits.length)
+  mesh.name = 'leaders'
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  for (let i = 0; i < mesh.count; i++)
+    mesh.setColorAt(i, new T.Color(familyColors[Math.floor(i / 3) % 4]))
+  return mesh
+}
+
 function sail() {
   const g = new Batch(),
     lines = new Batch()
@@ -217,20 +287,12 @@ function sail() {
   }
   // Each cascade fans twice before meeting the lower skin. Three line
   // families carry the wing and the fourth controls the trailing edge.
+  let split = 0
   for (const side of [-1, 1]) {
-    for (const [t, c] of [
-      [0.09, ivory],
-      [0.36, ash],
-      [0.71, aluminum],
-      [1, orange],
-    ]) {
-      const foot: V = [side * 0.255, 0, -0.18 + t * 0.18],
-        riser: V = [side * 0.325, 0.715, t === 1 ? -0.285 : -0.22 + t * 0.27]
-      rod(lines, t === 1 ? orange : ink, foot, riser, t === 1 ? 0.006 : 0.011)
+    for (const [index, t] of tapes.entries()) {
+      const c = familyColors[index]
       for (let i = 0; i < 3; i++) {
-        const root = foil((side * (i + 0.5)) / 3, t)
-        const node: V = [side * 0.27 + root[0] * 0.48, 2.68, root[2] * 0.48]
-        rod(lines, c, riser, node, 0.004, 3)
+        const node: V = splits[split++].toArray()
         for (let k = 0; k < 4; k++)
           rod(lines, c, node, foil((side * (i * 4 + k + 0.5)) / 12, t), 0.003, 3)
       }
@@ -255,7 +317,7 @@ function sail() {
 function pilot(interior: boolean) {
   const person = new T.Group()
   person.name = 'harness'
-  if(interior) person.add(lap())
+  if (interior) person.add(lap())
   if (!interior) {
     const g = new Batch()
     g.oval(0x384540, 0, 1, -0.086, 0.212, 0.345, 0.15)
@@ -264,31 +326,37 @@ function pilot(interior: boolean) {
     g.oval(0x203135, 0, 1.528, -0.117, 0.128, 0.091, 0.08)
     for (const s of [-1, 1]) {
       g.oval(carbon, s * 0.125, 1.511, -0.022, 0.032, 0.071, 0.052)
-      rod(g, 0x384540, [s * 0.16, 1.24, -0.1], [s * 0.315, 0.98, -0.118], 0.079)
       rod(g, carbon, [s * 0.164, 1.261, -0.135], [s * 0.08, 0.749, -0.22], 0.036)
     }
     person.add(g.mesh())
   }
   for (const s of [-1, 1]) {
     const kit = new Batch()
-    kit.cyl(carbon, 0, -0.056, 0, 0.016, 0.16)
-    for (const y of [0.02, -0.131]) kit.cyl(gold, 0, y, 0, 0.018, 0.015)
-    rod(kit, orange, [0, 0.015, 0], [0, 0.04, -0.044], 0.008)
-    rod(kit, orange, [0, 0.04, -0.044], [0, -0.146, -0.055], 0.009)
-    rod(kit, orange, [0, -0.146, -0.055], [0, -0.129, 0], 0.009)
+    // The fingers close around a slightly inclined grip. The return loop
+    // passes outside the knuckles and meets the sliding lead at the top.
+    const top: V = [s * 0.002, 0.024, -0.01953]
+    const bottom: V = [s * 0.002, -0.136, -0.00935]
+    rod(kit, carbon, top, bottom, 0.0205, 16)
+    for (const [x, y, z] of [top, bottom])
+      kit.cyl(gold, x, y, z, 0.022, 0.012, -0.064, 0, 16)
+    rod(kit, orange, top, [0, 0.04, -0.044], 0.008, 8)
+    rod(kit, orange, [0, 0.04, -0.044], [0, 0.006, -0.071], 0.009, 8)
+    rod(kit, orange, [0, 0.006, -0.071], [0, -0.134, -0.071], 0.009, 8)
+    rod(kit, orange, [0, -0.134, -0.071], bottom, 0.009, 8)
     if (s === 1) {
-      kit.box(ink, 0, 0.026, -0.011, 0.042, 0.041, 0.042)
-      kit.cyl(orange, 0, 0.05, -0.011, 0.012, 0.009)
+      kit.box(ink, 0, 0.029, -0.018, 0.042, 0.032, 0.042)
+      kit.cyl(orange, 0, 0.05, -0.018, 0.012, 0.009)
     }
     const grip = kit.mesh()
     grip.name = 'toggle' + s
-    grip.add(glove(s))
+    grip.add(glove(s, undefined, undefined, 0.227))
+    person.add(upperSleeve(s))
     const lead = new Batch()
     lead.cyl(orange, 0, 0, 0, 0.0034, 1, 0, 0, 6)
     const cord = lead.mesh()
     cord.name = 'brake' + s
     person.add(grip, cord)
-    person.add(pilotLeg(s,interior))
+    person.add(pilotLeg(s, interior))
   }
   person.visible = interior
   return person
@@ -306,7 +374,7 @@ export function wingModel(interior: boolean) {
     const frame = new T.Group()
     frame.name = 'rig'
     if (interior) frame.position.y = -wingEye
-    frame.add(powerplant(interior), sail(), pilot(interior))
+    frame.add(powerplant(interior), sail(), pilot(interior), webbing(), leaders())
     model.add(frame)
     model.userData.footprint = [1.48, 0.82]
     patterns.set(interior, model)
@@ -314,7 +382,16 @@ export function wingModel(interior: boolean) {
   return model.clone()
 }
 
-export function animateWing(model: T.Object3D, v: Vehicle, dt: number, aspect = 1.6) {
+const guide = new T.Vector3()
+const span = new T.Object3D()
+function connect(mesh: T.Object3D) {
+  mesh.position.lerpVectors(start, end, 0.5)
+  mesh.scale.y = start.distanceTo(end)
+  mesh.quaternion.setFromUnitVectors(up, end.sub(start).normalize())
+}
+const wristAxis = new T.Vector3(0.173, -0.199, 0.311).normalize()
+
+export function animateWing(model: T.Object3D, v: Vehicle, dt: number, aspect = 1.6, pitch = 0) {
   const frame = model.children[0],
     w = v.wing!
   const discover = (name: string) => frame.getObjectByName(name)!
@@ -334,26 +411,67 @@ export function animateWing(model: T.Object3D, v: Vehicle, dt: number, aspect = 
   lines.rotation.x = 0.04 * w.brake
   lines.scale.y = 0.9 + 0.1 * fill
   discover('harness').visible = !!v.driver
-  if (!v.driver) return
+  // Lean forward over the lap when looking down. Offset the whole rig
+  // together so the backrest stays behind the eye and the lines stay taut.
+  frame.position.z = 0.15 * T.MathUtils.smoothstep(-pitch, 0.8, 1.4)
   deployment.updateMatrix()
   lines.updateMatrix()
+  const straps = discover('webbing') as T.InstancedMesh
+  const branches = discover('leaders') as T.InstancedMesh
+  // The guides travel over the cage as the canopy rises. Simply attaching
+  // them to the folded wing would drag the lines through the pusher.
+  const taut = T.MathUtils.smoothstep(fill, 0.68, 1)
+  let slot = 0,
+    branch = 0
   for (const s of [-1, 1]) {
+    for (const [i, t] of tapes.entries()) {
+      end
+        .set(s * 0.325, 0.715, guideZ(t))
+        .applyMatrix4(lines.matrix)
+        .applyMatrix4(deployment.matrix)
+      guide.set(s * (0.4 + (i - 1.5) * 0.012), 1.85, 0.6).lerp(end, taut)
+      start.set(s * (hookX + (i - 1.5) * 0.006), hookY, hookZ)
+      end.copy(guide)
+      connect(span)
+      span.updateMatrix()
+      straps.setMatrixAt(slot++, span.matrix)
+      for (let j = 0; j < 3; j++) {
+        start.copy(guide)
+        end.copy(splits[branch]).applyMatrix4(lines.matrix).applyMatrix4(deployment.matrix)
+        connect(span)
+        span.updateMatrix()
+        branches.setMatrixAt(branch++, span.matrix)
+      }
+    }
+    if (!v.driver) continue
     const hand = discover('toggle' + s)
     const pull = Math.min(1, w.brake + Math.max(0, s * w.bank * 1.65))
     // Bring the toggles into peripheral vision on portrait displays.
     const narrow = Math.max(0, Math.min(1, (1.36 - aspect) / 0.91))
-    hand.position.set(s * (0.292 - 0.144 * narrow), 1.417 - 0.173 * pull, -0.325 - 0.154 * narrow)
-    hand.rotation.set(0.27 + pull * 0.3, -s * 0.41, -s * 0.12)
+    hand.position.set(
+      s * (0.292 - 0.165 * narrow),
+      1.417 - 0.173 * pull,
+      -0.448 - 0.032 * narrow + 0.022 * pull
+    )
+    hand.rotation.set(0.28 - 0.13 * pull, s * (-0.29 + 0.44 * narrow), s * (-0.06 + 0.28 * narrow))
+    // The elbow follows the end of the tailored sleeve, keeping the upper arm
+    // connected to the shoulder in portrait, through a bank and on full flare.
+    start.set(0.03, -0.069, 0.042).addScaledVector(wristAxis, 0.31)
+    start.x *= s
+    start.applyQuaternion(hand.quaternion).add(hand.position)
+    end.set(s * 0.205, 1.172, 0.008)
+    const upper = discover('upper' + s)
+    connect(upper)
+    upper.scale.y /= upperLength
     // Sliding brake leads connect the actual toggle to its upper guide.
     const cord = discover('brake' + s)
     start.set(0, 0.04, -0.044).applyQuaternion(hand.quaternion).add(hand.position)
-    end
-      .set(s * 0.325, 0.715, -0.285)
-      .applyMatrix4(lines.matrix)
-      .applyMatrix4(deployment.matrix)
-    cord.position.lerpVectors(start, end, 0.5)
-    cord.scale.y = start.distanceTo(end)
-    cord.quaternion.setFromUnitVectors(up, end.sub(start).normalize())
+    end.copy(guide)
+    connect(cord)
     animateLeg(discover('hip' + s), s, w.landed, w.phase, v.speed, w.bank, dt)
+  }
+  for (const mesh of [straps, branches]) {
+    mesh.instanceMatrix.needsUpdate = true
+    mesh.boundingSphere = null
   }
 }

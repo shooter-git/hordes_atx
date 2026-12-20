@@ -1,5 +1,10 @@
 # QA and release review
 
+## Paramotor in landscape
+
+- The sleeves intersected the front suspension lines. The folded wing pulled the guides through the pusher. Check the [attachment and clearance tests](tests/webbing.test.ts) before changing the wing, glove, harness or shoulder profiles.
+- The original straight sleeves left a gap at the shoulder, and the backrest obscured the bottom of the view. The revised cockpit passes the shoulder contact and downward camera probes. Check touch control overlap on a physical phone in both orientations.
+
 ## Recorded sound checks
 
 - A full-volume rifle hit with two close explosions exceeded full scale. A 2× oversampled output stage now passes the [same-frame reproduction](tests/peaks.spec.ts). The follow-up sweep found no true-peak overloads in 360 scenes.
