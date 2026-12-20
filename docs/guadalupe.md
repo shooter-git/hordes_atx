@@ -25,7 +25,7 @@ Both local comparison copies were resized and stripped of metadata. Each retains
 
 The sightline crosses 1010 Lavaca Street, City 633540, OSM 182033019. A single 19.22 m extrusion obscured the Capitol dome. Eight fitted sections now include the low western link at 39.22 m, the raised annex at 43.74 m, the northern roof at 50.16 m and the rooftop enclosure at 54.38 m. The south terrace lies mostly below 44.1 m. Of 7,653 surveyed half-metre core cells, 7,131 have paired building returns. The median absolute difference dropped from 11.92 to 0.02 m. P90 is 0.97 m, with a remaining 13.83 m edge outlier. Finishes are estimates. The camera was selected using the relative bearings of the dome and stage, with approximate field of view. The trees around the dome, neighbouring façades and window pattern differ from the photograph.
 
-The [county comparison](county-survey.csv) measures 32,951 paired roof cells on the joined block. The median absolute gap was 0.08 m and is now 0.07 m. P90 was 3.81 m and is now 2.03 m after the [south wing revision](garage.md). These figures use the separate county survey mask. They are excluded from the 33-site citywide sample.
+The [county comparison](county-survey.csv) measures 32,951 paired roof cells on the joined block. The median absolute gap was 0.08 m and is now 0.06 m. P90 was 3.81 m and is now 1.22 m after the [county revision](county.md). These figures use the separate county survey mask. They are excluded from the 33-site citywide sample.
 
 ## Walking across the square
 

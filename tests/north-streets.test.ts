@@ -31,7 +31,7 @@ registerPedestrians(w, beds, occupied)
 
 test('The cross streets preserve mapped nodes and draw the correct directions and crossing on W Ninth', () => {
   const roads = w.roads.filter(crossStreet)
-  assert.equal(roads.length, 125)
+  assert.equal(roads.length, 134)
   for (const road of roads) {
     const index = w.roads.indexOf(road),
       n = crossStreet(road)
@@ -40,14 +40,15 @@ test('The cross streets preserve mapped nodes and draw the correct directions an
     const dir = direction(road)
     if(n>=16){
       const dirExpected = [527,648,658,1039,692,927,550,551,321,900,890,295,546,649,1040].includes(index) ? 1
-        : [1045,487,601,869,350,698,659,538,480,1042,694,677,329,870,697,39,97,239,479,693,800,847].includes(index) ? -1
+        : [1045,487,601,869,350,698,659,538,480,1042,694,677,329,870,697,39,97,239,479,693,800,847,972].includes(index) ? -1
         : road.name==='LAVACA ST'||road.name==='TRINITY ST'?1:road.name==='GUADALUPE ST'||road.name==='SAN JACINTO BLVD'||index===684?-1:0
       assert.equal(dir,dirExpected, String(index))
     } else if (n === 1) assert.equal(dir, 1)
     else if (n <= 4) assert.equal(dir, 0)
     else assert.equal(dir * Math.sign(road.p[1][0] - road.p[0][0]) || 0, n >= 11 ? 0 : n % 2 ? 1 : -1)
     const bounds = approaches(w, road, 1)
-    if (road.name === 'W 9TH ST') assert.ok(bounds.start)
+    // The west arm of San Antonio at Ninth is stop-controlled.
+    if (road.name === 'W 9TH ST') assert.equal(!!bounds.start, index !== 734)
     const g = new Batch()
     crossPaint(road, g, city.ground, bounds.from, bounds.to)
     assert.ok(g.idx.length > 60)
@@ -65,7 +66,7 @@ test('Local grade correction follows the survey and fades out at the perimeter',
     assert.ok(Math.abs(city.ground(x, z) - y) < 0.03)
   }
   for (let x = -696; x <= 212; x += 4) {
-    for (const z of [68, 1416]) assert.equal(avenueGrade(x, z, 10), 10)
+    for (const z of [4, 1416]) assert.equal(avenueGrade(x, z, 10), 10)
   }
   for (let z = 112; z <= 1360; z += 4) {
     for (const x of [-820, 276]) assert.equal(avenueGrade(x, z, 10), 10)

@@ -26,7 +26,7 @@ export function squareTerrain(
       return dem + (garageGrade(x, z, bare) - 0.018 - dem) * fill
     }
     const height = lawn(u, v, bare) - 0.085
-    const blend = Math.min(1, Math.max(0, Math.min(u - 16, 117 - u, v - 63, 166 - v) / 2))
+    const blend = Math.min(1, Math.max(0, Math.min(u - 16, 117 - u, v - 63, 162 - v) / 2))
     return dem + (height - dem) * blend
   })
 }

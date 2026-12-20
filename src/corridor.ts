@@ -1,3 +1,5 @@
+import {justiceBase} from './justiceBase'
+import {justicePlaza} from './justicePlaza'
 import {countyGarage} from './garagePlan'
 import {parkingGarage} from './parkingGarage'
 import { mercantile, westDisplays } from './mercantile'
@@ -238,7 +240,7 @@ function theaters(p: Point[], g: Batch, light: Batch, grade: Grade, near: boolea
 
 function county(b: Building, g: Batch, lamps: Batch, grade: Grade, near: boolean) {
   const p = b.p,
-    [west, center, court] = countyLots(p)
+    [, , court] = countyLots(p)
 
   // The City maximum spans the high roof in the west and the low grade
   // at its foot. Do not add it to the grade at the center of the block.
@@ -251,33 +253,19 @@ function county(b: Building, g: Batch, lamps: Batch, grade: Grade, near: boolean
     [-18.13, 11.86],
     [-44.58, 11.86],
   ].map(([u, v]) => countyPoint(u, v))
-  shell(g, west, 21.3, plinth - 21.3, 0xb6aa97, grade, 4, 4.94, 0.33, [inset])
+  justiceBase(g,p,grade,near,[inset])
   g.cap(inset, 35.31, 0x756e62)
   for (let j = 0; j < inset.length; j++) {
     const f = wall(g, inset[j], inset[(j + 1) % inset.length], 35.31)
     f.plate(0xa89a87, f.m, (plinth - 35.31) / 2, 0, f.length, plinth - 35.31)
     if (near) f.box(0xbdb6a7, f.m, plinth - 35.31 - 0.12, 0, f.length, 0.235, 0.18)
   }
-  shell(g, center, 26.9, plinth - 26.9, 0xbcae98, grade, 3, 3.89, 0.53)
+  justicePlaza(g,lamps,grade,near)
   const join = countyPoint(45.1, -12.864)
   shell(g, [...court.slice(0, 5), join, ...court.slice(22)], 32.47, 42.25 - 32.47, 0xcabda6, grade, 2)
   shell(g, [...court.slice(4, 22), join], 32.47, 46.86 - 32.47, 0xd5c6ab, grade, 3, 3.14, 0.54)
   countySkyline(g, near)
   sweatt(g, p, near, lamps)
-  if (!near) return
-  for (const i of [0, 1, 3]) {
-    const { box, length: L, m } = wall(g, p[i], p[i + 1], plinth)
-    for (const h of [-0.41, -4.3, -9.4]) box(0xb7a996, m, h, 0.21, L, 0.48, 0.52)
-    const n = Math.round(L / 9.8)
-    for (let j = 0; j < n; j++) {
-      const t = ((j + 0.5) * L) / n
-      const a = p[i],
-        e = p[i + 1],
-        k = t / L
-      const r = plinth - grade(a[0] + k * (e[0] - a[0]), a[1] + k * (e[1] - a[1]))
-      box(0x887e71, t, -r * 0.5, 0.23, 0.64, r + 0.21, 0.49)
-    }
-  }
 }
 
 function pizza(b: Building, g: Batch, light: Batch, grade: Grade, near: boolean) {

@@ -187,7 +187,7 @@ test('San Antonio keeps both garage trees off the road and clears the four surve
   assert.equal(street.name, 'SAN ANTONIO ST')
   assert.equal(street.w, 12.16)
   assert.equal(w.roads[262].w, 11)
-  for (const point of street.p.slice(1, -1)) assert.ok(Math.abs(inGarage(...point)[0] - 43.71) < 0.001)
+  assert.deepEqual(street.p, w.roads[262].p)
   for (const drive of driveCuts.slice(2))
     for (const v of drive.mouth) {
       assert.ok(!inLane(display, ...garagePoint(37.32, v)))

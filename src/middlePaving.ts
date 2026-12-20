@@ -2,6 +2,7 @@ import { clipWalks, pavingSheets, type PavingGrade } from './sidePaving'
 import type { Batch } from './mesh'
 import type { Building, Road } from './world'
 import { avenue } from './avenuePlan'
+import county from './data/countyPaving.json'
 import returns from './data/middleReturns.json'
 import sheets from './data/middlePaving.json'
 
@@ -13,6 +14,11 @@ const landings: Record<string, { p: number[]; i: number[] }> = returns
 // Through sidewalks on Guadalupe and Trinity continue beyond this strip.
 export function middleWalks(walks: Road[]) {
   return clipWalks(walks, [
+    // The county panels replace only the perimeter and public plaza.
+    // Keep the Wooldridge Square paths beyond the edge walk.
+    [-613, -389, 226, 354],
+    [-613, -485, 354, 463],
+    [-485, -389, 445, 463],
     [-389, -278, 237, 892],
     [-391, -281, 892, 1325],
     [208, 315, 240, 895],
@@ -26,6 +32,7 @@ export function middlePaving(
   grade: PavingGrade
 ) {
   pavingSheets(buildings, walk, parking, grade, sheets, 237)
+  pavingSheets(buildings, walk, parking, grade, county, 237)
   for (const { id } of buildings) {
     const patch = landings[id]
     if (!patch) continue

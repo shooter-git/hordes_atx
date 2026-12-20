@@ -808,7 +808,7 @@ profile('E CESAR CHAVEZ ST',cesar,eastCesar,0.55,[
 ]
 const seventh = { cuts: seventhCuts, offset: seventhOffset, first: 10.95, last: 123.15 }
 export function paving(r: Road) {
-  if (r.foot || r.bridge != null || r.p.length !== 2 || (r.w !== 16 && r.w !== 20 && r.w !== 11 && r.w !== 15.8 && r.w !== 20.5)) return
+  if (r.foot || r.bridge != null || r.p.length !== 2 || (r.w !== 12.16 && r.w !== 16 && r.w !== 20 && r.w !== 11 && r.w !== 15.8 && r.w !== 20.5)) return
   if (westSeventh(r)) return seventh
   return sections.find(
     (p) =>

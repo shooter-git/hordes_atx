@@ -41,7 +41,7 @@
   "Judges Hill":{"pickup":[-20,-10],"pipe":[13,-11],"extra":[-6,-10],"ammo":[0,-10]},
   "Capitol":{"pickup":[-5,-12],"pipe":[16,13],"extra":[2,-11.5],"ammo":[0,10]},
   "Waterloo":{"pickup":[-8,11],"pipe":[-25,-11],"extra":[6,12.5],"ammo":[6,-11]},
-  "Courthouse":{"pickup":[8,7.5],"pipe":[23,8],"extra":[0,8.5],"ammo":[-5,-8.5]},
+  "Courthouse":{"pickup":[8,8.5],"pipe":[23,8.5],"extra":[0,8.5],"ammo":[-5,-8.5]},
   "Old West":{"pickup":[-14,7.5],"pipe":[24,-7.5],"extra":[-6,9.5],"ammo":[3,8.5]},
   "Congress":{"pickup":[16,14.5],"pipe":[-18,-16],"extra":[7,12],"ammo":[0,-12]},
   "Red River":{"pickup":[-19,-10.5],"pipe":[26,11],"extra":[-10,-11],"ammo":[-3,10]},

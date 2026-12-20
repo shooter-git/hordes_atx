@@ -1,3 +1,5 @@
+import {plazaGrade as countyPlazaGrade} from './plazaGrade'
+import {plazaFixtures,plazaRoof} from './justicePlan'
 import {cathedralWalk} from './cathedralSteps'
 import {streetSheet,updateStreetHeights} from './streetSheets'
 import {streetDecks} from './streetDecks'
@@ -138,11 +140,22 @@ export class City {
   }
   // The raised fountain wall blocks walkers and vehicles. It is not an
   // occupiable building and is excluded from the source building register.
-  const obstacles=this.hasBasin?[...world.buildings,...fountainWalls,...chains,...arcade]:[...world.buildings]
+  const obstacles:Volume[]=this.hasBasin?[...world.buildings,...fountainWalls,...chains,...arcade]:[...world.buildings]
   if(this.hotelPool)obstacles.push(...terraceFixtures())
   if(world.buildings.some(b=>b.id===koppelRow))obstacles.push(trailerBody)
   if(world.buildings.some(b=>b.id===northRoof))obstacles.push(westGreenhouse)
-  if(this.hasCivic)obstacles.push(...civicObstacles)
+  if(this.hasCivic){
+   const index=obstacles.findIndex(b=>b.id===civicBlock)
+   const b=obstacles[index],p=b.p
+   if(p.length===52){
+    obstacles.splice(index,1,{...b,p:[...p.slice(42),...p.slice(0,18)]},
+     {...b,p:p.slice(18,42)},{id:'woodmansee-span',p:[p[17],p[18],p[41],p[42]],underside:35,h:38.56})
+    const canopy=obstacles.findIndex(b=>b.id==='677392')
+    if(canopy>=0)obstacles.splice(canopy,1,...plazaRoof())
+    obstacles.push(...plazaFixtures)
+   }
+   obstacles.push(...civicObstacles)
+  }
   if(this.hasLibrary)obstacles.push(lightWell,...piers)
   if(this.campusCourt)obstacles.push(shelter,...porches)
   if(world.buildings.some(b=>b.landmark==='capitol')){
@@ -273,13 +286,17 @@ export class City {
   if(deck===undefined&&this.longCenter&&inSite(x,z))return siteGround(x,z,surface)
   if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)||byRiver(x,z)||byLattice(x,z)||this.creeks&&nearCreek(x,z)))return lowerGrade(x,z,this.hasCapitol?avenueGrade(x,z,surface):surface)
   // Fade the street correction into the independent park and forecourt survey.
+  if(this.hasCivic&&x> -640&&x< -517&&z>64&&z<161){
+   const [u,v]=inCounty(x,z)
+   if(u> -60&&u<38&&v> -39&&v<25)return countyPlazaGrade(u,v,this.hasCapitol&&deck===undefined?avenueGrade(x,z,surface):surface)
+  }
   if(this.hasCivic&&byCivic(x,z)){
    const street=this.hasCapitol&&deck===undefined?avenueGrade(x,z,surface):surface
-   const [east]=inCounty(x,z)
-   const weight=clamp(Math.min((x+610)/8,(-456-x)/8,(z-130)/8,(330-z)/8,(119-east)/4),0,1)
+   const [east,south]=inCounty(x,z)
+   const weight=clamp(Math.min((x+610)/8,(-456-x)/8,(z-130)/8,(330-z)/8,(119-east)/4,(east-16)/3,(161-south)/3,Math.abs(south-57)/3-2),0,1)
    return garageGrade(x,z,civicGrade(x,z,street+(surface-street)*weight))
   }
-  if(this.hasCapitol&&deck===undefined&&z>68&&z<1416&&x> -820&&x<276)return avenueGrade(x,z,surface)
+  if(this.hasCapitol&&deck===undefined&&(z>68||x< -400&&z>4)&&z<1416&&x> -820&&x<276)return avenueGrade(x,z,surface)
   if(this.hasCapitol&&((x> -55&&x< -38&&z>34&&z<50)||(x> -31&&x< -4&&z< -38&&z> -57)))return frontGrade(x,z,surface)
   if(this.hasLibrary&&atPlaza(x,z))return plazaGrade(x,z,surface)
   if(this.campusCourt&&atCourt(x,z))return courtyard(x,z,surface)
@@ -450,6 +467,11 @@ export class City {
    const ceiling=Math.max(b.h,ground+b.h,...(plates?plates.map(s=>s.top):[]))+3
    if(best&&best.y>=Math.min(y,ceiling))continue
    const test=(h:number)=>this.volumeSolid(b,x,z,h,ground)
+   // A thin, sloping canopy can fit between two 45 cm samples.
+   if(b.id==="677392"&&b.underside!==undefined){
+    if(y>=b.underside)best={y:Math.min(b.h,y),id:b.id,inside:y<b.h}
+    continue
+   }
    let h=Math.min(y,ceiling)
    if(h===y&&test(h)){
     best={y,id:b.id,inside:true}

@@ -1,3 +1,4 @@
+import { yardMesh } from '../src/yard'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -48,12 +49,12 @@ test('the western county roofs stay curved at both distances and share the City 
     for (const [u, v, y] of [
       [-73, 7, 75.82],
       [-62, 6, 80.63],
-      [-25, 24, 59.37],
+      [-25, 24, 52.81],
       [-42, 29, 41.5],
-      [-38, 29, 52.82],
+      [-38, 29, 52.62],
       [-25, 35, 58.36],
-      [-13, 35, 52.82],
-      [-16, 39, 52.82],
+      [-13, 35, 52.62],
+      [-16, 39, 52.62],
       [-9, -5, 41.5],
       [69, 28, 46.86],
       [52, 7, 54.83],
@@ -108,4 +109,72 @@ test('prior county jumps resume at the same point in the arc on both ascent and 
   }
   assert.equal(sim.state.players.jumper.y, room.roofY)
   assert.equal(sim.state.players.jumper.vy, 0)
+})
+
+test('the jail yard has a separate deck, four permeable panels and a light canopy', () => {
+  const mesh = yardMesh()
+  assert.ok(mesh.material.transparent)
+  assert.equal(mesh.material.depthWrite, false)
+  assert.equal(mesh.castShadow, false)
+  assert.equal(mesh.geometry.index!.count, 30)
+  const [x, z] = countyPoint(-25, 24)
+  const ray = new Raycaster(new Vector3(x, 90, z), new Vector3(0, -1, 0))
+  assert.ok(Math.abs(ray.intersectObject(mesh)[0].point.y - 59.38) < 0.005)
+  for (const [u, v] of [
+    [-40, 24],
+    [-2, 24],
+    [-25, 12],
+    [-25, 40],
+  ]) {
+    const [a, b] = countyPoint(u, v)
+    ray.set(new Vector3(x, 55, z), new Vector3(a - x, 0, b - z).normalize())
+    const hits = ray.intersectObject(mesh)
+    assert.equal(hits.length, 1)
+    assert.ok(hits[0].distance < Math.hypot(a - x, b - z))
+  }
+  for (const near of [true, false]) {
+    const deck = new Batch()
+    corridor(b, deck, new Batch(), 0, city.ground, near)
+    const m = deck.mesh()
+    // A ray from below the trusses must reach the slab. Solid roof
+    // surfaces at the mesh height must not hide the interior.
+    ray.set(new Vector3(x, 56, z), new Vector3(0, -1, 0))
+    const h = ray.intersectObject(m)[0].point.y
+    assert.ok(Math.abs(h - 52.812) < 0.005)
+    assert.equal(city.solid(x, 55, z), false)
+    assert.equal(city.solid(x, 52.77, z), true)
+    ray.set(new Vector3(x, 60, z), new Vector3(0, -1, 0))
+    assert.ok(ray.intersectObject(m)[0].point.y < 53)
+    m.geometry.dispose()
+  }
+  mesh.geometry.dispose()
+})
+test('public walks remain open under the gable and the slanted join to the eastern courthouse', () => {
+  for (let u = -16.35; u < 8; u += 0.2) {
+    const [x, z] = countyPoint(u, 7.08)
+    assert.equal(city.blocked(x, z, 0.42), false)
+    assert.equal(city.solid(x, city.ground(x, z) + 1.62, z), false)
+  }
+  for (let v = -35; v <= 47; v += 0.2) {
+    const [x, z] = countyPoint(7.3, v)
+    assert.equal(city.blocked(x, z, 0.42), false)
+    assert.equal(city.solid(x, city.ground(x, z) + 1.62, z), false)
+  }
+  for (const v of [4.05, 5.65, 7.08, 8.7, 10.05]) {
+    const [x, z] = countyPoint(-6, v)
+    for (let y = 35; y < 35.45; y += 0.01) {
+      const hit = city.roofTop(x, z, y)
+      assert.equal(hit?.id, '677392')
+      assert.ok(Math.abs(hit.y - (34.49 - (Math.abs(v - 7.08) * 1.09) / 3.425)) < 0.22)
+    }
+  }
+  for (const near of [false, true]) {
+    const sample = roof(near)
+    for (const u of [4, 14, 27, 28.25, 29.25, 30.25, 31.25]) {
+      const [x, z] = countyPoint(u, -17.6)
+      assert.ok(Math.abs(sample(u, -17.6) - 38.56) < 0.03)
+      assert.equal(city.solid(x, 36, z), true)
+      assert.equal(city.solid(x, 34.2, z), false)
+    }
+  }
 })

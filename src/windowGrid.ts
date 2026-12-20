@@ -1,4 +1,4 @@
-import { gridPower } from './gridPower'
+import { gridPower,windTime } from './gridPower'
 import type { Texture } from 'three'
 import { paint, type Batch } from './mesh'
 
@@ -43,19 +43,26 @@ export function probeWindows(g: Batch, start: number, row: number) {
 
 export function windowPaint(night: { value: number }, horizon: { value: Texture | null }, trailGrain: { value: Texture | null } = {value:null}) {
   const material = paint.clone()
-  material.customProgramCacheKey = () => 'custom-lit-bays-v7'
+  material.customProgramCacheKey = () => 'custom-lit-bays-v8'
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uDarkness = night
     shader.uniforms.gridPower = gridPower
+    shader.uniforms.uWindTime=windTime
     shader.uniforms.uHorizon = horizon
     shader.uniforms.uTrailGrain = trailGrain
     shader.vertexShader =
-      'varying vec2 vSuite; flat varying float vHorizon;\n' +
+      'uniform float uWindTime; varying vec2 vSuite; flat varying float vHorizon;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `
     #include <begin_vertex>
     vSuite=vec2(uv.x+10000.,uv.y);
+    if(uv.x>=13000. && uv.x<13002.){
+      float t=uv.x-13000.;
+      float wave=9.*t+uv.y*1.71-3.7*uWindTime;
+      transformed.z+=t*(.118*sin(wave)+.055*sin(wave*1.67));
+      transformed.y+=t*.071*sin(wave*.67);
+    }
     float row=uv.x < -5000. ? floor(uv.y/128.) : 0.;
     vHorizon=(row-.5)/65536.;
     vSuite.y-=row*128.;
@@ -68,6 +75,36 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
           '#include <color_fragment>',
           `
     #include <color_fragment>
+    // Concrete deck under the open steel trusses. In presets without
+    // shadow maps, project the truss grid along the changing sun vector.
+    if(vSuite.x>=22000. && vSuite.x<22100.){
+      vec2 p=vSuite-vec2(22000.,0.);
+      vec2 extent=vec2(25.7,15.43);
+      vec2 d=min(p,extent-p);
+      float rim=smoothstep(.0,.8,min(d.x,d.y));
+      float sand=texture2D(uTrailGrain,p*.31).g;
+      float fine=texture2D(uTrailGrain,p*1.71).g;
+      diffuseColor.rgb*=(.59+.41*rim)*clamp(.646+2.1*sand+1.37*fine,.57,1.25);
+      #if NUM_DIR_LIGHTS > 0 && !defined(USE_SHADOWMAP)
+        vec3 sun=inverseTransformDirection(directionalLights[0].direction,viewMatrix);
+        vec2 ray=vec2(dot(sun.xz,vec2(.95354,.30124)),dot(sun.xz,vec2(.30124,-.95354)));
+        vec2 point=p+ray*(6.39/max(.04,sun.y));
+        vec2 pitch=extent/vec2(16.,4.);
+        vec2 delta=abs(fract(point/pitch+.5)-.5)*pitch;
+        vec2 inside=min(point,extent-point);
+        float roof=smoothstep(-.06,.05,min(inside.x,inside.y));
+        float grid=1.-smoothstep(.018,.116,min(delta.x,delta.y));
+        diffuseColor.rgb*=1.-.37*roof*grid*(1.-uDarkness);
+      #endif
+    }
+    // Formwork, pores and fine streaks on the exposed county concrete.
+    if(vSuite.x>=21000. && vSuite.x<21200.){
+      vec2 p=vSuite-vec2(21000.,0.);
+      float stain=texture2D(uTrailGrain,p*vec2(.52,.055)).g;
+      float sand=texture2D(uTrailGrain,p*.47).g;
+      float pore=texture2D(uTrailGrain,p*1.65).g;
+      diffuseColor.rgb*=clamp(.738+1.53*sand+1.15*stain+.62*pore,.64,1.27);
+    }
     // Retain the pale aggregate on Butler and reuse high-frequency
     // luminance from the existing asphalt scan in metre space.
     if(vSuite.x>28000.){
@@ -137,6 +174,9 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       float light=smoothstep(.0,1.25,h)*(1.-smoothstep(1.2,1.31,h));
       totalEmissiveRadiance+=vec3(.92,.5,.092)*light*uDarkness*gridPower;
     }
+    // Dark architectural glazing around the county public walks.
+    // Keep the probe reflection but omit residential blinds and lit rooms.
+    bool publicGlass=vSuite.x>=4600. && vSuite.x<4720.;
     if(vHorizon>0.){
       vec3 eyeRay=inverseTransformDirection(-vViewPosition,viewMatrix);
       vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
@@ -161,12 +201,12 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       float hashRoom=fract(sin(dot(cellId,vec2(13.361,81.12))+vHorizon*37.)*437.73);
       float shadeHeight=.12+.85*fract(hashRoom*17.3);
       float visible=1.-smoothstep(.13,.8,max(dxPane.x,dxPane.y));
-      float fabric=visible*smoothstep(.46,.6,hashRoom)*smoothstep(shadeHeight-dxPane.y,shadeHeight+dxPane.y,bay.y);
+      float fabric=publicGlass?0.:visible*smoothstep(.46,.6,hashRoom)*smoothstep(shadeHeight-dxPane.y,shadeHeight+dxPane.y,bay.y);
       float slat=1.-smoothstep(.21,.45,abs(fract(bay.y*24.)-.5));
       fabric*=1.-.28*slat*(1.-smoothstep(.015,.05,dxPane.y));
       vec2 jamb=smoothstep(vec2(.012,.024)-dxPane*.5,vec2(.033,.062)+dxPane*.5,edge);
       float frame=mix(1.,.43+.57*jamb.x*jamb.y,visible);
-      float glaze=.19+.35*glancing*glancing+.042*bay.y;
+      float glaze=publicGlass?.155:.19+.35*glancing*glancing+.042*bay.y;
       vec3 reflected=mix(surface,air,sky)*(.78+.37*hashRoom);
       vec3 blind=vec3(.089,.078,.059)*fabric*(1.-.82*sky);
       totalEmissiveRadiance+=frame*(glaze*reflected+blind)*(1.-.85*uDarkness);
@@ -182,7 +222,7 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       float falloff=mix(shaft,crown,smoothstep(66.,72.,h));
       totalEmissiveRadiance+=diffuseColor.rgb*vec3(.93,.82,.66)*falloff*uplight*uDarkness*gridPower;
     }
-    if(vSuite.x<5000. && uDarkness>.0001){
+    if(!publicGlass && vSuite.x<5000. && uDarkness>.0001){
       vec2 room=floor(vSuite);
       // Neighboring panes in the same suite share a light. A slow sunset
       // transition avoids flicker and a simultaneous switch at dusk.

@@ -15,7 +15,7 @@ world=json.loads(Path('public/data/world.json').read_text())
 size=(2325,1800)
 transform=Affine(2,0,-2100,0,2,-1500)
 _,ground=centers_on_land(world)
-footprints=[(contact(b),b['h']) for b in world['buildings'] if b['id'] != '596899']
+footprints=[(contact(b),b['h']) for b in world['buildings'] if b['id'] not in ('596899','677392')]
 volumes=[(poly,low-h,top-h) for b,h in zip(world['buildings'],ground)
          for poly,low,top in surfaces(b,h)]
 def mask(polys):

@@ -3321,7 +3321,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 677345,,play,24.97,masonry,#9b8271,7,1 1 1 1 1 1 1 1 9 1 2 11 2 1 1 1 1 1 2 1 1 5 1 2 1 4 2 3 1 2 1 5 1 2 1 3 1 2 1 2 1 2 1 3 1 3 3 1 1 1 1 1 2 25,extrusion,mechanical units,PEARL ST,procedural estimate
 677349,,backdrop,7.2,masonry,#c3937c,2,6 3 2 1 3 1 1 2,extrusion,mechanical units,WILLOW ST,procedural estimate
 677374,,backdrop,9.39,masonry,#d3c49e,3,1 2 5 1 3 3 3 1 5,extrusion,mechanical units,KENWOOD AVE,procedural estimate
-677392,,play,9.27,masonry,#d3ccc1,3,2 7 2 7,extrusion,mechanical units,W 10TH ST,procedural estimate
+677392,Justice plaza canopy,play,9.27,metal and translucent panels,silver and pale blue,,0 5 0 5,open public walk on columns,shallow gable,W 10TH ST,"USGS 2017 and historic exterior references, see docs/county.md"
 677405,,play,3.89,masonry,#c3937c,1,5 2 5 2,extrusion,flat,TRINITY ST,procedural estimate
 677435,,play,2.19,masonry,#986358,1,1 1 1 1,extrusion,flat,W MARTIN LUTHER KING JR BLVD,procedural estimate
 677493,,play,9.18,masonry,#d3c49e,3,5 4 3 1 1 1 1 4,extrusion,mechanical units,W 9TH ST,procedural estimate
@@ -3333,7 +3333,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 677643,,play,20.16,masonry,#c3937c,6,1 11 1 1 6 4 3 8 3 1 7 1,extrusion,mechanical units,SAN ANTONIO ST,procedural estimate
 677660,,backdrop,11.26,masonry,#9b8271,3,1 1 1 1 2 1 1 3 5 2,extrusion,mechanical units,SAN MARCOS ST,procedural estimate
 677677,,backdrop,5.44,masonry,#c4b39e,2,1 1 1 1 1 1 1 1 1 1 1 1 1 1 1,extrusion,flat,NASH HERNANDEZ SR RD,procedural estimate
-677681,County Jail and Heman Marion Sweatt Courthouse,play,62.78,masonry and limestone,sand and cream,15,27 12 1 15 4 2 1 1 2 1 1 2 4 5 4 6 5 9 3 3 9 3 1 3 4 11 4 3 3 1 5 1 3 3 4 11 2 1 2 5 2 10 6 17 2 3 4 2 2 4 4 8,three connected sections,stepped fins,W 10TH ST,landmark approximation
+677681,Blackwell-Thurman Criminal Justice Center / Travis County Jail / Heman Marion Sweatt Courthouse,play,62.78,concrete and limestone with divided glazing,warm sand and pale stone with blue-green glass,15,,stepped justice tower and striped jail linked to historic courthouse,twin curved metal vaults and a framed wire recreation enclosure,W 10TH ST,"USGS 2017 and historic exterior references, see docs/county.md"
 677694,,play,13.09,masonry,#986358,4,1 2 2 2 2 6 5 6,extrusion,mechanical units,WEST AVE,procedural estimate
 677703,,play,9.91,masonry,#d3c49e,3,2 1 2 2 6 4 6 2,extrusion,mechanical units,PEARL ST,procedural estimate
 677723,,play,11.49,masonry,#9b8271,3,3 2 5 1 1 4 8 4,extrusion,mechanical units,W 23RD ST,procedural estimate

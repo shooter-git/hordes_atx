@@ -29,7 +29,18 @@ def avenue():
     )
 
 
+def county(u, v, end, side):
+    return translate(
+        rotate(box(u, v, end, side), 0.306, origin=(0, 0), use_radians=True),
+        -569.91,
+        120.065,
+    )
+
+
 def contact(building):
+    if building["id"] == "677681":
+        p = building["p"]
+        return Polygon(p[42:] + p[:18]).union(Polygon(p[18:42]))
     if building["id"] == "569077":
         return Polygon(layers["569077"][0]["p"])
     if building["id"] == "697547":
@@ -94,30 +105,42 @@ def surfaces(building, ground):
             (28.25, -11.17, 31.44, 1.18, 43.82),
         ]:
             yield garage(a, n, b, s), ground, h
+    elif key == "677392":
+        # Elevated canopy over the public walk. Sample both slopes.
+        for j in range(14):
+            v = 3.655 + j * 6.85 / 14
+            z = 3.655 + (j + 1) * 6.85 / 14
+            rise = [34.49 - 1.09 * abs(a - 7.08) / 3.425 for a in (v, z)]
+            yield county(-17.35, v, 3.6, z), min(rise) - 0.2, max(rise) + 0.05
     elif key == "677681":
-        # Shared civic footprint. Project the roof heights above lake datum
-        # and sample a separate crest for each curved copper roof.
-        def county(u, v, end, side):
-            return translate(
-                rotate(box(u, v, end, side), 0.306, origin=(0, 0), use_radians=True),
-                -569.91,
-                120.065,
-            )
-
-        yield lot, ground, 41.5
+        # Keep both public walks out of the ground contact shadow.
+        p = building["p"]
+        yield Polygon(p[47:] + p[:16]), ground, 41.5
+        yield Polygon(p[15:18] + p[42:48]), ground, 41.5
+        yield Polygon(p[18:42]), ground, 42.25
+        yield Polygon([p[17], p[18], p[41], p[42]]), 35, 38.56
+        # The jail's open steel lattice casts no solid shadow.
         for u, v, end, side, top in [
             (-82.5, -12.2, -44.87, 25.82, 75.82),
             (-82.5, -12.2, -44.87, 1.29, 80.68),
             (-70.4, 1.29, -56.9, 18.6, 80.63),
             (-78.75, -21.17, -47.72, -12.2, 46.28),
-            (-43.92, 12.7, -7.37, 23.85, 52.82),
-            (-39.7, 23.85, -7.37, 35.18, 52.82),
-            (-43.1, 35.18, -7.37, 48.41, 52.82),
-            (-7.37, 36.62, -2.23, 48.41, 52.82),
+            (-43.92, 12.7, -7.37, 23.85, 52.62),
+            (-39.7, 23.85, -7.37, 35.18, 52.62),
+            (-43.1, 35.18, -7.37, 48.41, 52.62),
+            (-7.37, 36.62, -2.23, 48.41, 52.62),
             (-7.37, 12.91, -2.23, 24.29, 53.28),
-            (-33.95, 17.62, -7.89, 33.08, 59.37),
             (-27.9, 33.08, -21.65, 35.92, 58.36),
-            (-35, 15.74, -19, 17.62, 56.28),
+            (-41, 13.54, -38, 19.43, 55.43),
+            (-6.95, 14, -4.05, 19.86, 55.45),
+            (-37.24, 22.24, -34.15, 28.22, 55.49),
+            (-7.22, 23.48, -4.25, 26, 55.45),
+            (-36.61, 33.6, -34.4, 35.8, 57.09),
+            (-22.34, -12.6, -14.86, -7.84, 47.86),
+            (-24.6, -23.7, -19.6, -17.48, 46.18),
+            (-19.2, -36.6, -16, -30.8, 43.45),
+            (-19.2, -3.75, -16, 2.18, 43.45),
+            (-9.2, -17.56, 1.95, -14.3, 43.45),
             (-57.56, 27.8, -48.5, 32.5, 44.83),
             (35.9, -12.8, 45.1, 21.2, 42.25),
             (45.1, -12.5, 97, 21.7, 46.86),

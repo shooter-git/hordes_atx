@@ -1,5 +1,4 @@
 import { northStreets } from './northStreets'
-import { garagePoint, inGarage } from './garagePlan'
 import { avenue } from './avenuePlan'
 import { within } from './city'
 import { bridgeWidth, congressDeck, landings } from './landingPlan'
@@ -127,24 +126,9 @@ function riverside(display: World, source: World): World {
 export function profileStreets(display: World, source: World): World {
   display = northStreets(riverside(display, source), source)
   const changed: Road[] = []
-  let garage = false
   const rainey = display.roads.find(isRainey)
   const roads = display.roads.map((road) => {
     if (congressDeck(road)) return { ...road, w: bridgeWidth(road) }
-    // Median curb spacing from nine lidar sections, registered to the
-    // west driveway mouths. Keep both City junctions in place.
-    if (
-      road.name === 'SAN ANTONIO ST' &&
-      same(road.p[0], [-610.5, 283.7]) &&
-      same(road.p[1], [-575.7, 179.5])
-    ) {
-      garage = true
-      return {
-        ...road,
-        w: 12.16,
-        p: [road.p[0], garagePoint(43.71, 66), garagePoint(43.71, -20), road.p[1]],
-      }
-    }
     if (road === rainey) {
       const { point, length } = axis(road)
       return { ...road, w: 8.4, p: [road.p[0], point(20, -2.15), point(length - 38, -2.15), road.p[1]] }
@@ -155,7 +139,7 @@ export function profileStreets(display: World, source: World): World {
     changed.push(copy)
     return copy
   })
-  if (!garage && !changed.length && !rainey && !roads.some(congressDeck)) return display
+  if (!changed.length && !rainey && !roads.some(congressDeck)) return display
   const w = { ...display, roads }
   if (w.trees) {
     const bridge = { ...w, roads: roads.filter(congressDeck) }
@@ -170,20 +154,6 @@ export function profileStreets(display: World, source: World): World {
     )
   }
   if (rainey) raineyWalks(w, source, axis(rainey))
-  if (garage && w.sidewalks) {
-    w.sidewalks = w.sidewalks.map((road) => {
-      if (road.w !== 1.5 || !road.p.every(([x, z]) => x > -607 && x < -586 && z > 185 && z < 236))
-        return road
-      // The nominal five-foot walk clips the registered wall near the stairs.
-      return {
-        ...road,
-        p: road.p.map(([x, z]) => {
-          const [u, v] = inGarage(x, z)
-          return u > 31 && u < 32.26 && Math.abs(v) < 21 ? garagePoint(32.26, v) : ([x, z] as Point)
-        }),
-      }
-    })
-  }
   if (!changed.length) return w
   const frames = changed.map(axis)
   if (source.sidewalks && w.sidewalks) {
