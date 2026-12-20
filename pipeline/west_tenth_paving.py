@@ -1,55 +1,16 @@
 """Block 0218 and the Rio Grande / West Tenth roundabout."""
 
 import argparse
-from bisect import bisect_right
-from collections import defaultdict
 import json
 
 import shapely as sh
 
 from earle_paving import raised_median, survey_shapes
 from pease_paving import refinement
-from twelfth_paving import root, sheet
+from twelfth_paving import root, sheet, stitch
 
 shape = survey_shapes('west-tenth.json', sh.box(-840, 229, -668, 378))
 road = sh.union_all([shape(i) for i in (1329703, 1329705, 481701)])
-
-
-def stitch(panels):
-    # Adjacent 2 m cells may refine at different pitches. Split any
-    # remaining long edge at the neighbouring vertices, or converting
-    # to single-precision world positions can open pinholes in the alley.
-    lines = defaultdict(set)
-    for panel in panels:
-        p = panel['p']
-        for u, v in zip(p[::2], p[1::2]):
-            lines[0, u].add(v)
-            lines[1, v].add(u)
-    lines = {k: sorted(vals) for k, vals in lines.items()}
-
-    def split(a, b, c):
-        for l, r, opp in ((a, b, c), (b, c, a), (c, a, b)):
-            if l[0] != r[0] and l[1] != r[1]:
-                continue
-            axis = 0 if l[0] == r[0] else 1
-            values = lines[axis, l[axis]]
-            lo, hi = sorted((l[1-axis], r[1-axis]))
-            t = values[bisect_right(values, lo)]
-            if t < hi:
-                mid = (l[0], t) if axis == 0 else (t, l[1])
-                split(l, mid, opp)
-                split(mid, r, opp)
-                return
-        out.extend(index.setdefault(pt, len(index)) for pt in (a, b, c))
-
-    for panel in panels:
-        p, i = panel['p'], panel['i']
-        vertices = list(zip(p[::2], p[1::2]))
-        index = {pt: n for n, pt in enumerate(vertices)}
-        out = []
-        for k in range(0, len(i), 3):
-            split(*(vertices[n] for n in i[k:k+3]))
-        panel.update(p=[a for pt in index for a in pt], i=out)
 
 
 def paving():

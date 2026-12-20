@@ -218,6 +218,12 @@
       "date": "2026-12-20T10:12:30.931477+00:00",
       "bytes": 2596329,
       "sha256": "10a3c80e172949e6641a1f9aee03eec1abb2ce2e5b92515fb508876ef06d5f52"
+    },
+    "nueces-tenth.json": {
+      "url": "https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/1/query?f=json&where=1%3D1&outFields=OBJECTID%2CFEATURE&returnGeometry=true&geometryType=esriGeometryEnvelope&geometry=-97.74835%2C30.27318%2C-97.74651%2C30.27479&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects",
+      "date": "2026-12-20T10:51:41.136251+00:00",
+      "bytes": 2560549,
+      "sha256": "0e358c728b86b68842cb7afdf3dfb9540e524a424828529be2f010aadcec9caf"
     }
   },
   "files": {

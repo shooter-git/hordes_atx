@@ -1,5 +1,11 @@
 # Development log
 
+## West Tenth and Nueces, package 0.2.30
+
+- Added [six building exteriors](docs/nueces-tenth.md), a walkable carriage passage, galleries, two garages, pool and paving. The upper deck now supports pursuit from its own driveway. Both garages have infected on every modeled level.
+- Independent QA covered 77 walking cases, 80 turns, 13 live chases, 1,108 direct pursuit pairs and 155,374 surface points. Fixed the side ramp turn, the south wall snag, two carriage apron holes and the missing corner beside the upper gate.
+- Added 28 camera positions and comparisons with 7,523 historical roof cells and 94 street samples. The largest street sample difference was 31 mm. See the linked report for remaining roof and ground discrepancies. Physical phone and integrated graphics measurements remain open.
+
 ## West Tenth and Rio Grande, package 0.2.29
 
 - Replaced the generic street fronts on [block 0218](docs/west-tenth.md) with eleven surveyed buildings and an estimated shed. Fitted the circle, service lane, walks and parking areas to 137 features. Added 22 sign assemblies and 18 lamps.

@@ -1,8 +1,20 @@
-import type { Batch } from './mesh'
+import type { Batch, V } from './mesh'
 import { parkingSites, type ParkingSite } from './parkingSites'
 import type { Ground } from './lavacaDetails'
-import { apronGrade, bottomSill, gateFloor, slabThickness } from './parkingPlan'
+import {
+  approachLength,
+  taperWidth,
+  returnGate,
+  apronGrade,
+  bottomSill,
+  gateFloor,
+  slabThickness,
+} from './parkingPlan'
 
+// Use the same boundary for the cut and its replacement slab. Even a
+// centimetre of overlap can flicker as the drive pitches toward the street.
+const streetCut = 2.2
+const returnCut = (side: boolean) => (side ? 1.8 : 2)
 const byId = new Map<string, ParkingSite[]>()
 for (const site of parkingSites) {
   const key = site.building ?? site.id
@@ -36,7 +48,24 @@ export function openParking(
     const sill = gateFloor(p, ground),
       h = p.rise - slabThickness
     const w = p.width * 0.5
-    cut(p, p.gate - p.span * 0.5, p.gate + p.span * 0.5, -2.2, 1.2, sill - 0.33, sill + h, 0)
+    const e = returnGate(p)
+    if (e) {
+      const l = e.center - e.half,
+        r = e.center + e.half
+      if (e.side)
+        cut(
+          p,
+          w - 0.25,
+          w + returnCut(true),
+          l,
+          r,
+          e.sill - 0.28,
+          p.base + p.levels * p.rise - slabThickness,
+          0
+        )
+      else cut(p, l, r, p.length - 0.25, p.length + returnCut(false), e.sill - 0.32, e.sill + h, 0)
+    }
+    cut(p, p.gate - p.span * 0.5, p.gate + p.span * 0.5, -streetCut, 1.2, sill - 0.33, sill + h, 0)
     // Remove interior faces and paving up to the underside of the top
     // slab. The sloped portion must leave the court above a cellar intact.
     const low = bottomSill(p, sill),
@@ -166,24 +195,76 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
   box(0x333937, p.gate, -0.46, h + 0.147, p.span * 0.61, 0.199, 0.04)
   for (let j = -1; j <= 1; j++)
     box(0xeac55d, p.gate + j * p.span * 0.206, -0.486, h + 0.15, p.span * 0.099, 0.081, 0.015)
+  const e = returnGate(p)
+  // Both Nueces drives already receive the approach blend through City.ground.
+  // Match the sidewalk lift at the street and the interior slab at the gate.
+  const lift = (d: number) => 0.009 + 0.045 * Math.min(d, 1)
   // Blend the flat sill to the terrain across the full opening.
   const at = (u: number, v: number) => {
     const x = p.x + p.dz * u + p.dx * v,
       z = p.z - p.dx * u + p.dz * v
-    return [x, v < 0 ? apronGrade(p, u, v, ground(x, z), y) + 0.051 : y + 0.009, z] as [
-      number,
-      number,
-      number,
-    ]
+    return [
+      x,
+      e ? ground(x, z) + lift(-v) : v < 0 ? apronGrade(p, u, v, ground(x, z), y) + 0.051 : y + 0.009,
+      z,
+    ] as [number, number, number]
   }
-  const reach = 3.35
+  // Crossfall leaves millimetres of daylight between independently
+  // triangulated surfaces. Give the three street edges a concrete face
+  // down to the bedding. Either side can be higher on the slope.
+  function joint(a: V, b: V, c: number) {
+    const top = ([x, y, z]: V): V => [x, Math.max(y, ground(x, z) + 0.057), z]
+    const A = top(a),
+      B = top(b),
+      C: V = [b[0], b[1] - 0.14, b[2]],
+      D: V = [a[0], a[1] - 0.14, a[2]]
+    g.quad(A, B, C, D, c)
+    g.quad(B, A, D, C, c)
+  }
+  if (e) {
+    const step = returnCut(e.side) / 8
+    const edge = (s: number, d: number): [number, number, number] => {
+      // Keep vertices exactly on both slope breaks at the tapered edges.
+      const inset = taperWidth * (1 - d / approachLength)
+      const t = e.center + (Math.abs(s) === 1 ? e.half * s : ((e.half - inset) * s) / 0.8)
+      const u = e.side ? p.width / 2 + d : t,
+        v = e.side ? t : p.length + d
+      const x = p.x + p.dz * u + p.dx * v,
+        z = p.z - p.dx * u + p.dz * v
+      return [x, ground(x, z) + lift(d), z]
+    }
+    for (let j = 0; j < 8; j++)
+      for (let i = 0; i < 10; i++) {
+        const s = i * 0.2 - 1,
+          d = j * step
+        const A = edge(s, d),
+          B = edge(s + 0.2, d),
+          C = edge(s + 0.2, d + step),
+          D = edge(s, d + step)
+        if (i === 0) joint(A, D, 0x938d81)
+        if (i === 9) joint(B, C, 0x938d81)
+        if (j === 7) joint(C, D, 0x938d81)
+        if (e.side) g.quad(A, B, C, D, 0x938d81)
+        else g.quad(A, D, C, B, 0x938d81)
+      }
+  }
+  const reach = e ? streetCut : 3.35
   for (let i = 0; i < 8; i++) {
     const l = p.gate + p.span * (i / 8 - 0.5),
       r = l + p.span / 8
     for (let k = 0; k < 4; k++) {
       const a = -reach * (1 - k / 4),
         b = -reach * (1 - (k + 1) / 4)
-      g.quad(at(l, a), at(l, b), at(r, b), at(r, a), 0x99958b)
+      const A = at(l, a),
+        B = at(l, b),
+        C = at(r, b),
+        D = at(r, a)
+      if (e) {
+        if (i === 0) joint(A, B, 0x99958b)
+        if (i === 7) joint(C, D, 0x99958b)
+        if (k === 0) joint(D, A, 0x99958b)
+      }
+      g.quad(A, B, C, D, 0x99958b)
     }
   }
 }

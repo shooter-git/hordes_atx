@@ -2,6 +2,11 @@ import { hash, type Batch, type V } from './mesh'
 import type { Ground } from './lavacaDetails'
 import { parkingPoint, type ParkingSite } from './parkingSites'
 import {
+  court,
+  flats,
+  turn,
+  returnGate,
+  upperDrive,
   parkingGrid,
   pierHalf,
   rampWidth,
@@ -166,7 +171,29 @@ export function parkingInterior(
     if (multi) {
       slab(-w, start, w, front, floor)
       slab(edge, front, w, rear, floor)
-      slab(-w, rear, w, p.length, floor)
+      if (p.id === flats) {
+        // The Tenth Street drive enters the upper landing at right angles.
+        // Enclose the space underneath where there is insufficient headroom.
+        slab(-w, rear, turn, p.length, floor)
+        if (k === 0) {
+          wall(concrete, turn, rear, turn, p.length, floor - 0.18, floor + H)
+          wall(concrete, w, rear, turn, rear, floor - 0.18, floor + H)
+        } else {
+          const ramp = (u: number, v: number, t: number) => point(u, v, upperDrive(p, u) + t)
+          function strip(a: number, b: number, t: number, c: number) {
+            g.quad(ramp(turn, a, t), ramp(turn, b, t), ramp(w, b, t), ramp(w, a, t), c)
+          }
+          strip(rear, p.length, 0, pavement)
+          // The drive tapers down beside both jambs. Close the exposed
+          // concrete edge beneath the upper landing, facing the street.
+          const sill = upperDrive(p, w)
+          wall(concrete, w, p.length, w, rear, p.base - slabThickness, sill)
+          for (const v of [rear + 0.22, p.length - 0.35]) strip(v, v + 0.104, 0.015, yellow)
+          plane(ceiling, turn, rear, w, p.length, floor + h, floor + h, true)
+          wall(concrete, turn, rear, w, rear, floor - 1.55, floor + 1.09)
+          box(0x6a706e, (w + turn) / 2, rear, floor + 1.101, w - turn, 0.16, 0.093)
+        }
+      } else slab(-w, rear, w, p.length, floor)
       if (k < p.levels - 1) {
         slab(-w, front, edge, rear, floor, floor + H)
         for (const u of [-w + 0.38, edge - 0.41])
@@ -186,34 +213,59 @@ export function parkingInterior(
     } else slab(-w, start, w, p.length, floor)
     for (const s of [-1, 1]) {
       const u = (w - 0.081) * s
-      wall(concrete, u, 0, u, p.length, Math.min(throat, floor) - 0.27, Math.max(throat, floor) + H)
-      wall(c, u - s * 0.017, start, u - s * 0.017, p.length, floor + 0.982, floor + 1.41)
-      wall(dark, u - s * 0.018, start, u - s * 0.018, p.length, floor, floor + 0.186)
+      if (p.id === flats && s > 0) {
+        // The street side has open bays above a low perimeter wall.
+        wall(concrete, u, 0, u, rear, Math.min(throat, floor) - 0.27, floor + 0.68)
+        wall(concrete, u, 0, u, rear, floor + h - 0.18, floor + H)
+      } else {
+        wall(concrete, u, 0, u, p.length, Math.min(throat, floor) - 0.27, Math.max(throat, floor) + H)
+        wall(c, u - s * 0.017, start, u - s * 0.017, p.length, floor + 0.982, floor + 1.41)
+        wall(dark, u - s * 0.018, start, u - s * 0.018, p.length, floor, floor + 0.186)
+      }
       if (k === (p.entryLevel ?? 0)) {
         const end = p.gate + s * p.span * 0.5
         wall(concrete, u, 0.072, end, 0.072, throat - 0.18, throat + H)
         box(yellow, end + s * 0.088, 0.131, throat + 0.714, 0.165, 0.226, 1.425)
       }
     }
-    if (k !== (p.entryLevel ?? 0)) wall(concrete, w, 0.072, -w, 0.072, throat - 0.21, throat + H)
-    wall(concrete, -w, p.length - 0.081, w, p.length - 0.081, floor - 0.18, floor + H)
-    wall(c, -w, p.length - 0.104, w, p.length - 0.104, floor + 0.65, floor + 2.13)
-    const back = p.length - 0.123
-    wall(dark, -1.06, back, 1.06, back, floor + 0.49, floor + 2.23)
-    // Facing the far wall, the player's right is negative local u.
-    const number = String(p.entryLevel ? p.entryLevel - k : k + 1)
-    for (const [i, char] of [...number].entries()) {
-      const digit = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111][Number(char)]
-      const center = ((number.length - 1) * 0.5 - i) * 0.85 + (char === '1' ? 0.31 : 0)
-      for (let j = 0; j < 7; j++)
-        if (digit & (1 << j)) {
-          const dx = [0, -0.31, -0.31, 0, 0.31, 0.31, 0][j],
-            u = center + dx,
-            y = floor + [1.96, 1.68, 1.09, 0.794, 1.09, 1.68, 1.39][j]
-          const a = dx ? 0.056 : 0.33,
-            b = dx ? 0.29 : 0.056
-          wall(paint, u - a, back - 0.012, u + a, back - 0.012, y - b, y + b)
-        }
+    if (k !== (p.entryLevel ?? 0))
+      wall(concrete, w, 0.072, -w, 0.072, throat - 0.21, p.id === flats ? throat + 0.89 : throat + H)
+    if (p.id === court) {
+      const e = returnGate(p)!
+      const l = e.center - e.half,
+        r = e.center + e.half
+      g.quad(
+        point(l, p.length, floor - slabThickness),
+        point(r, p.length, floor - slabThickness),
+        point(r, p.length, floor),
+        point(l, p.length, floor),
+        concrete
+      )
+      for (const s of [-1, 1]) {
+        const edge = e.center + s * e.half
+        wall(concrete, s * w, p.length - 0.08, edge, p.length - 0.08, floor - 0.22, floor + H)
+        box(yellow, edge + s * 0.108, p.length - 0.134, floor + 0.684, 0.204, 0.222, 1.37)
+      }
+    } else {
+      wall(concrete, -w, p.length - 0.081, w, p.length - 0.081, floor - 0.18, floor + H)
+      wall(c, -w, p.length - 0.104, w, p.length - 0.104, floor + 0.65, floor + 2.13)
+      const back = p.length - 0.123
+      wall(dark, -1.06, back, 1.06, back, floor + 0.49, floor + 2.23)
+      // Facing the far wall, the player's right is negative local u.
+      const number = String(p.entryLevel ? p.entryLevel - k : k + 1)
+      for (const [i, char] of [...number].entries()) {
+        const digit = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111][Number(char)]
+        const center = ((number.length - 1) * 0.5 - i) * 0.85 + (char === '1' ? 0.31 : 0)
+        for (let j = 0; j < 7; j++)
+          if (digit & (1 << j)) {
+            const dx = [0, -0.31, -0.31, 0, 0.31, 0.31, 0][j],
+              u = center + dx,
+              y = floor + [1.96, 1.68, 1.09, 0.794, 1.09, 1.68, 1.39][j]
+            const a = dx ? 0.056 : 0.33,
+              b = dx ? 0.29 : 0.056
+            wall(paint, u - a, back - 0.012, u + a, back - 0.012, y - b, y + b)
+          }
+      }
     }
     for (const u of columns)
       for (const v of rows) {

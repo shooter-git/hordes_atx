@@ -418,7 +418,7 @@ export class Simulation extends City{
   // Redistribute existing distant street patrols into the entrance and,
   // in taller garages, onto a higher deck. Keep roster, IDs and RNG intact.
   const patrols=s.zombies.filter(m=>m.kind==='shambler'&&!m.roof&&!m.inside&&dist(origin.street,m)>140)
-  const assignments=this.parking.active.flatMap(site=>site.levels>=7?[site,site]:[site])
+  const assignments=this.parking.active.flatMap(site=>site.levels>=7||site.id==='674970'?[site,site]:[site])
   const stride=Math.max(1,patrols.length/assignments.length)
   for(const [i,site] of assignments.entries()){
    const upper=site===assignments[i-1]

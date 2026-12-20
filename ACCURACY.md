@@ -1,5 +1,7 @@
 # Austin map accuracy
 
+[Block 0223 at Nueces and Tenth](docs/nueces-tenth.md) has six building comparisons across 7,523 roof cells and 94 paired street grades. The largest median roof error is 0.33 m. One sample at 600 West Tenth differs by 16.18 m. The date of the flight, local outliers and inferred garage connections limit this comparison.
+
 [Block 0218, West Tenth](docs/west-tenth.md) covers twelve outlines, eleven historical roof comparisons and 93 street grade pairs. Building median errors range from 0.08 to 0.20 m. The largest single roof residual is 8.27 m. The small shed, recent changes and hidden elevations still need field evidence.
 
 [Pease, block 0187](docs/pease.md) covers the school, gym and two estimated service buildings. One older outline is retired. The two main roofs have 4,171 comparable historical cells. Five street sections have 127 grade pairs. Current details and the largest roof differences remain open for review.
@@ -10,7 +12,7 @@
 
 [West Eleventh to Twelfth](docs/granger.md) has four modeled City outlines. The [office and garage](docs/1108-lavaca.md) are distinct volumes. Median absolute roof differences on the four outlines range from 0.02 to 0.09 m, with a local difference of 18.91 m. The historical survey is a fitting source. It cannot confirm current finishes or below-grade floor plans.
 
-The [parking audit](docs/parking-audit.md) distinguishes garage evidence from the inferred game layouts. There are 124 playable parking records across 123 outlines. Two garages share outline 465780. A surface lot at 1802 West Ave was excluded. The georeferenced [launch lawn](docs/paramotor.md) serves as a fictional emergency staging point. The [West Downtown updates](docs/nueces.md) open the West Seventh passage and fit Crow-Tenant to the same 436 classified cells as before. Its 90th-percentile gap fell from 3.93 to 0.23 m. The largest error at [Seven](docs/rio.md) remains in the report even though neighboring strips support a continuous roof.
+The [parking audit](docs/parking-audit.md) distinguishes garage evidence from the inferred game layouts. There are 126 playable parking records across 125 outlines. Two garages share outline 465780. A surface lot at 1802 West Ave was excluded. The georeferenced [launch lawn](docs/paramotor.md) serves as a fictional emergency staging point. The [West Downtown updates](docs/nueces.md) open the West Seventh passage and fit Crow-Tenant to the same 436 classified cells as before. Its 90th-percentile gap fell from 3.93 to 0.23 m. The largest error at [Seven](docs/rio.md) remains in the report even though neighboring strips support a continuous roof.
 
 The [five blocks between West Sixth and Ninth](docs/nueces.md) add 38 modeled outlines, with 26 comparable to the historical flight. All 26 reduce median absolute roof error over a flat extrusion. Across the 29,616 new pairs the largest local discrepancy is 77.05 m at Seven. The [street study](docs/rio-roads.md) checks both directions on seventeen street sections. Of 1,875 [grade stations](docs/rio-grades.csv), 1,861 matched survey observations with a maximum absolute difference of 0.073 m. These figures describe the fitted travel lines. The physical street furniture, present-day exteriors and points between observations remain under review.
 
@@ -1222,7 +1224,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |485181||COA|MAX|4.73|matched / pending|
 |485196||COA|MAX|3.45|matched / pending|
 |485226||COA|MAX|22.87|matched / pending|
-|485237||COA|MAX|6.21|matched / pending|
+|485237|1003 Rio Grande C|COA|MAX|6.21|matched / 2017 roof comparison, exterior inferred in part|
 |485242||COA|MAX|30.38|matched / pending|
 |485269||COA|MAX|4.47|matched / pending|
 |485276||COA|MAX|8.47|matched / pending|
@@ -1404,7 +1406,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |502881||COA|MAX|19.98|matched / pending|
 |502932||COA|MAX|3.78|matched / pending|
 |502941||COA|MAX|2.54|matched / pending|
-|502964||COA|MAX|14.43|matched / pending|
+|502964|Regency Apartments at 601 West Eleventh|COA|MAX|14.43|matched / 2017 roof comparison, exterior inferred in part|
 |502986||COA|MAX|7.05|matched / pending|
 |502991||COA|MAX|6.51|matched / pending|
 |502996||COA|MAX|4.14|matched / pending|
@@ -1799,7 +1801,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |528323||COA|MAX|6.00|matched / pending|
 |528334||COA|MAX|13.12|matched / pending|
 |528395||COA|MAX|28.21|matched / pending|
-|528401||COA|MAX|6.07|matched / pending|
+|528401|1003 Rio Grande B|COA|MAX|6.07|matched / 2017 roof comparison, exterior inferred in part|
 |528414||COA|MAX|6.38|matched / pending|
 |528450||COA|MAX|11.09|matched / pending|
 |528469||COA|MAX|3.45|matched / pending|
@@ -2188,7 +2190,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |568345||COA|MAX|5.42|matched / pending|
 |568348||COA|MAX|10.49|matched / pending|
 |568414||COA|MAX|5.24|matched / pending|
-|568435||COA|MAX|5.98|matched / pending|
+|568435|North projection at 600 West Tenth|COA|MAX|5.98|matched / 2017 roof comparison, exterior inferred in part|
 |568500||COA|MAX|10.72|matched / pending|
 |568503||COA|MAX|2.75|matched / pending|
 |568504||COA|MAX|8.20|matched / pending|
@@ -2542,7 +2544,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |591564||COA|MAX|6.08|matched / pending|
 |591648||COA|MAX|9.71|matched / pending|
 |591678||COA|MAX|18.18|matched / pending|
-|591686||COA|MAX|13.81|matched / pending|
+|591686|Sampson-Nalle House|COA|MAX|13.81|matched / 2017 roof comparison, exterior inferred in part|
 |591708||COA|MAX|6.97|matched / pending|
 |591738||COA|MAX|12.11|matched / pending|
 |591826||COA|MAX|2.86|matched / pending|
@@ -3346,7 +3348,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |663266||COA|MAX|12.35|matched / pending|
 |66465||COA|MAX|2.94|matched / pending|
 |674850||COA|MAX|3.25|matched / pending|
-|674970||COA|MAX|26.41|matched / pending|
+|674970|600 West Tenth|COA|MAX|26.41|matched / 2017 roof comparison, exterior inferred in part|
 |675026||COA|MAX|5.76|matched / pending|
 |675033||COA|MAX|10.45|matched / pending|
 |675083||COA|MAX|10.10|matched / pending|

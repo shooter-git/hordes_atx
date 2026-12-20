@@ -1,10 +1,12 @@
+import { sampsonHouseWalk } from './sampsonHousePlan'
+import { poolOutline } from './regencyPlan'
 import { westTenthNorthWalk } from './westTenthNorthPlan'
 import { isWestTenthSouth, southTop, southWalk, fronts } from './westTenthSouthPlan'
 import { peaseBarriers } from './peaseBarriers'
 import { peaseWalk } from './peaseCampusPlan'
 import { antonioGround, courtBank } from './antonioWestPlan'
-import { ParkingIndex, atGate, bottomSill, gateFloor, parkingRoom, parkingSolid, slabThickness } from './parkingPlan'
-import { parkingLocal } from './parkingSites'
+import { ParkingIndex, secondMouth, atGate, bottomSill, gateFloor, parkingRoom, parkingSolid, slabThickness } from './parkingPlan'
+import { parkingLocal, parkingPoint } from './parkingSites'
 import {nuecesWalk} from './nuecesPlan'
 import {rioWalk} from './rioPlan'
 import {memorialGrade,memorialFixtures} from './woodmanseePlan'
@@ -161,6 +163,14 @@ export class City {
   // The raised fountain wall blocks walkers and vehicles. It is not an
   // occupiable building and is excluded from the source building register.
   const obstacles:Volume[]=this.hasBasin?[...world.buildings,...fountainWalls,...chains,...arcade]:[...world.buildings]
+  if(world.buildings.some(b=>b.id==='502964'))obstacles.push({id:'regency-pool',p:poolOutline,h:23.05})
+  // The covered garage slab extends beyond the two recessed apartment corners.
+  for(const p of this.parking.active)if(p.id==='502964'){
+   const w=p.width/2
+   obstacles.push({id:'regency-deck',h:p.base+p.rise,p:[
+    parkingPoint(p,-w,0),parkingPoint(p,-w,p.length),parkingPoint(p,w,p.length),parkingPoint(p,w,0)
+   ]})
+  }
   if(this.hotelPool)obstacles.push(...terraceFixtures())
   if(world.buildings.some(b=>b.id===koppelRow))obstacles.push(trailerBody)
   if(world.buildings.some(b=>b.id===northRoof))obstacles.push(westGreenhouse)
@@ -295,6 +305,10 @@ export class City {
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
   if(this.hasCapitol&&deck===undefined){
+   if(x> -777 && x< -710 && z>55 && z<118){
+    const [u,v]=inAvenue(x,z)
+    if(u> -703&&u< -655&&v>284&&v<336)return sampsonHouseWalk(x,z,avenueGrade(x,z,surface))
+   }
    if(x> -883 && x< -754 && z> -25 && z< 112){
     const h=avenueGrade(x,z,surface)
     return inAvenue(x,z)[1]<289 ? westTenthNorthWalk(x,z,h) : southWalk(x,z,h)
@@ -403,7 +417,7 @@ export class City {
   const p=r<.85&&this.parking.at(x,z,true)
   if(p){
    const [u,v]=parkingLocal(p,x,z)
-   if(v<.01&&atGate(p,u,r))return false
+   if((v<.01&&atGate(p,u,r))||secondMouth(p,u,v,r))return false
   }
   return !within(x,z,this.boundary) || !!this.index.get(key(x,z))?.some(a=>a.b.underside===undefined&&x>=a.x0-r&&x<=a.x1+r&&z>=a.z0-r&&z<=a.z1+r&&within(x,z,a.b.p,r))
  }
@@ -477,7 +491,9 @@ export class City {
   const p=this.parking.at(x,z)
   if(p){
    const [u,v]=parkingLocal(p,x,z),entry=gateFloor(p,this.ground)
-   if(v<0){
+   if((u>p.width/2||v>p.length)&&secondMouth(p,u,v)){
+    if(y>=this.ground(x,z)&&y<p.base+p.rise*p.levels-slabThickness)return false
+   }else if(v<0){
     if(y>=this.ground(x,z)&&y<entry+p.rise-slabThickness)return false
    }else if(y<=p.base+(bottomSill(p,entry)-p.base)*Math.max(0,1-v/(p.apron??3))+p.rise*p.levels)return parkingSolid(p,u,v,y,entry)
   }
@@ -528,7 +544,7 @@ export class City {
    if(b.id===stacks)return topOfStack(...inLibrary(x,z))>y&&within(x,z,b.p)
    if(houses.has(b.id))return pavilionTop(b.id)>y&&within(x,z,b.p)
    if(b.id===capitol)return capitolHeight(x,z)>y&&within(x,z,b.p)
-   if(b.id==='littlefield-edge'||b.id==='allan-wall')return b.h>y&&within(x,z,b.p)
+   if(b.id==='regency-pool'||b.id==='regency-deck'||b.id==='littlefield-edge'||b.id==='allan-wall')return b.h>y&&within(x,z,b.p)
    if(b.id==='littlefield')return fountainTop(x,z)>y&&within(x,z,b.p)
    if(b.id===churchId)return churchTop(x,z)>y&&within(x,z,b.p)
    const plates=setbacks[b.id]

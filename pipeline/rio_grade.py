@@ -50,9 +50,25 @@ def fit(twelfth=False):
         excavation = (u >= -481) & (u <= -435) & (v >= 176) & (v <= 228) & (observed < 31.45)
         observed = observed[~excavation]
         tree = cKDTree(tree.data[~excavation])
+        court = patch(-724, 224, 136, 140, 2)
+        # A steep lawn meets the swimming pool. The return search radius
+        # carries high grass onto the west edge. Only flatten 2 m cells
+        # crossing the surveyed deck or water. Blend back over the lawn.
+        from earle_paving import survey_shapes
+        import shapely as sh
+        shape = survey_shapes('nueces-tenth.json', sh.box(-663, 262, -638, 292))
+        deck = shape(725926) | shape(689764)
+        assert 281 < deck.area < 283
+        for v in range(262, 293, 2):
+            for u in range(-664, -637, 2):
+                radius = deck.distance(sh.box(u - 2, v - 2, u + 2, v + 2))
+                if radius >= 3.5:
+                    continue
+                i = (v - court['v']) // 2 * court['cols'] + (u - court['u']) // 2
+                court['cm'][i] = round(2293 + (court['cm'][i] - 2293) * radius / 3.5)
         return [east, patch(-510, 88, 126, 162, 2), patch(-620, 80, 126, 170, 2),
                 patch(-732, 78, 130, 174, 2), patch(-846, 74, 134, 180, 2),
-                patch(-846, 224, 150, 140, 2)]
+                patch(-846, 224, 150, 140, 2), court]
     return [patch(-734, 434, 134, 370, 2), patch(-624, 670, 248, 138, 2)]
 
 

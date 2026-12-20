@@ -1,5 +1,12 @@
 # Asset register
 
+## West Tenth and Nueces
+
+| Asset | Source and license | Triangles and materials | Status |
+| --- | --- | --- | --- |
+| [Apartments and projection](docs/nueces-tenth.md) | Original geometry from City outlines, flight and visual references, project license | 87,918 near or 22,210 distant plus 100 near light triangles | Brick, rails, glazing and parking frame. Excludes court furnishings and separate parking interiors. |
+| [Sampson property](docs/sampson-house.md) | Original geometry from City and historical surveys, project license | 31,050 near or 7,186 distant plus 18 near light triangles | Limestone, standing seams, timber galleries and stairs. Northern roof breaks remain approximate. |
+
 ## West Tenth and Rio Grande
 
 | Asset | Source and license | Triangles and materials | Status |

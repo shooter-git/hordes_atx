@@ -1,3 +1,4 @@
+import {nuecesTenthWalks,nuecesTenthStreet} from './nuecesTenthStreet'
 import {westTenthStreet,westTenthWalks} from './westTenthStreet'
 import { peaseStreet, peaseWalks } from './peaseStreet'
 import { sevenForecourt, towerBeds } from './rioWalk'
@@ -24,6 +25,7 @@ const landings: Record<string, { p: number[]; i: number[] }> = returns
 export function middleWalks(walks: Road[]) {
   return clipWalks(walks, [
     ...westTenthWalks,
+    ...nuecesTenthWalks,
     ...peaseWalks,
     // The county panels replace only the perimeter and public plaza.
     // Keep the Wooldridge Square paths beyond the edge walk.
@@ -47,6 +49,7 @@ export function middlePaving(
   parking: Batch,
   grade: PavingGrade
 ) {
+  if (buildings.some(b=>b.id==='502964')) nuecesTenthStreet(walk, parking, grade)
   if (buildings.some(b=>b.id==='507697')) westTenthStreet(walk, parking, grade)
   if (buildings.some((b) => b.id === '734780')) peaseStreet(walk, parking, grade)
   pavingSheets(buildings, walk, parking, grade, eleventh, 108)

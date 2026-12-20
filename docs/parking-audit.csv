@@ -21,11 +21,11 @@ building_id,site,form,parking_ways,deck_nodes,underground_nodes,entry_nodes,evid
 463503,Hotel ZaZa and Gables Republic Square,both,,,,7313191252,entry publication,https://www.commercialsearch.com/news/gables-tony-tower-lands-equity-via-hff/
 465421,San Antonio St (465421),standalone,380922489,,,,way,
 465780,Texas Hospital Association at 1108 Lavaca,mixed,,,,10223051819,entry driveway publication,https://www.tht.org/about-tht/contact-us/
-465780w,Granger Garage,standalone,,,,,driveway publication,https://platinumparking.com/news/2024/11/optimizing-parking-in-austin-platinum-parkings-partnership-with-travis-county/
 466764,One American Center,mixed,,9322613095,,,deck,
 486277,William P. Clements Jr. Building,mixed,516187604,,,,way,
 490441,Third + Shoal,mixed,,9566504737,,,deck register,docs/buildings.csv
 502598,West Eighth county garage,standalone,134807256,,,12956742146 12995639738,way entry register,docs/buildings.csv
+502964,601 West Eleventh,mixed,,,,,covered parking and City drives 482375 and 564128,https://www.theleafgroup.com/properties/regency/
 503010,Littlefield Lofts and garages,mixed,,,,,register,docs/buildings.csv
 503676,Posada del Rey,mixed,,,,,driveway,https://maps.austintexas.gov/arcgis/rest/services/Shared/PlanimetricsSurvey_1/MapServer/1/619092
 503847,San Antonio St (503847),standalone,381834154,,,,way,
@@ -91,6 +91,7 @@ building_id,site,form,parking_ways,deck_nodes,underground_nodes,entry_nodes,evid
 655110,JW Marriott Austin,underground,,,9531494631,,underground,
 655236,Four Seasons Residences,mixed,,8184930671 9487749287,,,deck,
 656414,St David’s Episcopal Church and parish campus,mixed,183289652,,,,way register,docs/buildings.csv
+674970,600 West Tenth,mixed,,,,,two parking floors and City drives 642902 and 565267,https://www.nuecesflats.com/
 675538,Robert B. Rowling Hall,underground,,,10127029473,,underground,
 677643,Capitol West,underground,,,,,driveway publication,https://www.cpmtx.com/projects/capitol-west-office-austin
 677777,Austin Centre and hotel,underground,,,11182016797,7435678278 7435678279,underground entry,
@@ -120,6 +121,7 @@ building_id,site,form,parking_ways,deck_nodes,underground_nodes,entry_nodes,evid
 1329363,W 6th St (1329363),mixed,744457261,,,6967476020 6967476021,way entry,
 1329590,404 Rio Grande,mixed,1207926324,11192177471,,,way deck,
 1329594,Palmer garage,standalone,383346750,,,,way register,docs/buildings.csv
+465780w,Granger Garage,standalone,,,,,driveway publication,https://platinumparking.com/news/2024/11/optimizing-parking-in-austin-platinum-parkings-partnership-with-travis-county/
 osm-55932534,ATX Tower,mixed,,,,,register,docs/buildings.csv
 osm-328631279,415 Colorado,mixed,,,,,survey,docs/fourth-west.md
 osm-1120921408,The Republic,mixed,,13278494299,,13907660058,deck entry,
