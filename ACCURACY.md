@@ -986,7 +986,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |462674||COA|MAX|1.98|matched / pending|
 |462758|Lakefront hotel|COA|MAX|44.86|matched / 2017 roof fit|
 |462772||COA|MAX|2.96|matched / pending|
-|462804||COA|MAX|5.04|matched / pending|
+|462804|1101 Nueces|COA|MAX|5.04|matched / 2017 roof comparison, estimated finish|
 |462806||COA|MAX|5.81|matched / pending|
 |462862||COA|MAX|10.06|matched / pending|
 |462872||COA|MAX|3.78|matched / pending|
@@ -1590,7 +1590,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |507202||COA|MAX|3.38|matched / pending|
 |507225||COA|MAX|7.74|matched / pending|
 |507268||COA|MAX|3.13|matched / pending|
-|507295||COA|MAX|10.14|matched / pending|
+|507295|Probable 1106 San Antonio B|COA|MAX|10.14|matched / 2017 roof comparison, estimated finish|
 |507325||COA|MAX|6.53|matched / pending|
 |507336||COA|MAX|60.72|matched / pending|
 |507339||COA|MAX|3.58|matched / pending|
@@ -1617,7 +1617,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |507672||COA|MAX|10.17|matched / pending|
 |507693||COA|MAX|7.21|matched / pending|
 |507697||COA|MAX|10.91|matched / pending|
-|507730||COA|MAX|8.89|matched / pending|
+|507730|509 West Twelfth|COA|MAX|8.89|matched / 2017 roof comparison, estimated finish|
 |507803||COA|MAX|10.97|matched / pending|
 |507818||COA|MAX|5.26|matched / pending|
 |507823||COA|MAX|14.42|matched / pending|
@@ -1626,7 +1626,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |507893||COA|MAX|18.69|matched / pending|
 |507924|UT System headquarters|COA|MAX|83.46|matched / 2017 roof comparison|
 |507945||COA|MAX|6.55|matched / pending|
-|508033||COA|MAX|8.59|matched / pending|
+|508033|1107 Nueces pair|COA|MAX|8.59|matched / 2017 roof comparison, estimated finish|
 |508060|Brazos Place and Ninth Street wing|COA|MAX|45.40|matched / 2017 roof fit|
 |508084||COA|MAX|8.30|matched / pending|
 |508087||COA|MAX|8.49|matched / pending|
@@ -1854,7 +1854,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |529648||COA|MAX|2.58|matched / pending|
 |529649||COA|MAX|3.15|matched / pending|
 |529675||COA|MAX|2.92|matched / pending|
-|529730||COA|MAX|15.53|matched / pending|
+|529730|505 West Twelfth|COA|MAX|15.53|matched / 2017 roof comparison, estimated finish|
 |529755||COA|MAX|6.34|matched / pending|
 |529773||COA|MAX|5.72|matched / pending|
 |529777||COA|MAX|7.75|matched / pending|
@@ -2017,7 +2017,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |550157|201 West Fifth|COA|MAX|76.82|matched / 2017 roof comparison|
 |550166||COA|MAX|10.47|matched / pending|
 |550179||COA|MAX|13.28|matched / pending|
-|550196||COA|MAX|4.17|matched / pending|
+|550196|East outbuilding at 1103|COA|MAX|4.17|matched / 2017 roof comparison, estimated finish|
 |550197|811 Nueces|COA|MAX|6.18|matched / 2017 roof comparison|
 |550252||COA|MAX|5.27|matched / pending|
 |550315||COA|MAX|8.69|matched / pending|
@@ -2028,7 +2028,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |550397||COA|MAX|68.03|matched / pending|
 |550399||COA|MAX|6.93|matched / pending|
 |550457||COA|MAX|2.85|matched / pending|
-|550488||COA|MAX|7.31|matched / pending|
+|550488|San Antonio lane outbuilding|COA|MAX|7.31|matched / sparse roof sample|
 |550512|808 Nueces|COA|MAX|8.15|matched / 2017 roof comparison|
 |550517||COA|MAX|5.46|matched / pending|
 |550536||COA|MAX|7.63|matched / pending|
@@ -2169,7 +2169,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |568141||COA|MAX|18.61|matched / pending|
 |568150|San Antonio Garage|COA|MAX|27.30|matched / pending|
 |568174||COA|MAX|16.34|matched / pending|
-|568182||COA|MAX|14.58|matched / pending|
+|568182|Kleberg House|COA|MAX|14.58|matched / 2017 roof comparison, estimated finish|
 |568225||COA|MAX|10.62|matched / pending|
 |568228||COA|MAX|7.04|matched / pending|
 |568253||COA|MAX|16.51|matched / pending|
@@ -2189,7 +2189,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |568505||COA|MAX|17.03|matched / pending|
 |568540||COA|MAX|24.40|matched / pending|
 |568564||COA|MAX|26.49|matched / pending|
-|568565||COA|MAX|9.82|matched / pending|
+|568565|Tucker Apartment House|COA|MAX|9.82|matched / 2017 roof comparison, estimated finish|
 |568630||COA|MAX|9.60|matched / pending|
 |568664||COA|MAX|2.32|matched / pending|
 |568668||COA|MAX|50.05|matched / pending|
@@ -2679,7 +2679,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |596870||COA|MAX|11.52|matched / pending|
 |596889||COA|MAX|9.63|matched / pending|
 |59689||COA|MAX|7.57|matched / pending|
-|596897||COA|MAX|15.73|matched / pending|
+|596897|Allan House|COA|MAX|15.73|matched / partial roof sample, seasonal canopy inferred|
 |596899|Former restaurant at 307 East Second|COA|MAX (former restaurant)|9.35|former ring / demolished|
 |596929||COA|MAX|13.15|matched / pending|
 |596939||COA|MAX|138.25|matched / pending|
@@ -3493,7 +3493,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |696792||COA|MAX|7.50|matched / pending|
 |696813||COA|MAX|3.92|matched / pending|
 |696818||COA|MAX|13.04|matched / pending|
-|696837||COA|MAX|4.79|matched / pending|
+|696837|1103 Nueces|COA|MAX|4.79|matched / 2017 roof comparison, estimated finish|
 |696851||COA|MAX|4.79|matched / pending|
 |696879||COA|MAX|7.24|matched / pending|
 |696935||COA|MAX|9.92|matched / pending|
@@ -3621,7 +3621,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |699793||COA|MAX|9.35|matched / pending|
 |699820||COA|MAX|10.32|matched / pending|
 |699862||COA|MAX|8.30|matched / pending|
-|699893||COA|MAX|5.06|matched / pending|
+|699893|San Antonio auxiliary cover|COA|MAX|5.06|matched / 2017 roof comparison, estimated finish|
 |699919|University Catholic Center|COA|MAX|20.16|matched / 2017 roof fit|
 |699928||COA|MAX|5.61|matched / pending|
 |699931||COA|MAX|3.20|matched / pending|
