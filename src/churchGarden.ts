@@ -32,9 +32,13 @@ const rows = [
 
 export function churchGarden(g: Batch, ground: Ground) {
   display(g, ground)
-  const roll = random(732323),
+  clippedHedges(g, ground, rows, 732323)
+}
+
+export function clippedHedges(g: Batch, ground: Ground, beds: number[][], seed: number) {
+  const roll = random(seed),
     foliage = random(471129)
-  for (const [u, v, U, V, r, h] of rows) {
+  for (const [u, v, U, V, r, h] of beds) {
     const f = wall(g, a(u, v), a(U, V), 0),
       n = Math.ceil(f.length / 0.486)
     let prev: V[] = []

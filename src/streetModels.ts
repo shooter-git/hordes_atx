@@ -1,5 +1,7 @@
 import { earle } from './earle'
 import { guadalupeWest } from './guadalupeWest'
+import { antonioWest } from './antonioWest'
+import { nuecesEast } from './nuecesEast'
 import { granger } from './granger'
 import { lavacaOffice } from './lavacaOffice'
 import { nuecesDisplays, nuecesExterior } from './nueces'
@@ -23,6 +25,8 @@ import { streetSheet, type StreetSheet } from './streetSheets'
 const models = {
   earle: { exterior: earle, displays: () => {} },
   guadalupeWest: { exterior: guadalupeWest, displays: () => {} },
+  antonioWest: { exterior: antonioWest, displays: () => {} },
+  nuecesEast: { exterior: nuecesEast, displays: () => {} },
   granger: { exterior: granger, displays: () => {} },
   lavacaOffice: { exterior: lavacaOffice, displays: () => {} },
   nueces: { exterior: nuecesExterior, displays: nuecesDisplays },
