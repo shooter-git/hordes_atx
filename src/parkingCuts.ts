@@ -1,7 +1,7 @@
 import type { Batch } from './mesh'
 import { parkingSites, type ParkingSite } from './parkingSites'
 import type { Ground } from './lavacaDetails'
-import { bottomSill, gateFloor, slabThickness } from './parkingPlan'
+import { apronGrade, bottomSill, gateFloor, slabThickness } from './parkingPlan'
 
 const byId = new Map<string, ParkingSite[]>()
 for (const site of parkingSites) {
@@ -170,11 +170,13 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
   const at = (u: number, v: number) => {
     const x = p.x + p.dz * u + p.dx * v,
       z = p.z - p.dx * u + p.dz * v
-    return [x, v < 0 ? ground(x, z) + 0.051 : y + 0.009, z] as [number, number, number]
+    return [x, v < 0 ? apronGrade(p, u, v, ground(x, z), y) + 0.051 : y + 0.009, z] as [
+      number,
+      number,
+      number,
+    ]
   }
-  // Carry the paving farther over the cross slope at the two
-  // measured drives on San Antonio and West Thirteenth.
-  const reach = p.id === '654319' || p.id === '700362' ? 3.35 : 2.21
+  const reach = 3.35
   for (let i = 0; i < 8; i++) {
     const l = p.gate + p.span * (i / 8 - 0.5),
       r = l + p.span / 8

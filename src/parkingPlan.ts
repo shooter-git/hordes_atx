@@ -13,6 +13,15 @@ export const gateFloor = (p: ParkingSite, ground: Ground) => ground(...parkingPo
 // The approach on the street deck starts at the pavement elevation.
 // Lower decks use the same slope, offset by their full storey heights.
 export const bottomSill = (p: ParkingSite, entry: number) => entry - (p.entryLevel ?? 0) * p.rise
+// Ease the driveway crossfall into the level slab across the entire
+// usable width. The centre of the sill is its surveyed street height.
+export function apronGrade(p: ParkingSite, u: number, v: number, street: number, sill: number) {
+  const weight = Math.max(
+    0,
+    Math.min(1, 1 - Math.abs(v) / 2.8, (p.span / 2 - Math.abs(u - p.gate)) / 0.5)
+  )
+  return street + weight * (sill - street)
+}
 export const rampCenter = (p: ParkingSite) => -p.width / 2 + rampWidth / 2
 export function nearParkingGate(p: ParkingSite, target: Body) {
   const [u, v] = parkingLocal(p, target.x, target.z)
@@ -122,7 +131,7 @@ export class ParkingIndex {
         [this.mouths, p.gate, p.span / 2, 1],
       ] as const) {
         const corners = [center - w, center + w].flatMap((u) =>
-          [-1, end].map((v) => parkingPoint(p, u, v))
+          [map === this.mouths ? -3 : -1, end].map((v) => parkingPoint(p, u, v))
         )
         const X = corners.map(([x]) => Math.floor(x / 40)),
           Z = corners.map(([, z]) => Math.floor(z / 40))
@@ -134,6 +143,19 @@ export class ParkingIndex {
           }
       }
     }
+  }
+  approach(x: number, z: number, h: number, grade: Ground) {
+    const candidates = this.mouths.get(cell(x, z))
+    if (candidates)
+      for (const p of candidates) {
+        const X = x - p.x,
+          Z = z - p.z,
+          v = X * p.dx + Z * p.dz
+        if (v < -2.8 || v > 0.001) continue
+        const u = X * p.dz - Z * p.dx
+        if (atGate(p, u)) return apronGrade(p, u, v, h, gateFloor(p, grade))
+      }
+    return h
   }
   at(x: number, z: number, mouth = false) {
     const sites = (mouth ? this.mouths : this.grid).get(cell(x, z))

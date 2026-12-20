@@ -274,6 +274,10 @@ export class City {
   return best
  }
  ground=(x:number,z:number,level?:number)=>{
+  const h=this.streetHeight(x,z,level)
+  return this.parking.approach(x,z,h,this.streetHeight)
+ }
+ private streetHeight=(x:number,z:number,level?:number)=>{
   const t=this.world.terrain
   const u=clamp((x-t.x)/t.step,0,t.cols-1.00001),v=clamp((z-t.z)/t.step,0,t.rows-1.00001)
   const i=Math.floor(v)*t.cols+Math.floor(u),s=u%1,q=v%1

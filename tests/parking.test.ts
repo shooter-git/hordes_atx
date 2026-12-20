@@ -165,21 +165,22 @@ test('A saved runner pursues a player on another deck without attacking through 
 test('Every registered opening admits and releases a player from the street', async () => {
   const sim = await scenario(),
     p = sim.state.players.p
-  for (const site of parkingSites) {
-    const [x, z] = parkingPoint(site, site.gate, -2)
-    Object.assign(p, { x, z, y: sim.ground(x, z) })
-    const yaw = Math.atan2(site.dx, -site.dz)
-    for (const forward of [1, -1]) {
-      for (let i = 0; i < 45; i++) {
-        const old = p.y
-        sim.step({ p: { yaw, forward, sprint: true } })
-        assert.ok(Math.abs(old - p.y) < 0.16, site.id)
-        assert.ok(!sim.solid(p.x, p.y + 1.62, p.z), site.id)
+  for (const site of parkingSites)
+    for (const side of [0, -1, 1]) {
+      const [x, z] = parkingPoint(site, site.gate + side * (site.span / 2 - 0.66), -2)
+      Object.assign(p, { x, z, vy: 0, y: sim.ground(x, z) })
+      const yaw = Math.atan2(site.dx, -site.dz)
+      for (const forward of [1, -1]) {
+        for (let i = 0; i < 45; i++) {
+          const old = p.y
+          sim.step({ p: { yaw, forward, sprint: true } })
+          assert.ok(Math.abs(old - p.y) < 0.16, site.id)
+          assert.ok(!sim.solid(p.x, p.y + 1.62, p.z), site.id)
+        }
+        assert.equal(p.roof, forward > 0 ? parkingKey(site) : '', site.id)
       }
-      assert.equal(p.roof, forward > 0 ? parkingKey(site) : '', site.id)
+      assert.ok(Math.hypot(p.x - x, p.z - z) < 0.1, site.id)
     }
-    assert.ok(Math.hypot(p.x - x, p.z - z) < 0.1, site.id)
-  }
 })
 test('A pistol fires through an open bay and a runner follows the player outside', async () => {
   const sim = await scenario(),

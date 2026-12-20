@@ -2,6 +2,8 @@
 
 ## West Twelfth review
 
+- The expanded checks found abrupt steps where sloping streets meet level decks. Blend the final 2.8 m to the threshold. Keep the Congress bay inside the recessed facade, the Lavaca entrance between mapped trees, the San Jacinto Center descent on the longer apron and the West Fifth approach clear of terrain.
+
 - The first approach pass found a construction pit under the newer Ronald Earle drive. Refit to the surviving sidewalk. The expanded pass also caught uneven outer sills, an estimated lamp in the Granger bay and a runner losing track of the street midway up a basement ramp. Tests cover the corrected geometry and pursuit.
 - Verify the annex finish against a current exterior photo. Review the carriage roof slopes and the large local residuals near the office edges. Keep [block 0220](docs/granger.md) open until these and the street comparisons have independent review.
 

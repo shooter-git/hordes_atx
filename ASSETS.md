@@ -4,7 +4,7 @@
 
 | Original procedural asset | Triangles | Detail and source |
 | --- | ---: | --- |
-| New garage interiors | 952,444 detailed or 208,580 simplified in aggregate, plus 7,190 light faces | [123 modeled interiors](docs/parking-audit.md), detailed decks streamed with street furniture, unloaded outside that range |
+| New garage interiors | 952,416 detailed or 208,576 simplified in aggregate, plus 7,190 light faces | [123 modeled interiors](docs/parking-audit.md), detailed decks streamed with street furniture, unloaded outside that range |
 | Thresholds | 32,964 | All new openings combined, before facade clipping |
 | 1108 Lavaca and Granger Garage | 10,275 / 3,279 plus 222 / 4 light faces | [City, operator and office references](docs/1108-lavaca.md), two detail levels with shared materials |
 | Houghton, annex and Ned Granger | 6,423 / 1,725 plus 2 / 0 light faces | [Survey and building records](docs/granger.md), two detail levels with shared materials |

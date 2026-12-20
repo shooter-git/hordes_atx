@@ -18,7 +18,6 @@ export function garageTerrain(g: T.PlaneGeometry, coarse: number[], site?: Parki
   const sides = site
     ? [site.width / 2 - 0.09, site.width / 2 - 0.09, site.length - 0.09, 0]
     : [halfWidth, halfWidth, halfLength, halfLength]
-  const distance = (i: number, side: number) => sides[side] + (side % 2 ? 1 : -1) * local[i][side >> 1]
   function intersect(i: number, j: number, d: number, e: number) {
     const t = d / (d - e)
     const blend = (a: number, b: number) => a + t * (b - a)
@@ -30,13 +29,14 @@ export function garageTerrain(g: T.PlaneGeometry, coarse: number[], site?: Parki
       for (let k = 0; k < n; k++) data.push(blend(data[i * n + k], data[j * n + k]))
     return local.push([blend(local[i][0], local[j][0]), blend(local[i][1], local[j][1])]) - 1
   }
-  const cut = (indices: ArrayLike<number>) => {
+  const cut = (indices: ArrayLike<number>, planes = sides) => {
+    const distance = (i: number, side: number) => planes[side] + (side % 2 ? 1 : -1) * local[i][side >> 1]
     const out: number[] = []
     for (let k = 0; k < indices.length; k += 3) {
       const a = indices[k],
         b = indices[k + 1],
         c = indices[k + 2]
-      if (sides.some((_, s) => distance(a, s) <= 0 && distance(b, s) <= 0 && distance(c, s) <= 0)) {
+      if (planes.some((_, s) => distance(a, s) <= 0 && distance(b, s) <= 0 && distance(c, s) <= 0)) {
         out.push(a, b, c)
         continue
       }
@@ -65,8 +65,16 @@ export function garageTerrain(g: T.PlaneGeometry, coarse: number[], site?: Parki
     }
     return out
   }
-  const far = cut(coarse)
-  g.setIndex(cut(g.index!.array))
+  function excavate(indices: ArrayLike<number>) {
+    const interior = cut(indices)
+    // At West Fifth the cross-slope of the old terrain intersects
+    // the new flat threshold. Trim only beneath its paved apron.
+    if (site?.id !== '653216') return interior
+    const half = site.span * 0.5 - 0.04
+    return cut(interior, [site.gate + half, half - site.gate, 0.08, 3.27])
+  }
+  const far = excavate(coarse)
+  g.setIndex(excavate(g.index!.array))
   g.setAttribute('position', new T.Float32BufferAttribute(xyz, 3))
   g.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
   g.setAttribute('uv', new T.Float32BufferAttribute(tex, 2))
