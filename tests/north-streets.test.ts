@@ -69,7 +69,14 @@ test('Local grade correction follows the survey and fades out at the perimeter',
     assert.ok(Math.abs(city.ground(x, z) - y) < 0.03)
   }
   for (let x = -696; x <= 212; x += 4) {
-    for (const z of [4, 1416]) assert.equal(avenueGrade(x, z, 10), 10)
+    // The Twelfth Street patch straddles the former north edge.
+    const extended = x > -464 && x < -263
+    for (const z of [extended ? -40 : 4, 1416]) assert.equal(avenueGrade(x, z, 10), 10)
+    if (extended) {
+      const before = city.ground(x, 3.999)
+      const after = city.ground(x, 4.001)
+      assert.ok(Math.abs(after - before) < 0.01, 'grade seam at ' + x)
+    }
   }
   for (let z = 112; z <= 1360; z += 4) {
     for (const x of [-944, 276]) assert.equal(avenueGrade(x, z, 10), 10)
