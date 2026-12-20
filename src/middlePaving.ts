@@ -1,3 +1,4 @@
+import { peaseStreet, peaseWalks } from './peaseStreet'
 import { sevenForecourt, towerBeds } from './rioWalk'
 import eleventh from './data/rioEleventhPaving.json'
 import nueces from './data/nuecesPaving.json'
@@ -21,6 +22,7 @@ const landings: Record<string, { p: number[]; i: number[] }> = returns
 // Through sidewalks on Guadalupe and Trinity continue beyond this strip.
 export function middleWalks(walks: Road[]) {
   return clipWalks(walks, [
+    ...peaseWalks,
     // The county panels replace only the perimeter and public plaza.
     // Keep the Wooldridge Square paths beyond the edge walk.
     [-613, -389, 226, 354],
@@ -43,6 +45,7 @@ export function middlePaving(
   parking: Batch,
   grade: PavingGrade
 ) {
+  if (buildings.some((b) => b.id === '734780')) peaseStreet(walk, parking, grade)
   pavingSheets(buildings, walk, parking, grade, eleventh, 108)
   pavingSheets(buildings, walk, parking, grade, nueces, 108)
   pavingSheets(buildings, walk, parking, grade, earle, 108)
