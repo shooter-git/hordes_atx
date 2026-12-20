@@ -211,3 +211,10 @@ test('Incoming and outgoing tire tracks clear each splitter nose all the way to 
       }
     }
 })
+
+test('West Avenue movement follows the rendered road west of the previous grade boundary', () => {
+  for (const [u, v] of [[-823.31, 567.16], [-827.4, 550.16], [-823.5, 526.86]]) {
+    const [x, z] = avenue(u, v)
+    assert.ok(Math.abs(city.ground(x, z) - grade(x, z)) < 0.001, [u, v].join())
+  }
+})
