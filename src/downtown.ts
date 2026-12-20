@@ -1,3 +1,4 @@
+import { westSoil } from './seventhGrade'
 import {plazaGrade as countyPlazaGrade} from './plazaGrade'
 import {middleWalk} from './middleWalk'
 import {middleWalks,middlePaving} from './middlePaving'
@@ -459,6 +460,12 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
         return dem + weight * (countyPlazaGrade(u,v,avenueGrade(a,b,grade(a,b))) - .092 - dem)
       })
       m.userData.fine = m.geometry.index
+    }
+    if(extension)for(const bounds of [[-800,210,-610,330],[-800,330,-520,550]]){
+      const [l,t,r,b]=bounds
+      if(x>=r||x+10*dx<=l||z>=b||z+10*dz<=t)continue
+      coarse=gradePatch(m.geometry,coarse,bounds,(a,b,dem)=>westSoil(a,b,dem,avenueGrade(a,b,grade(a,b))))
+      m.userData.fine=m.geometry.index
     }
     if (civic && x < -460 && x + dx * 10 > -610 && z < 330 && z + dz * 10 > 180) {
       coarse = squareTerrain(m.geometry, coarse, grade)

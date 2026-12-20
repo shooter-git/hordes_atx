@@ -1,3 +1,5 @@
+import { westSoil } from './seventhGrade'
+import { avenueGrade } from './avenueGrade'
 import { creekPatches } from './bridgeGrade'
 import * as T from 'three'
 import { garageGrade, inGarage } from './garagePlan'
@@ -15,6 +17,8 @@ export function squareTerrain(
   return gradePatch(g, coarse, [-610, 180, -460, 330], (x, z, dem) => {
     const [u, v] = inCounty(x, z)
     const bare = ground(x, z)
+    // Continue the same survey through the western edge of this patch.
+    if(z>236 && x< -520)dem=westSoil(x,z,dem,avenueGrade(x,z,bare))
     // Bring the soil underneath the two apron flares up to the same
     // surveyed surface as their rims. Leave the roadbed recessed.
     if (u < 10) {
