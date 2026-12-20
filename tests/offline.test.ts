@@ -21,6 +21,9 @@ const files = [
   'skyline/tile.glb',
   'surfaces/walls.ktx2',
   'credits.txt',
+  ...['motor', 'prop', 'wind'].flatMap((name) =>
+    ['webm', 'mp3'].map((ext) => 'sfx/wing-' + name + '.' + ext)
+  ),
 ]
 
 // Run the built classic worker against isolated CacheStorage doubles.
@@ -92,7 +95,14 @@ function worker(source: string, stored: Set<string>, fail: boolean | 'transient'
 test('standalone worker installs exact project assets and preserves the last complete build', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'atx-worker-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
-  for (const file of [...files, 'debug.html', 'assets/main.js.map', 'other/index.html', '.private.png']) {
+  for (const file of [
+    ...files,
+    'debug.html',
+    'sfx/bike.mp3',
+    'assets/main.js.map',
+    'other/index.html',
+    '.private.png',
+  ]) {
     mkdirSync(join(dir, file, '..'), { recursive: true })
     writeFileSync(join(dir, file), 'v1')
   }
@@ -146,7 +156,7 @@ test('standalone worker installs exact project assets and preserves the last com
   assert.deepEqual([...stored], [active, sibling, 'unrelated'])
   const next = worker(updated, stored, 'transient')
   await next.phase('install')
-  assert.equal(next.batches.length, 4)
+  assert.equal(next.batches.length, Math.ceil(files.length / 6) + 1)
   assert.deepEqual(
     next.batches[1].map((r) => [r.url, r.integrity]),
     next.batches[2].map((r) => [r.url, r.integrity])

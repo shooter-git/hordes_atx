@@ -7,6 +7,7 @@
 //   node pipeline/sfx.mjs            build every key
 //   node pipeline/sfx.mjs step pump  build only these keys
 // A key's optional `filter` is an FFmpeg audio filter chain applied on decode.
+import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
@@ -140,6 +141,12 @@ for (const [key, spec] of Object.entries(sources)) {
   const variants = spec.variants
   manifest[key] = variants.length
   if (only.length && !only.includes(key)) continue
+  // Verify pinned originals before touching either playback format.
+  for (const v of variants) {
+    if (!v.sha256) continue
+    const hash = createHash('sha256').update(readFileSync(join('raw/sfx', v.file))).digest('hex')
+    if (hash !== v.sha256) throw Error('Recording checksum mismatch for ' + v.file)
+  }
   for (const f of readdirSync(out))
     if (f.startsWith(key + '-') || f.startsWith(key + '.')) rmSync(join(out, f))
   variants.forEach((v, i) => {

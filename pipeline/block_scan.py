@@ -69,6 +69,8 @@ def assignment(world):
     investigated.update(guadalupe)
     investigated.update(nueces)
     investigated.update(rio)
+    investigated.update({"462804", "507295", "507730", "508033", "529730", "550196",
+                         "550488", "568182", "568565", "596897", "696837", "699893"})
     investigated.update({"567624", "589406", "590676", "657123", "700362", "732323"})
     investigated.update({"465780", "547879", "611501", "732497"})
     yield ["area", "play", "backdrop", "street_segments", "boundaries", "building_ids", "roof_compared_ids", "review"]

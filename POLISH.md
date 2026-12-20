@@ -1,5 +1,10 @@
 # QA and release review
 
+## Nueces and San Antonio, pilot view
+
+- Fixed the steep sideways approaches to the porch landings, the Tucker rear guard and the unguarded tent column. The lower Tucker windows remain visible beneath its stair. Independent checks found no gaps in 312,089 exterior wall probes. Revisit the 29–30 cm first rise at Kleberg and the change of up to 52 cm in the terrain mesh at distance near the retaining wall. [Survey limits](docs/nueces-street.md) include the inferred tent installation and unsampled roofs.
+- The reported paramotor view showed square toes, five bars instead of lacing, segmented legs and an open harness. Check the revised [cockpit views](bench/pilot.mjs) on a physical phone in portrait and landscape during takeoff and banking. Compare the offline audio transition from power to glide on a Home Screen install.
+
 ## West Eleventh and flight
 
 - Recheck [block 0217](docs/guadalupe-west.md) against recent photographs. The two smallest buildings have no verified finish, the current occupation of the older corner is uncertain and the 2017 survey predates the Earle roof. Check the elevated parking edge, alley, median finish, inferred lights and sign clearances in both directions. Large residuals remain at the church and the southwest office roof.

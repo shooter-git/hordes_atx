@@ -53,5 +53,8 @@
  "gorger-eat": 4,
  "gorger-crunch": 4,
  "gorger-death": 1,
- "gorger-growl": 3
+ "gorger-growl": 3,
+ "wing-motor": 1,
+ "wing-prop": 1,
+ "wing-wind": 1
 }

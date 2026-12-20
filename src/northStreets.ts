@@ -98,6 +98,15 @@ export function northStreets(w: World, source: World) {
       affected.push(copy)
       return copy
     }
+    // West of San Antonio the refuge narrows to a metre near Nueces.
+    // Keep the two original junction keys and follow each travel lane.
+    if (road.name === 'W 12TH ST' && road.p.length===4 && same(road.p[0],[-501.4,-50.8]) && same(road.p[3],[-604.2,-85.5])) {
+      const south = road.p[1][1] > -53
+      const copy = { ...road, w:south?8.28:8.72,
+        p:[road.p[0],avenue(-504,south?107.82:94.98),avenue(-590,south?107.21:94.40),road.p[3]] }
+      affected.push(copy)
+      return copy
+    }
     const r = westChord(road)
     if (r !== road) affected.push(r)
     const n = crossStreet(r)
@@ -119,7 +128,9 @@ export function northStreets(w: World, source: World) {
   const result = { ...w, roads }
   const changed = { ...w, roads: affected }
   if (w.trees && source.trees) {
-    const trees = w.trees.filter((p) => !retiredTree(p)&&!oldGatewayTree(p)&&!inLane(changed, ...p))
+    // Two old canopy centres fall inside occupied buildings on Nueces.
+    // Retain the trees rooted in the open court on San Antonio.
+    const trees = w.trees.filter((p) => !same(p,[-606.3,-27.9]) && !same(p,[-596.7,-41.7]) && !retiredTree(p)&&!oldGatewayTree(p)&&!inLane(changed, ...p))
     const kept = new Set(trees)
     // Restore rejected stations seated in sidewalk openings. Apply offsets before sign, lamp and
     // furniture clearance so they all see the same tree positions.
@@ -141,7 +152,7 @@ export function northStreets(w: World, source: World) {
     }
     for (const p of source.trees) {
       const [u,v]=inAvenue(...p)
-      if(u< -429 && u> -482 && v>113 && v<115 && !kept.has(p) && !inLane(result,...p)) trees.push(p)
+      if(((u< -429 && u> -482 && v>113 && v<115) || (u> -590 && u< -503 && v>112.25 && v<116)) && !kept.has(p) && !inLane(result,...p)) trees.push(p)
     }
     for (const [original, moved] of restored) {
       const sourcePoint = source.trees.find((p) => same(p, original))
@@ -149,7 +160,8 @@ export function northStreets(w: World, source: World) {
       const point = moved ?? sourcePoint
       if (!inLane(result, ...point)) trees.push(point)
     }
-    result.trees = trees.map((p) => sideTree(p) ?? eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? gatewayTree(p) ?? p)
+    // Seat the W 11th tree beside the curb cut of lot 640276.
+    result.trees = trees.map((p) => same(p,[-585,56.1]) ? avenue(-538.64,228.66) : sideTree(p) ?? eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? gatewayTree(p) ?? p)
   }
   // Only trim walks against the changed sections. Shorten perpendicular
   // curb returns up to the first point that clears both road edges.

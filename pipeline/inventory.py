@@ -258,12 +258,44 @@ earle = {
     "589406": ("West Eleventh low building", "estimated masonry", "neutral", "low bays", "shallow hip", 1),
     "657123": ("Outbuilding west of church", "estimated masonry", "neutral", "compact rectangle", "gable", 1),
 }
+eleventh_west = {
+    "462804": ("1101 Nueces", "coursed limestone", "pale buff", "projecting entrance and two wings", "low hips", 1),
+    "696837": ("1103 Nueces", "masonry and metal", "pale with dark doors", "ranch and porch", "entry gable", 1),
+    "550196": ("East outbuilding at 1103", "estimated siding", "neutral", "three service bays", "shallow pitch", 1),
+    "568565": ("Tucker Apartment House", "brick", "buff", "paired windows and rear stair", "hip and gables", 2),
+    "508033": ("1107 Nueces pair", "siding", "blue and peach", "raised landing and rear balcony", "hip and dormer", 2),
+    "507730": ("509 West Twelfth", "siding and painted trim", "light woodwork", "Craftsman entry", "cross gables and stack", 1),
+    "529730": ("505 West Twelfth", "brick and glass", "red brown", "lower wing and curved entry", "plant and parapet", 3),
+    "568182": ("Kleberg House", "painted siding", "light with dark shutters", "columned porch and wings", "hip", 2),
+    "596897": ("Allan House", "painted siding and glazing", "white", "bay and two-level veranda", "hip and clear winter canopy", 2),
+    "507295": ("Probable 1106 San Antonio B", "painted siding", "light", "entrance hood", "pitched", 1),
+    "550488": ("San Antonio lane outbuilding", "estimated siding", "neutral", "small rectangular plan", "gable", 1),
+    "699893": ("San Antonio auxiliary cover", "estimated metal", "neutral", "compact rectangle", "flat", 1),
+}
+blocks.update(eleventh_west)
 blocks.update(earle)
 blocks.update(twelfth)
 blocks.update(rio)
 blocks.update(nueces)
 middle_status = {**jacinto_status, **guadalupe_status, **west_status, **rio_status, **nueces_status}
 middle_evidence = {**jacinto_evidence, **guadalupe_evidence, **west_evidence, **rio_evidence, **nueces_evidence}
+middle_status.update({key: "matched / 2017 roof comparison, estimated finish" for key in eleventh_west})
+middle_status["550488"] = "matched / sparse roof sample"
+middle_status["596897"] = "matched / partial roof sample, seasonal canopy inferred"
+middle_evidence.update({
+    "462804": "District photo 42 and 2017 roof returns",
+    "696837": "District 1949 Ranch inventory and 2017 roof returns",
+    "550196": "Mapped auxiliary outline and 2017 roof returns, exterior inferred",
+    "568565": "National Register nomination photographs and 2017 roof returns",
+    "508033": "District inventory, listing and 2017 roof returns for paired structures",
+    "507730": "District inventory and 2017 roof returns, isolated high points uncertain",
+    "529730": "District photo 29 and 2017 roof returns",
+    "568182": "District inventory, venue photos and 2017 roof returns",
+    "596897": "Venue winter tent specification, district inventory and partial 2017 returns",
+    "507295": "Probable inventory match and 2017 roof returns",
+    "550488": "District inventory and sparse roof returns, use uncertain",
+    "699893": "City footprint and 2017 roof returns, exterior inferred",
+})
 middle_status.update({key: "matched / 2017 roof comparison, estimated finish" for key in earle})
 middle_status["700362"] = "matched / City peak, roof layout inferred"
 middle_evidence.update({

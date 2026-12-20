@@ -1,3 +1,4 @@
+import { animateLeg, pilotLeg, lap } from './pilotLeg'
 import * as T from 'three'
 import { Batch, type V } from './mesh'
 import { glove } from './gloves'
@@ -32,7 +33,7 @@ function rod(g: Batch, c: number, a: V, b: V, r: number, n = 5) {
   )
 }
 
-function powerplant() {
+function powerplant(interior: boolean) {
   const g = new Batch()
   const rim = (a: number, r: number, z: number): V => [Math.sin(a) * r, 0.86 + Math.cos(a) * r, z]
   // Twin segmented safety hoops, welded spreaders and a radial net.
@@ -54,7 +55,7 @@ function powerplant() {
     for (const r of [0.345, 0.493, 0.62]) rod(g, ash, rim(a, r, 0.364), rim(b, r, 0.364), 0.0024, 3)
   }
   // Curved harness, seat pad, frame, webbing and translucent-looking tank.
-  g.oval(ink, 0, 0.89, 0.077, 0.238, 0.49, 0.14)
+  g.oval(ink, 0, 0.89, interior ? 0.168 : 0.077, 0.238, 0.49, 0.14)
   g.box(carbon, 0, 0.55, -0.037, 0.392, 0.094, 0.347)
   g.oval(ash, 0, 0.623, -0.08, 0.22, 0.064, 0.2)
   g.oval(0xc9baa0, 0, 0.297, 0.248, 0.226, 0.176, 0.123)
@@ -254,6 +255,7 @@ function sail() {
 function pilot(interior: boolean) {
   const person = new T.Group()
   person.name = 'harness'
+  if(interior) person.add(lap())
   if (!interior) {
     const g = new Batch()
     g.oval(0x384540, 0, 1, -0.086, 0.212, 0.345, 0.15)
@@ -286,19 +288,7 @@ function pilot(interior: boolean) {
     const cord = lead.mesh()
     cord.name = 'brake' + s
     person.add(grip, cord)
-    const leg = new Batch()
-    leg.oval(0x4a5247, 0, -0.192, 0, 0.091, 0.238, 0.092)
-    leg.box(ash, s * 0.073, -0.21, 0, 0.046, 0.137, 0.124)
-    leg.oval(0x323a35, 0, -0.395, -0.01, 0.083, 0.093, 0.086)
-    leg.oval(0x4a5247, 0, -0.55, 0.025, 0.068, 0.202, 0.078)
-    leg.oval(0x382e26, 0, -0.737, -0.018, 0.068, 0.084, 0.126)
-    leg.box(carbon, 0, -0.792, -0.02, 0.125, 0.026, 0.232)
-    for (let k = 0; k < 5; k++)
-      leg.box(0x695946, 0, -0.73 + k * 0.01, -0.132 + k * 0.01, 0.081, 0.007, 0.011)
-    const boot = leg.mesh()
-    boot.name = 'boot' + s
-    boot.position.set(s * 0.114, 0.822, -0.074)
-    person.add(boot)
+    person.add(pilotLeg(s,interior))
   }
   person.visible = interior
   return person
@@ -316,7 +306,7 @@ export function wingModel(interior: boolean) {
     const frame = new T.Group()
     frame.name = 'rig'
     if (interior) frame.position.y = -wingEye
-    frame.add(powerplant(), sail(), pilot(interior))
+    frame.add(powerplant(interior), sail(), pilot(interior))
     model.add(frame)
     model.userData.footprint = [1.48, 0.82]
     patterns.set(interior, model)
@@ -364,10 +354,6 @@ export function animateWing(model: T.Object3D, v: Vehicle, dt: number, aspect = 
     cord.position.lerpVectors(start, end, 0.5)
     cord.scale.y = start.distanceTo(end)
     cord.quaternion.setFromUnitVectors(up, end.sub(start).normalize())
-    const boot = discover('boot' + s)
-    boot.rotation.x = w.landed
-      ? s * Math.sin(w.phase) * Math.min(0.59, v.speed * 0.086)
-      : 0.92 + 0.1 * s * w.bank
-    boot.rotation.z = 0.11 * s
+    animateLeg(discover('hip' + s), s, w.landed, w.phase, v.speed, w.bank, dt)
   }
 }

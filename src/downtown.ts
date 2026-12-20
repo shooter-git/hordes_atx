@@ -1,3 +1,7 @@
+import { nuecesRails } from './nuecesEastPlan'
+import { allanCanopy } from './antonioWest'
+import { antonioSign, antonioPosts } from './antonioWestPlan'
+import { gardenWall, bankWall, lotLines, nuecesPosts, nuecesSigns, stoneGarden } from './nuecesStreet'
 import { churchDisplay, churchGarden } from './churchGarden'
 import { earleStreet, earlePosts } from './earleStreet'
 import { eleventhCafe } from './eleventhCafe'
@@ -329,6 +333,12 @@ const asphalt = new T.MeshStandardMaterial({
   polygonOffsetFactor: -0.2,
   polygonOffsetUnits: -1,
 })
+// The membrane is drawn after the opaque courtyard and branches.
+// Its frame and lamp hardware stay in the regular building batches.
+const tentFilm = new T.MeshStandardMaterial({
+  vertexColors: true, side: T.DoubleSide, roughness: .26, transparent: true,
+  opacity: .32, depthWrite: false, forceSinglePass: true,
+})
 const earth = new T.MeshStandardMaterial({ color: 0xaaa18a, side: T.DoubleSide, roughness: 1 })
 export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false) {
   lampAtlas.value = pools(world)
@@ -421,6 +431,9 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
   const gates=garages.map(p=>parkingPoint(p,p.gate,0))
   const { surface, refine } = fitCreeks(water, t, group)
   const trail = boardwalkCells(w)
+  // Keep complete 10 m triangles around these cuts even in the far
+  // terrain. A coarse triangle can cross a cut with its centre outside.
+  const twelfthBounds = [[-670,-120,-390,50],[-670,50,-650,70],[-510,50,-390,170],[-390,-40,-260,170]]
   const civic = t.step === 10 && w.buildings.some((b) => b.id === civicBlock)
   const campusLibrary = t.step === 10 && w.buildings.some((b) => b.id === stacks)
   const hotelPool = t.step === 10 && w.buildings.some((b) => b.id === hotelId)
@@ -446,6 +459,8 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
          z+j*10+30>terrainBox[1] && z+j*10<terrainBox[3]) ||
         approaches.some(([a,b])=>Math.abs(x+i*10+15-a)<23&&Math.abs(z+j*10+15-b)<23) ||
         (hotelPool && nearPool(x + 10 * i, z + 10 * j, 30)) ||
+        (extension && twelfthBounds.some(([l,t,r,b]) =>
+          x+10*i+30>l && x+10*i<r && z+10*j+30>t && z+10*j<b)) ||
         (extension && (upperSoil(x+10*i+15,z+10*j+15,24)||refineSixth(x+10*i,z+10*j)||refineCedar(x+10*i,z+10*j)||refineFirstEast(x+10*i,z+10*j)||refineFirstRamp(x+10*i,z+10*j))) ||
         (t.step===10 && refineBank(x+10*i,z+10*j)) ||
         (civic && x + 10 * i >= -640 && x + 10 * i <= -460 && z + 10 * j >= 150 && z + 10 * j <= 330) ||
@@ -481,7 +496,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
     // Use the same elevation on either side of the tile boundary.
     const twelfthSoil = (a: number, b: number, dem: number) => {
       const [u, v] = inAvenue(a,b)
-      const weight = Math.max(0, Math.min(1,(u+510)/9,(-256-u)/9,(v-88)/9,(250-v)/9))
+      const weight = Math.max(0, Math.min(1,(u+620)/9,(-256-u)/9,(v-80)/9,(250-v)/9))
       return weight ? dem + weight*(avenueGrade(a,b,grade(a,b))-.19-dem) : dem
     }
     if (civic && x < -510 && x + dx * 10 > -650 && z < 180 && z + dz * 10 > 50) {
@@ -497,7 +512,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       })
       m.userData.fine = m.geometry.index
     }
-    if (extension) for (const bounds of [[-570,-80,-390,50],[-510,50,-390,170],[-390,-40,-260,170]]) {
+    if (extension) for (const bounds of twelfthBounds) {
       const [l,t,r,b] = bounds
       if (x>=r || x+10*dx<=l || z>=b || z+10*dz<=t) continue
       coarse = gradePatch(m.geometry,coarse,bounds,twelfthSoil)
@@ -739,6 +754,15 @@ export class Downtown extends T.Group {
       for (const f of c.fixtures) if (f.kind === 'lamp') posts.push({ x: f.row[0], z: f.row[1], r: 0.15 })
       for (const [x, z] of c.signs) posts.push({ x, z, r: 0.08 })
     }
+    if (w.buildings.some(b=>b.id==='529730')) {
+      for (const [x,z] of antonioSign) posts.push({x,z,r:.26})
+      for (const b of w.buildings) for (const [x,z,r] of antonioPosts(b)) posts.push({x,z,r})
+    }
+    if (w.buildings.some(b=>b.id==='462804')) {
+      posts.push(...nuecesRails())
+      for (const [x,z] of gardenWall) posts.push({x,z,r:.19})
+      for (const [x,z] of nuecesPosts) posts.push({x,z,r:.08})
+    }
     if (w.buildings.some(b=>b.id==='732323')) {
       for (const [x,z] of churchDisplay) posts.push({x,z,r:.26})
       for (const [x,z] of earlePosts) posts.push({x,z,r:.08})
@@ -926,6 +950,16 @@ export class Downtown extends T.Group {
       road = new Batch(),planting=new Planting()
     for (const b of c.buildings) {
       const custom=northExterior(b.id)
+      if(b.id==='596897') bankWall(mat,near)
+      if(near && b.id==='596897') {
+        const film = new Batch()
+        allanCanopy(b,film)
+        const cover = film.mesh(tentFilm)
+        cover.castShadow = false
+        g.add(cover)
+      }
+      if(near && b.id==='462804') stoneGarden(mat,this.ground)
+      if(near && b.id==='529730') nuecesSigns(mat,this.ground)
       if(near && b.id==='732323') {
         churchGarden(mat,this.ground)
         earleStreet(mat,this.ground)
@@ -1324,8 +1358,8 @@ export class Downtown extends T.Group {
         bank = r.foot && r.bridge===undefined && (connection || (x>=-563&&x<=-490&&z>=1277&&z<1330) || byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
         landing = !water && r.foot && r.bridge === undefined && crossesLanding(x,z,u,v,len),
         lowerTurn = lowerTurnCut(r),
-        twelfthTurn = r.name==='W 12TH ST' && r.p[0][0]===-501.4 && i===1,
-        divided = r.name==='W 12TH ST' && r.w<9 && r.p[0][0]===-397.7,
+        twelfthTurn = r.name==='W 12TH ST' && r.p[0][0]===-604.2 && i===1,
+        divided = r.name==='W 12TH ST' && r.w<9 && (r.p[0][0]===-397.7 || r.p[0][0]===-501.4),
         eighthJoin = r.name === 'W 8TH ST' && x === -745.3 && z === 355.9,
         fitted = fittedRoad(r),
         n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (divided || twelfthTurn ? .62 : eighthJoin ? .85 : landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
@@ -1344,7 +1378,7 @@ export class Downtown extends T.Group {
       // The lateral slope changes within a single lane near the squares and West Seventh.
       // Keep the same curb and paint stations, with shorter cross sections.
       const segment = crossing && sideRoads[crossing - 16]?.id
-      const refineAcross = (segment && westRoad(segment)) || segment === 390 || segment === 420 || segment === 473 || segment === 762 || segment === 109 || segment === 165 || segment === 946 || segment === 734 || segment === 972
+      const refineAcross = (segment && westRoad(segment)) || segment === 390 || segment === 420 || segment === 473 || segment === 762 || segment === 109 || segment === 165 || segment === 946 || segment === 49 || segment === 734 || segment === 972
       const bus = crossing && busLane(crossing, stripeStart, to)
       if(crossing)crossPaint(r,extra,this.ground,stripeStart,to)
       const avenueStripes=mark&&congressBlock(r)
@@ -1570,6 +1604,7 @@ export class Downtown extends T.Group {
     sidePaving(c.buildings,walk,parking,extra,this.ground)
     upperPaving(c.buildings,walk,parking,extra,this.ground)
     middlePaving(c.buildings,walk,parking,this.ground)
+    if(c.buildings.some(b=>b.id==='529730')) lotLines(extra,this.ground)
     const sites=parkingFor(c.buildings)
     // An approach can belong to the cell across the street. Retain
     // the same opening through every overlapping sidewalk batch.

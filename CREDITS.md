@@ -48,7 +48,11 @@ Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright
 * The [campus building sheets](docs/halls.md) list the UT and Texas Historical Commission accounts used for visual reference. The additional campus trees, walkways and roof subdivisions use © OpenStreetMap contributors under ODbL.
 * Wikimedia Commons photographers and individual license links appear in the [camera register](tests/views.json) and [viewpoint notes](docs/viewpoints.md). Photographs are for visual comparison only. The game contains no downloaded street photography.
 
+The [Nueces and San Antonio study](docs/nueces-street.md) uses City of Austin planimetrics and sign inventory, USGS elevation data, © OpenStreetMap contributors under ODbL, the Texas Historical Commission district inventory and National Register nominations. [West](docs/nueces-east.md) and [east](docs/antonio-west.md) reference notes include the property sources. Photographs informed the modeling only.
+
 ## Art and sound
+
+* The two paramotor loops use separate passes from [Powered paraglider October 2026](https://freesound.org/people/kvgarlic/sounds/874504/) by kvgarlic. Airflow uses [Strong Wind in a Village](https://bigsoundbank.com/strong-wind-in-a-village-s0625.html) by Joseph Sardin. Both recordings carry [CC0](https://creativecommons.org/publicdomain/zero/1.0/). See [flight sound](docs/paramotor-audio.md) for edits and file checks.
 
 * [Poly Haven](https://polyhaven.com/license) supplied [Asphalt 02](https://polyhaven.com/a/asphalt_02) and [Grass Path 2](https://polyhaven.com/a/grass_path_2) under CC0. Maps were compressed and mipmapped.
 * The title illustration and six fictional adult faces in the near-character texture sheet were made with OpenAI imagegen. The [original prompt](docs/artwork.md) documents the title illustration. The playable geometry, interface, visual effects and generated music were created for this project. No commercial character or motion pack is bundled.

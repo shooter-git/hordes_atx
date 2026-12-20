@@ -871,7 +871,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 462674,,backdrop,1.98,masonry,#d3ccc1,1,1 1 1 1,extrusion,flat,SPENCE ST,procedural estimate
 462758,Lakefront hotel,play,44.86,concrete and glazing,ivory,12,12 5 4 7 4 27 16 23 31 2 3 2 2 2 3 2 3 3 2 3 3 2 3 1 2 13 4 12 4 16,east return,plant,E CESAR CHAVEZ ST,USGS roof fit and dated exterior references
 462772,,backdrop,2.96,masonry,#d3ccc1,1,2 2 2 2,extrusion,flat,SAN MARCOS ST,procedural estimate
-462804,,play,5.04,masonry,#aaaba3,1,1 1 2 11 4 7 1 4,extrusion,flat,NUECES ST,procedural estimate
+462804,1101 Nueces,play,5.04,coursed limestone,pale buff,1,1 1 2 11 4 7 1 4,projecting entrance and two wings,low hips,NUECES ST,District photo 42 and 2017 roof returns
 462806,,play,5.81,masonry,#c3937c,2,1 1 1 1,extrusion,flat,E RIVERSIDE DR,procedural estimate
 462862,,backdrop,10.06,masonry,#c3937c,3,1 2 4 2 1 2 1 1 2 2,extrusion,mechanical units,RUTHERFORD PL,procedural estimate
 462872,,backdrop,3.78,masonry,#9b8271,1,2 3 2 3,extrusion,flat,DRAKE AVE,procedural estimate
@@ -1475,7 +1475,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 507202,,play,3.38,masonry,#986358,1,2 2 2 2,extrusion,flat,S CONGRESS AVE,procedural estimate
 507225,,play,7.74,masonry,#d3c49e,2,10 2 9 2,extrusion,flat,RED RIVER ST,procedural estimate
 507268,,backdrop,3.13,masonry,#aaaba3,1,1 2 1 2,extrusion,flat,WALLER ST,procedural estimate
-507295,,play,10.14,masonry,#d3c49e,3,3 4 2 1 1 4,extrusion,mechanical units,SAN ANTONIO ST,procedural estimate
+507295,Probable 1106 San Antonio B,play,10.14,painted siding,light,1,3 4 2 1 1 4,entrance hood,pitched,SAN ANTONIO ST,Probable inventory match and 2017 roof returns
 507325,,backdrop,6.53,masonry,#c4b39e,2,2 2 2 2,extrusion,mechanical units,WILLOW ST,procedural estimate
 507336,,play,60.72,glass,#788486,16,3 2 8 1 10 1 8 10 6 33 14 16 1 16 1 5 1 6 3 5 12 5 1 5 1 8 16 4 5 1 2 29 1 4 1 6 9 1 15 13 6 1 6 14 3 36 24 6 25 15,extrusion,mechanical units,E 22ND ST,procedural estimate
 507339,,backdrop,3.58,masonry,#c4b39e,1,1 1 2 1 1 1 1 1,extrusion,flat,SAN MARCOS ST,procedural estimate
@@ -1502,7 +1502,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 507672,,backdrop,10.17,masonry,#9b8271,3,6 2 1 1 1 2 4 2 1 2,extrusion,flat,BICKLER RD,procedural estimate
 507693,,backdrop,7.21,masonry,#9b8271,2,5 1 1 2 3 1 2 3,extrusion,mechanical units,E 7TH ST,procedural estimate
 507697,,play,10.91,masonry,#c3937c,3,1 1 6 2 1 2 1 2 3 2 1 1 1 1 1 1 1 1 2 2,extrusion,mechanical units,W 11TH ST,procedural estimate
-507730,,play,8.89,masonry,#aaaba3,3,4 7 4 7,extrusion,mechanical units,NUECES ST,procedural estimate
+507730,509 West Twelfth,play,8.89,siding and painted trim,light woodwork,1,4 7 4 7,Craftsman entry,cross gables and stack,NUECES ST,"District inventory and 2017 roof returns, isolated high points uncertain"
 507803,,play,10.97,masonry,#d3ccc1,3,6 7 6 7,extrusion,mechanical units,COLORADO ST,procedural estimate
 507818,,backdrop,5.26,masonry,#986358,2,1 1 1 5 2 8 1 1 1 2,extrusion,flat,E 3RD ST,procedural estimate
 507823,,play,14.42,masonry,#c3937c,4,2 1 2 1 2 2 1 3 2 1 4 5,extrusion,flat,RIO GRANDE ST,procedural estimate
@@ -1511,7 +1511,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 507893,,backdrop,18.69,masonry,#c3937c,5,22 17 6 5 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 3 1 1 1 1 1 2 1 3 7 1 7 1 3 1 5,extrusion,mechanical units,E 24TH ST,procedural estimate
 507924,UT System headquarters,play,83.46,glazing and metal fins,dark horizontal bands,19,8 3 40 20 18 22 1 8 17,office above garage,plant enclosure,LAVACA ST,Survey outline with exterior references and estimated details
 507945,,play,6.55,masonry,#9b8271,2,4 1 3 1 1 2 1 2 5 3 2 2,extrusion,mechanical units,EVA DR,procedural estimate
-508033,,play,8.59,masonry,#c3937c,2,1 2 4 4 6 3,extrusion,mechanical units,NUECES ST,procedural estimate
+508033,1107 Nueces pair,play,8.59,siding,blue and peach,2,1 2 4 4 6 3,raised landing and rear balcony,hip and dormer,NUECES ST,"District inventory, listing and 2017 roof returns for paired structures"
 508060,Brazos Place and Ninth Street wing,play,45.4,glass and metal,blue gray and bronze,14,17 18 13 1 20 14 1 7 1 2 1 6 3 1 3 1 17 1 11 1 3 11 4 3,balconies and angled corner,stepped shoulders and parking,E 9TH ST,USGS roof fit and dated exterior references
 508084,,backdrop,8.3,masonry,#986358,2,1 2 2 1 1 1 1 2 1 2 1 2 3 1 1 3 1 1 1 2,extrusion,mechanical units,LAMBIE ST,procedural estimate
 508087,,play,8.49,masonry,#aaaba3,2,3 1 2 1 1 1 1 1 4 1 2 3,extrusion,mechanical units,W 22ND HALF ST,procedural estimate
@@ -1739,7 +1739,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 529648,,backdrop,2.58,masonry,#c4b39e,1,1 1 1 1,extrusion,flat,HOLLY ST,procedural estimate
 529649,,backdrop,3.15,masonry,#c3937c,1,2 1 2 1,extrusion,flat,SAN MARCOS ST,procedural estimate
 529675,,play,2.92,masonry,#aaaba3,1,1 2 1 2,extrusion,flat,W 22ND HALF ST,procedural estimate
-529730,,play,15.53,masonry,#d3c49e,4,1 6 1 1 1 2 1 1 3 1 7 1 12 1 7,extrusion,mechanical units,W 12TH ST,procedural estimate
+529730,505 West Twelfth,play,15.53,brick and glass,red brown,3,1 6 1 1 1 2 1 1 3 1 7 1 12 1 7,lower wing and curved entry,plant and parapet,W 12TH ST,District photo 29 and 2017 roof returns
 529755,,play,6.34,masonry,#d3ccc1,2,5 3 1 2 4 4 1 1,extrusion,mechanical units,NICKERSON ST,procedural estimate
 529773,,play,5.72,masonry,#aaaba3,2,2 3 9 4 7 1,extrusion,flat,THE CIRCLE,procedural estimate
 529777,,play,7.75,masonry,#986358,2,3 1 1 2 4 2,extrusion,mechanical units,W 17TH ST,procedural estimate
@@ -1902,7 +1902,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 550157,201 West Fifth,play,76.82,glass over garage,blue with dark bands,18,30 2 3 20 19 1 8 2 3 2 2 20,angular east corner,stepped plant,W 5TH ST,Survey outline with exterior references and estimated details
 550166,,backdrop,10.47,masonry,#c3937c,3,1 1 1 2 1 2 4 1 2 2 2 2 2 1,extrusion,flat,TRAVIS HEIGHTS BLVD,procedural estimate
 550179,,play,13.28,masonry,#c4b39e,4,9 1 3 4 4 1 2 7 2 1 1 8 4 5 1 2 8 1 3 2 1 9 11 1 18 9,extrusion,mechanical units,W MONROE ST,procedural estimate
-550196,,play,4.17,masonry,#986358,1,2 4 2 4,extrusion,flat,W 11TH ST,procedural estimate
+550196,East outbuilding at 1103,play,4.17,estimated siding,neutral,1,2 4 2 4,three service bays,shallow pitch,W 11TH ST,"Mapped auxiliary outline and 2017 roof returns, exterior inferred"
 550197,811 Nueces,play,6.18,painted wood siding,sage and white,1,3 4 3 4,paired windows and offset porch,north–south ridge and cross gable,W 9TH ST,"Texas Historical Commission registration and 2017 roof comparison, chimney position inferred"
 550252,,backdrop,5.27,masonry,#986358,2,6 2 3 2 3 5,extrusion,flat,PARK LN,procedural estimate
 550315,,play,8.69,masonry,#986358,2,9 2 1 3 7 3 1 2,extrusion,mechanical units,,procedural estimate
@@ -1913,7 +1913,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 550397,,play,68.03,glass,#7996a4,18,37 21 37 21,extrusion,flat,NUECES ST,procedural estimate
 550399,,play,6.93,masonry,#986358,2,5 1 1 3 3 1 3 4,extrusion,mechanical units,W 18TH ST,procedural estimate
 550457,,play,2.85,masonry,#d3c49e,1,1 1 1 1,extrusion,flat,W 16TH ST,procedural estimate
-550488,,play,7.31,masonry,#c3937c,2,2 2 2 2,extrusion,mechanical units,SAN ANTONIO ST,procedural estimate
+550488,San Antonio lane outbuilding,play,7.31,estimated siding,neutral,1,2 2 2 2,small rectangular plan,gable,SAN ANTONIO ST,"District inventory and sparse roof returns, use uncertain"
 550512,808 Nueces,play,8.15,concrete and glass,white and charcoal,2,1 2 1 1 3 10 3 6 1 1 1 2,long ribbon windows and projecting entry,"flat, raised strip",NUECES ST,"Historic district inventory and 2017 roof returns, side bays estimated"
 550517,,backdrop,5.46,masonry,#d3ccc1,2,1 2 1 2,extrusion,flat,NEWNING AVE,procedural estimate
 550536,,backdrop,7.63,masonry,#c4b39e,2,1 1 1 1 1 2 2 2,extrusion,mechanical units,E ELIZABETH ST,procedural estimate
@@ -2054,7 +2054,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 568141,,play,18.61,masonry,#c4b39e,5,1 2 1 2 17 10 1 1 1 1 2 1 6 11 3 1 8 1 6 10 9 2 1 6,extrusion,mechanical units,E 17TH ST,procedural estimate
 568150,San Antonio Garage,play,27.3,concrete,grey,6,0 6 4 6,open decks and solid west,two sloped ramps and east stair,SAN ANTONIO ST,USGS roof fit and estimated facade
 568174,,play,16.34,masonry,#d3c49e,5,11 1 4 2 1 10 6 1 1 6 1 1 1 1 1 1 1 1 1 1 1 2 1 1 4 1 1 7 1 3 1 6 1 11 1 1 2 3 2 1 1 11 26 11 1 5 1 28,extrusion,mechanical units,SAN JACINTO BLVD,procedural estimate
-568182,,play,14.58,masonry,#aaaba3,4,1 2 3 1 1 5 1 1 1 1 1 1 2 1 1 2 1 1,extrusion,mechanical units,SAN ANTONIO ST,procedural estimate
+568182,Kleberg House,play,14.58,painted siding,light with dark shutters,2,1 2 3 1 1 5 1 1 1 1 1 1 2 1 1 2 1 1,columned porch and wings,hip,SAN ANTONIO ST,"District inventory, venue photos and 2017 roof returns"
 568225,,play,10.62,masonry,#c4b39e,3,4 2 3 3 2 1 1 1 1 1 1 1 1 1 2 1 3 1 1 2 1 1 1 2,extrusion,mechanical units,E RIVERSIDE DR,procedural estimate
 568228,,play,7.04,masonry,#986358,2,1 1 1 1 7 1 1 1 1 1 1 1 1 3 1 1 1 1 1 1 1 1 10 4,extrusion,flat,W 21ST ST,procedural estimate
 568253,,backdrop,16.51,masonry,#c4b39e,5,1 1 1 1 3 1 1 1 2 1 1 1 1 9 1 1 3 1 1 1 4 1 1 9,extrusion,flat,THE CIRCLE,procedural estimate
@@ -2074,7 +2074,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 568505,,play,17.03,masonry,#c4b39e,5,5 2 1 3 1 1 6 2 1 3,extrusion,mechanical units,SAN ANTONIO ST,procedural estimate
 568540,,play,24.4,masonry,#c4b39e,7,22 20 26 24,extrusion,mechanical units,E MARTIN LUTHER KING JR BLVD,procedural estimate
 568564,,play,26.49,masonry,#986358,8,18 9 4 1 15 8,extrusion,mechanical units,W 24TH HALF ST,procedural estimate
-568565,,play,9.82,masonry,#9b8271,3,2 1 1 1 3 1 1 1 1 1 1 7 4,extrusion,flat,NUECES ST,procedural estimate
+568565,Tucker Apartment House,play,9.82,brick,buff,2,2 1 1 1 3 1 1 1 1 1 1 7 4,paired windows and rear stair,hip and gables,NUECES ST,National Register nomination photographs and 2017 roof returns
 568630,,play,9.6,masonry,#aaaba3,3,3 1 1 10 4 11,extrusion,mechanical units,W 17TH ST,procedural estimate
 568664,,backdrop,2.32,masonry,#d3c49e,1,1 2 1 2,extrusion,flat,OLANDER ST,procedural estimate
 568668,,play,50.05,glass,#7996a4,13,16 9 1 2 10 3 2 12 3 2 21 33 1 5 9 5 9 28 4 1 14 14,extrusion,flat,E 10TH ST,procedural estimate
@@ -2564,7 +2564,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 596870,,play,11.52,masonry,#c3937c,3,6 5 1 1 3 2 1 9 1 2 4 1 2 1 3 9,extrusion,mechanical units,WEST AVE,procedural estimate
 596889,,play,9.63,masonry,#aaaba3,3,1 1 1 1 1 2 2 1 1 2,extrusion,mechanical units,DAVIS ST,procedural estimate
 59689,,backdrop,7.57,masonry,#c4b39e,2,2 3 2 3,extrusion,flat,W MILTON ST,procedural estimate
-596897,,play,15.73,masonry,#c4b39e,4,3 3 7 1 2 2 1 6 5 1 6 5,extrusion,mechanical units,W 11TH ST,procedural estimate
+596897,Allan House,play,15.73,painted siding and glazing,white,2,3 3 7 1 2 2 1 6 5 1 6 5,bay and two-level veranda,hip and clear winter canopy,W 11TH ST,"Venue winter tent specification, district inventory and partial 2017 returns"
 596899,Former restaurant at 307 East Second,play,9.35,removed,none,,,cleared site,none,E 2ND ST,City demolition permit 2024-161015 BP final 10 March 2025
 596929,,backdrop,13.15,masonry,#9b8271,4,2 1 3 1 1 2 3 2 4 1 5 2 1 2,extrusion,mechanical units,TRAVIS HEIGHTS BLVD,procedural estimate
 596939,,play,138.25,glass,#7996a4,37,22 23 6 1 6 1 9 23,extrusion,flat,N IH 35 SVRD SB,procedural estimate
@@ -3378,7 +3378,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 696792,,play,7.5,masonry,#d3c49e,2,1 4 2 1 1 1 1 1 1 5 6 2 7 1 5,extrusion,flat,RED RIVER ST,procedural estimate
 696813,,backdrop,3.92,masonry,#d3c49e,1,2 2 2 2,extrusion,flat,RUTHERFORD PL,procedural estimate
 696818,,play,13.04,masonry,#986358,4,2 3 1 1 1 3 1 7 4 1 1 3 1 2 1 4 3,extrusion,mechanical units,SABINE ST,procedural estimate
-696837,,play,4.79,masonry,#c3937c,1,5 4 5 4,extrusion,flat,NUECES ST,procedural estimate
+696837,1103 Nueces,play,4.79,masonry and metal,pale with dark doors,1,5 4 5 4,ranch and porch,entry gable,NUECES ST,District 1949 Ranch inventory and 2017 roof returns
 696851,,play,4.79,masonry,#c3937c,1,2 3 2 3,extrusion,flat,SAN ANTONIO ST,procedural estimate
 696879,,play,7.24,masonry,#c3937c,2,1 1 2 1 2 1 2 3 1 2 5 1 1 2,extrusion,mechanical units,NICKERSON ST,procedural estimate
 696935,,play,9.92,masonry,#c3937c,3,5 4 5 4,extrusion,mechanical units,WEST AVE,procedural estimate
@@ -3506,7 +3506,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 699793,,backdrop,9.35,masonry,#986358,3,3 9 1 1 1 4 4 14,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
 699820,,backdrop,10.32,masonry,#d3ccc1,3,4 2 4 2,extrusion,mechanical units,SUNNY LN,procedural estimate
 699862,,play,8.3,masonry,#d3ccc1,2,1 2 1 2,extrusion,mechanical units,E 24TH ST,procedural estimate
-699893,,play,5.06,masonry,#d3c49e,1,1 3 1 3,extrusion,flat,SAN ANTONIO ST,procedural estimate
+699893,San Antonio auxiliary cover,play,5.06,estimated metal,neutral,1,1 3 1 3,compact rectangle,flat,SAN ANTONIO ST,"City footprint and 2017 roof returns, exterior inferred"
 699919,University Catholic Center,play,20.16,"stone, plaster and metal",buff and ivory,2,7 7 8 6,recessed corner,chapel ridge and cupola,UNIVERSITY AVE,USGS roof fit and owner photographs
 699928,,backdrop,5.61,masonry,#d3c49e,2,3 1 1 2 4 3,extrusion,flat,WALLER ST,procedural estimate
 699931,,backdrop,3.2,masonry,#c3937c,1,2 1 2 1,extrusion,flat,E DEAN KEETON ST,procedural estimate

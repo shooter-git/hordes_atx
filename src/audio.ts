@@ -121,8 +121,9 @@ export class Sound {
  }
  private async load(c:AudioContext){
   if(!this.prefetched.size)this.locate()
+  const prefetchedExt=this.ext
   const get=async(name:string)=>{
-   const early=this.prefetched.get(name)
+   const early=this.ext===prefetchedExt&&this.prefetched.get(name)
    this.prefetched.delete(name)
    const bytes=early?await early.catch(()=>fetch(this.base+name+this.ext).then(r=>r.arrayBuffer())):
     await fetch(this.base+name+this.ext).then(r=>r.ok?r.arrayBuffer():Promise.reject(Error(r.statusText)))
@@ -136,9 +137,12 @@ export class Sound {
    this.clips.set(key,set)
    for(let i=1;i<=count;i++){
     const name=key+(count>1?'-'+i:'')
+    // Several parallel Opus requests may fail in the same decode batch.
+    // Each must retry its own MP3 even if another has changed the default.
+    const requested=this.ext
     try{set.push(await get(name))}
     catch{
-     if(this.ext==='.mp3')continue
+     if(requested==='.mp3')continue
      this.ext='.mp3'
      try{set.push(await get(name))}catch{/* a missing clip leaves that event quieter, never broken */}
     }
@@ -260,7 +264,11 @@ export class Sound {
   const occluded=d>4&&!!(p.inside?!sim.state.zombies.some(z=>z.id===e.id&&z.inside===p.inside):
    !sim.visible({x:p.x,z:p.z,y:p.y+1.58},{x:e.x,z:e.z,y:e.y+1.25},p.roof))
   const t=c.currentTime+d/342
-  if(e.type==='drive'){this.drive(sim,e,occluded);return}
+  if(e.type==='drive'){
+   // The pilot's engine and slipstream follow the controls each frame.
+   if(e.id!=='paramotor'||e.id!==p.vehicle)this.drive(sim,e,occluded)
+   return
+  }
   const loud=e.type==='shot'&&!['melee','throw','blast'].includes(arms(e.name)?.kind??'')||e.type==='blast'||e.type==='crash'
   const speaker=this.speaker(e,loud||e.type==='growl')
   const b=c.createBiquadFilter()
@@ -435,7 +443,8 @@ export class Sound {
     break
    case 'enter':
    case 'exit':{
-    if(pedal.has(e.name)||boats.has(e.name))played=this.play('step',b,t,.4)
+    if(e.name==='Paramotor')played=this.play('pickup',b,t,.3,.95)
+    else if(pedal.has(e.name)||boats.has(e.name))played=this.play('step',b,t,.4)
     else if(cars.has(e.name))played=this.play('car-door',b,t+(e.type==='exit'?.15:.3),.6)
     else played=this.play('door',b,t,.6)
     break
@@ -461,22 +470,7 @@ export class Sound {
    return
   }
   if(v?.wing){
-   // Single-cylinder exhaust pulse and the lower beat of the propeller.
-   // Align both over one second so the powered loop has no cut at the seam.
-   if(!this.clips.has('pusher')){
-    const c=this.context!,buffer=c.createBuffer(1,c.sampleRate,c.sampleRate)
-    const data=buffer.getChannelData(0)
-    for(let i=0;i<data.length;i++){
-     const t=i*2*Math.PI/data.length
-     const crank=96*t+.085*Math.sin(t*9)+.12*Math.sin(t*4)
-     const blade=72*t+.07*Math.sin(t*9)
-     const exhaust=Math.sin(crank)+.42*Math.sin(2*crank)+.18*Math.sin(4*crank)
-     data[i]=.33*exhaust*(1+.21*Math.cos(blade))+.22*Math.sin(blade)+.07*Math.sin(3*blade)
-    }
-    this.clips.set('pusher',[buffer])
-   }
-   const throttle=v.wing.throttle
-   this.hold(e,'pusher',e.id,.41*throttle,.5+.94*throttle,occluded)
+   this.propulsion(e,e.id,v.wing.throttle,occluded)
    return
   }
   if(e.name==='Grackle'){
@@ -489,6 +483,15 @@ export class Sound {
   const rate=bike?.7+speed/16:(heavy?.8:cart?1.3:.85)+Math.min(1,speed/30)*.75
   const volume=bike?.25+Math.min(.3,speed/40):heavy?.55:cart?.3:.45
   this.hold(e,key,e.id,volume,rate,occluded)
+ }
+ private propulsion(e:Pos,id:string,power:number,occluded:boolean){
+  const prop='prop:'+id
+  if(power<=0){this.stop(id);this.stop(prop);return}
+  // Thrust rises roughly as shaft speed squared. The field recordings
+  // already contain the small pitch movements of a loaded engine.
+  const spin=Math.sqrt(power),rate=.44+.56*spin
+  this.hold(e,'wing-motor',id,.55*spin,rate,occluded)
+  this.hold(e,'wing-prop',prop,.44*power,rate,occluded)
  }
  /** Starts or refreshes a positioned loop that fades out once its events stop arriving. */
  private hold(e:Pos,key:string,id:string,volume:number,rate:number,occluded:boolean){
@@ -533,7 +536,7 @@ export class Sound {
   // The city is abandoned: one low wind bed day and night, with no insects or
   // traffic. Walls take most of it away.
   if(!this.ambience.wind&&'ambience-wind' in bank)this.ambience.wind=this.stream('ambience-wind',this.effects)
-  this.ambience.wind?.gain.gain.setTargetAtTime(p.vehicle==='paramotor'?.14+.022*p.speed:.14*(p.inside?.3:1),t,.6)
+  this.ambience.wind?.gain.gain.setTargetAtTime(.14*(p.inside?.3:1),t,.6)
  }
  update(sim:Simulation,p:Player,events:Sfx[]){
   const c=this.context
@@ -552,6 +555,16 @@ export class Sound {
    if(e.type==='spawn')continue
    if(++count>24)break
    this.event(sim,p,e,e.id===p.id)
+  }
+  if(p.vehicle==='paramotor'){
+   const v=sim.state.vehicles.find(v=>v.id===p.vehicle)
+   if(v?.wing){
+    this.propulsion(p,v.id,v.wing.throttle,false)
+    // Unlike drive events, air over the rig continues during an unpowered glide.
+    const flow=Math.min(1,Math.abs(v.speed)/12)
+    if(flow>.1)this.hold(p,'wing-wind','slipstream',.35*flow*flow,.74+.37*flow,false)
+    else this.stop('slipstream')
+   }
   }
   // The nearest burning ground roars while it lasts.
   let blaze:Pos|undefined,near=70

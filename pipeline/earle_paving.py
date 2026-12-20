@@ -10,8 +10,7 @@ import shapely as sh
 from twelfth_paving import project, root, sheet
 
 
-def survey():
-    name = 'san-antonio-twelfth.json'
+def survey(name='san-antonio-twelfth.json'):
     spec = json.loads((root / 'pipeline/sources.json').read_bytes())['surveyFiles'][name]
     path = root / 'raw' / name
     raw = path.read_bytes() if path.exists() else urllib.request.urlopen(spec['url'], timeout=90).read()
@@ -23,8 +22,8 @@ def survey():
             for row in json.loads(raw)['features']}
 
 
-def paving():
-    rings = survey()
+def survey_shapes(name, bounds):
+    rings = survey(name)
 
     def shape(key):
         polygon = sh.Polygon()
@@ -34,7 +33,28 @@ def paving():
                 polygon = polygon.symmetric_difference(sh.make_valid(p) & bounds)
         return polygon
 
+    return shape
+
+
+def raised_median(median):
+    refuge = sheet(3, median)
+    # Use the triangulated edge itself for the vertical curb. This keeps
+    # the rim aligned even where a 2 m split crosses a rounded corner.
+    edges = set()
+    for j in range(0, len(refuge['i']), 3):
+        a, b, c = refuge['i'][j:j + 3]
+        for left, right in ((a, b), (b, c), (c, a)):
+            if (right, left) in edges:
+                edges.remove((right, left))
+            else:
+                edges.add((left, right))
+    refuge['rim'] = [i for edge in sorted(edges) for i in edge]
+    return refuge
+
+
+def paving():
     bounds = sh.box(-491, 95, -391, 233)
+    shape = survey_shapes('san-antonio-twelfth.json', bounds)
     road = shape(1329705)
     median, north, south = sorted(
         (p for p in sh.get_parts(bounds - road) if p.area > 300),
@@ -58,19 +78,7 @@ def paving():
     # Continue asphalt underneath both tapered ends. The centerline
     # approaches branch before the City's concrete nose begins.
     panels.append(sheet(6, (median.buffer(5.4) & road) - median))
-    refuge = sheet(3, median)
-    # Use the triangulated edge itself for the vertical curb. This keeps
-    # the rim aligned even where a 2 m split crosses a rounded corner.
-    edges = set()
-    for j in range(0, len(refuge['i']), 3):
-        a, b, c = refuge['i'][j:j + 3]
-        for left, right in ((a, b), (b, c), (c, a)):
-            if (right, left) in edges:
-                edges.remove((right, left))
-            else:
-                edges.add((left, right))
-    refuge['rim'] = [i for edge in sorted(edges) for i in edge]
-    panels.append(refuge)
+    panels.append(raised_median(median))
     return {'700362': panels}
 
 
