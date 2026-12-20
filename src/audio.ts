@@ -460,6 +460,25 @@ export class Sound {
    if(this.serial++%3===0)this.play('paddle',this.speaker(e,false),this.context!.currentTime,.4)
    return
   }
+  if(v?.wing){
+   // Single-cylinder exhaust pulse and the lower beat of the propeller.
+   // Align both over one second so the powered loop has no cut at the seam.
+   if(!this.clips.has('pusher')){
+    const c=this.context!,buffer=c.createBuffer(1,c.sampleRate,c.sampleRate)
+    const data=buffer.getChannelData(0)
+    for(let i=0;i<data.length;i++){
+     const t=i*2*Math.PI/data.length
+     const crank=96*t+.085*Math.sin(t*9)+.12*Math.sin(t*4)
+     const blade=72*t+.07*Math.sin(t*9)
+     const exhaust=Math.sin(crank)+.42*Math.sin(2*crank)+.18*Math.sin(4*crank)
+     data[i]=.33*exhaust*(1+.21*Math.cos(blade))+.22*Math.sin(blade)+.07*Math.sin(3*blade)
+    }
+    this.clips.set('pusher',[buffer])
+   }
+   const throttle=v.wing.throttle
+   this.hold(e,'pusher',e.id,.41*throttle,.5+.94*throttle,occluded)
+   return
+  }
   if(e.name==='Grackle'){
    // Eight electric rotors: a high, fast motor whine that climbs with airspeed.
    this.hold(e,'engine',e.id,.5,1.75+Math.min(1,speed/28)*.45,occluded)
@@ -514,7 +533,7 @@ export class Sound {
   // The city is abandoned: one low wind bed day and night, with no insects or
   // traffic. Walls take most of it away.
   if(!this.ambience.wind&&'ambience-wind' in bank)this.ambience.wind=this.stream('ambience-wind',this.effects)
-  this.ambience.wind?.gain.gain.setTargetAtTime(.14*(p.inside?.3:1),t,.6)
+  this.ambience.wind?.gain.gain.setTargetAtTime(p.vehicle==='paramotor'?.14+.022*p.speed:.14*(p.inside?.3:1),t,.6)
  }
  update(sim:Simulation,p:Player,events:Sfx[]){
   const c=this.context

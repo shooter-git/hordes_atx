@@ -1,3 +1,4 @@
+import { sevenWells } from './sideWalk'
 import { avenue } from './avenuePlan'
 import type { Batch, V } from './mesh'
 import type { PavingGrade } from './sidePaving'
@@ -64,6 +65,42 @@ export function towerBeds(g: Batch, grade: PavingGrade) {
         if (across) strip(f - 0.021, edge, f + 0.021, edge + 0.26, 0.182, 0x5f6060)
         else strip(edge, f - 0.021, edge + 0.26, f + 0.021, 0.182, 0x5f6060)
       }
+    }
+  }
+}
+
+// Fill the recessed walk from sidewalk 552706 to the tower and carry
+// the two separate driveway aprons through to their garage thresholds.
+export function sevenForecourt(g: Batch, grade: PavingGrade) {
+  function surface(u: number, v: number, U: number, V: number, h: number, shade: number) {
+    const nx = Math.ceil((U - u) / 1.1),
+      nz = Math.ceil((V - v) / 1.1)
+    const base = g.pos.length / 3
+    for (let j = 0; j <= nz; j++)
+      for (let i = 0; i <= nx; i++) {
+        const a = u + ((U - u) * i) / nx,
+          b = v + ((V - v) * j) / nz
+        const [x, z] = avenue(a, b)
+        g.vertex(x, grade(x, z) + h, z, shade, a * 0.72, (443 - b) * 0.53)
+        if (i && j) {
+          const p = base + j * (nx + 1) + i
+          g.idx.push(p - nx - 2, p - 1, p, p - nx - 2, p, p - nx - 1)
+        }
+      }
+  }
+  surface(-702.12, 681.56, -659.33, 686.52, 0.061, 0xc2b39b)
+  surface(-702.12, 686.52, -699.37, 718.12, 0.061, 0xc2b39b)
+  surface(-656.65, 675.6, -649.38, 684.15, 0.08, 0xaba699)
+  surface(-707.49, 705.2, -699.38, 712.88, 0.08, 0xaba699)
+  for (const [u, v] of sevenWells) {
+    const a = v < 680 ? 1.03 : 0.84,
+      b = v < 680 ? 0.84 : 0.68
+    surface(u - a, v - b, u + a, v + b, 0.158, 0x473f35)
+    for (const side of [-1, 1]) {
+      const x = side < 0 ? u - a : u + a - 0.078,
+        z = side < 0 ? v - b : v + b - 0.078
+      surface(x, v - b, x + 0.078, v + b, 0.173, 0x6d6352)
+      surface(u - a + 0.078, z, u + a - 0.078, z + 0.078, 0.173, 0x6d6352)
     }
   }
 }

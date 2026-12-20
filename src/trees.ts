@@ -113,9 +113,24 @@ export function cullGrove(group:T.Group,view?:StreetVisibility) {
   runs.get(group)?.select(view)
 }
 
+type TreePoint = Point | [number,number,number,number,number]
+// Flight and rendering use the same seeded dimensions when there is no scan.
+function dimensions(point:TreePoint,rng:()=>number){
+  const surveyed=point.length===5
+  const tall=surveyed ? point[3]/point[2]<.274 : rng()<.22
+  const h=surveyed ? point[2]*.93 : 4.7+rng()*5.9
+  const w=surveyed ? point[3] : h*(tall?.225:.353)
+  return {tall,h,w}
+}
+export function treePost(point:TreePoint){
+  const [x,z]=point
+  const {h,w}=dimensions(point,random(hash(x+','+z)))
+  return {x,z,r:point.length===5?Math.min(.35,Math.max(.14,point[2]*.035)):.25,h,w}
+}
+
 // 10 tapered, open-ended six-sided limbs and 15 canopy cards per tree.
 // Instance attributes live on each cell's disposable geometry.
-export function grove(points:(Point | [number,number,number,number,number])[],ground:(x:number,z:number)=>number,distant=false):T.Group {
+export function grove(points:TreePoint[],ground:(x:number,z:number)=>number,distant=false):T.Group {
   const group=new T.Group()
   if(!points.length)return group
   const spans:number[]=[],branches:number[]=[],ends:number[]=[],starts:number[]=[],colors:number[]=[]
@@ -131,9 +146,7 @@ export function grove(points:(Point | [number,number,number,number,number])[],gr
     const seed=hash(x+','+z)
     const rng=random(seed)
     const surveyed=point.length===5
-    const tall=surveyed ? point[3]/point[2]<.274 : rng()<.22
-    const h=surveyed ? point[2]*.93 : 4.7+rng()*5.9
-    const w=surveyed ? point[3] : h*(tall?.225:.353)
+    const {tall,h,w}=dimensions(point,rng)
     if(surveyed)padding=Math.max(padding,h*.6,w*2.7)
     const y=ground(x,z), twist=rng()*Math.PI*2
     const split=surveyed? .26+.14*rng():.334

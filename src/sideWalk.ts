@@ -8,6 +8,15 @@ const S = 0.306,
   N = S + Math.PI,
   E = S - Math.PI / 2
 export const sideSites: [Fixture['kind'], number, number, number, ...number[]][] = [
+  // Seat the Seventh bench behind the tree opening. Four bicycle
+  // stands give the reported capacity of eight places.
+  ['bench', -690.8, 676.47, N, 0, 1, 3],
+  ['rack', -679.94, 675.28, E],
+  ['bin', -706.42, 678.93, S],
+  ['bin', -701.99, 674.48, S],
+  ['rack', -681.8, 675.28, E],
+  ['rack', -680.87, 675.28, E],
+  ['rack', -679.02, 675.28, E],
   // West Sixth, stop 1967. Single waste bin, no shelter.
   ['stop', -482.94, 768.18, S],
   ['bin', -484.41, 767.96, S],
@@ -68,7 +77,19 @@ export const sideSites: [Fixture['kind'], number, number, number, ...number[]][]
   ['stop', -220.19, 1337.86, N],
   ['stop', -202.8, 1317.2, S],
 ]
+// 2023 sidewalk voids with class 5 returns from the 2017 flight.
+export const sevenWells = [
+  [-696.59, 674.85, 5.53, 1.81],
+  [-690.22, 674.75, 6.34, 2.02],
+  [-684.39, 674.8, 5.9, 1.92],
+  [-677.98, 674.87, 6.38, 2.05],
+  [-705.48, 686.87, 4.36, 1.44],
+  [-705.44, 693.06, 5.42, 1.77],
+  [-705.75, 699.89, 5.43, 1.77],
+  [-705.59, 717.34, 5.73, 1.86],
+]
 export const sideCanopy = [
+  ...sevenWells,
   [196.51, 1134.86, 6.2, 2.05],
   [-181.06, 1234.79, 8.3, 2.74],
   [-180.9, 1241.65, 8.3, 2.74],

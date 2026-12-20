@@ -1,11 +1,17 @@
 # QA and release review
 
+## Parking, launch and courts
+
+- Verify the garage fit and floor arrangements against published plans where possible. The blue map points lead to game openings. Check the [four pending IDs](docs/parking-candidates.csv) before expanding the inventory. The threshold, approach and column tests are regression checks.
+- On real devices check the turn toward the lake, banked flight and power-off glide. Review the lawn at a shallow angle for residual single-pixel edge glints observed under software rendering. Check canopy and hand framing on phones with sensor cutouts.
+- The [review at Seven](docs/rio.md) retains conflicting lidar measurements in the reported maximum. Inspect the remaining eight cells above 1 m error at Crow-Tenant. The Posada gate is open for play. Fountain dimensions, finish and planting are estimates.
+
 The southbound segment 390 render showed broken concrete bands at [300 West Sixth](docs/guadalupe-sixth.md). The two wall heights now agree and the pier closes the seam. Verify the finish, bay spacing and corner treatment against a dated view. Stop 1967 also overlapped the walking path. Its pole and bin now sit toward the building, with the pole covered by the 1.8 m path test.
 
 ## West Sixth, Nueces and Rio Grande
 
 - Inspect the southeast shoulder and north window reflections at Sixth and Guadalupe in motion. Check the tower silhouette against an additional view from the south. The northern comparator uses a 2024 skyline.
-- Investigate the 77.05 m localized roof difference at Seven, the courtyard at Posada and the 3.93 m 90th percentile at Crow-Tenant. The Sayers House flight coverage is below the comparison gate.
+- The roof discrepancies and court are addressed in the parking and courts review above. The Sayers House flight coverage is below the comparison gate.
 - Check the estimated lamp intervals, new tree wells, canopy posts, rear service structures and storefront divisions against recent imagery. Review the curb transitions on physical phones. Keep the corrected porch, crossing and slope checks in the suite.
 
 ## West Tenth plaza and the four blocks from Ninth to Seventh

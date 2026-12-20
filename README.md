@@ -19,6 +19,10 @@ Single-player · First-person survival · Free to play · No account required
 3. **Watch the wave count.** Infected follow noise. Nine waves can bring them back through the creeks, drains, lakeshore and underpasses. The gaps between waves get shorter at night.
 4. **Hold the whole city.** A clear district is progress. The 24-hour streak starts when the citywide count hits zero.
 
+**Hunt inside garages.** Zoom the district map to 2× or closer. Pick a blue **P** to set a waypoint at the driveway. Walk between the striped posts and check behind the columns. Infected can follow you up the ramps and back into the street.
+
+**Scout from the air.** Start at **Auditorium Shores** and press **Use** beside the paramotor. Hold **W**, **RT** or **Power** to run and climb. Ease off to glide quietly. Watch for trees and save enough fuel for the trip back. [Flight controls and landing](docs/paramotor.md)
+
 **Try a rooftop route.** At West 10th and San Antonio, walk straight into any of the four garage driveways. Follow the yellow arrows uphill to the roof. No button press needed.
 
 **Watch the traffic lights.** Red signals flash once a second until 10 AM on day two. When the grid goes down, streetlights, shop windows and the Capitol go dark. Your headlamp still works. Saving and resuming preserves the outage.

@@ -34,6 +34,36 @@ export const isRio = (id: string) => Object.hasOwn(terrace, id)
 export function rect(u: number, v: number, U: number, V: number): Point[] {
   return [a(u, v), a(u, V), a(U, V), a(U, v)]
 }
+// Locations in the local street grid, constrained by strips 1150 and 1151.
+const plantScreen = [
+  [-692.08, 691.27],
+  [-692.18, 712.71],
+  [-669.28, 712.91],
+  [-653.33, 696.71],
+  [-653.33, 691.61],
+]
+function sevenWall(west: number, north: number) {
+  return [
+    a(west, north),
+    a(west, 718.21),
+    a(-668.74, 718.17),
+    a(-664.74, 714.59),
+    a(-661.99, 710.68),
+    a(-658.07, 706.59),
+    a(-655.44, 703.02),
+    a(-651.33, 698.92),
+    a(-648.64, 695.32),
+    a(-645.02, 691.79),
+    a(-642.31, 687.95),
+    a(-647.13, 683.98),
+    a(-650.05, 683.31),
+    a(-658.52, 686.08),
+    a(-658.54, north + 0.17),
+  ]
+}
+export const ranchSlope = (v: number) => 24.944 + (v - 705.83) * 0.165
+export const ranchArc = (u: number) => 25.96 - 0.203 * (u + 621.24) ** 2 - 0.008 * (u + 621.24) ** 4
+
 export function rioPlates(b: Building): Plates {
   const y = terrace[b.id]
   if (!y) return []
@@ -69,32 +99,51 @@ export function rioPlates(b: Building): Plates {
       layer(-676.41, 628.33, -655.14, 643.81, 41.18)
       break
     case seven: {
-      // The south-east wall crosses the plan diagonally. The return-free
-      // slot beside it is the open pool, not part of the residential shaft.
-      const crown = [
-        a(-697.61, 687.45),
-        a(-697.54, 719.42),
-        a(-668.41, 719.29),
-        a(-641.79, 687.89),
-        a(-646.79, 682.65),
-        a(-650.04, 682.41),
-        a(-659.45, 685.4),
-        a(-659.47, 687.47),
-      ]
-      q.push([crown, y, 92.31])
-      layer(-681.43, 698.52, -675.02, 705.56, 94.47, 92.31)
-      layer(-673.05, 693.21, -665.11, 696.09, 93.48, 92.31)
+      // Lower roof and upper cornice have different returns on both
+      // street elevations. Keep the long diagonal's four projecting bays.
+      const shaft = sevenWall(-699.23, 686.52)
+      const penthouse = sevenWall(-697.47, 688.42)
+      q.push([shaft, y, 85.93], [penthouse, 85.93, 92.31])
+      layer(-679.59, 701.68, -674.72, 703.22, 94.47, 92.31)
+      layer(-676.02, 697.8, -673.61, 705.67, 93.91, 92.31)
+      layer(-680.22, 700.21, -677.48, 702.04, 93.68, 92.31)
+      layer(-673.05, 693.21, -668.48, 695.86, 93.14, 92.31)
+      // Tall, very narrow bands surround the plant. Only these screen
+      // strips intercept a ray, leaving the roof within them accessible.
+      for (let i = 0; i < plantScreen.length; i++) {
+        const [x, z] = plantScreen[i],
+          [u, v] = plantScreen[(i + 1) % plantScreen.length]
+        const d = 0.122 / Math.hypot(u - x, v - z),
+          dx = (v - z) * d,
+          dz = (x - u) * d
+        q.push([
+          [a(x - dx, z - dz), a(u - dx, v - dz), a(u + dx, v + dz), a(x + dx, z + dz)],
+          92.31,
+          94.42,
+        ])
+      }
       break
     }
     case ranch:
-      layer(-635.56, 682.91, -624.15, 702.24, 21.94)
-      layer(-623.91, 688.19, -618.1, 699.04, 25.88)
-      layer(-643.85, 702.63, -624.93, 715.36, 25.14)
-      layer(-643.84, 715.36, -624.93, 720.41, 27.12)
+      layer(-635.56, 682.91, -624.82, 703.29, 21.94)
+      // Barrel roof along Nueces, stepped for collision only.
+      for (let i = 0; i < 8; i++) {
+        const x = -624.76 + i * 0.88
+        layer(x, 688.23, x + 0.88, 699.47, ranchArc(x + 0.44))
+      }
+      layer(-643.84, 702.99, -624.41, 705.83, 24.19)
+      for (let i = 0; i < 8; i++) {
+        const z = 705.83 + i * 1.8325
+        layer(-643.84, z, i < 5 ? -624.41 : -624.98, z + 1.8325, ranchSlope(z + 0.91625))
+      }
       break
     case corner:
       layer(-630.9, 731.45, -617.92, 748.08, 19.12)
       layer(-630.83, 727.94, -626.14, 731.45, 19.15)
+      layer(-626.09, 750.96, -624.88, 753.36, 19.37)
+      layer(-621.99, 750.78, -621.31, 759.89, 19.11)
+      layer(-629.92, 757.07, -628.22, 757.93, 19.41)
+      layer(-625.92, 757.4, -625.24, 764.11, 19.1)
       break
     case hotel:
       // South courtyard between two brick wings. The pool pavilion rises
@@ -106,10 +155,13 @@ export function rioPlates(b: Building): Plates {
       layer(-667.03, 729.17, -651.18, 739.24, 37.58, 34.28)
       break
     case club:
-      layer(-701.84, 728.91, -684.09, 734.88, 27.41)
-      layer(-699.98, 734.88, -695.87, 761.48, 27.27)
-      layer(-690.87, 734.88, -684.12, 765.29, 27.31)
-      layer(-694.49, 741.18, -692.83, 750.29, 29.39)
+      layer(-701.84, 728.91, -684.09, 734.85, 27.41)
+      layer(-701.72, 734.85, -697.34, 747.27, 27.03)
+      layer(-690.84, 734.85, -684.12, 763.89, 27.31)
+      layer(-693.95, 739.94, -692.19, 749.94, 29.39)
+      layer(-701.72, 747.27, -697.27, 750.09, 28.51)
+      layer(-701.72, 750.09, -697.23, 761.27, 27.27)
+      layer(-689.31, 763.89, -684.12, 766.22, 27.04)
   }
   return q
 }

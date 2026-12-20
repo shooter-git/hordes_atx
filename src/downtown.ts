@@ -1,3 +1,4 @@
+import {posadaPlanting} from './posada'
 import {rioGrounds} from './rioGrounds'
 import {memorialGrade,oaks} from './woodmanseePlan'
 import {bremondGrounds} from './bremondGrounds'
@@ -62,6 +63,9 @@ import {firstDisplay,firstShade} from './firstStreet'
 import {isFirst} from './firstPlan'
 import {byPfluger,byFirst,replacedSpan,underLamar,lowerGrade} from './bridgeGrade'
 import {countyGarage,inGarage} from './garagePlan'
+import {parkingPoint} from './parkingSites'
+import {parkingFor, openParking, parkingMouth} from './parkingCuts'
+import {parkingInterior} from './parkingInterior'
 import {garageTerrain} from './garageTerrain'
 import {sixth,townClock,clockHeight} from './sixthPlan'
 import { squareTerrain, gradePatch, bankPatches, refineBank } from './squareTerrain'
@@ -126,7 +130,7 @@ import {mappedCrowns} from './mappedCrowns'
 import { artsBlock, avenue } from './avenuePlan'
 import { TowerTime } from './towerTime'
 import { FarBuildings } from './farBuildings'
-import { Planting,cullGrove, grove, streetTrees, beds, boulevard } from './trees'
+import { Planting,cullGrove, grove, streetTrees, treePost, beds, boulevard } from './trees'
 import { baked, lampAtlas, lightingReady } from './lighting'
 import * as T from 'three'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
@@ -403,6 +407,8 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       group.add(m)
       m.userData.fine = g.index
     }
+  const garages=parkingFor(w.buildings)
+  const gates=garages.map(p=>parkingPoint(p,p.gate,0))
   const { surface, refine } = fitCreeks(water, t, group)
   const trail = boardwalkCells(w)
   const civic = t.step === 10 && w.buildings.some((b) => b.id === civicBlock)
@@ -418,11 +424,17 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
     const x = start.getX(0),
       z = start.getZ(0)
     const cut = extension && x <= 20 && x + dx * 10 >= 0 && z <= -120 && z + dz * 10 >= -150
+    // Retain DEM vertices on both bands beside each driveway. A
+    // thirty-metre chord can cross the Seaholm apron well above eye level.
+    const approaches=gates.filter(([a,b])=>a>x-8&&a<x+10*dx+8&&b>z-8&&b<z+10*dz+8)
     let coarse = coarseIndices(
       dx,
       dz,
       (i, j) =>
         refine(c + i, r + j) ||
+        (siteTerrain && x+i*10+30>terrainBox[0] && x+i*10<terrainBox[2] &&
+         z+j*10+30>terrainBox[1] && z+j*10<terrainBox[3]) ||
+        approaches.some(([a,b])=>Math.abs(x+i*10+15-a)<23&&Math.abs(z+j*10+15-b)<23) ||
         (hotelPool && nearPool(x + 10 * i, z + 10 * j, 30)) ||
         (extension && (upperSoil(x+10*i+15,z+10*j+15,24)||refineSixth(x+10*i,z+10*j)||refineCedar(x+10*i,z+10*j)||refineFirstEast(x+10*i,z+10*j)||refineFirstRamp(x+10*i,z+10*j))) ||
         (t.step===10 && refineBank(x+10*i,z+10*j)) ||
@@ -516,7 +528,10 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
     }
     if(siteTerrain && x < terrainBox[2] && x+10*dx > terrainBox[0] && z < terrainBox[3] && z+10*dz > terrainBox[1]){
       // Long Center terrace, retaining walls, upper lawn and Palmer Pond at 1 m.
-      coarse=gradePatch(m.geometry,coarse,terrainBox,(a,b)=>siteGround(a,b,grade(a,b))-(inLane(w,a,b)?0.33:0.085))
+      coarse=gradePatch(m.geometry,coarse,terrainBox,(a,b,dem)=>{
+        const mix=Math.min(1, (a-terrainBox[0])/3, (b-terrainBox[1])/3, (terrainBox[2]-a)/3, (terrainBox[3]-b)/3)
+        return dem+mix*(siteGround(a,b,grade(a,b))-(inLane(w,a,b)?0.33:0.085)-dem)
+      })
       m.userData.fine=m.geometry.index
     }
     if(extension && x < -490 && x+10*dx > -520 && z < 890 && z+10*dz > 830){
@@ -533,7 +548,15 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       coarse=garageTerrain(m.geometry,coarse)
       m.userData.fine=m.geometry.index
     }
-    m.userData.coarse = new T.Uint16BufferAttribute(coarse, 1)
+    for (const p of garages) {
+      const X=p.x+p.dx*p.length*.5,Z=p.z+p.dz*p.length*.5
+      const rx=(Math.abs(p.dx)*p.length+Math.abs(p.dz)*p.width)*.5,
+        rz=(Math.abs(p.dz)*p.length+Math.abs(p.dx)*p.width)*.5
+      if(X+rx<=x || X-rx>=x+dx*t.step || Z+rz<=z || Z-rz>=z+dz*t.step)continue
+      coarse=garageTerrain(m.geometry,coarse,p)
+      m.userData.fine=m.geometry.index
+    }
+    m.userData.coarse = m.geometry.attributes.position.count>65534 ? new T.Uint32BufferAttribute(coarse,1) : new T.Uint16BufferAttribute(coarse, 1)
   }
   return { group, surface }
 }
@@ -570,6 +593,7 @@ export class Downtown extends T.Group {
   paving = new Paving()
   world: World
   ground: (x: number, z: number) => number
+  private garages: ReturnType<typeof parkingFor>
   rooms: Access[]
   dome = new T.PointLight(0xffc589, 0, 155, 1.7)
   water: ReturnType<typeof lake>
@@ -593,6 +617,7 @@ export class Downtown extends T.Group {
   constructor(sim: Simulation) {
     super()
     const w = (this.world = riverDisplay(firstDisplay(profileStreets(clearRoads(sim.world), sim.world))))
+    this.garages=parkingFor(w.buildings)
     this.rooms = sim.access
     const hotelPool = w.terrain.step === 10 && w.buildings.some((b) => b.id === hotelId)
     const site = w.terrain.step === 10 && w.buildings.some((b) => b.id === longCenterId)
@@ -685,7 +710,7 @@ export class Downtown extends T.Group {
     // The simulation collides with exactly the trunks and posts drawn here.
     const posts: { x: number; z: number; r: number }[] = []
     for (const c of this.cells.values()) {
-      for (const t of c.trees) posts.push({ x: t[0], z: t[1], r: t.length > 2 ? Math.min(0.35, Math.max(0.14, (t[2] as number) * 0.035)) : 0.25 })
+      for (const t of c.trees) posts.push(treePost(t))
       for (const f of c.fixtures) if (f.kind === 'lamp') posts.push({ x: f.row[0], z: f.row[1], r: 0.15 })
       for (const [x, z] of c.signs) posts.push({ x, z, r: 0.08 })
     }
@@ -921,6 +946,7 @@ export class Downtown extends T.Group {
         if(near&&b.id==="655110")secondWalk(mat,lighting,this.ground,planting)
         if(near)thirdWalk(b.id,mat,lighting,this.ground)
         if(near)fourthWalk(b.id,mat,lighting,this.ground)
+        if(b.id==='503676')posadaPlanting(planting)
         rioGrounds(b.id,mat,this.ground,near)
         bremondGrounds(b.id,mat,this.ground,near)
         custom(b,mat,this.ground,near,rowFor.get(b)!,lighting)
@@ -1162,6 +1188,13 @@ export class Downtown extends T.Group {
         }
       }
     }
+    const sites=near?parkingFor(c.buildings):[]
+    const shellCuts=openParking(shells,sites,this.ground,undefined,true)
+    const wallCuts=openParking(walls,sites,this.ground,parcels,true)
+    if(sites.length){
+      for(const layer of [mat,road,lighting,skyline])openParking(layer,sites,this.ground)
+      for(const p of sites)parkingMouth(mat,p,this.ground)
+    }
     const pieces: Piece[] = []
     if (near)
       for (const item of c.fixtures) {
@@ -1178,12 +1211,14 @@ export class Downtown extends T.Group {
       // CPU-only proxy. StreetVisibility reads four vertices per wall.
       // Keep these out of the GPU and the dynamic shadow pass.
       const shell = shells.mesh(facade)
+      if(shellCuts)shell.geometry.userData.facadeCuts=shellCuts
       shell.visible = shell.castShadow = shell.receiveShadow = false
       shell.raycast = castFacade
       g.add(shell)
     }
     if (walls.pos.length) {
       const m = walls.mesh(facade)
+      if(wallCuts)m.geometry.userData.facadeCuts=wallCuts
       m.geometry.setAttribute('parcel', new T.Float32BufferAttribute(parcels, 2))
       if (near) m.raycast = castFacade
       g.add(m)
@@ -1480,6 +1515,12 @@ export class Downtown extends T.Group {
     sidePaving(c.buildings,walk,parking,extra,this.ground)
     upperPaving(c.buildings,walk,parking,extra,this.ground)
     middlePaving(c.buildings,walk,parking,this.ground)
+    const sites=parkingFor(c.buildings)
+    // An approach can belong to the cell across the street. Retain
+    // the same opening through every overlapping sidewalk batch.
+    const approaches=this.garages.filter(p=>c.extent.distance(...parkingPoint(p,p.gate,0))<129)
+    openParking(parking,approaches,this.ground)
+    openParking(walk,approaches,this.ground)
     if (parking.pos.length)g.add(this.paving.track(parking.mesh(asphalt)))
     for(const [x,z] of c.trees)treeGrate(walk,x,z,this.ground,this.world)
     if (walk.pos.length) g.add(this.paving.track(walk.mesh(concrete)))
@@ -1517,6 +1558,15 @@ export class Downtown extends T.Group {
           angle
         )
       extra.box(0xd78238, p.x, p.y + 3.28, p.z, 3.1, 0.19, 1.6, angle)
+    }
+    if(sites.length){
+      openParking(extra,sites,this.ground)
+      const decks=new Batch(),lamps=new Batch()
+      for(const p of sites)parkingInterior(p,decks,lamps,this.ground,true)
+      const mesh=decks.mesh(cityPaint)
+      mesh.name='parking'
+      g.add(mesh)
+      if(lamps.pos.length)g.add(lamps.mesh(signLamps(lamps,night)))
     }
     if (extra.pos.length) g.add(extra.mesh(detailPaint))
     return g

@@ -1326,7 +1326,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 503625,,play,4.05,masonry,#986358,1,2 2 2 2,extrusion,flat,WEST AVE,procedural estimate
 503672,,play,20.13,masonry,#c3937c,6,13 1 1 2 1 2 1 1 1 1 1 2 1 2 1 2 13 1 1 1 1 2 1 1 1 2 1 3 1 1 1 4,extrusion,flat,WEST AVE,procedural estimate
 503673,,play,16.79,masonry,#d3ccc1,5,1 1 1 1 11 2 2 6 1 2 2 2 1 1 1 1 1 1 1 2 1 3 1 1 2 1 3 1 2 1 1 1 1,extrusion,mechanical units,W MARTIN LUTHER KING JR BLVD,procedural estimate
-503676,Posada del Rey,play,17.09,stucco,warm beige,3,19 15 6 4 1 1 1 5 3 1 2 1 3 5 1 1 1 4 6 15,arched street front with balconies,tiled edge and raised entrance,W 7TH ST,"Residential listing views and 2017 returns, courtyard unresolved"
+503676,Posada del Rey,play,17.09,stucco,warm beige,3,19 15 6 4 1 1 1 5 3 1 2 1 3 5 1 1 1 4 6 15,arched street front with balconies,tiled edge and raised entrance,W 7TH ST,"Listing views, City pool and drive, 2017 returns, courtyard details estimated"
 503685,,play,2.44,masonry,#c4b39e,1,1 2 1 2,extrusion,flat,N IH 35 SVRD NB,procedural estimate
 503687,,play,10.95,masonry,#d3ccc1,3,4 1 1 2 1 1 4 4,extrusion,flat,W 17TH ST,procedural estimate
 503720,,backdrop,5.96,masonry,#c4b39e,2,6 3 6 3,extrusion,flat,E 2ND ST,procedural estimate
@@ -2266,7 +2266,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 587489,,backdrop,3.02,masonry,#c4b39e,1,1 2 1 2,extrusion,flat,SAN ANTONIO ST,procedural estimate
 587501,,play,2.96,masonry,#d3c49e,1,1 1 1 2 1 3,extrusion,flat,EVA DR,procedural estimate
 587506,,play,23.61,masonry,#986358,7,1 1 1 1 1 2 1 2 1 2 1 2 1 1 1 2 1 2 1 2 2 1 1 1 1 1 2 1 1 4 3 4 1 1 2 1 1 2 1 1 7 1 1 1 4 1 2 2 1 1 1 1 1 2 1 10 1 1 1 2 1 2 10 1 2 1 7 1 9 2,extrusion,mechanical units,E RIVERSIDE DR,procedural estimate
-587544,Nueces restaurant and bar group,play,11.91,"brick, timber and metal","brown, red and teal",2,1 1 1 2 5 2 1 1 2 4 1 1 1 1 4 3 6 6 1 1 1 2 3 1,"low north restaurant, side awnings and taller rear venue",stepped roofs toward the alley,W 7TH ST,"2017 roof returns, OSM and venue references, exact tenancy and awnings uncertain"
+587544,Nueces restaurant and bar group,play,11.91,"brick, timber and metal","brown, red and teal",2,1 1 1 2 5 2 1 1 2 4 1 1 1 1 4 3 6 6 1 1 1 2 3 1,"low north restaurant, side awnings and taller rear venue",barrel roof and rising alley pitch,W 7TH ST,"2017 roof returns, OSM and venue references, exact tenancy and awnings uncertain"
 587552,,backdrop,2.18,masonry,#c4b39e,1,1 1 1 1,extrusion,flat,BONNIEVIEW,procedural estimate
 587571,,backdrop,7.02,masonry,#d3c49e,2,3 3 3 3,extrusion,mechanical units,WALLER ST,procedural estimate
 587578,,backdrop,4.28,masonry,#d3c49e,1,1 1 2 3 3 3,extrusion,flat,ALTA VISTA AVE,procedural estimate
@@ -3723,7 +3723,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 718252,,play,7.87,masonry,#986358,2,1 1 3 5 1 1 1 1 1 4,extrusion,flat,NUECES ST,procedural estimate
 718263,,backdrop,26.55,masonry,#c4b39e,8,1 2 1 1 1 4 1 2 3 1 5 1 4 1 1 1 2 1 8 1 4 1 1 1 1 1 1 1 1 1 1 1 8 1 1 1 1 2 1 1 1 2 1 1 3 1 2 1 7 1 1 1 1 2 1 1 1 1 1 1 1 2 1 2 1 2 1 1 1 1 1 1 1 2 1 1 1 1 1 1 1 2 1 1 1 1 1 1 1 1 1 2 1 2 1 1 2 1 1 1 7 1 1 1 1 1 1 1 2 1 2 1 1 2 1 1 1 1 1 17 1 3 1 1 1 4 1 1 1 1 1 2 1 1 1 1 1 1 1 1 1 2 1 1 1 1 1 3 3 1 4 1 1 1 1 1 10 1 1 1 6 1 2 1 1 3 1 1 1 1 1 1 2 1 3 1 1 1 1 1 1 1 1 2 1 1 2 1 8 1 1 1 3 1 1 1 1 1 4 1 2 2 1 1 1 1 2 1 2 2,extrusion,flat,E 9TH ST,procedural estimate
 718303,,backdrop,8.55,masonry,#d3c49e,2,3 4 1 2 2 6,extrusion,mechanical units,THE CIRCLE,procedural estimate
-718307,Crow-Tenant House,play,9.45,painted siding,gray,2,2 1 3 3 1 1 2 1 3 1 1 2,corner porch,hip,RIO GRANDE ST,"Historic district inventory and 2017 roof returns, side bays estimated"
+718307,Crow-Tenant House,play,9.45,painted siding,gray,2,2 1 3 3 1 1 2 1 3 1 1 2,inset porch and upper window bay,truncated hip and shed,RIO GRANDE ST,"Historic district inventory and 2017 roof returns, side bays estimated"
 718326,,backdrop,3.43,masonry,#c4b39e,1,1 1 1 1,extrusion,flat,WHITIS AVE,procedural estimate
 718349,,play,9.55,masonry,#d3ccc1,3,3 6 4 2 1 1 1 3,extrusion,mechanical units,E RIVERSIDE DR,procedural estimate
 718451,,play,6.62,masonry,#aaaba3,2,3 1 1 1 1 1 4 2 1 2 1 1 1 1 1 1 1 1 4 1 1 1 1 2,extrusion,mechanical units,W MARTIN LUTHER KING JR BLVD,procedural estimate
@@ -3946,7 +3946,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 735207,,backdrop,3.13,masonry,#9b8271,1,2 3 2 3,extrusion,flat,SAN MARCOS ST,procedural estimate
 735235,,play,9.75,masonry,#9b8271,3,1 3 1 1 6 1 1 3 1 1 1 1 6 1,extrusion,mechanical units,W 17TH ST,procedural estimate
 735260,,backdrop,9.44,masonry,#c3937c,3,4 5 4 2 1 3,extrusion,mechanical units,HILLSIDE AVE,procedural estimate
-735287,Seven Apartments,play,78.28,concrete and glass,blue-green glass and pale framing,24,1 7 2 2 2 2 3 1 2 1 23 19 2 7 3 4 3 8 2 5 11,faceted residential shaft over parking,"projecting cap, plant and southeast pool terrace",W 7TH ST,"2017 roof returns, 2019 Commons photo and owner amenities, pool extent inferred"
+735287,Seven Apartments,play,78.28,concrete and glass,blue-green glass and pale framing,24,1 7 2 2 2 2 3 1 2 1 23 19 2 7 3 4 3 8 2 5 11,faceted residential shaft over parking,"separate ledge, screened plant and southeast pool terrace",W 7TH ST,"2017 roof returns, 2019 Commons photo and owner amenities, pool extent inferred"
 735332,,play,7.01,masonry,#986358,2,3 11 2 6 1 3 1 3,extrusion,flat,W 16TH ST,procedural estimate
 735333,,play,60.89,glass,#788486,16,21 24 8 1 4 1 9 24,extrusion,mechanical units,NUECES ST,procedural estimate
 735351,,backdrop,6.72,masonry,#c3937c,2,5 3 5 2 1 1,extrusion,mechanical units,SUNNY LN,procedural estimate

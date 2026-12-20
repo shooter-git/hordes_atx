@@ -1,14 +1,24 @@
 # Asset register
 
+## Garages and flight
+
+| Original procedural asset | Triangles | Detail and source |
+| --- | ---: | --- |
+| New garage interiors | 924,632 detailed or 201,314 simplified in aggregate, plus 6,950 light faces | [114 inferred fits](docs/parking-audit.md), detailed decks streamed with street furniture, unloaded outside that range |
+| Thresholds | 30,552 | All new openings combined, before facade clipping |
+| Powered paraglider | 28,868 external or 28,068 cockpit | [Aircraft references](docs/paramotor.md), animated procedural model, one geometry resolution in each view |
+
+All use the project code license. The decks sample the existing pavement grain and concrete shader. The aircraft uses vertex colors, no image textures, and a synthesized motor and propeller with no sample files. There are no new texture downloads. The updated Rio Grande and Nueces counts below include the court and roof revisions. The two ground lighting textures and reflection probes are regenerated. Visual and device checks continue.
+
 [300 West Sixth](docs/guadalupe-sixth.md) uses a shared garage floor profile with corner piers and recessed lighting. The original procedural exterior now has 6,168 near and 2,194 distant opaque triangles, plus 188 and zero lighting triangles respectively. The separate display batch remains at 40. Materials reuse the existing concrete and window textures.
 
 ## Rio Grande to Guadalupe
 
 | Exterior batches | Sources | Opaque triangles near / far | Light triangles near / far |
 | --- | --- | ---: | ---: |
-| 25 Nueces and adjoining exteriors | [Building studies](docs/nueces.md) | 32,499 / 12,803 | 52 / 0 |
+| 25 Nueces and adjoining exteriors | [Building studies](docs/nueces.md) | 45,291 / 18,305 | 116 / 8 |
 | Sixth and Guadalupe | [Tower study](docs/nueces.md#0303--san-antonio-to-guadalupe-between-sixth-and-seventh) | 13,823 / 5,097 | 90 / 10 |
-| 12 Rio Grande exteriors | [Rio Grande](docs/rio.md) | 46,086 / 15,822 | 592 / 0 |
+| 12 Rio Grande exteriors | [Rio Grande](docs/rio.md) | 47,691 / 16,559 | 592 / 0 |
 
 Original procedural meshes with two detail levels. Counts exclude separate shop displays and landscaping. [Street geometry](docs/rio-roads.md) uses shared pavement and tree assets. No new material textures. The existing ground lighting and glass reflection maps were regenerated at their original sizes. Exterior review remains open.
 

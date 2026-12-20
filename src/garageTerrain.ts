@@ -1,18 +1,23 @@
+import { parkingLocal, type ParkingSite } from './parkingSites'
 import * as T from 'three'
 import { halfLength, halfWidth, inGarage } from './garagePlan'
 
 // The street rises across the garage. Excavate the footprint, preserving
 // the original terrain heights all the way to the four driveway sills.
 // Both the 1 m apron patch and the surrounding coarse grid cross this cut.
-export function garageTerrain(g: T.PlaneGeometry, coarse: number[]) {
+export function garageTerrain(g: T.PlaneGeometry, coarse: number[], site?: ParkingSite) {
   const { position, normal, uv } = g.attributes
   const xyz = Array.from(position.array),
     normals = Array.from(normal.array),
     tex = Array.from(uv.array)
   const local = Array.from({ length: position.count }, (_, i) =>
-    inGarage(position.getX(i), position.getZ(i))
+    site
+      ? parkingLocal(site, position.getX(i), position.getZ(i))
+      : inGarage(position.getX(i), position.getZ(i))
   )
-  const sides = [halfWidth, halfWidth, halfLength, halfLength]
+  const sides = site
+    ? [site.width / 2 - 0.09, site.width / 2 - 0.09, site.length - 0.09, 0]
+    : [halfWidth, halfWidth, halfLength, halfLength]
   const distance = (i: number, side: number) => sides[side] + (side % 2 ? 1 : -1) * local[i][side >> 1]
   function intersect(i: number, j: number, d: number, e: number) {
     const t = d / (d - e)

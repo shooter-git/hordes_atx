@@ -21,7 +21,6 @@ import {
   type Pass,
   type Plates,
 } from './lavacaDetails'
-import type { Point } from './world'
 const ice = 0xdddeda,
   charcoal = 0x353438
 function glazing(
@@ -185,7 +184,7 @@ function deck(o: Pass, u: number, v: number, w: number, d: number, y: number, c:
     g.box(cream, ...at(x, v - d * 0.5 - 2.207, y + 0.482), 0.753, 0.173, 0.77, -0.306, 0.562)
   }
 }
-export function apartments(o: Pass, q: Plates) {
+function sevenPodium(o: Pass) {
   const { g, b, near } = o,
     base = 35.79
   const entrance = face(g, b.p, 10)
@@ -212,18 +211,14 @@ export function apartments(o: Pass, q: Plates) {
     shelf(f, ice, f.m, f.length, 35.58, 0.228, 0.139)
   })
   g.cap(b.p, base, 0xaea79d)
-  // The 2019 photo shows a sawtooth glazed return with four stacks
-  // of balconies, a double-height crown and a broad projecting cap.
-  const upper = q[1][0],
-    a = upper[2],
-    c = upper[3],
-    fa: Point[] = []
-  for (let i = 0; i < 8; i++) {
-    const t = i / 8,
-      off = (i % 2 ? 0.5 : 0) + 0.087 * Math.sin(i * 0.73)
-    fa.push([a[0] * (1 - t) + c[0] * t + 0.888 * off, a[1] * (1 - t) + c[1] * t + 0.461 * off])
-  }
-  const p = [upper[0], upper[1], ...fa, ...upper.slice(3)]
+}
+export function apartments(o: Pass, q: Plates) {
+  sevenPodium(o)
+  if (o.displayOnly) return
+  const { g, near } = o,
+    base = q[0][2],
+    p = q[1][0]
+  // Sixteen balcony levels and a separate tall glazed crown.
   p.forEach((pt, i) => {
     const f = face(g, p, i)
     const n = Math.max(1, Math.round(f.length / 1.28))
@@ -249,14 +244,38 @@ export function apartments(o: Pass, q: Plates) {
       for (let k = 0; k < 16; k++)
         balcony(f, x, base + (k * (86.09 - base)) / 16, 2.477, 0x9b9e9e, near, 0.997)
     }
-    shelf(f, ice, f.m, f.length, 85.954, 0.249, 0.818)
-    glazing(f, f.m, f.length, 86.14, 92.23, n, 53 + i, near)
-    pier(f, ice, 0.165, 0.33, 86.18, 92.23, 0.344)
-    shelf(f, ice, f.m, f.length, 92.137, 0.173, 1.029)
+    shelf(f, ice, f.m, f.length, 85.71, 0.22, i >= 2 && i <= 9 ? 1.49 : 0.216)
   })
-  g.cap(p, 92.31, slate)
-  for (const part of q.slice(2)) mechanical(o, part)
-  deck(o, -654, 716.05, 12.13, 2.85, base, 0x427f84)
+  g.cap(p, 85.93, pearl)
+  const upper = q[2][0]
+  upper.forEach((_, i) => {
+    const f = face(g, upper, i),
+      n = Math.max(1, Math.round(f.length / 1.28))
+    glazing(f, f.m, f.length, 85.93, 92.23, n, 53 + i, near)
+    pier(f, ice, 0.165, 0.33, 85.93, 92.23, 0.344)
+    shelf(
+      f,
+      ice,
+      f.m,
+      f.length,
+      91.98,
+      0.107,
+      i === 0 ? 0.805 : i === 1 ? 0.96 : i === 14 ? 1.037 : i >= 2 && i <= 9 ? 1.327 : 1.068
+    )
+  })
+  g.cap(upper, 92.31, slate)
+  for (const part of q.slice(3, 7)) mechanical(o, part)
+  for (const [r, y, Y] of q.slice(7)) {
+    for (let i = 0; i < 4; i++) {
+      const f = face(g, r, i)
+      f.plate(0x9c9a91, f.m, (y! + Y) / 2, 0, f.length, Y - y!)
+      if (near && i === 0)
+        for (let j = 0.24; j < f.length; j += 1.74)
+          f.plate(steel, j, (y! + Y) / 2, 0.009, 0.105, Y - y!)
+    }
+    g.cap(r, Y, pearl)
+  }
+  deck(o, -653.82, 715.81, 15.88, 3.68, base, 0x427f84)
 }
 function hotelWing(o: Pass, [p, y, Y]: Plates[number], c: number, k: number) {
   const { g, near } = o

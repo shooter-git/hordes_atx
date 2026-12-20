@@ -1,3 +1,5 @@
+import { ParkingIndex, atGate, gateFloor, parkingRoom, parkingSolid, slabThickness } from './parkingPlan'
+import { parkingLocal } from './parkingSites'
 import {nuecesWalk} from './nuecesPlan'
 import {rioWalk} from './rioPlan'
 import {memorialGrade,memorialFixtures} from './woodmanseePlan'
@@ -97,6 +99,7 @@ export class City {
  private roads:MapRoad[]
  private bridges=new Map<number,MapRoad[]>()
  private shore=new Map<number,[Point,Point][]>()
+ readonly parking:ParkingIndex
  private hasGarage:boolean
  private hasCivic:boolean
  private hasLibrary:boolean
@@ -117,6 +120,7 @@ export class City {
   world=updateStreetHeights(world)
   this.world=resolveBikeway(world)
   this.hasCapitol=world.buildings.some(b=>b.id===capitol)
+  this.parking=new ParkingIndex(new Set(world.buildings.map(b=>b.id)))
   this.hasGarage=world.buildings.some(b=>b.id===countyGarage)
   this.hasCivic=world.buildings.some(b=>b.id===civicBlock)
   this.hasLibrary=world.buildings.some(b=>b.id===stacks)
@@ -338,6 +342,11 @@ export class City {
  }
  wet(x:number,z:number){return this.water(x,z)&&this.bridge(x,z)===undefined}
  onRoof(x:number,z:number,id:string){
+  const site=parkingRoom(id)
+  if(site){
+   const [u,v]=parkingLocal(site,x,z)
+   return Math.abs(u)<=site.width/2&&v>=0&&v<=site.length
+  }
   const deck=streetDecks.get(id)
   if(deck){
    const [p,,h]=deck.plate
@@ -354,6 +363,11 @@ export class City {
    !setbacks[plant].some(s=>s.top>plantDeck.top&&within(x,z,s.p!,.36))
  }
  blocked(x:number,z:number,r=.35) {
+  const p=r<.85&&this.parking.at(x,z,true)
+  if(p){
+   const [u,v]=parkingLocal(p,x,z)
+   if(v<.01&&atGate(p,u,r))return false
+  }
   return !within(x,z,this.boundary) || !!this.index.get(key(x,z))?.some(a=>a.b.underside===undefined&&x>=a.x0-r&&x<=a.x1+r&&z>=a.z0-r&&z<=a.z1+r&&within(x,z,a.b.p,r))
  }
  // A version-one save can predate the campus works, porch posts and patio tables.
@@ -409,8 +423,8 @@ export class City {
   const post=(byPost(clockPost)&&edgeDist(...clockPost,[from.x,from.z],[to.x,to.z])<.4)||(byPost(townClock)&&edgeDist(...townClock,[from.x,from.z],[to.x,to.z])<.4)
   const portal=Math.max(from.x,to.x)>-277&&Math.min(from.x,to.x)<-269&&Math.max(from.z,to.z)>676&&Math.min(from.z,to.z)<691&&edgeDist(...avenue(-53.51,734.5),[from.x,from.z],[to.x,to.z])<5
   const piers=Math.max(from.x,to.x)>-242&&Math.min(from.x,to.x)<-234&&Math.max(from.z,to.z)>568&&Math.min(from.z,to.z)<585&&dist(from,to)<40
-  const byGarage=Math.max(from.x,to.x)>-663&&Math.min(from.x,to.x)<-588&&Math.max(from.z,to.z)>166&&Math.min(from.z,to.z)<227&&Math.max(from.y,to.y)>22
-  const n=Math.ceil((byGarage?Math.hypot(from.y-to.y,dist(from,to)):dist(from,to))/(byGarage ? .12 : post||piers||portal ? .18 : civic ? .216 : garden ? .27 : 1.25))
+  const byGarage=this.parking.crosses(from.x,from.z,to.x,to.z)||Math.max(from.x,to.x)>-663&&Math.min(from.x,to.x)<-588&&Math.max(from.z,to.z)>166&&Math.min(from.z,to.z)<227&&Math.max(from.y,to.y)>22
+  const n=Math.ceil(Math.hypot(from.y-to.y,dist(from,to))/(byGarage ? .12 : post||piers||portal ? .18 : civic ? .216 : garden ? .27 : 1.25))
   for(let i=1;i<n;i++){
    const t=i/n,x=from.x+(to.x-from.x)*t,z=from.z+(to.z-from.z)*t
    const y=from.y+(to.y-from.y)*t
@@ -421,6 +435,15 @@ export class City {
  // Whether a point lies inside terrain or a building, exactly as visible()
  // samples its line. Thrown bodies test the end of each short step with it.
  solid(x:number,y:number,z:number,from:Pos={x,y,z},ignore='',garden=this.hasBasin&&x>16&&x<58&&z> -1043&&z< -1000){
+  // These openings cut the building and, for underground decks, grade.
+  // Above the final slab use the original surveyed roof volumes.
+  const p=this.parking.at(x,z)
+  if(p){
+   const [u,v]=parkingLocal(p,x,z),entry=gateFloor(p,this.ground)
+   if(v<0){
+    if(y>=this.ground(x,z)&&y<entry+p.rise-slabThickness)return false
+   }else if(y<=p.base+(entry-p.base)*Math.max(0,1-v/(p.apron??3))+p.rise*p.levels)return parkingSolid(p,u,v,y,entry)
+  }
   const ground=this.ground(x,z,y)
   if(this.passageFloor!==undefined&&ignore!=='507353'&&y>=this.passageFloor+passageHeight&&y<this.passageFloor+16&&z< -1280&&within(x,z,openWalk))return true
   if((ground>y&&!(garden&&within(x,z,pool))&&!(this.hasGarage&&byGarage(x,z)&&garageInterior(x,z)))||this.index.get(key(x,z))?.some(({b})=>{
@@ -505,9 +528,9 @@ export class City {
      continue
     }
    }
-   // A thin, sloping canopy can fit between two 45 cm samples.
-   if(b.id==="677392"&&b.underside!==undefined){
-    if(y>=b.underside)best={y:Math.min(b.h,y),id:b.id,inside:y<b.h}
+   // Thin canopies and porch slabs fit between two 45 cm samples.
+   if(b.underside!==undefined){
+    if(y>=b.underside&&(!best||best.y<Math.min(y,b.h)))best={y:Math.min(b.h,y),id:b.id,inside:y<b.h}
     continue
    }
    let h=Math.min(y,ceiling)

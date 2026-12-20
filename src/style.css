@@ -1232,6 +1232,7 @@ article a {
 }
 #touch button {min-width:44px;min-height:44px;touch-action:none}
 #touch .fire {min-width:76px;min-height:76px}
+#touch[data-driving=wing] :is(.aim,.cycle,.reload),
 #touch[data-driving=true] :is(.aim,.fire,.cycle,.reload) {display:none}
 #touch[data-driving=true] .jump {right:5% !important;bottom:26% !important;width:62px;height:62px}
 #touch :is(.pause,.map) {top:12px;bottom:auto !important}
@@ -1416,7 +1417,7 @@ footer {
   display: none;
 }
 /* On touch the weapon panel is a switch: tap it for the next weapon or payload. */
-#hud:has(#touch:not([hidden])) #ammo::after {
+#hud:has(#touch:not([hidden]):not([data-driving=wing])) #ammo::after {
   content: '\203A';
   margin-left: 6px;
   color: var(--accent, #ff814d);

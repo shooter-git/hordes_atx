@@ -1,3 +1,4 @@
+import type { FacadeCuts } from './parkingCuts'
 import * as T from 'three'
 
 const slices = 256,
@@ -25,7 +26,9 @@ export class StreetVisibility {
       if (!this.frustum.intersectsObject(m)) continue
       // Facade geometry stores four distinct vertices per projected wall.
       const p = m.geometry.getAttribute('position')
-      for (let i = 0; i < p.count; i += 4) {
+      const cuts: FacadeCuts | undefined = m.geometry.userData.facadeCuts
+      for (let i = 0; i < (cuts?.count ?? p.count); i += 4) {
+        if (cuts?.open.has(i)) continue
         const ax = p.getX(i) - this.eye.x,
           az = p.getZ(i) - this.eye.z
         const bx = p.getX(i + 1) - this.eye.x,

@@ -1,6 +1,8 @@
+import { posadaPlates } from './posadaPlan'
 import { avenue } from './avenuePlan'
 import type { Building, Point } from './world'
 import type { Plates } from './lavacaDetails'
+import { crowStep, crowEave, crowPlates } from './crowPlan'
 
 export const brown = '715410',
   stratford = '570832',
@@ -39,7 +41,7 @@ const eaves: Record<string, number> = {
   [paired]: 24.38,
   [square]: 27.1,
   [corner]: 27.92,
-  [crow]: 26.61,
+  [crow]: crowEave,
   [queen]: 27.48,
   [annex]: 26.04,
   [awning]: 22.94,
@@ -77,13 +79,14 @@ export const roofs: Record<string, [number, number, number, number, number, numb
     [-666.96, 478.58, -659.01, 485.43, 28.11, 2.5],
   ],
   [corner]: [[-695.11, 466.31, -682.46, 476.65, 30.32, 4.72]],
-  [crow]: [[-694.55, 511.38, -677.59, 520.34, 29.23, 3.57]],
   [queen]: [[-687.91, 528.16, -670.84, 541.14, 31.51, 5.82]],
   '550627': [[-673.65, 475.71, -668.61, 482.66, 24.42, 1.98]],
 }
 export function nuecesPlates(b: Building): Plates {
+  if (b.id === posada) return posadaPlates(b.p, eaves[b.id])
   const y = eaves[b.id],
     result: Plates = [[b.p, null, y]]
+  if (b.id === crow) return crowPlates(b.p)
   if (b.id === patio || b.id === awning) {
     result[0][1] = y - 0.228
     // The small covered spaces have open sides. Only the posts touch grade.
@@ -123,9 +126,6 @@ export function nuecesPlates(b: Building): Plates {
   const step = (u: number, v: number, U: number, V: number, h: number) =>
     result.push([rect(u, v, U, V), y, h])
   switch (b.id) {
-    case posada:
-      step(-541.19, 682.45, -535.25, 700.78, 28.22)
-      break
     case stratford:
       step(-516.4, 749.2, -511, 753, 28.34)
       break
@@ -159,7 +159,7 @@ export const thresholds: Record<string, number[]> = {
   [paired]: [-649.391, 468.239, -0.003, -1, 0.27, 21.47, 21.06, 0.89],
   [square]: [-666.613, 467.557, -0.007, -1, 0.25, 21.27, 20.91, 0.88],
   [corner]: [-695.398, 474.048, -1, -0.016, 0.26, 21.81, 21.11, 1.26],
-  [crow]: [-694.712, 518.435, -1, -0.005, 1.64, 20.51, 19.89, 1.34],
+  [crow]: crowStep,
   [queen]: [-689.42, 534.58, -1, 0, 1.64, 21.35, 19.62, 2.78],
   [annex]: [-672.96, 519.993, -1, -0.01, 0.22, 20.69, 20.42, 0.64],
 }
@@ -170,6 +170,8 @@ export const entrySteps = [
 ]
 const runs = [...Object.values(thresholds), ...entrySteps]
 export function nuecesWalk(u: number, v: number, ground: number) {
+  if (u >= crowStep[0] - crowStep[4] && u < crowStep[0] && v > 511.23 && v < 519.9)
+    return crowStep[5]
   for (const [x, z, a, b, d, y, toe, run, half = 1.092] of runs) {
     const along = (u - x) * a + (v - z) * b,
       side = Math.abs((u - x) * b - (v - z) * a)

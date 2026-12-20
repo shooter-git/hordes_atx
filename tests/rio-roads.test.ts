@@ -11,6 +11,7 @@ import { approaches } from '../src/junction'
 import { lampSites } from '../src/lampSites'
 import { direction } from '../src/northStreets'
 import { paving } from '../src/pavedEdges'
+import { sevenWells, sideSites } from '../src/sideWalk'
 import { towerWells } from '../src/rioWalk'
 import { profileStreets } from '../src/streetProfiles'
 import { TerrainBands } from '../src/terrainBands'
@@ -58,7 +59,7 @@ test('Rio Grande and Sixth preserve two travel directions except on westbound Si
     })
   }
   assert.equal(lamps, 69)
-  assert.equal(cuts, 19)
+  assert.equal(cuts, 21)
   for (const [id, start, end] of [
     [483, true, true],
     [871, false, true],
@@ -137,5 +138,30 @@ test('Dense downtown terrain bands keep indices above 65535 when visibility chan
       active.reduce((n, k) => Math.max(n, k), 0),
       185 * 185 * 2 - 1
     )
+  }
+})
+
+test('Seven has separate lowered garage mouths and the Posada front stair is clear', () => {
+  for (const [id, side, u, v] of [
+    [419, 1, -653, 673.65],
+    [474, -1, -707.51, 709],
+  ]) {
+    const [[x, z], [X, Z]] = display.roads[id].p
+    const [a, b] = avenue(u, v)
+    const s = ((a - x) * (X - x) + (b - z) * (Z - z)) / Math.hypot(X - x, Z - z)
+    const cuts = roads.find((r) => r.id === id)!.entries
+    assert.ok(cuts.some(([dir, lo, hi]) => dir === side && lo < s - 4.3 && hi > s + 4.3))
+  }
+  const fixtures = sideSites.filter(([, u, v]) => u < -670 && v > 670 && v < 720)
+  assert.equal(fixtures.filter(([k]) => k === 'rack').length, 4)
+  assert.equal(fixtures.filter(([k]) => k === 'bin').length, 2)
+  assert.equal(sevenWells.length, 8)
+  for (const [u, v] of sevenWells) {
+    assert.ok(!inLane(display, ...avenue(u, v)))
+    for (const [, x, z] of fixtures) assert.ok(Math.hypot(u - x, v - z) > 1)
+  }
+  for (const p of display.trees!) {
+    const [u, v] = inAvenue(...p)
+    assert.ok(Math.abs(u + 538.13) > 2.35 || v < 679.9 || v > 682.39, [u, v].join())
   }
 })
