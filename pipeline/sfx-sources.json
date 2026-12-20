@@ -575,20 +575,23 @@
  "hit-flesh": {
   "variants": [
    {
-    "file": "x/bsb-2593.ogg",
-    "start": 0.1,
-    "duration": 0.45
+    "file": "x/bsb-2585.ogg",
+    "start": 0.113,
+    "duration": 0.43,
+    "sha256": "c0124d427bb695b0ddf7387a005da037b369d0322ec3dbcbf94286608c88b1c2"
    },
    {
     "file": "x/bsb-2587.ogg",
-    "start": 0.08,
-    "duration": 0.4
+    "start": 1.15,
+    "duration": 0.42,
+    "sha256": "a86cae8788cbec9943e50849b32c3e618cef77178c5d15f62ca0f6412304d408"
    },
    {
     "file": "x/bsb-2582.ogg",
     "start": 0.3,
     "duration": 0.3,
-    "gain": -3
+    "gain": -3,
+    "sha256": "230e7f1f4361c8ca20807de80e93e3c02060d4a7d21fd9dc4f832b13ef2a443a"
    }
   ],
   "threshold": -30,
@@ -842,17 +845,20 @@
    {
     "file": "x/bsb-2106.ogg",
     "start": 4.71,
-    "duration": 1.56
+    "duration": 1.395,
+    "sha256": "6bd7d6c77c7e30e66b908e3f11dd802ec5e10b0bc6902c7bceaea4e3d6947057"
    },
    {
     "file": "x/bsb-2106.ogg",
     "start": 6.14,
-    "duration": 2.7600000000000002
+    "duration": 2.76,
+    "sha256": "6bd7d6c77c7e30e66b908e3f11dd802ec5e10b0bc6902c7bceaea4e3d6947057"
    },
    {
     "file": "x/bsb-2106.ogg",
     "start": 10.58,
-    "duration": 2.83
+    "duration": 2.83,
+    "sha256": "6bd7d6c77c7e30e66b908e3f11dd802ec5e10b0bc6902c7bceaea4e3d6947057"
    },
    {
     "file": "x/bsb-2107.ogg",
