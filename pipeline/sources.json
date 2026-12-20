@@ -243,6 +243,12 @@
       "bytes": 2536435,
       "sha256": "0061fd50ca5da84fdfb00f504b562821fe264faa80f70db6248a440908432e7f"
     },
+    "west-sixth-hill.json": {
+      "url": "https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/1/query?f=json&where=1%3D1&outFields=OBJECTID%2CFEATURE&returnGeometry=true&geometryType=esriGeometryEnvelope&geometry=-97.75094%2C30.26967%2C-97.74889%2C30.27144&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects",
+      "date": "2026-12-20T14:47:46.467818+00:00",
+      "bytes": 1407913,
+      "sha256": "785a2fa03b620fe74d44856d80779e01b549cf8d2364c46e5947e5418b37f70e"
+    },
     "west-seventh-hill.json": {
       "url": "https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/1/query?f=json&where=1%3D1&outFields=OBJECTID%2CFEATURE&returnGeometry=true&geometryType=esriGeometryEnvelope&geometry=-97.75052%2C30.27063%2C-97.74860%2C30.27231&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects",
       "date": "2026-12-20T14:06:21.417832+00:00",

@@ -26,16 +26,17 @@ export function seventhGrade(x: number, z: number, y: number) {
 // Carry the Ninth Street surface across the terrain boundary at z=180.
 // Both neighboring tiles call this with the same fitted game elevation.
 export function ninthSoil(u: number, v: number, dem: number, h: number) {
-  const edge = Math.max(Math.min(u + 844, -588 - u, v - 346, 466 - v),Math.min(u+844,-702-u,v-444,588-v),Math.min(u+846,-698-u,v-546,696-v))
+  const edge = Math.max(Math.min(u + 844, -588 - u, v - 346, 466 - v),Math.min(u+844,-702-u,v-444,588-v),Math.min(u+846,-698-u,v-546,696-v),Math.min(u+850,-692-u,v-648,804-v))
   if (edge <= 0) return dem
   // Recess the DEM under the separate walk, lawn and alley surfaces.
   const apron = Math.min(1, Math.max(0, Math.min(u + 710, -604 - u, v - 348, 450 - v) / 4))
   const garden = Math.min(1,Math.max(0,Math.min(u+820,-714-u,v-454,558-v)/4))
+  const sixth = Math.max(0,Math.min(1,(u+821)/4,(-714-u)/4,(v-669)/4,(773-v)/4))
   const hill = Math.max(0,Math.min(1,(u+821)/4,(-714-u)/4,(v-562)/4,(667-v)/4))
   const west = Math.min(1, Math.max(0, Math.min(u+819,-714-u,v-347,449-v)/4))
   const retaining = Math.max(0,Math.min(1,(u+784)/3,(-765-u)/3,(v-462)/3,(514-v)/3))
   const bank = Math.min(1, Math.max(0, Math.min(u+816,-781-u,v-346,400-v)/4))
-  return dem + Math.min(1, edge / 10) * (h - 0.19 - 0.48 * (apron + garden + hill) - 0.53*west - 2.15*bank - 3.35*retaining - dem)
+  return dem + Math.min(1, edge / 10) * (h - 0.19 - 0.48 * (apron + garden + hill + sixth) - 0.53*west - 2.15*bank - 3.35*retaining - dem)
 }
 
 export function westSoil(x: number, z: number, dem: number, h: number) {
