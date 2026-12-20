@@ -1,3 +1,4 @@
+import { isPeaseCampus, peaseCampusPlates } from './peaseCampusPlan'
 import { isEarle, earlePlates } from './earlePlan'
 import { isGuadalupeWest, guadalupeWestPlates } from './guadalupeWestPlan'
 import { isAntonioWest, antonioWestPlates } from './antonioWestPlan'
@@ -32,6 +33,7 @@ const sheets = {
   antonioWest: { matches: isAntonioWest, plates: antonioWestPlates },
   nuecesEast: { matches: isNuecesEast, plates: nuecesEastPlates },
   rioVillas: { matches: isRioVilla, plates: rioVillaPlates },
+  pease: { matches: isPeaseCampus, plates: peaseCampusPlates },
   rioNorth: { matches: isRioNorth, plates: rioNorthPlates },
   granger: { matches: isGranger, plates: grangerPlates },
   lavacaOffice: { matches: isLavacaOffice, plates: lavacaOfficePlates },
@@ -73,7 +75,7 @@ export function streetPlan(id: string) {
 export function updateStreetHeights(world: World) {
   let changed = false
   const buildings = world.buildings.map((b) => {
-    const h = jacintoSecondHeight(b.id) ?? jacintoFourthHeight(b.id)
+    const h = b.id === '677951' ? 0 : jacintoSecondHeight(b.id) ?? jacintoFourthHeight(b.id)
     if (h === undefined || h === b.h) return b
     changed = true
     return { ...b, h }

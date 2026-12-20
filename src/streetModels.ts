@@ -1,3 +1,4 @@
+import { peaseCampus } from './peaseCampus'
 import { earle } from './earle'
 import { guadalupeWest } from './guadalupeWest'
 import { antonioWest } from './antonioWest'
@@ -30,6 +31,7 @@ const models = {
   antonioWest: { exterior: antonioWest, displays: () => {} },
   nuecesEast: { exterior: nuecesEast, displays: () => {} },
   rioVillas: { exterior: rioVillas, displays: () => {} },
+  pease: { exterior: peaseCampus, displays: () => {} },
   rioNorth: { exterior: rioNorth, displays: () => {} },
   granger: { exterior: granger, displays: () => {} },
   lavacaOffice: { exterior: lavacaOffice, displays: () => {} },

@@ -1,3 +1,4 @@
+import { peaseTrees } from './peaseTrees'
 import {westChord,sideIndex,sideRoads,sidePaint,countyPaint,busLane,busStencil} from './sideStreets'
 import { avenue, inAvenue, eighthTree, fourthTree, thirdTree, secondTree, gatewayTree,oldGatewayTree,sideTree,retiredTree } from './avenuePlan'
 import { paving as fittedRoad } from './pavedEdges'
@@ -182,6 +183,7 @@ export function northStreets(w: World, source: World) {
     // Two pairs of duplicate stem records along Rio Grande, one coincident.
     const stem = trees.find(p=>same(p,[-710,-84.7]))
     result.trees = trees.filter(p=>!same(p,[-714,-69.4]) && (!same(p,[-710,-84.7]) || p===stem)).map((p) => same(p,[-585,56.1]) ? avenue(-538.64,228.66) : sideTree(p) ?? eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? gatewayTree(p) ?? p)
+    if (w.buildings.some(b=>b.id==='622559')) result.trees = peaseTrees(result.trees,result)
   }
   // Only trim walks against the changed sections. Shorten perpendicular
   // curb returns up to the first point that clears both road edges.

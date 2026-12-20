@@ -62,6 +62,15 @@ export function avenueGrade(x: number, z: number, y: number) {
   if (x > -890 && x < -263 && z > -192 && z < 162) {
     const [u, v] = inAvenue(x, z)
     const pease = sample(twelfth[4], u, v, base, 10)
+    // Keep the sidewalk below the 2 m West Avenue retaining wall.
+    // A regular 2 m bilinear fit would slope halfway up the masonry.
+    if (u > -812 && u < -810 && v > 111 && v < 223) {
+      const foot = -810.623 - (v - 112) * 0.00966
+      const blend = Math.min(1, v - 111, 223 - v)
+      const offset = Math.min(1, Math.max(0, (u - foot - 0.03) / 0.24))
+      const edge = sample(twelfth[4], -812 + 2 * offset, v, base, 10)
+      return pease + (edge - pease) * blend
+    }
     const rio = sample(twelfth[3], u, v, pease, 10)
     const nueces = sample(twelfth[2], u, v, rio, 10)
     const west = sample(twelfth[1], u, v, nueces, 10)

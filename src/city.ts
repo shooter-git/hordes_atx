@@ -1,3 +1,5 @@
+import { peaseBarriers } from './peaseBarriers'
+import { peaseWalk } from './peaseCampusPlan'
 import { antonioGround, courtBank } from './antonioWestPlan'
 import { ParkingIndex, atGate, bottomSill, gateFloor, parkingRoom, parkingSolid, slabThickness } from './parkingPlan'
 import { parkingLocal } from './parkingSites'
@@ -206,6 +208,7 @@ export class City {
     const b=obstacles[i]
     if(northPlan(b.id))obstacles.splice(i,1,...northVolumes(b),...firstRampObstacles(b.id),...lavacaFixtures(b.id),...sixthFixtures(b.id),...civicFixtures(b.id))
   }
+  if(this.world.buildings.some(b=>b.id==='622559'))obstacles.push(...peaseBarriers())
   if(this.world.buildings.some(b=>b.id==='596897'))obstacles.push(...courtBank)
   const west=obstacles.findIndex(b=>b.id===ninthWest)
   if(west!==-1)obstacles.splice(west,1,...ninthPlates(obstacles[west]).map(([p,,h])=>({id:ninthWest,p,h})))
@@ -290,6 +293,7 @@ export class City {
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
   if(this.hasCapitol&&deck===undefined){
+   if(x> -807 && x< -741 && z> -107 && z< -30)return peaseWalk(x,z,avenueGrade(x,z,surface))
    if(x> -750&&x< -589&&z> -100&&z<34) {
      const h = avenueGrade(x,z,surface)
      if(z< -63)return rioNorthWalk(x,z,h)

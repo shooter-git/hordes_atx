@@ -1,3 +1,5 @@
+import { peaseGrounds, yardPosts } from './peaseGrounds'
+import { isPeaseCampus, peasePosts } from './peaseCampusPlan'
 import { peaseStripes } from './peaseStreet'
 import { rioStreetPosts, rioStreet, rioStripes } from './rioEleventhStreet'
 import { rioVillaPosts, isRioVilla } from './rioVillasPlan'
@@ -505,7 +507,11 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       const west = Math.max(0, Math.min(1, (-583-u)/12))
       const weight = Math.max(0, Math.min(1,(u+846)/9,(-256-u)/9,(v-74)/9,(250+west*9-v)/9))
       const shoulder = Math.max(0, Math.min(1, (-716-u)/5, (v-92)/10, (222-v)/12))
-      return weight ? dem + weight*(avenueGrade(a,b,grade(a,b))-.19+.095*shoulder-dem) : dem
+      // The courtyard and asphalt sheets cover this parcel. Keep the
+      // coarse DEM below the angular cuts at the terrace edges.
+      const school = Math.max(0,Math.min(1, (u+819)/3,(-720-u)/3,(v-106)/3,(233-v)/3))
+      const bank = Math.max(0,Math.min(1,(u+817)/2,(-806-u)/2,(v-106)/4,(228-v)/4))
+      return weight ? dem + weight*(avenueGrade(a,b,grade(a,b))-.19+.095*shoulder-.42*school-1.48*bank-dem) : dem
     }
     if (civic && x < -510 && x + dx * 10 > -650 && z < 180 && z + dz * 10 > 50) {
       coarse = gradePatch(m.geometry, coarse, [-650, 50, -510, 180], (a, b, dem) => {
@@ -717,6 +723,7 @@ export class Downtown extends T.Group {
         this.add(this.clock, this.works)
       }
       rowFor.set(b, (i + 0.5) / w.buildings.length)
+      if (b.id==='677951') return // Removed service structure remains in the historical inventory.
       if(b.id==="677392")return // Gabled public canopy streamed with the county complex.
       // Use a neighboring reflection probe without changing the public outline order.
       if(b.id===northRoof){
@@ -765,6 +772,8 @@ export class Downtown extends T.Group {
     for (const b of w.buildings) {
       if (b.id==='552344') posts.push(...rioStreetPosts())
       if (isRioVilla(b.id)) posts.push(...rioVillaPosts(b))
+      if (isPeaseCampus(b.id)) posts.push(...peasePosts(b))
+      if (b.id==='622559') posts.push(...yardPosts())
       if (isRioNorth(b.id)) posts.push(...rioNorthPosts(b))
     }
     if (w.buildings.some(b=>b.id==='529730')) {
@@ -972,6 +981,7 @@ export class Downtown extends T.Group {
         g.add(cover)
       }
       if(near && b.id==='462804') stoneGarden(mat,this.ground)
+      if(near && b.id==='622559') peaseGrounds(mat,this.ground,planting)
       if(near && b.id==='552344') rioStreet(mat,this.ground)
       if(near && b.id==='529730') nuecesSigns(mat,this.ground)
       if(near && b.id==='732323') {
