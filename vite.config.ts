@@ -25,7 +25,8 @@ const runtimeFiles = [
   /^(?:index\.html|credits\.txt|manifest\.webmanifest|data\/world\.json)$/,
   /^skyline\/(?:manifest\.json|[\w-][\w.-]*\.glb)$/,
   /^(?:assets|basis)\/[\w-][\w.-]*\.(?:js|css|wasm|woff2?)$/,
-  // Opus clips only: the MP3 fallback loads from the network when needed.
+  // Keep both flight formats for offline powered flight and gliding.
+  /^sfx\/wing-(?:motor|prop|wind)\.mp3$/,
   /^sfx\/[\w-]+\.webm$/,
   /^(?:icons?\/|surfaces\/|assets\/)?[\w-][\w.-]*\.(?:ktx2|png|ico|svg|jpe?g|webp)$/,
 ]

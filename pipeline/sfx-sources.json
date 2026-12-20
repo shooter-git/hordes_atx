@@ -1130,5 +1130,50 @@
     "duration": 2.5
    }
   ]
+ },
+ "wing-motor": {
+  "loop": true,
+  "crossfade": 0.52,
+  "rms": -16,
+  "fade": 0.002,
+  "filter": "highpass=f=109,lowpass=f=4150,acompressor=threshold=-29dB:ratio=3:attack=32:release=320",
+  "variants": [
+   {
+    "file": "x/fs-874504.mp3",
+    "sha256": "2f24f91f5bc305404b1dca2d0de35a5439fa268f5f2c6afe45941cc6f8f4e6cf",
+    "start": 31.91,
+    "duration": 4.97
+   }
+  ]
+ },
+ "wing-prop": {
+  "loop": true,
+  "crossfade": 0.46,
+  "rms": -16,
+  "fade": 0.002,
+  "filter": "highpass=f=61,lowpass=f=955,acompressor=threshold=-24dB:ratio=3:attack=55:release=450",
+  "variants": [
+   {
+    "file": "x/fs-874504.mp3",
+    "sha256": "2f24f91f5bc305404b1dca2d0de35a5439fa268f5f2c6afe45941cc6f8f4e6cf",
+    "start": 114.38,
+    "duration": 3.89
+   }
+  ]
+ },
+ "wing-wind": {
+  "loop": true,
+  "crossfade": 0.91,
+  "rms": -18,
+  "fade": 0.002,
+  "filter": "highpass=f=340,lowpass=f=5100",
+  "variants": [
+   {
+    "file": "x/bsb-0625.ogg",
+    "sha256": "35e2aff744da4a575401e552e9f9a8d4e74d71bef521de87daa51666feade2d8",
+    "start": 56.74,
+    "duration": 6.41
+   }
+  ]
  }
 }
