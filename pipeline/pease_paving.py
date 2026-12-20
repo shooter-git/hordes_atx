@@ -10,11 +10,11 @@ from earle_paving import raised_median, survey_shapes
 from twelfth_paving import root, sheet, uv
 
 
-def refinement():
+def refinement(index=4):
     # For bilinear grade on one 2 m square, the largest departure from
     # its two triangles is |NW + SE - NE - SW| / 4. Halving the grid
     # quarters that error. Keep ordinary, nearly planar cells intact.
-    grade = json.loads((root / 'src/data/twelfthGrade.json').read_bytes())[4]
+    grade = json.loads((root / 'src/data/twelfthGrade.json').read_bytes())[index]
     cm, cols = grade['cm'], grade['cols']
     assert grade['step'] == 2
     # The narrow retaining wall at the back of the West Avenue walk
@@ -30,7 +30,7 @@ def refinement():
     faces = [low, top - low, sh.box(-812, 110, -810, 224) - top]
 
     def refine(tile, u, v):
-        if u >= grade['u'] + grade['width']:
+        if u >= grade['u'] + grade['width'] or v >= grade['v'] + grade['height']:
             return tile  # joins block 0192 across Rio Grande
         i = (u - grade['u']) // 2 + cols * ((v - grade['v']) // 2)
         twist = abs(cm[i] + cm[i+cols+1] - cm[i+1] - cm[i+cols])

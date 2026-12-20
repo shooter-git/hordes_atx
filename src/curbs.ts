@@ -1,3 +1,4 @@
+import { westTenthBounds } from './westTenthRoad'
 import {sideIndex,sideRoads,sideEntrances,westRoad} from './sideStreets'
 import { upperSoil } from './avenueGrade'
 import { avenue } from './avenuePlan'
@@ -191,6 +192,7 @@ function walkWidth(r: Road, side: number, station: number) {
 export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number, z: number) => number) {
   if (westSeventh(r)) return seventhWalk(batch, ground)
   const fit = fittedRoad(r)
+  const circle = westTenthBounds(r)
   // The south-west return belongs to the Congress to Brazos reach only.
   if (fit && r.name === 'E 6TH ST' && r.p[0][1] === 735.7) brazosCorner(batch, ground)
   // The ends of the two curb runs are cut separately at a junction.
@@ -307,8 +309,8 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
       for (const [lo, hi] of mouths) cuts.push(lo, lo + 1, hi - 1, hi)
       if (entries.length || mouths.length) cuts.sort((a, b) => a - b)
       for (let j = 0; j < (entries.length || mouths.length ? cuts.length - 1 : n); j++) {
-        const a = cuts[j] ?? (d * j) / n,
-          b = cuts[j + 1] ?? (d * (j + 1)) / n
+        const a = Math.max(circle?.start ?? 0, cuts[j] ?? (d * j) / n),
+          b = Math.min(circle?.end ?? d, cuts[j + 1] ?? (d * (j + 1)) / n)
         if (b - a < 0.001 || (fit && (a < fit.first - 1e-5 || b > fit.last + 1e-5))) continue
         // San Antonio bends directly into upper Seventh. The median
         // ends at u -422.4 so both arms share the same approach.
