@@ -72,6 +72,8 @@ def paving():
         549823, 549899, 613590, 622909, 653305, 654890, 675644, 697018)])
     already = opposite()
     block = parcel - walls.buffer(-.04) - already
+    # Meet the private entry inside the 16 cm overhang of the surveyed roof.
+    block |= sh.box(-814.9, 517.72, -806.06, 519.08)
     panels = []
     for kind, ids in (
         (1, [631960, 641190, 497884]),
