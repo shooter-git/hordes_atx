@@ -4,7 +4,8 @@ import test from 'node:test'
 import { DoubleSide, Ray, Vector3 } from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
 import { createSim } from '../src/sim'
-import { avenue } from '../src/avenuePlan'
+import { regency, regencyGrounds } from '../src/regency'
+import { avenue, inAvenue } from '../src/avenuePlan'
 import { Batch } from '../src/mesh'
 import { parkingSites, parkingLocal, parkingPoint } from '../src/parkingSites'
 import { parkingInterior } from '../src/parkingInterior'
@@ -110,5 +111,36 @@ test('The recessed garage corners and swimming pool stop walkers but leave air a
     assert.ok(sim.blocked(x, z), String([u, v]))
     assert.ok(sim.solid(x, h - 0.01, z), String([u, v, h]))
     assert.ok(!sim.solid(x, h + 0.06, z), String([u, v, h]))
+  }
+})
+
+test('Keep the south path through the hedge open and close the wall beside the upper ramp', async () => {
+  const sim = await clear()
+  const g = new Batch()
+  let sides = 0
+  regencyGrounds(new Batch(), sim.ground, true, {
+    shrub([x, , z], r) {
+      const [u, v] = inAvenue(x, z)
+      if (v > 330 && u > -690 && u < -678) {
+        assert.ok(u + 1.6 * r < -686 || u - 1.6 * r > -684.76)
+        sides |= u < -686 ? 1 : 2
+      }
+    },
+  })
+  assert.equal(sides, 3)
+  regency(
+    sim.world.buildings.find((b) => b.id === flats)!,
+    g,
+    sim.ground,
+    true
+  )
+  const wall = new MeshBVH(g.geo())
+  const [dx, dz] = avenue(0, -1)
+  for (let u = -656.97; u < -655.62; u += 0.095) {
+    const [x, z] = avenue(u, 332)
+    assert.ok(
+      wall.raycastFirst(new Ray(new Vector3(x, 24.65, z), new Vector3(dx, 0, dz)), DoubleSide, 0, 1.8),
+      String(u)
+    )
   }
 })

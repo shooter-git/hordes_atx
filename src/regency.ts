@@ -258,7 +258,7 @@ export function regency(
   else roof(g, b.p, 27.55, 0xada594, 20.63)
 }
 
-export function regencyGrounds(g: Batch, ground: Ground, near: boolean, plants: Planting) {
+export function regencyGrounds(g: Batch, ground: Ground, near: boolean, plants: Pick<Planting, 'shrub'>) {
   g.cap(poolOutline, 22.888, 0x3e9caa)
   for (let i = 0; i < poolOutline.length; i++) {
     const f = face(g, poolOutline, i)
@@ -303,7 +303,9 @@ export function regencyGrounds(g: Batch, ground: Ground, near: boolean, plants: 
   for (const [x, z, X, Z] of [
     [-654.26, 265.22, -696.77, 265.22],
     [-641.62, 269.51, -641.62, 286.18],
-    [-678.5, 332.3, -689.58, 332.3],
+    // Leave the south walk and a full shrub radius clear to the front steps.
+    [-678.5, 332.3, -683.4, 332.3],
+    [-687.36, 332.3, -689.58, 332.3],
     [-612.32, 326.6, -612.32, 329.57],
     [-650, 332.26, -622, 332.26],
   ]) {
