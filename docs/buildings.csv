@@ -2024,7 +2024,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 567577,,play,6.05,masonry,#986358,2,10 2 10 2,extrusion,mechanical units,S CONGRESS AVE,procedural estimate
 567586,,backdrop,14.9,masonry,#d3c49e,4,3 1 4 1 6 1 4 1 3 4 1 1 1 1 1 3 1 3 2 2 10 3 1 4 1 6 1 4 1 2 1 1 13 3 1 4 1 6 1 4 1 3 29 5 1 1 1 3 1 1 1 2 5 1 1 3 1 1 4 1 1 1 2 1 3 1 1 1 2 1 1 2 1 1 1 4,extrusion,flat,RIO GRANDE ST,procedural estimate
 567606,,play,10.02,masonry,#9b8271,3,1 1 5 3 1 1 1 1 2 1 3 1 1 3,extrusion,mechanical units,NUECES ST,procedural estimate
-567624,,play,25.12,masonry,#c3937c,7,1 4 7 1 1 3 7 1,extrusion,mechanical units,W 11TH ST,procedural estimate
+567624,408 West Eleventh,play,25.12,brick and glass,pale brick and black,5,1 4 7 1 1 3 7 1,office and diner balcony,plant and southwest enclosure,W 11TH ST,"Diner photograph, office listing and 2017 roof returns"
 567669,,play,7.17,masonry,#9b8271,2,4 2 1 1 1 1 2 3 3 3 2 1 2 3,extrusion,mechanical units,SAN ANTONIO ST,procedural estimate
 567675,,backdrop,6.45,masonry,#986358,2,4 4 4 4,extrusion,mechanical units,TRAVIS HEIGHTS BLVD,procedural estimate
 567705,,backdrop,15.84,masonry,#d3c49e,5,1 1 1 2 2 5 1 2 8 2 1 1 1 1 1 6 3 1 4 2 1 1,extrusion,mechanical units,SWISHER ST,procedural estimate
@@ -2338,7 +2338,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 589232,,backdrop,11.1,masonry,#c4b39e,3,3 3 1 3 3 6,extrusion,mechanical units,OLANDER ST,procedural estimate
 589289,,backdrop,14.02,masonry,#c3937c,4,3 1 1 1 3 1 1 1 1 7 4 1 1 1 3 1 1 1 1 5 1 1,extrusion,flat,THE CIRCLE,procedural estimate
 589364,,backdrop,5.56,masonry,#aaaba3,2,2 2 2 2,extrusion,flat,E 15TH ST,procedural estimate
-589406,,play,7.21,masonry,#aaaba3,2,6 3 2 1 2 1 2 3,extrusion,mechanical units,W 11TH ST,procedural estimate
+589406,West Eleventh low building,play,7.21,estimated masonry,neutral,1,6 3 2 1 2 1 2 3,low bays,shallow hip,W 11TH ST,City outline and 2017 roof returns only
 589434,,backdrop,6.43,masonry,#aaaba3,2,5 3 5 3,extrusion,mechanical units,E 13TH ST,procedural estimate
 589454,,play,5.02,masonry,#d3c49e,1,5 2 5 2,extrusion,flat,GUADALUPE ST,procedural estimate
 589479,,backdrop,3.17,masonry,#d3ccc1,1,1 1 1 1,extrusion,flat,HOLLY ST,procedural estimate
@@ -2380,7 +2380,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 590610,,backdrop,5.43,masonry,#aaaba3,2,2 2 2 1 4 1 1 3 2 1 2 1,extrusion,flat,WALLER ST,procedural estimate
 59062,,backdrop,6.6,masonry,#986358,2,13 10 6 1 1 1 1 1 5 10,extrusion,mechanical units,JESSIE ST,procedural estimate
 590662,,play,10.08,masonry,#d3ccc1,3,4 1 4 3 5 1 2 3 1 1,extrusion,mechanical units,W 22ND ST,procedural estimate
-590676,,play,12.61,masonry,#d3ccc1,4,4 2 1 2 1 2 4 7,extrusion,flat,GUADALUPE ST,procedural estimate
+590676,1100 Guadalupe,play,12.61,estimated masonry,warm neutral,2,4 2 1 2 1 2 4 7,street corner,hip roof,GUADALUPE ST,"1935 Council minutes and 2017 roof returns, apartment continuity uncertain"
 590680,,play,21.08,masonry,#aaaba3,6,4 3 1 1 4 5 15 5 1 1 1 6 7 3,extrusion,mechanical units,W 24TH ST,procedural estimate
 590681,,play,8.68,masonry,#c4b39e,2,3 4 3 4,extrusion,mechanical units,CONGRESS AVE,procedural estimate
 590729,,play,3.33,masonry,#aaaba3,1,1 1 1 1,extrusion,flat,SUNNY LN,procedural estimate
@@ -3182,7 +3182,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 657080,,backdrop,18.2,masonry,#9b8271,5,10 14 5 1 1 6 1 1 1 1 2 1 13 1 1 2 1 2 1 2 1 1 1 14,extrusion,mechanical units,ROBERT DEDMAN DR,procedural estimate
 657084,,play,8.09,masonry,#c3937c,2,1 2 2 2 2 2 2 2,extrusion,mechanical units,S 1ST ST,procedural estimate
 657107,,backdrop,9.9,masonry,#986358,3,1 4 1 2 4 2 3 1 4 1 3 2 1 1 3 1 1 1 1 3 1 3 12 1 1 1 1 1 6 4,extrusion,mechanical units,PEARL ST,procedural estimate
-657123,,play,4.15,masonry,#d3c49e,1,2 2 2 2,extrusion,flat,SAN ANTONIO ST,procedural estimate
+657123,Outbuilding west of church,play,4.15,estimated masonry,neutral,1,2 2 2 2,compact rectangle,gable,SAN ANTONIO ST,City outline and 2017 roof returns only
 657185,,backdrop,17.33,masonry,#9b8271,5,2 1 2 3 1 1 1 1 8 1 1 2 1 1 1 3 1 1 1 1 8 1 1 1 1 3,extrusion,mechanical units,THE CIRCLE,procedural estimate
 657240,,play,11.22,masonry,#986358,3,5 3 1 2 5 3 1 2,extrusion,mechanical units,SAN GABRIEL ST,procedural estimate
 657252,,play,9.86,masonry,#c3937c,3,6 3 6 3,extrusion,mechanical units,PEARL ST,procedural estimate
@@ -3523,7 +3523,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 700214,,play,6.24,masonry,#9b8271,2,2 3 2 3,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
 700253,,play,11.13,masonry,#c3937c,3,1 1 2 2 1 2 1 1 1 3 1 1 2 3 5 8 1 1 1 3,extrusion,flat,W 18TH ST,procedural estimate
 700306,,play,5.69,masonry,#d3c49e,2,2 3 3 3 1 1,extrusion,flat,RIVER ST,procedural estimate
-700362,,play,28.03,masonry,#d3c49e,8,5 1 9 12 15 8 1 5,extrusion,mechanical units,SAN ANTONIO ST,procedural estimate
+700362,Ronald Earle Building,play,28.03,concrete fins and glass,white and aqua,6,5 1 9 12 15 8 1 5,two stepped volumes,estimated flat deck and coping,SAN ANTONIO ST,"County FY2019 cover and City maximum, 2017 excavation without roof returns"
 700392,,backdrop,7.92,masonry,#c4b39e,2,1 1 1 1 1 3 2 3,extrusion,flat,BRUSHY ST,procedural estimate
 700441,,play,8.63,masonry,#c4b39e,2,6 11 6 11,extrusion,mechanical units,W 21ST ST,procedural estimate
 700443,West Tenth garden structure,play,3.45,estimated masonry,warm neutral,1,1 3 1 3,low enclosure,low central rise,W 10TH ST,USGS roof fit and estimated facade
@@ -3842,7 +3842,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 726431,,play,21.07,masonry,#aaaba3,6,1 2 1 1 1 1 1 2 1 1 1 1 1 1 2 1 2 1 2 1 1 1 1 1 2 2 2 1 1 1 1 2 1 2 1 1 1 3 1 2 6 1 1 6 3 3 1 2 2 1 2 1 1 3 2 1 1 1 4 1 6 5 2 4 5 9 1 1 1 1 2 1 1 6 6 5 6 13 18 12 2 2 3 2 2 11 10 2 2 1 1 1 1 1 1 1 2 1 1 1 1 1 2 1 1 1 1 1 2 1 1 1 1 1 1 2 1 2 1 2 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 2 1 2 1 1 1 1,extrusion,mechanical units,N IH 35 SVRD SB,procedural estimate
 726436,,play,3.72,masonry,#9b8271,1,2 2 1 1 1 2,extrusion,flat,RED RIVER ST,procedural estimate
 726444,203 West Tenth,play,38.09,glazing and light frame,silver and blue,9,3 3 19 34 22 31,colonnaded corner,terrace,LAVACA ST,"City height and exterior references, post-flight construction"
-732323,,play,19.96,masonry,#9b8271,6,1 1 4 1 1 1 1 1 3 1 1 1 1 1 2 9 4 4 5 6 1 1 7 1 1 7 1 3,extrusion,mechanical units,W 12TH ST,procedural estimate
+732323,Central Christian Church,play,19.96,patterned brick and tile,pale brick and red,3,1 1 4 1 1 1 1 1 3 1 1 1 1 1 2 9 4 4 5 6 1 1 7 1 1 7 1 3,"nave, aisles, tower and hall",tiled gables,W 12TH ST,SAH historic photograph and 2017 roof returns
 732330,,backdrop,4.9,masonry,#9b8271,1,1 1 1 1,extrusion,flat,BRACKENRIDGE ST,procedural estimate
 732333,,play,8.07,masonry,#c4b39e,2,2 2 2 2,extrusion,flat,,procedural estimate
 732343,,backdrop,9.49,masonry,#986358,3,2 3 1 6 5 9 1 3,extrusion,mechanical units,BRANCH ST,procedural estimate

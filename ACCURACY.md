@@ -1,5 +1,7 @@
 # Austin map accuracy
 
+[Block 0217](docs/earle.md#the-street-block) contains six modeled structures. Five have 5,883 historical roof samples. Per-building median absolute differences range from 0.04 to 0.46 m. Local differences reach 15.14 m. The Earle roof uses the City maximum because the older flight recorded the excavation. The [church and neighboring buildings](docs/guadalupe-west.md) have differing levels of façade evidence. The five road centerlines have 126 matched observations, within 0.043 m of the survey used for the fit. Current street-level review remains open.
+
 [West Eleventh to Twelfth](docs/granger.md) has four modeled City outlines. The [office and garage](docs/1108-lavaca.md) are distinct volumes. Median absolute roof differences on the four outlines range from 0.02 to 0.09 m, with a local difference of 18.91 m. The historical survey is a fitting source. It cannot confirm current finishes or below-grade floor plans.
 
 The [parking audit](docs/parking-audit.md) distinguishes garage evidence from the inferred game layouts. There are 124 playable parking records across 123 outlines. Two garages share outline 465780. A surface lot at 1802 West Ave was excluded. The georeferenced [launch lawn](docs/paramotor.md) serves as a fictional emergency staging point. The [West Downtown updates](docs/nueces.md) open the West Seventh passage and fit Crow-Tenant to the same 436 classified cells as before. Its 90th-percentile gap fell from 3.93 to 0.23 m. The largest error at [Seven](docs/rio.md) remains in the report even though neighboring strips support a continuous roof.
@@ -2137,7 +2139,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |567577||COA|MAX|6.05|matched / pending|
 |567586||COA|MAX|14.90|matched / pending|
 |567606||COA|MAX|10.02|matched / pending|
-|567624||COA|MAX|25.12|matched / pending|
+|567624|408 West Eleventh|COA|MAX|25.12|matched / 2017 roof comparison, estimated finish|
 |567669||COA|MAX|7.17|matched / pending|
 |567675||COA|MAX|6.45|matched / pending|
 |567705||COA|MAX|15.84|matched / pending|
@@ -2451,7 +2453,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |589232||COA|MAX|11.10|matched / pending|
 |589289||COA|MAX|14.02|matched / pending|
 |589364||COA|MAX|5.56|matched / pending|
-|589406||COA|MAX|7.21|matched / pending|
+|589406|West Eleventh low building|COA|MAX|7.21|matched / 2017 roof comparison, estimated finish|
 |589434||COA|MAX|6.43|matched / pending|
 |589454||COA|MAX|5.02|matched / pending|
 |589479||COA|MAX|3.17|matched / pending|
@@ -2493,7 +2495,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |590610||COA|MAX|5.43|matched / pending|
 |59062||COA|MAX|6.60|matched / pending|
 |590662||COA|MAX|10.08|matched / pending|
-|590676||COA|MAX|12.61|matched / pending|
+|590676|1100 Guadalupe|COA|MAX|12.61|matched / 2017 roof comparison, estimated finish|
 |590680||COA|MAX|21.08|matched / pending|
 |590681||COA|MAX|8.68|matched / pending|
 |590729||COA|MAX|3.33|matched / pending|
@@ -3295,7 +3297,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |657080||COA|MAX|18.20|matched / pending|
 |657084||COA|MAX|8.09|matched / pending|
 |657107||COA|MAX|9.90|matched / pending|
-|657123||COA|MAX|4.15|matched / pending|
+|657123|Outbuilding west of church|COA|MAX|4.15|matched / 2017 roof comparison, estimated finish|
 |657185||COA|MAX|17.33|matched / pending|
 |657240||COA|MAX|11.22|matched / pending|
 |657252||COA|MAX|9.86|matched / pending|
@@ -3636,7 +3638,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |700214||COA|MAX|6.24|matched / pending|
 |700253||COA|MAX|11.13|matched / pending|
 |700306||COA|MAX|5.69|matched / pending|
-|700362||COA|MAX|28.03|matched / pending|
+|700362|Ronald Earle Building|COA|MAX|28.03|matched / City peak, roof layout inferred|
 |700392||COA|MAX|7.92|matched / pending|
 |700441||COA|MAX|8.63|matched / pending|
 |700443|West Tenth garden structure|COA|MAX|3.45|matched / 2017 roof fit|
@@ -3955,7 +3957,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |726431||COA|MAX|21.07|matched / pending|
 |726436||COA|MAX|3.72|matched / pending|
 |726444|203 West Tenth|COA|MAX|38.09|matched / post-flight exterior study|
-|732323||COA|MAX|19.96|matched / pending|
+|732323|Central Christian Church|COA|MAX|19.96|matched / 2017 roof comparison, estimated finish|
 |732330||COA|MAX|4.90|matched / pending|
 |732333||COA|MAX|8.07|matched / pending|
 |732343||COA|MAX|9.49|matched / pending|

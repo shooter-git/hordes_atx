@@ -250,11 +250,30 @@ twelfth = {
     "611501": ("Probable Carriage House Annex", "estimated masonry and glazing", "neutral", "two roof strips", "raised seam", 3),
     "732497": ("Ned Granger Building", "masonry and stone", "pale with red stone entrance", "stepped east wing", "plant enclosures and dish", 5),
 }
+earle = {
+    "700362": ("Ronald Earle Building", "concrete fins and glass", "white and aqua", "two stepped volumes", "estimated flat deck and coping", 6),
+    "732323": ("Central Christian Church", "patterned brick and tile", "pale brick and red", "nave, aisles, tower and hall", "tiled gables", 3),
+    "567624": ("408 West Eleventh", "brick and glass", "pale brick and black", "office and diner balcony", "plant and southwest enclosure", 5),
+    "590676": ("1100 Guadalupe", "estimated masonry", "warm neutral", "street corner", "hip roof", 2),
+    "589406": ("West Eleventh low building", "estimated masonry", "neutral", "low bays", "shallow hip", 1),
+    "657123": ("Outbuilding west of church", "estimated masonry", "neutral", "compact rectangle", "gable", 1),
+}
+blocks.update(earle)
 blocks.update(twelfth)
 blocks.update(rio)
 blocks.update(nueces)
 middle_status = {**jacinto_status, **guadalupe_status, **west_status, **rio_status, **nueces_status}
 middle_evidence = {**jacinto_evidence, **guadalupe_evidence, **west_evidence, **rio_evidence, **nueces_evidence}
+middle_status.update({key: "matched / 2017 roof comparison, estimated finish" for key in earle})
+middle_status["700362"] = "matched / City peak, roof layout inferred"
+middle_evidence.update({
+    "700362": "County FY2019 cover and City maximum, 2017 excavation without roof returns",
+    "732323": "SAH historic photograph and 2017 roof returns",
+    "567624": "Diner photograph, office listing and 2017 roof returns",
+    "590676": "1935 Council minutes and 2017 roof returns, apartment continuity uncertain",
+    "589406": "City outline and 2017 roof returns only",
+    "657123": "City outline and 2017 roof returns only",
+})
 middle_status.update({key: "matched / 2017 roof comparison, estimated finish" if key == "611501"
                       else "matched / 2017 roof comparison" for key in twelfth})
 middle_evidence.update({
