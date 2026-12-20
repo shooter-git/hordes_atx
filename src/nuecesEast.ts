@@ -270,7 +270,8 @@ function stairs(o: Pass) {
       if (o.near || !j || j === count) box(x, top - rise * j + 0.399, z, 0.037, 1.032, 0.037, black)
     }
     rod(g, at(0, top + 0.918, z), at(d, toe + 0.918, z), 0.031, black)
-    rod(g, at(0, top + 0.918, z), at(-0.62, top + 0.918, z), 0.031, black)
+    if (b.id !== blueHouse || side < 0)
+      rod(g, at(0, top + 0.918, z), at(-0.62, top + 0.918, z), 0.031, black)
     if (o.near) rod(g, at(0, top + 0.209, z), at(d, toe + 0.209, z), 0.018, black)
   }
 }

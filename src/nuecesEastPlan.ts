@@ -108,6 +108,17 @@ export function nuecesEastPlates(b: Building): Plates {
       q.push([patch, eave, top])
     }
   }
+  if (b.id === bungalow) {
+    const u = -584.51,
+      v = 121.96,
+      a = 0.759 / 2,
+      d = 0.691 / 2
+    q.push([
+      [avenue(u - a, v - d), avenue(u - a, v + d), avenue(u + a, v + d), avenue(u + a, v - d)],
+      30.393,
+      33.1645,
+    ])
+  }
   return q
 }
 // Outer edge of the landing, avenue center, width, run, lower datum
@@ -116,7 +127,7 @@ export const steps: Record<string, number[]> = {
   [bungalow]: [-590.46, 125.24, 1.93, 1.76, 25.15, 6],
   [blueHouse]: [-589.68, 158.24, 1.45, 1.71, 24.71, 5],
   [tucker]: [-588.21, 181.64, 2.09, 2.03, 23.39, 6],
-  [clinic]: [-590.06, 216.24, 1.92, 0.85, 22.93, 3],
+  [clinic]: [-590.28, 216.24, 1.92, 0.69, 22.93, 3],
 }
 export const rearStair = { top: 27.26, toe: 24.43, run: 4.16, count: 16 }
 export function nuecesStoops(x: number, z: number, h: number) {
@@ -156,4 +167,30 @@ export function nuecesStoops(x: number, z: number, h: number) {
     return h + weight * (profiles[id].sill * (1 - t) + toe * t - h)
   }
   return h
+}
+
+// Posts are closer together than a walker's diameter. The southern
+// rail at 1107 turns along the landing, leaving the turn to the door clear.
+export function nuecesRails() {
+  const posts: { x: number; z: number; r: number }[] = []
+  function rail(u: number, v: number, U: number, V: number) {
+    const n = Math.ceil(Math.hypot(U - u, V - v) / 0.24)
+    for (let j = 0; j <= n; j++) {
+      const [x, z] = avenue(u + ((U - u) * j) / n, v + ((V - v) * j) / n)
+      posts.push({ x, z, r: 0.04 })
+    }
+  }
+  for (const id of [bungalow, blueHouse, tucker]) {
+    const [u, v, w, d] = steps[id]
+    for (const side of [-1, 1]) {
+      const line = v + side * (w / 2 - 0.058)
+      const turn = id === blueHouse && side === 1
+      rail(u - d, line, u + (turn ? 0 : 0.62), line)
+    }
+  }
+  const [u, v] = steps[blueHouse]
+  rail(u, v + 0.724, u, v + 4.677)
+  rail(u, v + 4.677, u + 1.142, v + 4.677)
+  rail(-565.42, 181.06 - rearStair.run, -565.42, 182.56)
+  return posts
 }

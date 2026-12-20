@@ -8,6 +8,7 @@ import {
   isNuecesEast,
   nuecesEastPlates,
   nuecesStoops,
+  nuecesRails,
   profiles,
   steps,
 } from '../src/nuecesEastPlan'
@@ -132,3 +133,25 @@ for (const near of [false, true])
       mesh.material.dispose()
     }
   })
+
+test('Railings stop side approaches and leave the blue house turn clear', () => {
+  const posts = nuecesRails()
+  const clear = (u: number, v: number) => {
+    const [x, z] = avenue(u, v)
+    return posts.every((p) => Math.hypot(x - p.x, z - p.z) > 0.35 + p.r)
+  }
+  for (const id of ['507730', '508033', '568565']) {
+    const [u, v, w, d] = steps[id]
+    for (let i = 0; i <= 20; i++) {
+      const a = u - (d * i) / 20
+      assert.ok(clear(a, v))
+      for (const s of [-1, 1]) assert.ok(!clear(a, v + s * (w / 2 - 0.058)))
+    }
+  }
+  for (let v = 158.24; v < 162.52; v += 0.05) assert.ok(clear(-589.21, v))
+  assert.ok(!clear(-589.68, 161.71))
+  assert.ok(!clear(-589.21, 162.917))
+  assert.ok(!clear(-565.42, 178.3))
+  const stack = nuecesEastPlates(sites.find((b) => b.id === '507730')!).at(-1)!
+  assert.equal(stack[2], 33.1645)
+})
