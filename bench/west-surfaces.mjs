@@ -17,6 +17,8 @@ const server = await createServer({
 const load = (name) => server.ssrLoadModule('/src/' + name + '.ts')
 const { Downtown } = await load('downtown')
 const { Simulation } = await load('sim')
+const { bremondGrounds } = await load('bremondGrounds')
+const { isBremond } = await load('bremondPlan')
 const { Batch } = await load('mesh')
 const { inAvenue } = await load('avenuePlan')
 const { inLane } = await load('clearance')
@@ -68,6 +70,14 @@ for (const mesh of dt.land.children) {
   fine.push(new MeshBVH(g.clone()))
   coarse.push(new MeshBVH(g.clone().setIndex(mesh.userData.coarse.clone())))
 }
+// Rocks on the divided section and the plantings along the frontages
+// use different meshes at distance. Sweep both against the asphalt.
+const frontages = dt.world.buildings.filter((b) => isBremond(b.id))
+const landscaping = [true, false].map((near) => {
+  const g = new Batch()
+  for (const b of frontages) bremondGrounds(b.id, g, dt.ground, near)
+  return new MeshBVH(g.geo())
+})
 const street = [new MeshBVH(roads.geo())],
   sidewalk = [curbs, walk, parking].map((g) => new MeshBVH(g.geo()))
 const ray = new T.Ray(new T.Vector3(), new T.Vector3(0, -1, 0))
@@ -163,6 +173,8 @@ for (const id of ids) {
           far = top(coarse),
           pavement = top(sidewalk)
         if (!Number.isFinite(y + near + far)) throw Error('Missing height at ' + [id, px, pz])
+        const features = top(landscaping)
+        if (features >= road) issue('landscaping', id, px, pz, features - road)
         if (near >= road) issue('fine soil', id, px, pz, near - road)
         if (far >= road) issue('coarse soil', id, px, pz, far - road)
         if (pavement > road + 0.01) issue('curb', id, px, pz, pavement - road)
