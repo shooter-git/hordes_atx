@@ -16,6 +16,9 @@ const owner = [{ id: '485447' }]
 
 export function westEighthStreet(walk: Batch, parking: Batch, grade: PavingGrade) {
   pavingSheets(owner, walk, parking, grade, survey.sheets, 464)
+  // The earlier Rio triangles have oblique edges. Seat the small end
+  // panels below any millimetre slivers from centimetre quantization.
+  pavingSheets(owner, walk, parking, (x, z) => grade(x, z) - 0.008, survey.joins, 464)
   // Four exterior returns. The splitter islands use the taller median curb.
   pavingSheets(owner, walk, parking, (x, z) => grade(x, z) - 0.046, { '485447': [survey.lips] }, 464)
   // Raise the planted core to the inner edge of the paver apron.

@@ -21,4 +21,4 @@ The [ground model](../pipeline/rio_grade.py) samples [2017 USGS class 2 returns]
 
 ## Checks
 
-Run `python3 pipeline/rio_grade.py --twelfth --check` and `python3 pipeline/west_eighth_paving.py --check` to reproduce the two data layers. The [street tests](../tests/west-eighth-street.test.ts) trace both directions at the four joins, three full turn radii, curb cuts and the private entries. The [fixture tests](../tests/west-eighth-signs.test.ts) check contact points against the earlier street signs, mapped trees, lamps and traffic lanes.
+Run `python3 pipeline/rio_grade.py --twelfth --check` and `python3 pipeline/west_eighth_paving.py --check` to reproduce the two data layers. The opposite infill follows the earlier Rio triangle edges. It sits 8 mm lower to prevent flicker from shared edges rounded to centimetres. The [street tests](../tests/west-eighth-street.test.ts) trace both directions at the four joins, three full turn radii, curb cuts and the private entries. The [fixture tests](../tests/west-eighth-signs.test.ts) check contact points against the earlier street signs, mapped trees, lamps and traffic lanes.

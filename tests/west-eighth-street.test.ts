@@ -239,6 +239,24 @@ test('The two drives stop on opposite grades of the retaining bank', () => {
   }
 })
 
+test('The smaller Rio panels and diagonal alley reach the opposite curb', () => {
+  for (const [u, v] of [
+    [-705.313, 463.27],
+    [-705.313, 547.27],
+    [-704.713, 477.67],
+    [-705.513, 493.27],
+    [-832.513, 567.87],
+    [-701.313, 568.07],
+    [-705.313, 550.67],
+  ])
+    supported(concrete, u, v)
+  for (const [u, v] of [
+    [-703.513, 505.87],
+    [-706.513, 536.07],
+  ])
+    supported(asphalt, u, v)
+})
+
 test('West Avenue movement follows the rendered road west of the previous grade boundary', () => {
   for (const [u, v] of [[-823.31, 567.16], [-827.4, 550.16], [-823.5, 526.86]]) {
     const [x, z] = avenue(u, v)

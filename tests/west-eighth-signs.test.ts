@@ -71,12 +71,13 @@ test('Each West sign has a supported pole and elevated face at its interaction p
   assert.ok(g.pos.every(Number.isFinite) && g.idx.every((i) => i >= 0 && 3 * i < g.pos.length))
   for (const { x, z } of westEighthSignPosts().filter((p) => p.r < 0.1)) {
     const h = city.ground(x, z)
+    const [u] = inAvenue(x, z)
     let foot = false,
       face = false
     for (let i = 0; i < g.pos.length; i += 3) {
       const d = Math.hypot(g.pos[i] - x, g.pos[i + 2] - z),
         y = g.pos[i + 1] - h
-      if (d < 0.08 && y < 0.25) foot = true
+      if (d < 0.08 && y < (u > -706 ? -0.22 : 0.25)) foot = true
       if (d > 0.16 && d < 0.55 && y > 1.48) face = true
     }
     assert.ok(foot && face, String(inAvenue(x, z)))

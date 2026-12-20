@@ -122,12 +122,27 @@ def paving():
     ):
         extension = sh.union_all([shape(i) for i in ids]) & returns
         panels.append(sheet(kind, extension - already, refine))
+    # The earlier east-side mesh ends at a diagonal seam inside the
+    # private lots. Continue those actual triangles out to the Rio curb.
+    joins = []
+    opposite_edge = sh.box(-708, 459, -699.5, 554) | sh.box(-710, 565, -694, 583)
+    for kind, ids in (
+        (1, [615122]),
+        (2, [648943, 729152]),
+        (0, [489505, 495840, 662133, 708551, 575681]),
+    ):
+        edge = sh.union_all([shape(i) for i in ids]) & opposite_edge
+        if kind == 0:
+            edge |= shape(689286) & sh.box(-835, 566, -830, 573)
+        joins.append(sheet(kind, edge - already, refine))
+    alley = sh.box(-706.3, 503.13, -702.82, 508.45)
+    joins.append(sheet(1, (road & alley) - already, refine))
     corners = sh.box(-836, 444, -803, 468) | sh.box(-836, 547, -804, 575)
     panels.append(sheet(6, (road & corners) - already, refine))
     panels.append(sheet(0, shape(585156) - already, refine))
     plaza = sh.box(-735, 534, -685, 584)
     panels.append(sheet(1, road & plaza, refine))
-    stitch(panels)
+    stitch(panels + joins)
     apron = shape(713140)
     planter = sh.Polygon(apron.interiors[0])
     assert 54 < apron.area < 56 and 55 < planter.area < 57
@@ -137,7 +152,7 @@ def paving():
         sh.box(-730, 565, -717, 582), sh.box(-708, 565, -689, 582)])
     lip = ((road.buffer(.21, quad_segs=2) - road) & quadrants).simplify(.025)
     ramps = sh.union_all([shape(i) for i in [501246, 490059, 708551, 468313, 575681, 495840]])
-    return {'sheets': {'485447': panels}, 'apron': raised_median(apron),
+    return {'sheets': {'485447': panels}, 'joins': {'485447': joins}, 'apron': raised_median(apron),
             'planter': sheet(5, planter), 'lips': raised_median(lip - ramps.buffer(.14))}
 
 

@@ -50,7 +50,9 @@ export function westEighthSignPosts() {
 }
 
 export function westEighthSigns(g: Batch, h: Ground) {
-  drawTenthSigns(g, h, sites)
+  // On Rio the grass verge drops below the sidewalk. Socket each
+  // shaft through the coarse terrain while keeping the sign at eye level.
+  drawTenthSigns(g, h, sites, 0.28)
   const { stroke } = peaseSignArt
   const [a, b] = avenue(-712.78, 561.26)
   for (const [, u, v] of arrows) {

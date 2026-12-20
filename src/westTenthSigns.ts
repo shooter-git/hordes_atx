@@ -95,14 +95,14 @@ export function westTenthSigns(g: Batch, h: Ground) {
   drawTenthSigns(g, h, entries)
 }
 
-export function drawTenthSigns(g: Batch, h: Ground, sites: readonly TenthSign[]) {
+export function drawTenthSigns(g: Batch, h: Ground, sites: readonly TenthSign[], embed = 0) {
   for (const [id, u, v, bearing, kind] of sites) {
     const p = avenue(u, v),
       [x, z] = p,
       angle = (bearing * Math.PI) / 4
     const base = h(x, z) + 0.082,
       y = base + (kind === 'cross' ? 2.87 : 2.53)
-    g.cyl(0x919996, x, (base + y) / 2 + 0.063, z, 0.032, y - base + 0.476, 0, 0, 7)
+    g.cyl(0x919996, x, (base + y - embed) / 2 + 0.063, z, 0.032, y - base + 0.476 + embed, 0, 0, 7)
     g.cyl(0x646965, x, base + 0.036, z, 0.062, 0.154, 0, 0, 7)
     const f = wall(g, p, [x - Math.cos(angle), z - Math.sin(angle)], y)
     if (kind === 'cross') {
