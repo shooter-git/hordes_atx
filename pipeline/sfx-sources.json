@@ -216,56 +216,106 @@
  "mag-out": {
   "variants": [
    {
-    "file": "x/oga-handgun-reload.wav",
-    "start": 0,
-    "duration": 0.45
+    "file": "x/fs-589845.mp3",
+    "sha256": "e6a1887ee61199da8a83e9e70370f9115e6f0741118698694d49571963dc5cee",
+    "start": 0.07,
+    "duration": 0.22
+   },
+   {
+    "file": "x/fs-589845.mp3",
+    "sha256": "e6a1887ee61199da8a83e9e70370f9115e6f0741118698694d49571963dc5cee",
+    "start": 2.78,
+    "duration": 0.36
+   },
+   {
+    "file": "x/fs-589845.mp3",
+    "sha256": "e6a1887ee61199da8a83e9e70370f9115e6f0741118698694d49571963dc5cee",
+    "start": 6.39,
+    "duration": 0.25
+   },
+   {
+    "file": "x/fs-589845.mp3",
+    "sha256": "e6a1887ee61199da8a83e9e70370f9115e6f0741118698694d49571963dc5cee",
+    "start": 9.02,
+    "duration": 0.27
    }
   ],
-  "threshold": -30,
-  "peak": -2
+  "threshold": -34,
+  "peak": -2.6,
+  "filter": "highpass=f=115,lowpass=f=14500"
  },
  "mag-in": {
   "variants": [
    {
-    "file": "x/bsb-1988.ogg"
+    "file": "x/fs-589845.mp3",
+    "sha256": "e6a1887ee61199da8a83e9e70370f9115e6f0741118698694d49571963dc5cee",
+    "start": 1.59,
+    "duration": 0.25,
+    "gain": -2.2
    },
    {
-    "file": "x/bsb-1989.ogg"
+    "file": "x/fs-589845.mp3",
+    "sha256": "e6a1887ee61199da8a83e9e70370f9115e6f0741118698694d49571963dc5cee",
+    "start": 4.715,
+    "duration": 0.375,
+    "gain": -2
    },
    {
-    "file": "x/bsb-1990.ogg"
+    "file": "x/fs-589845.mp3",
+    "sha256": "e6a1887ee61199da8a83e9e70370f9115e6f0741118698694d49571963dc5cee",
+    "start": 8.18,
+    "duration": 0.31,
+    "gain": -1.7
    },
    {
-    "file": "x/bsb-1991.ogg"
+    "file": "x/fs-589845.mp3",
+    "sha256": "e6a1887ee61199da8a83e9e70370f9115e6f0741118698694d49571963dc5cee",
+    "start": 10.64,
+    "duration": 0.52,
+    "gain": -1.7
    },
    {
-    "file": "x/oga-handgun-reload.wav",
-    "start": 0.5,
-    "duration": 0.45
+    "file": "x/fs-589844.mp3",
+    "sha256": "f58157178ee9bb56b20e66b49ea37a69c0755486e9da7315551ec4b582d2eb8b",
+    "start": 0.445,
+    "duration": 0.43,
+    "gain": -1.6
    }
   ],
-  "threshold": -30,
-  "peak": -2
+  "threshold": -34,
+  "peak": -2.6,
+  "filter": "highpass=f=115,lowpass=f=14500"
  },
  "rack": {
   "variants": [
    {
-    "file": "x/bsb-1985.ogg"
+    "file": "x/fs-589849.mp3",
+    "sha256": "6a146d3b64458a31c1ff0feae83954cd7d78e483a9095839d6865a3fe2d6c005",
+    "start": 0.06,
+    "duration": 0.474
    },
    {
-    "file": "x/bsb-1986.ogg"
+    "file": "x/fs-589849.mp3",
+    "sha256": "6a146d3b64458a31c1ff0feae83954cd7d78e483a9095839d6865a3fe2d6c005",
+    "start": 3.27,
+    "duration": 0.48
    },
    {
-    "file": "x/bsb-1987.ogg"
+    "file": "x/fs-589849.mp3",
+    "sha256": "6a146d3b64458a31c1ff0feae83954cd7d78e483a9095839d6865a3fe2d6c005",
+    "start": 10.03,
+    "duration": 0.46
    },
    {
-    "file": "x/oga-handgun-reload.wav",
-    "start": 0.98,
-    "duration": 0.5
+    "file": "x/fs-589849.mp3",
+    "sha256": "6a146d3b64458a31c1ff0feae83954cd7d78e483a9095839d6865a3fe2d6c005",
+    "start": 15.38,
+    "duration": 0.4
    }
   ],
-  "threshold": -30,
-  "peak": -2
+  "threshold": -34,
+  "peak": -2.6,
+  "filter": "highpass=f=115,lowpass=f=14500"
  },
  "bolt": {
   "variants": [
@@ -289,46 +339,70 @@
  "pump": {
   "variants": [
    {
-    "file": "x/oga-shotgun-reload/ShotgunSounds/Rack.mp3"
+    "file": "x/fs-508746.mp3",
+    "sha256": "d43bccb4ad604f7c79bfa10b42b492a3fc8e8b9ed9c651bb70f7329c7e0e6e4d",
+    "start": 1.4,
+    "duration": 0.43
    },
    {
-    "file": "x/oga-shotgun-reload/ShotgunSounds/4 Shell Reload.mp3",
-    "start": 4.4,
-    "duration": 0.6
+    "file": "x/fs-508746.mp3",
+    "sha256": "d43bccb4ad604f7c79bfa10b42b492a3fc8e8b9ed9c651bb70f7329c7e0e6e4d",
+    "start": 2.41,
+    "duration": 0.434
+   },
+   {
+    "file": "x/fs-508746.mp3",
+    "sha256": "d43bccb4ad604f7c79bfa10b42b492a3fc8e8b9ed9c651bb70f7329c7e0e6e4d",
+    "start": 2.85,
+    "duration": 0.39
+   },
+   {
+    "file": "x/fs-508746.mp3",
+    "sha256": "d43bccb4ad604f7c79bfa10b42b492a3fc8e8b9ed9c651bb70f7329c7e0e6e4d",
+    "start": 3.29,
+    "duration": 0.46
    }
   ],
-  "threshold": -30,
-  "peak": -2
+  "threshold": -34,
+  "peak": -1.9,
+  "filter": "highpass=f=115,lowpass=f=14500",
+  "drive": 19,
+  "recover": 0.008
  },
  "shell": {
   "variants": [
    {
-    "file": "x/oga-shotgun-reload/ShotgunSounds/4 Shell Reload.mp3",
-    "start": 0.02,
-    "duration": 0.7
+    "file": "x/fs-508746.mp3",
+    "sha256": "d43bccb4ad604f7c79bfa10b42b492a3fc8e8b9ed9c651bb70f7329c7e0e6e4d",
+    "start": 7.415,
+    "duration": 0.735,
+    "gain": -4.4
    },
    {
-    "file": "x/oga-shotgun-reload/ShotgunSounds/4 Shell Reload.mp3",
-    "start": 1.1,
-    "duration": 0.7
+    "file": "x/fs-508746.mp3",
+    "sha256": "d43bccb4ad604f7c79bfa10b42b492a3fc8e8b9ed9c651bb70f7329c7e0e6e4d",
+    "start": 9.87,
+    "duration": 0.605
    },
    {
-    "file": "x/oga-shotgun-reload/ShotgunSounds/4 Shell Reload.mp3",
-    "start": 2.16,
-    "duration": 0.7
-   },
-   {
-    "file": "x/oga-shotgun-reload/ShotgunSounds/4 Shell Reload.mp3",
-    "start": 3.21,
-    "duration": 0.7
-   },
-   {
-    "file": "x/oga-shotgun-reload/ShotgunSounds/Subsequent Shells.mp3",
-    "start": 0.63,
+    "file": "x/fs-508746.mp3",
+    "sha256": "d43bccb4ad604f7c79bfa10b42b492a3fc8e8b9ed9c651bb70f7329c7e0e6e4d",
+    "start": 11.96,
     "duration": 0.75
+   },
+   {
+    "file": "x/fs-508746.mp3",
+    "sha256": "d43bccb4ad604f7c79bfa10b42b492a3fc8e8b9ed9c651bb70f7329c7e0e6e4d",
+    "start": 13.79,
+    "duration": 0.835,
+    "gain": -1.5
    }
   ],
-  "peak": -2
+  "threshold": -40,
+  "peak": -1.9,
+  "filter": "highpass=f=115,lowpass=f=14500",
+  "drive": 16,
+  "recover": 0.008
  },
  "casing": {
   "variants": [
