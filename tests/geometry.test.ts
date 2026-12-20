@@ -1,3 +1,4 @@
+import { stackExterior } from '../src/guadStack'
 import {secondWestExterior} from '../src/secondWest'
 import districts from '../src/data/districts.json'
 import {fourthEastExterior} from '../src/fourthEast'
@@ -21,10 +22,11 @@ test('all landmarks exist and their modeled peaks follow the height table', () =
     const building = matches[0], forms = new Batch(), lights = new Batch()
     // The streamed county block uses absolute elevations relative to the
     // lake. Its City height starts at MIN_GROUND, not the parcel center.
-    if(key==='austonian')secondWestExterior(building,forms,city.ground,true,.5,lights)
+    if(key==='sixth')stackExterior(building,forms,city.ground,true,.5,lights)
+    else if(key==='austonian')secondWestExterior(building,forms,city.ground,true,.5,lights)
     else if(key==='frost')fourthEastExterior(building,forms,city.ground,true,.5,lights)
-    const fitted = key==='austonian'||key==='frost'||corridor(building, forms, lights, 0, city.ground, true)
-    const datum = key === 'austonian' ? city.ground(...building.p[0]) : key === 'frost' ? 16.86 : key === 'garage' ? 497.64999 * .3048 - 130.4204 : key === 'jail' ? 497.25 * 0.3048 - 130.4204 : 0
+    const fitted = key==='sixth'||key==='austonian'||key==='frost'||corridor(building, forms, lights, 0, city.ground, true)
+    const datum = key === 'sixth' ? 18.58525 : key === 'austonian' ? city.ground(...building.p[0]) : key === 'frost' ? 16.86 : key === 'garage' ? 497.64999 * .3048 - 130.4204 : key === 'jail' ? 497.25 * 0.3048 - 130.4204 : 0
     let peak = fitted ? -Infinity : icon(building, 0, 0, 0, forms, lights)
     for (const batch of [forms, lights]) {
       for (let i = 1; i < batch.pos.length; i += 3) peak = Math.max(peak, batch.pos[i] - datum)
@@ -43,7 +45,8 @@ test('landmark access lands on solid roofing across the entire walkable deck', (
     assert.ok(room, key + ' has no roof route')
     const building = world.buildings.find(b => b.id === room.id)!
     const forms = new Batch(), lights = new Batch()
-    if(key==='austonian')secondWestExterior(building,forms,city.ground,true,.5,lights)
+    if(key==='sixth')stackExterior(building,forms,city.ground,true,.5,lights)
+    else if(key==='austonian')secondWestExterior(building,forms,city.ground,true,.5,lights)
     else if(key==='frost')fourthEastExterior(building,forms,city.ground,true,.5,lights)
     else if (!corridor(building, forms, lights, room.y, city.ground, true)) {
       const base = icon(building, room.x, room.y, room.z, forms, lights)
