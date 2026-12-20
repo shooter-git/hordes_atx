@@ -59,7 +59,7 @@ test('Rio Grande and Sixth preserve two travel directions except on westbound Si
     })
   }
   assert.equal(lamps, 69)
-  assert.equal(cuts, 21)
+  assert.equal(cuts, 22)
   for (const [id, start, end] of [
     [483, true, true],
     [871, false, true],

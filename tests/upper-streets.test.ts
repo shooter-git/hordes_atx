@@ -5,6 +5,7 @@ import { avenue, inAvenue } from '../src/avenuePlan'
 import { profileStreets } from '../src/streetProfiles'
 import { clearRoads, inLane } from '../src/clearance'
 import { sideSites, upperDocks } from '../src/sideWalk'
+import { westEighthBounds } from '../src/westEighthRoad'
 import { westTenthBounds } from '../src/westTenthRoad'
 import { sideIndex, sideRoads } from '../src/sideStreets'
 import { City } from '../src/city'
@@ -74,7 +75,7 @@ test('Fifth to Eleventh closes on both axes, including all seven segments around
 
 test('four-way intersections with coincident starts retain each individual survey', () => {
   const matches = display.roads.filter((r) => sideIndex(r))
-  assert.equal(matches.length, 138)
+  assert.equal(matches.length, 140)
   for (const r of matches) {
     const row = sideRoads[sideIndex(r) - 16]
     assert.equal(r.name, row.name)
@@ -85,7 +86,7 @@ test('four-way intersections with coincident starts retain each individual surve
     // roadway after reducing collinear points on either curb.
     const length = Math.hypot(r.p[0][0] - r.p[1][0], r.p[0][1] - r.p[1][1])
     // The circle owns the last stretch of each of the two approach profiles.
-    const arm = westTenthBounds(r)
+    const arm = westTenthBounds(r) ?? westEighthBounds(r)
     const run = arm ? arm.end - arm.start : length
     assert.ok(stations.at(-1)! - stations[0] > run - (arm ? 12 : 27), String(row.id))
   }

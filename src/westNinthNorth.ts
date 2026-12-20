@@ -33,10 +33,9 @@ const trim = 0xf0ebdc,
   iron = 0x363938,
   wood = 0x4e3e32,
   slate = 0x49494b
-function roof(g: Batch, id: string, p: Point[], tone: number) {
-  const cuts: Cut[] = [],
-    base = westNinthEave(id)
-  for (const [x, z, X, Z, h, slope] of ridges[id] ?? []) {
+export function ridgeCuts(pair: number[][], base: number) {
+  const cuts: Cut[] = []
+  for (const [x, z, X, Z, h, slope] of pair) {
     const span = (h - base) / slope
     cuts.push(
       [1, 0, x],
@@ -52,23 +51,28 @@ function roof(g: Batch, id: string, p: Point[], tone: number) {
   }
   // A valley occurs where a plane of one roof meets a plane of
   // the other. Include the end hips as well as the two long sides.
-  const pair = ridges[id]
-  if (pair?.length === 2) {
-    const planes = ([x, z, X, Z, h, s]: number[]): Cut[] => [
-      [s, 0, h - s * x],
-      [-s, 0, h + s * X],
-      [0, s, h - s * z],
-      [0, -s, h + s * Z],
-    ]
-    for (const [i, j, h] of planes(pair[0]))
-      for (const [k, l, H] of planes(pair[1])) {
-        const m = i - k,
-          n = j - l,
-          d = H - h
-        if (Math.abs(m) + Math.abs(n) < 0.00001) continue
-        cuts.push([m, n, d])
-      }
-  }
+  for (let left = 0; left < pair.length; left++)
+    for (let right = left + 1; right < pair.length; right++) {
+      const planes = ([x, z, X, Z, h, s]: number[]): Cut[] => [
+        [s, 0, h - s * x],
+        [-s, 0, h + s * X],
+        [0, s, h - s * z],
+        [0, -s, h + s * Z],
+      ]
+      for (const [i, j, h] of planes(pair[left]))
+        for (const [k, l, H] of planes(pair[right])) {
+          const m = i - k,
+            n = j - l,
+            d = H - h
+          if (Math.abs(m) + Math.abs(n) < 0.00001) continue
+          cuts.push([m, n, d])
+        }
+    }
+  return cuts
+}
+function roof(g: Batch, id: string, p: Point[], tone: number) {
+  const base = westNinthEave(id),
+    cuts = ridgeCuts(ridges[id] ?? [], base)
   cutRoof(g, p, cuts, (q) => westNinthTop(id, ...q), base, id === cottage ? 0x676768 : slate, tone, trim)
 }
 export function westNinthNorth(

@@ -1,5 +1,12 @@
 # Asset register
 
+## West Avenue to Rio Grande between Eighth and Ninth
+
+| Asset | Source and license | Triangles and materials | Status |
+| --- | --- | --- | --- |
+| [Seven north structures](docs/west-eighth-north.md) | Original work from City survey, USGS lidar and district references, project license | 33,014 near plus ten light triangles or 20,172 distant, existing atlas | Six stairways, pitched porches, screen wall and roof equipment. Rear details estimated. |
+| [Ten south structures](docs/west-eighth-south.md) | Original work from City survey, USGS lidar and district references, project license | 45,182 near or 10,776 distant including lights, existing atlas | Eight stairways and open parking aprons. Two ancillary roof heights inferred. |
+
 ## West Avenue to Rio Grande between Ninth and Tenth
 
 | Asset | Source and license | Triangles and materials | Status |

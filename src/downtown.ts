@@ -1,6 +1,10 @@
+import {westEighthSigns,westEighthSignPosts} from './westEighthSigns'
 import {westNinthSigns,westNinthSignPosts} from './westNinthSigns'
+import {westEighthStripes} from './westEighthStreet'
 import {westNinthStripes} from './westNinthStreet'
 import {isWestNinthNorth,westNinthNorthPosts} from './westNinthNorthPlan'
+import {isWestEighthNorth,westEighthNorthPosts} from './westEighthNorthPlan'
+import {isWestEighthSouth,westEighthSouthPosts} from './westEighthSouthPlan'
 import {isWestNinthSouth,westNinthSouthPosts} from './westNinthSouthPlan'
 import {nuecesNinthSigns,nuecesNinthSignPosts} from './nuecesNinthSigns'
 import {isNinthNorth,ninthNorthPosts} from './ninthNorthPlan'
@@ -16,6 +20,7 @@ import { westTenthSigns, westTenthSignPosts } from './westTenthSigns'
 import { tenthGarden,rioBeds } from './tenthGarden'
 import { isWestTenthNorth, westTenthNorthPosts } from './westTenthNorthPlan'
 import { isWestTenthSouth, westTenthSouthPosts } from './westTenthSouthPlan'
+import { westEighthBounds } from './westEighthRoad'
 import { westTenthBounds } from './westTenthRoad'
 import { westTenthStripes } from './westTenthStreet'
 import { peaseGrounds, yardPosts } from './peaseGrounds'
@@ -560,7 +565,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       coarse = gradePatch(m.geometry,coarse,bounds,twelfthSoil)
       m.userData.fine = m.geometry.index
     }
-    if(extension)for(const bounds of [[-950,180,-610,330],[-950,330,-520,550],[-950,550,-550,680]]){
+    if(extension)for(const bounds of [[-990,180,-610,330],[-990,330,-950,360],[-950,330,-520,550],[-950,550,-550,680]]){
       const [l,t,r,b]=bounds
       if(x>=r||x+10*dx<=l||z>=b||z+10*dz<=t)continue
       coarse=gradePatch(m.geometry,coarse,bounds,(a,b,dem)=>westSoil(a,b,dem,avenueGrade(a,b,grade(a,b))))
@@ -816,7 +821,10 @@ export class Downtown extends T.Group {
       if (b.id==='552344') posts.push(...rioStreetPosts())
       if (isRioVilla(b.id)) posts.push(...rioVillaPosts(b))
       if(isWestNinthNorth(b.id)) posts.push(...westNinthNorthPosts(b))
+      if(isWestEighthNorth(b.id)) posts.push(...westEighthNorthPosts(b))
+      if(isWestEighthSouth(b.id)) posts.push(...westEighthSouthPosts(b))
       if(isWestNinthSouth(b.id)) posts.push(...westNinthSouthPosts(b))
+      if(b.id==='485447') posts.push(...westEighthSignPosts())
       if(b.id==='569514') posts.push(...westNinthSignPosts())
       if(isNinthNorth(b.id)) posts.push(...ninthNorthPosts(b))
       if(isNinthSouth(b.id)) posts.push(...ninthSouthPosts(b))
@@ -1036,6 +1044,7 @@ export class Downtown extends T.Group {
       }
       if(near && b.id==='462804') stoneGarden(mat,this.ground)
       if(b.id==='502964') regencyGrounds(mat,this.ground,near,planting)
+      if(near && b.id==='485447') westEighthSigns(mat,this.ground)
       if(near && b.id==='569514') westNinthSigns(mat,this.ground)
       if(near && b.id==='484770') nuecesNinthSigns(mat,this.ground)
       if(near && b.id==='655319') ninthHedges(planting,this.ground)
@@ -1458,7 +1467,7 @@ export class Downtown extends T.Group {
         return [dx, landing ? latticePaving(dx, dz, h) : h, dz]
       }
       const bounds = mark && !r.foot && !customPaint && w >= 3 ? approaches(this.world, r, i) : undefined
-      const circle = westTenthBounds(r)
+      const circle = westTenthBounds(r) ?? westEighthBounds(r)
       const stripeStart = Math.max(bounds?.from ?? 0, circle?.start ?? 0)
       const to = Math.min(bounds?.to ?? len, circle?.end ?? len)
       const crossing=mark&&crossStreet(r)
@@ -1691,6 +1700,7 @@ export class Downtown extends T.Group {
     sidePaving(c.buildings,walk,parking,extra,this.ground)
     upperPaving(c.buildings,walk,parking,extra,this.ground)
     middlePaving(c.buildings,walk,parking,this.ground)
+    if(c.buildings.some(b=>b.id==='485447')) westEighthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='569514')) westNinthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='484770')) nuecesNinthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='502964')) nuecesTenthStripes(extra,this.ground)

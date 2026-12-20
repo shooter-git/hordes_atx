@@ -1,3 +1,4 @@
+import westEighth from './data/westEighthRoads.json'
 import westNinth from './data/westNinthRoads.json'
 import ninth from './data/nuecesNinthRoads.json'
 import approach from './data/nuecesTenthRoads.json'
@@ -13,7 +14,7 @@ import county from './data/countyRoads.json'
 import { avenue } from './avenuePlan'
 import type { Point, Road } from './world'
 
-const rows = [...existing, ...county, ...west, ...rio, ...earle, ...nueces, ...rioEleventh, ...pease, ...tenth, ...approach, ...ninth, ...westNinth]
+const rows = [...existing, ...county, ...west, ...rio, ...earle, ...nueces, ...rioEleventh, ...pease, ...tenth, ...approach, ...ninth, ...westNinth, ...westEighth]
 
 // The three turning polylines are measured against the chord between
 // their endpoints. Retain both City junction keys for crossings, but
@@ -28,7 +29,7 @@ export function westChord(r: Road): Road {
   return id === 352 || id === 1213 || id === 1214 ? { ...r, p } : r
 }
 export const sideRoads = rows
-const westIds = new Set([...west, ...rio, ...earle, ...nueces, ...rioEleventh, ...pease, ...tenth, ...approach, ...ninth, ...westNinth].map((row) => row.id))
+const westIds = new Set([...west, ...rio, ...earle, ...nueces, ...rioEleventh, ...pease, ...tenth, ...approach, ...ninth, ...westNinth, ...westEighth].map((row) => row.id))
 export const westRoad = (id: number) => id === 100 || id === 463 || westIds.has(id)
 type Profile = (typeof rows)[number]
 // Several adjacent numbered streets and avenues share their first
@@ -109,6 +110,8 @@ export function countyPaint(row: Profile, mark: Mark, first: number, last: numbe
     return { first, last: Math.min(last, row.id === 50 ? 96.94 : 97.28) }
   // Stop short of the three local zebra crossings along West Eleventh and Tenth.
   if (row.id === 992) return { first: Math.max(first, 11.2), last: Math.min(last, 95.2) }
+  if (row.id === 274 || row.id === 289)
+    return { first: Math.max(first, row.id === 274 ? 22.5 : 13.2), last: Math.min(last, row.id === 274 ? 95.3 : 96.7) }
   if (row.id === 163 || row.id === 466)
     return { first: Math.max(first, 12.5), last: Math.min(last, row.id === 163 ? 93.3 : 96.4) }
   if (row.id === 828) return { first: Math.max(first, 12.6), last }

@@ -89,25 +89,32 @@ export function yieldFace(f: Face) {
   }
   lettering(f, 'YIELD', 0, 0.073, 0.069, 0.073, red)
 }
-type TenthSign = readonly [number, number, number, number, (typeof entries)[number][4]]
+type TenthSign = readonly [number, number, number, number, (typeof entries)[number][4] | 'school']
 
 export function westTenthSigns(g: Batch, h: Ground) {
   drawTenthSigns(g, h, entries)
 }
 
-export function drawTenthSigns(g: Batch, h: Ground, sites: readonly TenthSign[]) {
+export function drawTenthSigns(g: Batch, h: Ground, sites: readonly TenthSign[], embed = 0) {
   for (const [id, u, v, bearing, kind] of sites) {
     const p = avenue(u, v),
       [x, z] = p,
       angle = (bearing * Math.PI) / 4
     const base = h(x, z) + 0.082,
       y = base + (kind === 'cross' ? 2.87 : 2.53)
-    g.cyl(0x919996, x, (base + y) / 2 + 0.063, z, 0.032, y - base + 0.476, 0, 0, 7)
+    g.cyl(0x919996, x, (base + y - embed) / 2 + 0.063, z, 0.032, y - base + 0.476 + embed, 0, 0, 7)
     g.cyl(0x646965, x, base + 0.036, z, 0.062, 0.154, 0, 0, 7)
     const f = wall(g, p, [x - Math.cos(angle), z - Math.sin(angle)], y)
-    if (kind === 'cross')
-      crossing(f, id === 757750 || id === 757754 || id === 757937 || id === 757956 ? 1 : -1)
-    else if (kind === 'stopAhead') warning(f, false)
+    if (kind === 'cross') {
+      const right = [757750, 757754, 757937, 757956, 13294, 13305, 13320, 13331].includes(id)
+      crossing(f, right ? 1 : -1)
+      if (id >= 13294 && id <= 13331)
+        crossing(wall(g, p, [x + Math.cos(angle), z + Math.sin(angle)], y), right ? -1 : 1)
+    } else if (kind === 'school') {
+      panel(g, p, y, bearing, kind)
+      f.box(0xcedf53, 0, -0.515, 0.038, 0.61, 0.211, 0.026)
+      lettering(f, 'AHEAD', 0, -0.515, 0.06, 0.094, ink)
+    } else if (kind === 'stopAhead') warning(f, false)
     else if (kind === 'yield') yieldFace(f)
     else if (kind === 'stop') {
       for (const [r, c, d] of [

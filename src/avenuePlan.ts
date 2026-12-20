@@ -226,10 +226,10 @@ export function secondTree([x, z]: Point): Point | undefined {
 const sideWells=new Map(sideTreeSites.positions.map(([x,z,u,v])=>[x+','+z,avenue(u,v)]))
 const retired=new Set(sideTreeSites.removed.map(([x,z])=>x+','+z))
 export function sideTree([x,z]:Point){
- if(x>=-944&&x<=290&&z>30&&z<1410)return sideWells.get(x+','+z)
+ if(x>=-992&&x<=290&&z>30&&z<1410)return sideWells.get(x+','+z)
 }
 export function retiredTree([x,z]:Point){
- return x>=-944&&x<=290&&z>30&&z<1410&&retired.has(x+','+z)
+ return x>=-992&&x<=290&&z>30&&z<1410&&retired.has(x+','+z)
 }
 const gatewayWells=new Map(gatewayTreeSites.positions.map(([x,z,u,v])=>[x+','+z,avenue(u,v)]))
 const gatewaySuperseded=new Set(gatewayTreeSites.removed.map(([x,z])=>x+','+z))
