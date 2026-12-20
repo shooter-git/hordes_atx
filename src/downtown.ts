@@ -63,6 +63,7 @@ import {firstSoil} from './firstGrade'
 import {firstDisplay,firstShade} from './firstStreet'
 import {isFirst} from './firstPlan'
 import {byPfluger,byFirst,replacedSpan,underLamar,lowerGrade} from './bridgeGrade'
+import { ParkingFill } from './parkingFill'
 import {countyGarage,inGarage} from './garagePlan'
 import {parkingPoint} from './parkingSites'
 import {parkingFor, openParking, parkingMouth} from './parkingCuts'
@@ -408,6 +409,11 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       group.add(m)
       m.userData.fine = g.index
     }
+  const fills = new Map<string,number[]>()
+  const save = (id:string) => {
+    if(!fills.has(id)) fills.set(id,[])
+    return fills.get(id)!
+  }
   const garages=parkingFor(w.buildings)
   const gates=garages.map(p=>parkingPoint(p,p.gate,0))
   const { surface, refine } = fitCreeks(water, t, group)
@@ -560,7 +566,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       m.userData.fine=m.geometry.index
     }
     if(x < -588 && x+dx*10 > -663 && z < 227 && z+dz*10 > 166 && w.buildings.some(b=>b.id===countyGarage)){
-      coarse=garageTerrain(m.geometry,coarse)
+      coarse=garageTerrain(m.geometry,coarse,undefined,save(countyGarage))
       m.userData.fine=m.geometry.index
     }
     for (const p of garages) {
@@ -568,12 +574,12 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       const rx=(Math.abs(p.dx)*p.length+Math.abs(p.dz)*p.width)*.5,
         rz=(Math.abs(p.dz)*p.length+Math.abs(p.dx)*p.width)*.5
       if(X+rx<=x || X-rx>=x+dx*t.step || Z+rz<=z || Z-rz>=z+dz*t.step)continue
-      coarse=garageTerrain(m.geometry,coarse,p)
+      coarse=garageTerrain(m.geometry,coarse,p,save(p.building??p.id))
       m.userData.fine=m.geometry.index
     }
     m.userData.coarse = m.geometry.attributes.position.count>65534 ? new T.Uint32BufferAttribute(coarse,1) : new T.Uint16BufferAttribute(coarse, 1)
   }
-  return { group, surface }
+  return { group, surface, fills }
 }
 function dispose(group: T.Group) {
   group.traverse((obj) => {
@@ -617,6 +623,7 @@ export class Downtown extends T.Group {
   private previousQuality = -1
   land: T.Group
   bands: TerrainBands
+  fill: ParkingFill
   collision: T.Mesh[] = []
   private solidWalls: T.Mesh[] = []
   outskirts = new FarBuildings(distant)
@@ -759,13 +766,15 @@ export class Downtown extends T.Group {
     // Give each its own bounding sphere and keep it outside the lake group.
     if (w.roads.some(isCreekSpan)) this.add(...creekCrossings())
     for (const p of w.creeks ?? []) this.road({ p, w: 4, foot: true }, water, water, water, false, true)
-    const { group, surface } = terrain(w, water, (x, z) => grid(w, x, z))
+    const { group, surface, fills } = terrain(w, water, (x, z) => grid(w, x, z))
     if (w.buildings.some((b) => b.landmark === 'capitol')) this.add(northCourt(this.ground).mesh())
     if (w.terrain.step === 10 && w.buildings.some((b) => b.id === convention)) {
       const floor = new Batch()
       worksiteFloor(floor, this.ground)
       this.add(floor.mesh(cityPaint))
     }
+    this.fill = new ParkingFill(fills)
+    this.add(this.fill)
     this.land = group
     this.bands = new TerrainBands(this.land, earth)
     this.add(this.bands)
@@ -835,13 +844,16 @@ export class Downtown extends T.Group {
       if (!c.details && high && (immediate || n < 3)) {
         c.details = this.detail(c)
         this.add(c.details)
+        this.fill.show(c.buildings,false)
         n++
       } else if (c.details && distance > detail + (downgrade ? 0 : 120)) {
         this.revision++
         dispose(c.details)
         c.details = undefined
+        this.fill.show(c.buildings,true)
       }
     }
+    this.fill.update()
     if (n) this.revision++
     this.collision = []
     this.solidWalls = []
@@ -865,11 +877,14 @@ export class Downtown extends T.Group {
     const active = !reflecting && (quality < 2 || !!shadow)
     if (active) this.visibility.begin(camera, this.solidWalls, shadow)
     const cover = active ? this.visibility : undefined
+    // At altitude the full lake is visible past the street-level cutoff.
+    // Keep the compact coarse banks under it, still using frustum culling.
+    const elevated = camera.position.y - this.ground(camera.position.x,camera.position.z) > 8
     this.bands.update(
       camera.position.x,
       camera.position.z,
       [275, 335, 440, 580][quality],
-      [1560, 2040, 3750, 4650][quality],
+      elevated ? camera.far + 180 : [1560, 2040, 3750, 4650][quality],
       cover
     )
     this.outskirts.update(camera, quality, cover)
