@@ -29,8 +29,8 @@ const { buildings }: World = JSON.parse(readFileSync('public/data/world.json', '
 const group = buildings.filter((b) => isWestNinthSouth(b.id))
 const samples: Record<string, number[][]> = {
   [tudor]: [
-    [-805.22, 403.52, 28.66],
-    [-795.82, 411.7, 30.06],
+    [-805.22, 404.14, 28.66],
+    [-794.92, 411.7, 30.06],
   ],
   [garden]: [
     [-796.01, 422.83, 29.57],
@@ -46,8 +46,8 @@ const samples: Record<string, number[][]> = {
     [-736.11, 405.72, 31.66],
   ],
   [miller]: [
-    [-731.64, 429.92, 31.98],
-    [-725.7, 425.27, 29.99],
+    [-731.07, 429.92, 31.98],
+    [-725.7, 425.86, 29.99],
     [-732.94, 431.57, 32.4],
   ],
   [store]: [[-743.1, 422.8, 27.61]],

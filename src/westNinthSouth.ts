@@ -212,7 +212,18 @@ export function westNinthSouth(
         for (let i = 0; i < 19; i++)
           box(i % 4 ? 0x93745c : 0x846955, -792.48, 431.875 + 0.187 * i, 24.129, 4.452, 0.179, 0.017)
       const f = local(-804.15, 425.03, -804.15, 428.56)
-      f.plate(finish, f.m, 25.324, 0, f.length, 1.842)
+      // Close the dormer to the sloping porch roof. The cheeks stop
+      // where the standing-seam surface intersects the sill.
+      f.plate(finish, f.m, 25.07, 0, f.length, 2.34)
+      for (const x of [0, f.length]) {
+        const a = f.at(x, 23.95, 0),
+          b = f.at(x, 26.24, 0),
+          c = f.at(x, 26.24, -2.61)
+        const n = g.pos.length / 3
+        for (const v of [a, b, c]) g.vertex(...v, finish)
+        if (x === 0) g.idx.push(n, n + 1, n + 2)
+        else g.idx.push(n, n + 2, n + 1)
+      }
       sash(f, f.m, 25.357, 1.32, 1.206, 2)
     }
     if (id === miller) {
@@ -222,17 +233,20 @@ export function westNinthSouth(
         [2, 2],
         [3, 1],
       ]) {
-        const [r, , y, h] = roofs[j],
+        const [r, ridge, y, h] = roofs[j],
           f = face(g, ring(id, r), i),
-          L = f.length
+          L = f.length,
+          end = i === 1 ? ridge[0] - r[0] : i === 2 ? r[3] - ridge[1] : r[2] - ridge[0]
         f.box(trim, f.m, y + 0.038, 0.17, L + 0.198, 0.123, 0.426, 0.36)
         f.box(0xad866e, f.m, y + 0.143, 0.163, L + 0.16, 0.061, 0.488, 0.36)
         if (!near) continue
         for (let row = 0; row < (h - y - 0.35) / 0.188; row++) {
           const Y = y + 0.312 + row * 0.188
-          const inset = ((Y + 0.131 - y) * f.m) / (h - y) + 0.137
-          for (let x = 0.08 + (row % 2) * 0.111; x < L - inset; x += 0.222)
-            if (x > inset) {
+          const ratio = (Y + 0.15 - y) / (h - y),
+            left = end * ratio + 0.14,
+            right = L - (L - end) * ratio - 0.14
+          for (let x = 0.08 + (row % 2) * 0.111; x < right; x += 0.222)
+            if (x > left) {
               f.plate(row % 2 ? 0xd3d2c5 : 0xcfcdc3, x, Y, 0.029, 0.206, 0.021)
               f.plate(trim, x, Y + 0.062, 0.032, 0.201, 0.137)
               f.plate(trim, x, Y - 0.014, 0.032, 0.152, 0.051)
