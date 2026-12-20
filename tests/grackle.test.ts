@@ -375,18 +375,28 @@ test('a pilot on foot calls the Grackle to a charging pad, where it flies itself
   assert.equal(sim.prompt('p'), 'Grackle inbound')
   // A status line only: the Use button stays hidden.
   assert.equal(sim.actionable('p'), false)
-  let n = 0
+  // It rises only as far as the roofs on its way need, never through one,
+  // and comes back down after them instead of holding the city's top height.
+  const peak = jet.air!.ferry!.cruise
+  assert.ok(peak < sim.skyline, 'cruise ' + peak + ' under the tallest roof ' + sim.skyline)
+  let n = 0,
+    top = jet.y,
+    low = Infinity
   while (jet.air!.ferry && n < 60 * 300) {
     sim.step({ p: {} })
     n++
+    top = Math.max(top, jet.y)
+    assert.ok(!sim.roofTop(jet.x, jet.z, jet.y + 0.5)?.inside, 'clear of roofs at ' + jet.x + ', ' + jet.z)
+    if (jet.air!.ferry?.phase === 'cruise') low = Math.min(low, jet.y - sim.support(jet.x, jet.z, jet.y + 0.3).y)
   }
   assert.ok(!jet.air!.ferry, 'arrived')
+  assert.ok(n < 60 * 120, 'arrived in ' + n / 60 + ' s')
+  assert.ok(Math.abs(top - peak) < 1, 'peak ' + top)
+  assert.ok(low > 15, 'clearance ' + low)
   assert.ok(jet.air!.landed)
   assert.ok(Math.hypot(jet.x - pad.x, jet.z - pad.z) < 0.5)
   assert.ok(Math.abs(jet.y - pad.y) < 0.05)
   assert.ok(jet.air!.battery < 1 && jet.air!.battery > 0.8, 'battery ' + jet.air!.battery)
-  // Over the whole trip it never dipped below the tallest roof on the way.
-  assert.ok(sim.recallPlan(jet, pad).cruise > sim.skyline)
   // This pad also holds a supply crate; with it taken, the pilot boards.
   s.pickups = s.pickups.filter((a) => Math.hypot(a.x - pad.x, a.z - pad.z) > 5)
   assert.equal(sim.prompt('p'), 'Fly Grackle')
