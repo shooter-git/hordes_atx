@@ -1,5 +1,10 @@
 # QA and release review
 
+## West Ninth to Tenth
+
+- Closed missing paving beside the traffic circle, a raised sidewalk at Celia’s Court and two unguarded landing edges. Split the low east wing at 907 Rio Grande where the roof dipped below its collision surface. Independent checks now cover 27,902 roof probes and 120 walking trials.
+- Recheck the [15.02 m discrepancy](docs/nueces-ninth.md) and inferred garage plan, the outbuilding uses and the rear elevations. Inspect small roof trim offsets, the distant parking interior transition and the shared sidewalk boundary near the northeast corner during final footage review.
+
 ## West Tenth and Nueces
 
 - Closed the west garage wall at the upper ramp, aligned paving cuts and repaired the return drive at 601 West Eleventh. Matched the exposed garage corners to their walls and corrected the pooled water and garage collision ceilings. The carriage apron now meets the paving.

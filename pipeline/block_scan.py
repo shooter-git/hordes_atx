@@ -68,6 +68,7 @@ def assignment(world):
     investigated.update(jacinto)
     investigated.update(guadalupe)
     investigated.update(nueces)
+    investigated.update({"484770", "655319", "592634", "485552", "675400", "623370", "548475", "570153", "714028", "653380", "653657"})
     investigated.update(rio)
     investigated.update({"502964", "674970", "568435", "591686", "528401", "485237"})
     investigated.update({"507697", "551727", "569734", "588672", "592609", "593943",
@@ -103,6 +104,8 @@ def assignment(world):
             state = "eleven roofs compared and one shed estimated - review open"
         if label == "block-0223":
             state = "six roofs compared - review open"
+        if label == "block-0238":
+            state = "eleven roofs compared - review open"
         yield [label, n, len(items)-n, " ".join(map(str, sides)), " / ".join(names),
                " ".join(sorted(items)), " ".join(sorted(paired.intersection(items))), state]
 

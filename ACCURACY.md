@@ -1,5 +1,7 @@
 # Austin map accuracy
 
+[Block 0238 between Ninth and Tenth](docs/nueces-ninth.md) includes 11 building comparisons across 7,462 historical roof cells and 93 paired street samples. Per-building median errors range from 0.06 to 0.31 m. The largest discrepancy is 15.02 m at Celia’s Court. Its parking entrance follows the City drive. The interior and individual facade details are partly inferred.
+
 [Block 0223 at Nueces and Tenth](docs/nueces-tenth.md) has six building comparisons across 7,523 roof cells and 94 paired street grades. The largest median roof error is 0.33 m. One sample at 600 West Tenth differs by 16.18 m. The date of the flight, local outliers and inferred garage connections limit this comparison.
 
 [Block 0218, West Tenth](docs/west-tenth.md) covers twelve outlines, eleven historical roof comparisons and 93 street grade pairs. Building median errors range from 0.08 to 0.20 m. The largest single roof residual is 8.27 m. The small shed, recent changes and hidden elevations still need field evidence.
@@ -12,7 +14,7 @@
 
 [West Eleventh to Twelfth](docs/granger.md) has four modeled City outlines. The [office and garage](docs/1108-lavaca.md) are distinct volumes. Median absolute roof differences on the four outlines range from 0.02 to 0.09 m, with a local difference of 18.91 m. The historical survey is a fitting source. It cannot confirm current finishes or below-grade floor plans.
 
-The [parking audit](docs/parking-audit.md) distinguishes garage evidence from the inferred game layouts. There are 126 playable parking records across 125 outlines. Two garages share outline 465780. A surface lot at 1802 West Ave was excluded. The georeferenced [launch lawn](docs/paramotor.md) serves as a fictional emergency staging point. The [West Downtown updates](docs/nueces.md) open the West Seventh passage and fit Crow-Tenant to the same 436 classified cells as before. Its 90th-percentile gap fell from 3.93 to 0.23 m. The largest error at [Seven](docs/rio.md) remains in the report even though neighboring strips support a continuous roof.
+The [parking audit](docs/parking-audit.md) distinguishes garage evidence from the inferred game layouts. There are 127 playable parking records across 126 outlines. Two garages share outline 465780. A surface lot at 1802 West Ave was excluded. The georeferenced [launch lawn](docs/paramotor.md) serves as a fictional emergency staging point. The [West Downtown updates](docs/nueces.md) open the West Seventh passage and fit Crow-Tenant to the same 436 classified cells as before. Its 90th-percentile gap fell from 3.93 to 0.23 m. The largest error at [Seven](docs/rio.md) remains in the report even though neighboring strips support a continuous roof.
 
 The [five blocks between West Sixth and Ninth](docs/nueces.md) add 38 modeled outlines, with 26 comparable to the historical flight. All 26 reduce median absolute roof error over a flat extrusion. Across the 29,616 new pairs the largest local discrepancy is 77.05 m at Seven. The [street study](docs/rio-roads.md) checks both directions on seventeen street sections. Of 1,875 [grade stations](docs/rio-grades.csv), 1,861 matched survey observations with a maximum absolute difference of 0.073 m. These figures describe the fitted travel lines. The physical street furniture, present-day exteriors and points between observations remain under review.
 
@@ -1203,7 +1205,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |484696||COA|MAX|10.88|matched / pending|
 |484729||COA|MAX|9.96|matched / pending|
 |484744||COA|MAX|10.22|matched / pending|
-|484770||COA|MAX|17.75|matched / pending|
+|484770|Celia’s Court at 908 Nueces|COA|MAX|17.75|matched / 2017 roof comparison, exterior inferred in part|
 |484800||COA|MAX|6.55|matched / pending|
 |484805||COA|MAX|2.44|matched / pending|
 |484837||COA|MAX|6.82|matched / pending|
@@ -1239,7 +1241,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |485476||COA|MAX|22.15|matched / pending|
 |485504||COA|MAX|6.80|matched / pending|
 |485547||COA|MAX|7.49|matched / pending|
-|485552||COA|MAX|6.31|matched / pending|
+|485552|607 West Tenth|COA|MAX|6.31|matched / 2017 roof comparison, exterior inferred in part|
 |485558||COA|MAX|4.75|matched / pending|
 |485568||COA|MAX|4.12|matched / pending|
 |485593||COA|MAX|7.32|matched / pending|
@@ -1956,7 +1958,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |548408||COA|MAX|4.53|matched / pending|
 |548422||COA|MAX|5.68|matched / pending|
 |548430||COA|MAX|10.35|matched / pending|
-|548475||COA|MAX|10.75|matched / pending|
+|548475|Moore–Flack House|COA|MAX|10.75|matched / 2017 roof comparison, exterior inferred in part|
 |548481||COA|MAX|7.36|matched / pending|
 |548482||COA|MAX|4.74|matched / pending|
 |548562||COA|MAX|15.08|matched / pending|
@@ -2266,7 +2268,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |570118||COA|MAX|3.72|matched / pending|
 |570123||COA|MAX|11.77|matched / pending|
 |570152||COA|MAX|4.11|matched / pending|
-|570153||COA|MAX|10.93|matched / pending|
+|570153|Boardman–Webb House|COA|MAX|10.93|matched / 2017 roof comparison, exterior inferred in part|
 |570158||COA|MAX|7.05|matched / pending|
 |570166||COA|MAX|13.58|matched / pending|
 |570172||COA|MAX|3.00|matched / pending|
@@ -2575,7 +2577,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |592547||COA|MAX|8.40|matched / pending|
 |592609|701 West Eleventh B|COA|MAX|7.07|matched / 2017 roof comparison, exterior inferred in part|
 |592632||COA|MAX|5.42|matched / pending|
-|592634||COA|MAX|7.08|matched / pending|
+|592634|609 West Tenth|COA|MAX|7.08|matched / 2017 roof comparison, exterior inferred in part|
 |592636||COA|MAX|9.05|matched / pending|
 |592649||COA|MAX|9.69|matched / pending|
 |592732||COA|MAX|15.23|matched / pending|
@@ -2942,7 +2944,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |623281||COA|MAX|8.44|matched / pending|
 |623336||COA|MAX|3.47|matched / pending|
 |623360||COA|MAX|2.89|matched / pending|
-|623370||COA|MAX|11.19|matched / pending|
+|623370|907 Rio Grande|COA|MAX|11.19|matched / 2017 roof comparison, exterior inferred in part|
 |623456||COA|MAX|3.20|matched / pending|
 |623466||COA|MAX|3.33|matched / pending|
 |623468||COA|MAX|3.47|matched / pending|
@@ -3164,12 +3166,12 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |653305||COA|MAX|4.73|matched / pending|
 |653326|1005 West Avenue|COA|MAX|7.06|matched / 2017 roof comparison, exterior inferred in part|
 |653377||COA|MAX|7.06|matched / pending|
-|653380||COA|MAX|7.71|matched / pending|
+|653380|600 West Ninth|COA|MAX|7.71|matched / 2017 roof comparison, exterior inferred in part|
 |653385||COA|MAX|3.19|matched / pending|
 |653549||COA|MAX|12.97|matched / pending|
 |653570||COA|MAX|4.38|matched / pending|
 |653654||COA|MAX|55.89|matched / pending|
-|653657||COA|MAX|7.55|matched / pending|
+|653657|600 West Ninth B|COA|MAX|7.55|matched / 2017 roof comparison, exterior inferred in part|
 |653666||COA|MAX|13.00|matched / pending|
 |653688||COA|MAX|11.34|matched / pending|
 |653764||COA|MAX|6.47|matched / pending|
@@ -3232,7 +3234,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |655243||COA|MAX|5.46|matched / pending|
 |655255||COA|MAX|6.37|matched / pending|
 |655276||COA|MAX|9.55|matched / pending|
-|655319||COA|MAX|8.16|matched / pending|
+|655319|605 West Tenth|COA|MAX|8.16|matched / 2017 roof comparison, exterior inferred in part|
 |655326||COA|MAX|7.29|matched / pending|
 |655340||COA|MAX|12.06|matched / pending|
 |655347||COA|MAX|6.32|matched / pending|
@@ -3363,7 +3365,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |675341||COA|MAX|58.54|matched / pending|
 |675353||COA|MAX|17.32|matched / pending|
 |675359||COA|MAX|6.80|matched / pending|
-|675400||COA|MAX|5.05|matched / pending|
+|675400|Outbuilding southeast of 607 West Tenth|COA|MAX|5.05|matched / 2017 roof comparison, exterior inferred in part|
 |675434||COA|MAX|2.94|matched / pending|
 |675486|301 West Sixth venue row|COA|MAX|11.89|matched / 2017 roof comparison|
 |675538||COA|MAX|38.26|matched / pending|
@@ -3672,7 +3674,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |713826||COA|MAX|15.16|matched / pending|
 |713844||COA|MAX|5.21|matched / pending|
 |714006||COA|MAX|56.66|matched / pending|
-|714028||COA|MAX|6.92|matched / pending|
+|714028|604 West Ninth|COA|MAX|6.92|matched / 2017 roof comparison, exterior inferred in part|
 |714054||COA|MAX|2.51|matched / pending|
 |714093||COA|MAX|5.82|matched / pending|
 |714117||COA|MAX|4.67|matched / pending|

@@ -316,6 +316,20 @@ nueces_tenth = {
     "528401": ("1003 Rio Grande B", "limestone", "pale", "three-bay porch", "hipped metal", 1),
     "485237": ("1003 Rio Grande C", "limestone", "cream", "carriage doors", "metal gable", 2),
 }
+nueces_ninth = {
+    "484770": ('Celia’s Court at 908 Nueces', 'brick', 'brown and cream', 'glazed corner and metal balconies', 'six skylights on raised core', 4),
+    "655319": ('605 West Tenth', 'brick', 'red', 'paired sash and double doors', 'low pitch behind stepped parapet', 2),
+    "592634": ('609 West Tenth', 'stucco', 'pale', 'arched entrance with red hood', 'cross gable', 1),
+    "485552": ('607 West Tenth', 'stucco', 'white', 'recessed entrance', 'cross gable with chimney', 1),
+    "675400": ('Outbuilding southeast of 607 West Tenth', 'timber', 'buff', 'paired doors inferred', 'gable', 1),
+    "623370": ('907 Rio Grande', 'timber', 'pale', 'projecting bay and gallery', 'intersecting ridges', 2),
+    "548475": ('Moore–Flack House', 'timber', 'white', 'two storey gallery', 'hip', 2),
+    "570153": ('Boardman–Webb House', 'timber', 'pale', 'bay and veranda', 'rear kitchen step', 2),
+    "714028": ('604 West Ninth', 'timber', 'pale', 'twin porches', 'paired gables', 1),
+    "653380": ('600 West Ninth', 'timber', 'pale', 'broad porch supports', 'gable with rear wings', 1),
+    "653657": ('600 West Ninth B', 'timber', 'white', 'exterior stairs', 'gable', 2),
+}
+blocks.update(nueces_ninth)
 blocks.update(nueces_tenth)
 blocks.update(west_tenth)
 blocks.update(pease)
@@ -340,6 +354,20 @@ middle_evidence.update({
     "622559": "City packet 478020 pages 2 and 3 and USGS roof returns",
     "677951": "Visible in 2017 and absent from 2025 City orthophotography",
     "734780": "USGS roof returns and City aerial, glazing and finish estimated",
+})
+middle_status.update({key: "matched / 2017 roof comparison, exterior inferred in part" for key in nueces_ninth})
+middle_evidence.update({
+    "484770": "Owners association photo, City drive and 2017 returns",
+    "655319": "National Register district photo 17, page 16 and 2017 returns",
+    "592634": "District page 16 and 2017 returns",
+    "485552": "District page 16 and 2017 returns",
+    "675400": "City survey and 2017 returns, use uncertain",
+    "623370": "District page 33, City survey, deck and 2017 returns",
+    "548475": "District page 32, marker and 2017 returns",
+    "570153": "Nomination, 1978 photograph and 2017 returns",
+    "714028": "District page 15 and 2017 returns",
+    "653380": "District page 15 and 2017 returns",
+    "653657": "District page 14 and 2017 returns, use uncertain",
 })
 middle_status.update({key: "matched / 2017 roof comparison, exterior inferred in part" for key in nueces_tenth})
 middle_evidence.update({

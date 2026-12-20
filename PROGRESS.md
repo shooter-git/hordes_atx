@@ -1,5 +1,11 @@
 # Development log
 
+## West Ninth to Tenth, package 0.2.31
+
+- Built [eleven structures](docs/nueces-ninth.md), twelve outdoor stair runs, the street and alley connections, 908 Nueces parking and 32 comparison cameras. The garage has a separate lobby frontage and an infected occupant.
+- Compared 7,462 historical roof cells and 93 street grades. Independent checks passed 120 pedestrian trials, 18 pursuits, 80 turns around the circle and 594 stair positions. The expanded gate bench passed 1,792 positions across five drives including the secondary entrances on the block to the north.
+- Continue to block 0234. Current private layouts and rear elevations remain estimates. Physical phone and integrated GPU testing remain open.
+
 ## West Tenth and Nueces, package 0.2.30
 
 - Added [six building exteriors](docs/nueces-tenth.md), a walkable carriage passage, galleries, two garages, pool and paving. The upper deck now supports pursuit from its own driveway. Both garages have infected on every modeled level.

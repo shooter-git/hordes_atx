@@ -1,5 +1,12 @@
 # Asset register
 
+## West Ninth to Tenth, Rio Grande to Nueces
+
+| Asset | Source and license | Triangles and materials | Status |
+| --- | --- | --- | --- |
+| [Six structures north of the alley](docs/nueces-ninth.md) | Original meshes from City outlines, USGS flight and historical references, project license | 29,601 near or 10,105 distant with four additional near light triangles | Brick, siding, terrace, galleries and corner glass. Parking interior and vegetation counted separately. |
+| [Five structures south of the alley](docs/ninth-south.md) | Original meshes from City outlines, USGS flight and historical references, project license | 48,311 near or 10,140 distant plus six light triangles | Porch and roof profiles, timber and painted trim. Both groups reuse the existing material atlas with no new texture files. |
+
 ## West Tenth and Nueces
 
 | Asset | Source and license | Triangles and materials | Status |
