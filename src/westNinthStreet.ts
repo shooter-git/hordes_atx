@@ -7,7 +7,11 @@ import { pavingSheets, type PavingGrade } from './sidePaving'
 
 // The adjacent block already carries the Rio Grande crossing and
 // the south splitter. Only clip continuations inside this parcel.
-export const westNinthWalks = [[-816, -718, 347, 446]]
+export const westNinthWalks = [
+  [-816, -718, 347, 446],
+  [-834, -826, 347, 445],
+  [-816, -725, 456.7, 460],
+]
 
 export function westNinthStreet(walk: Batch, parking: Batch, grade: PavingGrade) {
   pavingSheets([{ id: '569514' }], walk, parking, grade, survey, 355)
@@ -16,9 +20,9 @@ export function westNinthStreet(walk: Batch, parking: Batch, grade: PavingGrade)
 // Start, end in avenue axes, looking out towards the lower ground.
 // Leave the northern sidewalk and the lower patio door accessible.
 const faces = [
-  [-810.78, 354.23, -810.78, 387.39],
-  [-810.78, 387.39, -807.12, 387.39],
-  [-806.94, 377.58, -806.94, 387.32],
+  [-810.62, 354.23, -810.62, 387.6],
+  [-810.62, 387.6, -807.12, 387.6],
+  [-806.58, 377.58, -806.58, 387.32],
   [-801.24, 394.34, -785.74, 394.34],
 ] as const
 

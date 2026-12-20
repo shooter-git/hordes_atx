@@ -86,7 +86,7 @@ test('West bank and rear retaining faces leave the public walk, alley and lower 
     return Math.min(...walls.map((p) => Math.hypot(x - p.x, z - p.z) - p.r))
   }
   for (let v = 354.6; v < 387.1; v += 0.2) {
-    assert.ok(gap(-810.78, v) < 0.09)
+    assert.ok(gap(-810.62, v) < 0.09)
     assert.ok(gap(-813, v) > 0.75)
   }
   for (let u = -814; u < -807.3; u += 0.22) assert.ok(gap(u, 390.43) > 0.75)

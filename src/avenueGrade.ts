@@ -71,9 +71,9 @@ function terraceGrade(u:number, v:number, base:number) {
     const shelf = sample(grid,Math.min(-808,Math.max(-810,u)),north,base,10)
     const patio = sample(grid,Math.min(u,-808),390,base,10)
     const lawn = sample(grid,-804,Math.min(386,north),base,10)
-    const upper = shelf + limit((u+807.05)/.22) * (lawn-shelf)
-    const bank = lower + limit((u+810.89)/.22) * (upper-lower)
-    const turn = bank + limit((v-387.28)/.22) * (patio-bank)
+    const upper = shelf + limit((u+806.69)/.22) * (lawn-shelf)
+    const bank = lower + limit((u+810.73)/.22) * (upper-lower)
+    const turn = bank + limit((v-387.49)/.22) * (patio-bank)
     y += limit(Math.min(u+814,(-804-u)/2,(v-352)/3,390-v)) * (turn-y)
   }
   if (u > -808 && u < -806 && v > 389 && v < 395) {
@@ -92,9 +92,10 @@ function terraceGrade(u:number, v:number, base:number) {
 export function avenueGrade(x: number, z: number, y: number) {
   if (x > 12 && x < 78 && z > 238 && z < 273) return eleventh(...inAvenue(x, z), y + correction(x, z))
   const base=approachBase(x, z, seventhGrade(x, z, rioGrade(x, z, y + correction(x, z))))
-  if (x > -950 && x < -263 && z > -192 && z < 274) {
+  if (x > -944 && x < -263 && z > -192 && z < 274) {
     const [u, v] = inAvenue(x, z)
-    const westNinth = terraceGrade(u,v,base)
+    // The far west corner reaches the old x = -944 grade perimeter.
+    const westNinth = base + Math.min(1, (x + 944) / 4) * (terraceGrade(u,v,base)-base)
     const ninth = sample(twelfth[7], u, v, westNinth, 10)
     const court = sample(twelfth[6], u, v, ninth, 10)
     const tenth = sample(twelfth[5], u, v, court, 10)

@@ -58,6 +58,13 @@ def opposite():
         points = np.array(panel['p']).reshape(-1, 2) / 100
         faces = points[np.array(panel['i']).reshape(-1, 3)]
         covered.extend(sh.polygons(faces[faces[:, :, 0].min(1) < -714]))
+    older = json.loads((root / 'src/data/rioPaving.json').read_bytes())
+    for panel in older['486659']:
+        points = np.array(panel['p']).reshape(-1, 2) / 100
+        faces = points[np.array(panel['i']).reshape(-1, 3)]
+        west = faces[:, :, 0].min(1) < -699
+        north = faces[:, :, 1].min(1) < 461
+        covered.extend(sh.polygons(faces[west & north]))
     return sh.union_all(covered)
 
 
@@ -69,9 +76,9 @@ def paving():
             # Exact crease lines from terraceGrade. Tighten only the
             # narrow bank, wall returns and their transitions.
             if (u < -804 and v < 390) or v >= 392:
-                xs = sorted({u, u+1, u+2, *(q for q in [-810.89, -810.67, -807.05, -806.83]
+                xs = sorted({u, u+1, u+2, *(q for q in [-810.73, -810.51, -806.69, -806.47]
                                             if u < q < u+2)})
-                ys = sorted({v, v+1, v+2, *(q for q in [387.28, 387.5, 394.23, 394.45]
+                ys = sorted({v, v+1, v+2, *(q for q in [387.49, 387.71, 394.23, 394.45]
                                             if v < q < v+2)})
                 boxes = [sh.box(x, y, X, Y) for x, X in zip(xs, xs[1:]) for y, Y in zip(ys, ys[1:])]
                 return sh.GeometryCollection([f for f in sh.intersection(tile, boxes) if f.area > .00001])
@@ -110,12 +117,22 @@ def paving():
         panels.append(sheet(kind, block & patch, refine))
         block -= patch
     panels.append(sheet(5, block, refine))
+    # End on the opposite curb returns, including the parking aprons
+    # where the lowered curb leaves a gap in the generic sidewalks.
+    returns = sh.box(-834, 347, -826, 445) | sh.box(-816, 456, -699, 460)
+    for kind, ids in (
+        (1, [553144, 574580, 662697, 631960, 641190]),
+        (2, [599562]),
+        (0, [470345, 473384, 488777, 489505, 517952, 553230, 596065, 661708, 662702]),
+    ):
+        extension = sh.union_all([shape(i) for i in ids]) & returns
+        panels.append(sheet(kind, extension - already, refine))
     alley = sh.box(-816.8, 394, -717.1, 400.1)
     panels.append(sheet(1, (road & alley) - already, refine))
     corners = sh.union_all([
         sh.box(-833, 440, -804, 462), sh.box(-728, 440, -712, 462),
         sh.box(-834, 390, -805, 404), sh.box(-725, 391, -712, 404),
-        sh.box(-833, 343, -804, 359)])
+        sh.box(-834, 336, -820, 359), sh.box(-820, 345, -804, 359)])
     panels.append(sheet(6, (road & corners) - alley - already, refine))
     stitch(panels)
     return {'569514': panels}
