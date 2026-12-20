@@ -17,7 +17,7 @@ const credits = [
   'Roadway Sign Assets, City of Austin. https://data.austintexas.gov/d/ggnk-3ykn',
   'Traffic and pedestrian signal inventory, City of Austin. https://catalog.data.gov/dataset/traffic-signals-and-pedestrian-signals',
   'Materials from Poly Haven (CC0) https://polyhaven.com/a/asphalt_02 and https://polyhaven.com/a/grass_path_2.',
-  'CC0 recordings from BigSoundBank (Joseph Sardin, Axeline T., Dorian Clair and charlesdu76), Freesound (kvgarlic, soundingoffagain, guitarguy1985, erkanozan, schots, Bidone, Halgrimm, soykevin, NoonerBear and AugustSandberg) and The Free Firearm Sound Library on OpenGameArt. The source and credit register is at https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md',
+  'CC0 recordings from BigSoundBank (Joseph Sardin, Axeline T., Dorian Clair and charlesdu76), Freesound (kvgarlic, soundingoffagain, guitarguy1985, erkanozan, schots, Bidone, Halgrimm, soykevin, NoonerBear, AugustSandberg, JoeDinesSound, saturdaysoundguy, NinjaSharkStudios, shelbyshark, Garuda1982 and unfa) and The Free Firearm Sound Library by Ben Jaszczak, Brian Nelson, Kevin Heras and Matthew Nanney on OpenGameArt. The source and credit register is at https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md',
   'Basis Universal transcoder, Binomial LLC. Apache License 2.0.',
   'Meshoptimizer decoder, bundled with Three.js', readFileSync('pipeline/meshopt-license.txt', 'utf8'),
   ...paths.map(

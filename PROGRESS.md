@@ -1,5 +1,12 @@
 # Development log
 
+## District sound and recorded variations, package 0.2.26
+
+- The [bank](docs/effect-sources.md) has 235 takes across 60 groups, including three or more in every group. The added recordings cover the 13 groups that were short. The [source interval test](tests/effect-sources.test.ts) caught cuts shared by two Gorger sounds and ordinary impacts, plus 130 ms shared between two growls. New edits remove the overlaps.
+- The [district mix](docs/district-audio.md) uses 21 wind profiles, gradual daylight changes and lake-edge distances from the actual water geometry. It attenuates indoors and drops lake wash at altitude. These are licensed field recordings from other locations.
+- In mobile-mode WebKit, playback stopped rotating because the second media element needed a user gesture. Playback now switches to the unlocked audio context on rejection. A 56-second test of the new path and the mid-transition pause checks passed. Headset listening, physical phone interruptions and device performance remain open.
+- In Chromium the day and night walks each measured −14.1 LUFS with −1.1 dBTP peaks, and the scripted firefight measured −15.9 LUFS with a −1.6 dBTP peak. The diagnostics omit streamed ambience. See [sound checks](docs/sound.md#checking-the-mix).
+
 ## Recorded performances and continuous flames, package 0.2.25
 
 - Replaced the last five packs lacking capture notes with documented CC0 recordings. The [register](docs/effect-sources.md) links 79 BigSoundBank items, 13 Freesound items and the firearm library. The edit list distinguishes recordings from crops, filters and physical foley.
