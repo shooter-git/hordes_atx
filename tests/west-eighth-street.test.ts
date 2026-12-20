@@ -149,3 +149,65 @@ test('Detached drives, the west path, three terraces and the deck meet their nat
     paint.pos.every(Number.isFinite) && paint.idx.every((i) => i >= 0 && 3 * i < paint.pos.length)
   )
 })
+
+test('Incoming and outgoing tire tracks clear each splitter nose all the way to the turn', () => {
+  // Trace the two sides independently where south Rio bends at the island.
+  const lanes = [
+    [
+      [-732.8, 558.52],
+      [-719.52, 558.52],
+    ],
+    [
+      [-732.8, 564.65],
+      [-719.52, 564.65],
+    ],
+    [
+      [-690.1, 559.24],
+      [-705.52, 559.24],
+    ],
+    [
+      [-690.1, 563.64],
+      [-705.52, 563.64],
+    ],
+    [
+      [-714.14, 535.2],
+      [-714.14, 545.3],
+      [-715.22, 549],
+      [-715.22, 554.16],
+    ],
+    [
+      [-709.3, 535.2],
+      [-709.3, 554.16],
+    ],
+    [
+      [-715.54, 568.4],
+      [-715.54, 573],
+      [-714.34, 578],
+      [-714.34, 582.5],
+    ],
+    [
+      [-709.53, 568.4],
+      [-709.53, 573],
+      [-710.75, 578],
+      [-710.75, 582.5],
+    ],
+  ]
+  const fixtures = westEighthSignPosts()
+  for (const line of lanes)
+    for (let j = 0; j < line.length - 1; j++) {
+      const [x, z] = line[j],
+        [a, b] = line[j + 1]
+      const len = Math.hypot(a - x, b - z)
+      for (let i = 0; i <= Math.ceil(len * 5); i++) {
+        const k = i / Math.ceil(len * 5)
+        const [X, Z] = avenue(x + k * (a - x), z + k * (b - z))
+        assert.ok(fixtures.every((p) => Math.hypot(X - p.x, Z - p.z) > 1.12))
+        for (const s of [-0.79, 0.79]) {
+          const u = x + k * (a - x) + (s * (z - b)) / len,
+            v = z + k * (b - z) + (s * (a - x)) / len
+          supported(asphalt, u, v)
+          assert.equal(height(concrete, u, v), -Infinity)
+        }
+      }
+    }
+})
