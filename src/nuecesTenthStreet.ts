@@ -43,7 +43,7 @@ export function nuecesTenthStripes(g: Batch, ground: Ground) {
   mark(-693.07, 340.14, 2.21, 0.43, 0.091)
   mark(-693.32, 346.31, 2.32, 0.41, 0.091)
   // Short surviving stall marks on the west lot and north edge of Tenth.
-  for (const u of [-693.73, -691.12, -688.51, -685.9]) mark(u, 300.39, 0.078, 3.69, 0.079, 0xbebaa7)
+  for (const u of [-691.5, -688.86, -686.22]) mark(u, 296.51, 0.078, 4.24, 0.079, 0xbebaa7)
   for (const u of [-647.7, -641.3, -634.9, -628.5, -622.1]) {
     const v = 340.6 + (u + 647.7) * 0.014
     mark(u, v, 0.079, 0.55, 0.102, 0xaaa594)
