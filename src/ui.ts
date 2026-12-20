@@ -1,3 +1,4 @@
+import { parkingLabels, parkingPins, type LabelBox } from './parkingMap'
 import { countyGarage } from './garagePlan'
 import type { CameraFocus } from './focus'
 import { svg, distress } from './symbols'
@@ -269,6 +270,7 @@ export function map(sim: Simulation, p: Player) {
   const dot = (o: Pos, color: string, r: number) => glyph(o.x, o.z, 'circle', color, r)
   const doors = new Map(sim.access.map((a) => [a.id, a.door]))
   const sounding = new Set((s.lures ?? []).map((l) => l.id))
+  const sightingLabels: LabelBox[] = []
   const markers =
     sim.access.map((a) => dot(a.door, marks.entrance.color, 13)).join('') +
     s.vehicles
@@ -303,18 +305,19 @@ export function map(sim: Simulation, p: Player) {
       .filter((a) => a.hp > 0)
       .map((a) => dot(doors.get(a.inside) ?? a, marks.infected.color, 12))
       .join('') +
+    '<g id="garage-pins"></g>' +
     // Rare infected: a faint circle where each was last seen or heard,
     // fading as the sighting ages. Faint enough that the infected show
     // through.
-    sightings(s.sightings, s.tick) +
+    sightings(s.sightings, s.tick, sightingLabels) +
     s.sectors
       .map(
         (a, i) =>
           `<g class="zone" data-zone="${i}" transform="translate(${a.x} ${a.z - 143})"><circle r="105" fill="#0e191b" stroke="${a.clear ? '#8ddfbd' : '#ded9ca'}" stroke-width="12"/><text y="4" dominant-baseline="central" font-size="161" font-weight="700" stroke="none" text-anchor="middle" fill="${a.clear ? '#8ddfbd' : '#fff9e7'}">${i + 1}</text></g>`
       )
       .join('') +
-    (target ? dot(target, marks.waypoint.color, 66) : '') +
-    '<path transform="translate(' +
+    (target ? `<circle id="map-waypoint" cx="${target.x}" cy="${target.z}" r="66" fill="${marks.waypoint.color}"/>` : '') +
+    '<path id="map-player" transform="translate(' +
     p.x +
     ' ' +
     p.z +
@@ -353,6 +356,7 @@ export function map(sim: Simulation, p: Player) {
   const atlas = $('atlas') as unknown as SVGSVGElement
   const list = document.querySelector<HTMLElement>('.atlas .list')!
   const rows = [...list.querySelectorAll('button')]
+  const maxZoom = 8
   let zoom = 1
   let center: Pos = p.inside ? (doors.get(p.inside) ?? p) : p
   const show = () => {
@@ -372,10 +376,41 @@ export function map(sim: Simulation, p: Player) {
       (low > 1 ? '↑ ' : '') + low + '–' + high + ' / ' + rows.length + (high < rows.length ? ' ↓' : '')
   }
   list.onscroll = show
+  const pins = atlas.querySelector<SVGGElement>('#garage-pins')!
+  const badges = [...atlas.querySelectorAll<SVGGElement>('.zone')]
+  const player = atlas.querySelector<SVGPathElement>('#map-player')!
+  const mapWaypoint = atlas.querySelector<SVGCircleElement>('#map-waypoint')
+  const sized = [...badges, player].map((el) => ({ el, base: el.getAttribute('transform')! }))
+  let lastUnit = -1
+  function detail() {
+    const box = atlas.getBoundingClientRect()
+    const unit = zoom >= 2 ? Math.max(4200 / box.width, 4950 / box.height) / zoom : 0
+    if (lastUnit === unit || !Number.isFinite(unit)) return
+    lastUnit = unit
+    // Keep major labels readable without obscuring entire blocks at 8×.
+    const factor = unit ? Math.min(1, 12 * unit / 105) : 1
+    for (const { el, base } of sized) el.setAttribute('transform', base + ' scale(' + factor + ')')
+    mapWaypoint?.setAttribute('r', String(66 * factor))
+    $('parking-key').hidden = !unit
+    const occupied = [
+      ...sightingLabels,
+      { x: p.x, z: p.z, w: 115 * factor, h: 115 * factor },
+      ...s.sectors.map((a) => ({ x: a.x, z: a.z - 143, w: 116 * factor, h: 116 * factor })),
+    ]
+    if (target) occupied.push({ x: target.x, z: target.z, w: 66 * factor, h: 66 * factor })
+    pins.innerHTML = parkingLabels(zoom, unit, occupied).map(({ id, x, z, r, tile }) =>
+      `<g data-parking="${id}" cursor="pointer"><title>Parking entrance</title>` +
+      glyph(x, z, tile ? 'parking' : 'circle', marks.parking.color, r) + '</g>'
+    ).join('')
+  }
   const watcher = new ResizeObserver(() => {
     if (!list.isConnected) watcher.disconnect()
-    else show()
+    else {
+      show()
+      detail()
+    }
   })
+  watcher.observe(atlas)
   watcher.observe(list)
   show()
   const scale = () => {
@@ -387,11 +422,12 @@ export function map(sim: Simulation, p: Player) {
     // up slack that must be dragged back first.
     center = { x: x + width / 2, y: 0, z: z + height / 2 }
     atlas.setAttribute('viewBox', [x, z, width, height].join(' '))
-    $('mapNear').setAttribute('aria-disabled', String(zoom >= 3.999))
+    detail()
+    $('mapNear').setAttribute('aria-disabled', String(zoom >= maxZoom - 0.001))
     $('mapFar').setAttribute('aria-disabled', String(zoom <= 1.001))
   }
   $('mapNear').onclick = () => {
-    zoom = Math.min(zoom * 2, 4)
+    zoom = Math.min(zoom * 2, maxZoom)
     scale()
   }
   $('mapFar').onclick = () => {
@@ -409,7 +445,7 @@ export function map(sim: Simulation, p: Player) {
   const onMap = (x: number, y: number) => new DOMPoint(x, y).matrixTransform(atlas.getScreenCTM()!.inverse())
   // Zoom to z, keeping the map point `at` under the screen point (x, y).
   const zoomTo = (z: number, at: DOMPoint, x: number, y: number) => {
-    zoom = Math.min(4, Math.max(1, z))
+    zoom = Math.min(maxZoom, Math.max(1, z))
     scale()
     const now = onMap(x, y)
     center = { x: center.x + at.x - now.x, y: 0, z: center.z + at.y - now.y }
@@ -513,7 +549,8 @@ export function map(sim: Simulation, p: Player) {
     }
     const svg = e.currentTarget as SVGSVGElement
     const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse())
-    setTarget(sim, { x: point.x, y: 0, z: point.y })
+    const gate = parkingPins.get((e.target as Element).closest('[data-parking]')?.getAttribute('data-parking') ?? '')
+    setTarget(sim, { x: gate?.[0] ?? point.x, y: 0, z: gate?.[1] ?? point.y })
     $('back').click()
   }
 }
@@ -539,12 +576,13 @@ const kitNames = Object.values(kitName)
 // Every mark the district map draws, by shape and colour, so none is told
 // apart by colour alone; aircraft are vehicles like any other. The legend
 // draws the same glyphs.
-type Shape = 'wing' | 'circle' | 'square' | 'diamond' | 'triangle' | 'ring' | 'arrow'
+type Shape = 'parking' | 'wing' | 'circle' | 'square' | 'diamond' | 'triangle' | 'ring' | 'arrow'
 const marks: Record<string, { label: string; shape: Shape; color: string }> = {
   you: { label: 'You', shape: 'arrow', color: '#ffffff' },
   infected: { label: 'Infected', shape: 'circle', color: '#ff6340' },
   sighting: { label: 'Rare infected, last seen', shape: 'ring', color: '#ffb37a' },
   entrance: { label: 'Entrance', shape: 'circle', color: '#ffce77' },
+  parking: { label: 'Parking', shape: 'parking', color: '#3b75db' },
   wing: { label: 'Paramotor', shape: 'wing', color: '#77f1e0' },
   vehicle: { label: 'Vehicle', shape: 'circle', color: '#7dbada' },
   crate: { label: 'Supply crate', shape: 'square', color: '#ffd34d' },
@@ -561,6 +599,8 @@ const spent = '#6d6a5c'
 function glyph(x: number, y: number, shape: Shape, color: string, r: number, outline = '') {
   const stroke = outline ? ' stroke="' + outline + '" stroke-width="' + r * 0.3 + '"' : ''
   switch (shape) {
+    case 'parking':
+      return `<g transform="translate(${x} ${y}) scale(${r/10})"><rect x="-10" y="-10" width="20" height="20" rx="4" fill="${color}" stroke="#091831" stroke-width="1.5"/><path fill="#fff" pointer-events="none" fill-rule="evenodd" d="M-5 7V-7H1Q6-7 6-2Q6 3 1 3H-1.5V7ZM-1.5-4V0H1Q2.6 0 2.6-2Q2.6-4 1-4Z"/></g>`
     case 'wing':
       return `<g transform="translate(${x} ${y}) scale(${r / 10})" fill="${color}"><path d="M-11 0 Q-10-11 0-11 Q10-11 11 0 Q0-6-11 0"/><path d="M-9-2L0 7L9-2 M0 7V-5" stroke="${color}" stroke-width="1.65" fill="none"/><circle cy="8" r="3"/></g>`
     case 'square':
@@ -580,7 +620,7 @@ function glyph(x: number, y: number, shape: Shape, color: string, r: number, out
 // Rare infected: a faint circle where each was last seen or heard, fading
 // as the sighting ages. Labels of sightings close together stack below
 // one another rather than overprint.
-function sightings(all: Record<string, Sighting> | undefined, tick: number) {
+function sightings(all: Record<string, Sighting> | undefined, tick: number, labels: LabelBox[]) {
   const placed: { x: number; y: number }[] = []
   return Object.values(all ?? {})
     .sort((a, b) => a.z - b.z)
@@ -590,6 +630,7 @@ function sightings(all: Record<string, Sighting> | undefined, tick: number) {
       let y = g.z + 110
       while (placed.some((q) => Math.abs(q.x - g.x) < 260 && Math.abs(q.y - y) < 56)) y += 56
       placed.push({ x: g.x, y })
+      labels.push({ x: g.x, z: y - 18, w: 130, h: 30 })
       const c = marks.sighting.color
       return (
         `<g class="sighting" opacity="${fresh.toFixed(2)}"><title>${name}: last seen or heard here</title>` +
@@ -604,10 +645,12 @@ const sighted = () =>
   `<span><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9" fill="${marks.sighting.color}" fill-opacity=".2" stroke="${marks.sighting.color}" stroke-opacity=".85" stroke-width="1.8" stroke-dasharray="3.4 2.2"/></svg>${marks.sighting.label}</span>`
 function legend() {
   const item = (m: { label: string; shape: Shape; color: string }, outline = '') =>
-    '<span><svg viewBox="-12 -12 24 24" aria-hidden="true">' + glyph(0, 0, m.shape, m.color, m.shape === 'ring' ? 7 : 8, outline) + '</svg>' + m.label + '</span>'
+    (m === marks.parking ? '<span id="parking-key" hidden>' : '<span>') +
+    '<svg viewBox="-12 -12 24 24" aria-hidden="true">' + glyph(0, 0, m.shape, m.color, m.shape === 'ring' ? 7 : 8, outline) + '</svg>' + m.label + '</span>'
   return (
     '<div class="legend">' +
     item(marks.you) +
+    item(marks.parking) +
     item(marks.infected) +
     sighted() +
     item(marks.entrance) +
