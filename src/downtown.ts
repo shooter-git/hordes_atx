@@ -1,7 +1,9 @@
 import {hillGardens} from './westSeventhHillGardens'
+import {westSixthHillSigns,westSixthHillSignPosts} from './westSixthHillSigns'
 import {westSeventhHillSigns,westSeventhHillSignPosts} from './westSeventhHillSigns'
 import {westEighthSigns,westEighthSignPosts} from './westEighthSigns'
 import {westNinthSigns,westNinthSignPosts} from './westNinthSigns'
+import {westSixthHillStripes} from './westSixthHillStreet'
 import {westSeventhHillStripes} from './westSeventhHillStreet'
 import {westEighthStripes} from './westEighthStreet'
 import {westNinthStripes} from './westNinthStreet'
@@ -831,6 +833,7 @@ export class Downtown extends T.Group {
       if(isWestSeventhHillSouth(b.id)) posts.push(...westSeventhHillSouthPosts(b))
       if(isWestEighthSouth(b.id)) posts.push(...westEighthSouthPosts(b))
       if(isWestNinthSouth(b.id)) posts.push(...westNinthSouthPosts(b))
+      if(b.id==='1328995') posts.push(...westSixthHillSignPosts())
       if(b.id==='466199') posts.push(...westSeventhHillSignPosts())
       if(b.id==='485447') posts.push(...westEighthSignPosts())
       if(b.id==='569514') posts.push(...westNinthSignPosts())
@@ -1053,6 +1056,7 @@ export class Downtown extends T.Group {
       if(near && b.id==='462804') stoneGarden(mat,this.ground)
       if(b.id==='502964') regencyGrounds(mat,this.ground,near,planting)
       if(near && (isWestSeventhHillNorth(b.id)||isWestSeventhHillSouth(b.id))) hillGardens(b.id,planting,this.ground)
+      if(near && b.id==='1328995') westSixthHillSigns(mat,this.ground)
       if(near && b.id==='466199') westSeventhHillSigns(mat,this.ground)
       if(near && b.id==='485447') westEighthSigns(mat,this.ground)
       if(near && b.id==='569514') westNinthSigns(mat,this.ground)
@@ -1710,6 +1714,7 @@ export class Downtown extends T.Group {
     sidePaving(c.buildings,walk,parking,extra,this.ground)
     upperPaving(c.buildings,walk,parking,extra,this.ground)
     middlePaving(c.buildings,walk,parking,this.ground)
+    if(c.buildings.some(b=>b.id==='1328995')) westSixthHillStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='466199')) westSeventhHillStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='485447')) westEighthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='569514')) westNinthStripes(extra,this.ground)
