@@ -1,5 +1,10 @@
 # QA and release review
 
+## West Avenue at Ninth
+
+- Extended the slab below the carport and portico. Matched the projecting gables to the collision model and replaced the outbuilding gable behind 707 West Tenth with a single slope.
+- [Block 0234](docs/west-ninth-hill.md) needs current measurements for the rear store and 901 West Avenue, confirmation of the covered drive and a follow-up on the two 5.61 m roof outliers. The former outdoor venue’s present furnishings remain uncertain.
+
 ## West Ninth to Tenth
 
 - Closed missing paving beside the traffic circle, a raised sidewalk at Celia’s Court and two unguarded landing edges. Split the low east wing at 907 Rio Grande where the roof dipped below its collision surface. Independent checks now cover 27,902 roof probes and 120 walking trials.
