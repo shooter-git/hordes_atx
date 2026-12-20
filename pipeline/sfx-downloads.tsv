@@ -29,8 +29,8 @@ casing	bsb-1361.ogg	https://bigsoundbank.com/UPLOAD/ogg/1361.ogg	31416
 casing	bsb-1362.ogg	https://bigsoundbank.com/UPLOAD/ogg/1362.ogg	26287
 casing	bsb-1367.ogg	https://bigsoundbank.com/UPLOAD/ogg/1367.ogg	27731
 wing-wind	bsb-1450.ogg	https://bigsoundbank.com/UPLOAD/ogg/1450.ogg	7550114
-wing-wind	bsb-1451.ogg	https://bigsoundbank.com/UPLOAD/ogg/1451.ogg	23454819
-wing-wind	bsb-1452.ogg	https://bigsoundbank.com/UPLOAD/ogg/1452.ogg	12970881
+ambience-wind, wing-wind	bsb-1451.ogg	https://bigsoundbank.com/UPLOAD/ogg/1451.ogg	23454819
+ambience-wind, wing-wind	bsb-1452.ogg	https://bigsoundbank.com/UPLOAD/ogg/1452.ogg	12970881
 breach	bsb-1501.ogg	https://bigsoundbank.com/UPLOAD/ogg/1501.ogg	23285
 paddle	bsb-1513.ogg	https://bigsoundbank.com/UPLOAD/ogg/1513.ogg	2005766
 car-door	bsb-1524.ogg	https://bigsoundbank.com/UPLOAD/ogg/1524.ogg	83365
@@ -92,3 +92,4 @@ mag-in, mag-out	fs-589845.mp3	https://cdn.freesound.org/previews/589/589845_3670
 rack	fs-589849.mp3	https://cdn.freesound.org/previews/589/589849_3670066-hq.mp3	465556
 gorger-growl	fs-69570.mp3	https://cdn.freesound.org/previews/69/69570_706955-hq.mp3	1101287
 wing-motor, wing-prop	fs-874504.mp3	https://cdn.freesound.org/previews/874/874504_1050391-hq.mp3	7592904
+ambience-lake	fs-326097.mp3	https://cdn.freesound.org/previews/326/326097_1050391-hq.mp3	2525952

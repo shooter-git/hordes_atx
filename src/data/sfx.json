@@ -42,7 +42,7 @@
  "engine-heavy": 3,
  "bike": 3,
  "ui-click": 1,
- "ambience-wind": 1,
+ "ambience-wind": 3,
  "alarm": 1,
  "bells": 1,
  "car-alarm": 3,
@@ -57,5 +57,6 @@
  "wing-motor": 3,
  "wing-prop": 3,
  "wing-wind": 3,
- "fire-loop": 3
+ "fire-loop": 3,
+ "ambience-lake": 3
 }

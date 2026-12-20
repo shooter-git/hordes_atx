@@ -1191,12 +1191,25 @@
   "loop": true,
   "crossfade": 3,
   "rms": -24,
-  "filter": "highpass=f=60,lowpass=f=900,acompressor=threshold=-30dB:ratio=3:attack=200:release=1500",
+  "filter": "highpass=f=60,lowpass=f=3500,acompressor=threshold=-30dB:ratio=3:attack=200:release=1500",
   "variants": [
    {
     "file": "x/bsb-0625.ogg",
     "start": 47,
-    "duration": 43
+    "duration": 43,
+    "sha256": "35e2aff744da4a575401e552e9f9a8d4e74d71bef521de87daa51666feade2d8"
+   },
+   {
+    "file": "x/bsb-1451.ogg",
+    "start": 225,
+    "duration": 43,
+    "sha256": "54b0797992561fbb41e60186303efbc23a76d69eb31a006e1a003b5fe39d3ff8"
+   },
+   {
+    "file": "x/bsb-1452.ogg",
+    "start": 117,
+    "duration": 43,
+    "sha256": "73a867566d9f3300c7cf9277174140a8b6822b6cd35211d85b729bcd7772439c"
    }
   ],
   "streamed": true
@@ -1559,5 +1572,35 @@
   "crossfade": 0.55,
   "rms": -23,
   "peak": -3
+ },
+ "ambience-lake": {
+  "loop": true,
+  "crossfade": 1.9,
+  "drive": 11,
+  "recover": 0.12,
+  "rms": -24,
+  "peak": -2,
+  "filter": "highpass=f=230,highpass=f=140,lowpass=f=7400,volume=23dB,acompressor=threshold=-32dB:ratio=3:attack=30:release=450",
+  "variants": [
+   {
+    "file": "x/fs-326097.mp3",
+    "start": 1.85,
+    "duration": 20.4,
+    "sha256": "8f48f89bf04dd530f47c1f7f83ad44d1e4d7d12c88682424fc56985ea5a990e0"
+   },
+   {
+    "file": "x/fs-326097.mp3",
+    "start": 26.3,
+    "duration": 20.4,
+    "sha256": "8f48f89bf04dd530f47c1f7f83ad44d1e4d7d12c88682424fc56985ea5a990e0"
+   },
+   {
+    "file": "x/fs-326097.mp3",
+    "start": 63.8,
+    "duration": 20.4,
+    "sha256": "8f48f89bf04dd530f47c1f7f83ad44d1e4d7d12c88682424fc56985ea5a990e0"
+   }
+  ],
+  "streamed": true
  }
 }
