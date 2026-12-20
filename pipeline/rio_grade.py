@@ -9,7 +9,7 @@ from city_scan import base, cell, empty, lake, root, scan
 
 
 def fit(twelfth=False):
-    x0, z0, cols, rows = (-968, -200, 1450, 990) if twelfth else (-960, 140, 950, 1160)
+    x0, z0, cols, rows = (-992, -200, 1498, 1130) if twelfth else (-960, 140, 950, 1160)
     section = np.full((rows, cols), empty, dtype=np.int16)
     name = '3097433c1.laz'
     sources = json.loads((root / 'pipeline/sources.json').read_bytes())
@@ -42,7 +42,13 @@ def fit(twelfth=False):
                     cm=np.rint(h * 100).astype(int).tolist())
 
     if twelfth:
-        # Keep both original scan windows intact when extending west.
+        # West Avenue at Eighth extends beyond x=-950. Restore the
+        # earlier support windows before sampling the streets north of it.
+        eighth = patch(-844, 440, 142, 148, 2)
+        previous = (x >= -968) & (z < 295)
+        observed = observed[previous]
+        x, z = x[previous], z[previous]
+        tree = cKDTree(tree.data[previous])
         terrace = patch(-844, 330, 148, 136, 2)
         inside = (x >= -940) & (x < -245)
         observed = observed[inside]
@@ -80,7 +86,7 @@ def fit(twelfth=False):
                 court['cm'][i] = round(2293 + (court['cm'][i] - 2293) * radius / 3.5)
         return [east, patch(-510, 88, 126, 162, 2), patch(-620, 80, 126, 170, 2),
                 patch(-732, 78, 130, 174, 2), patch(-846, 74, 134, 180, 2),
-                patch(-846, 224, 150, 140, 2), court, ninth, terrace]
+                patch(-846, 224, 150, 140, 2), court, ninth, terrace, eighth]
     return [patch(-734, 434, 134, 370, 2), patch(-624, 670, 248, 138, 2)]
 
 

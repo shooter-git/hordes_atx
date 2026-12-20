@@ -225,6 +225,12 @@
       "bytes": 2560549,
       "sha256": "0e358c728b86b68842cb7afdf3dfb9540e524a424828529be2f010aadcec9caf"
     },
+    "west-eighth.json": {
+      "url": "https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/1/query?f=json&where=1%3D1&outFields=OBJECTID%2CFEATURE&returnGeometry=true&geometryType=esriGeometryEnvelope&geometry=-97.75014%2C30.27158%2C-97.74831%2C30.27322&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects",
+      "date": "2026-12-20T13:23:04.164054+00:00",
+      "bytes": 1431510,
+      "sha256": "65a4a9931e878ec21db7aedccc7fda393d97b0028fb058462e483155dea66a9b"
+    },
     "west-ninth.json": {
       "url": "https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/1/query?f=json&where=1%3D1&outFields=OBJECTID%2CFEATURE&returnGeometry=true&geometryType=esriGeometryEnvelope&geometry=-97.74977%2C30.27260%2C-97.74797%2C30.27414&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects",
       "date": "2026-12-20T12:52:12.898815+00:00",
