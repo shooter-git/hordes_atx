@@ -93,7 +93,8 @@ def paving():
     ):
         edge = sh.union_all([shape(i) for i in ids]) & returns
         joins.append(sheet(kind, edge - already, refine))
-    joins.append(sheet(1, ((shape(585491) | road) & sh.box(-707, 615, -697, 620)) - already, refine))
+    # Carry the alley throat north to the edge of sidewalk 556283.
+    joins.append(sheet(1, ((shape(585491) | road) & sh.box(-707, 612.8, -697, 620)) - already, refine))
     corners = (sh.box(-836, 552, -803, 578) | sh.box(-836, 653, -803, 686) |
                sh.box(-728, 652, -698, 685) | sh.box(-728, 579, -699, 591))
     panels.append(sheet(6, (road & corners) - already, refine))

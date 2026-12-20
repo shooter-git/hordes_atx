@@ -167,6 +167,8 @@ test('West footpaths and the Eighth refuge match the continuing surfaces', () =>
     [-833.11, 645.28],
   ])
     supported(concrete, u, v)
+  for (let u = -703.713; u < -702.31; u += 0.2)
+    for (let v = 613.27; v < 614.88; v += 0.2) supported(asphalt, u, v)
   supported(asphalt, -759.96, 624.03)
   supported(asphalt, -771.64, 683.74)
   assert.ok(
