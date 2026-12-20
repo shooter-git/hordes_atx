@@ -87,3 +87,33 @@ for (const near of [false, true])
     mesh.geometry.dispose()
     mesh.material.dispose()
   })
+
+for (const near of [false, true])
+  test('Granger concrete bands meet around the northwest corner ' + (near ? 'near' : 'far'), () => {
+    const g = new Batch()
+    lavacaOffice(b, g, city.ground, near)
+    const mesh = new Mesh(g.geo(), new MeshBasicMaterial()),
+      ray = new Raycaster()
+    const [x, z] = point(0, 0)
+    for (const angle of [15, 38, 45, 75]) {
+      const t = (angle * Math.PI) / 180
+      const [X, Z] = point(Math.cos(t), Math.sin(t))
+      const dir = new Vector3(X - x, 0, Z - z).normalize()
+      for (let k = 0; k < 7; k++) {
+        const top = 39.37 + 2.72 * k
+        // Sweep across both the recess and the ledge just above it.
+        for (const dy of [-0.15, 0.06, 0.51, 1.22, 1.34]) {
+          for (let j = -15; j <= 15; j++) {
+            const origin = new Vector3(x - dir.z * j * 0.04, top + dy, z + dir.x * j * 0.04)
+            ray.set(origin.addScaledVector(dir, -3), dir)
+            const d = ray.intersectObject(mesh)[0]?.distance
+            assert.ok(d > 1.4 && d < 5.9, [angle, k, dy, j, d].join())
+            if (j === 0)
+              assert.equal(d < 3, dy < 0 || dy > 1.26, 'corner band height ' + [angle, k, dy, d].join())
+          }
+        }
+      }
+    }
+    mesh.geometry.dispose()
+    mesh.material.dispose()
+  })
