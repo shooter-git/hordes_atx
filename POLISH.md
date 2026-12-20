@@ -1,5 +1,11 @@
 # QA and release review
 
+## Pease and West Avenue
+
+- Closed the gym roof seam, placed paving beneath the diagonal canopy and cleared the foot of the north stair. The West Eleventh sidewalk now clears the south terrace in both directions. Added physical contact for the wire fences, retaining walls, swing seats and slide.
+- Nine test points south of West Eleventh on the next block lie over 0.25 m below the intended support level. The largest discrepancy was 0.289 m. Extend the survey south before fitting these approaches.
+- Current photos still need to confirm service building finishes, details of the play equipment and the condition of the school during redevelopment. Hardware performance on phones remains unverified.
+
 ## Paramotor in landscape
 
 - The sleeves intersected the front suspension lines. The folded wing pulled the guides through the pusher. Check the [attachment and clearance tests](tests/webbing.test.ts) before changing the wing, glove, harness or shoulder profiles.

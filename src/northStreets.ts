@@ -1,3 +1,4 @@
+import { peaseTrees } from './peaseTrees'
 import {westChord,sideIndex,sideRoads,sidePaint,countyPaint,busLane,busStencil} from './sideStreets'
 import { avenue, inAvenue, eighthTree, fourthTree, thirdTree, secondTree, gatewayTree,oldGatewayTree,sideTree,retiredTree } from './avenuePlan'
 import { paving as fittedRoad } from './pavedEdges'
@@ -116,6 +117,15 @@ export function northStreets(w: World, source: World) {
       affected.push(copy)
       return copy
     }
+    // West of Rio Grande the north carriageway narrows beside the
+    // curb extension. The parking strip widens again at the median bend.
+    if (road.name === 'W 12TH ST' && road.p.length===4 && same(road.p[0],[-708.4,-118.6]) && same(road.p[3],[-811.7,-151.4])) {
+      const south = road.p[1][1] > -120
+      const copy = { ...road, w:south?6.12:4.97,
+        p:[road.p[0],avenue(-719,south?104.09:94.26),avenue(-805,south?105.64:93.84),road.p[3]] }
+      affected.push(copy)
+      return copy
+    }
     const r = westChord(road)
     if (r !== road) affected.push(r)
     const n = crossStreet(r)
@@ -173,6 +183,7 @@ export function northStreets(w: World, source: World) {
     // Two pairs of duplicate stem records along Rio Grande, one coincident.
     const stem = trees.find(p=>same(p,[-710,-84.7]))
     result.trees = trees.filter(p=>!same(p,[-714,-69.4]) && (!same(p,[-710,-84.7]) || p===stem)).map((p) => same(p,[-585,56.1]) ? avenue(-538.64,228.66) : sideTree(p) ?? eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? gatewayTree(p) ?? p)
+    if (w.buildings.some(b=>b.id==='622559')) result.trees = peaseTrees(result.trees,result)
   }
   // Only trim walks against the changed sections. Shorten perpendicular
   // curb returns up to the first point that clears both road edges.

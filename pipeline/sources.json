@@ -206,6 +206,12 @@
         "maxY": 30.2501404296
       },
       "sha256": "89b2b9e2fb94f6d404b08ea42e8933c32207f5b48d2759aed0493d187cc6e959"
+    },
+    "pease.json": {
+      "url": "https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/1/query?f=json&where=1%3D1&outFields=OBJECTID%2CFEATURE&returnGeometry=true&geometryType=esriGeometryEnvelope&geometry=-97.74910%2C30.27444%2C-97.74712%2C30.27640&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects",
+      "date": "2026-12-20T09:17:36.593663+00:00",
+      "bytes": 1366876,
+      "sha256": "09ccd31059b7f6ce341a5166b62edf9cdd46410c41333862789857d23f23d3c3"
     }
   },
   "files": {

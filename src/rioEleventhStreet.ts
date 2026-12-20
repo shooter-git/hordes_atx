@@ -41,7 +41,7 @@ export function rioStreetPosts() {
 
 const ink = 0x1e2422,
   white = 0xf1eee4
-function panel(g: Batch, p: Point, y: number, heading: number, kind: string) {
+export function panel(g: Batch, p: Point, y: number, heading: number, kind: string) {
   const angle = (heading * Math.PI) / 4
   if (kind === 'flag') {
     for (const side of [angle, angle + Math.PI]) paymentPanel(g, p, y, side, 0, true)

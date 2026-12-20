@@ -1,3 +1,4 @@
+import { peaseCrown } from './peaseTrees'
 import type { Point } from './world'
 import { treeByShop } from './avenuePlan'
 import survey from './data/canopy.json'
@@ -20,7 +21,7 @@ export function mappedCrowns(source: Point[] = []) {
   }
   return (pt: Point): Point | Crown => {
     const fitted = treeByShop(pt)
-    const size = estimates.get(key(fitted))
+    const size = peaseCrown(fitted) ?? estimates.get(key(fitted))
     if (!size) return fitted
     return [...fitted, Math.floor(size / 100) / 10, (size % 100) / 10, 0]
   }

@@ -1426,7 +1426,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 506091,,backdrop,9.7,masonry,#d3c49e,3,15 7 15 7,extrusion,flat,MANOR RD,procedural estimate
 506098,,play,3.13,masonry,#d3c49e,1,2 1 2 1,extrusion,flat,SAN ANTONIO ST,procedural estimate
 506099,,play,4.78,masonry,#aaaba3,1,3 2 3 2,extrusion,flat,E 5TH ST,procedural estimate
-506126,,play,3.13,masonry,#d3c49e,1,1 1 1 1,extrusion,flat,WEST AVE,procedural estimate
+506126,West Avenue utility shed,play,3.13,siding,taupe,1,1 1 1 1,service door and grille,low pitch,WEST AVE,"Aerial and unclassified flight samples, exterior estimated"
 506154,,play,3.38,masonry,#d3c49e,1,1 1 1 1,extrusion,flat,E 14TH ST,procedural estimate
 506160,,backdrop,26.77,masonry,#9b8271,8,1 3 1 2 1 3 1 3 1 1 4 1 1 1 1 1 1 1 1 1 2 1 1 1 6 3 1 1 1 3 1 1 1 3 1 1 4 1 3 1 1 1 1 1 5 1 2 1,extrusion,mechanical units,W 25TH ST,procedural estimate
 506186,,backdrop,3.41,masonry,#d3ccc1,1,2 2 2 2,extrusion,flat,N IH 35 SVRD NB,procedural estimate
@@ -2369,7 +2369,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 590299,,backdrop,7.2,masonry,#986358,2,2 3 2 3,extrusion,mechanical units,BICKLER RD,procedural estimate
 590302,,play,6.8,masonry,#aaaba3,2,6 4 6 4,extrusion,flat,SAN JACINTO BLVD,procedural estimate
 590321,West Seventh lower west building,play,9.0,masonry,gray-buff,1,1 3 3 12 1 1 2 10,long downhill frontage,hip and shorter north rise,W 7TH ST,"2017 roof comparison, wall material and openings inferred"
-590374,,play,3.56,masonry,#c3937c,1,1 1 1 1,extrusion,flat,WEST AVE,procedural estimate
+590374,South yard shed,play,3.56,siding,neutral,1,1 1 1 1,utility door,slight fall north,WEST AVE,"Aerial and unclassified flight samples, exterior estimated"
 590404,,backdrop,6.79,masonry,#986358,2,1 1 2 5 4 2 1 3,extrusion,mechanical units,CATALPA ST,procedural estimate
 590411,,backdrop,11.16,masonry,#986358,3,1 1 1 1 3 1 1 2 2 1 2 4,extrusion,mechanical units,E 14TH ST,procedural estimate
 590430,,play,3.18,masonry,#c3937c,1,1 2 1 2,extrusion,flat,W 6TH ST,procedural estimate
@@ -2788,7 +2788,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 622509,,play,6.36,masonry,#aaaba3,2,3 3 3 3,extrusion,mechanical units,W 22ND ST,procedural estimate
 622523,,backdrop,10.12,masonry,#aaaba3,3,6 3 1 4 1 4 3,extrusion,mechanical units,E MILTON ST,procedural estimate
 622541,,backdrop,5.43,masonry,#986358,2,3 3 3 3,extrusion,flat,DRAKE AVE,procedural estimate
-622559,,play,18.02,masonry,#c4b39e,5,7 1 2 2 2 10 1 3 9 3 1 8 1 3,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
+622559,Pease school,play,18.02,stucco and masonry,cream and russet,3,7 1 2 2 2 10 1 3 9 3 1 8 1 3,recessed double doors and grouped sash,parapet and paired raised roofs,RIO GRANDE ST,City packet 478020 pages 2 and 3 and USGS roof returns
 622577,Millett Opera House and garage,play,20.56,masonry and concrete,cream and white,4,5 1 2 6 2 1 10 1 4 6 1 10 18 8,gallery and ribbed screen,gable and stepped decks,E 9TH ST,USGS roof fit and dated exterior references
 622591,,play,7.3,masonry,#9b8271,2,4 1 2 7 8 6 2 1,extrusion,mechanical units,DRISKILL ST,procedural estimate
 622603,,play,65.52,glass,#94a8ab,17,46 11 1 1 1 3 1 2 1 18 1 1 1 3 1 2 17 1 3 1 5 1 10 9 10 1 2 3 4 5 1 1 1 5 1 2 1 4 3 35 21 36 1 8 2 22,extrusion,mechanical units,SAN ANTONIO ST,procedural estimate
@@ -3345,7 +3345,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 677864,,backdrop,8.39,masonry,#d3c49e,2,1 1 5 2 5 1 1 1,extrusion,mechanical units,,procedural estimate
 677882,,play,32.48,masonry,#d3ccc1,9,12 2 2 2 2 12 12 16,extrusion,mechanical units,E 12TH ST,procedural estimate
 677912,,backdrop,5.15,masonry,#9b8271,1,2 1 1 1 1 2 1 1 3 1 1 1 1 1 1 1 1 2 2 1 1 1 2 1 1 2 1 1 1 1 2 1 1 1 2 1 1 1 2 1,extrusion,flat,LAMBIE ST,procedural estimate
-677951,,play,3.24,masonry,#c3937c,1,1 1 1 1,extrusion,flat,WEST AVE,procedural estimate
+677951,Former southwest shed,play,3.24,removed,none,0,1 1 1 1,absent in 2025 aerial,none,WEST AVE,Visible in 2017 and absent from 2025 City orthophotography
 677959,,play,4.48,masonry,#d3ccc1,1,1 2 1 2,extrusion,flat,E RIVERSIDE DR,procedural estimate
 677960,,play,7.95,masonry,#986358,2,11 4 11 4,extrusion,flat,W 8TH ST,procedural estimate
 677978,,play,2.87,masonry,#c4b39e,1,1 1 1 1 2 2,extrusion,flat,E 14TH ST,procedural estimate
@@ -3932,7 +3932,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 734719,,backdrop,4.44,masonry,#aaaba3,1,1 1 4 5 3 1 2 2 1 1,extrusion,flat,LE GRANDE AVE,procedural estimate
 734732,,play,7.26,masonry,#d3c49e,2,1 1 2 1 1 8 3 8,extrusion,mechanical units,SAN GABRIEL ST,procedural estimate
 734759,,backdrop,3.61,masonry,#9b8271,1,3 2 3 2,extrusion,flat,SAN MARCOS ST,procedural estimate
-734780,,play,9.88,masonry,#9b8271,3,5 2 2 5 1 2 1 1 1 3 2 3 6,extrusion,mechanical units,WEST AVE,procedural estimate
+734780,Pease gymnasium,play,9.88,masonry,sand,1,5 2 2 5 1 2 1 1 1 3 2 3 6,high central hall with low wings,shallow ridge and diagonal canopy,WEST AVE,"USGS roof returns and City aerial, glazing and finish estimated"
 734783,,play,10.4,masonry,#c4b39e,3,3 8 1 5 2 1 1 13,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
 734804,,play,3.89,masonry,#c4b39e,1,2 2 2 2,extrusion,flat,W 22ND HALF ST,procedural estimate
 734968,901 Lavaca,play,29.45,concrete,pale grey,8,13 14 13 14,garage with portal,open parking,W 9TH ST,Survey outline with exterior references and estimated details

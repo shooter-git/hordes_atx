@@ -1,5 +1,7 @@
 # Credits and use
 
+[Pease campus](docs/pease.md) uses City of Austin planimetrics, aerial photography and roadway sign records, USGS elevation returns and historical context from Austin ISD and United Way for Greater Austin. The City review photographs served as references only. All geometry and graphics were drawn for the game.
+
 [Rio Grande and West Eleventh](docs/rio-eleventh.md) uses the City of Austin survey, roadway sign inventory and office study, USGS 3DEP, Texas Historical Commission district records, and map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. McKinney York and Structures provided public project references. All game geometry and sign graphics here are original.
 
 [San Antonio to Guadalupe](docs/earle.md) uses City of Austin planimetrics, sign inventories, USGS 3DEP and map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. Travis County’s budget cover and [historic and owner photographs](docs/guadalupe-west.md) informed original geometry. The reference images are excluded from the distribution.
