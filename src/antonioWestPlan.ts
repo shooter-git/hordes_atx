@@ -20,6 +20,19 @@ export function isAntonioWest(id: string) {
 }
 // Centred on the parking-side return. Five contacts cover the plinth.
 export const antonioSign: Point[] = [121.3, 121.8, 122.3, 122.8, 123.3].map((v) => a(-546.02, v))
+// Between parking polygon 640276 and the higher west edge of the court.
+// The survey jumps over three metres between adjacent samples here.
+export const courtBank = [
+  [180.79, 186, 29.03],
+  [186, 189, 29.72],
+  [189, 211, 30.32],
+  [211, 218, 30.09],
+  [218, 224.42, 29.63],
+].map(([v, V, h]) => ({
+  id: 'allan-wall',
+  h,
+  p: [a(-534.33, v), a(-534.33, V), a(-532.16, V), a(-532.16, v)],
+}))
 export const courtTrees: Point[] = [a(-521.13, 208.05), a(-515.72, 215.89)]
 function mix(p: Point, q: Point, t: number): Point {
   return [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]
