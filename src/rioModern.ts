@@ -218,7 +218,7 @@ export function apartments(o: Pass, q: Plates) {
     fa: Point[] = []
   for (let i = 0; i < 8; i++) {
     const t = i / 8,
-      off = i % 2 ? 0.5 : 0
+      off = (i % 2 ? 0.5 : 0) + 0.087 * Math.sin(i * 0.73)
     fa.push([a[0] * (1 - t) + c[0] * t + 0.888 * off, a[1] * (1 - t) + c[1] * t + 0.461 * off])
   }
   const p = [upper[0], upper[1], ...fa, ...upper.slice(3)]
