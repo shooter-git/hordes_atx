@@ -14,7 +14,7 @@ Blocks 0255, 0271, 0287, 0294 and 0303 use eleven new profiles. Each keeps the o
 | Rio Grande | 273, 243, 474 | The road narrows near the islands at Eighth. Preserve the west and east lanes south of the intersection. Allow for service approaches including [the middle alley](https://www.openstreetmap.org/way/37782971), 541689 and 609212. |
 | West Seventh, Eighth and Ninth | 419, 52, 962 | Two-way local sections with [marked crossings at Seventh](https://www.openstreetmap.org/node/6427191489), [an uncontrolled crossing at Eighth](https://www.openstreetmap.org/node/12250748995) and [a crossing at Ninth](https://www.openstreetmap.org/node/6427189781). |
 
-© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. The shared road register and previous profiles retain the remaining block edges. The new surfaces include 19 drive and alley openings. The seven median polygons at Eighth are 731364, 594501, 473553, 558013, 626613, 458680 and 538336. Widths of painted lanes, drive flares and crossing strokes are estimates.
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. The shared road register and previous profiles retain the remaining block edges. The new surfaces include 21 drive and alley openings. The seven median polygons at Eighth are 731364, 594501, 473553, 558013, 626613, 458680 and 538336. Widths of painted lanes, drive flares and crossing strokes are estimates.
 
 ## Sidewalks and planting
 
@@ -27,3 +27,9 @@ The fit moves 23 trees clear of streets and walls and omits two conflicting loca
 The 2017 USGS flight predates recent development. With the pinned 3097433c1 tile available, run `python3 pipeline/rio_grade.py --check`. The two grids use 2 m spacing and heights in centimetres relative to the lake datum. Samples use the local median of classified ground returns in half-metre cells. Values in gaps beneath buildings are interpolated. The earlier split-level fit takes precedence where the patches overlap. Terrain regions with more than 65,535 unique vertices use 32-bit indices to avoid wrapping distant faces back across the district.
 
 Run `node --import tsx --test tests/{rio-roads,west-roads,west-spawn,side-streets,upper-streets,north-streets}.test.ts` to check the fitted road joins, access points, lamps, traffic direction, terrain indices and island rims.
+
+## The Seventh Street apartments
+
+[Seven’s parking instructions](https://www.sevenapts.com/austin/seven/amenities/) distinguish the public garage on West Seventh from resident parking on Rio Grande. The [2015 site plan, sheet 6](https://services.austintexas.gov/edims/document.cfm?id=227301#page=6) shows both access points. The 2023 sidewalk polygon 552706 has a rectangular return from u −656.64 to −649.38 on Seventh. The modeled driveway follows it. The west drive is estimated near v 709 m from the plan and the spacing between the surveyed tree wells. Gaps between the public walk and tower face have been paved. The plan alone does not establish the current signs.
+
+Eight openings in sidewalk 552706 have high vegetation returns in the historical flight. Their heights guide the trees around the corner. The [bench](https://www.openstreetmap.org/node/12641083374) sits behind one opening. The [bicycle parking](https://www.openstreetmap.org/node/12641115902) has four stands for eight spaces, with spacing estimated. The two waste bins follow [the corner](https://www.openstreetmap.org/node/12641063742) and [Seventh](https://www.openstreetmap.org/node/12641089026). Three lamp supports shift away from the trees and public approach. At Posada del Rey, driveway 619092 meets the east wall at v 716–722 m. One previously fitted tree moved west of the front steps on Seventh.

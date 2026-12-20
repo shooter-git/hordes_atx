@@ -1,4 +1,4 @@
-import { towerBeds } from './rioWalk'
+import { sevenForecourt, towerBeds } from './rioWalk'
 import rio from './data/rioPaving.json'
 import west from './data/westPaving.json'
 import { clipWalks, pavingSheets, type PavingGrade } from './sidePaving'
@@ -42,6 +42,7 @@ export function middlePaving(
   pavingSheets(buildings, walk, parking, grade, west, 463)
   pavingSheets(buildings, walk, parking, grade, rio, 443)
   for (const { id } of buildings) {
+    if (id === '735287') sevenForecourt(walk, grade)
     if (id === '548904') towerBeds(walk, grade)
     const patch = landings[id]
     if (!patch) continue
