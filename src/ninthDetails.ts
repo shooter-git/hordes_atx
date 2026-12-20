@@ -135,10 +135,10 @@ export function ninthDetails(
             trim,
             (x + t) / 2,
             y + rise / 2,
-            0.102,
+            0.097,
             Math.hypot(x - t, rise) + 0.079,
             0.155,
-            0.188,
+            0.198,
             0,
             Math.atan(rise / (t - x))
           )
