@@ -43,7 +43,8 @@ const shops = process.argv.includes('--congress')
 // The tiny 1012 Rio Grande outbuilding has no classified samples.
 // 900 Rio Grande rear store has only seven classified cells out of 28.
 // Two small West Eighth outbuildings have no class 6 observations.
-const laterOrSparse=['548389','622909','663096','661156','506126','590374','677951','506281','551856','552344','699100','550488','596897','700362','675245','548904','506563','530377','462908','505747','594575','528471','652499','655571','663109','736574','570544','596899','osm-55932534','463503','566828','590584','612352','651813','697971','714865','503420','529498','527903','626371','726444','654878','654648','463431','osm-55932516','570947','528250','osm-1032979883']
+// Two outbuildings and the roof under trees at 704 lack sufficient coverage.
+const laterOrSparse=['554703','675864','611644','548389','622909','663096','661156','506126','590374','677951','506281','551856','552344','699100','550488','596897','700362','675245','548904','506563','530377','462908','505747','594575','528471','652499','655571','663109','736574','570544','596899','osm-55932534','463503','566828','590584','612352','651813','697971','714865','503420','529498','527903','626371','726444','654878','654648','463431','osm-55932516','570947','528250','osm-1032979883']
 const county = process.argv.includes('--county')
 for (const b of w.buildings.filter((b) =>
   capitol ? b.landmark === 'capitol' : chapelSite ? b.id === catholicCenter : shops ? ['651841','484073','507047'].includes(b.id) : fitted ? (northExterior(b.id) && !['554736','osm-328631279','488208','615189','464701','733184','594752','589044',...laterOrSparse].includes(b.id)) || [offices,bakery,ninthWest].includes(b.id) || b.id==='568150'||b.id==='697547' || b.id==='633923' || b.id===stacks || houses.has(b.id) || b.landmark === 'capitol' || b.id === churchId || setbacks[b.id] : county ? b.id === '677681' : isHall(b.id) || b.landmark === 'ut'

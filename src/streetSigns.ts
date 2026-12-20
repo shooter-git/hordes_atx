@@ -196,6 +196,8 @@ export function signFinish() {
 // adjacent lip on the same side, keeping the recorded panels and bearings.
 const postMoves=new Map(sidePosts.map(([x,z,u,v])=>[x+','+z,avenue(u,v)]))
 function fittedPost(x: number, z: number) {
+  // West and Seventh share a pole beside the meandering corner walk.
+  if (x === -970.6 && z === 387.8) return avenue(-808.69,661.36)
   // Keep both street blades and the Eighth stop together behind the surveyed curb.
   if (x === -941.5 && z === 284.5) return avenue(-812.06,553.72)
   // Leave room for the front overhang of a bus entering from south Rio.

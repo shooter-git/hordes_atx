@@ -1,9 +1,14 @@
+import {hillGardens} from './westSeventhHillGardens'
+import {westSeventhHillSigns,westSeventhHillSignPosts} from './westSeventhHillSigns'
 import {westEighthSigns,westEighthSignPosts} from './westEighthSigns'
 import {westNinthSigns,westNinthSignPosts} from './westNinthSigns'
+import {westSeventhHillStripes} from './westSeventhHillStreet'
 import {westEighthStripes} from './westEighthStreet'
 import {westNinthStripes} from './westNinthStreet'
 import {isWestNinthNorth,westNinthNorthPosts} from './westNinthNorthPlan'
+import {isWestSeventhHillNorth,westSeventhHillNorthPosts} from './westSeventhHillNorthPlan'
 import {isWestEighthNorth,westEighthNorthPosts} from './westEighthNorthPlan'
+import {isWestSeventhHillSouth,westSeventhHillSouthPosts} from './westSeventhHillSouthPlan'
 import {isWestEighthSouth,westEighthSouthPosts} from './westEighthSouthPlan'
 import {isWestNinthSouth,westNinthSouthPosts} from './westNinthSouthPlan'
 import {nuecesNinthSigns,nuecesNinthSignPosts} from './nuecesNinthSigns'
@@ -565,7 +570,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       coarse = gradePatch(m.geometry,coarse,bounds,twelfthSoil)
       m.userData.fine = m.geometry.index
     }
-    if(extension)for(const bounds of [[-990,180,-610,330],[-990,330,-950,360],[-950,330,-520,550],[-950,550,-550,680]]){
+    if(extension)for(const bounds of [[-990,180,-610,330],[-1020,240,-990,330],[-1020,330,-950,450],[-950,330,-520,550],[-950,550,-550,680]]){
       const [l,t,r,b]=bounds
       if(x>=r||x+10*dx<=l||z>=b||z+10*dz<=t)continue
       coarse=gradePatch(m.geometry,coarse,bounds,(a,b,dem)=>westSoil(a,b,dem,avenueGrade(a,b,grade(a,b))))
@@ -821,9 +826,12 @@ export class Downtown extends T.Group {
       if (b.id==='552344') posts.push(...rioStreetPosts())
       if (isRioVilla(b.id)) posts.push(...rioVillaPosts(b))
       if(isWestNinthNorth(b.id)) posts.push(...westNinthNorthPosts(b))
+      if(isWestSeventhHillNorth(b.id)) posts.push(...westSeventhHillNorthPosts(b))
       if(isWestEighthNorth(b.id)) posts.push(...westEighthNorthPosts(b))
+      if(isWestSeventhHillSouth(b.id)) posts.push(...westSeventhHillSouthPosts(b))
       if(isWestEighthSouth(b.id)) posts.push(...westEighthSouthPosts(b))
       if(isWestNinthSouth(b.id)) posts.push(...westNinthSouthPosts(b))
+      if(b.id==='466199') posts.push(...westSeventhHillSignPosts())
       if(b.id==='485447') posts.push(...westEighthSignPosts())
       if(b.id==='569514') posts.push(...westNinthSignPosts())
       if(isNinthNorth(b.id)) posts.push(...ninthNorthPosts(b))
@@ -1044,6 +1052,8 @@ export class Downtown extends T.Group {
       }
       if(near && b.id==='462804') stoneGarden(mat,this.ground)
       if(b.id==='502964') regencyGrounds(mat,this.ground,near,planting)
+      if(near && (isWestSeventhHillNorth(b.id)||isWestSeventhHillSouth(b.id))) hillGardens(b.id,planting,this.ground)
+      if(near && b.id==='466199') westSeventhHillSigns(mat,this.ground)
       if(near && b.id==='485447') westEighthSigns(mat,this.ground)
       if(near && b.id==='569514') westNinthSigns(mat,this.ground)
       if(near && b.id==='484770') nuecesNinthSigns(mat,this.ground)
@@ -1700,6 +1710,7 @@ export class Downtown extends T.Group {
     sidePaving(c.buildings,walk,parking,extra,this.ground)
     upperPaving(c.buildings,walk,parking,extra,this.ground)
     middlePaving(c.buildings,walk,parking,this.ground)
+    if(c.buildings.some(b=>b.id==='466199')) westSeventhHillStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='485447')) westEighthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='569514')) westNinthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='484770')) nuecesNinthStripes(extra,this.ground)
@@ -1733,7 +1744,7 @@ export class Downtown extends T.Group {
     for (const room of this.rooms) {
       // The interactive points lie on the walk in front of the custom
       // glass entrances. Do not place a second freestanding door there.
-      if (room.id === austonian || room.id === frostId) continue
+      if (room.id === austonian || room.id === frostId || room.id === '466199') continue
       if (room.id === countyGarage || room.id === civicBlock || room.id === plant || room.name === 'capitol') continue // custom portico
       const { door: p } = room
       if (Math.abs(p.x - c.x) >= size / 2 || Math.abs(p.z - c.z) >= size / 2) continue

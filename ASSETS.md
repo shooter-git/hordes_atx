@@ -1,5 +1,12 @@
 # Asset register
 
+## West Avenue to Rio Grande between Seventh and Eighth
+
+| Asset | Source and license | Triangles and materials | Status |
+| --- | --- | --- | --- |
+| [Eight northern buildings and four covers](docs/west-seventh-hill-north.md) | Original work from City survey, USGS returns and district views, project license | 19,587 near and 10,071 distant including lights, shared planting instances | Three approaches, two end chimneys, dormer and lower apron. Two service roofs estimated. |
+| [Four southern properties](docs/west-seventh-hill-south.md) | Original work from City survey, USGS returns, district and archival views, project license | 28,632 near and 5,858 distant including lights | Six stair runs, bay, porches, balcony and mansard. Tree cover obscures 704. |
+
 ## West Avenue to Rio Grande between Eighth and Ninth
 
 | Asset | Source and license | Triangles and materials | Status |

@@ -11,7 +11,16 @@ function landing(volumes: BrazosPlate[], index: number, u: number, v: number, ol
   const plate = volumes[index]
   return { volumes, plate, y: plate[2], point: avenue(u, v), oldY }
 }
+// Keep players on the low, flat annex, clear of the sloped cottage roof.
+const westAnnex: BrazosPlate[] = [
+  [
+    [avenue(-791.21, 571.21), avenue(-791.21, 578.73), avenue(-782.55, 578.73), avenue(-782.55, 571.21)],
+    null,
+    18.38,
+  ],
+]
 export const streetDecks = new Map([
+  ['466199', landing(westAnnex, 0, -788.42, 575, 21.305067270614245)],
   [guadStack, landing(skylineDeck, 4, -442.3, 728.3, 285.28525)],
   [eastId, landing(east, 0, 276.6, 1144.7, 24.77135)],
   [northId, landing(upper, 5, 264.3, 754.3, 30.520677625)],

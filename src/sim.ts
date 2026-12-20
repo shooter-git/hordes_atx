@@ -519,7 +519,7 @@ export class Simulation extends City{
   if(top&&(top.inside||top.y>g))return top
   return {y:g,id:'',inside:false}
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:2,outbreakRevision:1,kitRevision:1,speciesRevision:2,wingRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:1,speciesRevision:2,wingRevision:1,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
@@ -529,8 +529,8 @@ export class Simulation extends City{
   state.shots??=[];state.wear??={};state.broken??=[]
   this.state=state
   this.brokenSet=new Set(state.broken)
-  if(streetRevision!==2)for(const p of Object.values(this.state.players)){
-   if(streetRevision===1&&p.roof!==guadStack)continue
+  if(streetRevision!==3)for(const p of Object.values(this.state.players)){
+   if(p.roof!=='466199'&&(streetRevision===2||(streetRevision===1&&p.roof!==guadStack)))continue
    const deck=streetDecks.get(p.roof)
    if(!deck||!this.rooms.has(p.roof))continue
    p.y=deck.y+clamp(p.y-deck.oldY,0,1.2)
