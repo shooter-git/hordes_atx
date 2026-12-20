@@ -1,10 +1,13 @@
+import {westSeventhHillSigns,westSeventhHillSignPosts} from './westSeventhHillSigns'
 import {westEighthSigns,westEighthSignPosts} from './westEighthSigns'
 import {westNinthSigns,westNinthSignPosts} from './westNinthSigns'
 import {westSeventhHillStripes} from './westSeventhHillStreet'
 import {westEighthStripes} from './westEighthStreet'
 import {westNinthStripes} from './westNinthStreet'
 import {isWestNinthNorth,westNinthNorthPosts} from './westNinthNorthPlan'
+import {isWestSeventhHillNorth,westSeventhHillNorthPosts} from './westSeventhHillNorthPlan'
 import {isWestEighthNorth,westEighthNorthPosts} from './westEighthNorthPlan'
+import {isWestSeventhHillSouth,westSeventhHillSouthPosts} from './westSeventhHillSouthPlan'
 import {isWestEighthSouth,westEighthSouthPosts} from './westEighthSouthPlan'
 import {isWestNinthSouth,westNinthSouthPosts} from './westNinthSouthPlan'
 import {nuecesNinthSigns,nuecesNinthSignPosts} from './nuecesNinthSigns'
@@ -822,9 +825,12 @@ export class Downtown extends T.Group {
       if (b.id==='552344') posts.push(...rioStreetPosts())
       if (isRioVilla(b.id)) posts.push(...rioVillaPosts(b))
       if(isWestNinthNorth(b.id)) posts.push(...westNinthNorthPosts(b))
+      if(isWestSeventhHillNorth(b.id)) posts.push(...westSeventhHillNorthPosts(b))
       if(isWestEighthNorth(b.id)) posts.push(...westEighthNorthPosts(b))
+      if(isWestSeventhHillSouth(b.id)) posts.push(...westSeventhHillSouthPosts(b))
       if(isWestEighthSouth(b.id)) posts.push(...westEighthSouthPosts(b))
       if(isWestNinthSouth(b.id)) posts.push(...westNinthSouthPosts(b))
+      if(b.id==='466199') posts.push(...westSeventhHillSignPosts())
       if(b.id==='485447') posts.push(...westEighthSignPosts())
       if(b.id==='569514') posts.push(...westNinthSignPosts())
       if(isNinthNorth(b.id)) posts.push(...ninthNorthPosts(b))
@@ -1045,6 +1051,7 @@ export class Downtown extends T.Group {
       }
       if(near && b.id==='462804') stoneGarden(mat,this.ground)
       if(b.id==='502964') regencyGrounds(mat,this.ground,near,planting)
+      if(near && b.id==='466199') westSeventhHillSigns(mat,this.ground)
       if(near && b.id==='485447') westEighthSigns(mat,this.ground)
       if(near && b.id==='569514') westNinthSigns(mat,this.ground)
       if(near && b.id==='484770') nuecesNinthSigns(mat,this.ground)
@@ -1735,7 +1742,7 @@ export class Downtown extends T.Group {
     for (const room of this.rooms) {
       // The interactive points lie on the walk in front of the custom
       // glass entrances. Do not place a second freestanding door there.
-      if (room.id === austonian || room.id === frostId) continue
+      if (room.id === austonian || room.id === frostId || room.id === '466199') continue
       if (room.id === countyGarage || room.id === civicBlock || room.id === plant || room.name === 'capitol') continue // custom portico
       const { door: p } = room
       if (Math.abs(p.x - c.x) >= size / 2 || Math.abs(p.z - c.z) >= size / 2) continue

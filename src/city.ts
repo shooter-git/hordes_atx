@@ -1,3 +1,5 @@
+import { isWestSeventhHillNorth, westSeventhHillNorthWalk, hillRoof, buildings as hillHouses } from './westSeventhHillNorthPlan'
+import { westSeventhHillSouthWalk } from './westSeventhHillSouthPlan'
 import { isWestEighthNorth, westEighthNorthWalk, eighthRoof, buildings as eighthHouses } from './westEighthNorthPlan'
 import { westEighthSouthWalk } from './westEighthSouthPlan'
 import { westEighthLane } from './westEighthRoad'
@@ -312,6 +314,13 @@ export class City {
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
   if(this.hasCapitol&&deck===undefined){
+   if(x> -987&&x< -850&&z>289&&z<420){
+    const [u,v]=inAvenue(x,z)
+    if(u> -818&&u< -718&&v>565&&v<664){
+     const h=avenueGrade(x,z,surface)
+     return u> -754&&v>586?westSeventhHillSouthWalk(x,z,h):westSeventhHillNorthWalk(u,v,h)
+    }
+   }
    if(x> -955&&x< -817&&z>185&&z<328){
     const [u,v]=inAvenue(x,z)
     if(u> -818&&u< -718&&v>458&&v<555){
@@ -555,6 +564,7 @@ export class City {
     return y<(b.id==='woodmansee-span'?skywalkHeight(u):returnHeight(u,v))
    }
    if(b.id===westCottage&&b.underside!==undefined)return y>=b.underside&&within(x,z,b.p)&&y<pedimentTop(inAvenue(x,z)[0])
+   if(isWestSeventhHillNorth(b.id)&&b.h===hillHouses[b.id].eave)return (b.underside===undefined||y>=b.underside)&&within(x,z,b.p)&&y<hillRoof(b.id,...inAvenue(x,z))
    if(isWestEighthNorth(b.id)&&b.h===eighthHouses[b.id].eave)return within(x,z,b.p)&&y<eighthRoof(b.id,...inAvenue(x,z))
    if(isWestNinthNorth(b.id)&&b.id!==westCanopy&&b.h===westNinthEave(b.id))return within(x,z,b.p)&&y<westNinthTop(b.id,...inAvenue(x,z))
    if(isNinthNorth(b.id)&&b.h===eave(b.id))return within(x,z,b.p)&&y<ninthTop(b.id,...inAvenue(x,z))
@@ -619,7 +629,7 @@ export class City {
    }
    // Thin canopies and porch slabs fit between two 45 cm samples.
    if(b.underside!==undefined){
-    const top=b.id===westCottage?pedimentTop(inAvenue(x,z)[0]):isWestTenthSouth(b.id)&&b.h===fronts[b.id].eave?southTop(b.id,...inAvenue(x,z)):b.h
+    const top=isWestSeventhHillNorth(b.id)&&b.h===hillHouses[b.id].eave?hillRoof(b.id,...inAvenue(x,z)):b.id===westCottage?pedimentTop(inAvenue(x,z)[0]):isWestTenthSouth(b.id)&&b.h===fronts[b.id].eave?southTop(b.id,...inAvenue(x,z)):b.h
     if(y>=b.underside&&(!best||best.y<Math.min(y,top)))best={y:Math.min(top,y),id:b.id,inside:y<top}
     continue
    }
@@ -682,6 +692,7 @@ export class City {
      if(!this.blocked(u,v,.6)&&!this.wet(u,v)){door=this.pos(u,v);best=l;break}
     }
    }
+   if(b.id==='466199')door=this.pos(...avenue(-806.14,581.925))
    if(b.id===austonian)door=this.pos(...austonianDoor)
    if(b.id===frostId)door=this.pos(...frostDoor)
    if(b.id===countyGarage)door=this.pos(...garageAccess)
