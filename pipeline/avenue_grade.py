@@ -113,6 +113,7 @@ def grade(w, terrain):
     grid = planes[2]
     mask = []
     extra = json.loads((root / "src/data/sideRoads.json").read_bytes())
+    extra.extend(json.loads((root / "src/data/countyRoads.json").read_bytes()))
     for row in extra:
         road = w["roads"][row["id"]]
         assert road["p"] == [row["start"], row["end"]]
@@ -169,7 +170,7 @@ def grade(w, terrain):
     ]:
         road = w["roads"][i]
         mask.append(sh.LineString(road["p"]).buffer(11))
-    x, z = np.meshgrid(np.arange(-820, 277, 4), np.arange(68, 1417, 4))
+    x, z = np.meshgrid(np.arange(-820, 277, 4), np.arange(4, 1417, 4))
     # Broad crown along the lake between Congress and Brazos. The
     # 10 m base grid runs low for several consecutive samples here.
     east = sh.contains_xy(sh.LineString(w["roads"][732]["p"]).buffer(9), x, z)
