@@ -294,6 +294,21 @@ pease = {
     "677951": ("Former southwest shed", "removed", "none", "absent in 2025 aerial", "none", 0),
     "734780": ("Pease gymnasium", "masonry", "sand", "high central hall with low wings", "shallow ridge and diagonal canopy", 1),
 }
+west_tenth = {
+    "507697": ("1007 West Avenue", "siding", "yellow", "two gallery levels", "intersecting hips", 2),
+    "551727": ("1010 Rio Grande", "siding", "cream", "screened porch and dark trim", "hip and dormer", 2),
+    "569734": ("708 West Tenth", "brick", "tan", "arched entry and upper gallery", "cross gables and hip", 2),
+    "588672": ("702 West Tenth B", "siding", "blue", "red door and three sash windows", "hip and lean-to", 1),
+    "592609": ("701 West Eleventh B", "siding", "pale", "offset service door", "long gable", 2),
+    "593943": ("1012 Rio Grande", "siding", "blue", "projecting bays and light trim", "cross gables", 2),
+    "653326": ("1005 West Avenue", "siding", "white", "recessed porch", "overlapping gables", 1),
+    "655063": ("701 West Eleventh", "siding", "tan", "square piers under porch", "gabled porch", 1),
+    "661156": ("Small outbuilding near 1012", "siding", "neutral", "service door", "light low roof", 1),
+    "676753": ("702 West Tenth / 1000 Rio Grande", "clapboard", "pale", "four columns and balcony", "crossing hips", 2),
+    "718140": ("1002 Rio Grande", "siding", "grey", "five white columns", "hip with low rear wing", 1),
+    "732931": ("703 West Eleventh", "brick", "buff", "projecting entry and paired sash", "broad hip", 2),
+}
+blocks.update(west_tenth)
 blocks.update(pease)
 blocks.update(rio_eleventh)
 blocks.update(eleventh_west)
@@ -317,6 +332,17 @@ middle_evidence.update({
     "677951": "Visible in 2017 and absent from 2025 City orthophotography",
     "734780": "USGS roof returns and City aerial, glazing and finish estimated",
 })
+middle_status.update({key: "matched / 2017 roof comparison, exterior inferred in part" for key in west_tenth})
+middle_status["661156"] = "matched / sparse unclassified samples, shed inferred"
+middle_evidence.update({
+    key: "USGS flight and West Downtown district nomination p. " + page
+    for key, page in {
+        "507697": "40", "551727": "33", "569734": "17 and photo 4", "588672": "16",
+        "592609": "19", "593943": "34", "653326": "40", "655063": "19",
+        "676753": "16", "718140": "33", "732931": "19",
+    }.items()
+})
+middle_evidence["661156"] = "City aerial and outline, height and finish estimated"
 middle_status.update({key: "matched / 2017 roof comparison, estimated finish" for key in rio_eleventh})
 middle_status["552344"] = "matched / post-flight apartment, terrace estimated"
 middle_status["699100"] = "matched / separate front wing and sparse rear sample"

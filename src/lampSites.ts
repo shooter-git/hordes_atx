@@ -1,3 +1,4 @@
+import { westTenthBounds } from './westTenthRoad'
 import { parkingSites, parkingPoint } from './parkingSites'
 import sideLights from './data/sideLights.json'
 import {sideIndex,sideRoads} from './sideStreets'
@@ -209,7 +210,9 @@ export function lampSites(
     }
     return
   }
+  const circle = westTenthBounds(road)
   for (let a = deck ? bridgeLamp.first : 12; a < length; a += deck ? bridgeLamp.spacing : 32) {
+    if (circle && (a < circle.start || a > circle.end)) continue
     for (const side of [-1, 1]) {
       const b = side * (deck ? half : half + 0.58)
       const X = x + u * a + v * b,

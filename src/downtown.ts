@@ -1,3 +1,9 @@
+import { westTenthSigns, westTenthSignPosts } from './westTenthSigns'
+import { tenthGarden,rioBeds } from './tenthGarden'
+import { isWestTenthNorth, westTenthNorthPosts } from './westTenthNorthPlan'
+import { isWestTenthSouth, westTenthSouthPosts } from './westTenthSouthPlan'
+import { westTenthBounds } from './westTenthRoad'
+import { westTenthStripes } from './westTenthStreet'
 import { peaseGrounds, yardPosts } from './peaseGrounds'
 import { isPeaseCampus, peasePosts } from './peaseCampusPlan'
 import { peaseStripes } from './peaseStreet'
@@ -124,7 +130,8 @@ import { approaches, mast, registerPedestrians } from './junction'
 import { congressBlock, avenuePaint, avenuePaving, treeGrate } from './congressStreet'
 import { windowPaint, probeWindows } from './windowGrid'
 import { bevel, cut } from './roadJoin'
-import { concrete, curbLine } from './curbs'
+import { concrete } from './concrete'
+import { curbLine } from './curbs'
 import { StreetVisibility, cullDecor } from './streetVisibility'
 import { exterior, family, trim, pitched } from './exteriors'
 import levels from './data/levels.json'
@@ -439,7 +446,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
   const trail = boardwalkCells(w)
   // Keep complete 10 m triangles around these cuts even in the far
   // terrain. A coarse triangle can cross a cut with its centre outside.
-  const twelfthBounds = [[-890,-190,-690,-150],[-890,-150,-390,10],[-830,10,-390,50],[-720,50,-650,70],[-510,50,-390,170],[-390,-40,-260,170]]
+  const twelfthBounds = [[-890,-190,-690,-150],[-920,-150,-390,10],[-920,10,-390,50],[-920,50,-650,70],[-920,70,-740,140],[-510,50,-390,170],[-390,-40,-260,170]]
   const civic = t.step === 10 && w.buildings.some((b) => b.id === civicBlock)
   const campusLibrary = t.step === 10 && w.buildings.some((b) => b.id === stacks)
   const hotelPool = t.step === 10 && w.buildings.some((b) => b.id === hotelId)
@@ -505,13 +512,17 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       // Carry the fine grade past the outer West Avenue and Eleventh walks.
       // Ease back to the cut roadbed outside the surveyed street strip.
       const west = Math.max(0, Math.min(1, (-583-u)/12))
-      const weight = Math.max(0, Math.min(1,(u+846)/9,(-256-u)/9,(v-74)/9,(250+west*9-v)/9))
+      const tenth = Math.max(0, Math.min(1,(u+846)/10,(-696-u)/10,(v-224)/10,(364-v)/10))
+      const weight = Math.max(tenth, Math.min(1,(u+846)/9,(-256-u)/9,(v-74)/9,(250+west*9-v)/9))
       const shoulder = Math.max(0, Math.min(1, (-716-u)/5, (v-92)/10, (222-v)/12))
       // The courtyard and asphalt sheets cover this parcel. Keep the
       // coarse DEM below the angular cuts at the terrace edges.
       const school = Math.max(0,Math.min(1, (u+819)/3,(-720-u)/3,(v-106)/3,(233-v)/3))
+      // Preserve the short excavation beside the north return of 708.
+      const areaway = Math.max(0,Math.min(1,(u+808)/3,(-792-u)/3,(v-301)/3,(312-v)/3))
+      const lot = Math.max(0,Math.min(1,(u+816)/3,(-717-u)/3,(v-235)/4,(342-v)/5))
       const bank = Math.max(0,Math.min(1,(u+817)/2,(-806-u)/2,(v-106)/4,(228-v)/4))
-      return weight ? dem + weight*(avenueGrade(a,b,grade(a,b))-.19+.095*shoulder-.42*school-1.48*bank-dem) : dem
+      return weight ? dem + weight*(avenueGrade(a,b,grade(a,b))-.19+.095*shoulder-.42*school-1.48*bank-.43*lot-2.32*areaway-dem) : dem
     }
     if (civic && x < -510 && x + dx * 10 > -650 && z < 180 && z + dz * 10 > 50) {
       coarse = gradePatch(m.geometry, coarse, [-650, 50, -510, 180], (a, b, dem) => {
@@ -736,6 +747,10 @@ export class Downtown extends T.Group {
     for (const r of middleWalks(upperWalks(sideWalks(w.sidewalks ?? [])))) if (r.p.length) cell(r.p[0]).walks.push(r)
     if(w.buildings.some(b=>b.id===civicBlock))
       for(const tree of oaks)cell([tree[0],tree[1]]).trees.push(tree)
+    if(w.buildings.some(b=>b.id==='507697')){
+      const p=avenue(-711.27,343.34)
+      cell(p).trees.push([...p,7.86,3.7,0])
+    }
     const treeSize=mappedCrowns(sim.world.trees)
     for (const t of w.trees ?? []) if (keepCityTree(t) && !replacedTree(t) && !latticeClearance(t[0],t[1],4)) {
       const place=treeSize(t)
@@ -772,7 +787,10 @@ export class Downtown extends T.Group {
     for (const b of w.buildings) {
       if (b.id==='552344') posts.push(...rioStreetPosts())
       if (isRioVilla(b.id)) posts.push(...rioVillaPosts(b))
+      if (isWestTenthSouth(b.id)) posts.push(...westTenthSouthPosts(b))
+      if (isWestTenthNorth(b.id)) posts.push(...westTenthNorthPosts(b))
       if (isPeaseCampus(b.id)) posts.push(...peasePosts(b))
+      if (b.id==='507697') posts.push(...westTenthSignPosts())
       if (b.id==='622559') posts.push(...yardPosts())
       if (isRioNorth(b.id)) posts.push(...rioNorthPosts(b))
     }
@@ -981,6 +999,9 @@ export class Downtown extends T.Group {
         g.add(cover)
       }
       if(near && b.id==='462804') stoneGarden(mat,this.ground)
+      if(near && b.id==='507697') westTenthSigns(mat,this.ground)
+      if(near && b.id==='718140') rioBeds(mat,this.ground,planting)
+      if(near && b.id==='569734') tenthGarden(mat,this.ground,planting)
       if(near && b.id==='622559') peaseGrounds(mat,this.ground,planting)
       if(near && b.id==='552344') rioStreet(mat,this.ground)
       if(near && b.id==='529730') nuecesSigns(mat,this.ground)
@@ -1395,8 +1416,9 @@ export class Downtown extends T.Group {
         return [dx, landing ? latticePaving(dx, dz, h) : h, dz]
       }
       const bounds = mark && !r.foot && !customPaint && w >= 3 ? approaches(this.world, r, i) : undefined
-      const stripeStart = bounds?.from ?? 0
-      const to = bounds?.to ?? len
+      const circle = westTenthBounds(r)
+      const stripeStart = Math.max(bounds?.from ?? 0, circle?.start ?? 0)
+      const to = Math.min(bounds?.to ?? len, circle?.end ?? len)
       const crossing=mark&&crossStreet(r)
       // The lateral slope changes within a single lane near the squares and West Seventh.
       // Keep the same curb and paint stations, with shorter cross sections.
@@ -1469,8 +1491,8 @@ export class Downtown extends T.Group {
         else batch.idx.push(j, j + 1, j + 2, j, j + 2, j + 3)
       }
       for (let j = 0; j < n; j++) {
-        const a = fitted ? fitted.cuts[j] : j * step,
-          end = fitted ? fitted.cuts[j + 1] : (j + 1) * step,
+        const a = Math.max(circle?.start ?? 0, fitted ? fitted.cuts[j] : j * step),
+          end = Math.min(circle?.end ?? len, fitted ? fitted.cuts[j + 1] : (j + 1) * step),
           b = lowerTurn ? Math.min(len - lowerTurn, end) : end
         if (a >= b) continue
         const main = !r.foot && mark
@@ -1483,7 +1505,7 @@ export class Downtown extends T.Group {
             mz = z + v * mid
           if (!approach && !lowerTrail(mx, mz) && inLane(this.world, mx, mz, r)) continue
         }
-        const strips = main ? Math.ceil(w / (divided || eighthJoin && a < 14 ? .5 : refineAcross ? 1.15 : 4.5)) : landing ? Math.ceil(w / 0.4) : 1
+        const strips = main ? Math.ceil(w / (divided || eighthJoin && a < 14 ? .5 : segment === 1273 ? .37 : refineAcross ? 1.15 : 4.5)) : landing ? Math.ceil(w / 0.4) : 1
         // The fitted walk shares the asphalt's stations. Seat the asphalt
         // just inside its raised face to close the seam at sharp tapers.
         const lo = (fitted || cap) && j ? a : a - 0.025
@@ -1495,7 +1517,7 @@ export class Downtown extends T.Group {
           for (const [left, right] of [[-edge, -shoulder], [shoulder, edge]]) {
             const outerBank = (segment === 1214 && left < 0 && a < 84) ||
               (segment === 147 && left > 0 && a < 59)
-            const count = outerBank ? 25 : innerTurn ? 12 : refineAcross ? 5 : 1
+            const count = outerBank ? 25 : innerTurn ? 12 : segment === 1273 ? 12 : refineAcross ? 5 : 1
             const step = (right - left) / count
             for (let k = 0; k < count; k++)
               strip(paving, lo, hi, left + k * step, left + (k + 1) * step, 0xededef)
@@ -1627,6 +1649,7 @@ export class Downtown extends T.Group {
     sidePaving(c.buildings,walk,parking,extra,this.ground)
     upperPaving(c.buildings,walk,parking,extra,this.ground)
     middlePaving(c.buildings,walk,parking,this.ground)
+    if(c.buildings.some(b=>b.id==='507697')) westTenthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='734780')) peaseStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='552344')) rioStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='529730')) lotLines(extra,this.ground)

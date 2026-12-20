@@ -1,9 +1,14 @@
 # QA and release review
 
+## West Tenth and Rio Grande
+
+- Corrected a gap in the service lane, the step through the north curb, the unguarded rear deck edge and the bus turn at the circle. The two lowest treads now follow the cross slope.
+- Open checks include the largest individual historical roof residuals, the finish of the small outbuilding, the appearance of the upper balcony after remodeling and the precise street furniture and planting. Confirm the continuation east of Rio Grande on the next block.
+
 ## Pease and West Avenue
 
 - Closed the gym roof seam, placed paving beneath the diagonal canopy and cleared the foot of the north stair. The West Eleventh sidewalk now clears the south terrace in both directions. Added physical contact for the wire fences, retaining walls, swing seats and slide.
-- Nine test points south of West Eleventh on the next block lie over 0.25 m below the intended support level. The largest discrepancy was 0.289 m. Extend the survey south before fitting these approaches.
+- Before the West Tenth update, nine test points south of West Eleventh lay over 0.25 m below the intended support level. The largest discrepancy was 0.289 m. Repeat those samples on the extended survey.
 - Current photos still need to confirm service building finishes, details of the play equipment and the condition of the school during redevelopment. Hardware performance on phones remains unverified.
 
 ## Paramotor in landscape

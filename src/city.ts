@@ -1,3 +1,5 @@
+import { westTenthNorthWalk } from './westTenthNorthPlan'
+import { isWestTenthSouth, southTop, southWalk, fronts } from './westTenthSouthPlan'
 import { peaseBarriers } from './peaseBarriers'
 import { peaseWalk } from './peaseCampusPlan'
 import { antonioGround, courtBank } from './antonioWestPlan'
@@ -293,6 +295,10 @@ export class City {
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
   if(this.hasCapitol&&deck===undefined){
+   if(x> -883 && x< -754 && z> -25 && z< 112){
+    const h=avenueGrade(x,z,surface)
+    return inAvenue(x,z)[1]<289 ? westTenthNorthWalk(x,z,h) : southWalk(x,z,h)
+   }
    if(x> -807 && x< -741 && z> -107 && z< -30)return peaseWalk(x,z,avenueGrade(x,z,surface))
    if(x> -750&&x< -589&&z> -100&&z<34) {
      const h = avenueGrade(x,z,surface)
@@ -345,7 +351,7 @@ export class City {
    const weight=clamp(Math.min((x+610)/8,(-456-x)/8,(z-130)/8,(330-z)/8,(119-east)/4,(east-16)/3,(161-south)/3,Math.abs(south-57)/3-2),0,1)
    return garageGrade(x,z,civicGrade(x,z,street+(surface-street)*weight))
   }
-  if(this.hasCapitol&&deck===undefined&&(z>68||x< -400&&z>4||x> -890&&x< -263&&z> -192)&&z<1416&&x> -944&&x<276)return avenueGrade(x,z,surface)
+  if(this.hasCapitol&&deck===undefined&&(z>68||x< -400&&z>4||x> -922&&x< -263&&z> -192)&&z<1416&&x> -944&&x<276)return avenueGrade(x,z,surface)
   if(this.hasCapitol&&((x> -55&&x< -38&&z>34&&z<50)||(x> -31&&x< -4&&z< -38&&z> -57)))return frontGrade(x,z,surface)
   if(this.hasLibrary&&atPlaza(x,z))return plazaGrade(x,z,surface)
   if(this.campusCourt&&atCourt(x,z))return courtyard(x,z,surface)
@@ -504,6 +510,10 @@ export class City {
     const [u,v]=inCounty(x,z)
     return y<(b.id==='woodmansee-span'?skywalkHeight(u):returnHeight(u,v))
    }
+   if(isWestTenthSouth(b.id)){
+    const roof=b.h===fronts[b.id].eave
+    return (b.underside===undefined||y>=b.underside) && within(x,z,b.p) && y<(roof?southTop(b.id,...inAvenue(x,z)):b.h)
+   }
    if(b.underside!==undefined)return y>=b.underside&&y<b.h&&within(x,z,b.p)
    if(northPlan(b.id)||b.id===offices||b.id===bakery||b.id===ninthWest)return y<b.h&&within(x,z,b.p)
    if(b.id===artsBlock)return within(x,z,b.p)&&westTop(...inAvenue(x,z),y)>y
@@ -561,7 +571,8 @@ export class City {
    }
    // Thin canopies and porch slabs fit between two 45 cm samples.
    if(b.underside!==undefined){
-    if(y>=b.underside&&(!best||best.y<Math.min(y,b.h)))best={y:Math.min(b.h,y),id:b.id,inside:y<b.h}
+    const top=isWestTenthSouth(b.id)&&b.h===fronts[b.id].eave?southTop(b.id,...inAvenue(x,z)):b.h
+    if(y>=b.underside&&(!best||best.y<Math.min(y,top)))best={y:Math.min(top,y),id:b.id,inside:y<top}
     continue
    }
    let h=Math.min(y,ceiling)

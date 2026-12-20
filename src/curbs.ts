@@ -1,3 +1,4 @@
+import { westTenthBounds } from './westTenthRoad'
 import {sideIndex,sideRoads,sideEntrances,westRoad} from './sideStreets'
 import { upperSoil } from './avenueGrade'
 import { avenue } from './avenuePlan'
@@ -5,49 +6,10 @@ import { brazosCorner, studioApron, studioStreet, studioWidth, paving as fittedR
 import { westSeventh, seventhWalk } from './seventhStreet'
 import { apron, driveways } from './southCongress'
 import { cut } from './roadJoin'
-import * as T from 'three'
 import { boulevard } from './trees'
 import { inLane } from './clearance'
-import { baked } from './lighting'
 import { Batch, type V } from './mesh'
 import type { Road, World } from './world'
-
-// Segment-length coordinates preserve slab joints and a small bevel along
-// raised curb edges. Lighting uses the same AO, sun and lamp atlases as roads.
-export const concrete = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
-baked(concrete)
-const inject = concrete.onBeforeCompile
-concrete.onBeforeCompile = function (s, r) {
-  inject.call(this, s, r)
-  s.vertexShader =
-    'varying vec2 slab;\n' +
-    s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n slab=uv;')
-  s.fragmentShader =
-    'varying vec2 slab;\n' +
-    s.fragmentShader.replace(
-      '#include <color_fragment>',
-      `
-    #include <color_fragment>
-    vec2 tile=vec2(slab.x*.54,slab.y*.66);
-    vec2 edge=abs(fract(tile+.5)-.5);
-    vec2 aa=max(vec2(.001),fwidth(tile));
-    vec2 seam=1.-smoothstep(vec2(.004),vec2(.007)+aa*.6,edge);
-    float grain=fract(sin(dot(floor(tile*43.),vec2(47.5,14.2)))*5543.21);
-    float aging=fract(sin(dot(floor(tile),vec2(16.8,69.3)))*823.6);
-    // Grass strips share the baked material and texture-coordinate channel
-    // with the concrete. Use soft mowing bands in place of the slab joints.
-    if(slab.y>20.){
-      float blade=fract(sin(dot(floor(tile*87.),vec2(7.35,53.4)))*2492.73);
-      float band=.075*sin(slab.x*1.45+slab.y*.61);
-      float fine=1.-smoothstep(.018,.08,max(aa.x,aa.y));
-      diffuseColor.rgb*=.91+band+.06*aging+((blade-.5)*.39+(grain-.5)*.31)*fine;
-    }else{
-    diffuseColor.rgb*=.84+.13*aging+.09*grain;
-    diffuseColor.rgb*=1.-.31*max(seam.x,seam.y)*(1.-smoothstep(.018,.08,max(aa.x,aa.y)));
-    }
-  `
-    )
-}
 
 // Distances from the first City junction, in metres. Include the
 // transitions to the City 2023 driveway returns in the asphalt stations.
@@ -191,6 +153,7 @@ function walkWidth(r: Road, side: number, station: number) {
 export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number, z: number) => number) {
   if (westSeventh(r)) return seventhWalk(batch, ground)
   const fit = fittedRoad(r)
+  const circle = westTenthBounds(r)
   // The south-west return belongs to the Congress to Brazos reach only.
   if (fit && r.name === 'E 6TH ST' && r.p[0][1] === 735.7) brazosCorner(batch, ground)
   // The ends of the two curb runs are cut separately at a junction.
@@ -305,11 +268,16 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
           : []
       for (const { start, end } of entries) cuts.push(start - 0.85, start, end, end + 0.85)
       for (const [lo, hi] of mouths) cuts.push(lo, lo + 1, hi - 1, hi)
-      if (entries.length || mouths.length) cuts.sort((a, b) => a - b)
-      for (let j = 0; j < (entries.length || mouths.length ? cuts.length - 1 : n); j++) {
-        const a = cuts[j] ?? (d * j) / n,
-          b = cuts[j + 1] ?? (d * (j + 1)) / n
+      // The foot of the garden stair at 708 replaces the north curb.
+      // Distances run west from the Rio Grande junction.
+      const gardenStair = section === 1273 && s < 0
+      if (gardenStair) cuts.push(78.93, 80.77)
+      if (entries.length || mouths.length || gardenStair) cuts.sort((a, b) => a - b)
+      for (let j = 0; j < (entries.length || mouths.length || gardenStair ? cuts.length - 1 : n); j++) {
+        const a = Math.max(circle?.start ?? 0, cuts[j] ?? (d * j) / n),
+          b = Math.min(circle?.end ?? d, cuts[j + 1] ?? (d * (j + 1)) / n)
         if (b - a < 0.001 || (fit && (a < fit.first - 1e-5 || b > fit.last + 1e-5))) continue
+        if (gardenStair && a >= 78.93 && b <= 80.77) continue
         // San Antonio bends directly into upper Seventh. The median
         // ends at u -422.4 so both arms share the same approach.
         if (section === 352 && (a < 6.1 || (s > 0 && b < 82.05))) continue

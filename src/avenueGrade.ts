@@ -59,9 +59,10 @@ function threshold(h: number, y: number, across: number, along: number, width: n
 export function avenueGrade(x: number, z: number, y: number) {
   if (x > 12 && x < 78 && z > 238 && z < 273) return eleventh(...inAvenue(x, z), y + correction(x, z))
   const base=approachBase(x, z, seventhGrade(x, z, rioGrade(x, z, y + correction(x, z))))
-  if (x > -890 && x < -263 && z > -192 && z < 162) {
+  if (x > -922 && x < -263 && z > -192 && z < 162) {
     const [u, v] = inAvenue(x, z)
-    const pease = sample(twelfth[4], u, v, base, 10)
+    const tenth = sample(twelfth[5], u, v, base, 10)
+    const pease = sample(twelfth[4], u, v, tenth, 10)
     // Keep the sidewalk below the 2 m West Avenue retaining wall.
     // A regular 2 m bilinear fit would slope halfway up the masonry.
     if (u > -812 && u < -810 && v > 111 && v < 223) {
@@ -87,6 +88,7 @@ export function avenueGrade(x: number, z: number, y: number) {
 // Guadalupe and Trinity continue south to the waterfront approaches.
 export function upperSoil(x: number, z: number, margin = 0) {
   const [u, v] = inAvenue(x, z)
+  if (u > -850 - margin && u < -693 + margin && v > 224 - margin && v < 365 + margin) return true
   if (u > -850 - margin && u < -244 + margin && v > 72 - margin && v < 247 + margin) return true
   // Rio Grande to Nueces and West Sixth. Keep the full 10 m grid
   // along the patch boundaries at both viewing distances.
