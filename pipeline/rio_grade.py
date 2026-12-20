@@ -9,7 +9,7 @@ from city_scan import base, cell, empty, lake, root, scan
 
 
 def fit(twelfth=False):
-    x0, z0, cols, rows = (-992, -200, 1498, 1130) if twelfth else (-960, 140, 950, 1160)
+    x0, z0, cols, rows = (-1028, -200, 1570, 1320) if twelfth else (-960, 140, 950, 1160)
     section = np.full((rows, cols), empty, dtype=np.int16)
     name = '3097433c1.laz'
     sources = json.loads((root / 'pipeline/sources.json').read_bytes())
@@ -42,6 +42,12 @@ def fit(twelfth=False):
                     cm=np.rint(h * 100).astype(int).tolist())
 
     if twelfth:
+        # Hold the earlier search extent fixed before merging the western
+        # flight. The Seventh/West intersection straddles the tile edge.
+        previous = (x >= -992) & (z < 365)
+        x, z = x[previous], z[previous]
+        observed = observed[previous]
+        tree = cKDTree(tree.data[previous])
         # West Avenue at Eighth extends beyond x=-950. Restore the
         # earlier support windows before sampling the streets north of it.
         eighth = patch(-844, 440, 142, 148, 2)
@@ -84,9 +90,18 @@ def fit(twelfth=False):
                     continue
                 i = (v - court['v']) // 2 * court['cols'] + (u - court['u']) // 2
                 court['cm'][i] = round(2293 + (court['cm'][i] - 2293) * radius / 3.5)
-        return [east, patch(-510, 88, 126, 162, 2), patch(-620, 80, 126, 170, 2),
+        blocks = [east, patch(-510, 88, 126, 162, 2), patch(-620, 80, 126, 170, 2),
                 patch(-732, 78, 130, 174, 2), patch(-846, 74, 134, 180, 2),
                 patch(-846, 224, 150, 140, 2), court, ninth, terrace, eighth]
+        extra = '3097424d2.laz'
+        scan(root / 'raw' / extra, sources['surveyFiles'][extra],
+             (x0, z0, cols, rows), {2: section})
+        r, k = np.nonzero(section != empty)
+        x, z = (k + .5) * cell + x0, (r + .5) * cell + z0
+        tree = cKDTree(np.column_stack((c * x + s * z, c * z - s * x)))
+        observed = section[r, k] * .01 + base - lake
+        blocks.append(patch(-846, 546, 148, 150, 2))
+        return blocks
     return [patch(-734, 434, 134, 370, 2), patch(-624, 670, 248, 138, 2)]
 
 
