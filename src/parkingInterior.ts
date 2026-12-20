@@ -1,11 +1,19 @@
-import type { Batch, V } from './mesh'
+import { hash, type Batch, type V } from './mesh'
 import type { Ground } from './lavacaDetails'
 import { parkingPoint, type ParkingSite } from './parkingSites'
 import { rampWidth, rampStart, rampEnd, gateFloor, slabThickness } from './parkingPlan'
 
-const concrete = 0xa8a6a0,
-  ceiling = 0x747572,
-  dark = 0x3d4345,
+// Restrained finish families. These variations are art direction, not a
+// survey of individual paint colours. A garage keeps the same palette at both LODs.
+const finishes = [
+  // walls, soffit, pavement, fluorescent diffuser, lamp
+  [0xb6b1a4, 0x9c9b94, 0x918f86, 0xe5dec5, 0xffe8b1],
+  [0xa1a7ac, 0x939da2, 0x888f94, 0xd6e6e7, 0xd5f3ff],
+  [0xb1afa9, 0x979a96, 0x888986, 0xe2e4d3, 0xf1ffdf],
+  [0xaba69f, 0x98928b, 0x897f78, 0xead5b4, 0xffd49b],
+]
+const markers = [0xcb663c, 0x328381, 0x72874d, 0xa45150, 0x527ca2, 0xb5833c]
+const dark = 0x353c40,
   paint = 0xe4dfca,
   yellow = 0xe5a133
 // Floor, ceiling and stripe heights follow each sloped panel. The
@@ -25,6 +33,14 @@ export function parkingInterior(
     front = rampStart,
     rear = rampEnd(p),
     start = p.apron ?? 3
+  const seed = hash(p.id) >>> 0
+  const [concrete, ceiling, pavement, diffuser, lamp] = finishes[seed % finishes.length]
+  const multi = p.levels > 1,
+    left = multi ? edge : -w,
+    axis = (w + left) / 2
+  const min = Math.max(6, start + 1),
+    count = Math.max(1, Math.floor((p.length - 5 - min) / 2.72)),
+    pitch = (rear - min) / count
   const angle = Math.atan2(p.dx, p.dz),
     entry = gateFloor(p, ground)
   const point = (u: number, v: number, y: number): V => {
@@ -67,12 +83,63 @@ export function parkingInterior(
       ;[u, U] = [U, u]
       ;[v, V] = [V, v]
     }
-    g.quad(point(u, v, y), point(U, V, y), point(U, V, Y), point(u, v, Y), c)
+    g.quad(
+      point(u, v, y),
+      point(U, V, y),
+      point(U, V, Y),
+      point(u, v, Y),
+      c,
+      1,
+      1,
+      c === concrete ? 0.42 : c === paint ? 0.97 : 0.76
+    )
   }
+  // Vertex lighting only. Reuse the same lamp centres as the fixtures,
+  // with dark seams at the walls and a soft pool under each diffuser.
   function slab(u: number, v: number, U: number, V: number, y: number, Y = y) {
     if (V <= v || U <= u) return
-    plane(0x898986, u, v, U, V, y, Y)
-    plane(ceiling, u, v, U, V, y + h, Y + h, true)
+    if (!near) {
+      plane(pavement, u, v, U, V, y, Y)
+      plane(ceiling, u, v, U, V, y + h, Y + h, true)
+      return
+    }
+    const cross = [u, ...[left, axis].filter((x) => x > u && x < U), U]
+    const sections = [v]
+    if (u >= left || !multi) {
+      for (let j = 0; j <= count * 2; j += 3) {
+        const z = min + j * pitch * 0.5
+        if (z > v + 0.02 && z < V - 0.02) sections.push(z)
+      }
+    }
+    sections.push(V)
+    for (const underside of [false, true]) {
+      const n = cross.length
+      for (let j = 0; j < sections.length; j++) {
+        const z = sections[j],
+          height = y + ((Y - y) * (z - v)) / (V - v) + (underside ? h : 0)
+        const lamp = Math.max(
+          0,
+          Math.min(Math.floor(count / 3), Math.round((z - min) / (pitch * 3)))
+        )
+        const glow = Math.max(0, 1 - Math.abs(z - min - lamp * pitch * 3) / 4.38)
+        const ambient = z < 0.01 && y === entry ? 1.04 : z > p.length - 0.1 ? 0.28 : 0.63
+        for (let i = 0; i < n; i++) {
+          const x = cross[i],
+            index = g.pos.length / 3
+          const intensity =
+            x === axis
+              ? ambient + glow * (underside ? 0.95 : 0.68)
+              : ambient * (underside ? 0.57 : 0.68)
+          g.vertex(...point(x, z, height), underside ? ceiling : pavement, 0, 0, intensity)
+          if (!i || !j) continue
+          const a = index - n - 1,
+            b = index - 1,
+            d = index - n
+          if (underside) g.idx.push(a, d, index, a, index, b)
+          else g.idx.push(a, b, index, a, index, d)
+        }
+      }
+    }
   }
   function arrow(u: number, v: number, y: number, dir: number, slope = 0) {
     const a = (x: number, z: number) => point(u - dir * x, v + dir * z, y + 0.024 + dir * z * slope)
@@ -88,12 +155,10 @@ export function parkingInterior(
   }
   // Painted bay number on the solid end wall. Limit line art to each
   // driver's primary sightline and two contrasting wall stripes.
-  const markers = [0xbe703d, 0x44737b, 0x788655, 0x955748, 0x526679]
   for (let k = 0; k < p.levels; k++) {
     const floor = p.base + k * H,
-      c = markers[k % markers.length],
+      c = markers[(k + (seed >>> 4)) % markers.length],
       throat = entry + k * H
-    const multi = p.levels > 1
     slab(-w, 0, w, start, throat, floor)
     if (multi) {
       slab(-w, start, w, front, floor)
@@ -132,43 +197,60 @@ export function parkingInterior(
     wall(c, -w, p.length - 0.104, w, p.length - 0.104, floor + 0.65, floor + 2.13)
     const back = p.length - 0.123
     wall(dark, -1.06, back, 1.06, back, floor + 0.49, floor + 2.23)
-    const digit = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111][(k + 1) % 10]
-    for (let j = 0; j < 7; j++)
-      if (digit & (1 << j)) {
-        const u = [0, 0.31, 0.31, 0, -0.31, -0.31, 0][j],
-          y = floor + [1.96, 1.68, 1.09, 0.794, 1.09, 1.68, 1.39][j]
-        const a = u ? 0.056 : 0.33,
-          b = u ? 0.29 : 0.056
-        wall(paint, u - a, back - 0.012, u + a, back - 0.012, y - b, y + b)
-      }
-    const min = Math.max(6, start + 1),
-      count = Math.max(1, Math.floor((p.length - 5 - min) / 2.72))
-    const left = multi ? edge : -w
+    // Facing the far wall, the player's right is negative local u.
+    const number = String(k + 1)
+    for (const [i, char] of [...number].entries()) {
+      const digit = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111][Number(char)]
+      const center = ((number.length - 1) * 0.5 - i) * 0.85 + (char === '1' ? 0.31 : 0)
+      for (let j = 0; j < 7; j++)
+        if (digit & (1 << j)) {
+          const dx = [0, -0.31, -0.31, 0, 0.31, 0.31, 0][j],
+            u = center + dx,
+            y = floor + [1.96, 1.68, 1.09, 0.794, 1.09, 1.68, 1.39][j]
+          const a = dx ? 0.056 : 0.33,
+            b = dx ? 0.29 : 0.056
+          wall(paint, u - a, back - 0.012, u + a, back - 0.012, y - b, y + b)
+        }
+    }
     for (let j = 0; j <= count; j++) {
-      const v = min + (j * (p.length - 5 - min)) / count
+      const v = min + j * pitch
       plane(paint, w - 4.58, v, w - 0.23, v + 0.098, floor + 0.017)
       if (w - left > 15) plane(paint, left + 0.22, v, left + 4.81, v + 0.098, floor + 0.017)
       if (near && j < count) {
         const t = v + 1.35
         box(dark, w - 0.751, t, floor + 0.058, 0.168, 1.744, 0.115)
         for (const s of [-1, 1])
-          box(yellow, w - 0.751, t + s * 0.523, floor + 0.12, 0.167, 0.273, 0.016)
+          plane(
+            yellow,
+            w - 0.834,
+            t + s * 0.523 - 0.136,
+            w - 0.668,
+            t + s * 0.523 + 0.136,
+            floor + 0.127
+          )
       }
       if (j % 3 === 0) {
-        const x = (w + left) / 2
-        box(0x686a67, x, v, floor + h - 0.088, 1.87, 0.304, 0.154)
+        const x = axis
+        // Open housing backed against the ceiling. Only the rim and
+        // diffuser are exposed. Keep both detail levels in the same batch.
+        const top = floor + h,
+          bottom = top - 0.168
+        for (const side of [-1, 1]) {
+          wall(dark, x - 0.93, v + side * 0.15, x + 0.93, v + side * 0.15, bottom, top)
+          wall(dark, x + side * 0.93, v - 0.15, x + side * 0.93, v + 0.15, bottom, top)
+        }
         plane(
-          0xe3debf,
-          x - 0.791,
-          v - 0.115,
-          x + 0.791,
-          v + 0.115,
+          diffuser,
+          x - 0.93,
+          v - 0.15,
+          x + 0.93,
+          v + 0.15,
           floor + h - 0.17,
           floor + h - 0.17,
           true
         )
         plane(
-          0xffe7aa,
+          lamp,
           x - 0.78,
           v - 0.11,
           x + 0.78,
