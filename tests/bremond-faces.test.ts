@@ -81,9 +81,11 @@ for (const near of [true, false]) {
     }
   })
   test('Both faces of the History Center staircase point outward, near=' + near, () => {
-    // The landing widens before the final five steps.
+    // The walls widen at the seventh step of the middle flight.
     for (const [v, y, half] of [
       [463.1, 30.56, 2.12],
+      [468.95, 32.05, 2.12],
+      [469.55, 32.24, 5.11],
       [473.1, 33.12, 5.11],
     ])
       for (const sign of [-1, 1]) {
@@ -92,6 +94,15 @@ for (const near of [true, false]) {
           hit && Math.abs(hit.distance - 1.84) < 0.07 && hit.face!.normal.dot(pos(sign, 0, 0)) > 0.95
         )
       }
+    for (const u of [-443.5, -436.5]) {
+      const tread = (v: number) =>
+        model(history).mesh.raycastFirst(new Ray(pos(u, v, 34), down), DoubleSide)
+      assert.equal(tread(469.19), null, 'premature widening of the middle flight')
+      const start = pos(u, 469.25, 34)
+      const first = tread(469.25)
+      assert.ok(first && Math.abs(first.point.y - 32.35) < 0.01)
+      assert.ok(Math.abs(city.ground(start.x, start.z) - 32.2) < 0.01)
+    }
   })
   test('Accessible treads follow sloped foot support to within one riser, near=' + near, () => {
     const entrances: Record<keyof typeof porches, string> = {
