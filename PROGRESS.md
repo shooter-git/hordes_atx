@@ -1,5 +1,11 @@
 # Development log
 
+## West Eighth and West Avenue, package 0.2.33
+
+- Built [seventeen structures](docs/west-eighth-hill.md), fourteen exterior stairways, the two private drives and their grade break, the Rio Grande refuge and the opposite walks. The approach cameras cover all four streets in both directions.
+- Independent checks passed 361 movement cases and 92 vehicle routes. Compared 5,996 historical roof cells and 94 street grades. The 2017 returns for two outbuildings were insufficient. Unseen doors, finishes, the wall and roof changes remain estimates.
+- Continue the visual review and work south toward Seventh. Hardware performance and closed interiors remain open.
+
 ## West Avenue at Ninth, package 0.2.32
 
 - Rebuilt [twelve structures](docs/west-ninth-hill.md) and the sloping public approaches, alley, terraces, carport and garden. Added 32 repeatable day and night cameras.

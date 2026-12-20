@@ -1,5 +1,10 @@
 # QA and release review
 
+## West Eighth and West Avenue
+
+- Corrected the end of the player grade coverage on West Avenue, the driveway wall, one tree inside 803½ West and the opposite curb gaps. Closed exposed porch edges, supported the front dormer and fitted the two sections at 804 Rio Grande separately.
+- Inspect [0251](docs/west-eighth-hill.md) for changing roof trim at distance and the visibility of the Kuehne garden wall. Confirm the inferred bank, two outbuildings and the present ramp at 802 Rio Grande. Historical vertical errors remain open.
+
 ## West Avenue at Ninth
 
 - Extended the slab below the carport and portico. Matched the projecting gables to the collision model and replaced the outbuilding gable behind 707 West Tenth with a single slope.

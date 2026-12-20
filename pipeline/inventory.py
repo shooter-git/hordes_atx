@@ -344,6 +344,26 @@ west_ninth_hill = {
     "663096": ('Rear of 900 Rio Grande', 'timber', 'pale', 'enclosed store inferred', 'gable', 1),
 }
 blocks.update(west_ninth_hill)
+west_eighth_hill = {
+    "507397": ('809 West Avenue', 'timber', 'blue', 'dormer over pediment', 'intersecting ridges', 2),
+    "696422": ('807 West Avenue', 'timber', 'yellow', 'front gable', 'rear hip', 1),
+    "485447": ('805 West Avenue', 'timber', 'gray', 'paired porch supports', 'pale gables', 1),
+    "733119": ('Rear of 805 West Avenue', 'timber', 'neutral', 'inferred doors', 'gable', 1),
+    "696653": ('703 West Ninth', 'timber', 'salmon', 'column porch', 'hip and gable', 1),
+    "548422": ('808 Rio Grande', 'concrete', 'tan', 'screen and grid', 'flat with three units', 1),
+    "734783": ('804 Rio Grande', 'timber', 'blue gray', 'contrasting entry blocks', 'long ridge', 2),
+    "654890": ('800 Rio Grande', 'stucco', 'yellow', 'arched entry and striped awnings', 'tile roof', 2),
+    "549899": ('802 Rio Grande', 'brick', 'red', 'circular window and covered drive', 'gable', 1),
+    "507407": ('803 West Avenue', 'timber', 'light', 'front porch', 'cross gable', 1),
+    "613590": ('803½ West Avenue', 'timber', 'light', 'small entry', 'hip', 1),
+    "697018": ('801 West Avenue', 'masonry', 'pale', 'covered apron', 'flat', 2),
+    "549823": ('708 West Eighth', 'timber', 'muted', 'exterior staircase', 'pitched', 2),
+    "622909": ('Outbuilding behind 803 West Avenue', 'timber', 'light', 'garage bay inferred', 'estimated ridge', 1),
+    "548389": ('Outbuilding behind 708 West Eighth', 'timber', 'neutral', 'opening inferred', 'low roof', 1),
+    "675644": ('Structure by patio 578874', 'timber', 'neutral', 'estimated doors', 'pitched', 1),
+    "653305": ('Structure at end of drive 533506', 'masonry', 'light', 'estimated openings', 'flat', 1),
+}
+blocks.update(west_eighth_hill)
 blocks.update(nueces_ninth)
 blocks.update(nueces_tenth)
 blocks.update(west_tenth)
@@ -386,6 +406,27 @@ middle_evidence.update({
     "502986": "District page 33, 2017 returns and 2025 City aerial",
     "512859": "National Register 08000318, City aerial and 2017 returns",
     "663096": "National Register 08000318 and 2017 returns, attachment uncertain",
+})
+middle_status.update({key: "matched / 2017 roof comparison, exterior inferred in part" for key in west_eighth_hill})
+for k in ["548389","622909"]:middle_status[k]="modeled / zero classified core cells"
+middle_evidence.update({
+    "507397": "District survey p39",
+    "696422": "District survey p39 and 2025 aerial",
+    "485447": "District survey p38 and 2025 aerial",
+    "733119": "City aerial and 2017 returns, address uncertain",
+    "696653": "District survey p15, permit 2009-113924 BP",
+    "548422": "District survey p32, City 2017 and 2025 aerials",
+    "734783": "District survey p32 and 2017 returns",
+    "654890": "District survey p88",
+    "549899": "District survey p124",
+    "507407": "District survey p38",
+    "613590": "District survey p38",
+    "697018": "District survey p38",
+    "549823": "District survey p14",
+    "622909": "Property listing, no classified roof returns",
+    "548389": "City aerial, no classified roof returns",
+    "675644": "City survey and 2017 returns",
+    "653305": "City survey and 2017 returns",
 })
 middle_status.update({key: "matched / 2017 roof comparison, exterior inferred in part" for key in nueces_ninth})
 middle_evidence.update({

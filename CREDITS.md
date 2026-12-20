@@ -1,5 +1,7 @@
 # Credits and use
 
+[West Avenue and Eighth](docs/west-eighth-hill.md) uses the City of Austin’s planimetric, sign, permit and aerial records and the 2017 USGS Central Texas flight. The Texas Historical Commission hosts the National Register district inventory. The building sheets identify the reference photographs and property listings. The game uses original geometry.
+
 [West Avenue at Ninth](docs/west-ninth-hill.md) uses City of Austin survey, permit, preservation and aerial records and the 2017 USGS flight. The National Register district photographs hosted by the Texas Historical Commission, LV Collective and the linked property listings informed the exterior details. No reference photographs are distributed.
 
 [West Ninth to Tenth](docs/nueces-ninth-buildings.md) uses City of Austin survey data and the USGS 2017 flight. The Texas Historical Commission, National Register, University of North Texas, property owners and Celia’s Court association provided visual references. The [street notes](docs/nueces-ninth-street.md) identify the public surveys. Reference photographs stay outside the game.
