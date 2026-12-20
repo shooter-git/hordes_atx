@@ -573,7 +573,7 @@ export class City {
     return y<(b.id==='woodmansee-span'?skywalkHeight(u):returnHeight(u,v))
    }
    if(b.id===westCottage&&b.underside!==undefined)return y>=b.underside&&within(x,z,b.p)&&y<pedimentTop(inAvenue(x,z)[0])
-   if(isFitted(b.id,b.h))return within(x,z,b.p)&&y<fittedTop(b.id,inAvenue(x,z)[1])
+   if(b.underside===undefined&&isFitted(b.id,b.h))return within(x,z,b.p)&&y<fittedTop(b.id,inAvenue(x,z)[1])
    if(isWestSeventhHillNorth(b.id)&&b.h===hillHouses[b.id].eave)return (b.underside===undefined||y>=b.underside)&&within(x,z,b.p)&&y<hillRoof(b.id,...inAvenue(x,z))
    if(isWestEighthNorth(b.id)&&b.h===eighthHouses[b.id].eave)return within(x,z,b.p)&&y<eighthRoof(b.id,...inAvenue(x,z))
    if(isWestNinthNorth(b.id)&&b.id!==westCanopy&&b.h===westNinthEave(b.id))return within(x,z,b.p)&&y<westNinthTop(b.id,...inAvenue(x,z))

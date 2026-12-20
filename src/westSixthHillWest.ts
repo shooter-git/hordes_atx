@@ -245,7 +245,7 @@ export function westSixthHillWest(
     )
     const paint = id === office ? ivory : unit ? 0xb3afa5 : cover ? accent[k] : colors[k]
     const color = id === office ? 0xcac7bb : unit ? 0xb4b4ac : h < 18.6 ? 0x8b7e70 : 0x93918b
-    if (isFitted(id, h)) cutRoof(g, ring, [], ([, v]) => fittedTop(id, v), h, color, paint, paint)
+    if (base === null && isFitted(id, h)) cutRoof(g, ring, [], ([, v]) => fittedTop(id, v), h, color, paint, paint)
     else g.cap(ring, h, color)
     if (cover) g.cap([...ring].reverse(), base!, 0x453c32)
     for (const [i, q] of ring.entries()) {
