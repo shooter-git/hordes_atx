@@ -64,21 +64,35 @@ test('recorded effects decode in both formats and the streamed wind recovers off
             resolve()
           }
         })
-        const decoded = Object.fromEntries(
-          Array.from(mixer.clips, ([name, buffers]) => [
-            name,
-            buffers.filter((b) => b.duration > 0 && b.numberOfChannels === 1).length,
-          ])
-        )
+        // A successful decode can still yield an empty take or a bad edit.
+        const decoded: Record<string, number> = {}
+        let bytes = 0
+        for (const [name, buffers] of mixer.clips) {
+          decoded[name] = buffers.length
+          for (const [take, buffer] of buffers.entries()) {
+            const samples = buffer.getChannelData(0)
+            bytes += samples.byteLength
+            let energy = 0
+            for (const value of samples) energy += value * value
+            if (
+              buffer.numberOfChannels !== 1 ||
+              !Number.isFinite(energy) ||
+              energy <= samples.length * 1e-8
+            ) {
+              throw Error('Invalid or silent ' + name + ' take ' + (take + 1) + ' in ' + ext)
+            }
+          }
+        }
         const duration = element.duration,
           paused = element.paused
         URL.revokeObjectURL(element.src)
         await c.close()
-        return { decoded, duration, paused, requests }
+        return { decoded, duration, paused, requests, bytes, sampleRate: c.sampleRate }
       },
       { ext, files }
     )
     const { 'ambience-wind': beds, ...clips } = bank
+    console.log({ codec: ext, decodedBytes: result.bytes, sampleRate: result.sampleRate })
     expect(beds).toBe(1)
     expect(result.decoded).toEqual(clips)
     expect(result.paused).toBe(true)

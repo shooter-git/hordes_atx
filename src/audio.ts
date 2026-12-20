@@ -323,10 +323,10 @@ export class Sound {
     }else{
      this.play(shotClip[e.name]??'shot-rifle',b,t,1,e.name==='Double-barrel'?.9:1,true)
      // Pump, bolt and lever weapons cycle their action after each shot.
-     if(e.name==='Shotgun')this.play('pump',b,t+.36,.55,1,mine)
+     if(e.name==='Shotgun')this.play('pump',b,t+.36,1,1,mine)
      if(e.name==='Scoped rifle')this.play('bolt',b,t+.42,.55,1,mine)
      if(e.name==='Lever-action')this.play('rack',b,t+.3,.55,.85,mine)
-     if(mine&&d<3)this.play('casing',b,t+.32,.18,1)
+     if(mine&&d<3)this.play('casing',b,t+.32,.30,1)
     }
     break
    }
@@ -351,7 +351,7 @@ export class Sound {
      this.play('shell',b,t+r*.4,.5,.9)
     }else if(e.name==='Shotgun'){
      for(let i=0;i<4;i++)this.play('shell',b,t+.15+i*r*.2,.5)
-     this.play('pump',b,t+r*.9,.6)
+     this.play('pump',b,t+r*.9,1)
     }else if(e.name==='Crossbow'||e.name==='Compound bow'){
      this.play('bolt',b,t+r*.3,.5,.8)
     }else{
