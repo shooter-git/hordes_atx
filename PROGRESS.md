@@ -1,5 +1,11 @@
 # Development log
 
+## Block 0204 and the paramotor, package 0.2.22
+
+- The [twelve exteriors](docs/nueces-street.md) now follow the City outlines. Ten have whole-roof comparisons. Sparse returns limit the Allan House and west outbuilding comparisons. The winter court, both trees and west retaining edge are modeled. Paint, finish and several supports remain estimates.
+- The five street paths have 129 paired grade samples. The largest difference is 0.039 m. Independent checks passed 24 runs in 16,103 steps after corrections to the rail returns, stair edges and landing contacts. The two-way road and property review covers 28 cameras by day and night at Medium.
+- [Pilot](docs/paramotor.md) legs now articulate at three joints. The boot profiles and harness replace the block soles, rigid shins and exposed seat. [Recorded flight audio](docs/paramotor-audio.md) uses actual powered passes for thrust, with wind while gliding. The three flight loops passed Opus, MP3 and concurrent decode failure checks in Chromium and an MP3 check in touch-emulated WebKit. Physical phone review remains open.
+
 ## San Antonio to Guadalupe, package 0.2.21
 
 - [Six exteriors on block 0217](docs/earle.md#the-street-block) replace generic geometry. The block includes the Earle garage, Central Christian Church and the diner. The northern parking lot stands above the sidewalk. Use `bench/earle.mjs` for 27 paired daytime and night views, including both directions on both halves of West Twelfth.

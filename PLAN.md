@@ -1,6 +1,6 @@
 # Hordes ATX
 
-West Eleventh to Twelfth now includes the [Ronald Earle block](docs/earle.md#the-street-block) and [Central Christian Church](docs/guadalupe-west.md). Recheck the raised north lot and the west end of the divided street with dated reference photos. Next, extend the cross-street study to block 0204 between Nueces and San Antonio. Leave the hardware, citywide coverage and end-to-end play checks open.
+The [Nueces to San Antonio block](docs/nueces-street.md) now connects to the Ronald Earle block on West Eleventh and West Twelfth. Next, extend the survey west to block 0192 between Rio Grande and Nueces. Recheck the grade changes beside both high lots, verify the seasonal court with recent photos and test the [paramotor](docs/paramotor.md) on physical phones. Hardware, wider photographic coverage and end-to-end play checks remain open.
 
 The [garage inventory](docs/parking-audit.md) now feeds walkable parking, pursuit, map waypoints and a full entrance sweep. The four earlier candidates have been resolved. Continue checking the inventory against building-specific records. Revisit the entrance at 411 West 13th and compare the sloped roof edges on [block 0220](docs/granger.md). The [paramotor](docs/paramotor.md) starts on the event lawn. Recheck input and flight on physical devices. The next street pass proceeds south of Sixth toward Lamar. Continue checking actual driveway positions and mixed-use podiums against dated references.
 

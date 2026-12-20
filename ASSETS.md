@@ -1,5 +1,9 @@
 # Asset register
 
+## Recorded flight effects
+
+Three CC0 mono loops total 83,020 bytes as WebM/Opus and 97,887 as MP3. Decoded together at 48 kHz they use 2,568,960 bytes. [Sources, timestamps and hashes](docs/paramotor-audio.md) cover both passes and the wind. Both formats ship locally for offline flight.
+
 ## Garages and flight
 
 | Original procedural asset | Triangles | Detail and source |
@@ -8,10 +12,11 @@
 | Thresholds | 32,964 | All new openings combined, before facade clipping |
 | 1108 Lavaca and Granger Garage | 10,481 / 3,151 plus 222 / 4 light faces | [City, operator and office references](docs/1108-lavaca.md), two detail levels with shared materials |
 | Houghton, annex and Ned Granger | 6,423 / 1,725 plus 2 / 0 light faces | [Survey and building records](docs/granger.md), two detail levels with shared materials |
+| Nueces to San Antonio | 20,259 / 7,707 exteriors and 9,088 / 120 street detail | [Block 0204](docs/nueces-street.md), original geometry in two levels, shared surface maps, separate transparent canopy up close |
 | Ronald Earle Building | 4,567 / 1,921 plus 14 / 0 light faces | [City outline and County photograph](docs/earle.md), two geometry levels |
 | Central Christian Church and four neighbors | 6,634 / 2,950 plus 182 / 0 light faces | [Survey, archive and street references](docs/guadalupe-west.md) |
 | Church garden, café and road panels | 1,078 + 1,736 + 420 | Near only, shared vertex colors and lighting, no dedicated texture |
-| Powered paraglider | 28,868 external or 28,068 cockpit | [Aircraft references](docs/paramotor.md), animated procedural model, one geometry resolution in each view |
+| Powered paraglider | 33,396 external or 50,758 cockpit | [Aircraft references](docs/paramotor.md), animated procedural model, detailed cockpit legs and lower cost exterior pair, vertex colors and object-space grain, no added textures |
 
 All use the project code license. The decks sample the existing pavement grain and concrete shader. The aircraft uses vertex colors, no image textures, and a synthesized motor and propeller with no sample files. There are no new texture downloads. The updated Rio Grande and Nueces counts below include the court and roof revisions. The two ground lighting textures and reflection probes are regenerated. Visual and device checks continue.
 
