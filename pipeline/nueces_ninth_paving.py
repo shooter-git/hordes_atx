@@ -100,7 +100,7 @@ def paving():
     # The west half of the crossing lands on the opposite Rio curb.
     # The region already supplied by the circle remains its own patch.
     west = sh.box(-721.9, 354, -714.5, 445.7)
-    panels.append(sheet(0, ((shape(574485) | shape(461898)) & west) - already, refine))
+    panels.append(sheet(0, ((shape(574485) | shape(461898) | shape(450414)) & west) - already, refine))
     alley = sh.box(-706.4, 394.5, -608.5, 400.52)
     panels.append(sheet(1, road & alley, refine))
     corners = sh.union_all([
