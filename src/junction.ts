@@ -202,7 +202,8 @@ export function approaches(w: World, road: Road, i: number) {
     // The Eighth Street corners and West Seventh at Lavaca have tree
     // wells or walk returns immediately alongside the curb. When the
     // standard pedestal line is occupied, check further into the verge.
-    const tight = (road.name==='E 8TH ST' && sign<0 && (x===-204.1 || x===-75.8)) ||
+    const tight = (road.name==='GUADALUPE ST' && x===-441.5 && sign===1) ||
+      (road.name==='E 8TH ST' && sign<0 && (x===-204.1 || x===-75.8)) ||
       (sign>0 && ((road.name==='W 7TH ST' && x===-466.9) || (road.name==='W 8TH ST' && x===-432.5)))
     if(tight)for(let t=.6;t<=7.5;t+=.25)options.push(edge+sign*t)
     function candidate(post: number, margin: number, checkCurb = false) {

@@ -277,6 +277,10 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
     const n = fit ? fit.cuts.length - 1 : Math.ceil(d / 2.5)
     const join = cut(r, i)
     for (const s of [-1, 1]) {
+      // The central refuge at San Antonio has its own surveyed rim.
+      // Drawing a second pair of curbs here leaves open, pointed ends.
+      if (r.name==='W 12TH ST' && r.p[0][0]===-397.7 && r.p.length===4 &&
+          s===(r.p[1][1]>-20 ? -1 : 1)) continue
       const section = sideRoads[sideIndex(r) - 16]?.id
       function p(along: number, side: number, raise: number): V {
         // Continue the cut through the curb, then limit it across wide lawns.

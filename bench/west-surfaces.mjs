@@ -1,4 +1,4 @@
-// Run node bench/west-surfaces.mjs [--rio] [--dense] [--details] from a game checkout.
+// Run node bench/west-surfaces.mjs [--rio|--earle] [--dense] [--details] from a game checkout.
 // Five lines at 20 cm intervals on each segment. Dense mode also sweeps
 // the nominal profile at 20 cm intervals before curb offsets are applied.
 // Exercise the same road batches and both terrain index buffers as the renderer,
@@ -15,6 +15,7 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 })
 const load = (name) => server.ssrLoadModule('/src/' + name + '.ts')
+const earle = process.argv.includes('--earle')
 const rio = process.argv.includes('--rio')
 const { towerWells } = rio ? await load('rioWalk') : { towerWells: [] }
 const { Downtown } = await load('downtown')
@@ -33,15 +34,18 @@ globalThis.document = { baseURI: 'http://localhost/' }
 const raw = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
 const city = new Simulation(raw, ['west'], 'runner')
 const dt = new Downtown(city)
-const ids = rio
-  ? [962, 273, 51, 52, 243, 147, 419, 474, 482, 483, 353, 330, 871, 1213, 1214, 390, 802]
-  : [734, 109, 238, 647, 353, 1213, 1214, 51, 147, 41, 352, 242, 473]
+const ids = earle
+  ? [55, 57, 58, 933, 946]
+  : rio
+    ? [962, 273, 51, 52, 243, 147, 419, 474, 482, 483, 353, 330, 871, 1213, 1214, 390, 802]
+    : [734, 109, 238, 647, 353, 1213, 1214, 51, 147, 41, 352, 242, 473]
 const spans = []
 const roads = new Batch(),
   curbs = new Batch(),
   extra = new Batch()
 const inside = (x, z, pad = 0) => {
   const [u, v] = inAvenue(x, z)
+  if (earle) return u >= -502 - pad && u <= -379 + pad && v >= 91 - pad && v <= 247 + pad
   if (rio)
     return (
       u >= -716 - pad &&
@@ -89,8 +93,8 @@ for (const mesh of dt.land.children) {
   if (
     !g.boundingBox.intersectsBox(
       new T.Box3(
-        new T.Vector3(rio ? -930 : -805, -100, rio ? 190 : 220),
-        new T.Vector3(-470, 100, rio ? 650 : 550)
+        earle ? new T.Vector3(-590, -100, -110) : new T.Vector3(rio ? -930 : -805, -100, rio ? 190 : 220),
+        earle ? new T.Vector3(-316, 100, 160) : new T.Vector3(-470, 100, rio ? 650 : 550)
       )
     )
   )
@@ -172,11 +176,13 @@ for (const id of ids) {
   const r = dt.world.roads.find(
       (road) =>
         road.name === src.name &&
+        (!earle || (id !== 58 && id !== 933) || road.p[1][1] > -20 === (id === 58)) &&
         road.p[0].every((x, i) => x === src.p[0][i]) &&
         road.p.at(-1).every((x, i) => x === src.p.at(-1)[i])
     ),
     fit = paving(r)
-  if (!fit) throw Error('Missing fitted road ' + id)
+  // Both carriageways have common junction keys and distinct polylines.
+  if (!fit && !(earle && (id === 58 || id === 933))) throw Error('Missing fitted road ' + id)
   for (let i = 1; i < r.p.length; i++) {
     const [[x, z], [a, b]] = r.p.slice(i - 1),
       length = Math.hypot(a - x, b - z),
@@ -191,7 +197,7 @@ for (const id of ids) {
       let prev
       for (let j = 0; j <= steps; j++) {
         const t = (j / steps) * (run / length),
-          offset = fit.offset(length * t, d)
+          offset = fit ? fit.offset(length * t, d) : d
         const px = x + (a - x) * t + (offset * (b - z)) / length,
           pz = z + (b - z) * t - (offset * (a - x)) / length
         const y = city.ground(px, pz)

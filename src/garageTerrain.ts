@@ -5,7 +5,7 @@ import { halfLength, halfWidth, inGarage } from './garagePlan'
 // The street rises across the garage. Excavate the footprint, preserving
 // the original terrain heights all the way to the four driveway sills.
 // Both the 1 m apron patch and the surrounding coarse grid cross this cut.
-export function garageTerrain(g: T.PlaneGeometry, coarse: number[], site?: ParkingSite) {
+export function garageTerrain(g: T.PlaneGeometry, coarse: number[], site?: ParkingSite, fill?: number[]) {
   const { position, normal, uv } = g.attributes
   const xyz = Array.from(position.array),
     normals = Array.from(normal.array),
@@ -29,7 +29,7 @@ export function garageTerrain(g: T.PlaneGeometry, coarse: number[], site?: Parki
       for (let k = 0; k < n; k++) data.push(blend(data[i * n + k], data[j * n + k]))
     return local.push([blend(local[i][0], local[j][0]), blend(local[i][1], local[j][1])]) - 1
   }
-  const cut = (indices: ArrayLike<number>, planes = sides) => {
+  const cut = (indices: ArrayLike<number>, planes = sides, save?: number[]) => {
     const distance = (i: number, side: number) => planes[side] + (side % 2 ? 1 : -1) * local[i][side >> 1]
     const out: number[] = []
     for (let k = 0; k < indices.length; k += 3) {
@@ -62,18 +62,25 @@ export function garageTerrain(g: T.PlaneGeometry, coarse: number[], site?: Parki
         for (let n = 2; n < outside.length; n++) out.push(outside[0], outside[n - 1], outside[n])
         polygon = inside
       }
+      // Preserve the discarded terrain for the distant view. The owner
+      // cell removes exactly this patch when its real decks stream in.
+      if (save)
+        for (let n = 2; n < polygon.length; n++) {
+          for (const i of [polygon[0], polygon[n - 1], polygon[n]])
+            save.push(xyz[i * 3], xyz[i * 3 + 1], xyz[i * 3 + 2])
+        }
     }
     return out
   }
-  function excavate(indices: ArrayLike<number>) {
-    const interior = cut(indices)
+  function excavate(indices: ArrayLike<number>, save?: number[]) {
+    const interior = cut(indices, sides, save)
     // At West Fifth the cross-slope of the old terrain intersects
     // the new flat threshold. Trim only beneath its paved apron.
     if (site?.id !== '653216') return interior
     const half = site.span * 0.5 - 0.04
-    return cut(interior, [site.gate + half, half - site.gate, 0.08, 3.27])
+    return cut(interior, [site.gate + half, half - site.gate, 0.08, 3.27], save)
   }
-  const far = excavate(coarse)
+  const far = excavate(coarse, fill)
   g.setIndex(excavate(g.index!.array))
   g.setAttribute('position', new T.Float32BufferAttribute(xyz, 3))
   g.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))

@@ -42,8 +42,7 @@ const limestone = 0xb09770,
 // the actual drive apertures free all the way through the facade.
 function grille(f: Face, t: number, w: number, h: number, H: number, near: boolean) {
   f.plate(shadow, t, (h + H) * 0.5, 0.047, w, H - h)
-  for (let i = 1; i < 4; i++)
-    f.plate(steel, t + ((i - 2) * w) / 4, (h + H) * 0.5, 0.068, 0.048, H - h)
+  for (let i = 1; i < 4; i++) f.plate(steel, t + ((i - 2) * w) / 4, (h + H) * 0.5, 0.068, 0.048, H - h)
   if (near) for (let y = h + 0.052; y < H; y += 0.163) f.plate(0x88857f, t, y, 0.088, w, 0.037)
 }
 function glazing(
@@ -59,8 +58,7 @@ function glazing(
   windows(f, glass, t, w, bottom, bottom + h, 0.071, n, 1, phase)
   if (!o.near) return
   f.plate(frame, t, bottom + h * 0.756, 0.103, w, 0.041)
-  for (let i = 1; i < n; i++)
-    f.plate(frame, t + w * (i / n - 0.5), bottom + h * 0.5, 0.105, 0.042, h)
+  for (let i = 1; i < n; i++) f.plate(frame, t + w * (i / n - 0.5), bottom + h * 0.5, 0.105, 0.042, h)
   f.plate(0x676764, t, bottom - 0.045, 0.121, w + 0.14, 0.091)
 }
 function bay(
@@ -77,22 +75,13 @@ function bay(
   if (storey < 2) grille(f, t, w, y, y + height, o.near)
   else glazing(o, f, t, w, y, height, n, storey * 11 + Math.floor(t))
   if (o.near) {
-    for (const s of [-1, 1])
-      f.plate(0xacaa9f, t + (s * w) / 2, y + height * 0.5, 0.124, 0.045, height)
+    for (const s of [-1, 1]) f.plate(0xacaa9f, t + (s * w) / 2, y + height * 0.5, 0.124, 0.045, height)
     f.plate(0x857f70, t, y + height + 0.049, 0.164, w + 0.13, 0.065)
   }
 }
 // Seven bays along the lower section of Lavaca and four across the
 // raised southern end. The north elevation has eight equal window groups.
-function wallGrid(
-  o: Pass,
-  f: Face,
-  start: number,
-  w: number,
-  n: number,
-  high: boolean,
-  base = 43.92
-) {
+function wallGrid(o: Pass, f: Face, start: number, w: number, n: number, high: boolean, base = 43.92) {
   const top = high ? 72.1 : 63.59
   const height = top - base,
     m = start + w / 2
@@ -210,8 +199,7 @@ function portal(o: Pass, f: Face, t: number, w: number, h: number, publicBay: bo
   f.plate(yellow, r + 0.758, h + 0.644, 0.399, 0.692, 0.73)
   if (o.near) {
     f.plate(0xebe9df, x + 0.44, h + 1.914, 0.251, 0.632, 0.524)
-    for (const dy of [-0.09, 0.08, 0.16])
-      f.plate(0x99362b, x + 0.44, h + 1.914 + dy, 0.261, 0.529, 0.042)
+    for (const dy of [-0.09, 0.08, 0.16]) f.plate(0x99362b, x + 0.44, h + 1.914 + dy, 0.261, 0.529, 0.042)
     lettering(f, 'PAY', r + 0.758, h + 0.802, 0.405, 0.152, ink)
     lettering(f, 'HERE', r + 0.758, h + 0.532, 0.405, 0.115, ink)
     f.plate(0xede7da, x + 0.51, h + 0.545, 0.326, 0.84, 0.38)
@@ -275,37 +263,89 @@ function office(o: Pass, plan: Plates) {
 
 function parkingWalls(o: Pass, outline: Point[]) {
   const { g, near } = o
+  // A joint is shared by BOTH adjacent faces. Intersect their offset
+  // lines so that projecting trim and the recessed back meet as well.
+  const joints = outline.map(([x, z], j) => {
+    const normal = (i: number) => {
+      const [a, b] = outline[i],
+        [A, B] = outline[(i + 1) % outline.length]
+      const n = Math.hypot(A - a, B - b)
+      return [(b - B) / n, (A - a) / n]
+    }
+    const [u, v] = normal((j + outline.length - 1) % outline.length)
+    const [U, V] = normal(j)
+    const d = 1 + u * U + v * V
+    return (h: number, depth: number): V => [x + (depth * (u + U)) / d, h, z + (depth * (v + V)) / d]
+  })
   for (const j of [0, 1, 2, 3, 5]) {
     const f = face(g, outline, j),
       w = f.length,
       north = j === 5
-    const offset = north ? 0 : j === 0 ? -0.35 : -0.67
+    // Class 6 returns along Guadalupe stay level at both ends. Split
+    // every layer at the same two stations, including horizontal reveals.
+    const rampStart = 15.5,
+      rampEnd = 25
+    function spans(l: number, r: number, draw: (a: number, b: number) => void) {
+      if (j === 0) {
+        for (const t of [rampStart, rampEnd]) {
+          if (l < t && t < r) {
+            draw(l, t)
+            l = t
+          }
+        }
+      }
+      draw(l, r)
+    }
+    const at = (t: number, h: number, d: number): V => {
+      const fraction = Math.max(0, Math.min(1, (t - rampStart) / (rampEnd - rampStart)))
+      const y = h - (north ? 0 : j === 0 ? 0.67 * fraction : 0.67)
+      if (t === 0 && j !== 5) return joints[j](y, d)
+      if (t === w && j !== 3) return joints[(j + 1) % outline.length](y, d)
+      return f.at(t, y, d)
+    }
+    function strip(l: number, r: number, y: number, Y: number, d: number, color: number, batch = g) {
+      spans(l, r, (a, b) => batch.quad(at(a, y, d), at(b, y, d), at(b, Y, d), at(a, Y, d), color))
+    }
+    // The front lining is set back 72 mm but the two side walls
+    // reach the street plane. Keep both behind the 15 cm reveal.
+    const back = 0.031
     const gate = join - 42.394,
       span = 6.17
     // Streetward bottom bay, then six higher ledges with narrow recessed
     // bands. The 2017 north face returns repeat on a 2.73 m pitch.
     for (let i = 0; i < 8; i++) {
-      const top = 39.37 + i * 2.72 + offset
+      const top = 39.37 + i * 2.72
       const start = i ? top - 1.46 : 34
       const web = (l: number, r: number) => {
         if (r - l < 0.01) return
-        const m = (l + r) / 2
-        shelf(f, concrete, m, r - l, start, top - start, 0.181, 0x6c6258)
-        f.plate(0x82776b, m, top - 0.977, 0.187, r - l, 0.043)
-        f.plate(0xc8bbab, m, top - 0.073, 0.185, r - l, 0.051)
+        const d = 0.181
+        strip(l, r, start, top, d, concrete)
+        spans(l, r, (a, b) => {
+          g.quad(at(a, top, back), at(a, top, d), at(b, top, d), at(b, top, back), concrete)
+          g.quad(at(b, start, back), at(b, start, d), at(a, start, d), at(a, start, back), 0x6c6258)
+        })
+        if (l > 0 || j === 5)
+          g.quad(at(l, start, back), at(l, start, d), at(l, top, d), at(l, top, back), concrete)
+        if (r < w || j === 3)
+          g.quad(at(r, start, d), at(r, start, back), at(r, top, back), at(r, top, d), concrete)
+        strip(l, r, top - 1, top - 0.957, 0.187, 0x82776b)
+        strip(l, r, top - 0.098, top - 0.047, 0.185, 0xc8bbab)
+        if (near)
+          for (let x = l + 6.1; x < r - 0.25; x += 6.1)
+            strip(x - 0.012, x + 0.012, start, top, 0.184, 0x766f66)
       }
       const gap = (l: number, r: number) => {
         const width = r - l
         if (width < 0.1) return
-        const mid = (l + r) / 2
-        f.plate(0x24292a, mid, top + 0.631, -0.079, width, 1.265)
-        f.plate(0x4c4a43, mid, top + 0.196, -0.068, width, 0.376)
+        strip(l, r, top, top + 1.26, back, 0x24292a)
+        strip(l, r, top + 0.008, top + 0.384, back + 0.011, 0x4c4a43)
         if (near) {
           const n = Math.ceil(width / 1.91)
           for (let k = 0; k < n; k++) {
             const x = l + ((k + 0.5) * width) / n
-            f.plate(0x625e56, x, top + 1.13, -0.023, 0.128, 0.26)
-            if (k % 7 === 3) f.plate(0xf9d69a, x, top + 1.061, -0.014, 0.59, 0.046, o.light ?? g)
+            strip(x - 0.064, x + 0.064, top + 1, top + 1.26, back + 0.045, 0x625e56)
+            if (k % 7 === 3)
+              strip(x - 0.295, x + 0.295, top + 1.038, top + 1.084, back + 0.054, 0xf9d69a, o.light ?? g)
           }
         }
       }
@@ -322,8 +362,7 @@ function parkingWalls(o: Pass, outline: Point[]) {
     if (north) portal(o, f, gate, span, 38.15, true)
     if (j === 2 || j === 1 || j === 3) {
       const n = Math.ceil(w / 6.7)
-      for (let k = 0; k <= n; k++)
-        pier(f, 0x948d80, 0.26 + ((w - 0.52) * k) / n, 0.51, 35, 57.72, 0.21)
+      for (let k = 0; k <= n; k++) pier(f, 0x948d80, 0.26 + ((w - 0.52) * k) / n, 0.51, 35, 57.72, 0.21)
     }
   }
 }
@@ -334,8 +373,7 @@ function deck(o: Pass, p: Point[]) {
     const [X, Z] = point(x, z)
     return [X, y, Z]
   }
-  const at = (x: number, z: number, north: boolean, dy = 0) =>
-    lift(x, z, garageSurface(x, z, north) + dy)
+  const at = (x: number, z: number, north: boolean, dy = 0) => lift(x, z, garageSurface(x, z, north) + dy)
   // Drainage planes on the exposed top storey. Carry the parking
   // paint over the slope instead of floating it above the ramp.
   for (let i = 1; i < cols.length; i++) {
@@ -409,13 +447,7 @@ function deck(o: Pass, p: Point[]) {
     if (near) {
       const z = landing + 0.135
       g.quad(t(a), at(a, z, true, 1.054), at(b, z, true, 1.054), t(b), 0xd4cabb)
-      g.quad(
-        at(a, z, false),
-        at(a, z, true, 1.054),
-        at(b, z, true, 1.054),
-        at(b, z, false),
-        concrete
-      )
+      g.quad(at(a, z, false), at(a, z, true, 1.054), at(b, z, true, 1.054), at(b, z, false), concrete)
     }
   }
   for (const x of [20.3, 28.1]) {

@@ -59,27 +59,23 @@ function threshold(h: number, y: number, across: number, along: number, width: n
 export function avenueGrade(x: number, z: number, y: number) {
   if (x > 12 && x < 78 && z > 238 && z < 273) return eleventh(...inAvenue(x, z), y + correction(x, z))
   const base=approachBase(x, z, seventhGrade(x, z, rioGrade(x, z, y + correction(x, z))))
-  // The 2017 flight sees a ten-metre excavation inside the Ronald
-  // Earle footprint. Carry the surviving sidewalk across the new mouth.
-  if (x > -540 && x < -485 && z > 0 && z < 70) {
+  if (x > -564 && x < -263 && z > -73 && z < 162) {
     const [u, v] = inAvenue(x, z)
-    const mix = Math.max(0, Math.min(1, (-467 - u) / 9))
-    const street = sample(twelfth[1], Math.min(u, -485), v, base, 9)
-    return threshold(base + mix * (street - base), 33.71, v - 185.5, u + 480.22, 8)
+    const west = sample(twelfth[1], u, v, base, 10)
+    const street = sample(twelfth[0], u, v, west, 10)
+    return threshold(street, 33.71, v - 185.5, u + 480.22, 8)
   }
   if (x > -430 && x < -415 && z > -187 && z < -170) {
     const [u,v] = inAvenue(x,z)
     return threshold(base, 30.56, u + 451.4, v + 43.7, 7.62)
   }
-  if (x > -464 && x < -263 && z > -40 && z < 162) return sample(twelfth[0], ...inAvenue(x, z), base, 10)
   return x> -749&&x< -697&&z>478&&z<542?posadaGrade(...inAvenue(x,z),base):base
 }
 
 // Guadalupe and Trinity continue south to the waterfront approaches.
 export function upperSoil(x: number, z: number, margin = 0) {
   const [u, v] = inAvenue(x, z)
-  if (u > -503 - margin && u < -461 + margin && v > 160 - margin && v < 210 + margin) return true
-  if (u > -415 - margin && u < -244 + margin && v > 72 - margin && v < 247 + margin) return true
+  if (u > -521 - margin && u < -244 + margin && v > 72 - margin && v < 247 + margin) return true
   // Rio Grande to Nueces and West Sixth. Keep the full 10 m grid
   // along the patch boundaries at both viewing distances.
   if (x > -950 - margin && x < -520 + margin && z > 170 - margin && z < 680 + margin) return true

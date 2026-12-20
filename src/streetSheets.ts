@@ -1,3 +1,5 @@
+import { isEarle, earlePlates } from './earlePlan'
+import { isGuadalupeWest, guadalupeWestPlates } from './guadalupeWestPlan'
 import { isGranger, grangerPlates } from './grangerPlan'
 import { isLavacaOffice, lavacaOfficePlates } from './lavacaOfficePlan'
 import { isNueces, nuecesPlates } from './nuecesPlan'
@@ -21,6 +23,8 @@ import type { World } from './world'
 // Share one classification between simulation, occlusion, facade and display
 // passes. Keep the renderer out of the simulation's import graph.
 const sheets = {
+  earle: { matches: isEarle, plates: earlePlates },
+  guadalupeWest: { matches: isGuadalupeWest, plates: guadalupeWestPlates },
   granger: { matches: isGranger, plates: grangerPlates },
   lavacaOffice: { matches: isLavacaOffice, plates: lavacaOfficePlates },
   nueces: { matches: isNueces, plates: nuecesPlates },

@@ -6,6 +6,8 @@ import type { Point } from './world'
 // x, z, height estimate, spread, OSM node (zero for a local canopy peak).
 export const crowns = square.crowns as [number, number, number, number, number][]
 export const keepCityTree = ([x, z]: Point) =>
+  // Two City canopy centres fall inside the newer surveyed walls.
+  !(x === -509.2 && z === 69.5) && !(x === -476.9 && z === 60.9) &&
   // This crown point sits in the middle of City driveway 546456.
   !(x === -519.9 && z === 31) &&
   (Math.abs(x) > 260 || Math.abs(z) > 280 || !square.remove.some(([a, b]) => a === x && b === z))

@@ -69,6 +69,7 @@ def assignment(world):
     investigated.update(guadalupe)
     investigated.update(nueces)
     investigated.update(rio)
+    investigated.update({"567624", "589406", "590676", "657123", "700362", "732323"})
     investigated.update({"465780", "547879", "611501", "732497"})
     yield ["area", "play", "backdrop", "street_segments", "boundaries", "building_ids", "roof_compared_ids", "review"]
     for key, items in sorted(members.items(), key=lambda pair: (not play.intersection(pair[1]), pair[0] < 0, abs(pair[0]))):

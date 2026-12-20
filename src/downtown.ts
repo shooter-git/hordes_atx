@@ -1,3 +1,6 @@
+import { churchDisplay, churchGarden } from './churchGarden'
+import { earleStreet, earlePosts } from './earleStreet'
+import { eleventhCafe } from './eleventhCafe'
 import { grangerStreet, grangerPosts } from './grangerStreet'
 import {posadaPlanting} from './posada'
 import {rioGrounds} from './rioGrounds'
@@ -63,6 +66,7 @@ import {firstSoil} from './firstGrade'
 import {firstDisplay,firstShade} from './firstStreet'
 import {isFirst} from './firstPlan'
 import {byPfluger,byFirst,replacedSpan,underLamar,lowerGrade} from './bridgeGrade'
+import { ParkingFill } from './parkingFill'
 import {countyGarage,inGarage} from './garagePlan'
 import {parkingPoint} from './parkingSites'
 import {parkingFor, openParking, parkingMouth} from './parkingCuts'
@@ -408,6 +412,11 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       group.add(m)
       m.userData.fine = g.index
     }
+  const fills = new Map<string,number[]>()
+  const save = (id:string) => {
+    if(!fills.has(id)) fills.set(id,[])
+    return fills.get(id)!
+  }
   const garages=parkingFor(w.buildings)
   const gates=garages.map(p=>parkingPoint(p,p.gate,0))
   const { surface, refine } = fitCreeks(water, t, group)
@@ -468,8 +477,16 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       m.userData.fine = m.geometry.index
       coarse = courtCut(coarse, dx + 1, x, z)
     }
+    // The Twelfth Street grade crosses into the county terrain tile.
+    // Use the same elevation on either side of the tile boundary.
+    const twelfthSoil = (a: number, b: number, dem: number) => {
+      const [u, v] = inAvenue(a,b)
+      const weight = Math.max(0, Math.min(1,(u+510)/9,(-256-u)/9,(v-88)/9,(250-v)/9))
+      return weight ? dem + weight*(avenueGrade(a,b,grade(a,b))-.19-dem) : dem
+    }
     if (civic && x < -510 && x + dx * 10 > -650 && z < 180 && z + dz * 10 > 50) {
       coarse = gradePatch(m.geometry, coarse, [-650, 50, -510, 180], (a, b, dem) => {
+        if (extension) dem = twelfthSoil(a,b,dem)
         const [u, v] = inCounty(a,b)
         const plaza = Math.min(u + 23, 38 - u, v + 30, 25 - v)
         const memorial = Math.min(u-1,28-u,v-19,51-v)
@@ -480,21 +497,11 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       })
       m.userData.fine = m.geometry.index
     }
-    if(extension && x < -480 && x+10*dx > -550 && z < 50 && z+10*dz > 0){
-      coarse=gradePatch(m.geometry,coarse,[-550,0,-480,50],(a,b,dem)=>{
-        const [u,v]=inAvenue(a,b)
-        const weight=Math.max(0,Math.min(1,(u+500)/9,(-467-u)/9,(v-164)/9,(206-v)/9,(50-b)/5))
-        return dem+weight*(avenueGrade(a,b,grade(a,b))-.19-dem)
-      })
-      m.userData.fine=m.geometry.index
-    }
-    if(extension && x < -260 && x+10*dx > -470 && z < 170 && z+10*dz > -40){
-      coarse=gradePatch(m.geometry,coarse,[-470,-40,-260,170],(a,b,dem)=>{
-        const [u,v]=inAvenue(a,b)
-        const weight=Math.max(0,Math.min(1,(u+404)/8,(-256-u)/8,(v-88)/8,(250-v)/8))
-        return dem+weight*(avenueGrade(a,b,grade(a,b))-.19-dem)
-      })
-      m.userData.fine=m.geometry.index
+    if (extension) for (const bounds of [[-570,-80,-390,50],[-510,50,-390,170],[-390,-40,-260,170]]) {
+      const [l,t,r,b] = bounds
+      if (x>=r || x+10*dx<=l || z>=b || z+10*dz<=t) continue
+      coarse = gradePatch(m.geometry,coarse,bounds,twelfthSoil)
+      m.userData.fine = m.geometry.index
     }
     if(extension)for(const bounds of [[-950,180,-610,330],[-950,330,-520,550],[-950,550,-550,680]]){
       const [l,t,r,b]=bounds
@@ -562,7 +569,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       m.userData.fine=m.geometry.index
     }
     if(x < -588 && x+dx*10 > -663 && z < 227 && z+dz*10 > 166 && w.buildings.some(b=>b.id===countyGarage)){
-      coarse=garageTerrain(m.geometry,coarse)
+      coarse=garageTerrain(m.geometry,coarse,undefined,save(countyGarage))
       m.userData.fine=m.geometry.index
     }
     for (const p of garages) {
@@ -570,12 +577,12 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       const rx=(Math.abs(p.dx)*p.length+Math.abs(p.dz)*p.width)*.5,
         rz=(Math.abs(p.dz)*p.length+Math.abs(p.dx)*p.width)*.5
       if(X+rx<=x || X-rx>=x+dx*t.step || Z+rz<=z || Z-rz>=z+dz*t.step)continue
-      coarse=garageTerrain(m.geometry,coarse,p)
+      coarse=garageTerrain(m.geometry,coarse,p,save(p.building??p.id))
       m.userData.fine=m.geometry.index
     }
     m.userData.coarse = m.geometry.attributes.position.count>65534 ? new T.Uint32BufferAttribute(coarse,1) : new T.Uint16BufferAttribute(coarse, 1)
   }
-  return { group, surface }
+  return { group, surface, fills }
 }
 function dispose(group: T.Group) {
   group.traverse((obj) => {
@@ -619,6 +626,7 @@ export class Downtown extends T.Group {
   private previousQuality = -1
   land: T.Group
   bands: TerrainBands
+  fill: ParkingFill
   collision: T.Mesh[] = []
   private solidWalls: T.Mesh[] = []
   outskirts = new FarBuildings(distant)
@@ -731,6 +739,16 @@ export class Downtown extends T.Group {
       for (const f of c.fixtures) if (f.kind === 'lamp') posts.push({ x: f.row[0], z: f.row[1], r: 0.15 })
       for (const [x, z] of c.signs) posts.push({ x, z, r: 0.08 })
     }
+    if (w.buildings.some(b=>b.id==='732323')) {
+      for (const [x,z] of churchDisplay) posts.push({x,z,r:.26})
+      for (const [x,z] of earlePosts) posts.push({x,z,r:.08})
+    }
+    if (w.buildings.some(b=>b.id==='567624')) {
+      for (const u of [-430.98,-430.35,-429.72]) {
+        const [x,z] = avenue(u,225.8)
+        posts.push({x,z,r:u===-430.35?.365:.24})
+      }
+    }
     if (w.buildings.some(b=>b.id==='732497')) posts.push(...grangerPosts.map(([x,z])=>({x,z,r:.08})))
     sim.plant(posts)
     const water = new Batch()
@@ -761,13 +779,15 @@ export class Downtown extends T.Group {
     // Give each its own bounding sphere and keep it outside the lake group.
     if (w.roads.some(isCreekSpan)) this.add(...creekCrossings())
     for (const p of w.creeks ?? []) this.road({ p, w: 4, foot: true }, water, water, water, false, true)
-    const { group, surface } = terrain(w, water, (x, z) => grid(w, x, z))
+    const { group, surface, fills } = terrain(w, water, (x, z) => grid(w, x, z))
     if (w.buildings.some((b) => b.landmark === 'capitol')) this.add(northCourt(this.ground).mesh())
     if (w.terrain.step === 10 && w.buildings.some((b) => b.id === convention)) {
       const floor = new Batch()
       worksiteFloor(floor, this.ground)
       this.add(floor.mesh(cityPaint))
     }
+    this.fill = new ParkingFill(fills)
+    this.add(this.fill)
     this.land = group
     this.bands = new TerrainBands(this.land, earth)
     this.add(this.bands)
@@ -837,13 +857,16 @@ export class Downtown extends T.Group {
       if (!c.details && high && (immediate || n < 3)) {
         c.details = this.detail(c)
         this.add(c.details)
+        this.fill.show(c.buildings,false)
         n++
       } else if (c.details && distance > detail + (downgrade ? 0 : 120)) {
         this.revision++
         dispose(c.details)
         c.details = undefined
+        this.fill.show(c.buildings,true)
       }
     }
+    this.fill.update()
     if (n) this.revision++
     this.collision = []
     this.solidWalls = []
@@ -867,11 +890,14 @@ export class Downtown extends T.Group {
     const active = !reflecting && (quality < 2 || !!shadow)
     if (active) this.visibility.begin(camera, this.solidWalls, shadow)
     const cover = active ? this.visibility : undefined
+    // At altitude the full lake is visible past the street-level cutoff.
+    // Keep the compact coarse banks under it, still using frustum culling.
+    const elevated = camera.position.y - this.ground(camera.position.x,camera.position.z) > 8
     this.bands.update(
       camera.position.x,
       camera.position.z,
       [275, 335, 440, 580][quality],
-      [1560, 2040, 3750, 4650][quality],
+      elevated ? camera.far + 180 : [1560, 2040, 3750, 4650][quality],
       cover
     )
     this.outskirts.update(camera, quality, cover)
@@ -900,6 +926,11 @@ export class Downtown extends T.Group {
       road = new Batch(),planting=new Planting()
     for (const b of c.buildings) {
       const custom=northExterior(b.id)
+      if(near && b.id==='732323') {
+        churchGarden(mat,this.ground)
+        earleStreet(mat,this.ground)
+      }
+      if(near && b.id==='567624')eleventhCafe(mat,this.ground)
       if(near && b.id==='732497')grangerStreet(mat,this.ground,lighting)
       if (
         !near &&
@@ -1293,9 +1324,11 @@ export class Downtown extends T.Group {
         bank = r.foot && r.bridge===undefined && (connection || (x>=-563&&x<=-490&&z>=1277&&z<1330) || byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
         landing = !water && r.foot && r.bridge === undefined && crossesLanding(x,z,u,v,len),
         lowerTurn = lowerTurnCut(r),
+        twelfthTurn = r.name==='W 12TH ST' && r.p[0][0]===-501.4 && i===1,
+        divided = r.name==='W 12TH ST' && r.w<9 && r.p[0][0]===-397.7,
         eighthJoin = r.name === 'W 8TH ST' && x === -745.3 && z === 355.9,
         fitted = fittedRoad(r),
-        n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (eighthJoin ? .85 : landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
+        n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (divided || twelfthTurn ? .62 : eighthJoin ? .85 : landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
         step = len / n,
         angle = Math.atan2(u, v)
       const pt = (a: number, b: number, offset = 0): V => {
@@ -1393,7 +1426,7 @@ export class Downtown extends T.Group {
             mz = z + v * mid
           if (!approach && !lowerTrail(mx, mz) && inLane(this.world, mx, mz, r)) continue
         }
-        const strips = main ? Math.ceil(w / (eighthJoin && a < 14 ? .5 : refineAcross ? 1.15 : 4.5)) : landing ? Math.ceil(w / 0.4) : 1
+        const strips = main ? Math.ceil(w / (divided || twelfthTurn || eighthJoin && a < 14 ? .5 : refineAcross ? 1.15 : 4.5)) : landing ? Math.ceil(w / 0.4) : 1
         // The fitted walk shares the asphalt's stations. Seat the asphalt
         // just inside its raised face to close the seam at sharp tapers.
         const lo = (fitted || cap) && j ? a : a - 0.025
@@ -1437,7 +1470,10 @@ export class Downtown extends T.Group {
             water ? 0x517477 : main ? 0xededef : 0xb2aa97
           )
         }
-        if (main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
+        if (divided && main && i===2 && a>2 && b<len-2 && a%6<3) {
+          strip(extra,lo,hi,-.065,.065,0xe3ded2,.026)
+        }
+        if (!divided && main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
           const lo = Math.max(a, stripeStart),
             hi = Math.min(b, to)
           if (hi > lo + 0.03)

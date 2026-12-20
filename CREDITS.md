@@ -1,5 +1,7 @@
 # Credits and use
 
+[San Antonio to Guadalupe](docs/earle.md) uses City of Austin planimetrics, sign inventories, USGS 3DEP and map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. Travis County’s budget cover and [historic and owner photographs](docs/guadalupe-west.md) informed original geometry. The reference images are excluded from the distribution.
+
 [West Twelfth](docs/1108-lavaca.md) and [Guadalupe](docs/granger.md) use City of Austin and USGS survey data. The Library of Congress HABS drawings, County and state records, Wikimedia Commons photographs, leasing materials and parking operator photographs informed original models. [Parking sources](docs/parking-audit.md) include City addresses and driveway records, Travis County parcel information and OpenStreetMap contributors. No reference photographs ship with the game.
 
 [Covered parking](docs/parking-audit.md) uses City of Austin survey features and map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. See the [site register](docs/parking-audit.csv) for individual providers. The [courts](docs/nueces.md) use City features, USGS returns, Texas Historical Commission records and reference photography credited in that study. The [paramotor study](docs/paramotor.md) credits City park planning documents, Vittorazi and Ozone. The new flight models and audio are original. Reference photos and aircraft graphics are excluded from the distribution.

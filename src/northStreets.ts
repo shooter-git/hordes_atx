@@ -1,5 +1,5 @@
 import {westChord,sideIndex,sideRoads,sidePaint,countyPaint,busLane,busStencil} from './sideStreets'
-import { avenue, eighthTree, fourthTree, thirdTree, secondTree, gatewayTree,oldGatewayTree,sideTree,retiredTree } from './avenuePlan'
+import { avenue, inAvenue, eighthTree, fourthTree, thirdTree, secondTree, gatewayTree,oldGatewayTree,sideTree,retiredTree } from './avenuePlan'
 import { paving as fittedRoad } from './pavedEdges'
 import { inLane } from './clearance'
 import type { Batch, V } from './mesh'
@@ -88,6 +88,16 @@ export function northStreets(w: World, source: World) {
   if (!w.roads.some((r) => crossStreet(r) === 11)) return w
   const affected: Road[] = []
   const roads = w.roads.map((road) => {
+    // The City routes trace two separate carriageways around a median.
+    // A full 16 m of asphalt on each one buried the sidewalk and bank
+    // and removed the line of trees along the south curb.
+    if (road.name === 'W 12TH ST' && road.p.length===4 && same(road.p[0],[-397.7,-17.6]) && same(road.p[3],[-501.4,-50.8])) {
+      const south = road.p[1][1] > -20
+      const copy = { ...road, w:south?8.55:8.37,
+        p:[road.p[0],avenue(-397,south?109:96.3),avenue(-481,south?108.3:95.38),road.p[3]] }
+      affected.push(copy)
+      return copy
+    }
     const r = westChord(road)
     if (r !== road) affected.push(r)
     const n = crossStreet(r)
@@ -128,6 +138,10 @@ export function northStreets(w: World, source: World) {
         !trees.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 1.65)
       )
         trees.push(p)
+    }
+    for (const p of source.trees) {
+      const [u,v]=inAvenue(...p)
+      if(u< -429 && u> -482 && v>113 && v<115 && !kept.has(p) && !inLane(result,...p)) trees.push(p)
     }
     for (const [original, moved] of restored) {
       const sourcePoint = source.trees.find((p) => same(p, original))

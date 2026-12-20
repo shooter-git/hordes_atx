@@ -6,8 +6,11 @@
 | --- | ---: | --- |
 | New garage interiors | 952,416 detailed or 208,576 simplified in aggregate, plus 7,190 light faces | [123 modeled interiors](docs/parking-audit.md), detailed decks streamed with street furniture, unloaded outside that range |
 | Thresholds | 32,964 | All new openings combined, before facade clipping |
-| 1108 Lavaca and Granger Garage | 10,275 / 3,279 plus 222 / 4 light faces | [City, operator and office references](docs/1108-lavaca.md), two detail levels with shared materials |
+| 1108 Lavaca and Granger Garage | 10,481 / 3,151 plus 222 / 4 light faces | [City, operator and office references](docs/1108-lavaca.md), two detail levels with shared materials |
 | Houghton, annex and Ned Granger | 6,423 / 1,725 plus 2 / 0 light faces | [Survey and building records](docs/granger.md), two detail levels with shared materials |
+| Ronald Earle Building | 4,567 / 1,921 plus 14 / 0 light faces | [City outline and County photograph](docs/earle.md), two geometry levels |
+| Central Christian Church and four neighbors | 6,634 / 2,950 plus 182 / 0 light faces | [Survey, archive and street references](docs/guadalupe-west.md) |
+| Church garden, café and road panels | 1,078 + 1,736 + 420 | Near only, shared vertex colors and lighting, no dedicated texture |
 | Powered paraglider | 28,868 external or 28,068 cockpit | [Aircraft references](docs/paramotor.md), animated procedural model, one geometry resolution in each view |
 
 All use the project code license. The decks sample the existing pavement grain and concrete shader. The aircraft uses vertex colors, no image textures, and a synthesized motor and propeller with no sample files. There are no new texture downloads. The updated Rio Grande and Nueces counts below include the court and roof revisions. The two ground lighting textures and reflection probes are regenerated. Visual and device checks continue.

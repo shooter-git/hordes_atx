@@ -24,3 +24,9 @@ The original mesh uses a twin-hoop guard, radial net, two-blade pusher, exhaust,
 The 60 Hz flight model approximates trim, bank-dependent turning, drag, braking, energy loss, powered climb, stall and rollout. It uses still air, assisted takeoff and a soft world boundary. It probes the pilot and wing against solid city geometry. Nearby tree trunks and ellipsoidal crowns share the existing street grid and use the same measured or seeded sizes as the display trees. Individual branches, leaf sprays and lines are outside that collision model. It does not simulate weather, fabric deformation or detailed engine management.
 
 Run `node --import tsx --test tests/paramotor.test.ts` to check the launch, landing, flight state, older saves, interaction and cockpit geometry against the game map.
+
+## Flight checks
+
+A camera 145 m above the lake datum revealed gaps between water and low-detail terrain. At more than eight metres above the local ground the renderer keeps the visible coarse banks through the camera range. A single additional mesh restores the triangles beneath garages until the corresponding interiors stream in. The supports at both ends of the wing lines now follow the same deployment and braking pose as the fabric.
+
+The regression cases are in `tests/wing-anchors.test.ts` and `tests/parking-fill.test.ts`. On software WebGL, a flight from the event lawn reached the area above the Earle roof after 131 seconds and nine save cycles. The mobile checks used emulated portrait and landscape screens. Real-device frame time, heat, battery use and control feel remain open.
