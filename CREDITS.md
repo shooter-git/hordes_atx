@@ -1,5 +1,7 @@
 # Credits and use
 
+[Nueces and West Tenth](docs/nueces-tenth.md) draws on the City of Austin, USGS, Texas Historical Commission and Library of Congress Historic American Buildings Survey. The Leaf Group and Nueces Flats supplied visual references through their public property pages. Source photographs remain with their owners.
+
 [West Tenth and Rio Grande](docs/west-tenth.md) uses City of Austin planimetrics, signs and aerial photography, USGS elevation data and the West Downtown Austin Historic District nomination hosted by the Texas Historical Commission. The Portal to Texas History supplies an earlier view for comparison. Reference photographs remain external.
 
 [Pease campus](docs/pease.md) uses City of Austin planimetrics, aerial photography and roadway sign records, USGS elevation returns and historical context from Austin ISD and United Way for Greater Austin. The City review photographs served as references only. All geometry and graphics were drawn for the game.

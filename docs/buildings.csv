@@ -1101,7 +1101,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 485181,,play,4.73,masonry,#9b8271,1,2 3 2 3,extrusion,flat,E 21ST ST,procedural estimate
 485196,,play,3.45,masonry,#d3c49e,1,6 1 6 1,extrusion,flat,N IH 35 SVRD SB,procedural estimate
 485226,,play,22.87,masonry,#c4b39e,7,8 21 8 21,extrusion,flat,ROBERT DEDMAN DR,procedural estimate
-485237,,play,6.21,masonry,#9b8271,2,5 2 5 2,extrusion,flat,W 10TH ST,procedural estimate
+485237,1003 Rio Grande C,play,6.21,limestone,cream,2,5 2 5 2,carriage doors,metal gable,W 10TH ST,"HABS and district inventory p. 33, 2017 returns and City aerial"
 485242,,play,30.38,masonry,#d3ccc1,9,20 12 20 12,extrusion,mechanical units,RAINEY ST,procedural estimate
 485269,,backdrop,4.47,masonry,#c3937c,1,5 7 5 7,extrusion,flat,E DEAN KEETON ST,procedural estimate
 485276,,play,8.47,masonry,#c3937c,2,4 3 1 2 5 5,extrusion,mechanical units,W 14TH ST,procedural estimate
@@ -1283,7 +1283,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 502881,,backdrop,19.98,masonry,#c3937c,6,29 18 22 1 6 1 2 6 2 12,extrusion,mechanical units,N IH 35 SVRD NB,procedural estimate
 502932,,play,3.78,masonry,#986358,1,2 1 2 1,extrusion,flat,E RIVERSIDE DR,procedural estimate
 502941,,backdrop,2.54,masonry,#d3c49e,1,1 1 1 1,extrusion,flat,AVONDALE RD,procedural estimate
-502964,,play,14.43,masonry,#c4b39e,4,5 18 8 3 1 2 1 2 13 2 1 4 1 3 1 16,extrusion,mechanical units,W 11TH ST,procedural estimate
+502964,Regency Apartments at 601 West Eleventh,play,14.43,brick,buff,3,5 18 8 3 1 2 1 2 13 2 1 4 1 3 1 16,open gallery and dark rails,flat and raised core,W 11TH ST,"City pool and drives, 2017 flight, Leaf Group and National Register district photo 25"
 502986,,play,7.05,masonry,#c3937c,2,7 5 4 1 1 1 2 4,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
 502991,,play,6.51,masonry,#aaaba3,2,7 3 6 1 1 2,extrusion,mechanical units,W 11TH ST,procedural estimate
 502996,,play,4.14,masonry,#9b8271,1,1 1 1 1,extrusion,flat,E 24TH ST,procedural estimate
@@ -1678,7 +1678,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 528323,,play,6.0,masonry,#d3c49e,2,1 2 1 1 2 1 1 1 2 1 1 1 3 1 2 3 2 1 2 2 2 1 5 2,extrusion,flat,BARTON SPRINGS RD,procedural estimate
 528334,,backdrop,13.12,masonry,#d3ccc1,4,4 1 1 2 1 1 1 2 1 1 1 2 1 1 1 2 1 1 1 1 1 1 1 2 1 2 1 2 1 1 1 1 1 2 1 1 1 2 1 1 1 2 4 2 1 1 1 3 1 1 1 1 1 1 2 2 3 1 3 1 3 1 2 1 1,extrusion,flat,LE GRANDE AVE,procedural estimate
 528395,,play,28.21,masonry,#c4b39e,8,1 1 12 8 3 2 3 8 3 2 3 8 11 19,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
-528401,,play,6.07,masonry,#aaaba3,2,4 2 1 1 2 1 1 1 1 1,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
+528401,1003 Rio Grande B,play,6.07,limestone,pale,1,4 2 1 1 2 1 1 1 1 1,three-bay porch,hipped metal,RIO GRANDE ST,"HABS and district inventory p. 33, 2017 returns and City aerial"
 528414,,play,6.38,masonry,#d3c49e,2,1 2 3 2 1 4 3 1 2 4,extrusion,mechanical units,E MONROE ST,procedural estimate
 528450,,play,11.09,masonry,#aaaba3,3,5 4 2 4 3 8,extrusion,mechanical units,W 16TH ST,procedural estimate
 528469,,backdrop,3.45,masonry,#9b8271,1,2 1 2 1,extrusion,flat,WALLER ST,procedural estimate
@@ -2067,7 +2067,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 568345,,play,5.42,masonry,#c3937c,2,2 2 2 2,extrusion,flat,W 24TH ST,procedural estimate
 568348,,play,10.49,masonry,#9b8271,3,1 1 2 1 1 1 1 4 2 1 1 4 2 1 1 1 4 2,extrusion,mechanical units,W 22ND HALF ST,procedural estimate
 568414,,backdrop,5.24,masonry,#c4b39e,1,3 3 4 1 1 1 2 1 3 3 7 1,extrusion,flat,BICKLER RD,procedural estimate
-568435,,play,5.98,masonry,#c4b39e,2,1 1 1 2 1 3,extrusion,flat,NUECES ST,procedural estimate
+568435,North projection at 600 West Tenth,play,5.98,masonry,buff,1,1 1 1 2 1 3,service wall,flat,NUECES ST,"City footprint and 2017 returns, service use inferred"
 568500,,play,10.72,masonry,#d3ccc1,3,1 2 4 6 3 3 1 1 1 1 3 4 1 1 2 2 2 1 1 2 2 1 1 2 1 1 3 2 1 1 1 2 1 1 2,extrusion,mechanical units,W 23RD ST,procedural estimate
 568503,,play,2.75,masonry,#d3c49e,1,1 1 1 1,extrusion,flat,PEARL ST,procedural estimate
 568504,,backdrop,8.2,masonry,#aaaba3,2,4 1 1 5 4 4 1 2,extrusion,mechanical units,HARWOOD PL,procedural estimate
@@ -2421,7 +2421,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 591564,,play,6.08,masonry,#c3937c,2,2 2 3 3 3 1 2 2,extrusion,mechanical units,W JAMES ST,procedural estimate
 591648,,play,9.71,masonry,#c3937c,3,2 1 6 1 1 4 2 1 7 1 1 2,extrusion,flat,W 22ND ST,procedural estimate
 591678,,play,18.18,masonry,#986358,5,1 2 1 4 1 2 11 4 1 2 1 4 2 1 7 1 2 2,extrusion,mechanical units,W 17TH ST,procedural estimate
-591686,,play,13.81,masonry,#9b8271,4,1 1 1 4 2 1 1 2 2 2 1 5 4 1 2 1 1 2,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
+591686,Sampson-Nalle House,play,13.81,limestone,cream,2,1 1 1 4 2 1 1 2 2 2 1 5 4 1 2 1 1 2,double gallery and carriage passage,hip and chimney,RIO GRANDE ST,"HABS TX-3546, district inventory p. 33, photo 15 and 2017 returns"
 591708,,backdrop,6.97,masonry,#d3c49e,2,2 5 2 5,extrusion,mechanical units,SAN MARCOS ST,procedural estimate
 591738,,backdrop,12.11,masonry,#c4b39e,3,1 1 5 15 1 7 1 7 13 15 1 3 1 10 7 1,extrusion,mechanical units,SAN MARCOS ST,procedural estimate
 591826,,backdrop,2.86,masonry,#9b8271,1,1 1 1 1,extrusion,flat,CATALPA ST,procedural estimate
@@ -3225,7 +3225,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 663266,,play,12.35,masonry,#d3ccc1,4,5 6 4 1 1 5,extrusion,mechanical units,PEARL ST,procedural estimate
 66465,,backdrop,2.94,masonry,#c4b39e,1,1 2 1 2,extrusion,flat,JESSIE ST,procedural estimate
 674850,,backdrop,3.25,masonry,#c3937c,1,3 2 3 2,extrusion,flat,HARWOOD PL,procedural estimate
-674970,,play,26.41,masonry,#d3ccc1,8,3 1 5 1 6 5 1 2 12 1 3 5,extrusion,mechanical units,NUECES ST,procedural estimate
+674970,600 West Tenth,play,26.41,brick,pale,7,3 1 5 1 6 5 1 2 12 1 3 5,wrap balconies and red stair panels,setback and elevator tower,NUECES ST,"City drives, 2017 flight, Nueces Flats and National Register district photo 26"
 675026,,play,5.76,masonry,#d3ccc1,2,1 1 4 2 1 2 1 1 10 4 4 1 1 1,extrusion,flat,W 14TH ST,procedural estimate
 675033,,play,10.45,masonry,#d3ccc1,3,2 1 1 2 1 2 4 1 1 2 1 1,extrusion,mechanical units,PEARL ST,procedural estimate
 675083,,play,10.1,masonry,#986358,3,5 1 1 4 3 1 2 3 1 2,extrusion,mechanical units,W 11TH ST,procedural estimate

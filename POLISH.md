@@ -1,14 +1,19 @@
 # QA and release review
 
+## West Tenth and Nueces
+
+- Closed the west garage wall at the upper ramp, aligned paving cuts and repaired the return drive at 601 West Eleventh. Matched the exposed garage corners to their walls and corrected the pooled water and garage collision ceilings. The carriage apron now meets the paving.
+- Confirm the internal connections, recent facade finishes, pool edge and planting against current evidence. Inspect the 16.18 m maximum at 600 West Tenth and the north roof changes at the Sampson house. Review the 1.21 m grade difference west of the pool and check the corner on a physical phone.
+
 ## West Tenth and Rio Grande
 
 - Corrected a gap in the service lane, the step through the north curb, the unguarded rear deck edge and the bus turn at the circle. The two lowest treads now follow the cross slope.
-- Open checks include the largest individual historical roof residuals, the finish of the small outbuilding, the appearance of the upper balcony after remodeling and the precise street furniture and planting. Confirm the continuation east of Rio Grande on the next block.
+- Open checks include the largest individual historical roof residuals, the finish of the small outbuilding, the appearance of the upper balcony after remodeling and the precise street furniture and planting. The continuation east of Rio Grande now joins at the circle.
 
 ## Pease and West Avenue
 
 - Closed the gym roof seam, placed paving beneath the diagonal canopy and cleared the foot of the north stair. The West Eleventh sidewalk now clears the south terrace in both directions. Added physical contact for the wire fences, retaining walls, swing seats and slide.
-- Before the West Tenth update, nine test points south of West Eleventh lay over 0.25 m below the intended support level. The largest discrepancy was 0.289 m. Repeat those samples on the extended survey.
+- Before the West Tenth update, nine test points south of West Eleventh lay over 0.25 m below the intended support level. The largest discrepancy was 0.289 m. The extended survey cleared all nine.
 - Current photos still need to confirm service building finishes, details of the play equipment and the condition of the school during redevelopment. Hardware performance on phones remains unverified.
 
 ## Paramotor in landscape

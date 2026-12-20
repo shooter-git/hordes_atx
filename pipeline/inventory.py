@@ -308,6 +308,15 @@ west_tenth = {
     "718140": ("1002 Rio Grande", "siding", "grey", "five white columns", "hip with low rear wing", 1),
     "732931": ("703 West Eleventh", "brick", "buff", "projecting entry and paired sash", "broad hip", 2),
 }
+nueces_tenth = {
+    "502964": ("Regency Apartments at 601 West Eleventh", "brick", "buff", "open gallery and dark rails", "flat and raised core", 3),
+    "674970": ("600 West Tenth", "brick", "pale", "wrap balconies and red stair panels", "setback and elevator tower", 7),
+    "568435": ("North projection at 600 West Tenth", "masonry", "buff", "service wall", "flat", 1),
+    "591686": ("Sampson-Nalle House", "limestone", "cream", "double gallery and carriage passage", "hip and chimney", 2),
+    "528401": ("1003 Rio Grande B", "limestone", "pale", "three-bay porch", "hipped metal", 1),
+    "485237": ("1003 Rio Grande C", "limestone", "cream", "carriage doors", "metal gable", 2),
+}
+blocks.update(nueces_tenth)
 blocks.update(west_tenth)
 blocks.update(pease)
 blocks.update(rio_eleventh)
@@ -331,6 +340,15 @@ middle_evidence.update({
     "622559": "City packet 478020 pages 2 and 3 and USGS roof returns",
     "677951": "Visible in 2017 and absent from 2025 City orthophotography",
     "734780": "USGS roof returns and City aerial, glazing and finish estimated",
+})
+middle_status.update({key: "matched / 2017 roof comparison, exterior inferred in part" for key in nueces_tenth})
+middle_evidence.update({
+    "502964": "City pool and drives, 2017 flight, Leaf Group and National Register district photo 25",
+    "674970": "City drives, 2017 flight, Nueces Flats and National Register district photo 26",
+    "568435": "City footprint and 2017 returns, service use inferred",
+    "591686": "HABS TX-3546, district inventory p. 33, photo 15 and 2017 returns",
+    "528401": "HABS and district inventory p. 33, 2017 returns and City aerial",
+    "485237": "HABS and district inventory p. 33, 2017 returns and City aerial",
 })
 middle_status.update({key: "matched / 2017 roof comparison, exterior inferred in part" for key in west_tenth})
 middle_status["661156"] = "matched / sparse unclassified samples, shed inferred"

@@ -1,11 +1,11 @@
 # Parking structures in the play area
 
-[Parking audit](parking-audit.csv) lists 124 playable parking records across 123 building outlines. Some sites span several footprints and two garages share one outline. The records identify modeling targets. They do not establish stall counts, exact interior plans, public access or the state of construction today.
+[Parking audit](parking-audit.csv) lists 126 playable parking records across 125 building outlines. Some sites span several footprints and two garages share one outline. The records identify modeling targets. They do not establish stall counts, exact interior plans, public access or the state of construction today.
 
 | Form | IDs | Evidence and limits |
 | --- | ---: | --- |
 | standalone | 19 | Parking occupies most of the outline. |
-| mixed | 80 | Parking is part of a site or shares a footprint with other uses. This includes covered ground floors and cases where the vertical arrangement is uncertain. |
+| mixed | 82 | Parking is part of a site or shares a footprint with other uses. This includes covered ground floors and cases where the vertical arrangement is uncertain. |
 | underground | 19 | There is evidence of below-grade parking. |
 | both | 6 | The sources indicate both upper and lower parking levels. |
 
@@ -51,9 +51,9 @@ Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright
 
 ## Playable coverage
 
-Zoom in on the district map and select a blue P for a route to a driveway. Each site uses a continuous walk from street to deck. The [county garage](garage.md) keeps all four openings and its roof walk. The remaining 123 records each have one playable entrance. Vehicles remain outside. The deployed layouts represent playable sections of the buildings. They cannot establish that two adjacent garage records connect, that every level was modeled or that a particular entrance is publicly accessible.
+Zoom in on the district map and select a blue P for a route to a driveway. Each site uses a continuous walk from street to deck. The [county garage](garage.md) keeps all four openings and its roof walk. Two [apartment garages](nueces-tenth.md) have two playable approaches each. The remaining 123 records each have one playable entrance. Vehicles remain outside. The deployed layouts represent playable sections of the buildings. They cannot establish that two adjacent garage records connect, that every level was modeled or that a particular entrance is publicly accessible.
 
-[Layout data](../src/data/parkingSites.json) covers 120 fits. A reference beginning with d identifies a City driveway, n an OpenStreetMap node. There are 64 driveway fits, 22 node fits and 34 inferred approaches marked fit. The remaining three [hand fits](../src/parkingSites.ts) use [West Sixth](guadalupe-sixth.md), [Seven](rio.md) and [Posada](nueces.md) geometry. The podium at Sixth and Guadalupe uses [14 parking levels](https://jedunn.com/projects/sixth-and-guadalupe/). Other floor counts and interior arrangements are generally inferred. Capitol West and Ronald Earle each have a street landing and four connected basement decks. Other cellar layouts use a single playable lower deck. The Rainey wing is recessed by 0.54 m at the front wall return.
+[Layout data](../src/data/parkingSites.json) covers 122 fits. A reference beginning with d identifies a City driveway, n an OpenStreetMap node. There are 64 single driveway fits, two pairs of City drives, 22 node fits and 34 inferred approaches marked fit. The remaining three [hand fits](../src/parkingSites.ts) use [West Sixth](guadalupe-sixth.md), [Seven](rio.md) and [Posada](nueces.md) geometry. The podium at Sixth and Guadalupe uses [14 parking levels](https://jedunn.com/projects/sixth-and-guadalupe/). Other floor counts and interior arrangements are generally inferred. Capitol West and Ronald Earle each have a street landing and four connected basement decks. Other cellar layouts use a single playable lower deck. The Rainey wing is recessed by 0.54 m at the front wall return.
 
 The fit uses straight outline edges with space for an interior rectangle at least 14 m wide and 20 m deep. Candidate entrances use nearby parking nodes and City driveway intersections before testing regular offsets along the available frontage. The fit penalizes obstructions, wet ground, excessive slope and proximity to another door. Manual inspection adjusted five approaches and moved the Austin Proper entry away from a steep crossfall. Structural piers, colored bands, striping, lamps, and ramp arrangements are original game details.
 

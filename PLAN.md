@@ -1,8 +1,10 @@
 # Hordes ATX
 
-[West Tenth, block 0218](docs/west-tenth.md) extends the Pease survey south to the traffic circle. Continue east to block 0223 between Rio Grande and Nueces. Check all six structures and the continuing walk on the other side of Rio Grande.
+[Rio Grande to Nueces, block 0223](docs/nueces-tenth.md) adds both apartment garages, the Sampson property and the pool court. Continue south across Tenth to block 0238. Compare its eleven outlines and both sides of the street. Keep the garage connections and largest roof outliers open for independent evidence.
 
-[Pease, block 0187](docs/pease.md) connects West Avenue to the Rio Grande survey. The West Tenth survey now covers the opposite walk. Recheck the nine low positions recorded before that extension. Keep the separate device, citywide accuracy and gameplay reviews open.
+[West Tenth, block 0218](docs/west-tenth.md) extends the Pease survey south to the traffic circle. The next block connects the east side of the circle to Nueces.
+
+[Pease, block 0187](docs/pease.md) connects West Avenue to the Rio Grande survey. The West Tenth survey now covers the opposite walk. The extended survey cleared the nine previously low positions. Keep the separate device, citywide accuracy and gameplay reviews open.
 
 Review the revised [paramotor cockpit](docs/paramotor.md) on a physical phone during launch, braking, rotation and landing. Check the forward sightline, sleeves and crossed boot laces in both orientations.
 
