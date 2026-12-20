@@ -62,7 +62,32 @@ def opposite():
 
 
 def paving():
-    refine = refinement(9)
+    base = refinement(9)
+    bank = json.loads((root / 'src/data/westEighthBank.json').read_bytes())
+
+    # Intersect along the measured low and high edges as well as the
+    # public survey boundaries. The short return runs behind the building.
+    def shoulder(offset):
+        points = [(u+offset, v) for v, u, *_ in bank]
+        points[-1] = (points[-1][0], points[-1][1]-offset)
+        return sh.Polygon(points + [(-766, points[-1][1]), (-766, 464)])
+
+    low, high = shoulder(-.09), shoulder(.09)
+    domains = [high, low-high, sh.box(-784, 462, -764, 514) - low]
+
+    def refine(tile, u, v):
+        if -784 <= u < -764 and 462 <= v < 514:
+            if v < 504 and (u >= -772 or u < -782):
+                return base(tile, u, v)
+            step = .5 if v < 506 else .4
+            count = round(2 / step)
+            cells = [sh.box(u+j*step, v+k*step, u+(j+1)*step, v+(k+1)*step)
+                     for j in range(count) for k in range(count)]
+            return sh.GeometryCollection([g for part in sh.intersection(tile, domains)
+                                          if not part.is_empty for g in sh.intersection(part, cells)
+                                          if g.area > .00001])
+        return base(tile, u, v)
+
     bounds = sh.box(-822, 451, -712, 562)
     # The two facing driveways stop at different properties.
     parcel = max(sh.get_parts(bounds - road), key=lambda g: g.area)
@@ -99,6 +124,7 @@ def paving():
         panels.append(sheet(kind, extension - already, refine))
     corners = sh.box(-836, 444, -803, 468) | sh.box(-836, 547, -804, 575)
     panels.append(sheet(6, (road & corners) - already, refine))
+    panels.append(sheet(0, shape(585156) - already, refine))
     plaza = sh.box(-735, 534, -685, 584)
     panels.append(sheet(1, road & plaza, refine))
     stitch(panels)

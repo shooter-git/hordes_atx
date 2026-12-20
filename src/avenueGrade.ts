@@ -1,3 +1,4 @@
+import { westEighthGrade } from './westEighthBank'
 import twelfth from './data/twelfthGrade.json'
 import {posadaGrade} from './posadaPlan'
 import { rioGrade } from './rioGrade'
@@ -89,10 +90,14 @@ function terraceGrade(u:number, v:number, base:number) {
   return y
 }
 
+function eighthBlock(u:number,v:number,y:number){
+  return westEighthGrade(u,v,sample(twelfth[9],u,v,y,10))
+}
+
 export function avenueGrade(x: number, z: number, y: number) {
   if (x > 12 && x < 78 && z > 238 && z < 273) return eleventh(...inAvenue(x, z), y + correction(x, z))
   const prior=approachBase(x, z, seventhGrade(x, z, rioGrade(x, z, y + correction(x, z))))
-  const base = x > -992 && x < -789 && z > 140 && z < 356 ? sample(twelfth[9], ...inAvenue(x,z), prior,10) : prior
+  const base = x > -992 && x < -789 && z > 140 && z < 356 ? eighthBlock(...inAvenue(x,z),prior) : prior
   if (x > -944 && x < -263 && z > -192 && z < 274) {
     const [u, v] = inAvenue(x, z)
     // The far west corner reaches the old x = -944 grade perimeter.

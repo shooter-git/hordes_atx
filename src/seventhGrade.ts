@@ -32,8 +32,9 @@ export function ninthSoil(u: number, v: number, dem: number, h: number) {
   const apron = Math.min(1, Math.max(0, Math.min(u + 710, -604 - u, v - 348, 450 - v) / 4))
   const garden = Math.min(1,Math.max(0,Math.min(u+820,-714-u,v-454,558-v)/4))
   const west = Math.min(1, Math.max(0, Math.min(u+819,-714-u,v-347,449-v)/4))
+  const retaining = Math.max(0,Math.min(1,(u+784)/3,(-765-u)/3,(v-462)/3,(514-v)/3))
   const bank = Math.min(1, Math.max(0, Math.min(u+816,-781-u,v-346,400-v)/4))
-  return dem + Math.min(1, edge / 10) * (h - 0.19 - 0.48 * (apron + garden) - 0.53*west - 2.15*bank - dem)
+  return dem + Math.min(1, edge / 10) * (h - 0.19 - 0.48 * (apron + garden) - 0.53*west - 2.15*bank - 3.35*retaining - dem)
 }
 
 export function westSoil(x: number, z: number, dem: number, h: number) {

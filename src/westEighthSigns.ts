@@ -1,3 +1,4 @@
+import { westEighthBankPosts } from './westEighthStreet'
 import { avenue } from './avenuePlan'
 import { wall } from './frontage'
 import type { Ground } from './lavacaDetails'
@@ -40,10 +41,12 @@ const arrows = [
   [757163, -714.54, 558.4],
 ] as const
 export function westEighthSignPosts() {
-  return [...sites, ...arrows].map(([, u, v]) => {
-    const [x, z] = avenue(u, v)
-    return { x, z, r: 0.08 }
-  })
+  return [...sites, ...arrows]
+    .map(([, u, v]) => {
+      const [x, z] = avenue(u, v)
+      return { x, z, r: 0.08 }
+    })
+    .concat(westEighthBankPosts())
 }
 
 export function westEighthSigns(g: Batch, h: Ground) {

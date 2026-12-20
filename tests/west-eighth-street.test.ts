@@ -212,6 +212,33 @@ test('Incoming and outgoing tire tracks clear each splitter nose all the way to 
     }
 })
 
+test('The two drives stop on opposite grades of the retaining bank', () => {
+  const bank = westEighthSignPosts().filter((p) => p.r > 0.1)
+  function clearance(u: number, v: number) {
+    const [x, z] = avenue(u, v)
+    return Math.min(...bank.map((p) => Math.hypot(p.x - x, p.z - z) - p.r))
+  }
+  for (const [u, v] of [
+    [-777.58, 488],
+    [-775.88, 502],
+    [-775.61, 506],
+  ]) {
+    assert.ok(clearance(u, v) < 0)
+    for (const d of [-0.47, 0.47]) {
+      const h = grade(...avenue(u + d, v))
+      const top = Math.max(height(concrete, u + d, v), height(asphalt, u + d, v))
+      assert.ok(Math.abs(top - h - 0.054) < 0.045, String([u, v, d, top, h]))
+      assert.ok(d < 0 ? h < 19 : h > 20)
+    }
+  }
+  for (let u = -786; u < -777; u += 0.17) assert.ok(clearance(u, 505) > 1)
+  for (let v = 465; v < 505; v += 0.18) assert.ok(clearance(-773.53, v) > 1)
+  for (let u = -775.25; u < -768.5; u += 0.15) {
+    assert.ok(clearance(u, 509.16) < 0.015)
+    assert.ok(grade(...avenue(u, 508.8)) > grade(...avenue(u, 509.55)) + 0.84)
+  }
+})
+
 test('West Avenue movement follows the rendered road west of the previous grade boundary', () => {
   for (const [u, v] of [[-823.31, 567.16], [-827.4, 550.16], [-823.5, 526.86]]) {
     const [x, z] = avenue(u, v)

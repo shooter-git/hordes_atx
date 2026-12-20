@@ -1,3 +1,5 @@
+import { bankEdges } from './westEighthBank'
+import { wall } from './frontage'
 import { avenue } from './avenuePlan'
 import survey from './data/westEighthPaving.json'
 import type { Ground } from './lavacaDetails'
@@ -34,7 +36,60 @@ export function westEighthStreet(walk: Batch, parking: Batch, grade: PavingGrade
   }
 }
 
+export function westEighthBankPosts() {
+  const posts = []
+  for (let j = 1; j < bankEdges.length; j++) {
+    const [u, v] = bankEdges[j - 1],
+      [a, b] = bankEdges[j]
+    const n = Math.ceil(Math.hypot(a - u, b - v) / 0.39)
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) / n
+      const [x, z] = avenue(u + t * (a - u), v + t * (b - v))
+      posts.push({ x, z, r: 0.204 })
+    }
+  }
+  return posts
+}
+
+// Positive depth faces the low property on West Avenue and turns south
+// at the head of the drive. Break the ashlar courses at the change in cap.
+function retaining(g: Batch, ground: Ground) {
+  for (let j = 1; j < bankEdges.length; j++) {
+    const f = wall(
+      g,
+      avenue(bankEdges[j - 1][0], bankEdges[j - 1][1]),
+      avenue(bankEdges[j][0], bankEdges[j][1]),
+      0
+    )
+    const n = Math.ceil(f.length / 0.69),
+      width = f.length / n
+    const y = (t: number, d: number) => {
+      const [x, , z] = f.at(t, 0, d)
+      return ground(x, z)
+    }
+    for (let i = 0; i < n; i++) {
+      const t = (i + 0.5) * width
+      const top = Math.max(y(t, -0.25), y(i * width, -0.26), y((i + 1) * width, -0.25)) + 0.135
+      const bottom = Math.min(
+        top - 0.32,
+        y(t, 0.28) - 0.22,
+        y(i * width, 0.29) - 0.22,
+        y((i + 1) * width, 0.29) - 0.22
+      )
+      f.box(0x726e61, t, (top + bottom) / 2, 0, width + 0.014, top - bottom, 0.34)
+      f.box(0xc4b79f, t, top + 0.052, 0, width - 0.003, 0.11, 0.401)
+      const rows = Math.ceil((top - bottom) / 0.28),
+        rise = (top - bottom) / rows
+      for (let k = 0; k < rows; k++) {
+        const color = [0xa5957b, 0xa99a7c, 0xb5a48d, 0xb1a48e][(i + 3 * k + j) % 4]
+        f.plate(color, t, top - (k + 0.5) * rise, 0.172, width - 0.012, rise - 0.013)
+      }
+    }
+  }
+}
+
 export function westEighthStripes(g: Batch, ground: Ground) {
+  retaining(g, ground)
   const point = (u: number, v: number, h: number): V => {
     const [x, z] = avenue(u, v)
     return [x, ground(x, z) + h, z]
