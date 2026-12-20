@@ -1,3 +1,4 @@
+import { parkingSites, parkingPoint } from './parkingSites'
 import sideLights from './data/sideLights.json'
 import {sideIndex,sideRoads} from './sideStreets'
 import gateway from './data/firstStreet.json'
@@ -23,6 +24,22 @@ export const bridgeFixtures = (r: Road) =>
 // Shared deck stations, in metres along each mapped span. The cap hangs
 // inward of its support. Use the same span and offsets for the light map.
 export const bridgeLamp = { first: 18, spacing: 41, reach: 1.948 }
+
+// An estimated light can land directly in a driveway even when its
+// pole is several metres out from the door. Keep both the pole and
+// its light pool at the same station clear of the full approach.
+const drives = parkingSites.map(p=>({
+  center: parkingPoint(p,p.gate,0), dx:p.dx, dz:p.dz, half:p.span/2 + .55
+}))
+function onApproach(x:number,z:number) {
+  for(const {center,dx,dz,half} of drives) {
+    const a=x-center[0], b=z-center[1]
+    if(Math.abs(a)>10||Math.abs(b)>10) continue
+    const depth=a*dx+b*dz
+    if(depth>=-8 && depth<=.25 && Math.abs(a*dz-b*dx)<half) return true
+  }
+  return false
+}
 
 export function lampSites(
   world: World,
@@ -68,13 +85,26 @@ export function lampSites(
     return
   }
   const fit = fittedRoad(road)
+  function estimated(a:number,b:number,side:number,reach:number) {
+    if(!onApproach(x+u*a+v*b,z+v*a-u*b))return place(a,b,side,reach)
+    for(let d=.5;d<=7;d+=.5)for(const t of [a+d,a-d]){
+      if(t<6||t>length-6)continue
+      if(section?.entries.some(([s,l,r])=>s===side && t>l-1 && t<r+1))continue
+      const offset=fit?fit.offset(t,side*(half+.58)):b
+      const X=x+u*t+v*offset,Z=z+v*t-u*offset
+      if(onApproach(X,Z)||inLane(world,X,Z,road)||isDrive(X,Z,.43))continue
+      if(world.trees?.some(([a,b])=>(X-a)**2+(Z-b)**2<2.25))continue
+      return place(t,offset,side,reach)
+    }
+  }
   const section=sideRoads[sideIndex(road)-16]
   if(fit&&section){
     // Fitted banner supports and estimates in the gaps. Keep the lanes,
     // inset loading bays and narrow south sidewalk of East Fourth clear.
-    for(const [id,side,s] of sideLights){
+    for(const [id,side,s,mapped] of sideLights){
       if(id!==section.id)continue
-      place(s,fit.offset(s,side*(half+.68)),side,section.bike?2.18:1.93)
+      const emit=mapped?place:estimated
+      emit(s,fit.offset(s,side*(half+.68)),side,section.bike?2.18:1.93)
     }
     return
   }
@@ -174,7 +204,7 @@ export function lampSites(
           side === 1 &&
           ((road.name === 'BRAZOS ST' && road.p[0][1] === 778.1 && a < 60) ||
             (road.name === 'E 6TH ST' && a >= 76))
-        if (!inLane(world, x + u * a + v * b, z + v * a - u * b, road)) place(a, b, side, lantern ? 0 : 2)
+        if (!inLane(world, x + u * a + v * b, z + v * a - u * b, road)) estimated(a, b, side, lantern ? 0 : 2)
       }
     }
     return
@@ -196,7 +226,8 @@ export function lampSites(
         X <= 58 &&
         Z >= -1019 &&
         Z <= -853
-      place(a, b, side, deck ? bridgeLamp.reach : campus ? 0 : 2)
+      if (deck) place(a, b, side, bridgeLamp.reach)
+      else estimated(a, b, side, campus ? 0 : 2)
     }
   }
 }

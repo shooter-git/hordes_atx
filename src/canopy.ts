@@ -6,7 +6,9 @@ import type { Point } from './world'
 // x, z, height estimate, spread, OSM node (zero for a local canopy peak).
 export const crowns = square.crowns as [number, number, number, number, number][]
 export const keepCityTree = ([x, z]: Point) =>
-  Math.abs(x) > 260 || Math.abs(z) > 280 || !square.remove.some(([a, b]) => a === x && b === z)
+  // This crown point sits in the middle of City driveway 546456.
+  !(x === -519.9 && z === 31) &&
+  (Math.abs(x) > 260 || Math.abs(z) > 280 || !square.remove.some(([a, b]) => a === x && b === z))
 
 // Pack three crown height bands and ambient occlusion into a single map.
 // A tilted winter sun displaces each layer by a different distance.
