@@ -31,6 +31,24 @@ def fit(data):
         weight = 1 / (1 + d * d)
         h = np.average(y, weights=weight, axis=1)
         h[near] = np.nanmedian(np.where(ok[near], y[near], np.nan), axis=1)
+        if step == 1:
+            # Half-metre cells at the toe of the cliff include both bank
+            # and asphalt. Extend the crossfall from the lower apron to
+            # the edge, leaving the crown and high carriageway alone.
+            roads = json.loads((root / 'src/data/westRoads.json').read_bytes())
+            stations = next(r['curbs'] for r in roads if r['id'] == 1213)
+            us, curb, _ = np.array(stations).T
+            grid = h.reshape(U.shape)
+            for k, a in enumerate(U[0]):
+                if not -495 <= a <= -423:
+                    continue
+                edge = np.interp(a, us, curb)
+                dist = V[:, k] - edge
+                level = np.interp(1.6, dist, grid[:, k])
+                fall = np.clip(np.interp(2.6, dist, grid[:, k]) - level, -.06, .06)
+                target = level + (dist - 1.6) * fall
+                t = np.clip(np.minimum(dist + 1.98, 1.6 - dist), 0, 1)
+                grid[:, k] += t * (target - grid[:, k])
         return dict(u=u, v=v, width=width, height=height, step=step, cols=U.shape[1],
                     cm=np.rint(h * 100).astype(int).tolist())
 
