@@ -27,8 +27,11 @@ Every row links to its publisher's [CC0](https://creativecommons.org/publicdomai
 | 1140 | [Firecracker with wick #4](https://bigsoundbank.com/firecracker-with-wick-4-s1140.html) | Joseph Sardin | fireworks |
 | 1145 | [Truck engine](https://bigsoundbank.com/truck-engine-s1145.html) | Joseph Sardin | engine-heavy |
 | 1318 | [Fast Steps on Concrete](https://bigsoundbank.com/fast-steps-on-concrete-s1318.html) | Joseph Sardin | step |
-| 1341 | [Gasoline Fire #2](https://bigsoundbank.com/gasoline-fire-2-s1341.html) | Joseph Sardin | fire |
+| 1340 | [Gasoline fire #1](https://bigsoundbank.com/gasoline-fire-1-s1340.html) | Joseph Sardin | fire, fire-loop |
+| 1341 | [Gasoline Fire #2](https://bigsoundbank.com/gasoline-fire-2-s1341.html) | Joseph Sardin | fire, fire-loop |
+| 1342 | [Gasoline fire #3](https://bigsoundbank.com/gasoline-fire-3-s1342.html) | Joseph Sardin | fire, fire-loop |
 | 1361 | [Cartridge case 5.56mm on concrete #1](https://bigsoundbank.com/bullet-case-5-56mm-on-concrete-1-s1361.html) | Joseph Sardin | casing |
+| 1362 | [Cartridge case 5.56mm on concrete #2](https://bigsoundbank.com/bullet-case-5-56mm-on-concrete-2-s1362.html) | Joseph Sardin | casing |
 | 1367 | [Cartridge case 7.62mm on concrete #1](https://bigsoundbank.com/bullet-case-7-62mm-on-concrete-1-s1367.html) | Joseph Sardin | casing |
 | 1450 | [Strong wind and trees #1](https://bigsoundbank.com/strong-wind-and-trees-1-s1450.html) | Joseph Sardin | wing-wind |
 | 1451 | [Strong wind and trees #2](https://bigsoundbank.com/strong-wind-and-trees-2-s1451.html) | Joseph Sardin | wing-wind |
@@ -66,6 +69,7 @@ Every row links to its publisher's [CC0](https://creativecommons.org/publicdomai
 | 2361 | [Cry of Pain](https://bigsoundbank.com/cry-of-pain-s2361.html) | Dorian Clair | player-hurt |
 | 2452 | [Body Fall #1](https://bigsoundbank.com/body-fall-1-s2452.html) | Joseph Sardin | body-fall |
 | 2453 | [Body Fall #2](https://bigsoundbank.com/body-fall-2-s2453.html) | Joseph Sardin | body-fall |
+| 2454 | [Body fall #3](https://bigsoundbank.com/body-fall-3-s2454.html) | Joseph Sardin | body-fall |
 | 2459 | [Punch #4](https://bigsoundbank.com/punch-4-s2459.html) | Joseph Sardin | hit-blunt |
 | 2460 | [Punch #5](https://bigsoundbank.com/punch-5-s2460.html) | Joseph Sardin | hit-blunt |
 | 2461 | [Punch #6](https://bigsoundbank.com/punch-6-s2461.html) | Joseph Sardin | hit-blunt |

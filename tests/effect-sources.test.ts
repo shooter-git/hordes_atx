@@ -65,3 +65,18 @@ test('Gasoline, heavy engine, wheel and saw loops use separate cuts of each pinn
     }
   }
 })
+
+test('A sustained burn never loops the ignition transient', () => {
+  const flashes = sources.fire.variants
+  const beds = sources['fire-loop'].variants
+  assert.equal(beds.length, 3)
+  assert.equal(new Set(beds.map((v) => v.file)).size, 3)
+  for (const bed of beds) {
+    const start = flashes.find((v) => v.file === bed.file)
+    assert.ok(start?.duration && bed.start && bed.duration)
+    assert.ok(bed.start >= (start.start ?? 0) + start.duration)
+    assert.ok(bed.duration >= 4)
+    assert.match(bed.sha256 ?? '', /^[0-9a-f]{64}$/)
+    assert.equal(bed.sha256, start.sha256)
+  }
+})

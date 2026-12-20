@@ -104,7 +104,7 @@ export class Sound {
  }
  private locate(){
   const probe=globalThis.Audio?new Audio():undefined
-  // Opus is a third the size; a browser that cannot decode it switches to MP3.
+  // Prefer the smaller Opus bank; a browser that cannot decode it switches to MP3.
   this.ext=probe?.canPlayType('audio/webm; codecs="opus"')?'.webm':'.mp3'
   this.base=(import.meta.env?.BASE_URL??'./')+'sfx/'
  }
@@ -365,7 +365,7 @@ export class Sound {
     this.play('fire',b,t,e.name==='thermite'?1:.45,e.name==='thermite'?.8:1.25,true)
     break
    case 'flame':
-    this.hold(e,'fire','flame:'+e.id,.85,1.6,occluded)
+    this.hold(e,'fire-loop','flame:'+e.id,.85,1.6,occluded)
     break
    case 'siren':
     this.hold(e,'siren','siren:'+e.id,.9,1,occluded)
@@ -599,7 +599,7 @@ export class Sound {
   // The nearest burning ground roars while it lasts.
   let blaze:Pos|undefined,near=70
   if(!p.inside)for(const f of sim.state.fires??[]){const d=Math.hypot(dist(f,p),f.y-p.y);if(d<near){near=d;blaze=f}}
-  if(blaze)this.hold(blaze,'fire','blaze',Math.min(.9,4/Math.max(1,near))+.15,.85,false)
+  if(blaze)this.hold(blaze,'fire-loop','blaze',Math.min(.9,4/Math.max(1,near))+.15,.85,false)
   for(const [id,loop] of this.loops)if(t-loop.seen>.5)this.stop(id)
   const s=sim.state
   this.ambient(p)

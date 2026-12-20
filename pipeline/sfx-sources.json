@@ -333,13 +333,19 @@
  "casing": {
   "variants": [
    {
-    "file": "x/bsb-1361.ogg"
+    "file": "x/bsb-1361.ogg",
+    "sha256": "703f1a663799358e2da28a1dc347c83a1cfc7b65b8e1cb2ff7b1a64e52207713"
    },
    {
-    "file": "x/bsb-1367.ogg"
+    "file": "x/bsb-1367.ogg",
+    "sha256": "838a26566f7db683e921c79cafa2f6db7dbbd04b7be69e12530ca834e819ce01"
+   },
+   {
+    "file": "x/bsb-1362.ogg",
+    "sha256": "820607af2ed302b2d650276fec56da8842012c7454841952a84cc8d6b5a29870"
    }
   ],
-  "peak": -2
+  "peak": -4
  },
  "swing": {
   "variants": [
@@ -461,10 +467,18 @@
    {
     "file": "x/bsb-2452.ogg",
     "start": 0,
-    "duration": 0.6
+    "duration": 0.6,
+    "sha256": "9300b45e41def3bae41c422891c56f9473456f72a4bf842803c2a2f6e8f7a4f1"
    },
    {
-    "file": "x/bsb-2453.ogg"
+    "file": "x/bsb-2453.ogg",
+    "sha256": "f2cbf2b2abe96694e2f7b03c3a486ba7a09355fb33d27edea80502246e5692a9"
+   },
+   {
+    "file": "x/bsb-2454.ogg",
+    "start": 0.06,
+    "duration": 0.65,
+    "sha256": "c1efc7bd2c616ccc9f2856df064eb795530a77a84751b064ce10d18b17f33416"
    }
   ],
   "threshold": -30,
@@ -551,7 +565,20 @@
    {
     "file": "x/bsb-1341.ogg",
     "start": 0,
-    "duration": 3
+    "duration": 3,
+    "sha256": "3a761cc8e1a174b0eac79c5585cb91e74cde27113e33f1acb7308fc30e620435"
+   },
+   {
+    "file": "x/bsb-1340.ogg",
+    "start": 0,
+    "duration": 3,
+    "sha256": "8cbfb811353ef9d4b4e6bc848dfab6818a6b4bb6b364e5fc0ef65d41ec6b33f5"
+   },
+   {
+    "file": "x/bsb-1342.ogg",
+    "start": 0,
+    "duration": 2.72,
+    "sha256": "a59da82aa5599b9c853c49ee58718a3451cf94d574d52029cf8b4d5a8edd7bd5"
    }
   ],
   "fade": 1.2,
@@ -1313,5 +1340,31 @@
     "duration": 3.88
    }
   ]
+ },
+ "fire-loop": {
+  "variants": [
+   {
+    "file": "x/bsb-1340.ogg",
+    "start": 3.15,
+    "duration": 4.35,
+    "sha256": "8cbfb811353ef9d4b4e6bc848dfab6818a6b4bb6b364e5fc0ef65d41ec6b33f5"
+   },
+   {
+    "file": "x/bsb-1341.ogg",
+    "start": 17.25,
+    "duration": 4.6,
+    "sha256": "3a761cc8e1a174b0eac79c5585cb91e74cde27113e33f1acb7308fc30e620435"
+   },
+   {
+    "file": "x/bsb-1342.ogg",
+    "start": 10.1,
+    "duration": 4.85,
+    "sha256": "a59da82aa5599b9c853c49ee58718a3451cf94d574d52029cf8b4d5a8edd7bd5"
+   }
+  ],
+  "loop": true,
+  "crossfade": 0.55,
+  "rms": -23,
+  "peak": -3
  }
 }
