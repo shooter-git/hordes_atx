@@ -366,7 +366,20 @@
    {
     "file": "x/bsb-0982.ogg",
     "start": 12,
-    "duration": 4
+    "duration": 4,
+    "sha256": "c084d72e077358153845ebb6972878d15a58516a7e1ebb75a82040d8ba5113c9"
+   },
+   {
+    "file": "x/bsb-0982.ogg",
+    "start": 16.4,
+    "duration": 4,
+    "sha256": "c084d72e077358153845ebb6972878d15a58516a7e1ebb75a82040d8ba5113c9"
+   },
+   {
+    "file": "x/bsb-0982.ogg",
+    "start": 29,
+    "duration": 4,
+    "sha256": "c084d72e077358153845ebb6972878d15a58516a7e1ebb75a82040d8ba5113c9"
    }
   ]
  },
@@ -881,7 +894,20 @@
    {
     "file": "x/bsb-0966.ogg",
     "start": 14,
-    "duration": 6
+    "duration": 6,
+    "sha256": "d48a43750709a64641236cbd4506ef9c40e278eb097c4b128e62374a666e23b8"
+   },
+   {
+    "file": "x/bsb-0966.ogg",
+    "start": 22,
+    "duration": 4.75,
+    "sha256": "d48a43750709a64641236cbd4506ef9c40e278eb097c4b128e62374a666e23b8"
+   },
+   {
+    "file": "x/bsb-0966.ogg",
+    "start": 37,
+    "duration": 4.75,
+    "sha256": "d48a43750709a64641236cbd4506ef9c40e278eb097c4b128e62374a666e23b8"
    }
   ]
  },
@@ -892,7 +918,20 @@
    {
     "file": "x/bsb-1145.ogg",
     "start": 8,
-    "duration": 6
+    "duration": 6,
+    "sha256": "1b0facc773e9647ddb7fe21de53b364eea05fca53e7a66f39340efc539ce63e8"
+   },
+   {
+    "file": "x/bsb-1145.ogg",
+    "start": 16,
+    "duration": 4.5,
+    "sha256": "1b0facc773e9647ddb7fe21de53b364eea05fca53e7a66f39340efc539ce63e8"
+   },
+   {
+    "file": "x/bsb-1145.ogg",
+    "start": 26,
+    "duration": 4.5,
+    "sha256": "1b0facc773e9647ddb7fe21de53b364eea05fca53e7a66f39340efc539ce63e8"
    }
   ]
  },
@@ -903,7 +942,20 @@
    {
     "file": "x/bsb-0140.ogg",
     "start": 8,
-    "duration": 6
+    "duration": 6,
+    "sha256": "6c82b033452d66598bce17bf8990f97844077072fcee7b4acdebc074f45611e0"
+   },
+   {
+    "file": "x/bsb-0140.ogg",
+    "start": 1,
+    "duration": 5,
+    "sha256": "6c82b033452d66598bce17bf8990f97844077072fcee7b4acdebc074f45611e0"
+   },
+   {
+    "file": "x/bsb-0140.ogg",
+    "start": 16,
+    "duration": 4.5,
+    "sha256": "6c82b033452d66598bce17bf8990f97844077072fcee7b4acdebc074f45611e0"
    }
   ]
  },
