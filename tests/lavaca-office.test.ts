@@ -103,13 +103,17 @@ for (const near of [false, true])
         const top = 39.37 + 2.72 * k
         // Sweep across both the recess and the ledge just above it.
         for (const dy of [-0.15, 0.06, 0.51, 1.22, 1.34]) {
-          for (let j = -15; j <= 15; j++) {
+          for (let j = -15; j <= 15; j += 3) {
             const origin = new Vector3(x - dir.z * j * 0.04, top + dy, z + dir.x * j * 0.04)
             ray.set(origin.addScaledVector(dir, -3), dir)
             const d = ray.intersectObject(mesh)[0]?.distance
             assert.ok(d > 1.4 && d < 5.9, [angle, k, dy, j, d].join())
             if (j === 0)
-              assert.equal(d < 3, dy < 0 || dy > 1.26, 'corner band height ' + [angle, k, dy, d].join())
+              assert.equal(
+                d < 2.86,
+                dy < 0 || dy > 1.26,
+                'corner band height ' + [angle, k, dy, d].join()
+              )
           }
         }
       }

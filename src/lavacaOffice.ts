@@ -292,6 +292,9 @@ function parkingWalls(o: Pass, outline: Point[]) {
     function strip(l: number, r: number, y: number, Y: number, d: number, color: number, batch = g) {
       batch.quad(at(l, y, d), at(r, y, d), at(r, Y, d), at(l, Y, d), color)
     }
+    // The front lining is set back 72 mm but the two side walls
+    // reach the street plane. Keep both behind the 15 cm reveal.
+    const back = 0.031
     const gate = join - 42.394,
       span = 6.17
     // Streetward bottom bay, then six higher ledges with narrow recessed
@@ -301,8 +304,7 @@ function parkingWalls(o: Pass, outline: Point[]) {
       const start = i ? top - 1.46 : 34
       const web = (l: number, r: number) => {
         if (r - l < 0.01) return
-        const d = 0.181,
-          back = -0.079
+        const d = 0.181
         strip(l, r, start, top, d, concrete)
         g.quad(at(l, top, back), at(l, top, d), at(r, top, d), at(r, top, back), concrete)
         g.quad(at(r, start, back), at(r, start, d), at(l, start, d), at(l, start, back), 0x6c6258)
@@ -319,15 +321,15 @@ function parkingWalls(o: Pass, outline: Point[]) {
       const gap = (l: number, r: number) => {
         const width = r - l
         if (width < 0.1) return
-        strip(l, r, top, top + 1.26, -0.079, 0x24292a)
-        strip(l, r, top + 0.008, top + 0.384, -0.068, 0x4c4a43)
+        strip(l, r, top, top + 1.26, back, 0x24292a)
+        strip(l, r, top + 0.008, top + 0.384, back + 0.011, 0x4c4a43)
         if (near) {
           const n = Math.ceil(width / 1.91)
           for (let k = 0; k < n; k++) {
             const x = l + ((k + 0.5) * width) / n
-            strip(x - 0.064, x + 0.064, top + 1, top + 1.26, -0.023, 0x625e56)
+            strip(x - 0.064, x + 0.064, top + 1, top + 1.26, back + 0.045, 0x625e56)
             if (k % 7 === 3)
-              strip(x - 0.295, x + 0.295, top + 1.038, top + 1.084, -0.014, 0xf9d69a, o.light ?? g)
+              strip(x - 0.295, x + 0.295, top + 1.038, top + 1.084, back + 0.054, 0xf9d69a, o.light ?? g)
           }
         }
       }

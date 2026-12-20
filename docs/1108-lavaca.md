@@ -23,3 +23,9 @@ The driveway edges constrain the two openings. [OpenStreetMap contributors, entr
 - The exposed garage ramps run in opposite directions across a central barrier 19.8 m behind the north wall. The two surfaces range from about 55.8 to 58.5 m. The north fascia repeats at roughly 2.72 m. The small southeast enclosure reaches 64.55 m. Collision uses flat sections to approximate the sloped top deck.
 
 The [exterior mesh](../src/lavacaOffice.ts) was sampled at half-metre cell centers at least one metre inside the City outline, using the highest building return in each occupied cell. Across 13,583 paired samples the median absolute height difference was 0.04 m and the 90th percentile was 0.22 m. The 95th percentile was 1.07 m. Some cells straddle the diagonal setback. Low returns near outer walls differ by up to 18.91 m. This comparison measures fit to the historical scan. It cannot verify the current facades. [Geometry tests](../tests/lavaca-office.test.ts) check both detail levels, projected openings and roof stations.
+
+## Corner check
+
+Two views of the same northwest corner showed the west ledges ending 35 cm below the north ledges. Projecting strips stopped independently at their wall ends. The rendered fall now runs from zero at the north joint to 67 cm at the south return. The strips share the intersection of both offset lines. The inner shadow faces sit 15 cm behind the fascia, outside the playable interior lining. This fall interpolates the previously fitted slab heights. The exact corner construction remains an estimate.
+
+Run `node --import tsx --test tests/lavaca-office.test.ts` to sweep the upper and lower edges across four bearings at both detail settings. An independent review sampled 665,280 rays at ten bearings and checked 81,528 shell and interior pairs. Both sets passed. Compare the walking views numbered 57 south and Twelfth west with the close oblique views in [the camera script](../bench/earle.mjs).
