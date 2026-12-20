@@ -63,6 +63,7 @@ import {firstDisplay,firstShade} from './firstStreet'
 import {isFirst} from './firstPlan'
 import {byPfluger,byFirst,replacedSpan,underLamar,lowerGrade} from './bridgeGrade'
 import {countyGarage,inGarage} from './garagePlan'
+import {parkingPoint} from './parkingSites'
 import {parkingFor, openParking, parkingMouth} from './parkingCuts'
 import {parkingInterior} from './parkingInterior'
 import {garageTerrain} from './garageTerrain'
@@ -407,6 +408,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       m.userData.fine = g.index
     }
   const garages=parkingFor(w.buildings)
+  const gates=garages.map(p=>parkingPoint(p,p.gate,0))
   const { surface, refine } = fitCreeks(water, t, group)
   const trail = boardwalkCells(w)
   const civic = t.step === 10 && w.buildings.some((b) => b.id === civicBlock)
@@ -422,11 +424,15 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
     const x = start.getX(0),
       z = start.getZ(0)
     const cut = extension && x <= 20 && x + dx * 10 >= 0 && z <= -120 && z + dz * 10 >= -150
+    // Retain DEM vertices on both bands beside each driveway. A
+    // thirty-metre chord can cross the Seaholm apron well above eye level.
+    const approaches=gates.filter(([a,b])=>a>x-8&&a<x+10*dx+8&&b>z-8&&b<z+10*dz+8)
     let coarse = coarseIndices(
       dx,
       dz,
       (i, j) =>
         refine(c + i, r + j) ||
+        approaches.some(([a,b])=>Math.abs(x+i*10+15-a)<23&&Math.abs(z+j*10+15-b)<23) ||
         (hotelPool && nearPool(x + 10 * i, z + 10 * j, 30)) ||
         (extension && (upperSoil(x+10*i+15,z+10*j+15,24)||refineSixth(x+10*i,z+10*j)||refineCedar(x+10*i,z+10*j)||refineFirstEast(x+10*i,z+10*j)||refineFirstRamp(x+10*i,z+10*j))) ||
         (t.step===10 && refineBank(x+10*i,z+10*j)) ||
@@ -1548,7 +1554,6 @@ export class Downtown extends T.Group {
       const decks=new Batch(),lamps=new Batch()
       for(const p of sites)parkingInterior(p,decks,lamps,this.ground,true)
       const mesh=decks.mesh(cityPaint)
-      mesh.raycast=castFacade
       mesh.name='parking'
       g.add(mesh)
       if(lamps.pos.length)g.add(lamps.mesh(signLamps(lamps,night)))

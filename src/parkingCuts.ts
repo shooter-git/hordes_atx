@@ -168,6 +168,10 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
   for (let i = 0; i < 8; i++) {
     const l = p.gate + p.span * (i / 8 - 0.5),
       r = l + p.span / 8
-    g.quad(at(l, -1.27), at(l, 0), at(r, 0), at(r, -1.27), 0x99958b)
+    for (let k = 0; k < 4; k++) {
+      const a = -2.21 * (1 - k / 4),
+        b = -2.21 * (1 - (k + 1) / 4)
+      g.quad(at(l, a), at(l, b), at(r, b), at(r, a), 0x99958b)
+    }
   }
 }
