@@ -1,5 +1,10 @@
 # QA and release review
 
+## West Seventh and Rio Grande
+
+- Corrected the tree in the Rio Grande drive, the east alley gap, a missing Eighth Street parking arrow, the projected fascia at 706 and the floating roof access at 717. A regression covers standing and airborne visitors returning to the corrected deck.
+- Check the porch plantings, trim transitions and sheltered parking views on [0266](docs/west-seventh-hill.md). The western parking grade, three roof heights and current street appearances need stronger evidence.
+
 ## West Eighth and West Avenue
 
 - Compared 809 West Avenue with the district photograph and corrected the arched entry, narrow lower opening and upper window alignment. Adjacent bands of paint replace overlapping siding strips at close range.

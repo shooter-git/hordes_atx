@@ -364,6 +364,21 @@ west_eighth_hill = {
     "653305": ('Structure at end of drive 533506', 'masonry', 'light', 'estimated openings', 'flat', 1),
 }
 blocks.update(west_eighth_hill)
+west_seventh_hill = {
+    "466199": ('717 West Avenue', 'masonry', 'buff', 'center passage', 'intersecting ridges and low annex', 1),
+    "656609": ('715 West Avenue', 'masonry', 'buff', 'porch on posts', 'gable with end chimney', 1),
+    "614091": ('708 Rio Grande', 'stucco', 'cream', 'dark window band', 'gable and projecting dormer', 2),
+    "677960": ('705 West Eighth', 'masonry', 'tan', 'side entries inferred', 'long shallow gable', 1),
+    "733650": ('Rear structure east of 717', 'timber', 'light', 'openings estimated', 'pitch', 1),
+    "554703": ('Outbuilding east of 705', 'masonry', 'light', 'opening estimated', 'flat estimate', 1),
+    "675864": ('Shed behind 715', 'timber', 'neutral', 'opening estimated', 'low estimate', 1),
+    "623983": ('Utility structure south of 705', 'masonry', 'tan', 'opening estimated', 'flat', 1),
+    "486149": ('700 Rio Grande', 'masonry', 'cream', 'porch and wide eaves', 'cross hip', 2),
+    "567170": ('Robinson-Macken house', 'timber', 'gray', 'bay and oculus', 'mansard', 2),
+    "611644": ('704 Rio Grande', 'timber', 'pale', 'curved soffit', 'cross gable', 1),
+    "623281": ('McNeal Home', 'timber', 'light', 'six porch posts', 'lower rear annex', 1),
+}
+blocks.update(west_seventh_hill)
 blocks.update(nueces_ninth)
 blocks.update(nueces_tenth)
 blocks.update(west_tenth)
@@ -427,6 +442,24 @@ middle_evidence.update({
     "548389": "City aerial, no classified roof returns",
     "675644": "City survey and 2017 returns",
     "653305": "City survey and 2017 returns",
+})
+middle_status.update({key: "matched / 2017 roof comparison, exterior inferred in part" for key in west_seventh_hill})
+for k in ["554703"]:middle_status[k]="modeled / zero classified core cells"
+middle_status["675864"]="modeled / sparse classified core"
+middle_status["611644"]="modeled / sparse roof returns under trees"
+middle_evidence.update({
+    "466199": "District survey p38 and 2017 returns",
+    "656609": "District survey p37 and 2017 returns",
+    "614091": "District survey p31 and 2017 returns",
+    "677960": "District survey p14 and 2017 returns",
+    "733650": "City survey and 2017 returns",
+    "554703": "City survey, no classified core returns",
+    "675864": "City survey, sparse classified core",
+    "623983": "City survey and 2017 returns",
+    "486149": "District survey and 2017 returns",
+    "567170": "Individual nomination, district survey and 2017 returns",
+    "611644": "District survey and 2017 returns under trees",
+    "623281": "District survey and 2017 returns",
 })
 middle_status.update({key: "matched / 2017 roof comparison, exterior inferred in part" for key in nueces_ninth})
 middle_evidence.update({

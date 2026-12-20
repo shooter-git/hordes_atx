@@ -1,5 +1,7 @@
 # Austin map accuracy
 
+[West Seventh to Eighth, block 0266](docs/west-seventh-hill.md) has twelve City outlines, 4,253 measured cells on nine roofs and 93 paired road samples. Two outbuildings and 704 Rio Grande have insufficient roof coverage. Current conditions at the southwest lot remain partly inferred.
+
 [Block 0251 between Eighth and Ninth](docs/west-eighth-hill.md) has seventeen surveyed outlines, 5,996 historical roof cells at fifteen structures and 94 paired street grades. The two small outbuildings lack classified roof returns. The position of the wall between the lots remains uncertain.
 
 [Block 0234 on West Avenue](docs/west-ninth-hill.md) covers twelve outlines, 4,735 historical roof cells across eleven buildings and 92 street grades. The rear store has too few observations. The largest median difference is 2.48 m at 901 West Avenue, where a second storey postdates the flight.
@@ -1136,7 +1138,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |466150||COA|MAX|44.10|matched / pending|
 |466164||COA|MAX|5.60|matched / pending|
 |466192||COA|MAX|4.29|matched / pending|
-|466199||COA|MAX|6.14|matched / pending|
+|466199|717 West Avenue|COA|MAX|6.14|matched / 2017 roof comparison, exterior inferred in part|
 |466204||COA|MAX|2.57|matched / pending|
 |466208||COA|MAX|6.75|matched / pending|
 |466230||COA|MAX|21.72|matched / pending|
@@ -1271,7 +1273,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |486057||COA|MAX|9.04|matched / pending|
 |486084||COA|MAX|8.65|matched / pending|
 |486121||COA|MAX|19.55|matched / pending|
-|486149||COA|MAX|9.89|matched / pending|
+|486149|700 Rio Grande|COA|MAX|9.89|matched / 2017 roof comparison, exterior inferred in part|
 |486167|Nueces alley outbuilding|COA|MAX|8.05|matched / 2017 roof comparison, use uncertain|
 |486186||COA|MAX|5.67|matched / pending|
 |486246||COA|MAX|23.04|matched / pending|
@@ -2117,7 +2119,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |554672||COA|MAX|24.87|matched / pending|
 |554678||COA|MAX|7.81|matched / pending|
 |554690||COA|MAX|11.89|matched / pending|
-|554703||COA|MAX|2.98|matched / pending|
+|554703|Outbuilding east of 705|COA|MAX|2.98|modeled / zero classified core cells|
 |554717||COA|MAX|85.28|matched / pending|
 |554722||COA|MAX|7.94|matched / pending|
 |554724||COA|MAX|4.55|matched / pending|
@@ -2142,7 +2144,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |566988||COA|MAX|7.52|matched / pending|
 |567131||COA|MAX|8.74|matched / pending|
 |567165||COA|MAX|6.22|matched / pending|
-|567170||COA|MAX|11.86|matched / pending|
+|567170|Robinson-Macken house|COA|MAX|11.86|matched / 2017 roof comparison, exterior inferred in part|
 |567219||COA|MAX|3.26|matched / pending|
 |567249||COA|MAX|5.11|matched / pending|
 |567337||COA|MAX|2.48|matched / pending|
@@ -2753,7 +2755,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |611598||COA|MAX|3.49|matched / pending|
 |611618||COA|MAX|6.33|matched / pending|
 |611629||COA|MAX|26.14|matched / pending|
-|611644||COA|MAX|6.36|matched / pending|
+|611644|704 Rio Grande|COA|MAX|6.36|modeled / sparse roof returns under trees|
 |611691||COA|MAX|5.71|matched / pending|
 |611712||COA|MAX|21.59|matched / pending|
 |611722||COA|MAX|6.42|matched / pending|
@@ -2848,7 +2850,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |613996||COA|MAX|3.58|matched / pending|
 |614005||COA|MAX|7.94|matched / pending|
 |614011||COA|MAX|5.64|matched / pending|
-|614091||COA|MAX|11.29|matched / pending|
+|614091|708 Rio Grande|COA|MAX|11.29|matched / 2017 roof comparison, exterior inferred in part|
 |614127||COA|MAX|7.98|matched / pending|
 |614243||COA|MAX|16.71|matched / pending|
 |614244|603 West Ninth|COA|MAX|9.93|matched / 2017 roof comparison|
@@ -2945,7 +2947,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |623207||COA|MAX|4.92|matched / pending|
 |623252||COA|MAX|7.99|matched / pending|
 |623263||COA|MAX|6.20|matched / pending|
-|623281||COA|MAX|8.44|matched / pending|
+|623281|McNeal Home|COA|MAX|8.44|matched / 2017 roof comparison, exterior inferred in part|
 |623336||COA|MAX|3.47|matched / pending|
 |623360||COA|MAX|2.89|matched / pending|
 |623370|907 Rio Grande|COA|MAX|11.19|matched / 2017 roof comparison, exterior inferred in part|
@@ -2970,7 +2972,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |623930||COA|MAX|7.54|matched / pending|
 |623961||COA|MAX|6.18|matched / pending|
 |623964||COA|MAX|8.77|matched / pending|
-|623983||COA|MAX|3.31|matched / pending|
+|623983|Utility structure south of 705|COA|MAX|3.31|matched / 2017 roof comparison, exterior inferred in part|
 |623987||COA|MAX|11.10|matched / pending|
 |624005|605 West Twelfth|COA|MAX|8.77|matched / 2017 roof comparison, estimated finish|
 |624014||COA|MAX|5.34|matched / pending|
@@ -3293,7 +3295,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |656537||COA|MAX|29.77|matched / pending|
 |656573||COA|MAX|5.37|matched / pending|
 |656578||COA|MAX|5.26|matched / pending|
-|656609||COA|MAX|6.60|matched / pending|
+|656609|715 West Avenue|COA|MAX|6.60|matched / 2017 roof comparison, exterior inferred in part|
 |656621||COA|MAX|10.80|matched / pending|
 |656663||COA|MAX|4.84|matched / pending|
 |656694||COA|MAX|9.05|matched / pending|
@@ -3382,7 +3384,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |675735|Rear carport|COA|MAX|5.22|matched / 2017 roof comparison|
 |675823||COA|MAX|5.80|matched / pending|
 |675827||COA|MAX|3.42|matched / pending|
-|675864||COA|MAX|3.08|matched / pending|
+|675864|Shed behind 715|COA|MAX|3.08|modeled / sparse classified core|
 |675884||COA|MAX|3.85|matched / pending|
 |675931||COA|MAX|13.23|matched / pending|
 |675932||COA|MAX|8.51|matched / pending|
@@ -3476,7 +3478,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |677912||COA|MAX|5.15|matched / pending|
 |677951|Former southwest shed|COA|MAX|3.24|retired / 2025 aerial, survey record only|
 |677959||COA|MAX|4.48|matched / pending|
-|677960||COA|MAX|7.95|matched / pending|
+|677960|705 West Eighth|COA|MAX|7.95|matched / 2017 roof comparison, exterior inferred in part|
 |677978||COA|MAX|2.87|matched / pending|
 |678041||COA|MAX|9.93|matched / pending|
 |681531||COA|MAX|2.41|matched / pending|
@@ -4025,7 +4027,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |733641||COA|MAX|6.49|matched / pending|
 |733642||COA|MAX|5.68|matched / pending|
 |733646||COA|MAX|7.13|matched / pending|
-|733650||COA|MAX|4.09|matched / pending|
+|733650|Rear structure east of 717|COA|MAX|4.09|matched / 2017 roof comparison, exterior inferred in part|
 |733659|West Ninth and Lavaca corner|COA|MAX|11.53|matched / 2017 roof fit, upper rails estimated|
 |733682||COA|MAX|2.81|matched / pending|
 |733708||COA|MAX|46.45|matched / pending|

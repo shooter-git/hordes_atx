@@ -1,5 +1,7 @@
 # Hordes ATX
 
+[West Seventh to Eighth, block 0266](docs/west-seventh-hill.md) joins West Avenue to Rio Grande. Check the porch vegetation, reconcile the three under-observed roofs with a later survey and inspect both approaches to all four streets after each grade change.
+
 [West Eighth to Ninth, block 0251](docs/west-eighth-hill.md) connects both sides of the Rio Grande circle. Check the day and night comparisons before release. Continue south across Eighth to the twelve outlines on block 0266 and verify the continuation of the lower West Avenue grade.
 
 [West Avenue and Ninth, block 0234](docs/west-ninth-hill.md) links the two sides of Rio Grande and the upper garden to the lower court. Continue across Ninth to the seventeen outlines on block 0251 between West Avenue and Rio Grande. Check the crest, the alley and both approaches from Eighth.

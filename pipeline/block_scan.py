@@ -71,6 +71,7 @@ def assignment(world):
     investigated.update({"484770", "655319", "592634", "485552", "675400", "623370", "548475", "570153", "714028", "653380", "653657"})
     investigated.update({"569514", "503625", "624295", "698772", "714503", "501857", "533823", "512961", "677493", "502986", "512859", "663096"})
     investigated.update({"507397", "696422", "485447", "733119", "696653", "548422", "734783", "654890", "549899", "507407", "613590", "697018", "549823", "622909", "548389", "675644", "653305"})
+    investigated.update({"466199", "656609", "614091", "677960", "733650", "554703", "675864", "623983", "486149", "567170", "611644", "623281"})
     investigated.update(rio)
     investigated.update({"502964", "674970", "568435", "591686", "528401", "485237"})
     investigated.update({"507697", "551727", "569734", "588672", "592609", "593943",
@@ -112,6 +113,8 @@ def assignment(world):
             state = "eleven roofs compared - sparse rear store and renovation open"
         if label == "block-0251":
             state = "fifteen roofs compared - two unobserved outbuildings open"
+        if label == "block-0266":
+            state = "nine roofs compared - two outbuildings and 704 under trees open"
         yield [label, n, len(items)-n, " ".join(map(str, sides)), " / ".join(names),
                " ".join(sorted(items)), " ".join(sorted(paired.intersection(items))), state]
 
