@@ -1,3 +1,4 @@
+import { woodmansee } from './woodmansee'
 import { skywalk } from './skywalk'
 import { countyFlags } from './countyFlags'
 import { type Batch } from './mesh'
@@ -154,6 +155,7 @@ function annex(f: Face, near: boolean, low: number, plaza = false) {
 }
 export function justiceBase(g: Batch, ring: Point[], grade: Grade, near: boolean, inset: Point[][]) {
   countyFlags(g, grade, near)
+  woodmansee(g, grade, near)
   // The south wing rises continuously from the street. Terminate the
   // shared plinth at its wall so that no ledge cuts across the windows.
   const outer = jailRim[jailRim.length - 1]

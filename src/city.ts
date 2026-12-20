@@ -1,3 +1,4 @@
+import {memorialGrade,memorialFixtures} from './woodmanseePlan'
 import {crossing,sweattFoot,spanHeight as skywalkHeight,returnHeight} from './skywalkPlan'
 import {westWalk} from './bremondPlan'
 import {plazaGrade as countyPlazaGrade} from './plazaGrade'
@@ -155,7 +156,7 @@ export class City {
      {...b,p:sweattFoot(p)},...crossing)
     const canopy=obstacles.findIndex(b=>b.id==='677392')
     if(canopy>=0)obstacles.splice(canopy,1,...plazaRoof())
-    obstacles.push(...plazaFixtures)
+    obstacles.push(...plazaFixtures,...memorialFixtures)
    }
    obstacles.push(...civicObstacles)
   }
@@ -289,9 +290,12 @@ export class City {
   if(deck===undefined&&this.longCenter&&inSite(x,z))return siteGround(x,z,surface)
   if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)||byRiver(x,z)||byLattice(x,z)||this.creeks&&nearCreek(x,z)))return lowerGrade(x,z,this.hasCapitol?avenueGrade(x,z,surface):surface)
   // Fade the street correction into the independent park and forecourt survey.
-  if(this.hasCivic&&x> -640&&x< -517&&z>64&&z<161){
+  if(this.hasCivic&&x> -640&&x< -517&&z>64&&z<180){
    const [u,v]=inCounty(x,z)
-   if(u> -60&&u<38&&v> -39&&v<25)return countyPlazaGrade(u,v,this.hasCapitol&&deck===undefined?avenueGrade(x,z,surface):surface)
+   if(u> -60&&u<38&&v> -39&&(v<25||u>1&&u<28&&v<51)){
+    const base=this.hasCapitol&&deck===undefined?avenueGrade(x,z,surface):surface
+    return memorialGrade(u,v,countyPlazaGrade(u,v,base))
+   }
   }
   if(this.hasCapitol&&deck===undefined&&x> -709&&x< -542&&z>295&&z<515){
    const [u,v]=inAvenue(x,z)
