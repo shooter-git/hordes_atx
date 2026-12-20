@@ -115,6 +115,12 @@ test('Rio front steps share landing and toe with foot support', () => {
     }
     assert.ok(Math.abs(rioWalk(u, v, 0) - y) < 1e-5)
     assert.ok(Math.abs(rioWalk(u + a * n, v + b * n, 0) - toe) < 1e-5)
-    assert.equal(rioWalk(u + b * w, v - a * w, 17), 17)
+    assert.equal(rioWalk(u + b * w + a, v - a * w + b, 17), 17)
+    if (id === sayers || id === gilfillan) {
+      // A player remains outside the City footprint from here up to the door.
+      for (const distance of [0.04, 0.4, 0.91, 1.44, 1.88])
+        for (const offset of [-2.21, 0, 2.21])
+          assert.equal(rioWalk(u - a * distance + b * offset, v - b * distance - a * offset, 18), y)
+    }
   }
 })

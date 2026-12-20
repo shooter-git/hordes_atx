@@ -121,13 +121,25 @@ export const rioPorches = {
   [martin]: [-630.25, 650.71, 23.48, 2.59, 3.83, 0, 1, 21.88],
   [gilfillan]: [-640.83, 579.1, 25.51, 2.9, 3.23, 0, -1, 24.23],
 } as const
-const paths = Object.values(rioPorches)
+// The two cantilevered porches project beyond the collision outlines.
+// Their full slabs are walkable behind the top riser, including the
+// corners outside the stair width. Martin's gallery is inside its ring.
+const paths = [
+  [rioPorches[sayers], 2.39, 6.83, 0.32],
+  [rioPorches[gilfillan], 2.78, 5.41, 0.106],
+  [rioPorches[martin], 0.35, 2.59, 0],
+] as const
 export function rioWalk(u: number, v: number, h: number) {
   if (u < -694 || u > -628 || v < 575 || v > 655) return h
-  for (const [x, z, y, w, n, a, b, toe] of paths) {
+  for (const [[x, z, y, w, n, a, b, toe], depth, width, lip] of paths) {
     const run = (u - x) * a + (v - z) * b,
       d = Math.abs((u - x) * b - (v - z) * a)
-    if (run < -0.35 || run > n + 0.35 || d > w / 2 + 0.16) continue
+    if (run < -depth || run > n + 0.35 || d > width / 2 + 0.16) continue
+    if (run <= lip && depth > 1) {
+      const cover = Math.min(1, (run + depth) / 0.16, (width / 2 + 0.16 - d) / 0.16)
+      return h + cover * (y - h)
+    }
+    if (d > w / 2 + 0.16) continue
     const q = Math.min(1, (run + 0.35) / 0.35, (n + 0.35 - run) / 0.35, (w / 2 + 0.16 - d) / 0.19)
     return h + q * (y + (toe - y) * Math.max(0, Math.min(1, run / n)) - h)
   }
