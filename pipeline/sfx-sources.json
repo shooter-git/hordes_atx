@@ -1007,13 +1007,32 @@
  },
  "car-alarm": {
   "loop": true,
-  "crossfade": 0.2,
-  "rms": -17,
+  "crossfade": 0.05,
+  "rms": -20,
+  "threshold": -110,
+  "fade": 0.003,
+  "filter": "highpass=f=180,lowpass=f=4300",
   "variants": [
    {
-    "file": "x/soundbible-888.wav",
-    "start": 0,
-    "duration": 6.6
+    "file": "x/fs-150981.mp3",
+    "sha256": "c8aff490ff6068f1fac31df7c9d52c6e7d31ece666aab3753315be5a8e263556",
+    "start": 1.5,
+    "duration": 4.552,
+    "gain": -1.5
+   },
+   {
+    "file": "x/fs-54086.mp3",
+    "sha256": "223f0ad0d7f5eb211268f70f72201e013a5fec6ed53aea9f523b6bf66073d594",
+    "start": 1.28,
+    "duration": 3.13,
+    "gain": -4.8
+   },
+   {
+    "file": "x/fs-51747.mp3",
+    "sha256": "a01e37982fe81015823f4c6a8a4eee00ecc1fb743e0ab8118a763046c4113d98",
+    "start": 0.506,
+    "duration": 2.03,
+    "gain": -1.7
    }
   ]
  },
