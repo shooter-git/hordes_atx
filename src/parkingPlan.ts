@@ -71,13 +71,37 @@ export function parkingSolid(p: ParkingSite, u: number, v: number, y: number, en
 }
 
 // Limit the extra narrow slab checks to segments crossing a garage.
+const cell = (x: number, z: number) => Math.floor(x / 40) * 8192 + Math.floor(z / 40)
 export class ParkingIndex {
+  private grid = new Map<number, ParkingSite[]>()
+  private mouths = new Map<number, ParkingSite[]>()
+
   readonly active: ParkingSite[]
   constructor(ids: Set<string>) {
     this.active = parkingSites.filter((p) => ids.has(p.id))
+    for (const p of this.active) {
+      for (const [map, center, w, end] of [
+        [this.grid, 0, p.width / 2, p.length],
+        [this.mouths, p.gate, p.span / 2, 1],
+      ] as const) {
+        const corners = [center - w, center + w].flatMap((u) =>
+          [-1, end].map((v) => parkingPoint(p, u, v))
+        )
+        const X = corners.map(([x]) => Math.floor(x / 40)),
+          Z = corners.map(([, z]) => Math.floor(z / 40))
+        for (let i = Math.min(...X); i <= Math.max(...X); i++)
+          for (let j = Math.min(...Z); j <= Math.max(...Z); j++) {
+            const k = i * 8192 + j
+            if (!map.has(k)) map.set(k, [])
+            map.get(k)!.push(p)
+          }
+      }
+    }
   }
   at(x: number, z: number, mouth = false) {
-    for (const p of this.active) {
+    const sites = (mouth ? this.mouths : this.grid).get(cell(x, z))
+    if (!sites) return
+    for (const p of sites) {
       const X = x - p.x,
         Z = z - p.z,
         v = X * p.dx + Z * p.dz
@@ -87,7 +111,10 @@ export class ParkingIndex {
     }
   }
   crosses(x: number, z: number, X: number, Z: number) {
-    for (const p of this.active) {
+    const key = cell(x, z)
+    const nearby = key === cell(X, Z) ? this.grid.get(key) : this.active
+    if (!nearby) return false
+    for (const p of nearby) {
       const a = (x - p.x) * p.dx + (z - p.z) * p.dz,
         b = (X - p.x) * p.dx + (Z - p.z) * p.dz
       if ((a < -1 && b < -1) || (a > p.length && b > p.length)) continue
@@ -124,9 +151,12 @@ export function parkingMove(p: ParkingSite, body: Body, dx: number, dz: number, 
     dv = dx * p.dx + dz * p.dz
   if (du && valid(u + du, v)) u += du
   if (dv && valid(u, v + dv)) v += dv
-  if (origU !== u || origV !== v) [body.x, body.z] = parkingPoint(p, u, v)
+  // Apply only the displacement in world space to avoid accumulating
+  // gate orientation rounding error during a long walk.
+  body.x += (u - origU) * p.dz + (v - origV) * p.dx
+  body.z -= (u - origU) * p.dx - (v - origV) * p.dz
   body.roof = v >= 0 ? parkingKey(p) : ''
-  if ('vy' in body && body.vy === 0) body.y = y
+  if (!('vy' in body) || body.vy === 0) body.y = y
   return y
 }
 // A pursuer uses the flank aisle to reach the correct end of the
@@ -167,8 +197,9 @@ export function parkingPursuit(p: ParkingSite, m: Body, target: Body, ground: Gr
   if (goalRamp || here !== there) {
     const upward = there > here || (goalRamp && here === there)
     const depart = upward ? front : rear
+    if (u <= edge - 0.99 && (upward ? v < rampStart : v > rampEnd(p)))
+      return go(center, upward ? rear : front)
     if (Math.abs(v - depart) < 1.17) {
-      if (u <= edge - 0.99) return go(center, upward ? rear : front)
       return go(center, depart)
     }
     if (u < edge + 0.61 && (v < rampStart || v > rampEnd(p)))

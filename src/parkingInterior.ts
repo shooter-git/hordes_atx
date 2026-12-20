@@ -62,6 +62,11 @@ export function parkingInterior(
     else batch.quad(a, b, e, d, c)
   }
   function wall(c: number, u: number, v: number, U: number, V: number, y: number, Y: number) {
+    // Wind the quads toward the clear aisle, including both portal returns.
+    if ((U > u && v > p.length - 1) || (v < 1 && U < u) || (V > v && u < 0)) {
+      ;[u, U] = [U, u]
+      ;[v, V] = [V, v]
+    }
     g.quad(point(u, v, y), point(U, V, y), point(U, V, Y), point(u, v, Y), c)
   }
   function slab(u: number, v: number, U: number, V: number, y: number, Y = y) {
@@ -70,10 +75,16 @@ export function parkingInterior(
     plane(ceiling, u, v, U, V, y + h, Y + h, true)
   }
   function arrow(u: number, v: number, y: number, dir: number, slope = 0) {
-    const a = (x: number, z: number) => point(u + x, v + dir * z, y + 0.024 + dir * z * slope)
+    const a = (x: number, z: number) => point(u - dir * x, v + dir * z, y + 0.024 + dir * z * slope)
     g.quad(a(-0.095, -1), a(0.095, -1), a(0.095, 0.19), a(-0.095, 0.19), paint)
-    for (const s of [-1, 1])
-      g.quad(a(0, 0.817), a(0.526 * s, 0.016), a(0.315 * s, -0.115), a(0, 0.378), paint)
+    for (const s of [-1, 1]) {
+      const l = a(0.526 * s, 0.016),
+        r = a(0.315 * s, -0.115),
+        t = a(0, 0.817),
+        b = a(0, 0.378)
+      if (s < 0) g.quad(t, l, r, b, paint)
+      else g.quad(t, b, r, l, paint)
+    }
   }
   // Painted bay number on the solid end wall. Limit line art to each
   // driver's primary sightline and two contrasting wall stripes.
