@@ -36,7 +36,7 @@ const samples: Record<string, number[][]> = {
     [-779, 147.5, 29.44],
   ],
   '506126': [[-806.6, 150.1, 28.21]],
-  '590374': [[-807.7, 214, 28.31]],
+  '590374': [[-807.7, 214, 27.97]],
 }
 function area(p: Point[]) {
   return p.reduce((s, [x, z], i) => {
@@ -93,6 +93,7 @@ for (const near of [false, true])
         }
         for (const s of escapes) {
           check((s.west + s.top) / 2, s.v, s.y)
+          check((s.west + s.inside) / 2, (s.v + s.end) / 2, s.y)
           for (let i = 0; i < s.n; i++)
             check(s.top + ((s.east - s.top) * (i + 0.5)) / s.n, s.v, s.y - ((s.y - s.base) * i) / s.n)
         }

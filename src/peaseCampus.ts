@@ -1,5 +1,5 @@
 import type { Building, Point } from './world'
-import type { Batch, V } from './mesh'
+import type { Batch } from './mesh'
 import type { Face } from './frontage'
 import { lettering } from './rioLetters'
 import {
@@ -8,7 +8,6 @@ import {
   level,
   mechanical,
   shelf,
-  windows,
   iron,
   slate,
   steel,
@@ -39,7 +38,7 @@ const stucco = 0xd9bf91,
   wood = 0x683f35,
   bronze = 0x5b483b,
   zinc = 0xa19780,
-  roof = 0x8e8980,
+  roof = 0xb2aea5,
   graphite = 0x383534,
   tan = 0xbea778
 function box(
@@ -146,28 +145,40 @@ function escape(o: Pass, s: (typeof escapes)[number]) {
   const run = (east - top) / n,
     rise = (y - base) / n
   box(g, shadow, (west + top) / 2, v, y - 0.09, top - west, w, 0.18)
-  const extra = west === escapes[2].west ? 1.645 : 0
-  if (extra)
-    box(g, shadow, (west + top) / 2, v - w * 0.5 - extra * 0.5, y - 0.09, top - west, extra, 0.18)
+  const { inside, end } = s
+  const sign = Math.sign(end - v)
+  const inner = v + (sign * w) / 2,
+    outer = v - (sign * w) / 2
+  box(
+    g,
+    shadow,
+    (west + inside) / 2,
+    (end + inner) / 2,
+    y - 0.09,
+    inside - west,
+    Math.abs(end - inner),
+    0.18
+  )
   const len = Math.hypot(east - top, y - base),
     ang = -Math.atan2(y - base, east - top)
   for (let i = 0; i < n; i++) {
     box(g, zinc, top + (i + 0.5) * run, v, y - i * rise - 0.051, run + 0.018, w - 0.046, 0.101)
   }
   for (const d of [-1, 1]) {
-    const line = v + d * (w / 2 - 0.036)
+    const line = v + d * (w / 2 - 0.036),
+      start = d === sign ? inside : west
     const [x, z] = avenue(west + 0.144, line)
     const b = o.ground(x, z) - 0.22
     box(g, shadow, west + 0.144, line, (b + y) / 2, 0.106, 0.106, y - b)
     box(g, shadow, (top + east) / 2, line, (base + y) / 2 - 0.128, len, 0.064, 0.228, ang)
     for (const a of near ? [0.14, 0.996] : [0.996]) {
       box(g, tan, (top + east) / 2, line, (base + y) / 2 + a, len, 0.045, 0.047, ang)
-      box(g, tan, (west + top) / 2, line, y + a, top - west, 0.046, 0.047)
+      if (start < top) box(g, tan, (start + top) / 2, line, y + a, top - start, 0.046, 0.047)
     }
     const pitch = near ? 0.178 : 0.774
-    const count = Math.ceil((east - west) / pitch)
+    const count = Math.ceil((east - start) / pitch)
     for (let i = 0; i <= count; i++) {
-      const u = west + ((east - west) * i) / count,
+      const u = start + ((east - start) * i) / count,
         h = y - Math.max(0, ((u - top) * rise) / run)
       if (!i || !near || i % 5 === 0) box(g, shadow, u, line, h + 0.448, 0.044, 0.044, 1.126)
       else
@@ -180,8 +191,23 @@ function escape(o: Pass, s: (typeof escapes)[number]) {
         )
     }
   }
-  box(g, tan, west, v, y + 0.996, 0.044, w, 0.047)
-  for (let i = 1; i < 8; i++) box(g, tan, west, v + (i / 8 - 0.5) * w, y + 0.47, 0.024, 0.024, 1.029)
+  for (const u of [west, inside]) {
+    const a = u === west ? outer : inner
+    box(g, tan, u, (a + end) / 2, y + 0.996, 0.044, Math.abs(a - end), 0.047)
+    const n = Math.ceil(Math.abs(a - end) / (near ? 0.16 : 0.69))
+    for (let i = 0; i < n; i++) {
+      const t = a + (i * (end - a)) / n
+      if (i % 6 === 0) box(g, tan, u, t, y + 0.47, 0.044, 0.044, 1.029)
+      else
+        g.quad(
+          at(u, t - 0.012, y - 0.036),
+          at(u, t + 0.012, y - 0.036),
+          at(u, t + 0.012, y + 0.99),
+          at(u, t - 0.012, y + 0.99),
+          tan
+        )
+    }
+  }
 }
 function east(o: Pass, f: Face) {
   const { g, near } = o
@@ -250,7 +276,7 @@ function frontages(o: Pass, P: Plates) {
   east(o, face(g, p, 8))
   // South lower wing retains boarded openings and the tall metal stair.
   const sw = face(g, tall, 1)
-  for (const x of [2.981, 5.019, 7.015]) {
+  for (const x of [1.222, 3.162, 5.102]) {
     opening(o, sw, x, 1.576, 37.469, 2.667)
     opening(o, sw, x, 1.576, 32.563, 2.848)
   }
@@ -261,11 +287,12 @@ function frontages(o: Pass, P: Plates) {
     for (let j = 0; j < n; j++) {
       const x = t + (j + 0.5 - n / 2) * pitch
       opening(o, f, x, pitch - 0.321, 37.421, 2.629)
-      if (j === doorAt) {
+      if (j === doorAt && f !== north) {
         door(o, f, x, 31.74, false)
         f.plate(0x9c5c44, x, 34.752, 0.037, 1.339, 1.103)
       } else opening(o, f, x, pitch - 0.321, 32.55, 2.761)
-      if (j === doorAt && f === north) door(o, f, x, level(f, x, o.ground), true)
+      if ((j === doorAt && f === north) || (f === south && t > 25))
+        door(o, f, x, level(f, x, o.ground), true)
       else opening(o, f, x, pitch - 0.321, 28.584, 2.056)
     }
   }
@@ -495,8 +522,9 @@ function store(o: Pass, P: Plates) {
   const { g, near, b } = o
   const [p, , H] = P[0]
   const small = b.id === '506126'
-  const rear = (i: number) => (small ? i === 0 || i === 1 : i === 0 || i === 3)
-  const heights = p.map((_, i) => H + (rear(i) ? -0.188 : 0.188))
+  const heights = small
+    ? [H + 0.117, H - 0.221, H - 0.076, H + 0.143]
+    : [H - 0.931, H + 0.148, H + 0.225, H - 0.813]
   const k = g.pos.length
   g.cap(p, H, 0xbebeba)
   for (let i = 0; i < 4; i++) g.pos[k + i * 3 + 1] = heights[i]
@@ -522,16 +550,20 @@ function store(o: Pass, P: Plates) {
       steel
     )
     const L = level(f, f.m, o.ground)
-    if (near) for (let x = 0.17; x < f.length; x += 0.243) f.plate(tan, x, H - 1.459, 0.014, 0.022, 2.139)
-    if (j === (small ? 3 : 2)) {
+    if (near)
+      for (let x = 0.17; x < f.length; x += 0.243) {
+        const top = h + ((Y - h) * x) / f.length - 0.174
+        f.plate(tan, x, (top + 25) / 2, 0.014, 0.022, top - 25)
+      }
+    if (j === (small ? 3 : 1)) {
       f.plate(iron, f.m, L + 1.054, 0.041, 1.821, 2.226)
       for (const s of [-1, 1]) {
         f.plate(slate, f.m + s * 0.427, L + 1.052, 0.056, 0.831, 2.133)
         if (near) f.box(pearl, f.m + s * 0.094, L + 1.03, 0.109, 0.035, 0.186, 0.106)
       }
-    } else if (j === 1) {
-      f.plate(iron, f.m, H - 0.587, 0.031, 0.787, 0.424)
-      if (near) for (let k = 0; k < 5; k++) f.plate(zinc, f.m, H - 0.437 - k * 0.073, 0.056, 0.723, 0.038)
+    } else if (j === (small ? 1 : 2)) {
+      f.plate(iron, f.m, H - 0.737, 0.031, 0.787, 0.424)
+      if (near) for (let k = 0; k < 5; k++) f.plate(zinc, f.m, H - 0.587 - k * 0.073, 0.056, 0.723, 0.038)
     }
   }
 }
