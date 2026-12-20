@@ -69,6 +69,8 @@ def assignment(world):
     investigated.update(guadalupe)
     investigated.update(nueces)
     investigated.update(rio)
+    investigated.update({"486760", "502450", "506281", "507823", "551856", "552344", "588678",
+                         "614706", "624005", "654672", "656262", "699100", "700214"})
     investigated.update({"462804", "507295", "507730", "508033", "529730", "550196",
                          "550488", "568182", "568565", "596897", "696837", "699893"})
     investigated.update({"567624", "589406", "590676", "657123", "700362", "732323"})

@@ -7,6 +7,7 @@ import { avenueGrade } from '../src/avenueGrade'
 import { avenue } from '../src/avenuePlan'
 import { rioVillas } from '../src/rioVillas'
 import {
+  porchBase,
   isRioVilla,
   rioVillaPlates,
   rioVillaWalk,
@@ -71,7 +72,7 @@ test('Rio Grande south sheets retain the eight City footprints and positive roof
     const q = rioVillaPlates(b)
     assert.deepEqual(
       q.filter(([, y]) => y === null).map(([p]) => p),
-      b.id === '699100' ? [b.p, original, link] : [b.p]
+      b.id === '699100' ? [b.p, original, link] : b.id === '588678' ? [b.p, porchBase] : [b.p]
     )
     for (const [p, y, h] of q) {
       assert.ok(area(p) < -0.1)
@@ -173,4 +174,9 @@ test('The three staircases have guarded flanks, clear centerlines and a continuo
         for (const sign of [-1, 1]) assert.ok(!clear(u + (sign * width) / 2, v + t))
     }
   }
+})
+
+test('The east return foundation at 602 cannot be used for a spawn', () => {
+  assert.ok(city.blocked(...avenue(-646.767, 217.206), 0.01))
+  assert.ok(!city.blocked(...avenue(-653.53, 218.31), 0.35))
 })

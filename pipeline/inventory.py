@@ -272,6 +272,22 @@ eleventh_west = {
     "550488": ("San Antonio lane outbuilding", "estimated siding", "neutral", "small rectangular plan", "gable", 1),
     "699893": ("San Antonio auxiliary cover", "estimated metal", "neutral", "compact rectangle", "flat", 1),
 }
+rio_eleventh = {
+    "486760": ("1104 Nueces duplex", "siding", "white", "two gabled wings", "gable and recessed link", 2),
+    "502450": ("1100 Nueces", "masonry and glass", "pale", "clerestory and balcony", "flat", 2),
+    "506281": ("Eleventh lane structure", "estimated masonry", "neutral", "inferred openings", "flat", 2),
+    "507823": ("606 West Eleventh", "siding", "green", "columned porch and fanlight", "cross gables and hip", 2),
+    "551856": ("Twelfth parking outbuilding", "estimated siding", "neutral", "service opening", "shallow pitch", 1),
+    "552344": ("Capitol Quarters", "render and glazing", "white", "glazed stair and window shades", "terrace", 5),
+    "588678": ("602 West Eleventh", "brick", "buff", "square piers and vent", "low hip", 2),
+    "614706": ("1105 Rio Grande rear building", "siding", "light", "louver", "hip", 1),
+    "624005": ("605 West Twelfth", "siding", "light", "recessed steps", "hip", 1),
+    "654672": ("603 West Twelfth", "siding", "light", "Craftsman porch", "cross gable", 1),
+    "656262": ("1111 Rio Grande", "brick", "pale yellow", "arched middle bay and metal shades", "parapet", 2),
+    "699100": ("Hatzfeld House", "brick", "warm red", "arched door and upper addition", "pitched", 2),
+    "700214": ("1105 Rio Grande bungalow", "siding", "light", "louver and porch", "hip", 1),
+}
+blocks.update(rio_eleventh)
 blocks.update(eleventh_west)
 blocks.update(earle)
 blocks.update(twelfth)
@@ -279,6 +295,26 @@ blocks.update(rio)
 blocks.update(nueces)
 middle_status = {**jacinto_status, **guadalupe_status, **west_status, **rio_status, **nueces_status}
 middle_evidence = {**jacinto_evidence, **guadalupe_evidence, **west_evidence, **rio_evidence, **nueces_evidence}
+middle_status.update({key: "matched / 2017 roof comparison, estimated finish" for key in rio_eleventh})
+middle_status["552344"] = "matched / post-flight apartment, terrace estimated"
+middle_status["699100"] = "matched / separate front wing and sparse rear sample"
+for key in ("551856", "506281"):
+    middle_status[key] = "matched / sparse roof sample, inferred exterior"
+middle_evidence.update({
+    "486760": "Historic district page 29 and 2017 flight, twin doors estimated",
+    "502450": "District photo 51 and 2017 roof returns",
+    "506281": "City footprint and partial 2017 returns, use unknown",
+    "507823": "District inventory page 19 and 2017 roof returns",
+    "551856": "Small City outline, shallow roof inferred",
+    "552344": "Architect photos, engineer account and newer City height",
+    "588678": "District photo 19 and 2017 roof returns",
+    "614706": "2017 City review and district inventory, rear building assignment inferred",
+    "624005": "District page 22 and 2017 roof returns",
+    "654672": "District page 22 and 2017 roof returns",
+    "656262": "City office study page 64 and district inventory page 34",
+    "699100": "District photo 13, 2025 inspection and 2017 returns above survey feature 620707",
+    "700214": "City review, district inventory and 2017 roof returns",
+})
 middle_status.update({key: "matched / 2017 roof comparison, estimated finish" for key in eleventh_west})
 middle_status["550488"] = "matched / sparse roof sample"
 middle_status["596897"] = "matched / partial roof sample, seasonal canopy inferred"

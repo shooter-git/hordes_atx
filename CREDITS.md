@@ -1,5 +1,7 @@
 # Credits and use
 
+[Rio Grande and West Eleventh](docs/rio-eleventh.md) uses the City of Austin survey, roadway sign inventory and office study, USGS 3DEP, Texas Historical Commission district records, and map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. McKinney York and Structures provided public project references. All game geometry and sign graphics here are original.
+
 [San Antonio to Guadalupe](docs/earle.md) uses City of Austin planimetrics, sign inventories, USGS 3DEP and map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. Travis County’s budget cover and [historic and owner photographs](docs/guadalupe-west.md) informed original geometry. The reference images are excluded from the distribution.
 
 [West Twelfth](docs/1108-lavaca.md) and [Guadalupe](docs/granger.md) use City of Austin and USGS survey data. The Library of Congress HABS drawings, County and state records, Wikimedia Commons photographs, leasing materials and parking operator photographs informed original models. [Parking sources](docs/parking-audit.md) include City addresses and driveway records, Travis County parcel information and OpenStreetMap contributors. No reference photographs ship with the game.

@@ -1,4 +1,4 @@
-// Run node bench/west-surfaces.mjs [--rio|--earle|--nueces] [--dense] [--details] from a game checkout.
+// Run node bench/west-surfaces.mjs [--rio|--eleventh|--earle|--nueces] [--dense] [--details] from a game checkout.
 // Five lines at 20 cm intervals on each segment. Dense mode also sweeps
 // the nominal profile at 20 cm intervals before curb offsets are applied.
 // Exercise the same road batches and both terrain index buffers as the renderer,
@@ -15,6 +15,7 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 })
 const load = (name) => server.ssrLoadModule('/src/' + name + '.ts')
+const eleventh = process.argv.includes('--eleventh')
 const nueces = process.argv.includes('--nueces')
 const earle = process.argv.includes('--earle')
 const rio = process.argv.includes('--rio')
@@ -35,19 +36,22 @@ globalThis.document = { baseURI: 'http://localhost/' }
 const raw = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
 const city = new Simulation(raw, ['west'], 'runner')
 const dt = new Downtown(city)
-const ids = nueces
-  ? [49, 55, 56, 67, 1054]
-  : earle
-    ? [55, 57, 58, 933, 946]
-    : rio
-      ? [962, 273, 51, 52, 243, 147, 419, 474, 482, 483, 353, 330, 871, 1213, 1214, 390, 802]
-      : [734, 109, 238, 647, 353, 1213, 1214, 51, 147, 41, 352, 242, 473]
+const ids = eleventh
+  ? [213, 931, 992, 1053, 1054]
+  : nueces
+    ? [49, 55, 56, 67, 1054]
+    : earle
+      ? [55, 57, 58, 933, 946]
+      : rio
+        ? [962, 273, 51, 52, 243, 147, 419, 474, 482, 483, 353, 330, 871, 1213, 1214, 390, 802]
+        : [734, 109, 238, 647, 353, 1213, 1214, 51, 147, 41, 352, 242, 473]
 const spans = []
 const roads = new Batch(),
   curbs = new Batch(),
   extra = new Batch()
 const inside = (x, z, pad = 0) => {
   const [u, v] = inAvenue(x, z)
+  if (eleventh) return u >= -722 - pad && u <= -595 + pad && v >= 87 - pad && v <= 245 + pad
   if (nueces) return u >= -611 - pad && u <= -485 + pad && v >= 88 - pad && v <= 245 + pad
   if (earle) return u >= -502 - pad && u <= -379 + pad && v >= 91 - pad && v <= 247 + pad
   if (rio)
@@ -97,16 +101,20 @@ for (const mesh of dt.land.children) {
   if (
     !g.boundingBox.intersectsBox(
       new T.Box3(
-        nueces
-          ? new T.Vector3(-690, -100, -130)
-          : earle
-            ? new T.Vector3(-590, -100, -110)
-            : new T.Vector3(rio ? -930 : -805, -100, rio ? 190 : 220),
-        nueces
-          ? new T.Vector3(-470, 100, 170)
-          : earle
-            ? new T.Vector3(-316, 100, 160)
-            : new T.Vector3(-470, 100, rio ? 650 : 550)
+        eleventh
+          ? new T.Vector3(-790, -100, -163)
+          : nueces
+            ? new T.Vector3(-690, -100, -130)
+            : earle
+              ? new T.Vector3(-590, -100, -110)
+              : new T.Vector3(rio ? -930 : -805, -100, rio ? 190 : 220),
+        eleventh
+          ? new T.Vector3(-562, 100, 96)
+          : nueces
+            ? new T.Vector3(-470, 100, 170)
+            : earle
+              ? new T.Vector3(-316, 100, 160)
+              : new T.Vector3(-470, 100, rio ? 650 : 550)
       )
     )
   )
@@ -188,6 +196,7 @@ for (const id of ids) {
   const r = dt.world.roads.find(
       (road) =>
         road.name === src.name &&
+        (!eleventh || (id !== 213 && id !== 931) || road.p[1][1] > -88 === (id === 931)) &&
         (!nueces || (id !== 56 && id !== 67) || road.p[1][1] > -53 === (id === 56)) &&
         (!earle || (id !== 58 && id !== 933) || road.p[1][1] > -20 === (id === 58)) &&
         road.p[0].every((x, i) => x === src.p[0][i]) &&
@@ -195,7 +204,12 @@ for (const id of ids) {
     ),
     fit = paving(r)
   // Both carriageways have common junction keys and distinct polylines.
-  if (!fit && !(nueces && (id === 56 || id === 67)) && !(earle && (id === 58 || id === 933)))
+  if (
+    !fit &&
+    !(eleventh && (id === 213 || id === 931)) &&
+    !(nueces && (id === 56 || id === 67)) &&
+    !(earle && (id === 58 || id === 933))
+  )
     throw Error('Missing fitted road ' + id)
   for (let i = 1; i < r.p.length; i++) {
     const [[x, z], [a, b]] = r.p.slice(i - 1),

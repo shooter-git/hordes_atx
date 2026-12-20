@@ -183,6 +183,9 @@ export function rectangle(l: number, n: number, r: number, s: number): Point[] {
 // has two slopes above it. Photo 13 confirms the missing one-storey front.
 export const original = rectangle(-669.98, 201.54, -656.94, 208.31)
 export const link = rectangle(-672.62, 198.64, -664.78, 201.61)
+// Fill the masonry deck behind the east return so spawn tests also
+// reject the pocket enclosed by its railing and the angled house wall.
+export const porchBase = rectangle(-652.21, 214.998, -646.103, 217.778)
 export const upper = rectangle(-655.82, 203.66, -645.28, 215.41)
 export const well: Point = [-662.49, 210.7]
 
@@ -193,6 +196,7 @@ export function rioVillaPlates(b: Building): Plates {
   if (b.id === hatzfeld) plates.push([original, null, 27.21], [link, null, 30.91])
   if (b.id === prairie)
     plates.push(
+      [porchBase, null, 25.06],
       [upper, 28.18, 30.51],
       [rectangle(-647.05, 204.63, -642.1, 211.04), 28.18, 30.52],
       [rectangle(-652.779, 215.66, -649.041, 216.067), 32.493, 32.604]

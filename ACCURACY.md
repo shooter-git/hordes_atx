@@ -1,5 +1,7 @@
 # Austin map accuracy
 
+[Block 0192](docs/rio-eleventh.md) has 13 fitted outlines. Nine have 4,695 comparable historical roof cells. Median absolute differences range from 0.05 to 0.37 m, with one 8.2 m local discrepancy at 602 West Eleventh. The four smaller or changed sites are documented separately. The 130 paired road samples differ by at most 0.029 m.
+
 [Block 0217](docs/earle.md#the-street-block) contains six modeled structures. Five have 5,883 historical roof samples. Per-building median absolute differences range from 0.04 to 0.46 m. Local differences reach 15.14 m. The Earle roof uses the City maximum because the older flight recorded the excavation. The [church and neighboring buildings](docs/guadalupe-west.md) have differing levels of façade evidence. The five road centerlines have 126 matched observations, within 0.043 m of the survey used for the fit. Current street-level review remains open.
 
 [West Eleventh to Twelfth](docs/granger.md) has four modeled City outlines. The [office and garage](docs/1108-lavaca.md) are distinct volumes. Median absolute roof differences on the four outlines range from 0.02 to 0.09 m, with a local difference of 18.91 m. The historical survey is a fitting source. It cannot confirm current finishes or below-grade floor plans.
@@ -1286,7 +1288,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |486699||COA|MAX|57.97|matched / pending|
 |486710||COA|MAX|4.44|matched / pending|
 |486721||COA|MAX|10.96|matched / pending|
-|486760||COA|MAX|9.18|matched / pending|
+|486760|1104 Nueces duplex|COA|MAX|9.18|matched / 2017 roof comparison, estimated finish|
 |486772||COA|MAX|2.53|matched / pending|
 |486789||COA|MAX|14.29|matched / pending|
 |486809||COA|MAX|13.93|matched / pending|
@@ -1376,7 +1378,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |502376||COA|MAX|3.34|matched / pending|
 |502381||COA|MAX|3.62|matched / pending|
 |502441||COA|MAX|6.01|matched / pending|
-|502450||COA|MAX|8.87|matched / pending|
+|502450|1100 Nueces|COA|MAX|8.87|matched / 2017 roof comparison, estimated finish|
 |502499||COA|MAX|3.61|matched / pending|
 |502500||COA|MAX|3.90|matched / pending|
 |502579||COA|MAX|9.39|matched / pending|
@@ -1550,7 +1552,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |506219||COA|MAX|3.15|matched / pending|
 |506230||COA|MAX|9.16|matched / pending|
 |506234||COA|MAX|8.02|matched / pending|
-|506281||COA|MAX|9.60|matched / pending|
+|506281|Eleventh lane structure|COA|MAX|9.60|matched / sparse roof sample, inferred exterior|
 |506315||COA|MAX|8.23|matched / pending|
 |506317||COA|MAX|6.92|matched / pending|
 |506322||COA|MAX|6.61|matched / pending|
@@ -1620,7 +1622,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |507730|509 West Twelfth|COA|MAX|8.89|matched / 2017 roof comparison, estimated finish|
 |507803||COA|MAX|10.97|matched / pending|
 |507818||COA|MAX|5.26|matched / pending|
-|507823||COA|MAX|14.42|matched / pending|
+|507823|606 West Eleventh|COA|MAX|14.42|matched / 2017 roof comparison, estimated finish|
 |507834||COA|MAX|7.52|matched / pending|
 |507859||COA|MAX|6.46|matched / pending|
 |507893||COA|MAX|18.69|matched / pending|
@@ -2087,7 +2089,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |551764||COA|MAX|7.76|matched / pending|
 |551827||COA|MAX|9.82|matched / pending|
 |551850||COA|MAX|8.65|matched / pending|
-|551856||COA|MAX|2.78|matched / pending|
+|551856|Twelfth parking outbuilding|COA|MAX|2.78|matched / sparse roof sample, inferred exterior|
 |551870||COA|MAX|11.48|matched / pending|
 |551874||COA|MAX|5.31|matched / pending|
 |551896||COA|MAX|13.21|matched / pending|
@@ -2095,7 +2097,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |551980||COA|MAX|7.19|matched / pending|
 |551981||COA|MAX|9.66|matched / pending|
 |552282||COA|MAX|4.58|matched / pending|
-|552344||COA|MAX|19.78|matched / pending|
+|552344|Capitol Quarters|COA|MAX|19.78|matched / post-flight apartment, terrace estimated|
 |552406||COA|MAX|3.89|matched / pending|
 |552484||COA|MAX|3.37|matched / pending|
 |552557||COA|MAX|4.07|matched / pending|
@@ -2422,7 +2424,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |588541||COA|MAX|14.65|matched / pending|
 |588603||COA|MAX|8.90|matched / pending|
 |588672||COA|MAX|6.11|matched / pending|
-|588678||COA|MAX|9.16|matched / pending|
+|588678|602 West Eleventh|COA|MAX|9.16|matched / 2017 roof comparison, estimated finish|
 |588686||COA|MAX|34.33|matched / pending|
 |588698||COA|MAX|6.14|matched / pending|
 |588742||COA|MAX|11.09|matched / pending|
@@ -2851,7 +2853,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |614657||COA|MAX|8.47|matched / pending|
 |614675||COA|MAX|3.56|matched / pending|
 |614694||COA|MAX|8.54|matched / pending|
-|614706||COA|MAX|5.99|matched / pending|
+|614706|1105 Rio Grande rear building|COA|MAX|5.99|matched / 2017 roof comparison, estimated finish|
 |614707||COA|MAX|9.72|matched / pending|
 |615157||COA|MAX|2.03|matched / pending|
 |615165||COA|MAX|4.51|matched / pending|
@@ -2958,7 +2960,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |623964||COA|MAX|8.77|matched / pending|
 |623983||COA|MAX|3.31|matched / pending|
 |623987||COA|MAX|11.10|matched / pending|
-|624005||COA|MAX|8.77|matched / pending|
+|624005|605 West Twelfth|COA|MAX|8.77|matched / 2017 roof comparison, estimated finish|
 |624014||COA|MAX|5.34|matched / pending|
 |624047||COA|MAX|2.70|matched / pending|
 |624111||COA|MAX|11.40|matched / pending|
@@ -3202,7 +3204,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |654647||COA|MAX|9.28|matched / pending|
 |654648|Rusk outbuilding|COA|MAX|3.32|matched / sparse roof, estimated finish|
 |654654||COA|MAX|3.89|matched / pending|
-|654672||COA|MAX|7.05|matched / pending|
+|654672|603 West Twelfth|COA|MAX|7.05|matched / 2017 roof comparison, estimated finish|
 |654735||COA|MAX|3.56|matched / pending|
 |654779||COA|MAX|111.76|matched / pending|
 |654793||COA|MAX|3.68|matched / pending|
@@ -3260,7 +3262,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |656209||COA|MAX|27.91|matched / pending|
 |656221||COA|MAX|8.89|matched / pending|
 |656239||COA|MAX|5.96|matched / pending|
-|656262||COA|MAX|10.75|matched / pending|
+|656262|1111 Rio Grande|COA|MAX|10.75|matched / 2017 roof comparison, estimated finish|
 |656265||COA|MAX|30.41|matched / pending|
 |656285||COA|MAX|3.28|matched / pending|
 |656333||COA|MAX|8.03|matched / pending|
@@ -3591,7 +3593,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |698987||COA|MAX|33.89|matched / pending|
 |699094||COA|MAX|2.69|matched / pending|
 |699098||COA|MAX|9.04|matched / pending|
-|699100||COA|MAX|7.47|matched / pending|
+|699100|Hatzfeld House|COA|MAX|7.47|matched / separate front wing and sparse rear sample|
 |699103||COA|MAX|59.53|matched / pending|
 |699166||COA|MAX|6.00|matched / pending|
 |699181||COA|MAX|18.88|matched / pending|
@@ -3635,7 +3637,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |700131||COA|MAX|9.48|matched / pending|
 |700184||COA|MAX|8.70|matched / pending|
 |700211||COA|MAX|15.66|matched / pending|
-|700214||COA|MAX|6.24|matched / pending|
+|700214|1105 Rio Grande bungalow|COA|MAX|6.24|matched / 2017 roof comparison, estimated finish|
 |700253||COA|MAX|11.13|matched / pending|
 |700306||COA|MAX|5.69|matched / pending|
 |700362|Ronald Earle Building|COA|MAX|28.03|matched / City peak, roof layout inferred|
