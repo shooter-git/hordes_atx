@@ -819,59 +819,117 @@
  "zombie-attack": {
   "variants": [
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell1.wav"
+    "file": "x/fs-218893.mp3",
+    "sha256": "5ba6b1a280be288c99406f88f686ffc0c26f50e58100ff468c422134a458c7e0",
+    "start": 1.85,
+    "duration": 0.345,
+    "gain": -1
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell2.wav"
+    "file": "x/fs-213509.mp3",
+    "sha256": "4644091a01778736fc7f21c2d89dfa239ce26c38e0a948e44a6b5fe3dba6b253",
+    "start": 5.607,
+    "duration": 0.387
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell4.wav"
+    "file": "x/fs-218893.mp3",
+    "sha256": "5ba6b1a280be288c99406f88f686ffc0c26f50e58100ff468c422134a458c7e0",
+    "start": 10.971,
+    "duration": 0.319,
+    "gain": -3.5
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell6.wav"
+    "file": "x/fs-213509.mp3",
+    "sha256": "4644091a01778736fc7f21c2d89dfa239ce26c38e0a948e44a6b5fe3dba6b253",
+    "start": 1.154,
+    "duration": 0.375
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell9.wav"
+    "file": "x/bsb-2109.ogg",
+    "sha256": "479589bc6552e87a65eae42ea545ecfdb87b6a1ae93447158430ae4cb70eca00",
+    "start": 3.537,
+    "duration": 0.398,
+    "gain": -8.2
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell10.wav"
+    "file": "x/fs-213509.mp3",
+    "sha256": "4644091a01778736fc7f21c2d89dfa239ce26c38e0a948e44a6b5fe3dba6b253",
+    "start": 6.241,
+    "duration": 0.411,
+    "gain": -1
    }
   ],
-  "peak": -2
+  "filter": "highpass=f=80,highpass=f=65,lowpass=f=5300,afade=t=in:d=0.009",
+  "peak": -2,
+  "fade": 0.055,
+  "drive": 1.65
  },
  "zombie-death": {
   "variants": [
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieDeath1.wav"
+    "file": "x/bsb-2109.ogg",
+    "sha256": "479589bc6552e87a65eae42ea545ecfdb87b6a1ae93447158430ae4cb70eca00",
+    "start": 0,
+    "duration": 0.711,
+    "gain": -5.8
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieDeath2.wav"
+    "file": "x/fs-218893.mp3",
+    "sha256": "5ba6b1a280be288c99406f88f686ffc0c26f50e58100ff468c422134a458c7e0",
+    "start": 5.931,
+    "duration": 0.724,
+    "gain": -0.5
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieDeath3.wav"
+    "file": "x/fs-213509.mp3",
+    "sha256": "4644091a01778736fc7f21c2d89dfa239ce26c38e0a948e44a6b5fe3dba6b253",
+    "start": 4.608,
+    "duration": 0.712,
+    "gain": -1.6
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieDeath4.wav"
+    "file": "x/fs-218893.mp3",
+    "sha256": "5ba6b1a280be288c99406f88f686ffc0c26f50e58100ff468c422134a458c7e0",
+    "start": 7.695,
+    "duration": 0.858,
+    "gain": -3.2
    }
   ],
-  "peak": -2
+  "filter": "aresample=48000,asetrate=54720,aresample=48000,highpass=f=70,highpass=f=55,lowpass=f=5200,afade=t=in:d=0.020",
+  "peak": -2,
+  "fade": 0.103
  },
  "player-hurt": {
   "variants": [
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/humanYell1.wav"
+    "file": "x/fs-218894.mp3",
+    "sha256": "ffcf8de7cf796d975100f623fc51a3947a41337bd23134dd4b363366072448d7",
+    "start": 0,
+    "duration": 0.559
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/humanYell2.wav"
+    "file": "x/fs-218894.mp3",
+    "sha256": "ffcf8de7cf796d975100f623fc51a3947a41337bd23134dd4b363366072448d7",
+    "start": 9.175,
+    "duration": 0.361,
+    "gain": -1
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/humanYell4.wav"
+    "file": "x/fs-218894.mp3",
+    "sha256": "ffcf8de7cf796d975100f623fc51a3947a41337bd23134dd4b363366072448d7",
+    "start": 4.05,
+    "duration": 0.475,
+    "gain": -2.6
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/humanYell5.wav"
+    "file": "x/fs-218894.mp3",
+    "sha256": "ffcf8de7cf796d975100f623fc51a3947a41337bd23134dd4b363366072448d7",
+    "start": 6.114,
+    "duration": 0.622
    },
    {
-    "file": "x/bsb-2361.ogg"
+    "file": "x/bsb-2361.ogg",
+    "sha256": "f1aa38a2fd8e2e29a625eeffe7b78e85b1f00f9c8fb70b3e45beb5bf2a4c2c30"
    }
   ],
   "peak": -2
