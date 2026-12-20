@@ -1,5 +1,5 @@
 import {hillGardens} from './westSeventhHillGardens'
-import {westSixthHillSigns,westSixthHillSignPosts} from './westSixthHillSigns'
+import {westSixthHillBeds,westSixthHillSigns,westSixthHillSignPosts} from './westSixthHillSigns'
 import {westSeventhHillSigns,westSeventhHillSignPosts} from './westSeventhHillSigns'
 import {westEighthSigns,westEighthSignPosts} from './westEighthSigns'
 import {westNinthSigns,westNinthSignPosts} from './westNinthSigns'
@@ -1058,6 +1058,7 @@ export class Downtown extends T.Group {
       if(near && b.id==='462804') stoneGarden(mat,this.ground)
       if(b.id==='502964') regencyGrounds(mat,this.ground,near,planting)
       if(near && (isWestSeventhHillNorth(b.id)||isWestSeventhHillSouth(b.id))) hillGardens(b.id,planting,this.ground)
+      if(near && b.id==='1328995') westSixthHillBeds(planting,this.ground)
       if(near && b.id==='1328995') westSixthHillSigns(mat,this.ground)
       if(near && b.id==='466199') westSeventhHillSigns(mat,this.ground)
       if(near && b.id==='485447') westEighthSigns(mat,this.ground)
