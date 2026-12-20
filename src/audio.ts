@@ -2,12 +2,15 @@ import { dist } from './city'
 import { arms, thermite, thrown, type Player, type Pos, type Sfx, type Simulation } from './sim'
 import bank from './data/sfx.json'
 import { Ambience, soundscape } from './ambience'
+import { Director, Soundtrack, enabled as soundtrackOn } from './soundtrack'
 
 type Bus=AudioNode
 type Loop={src:AudioBufferSourceNode,gain:GainNode,speaker:PannerNode,seen:number,key:string}
 // Input trim into the limiter. The two buses below it carry the player's
 // separate effects and music levels.
 const mixGain=2.2
+// The soundtrack keeps playing under the pause menu, this much quieter (about -10 dB).
+const pauseDuck=.32
 const pitch=(midi:number)=>440*2**((midi-69)/12)
 const hash=(s:string)=>[...s].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7)
 // A slider position maps to gain on a squared curve so the lower half stays usable.
@@ -66,6 +69,14 @@ export class Sound {
  private nextAmbient=0
  private melee={name:'',t:-9}
  private beat=0
+ // The recorded soundtrack, when it is switched on (src/soundtrack.ts), and its bus.
+ private soundtrack?:Soundtrack
+ private songs?:GainNode
+ private director=new Director()
+ private where:'home'|'play'|'result'='home'
+ // When the soundtrack next looks at the game for its cue.
+ private nextCue=0
+ private won=false
  private gain(value:number,out:Bus){
   const g=this.context!.createGain()
   g.gain.value=value;g.connect(out)
@@ -99,6 +110,14 @@ export class Sound {
    // the Sound switch and the effects level.
    this.interface=this.gain(this.muted?0:taper(this.levels.sfx)*mixGain,limit)
    this.music=this.gain(taper(this.levels.music),this.master)
+   // The soundtrack bypasses the pause mute, so the menus and the end of a run
+   // have their music; pausing a run ducks it instead.
+   if(soundtrackOn()&&'createMediaElementSource' in c){
+    if(!this.prefetched.size)this.locate()
+    this.songs=this.gain(this.songLevel(),limit)
+    this.soundtrack=new Soundtrack(c,this.songs,(import.meta.env?.BASE_URL??'./')+'music/',this.ext)
+    this.cue()
+   }
    // A few early reflections give gunfire and explosions an outdoor street.
    const filter=c.createBiquadFilter()
    filter.type='lowpass';filter.frequency.value=3200
@@ -173,6 +192,21 @@ export class Sound {
   this.effects.gain.setTargetAtTime(taper(sfx),c.currentTime,.03)
   if(!this.muted)this.interface.gain.setTargetAtTime(taper(sfx)*mixGain,c.currentTime,.03)
   this.music.gain.setTargetAtTime(taper(music),c.currentTime,.03)
+  this.songs?.gain.setTargetAtTime(this.songLevel(),c.currentTime,.03)
+ }
+ /** Tells the soundtrack where the player is: the home menus, a run, or its result. */
+ scene(where:'home'|'play'|'result',won=false){
+  this.where=where;this.won=won
+  this.level()
+  this.cue()
+ }
+ private cue(){
+  // During a run update() picks the cue from the game.
+  if(this.where==='home')this.soundtrack?.want('menu')
+  if(this.where==='result')this.soundtrack?.want(this.won?'won':'lost')
+ }
+ private songLevel(){
+  return this.muted?0:taper(this.levels.music)*mixGain*(this.paused&&this.where==='play'?pauseDuck:1)
  }
  private level(){
   const c=this.context
@@ -180,6 +214,7 @@ export class Sound {
   const silent=this.muted||this.paused
   this.master.gain.setTargetAtTime(silent?0:mixGain,c.currentTime,.022)
   this.interface.gain.setTargetAtTime(this.muted?0:taper(this.levels.sfx)*mixGain,c.currentTime,.022)
+  this.songs?.gain.setTargetAtTime(this.songLevel(),c.currentTime,.15)
   this.wind?.silence(silent)
   this.lake?.silence(silent)
  }
@@ -461,6 +496,7 @@ export class Sound {
     else this.play('pickup',b,t,.5,1,mine)
     break
    case 'win':{
+    if(this.soundtrack?.ready)break
     const m=this.music
     for(const [i,n] of [45,52,57,60,64,69,76].entries())this.tone(m,t+i*.2,3.5,pitch(n),.1)
    }
@@ -580,9 +616,14 @@ export class Sound {
   for(const [id,loop] of this.loops)if(t-loop.seen>.5)this.stop(id)
   const s=sim.state
   this.ambient(sim,p)
-  this.score(s,p,t)
+  if(!this.soundtrack?.ready)this.score(s,p,t)
+  else if(t>=this.nextCue){
+   // Four looks a second are plenty: a change waits for a bar line anyway.
+   this.nextCue=t+.25
+   this.soundtrack.want(this.director.pick(s,p,t))
+  }
  }
- // Generated horde pulse on the music bus until the soundtrack replaces it.
+ // Generated horde pulse on the music bus while the soundtrack is off.
  private score(s:Simulation['state'],p:Player,t:number){
   if(t<this.nextBeat)return
   let horde=0
