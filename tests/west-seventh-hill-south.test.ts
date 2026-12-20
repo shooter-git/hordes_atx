@@ -123,6 +123,18 @@ for (const b of group)
           assert.ok(Math.abs(hit(x, z, plans[id].floor + 2.16) - plans[id].floor) < 0.005)
         }
       }
+      if (id === mcneal) {
+        // The lower roof remains visible immediately past the narrow
+        // vertical end of the fascia on the upper rear shed.
+        for (const u of [-754.698, -754.60438, -754.517, -754.509]) {
+          for (const v of [591.937, 591.95905, 591.999, 592.013]) {
+            const [x, z] = groundPoint(id, u, v)
+            const y = Math.max(...plates.filter(([p]) => within(x, z, p)).map(([, , h]) => h))
+            assert.equal(y > 22, v < 592.0075)
+            assert.ok(Math.abs(hit(x, z) - y) < 0.16, [id, u, v, y, hit(x, z)].join())
+          }
+        }
+      }
       // The front door and both recessed lower windows at 700 share a
       // wall plane behind the upper strip of lights. Preserve its recess.
       if (id === prairie)

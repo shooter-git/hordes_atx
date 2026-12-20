@@ -248,6 +248,20 @@ export function westSeventhHillSouthPlates(b: Building): Plates {
     // keeps its original surveyed extent.
     const lip = (i: number) =>
       c[i] === r[i] && c[(i + 1) % 4] === c[(i + 3) % 4] ? (i < 2 ? -0.196 : 0.196) : 0
+    // A shed has one pitch and a vertical return at its high end.
+    // The 155 mm rake in ninthDetails straddles that end plane. Include
+    // its outer half only over the projecting trim, not across the roof.
+    for (let i = 0; i < 4; i++)
+      if (lip(i)) {
+        for (const j of [(i + 1) % 4, (i + 3) % 4]) {
+          if (c[j] !== r[j]) continue
+          const end: Rect = [...c]
+          end[i] = r[i] + lip(i)
+          end[(i + 2) % 4] = r[i] + (i < 2 ? 0.002 : -0.002)
+          end[j] += j < 2 ? -0.0775 : 0.0775
+          out.push([ring(id, end), y - 0.0395, Y + 0.0395])
+        }
+      }
     out.push([ring(id, [r[0] + lip(0), r[1] + lip(1), r[2] + lip(2), r[3] + lip(3)]), y - 0.19, y])
     for (let j = 0; j < n; j++) {
       const value = (i: number) => r[i] + lip(i) + ((c[i] - r[i]) * (j + 0.5)) / n
