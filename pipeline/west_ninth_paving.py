@@ -89,11 +89,17 @@ def paving():
                           key=lambda p: p.centroid.y)
     assert 4535 < north.area < 4537 and 4558 < south.area < 4560
     walls = sh.union_all([shape(i) for i in (
-        501857, 503625, 569514, 624295, 698772, 714503,
+        503625, 569514, 698772, 714503,
         502986, 512859, 512961, 533823, 663096, 677493)])
+    # Two canopy projections in the roof survey stand above walkable
+    # space. Run the drive beneath 501857 and the path to the inner wall
+    # of the cottage portico, which has its own raised entry slab.
+    portico = shape(624295) & sh.box(-757.88, 357.1, -753.22, 360.25)
+    walls |= shape(624295) - portico
     already = opposite() | (shape(574485) & sh.box(-731, 346, -727, 351))
     block = (north | south) - walls.buffer(-.04) - already
     links = sh.union_all([
+        portico,
         sh.box(-802.62, 351.52, -800.62, 358.82),
         sh.box(-725.34, 364.64, -721.02, 366.06),
         sh.box(-727.96, 383.36, -726.56, 389.56),
@@ -106,7 +112,7 @@ def paving():
     # Preserve the detached building and the low patio to its west.
     for kind, ids in (
         (1, [574581, 650411]),
-        (2, [578763, 508439, 674142, 683092, 725452, 702269]),
+        (2, [501857, 578763, 508439, 674142, 683092, 725452, 702269]),
         (4, [598684, 479956]),
         (0, [580347, 574485, 517805, 537738, 629870, 512193, 488655,
              478705, 461898, 497737, 710142, 450414]),
