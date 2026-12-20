@@ -148,9 +148,12 @@ test('City signal nodes drive far-side lights and stay out of mapped lanes, path
           const join = cut(r, i),
             profile = paving(r)
           assert.ok(Math.abs(arm.end - arm.start - arm.sign * 2.7) < 1e-6)
+          // At Sixth the north flare reaches the edge of Guadalupe.
+          // Check the full width of the return on this fitted approach.
+          const reach = r.w / 2 - (corner === '802:1' ? 0.05 : 0.48)
           for (const t of [arm.start, (arm.start + arm.end) / 2, arm.end]) {
             for (let j = -12; j <= 12; j++) {
-              const d = ((r.w / 2 - 0.48) * j) / 12
+              const d = (reach * j) / 12
               const [X, , Z] = at(t + join(t, d), profile?.offset(t, d) ?? d)
               assert.ok(!inLane(w, X, Z, r), [corner, t, d].join())
             }
