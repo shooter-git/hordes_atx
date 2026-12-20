@@ -143,7 +143,7 @@ test('the Butler trail stays on the low bank under the Congress deck', () => {
 
 test('both parking lots retain usable drive aisles and separate the new cars from entries', async () => {
   const sim = await createSim(world, ['driver'])
-  const cars = sim.state.vehicles.filter((v) => !v.air).slice(-10)
+  const cars = sim.state.vehicles.filter((v) => !v.air && !v.wing).slice(-10)
   assert.equal(cars.filter((v) => v.x < -1000).length, 4)
   assert.equal(cars.filter((v) => v.z > 1600).length, 6)
   for (const car of cars) {

@@ -588,6 +588,7 @@ export class Downtown extends T.Group {
   paving = new Paving()
   world: World
   ground: (x: number, z: number) => number
+  private garages: ReturnType<typeof parkingFor>
   rooms: Access[]
   dome = new T.PointLight(0xffc589, 0, 155, 1.7)
   water: ReturnType<typeof lake>
@@ -611,6 +612,7 @@ export class Downtown extends T.Group {
   constructor(sim: Simulation) {
     super()
     const w = (this.world = riverDisplay(firstDisplay(profileStreets(clearRoads(sim.world), sim.world))))
+    this.garages=parkingFor(w.buildings)
     this.rooms = sim.access
     const hotelPool = w.terrain.step === 10 && w.buildings.some((b) => b.id === hotelId)
     const site = w.terrain.step === 10 && w.buildings.some((b) => b.id === longCenterId)
@@ -1509,8 +1511,11 @@ export class Downtown extends T.Group {
     upperPaving(c.buildings,walk,parking,extra,this.ground)
     middlePaving(c.buildings,walk,parking,this.ground)
     const sites=parkingFor(c.buildings)
-    openParking(parking,sites,this.ground)
-    openParking(walk,sites,this.ground)
+    // An approach can belong to the cell across the street. Retain
+    // the same opening through every overlapping sidewalk batch.
+    const approaches=this.garages.filter(p=>c.extent.distance(...parkingPoint(p,p.gate,0))<129)
+    openParking(parking,approaches,this.ground)
+    openParking(walk,approaches,this.ground)
     if (parking.pos.length)g.add(this.paving.track(parking.mesh(asphalt)))
     for(const [x,z] of c.trees)treeGrate(walk,x,z,this.ground,this.world)
     if (walk.pos.length) g.add(this.paving.track(walk.mesh(concrete)))
