@@ -24,3 +24,9 @@ Stall counts, pitch, wheel stops, stripe dimensions, curb profiles and unrecorde
 ## Reproduction and checks
 
 Run `python3 pipeline/pease_paving.py --check` against the pinned survey and current Twelfth grade grid. The generator starts on the 2 m elevation cells and refines nonplanar cells according to the difference between the triangle and the bilinear grade. At West Avenue it cuts directly along the toe and top of the short, steep bank. The [street tests](../tests/pease-street.test.ts) check the solid exclusions, lot boundaries, play surfaces, grade-dependent geometry and travel lanes.
+
+## Signs and covered paths
+
+The [City roadway sign inventory](https://data.austintexas.gov/d/ggnk-3ykn) supplies the location, bearing and message for each of the [21 supplemental posts](../src/peaseSigns.ts). They include the speed beacon on Rio Grande (757677), the three pull-forward signs (757691, 757694, 757695), school warnings on Eleventh (758026, 758038), paired bicycle warnings on Twelfth (755830, 761577) and the keep-right sign at the median nose (755851). The school beacon is dark. Its schedule is unknown. Other panels use original pictograms and short text. Payment flags share both faces on one post. The model shifts some positions to clear the road, a trunk, or the returned seats near the entrance. It omits supplemental restrictions on several shared signs.
+
+The southeast projection of gym 734780 is a canopy. The path continues below it to the diagonal wall. The canopy corner and both retaining-wall seams have regression checks in the street tests.

@@ -32,6 +32,7 @@ test('Pease retains the median, both north and south walks, main door and two re
     [0, -767, 83.8],
     [0, -767, 111.3],
     [0, -735, 169.5],
+    [0, -777.95, 148.05],
     [1, -717.6, 133],
     [1, -719.9, 177],
     [1, -775.4, 225],

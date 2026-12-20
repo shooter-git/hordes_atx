@@ -7,7 +7,7 @@ import math
 import shapely as sh
 
 from earle_paving import raised_median, survey_shapes
-from twelfth_paving import root, sheet
+from twelfth_paving import root, sheet, uv
 
 
 def refinement():
@@ -63,7 +63,12 @@ def paving():
         key=lambda p: p.centroid.y)
     assert 291 < median.area < 293
     solid = sh.union_all([shape(i) for i in (506126, 590374, 622559, 734780)])
-    block = (north | school) - solid.buffer(-.04)
+    # Gym vertices 6 and 7 are the outer corners of a diagonal awning.
+    # Leave the walk open to the actual wall, matching gymParts.
+    world = json.loads((root / 'public/data/world.json').read_bytes())
+    gym = next(b for b in world['buildings'] if b['id'] == '734780')
+    canopy = sh.Polygon([uv(*p) for p in gym['p'][5:9]]).buffer(.055)
+    block = (north | school) - (solid - canopy).buffer(-.04)
     panels = []
     for kind, ids in (
         (1, [709797, 460814, 458675]),
@@ -73,6 +78,8 @@ def paving():
         (0, [661945, 662473, 683998, 522448, 520717, 453561, 704301, 553260]),
     ):
         surface = sh.union_all([shape(i) for i in ids]).simplify(.012)
+        if kind == 0:
+            surface |= canopy
         panels.append(sheet(kind, block & surface, refine))
         block -= surface
     panels.append(sheet(5, block, refine))
