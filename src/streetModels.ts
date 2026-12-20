@@ -1,3 +1,5 @@
+import { westNinthExterior, westNinthDisplays } from './westNinth'
+import { bremondExterior, bremondDisplays } from './bremond'
 import { guadalupeEastDisplays, guadalupeEastExterior } from './guadalupeEast'
 import { guadalupeMidDisplays, guadalupeMidExterior } from './guadalupeMid'
 import { guadalupeSixthDisplays, guadalupeSixthExterior } from './guadalupeSixth'
@@ -12,6 +14,8 @@ import { jacintoWaterfrontDisplays, jacintoWaterfrontExterior } from './jacintoW
 import { streetSheet, type StreetSheet } from './streetSheets'
 
 const models = {
+  westNinth: { exterior: westNinthExterior, displays: westNinthDisplays },
+  bremond: { exterior: bremondExterior, displays: bremondDisplays },
   guadalupeEast: { exterior: guadalupeEastExterior, displays: guadalupeEastDisplays },
   guadalupeMid: { exterior: guadalupeMidExterior, displays: guadalupeMidDisplays },
   guadalupeSixth: { exterior: guadalupeSixthExterior, displays: guadalupeSixthDisplays },

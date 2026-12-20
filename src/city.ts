@@ -1,7 +1,9 @@
+import {westWalk} from './bremondPlan'
 import {plazaGrade as countyPlazaGrade} from './plazaGrade'
 import {plazaFixtures,plazaRoof} from './justicePlan'
 import {cathedralWalk} from './cathedralSteps'
 import {streetSheet,updateStreetHeights} from './streetSheets'
+import {westSeventhLane} from './sideStreets'
 import {streetDecks} from './streetDecks'
 import {civicWalk,civicFixtures} from './guadalupeEastPlan'
 import { isBrazosSixth } from './brazosSixthPlan'
@@ -290,6 +292,11 @@ export class City {
    const [u,v]=inCounty(x,z)
    if(u> -60&&u<38&&v> -39&&v<25)return countyPlazaGrade(u,v,this.hasCapitol&&deck===undefined?avenueGrade(x,z,surface):surface)
   }
+  if(this.hasCapitol&&deck===undefined&&x> -709&&x< -542&&z>295&&z<515){
+   const [u,v]=inAvenue(x,z)
+   if((v>460.3&&v<475.4&&Math.abs(u+440.21)<5.39)||(v>576&&v<650&&u> -530&&u< -400))
+    return westWalk(u,v,avenueGrade(x,z,surface))
+  }
   if(this.hasCivic&&byCivic(x,z)){
    const street=this.hasCapitol&&deck===undefined?avenueGrade(x,z,surface):surface
    const [east,south]=inCounty(x,z)
@@ -502,12 +509,13 @@ export class City {
   let best=Infinity,goal: (Pos & {yaw:number}) | undefined
   for(const road of this.roads){
    if(name&&!road.name?.toLowerCase().includes(name.toLowerCase()))continue
-   for(let i=1;i<road.p.length;i++){
-    const [ax,az]=road.p[i-1],[bx,bz]=road.p[i],dx=bx-ax,dz=bz-az
+   const lane=westSeventhLane(road),path=lane??road.p
+   for(let i=1;i<path.length;i++){
+    const [ax,az]=path[i-1],[bx,bz]=path[i],dx=bx-ax,dz=bz-az
     const t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0)
     const u=ax+t*dx,v=az+t*dz,d=Math.hypot(u-x,v-z)
     if(d<best && !this.blocked(u,v,2)&&!this.wet(u,v)){
-     const dir=dz>0?-1:1
+     const dir=!lane&&dz>0?-1:1
      best=d; goal={...this.pos(u,v),yaw:Math.atan2(dx*dir,-dz*dir)}
     }
    }

@@ -90,6 +90,22 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
    vec2 localPark=vec2(dot(parkDelta,vec2(.953545,.301193)),dot(parkDelta,vec2(-.301193,.953545)));
    vec2 parkEdge=abs(localPark-vec2(66.45,114.48))-vec2(41.6,42.7);
    float lawn=(1.-smoothstep(-1.,2.45,max(parkEdge.x,parkEdge.y)))*(1.-sealed);
+   // Historic lawns on both sides of the library service court, and the
+   // narrow limestone cut between the split eastbound lanes on West Seventh.
+   vec2 blocks=vec2(dot(site,vec2(.953545,.301193)),dot(site,vec2(-.301193,.953545)));
+   if(blocks.x > -541. && blocks.x < -389. && blocks.y>455. && blocks.y<684.){
+     vec2 grounds=abs(blocks-vec2(-442.,616.))-vec2(44.,43.);
+     vec2 archive=abs(blocks-vec2(-440.,484.))-vec2(42.,20.);
+     float grassEdge=min(max(grounds.x,grounds.y),max(archive.x,archive.y));
+     lawn=max(lawn,(1.-smoothstep(-1.5,1.5,grassEdge))*(1.-sealed));
+     float crest=mix(662.,671.7,smoothstep(-504.,-475.,blocks.x));
+     float cliffEdge=max(abs(blocks.x+466.)-35.,abs(blocks.y-crest)-2.45);
+     float ledge=1.-smoothstep(-.25,1.7,cliffEdge);
+     float bed=alt+.047*sin(blocks.x*2.3)+.1*sin(blocks.x*.39);
+     float strata=1.-.38*pow(abs(cos(bed*6.)),18.);
+     soil=mix(soil,vec3(1.3,1.16,.91)*dot(soil,vec3(.24,.63,.13))*strata,ledge);
+     lot=mix(lot,vec3(.27,.232,.178)*strata,ledge);
+   }
    float luma=dot(soil,vec3(.24,.63,.13));
    soil=mix(soil,vec3(.39,.982,.244)*pow(max(luma,.00001),.86)*.69,lawn);
    lot=mix(lot,vec3(.073,.167,.043)*(.79+.28*mottling),lawn);

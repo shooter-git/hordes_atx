@@ -1,7 +1,8 @@
 import existing from './data/sideRoads.json'
 import west from './data/westRoads.json'
 import county from './data/countyRoads.json'
-import type { Road } from './world'
+import { avenue } from './avenuePlan'
+import type { Point, Road } from './world'
 
 const rows = [...existing, ...county, ...west]
 
@@ -27,6 +28,24 @@ const bySection = new Map(rows.map((r, index) => [r.name + '|' + r.start + '|' +
 export function sideIndex(r: Road) {
   if (r.p.length !== 2 || r.foot || r.bridge != null) return 0
   return bySection.get(r.name + '|' + r.p[0] + '|' + r.p[1]) ?? 0
+}
+
+// The mapped lines for the split follow the bank in places. Keep the
+// display and junction keys intact and anchor vehicles between the curbs,
+// in increasing avenue u (eastbound). Skip the upper lane's narrow nose
+// and tight elbow to leave room for the rear corners of a vehicle.
+const seventhLanes = new Map<number, Point[]>()
+for (const { id, curbs } of west) {
+  if (id !== 1213 && id !== 1214) continue
+  const path = curbs
+    .filter(([u]) => id !== 1214 || u >= -486.75)
+    .map(([u, north, south]) => avenue(u, (north + south) / 2))
+  seventhLanes.set(id, path)
+}
+export function westSeventhLane(r: Road) {
+  if (r.name !== 'W 7TH ST') return
+  const row = rows[sideIndex(westChord(r)) - 16]
+  return row && seventhLanes.get(row.id)
 }
 
 export function sideEntrances(r: Road, side: number) {

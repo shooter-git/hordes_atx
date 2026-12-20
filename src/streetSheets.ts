@@ -1,3 +1,5 @@
+import { isWestNinth, westNinthPlates } from './westNinthPlan'
+import { isBremond, bremondPlates } from './bremondPlan'
 import { isGuadalupeEast, guadalupeEastPlates } from './guadalupeEastPlan'
 import { isGuadalupeMid, guadalupeMidPlates } from './guadalupeMidPlan'
 import { isGuadalupeSixth, guadalupeSixthPlates } from './guadalupeSixthPlan'
@@ -14,6 +16,8 @@ import type { World } from './world'
 // Share one classification between simulation, occlusion, facade and display
 // passes. Keep the renderer out of the simulation's import graph.
 const sheets = {
+  westNinth: { matches: isWestNinth, plates: westNinthPlates },
+  bremond: { matches: isBremond, plates: bremondPlates },
   guadalupeEast: { matches: isGuadalupeEast, plates: guadalupeEastPlates },
   guadalupeMid: { matches: isGuadalupeMid, plates: guadalupeMidPlates },
   guadalupeSixth: { matches: isGuadalupeSixth, plates: guadalupeSixthPlates },
