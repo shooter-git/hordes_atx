@@ -241,9 +241,14 @@ function sail() {
   fabric.name = 'cells'
   const bundle = new T.Group()
   bundle.name = 'risers'
-  bundle.position.set(0, 1.19, 0)
-  bundle.add(fabric, lines.mesh())
-  return bundle
+  const rigging = lines.mesh()
+  rigging.name = 'suspension'
+  bundle.add(fabric, rigging)
+  const deployment = new T.Group()
+  deployment.name = 'deployment'
+  deployment.position.set(0, 1.19, 0)
+  deployment.add(bundle)
+  return deployment
 }
 
 function pilot(interior: boolean) {
@@ -324,20 +329,23 @@ export function animateWing(model: T.Object3D, v: Vehicle, dt: number, aspect = 
     w = v.wing!
   const discover = (name: string) => frame.getObjectByName(name)!
   const fan = discover('pusher'),
+    deployment = discover('deployment'),
     lines = discover('risers')
   fan.rotation.z += dt * w.throttle * 235
   const fill = w.inflation
   // As the pilot runs, lines lift off the grass, the fabric spreads to
   // span and the sail rotates above the pilot onto its flying attitude.
-  lines.scale.set(0.44 + 0.56 * fill, 0.44 + 0.56 * fill, 0.083 + 0.917 * fill)
-  lines.rotation.set((1 - fill) * 1.55 + w.brake * 0.045, 0, -w.bank * 0.55, 'ZXY')
-  lines.position.y = 0.118 + 1.072 * fill
-  lines.position.z = 0.49 * (1 - fill)
-  const cells = discover('cells')
-  cells.rotation.x = 0.04 * w.brake
-  cells.scale.y = 0.9 + 0.1 * fill
+  deployment.scale.set(0.44 + 0.56 * fill, 0.44 + 0.56 * fill, 0.083 + 0.917 * fill)
+  deployment.rotation.set((1 - fill) * 1.55 + w.brake * 0.045, 0, -w.bank * 0.55, 'ZXY')
+  deployment.position.y = 0.118 + 1.072 * fill
+  deployment.position.z = 0.49 * (1 - fill)
+  // Trim the fabric and suspension together, before the nonuniform
+  // deployment scale. Every attachment stays on its original rib.
+  lines.rotation.x = 0.04 * w.brake
+  lines.scale.y = 0.9 + 0.1 * fill
   discover('harness').visible = !!v.driver
   if (!v.driver) return
+  deployment.updateMatrix()
   lines.updateMatrix()
   for (const s of [-1, 1]) {
     const hand = discover('toggle' + s)
@@ -349,7 +357,10 @@ export function animateWing(model: T.Object3D, v: Vehicle, dt: number, aspect = 
     // Sliding brake leads connect the actual toggle to its upper guide.
     const cord = discover('brake' + s)
     start.set(0, 0.04, -0.044).applyQuaternion(hand.quaternion).add(hand.position)
-    end.set(s * 0.325, 0.715, -0.285).applyMatrix4(lines.matrix)
+    end
+      .set(s * 0.325, 0.715, -0.285)
+      .applyMatrix4(lines.matrix)
+      .applyMatrix4(deployment.matrix)
     cord.position.lerpVectors(start, end, 0.5)
     cord.scale.y = start.distanceTo(end)
     cord.quaternion.setFromUnitVectors(up, end.sub(start).normalize())
