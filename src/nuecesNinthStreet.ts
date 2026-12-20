@@ -1,7 +1,7 @@
 import { avenue } from './avenuePlan'
 import survey from './data/nuecesNinthPaving.json'
 import type { Ground } from './lavacaDetails'
-import type { Batch, V } from './mesh'
+import type { Batch } from './mesh'
 import { pavingSheets, type PavingGrade } from './sidePaving'
 
 // Retain the continuations beyond the four corner returns. The north and
