@@ -1,3 +1,4 @@
+import { countyGarage } from './garagePlan'
 import type { CameraFocus } from './focus'
 import { svg, distress } from './symbols'
 import { $, cfg, persist, key, qualityNames, type Input } from './input'
@@ -923,6 +924,7 @@ export function hud(
       '</span>'
   }
   for (const a of sim.access) {
+    if (a.id === countyGarage) continue
     if (p.inside === a.id) {
       mark({ ...a, z: a.z - a.d / 2 + 1 }, '↑ Roof', 50, 4)
       mark({ ...a, z: a.z + a.d / 2 - 1 }, 'Exit', 50, 2.3)
@@ -939,10 +941,11 @@ export function hud(
   if (flying)
     for (const c of sim.chargers.filter((c) => !c.grid || s.hours < outageHour).sort((a, b) => dist(a, p) - dist(b, p)).slice(0, 2))
       mark(c, '⚡ ' + c.name + ' ' + Math.round(Math.hypot(dist(c, p), c.y - p.y)) + ' m', 3000, 2)
-  for (const a of s.pickups) if (a.name !== ammoCrate && p.inside === a.inside && !p.roof) mark(a, a.name, 14, 1.1)
+  const lootVisible=(y:number)=>!p.roof||p.roof===countyGarage&&Math.abs(y-p.y)<2
+  for (const a of s.pickups) if (a.name !== ammoCrate && p.inside === a.inside && lootVisible(a.y)) mark(a, a.name, 14, 1.1)
   // Caches are resupply points, so they are signposted from further away.
   for (const a of s.caches ?? [])
-    if (p.inside === a.inside && !p.roof && !p.vehicle)
+    if (p.inside === a.inside && lootVisible(a.y) && !p.vehicle)
       mark(a, a.ready <= s.hours ? 'Ammo' : 'Ammo · restocking', 60, 1)
   if (!p.vehicle && !p.inside && !p.roof)
     for (const v of s.vehicles) if (v.hp > 0) mark(v, v.name, 13, 2.3)

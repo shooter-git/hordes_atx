@@ -2,6 +2,12 @@ import { wall } from './frontage'
 import { type Batch, type V } from './mesh'
 import {
   garagePoint,
+  deckHeight,
+  northDrive,
+  driveFloor,
+  columns,
+  bayRun,
+  eastTurn,
   driveCuts,
   slab,
   garageFloor,
@@ -38,16 +44,16 @@ function deck(
   n: number,
   s: number,
   south: boolean,
-  offset: number,
+  levelIndex: number,
   near: boolean
 ) {
-  const y = slab(a, south) - offset,
-    Y = slab(b, south) - offset
+  const y = deckHeight(a, south, levelIndex),
+    Y = deckHeight(b, south, levelIndex)
   const level = (u: number, v: number, h: number) => at(u, v, (u === a ? y : Y) + h)
   const horizontal = (c: number, lo: number, hi: number, dy: number) => {
     g.quad(level(a, lo, dy), level(a, hi, dy), level(b, hi, dy), level(b, lo, dy), c)
   }
-  horizontal(offset === 0 ? 0x88847c : inside, n, s, 0)
+  horizontal(levelIndex === 0 ? 0x88847c : inside, n, s, 0)
   if (near) horizontal(shadow, n, s, -0.285)
   for (const t of [a, b])
     g.quad(level(t, n, 0), level(t, s, 0), level(t, s, -0.285), level(t, n, -0.285), edge)
@@ -55,8 +61,8 @@ function deck(
     const face = (c: number, q: number, h: number, H: number) =>
       g.quad(level(a, q, h), level(b, q, h), level(b, q, H), level(a, q, H), c)
     const outside = Math.abs(v) === D
-    if (v === -D && offset >= 15 && driveCuts.some((d) => d.north && a >= d.a && b <= d.b)) continue
-    const divider = v === split && south && a >= turn
+
+    const divider = v === split && south && a >= turn && (levelIndex === 0 || a < eastTurn)
     if (!outside && !divider) {
       face(edge, v, -0.285, 0)
       continue
@@ -70,7 +76,7 @@ function deck(
       face(0x625d54, v + 0.017 * sign, -0.787, -0.633)
       face(trim, v + 0.021 * sign, 0.971, 1.048)
       face(0x887d70, v + 0.019 * sign, 0.528, 0.554)
-      if (divider) face(inside, v, -3.026, 0)
+      if (divider && a < eastTurn) face(inside, v, -3.05, 0)
     }
     for (const t of [a, b])
       g.quad(level(t, q, -0.285), level(t, v, -0.285), level(t, v, 1.05), level(t, q, 1.05), edge)
@@ -98,7 +104,7 @@ function paint(g: Batch) {
     }
   }
   const ochre = 0xe7bb63
-  // West return, immediately under the contextual lobby prompt.
+  // Keep the west turnaround clear at the landing.
   for (const side of [-1, 1]) {
     strip(-27, -23, 2 * side - 0.065, 2 * side + 0.065, ochre)
     strip(-25 + side * 2 - 0.065, -25 + side * 2 + 0.065, -2, 2, ochre)
@@ -106,13 +112,6 @@ function paint(g: Batch) {
       const u = -25 + side * (2.36 + i * 0.4)
       strip(u - 0.086, u + 0.086, -2, 2, 0xbea060)
     }
-  }
-  // Descending stair pictogram.
-  for (let j = 0; j < 4; j++) {
-    const u = -26.3 + j * 0.65,
-      v = -0.88 + j * 0.55
-    strip(u, u + 0.68, v, v + 0.19, trim)
-    if (j < 3) strip(u + 0.49, u + 0.68, v + 0.18, v + 0.55, trim)
   }
   for (const side of [-1, 1]) {
     for (const i of [-15.8, -7.8, 0.2, 8.2, 16.2, 24.2])
@@ -168,28 +167,30 @@ export function parkingGarage(
   ground: (x: number, z: number) => number,
   near: boolean
 ) {
-  const cuts = [...stations, ...driveCuts.filter((d) => d.north).flatMap((d) => [d.a, d.b])].sort(
-    (a, b) => a - b
-  )
-  for (let level = 0; level < 6; level++) {
-    const drop = level * 3.05
-    // At street level the drives interrupt both the perimeter band and
-    // the slab. End each lower slab well behind the reveal.
-    const spans = level === 5 ? cuts : stations
+  // Each western return joins the two ramps on that storey. The
+  // eastern return crosses the split onto the north ramp one level up.
+  const cuts = [
+    ...new Set([...stations, ...driveCuts.filter((d) => d.north).flatMap((d) => [d.a, d.b])]),
+  ].sort((a, b) => a - b)
+  for (let level = 0; level <= 6; level++) {
+    const spans = level >= 5 ? cuts : stations
     for (let i = 1; i < spans.length; i++) {
       const a = spans[i - 1],
         b = spans[i]
-      const recess = level === 5 && driveCuts.some((d) => d.north && a >= d.a && b <= d.b)
-      if (a >= upperEdge && level >= 3) continue
-      deck(g, a, b, recess ? -D + 4.1 : -D, split, false, drop, near)
-      deck(g, a, b, split, D, true, drop, near)
+      const recess = northDrive((a + b) / 2) === level
+      if (level < 6 || b <= turn) deck(g, a, b, recess ? -D + bayRun : -D, split, false, level, near)
+      deck(g, a, b, split, D, true, level, near)
     }
-    endWall(g, -W + 0.1, -D, D, slab(-W, false) - drop, near)
+    endWall(g, -W + 0.1, -D, D, deckHeight(-W, false, level), near)
     if (level === 0) {
       deck(g, upperEdge, W, -11.17, split, true, 0, near)
       endWall(g, upperEdge, -11.17, split, slab(W, true), near)
     }
   }
+  // Close the back of the lowest return where the western cut ends.
+  box(g, inside, turn - 0.07, (-D + split) / 2, 24.43, 0.14, D + split, 3.2)
+  // A retaining wall below San Antonio keeps the lower ramps enclosed.
+  box(g, inside, W - 0.15, 0, 25.14, 0.3, D * 2, 10.95)
   for (const { a, b, n, s, y } of cores) {
     const u = (a + b) / 2,
       v = (n + s) / 2
@@ -233,7 +234,7 @@ export function parkingGarage(
   // station. Openings above it reveal actual decks and interior supports.
   const pier = (u: number, v: number, south: boolean) => {
     const high = slab(u, south),
-      low = Math.min(ground(...garagePoint(u, v)) - 0.82, high - 15.46)
+      low = Math.min(ground(...garagePoint(u, v)) - 0.82, high - 18.6)
     box(g, concrete, u, v, (low + high) / 2, 0.557, 0.528, high - low)
     if (near && Math.abs(v) > 18) {
       const z = v + Math.sign(v) * 0.259
@@ -241,20 +242,30 @@ export function parkingGarage(
     }
   }
   for (const s of [-1, 1]) {
-    const columns = [-W + 0.36, -17.82, -8.78, 0.3, 9.35, 18.4, W - 0.36]
     for (const [j, u] of columns.entries()) {
       pier(u, (D - 0.296) * s, s > 0)
       if (near) pier(u, split + 0.38 * s, s > 0)
       if (!near || j === columns.length - 1) continue
       const m = (u + columns[j + 1]) / 2
-      for (let k = 1; k < 6; k++) {
-        const y = slab(m, s > 0) - k * 3.05 + 2.51
-        if (y < ground(...garagePoint(m, D * s)) || (k === 5 && s < 0 && j === 2)) continue
+      for (let k = 1; k <= 6; k++) {
+        if (k === 6 && s < 0 && m > turn) continue
+        const y = deckHeight(m, s > 0, k) + 2.51
         box(g, shadow, m, (D - 2.44) * s, y + 0.094, 0.226, 5.06, 0.328)
         if ((j + 2 * k) % 3 === 0) box(lights, 0xffddab, m, (D - 3.18) * s, y - 0.097, 1.59, 0.163, 0.073)
       }
     }
   }
+  // Downlights above each driving aisle repeat along the split.
+  if (near)
+    for (let level = 1; level <= 6; level++)
+      for (const side of [-1, 1]) {
+        for (const u of [-25, -13, 0, 13, 24]) {
+          if (side < 0 && level === 6 && u > turn) continue
+          const y = deckHeight(u, side > 0, level) + 2.66
+          box(g, steel, u, side * 8, y + 0.061, 0.28, 1.47, 0.104)
+          box(lights, 0xffedc2, u, side * 8, y, 0.21, 1.36, 0.044)
+        }
+      }
   // A continuous return on the lower storeys follows both slopes.
   // The west wall has no slot returns at any level.
   const top = slab(-W, false) + 1.05
@@ -283,7 +294,7 @@ export function parkingGarage(
     }
   }
   sanAntonio(g, lights, near)
-  approaches(g, ground, near)
+  approaches(g, ground)
   if (near) {
     paint(g)
     // Corner guards, gasket frames and metal drains at the exposed ends.
@@ -301,7 +312,7 @@ export function parkingGarage(
 
 // The City survey fixes the pavement edges only. Use plain recessed
 // openings with a dark interior. No invented foyer, signage or hardware.
-function approaches(g: Batch, ground: (x: number, z: number) => number, near: boolean) {
+function approaches(g: Batch, ground: (x: number, z: number) => number) {
   for (const { north, a, b, mouth, neck } of driveCuts) {
     const pt = (t: number, d: number) => (north ? garagePoint(t, -D - d) : garagePoint(W + d, t))
     const grade = (t: number, d: number) => ground(...pt(t, d))
@@ -309,30 +320,24 @@ function approaches(g: Batch, ground: (x: number, z: number) => number, near: bo
       const [x, z] = pt(t, d)
       return [x, h, z]
     }
-    const top = north ? Math.max(grade(a, 0), grade(b, 0)) + 2.34 : 32.55
-    const end = north ? 3.92 : 3.06
-    const sill = (t: number, d: number) => point(t, d, grade(t, d) + 0.089)
-    for (const t of [a, b]) {
-      const inside = point(t, -end, top)
-      g.quad(point(t, 0, 19), point(t, -end, 19), inside, point(t, 0, top), 0x645e55)
+    const level = north ? northDrive((a + b) / 2)! : a < 0 ? 3 : 4
+    const top = north ? deckHeight(b, false, level - 1) - 0.8 : 32.55
+    const end = north ? bayRun : 0
+    const sill = (t: number, d: number) =>
+      point(t, d, d < 0 ? driveFloor(t, -d, level, ground) : grade(t, d) + 0.089)
+    if (north) {
+      // The sloping threshold joins the assigned deck without a back wall.
+      for (const t of [a, b]) {
+        g.quad(point(t, 0, 19), point(t, -end, 19), point(t, -end, top), point(t, 0, top), 0x645e55)
+      }
+      g.quad(point(a, 0, top), point(a, -end, top), point(b, -end, top), point(b, 0, top), shadow)
+      const lip = (t: number) => deckHeight(t, false, level - 1)
+      g.quad(point(a, 0, top), point(a, 0, lip(a)), point(b, 0, lip(b)), point(b, 0, top), concrete)
     }
-    g.quad(point(a, -end, 19), point(b, -end, 19), point(b, -end, top), point(a, -end, top), 0x191a19)
-    g.quad(point(a, 0, top), point(a, -end, top), point(b, -end, top), point(b, 0, top), shadow)
-    const eave = a < -10 ? 26.06 : 28.09
-    const lip = Math.max(top + 0.28, eave)
-    if (north)
-      g.quad(
-        point(a, 0.016, top),
-        point(a, 0.016, lip),
-        point(b, 0.016, lip),
-        point(b, 0.016, top),
-        concrete
-      )
-    if (!near && north) continue
     // Blend the apron through the curb into the registered road, then
     // taper to a shadowed ramp inside the wall.
     const spans = [
-      [a, b, -end],
+      ...(north ? [[a, b, -end]] : []),
       [a, b, 0],
       [neck[0], neck[1], north ? 3.1 : 1.84],
       ...(north
@@ -351,7 +356,7 @@ function approaches(g: Batch, ground: (x: number, z: number) => number, near: bo
     for (let k = 1; k < spans.length; k++) {
       const [l, r, d] = spans[k - 1],
         [L, R, D] = spans[k]
-      if (!north && k > 1) {
+      if (!north) {
         for (const [a, b] of [
           [l, L],
           [r, R],
@@ -368,7 +373,7 @@ function approaches(g: Batch, ground: (x: number, z: number) => number, near: bo
           side(l, r, j + 1, d),
           side(L, R, j + 1, D),
           side(L, R, j, D),
-          k === 1 ? 0x58564f : 0xb0a99c
+          north && k === 1 ? 0x58564f : 0xb0a99c
         )
       }
     }
@@ -390,20 +395,6 @@ function sanAntonio(g: Batch, lights: Batch, near: boolean) {
   ]
   for (const v of piers) {
     box(g, cream, W - 0.221, v, 36.41, 0.421, 0.741, 14.72)
-  }
-  // Recess the shaded interior behind the three open levels. Stop at
-  // the return so the stair flights stay visible against the landing.
-  for (const [a, b] of [
-    [-11.15, split],
-    [split, D - 0.22],
-  ]) {
-    const u = upperEdge + 0.16
-    g.quad(at(u, a, 30.4), at(u, b, 30.4), at(u, b, 42.63), at(u, a, 42.63), 0x323337)
-    for (let j = 0; j < 3; j++) {
-      const y = 34.13 + j * 3.05
-      box(g, 0x5f5e57, u + 1.38, (a + b) / 2, y - 0.374, 2.71, b - a, 0.286)
-      box(g, 0x353637, u + 1.9, (a + b) / 2, y - 0.621, 0.256, b - a, 0.246)
-    }
   }
   for (const [i, [y, h]] of bands.entries()) {
     box(g, cream, W - 0.123, 0, (y + h) * 0.5, 0.246, D * 2, h - y)
@@ -450,7 +441,6 @@ function sanAntonio(g: Batch, lights: Batch, near: boolean) {
     [driveCuts[3].b, D],
   ]) {
     box(g, cream, W - 0.145, (l + r) / 2, 29.155, 0.283, r - l, 4.114)
-    if (l > -D) box(g, 0x393935, W - 3.11, (l + r) / 2, 31.3, 0.125, r - l, 2.65)
   }
   // At the north end, paired half flights rise behind each horizontal slot.
   for (let i = 0; i < 4; i++) {

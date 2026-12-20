@@ -10,6 +10,7 @@ import { Batch } from '../src/mesh'
 import { corridor } from '../src/corridor'
 import {
   garagePoint,
+  deckHeight,
   driveCuts,
   garageWalk,
   garageTop,
@@ -79,13 +80,16 @@ test('county garage access returns to the street and both directions of each ram
   const p = sim.state.players.visitor
   sim.state.zombies = []
   Object.assign(p, room.door)
-  const use = () => sim.step({ visitor: { use: true } })
-  use()
-  assert.equal(p.inside, b.id)
-  for (let i = 0; i < 179; i++) sim.step({ visitor: { forward: 1, sprint: true, yaw: 0 } })
-  use()
+  assert.ok(!sim.prompt(p.id).includes('Enter'))
+  for (let i = 0; i < 95; i++) sim.step({ visitor: { forward: 1, sprint: true, yaw: Math.PI + 0.312 } })
+  assert.equal(p.inside, '')
   assert.equal(p.roof, b.id)
-  assert.equal(p.y, westY)
+  assert.ok(Math.abs(p.y - deckHeight(-4.695, false, 5)) < 0.001)
+  for (let i = 0; i < 95; i++) sim.step({ visitor: { forward: 1, sprint: true, yaw: 0.312 } })
+  assert.equal(p.roof, '')
+  assert.ok(Math.hypot(p.x - room.door.x, p.z - room.door.z) < 0.001)
+  Object.assign(p, { x: room.roofX, z: room.roofZ, y: room.roofY, roof: b.id })
+  assert.ok(!sim.prompt(p.id).includes('lobby'))
   for (const side of [-1, 1]) {
     for (const dir of [-1, 1]) {
       const start = dir < 0 ? 24 : -24
@@ -102,14 +106,27 @@ test('county garage access returns to the street and both directions of each ram
     for (let i = 0; i < 70; i++) sim.step({ visitor: { forward: side, sprint: true, yaw: 0.312 } })
     assert.ok((inGarage(p.x, p.z)[1] - 1.18) * side > 0.57)
   }
-  Object.assign(p, { x: room.roofX, z: room.roofZ, y: room.roofY })
-  use()
-  assert.equal(p.inside, b.id)
-  for (let i = 0; i < 179; i++) sim.step({ visitor: { forward: 1, sprint: true, yaw: Math.PI } })
-  use()
-  assert.equal(p.inside, '')
-  assert.equal(p.x, room.door.x)
 })
+test('garage saves preserve reachable occupants and loot on the physical ramp', async () => {
+  const sim = await createSim(w, ['visitor'])
+  assert.ok(sim.state.zombies.some((z) => z.roof === countyGarage))
+  assert.ok(!sim.state.zombies.some((z) => z.inside === countyGarage))
+  sim.state.zombies = []
+  Object.assign(sim.state.players.visitor, { x: room.x, y: room.y, z: room.z, inside: countyGarage })
+  const pick = sim.state.pickups.find((a) => a.name === 'Pistol') ?? sim.state.pickups[0]
+  Object.assign(pick, { x: room.x, y: room.y, z: room.z, inside: countyGarage, name: 'Pistol' })
+  sim.load(sim.save())
+  const p = sim.state.players.visitor
+  assert.equal(p.inside, '')
+  assert.equal(p.roof, countyGarage)
+  assert.equal(p.y, deckHeight(-5, false, 5))
+  assert.equal(sim.prompt(p.id), 'Take Pistol')
+  sim.step({ visitor: { use: true } })
+  assert.ok(!sim.state.pickups.some((a) => a.id === pick.id))
+  sim.load(sim.save())
+  assert.deepEqual(sim.state.players.visitor, p)
+})
+
 test('prior garage saves move to the landing once and retain jump velocity and the second player', async () => {
   const sim = await createSim(w, ['visitor', 'friend'])
   const friend = { ...sim.state.players.friend }
@@ -133,7 +150,7 @@ test('prior garage saves move to the landing once and retain jump velocity and t
   }
 })
 
-test('the four driveway cuts are open and the garage prompt is on surveyed pavement', () => {
+test('four unobstructed driveway cuts continue into the garage from surveyed pavement', () => {
   const [u, v] = inGarage(room.door.x, room.door.z)
   assert.ok(Math.abs(u + 4.695) < 0.01 && Math.abs(v + 21.4) < 0.01)
   assert.equal(city.blocked(room.door.x, room.door.z, 0.5), false)
@@ -150,10 +167,7 @@ test('the four driveway cuts are open and the garage prompt is on surveyed pavem
         new Vector3(X - x, 0, Z - z).normalize()
       )
       const hit = ray.intersectObject(mesh)[0]
-      assert.ok(
-        hit && hit.distance > 4.7 && hit.distance < 6.25,
-        JSON.stringify({ near, id, d: hit?.distance })
-      )
+      assert.ok(hit && hit.distance > 12, JSON.stringify({ near, id, d: hit?.distance }))
     }
   }
 })
@@ -204,4 +218,25 @@ test('San Antonio keeps both garage trees off the road and clears the four surve
     assert.ok(!inLane(display, x, z))
     assert.ok(city.blocked(x, z))
   }
+})
+
+test('garage combat respects the sloping floors, bay jambs and divider at the lower levels', async () => {
+  const sim = await createSim(w, ['walker'])
+  const p = sim.state.players.walker
+  const x = -4.695
+  const onAisle = place(x, -8, deckHeight(x, false, 5))
+  Object.assign(p, onAisle, { roof: countyGarage })
+  sim.state.zombies = []
+  const close = sim.spawn(place(x, -7, onAisle.y))
+  close.roof = countyGarage
+  sim.step({ walker: {} })
+  assert.ok(p.hp < 100)
+  assert.ok(sim.visible(place(x, -8, onAisle.y + 1), place(x, -2, onAisle.y + 1)))
+  assert.ok(!sim.visible(place(x, -8, onAisle.y + 1), place(x, -8, onAisle.y + 4)))
+  assert.ok(!sim.visible(place(x, -8, onAisle.y + 1), place(x, 8, onAisle.y + 1)))
+  const [a, b] = garagePoint(-7.84, -17)
+  assert.ok(sim.solid(a, onAisle.y + 1, b))
+  assert.equal(garageWalk(a, b, onAisle.y, sim.ground), undefined)
+  // A parked vehicle still cannot use a pedestrian-only collision override.
+  assert.ok(sim.blocked(p.x, p.z, 1.8))
 })

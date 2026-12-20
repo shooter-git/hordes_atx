@@ -61,6 +61,7 @@ import {firstDisplay,firstShade} from './firstStreet'
 import {isFirst} from './firstPlan'
 import {byPfluger,byFirst,replacedSpan,underLamar,lowerGrade} from './bridgeGrade'
 import {countyGarage,inGarage} from './garagePlan'
+import {garageTerrain} from './garageTerrain'
 import {sixth,townClock,clockHeight} from './sixthPlan'
 import { squareTerrain, gradePatch, bankPatches, refineBank } from './squareTerrain'
 import { civicBlock, byCivic, inCounty } from './civicGrade'
@@ -525,6 +526,10 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       const base=(a:number,b:number)=>lowerGrade(a,b,avenueGrade(a,b,grade(a,b)))
       coarse=firstRampTerrain(m.geometry,coarse,base)
       coarse=firstEastTerrain(m.geometry,coarse,base)
+      m.userData.fine=m.geometry.index
+    }
+    if(x < -588 && x+dx*10 > -663 && z < 227 && z+dz*10 > 166 && w.buildings.some(b=>b.id===countyGarage)){
+      coarse=garageTerrain(m.geometry,coarse)
       m.userData.fine=m.geometry.index
     }
     m.userData.coarse = new T.Uint16BufferAttribute(coarse, 1)

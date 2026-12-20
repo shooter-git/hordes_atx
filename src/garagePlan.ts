@@ -18,7 +18,7 @@ export const inGarage = (x: number, z: number): Point => [
 export const halfWidth = 31.44,
   halfLength = 19.75,
   split = 1.18,
-  turn = -18.1,
+  turn = -18.05,
   upperEdge = 28.25
 export const lampU = [-18, -9, 9.4, 18.5],
   lampY = [46.24, 46.83, 47.97, 48.55]
@@ -37,8 +37,7 @@ export const driveCuts = [
   { id: 525055, north: false, a: -3.71, b: -0.16, mouth: [-4.38, 1.12], neck: [-3.63, 0.02] },
   { id: 607975, north: false, a: 5.11, b: 9.03, mouth: [3.9, 9.87], neck: [5.04, 9.13] },
 ] as const
-// An interaction point in the mapped approach, independent of any
-// pedestrian door. The entrance location has no street-photo confirmation.
+// The old lobby save and map pin retain their surveyed apron anchor.
 export const garageAccess = garagePoint((driveCuts[1].a + driveCuts[1].b) / 2, -21.4)
 // San Antonio is nearly level across the two cuts. Ease into the
 // surrounding terrain at both corners, away from the West 10th profile.
@@ -64,19 +63,137 @@ export function slab(u: number, south: boolean) {
 export function garageFloor(u: number, v: number) {
   return slab(u, v >= split || (u >= upperEdge && v >= -11.17))
 }
-export function garageWalk(x: number, z: number) {
+// The north and south strips meet at the west. At the opposite turn
+// a lower south strip meets the north strip one storey above it.
+export const storey = 3.05,
+  eastTurn = 18.25,
+  bayRun = 4.1
+export const columns = [-halfWidth + 0.36, -17.82, -8.78, 0.3, 9.35, 18.4, halfWidth - 0.36]
+type Grade = (x: number, z: number) => number
+export function deckHeight(u: number, south: boolean, level: number) {
+  const join = south && level > 0 ? 0.05 * Math.min(1, Math.max(0, (u - 15.5) / (eastTurn - 15.5))) : 0
+  return slab(u, south) - storey * level + join
+}
+export function northDrive(u: number) {
+  if (u >= driveCuts[0].a && u <= driveCuts[0].b) return 6
+  if (u >= driveCuts[1].a && u <= driveCuts[1].b) return 5
+}
+export function driveFloor(u: number, depth: number, level: number, ground: Grade) {
+  const y = deckHeight(u, false, level)
+  const sill = ground(...garagePoint(u, -halfLength)) + 0.089
+  return sill + (y - sill) * Math.min(1, Math.max(0, depth / bayRun))
+}
+export const byGarage = (x: number, z: number) => x > -663 && x < -588 && z > 166 && z < 227
+export function garageInterior(x: number, z: number) {
   const [u, v] = inGarage(x, z)
-  if (Math.abs(u) > halfWidth - 0.58 || Math.abs(v) > halfLength - 0.58) return
-  if (u >= turn - 0.44 && Math.abs(v - split) < 0.58) return
-  if (v < split && u >= upperEdge - 0.55) return
+  return Math.abs(u) <= halfWidth && Math.abs(v) <= halfLength
+}
+function levelAt(u: number, south: boolean, feet: number) {
+  return Math.max(0, Math.round((slab(u, south) - feet) / storey))
+}
+function driveAt(u: number, v: number, level: number, r: number) {
+  return driveCuts.some((d, i) => {
+    const along = d.north ? u : v
+    if (along < d.a + r || along > d.b - r) return false
+    if (d.north) return v < 0 && level === 6 - i
+    return u > 0 && level === i + 1
+  })
+}
+function pillar(u: number, v: number, r: number) {
+  return (
+    (Math.abs(Math.abs(v - split) - 0.38) < 0.264 + r ||
+      Math.abs(Math.abs(v) - (halfLength - 0.296)) < 0.264 + r) &&
+    columns.some((t) => Math.abs(u - t) < 0.279 + r)
+  )
+}
+function jamb(u: number, v: number, level: number, r: number) {
+  if (v > -halfLength + bayRun + r || level < 5) return false
+  const drive = driveCuts[6 - level]
+  return Math.min(Math.abs(u - drive.a), Math.abs(u - drive.b)) < r
+}
+function floorAt(u: number, v: number, level: number, ground?: Grade) {
+  if (ground && v < -halfLength + bayRun && northDrive(u) === level)
+    return driveFloor(u, v + halfLength, level, ground)
+  return deckHeight(u, v >= split, level)
+}
+
+// The default is still the exposed roof. With a foot height, follow the
+// nearest continuous ramp. A normal jump is less than half a storey.
+export function garageWalk(x: number, z: number, feet = Infinity, ground?: Grade) {
+  const [u, v] = inGarage(x, z)
+  const south = v >= split,
+    level = levelAt(u, south, feet)
+  if (level > 6 || (level === 6 && !south && u > turn - 0.37)) return
+  if (Math.abs(u) > halfWidth + 0.52 || Math.abs(v) > halfLength + 0.52) return
+  if (Math.abs(u) > halfWidth - 0.58 || Math.abs(v) > halfLength - 0.58) {
+    if (!ground || !driveAt(u, v, level, 0.39)) return
+  }
+  if (u >= turn - 0.44 && Math.abs(v - split) < 0.58 && (u < eastTurn + 0.42 || (south && level === 0)))
+    return
+  if (!south && level === 0 && u >= upperEdge - 0.55) return
   if (cores.some((b) => u > b.a - 0.4 && u < b.b + 0.4 && v > b.n - 0.4 && v < b.s + 0.4)) return
-  if (Math.abs(v - 1.7) < 0.52 && lampU.some((a) => Math.abs(u - a) < 0.52)) return
+  if (level > 0 && (pillar(u, v, 0.35) || jamb(u, v, level, 0.39))) return
+  if (level === 0 && Math.abs(v - 1.7) < 0.52 && lampU.some((a) => Math.abs(u - a) < 0.52)) return
   // Leave toe clearance at the wheel stops along the outer rows.
-  if (Math.abs(Math.abs(v) - (halfLength - 1.16)) < 0.39) {
+  if (level === 0 && Math.abs(Math.abs(v) - (halfLength - 1.16)) < 0.39) {
     const bay = (u + 19.23) / 2.68
     if (bay >= 0 && bay < 15 && Math.abs(bay - Math.floor(bay) - 0.5) * 2.68 < 1.13) return
   }
-  return garageFloor(u, v)
+  return floorAt(u, v, level, ground)
+}
+
+// Ground-level pedestrians must cross an actual opening. Higher decks
+// remain enclosed at the same coordinates, even on the uphill frontage.
+export function garageMouth(x: number, z: number) {
+  const [u, v] = inGarage(x, z)
+  return u > halfWidth - 0.9 || v < -halfLength + 0.9
+}
+// Keep jumping eyes and weapons below lintels and overhead beams.
+export function garageCeiling(x: number, z: number, floor: number) {
+  const [u, v] = inGarage(x, z)
+  const south = v >= split,
+    level = levelAt(u, south, floor)
+  if (level === 0) return Infinity
+  if (u > halfWidth - 0.53 && driveAt(u, v, level, 0)) return 32.55
+  if (v < -halfLength + bayRun && northDrive(u) === level) {
+    return deckHeight(driveCuts[6 - level].b, false, level - 1) - 0.8
+  }
+  return deckHeight(u, south, level - 1) - (Math.abs(v) > 14.6 ? 0.67 : 0.43)
+}
+export function garageSolid(x: number, y: number, z: number, ground: Grade) {
+  const [u, v] = inGarage(x, z)
+  if (y >= garageTop(x, z)) return false
+  if (Math.abs(v - 1.7) < 0.14 && y >= slab(u, true) && lampU.some((a) => Math.abs(u - a) < 0.14))
+    return true
+  if (cores.some((b) => u > b.a && u < b.b && v > b.n && v < b.s) || pillar(u, v, 0)) return true
+  if (u < -halfWidth + 0.21) return true
+  if (u >= turn && v >= split && v <= split + 0.204 && (u < eastTurn || y >= 42.77 - 0.285)) return true
+  if (Math.abs(u - upperEdge) < 0.12 && v >= -11.17 && v <= split && y >= 39.74) return true
+  const north = v < split
+  const last = north && u > turn ? 5 : 6
+  if (y < floorAt(u, v, last, ground)) return true
+  if (jamb(u, v, last, 0.07) && y < deckHeight(u, false, last - 1)) return true
+  if (north && u > turn - 0.16 && u <= turn && y < deckHeight(u, false, 5)) return true
+  const edge = Math.abs(v) > halfLength - 0.26
+  if (v < -halfLength + bayRun) {
+    const level = northDrive(u)
+    if (
+      level &&
+      y >= deckHeight(driveCuts[6 - level].b, false, level - 1) - 0.8 &&
+      y < deckHeight(u, false, level - 1)
+    )
+      return true
+  }
+  if (u > halfWidth - 0.25) {
+    if (y < 32.55) return !driveAt(u, v, north ? 3 : 4, 0) || y < 30.62
+    return (y - 32.55) % storey < 1.59
+  }
+  for (let n = 0; n <= last; n++) {
+    const h = floorAt(u, v, n, ground)
+    if (y >= h - 0.285 && y < h) return true
+    if (edge && y >= h - 0.79 && y < h + 1.05 && !driveAt(u, v, n, 0)) return true
+  }
+  return edge && y < ground(x, z) + 1.61 && !driveAt(u, v, last, 0)
 }
 export function garageTop(x: number, z: number) {
   const [u, v] = inGarage(x, z)
