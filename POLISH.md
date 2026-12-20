@@ -2,6 +2,7 @@
 
 ## West Eighth and West Avenue
 
+- Compared 809 West Avenue with the district photograph and corrected the arched entry, narrow lower opening and upper window alignment. Adjacent bands of paint replace overlapping siding strips at close range.
 - Corrected the end of the player grade coverage on West Avenue, the driveway wall, one tree inside 803½ West and the opposite curb gaps. Closed exposed porch edges, supported the front dormer and fitted the two sections at 804 Rio Grande separately.
 - Inspect [0251](docs/west-eighth-hill.md) for changing roof trim at distance and the visibility of the Kuehne garden wall. Confirm the inferred bank, two outbuildings and the present ramp at 802 Rio Grande. Historical vertical errors remain open.
 

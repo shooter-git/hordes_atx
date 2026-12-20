@@ -6,7 +6,7 @@ The [City planimetric survey](https://maps.austintexas.gov/gis/rest/Shared/Plani
 
 * **485447, 805 West Avenue.** The [Craftsman house on page 38](https://atlas.thc.texas.gov/NR/pdfs/100010021/100010021.pdf#page=38) has paired columns and a screened gable above a recessed entrance. The newer municipal aerial shows a lighter roof. Sidewalk 728370 sets the stair axis. The back of the roof is partly obscured in the earlier aerial.
 * **696422, 807 West Avenue.** [Page 39](https://atlas.thc.texas.gov/NR/pdfs/100010021/100010021.pdf#page=39) shows pale yellow siding and a low front gable over white railings. The higher hip behind it is distinct in the 2017 returns. Patio 585456 guides the west approach. Some rear openings are inferred.
-* **507397, 809 West Avenue.** The same page shows blue siding, a narrow dormer, white sidelights and a projecting front gable. Sidewalk 662702 reaches the front stairs. The dormer and porch roof have separate overhead collision. The modeled pitch simplifies the transition between the two roof sections.
+* **507397, 809 West Avenue.** The same page shows blue siding, a narrow dormer, white sidelights, an arched transom and a projecting front gable with an upper sash above paired windows. Sidewalk 662702 reaches the front stairs. The dormer and porch roof have separate overhead collision. The modeled pitch simplifies the transition between the two roof sections.
 * **733119, behind the West Avenue houses.** The survey shows a small independent structure next to patio 598985. Roof returns support a north–south ridge. The use, address, ownership and doors are uncertain.
 
 ## West Ninth and Rio Grande

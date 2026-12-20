@@ -1,7 +1,7 @@
 import { wall } from './frontage'
 import type { Building } from './world'
 import type { Batch } from './mesh'
-import { face, stone, at, type Ground } from './lavacaDetails'
+import { arch, face, stone, at, type Ground } from './lavacaDetails'
 import { inAvenue, avenue } from './avenuePlan'
 import { lettering } from './rioLetters'
 import { probeWindows } from './windowGrid'
@@ -49,13 +49,30 @@ export function westEighthNorth(
     const f = face(g, p, i),
       L = f.length
     stone(f, grout, low, base - 0.11)
-    f.plate(paint, f.m, (base + eave - 0.11) / 2, 0, L, eave - base + 0.11)
+    const joint =
+      id === gambrel
+        ? 0x40516a
+        : id === lemon
+          ? 0xcdbb81
+          : id === craftsman
+            ? 0xa6aba8
+            : id === duplex
+              ? 0x81919a
+              : undefined
+    // Adjacent courses avoid a second almost coplanar surface on phone GPUs.
+    if (near && joint) {
+      const first = base - 0.11,
+        count = Math.round((eave - first) / 0.18),
+        pitch = (eave - first) / count
+      for (let j = 0; j < count; j++) {
+        const y = first + j * pitch
+        f.plate(joint, f.m, y + 0.019, 0, L, 0.038)
+        f.plate(paint, f.m, y + (pitch + 0.038) / 2, 0, L, pitch - 0.038)
+      }
+    } else f.plate(paint, f.m, (base + eave - 0.11) / 2, 0, L, eave - base + 0.11)
     f.box(id === grid ? 0xa09680 : trim, f.m, eave - 0.09, 0, L + 0.073, 0.18, id === grid ? 0.126 : 0.35)
     if (near) {
       f.box(trim, f.m, base - 0.116, 0.022, L, 0.086, 0.133)
-      if (id !== grid && id !== rear && id !== bungalow)
-        for (let y = base + 0.123; y < eave - 0.17; y += 0.18)
-          f.plate(id === gambrel ? 0x384b63 : 0x817d73, f.m, y, 0.008, L, 0.011)
     }
     const primary = i === front
     if (id === grid) {
@@ -106,12 +123,22 @@ export function westEighthNorth(
       }
       if (id === gambrel) {
         for (const sign of [-1, 1]) sash(f, t + sign * 0.87, base + 0.112, 0.281, 2.057, 1)
-        sash(f, 7.93, base + 0.63, 2.074, 1.55, 2)
-        sash(f, 7.93, eave + 0.19, 1.09, 1.316, 1)
+        // Page 39. The upper sash sits over the paired lower windows on
+        // the projecting end, with a separate narrow light to their left.
+        sash(f, 7.01, base + 0.91, 0.835, 1.161, 1)
+        sash(f, 10.04, base + 0.466, 2.069, 1.594, 2)
+        sash(f, 10.04, eave + 0.732, 1.018, 1.337, 1)
+        arch(f, t, base + 2.194, 0.605, 0.494, 0.087, depth + 0.391, trim)
+        if (near) {
+          for (let j = 1; j < 5; j++) f.plate(trim, t, base + 0.271 + j * 0.341, 0.182, 1.095, 0.044)
+          for (const side of [-1, 1]) f.plate(trim, t + side * 0.246, base + 1.146, 0.183, 0.044, 1.822)
+          f.box(trim, 6.13, base + 1.384, 0.076, 0.079, 2.85, 0.117)
+          for (const h of [0.332, 1.813, 2.499]) f.box(steel, 6.13, base + h, 0.12, 0.119, 0.032, 0.076)
+        }
         f.box(trim, t, eave + 0.856, 0.327, 1.612, 1.823, 0.672)
-        sash(f, t, eave + 0.132, 1.086, 1.292, 2)
         f.plate(0x485862, t, eave + 0.81, 0.689, 1.091, 1.32)
         f.plate(trim, t, eave + 0.81, 0.692, 0.054, 1.32)
+        f.plate(trim, t, eave + 0.96, 0.694, 1.092, 0.061)
         hoodRoof(f, t, eave + 1.77, 1.832, 0.791, 0.438, roof)
       } else if (id === craftsman) {
         sash(f, 1.571, base + 0.799, 1.996, 1.398, 2)
@@ -151,6 +178,15 @@ export function westEighthNorth(
     if (primary && id === rear) {
       entrance(f, f.m, base, 1.604, 2.13, steel, true)
       sash(f, f.m, base + 2.978, 1.317, 1.019, 2)
+      continue
+    }
+    if (id === lemon && i === 2) {
+      // A single light and paired windows face the low drive.
+      sash(f, 1.014, base + 0.696, 0.923, 1.573, 1)
+      sash(f, 4.125, base + 0.626, 2.369, 1.627, 2)
+      if (near)
+        for (const x of [1.014, 4.125])
+          f.box(trim, x, base + 2.333, 0.063, x < 2 ? 1.178 : 2.602, 0.079, 0.214)
       continue
     }
     if (L < 2.94) continue
