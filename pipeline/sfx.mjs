@@ -147,8 +147,10 @@ for (const [key, spec] of Object.entries(sources)) {
     const hash = createHash('sha256').update(readFileSync(join('raw/sfx', v.file))).digest('hex')
     if (hash !== v.sha256) throw Error('Recording checksum mismatch for ' + v.file)
   }
-  for (const f of readdirSync(out))
-    if (f.startsWith(key + '-') || f.startsWith(key + '.')) rmSync(join(out, f))
+  // Only obsolete variants of this exact key can be removed. In
+  // particular, rebuilding engine must leave engine-heavy intact.
+  const prior = readdirSync(out).filter(f => f.replace(/(?:-\d+)?\.(?:mp3|webm)$/, '') === key)
+  const written = new Set()
   variants.forEach((v, i) => {
     let a = decode(join('raw/sfx', v.file), v.start, v.duration, spec.filter)
     if (spec.loop) a = seamless(a, spec.crossfade)
@@ -159,8 +161,10 @@ for (const [key, spec] of Object.entries(sources)) {
     if (v.gain) for (let j = 0; j < a.length; j++) a[j] *= db(v.gain)
     const name = key + (variants.length > 1 ? '-' + (i + 1) : '')
     encode(a, name)
+    for (const ext of ['.webm','.mp3']) written.add(name + ext)
     console.log(name.padEnd(20), (a.length / rate).toFixed(2) + ' s')
   })
+  for (const file of prior) if (!written.has(file)) rmSync(join(out, file))
 }
 writeFileSync('src/data/sfx.json', JSON.stringify(manifest, null, 1) + '\n')
 let bytes = { webm: 0, mp3: 0 }

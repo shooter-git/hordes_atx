@@ -1,5 +1,11 @@
 # Development log
 
+## Recorded effects and offline playback, package 0.2.24
+
+- The [sound bank](docs/effect-sources.md) now uses CC0 sources throughout. Replaced the public-domain car alarm and the Gorger's bison and bear recordings. Added separate takes of two engines, a bicycle wheel and a chainsaw. The generator now keeps truck clips when rebuilding only the light engine.
+- Both formats are installed offline. The browser test decodes every short effect twice and forces the stream through a bad Opus response. All six audio browser checks passed locally. Voice slots follow the audio clock, and the panner waits for the last scheduled layer. One-shot pitch varies by up to five percent.
+- The earlier moving-listener test fired 211 shots from one spot. It now includes a short walk, requires step and shot events and retains the movement and loudness checks. The [audio notes](docs/sound.md) describe the remaining variation and device work.
+
 ## Rio Grande to Nueces and recorded flight audio, package 0.2.23
 
 - [Block 0192](docs/rio-eleventh.md) adds 13 fitted exteriors, including the low Hatzfeld wing omitted from the building layer, a covered well, two recessed porches on Twelfth and Capitol Quarters. Nine roofs have historical comparisons. Contemporary confirmation remains open.

@@ -1,5 +1,15 @@
 # Asset register
 
+## Installed sound bank
+
+| Assets | License and source | Format | Status |
+| --- | --- | --- | --- |
+| 199 variants across 58 groups | [Reviewed CC0 sources](docs/effect-sources.md) | 48 kHz mono, WebM/Opus 2,063,031 bytes and MP3 2,617,563 bytes | Both codecs cached, 18 groups have fewer than three variants |
+| Car alarm lure | [Three CC0 horn patterns](docs/car-alarm-recordings.md) | 77,356 bytes Opus and 60,711 bytes MP3, included above | Timing checked across the loop join |
+| Gorger roar, death and growl | [Eleven CC0 animal calls](docs/gorger-recordings.md) | 204,915 bytes across both codecs, included above | Replaces the earlier bison and bear recordings |
+
+The audio assets have no geometry, textures or rendering levels. Five OpenGameArt packs lack individual capture notes. The short clips are decoded into memory, while ambient wind plays through a media element.
+
 ## Recorded flight effects
 
 Nine CC0 mono loops total 221,071 bytes as WebM/Opus and 258,501 as MP3. Decoded together at 48 kHz they use 6,888,960 bytes. [Sources, timestamps and hashes](docs/paramotor-audio.md) cover six powered excerpts and three wind recordings. Both formats ship locally for offline flight.

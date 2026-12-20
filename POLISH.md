@@ -1,5 +1,10 @@
 # QA and release review
 
+## Recorded sound checks
+
+- Fixed missing offline MP3 files, silent wind after an Opus failure, engine exports deleting heavy-engine clips and early disconnection of delayed layers. The bank and worker checks cover both codecs. Three car alarm loops and three flight layers have dedicated browser checks.
+- Open for physical listening are headset balance, iPhone interruption and resume, and the 34–40 ms quiet interval measured in WebKit between alarm loops. Five packs have no individual capture notes. Eighteen keys still have one or two variants.
+
 ## Rio Grande at West Eleventh and Twelfth
 
 - Resolved two reversed staircases, two pairs of duplicate trees, two trunks in buildings, the missing Nueces apron, a low return at 602 and a spawn pocket under the porch. The follow-up found no open positions among 151 formerly exposed points. All 30 stair runs and 14 furniture routes passed. The outer soil now blends past the walks along Rio and Eleventh. Grade checks of visible open surfaces passed after adjustment. The bare mesh under raised surfaces can still sit more than a metre below the treads, so keep the overlying steps and contact volumes together.

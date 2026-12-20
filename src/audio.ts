@@ -55,7 +55,8 @@ export class Sound {
  private muted=false
  private paused=false
  private levels={sfx:.8,music:.6}
- private voices=0
+ private readonly voices:number[]=[]
+ private readonly groups=new WeakMap<Bus,{speaker:PannerNode,pending:number}>()
  private serial=0
  private nextBeat=0
  // When each Gorger may roar again.
@@ -80,7 +81,8 @@ export class Sound {
    limit.ratio.value=20
    limit.attack.value=.001
    limit.release.value=.12
-   limit.connect(c.destination)
+   // Keep another 1.16 dB of output headroom for intersample peaks.
+   limit.connect(this.gain(.875,c.destination))
    this.master=this.gain(this.muted||this.paused?0:mixGain,limit)
    this.effects=this.gain(taper(this.levels.sfx),this.master)
    // Menu sounds bypass the pause mute (the pause menu needs them) but follow
@@ -181,12 +183,29 @@ export class Sound {
   element.loop=true;element.preload='auto'
   const gain=this.gain(0,out)
   c.createMediaElementSource(element).connect(gain)
-  // Fetch the whole compressed file (the offline cache serves no byte ranges)
-  // and let the element decode it as it plays.
-  void fetch(this.base+key+this.ext).then(r=>r.ok?r.blob():Promise.reject(Error(r.statusText))).then(blob=>{
-   element.src=URL.createObjectURL(blob)
-   if(!this.muted&&!this.paused)return element.play()
-  }).catch(()=>{})
+  // The cache serves whole files. Media elements may reject a codec
+  // even if the browser decoded short clips of the same type.
+  const formats=this.ext==='.webm'?['.webm','.mp3']:['.mp3']
+  const load=async()=>{
+   const ext=formats.shift()
+   if(!ext)return
+   try{
+    const response=await fetch(this.base+key+ext)
+    if(!response.ok)throw Error(response.statusText)
+    const url=URL.createObjectURL(await response.blob())
+    element.onerror=()=>{
+     element.onerror=null
+     URL.revokeObjectURL(url)
+     void load()
+    }
+    element.src=url
+    // A blocked autoplay or an intervening pause is not a codec failure.
+    if(!this.muted&&!this.paused)void element.play().catch(()=>{})
+   }catch{
+    void load()
+   }
+  }
+  void load()
   return {element,gain}
  }
  private pick(key:string){
@@ -199,17 +218,26 @@ export class Sound {
  }
  /** Plays one clip. Returns false when the clip is missing or the voice budget is spent. */
  private play(key:string,out:Bus,t:number,volume=1,rate=1,important=false){
-  if(this.voices>=voiceBudget&&!important)return false
+  // Use the audio clock. A suspended tab can delay onended callbacks,
+  // and offline rendering schedules the whole scene before playing it.
+  const now=this.context!.currentTime
+  for(let i=this.voices.length-1;i>=0;i--)if(this.voices[i]<=now)this.voices.splice(i,1)
+  if(this.voices.length>=voiceBudget&&!important)return false
   const buffer=this.pick(key)
   if(!buffer)return false
   const c=this.context!,src=c.createBufferSource(),g=c.createGain()
   src.buffer=buffer
-  src.playbackRate.value=rate*(.97+Math.random()*.06)
+  src.playbackRate.value=rate*(.95+Math.random()*.1)
   g.gain.value=volume
   src.connect(g).connect(out)
-  this.voices++
-  src.onended=()=>{this.voices--;g.disconnect()}
-  src.start(Math.max(t,c.currentTime))
+  const start=Math.max(t,now),group=this.groups.get(out)
+  if(group)group.pending++
+  this.voices.push(start+buffer.duration/src.playbackRate.value)
+  src.onended=()=>{
+   g.disconnect()
+   if(group&&--group.pending===0)group.speaker.disconnect()
+  }
+  src.start(start)
   return true
  }
  private loop(key:string,out:Bus,volume:number){
@@ -274,23 +302,26 @@ export class Sound {
   const b=c.createBiquadFilter()
   b.type='lowpass';b.frequency.value=occluded?650:Math.max(2200,19000-d*95)
   b.connect(this.gain(occluded?.4:1,speaker))
-  let played=false
+  // Several staggered layers may share this event's filter and panner.
+  // Release it after the last scheduled sample, even across a pause.
+  const group={speaker,pending:0}
+  this.groups.set(b,group)
   switch(e.type){
    case 'shot':{
     const w=arms(e.name)
     if(!w)break
     if(w.kind==='melee'){
      this.melee={name:e.name,t}
-     if(e.name==='Chainsaw'){this.hold(e,'chainsaw','saw:'+e.id,.5,1,occluded);played=false}
-     else played=this.play('swing',b,t,.7,heavySwings.has(e.name)?.85:1,mine)
+     if(e.name==='Chainsaw'){this.hold(e,'chainsaw','saw:'+e.id,.5,1,occluded)}
+     else this.play('swing',b,t,.7,heavySwings.has(e.name)?.85:1,mine)
     }else if(thrown(w)){
-     played=this.play('swing',b,t,.5,.72,mine)
+     this.play('swing',b,t,.5,.72,mine)
     }else if(w.kind==='blast'){
      // A flare cartridge: a hollow pop, then the burning star.
-     played=this.play('fireworks',b,t,.6,.7,true)
+     this.play('fireworks',b,t,.6,.7,true)
      this.play('fire',b,t+.05,.35,1.3)
     }else{
-     played=this.play(shotClip[e.name]??'shot-rifle',b,t,1,e.name==='Double-barrel'?.9:1,true)
+     this.play(shotClip[e.name]??'shot-rifle',b,t,1,e.name==='Double-barrel'?.9:1,true)
      // Pump, bolt and lever weapons cycle their action after each shot.
      if(e.name==='Shotgun')this.play('pump',b,t+.36,.55,1,mine)
      if(e.name==='Scoped rifle')this.play('bolt',b,t+.42,.55,1,mine)
@@ -301,37 +332,37 @@ export class Sound {
    }
    case 'reload':{
     // A payload selector click, and a grenade leaving the rack.
-    if(e.name==='Payload'){played=this.play('bolt',b,t,.3,1.45,mine);break}
-    if(e.name===thermite){played=this.play('bolt',b,t,.55,.75,mine);break}
+    if(e.name==='Payload'){this.play('bolt',b,t,.3,1.45,mine);break}
+    if(e.name===thermite){this.play('bolt',b,t,.55,.75,mine);break}
     const r=arms(e.name)?.reload??1
-    if(e.name==='Ammo')played=this.play('pickup',b,t,.55,.9,mine)
+    if(e.name==='Ammo')this.play('pickup',b,t,.55,.9,mine)
     else if(e.name==='Lever-action'){
      // Tube-fed: one event per round.
-     played=this.play('shell',b,t+r*.3,.5,1.05)
+     this.play('shell',b,t+r*.3,.5,1.05)
     }else if(e.name==='Double-barrel'){
      this.play('bolt',b,t+.05,.5,.75)
      this.play('shell',b,t+r*.35,.5)
      this.play('shell',b,t+r*.55,.5)
-     played=this.play('bolt',b,t+r*.85,.55,.7)
+     this.play('bolt',b,t+r*.85,.55,.7)
     }else if(e.name==='Revolver'){
      for(let i=0;i<3;i++)this.play('shell',b,t+.2+i*r*.22,.4,1.25)
-     played=this.play('rack',b,t+r*.88,.45,1.2)
+     this.play('rack',b,t+r*.88,.45,1.2)
     }else if(e.name==='Flare gun'){
-     played=this.play('shell',b,t+r*.4,.5,.9)
+     this.play('shell',b,t+r*.4,.5,.9)
     }else if(e.name==='Shotgun'){
      for(let i=0;i<4;i++)this.play('shell',b,t+.15+i*r*.2,.5)
-     played=this.play('pump',b,t+r*.9,.6)
+     this.play('pump',b,t+r*.9,.6)
     }else if(e.name==='Crossbow'||e.name==='Compound bow'){
-     played=this.play('bolt',b,t+r*.3,.5,.8)
+     this.play('bolt',b,t+r*.3,.5,.8)
     }else{
-     played=this.play('mag-out',b,t+r*.1,.55)
+     this.play('mag-out',b,t+r*.1,.55)
      this.play('mag-in',b,t+r*.55,.6)
      this.play(e.name==='Scoped rifle'?'bolt':'rack',b,t+r*.82,.6)
     }
     break
    }
    case 'ignite':
-    played=this.play('fire',b,t,e.name==='thermite'?1:.45,e.name==='thermite'?.8:1.25,true)
+    this.play('fire',b,t,e.name==='thermite'?1:.45,e.name==='thermite'?.8:1.25,true)
     break
    case 'flame':
     this.hold(e,'fire','flame:'+e.id,.85,1.6,occluded)
@@ -345,17 +376,17 @@ export class Sound {
     break
    case 'blast':
     if(e.name==='Molotov'){
-     played=this.play('glass',b,t,.8,1,true)
+     this.play('glass',b,t,.8,1,true)
      this.play('fire',b,t+.05,.9,1,true)
-    }else if(e.name==='Fireworks')played=this.play('fireworks',b,t,1,1,true)
+    }else if(e.name==='Fireworks')this.play('fireworks',b,t,1,1,true)
     else if(e.name==='Flare gun'){
-     played=this.play('fireworks',b,t,.7,.85,true)
+     this.play('fireworks',b,t,.7,.85,true)
      this.play('fire',b,t+.05,.6,1.2)
     }
     else{
      // A close bang for the crack, a slowed shotgun blast for the body and a
      // far explosion for the rolling tail, all above the range small speakers lose.
-     played=this.play('explosion',b,t,1,1,true)
+     this.play('explosion',b,t,1,1,true)
      this.play('shot-shotgun',b,t+.005,.95,.45,true)
      this.play('boom',b,t+.02,1,.85,true)
      this.play('debris',b,t+.3,.6)
@@ -364,29 +395,29 @@ export class Sound {
     break
    case 'break':
     // A lighter, higher crash for street furniture; shelters shed glass.
-    played=this.play('crash',b,t,.5,e.name==='bin'||e.name==='stop'?1.35:1.15)
+    this.play('crash',b,t,.5,e.name==='bin'||e.name==='stop'?1.35:1.15)
     if(e.name==='shelter')this.play('glass',b,t+.03,.7)
     break
    case 'crash':
-    if(e.name==='Breach')played=this.play('breach',b,t,.8,1,true)
+    if(e.name==='Breach')this.play('breach',b,t,.8,1,true)
     else{
-     played=this.play('crash',b,t,.9,1,true)
+     this.play('crash',b,t,.9,1,true)
      this.play('glass',b,t+.04,.45)
     }
     break
    case 'growl':{
     // A Gorger's roar and its feeding are heard over the crowd's growling.
     if(e.name==='gorger-roar'){
-     // A bison's rut bellow, slowed to sound bigger, over a grizzly's
-     // growl. One at a time from each Gorger.
+     // Layer a short tiger snarl over a lower lion call.
+     // Limit each Gorger to one call every three seconds.
      if(t<(this.roared.get(e.id)??0))break
      this.roared.set(e.id,t+3)
-     played=this.play('gorger-roar',b,t,1,.8+hash(e.id)%6/100,true)
+     this.play('gorger-roar',b,t,1,.8+hash(e.id)%6/100,true)
      this.play('gorger-growl',b,t,.8,.85,true)
      break
     }
     if(e.name==='gorger-eat'){
-     played=this.play('gorger-eat',b,t,.8,.8,true)
+     this.play('gorger-eat',b,t,.8,.8,true)
      if(Math.random()<.5)this.play('gorger-crunch',b,t+.12+Math.random()*.25,.7,.75)
      break
     }
@@ -395,28 +426,28 @@ export class Sound {
     if(t<this.nextGrowl||(occluded&&d>growlRange*.45))break
     this.nextGrowl=t+.8
     // A Gorger has its own guttural voice; the others pitch the common growls.
-    if(e.name==='gorger'){played=this.play('gorger',b,t,.75,.85,true);break}
+    if(e.name==='gorger'){this.play('gorger',b,t,.75,.85,true);break}
     const rate=e.name==='heavy'?.78:e.name==='runner'?1.1:e.name==='crawler'?1.05:e.name==='spire'?1.28:e.name==='howler'?1.18:e.name==='brood'?.5:e.name==='drowned'?.85:.95
-    played=this.play('zombie-growl',b,t,.38,rate*(.94+hash(e.id)%12/100))
+    this.play('zombie-growl',b,t,.38,rate*(.94+hash(e.id)%12/100))
     break
    }
    case 'death':{
     if(e.name==='gorger'){
      // A deep bellow, slowed, dying away; then its weight hits the street.
-     played=this.play('gorger-death',b,t,1,.6,true)
+     this.play('gorger-death',b,t,1,.6,true)
      this.play('gorger-growl',b,t+.2,.5,.6)
      this.play('body-fall',b,t+1.1,1,.4,true)
      this.play('body-fall',b,t+1.45,.7,.5)
      break
     }
     const rate=e.name==='heavy'?.8:1
-    played=this.play('zombie-death',b,t,.55,rate,d<25)
+    this.play('zombie-death',b,t,.55,rate,d<25)
     this.play('body-fall',b,t+.55,.45,rate)
     break
    }
    case 'hurt':
     // The player is the target; the attacker is beside them.
-    if(e.id===p.id)played=this.play('player-hurt',this.effects,c.currentTime,.5,1,true)
+    if(e.id===p.id)this.play('player-hurt',this.effects,c.currentTime,.5,1,true)
     // A Gorger's blow lands with a snap of bone.
     if(e.name==='gorger'){this.play('gorger-crunch',b,t,.9,.7,true);this.play('body-fall',b,t,.7,.6,true);break}
     this.play('zombie-attack',b,t,.45,e.name==='heavy'?.82:1,true)
@@ -425,42 +456,41 @@ export class Sound {
     if(e.name==='blast')break
     const swung=t-this.melee.t<.6
     const key=e.name==='ram'?'hit-blunt':swung?(blades.has(this.melee.name)?'hit-blade':'hit-blunt'):'hit-flesh'
-    played=this.play(key,b,t,swung||e.name==='ram'?.7:.45,1,d<25)
+    this.play(key,b,t,swung||e.name==='ram'?.7:.45,1,d<25)
     break
    }
    case 'step':
     // A Gorger's tread lands like a dropped body.
-    if(e.name==='gorger'){played=this.play('body-fall',b,t,.8,.55,true);break}
-    played=this.play(e.name==='water'?'step-water':'step',b,t,mine?.26:.34)
+    if(e.name==='gorger'){this.play('body-fall',b,t,.8,.55,true);break}
+    this.play(e.name==='water'?'step-water':'step',b,t,mine?.26:.34)
     break
    case 'brood':
     // A wet tearing as a crawler slides out of its caul.
-    played=this.play('hit-flesh',b,t,.8,.55,true)
+    this.play('hit-flesh',b,t,.8,.55,true)
     this.play('body-fall',b,t+.25,.6,.7)
     break
    case 'howl':
-    played=this.play('howl',b,t,1,.92+hash(e.id)%10/100,true)
+    this.play('howl',b,t,1,.92+hash(e.id)%10/100,true)
     break
    case 'enter':
    case 'exit':{
-    if(e.name==='Paramotor')played=this.play('pickup',b,t,.3,.95)
-    else if(pedal.has(e.name)||boats.has(e.name))played=this.play('step',b,t,.4)
-    else if(cars.has(e.name))played=this.play('car-door',b,t+(e.type==='exit'?.15:.3),.6)
-    else played=this.play('door',b,t,.6)
+    if(e.name==='Paramotor')this.play('pickup',b,t,.3,.95)
+    else if(pedal.has(e.name)||boats.has(e.name))this.play('step',b,t,.4)
+    else if(cars.has(e.name))this.play('car-door',b,t+(e.type==='exit'?.15:.3),.6)
+    else this.play('door',b,t,.6)
     break
    }
    case 'pickup':
     // Switching weapons racks the action; loose items rattle.
-    played=arms(e.name)&&arms(e.name)!.kind!=='melee'?this.play('rack',b,t,.4,1.1,mine):this.play('pickup',b,t,.5,1,mine)
+    if(arms(e.name)&&arms(e.name)!.kind!=='melee')this.play('rack',b,t,.4,1.1,mine)
+    else this.play('pickup',b,t,.5,1,mine)
     break
    case 'win':{
     const m=this.music
     for(const [i,n] of [45,52,57,60,64,69,76].entries())this.tone(m,t+i*.2,3.5,pitch(n),.1)
-    played=true
    }
   }
-  if(!played)speaker.disconnect()
-  else setTimeout(()=>speaker.disconnect(),8000)
+  if(!group.pending)speaker.disconnect()
  }
  private drive(sim:Simulation,e:Sfx,occluded:boolean){
   const v=sim.state.vehicles.find(a=>a.id===e.id)

@@ -366,7 +366,20 @@
    {
     "file": "x/bsb-0982.ogg",
     "start": 12,
-    "duration": 4
+    "duration": 4,
+    "sha256": "c084d72e077358153845ebb6972878d15a58516a7e1ebb75a82040d8ba5113c9"
+   },
+   {
+    "file": "x/bsb-0982.ogg",
+    "start": 16.4,
+    "duration": 4,
+    "sha256": "c084d72e077358153845ebb6972878d15a58516a7e1ebb75a82040d8ba5113c9"
+   },
+   {
+    "file": "x/bsb-0982.ogg",
+    "start": 29,
+    "duration": 4,
+    "sha256": "c084d72e077358153845ebb6972878d15a58516a7e1ebb75a82040d8ba5113c9"
    }
   ]
  },
@@ -881,7 +894,20 @@
    {
     "file": "x/bsb-0966.ogg",
     "start": 14,
-    "duration": 6
+    "duration": 6,
+    "sha256": "d48a43750709a64641236cbd4506ef9c40e278eb097c4b128e62374a666e23b8"
+   },
+   {
+    "file": "x/bsb-0966.ogg",
+    "start": 22,
+    "duration": 4.75,
+    "sha256": "d48a43750709a64641236cbd4506ef9c40e278eb097c4b128e62374a666e23b8"
+   },
+   {
+    "file": "x/bsb-0966.ogg",
+    "start": 37,
+    "duration": 4.75,
+    "sha256": "d48a43750709a64641236cbd4506ef9c40e278eb097c4b128e62374a666e23b8"
    }
   ]
  },
@@ -892,7 +918,20 @@
    {
     "file": "x/bsb-1145.ogg",
     "start": 8,
-    "duration": 6
+    "duration": 6,
+    "sha256": "1b0facc773e9647ddb7fe21de53b364eea05fca53e7a66f39340efc539ce63e8"
+   },
+   {
+    "file": "x/bsb-1145.ogg",
+    "start": 16,
+    "duration": 4.5,
+    "sha256": "1b0facc773e9647ddb7fe21de53b364eea05fca53e7a66f39340efc539ce63e8"
+   },
+   {
+    "file": "x/bsb-1145.ogg",
+    "start": 26,
+    "duration": 4.5,
+    "sha256": "1b0facc773e9647ddb7fe21de53b364eea05fca53e7a66f39340efc539ce63e8"
    }
   ]
  },
@@ -903,7 +942,20 @@
    {
     "file": "x/bsb-0140.ogg",
     "start": 8,
-    "duration": 6
+    "duration": 6,
+    "sha256": "6c82b033452d66598bce17bf8990f97844077072fcee7b4acdebc074f45611e0"
+   },
+   {
+    "file": "x/bsb-0140.ogg",
+    "start": 1,
+    "duration": 5,
+    "sha256": "6c82b033452d66598bce17bf8990f97844077072fcee7b4acdebc074f45611e0"
+   },
+   {
+    "file": "x/bsb-0140.ogg",
+    "start": 16,
+    "duration": 4.5,
+    "sha256": "6c82b033452d66598bce17bf8990f97844077072fcee7b4acdebc074f45611e0"
    }
   ]
  },
@@ -955,13 +1007,32 @@
  },
  "car-alarm": {
   "loop": true,
-  "crossfade": 0.2,
-  "rms": -17,
+  "crossfade": 0.05,
+  "rms": -20,
+  "threshold": -110,
+  "fade": 0.003,
+  "filter": "highpass=f=180,lowpass=f=4300",
   "variants": [
    {
-    "file": "x/soundbible-888.wav",
-    "start": 0,
-    "duration": 6.6
+    "file": "x/fs-150981.mp3",
+    "sha256": "c8aff490ff6068f1fac31df7c9d52c6e7d31ece666aab3753315be5a8e263556",
+    "start": 1.5,
+    "duration": 4.552,
+    "gain": -1.5
+   },
+   {
+    "file": "x/fs-54086.mp3",
+    "sha256": "223f0ad0d7f5eb211268f70f72201e013a5fec6ed53aea9f523b6bf66073d594",
+    "start": 1.28,
+    "duration": 3.13,
+    "gain": -4.8
+   },
+   {
+    "file": "x/fs-51747.mp3",
+    "sha256": "a01e37982fe81015823f4c6a8a4eee00ecc1fb743e0ab8118a763046c4113d98",
+    "start": 0.506,
+    "duration": 2.03,
+    "gain": -1.7
    }
   ]
  },
@@ -1015,33 +1086,40 @@
   ]
  },
  "gorger-roar": {
-  "peak": -1,
-  "fade": 0.25,
+  "peak": -1.6,
+  "fade": 0.186,
+  "drive": 3.0,
+  "filter": "highpass=f=78,lowpass=f=3200,equalizer=f=230:t=q:w=0.85:g=4,afade=t=in:d=0.022",
   "variants": [
    {
-    "file": "nps/yell-YELLMM8K2005914Bison.mp3",
-    "start": 1.6,
-    "duration": 1.3
+    "file": "x/fs-439280.mp3",
+    "sha256": "b09c5db77b4fb00bd66b7cce12e2c8cd6b045a18f150cb53b49f85de9732970b",
+    "start": 1.358,
+    "duration": 1.182
    },
    {
-    "file": "nps/yell-YELLMM8K2005918Bison.mp3",
-    "start": 6.2,
-    "duration": 1.2
+    "file": "x/fs-439280.mp3",
+    "sha256": "b09c5db77b4fb00bd66b7cce12e2c8cd6b045a18f150cb53b49f85de9732970b",
+    "start": 2.946,
+    "duration": 0.934
    },
    {
-    "file": "nps/yell-YELLMM8K2005914Bison.mp3",
-    "start": 5.7,
-    "duration": 0.8
+    "file": "x/fs-439280.mp3",
+    "sha256": "b09c5db77b4fb00bd66b7cce12e2c8cd6b045a18f150cb53b49f85de9732970b",
+    "start": 5.343,
+    "duration": 0.987
    },
    {
-    "file": "nps/yell-YELLMM8K2005918Bison.mp3",
-    "start": 9.8,
-    "duration": 1.1
+    "file": "x/fs-439280.mp3",
+    "sha256": "b09c5db77b4fb00bd66b7cce12e2c8cd6b045a18f150cb53b49f85de9732970b",
+    "start": 7.205,
+    "duration": 0.948
    },
    {
-    "file": "nps/YELL-BisonRut-JenniferJerrett.mp3",
-    "start": 7.7,
-    "duration": 0.6
+    "file": "x/fs-439280.mp3",
+    "sha256": "b09c5db77b4fb00bd66b7cce12e2c8cd6b045a18f150cb53b49f85de9732970b",
+    "start": 59.476,
+    "duration": 1.12
    }
   ]
  },
@@ -1100,34 +1178,58 @@
   "drive": 10
  },
  "gorger-death": {
-  "peak": -1,
-  "fade": 0.6,
+  "peak": -2.21,
+  "fade": 0.556,
+  "drive": 1.82,
+  "filter": "highpass=f=92,lowpass=f=3100,equalizer=f=330:t=q:w=1:g=4,afade=t=in:d=0.027",
   "variants": [
    {
-    "file": "nps/yell-YELLMM8K2005918Bison.mp3",
-    "start": 6.2,
-    "duration": 2.2
+    "file": "x/fs-439280.mp3",
+    "sha256": "b09c5db77b4fb00bd66b7cce12e2c8cd6b045a18f150cb53b49f85de9732970b",
+    "start": 42.426,
+    "duration": 2.198,
+    "gain": 0.56
+   },
+   {
+    "file": "x/fs-439280.mp3",
+    "sha256": "b09c5db77b4fb00bd66b7cce12e2c8cd6b045a18f150cb53b49f85de9732970b",
+    "start": 44.722,
+    "duration": 1.682,
+    "gain": 0.5
+   },
+   {
+    "file": "x/fs-439280.mp3",
+    "sha256": "b09c5db77b4fb00bd66b7cce12e2c8cd6b045a18f150cb53b49f85de9732970b",
+    "start": 46.953,
+    "duration": 1.446,
+    "gain": 1.08
    }
   ]
  },
  "gorger-growl": {
-  "peak": -1,
-  "fade": 0.3,
+  "peak": -1.98,
+  "fade": 0.347,
+  "drive": 3.5,
+  "filter": "highpass=f=67,lowpass=f=1300,lowpass=f=910,asetrate=35280,afade=t=in:d=0.054",
   "variants": [
    {
-    "file": "nps/yell-YELLgrizzlyC20160626SM303143.mp3",
-    "start": 9.0,
-    "duration": 2.0
+    "file": "x/fs-69570.mp3",
+    "sha256": "e8889eb2985a0788133faaf9d823c293b2fcaed848b158a7e67d9d5c6f72d644",
+    "start": 9.12,
+    "duration": 1.43
    },
    {
-    "file": "nps/yell-YELLgrizzlyC20160626SM303143.mp3",
-    "start": 10.9,
-    "duration": 2.0
+    "file": "x/fs-69570.mp3",
+    "sha256": "e8889eb2985a0788133faaf9d823c293b2fcaed848b158a7e67d9d5c6f72d644",
+    "start": 6.109,
+    "duration": 1.461,
+    "gain": -1.35
    },
    {
-    "file": "nps/yell-YELLgrizzlyC20160626SM303143.mp3",
-    "start": 50.0,
-    "duration": 2.5
+    "file": "x/fs-69570.mp3",
+    "sha256": "e8889eb2985a0788133faaf9d823c293b2fcaed848b158a7e67d9d5c6f72d644",
+    "start": 3.433,
+    "duration": 1.447
    }
   ]
  },
