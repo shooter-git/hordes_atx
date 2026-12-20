@@ -1,5 +1,7 @@
 # QA and release review
 
+The southbound segment 390 render showed broken concrete bands at [300 West Sixth](docs/guadalupe-sixth.md). The two wall heights now agree and the pier closes the seam. Verify the finish, bay spacing and corner treatment against a dated view. Stop 1967 also overlapped the walking path. Its pole and bin now sit toward the building, with the pole covered by the 1.8 m path test.
+
 ## West Sixth, Nueces and Rio Grande
 
 - Inspect the southeast shoulder and north window reflections at Sixth and Guadalupe in motion. Check the tower silhouette against an additional view from the south. The northern comparator uses a 2024 skyline.

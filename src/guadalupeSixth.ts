@@ -218,6 +218,43 @@ function roof(o: Pass, [p, base, peak]: Plates[number]) {
   for (const i of [0, 1])
     g.quad(xyz(i, 0, base!), xyz(i, 1, base!), xyz(i, 1, h(i)), xyz(i, 0, h(i)), 0x688192)
 }
+// 300 West Sixth. The street climbs across the garage. All facades
+// share level slab edges even where the sidewalk obscures a lower bay.
+function vaultGarage(o: Pass, f: Face, top: number, edge: number) {
+  const base = 21.25,
+    pitch = (top - base) / 7
+  const n = Math.max(1, Math.round(f.length / 7.2))
+  const concrete = 0xb7a292
+  f.plate(0x394047, f.m, (top + base) / 2, 0, f.length, top - base)
+  for (let k = 1; k <= 7; k++) {
+    const y = base + pitch * k
+    f.plate(concrete, f.m, y - 0.549, 0.186, f.length, 1.098)
+    if (!o.near) continue
+    // Shadow reveal, coping and the soffit recessed between the piers.
+    f.plate(0x746458, f.m, y - 1.154, 0.131, f.length, 0.112)
+    f.plate(0xd3c4ae, f.m, y - 0.054, 0.194, f.length, 0.092)
+    f.g.quad(
+      f.at(0, y - 1.098, 0),
+      f.at(f.length, y - 1.098, 0),
+      f.at(f.length, y - 1.098, 0.186),
+      f.at(0, y - 1.098, 0.186),
+      0x645951
+    )
+    f.plate(0x514e49, f.m, y - 1.45, 0.018, f.length, 0.42)
+    if (k < 7) f.plate(0x716a61, f.m, y + 0.292, 0.072, f.length, 0.04)
+    if (o.light && f.length > 12 && edge !== 14) {
+      for (let i = (edge + k) % 2; i < n; i += 2)
+        f.plate(0xd3b78a, ((i + 0.32) * f.length) / n, y - 1.59, 0.036, 1.21, 0.057, o.light)
+    }
+  }
+  // Include each shared corner exactly once. Each full-depth pier
+  // overlaps the projecting edges of both adjacent slab faces.
+  for (let i = 0; i < n; i++) {
+    const x = (i * f.length) / n
+    f.box(concrete, x, (base + top) / 2, 0, 0.686, top - base, 0.69)
+    if (o.near) f.plate(0xc3af99, x, (base + top) / 2, 0.352, 0.465, top - base)
+  }
+}
 function office(o: Pass, q: Plates) {
   const { g, near } = o,
     [[p, , H], [high, , Y]] = q
@@ -234,10 +271,10 @@ function office(o: Pass, q: Plates) {
       const h = v.at(43.68, 0, 0)
       const garage = face(g, [p[0], [h[0], h[2]]], 0),
         wall = face(g, [[h[0], h[2]], p[1]], 0)
-      parking(garage, 20.44, H, 7, near, 0x998677)
+      vaultGarage(o, garage, H, i)
       stone(wall, 0x9f988d, 18.61, 26.88)
       curtain(wall, 26.88, H, 5, near, 0x48545a, 0x7b6654, 21)
-    } else if (i >= 11) parking(f, 21.25, H, 7, near, 0xa38f7f)
+    } else if (i >= 11) vaultGarage(o, f, H, i)
     else {
       stone(f, 0x9e8e7f, 17.68, 26.88)
       curtain(f, 26.88, H, 5, near, 0x4c555b, 0x775e50, i)

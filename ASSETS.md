@@ -1,5 +1,7 @@
 # Asset register
 
+[300 West Sixth](docs/guadalupe-sixth.md) uses a shared garage floor profile with corner piers and recessed lighting. The original procedural exterior now has 6,168 near and 2,194 distant opaque triangles, plus 188 and zero lighting triangles respectively. The separate display batch remains at 40. Materials reuse the existing concrete and window textures.
+
 ## Rio Grande to Guadalupe
 
 | Exterior batches | Sources | Opaque triangles near / far | Light triangles near / far |

@@ -1,5 +1,7 @@
 # Development log
 
+A screenshot looking south from Seventh at Guadalupe revealed mismatched [garage floors](docs/guadalupe-sixth.md). Both detail levels pass 244 ray checks each, including a sweep across the corner. The regional transit inventory now includes the West Sixth stop. Testing the full pole profile caught an overlap with the sidewalk route, so the pole and bin moved clear.
+
 ## Rio Grande and West Sixth, package 0.2.18
 
 The [five blocks](docs/nueces.md) cover 38 building outlines and 17 surrounding street sections. The [Rio Grande study](docs/rio.md) includes the hotel, two galleries and Seven. Sixth and Guadalupe now has separate parking, office, pool and residential levels. The north photo shows a deeper shadow on the residential balconies and brighter crown than the Medium render. The City base and published height remain unchanged.

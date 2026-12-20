@@ -1,3 +1,6 @@
+import { test } from 'node:test'
+import { Mesh, MeshBasicMaterial, DoubleSide, Vector3, Raycaster } from 'three'
+import { Batch } from '../src/mesh'
 import assert from 'node:assert/strict'
 import {
   atx,
@@ -8,7 +11,7 @@ import {
   guadalupeSixthPlates,
 } from '../src/guadalupeSixthPlan'
 import { guadalupeSixthExterior, guadalupeSixthDisplays } from '../src/guadalupeSixth'
-import { checkBlocks } from './lavacaChecks'
+import { checkBlocks, city } from './lavacaChecks'
 checkBlocks(
   {
     [atx]: [
@@ -40,7 +43,7 @@ checkBlocks(
     [atx]: [1990, 6900, 20],
     [lodge]: [895, 1640, 16],
     [ironworks]: [587, 769, 24],
-    [vault]: [1970, 5800, 40],
+    [vault]: [2200, 6200, 40],
   },
   isGuadalupeSixth,
   guadalupeSixthPlates,
@@ -56,3 +59,46 @@ checkBlocks(
     }
   }
 )
+
+// At the northwest corner the original facade used two floor pitches.
+// Sample the visible concrete immediately either side of each deck edge.
+// A continuous backing wall alone would also block rays, so check depth.
+for (const near of [false, true])
+  test('300 West Sixth decks wrap the Guadalupe and Seventh corner, near=' + near, () => {
+    const b = city.world.buildings.find((b) => b.id === vault)!
+    const g = new Batch()
+    guadalupeSixthExterior(b, g, city.ground, near)
+    const mesh = new Mesh(g.geo(), new MeshBasicMaterial({ side: DoubleSide }))
+    const [x, z] = b.p[0]
+    const ray = new Raycaster()
+    for (const j of [0, b.p.length - 1]) {
+      const [a, c] = b.p[j === 0 ? 1 : j]
+      const along = new Vector3(a - x, 0, c - z).normalize()
+      const inward = new Vector3(along.z, 0, -along.x).multiplyScalar(j === 0 ? 1 : -1)
+      for (const offset of [0.48, 1.7, 3.12]) {
+        for (let i = 1; i <= 7; i++) {
+          const top = 21.25 + (i * (46.27 - 21.25)) / 7
+          for (const h of [-1.03, -0.53, -0.08, -1.43]) {
+            const start = new Vector3(x, top + h, z)
+              .addScaledVector(along, offset)
+              .addScaledVector(inward, -2)
+            ray.set(start, inward)
+            const d = ray.intersectObject(mesh)[0]?.distance
+            const label = [near, j, i, h, d].join()
+            if (h === -1.43) assert.ok(d > 1.92 && d < 2.01, label)
+            else assert.ok(d > 1.79 && d < 1.83, label)
+          }
+        }
+      }
+    }
+    // Sweep the full corner at both the open band and the spandrel.
+    for (let i = 0; i <= 18; i++) {
+      const a = 0.306 + (Math.PI * i) / 36
+      const inward = new Vector3(Math.cos(a), 0, Math.sin(a))
+      for (const y of [25.4, 27.94, 29.8, 39]) {
+        ray.set(new Vector3(x, y, z).addScaledVector(inward, -2), inward)
+        const hit = ray.intersectObject(mesh)[0]
+        assert.ok(hit && hit.distance < 1.69, [near, i, y, hit?.distance].join())
+      }
+    }
+  })

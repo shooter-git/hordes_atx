@@ -1,5 +1,11 @@
 # West Sixth, Guadalupe to Lavaca
 
+## Seventh and Guadalupe, looking south
+
+The garage on the east side of Guadalupe belongs to [300 West Sixth](https://www.endeavor-re.com/properties/300-west-sixth/), City 734506. In the southbound view of segment 390 the old bands changed level at its northwest corner. The walls began at 20.44 and 21.25 m and divided the remaining height to 46.27 m into seven equal intervals. This displaced the lowest visible band by 0.694 m. The new model uses one elevation schedule and a continuous corner pier. The sidewalk grade still changes beneath it.
+
+The [regression](../tests/guadalupe-sixth.test.ts) probes three offsets on each wall, at four heights on every floor, and checks 19 approach angles at four elevations. The closed corner and the aligned slabs are mesh checks. The visible opening count, finish, pier width, recess depth and lighting remain estimates. A matching street photograph is still needed.
+
 The paired blocks 0307 and 0324 retain the City perimeters and the OSM tower update. Heights use the existing 130.42039489746 m datum. References include [USGS 3DEP 2017 tile 3097433c1](https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/laz/USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097433c1_LAS_2019.laz) and © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
 - **734506, 300 West Sixth.** The [23-story tower](https://skyscraperpage.com/b6324/austin/300-west-sixth-street) keeps the three measured upper setback rings from the existing model. The curved glazed roof preserves the 15.97 m radius at y121.79. A garage slab at y46.27 now has opening bands and two elevated service volumes by Seventh. City 620641 anchors the covered approach. [State alteration record](https://www.tdlr.texas.gov/TABS/Projects/TABS2021013994) describes updates to doors and windows. The new entry glazing and metal details are approximations. The [local garage way](https://www.openstreetmap.org/way/99256729) bounds the heavily shaded north portion.
