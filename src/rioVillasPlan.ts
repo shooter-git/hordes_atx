@@ -192,8 +192,15 @@ export function rioVillaPlates(b: Building): Plates {
   const plates: Plates = [[b.p, null, eave]]
   if (b.id === hatzfeld) plates.push([original, null, 27.21], [link, null, 30.91])
   if (b.id === prairie)
-    plates.push([upper, 28.18, 30.51], [rectangle(-647.05, 204.63, -642.1, 211.04), 28.18, 30.52])
+    plates.push(
+      [upper, 28.18, 30.51],
+      [rectangle(-647.05, 204.63, -642.1, 211.04), 28.18, 30.52],
+      [rectangle(-652.779, 215.66, -649.041, 216.067), 32.493, 32.604]
+    )
   for (const [u, v, U, V, h, x, z, base = eave] of roofs) {
+    // At 602 the upper hips project beyond their walls over the lower
+    // porch roof. Keep the soffit open below the actual fascia.
+    if (base > eave) plates.push([rectangle(u, v, U, V), base - 0.178, base + 0.026])
     const n = Math.max(1, Math.ceil((h - base) / 0.76))
     for (let i = 1; i <= n; i++) {
       const top = base + ((h - base) * i) / n,

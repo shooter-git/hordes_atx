@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Mesh, DoubleSide, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
 import { Batch } from '../src/mesh'
+import { within } from '../src/city'
 import { avenueGrade } from '../src/avenueGrade'
 import { avenue } from '../src/avenuePlan'
 import { rioVillas } from '../src/rioVillas'
@@ -123,6 +124,15 @@ for (const near of [false, true])
           assert.ok(Math.abs(roof - y) < 0.081, [b.id, u, v, roof, y].join())
         }
 
+        if (b.id === '588678')
+          for (const [u, v] of [
+            [-644.834, 203.353],
+            [-651.13, 215.86],
+          ]) {
+            const plates = rioVillaPlates(b).filter(([p]) => within(...avenue(u, v), p))
+            assert.ok(Math.abs(Math.max(...plates.map(([, , h]) => h)) - hit(u, v)) < 0.04)
+            assert.ok(!plates.some(([, base, top]) => (base ?? 0) < 29.98 && top > 29.98))
+          }
         const stair = stoops[b.id]
         if (stair) {
           const [u, v, , landing, d, , n] = stair,
