@@ -511,20 +511,36 @@
  "debris": {
   "variants": [
    {
-    "file": "x/oga-75-breaking-hit/bfh1_rock_falling_01.ogg"
+    "file": "x/bsb-1022.ogg",
+    "start": 11.66,
+    "duration": 0.49,
+    "sha256": "e2ada01ff84c6e7f0240cc72b65f1e3ce0e7427f9320cbc1de30f77f2654da31",
+    "gain": -2.5
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_rock_falling_02.ogg"
+    "file": "x/bsb-1022.ogg",
+    "start": 18.6,
+    "duration": 0.37,
+    "sha256": "e2ada01ff84c6e7f0240cc72b65f1e3ce0e7427f9320cbc1de30f77f2654da31",
+    "gain": -0.5
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_rock_falling_03.ogg"
+    "file": "x/bsb-1022.ogg",
+    "start": 27.89,
+    "duration": 0.62,
+    "sha256": "e2ada01ff84c6e7f0240cc72b65f1e3ce0e7427f9320cbc1de30f77f2654da31",
+    "gain": -1.75
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_metal_falling_01.ogg"
+    "file": "x/bsb-1634.ogg",
+    "start": 6.185,
+    "duration": 0.952,
+    "sha256": "cf556798206c57d23c7bd715e4e11e84b51b72b5e820aca5e3daa6c96a1545d6",
+    "gain": -5.5
    }
   ],
-  "threshold": -30,
-  "peak": -2
+  "threshold": -34,
+  "peak": -2.3
  },
  "fireworks": {
   "variants": [
@@ -544,21 +560,34 @@
  "glass": {
   "variants": [
    {
-    "file": "x/bsb-0148.ogg",
-    "start": 0,
-    "duration": 1.5
+    "file": "x/bsb-1591.ogg",
+    "start": 0.053,
+    "duration": 0.89,
+    "sha256": "3f72783f5e3446e72fa935163ec733c860dc26f2ad117bee636cd5251b185eff",
+    "gain": -0.92
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_glass_breaking_01.ogg"
+    "file": "x/bsb-0771.ogg",
+    "start": 0.142,
+    "duration": 0.62,
+    "sha256": "1425159b6b607565eb9d09105d45a4651b37ecc597a98014026468d0423e9fa9"
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_glass_breaking_02.ogg"
+    "file": "x/bsb-0771.ogg",
+    "start": 1.965,
+    "duration": 0.65,
+    "sha256": "1425159b6b607565eb9d09105d45a4651b37ecc597a98014026468d0423e9fa9"
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_glass_breaking_03.ogg"
+    "file": "x/bsb-0771.ogg",
+    "start": 3.847,
+    "duration": 0.71,
+    "sha256": "1425159b6b607565eb9d09105d45a4651b37ecc597a98014026468d0423e9fa9"
    }
   ],
-  "peak": -2
+  "threshold": -42,
+  "peak": -2.7,
+  "drive": 7
  },
  "fire": {
   "variants": [
@@ -587,37 +616,69 @@
  "breach": {
   "variants": [
    {
-    "file": "x/oga-100-metal-wood/wood_breaking_01.ogg"
+    "file": "x/bsb-1339.ogg",
+    "start": 0,
+    "duration": 0.464,
+    "sha256": "cf3e2071f67762cc270acf87f0a9b8edc513950d906a62d2862d597f96b6989d",
+    "gain": -1
    },
    {
-    "file": "x/oga-100-metal-wood/wood_breaking_02.ogg"
+    "file": "x/bsb-1501.ogg",
+    "start": 0.158,
+    "duration": 0.522,
+    "sha256": "82159bef5cd15852dd5e926910f15a14efb2e7a83c9a9de104dbba3cf137e3bd",
+    "gain": -3
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_wood_breaking_01.ogg"
+    "file": "x/bsb-0538.ogg",
+    "start": 6.964,
+    "duration": 0.391,
+    "sha256": "79d7526b70da3b524b717587a77d792bf5046ca3dc5fbedb7b0b2f5c3079762d",
+    "gain": -1
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_wood_breaking_02.ogg"
+    "file": "x/bsb-0538.ogg",
+    "start": 14.257,
+    "duration": 0.319,
+    "sha256": "79d7526b70da3b524b717587a77d792bf5046ca3dc5fbedb7b0b2f5c3079762d",
+    "gain": -3.5
    }
   ],
-  "peak": -2,
-  "drive": 6
+  "threshold": -37,
+  "peak": -2.5,
+  "drive": 4
  },
  "crash": {
   "variants": [
    {
-    "file": "x/bsb-1776.ogg"
+    "file": "x/bsb-1776.ogg",
+    "start": 0.029,
+    "duration": 0.982,
+    "sha256": "d616c82d7106a99456da48ca5d88e2ec909f3edb7d78c947b3a93f4b0f8aa5eb"
    },
    {
-    "file": "x/bsb-1777.ogg"
+    "file": "x/bsb-1777.ogg",
+    "start": 0.039,
+    "duration": 0.698,
+    "sha256": "d572b03552cedee7433c0a6e76170962c439707d00fa8bf1f2fe0bfb37a7fb22"
    },
    {
-    "file": "x/oga-100-metal-wood/metal_slam_01.ogg"
+    "file": "x/bsb-1778.ogg",
+    "start": 0.072,
+    "duration": 0.41,
+    "sha256": "2b7b092276ebfa7b86c01795fe322cdca72dce10c12ee757a1e7b7d0f3aa6084",
+    "gain": 1
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_metal_hit_01.ogg"
+    "file": "x/bsb-1771.ogg",
+    "start": 0.04,
+    "duration": 0.412,
+    "sha256": "d743a17444a6941880af65162f59dcfe3356ef4e3f577efb91cc53547295baf1",
+    "gain": -5.1
    }
   ],
-  "peak": -2,
+  "threshold": -43,
+  "peak": -2.6,
   "drive": 6
  },
  "zombie-growl": {
