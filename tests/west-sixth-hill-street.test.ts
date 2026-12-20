@@ -207,3 +207,11 @@ test('The low beds clear the front steps, approach walks and the alley', () => {
   )
   assert.deepEqual([west, east, bulbs], [13, 8, 20])
 })
+
+test('Both paving sheets follow the same garage ramp across West Avenue', () => {
+  for (let v = 683.51; v < 690.31; v += 0.12)
+    for (let u = -834.65; u < -832.27; u += 0.12) {
+      const h = height(concrete, u, v) - city.ground(...avenue(u, v))
+      assert.ok(Math.abs(h - 0.046) < 0.09, String([u, v, h]))
+    }
+})

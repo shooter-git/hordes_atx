@@ -1,3 +1,4 @@
+import { westAvenueReturn } from './westSeventhHillStreet'
 import { avenue } from './avenuePlan'
 import survey from './data/westSixthHillPaving.json'
 import type { Ground } from './lavacaDetails'
@@ -13,7 +14,7 @@ const owner = [{ id: '1328995' }]
 
 export function westSixthHillStreet(walk: Batch, parking: Batch, grade: PavingGrade) {
   pavingSheets(owner, walk, parking, grade, survey.sheets, 676)
-  pavingSheets(owner, walk, parking, (x, z) => grade(x, z) - 0.008, survey.joins, 676)
+  pavingSheets(owner, walk, parking, westAvenueReturn(grade), survey.joins, 676)
 }
 
 export function westSixthHillStripes(g: Batch, ground: Ground) {
