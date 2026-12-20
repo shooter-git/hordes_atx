@@ -1,7 +1,10 @@
+import { wall } from './frontage'
 import { type Batch, type V } from './mesh'
-import { countyPoint, southWing, southCrown } from './civicGrade'
+import { countyPoint, southCrown } from './civicGrade'
 export { countyPoint } from './civicGrade'
 import { windowBand } from './windowGrid'
+import { recreationFrame } from './yard'
+import { justiceTower } from './justiceTower'
 export const plinth = 41.5
 const vaults = [
   { center: -5.426, y: 74.585, base: 80.68 },
@@ -23,8 +26,7 @@ export function countySkyline(g: Batch, near: boolean) {
     y: number,
     Y: number,
     color: number,
-    floors = 0,
-    narrow = false
+    floors = 0
   ) {
     const corners = [
       [u, v],
@@ -47,7 +49,7 @@ export function countySkyline(g: Batch, near: boolean) {
       }
       plate(0, y - 0.04, L, Y - y + 0.04, 0, color)
       if (!near || !floors) continue
-      const n = Math.max(2, Math.round((L - 2) / (narrow ? 3.9 : 3.06)))
+      const n = Math.max(2, Math.round((L - 2) / 3.06))
       const pitch = (L - 2) / n,
         rise = (Y - y - 0.63) / floors
       for (let j = 0; j < floors; j++) {
@@ -58,7 +60,7 @@ export function countySkyline(g: Batch, near: boolean) {
         plate(0.9, level + rise * 0.41, L - 1.8, 0.065, 0.061, 0x829496)
       }
       for (let j = 0; j <= n; j++) {
-        const w = pitch * (narrow ? 0.65 : 0.39),
+        const w = pitch * 0.39,
           t = 1 + j * pitch
         g.box(
           color,
@@ -75,10 +77,11 @@ export function countySkyline(g: Batch, near: boolean) {
     }
   }
   // Blackwell-Thurman upper floors and stepped center.
-  mass(-82.5, -12.2, -44.87, 25.82, plinth, 75.82, limestone, 7)
-  mass(-82.5, -12.2, -44.87, 1.29, 75.82, 80.68, limestone, 1)
+  mass(-82.5, -12.2, -44.87, 25.82, plinth, 75.82, limestone)
+  mass(-82.5, -12.2, -44.87, 1.29, 75.82, 80.68, limestone)
   mass(-70.4, 1.29, -56.9, 18.6, 75.82, 80.63, 0xb4b0a3, 1)
-  mass(-78.75, -21.17, -47.72, -12.2, plinth, 46.28, limestone, 1)
+  mass(-78.75, -21.17, -47.72, -12.2, plinth, 46.28, limestone)
+  justiceTower(g, near)
   // Sweep both curved copper surfaces to their eaves. Keep the same
   // arc at both detail levels and close the exposed gable ends.
   for (const { center, y, base } of vaults) {
@@ -98,7 +101,7 @@ export function countySkyline(g: Batch, near: boolean) {
         at(left, V, H),
         at(right, V, H),
         at(right, v, h),
-        i % 3 ? 0x4b897e : 0x518f84
+        i % 3 ? 0x286963 : 0x33756d
       )
       for (const x of [left, right]) {
         const j = g.pos.length / 3
@@ -124,12 +127,71 @@ export function countySkyline(g: Batch, near: boolean) {
     }
   }
   // South block, raised mechanical levels and a lower connection to the courthouse.
-  for (const [x, z, X, Z, y] of southWing) mass(x, z, X, Z, plinth, y, 0xaaa194, 3, true)
-  for (const [x, z, X, Z, y] of southCrown) mass(x, z, X, Z, 52.82, y, y > 58 ? 0x918d82 : 0xbeb8ab)
-  mass(-40, -24, -34, -10, plinth, 45.46, 0xa29883)
-  mass(-22.34, -12.6, -14.86, -7.84, plinth, 47.86, 0x978f7f)
-  mass(-24.6, -23.7, -19.6, -17.48, plinth, 46.18, 0xada598)
+  for (const [x, z, X, Z, y] of southCrown) {
+    mass(x, z, X, Z, 52.62, y, 0xc7b69f)
+    if (near) {
+      g.box(
+        0x928875,
+        ...at((x + X) / 2, (z + Z) / 2, y - 0.083),
+        X - x + 0.13,
+        0.16,
+        Z - z + 0.13,
+        -0.306
+      )
+      for (const a of [x + 0.24, X - 0.24])
+        g.box(0xdcd0bb, ...at(a, (z + Z) / 2, (y + 52.62) / 2), 0.14, y - 52.62, Z - z + 0.066, -0.306)
+    }
+  }
+  recreationFrame(g, near)
+  // Paired circular fan housings and the taller louvered block appear on
+  // the north podium in the Commons northeast view. The housings share
+  // the survey cap envelope. Small vents and fasteners are approximate.
+  mass(-22.34, -12.6, -14.86, -7.84, plinth, 47.86, 0x848381)
+  mass(-24.6, -23.7, -19.6, -17.48, plinth, 43.25, 0x8f877b)
+  for (const v of [-22, -19.17]) {
+    g.cyl(0xbeb9ac, ...at(-22.14, v, 44.51), 1.27, 2.79, 0, 0, near ? 20 : 10)
+    g.cyl(0x5f6666, ...at(-22.14, v, 45.96), 1.35, 0.16)
+    g.cyl(0x454b48, ...at(-22.14, v, 46.105), 0.99, 0.14)
+    if (near)
+      for (let j = 0; j < 6; j++)
+        g.box(0x939484, ...at(-22.14, v, 46.176), 1.93, 0.018, 0.039, (j * Math.PI) / 6)
+  }
+  if (near)
+    for (const [u, v, U, V] of [
+      [-22.34, -12.6, -22.34, -7.84],
+      [-22.34, -7.84, -14.86, -7.84],
+      [-14.86, -7.84, -14.86, -12.6],
+      [-14.86, -12.6, -22.34, -12.6],
+    ]) {
+      const f = wall(g, countyPoint(u, v), countyPoint(U, V), 0)
+      f.plate(0x404343, f.m, 44.15, 0.031, f.length - 0.23, 4.16)
+      for (let i = 0; i < 15; i++) f.plate(0x797b78, f.m, 42.2 + i * 0.28, 0.052, f.length - 0.23, 0.13)
+      for (let j = 0; j <= 4; j++) f.box(0x95938e, (f.length * j) / 4, 44.87, 0.044, 0.092, 5.94, 0.18)
+      for (const y of [46.34, 47.71]) f.box(0x656865, f.m, y, 0.05, f.length + 0.1, 0.17, 0.19)
+    }
   mass(-57.56, 27.8, -48.5, 32.5, plinth, 44.83, 0xaca196)
+  for (const [u, v, U, V] of [
+    [-19.2, -36.6, -16, -30.8],
+    [-19.2, -3.75, -16, 2.18],
+    [-9.2, -17.56, 1.95, -14.3],
+  ])
+    mass(u, v, U, V, plinth, 43.45, 0xc1ad91)
+  // Small pyramidal roof lights visible against the southern glazing.
+  for (let i = 0; i < 3; i++) {
+    const u = -67.2 + 3.02 * i
+    g.box(0xb4ad9d, ...at(u, 33.1, 41.64), 2.65, 0.32, 2.65, -0.306)
+    for (let j = 0; j < 4; j++) {
+      const pt = (k: number, r: number, h: number) =>
+        at(u + [-1, -1, 1, 1][k % 4] * r, 33.1 + [-1, 1, 1, -1][k % 4] * r, h)
+      g.quad(
+        pt(j, 1.3, 41.8),
+        pt(j + 1, 1.3, 41.8),
+        pt(j + 1, 0.08, 43.11),
+        pt(j, 0.08, 43.11),
+        j % 2 ? 0x457f7e : 0x345c60
+      )
+    }
+  }
   // Sweatt upper slab is set back on both sides of the entrance.
   mass(47.2, -7.27, 93.73, 17.31, 46.86, 54.83, 0xd8cfbe, 2)
   mass(54.65, -25.37, 87.19, -7.27, 46.86, 60.16, 0xd8cfbe, 3)

@@ -1,48 +1,8 @@
-import type { Point } from './world'
 import { countyPoint } from './civicGrade'
 import { random, type Batch, type V } from './mesh'
 import { windowBand } from './windowGrid'
 
-// San Antonio plaza, looking west. The footprint of 677392 is offset from the
-// surveyed roof. Preserve the length and use the actual eaves and ridge.
-const west = -17.35,
-  east = 3.6,
-  ridge = 7.08,
-  half = 3.425
-const stations = [-16.55, -11.65, -6.75, -1.85, 3.05]
-const lamps = [-14.3, -7.8, 0.45]
-const bins = [
-  [-12.7, 2.68],
-  [-5.1, 10.98],
-]
-const seats = [
-  [-9.35, 2.58, 1],
-  [-2.65, 2.58, 1],
-  [1.13, 2.58, 1],
-  [-9.45, 10.98, -1],
-  [-2.7, 10.98, -1],
-]
-function footprint(id: string, u: number, v: number, w: number, d: number, h: number) {
-  const p: Point[] = [
-    [-1, -1],
-    [1, -1],
-    [1, 1],
-    [-1, 1],
-  ].map(([a, b]) => countyPoint(u + (a * w) / 2, v + (b * d) / 2))
-  return { id: 'civic-plaza-' + id, p, h }
-}
-export const plazaFixtures = [
-  footprint('glazing', west + 0.09, 7.25, 0.18, 10.86, 4.28),
-  footprint('planting', -6.9, 12.04, 20.3, 0.99, 0.53),
-  ...stations.flatMap((u, i) =>
-    [-1, 1].map((side) =>
-      footprint('column-' + i + '-' + (side < 0 ? 'n' : 's'), u, ridge + side * 3.22, 0.29, 0.29, 4.14)
-    )
-  ),
-  ...lamps.map((u, i) => footprint('lamp-' + i, u, 11.42, 0.19, 0.19, 3.4)),
-  ...bins.map(([u, v], i) => footprint('bin-' + i, u, v, 0.58, 0.58, 0.86)),
-  ...seats.map(([u, v], i) => footprint('bench-' + i, u, v, 2.05, 0.68, 0.91)),
-]
+import { west, east, ridge, half, stations, lamps, bins, seats } from './justicePlan'
 
 function at(u: number, v: number, y: number): V {
   const [x, z] = countyPoint(u, v)
@@ -147,12 +107,12 @@ export function justicePlaza(
       at(west + 0.114, a, threshold - 0.14),
       at(west + 0.114, a, top),
       at(west + 0.114, b, top),
-      k % 3 ? 0x3b5253 : 0x31484c,
+      k % 3 ? 0x223630 : 0x29372e,
       1,
       1,
       0.5
     )
-    windowBand(g, 1, 0, k + 32)
+    windowBand(g, 1, 0, k + 4668)
   }
   for (const v of edges)
     box(aluminum, west + 0.127, v, (sign + threshold) / 2, 0.1, 0.085, sign - threshold + 0.28)

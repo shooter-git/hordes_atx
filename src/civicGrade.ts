@@ -1,20 +1,6 @@
 import planting from './data/wooldridgePark.json'
 import square from './data/wooldridge.json'
 import type { Point } from './world'
-// The south wing sits on the common plinth. Both visibility and the
-// mesh use these boundaries so the open western recess stays clear.
-export const southWing = [
-  [-43.92, 12.7, -7.37, 23.85, 52.82],
-  [-39.7, 23.85, -7.37, 35.18, 52.82],
-  [-43.1, 35.18, -7.37, 48.41, 52.82],
-  [-7.37, 36.62, -2.23, 48.41, 52.82],
-  [-7.37, 12.91, -2.23, 24.29, 53.28],
-] as const
-export const southCrown = [
-  [-33.95, 17.62, -7.89, 33.08, 59.37],
-  [-27.9, 33.08, -21.65, 35.92, 58.36],
-  [-35, 15.74, -19, 17.62, 56.28],
-] as const
 export const civicBlock = '677681'
 const c = Math.cos(0.306),
   s = Math.sin(0.306)
@@ -22,6 +8,25 @@ export const countyPoint = (u: number, v: number): Point => [
   -569.91 + c * u - s * v,
   120.065 + s * u + c * v,
 ]
+// The upper jail follows the street line on Tenth and San Antonio,
+// then steps in twice above the common podium.
+export const jailRim = [
+  [-43.92, 12.7],
+  [-43.92, 23.85],
+  [-39.7, 23.85],
+  [-39.7, 35.18],
+  [-43.1, 35.18],
+  [-43.1, 48.6],
+].map(([u, v]): Point => countyPoint(u, v))
+export const recreation = [-33.8, 17.65, -8.1, 33.08, 59.38, 52.81] as const
+export const southCrown = [
+  [-27.9, 33.08, -21.65, 35.92, 58.36],
+  [-41, 13.54, -38, 19.43, 55.43],
+  [-6.95, 14, -4.05, 19.86, 55.45],
+  [-37.24, 22.24, -34.15, 28.22, 55.49],
+  [-7.22, 23.48, -4.25, 26, 55.45],
+  [-36.61, 33.6, -34.4, 35.8, 57.09],
+] as const
 export const inCounty = (x: number, z: number): Point => [
   c * (x + 569.91) + s * (z - 120.065),
   c * (z - 120.065) - s * (x + 569.91),
@@ -76,7 +81,13 @@ function rect(id: string, a: number, b: number, x: number, z: number, h: number)
     ].map(([u, v]) => countyPoint(u, v)),
   }
 }
+export const flagSites = [
+  [13.29, 46.17, 41.08],
+  [16.77, 49, 40.95],
+  [21.04, 48.97, 40.98],
+] as const
 export const civicObstacles = [
+  ...flagSites.map(([u, v]) => rect('flag', u - 0.096, v - 0.096, u + 0.096, v + 0.096, 11)),
   rect('court-south', 93.85, 8.42, 103.34, 10.39, 3.57),
   rect('court-north', 93.85, -0.075, 103.34, 1.9, 3.57),
   rect('handrail', 98.17, 5.094, 102.61, 5.23, 0.942),
@@ -105,7 +116,7 @@ for (const [u, v] of [
   for (const a of [-0.82, 0, 0.82])
     civicObstacles.push(rect('seat', u + a - 0.34, v + a - 0.34, u + a + 0.34, v + a + 0.34, 0.93))
 export function justiceTop(u: number, v: number) {
-  if (u > 35) {
+  if (u > 27.8) {
     if (u < 45.1) return 42.25
     if (u > 49.75 && u < 54.81 && v > -20.7 && v < -13) return 63.27
     if (u > 66 && u < 76.4 && v > -2.7 && v < 5.2) return 63.22
@@ -123,14 +134,16 @@ export function justiceTop(u: number, v: number) {
       [18.976, 69.73],
     ]) {
       const r = v - center
-      if (Math.abs(r) < 9) return top + Math.sqrt(81 - r * r)
+      if (Math.abs(r) < 6.635) return top + Math.sqrt(81 - r * r)
     }
-    return v < 6.8 ? 80.63 : 75.82
+    return v < 1.29 ? 80.68 : u >= -70.4 && u <= -56.9 && v < 18.6 ? 80.63 : 75.82
   }
-  if (u < -2 && v > 12.69) {
+  if (u < -1.65 && v > 12.69) {
     if (u >= -57.56 && u <= -48.5 && v >= 27.8 && v <= 32.5) return 44.83
     for (const [a, b, c, d, y] of southCrown) if (u >= a && u <= c && v >= b && v <= d) return y
-    for (const [a, b, c, d, y] of southWing) if (u >= a && u <= c && v >= b && v <= d) return y
+    const [left, front, right, back, , deck] = recreation
+    if (u >= left && u <= right && v >= front && v <= back) return deck
+    if (u >= (v < 23.85 ? -43.92 : v < 35.18 ? -39.7 : -43.1)) return 52.62
   }
   return 41.5
 }

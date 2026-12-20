@@ -1,3 +1,4 @@
+import {plazaGrade as countyPlazaGrade} from './plazaGrade'
 import {middleWalk} from './middleWalk'
 import {middleWalks,middlePaving} from './middlePaving'
 import {upperDocks} from './sideWalk'
@@ -59,7 +60,8 @@ import {byPfluger,byFirst,replacedSpan,underLamar,lowerGrade} from './bridgeGrad
 import {countyGarage,inGarage} from './garagePlan'
 import {sixth,townClock,clockHeight} from './sixthPlan'
 import { squareTerrain, gradePatch, bankPatches, refineBank } from './squareTerrain'
-import { civicBlock, byCivic } from './civicGrade'
+import { civicBlock, byCivic, inCounty } from './civicGrade'
+import { yardMesh } from './yard'
 import { squareTrees, wooldridge, replacedTree } from './wooldridge'
 import { archive } from './library'
 import { atPlaza, stacks, libraryTrees, refineLibrary } from './libraryPlan'
@@ -448,6 +450,16 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       m.userData.fine = m.geometry.index
       coarse = courtCut(coarse, dx + 1, x, z)
     }
+    if (civic && x < -510 && x + dx * 10 > -650 && z < 170 && z + dz * 10 > 50) {
+      coarse = gradePatch(m.geometry, coarse, [-650, 50, -510, 170], (a, b, dem) => {
+        const [u, v] = inCounty(a,b)
+        const plaza = Math.min(u + 23, 38 - u, v + 30, 25 - v)
+        const recess = Math.min(u + 60, -35 - u, v + 39, -21 - v)
+        const weight = Math.max(0, Math.min(1, Math.max(plaza, recess) / 3))
+        return dem + weight * (countyPlazaGrade(u,v,avenueGrade(a,b,grade(a,b))) - .092 - dem)
+      })
+      m.userData.fine = m.geometry.index
+    }
     if (civic && x < -460 && x + dx * 10 > -610 && z < 330 && z + dz * 10 > 180) {
       coarse = squareTerrain(m.geometry, coarse, grade)
       m.userData.fine = m.geometry.index
@@ -570,7 +582,7 @@ export class Downtown extends T.Group {
     this.ground = (x, z) =>
       hotelPool && nearPool(x, z) ? sim.ground(x, z) :
       site && inSite(x, z) ? siteGround(x, z, grid(w, x, z)) :
-      byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : sixthGround(x,z,cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z)))))))
+      (x > -640 && x < -517 && z > 64 && z < 161) || byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : sixthGround(x,z,cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z)))))))
     const cell = ([x, z]: Point) => {
       const a = Math.floor(x / size),
         b = Math.floor(z / size),
@@ -615,6 +627,7 @@ export class Downtown extends T.Group {
         this.add(this.clock, this.works)
       }
       rowFor.set(b, (i + 0.5) / w.buildings.length)
+      if(b.id==="677392")return // Gabled public canopy streamed with the county complex.
       // Use a neighboring reflection probe without changing the public outline order.
       if(b.id===northRoof){
         rowFor.set(westGreenhouse,rowFor.get(b)!)
@@ -912,6 +925,7 @@ export class Downtown extends T.Group {
       if (academicHall(b, mat, y, this.ground, near)) continue
       if (b.id === civicBlock) {
         wooldridge(mat, lighting, near, this.ground)
+        g.add(yardMesh())
         g.add(grove(squareTrees, this.ground, !near))
       }
       // The open sides cannot serve as solid occlusion polygons.
@@ -1220,7 +1234,7 @@ export class Downtown extends T.Group {
       // The lateral slope changes within a single lane near the squares and West Seventh.
       // Keep the same curb and paint stations, with shorter cross sections.
       const segment = crossing && sideRoads[crossing - 16]?.id
-      const refineAcross = segment === 420 || segment === 473 || segment === 762
+      const refineAcross = segment === 420 || segment === 473 || segment === 762 || segment === 109 || segment === 165 || segment === 946 || segment === 734 || segment === 972
       const bus = crossing && busLane(crossing, stripeStart, to)
       if(crossing)crossPaint(r,extra,this.ground,stripeStart,to)
       const avenueStripes=mark&&congressBlock(r)

@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Raycaster, Vector3 } from 'three'
 import { countyPoint, inCounty } from '../src/civicGrade'
-import { justicePlaza, plazaFixtures } from '../src/justicePlaza'
+import { plazaFixtures } from '../src/justicePlan'
+import { justicePlaza } from '../src/justicePlaza'
 import { Batch } from '../src/mesh'
 
 const grade = (x: number, z: number) => {
