@@ -23,6 +23,16 @@ export function seventhGrade(x: number, z: number, y: number) {
   const [u, v] = inAvenue(x, z)
   return sample(terrain[1], u, v, sample(terrain[0], u, v, y, 9), 4)
 }
+// Carry the Ninth Street surface across the terrain boundary at z=180.
+// Both neighboring tiles call this with the same fitted game elevation.
+export function ninthSoil(u: number, v: number, dem: number, h: number) {
+  const edge = Math.min(u + 734, -588 - u, v - 346, 466 - v)
+  if (edge <= 0) return dem
+  // Recess the DEM under the separate walk, lawn and alley surfaces.
+  const apron = Math.min(1, Math.max(0, Math.min(u + 710, -604 - u, v - 348, 450 - v) / 4))
+  return dem + Math.min(1, edge / 10) * (h - 0.19 - 0.48 * apron - dem)
+}
+
 export function westSoil(x: number, z: number, dem: number, h: number) {
   const [u, v] = inAvenue(x, z)
   const weight = Math.min(
@@ -39,7 +49,7 @@ export function westSoil(x: number, z: number, dem: number, h: number) {
       ) / 6
     )
   )
-  if (!weight) return dem
+  if (!weight) return ninthSoil(u, v, dem, h)
   // Keep the coarse tile out of the steep west bank and its lower kerb.
   const bank = Math.max(0, Math.min(1, (u + 560) / 8, (-408 - u) / 10, (v - 640) / 9, (689 - v) / 8))
   // Local relief under the surveyed parking aprons. Smoothly lower
@@ -63,5 +73,5 @@ export function westSoil(x: number, z: number, dem: number, h: number) {
     0.09 * apron(-435, 661, -429, 665),
     0.08 * apron(-535, 445, -529, 451)
   )
-  return dem + weight * (h - 0.16 - 0.16 * bank - cut - dem)
+  return ninthSoil(u, v, dem + weight * (h - 0.16 - 0.16 * bank - cut - dem), h)
 }
