@@ -157,3 +157,6 @@ export function peaseSigns(g: Batch, ground: Ground) {
     }
   }
 }
+
+// Shared by the facing approaches on West Avenue and West Tenth.
+export const peaseSignArt = { disk, stroke, warning }
