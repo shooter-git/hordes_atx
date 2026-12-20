@@ -6,14 +6,22 @@ import { createSim, type Command, type Simulation } from '../src/sim'
 import { vehicle, cockpit } from '../src/fleet'
 import { animateWing } from '../src/wingModel'
 import { shores } from '../src/paramotor'
+import { treePost } from '../src/trees'
+import { mappedCrowns } from '../src/mappedCrowns'
 import type { World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
+const size = mappedCrowns(world.trees)
+const lawnTrees = world
+  .trees!.filter(([x, z]) => Math.hypot(x - shores.x, z - shores.z) < 350)
+  .map(size)
+  .map(treePost)
 const fly = (sim: Simulation, n: number, p: Command = {}) => {
   for (let i = 0; i < n; i++) sim.step({ p })
 }
 async function prepare() {
   const sim = await createSim(world, ['p'], 'runner', { start: 'shores' })
+  sim.plant(lawnTrees)
   const s = sim.state,
     p = s.players.p,
     v = s.vehicles.find((v) => v.wing)!
@@ -110,8 +118,8 @@ test('older saves gain one paramotor without renumbering the fleet or moving a p
 
 test('a lake touchdown disables the motor and releases the pilot instead of driving underwater', async () => {
   const { sim, v, p } = await prepare()
-  fly(sim, 300, { fire: true })
-  fly(sim, 900)
+  fly(sim, 430, { fire: true })
+  fly(sim, 1200)
   assert.equal(v.hp, 0)
   assert.ok(sim.wet(v.x, v.z))
   assert.equal(p.vehicle, '')
@@ -155,4 +163,41 @@ test('the powered engine draws infected and a building intercepts the wing', asy
   assert.ok(v.hp < 100 && w.strike > 0)
   assert.ok(Math.abs(v.yaw - yaw) > 1)
   assert.equal(v.speed, 0)
+})
+
+test('a short launch into the mapped shoreline canopy strikes it, a longer climb passes above', async () => {
+  const { sim, v, w } = await prepare()
+  fly(sim, 300, { fire: true })
+  for (let i = 0; i < 680 && !w.strike; i++) fly(sim, 1)
+  assert.ok(w.strike > 0 && v.hp < 100)
+  assert.ok(Math.hypot(v.x + 979.3, v.z - 1321.6) < 6)
+  assert.ok(v.y > sim.ground(v.x, v.z) + 2)
+  const { sim: high, v: clear } = await prepare()
+  fly(high, 1010, { fire: true })
+  assert.equal(clear.hp, 100)
+  assert.ok(clear.z < 1310)
+  assert.equal(high.nearWing(clear.x, 150, clear.z), undefined)
+})
+
+test('a trunk stops the run while a canopy off the path can catch only the wingtip', async () => {
+  const { sim, v, w } = await prepare()
+  const x = v.x,
+    z = v.z
+  v.yaw = 0
+  sim.plant([treePost([x, z - 3.5, 8, 2, 0])])
+  fly(sim, 72, { forward: 1 })
+  assert.ok(w.landed && w.strike > 0)
+  assert.ok(v.z > z - 3 && v.hp < 100)
+  // Move away from contact and allow takeoff with ample clearance.
+  const turn = v.yaw
+  fly(sim, 220, { forward: 1 })
+  assert.ok(!w.landed && v.yaw === turn && v.z > z)
+  // The pilot is more than six metres from the trunk. At this height the
+  // outboard fabric alone intercepts the outer part of the measured crown.
+  Object.assign(v, { x, z, y: sim.ground(x, z) + 1, yaw: 0, speed: 10 })
+  Object.assign(w, { vy: -1.2, brake: 0, bank: 0, throttle: 0 })
+  sim.plant([treePost([x + 6, z - 0.2, 11, 2.3, 0])])
+  const hp = v.hp
+  fly(sim, 1)
+  assert.ok(v.hp < hp && v.speed === 0)
 })

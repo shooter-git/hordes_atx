@@ -295,6 +295,7 @@ const decay=(n:number)=>Math.max(0,n-dt)
 const districtKey=Symbol('district')
 type DistrictCache={i:number,x:number,z:number,slack:number}
 type Source=Pos & {id:string}
+type Post=Pos & {r:number,h?:number,w?:number}
 let ready:Promise<void>|undefined
 export const starts=config.starts
 export const outbreaks=config.outbreaks as Record<string,{name:string,scale:number,note:string}>
@@ -1915,19 +1916,31 @@ export class Simulation extends City{
  // ---- Solid street objects ----
  // Tree trunks and lamp and sign posts, as the renderer draws them, in an
  // 8 m grid. r is the trunk or post radius.
- private posts=new Map<number,{x:number,y:number,z:number,r:number}[]>()
- plant(list:{x:number,z:number,r:number}[]){
+ private posts=new Map<number,Post[]>()
+ private highestTree=-Infinity
+ private crownReach=0
+ plant(list:Omit<Post,'y'>[]){
   this.posts.clear()
+  this.highestTree=-Infinity;this.crownReach=0
   for(const p of list){
    // Rooted on the ground: a deck or roof above passes over.
    const o={...p,y:this.ground(p.x,p.z)}
+   if(p.h&&p.w){
+    this.highestTree=Math.max(this.highestTree,o.y+p.h)
+    this.crownReach=Math.max(this.crownReach,p.w)
+   }
    const k=Math.floor(o.x/8+4096)*8192+Math.floor(o.z/8+4096)
    const cell=this.posts.get(k)
    if(cell)cell.push(o);else this.posts.set(k,[o])
   }
  }
+ // Reuse the display inventory already indexed for ground movement. Above
+ // the treetops no spatial lookup or allocation is needed.
+ nearWing(x:number,y:number,z:number){
+  if(y<this.highestTree)return this.postsNear(x,z,6+this.crownReach)
+ }
  private postsNear(x:number,z:number,reach:number){
-  const out:{x:number,y:number,z:number,r:number}[]=[]
+  const out:Post[]=[]
   for(let i=Math.floor((x-reach)/8+4096);i<=Math.floor((x+reach)/8+4096);i++)
    for(let j=Math.floor((z-reach)/8+4096);j<=Math.floor((z+reach)/8+4096);j++)
     for(const o of this.posts.get(i*8192+j)??[])out.push(o)

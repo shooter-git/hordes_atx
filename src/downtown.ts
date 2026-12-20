@@ -130,7 +130,7 @@ import {mappedCrowns} from './mappedCrowns'
 import { artsBlock, avenue } from './avenuePlan'
 import { TowerTime } from './towerTime'
 import { FarBuildings } from './farBuildings'
-import { Planting,cullGrove, grove, streetTrees, beds, boulevard } from './trees'
+import { Planting,cullGrove, grove, streetTrees, treePost, beds, boulevard } from './trees'
 import { baked, lampAtlas, lightingReady } from './lighting'
 import * as T from 'three'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
@@ -705,7 +705,7 @@ export class Downtown extends T.Group {
     // The simulation collides with exactly the trunks and posts drawn here.
     const posts: { x: number; z: number; r: number }[] = []
     for (const c of this.cells.values()) {
-      for (const t of c.trees) posts.push({ x: t[0], z: t[1], r: t.length > 2 ? Math.min(0.35, Math.max(0.14, (t[2] as number) * 0.035)) : 0.25 })
+      for (const t of c.trees) posts.push(treePost(t))
       for (const f of c.fixtures) if (f.kind === 'lamp') posts.push({ x: f.row[0], z: f.row[1], r: 0.15 })
       for (const [x, z] of c.signs) posts.push({ x, z, r: 0.08 })
     }
