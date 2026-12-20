@@ -22,6 +22,7 @@ import {
   miller,
   store,
 } from '../src/westNinthSouthPlan'
+import { within } from '../src/city'
 import { Batch } from '../src/mesh'
 import { avenueGrade } from '../src/avenueGrade'
 import { city, down } from './lavacaChecks'
@@ -117,6 +118,15 @@ for (const b of group)
       for (const [u, v, y] of samples[id]) {
         const h = hit(...groundPoint(id, u, v))
         assert.ok(Math.abs(y - h) < 0.052, [id, u, v, y, h].join())
+      }
+      if (id === garden) {
+        const q = westNinthSouthPlates(b)
+        for (const u of [-796.16, -796.01, -795.91]) {
+          const [x, z] = groundPoint(garden, u, 428.87)
+          const y = hit(x, z)
+          const top = Math.max(...q.filter(([p]) => within(x, z, p)).map(([, , h]) => h))
+          assert.ok(Math.abs(y - top) < 0.28, [u, y, top].join())
+        }
       }
       const posts = westNinthSouthPosts(b)
       for (const s of stages.filter((q) => q.id === id)) {

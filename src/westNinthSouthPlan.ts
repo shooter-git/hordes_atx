@@ -265,9 +265,14 @@ export function westNinthSouthPlates(b: Building): Plates {
   }
   for (const [r, c, y, Y] of roofs) {
     const n = Math.ceil((Y - y) / 0.38)
-    out.push([ring(id, r), y - 0.19, y])
+    // The sloping timber rake projects 196 mm beyond a gable wall.
+    // Carry only vertical gable ends out to its lip. A hip or shed edge
+    // keeps its original surveyed extent.
+    const lip = (i: number) =>
+      c[i] === r[i] && c[(i + 1) % 4] === c[(i + 3) % 4] ? (i < 2 ? -0.196 : 0.196) : 0
+    out.push([ring(id, [r[0] + lip(0), r[1] + lip(1), r[2] + lip(2), r[3] + lip(3)]), y - 0.19, y])
     for (let j = 0; j < n; j++) {
-      const value = (i: number) => r[i] + ((c[i] - r[i]) * (j + 0.5)) / n
+      const value = (i: number) => r[i] + lip(i) + ((c[i] - r[i]) * (j + 0.5)) / n
       out.push([
         ring(id, [value(0), value(1), value(2), value(3)]),
         y + ((Y - y) * j) / n,
