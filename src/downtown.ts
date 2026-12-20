@@ -439,7 +439,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
   const trail = boardwalkCells(w)
   // Keep complete 10 m triangles around these cuts even in the far
   // terrain. A coarse triangle can cross a cut with its centre outside.
-  const twelfthBounds = [[-890,-190,-690,-150],[-890,-150,-390,10],[-830,10,-390,50],[-720,50,-650,70],[-510,50,-390,170],[-390,-40,-260,170]]
+  const twelfthBounds = [[-890,-190,-690,-150],[-920,-150,-390,10],[-920,10,-390,50],[-920,50,-650,70],[-920,70,-740,140],[-510,50,-390,170],[-390,-40,-260,170]]
   const civic = t.step === 10 && w.buildings.some((b) => b.id === civicBlock)
   const campusLibrary = t.step === 10 && w.buildings.some((b) => b.id === stacks)
   const hotelPool = t.step === 10 && w.buildings.some((b) => b.id === hotelId)
@@ -505,7 +505,8 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       // Carry the fine grade past the outer West Avenue and Eleventh walks.
       // Ease back to the cut roadbed outside the surveyed street strip.
       const west = Math.max(0, Math.min(1, (-583-u)/12))
-      const weight = Math.max(0, Math.min(1,(u+846)/9,(-256-u)/9,(v-74)/9,(250+west*9-v)/9))
+      const tenth = Math.max(0, Math.min(1,(u+846)/10,(-696-u)/10,(v-224)/10,(364-v)/10))
+      const weight = Math.max(tenth, Math.min(1,(u+846)/9,(-256-u)/9,(v-74)/9,(250+west*9-v)/9))
       const shoulder = Math.max(0, Math.min(1, (-716-u)/5, (v-92)/10, (222-v)/12))
       // The courtyard and asphalt sheets cover this parcel. Keep the
       // coarse DEM below the angular cuts at the terrace edges.
