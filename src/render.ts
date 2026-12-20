@@ -415,7 +415,7 @@ export class GameView {
       this.cabin.position.y = Math.sin(this.elapsed * 15) * Math.min(0.018, Math.abs(v.speed) * 0.0009)
       if (v.wing) {
         this.cabin.position.y = 0
-        animateWing(this.cabin, v, dt, this.camera.aspect)
+        animateWing(this.cabin, v, dt, this.camera.aspect, p.pitch)
       }
       if (v.air) {
         const tilt = this.cabin.children[0] as T.Group,

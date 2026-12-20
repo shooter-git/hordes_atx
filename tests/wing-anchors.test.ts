@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Mesh, Vector3 } from 'three'
+import { InstancedMesh, Matrix4, Mesh, Vector3 } from 'three'
 import { animateWing, wingModel } from '../src/wingModel'
 import { packedWing } from '../src/paramotor'
 
@@ -70,10 +70,15 @@ for (const cockpit of [true, false])
             bottom.distanceTo(new Vector3(0, 0.04, -0.044).applyMatrix4(toggle.matrixWorld)) <
               0.0001
           )
-          const guide = new Vector3(s * 0.325, 0.715, -0.285)
-          // Confirm the upper end lands on an actual line junction.
-          const node = [...threads.values()].find((p) => p.distanceTo(guide) < 0.0001)!
-          assert.ok(top.distanceTo(node.clone().applyMatrix4(lines.matrixWorld)) < 0.0001)
+          const straps = mesh('webbing') as InstancedMesh
+          const m = new Matrix4()
+          straps.getMatrixAt(s < 0 ? 3 : 7, m)
+          const guide = new Vector3(0, 0.5, 0).applyMatrix4(m).applyMatrix4(straps.matrixWorld)
+          assert.ok(top.distanceTo(guide) < 0.0001)
+          if (inflation === 1) {
+            const expected = new Vector3(s * 0.325, 0.715, -0.285).applyMatrix4(lines.matrixWorld)
+            assert.ok(top.distanceTo(expected) < 0.0001)
+          }
         }
       }
     }

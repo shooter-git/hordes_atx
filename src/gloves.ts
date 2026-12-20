@@ -104,7 +104,37 @@ function shape(
   }
 }
 
-export function glove(side: number, pose?: Carry, fit?: Fit) {
+// Shaped from the elbow cap to the shoulder. The whole sleeve changes
+// length slightly as the pilot pulls a toggle, keeping the weave in place.
+export const upperLength = 0.32
+export function upperSleeve(side: number) {
+  const g = new Batch()
+  const rings: Section[] = []
+  for (const [height, width, c = shell, light = 1] of [
+    [-57, 8], [-53, 23], [-46, 38], [-34, 49], [-17, 57], [0, 61],
+    [18, 63], [24, 61, shell, 0.7], [32, 65], [54, 66], [61, 64, shell, 0.83],
+    [66, 65], [76, 68], [82, 65], [88, 64, shell, 0.65], [92, 67],
+    [106, 66], [111, 65, shell, 0.8], [115, 67], [142, 68],
+    [145, 69, black], [149, 70, shell], [151, 71, khaki], [153, 71, khaki],
+    [155, 71, leather], [159, 71, black], [182, 72, black], [184, 72, leather],
+    [186, 72, black], [189, 71, shell], [191, 70], [201, 71],
+    [220, 73], [228, 70, shell, 0.67], [234, 74], [249, 75],
+    [266, 73], [274, 74], [292, 73], [312, 70], [328, 63],
+    [338, 56], [348, 44], [355, 29], [359, 11],
+  ]) {
+    const r = width * 0.001
+    rings.push([side * 0.007 * Math.sin(Math.PI * height / 320),
+      height * 0.001 - upperLength / 2, 0, r, r * 0.95, c, light])
+  }
+  shape(g, rings, new V(1, 0, 0), 'sleeve', 24, 0.03)
+  const mesh = g.mesh(cloth)
+  mesh.geometry.setAttribute('panelIndex', new T.BufferAttribute(new Float32Array(g.pos.length / 3).fill(3), 1))
+  mesh.name = 'upper' + side
+  return mesh
+}
+
+
+export function glove(side: number, pose?: Carry, fit?: Fit, forearm = 38 * 0.0097) {
   const g = new Batch(),
     across = new V(1, 0, 0),
     vertical = new V(0, 1, 0)
@@ -276,7 +306,7 @@ export function glove(side: number, pose?: Carry, fit?: Fit) {
   shape(g, cuff, across, 'cuff', 24)
   const sleeve: Section[] = []
   for (let i = 0; i <= 38; i++) {
-    const d = i * 0.0097,
+    const d = i * (forearm / 38),
       r = 0.046 + 0.068 * d + 0.0036 * Math.sin(d * 106 + 0.8) * Math.exp(-d * 9)
     const p = origin.clone().addScaledVector(axis, 0.083 + d)
     const ripple = 0.0018 * Math.sin(i * 0.94) * Math.exp(-d * 3)

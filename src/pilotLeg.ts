@@ -356,6 +356,9 @@ export function lap() {
   }
   const end = g.pos.length / 3 - 28
   for (let j = 1; j < 27; j++) g.idx.push(end, end + j, end + j + 1)
+  // The padded shoulder fills the curved seam behind the hinged sleeve.
+  for (const side of [-1, 1])
+    g.oval(0x384540, side * 0.145, 1.155, -0.022, 0.074, 0.064, 0.085)
   // Zipper tape follows the jacket between the shoulder straps.
   const path: V[] = [
     [0, 956, -116],
@@ -424,6 +427,7 @@ export function lap() {
   g.box(0xc14d24, 0, 0.918, -0.145, 0.034, 0.022, 0.007)
   // Lean back from the leg straps, keeping the eye forward of the chest.
   const mesh = g.mesh(material)
+  mesh.name = 'jacket'
   mesh.rotation.x = 0.155
   mesh.position.set(0, 0.005, -0.143)
   return mesh
