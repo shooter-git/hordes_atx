@@ -1,3 +1,4 @@
+import { westEighthBounds } from './westEighthRoad'
 import { westTenthBounds } from './westTenthRoad'
 import {sideIndex,sideRoads,sideEntrances,westRoad} from './sideStreets'
 import { upperSoil } from './avenueGrade'
@@ -153,7 +154,7 @@ function walkWidth(r: Road, side: number, station: number) {
 export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number, z: number) => number) {
   if (westSeventh(r)) return seventhWalk(batch, ground)
   const fit = fittedRoad(r)
-  const circle = westTenthBounds(r)
+  const circle = westTenthBounds(r) ?? westEighthBounds(r)
   // The south-west return belongs to the Congress to Brazos reach only.
   if (fit && r.name === 'E 6TH ST' && r.p[0][1] === 735.7) brazosCorner(batch, ground)
   // The ends of the two curb runs are cut separately at a junction.

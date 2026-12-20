@@ -1,5 +1,6 @@
 import {avenue} from './avenuePlan'
-import {westTenthBounds} from './westTenthRoad'
+import { westEighthBounds } from './westEighthRoad'
+import { westTenthBounds } from './westTenthRoad'
 import { paving as fittedRoad } from './pavedEdges'
 import type { Point, Road, World } from './world'
 import clearance from './data/clearance.json'
@@ -36,6 +37,7 @@ function index(world: World) {
   return grid
 }
 
+const garden=avenue(-712.78,561.26)
 const center=avenue(-711.27,343.34)
 export function inLane(world: World, x: number, z: number, ownRoad?: Road) {
   const grid = cells.get(world) ?? index(world)
@@ -43,6 +45,7 @@ export function inLane(world: World, x: number, z: number, ownRoad?: Road) {
     if (a.road === ownRoad) continue
     // The four original centerlines converge inside a landscaped disk.
     if ((x-center[0])**2+(z-center[1])**2<4.2**2 && westTenthBounds(a.road))continue
+    if ((x-garden[0])**2+(z-garden[1])**2<4.12**2 && westEighthBounds(a.road))continue
     const u = x - a.x, v = z - a.z
     const t = Math.min(1, Math.max(0, (u * a.dx + v * a.dz) / a.l2))
     if (a.profile && t > 0 && t < 1) {
