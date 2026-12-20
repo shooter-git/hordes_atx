@@ -1,7 +1,7 @@
 // Optional local loudness diagnostic. Requires Chromium and FFmpeg with ebur128.
 import { chromium } from '@playwright/test'
 import { buildSync } from 'esbuild'
-import { spawnSync } from 'node:child_process'
+import { measure } from '../bench/measure.mjs'
 import { readdirSync, readFileSync } from 'node:fs'
 const compiled=buildSync({
   define:{'import.meta.env':'{}'},
@@ -60,10 +60,8 @@ try{
   for(let i=0;i<bytes.length;i+=32768)blocks.push(btoa(String.fromCharCode(...bytes.subarray(i,i+32768))))
   return blocks
  },clips)
- const result=spawnSync('ffmpeg',['-hide_banner','-f','f32le','-ar','48000','-ac','2','-i','pipe:0','-filter:a','ebur128=peak=true','-f','null','-'],{input:Buffer.concat(blocks.map(b=>Buffer.from(b,'base64')))})
- if(result.error)throw result.error
- const logs=result.stderr.toString()
- console.log(logs.slice(logs.lastIndexOf('Summary:')))
- if(result.status!==0)throw Error(logs.slice(-1000))
+ const data=Buffer.concat(blocks.map(b=>Buffer.from(b,'base64')))
+ const {summary}=measure(data,24)
+ console.log(summary)
 }finally{await browser.close()}
 

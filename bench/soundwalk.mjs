@@ -1,6 +1,6 @@
 import { chromium } from '@playwright/test'
 import { build } from 'esbuild'
-import { spawnSync } from 'node:child_process'
+import { measure } from './measure.mjs'
 import { mkdirSync, writeFileSync, readFileSync, readdirSync } from 'node:fs'
 import assert from 'node:assert/strict'
 // Offline mix diagnostic using real single-player events. Schedule audio at
@@ -102,25 +102,9 @@ try {
     assert.equal(log.ticks, 36 * 60)
     assert.ok(log.counts.shot > 0 && log.counts.step > 0 && log.distance > 2, JSON.stringify(log))
     const data = Buffer.concat(parts.map((p) => Buffer.from(p, 'base64')))
-    const args = ['-hide_banner', '-y', '-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', 'pipe:0']
-    const r = spawnSync('ffmpeg', [...args, '-filter:a', 'ebur128=peak=true', '-f', 'null', '-'], {
-      input: data,
-    })
-    if (r.error) throw r.error
-    assert.equal(r.status, 0, r.stderr.toString().slice(-500))
-    const str = r.stderr.toString()
-    const summary = str.slice(str.lastIndexOf('Summary:'))
-    console.log({ hour, ...log }, summary)
     const path = root + '/audio-' + hour
-    const lufs = Number(summary.match(/I:\s*(-?[0-9.]+) LUFS/)?.[1])
-    const peak = Number(summary.match(/Peak:\s*(-?[0-9.]+) dBFS/)?.[1])
-    const out = spawnSync(
-      'ffmpeg',
-      [...args, '-map_metadata', '-1', '-codec:a', 'flac', path + '.flac'],
-      { input: data }
-    )
-    if (out.error) throw out.error
-    assert.equal(out.status, 0, out.stderr.toString().slice(-500))
+    const { summary, lufs, peak } = measure(data, 36, path + '.flac')
+    console.log({ hour, ...log }, summary)
     writeFileSync(path + '.json', JSON.stringify({ hour, ...log, lufs, peak, summary }, null, 2))
     await page.close()
     assert.ok(lufs >= -16 && lufs <= -14, 'Integrated loudness outside target at ' + hour)

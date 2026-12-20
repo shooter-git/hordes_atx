@@ -1,6 +1,6 @@
 # Hordes ATX
 
-The [recording register](docs/effect-sources.md) covers the current CC0 bank. Continue with the 18 groups below three variants, including streamed ambience. Preserve the first-play download and decoded-memory budgets as more clips are introduced. Check both codecs on physical phones after a cold offline restart.
+The [recording register](docs/effect-sources.md) covers the current CC0 bank. Continue with the 13 groups below three variants, including streamed ambience. Preserve the first-play download and decoded-memory budgets as more clips are introduced. Check both codecs on physical phones after a cold offline restart.
 
 [Rio Grande to Nueces](docs/rio-eleventh.md) connects to [block 0204](docs/nueces-street.md) on both cross streets. Next, check the north sidewalk across West Twelfth and continue west, including the adjoining intersections. Revisit the 602 roof outlier, the seasonal court, flight controls on physical phones and the remaining sound variations. Hardware, wider photographic coverage and end-to-end play checks remain open.
 

@@ -216,56 +216,106 @@
  "mag-out": {
   "variants": [
    {
-    "file": "x/oga-handgun-reload.wav",
-    "start": 0,
-    "duration": 0.45
+    "file": "x/fs-589845.mp3",
+    "sha256": "e6a1887ee61199da8a83e9e70370f9115e6f0741118698694d49571963dc5cee",
+    "start": 0.07,
+    "duration": 0.22
+   },
+   {
+    "file": "x/fs-589845.mp3",
+    "sha256": "e6a1887ee61199da8a83e9e70370f9115e6f0741118698694d49571963dc5cee",
+    "start": 2.78,
+    "duration": 0.36
+   },
+   {
+    "file": "x/fs-589845.mp3",
+    "sha256": "e6a1887ee61199da8a83e9e70370f9115e6f0741118698694d49571963dc5cee",
+    "start": 6.39,
+    "duration": 0.25
+   },
+   {
+    "file": "x/fs-589845.mp3",
+    "sha256": "e6a1887ee61199da8a83e9e70370f9115e6f0741118698694d49571963dc5cee",
+    "start": 9.02,
+    "duration": 0.27
    }
   ],
-  "threshold": -30,
-  "peak": -2
+  "threshold": -34,
+  "peak": -2.6,
+  "filter": "highpass=f=115,lowpass=f=14500"
  },
  "mag-in": {
   "variants": [
    {
-    "file": "x/bsb-1988.ogg"
+    "file": "x/fs-589845.mp3",
+    "sha256": "e6a1887ee61199da8a83e9e70370f9115e6f0741118698694d49571963dc5cee",
+    "start": 1.59,
+    "duration": 0.25,
+    "gain": -2.2
    },
    {
-    "file": "x/bsb-1989.ogg"
+    "file": "x/fs-589845.mp3",
+    "sha256": "e6a1887ee61199da8a83e9e70370f9115e6f0741118698694d49571963dc5cee",
+    "start": 4.715,
+    "duration": 0.375,
+    "gain": -2
    },
    {
-    "file": "x/bsb-1990.ogg"
+    "file": "x/fs-589845.mp3",
+    "sha256": "e6a1887ee61199da8a83e9e70370f9115e6f0741118698694d49571963dc5cee",
+    "start": 8.18,
+    "duration": 0.31,
+    "gain": -1.7
    },
    {
-    "file": "x/bsb-1991.ogg"
+    "file": "x/fs-589845.mp3",
+    "sha256": "e6a1887ee61199da8a83e9e70370f9115e6f0741118698694d49571963dc5cee",
+    "start": 10.64,
+    "duration": 0.52,
+    "gain": -1.7
    },
    {
-    "file": "x/oga-handgun-reload.wav",
-    "start": 0.5,
-    "duration": 0.45
+    "file": "x/fs-589844.mp3",
+    "sha256": "f58157178ee9bb56b20e66b49ea37a69c0755486e9da7315551ec4b582d2eb8b",
+    "start": 0.445,
+    "duration": 0.43,
+    "gain": -1.6
    }
   ],
-  "threshold": -30,
-  "peak": -2
+  "threshold": -34,
+  "peak": -2.6,
+  "filter": "highpass=f=115,lowpass=f=14500"
  },
  "rack": {
   "variants": [
    {
-    "file": "x/bsb-1985.ogg"
+    "file": "x/fs-589849.mp3",
+    "sha256": "6a146d3b64458a31c1ff0feae83954cd7d78e483a9095839d6865a3fe2d6c005",
+    "start": 0.06,
+    "duration": 0.474
    },
    {
-    "file": "x/bsb-1986.ogg"
+    "file": "x/fs-589849.mp3",
+    "sha256": "6a146d3b64458a31c1ff0feae83954cd7d78e483a9095839d6865a3fe2d6c005",
+    "start": 3.27,
+    "duration": 0.48
    },
    {
-    "file": "x/bsb-1987.ogg"
+    "file": "x/fs-589849.mp3",
+    "sha256": "6a146d3b64458a31c1ff0feae83954cd7d78e483a9095839d6865a3fe2d6c005",
+    "start": 10.03,
+    "duration": 0.46
    },
    {
-    "file": "x/oga-handgun-reload.wav",
-    "start": 0.98,
-    "duration": 0.5
+    "file": "x/fs-589849.mp3",
+    "sha256": "6a146d3b64458a31c1ff0feae83954cd7d78e483a9095839d6865a3fe2d6c005",
+    "start": 15.38,
+    "duration": 0.4
    }
   ],
-  "threshold": -30,
-  "peak": -2
+  "threshold": -34,
+  "peak": -2.6,
+  "filter": "highpass=f=115,lowpass=f=14500"
  },
  "bolt": {
   "variants": [
@@ -289,57 +339,87 @@
  "pump": {
   "variants": [
    {
-    "file": "x/oga-shotgun-reload/ShotgunSounds/Rack.mp3"
+    "file": "x/fs-508746.mp3",
+    "sha256": "d43bccb4ad604f7c79bfa10b42b492a3fc8e8b9ed9c651bb70f7329c7e0e6e4d",
+    "start": 1.4,
+    "duration": 0.43
    },
    {
-    "file": "x/oga-shotgun-reload/ShotgunSounds/4 Shell Reload.mp3",
-    "start": 4.4,
-    "duration": 0.6
+    "file": "x/fs-508746.mp3",
+    "sha256": "d43bccb4ad604f7c79bfa10b42b492a3fc8e8b9ed9c651bb70f7329c7e0e6e4d",
+    "start": 2.41,
+    "duration": 0.434
+   },
+   {
+    "file": "x/fs-508746.mp3",
+    "sha256": "d43bccb4ad604f7c79bfa10b42b492a3fc8e8b9ed9c651bb70f7329c7e0e6e4d",
+    "start": 2.85,
+    "duration": 0.39
+   },
+   {
+    "file": "x/fs-508746.mp3",
+    "sha256": "d43bccb4ad604f7c79bfa10b42b492a3fc8e8b9ed9c651bb70f7329c7e0e6e4d",
+    "start": 3.29,
+    "duration": 0.46
    }
   ],
-  "threshold": -30,
-  "peak": -2
+  "threshold": -34,
+  "peak": -1.9,
+  "filter": "highpass=f=115,lowpass=f=14500",
+  "drive": 19,
+  "recover": 0.008
  },
  "shell": {
   "variants": [
    {
-    "file": "x/oga-shotgun-reload/ShotgunSounds/4 Shell Reload.mp3",
-    "start": 0.02,
-    "duration": 0.7
+    "file": "x/fs-508746.mp3",
+    "sha256": "d43bccb4ad604f7c79bfa10b42b492a3fc8e8b9ed9c651bb70f7329c7e0e6e4d",
+    "start": 7.415,
+    "duration": 0.735,
+    "gain": -4.4
    },
    {
-    "file": "x/oga-shotgun-reload/ShotgunSounds/4 Shell Reload.mp3",
-    "start": 1.1,
-    "duration": 0.7
+    "file": "x/fs-508746.mp3",
+    "sha256": "d43bccb4ad604f7c79bfa10b42b492a3fc8e8b9ed9c651bb70f7329c7e0e6e4d",
+    "start": 9.87,
+    "duration": 0.605
    },
    {
-    "file": "x/oga-shotgun-reload/ShotgunSounds/4 Shell Reload.mp3",
-    "start": 2.16,
-    "duration": 0.7
-   },
-   {
-    "file": "x/oga-shotgun-reload/ShotgunSounds/4 Shell Reload.mp3",
-    "start": 3.21,
-    "duration": 0.7
-   },
-   {
-    "file": "x/oga-shotgun-reload/ShotgunSounds/Subsequent Shells.mp3",
-    "start": 0.63,
+    "file": "x/fs-508746.mp3",
+    "sha256": "d43bccb4ad604f7c79bfa10b42b492a3fc8e8b9ed9c651bb70f7329c7e0e6e4d",
+    "start": 11.96,
     "duration": 0.75
+   },
+   {
+    "file": "x/fs-508746.mp3",
+    "sha256": "d43bccb4ad604f7c79bfa10b42b492a3fc8e8b9ed9c651bb70f7329c7e0e6e4d",
+    "start": 13.79,
+    "duration": 0.835,
+    "gain": -1.5
    }
   ],
-  "peak": -2
+  "threshold": -40,
+  "peak": -1.9,
+  "filter": "highpass=f=115,lowpass=f=14500",
+  "drive": 16,
+  "recover": 0.008
  },
  "casing": {
   "variants": [
    {
-    "file": "x/bsb-1361.ogg"
+    "file": "x/bsb-1361.ogg",
+    "sha256": "703f1a663799358e2da28a1dc347c83a1cfc7b65b8e1cb2ff7b1a64e52207713"
    },
    {
-    "file": "x/bsb-1367.ogg"
+    "file": "x/bsb-1367.ogg",
+    "sha256": "838a26566f7db683e921c79cafa2f6db7dbbd04b7be69e12530ca834e819ce01"
+   },
+   {
+    "file": "x/bsb-1362.ogg",
+    "sha256": "820607af2ed302b2d650276fec56da8842012c7454841952a84cc8d6b5a29870"
    }
   ],
-  "peak": -2
+  "peak": -4
  },
  "swing": {
   "variants": [
@@ -461,10 +541,18 @@
    {
     "file": "x/bsb-2452.ogg",
     "start": 0,
-    "duration": 0.6
+    "duration": 0.6,
+    "sha256": "9300b45e41def3bae41c422891c56f9473456f72a4bf842803c2a2f6e8f7a4f1"
    },
    {
-    "file": "x/bsb-2453.ogg"
+    "file": "x/bsb-2453.ogg",
+    "sha256": "f2cbf2b2abe96694e2f7b03c3a486ba7a09355fb33d27edea80502246e5692a9"
+   },
+   {
+    "file": "x/bsb-2454.ogg",
+    "start": 0.06,
+    "duration": 0.65,
+    "sha256": "c1efc7bd2c616ccc9f2856df064eb795530a77a84751b064ce10d18b17f33416"
    }
   ],
   "threshold": -30,
@@ -497,20 +585,36 @@
  "debris": {
   "variants": [
    {
-    "file": "x/oga-75-breaking-hit/bfh1_rock_falling_01.ogg"
+    "file": "x/bsb-1022.ogg",
+    "start": 11.66,
+    "duration": 0.49,
+    "sha256": "e2ada01ff84c6e7f0240cc72b65f1e3ce0e7427f9320cbc1de30f77f2654da31",
+    "gain": -2.5
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_rock_falling_02.ogg"
+    "file": "x/bsb-1022.ogg",
+    "start": 18.6,
+    "duration": 0.37,
+    "sha256": "e2ada01ff84c6e7f0240cc72b65f1e3ce0e7427f9320cbc1de30f77f2654da31",
+    "gain": -0.5
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_rock_falling_03.ogg"
+    "file": "x/bsb-1022.ogg",
+    "start": 27.89,
+    "duration": 0.62,
+    "sha256": "e2ada01ff84c6e7f0240cc72b65f1e3ce0e7427f9320cbc1de30f77f2654da31",
+    "gain": -1.75
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_metal_falling_01.ogg"
+    "file": "x/bsb-1634.ogg",
+    "start": 6.185,
+    "duration": 0.952,
+    "sha256": "cf556798206c57d23c7bd715e4e11e84b51b72b5e820aca5e3daa6c96a1545d6",
+    "gain": -5.5
    }
   ],
-  "threshold": -30,
-  "peak": -2
+  "threshold": -34,
+  "peak": -2.3
  },
  "fireworks": {
   "variants": [
@@ -530,28 +634,54 @@
  "glass": {
   "variants": [
    {
-    "file": "x/bsb-0148.ogg",
-    "start": 0,
-    "duration": 1.5
+    "file": "x/bsb-1591.ogg",
+    "start": 0.053,
+    "duration": 0.89,
+    "sha256": "3f72783f5e3446e72fa935163ec733c860dc26f2ad117bee636cd5251b185eff",
+    "gain": -0.92
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_glass_breaking_01.ogg"
+    "file": "x/bsb-0771.ogg",
+    "start": 0.142,
+    "duration": 0.62,
+    "sha256": "1425159b6b607565eb9d09105d45a4651b37ecc597a98014026468d0423e9fa9"
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_glass_breaking_02.ogg"
+    "file": "x/bsb-0771.ogg",
+    "start": 1.965,
+    "duration": 0.65,
+    "sha256": "1425159b6b607565eb9d09105d45a4651b37ecc597a98014026468d0423e9fa9"
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_glass_breaking_03.ogg"
+    "file": "x/bsb-0771.ogg",
+    "start": 3.847,
+    "duration": 0.71,
+    "sha256": "1425159b6b607565eb9d09105d45a4651b37ecc597a98014026468d0423e9fa9"
    }
   ],
-  "peak": -2
+  "threshold": -42,
+  "peak": -2.7,
+  "drive": 7
  },
  "fire": {
   "variants": [
    {
     "file": "x/bsb-1341.ogg",
     "start": 0,
-    "duration": 3
+    "duration": 3,
+    "sha256": "3a761cc8e1a174b0eac79c5585cb91e74cde27113e33f1acb7308fc30e620435"
+   },
+   {
+    "file": "x/bsb-1340.ogg",
+    "start": 0,
+    "duration": 3,
+    "sha256": "8cbfb811353ef9d4b4e6bc848dfab6818a6b4bb6b364e5fc0ef65d41ec6b33f5"
+   },
+   {
+    "file": "x/bsb-1342.ogg",
+    "start": 0,
+    "duration": 2.72,
+    "sha256": "a59da82aa5599b9c853c49ee58718a3451cf94d574d52029cf8b4d5a8edd7bd5"
    }
   ],
   "fade": 1.2,
@@ -560,37 +690,69 @@
  "breach": {
   "variants": [
    {
-    "file": "x/oga-100-metal-wood/wood_breaking_01.ogg"
+    "file": "x/bsb-1339.ogg",
+    "start": 0,
+    "duration": 0.464,
+    "sha256": "cf3e2071f67762cc270acf87f0a9b8edc513950d906a62d2862d597f96b6989d",
+    "gain": -1
    },
    {
-    "file": "x/oga-100-metal-wood/wood_breaking_02.ogg"
+    "file": "x/bsb-1501.ogg",
+    "start": 0.158,
+    "duration": 0.522,
+    "sha256": "82159bef5cd15852dd5e926910f15a14efb2e7a83c9a9de104dbba3cf137e3bd",
+    "gain": -3
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_wood_breaking_01.ogg"
+    "file": "x/bsb-0538.ogg",
+    "start": 6.964,
+    "duration": 0.391,
+    "sha256": "79d7526b70da3b524b717587a77d792bf5046ca3dc5fbedb7b0b2f5c3079762d",
+    "gain": -1
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_wood_breaking_02.ogg"
+    "file": "x/bsb-0538.ogg",
+    "start": 14.257,
+    "duration": 0.319,
+    "sha256": "79d7526b70da3b524b717587a77d792bf5046ca3dc5fbedb7b0b2f5c3079762d",
+    "gain": -3.5
    }
   ],
-  "peak": -2,
-  "drive": 6
+  "threshold": -37,
+  "peak": -2.5,
+  "drive": 4
  },
  "crash": {
   "variants": [
    {
-    "file": "x/bsb-1776.ogg"
+    "file": "x/bsb-1776.ogg",
+    "start": 0.029,
+    "duration": 0.982,
+    "sha256": "d616c82d7106a99456da48ca5d88e2ec909f3edb7d78c947b3a93f4b0f8aa5eb"
    },
    {
-    "file": "x/bsb-1777.ogg"
+    "file": "x/bsb-1777.ogg",
+    "start": 0.039,
+    "duration": 0.698,
+    "sha256": "d572b03552cedee7433c0a6e76170962c439707d00fa8bf1f2fe0bfb37a7fb22"
    },
    {
-    "file": "x/oga-100-metal-wood/metal_slam_01.ogg"
+    "file": "x/bsb-1778.ogg",
+    "start": 0.072,
+    "duration": 0.41,
+    "sha256": "2b7b092276ebfa7b86c01795fe322cdca72dce10c12ee757a1e7b7d0f3aa6084",
+    "gain": 1
    },
    {
-    "file": "x/oga-75-breaking-hit/bfh1_metal_hit_01.ogg"
+    "file": "x/bsb-1771.ogg",
+    "start": 0.04,
+    "duration": 0.412,
+    "sha256": "d743a17444a6941880af65162f59dcfe3356ef4e3f577efb91cc53547295baf1",
+    "gain": -5.1
    }
   ],
-  "peak": -2,
+  "threshold": -43,
+  "peak": -2.6,
   "drive": 6
  },
  "zombie-growl": {
@@ -657,59 +819,117 @@
  "zombie-attack": {
   "variants": [
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell1.wav"
+    "file": "x/fs-218893.mp3",
+    "sha256": "5ba6b1a280be288c99406f88f686ffc0c26f50e58100ff468c422134a458c7e0",
+    "start": 1.85,
+    "duration": 0.345,
+    "gain": -1
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell2.wav"
+    "file": "x/fs-213509.mp3",
+    "sha256": "4644091a01778736fc7f21c2d89dfa239ce26c38e0a948e44a6b5fe3dba6b253",
+    "start": 5.607,
+    "duration": 0.387
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell4.wav"
+    "file": "x/fs-218893.mp3",
+    "sha256": "5ba6b1a280be288c99406f88f686ffc0c26f50e58100ff468c422134a458c7e0",
+    "start": 10.971,
+    "duration": 0.319,
+    "gain": -3.5
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell6.wav"
+    "file": "x/fs-213509.mp3",
+    "sha256": "4644091a01778736fc7f21c2d89dfa239ce26c38e0a948e44a6b5fe3dba6b253",
+    "start": 1.154,
+    "duration": 0.375
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell9.wav"
+    "file": "x/bsb-2109.ogg",
+    "sha256": "479589bc6552e87a65eae42ea545ecfdb87b6a1ae93447158430ae4cb70eca00",
+    "start": 3.537,
+    "duration": 0.398,
+    "gain": -8.2
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieYell10.wav"
+    "file": "x/fs-213509.mp3",
+    "sha256": "4644091a01778736fc7f21c2d89dfa239ce26c38e0a948e44a6b5fe3dba6b253",
+    "start": 6.241,
+    "duration": 0.411,
+    "gain": -1
    }
   ],
-  "peak": -2
+  "filter": "highpass=f=80,highpass=f=65,lowpass=f=5300,afade=t=in:d=0.009",
+  "peak": -2,
+  "fade": 0.055,
+  "drive": 1.65
  },
  "zombie-death": {
   "variants": [
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieDeath1.wav"
+    "file": "x/bsb-2109.ogg",
+    "sha256": "479589bc6552e87a65eae42ea545ecfdb87b6a1ae93447158430ae4cb70eca00",
+    "start": 0,
+    "duration": 0.711,
+    "gain": -5.8
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieDeath2.wav"
+    "file": "x/fs-218893.mp3",
+    "sha256": "5ba6b1a280be288c99406f88f686ffc0c26f50e58100ff468c422134a458c7e0",
+    "start": 5.931,
+    "duration": 0.724,
+    "gain": -0.5
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieDeath3.wav"
+    "file": "x/fs-213509.mp3",
+    "sha256": "4644091a01778736fc7f21c2d89dfa239ce26c38e0a948e44a6b5fe3dba6b253",
+    "start": 4.608,
+    "duration": 0.712,
+    "gain": -1.6
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/zombieDeath4.wav"
+    "file": "x/fs-218893.mp3",
+    "sha256": "5ba6b1a280be288c99406f88f686ffc0c26f50e58100ff468c422134a458c7e0",
+    "start": 7.695,
+    "duration": 0.858,
+    "gain": -3.2
    }
   ],
-  "peak": -2
+  "filter": "aresample=48000,asetrate=54720,aresample=48000,highpass=f=70,highpass=f=55,lowpass=f=5200,afade=t=in:d=0.020",
+  "peak": -2,
+  "fade": 0.103
  },
  "player-hurt": {
   "variants": [
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/humanYell1.wav"
+    "file": "x/fs-218894.mp3",
+    "sha256": "ffcf8de7cf796d975100f623fc51a3947a41337bd23134dd4b363366072448d7",
+    "start": 0,
+    "duration": 0.559
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/humanYell2.wav"
+    "file": "x/fs-218894.mp3",
+    "sha256": "ffcf8de7cf796d975100f623fc51a3947a41337bd23134dd4b363366072448d7",
+    "start": 9.175,
+    "duration": 0.361,
+    "gain": -1
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/humanYell4.wav"
+    "file": "x/fs-218894.mp3",
+    "sha256": "ffcf8de7cf796d975100f623fc51a3947a41337bd23134dd4b363366072448d7",
+    "start": 4.05,
+    "duration": 0.475,
+    "gain": -2.6
    },
    {
-    "file": "x/oga-zombie-voices/Voice Effects Zombie-Skeleton-Monster Human Male/humanYell5.wav"
+    "file": "x/fs-218894.mp3",
+    "sha256": "ffcf8de7cf796d975100f623fc51a3947a41337bd23134dd4b363366072448d7",
+    "start": 6.114,
+    "duration": 0.622
    },
    {
-    "file": "x/bsb-2361.ogg"
+    "file": "x/bsb-2361.ogg",
+    "sha256": "f1aa38a2fd8e2e29a625eeffe7b78e85b1f00f9c8fb70b3e45beb5bf2a4c2c30"
    }
   ],
   "peak": -2
@@ -1313,5 +1533,31 @@
     "duration": 3.88
    }
   ]
+ },
+ "fire-loop": {
+  "variants": [
+   {
+    "file": "x/bsb-1340.ogg",
+    "start": 3.15,
+    "duration": 4.35,
+    "sha256": "8cbfb811353ef9d4b4e6bc848dfab6818a6b4bb6b364e5fc0ef65d41ec6b33f5"
+   },
+   {
+    "file": "x/bsb-1341.ogg",
+    "start": 17.25,
+    "duration": 4.6,
+    "sha256": "3a761cc8e1a174b0eac79c5585cb91e74cde27113e33f1acb7308fc30e620435"
+   },
+   {
+    "file": "x/bsb-1342.ogg",
+    "start": 10.1,
+    "duration": 4.85,
+    "sha256": "a59da82aa5599b9c853c49ee58718a3451cf94d574d52029cf8b4d5a8edd7bd5"
+   }
+  ],
+  "loop": true,
+  "crossfade": 0.55,
+  "rms": -23,
+  "peak": -3
  }
 }

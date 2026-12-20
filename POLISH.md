@@ -2,8 +2,10 @@
 
 ## Recorded sound checks
 
+- Replaced five CC0 packs with undocumented capture methods. Steady flames now use separate recordings from ignition, and browser checks reject empty or silent short effects.
+
 - Fixed missing offline MP3 files, silent wind after an Opus failure, engine exports deleting heavy-engine clips and early disconnection of delayed layers. The bank and worker checks cover both codecs. Three car alarm loops and three flight layers have dedicated browser checks.
-- Open for physical listening are headset balance, iPhone interruption and resume, and the 34–40 ms quiet interval measured in WebKit between alarm loops. Five packs have no individual capture notes. Eighteen keys still have one or two variants.
+- Open for physical listening are headset balance, iPhone interruption and resume, and the 34–40 ms quiet interval measured in WebKit between alarm loops. 13 groups still need a third take.
 
 ## Rio Grande at West Eleventh and Twelfth
 
