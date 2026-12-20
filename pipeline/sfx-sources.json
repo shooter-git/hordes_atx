@@ -1246,25 +1246,63 @@
  },
  "alarm": {
   "loop": true,
-  "crossfade": 0.3,
+  "crossfade": 0.12,
   "rms": -17,
+  "threshold": -110,
+  "attack": 0.009,
+  "fade": 0.005,
   "variants": [
    {
     "file": "x/bsb-1925.ogg",
-    "start": 1,
-    "duration": 8
+    "sha256": "585a86a423143d56e00120cb503667a4605b6294d026d8eb25e06bc1f39cb4db",
+    "start": 2.96,
+    "duration": 1.811,
+    "gain": -0.8
+   },
+   {
+    "file": "x/bsb-2249.ogg",
+    "sha256": "9d36be456753dfbfe45a42bef576775f2cc37ec12f44eba42b7f92fa51e9ea54",
+    "start": 1.331,
+    "duration": 1.588,
+    "gain": 1
+   },
+   {
+    "file": "x/bsb-3411.ogg",
+    "sha256": "8fd13a26159c54b42b4dfd18d519e4a4b98a83d0c0f93758163b024085aaf66b",
+    "start": 1.586,
+    "duration": 2.16,
+    "gain": 2.1
    }
   ]
  },
  "bells": {
   "loop": true,
-  "crossfade": 1,
-  "rms": -17,
+  "crossfade": 0.36,
+  "rms": -18,
+  "threshold": -110,
+  "attack": 0.01,
+  "fade": 0.006,
   "variants": [
    {
     "file": "x/bsb-0829.ogg",
-    "start": 14,
-    "duration": 12
+    "sha256": "a49d8ed8e4d9de6cfc0e475068fc30d8b9f878a960a05bde232a965dfe03f2b6",
+    "start": 14.657,
+    "duration": 3.85,
+    "gain": -0.4
+   },
+   {
+    "file": "x/bsb-0830.ogg",
+    "sha256": "55305dd35daf5f53ec1a1a5991c7671b0e559d7863c3337ade2acee0b7db88b5",
+    "start": 14.631,
+    "duration": 2.49,
+    "gain": -0.25
+   },
+   {
+    "file": "x/bsb-0994.ogg",
+    "sha256": "0ff8eb53d2f665f347240a73dbe12959783890cbe9e69d40ac4895fd9690b430",
+    "start": 8.74,
+    "duration": 4.38,
+    "gain": 0.25
    }
   ]
  },
@@ -1301,13 +1339,31 @@
  },
  "siren": {
   "loop": true,
-  "crossfade": 0.4,
+  "crossfade": 0.105,
   "rms": -17,
+  "threshold": -110,
+  "attack": 0.01,
+  "fade": 0.006,
   "variants": [
    {
     "file": "x/bsb-3259.ogg",
-    "start": 9.1,
-    "duration": 12
+    "sha256": "9118f15e43fd268a5ede0260e5ceb341ce3167f421187b3ea367b7edc02ceece",
+    "start": 13.251,
+    "duration": 6.783
+   },
+   {
+    "file": "x/bsb-3171.ogg",
+    "sha256": "83c7a181c0d6b607c34dffcc61e600bfe7f070cf4f9f6517f8cb807d47bb0142",
+    "start": 0.81,
+    "duration": 4.275,
+    "gain": -0.5
+   },
+   {
+    "file": "x/bsb-1464.ogg",
+    "sha256": "0b57bfca5683c154d7cd85bf3d8bb9dabce1d3f1070a8689e10e6a542d4c25a8",
+    "start": 0.712,
+    "duration": 1.107,
+    "gain": -2.3
    }
   ]
  },
