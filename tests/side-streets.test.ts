@@ -57,7 +57,7 @@ test('each block closes on four City junctions and has two layers on all eight b
 })
 
 test('opposing fitted curbs preserve the transverse coordinates at each surveyed station', () => {
-  assert.equal(sideRoads.length, 126)
+  assert.equal(sideRoads.length, 127)
   let samples = 0
   for (const row of sideRoads) {
     const r = { ...westChord(world.roads[row.id]), w: row.width * 2 },

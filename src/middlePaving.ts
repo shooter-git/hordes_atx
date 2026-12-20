@@ -1,4 +1,5 @@
 import { sevenForecourt, towerBeds } from './rioWalk'
+import nueces from './data/nuecesPaving.json'
 import earle from './data/earlePaving.json'
 import twelfth from './data/twelfthPaving.json'
 import rio from './data/rioPaving.json'
@@ -27,7 +28,7 @@ export function middleWalks(walks: Road[]) {
     [-613, -389, 463, 683],
     [-725, -613, 443, 789],
     [-613, -389, 683, 789],
-    [-491, -391, 108, 231],
+    [-601, -391, 108, 231],
     [-386, -274, 110, 237],
     [-389, -278, 237, 892],
     [-391, -281, 892, 1325],
@@ -41,6 +42,7 @@ export function middlePaving(
   parking: Batch,
   grade: PavingGrade
 ) {
+  pavingSheets(buildings, walk, parking, grade, nueces, 108)
   pavingSheets(buildings, walk, parking, grade, earle, 108)
   pavingSheets(buildings, walk, parking, grade, twelfth, 108)
   pavingSheets(buildings, walk, parking, grade, sheets, 237)

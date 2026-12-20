@@ -63,6 +63,12 @@
     }
   },
   "surveyFiles": {
+    "nueces-eleventh.json": {
+      "url": "https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/1/query?f=json&where=1%3D1&outFields=OBJECTID%2CFEATURE&returnGeometry=true&geometryType=esriGeometryEnvelope&geometry=-97.74687%2C30.27383%2C-97.74514%2C30.27568&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects",
+      "date": "2026-12-20T05:28:49.591121+00:00",
+      "bytes": 1354014,
+      "sha256": "df043c7751cec9b303d04a56fa00eb277ad20b680a877ea3911bd4b401844b9e"
+    },
     "san-antonio-twelfth.json": {
       "url": "https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/1/query?f=json&where=1%3D1&outFields=OBJECTID%2CFEATURE&returnGeometry=true&geometryType=esriGeometryEnvelope&geometry=-97.74585%2C30.27354%2C-97.74391%2C30.27538&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects",
       "date": "2026-12-20T04:26:19.279796+00:00",
