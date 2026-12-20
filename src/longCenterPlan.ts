@@ -145,13 +145,13 @@ const pondBox = pond.length
   : [0, 0, 0, 0]
 export const pondOutline = pond
 // One box for the rendered retessellation covering both areas. gradePatch
-// coarsens in 2 m steps from the 10 m tile edges, so every edge is even.
-const even = (v: number, up: boolean) => 2 * (up ? Math.ceil(v / 2) : Math.floor(v / 2))
+// replaces whole 10 m cells. A partial cell leaves holes across the lawn.
+const edge = (v: number, up: boolean) => 10 * (up ? Math.ceil(v / 10) : Math.floor(v / 10))
 export const terrainBox = [
-  even(Math.min(siteBox[0], pondBox[0]), false),
-  even(Math.min(siteBox[1], pondBox[1]), false),
-  even(Math.max(siteBox[2], pondBox[2]), true),
-  even(Math.max(siteBox[3], pondBox[3]), true),
+  edge(Math.min(siteBox[0], pondBox[0]), false),
+  edge(Math.min(siteBox[1], pondBox[1]), false),
+  edge(Math.max(siteBox[2], pondBox[2]), true),
+  edge(Math.max(siteBox[3], pondBox[3]), true),
 ] as const
 export function inSite(x: number, z: number) {
   return (

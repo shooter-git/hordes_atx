@@ -432,6 +432,8 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       dz,
       (i, j) =>
         refine(c + i, r + j) ||
+        (siteTerrain && x+i*10+30>terrainBox[0] && x+i*10<terrainBox[2] &&
+         z+j*10+30>terrainBox[1] && z+j*10<terrainBox[3]) ||
         approaches.some(([a,b])=>Math.abs(x+i*10+15-a)<23&&Math.abs(z+j*10+15-b)<23) ||
         (hotelPool && nearPool(x + 10 * i, z + 10 * j, 30)) ||
         (extension && (upperSoil(x+10*i+15,z+10*j+15,24)||refineSixth(x+10*i,z+10*j)||refineCedar(x+10*i,z+10*j)||refineFirstEast(x+10*i,z+10*j)||refineFirstRamp(x+10*i,z+10*j))) ||
@@ -526,7 +528,10 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
     }
     if(siteTerrain && x < terrainBox[2] && x+10*dx > terrainBox[0] && z < terrainBox[3] && z+10*dz > terrainBox[1]){
       // Long Center terrace, retaining walls, upper lawn and Palmer Pond at 1 m.
-      coarse=gradePatch(m.geometry,coarse,terrainBox,(a,b)=>siteGround(a,b,grade(a,b))-(inLane(w,a,b)?0.33:0.085))
+      coarse=gradePatch(m.geometry,coarse,terrainBox,(a,b,dem)=>{
+        const mix=Math.min(1, (a-terrainBox[0])/3, (b-terrainBox[1])/3, (terrainBox[2]-a)/3, (terrainBox[3]-b)/3)
+        return dem+mix*(siteGround(a,b,grade(a,b))-(inLane(w,a,b)?0.33:0.085)-dem)
+      })
       m.userData.fine=m.geometry.index
     }
     if(extension && x < -490 && x+10*dx > -520 && z < 890 && z+10*dz > 830){
