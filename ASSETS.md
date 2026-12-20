@@ -27,7 +27,7 @@ Nine CC0 mono loops total 221,071 bytes as WebM/Opus and 258,501 as MP3. Decoded
 | Ronald Earle Building | 4,567 / 1,921 plus 14 / 0 light faces | [City outline and County photograph](docs/earle.md), two geometry levels |
 | Central Christian Church and four neighbors | 6,634 / 2,950 plus 182 / 0 light faces | [Survey, archive and street references](docs/guadalupe-west.md) |
 | Church garden, café and road panels | 1,078 + 1,736 + 420 | Near only, shared vertex colors and lighting, no dedicated texture |
-| Powered paraglider | 33,396 external or 50,758 cockpit | [Aircraft references](docs/paramotor.md), animated procedural model, detailed cockpit legs and lower cost exterior pair, vertex colors and object-space grain, no added textures |
+| Powered paraglider | 40,412 external or 58,054 cockpit including instances | [Aircraft references](docs/paramotor.md), animated procedural model, detailed cockpit legs and lower cost exterior pair, vertex colors and object-space grain, no added textures |
 
 All use the project code license. The decks sample the existing pavement grain and concrete shader. The aircraft uses vertex colors and recorded motor, propeller and wind sounds. There are no new texture downloads. The updated Rio Grande and Nueces counts below include the court and roof revisions. The two ground lighting textures and reflection probes are regenerated. Visual and device checks continue.
 

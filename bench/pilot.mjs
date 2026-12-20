@@ -1,4 +1,4 @@
-// ATX_BUILD_DIR=dist node bench/pilot.mjs .cache/pilot Low Medium
+// ATX_BUILD_DIR=dist node bench/pilot.mjs .cache/pilot Low Landscape Medium
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -27,9 +27,15 @@ try {
         : undefined),
     args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
   })
-  for (const quality of process.argv.length > 3 ? process.argv.slice(3) : ['Low', 'Medium']) {
+  for (const mode of process.argv.length > 3 ? process.argv.slice(3) : ['Low', 'Landscape', 'Medium']) {
+    const landscape = mode === 'Landscape'
+    const quality = landscape ? 'Low' : mode
     const phone = quality === 'Low'
-    const viewport = phone ? { width: 393, height: 852 } : { width: 1280, height: 720 }
+    const viewport = landscape
+      ? { width: 852, height: 393 }
+      : phone
+        ? { width: 393, height: 852 }
+        : { width: 1280, height: 720 }
     const page = await browser.newPage({
       viewport,
       deviceScaleFactor: phone ? 3 : 1,
@@ -57,6 +63,8 @@ try {
       ['bank', -1.18, 0.38, 16, 2],
       ['run', -1.4, 0, 13, 1.1],
       ['night', -1.34, 0, 22, 3],
+      ['flare', -0.92, 0, 15, 1.5],
+      ['forward', 0, 0, 12, 0],
     ]) {
       const { png, stats } = await page.evaluate(
         ({ id, pitch, bank, hour, phase, lawn }) => {
@@ -75,7 +83,7 @@ try {
             bank,
             phase,
             throttle: landed ? 1 : 0,
-            brake: 0,
+            brake: id === 'flare' ? 1 : 0,
           })
           Object.assign(p, pose, { pitch, vehicle: v.id })
           sim.state.hours = hour
@@ -91,8 +99,8 @@ try {
       )
       const data = Buffer.from(png, 'base64')
       assert.ok(data.length > 8000)
-      writeFileSync(join(out, quality + '-' + id + '.png'), data)
-      console.log(id, quality, stats.calls, stats.triangles)
+      writeFileSync(join(out, mode + '-' + id + '.png'), data)
+      console.log(id, mode, stats.calls, stats.triangles)
     }
     await page.close()
   }
