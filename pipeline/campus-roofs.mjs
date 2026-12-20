@@ -1,3 +1,4 @@
+import { wirePanels } from '../src/yard.ts'
 import { northExterior } from '../src/northExterior.ts'
 import { ninthWest, ninthExterior } from '../src/ninthWest.ts'
 import { offices, bakery } from '../src/tenthPlan.ts'
@@ -92,7 +93,7 @@ for (const b of w.buildings.filter((b) =>
   const cols = 2 * (Math.ceil(Math.max(...span(0))) + 5 - left),
     rows = 2 * (Math.ceil(Math.max(...span(1))) + 5 - top)
   const roof = new Float64Array(cols * rows).fill(-Infinity)
-  for (const { idx, pos } of [g, metal])
+  for (const { idx, pos } of county ? [g, metal, wirePanels()] : [g, metal])
     for (let k = 0; k < idx.length; k += 3) {
       const a = idx[k] * 3,
         h = idx[k + 1] * 3,
