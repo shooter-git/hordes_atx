@@ -1,0 +1,25 @@
+# 1108 Lavaca and 307 West Twelfth
+
+The [City of Austin survey](https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/1) groups the office and adjoining Granger Garage into one six-corner outline, **465780**. The [state project record](https://www.tdlr.texas.gov/TABS/Projects/EABPRJB6805393) names the office the TADA Building. The [Texas Hospital Association](https://www.tha.org/i-am-a/hospital-advocates/action-center/address-and-directory/) occupies space here.
+
+## Two street fronts
+
+The [2013 Austin sublease report, page 61](https://www.austinofficelocator.com/wp-content/uploads/2013/07/Austin-Sublease-Report-3Q-2013.pdf#page=61) shows the northeast corner, pale panel joints, dark grouped windows, warm stone base and adjacent open garage. Eight office bays face Twelfth. On Lavaca seven bays lead to four under the taller southern end. The base steps along both sidewalks. The [property listing](https://www.cityfeet.com/cont/listing/1108-lavaca-st-austin-tx-78701/cs27934605) also describes garage parking and a terrace.
+
+[Platinum Parking](https://platinumparking.com/facilities/granger-garage/) and [ParkMobile](https://parkmobile.io/parking/locations/tx/austin-parking/parking-lot/granger-garage) show the Twelfth entrance, concrete bands, payment board, booth and the office service bay immediately east. The signs are original approximations. The model simplifies the center island to leave the drive clear. No source photography is included.
+
+| Approach | City driveway | Opening center in avenue metres (u, v) | Modeled width | Threshold above lake |
+| --- | --- | --- | --- | --- |
+| Twelfth, southbound | 602093 | −329.535, 121.70 | 6.17 m | 38.15 m |
+| Lavaca, westbound | 727444 | −287.43, 160.31 | 6.13 m | 35.67 m |
+
+The driveway edges constrain the two openings. [OpenStreetMap contributors, entrance 10223051819](https://www.openstreetmap.org/node/10223051819) also place an entrance near the Lavaca drive. The clearances, hidden side walls, doors, lighting, equipment finish, stall stripes and circulation behind the openings are estimates. The evidence does not establish a current indoor layout or underground connections.
+
+## Elevation check
+
+[USGS 2017 tile 3097433c1](https://www.sciencebase.gov/catalog/item/5dcbcdc4e4b06957975ecce7) supplies the class 6 elevations. The dominant strips, 1150 and 1151, show a break 47.95 m east of the western end of the Twelfth frontage. The [building plan](../src/lavacaOfficePlan.ts) preserves both sides of the original outline along that split. Heights are metres above the game's lake datum.
+
+- The office terrace is at 62.49 m. The upper roof steps diagonally to 71.04 m, with an edge at 72.26 m. The largest equipment enclosure reaches 75.94 m and narrow lips reach 76.80 m.
+- The exposed garage ramps run in opposite directions across a central barrier 19.8 m behind the north wall. The two surfaces range from about 55.8 to 58.5 m. The north fascia repeats at roughly 2.72 m. The small southeast enclosure reaches 64.55 m. Collision uses flat sections to approximate the sloped top deck.
+
+The [exterior mesh](../src/lavacaOffice.ts) was sampled at half-metre cell centers at least one metre inside the City outline, using the highest building return in each occupied cell. Across 13,583 paired samples the median absolute height difference was 0.04 m and the 90th percentile was 0.22 m. The 95th percentile was 1.07 m. Some cells straddle the diagonal setback. Low returns near outer walls differ by up to 18.91 m. This comparison measures fit to the historical scan. It cannot verify the current facades. [Geometry tests](../tests/lavaca-office.test.ts) check both detail levels, projected openings and roof stations.

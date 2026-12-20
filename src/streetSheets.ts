@@ -1,3 +1,5 @@
+import { isGranger, grangerPlates } from './grangerPlan'
+import { isLavacaOffice, lavacaOfficePlates } from './lavacaOfficePlan'
 import { isNueces, nuecesPlates } from './nuecesPlan'
 import { isRio, rioPlates } from './rioPlan'
 import { guadStack, stackPlates } from './guadStackPlan'
@@ -19,6 +21,8 @@ import type { World } from './world'
 // Share one classification between simulation, occlusion, facade and display
 // passes. Keep the renderer out of the simulation's import graph.
 const sheets = {
+  granger: { matches: isGranger, plates: grangerPlates },
+  lavacaOffice: { matches: isLavacaOffice, plates: lavacaOfficePlates },
   nueces: { matches: isNueces, plates: nuecesPlates },
   rio: { matches: isRio, plates: rioPlates },
   stack: { matches: (id: string) => id === guadStack, plates: stackPlates },
