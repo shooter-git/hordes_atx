@@ -18,7 +18,7 @@ def project(lon, lat):
     return uv((lon + 97.74) * 96200, (30.2747 - lat) * 110980)
 
 
-def sheet(kind, polygon):
+def sheet(kind, polygon, refine=None):
     # Faces share vertices at material changes. Split on a two-metre grid
     # before triangulation to limit chords above the sloping approaches.
     points, indices = {}, []
@@ -28,6 +28,8 @@ def sheet(kind, polygon):
             tile = polygon.intersection(sh.box(u, v, u + 2, v + 2))
             if tile.area < .0001:
                 continue
+            if refine:
+                tile = refine(tile, u, v)
             for face in sh.constrained_delaunay_triangles(tile).geoms:
                 a, b, d = [(round(x * 100), round(y * 100)) for x, y in list(face.exterior.coords)[:3]]
                 cross = (b[0] - a[0]) * (d[1] - a[1]) - (b[1] - a[1]) * (d[0] - a[0])

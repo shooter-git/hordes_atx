@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 
 import shapely as sh
 
@@ -9,7 +10,49 @@ from earle_paving import raised_median, survey_shapes
 from twelfth_paving import root, sheet
 
 
+def refinement():
+    # For bilinear grade on one 2 m square, the largest departure from
+    # its two triangles is |NW + SE - NE - SW| / 4. Halving the grid
+    # quarters that error. Keep ordinary, nearly planar cells intact.
+    grade = json.loads((root / 'src/data/twelfthGrade.json').read_bytes())[4]
+    cm, cols = grade['cm'], grade['cols']
+    assert grade['step'] == 2
+    # The narrow retaining wall at the back of the West Avenue walk
+    # follows the analytic grade in avenueGrade.ts. Split on both edges.
+    def foot(v):
+        return -810.623 - (v - 112) * .00966 + .03
+
+    def bank(d):
+        return sh.Polygon([(-812, 110), (foot(110) + d, 110),
+                           (foot(224) + d, 224), (-812, 224)])
+
+    low, top = bank(0), bank(.24)
+    faces = [low, top - low, sh.box(-812, 110, -810, 224) - top]
+
+    def refine(tile, u, v):
+        if u >= grade['u'] + grade['width']:
+            return tile  # joins block 0192 across Rio Grande
+        i = (u - grade['u']) // 2 + cols * ((v - grade['v']) // 2)
+        twist = abs(cm[i] + cm[i+cols+1] - cm[i+1] - cm[i+cols])
+        count = max(1, math.ceil(math.sqrt(twist / 10)))
+        wall = u == -812 and 110 <= v < 224
+        if wall and v in (110, 222):
+            count = 12
+        if count == 1 and not wall:
+            return tile
+        delta = 2 / count
+        parts = [tile & face for face in faces] if wall else [tile]
+        if count == 1:
+            return sh.GeometryCollection(parts)
+        boxes = [sh.box(u+a*delta, v+b*delta, u+(a+1)*delta, v+(b+1)*delta)
+                 for a in range(count) for b in range(count)]
+        return sh.GeometryCollection([piece for p in parts
+                                      for piece in sh.intersection(p, boxes) if piece.area > .00001])
+    return refine
+
+
 def paving():
+    refine = refinement()
     bounds = sh.box(-820, 76, -710, 233)
     shape = survey_shapes('pease.json', bounds)
     road = shape(1329705)
@@ -30,10 +73,16 @@ def paving():
         (0, [661945, 662473, 683998, 522448, 520717, 453561, 704301, 553260]),
     ):
         surface = sh.union_all([shape(i) for i in ids]).simplify(.012)
-        panels.append(sheet(kind, block & surface))
+        panels.append(sheet(kind, block & surface, refine))
         block -= surface
-    panels.append(sheet(5, block))
-    panels.append(sheet(6, road & sh.box(-820, 87, -710, 111.7)))
+    panels.append(sheet(5, block, refine))
+    # Keep the two oblique West Eleventh corner returns and the sliver
+    # between Rio Grande and the north bay inside the road polygon.
+    returns = sh.union_all([sh.box(-820, 87, -710, 111.7),
+                            sh.box(-816, 224, -810, 231),
+                            sh.box(-725, 224, -715, 233),
+                            sh.box(-717, 124, -714, 130)])
+    panels.append(sheet(6, road & returns, refine))
     panels.append(raised_median(median))
 
     # Orient each line with the open pavement to the right (+v eastbound).
