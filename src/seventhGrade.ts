@@ -48,6 +48,8 @@ export function westSoil(x: number, z: number, dem: number, h: number) {
   const apron = (left: number, top: number, right: number, bottom: number) =>
     Math.min(1, Math.max(0, 1 + Math.min(u - left, right - u, v - top, bottom - v) / 3))
   const cut = Math.max(
+    0.71 * apron(-550, 699, -542, 711),
+    0.51 * apron(-541, 682.55, -535.6, 701),
     0.65 * apron(-581, 573, -555, 580),
     0.53 * apron(-595, 612, -589, 650),
     0.39 * apron(-414, 480, -401, 504),

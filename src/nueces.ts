@@ -1,3 +1,4 @@
+import { innerFacade, posadaCourt } from './posada'
 import { avenue } from './avenuePlan'
 import type { Building } from './world'
 import type { Batch, V } from './mesh'
@@ -168,15 +169,14 @@ function posadaFront(o: Pass, f: Face, j: number, h: number) {
   }
   if (front) {
     const H = 28.22
-    f.plate(0xebd8b3, central, (H + y) * 0.5, 0.124, main, H - y)
+    f.plate(0xebd8b3, central, (H + 19.86) * 0.5, 0.124, main, H - 19.86)
     shelf(f, tile, central, main + 0.49, H - 0.2, 0.26, 0.683, timber)
     for (const a of [-1, 1]) {
       pier(f, 0xbfa981, central + a * 2.73, 0.43, y - 0.3, h + 0.32, 0.29)
       if (light && near) f.box(0x3a3225, central + a * 2.28, y + 2.09, 0.406, 0.211, 0.45, 0.21)
       if (light && near) f.plate(0xffc179, central + a * 2.28, y + 2.09, 0.518, 0.135, 0.31, light)
     }
-    f.plate(iron, m, y + 1.46, 0.162, 3.73, 3.22)
-    arch(f, m, y + 3.06, 1.87, 1.25, 0.155, 0.18, tan)
+    arch(f, m, 19.88, 1.87, 1.25, 0.155, 0.18, tan)
     for (let a = -1; a <= 1; a++) {
       windows(f, glass, m + a * 1.47, 1.31, 25.61, 27.59, 0.199, 2, 1, a + 53)
       windows(f, glass, m + a * 1.47, 1.31, 22.41, 24.63, 0.199, 2, 1, a + 56)
@@ -205,7 +205,7 @@ function posadaFront(o: Pass, f: Face, j: number, h: number) {
         f.plate(iron, x, (top + y0 + 0.42) / 2, 0.112, 0.044, top - y0 - 0.42)
         shelf(f, timber, x, width + 0.21, y0 + 0.29, 0.107, 0.18)
       }
-      if (k === 1 && long) {
+      if (k === 1 && long && !front) {
         shelf(f, steel, x, width + 0.53, y0 + 0.26, 0.12, 0.393)
         rail(f, x, width + 0.4, y0 + 0.36, 0.403, iron, near)
       }
@@ -554,7 +554,10 @@ function render(o: Pass) {
   }
   for (let j = 0; j < b.p.length; j++) {
     const f = face(g, b.p, j)
-    if (!o.displayOnly) stone(f, c, 11, h, id === stratford || id === merchant)
+    if (id === posada && (j === 0 || (j >= 3 && j <= 17))) {
+      innerFacade(o, j, f, h)
+      if (j !== 0) continue
+    } else if (!o.displayOnly) stone(f, c, 11, h, id === stratford || id === merchant)
     if (id === posada) posadaFront(o, f, j, h)
     else if (id === stratford) stratfordFront(o, f, j, h)
     else if (id === merchant) shops(o, f, j, h)
@@ -568,16 +571,20 @@ function render(o: Pass) {
     }
   }
   if (o.displayOnly) return
-  if (!roofs[id]) for (let i = 1; i < q.length; i++) mechanical(o, q[i], id === posada ? c : slate)
-  if (id === '550627') hip(g, -673.65, 475.71, -668.61, 482.66, h, 24.42, 1.98, slate)
   if (id === posada) {
-    const box = (c: number, u: number, v: number, y: number, w: number, d: number, H: number) =>
-      g.box(c, ...at(u, v, y), w, H, d, -0.306)
-    box(0xcbbca3, -538.76, 713.98, 14.35, 16.41, 23.71, 0.69)
-    box(0x41888c, -538.76, 714.51, 14.74, 7.37, 14.61, 0.08)
-    for (const k of [-1, 1])
-      for (let i = 0; i < 4; i++) box(pine, -538.76 + k * 7.39, 706 + i * 5, 15.28, 1.08, 4.36, 1.16)
+    const [outline, , top] = q[3]
+    g.cap(outline, top, cream)
+    for (let i = 0; i < outline.length; i++) {
+      const f = face(g, outline, i)
+      stone(f, c, h, top)
+      shelf(f, cream, f.m, f.length, top - 0.14, 0.28, 0.119)
+      shelf(f, 0xb2683c, f.m, f.length, top - 0.04, 0.09, 0.15)
+    }
+    posadaCourt(o)
+    return
   }
+  if (!roofs[id]) for (let i = 1; i < q.length; i++) mechanical(o, q[i], slate)
+  if (id === '550627') hip(g, -673.65, 475.71, -668.61, 482.66, h, 24.42, 1.98, slate)
 }
 export function nuecesExterior(
   b: Building,

@@ -4,7 +4,7 @@ import west from './data/westPaving.json'
 import { clipWalks, pavingSheets, type PavingGrade } from './sidePaving'
 import type { Batch } from './mesh'
 import type { Building, Road } from './world'
-import { avenue } from './avenuePlan'
+import { avenue, inAvenue } from './avenuePlan'
 import county from './data/countyPaving.json'
 import returns from './data/middleReturns.json'
 import sheets from './data/middlePaving.json'
@@ -40,7 +40,12 @@ export function middlePaving(
   pavingSheets(buildings, walk, parking, grade, sheets, 237)
   pavingSheets(buildings, walk, parking, grade, county, 237)
   pavingSheets(buildings, walk, parking, grade, west, 463)
-  pavingSheets(buildings, walk, parking, grade, rio, 443)
+  // The pool, lawn and terracotta walk have their own top surface.
+  const courtGrade: PavingGrade = (x, z) => {
+    const [u, v] = inAvenue(x, z)
+    return grade(x, z) - (u > -551 && u < -526 && v > 697 && v < 729 ? 0.37 : 0)
+  }
+  pavingSheets(buildings, walk, parking, courtGrade, rio, 443)
   for (const { id } of buildings) {
     if (id === '735287') sevenForecourt(walk, grade)
     if (id === '548904') towerBeds(walk, grade)

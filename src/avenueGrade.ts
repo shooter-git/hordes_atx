@@ -1,3 +1,4 @@
+import {posadaGrade} from './posadaPlan'
 import { rioGrade } from './rioGrade'
 import { seventhGrade } from './seventhGrade'
 import { inAvenue } from './avenuePlan'
@@ -49,7 +50,8 @@ function eleventh(u: number, v: number, h: number) {
 }
 export function avenueGrade(x: number, z: number, y: number) {
   if (x > 12 && x < 78 && z > 238 && z < 273) return eleventh(...inAvenue(x, z), y + correction(x, z))
-  return approachBase(x, z, seventhGrade(x, z, rioGrade(x, z, y + correction(x, z))))
+  const base=approachBase(x, z, seventhGrade(x, z, rioGrade(x, z, y + correction(x, z))))
+  return x> -749&&x< -697&&z>478&&z<542?posadaGrade(...inAvenue(x,z),base):base
 }
 
 // Guadalupe and Trinity continue south to the waterfront approaches.

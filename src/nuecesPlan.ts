@@ -1,3 +1,4 @@
+import { posadaPlates } from './posadaPlan'
 import { avenue } from './avenuePlan'
 import type { Building, Point } from './world'
 import type { Plates } from './lavacaDetails'
@@ -82,6 +83,7 @@ export const roofs: Record<string, [number, number, number, number, number, numb
   '550627': [[-673.65, 475.71, -668.61, 482.66, 24.42, 1.98]],
 }
 export function nuecesPlates(b: Building): Plates {
+  if (b.id === posada) return posadaPlates(b.p, eaves[b.id])
   const y = eaves[b.id],
     result: Plates = [[b.p, null, y]]
   if (b.id === patio || b.id === awning) {
@@ -123,9 +125,6 @@ export function nuecesPlates(b: Building): Plates {
   const step = (u: number, v: number, U: number, V: number, h: number) =>
     result.push([rect(u, v, U, V), y, h])
   switch (b.id) {
-    case posada:
-      step(-541.19, 682.45, -535.25, 700.78, 28.22)
-      break
     case stratford:
       step(-516.4, 749.2, -511, 753, 28.34)
       break
