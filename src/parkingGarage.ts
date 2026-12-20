@@ -53,7 +53,33 @@ function deck(
   const horizontal = (c: number, lo: number, hi: number, dy: number) => {
     g.quad(level(a, lo, dy), level(a, hi, dy), level(b, hi, dy), level(b, lo, dy), c)
   }
-  horizontal(levelIndex === 0 ? 0x88847c : inside, n, s, 0)
+  if (levelIndex && near) {
+    // Bake the contact gradient into the concrete. The open ends have
+    // no central wall, so the shadow fades out at the turn.
+    const divide = a >= turn && b <= eastTurn
+    const open = south ? s : n
+    const band = (v: number, ao: number) => [v, ao]
+    const lip = south ? n : s
+    const step = open - lip
+    const bands = [
+      band(lip, divide ? 0.34 : 0.82),
+      band(lip + step * 0.17, 0.74),
+      band(lip + step * 0.44, 1.04),
+      band(lip + step * 0.76, 0.85),
+      band(open, 0.55),
+    ]
+    if (!south) bands.reverse()
+    for (let i = 1; i < bands.length; i++) {
+      const [lo, l] = bands[i - 1],
+        [hi, h] = bands[i]
+      const j = g.pos.length / 3
+      for (const u of [a, b]) {
+        g.vertex(...level(u, lo, 0), inside, u / 6, lo / 6, l)
+        g.vertex(...level(u, hi, 0), inside, u / 6, hi / 6, h)
+      }
+      g.idx.push(j, j + 1, j + 3, j, j + 3, j + 2)
+    }
+  } else horizontal(levelIndex === 0 ? 0x88847c : inside, n, s, 0)
   if (near) horizontal(shadow, n, s, -0.285)
   for (const t of [a, b])
     g.quad(level(t, n, 0), level(t, s, 0), level(t, s, -0.285), level(t, n, -0.285), edge)
@@ -90,6 +116,65 @@ function endWall(g: Batch, u: number, n: number, s: number, h: number, near: boo
   if (!near) return
   box(g, trim, u, v, h + 0.998, 0.243, width, 0.099)
   box(g, edge, u, v, h - 0.712, 0.224, width, 0.15)
+}
+
+// Navigational paint is fictional. Keep it inside, down on the decks,
+// with a clear aisle at each driveway and around both ends of the split.
+function rampMarkings(g: Batch, south: boolean, level: number) {
+  const sign = south ? 1 : -1
+  const point = (x: number, z: number) => at(x, z, deckHeight(x, south, level) + 0.016)
+  const stripe = (u: number, v: number, w: number, d: number, color: number) => {
+    const left = u - w / 2,
+      right = u + w / 2
+    const cuts = [left, ...stations.filter((x) => x > left && x < right), right]
+    for (let i = 1; i < cuts.length; i++) {
+      const a = cuts[i - 1],
+        b = cuts[i],
+        n = v - d / 2,
+        s = v + d / 2
+      g.quad(point(a, n), point(a, s), point(b, s), point(b, n), color)
+    }
+  }
+  const cream = 0xcac3a9,
+    amber = 0xe1ae49
+  if (south || level < 6) {
+    for (let j = 0; j <= 15; ++j) {
+      const x = -17.8 + 2.99 * j
+      if (!south && (x > 23 || (level === 5 && x > -9 && x < 0))) continue
+      stripe(x, sign * 16.83, 0.102, 5.14, (j + level) % 4 ? cream : 0xb6b097)
+      stripe(x, sign * 14.3, 0.55, 0.1, cream)
+    }
+    const lane = sign * 9.5
+    for (let x = -17; x <= 19; x += 4.4) stripe(x, lane, 2.1, 0.105, amber)
+    // Right-hand traffic. Only the uphill arrows are yellow.
+    for (const x of [-11, 12]) {
+      for (const dir of [-1, 1]) {
+        const v = lane + dir * 1.99
+        const color = dir === sign ? amber : cream
+        stripe(x - dir * 0.16, v, 1.96, 0.19, color)
+        const tip = (a: number, b: number) => point(x + dir * a, v + b)
+        for (const s of [-1, 1]) {
+          g.quad(tip(1.4, 0), tip(0.38, s * 0.62), tip(0.23, s * 0.49), tip(1, 0), color)
+        }
+      }
+    }
+    // Painted rub guards wrap the aisle pillars at bumper height.
+    for (const u of columns.slice(1, -1)) {
+      const y = deckHeight(u, south, level),
+        v = split + sign * 0.38
+      box(g, 0x483f34, u, v, y + 0.42, 0.576, 0.55, 0.85)
+      for (const dy of [0.42, 0.72]) box(g, amber, u, v, y + dy, 0.59, 0.562, 0.145)
+    }
+  }
+  // Lead around the switchbacks, keeping markings off the sloped sills.
+  const x = south ? 23.7 : -24
+  stripe(x, sign * 5, 0.103, 1.86, amber)
+  const z = sign * 2.5
+  stripe(x + sign * 1.82, z, 0.19, 1.92, amber)
+  for (const s of [-1, 1]) {
+    const p = (a: number, b: number) => point(x + sign * 1.82 + s * b, z - sign * a)
+    g.quad(p(1.39, 0), p(0.34, 0.62), p(0.19, 0.49), p(1, 0), amber)
+  }
 }
 
 function paint(g: Batch) {
@@ -259,6 +344,7 @@ export function parkingGarage(
   if (near)
     for (let level = 1; level <= 6; level++)
       for (const side of [-1, 1]) {
+        rampMarkings(g, side > 0, level)
         for (const u of [-25, -13, 0, 13, 24]) {
           if (side < 0 && level === 6 && u > turn) continue
           const y = deckHeight(u, side > 0, level) + 2.66

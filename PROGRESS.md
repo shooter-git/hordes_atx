@@ -2,6 +2,8 @@
 
 ## Woodmansee Plaza and West Seventh to Ninth, package 0.2.17
 
+The [county garage](docs/garage.md) across West Tenth now has continuous ramps. The first simulation sweep found four blocked entrances. Three lines of travel per driveway now test the visible mesh and player clearance going in and out. There are separate walks across the San Antonio end, from both streets to the roof, back to the other West Tenth opening and from the map pin. Prior garage lobby saves move occupants and loot to the aisle. Vehicle behavior stays on the street.
+
 The county release passed 768 unit tests and the merged browser checks. Review from the street then found that the model had omitted the memorial at West Tenth. The County identified the existing plaque and documented changes proposed for the plaza. The 2017 flight still shows the former fountain circle. The [evidence notes](docs/county.md#woodmansee-plaza) distinguish measured surfaces and approximations.
 
 The earlier skywalk left a hole in the west wall. Independent rays caught that hole and a mismatch at the Sweatt end. Both mesh levels now carry a shallow grade and a raised return with a sloping roof. The County comparison covers 32,951 paired cells. Its 90th percentile fell from 1.22 to 1.13 m.

@@ -13,6 +13,8 @@ The first game pass invented a pair of glass doors, a canopy, lamps, a keypad an
 | San Antonio, north | 525055 | 180342237 | 3.55 m |
 | San Antonio, south | 607975 | 180341950 | 3.92 m |
 
+The interior parking stripes, yellow uphill arrows, pale downhill arrows, column bands and lighting help players navigate. They are game details. The open route is for characters on foot, with no change to vehicle access.
+
 The records are separate surveys and their outer edges differ. The apron geometry follows the 2023 pavement layer. The second apron retains its map pin. All four driveways now lead directly onto the ramps. Walk through the openings without using an interaction button. The road-facing openings, their clearance, colors and interior lighting remain artistic estimates. There is no claim that a public entrance exists here. The survey also cannot rule out later remodeling. The north walk rises 7.248 m over 62 m in the game terrain. Those 63 samples use the interpolated terrain grid at one-metre intervals.
 
 ## San Antonio Street from Wooldridge Square
