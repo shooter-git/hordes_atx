@@ -129,24 +129,29 @@ export const steps: Record<string, number[]> = {
   [tucker]: [-588.21, 181.64, 2.09, 2.03, 23.39, 6],
   [clinic]: [-590.28, 216.24, 1.92, 0.69, 22.93, 3],
 }
-export const rearStair = { top: 27.26, toe: 24.43, run: 4.16, count: 16 }
+export const rearStair = {
+  top: 27.26,
+  toe: 24.43,
+  run: 4.16,
+  count: 16,
+  side: -565.42,
+  end: 182.56,
+  wall: -566.71,
+  head: 181.06,
+}
 export function nuecesStoops(x: number, z: number, h: number) {
   const [u, v] = inAvenue(x, z)
   // The timber stair at Tucker runs south, then turns west to the door.
-  if (u > -566.82 && u < -565.17 && v > 176.58 && v < 182.89) {
+  const { side, end, wall, head } = rearStair
+  if (u > wall - 0.16 && u < side + 0.16 && v > 176.58 && v < end + 0.16) {
     const { top, toe, run } = rearStair
-    const along = 181.06 - v
+    const along = head - v
     const height = top - (top - toe) * Math.min(1, Math.max(0, along / run))
-    const width = along > 0 ? 0.548 : 0.666
-    const weight = Math.max(
-      0,
-      Math.min(
-        1,
-        (width + 0.21 - Math.abs(u + 565.95)) / 0.21,
-        (182.89 - v) / 0.24,
-        (v - 176.58) / 0.32
-      )
-    )
+    // Center the transition under each rail. The post sampler then finds a
+    // height within 2.5 m of walkers on either level. The entire transition
+    // fits inside the rail collision radius, leaving flat approaches.
+    const edge = Math.min(u - wall, side - u, end - v)
+    const weight = Math.max(0, Math.min(1, 0.5 + edge / 0.32, (v - 176.58) / 0.32))
     return h + weight * (height - h)
   }
   if (u < -593 || u > -586 || v < 123 || v > 218) return h
@@ -191,6 +196,8 @@ export function nuecesRails() {
   const [u, v] = steps[blueHouse]
   rail(u, v + 0.724, u, v + 4.677)
   rail(u, v + 4.677, u + 1.142, v + 4.677)
-  rail(-565.42, 181.06 - rearStair.run, -565.42, 182.56)
+  const { side, end, wall, head, run } = rearStair
+  rail(side, head - run, side, end)
+  rail(side, end, wall, end)
   return posts
 }

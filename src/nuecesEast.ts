@@ -385,6 +385,16 @@ function apartments(o: Pass) {
       y0 + 1.556 - base,
       0.118
     )
+  for (const h of near ? [0.46, 0.98] : [0.98]) {
+    rear.box(0xb9a994, rear.m, y0 + h, 1.296, 1.58, 0.09, 0.084)
+    rear.box(0xb9a994, rear.m - 0.736, y0 + h, 0.664, 0.085, 0.09, 1.32)
+  }
+  if (near) {
+    for (const i of [-2, -1, 0, 1, 2]) {
+      rear.box(0xaf9c82, rear.m + i * 0.24, y0 + 0.48, 1.296, 0.056, 0.96, 0.056)
+      rear.box(0xaf9c82, rear.m - 0.736, y0 + 0.48, 0.64 + i * 0.21, 0.056, 0.96, 0.056)
+    }
+  }
   const rise = y0 - toe
   for (let j = 0; j < count; j++) {
     const t = (j + 0.5) / count

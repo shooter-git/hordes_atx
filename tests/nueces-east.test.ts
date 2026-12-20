@@ -155,3 +155,24 @@ test('Railings stop side approaches and leave the blue house turn clear', () => 
   const stack = nuecesEastPlates(sites.find((b) => b.id === '507730')!).at(-1)!
   assert.equal(stack[2], 33.1645)
 })
+
+test('Tucker rear rails stop ground and landing approaches while keeping the stair clear', () => {
+  const grade = 24.41
+  const support = (u: number, v: number) => nuecesStoops(...avenue(u, v), grade)
+  const posts = nuecesRails().map((p) => ({ ...p, y: nuecesStoops(p.x, p.z, grade) }))
+  const obstructed = (u: number, v: number, y: number) => {
+    const [x, z] = avenue(u, v)
+    return posts.some((p) => Math.abs(p.y - y) <= 2.5 && Math.hypot(p.x - x, p.z - z) < 0.35 + p.r)
+  }
+  for (const u of [-566.21, -565.99, -565.9]) {
+    for (let v = 176.8; v < 182.1; v += 0.05) assert.ok(!obstructed(u, v, support(u, v)))
+    assert.equal(support(u, 182.76), grade)
+    assert.ok(obstructed(u, 182.76, grade))
+    assert.ok(obstructed(u, 182.36, 27.26))
+  }
+  for (const v of [177, 179.1, 181.2, 181.95, 182.45]) {
+    assert.equal(support(-565.22, v), grade)
+    assert.ok(obstructed(-565.22, v, grade))
+    assert.ok(obstructed(-565.62, v, support(-565.99, v)))
+  }
+})
