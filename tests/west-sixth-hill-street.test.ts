@@ -10,7 +10,7 @@ import { clearRoads } from '../src/clearance'
 import { curbLine } from '../src/curbs'
 import { westSeventhHillStreet } from '../src/westSeventhHillStreet'
 import { approaches } from '../src/junction'
-import { direction } from '../src/northStreets'
+import { direction, westSixthExit } from '../src/northStreets'
 import { westSixthHillSignPosts, westSixthHillBeds } from '../src/westSixthHillSigns'
 import { Batch } from '../src/mesh'
 import { westSixthHillStreet, westSixthHillStripes } from '../src/westSixthHillStreet'
@@ -90,6 +90,9 @@ test('Both West Avenue lanes and all four westbound Sixth Street lanes keep a sm
       }
     }
   }
+  assert.deepEqual(world.roads.filter(westSixthExit), [world.roads[360]])
+  assert.equal(direction(world.roads[360]), 1)
+  assert.equal(direction(world.roads[331]), 0)
   const s = approaches(world, world.roads[475], 1)
   assert.ok(s.start && s.end)
   assert.ok(approaches(world, world.roads[359], 1).start)
