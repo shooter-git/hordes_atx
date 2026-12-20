@@ -102,6 +102,8 @@ test('House links, the opposite Rio walk and the three drives have solid paving 
     [-645.35, 440.77],
     [-669.72, 425.22],
     [-718.45, 428.46],
+    [-721.47, 353.29],
+    [-728.9, 351.13],
     [-627.08, 407.89],
     [-674.05, 436.01],
   ]) {

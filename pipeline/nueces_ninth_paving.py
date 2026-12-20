@@ -10,7 +10,7 @@ from earle_paving import survey_shapes
 from pease_paving import refinement
 from twelfth_paving import root, sheet, stitch
 
-shape = survey_shapes('nueces-ninth.json', sh.box(-727, 332, -591, 466))
+shape = survey_shapes('nueces-ninth.json', sh.box(-732, 332, -591, 466))
 road = shape(1329703) | shape(1329705)
 
 
@@ -99,7 +99,9 @@ def paving():
 
     # The west half of the crossing lands on the opposite Rio curb.
     # The region already supplied by the circle remains its own patch.
-    west = sh.box(-721.9, 354, -714.5, 445.7)
+    # Join the south ramp in west_tenth_paving at v=351, including
+    # the full swept return west of the Rio Grande crossing.
+    west = sh.box(-721.9, 354, -714.5, 445.7) | sh.box(-731, 351, -718, 355)
     panels.append(sheet(0, ((shape(574485) | shape(461898) | shape(450414)) & west) - already, refine))
     alley = sh.box(-706.4, 394.5, -608.5, 400.52)
     panels.append(sheet(1, road & alley, refine))

@@ -9,6 +9,7 @@ import { pavingSheets, type PavingGrade } from './sidePaving'
 export const nuecesNinthWalks = [
   [-708, -608, 346, 446],
   [-721.9, -716, 354, 445.7],
+  [-731, -718, 351, 355],
 ]
 
 export function nuecesNinthStreet(walk: Batch, parking: Batch, grade: PavingGrade) {
