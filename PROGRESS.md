@@ -1,5 +1,12 @@
 # Development log
 
+## West Tenth and Rio Grande, package 0.2.29
+
+- Replaced the generic street fronts on [block 0218](docs/west-tenth.md) with eleven surveyed buildings and an estimated shed. Fitted the circle, service lane, walks and parking areas to 137 features. Added 22 sign assemblies and 18 lamps.
+- Independent checks covered 110,664 road points, 187,296 paving points, 80 vehicle routes and 28 walking routes. A bus clipped a post on a tight turn. Moving that post 0.60 m east cleared the turn.
+- Added contact along porch and deck rails. The curb no longer crosses the garden steps. Independent sampling found no intrusions across 31,675 tread points or missing support across 13,412 deck points. Added diagonal roof cuts after a height check exposed interpolation across the hips.
+- Added day and night cameras facing each street both ways. Continue east to block 0223. Physical phone and integrated graphics performance remains unverified.
+
 ## West Avenue to Rio Grande, package 0.2.28
 
 - Replaced the commercial frontage on [block 0187](docs/pease.md) with the former school, stepped gym, service sheds and grounds. Kept the older southwest shed out of the collision index after checking the later aerial. The project retains its historic record.

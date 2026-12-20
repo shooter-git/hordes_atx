@@ -1,5 +1,7 @@
 # Austin map accuracy
 
+[Block 0218, West Tenth](docs/west-tenth.md) covers twelve outlines, eleven historical roof comparisons and 93 street grade pairs. Building median errors range from 0.08 to 0.20 m. The largest single roof residual is 8.27 m. The small shed, recent changes and hidden elevations still need field evidence.
+
 [Pease, block 0187](docs/pease.md) covers the school, gym and two estimated service buildings. One older outline is retired. The two main roofs have 4,171 comparable historical cells. Five street sections have 127 grade pairs. Current details and the largest roof differences remain open for review.
 
 [Block 0192](docs/rio-eleventh.md) has 13 fitted outlines. Nine have 4,695 comparable historical roof cells. Median absolute differences range from 0.05 to 0.37 m, with one 8.2 m local discrepancy at 602 West Eleventh. The four smaller or changed sites are documented separately. The 130 paired road samples differ by at most 0.029 m.
@@ -1620,7 +1622,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |507630||COA|MAX|7.92|matched / pending|
 |507672||COA|MAX|10.17|matched / pending|
 |507693||COA|MAX|7.21|matched / pending|
-|507697||COA|MAX|10.91|matched / pending|
+|507697|1007 West Avenue|COA|MAX|10.91|matched / 2017 roof comparison, exterior inferred in part|
 |507730|509 West Twelfth|COA|MAX|8.89|matched / 2017 roof comparison, estimated finish|
 |507803||COA|MAX|10.97|matched / pending|
 |507818||COA|MAX|5.26|matched / pending|
@@ -2086,7 +2088,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |551634||COA|MAX|9.48|matched / pending|
 |551674||COA|MAX|10.40|matched / pending|
 |551683||COA|MAX|3.76|matched / pending|
-|551727||COA|MAX|9.44|matched / pending|
+|551727|1010 Rio Grande|COA|MAX|9.44|matched / 2017 roof comparison, exterior inferred in part|
 |551730||COA|MAX|2.59|matched / pending|
 |551764||COA|MAX|7.76|matched / pending|
 |551827||COA|MAX|9.82|matched / pending|
@@ -2241,7 +2243,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |569625||COA|MAX|15.86|matched / pending|
 |569632||COA|MAX|3.54|matched / pending|
 |569674||COA|MAX|4.69|matched / pending|
-|569734||COA|MAX|14.75|matched / pending|
+|569734|708 West Tenth|COA|MAX|14.75|matched / 2017 roof comparison, exterior inferred in part|
 |569781||COA|MAX|4.90|matched / pending|
 |569822||COA|MAX|8.04|matched / pending|
 |569823||COA|MAX|12.56|matched / pending|
@@ -2425,7 +2427,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |588517||COA|MAX|6.98|matched / pending|
 |588541||COA|MAX|14.65|matched / pending|
 |588603||COA|MAX|8.90|matched / pending|
-|588672||COA|MAX|6.11|matched / pending|
+|588672|702 West Tenth B|COA|MAX|6.11|matched / 2017 roof comparison, exterior inferred in part|
 |588678|602 West Eleventh|COA|MAX|9.16|matched / 2017 roof comparison, estimated finish|
 |588686||COA|MAX|34.33|matched / pending|
 |588698||COA|MAX|6.14|matched / pending|
@@ -2569,7 +2571,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |592488||COA|MAX|7.05|matched / pending|
 |592498||COA|MAX|5.53|matched / pending|
 |592547||COA|MAX|8.40|matched / pending|
-|592609||COA|MAX|7.07|matched / pending|
+|592609|701 West Eleventh B|COA|MAX|7.07|matched / 2017 roof comparison, exterior inferred in part|
 |592632||COA|MAX|5.42|matched / pending|
 |592634||COA|MAX|7.08|matched / pending|
 |592636||COA|MAX|9.05|matched / pending|
@@ -2627,7 +2629,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |59390||COA|MAX|2.82|matched / pending|
 |593904||COA|MAX|3.11|matched / pending|
 |593915||COA|MAX|4.13|matched / pending|
-|593943||COA|MAX|10.62|matched / pending|
+|593943|1012 Rio Grande|COA|MAX|10.62|matched / 2017 roof comparison, exterior inferred in part|
 |593966|Old Bakery and Emporium|COA|MAX|10.88|matched / 2017 roof fit|
 |593994||COA|MAX|2.85|matched / pending|
 |594044||COA|MAX|15.92|matched / pending|
@@ -3158,7 +3160,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |653216|West Fifth offices and skybridge|COA|MAX|104.24|matched / 2017 roof comparison|
 |653276||COA|MAX|16.19|matched / pending|
 |653305||COA|MAX|4.73|matched / pending|
-|653326||COA|MAX|7.06|matched / pending|
+|653326|1005 West Avenue|COA|MAX|7.06|matched / 2017 roof comparison, exterior inferred in part|
 |653377||COA|MAX|7.06|matched / pending|
 |653380||COA|MAX|7.71|matched / pending|
 |653385||COA|MAX|3.19|matched / pending|
@@ -3218,7 +3220,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |654912||COA|MAX|10.58|matched / pending|
 |654967||COA|MAX|5.54|matched / pending|
 |655042||COA|MAX|4.65|matched / pending|
-|655063||COA|MAX|6.38|matched / pending|
+|655063|701 West Eleventh|COA|MAX|6.38|matched / 2017 roof comparison, exterior inferred in part|
 |655081||COA|MAX|42.23|matched / pending|
 |655109||COA|MAX|7.27|matched / pending|
 |655110|JW Marriott Austin|COA|MAX|124.70|matched / 2017 roof fit|
@@ -3320,7 +3322,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |661083||COA|MAX|4.29|matched / pending|
 |66112||COA|MAX|7.55|matched / pending|
 |661147||COA|MAX|21.74|matched / pending|
-|661156||COA|MAX|2.69|matched / pending|
+|661156|Small outbuilding near 1012|COA|MAX|2.69|matched / sparse unclassified samples, shed inferred|
 |661172||COA|MAX|2.55|matched / pending|
 |661213||COA|MAX|4.62|matched / pending|
 |661219||COA|MAX|3.00|matched / pending|
@@ -3416,7 +3418,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |676647||COA|MAX|16.95|matched / pending|
 |676657||COA|MAX|4.69|matched / pending|
 |676715||COA|MAX|3.63|matched / pending|
-|676753||COA|MAX|11.48|matched / pending|
+|676753|702 West Tenth / 1000 Rio Grande|COA|MAX|11.48|matched / 2017 roof comparison, exterior inferred in part|
 |676770||COA|MAX|5.43|matched / pending|
 |676812||COA|MAX|17.64|matched / pending|
 |676840||COA|MAX|9.46|matched / pending|
@@ -3834,7 +3836,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |718102||COA|MAX|11.87|matched / pending|
 |718120||COA|MAX|6.20|matched / pending|
 |718135||COA|MAX|11.23|matched / pending|
-|718140||COA|MAX|9.55|matched / pending|
+|718140|1002 Rio Grande|COA|MAX|9.55|matched / 2017 roof comparison, exterior inferred in part|
 |718144||COA|MAX|5.42|matched / pending|
 |718185||COA|MAX|6.14|matched / pending|
 |718196||COA|MAX|6.19|matched / pending|
@@ -3987,7 +3989,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |732896||COA|MAX|5.23|matched / pending|
 |732897||COA|MAX|56.82|matched / pending|
 |732908|Railyard parking shelters|COA|MAX|7.67|matched / 2017 roof fit|
-|732931||COA|MAX|10.39|matched / pending|
+|732931|703 West Eleventh|COA|MAX|10.39|matched / 2017 roof comparison, exterior inferred in part|
 |732940||COA|MAX|13.92|matched / pending|
 |732944||COA|MAX|15.55|matched / pending|
 |732950||COA|MAX|27.05|matched / pending|

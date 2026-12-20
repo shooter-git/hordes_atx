@@ -1,5 +1,14 @@
 # Asset register
 
+## West Tenth and Rio Grande
+
+| Asset | Source and license | Triangles and materials | Status |
+| --- | --- | --- | --- |
+| [Northern group](docs/west-tenth-north.md) | Original geometry from City footprints and historical survey, project license | 20,687 near or 6,897 distant, plus 26 light triangles | Eight exteriors including the inferred shed |
+| [Southern group](docs/west-tenth.md) | Original geometry from City footprints and USGS returns, project license | 20,546 near or 9,810 distant, plus six light triangles | Four exteriors, porches and deck rails |
+| Garden and Rio Grande borders | Original geometry, project license | 4,702 opaque triangles and shared planting materials | Near detail |
+| [Roads and signs](docs/west-tenth-street.md) | City survey, project geometry and sign artwork | Shared asphalt, concrete, light and sign materials | Four circle approaches and 22 supplemental sign assemblies |
+
 ## Pease campus
 
 | Asset | Source and license | Triangles and materials | Detail levels and status |
