@@ -1,3 +1,5 @@
+import { westEighthSouthWalk } from './westEighthSouthPlan'
+import { westEighthLane } from './westEighthRoad'
 import { westNinthSouthWalk } from './westNinthSouthPlan'
 import { isWestNinthNorth, westNinthNorthWalk, westNinthEave, westNinthTop, pedimentTop, cottage as westCottage, carport as westCanopy } from './westNinthNorthPlan'
 import { ninthSouthWalk } from './ninthSouthPlan'
@@ -309,6 +311,13 @@ export class City {
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
   if(this.hasCapitol&&deck===undefined){
+   if(x> -955&&x< -817&&z>185&&z<328){
+    const [u,v]=inAvenue(x,z)
+    if(u> -818&&u< -718&&v>458&&v<555){
+     const h=avenueGrade(x,z,surface)
+     return v<508.16?h:westEighthSouthWalk(x,z,h)
+    }
+   }
    if(x> -924&&x< -778&&z>79&&z<214){
     const [u,v]=inAvenue(x,z)
     if(u> -818&&u< -718&&v>351&&v<444){
@@ -642,7 +651,7 @@ export class City {
   let best=Infinity,goal: (Pos & {yaw:number}) | undefined
   for(const road of this.roads){
    if(name&&!road.name?.toLowerCase().includes(name.toLowerCase()))continue
-   const lane=westSeventhLane(road),path=lane??road.p,cut=lowerTurnCut(road)
+   const lane=westSeventhLane(road)??westEighthLane(road),path=lane??road.p,cut=lowerTurnCut(road)
    for(let i=1;i<path.length;i++){
     const [ax,az]=path[i-1],[bx,bz]=path[i],dx=bx-ax,dz=bz-az
     const t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,cut?1-cut/Math.hypot(dx,dz):1)
