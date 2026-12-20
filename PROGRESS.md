@@ -1,5 +1,12 @@
 # Development log
 
+## San Antonio to Guadalupe, package 0.2.21
+
+- [Six exteriors on block 0217](docs/earle.md#the-street-block) replace generic geometry. The block includes the Earle garage, Central Christian Church and the diner. The northern parking lot stands above the sidewalk. Use `bench/earle.mjs` for 27 paired daytime and night views, including both directions on both halves of West Twelfth.
+- San Antonio and the south lanes of West Twelfth previously missed some historical ground samples by 0.926 and 0.922 m respectively. The new maximum across 126 paired samples on the five surrounding road segments is 0.043 m. A separate surface check covered 188,928 positions and 43 trees. The largest deviation from the intended asphalt height was 0.061 m. Old geometry drew both sides of the divided street at the full width. A second pass recovered the median ends and the mast at Eleventh.
+- Reports from two cameras exposed a 35 cm offset in the [Granger garage](docs/1108-lavaca.md#corner-check). QA found no gaps in 665,280 rays after the joint repair. The garage sweep passed all 127 openings and 47,933 approach samples. Separate checks covered 45 pursuit routes and 25,467 Earle interior samples.
+- The [paramotor](docs/paramotor.md) wing and suspension now share deployment and brake motion. QA checked 1,152 attachment positions across both views. Low and Medium retain lake banks at altitude. Two flight sightlines exposed holes from distant parking cuts. They now hit temporary terrain until the real decks load. Five garages passed two unload and return cycles each. Software Chromium and emulated touch do not establish hardware performance.
+
 ## West Twelfth and garage approaches, package 0.2.20
 
 - [Block 0220](docs/granger.md) adds four fitted exteriors, including the two parts of [1108 Lavaca and Granger Garage](docs/1108-lavaca.md), three secondary panels and four pay signposts. Both bearings on all four streets and eleven closer cameras have day and night views in `bench/twelfth.mjs`. The 104 road samples are within 0.019 m of the source survey, which was also used to fit the surface.

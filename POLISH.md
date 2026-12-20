@@ -1,5 +1,11 @@
 # QA and release review
 
+## West Eleventh and flight
+
+- Recheck [block 0217](docs/guadalupe-west.md) against recent photographs. The two smallest buildings have no verified finish, the current occupation of the older corner is uncertain and the 2017 survey predates the Earle roof. Check the elevated parking edge, alley, median finish, inferred lights and sign clearances in both directions. Large residuals remain at the church and the southwest office roof.
+- Fixed two Granger corner reports, where the concrete bands stepped and the north recess exposed interior walls. Verify the regression from `57-south`, `twelfth-west`, `joint-west` and `joint-north` at both detail settings after any change to the parking geometry.
+- Flight review caught suspension lines separating by up to 30 cm, missing terrain behind the lake, and two visible openings in distant garage foundations. Software-rendered checks passed after correcting all three. Measure added aerial rendering cost on phones, then recheck the horizon and cockpit during rotation and landing.
+
 ## West Twelfth review
 
 - The expanded checks found abrupt steps where sloping streets meet level decks. Blend the final 2.8 m to the threshold. Keep the Congress bay inside the recessed facade, the Lavaca entrance between mapped trees, the San Jacinto Center descent on the longer apron and the West Fifth approach clear of terrain.
