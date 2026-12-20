@@ -1,6 +1,8 @@
 # Hordes ATX
 
-Work on [Woodmansee Plaza](docs/county.md#woodmansee-plaza) now includes the memorial, outdoor seating and the connector to the Sweatt courthouse. Keep the four [garage driveways](docs/garage.md), both switchbacks and saved deck heights in the walking tests. The next street study continues from [West Seventh to Ninth](docs/bremond.md) at the exposed ends of the four blocks, starting with the bank at Nueces. Keep the old City road graph for comparison and check both real travel lines separately.
+Five more [West Downtown blocks](docs/nueces.md) now have modeled exteriors. Preserve the split levels of Seventh, compare both travel directions, and keep the [drive-through openings for walkers](docs/garage.md) in the regression suite. Next, review the large local roof differences at Seven and the open courtyard at Posada del Rey. Check the adjacent streets south of Sixth before continuing west to Lamar. The [block ledger](docs/blocks.csv) distinguishes modeled areas from completed reviews.
+
+Work on [Woodmansee Plaza](docs/county.md#woodmansee-plaza) now includes the memorial, outdoor seating and the connector to the Sweatt courthouse. Keep the four [garage driveways](docs/garage.md), both switchbacks and saved deck heights in the walking tests. The street study continued from [West Seventh to Ninth](docs/bremond.md) at the exposed ends of the four blocks, starting with the bank at Nueces. Keep the old City road graph for comparison and check both real travel lines separately.
 
 The earlier [county pass](docs/county.md) covers the Blackwell-Thurman tower, the adjoining jail, both plaza crossings and nine streets. The next check is a fresh exterior reference along Nueces, followed by the adjacent blocks in both street directions. Keep the nine street profiles and the county landing in the route suite.
 

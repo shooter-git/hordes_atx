@@ -1,5 +1,15 @@
 # Asset register
 
+## Rio Grande to Guadalupe
+
+| Exterior batches | Sources | Opaque triangles near / far | Light triangles near / far |
+| --- | --- | ---: | ---: |
+| 25 Nueces and adjoining exteriors | [Building studies](docs/nueces.md) | 32,499 / 12,803 | 52 / 0 |
+| Sixth and Guadalupe | [Tower study](docs/nueces.md#0303--san-antonio-to-guadalupe-between-sixth-and-seventh) | 13,823 / 5,097 | 90 / 10 |
+| 12 Rio Grande exteriors | [Rio Grande](docs/rio.md) | 46,086 / 15,822 | 592 / 0 |
+
+Original procedural meshes with two detail levels. Counts exclude separate shop displays and landscaping. [Street geometry](docs/rio-roads.md) uses shared pavement and tree assets. No new material textures. The existing ground lighting and glass reflection maps were regenerated at their original sizes. Exterior review remains open.
+
 ## San Antonio and the blocks south of Ninth
 
 | Original geometry | Source | Near and distant triangles | Materials | Review |

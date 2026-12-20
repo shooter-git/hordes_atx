@@ -1,5 +1,7 @@
 # Credits and use
 
+The [Nueces](docs/nueces.md), [Rio Grande](docs/rio.md) and [road](docs/rio-roads.md) studies cite the Texas Historical Commission, City of Austin, USGS, © OpenStreetMap contributors (ODbL), architect and property photographs and the [TerraFrost aerial photograph](https://commons.wikimedia.org/wiki/File:Sixth_and_Guadalupe,_Austin,_TX.jpg) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Reference photographs remain outside the distribution. All facade geometry, detailing and lighting added here are original.
+
 The [Woodmansee Plaza study](docs/county.md#woodmansee-plaza) uses Travis County Facilities Management records, the 2017 USGS flight and local observations of public seating. The [Bremond and library study](docs/bremond.md), [Nueces block](docs/west-ninth.md) and [street profile notes](docs/west-roads.md) list photo credits, terms, archive material, City surveys and © OpenStreetMap contributors under ODbL. All models, letterforms and materials added here are original. No photographs, portraits or official insignia from the references ship with the game.
 
 The [county exterior worksheet](docs/county.md) credits the historic photographs by LoneStarMike (CC BY-SA 3.0) and WhisperToMe (public domain), the Travis County District Clerk and the [street sources](docs/county-streets.md). Photographs informed visual review only. All geometry, lettering and shading in this pass are original.

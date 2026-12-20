@@ -1,5 +1,13 @@
 # Development log
 
+## Rio Grande and West Sixth, package 0.2.18
+
+The [five blocks](docs/nueces.md) cover 38 building outlines and 17 surrounding street sections. The [Rio Grande study](docs/rio.md) includes the hotel, two galleries and Seven. Sixth and Guadalupe now has separate parking, office, pool and residential levels. The north photo shows a deeper shadow on the residential balconies and brighter crown than the Medium render. The City base and published height remain unchanged.
+
+Eleven [new road profiles](docs/rio-roads.md) join the existing sections. The dense check covered 596,174 pavement samples and 183 trees. The first pass exposed a crossing in the Guadalupe travel lane, a terrain index overflow and pavement cutting into three storefronts. The revised crossing sits 0.85 m farther west. A guard at x = −820 also interrupted the stairs at two houses. Both approaches and the three flights at Posada and Stratford now have mesh and collision tests. The 808 Nueces door follows the broad paved walk. The covered patio and canopy allow movement between the posts.
+
+The garage regression again exercised all four driveway openings, the two San Antonio bays and the walk to the roof. The two light maps and skyline reflection atlas have been regenerated. Browser captures use software rendering, leaving device performance open.
+
 ## Woodmansee Plaza and West Seventh to Ninth, package 0.2.17
 
 The [county garage](docs/garage.md) across West Tenth now has continuous ramps. The first simulation sweep found four blocked entrances. Three lines of travel per driveway now test the visible mesh and player clearance going in and out. There are separate walks across the San Antonio end, from both streets to the roof, back to the other West Tenth opening and from the map pin. Prior garage lobby saves move occupants and loot to the aisle. Vehicle behavior stays on the street.

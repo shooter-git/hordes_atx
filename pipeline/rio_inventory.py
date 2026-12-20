@@ -33,6 +33,7 @@ rio_evidence = {
 }
 
 _exceptions = {
+    "675245": "matched / partial 2017 roof, 48.7% coverage",
     "506563": "matched / post-flight exterior study",
     "530377": "matched / post-flight exterior study",
     "462908": "matched / small core, estimated finish",

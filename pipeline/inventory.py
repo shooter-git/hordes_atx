@@ -4,6 +4,8 @@ import csv, hashlib, json
 from pathlib import Path
 from jacinto_inventory import jacinto, jacinto_status, jacinto_evidence
 from guadalupe_inventory import guadalupe, guadalupe_status, guadalupe_evidence
+from rio_inventory import rio, rio_status, rio_evidence
+from nueces_inventory import nueces, nueces_status, nueces_evidence
 from west_inventory import west, west_status, west_evidence
 import shapely as sh
 
@@ -242,8 +244,10 @@ blocks = {
 blocks.update(jacinto)
 blocks.update(guadalupe)
 blocks.update(west)
-middle_status = {**jacinto_status, **guadalupe_status, **west_status}
-middle_evidence = {**jacinto_evidence, **guadalupe_evidence, **west_evidence}
+blocks.update(rio)
+blocks.update(nueces)
+middle_status = {**jacinto_status, **guadalupe_status, **west_status, **rio_status, **nueces_status}
+middle_evidence = {**jacinto_evidence, **guadalupe_evidence, **west_evidence, **rio_evidence, **nueces_evidence}
 studies = {
     "651841": ("Paramount and State theatres, 700 Congress", "brick, stucco and glazing", "oxide red and white", "five lots", "stepped and tiled"),
     "677681": ("Blackwell-Thurman Criminal Justice Center / Travis County Jail / Heman Marion Sweatt Courthouse", "concrete and limestone with divided glazing", "warm sand and pale stone with blue-green glass", "stepped justice tower and striped jail linked to historic courthouse", "twin curved metal vaults and a framed wire recreation enclosure"),
