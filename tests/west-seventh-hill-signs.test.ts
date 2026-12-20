@@ -59,7 +59,9 @@ test('West Seventh signs clear fitted lanes, other signs, signal hardware, trees
     assert.equal(lamps, 6)
   }
   const posts = westSeventhHillSignPosts().filter((p) => p.r < 0.1)
-  assert.equal(posts.length, 13)
+  assert.equal(posts.length, 14)
+  const [x8, z8] = avenue(-738.04, 567.77)
+  assert.ok(posts.some(({ x, z }) => x === x8 && z === z8))
   for (const { x, z, r } of posts) {
     assert.ok(!inLane(world, x, z) && !city.blocked(x, z, r), String(inAvenue(x, z)))
     for (const [a, b] of fixtures)

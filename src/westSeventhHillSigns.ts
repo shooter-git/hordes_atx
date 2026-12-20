@@ -20,6 +20,7 @@ const hillSites = [
   [840948, -815.35, 660.25, 1, 'cross'],
   [840956, -829.72, 655.82, 1, 'cross'],
   [840979, -816.08, 644.35, 5, 'left'],
+  [846045, -738.04, 567.77, 0, 'right'],
 ] as const
 
 export function westSeventhHillSignPosts() {
