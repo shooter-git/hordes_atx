@@ -1,5 +1,5 @@
 import type { Building } from './world'
-import type { Batch } from './mesh'
+import type { Batch, V } from './mesh'
 import { radial, type Face } from './frontage'
 import { face, windows, type Ground } from './lavacaDetails'
 import { lettering } from './rioLetters'
@@ -61,7 +61,7 @@ export function westEighthSouth(
   )
   const timber = id === half || id === bungalow || id === annex
   function blind(f: Face, x: number, y: number, w: number, depth = 0.47) {
-    const n = near ? Math.ceil(w / 0.228) : id === office ? 1 : 4
+    const n = id === office ? 1 : near ? Math.ceil(w / 0.228) : 4
     for (let i = 0; i < n; i++) {
       const u = x - w / 2 + ((i + 0.5) * w) / n,
         c = id === office ? 0x1c503e : i % 2 ? 0xf4d79e : 0xe8b978
@@ -399,8 +399,64 @@ export function westEighthSouth(
       }
     }
   }
+  // The survey apron ends at the roof edge. Carry concrete to the
+  // recessed downstairs walls, retaining the fall to the west.
+  function apron([w, n, e, s]: Rect) {
+    const nx = Math.ceil((e - w) / 1.04),
+      nz = Math.ceil((s - n) / 1.04)
+    function p(i: number, j: number): V {
+      const [x, z] = point(w + ((e - w) * i) / nx, n + ((s - n) * j) / nz)
+      return [x, ground(x, z) + 0.048, z]
+    }
+    for (let i = 0; i < nx; i++)
+      for (let j = 0; j < nz; j++)
+        g.quad(p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i + 1, j), i % 4 === 0 ? 0x878478 : 0x89867b)
+  }
+  // Round caps on each plane of the tiled hips at 800. Clip the ends to
+  // the two hips on either side of the face instead of overlaying a grid.
+  function tileCourses() {
+    if (!near) return
+    for (const [r, c, y, h] of roofs) {
+      const low = ring(id, r),
+        high = ring(id, c)
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4,
+          f = face(g, low, i),
+          [x, z] = low[i],
+          L = f.length
+        const dx = (low[j][0] - x) / L,
+          dz = (low[j][1] - z) / L
+        const along = (k: number) => (high[k][0] - x) * dx + (high[k][1] - z) * dz
+        const a = along(i),
+          b = along(j),
+          d = (high[i][0] - x) * dz - (high[i][1] - z) * dx
+        for (let k = 0, t = 0.131; t < L - 0.091; t += 0.246, k++) {
+          const m = t < a ? t / a : t > b ? (L - t) / (L - b) : 1
+          if (m < 0.074) continue
+          const Y = y + (h - y) * m,
+            p = f.at(t, y + 0.025, 0),
+            q = f.at(t, Y + 0.025, -d * m)
+          g.quad(
+            f.at(t - 0.054, y + 0.004, 0),
+            p,
+            q,
+            f.at(t - 0.054, Y + 0.004, -d * m),
+            k % 5 ? 0xbf6847 : 0xc47755
+          )
+          g.quad(
+            p,
+            f.at(t + 0.054, y + 0.004, 0),
+            f.at(t + 0.054, Y + 0.004, -d * m),
+            q,
+            k % 7 ? 0x90432e : 0x85412f
+          )
+        }
+      }
+    }
+  }
   function details() {
     if (id === casa) {
+      tileCourses()
       // 2024 east view. The canopy has a dipped edge on either
       // side of its central arch. Its brackets project over the steps.
       const f = local(-730.29, 542.15, -730.29, 531.48)
@@ -434,6 +490,13 @@ export function westEighthSouth(
       }
       f.box(iron, 3.78, 24.063, 0.824, 0.107, 0.356, 0.134)
       f.plate(0xffcb76, 3.78, 24.114, 0.907, 0.13, 0.242, light ?? g)
+      if (near)
+        for (const side of [-1, 1]) {
+          const [x, , z] = f.at(3.78 + side * 0.967, floor, 1.468)
+          g.cyl(0x997757, x, floor + 0.154, z, 0.136, 0.299, 0, 0, 8)
+          g.cyl(0xb1936c, x, floor + 0.32, z, 0.161, 0.056, 0, 0, 8)
+          g.oval(0x546537, x, floor + 0.418, z, 0.164, 0.147, 0.158, 0.2, 0.3, 0.2, true)
+        }
       lettering(f, '800', 3.78, 24.568, 1.657, 0.094, iron)
     } else if (id === brick || id === bungalow || id === half) {
       const j = id === brick ? 2 : 1,
@@ -505,6 +568,9 @@ export function westEighthSouth(
     }
   }
   skirt()
+  if (id === office) apron([-803.63, 538.72, -779.36, 541.28])
+  if (id === annex) apron([-774.71, 543.31, -768.1, 547.31])
+  if (id === brick) apron([-740.09, 509.38, -734.1, 511.91])
   for (const [i, [r, h]] of wing.entries()) body(r, h, i)
   for (const [i, R] of roofs.entries()) roof(R, i)
   upper()

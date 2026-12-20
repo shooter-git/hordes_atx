@@ -136,6 +136,7 @@ for (const b of group)
         assert.ok(q.length >= 1 && q.every(([, low]) => low !== null && low >= expected))
         assert.equal(q[0][1], expected)
         assert.ok(expected - grade(x, z) > 2.3)
+        assert.ok(Math.abs(hit(x, z, expected - 0.25) - grade(x, z) - 0.048) < 0.047)
         assert.ok(Math.abs(hit(x, z) - Math.max(...q.map(([, , h]) => h))) < 0.2)
       }
       const posts = westEighthSouthPosts(b)
