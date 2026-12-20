@@ -1,3 +1,4 @@
+import { stackExterior } from '../src/guadStack'
 import { secondWestExterior } from '../src/secondWest'
 import { fourthEastExterior } from '../src/fourthEast'
 import assert from 'node:assert/strict'
@@ -18,6 +19,7 @@ test('only upright glazing carries the night lighting grid on all eight tower cr
     else if (b.id === '681625') riverTower(b, 0, g)
     else if (b.landmark === 'austonian') secondWestExterior(b, g, () => 13.04, true)
     else if (b.landmark === 'frost') fourthEastExterior(b, g, () => 16.86, true)
+    else if (b.landmark === 'sixth') stackExterior(b, g, () => 18.58525, true)
     else if (b.landmark) icon(b, 0, 0, 0, g, new Batch())
     else continue
     assert.equal(g.uv.length * 3, g.pos.length * 2)

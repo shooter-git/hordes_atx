@@ -87,7 +87,9 @@ const cornerFit = new Map<number, Corner>([
   [272, ['GUADALUPE ST', 1, 7.1, [8.1, 2.15]]],
   [286, ['E 8TH ST', 1, 8.03]], // San Jacinto opens to avenue u226 here.
   [287, ['E 8TH ST', -1, 7.04, [7.06, 0.82]]],
-  [300, ['W 6TH ST', 1, 3.45, [4.5, 0.73]]],
+  // The fitted north edge of Sixth flares across the west curb
+  // of Guadalupe. Shift the crossing west, leaving the mast in place.
+  [300, ['W 6TH ST', 1, 4.3, [4.5, 0.73]]],
   [251, ['W 11TH ST', 1, 3.65, [4.4, 3.2]]],
 ])
 

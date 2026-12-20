@@ -1,3 +1,6 @@
+import { isNueces, nuecesPlates } from './nuecesPlan'
+import { isRio, rioPlates } from './rioPlan'
+import { guadStack, stackPlates } from './guadStackPlan'
 import { isWestNinth, westNinthPlates } from './westNinthPlan'
 import { isBremond, bremondPlates } from './bremondPlan'
 import { isGuadalupeEast, guadalupeEastPlates } from './guadalupeEastPlan'
@@ -16,6 +19,9 @@ import type { World } from './world'
 // Share one classification between simulation, occlusion, facade and display
 // passes. Keep the renderer out of the simulation's import graph.
 const sheets = {
+  nueces: { matches: isNueces, plates: nuecesPlates },
+  rio: { matches: isRio, plates: rioPlates },
+  stack: { matches: (id: string) => id === guadStack, plates: stackPlates },
   westNinth: { matches: isWestNinth, plates: westNinthPlates },
   bremond: { matches: isBremond, plates: bremondPlates },
   guadalupeEast: { matches: isGuadalupeEast, plates: guadalupeEastPlates },

@@ -1,0 +1,31 @@
+# Rio Grande to Nueces, West Sixth to Eighth
+
+Follow West Eighth uphill from Rio Grande to the arched red-brick house. On West Seventh, compare the two residential porches on opposite ends of the block with the recessed office entrance. On Sixth, look over the lower hotel courtyard to see the diagonal tower behind the brick wings.
+
+The [City outlines](https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/1) provide the IDs and ground plans. The [2017 USGS survey](https://www.sciencebase.gov/catalog/item/5dcbcdc4e4b06957975ecce7), tile 3097433c1, separates the main roofs, galleries and lower terraces. Elevations here are in metres above the game lake. The [shadow volumes](../src/rioPlan.ts) group sloped surfaces into steps. The visible roofs use separate faces. [Exterior targets](../pipeline/rio_inventory.py) describe the principal levels, excluding partial basements. See [credits](../CREDITS.md) for data licensing, including © OpenStreetMap contributors.
+
+## Block 0271, Seventh to Eighth
+
+| City ID | Building | Street evidence and interpretation |
+| --- | --- | --- |
+| 675245 | Sayers House, 709 Rio Grande | The [2026 City review, pages 1 and 4](https://services.austintexas.gov/edims/document.cfm?id=469830#page=4) shows ochre walls, white piers, divided upper sash and boarded doors. The model keeps this recorded state. The proposed paint and school conversion need later confirmation. |
+| 588988 | 707 Rio Grande | The [zoning review](https://services.austintexas.gov/edims/document.cfm?id=333590) describes two office levels. The roof holds at 25.48 with a short rise at its north edge. Brick color and bay spacing are estimates. |
+| 588017 | Gilfillan House, 603 West Eighth | [National Register district photo 3, 2019](https://atlas.thc.texas.gov/NR/pdfs/100010021/100010021.pdf#page=82) shows separate east and west arches, a curved central parapet, stucco trim and low garden walls. The rear hip follows the lower returns. Some side windows and the brackets are inferred. |
+| 486167 | Nueces alley outbuilding | [Mapped structure](https://www.openstreetmap.org/way/379166138) with a low ridge around 26.79. A few higher returns do not establish a second wing. Its use and openings are unconfirmed. |
+| 568273 | Martin House, 600 West Seventh | [National Register district photo 10, 2019](https://atlas.thc.texas.gov/NR/pdfs/100010021/100010021.pdf#page=89) shows the west gable, paired shuttered windows, entrance awning and stacked galleries. The small gable above the gallery is a dormer. Rear openings are approximate. |
+| 506563 | 701 Rio | This building **postdates the flight**. The [builder](https://www.henselphelps.com/project/701-rio/), [architect](https://www.bgkarchitects.com/project/701-rio-workplace) and [completed glazing photographs](https://www.guardianglass.com/gb/en/projects/project-details/701-Rio) inform five office levels, two-storey white frames and a recessed lobby with timber soffit and bronze screen. The plant enclosure is inferred. |
+
+The [house meshes](../src/rioHouses.ts) use separate masonry piers, trim and openings. Three residential stair runs share their landings with the [ground details](../src/rioGrounds.ts) and pedestrian grade. Plant shapes and the spacing of individual shrubs are estimates.
+
+## Block 0287, Sixth to Seventh
+
+| City ID | Building | Street evidence and interpretation |
+| --- | --- | --- |
+| 735287 | Seven Apartments, 615 West Seventh | The [24-floor record](https://www.skyscrapercenter.com/building/seven/16090), [owner’s seven parking levels and pool](https://www.sevenapts.com/) and [November 2019 photograph by Sk5893](https://commons.wikimedia.org/wiki/File:Seven_Apartments_Austin.jpg) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) inform the tower. The southeast wall cuts across the parking roof at 35.79. Four balcony stacks interrupt that face below the tall glazed crown at 92.31. Pool edges follow a gap in the returns and remain approximate. |
+| 587544 | Nueces dining and bar group | The municipal outline combines several roofs. [Restaurant frontage](https://ranch616.com/) and the [mapped building](https://www.openstreetmap.org/way/99868611) help distinguish the north and south volumes. The stepped rear reaches 27.12. Current occupancies, awnings and trim remain uncertain. |
+| 462908 | Small alley trailer | The [mapped food venue](https://www.openstreetmap.org/way/1350777573) overlaps a City footprint with no usable roof cells. The model uses the City maximum and an inferred hatch and roof. A mobile asset may have moved. |
+| 487808 | Bar at 600 West Sixth | The [venue](https://starbartexas.com/about) and [hotel opening photograph](https://austin.towers.net/lake-flato-designed-canopy-by-hilton-hotel-opens-tomorrow-on-west-sixth/) show a low front, slatted rails and a light canopy. The main rear roof reaches 19.12. Side glazing and rear trim are estimates. |
+| 530377 | Canopy Austin Downtown, 604 West Sixth | This hotel **postdates the flight**. [Completed exterior and pool photos from 2020](https://austin.towers.net/lake-flato-designed-canopy-by-hilton-hotel-opens-tomorrow-on-west-sixth/) and the [owner’s gallery](https://www.hilton.com/en/hotels/ausskpy-canopy-austin-downtown/gallery/) show contrasting tan and red brick wings, a low central pavilion, balconies and a drive under the eastern rooms. Upper setbacks, pool limits and plant dimensions are estimates. |
+| 569049 | 620 West Sixth at Rio Grande | The [2026 alteration filing](https://www.tdlr.texas.gov/TABS/Search/Project/TABS2026016821) lists a first-floor remodel into 2027. The 2017 roof has raised side strips above a lower terrace. Temporary frontage panels and the finish are estimates. No completed future restaurant is assumed. |
+
+The [mid-rise and tower meshes](../src/rioModern.ts) and [storefronts](../src/rio.ts) use procedural geometry and generic glazing. References span different years. No source photograph is embedded in the game and no tenant branding is reproduced. Run `node --import tsx --test tests/rio.test.ts` to check ground outlines, individual roof samples at both detail levels, clearance through both alleys and streets, window probes, geometry and landings.

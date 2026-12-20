@@ -98,11 +98,11 @@ export function icon(
     }
     g.quad(ridge(top[10]), ridge(top[18]), top[19], top[20], stone)
     g.quad(ridge(top[0]), ridge(top[10]), top[20], top[21], metal)
-  } else if (k === 'independent' || k === 'waterline' || k === 'sixth') {
+  } else if (k === 'independent' || k === 'waterline') {
     base = Math.min(40, h * 0.2)
     const independent = k === 'independent',
       water = k === 'waterline'
-    const n = independent ? 7 : water ? 4 : 2
+    const n = independent ? 7 : 4
     for (let j = 0; j < n; j++) {
       const a = (h - base) / n,
         dx = independent ? [-3, -3, 2, 2, -2, 3, 1][j] : water ? [0, 2, 0, 0][j] : 0,
@@ -114,7 +114,7 @@ export function icon(
       const body = a - crown
       g.box(water ? 0x2f5069 : 0x4b7186, dx, y0 + body / 2, 0, w, body, d)
       const floors = Math.round(body / 3.7)
-      const phase = (water ? 251 : independent ? 81 : 410) + j * 53
+      const phase = (water ? 251 : 81) + j * 53
       windowBox(g, floors, phase)
       for (let i = 0; i < floors; i++) {
         const yy = y0 + (i * body) / floors

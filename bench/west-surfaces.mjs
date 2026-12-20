@@ -1,4 +1,4 @@
-// Run node bench/west-surfaces.mjs [--dense] [--details] from a game checkout.
+// Run node bench/west-surfaces.mjs [--rio] [--dense] [--details] from a game checkout.
 // Five lines at 20 cm intervals on each segment. Dense mode also sweeps
 // the nominal profile at 20 cm intervals before curb offsets are applied.
 // Exercise the same road batches and both terrain index buffers as the renderer,
@@ -15,28 +15,41 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 })
 const load = (name) => server.ssrLoadModule('/src/' + name + '.ts')
+const rio = process.argv.includes('--rio')
+const { towerWells } = rio ? await load('rioWalk') : { towerWells: [] }
 const { Downtown } = await load('downtown')
 const { Simulation } = await load('sim')
 const { bremondGrounds } = await load('bremondGrounds')
 const { isBremond } = await load('bremondPlan')
 const { Batch } = await load('mesh')
-const { inAvenue } = await load('avenuePlan')
+const { avenue, inAvenue } = await load('avenuePlan')
 const { inLane } = await load('clearance')
 const { paving } = await load('pavedEdges')
 const { middlePaving } = await load('middlePaving')
+const { pavingSheets } = await load('sidePaving')
 const { curbLine } = await load('curbs')
 await server.close()
 globalThis.document = { baseURI: 'http://localhost/' }
 const raw = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
 const city = new Simulation(raw, ['west'], 'runner')
 const dt = new Downtown(city)
-const ids = [734, 109, 238, 647, 353, 1213, 1214, 51, 147, 41, 352, 242, 473]
+const ids = rio
+  ? [962, 273, 51, 52, 243, 147, 419, 474, 482, 483, 353, 330, 871, 1213, 1214, 390, 802]
+  : [734, 109, 238, 647, 353, 1213, 1214, 51, 147, 41, 352, 242, 473]
 const spans = []
 const roads = new Batch(),
   curbs = new Batch(),
   extra = new Batch()
 const inside = (x, z, pad = 0) => {
   const [u, v] = inAvenue(x, z)
+  if (rio)
+    return (
+      u >= -716 - pad &&
+      u <= -385 + pad &&
+      v >= 452 - pad &&
+      v <= 783 + pad &&
+      (u <= -602 + pad || v >= 660 - pad)
+    )
   return u >= -604 - pad && u <= -385 + pad && v >= 452 - pad && v <= 676 + pad
 }
 for (const road of dt.world.roads) {
@@ -56,6 +69,18 @@ for (const road of dt.world.roads) {
 const walk = new Batch(),
   parking = new Batch()
 middlePaving(raw.buildings, walk, parking, dt.ground)
+// The concrete refuges at Eighth and Rio Grande are raised by design.
+// Compare against only their triangulated tops, keeping the surrounding
+// road and even the slivers between islands subject to the curb test.
+const islands = []
+if (rio) {
+  const sheets = JSON.parse(readFileSync('src/data/rioPaving.json', 'utf8'))
+  for (const [id, patches] of Object.entries(sheets)) sheets[id] = patches.filter((p) => p.kind === 3)
+  const refuge = new Batch()
+  pavingSheets(raw.buildings, refuge, new Batch(), dt.ground, sheets, 443)
+  if (!refuge.idx.length) throw Error('Missing Rio Grande traffic islands')
+  islands.push(new MeshBVH(refuge.geo()))
+}
 const fine = [],
   coarse = []
 for (const mesh of dt.land.children) {
@@ -63,7 +88,10 @@ for (const mesh of dt.land.children) {
   g.computeBoundingBox()
   if (
     !g.boundingBox.intersectsBox(
-      new T.Box3(new T.Vector3(-805, -100, 220), new T.Vector3(-470, 100, 550))
+      new T.Box3(
+        new T.Vector3(rio ? -930 : -805, -100, rio ? 190 : 220),
+        new T.Vector3(-470, 100, rio ? 650 : 550)
+      )
     )
   )
     continue
@@ -90,6 +118,14 @@ function top(trees) {
   return h
 }
 const report = {}
+// A large contiguous patch can overflow an entire distance band even
+// when the source tiles have valid indices individually.
+for (const mesh of dt.bands.children) {
+  const { position } = mesh.geometry.attributes
+  if (mesh.geometry.index.array instanceof Uint16Array && position.count > 65535) {
+    throw Error('Terrain band exceeds 16-bit indices: ' + position.count)
+  }
+}
 const details = process.argv.includes('--details') ? [] : undefined
 const dense = process.argv.includes('--dense')
 let peakDeviation = 0,
@@ -116,13 +152,20 @@ function issue(name, id, x, z, distance) {
 }
 let trees = 0,
   samples = 0
+const placements = []
 for (const cell of dt.cells.values())
   for (const [x, z] of cell.trees) {
     if (!inside(x, z)) continue
+    placements.push([x, z])
     trees++
     if (city.blocked(x, z, 0.24)) issue('tree wall', 'site', x, z, 0)
     if (inLane(dt.world, x, z)) issue('tree road', 'site', x, z, 0)
   }
+for (const [u, v] of towerWells) {
+  const [x, z] = avenue(u, v)
+  const distance = Math.min(...placements.map(([a, b]) => Math.hypot(a - x, b - z)))
+  if (distance > 0.015) issue('tree well', 'tower', x, z, distance)
+}
 for (const id of ids) {
   // River display prep removes a distant road and changes array indices.
   const src = raw.roads[id]
@@ -137,14 +180,17 @@ for (const id of ids) {
   for (let i = 1; i < r.p.length; i++) {
     const [[x, z], [a, b]] = r.p.slice(i - 1),
       length = Math.hypot(a - x, b - z),
-      steps = Math.ceil(length / 0.2)
+      // Downtown.road stops 330 on the lower Seventh arm (1213).
+      // The last 4.8 m of the graph climb onto the bank, off the road.
+      run = id === 330 ? length - 4.8 : length,
+      steps = Math.ceil(run / 0.2)
     const half = r.w / 2
     const strips = [-half + 0.42, -1.4, 0, 1.4, half - 0.42]
     if (dense) for (let k = -half + 0.22; k <= half - 0.21; k += 0.2) strips.push(k)
     for (const d of strips) {
       let prev
       for (let j = 0; j <= steps; j++) {
-        const t = j / steps,
+        const t = (j / steps) * (run / length),
           offset = fit.offset(length * t, d)
         const px = x + (a - x) * t + (offset * (b - z)) / length,
           pz = z + (b - z) * t - (offset * (a - x)) / length
@@ -172,12 +218,18 @@ for (const id of ids) {
         const near = top(fine),
           far = top(coarse),
           pavement = top(sidewalk)
-        if (!Number.isFinite(y + near + far)) throw Error('Missing height at ' + [id, px, pz])
+        if (!Number.isFinite(y)) throw Error('Invalid ground at ' + [id, px, pz])
+        if (!Number.isFinite(near)) issue('missing fine', id, px, pz, 0)
+        if (!Number.isFinite(far)) issue('missing coarse', id, px, pz, 0)
         const features = top(landscaping)
         if (features >= road) issue('landscaping', id, px, pz, features - road)
         if (near >= road) issue('fine soil', id, px, pz, near - road)
         if (far >= road) issue('coarse soil', id, px, pz, far - road)
-        if (pavement > road + 0.01) issue('curb', id, px, pz, pavement - road)
+        const island = top(islands)
+        if (Number.isFinite(island)) {
+          if (Math.abs(pavement - island) > 0.001 || Math.abs(island - y - 0.226) > 0.065)
+            issue('island', id, px, pz, pavement - y)
+        } else if (pavement > road + 0.01) issue('curb', id, px, pz, pavement - road)
       }
     }
   }

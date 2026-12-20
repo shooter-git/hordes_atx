@@ -1,3 +1,4 @@
+import { rioGrade } from './rioGrade'
 import { seventhGrade } from './seventhGrade'
 import { inAvenue } from './avenuePlan'
 import { approachBase } from './cathedralSteps'
@@ -48,12 +49,15 @@ function eleventh(u: number, v: number, h: number) {
 }
 export function avenueGrade(x: number, z: number, y: number) {
   if (x > 12 && x < 78 && z > 238 && z < 273) return eleventh(...inAvenue(x, z), y + correction(x, z))
-  return approachBase(x, z, seventhGrade(x,z,y + correction(x, z)))
+  return approachBase(x, z, seventhGrade(x, z, rioGrade(x, z, y + correction(x, z))))
 }
 
 // Guadalupe and Trinity continue south to the waterfront approaches.
 export function upperSoil(x: number, z: number, margin = 0) {
   const [u, v] = inAvenue(x, z)
+  // Rio Grande to Nueces and West Sixth. Keep the full 10 m grid
+  // along the patch boundaries at both viewing distances.
+  if (x > -950 - margin && x < -520 + margin && z > 170 - margin && z < 680 + margin) return true
   // Nueces to Guadalupe around the sloping county complex.
   if (u > -637 - margin && u < -426 + margin && v > 195 - margin && v < 708 + margin) return true
   if (v > 195 - margin && v < 1370 + margin &&

@@ -1,10 +1,11 @@
+import rio from './data/rioRoads.json'
 import existing from './data/sideRoads.json'
 import west from './data/westRoads.json'
 import county from './data/countyRoads.json'
 import { avenue } from './avenuePlan'
 import type { Point, Road } from './world'
 
-const rows = [...existing, ...county, ...west]
+const rows = [...existing, ...county, ...west, ...rio]
 
 // The three turning polylines are measured against the chord between
 // their endpoints. Retain both City junction keys for crossings, but
@@ -19,7 +20,7 @@ export function westChord(r: Road): Road {
   return id === 352 || id === 1213 || id === 1214 ? { ...r, p } : r
 }
 export const sideRoads = rows
-const westIds = new Set(west.map((row) => row.id))
+const westIds = new Set([...west, ...rio].map((row) => row.id))
 export const westRoad = (id: number) => westIds.has(id)
 type Profile = (typeof rows)[number]
 // Several adjacent numbered streets and avenues share their first
@@ -48,6 +49,12 @@ export function westSeventhLane(r: Road) {
   return row && seventhLanes.get(row.id)
 }
 
+// The north end of the south leg of San Antonio runs into lower
+// Seventh. The graph continues another 4.8 m up the planted bank.
+export function lowerTurnCut(r: Road) {
+  return r.name === 'SAN ANTONIO ST' && rows[sideIndex(r) - 16]?.id === 330 ? 4.8 : 0
+}
+
 export function sideEntrances(r: Road, side: number) {
   const section = rows[sideIndex(r) - 16]
   return section?.entries.filter(([s]) => s === side).map(([, a, b]): [number, number] => [a, b])
@@ -58,6 +65,12 @@ type Mark = (from: number, d: number, to: number, e: number, width?: number, col
 // Crossing centres projected from the mapped pedestrian links at the
 // stop-controlled intersections. No signal hardware on these approaches.
 const countyCrossings: Record<number, number[]> = {
+  52: [9.78],
+  243: [9.06],
+  419: [13.35, 99.87],
+  474: [99.21],
+  482: [98.51],
+  962: [9.01, 97.54],
   41: [13.1, 103.21],
   51: [10.65, 99.54],
   147: [7.25, 99.29],

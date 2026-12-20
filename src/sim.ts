@@ -1,3 +1,4 @@
+import {guadStack} from './guadStackPlan'
 import { openingHour, outageHour, simulationHz } from './gridPower'
 import {streetDecks} from './streetDecks'
 import {atTrailBridge, recoverTrail, spanHeight, trailBarrier} from './butlerPlan'
@@ -484,7 +485,7 @@ export class Simulation extends City{
   if(top&&(top.inside||top.y>g))return top
   return {y:g,id:'',inside:false}
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:1,outbreakRevision:1,kitRevision:1,speciesRevision:2,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:2,outbreakRevision:1,kitRevision:1,speciesRevision:2,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
@@ -494,7 +495,8 @@ export class Simulation extends City{
   state.shots??=[];state.wear??={};state.broken??=[]
   this.state=state
   this.brokenSet=new Set(state.broken)
-  if(!streetRevision)for(const p of Object.values(this.state.players)){
+  if(streetRevision!==2)for(const p of Object.values(this.state.players)){
+   if(streetRevision===1&&p.roof!==guadStack)continue
    const deck=streetDecks.get(p.roof)
    if(!deck||!this.rooms.has(p.roof))continue
    p.y=deck.y+clamp(p.y-deck.oldY,0,1.2)
@@ -1721,7 +1723,7 @@ export class Simulation extends City{
    }
    if(room&&!ramp){
     if(a.inside)return Math.abs(x-room.x)<room.w/2-.38&&Math.abs(z-room.z)<room.d/2-.38
-    if(room.id===frostId||room.id===austonian)return this.onRoof(x,z,room.id)
+    if(room.id===frostId||room.id===austonian||streetDecks.has(room.id))return this.onRoof(x,z,room.id)
     if(room.name!=='Lobby')return Math.abs(x-room.roofX)<=4&&Math.abs(z-room.roofZ)<=4
     return this.onRoof(x,z,room.id)
    }

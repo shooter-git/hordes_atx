@@ -8,6 +8,9 @@ const S = 0.306,
   N = S + Math.PI,
   E = S - Math.PI / 2
 export const sideSites: [Fixture['kind'], number, number, number, ...number[]][] = [
+  // West Sixth, stop 1967. Single waste bin, no shelter.
+  ['stop', -482.94, 768.18, S],
+  ['bin', -484.41, 767.96, S],
   // Northbound Lavaca and the two Eighth Street stops. The last
   // shelter field gives the measured length along the curb.
   ['shelter', -268.82, 585.21, W, 2.19, 1, 0, 3.94],

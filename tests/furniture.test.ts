@@ -88,12 +88,13 @@ test('Surveyed garden crowns and mapped trees are clear of traffic and the green
 
 test('Capital Metro inventory fits the mapped curb and keeps both sidewalk routes open', () => {
   const sites = group.fixtures.filter((item) => item.kind === 'stop' || item.kind === 'shelter')
-  assert.equal(sites.length, 49)
+  assert.equal(sites.length, 50)
   assert.ok(display.sidewalks?.length)
   // The lane check includes 0.24 m on either side, giving a full 1.8 m path.
   const route = { ...display, roads: display.sidewalks.map((r) => ({ ...r, foot: false, w: 1.32 })) }
   for (const [u, v, sign, count] of [
     [-11.44, 560.6, 1, 1],
+    [-482.94, 768.18, 1, 0], // West Sixth stop 1967
     [-142.46, 682.09, -1, 2],
     [82.55, 1339.06, -1, 0],
   ]) {

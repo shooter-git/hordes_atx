@@ -1,5 +1,13 @@
 # QA and release review
 
+The southbound segment 390 render showed broken concrete bands at [300 West Sixth](docs/guadalupe-sixth.md). The two wall heights now agree and the pier closes the seam. Verify the finish, bay spacing and corner treatment against a dated view. Stop 1967 also overlapped the walking path. Its pole and bin now sit toward the building, with the pole covered by the 1.8 m path test.
+
+## West Sixth, Nueces and Rio Grande
+
+- Inspect the southeast shoulder and north window reflections at Sixth and Guadalupe in motion. Check the tower silhouette against an additional view from the south. The northern comparator uses a 2024 skyline.
+- Investigate the 77.05 m localized roof difference at Seven, the courtyard at Posada and the 3.93 m 90th percentile at Crow-Tenant. The Sayers House flight coverage is below the comparison gate.
+- Check the estimated lamp intervals, new tree wells, canopy posts, rear service structures and storefront divisions against recent imagery. Review the curb transitions on physical phones. Keep the corrected porch, crossing and slope checks in the suite.
+
 ## West Tenth plaza and the four blocks from Ninth to Seventh
 
 - The garage now admits pedestrians at all four aprons. The game uses a partial lowest deck, inferred turns and painted arrows. Check the estimated surfaces against any future licensed interior views.
