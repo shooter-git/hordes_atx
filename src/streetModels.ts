@@ -1,3 +1,5 @@
+import { nuecesDisplays, nuecesExterior } from './nueces'
+import { rioDisplays, rioExterior } from './rio'
 import { stackDisplays, stackExterior } from './guadStack'
 import { westNinthExterior, westNinthDisplays } from './westNinth'
 import { bremondExterior, bremondDisplays } from './bremond'
@@ -15,6 +17,8 @@ import { jacintoWaterfrontDisplays, jacintoWaterfrontExterior } from './jacintoW
 import { streetSheet, type StreetSheet } from './streetSheets'
 
 const models = {
+  nueces: { exterior: nuecesExterior, displays: nuecesDisplays },
+  rio: { exterior: rioExterior, displays: rioDisplays },
   stack: { exterior: stackExterior, displays: stackDisplays },
   westNinth: { exterior: westNinthExterior, displays: westNinthDisplays },
   bremond: { exterior: bremondExterior, displays: bremondDisplays },

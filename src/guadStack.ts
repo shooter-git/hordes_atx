@@ -50,12 +50,12 @@ function plinth(o: Pass) {
       w = f.length,
       retail = j === 3 || j === 6 || j === 8
     if (o.displayOnly) {
-      if (retail) shop(o, f, f.m, w, datum, Math.ceil(w / 8.6), 16 + j)
+      if (retail) shop({ ...o, raisedSills: true }, f, f.m, w, datum, Math.ceil(w / 8.6), 16 + j)
       continue
     }
     stone(f, graphite, 10, datum)
     if (retail) {
-      shop(o, f, f.m, w, datum, Math.ceil(w / 8.6), 16 + j)
+      shop({ ...o, raisedSills: true }, f, f.m, w, datum, Math.ceil(w / 8.6), 16 + j)
       const n = Math.ceil(w / 6.5)
       for (let k = 0; k < n; k++) {
         const t = ((k + 0.5) * w) / n,

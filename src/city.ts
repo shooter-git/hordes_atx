@@ -1,3 +1,5 @@
+import {nuecesWalk} from './nuecesPlan'
+import {rioWalk} from './rioPlan'
 import {memorialGrade,memorialFixtures} from './woodmanseePlan'
 import {crossing,sweattFoot,spanHeight as skywalkHeight,returnHeight} from './skywalkPlan'
 import {westWalk} from './bremondPlan'
@@ -298,6 +300,15 @@ export class City {
     const base=this.hasCapitol&&deck===undefined?avenueGrade(x,z,surface):surface
     return memorialGrade(u,v,countyPlazaGrade(u,v,base))
    }
+  }
+  if(this.hasCapitol&&deck===undefined&&((x> -825&&x< -719&&z>225&&z<313)||(x> -798&&x< -580&&z>456&&z<512)||(x> -607&&x< -576&&z>529&&z<552)||(x> -725&&x< -702&&z>482&&z<583))){
+   const [u,v]=inAvenue(x,z)
+   if((u> -700&&u< -628&&v>462&&v<538)||(u> -597&&u< -573&&v>676&&v<714)||(u> -403&&u< -397&&v>691&&v<698)||(u> -542&&u< -502&&v>678&&v<771))
+    return nuecesWalk(u,v,avenueGrade(x,z,surface))
+  }
+  if(this.hasCapitol&&deck===undefined&&x> -863&&x< -762&&z>330&&z<442){
+   const [u,v]=inAvenue(x,z)
+   if(u> -697&&u< -625&&v>573&&v<658)return rioWalk(u,v,avenueGrade(x,z,surface))
   }
   if(this.hasCapitol&&deck===undefined&&x> -709&&x< -542&&z>295&&z<515){
    const [u,v]=inAvenue(x,z)

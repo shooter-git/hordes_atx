@@ -14,6 +14,7 @@ export type Pass = {
   near: boolean
   light?: Batch
   displayOnly?: boolean
+  raisedSills?: boolean
 }
 export const steel = 0x596169,
   iron = 0x292e33,
@@ -127,6 +128,18 @@ export function opening(o: Pass, f: Face, x: number, w: number) {
     f.plate(sand, x, y + 4.063, 0.694, w - 0.393, 0.042)
   }
 }
+// A grade change can fall within a single glazed bay. Set the base at
+// its highest contact, including the ends of the sill and the apron.
+export function sillLevel(f: Face, x: number, w: number, ground: Ground) {
+  const n = Math.ceil(w / 0.37)
+  let y = -Infinity
+  for (let i = 0; i <= n; i++)
+    for (const d of [0.055, 0.29]) {
+      const [X, , Z] = f.at(x + w * (i / n - 0.5), 0, d)
+      y = Math.max(y, ground(X, Z) + 0.117)
+    }
+  return y
+}
 export function shop(
   o: Pass,
   f: Face,
@@ -141,7 +154,7 @@ export function shop(
   const step = w / n
   for (let i = 0; i < n; i++) {
     const t = x - w / 2 + (i + 0.5) * step,
-      y = level(f, t, ground)
+      y = o.raisedSills ? sillLevel(f, t, step - 0.29, ground) : level(f, t, ground)
     const width = step - 0.29,
       h = Math.min(3.61, Y - y - 0.328),
       cols = Math.ceil(width / 1.51)
@@ -150,7 +163,7 @@ export function shop(
       display(g, (seed + i) % 6, width, seed + 7 * i)
       continue
     }
-    windows(f, glass, t, width, y - 0.29, Y, d, cols, 1, seed + cols * i)
+    windows(f, glass, t, width, o.raisedSills ? y : y - 0.29, Y, d, cols, 1, seed + cols * i)
     f.plate(silver, t, y + 0.055, d + 0.051, step, 0.133)
     f.plate(steel, t, y + h + 0.073, d + 0.054, step, 0.118)
     pier(f, steel, t - step / 2 + 0.063, 0.121, y - 0.652, Y, d + 0.15)

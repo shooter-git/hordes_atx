@@ -1,3 +1,4 @@
+import {rioGrounds} from './rioGrounds'
 import {memorialGrade,oaks} from './woodmanseePlan'
 import {bremondGrounds} from './bremondGrounds'
 import { westSoil } from './seventhGrade'
@@ -920,6 +921,7 @@ export class Downtown extends T.Group {
         if(near&&b.id==="655110")secondWalk(mat,lighting,this.ground,planting)
         if(near)thirdWalk(b.id,mat,lighting,this.ground)
         if(near)fourthWalk(b.id,mat,lighting,this.ground)
+        rioGrounds(b.id,mat,this.ground,near)
         bremondGrounds(b.id,mat,this.ground,near)
         custom(b,mat,this.ground,near,rowFor.get(b)!,lighting)
         continue
