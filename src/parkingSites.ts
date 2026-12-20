@@ -6,6 +6,8 @@ import type { Point } from './world'
 // the front edge. All distances use metres and all heights use lake zero.
 export type ParkingSite = {
   id: string
+  // A single footprint may enclose multiple independent structures.
+  building?: string
   x: number
   z: number
   dx: number
@@ -17,6 +19,8 @@ export type ParkingSite = {
   base: number
   rise: number
   levels: number
+  // Deck indices run from the lowest slab to the highest.
+  entryLevel?: number
   apron?: number
 }
 export function parkingPoint(p: ParkingSite, u: number, v: number): Point {

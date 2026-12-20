@@ -244,10 +244,25 @@ blocks = {
 blocks.update(jacinto)
 blocks.update(guadalupe)
 blocks.update(west)
+twelfth = {
+    "465780": ("1108 Lavaca and Granger Garage", "stone, concrete and glazing", "cream and ochre", "paired garage wings and angled office", "sloping deck and two office roofs", 9),
+    "547879": ("Houghton Carriage House", "painted brick and slate", "white and charcoal", "mansard and west office", "dormers and square cupola", 2),
+    "611501": ("Probable Carriage House Annex", "estimated masonry and glazing", "neutral", "two roof strips", "raised seam", 3),
+    "732497": ("Ned Granger Building", "masonry and stone", "pale with red stone entrance", "stepped east wing", "plant enclosures and dish", 5),
+}
+blocks.update(twelfth)
 blocks.update(rio)
 blocks.update(nueces)
 middle_status = {**jacinto_status, **guadalupe_status, **west_status, **rio_status, **nueces_status}
 middle_evidence = {**jacinto_evidence, **guadalupe_evidence, **west_evidence, **rio_evidence, **nueces_evidence}
+middle_status.update({key: "matched / 2017 roof comparison, estimated finish" if key == "611501"
+                      else "matched / 2017 roof comparison" for key in twelfth})
+middle_evidence.update({
+    "465780": "Office photograph, parking operator frontage and 2017 roof returns",
+    "547879": "HABS measured elevations and 2017 roof returns",
+    "611501": "State finish-out record and 2017 roof returns, identity inferred",
+    "732497": "County facility register, street photograph and 2017 roof returns",
+})
 studies = {
     "651841": ("Paramount and State theatres, 700 Congress", "brick, stucco and glazing", "oxide red and white", "five lots", "stepped and tiled"),
     "677681": ("Blackwell-Thurman Criminal Justice Center / Travis County Jail / Heman Marion Sweatt Courthouse", "concrete and limestone with divided glazing", "warm sand and pale stone with blue-green glass", "stepped justice tower and striped jail linked to historic courthouse", "twin curved metal vaults and a framed wire recreation enclosure"),

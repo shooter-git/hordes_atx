@@ -1,4 +1,4 @@
-import { ParkingIndex, atGate, gateFloor, parkingRoom, parkingSolid, slabThickness } from './parkingPlan'
+import { ParkingIndex, atGate, bottomSill, gateFloor, parkingRoom, parkingSolid, slabThickness } from './parkingPlan'
 import { parkingLocal } from './parkingSites'
 import {nuecesWalk} from './nuecesPlan'
 import {rioWalk} from './rioPlan'
@@ -274,6 +274,10 @@ export class City {
   return best
  }
  ground=(x:number,z:number,level?:number)=>{
+  const h=this.streetHeight(x,z,level)
+  return this.parking.approach(x,z,h,this.streetHeight)
+ }
+ private streetHeight=(x:number,z:number,level?:number)=>{
   const t=this.world.terrain
   const u=clamp((x-t.x)/t.step,0,t.cols-1.00001),v=clamp((z-t.z)/t.step,0,t.rows-1.00001)
   const i=Math.floor(v)*t.cols+Math.floor(u),s=u%1,q=v%1
@@ -281,6 +285,7 @@ export class City {
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
   if(this.hasCapitol&&deck===undefined){
+   if(x> -430&&x< -415&&z> -187&&z< -170)return avenueGrade(x,z,surface)
    if(x>=-6&&x<=22&&z>=373&&z<=390)return cathedralWalk(x,z,avenueGrade(x,z,surface))
    if(x>=-770&&x<=-599&&z>=978&&z<=1172)return civicWalk(x,z,lowerGrade(x,z,avenueGrade(x,z,surface)))
    if(x>=-524&&x<=-416&&z>=565&&z<=747)return sixthWalk(x,z,avenueGrade(x,z,surface))
@@ -325,7 +330,7 @@ export class City {
    const weight=clamp(Math.min((x+610)/8,(-456-x)/8,(z-130)/8,(330-z)/8,(119-east)/4,(east-16)/3,(161-south)/3,Math.abs(south-57)/3-2),0,1)
    return garageGrade(x,z,civicGrade(x,z,street+(surface-street)*weight))
   }
-  if(this.hasCapitol&&deck===undefined&&(z>68||x< -400&&z>4)&&z<1416&&x> -944&&x<276)return avenueGrade(x,z,surface)
+  if(this.hasCapitol&&deck===undefined&&(z>68||x< -400&&z>4||x> -464&&x< -263&&z> -40)&&z<1416&&x> -944&&x<276)return avenueGrade(x,z,surface)
   if(this.hasCapitol&&((x> -55&&x< -38&&z>34&&z<50)||(x> -31&&x< -4&&z< -38&&z> -57)))return frontGrade(x,z,surface)
   if(this.hasLibrary&&atPlaza(x,z))return plazaGrade(x,z,surface)
   if(this.campusCourt&&atCourt(x,z))return courtyard(x,z,surface)
@@ -442,7 +447,7 @@ export class City {
    const [u,v]=parkingLocal(p,x,z),entry=gateFloor(p,this.ground)
    if(v<0){
     if(y>=this.ground(x,z)&&y<entry+p.rise-slabThickness)return false
-   }else if(y<=p.base+(entry-p.base)*Math.max(0,1-v/(p.apron??3))+p.rise*p.levels)return parkingSolid(p,u,v,y,entry)
+   }else if(y<=p.base+(bottomSill(p,entry)-p.base)*Math.max(0,1-v/(p.apron??3))+p.rise*p.levels)return parkingSolid(p,u,v,y,entry)
   }
   const ground=this.ground(x,z,y)
   if(this.passageFloor!==undefined&&ignore!=='507353'&&y>=this.passageFloor+passageHeight&&y<this.passageFloor+16&&z< -1280&&within(x,z,openWalk))return true

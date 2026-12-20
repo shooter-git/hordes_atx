@@ -990,7 +990,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 465708,,backdrop,3.57,masonry,#d3c49e,1,2 1 2 1,extrusion,flat,SAN MARCOS ST,procedural estimate
 465718,,play,8.22,masonry,#c3937c,2,3 2 1 1 1 2 3 5,extrusion,mechanical units,E 3RD ST,procedural estimate
 465759,,backdrop,5.86,masonry,#c4b39e,2,4 3 3 1 1 2,extrusion,flat,SAN MARCOS ST,procedural estimate
-465780,,play,41.29,glass,#4e6774,11,22 17 6 33 28 49,extrusion,mechanical units,W 12TH ST,procedural estimate
+465780,1108 Lavaca and Granger Garage,play,41.29,"stone, concrete and glazing",cream and ochre,9,22 17 6 33 28 49,paired garage wings and angled office,sloping deck and two office roofs,W 12TH ST,"Office photograph, parking operator frontage and 2017 roof returns"
 465802,,play,5.04,masonry,#c3937c,1,4 3 4 3,extrusion,flat,W 18TH ST,procedural estimate
 465947,,backdrop,9.28,masonry,#aaaba3,3,3 3 1 2 2 5,extrusion,flat,E 14TH ST,procedural estimate
 465962,,play,3.44,masonry,#c4b39e,1,5 2 5 2,extrusion,flat,E RIVERSIDE DR,procedural estimate
@@ -1807,7 +1807,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 547838,,play,12.95,masonry,#9b8271,4,1 2 1 2 1 1 4 1 1 5 1 1 3 1,extrusion,flat,W 21ST ST,procedural estimate
 547854,,play,5.09,masonry,#aaaba3,1,4 5 4 5,extrusion,flat,E RIVERSIDE DR,procedural estimate
 547872,,backdrop,4.0,masonry,#986358,1,2 3 1 1 1 2,extrusion,flat,BICKLER RD,procedural estimate
-547879,,play,10.23,masonry,#986358,3,1 2 1 1 3 3 3 1,extrusion,mechanical units,GUADALUPE ST,procedural estimate
+547879,Houghton Carriage House,play,10.23,painted brick and slate,white and charcoal,2,1 2 1 1 3 3 3 1,mansard and west office,dormers and square cupola,GUADALUPE ST,HABS measured elevations and 2017 roof returns
 547955,,backdrop,6.54,masonry,#d3ccc1,2,1 1 6 3 1 1 2 1 1 1 3 1 1 1,extrusion,flat,ACADEMY DR,procedural estimate
 547966,,backdrop,2.4,masonry,#aaaba3,1,2 1 2 1,extrusion,flat,E 2ND ST,procedural estimate
 547970,,play,9.78,masonry,#986358,3,4 3 1 2 1 6 4 11,extrusion,mechanical units,W 6TH ST,procedural estimate
@@ -2620,7 +2620,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 611432,,play,3.96,masonry,#986358,1,2 1 1 1 1 1 1 2 1 1 2 4,extrusion,flat,N IH 35 SVRD SB,procedural estimate
 611441,,backdrop,7.57,masonry,#d3c49e,2,1 2 2 4 3 2,extrusion,mechanical units,HOLLY ST,procedural estimate
 611466,,play,9.28,masonry,#d3ccc1,3,1 1 6 5 4 1 2 2 1 1,extrusion,mechanical units,COLORADO ST,procedural estimate
-611501,,play,13.71,masonry,#d3ccc1,4,4 3 4 3,extrusion,mechanical units,GUADALUPE ST,procedural estimate
+611501,Probable Carriage House Annex,play,13.71,estimated masonry and glazing,neutral,3,4 3 4 3,two roof strips,raised seam,GUADALUPE ST,"State finish-out record and 2017 roof returns, identity inferred"
 611598,,backdrop,3.49,masonry,#c3937c,1,2 2 2 2,extrusion,flat,,procedural estimate
 611618,,backdrop,6.33,masonry,#c4b39e,2,3 2 1 1 3 1 1 2,extrusion,mechanical units,OLIVE ST,procedural estimate
 611629,,backdrop,26.14,masonry,#9b8271,7,28 2 1 7 1 10 5 6 3 1 5 1 6 1 2 1 3 1 3 1 3 6 18,extrusion,mechanical units,N IH 35 SVRD NB,procedural estimate
@@ -3854,7 +3854,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 732462,,play,16.97,masonry,#986358,5,1 1 1 1 8 1 1 1 1 3 1 1 1 2 1 1 1 1 7 1 1 1 1 2 1 1 1 3,extrusion,mechanical units,THE CIRCLE,procedural estimate
 732493,,play,8.82,masonry,#aaaba3,3,4 1 1 3 1 1 2 1 1 1 2 4,extrusion,mechanical units,W 11TH ST,procedural estimate
 732496,,backdrop,9.36,masonry,#d3ccc1,3,3 3 3 3,extrusion,mechanical units,LAMBIE ST,procedural estimate
-732497,,play,25.44,masonry,#986358,7,14 16 21 11 7 4,extrusion,mechanical units,W 11TH ST,procedural estimate
+732497,Ned Granger Building,play,25.44,masonry and stone,pale with red stone entrance,5,14 16 21 11 7 4,stepped east wing,plant enclosures and dish,W 11TH ST,"County facility register, street photograph and 2017 roof returns"
 732527,,backdrop,6.57,masonry,#d3c49e,2,2 2 2 2,extrusion,mechanical units,SUNNY LN,procedural estimate
 732528,"Parlin, Calhoun and Rainey Halls",play,22.59,pale masonry,buff,4,15 6 1 9 3 6 2 9 1 6 16 6 8 9 8 6 9 9 9 6,three connected halls,red tile,INNER CAMPUS DR,landmark approximation
 732538,,play,30.4,masonry,#d3ccc1,9,6 5 21 10 1 7 11 1 12 1 4 4 1 17,extrusion,mechanical units,E 23RD ST,procedural estimate

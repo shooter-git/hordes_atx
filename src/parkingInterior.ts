@@ -8,6 +8,7 @@ import {
   rampStart,
   rampEnd,
   gateFloor,
+  bottomSill,
   slabThickness,
 } from './parkingPlan'
 
@@ -160,7 +161,7 @@ export function parkingInterior(
   for (let k = 0; k < p.levels; k++) {
     const floor = p.base + k * H,
       c = markers[(k + (seed >>> 4)) % markers.length],
-      throat = entry + k * H
+      throat = bottomSill(p, entry) + k * H
     slab(-w, 0, w, start, throat, floor)
     if (multi) {
       slab(-w, start, w, front, floor)
@@ -188,19 +189,19 @@ export function parkingInterior(
       wall(concrete, u, 0, u, p.length, Math.min(throat, floor) - 0.27, Math.max(throat, floor) + H)
       wall(c, u - s * 0.017, start, u - s * 0.017, p.length, floor + 0.982, floor + 1.41)
       wall(dark, u - s * 0.018, start, u - s * 0.018, p.length, floor, floor + 0.186)
-      if (!k) {
+      if (k === (p.entryLevel ?? 0)) {
         const end = p.gate + s * p.span * 0.5
         wall(concrete, u, 0.072, end, 0.072, throat - 0.18, throat + H)
         box(yellow, end + s * 0.088, 0.131, throat + 0.714, 0.165, 0.226, 1.425)
       }
     }
-    if (k) wall(concrete, w, 0.072, -w, 0.072, throat - 0.21, throat + H)
+    if (k !== (p.entryLevel ?? 0)) wall(concrete, w, 0.072, -w, 0.072, throat - 0.21, throat + H)
     wall(concrete, -w, p.length - 0.081, w, p.length - 0.081, floor - 0.18, floor + H)
     wall(c, -w, p.length - 0.104, w, p.length - 0.104, floor + 0.65, floor + 2.13)
     const back = p.length - 0.123
     wall(dark, -1.06, back, 1.06, back, floor + 0.49, floor + 2.23)
     // Facing the far wall, the player's right is negative local u.
-    const number = String(k + 1)
+    const number = String(p.entryLevel ? p.entryLevel - k : k + 1)
     for (const [i, char] of [...number].entries()) {
       const digit = [63, 6, 91, 79, 102, 109, 125, 7, 127, 111][Number(char)]
       const center = ((number.length - 1) * 0.5 - i) * 0.85 + (char === '1' ? 0.31 : 0)

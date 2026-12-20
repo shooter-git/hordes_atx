@@ -10,7 +10,23 @@ export const parkingKey = (site: ParkingSite) => 'parking:' + site.id
 const sites = new Map(parkingSites.map((site) => [parkingKey(site), site]))
 export const parkingRoom = (id: string) => sites.get(id)
 export const gateFloor = (p: ParkingSite, ground: Ground) => ground(...parkingPoint(p, p.gate, 0))
+// The approach on the street deck starts at the pavement elevation.
+// Lower decks use the same slope, offset by their full storey heights.
+export const bottomSill = (p: ParkingSite, entry: number) => entry - (p.entryLevel ?? 0) * p.rise
+// Ease the driveway crossfall into the level slab across the entire
+// usable width. The centre of the sill is its surveyed street height.
+export function apronGrade(p: ParkingSite, u: number, v: number, street: number, sill: number) {
+  const weight = Math.max(
+    0,
+    Math.min(1, 1 - Math.abs(v) / 2.8, (p.span / 2 - Math.abs(u - p.gate)) / 0.5)
+  )
+  return street + weight * (sill - street)
+}
 export const rampCenter = (p: ParkingSite) => -p.width / 2 + rampWidth / 2
+export function nearParkingGate(p: ParkingSite, target: Body) {
+  const [u, v] = parkingLocal(p, target.x, target.z)
+  return v < 0 && (u - p.gate) ** 2 + v ** 2 < 36
+}
 export function atGate(p: ParkingSite, u: number, r = 0) {
   return Math.abs(u - p.gate) < p.span * 0.5 - r
 }
@@ -22,7 +38,7 @@ export function isRamp(p: ParkingSite, u: number, v: number) {
 export function parkingBase(p: ParkingSite, u: number, v: number, entry: number) {
   if (isRamp(p, u, v)) return p.base + (p.rise * (v - rampStart)) / (rampEnd(p) - rampStart)
   const apron = p.apron ?? 3
-  return p.base + (entry - p.base) * Math.max(0, Math.min(1, 1 - v / apron))
+  return p.base + (bottomSill(p, entry) - p.base) * Math.max(0, Math.min(1, 1 - v / apron))
 }
 export function levelAt(p: ParkingSite, u: number, v: number, h: number, entry: number) {
   const first = parkingBase(p, u, v, entry)
@@ -71,7 +87,7 @@ export function walkParking(p: ParkingSite, u: number, v: number, h: number, ent
   if (pier(p, u, v, r)) return
   if (Math.abs(u) > p.width / 2 - r || v > p.length - r || v < 0) return
   const floor = levelAt(p, u, v, h, entry)
-  if (v < r && (floor !== 0 || !atGate(p, u, r))) return
+  if (v < r && (floor !== (p.entryLevel ?? 0) || !atGate(p, u, r))) return
   if (p.levels > 1) {
     const divider = rampWidth - p.width * 0.5
     if (Math.abs(u - divider) < r + 0.12 && v > rampStart - r && v < rampEnd(p) + r) return
@@ -88,7 +104,7 @@ export function parkingSolid(p: ParkingSite, u: number, v: number, y: number, en
   if (v < 0) return false
   if (pier(p, u, v) || y < h || Math.abs(u) > p.width / 2 - 0.12 || v > p.length - 0.12) return true
   const k = Math.floor((y - h) / p.rise)
-  if (v < 0.12 && (k !== 0 || !atGate(p, u))) return true
+  if (v < 0.12 && (k !== (p.entryLevel ?? 0) || !atGate(p, u))) return true
   if (p.levels > 1) {
     const edge = rampWidth - p.width * 0.5
     if (Math.abs(u - edge) < 0.12 && v >= rampStart && v <= rampEnd(p)) return true
@@ -108,14 +124,14 @@ export class ParkingIndex {
 
   readonly active: ParkingSite[]
   constructor(ids: Set<string>) {
-    this.active = parkingSites.filter((p) => ids.has(p.id))
+    this.active = parkingSites.filter((p) => ids.has(p.building ?? p.id))
     for (const p of this.active) {
       for (const [map, center, w, end] of [
         [this.grid, 0, p.width / 2, p.length],
         [this.mouths, p.gate, p.span / 2, 1],
       ] as const) {
         const corners = [center - w, center + w].flatMap((u) =>
-          [-1, end].map((v) => parkingPoint(p, u, v))
+          [map === this.mouths ? -3 : -1, end].map((v) => parkingPoint(p, u, v))
         )
         const X = corners.map(([x]) => Math.floor(x / 40)),
           Z = corners.map(([, z]) => Math.floor(z / 40))
@@ -127,6 +143,19 @@ export class ParkingIndex {
           }
       }
     }
+  }
+  approach(x: number, z: number, h: number, grade: Ground) {
+    const candidates = this.mouths.get(cell(x, z))
+    if (candidates)
+      for (const p of candidates) {
+        const X = x - p.x,
+          Z = z - p.z,
+          v = X * p.dx + Z * p.dz
+        if (v < -2.8 || v > 0.001) continue
+        const u = X * p.dz - Z * p.dx
+        if (atGate(p, u)) return apronGrade(p, u, v, h, gateFloor(p, grade))
+      }
+    return h
   }
   at(x: number, z: number, mouth = false) {
     const sites = (mouth ? this.mouths : this.grid).get(cell(x, z))
@@ -166,7 +195,7 @@ export function parkingMove(p: ParkingSite, body: Body, dx: number, dz: number, 
   let y = old
   function valid(U: number, V: number) {
     if (V < 0) {
-      if (!atGate(p, U, 0.34) || old > entry + 0.48) return false
+      if (!atGate(p, U, 0.34) || Math.abs(old - entry) > 0.48) return false
       y = ground(...parkingPoint(p, U, V))
       return true
     }

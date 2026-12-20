@@ -8,8 +8,8 @@ from scipy.spatial import cKDTree
 from city_scan import base, cell, empty, lake, root, scan
 
 
-def fit():
-    x0, z0, cols, rows = -960, 140, 950, 1160
+def fit(twelfth=False):
+    x0, z0, cols, rows = (-580, -100, 670, 650) if twelfth else (-960, 140, 950, 1160)
     section = np.full((rows, cols), empty, dtype=np.int16)
     name = '3097433c1.laz'
     sources = json.loads((root / 'pipeline/sources.json').read_bytes())
@@ -41,15 +41,20 @@ def fit():
         return dict(u=u, v=v, width=width, height=height, step=step, cols=U.shape[1],
                     cm=np.rint(h * 100).astype(int).tolist())
 
+    if twelfth:
+        return [patch(-404, 88, 148, 162, 2), patch(-500, 164, 38, 42, 2)]
     return [patch(-734, 434, 134, 370, 2), patch(-624, 670, 248, 138, 2)]
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--check', action='store_true')
-    path = root / 'src/data/rioGrade.json'
-    text = json.dumps(fit(), separators=(',', ':')) + '\n'
-    if parser.parse_args().check:
+    parser.add_argument('--twelfth', action='store_true')
+    args = parser.parse_args()
+    name = 'twelfthGrade' if args.twelfth else 'rioGrade'
+    path = root / f'src/data/{name}.json'
+    text = json.dumps(fit(args.twelfth), separators=(',', ':')) + '\n'
+    if args.check:
         assert text == path.read_text()
     else:
         path.write_text(text)

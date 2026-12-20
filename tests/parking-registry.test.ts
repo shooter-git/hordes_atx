@@ -50,24 +50,28 @@ test('Every surveyed structure is represented once and all its mapped levels can
       if (v >= (p.apron ?? 3))
         assert.ok(Math.abs(actor.y - (p.base + k * p.rise)) < 0.001, p.id + ' deck ' + k)
     }
-    leg(p.gate, 4, 0)
-    leg(0, 4, 0)
-    leg(0, back, 0)
-    leg(0, 4, 0)
-    for (let k = 1; k < p.levels; k++) {
+    const street = p.entryLevel ?? 0
+    leg(p.gate, 4, street)
+    leg(0, 4, street)
+    leg(0, back, street)
+    leg(0, 4, street)
+    function up(k: number) {
       leg(center, 4, k - 1)
       leg(center, back, k)
       leg(0, back, k)
       leg(0, 4, k)
     }
-    for (let k = p.levels - 1; k > 0; k--) {
+    function down(k: number) {
       leg(0, back, k)
       leg(center, back, k)
       leg(center, 4, k - 1)
       leg(0, 4, k - 1)
     }
-    leg(p.gate, 4, 0)
-    leg(p.gate, 0.03, 0)
+    for (let k = street; k > 0; k--) down(k)
+    for (let k = 1; k < p.levels; k++) up(k)
+    for (let k = p.levels - 1; k > street; k--) down(k)
+    leg(p.gate, 4, street)
+    leg(p.gate, 0.03, street)
     for (const u of parkingGrid(p).columns)
       for (const v of parkingGrid(p).rows) {
         assert.ok(parkingSolid(p, u, v, p.base + 1.5, entry))

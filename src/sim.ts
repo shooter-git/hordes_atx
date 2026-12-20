@@ -1,4 +1,4 @@
-import { gateFloor, parkingBase, parkingKey, parkingMove, parkingPursuit, parkingRoom, slabThickness } from './parkingPlan'
+import { gateFloor, parkingBase, parkingKey, nearParkingGate, parkingMove, parkingPursuit, parkingRoom, slabThickness } from './parkingPlan'
 import { parkingLocal, parkingPoint } from './parkingSites'
 import { packedWing, powerWing, shores, type Wing } from './paramotor'
 import {guadStack} from './guadStackPlan'
@@ -428,7 +428,7 @@ export class Simulation extends City{
    if(dist(origin.street,{x,z})<35)continue
    const m=patrols[Math.floor(i*stride)]
    if(!m)break
-   const y=parkingBase(site,u,v,gateFloor(site,this.ground))+(upper?Math.floor(site.levels/2)*site.rise:0)
+   const y=parkingBase(site,u,v,gateFloor(site,this.ground))+(upper?Math.floor(site.levels/2):site.entryLevel??0)*site.rise
    Object.assign(m,{x,z,y,tx:x,tz:z,roof:parkingKey(site)})
   }
   this.recount()
@@ -2633,7 +2633,11 @@ export class Simulation extends City{
   // Calm wanderers update in coarser steps with distance: every other step
   // past 30 m (9 mm strides at their pace), twice a second past 180 m and once
   // a second past 300 m. Anything alerted or chasing runs every step.
-  const parking=parkingRoom(m.roof),sameDecks=parking&&target?.roof===m.roof
+  const parking=parkingRoom(m.roof)
+  // A ramp can carry the pursuer beyond street hearing range, even
+  // when the player is waiting at the mouth of the same garage.
+  const sameDecks=parking&&target&&(target.roof===m.roof||
+   (!target.roof&&!target.inside&&nearParkingGate(parking,target)))
   const calm=distance>30&&!m.alert&&!sameDecks,period=distance>300?60:distance>180?30:2
   if(calm&&(s.tick+i)%period!==0)return
   const elapsed=calm?period/60:dt

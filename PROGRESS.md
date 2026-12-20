@@ -1,5 +1,11 @@
 # Development log
 
+## West Twelfth and garage approaches, package 0.2.20
+
+- [Block 0220](docs/granger.md) adds four fitted exteriors, including the two parts of [1108 Lavaca and Granger Garage](docs/1108-lavaca.md), three secondary panels and four pay signposts. Both bearings on all four streets and eleven closer cameras have day and night views in `bench/twelfth.mjs`. The 104 road samples are within 0.019 m of the source survey, which was also used to fit the surface.
+- [Nine new parking records](docs/parking-audit.md) bring the registry to 124. The standard sweep passed 127 openings with 20,598 movement samples. The wider run passed 47,933 inbound samples across all 127 openings after resolving 30 edge failures. It exercises up to seven tracks per driveway. The nine additions accounted for 3,192 samples. Independent QA checked sentries in all 18 start and horde combinations and eight saved pursuits across the two four-level basements.
+- Local release verification for the previous merge completed with 921 passing unit tests and all twelve browser tests. A network change interrupted the first startup test. The repeat kept console assertions enabled. Physical phone, controller and integrated graphics measurements remain outstanding.
+
 ## Covered parking and Auditorium Shores, package 0.2.19
 
 - [Parking](docs/parking-audit.md) covers 115 building records. The independent sweep crossed 118 driveways using three lines in each direction, testing 19,230 inbound points against 600 scene meshes across 89 cells. All passed, including both bands of the terrain mesh. A separate round trip covered 495 new levels and 762 ramp traversals. The opening roster includes infected in each garage at each of the six starts. A campaign save retains the remaining roster so loading a cleared area cannot repopulate it.

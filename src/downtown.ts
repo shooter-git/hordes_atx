@@ -1,3 +1,4 @@
+import { grangerStreet, grangerPosts } from './grangerStreet'
 import {posadaPlanting} from './posada'
 import {rioGrounds} from './rioGrounds'
 import {memorialGrade,oaks} from './woodmanseePlan'
@@ -127,7 +128,7 @@ import { seaholm } from './seaholm'
 import { riverTower } from './river'
 import { TerrainBands, coarseIndices } from './terrainBands'
 import {mappedCrowns} from './mappedCrowns'
-import { artsBlock, avenue } from './avenuePlan'
+import { artsBlock, avenue, inAvenue } from './avenuePlan'
 import { TowerTime } from './towerTime'
 import { FarBuildings } from './farBuildings'
 import { Planting,cullGrove, grove, streetTrees, treePost, beds, boulevard } from './trees'
@@ -479,6 +480,22 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       })
       m.userData.fine = m.geometry.index
     }
+    if(extension && x < -480 && x+10*dx > -550 && z < 50 && z+10*dz > 0){
+      coarse=gradePatch(m.geometry,coarse,[-550,0,-480,50],(a,b,dem)=>{
+        const [u,v]=inAvenue(a,b)
+        const weight=Math.max(0,Math.min(1,(u+500)/9,(-467-u)/9,(v-164)/9,(206-v)/9,(50-b)/5))
+        return dem+weight*(avenueGrade(a,b,grade(a,b))-.19-dem)
+      })
+      m.userData.fine=m.geometry.index
+    }
+    if(extension && x < -260 && x+10*dx > -470 && z < 170 && z+10*dz > -40){
+      coarse=gradePatch(m.geometry,coarse,[-470,-40,-260,170],(a,b,dem)=>{
+        const [u,v]=inAvenue(a,b)
+        const weight=Math.max(0,Math.min(1,(u+404)/8,(-256-u)/8,(v-88)/8,(250-v)/8))
+        return dem+weight*(avenueGrade(a,b,grade(a,b))-.19-dem)
+      })
+      m.userData.fine=m.geometry.index
+    }
     if(extension)for(const bounds of [[-950,180,-610,330],[-950,330,-520,550],[-950,550,-550,680]]){
       const [l,t,r,b]=bounds
       if(x>=r||x+10*dx<=l||z>=b||z+10*dz<=t)continue
@@ -714,6 +731,7 @@ export class Downtown extends T.Group {
       for (const f of c.fixtures) if (f.kind === 'lamp') posts.push({ x: f.row[0], z: f.row[1], r: 0.15 })
       for (const [x, z] of c.signs) posts.push({ x, z, r: 0.08 })
     }
+    if (w.buildings.some(b=>b.id==='732497')) posts.push(...grangerPosts.map(([x,z])=>({x,z,r:.08})))
     sim.plant(posts)
     const water = new Batch()
     for (const c of this.cells.values()) {
@@ -882,6 +900,7 @@ export class Downtown extends T.Group {
       road = new Batch(),planting=new Planting()
     for (const b of c.buildings) {
       const custom=northExterior(b.id)
+      if(near && b.id==='732497')grangerStreet(mat,this.ground,lighting)
       if (
         !near &&
         !b.landmark &&
