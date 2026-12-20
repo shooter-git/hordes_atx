@@ -1,3 +1,4 @@
+import {crossing,sweattFoot,spanHeight as skywalkHeight,returnHeight} from './skywalkPlan'
 import {westWalk} from './bremondPlan'
 import {plazaGrade as countyPlazaGrade} from './plazaGrade'
 import {plazaFixtures,plazaRoof} from './justicePlan'
@@ -151,7 +152,7 @@ export class City {
    const b=obstacles[index],p=b.p
    if(p.length===52){
     obstacles.splice(index,1,{...b,p:[...p.slice(42),...p.slice(0,18)]},
-     {...b,p:p.slice(18,42)},{id:'woodmansee-span',p:[p[17],p[18],p[41],p[42]],underside:35,h:38.56})
+     {...b,p:sweattFoot(p)},...crossing)
     const canopy=obstacles.findIndex(b=>b.id==='677392')
     if(canopy>=0)obstacles.splice(canopy,1,...plazaRoof())
     obstacles.push(...plazaFixtures)
@@ -427,6 +428,11 @@ export class City {
    }
    if(b.id==='civic-court-north'||b.id==='civic-court-south')return y<38.71&&within(x,z,b.p)
    if(b.id.startsWith('first-ramp-'))return within(x,z,b.p)&&firstRampBlocks(b.id,x,z,y,this.ground(x,z),b.h)
+   if(b.id==='woodmansee-span'||b.id==='woodmansee-return'){
+    if(y<35||!within(x,z,b.p))return false
+    const [u,v]=inCounty(x,z)
+    return y<(b.id==='woodmansee-span'?skywalkHeight(u):returnHeight(u,v))
+   }
    if(b.underside!==undefined)return y>=b.underside&&y<b.h&&within(x,z,b.p)
    if(northPlan(b.id)||b.id===offices||b.id===bakery||b.id===ninthWest)return y<b.h&&within(x,z,b.p)
    if(b.id===artsBlock)return within(x,z,b.p)&&westTop(...inAvenue(x,z),y)>y
