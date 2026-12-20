@@ -30,3 +30,5 @@ public/credits.txt
 *.laz
 *.las
 *.tfstate*
+# the music's sources: a private repository of their own (HO[LO] commits there)
+/.holo/
