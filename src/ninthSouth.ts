@@ -28,7 +28,6 @@ import { inAvenue } from './avenuePlan'
 const iron = 0x353b3b,
   frost = 0xd4d3c8,
   ash = 0x918677,
-  cedar = 0x6e4b37,
   warm = 0xffda91,
   shadow = 0x494841
 export function ninthSouth(

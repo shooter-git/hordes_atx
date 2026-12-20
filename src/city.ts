@@ -1,3 +1,5 @@
+import { ninthSouthWalk } from './ninthSouthPlan'
+import { isNinthNorth, ninthNorthWalk, ninthTop, eave } from './ninthNorthPlan'
 import { sampsonHouseWalk } from './sampsonHousePlan'
 import { poolOutline } from './regencyPlan'
 import { westTenthNorthWalk } from './westTenthNorthPlan'
@@ -305,6 +307,13 @@ export class City {
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
   if(this.hasCapitol&&deck===undefined){
+   if(x> -810 && x< -677 && z>113 && z<245){
+    const [u,v]=inAvenue(x,z)
+    if(u> -702&&u< -608&&v>351&&v<444){
+     const h=avenueGrade(x,z,surface)
+     return v<400?ninthNorthWalk(u,v,h):ninthSouthWalk(x,z,h)
+    }
+   }
    if(x> -777 && x< -710 && z>55 && z<118){
     const [u,v]=inAvenue(x,z)
     if(u> -703&&u< -655&&v>284&&v<336)return sampsonHouseWalk(x,z,avenueGrade(x,z,surface))
@@ -526,6 +535,7 @@ export class City {
     const [u,v]=inCounty(x,z)
     return y<(b.id==='woodmansee-span'?skywalkHeight(u):returnHeight(u,v))
    }
+   if(isNinthNorth(b.id)&&b.h===eave(b.id))return within(x,z,b.p)&&y<ninthTop(b.id,...inAvenue(x,z))
    if(isWestTenthSouth(b.id)){
     const roof=b.h===fronts[b.id].eave
     return (b.underside===undefined||y>=b.underside) && within(x,z,b.p) && y<(roof?southTop(b.id,...inAvenue(x,z)):b.h)

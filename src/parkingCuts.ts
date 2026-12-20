@@ -184,19 +184,34 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
   function box(c: number, u: number, v: number, H: number, w: number, t: number, d: number) {
     g.box(c, p.x + p.dz * u + p.dx * v, y + H, p.z - p.dx * u + p.dz * v, w, t, d, a)
   }
-  for (const s of [-1, 1]) {
-    const edge = p.gate + s * p.span * 0.5
-    box(0x878580, edge + s * 0.122, -0.143, h * 0.5 - 0.18, 0.26, h + 0.4, 0.574)
-    box(0x393d3b, edge + s * 0.12, -0.438, 0.68, 0.242, 1.36, 0.024)
-    for (let i = 0; i < 4; i++)
-      box(0xe5a32a, edge + s * 0.12, -0.454, 0.25 + i * 0.308, 0.224, 0.156, 0.014)
+  if (p.id === '484770') {
+    // The residential gate is raised above the full drive clearance.
+    for (const sign of [-1, 1]) {
+      const edge = p.gate + sign * p.span * 0.5
+      box(0xb6ac9b, edge + sign * 0.12, -0.14, h * 0.5 - 0.18, 0.24, h + 0.4, 0.574)
+      box(0x555551, edge + sign * 0.048, -0.435, h * 0.5, 0.077, h, 0.02)
+      box(0x353736, edge + sign * 0.15, -0.446, 0.99, 0.117, 0.21, 0.045)
+    }
+    box(0xc7bcac, p.gate, -0.12, h + 0.315, p.span + 0.5, 0.63, 0.62)
+    box(0x434747, p.gate, -0.438, h + 0.215, p.span, 0.43, 0.025)
+    for (let j = 0; j < 5; j++)
+      box(0x82827d, p.gate, -0.46, h + 0.047 + j * 0.083, p.span - 0.05, 0.063, 0.042)
+  } else {
+    for (const s of [-1, 1]) {
+      const edge = p.gate + s * p.span * 0.5
+      box(0x878580, edge + s * 0.122, -0.143, h * 0.5 - 0.18, 0.26, h + 0.4, 0.574)
+      box(0x393d3b, edge + s * 0.12, -0.438, 0.68, 0.242, 1.36, 0.024)
+      for (let i = 0; i < 4; i++)
+        box(0xe5a32a, edge + s * 0.12, -0.454, 0.25 + i * 0.308, 0.224, 0.156, 0.014)
+    }
+    box(0x696a66, p.gate, -0.15, h + 0.147, p.span + 0.54, 0.313, 0.599)
+    box(0x333937, p.gate, -0.46, h + 0.147, p.span * 0.61, 0.199, 0.04)
+    for (let j = -1; j <= 1; j++)
+      box(0xeac55d, p.gate + j * p.span * 0.206, -0.486, h + 0.15, p.span * 0.099, 0.081, 0.015)
   }
-  box(0x696a66, p.gate, -0.15, h + 0.147, p.span + 0.54, 0.313, 0.599)
-  box(0x333937, p.gate, -0.46, h + 0.147, p.span * 0.61, 0.199, 0.04)
-  for (let j = -1; j <= 1; j++)
-    box(0xeac55d, p.gate + j * p.span * 0.206, -0.486, h + 0.15, p.span * 0.099, 0.081, 0.015)
   const e = returnGate(p)
-  // Both Nueces drives already receive the approach blend through City.ground.
+  const surveyedDrive = e || p.id === '484770'
+  // The fitted Nueces drives already receive the approach blend through City.ground.
   // Match the sidewalk lift at the street and the interior slab at the gate.
   const lift = (d: number) => 0.009 + 0.045 * Math.min(d, 1)
   // Blend the flat sill to the terrain across the full opening.
@@ -205,7 +220,11 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
       z = p.z - p.dx * u + p.dz * v
     return [
       x,
-      e ? ground(x, z) + lift(-v) : v < 0 ? apronGrade(p, u, v, ground(x, z), y) + 0.051 : y + 0.009,
+      surveyedDrive
+        ? ground(x, z) + lift(-v)
+        : v < 0
+          ? apronGrade(p, u, v, ground(x, z), y) + 0.051
+          : y + 0.009,
       z,
     ] as [number, number, number]
   }
@@ -248,7 +267,7 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
         else g.quad(A, D, C, B, 0x938d81)
       }
   }
-  const reach = e ? streetCut : 3.35
+  const reach = surveyedDrive ? streetCut : 3.35
   for (let i = 0; i < 8; i++) {
     const l = p.gate + p.span * (i / 8 - 0.5),
       r = l + p.span / 8
@@ -259,7 +278,7 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
         B = at(l, b),
         C = at(r, b),
         D = at(r, a)
-      if (e) {
+      if (surveyedDrive) {
         if (i === 0) joint(A, B, 0x99958b)
         if (i === 7) joint(C, D, 0x99958b)
         if (k === 0) joint(D, A, 0x99958b)

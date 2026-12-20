@@ -1,3 +1,4 @@
+import {nuecesNinthWalks,nuecesNinthStreet} from './nuecesNinthStreet'
 import {nuecesTenthWalks,nuecesTenthStreet} from './nuecesTenthStreet'
 import {westTenthStreet,westTenthWalks} from './westTenthStreet'
 import { peaseStreet, peaseWalks } from './peaseStreet'
@@ -25,6 +26,7 @@ const landings: Record<string, { p: number[]; i: number[] }> = returns
 export function middleWalks(walks: Road[]) {
   return clipWalks(walks, [
     ...westTenthWalks,
+    ...nuecesNinthWalks,
     ...nuecesTenthWalks,
     ...peaseWalks,
     // The county panels replace only the perimeter and public plaza.
@@ -49,6 +51,7 @@ export function middlePaving(
   parking: Batch,
   grade: PavingGrade
 ) {
+  if (buildings.some(b=>b.id==='484770')) nuecesNinthStreet(walk, parking, grade)
   if (buildings.some(b=>b.id==='502964')) nuecesTenthStreet(walk, parking, grade)
   if (buildings.some(b=>b.id==='507697')) westTenthStreet(walk, parking, grade)
   if (buildings.some((b) => b.id === '734780')) peaseStreet(walk, parking, grade)
