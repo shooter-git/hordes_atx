@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ammoCrate, createSim, kitName } from '../src/sim'
+import { countyGarage, garagePoint } from '../src/garagePlan'
 import type { World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -93,6 +94,23 @@ test('walk through each lobby, access roof and descend to street in every distri
     const sector = s.sectors.slice().sort((a, b) => distance(a) - distance(b))[0]
     covered.add(sector.name)
     Object.assign(p, room.door)
+    if (room.id === countyGarage) {
+      // The map pin sits on an open apron. The full switchback journeys
+      // from both streets are exercised separately in garage-walk.test.ts.
+      assert.doesNotMatch(sim.prompt(p.id), /enter garage/i)
+      use()
+      assert.equal(p.inside, '')
+      const [x, z] = garagePoint(-4.7, -11)
+      const yaw = Math.atan2(x - p.x, p.z - z)
+      for (let i = 0; i < 135; ++i) sim.step({p1: {forward: 1, yaw}})
+      assert.equal(p.roof, countyGarage)
+      assert.ok(Math.hypot(p.x - x, p.z - z) < 1)
+      for (let i = 0; i < 135; ++i) sim.step({p1: {forward: 1, yaw: yaw + Math.PI}})
+      assert.equal(p.roof, '')
+      assert.equal(p.inside, '')
+      assert.ok(Math.hypot(p.x - room.door.x, p.z - room.door.z) < 0.3)
+      continue
+    }
     use()
     assert.equal(p.inside, room.id, 'door ' + room.id)
     const cross = () => {

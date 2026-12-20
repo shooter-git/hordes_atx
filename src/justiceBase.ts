@@ -1,3 +1,5 @@
+import { woodmansee } from './woodmansee'
+import { skywalk } from './skywalk'
 import { countyFlags } from './countyFlags'
 import { type Batch } from './mesh'
 import { wall, type Face } from './frontage'
@@ -153,6 +155,7 @@ function annex(f: Face, near: boolean, low: number, plaza = false) {
 }
 export function justiceBase(g: Batch, ring: Point[], grade: Grade, near: boolean, inset: Point[][]) {
   countyFlags(g, grade, near)
+  woodmansee(g, grade, near)
   // The south wing rises continuously from the street. Terminate the
   // shared plinth at its wall so that no ledge cuts across the windows.
   const outer = jailRim[jailRim.length - 1]
@@ -216,14 +219,9 @@ export function justiceBase(g: Batch, ring: Point[], grade: Grade, near: boolean
     f.box(pier, f.m, 53.13, -0.108, f.length, 1.04, 0.22)
     f.box(0xe2d9c5, f.m, 53.63, -0.1, f.length + 0.04, 0.08, 0.29)
   }
-  // Raised enclosed walk across Woodmansee Plaza.
-  const span = wall(g, ring[17], ring[18], 0)
-  const crossing = [ring[17], ring[18], ring[41], ring[42]]
-  g.cap(crossing, 38.56, shade)
-  g.cap(crossing, 35, shade)
-  for (const f of [span, wall(g, ring[41], ring[42], 0)]) {
-    f.plate(0xaaa08d, f.m, 36.78, 0.022, f.length, 3.53)
-    glass(f, f.m, f.length - 0.11, 36.79, 2.52, Math.round(f.length / 1.47), near)
-    for (const h of [35.12, 38.47]) f.box(0x837769, f.m, h, 0.067, f.length, 0.18, 0.182)
-  }
+  // Close the recess above and below the elevated crossing.
+  const end = wall(g, ring[17], ring[42], 0)
+  concrete(end, grade(...ring[17]) - 1.5, base, 0xc8baa4)
+  for (const y of [31, 33.96, 40.79]) end.plate(shade, end.m, y, 0.032, end.length, 0.042)
+  skywalk(g, near)
 }

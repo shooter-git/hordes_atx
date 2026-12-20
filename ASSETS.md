@@ -1,5 +1,15 @@
 # Asset register
 
+## San Antonio and the blocks south of Ninth
+
+| Original geometry | Source | Near and distant triangles | Materials | Review |
+| --- | --- | --- | --- | --- |
+| County exterior including the memorial and roof enclosure | [County evidence](docs/county.md) | 53,416 and 13,972 opaque, 246 and 2 lighting, ten wire triangles at either distance | Shared concrete and window shader | Survey fit, memorial relief and seating interpreted |
+| Library campus and historic homes, 17 outlines | [Bremond study](docs/bremond.md) | 53,746 and 22,252 plus 12,154 and 2,934 for landscaping | Shared glazing, masonry and vertex colors | Appearance review open |
+| Eight West Ninth exteriors | [Nueces study](docs/west-ninth.md) | Per building limits in [geometry tests](tests/west-ninth.test.ts) | Existing probes and procedural screens | South fronts partly occluded |
+
+The project generated the meshes at both detail levels and reused the existing texture set. No new surface texture files are required. The lighting and skyline maps were regenerated at their existing resolutions.
+
 ## County complex
 
 [Justice center, jail, plaza and courthouse](docs/county.md) use original procedural geometry. The shared exterior batches have 47,997 opaque and 246 lighting triangles nearby, 10,227 and 2 at distance. The five transparent lattice panels add ten triangles and one draw at either level. The canopy, standing seams, strip glazing, benches, lamps and flags share the existing material system. Concrete uses the existing grain map. No new texture or photo asset ships. The block remains under visual review.

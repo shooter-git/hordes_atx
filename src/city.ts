@@ -1,7 +1,11 @@
+import {memorialGrade,memorialFixtures} from './woodmanseePlan'
+import {crossing,sweattFoot,spanHeight as skywalkHeight,returnHeight} from './skywalkPlan'
+import {westWalk} from './bremondPlan'
 import {plazaGrade as countyPlazaGrade} from './plazaGrade'
 import {plazaFixtures,plazaRoof} from './justicePlan'
 import {cathedralWalk} from './cathedralSteps'
 import {streetSheet,updateStreetHeights} from './streetSheets'
+import {westSeventhLane} from './sideStreets'
 import {streetDecks} from './streetDecks'
 import {civicWalk,civicFixtures} from './guadalupeEastPlan'
 import { isBrazosSixth } from './brazosSixthPlan'
@@ -38,7 +42,7 @@ import {creekDeck,creekRoad,isCreekSpan} from './creekSpans'
 import {firstDeck} from './firstGrade'
 import {isFirst} from './firstPlan'
 import {nearCreek,byPfluger,byFirst,underLamar,pflugerDeck,lowerGrade,replacedSpan} from './bridgeGrade'
-import {countyGarage,garageWalk,garageTop,westY,landing,garageAccess,garageGrade} from './garagePlan'
+import {countyGarage,garageWalk,garageTop,garageSolid,garageInterior,byGarage,westY,landing,garageAccess,garageGrade} from './garagePlan'
 import {sixth,sixthWall,centerId,entryWalls,clockFoot,townClock} from './sixthPlan'
 import {byCivic,civicBlock, civicGrade, civicObstacles, justiceTop, inCounty,countyPoint} from './civicGrade'
 import {atPlaza,stacks,plazaGrade,inLibrary,topOfStack,lightWell,piers} from './libraryPlan'
@@ -91,6 +95,7 @@ export class City {
  private roads:MapRoad[]
  private bridges=new Map<number,MapRoad[]>()
  private shore=new Map<number,[Point,Point][]>()
+ private hasGarage:boolean
  private hasCivic:boolean
  private hasLibrary:boolean
  private hasBasin:boolean
@@ -110,6 +115,7 @@ export class City {
   world=updateStreetHeights(world)
   this.world=resolveBikeway(world)
   this.hasCapitol=world.buildings.some(b=>b.id===capitol)
+  this.hasGarage=world.buildings.some(b=>b.id===countyGarage)
   this.hasCivic=world.buildings.some(b=>b.id===civicBlock)
   this.hasLibrary=world.buildings.some(b=>b.id===stacks)
   this.hasBasin=world.buildings.some(b=>b.landmark==='ut')
@@ -149,10 +155,10 @@ export class City {
    const b=obstacles[index],p=b.p
    if(p.length===52){
     obstacles.splice(index,1,{...b,p:[...p.slice(42),...p.slice(0,18)]},
-     {...b,p:p.slice(18,42)},{id:'woodmansee-span',p:[p[17],p[18],p[41],p[42]],underside:35,h:38.56})
+     {...b,p:sweattFoot(p)},...crossing)
     const canopy=obstacles.findIndex(b=>b.id==='677392')
     if(canopy>=0)obstacles.splice(canopy,1,...plazaRoof())
-    obstacles.push(...plazaFixtures)
+    obstacles.push(...plazaFixtures,...memorialFixtures)
    }
    obstacles.push(...civicObstacles)
   }
@@ -286,9 +292,17 @@ export class City {
   if(deck===undefined&&this.longCenter&&inSite(x,z))return siteGround(x,z,surface)
   if(deck===undefined&&this.waterfront&&(byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)||byRiver(x,z)||byLattice(x,z)||this.creeks&&nearCreek(x,z)))return lowerGrade(x,z,this.hasCapitol?avenueGrade(x,z,surface):surface)
   // Fade the street correction into the independent park and forecourt survey.
-  if(this.hasCivic&&x> -640&&x< -517&&z>64&&z<161){
+  if(this.hasCivic&&x> -640&&x< -517&&z>64&&z<180){
    const [u,v]=inCounty(x,z)
-   if(u> -60&&u<38&&v> -39&&v<25)return countyPlazaGrade(u,v,this.hasCapitol&&deck===undefined?avenueGrade(x,z,surface):surface)
+   if(u> -60&&u<38&&v> -39&&(v<25||u>1&&u<28&&v<51)){
+    const base=this.hasCapitol&&deck===undefined?avenueGrade(x,z,surface):surface
+    return memorialGrade(u,v,countyPlazaGrade(u,v,base))
+   }
+  }
+  if(this.hasCapitol&&deck===undefined&&x> -709&&x< -542&&z>295&&z<515){
+   const [u,v]=inAvenue(x,z)
+   if((v>460.3&&v<475.4&&Math.abs(u+440.21)<5.39)||(v>576&&v<650&&u> -530&&u< -400))
+    return westWalk(u,v,avenueGrade(x,z,surface))
   }
   if(this.hasCivic&&byCivic(x,z)){
    const street=this.hasCapitol&&deck===undefined?avenueGrade(x,z,surface):surface
@@ -384,8 +398,8 @@ export class City {
   const post=(byPost(clockPost)&&edgeDist(...clockPost,[from.x,from.z],[to.x,to.z])<.4)||(byPost(townClock)&&edgeDist(...townClock,[from.x,from.z],[to.x,to.z])<.4)
   const portal=Math.max(from.x,to.x)>-277&&Math.min(from.x,to.x)<-269&&Math.max(from.z,to.z)>676&&Math.min(from.z,to.z)<691&&edgeDist(...avenue(-53.51,734.5),[from.x,from.z],[to.x,to.z])<5
   const piers=Math.max(from.x,to.x)>-242&&Math.min(from.x,to.x)<-234&&Math.max(from.z,to.z)>568&&Math.min(from.z,to.z)<585&&dist(from,to)<40
-  const byGarage=Math.max(from.x,to.x)>-663&&Math.min(from.x,to.x)<-588&&Math.max(from.z,to.z)>166&&Math.min(from.z,to.z)<227&&Math.max(from.y,to.y)>38
-  const n=Math.ceil(dist(from,to)/(byGarage ? .12 : post||piers||portal ? .18 : civic ? .216 : garden ? .27 : 1.25))
+  const byGarage=Math.max(from.x,to.x)>-663&&Math.min(from.x,to.x)<-588&&Math.max(from.z,to.z)>166&&Math.min(from.z,to.z)<227&&Math.max(from.y,to.y)>22
+  const n=Math.ceil((byGarage?Math.hypot(from.y-to.y,dist(from,to)):dist(from,to))/(byGarage ? .12 : post||piers||portal ? .18 : civic ? .216 : garden ? .27 : 1.25))
   for(let i=1;i<n;i++){
    const t=i/n,x=from.x+(to.x-from.x)*t,z=from.z+(to.z-from.z)*t
    const y=from.y+(to.y-from.y)*t
@@ -398,7 +412,7 @@ export class City {
  solid(x:number,y:number,z:number,from:Pos={x,y,z},ignore='',garden=this.hasBasin&&x>16&&x<58&&z> -1043&&z< -1000){
   const ground=this.ground(x,z,y)
   if(this.passageFloor!==undefined&&ignore!=='507353'&&y>=this.passageFloor+passageHeight&&y<this.passageFloor+16&&z< -1280&&within(x,z,openWalk))return true
-  if((ground>y&&!(garden&&within(x,z,pool)))||this.index.get(key(x,z))?.some(({b})=>{
+  if((ground>y&&!(garden&&within(x,z,pool))&&!(this.hasGarage&&byGarage(x,z)&&garageInterior(x,z)))||this.index.get(key(x,z))?.some(({b})=>{
    // An external camera may target this building. A visitor standing
    // on the east landing still has the drum between them and the west.
    if(b.id!==countyGarage&&b.id!==civicBlock&&b.id===ignore&&b.id!==plant&&(b.id!==capitol||!within(from.x,from.z,b.p)))return false
@@ -411,7 +425,7 @@ export class City {
  private volumeSolid(b:Volume,x:number,z:number,y:number,ground:number):boolean{
   // The Palmer Events Center roof is a surface rising to a raised rim.
   if(b.id===palmerId&&this.longCenter)return within(x,z,b.p)&&palmerRoof(x,z)>y
-   if(b.id===countyGarage)return y<garageTop(x,z)&&within(x,z,b.p)
+   if(b.id===countyGarage)return within(x,z,b.p)&&garageSolid(x,y,z,this.ground)
    if(b.id===civicBlock)return within(x,z,b.p)&&justiceTop(...inCounty(x,z))>y
    if(b.id.startsWith('civic-bench')){
     if(!within(x,z,b.p))return false
@@ -420,6 +434,11 @@ export class City {
    }
    if(b.id==='civic-court-north'||b.id==='civic-court-south')return y<38.71&&within(x,z,b.p)
    if(b.id.startsWith('first-ramp-'))return within(x,z,b.p)&&firstRampBlocks(b.id,x,z,y,this.ground(x,z),b.h)
+   if(b.id==='woodmansee-span'||b.id==='woodmansee-return'){
+    if(y<35||!within(x,z,b.p))return false
+    const [u,v]=inCounty(x,z)
+    return y<(b.id==='woodmansee-span'?skywalkHeight(u):returnHeight(u,v))
+   }
    if(b.underside!==undefined)return y>=b.underside&&y<b.h&&within(x,z,b.p)
    if(northPlan(b.id)||b.id===offices||b.id===bakery||b.id===ninthWest)return y<b.h&&within(x,z,b.p)
    if(b.id===artsBlock)return within(x,z,b.p)&&westTop(...inAvenue(x,z),y)>y
@@ -467,6 +486,14 @@ export class City {
    const ceiling=Math.max(b.h,ground+b.h,...(plates?plates.map(s=>s.top):[]))+3
    if(best&&best.y>=Math.min(y,ceiling))continue
    const test=(h:number)=>this.volumeSolid(b,x,z,h,ground)
+   // A ramp is thinner than the generic vertical probe interval.
+   if(b.id===countyGarage){
+    const top=garageTop(x,z)
+    if(y>=top){
+     if(!best||best.y<top)best={y:top,id:b.id,inside:false}
+     continue
+    }
+   }
    // A thin, sloping canopy can fit between two 45 cm samples.
    if(b.id==="677392"&&b.underside!==undefined){
     if(y>=b.underside)best={y:Math.min(b.h,y),id:b.id,inside:y<b.h}
@@ -502,12 +529,13 @@ export class City {
   let best=Infinity,goal: (Pos & {yaw:number}) | undefined
   for(const road of this.roads){
    if(name&&!road.name?.toLowerCase().includes(name.toLowerCase()))continue
-   for(let i=1;i<road.p.length;i++){
-    const [ax,az]=road.p[i-1],[bx,bz]=road.p[i],dx=bx-ax,dz=bz-az
+   const lane=westSeventhLane(road),path=lane??road.p
+   for(let i=1;i<path.length;i++){
+    const [ax,az]=path[i-1],[bx,bz]=path[i],dx=bx-ax,dz=bz-az
     const t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0)
     const u=ax+t*dx,v=az+t*dz,d=Math.hypot(u-x,v-z)
     if(d<best && !this.blocked(u,v,2)&&!this.wet(u,v)){
-     const dir=dz>0?-1:1
+     const dir=!lane&&dz>0?-1:1
      best=d; goal={...this.pos(u,v),yaw:Math.atan2(dx*dir,-dz*dir)}
     }
    }

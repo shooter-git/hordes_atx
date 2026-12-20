@@ -149,7 +149,7 @@ test('the jail yard has a separate deck, four permeable panels and a light canop
   }
   mesh.geometry.dispose()
 })
-test('public walks remain open under the gable and the slanted join to the eastern courthouse', () => {
+test('public walks remain open under the gable and the stepped join to the eastern courthouse', () => {
   for (let u = -16.35; u < 8; u += 0.2) {
     const [x, z] = countyPoint(u, 7.08)
     assert.equal(city.blocked(x, z, 0.42), false)
@@ -170,9 +170,17 @@ test('public walks remain open under the gable and the slanted join to the easte
   }
   for (const near of [false, true]) {
     const sample = roof(near)
-    for (const u of [4, 14, 27, 28.25, 29.25, 30.25, 31.25]) {
-      const [x, z] = countyPoint(u, -17.6)
-      assert.ok(Math.abs(sample(u, -17.6) - 38.56) < 0.03)
+    for (const [u, y] of [
+      [4, 38.58],
+      [14, 38.51],
+      [27, 39.8],
+      [28.25, 39.8],
+      [29.25, 39.8],
+      [30.25, 39.8],
+      [31.25, 39.4],
+    ]) {
+      const [x, z] = countyPoint(u, -15.7)
+      assert.ok(Math.abs(sample(u, -15.7) - y) < 0.03)
       assert.equal(city.solid(x, 36, z), true)
       assert.equal(city.solid(x, 34.2, z), false)
     }

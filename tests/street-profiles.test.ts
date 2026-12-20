@@ -84,10 +84,10 @@ test('Sixth markings have three or four westbound lanes with no competing center
 test('Rainey tapers to its City intersections and recovers western paving with no planned-only infill', () => {
   assert.deepEqual(
     changedRoads.filter((r) => r.bridge === undefined).map((r) => r.name).sort(),
-    ['CONGRESS AVE', 'CONGRESS AVE', 'E 10TH ST', 'E 11TH ST', 'E 11TH ST', 'E 11TH ST', 'E 6TH ST', 'E 6TH ST', 'E 6TH ST', 'E 9TH ST', 'E RIVERSIDE DR', 'RAINEY ST', 'SAN ANTONIO ST', 'W 10TH ST', 'W 11TH ST', 'W 11TH ST', 'W 11TH ST', 'W 11TH ST', 'W 11TH ST', 'W 11TH ST', 'W 9TH ST']
+    ['CONGRESS AVE', 'CONGRESS AVE', 'E 10TH ST', 'E 11TH ST', 'E 11TH ST', 'E 11TH ST', 'E 6TH ST', 'E 6TH ST', 'E 6TH ST', 'E 9TH ST', 'E RIVERSIDE DR', 'NUECES ST', 'RAINEY ST', 'SAN ANTONIO ST', 'SAN ANTONIO ST', 'W 10TH ST', 'W 11TH ST', 'W 11TH ST', 'W 11TH ST', 'W 11TH ST', 'W 11TH ST', 'W 11TH ST', 'W 7TH ST', 'W 7TH ST', 'W 9TH ST']
   )
   assert.equal(changedRoads.filter(r => r.bridge === 13.1 && r.w === 81.2*.3048).length, 2)
-  assert.equal(changedRoads.length, 23)
+  assert.equal(changedRoads.length, 27)
   const street = changedRoads.find((r) => r.name === 'RAINEY ST')!
   const input = source.roads[revised.roads.indexOf(street)]
   assert.equal(input.w, 11)

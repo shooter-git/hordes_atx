@@ -1,3 +1,4 @@
+import { seventhGrade } from './seventhGrade'
 import { inAvenue } from './avenuePlan'
 import { approachBase } from './cathedralSteps'
 import fit from './data/avenueGrade.json'
@@ -47,14 +48,14 @@ function eleventh(u: number, v: number, h: number) {
 }
 export function avenueGrade(x: number, z: number, y: number) {
   if (x > 12 && x < 78 && z > 238 && z < 273) return eleventh(...inAvenue(x, z), y + correction(x, z))
-  return approachBase(x, z, y + correction(x, z))
+  return approachBase(x, z, seventhGrade(x,z,y + correction(x, z)))
 }
 
 // Guadalupe and Trinity continue south to the waterfront approaches.
 export function upperSoil(x: number, z: number, margin = 0) {
   const [u, v] = inAvenue(x, z)
   // Nueces to Guadalupe around the sloping county complex.
-  if (u > -637 - margin && u < -426 + margin && v > 195 - margin && v < 492 + margin) return true
+  if (u > -637 - margin && u < -426 + margin && v > 195 - margin && v < 708 + margin) return true
   if (v > 195 - margin && v < 1370 + margin &&
       ((u > -445 - margin && u < -255 + margin) || (u > 182 - margin && u < 352 + margin))) return true
   // Across Tenth at the studio, the two passages share the same cut.

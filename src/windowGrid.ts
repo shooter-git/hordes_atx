@@ -89,7 +89,7 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
         vec3 sun=inverseTransformDirection(directionalLights[0].direction,viewMatrix);
         vec2 ray=vec2(dot(sun.xz,vec2(.95354,.30124)),dot(sun.xz,vec2(.30124,-.95354)));
         vec2 point=p+ray*(6.39/max(.04,sun.y));
-        vec2 pitch=extent/vec2(16.,4.);
+        vec2 pitch=extent/vec2(16.,5.);
         vec2 delta=abs(fract(point/pitch+.5)-.5)*pitch;
         vec2 inside=min(point,extent-point);
         float roof=smoothstep(-.06,.05,min(inside.x,inside.y));

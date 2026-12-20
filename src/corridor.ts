@@ -1,3 +1,4 @@
+import {sweattFoot} from './skywalkPlan'
 import {justiceBase} from './justiceBase'
 import {justicePlaza} from './justicePlaza'
 import {countyGarage} from './garagePlan'
@@ -239,8 +240,7 @@ function theaters(p: Point[], g: Batch, light: Batch, grade: Grade, near: boolea
 }
 
 function county(b: Building, g: Batch, lamps: Batch, grade: Grade, near: boolean) {
-  const p = b.p,
-    [, , court] = countyLots(p)
+  const p = b.p, court=sweattFoot(p)
 
   // The City maximum spans the high roof in the west and the low grade
   // at its foot. Do not add it to the grade at the center of the block.
@@ -262,8 +262,8 @@ function county(b: Building, g: Batch, lamps: Batch, grade: Grade, near: boolean
   }
   justicePlaza(g,lamps,grade,near)
   const join = countyPoint(45.1, -12.864)
-  shell(g, [...court.slice(0, 5), join, ...court.slice(22)], 32.47, 42.25 - 32.47, 0xcabda6, grade, 2)
-  shell(g, [...court.slice(4, 22), join], 32.47, 46.86 - 32.47, 0xd5c6ab, grade, 3, 3.14, 0.54)
+  shell(g, [...court.slice(0, 3), join], 32.47, 42.25 - 32.47, 0xcabda6, grade, 2)
+  shell(g, [...court.slice(2), join], 32.47, 46.86 - 32.47, 0xd5c6ab, grade, 3, 3.14, 0.54)
   countySkyline(g, near)
   sweatt(g, p, near, lamps)
 }

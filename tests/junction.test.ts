@@ -181,7 +181,9 @@ test('City signal nodes drive far-side lights and stay out of mapped lanes, path
     table.filter(([x, z]) => !locations.has(x + ',' + z))
   )
   assert.deepEqual([...corners.keys()], [])
-  assert.equal(poles.length, 678)
+  // Fitting the north arm of West Seventh clears the mast at City node 290.
+  assert.ok(poles.some(([x, z]) => Math.hypot(x + 580.406, z - 511.62) < 0.02))
+  assert.equal(poles.length, 679)
   for (const s of ['-662.1,1947.8', '-271.3,735.7', '-107.1,216.1']) assert.ok(locations.has(s))
   console.log('Mapped visible junctions', locations.size, 'approaches', poles.length)
 })

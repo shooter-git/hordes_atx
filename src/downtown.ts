@@ -1,3 +1,6 @@
+import {memorialGrade,oaks} from './woodmanseePlan'
+import {bremondGrounds} from './bremondGrounds'
+import { westSoil } from './seventhGrade'
 import {plazaGrade as countyPlazaGrade} from './plazaGrade'
 import {middleWalk} from './middleWalk'
 import {middleWalks,middlePaving} from './middlePaving'
@@ -5,7 +8,7 @@ import {upperDocks} from './sideWalk'
 import {sixthGround} from './lavacaSixthPlan'
 import {refineSixth,sixthTerrain} from './lavacaSixth'
 import {upperWalks,upperPaving} from './upperPaving'
-import { busLane, sideRoads } from './sideStreets'
+import { busLane, sideRoads, westRoad } from './sideStreets'
 import { gridPower } from './gridPower'
 import {sidePaving,sideWalks} from './sidePaving'
 import {cedarGround} from './lavacaMidPlan'
@@ -58,6 +61,7 @@ import {firstDisplay,firstShade} from './firstStreet'
 import {isFirst} from './firstPlan'
 import {byPfluger,byFirst,replacedSpan,underLamar,lowerGrade} from './bridgeGrade'
 import {countyGarage,inGarage} from './garagePlan'
+import {garageTerrain} from './garageTerrain'
 import {sixth,townClock,clockHeight} from './sixthPlan'
 import { squareTerrain, gradePatch, bankPatches, refineBank } from './squareTerrain'
 import { civicBlock, byCivic, inCounty } from './civicGrade'
@@ -450,15 +454,23 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       m.userData.fine = m.geometry.index
       coarse = courtCut(coarse, dx + 1, x, z)
     }
-    if (civic && x < -510 && x + dx * 10 > -650 && z < 170 && z + dz * 10 > 50) {
-      coarse = gradePatch(m.geometry, coarse, [-650, 50, -510, 170], (a, b, dem) => {
+    if (civic && x < -510 && x + dx * 10 > -650 && z < 180 && z + dz * 10 > 50) {
+      coarse = gradePatch(m.geometry, coarse, [-650, 50, -510, 180], (a, b, dem) => {
         const [u, v] = inCounty(a,b)
         const plaza = Math.min(u + 23, 38 - u, v + 30, 25 - v)
+        const memorial = Math.min(u-1,28-u,v-19,51-v)
         const recess = Math.min(u + 60, -35 - u, v + 39, -21 - v)
-        const weight = Math.max(0, Math.min(1, Math.max(plaza, recess) / 3))
-        return dem + weight * (countyPlazaGrade(u,v,avenueGrade(a,b,grade(a,b))) - .092 - dem)
+        const weight = Math.max(0, Math.min(1, Math.max(plaza, recess, memorial) / 3))
+        const bed = Math.max(0, Math.min(1,(u-4)/1.8,(21-u)/1.6,(v-21)/2,(42.6-v)/2))
+        return dem + weight * (memorialGrade(u,v,countyPlazaGrade(u,v,avenueGrade(a,b,grade(a,b)))) - .092 - .24*bed - dem)
       })
       m.userData.fine = m.geometry.index
+    }
+    if(extension)for(const bounds of [[-800,210,-610,330],[-800,330,-520,550]]){
+      const [l,t,r,b]=bounds
+      if(x>=r||x+10*dx<=l||z>=b||z+10*dz<=t)continue
+      coarse=gradePatch(m.geometry,coarse,bounds,(a,b,dem)=>westSoil(a,b,dem,avenueGrade(a,b,grade(a,b))))
+      m.userData.fine=m.geometry.index
     }
     if (civic && x < -460 && x + dx * 10 > -610 && z < 330 && z + dz * 10 > 180) {
       coarse = squareTerrain(m.geometry, coarse, grade)
@@ -514,6 +526,10 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       const base=(a:number,b:number)=>lowerGrade(a,b,avenueGrade(a,b,grade(a,b)))
       coarse=firstRampTerrain(m.geometry,coarse,base)
       coarse=firstEastTerrain(m.geometry,coarse,base)
+      m.userData.fine=m.geometry.index
+    }
+    if(x < -588 && x+dx*10 > -663 && z < 227 && z+dz*10 > 166 && w.buildings.some(b=>b.id===countyGarage)){
+      coarse=garageTerrain(m.geometry,coarse)
       m.userData.fine=m.geometry.index
     }
     m.userData.coarse = new T.Uint16BufferAttribute(coarse, 1)
@@ -637,6 +653,8 @@ export class Downtown extends T.Group {
     })
     for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !replacedSpan(r)) cell(r.p[Math.floor(r.p.length / 2)]).roads.push(r)
     for (const r of middleWalks(upperWalks(sideWalks(w.sidewalks ?? [])))) if (r.p.length) cell(r.p[0]).walks.push(r)
+    if(w.buildings.some(b=>b.id===civicBlock))
+      for(const tree of oaks)cell([tree[0],tree[1]]).trees.push(tree)
     const treeSize=mappedCrowns(sim.world.trees)
     for (const t of w.trees ?? []) if (keepCityTree(t) && !replacedTree(t) && !latticeClearance(t[0],t[1],4)) {
       const place=treeSize(t)
@@ -902,6 +920,7 @@ export class Downtown extends T.Group {
         if(near&&b.id==="655110")secondWalk(mat,lighting,this.ground,planting)
         if(near)thirdWalk(b.id,mat,lighting,this.ground)
         if(near)fourthWalk(b.id,mat,lighting,this.ground)
+        bremondGrounds(b.id,mat,this.ground,near)
         custom(b,mat,this.ground,near,rowFor.get(b)!,lighting)
         continue
       }
@@ -1217,8 +1236,12 @@ export class Downtown extends T.Group {
         v = (Z - z) / len,
         bank = r.foot && r.bridge===undefined && (connection || (x>=-563&&x<=-490&&z>=1277&&z<1330) || byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
         landing = !water && r.foot && r.bridge === undefined && crossesLanding(x,z,u,v,len),
+        // The south leg of San Antonio ends on the lower lane of
+        // Seventh, before the City centerline reaches the bank.
+        lowerTurn = r.name === 'SAN ANTONIO ST' && X === -674.4 && Z === 492.5,
+        eighthJoin = r.name === 'W 8TH ST' && x === -745.3 && z === 355.9,
         fitted = fittedRoad(r),
-        n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
+        n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (eighthJoin ? .85 : landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
         step = len / n,
         angle = Math.atan2(u, v)
       const pt = (a: number, b: number, offset = 0): V => {
@@ -1234,7 +1257,7 @@ export class Downtown extends T.Group {
       // The lateral slope changes within a single lane near the squares and West Seventh.
       // Keep the same curb and paint stations, with shorter cross sections.
       const segment = crossing && sideRoads[crossing - 16]?.id
-      const refineAcross = segment === 420 || segment === 473 || segment === 762 || segment === 109 || segment === 165 || segment === 946 || segment === 734 || segment === 972
+      const refineAcross = (segment && westRoad(segment)) || segment === 420 || segment === 473 || segment === 762 || segment === 109 || segment === 165 || segment === 946 || segment === 734 || segment === 972
       const bus = crossing && busLane(crossing, stripeStart, to)
       if(crossing)crossPaint(r,extra,this.ground,stripeStart,to)
       const avenueStripes=mark&&congressBlock(r)
@@ -1303,7 +1326,9 @@ export class Downtown extends T.Group {
       }
       for (let j = 0; j < n; j++) {
         const a = fitted ? fitted.cuts[j] : j * step,
-          b = fitted ? fitted.cuts[j + 1] : (j + 1) * step
+          end = fitted ? fitted.cuts[j + 1] : (j + 1) * step,
+          b = lowerTurn ? Math.min(len - 4.8, end) : end
+        if (a >= b) continue
         const main = !r.foot && mark
         const cx=x+u*(a+b)/2,cz=z+v*(a+b)/2
         if(r.name==='W RIVERSIDE DR'&&onCreekRoad(cx,cz))continue
@@ -1314,15 +1339,19 @@ export class Downtown extends T.Group {
             mz = z + v * mid
           if (!approach && !lowerTrail(mx, mz) && inLane(this.world, mx, mz, r)) continue
         }
-        const strips = main ? Math.ceil(w / (refineAcross ? 1.15 : 4.5)) : landing ? Math.ceil(w / 0.4) : 1
+        const strips = main ? Math.ceil(w / (eighthJoin && a < 14 ? .5 : refineAcross ? 1.15 : 4.5)) : landing ? Math.ceil(w / 0.4) : 1
         // The fitted walk shares the asphalt's stations. Seat the asphalt
         // just inside its raised face to close the seam at sharp tapers.
         const lo = (fitted || cap) && j ? a : a - 0.025
         const hi = (fitted || cap) && j < n - 1 ? b : b + 0.025
         if (section) {
           const edge = fitted ? w + 0.035 : w
-          const count = refineAcross ? 5 : 1
+          const innerTurn = (segment === 1213 && a > 94) || (segment === 353 && a < 38) ||
+            (segment === 147 && a > 89)
           for (const [left, right] of [[-edge, -shoulder], [shoulder, edge]]) {
+            const outerBank = (segment === 1214 && left < 0 && a < 84) ||
+              (segment === 147 && left > 0 && a < 59)
+            const count = outerBank ? 25 : innerTurn ? 12 : refineAcross ? 5 : 1
             const step = (right - left) / count
             for (let k = 0; k < count; k++)
               strip(paving, lo, hi, left + k * step, left + (k + 1) * step, 0xededef)

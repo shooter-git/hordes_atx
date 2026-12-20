@@ -8,7 +8,7 @@ import {byRiver,riverDeck,riverBarrier,recoverRiver} from './riverGrade'
 import {firstDeck,firstBarrier,recoverFirstWater} from './firstGrade'
 import {firstAt,firstLocal,firstRoadHalf,firstRoadY} from './firstPlan'
 import {byPfluger,byFirst,underLamar,recoverSpan,pflugerDeck} from './bridgeGrade'
-import {countyGarage,garageWalk} from './garagePlan'
+import {countyGarage,garageWalk,byGarage,garageMouth,garagePoint,deckHeight,garageCeiling} from './garagePlan'
 import {byCivic,civicBlock} from './civicGrade'
 import {atPlaza} from './libraryPlan'
 import parking from './data/parking.json'
@@ -402,6 +402,7 @@ export class Simulation extends City{
   this.placeLures()
   this.placeSpecies()
   this.placeDepths()
+  this.openGarage()
   // A start's own vehicle waits at the curb beside the players.
   if(choice.vehicle){
    const at=offset(origin.street,origin.yaw,6,3.8)
@@ -667,7 +668,22 @@ export class Simulation extends City{
   // Saves from before the rare infected gain them.
   if(!speciesRevision)this.placeSpecies()
   if((speciesRevision??0)<2)this.placeDepths()
+  this.openGarage()
   this.events=[]
+ }
+ // The old garage lobby was a separate room. Put its occupants on
+ // the north aisle by the same driveway, without advancing the RNG.
+ private openGarage(){
+  const room=this.rooms.get(countyGarage)
+  if(!room)return
+  for(const actor of [...Object.values(this.state.players),...this.state.zombies,...this.state.pickups,...this.state.caches]){
+   if(actor.inside!==countyGarage)continue
+   const u=-5+clamp(actor.x-room.x,-8,8),v=-10+clamp((actor.z-room.z)*.4,-4,4)
+   const [x,z]=garagePoint(u,v)
+   Object.assign(actor,{x,z,y:deckHeight(u,false,5),inside:''})
+   if('roof' in actor)actor.roof=countyGarage
+   if('tx' in actor){actor.tx=x;actor.tz=z}
+  }
  }
  spawn(a:Pos,inside='',special?:Kind,quiet=false){
   const r=special?0:this.random(),kind:Kind=special??(r<.05?'heavy':r<.2?'runner':r<.26?'crawler':'shambler')
@@ -898,13 +914,14 @@ export class Simulation extends City{
   if(v)return {label:'Exit '+v.name,run:()=>this.exit(p,v)}
   // An upgrade kit is carried to the aircraft and fitted there.
   const kit=s.pickups.find(a=>kitNames.has(a.name)&&a.inside===p.inside&&sameLevel(p,a)&&dist(p,a)<2.6)
-  if(kit&&!p.roof)return p.carry?{label:'Hands full',run:()=>{},info:true}:{label:'Take '+kit.name.toLowerCase(),run:()=>{
+  const canCollect=!p.roof||p.roof===countyGarage
+  if(kit&&canCollect)return p.carry?{label:'Hands full',run:()=>{},info:true}:{label:'Take '+kit.name.toLowerCase(),run:()=>{
    p.carry=kit.name
    s.pickups.splice(s.pickups.indexOf(kit),1)
    this.fx('pickup',p,kit.name)
   }}
   const pick=nearest(p,s.pickups.filter(a=>a.inside===p.inside&&a.name!==ammoCrate&&!kitNames.has(a.name)&&sameLevel(p,a)))
-  if(pick && !p.roof && dist(p,pick)<2.55)return {label:'Take '+pick.name,run:()=>{
+  if(pick && canCollect && dist(p,pick)<2.55)return {label:'Take '+pick.name,run:()=>{
    const i=p.gear.findIndex(w=>w.name===pick.name)
    const loot=item(pick.name)
    if(i===-1)p.gear.push(loot)
@@ -914,7 +931,7 @@ export class Simulation extends City{
    this.fx('pickup',p,pick.name)
   }}
   const cache=nearest(p,s.caches.filter(a=>a.inside===p.inside&&sameLevel(p,a)))
-  if(cache&&!p.roof&&dist(p,cache)<2.55){
+  if(cache&&canCollect&&dist(p,cache)<2.55){
    const low=p.gear.filter(g=>weapons[g.name].reload&&g.reserve<weapons[g.name].mag*8)
    if(low.length&&cache.ready>s.hours)return {label:'Ammo cache restocks in '+Math.ceil((cache.ready-s.hours)*60)+' min',run:()=>{},info:true}
    if(low.length)return {label:'Restock ammo',run:()=>{
@@ -1025,13 +1042,13 @@ export class Simulation extends City{
   }}
   // A stair roof: the way back down, then any edge to jump from.
   if(room&&p.roof){
-   if(Math.hypot(p.x-room.roofX,p.z-room.roofZ)<3.5)return {label:'Return to lobby',run:()=>{
+   if(room.id!==countyGarage&&Math.hypot(p.x-room.roofX,p.z-room.roofZ)<3.5)return {label:'Return to lobby',run:()=>{
     Object.assign(p,at(room),{z:room.z-room.d/2+1.3,y:lobbyY(room,room.z-room.d/2+1.3),inside:room.id,roof:'',yaw:Math.PI,vy:0})
     this.fx('enter',p,'Lobby')
    }}
    return jump()
   }
-  const entry=this.access.find(a=>sameLevel(p,a.door)&&dist(p,a.door)<3.6)
+  const entry=this.access.find(a=>a.id!==countyGarage&&sameLevel(p,a.door)&&dist(p,a.door)<3.6)
   if(entry)return {label:'Enter '+entry.name,run:()=>{
    Object.assign(p,at(entry),{z:entry.z+entry.d/2-1.3,yaw:0,pitch:0,inside:entry.id,vy:0})
    this.fx('enter',p,entry.name)
@@ -1688,15 +1705,22 @@ export class Simulation extends City{
   }
   const room=this.rooms.get(a.inside||a.roof)
   const ramp=a.roof===countyGarage
+  // A walk-in bay is part of the world. Keep the current ramp in the
+  // existing roof state so saves and concurrent walkers retain their level.
+  const garage=ramp||(!room&&byGarage(a.x,a.z)&&this.rooms.has(countyGarage))
   const span=!room&&(byPfluger(a.x,a.z)||byFirst(a.x,a.z)||byRiver(a.x,a.z)||underLamar(a.x,a.z))&&a.y>0
-  const oldFloor=ramp?garageWalk(a.x,a.z):span?this.ground(a.x,a.z,a.jumpFloor??a.y):undefined
+  const oldFloor=ramp?garageWalk(a.x,a.z,a.y,this.ground):span?this.ground(a.x,a.z,a.jumpFloor??a.y):undefined
   const valid=(x:number,z:number)=>{
-   if(room){
-    if(a.inside)return Math.abs(x-room.x)<room.w/2-.38&&Math.abs(z-room.z)<room.d/2-.38
-    if(ramp){
-     const y=garageWalk(x,z)
-     return y!==undefined&&(oldFloor===undefined||Math.abs(oldFloor-y)<.19)
+   if(garage&&(ramp||garageMouth(x,z))){
+    const y=garageWalk(x,z,oldFloor??a.y,this.ground)
+    if(y!==undefined){
+     const before=oldFloor??this.ground(a.x,a.z)
+     return Math.abs(before-y)<.2&&this.crowding(a,x,z,close())<=this.crowding(a,a.x,a.z,close())
     }
+    if(ramp&&this.blocked(x,z))return false
+   }
+   if(room&&!ramp){
+    if(a.inside)return Math.abs(x-room.x)<room.w/2-.38&&Math.abs(z-room.z)<room.d/2-.38
     if(room.id===frostId||room.id===austonian)return this.onRoof(x,z,room.id)
     if(room.name!=='Lobby')return Math.abs(x-room.roofX)<=4&&Math.abs(z-room.roofZ)<=4
     return this.onRoof(x,z,room.id)
@@ -1730,9 +1754,18 @@ export class Simulation extends City{
     if(valid(a.x+sx,a.z+sz)){a.x+=sx;a.z+=sz}
    }
   }
-  if(ramp||span){
-   if(span&&this.swimming(a))return swimY
-   const floor=span?this.ground(a.x,a.z,oldFloor):garageWalk(a.x,a.z)??room!.roofY
+  if(garage&&(ramp||garageMouth(a.x,a.z))){
+   const floor=garageWalk(a.x,a.z,oldFloor??a.y,this.ground)
+   if(floor!==undefined&&Math.abs((oldFloor??this.ground(a.x,a.z))-floor)<.2){
+    a.roof=countyGarage
+    if('vy' in a&&a.vy===0)a.y=floor
+    return floor
+   }
+   if(ramp){a.roof='';return this.ground(a.x,a.z)}
+  }
+  if(span){
+   if(this.swimming(a))return swimY
+   const floor=this.ground(a.x,a.z,oldFloor)
    if(a.y===oldFloor&&'vy' in a&&a.vy===0)a.y=floor
    return floor
   }
@@ -1972,7 +2005,7 @@ export class Simulation extends City{
    take({t:hi,kind:'world'})
   }
   const roof=c.roof?this.rooms.get(c.roof):undefined
-  if(roof&&a.y>=roof.roofY&&b.y<roof.roofY){
+  if(roof&&roof.id!==countyGarage&&a.y>=roof.roofY&&b.y<roof.roofY){
    const t=(a.y-roof.roofY)/(a.y-b.y),q=lerp(a,b,t)
    if(this.onRoof(q.x,q.z,roof.id))take({t,kind:'world'})
   }
@@ -2058,6 +2091,10 @@ export class Simulation extends City{
   if(c.jump&&p.y<=y+.15&&!wet)p.vy=5.1
   p.vy-=dt*14
   p.y=Math.max(y,p.y+p.vy*dt)
+  if(p.roof===countyGarage&&p.y>y){
+   const limit=garageCeiling(p.x,p.z,y)-1.76
+   if(p.y>limit){p.y=Math.max(y,limit);p.vy=Math.min(0,p.vy)}
+  }
   if(p.y<=y)p.vy=0
   // The landing directly below a descending jump can move beyond
   // the layer tolerance before the player returns to the ground.

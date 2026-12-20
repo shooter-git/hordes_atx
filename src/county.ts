@@ -107,7 +107,7 @@ export function countySkyline(g: Batch, near: boolean) {
         const j = g.pos.length / 3
         for (const p of [at(x, center, base - 0.06), at(x, v, h), at(x, V, H)])
           g.vertex(...p, i % 2 ? 0xb7b9af : 0xc6c6b9)
-        g.idx.push(j, j + 1, j + 2)
+        g.idx.push(j, j + (x === right ? 1 : 2), j + (x === right ? 2 : 1))
       }
       if (near)
         for (let j = 0; j <= 32; j++) {

@@ -37,10 +37,19 @@ def county(u, v, end, side):
     )
 
 
+def courthouse(p):
+    return Polygon([county_point(35.46, -12.85), county_point(35.46, 21.21), *p[22:40]])
+
+
+def county_point(u, v):
+    c, s = np.cos(.306), np.sin(.306)
+    return -569.91 + u*c - v*s, 120.065 + u*s + v*c
+
+
 def contact(building):
     if building["id"] == "677681":
         p = building["p"]
-        return Polygon(p[42:] + p[:18]).union(Polygon(p[18:42]))
+        return Polygon(p[42:] + p[:18]).union(courthouse(p))
     if building["id"] == "569077":
         return Polygon(layers["569077"][0]["p"])
     if building["id"] == "697547":
@@ -117,8 +126,13 @@ def surfaces(building, ground):
         p = building["p"]
         yield Polygon(p[47:] + p[:16]), ground, 41.5
         yield Polygon(p[15:18] + p[42:48]), ground, 41.5
-        yield Polygon(p[18:42]), ground, 42.25
-        yield Polygon([p[17], p[18], p[41], p[42]]), 35, 38.56
+        yield courthouse(p), ground, 42.25
+        for a, b, h in [(1.08, 15, 38.55), (15, 26.3, 38.42)]:
+            edge = [(a, -17.58), (a, -14.4), (b, -14.4), (b, -17.58)]
+            yield Polygon([county_point(u, v + .0156*u) for u, v in edge]), 35, h
+        end = [(26.3, -17.18), (26.3, -5.18), (35.62, -5.18), (35.62, -11.02), (30.46, -17.18)]
+        yield Polygon([county_point(*q) for q in end]), 35, 37.65
+        yield county(26.3, -17.18, 30.46, -11.1), 37.65, 39.8
         # The jail's open steel lattice casts no solid shadow.
         for u, v, end, side, top in [
             (-82.5, -12.2, -44.87, 25.82, 75.82),

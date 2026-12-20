@@ -4,6 +4,7 @@ import csv, hashlib, json
 from pathlib import Path
 from jacinto_inventory import jacinto, jacinto_status, jacinto_evidence
 from guadalupe_inventory import guadalupe, guadalupe_status, guadalupe_evidence
+from west_inventory import west, west_status, west_evidence
 import shapely as sh
 
 root = Path(__file__).resolve().parents[1]
@@ -240,8 +241,9 @@ blocks = {
 }
 blocks.update(jacinto)
 blocks.update(guadalupe)
-middle_status = {**jacinto_status, **guadalupe_status}
-middle_evidence = {**jacinto_evidence, **guadalupe_evidence}
+blocks.update(west)
+middle_status = {**jacinto_status, **guadalupe_status, **west_status}
+middle_evidence = {**jacinto_evidence, **guadalupe_evidence, **west_evidence}
 studies = {
     "651841": ("Paramount and State theatres, 700 Congress", "brick, stucco and glazing", "oxide red and white", "five lots", "stepped and tiled"),
     "677681": ("Blackwell-Thurman Criminal Justice Center / Travis County Jail / Heman Marion Sweatt Courthouse", "concrete and limestone with divided glazing", "warm sand and pale stone with blue-green glass", "stepped justice tower and striped jail linked to historic courthouse", "twin curved metal vaults and a framed wire recreation enclosure"),
@@ -431,6 +433,10 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
             )
             for a, b in zip(b["p"], b["p"][1:] + b["p"][:1])
         )
+        if i == "502652":
+            bays = "4 2 0 9 0 2 4 11"
+        if i == "697943":
+            bays = "22 9 22 9"
         rows.writerow(
             [
                 i,
