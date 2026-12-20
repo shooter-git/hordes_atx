@@ -31,7 +31,7 @@ registerPedestrians(w, beds, occupied)
 
 test('The cross streets preserve mapped nodes and draw the correct directions and crossing on W Ninth', () => {
   const roads = w.roads.filter(crossStreet)
-  assert.equal(roads.length, 164)
+  assert.equal(roads.length, 165)
   for (const road of roads) {
     const index = w.roads.indexOf(road),
       n = crossStreet(road)
