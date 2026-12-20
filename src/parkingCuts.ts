@@ -1,4 +1,4 @@
-import type { Batch } from './mesh'
+import type { Batch, V } from './mesh'
 import { parkingSites, type ParkingSite } from './parkingSites'
 import type { Ground } from './lavacaDetails'
 import {
@@ -209,6 +209,18 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
       z,
     ] as [number, number, number]
   }
+  // Crossfall leaves millimetres of daylight between independently
+  // triangulated surfaces. Give the three street edges a concrete face
+  // down to the bedding. Either side can be higher on the slope.
+  function joint(a: V, b: V, c: number) {
+    const top = ([x, y, z]: V): V => [x, Math.max(y, ground(x, z) + 0.057), z]
+    const A = top(a),
+      B = top(b),
+      C: V = [b[0], b[1] - 0.14, b[2]],
+      D: V = [a[0], a[1] - 0.14, a[2]]
+    g.quad(A, B, C, D, c)
+    g.quad(B, A, D, C, c)
+  }
   if (e) {
     const step = returnCut(e.side) / 8
     const edge = (s: number, d: number): [number, number, number] => {
@@ -229,6 +241,9 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
           B = edge(s + 0.2, d),
           C = edge(s + 0.2, d + step),
           D = edge(s, d + step)
+        if (i === 0) joint(A, D, 0x938d81)
+        if (i === 9) joint(B, C, 0x938d81)
+        if (j === 7) joint(C, D, 0x938d81)
         if (e.side) g.quad(A, B, C, D, 0x938d81)
         else g.quad(A, D, C, B, 0x938d81)
       }
@@ -240,7 +255,16 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
     for (let k = 0; k < 4; k++) {
       const a = -reach * (1 - k / 4),
         b = -reach * (1 - (k + 1) / 4)
-      g.quad(at(l, a), at(l, b), at(r, b), at(r, a), 0x99958b)
+      const A = at(l, a),
+        B = at(l, b),
+        C = at(r, b),
+        D = at(r, a)
+      if (e) {
+        if (i === 0) joint(A, B, 0x99958b)
+        if (i === 7) joint(C, D, 0x99958b)
+        if (k === 0) joint(D, A, 0x99958b)
+      }
+      g.quad(A, B, C, D, 0x99958b)
     }
   }
 }

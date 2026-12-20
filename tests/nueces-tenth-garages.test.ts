@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { DoubleSide, Ray, Vector3 } from 'three'
+import { DoubleSide, FrontSide, Ray, Vector3 } from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
 import { createSim } from '../src/sim'
 import { regency, regencyGrounds } from '../src/regency'
@@ -36,6 +36,20 @@ for (const id of [court, flats]) {
     for (const b of [walk, lot]) openParking(b, [site], sim.ground)
     parkingMouth(liner, site, sim.ground)
     const meshes = [walk, lot, liner].map((b) => new MeshBVH(b.geo()))
+    // A downward probe alone cannot see light through an exposed vertical edge.
+    for (const second of [true, false]) {
+      const reach = second ? (e.side ? 1.8 : 2) : 2.2
+      const center = (d: number) => (second ? outside(d) : point(site.gate, -d))
+      const [x, z] = center(reach)
+      for (const sign of [-1, 1]) {
+        const [X, Z] = center(reach + sign * 0.1)
+        const ray = new Ray(
+          new Vector3(X, sim.ground(x, z) + 0.023, Z),
+          new Vector3(x - X, 0, z - Z).normalize()
+        )
+        assert.ok(meshes[2].raycastFirst(ray, FrontSide, 0.095, 0.105))
+      }
+    }
     for (const second of [true, false])
       for (let d = 0.04; d < 3.25; d += 0.061) {
         const [x, z] = second ? outside(d) : point(site.gate, -d)
