@@ -28,7 +28,7 @@ for (const mode of ['opus', 'mp3', 'retry'] as const) {
       const keys = ['wing-motor', 'wing-prop', 'wing-wind']
       const names = keys.flatMap((key) => [1, 2, 3].map((i) => key + '-' + i))
       for (const ext of ['webm', 'mp3'])
-        for (const key of [...names, 'ui-click']) {
+        for (const key of [...names, 'ui-click-1']) {
           const file = key + '.' + ext
           clips[file] = readFileSync('public/sfx/' + file).toString('base64')
         }
@@ -42,7 +42,7 @@ for (const mode of ['opus', 'mp3', 'retry'] as const) {
             if (wing) requests.push(file)
             // Drop the three concurrent Opus requests, but let the menu play.
             if (wing && mode === 'retry' && file.endsWith('.webm')) return new Response('bad codec')
-            const clip = clips[file] ?? clips['ui-click.' + file.split('.').pop()]
+            const clip = clips[file] ?? clips['ui-click-1.' + file.split('.').pop()]
             return new Response(Uint8Array.from(atob(clip), (c) => c.charCodeAt(0)))
           }
           let now = 0

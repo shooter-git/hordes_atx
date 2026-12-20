@@ -348,6 +348,17 @@ export class City {
   return this.waterfront&&surface<bankLevel&&onBank(x,z)&&!this.water(x,z)?bankLevel:surface
  }
  pos(x:number,z:number){return {x,y:this.ground(x,z),z}}
+ // Shortest horizontal distance to the mapped lake edge, capped at range.
+ shoreDistance(x:number,z:number,range:number){
+  let nearest=range
+  for(let k=Math.floor((z-range)/48);k<=Math.floor((z+range)/48);k++){
+   for(const [a,b] of this.shore.get(k)??[]){
+    if(x<Math.min(a[0],b[0])-nearest||x>Math.max(a[0],b[0])+nearest)continue
+    nearest=Math.min(nearest,edgeDist(x,z,a,b))
+   }
+  }
+  return nearest
+ }
  water(x:number,z:number){
   if(this.dock(x,z))return false
   let wet=false
