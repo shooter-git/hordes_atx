@@ -1,3 +1,4 @@
+import { wingModel, wingEye } from './wingModel'
 import { roadGlass } from './vehicleGlass'
 import * as T from 'three'
 import { Batch, lit, type V } from './mesh'
@@ -541,7 +542,7 @@ cabs['City bus']={w:1.2,top:1.18,belt:-.57,roof:.78,head:.57,floor:-1.4,front:-1
 cabs['Fire truck']={w:1.2,top:1.18,belt:-.56,roof:.84,head:.58,floor:-1.3,front:-1.02,brow:-.98,sides:bays(2,1.6),
   rear:1.6,rearTop:1.6,inset:.3,paint:red,hood:-1.12,bench:true}
 // Driver's seat ahead of the vehicle centre and eye height above its ground.
-export const seats:Record<string,[forward:number,eye:number]>={'City bus':[4.72,2.3],'Fire truck':[3.43,2.1],'Grackle':pilotEye}
+export const seats:Record<string,[forward:number,eye:number]>={'City bus':[4.72,2.3],'Fire truck':[3.43,2.1],'Grackle':pilotEye,'Paramotor':[0,wingEye]}
 
 function cabin(g:Batch,gl:Batch,c:Cab){
   const {w,top,belt,roof,head,floor,front,brow}=c
@@ -652,6 +653,7 @@ function finish(g:Batch,l:Batch,name:string,gl?:Batch) {
 export function vehicle(name:string):T.Group {
   const existing=models.get(name)
   if(existing)return existing.clone()
+  if(name==='Paramotor')return wingModel(false)
   if(name==='Grackle')return grackleModel()
   const g=new RoadBody(),l=new Batch()
   if(name==='City bus'||name==='Fire truck')heavy(g,l,name==='Fire truck')
@@ -668,6 +670,7 @@ export function vehicle(name:string):T.Group {
 export function cockpit(name:string):T.Group {
   const key='cockpit '+name,existing=models.get(key)
   if(existing)return existing.clone()
+  if(name==='Paramotor')return wingModel(true)
   if(name==='Grackle'){
     // An open cockpit: the airframe itself around the eye, nose ahead. The
     // tilt group pivots at the eye, so a nose-down attitude drops the nose

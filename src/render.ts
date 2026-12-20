@@ -1,3 +1,4 @@
+import { animateWing } from './wingModel'
 import { gridPower, outageHour, setGridTime } from './gridPower'
 import { StreetShadow } from './streetShadow'
 import { phoneScale, pixelRatio } from './resolution'
@@ -308,8 +309,14 @@ export class GameView {
     }
     if (!p.inside) {
       for (const v of sim.state.vehicles) {
-        if (p.vehicle === v.id || dist(p, v) > (v.air ? 900 : 320)) continue
+        if (p.vehicle === v.id || dist(p, v) > (v.air || v.wing ? 900 : 320)) continue
         const o = prop(v.id + v.name, () => vehicle(v.name))
+        if (v.wing) {
+          o.position.set(v.x, v.y, v.z)
+          o.rotation.set(0, -v.yaw, v.hp ? 0 : .48)
+          animateWing(o, v, dt)
+          continue
+        }
         if (v.air) {
           this.poseAircraft(o, v, sim, dt)
           continue
@@ -406,6 +413,10 @@ export class GameView {
       this.cabin.visible = !(this.focus.kind === 'sight' && this.focus.progress > 0)
       this.cabin.rotation.set(-p.pitch, p.yaw - v.yaw, 0, 'XYZ')
       this.cabin.position.y = Math.sin(this.elapsed * 15) * Math.min(0.018, Math.abs(v.speed) * 0.0009)
+      if (v.wing) {
+        this.cabin.position.y = 0
+        animateWing(this.cabin, v, dt, this.camera.aspect)
+      }
       if (v.air) {
         const tilt = this.cabin.children[0] as T.Group,
           frame = tilt.children[0] as T.Group,
@@ -618,8 +629,8 @@ export class GameView {
     const ride = p.vehicle ? sim.state.vehicles.find((v) => v.id === p.vehicle) : undefined
     const [ahead, eye] = (ride && seats[ride.name]) ?? [0, p.vehicle ? 1.46 : 1.62]
     const yaw = ride?.yaw ?? 0
-    cam.position.set(p.x + Math.sin(yaw) * ahead, p.y + eye + bob, p.z - Math.cos(yaw) * ahead)
-    cam.rotation.set(p.pitch + this.effects.shake * (Math.random() - 0.5) * 0.16, -p.yaw, 0, 'YXZ')
+    cam.position.set(p.x + Math.sin(yaw) * ahead, p.y + eye + (ride?.wing && !ride.wing.landed ? 0 : bob), p.z - Math.cos(yaw) * ahead)
+    cam.rotation.set(p.pitch + this.effects.shake * (Math.random() - 0.5) * 0.16, -p.yaw, -(ride?.wing?.bank ?? 0) * .35, 'YXZ')
     this.focus.update(p, dt, zoomStep, !!ride?.air && p.aim && ride.hp > 0)
     cam.fov = this.focus.fov
     cam.updateProjectionMatrix()

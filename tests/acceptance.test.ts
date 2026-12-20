@@ -141,7 +141,7 @@ test('all equipment classes are present and can be picked up or boarded in the c
   // the Grackle's upgrade kits are carried to it and fitted.
   const carried = s.pickups.filter(a => a.name !== ammoCrate && !Object.values(kitName).includes(a.name))
   assert.equal(new Set(carried.map(a => a.name)).size, 26)
-  assert.equal(new Set(s.vehicles.map(v => v.name)).size, 12)
+  assert.equal(new Set(s.vehicles.map(v => v.name)).size, 13)
   for (const loot of carried) {
     const {x, y, z, inside} = loot
     Object.assign(p, {x, y, z, inside})

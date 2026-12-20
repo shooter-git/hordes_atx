@@ -230,6 +230,7 @@ export function controls() {
     '<p>Move with WASD. Look with your mouse, fire with left click and aim with right click. Use the wheel or number keys to switch gear. Space brakes while driving.</p>' +
       '<p>Hold Aim to zoom the game camera. While zoomed, use the wheel, + and −, D-pad up or down, or the Zoom button. On touch, tap Aim again to leave zoom.</p>' +
       '<p>On touch, drag to look and push the stick fully to sprint. On a pad, use both sticks, RT to fire, LT to aim, X to interact, Y to reload, A to jump or brake, LB / RB for gear, L3 to sprint, View for the map and Start to pause.</p>' +
+      '<p>Paramotor · Auditorium Shores. Hold W, Fire, RT or Power to launch and climb. Release to glide. Steer with A/D or the left stick. Tap Space, A or Flare to slow for landing. Holding the brakes too long stalls the wing.</p>' +
       Object.keys(cfg.keys)
         .map(
           (k) =>
@@ -272,7 +273,7 @@ export function map(sim: Simulation, p: Player) {
     sim.access.map((a) => dot(a.door, marks.entrance.color, 13)).join('') +
     s.vehicles
       .filter((a) => a.hp > 0)
-      .map((a) => dot(a, marks.vehicle.color, 15))
+      .map((a) => a.wing ? glyph(a.x, a.z, 'wing', marks.wing.color, 31) : dot(a, marks.vehicle.color, 15))
       .join('') +
     s.pickups
       .filter((a) => a.name === ammoCrate)
@@ -538,12 +539,13 @@ const kitNames = Object.values(kitName)
 // Every mark the district map draws, by shape and colour, so none is told
 // apart by colour alone; aircraft are vehicles like any other. The legend
 // draws the same glyphs.
-type Shape = 'circle' | 'square' | 'diamond' | 'triangle' | 'ring' | 'arrow'
+type Shape = 'wing' | 'circle' | 'square' | 'diamond' | 'triangle' | 'ring' | 'arrow'
 const marks: Record<string, { label: string; shape: Shape; color: string }> = {
   you: { label: 'You', shape: 'arrow', color: '#ffffff' },
   infected: { label: 'Infected', shape: 'circle', color: '#ff6340' },
   sighting: { label: 'Rare infected, last seen', shape: 'ring', color: '#ffb37a' },
   entrance: { label: 'Entrance', shape: 'circle', color: '#ffce77' },
+  wing: { label: 'Paramotor', shape: 'wing', color: '#77f1e0' },
   vehicle: { label: 'Vehicle', shape: 'circle', color: '#7dbada' },
   crate: { label: 'Supply crate', shape: 'square', color: '#ffd34d' },
   cache: { label: 'Ammo cache', shape: 'diamond', color: '#d9c25a' },
@@ -559,6 +561,8 @@ const spent = '#6d6a5c'
 function glyph(x: number, y: number, shape: Shape, color: string, r: number, outline = '') {
   const stroke = outline ? ' stroke="' + outline + '" stroke-width="' + r * 0.3 + '"' : ''
   switch (shape) {
+    case 'wing':
+      return `<g transform="translate(${x} ${y}) scale(${r / 10})" fill="${color}"><path d="M-11 0 Q-10-11 0-11 Q10-11 11 0 Q0-6-11 0"/><path d="M-9-2L0 7L9-2 M0 7V-5" stroke="${color}" stroke-width="1.65" fill="none"/><circle cy="8" r="3"/></g>`
     case 'square':
       return `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${color}"${stroke}/>`
     case 'diamond':
@@ -608,6 +612,7 @@ function legend() {
     sighted() +
     item(marks.entrance) +
     item(marks.vehicle) +
+    item(marks.wing) +
     item(marks.crate) +
     item(marks.cache) +
     item(marks.pad) +
@@ -717,10 +722,11 @@ export function hud(
     const ride = s.vehicles.find((v) => v.id === p.vehicle)
     const phase = p.rig?.phase
     const jumping = phase === 'freefall' ? 'pull' : phase === 'deploy' || phase === 'canopy' ? 'flare' : ''
-    const driving = ride?.air ? 'flying' : jumping || String(!!p.vehicle)
+    const driving = ride?.wing ? 'wing' : ride?.air ? 'flying' : jumping || String(!!p.vehicle)
     if (panel.dataset.driving !== driving) {
       panel.dataset.driving = driving
-      panel.querySelector('.jump')!.textContent = ride?.air ? 'Up' : ride ? 'Brake' : jumping === 'pull' ? 'Pull' : jumping === 'flare' ? 'Flare' : 'Jump'
+      panel.querySelector('.fire')!.textContent = ride?.wing ? 'Power' : 'Fire'
+      panel.querySelector('.jump')!.textContent = ride?.wing ? 'Flare' : ride?.air ? 'Up' : ride ? 'Brake' : jumping === 'pull' ? 'Pull' : jumping === 'flare' ? 'Flare' : 'Jump'
       panel.querySelector('.use')!.textContent = ride ? 'Exit' : 'Use'
       panel.querySelector('.cycle')!.textContent = ride?.air ? 'Down' : 'Swap'
     }
@@ -862,10 +868,18 @@ export function hud(
   )
   const car = s.vehicles.find((v) => v.id === p.vehicle)
   const air = car?.air
-  const altitude = air ? Math.max(0, car!.y - sim.support(car!.x, car!.z, car!.y + 0.3).y) : 0
+  const wing = car?.wing
+  const altitude = air || wing ? Math.max(0, car!.y - sim.support(car!.x, car!.z, car!.y + 0.3).y) : 0
   html(
     'ammo',
-    air
+    wing
+      ? '<small>' + Math.round(car!.speed * 2.237) + ' mph · ' + Math.round(altitude * 3.281) + ' ft · ' +
+        wing.fuel.toFixed(1) + ' L</small>' +
+        (!wing.fuel ? 'No fuel' : wing.landed ? (car!.speed > .5 ? (wing.throttle > .5 ? 'Launch' : 'Runout') :
+          'Hold ' + (input.touch ? 'Power' : input.pad ? 'RT' : key('forward'))) :
+          wing.brake > .5 ? (car!.speed < 7 ? 'Stall' : 'Flare') :
+          wing.throttle < .05 ? 'Glide' : (wing.vy > 0 ? '+' : '') + wing.vy.toFixed(1) + ' m/s')
+      : air
       ? '<small>' +
           car!.name +
           ' · ' +
@@ -901,7 +915,7 @@ export function hud(
   )
   // The Use key hint, and the touch Use button, appear only when pressing it
   // would do something; a status line such as 'Grackle inbound' shows alone.
-  const text = sim.prompt(p.id),
+  const text = wing && (!wing.landed || input.touch) ? '' : sim.prompt(p.id),
     usable = sim.actionable(p.id)
   html(
     'prompt',
@@ -948,7 +962,7 @@ export function hud(
     if (p.inside === a.inside && lootVisible(a.y) && !p.vehicle)
       mark(a, a.ready <= s.hours ? 'Ammo' : 'Ammo · restocking', 60, 1)
   if (!p.vehicle && !p.inside && !p.roof)
-    for (const v of s.vehicles) if (v.hp > 0) mark(v, v.name, 13, 2.3)
+    for (const v of s.vehicles) if (v.hp > 0) mark(v, v.name, v.wing ? 90 : 13, 2.3)
   if (target) {
     if (dist(target, p) < 10) target = undefined
     else {
