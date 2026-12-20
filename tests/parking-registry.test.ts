@@ -28,7 +28,7 @@ test('Every surveyed structure is represented once and all its mapped levels can
   for (const p of parkingSites) {
     const entry = gateFloor(p, city.ground)
     const [x, z] = parkingPoint(p, p.gate, 0)
-    const actor = { x, y: entry, z, vy: 0, roof: '' } as Body
+    const actor: Body = { x, y: entry, z, id: 'patrol', yaw: 0, hp: 100, inside: '', speed: 0, roof: '' }
     const [center, back] = [rampCenter(p), p.length - 2.5]
     // Freeze the sampled sill as the sole exterior reference for the
     // internal sweep. Real approaches are covered by the gate harness.
