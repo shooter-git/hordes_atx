@@ -30,7 +30,31 @@ def roads():
 
 
 def paving():
-    refine = refinement(6)
+    base = refinement(6)
+    # The upper driveway meets the second garage deck. Split the abrupt
+    # slope changes along both tapered cheeks of parkingPlan.approach,
+    # instead of interpolating across them with 2 m triangles.
+    left, right = -655.6, -650.6
+    top, toe = 330.25, 333.45
+    entry = sh.box(left, top, right, toe)
+    drive = sh.Polygon([(left + .46, top), (right - .46, top),
+                        (right, toe), (left, toe)])
+    cheeks = list(sh.get_parts(entry - drive))
+
+    def refine(tile, u, v):
+        if -656 <= u < -650 and 330 <= v < 334:
+            parts = [tile - entry, tile & drive] + [tile & p for p in cheeks]
+        elif (-630 <= u < -622 and 288 <= v < 292 or
+              -634 <= u < -624 and 244 <= v < 250 or
+              -614 <= u < -610 and 316 <= v < 326):
+            parts = [tile]
+        else:
+            return base(tile, u, v)
+        boxes = [sh.box(x/2, y/2, (x+1)/2, (y+1)/2)
+                 for x in range(2*u, 2*u+4) for y in range(2*v, 2*v+4)]
+        return sh.GeometryCollection([piece for part in parts
+                                      for piece in sh.intersection(part, boxes) if piece.area > .00001])
+
     bounds = sh.box(-708, 236, -603, 343)
     block = max(sh.get_parts(bounds - road), key=lambda p: p.area)
     assert 9379 < block.area < 9380
@@ -70,7 +94,7 @@ def paving():
     panels.append(sheet(0, shape(488589) & south, refine))
     panels.append(sheet(1, shape(737039), refine))
     corners = sh.union_all([
-        sh.box(-710, 232, -601, 246), sh.box(-615, 332, -601, 352),
+        sh.box(-613, 227, -606, 233), sh.box(-710, 232, -601, 246), sh.box(-615, 332, -601, 352),
         sh.box(-689, 337.8, -680, 350.2)])
     panels.append(sheet(6, (road & corners) - shape(737039), refine))
     stitch(panels)

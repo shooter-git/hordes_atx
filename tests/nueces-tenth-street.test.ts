@@ -107,9 +107,24 @@ test('Survey return 737039 fills the seam between the circle and the fitted Tent
     [-684.17, 338.3],
   ])
     assert.ok(Number.isFinite(height(asphalt, u, v)), String([u, v]))
+  // North return at Nueces and Eleventh, along the neighboring walk.
+  for (const [u, v] of [
+    [-608.91, 228.27],
+    [-611.51, 229.83],
+    [-608.71, 230.07],
+  ])
+    assert.ok(Number.isFinite(height(asphalt, u, v)), String([u, v]))
   for (let u = -691; u < -683.95; u += 0.09)
     for (const v of [341.22, 346.57]) {
       const h = Math.max(height(circle, u, v), height(asphalt, u, v))
       assert.ok(Math.abs(h - city.ground(...avenue(u, v)) - 0.054) < 0.069, String([u, v, h]))
+    }
+})
+
+test('The sloped garage apron follows its tapered sides up to the W Tenth sill', () => {
+  for (let u = -655.13; u < -650.51; u += 0.08)
+    for (let v = 330.96; v < 333.55; v += 0.08) {
+      const h = height(concrete, u, v) - city.ground(...avenue(u, v))
+      assert.ok(Math.abs(h - 0.054) < 0.03, String([u, v, h]))
     }
 })
