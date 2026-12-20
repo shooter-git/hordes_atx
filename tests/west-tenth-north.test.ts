@@ -7,11 +7,13 @@ import {
   entries,
   entryPoint,
   forms,
+  mass,
   isWestTenthNorth,
   westTenthNorthWalk,
   westTenthNorthPosts,
   westTenthNorthPlates,
 } from '../src/westTenthNorthPlan'
+import { inAvenue } from '../src/avenuePlan'
 import { Batch } from '../src/mesh'
 import type { World } from '../src/world'
 import { city, pos, down } from './lavacaChecks'
@@ -106,3 +108,23 @@ for (const b of group)
       mesh.geometry.dispose()
       mesh.material.dispose()
     })
+
+test('Every upper and service wall meets a roof underside across the entire run', () => {
+  for (const b of group)
+    for (const { p, high } of mass(b)) {
+      for (let i = 0; i < p.length; i++) {
+        const [u, v] = inAvenue(...p[i]),
+          [U, V] = inAvenue(...p[(i + 1) % p.length])
+        const steps = Math.ceil(Math.hypot(U - u, V - v) / 0.075)
+        for (let j = 0; j <= steps; j++) {
+          const x = u + ((U - u) * j) / steps,
+            z = v + ((V - v) * j) / steps
+          const covered = forms[b.id].covers.some(
+            ([w, n, e, s, h]) =>
+              x >= w && x <= e && z >= n && z <= s && h > high - 0.44 && h <= high + 0.267
+          )
+          assert.ok(covered, [b.id, i, x, z].join())
+        }
+      }
+    }
+})

@@ -4,12 +4,12 @@ West Eleventh runs along the north edge of this block between West Avenue and Ri
 
 | City ID | Street address and inventory page | Model | Returns | Median / p90 error in metres |
 | --- | --- | --- | --- | --- |
-| 507697 | 1007 West Avenue, p. 40 | 1916 Prairie house. Yellow siding, two storeys of white galleries, intersecting hips and lower south service wing. | 1,014 | 0.22 / 0.51 |
+| 507697 | 1007 West Avenue, p. 40 | 1916 Prairie house. Yellow siding, two storeys of white galleries, intersecting hips and lower south service wing. | 1,014 | 0.21 / 0.51 |
 | 653326 | 1005 West Avenue, p. 40 | 1922 Craftsman bungalow. White lap siding, recessed porch, overlapping front gables and a low east addition. | 535 | 0.20 / 0.34 |
 | 732931 | 703 West Eleventh, p. 19 | 1935 Prairie apartments. Two storeys of buff brick, paired sash, central projecting entrance and broad hipped roof. | 1,108 | 0.14 / 0.35 |
 | 655063 | 701 West Eleventh, p. 19 | Circa 1930 Craftsman bungalow. Tan siding, dark red door, gabled porch with square piers and white trim. | 773 | 0.20 / 0.50 |
 | 593943 | 1012 Rio Grande, p. 34 | 1900 Queen Anne. Two storeys of blue siding with pale window surrounds, intersecting gables, projecting bays and lower street gallery. | 945 | 0.14 / 0.46 |
-| 551727 | 1010 Rio Grande, p. 33 | 1920 Prairie house. Two storeys, light finish, dark trim, screened porch, dormer and lower north projection. | 618 | 0.17 / 0.77 |
+| 551727 | 1010 Rio Grande, p. 33 | 1920 Prairie house. Two storeys, light finish, dark trim, screened porch, dormer and lower north projection. | 618 | 0.18 / 0.77 |
 | 592609 | 701 West Eleventh B, p. 19 | Circa 1930 garage. Two levels, light horizontal siding, offset door and long gable parallel to the alley. | 207 | 0.18 / 0.30 |
 | 661156 | Between 701 and 1012 | Small light-roofed shed. Height, use, pitch and exterior finishes inferred. | 0 | Unmeasured |
 
