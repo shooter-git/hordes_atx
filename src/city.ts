@@ -442,7 +442,7 @@ export class City {
    const [u,v]=parkingLocal(p,x,z),entry=gateFloor(p,this.ground)
    if(v<0){
     if(y>=this.ground(x,z)&&y<entry+p.rise-slabThickness)return false
-   }else if(y<=Math.max(entry,p.base)+p.rise*p.levels)return parkingSolid(p,u,v,y,entry)
+   }else if(y<=p.base+(entry-p.base)*Math.max(0,1-v/(p.apron??3))+p.rise*p.levels)return parkingSolid(p,u,v,y,entry)
   }
   const ground=this.ground(x,z,y)
   if(this.passageFloor!==undefined&&ignore!=='507353'&&y>=this.passageFloor+passageHeight&&y<this.passageFloor+16&&z< -1280&&within(x,z,openWalk))return true
