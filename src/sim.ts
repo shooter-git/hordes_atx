@@ -37,9 +37,11 @@ export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'
 export type Zombie=Body & {mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
-// ferry: flying itself to a charging pad after a call; salvage: the game
-// hour a recovery crew delivers a rebuilt airframe to the Long Center pad.
-export type Ferry={x:number,y:number,z:number,cruise:number,phase:'climb'|'cruise'|'descend'}
+// ferry: flying itself to a charging pad after a call, from ox, oz along
+// the course's height profile (older saves hold one cruise height for the
+// whole trip); salvage: the game hour a recovery crew delivers a rebuilt
+// airframe to the Long Center pad.
+export type Ferry={x:number,y:number,z:number,cruise:number,phase:'climb'|'cruise'|'descend',ox?:number,oz?:number}
 // Grackle payloads. arm is the one Fire uses; rack counts thermite grenades;
 // fuel is flamethrower seconds; kits are the upgrades fitted; light and siren
 // are switched on; fitting is a kit being installed on foot.
@@ -138,8 +140,10 @@ export const flightSpec={
 // fails. Hull repairs happen on foot beside the landed aircraft: a full
 // service on a pad, or a field repair that gets a downed airframe flying.
 export const service={pad:1/240,grid:1/300,reach:3,padReach:4.5,repair:15,field:40,fieldHull:35}
-// Calling the Grackle to a pad: it climbs over the skyline, cruises at
-// 22 m/s and lets down onto the pad. A wreck is rebuilt in half a game hour.
+// Calling the Grackle to a pad: it flies a straight course at 22 m/s, 25 m
+// over the roofs within 10 m of it. It climbs before a taller roof early
+// enough to clear it at its climb rate and sinks back after it, then lets
+// down onto the pad. A wreck is rebuilt in half a game hour.
 // BASE jumping, after published figures for a 270 sq ft seven-cell BASE
 // canopy at 90 kg exit weight (about 0.73 lb/sq ft): see docs/base-jumping.md.
 // Freefall: belly-to-earth terminal velocity about 54 m/s. Slider-off
@@ -157,7 +161,7 @@ const ramp=(xs:number[],ys:number[],x:number)=>{
  for(let i=1;i<xs.length;i++)if(x<=xs[i]){const t=(x-xs[i-1])/(xs[i]-xs[i-1]);return ys[i-1]+(ys[i]-ys[i-1])*t}
  return ys[ys.length-1]
 }
-export const recall={speed:22,clearance:25,margin:.06,rebuild:.5}
+export const recall={speed:22,clearance:25,corridor:10,step:8,margin:.06,rebuild:.5}
 export const batteryPack='Battery pack'
 export type Charger=Pos & {name:string,grid:boolean}
 const airframe=(ammo=config.grackle.ammo,reserve=config.grackle.reserve):Airframe=>({vx:0,vy:0,vz:0,ax:0,az:0,battery:1,ammo,reserve,reload:0,cooldown:0,base:0,landed:true,strike:0,noise:0})
@@ -859,24 +863,61 @@ export class Simulation extends City{
    }
   }
  }
- // The flight time and charge a call from here would take, and whether it can.
+ // The flight time and charge a call from here would take, and whether it
+ // can. cruise is the highest the course goes.
  recallPlan(v:Vehicle,pad:Pos){
-  const k=flightSpec,cruise=this.skyline+recall.clearance
-  const time=Math.max(0,cruise-v.y)/k.climb+Math.hypot(pad.x-v.x,pad.z-v.z)/recall.speed+Math.max(0,cruise-pad.y)/k.sink
+  const k=flightSpec,need=this.course(v.x,v.z,pad.x,pad.z),len=Math.hypot(pad.x-v.x,pad.z-v.z)
+  const leg=len/need.length/recall.speed
+  let y=Math.max(v.y,this.hold(need,0)),cruise=y,time=(y-v.y)/k.climb+len/recall.speed
+  for(let i=0;i<need.length;i++){
+   const t=this.hold(need,i)
+   if(t>y)time+=Math.max(0,(t-y)/k.climb-leg)
+   y=Math.max(t,y-k.sink*leg);cruise=Math.max(cruise,y)
+  }
+  time+=Math.max(0,y-pad.y)/k.sink
   const charge=time/k.endurance*1.05
   return {time,charge,cruise,able:(v.air?.battery??0)>=charge+recall.margin}
  }
+ // The height to hold over each stretch of a straight course: the clearance
+ // over the roofs beside it, raised before a taller roof by what the climb
+ // rate cannot make up on the way. Kept while both ends stay put: the
+ // prompt asks for it every frame at a pad.
+ private courses=new Map<string,number[]>()
+ course(ox:number,oz:number,x:number,z:number){
+  const id=[ox,oz,x,z].map(n=>n.toFixed(1)).join()
+  let need=this.courses.get(id)
+  if(!need){
+   if(this.courses.size>64)this.courses.clear()
+   need=this.routeProfile(ox,oz,x,z,recall.corridor,recall.step).map(h=>h+recall.clearance)
+   const rise=flightSpec.climb*recall.step/recall.speed
+   for(let i=need.length-2;i>=0;i--)need[i]=Math.max(need[i],need[i+1]-rise)
+   this.courses.set(id,need)
+  }
+  return need
+ }
+ // Over stretch i, already rising for the next one.
+ private hold(need:number[],i:number){return Math.max(need[i],need[i+1]??need[i])}
  private ferry(v:Vehicle,a:Airframe){
   const f=a.ferry!,k=flightSpec
   a.landed=false
   const dx=f.x-v.x,dz=f.z-v.z,d=Math.hypot(dx,dz)
   a.vx=a.vz=a.vy=0
+  // The height to hold here: the profile's where the call recorded the
+  // course's start, else the one cruise height.
+  let hold=f.cruise
+  if(f.ox!==undefined&&f.oz!==undefined){
+   const need=this.course(f.ox,f.oz,f.x,f.z),len=Math.hypot(f.x-f.ox,f.z-f.oz)||1
+   const along=((v.x-f.ox)*(f.x-f.ox)+(v.z-f.oz)*(f.z-f.oz))/len
+   hold=this.hold(need,clamp(Math.floor(along/len*need.length),0,need.length-1))
+  }
   if(f.phase==='climb'){
    a.vy=k.climb
-   if(v.y>=f.cruise)f.phase='cruise'
+   if(v.y>=hold)f.phase='cruise'
   }else if(f.phase==='cruise'){
-   const speed=Math.min(recall.speed,d)
+   // Hold position to climb if the airframe has fallen well behind the profile.
+   const speed=v.y<hold-3?0:Math.min(recall.speed,d)
    if(d>.05){a.vx=dx/d*speed;a.vz=dz/d*speed;v.yaw=Math.atan2(dx,-dz)}
+   a.vy=v.y<hold?k.climb:-Math.min(k.sink,(v.y-hold)/dt)
    if(d<.3)f.phase='descend'
   }else{
    const height=v.y-f.y
@@ -1015,7 +1056,7 @@ export class Simulation extends City{
    const km=(Math.hypot(bird.x-pad.x,bird.z-pad.z)/1000).toFixed(1)
    if(!plan.able)return {label:'Grackle battery too low to fly '+km+' km here',run:()=>{},info:true}
    return {label:'Call Grackle · '+km+' km',run:()=>{
-    call.ferry={x:pad.x,y:pad.y,z:pad.z,cruise:plan.cruise,phase:'climb'}
+    call.ferry={x:pad.x,y:pad.y,z:pad.z,cruise:plan.cruise,phase:'climb',ox:bird.x,oz:bird.z}
     delete call.mechanic;delete call.repair
     this.fx('pickup',p,'Grackle called')
    }}

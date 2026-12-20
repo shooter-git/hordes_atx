@@ -107,6 +107,18 @@ export function within(x:number,z:number,p:Point[],r=0){
  }
  return inside
 }
+// Plan distance from the segment a-b to the polygon p, zero where they touch.
+function segmentGap(a:Point,b:Point,p:Point[]){
+ if(within(a[0],a[1],p))return 0
+ const cross=(o:Point,u:Point,w:Point)=>(u[0]-o[0])*(w[1]-o[1])-(u[1]-o[1])*(w[0]-o[0])
+ let gap=Infinity
+ for(let i=0,j=p.length-1;i<p.length;j=i++){
+  const c=p[j],d=p[i]
+  if(cross(a,b,c)*cross(a,b,d)<=0&&cross(c,d,a)*cross(c,d,b)<=0)return 0
+  gap=Math.min(gap,edgeDist(a[0],a[1],c,d),edgeDist(b[0],b[1],c,d),edgeDist(c[0],c[1],a,b),edgeDist(d[0],d[1],a,b))
+ }
+ return gap
+}
 const key=(x:number,z:number)=>Math.floor(x/48)*4096+Math.floor(z/48)
 const zero={x:0,y:0,z:0}, identity={...zero,w:1}
 const xyz=([x,z]:Point)=>({x,y:0,z})
@@ -609,6 +621,38 @@ export class City {
    this.tallest=top
   }
   return this.tallest
+ }
+ // The highest roof or ground within half of the straight line from a to
+ // b, for each step-long stretch of it: what an aircraft flying that line
+ // has to clear along the way.
+ routeProfile(ax:number,az:number,bx:number,bz:number,half:number,step:number){
+  const dx=bx-ax,dz=bz-az,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/step))
+  const tops=new Map<Volume,number>(),out:number[]=[]
+  const top=(b:Volume)=>{
+   let h=tops.get(b)
+   if(h===undefined){
+    const plates=setbacks[b.id],[x,z]=b.p[0]
+    h=Math.max(b.h,this.ground(x,z)+b.h,...(plates?plates.map(s=>s.top):[]))
+    tops.set(b,h)
+   }
+   return h
+  }
+  let floor=this.ground(ax,az)
+  for(let i=0;i<n;i++){
+   const p:Point=[ax+dx*i/n,az+dz*i/n],q:Point=[ax+dx*(i+1)/n,az+dz*(i+1)/n]
+   const seen=new Set<Volume>(),next=this.ground(...q)
+   let high=Math.max(floor,next)
+   floor=next
+   for(const [x,z] of [p,q])for(const ox of [-half,half])for(const oz of [-half,half])
+    for(const {b,x0,x1,z0,z1} of this.index.get(key(x+ox,z+oz))??[]){
+     if(seen.has(b))continue
+     seen.add(b)
+     if(top(b)<=high||x0-half>Math.max(p[0],q[0])||x1+half<Math.min(p[0],q[0])||z0-half>Math.max(p[1],q[1])||z1+half<Math.min(p[1],q[1]))continue
+     if(segmentGap(p,q,b.p)<=half)high=top(b)
+    }
+   out.push(high)
+  }
+  return out
  }
  roofTop(x:number,z:number,y:number):{y:number,id:string,inside:boolean}|undefined{
   let best:{y:number,id:string,inside:boolean}|undefined
