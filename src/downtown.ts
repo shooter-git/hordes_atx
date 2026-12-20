@@ -1,3 +1,7 @@
+import {westNinthSigns,westNinthSignPosts} from './westNinthSigns'
+import {westNinthStripes} from './westNinthStreet'
+import {isWestNinthNorth,westNinthNorthPosts} from './westNinthNorthPlan'
+import {isWestNinthSouth,westNinthSouthPosts} from './westNinthSouthPlan'
 import {nuecesNinthSigns,nuecesNinthSignPosts} from './nuecesNinthSigns'
 import {isNinthNorth,ninthNorthPosts} from './ninthNorthPlan'
 import {isNinthSouth,ninthSouthPosts} from './ninthSouthPlan'
@@ -456,7 +460,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
   const trail = boardwalkCells(w)
   // Keep complete 10 m triangles around these cuts even in the far
   // terrain. A coarse triangle can cross a cut with its centre outside.
-  const twelfthBounds = [[-890,-190,-690,-150],[-920,-150,-390,10],[-920,10,-390,50],[-920,50,-650,70],[-920,70,-650,140],[-840,140,-650,180],[-510,50,-390,170],[-390,-40,-260,170]]
+  const twelfthBounds = [[-890,-190,-690,-150],[-920,-150,-390,10],[-920,10,-390,50],[-920,50,-650,70],[-950,70,-650,140],[-950,140,-650,180],[-510,50,-390,170],[-390,-40,-260,170]]
   const civic = t.step === 10 && w.buildings.some((b) => b.id === civicBlock)
   const campusLibrary = t.step === 10 && w.buildings.some((b) => b.id === stacks)
   const hotelPool = t.step === 10 && w.buildings.some((b) => b.id === hotelId)
@@ -811,6 +815,9 @@ export class Downtown extends T.Group {
     for (const b of w.buildings) {
       if (b.id==='552344') posts.push(...rioStreetPosts())
       if (isRioVilla(b.id)) posts.push(...rioVillaPosts(b))
+      if(isWestNinthNorth(b.id)) posts.push(...westNinthNorthPosts(b))
+      if(isWestNinthSouth(b.id)) posts.push(...westNinthSouthPosts(b))
+      if(b.id==='569514') posts.push(...westNinthSignPosts())
       if(isNinthNorth(b.id)) posts.push(...ninthNorthPosts(b))
       if(isNinthSouth(b.id)) posts.push(...ninthSouthPosts(b))
       if(b.id==='484770') posts.push(...nuecesNinthSignPosts())
@@ -1029,6 +1036,7 @@ export class Downtown extends T.Group {
       }
       if(near && b.id==='462804') stoneGarden(mat,this.ground)
       if(b.id==='502964') regencyGrounds(mat,this.ground,near,planting)
+      if(near && b.id==='569514') westNinthSigns(mat,this.ground)
       if(near && b.id==='484770') nuecesNinthSigns(mat,this.ground)
       if(near && b.id==='655319') ninthHedges(planting,this.ground)
       if(near && b.id==='502964') nuecesTenthSigns(mat,this.ground)
@@ -1683,6 +1691,7 @@ export class Downtown extends T.Group {
     sidePaving(c.buildings,walk,parking,extra,this.ground)
     upperPaving(c.buildings,walk,parking,extra,this.ground)
     middlePaving(c.buildings,walk,parking,this.ground)
+    if(c.buildings.some(b=>b.id==='569514')) westNinthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='484770')) nuecesNinthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='502964')) nuecesTenthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='507697')) westTenthStripes(extra,this.ground)

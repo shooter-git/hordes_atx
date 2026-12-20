@@ -329,6 +329,21 @@ nueces_ninth = {
     "653380": ('600 West Ninth', 'timber', 'pale', 'broad porch supports', 'gable with rear wings', 1),
     "653657": ('600 West Ninth B', 'timber', 'white', 'exterior stairs', 'gable', 2),
 }
+west_ninth_hill = {
+    "569514": ('707 West Tenth', 'stucco', 'warm white', 'timbered gable and offset door', 'dark crossing ridges', 2),
+    "503625": ('707 West Tenth B', 'masonry', 'pale', 'crossbuck panels on low patio', 'single pitch', 1),
+    "624295": ('703 West Tenth', 'timber', 'white', 'pediment on paired columns', 'hipped', 1),
+    "698772": ('906 Rio Grande', 'siding', 'white', 'oriel between triple windows', 'gable', 2),
+    "714503": ('904 Rio Grande', 'siding', 'white', 'dark shutters and offset porch', 'hip', 2),
+    "501857": ('Covered drive behind 703 West Tenth', 'steel', 'pale', 'open bays inferred', 'flat', 1),
+    "533823": ('901 West Avenue', 'timber', 'light', 'veranda and added upper storey', 'setback terrace', 2),
+    "512961": ('903 West Avenue', 'timber', 'pale', 'raised porch above retaining wall', 'dark cross gable', 1),
+    "677493": ('704 West Ninth', 'timber', 'white', 'dormer and full porch', 'green metal hip', 1),
+    "502986": ('902 Rio Grande', 'timber', 'muted', 'arched porch', 'gable', 1),
+    "512859": ('Fannie Moss Miller House at 900 Rio Grande', 'timber', 'pale', 'porch and bay', 'intersecting gables', 2),
+    "663096": ('Rear of 900 Rio Grande', 'timber', 'pale', 'enclosed store inferred', 'gable', 1),
+}
+blocks.update(west_ninth_hill)
 blocks.update(nueces_ninth)
 blocks.update(nueces_tenth)
 blocks.update(west_tenth)
@@ -354,6 +369,23 @@ middle_evidence.update({
     "622559": "City packet 478020 pages 2 and 3 and USGS roof returns",
     "677951": "Visible in 2017 and absent from 2025 City orthophotography",
     "734780": "USGS roof returns and City aerial, glazing and finish estimated",
+})
+middle_status.update({key: "matched / 2017 roof comparison, exterior inferred in part" for key in west_ninth_hill})
+middle_status["533823"]="updated / post-flight renovation, attic height inferred"
+middle_status["663096"]="modeled / sparse 2017 coverage, 7 of 28 core cells"
+middle_evidence.update({
+    "569514": "National Register district page 17, LV Collective renovation, 2025 City aerial",
+    "503625": "District page 16, City patio 598684 and 2017 returns",
+    "624295": "District page 16, 2017 returns and City approach 574485",
+    "698772": "District page 33 and 2017 returns",
+    "714503": "District page 33, City permit 1992-004677 BP and 2017 returns",
+    "501857": "City driveway 683092, 2017 returns, expired carport permit only",
+    "533823": "District page 39, permit 2016-110203 BP and City aerial 2025",
+    "512961": "District page 39, City deck 516078 and aerial 2025",
+    "677493": "District page 15, City walk 512193 and 2017 returns",
+    "502986": "District page 33, 2017 returns and 2025 City aerial",
+    "512859": "National Register 08000318, City aerial and 2017 returns",
+    "663096": "National Register 08000318 and 2017 returns, attachment uncertain",
 })
 middle_status.update({key: "matched / 2017 roof comparison, exterior inferred in part" for key in nueces_ninth})
 middle_evidence.update({

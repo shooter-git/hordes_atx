@@ -1,3 +1,5 @@
+import { westNinthSouthWalk } from './westNinthSouthPlan'
+import { isWestNinthNorth, westNinthNorthWalk, westNinthEave, westNinthTop, pedimentTop, cottage as westCottage, carport as westCanopy } from './westNinthNorthPlan'
 import { ninthSouthWalk } from './ninthSouthPlan'
 import { isNinthNorth, ninthNorthWalk, ninthTop, eave } from './ninthNorthPlan'
 import { sampsonHouseWalk } from './sampsonHousePlan'
@@ -307,6 +309,13 @@ export class City {
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
   if(this.hasCapitol&&deck===undefined){
+   if(x> -924&&x< -778&&z>79&&z<214){
+    const [u,v]=inAvenue(x,z)
+    if(u> -818&&u< -718&&v>351&&v<444){
+     const h=avenueGrade(x,z,surface)
+     return v<397.2?westNinthNorthWalk(u,v,h):westNinthSouthWalk(x,z,h)
+    }
+   }
    if(x> -810 && x< -677 && z>113 && z<245){
     const [u,v]=inAvenue(x,z)
     if(u> -702&&u< -608&&v>351&&v<444){
@@ -535,6 +544,8 @@ export class City {
     const [u,v]=inCounty(x,z)
     return y<(b.id==='woodmansee-span'?skywalkHeight(u):returnHeight(u,v))
    }
+   if(b.id===westCottage&&b.underside!==undefined)return y>=b.underside&&within(x,z,b.p)&&y<pedimentTop(inAvenue(x,z)[0])
+   if(isWestNinthNorth(b.id)&&b.id!==westCanopy&&b.h===westNinthEave(b.id))return within(x,z,b.p)&&y<westNinthTop(b.id,...inAvenue(x,z))
    if(isNinthNorth(b.id)&&b.h===eave(b.id))return within(x,z,b.p)&&y<ninthTop(b.id,...inAvenue(x,z))
    if(isWestTenthSouth(b.id)){
     const roof=b.h===fronts[b.id].eave
@@ -597,7 +608,7 @@ export class City {
    }
    // Thin canopies and porch slabs fit between two 45 cm samples.
    if(b.underside!==undefined){
-    const top=isWestTenthSouth(b.id)&&b.h===fronts[b.id].eave?southTop(b.id,...inAvenue(x,z)):b.h
+    const top=b.id===westCottage?pedimentTop(inAvenue(x,z)[0]):isWestTenthSouth(b.id)&&b.h===fronts[b.id].eave?southTop(b.id,...inAvenue(x,z)):b.h
     if(y>=b.underside&&(!best||best.y<Math.min(y,top)))best={y:Math.min(top,y),id:b.id,inside:y<top}
     continue
    }

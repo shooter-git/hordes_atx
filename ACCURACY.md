@@ -1,5 +1,7 @@
 # Austin map accuracy
 
+[Block 0234 on West Avenue](docs/west-ninth-hill.md) covers twelve outlines, 4,735 historical roof cells across eleven buildings and 92 street grades. The rear store has too few observations. The largest median difference is 2.48 m at 901 West Avenue, where a second storey postdates the flight.
+
 [Block 0238 between Ninth and Tenth](docs/nueces-ninth.md) includes 11 building comparisons across 7,462 historical roof cells and 93 paired street samples. Per-building median errors range from 0.06 to 0.31 m. The largest discrepancy is 15.02 m at Celia’s Court. Its parking entrance follows the City drive. The interior and individual facade details are partly inferred.
 
 [Block 0223 at Nueces and Tenth](docs/nueces-tenth.md) has six building comparisons across 7,523 roof cells and 94 paired street grades. The largest median roof error is 0.33 m. One sample at 600 West Tenth differs by 16.18 m. The date of the flight, local outliers and inferred garage connections limit this comparison.
@@ -1365,7 +1367,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |501785||COA|MAX|6.14|matched / pending|
 |501807||COA|MAX|5.06|matched / pending|
 |501829||COA|MAX|11.37|matched / pending|
-|501857||COA|MAX|3.54|matched / pending|
+|501857|Covered drive behind 703 West Tenth|COA|MAX|3.54|matched / 2017 roof comparison, exterior inferred in part|
 |501898||COA|MAX|2.77|matched / pending|
 |501985||COA|MAX|6.91|matched / pending|
 |502006||COA|MAX|25.73|matched / pending|
@@ -1409,7 +1411,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |502932||COA|MAX|3.78|matched / pending|
 |502941||COA|MAX|2.54|matched / pending|
 |502964|Regency Apartments at 601 West Eleventh|COA|MAX|14.43|matched / 2017 roof comparison, exterior inferred in part|
-|502986||COA|MAX|7.05|matched / pending|
+|502986|902 Rio Grande|COA|MAX|7.05|matched / 2017 roof comparison, exterior inferred in part|
 |502991||COA|MAX|6.51|matched / pending|
 |502996||COA|MAX|4.14|matched / pending|
 |503002||COA|MAX|8.25|matched / pending|
@@ -1448,7 +1450,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |503551||COA|MAX|5.57|matched / pending|
 |503585||COA|MAX|10.17|matched / pending|
 |503596||COA|MAX|11.26|matched / pending|
-|503625||COA|MAX|4.05|matched / pending|
+|503625|707 West Tenth B|COA|MAX|4.05|matched / 2017 roof comparison, exterior inferred in part|
 |503672||COA|MAX|20.13|matched / pending|
 |503673||COA|MAX|16.79|matched / pending|
 |503676|Posada del Rey|COA|MAX|17.09|matched / 2017 roof comparison|
@@ -1677,11 +1679,11 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |512818||COA|MAX|22.99|matched / pending|
 |512851||COA|MAX|4.20|matched / pending|
 |512858||COA|MAX|44.36|matched / pending|
-|512859||COA|MAX|9.82|matched / pending|
+|512859|Fannie Moss Miller House at 900 Rio Grande|COA|MAX|9.82|matched / 2017 roof comparison, exterior inferred in part|
 |512893||COA|MAX|11.42|matched / pending|
 |512899||COA|MAX|6.78|matched / pending|
 |512950||COA|MAX|5.31|matched / pending|
-|512961||COA|MAX|10.11|matched / pending|
+|512961|903 West Avenue|COA|MAX|10.11|matched / 2017 roof comparison, exterior inferred in part|
 |525109||COA|MAX|5.00|matched / pending|
 |525121||COA|MAX|6.18|matched / pending|
 |525129||COA|MAX|4.93|matched / pending|
@@ -1918,7 +1920,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |533744||COA|MAX|3.84|matched / pending|
 |533771||COA|MAX|3.58|matched / pending|
 |533822|Texas State Capitol|COA|SPB|92.23|matched / target|
-|533823||COA|MAX|9.50|matched / pending|
+|533823|901 West Avenue|COA|MAX|9.50|updated / post-flight renovation, attic height inferred|
 |533834||COA|MAX|8.45|matched / pending|
 |533876||COA|MAX|4.33|matched / pending|
 |533878||COA|MAX|27.69|matched / pending|
@@ -2237,7 +2239,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |569424||COA|MAX|10.43|matched / pending|
 |569496||COA|MAX|15.61|matched / pending|
 |569503||COA|MAX|4.93|matched / pending|
-|569514||COA|MAX|11.61|matched / pending|
+|569514|707 West Tenth|COA|MAX|11.61|matched / 2017 roof comparison, exterior inferred in part|
 |56955||COA|MAX|7.51|matched / pending|
 |569567||COA|MAX|8.78|matched / pending|
 |569572||COA|MAX|4.45|matched / pending|
@@ -2982,7 +2984,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |624262||COA|MAX|7.18|matched / pending|
 |624270||COA|MAX|3.59|matched / pending|
 |624280||COA|MAX|5.00|matched / pending|
-|624295||COA|MAX|8.71|matched / pending|
+|624295|703 West Tenth|COA|MAX|8.71|matched / 2017 roof comparison, exterior inferred in part|
 |624309||COA|MAX|13.53|matched / pending|
 |624330||COA|MAX|15.25|matched / pending|
 |624367|308–320 Congress|COA|MAX|16.13|matched / 2017 roof fit|
@@ -3340,7 +3342,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |663060||COA|MAX|43.74|matched / pending|
 |663063||COA|MAX|6.11|matched / pending|
 |663078||COA|MAX|6.25|matched / pending|
-|663096||COA|MAX|4.44|matched / pending|
+|663096|Rear of 900 Rio Grande|COA|MAX|4.44|modeled / sparse 2017 coverage, 7 of 28 core cells|
 |663109|Accessory structure 663109|COA|estimate|4.00|matched / small core, estimated finish|
 |663176||COA|MAX|5.08|matched / pending|
 |663180||COA|MAX|4.99|matched / pending|
@@ -3449,7 +3451,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |677392|Justice plaza canopy|COA|MAX (record)|9.27|matched / public canopy modeled from USGS return profile|
 |677405||COA|MAX|3.89|matched / pending|
 |677435||COA|MAX|2.19|matched / pending|
-|677493||COA|MAX|9.18|matched / pending|
+|677493|704 West Ninth|COA|MAX|9.18|matched / 2017 roof comparison, exterior inferred in part|
 |677502||COA|MAX|11.71|matched / pending|
 |677568||COA|MAX|8.29|matched / pending|
 |677592|John Bremond Jr. House|COA|MAX|16.41|matched / 2017 roof comparison|
@@ -3587,7 +3589,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |698715||COA|MAX|9.94|matched / pending|
 |698718||COA|MAX|16.89|matched / pending|
 |698746||COA|MAX|3.49|matched / pending|
-|698772||COA|MAX|10.56|matched / pending|
+|698772|906 Rio Grande|COA|MAX|10.56|matched / 2017 roof comparison, exterior inferred in part|
 |698808||COA|MAX|9.86|matched / pending|
 |698825||COA|MAX|11.51|matched / pending|
 |698845|Ninth and Colorado|COA|MAX|52.64|matched / 2017 roof fit|
@@ -3693,7 +3695,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |714479||COA|MAX|2.67|matched / pending|
 |714493||COA|MAX|10.55|matched / pending|
 |714502||COA|MAX|6.47|matched / pending|
-|714503||COA|MAX|8.43|matched / pending|
+|714503|904 Rio Grande|COA|MAX|8.43|matched / 2017 roof comparison, exterior inferred in part|
 |714509||COA|MAX|13.64|matched / pending|
 |714553||COA|MAX|6.67|matched / pending|
 |714554||COA|MAX|8.11|matched / pending|

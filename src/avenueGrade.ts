@@ -56,12 +56,47 @@ function threshold(h: number, y: number, across: number, along: number, width: n
   return h + weight * (y - h)
 }
 
+// The high lawn wraps around an outbuilding above West Avenue. Preserve
+// the low patio and the alley without letting the 2 m grid ramp over the
+// retaining faces. Both sets of heights come from the 2017 ground returns.
+function terraceGrade(u:number, v:number, base:number) {
+  const grid = twelfth[8]
+  const h = sample(grid,u,v,base,10)
+  if (u <= -814 || u >= -784 || v <= 352 || v >= 396) return h
+  const limit = (a:number) => Math.min(1, Math.max(0,a))
+  let y = h
+  if (u < -804 && v < 390) {
+    const north = Math.min(v,386)
+    const lower = sample(grid,-812,north,base,10) + .145 * (u+812)
+    const shelf = sample(grid,Math.min(-808,Math.max(-810,u)),north,base,10)
+    const patio = sample(grid,Math.min(u,-808),390,base,10)
+    const lawn = sample(grid,-804,Math.min(386,north),base,10)
+    const upper = shelf + limit((u+806.69)/.22) * (lawn-shelf)
+    const bank = lower + limit((u+810.73)/.22) * (upper-lower)
+    const turn = bank + limit((v-387.49)/.22) * (patio-bank)
+    y += limit(Math.min(u+814,(-804-u)/2,(v-352)/3,390-v)) * (turn-y)
+  }
+  if (u > -808 && u < -806 && v > 389 && v < 395) {
+    const door = sample(grid,-808,v,base,10)+.09*(u+808)
+    y += limit(Math.min(2*(v-389),395-v,-806-u))*(door-y)
+  }
+  if (u > -810 && v > 392) {
+    const lip = sample(grid,u,394,base,10)
+    const alley = sample(grid,u,396,base,10)
+    const crossing = lip + limit((v-394.23)/.22) * (alley-lip)
+    y += limit(Math.min((u+810)/2,(-784-u)/2,(v-392)/2)) * (crossing-y)
+  }
+  return y
+}
+
 export function avenueGrade(x: number, z: number, y: number) {
   if (x > 12 && x < 78 && z > 238 && z < 273) return eleventh(...inAvenue(x, z), y + correction(x, z))
   const base=approachBase(x, z, seventhGrade(x, z, rioGrade(x, z, y + correction(x, z))))
-  if (x > -922 && x < -263 && z > -192 && z < 274) {
+  if (x > -944 && x < -263 && z > -192 && z < 274) {
     const [u, v] = inAvenue(x, z)
-    const ninth = sample(twelfth[7], u, v, base, 10)
+    // The far west corner reaches the old x = -944 grade perimeter.
+    const westNinth = base + Math.min(1, (x + 944) / 4) * (terraceGrade(u,v,base)-base)
+    const ninth = sample(twelfth[7], u, v, westNinth, 10)
     const court = sample(twelfth[6], u, v, ninth, 10)
     const tenth = sample(twelfth[5], u, v, court, 10)
     const pease = sample(twelfth[4], u, v, tenth, 10)
@@ -90,7 +125,7 @@ export function avenueGrade(x: number, z: number, y: number) {
 // Guadalupe and Trinity continue south to the waterfront approaches.
 export function upperSoil(x: number, z: number, margin = 0) {
   const [u, v] = inAvenue(x, z)
-  if (u > -850 - margin && u < -586 + margin && v > 224 - margin && v < 365 + margin) return true
+  if (u > -850 - margin && u < -586 + margin && v > 224 - margin && v < 470 + margin) return true
   if (u > -850 - margin && u < -244 + margin && v > 72 - margin && v < 247 + margin) return true
   // Rio Grande to Nueces and West Sixth. Keep the full 10 m grid
   // along the patch boundaries at both viewing distances.

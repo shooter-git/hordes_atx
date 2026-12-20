@@ -1,5 +1,12 @@
 # Asset register
 
+## West Avenue to Rio Grande between Ninth and Tenth
+
+| Asset | Source and license | Triangles and materials | Status |
+| --- | --- | --- | --- |
+| [Six northern structures](docs/west-ninth-north.md) | Original work using City survey geometry, historical photographs as reference and USGS lidar, project license | 15,386 near plus 18 light triangles, 7,678 distant | Timberwork, bays, porches, open carport and garden. Existing atlas. |
+| [Six southern structures](docs/west-ninth-south.md) | Original work using City survey geometry, historical photographs as reference and USGS lidar, project license | 54,496 near or 10,448 distant plus six light triangles at either distance | Dormers, verandas, stairs and a roof terrace. No new texture files. |
+
 ## West Ninth to Tenth, Rio Grande to Nueces
 
 | Asset | Source and license | Triangles and materials | Status |
