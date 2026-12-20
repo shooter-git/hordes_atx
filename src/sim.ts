@@ -102,8 +102,8 @@ export const payload={
  fit:20,
 }
 // Noise that draws a crowd without a shot fired, after real equipment:
-// - A building fire alarm: bells sounding the standard temporal-three
-//   evacuation pattern, with strobes, from an outdoor bell and the open bays.
+// - A building alarm uses a recorded bell or evacuation signal.
+//   The sound carries from an outdoor bell and the open bays.
 //   Audible across about a block and a half.
 // - Church bells rung in a peal carry furthest, across several blocks.
 // - A car alarm sounds when a parked sedan or pickup is struck: a shot, a

@@ -2,10 +2,15 @@
 
 ## Recorded sound checks
 
+- A full-volume rifle hit with two close explosions exceeded full scale. A 2× oversampled output stage now passes the [same-frame reproduction](tests/peaks.spec.ts). The follow-up sweep found no true-peak overloads in 360 scenes.
+
+- Mobile WebKit rejected the second wind and wave elements. A Web Audio fallback now continues through the next take. A 56-second mobile-mode run covered sustained playback, changes of take, leaving the shore and returning. Pausing during the crossfade also preserves its position.
+- Removed overlapping recordings from attack, impact and feeding groups. Every source interval and all six ambient cuts have regression coverage.
+
 - Replaced five CC0 packs with undocumented capture methods. Steady flames now use separate recordings from ignition, and browser checks reject empty or silent short effects.
 
 - Fixed missing offline MP3 files, silent wind after an Opus failure, engine exports deleting heavy-engine clips and early disconnection of delayed layers. The bank and worker checks cover both codecs. Three car alarm loops and three flight layers have dedicated browser checks.
-- Open for physical listening are headset balance, iPhone interruption and resume, and the 34–40 ms quiet interval measured in WebKit between alarm loops. 13 groups still need a third take.
+- Open for physical listening are headset balance, iPhone interruption and resume, and the 34–40 ms quiet interval measured in WebKit between alarm loops.
 
 ## Rio Grande at West Eleventh and Twelfth
 

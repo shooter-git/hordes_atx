@@ -1,8 +1,8 @@
 # Hordes ATX
 
-The [recording register](docs/effect-sources.md) covers the current CC0 bank. Continue with the 13 groups below three variants, including streamed ambience. Preserve the first-play download and decoded-memory budgets as more clips are introduced. Check both codecs on physical phones after a cold offline restart.
+The [recording register](docs/effect-sources.md) covers the current CC0 bank. Each group has at least three takes. Continue listening to [district transitions](docs/district-audio.md) on foot, in flight and by boat. Preserve the first-play download and decoded-memory budgets as more clips are introduced. Check both codecs on physical phones after a cold offline restart.
 
-[Rio Grande to Nueces](docs/rio-eleventh.md) connects to [block 0204](docs/nueces-street.md) on both cross streets. Next, check the north sidewalk across West Twelfth and continue west, including the adjoining intersections. Revisit the 602 roof outlier, the seasonal court, flight controls on physical phones and the remaining sound variations. Hardware, wider photographic coverage and end-to-end play checks remain open.
+[Rio Grande to Nueces](docs/rio-eleventh.md) connects to [block 0204](docs/nueces-street.md) on both cross streets. Next, check the north sidewalk across West Twelfth and continue west, including the adjoining intersections. Revisit the 602 roof outlier, the seasonal court, flight controls and audio interruption on physical phones. Hardware, wider photographic coverage and end-to-end play checks remain open.
 
 The [garage inventory](docs/parking-audit.md) now feeds walkable parking, pursuit, map waypoints and a full entrance sweep. The four earlier candidates have been resolved. Continue checking the inventory against building-specific records. Revisit the entrance at 411 West 13th and compare the sloped roof edges on [block 0220](docs/granger.md). The [paramotor](docs/paramotor.md) starts on the event lawn. Recheck input and flight on physical devices. The next street pass proceeds south of Sixth toward Lamar. Continue checking actual driveway positions and mixed-use podiums against dated references.
 

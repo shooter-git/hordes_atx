@@ -1,9 +1,9 @@
 import { dist } from './city'
 import { arms, thermite, thrown, type Player, type Pos, type Sfx, type Simulation } from './sim'
 import bank from './data/sfx.json'
+import { Ambience, soundscape } from './ambience'
 
 type Bus=AudioNode
-type Stream={element:HTMLAudioElement,gain:GainNode}
 type Loop={src:AudioBufferSourceNode,gain:GainNode,speaker:PannerNode,seen:number,key:string}
 // Input trim into the limiter. The two buses below it carry the player's
 // separate effects and music levels.
@@ -49,7 +49,8 @@ export class Sound {
  private clips=new Map<string,AudioBuffer[]>()
  private last=new Map<string,number>()
  private loops=new Map<string,Loop>()
- private ambience:{wind?:Stream}={}
+ private wind?:Ambience
+ private lake?:Ambience
  private ext='.webm'
  private base='./sfx/'
  private muted=false
@@ -81,8 +82,17 @@ export class Sound {
    limit.ratio.value=20
    limit.attack.value=.001
    limit.release.value=.12
-   // Keep another 1.16 dB of output headroom for intersample peaks.
-   limit.connect(this.gain(.875,c.destination))
+   // Coincident blasts can overshoot even during the compressor's 1 ms
+   // attack. A stereo output stage bends only peaks above -3.35 dBFS.
+   const safety=c.createWaveShaper(),curve=new Float32Array(2049)
+   for(let i=0;i<curve.length;i++){
+    const x=i/1024-1,a=Math.abs(x)
+    curve[i]=a<=.68?x:Math.sign(x)*(.68+.15*Math.tanh((a-.68)/.15))
+   }
+   safety.curve=curve
+   safety.oversample='2x'
+   safety.connect(c.destination)
+   limit.connect(this.gain(.875,safety))
    this.master=this.gain(this.muted||this.paused?0:mixGain,limit)
    this.effects=this.gain(taper(this.levels.sfx),this.master)
    // Menu sounds bypass the pause mute (the pause menu needs them) but follow
@@ -170,43 +180,8 @@ export class Sound {
   const silent=this.muted||this.paused
   this.master.gain.setTargetAtTime(silent?0:mixGain,c.currentTime,.022)
   this.interface.gain.setTargetAtTime(this.muted?0:taper(this.levels.sfx)*mixGain,c.currentTime,.022)
-  for(const s of Object.values(this.ambience)){
-   if(silent)s.element.pause()
-   else if(s.element.src)void s.element.play().catch(()=>{})
-  }
- }
- /** A looping file played through a media element, so only a few seconds are ever decoded. */
- private stream(key:string,out:Bus):Stream|undefined{
-  const c=this.context!
-  if(!('createMediaElementSource' in c)||!globalThis.Audio)return
-  const element=new Audio()
-  element.loop=true;element.preload='auto'
-  const gain=this.gain(0,out)
-  c.createMediaElementSource(element).connect(gain)
-  // The cache serves whole files. Media elements may reject a codec
-  // even if the browser decoded short clips of the same type.
-  const formats=this.ext==='.webm'?['.webm','.mp3']:['.mp3']
-  const load=async()=>{
-   const ext=formats.shift()
-   if(!ext)return
-   try{
-    const response=await fetch(this.base+key+ext)
-    if(!response.ok)throw Error(response.statusText)
-    const url=URL.createObjectURL(await response.blob())
-    element.onerror=()=>{
-     element.onerror=null
-     URL.revokeObjectURL(url)
-     void load()
-    }
-    element.src=url
-    // A blocked autoplay or an intervening pause is not a codec failure.
-    if(!this.muted&&!this.paused)void element.play().catch(()=>{})
-   }catch{
-    void load()
-   }
-  }
-  void load()
-  return {element,gain}
+  this.wind?.silence(silent)
+  this.lake?.silence(silent)
  }
  private pick(key:string){
   const set=this.clips.get(key)
@@ -559,14 +534,16 @@ export class Sound {
   osc.connect(g);osc.start(t);osc.stop(t+d+.01)
   osc.onended=()=>g.disconnect()
  }
- private ambient(p:Player){
+ private ambient(sim:Simulation,p:Player){
   const c=this.context!,t=c.currentTime
-  if(t<this.nextAmbient)return
-  this.nextAmbient=t+.5
-  // The city is abandoned: one low wind bed day and night, with no insects or
-  // traffic. Walls take most of it away.
-  if(!this.ambience.wind&&'ambience-wind' in bank)this.ambience.wind=this.stream('ambience-wind',this.effects)
-  this.ambience.wind?.gain.gain.setTargetAtTime(.14*(p.inside?.3:1),t,.6)
+  // Offline combat diagnostics render event sounds and the adaptive score.
+  if(t<this.nextAmbient||!('createMediaElementSource' in c)||!globalThis.Audio)return
+  this.nextAmbient=t+.2
+  const mix=soundscape(sim,p)
+  this.wind??=new Ambience(c,'ambience-wind',this.base,this.ext,this.effects)
+  this.wind.update(mix.wind,mix.cutoff)
+  if(mix.lake>0)this.lake??=new Ambience(c,'ambience-lake',this.base,this.ext,this.effects)
+  this.lake?.update(mix.lake,p.inside?780:6500)
  }
  update(sim:Simulation,p:Player,events:Sfx[]){
   const c=this.context
@@ -602,7 +579,7 @@ export class Sound {
   if(blaze)this.hold(blaze,'fire-loop','blaze',Math.min(.9,4/Math.max(1,near))+.15,.85,false)
   for(const [id,loop] of this.loops)if(t-loop.seen>.5)this.stop(id)
   const s=sim.state
-  this.ambient(p)
+  this.ambient(sim,p)
   this.score(s,p,t)
  }
  // Generated horde pulse on the music bus until the soundtrack replaces it.

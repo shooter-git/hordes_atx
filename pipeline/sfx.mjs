@@ -55,10 +55,10 @@ function trim(a, relative = db(-48)) {
   return a.slice(Math.max(0, s - rate * 0.002), Math.min(a.length, e + rate * 0.01))
 }
 
-function fade(a, seconds = 0.03) {
+function fade(a, seconds = 0.03, attack = 64 / rate) {
   const n = Math.min(a.length >> 1, Math.round(seconds * rate))
   for (let i = 0; i < n; i++) a[a.length - 1 - i] *= i / n
-  const m = Math.min(64, a.length >> 2)
+  const m = Math.min(Math.round(attack * rate), a.length >> 2)
   for (let i = 0; i < m; i++) a[i] *= i / m
   return a
 }
@@ -156,7 +156,7 @@ for (const [key, spec] of Object.entries(sources)) {
     if (spec.loop) a = seamless(a, spec.crossfade)
     // Only streamed beds need it: decoded loops repeat sample-accurately.
     if (spec.streamed) a = quietSeam(a)
-    else a = fade(trim(a, db(spec.threshold ?? -48)), spec.fade)
+    else a = fade(trim(a, db(spec.threshold ?? -48)), spec.fade, spec.attack)
     a = normalize(limit(a, spec.drive, spec.recover), { loop: spec.loop, peak: spec.peak, rms: spec.rms })
     if (v.gain) for (let j = 0; j < a.length; j++) a[j] *= db(v.gain)
     const name = key + (variants.length > 1 ? '-' + (i + 1) : '')

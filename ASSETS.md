@@ -4,11 +4,11 @@
 
 | Assets | License and source | Format | Status |
 | --- | --- | --- | --- |
-| 210 variants across 59 groups | [Reviewed CC0 sources](docs/effect-sources.md) | 48 kHz mono, WebM/Opus 2,173,923 bytes and MP3 2,772,234 bytes | Both codecs cached, 13 groups have fewer than three variants |
+| 235 variants across 60 groups | [Reviewed CC0 sources](docs/effect-sources.md) | 48 kHz mono, WebM/Opus 3,001,726 bytes and MP3 3,848,175 bytes | Both codecs cached, at least three takes per group |
 | Car alarm lure | [Three CC0 horn patterns](docs/car-alarm-recordings.md) | 77,356 bytes Opus and 60,711 bytes MP3, included above | Timing checked across the loop join |
 | Gorger roar, death and growl | [Eleven CC0 animal calls](docs/gorger-recordings.md) | 204,915 bytes across both codecs, included above | Replaces the earlier bison and bear recordings |
 
-The audio assets have no geometry, textures or rendering levels. The short clips are decoded into memory, while ambient wind plays through a media element.
+The audio assets have no geometry, textures or rendering levels. The short clips are decoded into memory, while the six [ambient recordings](docs/district-audio.md) use media elements with a bounded Web Audio fallback.
 
 ## Recorded flight effects
 

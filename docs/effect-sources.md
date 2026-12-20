@@ -4,7 +4,7 @@ The [edit list](../pipeline/sfx-sources.json) gives the source, start and length
 
 ## Field recordings and performed effects
 
-Every row links to its publisher's [CC0](https://creativecommons.org/publicdomain/zero/1.0/) page. The recording column gives the setting and equipment where supplied by the publisher. Some sounds are edited or layered. A recording may serve as foley for a different event. For example, the nail gun uses the impact of a real stapler on wood. The chainsaw, bicycle wheel, gasoline engine and heavy engine each use three separate parts of a longer recording. The chainsaw edits avoid the pull start and the two marked changes in engine speed.
+Every row links to its publisher's [CC0](https://creativecommons.org/publicdomain/zero/1.0/) page. The recording column gives the setting and equipment where supplied by the publisher. Some sounds are edited or layered. A recording may serve as foley for a different event. The nail gun rotates a real nailer with two mechanical stapler recordings. The chainsaw, bicycle wheel, gasoline engine and heavy engine each use three separate parts of a longer recording. The chainsaw edits avoid the pull start and the two marked changes in engine speed.
 
 | ID | BigSoundBank recording | Credit | Recording | Used in |
 | --- | --- | --- | --- | --- |
@@ -19,8 +19,10 @@ Every row links to its publisher's [CC0](https://creativecommons.org/publicdomai
 | 0625 | [Strong Wind in a Village](https://bigsoundbank.com/strong-wind-in-a-village-s0625.html) | Joseph Sardin | Outdoor | ambience-wind |
 | 0771 | [Broken glass](https://bigsoundbank.com/broken-glass-s0771.html) | Joseph Sardin | Studio | glass |
 | 0829 | [4 church bells](https://bigsoundbank.com/4-church-bells-s0829.html) | Joseph Sardin | Outdoor, Tascam DR-40 + Sennheiser ME66 | bells |
+| 0830 | [1 church bell](https://bigsoundbank.com/1-church-bell-s0830.html) | Joseph Sardin | Outdoor, Tascam DR-40 + Sennheiser ME66 | bells |
 | 0966 | [Small gasoline engine](https://bigsoundbank.com/small-gasoline-engine-s0966.html) | Joseph Sardin | Studio, Tascam DR-40 + Sennheiser ME66 | engine |
 | 0982 | [Chainsaw (Starting)](https://bigsoundbank.com/chainsaw-starting-s0982.html) | Joseph Sardin | Outdoor, Tascam DR-40 | chainsaw |
+| 0994 | [Church Bells 10 Hours](https://bigsoundbank.com/church-bells-10-hours-s0994.html) | Joseph Sardin | Outdoor, Tascam DR-40 + Sennheiser ME66 | bells |
 | 1022 | [Fall of Stone](https://bigsoundbank.com/fall-of-stone-s1022.html) | Joseph Sardin | Outdoor, Tascam DR-40 + Sennheiser ME66 | debris |
 | 1023 | [Explosion far Away #1](https://bigsoundbank.com/explosion-far-away-s1023.html) | Joseph Sardin | Outdoor, Tascam DR-40 + Sennheiser ME66 | boom |
 | 1084 | [Shot of shovel](https://bigsoundbank.com/shot-shovel-s1084.html) | Joseph Sardin | Studio, Tascam DR-40 + Sennheiser ME66 | hit-blunt |
@@ -28,6 +30,7 @@ Every row links to its publisher's [CC0](https://creativecommons.org/publicdomai
 | 1138 | [Firecracker with wick #2](https://bigsoundbank.com/firecracker-with-wick-2-s1138.html) | Joseph Sardin | Outdoor, Tascam DR-40 + Sennheiser ME66 | fireworks |
 | 1140 | [Firecracker with wick #4](https://bigsoundbank.com/firecracker-with-wick-4-s1140.html) | Joseph Sardin | Outdoor, Tascam DR-40 + Sennheiser ME66 | fireworks |
 | 1145 | [Truck engine](https://bigsoundbank.com/truck-engine-s1145.html) | Joseph Sardin | Outdoor, Tascam DR-40 + Sennheiser ME66 | engine-heavy |
+| 1276 | [Car door #2](https://bigsoundbank.com/car-door-2-s1276.html) | Joseph Sardin | Outdoor, MixPre-3 + Sennheiser ME66 | car-door |
 | 1318 | [Fast Steps on Concrete](https://bigsoundbank.com/fast-steps-on-concrete-s1318.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | step |
 | 1339 | [Door Slamming #3](https://bigsoundbank.com/door-slamming-3-s1339.html) | Joseph Sardin | Indoor, SoundDevices MixPre-3 + Sennheiser ME66 | breach |
 | 1340 | [Gasoline fire #1](https://bigsoundbank.com/gasoline-fire-1-s1340.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | fire, fire-loop |
@@ -37,8 +40,9 @@ Every row links to its publisher's [CC0](https://creativecommons.org/publicdomai
 | 1362 | [Cartridge case 5.56mm on concrete #2](https://bigsoundbank.com/bullet-case-5-56mm-on-concrete-2-s1362.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Rode NT5 | casing |
 | 1367 | [Cartridge case 7.62mm on concrete #1](https://bigsoundbank.com/bullet-case-7-62mm-on-concrete-1-s1367.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Rode NT5 | casing |
 | 1450 | [Strong wind and trees #1](https://bigsoundbank.com/strong-wind-and-trees-1-s1450.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Rode NT5 | wing-wind |
-| 1451 | [Strong wind and trees #2](https://bigsoundbank.com/strong-wind-and-trees-2-s1451.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Rode NT5 | wing-wind |
-| 1452 | [Strong wind and trees #3](https://bigsoundbank.com/strong-wind-and-trees-3-s1452.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Rode NT5 | wing-wind |
+| 1451 | [Strong wind and trees #2](https://bigsoundbank.com/strong-wind-and-trees-2-s1451.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Rode NT5 | ambience-wind, wing-wind |
+| 1452 | [Strong wind and trees #3](https://bigsoundbank.com/strong-wind-and-trees-3-s1452.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Rode NT5 | ambience-wind, wing-wind |
+| 1464 | [2 Ton Siren](https://bigsoundbank.com/ambulance-siren-2-s1464.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | siren |
 | 1501 | [Door Slamming #4](https://bigsoundbank.com/door-slamming-4-s1501.html) | Joseph Sardin | Indoor, SoundDevices MixPre-3 + Rode NT5 | breach |
 | 1513 | [Rowing Quickly](https://bigsoundbank.com/rowing-quickly-s1513.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | paddle |
 | 1524 | [Car door #3](https://bigsoundbank.com/car-door-3-s1524.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | car-door |
@@ -49,6 +53,8 @@ Every row links to its publisher's [CC0](https://creativecommons.org/publicdomai
 | 1703 | [Apartment Door, Opening #2](https://bigsoundbank.com/apartment-door-opening-2-s1703.html) | Joseph Sardin | Indoor, SoundDevices MixPre-3 + Sennheiser ME66 | door |
 | 1704 | [Apartment Door, Closing #1](https://bigsoundbank.com/apartment-door-closing-1-s1704.html) | Joseph Sardin | Indoor, SoundDevices MixPre-3 + Sennheiser ME66 | door |
 | 1735 | [Raspberry Mouse, Single Click](https://bigsoundbank.com/raspberry-mouse-single-click-s1735.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Rode NT5 | ui-click |
+| 1737 | [Raspberry mouse, double click #2](https://bigsoundbank.com/raspberry-mouse-double-click-2-s1737.html) | Joseph Sardin | Studio, MixPre-3 + Rode NT5 | ui-click |
+| 1742 | [Apple Magic Mouse, Single Click](https://bigsoundbank.com/apple-magic-mouse-simple-clic-s1742.html) | Joseph Sardin | Studio, MixPre-3 + Rode NT5 | ui-click |
 | 1771 | [Falling sheet steel bar #1](https://bigsoundbank.com/falling-sheet-steel-bar-1-s1771.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | crash |
 | 1776 | [Fall 2 sheet steel bars #1](https://bigsoundbank.com/fall-2-sheet-steel-bars-1-s1776.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | crash |
 | 1777 | [Fall 2 sheet steel bars #2](https://bigsoundbank.com/fall-2-sheet-steel-bars-2-s1777.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | crash |
@@ -57,11 +63,13 @@ Every row links to its publisher's [CC0](https://creativecommons.org/publicdomai
 | 1796 | [Whoosh #4](https://bigsoundbank.com/whoosh-4-s1796.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Rode NT5 | swing |
 | 1800 | [Whoosh #7](https://bigsoundbank.com/whoosh-7-s1800.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Rode NT5 | swing |
 | 1801 | [Whoosh #8](https://bigsoundbank.com/whoosh-8-s1801.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Rode NT5 | swing |
+| 1806 | [Explosion far away #2](https://bigsoundbank.com/explosion-far-away-2-s1806.html) | Joseph Sardin | Outdoor, MixPre-3 + Sennheiser ME66 | explosion |
 | 1807 | [Explosion #1](https://bigsoundbank.com/explosion-1-s1807.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | explosion |
 | 1808 | [Explosion #2](https://bigsoundbank.com/explosion-2-s1808.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | explosion |
 | 1925 | [Industrial doorbell #5](https://bigsoundbank.com/industrial-doorbell-5-s1925.html) | Joseph Sardin | Indoor, SoundDevices MixPre-3 + Neumann KM184 | alarm |
 | 1984 | [Pistol, cocking #1](https://bigsoundbank.com/pistol-cocking-1-s1984.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Neumann KM184 | bolt |
 | 1986 | [Pistol, cocking #3](https://bigsoundbank.com/pistol-cocking-3-s1986.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Neumann KM184 | bolt |
+| 2068 | [Cutting board, zucchini #1](https://bigsoundbank.com/cutting-board-zucchini-1-s2068.html) | Joseph Sardin | Studio, MixPre-3 + Neumann KM184 | hit-blade |
 | 2106 | [Zombie #1](https://bigsoundbank.com/zombie-1-s2106.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Neumann KM184 | zombie-growl |
 | 2107 | [Zombie #2](https://bigsoundbank.com/zombie-2-s2107.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Neumann KM184 | zombie-growl |
 | 2108 | [Zombie #3](https://bigsoundbank.com/zombie-3-s2108.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Neumann KM184 | zombie-growl |
@@ -69,6 +77,7 @@ Every row links to its publisher's [CC0](https://creativecommons.org/publicdomai
 | 2110 | [Zombie #5](https://bigsoundbank.com/zombie-5-s2110.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Neumann KM184 | zombie-growl |
 | 2111 | [Zombie #6](https://bigsoundbank.com/zombie-6-s2111.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Neumann KM184 | zombie-growl |
 | 2112 | [Zombie #7](https://bigsoundbank.com/zombie-7-s2112.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Neumann KM184 | zombie-growl |
+| 2249 | [Fire Alarm: Communities #3](https://bigsoundbank.com/fire-alarm-communities-3-s2249.html) | Joseph Sardin | Indoor | alarm |
 | 2361 | [Cry of Pain](https://bigsoundbank.com/cry-of-pain-s2361.html) | Dorian Clair | Studio | player-hurt |
 | 2452 | [Body Fall #1](https://bigsoundbank.com/body-fall-1-s2452.html) | Joseph Sardin | Indoor, SoundDevices MixPre-3 + Sennheiser ME66 | body-fall |
 | 2453 | [Body Fall #2](https://bigsoundbank.com/body-fall-2-s2453.html) | Joseph Sardin | Indoor, SoundDevices MixPre-3 + Sennheiser ME66 | body-fall |
@@ -76,20 +85,28 @@ Every row links to its publisher's [CC0](https://creativecommons.org/publicdomai
 | 2459 | [Punch #4](https://bigsoundbank.com/punch-4-s2459.html) | Joseph Sardin | Indoor, SoundDevices MixPre-3 + Sennheiser ME66 | hit-blunt |
 | 2460 | [Punch #5](https://bigsoundbank.com/punch-5-s2460.html) | Joseph Sardin | Indoor, SoundDevices MixPre-3 + Sennheiser ME66 | hit-blunt |
 | 2461 | [Punch #6](https://bigsoundbank.com/punch-6-s2461.html) | Joseph Sardin | Indoor, SoundDevices MixPre-3 + Sennheiser ME66 | hit-blunt |
-| 2582 | [Gore (zucchini) #1](https://bigsoundbank.com/gore-zucchini-1-s2582.html) | Joseph Sardin | Indoor | hit-blade, hit-flesh |
+| 2582 | [Gore (zucchini) #1](https://bigsoundbank.com/gore-zucchini-1-s2582.html) | Joseph Sardin | Indoor | hit-flesh |
+| 2585 | [Gore (zucchini) #4](https://bigsoundbank.com/gore-zucchini-4-s2585.html) | Joseph Sardin | Indoor | hit-flesh |
+| 2586 | [Gore (zucchini) #5](https://bigsoundbank.com/gore-zucchini-5-s2586.html) | Joseph Sardin | Indoor | hit-blade |
 | 2587 | [Gore (grapefruit) #1](https://bigsoundbank.com/gore-grapefruit-1-s2587.html) | Joseph Sardin | Indoor | gorger-eat, hit-flesh |
 | 2588 | [Gore (grapefruit) #2](https://bigsoundbank.com/gore-grapefruit-2-s2588.html) | Joseph Sardin | Indoor | gorger-eat |
-| 2593 | [Gore (pepper) #1](https://bigsoundbank.com/gore-pepper-1-s2593.html) | Joseph Sardin | Indoor | gorger-crunch, hit-flesh |
+| 2593 | [Gore (pepper) #1](https://bigsoundbank.com/gore-pepper-1-s2593.html) | Joseph Sardin | Indoor | gorger-crunch |
 | 2594 | [Gore (pepper) #2](https://bigsoundbank.com/gore-pepper-2-s2594.html) | Joseph Sardin | Indoor | gorger-crunch |
 | 2595 | [Gore (pepper) #3](https://bigsoundbank.com/gore-pepper-3-s2595.html) | Joseph Sardin | Indoor | gorger-crunch |
 | 2596 | [Gore (pepper) #4](https://bigsoundbank.com/gore-pepper-4-s2596.html) | Joseph Sardin | Indoor | gorger-crunch |
 | 2597 | [Gore (grapefruit) #3](https://bigsoundbank.com/gore-grapefruit-3-s2597.html) | Joseph Sardin | Indoor | gorger-eat |
+| 3171 | [Megaphone, alarm #6](https://bigsoundbank.com/megaphone-alarm-6-s3171.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | siren |
 | 3259 | [National Alert Signal](https://bigsoundbank.com/national-alert-signal-s3259.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | siren |
+| 3411 | [Evacuation Alarm #1](https://bigsoundbank.com/evacuation-alarm-1-s3411.html) | Axeline T. | Indoor | alarm |
 | 3617 | [Sika deer rut call #1](https://bigsoundbank.com/sika-deer-rut-call-1-s3617.html) | Joseph Sardin & Axeline T. | Outdoor, Zoom H4e | howl |
 | 3618 | [Sika deer rut call #2](https://bigsoundbank.com/sika-deer-rut-call-2-s3618.html) | Joseph Sardin & Axeline T. | Outdoor, SoundDevices MixPre-3 + Telinga + Clippy EM272Z1 | howl |
 
 ## Additional recorded sources
 
+- [Wind and lake water](district-audio.md) use three wind recordings and three excerpts from a lakeshore recording by kvgarlic.
+- [Recorded shots](shot-recordings.md) include bow releases, nailer and stapler actions, a second revolver and distant blast tails.
+- [Lures and sirens](lure-recordings.md) include three loops each for vehicle sirens, building alarms and bells.
+- [Street effects](street-recordings.md) cover doors, clicks, the Howler and blade impacts.
 - [Flight](paramotor-audio.md) uses real powered paraglider passes for the motor and propeller layers. The three wind recordings are included above.
 - [Car alarm](car-alarm-recordings.md) includes three distinct recorded horn patterns.
 - [Gorger](gorger-recordings.md) combines recorded animal vocalizations with body impacts and feeding foley.
