@@ -120,7 +120,8 @@ export const coping: [Bounds, number][] = [
   ...seams.map((u): [Bounds, number] => [[u - 0.07, 688.16, u + 0.07, 699.79], 20.214]),
 ]
 export const rowY = 19.978
-export const oldRidge = -732.69
+export const oldRidge = -732.69,
+  westRake = -748.187
 // The western roof and steep gable form two independent heights over
 // the lower perimeter. Each break in this section gets a collision band.
 export const back: [Bounds, number][] = [
@@ -145,9 +146,11 @@ export const section: Point[] = [
   [756.7, 22.622],
   [761.31, 22.333],
 ]
+// Set collision widths at the center of each beveled sign course.
+export const signEdge = (i: number) => Math.min(1.744, 0.434 + Math.min(i, 14 - i) * 0.304)
 export const marquee = Array.from({ length: 14 }, (_, i) => {
   const y = 17.114 + i * 0.241
-  return { y, w: Math.min(1.744, 0.518 + Math.min(i, 13 - i) * 0.283) }
+  return { y, w: (signEdge(i) + signEdge(i + 1)) / 2 }
 })
 export const barBase = 18.736
 export const canopies = (b: Building) => {
@@ -178,7 +181,7 @@ export function westSixthHillEastPlates(b: Building): Plates {
       for (let j = 0; j < count; j++) {
         out.push([
           rect([
-            -748.13,
+            westRake,
             n + ((s - n) * j) / count,
             oldRidge + projection,
             n + ((s - n) * (j + 1)) / count,

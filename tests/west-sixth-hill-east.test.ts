@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
+import { FrontSide, DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
 import { readFileSync } from 'node:fs'
 import { within } from '../src/city'
 import type { World, Point } from '../src/world'
@@ -95,9 +95,19 @@ for (const b of group)
       } else {
         check(avenue(-748.2, 732), 22.596)
         check(avenue(-732.54, 752.49), 23.658)
+        check(avenue(-748.17, 752.49), 23.658)
         check(avenue(-738.58, 761.498), 22.342)
         check(cornerPoint(0, 2.301), 20.488)
         check(cornerPoint(0.515, 1.821), 18.774)
+        // The canopy needs an underside even with backface culling.
+        const eye = cornerPoint(0.59, 1.809)
+        mesh.material.side = FrontSide
+        const underside = new Raycaster(
+          new Vector3(eye[0], 16.702, eye[1]),
+          new Vector3(0, 1, 0)
+        ).intersectObject(mesh)[0]
+        assert.ok(underside && Math.abs(underside.point.y - 18.369) < 0.01)
+        mesh.material.side = DoubleSide
         const pt = cornerPoint(0.45, 2.358)
         assert.ok(Math.abs(hit(pt, 16.9) - grade(...pt) - 0.051) < 0.045)
         const [x, z] = avenue(-737, 763.71)

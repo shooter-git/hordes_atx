@@ -26,11 +26,13 @@ import {
   plan,
   canopies,
   marquee,
+  signEdge,
   barBase,
   back,
   section,
   rect,
   oldRidge,
+  westRake,
   verge,
   projection,
   rowY,
@@ -62,9 +64,19 @@ export function westSixthHillEast(
     if (near) f.box(c, t, y, d, w, h, depth)
     else f.plate(c, t, y, d + depth / 2, w, h)
   }
+  function soffit(poly: Point[], y: number) {
+    // cap normalizes either input winding to face upwards.
+    const first = g.idx.length
+    g.cap(poly, y, iron)
+    for (let i = first; i < g.idx.length; i += 3) {
+      const a = g.idx[i + 1]
+      g.idx[i + 1] = g.idx[i + 2]
+      g.idx[i + 2] = a
+    }
+  }
   function slab(poly: Point[], y: number, Y: number, c: number, edge = c) {
     g.cap(poly, Y, c)
-    g.cap([...poly].reverse(), y, iron)
+    soffit(poly, y)
     for (let k = 0; k < poly.length; k++) {
       const f = face(g, poly, k)
       f.plate(edge, f.m, (y + Y) / 2, 0, f.length, Y - y)
@@ -77,6 +89,7 @@ export function westSixthHillEast(
     if (wide) f.plate(steel, t, y + 1.14, 0.128, 0.071, 2.157)
     f.plate(steel, t, y + 0.212, 0.127, w, 0.225)
     f.box(iron, t, y + 2.364, 0.173, w + 0.297, 0.131, 0.357)
+    if (light) f.plate(0xffebbb, t, y + 2.314, 0.354, w * 0.664, 0.022, light)
     if (near) {
       for (const s of wide ? [-1, 1] : [1]) {
         const x = t + s * (wide ? 0.101 : 0.334)
@@ -270,7 +283,7 @@ export function westSixthHillEast(
         L = f.length
       const [x, , z] = f.at(f.m, 0, 0)
       const y = ground(x, z)
-      stone(f, 0xa78765, 11, barBase - 0.03)
+      stone(f, 0xa78765, 11, barBase)
       f.plate(iron, f.m, barBase - 0.15, 0.026, L, 0.292)
       if (i === 17) {
         door(f, f.m, 15.265, '700')
@@ -357,12 +370,13 @@ export function westSixthHillEast(
     // Join the standing-seam gable, the lower west plane and street
     // balcony at the same breaks used for walkable roof support.
     const west = -748.13
+    soffit(rect([west, 743.01, oldRidge + projection, 761.31]), barBase)
     for (let i = 1; i < section.length; i++) {
       const [v, y] = section[i - 1],
         [V, Y] = section[i]
       g.quad(
-        at(west - 0.057, v, y),
-        at(west - 0.057, V, Y),
+        at(westRake, v, y),
+        at(westRake, V, Y),
         at(oldRidge + projection, V, Y),
         at(oldRidge + projection, v, y),
         0x999d9c
@@ -385,7 +399,7 @@ export function westSixthHillEast(
           f.m,
           (h + H) / 2 - 0.069,
           0.005,
-          Math.hypot(H - h, Z - z),
+          Math.hypot(H - h, Z - z) - (i === 1 ? 0.028 : 0),
           0.156,
           0.061,
           0,
@@ -467,10 +481,30 @@ export function westSixthHillEast(
     }
     const front = 2.424
     for (const [i, { y, w }] of marquee.entries()) {
-      f.box(0x973327, 0, y + 0.1205, front - 0.122, 2 * w, 0.241, 0.244)
-      f.plate(0xb5261d, 0, y + 0.1205, front + 0.003, w * 2 - 0.015, 0.242)
+      const a = signEdge(i),
+        b = signEdge(i + 1),
+        Y = y + 0.241,
+        back = front - 0.244
+      g.quad(f.at(-a, y, front), f.at(a, y, front), f.at(b, Y, front), f.at(-b, Y, front), 0xb5261d)
+      g.quad(f.at(a, y, back), f.at(-a, y, back), f.at(-b, Y, back), f.at(b, Y, back), 0x743526)
+      g.quad(f.at(a, y, front), f.at(a, y, back), f.at(b, Y, back), f.at(b, Y, front), 0x87271e)
+      g.quad(f.at(-a, y, back), f.at(-a, y, front), f.at(-b, Y, front), f.at(-b, Y, back), 0x87271e)
+      if (!i) g.quad(f.at(-a, y, back), f.at(a, y, back), f.at(a, y, front), f.at(-a, y, front), bronze)
+      if (i === marquee.length - 1)
+        g.quad(f.at(-b, Y, front), f.at(b, Y, front), f.at(b, Y, back), f.at(-b, Y, back), bronze)
       for (const side of [-1, 1]) {
-        const x = side * (w - 0.087)
+        const x = side * (w - 0.147)
+        if (near) {
+          const d = front + 0.008
+          g.quad(
+            f.at(side * a - 0.018, y, d),
+            f.at(side * a + 0.018, y, d),
+            f.at(side * b + 0.018, Y, d),
+            f.at(side * b - 0.018, Y, d),
+            0xe08a45
+          )
+          radial(f, 0x612f1f, x, y + 0.119, front + 0.011, 0.079, 0.079)
+        }
         f.plate(amber, x, y + 0.119, front + 0.015, 0.082, 0.079)
         if (light) f.plate(0xffdc81, x, y + 0.119, front + 0.021, 0.101, 0.101, light)
       }
