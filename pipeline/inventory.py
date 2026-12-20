@@ -287,6 +287,14 @@ rio_eleventh = {
     "699100": ("Hatzfeld House", "brick", "warm red", "arched door and upper addition", "pitched", 2),
     "700214": ("1105 Rio Grande bungalow", "siding", "light", "louver and porch", "hip", 1),
 }
+pease = {
+    "506126": ("West Avenue utility shed", "siding", "taupe", "service door and grille", "low pitch", 1),
+    "590374": ("South yard shed", "siding", "neutral", "utility door", "slight fall north", 1),
+    "622559": ("Pease school", "stucco and masonry", "cream and russet", "recessed double doors and grouped sash", "parapet and paired raised roofs", 3),
+    "677951": ("Former southwest shed", "removed", "none", "absent in 2025 aerial", "none", 0),
+    "734780": ("Pease gymnasium", "masonry", "sand", "high central hall with low wings", "shallow ridge and diagonal canopy", 1),
+}
+blocks.update(pease)
 blocks.update(rio_eleventh)
 blocks.update(eleventh_west)
 blocks.update(earle)
@@ -295,6 +303,20 @@ blocks.update(rio)
 blocks.update(nueces)
 middle_status = {**jacinto_status, **guadalupe_status, **west_status, **rio_status, **nueces_status}
 middle_evidence = {**jacinto_evidence, **guadalupe_evidence, **west_evidence, **rio_evidence, **nueces_evidence}
+middle_status.update({
+    "506126": "matched / sparse returns, inferred shed",
+    "590374": "matched / sparse returns, inferred shed",
+    "622559": "matched / 2017 roof comparison, 2026 exterior photos",
+    "677951": "retired / 2025 aerial, survey record only",
+    "734780": "matched / 2017 roof comparison, inferred detailing",
+})
+middle_evidence.update({
+    "506126": "Aerial and unclassified flight samples, exterior estimated",
+    "590374": "Aerial and unclassified flight samples, exterior estimated",
+    "622559": "City packet 478020 pages 2 and 3 and USGS roof returns",
+    "677951": "Visible in 2017 and absent from 2025 City orthophotography",
+    "734780": "USGS roof returns and City aerial, glazing and finish estimated",
+})
 middle_status.update({key: "matched / 2017 roof comparison, estimated finish" for key in rio_eleventh})
 middle_status["552344"] = "matched / post-flight apartment, terrace estimated"
 middle_status["699100"] = "matched / separate front wing and sparse rear sample"

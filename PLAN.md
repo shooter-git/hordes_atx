@@ -1,5 +1,7 @@
 # Hordes ATX
 
+[Pease, block 0187](docs/pease.md) connects West Avenue to the Rio Grande survey. Continue south across West Eleventh to check the opposite walk and adjoining buildings. Nine samples beyond the campus survey remain low. Keep the separate device, citywide accuracy and gameplay reviews open.
+
 Review the revised [paramotor cockpit](docs/paramotor.md) on a physical phone during launch, braking, rotation and landing. Check the forward sightline, sleeves and crossed boot laces in both orientations.
 
 The [recording register](docs/effect-sources.md) covers the current CC0 bank. Each group has at least three takes. Continue listening to [district transitions](docs/district-audio.md) on foot, in flight and by boat. Preserve the first-play download and decoded-memory budgets as more clips are introduced. Check both codecs on physical phones after a cold offline restart.

@@ -1,5 +1,12 @@
 # Asset register
 
+## Pease campus
+
+| Asset | Source and license | Triangles and materials | Detail levels and status |
+| --- | --- | --- | --- |
+| School, gym and service buildings | Original geometry from [municipal and federal data](docs/pease-campus.md), project license | 15,898 near or 5,036 distant, plus 38 lighting triangles, vertex colors | Two levels, minor fixtures estimated |
+| School grounds and supplemental signs | Original geometry from [survey and reference photos](docs/pease.md), project license | 67,708 triangles including 954 court triangles, shared 256 px foliage atlas | Near detail, paving streams separately, placement checked |
+
 ## Installed sound bank
 
 | Assets | License and source | Format | Status |

@@ -1,5 +1,7 @@
 # Austin map accuracy
 
+[Pease, block 0187](docs/pease.md) covers the school, gym and two estimated service buildings. One older outline is retired. The two main roofs have 4,171 comparable historical cells. Five street sections have 127 grade pairs. Current details and the largest roof differences remain open for review.
+
 [Block 0192](docs/rio-eleventh.md) has 13 fitted outlines. Nine have 4,695 comparable historical roof cells. Median absolute differences range from 0.05 to 0.37 m, with one 8.2 m local discrepancy at 602 West Eleventh. The four smaller or changed sites are documented separately. The 130 paired road samples differ by at most 0.029 m.
 
 [Block 0217](docs/earle.md#the-street-block) contains six modeled structures. Five have 5,883 historical roof samples. Per-building median absolute differences range from 0.04 to 0.46 m. Local differences reach 15.14 m. The Earle roof uses the City maximum because the older flight recorded the excavation. The [church and neighboring buildings](docs/guadalupe-west.md) have differing levels of façade evidence. The five road centerlines have 126 matched observations, within 0.043 m of the survey used for the fit. Current street-level review remains open.
@@ -1543,7 +1545,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |506091||COA|MAX|9.70|matched / pending|
 |506098||COA|MAX|3.13|matched / pending|
 |506099||COA|MAX|4.78|matched / pending|
-|506126||COA|MAX|3.13|matched / pending|
+|506126|West Avenue utility shed|COA|MAX|3.13|matched / sparse returns, inferred shed|
 |506154||COA|MAX|3.38|matched / pending|
 |506160||COA|MAX|26.77|matched / pending|
 |506186||COA|MAX|3.41|matched / pending|
@@ -2486,7 +2488,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |590299||COA|MAX|7.20|matched / pending|
 |590302||COA|MAX|6.80|matched / pending|
 |590321|West Seventh lower west building|COA|MAX|9.00|matched / 2017 roof comparison, estimated finish|
-|590374||COA|MAX|3.56|matched / pending|
+|590374|South yard shed|COA|MAX|3.56|matched / sparse returns, inferred shed|
 |590404||COA|MAX|6.79|matched / pending|
 |590411||COA|MAX|11.16|matched / pending|
 |590430||COA|MAX|3.18|matched / pending|
@@ -2905,7 +2907,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |622509||COA|MAX|6.36|matched / pending|
 |622523||COA|MAX|10.12|matched / pending|
 |622541||COA|MAX|5.43|matched / pending|
-|622559||COA|MAX|18.02|matched / pending|
+|622559|Pease school|COA|MAX|18.02|matched / 2017 roof comparison, 2026 exterior photos|
 |622577|Millett Opera House and garage|COA|MAX|20.56|matched / 2017 roof fit|
 |622591||COA|MAX|7.30|matched / pending|
 |622603||COA|MAX|65.52|matched / pending|
@@ -3462,7 +3464,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |677864||COA|MAX|8.39|matched / pending|
 |677882||COA|MAX|32.48|matched / pending|
 |677912||COA|MAX|5.15|matched / pending|
-|677951||COA|MAX|3.24|matched / pending|
+|677951|Former southwest shed|COA|MAX|3.24|retired / 2025 aerial, survey record only|
 |677959||COA|MAX|4.48|matched / pending|
 |677960||COA|MAX|7.95|matched / pending|
 |677978||COA|MAX|2.87|matched / pending|
@@ -4049,7 +4051,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |734719||COA|MAX|4.44|matched / pending|
 |734732||COA|MAX|7.26|matched / pending|
 |734759||COA|MAX|3.61|matched / pending|
-|734780||COA|MAX|9.88|matched / pending|
+|734780|Pease gymnasium|COA|MAX|9.88|matched / 2017 roof comparison, inferred detailing|
 |734783||COA|MAX|10.40|matched / pending|
 |734804||COA|MAX|3.89|matched / pending|
 |734968|901 Lavaca|COA|MAX|29.45|matched / 2017 roof comparison|

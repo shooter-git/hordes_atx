@@ -1,5 +1,11 @@
 # Development log
 
+## West Avenue to Rio Grande, package 0.2.28
+
+- Replaced the commercial frontage on [block 0187](docs/pease.md) with the former school, stepped gym, service sheds and grounds. Kept the older southwest shed out of the collision index after checking the later aerial. The project retains its historic record.
+- Extended the two-metre grade grid, cut the bank at the retaining wall, and connected paving through the rear lot and below the canopy. Added 21 sign assemblies and fitted foliage at the median and school.
+- Independent checks passed 144,374 road positions and 201,369 paving samples. The three exterior stairs, both directions along the block and the separation of fences, swing seats and slide were exercised in motion. The [street sheet](docs/pease-street.md) explains estimates and mapping limits.
+
 ## Pilot and harness, package 0.2.27
 
 - A landscape flight capture exposed risers inside both sleeves. The lower ends now stay on the harness and the upper ends follow the first three branches of each suspension group. The intermediate guides travel over the propeller cage during inflation.
