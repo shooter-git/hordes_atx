@@ -1,119 +1,94 @@
-# CC0 sources for pipeline/sfx.mjs. Sizes are approximate where not given by the server.
+# CC0 recordings used by pipeline/sfx-sources.json. The separate firearm archive is linked in docs/sound.md.
 # use	saved as	url	bytes
-pistol	bsb-0438.ogg	https://bigsoundbank.com/UPLOAD/ogg/0438.ogg	52698
-rifle	bsb-0437.ogg	https://bigsoundbank.com/UPLOAD/ogg/0437.ogg	56399
-shotgun	bsb-0397.ogg	https://bigsoundbank.com/UPLOAD/ogg/0397.ogg	56599
-shotgun	bsb-0532.ogg	https://bigsoundbank.com/UPLOAD/ogg/0532.ogg	126389
-sniper tail	bsb-2853.ogg	https://bigsoundbank.com/UPLOAD/ogg/2853.ogg	11868
-sniper tail	bsb-2854.ogg	https://bigsoundbank.com/UPLOAD/ogg/2854.ogg	11211
-crossbow (bow stand-in)	bsb-0549.ogg	https://bigsoundbank.com/UPLOAD/ogg/0549.ogg	18352
-crossbow hit	bsb-0548.ogg	https://bigsoundbank.com/UPLOAD/ogg/0548.ogg	35888
-nail gun (stapler stand-in)	bsb-1580.ogg	https://bigsoundbank.com/UPLOAD/ogg/1580.ogg	29058
-magazine load	bsb-1988.ogg	https://bigsoundbank.com/UPLOAD/ogg/1988.ogg	22000
-magazine load	bsb-1989.ogg	https://bigsoundbank.com/UPLOAD/ogg/1989.ogg	22000
-magazine load	bsb-1990.ogg	https://bigsoundbank.com/UPLOAD/ogg/1990.ogg	22000
-magazine load	bsb-1991.ogg	https://bigsoundbank.com/UPLOAD/ogg/1991.ogg	22000
-slide rack	bsb-1984.ogg	https://bigsoundbank.com/UPLOAD/ogg/1984.ogg	22000
-slide rack	bsb-1985.ogg	https://bigsoundbank.com/UPLOAD/ogg/1985.ogg	22000
-slide rack	bsb-1986.ogg	https://bigsoundbank.com/UPLOAD/ogg/1986.ogg	22000
-slide rack	bsb-1987.ogg	https://bigsoundbank.com/UPLOAD/ogg/1987.ogg	22000
-shell casings	bsb-1361.ogg	https://bigsoundbank.com/UPLOAD/ogg/1361.ogg	31416
-shell casings	bsb-1367.ogg	https://bigsoundbank.com/UPLOAD/ogg/1367.ogg	27731
-swing whoosh	bsb-1795.ogg	https://bigsoundbank.com/UPLOAD/ogg/1795.ogg	55000
-swing whoosh	bsb-1796.ogg	https://bigsoundbank.com/UPLOAD/ogg/1796.ogg	55000
-swing whoosh	bsb-1800.ogg	https://bigsoundbank.com/UPLOAD/ogg/1800.ogg	55000
-swing whoosh	bsb-1801.ogg	https://bigsoundbank.com/UPLOAD/ogg/1801.ogg	55000
-blunt hit	bsb-2459.ogg	https://bigsoundbank.com/UPLOAD/ogg/2459.ogg	10000
-blunt hit	bsb-2460.ogg	https://bigsoundbank.com/UPLOAD/ogg/2460.ogg	10000
-blunt hit	bsb-2461.ogg	https://bigsoundbank.com/UPLOAD/ogg/2461.ogg	10000
-blunt hit	bsb-1084.ogg	https://bigsoundbank.com/UPLOAD/ogg/1084.ogg	644336
-blade hit	bsb-0127.ogg	https://bigsoundbank.com/UPLOAD/ogg/0127.ogg	23154
-blade/flesh hit	bsb-2582.ogg	https://bigsoundbank.com/UPLOAD/ogg/2582.ogg	30000
-flesh hit	bsb-2587.ogg	https://bigsoundbank.com/UPLOAD/ogg/2587.ogg	41541
-flesh hit	bsb-2593.ogg	https://bigsoundbank.com/UPLOAD/ogg/2593.ogg	16026
+door	bsb-0103.ogg	https://bigsoundbank.com/UPLOAD/ogg/0103.ogg	138617
+hit-blade	bsb-0127.ogg	https://bigsoundbank.com/UPLOAD/ogg/0127.ogg	23154
+bike	bsb-0140.ogg	https://bigsoundbank.com/UPLOAD/ogg/0140.ogg	2260025
+pickup	bsb-0445.ogg	https://bigsoundbank.com/UPLOAD/ogg/0445.ogg	936512
+gorger	bsb-0486.ogg	https://bigsoundbank.com/UPLOAD/ogg/0486.ogg
+step-water	bsb-0495.ogg	https://bigsoundbank.com/UPLOAD/ogg/0495.ogg	358253
+breach	bsb-0538.ogg	https://bigsoundbank.com/UPLOAD/ogg/0538.ogg	1010761
+shot-crossbow	bsb-0549.ogg	https://bigsoundbank.com/UPLOAD/ogg/0549.ogg	18352
+ambience-wind	bsb-0625.ogg	https://bigsoundbank.com/UPLOAD/ogg/0625.ogg	2828725
+glass	bsb-0771.ogg	https://bigsoundbank.com/UPLOAD/ogg/0771.ogg	128088
+bells	bsb-0829.ogg	https://bigsoundbank.com/UPLOAD/ogg/0829.ogg
+engine	bsb-0966.ogg	https://bigsoundbank.com/UPLOAD/ogg/0966.ogg	1737978
 chainsaw	bsb-0982.ogg	https://bigsoundbank.com/UPLOAD/ogg/0982.ogg	1389186
-explosion	bsb-1808.ogg	https://bigsoundbank.com/UPLOAD/ogg/1808.ogg	11257
-explosion	bsb-1807.ogg	https://bigsoundbank.com/UPLOAD/ogg/1807.ogg	9740
-explosion	bsb-1023.ogg	https://bigsoundbank.com/UPLOAD/ogg/1023.ogg	61221
+debris	bsb-1022.ogg	https://bigsoundbank.com/UPLOAD/ogg/1022.ogg	784973
+boom	bsb-1023.ogg	https://bigsoundbank.com/UPLOAD/ogg/1023.ogg	61221
+hit-blunt	bsb-1084.ogg	https://bigsoundbank.com/UPLOAD/ogg/1084.ogg	644336
 fireworks	bsb-1137.ogg	https://bigsoundbank.com/UPLOAD/ogg/1137.ogg	29000
 fireworks	bsb-1138.ogg	https://bigsoundbank.com/UPLOAD/ogg/1138.ogg	29000
 fireworks	bsb-1140.ogg	https://bigsoundbank.com/UPLOAD/ogg/1140.ogg	29000
-molotov glass	bsb-0148.ogg	https://bigsoundbank.com/UPLOAD/ogg/0148.ogg	70982
-molotov fire	bsb-1341.ogg	https://bigsoundbank.com/UPLOAD/ogg/1341.ogg	933546
-body fall	bsb-2452.ogg	https://bigsoundbank.com/UPLOAD/ogg/2452.ogg	16913
-body fall	bsb-2453.ogg	https://bigsoundbank.com/UPLOAD/ogg/2453.ogg	16717
-zombie voice	bsb-2106.ogg	https://bigsoundbank.com/UPLOAD/ogg/2106.ogg	592581
-zombie voice	bsb-2107.ogg	https://bigsoundbank.com/UPLOAD/ogg/2107.ogg	390322
-zombie voice	bsb-2108.ogg	https://bigsoundbank.com/UPLOAD/ogg/2108.ogg	401090
-zombie voice	bsb-2109.ogg	https://bigsoundbank.com/UPLOAD/ogg/2109.ogg	220000
-zombie voice	bsb-2110.ogg	https://bigsoundbank.com/UPLOAD/ogg/2110.ogg	220000
-zombie voice	bsb-2111.ogg	https://bigsoundbank.com/UPLOAD/ogg/2111.ogg	220000
-zombie voice	bsb-2112.ogg	https://bigsoundbank.com/UPLOAD/ogg/2112.ogg	220000
-heavy zombie	bsb-0486.ogg	https://bigsoundbank.com/UPLOAD/ogg/0486.ogg	309786
-player hurt	bsb-2361.ogg	https://bigsoundbank.com/UPLOAD/ogg/2361.ogg	9432
-footsteps	bsb-0514.ogg	https://bigsoundbank.com/UPLOAD/ogg/0514.ogg	330601
-footsteps	bsb-1318.ogg	https://bigsoundbank.com/UPLOAD/ogg/1318.ogg	2053936
-water steps	bsb-0495.ogg	https://bigsoundbank.com/UPLOAD/ogg/0495.ogg	358253
-car door	bsb-1524.ogg	https://bigsoundbank.com/UPLOAD/ogg/1524.ogg	83365
-car door	bsb-1526.ogg	https://bigsoundbank.com/UPLOAD/ogg/1526.ogg	108761
-building door	bsb-1703.ogg	https://bigsoundbank.com/UPLOAD/ogg/1703.ogg	108203
-building door	bsb-1704.ogg	https://bigsoundbank.com/UPLOAD/ogg/1704.ogg	89577
-building door	bsb-0103.ogg	https://bigsoundbank.com/UPLOAD/ogg/0103.ogg	138617
-car engine	bsb-0966.ogg	https://bigsoundbank.com/UPLOAD/ogg/0966.ogg	1737978
-truck engine	bsb-1145.ogg	https://bigsoundbank.com/UPLOAD/ogg/1145.ogg	1192286
-bicycle	bsb-0140.ogg	https://bigsoundbank.com/UPLOAD/ogg/0140.ogg	2260025
-kayak paddle	bsb-1513.ogg	https://bigsoundbank.com/UPLOAD/ogg/1513.ogg	2005766
-metal crash	bsb-1776.ogg	https://bigsoundbank.com/UPLOAD/ogg/1776.ogg	54848
-metal crash	bsb-1777.ogg	https://bigsoundbank.com/UPLOAD/ogg/1777.ogg	44000
-pickup	bsb-0445.ogg	https://bigsoundbank.com/UPLOAD/ogg/0445.ogg	936512
-ui click	bsb-1735.ogg	https://bigsoundbank.com/UPLOAD/ogg/1735.ogg	14000
-wind ambience	bsb-0625.ogg	https://bigsoundbank.com/UPLOAD/ogg/0625.ogg	2828725
-breach, crash, guitar	oga-75-breaking-hit.zip	https://opengameart.org/sites/default/files/sfx_breaking_and_falling.zip	1624406
-zombie die/attack	oga-80-creature-2.zip	https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip	1890174
-door break, metal	oga-100-metal-wood.zip	https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip	1990361
-zombie + male hurt	oga-zombie-voices.zip	https://opengameart.org/sites/default/files/Voice%20Effects%20Zombie-Skeleton-Monster%20Human%20Male.zip	2047881
-splashes, boat	oga-40-water.zip	https://opengameart.org/sites/default/files/water-splash-slime-sfx.zip	2259262
-shotgun shells/pump	oga-shotgun-reload.zip	https://opengameart.org/sites/default/files/shotgunsounds.zip	324193
-mag out/in/rack	oga-handgun-reload.wav	https://opengameart.org/sites/default/files/reload.wav	280620
-fire alarm bell	bsb-1925.ogg	https://bigsoundbank.com/UPLOAD/ogg/1925.ogg
-church bells	bsb-0829.ogg	https://bigsoundbank.com/UPLOAD/ogg/0829.ogg
-warning siren (Grackle)	bsb-3259.ogg	https://bigsoundbank.com/UPLOAD/ogg/3259.ogg
-car alarm (CC0, Freesound soundingoffagain 150981)	fs-150981.mp3	https://cdn.freesound.org/previews/150/150981_2725157-hq.mp3	274272
-car alarm (CC0, Freesound guitarguy1985 54086)	fs-54086.mp3	https://cdn.freesound.org/previews/54/54086_533680-hq.mp3	107170
-car alarm (CC0, Freesound erkanozan 51747)	fs-51747.mp3	https://cdn.freesound.org/previews/51/51747_616218-hq.mp3	48777
-howler scream (sika deer rut call)	bsb-3618.ogg	https://bigsoundbank.com/UPLOAD/ogg/3618.ogg
-howler scream (sika deer rut calls)	bsb-3617.ogg	https://bigsoundbank.com/UPLOAD/ogg/3617.ogg
-gorger voice (creature grunts)	bsb-0486.ogg	https://bigsoundbank.com/UPLOAD/ogg/0486.ogg
-gorger eating (grapefruit gore foley)	bsb-2587.ogg	https://bigsoundbank.com/UPLOAD/ogg/2587.ogg	41541
-gorger eating	bsb-2588.ogg	https://bigsoundbank.com/UPLOAD/ogg/2588.ogg	103454
-gorger eating	bsb-2597.ogg	https://bigsoundbank.com/UPLOAD/ogg/2597.ogg	48886
-gorger crunch (celery gore foley)	bsb-2593.ogg	https://bigsoundbank.com/UPLOAD/ogg/2593.ogg	16026
-gorger crunch	bsb-2594.ogg	https://bigsoundbank.com/UPLOAD/ogg/2594.ogg	16049
-gorger crunch	bsb-2595.ogg	https://bigsoundbank.com/UPLOAD/ogg/2595.ogg	21720
-gorger crunch	bsb-2596.ogg	https://bigsoundbank.com/UPLOAD/ogg/2596.ogg	21379
-gorger roar and death (schots, CC0, public HQ preview)	fs-439280.mp3	https://cdn.freesound.org/previews/439/439280_954919-hq.mp3	1456656
-gorger growl (Bidone, CC0, public HQ preview)	fs-69570.mp3	https://cdn.freesound.org/previews/69/69570_706955-hq.mp3	1101287
-paramotor (kvgarlic, CC0, public HQ preview)	fs-874504.mp3	https://cdn.freesound.org/previews/874/874504_1050391-hq.mp3	7592904
-paramotor airflow (Joseph Sardin, CC0)	bsb-1450.ogg	https://bigsoundbank.com/UPLOAD/ogg/1450.ogg	7550114
-paramotor airflow (Joseph Sardin, CC0)	bsb-1451.ogg	https://bigsoundbank.com/UPLOAD/ogg/1451.ogg	23454819
-paramotor airflow (Joseph Sardin, CC0)	bsb-1452.ogg	https://bigsoundbank.com/UPLOAD/ogg/1452.ogg	12970881
-casing	bsb-1362.ogg	https://bigsoundbank.com/UPLOAD/ogg/1362.ogg	26287
-body-fall	bsb-2454.ogg	https://bigsoundbank.com/UPLOAD/ogg/2454.ogg	15971
-fire	bsb-1340.ogg	https://bigsoundbank.com/UPLOAD/ogg/1340.ogg	348890
-fire	bsb-1342.ogg	https://bigsoundbank.com/UPLOAD/ogg/1342.ogg	3413162
-breach	bsb-0538.ogg	https://bigsoundbank.com/UPLOAD/ogg/0538.ogg	1010761
-glass	bsb-0771.ogg	https://bigsoundbank.com/UPLOAD/ogg/0771.ogg	128088
-debris	bsb-1022.ogg	https://bigsoundbank.com/UPLOAD/ogg/1022.ogg	784973
+engine-heavy	bsb-1145.ogg	https://bigsoundbank.com/UPLOAD/ogg/1145.ogg	1192286
+step	bsb-1318.ogg	https://bigsoundbank.com/UPLOAD/ogg/1318.ogg	2053936
 breach	bsb-1339.ogg	https://bigsoundbank.com/UPLOAD/ogg/1339.ogg	18866
+fire, fire-loop	bsb-1340.ogg	https://bigsoundbank.com/UPLOAD/ogg/1340.ogg	348890
+fire, fire-loop	bsb-1341.ogg	https://bigsoundbank.com/UPLOAD/ogg/1341.ogg	933546
+fire, fire-loop	bsb-1342.ogg	https://bigsoundbank.com/UPLOAD/ogg/1342.ogg	3413162
+casing	bsb-1361.ogg	https://bigsoundbank.com/UPLOAD/ogg/1361.ogg	31416
+casing	bsb-1362.ogg	https://bigsoundbank.com/UPLOAD/ogg/1362.ogg	26287
+casing	bsb-1367.ogg	https://bigsoundbank.com/UPLOAD/ogg/1367.ogg	27731
+wing-wind	bsb-1450.ogg	https://bigsoundbank.com/UPLOAD/ogg/1450.ogg	7550114
+wing-wind	bsb-1451.ogg	https://bigsoundbank.com/UPLOAD/ogg/1451.ogg	23454819
+wing-wind	bsb-1452.ogg	https://bigsoundbank.com/UPLOAD/ogg/1452.ogg	12970881
 breach	bsb-1501.ogg	https://bigsoundbank.com/UPLOAD/ogg/1501.ogg	23285
+paddle	bsb-1513.ogg	https://bigsoundbank.com/UPLOAD/ogg/1513.ogg	2005766
+car-door	bsb-1524.ogg	https://bigsoundbank.com/UPLOAD/ogg/1524.ogg	83365
+car-door	bsb-1526.ogg	https://bigsoundbank.com/UPLOAD/ogg/1526.ogg	108761
+shot-nail	bsb-1580.ogg	https://bigsoundbank.com/UPLOAD/ogg/1580.ogg	29058
 glass	bsb-1591.ogg	https://bigsoundbank.com/UPLOAD/ogg/1591.ogg	40000
 debris	bsb-1634.ogg	https://bigsoundbank.com/UPLOAD/ogg/1634.ogg	303567
+door	bsb-1703.ogg	https://bigsoundbank.com/UPLOAD/ogg/1703.ogg	108203
+door	bsb-1704.ogg	https://bigsoundbank.com/UPLOAD/ogg/1704.ogg	89577
+ui-click	bsb-1735.ogg	https://bigsoundbank.com/UPLOAD/ogg/1735.ogg	14000
 crash	bsb-1771.ogg	https://bigsoundbank.com/UPLOAD/ogg/1771.ogg	22528
+crash	bsb-1776.ogg	https://bigsoundbank.com/UPLOAD/ogg/1776.ogg	54848
+crash	bsb-1777.ogg	https://bigsoundbank.com/UPLOAD/ogg/1777.ogg	44000
 crash	bsb-1778.ogg	https://bigsoundbank.com/UPLOAD/ogg/1778.ogg	53257
-reload (CC0, Freesound NoonerBear 589845)	fs-589845.mp3	https://cdn.freesound.org/previews/589/589845_3670066-hq.mp3	302813
-reload (CC0, Freesound NoonerBear 589844)	fs-589844.mp3	https://cdn.freesound.org/previews/589/589844_3670066-hq.mp3	886552
-reload (CC0, Freesound NoonerBear 589849)	fs-589849.mp3	https://cdn.freesound.org/previews/589/589849_3670066-hq.mp3	465556
-reload (CC0, Freesound AugustSandberg 508746)	fs-508746.mp3	https://cdn.freesound.org/previews/508/508746_1934171-hq.mp3	489768
-zombie attack and death (soykevin, CC0, public HQ preview)	fs-213509.mp3	https://cdn.freesound.org/previews/213/213509_3997324-hq.mp3	187433
-zombie attack and death (Halgrimm, CC0, public HQ preview)	fs-218893.mp3	https://cdn.freesound.org/previews/218/218893_2834921-hq.mp3	428261
-player hurt (Halgrimm, CC0, public HQ preview)	fs-218894.mp3	https://cdn.freesound.org/previews/218/218894_2834921-hq.mp3	312638
+swing	bsb-1795.ogg	https://bigsoundbank.com/UPLOAD/ogg/1795.ogg	55000
+swing	bsb-1796.ogg	https://bigsoundbank.com/UPLOAD/ogg/1796.ogg	55000
+swing	bsb-1800.ogg	https://bigsoundbank.com/UPLOAD/ogg/1800.ogg	55000
+swing	bsb-1801.ogg	https://bigsoundbank.com/UPLOAD/ogg/1801.ogg	55000
+explosion	bsb-1807.ogg	https://bigsoundbank.com/UPLOAD/ogg/1807.ogg	9740
+explosion	bsb-1808.ogg	https://bigsoundbank.com/UPLOAD/ogg/1808.ogg	11257
+alarm	bsb-1925.ogg	https://bigsoundbank.com/UPLOAD/ogg/1925.ogg
+bolt	bsb-1984.ogg	https://bigsoundbank.com/UPLOAD/ogg/1984.ogg	22000
+bolt	bsb-1986.ogg	https://bigsoundbank.com/UPLOAD/ogg/1986.ogg	22000
+zombie-growl	bsb-2106.ogg	https://bigsoundbank.com/UPLOAD/ogg/2106.ogg	592581
+zombie-growl	bsb-2107.ogg	https://bigsoundbank.com/UPLOAD/ogg/2107.ogg	390322
+zombie-growl	bsb-2108.ogg	https://bigsoundbank.com/UPLOAD/ogg/2108.ogg	401090
+zombie-attack, zombie-death	bsb-2109.ogg	https://bigsoundbank.com/UPLOAD/ogg/2109.ogg	220000
+zombie-growl	bsb-2110.ogg	https://bigsoundbank.com/UPLOAD/ogg/2110.ogg	220000
+zombie-growl	bsb-2111.ogg	https://bigsoundbank.com/UPLOAD/ogg/2111.ogg	220000
+zombie-growl	bsb-2112.ogg	https://bigsoundbank.com/UPLOAD/ogg/2112.ogg	220000
+player-hurt	bsb-2361.ogg	https://bigsoundbank.com/UPLOAD/ogg/2361.ogg	9432
+body-fall	bsb-2452.ogg	https://bigsoundbank.com/UPLOAD/ogg/2452.ogg	16913
+body-fall	bsb-2453.ogg	https://bigsoundbank.com/UPLOAD/ogg/2453.ogg	16717
+body-fall	bsb-2454.ogg	https://bigsoundbank.com/UPLOAD/ogg/2454.ogg	15971
+hit-blunt	bsb-2459.ogg	https://bigsoundbank.com/UPLOAD/ogg/2459.ogg	10000
+hit-blunt	bsb-2460.ogg	https://bigsoundbank.com/UPLOAD/ogg/2460.ogg	10000
+hit-blunt	bsb-2461.ogg	https://bigsoundbank.com/UPLOAD/ogg/2461.ogg	10000
+hit-blade, hit-flesh	bsb-2582.ogg	https://bigsoundbank.com/UPLOAD/ogg/2582.ogg	30000
+gorger-eat, hit-flesh	bsb-2587.ogg	https://bigsoundbank.com/UPLOAD/ogg/2587.ogg	41541
+gorger-eat	bsb-2588.ogg	https://bigsoundbank.com/UPLOAD/ogg/2588.ogg	103454
+gorger-crunch, hit-flesh	bsb-2593.ogg	https://bigsoundbank.com/UPLOAD/ogg/2593.ogg	16026
+gorger-crunch	bsb-2594.ogg	https://bigsoundbank.com/UPLOAD/ogg/2594.ogg	16049
+gorger-crunch	bsb-2595.ogg	https://bigsoundbank.com/UPLOAD/ogg/2595.ogg	21720
+gorger-crunch	bsb-2596.ogg	https://bigsoundbank.com/UPLOAD/ogg/2596.ogg	21379
+gorger-eat	bsb-2597.ogg	https://bigsoundbank.com/UPLOAD/ogg/2597.ogg	48886
+siren	bsb-3259.ogg	https://bigsoundbank.com/UPLOAD/ogg/3259.ogg
+howl	bsb-3617.ogg	https://bigsoundbank.com/UPLOAD/ogg/3617.ogg
+howl	bsb-3618.ogg	https://bigsoundbank.com/UPLOAD/ogg/3618.ogg
+car-alarm	fs-150981.mp3	https://cdn.freesound.org/previews/150/150981_2725157-hq.mp3	274272
+zombie-attack, zombie-death	fs-213509.mp3	https://cdn.freesound.org/previews/213/213509_3997324-hq.mp3	187433
+zombie-attack, zombie-death	fs-218893.mp3	https://cdn.freesound.org/previews/218/218893_2834921-hq.mp3	428261
+player-hurt	fs-218894.mp3	https://cdn.freesound.org/previews/218/218894_2834921-hq.mp3	312638
+gorger-death, gorger-roar	fs-439280.mp3	https://cdn.freesound.org/previews/439/439280_954919-hq.mp3	1456656
+pump, shell	fs-508746.mp3	https://cdn.freesound.org/previews/508/508746_1934171-hq.mp3	489768
+car-alarm	fs-51747.mp3	https://cdn.freesound.org/previews/51/51747_616218-hq.mp3	48777
+car-alarm	fs-54086.mp3	https://cdn.freesound.org/previews/54/54086_533680-hq.mp3	107170
+mag-in	fs-589844.mp3	https://cdn.freesound.org/previews/589/589844_3670066-hq.mp3	886552
+mag-in, mag-out	fs-589845.mp3	https://cdn.freesound.org/previews/589/589845_3670066-hq.mp3	302813
+rack	fs-589849.mp3	https://cdn.freesound.org/previews/589/589849_3670066-hq.mp3	465556
+gorger-growl	fs-69570.mp3	https://cdn.freesound.org/previews/69/69570_706955-hq.mp3	1101287
+wing-motor, wing-prop	fs-874504.mp3	https://cdn.freesound.org/previews/874/874504_1050391-hq.mp3	7592904

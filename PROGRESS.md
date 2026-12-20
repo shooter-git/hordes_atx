@@ -1,5 +1,12 @@
 # Development log
 
+## Recorded performances and continuous flames, package 0.2.25
+
+- Replaced the last five packs lacking capture notes with documented CC0 recordings. The [register](docs/effect-sources.md) links 79 BigSoundBank items, 13 Freesound items and the firearm library. The edit list distinguishes recordings from crops, filters and physical foley.
+- The 59 groups now contain 210 takes. Ground fires and held flames loop steady burns, while ignition plays once. A third case and a third body fall play in rotation. The [mix checks](docs/sound.md#checking-the-mix) cover the revised action levels after the first combat run measured −17.2 LUFS.
+- All six local audio browser checks passed. At 44.1 kHz Chromium reported 49,735,460 bytes for the decoded Opus buffers and 49,754,228 for MP3. The stream is separate. Both combat diagnostics now meter a complete stereo render from a temporary file, and the walking test writes the listening copy in the same pass.
+- Physical phone and headset checks remain open. Thirteen groups have fewer than three recorded variants. The adaptive score remains generated on its separate music bus.
+
 ## Recorded effects and offline playback, package 0.2.24
 
 - The [sound bank](docs/effect-sources.md) now uses CC0 sources throughout. Replaced the public-domain car alarm and the Gorger's bison and bear recordings. Added separate takes of two engines, a bicycle wheel and a chainsaw. The generator now keeps truck clips when rebuilding only the light engine.

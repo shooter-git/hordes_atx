@@ -58,7 +58,8 @@ The [Nueces and San Antonio study](docs/nueces-street.md) uses City of Austin pl
 
 * [Poly Haven](https://polyhaven.com/license) supplied [Asphalt 02](https://polyhaven.com/a/asphalt_02) and [Grass Path 2](https://polyhaven.com/a/grass_path_2) under CC0. Maps were compressed and mipmapped.
 * The title illustration and six fictional adult faces in the near-character texture sheet were made with OpenAI imagegen. The [original prompt](docs/artwork.md) documents the title illustration. The playable geometry, interface, visual effects and generated music were created for this project. No commercial character or motion pack is bundled.
-* The [effect register](docs/effect-sources.md) lists all active BigSoundBank and OpenGameArt recordings and effects under CC0, including their game uses. BigSoundBank contributors include Joseph Sardin, Axeline T., Dorian Clair and charlesdu76.
+* The [effect register](docs/effect-sources.md) lists all active BigSoundBank and OpenGameArt recordings under CC0, including their game uses. BigSoundBank contributors include Joseph Sardin, Axeline T., Dorian Clair and charlesdu76.
+* [Reloads](docs/reload-recordings.md) by AugustSandberg and NoonerBear and [voice performances](docs/voice-recordings.md) by Halgrimm, soykevin, Dorian Clair and Joseph Sardin are used under CC0. [Breakage and impacts](docs/impact-recordings.md) come from BigSoundBank.
 * [Car alarms](docs/car-alarm-recordings.md) use CC0 recordings by soundingoffagain, guitarguy1985 and erkanozan. [Gorger calls](docs/gorger-recordings.md) use CC0 animal recordings by schots and Bidone. The [download list](pipeline/sfx-downloads.tsv) and [edit list](pipeline/sfx-sources.json) identify the inputs.
 * Anton, Barlow Condensed and IBM Plex Mono are distributed through Fontsource under the SIL Open Font License. The generated credits file includes their authors and terms.
 

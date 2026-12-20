@@ -1,6 +1,6 @@
 # Sound
 
-The effects bus plays [CC0 recordings and sampled effects](effect-sources.md). Music has its own bus. Players set **Effects volume** and **Music volume** separately in **Settings**, and the **Sound** switch mutes both. The settings are saved with the other preferences.
+The effects bus plays [CC0 recordings](effect-sources.md). Music has its own bus. Players set **Effects volume** and **Music volume** separately in **Settings**, and the **Sound** switch mutes both. The settings are saved with the other preferences.
 
 ## Runtime
 
@@ -27,13 +27,13 @@ The service worker caches every variant as WebM/Opus and MP3. A failed Opus deco
 
 ## Rebuilding the clips
 
-The source recordings and effects are CC0. They are not kept in Git. [pipeline/sfx-downloads.tsv](../pipeline/sfx-downloads.tsv) lists every file and its URL. The firearm recordings come from one more archive:
+The source recordings are CC0. They are not kept in Git. [pipeline/sfx-downloads.tsv](../pipeline/sfx-downloads.tsv) lists individual downloads and their URLs. The firearm recordings come from one more archive:
 
 - **The Free Firearm Sound Library**, OpenGameArt, CC0: <https://opengameart.org/content/the-free-firearm-sound-library>, file `Prepared SFX Library.7z` (194 MB).
 
 To rebuild:
 
-1. Download each file into `raw/sfx/dl/`. Unzip each archive into `raw/sfx/x/<name without .zip>/`, copy the loose `.ogg`, `.wav` and `.mp3` files to `raw/sfx/x/`, and extract the firearm archive into `raw/sfx/x/firearms/`.
+1. Download each file into `raw/sfx/dl/`. Copy the loose `.ogg`, `.wav` and `.mp3` files to `raw/sfx/x/`, and extract the firearm archive into `raw/sfx/x/firearms/`.
 2. Run `node pipeline/sfx.mjs`, or name keys to rebuild only those, for example `node pipeline/sfx.mjs step pump`.
 
 [pipeline/sfx-sources.json](../pipeline/sfx-sources.json) maps each game sound to the excerpts it uses. Each entry gives a file, a start and a length in seconds, and an optional gain in dB. Per-key settings:
@@ -52,15 +52,15 @@ The script replaces the requested clips in `public/sfx/` and writes the full `sr
 - `npm run test:soundwalk` starts with a two-second out-and-back walk in each 36-second simulation at 10 am and 10 pm, and checks that both land between −16 and −14 LUFS. Set `CHROMIUM_PATH` if Playwright's bundled browser is missing.
 - `npm run test:mix` measures a 24-second scripted firefight.
 
-Neither offline check includes the streamed ambience. With package 0.2.24 in Chromium, both 36-second walks covered 9.2 m and fired 208 shots. The levels below use FFmpeg's EBU R128 meter on the stereo output.
+Neither offline check includes the streamed ambience. With package 0.2.25 in Chromium, both 36-second walks covered 9.2 m and fired 208 shots. The levels below use FFmpeg's EBU R128 meter on the stereo output.
 
 | Run | Integrated loudness | True peak |
 | --- | ---: | ---: |
-| 10 am walk | −14.1 LUFS | −1.3 dBTP |
+| 10 am walk | −14.1 LUFS | −1.1 dBTP |
 | 10 pm walk | −14.1 LUFS | −1.1 dBTP |
 | Scripted firefight | −15.9 LUFS | −1.6 dBTP |
 
-Of 58 groups, 40 now have at least three variants. Eighteen still need additional source takes. The mix needs a physical phone and headphones check after backgrounding and resuming the installed app.
+Of 59 groups, 46 now have at least three variants. The 13 still needing additional takes are `shot-revolver`, `shot-crossbow`, `shot-nail`, `hit-blade`, `explosion`, `boom`, `car-door`, `ui-click`, `ambience-wind`, `alarm`, `bells`, `siren`, `howl`. The mix needs a physical phone and headphones check after backgrounding and resuming the installed app.
 
 ## Adding the soundtrack
 
