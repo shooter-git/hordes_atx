@@ -181,12 +181,29 @@ export class Sound {
   element.loop=true;element.preload='auto'
   const gain=this.gain(0,out)
   c.createMediaElementSource(element).connect(gain)
-  // Fetch the whole compressed file (the offline cache serves no byte ranges)
-  // and let the element decode it as it plays.
-  void fetch(this.base+key+this.ext).then(r=>r.ok?r.blob():Promise.reject(Error(r.statusText))).then(blob=>{
-   element.src=URL.createObjectURL(blob)
-   if(!this.muted&&!this.paused)return element.play()
-  }).catch(()=>{})
+  // The cache serves whole files. Media elements may reject a codec
+  // even if the browser decoded short clips of the same type.
+  const formats=this.ext==='.webm'?['.webm','.mp3']:['.mp3']
+  const load=async()=>{
+   const ext=formats.shift()
+   if(!ext)return
+   try{
+    const response=await fetch(this.base+key+ext)
+    if(!response.ok)throw Error(response.statusText)
+    const url=URL.createObjectURL(await response.blob())
+    element.onerror=()=>{
+     element.onerror=null
+     URL.revokeObjectURL(url)
+     void load()
+    }
+    element.src=url
+    // A blocked autoplay or an intervening pause is not a codec failure.
+    if(!this.muted&&!this.paused)void element.play().catch(()=>{})
+   }catch{
+    void load()
+   }
+  }
+  void load()
   return {element,gain}
  }
  private pick(key:string){

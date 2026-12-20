@@ -25,9 +25,9 @@ const runtimeFiles = [
   /^(?:index\.html|credits\.txt|manifest\.webmanifest|data\/world\.json)$/,
   /^skyline\/(?:manifest\.json|[\w-][\w.-]*\.glb)$/,
   /^(?:assets|basis)\/[\w-][\w.-]*\.(?:js|css|wasm|woff2?)$/,
-  // Keep both flight formats for offline powered flight and gliding.
-  /^sfx\/wing-(?:motor|prop|wind)-[1-3]\.mp3$/,
-  /^sfx\/[\w-]+\.webm$/,
+  // Decode support can differ for a media element and an AudioBuffer.
+  // Include both formats so a failed decode can recover in airplane mode.
+  /^sfx\/[\w-]+\.(?:webm|mp3)$/,
   /^(?:icons?\/|surfaces\/|assets\/)?[\w-][\w.-]*\.(?:ktx2|png|ico|svg|jpe?g|webp)$/,
 ]
 export function writeWorker(dir: string) {

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { runInNewContext } from 'node:vm'
+import bank from '../src/data/sfx.json'
 import { writeWorker } from '../vite.config'
 
 const scope = 'https://games.invalid/austin/'
@@ -21,8 +22,10 @@ const files = [
   'skyline/tile.glb',
   'surfaces/walls.ktx2',
   'credits.txt',
-  ...['motor', 'prop', 'wind'].flatMap((name) =>
-    [1, 2, 3].flatMap((take) => ['webm', 'mp3'].map((ext) => 'sfx/wing-' + name + '-' + take + '.' + ext))
+  ...Object.entries(bank).flatMap(([key, count]) =>
+    Array.from({ length: count }, (_, i) => (count > 1 ? key + '-' + (i + 1) : key)).flatMap((name) =>
+      ['webm', 'mp3'].map((ext) => 'sfx/' + name + '.' + ext)
+    )
   ),
 ]
 
@@ -98,7 +101,7 @@ test('standalone worker installs exact project assets and preserves the last com
   for (const file of [
     ...files,
     'debug.html',
-    'sfx/bike.mp3',
+    'sfx/unused.raw',
     'assets/main.js.map',
     'other/index.html',
     '.private.png',
@@ -140,6 +143,9 @@ test('standalone worker installs exact project assets and preserves the last com
   assert.equal(first.load('index.html', { method: 'POST' }), undefined)
   assert.equal(first.load('index.html', { headers: { Range: 'bytes=0-1' } }), undefined)
   assert.equal(first.load('data/world.json', { referrer: scope + '?debug=1' }), undefined)
+
+  for (const path of files.filter((path) => path.startsWith('sfx/')))
+    assert.equal(await first.load(path), scope + path)
 
   const [active] = stored
   const sibling = active.replace(encodeURIComponent(scope), encodeURIComponent(scope + 'other/'))
