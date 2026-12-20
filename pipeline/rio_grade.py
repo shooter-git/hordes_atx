@@ -9,7 +9,7 @@ from city_scan import base, cell, empty, lake, root, scan
 
 
 def fit(twelfth=False):
-    x0, z0, cols, rows = (-940, -200, 1390, 850) if twelfth else (-960, 140, 950, 1160)
+    x0, z0, cols, rows = (-940, -200, 1390, 990) if twelfth else (-960, 140, 950, 1160)
     section = np.full((rows, cols), empty, dtype=np.int16)
     name = '3097433c1.laz'
     sources = json.loads((root / 'pipeline/sources.json').read_bytes())
@@ -42,6 +42,12 @@ def fit(twelfth=False):
                     cm=np.rint(h * 100).astype(int).tolist())
 
     if twelfth:
+        # The last block reaches farther south than the original scan.
+        # Keep the previous support window and neighbor order elsewhere.
+        ninth = patch(-734, 330, 146, 136, 2)
+        original = z < 225
+        observed = observed[original]
+        tree = cKDTree(tree.data[original])
         east = patch(-404, 88, 148, 162, 2)
         # The 2017 DA site was a pit. Discard the low returns, including
         # the haul ramp on the Eleventh frontage. Interpolate only where
@@ -68,7 +74,7 @@ def fit(twelfth=False):
                 court['cm'][i] = round(2293 + (court['cm'][i] - 2293) * radius / 3.5)
         return [east, patch(-510, 88, 126, 162, 2), patch(-620, 80, 126, 170, 2),
                 patch(-732, 78, 130, 174, 2), patch(-846, 74, 134, 180, 2),
-                patch(-846, 224, 150, 140, 2), court]
+                patch(-846, 224, 150, 140, 2), court, ninth]
     return [patch(-734, 434, 134, 370, 2), patch(-624, 670, 248, 138, 2)]
 
 
