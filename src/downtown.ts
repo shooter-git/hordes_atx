@@ -1,3 +1,6 @@
+import { churchDisplay, churchGarden } from './churchGarden'
+import { earleStreet, earlePosts } from './earleStreet'
+import { eleventhCafe } from './eleventhCafe'
 import { grangerStreet, grangerPosts } from './grangerStreet'
 import {posadaPlanting} from './posada'
 import {rioGrounds} from './rioGrounds'
@@ -736,6 +739,16 @@ export class Downtown extends T.Group {
       for (const f of c.fixtures) if (f.kind === 'lamp') posts.push({ x: f.row[0], z: f.row[1], r: 0.15 })
       for (const [x, z] of c.signs) posts.push({ x, z, r: 0.08 })
     }
+    if (w.buildings.some(b=>b.id==='732323')) {
+      for (const [x,z] of churchDisplay) posts.push({x,z,r:.26})
+      for (const [x,z] of earlePosts) posts.push({x,z,r:.08})
+    }
+    if (w.buildings.some(b=>b.id==='567624')) {
+      for (const u of [-430.98,-430.35,-429.72]) {
+        const [x,z] = avenue(u,225.8)
+        posts.push({x,z,r:u===-430.35?.365:.24})
+      }
+    }
     if (w.buildings.some(b=>b.id==='732497')) posts.push(...grangerPosts.map(([x,z])=>({x,z,r:.08})))
     sim.plant(posts)
     const water = new Batch()
@@ -913,6 +926,11 @@ export class Downtown extends T.Group {
       road = new Batch(),planting=new Planting()
     for (const b of c.buildings) {
       const custom=northExterior(b.id)
+      if(near && b.id==='732323') {
+        churchGarden(mat,this.ground)
+        earleStreet(mat,this.ground)
+      }
+      if(near && b.id==='567624')eleventhCafe(mat,this.ground)
       if(near && b.id==='732497')grangerStreet(mat,this.ground,lighting)
       if (
         !near &&
@@ -1306,9 +1324,11 @@ export class Downtown extends T.Group {
         bank = r.foot && r.bridge===undefined && (connection || (x>=-563&&x<=-490&&z>=1277&&z<1330) || byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
         landing = !water && r.foot && r.bridge === undefined && crossesLanding(x,z,u,v,len),
         lowerTurn = lowerTurnCut(r),
+        twelfthTurn = r.name==='W 12TH ST' && r.p[0][0]===-501.4 && i===1,
+        divided = r.name==='W 12TH ST' && r.w<9 && r.p[0][0]===-397.7,
         eighthJoin = r.name === 'W 8TH ST' && x === -745.3 && z === 355.9,
         fitted = fittedRoad(r),
-        n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (eighthJoin ? .85 : landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
+        n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (divided || twelfthTurn ? .62 : eighthJoin ? .85 : landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
         step = len / n,
         angle = Math.atan2(u, v)
       const pt = (a: number, b: number, offset = 0): V => {
@@ -1406,7 +1426,7 @@ export class Downtown extends T.Group {
             mz = z + v * mid
           if (!approach && !lowerTrail(mx, mz) && inLane(this.world, mx, mz, r)) continue
         }
-        const strips = main ? Math.ceil(w / (eighthJoin && a < 14 ? .5 : refineAcross ? 1.15 : 4.5)) : landing ? Math.ceil(w / 0.4) : 1
+        const strips = main ? Math.ceil(w / (divided || twelfthTurn || eighthJoin && a < 14 ? .5 : refineAcross ? 1.15 : 4.5)) : landing ? Math.ceil(w / 0.4) : 1
         // The fitted walk shares the asphalt's stations. Seat the asphalt
         // just inside its raised face to close the seam at sharp tapers.
         const lo = (fitted || cap) && j ? a : a - 0.025
@@ -1450,7 +1470,10 @@ export class Downtown extends T.Group {
             water ? 0x517477 : main ? 0xededef : 0xb2aa97
           )
         }
-        if (main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
+        if (divided && main && i===2 && a>2 && b<len-2 && a%6<3) {
+          strip(extra,lo,hi,-.065,.065,0xe3ded2,.026)
+        }
+        if (!divided && main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
           const lo = Math.max(a, stripeStart),
             hi = Math.min(b, to)
           if (hi > lo + 0.03)

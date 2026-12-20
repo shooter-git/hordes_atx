@@ -128,14 +128,16 @@ export function pavingSheets(
     if (!patch) continue
     for (const { kind, p, i, rim } of patch) {
       const island = kind === 3
-      const g = kind === 1 ? parking : walk
+      // Asphalt beneath the median fan sits below both approach strips.
+      const asphalt = kind === 1 || kind === 6
+      const g = asphalt ? parking : walk
       const base = g.pos.length / 3
-      const shade = [0xbeb6a6, 0xb0adaa, 0x98948c, 0xd4cdbb, 0xb7a48b, 0x838b4f][kind]
+      const shade = [0xbeb6a6, 0xb0adaa, 0x98948c, 0xd4cdbb, 0xb7a48b, 0x838b4f, 0xe1dedc][kind]
       for (let j = 0; j < p.length; j += 2) {
         const u = p[j] / 100,
           v = p[j + 1] / 100
-        const [x, y, z] = point(u, v, island ? 0.226 : 0.054)
-        if (kind === 1) g.vertex(x, y, z, shade, x / 6, z / 6)
+        const [x, y, z] = point(u, v, island ? 0.226 : kind === 6 ? 0.009 : 0.054)
+        if (asphalt) g.vertex(x, y, z, shade, x / 6, z / 6)
         else if (kind === 5) g.vertex(x, y, z, shade, u * 0.72, 32 + (v - origin) * 0.53)
         else g.vertex(x, y, z, shade, u * 0.72, (origin - v) * 0.53)
       }

@@ -31,7 +31,7 @@ registerPedestrians(w, beds, occupied)
 
 test('The cross streets preserve mapped nodes and draw the correct directions and crossing on W Ninth', () => {
   const roads = w.roads.filter(crossStreet)
-  assert.equal(roads.length, 154)
+  assert.equal(roads.length, 156)
   for (const road of roads) {
     const index = w.roads.indexOf(road),
       n = crossStreet(road)
@@ -70,8 +70,8 @@ test('Local grade correction follows the survey and fades out at the perimeter',
   }
   for (let x = -696; x <= 212; x += 4) {
     // The Twelfth Street patch straddles the former north edge.
-    const extended = x > -464 && x < -263
-    for (const z of [extended ? -40 : 4, 1416]) assert.equal(avenueGrade(x, z, 10), 10)
+    const extended = x > -564 && x < -263
+    for (const z of [extended ? -73 : 4, 1416]) assert.equal(avenueGrade(x, z, 10), 10)
     if (extended) {
       const before = city.ground(x, 3.999)
       const after = city.ground(x, 4.001)
