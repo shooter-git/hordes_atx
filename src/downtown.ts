@@ -570,7 +570,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       coarse = gradePatch(m.geometry,coarse,bounds,twelfthSoil)
       m.userData.fine = m.geometry.index
     }
-    if(extension)for(const bounds of [[-990,180,-610,330],[-1020,240,-990,330],[-1020,330,-950,450],[-950,330,-520,550],[-950,550,-550,680]]){
+    if(extension)for(const bounds of [[-990,180,-610,330],[-1020,240,-990,330],[-1060,330,-950,580],[-950,330,-520,550],[-950,550,-550,680]]){
       const [l,t,r,b]=bounds
       if(x>=r||x+10*dx<=l||z>=b||z+10*dz<=t)continue
       coarse=gradePatch(m.geometry,coarse,bounds,(a,b,dem)=>westSoil(a,b,dem,avenueGrade(a,b,grade(a,b))))
