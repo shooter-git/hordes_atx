@@ -26,7 +26,7 @@ Building returns in USGS tile 3097433c1, flight strip 1151, distinguish the porc
 | --- | --- |
 | 529111, 654552 | [Seventh Street photographs](https://atlas.thc.texas.gov/NR/pdfs/100010021/100010021.pdf#page=14) distinguish the gray Craftsman bungalow and the tan brick Emma West Flats with stacked galleries. |
 | 699602 | [607 Nueces](https://atlas.thc.texas.gov/NR/pdfs/100010021/100010021.pdf#page=27). Short limestone street front, long ridge and narrow west steps. |
-| 503676 | [Posada del Rey](https://austintexascondos.com/buildings/posada-del-rey) and [residential listing](https://www.austinrealestate.com/posada-del-rey.php). Warm stucco, three levels, arched openings and tiled edge. The courtyard and pool are unresolved within the City outline. |
+| 503676 | [Posada del Rey](https://austintexascondos.com/buildings/posada-del-rey) and [residential listing](https://www.austinrealestate.com/posada-del-rey.php). Warm stucco, three levels, arched openings and tiled edge. The court, tiled passage and pool are described below. |
 | 570832 | [Stratford Arms location photographs](https://www.theraedagroup.com/austin-mentalhealth-location). Paired sash, brick piers, overhanging cornice and chimneys. The number of bays along the returns is estimated. |
 | 587877, 655571 | The City combines [512](https://www.openstreetmap.org/way/99868651) and [520 West Sixth](https://www.openstreetmap.org/way/1243589069) beside a [covered patio](https://www.openstreetmap.org/way/1243589074). The roof steps follow older observations. The tenant divisions, glazing and post spacing are estimates. |
 | 528471, 652499, 663109, 736574 | Small accessory footprints. No reliable roof sample or confirmed use. |
@@ -44,3 +44,9 @@ Building returns in USGS tile 3097433c1, flight strip 1151, distinguish the porc
 Use `node bench/rio.mjs` after a production build. It records the seventeen street sections in both directions, eleven grade stations per direction and thirty eye-level facade views. The tests in `rio-porches.test.ts` and `nueces.test.ts` compare the two mesh levels with player support. Walkable exterior steps do not imply an accessible interior.
 
 Twenty-six roof records have 29,616 paired cells. The three new buildings, eight small or sparse structures, and Sayers House (48.695% coverage) are excluded. [Per-building results](flight.csv) retain outliers. Seven Apartments has a median absolute difference of 0.13 m and a maximum of 77.05 m, so a small median does not confirm its full outline. The review stays open on all five blocks.
+
+## Inside 505 West Seventh
+
+[Come and Shoot It Photography](https://media.comeandshootitphotography.com/sites/505-w-7th-st-304-austin-tx-78701-14230321) shows the entry, tiled passage, planted court, fencing, fountain and stacked galleries. The 2017 lidar supports the raised court within the City footprint. The [City planimetric survey](https://maps.austintexas.gov/arcgis/rest/services/Shared/PlanimetricsSurvey_1/MapServer) records the pool as 578704, paving as 666774 and 678540, and the drive on the east as 619092. The court sits at 17.14 m above game zero and the parking floor below at 14.02 m. The fountain tiers, railing divisions, furniture, trees and exact garage dimensions are inferred. The West Seventh gate stays open for gameplay.
+
+Run `node bench/inner-courts.mjs` against the built game for the courtyard and Seven views. The [route tests](../tests/inner-courts.test.ts) check both detail levels and sight lines. The basement slab height follows the entrance slope to avoid obstructing the court above.

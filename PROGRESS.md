@@ -1,5 +1,11 @@
 # Development log
 
+## Covered parking and Auditorium Shores, package 0.2.19
+
+- [Parking](docs/parking-audit.md) covers 115 building records. The independent sweep crossed 118 driveways using three lines in each direction, testing 19,230 inbound points against 600 scene meshes across 89 cells. All passed, including both bands of the terrain mesh. A separate round trip covered 495 new levels and 762 ramp traversals. The opening roster includes infected in each garage at each of the six starts. A campaign save retains the remaining roster so loading a cleared area cannot repopulate it.
+- The [paramotor](docs/paramotor.md) has a new start, pilot and external models, flight audio and controls. QA verified the prompt, power, glide, HUD, turning and landing interlocks in software-rendered browser runs and flight simulation. Physical phone and gamepad runs remain open. Snapping the launch lawn to whole terrain cells closed 1,116 detailed and 10,811 coarse surface misses. Both buffers passed all 180,970 samples each after the change.
+- Street work revisited [Seven and three adjacent records](docs/rio.md), [Crow-Tenant and Posada](docs/nueces.md). Both fountain paths and the covered foyer have walking and sight-line checks. The combined run found a basement ceiling that stopped courtyard shots, several obstructed approaches and a below-grade sill on a steep crossfall. All were corrected. The dense road test sampled 596,174 points and 191 trees. The integrated cameras cover 18 court and tower views and 24 garage views.
+
 A screenshot looking south from Seventh at Guadalupe revealed mismatched [garage floors](docs/guadalupe-sixth.md). Both detail levels pass 244 ray checks each, including a sweep across the corner. The regional transit inventory now includes the West Sixth stop. Testing the full pole profile caught an overlap with the sidewalk route, so the pole and bin moved clear.
 
 ## Rio Grande and West Sixth, package 0.2.18
