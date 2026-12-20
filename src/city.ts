@@ -1,3 +1,4 @@
+import {isFitted, fittedTop, westSixthHillWestWalk} from './westSixthHillWestPlan'
 import {westSixthHillEastWalk} from './westSixthHillEastPlan'
 import { isWestSeventhHillNorth, westSeventhHillNorthWalk, hillRoof, buildings as hillHouses } from './westSeventhHillNorthPlan'
 import { westSeventhHillSouthWalk } from './westSeventhHillSouthPlan'
@@ -319,7 +320,7 @@ export class City {
     const [u,v]=inAvenue(x,z)
     if(u> -818&&u< -718&&v>674&&v<770){
      const h=avenueGrade(x,z,surface)
-     return westSixthHillEastWalk(x,z,h)
+     return u< -791&&v<685?westSixthHillWestWalk(u,v,h):westSixthHillEastWalk(x,z,h)
     }
    }
    if(x> -987&&x< -850&&z>289&&z<420){
@@ -572,6 +573,7 @@ export class City {
     return y<(b.id==='woodmansee-span'?skywalkHeight(u):returnHeight(u,v))
    }
    if(b.id===westCottage&&b.underside!==undefined)return y>=b.underside&&within(x,z,b.p)&&y<pedimentTop(inAvenue(x,z)[0])
+   if(isFitted(b.id,b.h))return within(x,z,b.p)&&y<fittedTop(b.id,inAvenue(x,z)[1])
    if(isWestSeventhHillNorth(b.id)&&b.h===hillHouses[b.id].eave)return (b.underside===undefined||y>=b.underside)&&within(x,z,b.p)&&y<hillRoof(b.id,...inAvenue(x,z))
    if(isWestEighthNorth(b.id)&&b.h===eighthHouses[b.id].eave)return within(x,z,b.p)&&y<eighthRoof(b.id,...inAvenue(x,z))
    if(isWestNinthNorth(b.id)&&b.id!==westCanopy&&b.h===westNinthEave(b.id))return within(x,z,b.p)&&y<westNinthTop(b.id,...inAvenue(x,z))
