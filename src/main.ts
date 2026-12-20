@@ -87,6 +87,7 @@ function play() {
   input.reset(p())
   input.lock()
   sound.pause(false)
+  sound.scene('play')
   time = performance.now()
   debt = 0
 }
@@ -141,12 +142,14 @@ function menu(s: string) {
       break
     case 'result':
       ui.result(p(), sim.state.won)
+      sound.scene('result', sim.state.won)
       profile?.button($('panel'))
       break
     default:
       $('panel').innerHTML = ''
       screen = 'home'
       paused = false
+      sound.scene('home')
       ui.home(role, input)
   }
 }
@@ -243,6 +246,9 @@ const ready = Promise.all([
           },
           get game() {
             return view
+          },
+          get sound() {
+            return sound
           },
           play,
           pause: () => menu('pause'),

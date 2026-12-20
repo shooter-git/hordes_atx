@@ -11,7 +11,8 @@ for (const path of ['basis/basis_transcoder.js', 'basis/basis_transcoder.wasm', 
 }
 
 // Count all dist files so a new eagerly fetched file can't escape the budget.
-// Revisit this conservative gate when optional tile archives are deployed.
+// The budget is All the Spaces' whole-download limit for a creation: 80 MB of
+// built files at full size (its MB is 1024 × 1024 bytes), the music included.
 let raw = 0, compressed = 0
 for (const entry of readdirSync('dist', { recursive: true, withFileTypes: true })) {
   if (!entry.isFile()) continue
@@ -23,4 +24,4 @@ for (const entry of readdirSync('dist', { recursive: true, withFileTypes: true }
   compressed += Math.min(data.length, gzipSync(data).length)
 }
 console.log(JSON.stringify({ rawBytes: raw, gzipBytes: compressed }))
-if (!raw || compressed >= 40_000_000) throw new Error('Expected a nonempty build below 40 MB compressed')
+if (!raw || raw > 80 * 1024 * 1024) throw new Error('Expected a nonempty build of at most 80 MB (All the Spaces limit)')

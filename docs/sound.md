@@ -65,6 +65,35 @@ The [close blast test](../tests/peaks.spec.ts) recreates a rifle shot, body hit,
 
 The browser checks rotate every short effect, force a failed Opus stream and a mobile playback rejection, and monitor both ambient layers through a paused crossfade. A physical phone and headphones check after backgrounding the installed app remains open.
 
-## Adding the soundtrack
+## Soundtrack
 
-Route music into the music bus (`this.music`) so that the Music volume slider controls it. Stream long tracks through a media element, as in `src/ambience.ts`, instead of decoding them. A 38 MB WAV would also break the 40 MB build budget, so encode tracks to Opus or MP3 first.
+The recorded soundtrack is off until it goes live. `live` in `src/soundtrack.ts` switches it on for everyone, and `?music=1` in the address plays it before then (`?music=0` turns it off after). While it is off, or when its files are missing, the generated horde pulse and win chord keep the music bus.
+
+The songs are composed and mixed in HO[LO]. Their sources live in the private `.holo/` repository, and `holo build` writes each one to `assets/music/` as a WAV with a `.cues.json` beside it. `npm run music` encodes them for the browser: `public/music/<piece>.webm` (Opus, 112 kb/s), `.mp3` (the fallback) and `music.json` with each song's length, bar and loop. `public/music/` is ignored by Git until the soundtrack goes live.
+
+| Moment | Song | Plays |
+| --- | --- | --- |
+| Home menus | Hold the City | loop |
+| Day 1 | Congress Avenue | loop |
+| Day 2 after the grid fails at 10:00 | Grid Down | loop |
+| Night, 19:00 to 06:00 | Curfew | loop |
+| Six or more infected within 53 m, held while three remain | Breach | loop |
+| A Gorger within 70 m, held until it is beyond 110 m | Gorger | loop |
+| The Grackle in flight | Grackle | loop |
+| Austin is clear | Austin Is Clear | once |
+| Overrun | Overrun | once |
+
+The Grackle comes first, then a Gorger, then a horde, then the time of day. The fight music holds 6 s after a fight ends. A new song waits for the next bar line of the one playing, then crossfades: 0.6 s into a fight, 3 s otherwise. The endings cut in at once.
+
+- The songs play on their own bus straight into the limiter. They follow the Sound switch and Music volume, but not the pause mute: the home menus and the result screen have their music, and the pause menu ducks it by 10 dB.
+- Songs are decoded rather than streamed, so their loops join to the sample. A song decodes when its moment comes. Only the songs still sounding stay decoded: one, two while they crossfade (three for a few seconds if the moment changes again mid-fade), about 37 MB each at 48 kHz. The compressed files stay cached, and Breach and both endings download as soon as the soundtrack starts.
+- A built song's file is its loop with the loop's first 4 s repeated after it. The player jumps back 2 s into that repeat, so neither end of the file, where an MP3's lead-in or padding sits, is ever in the join.
+- A browser that can't decode the Opus files switches every song to MP3.
+
+To go live:
+
+1. `holo build`, then `npm run music`.
+2. Set `live` to `true` in `src/soundtrack.ts`.
+3. Remove `/public/music/` from `.gitignore` and commit the files.
+4. Run `npm run size`. The build budget is All the Spaces' whole-download limit for a creation: 80 MB of built files at full size, counted in 1024 × 1024-byte megabytes. In December 2026 the game was 52.6 MB, and the nine songs added 24.3 MB in both formats, which left 3 MB to spare. With only the Opus files they add 12.8 MB. None of the songs load with the page: Breach and the two endings download after the first click, and the rest when their moment comes.
+5. Decide whether the offline cache keeps the music: `runtimeFiles` in `vite.config.ts` doesn't list `music/` yet.

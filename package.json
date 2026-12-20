@@ -18,7 +18,8 @@
     "campaign": "node --import tsx tests/sweep.mjs",
     "review:city": "ATX_REVIEW=1 playwright test -g \"fixed camera\" --output .cache/gallery",
     "test:soundwalk": "node bench/soundwalk.mjs",
-    "test:mix": "node tests/mix.mjs"
+    "test:mix": "node tests/mix.mjs",
+    "music": "node pipeline/music.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",
