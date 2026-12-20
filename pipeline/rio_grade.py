@@ -42,7 +42,15 @@ def fit(twelfth=False):
                     cm=np.rint(h * 100).astype(int).tolist())
 
     if twelfth:
-        return [patch(-404, 88, 148, 162, 2), patch(-500, 164, 38, 42, 2)]
+        east = patch(-404, 88, 148, 162, 2)
+        # The 2017 DA site was a pit. Discard the low returns, including
+        # the haul ramp on the Eleventh frontage. Interpolate only where
+        # observations are missing, from the perimeter of the excavation.
+        u, v = tree.data.T
+        excavation = (u >= -481) & (u <= -435) & (v >= 176) & (v <= 228) & (observed < 31.45)
+        observed = observed[~excavation]
+        tree = cKDTree(tree.data[~excavation])
+        return [east, patch(-510, 88, 126, 162, 2)]
     return [patch(-734, 434, 134, 370, 2), patch(-624, 670, 248, 138, 2)]
 
 

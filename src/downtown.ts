@@ -468,8 +468,16 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       m.userData.fine = m.geometry.index
       coarse = courtCut(coarse, dx + 1, x, z)
     }
+    // The Twelfth Street grade crosses into the county terrain tile.
+    // Use the same elevation on either side of the tile boundary.
+    const twelfthSoil = (a: number, b: number, dem: number) => {
+      const [u, v] = inAvenue(a,b)
+      const weight = Math.max(0, Math.min(1,(u+510)/9,(-256-u)/9,(v-88)/9,(250-v)/9))
+      return weight ? dem + weight*(avenueGrade(a,b,grade(a,b))-.19-dem) : dem
+    }
     if (civic && x < -510 && x + dx * 10 > -650 && z < 180 && z + dz * 10 > 50) {
       coarse = gradePatch(m.geometry, coarse, [-650, 50, -510, 180], (a, b, dem) => {
+        if (extension) dem = twelfthSoil(a,b,dem)
         const [u, v] = inCounty(a,b)
         const plaza = Math.min(u + 23, 38 - u, v + 30, 25 - v)
         const memorial = Math.min(u-1,28-u,v-19,51-v)
@@ -480,21 +488,11 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       })
       m.userData.fine = m.geometry.index
     }
-    if(extension && x < -480 && x+10*dx > -550 && z < 50 && z+10*dz > 0){
-      coarse=gradePatch(m.geometry,coarse,[-550,0,-480,50],(a,b,dem)=>{
-        const [u,v]=inAvenue(a,b)
-        const weight=Math.max(0,Math.min(1,(u+500)/9,(-467-u)/9,(v-164)/9,(206-v)/9,(50-b)/5))
-        return dem+weight*(avenueGrade(a,b,grade(a,b))-.19-dem)
-      })
-      m.userData.fine=m.geometry.index
-    }
-    if(extension && x < -260 && x+10*dx > -470 && z < 170 && z+10*dz > -40){
-      coarse=gradePatch(m.geometry,coarse,[-470,-40,-260,170],(a,b,dem)=>{
-        const [u,v]=inAvenue(a,b)
-        const weight=Math.max(0,Math.min(1,(u+404)/8,(-256-u)/8,(v-88)/8,(250-v)/8))
-        return dem+weight*(avenueGrade(a,b,grade(a,b))-.19-dem)
-      })
-      m.userData.fine=m.geometry.index
+    if (extension) for (const bounds of [[-570,-80,-390,50],[-510,50,-390,170],[-390,-40,-260,170]]) {
+      const [l,t,r,b] = bounds
+      if (x>=r || x+10*dx<=l || z>=b || z+10*dz<=t) continue
+      coarse = gradePatch(m.geometry,coarse,bounds,twelfthSoil)
+      m.userData.fine = m.geometry.index
     }
     if(extension)for(const bounds of [[-950,180,-610,330],[-950,330,-520,550],[-950,550,-550,680]]){
       const [l,t,r,b]=bounds
