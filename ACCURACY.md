@@ -1,6 +1,8 @@
 # Austin map accuracy
 
-The [parking audit](docs/parking-audit.md) distinguishes garage evidence from the inferred game layouts. There are 115 covered-parking building IDs and four additional candidates. The georeferenced [launch lawn](docs/paramotor.md) serves as a fictional emergency staging point. The [West Downtown updates](docs/nueces.md) open the West Seventh passage and fit Crow-Tenant to the same 436 classified cells as before. Its 90th-percentile gap fell from 3.93 to 0.23 m. The largest error at [Seven](docs/rio.md) remains in the report even though neighboring strips support a continuous roof.
+[West Eleventh to Twelfth](docs/granger.md) has four modeled City outlines. The [office and garage](docs/1108-lavaca.md) are distinct volumes. Median absolute roof differences on the four outlines range from 0.02 to 0.09 m, with a local difference of 18.91 m. The historical survey is a fitting source. It cannot confirm current finishes or below-grade floor plans.
+
+The [parking audit](docs/parking-audit.md) distinguishes garage evidence from the inferred game layouts. There are 124 playable parking records across 123 outlines. Two garages share outline 465780. A surface lot at 1802 West Ave was excluded. The georeferenced [launch lawn](docs/paramotor.md) serves as a fictional emergency staging point. The [West Downtown updates](docs/nueces.md) open the West Seventh passage and fit Crow-Tenant to the same 436 classified cells as before. Its 90th-percentile gap fell from 3.93 to 0.23 m. The largest error at [Seven](docs/rio.md) remains in the report even though neighboring strips support a continuous roof.
 
 The [five blocks between West Sixth and Ninth](docs/nueces.md) add 38 modeled outlines, with 26 comparable to the historical flight. All 26 reduce median absolute roof error over a flat extrusion. Across the 29,616 new pairs the largest local discrepancy is 77.05 m at Seven. The [street study](docs/rio-roads.md) checks both directions on seventeen street sections. Of 1,875 [grade stations](docs/rio-grades.csv), 1,861 matched survey observations with a maximum absolute difference of 0.073 m. These figures describe the fitted travel lines. The physical street furniture, present-day exteriors and points between observations remain under review.
 
@@ -1101,7 +1103,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |465708||COA|MAX|3.57|matched / pending|
 |465718||COA|MAX|8.22|matched / pending|
 |465759||COA|MAX|5.86|matched / pending|
-|465780||COA|MAX|41.29|matched / pending|
+|465780|1108 Lavaca and Granger Garage|COA|MAX|41.29|matched / 2017 roof comparison|
 |465802||COA|MAX|5.04|matched / pending|
 |465947||COA|MAX|9.28|matched / pending|
 |465962||COA|MAX|3.44|matched / pending|
@@ -1918,7 +1920,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |547838||COA|MAX|12.95|matched / pending|
 |547854||COA|MAX|5.09|matched / pending|
 |547872||COA|MAX|4.00|matched / pending|
-|547879||COA|MAX|10.23|matched / pending|
+|547879|Houghton Carriage House|COA|MAX|10.23|matched / 2017 roof comparison|
 |547955||COA|MAX|6.54|matched / pending|
 |547966||COA|MAX|2.40|matched / pending|
 |547970||COA|MAX|9.78|matched / pending|
@@ -2731,7 +2733,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |611432||COA|MAX|3.96|matched / pending|
 |611441||COA|MAX|7.57|matched / pending|
 |611466||COA|MAX|9.28|matched / pending|
-|611501||COA|MAX|13.71|matched / pending|
+|611501|Probable Carriage House Annex|COA|MAX|13.71|matched / 2017 roof comparison, estimated finish|
 |611598||COA|MAX|3.49|matched / pending|
 |611618||COA|MAX|6.33|matched / pending|
 |611629||COA|MAX|26.14|matched / pending|
@@ -3965,7 +3967,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |732462||COA|MAX|16.97|matched / pending|
 |732493||COA|MAX|8.82|matched / pending|
 |732496||COA|MAX|9.36|matched / pending|
-|732497||COA|MAX|25.44|matched / pending|
+|732497|Ned Granger Building|COA|MAX|25.44|matched / 2017 roof comparison|
 |732527||COA|MAX|6.57|matched / pending|
 |732528|Parlin, Calhoun and Rainey Halls|COA|MAX|22.59|matched / pending|
 |732538||COA|MAX|30.40|matched / pending|

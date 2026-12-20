@@ -4,8 +4,10 @@
 
 | Original procedural asset | Triangles | Detail and source |
 | --- | ---: | --- |
-| New garage interiors | 924,632 detailed or 201,314 simplified in aggregate, plus 6,950 light faces | [114 inferred fits](docs/parking-audit.md), detailed decks streamed with street furniture, unloaded outside that range |
-| Thresholds | 30,552 | All new openings combined, before facade clipping |
+| New garage interiors | 952,444 detailed or 208,580 simplified in aggregate, plus 7,190 light faces | [123 modeled interiors](docs/parking-audit.md), detailed decks streamed with street furniture, unloaded outside that range |
+| Thresholds | 32,964 | All new openings combined, before facade clipping |
+| 1108 Lavaca and Granger Garage | 10,275 / 3,279 plus 222 / 4 light faces | [City, operator and office references](docs/1108-lavaca.md), two detail levels with shared materials |
+| Houghton, annex and Ned Granger | 6,423 / 1,725 plus 2 / 0 light faces | [Survey and building records](docs/granger.md), two detail levels with shared materials |
 | Powered paraglider | 28,868 external or 28,068 cockpit | [Aircraft references](docs/paramotor.md), animated procedural model, one geometry resolution in each view |
 
 All use the project code license. The decks sample the existing pavement grain and concrete shader. The aircraft uses vertex colors, no image textures, and a synthesized motor and propeller with no sample files. There are no new texture downloads. The updated Rio Grande and Nueces counts below include the court and roof revisions. The two ground lighting textures and reflection probes are regenerated. Visual and device checks continue.

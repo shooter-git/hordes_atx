@@ -1,8 +1,13 @@
 # QA and release review
 
+## West Twelfth review
+
+- The first approach pass found a construction pit under the newer Ronald Earle drive. Refit to the surviving sidewalk. The expanded pass also caught uneven outer sills, an estimated lamp in the Granger bay and a runner losing track of the street midway up a basement ramp. Tests cover the corrected geometry and pursuit.
+- Verify the annex finish against a current exterior photo. Review the carriage roof slopes and the large local residuals near the office edges. Keep [block 0220](docs/granger.md) open until these and the street comparisons have independent review.
+
 ## Parking, launch and courts
 
-- Verify the garage fit and floor arrangements against published plans where possible. The blue map points lead to game openings. Check the [four pending IDs](docs/parking-candidates.csv) before expanding the inventory. The threshold, approach and column tests are regression checks.
+- Verify the garage fit and floor arrangements against published plans where possible. The blue map points lead to game openings. Confirm the Executive Office Building entrance and the extent of the covered Rainey wing. The [remaining surface lot](docs/parking-candidates.csv) has been excluded. The threshold, approach and column tests are regression checks.
 - On real devices check the turn toward the lake, banked flight and power-off glide. Review the lawn at a shallow angle for residual single-pixel edge glints observed under software rendering. Check canopy and hand framing on phones with sensor cutouts.
 - The [review at Seven](docs/rio.md) retains conflicting lidar measurements in the reported maximum. Inspect the remaining eight cells above 1 m error at Crow-Tenant. The Posada gate is open for play. Fountain dimensions, finish and planting are estimates.
 
