@@ -1,5 +1,12 @@
 # QA and release review
 
+## West Tenth plaza and the four blocks from Ninth to Seventh
+
+- The corner marker and the seating now occupy the plaza separately from the five benches under the canopy. The plaque uses a symbolic relief and abbreviated lettering. The bench lengths and the former fountain finish still need current, independently licensed close photographs.
+- The skywalk grade, return and abutment now have two-distance geometry checks. Verify the glazing, interior lighting and soffit finishes against a more recent public view.
+- The lower West Seventh curb, rocky bank and two-stage stair widening have been corrected. Inspect diagonal gallery joints and distant tree transitions in motion. Review the sparse outbuilding and the outliers around the pool tower before signing off these blocks.
+- Confirm the wooded area, signs and street furniture on physical phone hardware. Compare GPU timings on the ground with those looking across the entire city from the courthouse roof.
+
 ## County complex
 
 - The earlier solid jail roof and the solid 677392 plaza block are gone. Check the strand filter, canopy shadows and flag movement on phone hardware. Review the inferred façade on Nueces and street furniture against dated exterior photographs.

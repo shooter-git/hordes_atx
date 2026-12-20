@@ -1,5 +1,7 @@
 # Credits and use
 
+The [Woodmansee Plaza study](docs/county.md#woodmansee-plaza) uses Travis County Facilities Management records, the 2017 USGS flight and local observations of public seating. The [Bremond and library study](docs/bremond.md), [Nueces block](docs/west-ninth.md) and [street profile notes](docs/west-roads.md) list photo credits, terms, archive material, City surveys and © OpenStreetMap contributors under ODbL. All models, letterforms and materials added here are original. No photographs, portraits or official insignia from the references ship with the game.
+
 The [county exterior worksheet](docs/county.md) credits the historic photographs by LoneStarMike (CC BY-SA 3.0) and WhisperToMe (public domain), the Travis County District Clerk and the [street sources](docs/county-streets.md). Photographs informed visual review only. All geometry, lettering and shading in this pass are original.
 
 The [Guadalupe](docs/guadalupe-inventory.md), [San Jacinto](docs/jacinto-inventory.md) and [street](docs/middle-streets.md) worksheets link the City of Austin surveys and banner inventory, USGS 3DEP, CapMetro, Bikeshare, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL and the building-specific references. The [lakeside terrace notes](docs/jacinto-waterfront.md) credit the City patio and water outlines and hotel amenity descriptions. The project uses original modeled forms and materials. Published architectural images remain with their creators.

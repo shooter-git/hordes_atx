@@ -1,6 +1,8 @@
 # Hordes ATX
 
-The current [county pass](docs/county.md) covers the Blackwell-Thurman tower, the adjoining jail, both plaza crossings and nine streets. The next check is a fresh exterior reference along Nueces, followed by the adjacent blocks in both street directions. Keep the nine street profiles and the county landing in the route suite.
+Work on [Woodmansee Plaza](docs/county.md#woodmansee-plaza) now includes the memorial, outdoor seating and the connector to the Sweatt courthouse. Verify garage traversal from the four driveways across the street. The next street study continues from [West Seventh to Ninth](docs/bremond.md) at the exposed ends of the four blocks, starting with the bank at Nueces. Keep the old City road graph for comparison and check both real travel lines separately.
+
+The earlier [county pass](docs/county.md) covers the Blackwell-Thurman tower, the adjoining jail, both plaza crossings and nine streets. The next check is a fresh exterior reference along Nueces, followed by the adjacent blocks in both street directions. Keep the nine street profiles and the county landing in the route suite.
 
 The playable build is published from the public repository on GitHub Pages. New runs begin at 10 AM and advance at 2× real time. Settings retain both slower and faster clocks. Gameplay runs on the device. Raw research and local review captures stay outside the public repository.
 

@@ -1,5 +1,15 @@
 # Development log
 
+## Woodmansee Plaza and West Seventh to Ninth, package 0.2.17
+
+The county release passed 768 unit tests and the merged browser checks. Review from the street then found that the model had omitted the memorial at West Tenth. The County identified the existing plaque and documented changes proposed for the plaza. The 2017 flight still shows the former fountain circle. The [evidence notes](docs/county.md#woodmansee-plaza) distinguish measured surfaces and approximations.
+
+The earlier skywalk left a hole in the west wall. Independent rays caught that hole and a mismatch at the Sweatt end. Both mesh levels now carry a shallow grade and a raised return with a sloping roof. The County comparison covers 32,951 paired cells. Its 90th percentile fell from 1.22 to 1.13 m.
+
+The [four adjoining blocks](docs/bremond.md) contain 25 City outlines, including eight on the [Nueces block](docs/west-ninth.md). From both ends of the 13 street sections we checked the two lanes of Seventh, the split on San Antonio and the rise to Guadalupe. The lower curb previously bent up the hillside. The grade now extends the crossfall from inside the lane. Vehicle placement follows each paved center in the direction of travel. The historical street centerlines are retained for comparison.
+
+The dense sweep checked 437,484 pavement positions and 202 trees at both levels of detail. Visual review also led to narrower steps, a corrected turn in the John Bremond gallery, a lower edge to the roadside rocks and removal of the overlapping paving at the memorial. The City signal count remains 201 visible locations. One more mast fits at node 290 after the curb correction. Software rendering and phone-sized viewports do not establish hardware frame budgets.
+
 ## Travis County courts and jail, package 0.2.16
 
 The preceding Guadalupe and Trinity release passed 757 unit tests and the hosted PR check. Its Pages bundle reports 0.2.45. The [county study](docs/county.md) now separates the pale tower, strip-window jail, open recreation enclosure and gabled public canopy. The [street fit](docs/county-streets.md) follows the grades on both sides of the plaza. Nine road centerlines have 208 paired stations and a largest absolute difference of 0.080 m.

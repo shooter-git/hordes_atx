@@ -24,9 +24,19 @@ The [USGS 2017 flight](https://www.sciencebase.gov/catalog/item/5dcbcdc4e4b06957
 | --- | ---: | ---: |
 | Paired half-metre cells | 32,951 | 32,951 |
 | Median absolute roof error | 0.07 m | 0.06 m |
-| 90th percentile absolute roof error | 2.03 m | 1.22 m |
+| 90th percentile absolute roof error | 2.03 m | 1.13 m |
 
 The [roof report](county-survey.csv) excludes unpaired cells and the perimeter metre. It cannot establish every edge, material or present condition. The 5,555 ground cells in that report compare with the base terrain. For the locally corrected [nine streets](county-streets.md), see [street elevations](grades.csv) for segments 49, 100, 109, 165, 262, 463, 734, 946 and 972. The elevated connector and plaza are checked separately with rays from both sides. Camera heights follow the local surface unless the shot is explicitly elevated.
+
+## Woodmansee Plaza
+
+Coming from Tenth between the jail and the old courthouse, look for the three poles. The memorial to 1st Lt. Ronny L. Woodmansee is on the low wall beside them. Follow the pedestrian route uphill past the seating to see the overhead connector. At street level the way west under the metal gable leads to the justice center.
+
+The [April 2009 facilities memo](https://www2.traviscountytx.gov/commissioners_court/agendas/2009/04/backup/eagenda_packet_20090407.pdf#page=454) describes the earlier memorial. Page 459 labels the existing concrete, two angled benches and raised circular curb. The [October 2010 packet](https://www2.traviscountytx.gov/commissioners_court/agendas/2010/10/backup/eagenda_packet_20101026.pdf#page=323) identifies the previously installed plaque. The illustration on page 330 depicts a proposal. The [vote](https://countyclerk.traviscountytx.gov/wp-content/uploads/commissioners_court/archives/2010/10262010vs.pdf#page=15) records approval. It does not document completed installation. We have left the two proposed upright tablets out.
+
+The 2017 ground and low returns still support a circular surface, approximately 4.54 m across, beside a folded retaining wall. They also pick out the lower wall beside the flagpoles and the rise behind the seating. The grade interpolates across the walk and forms two level bays. The original broad asphalt component over that area is replaced by the plaza surface. The marker, directory, lettering, slats, relief and plants are original approximations. The symbolic star and lines are not a portrait or a transcription of the dedication.
+
+The single raised link runs from the justice complex to the Heman Marion Sweatt courthouse across the former San Antonio street line. The middle roof drops about 0.25 m before rising at the bend. A chamfered corner and two sloping faces carry the roof down toward the east wing. Ground returns extend beneath the turn. The lower clearance, pane divisions and finishes are estimates. The public path underneath remains open. The overhead corridor is exterior scenery.
 
 ## Remaining uncertainty
 
