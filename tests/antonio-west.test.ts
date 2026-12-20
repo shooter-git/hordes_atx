@@ -47,11 +47,11 @@ checkBlocks(
   },
   {
     [office505]: [1130, 2280, 0],
-    [kleberg]: [640, 2300, 0],
-    [bungalow]: [335, 1050, 0],
+    [kleberg]: [820, 2380, 0],
+    [bungalow]: [345, 1050, 0],
     [laneRoof]: [80, 173, 0],
     [carriage]: [255, 635, 0],
-    [allan]: [1460, 3500, 0, 352.204508407],
+    [allan]: [1520, 3500, 0, 352.204508407],
   },
   isAntonioWest,
   antonioWestPlates,
@@ -130,12 +130,24 @@ test('Walkable thresholds match every stair tread, including the downhill Kleber
       assert.ok(Math.abs(top - antonioGround(x, z, 0)) < 0.001)
     }
     const posts = antonioPosts(b)
-    assert.equal(posts.length, count)
-    for (const [x, z, r] of posts) {
+    assert.ok(posts.length > count)
+    for (const [x, z, r] of posts.slice(0, count)) {
       assert.ok(r > 0.1 && r < 0.2)
       ray.ray.origin.set(x - v * 0.52, y + 0.534, z + u * 0.52)
       ray.ray.direction.set(v, 0, -u)
       assert.ok(ray.intersectObject(mesh)[0]?.distance < 0.82, [x, z].join())
+    }
+    const { centre, stair, width } = porch
+    const blocked = (t: number, d: number) =>
+      posts.some(([X, Z, r]) => Math.hypot(X - p[0] - u * t + v * d, Z - p[1] - v * t - u * d) < r + 0.35)
+    for (let i = 0; i <= 30; i++) {
+      const k = i / 30
+      assert.equal(blocked(door, k * (depth + run)), false)
+      for (const s of [-1, 1]) {
+        assert.ok(blocked(centre + (s * width) / 2, k * depth))
+        assert.ok(blocked(door + (s * stair) / 2, depth + k * run))
+        assert.ok(blocked((centre + (s * width) / 2) * k + (door + (s * stair) / 2) * (1 - k), depth))
+      }
     }
     mesh.geometry.dispose()
     mesh.material.dispose()

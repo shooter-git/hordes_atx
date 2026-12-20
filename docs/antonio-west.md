@@ -26,3 +26,5 @@ The City outline includes the entire court. Dividing it along the lower roof ret
 At local avenue positions (−521.13, 208.05) and (−515.72, 215.89), 146 and 147 class 5 returns respectively within 2 m reach 47.12 and 46.42 m. They support keeping both mapped trees through the canopy. The openings, frame spacing and support positions are inferred. No source establishes the exact installation for a given winter.
 
 The porch landings and steps bridge the hillside between the mapped walks and the entrance sills. Their individual risers are estimates. Rendering and footing calculations share the same dimensions. The nine porch columns, four canopy supports and projecting bay have separate contacts so the entrance approaches stay clear.
+
+Low trim returns at the porch ends and beside each flight mark the protected edges. These details are inferred for movement on the steep approach to West Twelfth. They guide players onto the actual treads and prevent a single sideways step from lifting the player more than a metre straight onto the Kleberg landing.

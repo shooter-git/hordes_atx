@@ -117,7 +117,20 @@ function stairs(
   f.box(c, centre, y - 0.914, depth / 2, width, 1.828, depth)
   for (let j = 0; j < n; j++) {
     const h = y - rise * (j + 1)
-    f.box(putty, door, h - 0.612, depth + (run * (j + 0.5)) / n, stair, 1.224, run / n)
+    const d = depth + (run * (j + 0.5)) / n
+    f.box(putty, door, h - 0.612, d, stair, 1.224, run / n)
+    for (const s of [-1, 1]) {
+      const t = door + s * (stair / 2 + 0.071)
+      f.box(c, t, h - 0.443, d, 0.142, 1.154, run / n)
+      f.plate(cream, t, h + 0.107, d + run / (2 * n) + 0.002, 0.142, 0.054)
+    }
+  }
+  for (const s of [-1, 1]) {
+    const outside = centre + s * (width / 2 - 0.071),
+      inside = door + (s * stair) / 2
+    const w = Math.abs(outside - inside) - 0.071
+    f.box(cream, outside, y + 0.047, depth / 2, 0.142, 0.094, depth)
+    f.box(cream, inside + (s * w) / 2, y + 0.047, depth - 0.071, w, 0.094, 0.142)
   }
 }
 function gable(f: Face, x: number, y: number, w: number, rise: number, d: number, color: number) {

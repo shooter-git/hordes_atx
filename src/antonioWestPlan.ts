@@ -172,7 +172,7 @@ export function antonioGround(x: number, z: number, h: number) {
 export function antonioPosts(b: Building) {
   const result: [number, number, number][] = []
   if (b.id !== allan && b.id !== kleberg && b.id !== bungalow) return result
-  const { p, u, v, centre, width } =
+  const { p, u, v, centre, width, depth, stair, door, run } =
     b.id === allan ? allanPorch : b.id === kleberg ? klebergPorch : bungalowPorch
   function push(t: number, d: number, r: number) {
     result.push([p[0] + u * t - v * d, p[1] + v * t + u * d, r])
@@ -191,5 +191,18 @@ export function antonioPosts(b: Building) {
       if (b.id === kleberg) push(centre + s * 1.753, 1.037, 0.182)
       else push(centre + s * 1.523, 0.962, 0.112)
     }
+  // Cap the exposed ends, raised landing edges and stair cheeks.
+  // The open gap between the cheeks is exactly the modeled stair width.
+  function edge(t: number, d: number, T: number, D: number) {
+    const n = Math.ceil(Math.hypot(T - t, D - d) / 0.43)
+    for (let i = 0; i < n; i++) push(t + ((T - t) * (i + 0.5)) / n, d + ((D - d) * (i + 0.5)) / n, 0.094)
+  }
+  for (const s of [-1, 1]) {
+    const outside = centre + s * (width / 2 - 0.071),
+      inside = door + s * (stair / 2 + 0.071)
+    edge(outside, 0, outside, depth)
+    edge(outside, depth - 0.071, inside, depth - 0.071)
+    edge(inside, depth - 0.071, inside, depth + run)
+  }
   return result
 }
