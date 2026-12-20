@@ -499,8 +499,12 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
     // Use the same elevation on either side of the tile boundary.
     const twelfthSoil = (a: number, b: number, dem: number) => {
       const [u, v] = inAvenue(a,b)
-      const weight = Math.max(0, Math.min(1,(u+732)/9,(-256-u)/9,(v-78)/9,(250-v)/9))
-      return weight ? dem + weight*(avenueGrade(a,b,grade(a,b))-.19-dem) : dem
+      // Carry the fine grade past the outer Rio and Eleventh walks.
+      // Ease back to the cut roadbed outside the surveyed street strip.
+      const west = Math.max(0, Math.min(1, (-583-u)/12))
+      const weight = Math.max(0, Math.min(1,(u+741)/9,(-256-u)/9,(v-78)/9,(250+west*9-v)/9))
+      const shoulder = Math.max(0, Math.min(1, (-716-u)/5, (v-92)/10, (222-v)/12))
+      return weight ? dem + weight*(avenueGrade(a,b,grade(a,b))-.19+.095*shoulder-dem) : dem
     }
     if (civic && x < -510 && x + dx * 10 > -650 && z < 180 && z + dz * 10 > 50) {
       coarse = gradePatch(m.geometry, coarse, [-650, 50, -510, 180], (a, b, dem) => {

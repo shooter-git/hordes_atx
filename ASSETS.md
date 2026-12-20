@@ -12,6 +12,7 @@ Nine CC0 mono loops total 221,071 bytes as WebM/Opus and 258,501 as MP3. Decoded
 | Thresholds | 32,964 | All new openings combined, before facade clipping |
 | 1108 Lavaca and Granger Garage | 10,481 / 3,151 plus 222 / 4 light faces | [City, operator and office references](docs/1108-lavaca.md), two detail levels with shared materials |
 | Houghton, annex and Ned Granger | 6,423 / 1,725 plus 2 / 0 light faces | [Survey and building records](docs/granger.md), two detail levels with shared materials |
+| Rio Grande to Nueces | 22,647 / 8,973 exteriors plus 14 / 0 light faces, 4,627 near street detail | [Block 0192](docs/rio-eleventh.md), original geometry, shared maps, two exterior levels, survey and visual review open |
 | Nueces to San Antonio | 20,259 / 7,707 exteriors and 9,088 / 120 street detail | [Block 0204](docs/nueces-street.md), original geometry in two levels, shared surface maps, separate transparent canopy up close |
 | Ronald Earle Building | 4,567 / 1,921 plus 14 / 0 light faces | [City outline and County photograph](docs/earle.md), two geometry levels |
 | Central Christian Church and four neighbors | 6,634 / 2,950 plus 182 / 0 light faces | [Survey, archive and street references](docs/guadalupe-west.md) |
