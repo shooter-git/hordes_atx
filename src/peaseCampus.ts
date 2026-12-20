@@ -425,7 +425,8 @@ function gymnasium(o: Pass, P: Plates) {
   function y(t: Point, high: boolean) {
     return gymHeight(...inAvenue(...t), high)
   }
-  for (const { p, high } of gymSlopes(b)) {
+  const panels = gymSlopes(b)
+  for (const { p, high } of panels) {
     const k = g.pos.length
     g.cap(p, 0, high ? grey : 0xa6a9a6)
     for (const [i, pt] of p.entries()) g.pos[k + 3 * i + 1] = y(pt, high)
@@ -434,14 +435,28 @@ function gymnasium(o: Pass, P: Plates) {
     const f = face(g, p, i),
       A = p[i],
       B = p[(i + 1) % p.length]
-    const n = high && [1, 4].includes(i) ? 2 : 1
+    // Station the eave at every vertex of the actual roof cut. The
+    // diagonal link crosses the low hip away from the wall midpoint.
+    const stations = new Map<number, number>([
+      [0, y(A, high)],
+      [f.length, y(B, high)],
+    ])
+    const dx = (B[0] - A[0]) / f.length,
+      dz = (B[1] - A[1]) / f.length
+    for (const panel of panels)
+      if (panel.high === high)
+        for (const t of panel.p) {
+          const x = t[0] - A[0],
+            z = t[1] - A[1],
+            s = x * dx + z * dz
+          if (s > 1e-5 && s < f.length - 1e-5 && Math.abs(x * dz - z * dx) < 1e-5)
+            stations.set(s, y(t, high))
+        }
+    const cuts = [...stations].sort((a, b) => a[0] - b[0])
     const fill = high ? 0xccbca7 : 0xb7a792
-    for (let j = 0; j < n; j++) {
-      const x = (f.length * j) / n,
-        X = x + f.length / n
-      const height = (t: number) => y([A[0] + (B[0] - A[0]) * t, B[1] * t + A[1] * (1 - t)], high)
-      const a = height(j / n),
-        z = height((j + 1) / n)
+    for (let j = 1; j < cuts.length; j++) {
+      const [x, a] = cuts[j - 1],
+        [X, z] = cuts[j]
       g.quad(f.at(x, 24, 0), f.at(X, 24, 0), f.at(X, z, 0), f.at(x, a, 0), fill, 1, 1, 0.68)
       g.quad(
         f.at(x, a - 0.26, 0.046),

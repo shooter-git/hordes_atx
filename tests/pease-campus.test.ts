@@ -83,6 +83,25 @@ for (const near of [false, true])
       }
       for (const [u, v, h] of samples[b.id])
         assert.ok(Math.abs(hit(u, v) - h) < 0.135, [b.id, u, v, h, hit(u, v)].join())
+      if (b.id === gym) {
+        // A horizontal ray just below the lean-to hip must hit the wall
+        // itself, without going through the roof gap to a rear surface.
+        const [x, z] = b.p[5],
+          [X, Z] = b.p[8]
+        const outward = pos(0, 0, 0)
+          .set(z - Z, 0, X - x)
+          .normalize()
+        for (const t of [0.47, 0.51, 0.55, 0.58, 0.62]) {
+          const p = pos(0, 0, 0).set(x + (X - x) * t, 29.99, z + (Z - z) * t)
+          const ray = new Raycaster(
+            p.addScaledVector(outward, 0.2),
+            outward.clone().negate(),
+            0.195,
+            0.205
+          )
+          assert.ok(ray.intersectObject(mesh).length, 'gap at gym hip ' + t)
+        }
+      }
       if (b.id === school) {
         const posts = peasePosts(b)
         function check(u: number, v: number, y: number) {
