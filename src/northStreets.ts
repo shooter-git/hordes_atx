@@ -1,4 +1,4 @@
-import {sideIndex,sideRoads,sidePaint,countyPaint,busLane,busStencil} from './sideStreets'
+import {westChord,sideIndex,sideRoads,sidePaint,countyPaint,busLane,busStencil} from './sideStreets'
 import { avenue, eighthTree, fourthTree, thirdTree, secondTree, gatewayTree,oldGatewayTree,sideTree,retiredTree } from './avenuePlan'
 import { paving as fittedRoad } from './pavedEdges'
 import { inLane } from './clearance'
@@ -87,7 +87,9 @@ export function crossStreet(r: Road) {
 export function northStreets(w: World, source: World) {
   if (!w.roads.some((r) => crossStreet(r) === 11)) return w
   const affected: Road[] = []
-  const roads = w.roads.map((r) => {
+  const roads = w.roads.map((road) => {
+    const r = westChord(road)
+    if (r !== road) affected.push(r)
     const n = crossStreet(r)
     if (n>=16 && r.w !== sideRoads[n-16].width*2) {
       const copy={ ...r, w: sideRoads[n-16].width*2 }

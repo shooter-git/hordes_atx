@@ -1,4 +1,4 @@
-import {sideIndex,sideRoads,sideEntrances} from './sideStreets'
+import {sideIndex,sideRoads,sideEntrances,westRoad} from './sideStreets'
 import { upperSoil } from './avenueGrade'
 import { avenue } from './avenuePlan'
 import { brazosCorner, studioApron, studioStreet, studioWidth, paving as fittedRoad } from './pavedEdges'
@@ -277,6 +277,7 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
     const n = fit ? fit.cuts.length - 1 : Math.ceil(d / 2.5)
     const join = cut(r, i)
     for (const s of [-1, 1]) {
+      const section = sideRoads[sideIndex(r) - 16]?.id
       function p(along: number, side: number, raise: number): V {
         // Continue the cut through the curb, then limit it across wide lawns.
         along += join(along, (w + Math.min(side, 0.35)) * s)
@@ -299,6 +300,12 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
         const a = cuts[j] ?? (d * j) / n,
           b = cuts[j + 1] ?? (d * (j + 1)) / n
         if (b - a < 0.001 || (fit && (a < fit.first - 1e-5 || b > fit.last + 1e-5))) continue
+        // San Antonio bends directly into upper Seventh. The median
+        // ends at u -422.4 so both arms share the same approach.
+        if (section === 352 && (a < 6.1 || (s > 0 && b < 82.05))) continue
+        if (section === 353 && a < 10) continue
+        if (section === 1213 && ((s < 0 && (a < 36 || b > 102)) || (s > 0 && (a < 11 || b > 100)))) continue
+        if (section === 1214 && ((s > 0 && a < 36) || (s < 0 && a < 11) || b > 99)) continue
         // The eastbound slip road diverges here. Its own outside
         // curb and island replace the edge of the through carriageway.
         if(r.name==='W CESAR CHAVEZ ST'&&r.p[0][1]===1255.5&&s>0&&a<107.4)continue
@@ -383,10 +390,12 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
             add(.29,-.13,0x746c5e)
             return
           }
-          add(0.94, 0.141, 0xb8b2a5)
+          const reach = fit ? walkWidth(r, s, along) : 0
+          // At the split the median curb has no full-width walk.
+          // Keep the intermediate joints inside the narrow outer lip.
+          add(section && westRoad(section) ? Math.min(0.94, 0.16 + 0.3 * reach) : 0.94, 0.141, 0xb8b2a5)
           if (fit) {
-            const reach = walkWidth(r, s, along)
-            add(reach * 0.6, 0.111, 0xbfb5a8)
+            add(section && westRoad(section) ? Math.max(0.34, reach * 0.6) : reach * 0.6, 0.111, 0xbfb5a8)
             add(reach, 0.089, 0xc5bfb3)
             // Close the outside face where the fitted sidewalk crosses
             // the recessed 10 m terrain on steep cross streets.

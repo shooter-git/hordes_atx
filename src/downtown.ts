@@ -6,7 +6,7 @@ import {upperDocks} from './sideWalk'
 import {sixthGround} from './lavacaSixthPlan'
 import {refineSixth,sixthTerrain} from './lavacaSixth'
 import {upperWalks,upperPaving} from './upperPaving'
-import { busLane, sideRoads } from './sideStreets'
+import { busLane, sideRoads, westRoad } from './sideStreets'
 import { gridPower } from './gridPower'
 import {sidePaving,sideWalks} from './sidePaving'
 import {cedarGround} from './lavacaMidPlan'
@@ -1224,8 +1224,12 @@ export class Downtown extends T.Group {
         v = (Z - z) / len,
         bank = r.foot && r.bridge===undefined && (connection || (x>=-563&&x<=-490&&z>=1277&&z<1330) || byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
         landing = !water && r.foot && r.bridge === undefined && crossesLanding(x,z,u,v,len),
+        // The south leg of San Antonio ends on the lower lane of
+        // Seventh, before the City centerline reaches the bank.
+        lowerTurn = r.name === 'SAN ANTONIO ST' && X === -674.4 && Z === 492.5,
+        eighthJoin = r.name === 'W 8TH ST' && x === -745.3 && z === 355.9,
         fitted = fittedRoad(r),
-        n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
+        n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (eighthJoin ? .85 : landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
         step = len / n,
         angle = Math.atan2(u, v)
       const pt = (a: number, b: number, offset = 0): V => {
@@ -1241,7 +1245,7 @@ export class Downtown extends T.Group {
       // The lateral slope changes within a single lane near the squares and West Seventh.
       // Keep the same curb and paint stations, with shorter cross sections.
       const segment = crossing && sideRoads[crossing - 16]?.id
-      const refineAcross = segment === 420 || segment === 473 || segment === 762 || segment === 109 || segment === 165 || segment === 946 || segment === 734 || segment === 972
+      const refineAcross = (segment && westRoad(segment)) || segment === 420 || segment === 473 || segment === 762 || segment === 109 || segment === 165 || segment === 946 || segment === 734 || segment === 972
       const bus = crossing && busLane(crossing, stripeStart, to)
       if(crossing)crossPaint(r,extra,this.ground,stripeStart,to)
       const avenueStripes=mark&&congressBlock(r)
@@ -1310,7 +1314,9 @@ export class Downtown extends T.Group {
       }
       for (let j = 0; j < n; j++) {
         const a = fitted ? fitted.cuts[j] : j * step,
-          b = fitted ? fitted.cuts[j + 1] : (j + 1) * step
+          end = fitted ? fitted.cuts[j + 1] : (j + 1) * step,
+          b = lowerTurn ? Math.min(len - 4.8, end) : end
+        if (a >= b) continue
         const main = !r.foot && mark
         const cx=x+u*(a+b)/2,cz=z+v*(a+b)/2
         if(r.name==='W RIVERSIDE DR'&&onCreekRoad(cx,cz))continue
@@ -1321,15 +1327,19 @@ export class Downtown extends T.Group {
             mz = z + v * mid
           if (!approach && !lowerTrail(mx, mz) && inLane(this.world, mx, mz, r)) continue
         }
-        const strips = main ? Math.ceil(w / (refineAcross ? 1.15 : 4.5)) : landing ? Math.ceil(w / 0.4) : 1
+        const strips = main ? Math.ceil(w / (eighthJoin && a < 14 ? .5 : refineAcross ? 1.15 : 4.5)) : landing ? Math.ceil(w / 0.4) : 1
         // The fitted walk shares the asphalt's stations. Seat the asphalt
         // just inside its raised face to close the seam at sharp tapers.
         const lo = (fitted || cap) && j ? a : a - 0.025
         const hi = (fitted || cap) && j < n - 1 ? b : b + 0.025
         if (section) {
           const edge = fitted ? w + 0.035 : w
-          const count = refineAcross ? 5 : 1
+          const innerTurn = (segment === 1213 && a > 94) || (segment === 353 && a < 38) ||
+            (segment === 147 && a > 89)
           for (const [left, right] of [[-edge, -shoulder], [shoulder, edge]]) {
+            const outerBank = (segment === 1214 && left < 0 && a < 84) ||
+              (segment === 147 && left > 0 && a < 59)
+            const count = outerBank ? 25 : innerTurn ? 12 : refineAcross ? 5 : 1
             const step = (right - left) / count
             for (let k = 0; k < count; k++)
               strip(paving, lo, hi, left + k * step, left + (k + 1) * step, 0xededef)

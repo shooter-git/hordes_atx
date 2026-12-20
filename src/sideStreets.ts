@@ -1,9 +1,25 @@
 import existing from './data/sideRoads.json'
+import west from './data/westRoads.json'
 import county from './data/countyRoads.json'
 import type { Road } from './world'
 
-const rows = [...existing, ...county]
+const rows = [...existing, ...county, ...west]
+
+// The three turning polylines are measured against the chord between
+// their endpoints. Retain both City junction keys for crossings, but
+// bend every display strip using the surveyed edges in pavedEdges.
+export function westChord(r: Road): Road {
+  if (r.foot || r.bridge != null || r.p.length < 3) return r
+  const p = [r.p[0], r.p[r.p.length - 1]]
+  const key = r.name + '|' + p[0] + '|' + p[1]
+  const index = bySection.get(key)
+  if (index == null) return r
+  const id = rows[index - 16].id
+  return id === 352 || id === 1213 || id === 1214 ? { ...r, p } : r
+}
 export const sideRoads = rows
+const westIds = new Set(west.map((row) => row.id))
+export const westRoad = (id: number) => westIds.has(id)
 type Profile = (typeof rows)[number]
 // Several adjacent numbered streets and avenues share their first
 // junction. Keep the ordered endpoint pair and street name together.
@@ -23,6 +39,13 @@ type Mark = (from: number, d: number, to: number, e: number, width?: number, col
 // Crossing centres projected from the mapped pedestrian links at the
 // stop-controlled intersections. No signal hardware on these approaches.
 const countyCrossings: Record<number, number[]> = {
+  41: [13.1, 103.21],
+  51: [10.65, 99.54],
+  147: [7.25, 99.29],
+  238: [11.42, 98.71],
+  352: [86.26],
+  353: [99.76],
+  647: [101.06],
   49: [11.69, 102.18],
   100: [6.54, 98.8],
   109: [101.26],
@@ -70,6 +93,9 @@ export function sidePaint(row: Profile, mark: Mark, start: number, end: number, 
       b = end - (dashed ? 0.31 : 0)
     if (b > a) mark(a, fn(a), b, fn(b), width, color)
   }
+  // Carry a dashed lane separator from the end of the raised
+  // median toward the Guadalupe stop line on the joined carriageway.
+  if (id === 1213 && end < 34) line(() => -row.width + 0.12, 0.12, undefined, true)
   // On the west side of Colorado the left turn opens out of the
   // median. The parallel hotel drop-off sits outside the through road.
   if (id === 427) {

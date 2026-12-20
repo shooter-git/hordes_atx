@@ -14,7 +14,7 @@ function profile(
   half: number,
   survey: Station[],
   vertical = false,
-  fit?:{width:number,origin:number,skew:number}
+  fit?:{width:number,origin:number,skew:number,id?:number}
 ) {
   const [x, z] = start,
     length = Math.hypot(end[0] - x, end[1] - z)
@@ -30,8 +30,12 @@ function profile(
       : name.endsWith('2ND ST') || name.endsWith('4TH ST') || name.endsWith('3RD ST')
         ? 5.5
         : 8)
-  const first = vertical ? 9.4 : 11,
-    last = length - 9
+  // At the split on Seventh the graph runs through the planted bank.
+  // Carry the asphalt to the end of each arm without centering on the
+  // graph, or the lower pavement climbs the retaining wall.
+  const split = fit?.id === 1213 || fit?.id === 1214
+  const first = split || fit?.id === 352 || fit?.id === 353 ? 0 : vertical ? 9.4 : 11,
+    last = split ? length : length - 9
   // Project the through lanes separately from flared parking and service
   // bays. The Third Street graph runs over the southern cycle refuges.
   const axis = (s: number) => {
@@ -119,6 +123,8 @@ function profile(
     return [s, terminal ? 0 : Math.max(l + half + 0.07, Math.min(r - half - 0.07, shift ?? center))]
   })
   function offset(s: number, d: number): number {
+    if (first === 0 && s < 0) s = 0
+    if (split && s > length) s = length
     if (s < first || s > last) {
       if (axis(0) == null || s <= 0 || s >= length) return d
       const t = s < first ? s / first : (length - s) / (length - last)
@@ -128,6 +134,15 @@ function profile(
     const side = Math.sign(d),
       curb = at(d < 0 ? low : high, s)
     if (Math.abs(d) >= width) return curb + d - side * width
+    // A narrow taper or a parked-car inset moves the whole lane.
+    if (first === 0) {
+      const lo = at(low, s), hi = at(high, s)
+      const midline = (lo + hi) / 2
+      const span = Math.min(half, (hi - lo) * 0.465)
+      if (Math.abs(d) <= half) return midline + (d * span) / half
+      const line = midline + side * span
+      return line + ((curb - line) * (Math.abs(d) - half)) / (width - half)
+    }
     const center = at(mid, s)
     if (Math.abs(d) <= half) return center + d
     const line = center + half * side
@@ -136,7 +151,12 @@ function profile(
   const cuts = [0]
   for (const stop of knots) {
     const prev = cuts[cuts.length - 1]
-    const n = Math.ceil((stop - prev) / 1.45)
+    // Resolve the short grade breaks at the lower turn and the
+    // approach to Eighth. Preserve all measured transverse stations.
+    const bend = (fit?.id === 1213 && stop > 94) || (fit?.id === 353 && prev < 38) ||
+      (fit?.id === 147 && prev < 59) || (fit?.id === 1214 && prev < 84) ||
+      (fit?.id === 147 && stop > 89) || (fit?.id === 352 && prev < 11)
+    const n = Math.ceil((stop - prev) / (bend ? 0.28 : split ? 0.68 : 1.45))
     for (let i = 1; i <= n; i++) cuts.push(prev + ((stop - prev) * i) / n)
   }
   return { width, name, start, end, offset, cuts, first, last }

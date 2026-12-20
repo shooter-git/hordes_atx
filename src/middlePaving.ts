@@ -1,3 +1,4 @@
+import west from './data/westPaving.json'
 import { clipWalks, pavingSheets, type PavingGrade } from './sidePaving'
 import type { Batch } from './mesh'
 import type { Building, Road } from './world'
@@ -19,6 +20,7 @@ export function middleWalks(walks: Road[]) {
     [-613, -389, 226, 354],
     [-613, -485, 354, 463],
     [-485, -389, 445, 463],
+    [-613, -389, 463, 683],
     [-389, -278, 237, 892],
     [-391, -281, 892, 1325],
     [208, 315, 240, 895],
@@ -33,6 +35,7 @@ export function middlePaving(
 ) {
   pavingSheets(buildings, walk, parking, grade, sheets, 237)
   pavingSheets(buildings, walk, parking, grade, county, 237)
+  pavingSheets(buildings, walk, parking, grade, west, 463)
   for (const { id } of buildings) {
     const patch = landings[id]
     if (!patch) continue
