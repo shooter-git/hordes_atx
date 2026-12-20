@@ -100,7 +100,18 @@ def fit(twelfth=False):
         x, z = (k + .5) * cell + x0, (r + .5) * cell + z0
         tree = cKDTree(np.column_stack((c * x + s * z, c * z - s * x)))
         observed = section[r, k] * .01 + base - lake
-        blocks.append(patch(-846, 546, 148, 150, 2))
+        hill = patch(-846, 546, 148, 150, 2)
+        # The 2017 survey shows a demolished foundation in today's
+        # covered parking lot. The two bare pads put a metre-high step
+        # through a row of stalls. Interpolate a draining plane between
+        # the surviving edges and tie it into the drive and sidewalks.
+        for v in range(616, 660, 2):
+            for u in range(-810, -766, 2):
+                weight = min(1, (u+812)/4, (-766-u)/4, (v-614)/4, (660-v)/10)
+                i = (v-hill['v']) // 2 * hill['cols'] + (u-hill['u']) // 2
+                y = 1372 + 5.4*(u+808) - 1.2*(v-640)
+                hill['cm'][i] = round(weight*y + (1-weight)*hill['cm'][i])
+        blocks.append(hill)
         return blocks
     return [patch(-734, 434, 134, 370, 2), patch(-624, 670, 248, 138, 2)]
 
