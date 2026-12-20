@@ -22,7 +22,18 @@ import {
 } from './lavacaDetails'
 import { apartments, courtyard, workplace } from './rioModern'
 import { homes } from './rioHouses'
-import { club, corner, hotel, ranch, rio, rioPlates, seven, trailer } from './rioPlan'
+import {
+  ranchArc,
+  ranchSlope,
+  club,
+  corner,
+  hotel,
+  ranch,
+  rio,
+  rioPlates,
+  seven,
+  trailer,
+} from './rioPlan'
 import type { Face } from './frontage'
 const rust = 0x9a523b,
   dark = 0x3d3a3a,
@@ -42,6 +53,63 @@ function canopy(o: Pass, f: Face, x: number, y: number, w: number, d: number, co
       const t = x + ((i + 0.5) / (n * 3) - 0.5) * w
       f.plate(0xffb144, t, y - 0.261, d - 0.179, 0.076, 0.119, o.light)
     }
+}
+// The measured southeast return rises steadily towards the alley. The
+// arched roof over the north frontage runs perpendicular to that pitch.
+function ranchRoofs(o: Pass, q: Plates) {
+  const { g, near } = o
+  for (let k = 2; k < q.length; k++) {
+    const [p, h, H] = q[k]
+    const arc = k <= 9,
+      slope = k >= 11
+    const heights = p.map((_, j) =>
+      arc
+        ? ranchArc(-624.76 + (k - 2 + (j >= 2 ? 1 : 0)) * 0.88)
+        : slope
+          ? ranchSlope(705.83 + (k - 11 + (j === 1 || j === 2 ? 1 : 0)) * 1.8325)
+          : H
+    )
+    for (let i = 0; i < 4; i++) {
+      if (arc && ((i === 0 && k > 2) || (i === 2 && k < 9))) continue
+      if (slope && ((i === 3 && k > 11) || (i === 1 && k < 18))) continue
+      const f = face(g, p, i),
+        Y = heights[i],
+        Z = heights[(i + 1) % 4]
+      g.quad(
+        f.at(0, h!, 0),
+        f.at(f.length, h!, 0),
+        f.at(f.length, Z, 0),
+        f.at(0, Y, 0),
+        arc ? 0xa58869 : 0x72554b
+      )
+      if (near)
+        g.quad(
+          f.at(0, Y - 0.125, 0.021),
+          f.at(f.length, Z - 0.125, 0.021),
+          f.at(f.length, Z, 0.021),
+          f.at(0, Y, 0.021),
+          steel
+        )
+      if ((i === 1 && k === 18) || (k === 9 && i === 2)) {
+        const n = k === 18 ? 6 : 4
+        for (let j = 0; j < n; j++)
+          windows(
+            f,
+            glass,
+            (f.length * (j + 0.5)) / n,
+            f.length / n - 0.62,
+            21.38,
+            Math.min(Y, Z) - 0.44,
+            0.061,
+            2,
+            1,
+            34 + j
+          )
+      }
+    }
+    const vertex = (j: number): [number, number, number] => [p[j][0], heights[j], p[j][1]]
+    g.quad(vertex(0), vertex(1), vertex(2), vertex(3), arc ? (k % 2 ? 0x796d5d : 0x837566) : slate)
+  }
 }
 function lowPlate(o: Pass, q: Plates) {
   const { g, b, near } = o
@@ -86,7 +154,8 @@ function lowPlate(o: Pass, q: Plates) {
     }
   })
   g.cap(b.p, roof, slate)
-  for (let k = 1; k < q.length; k++) {
+  if (b.id === ranch) ranchRoofs(o, q)
+  for (let k = 1; k < (b.id === ranch ? 2 : q.length); k++) {
     const [p, y, Y] = q[k]
     p.forEach((_, i) => {
       const f = face(g, p, i)
