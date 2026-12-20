@@ -1,3 +1,4 @@
+import { lettering } from './rioLetters'
 import { avenue, inAvenue } from './avenuePlan'
 import { wall, type Face } from './frontage'
 import {
@@ -179,6 +180,7 @@ function martinHouse(o: Pass, q: Plates) {
   f.box(cream, f.m, 29.92, 1.385, 9.763, 0.434, 2.94)
   f.box(0x424448, 1.792, 26.181, 2.759, 3.045, 0.111, 1.55, 0.366)
   f.plate(0x434344, 1.792, 25.811, 3.464, 3.045, 0.263)
+  if (near) lettering(f, '600', 1.792, 25.81, 3.472, 0.141, pale)
   gable(o, wing, wing.m, 30.17, 5.36, 2.19, 0.43, 0x575659)
   for (let k = 0; k < 5; k++) wing.plate(iron, wing.m, 30.48 + k * 0.107, 0.459, 1.52, 0.068)
   const dormer = rect(-629.19, 649.51, -626.48, 649.99)
@@ -218,6 +220,11 @@ function sayersHouse(o: Pass, q: Plates) {
     x = 7.98
   const dormer = face(g, q[2][0], 0)
   for (const dir of [-1, 1]) sash(o, dormer, dormer.m + dir * 1.018, 27.9, 1.494, 1.593, false, 3)
+  for (const t of [0.32, west.length - 0.32]) {
+    west.box(sand, t, 23.58, 0.073, 0.188, 7.42, 0.15)
+    if (near)
+      for (const h of [20.96, 23.75, 26.69]) west.box(iron, t, h, 0.087, 0.223, 0.066, 0.193)
+  }
   // The March 2026 existing-condition photograph shows boarded doors.
   for (let i = 0; i < 8; i++)
     west.plate(i % 3 ? 0xb98251 : 0xb0744a, x + (i - 3.5) * 0.433, 21.89, 0.104, 0.424, 3.12)

@@ -1,0 +1,50 @@
+import { capitals } from './capitals'
+import type { Face } from './frontage'
+import type { Batch } from './mesh'
+
+const digits: Record<string, string> = {
+  '1': '142620 1030',
+  '4': '4046 460242',
+  '6': '461605013041433303',
+  '7': '064610',
+  '0': capitals.O,
+}
+// Vector strokes for house numbers and unbranded canopy signs.
+export function lettering(
+  f: Face,
+  word: string,
+  x: number,
+  y: number,
+  d: number,
+  size: number,
+  c: number,
+  light?: Batch
+) {
+  const s = size / 6
+  for (let i = 0; i < word.length; i++) {
+    const glyph = digits[word[i]] ?? capitals[word[i]]
+    if (!glyph) continue
+    for (const line of glyph.split(' '))
+      for (let j = 2; j < line.length; j += 2) {
+        const t = x + size * (i - (word.length - 1) / 2) + (Number(line[j - 2]) - 2) * s,
+          h = y + s * (Number(line[j - 1]) - 3)
+        const a = s * (Number(line[j]) - Number(line[j - 2])),
+          b = s * (Number(line[j + 1]) - Number(line[j - 1]))
+        const w = (s * 0.368) / Math.hypot(a, b),
+          X = w * a,
+          Y = w * b
+        const p = f.at(t - X + Y, h - Y - X, d),
+          q = f.at(t + a + X + Y, h + b + Y - X, d),
+          r = f.at(t + a + X - Y, h + b + Y + X, d),
+          u = f.at(t - X - Y, h - Y + X, d)
+        f.g.quad(p, q, r, u, c)
+        light?.quad(
+          f.at(t - X + Y, h - Y - X, d + 0.006),
+          f.at(t + a + X + Y, h + b + Y - X, d + 0.006),
+          f.at(t + a + X - Y, h + b + Y + X, d + 0.006),
+          f.at(t - X - Y, h - Y + X, d + 0.006),
+          c
+        )
+      }
+  }
+}

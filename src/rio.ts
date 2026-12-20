@@ -1,3 +1,4 @@
+import { lettering } from './rioLetters'
 import type { Batch } from './mesh'
 import type { Building } from './world'
 import { probeWindows } from './windowGrid'
@@ -138,7 +139,12 @@ function nightlife(o: Pass, q: Plates) {
         const t = ((i + 0.5) * f.length) / n,
           w = f.length / n - 0.74
         windows(f, glass, t, w, 20.11, 23.037, 0.055, 3, 1, 30 * i)
-        if (near) shelf(f, iron, t, w + 0.154, 20.03, 0.097, 0.204)
+        if (near) {
+          shelf(f, iron, t, w + 0.154, 20.03, 0.097, 0.204)
+          for (const sign of [-1, 1]) f.plate(iron, t + (sign * w) / 6, 21.57, 0.101, 0.072, 2.903)
+          f.plate(iron, t, 22.507, 0.113, w, 0.09)
+          shelf(f, 0x673f34, t, w + 0.38, 23.062, 0.159, 0.152)
+        }
       }
     }
     canopy(o, south, south.m, 18.017, south.length - 0.38, 1.578, dark)
@@ -160,6 +166,11 @@ function nightlife(o: Pass, q: Plates) {
     if (o.displayOnly) return
     canopy(o, east, east.m, 17.95, east.length - 0.24, 1.427, pearl)
     canopy(o, south, south.m, 17.95, south.length - 0.07, 1.449, pearl)
+    if (near) {
+      south.box(0x4d3430, 3.36, 18.826, 0.65, 4.79, 1.115, 0.176)
+      for (const t of [1.599, 5.053]) south.box(iron, t, 18.42, 0.547, 0.092, 1.434, 0.078)
+      lettering(south, 'BAR', 3.36, 18.829, 0.751, 0.846, 0xff6645, o.light)
+    }
     for (const f of [east, south]) {
       for (let i = 0; i < 5; i++)
         f.box(dark, f.m, 14.928 + i * 0.197, 1.163, f.length - 0.262, 0.124, 0.134)
@@ -183,6 +194,21 @@ function nightlife(o: Pass, q: Plates) {
         i === 4 ? rust : i === 22 ? teal : dark
       )
       if (near && i !== 17) {
+        if (i === 4 || i === 22) {
+          const word = i === 4 ? 'CAFE' : 'BAR'
+          f.box(iron, f.m, y + 0.316, 1.256, 3.26, 0.73, 0.18)
+          lettering(f, word, f.m, y + 0.326, 1.368, 0.48, 0xf8b25d, i === 22 ? o.light : undefined)
+          for (let j = 1; j < n; j++)
+            for (let k = 0; k < 4; k++)
+              f.plate(
+                0x635346,
+                (j * f.length) / n,
+                17.03 + k * 0.235,
+                1.071,
+                f.length / n - 0.34,
+                0.104
+              )
+        }
         for (let j = 0; j < n; j++) {
           const t = ((j + 0.5) * f.length) / n
           f.box(i === 4 ? gold : rust, t, y + 0.118, 1.296, f.length / n - 0.107, 0.077, 0.112)

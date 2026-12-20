@@ -1,3 +1,4 @@
+import { lettering } from './rioLetters'
 import { avenue } from './avenuePlan'
 import { wall, type Face } from './frontage'
 import {
@@ -112,6 +113,7 @@ export function workplace(o: Pass, q: Plates) {
   // Corner courtyard planter and the diagonal bronze screen.
   const f = face(g, b.p, 2)
   f.box(0x60514b, 6.06, 17.56, -0.76, 11.86, 0.954, 1.37)
+  if (near) lettering(f, '701', 2.52, 17.674, -0.069, 0.467, 0xf7d8a4, o.light)
   f.box(0x444d2c, 6.06, 18.07, -0.76, 11.56, 0.107, 1.11)
   for (let i = 0; i < 11; i++)
     g.oval(
@@ -277,6 +279,11 @@ function hotelWing(o: Pass, [p, y, Y]: Plates[number], c: number, k: number) {
         f.plate(iron, x, h + 1.297, 0.058, w + 0.184, 2.743)
         windows(f, glass, x, w, h + 0.057, h + 2.532, 0.086, 2, 1, 65 * j + 4 * r)
         if (near) {
+          if (i === 1 && k !== 1) {
+            f.plate(iron, x, h + 1.271, 0.12, 0.073, 2.43)
+            for (const sign of [-1, 1])
+              pier(f, 0x453c37, x + sign * (w * 0.5 + 0.051), 0.117, h - 0.081, h + 2.56, 0.165)
+          }
           shelf(f, iron, x, w + 0.152, h - 0.06, 0.117, 0.192)
           f.plate(iron, x, h + 2.177, 0.11, w, 0.087)
         }
@@ -306,16 +313,36 @@ export function courtyard(o: Pass, q: Plates) {
       glazing(f, f.m, f.length - 0.91, 15.72, 19.31, Math.round(f.length / 1.31), 33 * i, near)
   })
   g.cap(b.p, 19.72, pearl)
+  stone(restaurant, 0x414345, 13.82, 19.72)
   shop(o, restaurant, restaurant.m, restaurant.length - 0.66, 19.41, 9, 157)
+  // Stepped planter edges and slab returns under the two projections.
+  for (const k of [10, 14]) {
+    const f = face(g, b.p, k)
+    f.box(iron, f.m, 19.63, -0.069, f.length, 0.21, 0.156)
+    for (const s of [-1, 1])
+      f.box(steel, f.m + s * (f.m - 0.112), 17.084, -0.14, 0.144, 5.144, 0.145)
+    if (near)
+      for (let j = 0; j < 6; j++)
+        f.box(0x695b48, f.m, 19.623, -0.4 - j * 0.355, f.length, 0.11, 0.088)
+  }
   restaurant.box(iron, restaurant.m, 19.34, 0.281, restaurant.length, 0.16, 0.766)
   for (let i = 0; i < 5; i++)
     restaurant.box(0x9cabb1, 2.18 + 3.15 * i, 15.23, 1.42, 2.93, 0.59, 0.847)
   // Vehicle portal at the east end, under the lighter court parapet.
   const opening = face(g, b.p, 18),
     t = opening.m - 1.04
+  stone(opening, 0xbab4a3, 13.44, 19.72)
   opening.plate(0x191a1a, t, 16.79, 0.078, 9.281, 4.818)
   for (const x of [t - 4.72, t + 4.72]) pier(opening, 0xbfb6a8, x, 0.489, 14, 19.931, 0.22)
   opening.box(0xcac3b6, t, 19.66, -0.294, 10.61, 1.323, 1.501)
+  if (near) {
+    lettering(opening, '604', t + 4.178, 19.719, 0.48, 0.298, iron)
+    for (let i = 0; i < 15; i++) {
+      const h = 0.132 + 0.076 * (i % 6)
+      opening.plate(0xafa99e, t + 4.11 - i * 0.619, 20.27 - h * 0.5, 0.467, 0.121, h)
+    }
+    for (const x of [t - 4.12, t + 4.12]) opening.box(steel, x, 18.92, 0.197, 0.35, 0.099, 0.192)
+  }
   for (let j = 0; j < 5; j++)
     opening.box(iron, t + 4.031 - j * 0.91, 15.145, 0.66, 0.083, 0.959, 0.083)
   for (let j = 1; j <= 3; j++) hotelWing(o, q[j], [0, 0x999695, 0xae8362, 0x904931][j], j)
