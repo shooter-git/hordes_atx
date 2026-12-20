@@ -14,11 +14,21 @@ import {
   ring,
   ringBase,
   terraceY,
+  terrainBox,
 } from '../src/longCenterPlan'
 import type { World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
 const city = new City(world)
+
+test('Auditorium Shores survey joins the terrain at whole raster cells', () => {
+  // gradePatch replaces triangles by centroid. A partial cell can leave
+  // a triangle uncovered between the 1 m survey and the original lawn.
+  const { x, z, step } = world.terrain
+  for (const [i, edge] of terrainBox.entries()) {
+    assert.ok(Number.isInteger((edge - (i % 2 ? z : x)) / step), 'unaligned edge ' + edge)
+  }
+})
 
 test('the ring beam is an open canopy over the terrace on round columns', () => {
   // 2017 lidar: terrace 9.87 m, ring top 19.9 m, inner and outer radii near the OSM 39.7 and 44 m.
