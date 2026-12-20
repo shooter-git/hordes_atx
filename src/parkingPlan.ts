@@ -26,19 +26,49 @@ export function parkingBase(p: ParkingSite, u: number, v: number, entry: number)
 }
 export function levelAt(p: ParkingSite, u: number, v: number, h: number, entry: number) {
   const first = parkingBase(p, u, v, entry)
-  return Math.max(
-    0,
-    Math.min(p.levels - (isRamp(p, u, v) ? 2 : 1), Math.round((h - first) / p.rise))
-  )
+  return Math.max(0, Math.min(p.levels - (isRamp(p, u, v) ? 2 : 1), Math.round((h - first) / p.rise)))
 }
-export function walkParking(
-  p: ParkingSite,
-  u: number,
-  v: number,
-  h: number,
-  entry: number,
-  r = 0.34
-) {
+// Keep the drive aisle, approach to each ramp and first landing clear.
+// Rows of piers share the stall stripe pitch and stand on the same
+// grid on every floor. A shot and a walker see the same concrete.
+const grid = new WeakMap<
+  ParkingSite,
+  { rows: number[]; columns: number[]; min: number; pitch: number; count: number }
+>()
+export const pierHalf = 0.272
+export function parkingGrid(p: ParkingSite) {
+  let layout = grid.get(p)
+  if (!layout) {
+    const min = Math.max(6, (p.apron ?? 3) + 1),
+      count = Math.max(1, Math.floor((p.length - 5 - min) / 2.72)),
+      pitch = (rampEnd(p) - min) / count
+    const right = p.width / 2,
+      left = -right + (p.levels > 1 ? rampWidth : 0)
+    const rows: number[] = [],
+      columns: number[] = []
+    for (let j = 2; j < count; j += 3) rows.push(min + j * pitch)
+    const n = Math.max(1, Math.round((right - left - 8) / 15))
+    for (let i = 0; i <= n; i++) {
+      const u = left + 4 + ((right - left - 8) * i) / n
+      if (Math.abs(u) < 2.1 || Math.abs(u - p.gate) < 1.6 || Math.abs(u - (right - 3.2)) < 0.78) continue
+      if (columns.length && u - columns[columns.length - 1] < 6) continue
+      columns.push(u)
+    }
+    layout = { min, count, pitch, rows, columns }
+    grid.set(p, layout)
+  }
+  return layout
+}
+function pier(p: ParkingSite, u: number, v: number, r = 0) {
+  if (v < 9 || v > p.length - 5) return false
+  const { rows, columns } = parkingGrid(p)
+  for (const x of columns)
+    if (Math.abs(u - x) < pierHalf + r)
+      for (const z of rows) if (Math.abs(v - z) < pierHalf + r) return true
+  return false
+}
+export function walkParking(p: ParkingSite, u: number, v: number, h: number, entry: number, r = 0.34) {
+  if (pier(p, u, v, r)) return
   if (Math.abs(u) > p.width / 2 - r || v > p.length - r || v < 0) return
   const floor = levelAt(p, u, v, h, entry)
   if (v < r && (floor !== 0 || !atGate(p, u, r))) return
@@ -56,7 +86,7 @@ export function walkParking(
 export function parkingSolid(p: ParkingSite, u: number, v: number, y: number, entry: number) {
   const h = parkingBase(p, u, v, entry)
   if (v < 0) return false
-  if (y < h || Math.abs(u) > p.width / 2 - 0.12 || v > p.length - 0.12) return true
+  if (pier(p, u, v) || y < h || Math.abs(u) > p.width / 2 - 0.12 || v > p.length - 0.12) return true
   const k = Math.floor((y - h) / p.rise)
   if (v < 0.12 && (k !== 0 || !atGate(p, u))) return true
   if (p.levels > 1) {
@@ -130,9 +160,7 @@ export function parkingMove(p: ParkingSite, body: Body, dx: number, dz: number, 
   const entry = gateFloor(p, ground),
     current = body.jumpFloor ?? body.y
   const old =
-    origV < 0
-      ? ground(body.x, body.z)
-      : (walkParking(p, origU, origV, current, entry, 0) ?? current)
+    origV < 0 ? ground(body.x, body.z) : (walkParking(p, origU, origV, current, entry, 0) ?? current)
   let u = origU,
     v = origV
   let y = old
@@ -181,6 +209,23 @@ export function parkingPursuit(p: ParkingSite, m: Body, target: Body, ground: Gr
   const front = 4,
     rear = p.length - 2.5
   function go(x: number, z: number) {
+    // Steer to the near flank of the first support in the way.
+    const dx = x - u,
+      dz = z - v,
+      d = Math.hypot(dx, dz)
+    if (d > 0.72 && v > 7 && v < p.length - 3) {
+      const { columns, rows } = parkingGrid(p)
+      for (const X of columns)
+        if (Math.abs(X - u) < 2.6)
+          for (const Z of rows)
+            if (Math.abs(Z - v) < 2.6) {
+              const forward = ((X - u) * dx + (Z - v) * dz) / d
+              const side = ((X - u) * dz - (Z - v) * dx) / d
+              if (forward <= 0 || forward > d || Math.abs(side) > 0.9) continue
+              const sign = side < 0 ? 1 : -1
+              return parkingPoint(p, X + (sign * dz * 1.34) / d, Z - (sign * dx * 1.34) / d)
+            }
+    }
     return parkingPoint(p, x, z)
   }
   function arrive() {
@@ -212,10 +257,7 @@ export function parkingPursuit(p: ParkingSite, m: Body, target: Body, ground: Gr
     ((v < rampStart && V > rampStart - 1) || (v > rampEnd(p) && V < rampEnd(p) + 1))
   )
     return go(lane, v < rampStart ? front : rear)
-  if (
-    U < edge + 0.58 &&
-    ((V < rampStart && v > rampStart - 1) || (V > rampEnd(p) && v < rampEnd(p) + 1))
-  )
+  if (U < edge + 0.58 && ((V < rampStart && v > rampStart - 1) || (V > rampEnd(p) && v < rampEnd(p) + 1)))
     return go(lane, V < rampStart ? front : rear)
   return arrive()
 }

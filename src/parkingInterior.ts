@@ -1,7 +1,15 @@
 import { hash, type Batch, type V } from './mesh'
 import type { Ground } from './lavacaDetails'
 import { parkingPoint, type ParkingSite } from './parkingSites'
-import { rampWidth, rampStart, rampEnd, gateFloor, slabThickness } from './parkingPlan'
+import {
+  parkingGrid,
+  pierHalf,
+  rampWidth,
+  rampStart,
+  rampEnd,
+  gateFloor,
+  slabThickness,
+} from './parkingPlan'
 
 // Restrained finish families. These variations are art direction, not a
 // survey of individual paint colours. A garage keeps the same palette at both LODs.
@@ -38,25 +46,14 @@ export function parkingInterior(
   const multi = p.levels > 1,
     left = multi ? edge : -w,
     axis = (w + left) / 2
-  const min = Math.max(6, start + 1),
-    count = Math.max(1, Math.floor((p.length - 5 - min) / 2.72)),
-    pitch = (rear - min) / count
+  const { min, count, pitch, rows, columns } = parkingGrid(p)
   const angle = Math.atan2(p.dx, p.dz),
     entry = gateFloor(p, ground)
   const point = (u: number, v: number, y: number): V => {
     const [x, z] = parkingPoint(p, u, v)
     return [x, y, z]
   }
-  function box(
-    c: number,
-    u: number,
-    v: number,
-    y: number,
-    W: number,
-    L: number,
-    Y: number,
-    batch = g
-  ) {
+  function box(c: number, u: number, v: number, y: number, W: number, L: number, Y: number, batch = g) {
     batch.box(c, ...point(u, v, y), W, Y, L, angle)
   }
   function plane(
@@ -93,6 +90,10 @@ export function parkingInterior(
       1,
       c === concrete ? 0.42 : c === paint ? 0.97 : 0.76
     )
+    if (c === concrete) {
+      const width = Math.hypot(U - u, V - v)
+      g.uv.splice(-8, 8, 11000, y, 11000 + width, y, 11000 + width, Y, 11000, Y)
+    }
   }
   // Vertex lighting only. Reuse the same lamp centres as the fixtures,
   // with dark seams at the walls and a soft pool under each diffuser.
@@ -117,20 +118,21 @@ export function parkingInterior(
       for (let j = 0; j < sections.length; j++) {
         const z = sections[j],
           height = y + ((Y - y) * (z - v)) / (V - v) + (underside ? h : 0)
-        const lamp = Math.max(
-          0,
-          Math.min(Math.floor(count / 3), Math.round((z - min) / (pitch * 3)))
-        )
+        const lamp = Math.max(0, Math.min(Math.floor(count / 3), Math.round((z - min) / (pitch * 3))))
         const glow = Math.max(0, 1 - Math.abs(z - min - lamp * pitch * 3) / 4.38)
         const ambient = z < 0.01 && y === entry ? 1.04 : z > p.length - 0.1 ? 0.28 : 0.63
         for (let i = 0; i < n; i++) {
           const x = cross[i],
             index = g.pos.length / 3
           const intensity =
-            x === axis
-              ? ambient + glow * (underside ? 0.95 : 0.68)
-              : ambient * (underside ? 0.57 : 0.68)
-          g.vertex(...point(x, z, height), underside ? ceiling : pavement, 0, 0, intensity)
+            x === axis ? ambient + glow * (underside ? 0.95 : 0.68) : ambient * (underside ? 0.57 : 0.68)
+          g.vertex(
+            ...point(x, z, height),
+            underside ? ceiling : pavement,
+            underside ? 11000 + x + w : 22000 + x,
+            z,
+            intensity
+          )
           if (!i || !j) continue
           const a = index - n - 1,
             b = index - 1,
@@ -212,6 +214,41 @@ export function parkingInterior(
           wall(paint, u - a, back - 0.012, u + a, back - 0.012, y - b, y + b)
         }
     }
+    for (const u of columns)
+      for (const v of rows) {
+        const r = pierHalf,
+          base = floor + 0.003
+        // Continuous reinforced supports, painted waist band and scuff plate.
+        // Skip buried caps to keep the triangle count down.
+        for (const [a, b, x, z] of [
+          [-r, r, r, r],
+          [r, r, r, -r],
+          [r, -r, -r, -r],
+          [-r, -r, -r, r],
+        ]) {
+          const strip = (low: number, high: number, tint: number, shade: number) =>
+            g.quad(
+              point(u + a, v + b, base + low),
+              point(u + x, v + z, base + low),
+              point(u + x, v + z, base + high),
+              point(u + a, v + b, base + high),
+              tint,
+              1,
+              1,
+              shade
+            )
+          if (near) {
+            strip(0, 0.28, dark, 0.56)
+            strip(0.28, 1.27, concrete, 0.52)
+            strip(1.27, 1.62, c, 0.92)
+            strip(1.62, h, concrete, 1.16)
+          } else strip(0, h, concrete, 0.6)
+        }
+        if (near) {
+          plane(0x5f5e58, u - 0.46, v - 0.46, u + 0.46, v + 0.46, floor + 0.007)
+          box(concrete, u, v, floor + h - 0.14, 1.23, 1.23, 0.26)
+        }
+      }
     for (let j = 0; j <= count; j++) {
       const v = min + j * pitch
       plane(paint, w - 4.58, v, w - 0.23, v + 0.098, floor + 0.017)
@@ -220,14 +257,7 @@ export function parkingInterior(
         const t = v + 1.35
         box(dark, w - 0.751, t, floor + 0.058, 0.168, 1.744, 0.115)
         for (const s of [-1, 1])
-          plane(
-            yellow,
-            w - 0.834,
-            t + s * 0.523 - 0.136,
-            w - 0.668,
-            t + s * 0.523 + 0.136,
-            floor + 0.127
-          )
+          plane(yellow, w - 0.834, t + s * 0.523 - 0.136, w - 0.668, t + s * 0.523 + 0.136, floor + 0.127)
       }
       if (j % 3 === 0) {
         const x = axis
@@ -239,16 +269,7 @@ export function parkingInterior(
           wall(dark, x - 0.93, v + side * 0.15, x + 0.93, v + side * 0.15, bottom, top)
           wall(dark, x + side * 0.93, v - 0.15, x + side * 0.93, v + 0.15, bottom, top)
         }
-        plane(
-          diffuser,
-          x - 0.93,
-          v - 0.15,
-          x + 0.93,
-          v + 0.15,
-          floor + h - 0.17,
-          floor + h - 0.17,
-          true
-        )
+        plane(diffuser, x - 0.93, v - 0.15, x + 0.93, v + 0.15, floor + h - 0.17, floor + h - 0.17, true)
         plane(
           lamp,
           x - 0.78,
