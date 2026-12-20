@@ -1,5 +1,13 @@
 # Development log
 
+## Travis County courts and jail, package 0.2.16
+
+The preceding Guadalupe and Trinity release passed 757 unit tests and the hosted PR check. Its Pages bundle reports 0.2.45. The [county study](docs/county.md) now separates the pale tower, strip-window jail, open recreation enclosure and gabled public canopy. The [street fit](docs/county-streets.md) follows the grades on both sides of the plaza. Nine road centerlines have 208 paired stations and a largest absolute difference of 0.080 m.
+
+Early checks found a solid roof over the yard, a filled public walkway, a triangular gap in the raised link, an opaque distance filter on fine wires and soil showing through West Ninth. The replacement shares its canopy and roof measurements between mesh checks and gameplay. Rebuilt the lighting maps and 4,066 skyline probes. The latest dedicated survey measures a median 0.06 m absolute roof difference and 1.22 m at the 90th percentile. These figures cover the historic scan. Review gaps and current finish questions remain in POLISH.md.
+
+The integrated checkpoint passed 768 unit tests, stairs, doorway routes, type checks, lint, size and offline privacy. That run caught two regressions before it passed. The northward street fit initially overrode the Capitol stairs and the widened curb left two Courthouse supplies too close to traffic. The grade extension now stays west, and both props move less than or equal to one metre. The exterior review also deepened the east reveals and restored the concrete plaza flanks.
+
 ## Guadalupe and Trinity, package 0.2.15
 
 Recovered the 52 records from the working branch and retained the newer vehicle, flight and save behavior on main. The preceding Fifth to Eleventh release passed the 669 unit tests and all 12 browser checks after merging. Pages served build 0.2.44. The menu counts first-parent commits. The package version is the fallback for builds with limited history.

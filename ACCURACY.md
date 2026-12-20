@@ -12,7 +12,7 @@ The [Travis County buildings map](https://www.traviscountytx.gov/images/expositi
 
 The [garage study](docs/garage.md) documents four mapped driveways. The [San Antonio elevation](docs/garage.md#san-antonio-street-from-wooldridge-square) uses park views from 2013 and 2016. The game prompt on the second driveway and the exact openings remain estimates. The previous decorative pedestrian entrance had no photographic support and was removed.
 
-The [county block study](docs/avenue.md#county-block) places the highest roof near the western edge. Its 62.78 m register height is the total rise between the low base and the peak. The [USGS comparison](docs/county-survey.csv) reports roof and ground differences separately. The high roof agrees with the City peak within 0.3 m. The lower wings and present appearance still need comparison.
+The [county block study](docs/avenue.md#county-block) places the highest roof near the western edge. Its 62.78 m register height is the total rise between the low base and the peak. The [USGS comparison](docs/county-survey.csv) reports roof and ground differences separately. The high roof agrees with the City peak within 0.3 m. The [lower wings and plaza](docs/county.md) have a separate historic survey comparison. Record 677392 retains the City register height in the table while the mesh follows the lower gable profile. Current appearance is under review.
 
 The [Congress and campus study](docs/avenue.md) documents the rendering splits, inferred rooflines and grade measurements. Table heights refer to whole stored exterior rings. Multi-building records can contain higher and lower sections in the game. The 15 target checks do not cover those sections individually.
 
@@ -3426,7 +3426,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |677345||COA|MAX|24.97|matched / pending|
 |677349||COA|MAX|7.20|matched / pending|
 |677374||COA|MAX|9.39|matched / pending|
-|677392||COA|MAX|9.27|matched / pending|
+|677392|Justice plaza canopy|COA|MAX (record)|9.27|matched / public canopy modeled from USGS return profile|
 |677405||COA|MAX|3.89|matched / pending|
 |677435||COA|MAX|2.19|matched / pending|
 |677493||COA|MAX|9.18|matched / pending|
@@ -3438,7 +3438,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |677643||COA|MAX|20.16|matched / pending|
 |677660||COA|MAX|11.26|matched / pending|
 |677677||COA|MAX|5.44|matched / pending|
-|677681|County Jail and Heman Marion Sweatt Courthouse|COA|MAX|62.78|matched / pending|
+|677681|Blackwell-Thurman Criminal Justice Center / Travis County Jail / Heman Marion Sweatt Courthouse|COA|MAX|62.78|matched / peak within 0.3 m of register, lower wings under review|
 |677694||COA|MAX|13.09|matched / pending|
 |677703||COA|MAX|9.91|matched / pending|
 |677723||COA|MAX|11.49|matched / pending|

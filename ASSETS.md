@@ -1,5 +1,9 @@
 # Asset register
 
+## County complex
+
+[Justice center, jail, plaza and courthouse](docs/county.md) use original procedural geometry. The shared exterior batches have 47,997 opaque and 246 lighting triangles nearby, 10,227 and 2 at distance. The five transparent lattice panels add ten triangles and one draw at either level. The canopy, standing seams, strip glazing, benches, lamps and flags share the existing material system. Concrete uses the existing grain map. No new texture or photo asset ships. The block remains under visual review.
+
 The [lake crossings](docs/river-bridges.md) use original procedural meshes, existing pavement and shared lighting. They have no added image downloads. Member profiles and bridge finishes remain estimates.
 
 Triangle counts describe generated geometry before visibility culling unless otherwise noted. Original work stays under the project owner's control pending a license decision. Art direction, geometry and audio are still under review. [Credits](CREDITS.md) covers the source terms. [Polish](POLISH.md) tracks quality gaps.

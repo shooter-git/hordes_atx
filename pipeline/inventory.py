@@ -244,7 +244,8 @@ middle_status = {**jacinto_status, **guadalupe_status}
 middle_evidence = {**jacinto_evidence, **guadalupe_evidence}
 studies = {
     "651841": ("Paramount and State theatres, 700 Congress", "brick, stucco and glazing", "oxide red and white", "five lots", "stepped and tiled"),
-    "677681": ("County Jail and Heman Marion Sweatt Courthouse", "masonry and limestone", "sand and cream", "three connected sections", "stepped fins"),
+    "677681": ("Blackwell-Thurman Criminal Justice Center / Travis County Jail / Heman Marion Sweatt Courthouse", "concrete and limestone with divided glazing", "warm sand and pale stone with blue-green glass", "stepped justice tower and striped jail linked to historic courthouse", "twin curved metal vaults and a framed wire recreation enclosure"),
+    "677392": ("Justice plaza canopy", "metal and translucent panels", "silver and pale blue", "open public walk on columns", "shallow gable"),
     "484073": ("Home Slice Pizza", "painted storefront", "red", "canopy and counter", "flat"),
     "507047": ("More Home Slice", "stucco", "cream", "corner awnings", "flat"),
     "714471": ("Batts, Mezes and Benedict Halls", "pale masonry", "buff", "three connected halls", "red tile"),
@@ -391,6 +392,11 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
                 status = "matched / 1.13 m modeled from City MAX"
         if i in middle_status and checked:
             status = middle_status[i]
+        if i == "677392":
+            origin = "MAX (record)"
+            status = "matched / public canopy modeled from USGS return profile"
+        if i == "677681":
+            status = "matched / peak within 0.3 m of register, lower wings under review"
         if i == "596899":
             origin = "MAX (former restaurant)"
         if i == "osm-55932534":
@@ -433,13 +439,14 @@ with doc.open("w") as f, (root / "docs/buildings.csv").open("w") as sheet:
                 h,
                 material,
                 tone,
-                "" if i == "596899" else floors,
-                "0 6 4 6" if i == "568150" else "" if i in ("655736", "718615", "570947", "596899") else "1 9 3 3" if i == "610756" else "7 7 8 6" if i == "699919" else bays,
+                "" if i in ("596899", "677392") else floors,
+                "0 5 0 5" if i == "677392" else "" if i == "677681" else "0 6 4 6" if i == "568150" else "" if i in ("655736", "718615", "570947", "596899") else "1 9 3 3" if i == "610756" else "7 7 8 6" if i == "699919" else bays,
                 form,
                 roof,
                 nearest["name"]
                 if sh.LineString(nearest["p"]).distance(geom) < 90
                 else "",
+                "USGS 2017 and historic exterior references, see docs/county.md" if i in ("677681", "677392") else
                 middle_evidence[i] if i in middle_evidence else
                 "2026 demolition with estimated worksite progress" if i=="570947" else
                 "City height and exterior references, post-flight construction" if i in ("527903", "626371", "726444") else

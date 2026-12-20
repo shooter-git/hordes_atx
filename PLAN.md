@@ -1,5 +1,7 @@
 # Hordes ATX
 
+The current [county pass](docs/county.md) covers the Blackwell-Thurman tower, the adjoining jail, both plaza crossings and nine streets. The next check is a fresh exterior reference along Nueces, followed by the adjacent blocks in both street directions. Keep the nine street profiles and the county landing in the route suite.
+
 The playable build is published from the public repository on GitHub Pages. New runs begin at 10 AM and advance at 2× real time. Settings retain both slower and faster clocks. Gameplay runs on the device. Raw research and local review captures stay outside the public repository.
 
 | Stage | Implemented scope | Release gate |

@@ -1,5 +1,11 @@
 # QA and release review
 
+## County complex
+
+- The earlier solid jail roof and the solid 677392 plaza block are gone. Check the strand filter, canopy shadows and flag movement on phone hardware. Review the inferred façade on Nueces and street furniture against dated exterior photographs.
+- Control rays cover the former gap at the courthouse connection and the walk across the block. Keep the bank below the public paving when adjacent sidewalk data changes. Inspect four tree contacts on the next block south of Ninth.
+- The older photo and the later survey support a framed recreation deck. Markings and individual fixtures on the slab remain unconfirmed. The 2026 appearance has no full photographic signoff.
+
 This ledger distinguishes measured checks from pending review. A green CI run only covers executable gates.
 
 ## Guadalupe and Trinity
