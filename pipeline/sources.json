@@ -225,6 +225,12 @@
       "bytes": 2560549,
       "sha256": "0e358c728b86b68842cb7afdf3dfb9540e524a424828529be2f010aadcec9caf"
     },
+    "west-ninth.json": {
+      "url": "https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/1/query?f=json&where=1%3D1&outFields=OBJECTID%2CFEATURE&returnGeometry=true&geometryType=esriGeometryEnvelope&geometry=-97.74977%2C30.27260%2C-97.74797%2C30.27414&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects",
+      "date": "2026-12-20T12:52:12.898815+00:00",
+      "bytes": 2551707,
+      "sha256": "bf62e2f785ca8d86346e8b8dbe5ca89d910808b413185a016dc0cbddd23516c9"
+    },
     "nueces-ninth.json": {
       "url": "https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/1/query?f=json&where=1%3D1&outFields=OBJECTID%2CFEATURE&returnGeometry=true&geometryType=esriGeometryEnvelope&geometry=-97.74866%2C30.27230%2C-97.74689%2C30.27384&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects",
       "date": "2026-12-20T11:44:33.445892+00:00",
