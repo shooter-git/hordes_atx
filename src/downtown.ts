@@ -62,6 +62,8 @@ import {firstDisplay,firstShade} from './firstStreet'
 import {isFirst} from './firstPlan'
 import {byPfluger,byFirst,replacedSpan,underLamar,lowerGrade} from './bridgeGrade'
 import {countyGarage,inGarage} from './garagePlan'
+import {parkingFor, openParking, parkingMouth} from './parkingCuts'
+import {parkingInterior} from './parkingInterior'
 import {garageTerrain} from './garageTerrain'
 import {sixth,townClock,clockHeight} from './sixthPlan'
 import { squareTerrain, gradePatch, bankPatches, refineBank } from './squareTerrain'
@@ -403,6 +405,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       group.add(m)
       m.userData.fine = g.index
     }
+  const garages=parkingFor(w.buildings)
   const { surface, refine } = fitCreeks(water, t, group)
   const trail = boardwalkCells(w)
   const civic = t.step === 10 && w.buildings.some((b) => b.id === civicBlock)
@@ -533,7 +536,15 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       coarse=garageTerrain(m.geometry,coarse)
       m.userData.fine=m.geometry.index
     }
-    m.userData.coarse = new T.Uint16BufferAttribute(coarse, 1)
+    for (const p of garages) {
+      const X=p.x+p.dx*p.length*.5,Z=p.z+p.dz*p.length*.5
+      const rx=(Math.abs(p.dx)*p.length+Math.abs(p.dz)*p.width)*.5,
+        rz=(Math.abs(p.dz)*p.length+Math.abs(p.dx)*p.width)*.5
+      if(X+rx<=x || X-rx>=x+dx*t.step || Z+rz<=z || Z-rz>=z+dz*t.step)continue
+      coarse=garageTerrain(m.geometry,coarse,p)
+      m.userData.fine=m.geometry.index
+    }
+    m.userData.coarse = m.geometry.attributes.position.count>65534 ? new T.Uint32BufferAttribute(coarse,1) : new T.Uint16BufferAttribute(coarse, 1)
   }
   return { group, surface }
 }
@@ -1162,6 +1173,13 @@ export class Downtown extends T.Group {
         }
       }
     }
+    const sites=near?parkingFor(c.buildings):[]
+    const shellCuts=openParking(shells,sites,this.ground,undefined,true)
+    const wallCuts=openParking(walls,sites,this.ground,parcels,true)
+    if(sites.length){
+      for(const layer of [mat,road,lighting,skyline])openParking(layer,sites,this.ground)
+      for(const p of sites)parkingMouth(mat,p,this.ground)
+    }
     const pieces: Piece[] = []
     if (near)
       for (const item of c.fixtures) {
@@ -1178,12 +1196,14 @@ export class Downtown extends T.Group {
       // CPU-only proxy. StreetVisibility reads four vertices per wall.
       // Keep these out of the GPU and the dynamic shadow pass.
       const shell = shells.mesh(facade)
+      if(shellCuts)shell.geometry.userData.facadeCuts=shellCuts
       shell.visible = shell.castShadow = shell.receiveShadow = false
       shell.raycast = castFacade
       g.add(shell)
     }
     if (walls.pos.length) {
       const m = walls.mesh(facade)
+      if(wallCuts)m.geometry.userData.facadeCuts=wallCuts
       m.geometry.setAttribute('parcel', new T.Float32BufferAttribute(parcels, 2))
       if (near) m.raycast = castFacade
       g.add(m)
@@ -1480,6 +1500,9 @@ export class Downtown extends T.Group {
     sidePaving(c.buildings,walk,parking,extra,this.ground)
     upperPaving(c.buildings,walk,parking,extra,this.ground)
     middlePaving(c.buildings,walk,parking,this.ground)
+    const sites=parkingFor(c.buildings)
+    openParking(parking,sites,this.ground)
+    openParking(walk,sites,this.ground)
     if (parking.pos.length)g.add(this.paving.track(parking.mesh(asphalt)))
     for(const [x,z] of c.trees)treeGrate(walk,x,z,this.ground,this.world)
     if (walk.pos.length) g.add(this.paving.track(walk.mesh(concrete)))
@@ -1517,6 +1540,16 @@ export class Downtown extends T.Group {
           angle
         )
       extra.box(0xd78238, p.x, p.y + 3.28, p.z, 3.1, 0.19, 1.6, angle)
+    }
+    if(sites.length){
+      openParking(extra,sites,this.ground)
+      const decks=new Batch(),lamps=new Batch()
+      for(const p of sites)parkingInterior(p,decks,lamps,this.ground,true)
+      const mesh=decks.mesh(cityPaint)
+      mesh.raycast=castFacade
+      mesh.name='parking'
+      g.add(mesh)
+      if(lamps.pos.length)g.add(lamps.mesh(signLamps(lamps,night)))
     }
     if (extra.pos.length) g.add(extra.mesh(detailPaint))
     return g

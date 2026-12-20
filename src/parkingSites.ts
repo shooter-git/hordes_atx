@@ -49,5 +49,8 @@ export const parkingSites: ParkingSite[] = [
   bay('734506', -290.31, 715.94, -Math.PI / 2 - 0.006, 18.74, 84.6, -3.14, 5.92, 24.82, 3.53, 6),
   bay('735287', -699.46, 702.04, Math.PI / 2 - 0.004, 30.34, 54, -6.96, 7.6, 15.85, 3.19, 6),
   bay('503676', -508.43, 711.8, -Math.PI / 2 - 0.013, 31, 54, 7.15, 5.9, 14.02, 2.91, 1, 8),
-  ...records,
+  ...records.map((p) => {
+    const norm = Math.hypot(p.dx, p.dz)
+    return { ...p, dx: p.dx / norm, dz: p.dz / norm }
+  }),
 ]
