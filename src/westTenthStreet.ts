@@ -5,7 +5,11 @@ import type { Batch, V } from './mesh'
 import { pavingSheets, type PavingGrade } from './sidePaving'
 
 // Retain the continuing walks on the south and east sides of the junction.
-export const westTenthWalks = [[-818, -713, 236, 342]]
+export const westTenthWalks = [
+  [-818, -713, 236, 342],
+  [-707, -701, 322, 336],
+  [-731, -727, 346, 351],
+]
 const owner = [{ id: '507697' }]
 
 export function westTenthStreet(walk: Batch, parking: Batch, grade: PavingGrade) {

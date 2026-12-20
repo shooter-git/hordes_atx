@@ -1,6 +1,8 @@
 """Block 0218 and the Rio Grande / West Tenth roundabout."""
 
 import argparse
+from bisect import bisect_right
+from collections import defaultdict
 import json
 
 import shapely as sh
@@ -11,6 +13,43 @@ from twelfth_paving import root, sheet
 
 shape = survey_shapes('west-tenth.json', sh.box(-840, 229, -668, 378))
 road = sh.union_all([shape(i) for i in (1329703, 1329705, 481701)])
+
+
+def stitch(panels):
+    # Adjacent 2 m cells may refine at different pitches. Split any
+    # remaining long edge at the neighbouring vertices, or converting
+    # to single-precision world positions can open pinholes in the alley.
+    lines = defaultdict(set)
+    for panel in panels:
+        p = panel['p']
+        for u, v in zip(p[::2], p[1::2]):
+            lines[0, u].add(v)
+            lines[1, v].add(u)
+    lines = {k: sorted(vals) for k, vals in lines.items()}
+
+    def split(a, b, c):
+        for l, r, opp in ((a, b, c), (b, c, a), (c, a, b)):
+            if l[0] != r[0] and l[1] != r[1]:
+                continue
+            axis = 0 if l[0] == r[0] else 1
+            values = lines[axis, l[axis]]
+            lo, hi = sorted((l[1-axis], r[1-axis]))
+            t = values[bisect_right(values, lo)]
+            if t < hi:
+                mid = (l[0], t) if axis == 0 else (t, l[1])
+                split(l, mid, opp)
+                split(mid, r, opp)
+                return
+        out.extend(index.setdefault(pt, len(index)) for pt in (a, b, c))
+
+    for panel in panels:
+        p, i = panel['p'], panel['i']
+        vertices = list(zip(p[::2], p[1::2]))
+        index = {pt: n for n, pt in enumerate(vertices)}
+        out = []
+        for k in range(0, len(i), 3):
+            split(*(vertices[n] for n in i[k:k+3]))
+        panel.update(p=[a for pt in index for a in pt], i=out)
 
 
 def paving():
@@ -48,16 +87,24 @@ def paving():
     # Close the oblique corner returns behind the fitted through roads.
     alley = sh.box(-815.75, 283.5, -716.75, 294)
     corners = sh.union_all([
-        sh.box(-819, 233, -712, 245), sh.box(-820, 331, -809, 345),
+        sh.box(-819, 233, -703, 247), sh.box(-820, 331, -809, 345),
         sh.box(-816, 283, -805, 294), sh.box(-722, 284, -716, 294)])
     panels.append(sheet(1, road & alley, refine))
     panels.append(sheet(6, (road & corners) - alley, refine))
+
+    # Project the short landing approaches across the opposite curb at
+    # the splitters. Preserve the continuation of each walk beyond them.
+    east_ramps = (shape(683268) | shape(498642)) & sh.box(-707, 322, -701, 336)
+    south_ramp = shape(574485) & sh.box(-731, 346, -727, 351)
+    panels.append(sheet(0, east_ramps | south_ramp, refine))
+    panels.append(sheet(1, shape(650746) & sh.box(-706, 289, -700.4, 300), refine))
 
     # The two City road polygons cross the middle of the circle. Use
     # their union, retaining the actual island and splitter cutouts.
     plaza = sh.box(-738.1, 316.3, -683.2, 370.73)
     carriage = road & plaza
     panels.append(sheet(1, carriage, refine))
+    stitch(panels)
     for i in (674382, 557103, 579819, 452825):
         panels.append(raised_median(shape(i)))
     apron = shape(521201)
@@ -96,13 +143,13 @@ def roads():
         dict(id=50, name='RIO GRANDE ST', start=circle, end=[-752.6, 11.8],
              width=5.5, vertical=True, lanes=2, span=3.04, direction=0, forward=1,
              bike=0, origin=-3.42, skew=.002,
-             entries=[[-1, 36.9, 54.3], [1, 50.9, 60.1], [1, 71.04, 78.04]],
+             entries=[[-1, 44.61, 53.96], [1, 50.9, 60.1], [1, 71.04, 78.04]],
              walk=[1.62, .46], curbs=[section(t, -723, -697) for t in rio]),
         dict(id=254, name='WEST AVE', start=corner, end=[-852.2, -23.8],
              width=5.5, vertical=True, lanes=2, span=3, direction=0, forward=1,
              bike=0, origin=-.85, skew=.012,
              entries=[[-1, 41.04, 61.55], [-1, 77.1, 81.39],
-                      [1, 19.1, 37.7], [1, 60.16, 67.34]],
+                      [1, 20.35, 37.35], [1, 60.16, 67.34]],
              walk=[.51, 1.62], curbs=[section(t, -835, -806) for t in west]),
         dict(id=1273, name='W 10TH ST', start=circle, end=corner,
              width=5.5, vertical=False, lanes=2, span=3.02, direction=0, forward=1,

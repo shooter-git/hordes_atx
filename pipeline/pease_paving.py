@@ -135,7 +135,7 @@ def roads():
         dict(id=1313, name='W 11TH ST', start=[-752.6, 11.8], end=corner,
              width=5.5, vertical=False, lanes=2, span=3, direction=0, forward=1,
              bike=0, origin=-3.45, skew=.025,
-             entries=[[-1, 33.4, 45.1], [-1, 54.9, 65.6], [1, 25.6, 37.0]],
+             entries=[[-1, 33.4, 45.1], [-1, 54.9, 65.6], [1, 29.75, 35.92]],
              walk=[.5, 1.65], curbs=[limits(u, False) for u in eleventh]),
     ]
 
