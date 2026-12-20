@@ -157,7 +157,7 @@ function profile(
       (fit?.id === 1213 && stop > 94) || (fit?.id === 353 && prev < 38) ||
       (fit?.id === 147 && prev < 59) || (fit?.id === 1214 && prev < 84) ||
       (fit?.id === 147 && stop > 89) || (fit?.id === 352 && prev < 11)
-    const tight = fit?.id === 699 || fit?.id === 974 || fit?.id === 274 || fit?.id === 289 || fit?.id === 273 || fit?.id === 163 || fit?.id === 466 || fit?.id === 828 || fit?.id === 463 || fit?.id === 838 || fit?.id === 100 || fit?.id === 992 || fit?.id === 1053 || fit?.id === 1054 || fit?.id === 49 || fit?.id === 55 || fit?.id === 57 || (fit?.id === 962 && prev < 38 && stop > 26) ||
+    const tight = fit?.id === 359 || fit?.id === 475 || fit?.id === 699 || fit?.id === 974 || fit?.id === 274 || fit?.id === 289 || fit?.id === 273 || fit?.id === 163 || fit?.id === 466 || fit?.id === 828 || fit?.id === 463 || fit?.id === 838 || fit?.id === 100 || fit?.id === 992 || fit?.id === 1053 || fit?.id === 1054 || fit?.id === 49 || fit?.id === 55 || fit?.id === 57 || (fit?.id === 962 && prev < 38 && stop > 26) ||
       (fit?.id === 243 && prev < 69 && stop > 55) ||
       (fit?.id === 419 && prev < 44 && stop > 30) || fit?.id === 390
     const n = Math.ceil((stop - prev) / (bend ? 0.28 : tight || split ? 0.68 : 1.45))
