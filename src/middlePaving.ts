@@ -1,3 +1,4 @@
+import {westSeventhHillWalks,westSeventhHillStreet} from './westSeventhHillStreet'
 import {westEighthWalks,westEighthStreet} from './westEighthStreet'
 import {westNinthWalks,westNinthStreet} from './westNinthStreet'
 import {nuecesNinthWalks,nuecesNinthStreet} from './nuecesNinthStreet'
@@ -28,6 +29,7 @@ const landings: Record<string, { p: number[]; i: number[] }> = returns
 export function middleWalks(walks: Road[]) {
   return clipWalks(walks, [
     ...westTenthWalks,
+    ...westSeventhHillWalks,
     ...westEighthWalks,
     ...westNinthWalks,
     ...nuecesNinthWalks,
@@ -55,6 +57,7 @@ export function middlePaving(
   parking: Batch,
   grade: PavingGrade
 ) {
+  if (buildings.some(b=>b.id==='466199')) westSeventhHillStreet(walk,parking,grade)
   if (buildings.some(b=>b.id==='485447')) westEighthStreet(walk,parking,grade)
   if (buildings.some(b=>b.id==='569514')) westNinthStreet(walk,parking,grade)
   if (buildings.some(b=>b.id==='484770')) nuecesNinthStreet(walk, parking, grade)
