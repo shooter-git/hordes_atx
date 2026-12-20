@@ -42,7 +42,7 @@ window.capture=async (world, hour, seconds, clips)=>{
   const end=Symbol()
   let distance=0
   try {
-    sweep(sim,true,cmd=>{
+    const step=cmd=>{
       const x=p.x,z=p.z
       time=s.tick/60
       const events=sim.step({scout:cmd})
@@ -50,7 +50,12 @@ window.capture=async (world, hour, seconds, clips)=>{
       for(const e of events)counts[e.type]=(counts[e.type]??0)+1
       sound.update(sim,p,events)
       if(s.tick===seconds*60)throw end
-    },()=>{})
+    }
+    // A crowded street can keep the marksman firing in place for all
+    // 36 seconds. Exercise actual footfalls and a moving listener before
+    // handing the controls to the unmodified horde-clearing bot.
+    for(let i=0;i<120;i++)step({forward:i<60?1:-1})
+    sweep(sim,true,step,()=>{})
   }catch(e){if(e!==end)throw e}
   const wave=await context.startRendering(),samples=new Float32Array(wave.length*2)
   for(let c=0;c<2;c++){
@@ -62,6 +67,7 @@ window.capture=async (world, hour, seconds, clips)=>{
   return {parts,counts,ticks:s.tick,distance,kills:p.kills,hp:p.hp,secondsPerHour:s.secondsPerHour}
 }`,
   },
+  define: { 'import.meta.env': '{}' },
   platform: 'browser',
   bundle: true,
   write: false,
@@ -94,7 +100,7 @@ try {
     )
     assert.deepEqual(errors, [])
     assert.equal(log.ticks, 36 * 60)
-    assert.ok(log.counts.shot > 0 && log.distance > 2)
+    assert.ok(log.counts.shot > 0 && log.counts.step > 0 && log.distance > 2, JSON.stringify(log))
     const data = Buffer.concat(parts.map((p) => Buffer.from(p, 'base64')))
     const args = ['-hide_banner', '-y', '-f', 'f32le', '-ar', '48000', '-ac', '2', '-i', 'pipe:0']
     const r = spawnSync('ffmpeg', [...args, '-filter:a', 'ebur128=peak=true', '-f', 'null', '-'], {

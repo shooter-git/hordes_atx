@@ -4,6 +4,7 @@ import { buildSync } from 'esbuild'
 import { spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
 const compiled=buildSync({
+  define:{'import.meta.env':'{}'},
   entryPoints:['src/audio.ts'],
   bundle:true,write:false,format:'iife',globalName:'client',
 })
