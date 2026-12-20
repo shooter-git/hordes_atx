@@ -19,12 +19,14 @@ def paving():
         (p for p in sh.get_parts(bounds - road) if p.area > 250),
         key=lambda p: p.centroid.y)
     assert 291 < median.area < 293
-    solid = sh.union_all([shape(i) for i in (506126, 590374, 622559, 677951, 734780)])
+    solid = sh.union_all([shape(i) for i in (506126, 590374, 622559, 734780)])
     block = (north | school) - solid.buffer(-.04)
     panels = []
     for kind, ids in (
         (1, [709797, 460814, 458675]),
         (4, [469819, 610036, 583580, 721141, 631306]),
+        (7, [581520]),
+        (8, [575302]),
         (0, [661945, 662473, 683998, 522448, 520717, 453561, 704301, 553260]),
     ):
         surface = sh.union_all([shape(i) for i in ids]).simplify(.012)

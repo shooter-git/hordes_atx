@@ -120,8 +120,8 @@ export function northStreets(w: World, source: World) {
     // curb extension. The parking strip widens again at the median bend.
     if (road.name === 'W 12TH ST' && road.p.length===4 && same(road.p[0],[-708.4,-118.6]) && same(road.p[3],[-811.7,-151.4])) {
       const south = road.p[1][1] > -120
-      const copy = { ...road, w:south?7.78:5.28,
-        p:[road.p[0],avenue(-719,south?105.5:94.35),avenue(-805,south?104.95:93.58),road.p[3]] }
+      const copy = { ...road, w:south?6.12:4.97,
+        p:[road.p[0],avenue(-719,south?104.09:94.26),avenue(-805,south?105.64:93.84),road.p[3]] }
       affected.push(copy)
       return copy
     }
