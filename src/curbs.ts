@@ -281,6 +281,7 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
       // Drawing a second pair of curbs here leaves open, pointed ends.
       if (r.name==='W 12TH ST' && r.p.length===4) {
         if (r.p[0][0]===-397.7 && s===(r.p[1][1]>-20 ? -1 : 1)) continue
+        if (r.p[0][0]===-604.2 && s===(r.p[1][1]>-88 ? -1 : 1)) continue
         if (r.p[0][0]===-501.4 && s===(r.p[1][1]>-53 ? -1 : 1)) continue
       }
       const section = sideRoads[sideIndex(r) - 16]?.id
@@ -293,10 +294,13 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
         return [a, ground(a, b) + raise, b]
       }
       const entries = driveways(r, i).filter((drive) => drive.side === s)
-      const mouths = fit ? entrances(r, s) : []
+      // Lot aprons on the outside of the eastbound Twelfth carriageway.
+      const mouths = fit ? entrances(r, s) :
+        r.name==='W 12TH ST' && r.p[0][0]===-604.2 && r.p[1][1]>-88 && i===2 && s===1
+          ? [[7.07,19.53],[55.97,60.67],[66.32,71.24]] : []
       const cuts = fit
         ? fit.cuts.slice()
-        : entries.length
+        : entries.length || mouths.length
           ? Array.from({ length: n + 1 }, (_, k) => (d * k) / n)
           : []
       for (const { start, end } of entries) cuts.push(start - 0.85, start, end, end + 0.85)

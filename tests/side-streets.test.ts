@@ -57,7 +57,7 @@ test('each block closes on four City junctions and has two layers on all eight b
 })
 
 test('opposing fitted curbs preserve the transverse coordinates at each surveyed station', () => {
-  assert.equal(sideRoads.length, 127)
+  assert.equal(sideRoads.length, 129)
   let samples = 0
   for (const row of sideRoads) {
     const r = { ...westChord(world.roads[row.id]), w: row.width * 2 },
@@ -86,7 +86,8 @@ test('opposing fitted curbs preserve the transverse coordinates at each surveyed
     for (const s of fit.cuts) {
       const l = fit.offset(s, -r.w / 2),
         h = fit.offset(s, r.w / 2)
-      const minimum = row.id === 243 ? 6.4 : row.id === 1214 ? 2 : row.id === 1213 ? 5 : row.id === 352 ? 3.3 : row.id === 353 ? 5.9 : 7
+      // Rio Grande narrows to 6.52 m at the crossing ramp by Twelfth.
+      const minimum = row.id === 1053 ? 6.5 : row.id === 243 ? 6.4 : row.id === 1214 ? 2 : row.id === 1213 ? 5 : row.id === 352 ? 3.3 : row.id === 353 ? 5.9 : 7
       assert.ok(h - l > minimum, [row.id,s,h-l].join())
       assert.ok(l < fit.offset(s, 0) && fit.offset(s, 0) < h)
     }

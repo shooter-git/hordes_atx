@@ -1,5 +1,11 @@
 # QA and release review
 
+## Rio Grande at West Eleventh and Twelfth
+
+- Resolved two reversed staircases, two pairs of duplicate trees, two trunks in buildings, the missing Nueces apron, a low return at 602 and a spawn pocket under the porch. The follow-up found no open positions among 151 formerly exposed points. All 30 stair runs and 14 furniture routes passed. The outer soil now blends past the walks along Rio and Eleventh. Grade checks of visible open surfaces passed after adjustment. The bare mesh under raised surfaces can still sit more than a metre below the treads, so keep the overlying steps and contact volumes together.
+- Reviewed 31 day and 31 night captures at Medium, including the view in both directions on each road section. The rear elevation of Capitol Quarters and the garden edges still read as flat, especially by day. Check those finishes at High. The mixer and emulated layout checks still need an outdoor headphone and physical phone pass.
+- Open for photographic review are the contemporary finishes, the missing fence and gate at 606, use of the alley buildings and the north sidewalk across West Twelfth. The 2017 scan predates Capitol Quarters. The 8.2 m local historical outlier at 602 needs a new height reference.
+
 ## Nueces and San Antonio, pilot view
 
 - Fixed the steep sideways approaches to the porch landings, the Tucker rear guard and the unguarded tent column. The lower Tucker windows remain visible beneath its stair. Independent checks found no gaps in 312,089 exterior wall probes. Revisit the 29–30 cm first rise at Kleberg and the change of up to 52 cm in the terrain mesh at distance near the retaining wall. [Survey limits](docs/nueces-street.md) include the inferred tent installation and unsampled roofs.

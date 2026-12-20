@@ -63,6 +63,12 @@
     }
   },
   "surveyFiles": {
+    "rio-eleventh.json": {
+      "url": "https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/1/query?f=json&where=1%3D1&outFields=OBJECTID%2CFEATURE&returnGeometry=true&geometryType=esriGeometryEnvelope&geometry=-97.74807%2C30.27412%2C-97.74606%2C30.27601&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects",
+      "date": "2026-12-20T06:33:18.528887+00:00",
+      "bytes": 1424225,
+      "sha256": "240de7e7917adab5d247620122a5faca104f15a0f8f5ae555374a492ba438983"
+    },
     "nueces-eleventh.json": {
       "url": "https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/1/query?f=json&where=1%3D1&outFields=OBJECTID%2CFEATURE&returnGeometry=true&geometryType=esriGeometryEnvelope&geometry=-97.74687%2C30.27383%2C-97.74514%2C30.27568&inSR=4326&outSR=4326&spatialRel=esriSpatialRelIntersects",
       "date": "2026-12-20T05:28:49.591121+00:00",

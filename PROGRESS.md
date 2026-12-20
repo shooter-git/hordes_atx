@@ -1,5 +1,12 @@
 # Development log
 
+## Rio Grande to Nueces and recorded flight audio, package 0.2.23
+
+- [Block 0192](docs/rio-eleventh.md) adds 13 fitted exteriors, including the low Hatzfeld wing omitted from the building layer, a covered well, two recessed porches on Twelfth and Capitol Quarters. Nine roofs have historical comparisons. Contemporary confirmation remains open.
+- Restored the West Twelfth median, service lane, grade and four surface lots. The street mesh passed 162,515 samples. Independent checks found reversed steps, two duplicate tree records, a missing parking apron, a gap under the 602 porch return and a sealed spawn pocket. Corrections passed the follow-up probes. A further 136,116-point sweep after extending the outer terrain blend reduced 202 open contacts more than 25 cm above the visible surface to zero.
+- [Recorded flight audio](docs/paramotor-audio.md) cycles three engine, three propeller and three wind takes. Local offline mixer runs confirmed all nine buffers. The game uses 187 clip variants including the ambient tracks. Another 24 groups need three-way variation. Music remains separate.
+- The local suite passed 1,014 tests and both movement scripts. The complete static output measured 30,724,960 bytes compressed across both audio formats and all optional files. The browser preview passed the offline privacy check. Playable-start transfer, physical phones, integrated graphics performance and current photo matches remain separate checks.
+
 ## Block 0204 and the paramotor, package 0.2.22
 
 - The [twelve exteriors](docs/nueces-street.md) now follow the City outlines. Ten have whole-roof comparisons. Sparse returns limit the Allan House and west outbuilding comparisons. The winter court, both trees and west retaining edge are modeled. Paint, finish and several supports remain estimates.

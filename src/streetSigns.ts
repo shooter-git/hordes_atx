@@ -1,3 +1,4 @@
+import { rioPanel } from './rioEleventhStreet'
 import {fourthMarker,markerLettering} from './fourthMarker'
 import sidePosts from './data/sidePosts.json'
 import { avenue } from './avenuePlan'
@@ -195,6 +196,9 @@ export function signFinish() {
 // adjacent lip on the same side, keeping the recorded panels and bearings.
 const postMoves=new Map(sidePosts.map(([x,z,u,v])=>[x+','+z,avenue(u,v)]))
 function fittedPost(x: number, z: number) {
+  // Seat the recorded stop and parking poles on the fitted W 11th curb.
+  if(x===-734.3 && z===7.5)return avenue(-697.96,227.5)
+  if(x===-658.1 && z===32.6)return avenue(-617.65,228.15)
   if(x>=-815&&x<=290&&z>30&&z<1410){
     const moved=postMoves.get(x+','+z)
     if(moved)return moved
@@ -357,6 +361,7 @@ export function roadside(
       solid.cyl(t > 3 ? 0xc5c3b7 : 0x40473d, x, y + t, z, 0.129, 0.052, 0, 0, 10)
     solid.cyl(0x374342, x, y + 3.79, z, 0.082, 0.146)
   }
+  rioPanel(solid,x,z,y)
   y += height
   for (let k = 2; k < row.length; k += 2) {
     const i = row[k],

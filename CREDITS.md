@@ -1,5 +1,7 @@
 # Credits and use
 
+[Rio Grande and West Eleventh](docs/rio-eleventh.md) uses the City of Austin survey, roadway sign inventory and office study, USGS 3DEP, Texas Historical Commission district records, and map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. McKinney York and Structures provided public project references. All game geometry and sign graphics here are original.
+
 [San Antonio to Guadalupe](docs/earle.md) uses City of Austin planimetrics, sign inventories, USGS 3DEP and map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. Travis County’s budget cover and [historic and owner photographs](docs/guadalupe-west.md) informed original geometry. The reference images are excluded from the distribution.
 
 [West Twelfth](docs/1108-lavaca.md) and [Guadalupe](docs/granger.md) use City of Austin and USGS survey data. The Library of Congress HABS drawings, County and state records, Wikimedia Commons photographs, leasing materials and parking operator photographs informed original models. [Parking sources](docs/parking-audit.md) include City addresses and driveway records, Travis County parcel information and OpenStreetMap contributors. No reference photographs ship with the game.
@@ -52,7 +54,7 @@ The [Nueces and San Antonio study](docs/nueces-street.md) uses City of Austin pl
 
 ## Art and sound
 
-* The two paramotor loops use separate passes from [Powered paraglider October 2026](https://freesound.org/people/kvgarlic/sounds/874504/) by kvgarlic. Airflow uses [Strong Wind in a Village](https://bigsoundbank.com/strong-wind-in-a-village-s0625.html) by Joseph Sardin. Both recordings carry [CC0](https://creativecommons.org/publicdomain/zero/1.0/). See [flight sound](docs/paramotor-audio.md) for edits and file checks.
+* Six paramotor excerpts come from [Powered paraglider October 2026](https://freesound.org/people/kvgarlic/sounds/874504/) by kvgarlic. Airflow comes from Strong Wind and Trees [1](https://bigsoundbank.com/strong-wind-and-trees-1-s1450.html), [2](https://bigsoundbank.com/strong-wind-and-trees-2-s1451.html), [3](https://bigsoundbank.com/strong-wind-and-trees-3-s1452.html) by Joseph Sardin. All four recordings carry [CC0](https://creativecommons.org/publicdomain/zero/1.0/). See [flight sound](docs/paramotor-audio.md) for edits and file checks.
 
 * [Poly Haven](https://polyhaven.com/license) supplied [Asphalt 02](https://polyhaven.com/a/asphalt_02) and [Grass Path 2](https://polyhaven.com/a/grass_path_2) under CC0. Maps were compressed and mipmapped.
 * The title illustration and six fictional adult faces in the near-character texture sheet were made with OpenAI imagegen. The [original prompt](docs/artwork.md) documents the title illustration. The playable geometry, interface, visual effects and generated music were created for this project. No commercial character or motion pack is bundled.

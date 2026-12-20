@@ -2,6 +2,8 @@ import { earle } from './earle'
 import { guadalupeWest } from './guadalupeWest'
 import { antonioWest } from './antonioWest'
 import { nuecesEast } from './nuecesEast'
+import { rioVillas } from './rioVillas'
+import { rioNorth } from './rioNorth'
 import { granger } from './granger'
 import { lavacaOffice } from './lavacaOffice'
 import { nuecesDisplays, nuecesExterior } from './nueces'
@@ -27,6 +29,8 @@ const models = {
   guadalupeWest: { exterior: guadalupeWest, displays: () => {} },
   antonioWest: { exterior: antonioWest, displays: () => {} },
   nuecesEast: { exterior: nuecesEast, displays: () => {} },
+  rioVillas: { exterior: rioVillas, displays: () => {} },
+  rioNorth: { exterior: rioNorth, displays: () => {} },
   granger: { exterior: granger, displays: () => {} },
   lavacaOffice: { exterior: lavacaOffice, displays: () => {} },
   nueces: { exterior: nuecesExterior, displays: nuecesDisplays },

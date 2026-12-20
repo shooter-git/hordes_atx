@@ -107,6 +107,15 @@ export function northStreets(w: World, source: World) {
       affected.push(copy)
       return copy
     }
+    // Two tapered turn pockets on block 0192 meet a common graph
+    // junction at each end. Preserve the outer curb on the straight runs.
+    if (road.name === 'W 12TH ST' && road.p.length===4 && same(road.p[0],[-604.2,-85.5]) && same(road.p[3],[-708.4,-118.6])) {
+      const south = road.p[1][1] > -88
+      const copy = { ...road, w:south?8.04:8.28,
+        p:[road.p[0],avenue(-610,south?107.15:93.80),avenue(-699,south?106.17:93.31),road.p[3]] }
+      affected.push(copy)
+      return copy
+    }
     const r = westChord(road)
     if (r !== road) affected.push(r)
     const n = crossStreet(r)
@@ -128,9 +137,9 @@ export function northStreets(w: World, source: World) {
   const result = { ...w, roads }
   const changed = { ...w, roads: affected }
   if (w.trees && source.trees) {
-    // Two old canopy centres fall inside occupied buildings on Nueces.
+    // Four old canopy centres fall inside occupied buildings along West Twelfth.
     // Retain the trees rooted in the open court on San Antonio.
-    const trees = w.trees.filter((p) => !same(p,[-606.3,-27.9]) && !same(p,[-596.7,-41.7]) && !retiredTree(p)&&!oldGatewayTree(p)&&!inLane(changed, ...p))
+    const trees = w.trees.filter((p) => !same(p,[-691.1,-94.2]) && !same(p,[-685.2,-0.3]) && !same(p,[-606.3,-27.9]) && !same(p,[-596.7,-41.7]) && !retiredTree(p)&&!oldGatewayTree(p)&&!inLane(changed, ...p))
     const kept = new Set(trees)
     // Restore rejected stations seated in sidewalk openings. Apply offsets before sign, lamp and
     // furniture clearance so they all see the same tree positions.
@@ -152,7 +161,7 @@ export function northStreets(w: World, source: World) {
     }
     for (const p of source.trees) {
       const [u,v]=inAvenue(...p)
-      if(((u< -429 && u> -482 && v>113 && v<115) || (u> -590 && u< -503 && v>112.25 && v<116)) && !kept.has(p) && !inLane(result,...p)) trees.push(p)
+      if(((u> -699 && u< -612 && v>111.3 && v<116) || (u< -429 && u> -482 && v>113 && v<115) || (u> -590 && u< -503 && v>112.25 && v<116)) && !kept.has(p) && !inLane(result,...p)) trees.push(p)
     }
     for (const [original, moved] of restored) {
       const sourcePoint = source.trees.find((p) => same(p, original))
@@ -161,7 +170,9 @@ export function northStreets(w: World, source: World) {
       if (!inLane(result, ...point)) trees.push(point)
     }
     // Seat the W 11th tree beside the curb cut of lot 640276.
-    result.trees = trees.map((p) => same(p,[-585,56.1]) ? avenue(-538.64,228.66) : sideTree(p) ?? eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? gatewayTree(p) ?? p)
+    // Two pairs of duplicate stem records along Rio Grande, one coincident.
+    const stem = trees.find(p=>same(p,[-710,-84.7]))
+    result.trees = trees.filter(p=>!same(p,[-714,-69.4]) && (!same(p,[-710,-84.7]) || p===stem)).map((p) => same(p,[-585,56.1]) ? avenue(-538.64,228.66) : sideTree(p) ?? eighthTree(p) ?? fourthTree(p) ?? thirdTree(p) ?? secondTree(p) ?? gatewayTree(p) ?? p)
   }
   // Only trim walks against the changed sections. Shorten perpendicular
   // curb returns up to the first point that clears both road edges.

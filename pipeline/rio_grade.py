@@ -9,7 +9,7 @@ from city_scan import base, cell, empty, lake, root, scan
 
 
 def fit(twelfth=False):
-    x0, z0, cols, rows = (-680, -130, 870, 710) if twelfth else (-960, 140, 950, 1160)
+    x0, z0, cols, rows = (-798, -164, 1106, 778) if twelfth else (-960, 140, 950, 1160)
     section = np.full((rows, cols), empty, dtype=np.int16)
     name = '3097433c1.laz'
     sources = json.loads((root / 'pipeline/sources.json').read_bytes())
@@ -50,7 +50,8 @@ def fit(twelfth=False):
         excavation = (u >= -481) & (u <= -435) & (v >= 176) & (v <= 228) & (observed < 31.45)
         observed = observed[~excavation]
         tree = cKDTree(tree.data[~excavation])
-        return [east, patch(-510, 88, 126, 162, 2), patch(-620, 80, 126, 170, 2)]
+        return [east, patch(-510, 88, 126, 162, 2), patch(-620, 80, 126, 170, 2),
+                patch(-732, 78, 130, 174, 2)]
     return [patch(-734, 434, 134, 370, 2), patch(-624, 670, 248, 138, 2)]
 
 

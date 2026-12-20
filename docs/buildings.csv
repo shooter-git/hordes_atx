@@ -1171,7 +1171,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 486699,,play,57.97,glass,#4e6774,15,1 3 1 7 29 20 29 9,extrusion,mechanical units,W 21ST ST,procedural estimate
 486710,,backdrop,4.44,masonry,#c4b39e,1,4 6 2 2 1 2 1 2,extrusion,flat,BONHAM TER,procedural estimate
 486721,,backdrop,10.96,masonry,#9b8271,3,1 1 3 4 4 3,extrusion,mechanical units,HILLSIDE AVE,procedural estimate
-486760,,play,9.18,masonry,#c3937c,3,1 1 3 4 3 1 1 1 3 3 1 1 3 1,extrusion,mechanical units,NUECES ST,procedural estimate
+486760,1104 Nueces duplex,play,9.18,siding,white,2,1 1 3 4 3 1 1 1 3 3 1 1 3 1,two gabled wings,gable and recessed link,NUECES ST,"Historic district page 29 and 2017 flight, twin doors estimated"
 486772,,play,2.53,masonry,#aaaba3,1,1 2 1 2,extrusion,flat,W MARTIN LUTHER KING JR BLVD,procedural estimate
 486789,,play,14.29,masonry,#d3ccc1,4,1 2 2 1 2 2 2 4 5 5,extrusion,mechanical units,W 9TH ST,procedural estimate
 486809,,backdrop,13.93,masonry,#c3937c,4,6 1 1 1 2 1 1 1 6 4,extrusion,mechanical units,E RIVERSIDE DR,procedural estimate
@@ -1261,7 +1261,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 502376,,play,3.34,masonry,#c4b39e,1,2 2 2 2,extrusion,flat,WEST AVE,procedural estimate
 502381,,play,3.62,masonry,#d3c49e,1,1 3 1 3,extrusion,flat,SAN JACINTO BLVD,procedural estimate
 502441,,backdrop,6.01,masonry,#d3ccc1,2,1 1 2 1 1 4 3 3 1 2,extrusion,mechanical units,SAN MARCOS ST,procedural estimate
-502450,,play,8.87,masonry,#9b8271,3,4 2 1 1 1 1 2 1 1 5,extrusion,mechanical units,NUECES ST,procedural estimate
+502450,1100 Nueces,play,8.87,masonry and glass,pale,2,4 2 1 1 1 1 2 1 1 5,clerestory and balcony,flat,NUECES ST,District photo 51 and 2017 roof returns
 502499,,backdrop,3.61,masonry,#9b8271,1,1 1 1 1,extrusion,flat,BRACKENRIDGE ST,procedural estimate
 502500,,play,3.9,masonry,#d3c49e,1,2 2 2 2,extrusion,flat,RAINEY ST,procedural estimate
 502579,,backdrop,9.39,masonry,#c4b39e,3,4 2 1 2 2 1 2 1 2 2 1 3,extrusion,mechanical units,E 14TH ST,procedural estimate
@@ -1435,7 +1435,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 506219,,backdrop,3.15,masonry,#c4b39e,1,2 1 2 1,extrusion,flat,E 13TH ST,procedural estimate
 506230,,play,9.16,masonry,#9b8271,3,1 4 2 1 3 5 4 1,extrusion,mechanical units,E 3RD ST,procedural estimate
 506234,,play,8.02,masonry,#c3937c,2,4 5 2 5 1 1 2 1 1 9 8 1 1 3 1 7,extrusion,mechanical units,W 22ND HALF ST,procedural estimate
-506281,,play,9.6,masonry,#aaaba3,3,1 1 2 1 1 2 3 2,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
+506281,Eleventh lane structure,play,9.6,estimated masonry,neutral,2,1 1 2 1 1 2 3 2,inferred openings,flat,RIO GRANDE ST,"City footprint and partial 2017 returns, use unknown"
 506315,,backdrop,8.23,masonry,#d3c49e,2,1 3 4 3 1 2 2 2,extrusion,mechanical units,BONHAM TER,procedural estimate
 506317,,play,6.92,masonry,#c4b39e,2,5 1 1 2 6 3,extrusion,mechanical units,E ELIZABETH ST,procedural estimate
 506322,,backdrop,6.61,masonry,#d3c49e,2,2 3 3 1 1 1,extrusion,mechanical units,EMBASSY DR,procedural estimate
@@ -1505,7 +1505,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 507730,509 West Twelfth,play,8.89,siding and painted trim,light woodwork,1,4 7 4 7,Craftsman entry,cross gables and stack,NUECES ST,"District inventory and 2017 roof returns, isolated high points uncertain"
 507803,,play,10.97,masonry,#d3ccc1,3,6 7 6 7,extrusion,mechanical units,COLORADO ST,procedural estimate
 507818,,backdrop,5.26,masonry,#986358,2,1 1 1 5 2 8 1 1 1 2,extrusion,flat,E 3RD ST,procedural estimate
-507823,,play,14.42,masonry,#c3937c,4,2 1 2 1 2 2 1 3 2 1 4 5,extrusion,flat,RIO GRANDE ST,procedural estimate
+507823,606 West Eleventh,play,14.42,siding,green,2,2 1 2 1 2 2 1 3 2 1 4 5,columned porch and fanlight,cross gables and hip,RIO GRANDE ST,District inventory page 19 and 2017 roof returns
 507834,,play,7.52,masonry,#d3c49e,2,3 2 4 1 1 1 1 2 3 1 1 1 2 4,extrusion,flat,W 16TH ST,procedural estimate
 507859,,backdrop,6.46,masonry,#d3ccc1,2,2 1 1 1 2 1 1 2 5 3,extrusion,mechanical units,CLERMONT AVE,procedural estimate
 507893,,backdrop,18.69,masonry,#c3937c,5,22 17 6 5 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 3 1 1 1 1 1 2 1 3 7 1 7 1 3 1 5,extrusion,mechanical units,E 24TH ST,procedural estimate
@@ -1972,7 +1972,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 551764,,play,7.76,masonry,#986358,2,3 2 2 3 5 4,extrusion,mechanical units,W 22ND ST,procedural estimate
 551827,,backdrop,9.82,masonry,#986358,3,3 1 2 4 3 1 1 1 1 4,extrusion,mechanical units,BRANCH ST,procedural estimate
 551850,,play,8.65,masonry,#d3c49e,2,19 5 14 5 14 4 19 14,extrusion,mechanical units,PEARL ST,procedural estimate
-551856,,play,2.78,masonry,#9b8271,1,1 1 1 1,extrusion,flat,RIO GRANDE ST,procedural estimate
+551856,Twelfth parking outbuilding,play,2.78,estimated siding,neutral,1,1 1 1 1,service opening,shallow pitch,RIO GRANDE ST,"Small City outline, shallow roof inferred"
 551870,,backdrop,11.48,masonry,#9b8271,3,7 1 1 1 3 1 1 1 3 1 2 8 16 9,extrusion,mechanical units,NELLIE ST,procedural estimate
 551874,,play,5.31,masonry,#c3937c,2,3 3 1 1 1 1 1 3,extrusion,flat,NICKERSON ST,procedural estimate
 551896,,backdrop,13.21,masonry,#d3ccc1,4,2 1 1 2 1 2 1 2 1 1 1 1 2 1 1 1 1 5 1 2,extrusion,mechanical units,SAN MARCOS ST,procedural estimate
@@ -1980,7 +1980,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 551980,,backdrop,7.19,masonry,#d3ccc1,2,3 1 3 3 6 3,extrusion,mechanical units,E MILTON ST,procedural estimate
 551981,,play,9.66,masonry,#986358,3,4 4 1 1 3 5,extrusion,flat,RIO GRANDE ST,procedural estimate
 552282,,backdrop,4.58,masonry,#986358,1,3 2 3 2,extrusion,flat,E 13TH ST,procedural estimate
-552344,,play,19.78,masonry,#d3ccc1,6,6 7 13 7 6 3 1 2,extrusion,flat,NUECES ST,procedural estimate
+552344,Capitol Quarters,play,19.78,render and glazing,white,5,6 7 13 7 6 3 1 2,glazed stair and window shades,terrace,NUECES ST,"Architect photos, engineer account and newer City height"
 552406,,play,3.89,masonry,#c3937c,1,1 4 1 4,extrusion,flat,E 18TH ST,procedural estimate
 552484,,backdrop,3.37,masonry,#d3ccc1,1,1 1 1 1,extrusion,flat,WALLER ST,procedural estimate
 552557,,backdrop,4.07,masonry,#d3c49e,1,3 2 3 2,extrusion,flat,SPENCE ST,procedural estimate
@@ -2307,7 +2307,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 588541,,play,14.65,masonry,#d3ccc1,4,1 2 1 3 1 1 1 2 1 1 1 1 1 1 1 1 1 8 1 1 1 1 1 1 1 1,extrusion,flat,PEARL ST,procedural estimate
 588603,,backdrop,8.9,masonry,#c3937c,3,2 1 2 1 1 1 1 1 4 1 1 1,extrusion,mechanical units,HARWOOD PL,procedural estimate
 588672,,play,6.11,masonry,#c4b39e,2,2 3 2 3,extrusion,mechanical units,W 10TH ST,procedural estimate
-588678,,play,9.16,masonry,#aaaba3,3,5 2 2 1 1 2 1 1 4,extrusion,mechanical units,W 11TH ST,procedural estimate
+588678,602 West Eleventh,play,9.16,brick,buff,2,5 2 2 1 1 2 1 1 4,square piers and vent,low hip,W 11TH ST,District photo 19 and 2017 roof returns
 588686,,play,34.33,masonry,#c4b39e,10,28 1 2 1 1 6 1 22 5 20 7,extrusion,mechanical units,S 1ST ST,procedural estimate
 588698,,backdrop,6.14,masonry,#d3c49e,2,1 1 5 2 1 1 5 2,extrusion,mechanical units,E MONROE ST,procedural estimate
 588742,,backdrop,11.09,masonry,#c4b39e,3,4 2 1 2 4 1 1 1 1 2,extrusion,mechanical units,AVONDALE RD,procedural estimate
@@ -2736,7 +2736,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 614657,,play,8.47,masonry,#c3937c,2,5 3 5 3,extrusion,mechanical units,W 18TH ST,procedural estimate
 614675,,play,3.56,masonry,#d3c49e,1,2 1 2 1,extrusion,flat,E GIBSON ST,procedural estimate
 614694,,backdrop,8.54,masonry,#986358,2,4 3 4 3,extrusion,mechanical units,HARWOOD PL,procedural estimate
-614706,,play,5.99,masonry,#c3937c,2,1 1 2 1 1 2 3 2,extrusion,flat,RIO GRANDE ST,procedural estimate
+614706,1105 Rio Grande rear building,play,5.99,siding,light,1,1 1 2 1 1 2 3 2,louver,hip,RIO GRANDE ST,"2017 City review and district inventory, rear building assignment inferred"
 614707,,play,9.72,masonry,#d3ccc1,3,14 10 14 10,extrusion,flat,E 4TH ST,procedural estimate
 615157,,backdrop,2.03,masonry,#9b8271,1,1 1 1 1,extrusion,flat,OLANDER ST,procedural estimate
 615165,,backdrop,4.51,masonry,#d3c49e,1,2 5 3 3 1 3,extrusion,flat,ALAMEDA DR,procedural estimate
@@ -2843,7 +2843,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 623964,,backdrop,8.77,masonry,#d3c49e,3,1 1 4 5 1 2 1 1 1 1 4 2 2 5 2 1,extrusion,mechanical units,E 11TH ST,procedural estimate
 623983,,play,3.31,masonry,#986358,1,1 2 1 2,extrusion,flat,W 8TH ST,procedural estimate
 623987,,play,11.1,masonry,#c4b39e,3,1 2 1 1 1 2 3 8 4 9,extrusion,flat,ACADEMY DR,procedural estimate
-624005,,play,8.77,masonry,#9b8271,3,1 1 1 1 6 4 1 1 3 1 1 1 1 3,extrusion,flat,W 12TH ST,procedural estimate
+624005,605 West Twelfth,play,8.77,siding,light,1,1 1 1 1 6 4 1 1 3 1 1 1 1 3,recessed steps,hip,W 12TH ST,District page 22 and 2017 roof returns
 624014,,backdrop,5.34,masonry,#aaaba3,2,1 5 3 5 1 1 1 1,extrusion,flat,BRACKENRIDGE ST,procedural estimate
 624047,,play,2.7,masonry,#9b8271,1,2 6 2 6,extrusion,flat,N IH 35 SVRD NB,procedural estimate
 624111,,backdrop,11.4,masonry,#d3c49e,3,1 12 1 1 1 1 2 1 2 1 2 9 1 3 1 1 1 1 5 1,extrusion,flat,,procedural estimate
@@ -3087,7 +3087,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 654647,,backdrop,9.28,masonry,#c4b39e,3,2 2 1 1 1 4 2 1 2 1 1 3 2 2,extrusion,mechanical units,HARWOOD PL,procedural estimate
 654648,Rusk outbuilding,play,3.32,estimated masonry,estimated grey,1,3 2 2 1 1 1,small freestanding structure,flat,SAN JACINTO BLVD,City height with estimated finish
 654654,,play,3.89,masonry,#c4b39e,1,1 2 1 1 2 3,extrusion,flat,W 16TH ST,procedural estimate
-654672,,play,7.05,masonry,#9b8271,2,1 1 5 4 5 1 1 3,extrusion,mechanical units,W 12TH ST,procedural estimate
+654672,603 West Twelfth,play,7.05,siding,light,1,1 1 5 4 5 1 1 3,Craftsman porch,cross gable,W 12TH ST,District page 22 and 2017 roof returns
 654735,,backdrop,3.56,masonry,#9b8271,1,1 1 1 1,extrusion,flat,NASH HERNANDEZ SR RD,procedural estimate
 654779,,play,111.76,glass,#4e6774,30,1 5 2 1 39 2 3 17 1 1 10 1 31 15,extrusion,mechanical units,DAVIS ST,procedural estimate
 654793,,play,3.68,masonry,#aaaba3,1,3 2 3 2,extrusion,flat,NUECES ST,procedural estimate
@@ -3145,7 +3145,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 656209,,play,27.91,masonry,#c3937c,8,9 1 1 2 2 5 1 3 1 3 2 1 1 4 1 2 1 3 1 4 1 4 1 2 1 2 1 2 1 3 1 3 2 1 1 1 1 1 2 1 1 1 3 1 1 1 2 1 1 1 2 3 8 2 1 2 1 1 1 3 1 1 1 3 1 1 1 3 1 1 1 2 1 1 1 1 1 1 1 3 1 1 1 4 1 2 1 1 2 2 1 2 1 1 1 2 4 1 2 1 1 1 3 1 1 1 1 2,extrusion,mechanical units,E 11TH ST,procedural estimate
 656221,,play,8.89,masonry,#aaaba3,3,1 15 1 2 5 17 1 2 1 1 3 1 1 2,extrusion,mechanical units,LEON ST,procedural estimate
 656239,,backdrop,5.96,masonry,#986358,2,1 1 1 1 1 1 2 1 1 3 2 1 2 1 1 1 1 2,extrusion,flat,E 14TH ST,procedural estimate
-656262,,play,10.75,masonry,#d3c49e,3,7 7 4 1 3 6,extrusion,mechanical units,W 12TH ST,procedural estimate
+656262,1111 Rio Grande,play,10.75,brick,pale yellow,2,7 7 4 1 3 6,arched middle bay and metal shades,parapet,W 12TH ST,City office study page 64 and district inventory page 34
 656265,,play,30.41,masonry,#c3937c,9,10 3 1 4 1 1 7 1 1 7,extrusion,mechanical units,COLORADO ST,procedural estimate
 656285,,play,3.28,masonry,#c4b39e,1,1 2 1 2,extrusion,flat,NUECES ST,procedural estimate
 656333,,play,8.03,masonry,#aaaba3,2,3 4 3 4,extrusion,mechanical units,W MARTIN LUTHER KING JR BLVD,procedural estimate
@@ -3476,7 +3476,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 698987,,backdrop,33.89,masonry,#d3ccc1,10,11 8 2 1 2 11 11 20,extrusion,mechanical units,SPEEDWAY,procedural estimate
 699094,,backdrop,2.69,masonry,#9b8271,1,1 1 1 1,extrusion,flat,RAVINE DR,procedural estimate
 699098,,backdrop,9.04,masonry,#c3937c,3,3 3 3 3,extrusion,flat,LAMBIE ST,procedural estimate
-699100,,play,7.47,masonry,#986358,2,3 3 3 3,extrusion,mechanical units,W 11TH ST,procedural estimate
+699100,Hatzfeld House,play,7.47,brick,warm red,2,3 3 3 3,arched door and upper addition,pitched,W 11TH ST,"District photo 13, 2025 inspection and 2017 returns above survey feature 620707"
 699103,,play,59.53,glass,#788486,16,15 1 2 30 13 3 23 2 12 13 5 2 14 6 16 7 1 9 1 33,extrusion,mechanical units,NUECES ST,procedural estimate
 699166,,backdrop,6.0,masonry,#aaaba3,2,5 4 4 2 1 2,extrusion,flat,BRUSHY ST,procedural estimate
 699181,,play,18.88,masonry,#c4b39e,5,1 5 1 1 1 1 8 1 1 1 1 3 1 1 1 2 1 1 1 1 7 1 1 1,extrusion,mechanical units,THE CIRCLE,procedural estimate
@@ -3520,7 +3520,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 700131,,backdrop,9.48,masonry,#d3c49e,3,2 3 1 1 1 6 2 10,extrusion,mechanical units,E 13TH ST,procedural estimate
 700184,,play,8.7,masonry,#d3ccc1,2,5 3 2 1 1 1 3 2,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
 700211,,play,15.66,masonry,#c3937c,4,10 4 10 4,extrusion,mechanical units,W 17TH ST,procedural estimate
-700214,,play,6.24,masonry,#9b8271,2,2 3 2 3,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
+700214,1105 Rio Grande bungalow,play,6.24,siding,light,1,2 3 2 3,louver and porch,hip,RIO GRANDE ST,"City review, district inventory and 2017 roof returns"
 700253,,play,11.13,masonry,#c3937c,3,1 1 2 2 1 2 1 1 1 3 1 1 2 3 5 8 1 1 1 3,extrusion,flat,W 18TH ST,procedural estimate
 700306,,play,5.69,masonry,#d3c49e,2,2 3 3 3 1 1,extrusion,flat,RIVER ST,procedural estimate
 700362,Ronald Earle Building,play,28.03,concrete fins and glass,white and aqua,6,5 1 9 12 15 8 1 5,two stepped volumes,estimated flat deck and coping,SAN ANTONIO ST,"County FY2019 cover and City maximum, 2017 excavation without roof returns"

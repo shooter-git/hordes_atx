@@ -2,6 +2,8 @@ import { isEarle, earlePlates } from './earlePlan'
 import { isGuadalupeWest, guadalupeWestPlates } from './guadalupeWestPlan'
 import { isAntonioWest, antonioWestPlates } from './antonioWestPlan'
 import { isNuecesEast, nuecesEastPlates } from './nuecesEastPlan'
+import { isRioVilla, rioVillaPlates } from './rioVillasPlan'
+import { isRioNorth, rioNorthPlates } from './rioNorthPlan'
 import { isGranger, grangerPlates } from './grangerPlan'
 import { isLavacaOffice, lavacaOfficePlates } from './lavacaOfficePlan'
 import { isNueces, nuecesPlates } from './nuecesPlan'
@@ -29,6 +31,8 @@ const sheets = {
   guadalupeWest: { matches: isGuadalupeWest, plates: guadalupeWestPlates },
   antonioWest: { matches: isAntonioWest, plates: antonioWestPlates },
   nuecesEast: { matches: isNuecesEast, plates: nuecesEastPlates },
+  rioVillas: { matches: isRioVilla, plates: rioVillaPlates },
+  rioNorth: { matches: isRioNorth, plates: rioNorthPlates },
   granger: { matches: isGranger, plates: grangerPlates },
   lavacaOffice: { matches: isLavacaOffice, plates: lavacaOfficePlates },
   nueces: { matches: isNueces, plates: nuecesPlates },
