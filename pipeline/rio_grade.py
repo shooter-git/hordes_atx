@@ -52,7 +52,7 @@ def fit(twelfth=False):
         tree = cKDTree(tree.data[~excavation])
         return [east, patch(-510, 88, 126, 162, 2), patch(-620, 80, 126, 170, 2),
                 patch(-732, 78, 130, 174, 2), patch(-846, 74, 134, 180, 2),
-                patch(-846, 224, 150, 140, 2)]
+                patch(-846, 224, 150, 140, 2), patch(-724, 224, 136, 140, 2)]
     return [patch(-734, 434, 134, 370, 2), patch(-624, 670, 248, 138, 2)]
 
 
