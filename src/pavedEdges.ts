@@ -153,10 +153,14 @@ function profile(
     const prev = cuts[cuts.length - 1]
     // Resolve the short grade breaks at the lower turn and the
     // approach to Eighth. Preserve all measured transverse stations.
-    const bend = (fit?.id === 1213 && stop > 94) || (fit?.id === 353 && prev < 38) ||
+    const bend = (fit?.id === 330 && stop > 89) || (fit?.id === 52 && prev < 14) ||
+      (fit?.id === 1213 && stop > 94) || (fit?.id === 353 && prev < 38) ||
       (fit?.id === 147 && prev < 59) || (fit?.id === 1214 && prev < 84) ||
       (fit?.id === 147 && stop > 89) || (fit?.id === 352 && prev < 11)
-    const n = Math.ceil((stop - prev) / (bend ? 0.28 : split ? 0.68 : 1.45))
+    const tight = (fit?.id === 962 && prev < 38 && stop > 26) ||
+      (fit?.id === 243 && prev < 69 && stop > 55) ||
+      (fit?.id === 419 && prev < 44 && stop > 30) || fit?.id === 390
+    const n = Math.ceil((stop - prev) / (bend ? 0.28 : tight || split ? 0.68 : 1.45))
     for (let i = 1; i <= n; i++) cuts.push(prev + ((stop - prev) * i) / n)
   }
   return { width, name, start, end, offset, cuts, first, last }

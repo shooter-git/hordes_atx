@@ -5,7 +5,7 @@ import type { StreetVisibility } from './streetVisibility'
 // neighborhood. Changing distance only uploads its visible index ranges.
 // Fine tiles and their raycast geometry remain separate near the camera.
 type Piece = { tile: T.Mesh; start: number; end: number; active: boolean }
-type Region = { mesh: T.Mesh; pieces: Piece[]; source: Uint16Array }
+type Region = { mesh: T.Mesh; pieces: Piece[]; source: Uint16Array | Uint32Array }
 export class TerrainBands extends T.Group {
   private regions: Region[] = []
   constructor(terrain: T.Group, material: T.Material) {
@@ -44,11 +44,16 @@ export class TerrainBands extends T.Group {
       g.setAttribute('position', new T.Float32BufferAttribute(xyz, 3))
       g.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
       g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-      g.setIndex(new T.Uint16BufferAttribute(source, 1).setUsage(T.DynamicDrawUsage))
+      // A region containing several fitted street grids can exceed
+      // 65,535 shared vertices. Keep its immutable and streaming copies
+      // the same width so a visibility update cannot wrap an index.
+      const Index = xyz.length / 3 > 65535 ? Uint32Array : Uint16Array
+      const indices = new Index(source)
+      g.setIndex(new T.BufferAttribute(indices.slice(), 1).setUsage(T.DynamicDrawUsage))
       g.computeBoundingSphere()
       const mesh = new T.Mesh(g, material)
       mesh.visible = false
-      this.regions.push({ mesh, pieces, source: Uint16Array.from(source) })
+      this.regions.push({ mesh, pieces, source: indices })
       this.add(mesh)
     }
   }

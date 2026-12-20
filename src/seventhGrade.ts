@@ -3,7 +3,7 @@ import { inAvenue } from './avenuePlan'
 
 // Work in street axes. The high and low carriageways converge eastward.
 // A coarse downtown grid alone bridges the bank and tips both lanes.
-function sample(p: (typeof terrain)[number], u: number, v: number, y: number, edge: number) {
+export function sample(p: (typeof terrain)[number], u: number, v: number, y: number, edge: number) {
   const a = u - p.u,
     b = v - p.v
   const t = Math.min(1, Math.min(a, b, p.width - a, p.height - b) / edge)
@@ -27,7 +27,17 @@ export function westSoil(x: number, z: number, dem: number, h: number) {
   const [u, v] = inAvenue(x, z)
   const weight = Math.min(
     1,
-    Math.max(0, Math.min(x + 800, -520 - x, z - 210, 550 - z, Math.max(-610 - x, z - 236)) / 6)
+    Math.max(
+      0,
+      Math.min(
+        x + 950,
+        -520 - x,
+        z - 180,
+        680 - z,
+        Math.max(-610 - x, z - 236),
+        Math.max(-550 - x, 550 - z)
+      ) / 6
+    )
   )
   if (!weight) return dem
   // Keep the coarse tile out of the steep west bank and its lower kerb.

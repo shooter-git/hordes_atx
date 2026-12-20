@@ -73,7 +73,7 @@ test('Fifth to Eleventh closes on both axes, including all seven segments around
 
 test('four-way intersections with coincident starts retain each individual survey', () => {
   const matches = display.roads.filter((r) => sideIndex(r))
-  assert.equal(matches.length, 113)
+  assert.equal(matches.length, 124)
   for (const r of matches) {
     const row = sideRoads[sideIndex(r) - 16]
     assert.equal(r.name, row.name)
@@ -101,7 +101,7 @@ test('upper station rows keep capacity and their full bicycle length out of traf
     }
   const stops = sideSites.filter(([k, , v]) => k === 'stop' && v < 890)
   const shelters = sideSites.filter(([k, , v]) => k === 'shelter' && v < 890)
-  assert.equal(stops.length, 8)
+  assert.equal(stops.length, 9)
   assert.equal(shelters.length, 5)
   for (const [, u, v, a, depth, , , length] of shelters) {
     for (const end of [-1, 1])

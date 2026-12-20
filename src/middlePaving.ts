@@ -1,3 +1,5 @@
+import { towerBeds } from './rioWalk'
+import rio from './data/rioPaving.json'
 import west from './data/westPaving.json'
 import { clipWalks, pavingSheets, type PavingGrade } from './sidePaving'
 import type { Batch } from './mesh'
@@ -21,6 +23,8 @@ export function middleWalks(walks: Road[]) {
     [-613, -485, 354, 463],
     [-485, -389, 445, 463],
     [-613, -389, 463, 683],
+    [-725, -613, 443, 789],
+    [-613, -389, 683, 789],
     [-389, -278, 237, 892],
     [-391, -281, 892, 1325],
     [208, 315, 240, 895],
@@ -36,7 +40,9 @@ export function middlePaving(
   pavingSheets(buildings, walk, parking, grade, sheets, 237)
   pavingSheets(buildings, walk, parking, grade, county, 237)
   pavingSheets(buildings, walk, parking, grade, west, 463)
+  pavingSheets(buildings, walk, parking, grade, rio, 443)
   for (const { id } of buildings) {
+    if (id === '548904') towerBeds(walk, grade)
     const patch = landings[id]
     if (!patch) continue
     // These surfaces overlap the walk and lane by 4 cm in plan. Keep

@@ -5,7 +5,7 @@ import {plazaGrade as countyPlazaGrade} from './plazaGrade'
 import {plazaFixtures,plazaRoof} from './justicePlan'
 import {cathedralWalk} from './cathedralSteps'
 import {streetSheet,updateStreetHeights} from './streetSheets'
-import {westSeventhLane} from './sideStreets'
+import {lowerTurnCut,westSeventhLane} from './sideStreets'
 import {streetDecks} from './streetDecks'
 import {civicWalk,civicFixtures} from './guadalupeEastPlan'
 import { isBrazosSixth } from './brazosSixthPlan'
@@ -310,7 +310,7 @@ export class City {
    const weight=clamp(Math.min((x+610)/8,(-456-x)/8,(z-130)/8,(330-z)/8,(119-east)/4,(east-16)/3,(161-south)/3,Math.abs(south-57)/3-2),0,1)
    return garageGrade(x,z,civicGrade(x,z,street+(surface-street)*weight))
   }
-  if(this.hasCapitol&&deck===undefined&&(z>68||x< -400&&z>4)&&z<1416&&x> -820&&x<276)return avenueGrade(x,z,surface)
+  if(this.hasCapitol&&deck===undefined&&(z>68||x< -400&&z>4)&&z<1416&&x> -944&&x<276)return avenueGrade(x,z,surface)
   if(this.hasCapitol&&((x> -55&&x< -38&&z>34&&z<50)||(x> -31&&x< -4&&z< -38&&z> -57)))return frontGrade(x,z,surface)
   if(this.hasLibrary&&atPlaza(x,z))return plazaGrade(x,z,surface)
   if(this.campusCourt&&atCourt(x,z))return courtyard(x,z,surface)
@@ -529,10 +529,10 @@ export class City {
   let best=Infinity,goal: (Pos & {yaw:number}) | undefined
   for(const road of this.roads){
    if(name&&!road.name?.toLowerCase().includes(name.toLowerCase()))continue
-   const lane=westSeventhLane(road),path=lane??road.p
+   const lane=westSeventhLane(road),path=lane??road.p,cut=lowerTurnCut(road)
    for(let i=1;i<path.length;i++){
     const [ax,az]=path[i-1],[bx,bz]=path[i],dx=bx-ax,dz=bz-az
-    const t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0)
+    const t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,cut?1-cut/Math.hypot(dx,dz):1)
     const u=ax+t*dx,v=az+t*dz,d=Math.hypot(u-x,v-z)
     if(d<best && !this.blocked(u,v,2)&&!this.wet(u,v)){
      const dir=!lane&&dz>0?-1:1
