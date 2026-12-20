@@ -1,3 +1,5 @@
+import {isWestNinthSouth,westNinthSouthPlates} from './westNinthSouthPlan'
+import {isWestNinthNorth,westNinthNorthPlates} from './westNinthNorthPlan'
 import {isNinthNorth,ninthNorthPlates} from './ninthNorthPlan'
 import {isNinthSouth,ninthSouthPlates} from './ninthSouthPlan'
 import {isSampsonHouse,sampsonHousePlates} from './sampsonHousePlan'
@@ -39,6 +41,8 @@ const sheets = {
   antonioWest: { matches: isAntonioWest, plates: antonioWestPlates },
   nuecesEast: { matches: isNuecesEast, plates: nuecesEastPlates },
   rioVillas: { matches: isRioVilla, plates: rioVillaPlates },
+  westNinthNorth: { matches:isWestNinthNorth, plates:westNinthNorthPlates },
+  westNinthSouth: { matches:isWestNinthSouth, plates:westNinthSouthPlates },
   ninthNorth: { matches:isNinthNorth, plates:ninthNorthPlates },
   ninthSouth: { matches:isNinthSouth, plates:ninthSouthPlates },
   sampsonHouse: { matches:isSampsonHouse, plates:sampsonHousePlates },

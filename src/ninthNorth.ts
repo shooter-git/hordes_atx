@@ -18,6 +18,7 @@ import {
   eave,
   ninthNorthPlates,
   ninthTop,
+  type Flight,
   flights,
   height,
   stairPoint,
@@ -76,7 +77,30 @@ function roof(g: Batch, p: Point[], id: string, tone: number) {
   } else if (id === pediment) {
     cuts.push([1, 0, -654.1], [1, 1, 373.72 - 654.1], [-1, 1, 373.72 + 654.1])
   } else cuts.push([0, 1, 379.12], [0, 1, 379.12 - 1.81 / 0.456])
-  const fit = (q: Point) => ninthTop(id, ...q)
+  cutRoof(
+    g,
+    p,
+    cuts,
+    (q) => ninthTop(id, ...q),
+    eave(id),
+    color,
+    tone,
+    id === pediment ? lime : ivory,
+    id === bay
+  )
+}
+
+export function cutRoof(
+  g: Batch,
+  p: Point[],
+  cuts: Cut[],
+  fit: (q: Point) => number,
+  sill: number,
+  color: number,
+  tone: number,
+  trim: number,
+  flush = false
+) {
   for (const ring of roofPlanes(
     p.map((q) => inAvenue(...q)),
     cuts
@@ -91,15 +115,15 @@ function roof(g: Batch, p: Point[], id: string, tone: number) {
       const r = ring[(i + 1) % ring.length]
       g.pos[start + 3 * i + 1] = fit(l)
       if (cuts.some((c) => !distance(c, l) && !distance(c, r))) continue
-      const y = eave(id) - 0.002
+      const y = sill - 0.002
       if (Math.max(fit(l), fit(r)) <= y + 0.003) continue
       g.quad(at(...l, y), at(...r, y), at(...r, fit(r)), at(...l, fit(l)), tone)
       const f = wall(g, a(...l), a(...r), 0)
       const dy = fit(r) - fit(l)
       // Keep verge boards flush where the main roof overhangs the low gallery.
-      if (id === bay && (Math.abs(l[0] + 691.03) < 0.001 || Math.abs(l[1] - 389.78) < 0.001)) continue
+      if (flush && (Math.abs(l[0] + 691.03) < 0.001 || Math.abs(l[1] - 389.78) < 0.001)) continue
       f.box(
-        id === pediment ? lime : ivory,
+        trim,
         f.m,
         (fit(l) + fit(r)) / 2 - 0.035,
         0.046,
@@ -126,8 +150,8 @@ function guard(f: Face, y: number, d: number, near: boolean, color = coal) {
       0.043
     )
 }
-function stairs(g: Batch, id: string, near: boolean) {
-  for (const s of flights)
+export function stairs(g: Batch, id: string, near: boolean, runs: Flight[] = flights) {
+  for (const s of runs)
     if (s.id === id) {
       const step = s.run / s.n
       for (let i = 0; i < s.n; i++) {
@@ -170,21 +194,7 @@ function stairs(g: Batch, id: string, near: boolean) {
     }
 }
 
-export function ninthNorth(
-  b: Building,
-  g: Batch,
-  ground: Ground,
-  near: boolean,
-  probe = 0.5,
-  light?: Batch
-) {
-  const { id } = b,
-    start = g.uv.length,
-    plates = ninthNorthPlates(b),
-    p = plates[0][0],
-    Y = eave(id)
-  const box = (color: number, u: number, v: number, y: number, w: number, d: number, h: number) =>
-    g.box(color, ...at(u, v, y), w, h, d, -0.306)
+export function houseTrim(g: Batch, id: string, near: boolean) {
   function sash(f: Face, t: number, y: number, w: number, h: number, n = 2, c = ivory, modern = false) {
     const mid = y + h / 2
     f.plate(shadow, t, mid, 0.024, w + 0.18, h + 0.18)
@@ -252,6 +262,24 @@ export function ninthNorth(
     f.box(ivory, t, y - 0.066, d / 2, w, 0.201, d + 0.1)
     if (near) f.box(0xb7b29f, t, y - 0.037, d + 0.063, w + 0.08, 0.057, 0.054)
   }
+  return { sash, entrance, hoodRoof }
+}
+export function ninthNorth(
+  b: Building,
+  g: Batch,
+  ground: Ground,
+  near: boolean,
+  probe = 0.5,
+  light?: Batch
+) {
+  const { id } = b,
+    start = g.uv.length,
+    plates = ninthNorthPlates(b),
+    p = plates[0][0],
+    Y = eave(id)
+  const box = (color: number, u: number, v: number, y: number, w: number, d: number, h: number) =>
+    g.box(color, ...at(u, v, y), w, h, d, -0.306)
+  const { sash, entrance, hoodRoof } = houseTrim(g, id, near)
   function balcony(f: Face, t: number, y: number, w: number, d: number) {
     const l = t - w / 2,
       r = t + w / 2

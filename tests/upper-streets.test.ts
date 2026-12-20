@@ -74,7 +74,7 @@ test('Fifth to Eleventh closes on both axes, including all seven segments around
 
 test('four-way intersections with coincident starts retain each individual survey', () => {
   const matches = display.roads.filter((r) => sideIndex(r))
-  assert.equal(matches.length, 136)
+  assert.equal(matches.length, 138)
   for (const r of matches) {
     const row = sideRoads[sideIndex(r) - 16]
     assert.equal(r.name, row.name)

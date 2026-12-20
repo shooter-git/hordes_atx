@@ -31,7 +31,7 @@ registerPedestrians(w, beds, occupied)
 
 test('The cross streets preserve mapped nodes and draw the correct directions and crossing on W Ninth', () => {
   const roads = w.roads.filter(crossStreet)
-  assert.equal(roads.length, 166)
+  assert.equal(roads.length, 168)
   for (const road of roads) {
     const index = w.roads.indexOf(road),
       n = crossStreet(road)
@@ -47,8 +47,8 @@ test('The cross streets preserve mapped nodes and draw the correct directions an
     else if (n <= 4) assert.equal(dir, 0)
     else assert.equal(dir * Math.sign(road.p[1][0] - road.p[0][0]) || 0, n >= 11 ? 0 : n % 2 ? 1 : -1)
     const bounds = approaches(w, road, 1)
-    // The west arm of San Antonio at Ninth is stop-controlled.
-    if (road.name === 'W 9TH ST') assert.equal(!!bounds.start, index !== 734 && index !== 962)
+    // Stop-controlled Ninth Street approaches use the marked stop line.
+    if (road.name === 'W 9TH ST') assert.equal(!!bounds.start, index !== 734 && index !== 962 && index !== 466)
     const g = new Batch()
     crossPaint(road, g, city.ground, bounds.from, bounds.to)
     // Single eastbound lanes share the paint on the merged section.
