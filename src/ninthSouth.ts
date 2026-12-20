@@ -214,7 +214,7 @@ export function ninthSouth(
     }
   }
   function door(f: Face, t: number, y: number, label = '', glazed = true) {
-    const w = grand ? 1.092 : 0.94
+    const w = grand ? 1.092 : small ? 0.794 : 0.94
     const dark = webb ? 0x86422f : grand ? 0x73402b : small ? 0x295566 : 0x4b4138
     const fan = grand || webb
     f.plate(shadow, t, y + 1.114, 0.033, w + 0.296, 2.263)
@@ -295,7 +295,7 @@ export function ninthSouth(
         }
         if (i === 0) row([5.63, 8.37, 10.821], floor + 0.638, 1.52, 1.499, 2)
         if (i === 2) row([1.592, 4.631, 7.249, 10.639], floor + 0.642, 1.672, 1.594, 2)
-      } else if (i === 3 || (k === 2 && i === 0)) sash(f, f.m, floor + 0.747, 1.734, 1.35, 2)
+      } else if (i === 3 || (k === 2 && i === 0)) sash(f, f.m, floor + 0.612, 1.734, 1.35, 2)
     }
     if (twin) {
       if (!k) {
@@ -312,7 +312,7 @@ export function ninthSouth(
     }
     if (small) {
       if (i === 2) {
-        door(f, 0.94, floor)
+        door(f, 0.55, floor)
         sash(f, 3.414, floor + 0.747, 0.877, 1.355)
         sash(f, 3.37, 21.053, 0.887, 1.272)
       } else if (i === 3) {
@@ -547,6 +547,11 @@ export function ninthSouth(
               f.box(grand ? ash : color, x, y - 0.582, (i + 0.5) * d, 0.129, 1.326, d)
             }
           }
+          if (craft) {
+            f.box(finish, x, floor - height + 0.245, q.d / 2, 0.227, 0.36, length, angle)
+            f.box(frost, x, floor - height + 0.427, q.d / 2, 0.255, 0.063, length, angle)
+            continue
+          }
           const c = twin || small ? trim : iron
           f.box(c, x, floor - height + 0.881, q.d / 2, 0.052, 0.062, length + 0.072, angle)
           const posts = small ? 16 : near ? q.n : 2
@@ -574,8 +579,25 @@ export function ninthSouth(
           box(frost, u, v, h + 0.387, W + 0.026, D + 0.028, 0.119)
           if (near) box(ash, u, v, h + 0.279, W + 0.006, D + 0.01, 0.031)
         } else {
-          box(0x48512b, u, v, h + 0.469, W + 0.009, D, 0.91)
-          if (near) g.oval(i % 2 ? 0x627039 : 0x596639, ...at(u, v, h + 0.836), W * 0.99, 0.33, D * 0.82)
+          const crown = h + 0.771 + 0.038 * Math.cos(i * 1.81)
+          box(0x444b2a, u, v, h + 0.404, W + 0.008, D - 0.134, 0.765)
+          if (near)
+            for (let j = 0; j < 5; j++) {
+              const t = i * 13 + j * 7.684
+              const x = u + W * 0.27 * Math.sin(t),
+                z = v + D * 0.34 * Math.cos(t)
+              g.oval(
+                [0x626c38, 0x4e602a, 0x566832, 0x4d572e][(i + j) % 4],
+                ...at(x, z, crown - 0.061 * j),
+                W * 0.744,
+                0.368,
+                D * 0.42,
+                0.12,
+                t,
+                0.18,
+                true
+              )
+            }
         }
       }
     }

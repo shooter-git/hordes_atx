@@ -13,9 +13,9 @@ Vertical rays into the far models hit all 3,901 [USGS 2017 tile 3097433c1](https
 | Building | Stations | Median | 90th percentile |
 | --- | ---: | ---: | ---: |
 | 548475 Moore–Flack | 1,301 | 0.19 | 0.55 |
-| 570153 Boardman–Webb–Bugg | 778 | 0.16 | 0.75 |
+| 570153 Boardman–Webb–Bugg | 778 | 0.16 | 0.74 |
 | 714028 duplex | 817 | 0.15 | 0.81 |
-| 653380 bungalow | 911 | 0.42 | 0.78 |
-| 653657 garage apartment | 94 | 0.56 | 3.54 |
+| 653380 bungalow | 911 | 0.15 | 0.61 |
+| 653657 garage apartment | 94 | 0.34 | 3.29 |
 
 The garage apartment has the weakest comparison. Several low returns form nearly vertical bands at the north and east faces. At one east station the building samples span more than four metres in height over a few decimetres of plan distance. They remain in the error calculation. The model takes the hip ridge from the high cluster near game elevation 27.1 m. A similar uncertainty affects the change from the high Boardman roof to the low rear extension. The data do not establish exact current elevations.
