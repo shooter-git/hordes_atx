@@ -30,4 +30,4 @@ For example, the 803½ outline spans street-grid v511.89 to 521.02 m. Returns on
 | 675644 | 216 | 0.45 | 2.92 |
 | 697018 | 589 | 0.03 | 0.35 |
 
-The percentiles here use linear interpolation. The row totals 10,716 distant and 45,122 close triangles with the lighting batches.
+The percentiles here use linear interpolation. The row totals 10,776 distant and 45,182 close triangles with the lighting batches.

@@ -62,7 +62,6 @@ export const plans: Record<string, Plan> = {
       [[-740.89, 542.12, -733.92, 543.98], 24.73, 24.97],
       [[-733.12, 531.85, -732.36, 532.78], 27.64, 31.5],
       [[-740.47, 529.29, -735.13, 531.51], 24.04, 24.31],
-      [[-730.29, 537.11, -728.64, 539.65], 24.22, 24.71],
     ],
     porches: [
       [-730.29, 537.27, -728.94, 539.56],
@@ -307,12 +306,32 @@ export function westEighthSouthWalk(x: number, z: number, h: number) {
     }
   return h
 }
+// Shared by the curved portico and narrow roof contacts across its arch.
+export const porticoY = (t: number) =>
+  24.31 + (0.371 * (1 + Math.cos(Math.PI * Math.min(1, Math.abs(t / 0.841))))) / 2
+export const chimney = (id: string, k: number) => (id === brick && k === 2) || (id === casa && k === 1)
+export const coping = ([w, n, e, s]: Rect): Rect => [w - 0.04, n - 0.04, e + 0.04, s + 0.04]
+export const drip = (id: string, [w, n, e, s]: Rect): Rect | undefined =>
+  id === casa || id === studio ? [w - 0.021, n - 0.021, e + 0.021, s + 0.021] : undefined
 export function westEighthSouthPlates(b: Building): Plates {
   const id = b.id
   if (!isWestEighthSouth(id)) return []
   const { wing, stacks, roofs } = plans[id]
   const out: Plates = wing.map(([r, h]) => [ring(id, r), null, h])
-  for (const [r, y, h] of stacks) out.push([ring(id, r), y, h])
+  for (const [k, [r, y, h]] of stacks.entries()) {
+    out.push([ring(id, r), y, h])
+    if (chimney(id, k)) out.push([ring(id, coping(r)), h - 0.124, h])
+  }
+  if (id === casa) {
+    // Projecting cap above the perforated screen on the main entry.
+    out.push([ring(id, [-729.8835, 537.2855, -729.5885, 539.4545]), 24.662, 25.357])
+    for (let i = 0; i < 8; i++) {
+      const v = 537.189 + (2.362 * i) / 8,
+        V = v + 2.362 / 8,
+        top = porticoY((v + V) / 2 - 538.37)
+      out.push([ring(id, [-730.29, v, -728.644, V]), top - 0.179, top])
+    }
+  }
   for (const [r, c, y, Y] of roofs) {
     const n = Math.ceil((Y - y) / 0.38)
     // The sloping timber rake projects 196 mm beyond a gable wall.
@@ -320,7 +339,11 @@ export function westEighthSouthPlates(b: Building): Plates {
     // keeps its original surveyed extent.
     const lip = (i: number) =>
       c[i] === r[i] && c[(i + 1) % 4] === c[(i + 3) % 4] ? (i < 2 ? -0.196 : 0.196) : 0
-    out.push([ring(id, [r[0] + lip(0), r[1] + lip(1), r[2] + lip(2), r[3] + lip(3)]), y - 0.19, y])
+    out.push([
+      ring(id, drip(id, r) ?? [r[0] + lip(0), r[1] + lip(1), r[2] + lip(2), r[3] + lip(3)]),
+      y - 0.19,
+      y,
+    ])
     for (let j = 0; j < n; j++) {
       const value = (i: number) => r[i] + lip(i) + ((c[i] - r[i]) * (j + 0.5)) / n
       out.push([

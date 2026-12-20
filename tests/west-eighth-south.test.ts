@@ -139,6 +139,18 @@ for (const b of group)
         assert.ok(Math.abs(hit(x, z, expected - 0.25) - grade(x, z) - 0.048) < 0.047)
         assert.ok(Math.abs(hit(x, z) - Math.max(...q.map(([, , h]) => h))) < 0.2)
       }
+      if (id === casa || id === brick) {
+        const plates = westEighthSouthPlates(b)
+        const check = (u: number, v: number) => {
+          const [x, z] = groundPoint(id, u, v)
+          const h = Math.max(...plates.filter(([p]) => within(x, z, p)).map(([, , y]) => y))
+          assert.ok(Math.abs(h - hit(x, z)) < 0.193, [id, u, v, h, hit(x, z)].join())
+        }
+        if (id === casa) {
+          check(-733.149, 532.2)
+          for (let v = 537.2; v < 539.54; v += 0.049) check(-729.43, v)
+        } else check(-732.011, 511.84)
+      }
       const posts = westEighthSouthPosts(b)
       for (const s of stages.filter((q) => q.id === id)) {
         for (const t of [-1, 0, 1].map((k) => k * (s.w / 2 - 0.472))) {

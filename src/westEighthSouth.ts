@@ -8,6 +8,10 @@ import { ninthDetails } from './ninthDetails'
 import type { Rect } from './ninthSouthPlan'
 import {
   plans,
+  porticoY,
+  chimney,
+  coping,
+  drip,
   groundPoint,
   align,
   ring,
@@ -373,11 +377,10 @@ export function westEighthSouth(
         continue
       }
       const [w, n, e, s] = r
-      if (id === casa && k === 3) continue
-      const chimney = (id === brick && k === 2) || (id === casa && k === 1)
-      slab(r, h, h - y, chimney ? (id === brick ? rust : finish) : trim)
-      if (chimney) {
-        slab([w - 0.04, n - 0.04, e + 0.04, s + 0.04], h, 0.124, id === brick ? iron : 0xdcaf69)
+      const stack = chimney(id, k)
+      slab(r, h, h - y, stack ? (id === brick ? rust : finish) : trim)
+      if (stack) {
+        slab(coping(r), h, 0.124, id === brick ? iron : 0xdcaf69)
         continue
       }
       if (id === casa && k === 0) {
@@ -460,8 +463,7 @@ export function westEighthSouth(
       // 2024 east view. The canopy has a dipped edge on either
       // side of its central arch. Its brackets project over the steps.
       const f = local(-730.29, 542.15, -730.29, 531.48)
-      const y = (t: number) =>
-        24.31 + (0.371 * (1 + Math.cos(Math.PI * Math.min(1, Math.abs(t / 0.841))))) / 2
+      const y = porticoY
       const count = near ? 24 : 12
       for (let j = 0; j < count; j++) {
         const a = 2.599 + (2.362 * j) / count,
@@ -572,7 +574,11 @@ export function westEighthSouth(
   if (id === annex) apron([-774.71, 543.31, -768.1, 547.31])
   if (id === brick) apron([-740.09, 509.38, -734.1, 511.91])
   for (const [i, [r, h]] of wing.entries()) body(r, h, i)
-  for (const [i, R] of roofs.entries()) roof(R, i)
+  for (const [i, R] of roofs.entries()) {
+    roof(R, i)
+    const edge = drip(id, R[0])
+    if (edge) slab(edge, R[2] - 0.04, 0.031, wood)
+  }
   upper()
   for (const [i, r] of porches.entries()) deck(r, i)
   columns()
