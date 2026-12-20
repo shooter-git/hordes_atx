@@ -1,5 +1,5 @@
 import { inAvenue } from './avenuePlan'
-import { type Face } from './frontage'
+import { rail, type Face } from './frontage'
 import { at, face, stone, windows, iron, steel, slate, cream, glass, type Ground } from './lavacaDetails'
 import type { Batch } from './mesh'
 import { cutRoof } from './ninthNorth'
@@ -245,8 +245,22 @@ export function westSixthHillWest(
     )
     const paint = id === office ? ivory : unit ? 0xb3afa5 : cover ? accent[k] : colors[k]
     const color = id === office ? 0xcac7bb : unit ? 0xb4b4ac : h < 18.6 ? 0x8b7e70 : 0x93918b
-    if (base === null && isFitted(id, h)) cutRoof(g, ring, [], ([, v]) => fittedTop(id, v), h, color, paint, paint)
-    else g.cap(ring, h, color)
+    if (base === null && isFitted(id, h)) {
+      if (id === office) cutRoof(g, ring, [], ([, v]) => fittedTop(id, v), h, color, paint, paint)
+      else {
+        // This pitch meets the neighbouring flat cap directly. Projecting
+        // verge boards would cross the party wall and shadow that roof.
+        const start = g.pos.length
+        g.cap(ring, h, color)
+        for (const [i, [x, z]] of ring.entries()) {
+          const [X, Z] = ring[(i + 1) % ring.length]
+          const y = fittedTop(id, inAvenue(x, z)[1]),
+            Y = fittedTop(id, inAvenue(X, Z)[1])
+          g.pos[start + i * 3 + 1] = y
+          g.quad([x, h, z], [X, h, Z], [X, Y, Z], [x, y, z], paint)
+        }
+      }
+    } else g.cap(ring, h, color)
     if (cover) g.cap([...ring].reverse(), base!, 0x453c32)
     for (const [i, q] of ring.entries()) {
       const f = face(g, ring, i),
@@ -291,8 +305,13 @@ export function westSixthHillWest(
             }
           }
           f.box(accent[0], f.m, h - 0.21, 0.033, L, 0.361, 0.197)
-          if (h === 16.45 && v < 752)
-            for (const dy of [0.17, 1.06]) f.box(iron, f.m, h + dy, -0.16, L, 0.052, 0.078)
+          if (h === 16.45 && v < 752) {
+            if (near) rail(f, f.m, h, -0.16, L, 1.06, iron)
+            else {
+              for (const dy of [0.17, 1.06]) f.box(iron, f.m, h + dy, -0.16, L, 0.052, 0.078)
+              for (let j = 0; j <= 7; j++) f.box(iron, (j * L) / 7, h + 0.53, -0.16, 0.072, 1.06, 0.067)
+            }
+          }
         }
       } else if (Math.max(v, V) < 726.3 || (Math.abs(U - u) < 0.55 && Math.min(u, U) > -754.5)) {
         const [x, , z] = f.at(f.m, 0, 0.29),
