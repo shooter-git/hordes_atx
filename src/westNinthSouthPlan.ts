@@ -252,12 +252,19 @@ export function westNinthSouthWalk(x: number, z: number, h: number) {
     }
   return h
 }
+export const copingDepth = 0.142
+export function chimneyCap([w, n, e, s]: Rect): Rect {
+  return [w - 0.054, n - 0.054, e + 0.054, s + 0.054]
+}
 export function westNinthSouthPlates(b: Building): Plates {
   const id = b.id
   if (!isWestNinthSouth(id)) return []
   const { wing, stacks, roofs } = plans[id]
   const out: Plates = wing.map(([r, h]) => [ring(id, r), null, h])
-  for (const [r, y, h] of stacks) out.push([ring(id, r), y, h])
+  for (const [r, y, h] of stacks) {
+    out.push([ring(id, r), y, h - copingDepth])
+    out.push([ring(id, chimneyCap(r)), h - copingDepth, h])
+  }
   if (id === green) out.push([bay.map((p) => groundPoint(id, ...p)), null, 27.32])
   if (id === garden) {
     out.push([ring(id, terrace), 23.83, 24.12])

@@ -7,6 +7,8 @@ import { ninthDetails } from './ninthDetails'
 import type { Rect } from './ninthSouthPlan'
 import {
   plans,
+  copingDepth,
+  chimneyCap,
   groundPoint,
   align,
   ring,
@@ -441,8 +443,8 @@ export function westNinthSouth(
   for (const [j, R] of roofs.entries()) roof(R, j)
   for (const [r, y, h] of stacks) {
     const [w, n, e, s] = r
-    slab(r, h - 0.142, h - 0.142 - y, id === miller ? trim : brick)
-    slab([w - 0.054, n - 0.054, e + 0.054, s + 0.054], h, 0.142, trim)
+    slab(r, h - copingDepth, h - copingDepth - y, id === miller ? trim : brick)
+    slab(chimneyCap(r), h, copingDepth, trim)
     if (near) slab([w + 0.081, n + 0.081, e - 0.081, s - 0.081], h + 0.006, 0.007, iron)
   }
   special()

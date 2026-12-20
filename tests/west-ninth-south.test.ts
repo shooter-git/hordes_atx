@@ -119,6 +119,16 @@ for (const b of group)
         const h = hit(...groundPoint(id, u, v))
         assert.ok(Math.abs(y - h) < 0.052, [id, u, v, y, h].join())
       }
+      for (const [[w, n, e, s], , h] of plans[id].stacks) {
+        const plates = westNinthSouthPlates(b)
+        for (const u of [w - 0.04, e + 0.04])
+          for (const v of [n - 0.04, s + 0.04]) {
+            const [x, z] = groundPoint(id, u, v)
+            const top = Math.max(...plates.filter(([p]) => within(x, z, p)).map(([, , y]) => y))
+            assert.ok(Math.abs(hit(x, z) - h) < 0.005 && Math.abs(top - h) < 0.005)
+            assert.ok(!plates.some(([p, y, Y]) => within(x, z, p) && (y ?? 0) < h - 0.16 && Y >= h - 0.16))
+          }
+      }
       if (id === garden) {
         const q = westNinthSouthPlates(b)
         for (const u of [-796.16, -796.01, -795.91]) {

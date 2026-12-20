@@ -3,6 +3,7 @@
 ## West Avenue at Ninth
 
 - Extended the slab below the carport and portico. Matched the projecting gables to the collision model and replaced the outbuilding gable behind 707 West Tenth with a single slope.
+- Closed an 8 mm separation beneath the timber rake. Added separate support for the projecting chimney caps, including the outer corners on the Miller house.
 - [Block 0234](docs/west-ninth-hill.md) needs current measurements for the rear store and 901 West Avenue, confirmation of the covered drive and a follow-up on the two 5.61 m roof outliers. The former outdoor venue’s present furnishings remain uncertain.
 
 ## West Ninth to Tenth

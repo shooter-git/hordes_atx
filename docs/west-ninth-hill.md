@@ -29,3 +29,7 @@ The rear store, 663096, has seven classified cells out of 28. Its 25% coverage f
 Each [street segment](grades.csv) has 23 historical pairs. The greatest absolute vertical difference is 0.029 m along West Avenue (163), 0.032 m along Rio Grande (828), 0.038 m along Tenth (1273) and 0.030 m along Ninth (466). These centreline measurements do not resolve individual curbs, steps or walls.
 
 Run `node --import tsx --test tests/west-ninth*.test.ts` for the block checks. After building, run `node bench/westNinth.mjs .cache/west-ninth Medium` to capture the routes in both directions and the 24 additional views by day and night.
+
+Independent simulation checks covered 147 walking trials and 18 vehicle routes. The paving covers all 198,085 surveyed sample positions. Across 110,896 road probes the largest difference between asphalt and movement grade after removing the nominal road lift was 41 mm. These checks measure internal consistency.
+
+In both detail levels the roof test found support at 21,102 probes. Another 7,134 facade rays hit the intended surfaces. The first sweep exposed a narrow gap under the projecting gable trim and a chimney cap that extended 54 mm beyond its collision boundary. The trim now meets the wall and the cap has its own support at the top of the stack. These checks leave the historical roof errors above unchanged.
