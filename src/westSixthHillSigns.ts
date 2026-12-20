@@ -1,3 +1,4 @@
+import type { Planting } from './trees'
 import { avenue } from './avenuePlan'
 import { wall } from './frontage'
 import type { Ground } from './lavacaDetails'
@@ -91,5 +92,26 @@ export function westSixthHillSigns(g: Batch, ground: Ground) {
       lettering(f, sub, 0, -0.018, 0.066, 0.421 / sub.length, ink)
       f.plate(ink, 0, -0.161, 0.065, 0.288, 0.016)
     }
+  }
+}
+
+// Low planting between the two public walks and the raised entry at
+// 711 W Seventh. The eastern bed is shallower where 635232 turns south.
+export function westSixthHillBeds(plants: Pick<Planting, 'shrub'>, ground: Ground) {
+  const add = (u: number, v: number, r: number, h: number) => {
+    const [x, z] = avenue(u, v)
+    plants.shrub([x, ground(x, z) + 0.066, z], r, h)
+  }
+  for (let i = 0; i < 13; i++)
+    add(-809.86 + i * 0.503, 681.29 + 0.058 * Math.sin(i * 1.89), 0.31, 0.43 + 0.116 * Math.cos(i * 2.41))
+  for (let i = 0; i < 8; i++)
+    add(-799.77 + i * 0.423, 681.49 + 0.033 * Math.cos(i * 1.2), 0.217, 0.382 + 0.11 * Math.sin(i * 1.79))
+  // The long green island in the front row of 480186 and the two end
+  // bulbs in 574688 remain outside the marked stalls and the alley.
+  for (let i = 0; i < 8; i++)
+    add(-755.49 + i * 0.755, 682.52 + 0.164 * Math.sin(i * 3.6), 0.424, 0.308 + 0.053 * (i % 4))
+  for (let i = 0; i < 6; i++) {
+    add(-741.83 + 0.08 * Math.cos(i * 2), 702.91 + 0.752 * i, 0.315, 0.35 + 0.078 * Math.sin(i * 1.2))
+    add(-742.64 + 0.12 * Math.sin(i), 716.18 + 0.795 * i, 0.386, 0.32 + 0.081 * Math.cos(i * 1.2))
   }
 }
