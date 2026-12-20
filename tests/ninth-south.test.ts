@@ -135,3 +135,27 @@ for (const b of group)
       mesh.geometry.dispose()
       mesh.material.dispose()
     })
+test('The alley stair returns stop approaches from both street and upper landing', () => {
+  const stage = stages.find((s) => s.id === flat)!
+  const posts = ninthSouthPosts(group.find((b) => b.id === flat)!)
+  for (const [t, d] of [
+    [0.6, 0.19],
+    [0.6, -0.44],
+    [0.6, -1.11],
+    [0, -1.23],
+    [-0.35, -1.23],
+    [0.33, -1.23],
+  ]) {
+    const [x, z] = stagePoint(stage, t, d)
+    for (const level of [stage.y, plans[flat].floor]) {
+      assert.ok(
+        posts.some(
+          (p) =>
+            Math.abs(ninthSouthWalk(p.x, p.z, stage.y) - level) < 0.24 &&
+            Math.hypot(p.x - x, p.z - z) < 0.22
+        ),
+        [t, d, level].join()
+      )
+    }
+  }
+})

@@ -298,7 +298,14 @@ export function ninthSouthPosts(b: Building) {
     if (steps) {
       line(w, s, steps.u - steps.w / 2, s)
       line(steps.u + steps.w / 2, s, e, s)
-    } else if (id === flat) line(w, s + 0.012, e, s + 0.012)
+    } else if (id === flat) {
+      // The landing sits nearly 3 m above the alley. Each guard needs
+      // contacts on both sides of the support boundary because movement
+      // ignores posts at another floor, more than 2.5 m away vertically.
+      line(w, s + 0.012, e, s + 0.012)
+      line(w + 0.02, s - 0.018, e - 0.018, s - 0.018)
+      line(e - 0.018, n - 0.94, e - 0.018, s - 0.018)
+    }
     if (id !== flat) line(w, n, w, s)
     if (id !== moore || s === 439.68) line(e + 0.013, n, e + 0.013, s)
     if ((id === moore && n < 429) || (id === boardman && n < 420)) line(w, n, e, n)
