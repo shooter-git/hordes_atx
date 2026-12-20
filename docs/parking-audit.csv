@@ -1,0 +1,116 @@
+building_id,site,form,parking_ways,deck_nodes,underground_nodes,entry_nodes,evidence,reference
+57623,Whole Foods Market,underground,,,5521604791,14143640453 14143640455,underground entry,
+124279,The Independent,mixed,,,,7524724630,entry publication,https://www.dci-engineers.com/work/the-independent
+125426,Gables Park Tower,mixed,,8929665608 8929665610,,7828180078,deck entry,
+125542,Seaholm Residences,underground,,,,6998477274,entry publication,https://www.austintexas.gov/financial-services/seaholm-district
+187309,The Bowie,mixed,,,,6877321386 7929265847,entry publication,https://www.endeavor-re.com/featured-projects/the-bowie/
+190232,Spring and Fifth at Lamar,both,,,,7929265842,entry publication,https://www.henselphelps.com/project/spring-condominiums/
+216451,Seaholm retail,underground,,,,7924099568,entry publication,https://www.austintexas.gov/financial-services/seaholm-district
+253195,W 3rd St (253195),mixed,1205656046,6331488457 11173164933,,,way deck,
+257277,Cole,mixed,881156265,,,,way,
+262730,Bowie St (262730),underground,,,7879913303,,underground,
+274061,N Lamar Blvd (274061),mixed,,8929665609,,,deck,
+334134,West Ave (334134),standalone,135049606,,,,way,
+392971,W 3rd St (392971),mixed,,8930973375,,11192190242,deck entry,
+394012,Austin Central Library,underground,,,,7885130970,entry publication,https://library.austintexas.gov/node/1734891
+423650,N Lamar Blvd frontage road SB (423650),mixed,,11173447790 11173447798,,,deck,
+462758,The LINE Austin,mixed,,,,,survey,docs/first-east.md
+462975,State Parking Garage P,mixed,93079495,6877476924 6877476931 11105539261 11105539264,,,way deck,
+463006,Greenwood Towers,mixed,1317145959,,,,way,
+463431,300 Colorado,mixed,,,,13787879212,entry register,docs/buildings.csv
+463503,Hotel ZaZa and Gables Republic Square,both,,,,7313191252,entry publication,https://www.commercialsearch.com/news/gables-tony-tower-lands-equity-via-hff/
+465421,San Antonio St (465421),standalone,380922489,,,,way,
+466764,One American Center,mixed,,9322613095,,,deck,
+486277,William P. Clements Jr. Building,mixed,516187604,,,,way,
+490441,Third + Shoal,mixed,,9566504737,,,deck register,docs/buildings.csv
+502598,West Eighth county garage,standalone,134807256,,,12956742146 12995639738,way entry register,docs/buildings.csv
+503010,Littlefield Lofts and garages,mixed,,,,,register,docs/buildings.csv
+503676,Posada del Rey,mixed,,,,,driveway,https://maps.austintexas.gov/arcgis/rest/services/Shared/PlanimetricsSurvey_1/MapServer/1/619092
+503847,San Antonio St (503847),standalone,381834154,,,,way,
+504193,The Austonian,mixed,,,,,survey,docs/second-west.md
+504334,San Antonio St (504334),mixed,55932525,,,,way,
+505597,E 5th St (505597),mixed,,9488078743,,9296219964 9296219965 9296219966,deck entry,
+505680,University Ave (505680),mixed,,8387828165,,,deck,
+505683,State Garage N,standalone,328839208,7431340193 7431340194,,7431277881 7431340198,way deck entry,
+506563,701 Rio,underground,,,12497001402,,underground,
+507192,Westgate Tower,mixed,,12496889147 12496889150,,,deck,
+507616,The LINE Austin annex,mixed,,,,,publication,https://www.austintexas.org/listings/p6/10372/
+507924,UT System headquarters,mixed,,,,,register,docs/buildings.csv
+508060,Brazos Place and Ninth Street wing,mixed,,,,,register,docs/buildings.csv
+525515,Texas Medical Association,mixed,516187621,,,,way,
+527469,201 Lavaca,mixed,,,13787879222 13787879224,,underground model,src/lavacaEast.ts
+528179,Otis and AC Hotel,mixed,,,,10561615370,entry publication,https://austinala.starchapter.com/meetinginfo.php?id=269&ts=1737581051
+529498,"Plaza Lofts, West Fifth venues and Hanover Republic Square",mixed,,,,,register,docs/buildings.csv
+529634,Bullock Museum,underground,,,9416040758,,underground,
+548152,Millennium Rainey,mixed,,,,8081753401,entry publication,https://www.way.com/parkingdetails/14224530/m-799-driskill-st-millennium-garage
+548286,303 Colorado and 117 W Fourth,mixed,,13787879204 13787879206,,,deck register,docs/buildings.csv
+548904,Sixth and Guadalupe,mixed,,,,,register,docs/buildings.csv
+549828,University Co-op Parking Garage,standalone,380922490,,,,way,
+550157,201 West Fifth,mixed,,,,,survey,docs/lavaca-mid.md
+550724,W 16th St (550724),standalone,381834578,,,,way,
+554736,405 Colorado,mixed,,,,,survey,docs/fourth-west.md
+568150,San Antonio Garage,standalone,153385795,,,,way register,docs/buildings.csv
+568668,E 10th St (568668),mixed,328649863,7626140774 7626140775,,7626140776,way deck entry,
+570103,Former post office at Ninth,mixed,516285449,,,11089250876 11089250877,way entry,
+570316,Brown Building and garage,mixed,134807260,,,,way register,docs/buildings.csv
+570352,301–327 Congress,mixed,135049616,,,13369667384,way entry register,docs/buildings.csv
+570925,George H. W. Bush State Office Building,both,,,,11931823041,entry publication,https://flintco.com/projects/george-h-w-bush-state-office-building/
+571037,Rise on 8th,mixed,,,,,register,docs/buildings.csv
+588686,RiverSouth,mixed,1097033434,,,,way,
+588848,"Norwood Tower, Motoramp and 119 W Eighth",mixed,,,,11096522187,entry register,docs/buildings.csv
+590770,220 East Eighth garage,standalone,,,,,register,docs/buildings.csv
+592732,N IH 35 frontage road SB (592732),underground,,,11145437322,,underground,
+593096,301 Brazos,mixed,1029943786,,,,way register,docs/buildings.csv
+593735,Frost Bank Tower and Fifth Street,mixed,,,,,survey,docs/fourth-east.md
+610779,Hyatt Regency Austin,mixed,303098589,,,,way register,docs/buildings.csv
+611055,Convention Center Parking Garage 5th Street,standalone,134833011,,,,way,
+612572,206 East César Chávez,standalone,134807226,,,,way register,docs/buildings.csv
+613259,Perry-Brooks and garage,mixed,,,,,register,docs/buildings.csv
+622486,100 Congress,mixed,,,,,publication,https://www.jw.com/offices/austin/
+622577,Millett Opera House and garage,mixed,,,,,register,docs/buildings.csv
+624210,200 West César Chávez,mixed,,,,7427658667 7427658669,entry survey,docs/lavaca-east.md
+624402,San Jacinto Center,underground,,,13861178233,,underground,
+625277,Lavaca St (625277),standalone,112834460,,,,way,
+626371,Indeed Tower,mixed,,,,,survey,docs/lavaca-sixth.md
+626468,East Tenth garage and Brazos corner,standalone,,,,,register,docs/buildings.csv
+626486,W Riverside Dr (626486),mixed,,14370746633 14370746635,,,deck,
+626512,W 22nd Half St (626512),mixed,516282870,,,,way,
+651650,APD Main Garage,mixed,328649883,,,,way,
+652515,Convention Center Parking Garage 2nd Street,standalone,134807225,,,,way register,docs/buildings.csv
+652898,AMLI on 2nd,mixed,,7427658658 14316588681,,13404001060,deck entry,
+653216,West Fifth offices and skybridge,mixed,37417988 99725033,,,,way survey,docs/lavaca-sixth.md
+653987,Barton Springs Rd (653987),standalone,187766491,,,,way,
+653992,Ashton,mixed,,,,7427658666,entry survey,docs/first-west.md
+654017,Travis Building and garage,mixed,,,,,register,docs/buildings.csv
+654779,The Quincy,both,,,13931896216,,underground publication,https://officesatthequincyatx.com/
+655110,JW Marriott Austin,underground,,,9531494631,,underground,
+655236,Four Seasons Residences,mixed,,8184930671 9487749287,,,deck,
+656414,St David’s Episcopal Church and parish campus,mixed,183289652,,,,way register,docs/buildings.csv
+675538,Robert B. Rowling Hall,underground,,,10127029473,,underground,
+677777,Austin Centre and hotel,underground,,,11182016797,7435678278 7435678279,underground entry,
+683551,The Linden,mixed,,,,13454934709,entry publication,https://www.rhodepartners.com/the-linden/
+683590,Travis County Civil and Family Courts Facility,underground,,,12410017773,,underground,
+697088,Music Ln (697088),mixed,188586767,,,,way,
+697223,211 East Seventh and historic fire station,mixed,,,,,register,docs/buildings.csv
+697347,Austin City Hall,underground,,,9571297252 9571297256,,underground,
+698592,"Block 21, W Austin and music theater",underground,,,,7427658656,entry publication,https://www.bokapowell.com/projects/w-hotel-residences
+698600,Rio Grande St (698600),standalone,380917076,,,,way,
+698916,Texas Law Center,underground,,,9015750712,,underground publication,https://www.texasbar.com/Content/NavigationMenu/AboutUs/BIDSRFPS/ELEVATORRFP2024.pdf#page=11
+699103,Northshore,mixed,,,,7914944058 7914944060 7914944061 7914976410,entry publication,https://scb.com/project/northshore/
+699591,Former American National Bank and Colorado row,mixed,516286384,,,,way register,docs/buildings.csv
+715486,Nueces St (715486),both,,9573594073,9566504743,,deck underground,
+716408,Austin Proper,underground,,,9566504740,,underground,
+718540,Fairmont Austin,mixed,,7415447662,,,deck,
+718803,Guadalupe Garage,mixed,124952573,,,,way,
+719137,812 San Antonio,mixed,,,,,register,docs/buildings.csv
+733827,360 Condominiums,mixed,,6961048624,,,deck,
+734506,300 West Sixth,mixed,99256729,,,,way register,docs/buildings.csv
+734968,901 Lavaca,standalone,379166062,,,,way register,docs/buildings.csv
+735287,Seven Apartments,mixed,,,,,register,docs/buildings.csv
+1329200,Block 185,both,,11369596831,11369596834 11369596836,,deck underground,
+1329363,W 6th St (1329363),mixed,744457261,,,6967476020 6967476021,way entry,
+1329590,404 Rio Grande,mixed,1207926324,11192177471,,,way deck,
+1329594,Palmer garage,standalone,383346750,,,,way register,docs/buildings.csv
+osm-55932534,ATX Tower,mixed,,,,,register,docs/buildings.csv
+osm-328631279,415 Colorado,mixed,,,,,survey,docs/fourth-west.md
+osm-1120921408,The Republic,mixed,,13278494299,,13907660058,deck entry,
