@@ -45,10 +45,20 @@ function officeFront(g: Batch, body: Point[], near: boolean, light?: Batch) {
   const box = (c: number, u: number, v: number, w: number, d: number, h: number) =>
     g.box(c, ...at(u, v, h - 0.9), w, 1.8, d, -0.306)
   box(0xaba08c, (l + r) / 2, (n + b) / 2, r - l, b - n, base)
+  for (const [u, U] of [
+    [l, s.u - s.w / 2],
+    [s.u + s.w / 2, r],
+  ]) {
+    g.box(grout, ...at((u + U) / 2, n, base + 0.065), U - u, 0.13, 0.17, -0.306)
+    const end = u === l ? l : r
+    g.box(grout, ...at(end, (b + n) / 2, base + 0.065), 0.17, 0.13, b - n, -0.306)
+  }
   for (let i = 0; i < s.n; i++) {
     const d = s.run / s.n,
       h = height(s, i)
     box(0x958779, s.u, n - (i + 0.5) * d, s.w, d, h)
+    for (const sign of [-1, 1])
+      g.box(grout, ...at(s.u + (sign * s.w) / 2, n - (i + 0.5) * d, h + 0.062), 0.124, 0.124, d, -0.306)
     if (near) g.box(0xc6bda9, ...at(s.u, n - (i + 1) * d, h - 0.025), s.w + 0.01, 0.052, 0.05, -0.306)
   }
   for (const i of [0, 1, 3, 4, 5]) {

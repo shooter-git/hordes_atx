@@ -8,6 +8,7 @@ import {westSeventhHillStripes} from './westSeventhHillStreet'
 import {westEighthStripes} from './westEighthStreet'
 import {westNinthStripes} from './westNinthStreet'
 import {isWestNinthNorth,westNinthNorthPosts} from './westNinthNorthPlan'
+import {westSixthHillWestPosts,office as westSeventhOffice} from './westSixthHillWestPlan'
 import {isWestSixthHillEast,westSixthHillEastPosts} from './westSixthHillEastPlan'
 import {isWestSeventhHillNorth,westSeventhHillNorthPosts} from './westSeventhHillNorthPlan'
 import {isWestEighthNorth,westEighthNorthPosts} from './westEighthNorthPlan'
@@ -829,6 +830,7 @@ export class Downtown extends T.Group {
       if (b.id==='552344') posts.push(...rioStreetPosts())
       if (isRioVilla(b.id)) posts.push(...rioVillaPosts(b))
       if(isWestNinthNorth(b.id)) posts.push(...westNinthNorthPosts(b))
+      if(b.id===westSeventhOffice) posts.push(...westSixthHillWestPosts())
       if(isWestSixthHillEast(b.id)) posts.push(...westSixthHillEastPosts(b))
       if(isWestSeventhHillNorth(b.id)) posts.push(...westSeventhHillNorthPosts(b))
       if(isWestEighthNorth(b.id)) posts.push(...westEighthNorthPosts(b))

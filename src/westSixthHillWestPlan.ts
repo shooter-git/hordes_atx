@@ -1,7 +1,7 @@
 import { avenue as a, inAvenue } from './avenuePlan'
-import { landingHeight, type Landings } from './hillLanding'
+import { landingHeight, landingRails, type Landings } from './hillLanding'
 import type { Plates } from './lavacaDetails'
-import type { Flight } from './ninthNorthPlan'
+import { stairPoint, type Flight } from './ninthNorthPlan'
 import { roofPlanes } from './roofPlanes'
 import type { Building, Point } from './world'
 
@@ -129,3 +129,21 @@ export const equipment = [
   [-793.5, 731.8, 2.2, 2.7, 16.82, 18.64],
   [-785.1, 731.8, 1.9, 2.35, 16.81, 18.52],
 ]
+
+export function westSixthHillWestPosts() {
+  const s = approaches[0],
+    out: { x: number; z: number; r: number }[] = []
+  // The planted retaining lip is up to 1.3 m above the West Avenue end.
+  // Protect both ends and the stair cheeks without blocking the top tread.
+  const edges = landingRails(landings, s)
+  for (const sign of [-1, 1]) {
+    const t = (sign * s.w) / 2
+    edges.push([stairPoint(s, t, 0), stairPoint(s, t, s.run)])
+  }
+  for (const [[x, z], [X, Z]] of edges) {
+    const n = Math.ceil(Math.hypot(x - X, z - Z) / 0.26)
+    for (let k = 0; k <= n; k++)
+      out.push({ x: x + ((X - x) * k) / n, z: z + ((Z - z) * k) / n, r: 0.064 })
+  }
+  return out
+}
