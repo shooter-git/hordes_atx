@@ -1,5 +1,7 @@
 # Austin map accuracy
 
+[Block 0283, West Sixth to Seventh](docs/west-sixth-hill.md) has four City outlines, 11,075 paired roof cells and 92 street samples. Roof level changes and current patio alterations still need stronger evidence.
+
 [West Seventh to Eighth, block 0266](docs/west-seventh-hill.md) has twelve City outlines, 4,253 measured cells on nine roofs and 93 paired road samples. Two outbuildings and 704 Rio Grande have insufficient roof coverage. Current conditions at the southwest lot remain partly inferred.
 
 [Block 0251 between Eighth and Ninth](docs/west-eighth-hill.md) has seventeen surveyed outlines, 5,996 historical roof cells at fifteen structures and 94 paired street grades. The two small outbuildings lack classified roof returns. The position of the wall between the lots remains uncertain.
@@ -212,7 +214,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |1328991||COA|MAX|5.03|matched / pending|
 |1328993||COA|MAX|12.48|matched / pending|
 |1328994||COA|MAX|6.99|matched / pending|
-|1328995||COA|MAX|14.06|matched / pending|
+|1328995|706 to 720 West Sixth|COA|MAX|14.06|matched / 2017 roof comparison, exterior inferred in part|
 |1329038||COA|MAX|24.51|matched / pending|
 |1329044||COA|MAX|8.05|matched / pending|
 |1329087||COA|MAX|12.92|matched / pending|
@@ -1719,7 +1721,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |525668||COA|MAX|7.88|matched / pending|
 |525712||COA|MAX|3.70|matched / pending|
 |525738||COA|MAX|57.74|matched / pending|
-|525784||COA|MAX|7.74|matched / pending|
+|525784|701 and 703 West Seventh|COA|MAX|7.74|matched / 2017 roof comparison, exterior inferred in part|
 |525837||COA|MAX|8.00|matched / pending|
 |525877||COA|MAX|3.26|matched / pending|
 |525930||COA|MAX|8.36|matched / pending|
@@ -3687,7 +3689,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |714121||COA|MAX|15.13|matched / pending|
 |714158||COA|MAX|10.84|matched / pending|
 |714182||COA|MAX|17.33|matched / pending|
-|714215||COA|MAX|16.29|matched / pending|
+|714215|700 West Sixth|COA|MAX|16.29|matched / 2017 roof comparison, exterior inferred in part|
 |714240||COA|MAX|7.89|matched / pending|
 |714247||COA|MAX|2.76|matched / pending|
 |714257||COA|MAX|12.47|matched / pending|
@@ -3842,7 +3844,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |718034||COA|MAX|3.29|matched / pending|
 |718081||COA|estimate|4.00|matched / pending|
 |718089||COA|MAX|3.04|matched / pending|
-|718092||COA|MAX|10.11|matched / pending|
+|718092|711 West Seventh|COA|MAX|10.11|matched / 2017 roof comparison, exterior inferred in part|
 |718102||COA|MAX|11.87|matched / pending|
 |718120||COA|MAX|6.20|matched / pending|
 |718135||COA|MAX|11.23|matched / pending|

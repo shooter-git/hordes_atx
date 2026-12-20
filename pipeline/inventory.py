@@ -379,6 +379,13 @@ west_seventh_hill = {
     "623281": ('McNeal Home', 'timber', 'light', 'six porch posts', 'lower rear annex', 1),
 }
 blocks.update(west_seventh_hill)
+west_sixth_hill = {
+    "718092": ('711 West Seventh', 'masonry', 'ivory', 'double door in three glass bays', 'low slope and rear bump', 2),
+    "1328995": ('706 to 720 West Sixth', 'masonry and metal', 'mixed', 'multiple storefronts inferred', 'stepped terraces and shed', 2),
+    "525784": ('701 and 703 West Seventh', 'masonry', 'pale', 'paired approaches', 'low with equipment', 1),
+    "714215": ('700 West Sixth', 'masonry', 'warm', 'diagonal corner', 'clock gable and terrace', 2),
+}
+blocks.update(west_sixth_hill)
 blocks.update(nueces_ninth)
 blocks.update(nueces_tenth)
 blocks.update(west_tenth)
@@ -460,6 +467,13 @@ middle_evidence.update({
     "567170": "Individual nomination, district survey and 2017 returns",
     "611644": "District survey and 2017 returns under trees",
     "623281": "District survey and 2017 returns",
+})
+middle_status.update({key: "matched / 2017 roof comparison, exterior inferred in part" for key in west_sixth_hill})
+middle_evidence.update({
+    "718092": "Endeavor office photographs, roof permit and 2017 returns",
+    "1328995": "City patio permits, broker listing and 2017 returns",
+    "525784": "City outlines and 2017 returns",
+    "714215": "City awning record and 2017 returns",
 })
 middle_status.update({key: "matched / 2017 roof comparison, exterior inferred in part" for key in nueces_ninth})
 middle_evidence.update({
