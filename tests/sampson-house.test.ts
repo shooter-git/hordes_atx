@@ -16,6 +16,7 @@ import {
   sampsonHouseWalk,
   sampsonHousePosts,
 } from '../src/sampsonHousePlan'
+import { avenueGrade } from '../src/avenueGrade'
 import { Batch } from '../src/mesh'
 import type { World } from '../src/world'
 import { city, pos, down } from './lavacaChecks'
@@ -62,7 +63,11 @@ for (const b of group)
       () => {
         const g = new Batch(),
           l = new Batch()
-        sampsonHouse(b, g, city.ground, near, 0.5, l)
+        // Resample the street grade beneath the stair and deck supports.
+        function grade(x: number, z: number) {
+          return avenueGrade(x, z, city.ground(x, z))
+        }
+        sampsonHouse(b, g, grade, near, 0.5, l)
         const scale = b.id === manor ? 1 : 0.16
         assert.ok(g.idx.length / 3 < scale * (near ? 27500 : 6100))
         for (const m of [g, l]) {
@@ -87,6 +92,34 @@ for (const b of group)
         for (const [u, v, y] of samples[b.id]) {
           const Y = hit(pos(u, v, 60))?.point.y
           assert.ok(Math.abs(Y - y) < 0.05, [b.id, u, v, y, Y].join())
+        }
+        const margins: Record<string, number[][]> = {
+          [manor]: [
+            [-697.72, 309.89],
+            [-694.74, 314.08],
+            [-695.02, 307.04],
+            [-692.55, 315.88],
+            [-682.5, 320.2],
+            [-672.38, 315.97],
+            [-682.54, 303.62],
+          ],
+          [lodge]: [
+            [-671.44, 292.39],
+            [-667.4, 289.12],
+            [-660.31, 290.18],
+          ],
+          [coach]: [
+            [-658.73, 322.51],
+            [-661.29, 317.21],
+            [-656.28, 320.11],
+          ],
+        }
+        for (const [u, v] of margins[b.id]) {
+          const p = pos(u, v, 0)
+          const h = grade(p.x, p.z)
+          p.y = h + 0.22
+          const y = hit(p)?.point.y
+          assert.ok(Math.abs(y - h) < 0.05, [b.id, u, v, h, y].join())
         }
         const posts = sampsonHousePosts(b)
         for (const s of steps.filter((s) => s.id === b.id)) {

@@ -435,22 +435,60 @@ function carriageArch(o: Pass, p: Arch) {
   }
 }
 function carriageWay(o: Pass) {
-  const { g, ground } = o
   for (const r of piers) limestone(o, r, null, 29.77, -1)
   for (const arch of arches) carriageArch(o, arch)
-  const paving = (u: number, v: number): V => at(u, v, ground(...a(u, v)) + 0.059)
-  for (let i = 0; i < 7; i++)
-    for (let j = 0; j < 8; j++) {
-      const u = -697.47 + i * 0.554,
-        v = 307.54 + j * 0.65
-      g.quad(
-        paving(u, v),
-        paving(u, v + 0.65),
-        paving(u + 0.554, v + 0.65),
-        paving(u + 0.554, v),
-        concrete
-      )
+}
+
+// Block paving stops at surveyed roof outlines. The walls and piers are
+// inset, leaving narrow strips of exposed soil above the terrain cut.
+// Follow the grade grid at integer stations and tuck the margins under
+// the adjoining paving. Keep the open drive just proud of the soil.
+function margins({ b, g, ground }: Pass) {
+  function cover(w: number, n: number, e: number, s: number, drive = false) {
+    const pitch = drive ? 1 : 2
+    const next = (x: number, end: number) => Math.min(end, pitch * (Math.floor(x / pitch) + 1))
+    function corner(u: number, v: number): V {
+      // The eastern part of the block can be sampled with walk support.
+      // Sample just outside the cottage skirt and clear the step jambs.
+      const cottage = b.id === lodge
+      const U = cottage && u >= -663.33 ? u + 0.03 : u
+      const V = cottage && v >= 296.67 ? v + 0.03 : v
+      const h = ground(...a(U, V))
+      return at(u, v, h + (drive ? 0.031 : 0.002))
     }
+    for (let u = w; u < e; u = next(u, e))
+      for (let v = n; v < s; v = next(v, s)) {
+        const U = next(u, e),
+          V = next(v, s)
+        g.quad(corner(u, v), corner(u, V), corner(U, V), corner(U, v), drive ? concrete : 0x86734f)
+      }
+  }
+  if (b.id === manor) {
+    cover(-698, 306.89, -692, 314.24, true)
+    cover(-692, 306.78, -684.8, 307.76)
+    cover(-685.55, 303.86, -681.78, 306.78)
+    cover(-683.36, 301.26, -675.78, 303.86)
+    cover(-676.08, 303.86, -674.47, 307.56)
+    cover(-676.08, 307.56, -672, 308.12)
+    cover(-672.86, 308.12, -671.92, 320.69)
+    cover(-686.59, 319.91, -672.86, 320.69)
+    cover(-692.87, 319.4, -686.59, 320.75)
+    cover(-692.87, 314.24, -692.24, 319.4)
+  } else if (b.id === lodge) {
+    // Split the front strip at the stair so its grade samples cannot
+    // pick up the higher porch or tread support.
+    cover(-671.61, 288.94, -660.12, 289.64)
+    cover(-671.61, 289.64, -670.85, 294.85)
+    cover(-661.34, 289.64, -660.12, 294.46)
+    cover(-663.33, 294.3, -661.34, 295.47)
+    cover(-670.9, 296.67, -668.32, 296.82)
+    cover(-666.46, 296.67, -663.2, 296.82)
+  } else {
+    cover(-661.45, 308.26, -656.08, 308.61)
+    cover(-661.45, 308.61, -660.97, 322.65)
+    cover(-656.49, 308.61, -656.08, 322.65)
+    cover(-660.97, 322.32, -656.49, 322.65)
+  }
 }
 // The two-storey gallery has round shafts, a layered base and a flared
 // leafy capital. Shallow facets carry the fluting at street distances.
@@ -683,6 +721,7 @@ export function sampsonHouse(
     box(g, ash, (w + e) / 2, (n + s) / 2, 38.072, e - w + 0.1, s - n + 0.1, 0.133)
     for (const x of [-682.57, -682.16]) g.cyl(ochre, ...at(x, 314.98, 38.199), 0.128, 0.288, 0, 0, 8)
   }
+  margins(o)
   porches(o)
   for (const q of roofs[b.id]) roof(o, q)
   probeWindows(g, start, probe)
