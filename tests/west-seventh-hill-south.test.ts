@@ -35,10 +35,11 @@ const samples: Record<string, number[][]> = {
     [-740.11, 625, 29.51],
     [-747, 624.1, 29.27],
     [-733.34, 620.68, 29.42],
+    [-735.32, 628.201, 26.731],
   ],
   [craft]: [
     [-745, 608.02, 25.53],
-    [-736.94, 611.64, 25.78],
+    [-737.09, 611.64, 25.83],
   ],
   [mcneal]: [
     [-743, 594.22, 23.65],
@@ -122,6 +123,17 @@ for (const b of group)
           assert.ok(Math.abs(hit(x, z, plans[id].floor + 2.16) - plans[id].floor) < 0.005)
         }
       }
+      // The front door and both recessed lower windows at 700 share a
+      // wall plane behind the upper strip of lights. Preserve its recess.
+      if (id === prairie)
+        for (const v of [644.85, 646.352, 647.453]) {
+          const [x, z] = groundPoint(id, -732.09, v),
+            [X, Z] = groundPoint(id, -734.09, v)
+          const direction = new Vector3(X - x, 0, Z - z).normalize()
+          const ray = new Raycaster(new Vector3(x, 19.858, z), direction)
+          const first = ray.intersectObject(mesh)[0]
+          assert.ok(first.distance > 1.81 && first.distance < 1.99, String(first.distance))
+        }
       if (id === macken) {
         for (const [u, v] of [
           [-736.014, 626.077],

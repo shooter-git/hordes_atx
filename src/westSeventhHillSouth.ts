@@ -187,7 +187,10 @@ export function westSeventhHillSouth(
   // 700. The strip of second-floor lights runs over a deep rectangular porch.
   function foursquare(f: Face, k: number, i: number) {
     if (!k) {
-      if (i === 2) entrance(f, 6.46, floor, '700')
+      if (i === 2) {
+        entrance(f, 6.46, floor, '700')
+        for (const x of [3.857, 4.958]) pane(f, x, 19.113, 0.864, 1.548, 1, true)
+      }
       if (!i)
         for (const x of [1.69, 4.491, 7.791])
           for (const y of [19.28, 22.042]) pane(f, x, y, 1.724, 1.436, 2, true)
@@ -196,7 +199,7 @@ export function westSeventhHillSouth(
           for (const y of [19.28, 22.042]) pane(f, x, y, 1.748, 1.444, 2, true)
         }
     } else if (k === 1 && i === 2) {
-      for (const y of [19.24, 22.002]) pane(f, 2.55, y, 3.518, 1.551, 2, true)
+      for (const y of [19.24, 22.002]) pane(f, f.m, y, 2.71, 1.551, 2, true)
     } else if (k === 2) {
       if (i === 1)
         for (const x of [1.938, 5.047, 8.337])
@@ -268,7 +271,7 @@ export function westSeventhHillSouth(
     } else if (k === 1 && (!i || i === 3)) sash(f, f.m, 19.951, 1.449, 1.526, 2)
     else if (k === 2 && i === 1) pane(f, f.m, 20.131, 1.378, 1.382, 2)
     else if (k === 3) {
-      if (!i) entrance(f, f.m, 16.739)
+      if (!i) entrance(f, f.m, 16.607)
       if (i === 3 || i === 1) for (const x of [1.737, 4.713]) pane(f, x, 18.358, 1.053, 0.914, 2)
     }
   }
@@ -446,9 +449,13 @@ export function westSeventhHillSouth(
   }
   function mackenDetail() {
     octagon()
-    {
-      const f = local(-736.03, 632.05, -736.03, 623.88)
-      for (const v of dormers) dormer(f, 632.05 - v)
+    const east = local(-736.03, 632.05, -736.03, 623.88)
+    for (const v of dormers) dormer(east, 632.05 - v)
+    if (near) {
+      for (let v = 624.07; v < 632; v += 0.792) {
+        box(trim, -735.893, v, 26.403, 1.203, 0.084, 0.161)
+        box(trim, -736.271, v, 26.209, 0.349, 0.082, 0.371)
+      }
     }
     const f = local(-732.99, 622.26, -732.99, 619.1)
     radial(f, trim, f.m, 27.794, 0.124, 0.474, 0.474)
@@ -463,16 +470,14 @@ export function westSeventhHillSouth(
         if (k === (i === 2 ? 0 : 1)) continue
         const front = face(g, p, k)
         guard(front, h, trim, -0.079, true)
-        {
-          for (let x = 0.113; x < front.length; x += 0.523)
-            front.box(trim, x, h - 0.322, -0.182, 0.082, 0.108, 0.476, 0.721)
-        }
+        for (let x = 0.113; x < front.length; x += 0.523)
+          front.box(trim, x, h - 0.322, -0.182, 0.082, 0.108, 0.476, 0.721)
       }
     }
     // On the street the mansard shingles stay red below the shallow
     // metal cap. Alternate the exposure width on the long east face.
     if (near) {
-      const f = local(-736.03, 632.05, -736.03, 623.88)
+      const f = east
       for (let k = 1; k < 13; k++) {
         const y = 26.72 + k * 0.179,
           d = (-k * 0.179 * 0.72) / 2.35 + 0.011
@@ -483,6 +488,27 @@ export function westSeventhHillSouth(
       }
     }
   }
+  function skylights() {
+    const [[, , e], [u], y, h] = roofs[1]
+    for (const v of [609.04, 611.31]) {
+      const corner = (x: number, t: number, offset: number) =>
+        at(x, v + t, y + ((h - y) * (e - x)) / (e - u) + offset)
+      const pane = (w: number, offset: number, c: number) => {
+        const x = -735.67 - w,
+          X = -735.67 + w
+        g.quad(
+          corner(x, -w, offset),
+          corner(x, w, offset),
+          corner(X, w, offset),
+          corner(X, -w, offset),
+          c
+        )
+      }
+      pane(0.537, 0.052, iron)
+      pane(0.453, 0.069, 0x566768)
+      pane(0.399, 0.077, 0x344549)
+    }
+  }
   function cornice(r: Rect, y: number, h: number, k: number) {
     if (id === prairie && k === 0) {
       slab(r, y + 0.147, 0.147, shadow)
@@ -490,7 +516,7 @@ export function westSeventhHillSouth(
       for (let i = 1; i < 4; i++) {
         const f = face(g, ring(id, r), i)
         f.plate(finish, f.m, (h + y) / 2, 0, f.length, h - y)
-        if (i === 2) pane(f, f.m, 22.021, 3.49, 1.534, 2, true)
+        if (i === 2) for (const x of [1.667, 4.942]) pane(f, x, 22.021, 2.804, 1.534, 2, true)
         if (i === 3) pane(f, f.m, 22.173, 1.171, 1.393, 1, true)
       }
     } else if (id === craft) {
@@ -507,7 +533,7 @@ export function westSeventhHillSouth(
     g.cap(p, h - 0.002, shadow)
     for (let i = 0; i < 4; i++) {
       const f = face(g, p, i)
-      wall(f, id === mcneal && k === 3 ? 16.739 : floor, h)
+      wall(f, id === mcneal && k === 3 ? 16.607 : floor, h)
       if (id === prairie) foursquare(f, k, i)
       if (id === macken) mackenWall(f, k, i)
       if (id === craft) cottage(f, i)
@@ -537,6 +563,7 @@ export function westSeventhHillSouth(
   for (const [k, r] of porches.entries()) deck(r, k)
   columns()
   if (id === macken) mackenDetail()
+  if (id === craft) skylights()
   steps()
   garden()
   probeWindows(g, start, probe)
