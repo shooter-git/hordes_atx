@@ -76,6 +76,10 @@ function terraceGrade(u:number, v:number, base:number) {
     const turn = bank + limit((v-387.28)/.22) * (patio-bank)
     y += limit(Math.min(u+814,(-804-u)/2,(v-352)/3,390-v)) * (turn-y)
   }
+  if (u > -808 && u < -806 && v > 389 && v < 395) {
+    const door = sample(grid,-808,v,base,10)+.09*(u+808)
+    y += limit(Math.min(2*(v-389),395-v,-806-u))*(door-y)
+  }
   if (u > -810 && v > 392) {
     const lip = sample(grid,u,394,base,10)
     const alley = sample(grid,u,396,base,10)
