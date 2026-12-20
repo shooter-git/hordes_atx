@@ -8,12 +8,12 @@ The effects bus plays [CC0 recordings](effect-sources.md). Music has its own bus
 
 ```
 effects bus ─┐
-music bus  ──┼─ master (mute and pause) ─ safety limiter ─ output trim ─ speakers
+music bus  ──┼─ master (mute and pause) ─ safety limiter ─ output trim ─ soft ceiling ─ speakers
 ```
 
-- After the first click or key press, the clips listed in `src/data/sfx.json` load from `public/sfx/` and are decoded once. Browsers that play Opus get the `.webm` files. Any other browser, or one that fails to decode Opus, gets `.mp3`.
+- After the first click or key press, the short clips listed in `src/data/sfx.json` load from `public/sfx/` and are decoded once. Browsers that play Opus get the `.webm` files. Any other browser, or one that fails to decode Opus, gets `.mp3`.
 - Each event plays one clip through a 3D panner and a distance and occlusion low-pass filter. Each of the 60 groups rotates through at least three different takes from a random start. One-shots vary their playback rate by up to ±5%. Continuous loops keep their take until they stop, with speed controlled by the game.
-- At 28 occupied voices, priority clips such as shots and explosions can still play. The mix uses the audio clock to count active clips. Each event holds its panner until its last scheduled layer ends. The output has 1.16 dB of additional headroom after the limiter.
+- At 28 occupied voices, priority clips such as shots and explosions can still play. The mix uses the audio clock to count active clips. Each event holds its panner until its last scheduled layer ends. After the compressor a 1.16 dB trim feeds a stereo soft ceiling. It leaves amplitudes through 0.68 unchanged and rounds off the highest transients with 2× oversampling.
 - Vehicle engines, the bicycle, a held chainsaw, the Grackle siren and the lures use recorded loops. A gasoline engine, a truck, a bicycle wheel and a chainsaw each have three takes. The lures play [building alarms and church peals](lure-recordings.md) or one of [three recorded car alarms](car-alarm-recordings.md).
 - A sika deer supplies the Howler's scream. The [Gorger](gorger-recordings.md) layers tiger and lion calls. Its idle uses performed grunts. Grapefruit and celery foley supply feeding and crunch sounds, and a slowed body drop adds weight to its steps.
 - [District ambience](district-audio.md) follows local time, exposure, indoor shelter and distance from the lake. Three wind beds alternate across the city. Three wave beds play by the shore or on the water. There is no traffic or insect loop.
@@ -57,9 +57,11 @@ Neither offline check includes the streamed ambience. With package 0.2.26 in Chr
 
 | Run | Integrated loudness | True peak |
 | --- | ---: | ---: |
-| 10 am walk | −14.1 LUFS | −1.1 dBTP |
-| 10 pm walk | −14.1 LUFS | −1.1 dBTP |
-| Scripted firefight | −15.9 LUFS | −1.6 dBTP |
+| 10 am walk | −14.1 LUFS | −1.5 dBTP |
+| 10 pm walk | −14.1 LUFS | −1.6 dBTP |
+| Scripted firefight | −15.9 LUFS | −1.9 dBTP |
+
+The [close blast test](../tests/peaks.spec.ts) recreates a rifle shot, body hit, fireworks burst and vehicle explosion on one frame. The full-volume Opus reproduction fell from +0.69 to −1.4 dBTP. An additional local sweep rendered 360 two-second stereo scenes in Chromium at 48 kHz using both formats at 80% and 100% effects volume. Fourfold resampling in FFmpeg found three overloads before the change and zero after. The highest measured true peak after the change was −1.05 dBTP.
 
 The browser checks rotate every short effect, force a failed Opus stream and a mobile playback rejection, and monitor both ambient layers through a paused crossfade. A physical phone and headphones check after backgrounding the installed app remains open.
 

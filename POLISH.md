@@ -2,6 +2,8 @@
 
 ## Recorded sound checks
 
+- A full-volume rifle hit with two close explosions exceeded full scale. A 2× oversampled output stage now passes the [same-frame reproduction](tests/peaks.spec.ts). The follow-up sweep found no true-peak overloads in 360 scenes.
+
 - Mobile WebKit rejected the second wind and wave elements. A Web Audio fallback now continues through the next take. A 56-second mobile-mode run covered sustained playback, changes of take, leaving the shore and returning. Pausing during the crossfade also preserves its position.
 - Removed overlapping recordings from attack, impact and feeding groups. Every source interval and all six ambient cuts have regression coverage.
 

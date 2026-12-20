@@ -82,8 +82,17 @@ export class Sound {
    limit.ratio.value=20
    limit.attack.value=.001
    limit.release.value=.12
-   // Keep another 1.16 dB of output headroom for intersample peaks.
-   limit.connect(this.gain(.875,c.destination))
+   // Coincident blasts can overshoot even during the compressor's 1 ms
+   // attack. A stereo output stage bends only peaks above -3.35 dBFS.
+   const safety=c.createWaveShaper(),curve=new Float32Array(2049)
+   for(let i=0;i<curve.length;i++){
+    const x=i/1024-1,a=Math.abs(x)
+    curve[i]=a<=.68?x:Math.sign(x)*(.68+.15*Math.tanh((a-.68)/.15))
+   }
+   safety.curve=curve
+   safety.oversample='2x'
+   safety.connect(c.destination)
+   limit.connect(this.gain(.875,safety))
    this.master=this.gain(this.muted||this.paused?0:mixGain,limit)
    this.effects=this.gain(taper(this.levels.sfx),this.master)
    // Menu sounds bypass the pause mute (the pause menu needs them) but follow
