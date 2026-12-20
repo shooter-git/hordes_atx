@@ -3,6 +3,7 @@ import {westNinthSigns,westNinthSignPosts} from './westNinthSigns'
 import {westEighthStripes} from './westEighthStreet'
 import {westNinthStripes} from './westNinthStreet'
 import {isWestNinthNorth,westNinthNorthPosts} from './westNinthNorthPlan'
+import {isWestEighthNorth,westEighthNorthPosts} from './westEighthNorthPlan'
 import {isWestEighthSouth,westEighthSouthPosts} from './westEighthSouthPlan'
 import {isWestNinthSouth,westNinthSouthPosts} from './westNinthSouthPlan'
 import {nuecesNinthSigns,nuecesNinthSignPosts} from './nuecesNinthSigns'
@@ -820,6 +821,7 @@ export class Downtown extends T.Group {
       if (b.id==='552344') posts.push(...rioStreetPosts())
       if (isRioVilla(b.id)) posts.push(...rioVillaPosts(b))
       if(isWestNinthNorth(b.id)) posts.push(...westNinthNorthPosts(b))
+      if(isWestEighthNorth(b.id)) posts.push(...westEighthNorthPosts(b))
       if(isWestEighthSouth(b.id)) posts.push(...westEighthSouthPosts(b))
       if(isWestNinthSouth(b.id)) posts.push(...westNinthSouthPosts(b))
       if(b.id==='485447') posts.push(...westEighthSignPosts())

@@ -1,3 +1,4 @@
+import { isWestEighthNorth, westEighthNorthWalk, eighthRoof, buildings as eighthHouses } from './westEighthNorthPlan'
 import { westEighthSouthWalk } from './westEighthSouthPlan'
 import { westEighthLane } from './westEighthRoad'
 import { westNinthSouthWalk } from './westNinthSouthPlan'
@@ -315,7 +316,7 @@ export class City {
     const [u,v]=inAvenue(x,z)
     if(u> -818&&u< -718&&v>458&&v<555){
      const h=avenueGrade(x,z,surface)
-     return v<508.16?h:westEighthSouthWalk(x,z,h)
+     return v<508.16?westEighthNorthWalk(u,v,h):westEighthSouthWalk(x,z,h)
     }
    }
    if(x> -924&&x< -778&&z>79&&z<214){
@@ -554,6 +555,7 @@ export class City {
     return y<(b.id==='woodmansee-span'?skywalkHeight(u):returnHeight(u,v))
    }
    if(b.id===westCottage&&b.underside!==undefined)return y>=b.underside&&within(x,z,b.p)&&y<pedimentTop(inAvenue(x,z)[0])
+   if(isWestEighthNorth(b.id)&&b.h===eighthHouses[b.id].eave)return within(x,z,b.p)&&y<eighthRoof(b.id,...inAvenue(x,z))
    if(isWestNinthNorth(b.id)&&b.id!==westCanopy&&b.h===westNinthEave(b.id))return within(x,z,b.p)&&y<westNinthTop(b.id,...inAvenue(x,z))
    if(isNinthNorth(b.id)&&b.h===eave(b.id))return within(x,z,b.p)&&y<ninthTop(b.id,...inAvenue(x,z))
    if(isWestTenthSouth(b.id)){
