@@ -1,14 +1,20 @@
 import type { Batch } from './mesh'
 import { parkingSites, type ParkingSite } from './parkingSites'
 import type { Ground } from './lavacaDetails'
-import { gateFloor, slabThickness } from './parkingPlan'
+import { bottomSill, gateFloor, slabThickness } from './parkingPlan'
 
-const byId = new Map(parkingSites.map((p) => [p.id, p]))
+const byId = new Map<string, ParkingSite[]>()
+for (const site of parkingSites) {
+  const key = site.building ?? site.id
+  const sites = byId.get(key)
+  if (sites) sites.push(site)
+  else byId.set(key, [site])
+}
 export function parkingFor(buildings: ReadonlyArray<{ id: string }>) {
   const sites: ParkingSite[] = []
   for (const { id } of buildings) {
     const p = byId.get(id)
-    if (p) sites.push(p)
+    if (p) sites.push(...p)
   }
   return sites
 }
@@ -33,7 +39,8 @@ export function openParking(
     cut(p, p.gate - p.span * 0.5, p.gate + p.span * 0.5, -2.2, 1.2, sill - 0.33, sill + h, 0)
     // Remove interior faces and paving up to the underside of the top
     // slab. The sloped portion must leave the court above a cellar intact.
-    const apron = p.apron ?? 3,
+    const low = bottomSill(p, sill),
+      apron = p.apron ?? 3,
       ceiling = p.base + p.levels * p.rise - slabThickness
     cut(
       p,
@@ -42,8 +49,8 @@ export function openParking(
       0.11,
       apron,
       p.base - 0.18,
-      ceiling + sill - p.base,
-      (p.base - sill) / apron
+      ceiling + low - p.base,
+      (p.base - low) / apron
     )
     cut(p, -w + 0.13, w - 0.13, apron, p.length - 0.13, p.base - 0.18, ceiling, 0)
   }
@@ -165,12 +172,15 @@ export function parkingMouth(g: Batch, p: ParkingSite, ground: Ground) {
       z = p.z - p.dx * u + p.dz * v
     return [x, v < 0 ? ground(x, z) + 0.051 : y + 0.009, z] as [number, number, number]
   }
+  // Carry the paving farther over the cross slope at the two
+  // measured drives on San Antonio and West Thirteenth.
+  const reach = p.id === '654319' || p.id === '700362' ? 3.35 : 2.21
   for (let i = 0; i < 8; i++) {
     const l = p.gate + p.span * (i / 8 - 0.5),
       r = l + p.span / 8
     for (let k = 0; k < 4; k++) {
-      const a = -2.21 * (1 - k / 4),
-        b = -2.21 * (1 - (k + 1) / 4)
+      const a = -reach * (1 - k / 4),
+        b = -reach * (1 - (k + 1) / 4)
       g.quad(at(l, a), at(l, b), at(r, b), at(r, a), 0x99958b)
     }
   }

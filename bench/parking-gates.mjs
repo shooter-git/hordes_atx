@@ -43,6 +43,7 @@ const gates = [
   ...parkingSites.map((p) => ({
     id: p.id,
     name: p.id,
+    span: p.span,
     key: parkingKey(p),
     target: p.levels > 1 ? 4.6 : Math.max(5, (p.apron ?? 3) + 0.75),
     at: (u, v) => parkingPoint(p, p.gate + u, v),
@@ -51,6 +52,7 @@ const gates = [
     id: countyGarage,
     name: countyGarage + '/' + c.id,
     key: countyGarage,
+    span: c.b - c.a,
     target: 5,
     at: (u, v) => {
       const t = (c.a + c.b) * 0.5 + u
@@ -77,7 +79,13 @@ for (const gate of gates) {
     dx = a - x0,
     dz = b - z0
   const yaw = Math.atan2(dx, -dz)
-  for (const u of [0, -0.63, 0.63]) {
+  const edge = gate.span / 2 - 0.66
+  const tracks = [0, -0.63, 0.63]
+  if (process.env.ATX_WIDE_GATES === '1') {
+    if (edge > 1.26) tracks.push(-1.26, 1.26)
+    tracks.push(-edge, edge)
+  }
+  for (const u of tracks) {
     const [x, z] = gate.at(u, -2.9)
     Object.assign(p, { x, z, y: sim.ground(x, z), vy: 0, roof: '', inside: '', yaw, pitch: 0 })
     const depth = () => (p.x - x0) * dx + (p.z - z0) * dz

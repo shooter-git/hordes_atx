@@ -8,7 +8,7 @@ import { countyGarage } from '../src/garagePlan'
 import { Batch } from '../src/mesh'
 import { parkingSites, parkingLocal, parkingPoint, type ParkingSite } from '../src/parkingSites'
 import { parkingInterior } from '../src/parkingInterior'
-import { parkingKey, rampCenter, slabThickness } from '../src/parkingPlan'
+import { gateFloor, levelAt, parkingKey, rampCenter, slabThickness } from '../src/parkingPlan'
 import type { World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -54,7 +54,7 @@ test('Garage sentries start on walkable decks and stay cleared after a save', as
   sim.load(sim.save())
   assert.equal(sim.state.zombies.length, 0)
 })
-for (const site of parkingSites.slice(0, 3))
+for (const site of parkingSites.filter((p, i) => i < 3 || p.entryLevel || p.building))
   test('Walk the gate and every ramp in both directions at ' + site.id, async () => {
     const sim = await scenario(),
       meshes = [true, false].map((near) => model(sim, site, near))
@@ -80,10 +80,7 @@ for (const site of parkingSites.slice(0, 3))
         for (const mesh of meshes) {
           assert.ok(!mesh.raycastFirst(path, DoubleSide, 0, d), 'walked through wall at ' + here)
           if (V < 0.01) continue
-          const foot = mesh.raycastFirst(
-            new Ray(new Vector3(p.x, p.y + 1.62, p.z), down),
-            DoubleSide
-          )
+          const foot = mesh.raycastFirst(new Ray(new Vector3(p.x, p.y + 1.62, p.z), down), DoubleSide)
           assert.ok(
             foot && Math.abs(foot.point.y - p.y) < 0.035,
             'deck mismatch at ' + here + ' vs ' + foot?.point.y
@@ -102,6 +99,14 @@ for (const site of parkingSites.slice(0, 3))
       walk(0, rear)
       walk(0, front)
     }
+    const street = site.entryLevel ?? 0
+    if (street) walk(0, front)
+    for (let k = street - 1; k >= 0; k--) {
+      walk(0, rear)
+      walk(x, rear)
+      walk(x, front)
+      assert.ok(Math.abs(walk(0, front) - site.base - site.rise * k) < 0.01)
+    }
     for (let k = 1; k < site.levels; k++) {
       walk(x, front)
       walk(x, rear)
@@ -117,7 +122,7 @@ for (const site of parkingSites.slice(0, 3))
       assert.ok(p.y + 1.76 <= floor + site.rise - slabThickness + 0.001)
     }
     assert.equal(p.y, floor)
-    for (let k = site.levels - 2; k >= 0; k--) {
+    for (let k = site.levels - 2; k >= street; k--) {
       walk(0, rear)
       walk(x, rear)
       walk(x, front)
@@ -193,3 +198,31 @@ test('A pistol fires through an open bay and a runner follows the player outside
   assert.equal(m.roof, '')
   assert.ok(p.hp < 100)
 })
+
+for (const site of parkingSites.filter((p) => p.entryLevel))
+  test('A runner follows a retreat from the basement to the street at ' + site.id, async () => {
+    const sim = await scenario()
+    const roof = parkingKey(site),
+      entry = gateFloor(site, sim.ground)
+    const start = position(site, 0, 12, site.base)
+    Object.assign(sim.spawn(start, '', 'runner', true), start, { roof })
+    const [x, z] = parkingPoint(site, site.gate, -2.7)
+    Object.assign(sim.state.players.p, { x, z, y: sim.ground(x, z) })
+    const seen = new Set<number>()
+    for (let i = 0; i < 16000; i++) {
+      if (i === 201) sim.load(sim.save())
+      const m = sim.state.zombies[0],
+        p = sim.state.players.p
+      if (m.roof === roof) {
+        const [u, v] = parkingLocal(site, m.x, m.z)
+        seen.add(levelAt(site, u, v, m.y, entry))
+      }
+      if (p.hp < 100) {
+        assert.equal(seen.size, site.levels)
+        assert.ok(Math.abs(m.y - p.y) < 0.17)
+        return
+      }
+      sim.step()
+    }
+    assert.fail('lost pursuit before reaching the street')
+  })

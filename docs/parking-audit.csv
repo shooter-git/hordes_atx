@@ -20,6 +20,8 @@ building_id,site,form,parking_ways,deck_nodes,underground_nodes,entry_nodes,evid
 463431,300 Colorado,mixed,,,,13787879212,entry register,docs/buildings.csv
 463503,Hotel ZaZa and Gables Republic Square,both,,,,7313191252,entry publication,https://www.commercialsearch.com/news/gables-tony-tower-lands-equity-via-hff/
 465421,San Antonio St (465421),standalone,380922489,,,,way,
+465780,Texas Hospital Association at 1108 Lavaca,mixed,,,,10223051819,entry driveway publication,https://www.tht.org/about-tht/contact-us/
+465780w,Granger Garage,standalone,,,,,driveway publication,https://platinumparking.com/news/2024/11/optimizing-parking-in-austin-platinum-parkings-partnership-with-travis-county/
 466764,One American Center,mixed,,9322613095,,,deck,
 486277,William P. Clements Jr. Building,mixed,516187604,,,,way,
 490441,Third + Shoal,mixed,,9566504737,,,deck register,docs/buildings.csv
@@ -28,6 +30,7 @@ building_id,site,form,parking_ways,deck_nodes,underground_nodes,entry_nodes,evid
 503676,Posada del Rey,mixed,,,,,driveway,https://maps.austintexas.gov/arcgis/rest/services/Shared/PlanimetricsSurvey_1/MapServer/1/619092
 503847,San Antonio St (503847),standalone,381834154,,,,way,
 504193,The Austonian,mixed,,,,,survey,docs/second-west.md
+504311,Camden Rainey Street south wing,mixed,,,,8081791525,entry driveway publication,https://www.camdenliving.com/blog/welcome-camden-rainey-street
 504334,San Antonio St (504334),mixed,55932525,,,,way,
 505597,E 5th St (505597),mixed,,9488078743,,9296219964 9296219965 9296219966,deck entry,
 505680,University Ave (505680),mixed,,8387828165,,,deck,
@@ -42,7 +45,7 @@ building_id,site,form,parking_ways,deck_nodes,underground_nodes,entry_nodes,evid
 528179,Otis and AC Hotel,mixed,,,,10561615370,entry publication,https://austinala.starchapter.com/meetinginfo.php?id=269&ts=1737581051
 529498,"Plaza Lofts, West Fifth venues and Hanover Republic Square",mixed,,,,,register,docs/buildings.csv
 529634,Bullock Museum,underground,,,9416040758,,underground,
-548152,Millennium Rainey,mixed,,,,8081753401,entry publication,https://www.way.com/parkingdetails/14224530/m-799-driskill-st-millennium-garage
+548152,Camden Rainey Street Driskill wing,mixed,,,,8081753401,entry publication,https://www.way.com/parkingdetails/14224530/m-799-driskill-st-millennium-garage
 548286,303 Colorado and 117 W Fourth,mixed,,13787879204 13787879206,,,deck register,docs/buildings.csv
 548904,Sixth and Guadalupe,mixed,,,,,register,docs/buildings.csv
 549828,University Co-op Parking Garage,standalone,380922490,,,,way,
@@ -75,6 +78,7 @@ building_id,site,form,parking_ways,deck_nodes,underground_nodes,entry_nodes,evid
 626468,East Tenth garage and Brazos corner,standalone,,,,,register,docs/buildings.csv
 626486,W Riverside Dr (626486),mixed,,14370746633 14370746635,,,deck,
 626512,W 22nd Half St (626512),mixed,516282870,,,,way,
+633533,Jason P. Rhode Center,mixed,,,,8999638869,entry publication,https://services.austintexas.gov/edims/document.cfm?id=198146#page=12
 651650,APD Main Garage,mixed,328649883,,,,way,
 652515,Convention Center Parking Garage 2nd Street,standalone,134807225,,,,way register,docs/buildings.csv
 652898,AMLI on 2nd,mixed,,7427658658 14316588681,,13404001060,deck entry,
@@ -82,11 +86,13 @@ building_id,site,form,parking_ways,deck_nodes,underground_nodes,entry_nodes,evid
 653987,Barton Springs Rd (653987),standalone,187766491,,,,way,
 653992,Ashton,mixed,,,,7427658666,entry survey,docs/first-west.md
 654017,Travis Building and garage,mixed,,,,,register,docs/buildings.csv
+654319,St. David's Foundation,mixed,,,,,driveway publication,https://www.philanthropysouthwest.org/sites/default/files/files/events/St.%20David%27s%20Foundation%20Map%20and%20Directions.pdf#page=1
 654779,The Quincy,both,,,13931896216,,underground publication,https://officesatthequincyatx.com/
 655110,JW Marriott Austin,underground,,,9531494631,,underground,
 655236,Four Seasons Residences,mixed,,8184930671 9487749287,,,deck,
 656414,St David’s Episcopal Church and parish campus,mixed,183289652,,,,way register,docs/buildings.csv
 675538,Robert B. Rowling Hall,underground,,,10127029473,,underground,
+677643,Capitol West,underground,,,,,driveway publication,https://www.cpmtx.com/projects/capitol-west-office-austin
 677777,Austin Centre and hotel,underground,,,11182016797,7435678278 7435678279,underground entry,
 683551,The Linden,mixed,,,,13454934709,entry publication,https://www.rhodepartners.com/the-linden/
 683590,Travis County Civil and Family Courts Facility,underground,,,12410017773,,underground,
@@ -98,11 +104,14 @@ building_id,site,form,parking_ways,deck_nodes,underground_nodes,entry_nodes,evid
 698916,Texas Law Center,underground,,,9015750712,,underground publication,https://www.texasbar.com/Content/NavigationMenu/AboutUs/BIDSRFPS/ELEVATORRFP2024.pdf#page=11
 699103,Northshore,mixed,,,,7914944058 7914944060 7914944061 7914976410,entry publication,https://scb.com/project/northshore/
 699591,Former American National Bank and Colorado row,mixed,516286384,,,,way register,docs/buildings.csv
+700362,Ronald Earle Building,underground,,,,,driveway publication,https://www.traviscountytx.gov/images/facilities/Docs/Countywide_FMD_Management_Apr2025.pdf#page=1
+714806,Texas Association of Counties,mixed,,,,,driveway publication,https://www.county.org/getmedia/d97f4312-7083-4173-a102-6f18689dec6f/2024-legislative-guide-brochure.pdf#page=1
 715486,Nueces St (715486),both,,9573594073,9566504743,,deck underground,
 716408,Austin Proper,underground,,,9566504740,,underground,
 718540,Fairmont Austin,mixed,,7415447662,,,deck,
 718803,Guadalupe Garage,mixed,124952573,,,,way,
 719137,812 San Antonio,mixed,,,,,register,docs/buildings.csv
+719933,Executive Office Building,mixed,,,,,driveway publication,https://www.traviscountytx.gov/images/facilities/Docs/Countywide_FMD_Management_Apr2025.pdf#page=1
 733827,360 Condominiums,mixed,,6961048624,,,deck,
 734506,300 West Sixth,mixed,99256729,,,,way register,docs/buildings.csv
 734968,901 Lavaca,standalone,379166062,,,,way register,docs/buildings.csv
