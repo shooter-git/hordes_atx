@@ -26,11 +26,15 @@ test('overlapping close blasts stay below full scale at maximum volume', async (
     'casing',
     'hit-flesh',
   ] as const
-  for (const key of groups)
-    for (let i = 1; i <= bank[key]; i++) {
+  // Menu files load before combat. A missing menu clip switches the
+  // runtime to MP3, so serve the complete short Opus bank here too.
+  for (const [key, count] of Object.entries(bank)) {
+    if (key.startsWith('ambience-')) continue
+    for (let i = 1; i <= count; i++) {
       const file = key + '-' + i + '.webm'
       files[file] = readFileSync('public/sfx/' + file).toString('base64')
     }
+  }
   const peak = await page.evaluate(
     async ({ files, groups }) => {
       let now = 0,
@@ -99,6 +103,7 @@ test('overlapping close blasts stay below full scale at maximum volume', async (
     },
     { files, groups }
   )
+  console.log({ peak })
   expect(peak).toBeGreaterThan(0.6)
   expect(peak).toBeLessThan(1)
 })
