@@ -89,8 +89,14 @@ function yieldFace(f: Face) {
   }
   lettering(f, 'YIELD', 0, 0.073, 0.069, 0.073, red)
 }
+type TenthSign = readonly [number, number, number, number, (typeof entries)[number][4]]
+
 export function westTenthSigns(g: Batch, h: Ground) {
-  for (const [id, u, v, bearing, kind] of entries) {
+  drawTenthSigns(g, h, entries)
+}
+
+export function drawTenthSigns(g: Batch, h: Ground, sites: readonly TenthSign[]) {
+  for (const [id, u, v, bearing, kind] of sites) {
     const p = avenue(u, v),
       [x, z] = p,
       angle = (bearing * Math.PI) / 4
@@ -99,7 +105,7 @@ export function westTenthSigns(g: Batch, h: Ground) {
     g.cyl(0x919996, x, (base + y) / 2 + 0.063, z, 0.032, y - base + 0.476, 0, 0, 7)
     g.cyl(0x646965, x, base + 0.036, z, 0.062, 0.154, 0, 0, 7)
     const f = wall(g, p, [x - Math.cos(angle), z - Math.sin(angle)], y)
-    if (kind === 'cross') crossing(f, id === 757750 || id === 757937 ? 1 : -1)
+    if (kind === 'cross') crossing(f, id === 757750 || id === 757937 || id === 757956 ? 1 : -1)
     else if (kind === 'stopAhead') warning(f, false)
     else if (kind === 'yield') yieldFace(f)
     else if (kind === 'stop') {
