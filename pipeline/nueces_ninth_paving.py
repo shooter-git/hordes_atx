@@ -104,8 +104,8 @@ def paving():
     alley = sh.box(-706.4, 394.5, -608.5, 400.52)
     panels.append(sheet(1, road & alley, refine))
     corners = sh.union_all([
-        sh.box(-721, 440, -700, 460), sh.box(-615, 440, -595, 460),
-        sh.box(-721, 392.5, -700, 403), sh.box(-615, 393, -595, 402),
+        sh.box(-722, 440, -700, 460), sh.box(-615, 440, -595, 460),
+        sh.box(-722, 392.5, -700, 403), sh.box(-615, 393, -595, 402),
         sh.box(-718.5, 369.45, -705, 372), sh.box(-615, 348, -595, 355.3)])
     panels.append(sheet(6, (road & corners) - alley, refine))
     stitch(panels)
