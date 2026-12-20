@@ -1,3 +1,4 @@
+import {westSixthHillEastWalk} from './westSixthHillEastPlan'
 import { isWestSeventhHillNorth, westSeventhHillNorthWalk, hillRoof, buildings as hillHouses } from './westSeventhHillNorthPlan'
 import { westSeventhHillSouthWalk } from './westSeventhHillSouthPlan'
 import { isWestEighthNorth, westEighthNorthWalk, eighthRoof, buildings as eighthHouses } from './westEighthNorthPlan'
@@ -314,6 +315,13 @@ export class City {
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
   if(this.hasCapitol&&deck===undefined){
+   if(x> -1020&&x< -878&&z>395&&z<520){
+    const [u,v]=inAvenue(x,z)
+    if(u> -818&&u< -718&&v>674&&v<770){
+     const h=avenueGrade(x,z,surface)
+     return westSixthHillEastWalk(x,z,h)
+    }
+   }
    if(x> -987&&x< -850&&z>289&&z<420){
     const [u,v]=inAvenue(x,z)
     if(u> -818&&u< -718&&v>565&&v<664){

@@ -1,3 +1,4 @@
+import {westSixthHillEast} from './westSixthHillEast'
 import {westSeventhHillNorth} from './westSeventhHillNorth'
 import {westEighthNorth} from './westEighthNorth'
 import {westSeventhHillSouth} from './westSeventhHillSouth'
@@ -44,6 +45,7 @@ const models = {
   nuecesEast: { exterior: nuecesEast, displays: () => {} },
   rioVillas: { exterior: rioVillas, displays: () => {} },
   westNinthNorth: { exterior:westNinthNorth,displays:()=>{} },
+  westSixthHillEast: { exterior:westSixthHillEast,displays:()=>{} },
   westSeventhHillNorth: { exterior:westSeventhHillNorth,displays:()=>{} },
   westEighthNorth: { exterior:westEighthNorth,displays:()=>{} },
   westSeventhHillSouth: { exterior:westSeventhHillSouth,displays:()=>{} },
