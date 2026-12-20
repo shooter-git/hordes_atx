@@ -118,6 +118,32 @@ for (const near of [false, true])
         }
       }
     }
+    // Shoot through the ledge and recess at the same height offsets
+    // before, during and after the measured west ramp.
+    const [X, Z] = point(1, 0)
+    const east = new Vector3(X - x, 0, Z - z).normalize()
+    for (const [v, drop] of [
+      [2, 0],
+      [15.45, 0],
+      [15.55, 0.004],
+      [20.25, 0.335],
+      [24.95, 0.666],
+      [25.05, 0.67],
+      [30, 0.67],
+    ]) {
+      const [a, c] = point(-2, v)
+      for (let k = 0; k < 7; k++) {
+        for (const dy of [-0.04, 0.04, 1.22, 1.3]) {
+          ray.set(new Vector3(a, 39.37 + 2.72 * k - drop + dy, c), east)
+          const hit = ray.intersectObject(mesh)[0]
+          assert.ok(
+            hit && hit.distance > 1.73 && hit.distance < 2.06,
+            [v, drop, k, dy, hit?.distance].join()
+          )
+          assert.equal(hit.distance < 1.89, dy < 0 || dy > 1.26, [v, drop, k, dy, hit.distance].join())
+        }
+      }
+    }
     mesh.geometry.dispose()
     mesh.material.dispose()
   })

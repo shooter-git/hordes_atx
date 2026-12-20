@@ -281,16 +281,30 @@ function parkingWalls(o: Pass, outline: Point[]) {
     const f = face(g, outline, j),
       w = f.length,
       north = j === 5
-    // Ease the full 67 cm fall down the west frontage, from the high
-    // north edge to the lower southern return. Keep the drive level.
+    // Class 6 returns along Guadalupe stay level at both ends. Split
+    // every layer at the same two stations, including horizontal reveals.
+    const rampStart = 15.5,
+      rampEnd = 25
+    function spans(l: number, r: number, draw: (a: number, b: number) => void) {
+      if (j === 0) {
+        for (const t of [rampStart, rampEnd]) {
+          if (l < t && t < r) {
+            draw(l, t)
+            l = t
+          }
+        }
+      }
+      draw(l, r)
+    }
     const at = (t: number, h: number, d: number): V => {
-      const y = h - (north ? 0 : j === 0 ? (0.67 * t) / w : 0.67)
+      const fraction = Math.max(0, Math.min(1, (t - rampStart) / (rampEnd - rampStart)))
+      const y = h - (north ? 0 : j === 0 ? 0.67 * fraction : 0.67)
       if (t === 0 && j !== 5) return joints[j](y, d)
       if (t === w && j !== 3) return joints[(j + 1) % outline.length](y, d)
       return f.at(t, y, d)
     }
     function strip(l: number, r: number, y: number, Y: number, d: number, color: number, batch = g) {
-      batch.quad(at(l, y, d), at(r, y, d), at(r, Y, d), at(l, Y, d), color)
+      spans(l, r, (a, b) => batch.quad(at(a, y, d), at(b, y, d), at(b, Y, d), at(a, Y, d), color))
     }
     // The front lining is set back 72 mm but the two side walls
     // reach the street plane. Keep both behind the 15 cm reveal.
@@ -306,8 +320,10 @@ function parkingWalls(o: Pass, outline: Point[]) {
         if (r - l < 0.01) return
         const d = 0.181
         strip(l, r, start, top, d, concrete)
-        g.quad(at(l, top, back), at(l, top, d), at(r, top, d), at(r, top, back), concrete)
-        g.quad(at(r, start, back), at(r, start, d), at(l, start, d), at(l, start, back), 0x6c6258)
+        spans(l, r, (a, b) => {
+          g.quad(at(a, top, back), at(a, top, d), at(b, top, d), at(b, top, back), concrete)
+          g.quad(at(b, start, back), at(b, start, d), at(a, start, d), at(a, start, back), 0x6c6258)
+        })
         if (l > 0 || j === 5)
           g.quad(at(l, start, back), at(l, start, d), at(l, top, d), at(l, top, back), concrete)
         if (r < w || j === 3)

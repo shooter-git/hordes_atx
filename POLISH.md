@@ -3,7 +3,7 @@
 ## West Eleventh and flight
 
 - Recheck [block 0217](docs/guadalupe-west.md) against recent photographs. The two smallest buildings have no verified finish, the current occupation of the older corner is uncertain and the 2017 survey predates the Earle roof. Check the elevated parking edge, alley, median finish, inferred lights and sign clearances in both directions. Large residuals remain at the church and the southwest office roof.
-- Fixed two Granger corner reports, where the concrete bands stepped and the north recess exposed interior walls. Verify the regression from `57-south`, `twelfth-west`, `joint-west` and `joint-north` at both detail settings after any change to the parking geometry.
+- Fixed two Granger corner reports, where the concrete bands stepped and the north recess exposed interior walls. Recheck the sparse parapet returns 15–16 m south of the joint against a newer survey. Verify the regression from `57-south`, `twelfth-west`, `joint-west` and `joint-north` at both detail settings after any change to the parking geometry.
 - Flight review caught suspension lines separating by up to 30 cm, missing terrain behind the lake, and two visible openings in distant garage foundations. Software-rendered checks passed after correcting all three. Measure added aerial rendering cost on phones, then recheck the horizon and cockpit during rotation and landing.
 
 ## West Twelfth review
