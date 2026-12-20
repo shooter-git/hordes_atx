@@ -14,6 +14,12 @@ The Texas Historical Commission's West Downtown Austin Historic District registr
 | 652313 | [600 West Eighth](https://atlas.thc.texas.gov/NR/pdfs/100010021/100010021.pdf#page=14). Separate office bays, gridded glazing and two higher areas on the roof. |
 | 720074, 550627, 505747, 594575 | The adjoining annex and small shed have roof returns. The other outbuilding and open canopy lack sufficient coverage. Uses, posts and finishes are inferred. |
 
+### Crow-Tenant House at 805 Rio Grande
+
+The [district inventory on page 32](https://atlas.thc.texas.gov/NR/pdfs/100010021/100010021.pdf#page=32) identifies this 1910 Foursquare. The view from the northwest shows square columns, pale trim against gray siding, an inset doorway and paired upper sash on a projecting bay. The City [landmark list](https://services.austintexas.gov/edims/document.cfm?id=242859#page=31) also matches the house to this address. The model retains City footprint 718307 and uses the western part as a covered porch. Step placement, baluster spacing and the unseen rear openings remain estimates.
+
+Building returns in USGS tile 3097433c1, flight strip 1151, distinguish the porch at 23.50 m, a broad clipped hip at 29.17 m, a shorter rear ridge at 28.55 m and a sloping north shed from about 22.6 to 23.9 m. Heights are in the game’s lake datum. For the same 436 paired half-metre cells, median absolute error fell from 0.735 to 0.070 m and the 90th percentile from 3.93 to 0.23 m. Eight differences exceed one metre. The largest is 6.57 m near the north eave, where a 20.41 m observation has neighbors above 26.6 m. That observation remains in the comparison. No roof opening is established there.
+
 ## 0294 • Nueces to San Antonio between Sixth and Seventh
 
 | City record | Reference and interpretation |

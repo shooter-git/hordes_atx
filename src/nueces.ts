@@ -1,6 +1,7 @@
 import { innerFacade, posadaCourt } from './posada'
-import { avenue } from './avenuePlan'
-import type { Building } from './world'
+import { avenue, inAvenue } from './avenuePlan'
+import { crowStep, crowEave, porchTop, crowPosts, shedHeight, crowHips, crowRing } from './crowPlan'
+import type { Building, Point } from './world'
 import type { Batch, V } from './mesh'
 import { wall, type Face } from './frontage'
 import { probeWindows } from './windowGrid'
@@ -28,6 +29,7 @@ import {
   sand,
   type Ground,
   type Pass,
+  type Plates,
 } from './lavacaDetails'
 import {
   brown,
@@ -274,6 +276,162 @@ function shops(o: Pass, f: Face, j: number, h: number) {
   if (!o.displayOnly) shelf(f, 0x938578, f.m, w, h - 0.04, 0.296, 0.152)
 }
 
+// 805 Rio Grande. The photograph shows a recessed entrance, a paired
+// upper bay and a porch returning on the north. Keep the low roof out
+// of the two-storey siding, including where it steps down at the back.
+function crowHouse(o: Pass, plates: Plates) {
+  const { g, near } = o,
+    siding = 0x929ea7,
+    shingle = 0x565652
+  const [[body], [shed], [porch], [bay]] = plates
+  const [u, v, , , depth, base, toe, run] = crowStep
+  const front = face(g, body, 1)
+  const entrance = v - inAvenue(...body[1])[1]
+  function clad(f: Face, low: number, high: number) {
+    const w = f.length
+    stone(f, siding, low, high)
+    if (near)
+      for (let h = high - 0.24; h > Math.max(20.24, low); h -= 0.155)
+        f.plate(0x74818a, f.m, h, 0.009, w, 0.012)
+    shelf(f, ivory, f.m, w, high - 0.19, 0.188, 0.116)
+    for (const t of [0.064, w - 0.064])
+      pier(f, ivory, t, 0.109, Math.max(base - 0.24, low), high, 0.084)
+  }
+  g.cap(body, crowEave, slate)
+  for (let i = 0; i < body.length; i++) {
+    const f = face(g, body, i)
+    if (f.length < 0.32) {
+      stone(f, siding, 17, crowEave)
+      continue
+    }
+    clad(f, 17, crowEave)
+    if (i === 1) continue
+    const n = i === 0 ? 3 : Math.floor(f.length / 2.35)
+    for (let j = 0; j < n; j++) {
+      const t = ((j + 0.5) * f.length) / n
+      if (i < 10) sash(f, t, 20.89, 0.874, 1.73, ivory, near, 71 + i * 7 + j)
+      sash(f, t, 23.99, 0.874, 1.82, ivory, near, 37 + i * 7 + j)
+    }
+  }
+  // Bay over the central pair of porch columns.
+  g.cap(bay, crowEave, slate)
+  for (const j of [0, 1, 3]) clad(face(g, bay, j), porchTop, crowEave)
+  const pair = face(g, bay, 0)
+  for (const s of [-1, 1]) sash(pair, pair.m + 0.503 * s, 24.02, 0.786, 1.82, ivory, near, 51 + s)
+  for (const t of [1.22, 3.52]) {
+    sash(front, t, 20.9, 0.9, 1.75, ivory, near, Math.round(t * 6))
+    sash(front, t, 24, 0.87, 1.81, ivory, near, 31 + Math.round(t * 3))
+  }
+  entry(front, entrance, base, near, 0x545a5c)
+  if (near && o.light) {
+    front.box(iron, entrance - 0.987, base + 1.94, 0.145, 0.129, 0.288, 0.106)
+    front.plate(0xfed588, entrance - 0.987, base + 1.94, 0.205, 0.108, 0.19, o.light)
+  }
+  const canopy = face(g, porch, 1)
+  g.cap(porch, porchTop, slate)
+  const north = inAvenue(...porch[1])[1]
+  front.box(0x6b5948, front.m, base - 0.43, depth / 2, front.length, 0.86, depth)
+  front.box(0xb4aea1, front.m, base - 0.065, depth / 2, front.length, 0.13, depth)
+  front.box(0xbac7c1, front.m, porchTop - 0.1, depth / 2, front.length, 0.18, depth)
+  for (let j = 0; j < 3; j++) {
+    const f = face(g, porch, j)
+    shelf(f, ivory, f.m, f.length, porchTop - 0.235, 0.211, 0.104)
+    shelf(f, cream, f.m, f.length, base - 0.19, 0.139, 0.055)
+    if (j !== 1) rail(f, f.m, f.length - 0.15, base, -0.159, ivory, near)
+  }
+  for (const z of crowPosts) {
+    const t = z - north,
+      h = porchTop - base - 0.21
+    canopy.box(ivory, t, base + h * 0.5, -0.16, 0.203, h, 0.203)
+    for (const y of [base + 0.1, base + h - 0.089])
+      canopy.box(cream, t, y, -0.16, 0.282, 0.18, 0.282)
+  }
+  rail(
+    canopy,
+    (crowPosts[0] + crowPosts[2]) / 2 - north,
+    crowPosts[2] - crowPosts[0],
+    base,
+    -0.156,
+    ivory,
+    near
+  )
+  const stair = wall(g, avenue(u - depth, v), avenue(u - depth, v + 1), 0)
+  steps(stair, 0, base - (base - toe) / 10, 1.84, run, toe, 5)
+  for (const s of [-1, 1]) {
+    stair.box(ivory, s * 0.974, toe + 0.406, run - 0.03, 0.095, 0.84, 0.095)
+    stair.box(
+      ivory,
+      s * 0.974,
+      (base + toe) / 2 + 0.794,
+      run / 2,
+      0.105,
+      0.085,
+      Math.hypot(run, base - toe),
+      Math.atan((base - toe) / run)
+    )
+  }
+  // Monopitch lean-to. Lift a triangulated cap onto the same plane as
+  // the walls to retain the re-entrant corner on the City polygon.
+  const low = (p: Point) => shedHeight(inAvenue(...p)[1])
+  const start = g.pos.length
+  g.cap(shed, 0, 0x696864)
+  for (let i = 0; i < shed.length; i++) {
+    g.pos[start + 3 * i + 1] = low(shed[i])
+    if (i > 1 && i < shed.length - 1) continue
+    const f = face(g, shed, i),
+      A = low(shed[i]),
+      B = low(shed[(i + 1) % shed.length])
+    g.quad(f.at(0, 17, 0), f.at(f.length, 17, 0), f.at(f.length, B, 0), f.at(0, A, 0), siding)
+    g.quad(
+      f.at(0, A - 0.135, 0.049),
+      f.at(f.length, B - 0.135, 0.049),
+      f.at(f.length, B, 0.049),
+      f.at(0, A, 0.049),
+      ivory
+    )
+    if (near)
+      for (let h = Math.min(A, B) - 0.21; h > 20.24; h -= 0.155)
+        f.plate(0x74818a, f.m, h, 0.009, f.length, 0.012)
+    if (f.length > 3.2) sash(f, f.m, 20.83, 0.764, 1.29, ivory, near, 104 + i)
+  }
+  for (const { edge, cap, top } of crowHips) {
+    const base = crowRing(edge),
+      crown = crowRing(cap)
+    g.cap(base, crowEave - 0.055, cream)
+    for (let i = 0; i < 4; i++) {
+      const e = face(g, base, i),
+        f = face(g, crown, i)
+      g.quad(
+        e.at(0, crowEave, 0),
+        e.at(e.length, crowEave, 0),
+        f.at(f.length, top, 0),
+        f.at(0, top, 0),
+        shingle
+      )
+      e.plate(ivory, e.m, crowEave - 0.048, 0, e.length, 0.096)
+      if (near) {
+        e.plate(0x746b5d, e.m, crowEave - 0.021, 0.011, e.length, 0.037)
+        // Narrow shadow courses follow the shrinking hip faces.
+        const course = (rise: number, end: number): V => {
+          const a = e.at(end * e.length, 0, 0),
+            b = f.at(end * f.length, 0, 0)
+          return [
+            a[0] + (b[0] - a[0]) * rise,
+            crowEave + (top - crowEave) * rise + 0.009,
+            a[2] + (b[2] - a[2]) * rise,
+          ]
+        }
+        const n = Math.round((top - crowEave) / 0.127)
+        for (let j = 1; j < n; j++) {
+          const t = j / n
+          g.quad(course(t, 0), course(t, 1), course(t + 0.005, 1), course(t + 0.005, 0), 0x41403f)
+        }
+      }
+    }
+    g.cap(crown, top, slate)
+  }
+}
+
 type House = {
   paint: number
   rows: number
@@ -291,7 +449,6 @@ const houses: Record<string, House> = {
   [paired]: { paint: 0xa1a49b, front: 7, rows: 1 },
   [square]: { paint: 0xc4bc9f, front: 5, rows: 2 },
   [corner]: { paint: 0x929c9c, front: 0, rows: 2 },
-  [crow]: { paint: 0x97a1a6, front: 3, rows: 2 },
   [queen]: { paint: 0xe0d6bd, front: 2, rows: 2 },
   [annex]: { paint: 0xcec8b4, front: 4, rows: 2 },
 }
@@ -299,7 +456,7 @@ function house(o: Pass, plan: House, h: number) {
   const { b, g, near } = o,
     id = b.id
   const trim = plan.trim ?? ivory
-  const stoop = id === brown || id === cottage || id === emma || id === crow || id === queen
+  const stoop = id === brown || id === cottage || id === emma || id === queen
   const y = h - (plan.rows === 2 ? 6 : 3.16)
   const draw = (f: Face, front: boolean, j: number) => {
     const w = f.length
@@ -327,7 +484,7 @@ function house(o: Pass, plan: House, h: number) {
     }
     const [, , , , depth, base, start, run] = thresholds[id]
     const n = id === brown ? 5 : id === paired ? 5 : 3
-    const centered = !(id === crow || id === square || id === duplex || id === corner)
+    const centered = !(id === square || id === duplex || id === corner)
     const door = centered ? Math.floor(n / 2) : id === duplex ? 0 : 2
     const offset = ((door + 0.5) * w) / n
     for (let k = 0; k < plan.rows; k++)
@@ -352,15 +509,7 @@ function house(o: Pass, plan: House, h: number) {
         }
       }
     const projection =
-      id === brown
-        ? 1.96
-        : id === emma
-          ? 1.87
-          : id === cottage
-            ? 1.25
-            : id === crow || id === queen
-              ? 1.64
-              : 0.62
+      id === brown ? 1.96 : id === emma ? 1.87 : id === cottage ? 1.25 : id === queen ? 1.64 : 0.62
     if (stoop) {
       const full = id !== queen && id !== cottage
       const span = full ? w : Math.min(4.2, w - 0.22)
@@ -519,6 +668,7 @@ function render(o: Pass) {
     q = nuecesPlates(b),
     h = q[0][2]
   if (o.displayOnly && id !== merchant) return
+  if (id === crow) return crowHouse(o, q)
   if (houses[id]) return house(o, houses[id], h)
   const officeSite = id === school || id === eighth || id === longOffice
   const c =
