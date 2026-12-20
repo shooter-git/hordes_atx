@@ -1,3 +1,5 @@
+import {sampsonHouse} from './sampsonHouse'
+import {regency} from './regency'
 import { westTenthNorth } from './westTenthNorth'
 import { westTenthSouth } from './westTenthSouth'
 import { peaseCampus } from './peaseCampus'
@@ -33,6 +35,8 @@ const models = {
   antonioWest: { exterior: antonioWest, displays: () => {} },
   nuecesEast: { exterior: nuecesEast, displays: () => {} },
   rioVillas: { exterior: rioVillas, displays: () => {} },
+  sampsonHouse: { exterior:sampsonHouse,displays:()=>{} },
+  regency: { exterior:regency,displays:()=>{} },
   westTenthSouth: { exterior: westTenthSouth, displays: () => {} },
   westTenthNorth: { exterior: westTenthNorth, displays: () => {} },
   pease: { exterior: peaseCampus, displays: () => {} },

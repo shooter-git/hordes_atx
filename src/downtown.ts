@@ -1,3 +1,8 @@
+import {nuecesTenthSigns,nuecesTenthSignPosts} from './nuecesTenthSigns'
+import {regencyGrounds} from './regency'
+import {isSampsonHouse,sampsonHousePosts} from './sampsonHousePlan'
+import {regencyPosts} from './regencyPlan'
+import {nuecesTenthStripes} from './nuecesTenthStreet'
 import { westTenthSigns, westTenthSignPosts } from './westTenthSigns'
 import { tenthGarden,rioBeds } from './tenthGarden'
 import { isWestTenthNorth, westTenthNorthPosts } from './westTenthNorthPlan'
@@ -446,7 +451,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
   const trail = boardwalkCells(w)
   // Keep complete 10 m triangles around these cuts even in the far
   // terrain. A coarse triangle can cross a cut with its centre outside.
-  const twelfthBounds = [[-890,-190,-690,-150],[-920,-150,-390,10],[-920,10,-390,50],[-920,50,-650,70],[-920,70,-740,140],[-510,50,-390,170],[-390,-40,-260,170]]
+  const twelfthBounds = [[-890,-190,-690,-150],[-920,-150,-390,10],[-920,10,-390,50],[-920,50,-650,70],[-920,70,-650,140],[-740,140,-650,170],[-510,50,-390,170],[-390,-40,-260,170]]
   const civic = t.step === 10 && w.buildings.some((b) => b.id === civicBlock)
   const campusLibrary = t.step === 10 && w.buildings.some((b) => b.id === stacks)
   const hotelPool = t.step === 10 && w.buildings.some((b) => b.id === hotelId)
@@ -512,7 +517,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       // Carry the fine grade past the outer West Avenue and Eleventh walks.
       // Ease back to the cut roadbed outside the surveyed street strip.
       const west = Math.max(0, Math.min(1, (-583-u)/12))
-      const tenth = Math.max(0, Math.min(1,(u+846)/10,(-696-u)/10,(v-224)/10,(364-v)/10))
+      const tenth = Math.max(0, Math.min(1,(u+846)/10,(-588-u)/10,(v-224)/10,(364-v)/10))
       const weight = Math.max(tenth, Math.min(1,(u+846)/9,(-256-u)/9,(v-74)/9,(250+west*9-v)/9))
       const shoulder = Math.max(0, Math.min(1, (-716-u)/5, (v-92)/10, (222-v)/12))
       // The courtyard and asphalt sheets cover this parcel. Keep the
@@ -521,8 +526,10 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       // Preserve the short excavation beside the north return of 708.
       const areaway = Math.max(0,Math.min(1,(u+808)/3,(-792-u)/3,(v-301)/3,(312-v)/3))
       const lot = Math.max(0,Math.min(1,(u+816)/3,(-717-u)/3,(v-235)/4,(342-v)/5))
+      const court = Math.max(0,Math.min(1,(u+712)/3,(-605-u)/4,(v-235)/5,(342-v)/4))
+      const basin = Math.max(0,Math.min(1,(u+669)/6,(-635-u)/6,(v-258)/6,(295-v)/6))
       const bank = Math.max(0,Math.min(1,(u+817)/2,(-806-u)/2,(v-106)/4,(228-v)/4))
-      return weight ? dem + weight*(avenueGrade(a,b,grade(a,b))-.19+.095*shoulder-.42*school-1.48*bank-.43*lot-2.32*areaway-dem) : dem
+      return weight ? dem + weight*(avenueGrade(a,b,grade(a,b))-.19+.095*shoulder-.42*school-1.48*bank-.43*lot-.52*court-1.26*basin-2.32*areaway-dem) : dem
     }
     if (civic && x < -510 && x + dx * 10 > -650 && z < 180 && z + dz * 10 > 50) {
       coarse = gradePatch(m.geometry, coarse, [-650, 50, -510, 180], (a, b, dem) => {
@@ -689,6 +696,7 @@ export class Downtown extends T.Group {
     this.ground = (x, z) =>
       hotelPool && nearPool(x, z) ? sim.ground(x, z) :
       site && inSite(x, z) ? siteGround(x, z, grid(w, x, z)) :
+      (x > -730 && x < -670 && z > 36 && z < 150) ||
       (x > -640 && x < -517 && z > 64 && z < 161) || byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : sixthGround(x,z,cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z)))))))
     const cell = ([x, z]: Point) => {
       const a = Math.floor(x / size),
@@ -754,6 +762,14 @@ export class Downtown extends T.Group {
     const treeSize=mappedCrowns(sim.world.trees)
     for (const t of w.trees ?? []) if (keepCityTree(t) && !replacedTree(t) && !latticeClearance(t[0],t[1],4)) {
       const place=treeSize(t)
+      // Separate surveyed tree centres from the gallery and end wall.
+      if(place[0]> -750 && place[0]< -674 && place[1]>18 && place[1]<70){
+        const [u,v]=inAvenue(place[0],place[1])
+        if(Math.abs(v-246.19)<.23 && (Math.abs(u+638.53)<.2 || Math.abs(u+646.12)<.2))
+          [place[0],place[1]]=avenue(u,245.04)
+        if(Math.abs(u+696.71)<.2 && Math.abs(v-261.11)<.2)
+          [place[0],place[1]]=avenue(-697.78,v)
+      }
       cell([place[0],place[1]]).trees.push(place)
     }
     if (w.buildings.some((b) => b.id === catholicCenter))
@@ -787,6 +803,8 @@ export class Downtown extends T.Group {
     for (const b of w.buildings) {
       if (b.id==='552344') posts.push(...rioStreetPosts())
       if (isRioVilla(b.id)) posts.push(...rioVillaPosts(b))
+      if(isSampsonHouse(b.id)) posts.push(...sampsonHousePosts(b))
+      if (b.id==='502964') posts.push(...regencyPosts(), ...nuecesTenthSignPosts())
       if (isWestTenthSouth(b.id)) posts.push(...westTenthSouthPosts(b))
       if (isWestTenthNorth(b.id)) posts.push(...westTenthNorthPosts(b))
       if (isPeaseCampus(b.id)) posts.push(...peasePosts(b))
@@ -999,6 +1017,8 @@ export class Downtown extends T.Group {
         g.add(cover)
       }
       if(near && b.id==='462804') stoneGarden(mat,this.ground)
+      if(b.id==='502964') regencyGrounds(mat,this.ground,near,planting)
+      if(near && b.id==='502964') nuecesTenthSigns(mat,this.ground)
       if(near && b.id==='507697') westTenthSigns(mat,this.ground)
       if(near && b.id==='718140') rioBeds(mat,this.ground,planting)
       if(near && b.id==='569734') tenthGarden(mat,this.ground,planting)
@@ -1649,6 +1669,7 @@ export class Downtown extends T.Group {
     sidePaving(c.buildings,walk,parking,extra,this.ground)
     upperPaving(c.buildings,walk,parking,extra,this.ground)
     middlePaving(c.buildings,walk,parking,this.ground)
+    if(c.buildings.some(b=>b.id==='502964')) nuecesTenthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='507697')) westTenthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='734780')) peaseStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='552344')) rioStripes(extra,this.ground)
