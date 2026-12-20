@@ -1,3 +1,4 @@
+import ninth from './data/nuecesNinthRoads.json'
 import approach from './data/nuecesTenthRoads.json'
 import tenth from './data/westTenthRoads.json'
 import pease from './data/peaseRoads.json'
@@ -11,7 +12,7 @@ import county from './data/countyRoads.json'
 import { avenue } from './avenuePlan'
 import type { Point, Road } from './world'
 
-const rows = [...existing, ...county, ...west, ...rio, ...earle, ...nueces, ...rioEleventh, ...pease, ...tenth, ...approach]
+const rows = [...existing, ...county, ...west, ...rio, ...earle, ...nueces, ...rioEleventh, ...pease, ...tenth, ...approach, ...ninth]
 
 // The three turning polylines are measured against the chord between
 // their endpoints. Retain both City junction keys for crossings, but
@@ -26,8 +27,8 @@ export function westChord(r: Road): Road {
   return id === 352 || id === 1213 || id === 1214 ? { ...r, p } : r
 }
 export const sideRoads = rows
-const westIds = new Set([...west, ...rio, ...earle, ...nueces, ...rioEleventh, ...pease, ...tenth, ...approach].map((row) => row.id))
-export const westRoad = (id: number) => id === 100 || westIds.has(id)
+const westIds = new Set([...west, ...rio, ...earle, ...nueces, ...rioEleventh, ...pease, ...tenth, ...approach, ...ninth].map((row) => row.id))
+export const westRoad = (id: number) => id === 100 || id === 463 || westIds.has(id)
 type Profile = (typeof rows)[number]
 // Several adjacent numbered streets and avenues share their first
 // junction. Keep the ordered endpoint pair and street name together.
@@ -107,6 +108,7 @@ export function countyPaint(row: Profile, mark: Mark, first: number, last: numbe
     return { first, last: Math.min(last, row.id === 50 ? 96.94 : 97.28) }
   // Stop short of the three local zebra crossings along West Eleventh and Tenth.
   if (row.id === 992) return { first: Math.max(first, 11.2), last: Math.min(last, 95.2) }
+  if (row.id === 828) return { first: Math.max(first, 12.6), last }
   if (row.id === 838) return { first: Math.max(first, 10.4), last }
   if (row.id === 1273) return { first: Math.max(first, 24.77), last }
   const centres = countyCrossings[row.id]

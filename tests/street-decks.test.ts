@@ -18,7 +18,7 @@ city.addAccess()
 
 test('street exteriors, collision, window probes and the removed parcel retain their indices', () => {
   const sources = world.buildings.filter((b) => streetSheet(b.id))
-  assert.equal(sources.length, 173)
+  assert.equal(sources.length, 184)
   assert.deepEqual(
     city.world.buildings.map((b) => b.id),
     world.buildings.map((b) => b.id)

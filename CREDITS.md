@@ -1,5 +1,7 @@
 # Credits and use
 
+[West Ninth to Tenth](docs/nueces-ninth-buildings.md) uses City of Austin survey data and the USGS 2017 flight. The Texas Historical Commission, National Register, University of North Texas, property owners and Celia’s Court association provided visual references. The [street notes](docs/nueces-ninth-street.md) identify the public surveys. Reference photographs stay outside the game.
+
 [Nueces and West Tenth](docs/nueces-tenth.md) draws on the City of Austin, USGS, Texas Historical Commission and Library of Congress Historic American Buildings Survey. The Leaf Group and Nueces Flats supplied visual references through their public property pages. Source photographs remain with their owners.
 
 [West Tenth and Rio Grande](docs/west-tenth.md) uses City of Austin planimetrics, signs and aerial photography, USGS elevation data and the West Downtown Austin Historic District nomination hosted by the Texas Historical Commission. The Portal to Texas History supplies an earlier view for comparison. Reference photographs remain external.

@@ -1080,7 +1080,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 484696,,backdrop,10.88,masonry,#d3ccc1,3,6 3 4 1 2 4,extrusion,mechanical units,TRAVIS HEIGHTS BLVD,procedural estimate
 484729,,play,9.96,masonry,#c4b39e,3,4 1 1 3 1 1 2 1 1 1 1 4,extrusion,mechanical units,W 23RD ST,procedural estimate
 484744,,play,10.22,masonry,#c3937c,3,1 1 1 1 1 2 1 2 1 1 3 1 2 6,extrusion,mechanical units,W 16TH ST,procedural estimate
-484770,,play,17.75,masonry,#aaaba3,5,9 1 1 1 2 1 1 2 1 6 7 1 6 3 1 7,extrusion,mechanical units,NUECES ST,procedural estimate
+484770,Celia’s Court at 908 Nueces,play,17.75,brick,brown and cream,4,9 1 1 1 2 1 1 2 1 6 7 1 6 3 1 7,glazed corner and metal balconies,six skylights on raised core,NUECES ST,"Owners association photo, City drive and 2017 returns"
 484800,,play,6.55,masonry,#c3937c,2,2 2 1 2 6 3 3 1,extrusion,mechanical units,NICKERSON ST,procedural estimate
 484805,,backdrop,2.44,masonry,#aaaba3,1,1 1 1 1,extrusion,flat,DRAKE AVE,procedural estimate
 484837,,backdrop,6.82,masonry,#986358,2,3 3 3 3,extrusion,mechanical units,BRACKENRIDGE ST,procedural estimate
@@ -1116,7 +1116,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 485476,,play,22.15,masonry,#d3c49e,6,26 3 4 3 2 2 1 1 7 5 7 1 5 16 2 4 5 5 7,extrusion,mechanical units,MUSIC LN,procedural estimate
 485504,,backdrop,6.8,masonry,#d3c49e,2,2 1 1 2 2 5 5 2,extrusion,mechanical units,E RIVERSIDE DR,procedural estimate
 485547,,play,7.49,masonry,#aaaba3,2,5 1 6 4 5 1 6 4,extrusion,mechanical units,TRINITY ST,procedural estimate
-485552,,play,6.31,masonry,#9b8271,2,4 2 1 2 2 1 2 3,extrusion,flat,W 10TH ST,procedural estimate
+485552,607 West Tenth,play,6.31,stucco,white,1,4 2 1 2 2 1 2 3,recessed entrance,cross gable with chimney,W 10TH ST,District page 16 and 2017 returns
 485558,,backdrop,4.75,masonry,#986358,1,1 2 1 2,extrusion,flat,E ANNIE ST,procedural estimate
 485568,,backdrop,4.12,masonry,#aaaba3,1,2 2 2 2,extrusion,flat,MELISSA LN,procedural estimate
 485593,,play,7.32,masonry,#986358,2,3 1 2 1 1 1 1 2 1 2 6 4,extrusion,mechanical units,NUECES ST,procedural estimate
@@ -1833,7 +1833,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 548408,,play,4.53,masonry,#c4b39e,1,5 1 1 4 2,extrusion,flat,E 8TH ST,procedural estimate
 548422,,play,5.68,masonry,#c4b39e,2,3 3 3 3 2 3 1 1 8 3,extrusion,flat,RIO GRANDE ST,procedural estimate
 548430,,play,10.35,masonry,#c3937c,3,5 9 4 4 1 5,extrusion,mechanical units,NEWTON ST,procedural estimate
-548475,,play,10.75,masonry,#9b8271,3,1 1 2 3 4 6 7 1 1 1,extrusion,flat,W 9TH ST,procedural estimate
+548475,Moore–Flack House,play,10.75,timber,white,2,1 1 2 3 4 6 7 1 1 1,two storey gallery,hip,W 9TH ST,"District page 32, marker and 2017 returns"
 548481,,backdrop,7.36,masonry,#986358,2,4 3 1 1 3 4 8 4 2 5,extrusion,mechanical units,,procedural estimate
 548482,,play,4.74,masonry,#9b8271,1,1 1 1 1 2 4 1 1 1 1 1 2,extrusion,flat,W 12TH ST,procedural estimate
 548562,,play,15.08,masonry,#c4b39e,4,3 1 4 1 3 8 1 1 2 1 1 1 1 2 1 2 4 2 1 2 1 1 1 1 2 1 1 8,extrusion,mechanical units,W 22ND ST,procedural estimate
@@ -2143,7 +2143,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 570118,,backdrop,3.72,masonry,#986358,1,1 3 1 3,extrusion,flat,BRUSHY ST,procedural estimate
 570123,,play,11.77,masonry,#c3937c,3,2 1 2 1 1 1 2 1 2 1 1 1 1 1 3 1 2 1 1 1 1 1 2 1 2 3 1 1 1 1 1 1 2 4 2 1 2 1 2 1 2 1 2 1 2 1 1 2 2 1 2 1 2 1 1 1 2 1 2 1 2 1 2 1 1 2 1 1 1 1 2 2 1 1 2 1 1 1 1 1,extrusion,mechanical units,S CONGRESS AVE,procedural estimate
 570152,,play,4.11,masonry,#d3ccc1,1,2 3 2 3,extrusion,flat,W 17TH ST,procedural estimate
-570153,,play,10.93,masonry,#986358,3,1 1 3 2 3 2 2 1 4 1 1 4,extrusion,flat,W 9TH ST,procedural estimate
+570153,Boardman–Webb House,play,10.93,timber,pale,2,1 1 3 2 3 2 2 1 4 1 1 4,bay and veranda,rear kitchen step,W 9TH ST,"Nomination, 1978 photograph and 2017 returns"
 570158,,backdrop,7.05,masonry,#c3937c,2,2 3 2 3,extrusion,mechanical units,DRAKE AVE,procedural estimate
 570166,,play,13.58,masonry,#d3ccc1,4,3 1 2 7 5 7,extrusion,mechanical units,E 12TH ST,procedural estimate
 570172,,play,3.0,masonry,#c3937c,1,2 1 2 1,extrusion,flat,THE CIRCLE,procedural estimate
@@ -2452,7 +2452,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 592547,,backdrop,8.4,masonry,#9b8271,2,3 1 1 2 4 3,extrusion,mechanical units,ACADEMY DR,procedural estimate
 592609,701 West Eleventh B,play,7.07,siding,pale,2,2 1 1 1 1 1 2 3,offset service door,long gable,RIO GRANDE ST,USGS flight and West Downtown district nomination p. 19
 592632,,play,5.42,masonry,#d3c49e,2,1 1 1 1 1 3 1 1 2 1 1 1 2 2 2 1 1 3 3 1,extrusion,flat,PEARL ST,procedural estimate
-592634,,play,7.08,masonry,#c4b39e,2,4 4 4 4,extrusion,flat,W 10TH ST,procedural estimate
+592634,609 West Tenth,play,7.08,stucco,pale,1,4 4 4 4,arched entrance with red hood,cross gable,W 10TH ST,District page 16 and 2017 returns
 592636,,play,9.05,masonry,#d3ccc1,3,1 2 4 2 1 3 2 1 2 1 1 1 1 2,extrusion,mechanical units,W 22ND ST,procedural estimate
 592649,,play,9.69,masonry,#c3937c,3,4 2 1 1 1 2 1 1 1 7 4 7,extrusion,flat,W 21ST ST,procedural estimate
 592732,,play,15.23,masonry,#c4b39e,4,1 1 2 1 1 1 1 1 1 1 1 1 1 1 1 1 1 4 2 1 10 6 1 6 1 1 1 1 1 1 1 1 1 6 3 1 10 5 3 5 7 1 2 1 1 2 1 2 1 4 1 7,extrusion,mechanical units,N IH 35 SVRD SB,procedural estimate
@@ -2819,7 +2819,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 623281,,play,8.44,masonry,#c3937c,2,7 1 2 2 2 1 1 1 6 4,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
 623336,,play,3.47,masonry,#c4b39e,1,2 3 2 3,extrusion,flat,EVA DR,procedural estimate
 623360,,play,2.89,masonry,#986358,1,1 3 1 3,extrusion,flat,W JAMES ST,procedural estimate
-623370,,play,11.19,masonry,#aaaba3,3,1 1 3 5 2 1 1 1 1 1 1 2,extrusion,flat,RIO GRANDE ST,procedural estimate
+623370,907 Rio Grande,play,11.19,timber,pale,2,1 1 3 5 2 1 1 1 1 1 1 2,projecting bay and gallery,intersecting ridges,RIO GRANDE ST,"District page 33, City survey, deck and 2017 returns"
 623456,,backdrop,3.2,masonry,#c3937c,1,1 3 1 3,extrusion,flat,SUNNY LN,procedural estimate
 623466,,play,3.33,masonry,#9b8271,1,2 1 1 1 1 1 2 1,extrusion,flat,RED RIVER ST,procedural estimate
 623468,,play,3.47,masonry,#aaaba3,1,2 2 2 2,extrusion,flat,N IH 35 SVRD SB,procedural estimate
@@ -3041,12 +3041,12 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 653305,,play,4.73,masonry,#d3ccc1,1,1 2 1 2,extrusion,flat,W 8TH ST,procedural estimate
 653326,1005 West Avenue,play,7.06,siding,white,1,1 5 2 1 1 4 1 1 2 1,recessed porch,overlapping gables,WEST AVE,USGS flight and West Downtown district nomination p. 40
 653377,,backdrop,7.06,masonry,#9b8271,2,3 4 3 4,extrusion,mechanical units,SWISHER ST,procedural estimate
-653380,,play,7.71,masonry,#c4b39e,2,1 1 2 1 4 4 5 1 1 3,extrusion,mechanical units,NUECES ST,procedural estimate
+653380,600 West Ninth,play,7.71,timber,pale,1,1 1 2 1 4 4 5 1 1 3,broad porch supports,gable with rear wings,NUECES ST,District page 15 and 2017 returns
 653385,,backdrop,3.19,masonry,#d3c49e,1,1 1 1 1,extrusion,flat,NICKERSON ST,procedural estimate
 653549,,play,12.97,masonry,#c3937c,4,1 7 1 1 1 1 1 3 1 1 7 1 2 10 1 2 1 3 9 3 1 1,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
 653570,,play,4.38,masonry,#c3937c,1,1 2 1 2,extrusion,flat,PEARL ST,procedural estimate
 653654,,play,55.89,glass,#7996a4,15,19 3 3 24 1 22 23 49,extrusion,flat,NUECES ST,procedural estimate
-653657,,play,7.55,masonry,#9b8271,2,2 1 2 1,extrusion,mechanical units,NUECES ST,procedural estimate
+653657,600 West Ninth B,play,7.55,timber,white,2,2 1 2 1,exterior stairs,gable,NUECES ST,"District page 14 and 2017 returns, use uncertain"
 653666,,play,13.0,masonry,#aaaba3,4,6 3 1 2 1 1 2 1 1 1 1 1 1 1 1 1 2 1 5,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
 653688,,play,11.34,masonry,#c4b39e,3,1 2 4 1 1 4 1 1 3 1 1 3,extrusion,mechanical units,TRAVIS HEIGHTS BLVD,procedural estimate
 653764,,backdrop,6.47,masonry,#aaaba3,2,1 1 2 5 2 2 1 2 1 1 2 5 1 5,extrusion,flat,BICKLER RD,procedural estimate
@@ -3109,7 +3109,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 655243,,play,5.46,masonry,#c3937c,2,1 1 1 1,extrusion,flat,E 17TH ST,procedural estimate
 655255,,backdrop,6.37,masonry,#aaaba3,2,2 1 3 3 3 1 2 4,extrusion,mechanical units,BONNIEVIEW,procedural estimate
 655276,,backdrop,9.55,masonry,#aaaba3,3,6 8 6 8,extrusion,mechanical units,E 24TH ST,procedural estimate
-655319,,play,8.16,masonry,#c4b39e,2,5 4 5 2 1 1 1 2,extrusion,flat,W 10TH ST,procedural estimate
+655319,605 West Tenth,play,8.16,brick,red,2,5 4 5 2 1 1 1 2,paired sash and double doors,low pitch behind stepped parapet,W 10TH ST,"National Register district photo 17, page 16 and 2017 returns"
 655326,,play,7.29,masonry,#c4b39e,2,8 2 2 2 3 2 3 3,extrusion,flat,W 10TH ST,procedural estimate
 655340,,play,12.06,masonry,#c4b39e,3,1 4 3 1 1 1 9 1 1 9 7 3 3 1 2 2 1 1 1 1 2 1 1 1 1 1 1 2 2 5 2 1 2 1 4 1 1 1 1 1 1 7 22 1 2,extrusion,flat,NECHES ST,procedural estimate
 655347,,play,6.32,masonry,#c4b39e,2,4 3 4 3,extrusion,mechanical units,NUECES ST,procedural estimate
@@ -3240,7 +3240,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 675341,,backdrop,58.54,glass,#4e6774,15,6 2 1 2 1 13 3 5 2 2 2 1 6 1 7 6 2 2 2 2 12 4 5 2 2 2 2 7 1 6,extrusion,mechanical units,HAYWOOD AVE,procedural estimate
 675353,,play,17.32,masonry,#c4b39e,5,1 4 14 1 1 8 1 1 1 4 4 1 3 1 5 1 1 8,extrusion,flat,NECHES ST,procedural estimate
 675359,,play,6.8,masonry,#aaaba3,2,2 2 3 1 3 4 2 1 2 1 2 2 1 3 1 1 1 1 1 2,extrusion,mechanical units,W MARTIN LUTHER KING JR BLVD,procedural estimate
-675400,,play,5.05,masonry,#d3c49e,1,2 2 2 2,extrusion,flat,W 10TH ST,procedural estimate
+675400,Outbuilding southeast of 607 West Tenth,play,5.05,timber,buff,1,2 2 2 2,paired doors inferred,gable,W 10TH ST,"City survey and 2017 returns, use uncertain"
 675434,,backdrop,2.94,masonry,#9b8271,1,1 1 1 1,extrusion,flat,DRAKE AVE,procedural estimate
 675486,301 West Sixth venue row,play,11.89,brick with stone trim,red brown and cream,2,3 2 1 3 1 3 3 3 4 12 1 4 1,clipped entry corner and taller central bays,split roofs with stepped cornice,W 6TH ST,"USGS roof sections, historic review and later venue references"
 675538,,play,38.26,glass,#788486,10,42 43 15 19 3 12 3 10 13 33,extrusion,mechanical units,W 20TH ST,procedural estimate
@@ -3549,7 +3549,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 713826,,play,15.16,masonry,#c3937c,4,13 5 6 1 1 2 6 1 3 2,extrusion,mechanical units,W 21ST ST,procedural estimate
 713844,,backdrop,5.21,masonry,#d3c49e,1,3 5 2 1 1 2 1 2,extrusion,flat,E 3RD ST,procedural estimate
 714006,,play,56.66,glass,#4e6774,15,10 7 6 5 2 5 25 4 4 48 43 22 5 9 9 15 7 1 2 5 3 5 3 13,extrusion,mechanical units,E 11TH ST,procedural estimate
-714028,,play,6.92,masonry,#c4b39e,2,5 1 1 1 1 1 1 1 1 1 5 4,extrusion,mechanical units,W 9TH ST,procedural estimate
+714028,604 West Ninth,play,6.92,timber,pale,1,5 1 1 1 1 1 1 1 1 1 5 4,twin porches,paired gables,W 9TH ST,District page 15 and 2017 returns
 714054,,play,2.51,masonry,#d3c49e,1,1 2 2 3 3 1,extrusion,flat,NEWTON ST,procedural estimate
 714093,,play,5.82,masonry,#d3ccc1,2,6 6 3 2 1 2 3 6,extrusion,flat,VANCE CIR,procedural estimate
 714117,,play,4.67,masonry,#d3c49e,1,1 1 3 3 3 1 1 2,extrusion,flat,CLERMONT AVE,procedural estimate

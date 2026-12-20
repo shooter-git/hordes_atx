@@ -1,3 +1,4 @@
+import {distance,roofPlanes} from './roofPlanes'
 import { serviceSteps } from './tenthGarden'
 import { avenue as a, inAvenue } from './avenuePlan'
 import { wall, type Face } from './frontage'
@@ -40,7 +41,7 @@ function roof(g: Batch, b: Building) {
   }
   const levels = ridge[id]
   const fit = ([u, v]: Point) => southTop(id, u, v)
-  let pieces = [b.p.map((p) => inAvenue(...p))]
+  const outline = b.p.map((p) => inAvenue(...p))
   // Cut each roof plane where the two hip slopes are equal. Otherwise a
   // diagonal chosen by the cap triangulator can bridge across the ridge.
   const cuts: [number, number, number][] = []
@@ -48,33 +49,7 @@ function roof(g: Batch, b: Building) {
   for (const z of levels[1]) cuts.push([0, 1, z])
   for (const [x, z, w, d] of hips[id])
     for (const i of [-1, 1]) for (const j of [-1, 1]) cuts.push([i, j, i * x + j * z + w - d])
-  const distance = ([a, b, d]: [number, number, number], [x, z]: Point) => {
-    const v = a * x + b * z - d
-    return Math.abs(v) < 1e-7 ? 0 : v
-  }
-  for (const cut of cuts) {
-    const result: Point[][] = []
-    for (const p of pieces) {
-      const lower: Point[] = [],
-        upper: Point[] = []
-      for (let i = 0; i < p.length; i++) {
-        const l = p[i],
-          r = p[(i + 1) % p.length],
-          x = distance(cut, l),
-          y = distance(cut, r)
-        if (x <= 0) lower.push(l)
-        if (x >= 0) upper.push(l)
-        if (x * y < 0) {
-          const f = x / (x - y),
-            q: Point = [l[0] + (r[0] - l[0]) * f, l[1] + (r[1] - l[1]) * f]
-          lower.push(q)
-          upper.push(q)
-        }
-      }
-      for (const poly of [lower, upper]) if (poly.length >= 3) result.push(poly)
-    }
-    pieces = result
-  }
+  const pieces = roofPlanes(outline,cuts)
   for (const p of pieces) {
     const j = g.pos.length
     const white =

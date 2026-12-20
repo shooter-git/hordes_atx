@@ -18,7 +18,7 @@ const load = (name) => server.ssrLoadModule('/src/' + name + '.ts')
 const { Downtown } = await load('downtown')
 const { createSim } = await load('sim')
 const { parkingSites, parkingPoint } = await load('parkingSites')
-const { parkingKey } = await load('parkingPlan')
+const { parkingKey, returnGate } = await load('parkingPlan')
 const { countyGarage, garagePoint, driveCuts, halfWidth, halfLength } = await load('garagePlan')
 await server.close()
 const stub = new Proxy({ measureText: () => ({ width: 1 }) }, { get: (o, k) => o[k] ?? (() => stub) })
@@ -48,6 +48,23 @@ const gates = [
     target: p.levels > 1 ? 4.6 : Math.max(5, (p.apron ?? 3) + 0.75),
     at: (u, v) => parkingPoint(p, p.gate + u, v),
   })),
+  ...parkingSites.flatMap((p) => {
+    const gate = returnGate(p)
+    if (!gate) return []
+    return [
+      {
+        id: p.id,
+        name: p.id + '/return',
+        span: gate.half * 2,
+        key: parkingKey(p),
+        target: 4.6,
+        at: (u, v) =>
+          gate.side
+            ? parkingPoint(p, p.width / 2 - v, gate.center + u)
+            : parkingPoint(p, gate.center + u, p.length - v),
+      },
+    ]
+  }),
   ...driveCuts.map((c) => ({
     id: countyGarage,
     name: countyGarage + '/' + c.id,

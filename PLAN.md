@@ -1,6 +1,8 @@
 # Hordes ATX
 
-[Rio Grande to Nueces, block 0223](docs/nueces-tenth.md) adds both apartment garages, the Sampson property and the pool court. Continue south across Tenth to block 0238. Compare its eleven outlines and both sides of the street. Keep the garage connections and largest roof outliers open for independent evidence.
+[Block 0238 between Ninth and Tenth](docs/nueces-ninth.md) covers the four street approaches, eleven buildings and the alley. Continue west across Rio Grande to block 0234, with twelve outlines between the circle and West Avenue. Check both sides of the crossing against the connected walks.
+
+[Rio Grande to Nueces, block 0223](docs/nueces-tenth.md) adds both apartment garages, the Sampson property and the pool court. The next eleven outlines south of Tenth now have historical comparisons. Keep the garage connections and largest roof outliers open for independent evidence.
 
 [West Tenth, block 0218](docs/west-tenth.md) extends the Pease survey south to the traffic circle. The next block connects the east side of the circle to Nueces.
 

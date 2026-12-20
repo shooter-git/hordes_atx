@@ -72,7 +72,7 @@ function crossing(f: Face, dir: number) {
   stroke(f, dir * 0.16, -0.788, dir * 0.028, -0.781, 0.049)
 }
 
-function yieldFace(f: Face) {
+export function yieldFace(f: Face) {
   for (const [r, c, d] of [
     [0.464, 0x777d7c, 0.053],
     [0.451, red, 0.058],
@@ -105,7 +105,8 @@ export function drawTenthSigns(g: Batch, h: Ground, sites: readonly TenthSign[])
     g.cyl(0x919996, x, (base + y) / 2 + 0.063, z, 0.032, y - base + 0.476, 0, 0, 7)
     g.cyl(0x646965, x, base + 0.036, z, 0.062, 0.154, 0, 0, 7)
     const f = wall(g, p, [x - Math.cos(angle), z - Math.sin(angle)], y)
-    if (kind === 'cross') crossing(f, id === 757750 || id === 757937 || id === 757956 ? 1 : -1)
+    if (kind === 'cross')
+      crossing(f, id === 757750 || id === 757754 || id === 757937 || id === 757956 ? 1 : -1)
     else if (kind === 'stopAhead') warning(f, false)
     else if (kind === 'yield') yieldFace(f)
     else if (kind === 'stop') {

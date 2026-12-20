@@ -1,7 +1,12 @@
+import {nuecesNinthSigns,nuecesNinthSignPosts} from './nuecesNinthSigns'
+import {isNinthNorth,ninthNorthPosts} from './ninthNorthPlan'
+import {isNinthSouth,ninthSouthPosts} from './ninthSouthPlan'
+import {ninthHedges} from './ninthNorth'
 import {nuecesTenthSigns,nuecesTenthSignPosts} from './nuecesTenthSigns'
 import {regencyGrounds} from './regency'
 import {isSampsonHouse,sampsonHousePosts} from './sampsonHousePlan'
 import {regencyPosts} from './regencyPlan'
+import {nuecesNinthStripes} from './nuecesNinthStreet'
 import {nuecesTenthStripes} from './nuecesTenthStreet'
 import { westTenthSigns, westTenthSignPosts } from './westTenthSigns'
 import { tenthGarden,rioBeds } from './tenthGarden'
@@ -27,7 +32,7 @@ import {posadaPlanting} from './posada'
 import {rioGrounds} from './rioGrounds'
 import {memorialGrade,oaks} from './woodmanseePlan'
 import {bremondGrounds} from './bremondGrounds'
-import { westSoil } from './seventhGrade'
+import { ninthSoil, westSoil } from './seventhGrade'
 import {plazaGrade as countyPlazaGrade} from './plazaGrade'
 import {middleWalk} from './middleWalk'
 import {middleWalks,middlePaving} from './middlePaving'
@@ -451,7 +456,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
   const trail = boardwalkCells(w)
   // Keep complete 10 m triangles around these cuts even in the far
   // terrain. A coarse triangle can cross a cut with its centre outside.
-  const twelfthBounds = [[-890,-190,-690,-150],[-920,-150,-390,10],[-920,10,-390,50],[-920,50,-650,70],[-920,70,-650,140],[-740,140,-650,170],[-510,50,-390,170],[-390,-40,-260,170]]
+  const twelfthBounds = [[-890,-190,-690,-150],[-920,-150,-390,10],[-920,10,-390,50],[-920,50,-650,70],[-920,70,-650,140],[-840,140,-650,180],[-510,50,-390,170],[-390,-40,-260,170]]
   const civic = t.step === 10 && w.buildings.some((b) => b.id === civicBlock)
   const campusLibrary = t.step === 10 && w.buildings.some((b) => b.id === stacks)
   const hotelPool = t.step === 10 && w.buildings.some((b) => b.id === hotelId)
@@ -529,7 +534,8 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       const court = Math.max(0,Math.min(1,(u+712)/3,(-605-u)/4,(v-235)/5,(342-v)/4))
       const basin = Math.max(0,Math.min(1,(u+669)/6,(-635-u)/6,(v-258)/6,(295-v)/6))
       const bank = Math.max(0,Math.min(1,(u+817)/2,(-806-u)/2,(v-106)/4,(228-v)/4))
-      return weight ? dem + weight*(avenueGrade(a,b,grade(a,b))-.19+.095*shoulder-.42*school-1.48*bank-.43*lot-.52*court-1.26*basin-2.32*areaway-dem) : dem
+      const base = weight ? dem + weight*(avenueGrade(a,b,grade(a,b))-.19+.095*shoulder-.42*school-1.48*bank-.43*lot-.52*court-1.26*basin-2.32*areaway-dem) : dem
+      return v > 346 ? ninthSoil(u,v,base,avenueGrade(a,b,grade(a,b))) : base
     }
     if (civic && x < -510 && x + dx * 10 > -650 && z < 180 && z + dz * 10 > 50) {
       coarse = gradePatch(m.geometry, coarse, [-650, 50, -510, 180], (a, b, dem) => {
@@ -696,7 +702,9 @@ export class Downtown extends T.Group {
     this.ground = (x, z) =>
       hotelPool && nearPool(x, z) ? sim.ground(x, z) :
       site && inSite(x, z) ? siteGround(x, z, grid(w, x, z)) :
-      (x > -730 && x < -670 && z > 36 && z < 150) ||
+      // Stop the northern garage grade before the raised terrace across Tenth.
+      (x > -730 && x < -670 && z > 36 && z < 150 && inAvenue(x,z)[1]<350) ||
+      (x > -734 && x < -677 && z > 162 && z < 198) ||
       (x > -640 && x < -517 && z > 64 && z < 161) || byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : sixthGround(x,z,cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z)))))))
     const cell = ([x, z]: Point) => {
       const a = Math.floor(x / size),
@@ -803,6 +811,9 @@ export class Downtown extends T.Group {
     for (const b of w.buildings) {
       if (b.id==='552344') posts.push(...rioStreetPosts())
       if (isRioVilla(b.id)) posts.push(...rioVillaPosts(b))
+      if(isNinthNorth(b.id)) posts.push(...ninthNorthPosts(b))
+      if(isNinthSouth(b.id)) posts.push(...ninthSouthPosts(b))
+      if(b.id==='484770') posts.push(...nuecesNinthSignPosts())
       if(isSampsonHouse(b.id)) posts.push(...sampsonHousePosts(b))
       if (b.id==='502964') posts.push(...regencyPosts(), ...nuecesTenthSignPosts())
       if (isWestTenthSouth(b.id)) posts.push(...westTenthSouthPosts(b))
@@ -1018,6 +1029,8 @@ export class Downtown extends T.Group {
       }
       if(near && b.id==='462804') stoneGarden(mat,this.ground)
       if(b.id==='502964') regencyGrounds(mat,this.ground,near,planting)
+      if(near && b.id==='484770') nuecesNinthSigns(mat,this.ground)
+      if(near && b.id==='655319') ninthHedges(planting,this.ground)
       if(near && b.id==='502964') nuecesTenthSigns(mat,this.ground)
       if(near && b.id==='507697') westTenthSigns(mat,this.ground)
       if(near && b.id==='718140') rioBeds(mat,this.ground,planting)
@@ -1098,7 +1111,7 @@ export class Downtown extends T.Group {
         if(b.id==='503676')posadaPlanting(planting)
         rioGrounds(b.id,mat,this.ground,near)
         bremondGrounds(b.id,mat,this.ground,near)
-        custom(b,mat,this.ground,near,rowFor.get(b)!,lighting)
+        custom(b,mat,isNinthSouth(b.id)?(x,z)=>avenueGrade(x,z,grid(this.world,x,z)):this.ground,near,rowFor.get(b)!,lighting)
         continue
       }
       if (b.id === offices || b.id === bakery || b.id === ninthWest) {
@@ -1425,8 +1438,9 @@ export class Downtown extends T.Group {
         lowerTurn = lowerTurnCut(r),
         divided = r.name==='W 12TH ST' && r.w<9 && (r.p[0][0]===-397.7 || r.p[0][0]===-501.4 || r.p[0][0]===-604.2 || r.p[0][0]===-708.4),
         eighthJoin = r.name === 'W 8TH ST' && x === -745.3 && z === 355.9,
+        ninthJoin = r.name === 'W 9TH ST' && x === -815.6 && z === 216.6,
         fitted = fittedRoad(r),
-        n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (divided ? .62 : eighthJoin ? .85 : landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
+        n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (divided ? .62 : eighthJoin || ninthJoin ? .85 : landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
         step = len / n,
         angle = Math.atan2(u, v)
       const pt = (a: number, b: number, offset = 0): V => {
@@ -1443,7 +1457,7 @@ export class Downtown extends T.Group {
       // The lateral slope changes within a single lane near the squares and West Seventh.
       // Keep the same curb and paint stations, with shorter cross sections.
       const segment = crossing && sideRoads[crossing - 16]?.id
-      const refineAcross = (segment && westRoad(segment)) || segment === 390 || segment === 420 || segment === 473 || segment === 762 || segment === 109 || segment === 165 || segment === 946 || segment === 49 || segment === 734 || segment === 972
+      const refineAcross = ninthJoin || (segment && westRoad(segment)) || segment === 390 || segment === 420 || segment === 473 || segment === 762 || segment === 109 || segment === 165 || segment === 946 || segment === 49 || segment === 734 || segment === 972
       const bus = crossing && busLane(crossing, stripeStart, to)
       if(crossing)crossPaint(r,extra,this.ground,stripeStart,to)
       const avenueStripes=mark&&congressBlock(r)
@@ -1525,7 +1539,7 @@ export class Downtown extends T.Group {
             mz = z + v * mid
           if (!approach && !lowerTrail(mx, mz) && inLane(this.world, mx, mz, r)) continue
         }
-        const strips = main ? Math.ceil(w / (divided || eighthJoin && a < 14 ? .5 : segment === 1273 ? .37 : refineAcross ? 1.15 : 4.5)) : landing ? Math.ceil(w / 0.4) : 1
+        const strips = main ? Math.ceil(w / (divided || eighthJoin && a < 14 ? .5 : (segment === 1273 || segment === 463) ? .37 : refineAcross ? 1.15 : 4.5)) : landing ? Math.ceil(w / 0.4) : 1
         // The fitted walk shares the asphalt's stations. Seat the asphalt
         // just inside its raised face to close the seam at sharp tapers.
         const lo = (fitted || cap) && j ? a : a - 0.025
@@ -1669,6 +1683,7 @@ export class Downtown extends T.Group {
     sidePaving(c.buildings,walk,parking,extra,this.ground)
     upperPaving(c.buildings,walk,parking,extra,this.ground)
     middlePaving(c.buildings,walk,parking,this.ground)
+    if(c.buildings.some(b=>b.id==='484770')) nuecesNinthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='502964')) nuecesTenthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='507697')) westTenthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='734780')) peaseStripes(extra,this.ground)

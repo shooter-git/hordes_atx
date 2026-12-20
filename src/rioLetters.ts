@@ -11,6 +11,7 @@ const digits: Record<string, string> = {
   '4': '4046 460242',
   '6': '461605013041433303',
   '7': '064610',
+  '9': '4313040516364543413000',
   '0': capitals.O,
 }
 // Vector strokes for house numbers and unbranded canopy signs.

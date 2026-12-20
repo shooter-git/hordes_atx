@@ -59,9 +59,10 @@ function threshold(h: number, y: number, across: number, along: number, width: n
 export function avenueGrade(x: number, z: number, y: number) {
   if (x > 12 && x < 78 && z > 238 && z < 273) return eleventh(...inAvenue(x, z), y + correction(x, z))
   const base=approachBase(x, z, seventhGrade(x, z, rioGrade(x, z, y + correction(x, z))))
-  if (x > -922 && x < -263 && z > -192 && z < 176) {
+  if (x > -922 && x < -263 && z > -192 && z < 274) {
     const [u, v] = inAvenue(x, z)
-    const court = sample(twelfth[6], u, v, base, 10)
+    const ninth = sample(twelfth[7], u, v, base, 10)
+    const court = sample(twelfth[6], u, v, ninth, 10)
     const tenth = sample(twelfth[5], u, v, court, 10)
     const pease = sample(twelfth[4], u, v, tenth, 10)
     // Keep the sidewalk below the 2 m West Avenue retaining wall.
