@@ -162,7 +162,7 @@ const primary: Record<string, number> = {
 function facade(o: Pass, f: Face, i: number, m: number, high: number) {
   const { b, g, near } = o,
     id = b.id
-  const { finish, trim, floor, soffit, walls } = forms[id]
+  const { finish, trim, floor, walls } = forms[id]
   const levels = m ? 1 : walls
   const base = id === yellow && m ? 26.11 : floor
   const head = high - 0.21,

@@ -1,5 +1,5 @@
 import { avenue as a, inAvenue } from './avenuePlan'
-import type { Building, Point } from './world'
+import type { Building } from './world'
 import type { Plates } from './lavacaDetails'
 
 export const yellow = '507697',

@@ -196,6 +196,8 @@ export function signFinish() {
 // adjacent lip on the same side, keeping the recorded panels and bearings.
 const postMoves=new Map(sidePosts.map(([x,z,u,v])=>[x+','+z,avenue(u,v)]))
 function fittedPost(x: number, z: number) {
+  // Leave room for the front overhang of a bus entering from south Rio.
+  if (x === -782 && z === 129) return avenue(-706.21,358.58)
   // Seat the recorded stop and parking poles on the fitted W 11th curb.
   if(x===-734.3 && z===7.5)return avenue(-697.96,227.5)
   if(x===-658.1 && z===32.6)return avenue(-617.65,228.15)

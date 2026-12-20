@@ -82,6 +82,8 @@ def paving():
                 sh.box(-758.27, 242.51, -756.65, 246.16)])
         panels.append(sheet(kind, block & surface, refine))
         block -= surface
+    # Recess below the north wall of 708. The steps replace the lawn.
+    block -= sh.box(-803.52, 306.11, -796.08, 307.52)
     panels.append(sheet(5, block, refine))
 
     # Close the oblique corner returns behind the fitted through roads.

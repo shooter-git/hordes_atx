@@ -1,3 +1,5 @@
+import { westTenthNorth } from './westTenthNorth'
+import { westTenthSouth } from './westTenthSouth'
 import { peaseCampus } from './peaseCampus'
 import { earle } from './earle'
 import { guadalupeWest } from './guadalupeWest'
@@ -31,6 +33,8 @@ const models = {
   antonioWest: { exterior: antonioWest, displays: () => {} },
   nuecesEast: { exterior: nuecesEast, displays: () => {} },
   rioVillas: { exterior: rioVillas, displays: () => {} },
+  westTenthSouth: { exterior: westTenthSouth, displays: () => {} },
+  westTenthNorth: { exterior: westTenthNorth, displays: () => {} },
   pease: { exterior: peaseCampus, displays: () => {} },
   rioNorth: { exterior: rioNorth, displays: () => {} },
   granger: { exterior: granger, displays: () => {} },
