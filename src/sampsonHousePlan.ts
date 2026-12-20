@@ -99,7 +99,7 @@ export const steps = [
     width: 1.839,
     run: 1.92,
     n: 6,
-    bottom: 25.68,
+    bottom: 25.62,
     top: first,
   },
   {
@@ -111,7 +111,7 @@ export const steps = [
     width: 2.47,
     run: 1.28,
     n: 4,
-    bottom: 26.06,
+    bottom: 25.95,
     top: first,
   },
   {
@@ -123,7 +123,7 @@ export const steps = [
     width: 1.124,
     run: 2.144,
     n: 8,
-    bottom: 25.23,
+    bottom: 25.2,
     top: 26.51,
   },
   {
@@ -135,7 +135,7 @@ export const steps = [
     width: 1.839,
     run: 1.15,
     n: 4,
-    bottom: 25.148,
+    bottom: 25.09,
     top: 25.75,
   },
 ]

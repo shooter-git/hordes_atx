@@ -117,3 +117,22 @@ for (const b of group)
       }
     )
   }
+
+test('At each toe the first riser clears paving across the full playable width', () => {
+  // Block 0223 two-metre grade field, 5 cm beyond the riser at centre and
+  // 40 cm in from each edge. The visible drive sits above the walk surface.
+  const toes = [
+    [25.685, 25.639, 25.593],
+    [25.992, 25.951, 25.931],
+    [25.204, 25.196, 25.189],
+    [25.101, 25.092, 25.083],
+  ]
+  for (const [i, s] of steps.entries()) {
+    for (const [j, h] of toes[i].entries()) {
+      const t = (j - 1) * (s.width / 2 - 0.4)
+      const [x, z] = stepPoint(s, t, s.run - 0.05)
+      const rise = sampsonHouseWalk(x, z, h) - h
+      assert.ok(rise > 0.059 && rise < 0.23, [s.id, t, rise].join())
+    }
+  }
+})
