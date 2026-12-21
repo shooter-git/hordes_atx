@@ -25,6 +25,7 @@ import { Horde } from './horde'
 import { Effects } from './effects'
 import { RoomCache } from './roomCache'
 import { vehicle, cockpit, seats } from './fleet'
+import { cabinReady, dressVehicle, driveCabin, fleetReady, loadFleet } from './fleetModel'
 import { Flight } from './flight'
 import { Hands, ammoCache, pickup } from './gear'
 import { Batch, hash } from './mesh'
@@ -111,6 +112,7 @@ export class GameView {
   private avg = 0
   private cabin?: T.Group
   private car = ''
+  private toSun = new T.Vector3()
   private lastX = Infinity
   private lastZ = Infinity
   private calls = 0
@@ -317,9 +319,20 @@ export class GameView {
       return obj
     }
     if (!p.inside) {
+      // Only once a run is drawn: the menu and the city come first.
+      void loadFleet()
       for (const v of sim.state.vehicles) {
         if (p.vehicle === v.id || dist(p, v) > (v.air || v.wing ? 900 : 320)) continue
-        const o = prop(v.id + v.name, () => vehicle(v.name))
+        const key = v.id + v.name
+        // The modelled body takes over from its stand-in once it's here.
+        const stale = this.props.get(key)
+        if (stale && !stale.userData.fleet && fleetReady(v.name)) {
+          this.scene.remove(stale)
+          this.props.delete(key)
+          for (const m of stale.children) if (m instanceof T.Mesh) m.geometry.dispose()
+        }
+        const o = prop(key, () => vehicle(v.name, v.id))
+        dressVehicle(o, v, dist(p, v) / this.focus.scale, this.quality, night.value, this.elapsed, dt)
         dressKits(o, v, this.elapsed)
         if (v.wing) {
           o.position.set(v.x, v.y, v.z)
@@ -350,8 +363,10 @@ export class GameView {
         } else {
           o.userData.stamp = undefined
           o.position.set(v.x, v.y, v.z)
-          o.rotation.set(0, -v.yaw, v.hp ? 0 : 0.32)
-          if (!v.hp) o.position.y -= 0.22
+          // A modelled wreck is burnt and crushed: it only sags on its rims.
+          const sag = o.userData.fleet ? 0.3 : 1
+          o.rotation.set(0, -v.yaw, v.hp ? 0 : 0.32 * sag)
+          if (!v.hp) o.position.y -= 0.22 * sag
         }
       }
       for (const a of sim.state.gas) {
@@ -419,20 +434,22 @@ export class GameView {
         o.userData.stamp = stamp
       }
     }
-    if (this.car !== p.vehicle) {
+    const seat = p.vehicle ? sim.state.vehicles.find((v) => v.id === p.vehicle) : undefined
+    if (this.car !== p.vehicle || (seat && this.cabin && !this.cabin.userData.cabin && cabinReady(seat.name))) {
       this.car = p.vehicle
       if (this.cabin) this.camera.remove(this.cabin)
       if (this.car) {
-        this.cabin = cockpit(sim.state.vehicles.find((v) => v.id === this.car)!.name)
+        this.cabin = cockpit(seat!.name, seat!.id)
         this.camera.add(this.cabin)
       }
     }
     if (this.cabin && p.vehicle) {
-      const v = sim.state.vehicles.find((v) => v.id === p.vehicle)!
+      const v = seat!
       // The gun sight is a camera on the mount: no cockpit in its picture.
       this.cabin.visible = !(this.focus.kind === 'sight' && this.focus.progress > 0)
       this.cabin.rotation.set(-p.pitch, p.yaw - v.yaw, 0, 'XYZ')
       this.cabin.position.y = Math.sin(this.elapsed * 15) * Math.min(0.018, Math.abs(v.speed) * 0.0009)
+      driveCabin(this.cabin, v, this.toSun.subVectors(this.sun.position, this.sun.target.position), night.value, dt)
       if (v.wing) {
         this.cabin.position.y = 0
         animateWing(this.cabin, v, dt, this.camera.aspect, p.pitch)

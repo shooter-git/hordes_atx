@@ -84,7 +84,7 @@ test('jaw movement clears the lips, leaves the upper teeth anchored and never in
   })
 })
 
-test('the same actor can return to the infected pool after representing a second player', () => {
+test('a second player and an infected of the same identity use separate bodies and skins', () => {
   const viewer = { id: 'a', x: 0, y: 0, z: -2 } as Player
   const other = { id: 'b', x: 0, y: 0, z: 0, speed: 0, yaw: 0 }
   const sim = {
@@ -110,8 +110,10 @@ test('the same actor can return to the infected pool after representing a second
     1,
     1 / 60
   )
-  assert.ok(mesh.visible && mesh.morphTargetInfluences![1] > 0)
-  assert.notEqual(mesh.material, team)
+  assert.equal(mesh.visible, false)
+  const infected = h.children.find((m): m is SkinnedMesh => m instanceof SkinnedMesh && m.visible)!
+  assert.ok(infected.morphTargetInfluences![1] > 0)
+  assert.notEqual(infected.material, team)
 })
 
 test('both shoulders and the neck share weights with the chest across the full wardrobe', () => {

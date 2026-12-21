@@ -95,5 +95,5 @@ To go live:
 1. `holo build`, then `npm run music`.
 2. Set `live` to `true` in `src/soundtrack.ts`.
 3. Remove `/public/music/` from `.gitignore` and commit the files.
-4. Run `npm run size`. The build budget is All the Spaces' whole-download limit for a creation: 80 MB of built files at full size, counted in 1024 × 1024-byte megabytes. In December 2026 the game was 52.6 MB, and the nine songs added 24.3 MB in both formats, which left 3 MB to spare. With only the Opus files they add 12.8 MB. None of the songs load with the page: Breach and the two endings download after the first click, and the rest when their moment comes.
+4. Run `npm run size`. The build budget is All the Spaces' whole-download limit for a creation: 120 MB of built files at full size, counted in 1024 × 1024-byte megabytes. In December 2026 the game was 52.6 MB, and the nine songs added 24.3 MB in both formats, which left 3 MB to spare under the 80 MB limit of the time. With only the Opus files they add 12.8 MB. None of the songs load with the page: Breach and the two endings download after the first click, and the rest when their moment comes.
 5. Decide whether the offline cache keeps the music: `runtimeFiles` in `vite.config.ts` doesn't list `music/` yet.

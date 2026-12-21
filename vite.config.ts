@@ -25,6 +25,7 @@ const runtimeFiles = [
   /^(?:index\.html|credits\.txt|manifest\.webmanifest|data\/world\.json)$/,
   /^skyline\/(?:manifest\.json|[\w-][\w.-]*\.glb)$/,
   /^(?:assets|basis)\/[\w-][\w.-]*\.(?:js|css|wasm|woff2?)$/,
+  /^models\/[\w-]+\/[\w-][\w.-]*\.(?:bin|gltf|jpg|ktx2)$/,
   // Decode support can differ for a media element and an AudioBuffer.
   // Include both formats so a failed decode can recover in airplane mode.
   /^sfx\/[\w-]+\.(?:webm|mp3)$/,

@@ -74,7 +74,7 @@ function credit(path) {
   }
   // The icon, the title illustration, the character sheet and the Gorger
   // were made for the game (CREDITS.md, docs/artwork.md, docs/gorger.md).
-  if (/^public\/([\w-]+\.(png|svg)|surfaces\/cast\.ktx2|models\/gorger\/)/.test(path)) return own
+  if (/^public\/([\w-]+\.(png|svg)|surfaces\/cast\.ktx2|models\/)/.test(path)) return own
   return null
 }
 const assets = []
