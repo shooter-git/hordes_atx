@@ -489,7 +489,7 @@ export class Simulation extends City{
   // Behind the paramotor's right side on the garage deck, facing it. The
   // crowd gathers below, by the garage's driveway on San Antonio.
   if(choice.id==='shores'){
-   const a=offset(pad,pad.yaw,-3.05,1.97)
+   const a=offset({...pad,y:0},pad.yaw,-3.05,1.97)
    const p={x:a.x,y:garageWalk(a.x,a.z)??this.support(a.x,a.z,Infinity).y,z:a.z,yaw:pad.yaw-Math.atan2(1.97,2.78),roof:countyGarage}
    return {...p,street:this.free(...garageAccess)}
   }
