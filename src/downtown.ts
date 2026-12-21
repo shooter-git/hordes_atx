@@ -1,3 +1,4 @@
+import { southArt } from './southArt'
 import {hillGardens} from './westSeventhHillGardens'
 import {westSeventhHillSigns,westSeventhHillSignPosts} from './westSeventhHillSigns'
 import {westEighthSigns,westEighthSignPosts} from './westEighthSigns'
@@ -1453,6 +1454,7 @@ export class Downtown extends T.Group {
       g.add(far)
     }
     planting.attach(g)
+    if (near) southArt(c.buildings, g, this.ground, night)
     if (mat.pos.length) g.add((g.userData.paint = mat.mesh(cityPaint)))
     if (road.pos.length) g.add(this.paving.track(road.mesh(asphalt)))
     if (lighting.pos.length) g.add((g.userData.lamps = lighting.mesh(signLamps(lighting, night))))

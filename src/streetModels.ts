@@ -1,3 +1,4 @@
+import { soco, socoDisplays } from './soco'
 import {westSeventhHillNorth} from './westSeventhHillNorth'
 import {westEighthNorth} from './westEighthNorth'
 import {westSeventhHillSouth} from './westSeventhHillSouth'
@@ -38,6 +39,7 @@ import { jacintoWaterfrontDisplays, jacintoWaterfrontExterior } from './jacintoW
 import { streetSheet, type StreetSheet } from './streetSheets'
 
 const models = {
+  soco: { exterior: soco, displays: socoDisplays },
   earle: { exterior: earle, displays: () => {} },
   guadalupeWest: { exterior: guadalupeWest, displays: () => {} },
   antonioWest: { exterior: antonioWest, displays: () => {} },
