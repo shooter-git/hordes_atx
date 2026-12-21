@@ -24,8 +24,10 @@ async function setup(gear: string) {
   const fire = (yaw: number, pitch: number) => {
     p.cooldown = 0
     p.gear[0].ammo = 9
-    const events: Sfx[] = [...sim.step({ one: { fire: true, yaw, pitch } })]
-    for (let i = 0; i < 900 && s.shots.length; i++) events.push(...sim.step({ one: { yaw, pitch } }))
+    const events: Sfx[] = [...sim.step({ one: { fire: true, aim: true, yaw, pitch } })]
+    for (let i = 0; i < 900 && (s.shots.length || p.strike); i++) events.push(...sim.step({ one: { yaw, pitch } }))
+    // Each shot is judged on its own, with the last one's kick settled.
+    delete p.recoil
     assert.equal(s.shots.length, 0)
     return events
   }
