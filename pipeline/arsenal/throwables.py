@@ -23,9 +23,9 @@ def molotov():
         tint(decal(label, 'paper', torn, r, 38, 0, .2), lambda x, y, z: mix(label, 0x7d6540, step(30, 0, y) + .4 * step(20, 36, abs(x))))
         frame_ = [(-41, -29), (41, -29), (41, -27.2), (-41, -27.2)]
         decal(0x5b1f19, 'paper', frame_, r, 38, 0, .3)
-        curl(stamp(0x5b1f19, 'HILL COUNTRY', 0, 0, 0, 7.4, axis='z', f='paper', weight=.2), r, 52, 0, .34)
-        curl(stamp(0x2f2a22, 'RESERVE', 0, 0, 0, 11, axis='z', f='paper', weight=.22), r, 36, 0, .34)
-        curl(stamp(0x2f2a22, 'AUSTIN TEXAS', 0, 0, 0, 4.4, axis='z', f='paper', weight=.2), r, 20, 0, .34)
+        curl(print_(0x5b1f19, 'HILL COUNTRY', 0, 0, 0, 7.4, axis='z', f='paper'), r, 52, 0, .34)
+        curl(print_(0x2f2a22, 'RESERVE', 0, 0, 0, 11, axis='z', f='paper'), r, 36, 0, .34)
+        curl(print_(0x2f2a22, 'AUSTIN TEXAS', 0, 0, 0, 4.4, axis='z', f='paper'), r, 20, 0, .34)
     # A strip of shirt stuffed in the neck, one tail up and one hanging.
     rag, wet = 0xb9ab8e, 0x6d5c3c
 
@@ -86,8 +86,8 @@ def pipe_bomb():
     if not low():
         # A card label, stuck on by somebody careful.
         decal(0xc9bb92, 'paper', [(-13, -14), (14, -12), (12, 13), (-14, 11)], 24.6, 58, -.55, .2)
-        curl(stamp(0x7a1713, 'DO NOT', 0, 0, 0, 4.2, axis='z', f='paper', weight=.24), 24.6, 62, -.55, .3)
-        curl(stamp(0x7a1713, 'DROP', 0, 0, 0, 5.4, axis='z', f='paper', weight=.24), 24.6, 54, -.55, .3)
+        curl(print_(0x7a1713, 'DO NOT', 0, 0, 0, 4.2, axis='z', f='paper'), 24.6, 62, -.55, .3)
+        curl(print_(0x7a1713, 'DROP', 0, 0, 0, 5.4, axis='z', f='paper'), 24.6, 54, -.55, .3)
     lathe(0x3a3c3b, 'rubber', [(156, 6), (161, 5.4), (163, 3)], 'y', 14)
     fuse = curve([(0, 158, 0), (0, 172, 0), (4, 186, 2), (14, 194, 5), (24, 190, 9), (30, 196, 12), (31, 208, 12)], 5)
     sweep(0x35502c, 'cloth', fuse, 2.5, 8)
@@ -106,8 +106,8 @@ def propane_tank():
     n = 56
     with dusty(dirt):
         low_, up = dome(-88, -1, 56)[::-1], dome(150, 1, 60)
-        rubbed(lathe(white, 'enamel', low_ + [(-40, R), (28, R)], 'y', n), chips)
-        rubbed(lathe(white, 'enamel', [(39, R), (90, R)] + up, 'y', n), chips)
+        rubbed(lathe(white, 'enamel', low_ + [(-40, R), (8, R), (18, R), (24, R), (28, R)], 'y', n), chips)
+        rubbed(lathe(white, 'enamel', [(39, R), (43, R), (50, R), (60, R), (90, R)] + up, 'y', n), chips)
         # The girth weld where the two halves meet.
         lathe(white, 'enamel', [(27, R), (30, R + 1.1), (32.5, R + 2.1), (35, R + 1.1), (39.5, R)], 'y', n, shape=None if low() else (lambda a, u: 1 + .0035 * abs(sin(a * 58)) * (1 if 28 < u < 38 else 0)), smooth=.9)
         # Foot ring, rolled at the floor.
@@ -143,9 +143,9 @@ def propane_tank():
         lab = lambda w, h: [(-w, -h), (w, -h), (w, h), (-w, h)]
         fade = lambda c: (lambda x, y, z: mix(c, 0xb9b3a0, .35 + .3 * step(60, 130, y)))
         tint(decal(red, 'paper', lab(76, 19), r, 112, 0, .2), fade(red))
-        curl(stamp(0xe4e0d2, 'PROPANE', 0, 0, 0, 23, axis='z', f='paper', weight=.24), r, 112, 0, .32)
+        curl(print_(0xe4e0d2, 'PROPANE', 0, 0, 0, 23, axis='z', f='paper'), r, 112, 0, .32)
         decal(0xd8d4c4, 'paper', lab(76, 21), r, 71, 0, .2)
-        curl(stamp(0x24262a, 'FLAMMABLE GAS', 0, 0, 0, 9, axis='z', f='paper', weight=.22), r, 81, .1, .32)
+        curl(print_(0x24262a, 'FLAMMABLE GAS', 0, 0, 0, 9, axis='z', f='paper'), r, 81, .1, .32)
         for k, w in enumerate((52, 58, 44)):
             decal(0x55565a, 'paper', [(-w / 2, -.9), (w / 2, -.9), (w / 2, .9), (-w / 2, .9)], r, 70 - k * 6.4, .1, .32)
         dia = lambda q: [(0, -q), (q, 0), (0, q), (-q, 0)]
@@ -203,7 +203,8 @@ def fireworks():
                 decal(b_, 'paper', star, r, 49, 0, .18)
             # Cone caps and the guide sticks that make them rockets.
             tint(lathe(b_, 'paper', [(100, r + 1.6), (102, r + 1.9), (103, r + 1.4), (138, 2.6), (140, .5)], 'y', 26), lambda x, y, z, b_=b_: mix(b_, 0x4a3626, .3 * step(120, 145, y)))
-            block(0xb38a55, 'timber', 0, -92, r + 1.4, 5, 246, 4.4, .5)
+            with plain(60):
+                block(0xb38a55, 'timber', 0, -92, r + 1.4, 5, 246, 4.4, .5)
             fuse = curve([(0, -43, 0), (1, -56, 2), (4 - i, -66, -8), (0, -72 - i * 2, -20), (2, -84, -25)], 4)
             sweep(0x3f5a34, 'cloth', fuse, 1.7, 6)
     # Tied together: brown tape, then string.
@@ -218,4 +219,4 @@ def fireworks():
     mark('wick', 2, -84, 2)
 closeups['Fireworks'] = ((.14, .3, .42), (0, .04, 0))
 
-items = {'Molotov': molotov, 'Pipe bomb': pipe_bomb, 'Propane tank': propane_tank, 'Cinder block': cinder_block, 'Fireworks': fireworks}
+items = tidy({'Molotov': molotov, 'Pipe bomb': pipe_bomb, 'Propane tank': propane_tank, 'Cinder block': cinder_block, 'Fireworks': fireworks})

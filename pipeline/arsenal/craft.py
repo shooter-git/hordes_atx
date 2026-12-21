@@ -56,6 +56,8 @@ def rubbed(skin, f):
 
 def carve(skin, bm):
     """Cut a loose bmesh, made in the skin's own coordinates, out of it."""
+    for b in (skin.bm, bm):
+        bmesh.ops.recalc_face_normals(b, faces=b.faces)
     return skin.cut(SimpleNamespace(bm=bm, frame=skin.frame))
 
 
@@ -203,7 +205,7 @@ def decal(c, f, outline, radius, y=0, turn=0, t=.18, n=0):
         q = r(y + v.co.y) + t + v.co.z
         v.co = (q * sin(a), y + v.co.y, q * cos(a))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return Skin(bm, c, f, 0, 1, .5, .62)
+    return flat(Skin(bm, c, f, 0, 1, .5, .62))
 
 
 def crumble(skin, k, depth, seed=0, sharp=None):
@@ -253,7 +255,7 @@ def recast(skin, voxel, faces, rough=0, k=.05, seed=0):
     bpy.data.meshes.remove(mesh)
     skin.bm.free()
     skin.bm = bm
-    skin.bevel = 0
+    skin.bevel, skin.whole = 0, None
     return skin
 
 
@@ -308,29 +310,64 @@ def curl(skin, r, y=0, turn=0, lift=0):
     return skin
 
 
+def flat(skin):
+    """Paint, print or inlay: it lies on a surface and does not shade it."""
+    skin.flat, skin.wear = True, 0
+    return skin
+
+
+# Sign-painter's capitals: runs of points on a grid 4 wide and 6 tall.
+capitals = {
+    'A': '0,0 0,4 1.3,6 2.7,6 4,4 4,0|0,2.2 4,2.2', 'B': '0,0 0,6 3,6 4,5.2 4,4 3,3.2 0,3.2|3,3.2 4,2.4 4,.8 3,0 0,0', 'C': '4,4.7 2.9,6 1.1,6 0,4.7 0,1.3 1.1,0 2.9,0 4,1.3',
+    'D': '0,0 0,6 2.7,6 4,4.6 4,1.4 2.7,0 0,0', 'E': '4,6 0,6 0,0 4,0|0,3.1 3.1,3.1', 'F': '4,6 0,6 0,0|0,3.1 3.1,3.1', 'G': '4,4.7 2.9,6 1.1,6 0,4.7 0,1.3 1.1,0 2.9,0 4,1.3 4,2.8 2.4,2.8',
+    'H': '0,0 0,6|4,0 4,6|0,3 4,3', 'I': '2,0 2,6', 'L': '0,6 0,0 4,0', 'M': '0,0 0,6 2,2.8 4,6 4,0', 'N': '0,0 0,6 4,0 4,6', 'O': '1.2,0 0,1.4 0,4.6 1.2,6 2.8,6 4,4.6 4,1.4 2.8,0 1.2,0',
+    'P': '0,0 0,6 3,6 4,5.1 4,3.6 3,2.7 0,2.7', 'Q': '1.2,0 0,1.4 0,4.6 1.2,6 2.8,6 4,4.6 4,1.4 2.8,0 1.2,0|2.6,1.6 4.2,-.3', 'R': '0,0 0,6 3,6 4,5.1 4,3.7 3,2.8 0,2.8|2.2,2.8 4,0',
+    'S': '4,4.8 3,6 1,6 0,5.1 0,4 1,3.2 3,2.8 4,2 4,.9 3,0 1,0 0,1.2', 'T': '0,6 4,6|2,6 2,0', 'U': '0,6 0,1.3 1.1,0 2.9,0 4,1.3 4,6', 'V': '0,6 2,0 4,6', 'X': '0,0 4,6|0,6 4,0', 'Y': '0,6 2,3 4,6|2,3 2,0',
+    '1': '.7,4.7 2.2,6 2.2,0', '5': '4,6 0,6 0,3.5 2.9,3.5 4,2.5 4,1.1 2.9,0 1,0 0,1', '6': '3.8,5.2 2.9,6 1.1,6 0,4.7 0,1.2 1.1,0 2.9,0 4,1.1 4,2.4 2.9,3.4 0,3.4', '7': '0,6 4,6 1.4,0',
+    '8': '1,3.2 .1,4 .1,5.2 1,6 3,6 3.9,5.2 3.9,4 3,3.2 1,3.2 0,2.3 0,.9 1,0 3,0 4,.9 4,2.3 3,3.2', ' ': ''}
+
+
+def print_(c, text, x, y, z, height, side=1, f='paint', weight=.15, axis='x', wide=.5):
+    """Printed lettering with mitred corners, placed like kit.stamp()."""
+    if low():
+        return
+    half = weight * height / 2
+    w, h = wide * height - 2 * half, height - 2 * half
+    adv = wide * height + .15 * height
+    start = -(len(text) * adv - .15 * height) / 2 + half
+    bm = bmesh.new()
+    for i, ch in enumerate(text):
+        for run in filter(None, capitals[ch].split('|')):
+            pts = [Vector((start + i * adv + float(a) / 4 * w, float(b) / 6 * h - h / 2)) for a, b in (q.split(',') for q in run.split())]
+            loop = (pts[0] - pts[-1]).length < 1e-6
+            if loop:
+                pts.pop()
+            n = len(pts)
+            rows = []
+            for k, p in enumerate(pts):
+                before = (p - pts[k - 1]).normalized() if k or loop else None
+                after = (pts[(k + 1) % n] - p).normalized() if k < n - 1 or loop else None
+                a, b = before or after, after or before
+                m = Vector((-(a + b).y, (a + b).x)).normalized()
+                m *= half / max(.5, m.dot(Vector((-a.y, a.x))))
+                rows.append([bm.verts.new((*q, 0)) for q in (p - m, p + m)])
+            for (a, b), (d, e) in zip(rows, rows[1:] + (rows[:1] if loop else [])):
+                bm.faces.new((a, d, e, b))
+    face = dict(x=(0, side * pi / 2, 0), y=(-pi / 2, 0, 0), z=(0, 0, 0))[axis]
+    with at(x, y, z, *face):
+        return flat(kit.Skin(bm, c, f, 0, 1))
+
+
 def shell_from(points, x0, x1, c, f, crown=6, bevel=2, segments=2, axis='x'):
     """A moulded casing: an outline that draws in towards both faces."""
     return plate(c, f, points, x0, x1, bevel, axis, segments, taper=(1 - crown / 60, crown))
 
 
-@contextmanager
-def raked():
-    """The guns' grip leans back below the frame; the gloves fit this volume."""
-    m = Matrix.Identity(4)
-    m[2][1] = -.18
-    m[2][3] = -8.8
-    frames.append(frames[-1] @ m)
-    yield
-    frames.pop()
-
-
-def pistol_grip(c, f, rib=None, ribs=9, bottom=-122):
-    """The volume every gun-shaped item shares below y -36 (src/fit.ts)."""
-    h = (-20 - bottom) / 2
-    y = bottom + h
-    with raked():
-        oval(c, f, [(-44, y, 12, h - 6), (-40, y, 21, h - 3), (-30, y, 26, h), (-20, y, 28, h), (21, y, 28, h), (34, y, 25, h), (41, y, 14, h - 2), (42, y, 9, h - 3)], .31, 28)
-        if rib and not low():
+def ribbed_grip(c, f, rib=None, ribs=9, bottom=-122):
+    """The shared grip (kit.grip) with moulded finger ribs round it."""
+    grip(c, f)
+    if rib and not low():
+        with raked():
             for k in range(ribs):
                 q = -32 - k * (bottom + 40) / -(ribs - 1)
                 oval(rib, 'rubber', [(z, q, w * 1.012 + .5, 2.6) for z, w in ((-41, 20), (-30, 26), (-20, 28), (21, 28), (34, 25), (41.6, 14))], .4, 24)
@@ -339,3 +376,47 @@ def pistol_grip(c, f, rib=None, ribs=9, bottom=-122):
 def trigger(c, y=-22, z=-52, f='polymer', high=24):
     sweep(c, f, curve([(0, y + high * .5, z + 5), (0, y + high * .2, z + 1), (0, y - high * .2, z), (0, y - high * .5, z - 5)], 4), [(3, 4.6), (3, 4.6), (2.4, 4.2)], up=(0, 0, 1),
           section=rounded(2, 2, .8, 3))
+
+
+@contextmanager
+def plain(fine=34):
+    """Slender or minor things: no worn edges, few corners."""
+    before = {k: len(v) for k, v in kit.item.parts.items()}
+    yield
+    for k, v in kit.item.parts.items():
+        for s in v[before.get(k, 0):]:
+            s.wear, s.fine = 0, fine
+
+
+soft = {finishes.index(k) for k in ('cloth', 'paper', 'paint', 'glow', 'glass', 'liquid', 'rubber')}
+
+
+def tidy(items, wear=1):
+    """Spend corners where they show: soft stuff has no edges to wear bright,
+    and long faces are cut across so that none is a sliver."""
+    def wrapped(model):
+        def make():
+            model()
+            for s in (s for v in kit.item.parts.values() for s in v):
+                if s.finish in soft and not s.rub:
+                    s.wear, s.fine = 0, max(s.fine, 20)
+                elif s.fine == 7:
+                    s.fine = 11
+                if s.wear == 1 and s.finish == finishes.index('steel'):
+                    s.wear = wear
+                if (low() and s.finish != finishes.index('enamel')) or not s.wear:
+                    continue
+                for i in range(3):
+                    at0 = [v.co[i] for v in s.bm.verts]
+                    a, b = min(at0), max(at0)
+                    if b - a < 60:
+                        continue
+                    m = round((b - a) / 34)
+                    no = [0, 0, 0]
+                    no[i] = 1
+                    for k in range(1, m):
+                        co = [0, 0, 0]
+                        co[i] = a + (b - a) * k / m + .013
+                        bmesh.ops.bisect_plane(s.bm, geom=[*s.bm.verts, *s.bm.edges, *s.bm.faces], plane_co=co, plane_no=no, dist=.004)
+        return make
+    return {k: wrapped(v) for k, v in items.items()}

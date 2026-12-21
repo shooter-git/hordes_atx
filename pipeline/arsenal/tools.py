@@ -185,7 +185,7 @@ def sledgehammer():
             lathe(bare, 'ground', [(s * u, r) for u, r in (prof if s > 0 else prof[::-1])], 'x', 28, y=y0, shape=sh, smooth=.5)
         if not low():
             # The weight, stamped in the cheek.
-            stamp(0x121314, '8', 55, y0, 25.55, 17, axis='z', weight=.2)
+            print_(0x121314, '8', 55, y0, 25.55, 17, axis='z', weight=.17)
     y = 0
     fg = 0xd39a1e
     stave(fg, 'polymer', lerp_rows([(-60, 0, 0, 14, 12), (70, 0, 0, 15, 12.6), (300, 0, 0, 16.4, 13), (470, 0, 0, 18, 13.6), (606, 0, 0, 18.4, 14)], 40), 22)
@@ -282,7 +282,7 @@ def golf_club():
                 return m + (b - a) / 2 * v * (1 - q)
             lean = lambda s, v: k * (Y(s, v) - 14) - (2 + 4.4 * (v * .5 + .5))
             T = lambda s, v: (2.3 + 5.4 * step(-.1, .9, v) + 1.6 * step(.2, 0, s)) * (1 - .25 * step(.86, 1, s))
-            body(chrome, 'bright', toe, Y, T, ns=22, nv=12, bevel=.5, lean=lean)
+            body(0xa9adaf, 'ground', toe, Y, T, ns=22, nv=12, bevel=.5, lean=lean)
             face_z = lambda y: k * (y - 14) + .6
             if not low():
                 for j in range(11):
@@ -448,10 +448,11 @@ def road_sign():
         return skin
     oct_ = lambda q: [(x, y0 + y) for x, y in octagon(q, 14)]
     with bloody(spatter((-130, 600, 10, 85, .85), (-40, 400, 10, 40, .5))):
-        bent(plate(0x9ba09f, 'galvanised', oct_(r), 8, 9.8, .4, 'z'))
+        with plain():
+            bent(plate(0x9ba09f, 'galvanised', oct_(r), 8, 9.8, .4, 'z'))
         white, crimson = 0xd9d8d0, 0xa81c1c
-        bent(plate(white, 'paint', oct_(r - 1.2), 9.7, 10, 0, 'z'))
-        bent(tint(plate(crimson, 'paint', oct_(r - 10), 9.9, 10.3, 0, 'z'), lambda x, y, z: mix(crimson, 0xb85a50, .55 * step(-60, 170, x + .4 * (y - y0)))))
+        flat(bent(plate(white, 'paint', oct_(r - 1.2), 9.7, 10, 0, 'z')))
+        flat(bent(tint(plate(crimson, 'paint', oct_(r - 10), 9.9, 10.3, 0, 'z'), lambda x, y, z: mix(crimson, 0xb85a50, .55 * step(-60, 170, x + .4 * (y - y0))))))
         # Highway lettering: four strokes, 128 mm tall.
         h, w, t = 64, 31, 19.5
         arc = lambda cx, cy, rx, ry, a, b, n: [(cx + rx * cos(a + (b - a) * k / n), cy + ry * sin(a + (b - a) * k / n)) for k in range(n + 1)]
@@ -464,7 +465,7 @@ def road_sign():
         bowl = [(-w + t, h - c)] + arc(w - c - 20, h - c - 20, 20, 20, pi / 2, 0, q) + arc(w - c - 20, 2 + 17, 20, 18, 0, -pi / 2, q) + [(-w + t, 1)]
         for x, paths in zip(xs, ([(S, 0)], [([(-w, h - c), (w, h - c)], 0), ([(0, h - t + .5), (0, -h)], 0)], [(O, 1)], [([(-w + c, h), (-w + c, -h)], 0), (bowl, 0)])):
             for p, closed in paths:
-                bent(stroke(white, 'paint', [(x + a, y0 + b) for a, b in p], t, 10.2, 10.62, bool(closed)))
+                flat(bent(stroke(white, 'paint', [(x + a, y0 + b) for a, b in p], t, 10.2, 10.62, bool(closed))))
         # Two bolts through sheet and post; three stray shots.
         for y in (y0 + 152, y0 - 152):
             nut(0x8a8d8c, 0, y, 10.4, 7.4, 4.6, 'z', 1)
@@ -543,24 +544,26 @@ def guitar():
     with bloody(spatter((-130, 540, top, 90, .9), (-60, 590, top, 50, .6), (150, 420, top, 40, .4))):
         inner = off(-3)
         solid(red, 'timber', [ringz(half, z) for z in (back + 5, (top + back) / 2, top - 6)] + [ringz(inner, z) for z in (top - 6, back + 5)], closed=True)
-        solid(red, 'timber', [ringz(off(-1.5), back), ringz(off(.1), back + 1.6), ringz(off(.1), back + 5.5), ringz(off(-2), back + 6)])
-        solid(ivory, 'polymer', [ringz(off(.35), back + 2), ringz(off(.5), back + 2.6), ringz(off(.5), back + 6.4), ringz(off(.35), back + 7)])
+        tint(solid(red, 'timber', [ringz(off(-1.5), back), ringz(off(.1), back + 1.6), ringz(off(.1), back + 5.5), ringz(off(-2), back + 6)]), lambda x, y, z: 0x1c0d07 if z > back + 5.8 else red)
+        with plain():
+            solid(ivory, 'polymer', [ringz(off(-3), back + 2), ringz(off(.35), back + 2), ringz(off(.5), back + 2.6), ringz(off(.5), back + 6.4), ringz(off(.35), back + 7), ringz(off(-3), back + 7)], closed=True)
         tube = [ringz(off(-2.6), top - 6.6), ringz(off(.5), top - 6.4), ringz(off(.5), top - 1.4), ringz(off(-.9), top), ringz(off(-2.6), top)]
-        solid(ivory, 'polymer', tube, closed=True)
+        with plain():
+            solid(ivory, 'polymer', tube, closed=True)
         rows = [ringz(off(-2.5), top - 2.6), ringz(off(-2.5), top + .02)] + [ringz(towards(off(-2.5), t, 50), top + .02) for t in ((.12, .25, .4, .58, .78, 1) if not low() else (.2, .5, 1))]
         rows += [ringz(towards(off(-2.5), 1, 50), top - 2.6)]
         tint(solid(0xe8b264, 'timber', rows, closed=True), burst)
         # Rosette and purfling, let in flush.
         rr = 28 if low() else 48
         for r0, r1, c in ((53, 54.6, ebony), (54.6, 57.4, ivory), (57.4, 60.8, 0x7c3b22), (60.8, 63.6, ivory), (63.6, 65, ebony)):
-            solid(c, 'timber', [[(hole[0] + r * cos(tau * j / rr), hole[1] + r * sin(tau * j / rr), z) for j in range(rr)] for r, z in ((r0, top - 1), (r0, top + .14), (r1, top + .14), (r1, top - 1))], closed=True)
+            flat(solid(c, 'timber', [[(hole[0] + r * cos(tau * j / rr), hole[1] + r * sin(tau * j / rr), z) for j in range(rr)] for r, z in ((r0, top - 1), (r0, top + .14), (r1, top + .14), (r1, top - 1))], closed=True))
         if not low():
             pur = [ringz(off(-3.6), top - .5), ringz(off(-3.6), top + .1), ringz(off(-4.8), top + .1), ringz(off(-4.8), top - .5)]
-            solid(ebony, 'polymer', pur, closed=True)
+            flat(solid(ebony, 'polymer', pur, closed=True))
             # Bracing and a label, seen through the sound hole.
             for y in (280, 392):
                 block(0x9c7a4a, 'timber', 0, y, back + 12, 210, 9, 12, 1)
-            block(0xcfc5a6, 'paper', 0, 336, back + 6.6, 66, 44, .6, 0)
+            block(0x8d8468, 'paper', 0, 336, back + 6.6, 66, 44, .6, 0)
             for k in range(3):
                 block(0x4b4034, 'paper', 0, 348 - k * 9, back + 7.1, 48 - k * 8, 1.6, .3, 0)
             # Pick guard and pick wear.
@@ -590,7 +593,8 @@ def guitar():
     solid(ebony, 'timber', board, .5)
     for s in (-1, 1):
         if not low():
-            solid(ivory, 'polymer', [[(s * (wide(y) + a), y, z) for a, z in ((-.4, 2.6), (.45, 2.6), (.45, 7.2), (-.4, 7.5))] for y in (-238, 20, 284)])
+            with plain():
+              solid(ivory, 'polymer', [[(s * (wide(y) + a), y, z) for a, z in ((-.4, 2.6), (.45, 2.6), (.45, 7.2), (-.4, 7.5))] for y in (-238, 20, 284)])
     for i in range(1, 21):
         y = fret(i)
         w = wide(y) - .6
@@ -613,7 +617,7 @@ def guitar():
             lathe(0xd8cda8, 'polymer', [(s * u, r) for u, r in ((42, (3, 4)), (45, (4.4, 8)), (54, (4.8, 9.6)), (58, (3, 7)))][::s], 'x', 14, y=y, z=-7)
             if not low():
                 block(0x8f8d84, 'steel', s * 22, y, -15.2, 18, 24, 2.4, .5)
-    with layer('string'):
+    with layer('string'), plain(60):
         for j, x in enumerate(sx):
             r = (1.05, .9, .74, .6, .46, .4)[j] * 1.15
             c, f = (0xa8793c, 'brass') if j < 4 else (0xc2c4c2, 'bright')
@@ -629,4 +633,4 @@ def guitar():
 closeups['Guitar'] = ((.18, .3, .75), (0, .36, 0))
 
 
-items = {'Baseball bat': bat, 'Fire axe': fire_axe, 'Sledgehammer': sledgehammer, 'Shovel': shovel, 'Golf club': golf_club, 'Crowbar': crowbar, 'Machete': machete, 'Road sign': road_sign, 'Guitar': guitar}
+items = tidy({'Baseball bat': bat, 'Fire axe': fire_axe, 'Sledgehammer': sledgehammer, 'Shovel': shovel, 'Golf club': golf_club, 'Crowbar': crowbar, 'Machete': machete, 'Road sign': road_sign, 'Guitar': guitar})

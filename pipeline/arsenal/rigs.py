@@ -105,7 +105,7 @@ def chainsaw():
             lathe(orange, 'polymer', [(-90.4, 4), (-90, 11), (-87.6, 13)], 'x', 28, y=28, z=-172)
             for a in (.8, 2.4, 3.9, 5.5):
                 screw(0x7f8284, -58, 28 + 60 * sin(a) * .93, -172 + 60 * cos(a) * .93, 4.4, 'x', -1)
-            stamp(pale, 'MESQUITE', -48.4, 88, -84, 9, -1, 'paint', .22)
+            print_(pale, 'MESQUITE', -48.4, 95, -84, 9, -1, 'paint')
         # Pull cord with its grip parked against the housing.
         sweep(dark, 'rubber', [(-72, 76, -212), (-66, 80, -226), (-44, 82, -236)], [(5, 6), (6.4, 7.6), (5, 6)], 14)
         # Fuel and oil caps, tied by a lug.
@@ -146,7 +146,7 @@ def chainsaw():
         for x in (-80, 58):
             pin(0x8a8d8c, 'steel', x, 66, -262, 6, 10, n=16)
         # Rear handle: a closed loop the hand reaches through.
-        pistol_grip(dark, 'polymer', 0x232426, 9, -116)
+        ribbed_grip(dark, 'polymer', 0x232426, 9)
         plate(dark, 'polymer', [(26, -30), (32, -14), (20, 4), (-10, 14), (-60, 40), (-76, 40), (-76, -6), (-46, -16), (-34, -26), (-30, -34)], -17, 17, 6, segments=3)
         lower = curve([(0, -108, 8), (0, -122, -4), (0, -121, -40), (0, -108, -70), (0, -72, -84), (0, -34, -84), (0, -10, -84)], 4)
         sweep(dark, 'polymer', lower, (17, 9.5), 14, up=(1, 0, 0), section=rounded(2, 2, .7, 4))
@@ -165,13 +165,13 @@ def chainsaw():
             for s in (-1, 1):
                 x = bar_x + 2.3 * s
                 for z, w in ((-392, 120), (-470, 14), (-494, 14)):
-                    block(orange, 'paint', x, bar_y, z, .24, 34, w, 0)
-                stamp(pale, '18 IN', x + .14 * s, bar_y, -392, 20, s, 'paint', .2)
+                    flat(block(orange, 'paint', x, bar_y, z, .3, 34, w, 0))
+                print_(pale, '18 IN', x + .4 * s, bar_y, -392, 20, s, 'paint')
                 for k in range(5):
                     a = pi * (k + .5) / 5
                     lathe(0x6c6f71, 'steel', [(x - .2, 2.6), (x + .4 * s, 2.4)][::s], 'x', 12, y=bar_y + 17 * cos(a), z=nose_z - 17 * sin(a))
                 lathe(0x7d8082, 'steel', [(x - .2, 6), (x + .3 * s, 5.8)][::s], 'x', 18, y=bar_y, z=nose_z)
-        with layer('chain'):
+        with layer('chain'), plain():
             saw_chain(0)
     mark('muzzle', bar_x, bar_y, nose_z - bar_r, (0, 0, -1))
     mark('support', -14, 137, -217, (1, 0, 0))
@@ -187,7 +187,7 @@ def nail_gun():
     yellow, dark = 0xd99a22, black
     grime = spatter((0, 0, -220, 80, .6), (0, -100, -170, 90, .4), (0, -150, 10, 60, .4))
     with dusty(grime):
-        pistol_grip(dark, 'polymer', 0x26282a, 9, -124)
+        ribbed_grip(dark, 'polymer', 0x26282a, 9)
         plate(dark, 'polymer', [(38, -4), (30, -34), (-34, -34), (-46, -12), (-62, 0), (-40, 14), (30, 14)], -20, 20, 5, segments=2)
         # Motor and drive housing.
         g = .72
@@ -197,9 +197,9 @@ def nail_gun():
         if not low():
             for s in (-1, 1):
                 for k in range(6):
-                    block(0x070708, 'rubber', 35.6 * s, 28, 24 - k * 8, 1.2, 30 - k * 1.6, 3, .3, rx=.25)
-                stamp(0x1a1a1a, 'PECAN 16', 36.1 * s, 34, -58, 11, s, 'paint', .24)
-                block(0x1a1a1a, 'paint', 36.05 * s, 22, -58, .3, 2, 58, 0)
+                    flat(block(0x070708, 'rubber', 35.6 * s, 28, 24 - k * 8, 1.2, 30 - k * 1.6, 3, .3, rx=.25))
+                print_(0x1a1a1a, 'PECAN 16', 36.1 * s, 34, -58, 11, s, 'paint')
+                flat(block(0x1a1a1a, 'paint', 36.05 * s, 22, -58, .3, 2, 58, 0))
                 for z, y in ((38, 48), (38, 8), (-92, 50), (-92, 6)):
                     screw(0x2f3133, 33.6 * s if abs(z) < 60 else 31.5 * s, y, z, 3.4, 'x', s)
             for k in range(5):
@@ -222,8 +222,8 @@ def nail_gun():
         plate(graphite, 'polymer', [(-44, -136), (52, -136), (56, -142), (56, -172), (48, -180), (-40, -180), (-48, -172), (-48, -142)], -36, 36, 4, segments=2)
         plate(yellow, 'polymer', [(-40, -146), (48, -146), (48, -152), (-40, -152)], -37, 37, 1.4)
         if not low():
-            stamp(0xd9d4c4, '18V', 36.3, -164, 6, 12, 1, 'paint', .22)
-            stamp(0xd9d4c4, '18V', -36.3, -164, 6, 12, -1, 'paint', .22)
+            print_(0xd9d4c4, '18V', 36.3, -164, 6, 12, 1, 'paint')
+            print_(0xd9d4c4, '18V', -36.3, -164, 6, 12, -1, 'paint')
             block(0x111214, 'polymer', 0, -141, 56.6, 30, 6, 2, .8)
             # Belt hook.
             sweep(0x55585a, 'steel', curve([(30, -126, 30), (44, -122, 34), (46, -96, 34), (45, -70, 30), (50, -60, 28)], 4), (1.2, 7), up=(1, 0, 0), section=rounded(2, 2, .4, 3))
@@ -271,7 +271,7 @@ def crossbow():
     olive, dark = 0x474c38, black
     grime = spatter((0, -20, -300, 80, .35), (0, 0, 250, 70, .4), (0, 20, -480, 70, .4))
     with dusty(grime):
-        pistol_grip(dark, 'polymer', 0x26282a, 9, -122)
+        ribbed_grip(dark, 'polymer', 0x26282a, 9)
         # Trigger housing and receiver.
         plate(olive, 'polymer', [(46, 6), (34, -26), (-34, -30), (-100, -30), (-128, -18), (-160, -12), (-160, 34), (52, 34), (58, 24)], -25, 25, 4, segments=3)
         sweep(dark, 'polymer', curve([(0, -26, -34), (0, -40, -40), (0, -52, -62), (0, -50, -88), (0, -30, -100)], 4), (2.6, 7), up=(1, 0, 0), section=[(b, a) for a, b in rounded(2, 2, .7, 3)])
@@ -286,7 +286,7 @@ def crossbow():
                     block(0x111214, 'rubber', 34.4 * s, -4, -236 - k * 19, 1.4, 22, 7, .5, rx=.3)
                 for z in (-128, -20, 30):
                     screw(0x5c6062, 25 * s, 14, z, 4, 'x', s)
-                stamp(0xb9b39c, 'BARTON 175', 25.3 * s, 22, -78, 8, s, 'paint', .2)
+                print_(0xb9b39c, 'BARTON 175', 25.3 * s, 22, -78, 8, s, 'paint')
                 # Finger flanges keep the thumb below the string.
                 plate(dark, 'polymer', [(s * 26, 22), (s * 47, 30), (s * 48, 34), (s * 44, 35), (s * 22, 28)], -430, -190, 1.4, 'z')
         # Stock: a strut frame, a comb and a rubber butt.
@@ -333,7 +333,7 @@ def crossbow():
             lathe(0x7d8082, 'bright', [(8, 6), (9, 7.4), (47, 7.4), (48, 6)], 'y', 18, x=s * tip[0], z=tip[2])
             if not low():
                 lathe(dark, 'rubber', [(44, 5), (46, 10), (54, 11), (57, 7)], 'y', 18, x=s * 200, z=-440)
-    with layer('string'):
+    with layer('string'), plain(60):
         latch = (0, 46.4, -158)
         # Drawn back to the latch; the served middle is a little thicker.
         for s in (-1, 1):
@@ -344,7 +344,7 @@ def crossbow():
     # The latch claw over the string.
     plate(0x8a8d8c, 'ground', [(-166, 44), (-152, 44), (-148, 50), (-152, 56), (-164, 52), (-168, 46)], 4.4, 8.4, .8)
     plate(0x8a8d8c, 'ground', [(-166, 44), (-152, 44), (-148, 50), (-152, 56), (-164, 52), (-168, 46)], -8.4, -4.4, .8)
-    with layer('load'):
+    with layer('load'), plain(60):
         rod(0x1c1d1f, 'polymer', -340, 47.4, 4.2, 356, n=14)
         lathe(0x8a8d8c, 'ground', [(-548, .3), (-526, 5), (-520, 5.4), (-512, 4.3)], 'z', 14, y=47.4)
         for k in range(3):
@@ -384,11 +384,15 @@ def compound_bow():
                    [(-32, -160), (-38, -196), (-16, -200), (-10, -164), (-14, -140), (-22, -136)], [(-34, -214), (-22, -258), (-8, -240), (-16, -212)], [(-14, -270), (-6, -290), (14, -288), (0, -262)]]
         if not low():
             for w in windows:
-                carve(riser, raw([place(w, x, 'x') for x in (-20, 20)]))
-        for v in riser.bm.verts:
-            v.co.x += aside(v.co.y)
+                carve(riser, raw([place(w, x, 'x') for x in (-40, 40)]))
+        # Cut flat, then bent, in slices so that every face stays plane.
+        for bm in filter(None, (riser.bm, riser.whole)):
+            for y in (8, 14, 20, 27, 34, 150, 162, 174, 186, 196):
+                bmesh.ops.bisect_plane(bm, geom=[*bm.verts, *bm.edges, *bm.faces], plane_co=(0, y, 0), plane_no=(0, 1, 0), dist=.01)
+            for v in bm.verts:
+                v.co.x += aside(v.co.y)
         # Grip: two walnut cheeks on the hands' usual volume.
-        pistol_grip(0x4b2b19, 'wood', None, bottom=-124)
+        grip(0x4b2b19, 'wood')
         for s in (-1, 1):
             if not low():
                 with raked():
@@ -401,7 +405,7 @@ def compound_bow():
             lathe(0x8a8d8c, 'steel', [(320 * u, 7), (330 * u, 7), (332 * u, 5.6)][::u], 'y', 18, z=-4)
             if not low():
                 lathe(0x0a0a0b, 'rubber', [(331.8 * u, 3.4), (332.3 * u, 3.4)][::u], 'y', 6, z=-4, exact=True)
-                stamp(0xb9b39c, 'BARTON', 21.3, 305 * u, 10, 7, 1, 'paint', .2)
+                print_(0xb9b39c, 'BARTON', 21.3, 305 * u, 10, 7, 1, 'paint')
     with layer('limbs'), dusty(grime):
         for u in (-1, 1):
             for s in (-1, 1):
@@ -431,7 +435,7 @@ def compound_bow():
             lathe(dark, 'steel', [(-9, 7), (-8, 9), (8, 9), (9, 7)], 'x', 18, y=u * axle[1], z=axle[2])
     # String and cables run between the cams.
     sz = nock[2]
-    with layer('string'):
+    with layer('string'), plain(60):
         for y0, y1, r, c in ((-398, -120, 1.35, 0x8a7a3a), (-120, -20, 1.35, 0x8a7a3a), (-20, 78, 2, dark), (78, 180, 1.35, 0x8a7a3a), (180, 398, 1.35, 0x8a7a3a)):
             sweep(c, 'cloth', [(0, y0 + (y1 - y0) * k / 8, sz) for k in range(9)], r, 7)
         if not low():
@@ -472,14 +476,15 @@ def compound_bow():
         block(dark, 'rubber', 40, -160, -36, 48, 11, 16, 2)
         for j in range(3):
             x = 36 + j * 11
-            lathe(0x1c1d1f, 'polymer', [(-330, 3), (210, 3)], 'y', 10, x=x, z=-46 + 5 * (j % 2))
+            with plain(60):
+                lathe(0x1c1d1f, 'polymer', [(-330, 3), (210, 3)], 'y', 10, x=x, z=-46 + 5 * (j % 2))
             for k in range(3):
                 with at(x, 0, -46 + 5 * (j % 2), ry=tau * k / 3 + j):
                     plate(0xc2461c if k == 0 else 0xd8d2c0, 'polymer', [(3, -318), (11, -312), (10, -280), (3, -262)], -.5, .5, 0, 'z')
     with layer('accent'):
         for y, c in ((88, 0x9cff6a), (80, 0xffd35c), (72, 0xff6a5c)):
             lathe(c, 'glow', [(-121, 1.3), (-119.4, 1.2)], 'z', 8, y=y)
-    with layer('load'):
+    with layer('load'), plain(60):
         rod(0x1c1d1f, 'polymer', -166, 30, 3.4, 700, n=12)
         lathe(0xc2461c, 'polymer', [(176, 3.5), (190, 3.7), (193, 2.4)], 'z', 12, y=30)
         for k in range(3):
@@ -495,4 +500,4 @@ def compound_bow():
     mark('camBottom', 0, -axle[1], axle[2])
 closeups['Compound bow'] = ((-.7, .3, .62), (0, .05, .02))
 
-items = {'Chainsaw': chainsaw, 'Nail gun': nail_gun, 'Crossbow': crossbow, 'Compound bow': compound_bow}
+items = tidy({'Chainsaw': chainsaw, 'Nail gun': nail_gun, 'Crossbow': crossbow, 'Compound bow': compound_bow}, .3)
