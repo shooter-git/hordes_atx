@@ -120,6 +120,7 @@ function segmentGap(a:Point,b:Point,p:Point[]){
  return gap
 }
 const key=(x:number,z:number)=>Math.floor(x/48)*4096+Math.floor(z/48)
+export type SkyGrid={x:number,z:number,cell:number,cols:number,rows:number,top:Float32Array}
 const zero={x:0,y:0,z:0}, identity={...zero,w:1}
 const xyz=([x,z]:Point)=>({x,y:0,z})
 type MapRoad=Road & {foot?:boolean,bridge?:number}
@@ -622,21 +623,26 @@ export class City {
   }
   return this.tallest
  }
+ // An upper bound on the top of a volume, as skyline takes it, over the
+ // highest terrain corner beside its first point.
+ private tops=new WeakMap<Volume,number>()
+ private volumeTop(b:Volume){
+  let h=this.tops.get(b)
+  if(h===undefined){
+   const plates=setbacks[b.id],[x,z]=b.p[0],t=this.world.terrain
+   const u=clamp((x-t.x)/t.step,0,t.cols-1.00001),v=clamp((z-t.z)/t.step,0,t.rows-1.00001),i=Math.floor(v)*t.cols+Math.floor(u)
+   const ground=Math.max(t.heights[i]||0,t.heights[i+1]||0,t.heights[i+t.cols]||0,t.heights[i+t.cols+1]||0)
+   h=Math.max(b.h,ground+b.h,...(plates?plates.map(s=>s.top):[]))
+   this.tops.set(b,h)
+  }
+  return h
+ }
  // The highest roof or ground within half of the straight line from a to
  // b, for each step-long stretch of it: what an aircraft flying that line
  // has to clear along the way.
  routeProfile(ax:number,az:number,bx:number,bz:number,half:number,step:number){
   const dx=bx-ax,dz=bz-az,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/step))
-  const tops=new Map<Volume,number>(),out:number[]=[]
-  const top=(b:Volume)=>{
-   let h=tops.get(b)
-   if(h===undefined){
-    const plates=setbacks[b.id],[x,z]=b.p[0]
-    h=Math.max(b.h,this.ground(x,z)+b.h,...(plates?plates.map(s=>s.top):[]))
-    tops.set(b,h)
-   }
-   return h
-  }
+  const out:number[]=[],top=(b:Volume)=>this.volumeTop(b)
   let floor=this.ground(ax,az)
   for(let i=0;i<n;i++){
    const p:Point=[ax+dx*i/n,az+dz*i/n],q:Point=[ax+dx*(i+1)/n,az+dz*(i+1)/n]
@@ -653,6 +659,80 @@ export class City {
    out.push(high)
   }
   return out
+ }
+ // Every outline in the city marked on a plan grid over the terrain: each
+ // cell its edges cross or its inside covers takes the volume's top. Built
+ // once per cell size, the first time a course is planned.
+ private outlines=new Map<number,SkyGrid>()
+ protected outlineGrid(cell:number){
+  let g=this.outlines.get(cell)
+  if(g)return g
+  const t=this.world.terrain,x0=t.x,z0=t.z
+  const cols=Math.ceil((t.cols-1)*t.step/cell),rows=Math.ceil((t.rows-1)*t.step/cell),top=new Float32Array(cols*rows)
+  const mark=(c:number,r:number,h:number)=>{
+   if(c<0||r<0||c>=cols||r>=rows)return
+   const i=r*cols+c
+   if(top[i]<h)top[i]=h
+  }
+  const seen=new Set<Volume>(),cross:number[]=[]
+  for(const list of this.index.values())for(const e of list){
+   const b=e.b
+   if(seen.has(b))continue
+   seen.add(b)
+   const h=this.volumeTop(b),p=b.p
+   for(let i=0,j=p.length-1;i<p.length;j=i++){
+    const ax=p[j][0],az=p[j][1],bx=p[i][0],bz=p[i][1],n=Math.max(1,Math.ceil(Math.hypot(bx-ax,bz-az)/(cell/2)))
+    for(let k=0;k<=n;k++)mark(Math.floor((ax+(bx-ax)*k/n-x0)/cell),Math.floor((az+(bz-az)*k/n-z0)/cell),h)
+   }
+   for(let r=Math.max(0,Math.floor((e.z0-z0)/cell)),r1=Math.min(rows-1,Math.floor((e.z1-z0)/cell));r<=r1;r++){
+    const zc=z0+(r+.5)*cell
+    cross.length=0
+    for(let i=0,j=p.length-1;i<p.length;j=i++){
+     const az=p[j][1],bz=p[i][1]
+     if((az>zc)!==(bz>zc))cross.push(p[j][0]+(p[i][0]-p[j][0])*(zc-az)/(bz-az))
+    }
+    cross.sort((u,v)=>u-v)
+    for(let k=0;k+1<cross.length;k+=2)
+     for(let c=Math.max(0,Math.ceil((cross[k]-x0)/cell-.5)),c1=Math.min(cols-1,Math.floor((cross[k+1]-x0)/cell-.5));c<=c1;c++)mark(c,r,h)
+   }
+  }
+  g={x:x0,z:z0,cell,cols,rows,top}
+  this.outlines.set(cell,g)
+  return g
+ }
+ // A plan-view grid over a box, on the outline grid's cells: in each cell
+ // the highest roof within half of any point in it, or the terrain where
+ // that is higher. Coarser than routeProfile (no bridge decks or parking
+ // ramps), for choosing a course.
+ skyGrid(x0:number,z0:number,x1:number,z1:number,cell:number,half:number):SkyGrid{
+  const o=this.outlineGrid(cell),t=this.world.terrain,a=t.heights
+  const c0=clamp(Math.floor((x0-o.x)/cell),0,o.cols-1),r0=clamp(Math.floor((z0-o.z)/cell),0,o.rows-1)
+  const cols=clamp(Math.ceil((x1-o.x)/cell),c0+1,o.cols)-c0,rows=clamp(Math.ceil((z1-o.z)/cell),r0+1,o.rows)-r0
+  // Each cell takes the highest mark in the square of cells around it that
+  // reaches half past its centre: along rows first, over a band k rows
+  // deeper than the box each side. A course is only chosen on this grid;
+  // the height it holds comes from routeProfile.
+  const k=Math.ceil(half/cell),band=rows+2*k,line=new Float32Array(cols*band),top=new Float32Array(cols*rows)
+  for(let r=0;r<band;r++){
+   const or=r0+r-k
+   if(or<0||or>=o.rows)continue
+   for(let c=0;c<cols;c++){
+    let m=0
+    for(let d=-k;d<=k;d++){
+     const oc=c0+c+d
+     if(oc>=0&&oc<o.cols&&o.top[or*o.cols+oc]>m)m=o.top[or*o.cols+oc]
+    }
+    line[r*cols+c]=m
+   }
+  }
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+   let m=0
+   for(let d=0;d<=2*k;d++)if(line[(r+d)*cols+c]>m)m=line[(r+d)*cols+c]
+   const u=clamp((o.x+(c0+c+.5)*cell-t.x)/t.step,0,t.cols-1.00001),v=clamp((o.z+(r0+r+.5)*cell-t.z)/t.step,0,t.rows-1.00001)
+   const i=Math.floor(v)*t.cols+Math.floor(u)
+   top[r*cols+c]=Math.max(m,a[i]||0,a[i+1]||0,a[i+t.cols]||0,a[i+t.cols+1]||0)
+  }
+  return {x:o.x+c0*cell,z:o.z+r0*cell,cell,cols,rows,top}
  }
  roofTop(x:number,z:number,y:number):{y:number,id:string,inside:boolean}|undefined{
   let best:{y:number,id:string,inside:boolean}|undefined

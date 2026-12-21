@@ -247,6 +247,13 @@ const ready = (spaces ? spaces.shown().then(city) : city())
       else setTimeout(warm, 60)
     }
     setTimeout(warm, 500)
+    // Likewise the outline grid the Grackle plans its called flights on.
+    const courses = () => {
+      if (screen === 'play') return void setTimeout(courses, 1500)
+      if ('requestIdleCallback' in window) requestIdleCallback(() => sim.prepareCourses(), { timeout: 2000 })
+      else sim.prepareCourses()
+    }
+    setTimeout(courses, 1000)
     window.dispatchEvent(new Event('atx-city-ready'))
     installation.cityReady()
     if (debug)

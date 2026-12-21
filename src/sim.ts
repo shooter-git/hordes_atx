@@ -42,11 +42,12 @@ export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'
 export type Zombie=Body & {drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
-// ferry: flying itself to a charging pad after a call, from ox, oz along
-// the course's height profile (older saves hold one cruise height for the
-// whole trip); salvage: the game hour a recovery crew delivers a rebuilt
-// airframe to the Long Center pad.
-export type Ferry={x:number,y:number,z:number,cruise:number,phase:'climb'|'cruise'|'descend',ox?:number,oz?:number}
+// ferry: flying itself to a charging pad after a call, from ox, oz through
+// the turning points in path (on leg now) along the course's height
+// profile (older saves fly straight, some at one cruise height); salvage:
+// the game hour a recovery crew delivers a rebuilt airframe to the Long
+// Center pad.
+export type Ferry={x:number,y:number,z:number,cruise:number,phase:'climb'|'cruise'|'descend',ox?:number,oz?:number,path?:Waypoint[],leg?:number}
 // Grackle payloads. arm is the one Fire uses; rack counts thermite grenades;
 // fuel is flamethrower seconds; kits are the upgrades fitted; light and siren
 // are switched on; fitting is a kit being installed on foot.
@@ -90,6 +91,7 @@ import { init } from '@dimforge/rapier3d-compat'
 import config from './data/districts.json'
 import catalog from './data/gear.json'
 import { City, clamp, dist, within } from './city'
+import { courseTop, searching, type Waypoint } from './airway'
 import { advance, boxHit, breakables, cylinderHit, durability, gravity, lob, throwSpeed, type Breakable } from './ballistics'
 
 // radius: blast reach in metres. feed: rounds load one at a time and
@@ -169,10 +171,11 @@ export const flightSpec={
 // fails. Hull repairs happen on foot beside the landed aircraft: a full
 // service on a pad, or a field repair that gets a downed airframe flying.
 export const service={pad:1/240,grid:1/300,reach:3,padReach:4.5,repair:15,field:40,fieldHull:35}
-// Calling the Grackle to a pad: it flies a straight course at 22 m/s, 25 m
-// over the roofs within 10 m of it. It climbs before a taller roof early
-// enough to clear it at its climb rate and sinks back after it, then lets
-// down onto the pad. A wreck is rebuilt in half a game hour.
+// Calling the Grackle to a pad: it cruises at 22 m/s, 25 m over the roofs
+// within 10 m of its course. It flies around towers when that is quicker
+// than climbing over them, climbs before a taller roof early enough to
+// clear it at its climb rate and sinks back after it, then lets down onto
+// the pad. A wreck is rebuilt in half a game hour.
 // BASE jumping, after published figures for a 270 sq ft seven-cell BASE
 // canopy at 90 kg exit weight (about 0.73 lb/sq ft): see docs/base-jumping.md.
 // Freefall: belly-to-earth terminal velocity about 54 m/s. Slider-off
@@ -190,7 +193,8 @@ const ramp=(xs:number[],ys:number[],x:number)=>{
  for(let i=1;i<xs.length;i++)if(x<=xs[i]){const t=(x-xs[i-1])/(xs[i]-xs[i-1]);return ys[i-1]+(ys[i]-ys[i-1])*t}
  return ys[ys.length-1]
 }
-export const recall={speed:22,clearance:25,corridor:10,step:8,margin:.06,rebuild:.5}
+export const recall={speed:22,clearance:25,corridor:10,step:8,cell:10,around:250,levels:6,budget:4,margin:.06,rebuild:.5}
+type CallCourse={path:Waypoint[],time:number,cruise:number,len:number}
 export const batteryPack='Battery pack'
 export type Charger=Pos & {name:string,grid:boolean}
 const airframe=(ammo=config.grackle.ammo,reserve=config.grackle.reserve):Airframe=>({vx:0,vy:0,vz:0,ax:0,az:0,battery:1,ammo,reserve,reload:0,cooldown:0,base:0,landed:true,strike:0,noise:0})
@@ -940,62 +944,177 @@ export class Simulation extends City{
    }
   }
  }
- // The flight time and charge a call from here would take, and whether it
- // can. cruise is the highest the course goes.
- recallPlan(v:Vehicle,pad:Pos){
-  const k=flightSpec,need=this.course(v.x,v.z,pad.x,pad.z),len=Math.hypot(pad.x-v.x,pad.z-v.z)
-  const leg=len/need.length/recall.speed
-  let y=Math.max(v.y,this.hold(need,0)),cruise=y,time=(y-v.y)/k.climb+len/recall.speed
-  for(let i=0;i<need.length;i++){
-   const t=this.hold(need,i)
-   if(t>y)time+=Math.max(0,(t-y)/k.climb-leg)
-   y=Math.max(t,y-k.sink*leg);cruise=Math.max(cruise,y)
-  }
-  time+=Math.max(0,y-pad.y)/k.sink
-  const charge=time/this.flight(v).endurance*1.05
-  return {time,charge,cruise,able:(v.air?.battery??0)>=charge+recall.margin}
+ // The flight time and charge a call from here would take, whether it can,
+ // and the course it flies: cruise is the highest it goes, len its length.
+ // Unless finish is set, the planning runs a few milliseconds at a time and
+ // this answers undefined until it is done.
+ recallPlan(v:Vehicle,pad:Pos,finish=true){
+  const c=this.callCourse(v,pad,finish)
+  if(!c)return
+  const charge=c.time/this.flight(v).endurance*1.05
+  return {...c,charge,able:(v.air?.battery??0)>=charge+recall.margin}
  }
- // The height to hold over each stretch of a straight course: the clearance
- // over the roofs beside it, raised before a taller roof by what the climb
- // rate cannot make up on the way. Kept while both ends stay put: the
- // prompt asks for it every frame at a pad.
- private courses=new Map<string,number[]>()
- course(ox:number,oz:number,x:number,z:number){
-  const id=[ox,oz,x,z].map(n=>n.toFixed(1)).join()
-  let need=this.courses.get(id)
-  if(!need){
-   if(this.courses.size>64)this.courses.clear()
-   need=this.routeProfile(ox,oz,x,z,recall.corridor,recall.step).map(h=>h+recall.clearance)
-   const rise=flightSpec.climb*recall.step/recall.speed
-   for(let i=need.length-2;i>=0;i--)need[i]=Math.max(need[i],need[i+1]-rise)
-   this.courses.set(id,need)
+ // Marks the city's outlines for course planning ahead of the first call,
+ // in idle time.
+ prepareCourses(){this.outlineGrid(recall.cell)}
+ // Courses being planned or planned, kept while both ends stay put: the
+ // prompt asks every frame at a pad.
+ private calls=new Map<string,{work:Generator<undefined,CallCourse>,done?:CallCourse}>()
+ private planned=-1
+ private callCourse(v:Pos,pad:Pos,finish:boolean){
+  const id=[v.x,v.y,v.z,pad.x,pad.z].map(n=>n.toFixed(1)).join()
+  let c=this.calls.get(id)
+  if(!c){
+   if(this.calls.size>64)this.calls.clear()
+   c={work:this.planCall(v,pad)}
+   this.calls.set(id,c)
   }
-  return need
+  // One slice a tick, however many times the interface asks.
+  if(!finish&&!c.done&&this.planned===this.state.tick)return
+  this.planned=this.state.tick
+  const until=finish?Infinity:performance.now()+recall.budget
+  while(!c.done){
+   const r=c.work.next()
+   if(r.done)c.done=r.value
+   else if(performance.now()>=until)break
+  }
+  return c.done
+ }
+ // The quickest course from where the airframe stands to the pad. Straight
+ // over the roofs, or around every one taller than some height between the
+ // ends' and the straight line's highest, whichever flies sooner. Yields
+ // between searches.
+ private *planCall(v:Pos,pad:Pos):Generator<undefined,CallCourse>{
+  const a:Waypoint=[v.x,v.z],b:Waypoint=[pad.x,pad.z],r=recall.around,cell=recall.cell
+  const grid=this.skyGrid(Math.min(a[0],b[0])-r,Math.min(a[1],b[1])-r,Math.max(a[0],b[0])+r,Math.max(a[1],b[1])+r,cell,recall.corridor)
+  const at=(p:Waypoint)=>grid.top[clamp(Math.floor((p[1]-grid.z)/cell),0,grid.rows-1)*grid.cols+clamp(Math.floor((p[0]-grid.x)/cell),0,grid.cols-1)]
+  const straight:Waypoint[]=[b],high=courseTop(grid,a,straight),low=Math.max(at(a),at(b))
+  const options=[straight]
+  for(let i=0;i<recall.levels;i++){
+   yield
+   const ceiling=low+(high-low)*i/recall.levels
+   const path=ceiling<high-1?yield* searching(grid,a,b,ceiling):undefined
+   if(path&&!options.some(o=>o.length===path.length&&o.every((q,j)=>q[0]===path[j][0]&&q[1]===path[j][1])))options.push(path)
+  }
+  // Rank the options on the grid, then fly the best one's exact profile.
+  const quick=(path:Waypoint[])=>{
+   const bins:[number,number][]=[]
+   let p=a
+   for(const q of path){
+    const d=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.ceil(d/recall.step))
+    for(let i=0;i<n;i++){
+     const s:Waypoint=[p[0]+(q[0]-p[0])*i/n,p[1]+(q[1]-p[1])*i/n],e:Waypoint=[p[0]+(q[0]-p[0])*(i+1)/n,p[1]+(q[1]-p[1])*(i+1)/n]
+     bins.push([d/n,courseTop(grid,s,[e])+recall.clearance])
+    }
+    p=q
+   }
+   return this.flyTime(v,pad,a,path,bins)
+  }
+  let pick=options[0],fastest=Infinity
+  for(const o of options){const t=quick(o).time;if(t<fastest){fastest=t;pick=o}}
+  yield
+  const exact=yield* this.profiling(a[0],a[1],pick)
+  return {path:pick,...this.flyTime(v,pad,a,pick,exact.at.map((s,i)=>[(exact.at[i+1]??exact.len)-s,exact.need[i]]))}
+ }
+ // Time over a course given as stretches [length, height to hold]: the climb
+ // where it starts, the cruise with any stops to climb, the slow-down at
+ // each corner and the let-down onto the pad.
+ private flyTime(v:Pos,pad:Pos,a:Waypoint,path:Waypoint[],bins:[number,number][]){
+  const k=flightSpec,need=bins.map(b=>b[1])
+  const rise=(i:number)=>k.climb*bins[i][0]/recall.speed
+  for(let i=need.length-2;i>=0;i--)need[i]=Math.max(need[i],need[i+1]-rise(i))
+  let y=Math.max(v.y,this.hold(need,0)),cruise=y,len=0,time=(y-v.y)/k.climb
+  for(let i=0;i<need.length;i++){
+   const t=this.hold(need,i),leg=bins[i][0]/recall.speed
+   if(t>y)time+=Math.max(0,(t-y)/k.climb-leg)
+   y=Math.max(t,y-k.sink*leg);cruise=Math.max(cruise,y);len+=bins[i][0]
+  }
+  const brake=9.81*Math.tan(k.tilt)
+  for(let i=0;i+1<path.length;i++){
+   const corner=recall.speed*this.cornerCos(i===0?a:path[i-1],path[i],path[i+1])
+   time+=(recall.speed-corner)**2/(brake*recall.speed)
+  }
+  time+=len/recall.speed+Math.max(0,y-pad.y)/k.sink
+  return {time,cruise,len}
+ }
+ // How much of its speed the airframe keeps turning at q from p toward r.
+ private cornerCos(p:Waypoint,q:Waypoint,r:Waypoint){
+  const ux=q[0]-p[0],uz=q[1]-p[1],wx=r[0]-q[0],wz=r[1]-q[1]
+  return Math.max(.3,(ux*wx+uz*wz)/(Math.hypot(ux,uz)*Math.hypot(wx,wz)||1))
+ }
+ // The height to hold along a course from o through each turning point, by
+ // 8 m stretches starting at the distances in at: the clearance over the
+ // roofs beside it, raised before a taller roof by what the climb rate
+ // cannot make up on the way.
+ private profiles=new Map<string,{at:number[],need:number[],len:number}>()
+ courseProfile(ox:number,oz:number,path:Waypoint[]){
+  const work=this.profiling(ox,oz,path)
+  for(;;){
+   const r=work.next()
+   if(r.done)return r.value
+  }
+ }
+ // The same, pausing after each piece of up to 400 m.
+ private *profiling(ox:number,oz:number,path:Waypoint[]):Generator<undefined,{at:number[],need:number[],len:number}>{
+  const id=[ox,oz,...path.flat()].map(n=>n.toFixed(1)).join()
+  let out=this.profiles.get(id)
+  if(out)return out
+  const at:number[]=[],need:number[]=[]
+  let px=ox,pz=oz,len=0
+  for(const [x,z] of path){
+   const d=Math.hypot(x-px,z-pz),pieces=Math.max(1,Math.ceil(d/400))
+   for(let j=0;j<pieces;j++){
+    const ax=px+(x-px)*j/pieces,az=pz+(z-pz)*j/pieces,bx=px+(x-px)*(j+1)/pieces,bz=pz+(z-pz)*(j+1)/pieces
+    const tops=this.routeProfile(ax,az,bx,bz,recall.corridor,recall.step),start=len+d*j/pieces
+    tops.forEach((h,i)=>{at.push(start+d/pieces*i/tops.length);need.push(h+recall.clearance)})
+    yield
+   }
+   len+=d;px=x;pz=z
+  }
+  for(let i=need.length-2;i>=0;i--)need[i]=Math.max(need[i],need[i+1]-flightSpec.climb*(at[i+1]-at[i])/recall.speed)
+  out={at,need,len}
+  if(this.profiles.size>64)this.profiles.clear()
+  this.profiles.set(id,out)
+  return out
  }
  // Over stretch i, already rising for the next one.
  private hold(need:number[],i:number){return Math.max(need[i],need[i+1]??need[i])}
  private ferry(v:Vehicle,a:Airframe){
   const f=a.ferry!,k=flightSpec
   a.landed=false
-  const dx=f.x-v.x,dz=f.z-v.z,d=Math.hypot(dx,dz)
+  const path=f.path??[[f.x,f.z]],leg=Math.min(f.leg??0,path.length-1),[tx,tz]=path[leg]
+  const dx=tx-v.x,dz=tz-v.z,d=Math.hypot(dx,dz)
   a.vx=a.vz=a.vy=0
   // The height to hold here: the profile's where the call recorded the
   // course's start, else the one cruise height.
   let hold=f.cruise
   if(f.ox!==undefined&&f.oz!==undefined){
-   const need=this.course(f.ox,f.oz,f.x,f.z),len=Math.hypot(f.x-f.ox,f.z-f.oz)||1
-   const along=((v.x-f.ox)*(f.x-f.ox)+(v.z-f.oz)*(f.z-f.oz))/len
-   hold=this.hold(need,clamp(Math.floor(along/len*need.length),0,need.length-1))
+   const c=this.courseProfile(f.ox,f.oz,path)
+   let along=0,px=f.ox,pz=f.oz
+   for(let i=0;i<leg;i++){along+=Math.hypot(path[i][0]-px,path[i][1]-pz);[px,pz]=path[i]}
+   const run=Math.hypot(tx-px,tz-pz)||1
+   along+=((v.x-px)*(tx-px)+(v.z-pz)*(tz-pz))/run
+   let i=0
+   while(i+1<c.at.length&&c.at[i+1]<=along)i++
+   hold=this.hold(c.need,i)
   }
   if(f.phase==='climb'){
    a.vy=k.climb
    if(v.y>=hold)f.phase='cruise'
   }else if(f.phase==='cruise'){
-   // Hold position to climb if the airframe has fallen well behind the profile.
-   const speed=v.y<hold-3?0:Math.min(recall.speed,d)
-   if(d>.05){a.vx=dx/d*speed;a.vz=dz/d*speed;v.yaw=Math.atan2(dx,-dz)}
+   // Brake into each corner and the pad, sharper turns slower, and hold
+   // position to climb if the airframe has fallen well behind the profile.
+   const last=leg===path.length-1,brake=9.81*Math.tan(k.tilt)
+   const corner=last?0:recall.speed*this.cornerCos(leg?path[leg-1]:[f.ox??v.x,f.oz??v.z],path[leg],path[leg+1])
+   const speed=v.y<hold-3?0:Math.min(recall.speed,Math.sqrt(corner*corner+2*brake*d),v.speed+brake*dt,last?d/dt:Infinity)
+   if(d>.05){
+    a.vx=dx/d*speed;a.vz=dz/d*speed
+    const turn=Math.atan2(Math.sin(Math.atan2(dx,-dz)-v.yaw),Math.cos(Math.atan2(dx,-dz)-v.yaw))
+    v.yaw+=clamp(turn,-k.yawRate*dt,k.yawRate*dt)
+   }
    a.vy=v.y<hold?k.climb:-Math.min(k.sink,(v.y-hold)/dt)
-   if(d<.3)f.phase='descend'
+   if(!last&&d<=Math.max(.5,speed*dt))f.leg=leg+1
+   else if(last&&d<.3)f.phase='descend'
   }else{
    const height=v.y-f.y
    a.vy=-(height>3?k.sink:Math.max(.45,height*.6))
@@ -1141,11 +1260,15 @@ export class Simulation extends City{
     this.fx('pickup',p,'Recovery requested')
    }}
    if(call.ferry)return {label:'Grackle inbound',run:()=>{},info:true}
-   const plan=this.recallPlan(bird,pad)
-   const km=(Math.hypot(bird.x-pad.x,bird.z-pad.z)/1000).toFixed(1)
-   if(!plan.able)return {label:'Grackle battery too low to fly '+km+' km here',run:()=>{},info:true}
+   // While the course is still being planned, offer the call over the
+   // straight distance; Use finishes the planning.
+   const plan=this.recallPlan(bird,pad,false)
+   const km=((plan?.len??Math.hypot(bird.x-pad.x,bird.z-pad.z))/1000).toFixed(1)
+   if(plan&&!plan.able)return {label:'Grackle battery too low to fly '+km+' km here',run:()=>{},info:true}
    return {label:'Call Grackle · '+km+' km',run:()=>{
-    call.ferry={x:pad.x,y:pad.y,z:pad.z,cruise:plan.cruise,phase:'climb',ox:bird.x,oz:bird.z}
+    const plan=this.recallPlan(bird,pad)!
+    if(!plan.able)return
+    call.ferry={x:pad.x,y:pad.y,z:pad.z,cruise:plan.cruise,phase:'climb',ox:bird.x,oz:bird.z,path:plan.path,leg:0}
     delete call.mechanic;delete call.repair
     this.fx('pickup',p,'Grackle called')
    }}
