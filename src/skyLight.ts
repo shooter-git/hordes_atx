@@ -15,8 +15,8 @@ type Key = { sun: number; zenith: RGB; edge: RGB; glow: RGB; beam: RGB; fill: RG
 const keys: Key[] = [
   { sun: -0.32, zenith: [0.006, 0.01, 0.026], edge: [0.028, 0.034, 0.052], glow: [0, 0, 0], beam: [0.6, 0.76, 1], fill: [0.62, 0.76, 1], bounce: [0.17, 0.16, 0.15] },
   { sun: -0.17, zenith: [0.013, 0.024, 0.066], edge: [0.055, 0.066, 0.11], glow: [0.12, 0.05, 0.02], beam: [0.6, 0.76, 1], fill: [0.62, 0.76, 1], bounce: [0.17, 0.16, 0.15] },
-  { sun: -0.05, zenith: [0.05, 0.085, 0.19], edge: [0.23, 0.21, 0.27], glow: [0.95, 0.4, 0.11], beam: [1, 0.56, 0.3], fill: [0.78, 0.84, 1], bounce: [0.22, 0.19, 0.17] },
-  { sun: 0.03, zenith: [0.09, 0.165, 0.34], edge: [0.42, 0.38, 0.4], glow: [1.15, 0.55, 0.17], beam: [1, 0.56, 0.27], fill: [0.8, 0.86, 1], bounce: [0.3, 0.24, 0.19] },
+  { sun: -0.05, zenith: [0.045, 0.085, 0.165], edge: [0.25, 0.21, 0.22], glow: [0.95, 0.4, 0.11], beam: [1, 0.56, 0.3], fill: [0.78, 0.84, 1], bounce: [0.22, 0.19, 0.17] },
+  { sun: 0.03, zenith: [0.085, 0.165, 0.29], edge: [0.47, 0.38, 0.31], glow: [1.15, 0.55, 0.17], beam: [1, 0.56, 0.27], fill: [0.8, 0.86, 1], bounce: [0.3, 0.24, 0.19] },
   { sun: 0.16, zenith: [0.1, 0.215, 0.46], edge: [0.55, 0.6, 0.65], glow: [0.75, 0.47, 0.2], beam: [1, 0.76, 0.5], fill: [0.84, 0.91, 1], bounce: [0.37, 0.31, 0.24] },
   { sun: 0.4, zenith: [0.085, 0.215, 0.5], edge: [0.58, 0.7, 0.8], glow: [0.46, 0.38, 0.25], beam: [1, 0.87, 0.69], fill: [0.83, 0.91, 1], bounce: [0.4, 0.345, 0.275] },
   { sun: 0.62, zenith: [0.075, 0.2, 0.49], edge: [0.58, 0.71, 0.82], glow: [0.36, 0.32, 0.24], beam: [1, 0.92, 0.79], fill: [0.83, 0.91, 1], bounce: [0.42, 0.365, 0.3] },
@@ -173,7 +173,7 @@ void main(){
     float thick=smoothstep(edge+.04,edge+.34,puffs);
     // Toward the sun the rims light up; away from it the tops are white.
     float rim=pow(mu,14.);
-    vec3 sunlit=mix(vec3(.05,.06,.085),mix(vec3(1.06,.62,.40),vec3(1.02,1.,.97),smoothstep(.03,.3,hazeSun.y)),day);
+    vec3 sunlit=mix(vec3(.05,.06,.085),mix(vec3(.98,.62,.42),vec3(1.02,1.,.97),smoothstep(.03,.3,hazeSun.y)),day);
     vec3 under=mix(hazeEdge*.92,hazeZenith+hazeEdge*.35,.35);
     vec3 cloud=mix(sunlit,under,thick*.62)+hazeGlow*rim*(1.-.7*thick);
     float fade=smoothstep(.01,.16,ray.y);

@@ -178,7 +178,7 @@ import { TowerTime } from './towerTime'
 import { FarBuildings } from './farBuildings'
 import { Planting,cullGrove, grove, loadLeaves, streetTrees, treePost, beds, boulevard } from './trees'
 import { baked, lampAtlas, lightingReady } from './lighting'
-import { weather } from './weathering'
+import { turf, weather } from './weathering'
 import { facadeSkin } from './facadeSkin'
 import * as T from 'three'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
@@ -305,6 +305,7 @@ export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false
               t.colorSpace = T.SRGBColorSpace
               m.map = t
               if(m===asphalt)trailGrain.value=t
+              else turf.value=t
             } else {
               m.normalMap = t
               m.normalScale.setScalar(0.8)

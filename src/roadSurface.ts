@@ -102,13 +102,13 @@ export function streetWear(material: MeshStandardMaterial) {
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
-         roughnessFactor += .1 * stain - .1 * wear - .3 * tar - .22 * iron - .2 * drip;
+         roughnessFactor += .1 * stain - .1 * wear - .1 * tar - .22 * iron - .2 * drip;
          roughnessFactor = mix(roughnessFactor, .05, wet);`
         )
         .replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
-         normal = normalize(mix(normal, nonPerturbedNormal, max(wet, max(.75 * tar, .8 * iron))));`
+         normal = normalize(mix(normal, nonPerturbedNormal, max(wet, max(.35 * tar, .8 * iron))));`
         )
         .replace(
           '#include <opaque_fragment>',

@@ -7,9 +7,56 @@ const blank = new T.DataTexture(new Uint8Array([128, 128, 0, 0]), 1, 1)
 blank.needsUpdate = true
 export const weather = { value: blank as T.Texture }
 
+// The lawn's own map, shared by every strip of grass.
+export const turf = { value: blank as T.Texture }
+// Winter turf where the batch says grass: the blades from the map, watered
+// green or dormant straw by patches, over the batch's own colour.
+export const lawnGlsl = `
+uniform sampler2D turfMap;
+vec3 lawnAt(vec2 site,vec3 tone){
+  vec3 blade=texture2D(turfMap,site/2.9).rgb;
+  vec3 patchy=texture2D(turfMap,site.yx/17.).rgb;
+  float light=dot(blade,vec3(.3,.6,.1))/.17;
+  float dry=smoothstep(.0,.045,patchy.r-patchy.g*.93);
+  vec3 grown=tone*light*mix(vec3(.86,.92,.8),vec3(1.12,.94,.82),dry);
+  return mix(grown,blade*vec3(1.02,1.03,.8),.42);
+}
+`
+
 export const weatherGlsl = `
 uniform sampler2D weatherMap;
 float hashAt(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 // The city's streets stand 17.5 degrees off north. x runs across Congress.
 vec2 streetFrame(vec2 site){return vec2(dot(site,vec2(.95354,.30124)),dot(site,vec2(-.30124,.95354)));}
 `
+
+// Age for the painted batches, whose surfaces carry nothing but a colour.
+// Projected from the world: walls collect streaks and splash, level faces
+// collect dust and wear. 'aged' leaves the roughness to use further down.
+export const ageVertex = 'vAge=(modelMatrix*vec4(position,1.)).xyz;'
+export const agePars = 'varying vec3 vAge;\n' + weatherGlsl
+export const ageGlsl = `
+vec3 faceNow=normalize(cross(dFdx(vAge),dFdy(vAge))+vec3(1e-7));
+float levelFace=smoothstep(.72,.95,abs(faceNow.y));
+vec2 run=normalize(vec2(faceNow.z,-faceNow.x)+vec2(1e-6,0.));
+vec2 ageAt=mix(vec2(dot(vAge.xz,run),vAge.y),vAge.xz,step(.5,levelFace));
+float ageStep=max(fwidth(ageAt.x),fwidth(ageAt.y));
+vec3 ageFine=texture2D(weatherMap,ageAt/1.7).rgb;
+vec3 ageWide=texture2D(weatherMap,ageAt/9.1+.31).rgb;
+float aged=(ageWide.g-.5)*.9+(ageFine.g-.5)*.35;
+float paleness=dot(diffuseColor.rgb,vec3(.3,.6,.1));
+float masonry=smoothstep(.07,.2,paleness);
+`
+export const ageColor = `
+float toll=1.+(ageFine.r-.5)*.24*masonry*(1.-smoothstep(.012,.06,ageStep))+aged*.26*(.35+.65*masonry);
+toll-=(1.-levelFace)*masonry*(.2*ageWide.b+.12*ageFine.b);
+diffuseColor.rgb*=toll*mix(vec3(1.),vec3(1.02,1.,.96),masonry);
+// Lane paint and pale roofs wear through to what lies under them.
+float worn=levelFace*smoothstep(.3,.5,paleness)*smoothstep(.53,.7,ageFine.g*.55+ageWide.g*.3+ageFine.r*.25);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.146,.138),worn*.6*step(.5,faceNow.y*faceNow.y));
+`
+// Masonry is matt and never metallic; dark painted steel keeps its sheen.
+export const ageRough = `
+roughnessFactor=mix(roughnessFactor,.9,masonry)+.12*aged;`
+export const ageMetal = `
+metalnessFactor*=1.-masonry;`

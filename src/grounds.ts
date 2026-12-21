@@ -5,6 +5,7 @@ import { gardenPaths } from './mall'
 import { mall } from './civic'
 import { canopyLight, crowns } from './canopy'
 import { Batch, paint, random } from './mesh'
+import { ageColor, ageGlsl, ageMetal, agePars, ageRough, ageVertex, lawnGlsl, turf, weather } from './weathering'
 import { grove } from './trees'
 import type { Point } from './world'
 import * as T from 'three'
@@ -190,19 +191,32 @@ export function grounds(ground: (x: number, z: number) => number) {
 // Shared material callbacks must not close over the source geometry.
 const lawn = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
 lawn.onBeforeCompile = (s) => {
+  s.uniforms.turfMap = turf
   s.vertexShader =
     'varying vec3 w;\n' +
     s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nw=position;')
   s.fragmentShader =
     'varying vec3 w;\n' +
+    lawnGlsl +
     s.fragmentShader.replace(
       '#include <color_fragment>',
       `
  #include <color_fragment>
- diffuseColor.rgb*=.82+.13*sin(floor(w.x*.13+w.z*.044)*3.14)+.29*fract(sin(dot(floor(w.xz*8.),vec2(19.24,63.61)))*1256.422);
+ diffuseColor.rgb=lawnAt(w.xz,diffuseColor.rgb)*(.97+.05*sin(floor(w.x*.13+w.z*.044)*3.14));
 `
     )
   canopyLight(s)
 }
 const paving = paint.clone()
-paving.onBeforeCompile = canopyLight
+paving.customProgramCacheKey = () => 'walks-aged'
+paving.onBeforeCompile = (s) => {
+  s.uniforms.weatherMap = weather
+  s.vertexShader = 'varying vec3 vAge;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + ageVertex)
+  s.fragmentShader =
+    agePars +
+    s.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>' + ageGlsl + ageColor)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>' + ageRough)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + ageMetal)
+  canopyLight(s)
+}

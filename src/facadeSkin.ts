@@ -6,6 +6,15 @@ import { weather, weatherGlsl } from './weathering'
 // What a pane sees along a ray: the clear sky, or the most prominent
 // surveyed neighbour on that bearing (pipeline/probes.py). The probe holds
 // 256 bearings; blending two of them keeps the skyline from stepping.
+// Which skyline probe a point in the street looks through, read from the
+// same grid the vehicles use (streetRows in vehicleGlass.ts: 192 cells of 32 m,
+// centred on the origin). tests/surfaces.test.ts holds the two together.
+export const streetGrid = { cells: 192, metres: 32 }
+const reach = streetGrid.cells * streetGrid.metres
+export const streetRow = `
+uniform sampler2D roadRows,roadAtlas;
+float streetRowAt(vec2 site){return texture2D(roadRows,(site+${(reach / 2).toFixed(1)})/${reach.toFixed(1)}).r;}
+`
 export const townGlass = `
 vec2 townSide(sampler2D probes,float row,float at,float level,float rise,float spread){
   vec3 q=texture2D(probes,vec2((at+.5)/256.,row)).rgb;
@@ -27,13 +36,32 @@ vec4 townMirror(sampler2D probes,float row,vec3 ray,float level,float spread){
   vec2 cut=smoothstep(vec2(.18),vec2(.3),abs(fract(bays)-.5));
   float close=1.-smoothstep(60.,240.,range);
   vec3 wall=mix(vec3(.16,.155,.15),vec3(.42,.37,.30),fract(q.y*7.3));
-  wall*=1.-.5*(1.-max(cut.x,cut.y))*close;
+  wall*=1.-.36*(1.-max(cut.x,cut.y))*close;
   wall=mix(wall,hazeEdge*.8,clamp(range/1500.,0.,.6));
   wall*=.25+.75*clamp(hazeEdge.g*1.7,0.,1.);
   // Below the horizon a pane mirrors the paving.
   wall=mix(wall,vec3(.15,.145,.135)*hazeEdge.g,smoothstep(.0,.35,-ray.y));
   float open=q.x*smoothstep(-.02,.03,ray.y);
   return vec4(mix(wall,clearSky(vec3(ray.x,abs(ray.y),ray.z)),open),open);
+}
+// A box behind the pane: ceiling, floor, two side walls and a back. 'from' is
+// where the eye meets the glass and 'into' its direction, in metres. Returns
+// the surface and how deep it lies; a ceiling fixture comes back negative.
+vec4 roomBehind(vec2 from,vec2 size,float depth,vec3 into,float r){
+  vec2 to=mix(from/max(vec2(1e-3),-into.xy),(size-from)/max(vec2(1e-3),into.xy),step(0.,into.xy));
+  float end=depth/max(1e-3,-into.z);
+  float hit=min(end,min(to.x,to.y));
+  vec2 there=from+into.xy*hit;
+  float back=clamp(-hit*into.z/depth,0.,1.);
+  if(to.y<=min(end,to.x)){
+    vec2 fixture=abs(fract(vec2(there.x/1.8,-hit*into.z/1.5))-.5);
+    float lamp=smoothstep(.3,.24,fixture.x)*smoothstep(.16,.1,fixture.y);
+    return into.y>0.?vec4(.62,.61,.57,lamp>.1?-lamp:back):vec4(.2,.165,.125,back);
+  }
+  // Furniture and doors, as dark blocks against the wall.
+  float n=floor(there.x*1.1);
+  float low=step(there.y,(.8+1.1*fract(sin(n*7.1+r*40.)*91.))*step(.35,fract(sin(n*3.3+r*17.)*57.)));
+  return vec4(mix(vec3(.52,.49,.43),vec3(.42,.45,.45),fract(r*91.7))*(1.-.62*low),back);
 }
 `
 
@@ -164,24 +192,9 @@ vec2 spot=(curtain?cell:uvPane)*paneSize;
 vec2 roomSize=curtain?vec2(size.x,size.y):paneSize*vec2(1.35,1.12);
 vec2 from=curtain?at-floor(vec2(p.x/3.,p.y))*vec2(3.*size.x,size.y):spot+vec2(.17,.02)*paneSize;
 if(curtain)roomSize.x*=3.;
-vec2 wallHit=mix(from/max(vec2(1e-3),-into.xy),(roomSize-from)/max(vec2(1e-3),into.xy),step(0.,into.xy));
-float backHit=depth/ray.z;
-float hit=min(backHit,min(wallHit.x,wallHit.y));
-vec2 there=from+into.xy*hit;
-float back=clamp(hit*ray.z/depth,0.,1.);
-vec3 paint=mix(vec3(.52,.49,.43),vec3(.42,.45,.45),r2);
-vec3 room=paint;
-bool overhead=wallHit.y<=min(backHit,wallHit.x);
-float lamp=0.;
-if(overhead){
-  room=into.y>0.?vec3(.62,.61,.57):vec3(.2,.165,.125);
-  vec2 fixture=abs(fract(vec2(there.x/1.8,hit*ray.z/1.5))-.5);
-  lamp=into.y>0.?smoothstep(.3,.24,fixture.x)*smoothstep(.16,.1,fixture.y):0.;
-}else{
-  // Furniture and doors, as dark blocks against the wall.
-  float low=step(there.y,(.8+1.1*fract(sin(floor(there.x*1.1)*7.1+r*40.)*91.))*step(.35,fract(sin(floor(there.x*1.1)*3.3+r*17.)*57.)));
-  room*=1.-.62*low;
-}
+vec4 inRoom=roomBehind(from,roomSize,depth,into,r);
+vec3 room=inRoom.rgb;
+float lamp=inRoom.a<0.?-inRoom.a:0.,back=clamp(inRoom.a,0.,1.);
 float day=clamp(hazeEdge.g*1.5,0.,1.);
 vec3 daylit=room*(.21*day)*(1.-.72*back);
 bool on=r3>.79;
