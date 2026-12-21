@@ -1,3 +1,4 @@
+import { isSecondTower, secondTowerPlates } from './secondTowersPlan'
 import {isWestSeventhHillNorth,westSeventhHillNorthPlates} from './westSeventhHillNorthPlan'
 import {isWestEighthNorth,westEighthNorthPlates} from './westEighthNorthPlan'
 import {isWestSeventhHillSouth,westSeventhHillSouthPlates} from './westSeventhHillSouthPlan'
@@ -76,6 +77,7 @@ const sheets = {
   jacintoSixth: { matches: isJacintoSixth, plates: jacintoSixthPlates },
   jacintoEighth: { matches: isJacintoEighth, plates: jacintoEighthPlates },
   jacintoTenth: { matches: isJacintoTenth, plates: jacintoTenthPlates },
+  secondTowers: { matches: isSecondTower, plates: secondTowerPlates },
   jacintoWaterfront: { matches: isJacintoWaterfront, plates: jacintoWaterfrontPlates },
 }
 export type StreetSheet = keyof typeof sheets
