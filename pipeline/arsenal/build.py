@@ -11,7 +11,7 @@ sys.path.insert(0, str(here))
 import kit  # noqa: E402
 
 out, *only = sys.argv[sys.argv.index('--') + 1:]
-helpers = ('kit', 'build')
+helpers = ('kit', 'craft', 'build')
 for path in sorted(here.glob('*.py')):
     if path.stem in helpers:
         continue

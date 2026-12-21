@@ -13,6 +13,7 @@ copy that lies in the street, and writes raw/<slug>.npz for pack.mjs.
   bloody(f), dusty(f)     f(x, y, z) in mm gives 0 to 1
   a colour                0xrrggbb, or f(x, y, z) giving one, for fades and prints
   skin.grain = 'y'        which way wood or brushing runs; the longest side if unset
+  skin.rub = f            f(x, y, z) in mm, 0 to 1: paint worn through, not only at edges
 """
 import json
 from contextlib import contextmanager
@@ -112,6 +113,12 @@ class Skin:
         # 0 keeps an edge as painted; above 1 rubs it further back.
         self.wear = 1
         self.grain = None
+        # rub(x, y, z), 0 to 1: finish worn through away from any edge.
+        self.rub = None
+        # How far apart, in mm, the corners that hold its light and dirt may lie.
+        self.fine = 7
+        # Print and labels: too thin to keep light from what lies under them.
+        self.flat = False
         # The body before anything was cut out of it: its shading stays true.
         self.whole = None
         # Where the middle of a bent stock lies, as (along, height) pairs.
@@ -649,7 +656,7 @@ def bake(it):
     pts, faces = [], []
     for skins in meshes.values():
         for s, (tris, _) in skins:
-            if finishes[s.finish] in ('glow', *clear):
+            if s.flat or finishes[s.finish] in ('glow', *clear):
                 continue
             for t in tris:
                 faces.append((len(pts), len(pts) + 1, len(pts) + 2))
@@ -661,7 +668,7 @@ def bake(it):
         rows, idx, seen, known = [], [], {}, {}
         for number, (s, (tris, rims)) in enumerate(skins):
             rim = Rims(rims)
-            tris = split(tris, 30 if it.low else 7, rim)
+            tris = split(tris, 30 if it.low else s.fine, rim)
             inverse = s.frame.inverted()
             size = [max(v[0][i] for t in tris for v in t) - min(v[0][i] for t in tris for v in t) for i in range(3)] if tris else [0]
             axis = 'xyz'.index(s.grain) if s.grain else size.index(max(size))
@@ -680,7 +687,7 @@ def bake(it):
                         lift = lie(s.spine, q.z if axis == 2 else q.y) if s.spine else 0
                         if s.dust:
                             grime = min(1, max(0, grime + s.dust(*p)))
-                        rows.append((*(c * .001 for c in p), *n, *color, s.finish, axis, lift * .001, ao, min(1, rim(p) / 6 / max(.01, s.wear)),
+                        rows.append((*(c * .001 for c in p), *n, *color, s.finish, axis, lift * .001, ao, min(1, (min(rim(p), 6 * (1 - s.rub(*p))) if s.rub else rim(p)) / 6 / max(.01, s.wear)),
                                      min(1, max(0, s.stain(*p))) if s.stain else 0, grime, (number * 47 + 13) % 256))
                     idx.append(seen[key])
         out[name] = np.array(rows, 'f4'), np.array(idx, 'u4')
