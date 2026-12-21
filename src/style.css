@@ -1298,6 +1298,15 @@ article a {
   #touch .map {right:calc(3% + 49px) !important}
   #hud:has(#touch:not([hidden])) #heading {font-size:12px}
 }
+/* Phones keep a compact compass: top centre in landscape, between the top
+   bar and the Map button; above the district box in portrait. */
+#hud:has(#touch:not([hidden])) #bearing:not([hidden]) {display:flex;gap:6px;padding:.45em .9em;font-size:10px}
+#hud:has(#touch:not([hidden])) #bearing i {width:22px}
+@media (orientation: landscape) {
+  #hud:has(#touch:not([hidden])) #bearing {top:calc(var(--safe-t) + 12px);left:50%}
+}
+@media (orientation: portrait) {
+  #hud:has(#touch:not([hidden])) #bearing {top:auto;bottom:calc(var(--safe-b) + max(12vh, 5vh + 62px) + 62px);left:50%}
 }
 
 #markers .destination {
