@@ -366,6 +366,10 @@ test('a pilot on foot calls the Grackle to a charging pad, where it flies itself
   const pad = sim.chargers.find((c) => c.name === 'Congress')!
   // The Congress pad is on a rooftop.
   Object.assign(p, { x: pad.x + 1, y: pad.y, z: pad.z, inside: '', roof: sky })
+  // The course is planned a slice a tick; meanwhile the prompt offers the
+  // straight distance, and Use would finish the planning at once.
+  assert.match(sim.prompt('p'), /^Call Grackle · 1\.\d km$/)
+  assert.ok(sim.recallPlan(jet, pad))
   assert.match(sim.prompt('p'), /^Call Grackle · 1\.\d km$/)
   jet.air!.battery = 0.05
   assert.match(sim.prompt('p'), /too low/)
@@ -401,6 +405,58 @@ test('a pilot on foot calls the Grackle to a charging pad, where it flies itself
   s.pickups = s.pickups.filter((a) => Math.hypot(a.x - pad.x, a.z - pad.z) > 5)
   assert.equal(sim.prompt('p'), 'Fly Grackle')
   assert.equal(sim.actionable('p'), true)
+})
+
+test('a called Grackle flies around the tallest towers instead of over them', async () => {
+  const sim = await createSim(world, ['p'])
+  const s = sim.state,
+    p = s.players.p,
+    jet = s.vehicles.find((v) => v.name === 'Grackle')!
+  s.infiltration = false
+  s.zombies = []
+  // The straight line from Rainey to Seaholm crosses the tallest roof in
+  // the city: flying over it would mean climbing past 340 m.
+  const from = sim.chargers.find((c) => c.name === 'Rainey')!,
+    pad = sim.chargers.find((c) => c.name === 'Seaholm')!
+  Object.assign(jet, { x: from.x, y: from.y, z: from.z })
+  Object.assign(p, { x: pad.x + 1, y: pad.y, z: pad.z, inside: '', roof: sky })
+  const straight = Math.hypot(pad.x - from.x, pad.z - from.z)
+  assert.ok(Math.max(...sim.routeProfile(from.x, from.z, pad.x, pad.z, 10, 8)) > sim.skyline - 1)
+  // Asking each tick, the interface sees the planning finish within a
+  // second of game time.
+  let ticks = 0
+  while (ticks < 60) {
+    s.tick++
+    ticks++
+    sim.prompt('p')
+    sim.actionable('p')
+    if (sim.recallPlan(jet, pad, false)) break
+  }
+  assert.ok(ticks < 60, 'planned in ' + ticks + ' ticks')
+  const plan = sim.recallPlan(jet, pad)!
+  assert.ok(plan.path.length > 1, 'turns ' + (plan.path.length - 1))
+  assert.ok(plan.len < straight * 1.1, 'course ' + plan.len + ' against ' + straight)
+  assert.ok(plan.cruise < 150, 'cruise ' + plan.cruise)
+  assert.equal(sim.prompt('p'), 'Call Grackle · ' + (plan.len / 1000).toFixed(1) + ' km')
+  sim.step({ p: { use: true } })
+  assert.deepEqual(jet.air!.ferry!.path, plan.path)
+  let n = 0,
+    top = jet.y,
+    flown = 0
+  while (jet.air!.ferry && n < 60 * 300) {
+    const x = jet.x,
+      z = jet.z
+    sim.step({ p: {} })
+    n++
+    flown += Math.hypot(jet.x - x, jet.z - z)
+    top = Math.max(top, jet.y)
+    assert.ok(!sim.roofTop(jet.x, jet.z, jet.y + 0.5)?.inside, 'clear of roofs at ' + jet.x + ', ' + jet.z)
+  }
+  assert.ok(!jet.air!.ferry && jet.air!.landed, 'landed')
+  assert.ok(Math.hypot(jet.x - pad.x, jet.z - pad.z) < 0.5 && Math.abs(jet.y - pad.y) < 0.05)
+  assert.ok(top < 150, 'peak ' + top)
+  assert.ok(Math.abs(flown - plan.len) < 5, 'flew ' + flown + ' of ' + plan.len)
+  assert.ok(Math.abs(n / 60 - plan.time) < 10, 'took ' + n / 60 + ' s, planned ' + plan.time)
 })
 
 test('a destroyed Grackle is rebuilt at the Long Center when a crew is sent from any pad', async () => {
