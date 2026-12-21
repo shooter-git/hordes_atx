@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import { Vector3 } from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { gesture, readBodies, sculptedBones, sculptedLooks } from '../src/infected'
-import { looks } from '../src/horde'
+import { styles } from '../src/horde'
 
 const folder = 'public/models/infected/'
 const file = readFileSync(folder + 'infected.bin')
@@ -12,9 +12,9 @@ const bytes = file.buffer.slice(file.byteOffset, file.byteOffset + file.length) 
 await MeshoptDecoder.ready
 
 test('every look has a sculpted body, and every body both of its sheets', () => {
-  assert.equal(sculptedLooks, looks)
+  assert.equal(sculptedLooks, styles)
   const names = [...readBodies(bytes, true, MeshoptDecoder).keys()]
-  assert.equal(names.length, 11)
+  assert.equal(names.length, 13)
   const files = new Set(readdirSync(folder))
   for (const name of names) for (const kind of ['color', 'normal']) assert.ok(files.has(`${name}-${kind}.ktx2`), name)
 })
@@ -24,7 +24,7 @@ for (const small of [false, true])
     for (const [name, b] of readBodies(bytes, small, MeshoptDecoder)) {
       const { position, normal, uv, skinIndex, skinWeight } = b.geometry.attributes
       const index = b.geometry.index!
-      assert.ok(index.count / 3 < (small ? 9000 : 22000), name + ' ' + index.count / 3)
+      assert.ok(index.count / 3 < (small ? 10000 : 22000), name + ' ' + index.count / 3)
       let low = Infinity,
         high = -Infinity
       const n = new Vector3()

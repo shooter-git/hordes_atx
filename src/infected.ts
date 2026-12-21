@@ -1,9 +1,9 @@
 import * as T from 'three'
 import type { ActorLight } from './actorLight'
 
-// The infected up close: eleven bodies sculpted, dressed, draped and painted
+// The infected up close: thirteen bodies sculpted, dressed, draped and painted
 // by pipeline/infected (docs/infected.md), on the skeleton src/horde.ts poses.
-// Each of the 24 looks is one body in its own dyes. Until the files arrive,
+// Each look is one body in its own dyes. Until the files arrive,
 // and in Node, src/horde.ts builds its simpler bodies in code.
 
 type Dyes = { body: string; top?: number; bottom?: number; hair: number; kit?: number; skin?: number }
@@ -35,6 +35,9 @@ const wardrobe: Dyes[] = [
   { body: 'scrubs', top: 0x2b727a, bottom: 0x28696f, hair: 0x2f241c },
   { body: 'tee', top: 0x25262c, bottom: 0x1b1d22, hair: 0x54201c, skin: 0xe0dcd4 },
   { body: 'guard', hair: 0x241e1a },
+  // Posted: a Travis County deputy and a state trooper (src/posts.ts).
+  { body: 'deputy', top: 0xb49c72, bottom: 0x1c1d20, hair: 0x241c17 },
+  { body: 'trooper', top: 0xb39a70, bottom: 0x665d57, hair: 0x54504a },
 ]
 export const sculptedLooks = wardrobe.length
 
