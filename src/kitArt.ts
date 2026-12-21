@@ -66,6 +66,29 @@ function part(g: Batch, l: Batch, kit: Kit) {
   }
 }
 
+// A battery boombox in a painted case, grilles in both faces, a carry handle.
+let boombox: T.Group | undefined
+export function speakerModel(): T.Group {
+  if (!boombox) {
+    const g = new Batch()
+    g.box(0x1b1c1e, 0, 0.13, 0, 0.56, 0.26, 0.2)
+    for (const x of [-1, 1]) g.box(0xc43a2a, x * 0.27, 0.13, 0, 0.03, 0.27, 0.21)
+    g.box(0x2a8a52, 0, 0.27, 0, 0.5, 0.02, 0.18)
+    for (const z of [-1, 1])
+      for (const x of [-1, 1]) {
+        g.cyl(0x8d8f92, x * 0.14, 0.13, z * 0.101, 0.085, 0.006, pi / 2, 0, 18)
+        g.cyl(0x2a2b2d, x * 0.14, 0.13, z * 0.104, 0.035, 0.006, pi / 2, 0, 12)
+      }
+    for (const x of [-0.18, 0.18]) g.box(steel, x, 0.32, 0, 0.02, 0.08, 0.02)
+    g.box(steel, 0, 0.36, 0, 0.38, 0.02, 0.02)
+    g.box(0xe8c33a, 0, 0.2, -0.101, 0.1, 0.03, 0.004)
+    boombox = new T.Group()
+    boombox.add(g.mesh(shell))
+    boombox.userData.footprint = [0.56, 0.2]
+  }
+  return boombox.clone()
+}
+
 // Fitted equipment, built once per kit and vehicle type.
 const built = new Map<string, T.Group>()
 function fittedPart(kit: Kit, name: string): T.Group | undefined {
@@ -143,6 +166,38 @@ function fittedPart(kit: Kit, name: string): T.Group | undefined {
       break
     }
     case 'grill': g.oval(black, -0.6, 1.0, rear - 0.8, 0.4, 0.28, 0.4); for (const x of [-0.75, -0.45]) g.cyl(steel, x, 0.75, rear - 0.8, 0.012, 0.45); break
+    case 'jingle': {
+      // A pastel horn speaker on the roof rack behind the light bar.
+      g.box(steel, 0, h + 0.04, 0.5, 0.5, 0.05, 0.3)
+      g.cyl(0xf4b6c8, 0, h + 0.2, 0.5, 0.12, 0.24, pi / 2, 0, 14)
+      g.cyl(0xfff4e0, 0, h + 0.2, 0.36, 0.16, 0.02, pi / 2, 0, 14)
+      break
+    }
+    case 'fortress': {
+      // A railed deck along the roof, posts every 1.3 m, rope ladders down both flanks.
+      const top = h + 0.03,
+        rail = top + 0.95
+      g.box(0x6b5a3e, 0, top, -0.2, 2 * w - 0.1, 0.06, front + rear - 0.8)
+      for (const x of [-1, 1]) {
+        g.box(steel, x * (w - 0.08), rail, -0.2, 0.05, 0.05, front + rear - 0.8)
+        g.box(steel, x * (w - 0.08), top + 0.5, -0.2, 0.03, 0.03, front + rear - 0.8)
+        for (let z = -front + 0.6; z <= rear - 0.9; z += 1.3) g.box(steel, x * (w - 0.08), top + 0.48, z, 0.05, 0.95, 0.05)
+        for (const z of [-1.5, 2.3]) {
+          for (const d of [-0.22, 0.22]) g.cyl(0xb8a070, x * (w + 0.04), top / 2, z + d, 0.015, top, 0, 0, 6)
+          for (let y = 0.4; y < top; y += 0.35) g.box(0x7a5a33, x * (w + 0.04), y, z, 0.04, 0.04, 0.5)
+        }
+      }
+      for (const z of [-front + 0.2, rear - 0.6]) g.box(steel, 0, rail, z, 2 * w - 0.1, 0.05, 0.05)
+      break
+    }
+    case 'ejector': g.box(yellow, 0.35, 0.95, 0.2, 0.05, 0.12, 0.05); g.box(black, 0.35, 1.02, 0.2, 0.05, 0.02, 0.05); break
+    case 'duster': {
+      // A spray boom under the cage with a fuel tank behind the seat.
+      g.box(steel, 0, 0.32, 0.15, 3.2, 0.04, 0.04)
+      for (let x = -1.5; x <= 1.5; x += 0.5) g.cyl(dark, x, 0.27, 0.15, 0.02, 0.08)
+      g.cyl(0xd9d3c1, 0, 0.75, 0.55, 0.2, 0.45, pi / 2)
+      break
+    }
     default: return
   }
   if (g.pos.length) o.add(g.mesh(shell))

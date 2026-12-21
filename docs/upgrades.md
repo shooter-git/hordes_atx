@@ -41,6 +41,10 @@ rebuilt Grackle starts bare. Lost kits wait at their sites again.
 | Kayak | Dry bag | Capital Cruises dock | 8 s | a capsize keeps what you carry |
 | Pontoon boat | Bow gun mount | Lamar boat ramp | 20 s | an M249 on the bow |
 | Pontoon boat | Barbecue grill | Farmers' Market, Republic Square | 12 s | the smoke draws every Gorger for blocks |
+| Police cruiser | Ice cream truck jingle | Amy's Ice Creams, North Lamar | 8 s | the crowd for blocks follows the car wherever it goes |
+| City bus | Fortress deck | German Texans Heritage Society | 20 s | a railed roof deck for four shooters, boarded on the move by rope ladders |
+| Sedan | Ejector seat | Museum of the Weird | 20 s | Use at speed to punch out under a canopy; the car drives on and explodes |
+| Paramotor | Crop duster | Texas State History Museum | 12 s | X sprays a line of fuel from the air; a flare lights it into a wall of fire |
 
 ## Using them
 
@@ -65,3 +69,23 @@ rebuilt Grackle starts bare. Lost kits wait at their sites again.
   even past a player driving by, until they are within a few metres.
 - **Kayak.** A capsize without the dry bag sinks what you carry. A kit sinks
   back to its site.
+- **Ice cream jingle.** Its own Fire selection on the cruiser. While it plays,
+  everything within 250 m chases the car itself.
+- **Fortress deck.** Four railed seats on the bus roof, filled first, out of
+  reach of the street. Rope ladders let a player grab on from up to 2.6 m
+  beside the moving bus.
+- **Ejector seat.** Above about 15 km/h, Use reads Eject. The seat throws you
+  up under its own canopy and leaves your BASE rig as it was. The car runs on
+  at full throttle and explodes when it hits something, slows sharply or
+  after 10 s.
+- **Crop duster.** X switches the spray boom on and off in the air: 30 s of
+  fuel, a patch every fifth of a second, drying off after 3 minutes. A flare,
+  a fire or a blast on any patch lights it, and the fire runs down the line.
+
+## Mariachi speaker
+
+A battery boombox waits outside the Mexic-Arte Museum, carried in the hands
+like a kit. Use throws it where the sight rests. While it plays, for 45 s,
+the infected within 120 m come to it and those within 7 m stop and dance. A
+shot or a blast smashes it. Another waits at the museum an hour after each
+throw.

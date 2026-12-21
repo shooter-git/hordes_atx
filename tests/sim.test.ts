@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
-import { ammoCrate, createSim, kitName, vehicles, weapons } from '../src/sim'
+import { ammoCrate, carryables, createSim, vehicles, weapons } from '../src/sim'
 import config from '../src/data/districts.json'
 import type { World } from '../src/world'
 
@@ -21,7 +21,7 @@ test('catalog and spawns cover all equipment categories',async()=>{
  const sim=await setup()
  assert.equal(Object.keys(weapons).length,26)
  assert.equal(Object.keys(vehicles).length,13)
- assert.deepEqual(new Set(sim.state.pickups.filter(w=>w.name!==ammoCrate&&!Object.values(kitName).includes(w.name)).map(w=>w.name)),new Set(Object.keys(weapons)))
+ assert.deepEqual(new Set(sim.state.pickups.filter(w=>w.name!==ammoCrate&&!carryables.includes(w.name)).map(w=>w.name)),new Set(Object.keys(weapons)))
  assert.equal(sim.state.pickups.filter(w=>w.name===ammoCrate).length,config.drops.length)
  assert.equal(sim.state.caches.length,sim.state.sectors.length)
 })
