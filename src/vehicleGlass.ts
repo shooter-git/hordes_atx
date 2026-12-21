@@ -41,6 +41,39 @@ export function loadRoadReflections(buildings: Building[], skyline: T.Texture) {
   probes.value = skyline
 }
 
+// The same reflection for the modelled vehicles (src/fleetShade.ts).
+export const streetUniforms = { roadRows: rowMap, roadAtlas: probes, roadNight: vehicleNight }
+export const streetReflection = `
+uniform sampler2D roadRows; uniform sampler2D roadAtlas; uniform float roadNight;
+// What a ray leaving the vehicle meets: the road, the nearest block's roofline
+// and windows, or the sky. blur (0-1) widens every edge for rougher surfaces.
+vec3 street(vec3 ray,vec3 wp,float blur){
+  vec2 coord=(wp.xz-vec2(${origin.toFixed(1)}))/${(width * step).toFixed(1)};
+  float row=texture2D(roadRows,coord).r;
+  float angle=atan(ray.x,ray.z);
+  vec3 probe=texture2D(roadAtlas,vec2(angle*.15915494+.5,row)).rgb;
+  float meters=2400.*probe.g*probe.g;
+  float roof=400.*probe.r*probe.r-32.;
+  float level=wp.y+meters*ray.y/max(.015,length(ray.xz));
+  float soft=.9+meters*(.028+blur*.9);
+  float openSky=mix(1.,smoothstep(roof-soft,roof+soft,level),step(.00001,row)*step(.1,meters));
+  // Without a neighbour the horizon still carries trees and far buildings.
+  openSky*=smoothstep(.035-blur*.3,.085+blur*.35,ray.y);
+  vec3 sky=mix(vec3(.80,.90,.97),vec3(.20,.41,.68),smoothstep(.05,.88,ray.y));
+  sky+=vec3(.42,.38,.30)*exp(-ray.y*ray.y*60.);
+  vec3 stone=mix(vec3(.075,.092,.100),vec3(.33,.30,.26),probe.b*step(.00001,row)+.22*step(row,.00001));
+  float band=1.-smoothstep(.23,.41,abs(fract(level*.272)-.5));
+  float clear=(1.-smoothstep(40.,180.,meters))*step(.1,meters)*(1.-min(1.,blur*2.));
+  stone*=1.-band*.47*clear;
+  vec3 seen=mix(stone,sky,openSky);
+  vec3 road=mix(vec3(.050,.053,.056),vec3(.115,.112,.105),smoothstep(-.7,-.05,ray.y));
+  seen=mix(seen,road,smoothstep(.015-blur*.2,.06+blur*.4,-ray.y));
+  seen*=1.-.90*roadNight;
+  seen+=vec3(.53,.32,.12)*roadNight*band*clear*(1.-openSky)*smoothstep(.64,.94,fract(angle*4.41));
+  return seen;
+}
+`
+
 const varying = 'varying vec4 roadPane; varying vec3 cabinEye; varying float sideWindow;\n'
 export function roadGlass(m: T.MeshStandardMaterial) {
   m.customProgramCacheKey = () => 'road-glazing-v2'

@@ -80,7 +80,9 @@ await p.evaluate(async () => {
   try {
     await atx.skyline()
   } catch {}
-  await new Promise((r) => setTimeout(r, 2500))
+  // The models load once a run is drawn.
+  atx.game.draw(atx.sim, atx.sim.state.players[atx.local], 1 / 60, [])
+  await new Promise((r) => setTimeout(r, 4500))
   freeze()
   const sim = atx.sim,
     s = sim.state
