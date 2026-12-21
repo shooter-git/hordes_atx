@@ -1,3 +1,4 @@
+import { jingle, son } from './tunes'
 import { dist } from './city'
 import { arms, thermite, thrown, type Player, type Pos, type Sfx, type Simulation } from './sim'
 import bank from './data/sfx.json'
@@ -182,6 +183,12 @@ export class Sound {
   this.uiReady=Promise.all(all.filter(([key])=>menuClips.includes(key)).map(fill)).then(()=>{})
   await this.uiReady
   await Promise.all(all.filter(([key])=>!menuClips.includes(key)).map(fill))
+  // The ice cream jingle and the mariachi set are written into buffers here.
+  for(const [key,make] of [['jingle',jingle],['mariachi',son]] as const){
+   const data=make(c.sampleRate),b=c.createBuffer(1,data.length,c.sampleRate)
+   b.copyToChannel(data,0)
+   this.clips.set(key,[b])
+  }
  }
  mute(muted:boolean){this.muted=muted;this.level()}
  pause(paused:boolean){this.paused=paused;this.level()}
@@ -385,6 +392,9 @@ export class Sound {
     // The loudspeaker's tone uses the siren; a road flare hisses.
     if(e.name==='flare')this.hold(e,'fire-loop','lure:'+e.id,.3,1.9,occluded)
     else this.hold(e,e.name==='car'?'car-alarm':e.name==='speaker'?'siren':e.name,'lure:'+e.id,e.name==='bells'?1:e.name==='alarm'?.8:.7,e.name==='speaker'?.8:1,occluded)
+    break
+   case 'music':
+    this.hold(e,e.name,'music:'+e.id,e.name==='jingle'?.75:.9,1,occluded)
     break
    case 'water':
    case 'foam':

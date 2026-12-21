@@ -18,6 +18,7 @@ export type Kit =
   | 'battery' | 'rack' | 'seat'
   | 'tackle' | 'drybag'
   | 'bowgun' | 'grill'
+  | 'jingle' | 'fortress' | 'ejector' | 'duster'
 export type KitSpec = { name: string; vehicle: string; fit: number; site: [number, number, string]; note: string }
 const grackle = Object.fromEntries((config.grackle.kits as [string, number, number, string][]).map(([k, x, z, n]) => [k, [x, z, n]])) as Record<string, [number, number, string]>
 // Sites in map metres from OpenStreetMap points: x = (lon + 97.74) * 96200,
@@ -53,8 +54,15 @@ export const kits: Record<Kit, KitSpec> = {
   drybag: { name: 'Dry bag', vehicle: 'Kayak', fit: 8, site: [-702, 1481, 'Capital Cruises dock'], note: 'a capsize keeps what you carry' },
   bowgun: { name: 'Bow gun mount', vehicle: 'Pontoon boat', fit: 20, site: [-1322, 1164, 'Lamar boat ramp'], note: 'an M249 on the bow' },
   grill: { name: 'Barbecue grill', vehicle: 'Pontoon boat', fit: 12, site: [-684, 823, "Farmers' Market, Republic Square"], note: 'the smoke draws every Gorger for blocks' },
+  jingle: { name: 'Ice cream truck jingle', vehicle: 'Police cruiser', fit: 8, site: [-1084, -204, "Amy's Ice Creams, North Lamar"], note: 'the crowd for blocks follows the car wherever it goes' },
+  fortress: { name: 'Fortress deck', vehicle: 'City bus', fit: 20, site: [345, 514, 'German Texans Heritage Society'], note: 'a railed roof deck for four shooters, boarded on the move by rope ladders' },
+  ejector: { name: 'Ejector seat', vehicle: 'Sedan', fit: 20, site: [121, 849, 'Museum of the Weird'], note: 'Use at speed to punch out under a canopy; the car drives on and explodes' },
+  duster: { name: 'Crop duster', vehicle: 'Paramotor', fit: 12, site: [81, -621, 'Texas State History Museum'], note: 'X sprays a line of fuel from the air; a flare lights it into a wall of fire' },
 }
 export const kitIds = Object.keys(kits) as Kit[]
+// The mariachi speaker is a throwable found at the Mexic-Arte Museum.
+export const mariachi = 'Mariachi speaker'
+export const mariachiSite: [number, number, string] = [-271, 872, 'Mexic-Arte Museum']
 export const kitName = Object.fromEntries(kitIds.map((k) => [k, kits[k].name])) as Record<Kit, string>
 export const kitSites = kitIds.map((k) => [k, ...kits[k].site]) as [Kit, number, number, string][]
 export const kitByName = new Map(kitIds.map((k) => [kits[k].name, k]))
@@ -102,11 +110,25 @@ export const gear = {
   tackle: { time: 30, heal: 30 },
   bowgun: { mag: 200, reserve: 800 },
   grill: { gorger: 600, smell: 90 },
+  // A loud, looping chime: the crowd within 250 m chases the car itself.
+  jingle: { radius: 250 },
+  // Four railed seats on the roof, out of reach of the street; rope ladders
+  // let a player grab on from beside the moving bus.
+  fortress: { seats: 4, deck: 3.45, grab: 2.6 },
+  // A rocket-catapult seat: up at 15 m/s under its own canopy. The car runs
+  // on at full throttle for up to 10 s and explodes where it stops.
+  ejector: { speed: 4, up: 15, run: 10 },
+  // An ag spray boom: 30 s of fuel, a patch every 12 ticks, each burning 20 s
+  // once lit and lighting the next within reach.
+  duster: { tank: 30, every: 12, last: 180, burn: 20, radius: 1.6, reach: 3, cap: 160 },
+  // A battery boombox playing a mariachi set: the infected within 120 m come;
+  // within 7 m they stop and dance until it is shot or its battery dies.
+  mariachi: { hear: 120, dance: 7, time: 45, hp: 60, restock: 1 },
 }
 // Equipment the Fire key works, in Arm order, for each fitted kit.
 export const modes: Partial<Record<Kit, string[]>> = {
-  hose: ['hose'], foam: ['foam'], lights: ['lights'], spikes: ['spikes'], lamp: ['lamp'], bowgun: ['bowgun'], grill: ['grill'],
+  hose: ['hose'], foam: ['foam'], lights: ['lights'], spikes: ['spikes'], jingle: ['jingle'], lamp: ['lamp'], bowgun: ['bowgun'], grill: ['grill'],
 }
 export const modeName: Record<string, string> = {
-  hose: 'Hose', foam: 'Foam', lights: 'Lights', spikes: 'Flares', lamp: 'Lamp', bowgun: 'M249', grill: 'Grill',
+  hose: 'Hose', foam: 'Foam', lights: 'Lights', spikes: 'Flares', jingle: 'Jingle', lamp: 'Lamp', bowgun: 'M249', grill: 'Grill',
 }

@@ -214,6 +214,14 @@ export class Effects extends T.Group {
         if (Math.random() < 0.5) this.spawn('smoke', from.clone().addScaledVector(dir, 6), 0x2a2522, 1.6, 1.2, 2.2)
         this.burst.position.copy(from)
         this.burst.intensity = Math.max(this.burst.intensity, 40)
+      } else if (e.type === 'dust') {
+        // The spray boom trails a fine amber mist that falls to the street.
+        for (let i = 0; i < 6; i++) {
+          this.spawn('spray', new T.Vector3(e.x + (Math.random() - 0.5) * 2.4, e.y + 0.3, e.z + (Math.random() - 0.5) * 2.4), 0xb58a3c, 0.3, 0, 2.2)
+          const part = this.parts[this.parts.length - 1]
+          part.vel.set((Math.random() - 0.5) * 0.6, -1.5 - Math.random(), (Math.random() - 0.5) * 0.6)
+          part.y = sim.support(e.x, e.z, e.y).y + 0.05
+        }
       } else if (e.type === 'water' || e.type === 'foam') {
         // The monitor's stream: a rope of water arcing out along the driver's
         // view and breaking into spray; foam is whiter and falls shorter.
@@ -350,18 +358,20 @@ export class Effects extends T.Group {
       shown = new Set<string>(),
       lit = new Set<string>()
     if (!p.inside) {
-      const near = (sim.state.foam ?? []).filter((f) => Math.hypot(f.x - eye.x, f.z - eye.z) < 200).slice(-40)
+      const near = [...(sim.state.foam ?? []).filter((f) => Math.hypot(f.x - eye.x, f.z - eye.z) < 200).slice(-40), ...(sim.state.fuel ?? []).filter((f) => Math.hypot(f.x - eye.x, f.z - eye.z) < 200).slice(-80)]
+      const fuel = new Set((sim.state.fuel ?? []).map((f) => f.id))
       for (const f of near) {
         shown.add(f.id)
         let o = this.slicks.get(f.id)
         if (!o) {
-          o = new T.Mesh(new T.CircleGeometry(1, 18).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0xf2f3ee, roughness: 0.9, transparent: true, depthWrite: false }))
+          // Foam lies white; spilled fuel a dark, oily sheen.
+          o = new T.Mesh(new T.CircleGeometry(1, 18).rotateX(-Math.PI / 2), fuel.has(f.id) ? new T.MeshStandardMaterial({ color: 0x2b2114, roughness: 0.15, metalness: 0.4, transparent: true, depthWrite: false }) : new T.MeshStandardMaterial({ color: 0xf2f3ee, roughness: 0.9, transparent: true, depthWrite: false }))
           this.slicks.set(f.id, o)
           this.add(o)
         }
         o.position.set(f.x, f.y + 0.03, f.z)
         o.scale.setScalar(f.r)
-        ;(o.material as T.MeshStandardMaterial).opacity = 0.85 * Math.min(1, f.left / 8)
+        ;(o.material as T.MeshStandardMaterial).opacity = (fuel.has(f.id) ? 0.6 : 0.85) * Math.min(1, f.left / 8)
       }
       const sprite = (id: string, n: number, color: number, size: number) => {
         lit.add(id)

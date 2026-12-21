@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { dist } from '../src/city'
 import { outageHour } from '../src/gridPower'
-import { ammoCrate, batteryPack, createSim, fitted, gear, kitName, kits, kitSites, type Command, type Kit, type Pos, type Simulation, type Vehicle } from '../src/sim'
+import { ammoCrate, batteryPack, createSim, fitted, gear, kitName, kits, kitSites, mariachi, seats, type Command, type Kit, type Pos, type Simulation, type Vehicle } from '../src/sim'
 import type { World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -515,4 +515,141 @@ test('a wrecked vehicle leaves its kits at their sites; saves keep them and old 
   old.state.pickups = old.state.pickups.filter((a: { name: string }) => a.name !== kitName.hose)
   sim.load(JSON.stringify(old))
   assert.ok(sim.state.pickups.some((a) => a.name === kitName.hose))
+})
+
+test('the ice cream jingle pulls the crowd after the car, past a player standing nearer', async () => {
+  const { sim, s, run } = await city(['p', 'q'])
+  const c = street(sim),
+    car = find(sim, 'Police cruiser')
+  street(sim, [car])
+  place(sim, car, c, c.yaw)
+  fit(sim, car, 'jingle')
+  seat(sim, 'p', car)
+  run(1, { p: { arm: 2 }, q: {} })
+  assert.equal(car.mode, 'jingle')
+  run(1, { p: { fire: true }, q: {} })
+  run(1, { p: {}, q: {} })
+  assert.ok(car.jingle)
+  const spot = ahead(c, 200)
+  const m = sim.spawn({ ...spot, y: sim.ground(spot.x, spot.z) })
+  Object.assign(s.players.q, { x: spot.x + 18, y: m.y, z: spot.z, vehicle: '', roof: '', inside: '' })
+  run(40, { p: {}, q: {} })
+  assert.ok(Math.hypot(m.tx - car.x, m.tz - car.z) < 1, 'heading for the car, not the player beside it')
+})
+
+test('the fortress deck seats shooters on the roof, out of reach, boarded from a moving bus', async () => {
+  const { sim, s, run } = await city(['d', 'r'])
+  const c = street(sim),
+    bus = find(sim, 'City bus')
+  street(sim, [bus])
+  place(sim, bus, c, c.yaw)
+  fit(sim, bus, 'fortress')
+  seat(sim, 'd', bus)
+  assert.equal(seats(bus), gear.fortress.seats)
+  run(60, { d: { forward: 0.4 }, r: {} })
+  assert.ok(bus.speed > 1, 'rolling')
+  const r = s.players.r
+  Object.assign(r, { ...ahead(bus as Pos & { yaw: number }, 0, 1.45 + 2.3), y: bus.y, vehicle: '', roof: '', inside: '' })
+  assert.equal(sim.prompt('r'), 'Ride in the City bus')
+  run(1, { d: { forward: 0.4 }, r: { use: true } })
+  assert.equal(r.seat, bus.id)
+  assert.ok(Math.abs(r.y - bus.y - gear.fortress.deck) < 0.01, 'on the deck')
+  run(60, { d: { brake: true }, r: {} })
+  // Infected at the side of the bus beat on it, never on the deck.
+  const m = sim.spawn({ ...ahead(bus as Pos & { yaw: number }, 0, 2), y: bus.y })
+  m.alert = 30
+  const hp = bus.hp
+  for (let i = 0; i < 300; i++) {
+    r.hp = 100
+    sim.step({ d: {}, r: {} })
+    assert.equal(r.hurt, 0, 'never struck on the deck')
+  }
+  assert.ok(bus.hp < hp, 'the bus took the blows')
+})
+
+test('the ejector seat throws the driver clear under a canopy and the car drives on to explode', async () => {
+  const { sim, s, p, run } = await city()
+  const c = street(sim),
+    car = find(sim, 'Sedan')
+  street(sim, [car])
+  place(sim, car, c, c.yaw)
+  fit(sim, car, 'ejector')
+  seat(sim, 'p', car)
+  run(90, { forward: 1 })
+  assert.equal(sim.prompt('p'), 'Eject')
+  const m = sim.spawn({ ...ahead(car as Pos & { yaw: number }, 30), y: car.y })
+  m.speed = 0
+  run(1, { use: true })
+  assert.equal(p.vehicle, '')
+  assert.equal(p.rig?.phase, 'deploy')
+  assert.ok(car.runaway !== undefined)
+  const start = p.y
+  let peak = p.y
+  for (let i = 0; i < 60 * 12 && car.hp > 0; i++) {
+    run(1)
+    peak = Math.max(peak, p.y)
+  }
+  assert.equal(car.hp, 0, 'the car went up')
+  for (let i = 0; i < 60 * 30 && p.rig; i++) {
+    run(1)
+    peak = Math.max(peak, p.y)
+  }
+  assert.ok(peak > start + 7, 'thrown well clear: ' + (peak - start).toFixed(1) + ' m')
+  assert.equal(p.rig, undefined, 'down, the seat canopy is gone and the rig is as it was')
+  assert.ok(p.hp > 0)
+  void s
+})
+
+test('the crop duster lays a fuel line that a flare lights into a wall of fire', async () => {
+  const { sim, s, run } = await city()
+  const wing = find(sim, 'Paramotor')
+  fit(sim, wing, 'duster')
+  fit(sim, wing, 'flares')
+  seat(sim, 'p', wing)
+  run(60 * 8, { forward: 1 })
+  assert.equal(wing.wing!.landed, false)
+  run(1, { forward: 1, arm: 1 })
+  assert.ok(wing.dusting)
+  run(60 * 6, { forward: 1 })
+  const laid = (s.fuel ?? []).length
+  assert.ok(laid > 15, 'a line of fuel: ' + laid)
+  assert.ok((wing.dust ?? 0) < gear.duster.tank - 5)
+  run(1, { forward: 1, arm: 1 })
+  assert.equal(wing.dusting, false)
+  // Light the oldest end with a flare dropped on it.
+  const end = s.fuel![0]
+  s.lures = [{ id: 'flare:t', kind: 'flare', x: end.x, y: end.y, z: end.z, left: 60, radius: 150, source: end }]
+  run(60 * 8)
+  const burning = (s.fires ?? []).filter((f) => f.kind === 'fuel').length
+  assert.ok(burning > laid * 0.6, 'the fire ran the length of the line: ' + burning + ' of ' + laid)
+})
+
+test('a thrown mariachi speaker sets the infected dancing until it is shot', async () => {
+  const { sim, s, p, run } = await city()
+  const box = s.pickups.find((a) => a.name === mariachi)!
+  assert.ok(box && Math.hypot(box.x + 271, box.z - 872) < 40, 'outside the Mexic-Arte Museum')
+  Object.assign(p, { x: box.x + 1, y: box.y, z: box.z, roof: '', inside: '' })
+  assert.equal(sim.prompt('p'), 'Take mariachi speaker')
+  run(1, { use: true })
+  assert.equal(p.carry, mariachi)
+  // Throw it a few metres ahead onto the street.
+  run(1, { pitch: -0.5, yaw: p.yaw })
+  Object.assign(p, { x: p.x + 4, z: p.z + 4 })
+  assert.equal(sim.prompt('p'), 'Throw the mariachi speaker')
+  run(1, { use: true, pitch: -0.5, yaw: p.yaw })
+  assert.equal(p.carry, undefined)
+  for (let i = 0; i < 120 && !(s.speakers ?? []).length; i++) run(1, { pitch: -0.5, yaw: p.yaw })
+  const sp = s.speakers![0]
+  assert.ok(sp && dist(sp, p) < 20, 'landed and playing')
+  const near = sim.spawn({ x: sp.x + 3, y: sp.y, z: sp.z })
+  const far = sim.spawn({ x: sp.x + 60, y: sim.ground(sp.x + 60, sp.z), z: sp.z })
+  for (let i = 0; i < 60; i++) {
+    run(1)
+    assert.equal(near.speed, 0, 'dancing in place')
+  }
+  assert.ok(Math.hypot(far.tx - sp.x, far.tz - sp.z) < 5, 'the crowd comes to the music')
+  ;(sim as unknown as { blast: (q: unknown, a: Pos, n: string) => void }).blast(p, { ...sp }, 'Pipe bomb')
+  assert.equal((s.speakers ?? []).length, 0, 'smashed')
+  // Another waits at the museum in an hour.
+  assert.ok(s.resupply?.some((r) => r.name === mariachi))
 })
