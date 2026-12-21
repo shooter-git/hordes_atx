@@ -222,7 +222,7 @@ def shovel():
         x = half(min(u, .9999)) * (2 * v - 1)
         return x, top + (tip - top) * u, 15 * (x / 104) ** 2 * (1 - .4 * u) - 24 * u * u + 10 * u + frog(x, u) - 3
     earth = spatter((0, 780, 0, 150, .7), (-50, 620, 0, 110, .55), (60, 520, 0, 80, .5))
-    worn = lambda x, y, z: .97 * step(540, 660, y + .2 * abs(x))
+    worn = lambda x, y, z: step(520, 640, y + .2 * abs(x))
     with bloody(spatter((-60, 730, 0, 80, .85), (40, 660, 0, 50, .45))), dusty(earth):
         rubbed(sheet(green, 'enamel', face, 28, 24, lambda u, v: 2.4 - 1.4 * u), worn)
         # Foot treads: the top edge is rolled forward on each side.

@@ -136,7 +136,8 @@ def wrap(c, f, y0, y1, section, pitch=17, width=23, t=.9, seed=1, jitter=.05, n=
         # The lower rim tucks onto the handle; the upper one is lifted by the turn beneath.
         for v, lift in ((-.5, t * .15), (-.42, t * 1.25), (.42, t * .95), (.5, t * .1)) if not low() else ((-.5, t * .2), (0, t * 1.4), (.5, t * .1)):
             yy = y + v * width
-            rx, rz = section(yy)
+            # A coarse strip cuts across the curve: lift it clear of the handle.
+            rx, rz = (q * (1.06 if low() else 1) for q in section(yy))
             cx, cz = path(yy) if path else (0, 0)
             under = t * .8 if v < 0 and i > n else 0
             row.append((cx + (rx + lift + under) * cos(a), yy, cz + (rz + lift + under) * sin(a)))
