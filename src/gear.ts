@@ -6,6 +6,8 @@ import { Coated } from './coatings'
 import { acoustic } from './strings'
 import propShade from './data/propShade.json'
 import { weather } from './patina'
+import { armoury } from './arsenalShade'
+import { arsenalReady, assemble, loadArsenal, type Level } from './arsenal'
 import {livery,studio} from './propArt'
 import { glove, finish } from './gloves'
 import * as T from 'three'
@@ -33,7 +35,21 @@ const ejects=new Set(['Pistol','Rifle','Shotgun','Scoped rifle','Lever-action'])
 // These guns move only an exposed hammer, which stays put under recoil.
 const hammers=new Set(['Revolver','Flare gun','Lever-action','Double-barrel'])
 
-function model(name:string){
+// The modelled weapons (src/arsenal.ts) take over once their file is here.
+const sculpted=new Map<string,T.Group>()
+function modelled(name:string,level:Level){
+ const key=name+'/'+level
+ let g=sculpted.get(key)
+ if(!g){
+  g=assemble(name,level)
+  if(!g)return
+  sculpted.set(key,g)
+ }
+ return g.clone()
+}
+function model(name:string,level:Level='full'){
+ const better=modelled(name,level)
+ if(better)return better
  const cached=models.get(name)
  if(cached)return cached.clone()
  const obj=new T.Group()
@@ -298,8 +314,21 @@ export function ammoCache(full:boolean){
  g.userData.footprint=[.62,.42]
  return g
 }
+const waiting:[T.Group,string][]=[]
+/** Fetch the modelled weapons and give them to whatever is already lying about. */
+export async function loadGear(){
+ if(!await loadArsenal())return false
+ for(const [group,name] of waiting.splice(0)){group.clear();lay(group,name)}
+ return true
+}
 export function pickup(name:string){
- const group=new T.Group(),prop=model(name)
+ const group=new T.Group()
+ lay(group,name)
+ if(!arsenalReady())waiting.push([group,name])
+ return group
+}
+function lay(group:T.Group,name:string){
+ const prop=model(name,'low')
  // Rest the prop on its broad side. Keep the original mesh dimensions,
  // then center the footprint on the simulation point at local floor height.
  const w=weapons[name],kind=w.kind
@@ -311,7 +340,6 @@ export function pickup(name:string){
  const size=bounds.getSize(new T.Vector3())
  group.userData.footprint=[size.x,size.z]
  group.add(prop)
- return group
 }
 export class Hands extends T.Group{
  private held=new T.Group()
@@ -321,6 +349,7 @@ export class Hands extends T.Group{
  private shaded=new Map<string,T.MeshStandardMaterial>()
  private gloves=new Map([['standard',[this.main.geometry,this.support.geometry]]])
  private nameHeld=''
+ private ready=false
  private phase=0
  private time=0
  private last=0
@@ -356,7 +385,9 @@ export class Hands extends T.Group{
   if(!this.visible)return
   const pose=loads.get(name)
   const fit=supportFits.get(name)
-  if(name!==this.nameHeld){
+  if(name!==this.nameHeld||this.ready!==arsenalReady()){
+   const redraw=name!==this.nameHeld
+   this.ready=arsenalReady()
    const key=fit??(pose?name:'standard')
    let pair=this.gloves.get(key)
    if(!pair&&fit){
@@ -374,16 +405,21 @@ export class Hands extends T.Group{
    this.remove(this.held)
    this.held=model(name)
    if(pose||fit){
-    let shade=this.shaded.get(key)
-    if(!shade){
-     shade=pose?contactShade(armor,pose,pose.paired?pair:[pair[0]]):movingShade(armor,this.main,fit==='palm'?undefined:this.support)
-     this.shaded.set(key,shade)
+    // The code-built and the modelled items each have a finish of their own.
+    for(const [plain,tag] of [[armor,''],[armoury,'*']] as const){
+     const parts=this.held.children.filter((m):m is T.Mesh=>m instanceof T.Mesh&&m.material===plain)
+     if(!parts.length)continue
+     let shade=this.shaded.get(key+tag)
+     if(!shade){
+      shade=pose?contactShade(plain,pose,pose.paired?pair:[pair[0]]):movingShade(plain,this.main,fit==='palm'?undefined:this.support)
+      this.shaded.set(key+tag,shade)
+     }
+     for(const m of parts)m.material=shade
     }
-    for(const m of this.held.children)if(m instanceof T.Mesh&&m.material===armor)m.material=shade
    }
    this.add(this.held)
    this.nameHeld=name
-   this.draw=1;this.swing=this.lift=this.kick=this.yawLag=this.aim=0
+   if(redraw)this.draw=1;this.swing=this.lift=this.kick=this.yawLag=this.aim=0
    this.last=p.yaw
   }
   const delta=Math.min(.06,dt)

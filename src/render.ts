@@ -27,7 +27,8 @@ import { RoomCache } from './roomCache'
 import { vehicle, cockpit, seats } from './fleet'
 import { cabinReady, dressVehicle, driveCabin, fleetReady, loadFleet } from './fleetModel'
 import { Flight } from './flight'
-import { Hands, ammoCache, pickup } from './gear'
+import { Hands, ammoCache, loadGear, pickup } from './gear'
+import { indoors } from './arsenalShade'
 import { Batch, hash } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
@@ -245,6 +246,7 @@ export class GameView {
     this.city.sixthClock?.setTime(hour)
     const sky = this.sky.material.uniforms
     this.sky.visible = !inside
+    indoors.value = +inside
     this.sky.position.copy(pos)
     sky.sunPosition.value.copy(dir)
     sky.time.value = this.elapsed
@@ -321,6 +323,7 @@ export class GameView {
     if (!p.inside) {
       // Only once a run is drawn: the menu and the city come first.
       void loadFleet()
+      void loadGear()
       for (const v of sim.state.vehicles) {
         if (p.vehicle === v.id || dist(p, v) > (v.air || v.wing ? 900 : 320)) continue
         const key = v.id + v.name
