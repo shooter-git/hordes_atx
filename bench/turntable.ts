@@ -12,7 +12,7 @@ import type { Vehicle } from '../src/sim'
 type View = { name: string; id?: string; at: [number, number, number]; look: [number, number, number]; fov?: number; night?: number; level?: number; damage?: number; wreck?: number; lamps?: [number, number, number, number]; kits?: string[]; cockpit?: boolean; debug?: boolean }
 const wide = 800, tall = 500
 async function shoot(files: Record<string, string[]>, views: View[], columns = 2, cabins: Record<string, string[]> = {}) {
-  const read = (list: string[]) => Promise.all(list.map(async (f) => decodeFleet(await (await fetch('models/fleet/' + f + '.fleet')).arrayBuffer(), MeshoptDecoder)))
+  const read = (list: string[]) => Promise.all(list.map(async (f) => decodeFleet(await (await fetch('models/fleet/' + f + '.bin')).arrayBuffer(), MeshoptDecoder)))
   await MeshoptDecoder.ready
   await drawLettering()
   for (const [name, list] of Object.entries(files)) install(name, assemble(await read(list)))

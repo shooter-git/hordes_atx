@@ -155,7 +155,7 @@ def cabin(name, c):
         dial(model, d, x, -.364, -.760, -.22, .076, uv, n)
     R = turn(-.22)
     d.decal(SCREEN, [np.array([0, -.380, -.7585]) + R @ np.array(q) for q in ((-.026, -.020, 0), (.026, -.020, 0), (.026, .020, 0), (-.026, .020, 0))], LITTLE)
-    steering(model, (0, -.414, -.54), .204 if tall else .196, -.62 if tall else -.32)
+    steering(model, (0, -.408 if not tall else -.414, -.54), .212 if tall else .207, -.62 if tall else -.32)
     d.tube(TRIM, [(0, -.45, -.575), (0, -.52, -.70)], [.040, .055], 14)
     for s in (-1, 1):
         d.tube(TRIM, [(s * .03, -.432, -.60), (s * .125, -.414 + .012 * s, -.612), (s * .150, -.410 + .012 * s, -.612)], [.008, .0075, .010], 8)

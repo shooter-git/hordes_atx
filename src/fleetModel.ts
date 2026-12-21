@@ -58,6 +58,12 @@ export function decodeFleet(file: ArrayBuffer, decoder: Decoder): FleetFile {
   return { name: head.name, wheels: head.wheels ?? [], parts }
 }
 
+/** Whether vertices stay in memory once the graphics card has them. */
+export const fleetArrays = { keep: true }
+function release(this: T.BufferAttribute) {
+  if (!fleetArrays.keep) this.array = null as unknown as T.TypedArray
+}
+
 type Range = [start: number, count: number]
 /** Shared buffers for one kind of vehicle, and which triangles make what. */
 export type Fitted = {
@@ -70,7 +76,6 @@ export type Fitted = {
 }
 
 class Pool {
-  position: number[][] = []
   chunks: { position: Float32Array; normal: Int16Array; surf: Uint8Array; sheet: Uint8Array }[] = []
   count = 0
   add(p: FleetPart, sx = 1, at?: number[]) {
@@ -105,12 +110,14 @@ class Pool {
       sheet.set(c.sheet, n * 2)
       n += c.surf.length / 4
     }
-    return {
+    const attributes = {
       position: new T.BufferAttribute(position, 3),
       normal: new T.BufferAttribute(normal, 3, true),
       surf: new T.BufferAttribute(surf, 4),
       sheet: new T.BufferAttribute(sheet, 2, true),
     }
+    for (const a of Object.values(attributes)) a.onUpload(release)
+    return attributes
   }
 }
 
@@ -184,7 +191,7 @@ export function assemble(files: FleetFile[]): Fitted {
   }
 }
 
-const sources: Record<string, string[]> = {
+export const sources: Record<string, string[]> = {
   Sedan: ['sedan'],
   'Police cruiser': ['sedan', 'police'],
   Pickup: ['pickup'],
@@ -200,7 +207,6 @@ const sources: Record<string, string[]> = {
 const fitted = new Map<string, Fitted>()
 export const install = (name: string, kind: Fitted) => fitted.set(name, kind)
 export const fleetReady = (name: string) => fitted.has(name)
-export const fleetKinds = Object.keys(sources)
 
 const base = () => new URL('models/fleet/', new URL(import.meta.env.BASE_URL, document.baseURI))
 let loading: Promise<void> | undefined
@@ -214,7 +220,7 @@ export function loadFleet() {
     const get = (name: string) => {
       let f = files.get(name)
       if (!f) {
-        f = fetch(new URL(name + '.fleet', base())).then(async (r) => {
+        f = fetch(new URL(name + '.bin', base())).then(async (r) => {
           if (!r.ok) throw new Error(r.status + ' ' + name)
           return decodeFleet(await r.arrayBuffer(), MeshoptDecoder)
         })
@@ -222,6 +228,8 @@ export function loadFleet() {
       }
       return f
     }
+    // Kits first: a body dresses in them the moment it arrives.
+    await get('kits').then(installKits, (e) => console.warn('Kit models failed to load', e))
     for (const [name, list] of Object.entries(sources)) {
       try {
         fitted.set(name, assemble(await Promise.all(list.map(get))))
@@ -399,7 +407,7 @@ function glowFor(name: string) {
       index.push(i, i + 1, i + 2, i, i + 2, i + 3)
     }
     for (const [kind, p] of [[0, at.head], [1, at.tail]] as const)
-      if (p) for (const s of p[0] ? [-1, 1] : [1]) quad(Array(4).fill([p[0] * s, p[1], p[2]]), kind, kind ? 0.34 : 0.62)
+      if (p) for (const s of p[0] ? [-1, 1] : [1]) quad(Array(4).fill([p[0] * s, p[1], p[2]]), kind, kind ? 0.26 : 0.42)
     if (at.head) {
       const [x, , z] = at.head, w = x + 2.6
       quad([[-w, 0.09, z - 0.4], [w, 0.09, z - 0.4], [w, 0.09, z - 15], [-w, 0.09, z - 15]], 2, 0)
@@ -442,7 +450,7 @@ export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: numb
   const slowing = on && dt > 0 && (Math.abs(v.speed) < 0.2 || (Math.abs(s.speed) - Math.abs(v.speed)) / dt > 2.2)
   s.brake += ((slowing ? 1 : 0) - s.brake) * Math.min(1, dt * 14)
   s.speed = v.speed
-  const siren = on && (v.name === 'Police cruiser' || v.name === 'Fire truck')
+  const siren = (on || v.lights) && (v.name === 'Police cruiser' || v.name === 'Fire truck')
   // Two quick flashes of one colour, then two of the other.
   const beat = (t * 2.4) % 2
   const flash = siren && ((beat % 1) * 5) % 1.6 < 0.8 && beat % 1 < 0.66 ? 1 + Math.floor(beat) : 0
@@ -450,7 +458,7 @@ export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: numb
   if (on && night > 0.15 && level < 2 + quality) {
     if (!s.glow && (s.glow = glowFor(v.name))) {
       s.glow.onBeforeRender = () => {
-        glowFinish.uniforms.power.value.set(lamps.value.x * night, lamps.value.y * night)
+        glowFinish.uniforms.power.value.set(lamps.value.x * night * 0.62, lamps.value.y * night * 0.8)
         glowFinish.uniformsNeedUpdate = true
       }
       o.add(s.glow)
@@ -458,16 +466,8 @@ export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: numb
     if (s.glow) s.glow.visible = true
   } else if (s.glow) s.glow.visible = false
 }
-/** Free the materials that belong to one vehicle alone. */
-export function dropVehicle(o: T.Object3D) {
-  const s = stateOf(o)
-  if (!s) return
-  ;(s.body.material as T.Material).dispose()
-  ;(s.glass?.material as T.Material | undefined)?.dispose()
-}
-
 // How the driver's view differs by vehicle, for the light that enters it.
-const cabinFiles: Record<string, string[]> = {
+export const cabinFiles: Record<string, string[]> = {
   Sedan: ['sedan-cab'],
   'Police cruiser': ['sedan-cab', 'police-cab'],
   Pickup: ['pickup-cab'],
@@ -556,6 +556,41 @@ export function modelledCabin(name: string, id = ''): T.Group | undefined {
   return group
 }
 
+const kitParts = new Map<string, T.BufferGeometry>()
+let kitFinish: T.MeshStandardMaterial | undefined
+export function installKits(file: FleetFile) {
+  for (const p of file.parts) {
+    const pool = new Pool(), index: number[] = []
+    pool.add(p)(p.index[0], index)
+    if (p.mirror) pool.add(p, -1)(p.index[0], index)
+    const g = new T.BufferGeometry()
+    for (const [name, a] of Object.entries(pool.attributes())) g.setAttribute(name, a)
+    g.setIndex(index)
+    g.computeBoundingSphere()
+    kitParts.set(p.name, g)
+  }
+}
+/** An upgrade kit as fitted, with the pieces that come and go by name. */
+export function modelledKit(kit: string): T.Group | undefined {
+  if (!kitParts.has(kit)) return
+  if (!kitFinish) {
+    const wear = newWear()
+    wear.wear.value.set(0.31, 0, 0, 0.45)
+    wear.lamps.value.set(0.5, 0, 0, 0)
+    kitFinish = bodyFinish(wear)
+  }
+  const group = new T.Group()
+  for (const [name, geometry] of kitParts) {
+    const [owner, piece] = name.split(':')
+    if (owner !== kit) continue
+    const mesh = new T.Mesh(geometry, kitFinish)
+    mesh.castShadow = mesh.receiveShadow = true
+    if (piece) mesh.name = piece
+    group.add(mesh)
+  }
+  return group
+}
+
 const inverse = new T.Quaternion()
 /** The wheel, needles and sunlight of the driver's own view. toSun is a
  * direction in the world. */
@@ -582,4 +617,11 @@ export function driveCabin(o: T.Object3D, v: Seen & { yaw: number }, toSun: T.Ve
   s.wear.lamps.value.set(night, 0.3 * night, 0, 0)
   o.getWorldQuaternion(inverse).invert()
   s.wear.sun.value.copy(toSun).applyQuaternion(inverse).normalize()
+}
+
+/** One of each way a vehicle is drawn, to make the shaders ahead of a run. */
+export function sampler() {
+  const out = new T.Group()
+  for (const o of [modelled('Sedan'), modelledCabin('Sedan'), modelledCabin('Bike'), modelledKit('bumper'), glowFor('Sedan')]) if (o) out.add(o)
+  return out
 }

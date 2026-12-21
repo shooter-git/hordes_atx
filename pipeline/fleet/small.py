@@ -204,8 +204,8 @@ def cart(ROOF=1.845, HELM=-.29):
     b.mesh(s)
     g = model.part('screen', kind='glass')
     q = [[(x, 1.02 + (ROOF - 1.135) * v, -.715 + .115 * v + .02 * (x / .53) ** 2) for x in np.linspace(0, .535, 4)] for v in np.linspace(0, 1, 4)]
-    g.grid(np.array(q), GLASS)
-    g.grid(np.array(q) + [0, 0, .006], GLASS, flip=True)
+    g.grid(np.array(q), GLASS, uv=True)
+    g.grid(np.array(q) + [0, 0, .006], GLASS, flip=True, uv=True)
     d.tube(TRIM, [(0, 1.02, -.715), (.545, 1.02, -.695)], .010, 6)
     # Wheel, column, pedals, bag well with two bags, lamps, bumper.
     one = model.part('one', mirror=False, err=(.0007, .004, .014), far=1)
@@ -418,8 +418,8 @@ def pontoon(HELM=.52, AHEAD=0., TALL=1.44):
         one.decal(SCREEN, [q + tilt @ np.array(k) for k in ((-.06, -.06, 0), (.06, -.06, 0), (.06, .06, 0), (-.06, .06, 0))], uv)
     g = model.part('glass', kind='glass', mirror=False)
     q = [[(HELM + .33 * u, TALL - .02 + .26 * v, -.42 - AHEAD - .06 * (1 - u * u) + .10 * v) for u in np.linspace(-1, 1, 7)] for v in np.linspace(0, 1, 3)]
-    g.grid(np.array(q), GLASS)
-    g.grid(np.array(q) + [0, 0, .006], GLASS, flip=True)
+    g.grid(np.array(q), GLASS, uv=True)
+    g.grid(np.array(q) + [0, 0, .006], GLASS, flip=True, uv=True)
     a = 2 * pi * np.arange(20) / 20
     tilt, c = turn(-.793), np.array([HELM + .017, TALL - .06, .06 - AHEAD])
     one.tube(GLOSS, np.stack([.18 * np.cos(a), .18 * np.sin(a), 0 * a], 1) @ tilt.T + c, .014, 7, closed=True)

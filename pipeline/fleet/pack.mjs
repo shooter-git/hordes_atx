@@ -63,9 +63,9 @@ function reduce({ v, index }, err, level) {
     att.set(v.subarray(i * S + 3, i * S + 7), i * 4)
   }
   // Panel gaps keep their exact course near by and may go far away.
-  const w = level === 0 ? +(process.env.NW ?? 0.022) : level === 1 ? +(process.env.NW1 ?? 0.03) : 0.01
-  const gap = [0.3, +(process.env.SW1??0.1), 0][level]
-  const [out] = MeshoptSimplifier.simplifyWithAttributes(index, pos, 3, att, 4, [w, w, w, gap], null, 3, err, level === 2 ? ['ErrorAbsolute', 'Prune', 'Permissive'] : ['ErrorAbsolute', 'Prune'])
+  const w = [0.022, 0.016, 0.01][level]
+  const gap = [0.3, 0.05, 0][level]
+  const [out] = MeshoptSimplifier.simplifyWithAttributes(index, pos, 3, att, 4, [w, w, w, gap], null, 3, err, ['ErrorAbsolute', 'Prune'])
   return out
 }
 
@@ -181,15 +181,17 @@ for (const file of readdirSync(from).filter((f) => f.endsWith('.json') && (!only
     const mats = new Uint32Array(data, at, h.triangles)
     at += h.triangles * 4
     const fine = weld(rows, mats, h.triangles)
-    const near = reduce(fine, h.err[0] * +(process.env.EK ?? 1), 0)
+    const near = reduce(fine, h.err[0], 0)
     const packed = compact(fine, near)
     const levels = [new Uint32Array(near).map((i) => packed.map[i])]
     const own = { v: packed.v, index: levels[0], head: h }
-    for (let k = 1; k <= 2; k++) levels.push(h.far >= k ? reduce({ v: packed.v, index: levels[k - 1] }, h.err[k], k) : new Uint32Array())
+    for (let k = 1; k <= 2; k++) levels.push(h.far >= k ? reduce({ v: packed.v, index: levels[k - 1] }, h.err[k] * [1, 2, 1.7][k], k) : new Uint32Array())
     // Far levels keep the near vertices, so only their order can improve.
     return Object.assign(own, { levels })
   })
-  shade(parts, head.wheels)
+  // Kits are never all worn together: each is shaded by itself.
+  if (head.name === 'kits') for (const p of parts) shade([p])
+  else shade(parts, head.wheels)
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]
   for (const p of parts)
     for (let i = 0; i < p.v.length; i += S)
@@ -237,7 +239,7 @@ for (const file of readdirSync(from).filter((f) => f.endsWith('.json') && (!only
   lead.writeUInt32LE(lead.length, 4)
   text.copy(lead, 8)
   const done = Buffer.concat([lead, ...blobs])
-  writeFileSync(join(to, head.name + '.fleet'), done)
+  writeFileSync(join(to, head.name + '.bin'), done)
   total += done.length
   const level = (k) => parts.reduce((n, p) => n + (p.levels[k].length / 3) * (p.head.mirror ? 2 : 1) * (p.head.kind === 'wheel' ? (p.head.at ?? head.wheels).length : 1), 0)
   console.log(head.name, done.length, 'bytes', count, 'vertices', 'triangles', level(0), level(1), level(2))

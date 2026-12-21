@@ -51,8 +51,10 @@ export function gritTile() {
       let a = 1e9, b = 1e9
       for (const [u, v] of seeds) {
         const d = Math.hypot(wrap(x - u), wrap(y - v)) + 5 * layers[3](x, y)
-        if (d < a) (b = a), (a = d)
-        else if (d < b) b = d
+        if (d < a) {
+          b = a
+          a = d
+        } else if (d < b) b = d
       }
       data[i + 3] = 255 * Math.max(0, 1 - (b - a) / 2.6)
       let wet = 0
@@ -202,7 +204,11 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         base=ink.rgb;
         if(${is('screen')}) glow=ink.rgb*ink.rgb*1.6;
       }
-      if(${is('grain')}) { base*=.86+.3*pebble; rough=min(1.,rough+.2*(pebble-.5)); }
+      if(${is('grain')}) { base*=.86+.3*pebble;
+        #ifdef CABIN
+        base=base*1.7+.004;
+        #endif
+        rough=min(1.,rough+.2*(pebble-.5)); }
       if(${is('cloth')}) base*=.82+.38*weave;
       if(${is('checker')}){
         vec2 c=tile*26.; vec2 e=abs(fract(c)-.5);
@@ -248,7 +254,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       if(burn>.01){
         float b=burn*(${is('metal')}?.93:1.);
         vec3 char_=mix(vec3(.018,.016,.015),vec3(.105,.052,.028),smoothstep(.42,.72,cloud.r)*(${is('paint')}||${is('metal')}?1.:.15));
-        char_=mix(char_,vec3(.21,.20,.19),smoothstep(.60,.78,speck.r)*.6*max(vFacing.y,.15));
+        char_=mix(char_,vec3(.16,.15,.14),smoothstep(.35,.85,cloud.r*.5+pebble*.5)*.55*max(vFacing.y,.12));
         base=mix(base,char_,b); rough=mix(rough,.96,b); metal*=1.-b; gloss*=1.-.94*b;
       }
       base*=1.-gap*.96; gloss*=1.-gap;
@@ -281,7 +287,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       float shut=ao*ao*.35+ao*.65;
       #ifdef CABIN
       // Light that has bounced round the cabin.
-      shut=.30+.70*ao;
+      shut=.45+.55*ao;
       #endif
       reflectedLight.indirectDiffuse*=shut;
       reflectedLight.directDiffuse*=mix(.45,1.,smoothstep(.0,.42,ao));
@@ -332,8 +338,20 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       #else
       vec3 chip=vec3(sin(own*9.)*.4,1.15,vLocal.z>.6?1.2:(sin(own*31.)>0.?-.75:.2));
       #endif
-      float web=texture2D(grit,tile*.55+own).a*smoothstep(.62,.30,length(vLocal-chip));
-      web*=step(.05,hurt)*(.4+hurt);
+      // A struck pane: cracks run out from the blow, crossed by a few rings.
+      vec3 off=vLocal-chip;
+      vec2 hit=flat3.x>.62?off.zy:off.xy;
+      float far_=length(hit),px=max(length(dFdx(vLocal)),length(dFdy(vLocal)));
+      float wob=texture2D(grit,vec2(far_*1.3+own,own*3.)).r-.5;
+      float spoke=atan(hit.y,hit.x)*2.069+own*9.+wob*1.1;
+      float id=floor(spoke+.5);
+      float reach=.16+.34*fract(sin(id*91.7+own*40.)*43.);
+      float ray_=abs(spoke-id)/2.069*far_;
+      float ring=abs(fract(far_*11.+.5*sin(id*37.))-.5)/11.;
+      float fine=.0011+.5*px;
+      float web=(1.-smoothstep(fine*.6,fine*1.5,ray_))*step(far_,reach)+(1.-smoothstep(fine*.6,fine*1.4,ring))*step(far_,reach*.55)*step(.45,fract(id*.37));
+      web=min(1.,web*.0032/fine*.8)*(1.-.55*far_/.5)+smoothstep(.030,.0,far_)*.6;
+      web*=step(.05,hurt)*(.45+hurt)*step(abs(off.x)*step(flat3.x,.62)+abs(off.z)*step(.62,flat3.x),.7);
       if(wear.z>.4&&texture2D(grit,tile*.7+own).r<.60) discard;
       #ifdef CABIN
       // From the driver's seat: clear in the middle, with road film and the
@@ -362,7 +380,12 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         #ifdef CABIN
         if(vLocal.z>-1.06) coatF*=.35;
         #endif
-        vec3 bounced=street(ray,wp,.12);
+        #ifdef CABIN
+        // So close to the eye the probe's steps would show.
+        vec3 bounced=street(ray,wp,.6);
+        #else
+        vec3 bounced=street(ray,wp,.22)*1.3;
+        #endif
         outgoingLight=outgoingLight*(1.-.8*coatF)+bounced*coatF;
         outgoingLight+=street(normalize(ray+vec3(0.,.35,0.)),wp,.8)*base*metal*.55*shut;
         #if NUM_DIR_LIGHTS>0
@@ -370,17 +393,19 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         outgoingLight+=directionalLights[0].color*pow(max(dot(reflect(-eye,normal),directionalLights[0].direction),0.),1400.)*2.4*gloss*shiny*sunny;
         #endif
       }else if(${is('metal')}||${is('head')}||${is('checker')}){
-        vec3 bounced=street(ray,wp,rough);
         #ifdef CABIN
+        vec3 bounced=street(ray,wp,max(rough,.35));
         // Trim mostly mirrors the dim cabin; the mirrors look out behind.
         if(vLocal.z>-1.06) bounced*=vSurf.x>.95&&vTone.w<.12&&vFacing.z>.8?.55:.38;
+        #else
+        vec3 bounced=street(ray,wp,rough);
         #endif
         outgoingLight+=bounced*mix(base,vec3(1.),grazing*.7)*metal*(1.-.5*rough)*shut*(1.-.7*burn);
         if(${is('head')}) outgoingLight+=street(ray,wp,.3)*.12*gloss;
       }else if(${is('decal')}||${is('screen')}){
         outgoingLight+=street(ray,wp,.4)*(.03+.5*grazing)*gloss;
       }
-      if(${is('head')}) glow=vec3(1.,.90,.74)*lamps.x*5.;
+      if(${is('head')}) glow=vec3(1.,.90,.74)*lamps.x*5.*step(vFacing.z,.5);
       if(${is('tail')}){
         // Light guides behind the lens: faint bars by day, lit when driven.
         float rows=abs(fract(vLocal.y*46.)-.5),px=fwidth(vLocal.y)*46.;
@@ -393,7 +418,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         float phase=vTone.r>vTone.b?1.:2.;
         float cell_=fract(vLocal.x*9.);
         outgoingLight*=.7+.5*smoothstep(.1,.3,abs(cell_-.5));
-        glow=normalize(vTone.rgb+.03)*step(.5,1.-abs(lamps.z-phase))*7.;
+        glow=(vTone.r>vTone.b?vec3(1.,.012,.010):vec3(.015,.07,1.))*step(.5,1.-abs(lamps.z-phase))*3.6;
       }
       outgoingLight+=glow*(1.-burn);
       `

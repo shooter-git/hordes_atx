@@ -1,4 +1,4 @@
-"""What turns the sedan into a patrol car: added on top of sedan.fleet."""
+"""What turns the sedan into a patrol car: added on top of sedan.bin."""
 from common import *
 import sedan
 

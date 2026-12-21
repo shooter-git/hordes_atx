@@ -362,8 +362,10 @@ export class GameView {
         } else {
           o.userData.stamp = undefined
           o.position.set(v.x, v.y, v.z)
-          o.rotation.set(0, -v.yaw, v.hp ? 0 : 0.32)
-          if (!v.hp) o.position.y -= 0.22
+          // A modelled wreck is burnt and crushed: it only sags on its rims.
+          const sag = o.userData.fleet ? 0.3 : 1
+          o.rotation.set(0, -v.yaw, v.hp ? 0 : 0.32 * sag)
+          if (!v.hp) o.position.y -= 0.22 * sag
         }
       }
       for (const a of sim.state.gas) {
