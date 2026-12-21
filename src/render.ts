@@ -115,9 +115,10 @@ export class GameView {
   private lastZ = Infinity
   private calls = 0
   private triangles = 0
-  constructor(sim: Simulation) {
+  // A host may build the city first (see Downtown's constructor).
+  constructor(sim: Simulation, city?: Downtown) {
     const r = this.renderer
-    this.city = new Downtown(sim)
+    this.city = city ?? new Downtown(sim)
     this.scene.add(
       this.city,
       this.sky,

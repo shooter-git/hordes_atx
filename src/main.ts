@@ -232,9 +232,9 @@ const city = () =>
 const ready = (spaces ? spaces.shown().then(city) : city())
   .then(async ([world, { GameView }]) => {
     sim = await createSim(world, ids, role, { start: cfg.start, horde: cfg.horde })
-    view = new GameView(sim)
+    view = spaces ? await spaces.view(sim, GameView) : new GameView(sim)
     await view.ready
-    if (spaces) await spaces.city(view, p().x, p().z)
+    if (spaces) await spaces.city(view, p())
     else view.city.stream(p().x, p().z, cfg.quality, true)
     prepared = true
     // Build the close-up infected skins in idle time on the menu, so a new

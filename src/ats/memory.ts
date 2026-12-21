@@ -166,14 +166,7 @@ export function lighten(view: GameView) {
     }
     return group
   }
-  const cells = city as unknown as {
-    build: (c: unknown, near: boolean) => T.Group
-    detail: (c: unknown) => T.Group | undefined
-  }
-  const build = cells.build.bind(city)
-  const detail = cells.detail.bind(city)
-  cells.build = (c, near) => settle(build(c, near))
-  cells.detail = (c) => settle(detail(c))
+  city.settled = settle
   const stream = city.stream.bind(city)
   city.stream = (x, z, quality, immediate) => {
     stream(x, z, quality, immediate)
@@ -184,4 +177,5 @@ export function lighten(view: GameView) {
   for (const band of city.bands.children) if (band instanceof T.Mesh) bandsOnly(band)
   upload([city.land, city.bands])
   fresh()
+  return { fresh }
 }
