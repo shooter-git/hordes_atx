@@ -538,7 +538,7 @@ def coach():
                 s.tube(YELLOW, [(sx * .22, fl, z + .4), (sx * .22, .77, z + .4)], .018, 6)
     for sx in (-1, 1):
         s.tube(YELLOW, [(sx * .45, .70, 1.), (sx * .45, .70, 10.1)], .015, 6)
-    s.box(PANEL, (-.66, -.62, .72), (1.02, 1.5, .03), .01)
+    s.box(PANEL, (-.66, -.80, .72), (1.02, 1.16, .03), .01)
     s.tube(YELLOW, [(-.14, fl, .72), (-.14, .77, .72)], .018, 6)
     return finish(model, c)
 
@@ -631,12 +631,12 @@ def robocab():
     return finish(model, c)
 
 
-def override(model, d, z=-.54):
+def override(model, d, z=-.54, y=-.375):
     from tesla import yoke
-    s = model.part('steer', mirror=False, kind='moving', err=(.0004, .002, .01), far=0, at=[[0, -.375, z]], tilt=-.32)
+    s = model.part('steer', mirror=False, kind='moving', err=(.0004, .002, .01), far=0, at=[[0, y, z]], tilt=-.32)
     yoke(s, np.zeros(3), np.eye(3), arm=False)
-    d.lathe([STEEL, TRIM, TRIM], [(-.05, .024), (-.02, .026), (-.018, .02), (-.018, 0)], (0, -.375, z), turn(-.32) @ [0, 0, 1.], 14)
-    d.tube(STEEL, smooth([(0, -.385, z - .04), (0, -.420, z - .11), (.02, -.56, z - .12), (.02, -.70, z - .10)], 5), .016, 8)
+    d.lathe([STEEL, TRIM, TRIM], [(-.05, .024), (-.02, .026), (-.018, .02), (-.018, 0)], (0, y, z), turn(-.32) @ [0, 0, 1.], 14)
+    d.tube(STEEL, smooth([(0, y - .010, z - .04), (0, y - .045, z - .11), (.02, -.56, z - .12), (.02, -.70, z - .10)], 5), .016, 8)
     d.box(TRIM, (.02, -.66, z - .10), (.10, .05, .08), .012)
     # A strip of tape over what the cable goes through.
     d.tube(TRIM, smooth([(-.03, -.45, z - .08), (-.10, -.47, z - .06), (-.20, -.42, z - .11)], 5), .004, 5)
@@ -672,7 +672,7 @@ def carriage():
     model = zoox.build(override=False, view=True).fixed((0, -1.42, .72))
     model.name = 'zoox-cab'
     d = model.part('gear', mirror=False, err=(.0006, .003, .01), lift=.02)
-    override(model, d, -.44)
+    override(model, d, -.50, -.325)
     e = model.part('lining', mirror=False, err=(.001, .006, .02), lift=.03)
     for s in (-1, 1):
         e.tube(LINER, smooth([(s * .68, .28, -.30), (s * .68, .35, .2), (s * .68, .35, 1.3), (s * .68, .28, 1.8)], 5), .016, 7)

@@ -208,7 +208,7 @@ def cabin(model, seat, floor, belt, z, screen=None, wheel=(-.37, 0, 0), dash_y=.
         tilt = turn(-.2)
         at = np.array([sx, dash_y + .02, z - .50])
         one.box(GLOSS, at, (sw, sh, .02), .006, tilt)
-        one.decal(SCREEN, [at + tilt @ np.array(q) for q in ((-sw / 2 + .01, -sh / 2 + .01, .0115), (sw / 2 - .01, -sh / 2 + .01, .0115), (sw / 2 - .01, sh / 2 - .01, .0115), (-sw / 2 + .01, sh / 2 - .01, .0115))], MAPSCREEN)
+        one.decal(SCREEN, [at + tilt @ np.array(q) for q in ((-sw / 2 + .01, -sh / 2 + .01, .0115), (sw / 2 - .01, -sh / 2 + .01, .0115), (sw / 2 - .01, sh / 2 - .01, .0115), (-sw / 2 + .01, sh / 2 - .01, .0115))], CHART)
     return c, one
 
 
