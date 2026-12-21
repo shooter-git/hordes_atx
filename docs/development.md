@@ -75,7 +75,7 @@ The manifest resolves relative to the deployment directory. Standalone launches 
 
 ## All the Spaces
 
-The game also runs as an [All the Spaces](https://github.com/shooter-git/all-the-spaces) creation. That build leaves the Pages site as it is: its code lives in `src/ats` and loads only when `vite.config.ts` isn't used. [ats/README.md](../ats/README.md) explains what differs, how `node ats/pack.mjs` writes the creation project and how to run the publishing checks.
+The game also runs as an [All the Spaces](https://github.com/shooter-git/all-the-spaces) creation. That build leaves the Pages site as it is: its code lives in `src/ats` and loads only when `vite.config.ts` isn't used. [ats/README.md](../ats/README.md) explains what differs, how `node ats/pack.mjs` writes the creation project, how each push to `main` that passes Verify updates the `ats` branch the creation follows, and how to run the publishing checks.
 
 ## World and artwork
 

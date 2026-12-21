@@ -28,6 +28,8 @@ jobs:
       - run: npm run build
       - run: npm run size
       - run: npm run privacy
+      - name: Pack the All the Spaces creation
+        run: node ats/pack.mjs "$RUNNER_TEMP/creation"
       - run: npx playwright install --with-deps chromium
       - name: Playwright smoke and Low frame regression
         run: npm run smoke
@@ -37,3 +39,37 @@ jobs:
           name: browser-evidence
           path: test-results/
           if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: ats-creation
+          path: ${{ runner.temp }}/creation
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+
+  # The branch an All the Spaces creation follows (ats/README.md): main's
+  # creation project, once main has passed. The one job that may push; it runs
+  # ats/branch.sh and git, none of the packages npm installs.
+  ats-branch:
+    needs: game
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: ats-branch
+      cancel-in-progress: false
+    env:
+      GIT_AUTHOR_NAME: github-actions[bot]
+      GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+      GIT_COMMITTER_NAME: github-actions[bot]
+      GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ats-creation
+          path: ${{ runner.temp }}/creation
+      - run: bash ats/branch.sh "$RUNNER_TEMP/creation"
