@@ -67,6 +67,8 @@ export class Handling {
   readonly quaternion = new T.Quaternion()
   // Small moves of the head with the body: pitch, yaw, roll and a dip.
   readonly head = { pitch: 0, yaw: 0, roll: 0, dip: 0 }
+  // Where the eye sits behind a scope, for the shadow at the picture's edge.
+  readonly lens = { x: 0, y: 0 }
   work: Work = idle()
   name = ''
   // 0 at the hip, 1 with the eye on the sights.
@@ -376,6 +378,8 @@ export class Handling {
 
     // ---- The head ----
     const swing = this.swing?.active ? clamp(1 - Math.abs(this.swing.past) * 7, 0, 1) : 0
+    this.lens.x = clamp(ty * 0.09 + ky * 9 + 0.05 * Math.sin(t * 0.83) * tense + gait * 0.35 * beat, -1, 1)
+    this.lens.y = clamp(-tx * 0.09 - kx * 7 + 0.06 * breath * tense + gait * 0.25 * two + drop * 2, -1, 1)
     this.head.dip = drop * 0.16
     this.head.pitch = drop * 0.03 + kx * 0.02 - swing * 0.008 * (0.4 + heft)
     this.head.yaw = 0

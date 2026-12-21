@@ -157,6 +157,9 @@ export function sweep(sim, assist, step, progress, searchRate = 0.042) {
         aim.y + (aim.kind === 'crawler' ? 0.52 : aim.kind === 'heavy' ? 1.86 : 1.47) - p.y - 1.62,
         visible
       )
+      // Hold the muzzle down against the last shots' climb, as a player does.
+      cmd.pitch -= p.recoil?.up ?? 0
+      cmd.yaw -= p.recoil?.side ?? 0
       if (visible < 7) cmd.forward = -1
     } else if (hunt.inside && closest < 63) {
       cmd.fire = tick % 120 === 0

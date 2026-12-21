@@ -21,7 +21,8 @@ export type Feel = {
   push: number
   // Pace while carrying it.
   carry: number
-  // Melee: when in the swing it connects, how wide it reaches to each side
+  // Melee and throws: when in the move it connects or leaves the hand.
+  // Then how wide a swing reaches to each side
   // for every metre ahead, and how many bodies one swing goes through.
   contact: number
   arc: number
@@ -42,10 +43,10 @@ export const feels: Record<string, Feel> = {
   'Scoped rifle': f({ hip: 0.016, aimed: 0.0001, move: 0.012, climb: 0.05, drift: 0.008, settle: 0.32, stagger: 0.6, push: 0.4, carry: 0.96 }),
   'Lever-action': f({ hip: 0.006, aimed: 0.0006, bloom: 0.7, most: 1.4, move: 0.006, climb: 0.04, drift: 0.007, settle: 0.21, stagger: 0.4, push: 0.28, carry: 0.98 }),
   'Double-barrel': f({ hip: 0.01, aimed: 0.005, move: 0.004, climb: 0.075, drift: 0.018, settle: 0.27, stagger: 0.75, push: 0.95, carry: 0.98 }),
-  Crossbow: f({ hip: 0.007, aimed: 0.0008, move: 0.007, climb: 0.012, drift: 0.002, settle: 0.16, stagger: 0.4, push: 0.2, carry: 0.97 }),
+  Crossbow: f({ hip: 0.007, aimed: 0.0003, move: 0.007, climb: 0.012, drift: 0.002, settle: 0.16, stagger: 0.4, push: 0.2, carry: 0.97 }),
   'Nail gun': f({ hip: 0.012, aimed: 0.007, bloom: 0.08, most: 0.9, move: 0.004, climb: 0.0042, drift: 0.003, settle: 0.09, stagger: 0.02, carry: 0.98 }),
   'Flare gun': f({ hip: 0.008, aimed: 0.003, move: 0.006, climb: 0.028, drift: 0.005, settle: 0.2, stagger: 0.2 }),
-  'Compound bow': f({ hip: 0.006, aimed: 0.0006, move: 0.009, climb: 0.006, drift: 0.004, settle: 0.14, stagger: 0.4, push: 0.18 }),
+  'Compound bow': f({ hip: 0.006, aimed: 0.0003, move: 0.009, climb: 0.006, drift: 0.004, settle: 0.14, stagger: 0.4, push: 0.18 }),
   Chainsaw: f({ stagger: 0.12, carry: 0.93, arc: 0.6, cleave: 2 }),
   'Baseball bat': f({ stagger: 0.55, push: 0.5, contact: 0.13, arc: 0.85 }),
   Crowbar: f({ stagger: 0.4, push: 0.22, contact: 0.11, arc: 0.7 }),
@@ -56,8 +57,11 @@ export const feels: Record<string, Feel> = {
   'Road sign': f({ stagger: 0.6, push: 0.55, contact: 0.21, carry: 0.97, arc: 0.95, cleave: 4 }),
   Sledgehammer: f({ stagger: 0.9, push: 1, contact: 0.26, carry: 0.94, arc: 0.6 }),
   Shovel: f({ stagger: 0.55, push: 0.45, contact: 0.17, carry: 0.98, arc: 0.85 }),
-  'Propane tank': f({ carry: 0.92 }),
-  'Cinder block': f({ stagger: 0.7, push: 0.5, carry: 0.94 }),
+  'Propane tank': f({ contact: 0.3, carry: 0.92 }),
+  Molotov: f({ contact: 0.2 }),
+  Fireworks: f({ contact: 0.2 }),
+  'Pipe bomb': f({ contact: 0.2 }),
+  'Cinder block': f({ contact: 0.24, stagger: 0.7, push: 0.5, carry: 0.94 }),
 }
 export const feelOf = (name: string) => feels[name] ?? base
 

@@ -115,7 +115,8 @@ test('rounds lose speed to the air, buckshot fastest and rifle bullets slowest',
   for (const [name, distance] of [['Rifle', 300], ['Shotgun', 40], ['Pistol', 100]] as const) {
     s.players.one.gear = [{ name, ammo: 9, reserve: 9 }]
     s.players.one.cooldown = 0
-    sim.step({ one: { fire: true, yaw: 0, pitch: 0 } })
+    delete s.players.one.recoil
+    sim.step({ one: { fire: true, aim: true, yaw: 0, pitch: 0 } })
     // Follow the first pellet or bullet until it has flown the distance.
     const shot = s.shots[0]
     while (shot.travel < distance) sim.step({ one: { yaw: 0, pitch: 0 } })

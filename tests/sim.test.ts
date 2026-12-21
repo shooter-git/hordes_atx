@@ -47,6 +47,7 @@ test('gear emits events, observes cooldowns and depletes',async()=>{
  for(const [name,w] of Object.entries(weapons)){
   p.gear=[{name,ammo:w.mag,reserve:w.mag}]
   p.cooldown=p.reload=0
+  p.hp=100
   sim.state.zombies=[]
   sim.state.shots=[]
   const m=sim.spawn(pos)
@@ -252,7 +253,7 @@ test('blast reach follows the weapon',async()=>{
   p.gear=[{name,ammo:1,reserve:0}];p.slot=0;p.cooldown=p.reload=0
   sim.state.shots=[]
   sim.step({one:{fire:true,assist:true,pitch:-.12}})
-  for(let i=0;i<180&&sim.state.shots.length;i++)sim.step({})
+  for(let i=0;i<180&&(sim.state.shots.length||p.strike);i++)sim.step({})
   assert.ok(target.hp<hp[0],name)
   return bystander.hp<hp[1]
  }

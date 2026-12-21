@@ -33,9 +33,9 @@ export type Item={name:string,ammo:number,reserve:number}
 // positions (0 up, 1 at full brake); bank is drawn by the renderer.
 export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:number,vz:number,heading:number,speed:number,left:number,right:number,bank:number,stall:number,pack?:number,seat?:boolean,was?:boolean}
 // seat: an ejector seat's own canopy; was: the jumper's rig was already spent.
-// recoil: how far the last shots have lifted the view. strike: a melee swing
-// on its way, landing in t seconds.
-export type Player=Body & {recoil?:Recoil,strike?:{t:number,name:string},seat?:string,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
+// recoil: how far the last shots have lifted the view. strike: a swing on its
+// way, landing in t seconds, or a throw leaving the hand then.
+export type Player=Body & {recoil?:Recoil,strike?:{t:number,name:string,assist?:boolean},seat?:string,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
 // flesh: what is left of a body to feed on (1 when it falls). meal: the body
 // this one is feeding on. pile and rank: the climbing pile it is part of.
 // trek: where a migrating herd is bound.
@@ -77,7 +77,7 @@ export type Pickup=Pos & {id:string,name:string,inside:string}
 export type Cache=Pos & {id:string,inside:string,ready:number}
 export type Sector=Pos & {id:string,yaw:number,name:string,count:number,clear:boolean}
 export type Access=Pos & {id:string,name:string,door:Pos,roofX:number,roofY:number,roofZ:number,w:number,d:number}
-export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam'|'dust'|'music',id:string,name:string}
+export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam'|'dust'|'music'|'foley',id:string,name:string,gain?:number,rate?:number}
 // A launched body in flight: bullet, bolt, flare or thrown stock. cone widens
 // the hit radius with distance for spread charges and aim assist.
 export type Shot=Pos & {id:string,owner:string,name:string,vx:number,vy:number,vz:number,travel:number,age:number,inside:string,roof:string,hits:string[],cone:number}
@@ -2186,12 +2186,24 @@ export class Simulation extends City{
  private shoot(p:Player,w:Weapon,name:string,assist:boolean,gun?:Pos & {yaw:number,pitch:number}){
   const s=this.state
   this.fx('shot',gun?{...at(gun),id:p.id}:p,name)
-  if(w.kind==='melee'){
-   // A swing takes a moment to come round; a running saw bites at once.
-   const t=feelOf(name).contact
-   if(t)p.strike={t,name}
-   else this.swing(p,w,name)
-  }else{
+  // A swing takes a moment to come round and a throw to wind up; a running
+  // saw bites at once.
+  const windup=gun?0:feelOf(name).contact
+  if(windup)p.strike={t:windup,name,...(assist?{assist}:{})}
+  else if(w.kind==='melee')this.swing(p,w,name)
+  else this.launch(p,w,name,assist,gun)
+  const radius=(w.kind==='melee'?8:w.kind==='bolt'?35:140)*this.temper()
+  for(const m of s.zombies){
+   // A body bent over a meal hears half as far.
+   if(m.inside===p.inside&&dist(m,p)<radius*(m.meal?.5:1)){if(!m.alert)this.stale=true;m.alert=14;m.tx=p.x;m.tz=p.z;delete m.meal}
+   else if(!p.inside&&m.inside&&dist(this.rooms.get(m.inside)!.door,p)<radius*.8){
+    if(!m.alert)this.stale=true
+    m.alert=30;m.tx=p.x;m.tz=p.z
+   }
+  }
+ }
+ private launch(p:Player,w:Weapon,name:string,assist:boolean,gun?:Pos & {yaw:number,pitch:number}){
+   const s=this.state
    // Firearms launch along the line of sight; thrown stock is lobbed onto
    // whatever the reticle rests on. Both then fly under gravity, and
    // rounds lose speed to the air as they go.
@@ -2202,16 +2214,6 @@ export class Simulation extends City{
    s.shots.push(shot)
    this.fly(shot)
    if(!gun&&!thrown(w))kick(p,name,luck)
-  }
-  const radius=(w.kind==='melee'?8:w.kind==='bolt'?35:140)*this.temper()
-  for(const m of s.zombies){
-   // A body bent over a meal hears half as far.
-   if(m.inside===p.inside&&dist(m,p)<radius*(m.meal?.5:1)){if(!m.alert)this.stale=true;m.alert=14;m.tx=p.x;m.tz=p.z;delete m.meal}
-   else if(!p.inside&&m.inside&&dist(this.rooms.get(m.inside)!.door,p)<radius*.8){
-    if(!m.alert)this.stale=true
-    m.alert=30;m.tx=p.x;m.tz=p.z
-   }
-  }
  }
  // A blow lands along the line of sight, wherever the player has turned by then.
  private swing(p:Player,w:Weapon,name:string){
@@ -2521,9 +2523,12 @@ export class Simulation extends City{
   if(p.strike){
    p.strike.t=decay(p.strike.t)
    if(p.vehicle||!p.strike.t){
-    const {name}=p.strike
+    const {name,assist}=p.strike,w=weapons[name]
     delete p.strike
-    if(!p.vehicle)this.swing(p,weapons[name],name)
+    if(!p.vehicle){
+     if(w.kind==='melee')this.swing(p,w,name)
+     else{this.launch(p,w,name,!!assist);this.discard(p,p.gear.findIndex(a=>a.name===name))}
+    }
    }
   }
   const v=s.vehicles.find(a=>a.id===p.vehicle)
@@ -2599,10 +2604,17 @@ export class Simulation extends City{
    p.cooldown=w.delay
    loot.ammo--
    this.shoot(p,w,loot.name,!!c.assist)
-   if(!loot.ammo&&!loot.reserve&&!w.reload&&p.gear.length>1){
-    p.gear.splice(p.slot,1);p.slot%=p.gear.length
-   }
+   // The last of a thrown stock is still in the hand until it is let go.
+   if(!(p.strike&&thrown(w)))this.discard(p,p.slot)
   }
+ }
+ // Something used up for good leaves the player's gear.
+ private discard(p:Player,i:number){
+  const a=p.gear[i]
+  if(!a||a.ammo||a.reserve||weapons[a.name].reload||p.gear.length<2)return
+  p.gear.splice(i,1)
+  if(i<p.slot)p.slot--
+  p.slot%=p.gear.length
  }
  // Speed and hearing for the hour: sharper after dark, duller in the heat.
  temper(){
