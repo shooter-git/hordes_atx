@@ -14,10 +14,10 @@ const spaces = import.meta.env.ATX_STANDALONE ? undefined : await (await import(
 const query = new URLSearchParams(location.search),
   debug = query.has('debug')
 const profile = query.get('profile') === '1' ? new SessionProfile() : undefined
-const ids = Array.from(
-  { length: debug ? Math.max(1, Math.min(4, Number(query.get('players')) || 1)) : 1 },
-  (_, i) => 'p' + (i + 1)
-)
+// Inside All the Spaces the local player is the person playing.
+const ids = spaces
+  ? [spaces.portal.me.id]
+  : Array.from({ length: debug ? Math.max(1, Math.min(4, Number(query.get('players')) || 1)) : 1 }, (_, i) => 'p' + (i + 1))
 const quality = qualityNames.indexOf(query.get('quality') ?? '')
 if (quality !== -1) cfg.quality = quality
 let local = ids[0],
@@ -94,6 +94,7 @@ function play() {
   sound.scene('play')
   time = performance.now()
   debt = 0
+  spaces?.together?.resume()
 }
 function menu(s: string) {
   if (installation.guide.open) {
@@ -154,13 +155,16 @@ function menu(s: string) {
       screen = 'home'
       paused = false
       sound.scene('home')
+      spaces?.together?.leave()
       ui.home(role, input)
   }
 }
 function frame(now: number) {
   requestAnimationFrame(frame)
   input.axes = input.poll()
-  if (!input.active || !sim || !view) return
+  if (!sim || !view) return
+  // A run shared with others goes on behind the menus.
+  if (!input.active) return void spaces?.together?.idle(sim, local, now)
   const elapsed = Math.max(0, (now - time) / 1000)
   const dt = Math.min(0.1, elapsed)
   time = now
@@ -171,9 +175,11 @@ function frame(now: number) {
   // sleep in the simulation until a player comes near.
   sim.sight = [180, 300, 490, 780][cfg.quality] + 60
   while (debt >= 1 / 60) {
-    events.push(...sim.step({ [local]: input.command(p()) }))
+    const command = input.command(p())
+    events.push(...sim.step(spaces?.together ? spaces.together.commands(sim, local, command) : { [local]: command }))
     debt -= 1 / 60
   }
+  spaces?.together?.frame(sim, local, events, dt)
   view.draw(sim, p(), dt, events, input.zoomStep)
   input.zoomStep = 0
   input.canZoom = view.focus.adjustable
@@ -192,7 +198,7 @@ function frame(now: number) {
   input.magnification = view.focus.scale
   ui.hud(sim, p(), input, view.camera, events, dt, view.focus)
   sound.update(sim, p(), events)
-  if (sim.state.won || p().hp <= 0) menu('result')
+  if (sim.state.won || (p().hp <= 0 && !spaces?.together?.rejoining)) menu('result')
 }
 ui.init()
 ui.home(role, input)
@@ -319,6 +325,24 @@ async function start(load: boolean) {
     ui.home(role, input)
     return
   }
+  // Inside All the Spaces a run someone else is playing is joined, not started,
+  // and after a death in a shared run you come back beside the others.
+  const together = spaces?.together
+  if (!load && together?.rejoin(local)) {
+    play()
+    return
+  }
+  const run = !load && together?.open()
+  if (together && run) {
+    local = ids[0]
+    const setup = sim.state.setup
+    if (sim.state.tick || p().role !== role || setup?.start !== run.setup.start || setup?.horde !== run.setup.horde)
+      sim = await createSim(world, ids, role, run.setup)
+    together.follow(sim, run)
+    ui.setTarget(sim, undefined)
+    play()
+    return
+  }
   if (load) {
     try {
       const snapshot = store.getItem(ui.slot)
@@ -340,6 +364,7 @@ async function start(load: boolean) {
       sim = await createSim(world, ids, role, { start: cfg.start, horde: cfg.horde })
     sim.state.secondsPerHour = cfg.hour
   }
+  together?.own(sim)
   ui.setTarget(sim, undefined)
   play()
 }
@@ -426,6 +451,11 @@ document.addEventListener('change', (e) => {
 spaces?.wire({
   pause: () => {
     if (screen === 'play') menu('pause')
+  },
+  role: () => role,
+  // Someone arriving while others play goes straight into their run.
+  joinable: () => {
+    if (screen === 'home' && prepared && !loading) void start(false)
   },
 })
 requestAnimationFrame(frame)

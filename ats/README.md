@@ -25,6 +25,33 @@ All the Spaces build. The host module connects to the app through its SDK
 - **Screen:** the app's menu button keeps the top-left 56 px; touch targets are at least 44 px.
 - **Quality:** Low on the app's low tier, Medium on the others.
 
+## Playing together
+
+The app's session joins people who open the creation together (`src/ats/together.ts`). Whoever
+starts a run owns it: their browser steps the real simulation with every player in it, and the run
+is a shared value the others see. Someone who opens the creation while a run is going goes
+straight into it once the city has loaded; after a death, New game brings you back beside the
+others while the run goes on.
+
+- Everyone else builds the same run from its setup (the city and the opening crowd come out the
+  same) as a puppet copy that moves only their own player (`Simulation.puppet`), and the owner adds
+  them beside someone (`Simulation.join`).
+- They send the owner their commands, one per tick, about twenty times a second. The owner replays
+  them through the same code, so driving, doors, pickups and shots happen once, in the owner's run.
+  If the owner falls behind, it catches up and folds the presses of the commands it skips into the
+  next.
+- The owner sends each of the others, ten times a second, what is near them (`src/ats/wire.ts`):
+  the infected as a table of 32-byte records (up to 220 within 220 m), vehicles, pickups, fires,
+  shots, sounds, the clock and the districts, and every player. A message stays under the app's
+  16 KB.
+- Their own player is the owner's as of the last command it used: the difference is eased in (or
+  made at once past 2 m), and the commands the owner hasn't used yet move with it. Seats, doors and
+  deaths are the owner's to decide; ammunition settles on the owner's after a second.
+- The infected and the other players are eased toward the owner's; any the owner didn't send within
+  the radius it sent are gone. Broken street fixtures are one shared list.
+- If the owner leaves the session, the first of the others still in the run carries it on from
+  their copy. Only the owner can save the run; behind a menu the run goes on for everyone.
+
 The sealed frame runs no inline scripts and has no service worker, web app manifest or
 `eval`-style code. `pack.mjs` therefore leaves the inline recovery script and the manifest out of
 the creation's `index.html`, and swaps three.js's Basis transcoder for the build in `basis/`, which
