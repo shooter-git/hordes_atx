@@ -51,6 +51,8 @@ export class Sound {
  private music!:GainNode
  private returns!:GainNode
  private clips=new Map<string,AudioBuffer[]>()
+ // Loops written in code, kept apart from the recorded bank.
+ private tunes=new Map<string,AudioBuffer[]>()
  private last=new Map<string,number>()
  private loops=new Map<string,Loop>()
  private wind?:Ambience
@@ -187,7 +189,7 @@ export class Sound {
   for(const [key,make] of [['jingle',jingle],['mariachi',son]] as const){
    const data=make(c.sampleRate),b=c.createBuffer(1,data.length,c.sampleRate)
    b.copyToChannel(data,0)
-   this.clips.set(key,[b])
+   this.tunes.set(key,[b])
   }
  }
  mute(muted:boolean){this.muted=muted;this.level()}
@@ -226,7 +228,7 @@ export class Sound {
   this.lake?.silence(silent)
  }
  private pick(key:string){
-  const set=this.clips.get(key)
+  const set=this.clips.get(key)??this.tunes.get(key)
   if(!set?.length)return
   // Round-robin with a random start so repeats never come back to back.
   const n=((this.last.get(key)??Math.floor(Math.random()*set.length))+1)%set.length
