@@ -60,3 +60,19 @@ export const ageRough = `
 roughnessFactor=mix(roughnessFactor,.9,masonry)+.12*aged;`
 export const ageMetal = `
 metalnessFactor*=1.-masonry;`
+
+// Fallen leaves on paving: one or none to a cell, thick where the mottling
+// gathers them. Returns colour and cover; fades to nothing before it shimmers.
+export const fallenGlsl = `
+vec4 fallen(vec2 site,float metre,float gather){
+  vec2 p=site*7.,cell=floor(p),h=vec2(hashAt(cell+3.1),hashAt(cell+17.7));
+  float a=h.x*6.283;
+  vec2 q=fract(p)-.5-(h-.5)*.45;
+  q=mat2(cos(a),-sin(a),sin(a),cos(a))*q;
+  float blade=1.-abs(q.x)/(.17+.13*h.y);
+  float edge=abs(q.y)-.13*sqrt(max(0.,blade));
+  float cover=(1.-smoothstep(-.01,.012+metre*7.,edge))*step(0.,blade)*step(1.-gather,hashAt(cell+41.3));
+  vec3 tone=mix(vec3(.17,.095,.04),vec3(.34,.22,.085),h.y)*(.8+.4*step(0.,q.y));
+  return vec4(tone,cover*(1.-smoothstep(.02,.07,metre)));
+}
+`

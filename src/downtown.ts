@@ -178,6 +178,8 @@ import { TowerTime } from './towerTime'
 import { FarBuildings } from './farBuildings'
 import { Planting,cullGrove, grove, loadLeaves, streetTrees, treePost, beds, boulevard } from './trees'
 import { baked, lampAtlas, lightingReady } from './lighting'
+import { litter } from './litter'
+import { rooftop } from './rooftops'
 import { turf, weather } from './weathering'
 import { facadeSkin } from './facadeSkin'
 import * as T from 'three'
@@ -1308,14 +1310,7 @@ export class Downtown extends T.Group {
         h > 6 &&
         !this.rooms.some((a) => a.id === b.id)
       ) {
-        for (let j = 0; j < r % 4; j++) {
-          if (
-            ![-1, 1].every((s) => [-1, 1].every((t) => within(x + j * 2.7 + s * 1.2, z + t * 1.5, b.p)))
-          )
-            continue
-          mat.box(0x797975, x + j * 2.7, y + h + 0.72, z, 2.4, 1.44, 3)
-          mat.cyl(0x363936, x + j * 2.7, y + h + 1.47, z, 0.91, 0.07, 0, 0, 6)
-        }
+        rooftop(mat, b, y + h, color)
       }
     }
     const sites=near?parkingFor(c.buildings):[]
@@ -1339,6 +1334,7 @@ export class Downtown extends T.Group {
     if (near)
       for (const r of c.roads) {
         this.road(r, road, mat, lighting, true)
+        litter(mat, r, this.ground, (x, z) => inLane(this.world, x, z, r))
         yield
       }
     if (shells.pos.length) {

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { baked } from './lighting'
-import { lawnGlsl, turf, weather, weatherGlsl } from './weathering'
+import { fallenGlsl, lawnGlsl, turf, weather, weatherGlsl } from './weathering'
 
 // Segment-length coordinates preserve slab joints and a small bevel along
 // raised curb edges. Lighting uses the same AO, sun and lamp atlases as roads.
@@ -17,6 +17,7 @@ concrete.onBeforeCompile = function (s, r) {
     'varying vec2 slab;\n' +
     weatherGlsl +
     lawnGlsl +
+    fallenGlsl +
     s.fragmentShader.replace(
       '#include <color_fragment>',
       `
@@ -48,6 +49,8 @@ concrete.onBeforeCompile = function (s, r) {
     vec2 beside=1.-smoothstep(vec2(.0),vec2(.05),edge);
     diffuseColor.rgb*=1.-.1*max(beside.x,beside.y)*(.4+soot.g);
     diffuseColor.rgb*=1.-.46*max(seam.x,seam.y)*close;
+    vec4 leaf=fallen(walkSite,metre,.015+.2*smoothstep(.56,.72,soot.g));
+    diffuseColor.rgb=mix(diffuseColor.rgb,leaf.rgb,leaf.a);
     }
   `
     )
