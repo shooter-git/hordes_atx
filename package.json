@@ -1,0 +1,17 @@
+{
+  "name": "hordes-atx",
+  "private": true,
+  "type": "module",
+  "version": "0.2.34",
+  "dependencies": {
+    "@allthespaces/bridge-protocol": "file:./vendor/allthespaces-bridge-protocol",
+    "@allthespaces/portal": "file:./vendor/allthespaces-portal",
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "@fontsource/anton": "5.3.1",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "postprocessing": "6.39.6",
+    "three": "0.187.0",
+    "three-mesh-bvh": "0.10.1"
+  }
+}

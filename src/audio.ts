@@ -1,0 +1,651 @@
+import { dist } from './city'
+import { arms, thermite, thrown, type Player, type Pos, type Sfx, type Simulation } from './sim'
+import bank from './data/sfx.json'
+import { Ambience, soundscape } from './ambience'
+import { Director, Soundtrack, enabled as soundtrackOn } from './soundtrack'
+
+type Bus=AudioNode
+type Loop={src:AudioBufferSourceNode,gain:GainNode,speaker:PannerNode,seen:number,key:string}
+// Input trim into the limiter. The two buses below it carry the player's
+// separate effects and music levels.
+const mixGain=2.2
+// The soundtrack keeps playing under the pause menu, this much quieter (about -10 dB).
+const pauseDuck=.32
+const pitch=(midi:number)=>440*2**((midi-69)/12)
+const hash=(s:string)=>[...s].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7)
+// A slider position maps to gain on a squared curve so the lower half stays usable.
+const taper=(v:number)=>Math.max(0,Math.min(1,v))**2
+// More simultaneous clips than this are dropped, quiet events first.
+const voiceBudget=28
+// Clips the menus use, decoded ahead of the rest.
+const menuClips=['ui-click','mag-in','mag-out','pump','shell']
+// Metres within which a zombie's idle growl can be heard.
+const growlRange=30
+const blades=new Set(['Machete','Fire axe','Chainsaw'])
+const heavySwings=new Set(['Fire axe','Road sign','Sledgehammer','Shovel'])
+const pedal=new Set(['Bike','Pedicab','E-scooter'])
+const boats=new Set(['Kayak','Pontoon boat'])
+const heavyVehicles=new Set(['City bus','Fire truck','Pontoon boat'])
+const cars=new Set(['Sedan','Pickup','City bus','Police cruiser','Fire truck','Golf cart'])
+const shotClip:Record<string,string>={
+ Pistol:'shot-pistol',Rifle:'shot-rifle',Shotgun:'shot-shotgun','Scoped rifle':'shot-sniper',
+ Crossbow:'shot-crossbow','Nail gun':'shot-nail',Revolver:'shot-revolver','Lever-action':'shot-lever',
+ 'Double-barrel':'shot-shotgun','Compound bow':'shot-crossbow',
+}
+
+// Recorded clips (public/sfx, listed in src/data/sfx.json) are decoded once
+// after the first click and replayed from memory. Every event costs one
+// buffer source, a gain and a panner; engines and ambience are long-lived loops.
+export class Sound {
+ /** A host's audio context and the node the mix ends at, in place of the speakers. */
+ static host?:{context:AudioContext,output:AudioNode}
+ context?:AudioContext
+ /** Resolves once every clip has been fetched and decoded (or has failed). */
+ loaded:Promise<void>=Promise.resolve()
+ private master!:GainNode
+ private interface!:GainNode
+ private uiReady:Promise<void>=Promise.resolve()
+ private prefetched=new Map<string,Promise<ArrayBuffer>>()
+ private lastHover=0
+ private lastSelect=0
+ private effects!:GainNode
+ private music!:GainNode
+ private returns!:GainNode
+ private clips=new Map<string,AudioBuffer[]>()
+ private last=new Map<string,number>()
+ private loops=new Map<string,Loop>()
+ private wind?:Ambience
+ private lake?:Ambience
+ private ext='.webm'
+ private base='./sfx/'
+ private muted=false
+ private paused=false
+ private levels={sfx:.8,music:.6}
+ private readonly voices:number[]=[]
+ private readonly groups=new WeakMap<Bus,{speaker:PannerNode,pending:number}>()
+ private serial=0
+ private nextBeat=0
+ // When each Gorger may roar again.
+ private roared=new Map<string,number>()
+ private nextGrowl=0
+ private nextAmbient=0
+ private melee={name:'',t:-9}
+ private beat=0
+ // The recorded soundtrack, when it is switched on (src/soundtrack.ts), and its bus.
+ private soundtrack?:Soundtrack
+ private songs?:GainNode
+ private director=new Director()
+ private where:'home'|'play'|'result'='home'
+ // When the soundtrack next looks at the game for its cue.
+ private nextCue=0
+ private won=false
+ private gain(value:number,out:Bus){
+  const g=this.context!.createGain()
+  g.gain.value=value;g.connect(out)
+  return g
+ }
+ start(){
+  if(!this.context){
+   if(!globalThis.AudioContext)return
+   const c=this.context=Sound.host?.context??new AudioContext({latencyHint:'interactive'})
+   const limit=c.createDynamicsCompressor()
+   // A safety ceiling: the clips are already limited, so this only catches pile-ups.
+   limit.threshold.value=-4
+   limit.knee.value=2
+   limit.ratio.value=20
+   limit.attack.value=.001
+   limit.release.value=.12
+   // Coincident blasts can overshoot even during the compressor's 1 ms
+   // attack. A stereo output stage bends only peaks above -3.35 dBFS.
+   const safety=c.createWaveShaper(),curve=new Float32Array(2049)
+   for(let i=0;i<curve.length;i++){
+    const x=i/1024-1,a=Math.abs(x)
+    curve[i]=a<=.68?x:Math.sign(x)*(.68+.15*Math.tanh((a-.68)/.15))
+   }
+   safety.curve=curve
+   safety.oversample='2x'
+   safety.connect(Sound.host?.output??c.destination)
+   limit.connect(this.gain(.875,safety))
+   this.master=this.gain(this.muted||this.paused?0:mixGain,limit)
+   this.effects=this.gain(taper(this.levels.sfx),this.master)
+   // Menu sounds bypass the pause mute (the pause menu needs them) but follow
+   // the Sound switch and the effects level.
+   this.interface=this.gain(this.muted?0:taper(this.levels.sfx)*mixGain,limit)
+   this.music=this.gain(taper(this.levels.music),this.master)
+   // The soundtrack bypasses the pause mute, so the menus and the end of a run
+   // have their music; pausing a run ducks it instead.
+   if(soundtrackOn()&&'createMediaElementSource' in c){
+    if(!this.prefetched.size)this.locate()
+    this.songs=this.gain(this.songLevel(),limit)
+    this.soundtrack=new Soundtrack(c,this.songs,(import.meta.env?.BASE_URL??'./')+'music/',this.ext)
+    this.cue()
+   }
+   // A few early reflections give gunfire and explosions an outdoor street.
+   const filter=c.createBiquadFilter()
+   filter.type='lowpass';filter.frequency.value=3200
+   this.returns=this.gain(.2,filter)
+   for(const [time,pan,level] of [[.104,-.65,.62],[.183,.66,.5],[.29,-.42,.3],[.397,.36,.17],[.61,0,.09]]){
+    const delay=c.createDelay(1),speaker=c.createStereoPanner()
+    delay.delayTime.value=time;speaker.pan.value=pan
+    filter.connect(delay).connect(speaker).connect(this.gain(level,this.effects))
+   }
+   this.loaded=this.load(c)
+  }
+  if(this.context.state==='suspended')void this.context.resume().catch(()=>{})
+ }
+ private locate(){
+  const probe=globalThis.Audio?new Audio():undefined
+  // Prefer the smaller Opus bank; a browser that cannot decode it switches to MP3.
+  this.ext=probe?.canPlayType('audio/webm; codecs="opus"')?'.webm':'.mp3'
+  this.base=(import.meta.env?.BASE_URL??'./')+'sfx/'
+ }
+ /** Downloads the menu clips before the first click, so that click is heard. */
+ prefetch(){
+  this.locate()
+  for(const [key,count] of Object.entries(bank as Record<string,number>)){
+   if(!menuClips.includes(key))continue
+   for(let i=1;i<=count;i++){
+    const name=key+(count>1?'-'+i:'')
+    const bytes=fetch(this.base+name+this.ext).then(r=>r.ok?r.arrayBuffer():Promise.reject(Error(r.statusText)))
+    bytes.catch(()=>{})
+    this.prefetched.set(name,bytes)
+   }
+  }
+ }
+ private async load(c:AudioContext){
+  if(!this.prefetched.size)this.locate()
+  const prefetchedExt=this.ext
+  const get=async(name:string)=>{
+   const early=this.ext===prefetchedExt&&this.prefetched.get(name)
+   this.prefetched.delete(name)
+   const bytes=early?await early.catch(()=>fetch(this.base+name+this.ext).then(r=>r.arrayBuffer())):
+    await fetch(this.base+name+this.ext).then(r=>r.ok?r.arrayBuffer():Promise.reject(Error(r.statusText)))
+   return c.decodeAudioData(bytes)
+  }
+  // Long beds stream from their files instead of sitting decoded in memory.
+  // Menu clips decode first so the click that started sound can be heard.
+  const all=Object.entries(bank as Record<string,number>).filter(([key])=>!key.startsWith('ambience-'))
+  const fill=async([key,count]:[string,number])=>{
+   const set:AudioBuffer[]=[]
+   this.clips.set(key,set)
+   for(let i=1;i<=count;i++){
+    const name=key+(count>1?'-'+i:'')
+    // Several parallel Opus requests may fail in the same decode batch.
+    // Each must retry its own MP3 even if another has changed the default.
+    const requested=this.ext
+    try{set.push(await get(name))}
+    catch{
+     if(requested==='.mp3')continue
+     this.ext='.mp3'
+     try{set.push(await get(name))}catch{/* a missing clip leaves that event quieter, never broken */}
+    }
+   }
+  }
+  this.uiReady=Promise.all(all.filter(([key])=>menuClips.includes(key)).map(fill)).then(()=>{})
+  await this.uiReady
+  await Promise.all(all.filter(([key])=>!menuClips.includes(key)).map(fill))
+ }
+ mute(muted:boolean){this.muted=muted;this.level()}
+ pause(paused:boolean){this.paused=paused;this.level()}
+ volumes(sfx:number,music:number){
+  this.levels={sfx,music}
+  const c=this.context
+  if(!c)return
+  this.effects.gain.setTargetAtTime(taper(sfx),c.currentTime,.03)
+  if(!this.muted)this.interface.gain.setTargetAtTime(taper(sfx)*mixGain,c.currentTime,.03)
+  this.music.gain.setTargetAtTime(taper(music),c.currentTime,.03)
+  this.songs?.gain.setTargetAtTime(this.songLevel(),c.currentTime,.03)
+ }
+ /** Tells the soundtrack where the player is: the home menus, a run, or its result. */
+ scene(where:'home'|'play'|'result',won=false){
+  this.where=where;this.won=won
+  this.level()
+  this.cue()
+ }
+ private cue(){
+  // During a run update() picks the cue from the game.
+  if(this.where==='home')this.soundtrack?.want('menu')
+  if(this.where==='result')this.soundtrack?.want(this.won?'won':'lost')
+ }
+ private songLevel(){
+  return this.muted?0:taper(this.levels.music)*mixGain*(this.paused&&this.where==='play'?pauseDuck:1)
+ }
+ private level(){
+  const c=this.context
+  if(!c)return
+  const silent=this.muted||this.paused
+  this.master.gain.setTargetAtTime(silent?0:mixGain,c.currentTime,.022)
+  this.interface.gain.setTargetAtTime(this.muted?0:taper(this.levels.sfx)*mixGain,c.currentTime,.022)
+  this.songs?.gain.setTargetAtTime(this.songLevel(),c.currentTime,.15)
+  this.wind?.silence(silent)
+  this.lake?.silence(silent)
+ }
+ private pick(key:string){
+  const set=this.clips.get(key)
+  if(!set?.length)return
+  // Round-robin with a random start so repeats never come back to back.
+  const n=((this.last.get(key)??Math.floor(Math.random()*set.length))+1)%set.length
+  this.last.set(key,n)
+  return set[n]
+ }
+ /** Plays one clip. Returns false when the clip is missing or the voice budget is spent. */
+ private play(key:string,out:Bus,t:number,volume=1,rate=1,important=false){
+  // Use the audio clock. A suspended tab can delay onended callbacks,
+  // and offline rendering schedules the whole scene before playing it.
+  const now=this.context!.currentTime
+  for(let i=this.voices.length-1;i>=0;i--)if(this.voices[i]<=now)this.voices.splice(i,1)
+  if(this.voices.length>=voiceBudget&&!important)return false
+  const buffer=this.pick(key)
+  if(!buffer)return false
+  const c=this.context!,src=c.createBufferSource(),g=c.createGain()
+  src.buffer=buffer
+  src.playbackRate.value=rate*(.95+Math.random()*.1)
+  g.gain.value=volume
+  src.connect(g).connect(out)
+  const start=Math.max(t,now),group=this.groups.get(out)
+  if(group)group.pending++
+  this.voices.push(start+buffer.duration/src.playbackRate.value)
+  src.onended=()=>{
+   g.disconnect()
+   if(group&&--group.pending===0)group.speaker.disconnect()
+  }
+  src.start(start)
+  return true
+ }
+ private loop(key:string,out:Bus,volume:number){
+  const buffer=this.pick(key)
+  if(!buffer)return
+  const c=this.context!,src=c.createBufferSource(),gain=this.gain(0,out)
+  src.buffer=buffer;src.loop=true
+  src.connect(gain)
+  src.start(c.currentTime,Math.random()*buffer.duration)
+  gain.gain.setTargetAtTime(volume,c.currentTime,.15)
+  return {src,gain}
+ }
+ /**
+  * Menu feedback: a light tick when focus moves, and the gun's own action for
+  * choices. Selecting a game racks the shotgun; going back drops the magazine.
+  */
+ ui(kind:'hover'|'select'|'back'|'start'){
+  const c=this.context
+  if(!c||this.muted)return
+  const now=performance.now()
+  if(kind==='hover'){
+   // A click also focuses its button; that focus should not tick.
+   if(now-this.lastHover<70||now-this.lastSelect<200)return
+   this.lastHover=now
+  }else this.lastSelect=now
+  void this.uiReady.then(()=>{
+   const t=c.currentTime,out=this.interface
+   if(kind==='hover')this.play('ui-click',out,t,.28,1.3,true)
+   else if(kind==='select'){
+    this.play('ui-click',out,t,.45,1,true)
+    this.play('mag-in',out,t+.01,.3,1.15,true)
+   }else if(kind==='back')this.play('mag-out',out,t,.4,1.1,true)
+   else{
+    this.play('pump',out,t,.55,1,true)
+    this.play('shell',out,t+.05,.2,1.2,true)
+   }
+  })
+ }
+ private speaker(e:Pos,reflect:boolean){
+  const c=this.context!,speaker=c.createPanner()
+  speaker.panningModel='equalpower';speaker.distanceModel='inverse'
+  speaker.refDistance=5;speaker.rolloffFactor=.8
+  speaker.positionX.value=e.x;speaker.positionY.value=e.y+1.25;speaker.positionZ.value=e.z
+  speaker.connect(this.effects)
+  if(reflect)speaker.connect(this.returns)
+  return speaker
+ }
+ private event(sim:Simulation,p:Player,e:Sfx,mine:boolean){
+  const c=this.context!,d=Math.hypot(dist(p,e),p.y-e.y)
+  // Bells carry further than anything else in the city.
+  if(d>(e.type==='lure'&&e.name==='bells'?560:e.type==='howl'?320:220)||(e.type==='step'&&d>40)||(e.type==='growl'&&d>growlRange))return
+  const occluded=d>4&&!!(p.inside?!sim.state.zombies.some(z=>z.id===e.id&&z.inside===p.inside):
+   !sim.visible({x:p.x,z:p.z,y:p.y+1.58},{x:e.x,z:e.z,y:e.y+1.25},p.roof))
+  const t=c.currentTime+d/342
+  if(e.type==='drive'){
+   // The pilot's engine and slipstream follow the controls each frame.
+   if(e.id!=='paramotor'||e.id!==p.vehicle)this.drive(sim,e,occluded)
+   return
+  }
+  const loud=e.type==='shot'&&!['melee','throw','blast'].includes(arms(e.name)?.kind??'')||e.type==='blast'||e.type==='crash'
+  const speaker=this.speaker(e,loud||e.type==='growl')
+  const b=c.createBiquadFilter()
+  b.type='lowpass';b.frequency.value=occluded?650:Math.max(2200,19000-d*95)
+  b.connect(this.gain(occluded?.4:1,speaker))
+  // Several staggered layers may share this event's filter and panner.
+  // Release it after the last scheduled sample, even across a pause.
+  const group={speaker,pending:0}
+  this.groups.set(b,group)
+  switch(e.type){
+   case 'shot':{
+    const w=arms(e.name)
+    if(!w)break
+    if(w.kind==='melee'){
+     this.melee={name:e.name,t}
+     if(e.name==='Chainsaw'){this.hold(e,'chainsaw','saw:'+e.id,.5,1,occluded)}
+     else this.play('swing',b,t,.7,heavySwings.has(e.name)?.85:1,mine)
+    }else if(thrown(w)){
+     this.play('swing',b,t,.5,.72,mine)
+    }else if(w.kind==='blast'){
+     // A flare cartridge: a hollow pop, then the burning star.
+     this.play('fireworks',b,t,.6,.7,true)
+     this.play('fire',b,t+.05,.35,1.3)
+    }else{
+     this.play(shotClip[e.name]??'shot-rifle',b,t,1,e.name==='Double-barrel'?.9:1,true)
+     // Pump, bolt and lever weapons cycle their action after each shot.
+     if(e.name==='Shotgun')this.play('pump',b,t+.36,1,1,mine)
+     if(e.name==='Scoped rifle')this.play('bolt',b,t+.42,.55,1,mine)
+     if(e.name==='Lever-action')this.play('rack',b,t+.3,.55,.85,mine)
+     if(mine&&d<3)this.play('casing',b,t+.32,.30,1)
+    }
+    break
+   }
+   case 'reload':{
+    // A payload selector click, and a grenade leaving the rack.
+    if(e.name==='Payload'){this.play('bolt',b,t,.3,1.45,mine);break}
+    if(e.name===thermite){this.play('bolt',b,t,.55,.75,mine);break}
+    const r=arms(e.name)?.reload??1
+    if(e.name==='Ammo')this.play('pickup',b,t,.55,.9,mine)
+    else if(e.name==='Lever-action'){
+     // Tube-fed: one event per round.
+     this.play('shell',b,t+r*.3,.5,1.05)
+    }else if(e.name==='Double-barrel'){
+     this.play('bolt',b,t+.05,.5,.75)
+     this.play('shell',b,t+r*.35,.5)
+     this.play('shell',b,t+r*.55,.5)
+     this.play('bolt',b,t+r*.85,.55,.7)
+    }else if(e.name==='Revolver'){
+     for(let i=0;i<3;i++)this.play('shell',b,t+.2+i*r*.22,.4,1.25)
+     this.play('rack',b,t+r*.88,.45,1.2)
+    }else if(e.name==='Flare gun'){
+     this.play('shell',b,t+r*.4,.5,.9)
+    }else if(e.name==='Shotgun'){
+     for(let i=0;i<4;i++)this.play('shell',b,t+.15+i*r*.2,.5)
+     this.play('pump',b,t+r*.9,1)
+    }else if(e.name==='Crossbow'||e.name==='Compound bow'){
+     this.play('bolt',b,t+r*.3,.5,.8)
+    }else{
+     this.play('mag-out',b,t+r*.1,.55)
+     this.play('mag-in',b,t+r*.55,.6)
+     this.play(e.name==='Scoped rifle'?'bolt':'rack',b,t+r*.82,.6)
+    }
+    break
+   }
+   case 'ignite':
+    this.play('fire',b,t,e.name==='thermite'?1:.45,e.name==='thermite'?.8:1.25,true)
+    break
+   case 'flame':
+    this.hold(e,'fire-loop','flame:'+e.id,.85,1.6,occluded)
+    break
+   case 'siren':
+    this.hold(e,'siren','siren:'+e.id,.9,1,occluded)
+    break
+   case 'lure':
+    // Recorded loops: an electric fire alarm bell, a church peal, a car alarm.
+    // The loudspeaker's tone uses the siren; a road flare hisses.
+    if(e.name==='flare')this.hold(e,'fire-loop','lure:'+e.id,.3,1.9,occluded)
+    else this.hold(e,e.name==='car'?'car-alarm':e.name==='speaker'?'siren':e.name,'lure:'+e.id,e.name==='bells'?1:e.name==='alarm'?.8:.7,e.name==='speaker'?.8:1,occluded)
+    break
+   case 'music':
+    // Recorded loops: an ice cream truck's Entertainer and a street mariachi band.
+    this.hold(e,e.name,'music:'+e.id,e.name==='jingle'?.8:.9,1,occluded)
+    break
+   case 'water':
+   case 'foam':
+    // The monitor's rush: the fire loop, sped up into a hiss of spray.
+    this.hold(e,'fire-loop','hose:'+e.id,.55,e.type==='water'?2.3:1.8,occluded)
+    break
+   case 'blast':
+    if(e.name==='Molotov'){
+     this.play('glass',b,t,.8,1,true)
+     this.play('fire',b,t+.05,.9,1,true)
+    }else if(e.name==='Fireworks')this.play('fireworks',b,t,1,1,true)
+    else if(e.name==='Flare gun'){
+     this.play('fireworks',b,t,.7,.85,true)
+     this.play('fire',b,t+.05,.6,1.2)
+    }
+    else{
+     // A close bang for the crack, a slowed shotgun blast for the body and a
+     // far explosion for the rolling tail, all above the range small speakers lose.
+     this.play('explosion',b,t,1,1,true)
+     this.play('shot-shotgun',b,t+.005,.95,.45,true)
+     this.play('boom',b,t+.02,1,.85,true)
+     this.play('debris',b,t+.3,.6)
+     this.play('glass',b,t+.22,.3,.9)
+    }
+    break
+   case 'break':
+    // A lighter, higher crash for street furniture; shelters shed glass.
+    this.play('crash',b,t,.5,e.name==='bin'||e.name==='stop'?1.35:1.15)
+    if(e.name==='shelter')this.play('glass',b,t+.03,.7)
+    break
+   case 'crash':
+    if(e.name==='Breach')this.play('breach',b,t,.8,1,true)
+    else{
+     this.play('crash',b,t,.9,1,true)
+     this.play('glass',b,t+.04,.45)
+    }
+    break
+   case 'growl':{
+    // A Gorger's roar and its feeding are heard over the crowd's growling.
+    if(e.name==='gorger-roar'){
+     // Layer a short tiger snarl over a lower lion call.
+     // Limit each Gorger to one call every three seconds.
+     if(t<(this.roared.get(e.id)??0))break
+     this.roared.set(e.id,t+3)
+     this.play('gorger-roar',b,t,1,.8+hash(e.id)%6/100,true)
+     this.play('gorger-growl',b,t,.8,.85,true)
+     break
+    }
+    if(e.name==='gorger-eat'){
+     this.play('gorger-eat',b,t,.8,.8,true)
+     if(Math.random()<.5)this.play('gorger-crunch',b,t+.12+Math.random()*.25,.7,.75)
+     break
+    }
+    // Every zombie growls on a timer wherever it is. Only those close enough
+    // to matter are heard, and walls shorten that range further.
+    if(t<this.nextGrowl||(occluded&&d>growlRange*.45))break
+    this.nextGrowl=t+.8
+    // A Gorger has its own guttural voice; the others pitch the common growls.
+    if(e.name==='gorger'){this.play('gorger',b,t,.75,.85,true);break}
+    const rate=e.name==='heavy'?.78:e.name==='runner'?1.1:e.name==='crawler'?1.05:e.name==='spire'?1.28:e.name==='howler'?1.18:e.name==='brood'?.5:e.name==='drowned'?.85:.95
+    this.play('zombie-growl',b,t,.38,rate*(.94+hash(e.id)%12/100))
+    break
+   }
+   case 'death':{
+    if(e.name==='gorger'){
+     // A deep bellow, slowed, dying away; then its weight hits the street.
+     this.play('gorger-death',b,t,1,.6,true)
+     this.play('gorger-growl',b,t+.2,.5,.6)
+     this.play('body-fall',b,t+1.1,1,.4,true)
+     this.play('body-fall',b,t+1.45,.7,.5)
+     break
+    }
+    const rate=e.name==='heavy'?.8:1
+    this.play('zombie-death',b,t,.55,rate,d<25)
+    this.play('body-fall',b,t+.55,.45,rate)
+    break
+   }
+   case 'hurt':
+    // The player is the target; the attacker is beside them.
+    if(e.id===p.id)this.play('player-hurt',this.effects,c.currentTime,.5,1,true)
+    // A Gorger's blow lands with a snap of bone.
+    if(e.name==='gorger'){this.play('gorger-crunch',b,t,.9,.7,true);this.play('body-fall',b,t,.7,.6,true);break}
+    this.play('zombie-attack',b,t,.45,e.name==='heavy'?.82:1,true)
+    break
+   case 'hit':{
+    if(e.name==='blast')break
+    const swung=t-this.melee.t<.6
+    const key=e.name==='ram'?'hit-blunt':swung?(blades.has(this.melee.name)?'hit-blade':'hit-blunt'):'hit-flesh'
+    this.play(key,b,t,swung||e.name==='ram'?.7:.45,1,d<25)
+    break
+   }
+   case 'step':
+    // A Gorger's tread lands like a dropped body.
+    if(e.name==='gorger'){this.play('body-fall',b,t,.8,.55,true);break}
+    this.play(e.name==='water'?'step-water':'step',b,t,mine?.26:.34)
+    break
+   case 'brood':
+    // A wet tearing as a crawler slides out of its caul.
+    this.play('hit-flesh',b,t,.8,.55,true)
+    this.play('body-fall',b,t+.25,.6,.7)
+    break
+   case 'howl':
+    this.play('howl',b,t,1,.92+hash(e.id)%10/100,true)
+    break
+   case 'enter':
+   case 'exit':{
+    if(e.name==='Paramotor')this.play('pickup',b,t,.3,.95)
+    else if(pedal.has(e.name)||boats.has(e.name))this.play('step',b,t,.4)
+    else if(cars.has(e.name))this.play('car-door',b,t+(e.type==='exit'?.15:.3),.6)
+    else this.play('door',b,t,.6)
+    break
+   }
+   case 'pickup':
+    // Switching weapons racks the action; loose items rattle.
+    if(arms(e.name)&&arms(e.name)!.kind!=='melee')this.play('rack',b,t,.4,1.1,mine)
+    else this.play('pickup',b,t,.5,1,mine)
+    break
+   case 'win':{
+    if(this.soundtrack?.ready)break
+    const m=this.music
+    for(const [i,n] of [45,52,57,60,64,69,76].entries())this.tone(m,t+i*.2,3.5,pitch(n),.1)
+   }
+  }
+  if(!group.pending)speaker.disconnect()
+ }
+ private drive(sim:Simulation,e:Sfx,occluded:boolean){
+  const v=sim.state.vehicles.find(a=>a.id===e.id)
+  const speed=Math.abs(v?.speed??0)
+  if(e.name==='Kayak'){
+   if(this.serial++%3===0)this.play('paddle',this.speaker(e,false),this.context!.currentTime,.4)
+   return
+  }
+  if(v?.wing){
+   this.propulsion(e,e.id,v.wing.throttle,occluded)
+   return
+  }
+  if(e.name==='Grackle'){
+   // Eight electric rotors: a high, fast motor whine that climbs with airspeed.
+   this.hold(e,'engine',e.id,.5,1.75+Math.min(1,speed/28)*.45,occluded)
+   return
+  }
+  const bike=pedal.has(e.name),heavy=heavyVehicles.has(e.name),cart=e.name==='Golf cart'
+  const key=bike?'bike':heavy?'engine-heavy':'engine'
+  const rate=bike?.7+speed/16:(heavy?.8:cart?1.3:.85)+Math.min(1,speed/30)*.75
+  const volume=bike?.25+Math.min(.3,speed/40):heavy?.55:cart?.3:.45
+  this.hold(e,key,e.id,volume,rate,occluded)
+ }
+ private propulsion(e:Pos,id:string,power:number,occluded:boolean){
+  const prop='prop:'+id
+  if(power<=0){this.stop(id);this.stop(prop);return}
+  // Thrust rises roughly as shaft speed squared. The field recordings
+  // already contain the small pitch movements of a loaded engine.
+  const spin=Math.sqrt(power),rate=.44+.56*spin
+  this.hold(e,'wing-motor',id,.55*spin,rate,occluded)
+  this.hold(e,'wing-prop',prop,.44*power,rate,occluded)
+ }
+ /** Starts or refreshes a positioned loop that fades out once its events stop arriving. */
+ private hold(e:Pos,key:string,id:string,volume:number,rate:number,occluded:boolean){
+  const c=this.context!,t=c.currentTime
+  let l=this.loops.get(id)
+  if(!l||l.key!==key){
+   if(l)this.stop(id)
+   const speaker=this.speaker(e,false),made=this.loop(key,speaker,0)
+   if(!made){speaker.disconnect();return}
+   l={...made,speaker,seen:0,key}
+   this.loops.set(id,l)
+  }
+  l.seen=t
+  l.speaker.positionX.setTargetAtTime(e.x,t,.05)
+  l.speaker.positionY.setTargetAtTime(e.y+1,t,.05)
+  l.speaker.positionZ.setTargetAtTime(e.z,t,.05)
+  l.src.playbackRate.setTargetAtTime(rate,t,.12)
+  l.gain.gain.setTargetAtTime(volume*(occluded?.45:1),t,.08)
+ }
+ private stop(id:string){
+  const l=this.loops.get(id)
+  if(!l)return
+  const t=this.context!.currentTime
+  l.gain.gain.setTargetAtTime(0,t,.12)
+  l.src.stop(t+.6)
+  l.src.onended=()=>{l.gain.disconnect();l.speaker.disconnect()}
+  this.loops.delete(id)
+ }
+ private tone(out:Bus,t:number,d:number,f:number,volume:number){
+  const c=this.context!,osc=c.createOscillator(),g=this.gain(0,out)
+  osc.type='triangle';osc.frequency.value=f
+  g.gain.setValueAtTime(.0001,t)
+  g.gain.linearRampToValueAtTime(volume,t+.19)
+  g.gain.exponentialRampToValueAtTime(.0001,t+d)
+  osc.connect(g);osc.start(t);osc.stop(t+d+.01)
+  osc.onended=()=>g.disconnect()
+ }
+ private ambient(sim:Simulation,p:Player){
+  const c=this.context!,t=c.currentTime
+  // Offline combat diagnostics render event sounds and the adaptive score.
+  if(t<this.nextAmbient||!('createMediaElementSource' in c)||!globalThis.Audio)return
+  this.nextAmbient=t+.2
+  const mix=soundscape(sim,p)
+  this.wind??=new Ambience(c,'ambience-wind',this.base,this.ext,this.effects)
+  this.wind.update(mix.wind,mix.cutoff)
+  if(mix.lake>0)this.lake??=new Ambience(c,'ambience-lake',this.base,this.ext,this.effects)
+  this.lake?.update(mix.lake,p.inside?780:6500)
+ }
+ update(sim:Simulation,p:Player,events:Sfx[]){
+  const c=this.context
+  if(!c||this.paused||this.muted||c.state!=='running')return
+  const l=c.listener,t=c.currentTime
+  const fx=Math.sin(p.yaw),fz=-Math.cos(p.yaw)
+  if(l.positionX){
+   l.positionX.value=p.x;l.positionY.value=p.y+1.57;l.positionZ.value=p.z
+   l.forwardX.value=fx;l.forwardY.value=0;l.forwardZ.value=fz
+  }else{
+   l.setPosition(p.x,p.y+1.57,p.z)
+   l.setOrientation(fx,0,fz,0,1,0)
+  }
+  let count=0
+  for(const e of events){
+   if(e.type==='spawn')continue
+   if(++count>24)break
+   this.event(sim,p,e,e.id===p.id)
+  }
+  if(p.vehicle==='paramotor'){
+   const v=sim.state.vehicles.find(v=>v.id===p.vehicle)
+   if(v?.wing){
+    this.propulsion(p,v.id,v.wing.throttle,false)
+    // Unlike drive events, air over the rig continues during an unpowered glide.
+    const flow=Math.min(1,Math.abs(v.speed)/12)
+    if(flow>.1)this.hold(p,'wing-wind','slipstream',.35*flow*flow,.74+.37*flow,false)
+    else this.stop('slipstream')
+   }
+  }
+  // The nearest burning ground roars while it lasts.
+  let blaze:Pos|undefined,near=70
+  if(!p.inside)for(const f of sim.state.fires??[]){const d=Math.hypot(dist(f,p),f.y-p.y);if(d<near){near=d;blaze=f}}
+  if(blaze)this.hold(blaze,'fire-loop','blaze',Math.min(.9,4/Math.max(1,near))+.15,.85,false)
+  for(const [id,loop] of this.loops)if(t-loop.seen>.5)this.stop(id)
+  const s=sim.state
+  this.ambient(sim,p)
+  if(!this.soundtrack?.ready)this.score(s,p,t)
+  else if(t>=this.nextCue){
+   // Four looks a second are plenty: a change waits for a bar line anyway.
+   this.nextCue=t+.25
+   this.soundtrack.want(this.director.pick(s,p,t))
+  }
+ }
+ // Generated horde pulse on the music bus while the soundtrack is off.
+ private score(s:Simulation['state'],p:Player,t:number){
+  if(t<this.nextBeat)return
+  let horde=0
+  for(const z of s.zombies)if(z.hp>0&&p.inside===z.inside&&dist(z,p)<53)horde++
+  const pressure=Math.min(1,horde/12)
+  const n=this.beat++,root=[33,33,29,32,33,28,29,26][(n>>3)%8]
+  const beat=30/(65+pressure*56)
+  this.nextBeat=t+beat
+  if(n%4===0)this.tone(this.music,t,beat*9,pitch(root),.07)
+  if(horde>=4&&n%2===0)this.tone(this.music,t+.027,beat*1.5,pitch(root+[12,19,24,15,19,24,27,19][n%8]),.04*pressure)
+ }
+}

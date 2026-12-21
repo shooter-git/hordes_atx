@@ -1,0 +1,111 @@
+import { gridPower, redLight } from './gridPower'
+import * as T from 'three'
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
+
+/** Keep depth together with color while the eye is stationary. Actors,
+ * effects and loot still draw against the real street depth every frame. */
+export class Background {
+  private image = new T.WebGLRenderTarget(1, 1, {
+    depthTexture: new T.DepthTexture(1, 1),
+    type: T.UnsignedByteType,
+    colorSpace: T.SRGBColorSpace,
+    minFilter: T.NearestFilter,
+    magFilter: T.NearestFilter,
+  })
+  private configured = false
+  private last = ''
+  private drawn = ''
+  private size = new T.Vector2()
+  private quad = new FullScreenQuad(
+    new T.ShaderMaterial({
+      uniforms: { street: { value: this.image.texture }, z: { value: this.image.depthTexture } },
+      depthFunc: T.AlwaysDepth,
+      vertexShader: `varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+      fragmentShader: `
+   uniform sampler2D street;
+   uniform sampler2D z;
+   varying vec2 v;
+   void main(){
+    gl_FragDepth=texture2D(z,v).x;
+    gl_FragColor=texture2D(street,v);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }`,
+    })
+  )
+  invalidate() {
+    this.last = this.drawn = ''
+  }
+  // The stationary street cache and the high-quality shadow path are
+  // mutually exclusive. Release the old targets before allocating the next set.
+  selectTargets(shadows: boolean, shadow: T.DirectionalLightShadow) {
+    if (shadows) {
+      this.invalidate()
+      this.image.setSize(1, 1)
+    } else if (shadow.autoUpdate && (shadow.map || shadow.mapPass)) {
+      shadow.dispose()
+      // Three allocates a new target when it sees a null map on reactivation.
+      shadow.map = shadow.mapPass = null
+    }
+  }
+  composite(
+    r: T.WebGLRenderer,
+    scene: T.Scene,
+    camera: T.PerspectiveCamera,
+    city: T.Group,
+    sky: T.Object3D,
+    hour: number,
+    revision: number,
+    quality = 0
+  ) {
+    // Preserve highlights for the final ACES pass when HDR targets are supported.
+    if (!this.configured) {
+      this.configured = true
+      if (r.extensions?.has('EXT_color_buffer_float')) {
+        this.image.texture.type = T.HalfFloatType
+        this.image.texture.colorSpace = T.LinearSRGBColorSpace
+      }
+    }
+    const size = r.getDrawingBufferSize(this.size)
+    const key = [
+      ...camera.position.toArray(),
+      ...camera.quaternion.toArray(),
+      camera.fov.toFixed(2),
+      camera.aspect,
+      camera.zoom,
+      quality,
+      size.x,
+      size.y,
+      Math.floor(hour * 60 + 1e-7),
+      revision,
+      redLight.value,
+      gridPower.value,
+    ].join(',')
+    if (this.last !== key) {
+      this.last = key
+      this.drawn = ''
+      r.render(scene, camera)
+      return
+    }
+    if (key !== this.drawn) {
+      this.image.setSize(size.x, size.y)
+      this.drawn = key
+      const hide = [...scene.children, ...camera.children].filter(
+        (o) => o.visible && o !== camera && o !== sky && o !== city && !(o instanceof T.Light)
+      )
+      hide.forEach((o) => (o.visible = false))
+      r.setRenderTarget(this.image)
+      r.render(scene, camera)
+      r.setRenderTarget(null)
+      hide.forEach((o) => (o.visible = true))
+    }
+    const clear = r.autoClear
+    r.autoClear = false
+    city.visible = sky.visible = false
+    r.clear()
+    this.quad.render(r)
+    r.render(scene, camera)
+    city.visible = sky.visible = true
+    r.autoClear = clear
+  }
+}

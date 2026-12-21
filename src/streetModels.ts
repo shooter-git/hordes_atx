@@ -1,0 +1,82 @@
+import {westSeventhHillNorth} from './westSeventhHillNorth'
+import {westEighthNorth} from './westEighthNorth'
+import {westSeventhHillSouth} from './westSeventhHillSouth'
+import {westEighthSouth} from './westEighthSouth'
+import {westNinthSouth} from './westNinthSouth'
+import {westNinthNorth} from './westNinthNorth'
+import {ninthNorth} from './ninthNorth'
+import {ninthSouth} from './ninthSouth'
+import {sampsonHouse} from './sampsonHouse'
+import {regency} from './regency'
+import { westTenthNorth } from './westTenthNorth'
+import { westTenthSouth } from './westTenthSouth'
+import { peaseCampus } from './peaseCampus'
+import { earle } from './earle'
+import { guadalupeWest } from './guadalupeWest'
+import { antonioWest } from './antonioWest'
+import { nuecesEast } from './nuecesEast'
+import { rioVillas } from './rioVillas'
+import { rioNorth } from './rioNorth'
+import { granger } from './granger'
+import { lavacaOffice } from './lavacaOffice'
+import { nuecesDisplays, nuecesExterior } from './nueces'
+import { rioDisplays, rioExterior } from './rio'
+import { stackDisplays, stackExterior } from './guadStack'
+import { westNinthExterior, westNinthDisplays } from './westNinth'
+import { bremondExterior, bremondDisplays } from './bremond'
+import { guadalupeEastDisplays, guadalupeEastExterior } from './guadalupeEast'
+import { guadalupeMidDisplays, guadalupeMidExterior } from './guadalupeMid'
+import { guadalupeSixthDisplays, guadalupeSixthExterior } from './guadalupeSixth'
+import { guadalupeEighthDisplays, guadalupeEighthExterior } from './guadalupeEighth'
+import { guadalupeTenthDisplays, guadalupeTenthExterior } from './guadalupeTenth'
+import { jacintoSecondDisplays, jacintoSecondExterior } from './jacintoSecond'
+import { jacintoFourthDisplays, jacintoFourthExterior } from './jacintoFourth'
+import { jacintoSixthDisplays, jacintoSixthExterior } from './jacintoSixth'
+import { jacintoEighthDisplays, jacintoEighthExterior } from './jacintoEighth'
+import { jacintoTenthDisplays, jacintoTenthExterior } from './jacintoTenth'
+import { jacintoWaterfrontDisplays, jacintoWaterfrontExterior } from './jacintoWaterfront'
+import { streetSheet, type StreetSheet } from './streetSheets'
+
+const models = {
+  earle: { exterior: earle, displays: () => {} },
+  guadalupeWest: { exterior: guadalupeWest, displays: () => {} },
+  antonioWest: { exterior: antonioWest, displays: () => {} },
+  nuecesEast: { exterior: nuecesEast, displays: () => {} },
+  rioVillas: { exterior: rioVillas, displays: () => {} },
+  westNinthNorth: { exterior:westNinthNorth,displays:()=>{} },
+  westSeventhHillNorth: { exterior:westSeventhHillNorth,displays:()=>{} },
+  westEighthNorth: { exterior:westEighthNorth,displays:()=>{} },
+  westSeventhHillSouth: { exterior:westSeventhHillSouth,displays:()=>{} },
+  westEighthSouth: { exterior:westEighthSouth,displays:()=>{} },
+  westNinthSouth: { exterior:westNinthSouth,displays:()=>{} },
+  ninthNorth: { exterior:ninthNorth,displays:()=>{} },
+  ninthSouth: { exterior:ninthSouth,displays:()=>{} },
+  sampsonHouse: { exterior:sampsonHouse,displays:()=>{} },
+  regency: { exterior:regency,displays:()=>{} },
+  westTenthSouth: { exterior: westTenthSouth, displays: () => {} },
+  westTenthNorth: { exterior: westTenthNorth, displays: () => {} },
+  pease: { exterior: peaseCampus, displays: () => {} },
+  rioNorth: { exterior: rioNorth, displays: () => {} },
+  granger: { exterior: granger, displays: () => {} },
+  lavacaOffice: { exterior: lavacaOffice, displays: () => {} },
+  nueces: { exterior: nuecesExterior, displays: nuecesDisplays },
+  rio: { exterior: rioExterior, displays: rioDisplays },
+  stack: { exterior: stackExterior, displays: stackDisplays },
+  westNinth: { exterior: westNinthExterior, displays: westNinthDisplays },
+  bremond: { exterior: bremondExterior, displays: bremondDisplays },
+  guadalupeEast: { exterior: guadalupeEastExterior, displays: guadalupeEastDisplays },
+  guadalupeMid: { exterior: guadalupeMidExterior, displays: guadalupeMidDisplays },
+  guadalupeSixth: { exterior: guadalupeSixthExterior, displays: guadalupeSixthDisplays },
+  guadalupeEighth: { exterior: guadalupeEighthExterior, displays: guadalupeEighthDisplays },
+  guadalupeTenth: { exterior: guadalupeTenthExterior, displays: guadalupeTenthDisplays },
+  jacintoSecond: { exterior: jacintoSecondExterior, displays: jacintoSecondDisplays },
+  jacintoFourth: { exterior: jacintoFourthExterior, displays: jacintoFourthDisplays },
+  jacintoSixth: { exterior: jacintoSixthExterior, displays: jacintoSixthDisplays },
+  jacintoEighth: { exterior: jacintoEighthExterior, displays: jacintoEighthDisplays },
+  jacintoTenth: { exterior: jacintoTenthExterior, displays: jacintoTenthDisplays },
+  jacintoWaterfront: { exterior: jacintoWaterfrontExterior, displays: jacintoWaterfrontDisplays },
+} satisfies Record<StreetSheet, unknown>
+export function streetModel(id: string) {
+  const key = streetSheet(id)
+  return key && models[key]
+}

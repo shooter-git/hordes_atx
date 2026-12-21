@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#080e0e" />
+    <title>Hordes ATX</title>
+    <meta name="application-name" content="Hordes ATX" />
+    <meta name="apple-mobile-web-app-title" content="Hordes ATX" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="preload" as="image" href="/dusk.png" />
+  </head>
+  <body>
+    <dialog id="reconnect" aria-labelledby="load-title" style="margin:auto;max-width:min(90vw,360px);padding:24px;color:#eeeade;background:#101718;border:none;border-top:3px solid #ff622a;font:18px/1.4 system-ui,sans-serif">
+      <strong id="load-title">Hordes ATX couldn’t start</strong>
+      <p id="load-note" role="status" style="margin:12px 0">Check your connection and try again.</p>
+      <button id="try-again" style="min-height:44px;padding:0 20px;background:#ff622a;color:#101718;border:0;font-weight:bold;cursor:pointer">Try again</button>
+    </dialog>
+    <canvas id="world"></canvas>
+    <div id="hud" hidden>
+      <div id="scope" hidden>
+        <div class="lens" aria-hidden="true">
+          <svg class="focus-ring" viewBox="-100 -100 200 200" fill="none">
+            <circle r="97" stroke="#d8faff" opacity=".18" stroke-width=".5" stroke-dasharray="36 116.37" transform="rotate(-51)"/>
+            <circle r="94" stroke="#101719" opacity=".7" stroke-width=".4"/>
+            <path class="focus-lines" d="M-100 0h92M8 0h92M0 -100v92M0 8v92" stroke="#131616" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
+            <path d="M-100 0h52M48 0h52M0 48v52" stroke="#101415" stroke-width="1.25"/>
+          </svg>
+          <svg class="focus-point" viewBox="-24 -24 48 48" fill="none">
+            <path class="focus-arc" d="M-13 -7A15 15 0 0 1 13 -7M-13 7A15 15 0 0 0 13 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <circle r="3.5" fill="#171615"/>
+            <circle r="2.25" fill="#ff5628"/>
+            <circle r="1" fill="#fff8dd"/>
+          </svg>
+          <span id="power"></span>
+        </div>
+      </div>
+      <div id="top"></div>
+      <div id="bearing"></div>
+      <div id="heading"></div>
+      <div id="health"></div>
+      <div id="ammo"></div>
+      <div id="cross"></div>
+      <div id="hit"></div>
+      <div id="blood"></div>
+      <div id="prompt"></div>
+      <div id="notice"></div>
+      <div id="markers"></div>
+      <div id="touch"></div>
+    </div>
+    <section id="home">
+      <div id="ashes"></div>
+      <div class="tools">
+        <button id="install" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5"/>
+          </svg>
+          Install
+        </button>
+        <button id="sound" title="Sound" aria-label="Toggle sound"></button
+        ><button id="full" title="Fullscreen" aria-label="Toggle fullscreen"></button>
+      </div>
+      <div id="main">
+        <header>
+          <div class="eyebrow"><span>★</span> Austin, Texas <i></i> 2026</div>
+          <h1>HORDES<span>ATX</span></h1>
+          <p>Clear downtown. Hold it for 24 hours.</p>
+        </header>
+        <nav id="menu"></nav>
+      </div>
+      <footer><span id="hints"></span><span class="release"><span id="offline" role="status"></span><span id="version"></span></span></footer>
+    </section>
+    <dialog id="install-guide" aria-labelledby="install-title">
+      <div class="app-name"><img src="/apple-touch-icon.png" alt="" width="48" height="48" />Hordes ATX</div>
+      <h2 id="install-title">Add to Home Screen</h2>
+      <ol id="install-steps"></ol>
+      <p>Open the new icon while online. Wait for “Offline ready” on the main menu before playing offline.</p>
+      <button id="install-close" class="primary" autofocus>Got it</button>
+    </dialog>
+    <section id="overlay" hidden><article id="panel"></article></section>
+    <div id="toast" hidden></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

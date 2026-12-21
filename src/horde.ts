@@ -1,0 +1,701 @@
+import type { Sole } from './contact'
+import type { Paving } from './paving'
+import {crowdShape,bakedNormal,frames,clips,clipPose,crowdSample,type Movement} from './crowd'
+import {trousers,footwear} from './trousers'
+import * as T from 'three'
+import {garment,portrait,expressions,eyelidWeight} from './portrait'
+import {sleeveGeometry,handGeometry} from './sleeves'
+import {surfaceAtlas} from './surface'
+import {ActorLight,packNormal} from './actorLight'
+import {shoulderRoom,yieldShoulder} from './shoulderRoom'
+import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
+import {Batch,random,hash} from './mesh'
+import {broodModel,breathe} from './brood'
+import {GorgerBody,gorgerReady,loadGorger} from './gorger'
+import {build,lobbyY,type Access,type Zombie,type Simulation,type Player,type Pos} from './sim'
+import {clamp} from './city'
+
+// Twelve rigged bodies. Looks 12-23 reuse body look%12 in the clothes of
+// the people caught in the outbreak: hospital patient, paramedic, police
+// officer, construction crew, UT student, office worker, line cook, jogger,
+// firefighter, nurse, musician and National Guard, with pallid skin and gore.
+const shirts=[0x85544a,0x365454,0xaa966e,0x46505c,0x87433e,0x677451,0x474452,0x89745e,0x37516a,0xbab6a1,0x657c79,0x876137,
+ 0x8fa7b5,0x1f2a3a,0x1b2433,0xd9651e,0xbf5700,0x2e3034,0xd8d4c6,0xb5d82c,0x9c8456,0x2f7f86,0x4b6a8f,0x7a7458]
+const skin=[0x978775,0xb1a28d,0x8f796b,0x6b574d,0x9c977d,0x786958,0x968171,0x766252,0x978c78,0x9f8a6b,0x968374,0x786451,
+ 0x8d8a7c,0x7d7a68,0x6f6052,0x8a7d68,0x9a917a,0x8c8676,0x7a6a5a,0x88806a,0x6d5e50,0x958b78,0x847462,0x6b5e4f]
+const trousersColors=[0x303d46,0x453c2f,0x333739,0x575748]
+const lookPants=[...Array.from({length:12},(_,i)=>trousersColors[i%4]),
+ 0x8fa7b5,0x222b38,0x1a2130,0x34445a,0x8c7a5a,0x2a2c30,0x2c2c2c,0x18191b,0x8f7a50,0x2c757b,0x252f40,0x726c52]
+const hairColors=[0x34271f,0x211e1b,0x573e33,0x4f4536,0x30231f,0x433e39,0x433125,0x64563f,0x241e1b,0x332922,0x625144,0x51463d,
+ 0x2f2620,0x1d1a17,0x221d19,0x4a3a2c,0x5a4030,0x3a2e26,0x1c1916,0x6a5238,0x2a221c,0x3c2c22,0x5c4a36,0x2a2420]
+// Blood and grime on the outbreak looks, as a share of soaked surface.
+const gore=[...Array(12).fill(0),.5,.42,.36,.3,.38,.33,.46,.28,.4,.44,.35,.3]
+export const looks=shirts.length
+const colors=(list:number[])=>list.map(hex=>new T.Color(hex))
+const textiles={skin:colors(skin),hair:colors(hairColors),pants:colors(lookPants)}
+const stride=Math.PI*2
+let atlas:T.DataTexture|undefined
+const Vec=T.Vector3
+function body(look:number,material:T.MeshLambertMaterial,low=false){
+ const m=new Batch(),bones:T.Bone[]=[],weights:number[]=[],indices:number[]=[]
+ const type=look%12
+ const shirt=shirts[look],flesh=skin[look],pants=lookPants[look]
+ const hair=hairColors[look]
+ function joint(parent:number,x:number,y:number,z:number){
+  const bone=new T.Bone()
+  if(parent>=0)bones[parent].add(bone)
+  bone.position.set(x,y,z);bones.push(bone)
+ }
+ const bind=()=>{
+  while(weights.length<m.pos.length/3*4){
+   indices.push(bones.length-1,0,0,0);weights.push(1,0,0,0)
+  }
+ }
+ joint(-1,0,.9,0)
+ bind()
+ joint(0,0,.04,0)
+ const garmentStart=m.pos.length/3
+ const neckStart=low?0:garment(m,type,shirt,flesh)
+ bind()
+ joint(1,0,.54,0)
+ const head=m.pos.length/3
+ if(!low)portrait(m,type,flesh,hair,shirt)
+ bind()
+ for(const s of [-1,1]){
+  joint(1,.219*s,.425,0)
+  const forearm=low?0:sleeveGeometry(m,garmentStart,s,type,shirt,flesh,bones.length-1,weights,indices)
+  bind()
+  joint(bones.length-1,.036*s,-.292,0)
+  if(!low)handGeometry(m,s,type,flesh,forearm)
+  bind()
+  joint(0,s*.099,-.03,0)
+  bind()
+  joint(bones.length-1,0,-.4,0)
+  bind()
+ }
+ if(!low)trousers(m,garmentStart,type,pants,indices,weights)
+ for(const s of [-1,1]){
+  joint(s<0?6:10,0,-.383,0)
+  if(!low)footwear(m,s,type)
+  bind()
+ }
+ if(!low){
+  // Vary build about the bind joints without stretching the skeleton or
+  // changing the sole positions and reach used by the contact solver.
+  const build=[1.03,.91,.86,1,.94,1.04,.93,.88,1.05,1.01,.94,.92][type]
+  for(let i=0;i<m.pos.length;i+=3){
+   const joint=indices[i/3*4]
+   if(joint===2){
+    m.pos[i+1]=1.622+(m.pos[i+1]-1.622)*(.937+type%3*.023)
+   }else if(joint===3||joint===7||joint===4||joint===8){
+    const origin=(joint===3||joint===4?-.225:.225)
+    m.pos[i]=origin+(m.pos[i]-origin)*build
+    m.pos[i+2]*=build
+   }
+  }
+ }
+ // The upper neck follows the skull when the head turns. The lower
+ // rings stay with the collar, including when the actor looks sideways.
+ if(!low)for(let i=neckStart;i<head;i++){
+   const t=T.MathUtils.smoothstep(m.pos[3*i+1],1.43,1.562)
+   indices[i*4+1]=2
+   weights[i*4]=1-t
+   weights[i*4+1]=t
+ }
+ if(!low&&gore[look])bloody(m,indices,look)
+ const region=low?crowdShape(m,indices,weights):undefined
+ const geo=m.geo()
+ if(region)geo.setAttribute('region',region)
+ if(!low){
+  expressions(geo,head,type)
+ }
+ geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4))
+ const model=new T.SkinnedMesh(geo,material)
+ model.add(bones[0]);model.bind(new T.Skeleton(bones))
+ model.frustumCulled=false;model.castShadow=model.receiveShadow=true
+ return model
+}
+// Soak irregular patches of the torso, arms, hands and face in dried blood,
+// heaviest down the front, and dull the rest with grime.
+function bloody(m:Batch,indices:number[],look:number){
+ const share=gore[look],seed=look*7.31
+ const blood=new T.Color(0x3d0805),grime=new T.Color(0x2b2720),c=new T.Color()
+ for(let i=0;i<m.pos.length/3;i++){
+  const x=m.pos[3*i],y=m.pos[3*i+1],z=m.pos[3*i+2],joint=indices[4*i]
+  const n=Math.sin(x*21+seed)*Math.sin(y*15-seed*.7)*Math.sin(z*27+seed*1.3)+.45*Math.sin(x*57+y*43+z*51+seed*2.1)
+  // Front of the chest and chin take most of it; legs only spatter.
+  const front=z<0?.22:0,reach=joint===1||joint===2?1:joint===3||joint===4||joint===7||joint===8?.8:.45
+  const soak=T.MathUtils.smoothstep(n+front*reach,.62-share,.9-share)*reach
+  c.setRGB(m.rgb[3*i],m.rgb[3*i+1],m.rgb[3*i+2]).lerp(grime,.12).lerp(blood,soak*.85)
+  m.rgb[3*i]=c.r;m.rgb[3*i+1]=c.g;m.rgb[3*i+2]=c.b
+ }
+}
+// A grounded stride is linear during the planted part. The other shoe swings
+// forward with a toe lift. A two-link solve then chooses the knee bend that
+// reaches each sampled tread while keeping the stance shoe horizontal.
+type Foot = { reach: number, floor: number, lift: number, roll: number }
+const pace = (rush:boolean,cycle:number) => rush ? 1.86 : [1.23,1.04,1.34][cycle]
+
+function strideFoot(t:number,side:number,rush:boolean,cycle:number,weight:number):Foot {
+  const turn = (t / stride + side * .5) % 1
+  const stance = rush ? .36 : .5
+  const distance = pace(rush,cycle) * stance * weight
+  const swing = clamp((turn - stance)/(1-stance), 0, 1)
+  const lift = Math.sin(Math.PI*swing)
+  const sliding = turn < stance ? turn/stance : .5 + .5*Math.cos(Math.PI*swing)
+  const height = rush ? .26 : cycle === 1 && side === 1 ? .064 : .135
+  return {reach:distance*(.5-sliding),floor:0,lift:height*lift*weight,roll:.21*lift*weight}
+}
+
+function plant(b:T.Bone[],feet:Foot[],dip:number,advance:number){
+  const upper=.4,lower=.383
+  let pelvis=.881
+  for(const f of feet){
+    const limit=Math.sqrt(Math.max(.01,(upper+lower-.001)**2 - f.reach*f.reach))
+    pelvis=Math.min(pelvis,.03+f.floor+.076+f.lift+limit)
+  }
+  b[0].position.y=pelvis-dip+advance*.68
+  for(let i=0;i<2;i++){
+    const foot=feet[i],index=5+4*i
+    const length=pelvis-dip-.03-foot.floor-.076-foot.lift
+    const cosKnee=clamp((length*length+foot.reach**2-upper**2-lower**2)/(2*upper*lower))
+    const knee=-Math.acos(cosKnee)
+    const hip=Math.atan2(foot.reach,length)-Math.atan2(lower*Math.sin(knee),upper+lower*Math.cos(knee))
+    b[index].position.y=-.03
+    b[index].rotation.set(hip+advance*(i?.72:.16),0,0)
+    b[index+1].rotation.set(knee-.47*advance,0,0)
+    b[11+i].rotation.set(-hip-knee+foot.roll,0,0)
+  }
+}
+
+// A crawler spans several stair treads. Support the torso along the ramp
+// through their upper edges, including either end of the flight. Rotating
+// about world X before yaw also handles a crosswise or downhill crawl.
+function ramp(room:Access,z:number){
+  const run=room.d*.4-1
+  return room.y+1.8*clamp((room.z-room.d*.1-z)/run,0,1)
+}
+function orient(mesh:T.Object3D,a:Pos & {yaw:number},room?:Access){
+  let angle=0,y=a.y
+  if(room){
+    const radius=1.14*Math.abs(Math.cos(a.yaw))+.66*Math.abs(Math.sin(a.yaw))
+    const front=a.z-radius,back=a.z+radius
+    const high=lobbyY(room,front),low=lobbyY(room,back)
+    y=high
+    if(high>low){
+      const grade=(ramp(room,front)-ramp(room,back))/(radius*2)
+      angle=Math.atan(grade)
+      // Tighten the support plane against the actual risers in this span.
+      // A full continuous ramp would leave a crosswise body above a tread.
+      y=Math.max(high-grade*radius,low+grade*radius)
+      const run=room.d*.4-1,start=room.z-room.d*.1
+      for(let j=1;j<=10;j++){
+        const z=start-run*j/10
+        if(z>=front&&z<=back)y=Math.max(y,room.y+j*.18+grade*(z-a.z))
+      }
+    }
+  }
+  mesh.position.set(a.x,y,a.z)
+  mesh.rotation.set(angle,-a.yaw,0,'XYZ')
+}
+
+// Solve swing about local X to support each elbow and hand. The target
+// height is the projection of a rotated link onto the parent's up axis.
+const upAxis=new Vec(),linkEnd=new Vec(),localAxis=new Vec(),inverse=new T.Quaternion()
+function support(bone:T.Bone,axis:T.Vector3,end:T.Vector3,rise:number){
+  const v=linkEnd.copy(end).applyQuaternion(bone.quaternion)
+  const p=axis.y*v.y+axis.z*v.z,q=axis.z*v.y-axis.y*v.z
+  const offset=Math.acos(clamp((rise-axis.x*v.x)/Math.max(.001,Math.hypot(p,q))))
+  bone.rotation.x+=clamp(Math.atan2(q,p)-(q<0?-offset:offset),-.54,.54)
+  return axis.dot(linkEnd.copy(end).applyQuaternion(bone.quaternion))
+}
+const fingers=new Vec(0,-.428,-.039)
+function crawlHands(b:T.Bone[],swing:number,swipe:number){
+  upAxis.set(0,1,0).applyQuaternion(inverse.copy(b[0].quaternion).invert())
+  const chest=b[0].position.y+upAxis.dot(b[1].position)
+  upAxis.applyQuaternion(inverse.copy(b[1].quaternion).invert())
+  for(const j of [3,7]){
+    const shoulder=chest+upAxis.dot(b[j].position)
+    const lift=Math.max(0,(j===3?-1:1)*swing)*.106+(j===3?.12:.04)*swipe
+    const elbow=shoulder+support(b[j],upAxis,b[j+1].position,.074+lift-shoulder)
+    localAxis.copy(upAxis).applyQuaternion(inverse.copy(b[j].quaternion).invert())
+    support(b[j+1],localAxis,fingers,.051+lift-elbow)
+  }
+}
+
+// A rounded shoe can miss the uphill step under the corner of its bounding
+// box. On a bent knee the trouser cuff can also reach the riser before the
+// shoe. Cache rigid vertices in joint space once per shared geometry.
+const contactPoint=new Vec()
+type Contacts={legs:number[][],body:number[][],legBlend:number[],bodyBlend:number[]}
+const samples=new WeakMap<T.BufferGeometry,Contacts>()
+function plantContact(mesh:T.SkinnedMesh,room:Access,crawl:boolean){
+  const g=mesh.geometry,{bones,boneInverses}=mesh.skeleton
+  let points=samples.get(g)
+  if(!points){
+    points={legs:bones.map(()=>[]),body:bones.map(()=>[]),legBlend:[],bodyBlend:[]}
+    const pos=g.attributes.position,skin=g.attributes.skinIndex
+    for(let i=0;i<pos.count;i++){
+      // Most trouser vertices have all their weight on the second joint.
+      // Preserve both weights around a bending knee or elbow.
+      const w=g.attributes.skinWeight
+      if(w.getX(i)!==1&&w.getY(i)!==1){
+        points.bodyBlend.push(i)
+        if(pos.getY(i)<.56)points.legBlend.push(i)
+        continue
+      }
+      const joint=w.getX(i)===1?skin.getX(i):skin.getY(i)
+      const p=contactPoint.fromBufferAttribute(pos,i).applyMatrix4(boneInverses[joint])
+      points.body[joint].push(p.x,p.y,p.z)
+      if(pos.getY(i)<.56)points.legs[joint].push(p.x,p.y,p.z)
+    }
+    samples.set(g,points)
+  }
+  mesh.updateMatrixWorld(true)
+  const groups=crawl?points.body:points.legs
+  let gap=Infinity
+  for(let j=0;j<groups.length;j++){
+    const v=groups[j],e=bones[j].matrixWorld.elements
+    for(let i=0;i<v.length;i+=3){
+      const x=v[i],y=v[i+1],z=v[i+2]
+      const height=e[1]*x+e[5]*y+e[9]*z+e[13]
+      const depth=e[2]*x+e[6]*y+e[10]*z+e[14]
+      gap=Math.min(gap,height-lobbyY(room,depth))
+    }
+  }
+  for(const i of crawl?points.bodyBlend:points.legBlend){
+    const p=mesh.getVertexPosition(i,contactPoint).applyMatrix4(mesh.matrixWorld)
+    gap=Math.min(gap,p.y-lobbyY(room,p.z))
+  }
+  mesh.position.y+=clamp(.002-gap,-.195,.195)
+}
+
+function pose(b:T.Bone[],t:number,rush:boolean,crawl:boolean,cycle:number,hit:number,attack:number,climb:number,speed:number,feet?:Foot[],part='',breath=t){
+ const swing=Math.sin(t),limp=cycle===1?.107:0,run=rush?1.42:1,weight=clamp(speed*1.41,0)
+ const bend=climb>0?Math.sin(Math.min(1,climb/1.4)*Math.PI):0
+ const flinch=Math.sin(clamp(hit/.22,0)*Math.PI),buckled=part==='leg'?flinch:0
+ const swipe=Math.sin(clamp(attack/(rush?.86:1.26),0)*Math.PI)
+ const idle=Math.sin(breath)*.033
+ b[0].position.y=.266+Math.sin(t*2)*.016*weight+.68*bend-.018*buckled
+ b[0].rotation.set(crawl?-1.35:0,0,0)
+ b[1].rotation.set(-.189+flinch*.4+(rush?-.21:0)+.052*swing-.181*swipe+idle,Math.sin(t)*.143+flinch*.12,.069*swing+limp)
+ b[2].rotation.set((crawl?.8:.2)+.14*Math.cos(t)+flinch*(part==='head'?.67:.25),Math.sin(t*.5)*.23+idle*2,.18-cycle*.15+flinch*.17)
+ for(let j=0;j<2;j++){
+  const s=j?1:-1,i=3+4*j,step=s*swing*weight
+  const reach=crawl?2.64:.34+cycle*.19
+  b[i].rotation.set(reach+swipe*(crawl?.29:.94)-step*(crawl?.128:.46*run)+.76*bend+idle,-.15*s,s*(.18+flinch*.19))
+  b[i+1].rotation.x=.43+(rush?.79:0)+Math.cos(t)*.15
+  if(crawl){
+    b[i+2].position.y=-.03
+    b[i+2].rotation.set(step*.049+.036,0,s*.19)
+    b[i+3].rotation.x=-.226-Math.max(0,s*Math.cos(t))*.12*weight
+    b[11+j].rotation.set(1.18+step*.14,0,0)
+  }
+ }
+ if(crawl&&!climb)crawlHands(b,swing*weight,swipe)
+ if(!crawl){
+   const targets=feet??[0,1].map(i=>strideFoot(t,i,rush,cycle,weight))
+   const limpDip=cycle===1?.037*Math.max(0,swing)*weight:0
+   plant(b,targets,.118*buckled+limpDip+.015*swipe,bend)
+ }
+}
+// Local-space point masses are initialized from the current skinned pose.
+// Bone lengths and diagonal constraints keep the shoulders and pelvis together.
+class Collapse{
+ private points:T.Vector3[]=[]
+ private previous:T.Vector3[]=[]
+ private axes:T.Vector3[]=[]
+ private orientation:T.Quaternion[]=[]
+ private ends=[1,2,11,4,12,6,14,8,13,10,15]
+ private parents=[-1,0,1,1,3,0,5,1,7,0,9]
+ private spans:number[][]=[]
+ private acc=0
+ private age=0
+ private correction?:number
+ // Particle radii approximate the animated clothing. Once at rest, resolve
+ // the actual lowest point against the tread directly beneath each vertex.
+ // Cache the offset per actor so the skin is read only once, even on a ramp.
+ seat(mesh:T.SkinnedMesh,room:Access,dead:number){
+  if(dead<2.5)return
+  if(this.correction===undefined){
+   mesh.updateMatrixWorld(true)
+   let gap=Infinity
+   for(let j=0;j<mesh.geometry.attributes.position.count;j++){
+    const p=mesh.getVertexPosition(j,contactPoint).applyMatrix4(mesh.matrixWorld)
+    gap=Math.min(gap,p.y-lobbyY(room,p.z))
+   }
+   this.correction=clamp(.003-gap,-.12,.12)
+  }
+  mesh.position.y+=this.correction*clamp((dead-2.5)*10,0,1)
+ }
+ private floor:number[]=[]
+ private contact?: (p:T.Vector3)=>number
+ constructor(b:T.Bone[],z:Zombie,room?:Access,scale=1){
+  if(room){
+    const sin=Math.sin(z.yaw),cos=Math.cos(z.yaw)
+    // Project each particle back into lobby coordinates before enforcing
+    // contact. This supports a fallen body across different elevations.
+    this.contact=p=>(ramp(room,z.z+(sin*p.x+cos*p.z)*scale)-z.y)/scale
+  }
+  const rng=random(hash(z.id))
+  for(let i=0;i<this.parents.length;i++){
+   const parent=this.parents[i]
+   const offset=b[i].position.clone(),q=b[i].quaternion.clone()
+   if(parent>=0){
+    offset.applyQuaternion(this.orientation[parent]).add(this.points[parent])
+    q.premultiply(this.orientation[parent])
+   }
+   this.points.push(offset);this.orientation.push(q)
+  }
+  for(const i of [2,4,8,6,10]){
+   const end=new Vec(0,i===2?.27:i===4||i===8?-.382:-.414,i===2?-.045:-.025)
+   this.points.push(end.applyQuaternion(this.orientation[i]).add(this.points[i]))
+  }
+  const link=(i:number,j:number,k=1)=>this.spans.push([i,j,this.points[i].distanceTo(this.points[j]),k])
+  for(let i=0;i<this.points.length;i++){
+   if(i<11){
+    this.axes.push(this.points[this.ends[i]].clone().sub(this.points[i]).normalize())
+    if(i>0)link(i,this.parents[i])
+    if(this.ends[i]>=11)link(i,this.ends[i])
+   }
+   const v=this.points[i],kick=(z.reaction==='ram'||z.reaction==='blast'?1.52:.57)
+   const speed=(v.y+.2)*kick
+   this.previous.push(v.clone().sub(new Vec((rng()-.5)*speed,.23*speed,speed*(.92+rng()*.4)).multiplyScalar(1/60)))
+   this.floor.push(i===11?.17:i<3?.177:i===14||i===15?.148:i===3||i===7?.097:.081)
+  }
+  for(const pair of [[3,7],[3,2],[7,2],[5,9],[0,2],[0,3],[0,7],[1,5],[1,9],[3,5],[7,9],[5,7],[9,3]])link(pair[0],pair[1])
+  for(const pair of [[0,11],[1,11],[3,12],[7,13],[5,14],[9,15],[6,10],[12,13]])link(pair[0],pair[1],.034)
+ }
+ update(b:T.Bone[],dt:number){
+  const p=this.points,delta=new Vec()
+  this.acc+=Math.min(dt,.1)
+  while(this.acc>=1/60&&this.age<2.5){
+   this.acc-=1/60;this.age+=1/60
+   for(let i=0;i<p.length;i++){
+    const a=p[i],prev=this.previous[i]
+    delta.subVectors(a,prev).multiplyScalar(a.y<this.floor[i]+(this.contact?.(a)??0)+.01?.69:.991)
+    prev.copy(a);a.add(delta);a.y-=9.81/3600
+   }
+   for(let pass=0;pass<6;pass++){
+    for(const [i,j,d,k] of this.spans){
+     delta.subVectors(p[j],p[i])
+     delta.multiplyScalar(.5*k*(1-d/Math.max(delta.length(),.00001)))
+     p[i].add(delta);p[j].sub(delta)
+    }
+    for(let i=0;i<p.length;i++)p[i].y=Math.max(p[i].y,this.floor[i]+(this.contact?.(p[i])??0))
+   }
+  }
+  b[11].rotation.set(0,0,0);b[12].rotation.set(0,0,0)
+  const orientations:T.Quaternion[]=[]
+  for(let i=0;i<this.parents.length;i++){
+   const q=new T.Quaternion().setFromUnitVectors(this.axes[i],delta.subVectors(p[this.ends[i]],p[i]).normalize()).multiply(this.orientation[i])
+   orientations.push(q)
+   b[i].position.copy(p[i])
+   b[i].quaternion.copy(q)
+   if(i===0)continue
+   const parent=this.parents[i],inverse=orientations[parent].clone().invert()
+   b[i].position.sub(p[parent]).applyQuaternion(inverse)
+   b[i].quaternion.premultiply(inverse)
+  }
+ }
+}
+function farBatch(light:ActorLight){
+ const mat=new T.MeshLambertMaterial({vertexColors:true})
+ const model=body(0,mat,true),g=model.geometry
+ const n=g.attributes.position.count,data=new Float32Array(n*frames*4*clips.length),v=new Vec()
+ for(const [mode,name] of clips.entries())for(let j=0;j<frames;j++){
+  const {time,breath,rush,crawl,cycle,attack,climb,weight,fall}=clipPose(name,j)
+  const b=model.skeleton.bones
+  pose(b,time,rush,crawl,cycle,0,attack,climb,weight,undefined,'',breath)
+  if(fall){
+   const f=Math.min(1,j/17)
+   b[0].position.y=(crawl?.21:.89)*(1-f)+.16*f
+   b[0].rotation.x=(crawl?-1.35:0)+(crawl?-.19:1.57)*f
+   b[1].rotation.x*=1-f
+   b[11].rotation.x*=1-f;b[12].rotation.x*=1-f
+   for(const i of [3,7]){
+    b[i].rotation.z+=(i===3?-1:1)*.52*f
+    for(let k=i;k<=i+3;k++)b[k].rotation.x*=1-f
+   }
+  }
+  model.updateMatrixWorld(true)
+  for(let k=0;k<n;k++){
+   const offset=4*((mode*frames+j)*n+k)
+   model.getVertexPosition(k,v);v.toArray(data,offset)
+   data[offset+3]=packNormal(bakedNormal(model,k,v))
+  }
+ }
+ // A single sphere contains every baked pose, including the interpolated
+ // vertices between any two frames. Bind-pose geometry misses crawlers.
+ const bounds=new T.Box3()
+ for(let i=0;i<data.length;i+=4)bounds.expandByPoint(v.fromArray(data,i))
+ const envelope=bounds.getBoundingSphere(new T.Sphere())
+ envelope.radius+=.002
+ const tex=new T.DataTexture(data,n,frames*clips.length,T.RGBAFormat,T.FloatType);tex.needsUpdate=true
+ const phase=new T.InstancedBufferAttribute(new Float32Array(2048*3),3)
+ g.setAttribute('phase',phase)
+ const palette=new T.InstancedBufferAttribute(new Float32Array(2048*4),4)
+ g.setAttribute('palette',palette)
+ light.apply(mat,{texture:tex,cloth:atlas??=surfaceAtlas(),...textiles})
+ const mesh=new T.InstancedMesh(g,mat,2048);mesh.frustumCulled=false;mesh.receiveShadow=true
+ for(const a of [phase,palette,mesh.instanceMatrix])a.setUsage(T.DynamicDrawUsage)
+ return {mesh,phase,palette,envelope}
+}
+const friendly=new T.Color(0x28ccb9)
+const lights=shirts.map(hex=>new T.Color(hex))
+const poses=(a:Pos,p:Pos)=>(a.x-p.x)**2+(a.z-p.z)**2
+export class Horde extends T.Group{
+ readonly soles:Sole[]=[]
+ private near:T.SkinnedMesh[][]=shirts.map(()=>[])
+ private illumination=new ActorLight()
+ private material=new T.MeshLambertMaterial({vertexColors:true})
+ private teammate=new T.MeshLambertMaterial({vertexColors:true,color:0x91fff6})
+ private far=farBatch(this.illumination)
+ private clocks=new Map<string,{x:number,z:number,t:number,breath:number,pace:number,left:number,right:number,motion?:Movement,lx?:number,lz?:number,level?:number}>()
+ private world?: Simulation
+ private fallen=new Map<string,Collapse>()
+ private obj=new T.Object3D()
+ private bounds=new T.Sphere()
+ constructor(){
+  super()
+  // Build the shared map once, alongside the idle animation frames. Defer
+  // individual skin construction until each style first enters the near set.
+  this.material.map=atlas??=surfaceAtlas()
+  this.illumination.apply(this.material)
+  this.teammate.map=this.material.map
+  this.teammate.defines={TEAMMATE:1}
+  this.illumination.apply(this.teammate)
+  this.add(this.far.mesh)
+  // Fetch the Gorger's model in the background, ready before one is met.
+  void loadGorger()
+ }
+ /** Build one look's close-up skin ahead of need. False once every look exists. */
+ warm(){
+  const look=this.near.findIndex(pool=>!pool.length)
+  if(look<0)return false
+  const m=body(look,this.material)
+  m.visible=false
+  this.near[look].push(m);this.add(m)
+  return this.near.some(pool=>!pool.length)
+ }
+ light(night:number,lamps:T.Texture|null){
+  this.illumination.set(night,lamps)
+ }
+ private gorgers=new Map<string,GorgerBody>()
+ private gorge(list:Zombie[],dt:number,paving?:Paving){
+  if(!gorgerReady()){if(list.length)loadGorger();return}
+  const seen=new Set<string>()
+  for(const z of list){
+   seen.add(z.id)
+   let g=this.gorgers.get(z.id)
+   if(!g){
+    g=new GorgerBody()
+    this.add(g.object)
+    this.gorgers.set(z.id,g)
+   }
+   // build() gives its size: 1.25 when it has eaten nothing, about 2 m
+   // tall. Its own frame is already broad, so it widens half as fast as
+   // its hull.
+   const {scale,width}=build(z)
+   const size=scale*1.64/g.height,broad=Math.sqrt(width)
+   const street=paving&&!z.inside&&!z.roof&&z.y>=0
+   g.object.position.set(z.x,street?paving.height(z.x,z.z,z.y):z.y,z.z)
+   g.object.rotation.y=-z.yaw
+   g.object.scale.set(size*broad,size,size*broad)
+   g.update({speed:z.hp>0?Math.abs(z.speed):0,swing:z.hp>0&&z.attack>0?1-z.attack/1.26:0,eating:z.hp>0&&!!z.meal&&z.speed<.2,dead:z.hp<=0},size,dt)
+  }
+  for(const [id,g] of this.gorgers)if(!seen.has(id)){this.remove(g.object);g.dispose();this.gorgers.delete(id)}
+ }
+ private broods=new Map<string,T.Group>()
+ private nest(list:Zombie[]){
+  const seen=new Set<string>(),t=performance.now()/1000
+  for(const z of list){
+   seen.add(z.id)
+   let o=this.broods.get(z.id)
+   if(!o){o=broodModel();this.broods.set(z.id,o);this.add(o)}
+   o.position.set(z.x,z.y,z.z)
+   o.rotation.y=-z.yaw
+   // Dead, it sags into the floor over three seconds.
+   o.visible=z.hp>0||z.dead<3
+   if(z.hp<=0)o.scale.setScalar(Math.max(.05,1-z.dead/3))
+   // A birth comes every twenty seconds; heave for the first of them.
+   breathe(o,t,z.birth!==undefined&&z.birth>18.8?1:0)
+  }
+  for(const [id,o] of this.broods)if(!seen.has(id)){this.remove(o);this.broods.delete(id)}
+ }
+ update(sim:Simulation,p:Player,quality:number,dt:number,view?:T.Frustum,magnification=1,paving?:Paving){
+  if(this.world!==sim){this.clocks.clear();this.fallen.clear();this.world=sim}
+  const {mesh,phase,palette}=this.far
+  mesh.count=0
+  this.soles.length=0
+  const taken=new Uint16Array(shirts.length)
+  const room=p.inside?sim.access.find(a=>a.id===p.inside):undefined
+  const limit=[180,300,490,780][quality]
+  // Only bodies awake in the simulation can be within the crowd range.
+  const near=(sim.active??sim.state.zombies).filter(a=>a.inside===p.inside&&poses(a,p)<limit**2)
+  // A Brood is a mound of flesh and a Gorger a body of its own: each drawn
+  // apart from the crowd.
+  this.nest(near.filter(a=>a.kind==='brood'))
+  this.gorge(near.filter(a=>a.kind==='gorger'),dt,paving)
+  const entities:(Zombie|Player)[]=near.filter(a=>a.kind!=='brood'&&a.kind!=='gorger')
+  for(const other of Object.values(sim.state.players))if(other.id!==p.id&&other.inside===p.inside)entities.push(other)
+  const corpses=new Set<string>()
+  // During zoom, spend the existing skin budget on actors enlarged on
+  // screen. Keep clocks for the remaining actors so the motion continues.
+  const enlarged=new Set<Zombie|Player>()
+  if(view&&magnification>1){
+   const test=new T.Sphere(new T.Vector3(),1.35)
+   for(const a of entities){
+    test.center.set(a.x,a.y+.93,a.z)
+    if(view.intersectsSphere(test))enlarged.add(a)
+   }
+  }
+  const score=(a:Zombie|Player)=>poses(a,p)/(enlarged.has(a)?magnification*magnification:1)
+  entities.sort((a,b)=>score(a)-score(b))
+  const maximum=Math.min(entities.length,[9,16,25,40][quality])
+  const radius=[15,24,34,46][quality]**2
+  let nearCount=0
+  while(nearCount<maximum&&score(entities[nearCount])<radius)nearCount++
+  for(let rank=0;rank<entities.length;rank++){
+   const a=entities[rank]
+   const z='kind' in a?a:null
+   const crawl=z?.kind==='crawler',rush=z?.kind==='runner'||z?.kind==='spire'||z?.kind==='howler'
+   const form=z?build(z):{scale:1,width:1},scale=form.scale
+   // The scene has raised pavement over the simulation terrain. Project
+   // only outdoor actors at street level, never a roof or a lobby.
+   const street=paving&&!a.inside&&!a.roof&&a.y>=0?paving:undefined
+   // The pavement lookup is the costliest part of a crowd frame. A body moves
+   // a few centimetres per frame, so keep its kerb height until it has gone
+   // a third of a metre (more further out), where the change is invisible.
+   const was=this.clocks.get(a.id)
+   const settle=poses(a,p)<60*60?.35:1.5
+   const level=!street?a.y:was?.level!==undefined&&Math.abs(a.x-was.lx!)<settle&&Math.abs(a.z-was.lz!)<settle&&Math.abs(a.y-was.level)<.6?was.level:street.height(a.x,a.z,a.y)
+   const kerb=was?.level===level?{lx:was.lx,lz:was.lz,level}:{lx:a.x,lz:a.z,level}
+   const identity=hash(a.id),variant=identity%shirts.length
+   const cycle=variant%3
+   const prior=this.clocks.get(a.id),speed=Math.abs(a.speed)
+   const moved=prior?Math.hypot(prior.x-a.x,prior.z-a.z):0
+   const rate=stride/pace(rush,cycle)
+   const delta=moved>.8||!prior?speed*dt:moved
+   const t=(prior?.t??z?.phase??0)+delta*rate/scale
+   const breath=(prior?.breath??z?.phase??0)+dt*2.35
+   const paceWeight=prior?T.MathUtils.damp(prior.pace,speed,18,dt):speed
+   const motion=rank>=nearCount?crowdSample(t,breath,paceWeight,cycle,rush,crawl,z?.dead??0,z?.attack??0,z?.climb??0,dt,prior?.motion):undefined
+   const clock={x:a.x,z:a.z,t,breath,pace:paceWeight,left:0,right:0,motion,...(street?kerb:{})}
+   this.clocks.set(a.id,clock)
+   if(rank<nearCount){
+    const pool=this.near[variant],index=taken[variant]++
+    let m=pool[index]
+    if(!m){
+     m=index?clone(pool[0]) as T.SkinnedMesh:body(variant,this.material)
+     pool.push(m);this.add(m)
+    }
+    m.material=z?this.material:this.teammate
+    orient(m,a,crawl?room:undefined);m.scale.set(scale*form.width,scale,scale*form.width);m.visible=true
+    if(street)m.position.y=level
+    const feet=[0,1].map(j=>{
+     const f=strideFoot(t,j,rush,cycle,clamp(paceWeight*1.41,0))
+     const lateral=(j?1:-1)*.099*scale
+     const x=a.x+lateral*Math.cos(a.yaw)+scale*f.reach*Math.sin(a.yaw)
+     const depth=a.z+lateral*Math.sin(a.yaw)-scale*f.reach*Math.cos(a.yaw)
+     // Sample the uphill edge of the sole. The ankle can still be on
+     // the previous tread while a toe or heel projects into the riser.
+     const cos=Math.cos(a.yaw)
+     const sole=room&&room.name!=='garage'?scale*((cos>0?.191:-.089)*cos+.078*Math.abs(Math.sin(a.yaw))):0
+     const floor=room?lobbyY(room,depth-sole):a.roof||a.y<0?a.y:sim.ground(x,depth,a.y)
+     const surface=street?.height(x,depth,floor)??floor
+     // Use the same contact as the leg solve. The dark patch lightens
+     // through the swing and vanishes when the foot leaves the ground.
+     if(street&&z&&!crawl&&!z.dead&&!z.climb&&f.lift<.115){
+       this.soles.push({x,y:surface,z:depth,yaw:a.yaw,scale,opacity:(1-f.lift/.115)**2})
+     }
+     f.floor=clamp((surface-level)/scale,-.27,.32)
+     return f
+    })
+    const bones=m.skeleton.bones
+    if(m.userData.fallen){
+     m.skeleton.pose()
+     m.userData.fallen=false
+    }
+    pose(bones,t,rush,crawl,cycle,z?.hit??0,z?.attack??0,z?.climb??0,paceWeight,feet,z?.reaction,breath)
+    const phase=(Math.imul(identity,0x9e3779b1)>>>0)/4294967296
+    m.morphTargetInfluences![0]=z?.dead?0:eyelidWeight(breath/2.35,phase)
+    const gape=Math.sin(clamp((z?.attack??0)/(rush?.86:1.26),0,1)*Math.PI)
+    const pant=.5+.5*Math.sin(breath*(1.08+.24*phase)+phase*stride)
+    m.morphTargetInfluences![1]=!z?0:z.dead?.17:Math.min(1,.055+.16*phase+(rush?.41:.19)*pant+.73*gape)
+    if(!crawl&&!z?.dead){
+     // An independent head turn and uneven arm lead keep adjacent idle
+     // silhouettes moving without disturbing the foot targets or contacts.
+     const drift=breath*(.47+.36*phase)+phase*stride
+     const settle=1-.68*clamp(paceWeight,0,1)
+     const glance=Math.sin(drift)+.24*Math.sin(drift*3.4)
+     bones[2].rotation.y+=glance*.19*settle
+     bones[2].rotation.x+=Math.cos(drift*1.28)*.071*settle
+     bones[2].rotation.z+=Math.sin(drift*.64)*.068
+     const reach=(phase-.5)*.39+.081*glance
+     bones[3].rotation.x+=reach
+     bones[7].rotation.x-=reach
+     shoulderRoom(a,clock,entities,nearCount,moved<.8?prior:undefined,dt)
+     if(clock.left||clock.right)yieldShoulder(bones,clock)
+    }
+    if(z?.dead){
+     let drop=this.fallen.get(a.id)
+     if(!drop){
+      drop=new Collapse(bones,z,crawl?undefined:room,scale)
+      this.fallen.set(a.id,drop)
+      for(let i=0;i<Math.min(25,Math.floor(z.dead*10));i++)drop.update(bones,.1)
+     }
+     corpses.add(a.id)
+     drop.update(bones,dt)
+     m.userData.fallen=true
+    }
+    if(room&&!z?.dead&&!z?.climb)plantContact(m,room,crawl)
+    if(street&&crawl&&!z?.dead&&!z?.climb){
+      // A prone body spans more than two metres. Fit its length to
+      // the street grade before bringing the grounded hand into contact.
+      const dx=Math.sin(a.yaw),dz=-Math.cos(a.yaw)
+      const end=(n:number)=>{
+        const x=a.x+dx*n,z=a.z+dz*n
+        return street.height(x,z,sim.ground(x,z,a.y))
+      }
+      const front=end(1),rear=end(-1)
+      m.rotation.set(clamp(Math.atan((front-rear)/2),-.18,.18),-a.yaw,0,'YXZ')
+      m.position.y=Math.max(level,(front+rear)*.5)+.018
+    }
+    if(room&&z?.dead)this.fallen.get(a.id)!.seat(m,room,z.dead)
+    // Keep animation, neighbour contacts and pool order independent of
+    // the camera. Allow full climbing height plus the outstretched arm.
+    // Fallen bodies can travel away from the original floor contact.
+    if(view&&!z?.dead)m.visible=view.intersectsSphere(this.bounds.set(m.position,3.2*scale))
+   }else if(motion&&mesh.count<2048){
+    const o=this.obj
+    orient(o,a,crawl||z?.dead?room:undefined);o.scale.set(scale*form.width,scale,scale*form.width)
+    if(street)o.position.y=level
+    o.updateMatrix()
+    if(view&&!view.intersectsSphere(this.bounds.copy(this.far.envelope).applyMatrix4(o.matrix)))continue
+    phase.setXYZ(mesh.count,motion.from,motion.to,motion.weight)
+    const tint=z?lights[variant]:friendly
+    palette.setXYZW(mesh.count,tint.r,tint.g,tint.b,variant)
+    mesh.setMatrixAt(mesh.count++,o.matrix)
+   }
+  }
+  for(const key of this.fallen.keys())if(!corpses.has(key))this.fallen.delete(key)
+  for(let j=0;j<this.near.length;j++){
+   const pool=this.near[j]
+   for(let i=taken[j];i<pool.length;i++)pool[i].visible=false
+  }
+  // Ranges count components rather than instances. Reset even on an empty
+  // frame in case the previous draw never reached the GPU.
+  for(const attr of [phase,palette,mesh.instanceMatrix]){
+   attr.clearUpdateRanges()
+   if(mesh.count){
+    attr.addUpdateRange(0,mesh.count*attr.itemSize)
+    attr.needsUpdate=true
+   }
+  }
+ }
+}
+
+// A Gorger's distended gut: a pale, veined swelling on the torso that grows
+// with every body it eats. Pooled skins pass between bodies, so it is shown
+// or hidden each frame.

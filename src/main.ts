@@ -1,0 +1,468 @@
+import './style.css'
+import { homeScreen } from './install'
+import { SessionProfile } from './performance'
+import { $, cfg, qualityNames, Input, persist, defaults } from './input'
+import { createSim, type Simulation, type Role, type Sfx } from './sim'
+import { Sound } from './audio'
+import * as ui from './ui'
+import { svg } from './symbols'
+import type { GameView } from './render'
+import { store } from './store'
+// Inside All the Spaces the game joins its host before it draws anything.
+// The standalone build defines ATX_STANDALONE, which drops this branch.
+const spaces = import.meta.env.ATX_STANDALONE ? undefined : await (await import('./ats/host')).join()
+const query = new URLSearchParams(location.search),
+  debug = query.has('debug')
+const profile = query.get('profile') === '1' ? new SessionProfile() : undefined
+// Inside All the Spaces the local player is the person playing.
+const ids = spaces
+  ? [spaces.portal.me.id]
+  : Array.from({ length: debug ? Math.max(1, Math.min(4, Number(query.get('players')) || 1)) : 1 }, (_, i) => 'p' + (i + 1))
+const quality = qualityNames.indexOf(query.get('quality') ?? '')
+if (quality !== -1) cfg.quality = quality
+let local = ids[0],
+  sim: Simulation,
+  view: GameView,
+  role: Role = 'runner',
+  screen = 'home',
+  paused = false
+const p = () => sim.state.players[local],
+  sound = new Sound()
+const input = new Input(menu, navigate)
+let time = 0,
+  debt = 0,
+  loading = false,
+  prepared = false
+const installation = homeScreen()
+function navigate(code: string) {
+  if (($('reconnect') as HTMLDialogElement).open) {
+    if (code === 'Enter' || code === 'Space') $('try-again').click()
+    return
+  }
+  if (installation.guide.open) {
+    if (code === 'Enter' || code === 'Space') installation.guide.close()
+    return
+  }
+  const list =
+    screen === 'home'
+      ? [
+          ...document.querySelectorAll<HTMLElement>('#menu button'),
+          ...document.querySelectorAll<HTMLElement>('.tools button:not([hidden])'),
+        ]
+      : Array.from(document.querySelectorAll<HTMLElement>('#panel button, #panel input, #panel select'))
+  const i = list.indexOf(document.activeElement as HTMLElement)
+  if (!list.length) return
+  const el = list[Math.max(i, 0)]
+  if (code === 'Enter' || code === 'Space') el.click()
+  else if (code === 'ArrowLeft' || code === 'ArrowRight') {
+    const sign = code === 'ArrowRight' ? 1 : -1
+    if (el instanceof HTMLSelectElement) {
+      el.selectedIndex = Math.max(0, Math.min(el.length - 1, el.selectedIndex + sign))
+      el.dispatchEvent(new Event('change'))
+    }
+    if (el instanceof HTMLInputElement) {
+      el.stepUp(sign)
+      el.dispatchEvent(new Event('input'))
+    }
+  } else
+    list[
+      (i < 0
+        ? code === 'ArrowDown'
+          ? 0
+          : list.length - 1
+        : i + (code === 'ArrowDown' ? 1 : -1) + list.length) % list.length
+    ].focus()
+}
+function stop() {
+  input.active = false
+  document.exitPointerLock?.()
+  sound.pause(true)
+}
+function play() {
+  profile?.resume()
+  $('toast').hidden = true
+  $('menu').innerHTML = $('panel').innerHTML = ''
+  $('overlay').hidden = $('home').hidden = true
+  $('hud').hidden = false
+  $('hud').dataset.player = local
+  screen = 'play'
+  paused = false
+  input.active = true
+  input.reset(p())
+  input.lock()
+  sound.pause(false)
+  sound.scene('play')
+  time = performance.now()
+  debt = 0
+  spaces?.together?.resume()
+}
+function menu(s: string) {
+  if (installation.guide.open) {
+    if (s === 'back' || s === 'pause') installation.guide.close()
+    return
+  }
+  if (loading) return
+  const from = screen
+  if (s === 'back') input.remap = ''
+  if (s === 'pause' || s === 'back') {
+    if (from === 'home') return
+    if (from === 'result') s = 'quit'
+    else if (from === 'pause' || from === 'map') {
+      play()
+      return
+    } else if (from !== 'play') s = paused ? 'pause' : 'quit'
+  }
+  if (s === 'map') {
+    if (from === 'map') {
+      play()
+      return
+    }
+    if (!['play', 'pause'].includes(from)) return
+  }
+  if (from === 'play') paused = true
+  if (s === 'pause' || s === 'map' || s === 'quit' || s === 'result') stop()
+  screen = s
+  switch (s) {
+    case 'pause':
+      ui.pause()
+      profile?.button($('panel'))
+      break
+    case 'map':
+      ui.map(sim, p())
+      break
+    case 'settings':
+      ui.settings()
+      break
+    case 'controls':
+      ui.controls()
+      break
+    case 'roles':
+      ui.roles(role)
+      break
+    case 'starts':
+      ui.startPicker(cfg.start)
+      break
+    case 'outbreak':
+      ui.outbreakPicker(cfg.horde)
+      break
+    case 'result':
+      ui.result(p(), sim.state.won)
+      sound.scene('result', sim.state.won)
+      profile?.button($('panel'))
+      break
+    default:
+      $('panel').innerHTML = ''
+      screen = 'home'
+      paused = false
+      sound.scene('home')
+      spaces?.together?.leave()
+      ui.home(role, input)
+  }
+}
+function frame(now: number) {
+  requestAnimationFrame(frame)
+  input.axes = input.poll()
+  if (!sim || !view) return
+  // A run shared with others goes on behind the menus.
+  if (!input.active) return void spaces?.together?.idle(sim, local, now)
+  const elapsed = Math.max(0, (now - time) / 1000)
+  const dt = Math.min(0.1, elapsed)
+  time = now
+  // Preserve clock rate through slow frames while bounding catch-up after an OS stall.
+  debt += Math.min(0.5, elapsed)
+  const events: Sfx[] = []
+  // Bodies beyond the crowd range of this quality preset, plus a margin,
+  // sleep in the simulation until a player comes near.
+  sim.sight = [180, 300, 490, 780][cfg.quality] + 60
+  while (debt >= 1 / 60) {
+    const command = input.command(p())
+    events.push(...sim.step(spaces?.together ? spaces.together.commands(sim, local, command) : { [local]: command }))
+    debt -= 1 / 60
+  }
+  spaces?.together?.frame(sim, local, events, dt)
+  view.draw(sim, p(), dt, events, input.zoomStep)
+  input.zoomStep = 0
+  input.canZoom = view.focus.adjustable
+  if (profile) {
+    const canvas = view.renderer.domElement
+    const heap = (performance as Performance & { memory?: { usedJSHeapSize: number } }).memory
+    profile.sample(
+      qualityNames[cfg.quality],
+      Math.abs(p().speed) > 0.05,
+      elapsed * 1000,
+      view.stats(),
+      canvas.width * canvas.height,
+      heap?.usedJSHeapSize
+    )
+  }
+  input.magnification = view.focus.scale
+  ui.hud(sim, p(), input, view.camera, events, dt, view.focus)
+  sound.update(sim, p(), events)
+  if (sim.state.won || (p().hp <= 0 && !spaces?.together?.rejoining)) menu('result')
+}
+ui.init()
+ui.home(role, input)
+sound.mute(!cfg.volume)
+sound.volumes(cfg.sfx, cfg.music)
+sound.prefetch()
+// Moving through menus by mouse, keyboard or gamepad ticks.
+const hover = (e: Event) => {
+  const el = (e.target as Element | null)?.closest?.('button, input, select')
+  if (el && !el.closest('#touch')) sound.ui('hover')
+}
+// A mouse press focuses its button too; only keyboard and gamepad focus ticks.
+let pressed = 0
+document.addEventListener('pointerdown', () => (pressed = performance.now()), true)
+document.addEventListener('focusin', (e) => {
+  if (performance.now() - pressed > 300) hover(e)
+})
+document.addEventListener('mouseover', (e) => {
+  const el = (e.target as Element | null)?.closest?.('button')
+  if (el && el !== (e.relatedTarget as Element | null)?.closest?.('button')) hover(e)
+})
+const city = () =>
+  Promise.all([
+    fetch(import.meta.env.BASE_URL + 'data/world.json').then((r) => {
+      if (!r.ok) throw Error('City download failed')
+      return r.json()
+    }),
+    import('./render'),
+  ])
+// A host is shown the menu first; the city then downloads behind it.
+const ready = (spaces ? spaces.shown().then(city) : city())
+  .then(async ([world, { GameView }]) => {
+    sim = await createSim(world, ids, role, { start: cfg.start, horde: cfg.horde })
+    view = spaces ? await spaces.view(sim, GameView) : new GameView(sim)
+    await view.ready
+    if (spaces) await spaces.city(view, p())
+    else view.city.stream(p().x, p().z, cfg.quality, true)
+    prepared = true
+    // Build the close-up infected skins in idle time on the menu, so a new
+    // look walking into view mid-fight does not stall a frame. Play pauses it;
+    // any look still missing is built on demand as before.
+    const warm = () => {
+      if (screen === 'play') return void setTimeout(warm, 1500)
+      if (!view.horde.warm()) return
+      if ('requestIdleCallback' in window) requestIdleCallback(warm, { timeout: 400 })
+      else setTimeout(warm, 60)
+    }
+    setTimeout(warm, 500)
+    // Likewise the outline grid the Grackle plans its called flights on.
+    const courses = () => {
+      if (screen === 'play') return void setTimeout(courses, 1500)
+      if ('requestIdleCallback' in window) requestIdleCallback(() => sim.prepareCourses(), { timeout: 2000 })
+      else sim.prepareCourses()
+    }
+    setTimeout(courses, 1000)
+    window.dispatchEvent(new Event('atx-city-ready'))
+    installation.cityReady()
+    if (debug)
+      Object.assign(window, {
+        atx: {
+          get sim() {
+            return sim
+          },
+          get local() {
+            return local
+          },
+          get game() {
+            return view
+          },
+          get sound() {
+            return sound
+          },
+          play,
+          pause: () => menu('pause'),
+          bind: (id: string) => {
+            if (sim.state.players[id]) {
+              local = id
+              input.reset(p())
+              $('hud').dataset.player = local
+            }
+          },
+          view: (
+            x: number,
+            y: number,
+            z: number,
+            yaw: number,
+            pitch: number,
+            hour: number,
+            fov?: number,
+            hideWorks = false
+          ) => {
+            stop()
+            screen = 'inspect'
+            $('home').hidden = $('overlay').hidden = $('hud').hidden = true
+            view.city.hideWorks = hideWorks
+            view.view(x, y, z, yaw, pitch, hour, fov, sim.state.tick)
+          },
+          skyline: async () => {
+            const status = await view.city.outskirts.settle(view.camera, cfg.quality)
+            if (screen === 'inspect') view.render()
+            return status
+          },
+          stats: () => view.stats(),
+          projection: () => ({
+            aspect: view.camera.aspect,
+            fov: view.camera.fov,
+            hands: view.hands.visible,
+            scale: view.focus.scale,
+          }),
+        },
+      })
+    return world
+  })
+  .catch((e) => {
+    const graphics = /WebGL|graphics context/i.test(String(e?.message))
+    window.dispatchEvent(new CustomEvent('atx-load-failed', { detail: graphics }))
+    return null
+  })
+async function start(load: boolean) {
+  if (loading) return
+  loading = true
+  if (!prepared) {
+    const button = $(load ? 'load' : 'play')
+    button.textContent = 'Loading downtown…'
+    button.setAttribute('disabled', '')
+  }
+  const world = await ready
+  loading = false
+  $('toast').hidden = true
+  if (!world) {
+    ui.home(role, input)
+    return
+  }
+  // Inside All the Spaces a run someone else is playing is joined, not started,
+  // and after a death in a shared run you come back beside the others.
+  const together = spaces?.together
+  if (!load && together?.rejoin(local)) {
+    play()
+    return
+  }
+  const run = !load && together?.open()
+  if (together && run) {
+    local = ids[0]
+    const setup = sim.state.setup
+    if (sim.state.tick || p().role !== role || setup?.start !== run.setup.start || setup?.horde !== run.setup.horde)
+      sim = await createSim(world, ids, role, run.setup)
+    together.follow(sim, run)
+    ui.setTarget(sim, undefined)
+    play()
+    return
+  }
+  if (load) {
+    try {
+      const snapshot = store.getItem(ui.slot)
+      if (!snapshot) throw new Error()
+      const next = await createSim(world, ids, role)
+      next.load(snapshot)
+      if (!next.state.players[local]) local = Object.keys(next.state.players)[0]
+      if (!next.state.players[local]) throw new Error()
+      sim = next
+      cfg.hour = next.state.secondsPerHour
+    } catch {
+      ui.toast('Could not read this save')
+      return
+    }
+  } else {
+    local = ids[0]
+    const setup = sim.state.setup
+    if (sim.state.tick || p().role !== role || setup?.start !== cfg.start || setup?.horde !== cfg.horde)
+      sim = await createSim(world, ids, role, { start: cfg.start, horde: cfg.horde })
+    sim.state.secondsPerHour = cfg.hour
+  }
+  together?.own(sim)
+  ui.setTarget(sim, undefined)
+  play()
+}
+document.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest('button')
+  if (!b || b.closest('#touch')) return
+  sound.start()
+  sound.ui(b.id === 'back' ? 'back' : b.id === 'play' || b.id === 'load' ? 'start' : 'select')
+  if (loading) return
+  if (b.dataset.role) {
+    role = b.dataset.role as Role
+    menu('back')
+    return
+  }
+  if (b.dataset.start || b.dataset.horde) {
+    if (b.dataset.start) cfg.start = b.dataset.start
+    if (b.dataset.horde) cfg.horde = b.dataset.horde
+    persist()
+    menu('back')
+    return
+  }
+  if (b.dataset.bind) {
+    input.remap = b.dataset.bind
+    b.textContent = 'Press key'
+    return
+  }
+  if (b.dataset.district) {
+    ui.setTarget(sim, sim.state.sectors[+b.dataset.district])
+    play()
+    return
+  }
+  switch (b.id) {
+    case 'mapNear':
+    case 'mapFar':
+      // These buttons adjust the current map in place.
+      break
+    case 'sound':
+    case 'mute':
+      cfg.volume = !cfg.volume
+      persist()
+      sound.mute(!cfg.volume)
+      $('sound').innerHTML = svg(cfg.volume ? 'sound' : 'mute')
+      if (screen === 'settings') ui.settings()
+      break
+    case 'full':
+      if (document.fullscreenElement) void document.exitFullscreen()
+      else if (document.documentElement.requestFullscreen)
+        document.documentElement.requestFullscreen().catch(() => ui.toast('Fullscreen unavailable'))
+      else ui.toast('Fullscreen unavailable')
+      break
+    case 'load':
+    case 'play':
+      void start(b.id === 'load')
+      break
+    case 'resume':
+      play()
+      break
+    case 'save':
+      try {
+        store.setItem(ui.slot, sim.save())
+        ui.pause()
+        profile?.button($('panel'))
+        ui.toast(spaces ? 'Progress saved' : 'Progress saved on this device')
+      } catch {
+        ui.toast('No storage available')
+      }
+      break
+    case 'reset':
+      cfg.keys = { ...defaults }
+      persist()
+      ui.controls()
+      break
+    default:
+      if (b.id) menu(b.id)
+  }
+})
+document.addEventListener('input', (e) => {
+  const id = (e.target as HTMLElement).id
+  if (id === 'sfx' || id === 'music') sound.volumes(cfg.sfx, cfg.music)
+})
+document.addEventListener('change', (e) => {
+  if ((e.target as HTMLElement).id === 'hour' && sim) sim.state.secondsPerHour = cfg.hour
+})
+spaces?.wire({
+  pause: () => {
+    if (screen === 'play') menu('pause')
+  },
+  role: () => role,
+  // Someone arriving while others play goes straight into their run.
+  joinable: () => {
+    if (screen === 'home' && prepared && !loading) void start(false)
+  },
+})
+requestAnimationFrame(frame)

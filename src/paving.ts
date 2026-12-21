@@ -1,0 +1,62 @@
+import { MeshBVH } from 'three-mesh-bvh'
+import { completeIndices } from './streetVisibility'
+import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3, type Mesh } from 'three'
+
+// Static road and sidewalk batches already store world coordinates. Keep a
+// broad grid per loaded block and build a tree only on first contact.
+// The render index can change on every turn. Copy it only on first use.
+const bin = (v: number) => Math.floor(v / 64)
+const key = (x: number, z: number) => x + z * 4096
+export class Paving {
+  private blocks = new Map<number, Set<BufferGeometry>>()
+  private trees = new WeakMap<BufferGeometry, MeshBVH>()
+  private ray = new Ray(new Vector3(), new Vector3(0, -1, 0))
+  track(mesh: Mesh) {
+    const g = mesh.geometry
+    if (!g.boundingBox) g.computeBoundingBox()
+    const { min, max } = g.boundingBox!
+    const keys: number[] = []
+    for (let x = bin(min.x); x <= bin(max.x); x++)
+      for (let z = bin(min.z); z <= bin(max.z); z++) {
+        const id = key(x, z)
+        keys.push(id)
+        if (!this.blocks.has(id)) this.blocks.set(id, new Set())
+        this.blocks.get(id)!.add(g)
+      }
+    const unload = () => {
+      g.removeEventListener('dispose', unload)
+      for (const id of keys) {
+        const set = this.blocks.get(id)!
+        set.delete(g)
+        if (!set.size) this.blocks.delete(id)
+      }
+      this.trees.delete(g)
+    }
+    g.addEventListener('dispose', unload)
+    return mesh
+  }
+  height = (x: number, z: number, ground: number) => {
+    const cell = this.blocks.get(key(bin(x), bin(z)))
+    if (!cell) return ground
+    let top = ground
+    // Limit the query to one curb step above this actor's own level.
+    const start = ground + 0.28
+    this.ray.origin.set(x, start, z)
+    for (const g of cell) {
+      const { min, max } = g.boundingBox!
+      if (x < min.x || x > max.x || z < min.z || z > max.z || start < min.y || top > max.y) continue
+      let tree = this.trees.get(g)
+      if (!tree) {
+        const full = new BufferGeometry()
+        full.setAttribute('position', g.attributes.position)
+        const indices = completeIndices(g)
+        if (indices) full.setIndex(new BufferAttribute(indices.slice(), 1))
+        tree = new MeshBVH(full)
+        this.trees.set(g, tree)
+      }
+      const hit = tree.raycastFirst(this.ray, DoubleSide, 0, start - top)
+      if (hit && hit.face && Math.abs(hit.face.normal.y) > 0.75) top = Math.max(top, hit.point.y)
+    }
+    return top
+  }
+}

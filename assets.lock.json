@@ -1,0 +1,3868 @@
+{
+  "assets": [
+    {
+      "path": "public/apple-touch-icon.png",
+      "license": "own"
+    },
+    {
+      "path": "public/data/world.json",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/dusk.png",
+      "license": "own"
+    },
+    {
+      "path": "public/favicon.png",
+      "license": "own"
+    },
+    {
+      "path": "public/favicon.svg",
+      "license": "own"
+    },
+    {
+      "path": "public/icon-192.png",
+      "license": "own"
+    },
+    {
+      "path": "public/icon-512.png",
+      "license": "own"
+    },
+    {
+      "path": "public/maskable-512.png",
+      "license": "own"
+    },
+    {
+      "path": "public/models/gorger/gorger.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/gorger/gorger.gltf",
+      "license": "own"
+    },
+    {
+      "path": "public/models/gorger/gorger_color.jpg",
+      "license": "own"
+    },
+    {
+      "path": "public/models/gorger/gorger_normal.jpg",
+      "license": "own"
+    },
+    {
+      "path": "public/models/gorger/gorger_rough.jpg",
+      "license": "own"
+    },
+    {
+      "path": "public/sfx/alarm-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "alarm"
+    },
+    {
+      "path": "public/sfx/alarm-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "alarm"
+    },
+    {
+      "path": "public/sfx/alarm-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "alarm"
+    },
+    {
+      "path": "public/sfx/alarm-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "alarm"
+    },
+    {
+      "path": "public/sfx/alarm-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "alarm"
+    },
+    {
+      "path": "public/sfx/alarm-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "alarm"
+    },
+    {
+      "path": "public/sfx/ambience-lake-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
+      "title": "ambience-lake"
+    },
+    {
+      "path": "public/sfx/ambience-lake-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
+      "title": "ambience-lake"
+    },
+    {
+      "path": "public/sfx/ambience-lake-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
+      "title": "ambience-lake"
+    },
+    {
+      "path": "public/sfx/ambience-lake-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
+      "title": "ambience-lake"
+    },
+    {
+      "path": "public/sfx/ambience-lake-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
+      "title": "ambience-lake"
+    },
+    {
+      "path": "public/sfx/ambience-lake-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
+      "title": "ambience-lake"
+    },
+    {
+      "path": "public/sfx/ambience-wind-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
+      "title": "ambience-wind"
+    },
+    {
+      "path": "public/sfx/ambience-wind-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
+      "title": "ambience-wind"
+    },
+    {
+      "path": "public/sfx/ambience-wind-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
+      "title": "ambience-wind"
+    },
+    {
+      "path": "public/sfx/ambience-wind-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
+      "title": "ambience-wind"
+    },
+    {
+      "path": "public/sfx/ambience-wind-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
+      "title": "ambience-wind"
+    },
+    {
+      "path": "public/sfx/ambience-wind-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/district-audio.md",
+      "title": "ambience-wind"
+    },
+    {
+      "path": "public/sfx/bells-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "bells"
+    },
+    {
+      "path": "public/sfx/bells-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "bells"
+    },
+    {
+      "path": "public/sfx/bells-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "bells"
+    },
+    {
+      "path": "public/sfx/bells-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "bells"
+    },
+    {
+      "path": "public/sfx/bells-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "bells"
+    },
+    {
+      "path": "public/sfx/bells-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "bells"
+    },
+    {
+      "path": "public/sfx/bike-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "bike"
+    },
+    {
+      "path": "public/sfx/bike-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "bike"
+    },
+    {
+      "path": "public/sfx/bike-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "bike"
+    },
+    {
+      "path": "public/sfx/bike-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "bike"
+    },
+    {
+      "path": "public/sfx/bike-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "bike"
+    },
+    {
+      "path": "public/sfx/bike-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "bike"
+    },
+    {
+      "path": "public/sfx/body-fall-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "body-fall"
+    },
+    {
+      "path": "public/sfx/body-fall-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "body-fall"
+    },
+    {
+      "path": "public/sfx/body-fall-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "body-fall"
+    },
+    {
+      "path": "public/sfx/body-fall-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "body-fall"
+    },
+    {
+      "path": "public/sfx/body-fall-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "body-fall"
+    },
+    {
+      "path": "public/sfx/body-fall-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "body-fall"
+    },
+    {
+      "path": "public/sfx/bolt-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "bolt"
+    },
+    {
+      "path": "public/sfx/bolt-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "bolt"
+    },
+    {
+      "path": "public/sfx/bolt-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "bolt"
+    },
+    {
+      "path": "public/sfx/bolt-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "bolt"
+    },
+    {
+      "path": "public/sfx/bolt-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "bolt"
+    },
+    {
+      "path": "public/sfx/bolt-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "bolt"
+    },
+    {
+      "path": "public/sfx/boom-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "boom"
+    },
+    {
+      "path": "public/sfx/boom-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "boom"
+    },
+    {
+      "path": "public/sfx/boom-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "boom"
+    },
+    {
+      "path": "public/sfx/boom-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "boom"
+    },
+    {
+      "path": "public/sfx/boom-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "boom"
+    },
+    {
+      "path": "public/sfx/boom-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "boom"
+    },
+    {
+      "path": "public/sfx/breach-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "breach"
+    },
+    {
+      "path": "public/sfx/breach-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "breach"
+    },
+    {
+      "path": "public/sfx/breach-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "breach"
+    },
+    {
+      "path": "public/sfx/breach-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "breach"
+    },
+    {
+      "path": "public/sfx/breach-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "breach"
+    },
+    {
+      "path": "public/sfx/breach-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "breach"
+    },
+    {
+      "path": "public/sfx/breach-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "breach"
+    },
+    {
+      "path": "public/sfx/breach-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "breach"
+    },
+    {
+      "path": "public/sfx/car-alarm-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/car-alarm-recordings.md",
+      "title": "car-alarm"
+    },
+    {
+      "path": "public/sfx/car-alarm-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/car-alarm-recordings.md",
+      "title": "car-alarm"
+    },
+    {
+      "path": "public/sfx/car-alarm-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/car-alarm-recordings.md",
+      "title": "car-alarm"
+    },
+    {
+      "path": "public/sfx/car-alarm-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/car-alarm-recordings.md",
+      "title": "car-alarm"
+    },
+    {
+      "path": "public/sfx/car-alarm-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/car-alarm-recordings.md",
+      "title": "car-alarm"
+    },
+    {
+      "path": "public/sfx/car-alarm-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/car-alarm-recordings.md",
+      "title": "car-alarm"
+    },
+    {
+      "path": "public/sfx/car-door-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "car-door"
+    },
+    {
+      "path": "public/sfx/car-door-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "car-door"
+    },
+    {
+      "path": "public/sfx/car-door-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "car-door"
+    },
+    {
+      "path": "public/sfx/car-door-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "car-door"
+    },
+    {
+      "path": "public/sfx/car-door-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "car-door"
+    },
+    {
+      "path": "public/sfx/car-door-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "car-door"
+    },
+    {
+      "path": "public/sfx/casing-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "casing"
+    },
+    {
+      "path": "public/sfx/casing-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "casing"
+    },
+    {
+      "path": "public/sfx/casing-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "casing"
+    },
+    {
+      "path": "public/sfx/casing-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "casing"
+    },
+    {
+      "path": "public/sfx/casing-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "casing"
+    },
+    {
+      "path": "public/sfx/casing-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "casing"
+    },
+    {
+      "path": "public/sfx/chainsaw-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "chainsaw"
+    },
+    {
+      "path": "public/sfx/chainsaw-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "chainsaw"
+    },
+    {
+      "path": "public/sfx/chainsaw-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "chainsaw"
+    },
+    {
+      "path": "public/sfx/chainsaw-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "chainsaw"
+    },
+    {
+      "path": "public/sfx/chainsaw-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "chainsaw"
+    },
+    {
+      "path": "public/sfx/chainsaw-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "chainsaw"
+    },
+    {
+      "path": "public/sfx/crash-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash"
+    },
+    {
+      "path": "public/sfx/crash-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash"
+    },
+    {
+      "path": "public/sfx/crash-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash"
+    },
+    {
+      "path": "public/sfx/crash-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash"
+    },
+    {
+      "path": "public/sfx/crash-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash"
+    },
+    {
+      "path": "public/sfx/crash-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash"
+    },
+    {
+      "path": "public/sfx/crash-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash"
+    },
+    {
+      "path": "public/sfx/crash-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash"
+    },
+    {
+      "path": "public/sfx/debris-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "debris"
+    },
+    {
+      "path": "public/sfx/debris-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "debris"
+    },
+    {
+      "path": "public/sfx/debris-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "debris"
+    },
+    {
+      "path": "public/sfx/debris-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "debris"
+    },
+    {
+      "path": "public/sfx/debris-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "debris"
+    },
+    {
+      "path": "public/sfx/debris-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "debris"
+    },
+    {
+      "path": "public/sfx/debris-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "debris"
+    },
+    {
+      "path": "public/sfx/debris-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "debris"
+    },
+    {
+      "path": "public/sfx/door-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "door"
+    },
+    {
+      "path": "public/sfx/door-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "door"
+    },
+    {
+      "path": "public/sfx/door-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "door"
+    },
+    {
+      "path": "public/sfx/door-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "door"
+    },
+    {
+      "path": "public/sfx/door-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "door"
+    },
+    {
+      "path": "public/sfx/door-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "door"
+    },
+    {
+      "path": "public/sfx/engine-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "engine"
+    },
+    {
+      "path": "public/sfx/engine-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "engine"
+    },
+    {
+      "path": "public/sfx/engine-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "engine"
+    },
+    {
+      "path": "public/sfx/engine-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "engine"
+    },
+    {
+      "path": "public/sfx/engine-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "engine"
+    },
+    {
+      "path": "public/sfx/engine-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "engine"
+    },
+    {
+      "path": "public/sfx/engine-heavy-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "engine-heavy"
+    },
+    {
+      "path": "public/sfx/engine-heavy-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "engine-heavy"
+    },
+    {
+      "path": "public/sfx/engine-heavy-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "engine-heavy"
+    },
+    {
+      "path": "public/sfx/engine-heavy-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "engine-heavy"
+    },
+    {
+      "path": "public/sfx/engine-heavy-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "engine-heavy"
+    },
+    {
+      "path": "public/sfx/engine-heavy-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "engine-heavy"
+    },
+    {
+      "path": "public/sfx/explosion-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "explosion"
+    },
+    {
+      "path": "public/sfx/explosion-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "explosion"
+    },
+    {
+      "path": "public/sfx/explosion-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "explosion"
+    },
+    {
+      "path": "public/sfx/explosion-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "explosion"
+    },
+    {
+      "path": "public/sfx/explosion-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "explosion"
+    },
+    {
+      "path": "public/sfx/explosion-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "explosion"
+    },
+    {
+      "path": "public/sfx/fire-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fire"
+    },
+    {
+      "path": "public/sfx/fire-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fire"
+    },
+    {
+      "path": "public/sfx/fire-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fire"
+    },
+    {
+      "path": "public/sfx/fire-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fire"
+    },
+    {
+      "path": "public/sfx/fire-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fire"
+    },
+    {
+      "path": "public/sfx/fire-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fire"
+    },
+    {
+      "path": "public/sfx/fire-loop-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fire-loop"
+    },
+    {
+      "path": "public/sfx/fire-loop-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fire-loop"
+    },
+    {
+      "path": "public/sfx/fire-loop-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fire-loop"
+    },
+    {
+      "path": "public/sfx/fire-loop-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fire-loop"
+    },
+    {
+      "path": "public/sfx/fire-loop-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fire-loop"
+    },
+    {
+      "path": "public/sfx/fire-loop-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fire-loop"
+    },
+    {
+      "path": "public/sfx/fireworks-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fireworks"
+    },
+    {
+      "path": "public/sfx/fireworks-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fireworks"
+    },
+    {
+      "path": "public/sfx/fireworks-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fireworks"
+    },
+    {
+      "path": "public/sfx/fireworks-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fireworks"
+    },
+    {
+      "path": "public/sfx/fireworks-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fireworks"
+    },
+    {
+      "path": "public/sfx/fireworks-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "fireworks"
+    },
+    {
+      "path": "public/sfx/glass-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "glass"
+    },
+    {
+      "path": "public/sfx/glass-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "glass"
+    },
+    {
+      "path": "public/sfx/glass-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "glass"
+    },
+    {
+      "path": "public/sfx/glass-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "glass"
+    },
+    {
+      "path": "public/sfx/glass-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "glass"
+    },
+    {
+      "path": "public/sfx/glass-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "glass"
+    },
+    {
+      "path": "public/sfx/glass-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "glass"
+    },
+    {
+      "path": "public/sfx/glass-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "glass"
+    },
+    {
+      "path": "public/sfx/gorger-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger"
+    },
+    {
+      "path": "public/sfx/gorger-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger"
+    },
+    {
+      "path": "public/sfx/gorger-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger"
+    },
+    {
+      "path": "public/sfx/gorger-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger"
+    },
+    {
+      "path": "public/sfx/gorger-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger"
+    },
+    {
+      "path": "public/sfx/gorger-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger"
+    },
+    {
+      "path": "public/sfx/gorger-crunch-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger-crunch"
+    },
+    {
+      "path": "public/sfx/gorger-crunch-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger-crunch"
+    },
+    {
+      "path": "public/sfx/gorger-crunch-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger-crunch"
+    },
+    {
+      "path": "public/sfx/gorger-crunch-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger-crunch"
+    },
+    {
+      "path": "public/sfx/gorger-crunch-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger-crunch"
+    },
+    {
+      "path": "public/sfx/gorger-crunch-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger-crunch"
+    },
+    {
+      "path": "public/sfx/gorger-crunch-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger-crunch"
+    },
+    {
+      "path": "public/sfx/gorger-crunch-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger-crunch"
+    },
+    {
+      "path": "public/sfx/gorger-death-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-death"
+    },
+    {
+      "path": "public/sfx/gorger-death-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-death"
+    },
+    {
+      "path": "public/sfx/gorger-death-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-death"
+    },
+    {
+      "path": "public/sfx/gorger-death-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-death"
+    },
+    {
+      "path": "public/sfx/gorger-death-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-death"
+    },
+    {
+      "path": "public/sfx/gorger-death-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-death"
+    },
+    {
+      "path": "public/sfx/gorger-eat-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger-eat"
+    },
+    {
+      "path": "public/sfx/gorger-eat-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger-eat"
+    },
+    {
+      "path": "public/sfx/gorger-eat-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger-eat"
+    },
+    {
+      "path": "public/sfx/gorger-eat-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger-eat"
+    },
+    {
+      "path": "public/sfx/gorger-eat-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger-eat"
+    },
+    {
+      "path": "public/sfx/gorger-eat-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger-eat"
+    },
+    {
+      "path": "public/sfx/gorger-eat-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger-eat"
+    },
+    {
+      "path": "public/sfx/gorger-eat-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "gorger-eat"
+    },
+    {
+      "path": "public/sfx/gorger-growl-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-growl"
+    },
+    {
+      "path": "public/sfx/gorger-growl-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-growl"
+    },
+    {
+      "path": "public/sfx/gorger-growl-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-growl"
+    },
+    {
+      "path": "public/sfx/gorger-growl-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-growl"
+    },
+    {
+      "path": "public/sfx/gorger-growl-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-growl"
+    },
+    {
+      "path": "public/sfx/gorger-growl-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-growl"
+    },
+    {
+      "path": "public/sfx/gorger-roar-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-roar"
+    },
+    {
+      "path": "public/sfx/gorger-roar-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-roar"
+    },
+    {
+      "path": "public/sfx/gorger-roar-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-roar"
+    },
+    {
+      "path": "public/sfx/gorger-roar-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-roar"
+    },
+    {
+      "path": "public/sfx/gorger-roar-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-roar"
+    },
+    {
+      "path": "public/sfx/gorger-roar-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-roar"
+    },
+    {
+      "path": "public/sfx/gorger-roar-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-roar"
+    },
+    {
+      "path": "public/sfx/gorger-roar-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-roar"
+    },
+    {
+      "path": "public/sfx/gorger-roar-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-roar"
+    },
+    {
+      "path": "public/sfx/gorger-roar-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/gorger-recordings.md",
+      "title": "gorger-roar"
+    },
+    {
+      "path": "public/sfx/hit-blade-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blade"
+    },
+    {
+      "path": "public/sfx/hit-blade-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blade"
+    },
+    {
+      "path": "public/sfx/hit-blade-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blade"
+    },
+    {
+      "path": "public/sfx/hit-blade-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blade"
+    },
+    {
+      "path": "public/sfx/hit-blade-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blade"
+    },
+    {
+      "path": "public/sfx/hit-blade-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blade"
+    },
+    {
+      "path": "public/sfx/hit-blunt-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blunt"
+    },
+    {
+      "path": "public/sfx/hit-blunt-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blunt"
+    },
+    {
+      "path": "public/sfx/hit-blunt-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blunt"
+    },
+    {
+      "path": "public/sfx/hit-blunt-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blunt"
+    },
+    {
+      "path": "public/sfx/hit-blunt-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blunt"
+    },
+    {
+      "path": "public/sfx/hit-blunt-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blunt"
+    },
+    {
+      "path": "public/sfx/hit-blunt-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blunt"
+    },
+    {
+      "path": "public/sfx/hit-blunt-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blunt"
+    },
+    {
+      "path": "public/sfx/hit-blunt-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blunt"
+    },
+    {
+      "path": "public/sfx/hit-blunt-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blunt"
+    },
+    {
+      "path": "public/sfx/hit-blunt-6.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blunt"
+    },
+    {
+      "path": "public/sfx/hit-blunt-6.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blunt"
+    },
+    {
+      "path": "public/sfx/hit-blunt-7.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blunt"
+    },
+    {
+      "path": "public/sfx/hit-blunt-7.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-blunt"
+    },
+    {
+      "path": "public/sfx/hit-flesh-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-flesh"
+    },
+    {
+      "path": "public/sfx/hit-flesh-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-flesh"
+    },
+    {
+      "path": "public/sfx/hit-flesh-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-flesh"
+    },
+    {
+      "path": "public/sfx/hit-flesh-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-flesh"
+    },
+    {
+      "path": "public/sfx/hit-flesh-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-flesh"
+    },
+    {
+      "path": "public/sfx/hit-flesh-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "hit-flesh"
+    },
+    {
+      "path": "public/sfx/howl-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "howl"
+    },
+    {
+      "path": "public/sfx/howl-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "howl"
+    },
+    {
+      "path": "public/sfx/howl-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "howl"
+    },
+    {
+      "path": "public/sfx/howl-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "howl"
+    },
+    {
+      "path": "public/sfx/howl-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "howl"
+    },
+    {
+      "path": "public/sfx/howl-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "howl"
+    },
+    {
+      "path": "public/sfx/jingle-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/music-recordings.md",
+      "title": "jingle"
+    },
+    {
+      "path": "public/sfx/jingle-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/music-recordings.md",
+      "title": "jingle"
+    },
+    {
+      "path": "public/sfx/jingle-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/music-recordings.md",
+      "title": "jingle"
+    },
+    {
+      "path": "public/sfx/jingle-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/music-recordings.md",
+      "title": "jingle"
+    },
+    {
+      "path": "public/sfx/jingle-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/music-recordings.md",
+      "title": "jingle"
+    },
+    {
+      "path": "public/sfx/jingle-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/music-recordings.md",
+      "title": "jingle"
+    },
+    {
+      "path": "public/sfx/mag-in-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-in"
+    },
+    {
+      "path": "public/sfx/mag-in-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-in"
+    },
+    {
+      "path": "public/sfx/mag-in-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-in"
+    },
+    {
+      "path": "public/sfx/mag-in-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-in"
+    },
+    {
+      "path": "public/sfx/mag-in-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-in"
+    },
+    {
+      "path": "public/sfx/mag-in-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-in"
+    },
+    {
+      "path": "public/sfx/mag-in-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-in"
+    },
+    {
+      "path": "public/sfx/mag-in-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-in"
+    },
+    {
+      "path": "public/sfx/mag-in-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-in"
+    },
+    {
+      "path": "public/sfx/mag-in-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-in"
+    },
+    {
+      "path": "public/sfx/mag-out-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-out"
+    },
+    {
+      "path": "public/sfx/mag-out-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-out"
+    },
+    {
+      "path": "public/sfx/mag-out-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-out"
+    },
+    {
+      "path": "public/sfx/mag-out-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-out"
+    },
+    {
+      "path": "public/sfx/mag-out-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-out"
+    },
+    {
+      "path": "public/sfx/mag-out-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-out"
+    },
+    {
+      "path": "public/sfx/mag-out-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-out"
+    },
+    {
+      "path": "public/sfx/mag-out-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "mag-out"
+    },
+    {
+      "path": "public/sfx/mariachi-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/music-recordings.md",
+      "title": "mariachi"
+    },
+    {
+      "path": "public/sfx/mariachi-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/music-recordings.md",
+      "title": "mariachi"
+    },
+    {
+      "path": "public/sfx/mariachi-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/music-recordings.md",
+      "title": "mariachi"
+    },
+    {
+      "path": "public/sfx/mariachi-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/music-recordings.md",
+      "title": "mariachi"
+    },
+    {
+      "path": "public/sfx/mariachi-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/music-recordings.md",
+      "title": "mariachi"
+    },
+    {
+      "path": "public/sfx/mariachi-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/music-recordings.md",
+      "title": "mariachi"
+    },
+    {
+      "path": "public/sfx/paddle-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "paddle"
+    },
+    {
+      "path": "public/sfx/paddle-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "paddle"
+    },
+    {
+      "path": "public/sfx/paddle-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "paddle"
+    },
+    {
+      "path": "public/sfx/paddle-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "paddle"
+    },
+    {
+      "path": "public/sfx/paddle-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "paddle"
+    },
+    {
+      "path": "public/sfx/paddle-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "paddle"
+    },
+    {
+      "path": "public/sfx/paddle-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "paddle"
+    },
+    {
+      "path": "public/sfx/paddle-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "paddle"
+    },
+    {
+      "path": "public/sfx/paddle-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "paddle"
+    },
+    {
+      "path": "public/sfx/paddle-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "paddle"
+    },
+    {
+      "path": "public/sfx/pickup-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "pickup"
+    },
+    {
+      "path": "public/sfx/pickup-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "pickup"
+    },
+    {
+      "path": "public/sfx/pickup-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "pickup"
+    },
+    {
+      "path": "public/sfx/pickup-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "pickup"
+    },
+    {
+      "path": "public/sfx/pickup-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "pickup"
+    },
+    {
+      "path": "public/sfx/pickup-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "pickup"
+    },
+    {
+      "path": "public/sfx/player-hurt-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "player-hurt"
+    },
+    {
+      "path": "public/sfx/player-hurt-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "player-hurt"
+    },
+    {
+      "path": "public/sfx/player-hurt-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "player-hurt"
+    },
+    {
+      "path": "public/sfx/player-hurt-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "player-hurt"
+    },
+    {
+      "path": "public/sfx/player-hurt-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "player-hurt"
+    },
+    {
+      "path": "public/sfx/player-hurt-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "player-hurt"
+    },
+    {
+      "path": "public/sfx/player-hurt-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "player-hurt"
+    },
+    {
+      "path": "public/sfx/player-hurt-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "player-hurt"
+    },
+    {
+      "path": "public/sfx/player-hurt-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "player-hurt"
+    },
+    {
+      "path": "public/sfx/player-hurt-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "player-hurt"
+    },
+    {
+      "path": "public/sfx/pump-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "pump"
+    },
+    {
+      "path": "public/sfx/pump-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "pump"
+    },
+    {
+      "path": "public/sfx/pump-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "pump"
+    },
+    {
+      "path": "public/sfx/pump-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "pump"
+    },
+    {
+      "path": "public/sfx/pump-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "pump"
+    },
+    {
+      "path": "public/sfx/pump-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "pump"
+    },
+    {
+      "path": "public/sfx/pump-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "pump"
+    },
+    {
+      "path": "public/sfx/pump-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "pump"
+    },
+    {
+      "path": "public/sfx/rack-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "rack"
+    },
+    {
+      "path": "public/sfx/rack-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "rack"
+    },
+    {
+      "path": "public/sfx/rack-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "rack"
+    },
+    {
+      "path": "public/sfx/rack-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "rack"
+    },
+    {
+      "path": "public/sfx/rack-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "rack"
+    },
+    {
+      "path": "public/sfx/rack-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "rack"
+    },
+    {
+      "path": "public/sfx/rack-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "rack"
+    },
+    {
+      "path": "public/sfx/rack-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "rack"
+    },
+    {
+      "path": "public/sfx/shell-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "shell"
+    },
+    {
+      "path": "public/sfx/shell-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "shell"
+    },
+    {
+      "path": "public/sfx/shell-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "shell"
+    },
+    {
+      "path": "public/sfx/shell-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "shell"
+    },
+    {
+      "path": "public/sfx/shell-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "shell"
+    },
+    {
+      "path": "public/sfx/shell-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "shell"
+    },
+    {
+      "path": "public/sfx/shell-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "shell"
+    },
+    {
+      "path": "public/sfx/shell-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/reload-recordings.md",
+      "title": "shell"
+    },
+    {
+      "path": "public/sfx/shot-crossbow-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-crossbow"
+    },
+    {
+      "path": "public/sfx/shot-crossbow-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-crossbow"
+    },
+    {
+      "path": "public/sfx/shot-crossbow-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-crossbow"
+    },
+    {
+      "path": "public/sfx/shot-crossbow-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-crossbow"
+    },
+    {
+      "path": "public/sfx/shot-crossbow-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-crossbow"
+    },
+    {
+      "path": "public/sfx/shot-crossbow-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-crossbow"
+    },
+    {
+      "path": "public/sfx/shot-crossbow-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-crossbow"
+    },
+    {
+      "path": "public/sfx/shot-crossbow-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-crossbow"
+    },
+    {
+      "path": "public/sfx/shot-lever-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-lever"
+    },
+    {
+      "path": "public/sfx/shot-lever-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-lever"
+    },
+    {
+      "path": "public/sfx/shot-lever-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-lever"
+    },
+    {
+      "path": "public/sfx/shot-lever-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-lever"
+    },
+    {
+      "path": "public/sfx/shot-lever-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-lever"
+    },
+    {
+      "path": "public/sfx/shot-lever-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-lever"
+    },
+    {
+      "path": "public/sfx/shot-lever-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-lever"
+    },
+    {
+      "path": "public/sfx/shot-lever-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-lever"
+    },
+    {
+      "path": "public/sfx/shot-nail-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-nail"
+    },
+    {
+      "path": "public/sfx/shot-nail-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-nail"
+    },
+    {
+      "path": "public/sfx/shot-nail-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-nail"
+    },
+    {
+      "path": "public/sfx/shot-nail-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-nail"
+    },
+    {
+      "path": "public/sfx/shot-nail-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-nail"
+    },
+    {
+      "path": "public/sfx/shot-nail-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-nail"
+    },
+    {
+      "path": "public/sfx/shot-pistol-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-pistol"
+    },
+    {
+      "path": "public/sfx/shot-pistol-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-pistol"
+    },
+    {
+      "path": "public/sfx/shot-pistol-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-pistol"
+    },
+    {
+      "path": "public/sfx/shot-pistol-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-pistol"
+    },
+    {
+      "path": "public/sfx/shot-pistol-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-pistol"
+    },
+    {
+      "path": "public/sfx/shot-pistol-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-pistol"
+    },
+    {
+      "path": "public/sfx/shot-pistol-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-pistol"
+    },
+    {
+      "path": "public/sfx/shot-pistol-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-pistol"
+    },
+    {
+      "path": "public/sfx/shot-pistol-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-pistol"
+    },
+    {
+      "path": "public/sfx/shot-pistol-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-pistol"
+    },
+    {
+      "path": "public/sfx/shot-revolver-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-revolver"
+    },
+    {
+      "path": "public/sfx/shot-revolver-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-revolver"
+    },
+    {
+      "path": "public/sfx/shot-revolver-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-revolver"
+    },
+    {
+      "path": "public/sfx/shot-revolver-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-revolver"
+    },
+    {
+      "path": "public/sfx/shot-revolver-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-revolver"
+    },
+    {
+      "path": "public/sfx/shot-revolver-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-revolver"
+    },
+    {
+      "path": "public/sfx/shot-revolver-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-revolver"
+    },
+    {
+      "path": "public/sfx/shot-revolver-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-revolver"
+    },
+    {
+      "path": "public/sfx/shot-rifle-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-rifle"
+    },
+    {
+      "path": "public/sfx/shot-rifle-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-rifle"
+    },
+    {
+      "path": "public/sfx/shot-rifle-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-rifle"
+    },
+    {
+      "path": "public/sfx/shot-rifle-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-rifle"
+    },
+    {
+      "path": "public/sfx/shot-rifle-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-rifle"
+    },
+    {
+      "path": "public/sfx/shot-rifle-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-rifle"
+    },
+    {
+      "path": "public/sfx/shot-rifle-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-rifle"
+    },
+    {
+      "path": "public/sfx/shot-rifle-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-rifle"
+    },
+    {
+      "path": "public/sfx/shot-rifle-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-rifle"
+    },
+    {
+      "path": "public/sfx/shot-rifle-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-rifle"
+    },
+    {
+      "path": "public/sfx/shot-shotgun-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-shotgun"
+    },
+    {
+      "path": "public/sfx/shot-shotgun-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-shotgun"
+    },
+    {
+      "path": "public/sfx/shot-shotgun-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-shotgun"
+    },
+    {
+      "path": "public/sfx/shot-shotgun-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-shotgun"
+    },
+    {
+      "path": "public/sfx/shot-shotgun-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-shotgun"
+    },
+    {
+      "path": "public/sfx/shot-shotgun-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-shotgun"
+    },
+    {
+      "path": "public/sfx/shot-shotgun-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-shotgun"
+    },
+    {
+      "path": "public/sfx/shot-shotgun-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-shotgun"
+    },
+    {
+      "path": "public/sfx/shot-shotgun-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-shotgun"
+    },
+    {
+      "path": "public/sfx/shot-shotgun-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-shotgun"
+    },
+    {
+      "path": "public/sfx/shot-sniper-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-sniper"
+    },
+    {
+      "path": "public/sfx/shot-sniper-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-sniper"
+    },
+    {
+      "path": "public/sfx/shot-sniper-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-sniper"
+    },
+    {
+      "path": "public/sfx/shot-sniper-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-sniper"
+    },
+    {
+      "path": "public/sfx/shot-sniper-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-sniper"
+    },
+    {
+      "path": "public/sfx/shot-sniper-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-sniper"
+    },
+    {
+      "path": "public/sfx/shot-sniper-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-sniper"
+    },
+    {
+      "path": "public/sfx/shot-sniper-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-sniper"
+    },
+    {
+      "path": "public/sfx/shot-sniper-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-sniper"
+    },
+    {
+      "path": "public/sfx/shot-sniper-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/shot-recordings.md",
+      "title": "shot-sniper"
+    },
+    {
+      "path": "public/sfx/siren-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "siren"
+    },
+    {
+      "path": "public/sfx/siren-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "siren"
+    },
+    {
+      "path": "public/sfx/siren-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "siren"
+    },
+    {
+      "path": "public/sfx/siren-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "siren"
+    },
+    {
+      "path": "public/sfx/siren-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "siren"
+    },
+    {
+      "path": "public/sfx/siren-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "siren"
+    },
+    {
+      "path": "public/sfx/step-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step"
+    },
+    {
+      "path": "public/sfx/step-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step"
+    },
+    {
+      "path": "public/sfx/step-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step"
+    },
+    {
+      "path": "public/sfx/step-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step"
+    },
+    {
+      "path": "public/sfx/step-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step"
+    },
+    {
+      "path": "public/sfx/step-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step"
+    },
+    {
+      "path": "public/sfx/step-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step"
+    },
+    {
+      "path": "public/sfx/step-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step"
+    },
+    {
+      "path": "public/sfx/step-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step"
+    },
+    {
+      "path": "public/sfx/step-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step"
+    },
+    {
+      "path": "public/sfx/step-6.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step"
+    },
+    {
+      "path": "public/sfx/step-6.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step"
+    },
+    {
+      "path": "public/sfx/step-7.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step"
+    },
+    {
+      "path": "public/sfx/step-7.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step"
+    },
+    {
+      "path": "public/sfx/step-8.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step"
+    },
+    {
+      "path": "public/sfx/step-8.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step"
+    },
+    {
+      "path": "public/sfx/step-water-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-water"
+    },
+    {
+      "path": "public/sfx/step-water-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-water"
+    },
+    {
+      "path": "public/sfx/step-water-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-water"
+    },
+    {
+      "path": "public/sfx/step-water-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-water"
+    },
+    {
+      "path": "public/sfx/step-water-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-water"
+    },
+    {
+      "path": "public/sfx/step-water-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-water"
+    },
+    {
+      "path": "public/sfx/step-water-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-water"
+    },
+    {
+      "path": "public/sfx/step-water-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-water"
+    },
+    {
+      "path": "public/sfx/step-water-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-water"
+    },
+    {
+      "path": "public/sfx/step-water-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-water"
+    },
+    {
+      "path": "public/sfx/step-water-6.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-water"
+    },
+    {
+      "path": "public/sfx/step-water-6.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "step-water"
+    },
+    {
+      "path": "public/sfx/swing-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "swing"
+    },
+    {
+      "path": "public/sfx/swing-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "swing"
+    },
+    {
+      "path": "public/sfx/swing-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "swing"
+    },
+    {
+      "path": "public/sfx/swing-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "swing"
+    },
+    {
+      "path": "public/sfx/swing-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "swing"
+    },
+    {
+      "path": "public/sfx/swing-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "swing"
+    },
+    {
+      "path": "public/sfx/swing-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "swing"
+    },
+    {
+      "path": "public/sfx/swing-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "swing"
+    },
+    {
+      "path": "public/sfx/ui-click-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "ui-click"
+    },
+    {
+      "path": "public/sfx/ui-click-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "ui-click"
+    },
+    {
+      "path": "public/sfx/ui-click-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "ui-click"
+    },
+    {
+      "path": "public/sfx/ui-click-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "ui-click"
+    },
+    {
+      "path": "public/sfx/ui-click-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "ui-click"
+    },
+    {
+      "path": "public/sfx/ui-click-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "ui-click"
+    },
+    {
+      "path": "public/sfx/wing-motor-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-motor"
+    },
+    {
+      "path": "public/sfx/wing-motor-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-motor"
+    },
+    {
+      "path": "public/sfx/wing-motor-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-motor"
+    },
+    {
+      "path": "public/sfx/wing-motor-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-motor"
+    },
+    {
+      "path": "public/sfx/wing-motor-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-motor"
+    },
+    {
+      "path": "public/sfx/wing-motor-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-motor"
+    },
+    {
+      "path": "public/sfx/wing-prop-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-prop"
+    },
+    {
+      "path": "public/sfx/wing-prop-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-prop"
+    },
+    {
+      "path": "public/sfx/wing-prop-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-prop"
+    },
+    {
+      "path": "public/sfx/wing-prop-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-prop"
+    },
+    {
+      "path": "public/sfx/wing-prop-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-prop"
+    },
+    {
+      "path": "public/sfx/wing-prop-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-prop"
+    },
+    {
+      "path": "public/sfx/wing-wind-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-wind"
+    },
+    {
+      "path": "public/sfx/wing-wind-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-wind"
+    },
+    {
+      "path": "public/sfx/wing-wind-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-wind"
+    },
+    {
+      "path": "public/sfx/wing-wind-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-wind"
+    },
+    {
+      "path": "public/sfx/wing-wind-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-wind"
+    },
+    {
+      "path": "public/sfx/wing-wind-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/paramotor-audio.md",
+      "title": "wing-wind"
+    },
+    {
+      "path": "public/sfx/zombie-attack-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-attack"
+    },
+    {
+      "path": "public/sfx/zombie-attack-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-attack"
+    },
+    {
+      "path": "public/sfx/zombie-attack-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-attack"
+    },
+    {
+      "path": "public/sfx/zombie-attack-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-attack"
+    },
+    {
+      "path": "public/sfx/zombie-attack-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-attack"
+    },
+    {
+      "path": "public/sfx/zombie-attack-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-attack"
+    },
+    {
+      "path": "public/sfx/zombie-attack-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-attack"
+    },
+    {
+      "path": "public/sfx/zombie-attack-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-attack"
+    },
+    {
+      "path": "public/sfx/zombie-attack-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-attack"
+    },
+    {
+      "path": "public/sfx/zombie-attack-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-attack"
+    },
+    {
+      "path": "public/sfx/zombie-attack-6.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-attack"
+    },
+    {
+      "path": "public/sfx/zombie-attack-6.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-attack"
+    },
+    {
+      "path": "public/sfx/zombie-death-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-death"
+    },
+    {
+      "path": "public/sfx/zombie-death-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-death"
+    },
+    {
+      "path": "public/sfx/zombie-death-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-death"
+    },
+    {
+      "path": "public/sfx/zombie-death-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-death"
+    },
+    {
+      "path": "public/sfx/zombie-death-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-death"
+    },
+    {
+      "path": "public/sfx/zombie-death-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-death"
+    },
+    {
+      "path": "public/sfx/zombie-death-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-death"
+    },
+    {
+      "path": "public/sfx/zombie-death-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-death"
+    },
+    {
+      "path": "public/sfx/zombie-growl-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-10.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-10.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-11.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-11.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-12.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-12.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-6.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-6.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-7.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-7.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-8.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-8.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-9.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-growl-9.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-growl"
+    },
+    {
+      "path": "public/skyline/-1_-3_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-1_-3_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-1_-4_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-1_-4_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-1_3_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-1_3_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-1_4_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-1_4_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-2_-1_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-2_-1_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-2_-2_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-2_-2_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-2_-3_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-2_-3_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-2_-4_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-2_-4_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-2_2_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-2_2_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-2_3_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-2_3_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-2_4_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-2_4_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_-1_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_-1_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_-2_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_-2_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_-3_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_-3_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_-4_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_-4_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_0_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_0_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_1_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_1_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_2_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_2_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_3_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_3_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_4_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-3_4_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_-1_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_-1_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_-2_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_-2_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_-3_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_-3_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_-4_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_-4_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_0_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_0_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_1_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_1_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_2_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_2_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_3_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_3_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_4_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/-4_4_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/0_-3_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/0_-3_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/0_-4_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/0_-4_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/0_1_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/0_2_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/0_2_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/0_3_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/0_3_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/0_4_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/0_4_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/1_-1_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/1_-1_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/1_-2_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/1_-3_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/1_-3_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/1_-4_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/1_-4_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/1_0_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/1_0_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/1_1_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/1_1_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/1_2_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/1_2_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/1_3_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/1_3_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/1_4_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/1_4_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/2_-1_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/2_-1_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/2_-2_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/2_-2_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/2_-3_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/2_-3_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/2_-4_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/2_-4_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/2_0_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/2_0_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/2_1_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/2_1_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/2_2_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/2_2_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/2_3_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/2_3_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/2_4_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_-1_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_-1_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_-2_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_-2_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_-3_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_-3_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_-4_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_-4_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_0_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_0_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_1_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_1_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_2_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_2_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_3_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_3_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_4_lod0.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/3_4_lod1.glb",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/skyline/manifest.json",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/surfaces/asphalt_02_diff.ktx2",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/asphalt_02",
+      "author": "Poly Haven"
+    },
+    {
+      "path": "public/surfaces/asphalt_02_nor_gl.ktx2",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/asphalt_02",
+      "author": "Poly Haven"
+    },
+    {
+      "path": "public/surfaces/cast.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/surfaces/cover.png",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/surfaces/grass_path_2_diff.ktx2",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/grass_path_2",
+      "author": "Poly Haven"
+    },
+    {
+      "path": "public/surfaces/grass_path_2_nor_gl.ktx2",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/grass_path_2",
+      "author": "Poly Haven"
+    },
+    {
+      "path": "public/surfaces/lighting0.png",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/surfaces/lighting1.png",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/surfaces/pavement.png",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
+      "path": "public/surfaces/skyline.png",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    }
+  ]
+}
