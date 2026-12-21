@@ -17,9 +17,17 @@ All the Spaces build. The host module connects to the app through its SDK
 - **Sound:** the mix ends in the app's sound group (`Sound.host`), not the speakers.
 - **Input:** gamepads come from the app (`Input.gamepads`), and the pointer isn't locked under
   automation (`Input.pointerLock`).
-- **Loading:** the app's veil lifts over the menu, then the city downloads. It streams in a few
-  blocks at a time, and `src/ats/memory.ts` drops the copies of city geometry the game never reads
-  again once the graphics card has them.
+- **Loading:** the app's veil lifts over the menu, then the city downloads and is built a slice
+  of about 30 ms at a time, because the app takes a creation that stops answering for a few
+  seconds for a frozen one. `Downtown`'s constructor and `streaming()` are generators: on Pages
+  they run straight through, as before (the city they build is identical); here the host runs their
+  steps between the page's other work. `src/ats/memory.ts` drops the copies of city geometry the
+  game never reads again once the graphics card has them, and `src/ats/warm.ts` draws each
+  material once, alone, into one pixel, one per task, so the first frame of a run finds its
+  shaders made.
+- **Browsers drawing on the processor** (no graphics card, as in the publishing checks): the
+  resolution stays as it starts, since every canvas resize there takes seconds, and held gear goes
+  without its reflection map, which three.js would filter for seconds in one go.
 - **Start:** every run begins under the canopy of the Blackwell-Thurman Criminal Justice Center
   (a start point added by the host module; the start picker is hidden).
 - **Screen:** the app's menu button keeps the top-left 56 px; touch targets are at least 44 px.

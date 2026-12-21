@@ -426,7 +426,7 @@ export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false
     }
   return Promise.all(tasks).finally(() => loader.dispose())
 }
-function terrain(w: World, water: Batch, grade: (x: number, z: number) => number) {
+function* terrain(w: World, water: Batch, grade: (x: number, z: number) => number) {
   const rebuilding = w.buildings.some((b) => b.id === convention) && w.terrain.step === 10
   const t = w.terrain,
     group = new T.Group(),
@@ -458,6 +458,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       m.receiveShadow = true
       group.add(m)
       m.userData.fine = g.index
+      yield
     }
   const fills = new Map<string,number[]>()
   const save = (id:string) => {
@@ -476,6 +477,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
   const hotelPool = t.step === 10 && w.buildings.some((b) => b.id === hotelId)
   const siteTerrain = t.step === 10 && w.buildings.some((b) => b.id === longCenterId)
   for (const child of group.children) {
+    yield
     const m = child as T.Mesh<T.PlaneGeometry>
     const { widthSegments: dx, heightSegments: dz } = m.geometry.parameters
     const start = m.geometry.attributes.position
@@ -640,6 +642,7 @@ function terrain(w: World, water: Batch, grade: (x: number, z: number) => number
       m.userData.fine=m.geometry.index
     }
     for (const p of garages) {
+      yield
       const X=p.x+p.dx*p.length*.5,Z=p.z+p.dz*p.length*.5
       const rx=(Math.abs(p.dx)*p.length+Math.abs(p.dz)*p.width)*.5,
         rz=(Math.abs(p.dz)*p.length+Math.abs(p.dx)*p.width)*.5
@@ -685,18 +688,18 @@ function castFacade(this: T.Mesh, ray: T.Raycaster, hits: T.Intersection[]) {
 export class Downtown extends T.Group {
   cells = new Map<number, Cell>()
   paving = new Paving()
-  world: World
-  ground: (x: number, z: number) => number
-  private garages: ReturnType<typeof parkingFor>
-  rooms: Access[]
+  world!: World
+  ground!: (x: number, z: number) => number
+  private garages!: ReturnType<typeof parkingFor>
+  rooms!: Access[]
   dome = new T.PointLight(0xffc589, 0, 155, 1.7)
-  water: ReturnType<typeof lake>
-  spans: Scenery
-  gardens: Scenery
+  water!: ReturnType<typeof lake>
+  spans!: Scenery
+  gardens!: Scenery
   private previousQuality = -1
-  land: T.Group
-  bands: TerrainBands
-  fill: ParkingFill
+  land!: T.Group
+  bands!: TerrainBands
+  fill!: ParkingFill
   collision: T.Mesh[] = []
   private solidWalls: T.Mesh[] = []
   outskirts = new FarBuildings(distant)
@@ -709,11 +712,22 @@ export class Downtown extends T.Group {
   sixthClock?: TowerTime
   works?: T.Mesh
   hideWorks = false
-  constructor(sim: Simulation) {
+  // Building the city takes seconds. A host that must keep answering (All
+  // the Spaces) passes `later` and runs the steps a few at a time; on its own
+  // they run straight through, as they always have.
+  constructor(sim: Simulation, later?: (steps: Generator<void, void>) => void) {
     super()
+    const steps = this.setup(sim)
+    if (later) later(steps)
+    else while (!steps.next().done);
+  }
+  /** A host's hook: each block (and each block's details) as soon as it's built. */
+  settled?: (group: T.Group) => void
+  private *setup(sim: Simulation) {
     const w = (this.world = riverDisplay(firstDisplay(profileStreets(clearRoads(sim.world), sim.world))))
     this.garages=parkingFor(w.buildings)
     this.rooms = sim.access
+    yield
     const hotelPool = w.terrain.step === 10 && w.buildings.some((b) => b.id === hotelId)
     const site = w.terrain.step === 10 && w.buildings.some((b) => b.id === longCenterId)
     this.ground = (x, z) =>
@@ -776,8 +790,10 @@ export class Downtown extends T.Group {
       }
       if (b.p.length > 2) cell(b.p[0]).buildings.push(b)
     })
+    yield
     for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !replacedSpan(r)) cell(r.p[Math.floor(r.p.length / 2)]).roads.push(r)
     for (const r of middleWalks(upperWalks(sideWalks(w.sidewalks ?? [])))) if (r.p.length) cell(r.p[0]).walks.push(r)
+    yield
     if(w.buildings.some(b=>b.id===civicBlock))
       for(const tree of oaks)cell([tree[0],tree[1]]).trees.push(tree)
     if(w.buildings.some(b=>b.id==='507697')){
@@ -813,6 +829,7 @@ export class Downtown extends T.Group {
     registerPedestrians(w, planted,occupied)
     for(const row of signsFor(w,sim,occupied))cell([row[0],row[1]]).signs.push(row)
     placeFurniture(w,cell)
+    yield
     for (const p of planted) {
       const c = cell(p)
       if(!latticeClearance(p[0],p[1],4))c.trees.push(p)
@@ -870,6 +887,7 @@ export class Downtown extends T.Group {
     }
     if (w.buildings.some(b=>b.id==='732497')) posts.push(...grangerPosts.map(([x,z])=>({x,z,r:.08})))
     sim.plant(posts)
+    yield
     const water = new Batch()
     for (const c of this.cells.values()) {
       for (const r of c.roads) c.extent.add(r.p, r.w / 2 + 2)
@@ -884,6 +902,7 @@ export class Downtown extends T.Group {
         )
     }
     this.water = lake(w.water, night)
+    yield
     if (hotelPool) this.add(hotelWater(this.water.mirror.material as T.ShaderMaterial))
     const ground = this.ground
     this.gardens = new Scenery(function* (group) {
@@ -894,11 +913,12 @@ export class Downtown extends T.Group {
     this.add(this.dome, this.outskirts)
     this.spans = new Scenery((group) => bridges(group, w, asphalt, ground), 140)
     this.add(this.water.mirror, this.gardens, this.spans)
+    yield
     // Creek crossings extend far north of the lake streaming boundary.
     // Give each its own bounding sphere and keep it outside the lake group.
     if (w.roads.some(isCreekSpan)) this.add(...creekCrossings())
     for (const p of w.creeks ?? []) this.road({ p, w: 4, foot: true }, water, water, water, false, true)
-    const { group, surface, fills } = terrain(w, water, (x, z) => grid(w, x, z))
+    const { group, surface, fills } = yield* terrain(w, water, (x, z) => grid(w, x, z))
     if (w.buildings.some((b) => b.landmark === 'capitol')) this.add(northCourt(this.ground).mesh())
     if (w.terrain.step === 10 && w.buildings.some((b) => b.id === convention)) {
       const floor = new Batch()
@@ -909,12 +929,17 @@ export class Downtown extends T.Group {
     this.add(this.fill)
     this.land = group
     this.bands = new TerrainBands(this.land, earth)
+    yield
     this.add(this.bands)
     const creek = surface.mesh(creekMaterial(this.water.mirror.material as T.ShaderMaterial))
     this.creeks = creekRuns(creek.geometry)
     this.add(this.land, creek)
   }
   stream(x: number, z: number, quality: number, immediate = false) {
+    const steps = this.streaming(x, z, quality, immediate)
+    while (!steps.next().done);
+  }
+  *streaming(x: number, z: number, quality: number, immediate = false) {
     let n = 0
     if(this.sixthClock)this.sixthClock.visible=Math.hypot(this.sixthClock.position.x-x,this.sixthClock.position.z-z)<165
     if(this.streetClock)this.streetClock.visible=Math.hypot(this.streetClock.position.x-x,this.streetClock.position.z-z)<165
@@ -966,7 +991,8 @@ export class Downtown extends T.Group {
           this.revision++
         }
         if (needed) {
-          c.group = this.build(c, near)
+          c.group = yield* this.build(c, near)
+          this.settled?.(c.group)
           c.high = near
           c.builtQuality = quality
           this.add(c.group)
@@ -974,7 +1000,8 @@ export class Downtown extends T.Group {
         }
       }
       if (!c.details && high && (immediate || n < 3)) {
-        c.details = this.detail(c)
+        c.details = yield* this.detail(c)
+        this.settled?.(c.details)
         this.add(c.details)
         this.fill.show(c.buildings,false)
         n++
@@ -1001,7 +1028,7 @@ export class Downtown extends T.Group {
             if(o.material===facade||o.name===countyGarage)this.collision.push(o)
           }
   }
-  private creeks: ReturnType<typeof creekRuns>
+  private creeks!: ReturnType<typeof creekRuns>
   private visibility = new StreetVisibility()
   private trimmed = false
   cull(camera: T.PerspectiveCamera, quality: number, reflecting: boolean, shadow?: T.Frustum) {
@@ -1034,7 +1061,7 @@ export class Downtown extends T.Group {
     }
     return quality < 2 ? cover?.frustum : undefined
   }
-  build(c: Cell, near: boolean) {
+  *build(c: Cell, near: boolean) {
     const parcels: number[] = []
     const g = new T.Group(),
       mat = new Batch(),
@@ -1044,6 +1071,7 @@ export class Downtown extends T.Group {
       skyline = new Batch(),
       road = new Batch(),planting=new Planting()
     for (const b of c.buildings) {
+      yield
       const custom=northExterior(b.id)
       if(b.id==='596897') bankWall(mat,near)
       if(near && b.id==='596897') {
@@ -1398,7 +1426,11 @@ export class Downtown extends T.Group {
         pieces.push([id, paint0, mat.pos.length / 3, lamp0, lighting.pos.length / 3])
       }
     g.userData.fixtures = pieces
-    if (near) for (const r of c.roads) this.road(r, road, mat, lighting, true)
+    if (near)
+      for (const r of c.roads) {
+        this.road(r, road, mat, lighting, true)
+        yield
+      }
     if (shells.pos.length) {
       // CPU-only proxy. StreetVisibility reads four vertices per wall.
       // Keep these out of the GPU and the dynamic shadow pass.
@@ -1694,12 +1726,14 @@ export class Downtown extends T.Group {
         }
     }
   }
-  detail(c: Cell) {
+  *detail(c: Cell) {
     const g = new T.Group(),
       extra = new Batch()
     const walk = new Batch(), parking=new Batch()
     for (const r of c.walks) this.road({ ...r, foot: true }, walk, walk, walk, false)
+    yield
     for (const r of c.roads) curbLine(walk, r, this.world, this.ground)
+    yield
     for (const r of c.roads) {
       paveSixth(r, walk, this.ground, this.world)
       thirdRefuges(r,walk,this.ground)
@@ -1730,6 +1764,7 @@ export class Downtown extends T.Group {
     openParking(walk,approaches,this.ground)
     if (parking.pos.length)g.add(this.paving.track(parking.mesh(asphalt)))
     for(const [x,z] of c.trees)treeGrate(walk,x,z,this.ground,this.world)
+    yield
     if (walk.pos.length) g.add(this.paving.track(walk.mesh(concrete)))
     const hasGuide = c.buildings.some(b=>b.id==='610792')
     const history=c.buildings.some(b=>b.id==='612472')

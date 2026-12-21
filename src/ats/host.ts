@@ -6,8 +6,9 @@ import { connect } from '@allthespaces/portal'
 import { Sound } from '../audio'
 import { countyPoint } from '../civicGrade'
 import { cfg, Input, loadPrefs } from '../input'
+import type { Downtown } from '../downtown'
 import type { GameView } from '../render'
-import { starts, type Role } from '../sim'
+import { starts, type Player, type Role, type Simulation } from '../sim'
 import { store } from '../store'
 import { Together } from './together'
 
@@ -76,6 +77,11 @@ export async function join() {
   const fresh = !cache.has(prefs)
   loadPrefs()
   if (fresh) cfg.quality = quality[portal.tier]
+  // A browser drawing on its processor (no graphics card) resizes its canvas
+  // and makes reflection maps so slowly that the page seems frozen: there,
+  // the resolution stays as it starts and held gear goes without reflections.
+  const cpu = drawsOnProcessor()
+  if (cpu) cfg.adaptive = false
   // Every run here begins under the long canopy of the Blackwell-Thurman
   // Criminal Justice Center, facing San Antonio Street (src/justicePlan.ts:
   // 4.3 m east of the middle bay, 1.5 m north of the ridge).
@@ -160,19 +166,30 @@ export async function join() {
       return new Promise<void>((resolve) => setTimeout(resolve, 600))
     },
     /**
-     * Streams the city in around a point a few blocks at a time, dropping each
+     * Builds the view, its city a slice at a time: the app takes a creation
+     * that stops answering for a few seconds for a frozen one.
+     */
+    async view(sim: Simulation, View: new (sim: Simulation, city?: Downtown) => GameView) {
+      // Imported here: the city's modules load after ready().
+      const { Downtown } = await import('../downtown')
+      let steps: Generator<void, void> | undefined
+      const city = new Downtown(sim, (s) => (steps = s))
+      if (steps) await slices(steps)
+      return new View(sim, city)
+    },
+    /**
+     * Streams the city in around a point, a slice at a time, dropping each
      * block's copies as it goes, so the page never holds the whole city twice.
      */
-    async city(view: GameView, x: number, z: number) {
-      // Imported here: it needs the city's modules, which load after ready().
+    async city(view: GameView, player: Player) {
       const { lighten } = await import('./memory')
-      lighten(view)
-      for (let step = 0; step < 400; step++) {
-        const before = view.city.revision
-        view.city.stream(x, z, cfg.quality)
-        if (view.city.revision === before) break
-        await new Promise((resolve) => setTimeout(resolve, 30))
-      }
+      const memory = lighten(view)
+      await slices(view.city.streaming(player.x, player.z, cfg.quality, true))
+      memory.fresh()
+      // And makes its shaders, one at a time, before the first frame needs them all.
+      const { plainGear, warm } = await import('./warm')
+      if (cpu) plainGear(view)
+      await warm(view, player)
       streamed()
     },
     wire(game: { pause(): void; role(): Role; joinable(): void }) {
@@ -224,4 +241,28 @@ async function pack(text: string) {
 async function unpack(base64: string) {
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+}
+
+// Runs steps for about 30 ms at a time, letting the page answer in between.
+async function slices(steps: Generator<unknown, unknown>, budget = 30) {
+  let start = performance.now()
+  for (let r = steps.next(); !r.done; r = steps.next())
+    if (performance.now() - start > budget) {
+      await new Promise((resolve) => setTimeout(resolve))
+      start = performance.now()
+    }
+}
+
+// The renderer's own name: SwiftShader, llvmpipe and the like draw on the processor.
+function drawsOnProcessor() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2')
+    if (!gl) return false
+    const info = gl.getExtension('WEBGL_debug_renderer_info')
+    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return /swiftshader|llvmpipe|software|softpipe/i.test(name)
+  } catch {
+    return false
+  }
 }
