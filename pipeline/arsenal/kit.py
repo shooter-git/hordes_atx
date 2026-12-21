@@ -115,6 +115,10 @@ class Skin:
         self.grain = None
         # rub(x, y, z), 0 to 1: finish worn through away from any edge.
         self.rub = None
+        # How far apart, in mm, the corners that hold its light and dirt may lie.
+        self.fine = 7
+        # Print and labels: too thin to keep light from what lies under them.
+        self.flat = False
         # The body before anything was cut out of it: its shading stays true.
         self.whole = None
         # Where the middle of a bent stock lies, as (along, height) pairs.
@@ -652,7 +656,7 @@ def bake(it):
     pts, faces = [], []
     for skins in meshes.values():
         for s, (tris, _) in skins:
-            if finishes[s.finish] in ('glow', *clear):
+            if s.flat or finishes[s.finish] in ('glow', *clear):
                 continue
             for t in tris:
                 faces.append((len(pts), len(pts) + 1, len(pts) + 2))
@@ -664,7 +668,7 @@ def bake(it):
         rows, idx, seen, known = [], [], {}, {}
         for number, (s, (tris, rims)) in enumerate(skins):
             rim = Rims(rims)
-            tris = split(tris, 30 if it.low else 7, rim)
+            tris = split(tris, 30 if it.low else s.fine, rim)
             inverse = s.frame.inverted()
             size = [max(v[0][i] for t in tris for v in t) - min(v[0][i] for t in tris for v in t) for i in range(3)] if tris else [0]
             axis = 'xyz'.index(s.grain) if s.grain else size.index(max(size))
