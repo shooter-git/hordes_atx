@@ -233,7 +233,7 @@ export function controls() {
       '<p>Hold Aim to zoom the game camera. While zoomed, use the wheel, + and −, D-pad up or down, or the Zoom button. On touch, tap Aim again to leave zoom.</p>' +
       '<p>On touch, drag to look and push the stick fully to sprint. On a pad, use both sticks, RT to fire, LT to aim, X to interact, Y to reload, A to jump or brake, LB / RB for gear, L3 to sprint, View for the map and Start to pause.</p>' +
       '<p>Upgrade kits wait at real sites across the city, marked as orange triangles on the map. Carry one to the vehicle it fits and Use beside it to fit it. Kits that add equipment put it on Fire: switch with X, D-pad right or a tap on the weapon panel. On the paramotor, Reload drops a flare and X switches the crop duster on and off; a flare lights its fuel. With an ejector seat, Use at speed punches out of the car, which drives on and explodes. A mariachi speaker waits at the Mexic-Arte Museum: pick it up, Use to throw it, and the infected nearby stop to dance. Racks, trailers and the fire truck ladder work from behind the vehicle.</p>' +
-      '<p>Paramotor · Auditorium Shores. Hold W, Fire, RT or Power to launch and climb. Release to glide. Steer with A/D or the left stick. Tap Space, A or Flare to slow for landing. Holding the brakes too long stalls the wing.</p>' +
+      '<p>Paramotor · County garage roof, San Antonio and 10th. Hold W, Fire, RT or Power to launch and climb. Release to glide. Steer with A/D or the left stick. Tap Space, A or Flare to slow for landing. Holding the brakes too long stalls the wing.</p>' +
       Object.keys(cfg.keys)
         .map(
           (k) =>

@@ -1,6 +1,6 @@
 # Scout Austin by paramotor
 
-Choose **Start → Auditorium Shores** for a run beside a rescue paramotor. In other runs, look for the turquoise canopy on the district map. It tracks the surviving craft when you land elsewhere.
+Choose **Start → County garage roof** for a run beside a rescue paramotor on the top deck of the Travis County garage at San Antonio and West 10th. Run east down the deck to launch: it needs under 10 m of the roughly 60 m. In other runs, look for the turquoise canopy on the district map. It tracks the surviving craft when you land elsewhere.
 
 | In the game | Keyboard and mouse | Controller | Touch |
 |---|---|---|---|
@@ -17,7 +17,7 @@ Let the wing slow for a landing. A brief flare checks the descent. Holding it to
 
 ## Place and design
 
-The [City of Austin event listing](https://www.austintexas.gov/ace/news/request-applications) identifies Vic Mathias Shores at Town Lake Metropolitan Park, and the [City park plans](https://services.austintexas.gov/edims/document.cfm?id=193888#page=25) show the event lawn along Lady Bird Lake. The starting point uses that open space. The rescue staging, vehicle and controls are fictional. This is no indication of a real launch site, an aircraft present there or permission to fly.
+The paramotor first waited on the Auditorium Shores event lawn by Lady Bird Lake; a save that left it parked there finds it on the garage. The garage deck is the same surveyed roof the game already models (`src/garagePlan.ts`). The rescue staging, vehicle and controls are fictional. This is no indication of a real launch site, an aircraft present there or permission to fly.
 
 The original mesh uses a twin-hoop guard, radial net, two-blade pusher, exhaust, cooling fins, tank, webbing and pilot harness. Propeller proportions reflect the size class described by [Vittorazi](https://vittorazi.com/en/motori/moster-185/). The original 48-cell, 9.62 m projected-span wing references the curved ram-air planform, inflation and engine-off glide of powered wings such as the [Ozone Roadster 2](https://flyozone.com/paramotor/products/gliders/roadster-2). Four [CC0 field recordings](paramotor-audio.md) provide the powered passes and the sound of moving air. Music has a separate bus.
 

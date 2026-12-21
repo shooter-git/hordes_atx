@@ -5,7 +5,8 @@ import * as T from 'three'
 import { createSim, type Command, type Simulation } from '../src/sim'
 import { vehicle, cockpit } from '../src/fleet'
 import { animateWing } from '../src/wingModel'
-import { shores } from '../src/paramotor'
+import { pad, shores } from '../src/paramotor'
+import { countyGarage, garageWalk } from '../src/garagePlan'
 import { treePost } from '../src/trees'
 import { mappedCrowns } from '../src/mappedCrowns'
 import type { World } from '../src/world'
@@ -19,32 +20,79 @@ const lawnTrees = world
 const fly = (sim: Simulation, n: number, p: Command = {}) => {
   for (let i = 0; i < n; i++) sim.step({ p })
 }
+// The flight tests fly from the paramotor's old site on the Auditorium Shores
+// lawn, beside the lake and the mapped shoreline canopy.
 async function prepare() {
   const sim = await createSim(world, ['p'], 'runner', { start: 'shores' })
   sim.plant(lawnTrees)
   const s = sim.state,
     p = s.players.p,
     v = s.vehicles.find((v) => v.wing)!
-  assert.equal(v.x, shores.x)
-  assert.equal(v.z, shores.z)
-  assert.ok(s.zombies.every((z) => z.inside || Math.hypot(z.x - p.x, z.z - p.z) > 30))
+  Object.assign(v, { x: shores.x, z: shores.z, y: sim.ground(shores.x, shores.z), yaw: shores.yaw })
+  const [sin, cos] = [Math.sin(shores.yaw), Math.cos(shores.yaw)]
+  const x = shores.x - 3.05 * sin + 1.97 * cos,
+    z = shores.z + 3.05 * cos + 1.97 * sin
+  Object.assign(p, { x, z, y: sim.ground(x, z), roof: '' })
+  s.infiltration = false
+  s.zombies = []
   assert.equal(sim.prompt('p'), 'Fly Paramotor')
   assert.equal(sim.blocked(v.x, v.z, 1), false)
   assert.equal(sim.wet(v.x, v.z), false)
-  const sin = Math.sin(v.yaw),
-    cos = Math.cos(v.yaw)
   for (const [x, z] of world.trees ?? []) {
     const along = (x - v.x) * sin - (z - v.z) * cos
     if (along >= 0 && along < 125) assert.ok(Math.abs((x - v.x) * cos + (z - v.z) * sin) > 10)
   }
-  s.infiltration = false
-  s.zombies = []
   fly(sim, 1, { use: true })
   assert.equal(p.vehicle, v.id)
   return { sim, s, p, v, w: v.wing! }
 }
 
-test('Shores launch runs on the lawn, inflates the sail and glides back to a walkable landing', async () => {
+test('the paramotor waits on the county garage roof, beside the start, with a clear run east', async () => {
+  const sim = await createSim(world, ['p'], 'runner', { start: 'shores' })
+  const s = sim.state,
+    p = s.players.p,
+    v = s.vehicles.find((v) => v.wing)!
+  assert.equal(v.x, pad.x)
+  assert.equal(v.z, pad.z)
+  assert.equal(v.y, garageWalk(v.x, v.z))
+  assert.ok(v.y > sim.ground(v.x, v.z) + 15)
+  assert.equal(p.roof, countyGarage)
+  assert.equal(p.y, garageWalk(p.x, p.z))
+  assert.ok(Math.hypot(p.x - v.x, p.z - v.z) < 4)
+  assert.ok(s.zombies.every((z) => z.inside || Math.abs(z.y - p.y) > 6 || Math.hypot(z.x - p.x, z.z - p.z) > 30))
+  sim.step({})
+  assert.equal(sim.prompt('p'), 'Fly Paramotor')
+  s.infiltration = false
+  s.zombies = []
+  fly(sim, 1, { use: true })
+  assert.equal(p.vehicle, v.id)
+  const y = v.y
+  fly(sim, 60, { forward: 1 })
+  assert.ok(v.wing!.landed && v.wing!.strike === 0)
+  fly(sim, 60, { forward: 1 })
+  assert.ok(!v.wing!.landed && v.wing!.strike === 0 && v.hp === 100)
+  assert.ok(Math.hypot(v.x - pad.x, v.z - pad.z) < 20)
+  fly(sim, 240, { forward: 1 })
+  assert.ok(v.y > y + 8 && v.hp === 100)
+})
+
+test('a paramotor left parked at Auditorium Shores moves to the garage, one flown elsewhere stays', async () => {
+  const sim = await createSim(world, ['p'], 'runner')
+  const v = sim.state.vehicles.find((a) => a.wing)!
+  Object.assign(v, { x: shores.x, z: shores.z, y: sim.ground(shores.x, shores.z), yaw: shores.yaw })
+  const old = JSON.parse(sim.save())
+  old.wingRevision = 1
+  sim.load(JSON.stringify(old))
+  const moved = sim.state.vehicles.find((a) => a.wing)!
+  assert.deepEqual([moved.x, moved.z, moved.yaw, moved.y], [pad.x, pad.z, pad.yaw, garageWalk(pad.x, pad.z)])
+  Object.assign(moved, { x: shores.x + 300, z: shores.z })
+  const away = JSON.parse(sim.save())
+  away.wingRevision = 1
+  sim.load(JSON.stringify(away))
+  assert.equal(sim.state.vehicles.find((a) => a.wing)!.x, shores.x + 300)
+})
+
+test('a lawn launch runs on the grass, inflates the sail and glides back to a walkable landing', async () => {
   const { sim, v, p, w } = await prepare()
   fly(sim, 60, { forward: 1 })
   assert.ok(w.landed && w.inflation > 0.4 && w.inflation < 1)

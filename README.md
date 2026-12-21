@@ -23,7 +23,7 @@ Single-player · First-person survival · Free to play · No account required
 
 **Try a basement run.** On San Antonio near West 12th, find the blue **P** for 1204 San Antonio. Follow the flat aisle to the back, turn onto the ramp and descend four decks. Listen for runners on your way out.
 
-**Scout from the air.** Start at **Auditorium Shores** and press **Use** beside the paramotor. Hold **W**, **RT** or **Power** to run and climb. Ease off to glide quietly. Watch for trees and save enough fuel for the trip back. [Flight controls and landing](docs/paramotor.md)
+**Scout from the air.** Start on the **County garage roof** at San Antonio and 10th and press **Use** beside the paramotor. Hold **W**, **RT** or **Power** to run and climb. Ease off to glide quietly. Watch for trees and save enough fuel for the trip back. [Flight controls and landing](docs/paramotor.md)
 
 **Try a rooftop route.** At West 10th and San Antonio, walk straight into any of the four garage driveways. Follow the yellow arrows uphill to the roof. No button press needed.
 
