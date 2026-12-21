@@ -543,7 +543,11 @@ cabs['City bus']={w:1.2,top:1.18,belt:-.57,roof:.78,head:.57,floor:-1.4,front:-1
 cabs['Fire truck']={w:1.2,top:1.18,belt:-.56,roof:.84,head:.58,floor:-1.3,front:-1.02,brow:-.98,sides:bays(2,1.6),
   rear:1.6,rearTop:1.6,inset:.3,paint:red,hood:-1.12,bench:true}
 // Driver's seat ahead of the vehicle centre and eye height above its ground.
-export const seats:Record<string,[forward:number,eye:number]>={'City bus':[4.72,2.3],'Fire truck':[3.43,2.1],'Grackle':pilotEye,'Paramotor':[0,wingEye]}
+// Third, how far right of the centre line the driver sits: to the left, as
+// American cars have it.
+export const seats:Record<string,[forward:number,eye:number,right?:number]>={'City bus':[4.72,2.3,-.55],'Fire truck':[3.43,2.1,-.55],'Grackle':pilotEye,'Paramotor':[0,wingEye],
+  Sedan:[0,1.46,-.37],'Police cruiser':[0,1.46,-.37],Pickup:[0,1.5,-.42],'Golf cart':[0,1.46,-.29],'Pontoon boat':[0,1.46,-.52],
+  'Tesla Model 3':[0,1.44,-.37],'Tesla Model Y':[0,1.55,-.37],Cybertruck:[0,1.62,-.42],Cybercab:[0,1.4,-.37],Waymo:[0,1.5,-.37],Zoox:[.72,1.42,0],'State trooper SUV':[0,1.72,-.44]}
 
 function cabin(g:Batch,gl:Batch,c:Cab){
   const {w,top,belt,roof,head,floor,front,brow}=c

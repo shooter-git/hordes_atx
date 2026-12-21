@@ -92,6 +92,8 @@ export type Wear = {
   // From inside: the sun's direction in the cabin, and the cabin's shape.
   sun: { value: T.Vector3 }
   room: { value: T.Vector4 }
+  // The driver sits this far left of the cabin's middle.
+  berth: { value: number }
 }
 export const newWear = (): Wear => ({
   coat: { value: [new T.Color(), new T.Color(), new T.Color()] },
@@ -99,6 +101,7 @@ export const newWear = (): Wear => ({
   lamps: { value: new T.Vector4(0, 0, 0, 0) },
   sun: { value: new T.Vector3(0, 1, 0) },
   room: { value: new T.Vector4(1, -0.36, 0.5, -0.6) },
+  berth: { value: 0 },
 })
 
 const K = Object.fromEntries(kinds.map((k, i) => [k, i.toFixed(1)]))
@@ -106,7 +109,7 @@ const is = (k: string) => `(abs(vSurf.y-${K[k]})<.5)`
 const varyings = `
 varying vec4 vTone; varying vec4 vSurf; varying vec3 vLocal; varying vec3 vFacing; varying vec2 vSheet;
 uniform vec4 wear; uniform vec4 lamps; uniform sampler2D grit;
-uniform vec3 sun; uniform vec4 room;
+uniform vec3 sun; uniform vec4 room; uniform float berth;
 `
 const vertexHead = `
 attribute vec4 surf; attribute vec2 sheet;
@@ -200,9 +203,11 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       if(${is('decal')}||${is('screen')}){
         vec2 at=vSheet;
         // One of eight number plates.
-        if(at.x<.2501&&at.y>.8866) at+=vec2(mod(floor(own*2.),2.)*.25,-floor(fract(own*3.7)*4.)*.11328125);
+        if(at.x<.12501&&at.y>.8866) at+=vec2(mod(floor(own*2.),2.)*.125,-floor(fract(own*3.7)*4.)*.11328125);
+        // And one of eight unit numbers.
+        else if(at.x>.56249&&at.x<.62501&&at.y>.9374) at+=vec2(floor(own*4.)*.0625,-floor(fract(own*7.3)*2.)*.0625);
         vec4 ink=texture2D(sheetMap,at);
-        if(ink.a<.5) discard;
+        if(ink.a<.36) discard;
         base=ink.rgb;
         if(${is('screen')}) glow=ink.rgb*ink.rgb*1.6;
       }
@@ -222,7 +227,13 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         float px=fwidth(c.x)+fwidth(c.y);
         base*=1.+.35*smoothstep(.5,.3,bar)*clamp(1.4-px,0.,1.);
       }
-      if(inside>.5&&${is('paint')}) { base=vec3(.045); metal=0.; rough=1.; }
+      if(inside>.5&&${is('paint')}) {
+        #ifdef CABIN
+        base=vec3(.15,.155,.15);
+        #else
+        base=vec3(.045);
+        #endif
+        metal=0.; rough=1.; }
       // Dirt thrown up from the road, dust settled on top and dirt left in
       // corners. Streaks run down where water has carried it.
       float low=smoothstep(.95,.12,vLocal.y+.38*(cloud.r-.5));
@@ -302,9 +313,10 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       // the sun out through the roof, a wall or a window instead.
       if(vLocal.z>-1.06){
         float up=(room.z-vLocal.y)/max(sun.y,.02);
-        vec3 out_=vLocal+sun*up;
+        vec3 seat_=vLocal-vec3(berth,0.,0.);
+        vec3 out_=seat_+sun*up;
         float roofed=smoothstep(room.w-.03,room.w+.02,out_.z)*smoothstep(room.x+.02,room.x-.02,abs(out_.x));
-        float side=(room.x*sign(sun.x)-vLocal.x)/(abs(sun.x)<.001?.001:sun.x);
+        float side=(room.x*sign(sun.x)-seat_.x)/(abs(sun.x)<.001?.001:sun.x);
         float sill=vLocal.y+sun.y*side,sz=vLocal.z+sun.z*side;
         float walled=(1.-smoothstep(room.y-.02,room.y+.02,sill))*step(side,up);
         float post=smoothstep(.055,.03,abs(sz-.08))*step(side,up);

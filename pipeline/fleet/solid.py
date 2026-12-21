@@ -701,6 +701,11 @@ class Model:
                         p.rows.append(row)
                         p.m.append(m)
                 p.head['kind'] = 'body'
+            if shift[0] and p.head['mirror']:
+                # Off the centre line a part can no longer be its own mirror.
+                p.head['mirror'] = False
+                p.rows += [row * np.float32([-1, 1, 1, -1, 1, 1, 1, 1, 1]) for row in p.rows]
+                p.m += p.m
             for row in p.rows:
                 row[..., :3] += np.asarray(shift, np.float32)
         return self

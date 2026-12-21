@@ -25,12 +25,12 @@
   ["Sixth Street",178,882,"Pedicab","Guitar","Molotov","Pipe bomb"],
   ["Market District",-1215,628,"Pickup","Nail gun","Cinder block","Sledgehammer"],
   ["Republic Square",-773,746,"City bus","Road sign","Crossbow","Double-barrel"],
-  ["Warehouse",-518,992,"Sedan","Crowbar","Molotov","Sledgehammer"],
+  ["Warehouse",-518,992,"Waymo","Crowbar","Molotov","Sledgehammer"],
   ["Seaholm",-1303,1043,"Bike","Propane tank","Chainsaw","Lever-action"],
   ["Convention Center",94,1134,"Pedicab","Scoped rifle","Fireworks","Shovel"],
   ["Rainey",133,1715,"E-scooter","Guitar","Machete","Flare gun"],
   ["Auditorium Shores",-1338,1530,"Pickup","Baseball bat","Cinder block","Compound bow"],
-  ["South First",-945,1765,"Sedan","Shotgun","Machete","Revolver"],
+  ["South First",-945,1765,"Tesla Model 3","Shotgun","Machete","Revolver"],
   ["SoCo",-649,1905,"Bike","Scoped rifle","Rifle","Double-barrel"]
  ],
  "streetOffsets":{
@@ -57,6 +57,9 @@
   "SoCo":{"pickup":[5,-13.5],"pipe":[12,12.5],"extra":[-3,-13.5],"ammo":[0,11.5]}
  },
  "fleet":["Sedan","Pickup","Bike","E-scooter"],
+ "fleetSwaps":{"Old West":"Tesla Model 3","Convention Center":"Cybercab","SoCo":"Waymo"},
+ "patrol":[["dps-1","State trooper SUV",-126.36,205.68,-1.2655],["dps-2","State trooper SUV",128.04,79.67,0.3113],["dps-3","State trooper SUV",-226.31,1.51,-2.8357]],
+ "robotaxis":[["cab-1","Waymo",150.83,879.62,1.8648],["cab-2","Waymo",-228.03,624.41,0.3189],["cab-3","Zoox",158,1649.62,0.3156],["cab-4","Zoox",335.1,926.75,-1.2552],["cab-5","Cybercab",-315.26,1184.52,1.8829],["cab-6","Cybercab",-605.86,1794.64,0.3127],["cab-7","Cybertruck",-706.98,817.79,-1.2687],["cab-8","Tesla Model Y",-541.15,998.12,1.9045]],
  "docks":[[-1450,1270,"Kayak"],[-904,1520,"Pontoon boat"],[-469,1660,"Kayak"],[22,1907,"Pontoon boat"]],
  "waves":{"edge":[[1153,-1120],[-412,-1400],[-1002,-914],[-1354,497],[-723,2173]],"underpass":[[825,-258],[633,546],[427,1386]],"shore":[[-1167,1320],[-871,1650],[-335,1644]],"outfall":[[-1015,779],[256,1188]],"creek":[[-874,300],[557,462]]},
  "horde":{"street":33,"inside":9,"local":108,"initialWaves":27,"interval":0.8},

@@ -1,5 +1,7 @@
-"""The fire engine: a crew cab, a pump panel and a body of roller shutters."""
-from common import *
+"""Austin Fire Department's Engine 1: a white-over-red crew cab, a bright pump
+panel and a body of red roller shutters. Drawn from looking at photographs
+(docs/fleet.md)."""
+from carbody import *
 
 FRONT, REAR, R = -2.66, (1.43, 2.61), .497
 BACK = -1.66
@@ -54,8 +56,18 @@ def pane(x, y, z):
     return np.where(np.abs(x) > .9, np.minimum(panes[0](z, y), panes[1](z, y)), 1.)
 
 
-def stripe(x, y, z):
-    return np.where((np.abs(x) > .9) | (z < -4.), np.abs(y - 1.30) - .085, 1.)
+WAIST = 1.50
+
+
+def waist(x, y, z):
+    """White above this line, red below; it dips across the nose."""
+    return WAIST - .04 * step(-3.9, -4.4, z) - y
+
+
+def stripes(x, y, z):
+    """Two gold lines low on the cab, the lower one the broader."""
+    up = np.where(z < -3.2, .10 * step(-3.3, -3.9, z), 0.)
+    return np.minimum(np.abs(y - .80 - up) - .045, np.abs(y - .895 - up) - .020)
 
 
 def build(folder):
@@ -71,14 +83,16 @@ def build(folder):
         m.cut(f)
     for f in (pane, screen):
         m.cut(f, .03)
-    m.cut(stripe)
+    m.cut(waist)
+    m.cut(stripes)
     side = lambda q: lambda x, y, z: np.where(np.abs(x) > .9, q(z, y), 1.)
     for q in (door_line(-4.16, -3.18), door_line(-3.10, -1.94)):
         m.seam(lambda x, y, z, q=q: np.where((np.abs(x) > .9) & (arch(y, z) > .62), q(z, y), 1.), .018)
     m.seam(lambda x, y, z: np.where((z < -4.0) & (np.abs(x) < 1.0), y - .72, 1.), .018)
     m.edge(lamp_head, .018)
     m.edge(grille, .018)
-    m.paint(m.at(stripe) < 0, PAINT2)
+    m.paint(m.at(waist) < 0, PAINT2)
+    m.paint(m.at(stripes) < 0, GOLD)
     m.paint((m.at(pane) < .03) | (m.at(screen) < .03), GLOSS)
     part = split(m, (pane, screen), holes)
 
@@ -97,7 +111,7 @@ def build(folder):
     for u in (.70, .86):
         p = on(cab, x=u, y=1.14, side=-1) + [0, 0, .035]
         lamp_round(lamps, CLEAR, p, (.04, 0, -1), .072)
-    beacons.box(RED_LIGHT, on(cab, x=.985, y=1.14, side=-1) + [0, 0, .035], (.075, .20, .05), .015)
+    beacons.box(STROBE_RED, on(cab, x=.985, y=1.14, side=-1) + [0, 0, .035], (.075, .20, .05), .015)
     for i in range(7):
         h = .955 + .062 * i
         s = on(cab, x=.2, y=h, side=-1)
@@ -144,7 +158,7 @@ def build(folder):
         zz = -1.49 + .10 * k
         fine.tube(CHROME, [(1.21, 1.74, zz), (1.27, 1.74, zz)], .007, 5)
         fine.lathe(RED if k % 2 else YELLOW, [(0, .018), (.03, .018), (.034, 0)], (1.265, 1.74, zz), (1, 0, 0), 10)
-    for zz in (-1.50, -1.38, -1.26, -1.14):
+    for zz in (-1.55, -1.02):
         big.tube(ACCENT, smooth([(1.10, 2.56, zz), (1.16, 2.60, zz), (.6, 2.64, zz), (0, 2.65, zz)], 4), .045, 7)
 
     # The body box, its shutters and lockers.
@@ -161,16 +175,16 @@ def build(folder):
     shutter = lambda x, y, z: np.where(np.abs(x) > 1.0, np.minimum(np.minimum(shut[0](z, y), shut[1](z, y)), shut[2](z, y)), 1.)
     s.cut(shutter)
     s.cut(shutter, .03)
-    band = lambda x, y, z: np.where(np.abs(x) > .9, np.abs(y - 1.13) - .055, 1.)
     stern = lambda x, y, z: np.where(z > 4.3, smax(np.abs(x) - .56, np.abs(y - 1.60) - .72, .04), 1.)
     s.cut(stern)
     s.cut(stern, .10)
     for h in (2.50, 2.62):
         s.cut(lambda x, y, z, h=h: y - h)
     s.edge(stern, .02)
+    s.cut(stripes)
+    s.paint((s.at(stripes) < 0) & (np.abs(s.centre()[:, 0]) > .9), GOLD)
     s.paint(s.at(shutter) < .03, SILVER)
     s.paint(s.at(lambda x, y, z: y) < .60, CHECKER)
-    del band
     part = split(s, (), dict(shutter=shutter, stern=stern))
     out.mesh(part['shell'])
     w = part['shutter']
@@ -179,7 +193,10 @@ def build(folder):
         n = int((y1 - y0) / .06)
         hs = np.linspace(y0, y1, n * 4 + 1)
         xs = 1.186 + .010 * np.abs(np.sin(np.arange(n * 4 + 1) * pi / 4)) ** .5
-        big.grid(np.array([[(q, h, z) for z in (z0, z1)] for q, h in zip(xs, hs)]), SILVER, flip=True)
+        big.grid(np.array([[(q, h, z) for z in (z0, z1)] for q, h in zip(xs, hs)]), PAINT, flip=True)
+        if y0 < .9:
+            for a, b in ((.755, .845), (.875, .915)):
+                big.grid(np.array([[(1.1985, h, z) for z in (z0, z1)] for h in np.linspace(a, b, 3)]), GOLD, flip=True)
         fine.tube(CHROME, [(1.20, y0 + .07, z0 + .12), (1.225, y0 + .07, z0 + .16), (1.225, y0 + .07, z1 - .16), (1.20, y0 + .07, z1 - .12)], .014, 6)
     a = s.p[lip[:, 0]]
     lip = lip[a[:, 0] > .7]
@@ -197,12 +214,19 @@ def build(folder):
     zz = 4.43 + .010 * np.abs(np.sin(np.arange(24 * 4 + 1) * pi / 4)) ** .5
     big.grid(np.array([[(x, h, q) for x in (0, .56)] for q, h in zip(zz, hs)]), SILVER)
     big.box(CHECKER, (.60, .56, 4.42), (1.20, .05, .28), .008)
-    for h, mat in ((.86, TAIL), (1.06, AMBER), (1.26, CLEAR), (1.50, RED_LIGHT)):
-        (beacons if mat == RED_LIGHT else lamps).box(mat, (1.06, h, 4.475), (.17, .15, .03), .012)
+    signs = model.part('chevrons', err=(0, 0, 0), far=2)
+    zr = 4.4715
+    for k in range(3):
+        y0 = .62 + .59 * k
+        signs.decal(DECAL, [(.60, y0, zr), (1.19, y0, zr), (1.19, y0 + .59, zr), (.60, y0 + .59, zr)], CHEVRONS_WHITE)
+    signs.decal(DECAL, [(1.215, .47, -4.765), (.80, .47, -4.790), (.80, .73, -4.790), (1.215, .73, -4.765)], CHEVRONS)
+    signs.decal(DECAL, [(1.2285, .47, -4.70), (1.2285, .47, -4.33), (1.2285, .73, -4.33), (1.2285, .73, -4.70)], CHEVRONS)
+    for h, mat in ((.86, TAIL), (1.06, AMBER), (1.26, CLEAR), (1.50, STROBE_RED)):
+        (beacons if mat == STROBE_RED else lamps).box(mat, (1.06, h, 4.475), (.17, .15, .03), .012)
         lamps.box(CHROME, (1.06, h, 4.468), (.20, .18, .02), .008)
     for x in (.72,):
         fine.tube(CHROME, smooth([(x, .80, 4.47), (x, .84, 4.535), (x, 2.30, 4.535), (x, 2.34, 4.47)], 3), .016, 6)
-    beacons.lathe([TRIM, RED_LIGHT, RED_LIGHT, RED_LIGHT], [(0, .10), (.03, .09), (.12, .085), (.15, .05), (.155, 0)], (1.05, 2.70, 4.28), (0, 1, 0), 16)
+    beacons.lathe([TRIM, STROBE_RED, STROBE_RED, STROBE_RED], [(0, .10), (.03, .09), (.12, .085), (.15, .05), (.155, 0)], (1.05, 2.70, 4.28), (0, 1, 0), 16)
     # Roof: hose bed walls, the stowed ladder, light bar and air horns.
     big.box(PAINT, (1.13, 2.80, 1.76), (.07, .22, 5.2), .015)
     big.box(PAINT, (.55, 2.80, 4.36), (1.1, .22, .06), .015)
@@ -214,10 +238,21 @@ def build(folder):
     for zz in (-.9, 1.7, 4.1):
         rungs.box(STEEL, (0, 2.94, zz), (.80, .04, .08), .01)
     roof = lambda x, z: on(cab, x=x, z=z)[1]
+    fine.box(SILVER, (0, roof(0, -2.25) + .11, -2.25), (.95, .20, .78), .05)
+    fine.box(TRIM, (.20, roof(0, -2.25) + .11, -2.634), (.40, .012, .02), .004)
+    # The booster reel, crossways behind the cab.
+    reel = (0, 2.88, -1.28)
+    for u in (-.36, .36):
+        big.lathe(RED, [(u - .012, 0), (u - .012, .25), (u + .012, .25), (u + .012, 0)], reel, (1, 0, 0), 24)
+    for k in range(9):
+        b_ = 2 * pi * np.arange(22) / 22
+        big.tube(RED, np.stack([0 * b_ - .30 + .075 * k, reel[1] + .19 * np.sin(b_), reel[2] + .19 * np.cos(b_)], 1), .036, 6, closed=True)
+    for u in (-.40, .40):
+        big.box(STEEL, (u, 2.76, -1.28), (.03, .30, .20), .008)
     h = roof(.6, -3.92)
     lens = lambda x, y, z: smax(smax(np.abs(x - .66) - .40, np.abs(z + 3.92) - .13, .05), np.abs(y - h - .085) - .062, .04)
     s = surface(lens, (.22, h, -4.10), (1.10, h + .18, -3.74), .012, half=False)
-    s.mat[:] = RED_LIGHT
+    s.mat[:] = STROBE_RED
     beacons.mesh(s)
     fine.box(TRIM, (.60, h + .012, -3.92), (.98, .03, .24), .01)
     beacons.box(CLEAR, (.12, h + .075, -3.92), (.20, .09, .20), .02)
@@ -240,12 +275,17 @@ def build(folder):
         wipe.tube(TRIM, P, .009, 5)
         wipe.tube(TRIM, [on(cab, x=x0 + .15, y=1.44, side=-1) + [0, 0, -.016], P[3] + [0, 0, -.012]], [.018, .009], 6)
 
-    words = model.part('letters', mirror=False, err=(0, 0, 0), far=1)
+    words = model.part('letters', mirror=False, err=(.002, .004, .01), far=1)
+    face_ = lambda x, y, z: np.abs(x) - 1.2345
     for side in (-1, 1):
-        for (za, zb, ya, yb, uv, f) in ((-4.12, -3.36, .93, 1.12, ENGINE, cab), (-.78, 2.62, 2.475, 2.645, RESCUE, box)):
-            q = [za, zb] if side < 0 else [zb, za]
-            xa, xb = (on(f, y=k, z=(za + zb) / 2)[0] + .006 for k in (ya, yb))
-            words.decal(DECAL, [(side * xa, ya, q[0]), (side * xa, ya, q[1]), (side * xb, yb, q[1]), (side * xb, yb, q[0])], uv)
+        letter(words, cab, ENGINE, -2.80, -2.24, 1.355, 1.485, side, 6, .006)
+        letter(words, cab, ONE, -2.635, -2.405, 1.120, 1.350, side, 4, .006)
+        letter(words, cab, CROSS, -1.99, -1.71, 2.42, 2.70, side, 4, .006)
+        letter(words, face_, FIRE, -.86, 4.36, 2.440, 2.690, side, 6, .004)
+        letter(words, lambda x, y, z: np.abs(x) - 1.200, ONE, 3.62, 4.10, 1.36, 1.84, side, 3, .004)
+    across(words, cab, ONE, -.055, .055, 1.388, 1.480, -1, 5, .006)
+    zz = 4.445
+    words.decal(DECAL, [(-.40, 2.05, zz), (.40, 2.05, zz), (.40, 2.25, zz), (-.40, 2.25, zz)], ENGINE)
     words.box(TRIM, (0, .70, 4.52), (.325, .155, .012), .003)
     words.decal(DECAL, [(-.155, .63, 4.528), (.155, .63, 4.528), (.155, .77, 4.528), (-.155, .77, 4.528)], PLATE)
 
@@ -267,9 +307,8 @@ def build(folder):
     d = model.part('driver', mirror=False, err=(.002, .01, .03), far=1)
     a = 2 * pi * np.arange(20) / 20
     d.tube(TRIM, np.stack([.22 * np.cos(a), .22 * np.sin(a), 0 * a], 1) @ turn(-.9).T + [-.55, 1.66, -3.84], .016, 6, closed=True)
-    truck_wheel(model, 'front', R, .30, front, .05)
-    truck_wheel(model, 'rear', R, .33, rear, .17)
-    del side
+    truck_wheel(model, 'front', R, .30, front, .05, BRICK)
+    truck_wheel(model, 'rear', R, .33, rear, .17, BRICK)
     model.save(folder)
 
 

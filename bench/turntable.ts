@@ -2,7 +2,7 @@
 // game's own light, several views to a sheet.
 import * as T from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
-import { assemble, assembleCabin, decodeFleet, install, installCabin, modelled, modelledCabin } from '../src/fleetModel'
+import { assemble, assembleCabin, decodeFleet, install, installCabin, modelled, modelledCabin, without } from '../src/fleetModel'
 import { vehicleNight } from '../src/vehicleGlass'
 import { drawLettering } from '../src/fleetSheet'
 import { vehicle } from '../src/fleet'
@@ -12,7 +12,7 @@ import type { Vehicle } from '../src/sim'
 type View = { name: string; id?: string; at: [number, number, number]; look: [number, number, number]; fov?: number; night?: number; level?: number; damage?: number; wreck?: number; lamps?: [number, number, number, number]; kits?: string[]; cockpit?: boolean; debug?: boolean }
 const wide = 800, tall = 500
 async function shoot(files: Record<string, string[]>, views: View[], columns = 2, cabins: Record<string, string[]> = {}) {
-  const read = (list: string[]) => Promise.all(list.map(async (f) => decodeFleet(await (await fetch('models/fleet/' + f + '.bin')).arrayBuffer(), MeshoptDecoder)))
+  const read = (list: string[]) => Promise.all(list.map(async (f) => without(decodeFleet(await (await fetch('models/fleet/' + f.split('!')[0] + '.bin')).arrayBuffer(), MeshoptDecoder), f.split('!')[1])))
   await MeshoptDecoder.ready
   await drawLettering()
   for (const [name, list] of Object.entries(files)) install(name, assemble(await read(list)))

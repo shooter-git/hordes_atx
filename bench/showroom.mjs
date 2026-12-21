@@ -1,7 +1,7 @@
 // Close, repeatable views of the infected, weapons, vehicles and cockpits in the
 // built game, for judging art before and after a change:
 //   node bench/showroom.mjs <dist> <output directory> <Low|Medium|High|Ultra> [scene...]
-// Scenes: zombies faces crowd weapons vehicles fleet pace kits cockpits (all when none is named).
+// Scenes: zombies faces crowd weapons vehicles fleet pace parked kits cockpits (all when none is named).
 // PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH picks the browser; ATX_GPU=1 draws on a
 // real graphics card instead of the software renderer.
 import { chromium } from 'playwright'
@@ -270,6 +270,13 @@ const run = {
       'Pedicab',
       'Kayak',
       'Pontoon boat',
+      'Tesla Model 3',
+      'Tesla Model Y',
+      'Cybertruck',
+      'Cybercab',
+      'Waymo',
+      'Zoox',
+      'State trooper SUV',
       'Grackle',
     ]
     for (const n of names)
@@ -367,11 +374,35 @@ const run = {
         full
       )
   },
+  // The cars where a new game leaves them, from above and at eye level.
+  async parked() {
+    const list = await p.evaluate(() => parked.filter((v) => !/^e/.test(v.id) && !v.wing).map((v) => v.id))
+    for (const id of list)
+      for (const high of [0, 1])
+        await shot(
+          `parked-${id}-${high ? 'above' : 'eye'}`,
+          ({ id, high }) => {
+            const s = atx.sim.state, v = parked.find((a) => a.id === id)
+            s.hours = 13
+            s.zombies = []
+            atx.sim.awake = []
+            s.vehicles = parked
+            atx.game.hands.scale.setScalar(0.0001)
+            const a = v.yaw + 2.5, d = high ? 1.5 : 7
+            const x = v.x + Math.sin(a) * d, z = v.z - Math.cos(a) * d
+            Object.assign(P, { x, z, y: high ? v.y + 19 : atx.sim.ground(x, z, v.y), yaw: Math.atan2(v.x - x, z - v.z), pitch: high ? -1.4 : -0.1, vehicle: '' })
+            step(45, 1 / 30)
+            return [v.name, v.x, v.z]
+          },
+          { id, high }
+        )
+  },
   // Every upgrade kit, on the body it is made for.
   async kits() {
     const sets = {
       'Fire truck': ['hose', 'ladder', 'foam'],
       'Police cruiser': ['bumper', 'lights', 'spikes', 'jingle'],
+      'State trooper SUV': ['bumper', 'lights', 'spikes', 'jingle'],
       'City bus': ['armor', 'plow', 'fortress'],
       Pickup: ['lamp', 'generator'],
       'Golf cart': ['trailer'],
@@ -401,7 +432,7 @@ const run = {
         )
   },
   async cockpits() {
-    for (const n of ['Sedan', 'Police cruiser', 'Pickup', 'City bus', 'Fire truck', 'Golf cart', 'Bike', 'E-scooter', 'Pedicab', 'Kayak', 'Pontoon boat', 'Grackle'])
+    for (const n of ['Sedan', 'Police cruiser', 'Pickup', 'City bus', 'Fire truck', 'Golf cart', 'Bike', 'E-scooter', 'Pedicab', 'Kayak', 'Pontoon boat', 'Tesla Model 3', 'Cybertruck', 'Cybercab', 'Waymo', 'Zoox', 'State trooper SUV', 'Grackle'])
       await shot(
         `cockpit-${n.replace(/ /g, '_')}`,
         (n) => {
@@ -411,7 +442,7 @@ const run = {
           const src = parked.find((a) => a.name === n) ?? { ...parked.find((a) => a.name === 'Sedan'), name: n }
           const c = { ...structuredClone(src), id: 'show' + n, ...at(0, 0), yaw: base.yaw, driver: P.id, speed: 0 }
           s.vehicles = [c]
-          Object.assign(P, at(0, 0), { yaw: base.yaw, pitch: -0.04, vehicle: c.id })
+          Object.assign(P, at(0, 0), { yaw: base.yaw, pitch: -0.1, vehicle: c.id })
           atx.sim.awake = atx.sim.state.zombies
           step(10, 1 / 30)
           P.vehicle = ''
