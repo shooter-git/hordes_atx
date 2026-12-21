@@ -99,7 +99,7 @@ for (const [name, info] of Object.entries(index)) {
     attributes.set(src.nor.subarray(i * 3, i * 3 + 3), i * 5)
     attributes.set(src.uv.subarray(i * 2, i * 2 + 2), i * 5 + 3)
   }
-  const [small, error] = MeshoptSimplifier.simplifyWithAttributes(idx, src.pos, 3, attributes, 5, [0.25, 0.25, 0.25, 0.6, 0.6], null, Math.floor((idx.length * 0.36) / 3) * 3, 0.02, ['Permissive'])
+  const [small, error] = MeshoptSimplifier.simplifyWithAttributes(idx, src.pos, 3, attributes, 5, [0.25, 0.25, 0.25, 4, 4], null, Math.floor((idx.length * Number(process.env.KEEP ?? 0.45)) / 3) * 3, Number(process.env.ERR ?? 0.02), [])
   const full = encode(n, src, idx.slice())
   const less = encode(n, src, sound(src, small))
   bodies[name] = { shoulder: info.shoulder, parts: info.parts, full, less }

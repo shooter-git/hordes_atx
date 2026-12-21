@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import anatomy as A
 from cast import CAST
 from noise import fbm, ridge, step, value
+from sheet import EYE
 
 raw, name, sheet, out = sys.argv[1:5]
 os.makedirs(out, exist_ok=True)
@@ -277,6 +278,9 @@ def cloth(m, p, kind, bottom):
     r = np.full(n, 0.88, np.float32)
     t, perp = along(p)
     sleeve = (t > 0.03) & (perp < 0.17) & (np.abs(x) > b['shoulder'] * 0.85)
+    if kind == 'coat':
+        # A bulky coat's side comes close to its sleeve; part them at the armpit.
+        sleeve = (t > 0.03) & (perp < 0.20) & (perp < np.abs(x) - 0.10)
 
     def put(mask, rgb, rr=None):
         nonlocal v, absolute, r
@@ -453,22 +457,6 @@ for i, k in enumerate(names):
         if name == 'guard':
             v = v * lin(0x565c3e)
         finish(m, p, v, np.full(n, 1.0 if name == 'guard' else 0.0, np.float32), (weave(p) - 0.5) * 0.0004, np.full(n, 0.88, np.float32)); bleed(m, p, True)
-    elif k == 'eyes':
-        e = mouth['eye']
-        q = np.stack([np.abs(p[:, 0]) - e - 0.0008 * np.sign(p[:, 0]), p[:, 1] - A.EYE_Y - 0.0004], 1)
-        d = np.linalg.norm(q, axis=1)
-        a = np.arctan2(q[:, 1], q[:, 0])
-        veins = step(0.82, 0.97, ridge(p, 420, 3, seed + 96)) * step(0.0056, 0.0100, d)
-        v = mix(np.broadcast_to(lin(0x8f8468), (len(p), 3)), lin(0x5e1a14), veins * 0.8)
-        v = mix(v, lin(0x5c3426), step(0.0068, 0.0110, d) * 0.7)
-        # A clouded iris: pale, ringed dark, the pupil half lost in the milk.
-        iris = mix(np.broadcast_to(lin(0x7d8a88), (len(p), 3)), lin(0x515f60), value(np.stack([np.cos(a) * 3, np.sin(a) * 3, 0 * d], 1), 4.0, 4))
-        iris = mix(iris, lin(0x1c2222), step(0.0046, 0.0060, d))
-        v = mix(v, iris, step(0.0064, 0.0058, d))
-        v = mix(v, lin(0x0c0f10), step(0.0030, 0.0018, d) * (0.88 if seed % 3 else 0.50))
-        # The upper lid shades the ball.
-        v = v * (0.40 + 0.60 * step(0.0062, -0.004, q[:, 1]))[:, None]
-        color[m], dye[m], rough[m] = v, 0, 0.12
     elif k in ('upper', 'lower'):
         s = 1 if k == 'upper' else -1
         root = (p[:, 1] - mouth['lips']) * s
@@ -572,6 +560,27 @@ dye[SIZE - rows:] = 1
 rough[SIZE - rows:] = 0.42 + 0.3 * strand
 height[SIZE - rows:] = strand * 0.0012
 normal[SIZE - rows:] = (0.5, 0.5, 1)
+# ---- The eyes' square, drawn straight on ----
+r_ = int(EYE[2] * SIZE)
+cu, cv = int(EYE[0] * SIZE), int(EYE[1] * SIZE)
+gy_, gx_ = np.mgrid[-r_ - 2:r_ + 3, -r_ - 2:r_ + 3] / r_ * 0.0135
+p = np.stack([gx_.ravel(), gy_.ravel(), 0 * gx_.ravel()], 1).astype(np.float32)
+d, a = np.hypot(p[:, 0], p[:, 1]), np.arctan2(p[:, 1], p[:, 0])
+veins = step(0.82, 0.97, ridge(p, 420, 3, seed + 96)) * step(0.0056, 0.0100, d)
+v = mix(np.broadcast_to(lin(0x8f8468), (len(p), 3)), lin(0x5e1a14), veins * 0.8)
+v = mix(v, lin(0x5c3426), step(0.0068, 0.0110, d) * 0.7)
+# A clouded iris: pale, ringed dark, the pupil half lost in the milk.
+iris = mix(np.broadcast_to(lin(0x8c9997), (len(p), 3)), lin(0x5a6a6a), value(np.stack([np.cos(a) * 3, np.sin(a) * 3, 0 * d], 1), 4.0, 4))
+iris = mix(iris, lin(0x1c2222), step(0.0046, 0.0060, d))
+v = mix(v, iris, step(0.0064, 0.0058, d))
+v = mix(v, lin(0x0c0f10), step(0.0030, 0.0018, d) * (0.88 if seed % 3 else 0.50))
+# The upper lid shades the ball.
+v = v * (0.40 + 0.60 * step(0.0062, -0.004, p[:, 1]))[:, None]
+square = np.s_[cv - r_ - 2:cv + r_ + 3, cu - r_ - 2:cu + r_ + 3]
+color[square] = v.reshape(gx_.shape + (3,))
+dye[square] = 0
+rough[square] = 0.14
+height[square] = 0
 filled = baked.copy()
 filled[SIZE - rows:] = True
 
@@ -590,21 +599,21 @@ nm[..., 1] -= np.clip(dy, -1.2, 1.2)
 nm /= np.linalg.norm(nm, axis=-1, keepdims=True) + 1e-9
 
 
-def bleed_out(a, mask, turns=10):
-    """Grow colours past the islands so mipmaps never pull in the gaps."""
-    a, mask = a.copy(), mask.copy()
-    for _ in range(turns):
-        total, count = np.zeros_like(a), np.zeros(mask.shape, np.float32)
-        for s, ax in ((1, 0), (-1, 0), (1, 1), (-1, 1)):
-            r = np.roll(mask, s, ax)
-            total += np.roll(a, s, ax) * r[..., None]
-            count += r
-        new = ~mask & (count > 0)
-        a[new] = total[new] / count[new][:, None]
-        mask |= new
-    mean = a[mask].mean(0)
-    a[~mask] = mean
-    return a
+def bleed_out(a, mask):
+    """Fill the gaps from their nearest neighbours, through a pyramid, so
+    neither mipmaps nor a phone's coarser mesh ever show the space between."""
+    w = mask.astype(np.float32)
+    levels = [(a * w[..., None], w)]
+    while levels[-1][1].shape[0] > 1:
+        c, k = levels[-1]
+        n = k.shape[0] // 2
+        levels.append((c.reshape(n, 2, n, 2, -1).mean((1, 3)), k.reshape(n, 2, n, 2).mean((1, 3))))
+    full = levels[-1][0] / np.maximum(levels[-1][1], 1e-9)[..., None]
+    for c, k in reversed(levels[:-1]):
+        up = full.repeat(2, 0).repeat(2, 1)
+        known = np.minimum(1, k * 4)[..., None] if k is not levels[0][1] else k[..., None]
+        full = np.where(k[..., None] > 0, c / np.maximum(k, 1e-9)[..., None], up) * known + up * (1 - known)
+    return full
 
 
 srgb = lambda c: np.where(c < 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - 0.055)

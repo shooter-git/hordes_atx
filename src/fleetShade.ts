@@ -355,9 +355,9 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       float reach=.16+.34*fract(sin(id*91.7+own*40.)*43.);
       float ray_=abs(spoke-id)/2.069*far_;
       float ring=abs(fract(far_*11.+.5*sin(id*37.))-.5)/11.;
-      float fine=.0011+.5*px;
+      float fine=.0005+.32*px;
       float web=(1.-smoothstep(fine*.6,fine*1.5,ray_))*step(far_,reach)+(1.-smoothstep(fine*.6,fine*1.4,ring))*step(far_,reach*.55)*step(.45,fract(id*.37));
-      web=min(1.,web*.0032/fine*.8)*(1.-.55*far_/.5)+smoothstep(.030,.0,far_)*.6;
+      web=min(1.,web*.0016/fine*.9)*(1.-.55*far_/.5)+smoothstep(.030,.0,far_)*.6;
       web*=step(.05,hurt)*(.45+hurt)*step(abs(off.x)*step(flat3.x,.62)+abs(off.z)*step(.62,flat3.x),.7);
       if(wear.z>.4&&texture2D(grit,tile*.7+own).r<.60) discard;
       #ifdef CABIN
@@ -391,7 +391,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         // So close to the eye the probe's steps would show.
         vec3 bounced=street(ray,wp,.6);
         #else
-        vec3 bounced=street(ray,wp,.22)*1.3;
+        vec3 bounced=street(ray,wp,.42)*1.3;
         #endif
         outgoingLight=outgoingLight*(1.-.8*coatF)+bounced*coatF;
         outgoingLight+=street(normalize(ray+vec3(0.,.35,0.)),wp,.8)*base*metal*.55*shut;
