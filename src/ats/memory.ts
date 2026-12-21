@@ -2,8 +2,10 @@
 // copy. Standalone that costs nothing visible; inside All the Spaces the app
 // measures a creation's script memory, and those copies are most of it. This
 // drops the copies the game never reads again, as soon as each batch is built:
-// - ground, road, walk and facade batches stay (vehicles settle on them and
-//   effects and curbs cast rays against them);
+// - ground, road and walk batches keep only their positions and indices,
+//   which vehicles settling on them and curb heights read (their rays go
+//   through a stand-in that has nothing else); facades stay whole, for the
+//   effects' rays; the terrain's far bands keep only their index;
 // - big decoration batches are split for street culling first (that reads the
 //   vertices once and keeps rewriting only the index, which stays);
 // - a broken street fixture is folded away on the graphics card instead, from
@@ -18,6 +20,7 @@ type Piece = [id: string, paint0: number, paint1: number, lamp0: number, lamp1: 
 type Kept = { buffer?: WebGLBuffer; firsts: Map<number, Float32Array> }
 
 const read = new Set<T.Material>([asphalt, concrete, earth, facade])
+const ground = new Set<T.Material>([asphalt, concrete, earth])
 const everything = { visible: () => true } as unknown as StreetVisibility
 
 function droppable(o: T.Object3D): o is T.Mesh {
@@ -43,6 +46,7 @@ export function lighten(view: GameView) {
   function prepare(group: T.Group) {
     const pieces = (group.userData.fixtures as Piece[] | undefined) ?? []
     for (const o of group.children) {
+      if (o instanceof T.Mesh && !(o instanceof T.InstancedMesh)) groundOnly(o)
       if (!droppable(o) || kept.has(o.geometry)) continue
       const g = o.geometry
       if (!g.boundingSphere) g.computeBoundingSphere()
@@ -87,6 +91,44 @@ export function lighten(view: GameView) {
       ;[m.frustumCulled, m.visible, m.geometry.drawRange.count] = saved[i]
     })
     groups.forEach((group, i) => (group.visible = shown[i]))
+  }
+
+  // Ground: rays see only positions and the index in use (the terrain swaps
+  // its index between near and far detail), so the rest can go.
+  function groundOnly(o: T.Mesh) {
+    const g = o.geometry
+    if (kept.has(g) || !(o.material instanceof T.Material) || !ground.has(o.material)) return
+    if (Object.values(g.attributes).some((a) => !(a instanceof T.BufferAttribute) || a.usage !== T.StaticDrawUsage)) return
+    if (!g.boundingSphere) g.computeBoundingSphere()
+    if (!g.boundingBox) g.computeBoundingBox()
+    kept.set(g, { firsts: new Map() })
+    const bare = new T.BufferGeometry()
+    bare.setAttribute('position', g.attributes.position)
+    bare.boundingSphere = g.boundingSphere
+    bare.boundingBox = g.boundingBox
+    const proxy = new T.Mesh(bare, o.material)
+    o.raycast = (raycaster, hits) => {
+      bare.index = g.index
+      bare.drawRange = g.drawRange
+      proxy.matrixWorld.copy(o.matrixWorld)
+      const from = hits.length
+      T.Mesh.prototype.raycast.call(proxy, raycaster, hits)
+      for (let i = from; i < hits.length; i++) hits[i].object = o
+    }
+    for (const [name, attribute] of Object.entries(g.attributes) as [string, T.BufferAttribute][])
+      if (name !== 'position') attribute.onUpload(release)
+  }
+  // The far bands of terrain: nothing reads their vertices again.
+  function bandsOnly(o: T.Mesh) {
+    const g = o.geometry
+    if (kept.has(g)) return
+    if (!g.boundingSphere) g.computeBoundingSphere()
+    kept.set(g, { firsts: new Map() })
+    for (const attribute of Object.values(g.attributes) as T.BufferAttribute[])
+      if (attribute instanceof T.BufferAttribute && attribute.usage === T.StaticDrawUsage) attribute.onUpload(release)
+  }
+  function release(this: T.BufferAttribute) {
+    this.array = null as unknown as T.TypedArray
   }
 
   function fresh() {
@@ -137,5 +179,9 @@ export function lighten(view: GameView) {
     stream(x, z, quality, immediate)
     fresh()
   }
+  // The terrain and its far bands were made with the city.
+  for (const tile of city.land.children) if (tile instanceof T.Mesh) groundOnly(tile)
+  for (const band of city.bands.children) if (band instanceof T.Mesh) bandsOnly(band)
+  upload([city.land, city.bands])
   fresh()
 }

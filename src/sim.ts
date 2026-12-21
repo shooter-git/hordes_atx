@@ -573,6 +573,41 @@ export class Simulation extends City{
   if(top&&(top.inside||top.y>g))return top
   return {y:g,id:'',inside:false}
  }
+ // Playing together (src/ats). A puppet copy moves only the players it is
+ // given and the shots in flight; the run's owner sends it everything else.
+ puppet=false
+ /** Brings a player into the run beside another (or at the start), fresh. */
+ join(id:string,role:Role,beside?:string){
+  const s=this.state
+  const living=Object.values(s.players).filter(p=>p.id!==id&&p.hp>0)
+  const anchor=(beside?s.players[beside]:undefined)??living[0]
+  let spot:Pos,yaw:number
+  if(anchor&&anchor.hp>0){
+   const v=s.vehicles.find(a=>a.id===anchor.vehicle)
+   const near=v??anchor
+   yaw=near.yaw
+   const t=offset(near,yaw,-1.2,1.6)
+   spot=this.free(t.x,t.z)
+  }else{
+   const choice=starts.find(a=>a.id===s.setup?.start)??starts[0]
+   const {x,z,road}=config.start
+   const origin=this.origin(choice,this.road(x,z,road))
+   yaw=origin.yaw
+   spot=origin.roof?origin:this.free(origin.x,origin.z)
+  }
+  const p:Player={...body(id,spot,yaw),roof:'',pitch:0,role,gear:catalog.roles[role].map(item),slot:0,aim:false,kills:0,cooldown:0,reload:0,vehicle:'',vy:0,hurt:0,idle:0}
+  this.leave(id)
+  s.players[id]=p
+  this.stale=true
+  return p
+ }
+ /** Takes a player out of the run, out of any seat. */
+ leave(id:string){
+  const s=this.state
+  for(const v of s.vehicles)if(v.driver===id)v.driver=''
+  delete s.players[id]
+  this.stale=true
+ }
  save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:1,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision}=JSON.parse(json)
@@ -3490,7 +3525,10 @@ export class Simulation extends City{
   // Refresh the sleepers before anything acts, so a shot or a contact never
   // meets a body that has left the roster.
   if(this.stale||s.zombies!==this.roster||s.zombies.length!==this.rosterSize||s.tick%30===0)this.wake(players)
-  for(const p of players)this.input(p,commands[p.id]??{})
+  for(const p of players)if(!this.puppet||commands[p.id])this.input(p,commands[p.id]??{})
+  // A puppet follows a run kept elsewhere: the infected, the clock and the
+  // waves come from there.
+  if(this.puppet)return this.events
   this.wave()
   this.restock()
   this.upkeep()

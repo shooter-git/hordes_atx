@@ -7,8 +7,9 @@ import { Sound } from '../audio'
 import { countyPoint } from '../civicGrade'
 import { cfg, Input, loadPrefs } from '../input'
 import type { GameView } from '../render'
-import { starts } from '../sim'
+import { starts, type Role } from '../sim'
 import { store } from '../store'
+import { Together } from './together'
 
 // What the game kept in localStorage, now in the person's own saved data.
 const prefs = 'atx-prefs'
@@ -109,6 +110,8 @@ export async function join() {
   const style = document.createElement('style')
   style.textContent =
     '#install,#full,#starts{display:none!important}' +
+    // Only the run's owner saves it: everyone else's copy holds only what's near them.
+    'html.atx-guest #save{display:none!important}' +
     // The app asks for 44 px touch targets; the sideways phone menu rows are 41.
     '#panel button,#menu button{min-height:44px}' +
     // Its menu button sits in the top-left 56 px.
@@ -144,8 +147,12 @@ export async function join() {
     true
   )
 
-  return {
+  // Settles once the city has streamed in (and the menu can start a run).
+  let streamed = () => {}
+  const cityReady = new Promise<void>((resolve) => (streamed = resolve))
+  const api = {
     portal,
+    together: undefined as Together | undefined,
     /** Lifts the app's veil over the menu; resolves once it can load behind it. */
     shown() {
       portal.progress(1)
@@ -166,14 +173,24 @@ export async function join() {
         if (view.city.revision === before) break
         await new Promise((resolve) => setTimeout(resolve, 30))
       }
+      streamed()
     },
-    wire(game: { pause(): void }) {
+    wire(game: { pause(): void; role(): Role; joinable(): void }) {
       portal.on('pause', game.pause)
+      const together = (api.together = new Together(portal, game.role))
+      // A run already going, or one that starts while you're on the menu.
+      const check = () => {
+        if (together.open()) game.joinable()
+      }
+      portal.session.onChange('run', check)
+      // After main.ts has marked the city prepared.
+      void cityReady.then(() => setTimeout(check))
       // The app numbers each published version.
       const label = document.getElementById('version')
       if (label) label.textContent = 'v' + portal.creation.version
     },
   }
+  return api
 }
 
 async function credits() {
