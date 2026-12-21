@@ -127,3 +127,50 @@ for (const [cut, laps] of [
     walk(sim, ...station(driveCuts[1], -6), meshes)
     assert.equal(sim.state.players.visitor.roof, '')
   })
+// The northeast stair: in from the San Antonio entrance, up every flight to
+// the raised pad, out at a middle floor on the way down, and back to the street.
+test('The northeast stair climbs from the San Antonio level to the pad and back, landing by landing', async () => {
+  const sim = await approach(driveCuts[2])
+  const meshes = model(sim)
+  walk(sim, ...station(driveCuts[2], 6), meshes)
+  const deck = walk(sim, 29.5, -9, meshes)
+  assert.ok(Math.abs(deck - 30.62) < 0.05, 'San Antonio deck at ' + deck)
+  const storey = (up: boolean) => {
+    const flights: [number, number][] = [
+      [30.08, -12.3],
+      [30.08, -16.3],
+      [28.95, -16.3],
+      [28.95, -12.3],
+    ]
+    for (const [u, v] of up ? flights : flights.reverse()) walk(sim, u, v, meshes)
+  }
+  for (let floor = 1; floor <= 4; floor++) {
+    storey(true)
+    const y = sim.state.players.visitor.y
+    assert.ok(Math.abs(y - (30.58 + 3.05 * floor)) < 0.05, 'landing ' + floor + ' at ' + y)
+  }
+  const pad = walk(sim, 30, -6, meshes)
+  assert.ok(Math.abs(pad - 42.77) < 0.02, 'pad at ' + pad)
+  walk(sim, 30, -1, meshes)
+  const { x, y, z } = sim.state.players.visitor
+  sim.load(sim.save())
+  assert.deepEqual([sim.state.players.visitor.x, sim.state.players.visitor.y, sim.state.players.visitor.z], [x, y, z])
+  walk(sim, 30.08, -12.3, meshes)
+  for (let floor = 3; floor >= 1; floor--) {
+    walk(sim, 28.95, -12.3, meshes)
+    storey(false)
+    walk(sim, 30.08, -12.3, meshes)
+    if (floor !== 1) continue
+    // Step out onto level 2 of the north deck and back into the well.
+    const level = walk(sim, 29.5, -9, meshes)
+    assert.ok(Math.abs(level - 33.67) < 0.05, 'level 2 at ' + level)
+    walk(sim, 30.08, -12.3, meshes)
+  }
+  walk(sim, 28.95, -12.3, meshes)
+  storey(false)
+  const back = walk(sim, 29.5, -9, meshes)
+  assert.ok(Math.abs(back - 30.62) < 0.05, 'back on the San Antonio deck at ' + back)
+  walk(sim, ...station(driveCuts[2], 6), meshes)
+  walk(sim, ...station(driveCuts[2], -6), meshes)
+  assert.equal(sim.state.players.visitor.roof, '')
+})

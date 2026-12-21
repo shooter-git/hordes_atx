@@ -117,10 +117,58 @@ function floorAt(u: number, v: number, level: number, ground?: Grade) {
   return deckHeight(u, v >= split, level)
 }
 
+// The northeast stair, inside the east core. Each storey from the San Antonio
+// level (30.58) climbs a half flight north on the east side to a landing by
+// the north wall, then a second half flight back south on the west side to a
+// floor landing. The floor landings open south onto the north deck at levels
+// 3 to 1, and the top one onto the raised pad (42.78). The third (39.73) faces
+// the closed space under the pad. Lanes, landings and treads follow the drawn
+// flights (parkingGarage.ts); the decks above the San Antonio level are open
+// over the well.
+export const stairWell = { a: 28.41, b: halfWidth, n: -17.93, s: -11.17 }
+export const stairBase = 30.58,
+  stairFlights = 4,
+  stairCap = 45.16,
+  padY = 42.77
+const flightRise = storey / 2,
+  flightNear = -12.565,
+  flightFar = flightNear - 3.31,
+  // Tread tops sit 47 mm above the line through the flight's ends.
+  nosing = 0.047
+export const inStairWell = (u: number, v: number) =>
+  u > stairWell.a && u < stairWell.b && v > stairWell.n && v < stairWell.s
+// Every surface at u, v in the well, lowest first. Away from the treads and
+// landings the well is open.
+export function stairFloors(u: number, v: number) {
+  const out: number[] = []
+  const landing = u > 28.7 && u < 31,
+    east = u > 29.65 && u < 30.5,
+    west = u > 28.7 && u < 29.2
+  for (let i = 0; i <= stairFlights; i++) {
+    const y = stairBase + storey * i
+    if (v >= flightNear) {
+      if (landing) out.push(y)
+    } else if (i === stairFlights) continue
+    else if (v <= flightFar) {
+      if (landing && v > -17.15) out.push(y + flightRise)
+    } else if (east) out.push(y + (flightRise * (flightNear - v)) / 3.31 + nosing)
+    else if (west) out.push(y + flightRise * (1 + (v - flightFar) / 3.31) + nosing)
+  }
+  return out
+}
+function stairWalk(u: number, v: number, feet: number) {
+  const floors = stairFloors(u, v)
+  if (feet === Infinity) return floors.at(-1)
+  let best: number | undefined
+  for (const h of floors) if (Math.abs(h - feet) < 1 && (best === undefined || Math.abs(h - feet) < Math.abs(best - feet))) best = h
+  return best
+}
+
 // The default is still the exposed roof. With a foot height, follow the
 // nearest continuous ramp. A normal jump is less than half a storey.
 export function garageWalk(x: number, z: number, feet = Infinity, ground?: Grade) {
   const [u, v] = inGarage(x, z)
+  if (inStairWell(u, v)) return u < halfWidth - 0.58 ? stairWalk(u, v, feet) : undefined
   const south = v >= split,
     level = levelAt(u, south, feet)
   if (level > 6 || (level === 6 && !south && u > turn - 0.37)) return
@@ -130,8 +178,17 @@ export function garageWalk(x: number, z: number, feet = Infinity, ground?: Grade
   }
   if (u >= turn - 0.44 && Math.abs(v - split) < 0.58 && (u < eastTurn + 0.42 || (south && level === 0)))
     return
-  if (!south && level === 0 && u >= upperEdge - 0.55) return
-  if (cores.some((b) => u > b.a - 0.4 && u < b.b + 0.4 && v > b.n - 0.4 && v < b.s + 0.4)) return
+  // The raised pad over the east end of the north roof, reached by the stair.
+  // The space below it, at the north roof's height, stays closed.
+  if (!south && level === 0 && u >= upperEdge - 0.55) {
+    if (feet === Infinity || feet > padY - 1.5)
+      if (u > upperEdge + 0.35 && u < halfWidth - 0.58 && v >= stairWell.s && v < split - 0.58) return padY
+    return
+  }
+  if (cores.some((b) => b !== cores[2] && u > b.a - 0.4 && u < b.b + 0.4 && v > b.n - 0.4 && v < b.s + 0.4)) return
+  // The well's west wall and its open north edge.
+  if (u > stairWell.a - 0.4 && v > stairWell.n - 0.4 && v < stairWell.s && (v < stairWell.n + 0.35 || u < 28.7))
+    return
   if (level > 0 && (pillar(u, v, 0.35) || jamb(u, v, level, 0.39))) return
   if (level === 0 && Math.abs(v - 1.7) < 0.52 && lampU.some((a) => Math.abs(u - a) < 0.52)) return
   // Leave toe clearance at the wheel stops along the outer rows.
@@ -151,6 +208,8 @@ export function garageMouth(x: number, z: number) {
 // Keep jumping eyes and weapons below lintels and overhead beams.
 export function garageCeiling(x: number, z: number, floor: number) {
   const [u, v] = inGarage(x, z)
+  if (inStairWell(u, v))
+    return Math.min(stairCap, ...stairFloors(u, v).filter((h) => h > floor + 0.3).map((h) => h - 0.28))
   const south = v >= split,
     level = levelAt(u, south, floor)
   if (level === 0) return Infinity
@@ -165,7 +224,19 @@ export function garageSolid(x: number, y: number, z: number, ground: Grade) {
   if (y >= garageTop(x, z)) return false
   if (Math.abs(v - 1.7) < 0.14 && y >= slab(u, true) && lampU.some((a) => Math.abs(u - a) < 0.14))
     return true
-  if (cores.some((b) => u > b.a && u < b.b && v > b.n && v < b.s) || pillar(u, v, 0)) return true
+  if (inStairWell(u, v) && u <= halfWidth - 0.25) {
+    // The west wall, the cap's walls and roof, then treads and landings.
+    if (u < stairWell.a + 0.19 && y >= 30.51) return true
+    if (y >= stairCap || (y >= 43.74 && v < stairWell.n + 0.2)) return true
+    if (stairFloors(u, v).some((h) => y >= h - 0.28 && y < h)) return true
+    for (let n = 3; n <= 5; n++) {
+      const h = floorAt(u, v, n, ground)
+      if (y >= h - 0.285 && y < h) return true
+    }
+    return y < floorAt(u, v, 5, ground)
+  }
+  if (cores.some((b) => b !== cores[2] && u > b.a && u < b.b && v > b.n && v < b.s) || pillar(u, v, 0))
+    return true
   if (u < -halfWidth + 0.21) return true
   if (u >= turn && v >= split && v <= split + 0.204 && (u < eastTurn || y >= 42.77 - 0.285)) return true
   if (Math.abs(u - upperEdge) < 0.12 && v >= -11.17 && v <= split && y >= 39.74) return true
