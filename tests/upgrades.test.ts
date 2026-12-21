@@ -80,7 +80,7 @@ test('every vehicle has kits, each at a real site, and a kit fits only its own v
 })
 
 test('the hose knocks the infected flat and back, douses fires and drains its tank', async () => {
-  const { sim, s, p, run } = await city()
+  const { sim, s, run } = await city()
   const c = street(sim),
     truck = find(sim, 'Fire truck')
   street(sim, [truck])
@@ -412,7 +412,7 @@ test('the pontoon bow gun fires from the bow and its grill draws a Gorger to the
 })
 
 test('the Grackle winch lifts a car and drops it on a crowd; a spare battery flies longer', async () => {
-  const { sim, s, run } = await city()
+  const { sim, run } = await city()
   const c = street(sim),
     jet = find(sim, 'Grackle'),
     car = find(sim, 'Sedan')
