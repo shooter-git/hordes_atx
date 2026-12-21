@@ -73,6 +73,10 @@ Run `node bench/install.mjs` after building to verify icons, launch identity, sa
 
 The manifest resolves relative to the deployment directory. Standalone launches and installation events register the production worker once the starting scene is ready. The browser keeps an installed build active while it is open. Close all game windows and relaunch to take a downloaded update. Use HTTPS or loopback for installation tests.
 
+## All the Spaces
+
+The game also runs as an [All the Spaces](https://github.com/shooter-git/all-the-spaces) creation. That build leaves the Pages site as it is: its code lives in `src/ats` and loads only when `vite.config.ts` isn't used. [ats/README.md](../ats/README.md) explains what differs, how `node ats/pack.mjs` writes the creation project and how to run the publishing checks.
+
 ## World and artwork
 
 The [offline pipeline](../pipeline/README.md) regenerates the browser database and Meshopt GLB massing tiles. Follow its full sequence to rebake land cover, lighting and reflections. Run `bash pipeline/materials.sh` on Linux x64 to refresh CC0 KTX2 maps. Source refreshes use the network. Playing the built game does not require a network beyond the static server.

@@ -37,6 +37,8 @@ const shotClip:Record<string,string>={
 // after the first click and replayed from memory. Every event costs one
 // buffer source, a gain and a panner; engines and ambience are long-lived loops.
 export class Sound {
+ /** A host's audio context and the node the mix ends at, in place of the speakers. */
+ static host?:{context:AudioContext,output:AudioNode}
  context?:AudioContext
  /** Resolves once every clip has been fetched and decoded (or has failed). */
  loaded:Promise<void>=Promise.resolve()
@@ -85,7 +87,7 @@ export class Sound {
  start(){
   if(!this.context){
    if(!globalThis.AudioContext)return
-   const c=this.context=new AudioContext({latencyHint:'interactive'})
+   const c=this.context=Sound.host?.context??new AudioContext({latencyHint:'interactive'})
    const limit=c.createDynamicsCompressor()
    // A safety ceiling: the clips are already limited, so this only catches pile-ups.
    limit.threshold.value=-4
@@ -102,7 +104,7 @@ export class Sound {
    }
    safety.curve=curve
    safety.oversample='2x'
-   safety.connect(c.destination)
+   safety.connect(Sound.host?.output??c.destination)
    limit.connect(this.gain(.875,safety))
    this.master=this.gain(this.muted||this.paused?0:mixGain,limit)
    this.effects=this.gain(taper(this.levels.sfx),this.master)

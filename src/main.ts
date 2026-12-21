@@ -7,6 +7,10 @@ import { Sound } from './audio'
 import * as ui from './ui'
 import { svg } from './symbols'
 import type { GameView } from './render'
+import { store } from './store'
+// Inside All the Spaces the game joins its host before it draws anything.
+// The standalone build defines ATX_STANDALONE, which drops this branch.
+const spaces = import.meta.env.ATX_STANDALONE ? undefined : await (await import('./ats/host')).join()
 const query = new URLSearchParams(location.search),
   debug = query.has('debug')
 const profile = query.get('profile') === '1' ? new SessionProfile() : undefined
@@ -210,18 +214,22 @@ document.addEventListener('mouseover', (e) => {
   const el = (e.target as Element | null)?.closest?.('button')
   if (el && el !== (e.relatedTarget as Element | null)?.closest?.('button')) hover(e)
 })
-const ready = Promise.all([
-  fetch(import.meta.env.BASE_URL + 'data/world.json').then((r) => {
-    if (!r.ok) throw Error('City download failed')
-    return r.json()
-  }),
-  import('./render'),
-])
+const city = () =>
+  Promise.all([
+    fetch(import.meta.env.BASE_URL + 'data/world.json').then((r) => {
+      if (!r.ok) throw Error('City download failed')
+      return r.json()
+    }),
+    import('./render'),
+  ])
+// A host is shown the menu first; the city then downloads behind it.
+const ready = (spaces ? spaces.shown().then(city) : city())
   .then(async ([world, { GameView }]) => {
     sim = await createSim(world, ids, role, { start: cfg.start, horde: cfg.horde })
     view = new GameView(sim)
     await view.ready
-    view.city.stream(p().x, p().z, cfg.quality, true)
+    if (spaces) await spaces.city(view, p().x, p().z)
+    else view.city.stream(p().x, p().z, cfg.quality, true)
     prepared = true
     // Build the close-up infected skins in idle time on the menu, so a new
     // look walking into view mid-fight does not stall a frame. Play pauses it;
@@ -313,7 +321,7 @@ async function start(load: boolean) {
   }
   if (load) {
     try {
-      const snapshot = localStorage.getItem(ui.slot)
+      const snapshot = store.getItem(ui.slot)
       if (!snapshot) throw new Error()
       const next = await createSim(world, ids, role)
       next.load(snapshot)
@@ -391,10 +399,10 @@ document.addEventListener('click', (e) => {
       break
     case 'save':
       try {
-        localStorage.setItem(ui.slot, sim.save())
+        store.setItem(ui.slot, sim.save())
         ui.pause()
         profile?.button($('panel'))
-        ui.toast('Progress saved on this device')
+        ui.toast(spaces ? 'Progress saved' : 'Progress saved on this device')
       } catch {
         ui.toast('No storage available')
       }
@@ -414,5 +422,10 @@ document.addEventListener('input', (e) => {
 })
 document.addEventListener('change', (e) => {
   if ((e.target as HTMLElement).id === 'hour' && sim) sim.state.secondsPerHour = cfg.hour
+})
+spaces?.wire({
+  pause: () => {
+    if (screen === 'play') menu('pause')
+  },
 })
 requestAnimationFrame(frame)

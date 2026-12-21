@@ -3,6 +3,7 @@ import { countyGarage } from './garagePlan'
 import type { CameraFocus } from './focus'
 import { svg, distress } from './symbols'
 import { $, cfg, persist, key, qualityNames, type Input } from './input'
+import { store } from './store'
 import { dist } from './city'
 import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, fitted as kitFitted, vehicleModes } from './sim'
 import { gear as kitGear, kitByName, kits as kitSpecs, modeName } from './upgrades'
@@ -25,7 +26,7 @@ const button = (id: string, title: string, icon = '', end = '', css = 'row') =>
 const back = button('back', 'Back', 'back', '', 'back')
 export const hasSave = () => {
   try {
-    return !!localStorage.getItem(slot)
+    return !!store.getItem(slot)
   } catch {
     return false
   }

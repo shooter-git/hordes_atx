@@ -1,0 +1,210 @@
+// Hordes ATX inside All the Spaces. The platform runs the game in a sealed
+// frame: no localStorage, sound through the app's groups, gamepads relayed by
+// the app. This module connects to the app and points the game's hooks at it.
+// Only the platform's build includes it (see ATX_STANDALONE in vite.config.ts).
+import { connect } from '@allthespaces/portal'
+import { Sound } from '../audio'
+import { countyPoint } from '../civicGrade'
+import { cfg, Input, loadPrefs } from '../input'
+import type { GameView } from '../render'
+import { starts } from '../sim'
+import { store } from '../store'
+
+// What the game kept in localStorage, now in the person's own saved data.
+const prefs = 'atx-prefs'
+const slot = 'atx-save-1'
+// A saved run is about 1.6 MB of JSON: it is stored gzipped, in parts below
+// the app's 256 KB a value (about 500 KB in all, of 2 MB a person).
+const part = 200_000
+// The app's device tiers as the game's quality presets: Low on modest phones,
+// Medium elsewhere, as Hordes picks on its own. High and Ultra stay a choice.
+const quality = { low: 0, mid: 1, high: 1 } as const
+// Saves are limited to about two a second; a slider drag writes far more.
+const settle = 1000
+
+export async function join() {
+  const portal = await connect({ save: { version: 1 } })
+  portal.progress(0.3, 'Opening downtown')
+
+  const saved = portal.save.personal
+  const cache = new Map<string, string>()
+  const read = async () => {
+    const value = await saved.get(prefs)
+    if (typeof value === 'string') cache.set(prefs, value)
+    const head = await saved.get<{ parts: number }>(slot)
+    if (!head?.parts) return
+    const parts = await Promise.all(Array.from({ length: head.parts }, (_, i) => saved.get<string>(slot + '.' + i)))
+    if (parts.every((p) => typeof p === 'string')) cache.set(slot, await unpack(parts.join('')))
+  }
+  await read().catch(() => {
+    /* saved by a newer version, or unreadable: start fresh */
+  })
+  const pending = new Map<string, number>()
+  const write = async (key: string) => {
+    pending.delete(key)
+    const value = cache.get(key)
+    if (value === undefined) return
+    try {
+      if (key !== slot) return void (await saved.update(key, () => value))
+      const packed = await pack(value)
+      const count = Math.ceil(packed.length / part)
+      for (let i = 0; i < count; i++) {
+        const text = packed.slice(i * part, (i + 1) * part)
+        await saved.update(slot + '.' + i, () => text)
+      }
+      await saved.update(slot, () => ({ parts: count }))
+    } catch (e) {
+      portal.ui.toast((e as Error).message || 'Could not save')
+    }
+  }
+  store.getItem = (key) => cache.get(key) ?? null
+  store.setItem = (key, value) => {
+    cache.set(key, value)
+    clearTimeout(pending.get(key))
+    pending.set(key, window.setTimeout(() => void write(key), key === slot ? 0 : settle))
+  }
+  portal.onExit(() =>
+    Promise.all(
+      [...pending.keys()].map((key) => {
+        clearTimeout(pending.get(key))
+        return write(key)
+      })
+    ).then(() => {})
+  )
+
+  const fresh = !cache.has(prefs)
+  loadPrefs()
+  if (fresh) cfg.quality = quality[portal.tier]
+  // Every run here begins under the long canopy of the Blackwell-Thurman
+  // Criminal Justice Center, facing San Antonio Street (src/justicePlan.ts:
+  // 4.3 m east of the middle bay, 1.5 m north of the ridge).
+  starts.push({
+    id: 'plaza',
+    name: 'Criminal Justice Center',
+    at: countyPoint(-4.3, 5.6),
+    yaw: 1.876,
+    perk: '',
+    gear: [],
+    vehicle: '',
+    advantage: 'Under the long canopy of the Criminal Justice Center on San Antonio Street.',
+  } as (typeof starts)[number])
+  cfg.start = 'plaza'
+
+  Sound.host = { context: portal.audio.context, output: portal.audio.bus('sfx') }
+  Input.gamepads = () =>
+    portal.input.gamepads().map(
+      (pad) =>
+        ({
+          index: pad.index,
+          connected: true,
+          axes: pad.axes,
+          buttons: pad.buttons.map((value) => ({ pressed: value > 0.5, touched: value > 0, value })),
+        }) as unknown as Gamepad
+    )
+  // Automated checks run without a pointer to capture; a locked pointer
+  // there makes the headless browser grow and slow down.
+  Input.pointerLock = !navigator.webdriver
+
+  // The app draws its own menu, fullscreen and install offers.
+  const style = document.createElement('style')
+  style.textContent =
+    '#install,#full,#starts{display:none!important}' +
+    // The app asks for 44 px touch targets; the sideways phone menu rows are 41.
+    '#panel button,#menu button{min-height:44px}' +
+    // Its menu button sits in the top-left 56 px.
+    '#top{left:max(3vw,64px)!important}' +
+    '#credits-panel{box-sizing:border-box;margin:auto;width:min(620px,92vw);max-height:84vh;padding:20px 22px;color:#eeeade;background:#101718;border:none;border-top:3px solid #ff622a}' +
+    '#credits-panel::backdrop{background:#050909cf}' +
+    '#credits-panel pre{white-space:pre-wrap;font:13px/1.45 "IBM Plex Mono",monospace;max-height:62vh;overflow:auto;margin:0 0 16px}' +
+    '#credits-panel button{width:100%;min-height:44px}'
+  document.head.append(style)
+  // Without WebGL the city can't be drawn (standalone, an inline handler in
+  // index.html says so; the frame runs no inline scripts).
+  window.addEventListener('atx-load-failed', (e) => {
+    const panel = document.getElementById('reconnect') as HTMLDialogElement | null
+    const note = document.getElementById('load-note')
+    if (!panel || !note) return
+    note.textContent = (e as CustomEvent<boolean>).detail
+      ? 'Enable WebGL 2 and hardware acceleration, then try again.'
+      : 'The city could not be loaded.'
+    const again = document.getElementById('try-again')
+    if (again) again.onclick = () => location.reload()
+    panel.showModal()
+  })
+  // The frame opens no new tabs: the credits open over the game instead.
+  document.addEventListener(
+    'click',
+    (e) => {
+      const link = (e.target as Element | null)?.closest?.('a[href$="credits.txt"]')
+      if (!link) return
+      e.preventDefault()
+      e.stopPropagation()
+      void credits()
+    },
+    true
+  )
+
+  return {
+    portal,
+    /** Lifts the app's veil over the menu; resolves once it can load behind it. */
+    shown() {
+      portal.progress(1)
+      portal.ready()
+      return new Promise<void>((resolve) => setTimeout(resolve, 600))
+    },
+    /**
+     * Streams the city in around a point a few blocks at a time, dropping each
+     * block's copies as it goes, so the page never holds the whole city twice.
+     */
+    async city(view: GameView, x: number, z: number) {
+      // Imported here: it needs the city's modules, which load after ready().
+      const { lighten } = await import('./memory')
+      lighten(view)
+      for (let step = 0; step < 400; step++) {
+        const before = view.city.revision
+        view.city.stream(x, z, cfg.quality)
+        if (view.city.revision === before) break
+        await new Promise((resolve) => setTimeout(resolve, 30))
+      }
+    },
+    wire(game: { pause(): void }) {
+      portal.on('pause', game.pause)
+      // The app numbers each published version.
+      const label = document.getElementById('version')
+      if (label) label.textContent = 'v' + portal.creation.version
+    },
+  }
+}
+
+async function credits() {
+  let panel = document.getElementById('credits-panel') as HTMLDialogElement | null
+  if (!panel) {
+    panel = document.createElement('dialog')
+    panel.id = 'credits-panel'
+    const text = document.createElement('pre')
+    text.textContent = await fetch('./credits.txt').then(
+      (r) => r.text(),
+      () => 'Map © OpenStreetMap contributors (ODbL 1.0), City of Austin and USGS.'
+    )
+    const close = document.createElement('button')
+    close.type = 'button'
+    close.textContent = 'Close'
+    close.onclick = () => panel?.close()
+    panel.append(text, close)
+    document.body.append(panel)
+  }
+  panel.showModal()
+}
+
+async function pack(text: string) {
+  const zipped = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))
+  const bytes = new Uint8Array(await new Response(zipped).arrayBuffer())
+  let binary = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(binary)
+}
+
+async function unpack(base64: string) {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+}
