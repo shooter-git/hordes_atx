@@ -32,8 +32,8 @@ import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
 import { ammoCrate, attitude, gunAim, payload, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
 import { animateGrackle, chargePad, kitModel, lookThrough, supplyCrate } from './grackle'
-import { dressKits, kitCase, winchLine } from './kitArt'
-import { kitByName } from './upgrades'
+import { dressKits, kitCase, speakerModel, winchLine } from './kitArt'
+import { kitByName, mariachi } from './upgrades'
 import { Parachute } from './parachute'
 import { cfg, $, mobile } from './input'
 
@@ -379,6 +379,13 @@ export class GameView {
       o.getObjectByName('on')!.visible = powered
       o.getObjectByName('off')!.visible = !powered
     }
+    // Mariachi speakers playing where they landed, bouncing to the beat.
+    for (const a of sim.state.speakers ?? []) {
+      if (p.inside || dist(a, p) > 120) continue
+      const o = prop(a.id + 'speaker', speakerModel)
+      o.position.set(a.x, a.y + Math.abs(Math.sin(this.elapsed * 4.6)) * 0.03, a.z)
+      o.rotation.y = (hash(a.id) % 360) * rad
+    }
     for (const a of sim.state.caches ?? []) {
       if (a.inside !== p.inside || dist(a, p) > 70) continue
       const full = a.ready <= sim.state.hours
@@ -401,7 +408,7 @@ export class GameView {
       }
       if (a.inside !== p.inside || dist(a, p) > 45) continue
       const kit = kitByName.get(a.name)
-      const o = prop(a.id + a.name, () => (kit === 'flame' || kit === 'pod' ? kitModel(kit) : kit ? kitCase(kit) : pickup(a.name)))
+      const o = prop(a.id + a.name, () => (a.name === mariachi ? speakerModel() : kit === 'flame' || kit === 'pod' ? kitModel(kit) : kit ? kitCase(kit) : pickup(a.name)))
       const stamp = a.inside || this.city.children.length
       if (o.userData.stamp !== stamp || o.position.x !== a.x || o.position.z !== a.z) {
         room?.updateMatrixWorld(true)

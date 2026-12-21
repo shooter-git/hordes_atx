@@ -5,7 +5,7 @@ import { svg, distress } from './symbols'
 import { $, cfg, persist, key, qualityNames, type Input } from './input'
 import { store } from './store'
 import { dist } from './city'
-import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, fitted as kitFitted, vehicleModes } from './sim'
+import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, fitted as kitFitted, vehicleModes, mariachi } from './sim'
 import { gear as kitGear, kitByName, kits as kitSpecs, modeName } from './upgrades'
 import config from './data/districts.json'
 import gear from './data/gear.json'
@@ -232,7 +232,7 @@ export function controls() {
     '<p>Move with WASD. Look with your mouse, fire with left click and aim with right click. Use the wheel or number keys to switch gear. Space brakes while driving.</p>' +
       '<p>Hold Aim to zoom the game camera. While zoomed, use the wheel, + and −, D-pad up or down, or the Zoom button. On touch, tap Aim again to leave zoom.</p>' +
       '<p>On touch, drag to look and push the stick fully to sprint. On a pad, use both sticks, RT to fire, LT to aim, X to interact, Y to reload, A to jump or brake, LB / RB for gear, L3 to sprint, View for the map and Start to pause.</p>' +
-      '<p>Upgrade kits wait at real sites across the city, marked as orange triangles on the map. Carry one to the vehicle it fits and Use beside it to fit it. Kits that add equipment put it on Fire: switch with X, D-pad right or a tap on the weapon panel. On the paramotor, Reload drops a flare. Racks, trailers and the fire truck ladder work from behind the vehicle.</p>' +
+      '<p>Upgrade kits wait at real sites across the city, marked as orange triangles on the map. Carry one to the vehicle it fits and Use beside it to fit it. Kits that add equipment put it on Fire: switch with X, D-pad right or a tap on the weapon panel. On the paramotor, Reload drops a flare and X switches the crop duster on and off; a flare lights its fuel. With an ejector seat, Use at speed punches out of the car, which drives on and explodes. A mariachi speaker waits at the Mexic-Arte Museum: pick it up, Use to throw it, and the infected nearby stop to dance. Racks, trailers and the fire truck ladder work from behind the vehicle.</p>' +
       '<p>Paramotor · Auditorium Shores. Hold W, Fire, RT or Power to launch and climb. Release to glide. Steer with A/D or the left stick. Tap Space, A or Flare to slow for landing. Holding the brakes too long stalls the wing.</p>' +
       Object.keys(cfg.keys)
         .map(
@@ -574,7 +574,7 @@ function html(id: string, t: string) {
   }
 }
 // What Fire is set to in the Grackle, and how much of it is left.
-const kitNames = Object.values(kitName)
+const kitNames = [...Object.values(kitName), mariachi]
 // Every mark the district map draws, by shape and colour, so none is told
 // apart by colour alone; aircraft are vehicles like any other. The legend
 // draws the same glyphs.
@@ -693,7 +693,7 @@ function equipped(v: Vehicle, sim: Simulation) {
       return name + (g.reload ? 'Reloading' : '<strong>' + g.ammo + '</strong> <b>/</b> ' + muted(String(g.reserve)))
     }
     default: {
-      const on = mode === 'lights' ? v.lights : mode === 'lamp' ? v.lamp : v.grill
+      const on = mode === 'lights' ? v.lights : mode === 'lamp' ? v.lamp : mode === 'jingle' ? v.jingle : v.grill
       return name + '<strong>' + (on ? 'on' : 'off') + '</strong>' + extra
     }
   }
@@ -850,7 +850,7 @@ export function hud(
   } else if (p.carry && info <= 0) {
     const kit = kitByName.get(p.carry)
     info = 0.3
-    html('notice', kit ? 'Carrying the ' + p.carry.toLowerCase() + ' &nbsp; / &nbsp; fit it to a ' + kitSpecs[kit].vehicle : p.carry === batteryPack ? 'Carrying a battery pack' : 'Carrying ' + p.carry)
+    html('notice', kit ? 'Carrying the ' + p.carry.toLowerCase() + ' &nbsp; / &nbsp; fit it to a ' + kitSpecs[kit].vehicle : p.carry === batteryPack ? 'Carrying a battery pack' : p.carry === mariachi ? 'Carrying the mariachi speaker &nbsp; / &nbsp; Use to throw it' : 'Carrying ' + p.carry)
   } else if ((p.fish ?? 0) > 1 && info <= 0) {
     info = 0.3
     html('notice', 'Fishing ' + Math.floor(((p.fish ?? 0) / kitGear.tackle.time) * 100) + '% &nbsp; / &nbsp; keep still')
@@ -961,7 +961,7 @@ export function hud(
     'ammo',
     wing
       ? '<small>' + Math.round(car!.speed * 2.237) + ' mph · ' + Math.round(altitude * 3.281) + ' ft · ' +
-        wing.fuel.toFixed(1) + ' L</small>' +
+        wing.fuel.toFixed(1) + ' L' + (kitFitted(car!, 'duster') ? ' · duster ' + Math.ceil(car!.dust ?? 0) + ' s' + (car!.dusting ? ' on' : '') : '') + (kitFitted(car!, 'flares') ? ' · ' + (car!.flares ?? 0) + ' flares' : '') + '</small>' +
         (!wing.fuel ? 'No fuel' : wing.landed ? (car!.speed > .5 ? (wing.throttle > .5 ? 'Launch' : 'Runout') :
           'Hold ' + (input.touch ? 'Power' : input.pad ? 'RT' : key('forward'))) :
           wing.brake > .5 ? (car!.speed < 7 ? 'Stall' : 'Flare') :

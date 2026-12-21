@@ -388,6 +388,10 @@ export class Sound {
     if(e.name==='flare')this.hold(e,'fire-loop','lure:'+e.id,.3,1.9,occluded)
     else this.hold(e,e.name==='car'?'car-alarm':e.name==='speaker'?'siren':e.name,'lure:'+e.id,e.name==='bells'?1:e.name==='alarm'?.8:.7,e.name==='speaker'?.8:1,occluded)
     break
+   case 'music':
+    // Recorded loops: an ice cream truck's Entertainer and a street mariachi band.
+    this.hold(e,e.name,'music:'+e.id,e.name==='jingle'?.8:.9,1,occluded)
+    break
    case 'water':
    case 'foam':
     // The monitor's rush: the fire loop, sped up into a hiss of spray.

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ammoCrate, createSim, kitName } from '../src/sim'
+import { ammoCrate, carryables, createSim } from '../src/sim'
 import { countyGarage, garagePoint } from '../src/garagePlan'
 import type { World } from '../src/world'
 
@@ -139,7 +139,7 @@ test('all equipment classes are present and can be picked up or boarded in the c
   const use = () => sim.step({p1: {use: true}})
   // Supply crates refill the aircraft's gun and are not carried by hand;
   // the Grackle's upgrade kits are carried to it and fitted.
-  const carried = s.pickups.filter(a => a.name !== ammoCrate && !Object.values(kitName).includes(a.name))
+  const carried = s.pickups.filter(a => a.name !== ammoCrate && !carryables.includes(a.name))
   assert.equal(new Set(carried.map(a => a.name)).size, 26)
   assert.equal(new Set(s.vehicles.map(v => v.name)).size, 13)
   for (const loot of carried) {

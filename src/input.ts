@@ -274,7 +274,7 @@ export class Input {
       // payload in the aircraft.
       const panel = $('ammo')?.getBoundingClientRect?.()
       if (el === touch && panel && e.clientX >= panel.left && e.clientX <= panel.right && e.clientY >= panel.top && e.clientY <= panel.bottom) {
-        if (touch.dataset.driving === 'flying' || touch.dataset.driving === 'true') this.edges.arm = 1
+        if (touch.dataset.driving === 'flying' || touch.dataset.driving === 'true' || touch.dataset.driving === 'wing') this.edges.arm = 1
         else this.edges.cycle = 1
         return
       }

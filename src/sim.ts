@@ -19,8 +19,8 @@ import parking from './data/parking.json'
 import {plant} from './roofPlan'
 import {mallRise} from './universityPlan'
 import type { World } from './world'
-import { gear, kitByName, kitIds, kitName, kits, kitSites, modes, type Kit } from './upgrades'
-export { gear, kitName, kits, kitSites, modes, modeName, type Kit } from './upgrades'
+import { gear, kitByName, kitIds, kitName, kits, kitSites, mariachi, mariachiSite, modes, type Kit } from './upgrades'
+export { gear, kitName, kits, kitSites, mariachi, modes, modeName, type Kit } from './upgrades'
 export type Role='runner'|'marksman'|'clearer'
 export type Command={arm?:number,forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean,descend?:boolean}
 export type Pos={x:number,y:number,z:number}
@@ -30,7 +30,8 @@ export type Item={name:string,ammo:number,reserve:number}
 // heading and speed belong to the canopy, which flies on its own while the
 // jumper looks and shoots wherever they like. left and right are the toggle
 // positions (0 up, 1 at full brake); bank is drawn by the renderer.
-export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:number,vz:number,heading:number,speed:number,left:number,right:number,bank:number,stall:number,pack?:number}
+export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:number,vz:number,heading:number,speed:number,left:number,right:number,bank:number,stall:number,pack?:number,seat?:boolean,was?:boolean}
+// seat: an ejector seat's own canopy; was: the jumper's rig was already spent.
 export type Player=Body & {seat?:string,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
 // flesh: what is left of a body to feed on (1 when it falls). meal: the body
 // this one is feeding on. pile and rank: the climbing pile it is part of.
@@ -63,13 +64,14 @@ export type Gun={ammo:number,reserve:number,reload:number,cooldown:number}
 export type Vehicle=Body & {alarmed?:boolean,name:string,driver:string,air?:Airframe,wing?:Wing,
  kits?:Partial<Record<Kit,boolean>>,fitting?:{kit:Kit,by:string,t:number},mode?:string,trigger?:boolean,
  water?:number,foam?:number,flares?:number,can?:boolean,lights?:boolean,lamp?:boolean,grill?:boolean,cargo?:boolean,
+ jingle?:boolean,runaway?:number,dust?:number,dusting?:boolean,
  rack?:string,riders?:string[],gun?:Gun,ladder?:Pos,fall?:number,dropper?:string,slung?:string,drop?:number}
 export type Pickup=Pos & {id:string,name:string,inside:string}
 // A street ammo cache can be used again once it has been restocked.
 export type Cache=Pos & {id:string,inside:string,ready:number}
 export type Sector=Pos & {id:string,yaw:number,name:string,count:number,clear:boolean}
 export type Access=Pos & {id:string,name:string,door:Pos,roofX:number,roofY:number,roofZ:number,w:number,d:number}
-export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam',id:string,name:string}
+export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam'|'dust'|'music',id:string,name:string}
 // A launched body in flight: bullet, bolt, flare or thrown stock. cone widens
 // the hit radius with distance for spread charges and aim assist.
 export type Shot=Pos & {id:string,owner:string,name:string,vx:number,vy:number,vz:number,travel:number,age:number,inside:string,roof:string,hits:string[],cone:number}
@@ -81,7 +83,9 @@ export type Sighting={kind:Kind,x:number,z:number,tick:number}
 // Foam patches and flare lines laid by vehicle kits.
 export type Patch=Pos & {id:string,r:number,left:number}
 export type Line={id:string,ax:number,az:number,bx:number,bz:number,y:number,left:number}
-export type State={foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+// fuel: unlit crop-duster patches; speakers: mariachi boomboxes playing.
+export type Speaker=Pos & {id:string,hp:number,left:number,owner:string}
+export type State={fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
 import { init } from '@dimforge/rapier3d-compat'
 import config from './data/districts.json'
 import catalog from './data/gear.json'
@@ -134,15 +138,18 @@ export const lures={alarm:{radius:220,time:90,rearm:1/3},bells:{radius:500,time:
 export type LureSite={id:string,kind:'alarm'|'bells',name:string,at:Pos,source:Pos}
 const alarmed=new Set(['Sedan','Pickup'])
 export const thermite='Thermite'
-const kitNames=new Set(Object.values(kitName))
+// Things carried in the hands rather than held as gear: the kits and the speaker.
+const kitNames=new Set([...Object.values(kitName),mariachi])
+export const carryables=[...kitNames]
 // An aircraft keeps its kits on the airframe, so a rebuild starts bare.
 const holder=(v:Vehicle):{kits?:Partial<Record<Kit,boolean>>,fitting?:{kit:Kit,by:string,t:number}}=>v.air??v
 export const fitted=(v:Vehicle,k:Kit)=>!!holder(v).kits?.[k]
 // The Fire selections a ground vehicle's kits add, in kit order.
 export const vehicleModes=(v:Vehicle)=>kitIds.flatMap(k=>fitted(v,k)?modes[k]??[]:[])
 // Passenger seats: the armored bus carries four, the pedicab's added seat one.
-export const seats=(v:Vehicle)=>v.hp>0?(fitted(v,'armor')?gear.armor.riders:fitted(v,'seat')?gear.seat.riders:0):0
-export const mounted:Record<string,Weapon>={[thermite]:{kind:'fire',mag:6,reload:0,range:5000,delay:.45,damage:30,radius:2.5,feed:false,speed:0,drag:.004},M249:{kind:'shot',mag:200,reload:5.4,range:800,delay:.08,damage:57,radius:0,feed:false,speed:915,drag:.0013}}
+export const seats=(v:Vehicle)=>v.hp>0?(fitted(v,'fortress')?gear.fortress.seats:0)+(fitted(v,'armor')?gear.armor.riders:fitted(v,'seat')?gear.seat.riders:0):0
+// The mariachi speaker is lobbed by hand like a cinder block.
+export const mounted:Record<string,Weapon>={[mariachi]:{kind:'throw',mag:1,reload:0,range:22,delay:.9,damage:0,radius:0,feed:false,speed:0,drag:.002},[thermite]:{kind:'fire',mag:6,reload:0,range:5000,delay:.45,damage:30,radius:2.5,feed:false,speed:0,drag:.004},M249:{kind:'shot',mag:200,reload:5.4,range:800,delay:.08,damage:57,radius:0,feed:false,speed:915,drag:.0013}}
 export const arms=(name:string):Weapon|undefined=>weapons[name]??mounted[name]
 export const vehicles:Record<string,{speed:number,water:boolean,accel:number,r:number}>=Object.fromEntries(Object.entries(catalog.vehicles).map(([k,[speed,water,accel,r]])=>[k,{speed,water:!!water,accel,r}]))
 export const aircraft=new Set(['Grackle','Paramotor'])
@@ -226,7 +233,7 @@ const look=(p:Player)=>({x:Math.sin(p.yaw)*Math.cos(p.pitch),y:Math.sin(p.pitch)
 const lerp=(a:Pos,b:Pos,t:number):Pos=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t})
 const cellOf=(x:number,z:number)=>(Math.floor(x/10)+2048)*4096+Math.floor(z/10)+2048
 // What a flight segment struck first, as a fraction t along it.
-type Strike={t:number,kind:'zombie'|'vehicle'|'gas'|'prop'|'world'|'water',zombie?:Zombie,part?:string,vehicle?:Vehicle,gas?:Pos,prop?:Breakable}
+type Strike={speaker?:Speaker,t:number,kind:'zombie'|'vehicle'|'gas'|'prop'|'world'|'water'|'speaker',zombie?:Zombie,part?:string,vehicle?:Vehicle,gas?:Pos,prop?:Breakable}
 type Flight={inside:string,roof:string,hits:string[],cone:number,travel:number,owner?:string}
 const offset=(a:Pos,yaw:number,d:number,r=0)=>({x:a.x+d*Math.sin(yaw)+r*Math.cos(yaw),y:a.y,z:a.z-d*Math.cos(yaw)+r*Math.sin(yaw)})
 // Interactions and body contacts must not cross a deck. The lowest mapped
@@ -514,6 +521,7 @@ export class Simulation extends City{
    s.pickups.push({id:this.next(),...this.dropAt(x,z),name:ammoCrate,inside:''})
   }
   this.placeKits()
+  this.placeMariachi()
  }
  // Fire stations and bell towers that can be set sounding, from their
  // OpenStreetMap positions. The trigger is the open ground nearest the
@@ -600,7 +608,7 @@ export class Simulation extends City{
   delete s.players[id]
   this.stale=true
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:2,speciesRevision:2,wingRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:1,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
@@ -781,7 +789,7 @@ export class Simulation extends City{
    this.chargers=(config.grackle.chargers as [number,number,string,boolean][]).map(([x,z,name,grid])=>({...this.dropAt(x,z),name,grid}))
    // Saves from before the Grackle's upgrade kits, or before every vehicle
    // had its own, gain the missing ones at their sites.
-   if((kitRevision??0)<2)this.placeKits()
+   if((kitRevision??0)<3){this.placeKits();this.placeMariachi()}
   }
   // Saves from before the rare infected gain them.
   if(!speciesRevision)this.placeSpecies()
@@ -1060,6 +1068,7 @@ export class Simulation extends City{
    }}
    return
   }
+  if(v&&fitted(v,'ejector')&&Math.abs(v.speed)>gear.ejector.speed)return {label:'Eject',run:()=>this.eject(p,v)}
   if(v)return {label:'Exit '+v.name,run:()=>this.exit(p,v)}
   if(parkingRoom(p.roof))return
   // A passenger gets off; anything else waits until they do.
@@ -1185,7 +1194,7 @@ export class Simulation extends City{
   // Long bodies are boarded from anywhere along their sides and ends.
   let car:Vehicle|undefined,gap=Infinity
   for(const a of s.vehicles){
-   if(a.hp<=0||a.driver||!sameLevel(p,a)||Math.abs(p.x-a.x)>8||Math.abs(p.z-a.z)>8)continue
+   if(a.hp<=0||a.driver||a.runaway||!sameLevel(p,a)||Math.abs(p.x-a.x)>8||Math.abs(p.z-a.z)>8)continue
    const g=hullGap(a,p.x,p.z)
    if(g<gap&&(g<1.6||dist(p,a)<4)){car=a;gap=g}
   }
@@ -1198,7 +1207,7 @@ export class Simulation extends City{
    this.fx('enter',p,car.name)
   }}
   // A passenger seat in a vehicle someone else is driving.
-  const bench=s.vehicles.find(a=>a.driver&&seats(a)>(a.riders?.length??0)&&sameLevel(p,a)&&Math.abs(p.x-a.x)<8&&Math.abs(p.z-a.z)<8&&hullGap(a,p.x,p.z)<1.6)
+  const bench=s.vehicles.find(a=>a.driver&&seats(a)>(a.riders?.length??0)&&sameLevel(p,a)&&Math.abs(p.x-a.x)<8&&Math.abs(p.z-a.z)<8&&hullGap(a,p.x,p.z)<(fitted(a,'fortress')?gear.fortress.grab:1.6))
   if(bench)return {label:'Ride in the '+bench.name,run:()=>{
    ;(bench.riders??=[]).push(p.id);p.seat=bench.id;p.vy=0;p.roof='';p.reload=0
    delete p.jumpFloor
@@ -1218,6 +1227,8 @@ export class Simulation extends City{
    Object.assign(p,at(entry),{z:entry.z+entry.d/2-1.3,yaw:0,pitch:0,inside:entry.id,vy:0})
    this.fx('enter',p,entry.name)
   }}
+  // Nothing else to hand: lob the mariachi speaker where the sight rests.
+  if(p.carry===mariachi&&!p.inside)return {label:'Throw the mariachi speaker',run:()=>this.toss(p)}
   // The remote for a sedan's alarm: nothing nearer to use, the car in range.
   if(p.inside)return
   let fob:Vehicle|undefined,far=gear.fob.range
@@ -1302,6 +1313,8 @@ export class Simulation extends City{
    const d=Math.hypot(v.y-a.y,dist(v,a))
    if(v.hp>0&&d<r-1)this.wreck(v,p,190*r/9*(1-d/r))
   }
+  if(!p.inside&&this.state.fuel?.length)this.kindleFuel(a,r)
+  if(!p.inside)for(const s of [...this.state.speakers??[]])if(Math.hypot(s.x-a.x,s.z-a.z,s.y-a.y)<r)this.smash(s)
   if(!p.inside)for(const b of this.propsNear(a.x,a.z,r)){
    const d=Math.hypot(b.y+b.h/2-a.y,dist(b,a))
    if(d<r)this.wearProp(b,(weapons[name]?.damage??300)*1.3*(1-d/(r+1)))
@@ -1400,8 +1413,10 @@ export class Simulation extends City{
    this.wreck(v,p,1.2*(bump?gear.bumper.ram:1),true)
    if(!v.hp)return
   }
-  Object.assign(p,at(v),{speed:v.speed,yaw:v.yaw+(c.yaw??0),pitch:clamp(c.pitch??0,-1.4,1.4)})
   if(this.state.tick%12===0&&speed>.1&&!fitted(v,'silencer'))this.fx('drive',v,v.name)
+  // A runaway car from an ejector seat drives itself.
+  if(p.vehicle!==v.id)return
+  Object.assign(p,at(v),{speed:v.speed,yaw:v.yaw+(c.yaw??0),pitch:clamp(c.pitch??0,-1.4,1.4)})
   this.equipment(p,v,c)
  }
  // Attitude-command multirotor, as on production single-seat eVTOLs: the
@@ -1594,6 +1609,11 @@ export class Simulation extends City{
   }
   if(r.phase==='down'){
    r.t+=dt
+   if(r.t>=1.2&&r.seat){
+    // Off the seat's canopy: the jumper's own rig is as it was.
+    if(r.was)p.rig={...r,phase:'spent',t:0,seat:undefined,was:undefined};else delete p.rig
+    return false
+   }
    if(r.t>=1.2){r.phase='spent';r.t=0}
    return false
   }
@@ -2219,6 +2239,10 @@ export class Simulation extends City{
    const t=boxHit(a,b,v.x,v.y,v.z,cy,sy,sy,-cy,-w,w,-rear,front,.12,h)
    if(t!==undefined)take({t,kind:'vehicle',vehicle:v})
   }
+  for(const sp of s.speakers??[]){
+   const t=cylinderHit(a,b,sp.x,sp.z,.3,sp.y,sp.y+.35)
+   if(t!==undefined)take({t,kind:'speaker',speaker:sp})
+  }
   for(const g of s.gas){
    const t=cylinderHit(a,b,g.x,g.z,.5,g.y-.2,g.y+1.8)
    if(t!==undefined)take({t,kind:'gas',gas:g})
@@ -2266,6 +2290,12 @@ export class Simulation extends City{
   // under a body or vehicle, or on the surface that stopped them.
   // A thermite grenade ignites where it lands: on the ground under a body or
   // vehicle, on the water, or on the surface that stopped it.
+  if(b.name===mariachi){
+   done()
+   const y=hit.zombie?hit.zombie.y:hit.vehicle?hit.vehicle.y:hit.kind==='water'?0:q.y
+   this.play(p,{x:q.x,y,z:q.z})
+   return
+  }
   if(w.kind==='fire'){
    done()
    if(hit.zombie)this.damage(hit.zombie,p,w.damage)
@@ -2294,6 +2324,9 @@ export class Simulation extends City{
    }
   }else if(hit.vehicle){
    if(hit.vehicle.hp>0)this.wreck(hit.vehicle,p,w.damage*.42)
+  }else if(hit.speaker){
+   hit.speaker.hp-=w.damage
+   if(hit.speaker.hp<=0)this.smash(hit.speaker)
   }else if(hit.gas){
    s.gas.splice(s.gas.indexOf(hit.gas),1)
    this.blast(p,hit.gas,'Gas line')
@@ -2914,11 +2947,12 @@ export class Simulation extends City{
   if(k==='flares')v.flares=gear.flares.count
   if(k==='spikes')v.flares=gear.spikes.count
   if(k==='can')v.can=true
+  if(k==='duster')v.dust=gear.duster.tank
   if(k==='bowgun')v.gun={ammo:gear.bowgun.mag,reserve:gear.bowgun.reserve,reload:0,cooldown:0}
  }
  // Flares and the spare can restock at a street ammo cache.
  private wants(v:Vehicle){
-  return fitted(v,'flares')&&(v.flares??0)<gear.flares.count||fitted(v,'spikes')&&(v.flares??0)<gear.spikes.count||fitted(v,'can')&&!v.can
+  return fitted(v,'duster')&&(v.dust??0)<gear.duster.tank||fitted(v,'flares')&&(v.flares??0)<gear.flares.count||fitted(v,'spikes')&&(v.flares??0)<gear.spikes.count||fitted(v,'can')&&!v.can
  }
  private cacheRestock(p:Player,v:Vehicle){
   const s=this.state
@@ -2928,6 +2962,7 @@ export class Simulation extends City{
   if(fitted(v,'flares'))v.flares=gear.flares.count
   if(fitted(v,'spikes'))v.flares=gear.spikes.count
   if(fitted(v,'can'))v.can=true
+  if(fitted(v,'duster'))v.dust=gear.duster.tank
   c.ready=s.hours+restock
   this.fx('pickup',p,'Note:Restocked from the ammo cache')
  }
@@ -2998,8 +3033,17 @@ export class Simulation extends City{
  }
  // A passenger rides in their seat: along the bus aisle, or the pedicab's bench.
  private perch(p:Player,v:Vehicle){
-  const i=Math.max(0,v.riders?.indexOf(p.id)??0)
+  let i=Math.max(0,v.riders?.indexOf(p.id)??0)
   const bus=v.name==='City bus'
+  // The fortress deck's four railed seats come first, along the roof.
+  if(bus&&fitted(v,'fortress')){
+   if(i<gear.fortress.seats){
+    const a=offset(v,v.yaw,3.2-2.6*Math.floor(i/2),i%2?.7:-.7)
+    Object.assign(p,{x:a.x,z:a.z,y:v.y+gear.fortress.deck,speed:Math.abs(v.speed),vy:0,roof:'',inside:''})
+    return
+   }
+   i-=gear.fortress.seats
+  }
   const a=bus?offset(v,v.yaw,1.5-1.9*Math.floor(i/2),i%2?.55:-.55):offset(v,v.yaw,-.85)
   Object.assign(p,{x:a.x,z:a.z,y:v.y+(bus?.95:.45),speed:Math.abs(v.speed),vy:0,roof:'',inside:''})
  }
@@ -3090,6 +3134,9 @@ export class Simulation extends City{
  private wingKits(p:Player,v:Vehicle,c:Command){
   const w=v.wing!
   v.drop=decay(v.drop??0)
+  // Arm switches the spray boom on and off.
+  if(c.arm&&fitted(v,'duster')){v.dusting=!v.dusting&&(v.dust??0)>0;this.fx('reload',p,'Duster')}
+  if(v.dusting)this.dustLine(p,v)
   // Reload drops a lit flare onto whatever is below.
   if(c.reload&&fitted(v,'flares')&&(v.flares??0)>0&&!v.drop&&v.hp>0){
    v.flares=(v.flares??0)-1;v.drop=1
@@ -3121,6 +3168,7 @@ export class Simulation extends City{
   if(mode==='lights'&&pressed)v.lights=!v.lights
   if(mode==='lamp'&&pressed)v.lamp=!v.lamp
   if(mode==='grill'&&pressed)v.grill=!v.grill
+  if(mode==='jingle'&&pressed)v.jingle=!v.jingle
   if(mode==='spikes'&&pressed&&(v.flares??0)>0)this.flareLine(p,v)
  }
  // Fed from a fire station's hydrants or drafting from the lake: the hose
@@ -3272,6 +3320,7 @@ export class Simulation extends City{
     }
    }
    if(v.air?.sling)this.hang(v,v.air)
+   if(v.runaway!==undefined)this.runaway(v)
    if(v.fall!==undefined&&!v.slung)this.plunge(v)
    if(v.riders?.length){
     v.riders=v.riders.filter(id=>s.players[id]?.seat===v.id&&s.players[id].hp>0)
@@ -3287,6 +3336,7 @@ export class Simulation extends City{
    if(v.lights&&fitted(v,'lights'))this.pulse(v)
    if(v.lamp&&fitted(v,'lamp')&&s.tick%30===0)this.illuminate(v)
    if(v.grill&&fitted(v,'grill')&&s.tick%60===0)this.smell(v)
+   if(v.jingle&&fitted(v,'jingle'))this.chime(v)
    // A landed Grackle beside a loaded trailer takes its crate.
    if(v.air?.landed&&(v.air.battery<.99||v.air.reserve<config.grackle.reserve)){
     const cart=s.vehicles.find(o=>o.cargo&&o.hp>0&&fitted(o,'trailer')&&sameLevel(o,v)&&dist(o,v)<8)
@@ -3302,6 +3352,8 @@ export class Simulation extends City{
   // Foam patches and flare lines burn out.
   if(s.foam?.length)s.foam=s.foam.filter(f=>(f.left-=dt)>0)
   if(s.lines?.length)s.lines=s.lines.filter(l=>(l.left-=dt)>0)
+  if(s.fuel?.length)this.fuelLine()
+  if(s.speakers?.length)this.dance()
  }
  // The light bar and PA: the crowd within reach turns toward the car.
  private pulse(v:Vehicle){
@@ -3341,6 +3393,126 @@ export class Simulation extends City{
    m.alert=Math.max(m.alert,20);m.tx=v.x+(this.random()-.5)*8;m.tz=v.z+(this.random()-.5)*8
    delete m.meal
   }
+ }
+
+ // ---- Wild kits ----
+ // Punch out of a moving car under the seat's own canopy. The car runs on.
+ private eject(p:Player,v:Vehicle){
+  const k=gear.ejector,was=p.rig?.phase==='spent'
+  v.driver='';p.vehicle=''
+  v.runaway=k.run;v.dropper=p.id
+  const s=Math.sin(v.yaw)*v.speed*.5,c=-Math.cos(v.yaw)*v.speed*.5
+  this.leap(p,{x:v.x,y:v.y+1.6,z:v.z},v.yaw,s,k.up,c)
+  Object.assign(p.rig!,{phase:'deploy',t:0,seat:true,was})
+  this.fx('exit',p,'Eject')
+ }
+ // Flat out until it hits something or ten seconds pass, then it goes up.
+ private runaway(v:Vehicle){
+  const s=this.state,owner=s.players[v.dropper??'']??Object.values(s.players)[0]
+  if(v.hp<=0||!owner){delete v.runaway;return}
+  if(v.driver){delete v.runaway;delete v.dropper;return}
+  const was=v.speed
+  this.drive(owner,v,{forward:1})
+  v.runaway=(v.runaway??0)-dt
+  if(v.hp>0&&(v.speed<0||v.speed<was*.5||v.runaway<=0)){
+   this.fx('crash',v,v.name)
+   this.wreck(v,owner,999)
+  }
+  if(v.hp<=0){delete v.runaway;delete v.dropper}
+ }
+ // The ice cream jingle: everything within earshot chases the car itself,
+ // past any player in sight farther than a few metres.
+ private chime(v:Vehicle){
+  const s=this.state,r=gear.jingle.radius
+  if(s.tick%15===0)this.fx('music',v,'jingle')
+  if(s.tick%30)return
+  for(const m of s.zombies){
+   if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>r||Math.abs(m.z-v.z)>r||dist(m,v)>r)continue
+   if(!m.alert)this.stale=true
+   m.alert=Math.max(m.alert,20);m.drawn=1;m.tx=v.x;m.tz=v.z;delete m.meal
+  }
+ }
+ // The crop duster lays fuel on whatever is below, a patch at a time.
+ private dustLine(p:Player,v:Vehicle){
+  const k=gear.duster,s=this.state
+  if(v.wing?.landed||v.hp<=0)return
+  v.dust=Math.max(0,(v.dust??0)-dt)
+  if(!v.dust){v.dusting=false;return}
+  if(s.tick%4===0)this.fx('dust',{...at(v),id:p.id},'Duster')
+  if(s.tick%k.every)return
+  const t=this.support(v.x,v.z,v.y+.3)
+  if(t.inside)return
+  const list=s.fuel??=[]
+  list.push({id:this.next(),x:v.x,y:t.y,z:v.z,r:k.radius,left:k.last})
+  if(list.length>k.cap)list.shift()
+ }
+ // Fuel left on the street: it dries off in time, and a fire or a flare
+ // touching a patch lights it; each lit patch lights the next within reach.
+ private fuelLine(){
+  const s=this.state,k=gear.duster
+  s.fuel=s.fuel!.filter(f=>(f.left-=dt)>0)
+  if(s.tick%6)return
+  const flames:Pos[]=[...(s.fires??[]),...(s.lures??[]).filter(l=>l.kind==='flare')]
+  for(const f of flames)this.kindleFuel(f,'r' in f?(f as Fire).r+k.reach*.5:k.reach)
+ }
+ private kindleFuel(a:Pos,r:number){
+  const s=this.state,k=gear.duster,owner=Object.keys(s.players)[0]
+  for(const f of [...s.fuel??[]]){
+   if(Math.abs(f.x-a.x)>r+f.r||Math.abs(f.z-a.z)>r+f.r||Math.hypot(f.x-a.x,f.z-a.z)>r+f.r*.5||Math.abs(f.y-a.y)>2.5)continue
+   s.fuel!.splice(s.fuel!.indexOf(f),1)
+   ;(s.fires??=[]).push({id:this.next(),x:f.x,y:f.y,z:f.z,r:f.r,left:k.burn,owner:'owner' in a?(a as Fire).owner:owner,kind:'fuel'})
+   if(s.tick%3===0)this.fx('ignite',{...at(f),id:f.id},'fuel')
+  }
+ }
+ private toss(p:Player){
+  const w=mounted[mariachi],from=eye(p),v=lob(from,this.aimPoint(p,w),throwSpeed(w.range),p.yaw,p.pitch)
+  this.state.shots.push({id:this.next(),owner:p.id,name:mariachi,...from,vx:v.x,vy:v.y,vz:v.z,travel:0,age:0,inside:p.inside,roof:p.roof,hits:[],cone:0})
+  delete p.carry
+  this.fx('reload',p,'Throw')
+ }
+ // A thrown mariachi speaker lands and plays.
+ private play(p:Player,at:Pos){
+  const k=gear.mariachi,s=this.state
+  ;(s.speakers??=[]).push({id:this.next(),...at,hp:k.hp,left:k.time,owner:p.id})
+  this.fx('ignite',{...at,id:p.id},'speaker')
+  // Another waits at the museum in an hour.
+  this.placeMariachi(k.restock)
+ }
+ private smash(sp:Speaker){
+  const list=this.state.speakers
+  if(!list?.includes(sp))return
+  list.splice(list.indexOf(sp),1)
+  this.fx('break',{...at(sp),id:sp.id},'speaker')
+ }
+ // While it plays, the infected within earshot come and, close enough,
+ // stop and dance where they stand.
+ private dance(){
+  const s=this.state,k=gear.mariachi
+  for(const sp of [...s.speakers!]){
+   if((sp.left-=dt)<=0){this.smash(sp);continue}
+   if(s.tick%15===0)this.fx('music',sp,'mariachi')
+   for(const m of this.awake){
+    if(m.hp<=0||m.inside||m.wall||m.pile||Math.abs(m.x-sp.x)>k.dance||Math.abs(m.z-sp.z)>k.dance||Math.abs(m.y-sp.y)>2)continue
+    if(dist(m,sp)>k.dance)continue
+    m.climb=Math.max(m.climb,.1);m.speed=0;m.attack=Math.max(m.attack,.5)
+    m.yaw+=Math.sin((s.tick+m.phase*40)*.12)*.06
+   }
+   if(s.tick%30)continue
+   for(const m of s.zombies){
+    if(m.hp<=0||m.inside||Math.abs(m.x-sp.x)>k.hear||Math.abs(m.z-sp.z)>k.hear||dist(m,sp)>k.hear)continue
+    if(!m.alert)this.stale=true
+    m.alert=Math.max(m.alert,20);m.drawn=1;m.tx=sp.x+(this.random()-.5)*4;m.tz=sp.z+(this.random()-.5)*4;delete m.meal
+   }
+  }
+ }
+ // The speaker waits outside the Mexic-Arte Museum unless one is about.
+ placeMariachi(after=0){
+  const s=this.state
+  const about=s.pickups.some(a=>a.name===mariachi)||(s.resupply??[]).some(r=>r.name===mariachi)||Object.values(s.players).some(q=>q.carry===mariachi)||s.vehicles.some(v=>v.rack===mariachi)
+  if(about)return
+  const [x,z]=mariachiSite,spot=this.free(x,z,.6)
+  if(after)(s.resupply??=[]).push({...spot,name:mariachi,at:s.hours+after})
+  else s.pickups.push({id:this.next(),...spot,name:mariachi,inside:''})
  }
  step(commands:Record<string,Command>={}):Sfx[]{
   this.events=[]
