@@ -6,95 +6,102 @@ import {random,hash, type Batch} from './mesh'
 import type {City} from './city'
 import {inLane} from './clearance'
 import type {Point,Road,World} from './world'
+import { weather } from './weathering'
 
-// A single leaf spray with fine branchlets and irregular clusters. Alpha test
-// writes depth so windy cards can overlap freely without per-frame sorting.
-function spray(){
-  const c=document.createElement('canvas')
-  c.width=c.height=256
-  const ctx=c.getContext('2d')!
-  const rnd=random(88061)
-  // Taper each shoot into alternating side twigs. Leave wide enough gaps
-  // around the edges to survive the mip levels used across the street.
-  const twig=(x:number,y:number,u:number,v:number,width:number)=>{
-    ctx.strokeStyle='#63513d'
-    ctx.lineWidth=width
-    ctx.beginPath()
-    ctx.moveTo(x,y)
-    ctx.quadraticCurveTo((x+u)*.5+6,(y+v)*.5+8,u,v)
-    ctx.stroke()
-  }
-  for(let j=0;j<13;j++){
-    const a=j*2.4+.27*rnd()
-    const dx=Math.cos(a)*(70+37*rnd())
-    const dy=Math.sin(a)*(65+30*rnd())-26
-    twig(126,156,126+dx,156+dy,1.7)
-    for(let k=1;k<=5;k++){
-      const t=(k+.45*rnd())*.189
-      const fork=(k%2?1:-1)*(.08+.2*rnd())
-      const x=126+t*dx+dy*fork,y=156+t*dy-dx*fork-6
-      twig(126+dx*(t-.21),156+dy*(t-.21),x,y,.88)
-      const size=12+11*rnd()
-      const light=66+(165-y)*.24+55*rnd()
-      for(let n=0;n<47;n++){
-        const angle=rnd()*Math.PI*2,r=size*Math.sqrt(rnd())
-        const u=x+r*Math.cos(angle),v=y+r*Math.sin(angle)*.82
-        if(u<7||u>249||v<7||v>249)continue
-        const value=Math.floor(light+47*rnd()-1.5*(v-y))
-        const red=Math.floor(.78*value+18*rnd()),blue=Math.floor(.44*value+7*rnd())
-        ctx.fillStyle='rgb('+red+','+value+','+blue+')'
-        ctx.beginPath()
-        ctx.ellipse(u,v,3+3.3*rnd(),1.4+1.5*rnd(),angle+rnd()-.5,0,Math.PI*2)
-        ctx.fill()
-      }
-    }
-  }
-  const map=new T.CanvasTexture(c)
-  map.colorSpace=T.SRGBColorSpace
-  return map
+// Four sprays share one sheet (pipeline/surfaces/make.py): live oak, cedar
+// elm, crape myrtle, and leaves on the ground. Alpha test writes depth so
+// windy cards can overlap freely without per-frame sorting. An empty texel
+// stands in until the sheet arrives, and wherever nothing is drawn.
+const empty=new T.DataTexture(new Uint8Array(4),1,1)
+empty.colorSpace=T.SRGBColorSpace
+empty.needsUpdate=true
+export const leafSheet={value:empty as T.Texture}
+export function loadLeaves(sheet:T.Texture){
+  leafSheet.value=sheet
+  if(foliage)foliage.map=sheet
 }
+// The kind rides above the brightness, which never reaches this step.
+const kindStep=8
+type Kind=0|1|2
 const breeze={value:0}
 let foliage:T.MeshLambertMaterial|undefined
-function leaves(){
-  if(foliage)return foliage
-  foliage=new T.MeshLambertMaterial({map:spray(),alphaTest:.38,side:T.DoubleSide})
-  foliage.onBeforeRender=()=>{breeze.value=performance.now()*.001}
-  foliage.onBeforeCompile=s=>{
-    s.uniforms.wind=breeze
-    s.vertexShader='uniform float wind; attribute vec4 branch; attribute vec4 spread;\n'+s.vertexShader
-      .replace('#include <beginnormal_vertex>',`
-        // Keep the sunlit side of the crown on the same branches as the eye turns.
-        float direction=abs(branch.w);
-        vec3 slope=vec3(.55*sin(direction),.84,.55*cos(direction));
-        vec3 objectNormal=normalize(slope+vec3(vec4(position.xy*.78,.28,0.)*viewMatrix));
-      `)
-      .replace('#include <begin_vertex>',`
+let leafShade:T.MeshDepthMaterial|undefined
+// Cards turn about their centres to face whoever draws them: the eye, or the
+// sun when it draws the shadows.
+const cardPlace=`
         vec2 p=position.xy*abs(spread.xy);
         float tilt=spread.z + .018*sin(wind*1.8+branch.w);
         vec2 q=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt))*p;
         vec3 center=branch.xyz;
         center.x+=min(1.,abs(spread.y)*.31)*(.074*sin(wind*1.05+center.x*.14+center.z*.2)+.025*sin(wind*2.+branch.w));
         vec3 transformed=center+vec3(vec4(q,0.,0.)*viewMatrix);
+      `
+const cardUv=(name:string)=>`
+        float leafKind=floor(spread.w/${kindStep}.);
+        vec2 leafAt=spread.x<0.?vec2(1.-uv.x,uv.y):uv;
+        ${name}=(vec2(mod(leafKind,2.),floor(leafKind*.5))+vec2(.008)+.984*vec2(leafAt.x,1.-leafAt.y))*.5;`
+// Thin leaves average away in the smaller mips and a far crown would go
+// bald. Lift the cut-out by the level being read.
+const cardAlpha=`
+        vec2 leafTexel=vMapUv*vec2(textureSize(map,0));
+        float leafLevel=max(0.,.5*log2(max(dot(dFdx(leafTexel),dFdx(leafTexel)),dot(dFdy(leafTexel),dFdy(leafTexel)))));
+        diffuseColor.a*=1.+.34*leafLevel;`
+function leaves(){
+  if(foliage)return foliage
+  foliage=new T.MeshLambertMaterial({map:leafSheet.value,alphaTest:.42,side:T.DoubleSide})
+  foliage.onBeforeRender=()=>{breeze.value=performance.now()*.001}
+  foliage.customProgramCacheKey=()=>'leaf-sprays-v2'
+  foliage.onBeforeCompile=s=>{
+    s.uniforms.wind=breeze
+    s.vertexShader='uniform float wind; attribute vec4 branch; attribute vec4 spread; varying vec3 vTint; varying float vLeafUp;\n'+s.vertexShader
+      .replace('#include <beginnormal_vertex>',`
+        // Keep the sunlit side of the crown on the same branches as the eye turns.
+        float direction=abs(branch.w);
+        vec3 slope=vec3(.72*sin(direction),.7,.72*cos(direction));
+        vec3 objectNormal=normalize(slope+vec3(vec4(position.xy*1.1,.24,0.)*viewMatrix));
       `)
-      .replace('#include <uv_vertex>',`
-        #include <uv_vertex>
-        if(spread.x<0.) vMapUv.x=1.-vMapUv.x;
-      `)
+      .replace('#include <begin_vertex>',cardPlace)
+      .replace('#include <uv_vertex>','#include <uv_vertex>'+cardUv('vMapUv'))
       .replace('#include <color_vertex>',`
         #include <color_vertex>
         // A signed height distinguishes cool narrow crowns from broad oaks.
         // The lower leaf sprays stay darker inside the crown.
-        vec3 tone=spread.y<0.?vec3(.68,.82,1.26):vec3(.94,.93,.97);
-        if(branch.w<0.)tone*=vec3(.79,.85,1.18);
-        vTint=tone*spread.w*(.9+.51*position.y);
+        vec3 tone=spread.y<0.?vec3(.93,.98,1.02):vec3(1.);
+        if(branch.w<0.)tone*=vec3(.9,.95,1.02);
+        vTint=tone*mod(spread.w,${kindStep}.)*(.86+.5*position.y);
+        vLeafUp=position.y+.5;
       `)
-    s.vertexShader='varying vec3 vTint;\n'+s.vertexShader
-    s.fragmentShader='varying vec3 vTint;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+    s.fragmentShader='varying vec3 vTint; varying float vLeafUp;\n'+s.fragmentShader
+      .replace('#include <map_fragment>',`
       #include <map_fragment>
+      ${cardAlpha}
       diffuseColor.rgb*=vTint;
     `)
+      .replace('#include <opaque_fragment>',`
+      // Looking up into a crown against the sun, the leaves glow.
+      #if NUM_DIR_LIGHTS > 0
+        float through=max(0.,dot(normalize(vViewPosition),-directionalLights[0].direction));
+        vec3 lit=directionalLights[0].color*pow(through,3.);
+        outgoingLight+=diffuseColor.rgb*vec3(1.06,1.1,.5)*lit*.16;
+      #endif
+      #include <opaque_fragment>`)
   }
   return foliage
+}
+// The same cards as the sun sees them, for the dapple under a crown.
+function leafShadow(){
+  if(leafShade)return leafShade
+  const m=leafShade=new T.MeshDepthMaterial({map:leafSheet.value,alphaTest:.42,side:T.DoubleSide})
+  m.onBeforeRender=()=>{m.map=leafSheet.value}
+  m.customProgramCacheKey=()=>'leaf-shadow'
+  m.onBeforeCompile=s=>{
+    s.uniforms.wind=breeze
+    s.vertexShader='uniform float wind; attribute vec4 branch; attribute vec4 spread;\n'+s.vertexShader
+      .replace('#include <begin_vertex>',cardPlace)
+      .replace('#include <uv_vertex>','#include <uv_vertex>'+cardUv('vMapUv'))
+    s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+cardAlpha)
+  }
+  return m
 }
 
 const bark=new T.MeshLambertMaterial({vertexColors:true})
@@ -128,6 +135,17 @@ export function treePost(point:TreePoint){
   return {x,z,r:point.length===5?Math.min(.35,Math.max(.14,point[2]*.035)):.25,h,w}
 }
 
+// Live oaks hold their leaves through December, cedar elms have turned and
+// crape myrtles are nearly done. The survey has heights and spreads but no
+// species, so this follows habit: narrow crowns are elms, a few small ones
+// myrtles, and the broad crowns that make Austin's streets live oaks.
+export function treeKind(point:TreePoint,tall:boolean,h:number):Kind{
+  const pick=(hash(point[1]+','+point[0])%997)/997
+  if(h<5.4&&pick<.34)return 2
+  return pick>(tall?.45:.78)?1:0
+}
+const barks=[[0x5d544a,0x4d453d],[0x6f665b,0x5f564c],[0xa3917c,0x8d7a67]]
+
 // 10 tapered, open-ended six-sided limbs and 15 canopy cards per tree.
 // Instance attributes live on each cell's disposable geometry.
 export function grove(points:TreePoint[],ground:(x:number,z:number)=>number,distant=false):T.Group {
@@ -154,7 +172,8 @@ export function grove(points:TreePoint[],ground:(x:number,z:number)=>number,dist
     const root=new T.Vector3(x,y-.7,z)
     const middle=new T.Vector3(x+bow*(rng()-.5),y+h*split,z+bow*(rng()-.5))
     const crown=middle.clone().add(new T.Vector3(.54*rng()-.27,h*(.638-split),.54*rng()-.27))
-    const tone=new T.Color(rng()<.5?0x6d6050:0x5f5247)
+    const kind=treeKind(point,tall,h)
+    const tone=new T.Color(barks[kind][rng()<.5?0:1])
     if(surveyed)tone.multiplyScalar(.47+.48*rng())
     const trunk=(surveyed ? .018:.014)*h+.061*rng()
     if(distant)limb(root,crown,1.45*trunk,tone)
@@ -171,7 +190,7 @@ export function grove(points:TreePoint[],ground:(x:number,z:number)=>number,dist
       // Its sign identifies cooler crowns without an extra attribute.
       const angle=2*Math.PI+Math.atan2(v.x-x,v.z-z)+.42*(rng()-.5)
       branches.push(v.x,center,v.z,cool?-angle:angle)
-      spans.push(scale*(rng()>.5?1:-1),scale*(.74+rng()*.35)*(tall?-1.17:1.),rng()*1.4-.7,tint*light*(.68+.38*rng()))
+      spans.push(scale*(rng()>.5?1:-1),scale*(.74+rng()*.35)*(tall?-1.17:1.),rng()*1.4-.7,kind*kindStep+Math.min(3,tint*light*(.9+.34*rng())))
     }
     for(let j=0;j<(distant?0:4);j++){
       const a=twist+j*1.57+.4*rng()
@@ -204,32 +223,45 @@ export function grove(points:TreePoint[],ground:(x:number,z:number)=>number,dist
   if(!distant)runs.set(group,treeRuns(wood,leaf,points.length))
   const trunk=new T.Mesh(wood,bark), canopy=new T.Mesh(leaf,leaves())
   trunk.receiveShadow=canopy.receiveShadow=true
+  if(!distant){
+    trunk.castShadow=canopy.castShadow=true
+    trunk.customDepthMaterial=limbShadow()
+    canopy.customDepthMaterial=leafShadow()
+  }
   group.add(trunk,canopy)
   return group
 }
-bark.onBeforeCompile=s=>{
-  s.vertexShader='varying vec2 barkUV; attribute vec4 base; attribute vec3 tip;\n'+s.vertexShader
-    .replace('#include <beginnormal_vertex>',`
+const limbFrame=`
       vec3 axis=normalize(tip-base.xyz);
       vec3 right=normalize(cross(axis,vec3(0.,0.,1.)));
-      mat3 frame=mat3(right,axis,cross(right,axis));
-      vec3 objectNormal=frame*normal;
-    `)
-    .replace('#include <begin_vertex>',`
-      barkUV=vec2(uv.x*6.283185*base.w+base.x,uv.y*length(tip-base.xyz)+base.y);
-      vec3 transformed=mix(base.xyz,tip,position.y+.5)+frame*vec3(position.x,0.,position.z)*base.w;
-    `)
-  s.fragmentShader='varying vec2 barkUV;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+      mat3 frame=mat3(right,axis,cross(right,axis));`
+const limbPlace='vec3 transformed=mix(base.xyz,tip,position.y+.5)+frame*vec3(position.x,0.,position.z)*base.w;'
+let limbShade:T.MeshDepthMaterial|undefined
+function limbShadow(){
+  if(limbShade)return limbShade
+  limbShade=new T.MeshDepthMaterial()
+  limbShade.customProgramCacheKey=()=>'limb-shadow'
+  limbShade.onBeforeCompile=s=>{
+    s.vertexShader='attribute vec4 base; attribute vec3 tip;\n'+s.vertexShader.replace('#include <begin_vertex>',limbFrame+limbPlace)
+  }
+  return limbShade
+}
+bark.onBeforeCompile=s=>{
+  s.uniforms.weatherMap=weather
+  s.vertexShader='varying vec2 barkUV; attribute vec4 base; attribute vec3 tip;\n'+s.vertexShader
+    .replace('#include <beginnormal_vertex>',limbFrame+'\nvec3 objectNormal=frame*normal;')
+    .replace('#include <begin_vertex>','barkUV=vec2(uv.x*6.283185*base.w+base.x,uv.y*length(tip-base.xyz)+base.y);'+limbPlace)
+  s.fragmentShader='varying vec2 barkUV; uniform sampler2D weatherMap;\n'+s.fragmentShader
+    .replace('#include <color_fragment>',`
     #include <color_fragment>
-    // Break up the smooth cylinder with ridges along the grain. Attenuate
-    // fine detail before its frequency exceeds one cycle per pixel.
-    float grain=barkUV.x*16.+.19*sin(barkUV.y*5.+barkUV.x*29.);
-    float ridge=.5+.5*cos(grain*6.28318+.72*sin(grain*3.+barkUV.y*8.));
-    float pits=fract(sin(dot(floor(barkUV*vec2(74.,19.)),vec2(12.34,78.91)))*4721.7);
-    float profile=.56+.37*ridge+.28*pits;
-    diffuseColor.rgb*=mix(profile,.86,smoothstep(.08,.54,fwidth(grain)));
+    // Blocky plates split by furrows along the grain, grey lichen where the
+    // rain runs. Both come from the shared mask, so mips keep them quiet.
+    float furrow=texture2D(weatherMap,barkUV*vec2(1.9,.42)).g*.6+texture2D(weatherMap,barkUV*vec2(5.3,1.5)).g*.4;
+    vec3 fleck=texture2D(weatherMap,barkUV*vec2(.9,.5)).rgb;
+    float deep=smoothstep(.56,.4,furrow);
+    diffuseColor.rgb*=1.12-.62*deep+.5*(fleck.r-.5);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.2,.17),smoothstep(.6,.8,fleck.g)*.35);
   `)
-
 }
 
 // Inferred planting is confined to a few conspicuously bare approach roads.

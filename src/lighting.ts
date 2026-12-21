@@ -33,11 +33,11 @@ const paved = `
   if(any(lessThan(px,vec2(0.)))||any(greaterThan(px,vec2(3456.,4096.))))paving=0.;
   float sealed=smoothstep(.22,.64,paving);
   float parking=smoothstep(.75,.96,paving+min(.26,fwidth(paving)*.48));
-  vec3 pavingTint=mix(vec3(.35,.33,.30),vec3(.115,.119,.12),parking);
+  vec3 pavingTint=mix(vec3(.36,.335,.295),vec3(.155,.152,.147),parking);
   #include <map_fragment>
   #ifdef USE_MAP
-    vec3 stone=texture2D(pavingDiffuse,metres/6.3).rgb;
-    diffuseColor.rgb=mix(diffuseColor.rgb,pavingTint*clamp(stone*6.1,.43,1.6),sealed);
+    vec3 stone=texture2D(pavingDiffuse,metres/3.15).rgb;
+    diffuseColor.rgb=mix(diffuseColor.rgb,pavingTint*clamp(stone*6.2,.43,1.6),sealed);
   #endif
 `
 
@@ -77,13 +77,13 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
    float low=1.-smoothstep(3.,11.,alt);
    float green=clamp(cover.g*.83+low*.36,0.,1.);
    float mottling=.51+.24*sin(site.x*.12+site.y*.09)+.25*cos(site.x*.081-site.y*.067);
-   vec3 turf=mix(vec3(.106,.132,.047),vec3(.204,.231,.098),mottling);
+   vec3 turf=mix(vec3(.112,.118,.05),vec3(.212,.196,.098),mottling);
    vec3 mineral=vec3(.226,.204,.17);
    vec3 lot=mix(mineral,turf,green)*(1.-cover.b*.52);
    lot=mix(lot,vec3(.075,.081,.085),smoothstep(.26,.97,cover.r));
    lot=mix(lot,pavingTint*.86,sealed);
    green*=1.-sealed;
-   vec3 soil=outgoingLight*mix(vec3(1.),vec3(.59,1.05,.52),green);
+   vec3 soil=outgoingLight*mix(vec3(1.),vec3(.8,.98,.62),green);
    // The central lawn at Wooldridge Square is mown. Suppress the
    // rocky dirt albedo here but retain local irradiance and shadow detail.
    vec2 parkDelta=site-vec2(-569.91,120.065);
@@ -127,7 +127,7 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
    float darkness=1.-smoothstep(6.35,7.9,solarHour)+smoothstep(16.95,18.45,solarHour);
    // In daylight the shadow map already removes the direct beam. Keep
    // diffuse sky and reflected wall light in the baked street canyons.
-   vec3 shade=mix(vec3(.65,.74,.86),vec3(.27,.32,.4),darkness);
+   vec3 shade=mix(vec3(.68,.74,.82),vec3(.27,.32,.4),darkness);
    outgoingLight*=mix(shade,vec3(1.15,1.05,.95),occlusion);
    outgoingLight+=diffuseColor.rgb*vec3(1.2,.7,.28)*gridPower*texture2D(lamps,vLightUV).r*darkness*smoothstep(0.,.015,bakeBorder);
    #include <opaque_fragment>
@@ -136,7 +136,7 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
     if (land) {
       const normal = T.ShaderChunk.normal_fragment_maps.replace(
         'texture2D( normalMap, vNormalMapUv ).xyz',
-        'mix(texture2D(normalMap,vNormalMapUv).xyz,texture2D(pavingNormal,metres/6.3).xyz,sealed)'
+        'mix(texture2D(normalMap,vNormalMapUv).xyz,texture2D(pavingNormal,metres/3.15).xyz,sealed)'
       )
       s.fragmentShader =
         'uniform sampler2D surveyMap,pavingDiffuse,pavingNormal;\n' +

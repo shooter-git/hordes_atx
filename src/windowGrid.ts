@@ -69,7 +69,7 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
     `
       )
     shader.fragmentShader =
-      'uniform float uDarkness,gridPower; uniform sampler2D uHorizon,uTrailGrain; varying vec2 vSuite; flat varying float vHorizon;\n' +
+      'uniform float uDarkness,gridPower; uniform sampler2D uHorizon,uTrailGrain; varying vec2 vSuite; flat varying float vHorizon;\nfloat grit(vec2 p){return .68*texture2D(uTrailGrain,p*.5).g;}\n' +
       shader.fragmentShader
         .replace(
           '#include <color_fragment>',
@@ -82,8 +82,8 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       vec2 extent=vec2(25.7,15.43);
       vec2 d=min(p,extent-p);
       float rim=smoothstep(.0,.8,min(d.x,d.y));
-      float sand=texture2D(uTrailGrain,p*.31).g;
-      float fine=texture2D(uTrailGrain,p*1.71).g;
+      float sand=grit(p*.31);
+      float fine=grit(p*1.71);
       diffuseColor.rgb*=(.59+.41*rim)*clamp(.646+2.1*sand+1.37*fine,.57,1.25);
       #if NUM_DIR_LIGHTS > 0 && !defined(USE_SHADOWMAP)
         vec3 sun=inverseTransformDirection(directionalLights[0].direction,viewMatrix);
@@ -100,19 +100,19 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
     // Formwork, pores and fine streaks on the exposed county concrete.
     if(vSuite.x>=21000. && vSuite.x<21200.){
       vec2 p=vSuite-vec2(21000.,0.);
-      float stain=texture2D(uTrailGrain,p*vec2(.52,.055)).g;
-      float sand=texture2D(uTrailGrain,p*.47).g;
-      float pore=texture2D(uTrailGrain,p*1.65).g;
+      float stain=grit(p*vec2(.52,.055));
+      float sand=grit(p*.47);
+      float pore=grit(p*1.65);
       diffuseColor.rgb*=clamp(.738+1.53*sand+1.15*stain+.62*pore,.64,1.27);
     }
     // Retain the pale aggregate on Butler and reuse high-frequency
     // luminance from the existing asphalt scan in metre space.
     if(vSuite.x>28000.){
       vec2 p=vec2(vSuite.x-32000.,vSuite.y)/4.1;
-      float grit=texture2D(uTrailGrain,p).g;
-      float fine=texture2D(uTrailGrain,mat2(.61,-.79,.79,.61)*p*2.35).g;
-      float coarse=texture2D(uTrailGrain,p*.36).g;
-      diffuseColor.rgb*=clamp(.64+2.5*grit+1.2*fine+.93*coarse,.55,1.42);
+      float sandy=grit(p);
+      float fine=grit(mat2(.61,-.79,.79,.61)*p*2.35);
+      float coarse=grit(p*.36);
+      diffuseColor.rgb*=clamp(.64+2.5*sandy+1.2*fine+.93*coarse,.55,1.42);
     }
     // Interlocking clay tiles, with the seams filtered out in the distance.
     if(vSuite.x>=16000. && vSuite.x<18000.){
