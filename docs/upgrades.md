@@ -1,0 +1,67 @@
+# Vehicle upgrades
+
+Every vehicle has upgrade kits. Each kit waits at a real Austin site, placed
+from its OpenStreetMap point, and shows on the map as an orange triangle. Carry
+it to a vehicle of the right kind and Use beside it to fit it. You must stay
+beside the vehicle, unhurt, with nobody driving. The catalog is
+`src/upgrades.ts`; the behaviour is in `src/sim.ts` under "Vehicle kits".
+
+A kit is lost with its vehicle. A wrecked car or boat loses its kits, and a
+rebuilt Grackle starts bare. Lost kits wait at their sites again.
+
+| Vehicle | Kit | Site | Fit | What it does |
+| --- | --- | --- | --- | --- |
+| Grackle | Flamethrower kit | Seaholm Substation | 20 s | about 7.6 m of flame on the gun mount |
+| Grackle | Searchlight pod | Austin Police HQ | 20 s | a searchlight and a siren |
+| Grackle | Cargo winch | Valero, I-35 service road | 20 s | lift a car or a crate on a sling and drop it |
+| Grackle | Spare flight battery | Rivian, South Congress | 20 s | half as much flight again, heavier and slower |
+| Grackle | Thermal camera | Dell Seton Medical Center | 20 s | see the infected through roofs and in the dark |
+| Grackle | Loudspeaker | Austin City Hall | 20 s | call the crowd to the spot under the sight |
+| Paramotor | Large paramotor wing | REI, North Lamar | 12 s | glides further and lands softer, turns slower |
+| Paramotor | Hand flares | Lone Star Riverboat dock | 8 s | drop a burning flare that draws the infected near it |
+| Paramotor | Spare fuel can | Chevron, South Congress | 8 s | one refill in the air when the tank runs dry |
+| Fire truck | Charged hose | Austin Fire Station 2 | 20 s | knocks the infected flat and puts out fires |
+| Fire truck | Aerial ladder | Austin Fire Station 1 | 20 s | park beside a building and climb to its roof |
+| Fire truck | Foam tank | Chevron, North Lamar | 12 s | a slick that slows the infected walking through it |
+| Police cruiser | Push bumper | APD Garage, East 8th | 12 s | rams barely hurt the car and throw the infected aside |
+| Police cruiser | Light bar and PA | APD Downtown Patrol | 12 s | turns the infected within about 150 m toward the car |
+| Police cruiser | Road flare kit | Travis County Constable, Lavaca | 8 s | a line of flares behind the car the infected will not walk through |
+| City bus | Bus armor plating | Flixbus stop, East 9th | 20 s | takes a third of the damage, heavies cannot shove it, four riders |
+| City bus | Plow blade | Megabus stop, San Jacinto | 20 s | pushes cars, crowds and street fixtures aside |
+| Pickup | Truck searchlight | Yeti, South Congress | 12 s | a roof lamp that marks rare infected it lights |
+| Pickup | Portable generator | Chevron by I-35 | 12 s | powers a charging pad after the grid fails |
+| Sedan | Remote car alarm | Gulf, East 7th | 8 s | set the alarm off from a distance |
+| Sedan | Run-flat tires | Firestone, South Congress | 12 s | crashes cannot finish it off |
+| Golf cart | Quiet motor kit | ChargePoint, Electric Drive | 12 s | the infected only hear it as close as a walker |
+| Golf cart | Ammo trailer | University Police Building | 12 s | carries a crate to restock the Grackle where it lands |
+| E-scooter | Scooter battery | CapMetro Transit Store | 8 s | faster, and quicker off the mark |
+| Bike | Bike rack | Mellow Johnny's Bike Shop | 8 s | carries one item so your hands are free |
+| Pedicab | Passenger seat | Austin Tri Cyclist | 12 s | a second player rides and shoots |
+| Kayak | Fishing tackle | Austin Rowing Club | 8 s | sit still on the water to catch a meal and heal |
+| Kayak | Dry bag | Capital Cruises dock | 8 s | a capsize keeps what you carry |
+| Pontoon boat | Bow gun mount | Lamar boat ramp | 20 s | an M249 on the bow |
+| Pontoon boat | Barbecue grill | Farmers' Market, Republic Square | 12 s | the smoke draws every Gorger for blocks |
+
+## Using them
+
+- **Fire selections.** Kits that add equipment put it on Fire: the hose, foam,
+  light bar, road flares, pickup lamp, bow gun and grill. Switch between them
+  with X, D-pad right, or a tap on the weapon panel. The Grackle's winch,
+  thermal camera and loudspeaker join its payload list after the gun and
+  thermite.
+- **From behind.** The bike rack, the ammo trailer and the fire truck's ladder
+  are used from behind the vehicle. Its flanks still board it.
+- **Restocking.**
+  - Road flares, paramotor flares and the spare fuel can refill at a ready
+    street ammo cache. Stop beside it, or land the paramotor by it.
+  - The fire truck's water and foam fill while it is parked within 40 m of a
+    fire station, or beside the lake. The hose then runs without its tank.
+  - The bow gun takes the belts from a supply crate's battery pack.
+  - Drive the golf cart over a supply crate to load it onto the trailer. A
+    Grackle that lands beside the cart takes the crate.
+- **Passengers.** The armored bus seats four riders and the pedicab's added
+  seat one. Riders shoot their own weapons; Use gets them off.
+- **Loudspeaker and flares.** The infected they call keep heading for them,
+  even past a player driving by, until they are within a few metres.
+- **Kayak.** A capsize without the dry bag sinks what you carry. A kit sinks
+  back to its site.

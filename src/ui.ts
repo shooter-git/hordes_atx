@@ -4,9 +4,9 @@ import type { CameraFocus } from './focus'
 import { svg, distress } from './symbols'
 import { $, cfg, persist, key, qualityNames, type Input } from './input'
 import { dist } from './city'
-import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting } from './sim'
+import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, fitted as kitFitted, vehicleModes } from './sim'
+import { gear as kitGear, kitByName, kits as kitSpecs, modeName } from './upgrades'
 import config from './data/districts.json'
-import { outageHour } from './gridPower'
 import gear from './data/gear.json'
 import type { Point } from './world'
 import { Vector3, type Camera } from 'three'
@@ -231,6 +231,7 @@ export function controls() {
     '<p>Move with WASD. Look with your mouse, fire with left click and aim with right click. Use the wheel or number keys to switch gear. Space brakes while driving.</p>' +
       '<p>Hold Aim to zoom the game camera. While zoomed, use the wheel, + and −, D-pad up or down, or the Zoom button. On touch, tap Aim again to leave zoom.</p>' +
       '<p>On touch, drag to look and push the stick fully to sprint. On a pad, use both sticks, RT to fire, LT to aim, X to interact, Y to reload, A to jump or brake, LB / RB for gear, L3 to sprint, View for the map and Start to pause.</p>' +
+      '<p>Upgrade kits wait at real sites across the city, marked as orange triangles on the map. Carry one to the vehicle it fits and Use beside it to fit it. Kits that add equipment put it on Fire: switch with X, D-pad right or a tap on the weapon panel. On the paramotor, Reload drops a flare. Racks, trailers and the fire truck ladder work from behind the vehicle.</p>' +
       '<p>Paramotor · Auditorium Shores. Hold W, Fire, RT or Power to launch and climb. Release to glide. Steer with A/D or the left stick. Tap Space, A or Flare to slow for landing. Holding the brakes too long stalls the wing.</p>' +
       Object.keys(cfg.keys)
         .map(
@@ -286,7 +287,7 @@ export function map(sim: Simulation, p: Player) {
       .map((a) => glyph(a.x, a.z, marks.kit.shape, marks.kit.color, 30))
       .join('') +
     sim.chargers
-      .map((a) => glyph(a.x, a.z, marks.pad.shape, a.grid && s.hours >= outageHour ? spent : marks.pad.color, 22))
+      .map((a) => glyph(a.x, a.z, marks.pad.shape, sim.powered(a) ? marks.pad.color : spent, 22))
       .join('') +
     (s.caches ?? []).map((a) => glyph(a.x, a.z, marks.cache.shape, a.ready <= s.hours ? marks.cache.color : spent, 24)).join('') +
     // Fire stations and bell towers; a white ring while they sound.
@@ -670,6 +671,32 @@ function legend() {
     '</div>'
   )
 }
+// The ground vehicle's selected equipment and what it has left.
+function equipped(v: Vehicle, sim: Simulation) {
+  const muted = (s: string) => '<span class="muted">' + s + '</span>'
+  const list = vehicleModes(v)
+  const mode = v.mode && list.includes(v.mode) ? v.mode : list[0]
+  const extra = kitFitted(v, 'trailer') ? ' ' + muted(v.cargo ? '· crate aboard' : '· trailer empty') : ''
+  if (!mode) return Math.abs(v.speed * 2.237).toFixed() + ' mph' + extra
+  const name = muted(modeName[mode] + ' ')
+  const fed = (mode === 'hose' || mode === 'foam') && sim.hydrant(v) ? ' ' + muted('· filling') : ''
+  switch (mode) {
+    case 'hose':
+      return name + '<strong>' + Math.ceil(v.water ?? 0) + '</strong> ' + muted('s') + fed
+    case 'foam':
+      return name + '<strong>' + Math.ceil(v.foam ?? 0) + '</strong> ' + muted('s') + fed
+    case 'spikes':
+      return name + '<strong>' + (v.flares ?? 0) + '</strong> <b>/</b> ' + muted(String(kitGear.spikes.count))
+    case 'bowgun': {
+      const g = v.gun!
+      return name + (g.reload ? 'Reloading' : '<strong>' + g.ammo + '</strong> <b>/</b> ' + muted(String(g.reserve)))
+    }
+    default: {
+      const on = mode === 'lights' ? v.lights : mode === 'lamp' ? v.lamp : v.grill
+      return name + '<strong>' + (on ? 'on' : 'off') + '</strong>' + extra
+    }
+  }
+}
 function armed(air: Airframe) {
   const muted = (s: string) => '<span class="muted">' + s + '</span>'
   switch (air.arm ?? 'gun') {
@@ -681,6 +708,12 @@ function armed(air: Airframe) {
       return muted('Light ') + '<strong>' + (air.light ? 'on' : 'off') + '</strong>'
     case 'siren':
       return muted('Siren ') + '<strong>' + (air.siren ? 'on' : 'off') + '</strong>'
+    case 'winch':
+      return muted('Winch ') + '<strong>' + (air.sling ? (air.sling.crate ? 'crate' : 'car') + '</strong> ' + muted('on the line') : 'empty</strong>')
+    case 'thermal':
+      return muted('Thermal ') + '<strong>' + (air.thermal ? 'on' : 'off') + '</strong>'
+    case 'speaker':
+      return muted('Speaker ') + '<strong>call</strong> ' + muted('to the sight')
     default:
       return muted('M249 ') + (air.reload ? 'Reloading' : '<strong>' + air.ammo + '</strong> <b>/</b> ' + muted(String(air.reserve)))
   }
@@ -794,8 +827,14 @@ export function hud(
   }
   const fitted = events.find((e) => e.id === p.id && e.type === 'pickup' && e.name.startsWith('Fitted '))
   if (fitted) {
+    const kit = kitByName.get(fitted.name.slice(7))
     info = 3
-    html('notice', fitted.name.slice(7) + ' fitted to the Grackle')
+    html('notice', fitted.name.slice(7) + ' fitted to the ' + (kit ? kitSpecs[kit].vehicle : 'Grackle') + (kit ? ' &nbsp; / &nbsp; ' + kitSpecs[kit].note : ''))
+  }
+  const note = events.find((e) => e.id === p.id && e.type === 'pickup' && e.name.startsWith('Note:'))
+  if (note) {
+    info = 3.5
+    html('notice', note.name.slice(5))
   }
   if (events.some((e) => e.id === p.id && e.type === 'pickup' && e.name === 'Repaired')) {
     info = 3
@@ -807,9 +846,13 @@ export function hud(
     const need = job.hp > 0 ? service.repair : service.field
     info = 0.3
     html('notice', 'Repairing ' + Math.floor(((job.air.repair ?? 0) / need) * 100) + '% &nbsp; / &nbsp; stay beside the airframe')
-  } else if (p.carry === batteryPack && info <= 0) {
+  } else if (p.carry && info <= 0) {
+    const kit = kitByName.get(p.carry)
     info = 0.3
-    html('notice', 'Carrying a battery pack')
+    html('notice', kit ? 'Carrying the ' + p.carry.toLowerCase() + ' &nbsp; / &nbsp; fit it to a ' + kitSpecs[kit].vehicle : p.carry === batteryPack ? 'Carrying a battery pack' : 'Carrying ' + p.carry)
+  } else if ((p.fish ?? 0) > 1 && info <= 0) {
+    info = 0.3
+    html('notice', 'Fishing ' + Math.floor(((p.fish ?? 0) / kitGear.tackle.time) * 100) + '% &nbsp; / &nbsp; keep still')
   }
   const ride = s.vehicles.find((v) => v.id === p.vehicle)
   if (ride?.air?.landed && info <= 0) {
@@ -940,9 +983,10 @@ export function hud(
           car.name +
           ' · ' +
           Math.ceil(car.hp) +
-          '%</small>' +
+          '% · ' +
           Math.abs(car.speed * 2.237).toFixed() +
-          ' mph'
+          '&nbsp;mph</small>' +
+          equipped(car, sim)
       : '<small>' +
           item.name +
           ' · ' +
@@ -988,6 +1032,21 @@ export function hud(
     } else if (p.roof === a.id) mark({ x: a.roofX, y: a.roofY, z: a.roofZ }, '↓ Lobby', 100, 1.6)
     else if (!p.inside && !p.roof) mark(a.door, '↑ Entry', 45, 3.6)
   }
+  // The thermal camera reads warm bodies through roofs, walls and the dark.
+  const ride0 = s.vehicles.find((v) => v.id === p.vehicle)
+  if (ride0?.air?.thermal) {
+    const range = kitGear.thermal.range
+    const warm = (sim.active ?? s.zombies)
+      .filter((m) => m.hp > 0 && Math.abs(m.x - p.x) < range && Math.abs(m.z - p.z) < range && dist(m, p) < range)
+      .sort((a, b) => dist(a, p) - dist(b, p))
+      .slice(0, kitGear.thermal.max)
+    for (const m of warm) {
+      const at = m.inside ? (sim.access.find((a) => a.id === m.inside) ?? m) : m
+      const v = new Vector3(m.inside ? m.x : at.x, m.y + 1, m.inside ? m.z : at.z).project(camera)
+      if (v.z > 1 || v.z < 0 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1) continue
+      markers += '<span class="heat' + (m.kind === 'brood' || m.kind === 'gorger' ? ' big' : '') + '" style="left:' + ((v.x + 1) * 50).toFixed(2) + '%;top:' + ((1 - v.y) * 50).toFixed(2) + '%"></span>'
+    }
+  }
   // Pilots see the three nearest supply drops; walkers only a close one.
   const drops = s.pickups
     .filter((a) => a.name === ammoCrate && !p.inside)
@@ -996,7 +1055,7 @@ export function hud(
   for (const a of drops) mark(a, '▼ Ammo ' + Math.round(Math.hypot(dist(a, p), a.y - p.y)) + ' m', flying ? 1500 : 60, 1.2)
   // Powered charging pads within reach of the battery.
   if (flying)
-    for (const c of sim.chargers.filter((c) => !c.grid || s.hours < outageHour).sort((a, b) => dist(a, p) - dist(b, p)).slice(0, 2))
+    for (const c of sim.chargers.filter((c) => sim.powered(c)).sort((a, b) => dist(a, p) - dist(b, p)).slice(0, 2))
       mark(c, '⚡ ' + c.name + ' ' + Math.round(Math.hypot(dist(c, p), c.y - p.y)) + ' m', 3000, 2)
   const lootVisible=(y:number)=>!p.roof||p.roof===countyGarage&&Math.abs(y-p.y)<2
   for (const a of s.pickups) if (a.name !== ammoCrate && p.inside === a.inside && lootVisible(a.y)) mark(a, a.name, 14, 1.1)

@@ -1,5 +1,5 @@
 import { animateWing } from './wingModel'
-import { gridPower, outageHour, setGridTime } from './gridPower'
+import { gridPower, setGridTime } from './gridPower'
 import { StreetShadow } from './streetShadow'
 import { phoneScale, pixelRatio } from './resolution'
 import { streetOcclusion } from './occlusion'
@@ -30,8 +30,10 @@ import { Hands, ammoCache, pickup } from './gear'
 import { Batch, hash } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
-import { ammoCrate, attitude, gunAim, kitName, payload, type Kit, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
+import { ammoCrate, attitude, gunAim, payload, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
 import { animateGrackle, chargePad, kitModel, lookThrough, supplyCrate } from './grackle'
+import { dressKits, kitCase, winchLine } from './kitArt'
+import { kitByName } from './upgrades'
 import { Parachute } from './parachute'
 import { cfg, $, mobile } from './input'
 
@@ -87,6 +89,9 @@ export class GameView {
     new T.CircleGeometry(1, 32).rotateX(-Math.PI / 2),
     new T.MeshBasicMaterial({ color: 0xfff1d6, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false })
   )
+  // The same for a pickup's roof lamp.
+  private lampBeam = new T.Mesh(this.beam.geometry, (this.beam.material as T.Material).clone())
+  private lampPool = new T.Mesh(this.pool.geometry, (this.pool.material as T.Material).clone())
   private spot?: T.SpotLight
   private jumps = new T.Group()
   // The state whose broken fixtures the city shows, and how many it has applied.
@@ -126,9 +131,12 @@ export class GameView {
       this.flight,
       this.jumps,
       this.beam,
-      this.pool
+      this.pool,
+      this.lampBeam,
+      this.lampPool
     )
     this.beam.frustumCulled = this.pool.frustumCulled = false
+    this.lampBeam.frustumCulled = this.lampPool.frustumCulled = false
     this.camera.add(this.hands, this.headlamp)
     this.scene.fog = new T.FogExp2(0xd6d3c2, 0.0007)
     this.sky.scale.setScalar(9500)
@@ -311,6 +319,7 @@ export class GameView {
       for (const v of sim.state.vehicles) {
         if (p.vehicle === v.id || dist(p, v) > (v.air || v.wing ? 900 : 320)) continue
         const o = prop(v.id + v.name, () => vehicle(v.name))
+        dressKits(o, v, this.elapsed)
         if (v.wing) {
           o.position.set(v.x, v.y, v.z)
           o.rotation.set(0, -v.yaw, v.hp ? 0 : .48)
@@ -319,10 +328,13 @@ export class GameView {
         }
         if (v.air) {
           this.poseAircraft(o, v, sim, dt)
+          const sl = v.air.sling
+          const load = sl ? (sl.crate ? sim.state.pickups : sim.state.vehicles).find((a) => a.id === sl.id) : undefined
+          winchLine(o, v, load && new T.Vector3(load.x, load.y, load.z))
           continue
         }
         if (vehiclePose(o, v, (x, z) => sim.ground(x, z, v.y) + 0.073, dt)) continue
-        const parked = !v.driver && !v.speed && v.hp && v.name !== 'Pontoon boat' && v.name !== 'Kayak'
+        const parked = !v.driver && !v.speed && v.hp && !v.slung && v.fall === undefined && v.name !== 'Pontoon boat' && v.name !== 'Kayak'
         if (parked && dist(p, v) < 65) {
           if (
             o.userData.stamp !== this.city.children.length ||
@@ -363,7 +375,7 @@ export class GameView {
       if (p.inside || dist(c, p) > 700) continue
       const o = prop('charger' + c.name, chargePad)
       o.position.set(c.x, c.y + 0.01, c.z)
-      const powered = !c.grid || sim.state.hours < outageHour
+      const powered = sim.powered(c)
       o.getObjectByName('on')!.visible = powered
       o.getObjectByName('off')!.visible = !powered
     }
@@ -388,8 +400,8 @@ export class GameView {
         continue
       }
       if (a.inside !== p.inside || dist(a, p) > 45) continue
-      const kit = (Object.keys(kitName) as Kit[]).find((k) => kitName[k] === a.name)
-      const o = prop(a.id + a.name, () => (kit ? kitModel(kit) : pickup(a.name)))
+      const kit = kitByName.get(a.name)
+      const o = prop(a.id + a.name, () => (kit === 'flame' || kit === 'pod' ? kitModel(kit) : kit ? kitCase(kit) : pickup(a.name)))
       const stamp = a.inside || this.city.children.length
       if (o.userData.stamp !== stamp || o.position.x !== a.x || o.position.z !== a.z) {
         room?.updateMatrixWorld(true)
@@ -441,17 +453,33 @@ export class GameView {
       this.spot = new T.SpotLight(0xfff3dd, 0, 260, (8 * Math.PI) / 180, 0.35, 1)
       this.scene.add(this.spot, this.spot.target)
     }
-    const on = !!v && !!v.air
-    this.beam.visible = this.pool.visible = on
     if (this.spot) this.spot.intensity = 0
-    if (!on) return
-    const aim = gunAim(v),
-      c = Math.cos(aim.pitch)
+    const hit = v ? this.shine(sim, this.beam, this.pool, gunAim(v), 260) : undefined
+    if (!v) this.beam.visible = this.pool.visible = false
+    if (this.spot && v && hit) {
+      const aim = gunAim(v)
+      this.spot.position.set(aim.x, aim.y, aim.z)
+      this.spot.target.position.copy(hit)
+      this.spot.intensity = 900 * (0.2 + night.value)
+    }
+    // The nearest pickup with its roof lamp on.
+    const eye = this.camera.position
+    let lamp: Vehicle | undefined
+    for (const a of sim.state.vehicles)
+      if (a.lamp && a.hp > 0 && (!lamp || Math.hypot(a.x - eye.x, a.z - eye.z) < Math.hypot(lamp.x - eye.x, lamp.z - eye.z))) lamp = a
+    if (lamp) {
+      const { from, yaw, pitch } = sim.lampAim(lamp)
+      this.shine(sim, this.lampBeam, this.lampPool, { ...from, yaw, pitch }, 120)
+    } else this.lampBeam.visible = this.lampPool.visible = false
+  }
+  // A lamp about 8 degrees wide: a faint shaft and a pool where it meets the
+  // ground or a roof, within range. Returns where it lands.
+  private shine(sim: Simulation, beam: T.Mesh, pool: T.Mesh, aim: { x: number; y: number; z: number; yaw: number; pitch: number }, range: number) {
+    const c = Math.cos(aim.pitch)
     const dir = new T.Vector3(Math.sin(aim.yaw) * c, Math.sin(aim.pitch), -Math.cos(aim.yaw) * c)
     const from = new T.Vector3(aim.x, aim.y, aim.z)
-    // Find where the beam meets the ground or a roof, up to 260 m.
-    let reach = 260
-    for (let t = 2; t < 260; t += 2) {
+    let reach = range
+    for (let t = 2; t < range; t += 2) {
       const q = from.clone().addScaledVector(dir, t)
       if (q.y <= sim.support(q.x, q.z, q.y + 0.5).y) {
         reach = t
@@ -463,21 +491,17 @@ export class GameView {
     // The visible shaft starts a few metres out, so it never glares in the
     // pilot's face from right beside the lamp.
     const start = Math.min(6, reach * 0.5)
-    this.beam.visible = reach > 8
-    this.beam.position.copy(from).addScaledVector(dir, start)
-    this.beam.lookAt(from.clone().add(dir.clone().multiplyScalar(start + 1)))
-    this.beam.scale.set(reach * spread, reach * spread, reach - start)
-    ;(this.beam.material as T.MeshBasicMaterial).opacity = 0.015 + 0.06 * dark
+    beam.visible = reach > 8
+    beam.position.copy(from).addScaledVector(dir, start)
+    beam.lookAt(from.clone().add(dir.clone().multiplyScalar(start + 1)))
+    beam.scale.set(reach * spread, reach * spread, reach - start)
+    ;(beam.material as T.MeshBasicMaterial).opacity = 0.015 + 0.06 * dark
     const hit = from.clone().addScaledVector(dir, reach)
-    this.pool.visible = reach < 260
-    this.pool.position.copy(hit).setY(hit.y + 0.05)
-    this.pool.scale.setScalar(Math.max(1, (reach * spread) / Math.max(0.25, -dir.y)))
-    ;(this.pool.material as T.MeshBasicMaterial).opacity = 0.05 + 0.4 * dark
-    if (this.spot) {
-      this.spot.position.copy(from)
-      this.spot.target.position.copy(hit)
-      this.spot.intensity = 900 * (0.2 + dark)
-    }
+    pool.visible = reach < range
+    pool.position.copy(hit).setY(hit.y + 0.05)
+    pool.scale.setScalar(Math.max(1, (reach * spread) / Math.max(0.25, -dir.y)))
+    ;(pool.material as T.MeshBasicMaterial).opacity = 0.05 + 0.4 * dark
+    return hit
   }
   // Every jumper's canopy, pivoted at their shoulders: it banks into a turn,
   // so the jumper swings out under it, and rocks back in a flare.
