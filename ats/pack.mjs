@@ -59,6 +59,7 @@ const sounds = [
   [/^gorger-(roar|death|growl)$/, 'docs/gorger-recordings.md'],
   [/^wing-/, 'docs/paramotor-audio.md'],
   [/^ambience-/, 'docs/district-audio.md'],
+  [/^(jingle|mariachi)$/, 'docs/music-recordings.md'],
 ]
 const polyHaven = { asphalt_02: 'https://polyhaven.com/a/asphalt_02', grass_path_2: 'https://polyhaven.com/a/grass_path_2' }
 function credit(path) {
