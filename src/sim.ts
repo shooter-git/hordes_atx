@@ -476,6 +476,12 @@ export class Simulation extends City{
     return {x:room.roofX,y:room.roofY,z:room.roofZ,yaw:Math.PI,roof:room.id,street:room.door}
    }
   }
+  // A start a host adds may name a fixed spot and heading.
+  if('at' in choice&&Array.isArray(choice.at)){
+   const [x,z]=choice.at as [number,number]
+   const p={...this.free(x,z),yaw:Number((choice as {yaw?:number}).yaw)||0,roof:''}
+   return {...p,street:p}
+  }
   if(choice.id==='shores'){
    const a=offset({...shores,y:this.ground(shores.x,shores.z)},shores.yaw,-3.05,1.97)
    const p={...this.free(a.x,a.z),yaw:shores.yaw-Math.atan2(1.97,2.78),roof:''}

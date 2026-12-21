@@ -664,7 +664,10 @@ type Piece = [id: string, paint0: number, paint1: number, lamp0: number, lamp1: 
 // Fold a fixture's vertices onto one point so it vanishes from a shared
 // batch. Batch never shares vertices between primitives, and cullDecor
 // reorders and rewrites the index buffer, so the vertices are what to edit.
+// A host that keeps no CPU copy of a batch can collapse the vertices itself.
+export const fixtureHooks: { collapse?: (mesh: T.Mesh, from: number, to: number) => boolean } = {}
 function collapse(mesh: T.Mesh | undefined, from: number, to: number) {
+  if (mesh && to > from && fixtureHooks.collapse?.(mesh, from, to)) return
   const position = mesh?.geometry.attributes.position
   if (!(position instanceof T.BufferAttribute) || to <= from) return
   const a = position.array
@@ -1777,4 +1780,4 @@ export class Downtown extends T.Group {
   }
 }
 
-export { asphalt, concrete, earth }
+export { asphalt, concrete, earth, facade }

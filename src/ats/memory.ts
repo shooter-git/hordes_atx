@@ -1,0 +1,141 @@
+// The city's batches keep their vertex arrays after the graphics card has a
+// copy. Standalone that costs nothing visible; inside All the Spaces the app
+// measures a creation's script memory, and those copies are most of it. This
+// drops the copies the game never reads again, as soon as each batch is built:
+// - ground, road, walk and facade batches stay (vehicles settle on them and
+//   effects and curbs cast rays against them);
+// - big decoration batches are split for street culling first (that reads the
+//   vertices once and keeps rewriting only the index, which stays);
+// - a broken street fixture is folded away on the graphics card instead, from
+//   the first vertex of each fixture, kept aside.
+import * as T from 'three'
+import { asphalt, concrete, earth, facade, fixtureHooks } from '../downtown'
+import { countyGarage } from '../garagePlan'
+import type { GameView } from '../render'
+import { cullDecor, type StreetVisibility } from '../streetVisibility'
+
+type Piece = [id: string, paint0: number, paint1: number, lamp0: number, lamp1: number]
+type Kept = { buffer?: WebGLBuffer; firsts: Map<number, Float32Array> }
+
+const read = new Set<T.Material>([asphalt, concrete, earth, facade])
+const everything = { visible: () => true } as unknown as StreetVisibility
+
+function droppable(o: T.Object3D): o is T.Mesh {
+  if (!(o instanceof T.Mesh) || o instanceof T.InstancedMesh || o instanceof T.SkinnedMesh) return false
+  if ([o.material].flat().some((m) => read.has(m)) || o.name === countyGarage) return false
+  const g = o.geometry
+  if (g instanceof T.InstancedBufferGeometry || g.userData.fine || o.userData.fine) return false
+  if (Object.keys(g.morphAttributes).length) return false
+  const plain = (a: unknown) =>
+    a instanceof T.BufferAttribute && !(a instanceof T.InstancedBufferAttribute) && a.usage === T.StaticDrawUsage
+  return Object.values(g.attributes).every(plain) && (!g.index || g.index.usage === T.StaticDrawUsage)
+}
+
+export function lighten(view: GameView) {
+  const city = view.city
+  const gl = view.renderer.getContext() as WebGL2RenderingContext
+  const kept = new WeakMap<T.BufferGeometry, Kept>()
+  const prepared = new WeakSet<T.Group>()
+  const holder = new T.Scene()
+  holder.overrideMaterial = new T.MeshBasicMaterial()
+  const target = new T.WebGLRenderTarget(1, 1)
+
+  function prepare(group: T.Group) {
+    const pieces = (group.userData.fixtures as Piece[] | undefined) ?? []
+    for (const o of group.children) {
+      if (!droppable(o) || kept.has(o.geometry)) continue
+      const g = o.geometry
+      if (!g.boundingSphere) g.computeBoundingSphere()
+      if (!g.boundingBox) g.computeBoundingBox()
+      cullDecor(o, everything)
+      const position = g.attributes.position as T.BufferAttribute
+      const record: Kept = { firsts: new Map() }
+      const at = o === group.userData.paint ? 1 : o === group.userData.lamps ? 3 : 0
+      if (at)
+        for (const piece of pieces) {
+          const from = piece[at] as number
+          if ((piece[at + 1] as number) > from) record.firsts.set(from, position.array.slice(from * 3, from * 3 + 3) as Float32Array)
+        }
+      kept.set(g, record)
+      for (const attribute of Object.values(g.attributes) as T.BufferAttribute[])
+        attribute.onUpload(function (this: T.BufferAttribute) {
+          if (this === position) record.buffer = gl.getParameter(gl.ARRAY_BUFFER_BINDING)
+          this.array = null as unknown as T.TypedArray
+        })
+    }
+  }
+
+  // Upload a batch at once, drawing nothing, so its copy goes now rather
+  // than when it first comes into view.
+  function upload(groups: T.Group[]) {
+    const meshes = groups.flatMap((group) => group.children.filter((o): o is T.Mesh => o instanceof T.Mesh))
+    const saved = meshes.map((m) => [m.frustumCulled, m.visible, m.geometry.drawRange.count] as const)
+    const shown = groups.map((group) => group.visible)
+    for (const m of meshes) {
+      m.frustumCulled = false
+      m.visible = true
+      m.geometry.drawRange.count = 0
+    }
+    for (const group of groups) group.visible = true
+    holder.children = groups
+    const previous = view.renderer.getRenderTarget()
+    view.renderer.setRenderTarget(target)
+    view.renderer.render(holder, view.camera)
+    view.renderer.setRenderTarget(previous)
+    holder.children = []
+    meshes.forEach((m, i) => {
+      ;[m.frustumCulled, m.visible, m.geometry.drawRange.count] = saved[i]
+    })
+    groups.forEach((group, i) => (group.visible = shown[i]))
+  }
+
+  function fresh() {
+    const groups: T.Group[] = []
+    for (const c of city.cells.values())
+      for (const group of [c.group, c.details])
+        if (group && !prepared.has(group)) {
+          prepared.add(group)
+          prepare(group)
+          groups.push(group)
+        }
+    if (groups.length) upload(groups)
+  }
+
+  fixtureHooks.collapse = (mesh, from, to) => {
+    const record = kept.get(mesh.geometry)
+    if (!record || mesh.geometry.attributes.position.array) return false
+    const first = record.firsts.get(from)
+    if (first && record.buffer) {
+      const data = new Float32Array((to - from) * 3)
+      for (let i = 0; i < data.length; i += 3) data.set(first, i)
+      gl.bindBuffer(gl.ARRAY_BUFFER, record.buffer)
+      gl.bufferSubData(gl.ARRAY_BUFFER, from * 12, data)
+    }
+    return true
+  }
+
+  // Settle each block as soon as it's built, not after the step that built
+  // several: a dense block's copies and builder arrays are what peak.
+  const settle = <T extends T.Group | undefined>(group: T) => {
+    if (group && !prepared.has(group)) {
+      prepared.add(group)
+      prepare(group)
+      upload([group])
+    }
+    return group
+  }
+  const cells = city as unknown as {
+    build: (c: unknown, near: boolean) => T.Group
+    detail: (c: unknown) => T.Group | undefined
+  }
+  const build = cells.build.bind(city)
+  const detail = cells.detail.bind(city)
+  cells.build = (c, near) => settle(build(c, near))
+  cells.detail = (c) => settle(detail(c))
+  const stream = city.stream.bind(city)
+  city.stream = (x, z, quality, immediate) => {
+    stream(x, z, quality, immediate)
+    fresh()
+  }
+  fresh()
+}

@@ -50,7 +50,12 @@ export function writeWorker(dir: string) {
 
 export default defineConfig({
   base: './',
-  define: { 'import.meta.env.VITE_BUILD': JSON.stringify(buildVersion()) },
+  // All the Spaces builds the game with its own settings, so ATX_STANDALONE
+  // is only true here and src/ats never enters this build.
+  define: {
+    'import.meta.env.VITE_BUILD': JSON.stringify(buildVersion()),
+    'import.meta.env.ATX_STANDALONE': 'true',
+  },
   plugins: [
     {
       name: 'standalone-offline',

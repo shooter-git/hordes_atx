@@ -22,6 +22,8 @@
     "music": "node pipeline/music.mjs"
   },
   "dependencies": {
+    "@allthespaces/bridge-protocol": "file:./vendor/allthespaces-bridge-protocol",
+    "@allthespaces/portal": "file:./vendor/allthespaces-portal",
     "@dimforge/rapier3d-compat": "0.21.0",
     "@fontsource/anton": "5.3.1",
     "@fontsource/barlow-condensed": "5.3.1",

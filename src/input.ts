@@ -1,5 +1,6 @@
 import type { ZoomStep } from './focus'
 import type { Command, Player } from './sim'
+import { store } from './store'
 export const $ = (s: string) => document.querySelector<HTMLElement>('#' + s)!
 export const defaults: Record<string, string> = {
   forward: 'KeyW',
@@ -35,18 +36,21 @@ export const cfg = {
   start: 'congress',
   horde: 'outbreak',
 }
-try {
-  Object.assign(cfg, JSON.parse(localStorage.getItem('atx-prefs') || '{}'))
-  // Saved bindings predate later actions; add those on their default keys
-  // when the key is still free.
-  for (const [k, code] of Object.entries(defaults))
-    if (!(k in cfg.keys) && !Object.values(cfg.keys).includes(code)) cfg.keys[k] = code
-} catch {
-  /* private storage */
+export function loadPrefs() {
+  try {
+    Object.assign(cfg, JSON.parse(store.getItem('atx-prefs') || '{}'))
+    // Saved bindings predate later actions; add those on their default keys
+    // when the key is still free.
+    for (const [k, code] of Object.entries(defaults))
+      if (!(k in cfg.keys) && !Object.values(cfg.keys).includes(code)) cfg.keys[k] = code
+  } catch {
+    /* private storage */
+  }
 }
+loadPrefs()
 export function persist() {
   try {
-    localStorage.setItem('atx-prefs', JSON.stringify(cfg))
+    store.setItem('atx-prefs', JSON.stringify(cfg))
   } catch {
     /* ephemeral preferences */
   }
@@ -55,6 +59,9 @@ const movement = new Set(['forward', 'back', 'left', 'right', 'sprint'])
 const name = (code: string) => code.replace(/^(Key|Digit)/, '').replace('ShiftLeft', 'Shift')
 export const key = (s: string) => name(cfg.keys[s])
 export class Input {
+  // A host frame can relay gamepads and turn pointer lock off.
+  static gamepads = (): readonly (Gamepad | null)[] => navigator.getGamepads?.() ?? []
+  static pointerLock = true
   magnification = 1
   canZoom = false
   zoomStep: ZoomStep = 0
@@ -336,7 +343,7 @@ export class Input {
     )
   }
   lock() {
-    if (!this.touch && !this.pad && !document.pointerLockElement)
+    if (Input.pointerLock && !this.touch && !this.pad && !document.pointerLockElement)
       try {
         $('world')
           .requestPointerLock?.()
@@ -384,7 +391,7 @@ export class Input {
     this.pitch = p.pitch
   }
   poll() {
-    const gp = Array.from(navigator.getGamepads?.() ?? []).find((g) => g?.connected)
+    const gp = Array.from(Input.gamepads()).find((g) => g?.connected)
     if (!gp) {
       this.pad = false
       this.btn = []
