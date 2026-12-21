@@ -2,7 +2,16 @@ import { clamp, within } from './city'
 import { simulationHz } from './gridPower'
 import type { Command, Player, Simulation, Vehicle } from './sim'
 import { gear } from './upgrades'
+import { garagePoint } from './garagePlan'
 
+// The paramotor waits on the top deck of the county garage at San Antonio and
+// West 10th, at the flat west end, facing east down the garage's length: about
+// 60 m of open deck, of which a launch needs under 10.
+const [padX, padZ] = garagePoint(-24, 10),
+  [eastX, eastZ] = garagePoint(1, 0)
+export const pad = { x: padX, z: padZ, yaw: Math.atan2(eastX - garagePoint(0, 0)[0], garagePoint(0, 0)[1] - eastZ) }
+// Where it waited before, on the Auditorium Shores lawn. Saves that left it
+// parked there find it on the garage.
 export const shores = { x: -1007, z: 1460, yaw: 0.2 }
 export const packedWing = () => ({
   landed: true,

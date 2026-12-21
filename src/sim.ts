@@ -1,6 +1,6 @@
 import { gateFloor, parkingBase, parkingKey, nearParkingGate, parkingMove, parkingPursuit, parkingRoom, slabThickness } from './parkingPlan'
 import { parkingLocal, parkingPoint } from './parkingSites'
-import { packedWing, powerWing, shores, type Wing } from './paramotor'
+import { packedWing, powerWing, pad, shores, type Wing } from './paramotor'
 import {guadStack} from './guadStackPlan'
 import { openingHour, outageHour, simulationHz } from './gridPower'
 import {streetDecks} from './streetDecks'
@@ -12,7 +12,7 @@ import {byRiver,riverDeck,riverBarrier,recoverRiver} from './riverGrade'
 import {firstDeck,firstBarrier,recoverFirstWater} from './firstGrade'
 import {firstAt,firstLocal,firstRoadHalf,firstRoadY} from './firstPlan'
 import {byPfluger,byFirst,underLamar,recoverSpan,pflugerDeck} from './bridgeGrade'
-import {countyGarage,garageWalk,byGarage,garageMouth,garagePoint,deckHeight,garageCeiling} from './garagePlan'
+import {countyGarage,garageWalk,byGarage,garageMouth,garagePoint,deckHeight,garageCeiling,garageAccess} from './garagePlan'
 import {byCivic,civicBlock} from './civicGrade'
 import {atPlaza} from './libraryPlan'
 import parking from './data/parking.json'
@@ -486,10 +486,12 @@ export class Simulation extends City{
    const p={...this.free(x,z),yaw:Number((choice as {yaw?:number}).yaw)||0,roof:''}
    return {...p,street:p}
   }
+  // Behind the paramotor's right side on the garage deck, facing it. The
+  // crowd gathers below, by the garage's driveway on San Antonio.
   if(choice.id==='shores'){
-   const a=offset({...shores,y:this.ground(shores.x,shores.z)},shores.yaw,-3.05,1.97)
-   const p={...this.free(a.x,a.z),yaw:shores.yaw-Math.atan2(1.97,2.78),roof:''}
-   return {...p,street:p}
+   const a=offset(pad,pad.yaw,-3.05,1.97)
+   const p={x:a.x,y:garageWalk(a.x,a.z)??this.support(a.x,a.z,Infinity).y,z:a.z,yaw:pad.yaw-Math.atan2(1.97,2.78),roof:countyGarage}
+   return {...p,street:this.free(...garageAccess)}
   }
   if('aircraft' in choice&&choice.aircraft){
    const {x,z,yaw}=config.grackle
@@ -505,10 +507,16 @@ export class Simulation extends City{
  }
  // Stable ID keeps existing entity numbers and the spawn RNG intact on upgrade.
  private addParamotor(){
-  const {x,z,yaw}=shores
+  const {x,z,yaw}=pad
   if(!this.state.vehicles.some(v=>v.name==='Paramotor')){
-   this.state.vehicles.push({...body('paramotor',{x,z,y:this.ground(x,z)},yaw),name:'Paramotor',driver:'',wing:packedWing()})
+   this.state.vehicles.push({...body('paramotor',{x,z,y:this.support(x,z,Infinity).y},yaw),name:'Paramotor',driver:'',wing:packedWing()})
   }
+ }
+ // A paramotor still parked on the Auditorium Shores lawn moves to the garage.
+ private moveParamotor(){
+  const v=this.state.vehicles.find(v=>v.name==='Paramotor')
+  if(!v||v.driver||!v.wing?.landed||Math.hypot(v.x-shores.x,v.z-shores.z)>40)return
+  Object.assign(v,{x:pad.x,z:pad.z,y:this.support(pad.x,pad.z,Infinity).y,yaw:pad.yaw,speed:0})
  }
  // The Grackle waits on the upper lawn beside the Long Center, facing the skyline.
  // Crates sit on flat roofs near each district and on the lawn beside it.
@@ -612,7 +620,7 @@ export class Simulation extends City{
   delete s.players[id]
   this.stale=true
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
@@ -800,6 +808,7 @@ export class Simulation extends City{
   if((speciesRevision??0)<2)this.placeDepths()
   this.openGarage()
   if(!wingRevision)this.addParamotor()
+  else if(wingRevision<2)this.moveParamotor()
   this.events=[]
  }
  // The old garage lobby was a separate room. Put its occupants on
