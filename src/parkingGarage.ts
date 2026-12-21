@@ -20,6 +20,8 @@ import {
   lampU,
   lampY,
   cores,
+  stairWell,
+  stairCap,
 } from './garagePlan'
 
 const concrete = 0xb5aa96,
@@ -263,7 +265,13 @@ export function parkingGarage(
       const a = spans[i - 1],
         b = spans[i]
       const recess = northDrive((a + b) / 2) === level
-      if (level < 6 || b <= turn) deck(g, a, b, recess ? -D + bayRun : -D, split, false, level, near)
+      const north = recess ? -D + bayRun : -D
+      if (a === upperEdge && level <= 2) {
+        // The stair well is open through the decks above the San Antonio level.
+        deck(g, a, stairWell.a, north, split, false, level, near)
+        deck(g, stairWell.a, b, north, stairWell.n, false, level, near)
+        deck(g, stairWell.a, b, stairWell.s, split, false, level, near)
+      } else if (level < 6 || b <= turn) deck(g, a, b, north, split, false, level, near)
       deck(g, a, b, split, D, true, level, near)
     }
     endWall(g, -W + 0.1, -D, D, deckHeight(-W, false, level), near)
@@ -280,8 +288,15 @@ export function parkingGarage(
     const u = (a + b) / 2,
       v = (n + s) / 2
     if (a >= upperEdge) {
-      // The north stair is open below its projecting roof.
-      box(g, 0xdac5a7, u, v, (y + 43.74) / 2, b - a, s - n, y - 43.74)
+      // The north stair is open below its projecting roof. Under the roof,
+      // walls close the head of the stair on three sides; the south side
+      // opens onto the pad.
+      box(g, 0xdac5a7, u, v, (y + stairCap) / 2, b - a, s - n, y - stairCap)
+      const wallY = (43.74 + stairCap) / 2,
+        wallH = stairCap - 43.74
+      box(g, 0xdac5a7, a + 0.095, v, wallY, 0.19, s - n, wallH)
+      box(g, 0xdac5a7, b - 0.095, v, wallY, 0.19, s - n, wallH)
+      box(g, 0xdac5a7, u, n + 0.1, wallY, b - a, 0.2, wallH)
       box(g, 0x655e54, u, v, y - 0.078, b - a + 0.18, s - n + 0.22, 0.148)
       box(g, shadow, a + 0.096, v, 37.13, 0.192, s - n, 13.24)
       continue
@@ -537,7 +552,11 @@ function sanAntonio(g: Batch, lights: Batch, near: boolean) {
       const v = -14.22
       const p = (t: number, dy: number) => at(u, v + side * (t - 0.5) * 3.31, h + 1.525 * t + dy)
       g.quad(p(0, 0), p(1, 0), p(1, -0.28), p(0, -0.28), 0xb0a28a)
-      if (near)
+      // From afar the treads merge into one sloped surface along their nosings.
+      if (!near) {
+        const q = (t: number, du: number) => at(u + du, v + side * (t - 0.5) * 3.31, h + 1.525 * t + 0.047)
+        g.quad(q(0, -1.015), q(0, 0.005), q(1, 0.005), q(1, -1.015), 0xc8bba6)
+      } else
         for (let j = 0; j < 9; j++) {
           const k = (j + 0.5) / 9
           box(

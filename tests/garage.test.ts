@@ -67,13 +67,18 @@ test('county garage ramps, walls and stair roofs agree with the survey at both d
   assert.ok(!city.visible(place(22, -8, 41.5), place(22, 9, 44.25), countyGarage))
   for (const [u, v] of [
     [1, 1],
-    [30, -15],
     [19, 1.2],
     [-17.89, 18.59],
     [9.4, 1.7],
     [0, -19.6],
   ])
     assert.equal(garageWalk(...garagePoint(u, v)), undefined)
+  // The northeast stair's top flight and the raised pad it reaches; the space
+  // under the pad stays closed.
+  assert.ok(Math.abs(garageWalk(...garagePoint(30, -15))! - 40.899) < 0.002)
+  assert.ok(Math.abs(garageWalk(...garagePoint(30, -15), 34)! - 34.799) < 0.002)
+  assert.equal(garageWalk(...garagePoint(29.5, -5)), 42.77)
+  assert.equal(garageWalk(...garagePoint(29.5, -5), 39.8), undefined)
 })
 test('county garage access returns to the street and both directions of each ramp retain foot contact', async () => {
   const sim = await createSim(w, ['visitor'])
