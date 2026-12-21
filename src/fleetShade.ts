@@ -1,0 +1,455 @@
+import * as T from 'three'
+import table from './data/finish.json'
+import { streetReflection, streetUniforms } from './vehicleGlass'
+import { lettering } from './fleetSheet'
+import { random } from './mesh'
+
+// One shader draws every surface of a vehicle. Each vertex names its finish in
+// src/data/finish.json, how much sky it sees and how near it is to a panel
+// gap; paint, damage and lamps are uniforms of the one vehicle. Dirt, dust,
+// scratches, blood and cracks come from a small tile made here, so wear costs
+// no download and no two vehicles match.
+const kinds = [
+  'plain', 'paint', 'glass', 'metal', 'gloss', 'grain', 'cloth', 'tyre', 'checker',
+  'head', 'tail', 'amber', 'beacon', 'decal', 'screen',
+]
+const tone = new T.Color()
+const finishA = table.map(([, hex, rough]) => {
+  tone.setHex(parseInt(hex as string, 16))
+  return new T.Vector4(tone.r, tone.g, tone.b, rough as number)
+})
+const finishB = table.map(([, , , metal, kind]) => new T.Vector4(metal as number, kinds.indexOf(kind as string), 0, 0))
+export const finish = (name: string) => table.findIndex((row) => row[0] === name)
+
+const size = 256
+let grit: T.DataTexture | undefined
+// Red: soft cloudy dirt. Green: scratches. Blue: spatter. Alpha: cracks.
+export function gritTile() {
+  if (grit) return grit
+  const rnd = random(90210)
+  const data = new Uint8Array(size * size * 4)
+  const octave = (n: number) => {
+    const g = Float32Array.from({ length: n * n }, rnd)
+    return (x: number, y: number) => {
+      const u = (x / size) * n, v = (y / size) * n
+      const i = Math.floor(u), j = Math.floor(v)
+      const s = (u - i) ** 2 * (3 - 2 * (u - i)), t = (v - j) ** 2 * (3 - 2 * (v - j))
+      const at = (a: number, b: number) => g[(a % n) + (b % n) * n]
+      return (at(i, j) * (1 - s) + at(i + 1, j) * s) * (1 - t) + (at(i, j + 1) * (1 - s) + at(i + 1, j + 1) * s) * t
+    }
+  }
+  const layers = [4, 8, 16, 32, 64, 128].map(octave)
+  const seeds = Array.from({ length: 34 }, () => [rnd() * size, rnd() * size])
+  const drops = Array.from({ length: 150 }, () => [rnd() * size, rnd() * size, 0.8 + 9 * rnd() ** 5, 0.6 + rnd()])
+  const wrap = (d: number) => d - size * Math.round(d / size)
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const i = (x + y * size) * 4
+      let cloud = 0
+      layers.forEach((f, k) => (cloud += f(x, y) * 0.5 ** (k + 1) * (k > 3 ? 1.6 : 1)))
+      data[i] = Math.min(255, 255 * cloud)
+      let a = 1e9, b = 1e9
+      for (const [u, v] of seeds) {
+        const d = Math.hypot(wrap(x - u), wrap(y - v)) + 5 * layers[3](x, y)
+        if (d < a) {
+          b = a
+          a = d
+        } else if (d < b) b = d
+      }
+      data[i + 3] = 255 * Math.max(0, 1 - (b - a) / 2.6)
+      let wet = 0
+      for (const [u, v, r, k] of drops) wet = Math.max(wet, 1.35 - Math.hypot(wrap(x - u) * k, wrap(y - v)) / r)
+      data[i + 2] = 255 * Math.min(1, Math.max(0, wet + 0.5 * (layers[4](x, y) - 0.5)))
+    }
+  for (let k = 0; k < 70; k++) {
+    // Mostly along the panel, as branches and walls leave them.
+    let x = rnd() * size, y = rnd() * size
+    const a = (rnd() - 0.5) * 0.7, n = 12 + rnd() * 90, deep = 60 + rnd() * 195
+    for (let j = 0; j < n; j++) {
+      const i = ((x & (size - 1)) + (y & (size - 1)) * size) * 4 + 1
+      data[i] = Math.max(data[i], deep * Math.sin((Math.PI * j) / n))
+      x += Math.cos(a) + size
+      y += Math.sin(a) + size
+    }
+  }
+  grit = new T.DataTexture(data, size, size, T.RGBAFormat)
+  grit.wrapS = grit.wrapT = T.RepeatWrapping
+  grit.magFilter = T.LinearFilter
+  grit.minFilter = T.LinearMipmapLinearFilter
+  grit.generateMipmaps = true
+  grit.anisotropy = 4
+  grit.needsUpdate = true
+  return grit
+}
+
+/** What makes one vehicle its own: shared by its body, glass and wheels. */
+export type Wear = {
+  coat: { value: T.Color[] }
+  // A number of its own, damage 0-1, burnt out 0-1, dirt 0-1.
+  wear: { value: T.Vector4 }
+  // Head lamps, tail lamps, light-bar phase (0 off), amber.
+  lamps: { value: T.Vector4 }
+  // From inside: the sun's direction in the cabin, and the cabin's shape.
+  sun: { value: T.Vector3 }
+  room: { value: T.Vector4 }
+}
+export const newWear = (): Wear => ({
+  coat: { value: [new T.Color(), new T.Color(), new T.Color()] },
+  wear: { value: new T.Vector4(0, 0, 0, 0.5) },
+  lamps: { value: new T.Vector4(0, 0, 0, 0) },
+  sun: { value: new T.Vector3(0, 1, 0) },
+  room: { value: new T.Vector4(1, -0.36, 0.5, -0.6) },
+})
+
+const K = Object.fromEntries(kinds.map((k, i) => [k, i.toFixed(1)]))
+const is = (k: string) => `(abs(vSurf.y-${K[k]})<.5)`
+const varyings = `
+varying vec4 vTone; varying vec4 vSurf; varying vec3 vLocal; varying vec3 vFacing; varying vec2 vSheet;
+uniform vec4 wear; uniform vec4 lamps; uniform sampler2D grit;
+uniform vec3 sun; uniform vec4 room;
+`
+const vertexHead = `
+attribute vec4 surf; attribute vec2 sheet;
+uniform vec4 finishA[${table.length}]; uniform vec4 finishB[${table.length}]; uniform vec3 coat[3];
+${varyings}
+`
+const vertexBody = `
+#include <begin_vertex>
+int stuff=int(surf.x+.5);
+vTone=finishA[stuff];
+vec4 more=finishB[stuff];
+if(stuff<3) vTone.rgb=coat[stuff];
+vSurf=vec4(more.xy,surf.y/255.,surf.z/255.);
+vLocal=position;
+vFacing=normal;
+vSheet=sheet;
+#ifdef CRUMPLE
+float harm=max(wear.y*.55,wear.z);
+if(harm>.02){
+  // Broad dents pushed inward, deepest at the corners of a wreck.
+  vec3 q=position*2.3+wear.x*37.;
+  vec3 k=vec3(sin(q.y*1.7+q.z*1.3)+sin(q.z*3.1+q.x),sin(q.x*1.9+q.z*2.3),sin(q.x*2.7+q.y*2.1)+sin(q.y*4.3));
+  float hit=smoothstep(.2,1.5,k.x+k.y*.7);
+  // Toward the middle and never along the normal, which would open seams.
+  vec3 middle=vec3(0.,.55,clamp(position.z,-3.8,3.8)*.8);
+  transformed-=normalize(position-middle)*harm*hit*.085*smoothstep(.1,.5,length(position-middle));
+  transformed+=k*vec3(.010,.013,.012)*harm;
+  // Lettering has its own few corners: hold it clear of the bent panel.
+  if(abs(vSurf.y-${K.decal})<.5) transformed+=normal*.045*harm;
+}
+#endif
+`
+
+// Tilt a surface by the slope of a height field that is only known here.
+const relief = `
+vec3 dented(vec3 n,float h){
+  vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);
+  vec3 a=cross(py,n),b=cross(n,px);
+  float det=dot(px,a)*faceDirection;
+  vec3 g=sign(det)*(dFdx(h)*a+dFdy(h)*b);
+  return normalize(abs(det)*n-g);
+}
+`
+
+function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = false) {
+  m.onBeforeCompile = (s) => {
+    let f0 = ''
+    Object.assign(s.uniforms, streetUniforms, w, {
+      finishA: { value: finishA },
+      finishB: { value: finishB },
+      grit: { value: gritTile() },
+      sheetMap: lettering,
+    })
+    if (inside) f0 = '#define CABIN\n'
+    s.vertexShader = vertexHead + s.vertexShader.replace('#include <begin_vertex>', vertexBody)
+    let f = s.fragmentShader
+    const swap = (chunk: string, code: string) => (f = f.replace(`#include <${chunk}>`, code))
+    swap(
+      'color_fragment',
+      `
+      vec3 flat3=abs(vFacing);
+      vec2 tile=flat3.x>.62?vLocal.zy:(flat3.y>.66?vLocal.xz:vLocal.xy);
+      float own=wear.x;
+      vec4 cloud=texture2D(grit,tile*.41+own*vec2(.37,.71));
+      vec4 speck=texture2D(grit,tile*1.9+own*vec2(.13,.29));
+      #ifdef CABIN
+      float pebble=texture2D(grit,tile*31.).r;
+      float weave=texture2D(grit,tile*vec2(47.,29.)).r;
+      #else
+      float pebble=texture2D(grit,tile*9.).r;
+      float weave=texture2D(grit,tile*7.).r;
+      #endif
+      float inside=gl_FrontFacing?0.:1.;
+      float ao=vSurf.z;
+      float metal=vSurf.x,rough=vTone.w;
+      vec3 base=vTone.rgb;
+      float gloss=1.;
+      float gap=0.;
+      vec3 glow=vec3(0.);
+      ${
+        glass
+          ? ''
+          : `
+      if(${is('paint')}||${is('gloss')}||${is('grain')}||${is('tail')}){
+        // A panel gap, widened to a pixel and thinned by the same amount, so
+        // it neither breaks up nor thickens with distance.
+        float d=vSurf.w*.014,px=max(fwidth(d),.7*max(length(dFdx(vLocal)),length(dFdy(vLocal))));
+        float wide=min(px,.016);
+        gap=clamp((.0032+.5*wide-d)/wide,0.,1.)*min(1.,.0064/px);
+      }
+      if(${is('decal')}||${is('screen')}){
+        vec2 at=vSheet;
+        // One of eight number plates.
+        if(at.x<.2501&&at.y>.8866) at+=vec2(mod(floor(own*2.),2.)*.25,-floor(fract(own*3.7)*4.)*.11328125);
+        vec4 ink=texture2D(sheetMap,at);
+        if(ink.a<.5) discard;
+        base=ink.rgb;
+        if(${is('screen')}) glow=ink.rgb*ink.rgb*1.6;
+      }
+      if(${is('grain')}) { base*=.86+.3*pebble;
+        #ifdef CABIN
+        base=base*2.5+.008;
+        #endif
+        rough=min(1.,rough+.2*(pebble-.5)); }
+      if(${is('cloth')}) base*=.82+.38*weave;
+      #ifdef CABIN
+      if(${is('cloth')}) base=base*1.5+.010;
+      #endif
+      if(${is('checker')}){
+        vec2 c=tile*26.; vec2 e=abs(fract(c)-.5);
+        bool odd=mod(floor(c.x)+floor(c.y),2.)>.5;
+        float bar=odd?length(e*vec2(1.,3.)):length(e*vec2(3.,1.));
+        float px=fwidth(c.x)+fwidth(c.y);
+        base*=1.+.35*smoothstep(.5,.3,bar)*clamp(1.4-px,0.,1.);
+      }
+      if(inside>.5&&${is('paint')}) { base=vec3(.045); metal=0.; rough=1.; }
+      // Dirt thrown up from the road, dust settled on top and dirt left in
+      // corners. Streaks run down where water has carried it.
+      float low=smoothstep(.95,.12,vLocal.y+.38*(cloud.r-.5));
+      float run=texture2D(grit,vec2(tile.x*1.7+own,tile.y*.16)).r;
+      float dust=wear.w*(low*low*(.25+.75*speck.r)+max(vFacing.y,0.)*.42*smoothstep(.36,.66,cloud.r)+(1.-ao)*.35*speck.r+.30*smoothstep(.52,.72,run)*(1.-flat3.y));
+      dust=clamp(dust*(inside>.5?.3:1.),0.,.86)*(${is('grain')}?.7:1.);
+      #ifdef CABIN
+      if(vLocal.z>-1.06) dust=wear.w*(max(vFacing.y,0.)*.16*smoothstep(.40,.70,cloud.r)+.05*speck.r);
+      #endif
+      if(${is('head')}||${is('beacon')}||${is('screen')}||${is('decal')}) dust*=.4;
+      float nick=0.;
+      if(${is('paint')}&&inside<.5){
+        nick=smoothstep(.25,.75,texture2D(grit,tile*.83+own*vec2(.9,.4)).g)*(.25+.75*max(wear.w-.3,wear.y));
+        base=mix(base,mix(base*1.5+.06,vec3(.30,.29,.28),step(.5,fract(own*7.3))*.6),nick*.55);
+      }
+      base=mix(base,vec3(.172,.154,.130)*(.7+.5*cloud.r),dust*.86);
+      rough=mix(rough,.95,dust);
+      metal*=1.-dust*.9;
+      gloss*=(1.-dust)*(1.-dust);
+      // Old blood: one patch, on about half of them.
+      vec3 mark=vec3(sin(own*51.)*.8,.62+.3*sin(own*23.),sin(own*91.)>0.?-1.7+.5*sin(own*17.):.4+sin(own*37.));
+      float near=1.-smoothstep(.12,.72,length((vLocal-mark)*vec3(.55,1.,.75)));
+      float blood=
+      #ifdef CABIN
+      .0*
+      #endif
+      step(.42,fract(own*5.17))*smoothstep(.40,.56,texture2D(grit,tile*.62+own).b*.8+near*.62-.36)*step(.01,near)*(1.-inside);
+      if(${is('decal')}||${is('screen')}||${is('cloth')}) blood*=.3;
+      base=mix(base,vec3(.058,.0055,.004),blood*.9);
+      rough=mix(rough,.38,blood); metal*=1.-blood;
+      gloss*=1.-.6*blood;
+      // Burnt out: bare grey and rust, everything soft gone to char.
+      float burn=wear.z;
+      if(burn>.01){
+        float b=burn*(${is('metal')}?.93:1.);
+        vec3 char_=mix(vec3(.018,.016,.015),vec3(.105,.052,.028),smoothstep(.42,.72,cloud.r)*(${is('paint')}||${is('metal')}?1.:.15));
+        char_=mix(char_,vec3(.16,.15,.14),smoothstep(.35,.85,cloud.r*.5+pebble*.5)*.55*max(vFacing.y,.12));
+        base=mix(base,char_,b); rough=mix(rough,.96,b); metal*=1.-b; gloss*=1.-.94*b;
+      }
+      base*=1.-gap*.96; gloss*=1.-gap;
+      `
+      }
+      diffuseColor=vec4(base,1.);
+      `
+    )
+    swap('roughnessmap_fragment', 'float roughnessFactor=clamp(rough,.05,1.);')
+    swap('metalnessmap_fragment', 'float metalnessFactor=metal;')
+    swap(
+      'normal_fragment_maps',
+      glass
+        ? ''
+        : `
+      // One height field for every relief, so its slope is known everywhere:
+      // the rounded lips of a panel gap, pebbled plastic, tyre rubber.
+      float footprint=max(length(dFdx(vLocal)),length(dFdy(vLocal)));
+      float lip=${is('paint')}||${is('gloss')}||${is('grain')}?1.:0.;
+      float bumps=-.0030*lip*(1.-smoothstep(.002,.0085,vSurf.w*.014));
+      bumps+=(${is('grain')}?.00022:0.)*pebble*clamp(1.-400.*footprint,0.,1.);
+      bumps+=(${is('tyre')}?.0012:0.)*speck.r*clamp(1.-60.*footprint,0.,1.);
+      vec3 tilted=dented(normal,bumps);
+      normal=normalize(mix(tilted,normal,smoothstep(.0016,.0045,footprint)));
+      `
+    )
+    swap(
+      'aomap_fragment',
+      `
+      float shut=ao*ao*.35+ao*.65;
+      #ifdef CABIN
+      // Light that has bounced round the cabin.
+      shut=.45+.55*ao;
+      #endif
+      reflectedLight.indirectDiffuse*=shut;
+      reflectedLight.directDiffuse*=mix(.45,1.,smoothstep(.0,.42,ao));
+      reflectedLight.directSpecular*=smoothstep(.05,.6,ao);
+      #ifdef CABIN
+      // The cabin is no caster in the street's shadow map. Follow the ray to
+      // the sun out through the roof, a wall or a window instead.
+      if(vLocal.z>-1.06){
+        float up=(room.z-vLocal.y)/max(sun.y,.02);
+        vec3 out_=vLocal+sun*up;
+        float roofed=smoothstep(room.w-.03,room.w+.02,out_.z)*smoothstep(room.x+.02,room.x-.02,abs(out_.x));
+        float side=(room.x*sign(sun.x)-vLocal.x)/(abs(sun.x)<.001?.001:sun.x);
+        float sill=vLocal.y+sun.y*side,sz=vLocal.z+sun.z*side;
+        float walled=(1.-smoothstep(room.y-.02,room.y+.02,sill))*step(side,up);
+        float post=smoothstep(.055,.03,abs(sz-.08))*step(side,up);
+        float shaded=side<up?max(walled,post):roofed;
+        float through=(1.-shaded)*step(.0,sun.y);
+        reflectedLight.directDiffuse*=through;
+        reflectedLight.directSpecular*=through;
+        // The head lamp hangs just ahead of the glass: it must not flood in.
+        reflectedLight.directDiffuse*=1.-.72*roadNight;
+        reflectedLight.indirectDiffuse*=.80;
+      }
+      #endif
+      `
+    )
+    swap(
+      'opaque_fragment',
+      `
+      vec3 eye=normalize(vViewPosition);
+      float facing=clamp(dot(eye,normal),0.,1.);
+      float grazing=pow(1.-facing,5.);
+      vec3 ray=inverseTransformDirection(reflect(-eye,normal),viewMatrix);
+      vec3 wp=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
+      ${
+        glass
+          ? `
+      // The coat of the pane alone: what lies behind shows through the rest.
+      vec3 bounced=street(ray,wp,0.);
+      float dirty=wear.w*(.10+.34*smoothstep(.42,.74,cloud.r)+.25*smoothstep(.5,.7,speck.r)*cloud.r);
+      float wiped=vLocal.z<0.?smoothstep(.05,.5,abs(vLocal.x)):1.;
+      dirty*=mix(.45,1.,wiped);
+      float sheen=.055+.945*grazing;
+      float lit=dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,vec3(.3333))/max(.02,dot(base,vec3(.3333)));
+      float veil=mix(.22,.44,smoothstep(.1,.5,vLocal.z));
+      vec3 through=base*lit*.05;
+      float hurt=max(wear.y,step(.83,fract(own*11.3))*.35);
+      #ifdef CABIN
+      vec3 chip=vec3(sin(own*31.)>0.?.62:-.62,.12+.2*sin(own*9.),-.85);
+      #else
+      vec3 chip=vec3(sin(own*9.)*.4,1.15,vLocal.z>.6?1.2:(sin(own*31.)>0.?-.75:.2));
+      #endif
+      // A struck pane: cracks run out from the blow, crossed by a few rings.
+      vec3 off=vLocal-chip;
+      vec2 hit=flat3.x>.62?off.zy:off.xy;
+      float far_=length(hit),px=max(length(dFdx(vLocal)),length(dFdy(vLocal)));
+      float wob=texture2D(grit,vec2(far_*1.3+own,own*3.)).r-.5;
+      float spoke=atan(hit.y,hit.x)*2.069+own*9.+wob*1.1;
+      float id=floor(spoke+.5);
+      float reach=.16+.34*fract(sin(id*91.7+own*40.)*43.);
+      float ray_=abs(spoke-id)/2.069*far_;
+      float ring=abs(fract(far_*11.+.5*sin(id*37.))-.5)/11.;
+      float fine=.0011+.5*px;
+      float web=(1.-smoothstep(fine*.6,fine*1.5,ray_))*step(far_,reach)+(1.-smoothstep(fine*.6,fine*1.4,ring))*step(far_,reach*.55)*step(.45,fract(id*.37));
+      web=min(1.,web*.0032/fine*.8)*(1.-.55*far_/.5)+smoothstep(.030,.0,far_)*.6;
+      web*=step(.05,hurt)*(.45+hurt)*step(abs(off.x)*step(flat3.x,.62)+abs(off.z)*step(.62,flat3.x),.7);
+      if(wear.z>.4&&texture2D(grit,tile*.7+own).r<.60) discard;
+      #ifdef CABIN
+      // From the driver's seat: clear in the middle, with road film and the
+      // sweep of the wipers showing toward the edges.
+      vec2 rim=min(vSheet,1.-vSheet);
+      float side_=1.-smoothstep(.0,.16,min(rim.x,rim.y*1.4));
+      float film=wear.w*side_*(.05+.30*smoothstep(.35,.7,cloud.r))+.010;
+      sheen=.012+.30*grazing;
+      outgoingLight=bounced*sheen*.6+vec3(.30,.28,.24)*lit*film+vec3(.62,.68,.68)*lit*web*.55;
+      diffuseColor.a=clamp(sheen+film+web*.5,0.,1.);
+      if(sheen>2.)
+      #endif
+      outgoingLight=bounced*sheen+through+vec3(.24,.21,.17)*lit*dirty*.8+vec3(.62,.68,.68)*lit*web*.55;
+      #ifndef CABIN
+      diffuseColor.a=clamp(veil+sheen*.7+dirty*.8+web*.6+wear.z*.4,0.,1.);
+      #endif
+      `
+          : `
+      float shiny=1.-inside;
+      if(${is('glass')}){
+        // Far off the panes are solid: a dark cabin under the same coat.
+        outgoingLight=vec3(.012,.016,.018)*(1.-.6*roadNight)+street(ray,wp,.05)*(.055+.945*grazing)*(1.-.4*dust);
+      }else if(${is('paint')}||${is('gloss')}||${is('tail')}||${is('amber')}||${is('beacon')}){
+        // Lacquer over the colour: sharp sky and street at a glancing angle.
+        float coatF=(.042+.93*grazing)*gloss*shiny*smoothstep(.1,.75,ao);
+        #ifdef CABIN
+        if(vLocal.z>-1.06) coatF*=.35;
+        #endif
+        #ifdef CABIN
+        // So close to the eye the probe's steps would show.
+        vec3 bounced=street(ray,wp,.6);
+        #else
+        vec3 bounced=street(ray,wp,.22)*1.3;
+        #endif
+        outgoingLight=outgoingLight*(1.-.8*coatF)+bounced*coatF;
+        outgoingLight+=street(normalize(ray+vec3(0.,.35,0.)),wp,.8)*base*metal*.55*shut;
+        #if NUM_DIR_LIGHTS>0
+        float sunny=smoothstep(.0,.25,dot(reflectedLight.directDiffuse,vec3(1.))/max(.01,dot(base,vec3(1.))));
+        outgoingLight+=directionalLights[0].color*pow(max(dot(reflect(-eye,normal),directionalLights[0].direction),0.),1400.)*2.4*gloss*shiny*sunny;
+        #endif
+      }else if(${is('metal')}||${is('head')}||${is('checker')}){
+        #ifdef CABIN
+        vec3 bounced=street(ray,wp,max(rough,.35));
+        // Trim mostly mirrors the dim cabin; the mirrors look out behind.
+        if(vLocal.z>-1.06) bounced*=vSurf.x>.95&&vTone.w<.12&&vFacing.z>.8?.55:.38;
+        #else
+        vec3 bounced=street(ray,wp,rough);
+        #endif
+        outgoingLight+=bounced*mix(base,vec3(1.),grazing*.7)*metal*(1.-.5*rough)*shut*(1.-.7*burn);
+        if(${is('head')}) outgoingLight+=street(ray,wp,.3)*.12*gloss;
+      }else if(${is('decal')}||${is('screen')}){
+        outgoingLight+=street(ray,wp,.4)*(.03+.5*grazing)*gloss;
+      }
+      if(${is('head')}) glow=vec3(1.,.90,.74)*lamps.x*5.*step(vFacing.z,.5);
+      if(${is('tail')}){
+        // Light guides behind the lens: faint bars by day, lit when driven.
+        float rows=abs(fract(vLocal.y*46.)-.5),px=fwidth(vLocal.y)*46.;
+        float bars=mix(smoothstep(.16,.30,rows),.6,clamp(px,0.,1.));
+        outgoingLight*=.55+.75*bars;
+        glow=vec3(1.,.035,.018)*lamps.y*(.35+1.9*bars);
+      }
+      if(${is('amber')}) glow=vec3(1.,.36,.03)*lamps.w*3.;
+      if(${is('beacon')}){
+        float phase=vTone.r>vTone.b?1.:2.;
+        float cell_=fract(vLocal.x*9.);
+        outgoingLight*=.7+.5*smoothstep(.1,.3,abs(cell_-.5));
+        glow=(vTone.r>vTone.b?vec3(1.,.012,.010):vec3(.004,.045,.62))*step(.5,1.-abs(lamps.z-phase))*3.2;
+      }
+      outgoingLight+=glow*(1.-burn);
+      `
+      }
+      #include <opaque_fragment>
+      `
+    )
+    if (glass) f = f.replace('#include <premultiplied_alpha_fragment>', '')
+    s.fragmentShader = f0 + varyings + 'uniform sampler2D sheetMap;\n' + f.replace('void main() {', streetReflection + relief.replace('faceDirection', '(gl_FrontFacing?1.:-1.)') + 'void main() {')
+  }
+  m.customProgramCacheKey = () => (glass ? 'fleet-glass' : 'fleet-body') + (inside ? '-in' : '') + (m.defines?.CRUMPLE !== undefined ? 1 : 0)
+}
+
+export function bodyFinish(w: Wear, inside = false) {
+  const m = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.5, metalness: 0 })
+  if (!inside) m.defines = { ...m.defines, CRUMPLE: '' }
+  patch(m, w, false, inside)
+  return m
+}
+export function paneFinish(w: Wear, inside = false) {
+  // One side only: the far panes seen from inside would blend out of order.
+  const m = new T.MeshStandardMaterial({ side: inside ? T.DoubleSide : T.FrontSide, roughness: 0.05, transparent: true, depthWrite: false, premultipliedAlpha: true })
+  if (inside) m.forceSinglePass = true
+  else m.defines = { ...m.defines, CRUMPLE: '' }
+  patch(m, w, true, inside)
+  return m
+}

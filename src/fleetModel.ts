@@ -1,0 +1,627 @@
+import * as T from 'three'
+import { hash } from './mesh'
+import { bodyFinish, newWear, paneFinish, type Wear } from './fleetShade'
+import { drawLettering, sweep } from './fleetSheet'
+
+// The vehicles modelled by pipeline/fleet (docs/fleet.md). They load in the
+// background; until a file has arrived, or where there is no page at all,
+// src/fleet.ts builds its simpler body in code.
+
+type Decoder = { decodeGltfBuffer(target: Uint8Array, count: number, size: number, source: Uint8Array, mode: string): void }
+type PartHead = {
+  name: string
+  mirror: boolean
+  kind: 'body' | 'glass' | 'wheel' | 'moving'
+  at?: [number, number, number][]
+  // Lean of a moving part's own plane, turned about the x axis.
+  tilt?: number
+  first: number
+  count: number
+  levels: [offset: number, bytes: number, indices: number][]
+}
+type Head = { name: string; count: number; lo: number[]; unit: number; wheels?: [number, number, number][]; vertices: [number, number]; parts: PartHead[] }
+export type FleetPart = PartHead & { position: Float32Array; normal: Int16Array; surf: Uint8Array; sheet: Uint8Array; index: Uint32Array[] }
+export type FleetFile = { name: string; wheels: [number, number, number][]; parts: FleetPart[] }
+
+export function decodeFleet(file: ArrayBuffer, decoder: Decoder): FleetFile {
+  const bytes = new Uint8Array(file)
+  if (String.fromCharCode(...bytes.subarray(0, 4)) !== 'FLT1') throw new Error('Not a vehicle file')
+  const start = new DataView(file).getUint32(4, true)
+  const head = JSON.parse(new TextDecoder().decode(bytes.subarray(8, start))) as Head
+  const packed = new Uint8Array(head.count * 16)
+  decoder.decodeGltfBuffer(packed, head.count, 16, bytes.subarray(start + head.vertices[0], start + head.vertices[0] + head.vertices[1]), 'ATTRIBUTES')
+  const u16 = new Uint16Array(packed.buffer), i16 = new Int16Array(packed.buffer)
+  const parts = head.parts.map((p) => {
+    const position = new Float32Array(p.count * 3), normal = new Int16Array(p.count * 3)
+    const surf = new Uint8Array(p.count * 4), sheet = new Uint8Array(p.count * 2)
+    for (let i = 0; i < p.count; i++) {
+      const j = p.first + i
+      for (let k = 0; k < 3; k++) position[i * 3 + k] = head.lo[k] + u16[j * 8 + k] * head.unit
+      // The two halves of a mirrored part must meet exactly.
+      if (p.mirror && Math.abs(position[i * 3]) < 2 * head.unit) position[i * 3] = 0
+      let x = i16[j * 8 + 4] / 2047, y = i16[j * 8 + 5] / 2047
+      const z = 1 - Math.abs(x) - Math.abs(y), t = Math.max(-z, 0)
+      x += x >= 0 ? -t : t
+      y += y >= 0 ? -t : t
+      const l = 32767 / Math.hypot(x, y, z)
+      normal.set([x * l, y * l, z * l], i * 3)
+      surf.set([packed[j * 16 + 6], packed[j * 16 + 7], packed[j * 16 + 12], 0], i * 4)
+      sheet.set([packed[j * 16 + 14], packed[j * 16 + 15]], i * 2)
+    }
+    const index = p.levels.map(([offset, size, n]) => {
+      const out = new Uint32Array(n)
+      if (n) decoder.decodeGltfBuffer(new Uint8Array(out.buffer), n, 4, bytes.subarray(start + offset, start + offset + size), 'TRIANGLES')
+      return out
+    })
+    return { ...p, position, normal, surf, sheet, index }
+  })
+  return { name: head.name, wheels: head.wheels ?? [], parts }
+}
+
+/** Whether vertices stay in memory once the graphics card has them. */
+export const fleetArrays = { keep: true }
+function release(this: T.BufferAttribute) {
+  if (!fleetArrays.keep) this.array = null as unknown as T.TypedArray
+}
+
+type Range = [start: number, count: number]
+/** Shared buffers for one kind of vehicle, and which triangles make what. */
+export type Fitted = {
+  // The whole vehicle standing still, and its body without wheels, by level.
+  parked: T.BufferGeometry[]
+  frame: T.BufferGeometry[]
+  glass: T.BufferGeometry[]
+  wheels: { hub: T.Vector3; geometry: T.BufferGeometry }[]
+  triangles: number[]
+}
+
+class Pool {
+  chunks: { position: Float32Array; normal: Int16Array; surf: Uint8Array; sheet: Uint8Array }[] = []
+  count = 0
+  add(p: FleetPart, sx = 1, at?: number[]) {
+    const first = this.count
+    const position = p.position.slice(), normal = p.normal.slice()
+    // Half a turn puts a wheel on the left; a mirrored panel only flips x.
+    for (let i = 0; i < position.length; i += 3) {
+      position[i] *= sx
+      normal[i] *= sx
+      if (at) {
+        position[i] += at[0]
+        position[i + 1] += at[1]
+        position[i + 2] += at[2]
+      }
+    }
+    this.chunks.push({ position, normal, surf: p.surf, sheet: p.sheet })
+    this.count += p.count
+    return (index: Uint32Array, out: number[]) => {
+      for (let i = 0; i < index.length; i += 3)
+        if (sx > 0) out.push(first + index[i], first + index[i + 1], first + index[i + 2])
+        else out.push(first + index[i], first + index[i + 2], first + index[i + 1])
+    }
+  }
+  attributes() {
+    const position = new Float32Array(this.count * 3), normal = new Int16Array(this.count * 3)
+    const surf = new Uint8Array(this.count * 4), sheet = new Uint8Array(this.count * 2)
+    let n = 0
+    for (const c of this.chunks) {
+      position.set(c.position, n * 3)
+      normal.set(c.normal, n * 3)
+      surf.set(c.surf, n * 4)
+      sheet.set(c.sheet, n * 2)
+      n += c.surf.length / 4
+    }
+    const attributes = {
+      position: new T.BufferAttribute(position, 3),
+      normal: new T.BufferAttribute(normal, 3, true),
+      surf: new T.BufferAttribute(surf, 4),
+      sheet: new T.BufferAttribute(sheet, 2, true),
+    }
+    for (const a of Object.values(attributes)) a.onUpload(release)
+    return attributes
+  }
+}
+
+export function assemble(files: FleetFile[]): Fitted {
+  const pool = new Pool()
+  const body: number[][] = [[], [], []], round: number[][] = [[], [], []], panes: number[][] = [[], [], []]
+  const parts = files.flatMap((f) => f.parts)
+  const hubs = files.flatMap((f) => f.wheels)
+  for (const p of parts) {
+    const into = p.kind === 'glass' ? panes : p.kind === 'wheel' ? round : body
+    const copies =
+      p.kind === 'wheel'
+        ? (p.at ?? hubs).map((at) => pool.add(p, at[0] < 0 ? -1 : 1, at))
+        : p.mirror
+          ? [pool.add(p), pool.add(p, -1)]
+          : [pool.add(p)]
+    p.index.forEach((index, k) => copies.forEach((put) => put(index, into[k])))
+  }
+  // Far away the glass is drawn with the body, as one opaque piece.
+  const solid = 2
+  const all: number[] = []
+  const add = (list: number[]): Range => {
+    const start = all.length
+    for (const i of list) all.push(i)
+    return [start, list.length]
+  }
+  const levels = [0, 1, 2].map((k) => {
+    const b = add(body[k])
+    if (k === solid) b[1] += add(panes[k])[1]
+    return { body: b, wheels: add(round[k]) }
+  })
+  const clear = panes.slice(0, solid).map(add)
+  const attributes = pool.attributes()
+  const index = new T.BufferAttribute(pool.count > 65535 ? new Uint32Array(all) : new Uint16Array(all), 1)
+  const whole = new T.BufferGeometry()
+  whole.setAttribute('position', attributes.position)
+  whole.computeBoundingSphere()
+  whole.computeBoundingBox()
+  const view = ([start, count]: Range) => {
+    const g = new T.BufferGeometry()
+    for (const [name, a] of Object.entries(attributes)) g.setAttribute(name, a)
+    g.setIndex(index)
+    g.setDrawRange(start, count)
+    g.boundingSphere = whole.boundingSphere
+    g.boundingBox = whole.boundingBox
+    return g
+  }
+  const made = new Map<string, T.BufferGeometry>()
+  const wheel = (w: FleetPart, sx: number) => {
+    const key = w.name + sx
+    const known = made.get(key)
+    if (known) return known
+    const p = new Pool(), list: number[] = []
+    p.add(w, sx)(w.index[0], list)
+    const g = new T.BufferGeometry()
+    for (const [name, a] of Object.entries(p.attributes())) g.setAttribute(name, a)
+    g.setIndex(list)
+    g.computeBoundingSphere()
+    made.set(key, g)
+    return g
+  }
+  const parked = levels.map((l) => view([l.body[0], l.body[1] + l.wheels[1]]))
+  return {
+    parked,
+    frame: levels.map((l) => view(l.body)),
+    glass: clear[0][1] ? clear.map(view) : [],
+    wheels: parts
+      .filter((p) => p.kind === 'wheel')
+      .flatMap((p) => (p.at ?? hubs).map((at) => ({ hub: new T.Vector3(...at), geometry: wheel(p, at[0] < 0 ? -1 : 1) }))),
+    triangles: levels.map((l, i) => (l.body[1] + l.wheels[1] + (clear[i]?.[1] ?? 0)) / 3),
+  }
+}
+
+export const sources: Record<string, string[]> = {
+  Sedan: ['sedan'],
+  'Police cruiser': ['sedan', 'police'],
+  Pickup: ['pickup'],
+  'City bus': ['bus'],
+  'Fire truck': ['fire'],
+  'Golf cart': ['cart'],
+  Pedicab: ['pedicab'],
+  Bike: ['bike'],
+  'E-scooter': ['scooter'],
+  Kayak: ['kayak'],
+  'Pontoon boat': ['pontoon'],
+}
+const fitted = new Map<string, Fitted>()
+export const install = (name: string, kind: Fitted) => fitted.set(name, kind)
+export const fleetReady = (name: string) => fitted.has(name)
+
+const base = () => new URL('models/fleet/', new URL(import.meta.env.BASE_URL, document.baseURI))
+let loading: Promise<void> | undefined
+/** Start loading the models; each kind changes over as its files arrive. */
+export function loadFleet() {
+  if (typeof document === 'undefined') return Promise.resolve()
+  loading ??= (async () => {
+    const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js')
+    await Promise.all([MeshoptDecoder.ready, drawLettering()])
+    const files = new Map<string, Promise<FleetFile>>()
+    const get = (name: string) => {
+      let f = files.get(name)
+      if (!f) {
+        f = fetch(new URL(name + '.bin', base())).then(async (r) => {
+          if (!r.ok) throw new Error(r.status + ' ' + name)
+          return decodeFleet(await r.arrayBuffer(), MeshoptDecoder)
+        })
+        files.set(name, f)
+      }
+      return f
+    }
+    // Kits first: a body dresses in them the moment it arrives.
+    await get('kits').then(installKits, (e) => console.warn('Kit models failed to load', e))
+    for (const [name, list] of Object.entries(sources)) {
+      try {
+        fitted.set(name, assemble(await Promise.all(list.map(get))))
+      } catch (e) {
+        console.warn('Vehicle model failed to load', name, e)
+      }
+    }
+    for (const [name, list] of Object.entries(cabinFiles)) {
+      try {
+        cabins.set(name, assembleCabin(await Promise.all(list.map(get))))
+      } catch (e) {
+        console.warn('Driver view failed to load', name, e)
+      }
+    }
+  })().catch((e) => console.warn('Vehicle models failed to load', e))
+  return loading
+}
+
+// Factory colours, muted by a decade of sun. The first is the one the sedan
+// and pickup have always worn.
+const coats: Record<string, number[]> = {
+  Sedan: [0x476a73, 0x8f9396, 0x2b2e32, 0xc9c7bf, 0x6e1f1c, 0x2f4a3a, 0x31415c, 0x8b7f6a],
+  'Police cruiser': [0x1d232b],
+  'City bus': [0xe1dcca],
+  'Fire truck': [0x9c1712],
+  'Golf cart': [0xe8e2d3, 0x4d634e, 0x9fb0b8],
+  Pedicab: [0xedb332],
+  Bike: [0xb44431, 0x2f6f73, 0xd6d4cc],
+  'E-scooter': [0x3ab897],
+  Kayak: [0xe88726, 0x3d7f4a, 0xb8322a],
+  Pickup: [0xb65730, 0xd6d4cc, 0x23272c, 0x7d868c, 0x274a6b, 0x6d1b18, 0x4b5a41, 0x9c8a63],
+}
+// Doors, sweeps and bands; then cloth, webbing and hose.
+const seconds: Record<string, number> = { 'Police cruiser': 0xe8e7df, 'City bus': 0x137282, 'Fire truck': 0xe8e2d3 }
+const thirds: Record<string, number> = { 'City bus': 0xd08a1e, 'Fire truck': 0xb9b09a }
+// Ids run in order, so stir them: neighbours must not match.
+const chance = (s: string) => (Math.imul(hash(s) ^ (hash(s) >>> 13), 0x9e3779b1) >>> 0) / 4294967296
+export function coat(name: string, id = '') {
+  const list = coats[name]
+  return list ? list[id ? Math.floor(chance('coat' + id) * list.length) : 0] : 0xffffff
+}
+
+// The same id always gives the same paint, dirt and scars, inside and out.
+function dressed(name: string, id: string) {
+  const wear = newWear(), c = wear.coat.value
+  c[0].setHex(coat(name, id))
+  c[1].setHex(seconds[name] ?? coat(name, id))
+  c[2].setHex(thirds[name] ?? 0x295063)
+  wear.wear.value.set(chance('wear' + id), 0, 0, 0.35 + 0.55 * chance('dirt' + id))
+  return wear
+}
+
+type State = { kind: Fitted; wear: Wear; body: T.Mesh; glass?: T.Mesh; frame?: T.Mesh; glow?: T.Mesh; level: number; speed: number; brake: number; scar: number }
+const stateOf = (o: T.Object3D) => o.userData.fleet as State | undefined
+
+// Let a coarser cut stand in while the shadow map is drawn: nobody can tell,
+// and the sun passes over every parked car a second time.
+function thinShadow(mesh: T.Mesh, near: T.BufferGeometry, far: T.BufferGeometry) {
+  const { start, count } = near.drawRange
+  mesh.onBeforeShadow = (_r, _o, _c, _s, g) => g === near && g.setDrawRange(far.drawRange.start, far.drawRange.count)
+  mesh.onAfterShadow = (_r, _o, _c, _s, g) => g === near && g.setDrawRange(start, count)
+}
+
+export function modelled(name: string, id = ''): T.Group | undefined {
+  const kind = fitted.get(name)
+  if (!kind) return
+  const group = new T.Group()
+  group.name = name
+  const wear = dressed(name, id)
+  const body = new T.Mesh(kind.parked[0], bodyFinish(wear))
+  body.castShadow = body.receiveShadow = true
+  thinShadow(body, kind.parked[0], kind.parked[1])
+  group.add(body)
+  let glass: T.Mesh | undefined
+  if (kind.glass.length) {
+    glass = new T.Mesh(kind.glass[0], paneFinish(wear))
+    glass.renderOrder = 1
+    group.add(glass)
+  }
+  // Some have been in a scrape before anyone finds them.
+  const scar = chance('scar' + id) > 0.72 ? 0.25 + 0.3 * chance('dent' + id) : 0
+  const state: State = { kind, wear, body, glass, level: 0, speed: 0, brake: 0, scar }
+  group.userData.fleet = state
+  return group
+}
+
+/** Body and wheels as separate meshes for a vehicle under way, or undefined
+ * when this group was built in code. */
+export function modelledFrame(group: T.Object3D): T.Group | undefined {
+  const s = stateOf(group)
+  if (!s?.kind.wheels.length) return
+  const out = new T.Group(), finish = s.body.material
+  const frame = new T.Mesh(s.kind.frame[s.level], finish)
+  frame.name = 'frame'
+  frame.castShadow = frame.receiveShadow = true
+  thinShadow(frame, s.kind.frame[0], s.kind.frame[1])
+  out.add(frame)
+  for (const { hub, geometry } of s.kind.wheels) {
+    const wheel = new T.Mesh(geometry, finish)
+    wheel.name = 'wheel'
+    wheel.castShadow = wheel.receiveShadow = true
+    wheel.position.copy(hub)
+    out.add(wheel)
+  }
+  s.frame = frame
+  return out
+}
+
+// Head lamps, tail lamps and how far their light reaches down the road.
+const lampsAt: Record<string, { head?: number[]; tail?: number[] }> = {
+  Sedan: { head: [0.66, 0.64, -2.2], tail: [0.7, 0.86, 2.2] },
+  'Police cruiser': { head: [0.66, 0.64, -2.2], tail: [0.7, 0.86, 2.2] },
+  Pickup: { head: [0.76, 0.86, -2.6], tail: [0.93, 0.9, 2.62] },
+  'City bus': { head: [0.87, 0.87, -5.7], tail: [1, 1, 5.75] },
+  'Fire truck': { head: [0.78, 1.14, -4.45], tail: [1.06, 0.86, 4.5] },
+  'Golf cart': { head: [0.43, 0.545, -1.2], tail: [0.5, 0.55, 1.2] },
+  Pedicab: { head: [0, 0.865, -0.52], tail: [0.44, 0.62, 1.52] },
+  Bike: { head: [0, 0.845, -0.52], tail: [0, 0.53, 0.9] },
+  'E-scooter': { head: [0, 1.02, -0.42], tail: [0, 0.245, 0.58] },
+}
+const glowFinish = new T.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: T.AdditiveBlending,
+  uniforms: { power: { value: new T.Vector2() } },
+  vertexShader: `
+    attribute vec3 lamp;
+    varying vec2 v; varying float kind;
+    void main(){
+      v=uv; kind=lamp.x;
+      vec4 at=modelViewMatrix*vec4(position,1.);
+      if(kind<1.5){
+        // Turned to the eye, a little in front of the lens, and only seen
+        // from the side the lamp shines to.
+        vec3 aim=normalize(normalMatrix*vec3(0.,0.,kind<.5?-1.:1.));
+        float seen=smoothstep(-.05,.55,dot(aim,normalize(-at.xyz)));
+        at.xyz*=.985;
+        at.xy+=(uv*2.-1.)*lamp.y*seen*(1.+.02*length(at.xyz));
+      }
+      gl_Position=projectionMatrix*at;
+    }`,
+  fragmentShader: `
+    uniform vec2 power; varying vec2 v; varying float kind;
+    void main(){
+      vec2 p=v*2.-1.;
+      vec3 c;
+      if(kind<1.5){
+        float r=length(p);
+        float a=pow(max(0.,1.-r),2.6)+.35*pow(max(0.,1.-r*4.),2.);
+        c=(kind<.5?vec3(1.,.88,.68)*power.x:vec3(1.,.05,.025)*power.y)*a;
+      }else{
+        // The pool the head lamps throw on the road.
+        float along=smoothstep(0.,.12,v.y)*pow(1.-v.y,1.5);
+        float across=exp(-pow(p.x/(.25+.75*v.y),2.)*3.);
+        c=vec3(1.,.88,.68)*power.x*along*across*.34;
+      }
+      gl_FragColor=vec4(c,1.);
+      #include <colorspace_fragment>
+    }`,
+})
+const glows = new Map<string, T.BufferGeometry>()
+function glowFor(name: string) {
+  const at = lampsAt[name]
+  if (!at) return
+  let g = glows.get(name)
+  if (!g) {
+    const position: number[] = [], uv: number[] = [], lamp: number[] = [], index: number[] = []
+    const quad = (corners: number[][], kind: number, r: number) => {
+      const i = position.length / 3
+      corners.forEach((c, k) => {
+        position.push(...c)
+        uv.push(k === 1 || k === 2 ? 1 : 0, k > 1 ? 1 : 0)
+        lamp.push(kind, r, 0)
+      })
+      index.push(i, i + 1, i + 2, i, i + 2, i + 3)
+    }
+    for (const [kind, p] of [[0, at.head], [1, at.tail]] as const)
+      if (p) for (const s of p[0] ? [-1, 1] : [1]) quad(Array(4).fill([p[0] * s, p[1], p[2]]), kind, kind ? 0.26 : 0.42)
+    if (at.head) {
+      const [x, , z] = at.head, w = x + 2.6
+      quad([[-w, 0.09, z - 0.4], [w, 0.09, z - 0.4], [w, 0.09, z - 15], [-w, 0.09, z - 15]], 2, 0)
+    }
+    g = new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    g.setAttribute('lamp', new T.Float32BufferAttribute(lamp, 3))
+    g.setIndex(index)
+    g.computeBoundingSphere()
+    glows.set(name, g)
+  }
+  const mesh = new T.Mesh(g, glowFinish)
+  mesh.renderOrder = 2
+  return mesh
+}
+
+type Seen = { name: string; hp: number; driver: string; speed: number; lights?: boolean }
+/** Level of detail, lamps and damage for one vehicle, once a frame. */
+export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: number, night: number, t: number, dt: number) {
+  const s = stateOf(o)
+  if (!s) return
+  const reach = (v.name === 'City bus' || v.name === 'Fire truck' ? 1.5 : 1) * [0.55, 0.75, 1, 1.4][quality]
+  // A tenth of slack keeps a car at the edge from flickering between two.
+  const step = (d: number, level: number) => away > d * reach * (s.level >= level ? 0.92 : 1)
+  const level = step(44, 2) ? 2 : step(15, 1) ? 1 : 0
+  if (level !== s.level || s.frame) {
+    s.level = level
+    s.body.geometry = s.kind.parked[level]
+    if (s.frame) s.frame.geometry = s.kind.frame[level]
+    if (s.glass) {
+      s.glass.visible = level < 2
+      if (level < 2) s.glass.geometry = s.kind.glass[level]
+    }
+  }
+  const on = v.driver && v.hp > 0
+  const { wear, lamps } = s.wear
+  wear.value.y = Math.max(s.scar, 1 - v.hp / 100)
+  wear.value.z = v.hp > 0 ? 0 : 1
+  const slowing = on && dt > 0 && (Math.abs(v.speed) < 0.2 || (Math.abs(s.speed) - Math.abs(v.speed)) / dt > 2.2)
+  s.brake += ((slowing ? 1 : 0) - s.brake) * Math.min(1, dt * 14)
+  s.speed = v.speed
+  const siren = (on || v.lights) && (v.name === 'Police cruiser' || v.name === 'Fire truck')
+  // Two quick flashes of one colour, then two of the other.
+  const beat = (t * 2.4) % 2
+  const flash = siren && ((beat % 1) * 5) % 1.6 < 0.8 && beat % 1 < 0.66 ? 1 + Math.floor(beat) : 0
+  lamps.value.set(on ? 0.35 + 0.65 * night : 0, on ? 0.3 * Math.max(night, 0.25) + s.brake : 0, flash, 0)
+  if (on && night > 0.15 && level < 2 + quality) {
+    if (!s.glow && (s.glow = glowFor(v.name))) {
+      s.glow.onBeforeRender = () => {
+        glowFinish.uniforms.power.value.set(lamps.value.x * night * 0.62, lamps.value.y * night * 0.8)
+        glowFinish.uniformsNeedUpdate = true
+      }
+      o.add(s.glow)
+    }
+    if (s.glow) s.glow.visible = true
+  } else if (s.glow) s.glow.visible = false
+}
+// How the driver's view differs by vehicle, for the light that enters it.
+export const cabinFiles: Record<string, string[]> = {
+  Sedan: ['sedan-cab'],
+  'Police cruiser': ['sedan-cab', 'police-cab'],
+  Pickup: ['pickup-cab'],
+  'City bus': ['bus-cab'],
+  'Fire truck': ['fire-cab'],
+  'Golf cart': ['cart-cab'],
+  Pedicab: ['pedicab-cab'],
+  Bike: ['bike-cab'],
+  'E-scooter': ['scooter-cab'],
+  Kayak: ['kayak-cab'],
+  'Pontoon boat': ['pontoon-cab'],
+}
+// Half width, belt and roof heights, and where the roof starts.
+const rooms: Record<string, [number, number, number, number]> = {
+  Sedan: [0.8, -0.36, 0.5, -0.6],
+  'Police cruiser': [0.8, -0.36, 0.5, -0.6],
+  Pickup: [0.8, -0.36, 0.5, -0.6],
+  'City bus': [1.19, -0.57, 0.78, -0.98],
+  'Fire truck': [1.19, -0.56, 0.84, -0.98],
+  'Golf cart': [0.69, -9, 0.57, -1],
+  Pedicab: [0.6, -9, 0.4, 0.1],
+  'Pontoon boat': [1.18, -9, 0.95, -0.78],
+}
+type Moving = { name: string; hub: T.Vector3; tilt: number; geometry: T.BufferGeometry }
+type CabinKind = { body: T.BufferGeometry; glass?: T.BufferGeometry; moving: Moving[] }
+const cabins = new Map<string, CabinKind>()
+
+export function assembleCabin(files: FleetFile[]): CabinKind {
+  const parts = files.flatMap((f) => f.parts)
+  const pool = (list: FleetPart[]) => {
+    const p = new Pool(), index: number[] = []
+    for (const part of list) {
+      p.add(part)(part.index[0], index)
+      if (part.mirror) p.add(part, -1)(part.index[0], index)
+    }
+    const g = new T.BufferGeometry()
+    for (const [name, a] of Object.entries(p.attributes())) g.setAttribute(name, a)
+    g.setIndex(index)
+    g.computeBoundingSphere()
+    return g
+  }
+  const glass = parts.filter((p) => p.kind === 'glass')
+  return {
+    body: pool(parts.filter((p) => p.kind === 'body')),
+    glass: glass.length ? pool(glass) : undefined,
+    moving: parts
+      .filter((p) => p.kind === 'moving')
+      .map((p) => ({ name: p.name, hub: new T.Vector3(...p.at![0]), tilt: p.tilt ?? 0, geometry: pool([p]) })),
+  }
+}
+export const installCabin = (name: string, kind: CabinKind) => cabins.set(name, kind)
+export const cabinReady = (name: string) => cabins.has(name)
+
+export type CabinState = { wear: Wear; steer?: T.Object3D; speed?: T.Object3D; hull?: T.Object3D; yaw?: number; turn: number; pace: number; push: number }
+export function modelledCabin(name: string, id = ''): T.Group | undefined {
+  const kind = cabins.get(name)
+  if (!kind) return
+  const group = new T.Group()
+  group.name = 'cockpit ' + name
+  const wear = dressed(name, id)
+  const room = rooms[name]
+  wear.room.value.set(...(room ?? [0, -9, 9, 9]))
+  const finish = bodyFinish(wear, true)
+  const body = new T.Mesh(kind.body, finish)
+  body.receiveShadow = !room
+  group.add(body)
+  const state: CabinState = { wear, turn: 0, pace: 0, push: 0 }
+  for (const m of kind.moving) {
+    const plane = new T.Group(), mesh = new T.Mesh(m.geometry, finish)
+    plane.position.copy(m.hub)
+    plane.rotation.x = m.tilt
+    plane.add(mesh)
+    group.add(plane)
+    if (m.name === 'steer') state.steer = mesh
+    if (m.name === 'needle-speed') state.speed = mesh
+    if (m.name === 'needle-hull') state.hull = mesh
+  }
+  if (state.speed) state.speed.rotation.z = -sweep(0)
+  if (state.hull) state.hull.rotation.z = -sweep(1)
+  if (kind.glass) {
+    const glass = new T.Mesh(kind.glass, paneFinish(wear, true))
+    glass.renderOrder = 1
+    group.add(glass)
+  }
+  group.userData.cabin = state
+  return group
+}
+
+const kitParts = new Map<string, T.BufferGeometry>()
+let kitFinish: T.MeshStandardMaterial | undefined
+export function installKits(file: FleetFile) {
+  for (const p of file.parts) {
+    const pool = new Pool(), index: number[] = []
+    pool.add(p)(p.index[0], index)
+    if (p.mirror) pool.add(p, -1)(p.index[0], index)
+    const g = new T.BufferGeometry()
+    for (const [name, a] of Object.entries(pool.attributes())) g.setAttribute(name, a)
+    g.setIndex(index)
+    g.computeBoundingSphere()
+    kitParts.set(p.name, g)
+  }
+}
+/** An upgrade kit as fitted, with the pieces that come and go by name. */
+export function modelledKit(kit: string): T.Group | undefined {
+  if (!kitParts.has(kit)) return
+  if (!kitFinish) {
+    const wear = newWear()
+    wear.wear.value.set(0.31, 0, 0, 0.45)
+    wear.lamps.value.set(0.5, 0, 0, 0)
+    kitFinish = bodyFinish(wear)
+  }
+  const group = new T.Group()
+  for (const [name, geometry] of kitParts) {
+    const [owner, piece] = name.split(':')
+    if (owner !== kit) continue
+    const mesh = new T.Mesh(geometry, kitFinish)
+    mesh.castShadow = mesh.receiveShadow = true
+    if (piece) mesh.name = piece
+    group.add(mesh)
+  }
+  return group
+}
+
+const inverse = new T.Quaternion()
+/** The wheel, needles and sunlight of the driver's own view. toSun is a
+ * direction in the world. */
+export function driveCabin(o: T.Object3D, v: Seen & { yaw: number }, toSun: T.Vector3, night: number, dt: number) {
+  const s = o.userData.cabin as CabinState | undefined
+  if (!s) return
+  const soon = 1 - Math.exp(-dt * 9)
+  const turned = s.yaw === undefined ? 0 : Math.atan2(Math.sin(v.yaw - s.yaw), Math.cos(v.yaw - s.yaw))
+  const rate = dt > 0 ? turned / dt : 0
+  s.yaw = v.yaw
+  // Hands turn further at a crawl than at speed for the same bend.
+  const want = T.MathUtils.clamp((rate * 9) / Math.max(3, Math.abs(v.speed)), -1.9, 1.9) * (v.speed < 0 ? -1 : 1)
+  s.turn += (want - s.turn) * soon
+  const pull = dt > 0 ? T.MathUtils.clamp((v.speed - s.pace) / dt, -14, 9) : 0
+  s.push += (pull - s.push) * soon
+  s.pace = v.speed
+  // The body leans on its springs about the driver.
+  o.position.z = -s.push * 0.0011
+  o.position.y -= s.push * 0.0005
+  if (s.steer) s.steer.rotation.z = -s.turn
+  if (s.speed) s.speed.rotation.z = -sweep(Math.min(1, (Math.abs(v.speed) * 2.237) / 100))
+  if (s.hull) s.hull.rotation.z = -sweep(T.MathUtils.clamp(v.hp / 100, 0, 1))
+  s.wear.wear.value.y = Math.max(0, 1 - v.hp / 100)
+  s.wear.lamps.value.set(night, 0.3 * night, 0, 0)
+  o.getWorldQuaternion(inverse).invert()
+  s.wear.sun.value.copy(toSun).applyQuaternion(inverse).normalize()
+}
+
+/** One of each way a vehicle is drawn, to make the shaders ahead of a run. */
+export function sampler() {
+  const out = new T.Group()
+  for (const o of [modelled('Sedan'), modelledCabin('Sedan'), modelledCabin('Bike'), modelledKit('bumper'), glowFor('Sedan')]) if (o) out.add(o)
+  return out
+}
