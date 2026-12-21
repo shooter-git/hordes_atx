@@ -1,7 +1,7 @@
 import './style.css'
 import { homeScreen } from './install'
 import { SessionProfile } from './performance'
-import { $, cfg, qualityNames, Input, persist, defaults } from './input'
+import { $, cfg, qualityNames, Input, mobile, persist, defaults } from './input'
 import { createSim, type Simulation, type Role, type Sfx } from './sim'
 import { Sound } from './audio'
 import * as ui from './ui'
@@ -237,6 +237,8 @@ const ready = (spaces ? spaces.shown().then(city) : city())
     if (spaces) await spaces.city(view, p())
     else view.city.stream(p().x, p().z, cfg.quality, true)
     prepared = true
+    // The sculpted infected arrive behind the menu; plainer ones stand in.
+    void view.horde.dress(view.renderer, mobile || cfg.quality < 2)
     // Build the close-up infected skins in idle time on the menu, so a new
     // look walking into view mid-fight does not stall a frame. Play pauses it;
     // any look still missing is built on demand as before.

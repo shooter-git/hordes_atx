@@ -147,6 +147,22 @@ if (actorNight > .001) {
 #include <opaque_fragment>
 `
 
+// The sculpted bodies (src/infected.ts). The colour sheet's alpha is how much
+// of a texel the look's dye tints; the normal sheet's alpha is roughness.
+const dyed = `
+diffuseColor.rgb *= mix(vec3(1.), vColor.rgb, sampledDiffuseColor.a);
+diffuseColor.a = 1.;
+`
+const sheetRoughness = `
+float roughnessFactor = texture2D(normalMap, vNormalMapUv).a;
+`
+// Light passes a little way through dead skin and off the fuzz of cloth, so
+// neither goes black at the edge of the lit side.
+const softEdge = `
+float softRim = 1. - max(0., dot(normalize(vViewPosition), normal));
+outgoingLight += softRim * softRim * .5 * (reflectedLight.indirectDiffuse + .35 * reflectedLight.directDiffuse);
+`
+
 export class ActorLight {
   private night = { value: 0 }
   private lamps = { value: null as T.Texture | null }
@@ -154,6 +170,20 @@ export class ActorLight {
   set(amount: number, atlas: T.Texture | null) {
     this.night.value = atlas ? T.MathUtils.clamp(amount, 0, 1) : 0
     this.lamps.value = atlas
+  }
+
+  sculpt(mat: T.MeshStandardMaterial) {
+    mat.customProgramCacheKey = () => 'infected-sculpt-v1'
+    mat.onBeforeCompile = (s) => {
+      s.uniforms.actorLamps = this.lamps
+      s.uniforms.actorNight = this.night
+      s.fragmentShader =
+        'uniform sampler2D actorLamps;uniform float actorNight;\n' +
+        s.fragmentShader
+          .replace('#include <color_fragment>', dyed)
+          .replace('#include <roughnessmap_fragment>', sheetRoughness)
+          .replace('#include <opaque_fragment>', softEdge + nightLight)
+    }
   }
 
   apply(

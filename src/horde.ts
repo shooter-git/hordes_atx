@@ -12,6 +12,7 @@ import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {Batch,random,hash} from './mesh'
 import {broodModel,breathe} from './brood'
 import {GorgerBody,gorgerReady,loadGorger} from './gorger'
+import {gesture,infectedReady,loadInfected,sculpted} from './infected'
 import {build,lobbyY,type Access,type Zombie,type Simulation,type Player,type Pos} from './sim'
 import {clamp} from './city'
 
@@ -447,6 +448,8 @@ const poses=(a:Pos,p:Pos)=>(a.x-p.x)**2+(a.z-p.z)**2
 export class Horde extends T.Group{
  readonly soles:Sole[]=[]
  private near:T.SkinnedMesh[][]=shirts.map(()=>[])
+ // Teammates keep the plain bodies: living people, in the clothes they had.
+ private allies:T.SkinnedMesh[][]=shirts.map(()=>[])
  private illumination=new ActorLight()
  private material=new T.MeshLambertMaterial({vertexColors:true})
  private teammate=new T.MeshLambertMaterial({vertexColors:true,color:0x91fff6})
@@ -469,11 +472,27 @@ export class Horde extends T.Group{
   // Fetch the Gorger's model in the background, ready before one is met.
   void loadGorger()
  }
+ /**
+  * Fetch the sculpted bodies and change into them. The ones built in code stand
+  * in until then, and for good if the files can't be had.
+  */
+ async dress(renderer:T.WebGLRenderer,small:boolean){
+  if(!await loadInfected(renderer,this.illumination,small))return
+  for(const pool of this.near){
+   for(const m of pool)this.remove(m)
+   // Clones share the first one's geometry; the material is still in use.
+   pool[0]?.geometry.dispose()
+   pool.length=0
+  }
+ }
+ private figure(look:number){
+  return infectedReady()&&sculpted(look)||body(look,this.material)
+ }
  /** Build one look's close-up skin ahead of need. False once every look exists. */
  warm(){
   const look=this.near.findIndex(pool=>!pool.length)
   if(look<0)return false
-  const m=body(look,this.material)
+  const m=this.figure(look)
   m.visible=false
   this.near[look].push(m);this.add(m)
   return this.near.some(pool=>!pool.length)
@@ -528,7 +547,7 @@ export class Horde extends T.Group{
   const {mesh,phase,palette}=this.far
   mesh.count=0
   this.soles.length=0
-  const taken=new Uint16Array(shirts.length)
+  const taken=new Uint16Array(shirts.length),helping=new Uint16Array(shirts.length)
   const room=p.inside?sim.access.find(a=>a.id===p.inside):undefined
   const limit=[180,300,490,780][quality]
   // Only bodies awake in the simulation can be within the crowd range.
@@ -584,13 +603,13 @@ export class Horde extends T.Group{
    const clock={x:a.x,z:a.z,t,breath,pace:paceWeight,left:0,right:0,motion,...(street?kerb:{})}
    this.clocks.set(a.id,clock)
    if(rank<nearCount){
-    const pool=this.near[variant],index=taken[variant]++
+    const pool=(z?this.near:this.allies)[variant],index=(z?taken:helping)[variant]++
     let m=pool[index]
     if(!m){
-     m=index?clone(pool[0]) as T.SkinnedMesh:body(variant,this.material)
+     m=index?clone(pool[0]) as T.SkinnedMesh:z?this.figure(variant):body(variant,this.teammate)
      pool.push(m);this.add(m)
     }
-    m.material=z?this.material:this.teammate
+    const carved=!!m.userData.sculpted
     orient(m,a,crawl?room:undefined);m.scale.set(scale*form.width,scale,scale*form.width);m.visible=true
     if(street)m.position.y=level
     const feet=[0,1].map(j=>{
@@ -619,10 +638,14 @@ export class Horde extends T.Group{
     }
     pose(bones,t,rush,crawl,cycle,z?.hit??0,z?.attack??0,z?.climb??0,paceWeight,feet,z?.reaction,breath)
     const phase=(Math.imul(identity,0x9e3779b1)>>>0)/4294967296
-    m.morphTargetInfluences![0]=z?.dead?0:eyelidWeight(breath/2.35,phase)
     const gape=Math.sin(clamp((z?.attack??0)/(rush?.86:1.26),0,1)*Math.PI)
     const pant=.5+.5*Math.sin(breath*(1.08+.24*phase)+phase*stride)
-    m.morphTargetInfluences![1]=!z?0:z.dead?.17:Math.min(1,.055+.16*phase+(rush?.41:.19)*pant+.73*gape)
+    const open=!z?0:z.dead?.17:Math.min(1,.055+.16*phase+(rush?.41:.19)*pant+.73*gape)
+    if(carved)gesture(bones,phase,breath,open,gape,!!z?.dead,crawl)
+    else{
+     m.morphTargetInfluences![0]=z?.dead?0:eyelidWeight(breath/2.35,phase)
+     m.morphTargetInfluences![1]=open
+    }
     if(!crawl&&!z?.dead){
      // An independent head turn and uneven arm lead keep adjacent idle
      // silhouettes moving without disturbing the foot targets or contacts.
@@ -681,8 +704,8 @@ export class Horde extends T.Group{
   }
   for(const key of this.fallen.keys())if(!corpses.has(key))this.fallen.delete(key)
   for(let j=0;j<this.near.length;j++){
-   const pool=this.near[j]
-   for(let i=taken[j];i<pool.length;i++)pool[i].visible=false
+   for(let i=taken[j];i<this.near[j].length;i++)this.near[j][i].visible=false
+   for(let i=helping[j];i<this.allies[j].length;i++)this.allies[j][i].visible=false
   }
   // Ranges count components rather than instances. Reset even on an empty
   // frame in case the previous draw never reached the GPU.
