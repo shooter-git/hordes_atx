@@ -602,6 +602,21 @@ input {
   background: radial-gradient(ellipse, transparent 38%, #a31002ce);
   opacity: 0;
 }
+/* A warm body on the Grackle's thermal camera, read through roofs and walls. */
+.heat {
+  position: var(--screen-layer, fixed);
+  width: 0.7em;
+  height: 1.3em;
+  border-radius: 45%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse at center, #fff3c4 0%, #ffb02e 38%, #ff4b1f 62%, transparent 74%);
+  opacity: 0.85;
+  pointer-events: none;
+}
+.heat.big {
+  width: 1.6em;
+  height: 2.2em;
+}
 .pin {
   position: var(--screen-layer, fixed);
   transform: translate(-50%, -100%);
@@ -1282,6 +1297,7 @@ article a {
   #top .muted {display:none}
   #touch .map {right:calc(3% + 49px) !important}
   #hud:has(#touch:not([hidden])) #heading {font-size:12px}
+}
 }
 
 #markers .destination {

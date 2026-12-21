@@ -214,6 +214,24 @@ export class Effects extends T.Group {
         if (Math.random() < 0.5) this.spawn('smoke', from.clone().addScaledVector(dir, 6), 0x2a2522, 1.6, 1.2, 2.2)
         this.burst.position.copy(from)
         this.burst.intensity = Math.max(this.burst.intensity, 40)
+      } else if (e.type === 'water' || e.type === 'foam') {
+        // The monitor's stream: a rope of water arcing out along the driver's
+        // view and breaking into spray; foam is whiter and falls shorter.
+        const q = sim.state.players[e.id]
+        if (!q) continue
+        const c = Math.cos(q.pitch)
+        const dir = new T.Vector3(Math.sin(q.yaw) * c, Math.sin(q.pitch), -Math.cos(q.yaw) * c)
+        const from = new T.Vector3(e.x, e.y, e.z)
+        const foam = e.type === 'foam'
+        for (let i = 0; i < 12; i++) {
+          this.spawn('spray', from.clone().addScaledVector(dir, 0.3 + i * 0.12), foam ? 0xf4f6f2 : i % 2 ? 0xc4dcea : 0x8fb4c9, foam ? 0.55 : 0.42, 0, 1.4)
+          const part = this.parts[this.parts.length - 1]
+          part.vel.copy(dir).multiplyScalar((foam ? 11 : 17) + Math.random() * 2)
+          part.vel.x += (Math.random() - 0.5) * 0.8
+          part.vel.y += (Math.random() - 0.5) * 0.8
+          part.vel.z += (Math.random() - 0.5) * 0.8
+          part.y = sim.support(e.x + dir.x * 12, e.z + dir.z * 12, e.y).y + 0.05
+        }
       } else if (e.type === 'break') {
         // Splinters, panels and glass in the fixture's own finish.
         const tone = { bench: 0xa56c42, bin: 0x3e5653, rack: 0x9eadaf, stop: 0x1f526b, shelter: 0x929fa7 }[e.name] ?? 0x8a8a84
@@ -225,6 +243,7 @@ export class Effects extends T.Group {
     this.trace(sim, p, camera)
     this.blaze(sim, p, camera)
     this.signal(sim, p, camera)
+    this.kits(sim, p, camera)
     this.parts = this.parts.filter((a) => {
       a.age += dt
       if (a.age >= a.life) {
@@ -245,7 +264,17 @@ export class Effects extends T.Group {
         }
       }
       if (a.kind === 'smoke') a.vel.x += dt * 0.5
-      const k = a.kind === 'wave' ? f : a.kind === 'smoke' || a.kind === 'fire' ? 0.5 + f : 1
+      // Water falls and breaks up where it lands.
+      if (a.kind === 'spray') {
+        a.vel.y -= dt * 9.8
+        if (o.position.y < a.y) {
+          o.position.y = a.y
+          a.vel.multiplyScalar(0.25)
+          a.vel.y = Math.abs(a.vel.y)
+          a.r *= 1.04
+        }
+      }
+      const k = a.kind === 'wave' ? f : a.kind === 'smoke' || a.kind === 'fire' ? 0.5 + f : a.kind === 'spray' ? 0.6 + f * 1.4 : 1
       o.scale.setScalar(k * a.r)
       if (!Array.isArray(o.material)) o.material.opacity = (1 - f) * (a.kind === 'smoke' ? 0.5 : 1)
       return true
@@ -260,7 +289,7 @@ export class Effects extends T.Group {
       t = sim.state.tick / 60,
       shown = new Set<string>()
     for (const l of sim.state.lures ?? []) {
-      if (l.kind === 'bells' || p.inside || Math.hypot(l.x - eye.x, l.z - eye.z) > 320) continue
+      if (l.kind === 'bells' || l.kind === 'speaker' || p.inside || Math.hypot(l.x - eye.x, l.z - eye.z) > 320) continue
       shown.add(l.id)
       let set = this.lamps.get(l.id)
       if (!set) {
@@ -270,7 +299,7 @@ export class Effects extends T.Group {
           this.add(o)
           return o
         }
-        set = l.kind === 'alarm' ? [lamp(0xffffff, 2.6), lamp(0xffffff, 2.6), lamp(0xff2a1c, 1.4)] : [0, 1, 2, 3].map(() => lamp(0xffa21a, 0.7))
+        set = l.kind === 'alarm' ? [lamp(0xffffff, 2.6), lamp(0xffffff, 2.6), lamp(0xff2a1c, 1.4)] : l.kind === 'flare' ? [lamp(0xff3020, 2.2), lamp(0xff8a60, 0.9)] : [0, 1, 2, 3].map(() => lamp(0xffa21a, 0.7))
         this.lamps.set(l.id, set)
       }
       if (l.kind === 'alarm') {
@@ -285,6 +314,12 @@ export class Effects extends T.Group {
           this.burst.position.set(l.x, l.y + 2.7, l.z)
           this.burst.intensity = 30
         }
+      } else if (l.kind === 'flare') {
+        // A road flare sputters red on the ground.
+        set[0].position.set(l.x, l.y + 0.25, l.z)
+        set[1].position.set(l.x, l.y + 0.12, l.z)
+        ;(set[0].material as T.SpriteMaterial).opacity = 0.65 + Math.random() * 0.35
+        if (Math.random() < 0.3) this.spawn('smoke', new T.Vector3(l.x, l.y + 0.4, l.z), 0xb9a9a2, 0.6, 0.4, 2)
       } else {
         const car = sim.state.vehicles.find((v) => 'car:' + v.id === l.id)
         if (!car) continue
@@ -304,6 +339,92 @@ export class Effects extends T.Group {
           o.material.dispose()
         }
         this.lamps.delete(id)
+      }
+  }
+  private slicks = new Map<string, T.Mesh>()
+  private kitLamps = new Map<string, T.Sprite[]>()
+  // Foam on the street, burning flare lines, flashing light bars and grill smoke.
+  private kits(sim: Simulation, p: Player, camera: T.Camera) {
+    const eye = camera.position,
+      t = sim.state.tick / 60,
+      shown = new Set<string>(),
+      lit = new Set<string>()
+    if (!p.inside) {
+      const near = (sim.state.foam ?? []).filter((f) => Math.hypot(f.x - eye.x, f.z - eye.z) < 200).slice(-40)
+      for (const f of near) {
+        shown.add(f.id)
+        let o = this.slicks.get(f.id)
+        if (!o) {
+          o = new T.Mesh(new T.CircleGeometry(1, 18).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0xf2f3ee, roughness: 0.9, transparent: true, depthWrite: false }))
+          this.slicks.set(f.id, o)
+          this.add(o)
+        }
+        o.position.set(f.x, f.y + 0.03, f.z)
+        o.scale.setScalar(f.r)
+        ;(o.material as T.MeshStandardMaterial).opacity = 0.85 * Math.min(1, f.left / 8)
+      }
+      const sprite = (id: string, n: number, color: number, size: number) => {
+        lit.add(id)
+        let set = this.kitLamps.get(id)
+        if (!set) {
+          set = Array.from({ length: n }, () => {
+            const o = new T.Sprite(new T.SpriteMaterial({ map: halo, color, transparent: true, blending: T.AdditiveBlending, depthWrite: false }))
+            o.scale.setScalar(size)
+            this.add(o)
+            return o
+          })
+          this.kitLamps.set(id, set)
+        }
+        return set
+      }
+      for (const l of sim.state.lines ?? []) {
+        if (Math.hypot(l.ax - eye.x, l.az - eye.z) > 260) continue
+        const set = sprite(l.id, 6, 0xff2a18, 1.6)
+        set.forEach((o, i) => {
+          const u = (i + 0.5) / 6
+          o.position.set(l.ax + (l.bx - l.ax) * u, l.y + 0.2, l.az + (l.bz - l.az) * u)
+          o.material.opacity = (0.6 + Math.random() * 0.4) * Math.min(1, l.left / 3)
+        })
+        if (this.tick % 9 === 0) this.spawn('smoke', new T.Vector3((l.ax + l.bx) / 2, l.y + 0.5, (l.az + l.bz) / 2), 0xb9a9a2, 1, 0.5, 2.5)
+      }
+      for (const v of sim.state.vehicles) {
+        if (v.hp <= 0 || Math.hypot(v.x - eye.x, v.z - eye.z) > 320) continue
+        if (v.lights) {
+          // Red and blue alternate on the light bar about twice a second.
+          const set = sprite('bar:' + v.id, 2, 0xffffff, 1.5)
+          const red = Math.floor(t * 4) % 2 === 0,
+            s = Math.sin(v.yaw),
+            c = Math.cos(v.yaw),
+            y = v.y + 1.75
+          set[0].material.color.setHex(0xff2020)
+          set[1].material.color.setHex(0x2a5cff)
+          set[0].position.set(v.x - 0.32 * c + 0.15 * s, y, v.z - 0.32 * s - 0.15 * c)
+          set[1].position.set(v.x + 0.32 * c + 0.15 * s, y, v.z + 0.32 * s - 0.15 * c)
+          set[0].visible = red
+          set[1].visible = !red
+        }
+        if (v.grill && this.tick % 6 === 0) {
+          const s = Math.sin(v.yaw),
+            c = Math.cos(v.yaw)
+          this.spawn('smoke', new T.Vector3(v.x - 0.6 * c - 2.1 * s, v.y + 1.3, v.z - 0.6 * s + 2.1 * c), 0x8a8580, 1.2, 0.5, 4)
+          this.parts[this.parts.length - 1].vel.y += 1.4
+        }
+      }
+    }
+    for (const [id, o] of this.slicks)
+      if (!shown.has(id)) {
+        this.remove(o)
+        o.geometry.dispose()
+        ;(o.material as T.Material).dispose()
+        this.slicks.delete(id)
+      }
+    for (const [id, set] of this.kitLamps)
+      if (!lit.has(id)) {
+        for (const o of set) {
+          this.remove(o)
+          o.material.dispose()
+        }
+        this.kitLamps.delete(id)
       }
   }
   private glows = new Map<string, T.Mesh>()

@@ -19,6 +19,8 @@ import parking from './data/parking.json'
 import {plant} from './roofPlan'
 import {mallRise} from './universityPlan'
 import type { World } from './world'
+import { gear, kitByName, kitIds, kitName, kits, kitSites, modes, type Kit } from './upgrades'
+export { gear, kitName, kits, kitSites, modes, modeName, type Kit } from './upgrades'
 export type Role='runner'|'marksman'|'clearer'
 export type Command={arm?:number,forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean,descend?:boolean}
 export type Pos={x:number,y:number,z:number}
@@ -29,12 +31,14 @@ export type Item={name:string,ammo:number,reserve:number}
 // jumper looks and shoots wherever they like. left and right are the toggle
 // positions (0 up, 1 at full brake); bank is drawn by the renderer.
 export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:number,vz:number,heading:number,speed:number,left:number,right:number,bank:number,stall:number,pack?:number}
-export type Player=Body & {rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
+export type Player=Body & {seat?:string,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
 // flesh: what is left of a body to feed on (1 when it falls). meal: the body
 // this one is feeding on. pile and rank: the climbing pile it is part of.
 // trek: where a migrating herd is bound.
 export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'|'brood'|'drowned'
-export type Zombie=Body & {mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
+// drawn: seconds still following a loudspeaker call or a flare, which
+// outweighs a player in sight farther than a few metres.
+export type Zombie=Body & {drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
 // ferry: flying itself to a charging pad after a call, from ox, oz along
@@ -45,17 +49,27 @@ export type Ferry={x:number,y:number,z:number,cruise:number,phase:'climb'|'cruis
 // Grackle payloads. arm is the one Fire uses; rack counts thermite grenades;
 // fuel is flamethrower seconds; kits are the upgrades fitted; light and siren
 // are switched on; fitting is a kit being installed on foot.
-export type Payload='gun'|'thermite'|'flame'|'light'|'siren'
-export type Kit='flame'|'pod'
+export type Payload='gun'|'thermite'|'flame'|'light'|'siren'|'winch'|'thermal'|'speaker'
 export type Fire=Pos & {id:string,r:number,left:number,owner:string,kind:'thermite'|'fuel'}
-export type Airframe={arm?:Payload,rack?:number,fuel?:number,kits?:{flame?:boolean,pod?:boolean},light?:boolean,siren?:boolean,trigger?:boolean,drop?:number,fitting?:{kit:Kit,by:string,t:number},ferry?:Ferry,salvage?:number,gun?:{yaw:number,pitch:number},repair?:number,mechanic?:string,vx:number,vy:number,vz:number,ax:number,az:number,battery:number,ammo:number,reserve:number,reload:number,cooldown:number,base:number,landed:boolean,strike:number,noise:number}
-export type Vehicle=Body & {alarmed?:boolean,name:string,driver:string,air?:Airframe,wing?:Wing}
+// sling: what hangs on the winch line; thermal: the camera is on.
+export type Airframe={sling?:{id:string,crate?:boolean},thermal?:boolean,arm?:Payload,rack?:number,fuel?:number,kits?:Partial<Record<Kit,boolean>>,light?:boolean,siren?:boolean,trigger?:boolean,drop?:number,fitting?:{kit:Kit,by:string,t:number},ferry?:Ferry,salvage?:number,gun?:{yaw:number,pitch:number},repair?:number,mechanic?:string,vx:number,vy:number,vz:number,ax:number,az:number,battery:number,ammo:number,reserve:number,reload:number,cooldown:number,base:number,landed:boolean,strike:number,noise:number}
+// Kit equipment on a ground vehicle or the paramotor. mode: the equipment
+// Fire works; water, foam: fire truck tank seconds; flares: charges left;
+// cargo: a crate on the golf cart's trailer; rack: what rides on the bike
+// rack; riders: players in passenger seats; gun: the pontoon's bow M249;
+// ladder: the top of a raised aerial ladder; fall: vertical speed of a
+// vehicle dropped from the winch; slung: the aircraft carrying it.
+export type Gun={ammo:number,reserve:number,reload:number,cooldown:number}
+export type Vehicle=Body & {alarmed?:boolean,name:string,driver:string,air?:Airframe,wing?:Wing,
+ kits?:Partial<Record<Kit,boolean>>,fitting?:{kit:Kit,by:string,t:number},mode?:string,trigger?:boolean,
+ water?:number,foam?:number,flares?:number,can?:boolean,lights?:boolean,lamp?:boolean,grill?:boolean,cargo?:boolean,
+ rack?:string,riders?:string[],gun?:Gun,ladder?:Pos,fall?:number,dropper?:string,slung?:string,drop?:number}
 export type Pickup=Pos & {id:string,name:string,inside:string}
 // A street ammo cache can be used again once it has been restocked.
 export type Cache=Pos & {id:string,inside:string,ready:number}
 export type Sector=Pos & {id:string,yaw:number,name:string,count:number,clear:boolean}
 export type Access=Pos & {id:string,name:string,door:Pos,roofX:number,roofY:number,roofZ:number,w:number,d:number}
-export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood',id:string,name:string}
+export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam',id:string,name:string}
 // A launched body in flight: bullet, bolt, flare or thrown stock. cone widens
 // the hit radius with distance for spread charges and aim assist.
 export type Shot=Pos & {id:string,owner:string,name:string,vx:number,vy:number,vz:number,travel:number,age:number,inside:string,roof:string,hits:string[],cone:number}
@@ -64,7 +78,10 @@ export type Resupply=Pos & {name:string,at:number}
 export type Setup={start:string,horde:string}
 // Where a rare infected was last seen or heard, a little off the true spot.
 export type Sighting={kind:Kind,x:number,z:number,tick:number}
-export type State={sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+// Foam patches and flare lines laid by vehicle kits.
+export type Patch=Pos & {id:string,r:number,left:number}
+export type Line={id:string,ax:number,az:number,bx:number,bz:number,y:number,left:number}
+export type State={foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
 import { init } from '@dimforge/rapier3d-compat'
 import config from './data/districts.json'
 import catalog from './data/gear.json'
@@ -111,15 +128,20 @@ export const payload={
 // - A car alarm sounds when a parked sedan or pickup is struck: a shot, a
 //   ram or anything thrown at it. About a block.
 // time is seconds sounding; rearm is game hours before a site can sound again.
-export type LureKind='alarm'|'bells'|'car'
+export type LureKind='alarm'|'bells'|'car'|'speaker'|'flare'
 export type Lure=Pos & {id:string,kind:LureKind,left:number,radius:number,source:Pos}
-export const lures={alarm:{radius:220,time:90,rearm:1/3},bells:{radius:500,time:60,rearm:.5},car:{radius:120,time:45}}
+export const lures={alarm:{radius:220,time:90,rearm:1/3},bells:{radius:500,time:60,rearm:.5},car:{radius:120,time:45},speaker:{radius:gear.speaker.radius,time:gear.speaker.time},flare:{radius:gear.flares.radius,time:gear.flares.time}}
 export type LureSite={id:string,kind:'alarm'|'bells',name:string,at:Pos,source:Pos}
 const alarmed=new Set(['Sedan','Pickup'])
-export const kitName:Record<Kit,string>={flame:'Flamethrower kit',pod:'Searchlight pod'}
-export const kitSites=config.grackle.kits as [Kit,number,number,string][]
 export const thermite='Thermite'
 const kitNames=new Set(Object.values(kitName))
+// An aircraft keeps its kits on the airframe, so a rebuild starts bare.
+const holder=(v:Vehicle):{kits?:Partial<Record<Kit,boolean>>,fitting?:{kit:Kit,by:string,t:number}}=>v.air??v
+export const fitted=(v:Vehicle,k:Kit)=>!!holder(v).kits?.[k]
+// The Fire selections a ground vehicle's kits add, in kit order.
+export const vehicleModes=(v:Vehicle)=>kitIds.flatMap(k=>fitted(v,k)?modes[k]??[]:[])
+// Passenger seats: the armored bus carries four, the pedicab's added seat one.
+export const seats=(v:Vehicle)=>v.hp>0?(fitted(v,'armor')?gear.armor.riders:fitted(v,'seat')?gear.seat.riders:0):0
 export const mounted:Record<string,Weapon>={[thermite]:{kind:'fire',mag:6,reload:0,range:5000,delay:.45,damage:30,radius:2.5,feed:false,speed:0,drag:.004},M249:{kind:'shot',mag:200,reload:5.4,range:800,delay:.08,damage:57,radius:0,feed:false,speed:915,drag:.0013}}
 export const arms=(name:string):Weapon|undefined=>weapons[name]??mounted[name]
 export const vehicles:Record<string,{speed:number,water:boolean,accel:number,r:number}>=Object.fromEntries(Object.entries(catalog.vehicles).map(([k,[speed,water,accel,r]])=>[k,{speed,water:!!water,accel,r}]))
@@ -505,9 +527,23 @@ export class Simulation extends City{
   for(const [kit,x,z] of kitSites){
    const name=kitName[kit]
    const somewhere=s.pickups.some(a=>a.name===name)||Object.values(s.players).some(q=>q.carry===name)||
-    s.vehicles.some(v=>v.air?.kits?.[kit])||(s.resupply??[]).some(r=>r.name===name)
+    s.vehicles.some(v=>fitted(v,kit)||v.rack===name)||(s.resupply??[]).some(r=>r.name===name)
    if(!somewhere)s.pickups.push({id:this.next(),...this.free(x,z,.6),name,inside:''})
   }
+ }
+ // A kit lost with its vehicle, or dropped in the lake, waits at its site again.
+ private returnKit(kit:Kit){
+  const [x,z]=kits[kit].site
+  ;(this.state.resupply??=[]).push({...this.free(x,z,.6),name:kitName[kit],at:this.state.hours})
+ }
+ // A wrecked vehicle loses its kits and whatever rides on its rack.
+ private stripKits(v:Vehicle){
+  const h=holder(v)
+  for(const k of kitIds)if(h.kits?.[k])this.returnKit(k)
+  delete h.kits;delete h.fitting
+  const rack=v.rack&&kitByName.get(v.rack)
+  if(rack)this.returnKit(rack)
+  delete v.rack;delete v.ladder;v.cargo=false;v.lights=v.lamp=v.grill=false
  }
  private dropAt(x:number,z:number):Pos{
   const top=this.roofTop(x,z,600)
@@ -523,7 +559,7 @@ export class Simulation extends City{
   if(top&&(top.inside||top.y>g))return top
   return {y:g,id:'',inside:false}
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:1,speciesRevision:2,wingRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:2,speciesRevision:2,wingRevision:1,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
@@ -702,8 +738,9 @@ export class Simulation extends City{
   if(!outbreakRevision)this.addAircraft()
   else{
    this.chargers=(config.grackle.chargers as [number,number,string,boolean][]).map(([x,z,name,grid])=>({...this.dropAt(x,z),name,grid}))
-   // Saves from before the Grackle's upgrade kits gain them at their sites.
-   if(!kitRevision)this.placeKits()
+   // Saves from before the Grackle's upgrade kits, or before every vehicle
+   // had its own, gain the missing ones at their sites.
+   if((kitRevision??0)<2)this.placeKits()
   }
   // Saves from before the rare infected gain them.
   if(!speciesRevision)this.placeSpecies()
@@ -817,7 +854,13 @@ export class Simulation extends City{
  chargers:Charger[]=[]
  charger(v:Vehicle){
   if(!v.air?.landed)return
-  return this.chargers.find(c=>Math.hypot(c.x-v.x,c.z-v.z)<service.padReach&&Math.abs(c.y-v.y)<1.5&&(!c.grid||this.state.hours<outageHour))
+  return this.chargers.find(c=>Math.hypot(c.x-v.x,c.z-v.z)<service.padReach&&Math.abs(c.y-v.y)<1.5&&this.powered(c))
+ }
+ // A grid pad has power until the outage, or while a pickup's generator is
+ // parked within cable reach of it.
+ powered(c:Charger){
+  if(!c.grid||this.state.hours<outageHour)return true
+  return this.state.vehicles.some(v=>v.hp>0&&fitted(v,'generator')&&Math.hypot(v.x-c.x,v.z-c.z)<gear.generator.reach)
  }
  // A downed airframe can be field-repaired anywhere; a damaged one on a pad.
  repairJob(v:Vehicle){
@@ -834,21 +877,6 @@ export class Simulation extends City{
    if(a.salvage!==undefined&&s.hours>=a.salvage)this.rebuild(v,a)
    const pad=this.charger(v)
    if(pad&&v.hp>0)a.battery=Math.min(1,a.battery+dt*(pad.grid?service.grid:service.pad))
-   if(a.fitting){
-    // Fitting a kit: the fitter stays beside the airframe, holding the kit.
-    const f=a.fitting,m=s.players[f.by]
-    if(!m||m.hp<=0||m.vehicle||m.carry!==kitName[f.kit]||v.driver)delete a.fitting
-    else if(dist(m,v)<=service.reach+.8&&sameLevel(m,v)&&m.hurt<=3.5){
-     f.t+=dt
-     if(s.tick%45===0)this.fx('reload',m,'Repair')
-     if(f.t>=payload.fit){
-      (a.kits??={})[f.kit]=true
-      if(f.kit==='flame')a.fuel=payload.flame.fuel
-      delete m.carry;delete a.fitting
-      this.fx('pickup',m,'Fitted '+kitName[f.kit])
-     }
-    }
-   }
    if(!a.mechanic)continue
    const m=s.players[a.mechanic],job=this.repairJob(v)
    if(!m||m.hp<=0||m.vehicle||!job){delete a.mechanic;delete a.repair;continue}
@@ -875,7 +903,7 @@ export class Simulation extends City{
    y=Math.max(t,y-k.sink*leg);cruise=Math.max(cruise,y)
   }
   time+=Math.max(0,y-pad.y)/k.sink
-  const charge=time/k.endurance*1.05
+  const charge=time/this.flight(v).endurance*1.05
   return {time,charge,cruise,able:(v.air?.battery??0)>=charge+recall.margin}
  }
  // The height to hold over each stretch of a straight course: the clearance
@@ -932,16 +960,17 @@ export class Simulation extends City{
   }
   v.x+=a.vx*dt;v.y+=a.vy*dt;v.z+=a.vz*dt
   v.speed=Math.hypot(a.vx,a.vz)
-  a.battery=Math.max(0,a.battery-dt/k.endurance)
+  a.battery=Math.max(0,a.battery-dt/this.flight(v).endurance)
   if(this.state.tick%12===0)this.fx('drive',v,v.name)
  }
  // A recovery crew trucks the wreck to the Long Center and rebuilds it there.
  private rebuild(v:Vehicle,a:Airframe){
   const pad=this.chargers[0]
   Object.assign(v,{x:pad.x,y:pad.y,z:pad.z,yaw:config.grackle.yaw,hp:100,speed:0,driver:''})
+  this.letGo(v,a)
   v.air={...airframe(a.ammo,a.reserve),base:config.grackle.yaw}
   // Fitted kits were lost with the wreck; replacements wait at their sites.
-  for(const [kit,x,z] of kitSites)if(a.kits?.[kit])(this.state.resupply??=[]).push({...this.free(x,z,.6),name:kitName[kit],at:this.state.hours})
+  for(const kit of kitIds)if(a.kits?.[kit])this.returnKit(kit)
   this.fx('pickup',v,'Grackle rebuilt')
  }
  private restock(){
@@ -992,6 +1021,9 @@ export class Simulation extends City{
   }
   if(v)return {label:'Exit '+v.name,run:()=>this.exit(p,v)}
   if(parkingRoom(p.roof))return
+  // A passenger gets off; anything else waits until they do.
+  const seat=p.seat?s.vehicles.find(a=>a.id===p.seat):undefined
+  if(seat)return {label:'Get off the '+seat.name,run:()=>this.alightSeat(p,seat)}
   // An upgrade kit is carried to the aircraft and fitted there.
   const kit=s.pickups.find(a=>kitNames.has(a.name)&&a.inside===p.inside&&sameLevel(p,a)&&dist(p,a)<2.6)
   const canCollect=!p.roof||p.roof===countyGarage
@@ -1025,6 +1057,13 @@ export class Simulation extends City{
    const edge=this.baseExit(p)
    return edge&&{label:'BASE jump · '+Math.round(edge.drop)+' m',run:()=>this.leap(p,edge,p.yaw,Math.sin(p.yaw)*chute.exit,.8,-Math.cos(p.yaw)*chute.exit)}
   }
+  // Down the raised aerial ladder of a parked fire truck.
+  const ladder=p.roof===sky?s.vehicles.find(a=>a.ladder&&a.hp>0&&Math.hypot(a.ladder.x-p.x,a.ladder.z-p.z)<gear.ladder.top&&Math.abs(a.ladder.y-p.y)<1.5):undefined
+  if(ladder)return {label:'Climb down the ladder',run:()=>{
+   Object.assign(p,this.dismount(ladder),{roof:'',inside:'',vy:0})
+   delete p.jumpFloor
+   this.fx('exit',p,'Ladder')
+  }}
   const open=p.roof===sky?jump():undefined
   if(open)return open
   if(p.rig?.phase==='spent'&&p.rig.pack===undefined&&!p.inside)return {label:'Repack canopy',run:()=>{p.rig!.pack=0;this.fx('reload',p,'Repack')}}
@@ -1079,15 +1118,11 @@ export class Simulation extends City{
   // Service an aircraft on foot: install a carried pack, repair on a pad,
   // or field-repair a downed airframe. A second press boards instead.
   // An aircraft on a roof is served and boarded there too.
+  const work=this.kitInteraction(p)
+  if(work)return work
   const craft=s.vehicles.find(a=>a.air&&!a.driver&&sameLevel(p,a)&&dist(p,a)<service.reach+.8)
   if(craft?.air){
    const air=craft.air
-   const fit=(Object.keys(kitName) as Kit[]).find(k=>kitName[k]===p.carry)
-   if(fit){
-    if(air.kits?.[fit])return {label:'The Grackle already has a '+kitName[fit].toLowerCase(),run:()=>{},info:true}
-    if(air.fitting?.by===p.id)return {label:'Fitting '+Math.floor(air.fitting.t/payload.fit*100)+'%',run:()=>{},info:true}
-    return {label:'Fit '+kitName[fit].toLowerCase(),run:()=>{air.fitting={kit:fit,by:p.id,t:0}}}
-   }
    if(p.carry===batteryPack&&air.battery<.99)return {label:'Install battery pack',run:()=>{
     air.battery=1;air.reserve+=config.grackle.refill;delete p.carry
     this.restockPayloads(air)
@@ -1117,8 +1152,17 @@ export class Simulation extends City{
    car.driver=p.id;p.vehicle=car.id;p.vy=0;p.reload=0;p.roof=''
    delete p.jumpFloor
    if(car.air){car.air.base=car.yaw;delete car.air.mechanic}
+   delete car.ladder
    Object.assign(p,at(car),{yaw:car.yaw,pitch:0})
    this.fx('enter',p,car.name)
+  }}
+  // A passenger seat in a vehicle someone else is driving.
+  const bench=s.vehicles.find(a=>a.driver&&seats(a)>(a.riders?.length??0)&&sameLevel(p,a)&&Math.abs(p.x-a.x)<8&&Math.abs(p.z-a.z)<8&&hullGap(a,p.x,p.z)<1.6)
+  if(bench)return {label:'Ride in the '+bench.name,run:()=>{
+   ;(bench.riders??=[]).push(p.id);p.seat=bench.id;p.vy=0;p.roof='';p.reload=0
+   delete p.jumpFloor
+   this.perch(p,bench)
+   this.fx('enter',p,bench.name)
   }}
   // A stair roof: the way back down, then any edge to jump from.
   if(room&&p.roof){
@@ -1133,6 +1177,15 @@ export class Simulation extends City{
    Object.assign(p,at(entry),{z:entry.z+entry.d/2-1.3,yaw:0,pitch:0,inside:entry.id,vy:0})
    this.fx('enter',p,entry.name)
   }}
+  // The remote for a sedan's alarm: nothing nearer to use, the car in range.
+  if(p.inside)return
+  let fob:Vehicle|undefined,far=gear.fob.range
+  for(const a of s.vehicles)if(a.hp>0&&!a.driver&&fitted(a,'fob')){const d=dist(p,a);if(d>gear.fob.near&&d<far){far=d;fob=a}}
+  if(fob){
+   const car=fob,id='car:'+car.id
+   if(s.lures?.some(l=>l.id===id))return {label:'Car alarm sounding · '+Math.round(far)+' m',run:()=>{},info:true}
+   return {label:'Set off the car alarm · '+Math.round(far)+' m',run:()=>this.sound(id,'car',car,{...at(car),y:car.y+1})}
+  }
  }
  prompt(id:string){const p=this.state.players[id];return p?.hp>0?this.interaction(p)?.label??'':''}
  // Whether pressing Use would do anything for this player right now.
@@ -1213,15 +1266,27 @@ export class Simulation extends City{
    if(d<r)this.wearProp(b,(weapons[name]?.damage??300)*1.3*(1-d/(r+1)))
   }
  }
- private wreck(v:Vehicle,p:Player,amount:number){
+ // crash: struck while driving, a ram, a wall or a fixture.
+ private wreck(v:Vehicle,p:Player,amount:number,crash=false){
   if(v.hp<=0)return
   // A parked car's alarm goes off the first time it is struck.
   if(!v.driver&&!v.alarmed&&alarmed.has(v.name)){
    v.alarmed=true
    this.sound('car:'+v.id,'car',v,{...at(v),y:v.y+1})
   }
+  if(fitted(v,'armor'))amount*=gear.armor.damage
+  // Run-flats keep a crashed car going: a crash never takes the last of it.
+  if(crash&&fitted(v,'runflat')){v.hp=Math.max(Math.min(v.hp,gear.runflat.floor),v.hp-amount*gear.runflat.crash);return}
   v.hp=Math.max(0,v.hp-amount)
   if(!v.hp){
+   if(v.air?.sling)this.letGo(v,v.air)
+   if(v.slung){
+    const carrier=this.state.vehicles.find(a=>a.id===v.slung)
+    if(carrier?.air?.sling?.id===v.id)delete carrier.air.sling
+    delete v.slung;v.fall=0
+   }
+   for(const id of v.riders??[]){const q=this.state.players[id];if(q?.seat===v.id){q.hp=Math.max(0,q.hp-20);this.alightSeat(q,v)}}
+   if(!v.air)this.stripKits(v)
    if(v.wing){
     const t=this.support(v.x,v.z,v.y+.3)
     if(!t.inside)v.y=t.y
@@ -1238,7 +1303,7 @@ export class Simulation extends City{
   }
  }
  private drive(p:Player,v:Vehicle,c:Command){
-  const k=vehicles[v.name]
+  const k=this.spec(v),bump=fitted(v,'bumper'),plow=fitted(v,'plow')
   const gas=clamp(c.forward??0),turn=clamp(c.right??0)
   const resistance=v.speed*(Math.abs(v.speed)*k.accel/(k.speed*k.speed)+(gas===0?.42:0))
   v.speed+=dt*(gas*k.accel-resistance)
@@ -1246,7 +1311,12 @@ export class Simulation extends City{
   v.speed=clamp(v.speed,-k.speed*.4,k.speed)
   v.yaw+=turn*dt*clamp(v.speed/3)*(2.45-1.38*Math.abs(v.speed/k.speed))
   const a=offset(v,v.yaw,v.speed*dt),speed=Math.abs(v.speed)
-  const obstacle=this.state.vehicles.find(o=>o.id!==v.id&&sameLevel(o,v)&&dist(o,a)<k.r+vehicles[o.name].r &&dist(o,a)<dist(o,v))
+  let obstacle=this.state.vehicles.find(o=>o.id!==v.id&&sameLevel(o,v)&&dist(o,a)<k.r+vehicles[o.name].r &&dist(o,a)<dist(o,v))
+  // A plow blade shoves a car in the way ahead of it.
+  if(obstacle&&plow&&speed>.5&&!obstacle.air&&!obstacle.wing&&this.budge(obstacle,(a.x-v.x)*1.6,(a.z-v.z)*1.6)){
+   if(this.state.tick%20===0)this.fx('crash',obstacle,'Shove')
+   obstacle=undefined
+  }
   const leavesDeck=!k.water&&(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||byRiver(v.x,v.z)||underLamar(v.x,v.z))&&Math.abs(this.ground(a.x,a.z,v.y)-v.y)>.43
   // Trees, lamp and sign posts never give; a fixture still standing holds too.
   const post=!k.water&&this.rams(v,a,speed)
@@ -1255,7 +1325,7 @@ export class Simulation extends City{
    if(speed>3){
     this.fx('crash',v,v.name)
     if(obstacle)this.wreck(obstacle,p,speed*2)
-    this.wreck(v,p,speed*1.4)
+    this.wreck(v,p,speed*1.4*(bump?gear.bumper.crash:plow?gear.plow.crash:1),true)
    }
   }else{
    Object.assign(v,a,{y:k.water?0:this.ground(a.x,a.z,v.y)})
@@ -1264,9 +1334,11 @@ export class Simulation extends City{
   // Fixtures in the way give at speed: bins and stops at a jog, shelters at a run.
   if(speed>1.5)for(const b of this.propsNear(v.x,v.z,7)){
    if(!sameLevel(b,v)||![0,1,-1].some(k=>hullGap(v,b.x+b.ux*b.hu*k,b.z+b.uz*b.hu*k)<b.hv))continue
-   this.wearProp(b,speed*45)
+   // A plow clears fixtures without losing way.
+   this.wearProp(b,speed*45*(plow?4:1))
+   if(plow)continue
    v.speed*=.9
-   this.wreck(v,p,.6)
+   this.wreck(v,p,.6,true)
    if(!v.hp)return
   }
   for(const m of this.state.zombies){
@@ -1279,19 +1351,24 @@ export class Simulation extends City{
    }
    if(gap>.55)continue
    this.damage(m,p,speed*32,'ram')
-   v.speed*=.94
-   this.wreck(v,p,1.2)
+   if(bump||plow){
+    // Thrown off the bumper or blade to the nearer side, and the car keeps its way.
+    const side=Math.sign((m.x-v.x)*Math.cos(v.yaw)+(m.z-v.z)*Math.sin(v.yaw))||1,t=gear.bumper.throw
+    m.y=this.move(m,Math.cos(v.yaw)*side*t,Math.sin(v.yaw)*side*t)
+   }else v.speed*=.94
+   this.wreck(v,p,1.2*(bump?gear.bumper.ram:1),true)
    if(!v.hp)return
   }
   Object.assign(p,at(v),{speed:v.speed,yaw:v.yaw+(c.yaw??0),pitch:clamp(c.pitch??0,-1.4,1.4)})
-  if(this.state.tick%12===0&&speed>.1)this.fx('drive',v,v.name)
+  if(this.state.tick%12===0&&speed>.1&&!fitted(v,'silencer'))this.fx('drive',v,v.name)
+  this.equipment(p,v,c)
  }
  // Attitude-command multirotor, as on production single-seat eVTOLs: the
  // sticks set a thrust tilt, released sticks brake into a hands-free hover,
  // and climb or sink commands hold altitude when let go.
  private pilot(p:Player,v:Vehicle,c:Command){
-  const a=v.air!,k=flightSpec,s=this.state,g=9.81
-  const top=vehicles[v.name].speed,reach=g*Math.tan(k.tilt)
+  const a=v.air!,k=flightSpec,s=this.state,g=9.81,fl=this.flight(v)
+  const top=fl.speed,reach=g*Math.tan(k.tilt)
   const look=a.base+(c.yaw??0),pitch=clamp(c.pitch??0,-1.4,1.4)
   p.aim=!!c.aim
   const powered=a.battery>0&&v.hp>0
@@ -1322,13 +1399,13 @@ export class Simulation extends City{
    const now=Math.hypot(a.vx,a.vz)
    if(now>top){a.vx*=top/now;a.vz*=top/now}
    const under=this.support(v.x,v.z,v.y+.3),agl=v.y-under.y
-   let rate=climb>0?k.climb:climb<0?(powered?-k.sink:-1.5):0
+   let rate=climb>0?fl.climb:climb<0?(powered?-k.sink:-1.5):0
    // Radar-assisted touchdown: the sink rate eases off over the last metres.
    if(rate<0&&agl<3)rate=Math.max(rate,-.45-agl*.6)
-   if(v.y>this.ground(v.x,v.z)+k.ceiling)rate=Math.min(rate,0)
+   if(v.y>this.ground(v.x,v.z)+fl.ceiling)rate=Math.min(rate,0)
    a.vy+=clamp(rate-a.vy,-5*dt,5*dt)
    const tilt=Math.hypot(a.ax,a.az)/reach
-   a.battery=Math.max(0,a.battery-dt/k.endurance*(.85+.15*tilt+.2*Math.max(0,a.vy)/k.climb))
+   a.battery=Math.max(0,a.battery-dt/fl.endurance*(.85+.15*tilt+.2*Math.max(0,a.vy)/k.climb))
    this.glide(p,v,a,climb)
    if(v.hp<=0)return
    this.rotors(p,v,a)
@@ -1591,6 +1668,7 @@ export class Simulation extends City{
     if(m.hp<=0||m.inside||Math.abs(m.x-l.x)>l.radius||Math.abs(m.z-l.z)>l.radius||dist(m,l)>l.radius)continue
     if(!m.alert)this.stale=true
     m.alert=Math.max(m.alert,20)
+    if(l.kind==='speaker'||l.kind==='flare')m.drawn=1
     m.tx=l.x+(this.random()-.5)*10;m.tz=l.z+(this.random()-.5)*10
    }
   }
@@ -1605,6 +1683,9 @@ export class Simulation extends City{
   const list:Payload[]=['gun','thermite']
   if(a.kits?.flame)list.push('flame')
   if(a.kits?.pod)list.push('light','siren')
+  if(a.kits?.winch)list.push('winch')
+  if(a.kits?.thermal)list.push('thermal')
+  if(a.kits?.speaker)list.push('speaker')
   return list
  }
  private payloads(p:Player,v:Vehicle,a:Airframe,c:Command){
@@ -1623,9 +1704,13 @@ export class Simulation extends City{
   if(arm==='flame'&&c.fire&&able)this.spray(p,v,a)
   if(arm==='light'&&pressed)a.light=!a.light
   if(arm==='siren'&&pressed)a.siren=!a.siren
+  if(arm==='winch'&&pressed&&able)this.winch(p,v,a)
+  if(arm==='thermal'&&pressed)a.thermal=!a.thermal
+  if(arm==='speaker'&&pressed&&able&&a.battery>.02)this.broadcast(p,v,a)
   if(!a.kits?.pod||!able||a.battery<=0){a.light=false;a.siren=false}
-  // The lamp and the siren run off the flight battery.
-  a.battery=Math.max(0,a.battery-dt/flightSpec.endurance*((a.light?payload.light:0)+(a.siren?payload.siren.draw:0)))
+  if(!a.kits?.thermal||!able||a.battery<=0)a.thermal=false
+  // The lamp, the siren and the camera run off the flight battery.
+  a.battery=Math.max(0,a.battery-dt/this.flight(v).endurance*((a.light?payload.light:0)+(a.siren?payload.siren.draw:0)+(a.thermal?gear.thermal.draw:0)))
   if(a.siren)this.wail(v)
  }
  // One grenade off the rack. It leaves with the aircraft's own motion.
@@ -2016,7 +2101,7 @@ export class Simulation extends City{
    if(!sameLevel(b,v))continue
    const touching=(w:Vehicle)=>[0,1,-1,.5,-.5].some(t=>hullGap(w,b.x+b.ux*b.hu*t,b.z+b.uz*b.hu*t)<b.hv)
    if(!touching(moved)||touching(v))continue
-   if(speed>1.5)this.wearProp(b,speed*45)
+   if(speed>1.5)this.wearProp(b,speed*45*(fitted(v,'plow')?4:1))
    if(!this.brokenSet.has(b.id))return true
   }
   return false
@@ -2087,7 +2172,7 @@ export class Simulation extends City{
   }
   for(const v of s.vehicles){
    // A gunner's rounds never strike the craft they are fired from.
-   if(v.x<x0||v.x>x1||v.z<z0||v.z>z1||c.owner&&v.driver===c.owner)continue
+   if(v.x<x0||v.x>x1||v.z<z0||v.z>z1||c.owner&&(v.driver===c.owner||v.riders?.includes(c.owner)))continue
    const [w,front,rear,h]=hulls[v.name]??[1,1,1,1.5]
    const cy=Math.cos(v.yaw),sy=Math.sin(v.yaw)
    const t=boxHit(a,b,v.x,v.y,v.z,cy,sy,sy,-cy,-w,w,-rear,front,.12,h)
@@ -2180,8 +2265,11 @@ export class Simulation extends City{
   p.cooldown=decay(p.cooldown);p.hurt=decay(p.hurt)
   if(p.hp<=0)return
   const v=s.vehicles.find(a=>a.id===p.vehicle)
+  const seat=p.seat?s.vehicles.find(a=>a.id===p.seat):undefined
+  if(p.seat&&!seat)delete p.seat
   if(c.use){const interaction=this.interaction(p);if(interaction&&!(v?.wing&&interaction.info)){interaction.run();return}}
   if(v?.wing){
+   this.wingKits(p,v,c)
    const damage=powerWing(this,v,p,c)
    if(damage){this.fx('crash',v,v.name);this.wreck(v,p,damage)}
    if(v.hp>0&&v.wing.throttle>0){
@@ -2193,7 +2281,8 @@ export class Simulation extends City{
   if(v?.air){this.pilot(p,v,c);return}
   if(v){p.aim=false;this.drive(p,v,c);return}
   p.yaw=c.yaw??p.yaw;p.pitch=clamp(c.pitch??p.pitch,-1.49,1.49);p.aim=!!c.aim
-  if(!(p.rig&&this.skydive(p,p.rig,c))){
+  if(seat)this.perch(p,seat)
+  else if(!(p.rig&&this.skydive(p,p.rig,c))){
   const f=clamp(c.forward??0),r=clamp(c.right??0)
   const wet=!p.inside&&!p.roof&&this.swimming(p)
   const top=wet?2.85:p.aim?2.3:c.sprint?(p.role==='runner'?9.1:7.2):4.6
@@ -2299,7 +2388,7 @@ export class Simulation extends City{
  private barge(m:Zombie,step:number,target?:Player){
   const s=this.state,ux=Math.sin(m.yaw),uz=-Math.cos(m.yaw)
   const ahead={x:m.x+ux*.55,z:m.z+uz*.55}
-  const v=s.vehicles.find(o=>o.hp>0&&sameLevel(m,o)&&!(o.air&&!o.air.landed)&&!(o.wing&&!o.wing.landed)&&Math.abs(o.x-m.x)<7&&Math.abs(o.z-m.z)<7&&hullGap(o,ahead.x,ahead.z)<walker+.15)
+  const v=s.vehicles.find(o=>o.hp>0&&sameLevel(m,o)&&!fitted(o,'armor')&&!(o.air&&!o.air.landed)&&!(o.wing&&!o.wing.landed)&&Math.abs(o.x-m.x)<7&&Math.abs(o.z-m.z)<7&&hullGap(o,ahead.x,ahead.z)<walker+.15)
   if(!v)return false
   // Pushed along its heading and a little off to the side, as a body
   // shoulders past a car rather than straight through it.
@@ -2391,7 +2480,10 @@ export class Simulation extends City{
     if(boat){
      this.wreck(boat,prey,k.boat)
      // A kayak can go over; its paddler is in the water with the Drowned.
-     if(boat.name==='Kayak'&&boat.hp>0&&this.random()<k.tip){this.exit(prey,boat);this.fx('crash',boat,'Capsized')}
+     if(boat.name==='Kayak'&&boat.hp>0&&this.random()<k.tip){
+      if(prey.carry&&!fitted(boat,'drybag'))this.sink(prey)
+      this.exit(prey,boat);this.fx('crash',boat,'Capsized')
+     }
     }else{
      prey.hp=Math.max(0,prey.hp-k.hit);prey.hurt=4
     }
@@ -2642,6 +2734,7 @@ export class Simulation extends City{
   if(m.climb>0){m.climb=decay(m.climb);m.speed=0;return}
   if(m.shout)m.shout=decay(m.shout)
   m.attack=decay(m.attack);m.hit=decay(m.hit);m.alert=decay(m.alert)
+  if(m.drawn)m.drawn=decay(m.drawn)
   let distance=Infinity,target:Player|undefined,contact=false
   for(const p of players){
    if(p.hp<=0||p.inside!==m.inside)continue
@@ -2649,10 +2742,11 @@ export class Simulation extends City{
    // A closer player on another deck or behind a wall cannot block
    // contact with a reachable player. Preserve nearest pursuit otherwise.
    if(contact&&d>=distance)continue
-   const car=p.vehicle&&d<8?s.vehicles.find(v=>v.id===p.vehicle):undefined
+   const ride=p.vehicle||p.seat
+   const car=ride&&d<8?s.vehicles.find(v=>v.id===ride):undefined
    // A player on a roof is out of reach unless this body has climbed up too.
    const big=m.kind==='gorger'?girth(m)*.8:0
-   const reach=(car?hullGap(car,m.x,m.z)<.9+big:!p.vehicle&&d<1.56+big)&&(!p.roof||!!m.roof||!!parkingRoom(p.roof))&&(p.vehicle?sameLevel(p,m):Math.abs(p.y-m.y)<2.3)
+   const reach=(car?hullGap(car,m.x,m.z)<.9+big:!p.vehicle&&d<1.56+big)&&(!p.roof||!!m.roof||!!parkingRoom(p.roof))&&(ride?sameLevel(p,m):Math.abs(p.y-m.y)<2.3)
    const touch=reach&&(!!m.inside||this.visible({...at(m),y:m.y+1},{...at(p),y:p.y+1}))
    if(touch||(!contact&&d<distance)){distance=d;target=p;contact=touch}
   }
@@ -2682,16 +2776,16 @@ export class Simulation extends City{
   const calm=distance>30&&!m.alert&&!sameDecks,period=distance>300?60:distance>180?30:2
   if(calm&&(s.tick+i)%period!==0)return
   const elapsed=calm?period/60:dt
-  const active=target&&(sameDecks||distance<(target.vehicle?89:target.speed>5?48:31)*(m.meal?.5:1)||m.alert)
+  const active=target&&(sameDecks||distance<(target.vehicle&&!this.hushed.has(target.id)?89:target.vehicle?gear.silencer.hearing:target.speed>5?48:31)*(m.meal?.5:1)||m.alert)
   if(target&&active){
-   if(distance<31||target.vehicle||target.speed>5){m.tx=target.x;m.tz=target.z}
+   if((distance<31||target.vehicle||target.speed>5)&&!(m.drawn&&distance>12)){m.tx=target.x;m.tz=target.z}
    if(contact){
     m.speed=0
     m.yaw=Math.atan2(target.x-m.x,m.z-target.z)
     if(!m.attack&&!m.hit){
      m.attack=m.kind==='runner'?.86:1.26
      if(m.kind==='gorger'){this.fx('growl',m,'gorger-roar');this.sighted(m)}
-     const v=s.vehicles.find(a=>a.id===target.vehicle)
+     const v=s.vehicles.find(a=>a.id===(target.vehicle||target.seat))
      const mass=m.mass??0
      if(v)this.wreck(v,target,m.kind==='gorger'?30+2*mass:m.kind==='heavy'?14:4)
      else{
@@ -2727,14 +2821,484 @@ export class Simulation extends City{
   else m.yaw+=clamp(turn,-elapsed*5,elapsed*5)
   const heft=m.kind==='gorger'?Math.max(.5,1-species.gorger.slow*(m.mass??0)):1
   m.speed=(active?velocities[m.kind]:m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit?.15:1)*this.temper()*heft
+  // Foam underfoot takes most of a body's pace.
+  if(s.foam?.length&&this.inFoam(m))m.speed*=gear.foam.slow
   const d=m.speed*elapsed
-  const x=m.x,z=m.z
+  const x=m.x,z=m.z,y=m.y
   m.y=this.move(m,Math.sin(m.yaw)*d,-Math.cos(m.yaw)*d)
+  // A burning flare line holds them back.
+  if(s.lines?.length&&this.fenced(m,x,z)){m.x=x;m.z=z;m.y=y}
   if(m.kind==='gorger')this.rampage(m,target)
   // A Heavy held up by a vehicle shoves it out of the way.
   if(m.kind==='heavy'&&Math.hypot(m.x-x,m.z-z)<d*.5&&this.barge(m,d,target))return
   if(m.x===x&&m.z===z){
    m.yaw+=Math.PI/2;m.tx=m.x;m.tz=m.z
+  }
+ }
+
+ // ---- Vehicle kits ----
+ // Players driving a quiet golf cart, heard only as close as a walker.
+ private hushed=new Set<string>()
+ // Near enough to work on a vehicle: beside an aircraft, or at a car's flank
+ // or a boat's gunwale, from the dock or the water.
+ private beside(p:Player,v:Vehicle){
+  if(v.air||v.wing)return dist(p,v)<service.reach+.8&&sameLevel(p,v)
+  const level=sameLevel(p,v)||vehicles[v.name].water&&Math.abs(p.y-v.y)<3
+  return level&&hullGap(v,p.x,p.z)<2.2
+ }
+ // Where a point lies along a vehicle: metres toward the nose, negative behind.
+ private along(p:Pos,v:Vehicle){return (p.x-v.x)*Math.sin(v.yaw)-(p.z-v.z)*Math.cos(v.yaw)}
+ // A vehicle's driving figures with its kits.
+ spec(v:Vehicle){
+  const k=vehicles[v.name]
+  return fitted(v,'battery')?{...k,speed:gear.battery.speed,accel:gear.battery.accel}:k
+ }
+ // Flight figures: a second pack trades speed and climb for endurance; a
+ // sling load costs more again.
+ flight(v:Vehicle){
+  const a=v.air,cell=fitted(v,'cell')
+  const load=a?.sling?(a.sling.crate?gear.winch.crate:gear.winch.car):undefined
+  return {
+   endurance:flightSpec.endurance*(cell?gear.cell.endurance:1)/(load?.draw??1),
+   speed:vehicles[v.name].speed*(cell?gear.cell.speed:1)*(load?.speed??1),
+   climb:flightSpec.climb*(cell?gear.cell.climb:1)*(load?.climb??1),
+   ceiling:cell?gear.cell.ceiling:flightSpec.ceiling,
+  }
+ }
+ // Fill what a newly fitted kit carries.
+ private stockKit(v:Vehicle,k:Kit){
+  if(k==='flame'&&v.air)v.air.fuel=payload.flame.fuel
+  if(k==='hose')v.water=gear.hose.tank
+  if(k==='foam')v.foam=gear.foam.tank
+  if(k==='flares')v.flares=gear.flares.count
+  if(k==='spikes')v.flares=gear.spikes.count
+  if(k==='can')v.can=true
+  if(k==='bowgun')v.gun={ammo:gear.bowgun.mag,reserve:gear.bowgun.reserve,reload:0,cooldown:0}
+ }
+ // Flares and the spare can restock at a street ammo cache.
+ private wants(v:Vehicle){
+  return fitted(v,'flares')&&(v.flares??0)<gear.flares.count||fitted(v,'spikes')&&(v.flares??0)<gear.spikes.count||fitted(v,'can')&&!v.can
+ }
+ private cacheRestock(p:Player,v:Vehicle){
+  const s=this.state
+  if(s.tick%15||!this.wants(v))return
+  const c=s.caches.find(a=>!a.inside&&a.ready<=s.hours&&sameLevel(a,v)&&(v.wing?dist(a,v)<4:hullGap(v,a.x,a.z)<2.5))
+  if(!c)return
+  if(fitted(v,'flares'))v.flares=gear.flares.count
+  if(fitted(v,'spikes'))v.flares=gear.spikes.count
+  if(fitted(v,'can'))v.can=true
+  c.ready=s.hours+restock
+  this.fx('pickup',p,'Note:Restocked from the ammo cache')
+ }
+ // Prompts beside a vehicle that a kit adds: fitting it, loading belts or a
+ // crate, the bike rack and the fire truck's ladder. Racks, trailers and
+ // ladders work from behind the vehicle, so its flanks still board it.
+ private kitInteraction(p:Player):{label:string,run:()=>void,info?:boolean}|undefined{
+  const s=this.state
+  const carried=p.carry?kitByName.get(p.carry):undefined
+  if(carried){
+   const k=kits[carried]
+   const host=s.vehicles.find(a=>a.name===k.vehicle&&a.hp>0&&!a.driver&&!a.slung&&this.beside(p,a))
+   if(host){
+    const h=holder(host)
+    if(h.kits?.[carried])return {label:'The '+host.name+' already has a '+k.name.toLowerCase(),run:()=>{},info:true}
+    if(h.fitting?.by===p.id)return {label:'Fitting '+Math.floor(h.fitting.t/k.fit*100)+'%',run:()=>{},info:true}
+    return {label:'Fit '+k.name.toLowerCase(),run:()=>{h.fitting={kit:carried,by:p.id,t:0}}}
+   }
+  }
+  const near=s.vehicles.filter(a=>a.hp>0&&!a.driver&&!a.slung&&Math.abs(a.x-p.x)<9&&Math.abs(a.z-p.z)<9&&this.beside(p,a))
+  for(const v of near){
+   const back=this.along(p,v)<-hulls[v.name][2]*.5
+   if(p.carry===batteryPack&&v.gun)return {label:'Load belts into the bow gun',run:()=>{
+    v.gun!.reserve+=config.grackle.refill;delete p.carry
+    this.fx('reload',p,mountedGun)
+   }}
+   if(fitted(v,'trailer')&&back){
+    if(p.carry===batteryPack&&!v.cargo)return {label:'Load the battery pack onto the trailer',run:()=>{v.cargo=true;delete p.carry;this.fx('pickup',p,'Trailer loaded')}}
+    if(v.cargo&&!p.carry)return {label:'Take the battery pack from the trailer',run:()=>{v.cargo=false;p.carry=batteryPack;this.fx('pickup',p,'Trailer')}}
+   }
+   if(fitted(v,'rack')&&back){
+    if(p.carry&&!v.rack)return {label:'Strap the '+p.carry.toLowerCase()+' to the bike rack',run:()=>{v.rack=p.carry;delete p.carry;this.fx('pickup',p,'Rack')}}
+    if(v.rack&&!p.carry)return {label:'Take the '+v.rack.toLowerCase()+' from the bike rack',run:()=>{p.carry=v.rack;delete v.rack;this.fx('pickup',p,'Rack')}}
+   }
+   if(fitted(v,'ladder')&&back&&Math.abs(v.speed)<.2&&sameLevel(p,v)){
+    const top=this.ladderTop(v)
+    if(top)return {label:'Climb the ladder · '+Math.round(top.y-v.y)+' m roof',run:()=>{
+     v.ladder=top
+     Object.assign(p,top,{roof:sky,inside:'',vy:0})
+     delete p.jumpFloor
+     this.fx('enter',p,'Ladder')
+    }}
+   }
+  }
+ }
+ // The nearest roof the turntable ladder reaches from beside the truck: up
+ // to 30 m above it and within 9 m of either flank, a step in from the edge.
+ ladderTop(v:Vehicle):Pos|undefined{
+  const k=gear.ladder,g=this.ground(v.x,v.z,v.y),[w]=hulls[v.name]
+  let best:Pos|undefined,near=Infinity
+  for(const side of [-1,1])for(const fore of [-3,-1.5,0,1.5,3])for(let d=w+.6;d<=k.reach;d+=.6){
+   const q=offset(v,v.yaw,fore,side*d),t=this.support(q.x,q.z,v.y+k.height+.5)
+   if(t.inside)break
+   if(!t.id||t.y<g+2.5||t.y-v.y>k.height)continue
+   const r=offset(v,v.yaw,fore,side*(d+1.2)),u=this.support(r.x,r.z,t.y+.5)
+   if(u.inside||Math.abs(u.y-t.y)>.5||!within(r.x,r.z,this.boundary))break
+   if(d<near){near=d;best={x:r.x,y:u.y,z:r.z}}
+   break
+  }
+  return best
+ }
+ private alightSeat(p:Player,v:Vehicle){
+  if(v.riders)v.riders=v.riders.filter(id=>id!==p.id)
+  delete p.seat
+  Object.assign(p,this.dismount(v),{speed:0,vy:0,roof:'',inside:''})
+  delete p.jumpFloor
+  this.fx('exit',p,v.name)
+ }
+ // A passenger rides in their seat: along the bus aisle, or the pedicab's bench.
+ private perch(p:Player,v:Vehicle){
+  const i=Math.max(0,v.riders?.indexOf(p.id)??0)
+  const bus=v.name==='City bus'
+  const a=bus?offset(v,v.yaw,1.5-1.9*Math.floor(i/2),i%2?.55:-.55):offset(v,v.yaw,-.85)
+  Object.assign(p,{x:a.x,z:a.z,y:v.y+(bus?.95:.45),speed:Math.abs(v.speed),vy:0,roof:'',inside:''})
+ }
+ // ---- The winch ----
+ // Hook the car or crate hanging below the aircraft, or let the load go.
+ private winch(p:Player,v:Vehicle,a:Airframe){
+  if(a.sling){this.letGo(v,a,p);return}
+  if(a.landed)return
+  const k=gear.winch,s=this.state
+  const below=(o:Pos)=>Math.hypot(o.x-v.x,o.z-v.z)<k.reach&&v.y-o.y>=k.below[0]&&v.y-o.y<=k.below[1]
+  let car:Vehicle|undefined
+  for(const o of s.vehicles)if(o!==v&&!o.air&&!o.wing&&o.hp>0&&!o.driver&&!o.riders?.length&&!o.slung&&o.fall===undefined&&below(o)&&(!car||dist(o,v)<dist(car,v)))car=o
+  if(car){
+   a.sling={id:car.id};car.slung=v.id;car.speed=0;delete car.ladder
+   this.fx('reload',p,'Winch')
+   return
+  }
+  const crate=s.pickups.find(o=>o.name===ammoCrate&&!o.inside&&below(o))
+  if(crate){a.sling={id:crate.id,crate:true};this.fx('reload',p,'Winch')}
+ }
+ // A crate settles where it is let go; a car falls.
+ private letGo(v:Vehicle,a:Airframe,p?:Player){
+  const sl=a.sling
+  if(!sl)return
+  delete a.sling
+  if(p)this.fx('reload',p,'Winch')
+  if(sl.crate){
+   const c=this.state.pickups.find(o=>o.id===sl.id)
+   if(c){const t=this.support(c.x,c.z,c.y+.5);if(!t.inside)c.y=t.y}
+   return
+  }
+  const car=this.state.vehicles.find(o=>o.id===sl.id)
+  if(!car)return
+  delete car.slung
+  car.fall=0;car.dropper=p?.id||v.driver||undefined
+ }
+ // The load hangs on its line under the aircraft. Dragged over a roof or
+ // the street it rests there; set down with the aircraft landed, it is let go.
+ private hang(v:Vehicle,a:Airframe){
+  const sl=a.sling!,s=this.state
+  const load:Pos|undefined=sl.crate?s.pickups.find(o=>o.id===sl.id):s.vehicles.find(o=>o.id===sl.id)
+  if(!load||v.hp<=0){this.letGo(v,a);return}
+  const t=this.support(v.x,v.z,v.y-.5),y=v.y-gear.winch.line
+  const rests=t.inside?false:y<=t.y
+  Object.assign(load,{x:v.x,z:v.z,y:rests?t.y:y})
+  if(!sl.crate){const car=load as Vehicle;car.yaw=v.yaw;car.speed=0}
+  if(rests&&a.landed)this.letGo(v,a)
+ }
+ // A dropped car falls freely and lands on whatever is below: the infected
+ // under it are crushed; a roof or the lake finishes the car.
+ private plunge(v:Vehicle){
+  const s=this.state
+  v.fall=(v.fall??0)-gravity*dt
+  const t=this.support(v.x,v.z,v.y+.3),ny=v.y+v.fall*dt
+  if(ny>t.y){v.y=ny;return}
+  const impact=-v.fall
+  if(!t.inside)v.y=t.y
+  delete v.fall
+  const owner=s.players[v.dropper??'']??Object.values(s.players)[0]
+  delete v.dropper
+  this.fx('crash',v,'Drop')
+  if(!owner)return
+  for(const m of s.zombies)if(m.hp>0&&!m.inside&&Math.abs(m.x-v.x)<7&&Math.abs(m.z-v.z)<7&&Math.abs(m.y-v.y)<2.5&&hullGap(v,m.x,m.z)<.25)this.damage(m,owner,impact*gear.winch.crush,'ram')
+  const water=vehicles[v.name].water
+  const roof=!!t.id&&t.y>this.ground(v.x,v.z)+.3
+  const wet=!water&&this.wet(v.x,v.z)
+  if(water&&this.water(v.x,v.z))v.y=0
+  if(roof||wet||water&&!this.water(v.x,v.z))this.wreck(v,owner,999)
+  else if(impact>8)this.wreck(v,owner,(impact-8)*gear.winch.hurt)
+ }
+ // The loudspeaker calls the crowd to the street under the gun sight.
+ private broadcast(p:Player,v:Vehicle,a:Airframe){
+  const aim=gunAim(v),c=Math.cos(aim.pitch)
+  const dx=Math.sin(aim.yaw)*c,dy=Math.sin(aim.pitch),dz=-Math.cos(aim.yaw)*c
+  let spot:Pos|undefined
+  for(let t=2;t<=gear.speaker.reach;t+=2){
+   const x=aim.x+dx*t,y=aim.y+dy*t,z=aim.z+dz*t,floor=this.support(x,z,y+.5)
+   if(y<=floor.y){spot={x,y:floor.y,z};break}
+  }
+  if(!spot)return
+  const id='speaker:'+v.id
+  this.state.lures=(this.state.lures??[]).filter(l=>l.id!==id)
+  this.sound(id,'speaker',spot,{...spot,y:spot.y+1})
+  a.battery=Math.max(0,a.battery-.01)
+  this.fx('reload',p,'Speaker')
+ }
+ // ---- The paramotor's kits ----
+ private wingKits(p:Player,v:Vehicle,c:Command){
+  const w=v.wing!
+  v.drop=decay(v.drop??0)
+  // Reload drops a lit flare onto whatever is below.
+  if(c.reload&&fitted(v,'flares')&&(v.flares??0)>0&&!v.drop&&v.hp>0){
+   v.flares=(v.flares??0)-1;v.drop=1
+   const t=this.support(v.x,v.z,v.y+.3),spot={x:v.x,y:t.inside?v.y:t.y,z:v.z}
+   this.sound('flare:'+this.next(),'flare',spot,{...spot,y:spot.y+.2})
+   this.fx('ignite',{...spot,id:p.id},'flare')
+  }
+  // The spare can goes into the tank the moment it runs dry.
+  if(w.fuel<=0&&v.can){w.fuel=gear.can.fuel;v.can=false;this.fx('pickup',p,'Note:Spare can emptied into the tank')}
+  if(w.landed&&v.speed<1)this.cacheRestock(p,v)
+ }
+ // ---- Ground vehicle equipment ----
+ private equipment(p:Player,v:Vehicle,c:Command){
+  if(Math.abs(v.speed)>.1)delete v.ladder
+  if(Math.abs(v.speed)<1)this.cacheRestock(p,v)
+  if(fitted(v,'trailer')&&!v.cargo)this.loadTrailer(p,v)
+  if(fitted(v,'tackle'))this.fishing(p,v)
+  const list=vehicleModes(v)
+  if(!list.length)return
+  let mode=v.mode&&list.includes(v.mode)?v.mode:list[0]
+  if(c.arm)mode=list[(list.indexOf(mode)+c.arm+list.length*4)%list.length]
+  if(mode!==v.mode){v.mode=mode;this.fx('reload',p,'Payload')}
+  const pressed=!!c.fire&&!v.trigger
+  v.trigger=!!c.fire
+  const yaw=v.yaw+(c.yaw??0),pitch=clamp(c.pitch??0,-1.4,1.4)
+  if(v.gun)this.bowGun(p,v,mode==='bowgun'?c:{...c,fire:false},yaw,pitch)
+  if(mode==='hose'&&c.fire)this.hose(p,v,yaw,pitch,false)
+  if(mode==='foam'&&c.fire)this.hose(p,v,yaw,pitch,true)
+  if(mode==='lights'&&pressed)v.lights=!v.lights
+  if(mode==='lamp'&&pressed)v.lamp=!v.lamp
+  if(mode==='grill'&&pressed)v.grill=!v.grill
+  if(mode==='spikes'&&pressed&&(v.flares??0)>0)this.flareLine(p,v)
+ }
+ // Fed from a fire station's hydrants or drafting from the lake: the hose
+ // runs without its tank and the tanks fill.
+ hydrant(v:Vehicle){
+  if(Math.abs(v.speed)>1)return false
+  const k=gear.hose
+  if(this.lureSites.some(a=>a.kind==='alarm'&&dist(a.at,v)<k.station))return true
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;if(this.water(v.x+Math.sin(a)*k.lake,v.z-Math.cos(a)*k.lake))return true}
+  return false
+ }
+ // The turret nozzle on the cab roof follows the driver's view. Water knocks
+ // the infected down and back and douses fires; foam lays a slick.
+ private hose(p:Player,v:Vehicle,yaw:number,pitch:number,foam:boolean){
+  const k=gear.hose,s=this.state
+  const fed=!foam&&this.hydrant(v)
+  if(foam?(v.foam??0)<=0:!fed&&(v.water??0)<=0)return
+  if(foam)v.foam=Math.max(0,(v.foam??0)-dt)
+  else if(!fed)v.water=Math.max(0,(v.water??0)-dt)
+  const from=this.nozzle(v),reach=foam?14:k.reach
+  const dir={x:Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)}
+  if(!foam)for(const m of this.awake){
+   if(m.hp<=0||m.inside||m.wall||m.pile||Math.abs(m.x-from.x)>reach+1||Math.abs(m.z-from.z)>reach+1)continue
+   const dx=m.x-from.x,dy=m.y+1-from.y,dz=m.z-from.z,d=Math.hypot(dx,dy,dz)
+   const along=dx*dir.x+dy*dir.y+dz*dir.z
+   // The stream arcs down; a body counts across its width and the fall.
+   if(d>reach+.4||along<=0||Math.acos(clamp(along/d,-1,1))>k.cone+1.2/Math.max(1,d)+.012*d)continue
+   if(!this.visible(from,{...at(m),y:m.y+1}))continue
+   if(!m.alert)this.stale=true
+   m.climb=Math.max(m.climb,k.stun);m.burn=0;m.speed=0;delete m.meal
+   const h=Math.hypot(dir.x,dir.z)||1
+   m.y=this.move(m,dir.x/h*k.push*dt,dir.z/h*k.push*dt)
+   this.scorch(m,p,k.dps*dt)
+  }
+  if(s.tick%(foam?12:6)===0){
+   for(let t=1;t<=reach;t+=1){
+    const x=from.x+dir.x*t,y=from.y+dir.y*t-.012*t*t,z=from.z+dir.z*t,floor=this.support(x,z,y+.3)
+    if(floor.inside)break
+    if(y<=floor.y+.2||t>=reach){
+     const spot={x,y:floor.y,z}
+     if(foam)this.lather(spot);else this.douse(spot,2)
+     break
+    }
+   }
+  }
+  if(s.tick%4===0)this.fx(foam?'foam':'water',{...from,id:p.id},v.id)
+ }
+ // The monitor sits on the cab roof, a metre ahead of the truck's centre.
+ nozzle(v:Vehicle):Pos{return {...offset(v,v.yaw,1.2),y:v.y+3.3}}
+ private douse(spot:Pos,r:number){
+  const fires=this.state.fires
+  if(fires)this.state.fires=fires.filter(f=>Math.hypot(f.x-spot.x,f.z-spot.z)>r+f.r*.5||Math.abs(f.y-spot.y)>2)
+  for(const m of this.awake)if(m.burn&&Math.hypot(m.x-spot.x,m.z-spot.z)<r)m.burn=0
+ }
+ private lather(spot:Pos){
+  const k=gear.foam,list=this.state.foam??=[]
+  const near=list.find(f=>Math.hypot(f.x-spot.x,f.z-spot.z)<1.2&&Math.abs(f.y-spot.y)<1)
+  if(near)near.left=k.time
+  else{
+   list.push({id:this.next(),...spot,r:k.radius,left:k.time})
+   if(list.length>k.cap)list.shift()
+  }
+  this.douse(spot,k.radius)
+ }
+ private inFoam(m:Pos){
+  for(const f of this.state.foam!)if(Math.abs(m.x-f.x)<f.r&&Math.abs(m.z-f.z)<f.r&&Math.hypot(m.x-f.x,m.z-f.z)<f.r&&Math.abs(m.y-f.y)<1.5)return true
+  return false
+ }
+ // Six flares in a line across the road behind the car.
+ private flareLine(p:Player,v:Vehicle){
+  const k=gear.spikes,rear=hulls[v.name][2]
+  const c=offset(v,v.yaw,-(rear+k.back)),rx=Math.cos(v.yaw)*k.width/2,rz=Math.sin(v.yaw)*k.width/2
+  v.flares=(v.flares??0)-1
+  ;(this.state.lines??=[]).push({id:this.next(),ax:c.x-rx,az:c.z-rz,bx:c.x+rx,bz:c.z+rz,y:v.y,left:k.time})
+  this.fx('ignite',{...c,id:p.id},'flare')
+ }
+ // Whether a step from x,z to where m now stands crosses a burning flare line.
+ private fenced(m:Pos,x:number,z:number){
+  const ex=m.x-x,ez=m.z-z
+  if(!ex&&!ez)return false
+  for(const l of this.state.lines!){
+   if(Math.abs(m.y-l.y)>2.5)continue
+   const fx=l.bx-l.ax,fz=l.bz-l.az,den=ex*fz-ez*fx
+   if(!den)continue
+   const t=((l.ax-x)*fz-(l.az-z)*fx)/den,u=((l.ax-x)*ez-(l.az-z)*ex)/den
+   if(t>=0&&t<=1&&u>=-.05&&u<=1.05)return true
+  }
+  return false
+ }
+ private bowGun(p:Player,v:Vehicle,c:Command,yaw:number,pitch:number){
+  const g=v.gun!,w=mounted[mountedGun]
+  g.cooldown=decay(g.cooldown)
+  if(g.reload>0){
+   g.reload=decay(g.reload)
+   if(!g.reload){const n=Math.min(w.mag-g.ammo,g.reserve);g.reserve-=n;g.ammo+=n}
+  }else if((c.reload||!g.ammo)&&g.reserve&&g.ammo<w.mag){
+   g.reload=w.reload;this.fx('reload',p,mountedGun)
+  }else if(c.fire&&!g.cooldown&&g.ammo>0&&v.hp>0){
+   g.cooldown=w.delay;g.ammo--
+   this.shoot(p,w,mountedGun,false,{...this.bow(v),yaw:yaw+(this.random()-.5)*.004,pitch:pitch+(this.random()-.5)*.004})
+  }
+ }
+ // The bow gun's muzzle, on its pintle at the front rail.
+ bow(v:Vehicle):Pos{return {...offset(v,v.yaw,2.9),y:v.y+1.55}}
+ private fishing(p:Player,v:Vehicle){
+  const k=gear.tackle
+  if(Math.abs(v.speed)>.3||p.hurt>0||!this.water(v.x,v.z)){p.fish=0;return}
+  p.fish=(p.fish??0)+dt
+  if(p.fish>=k.time){
+   p.fish=0;p.hp=Math.min(100,p.hp+k.heal)
+   this.fx('pickup',p,'Note:A bass on the line. +'+k.heal+' health')
+  }
+ }
+ // Driving over a supply crate puts it on the trailer.
+ private loadTrailer(p:Player,v:Vehicle){
+  const s=this.state
+  const crate=s.pickups.find(a=>a.name===ammoCrate&&!a.inside&&sameLevel(a,v)&&hullGap(v,a.x,a.z)<1.2)
+  if(!crate)return
+  v.cargo=true
+  s.pickups.splice(s.pickups.indexOf(crate),1)
+  ;(s.resupply??=[]).push({...at(crate),name:crate.name,at:s.hours+config.grackle.respawnHours})
+  this.fx('pickup',p,'Trailer loaded')
+ }
+ // What a capsize costs without a dry bag: the carried item sinks. A kit
+ // waits at its site again.
+ private sink(p:Player){
+  const kit=kitByName.get(p.carry!)
+  if(kit)this.returnKit(kit)
+  this.fx('pickup',p,'Note:'+p.carry+' lost in the lake')
+  delete p.carry
+ }
+ private kitUpkeep(){
+  const s=this.state
+  for(const v of s.vehicles){
+   // Fitting: the fitter stays beside the vehicle, holding the kit.
+   const h=holder(v),f=h.fitting
+   if(f){
+    const m=s.players[f.by]
+    if(!m||m.hp<=0||m.vehicle||m.seat||m.carry!==kitName[f.kit]||v.driver||v.hp<=0||v.slung)delete h.fitting
+    else if(this.beside(m,v)&&m.hurt<=3.5){
+     f.t+=dt
+     if(s.tick%45===0)this.fx('reload',m,'Repair')
+     if(f.t>=kits[f.kit].fit){
+      (h.kits??={})[f.kit]=true
+      this.stockKit(v,f.kit)
+      delete m.carry;delete h.fitting
+      this.fx('pickup',m,'Fitted '+kitName[f.kit])
+     }
+    }
+   }
+   if(v.air?.sling)this.hang(v,v.air)
+   if(v.fall!==undefined&&!v.slung)this.plunge(v)
+   if(v.riders?.length){
+    v.riders=v.riders.filter(id=>s.players[id]?.seat===v.id&&s.players[id].hp>0)
+    for(const id of v.riders)this.perch(s.players[id],v)
+   }
+   if(v.hp<=0)continue
+   // Tanks fill from a hydrant or the lake.
+   if((fitted(v,'hose')||fitted(v,'foam'))&&s.tick%30===0&&this.hydrant(v)){
+    const fill=gear.hose.refill*.5
+    if(fitted(v,'hose'))v.water=Math.min(gear.hose.tank,(v.water??0)+fill)
+    if(fitted(v,'foam'))v.foam=Math.min(gear.foam.tank,(v.foam??0)+fill)
+   }
+   if(v.lights&&fitted(v,'lights'))this.pulse(v)
+   if(v.lamp&&fitted(v,'lamp')&&s.tick%30===0)this.illuminate(v)
+   if(v.grill&&fitted(v,'grill')&&s.tick%60===0)this.smell(v)
+   // A landed Grackle beside a loaded trailer takes its crate.
+   if(v.air?.landed&&(v.air.battery<.99||v.air.reserve<config.grackle.reserve)){
+    const cart=s.vehicles.find(o=>o.cargo&&o.hp>0&&fitted(o,'trailer')&&sameLevel(o,v)&&dist(o,v)<8)
+    if(cart){
+     const a=v.air
+     a.reserve+=config.grackle.refill;a.battery=1;v.hp=Math.min(100,v.hp+25)
+     this.restockPayloads(a)
+     cart.cargo=false
+     this.fx('pickup',{...at(v),id:v.driver||cart.driver||Object.values(s.players)[0]?.id||''},'Note:Grackle restocked from the trailer')
+    }
+   }
+  }
+  // Foam patches and flare lines burn out.
+  if(s.foam?.length)s.foam=s.foam.filter(f=>(f.left-=dt)>0)
+  if(s.lines?.length)s.lines=s.lines.filter(l=>(l.left-=dt)>0)
+ }
+ // The light bar and PA: the crowd within reach turns toward the car.
+ private pulse(v:Vehicle){
+  const s=this.state,r=gear.lights.radius
+  if(s.tick%15===0)this.fx('siren',v,'police')
+  if(s.tick%30)return
+  for(const m of s.zombies){
+   if(m.hp<=0||m.inside||Math.abs(m.x-v.x)>r||Math.abs(m.z-v.z)>r||dist(m,v)>r)continue
+   if(!m.alert)this.stale=true
+   m.alert=Math.max(m.alert,20);m.tx=v.x+(this.random()-.5)*6;m.tz=v.z+(this.random()-.5)*6
+  }
+ }
+ // The pickup's roof lamp shines along the driver's view, or ahead when
+ // parked; rare infected caught in it are marked on the map.
+ lampAim(v:Vehicle){
+  const d=this.state.players[v.driver]
+  return {from:{x:v.x,y:v.y+2.1,z:v.z},yaw:d?d.yaw:v.yaw,pitch:d?Math.min(0,d.pitch):-.08}
+ }
+ private illuminate(v:Vehicle){
+  const k=gear.lamp,{from,yaw}=this.lampAim(v)
+  for(const m of this.awake){
+   if(m.hp<=0||m.inside||!special.has(m.kind)||Math.abs(m.x-v.x)>k.range||Math.abs(m.z-v.z)>k.range)continue
+   const d=dist(m,v)
+   if(d>k.range||Math.abs(wrap(Math.atan2(m.x-v.x,v.z-m.z)-yaw))>k.cone+1/Math.max(1,d))continue
+   if(this.visible(from,{...at(m),y:m.y+1}))this.sighted(m)
+  }
+ }
+ // Smoke off the grill: every Gorger for blocks comes to the shore for it,
+ // and the infected close by smell it too.
+ private smell(v:Vehicle){
+  const k=gear.grill
+  for(const m of this.state.zombies){
+   if(m.hp<=0||m.inside)continue
+   const d=dist(m,v)
+   if(d>(m.kind==='gorger'?k.gorger:k.smell))continue
+   if(!m.alert)this.stale=true
+   m.alert=Math.max(m.alert,20);m.tx=v.x+(this.random()-.5)*8;m.tz=v.z+(this.random()-.5)*8
+   delete m.meal
   }
  }
  step(commands:Record<string,Command>={}):Sfx[]{
@@ -2752,7 +3316,10 @@ export class Simulation extends City{
   this.wave()
   this.restock()
   this.upkeep()
+  this.kitUpkeep()
   if(this.stale)this.wake(players)
+  this.hushed.clear()
+  for(const v of s.vehicles)if(v.driver&&fitted(v,'silencer'))this.hushed.add(v.driver)
   const awake=this.awake
   this.corpses.length=0;this.corpseIds.clear()
   for(const m of awake)if(m.hp<=0&&(m.flesh??1)>0){this.corpses.push(m);this.corpseIds.set(m.id,m)}

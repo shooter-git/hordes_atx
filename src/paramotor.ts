@@ -1,6 +1,7 @@
 import { clamp, within } from './city'
 import { simulationHz } from './gridPower'
 import type { Command, Player, Simulation, Vehicle } from './sim'
+import { gear } from './upgrades'
 
 export const shores = { x: -1007, z: 1460, yaw: 0.2 }
 export const packedWing = () => ({
@@ -69,6 +70,9 @@ function treeContact(sim: Simulation, v: Vehicle, x: number, z: number, sin: num
 // brief reduction in sink, then loses lift as the canopy approaches stall.
 export function powerWing(sim: Simulation, v: Vehicle, p: Player, c: Command) {
   const w = v.wing!
+  // A larger wing kit: less sink and a softer landing, slower in roll.
+  const big = !!v.kits?.wing,
+    k = gear.wing
   const f = clamp(c.forward ?? 0),
     turn = clamp(c.right ?? 0)
   const brake = c.brake ? 1 : Math.max(0, -f)
@@ -87,13 +91,13 @@ export function powerWing(sim: Simulation, v: Vehicle, p: Player, c: Command) {
       w.vy = 1.1
     }
   } else {
-    w.bank += (turn * 0.56 - w.bank) * dt * 2.25
+    w.bank += (turn * 0.56 * (big ? k.roll : 1) - w.bank) * dt * 2.25 * (big ? k.roll : 1)
     v.yaw += (dt * 9.81 * Math.tan(w.bank)) / Math.max(7, v.speed)
-    const trim = 10.8 + w.throttle * 0.8 - 5.9 * w.brake
+    const trim = 10.8 + (big ? k.trim : 0) + w.throttle * 0.8 - 5.9 * w.brake
     const flare = Math.max(v.speed - trim, 0) * 0.36
     v.speed += dt * (trim - v.speed) * 1.24
     const stall = Math.max(0, 7.4 - v.speed) * w.brake
-    let climb = 4.5 * w.throttle - 1.32 + flare - 2 * w.bank * w.bank - stall * 1.5
+    let climb = 4.5 * w.throttle - 1.32 * (big ? 1 - k.sink : 1) + flare - 2 * w.bank * w.bank - stall * 1.5
     if (v.y > 330) climb = Math.min(climb, 0)
     w.vy = slew(w.vy, climb, 4.5)
   }
@@ -132,7 +136,7 @@ export function powerWing(sim: Simulation, v: Vehicle, p: Player, c: Command) {
   if (w.landed && v.y - floor.y > 0.45) w.landed = false
   if (w.landed || v.y + w.vy * dt <= floor.y) {
     if (!w.landed) {
-      damage += Math.max(0, -w.vy - 2.65) * 11
+      damage += Math.max(0, -w.vy - 2.65 * (big ? k.landing : 1)) * 11
       v.speed = Math.min(v.speed, 5)
     }
     w.landed = true
