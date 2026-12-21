@@ -36,6 +36,98 @@
       "license": "own"
     },
     {
+      "path": "public/models/fleet/bike-cab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/bike.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/bus-cab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/bus.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/cart-cab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/cart.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/fire-cab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/fire.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/kayak-cab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/kayak.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/kits.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/pedicab-cab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/pedicab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/pickup-cab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/pickup.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/police-cab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/police.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/pontoon-cab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/pontoon.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/scooter-cab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/scooter.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/sedan-cab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/sedan.bin",
+      "license": "own"
+    },
+    {
       "path": "public/models/gorger/gorger.bin",
       "license": "own"
     },
@@ -53,6 +145,114 @@
     },
     {
       "path": "public/models/gorger/gorger_rough.jpg",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/deputy-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/deputy-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/guard-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/guard-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/hoodie-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/hoodie-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/infected.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/office-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/office-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/officer-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/officer-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/polo-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/polo-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/runner-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/runner-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/scrubs-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/scrubs-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/starved-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/starved-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/tee-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/tee-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/trooper-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/trooper-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/turnout-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/turnout-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/worker-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/infected/worker-normal.ktx2",
       "license": "own"
     },
     {

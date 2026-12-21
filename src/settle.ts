@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { rollingFrame } from './fleet'
+import { modelledFrame } from './fleetModel'
 import type { Pos, Vehicle } from './sim'
 
 // Fit the underside of a static prop to the same triangles the player sees.
@@ -72,7 +73,7 @@ export function wheelSpans(v: Vehicle): [number, number] {
 
 // Render-only history. It never enters saves, network packets or the fixed tick.
 function chassis(object: T.Group, v: Vehicle) {
-  const frame = rollingFrame(object)
+  const frame = modelledFrame(object) ?? rollingFrame(object)
   if (!frame) return
   object.children[0].visible = false
   object.add(frame)

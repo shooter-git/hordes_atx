@@ -1,6 +1,7 @@
 import { wingModel, wingEye } from './wingModel'
 import { roadGlass } from './vehicleGlass'
 import * as T from 'three'
+import { modelled, modelledCabin } from './fleetModel'
 import { Batch, lit, type V } from './mesh'
 import { cockpitFrame, grackleModel, pilotEye } from './grackle'
 
@@ -650,7 +651,11 @@ function finish(g:Batch,l:Batch,name:string,gl?:Batch) {
   return group.clone()
 }
 
-export function vehicle(name:string):T.Group {
+// The bodies below stand in until the modelled ones arrive (src/fleetModel.ts)
+// and wherever they can't be had. id picks the paint and wear of one vehicle.
+export function vehicle(name:string,id=''):T.Group {
+  const better=modelled(name,id)
+  if(better)return better
   const existing=models.get(name)
   if(existing)return existing.clone()
   if(name==='Paramotor')return wingModel(false)
@@ -667,7 +672,9 @@ export function vehicle(name:string):T.Group {
   return finish(g,l,name)
 }
 
-export function cockpit(name:string):T.Group {
+export function cockpit(name:string,id=''):T.Group {
+  const better=modelledCabin(name,id)
+  if(better)return better
   const key='cockpit '+name,existing=models.get(key)
   if(existing)return existing.clone()
   if(name==='Paramotor')return wingModel(true)

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, lit } from './mesh'
+import { modelledKit } from './fleetModel'
 import { hulls, kits, type Kit, type Vehicle } from './sim'
 
 // Upgrade kits as found on the street, and as fitted to each vehicle. Model
@@ -93,6 +94,8 @@ export function speakerModel(): T.Group {
 const built = new Map<string, T.Group>()
 function fittedPart(kit: Kit, name: string): T.Group | undefined {
   const key = kit + '|' + name
+  const better = kits[kit].vehicle === name ? modelledKit(kit) : undefined
+  if (better) return better
   const cached = built.get(key)
   if (cached) return cached.clone()
   const [w, front, rear, h] = hulls[name] ?? [1, 2, 2, 1.5]

@@ -9,9 +9,11 @@
 // - big decoration batches are split for street culling first (that reads the
 //   vertices once and keeps rewriting only the index, which stays);
 // - a broken street fixture is folded away on the graphics card instead, from
-//   the first vertex of each fixture, kept aside.
+//   the first vertex of each fixture, kept aside;
+// - the modelled vehicles give up their vertices as they are drawn.
 import * as T from 'three'
 import { asphalt, concrete, earth, facade, fixtureHooks } from '../downtown'
+import { fleetArrays } from '../fleetModel'
 import { countyGarage } from '../garagePlan'
 import type { GameView } from '../render'
 import { cullDecor, type StreetVisibility } from '../streetVisibility'
@@ -36,6 +38,8 @@ function droppable(o: T.Object3D): o is T.Mesh {
 
 export function lighten(view: GameView) {
   const city = view.city
+  // The vehicles' vertices are never read again either.
+  fleetArrays.keep = false
   const gl = view.renderer.getContext() as WebGL2RenderingContext
   const kept = new WeakMap<T.BufferGeometry, Kept>()
   const prepared = new WeakSet<T.Group>()

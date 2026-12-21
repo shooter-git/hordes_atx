@@ -54,6 +54,12 @@ export async function warm(view: GameView, player: Player) {
   await loadGorger()
   const gorger = new GorgerBody()
   view.horde.add(gorger.object)
+  // The vehicles' shaders: every body, pane, kit and driver's view shares
+  // these few, so one of each kind is enough.
+  const { loadFleet, sampler } = await import('../fleetModel')
+  await loadFleet()
+  const vehicles = sampler()
+  scene.add(vehicles)
   scene.updateMatrixWorld(true)
   const lights: T.Light[] = []
   scene.traverse((o) => {
@@ -102,6 +108,7 @@ export async function warm(view: GameView, player: Player) {
   }
   for (const light of lights) light.layers.disable(layer)
   view.horde.remove(gorger.object)
+  scene.remove(vehicles)
   gorger.dispose()
 }
 

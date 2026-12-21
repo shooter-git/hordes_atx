@@ -12,6 +12,7 @@ import {byRiver,riverDeck,riverBarrier,recoverRiver} from './riverGrade'
 import {firstDeck,firstBarrier,recoverFirstWater} from './firstGrade'
 import {firstAt,firstLocal,firstRoadHalf,firstRoadY} from './firstPlan'
 import {byPfluger,byFirst,underLamar,recoverSpan,pflugerDeck} from './bridgeGrade'
+import {uniformAt} from './posts'
 import {countyGarage,garageWalk,byGarage,garageMouth,garagePoint,deckHeight,garageCeiling,garageAccess} from './garagePlan'
 import {byCivic,civicBlock} from './civicGrade'
 import {atPlaza} from './libraryPlan'
@@ -39,7 +40,7 @@ export type Player=Body & {seat?:string,fish?:number,rig?:Rig,carry?:string,perk
 export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'|'brood'|'drowned'
 // drawn: seconds still following a loudspeaker call or a flare, which
 // outweighs a player in sight farther than a few metres.
-export type Zombie=Body & {drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
+export type Zombie=Body & {look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
 // ferry: flying itself to a charging pad after a call, from ox, oz through
@@ -620,9 +621,9 @@ export class Simulation extends City{
   delete s.players[id]
   this.stale=true
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,postRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,postRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -809,6 +810,7 @@ export class Simulation extends City{
   this.openGarage()
   if(!wingRevision)this.addParamotor()
   else if(wingRevision<2)this.moveParamotor()
+  if(!postRevision)for(const m of this.state.zombies)this.enlist(m)
   this.events=[]
  }
  // The old garage lobby was a separate room. Put its occupants on
@@ -825,10 +827,19 @@ export class Simulation extends City{
    if('tx' in actor){actor.tx=x;actor.tz=z}
   }
  }
+ // Deputies fell at the courthouses and troopers at the Capitol. A body in a
+ // lobby belongs to the building whose door it is behind.
+ private enlist(m:Zombie){
+  if(m.kind==='brood'||m.kind==='gorger'||m.kind==='drowned')return
+  const at=m.inside?this.rooms.get(m.inside)?.door??m:m
+  const look=uniformAt(m.id,at.x,at.z)
+  if(look!==undefined)m.look=look
+ }
  spawn(a:Pos,inside='',special?:Kind,quiet=false){
   const r=special?0:this.random(),kind:Kind=special??(r<.05?'heavy':r<.2?'runner':r<.26?'crawler':'shambler')
   const hp=kind==='gorger'||kind==='howler'||kind==='spire'||kind==='brood'||kind==='drowned'?species[kind].hp:kind==='heavy'?265:kind==='crawler'?58:90
   const m:Zombie={...body(this.next(),a,this.random()*Math.PI*2),kind,inside,hp,hit:0,dead:0,phase:this.random()*6.28,climb:0,alert:0,tx:a.x,tz:a.z,attack:0}
+  this.enlist(m)
   this.state.zombies.push(m)
   this.awake.push(m);this.rosterSize=this.state.zombies.length
   this.state.streak=0
