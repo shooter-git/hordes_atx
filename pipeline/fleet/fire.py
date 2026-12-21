@@ -75,7 +75,7 @@ def build(folder):
     side = lambda q: lambda x, y, z: np.where(np.abs(x) > .9, q(z, y), 1.)
     for q in (door_line(-4.16, -3.18), door_line(-3.10, -1.94)):
         m.seam(lambda x, y, z, q=q: np.where((np.abs(x) > .9) & (arch(y, z) > .62), q(z, y), 1.), .018)
-    m.seam(lambda x, y, z: np.where(z < -4.0, y - .72, 1.), .018)
+    m.seam(lambda x, y, z: np.where((z < -4.0) & (np.abs(x) < 1.0), y - .72, 1.), .018)
     m.edge(lamp_head, .018)
     m.edge(grille, .018)
     m.paint(m.at(stripe) < 0, PAINT2)

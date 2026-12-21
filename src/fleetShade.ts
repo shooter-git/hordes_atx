@@ -134,6 +134,8 @@ if(harm>.02){
   vec3 middle=vec3(0.,.55,clamp(position.z,-3.8,3.8)*.8);
   transformed-=normalize(position-middle)*harm*hit*.085*smoothstep(.1,.5,length(position-middle));
   transformed+=k*vec3(.010,.013,.012)*harm;
+  // Lettering has its own few corners: hold it clear of the bent panel.
+  if(abs(vSurf.y-${K.decal})<.5) transformed+=normal*.045*harm;
 }
 #endif
 `
@@ -206,10 +208,13 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       }
       if(${is('grain')}) { base*=.86+.3*pebble;
         #ifdef CABIN
-        base=base*1.7+.004;
+        base=base*2.5+.008;
         #endif
         rough=min(1.,rough+.2*(pebble-.5)); }
       if(${is('cloth')}) base*=.82+.38*weave;
+      #ifdef CABIN
+      if(${is('cloth')}) base=base*1.5+.010;
+      #endif
       if(${is('checker')}){
         vec2 c=tile*26.; vec2 e=abs(fract(c)-.5);
         bool odd=mod(floor(c.x)+floor(c.y),2.)>.5;
@@ -307,6 +312,8 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         float through=(1.-shaded)*step(.0,sun.y);
         reflectedLight.directDiffuse*=through;
         reflectedLight.directSpecular*=through;
+        // The head lamp hangs just ahead of the glass: it must not flood in.
+        reflectedLight.directDiffuse*=1.-.72*roadNight;
         reflectedLight.indirectDiffuse*=.80;
       }
       #endif
@@ -418,7 +425,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         float phase=vTone.r>vTone.b?1.:2.;
         float cell_=fract(vLocal.x*9.);
         outgoingLight*=.7+.5*smoothstep(.1,.3,abs(cell_-.5));
-        glow=(vTone.r>vTone.b?vec3(1.,.012,.010):vec3(.015,.07,1.))*step(.5,1.-abs(lamps.z-phase))*3.6;
+        glow=(vTone.r>vTone.b?vec3(1.,.012,.010):vec3(.004,.045,.62))*step(.5,1.-abs(lamps.z-phase))*3.2;
       }
       outgoingLight+=glow*(1.-burn);
       `

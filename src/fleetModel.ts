@@ -244,7 +244,7 @@ export function loadFleet() {
         console.warn('Driver view failed to load', name, e)
       }
     }
-  })()
+  })().catch((e) => console.warn('Vehicle models failed to load', e))
   return loading
 }
 

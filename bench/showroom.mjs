@@ -418,6 +418,21 @@ const run = {
         },
         n
       )
+    for (const [n, hour, look, hp] of [['Sedan', 21, 0, 100], ['Fire truck', 21, 0, 100], ['Sedan', 15, 0.9, 30], ['Pickup', 15, -0.9, 100], ['Police cruiser', 13, 2.9, 100], ['City bus', 13, 2.9, 100]])
+      await shot(
+        `cockpit-${n.replace(/ /g, '_')}-${hour}-${look}`,
+        ({ n, hour, look, hp }) => {
+          const s = atx.sim.state
+          s.hours = hour
+          s.zombies = []
+          const c = { ...structuredClone(parked.find((a) => a.name === n)), id: 'show' + n + hour + look, ...at(0, 0), yaw: base.yaw, driver: P.id, speed: 14, hp }
+          s.vehicles = [c]
+          Object.assign(P, at(0, 0), { yaw: base.yaw + look, pitch: -0.2, vehicle: c.id })
+          step(10, 1 / 30)
+          P.vehicle = ''
+        },
+        { n, hour, look, hp }
+      )
   },
 }
 for (const s of scenes.length ? scenes : Object.keys(run)) {

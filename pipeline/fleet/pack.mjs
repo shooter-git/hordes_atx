@@ -181,7 +181,8 @@ for (const file of readdirSync(from).filter((f) => f.endsWith('.json') && (!only
     const mats = new Uint32Array(data, at, h.triangles)
     at += h.triangles * 4
     const fine = weld(rows, mats, h.triangles)
-    const near = reduce(fine, h.err[0], 0)
+    // A cabin is looked at from arm's length, a body from across a lane.
+    const near = reduce(fine, h.err[0] * (head.name.endsWith('-cab') ? 1 : 1.5), 0)
     const packed = compact(fine, near)
     const levels = [new Uint32Array(near).map((i) => packed.map[i])]
     const own = { v: packed.v, index: levels[0], head: h }

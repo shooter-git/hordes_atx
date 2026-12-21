@@ -65,7 +65,7 @@ def steering(model, at, r, tilt, big=False):
     # The seam where the wrap is sewn, on the inside of the rim.
     for k in range(72):
         b = 2 * pi * k / 72
-        s.box(LINER, ((r - .0158) * np.cos(b), (r - .0158) * np.sin(b), .004), (.0022, .0075, .0016), .0005, turn(0, 0, b))
+        s.box(VINYL, ((r - .0158) * np.cos(b), (r - .0158) * np.sin(b), .004), (.0022, .0075, .0016), .0005, turn(0, 0, b))
     dish = -.030
     for b, w in ((0, .030), (pi, .030), (-pi / 2, .036)):
         c, d = np.array([np.cos(b), np.sin(b), 0]), np.array([-np.sin(b), np.cos(b), 0])

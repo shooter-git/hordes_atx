@@ -329,6 +329,7 @@ export class GameView {
         if (stale && !stale.userData.fleet && fleetReady(v.name)) {
           this.scene.remove(stale)
           this.props.delete(key)
+          for (const m of stale.children) if (m instanceof T.Mesh) m.geometry.dispose()
         }
         const o = prop(key, () => vehicle(v.name, v.id))
         dressVehicle(o, v, dist(p, v) / this.focus.scale, this.quality, night.value, this.elapsed, dt)
