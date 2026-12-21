@@ -88,3 +88,21 @@ node packages/qa-browser/src/cli.ts check <path to .cache/ats/creation> <report 
 
 `ats.json` declares the high tier: the checks play the game at Medium on a phone, a tablet and a
 laptop and measure it against that tier's budgets.
+
+## Following the repository
+
+All the Spaces builds a followed repository from GitHub's archive of it, which holds Git LFS
+pointers rather than the models, textures and sounds, and it doesn't run `pack.mjs`. So the
+creation follows the `ats` branch instead of `main`. Each push to `main`, once the Verify workflow
+has passed, packs the creation (`ats/pack.mjs`) and `ats/branch.sh` commits the project to `ats`
+as plain files, with the change's own title as the first line, which the app shows with the
+update. Nothing is committed when the creation comes out the same (a change to the docs, say).
+Don't edit `ats` by hand: the next pack builds on it. Verify packs every pull request too, so a
+new asset `pack.mjs` can't credit fails there rather than after merging.
+
+To follow it, open the creation's page in the app and choose Follow it: GitHub, repository
+`shooter-git/hordes_atx`, no folder, Newest on a branch, `ats`. With Wait for me to try them, a
+new version passes the app's checks and waits for you to try it before anyone else plays it.
+
+The packed project is about 53 MB (33 MB as GitHub's archive; the app takes archives up to
+150 MB). Only files that change add to the branch.
