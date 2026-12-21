@@ -1774,5 +1774,63 @@
    }
   ],
   "streamed": true
+ },
+ "jingle": {
+  "loop": true,
+  "crossfade": 0.12,
+  "rms": -19,
+  "threshold": -110,
+  "attack": 0.01,
+  "fade": 0.006,
+  "filter": "highpass=f=220,lowpass=f=7000",
+  "variants": [
+   {
+    "file": "x/fs-128573.mp3",
+    "sha256": "5c9ddebb2cff2160a7137b72066ba99471d22d7744dee8c05e794218372222e7",
+    "start": 22.756,
+    "duration": 6.502
+   },
+   {
+    "file": "x/fs-128573.mp3",
+    "sha256": "5c9ddebb2cff2160a7137b72066ba99471d22d7744dee8c05e794218372222e7",
+    "start": 12.26,
+    "duration": 6.548
+   },
+   {
+    "file": "x/fs-128573.mp3",
+    "sha256": "5c9ddebb2cff2160a7137b72066ba99471d22d7744dee8c05e794218372222e7",
+    "start": 2.601,
+    "duration": 6.502
+   }
+  ]
+ },
+ "mariachi": {
+  "loop": true,
+  "crossfade": 0.25,
+  "rms": -18,
+  "threshold": -110,
+  "attack": 0.01,
+  "fade": 0.006,
+  "filter": "highpass=f=90,lowpass=f=10000",
+  "variants": [
+   {
+    "file": "x/fs-177304.mp3",
+    "sha256": "42452cc953661fbbd27f61549b4778cb64b6fe2318a336867e9d37db0042223a",
+    "start": 20.248,
+    "duration": 20.944
+   },
+   {
+    "file": "x/fs-177304.mp3",
+    "sha256": "42452cc953661fbbd27f61549b4778cb64b6fe2318a336867e9d37db0042223a",
+    "start": 61.208,
+    "duration": 19.505
+   },
+   {
+    "file": "x/fs-177304.mp3",
+    "sha256": "42452cc953661fbbd27f61549b4778cb64b6fe2318a336867e9d37db0042223a",
+    "start": 87.864,
+    "duration": 23.917
+   }
+  ]
  }
 }

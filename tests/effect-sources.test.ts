@@ -14,6 +14,7 @@ test('All installed effects match the bank and have a reviewed source', () => {
   const bsb = docs('effect-sources')
   const recordings = [
     docs('car-alarm-recordings'),
+    docs('music-recordings'),
     docs('paramotor-audio'),
     docs('gorger-recordings'),
     docs('voice-recordings'),
