@@ -75,7 +75,7 @@ export class Together {
   private outbox: Packed[] = []
   private seq = 0
   private firstUnsent = 1
-  private history = new Map<number, { p: Pose; v?: Pose }>()
+  private history = new Map<number, { p: Pose; v?: Pose; seat: string }>()
   private sendClock = 0
   private latest?: Snapshot
   private targets = new Map<string, Record>()
@@ -210,7 +210,7 @@ export class Together {
     const p = sim.state.players[local]
     if (p) {
       const v = p.vehicle ? sim.state.vehicles.find((a) => a.id === p.vehicle && a.driver === local) : undefined
-      this.history.set(this.seq, { p: pose(p), v: v && pose(v) })
+      this.history.set(this.seq, { p: pose(p), v: v && pose(v), seat: seat(p) })
       if (this.history.size > 300) this.history.delete(this.history.keys().next().value!)
     }
     this.seq++
@@ -491,10 +491,17 @@ export class Together {
     const p = s.players[local]
     const was = this.history.get(ack)
     if (q.hp > 0) this.waiting = 0
-    if (!p || !was || p.hp <= 0 || q.hp <= 0 || q.vehicle !== p.vehicle || q.inside !== p.inside || q.roof !== p.roof) {
-      // Seats, doors, deaths and arrivals are the owner's to decide.
+    // Seats, doors, deaths and arrivals are the owner's to decide: where the
+    // owner disagrees with what this copy did with the same command, take
+    // the owner's player whole and start predicting afresh.
+    if (!p || p.hp <= 0 || q.hp <= 0 || (was && seat(q) !== was.seat)) {
       s.players[local] = structuredClone(q)
       this.history.clear()
+      return
+    }
+    // A command from before the last fresh start: nothing to compare with.
+    if (!was) {
+      p.hp = q.hp
       return
     }
     // Commands the owner hasn't used yet left the player where they were,
@@ -577,6 +584,8 @@ function fold(list: Command[]): Command {
 }
 const turnOf = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 const pose = (a: Pose): Pose => ({ x: a.x, y: a.y, z: a.z, yaw: a.yaw })
+// Where a player is: which vehicle, room and roof.
+const seat = (p: Player) => [p.vehicle, p.inside, p.roof].join('|')
 
 // Moves a predicted body by how far the owner's differs from where it was;
 // returns how far it moved it.
