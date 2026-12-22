@@ -46,6 +46,7 @@ Headroom below every bridge is in [freeway-clearances.csv](freeway-clearances.cs
 - Lane widths of 3.6 m, tapers and gore markings, fitted between the measured edges.
 - Paved slopes below the bridge ends, 17 m long with straight edges.
 - The bank where the lake boardwalk rounds the northbound abutment. The trail is mapped through it, so a strip about 4 m wide is cut down to the boardwalk's 2 m.
+- Signal poles and arms at the frontage roads. The City's table gives the junctions; each pole steps back to the surveyed verge.
 - The wording of the overhead signs. Gantry positions were read from the lidar. Lettering is plain, without shields.
 - Gaps in the median barrier, the parking stalls below the viaduct and the bedding under the decks belong to the story.
 - A triangle of ground east of x 541 and south of z 2742 lies outside the local tiles and stays on the old elevation grid. The tile is `USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097511a2_LAS_2019.laz` in the same USGS collection, 71.7 MB. It has not been used.

@@ -2,8 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import * as T from 'three'
-import { freewayCell, freewayDecks, freewayFloor } from '../src/freeway'
+import { freewayCell, freewayDecks, freewayFloor, freewayKind, groundKinds } from '../src/freeway'
 import { FreewayArt, outsideFreeway } from '../src/freewayArt'
+import { freewaySignals } from '../src/freewaySignals'
 import { clearances } from '../src/freewaySigns'
 import type { World } from '../src/world'
 
@@ -128,4 +129,14 @@ test('headroom signs state less than the measured clearance', () => {
   const signs = clearances()
   assert.ok(signs.length >= 10)
   for (const { text } of signs) assert.match(text, /^CLEARANCE 1[2-7] FT \d+ IN$/)
+})
+
+test('signals stand on the verge at the frontage roads, under open sky', () => {
+  const signals = freewaySignals(world)
+  assert.ok(signals.length > 30, `${signals.length} signals`)
+  for (const { at, name } of signals) {
+    const kind = freewayKind(...at)
+    assert.ok(kind !== groundKinds.road && kind !== groundKinds.main, `${name} at ${at}`)
+    assert.equal(freewayDecks(...at).length, 0)
+  }
 })
