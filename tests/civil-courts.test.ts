@@ -37,9 +37,9 @@ const model = (id: string, near: boolean) => {
 }
 test('The courts and their plaza are sound, bounded meshes at both distances', () => {
   for (const [id, near, most] of [
-    [courtsId, true, 16500],
+    [courtsId, true, 11600],
     [courtsId, false, 4000],
-    [courtsPlaza, true, 6800],
+    [courtsPlaza, true, 6000],
     [courtsPlaza, false, 1400],
   ] as const) {
     const { g, light } = model(id, near)

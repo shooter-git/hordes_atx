@@ -68,8 +68,13 @@ export function siteProps(f: Frame, g: Batch, ground: Ground, near: boolean, lig
     const turn = Math.atan2(b[1] - a[1], b[0] - a[0])
     const p = (t: number, dy: number): V => at(a[0] + (b[0] - a[0]) * t, y + (Y - y) * t + dy, a[1] + (b[1] - a[1]) * t)
     for (let i = 0; i <= n; i++) {
-      const [x, yy, z] = p(i / n, h / 2)
-      g.box(c, x, yy, z, 0.045, h, 0.045, -f.angle - turn)
+      // Four sides only: the rail covers the top and the foot is set in stone.
+      const [cu, cv] = [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n],
+        low = y + ((Y - y) * i) / n,
+        r = 0.032
+      const post = (j: number, dy: number): V =>
+        at(cu + r * Math.cos(turn + ((j + 0.5) * Math.PI) / 2), low + dy, cv + r * Math.sin(turn + ((j + 0.5) * Math.PI) / 2))
+      for (let j = 0; j < 4; j++) g.quad(post(j, 0), post(j + 1, 0), post(j + 1, h), post(j, h), c, 1, 1, 0.85)
     }
     // Upright faces and a flat top; both sides of a face are drawn.
     const bar = (lo: number, hi: number) => {
@@ -91,7 +96,7 @@ export function siteProps(f: Frame, g: Batch, ground: Ground, near: boolean, lig
     const y = height(u, v),
       top = y + tall
     g.cyl(0xa3a5a0, ...at(u, y + tall / 2, v), 0.065, tall, 0, 0, near ? 9 : 5)
-    g.oval(0xc79e50, ...at(u, top + 0.06, v), 0.1, 0.1, 0.1, 0, 0, 0, !near)
+    g.oval(0xc79e50, ...at(u, top + 0.06, v), 0.1, 0.1, 0.1, 0, 0, 0, true)
     const h = 1.5,
       w = kind === 'nation' ? 1.9 * h : 1.5 * h
     const point = (t: number, b: number, d: number): V => {
@@ -104,7 +109,7 @@ export function siteProps(f: Frame, g: Batch, ground: Ground, near: boolean, lig
     }
     // The cloth shares the marked flag coordinates that sway in the wind.
     const patch = (a: number, b: number, A: number, B: number, tint: number, d = 0) => {
-      const n = Math.max(1, Math.ceil((A - a) * (near ? 11 : 4)))
+      const n = Math.max(1, Math.ceil((A - a) * (near ? 9 : 4)))
       for (let j = 0; j < n; j++) {
         const s = a + ((A - a) * j) / n,
           t = a + ((A - a) * (j + 1)) / n
@@ -143,8 +148,8 @@ export function siteProps(f: Frame, g: Batch, ground: Ground, near: boolean, lig
   }
   function bollard(u: number, v: number, c = 0x3c4144) {
     const y = height(u, v)
-    g.cyl(c, ...at(u, y + 0.46, v), 0.11, 1.0, 0, 0, near ? 10 : 6)
-    if (near) g.cyl(0xc9ccca, ...at(u, y + 0.86, v), 0.114, 0.07, 0, 0, 10)
+    g.cyl(c, ...at(u, y + 0.46, v), 0.11, 1.0, 0, 0, near ? 8 : 6)
+    if (near) g.cyl(0xc9ccca, ...at(u, y + 0.86, v), 0.114, 0.07, 0, 0, 8)
   }
   function lamp(u: number, v: number, tall = 3.6) {
     const y = height(u, v)
@@ -159,8 +164,8 @@ export function siteProps(f: Frame, g: Batch, ground: Ground, near: boolean, lig
     const part = (k: number, a: number, h: number, b: number, w: number, t: number, d: number) =>
       box(k, u + a * c - b * s, y + h, v + a * s + b * c, w, t, d, turn)
     for (const a of [-0.78, 0.78]) part(0x74797a, a, 0.24, 0, 0.07, 0.48, 0.46)
-    for (let k = 0; k < 4; k++) part(galvanized, 0, 0.46, -0.19 + k * 0.125, 1.8, 0.035, 0.085)
-    for (let k = 0; k < 3; k++) part(galvanized, 0, 0.6 + k * 0.12, 0.27, 1.8, 0.075, 0.035)
+    for (let k = 0; k < 3; k++) part(galvanized, 0, 0.46, -0.17 + k * 0.165, 1.8, 0.035, 0.12)
+    for (let k = 0; k < 2; k++) part(galvanized, 0, 0.64 + k * 0.17, 0.27, 1.8, 0.11, 0.035)
   }
   function shade(u: number, v: number, c: number) {
     // A cafe table, two chairs and an open parasol.
