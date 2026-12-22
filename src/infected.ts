@@ -1,7 +1,7 @@
 import * as T from 'three'
 import type { ActorLight } from './actorLight'
-import { dropAfterUpload, dropTopLevel } from './device'
 import { free } from './free'
+import { download, sheet as unpack, unpacker } from './sheets'
 
 // The infected up close: thirteen bodies sculpted, dressed, draped and painted
 // by pipeline/infected (docs/infected.md), on the skeleton src/horde.ts poses.
@@ -67,32 +67,15 @@ export function loadInfected(renderer: T.WebGLRenderer, light: ActorLight, small
 }
 
 async function fetchBodies(renderer: T.WebGLRenderer, light: ActorLight, small: boolean) {
-  const [{ MeshoptDecoder }, { KTX2Loader }, file] = await Promise.all([
+  const [{ MeshoptDecoder }, loader, file] = await Promise.all([
     import('three/addons/libs/meshopt_decoder.module.js'),
-    import('three/addons/loaders/KTX2Loader.js'),
-    fetch(base() + 'infected.bin').then((r) => {
-      if (!r.ok) throw Error('infected.bin: ' + r.status)
-      return r.arrayBuffer()
-    }),
+    unpacker(renderer),
+    download(base() + 'infected.bin'),
   ])
   await MeshoptDecoder.ready
   const data = readBodies(file, small, MeshoptDecoder)
-  const loader = new KTX2Loader()
-    .setTranscoderPath(import.meta.env.BASE_URL + 'basis/')
-    .setWorkerLimit(1)
-    .detectSupport(renderer)
-  const sheet = async (name: string, colour: boolean) => {
-    const r = await fetch(base() + name + '.ktx2')
-    if (!r.ok) throw Error(name + ': ' + r.status)
-    const file = await r.arrayBuffer()
-    // A phone never sees the largest level at its size; don't unpack it.
-    const t = await new Promise<T.CompressedTexture>((done, fail) =>
-      loader.parse(small ? dropTopLevel(file) : file, done, fail)
-    )
-    t.colorSpace = colour ? T.SRGBColorSpace : T.NoColorSpace
-    t.anisotropy = small ? 2 : 8
-    return dropAfterUpload(t)
-  }
+  free(new Uint8Array(file))
+  const sheet = (name: string, colour: boolean) => unpack(loader, base() + name + '.ktx2', colour, small)
   const made: [string, Body][] = []
   // One body at a time: the transcoder's worker takes one sheet anyway.
   for (const [name, d] of data) {

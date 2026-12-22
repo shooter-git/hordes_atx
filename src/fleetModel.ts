@@ -25,6 +25,7 @@ type Head = { digits?: Digits[]; name: string; count: number; lo: number[]; unit
 export type FleetPart = PartHead & { position: Float32Array; normal: Int16Array; surf: Uint8Array; sheet: Uint8Array; index: Uint32Array[] }
 export type FleetFile = { digits: Digits[]; name: string; wheels: [number, number, number][]; parts: FleetPart[] }
 
+/** Unpacks a file, which is empty afterwards. */
 export function decodeFleet(file: ArrayBuffer, decoder: Decoder): FleetFile {
   const bytes = new Uint8Array(file)
   if (String.fromCharCode(...bytes.subarray(0, 4)) !== 'FLT1') throw new Error('Not a vehicle file')
@@ -57,6 +58,7 @@ export function decodeFleet(file: ArrayBuffer, decoder: Decoder): FleetFile {
     })
     return { ...p, position, normal, surf, sheet, index }
   })
+  free(packed, bytes)
   return { name: head.name, digits: head.digits ?? [], wheels: head.wheels ?? [], parts }
 }
 
@@ -113,6 +115,7 @@ class Pool {
       surf.set(c.surf, n * 4)
       sheet.set(c.sheet, n * 2)
       n += c.surf.length / 4
+      free(c.position, c.normal)
     }
     const attributes = {
       position: new T.BufferAttribute(position, 3),
@@ -262,6 +265,9 @@ export function loadFleet() {
         console.warn('Driver view failed to load', name, e)
       }
     }
+    // Everything above was copied into the vehicles' own buffers.
+    for (const file of files.values())
+      file.then(({ parts }) => parts.forEach((p) => free(...(Object.values(p) as ArrayBufferView[]), ...p.index))).catch(() => {})
   })().catch((e) => console.warn('Vehicle models failed to load', e))
   return loading
 }
