@@ -16,6 +16,13 @@ import {ninthNorth} from './ninthNorth'
 import {ninthSouth} from './ninthSouth'
 import {sampsonHouse} from './sampsonHouse'
 import {regency} from './regency'
+import { conventionHotelDisplays, conventionHotelExterior } from './conventionHotels'
+import { redRiverDisplays, redRiverExterior } from './redRiver'
+import { eastSixthDisplays, eastSixthExterior } from './eastSixth'
+import { waterlooBlockDisplays, waterlooBlockExterior } from './waterlooBlocks'
+import { waterlooExterior } from './waterloo'
+import { raineyRowDisplays, raineyRowExterior } from './raineyRow'
+import { raineyTowerDisplays, raineyTowerExterior } from './raineyTowers'
 import { westTenthNorth } from './westTenthNorth'
 import { westTenthSouth } from './westTenthSouth'
 import { peaseCampus } from './peaseCampus'
@@ -47,6 +54,13 @@ import { uptownDisplays, uptownExterior } from './uptown'
 import { streetSheet, type StreetSheet } from './streetSheets'
 
 const models = {
+  conventionHotels: { exterior: conventionHotelExterior, displays: conventionHotelDisplays },
+  eastSixth: { exterior: eastSixthExterior, displays: eastSixthDisplays },
+  redRiver: { exterior: redRiverExterior, displays: redRiverDisplays },
+  waterlooBlocks: { exterior: waterlooBlockExterior, displays: waterlooBlockDisplays },
+  waterloo: { exterior: waterlooExterior, displays: () => {} },
+  raineyRow: { exterior: raineyRowExterior, displays: raineyRowDisplays },
+  raineyTowers: { exterior: raineyTowerExterior, displays: raineyTowerDisplays },
   shore: { exterior: pavilionExterior, displays: () => {} },
   south: { exterior: southExterior, displays: southDisplays },
   soco: { exterior: soco, displays: socoDisplays },

@@ -1,3 +1,4 @@
+import { bullet } from './glyphs'
 import * as T from 'three'
 import { gridPower } from './gridPower'
 import { random, type Batch } from './mesh'
@@ -351,7 +352,7 @@ function draw(canvas: HTMLCanvasElement) {
     c.lineWidth = 3
     c.strokeRect(12, 12, w - 24, h - 24)
     tube('BOOTS', '#f0941f', '#ffe7ad', w / 2, 26, 196, 78)
-    type('HATS  •  BELTS  •  SHIRTS', '#f6dba2', w / 2, 126, 200, 26, 'Barlow')
+    type(`HATS  ${bullet}  BELTS  ${bullet}  SHIRTS`, '#f6dba2', w / 2, 126, 200, 26, 'Barlow')
   })
   place('club', () => {
     bar('#e6e8e4', 0, 34, w, 78)

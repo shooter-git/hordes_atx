@@ -693,3 +693,11 @@ Local revision 4bc51bd uses separate roadway, west and east walks, both Butler u
 ## Interstate 35
 
 The freeway from Dean Keeton to Riverside follows the 2017 lidar on [its own surveyed sheet](docs/interstate-35.md), with 24 bridges above it. Before this, all but the lake crossing lay flat on the 10 m terrain. Median error is 0.017 m on pavement and 0.014 m on the decks, against 0.351 m for the old terrain. Players, vehicles, bullets, dropped items and the infected keep their level below and above each deck, and older saves are moved to the nearest one. All 228 runs at a retaining wall were stopped, and one connected surface reaches every deck on foot and by car. Building ids, spawn order and the random sequence are unchanged. Column sections, girder depths, lane markings and sign wording are inferred. A current survey of the lanes under reconstruction remains open.
+
+## The east side
+
+Rebuilt Rainey Street's eighteen towers and forty bar records, Waterloo Park, the hospital and Symphony Square blocks, nine Red River music rooms and the two convention hotels. Three towers had been drawn at the height of the buildings they replaced. The arena demolished in 2024 is now cleared ground. See the [towers](docs/rainey-towers.md), [bars](docs/rainey-street.md), [park and hospital](docs/waterloo-park.md), [Red River](docs/red-river.md) and [hotels](docs/convention-hotels.md).
+
+The new tests caught a wrong wall index that stopped the game from starting, and an old roof position on 735118 that hung over a lower wing. Both are fixed. Views were checked on desktop graphics at High, Medium and Low. No phone was tested. Colours, shop divisions and rear walls are largely inferred, and photographs of Red River date from 2019.
+
+East Sixth from Trinity to Sabine then got its [individual fronts](docs/east-sixth-rows.md), with real window depth, neon and the painted barriers of the widened-walk trial. Rainey Street's bars and towers lost about a third of their close triangles: the shader now draws siding, shingles and porch boards, and high balconies drop parts thinner than a pixel.

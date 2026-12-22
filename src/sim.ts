@@ -5,6 +5,7 @@ import { parkingLocal, parkingPoint } from './parkingSites'
 import { packedWing, powerWing, pad, shores, type Wing } from './paramotor'
 import {guadStack} from './guadStackPlan'
 import { openingHour, outageHour, simulationHz } from './gridPower'
+import {isRaineyTower} from './raineyTowersPlan'
 import {streetDecks} from './streetDecks'
 import {isUptown} from './uptownPlan'
 import {isStrip} from './eastAvenuePlan'
@@ -670,11 +671,12 @@ export class Simulation extends City{
   this.state=state
   this.brokenSet=new Set(state.broken)
   if(streetRevision!==4)for(const p of Object.values(this.state.players)){
-   if(!isUptown(p.roof)&&(streetRevision===3||p.roof!=='466199'&&(streetRevision===2||(streetRevision===1&&p.roof!==guadStack))))continue
+   if(!isUptown(p.roof)&&!isRaineyTower(p.roof)&&(streetRevision===3||p.roof!=='466199'&&(streetRevision===2||(streetRevision===1&&p.roof!==guadStack))))continue
    const deck=streetDecks.get(p.roof)
    if(!deck||!this.rooms.has(p.roof))continue
    p.y=deck.y+clamp(p.y-deck.oldY,0,1.2)
-   if(!this.onRoof(p.x,p.z,p.roof)){p.x=deck.point[0];p.z=deck.point[1]}
+   // The remodelled towers step, so the old spot may hang over a lower roof.
+   if(isRaineyTower(p.roof)||!this.onRoof(p.x,p.z,p.roof)){p.x=deck.point[0];p.z=deck.point[1]}
   }
   // Ten garages lost decks that stood above their surveyed roofs. Bring
   // anyone up there down by whole storeys, keeping the phase of a jump.

@@ -87,7 +87,8 @@ test('district glazing covers dark frontage, keeps custom rows and stays in the 
     ['507047', 12, 9],
   ] as const)
     assert.equal(seen.get(id)?.filter((k) => k === kind).length, n * 4)
-  assert.ok(entrances > 4000)
+  // Every area that gets its own fronts leaves this shared set.
+  assert.ok(entrances > 2500)
   assert.ok(triangles < 750000)
 })
 

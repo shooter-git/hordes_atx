@@ -16,6 +16,13 @@ import {isNinthNorth,ninthNorthPlates} from './ninthNorthPlan'
 import {isNinthSouth,ninthSouthPlates} from './ninthSouthPlan'
 import {isSampsonHouse,sampsonHousePlates} from './sampsonHousePlan'
 import {isRegency,regencyPlates} from './regencyPlan'
+import { conventionHotelPlates, isConventionHotel } from './conventionHotelsPlan'
+import { isVenue, venuePlates } from './redRiverPlan'
+import { eastSixthPlates, isEastSixth } from './eastSixthPlan'
+import { isWaterlooBlock, waterlooBlockHeight, waterlooBlockPlates } from './waterlooBlocksPlan'
+import { isWaterloo, waterlooPlates } from './waterlooPlan'
+import { isRaineyRow, raineyRowPlates } from './raineyRowPlan'
+import { isRaineyTower, raineyTowerPlates, raineyTowerHeight } from './raineyTowersPlan'
 import { isWestTenthNorth, westTenthNorthPlates } from './westTenthNorthPlan'
 import { isWestTenthSouth, westTenthSouthPlates } from './westTenthSouthPlan'
 import { isPeaseCampus, peaseCampusPlates } from './peaseCampusPlan'
@@ -50,6 +57,13 @@ import type { World } from './world'
 // Share one classification between simulation, occlusion, facade and display
 // passes. Keep the renderer out of the simulation's import graph.
 const sheets = {
+  conventionHotels: { matches: isConventionHotel, plates: conventionHotelPlates },
+  eastSixth: { matches: isEastSixth, plates: eastSixthPlates },
+  redRiver: { matches: isVenue, plates: venuePlates },
+  waterlooBlocks: { matches: isWaterlooBlock, plates: waterlooBlockPlates },
+  waterloo: { matches: isWaterloo, plates: waterlooPlates },
+  raineyRow: { matches: isRaineyRow, plates: raineyRowPlates },
+  raineyTowers: { matches: isRaineyTower, plates: raineyTowerPlates },
   shore: { matches: isPavilion, plates: pavilionPlates },
   south: { matches: isSouth, plates: southPlates },
   soco: { matches: isSoco, plates: socoPlates },
@@ -119,7 +133,7 @@ export function streetPlan(id: string) {
 export function updateStreetHeights(world: World) {
   let changed = false
   const buildings = world.buildings.map((b) => {
-    const h = b.id === '677951' ? 0 : jacintoSecondHeight(b.id) ?? jacintoFourthHeight(b.id)
+    const h = b.id === '677951' ? 0 : jacintoSecondHeight(b.id) ?? jacintoFourthHeight(b.id) ?? raineyTowerHeight(b.id) ?? waterlooBlockHeight(b.id)
     if (h === undefined || h === b.h) return b
     changed = true
     return { ...b, h }
