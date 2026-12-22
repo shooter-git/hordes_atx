@@ -45,7 +45,6 @@ SOUTH = [(-1820, 1560), (-1882, 1536), (-1960, 1512), (-2050, 1474), (-2128, 141
          (-2850, 1168), (-2930, 1150), (-3060, 1150), (-3150, 1140), (-3196, 1090), (-3300, 1092), (-3440, 1066),
          (-3530, 1000), (-3560, 860), (-3535, 775), (-3440, 672), (-3360, 575), (-3290, 520), (-3205, 440),
          (-3158, 350), (-3118, 262), (-3090, 175), (-3085, 95)]
-NORTH_END = [(-1610, 760), (-1430, 485)]
 
 local = lambda lon, lat: ((lon + 97.74) * 96200, (30.2747 - lat) * 110980)
 
@@ -216,10 +215,15 @@ def main():
     boundary = [tuple(p) for p in world["boundary"]]
     i, j = boundary.index((-1820, 1560)), boundary.index((-1430, 485))
     assert j == i + 2
-    play = boundary[:i] + SOUTH + north + NORTH_END[:0] + boundary[j:]
+    # Up the north shore only as far as the old edge, so that no ground that was
+    # in play is cut off behind it.
+    old_area, old_edge = Polygon(boundary), LineString([boundary[i + 1], boundary[j]])
+    meet = next(k for k in range(1, len(north)) if LineString(north[k - 1:k + 1]).intersects(old_edge))
+    join = LineString(north[meet - 1:meet + 1]).intersection(old_edge)
+    play = boundary[:i] + SOUTH + north[:meet] + [(join.x, join.y)] + boundary[j:]
     area = Polygon(play)
     assert area.is_valid, sh.is_valid_reason(area)
-    old_area = Polygon(boundary)
+    assert old_area.difference(area).area < 1, "ground in play was lost"
     print("playable area", round(old_area.area / 1e6, 2), "->", round(area.area / 1e6, 2), "km2; edge", len(play), "points")
     fresh = area.difference(old_area.buffer(1))
     sheet = unary_union([SEAM, sh.box(-3720, -320, -2500, 1780)])
@@ -228,7 +232,7 @@ def main():
     # ---- Pavement ----
     hard = {"Paved Road", "Paved Parking", "Paved Driveway", "Paved Alley", "Recreation Court/Ball Field"}
     pale = {"Pavement", "Sidewalk", "Trail", "Unpaved Parking", "Unpaved Road", "Unpaved Driveway", "Compacted Soil",
-            "Railroad Ballast", "Gravel/Sandpit", "Unpaved Athletic Field", "Patio", "Courtyard", "Uncovered Deck"}
+            "Railroad Ballast", "Gravel/Sandpit", "Patio", "Courtyard", "Uncovered Deck"}
     cover = {}
     for k, g in layer("cover"):
         cover.setdefault(k["FEATURE"], []).extend(rings(g))
@@ -248,7 +252,9 @@ def main():
     frame = sh.box(tx["x"], tx["z"], tx["x"] + tx["cols"] * tx["step"], tx["z"] + tx["rows"] * tx["step"])
     paved = outlines([p for k in hard for p in cover.get(k, [])], cover.get("Median > 10 Feet", []), frame)
     light = outlines([p for k in pale for p in cover.get(k, [])] + trails, [], frame.intersection(area.buffer(40)))
-    print("pavement points", sum(map(len, paved)), sum(map(len, light)))
+    # The survey files the Great Lawn under athletic fields.
+    lawn = outlines(cover.get("Unpaved Athletic Field", []), [], frame.intersection(area.buffer(40)))
+    print("pavement points", *(sum(map(len, k)) for k in (paved, light, lawn)))
 
     # ---- Trees ----
     store = cache / "crowns.npy"
@@ -257,6 +263,9 @@ def main():
     else:
         trees = crowns(leaf, level, scan, area, sheet, water, road, walk, world)
         np.save(store, trees)
+    # The moonlight tower and its wires are not trees.
+    r = np.hypot(trees[:, 0] + 2999.1, trees[:, 1] - 923.2)
+    trees = trees[(r > 6) & ((r > 34) | (trees[:, 2] < 15))]
     print("trees", len(trees), "in play", int(sh.contains_xy(area, trees[:, 0], trees[:, 1]).sum()))
 
     # ---- Buildings ----
@@ -281,6 +290,7 @@ def main():
                 if p.area >= 9 and h >= 2 and len(shell) > 2:
                     near.append(dict(id=ident, p=shell, h=h, pitch=ridge(p, scan, level)))
             elif c.x < -2500 and p.area > 35:
+                taken.append(ident)
                 r = p.minimum_rotated_rectangle
                 q = np.array(r.exterior.coords)[:4]
                 u, v = q[1] - q[0], q[2] - q[1]
@@ -329,7 +339,7 @@ def main():
         flat = np.concatenate([np.diff(k, axis=0, prepend=[[0, 0]]) for k in rows])
         return b"".join(planes(zig(flat[:, i])) for i in range(2)), planes(np.array([len(k) for k in rows]))
 
-    lines_of = dict(kerbs=strung(kerbs), paved=strung(paved), light=strung(light))
+    lines_of = dict(kerbs=strung(kerbs), paved=strung(paved), light=strung(light), lawn=strung(lawn))
     arrays = dict(
         heights=planes(predicted(coarse)), squares=np.packbits(inside).tobytes(),
         rock=planes(predicted(np.round(rock["grid"] / UNIT).astype(int))),
@@ -530,15 +540,21 @@ def roads(area, road, tx):
 # The walked bridges: a line from bank to bank and a width, from the lidar's
 # bridge deck returns and the City's outlines.
 DECKS = [
-    ("Barton Springs Road", [(-2463, 1052.5), (-2407.5, 1097.5)], 21.0),
+    # Lapped onto the banks, which the creek cuts at a slant.
+    ("Barton Springs Road", [(-2466.9, 1049.35), (-2399.7, 1103.8)], 21.0),
     ("creek mouth footbridge", [(-2341.5, 999.5), (-2319.5, 1043.5)], 3.2),
     ("north underpass", [(-2481, 1072.5), (-2463, 1069), (-2451, 1056.5), (-2437, 1041.5)], 3.2),
+    # The highway over the lake, west of the park, is only looked at.
+    ("MoPac south", [(-2899, -162), (-2943, -94), (-2986, -26), (-3014, 13), (-3033, 41), (-3074, 109), (-3117, 177),
+                     (-3161, 245), (-3206, 312)], 19.0),
+    ("MoPac north", [(-2874, -150), (-2917, -82), (-2961, -13), (-2982, 23), (-3002, 54), (-3047, 122), (-3091, 189),
+                     (-3134, 257), (-3178, 325)], 19.0),
 ]
 
 
 def deck(name, line, width, scan, level):
     g = LineString(line)
-    n = int(np.ceil(g.length / 2.5))
+    n = int(np.ceil(g.length / (2.5 if g.length < 100 else 12)))
     rows = []
     for v in np.linspace(0, 1, n + 1):
         q = g.interpolate(v, normalized=True)
