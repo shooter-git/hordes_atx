@@ -2306,7 +2306,7 @@ export class Simulation extends City{
    }
    if(span&&oldFloor!==undefined){
     const water=this.wet(x,z)
-    if(water&&(this.river&&riverDeck(a.x,a.z,oldFloor)!==undefined||pflugerDeck(a.x,a.z,oldFloor)!==undefined||this.first&&firstDeck(a.x,a.z,oldFloor)!==undefined))return false
+    if(water&&(this.world.zilker?.deck(a.x,a.z,oldFloor)!==undefined||this.river&&riverDeck(a.x,a.z,oldFloor)!==undefined||pflugerDeck(a.x,a.z,oldFloor)!==undefined||this.first&&firstDeck(a.x,a.z,oldFloor)!==undefined))return false
     if(!water&&Math.abs(this.ground(x,z,oldFloor)-oldFloor)>(this.river&&riverDeck(x,z,oldFloor)!==undefined?.36:.22))return false
    }
    if(this.freeway&&!room&&!this.afloat(a.y,x,z)&&freewayStops(a,x,z,.32,'vy' in a&&a.vy!==0))return false

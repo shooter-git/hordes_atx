@@ -100,6 +100,25 @@ test('one can stand on the creek bridges and beneath them', () => {
   assert.ok(Math.abs(city.ground(x, z, y) - y) < 0.05)
 })
 
+test('walkers cross the footbridge, keep to it and pass below it', async () => {
+  const sim = await createSim(world, ['a'], 'runner')
+  sim.state.zombies.length = 0
+  const p = sim.state.players.a
+  const put = (x: number, z: number, y: number, yaw: number) => Object.assign(p, { x, y, z, yaw, vy: 0, roof: '', inside: '', vehicle: '' })
+  const bridge = park.decks.find((d) => d.name.startsWith('creek'))!.p,
+    [a, b] = [bridge[0], bridge.at(-1)!],
+    along = Math.atan2(b[0] - a[0], a[1] - b[1])
+  put(a[0], a[1], a[2], along)
+  for (let i = 0; i < 1500 && Math.hypot(p.x - b[0], p.z - b[1]) > 1.5; i++) sim.step({ a: { forward: 1 } })
+  assert.ok(Math.hypot(p.x - b[0], p.z - b[1]) <= 1.5, `reached ${p.x},${p.z}`)
+  const [x, z, y] = bridge[Math.floor(bridge.length / 2)]
+  for (const side of [Math.PI / 2, -Math.PI / 2]) {
+    put(x, z, y, along + side)
+    for (let i = 0; i < 180; i++) sim.step({ a: { forward: 1 } })
+    assert.ok(Math.abs(p.y - y) < 0.5, `fell to ${p.y}`)
+  }
+})
+
 test('a new game and an old save both have the park', async () => {
   const sim = await createSim(world, ['a'], 'runner')
   const sector = sim.state.sectors.at(-1)!
