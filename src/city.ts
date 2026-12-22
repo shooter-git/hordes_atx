@@ -293,10 +293,11 @@ export class City {
    if(i%500===0)yield
    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
    for (const [x,z] of b.p){ x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z) }
+   const entry={b,x0,x1,z0,z1}
    for(let x=x0-4;x<=x1+52;x+=48)for(let z=z0-4;z<=z1+52;z+=48){
     const k=key(x,z)
     if(!this.index.has(k)) this.index.set(k,[])
-    this.index.get(k)!.push({b,x0,x1,z0,z1})
+    this.index.get(k)!.push(entry)
    }
   }
   yield
