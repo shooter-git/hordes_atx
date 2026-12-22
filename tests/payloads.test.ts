@@ -3,9 +3,12 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { ammoCrate, createSim, kitName, kitSites, payload, thermite, type Command } from '../src/sim'
 import type { World } from '../src/world'
+import { joinZilker, unpackZilker } from '../src/zilker'
 import config from '../src/data/districts.json'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
+// With Zilker Park, where the balloon's kits wait.
+const whole = joinZilker(structuredClone(world), await unpackZilker(new Uint8Array(readFileSync('public/data/zilker.bin')).buffer))
 
 async function aboard() {
   const sim = await createSim(world, ['p'])
@@ -76,8 +79,9 @@ test('a thermite grenade falls from the hover, burns 40 s and kills the crowd st
 
 test('upgrade kits wait at their real sites, are carried to the Grackle and fitted in 20 s', async () => {
   const { sim, s, p, jet, run } = await aboard()
+  const { pickups } = (await createSim(whole, ['p'])).state
   for (const [kit, x, z] of kitSites) {
-    const found = s.pickups.find((a) => a.name === kitName[kit])!
+    const found = pickups.find((a) => a.name === kitName[kit])!
     assert.ok(found, kitName[kit])
     assert.ok(Math.hypot(found.x - x, found.z - z) < 40, kitName[kit] + ' sits by its site')
   }

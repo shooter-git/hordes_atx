@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { basket } from './balloon'
+import { basket } from './basket'
+import { loose, pose, rig, rod } from './balloonGear'
 import { Batch, type V } from './mesh'
 import { wash } from './roostModel'
 import type { Vehicle } from './sim'
@@ -12,7 +13,7 @@ import type { Vehicle } from './sim'
 // take its glow from a number.
 const gores = 24,
   tau = Math.PI * 2
-const uniforms = { glow: { value: 0 }, day: { value: 1 }, limp: { value: 0 }, time: { value: 0 } }
+const uniforms = { glow: { value: 0 }, day: { value: 1 }, limp: { value: 0 }, tough: { value: 0 }, time: { value: 0 } }
 const linear = (hex: number) => {
   const c = new T.Color(hex)
   return 'vec3(' + [c.r, c.g, c.b].map((v) => v.toFixed(4)).join(',') + ')'
@@ -42,6 +43,7 @@ cloth.onBeforeCompile = (s) => {
       `#include <common>
       uniform float glow;
       uniform float day;
+      uniform float tough;
       varying vec2 vArt;
       varying float vHigh;
       float over(float edge, float x) { float w = max(fwidth(x), 1e-4); return clamp((x - edge) / w + .5, 0., 1.); }
@@ -75,7 +77,8 @@ cloth.onBeforeCompile = (s) => {
         vec2 at = vec2((fract(wide) - .5) * 2.3, (h - .503 - climb) * 17.);
         float lean = (mod(k, 3.) - 1.) * .2;
         at = mat2(cos(lean), sin(lean), -sin(lean), cos(lean)) * at;
-        c = mix(c, ${linear(0x2a1b42)}, over(0., bat(at)));
+        float wings = over(0., bat(at));
+        c = mix(c, ${linear(0x2a1b42)}, wings);
         // Stars toward the crown, one to a cell and none too even.
         vec2 cell = vec2(gore, h * 34.), id = floor(cell);
         float r = fract(sin(dot(id, vec2(12.7, 78.2))) * 4375.5);
@@ -86,6 +89,13 @@ cloth.onBeforeCompile = (s) => {
         float tape = 1. - over(.022, seam);
         float round_ = 1. - over(.02, abs(fract(h * 11. + .5) - .5));
         c *= 1. - .42 * tape - .2 * round_;
+        // Strengthened: broad pale webbing up the seams and round it, stitched
+        // down both edges, and twice as close where it meets things.
+        float up_ = min(seam, 9.), ring = abs(fract(h * 22. + .5) - .5) * step(.3, h) * step(h, .8) + step(h, .3) + step(.8, h);
+        ring = min(ring, abs(fract(h * 11. + .5) - .5) * .5);
+        float web = max(1. - over(.036, up_), 1. - over(.04, ring));
+        float stitch = max(1. - over(.007, abs(up_ - .028)), 1. - over(.007, abs(ring - .032)));
+        c = mix(c, mix(${linear(0xe9dfc6)}, ${linear(0x8f8468)}, stitch), web * tough * (1. - wings) * .88);
         return c;
       }`
     )
@@ -168,12 +178,6 @@ function valve(g: Batch) {
   for (let k = 0; k < gores; k++) g.triangle(i, i + 1 + k, i + 2 + k)
 }
 
-function rod(g: Batch, c: number, a: V, b: V, r: number, n = 5) {
-  const dx = b[0] - a[0],
-    dy = b[1] - a[1],
-    dz = b[2] - a[2]
-  g.cyl(c, a[0] + dx / 2, a[1] + dy / 2, a[2] + dz / 2, r, Math.hypot(dx, dy, dz), Math.atan2(dz, dy), -Math.atan2(dx, Math.hypot(dy, dz)), n)
-}
 const willow = 0xb98848,
   leather = 0x5b2f1b,
   suede = 0x7a4a2a,
@@ -355,10 +359,13 @@ export function balloonModel(): T.Group {
   add('valve', valve, cloth)
   add('basket', carriage, cloth)
   add('lines', lines, cloth)
+  rig(model, cloth)
   add('flame', flames, fire, 2.55).renderOrder = 3
   add('pool', pool, heat).renderOrder = 2
   return model.clone()
 }
+/** A bomb or a rocket in the air. */
+export const missile = (kind: 'bomb' | 'rocket', n: number) => loose(kind, cloth, n)
 /** Its driver's view: they stand in the balloon itself. */
 export const balloonCockpit = () => new T.Group()
 
@@ -373,6 +380,8 @@ export function animateBalloon(o: T.Object3D, v: Vehicle, away: number, dark: nu
   uniforms.glow.value = b.flame * mine.flicker * (0.16 + 0.84 * dark)
   uniforms.day.value = 1 - dark
   uniforms.limp.value = b.leak
+  uniforms.tough.value = v.kits?.tough ? 1 : 0
+  pose(o, v, b, away, dt)
   uniforms.time.value = time % 1000
   // The envelope trails a change of wind and rocks slowly over the basket.
   const soon = 1 - Math.exp(-dt * 0.8),

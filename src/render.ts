@@ -54,7 +54,7 @@ import { kitByName, mariachi } from './upgrades'
 import { Parachute } from './parachute'
 import { cfg, $, mobile } from './input'
 import { sightLine } from './recoil'
-import { eyeIn, openCraft } from './openCraft'
+import { eyeIn, gunning, hands as bare, openCraft, wingMode } from './openCraft'
 
 const rad = Math.PI / 180
 // Local solar hour angle, latitude and approximate declination for Dec 13.
@@ -837,11 +837,11 @@ export class GameView {
     // A boat with something hanging off its side takes your eye down with it.
     const tip = ride && this.horde.menagerie.lean.get(ride.id)
     cam.rotation.set(line.pitch + jar.x + head.pitch * foot + (tip?.pitch ?? 0) * 0.5, -line.yaw + jar.y, jar.z + head.roll * foot + (tip?.roll ?? 0) * 0.6 - (ride?.wing?.bank ?? 0) * .35 + (ride?.wing?.sway?.roll ?? 0) * 0.8, 'YXZ')
-    this.focus.update(p, dt, zoomStep, !!ride?.air && p.aim && ride.hp > 0, open)
+    this.focus.update(p, dt, zoomStep, p.aim && ((!!ride?.air && ride.hp > 0) || gunning(p, ride)), open)
     // On the brakes for a landing the pilot has both hands up; to aim, fire or
     // reload they let the toggles go and take the gun.
     const busy = p.aim || p.reload > 0 || p.cooldown > 0 || !!p.strike
-    const by = !open || (!!ride!.wing && ride!.wing.brake > 0.35 && !busy)
+    const by = !open || (!!ride!.bag && wingMode(ride!) !== bare) || (!!ride!.wing && ride!.wing.brake > 0.35 && !busy)
     this.hands.stowed = open ? clamp(this.hands.stowed + (by ? 1 : -1) * dt * (busy ? 9 : 4), 0, 1) : 1
     cam.fov = this.focus.fov
     cam.updateProjectionMatrix()

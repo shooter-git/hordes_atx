@@ -1,5 +1,6 @@
 import type { ZoomStep } from './focus'
 import { bars } from './glyphs'
+import { stops } from './balloonKits'
 import { arc, openCraft, reachOf } from './openCraft'
 import type { Command, Player, Vehicle } from './sim'
 import { store } from './store'
@@ -70,6 +71,8 @@ export class Input {
   private lastScroll = -Infinity
   yaw = 0
   pitch = 0
+  private low = -1.47
+  private high = 1.47
   active = false
   touch = mobile
   pad = false
@@ -379,7 +382,7 @@ export class Input {
     const focus = this.aim || this.held.has('aim') || this.btn[6]
     const k = gain * cfg.sensitivity * Math.min(focus ? 0.45 : 1, 1 / this.magnification)
     this.yaw += x * k
-    this.pitch = Math.min(1.47, Math.max(-1.47, this.pitch - y * k))
+    this.pitch = Math.min(this.high, Math.max(this.low, this.pitch - y * k))
   }
   private dropLever() {
     this.lever = -1
@@ -388,7 +391,11 @@ export class Input {
     $('touch').querySelector?.<HTMLElement>('.power')?.style?.setProperty('--slide', '0')
   }
   /** Before each command: the craft the player rides, if any. */
-  aboard(v?: Vehicle) {
+  aboard(v?: Vehicle, gun = false) {
+    // The gun on a balloon's rim has stops: the view meets them with it.
+    this.low = gun ? stops.down : -1.47
+    this.high = gun ? stops.up : 1.47
+    this.pitch = Math.min(this.high, Math.max(this.low, this.pitch))
     this.open = openCraft(v)
     this.reach = reachOf(v)
     this.heading = v?.bag ? v.yaw : undefined

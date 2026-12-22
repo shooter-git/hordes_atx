@@ -6,8 +6,12 @@ import { outageHour } from '../src/gridPower'
 import { ammoCrate, batteryPack, createSim, fitted, gear, kitName, kits, kitSites, mariachi, seats, type Command, type Kit, type Pos, type Simulation, type Vehicle } from '../src/sim'
 import config from '../src/data/districts.json'
 import type { World } from '../src/world'
+import { joinZilker, unpackZilker } from '../src/zilker'
 
-const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
+const world = joinZilker(
+  JSON.parse(readFileSync('public/data/world.json', 'utf8')) as World,
+  await unpackZilker(new Uint8Array(readFileSync('public/data/zilker.bin')).buffer)
+)
 
 async function city(ids = ['p']) {
   const sim = await createSim(world, ids)
@@ -50,7 +54,7 @@ const find = (sim: Simulation, name: string) => sim.state.vehicles.find((v) => v
 test('every vehicle has kits, each at a real site, and a kit fits only its own vehicle', async () => {
   const { sim, s, p, run } = await city()
   const types = new Set(Object.values(kits).map((k) => k.vehicle))
-  for (const name of ['Grackle', 'Paramotor', 'Fire truck', 'Police cruiser', 'City bus', 'Pickup', 'Sedan', 'Golf cart', 'E-scooter', 'Bike', 'Pedicab', 'Kayak', 'Pontoon boat'])
+  for (const name of ['Grackle', 'Paramotor', 'Fire truck', 'Police cruiser', 'City bus', 'Pickup', 'Sedan', 'Golf cart', 'E-scooter', 'Bike', 'Pedicab', 'Kayak', 'Pontoon boat', 'Hot air balloon'])
     assert.ok(types.has(name), name + ' has upgrades')
   for (const [kit, x, z] of kitSites) {
     const found = s.pickups.find((a) => a.name === kitName[kit])

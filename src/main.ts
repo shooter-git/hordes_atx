@@ -7,6 +7,7 @@ import { builtIn } from './graphics'
 import { createSim, wrap, type Simulation, type Role, type Sfx } from './sim'
 import { Sound } from './audio'
 import * as ui from './ui'
+import { gunning } from './openCraft'
 import { svg } from './symbols'
 import type { GameView } from './render'
 import { handheld, lean } from './device'
@@ -232,7 +233,7 @@ function frame(now: number) {
   while (debt >= step - early) {
     const craft = sim.state.vehicles.find((v) => v.id === (p().vehicle || p().seat)),
       heading = craft?.yaw ?? 0
-    input.aboard(craft)
+    input.aboard(craft, gunning(p(), craft))
     const command = input.command(p())
     events.push(...sim.step(spaces?.together ? spaces.together.commands(sim, local, command) : { [local]: command }))
     // A sight held on something stays on it as the craft turns underneath.

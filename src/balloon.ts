@@ -1,8 +1,12 @@
+import { ball, basket } from './basket'
+import { blown, gunnerEye, outside, stops, tied, trim, type Anchor, type Fans } from './balloonKits'
 import { clamp, within } from './city'
 import districts from './data/districts.json'
 import { simulationHz } from './gridPower'
 import { looking } from './openCraft'
 import type { Command, Player, Pos, Simulation, Vehicle } from './sim'
+import { gear } from './upgrades'
+export { ball, basket } from './basket'
 
 // The hot air balloon. It waits tethered on open grass; where, is this one
 // entry. Nothing else here knows a place on the map.
@@ -10,13 +14,6 @@ export const mooring: { x: number; z: number; yaw: number } = districts.balloon
 export const balloonName = 'Hot air balloon'
 
 const dt = 1 / simulationHz
-// Model space, shared with the drawing: metres above the ground under the
-// basket. The basket's inner half width and depth, its floor and its rim.
-export const basket = { w: 0.95, d: 0.75, floor: 0.13, rim: 1.24 }
-// The envelope as a ball for contacts: middle above the ground, half width,
-// half height. Its mouth is at 4.3 m.
-export const ball = { y: 13.6, r: 7.45, h: 8.4 }
-
 export const balloonSpec = {
   // One second of burner takes a litre of propane and adds this much lift.
   tank: 100,
@@ -65,6 +62,12 @@ export type Bag = {
   mender?: string
   // The hour everyone left it.
   left?: number
+  // Its kits at work (src/balloonKits.ts). aim: where the gun on the rim
+  // points. gunner: how far the pilot has stepped up to it, 0 to 1.
+  anchor?: Anchor
+  fans?: Fans
+  aim?: { yaw: number; pitch: number }
+  gunner?: number
 }
 export const moored = (): Bag => ({
   landed: true, lift: -0.1, vx: 0, vy: 0, vz: 0, fuel: balloonSpec.tank, leak: 0, flame: 0, vent: 0, strike: 0, home: [mooring.x, mooring.z],
@@ -168,7 +171,12 @@ export function drift(sim: Simulation, v: Vehicle, c?: Command): { hit: number; 
   b.vent = slew(b.vent, venting ? 1 : 0, 3)
   b.strike = Math.max(0, b.strike - dt)
   if (burning) b.fuel = Math.max(0, b.fuel - dt)
-  b.lift += dt * ((burning ? k.burn : 0) - b.vent * k.vent - (b.lift - k.settle) / k.cooling - b.leak * 0.13)
+  // On the anchor line the pilot light keeps it level by itself.
+  const loss = (b.lift - k.settle) / k.cooling + b.leak * 0.13,
+    held = b.anchor?.on ? b.anchor : undefined,
+    pilot = held && c && !burning && !venting && b.fuel > 0 ? trim(b, loss, k.burn) : 0
+  if (pilot) b.fuel = Math.max(0, b.fuel - gear.anchor.burn * dt)
+  b.lift += dt * ((burning ? 1 : pilot) * k.burn - b.vent * k.vent - loss)
   // However torn, it comes down as a parachute would: never a fall.
   b.lift = clamp(b.lift, -0.34, 0.5)
   if (b.landed) {
@@ -182,10 +190,19 @@ export function drift(sim: Simulation, v: Vehicle, c?: Command): { hit: number; 
   const air = wind(v.y, sim.state.hours)
   // The push goes across the way the pilot looks. It answers sooner than the wind.
   const facing = v.yaw + looking(c?.yaw ?? 0, Infinity),
-    lag = 3.6 - 1.6 * Math.abs(side)
-  b.vx += ((air.x + Math.cos(facing) * side * k.push - b.vx) * dt) / lag
-  b.vz += ((air.z + Math.sin(facing) * side * k.push - b.vz) * dt) / lag
+    push = blown(b, v, side, facing, k.push) * side,
+    lag = held ? 1.2 : 3.6 - 1.6 * Math.abs(side)
+  const across = (wind: number, way: number, off: number) => (held ? tied(wind, way * push, off) : wind + way * push)
+  b.vx += ((across(air.x, Math.cos(facing), v.x - (held?.x ?? 0)) - b.vx) * dt) / lag
+  b.vz += ((across(air.z, Math.sin(facing), v.z - (held?.z ?? 0)) - b.vz) * dt) / lag
   b.vy += dt * (k.lift * b.lift - k.drag * b.vy * Math.abs(b.vy) - 0.12 * b.vy)
+  // The line is only paid out under the burner, and only so far.
+  if (held && b.vy > 0) {
+    if (v.y >= held.y + gear.anchor.height) {
+      b.vy = 0
+      b.lift = Math.min(b.lift, 0.05)
+    } else if (!burning) b.vy -= b.vy * dt * 2
+  }
   const top = sim.ground(v.x, v.z) + k.ceiling
   if (v.y > top) b.vy = Math.min(b.vy, 0)
 
@@ -276,16 +293,23 @@ export function lookout(v: Vehicle, p: Player): Pos {
     c = Math.cos(turn)
   const t = clamp((-p.pitch - 0.12) / 0.6, 0),
     lean = t * t * (3 - 2 * t)
-  const reach = Math.min((basket.w + 0.26) / Math.max(1e-3, Math.abs(s)), (basket.d + 0.26) / Math.max(1e-3, Math.abs(c)))
-  const [x, z] = swing(v, r + (s * reach - r) * lean, a + (c * reach - a) * lean)
-  return { x, y: v.y + basket.floor + 1.62 - 0.13 * lean, z }
+  const out = outside(v),
+    reach = Math.min((basket.w + out) / Math.max(1e-3, Math.abs(s)), (basket.d + out) / Math.max(1e-3, Math.abs(c)))
+  const [x, z] = swing(v, r + (s * reach - r) * lean, a + (c * reach - a) * lean),
+    y = v.y + basket.floor + 1.62 - 0.13 * lean,
+    man = v.driver === p.id ? (v.bag?.gunner ?? 0) : 0
+  if (!man) return { x, y, z }
+  // Up to the gun on the rim, or back from it.
+  const eye = gunnerEye(v, p),
+    m = man * man * (3 - 2 * man)
+  return { x: x + (eye.x - x) * m, y: y + (eye.y - y) * m, z: z + (eye.z - z) * m }
 }
-/** Seats the pilot after a tick of flight. */
-export function aboard(v: Vehicle, p: Player, c: Command) {
+/** Seats the pilot after a tick of flight. The gun on the rim has stops. */
+export function aboard(v: Vehicle, p: Player, c: Command, gun = false) {
   Object.assign(p, stood(v, p.id), {
     speed: 0,
     yaw: v.yaw + looking(c.yaw ?? 0, Infinity),
-    pitch: clamp(c.pitch ?? 0, -1.49, 1.49),
+    pitch: clamp(c.pitch ?? 0, gun ? stops.down : -1.49, gun ? stops.up : 1.49),
     aim: !!c.aim,
   })
 }
