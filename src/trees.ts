@@ -128,6 +128,18 @@ export function treePost(point:TreePoint){
   return {x,z,r:point.length===5?Math.min(.35,Math.max(.14,point[2]*.035)):.25,h,w}
 }
 
+// Where grove() ends the first length of a surveyed trunk, and its shade. It
+// draws the same numbers in the same order.
+export function trunkFork(point:TreePoint){
+  const rng=random(hash(point[0]+','+point[1])),{h}=dimensions(point,rng)
+  rng()
+  const y=h*(.26+.14*rng()),bow=.093*h
+  const x=bow*(rng()-.5),z=bow*(rng()-.5)
+  rng();rng()
+  const tone=rng()<.5?0x6d6050:0x5f5247
+  return {x,y,z,tone,light:.47+.48*rng()}
+}
+
 // 10 tapered, open-ended six-sided limbs and 15 canopy cards per tree.
 // Instance attributes live on each cell's disposable geometry.
 export function grove(points:TreePoint[],ground:(x:number,z:number)=>number,distant=false):T.Group {

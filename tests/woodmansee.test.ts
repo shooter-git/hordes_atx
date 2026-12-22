@@ -21,7 +21,9 @@ test('The memorial forecourt steps down to San Antonio and stays open to West Te
     assert.ok(Math.abs(city.ground(...p(u, v)) - h) < 0.055, [u, v].join())
   }
   for (let v = -35; v <= 54; v += 0.25)
-    for (const u of [6.5, 7.5, 8.5]) assert.equal(city.blocked(...p(u, v), 0.36), false, [u, v].join())
+    // The walk narrows past the bank's block edging.
+    for (const u of v > -11 && v < 1.4 ? [3.6, 5, 6.5] : [6.5, 7.5, 8.5])
+      assert.equal(city.blocked(...p(u, v), 0.36), false, [u, v].join())
   for (const [x, z] of oaks) assert.equal(city.blocked(x, z, 0.24), true)
   for (const [u, v] of [
     [14.7, 43.9],

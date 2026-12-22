@@ -25,10 +25,13 @@ import {uniformAt} from './posts'
 import {countyGarage,garageWalk,byGarage,garageMouth,garagePoint,deckHeight,garageCeiling,garageAccess,garageInterior,garageTop,garageAxis} from './garagePlan'
 import {garagePursuit,garageRecover} from './garageRoute'
 import {byCivic,civicBlock} from './civicGrade'
+import {byJusticeCourt} from './justiceCourtPlan'
+import {CourtPursuit} from './courtPursuit'
 import {atPlaza} from './libraryPlan'
 import parking from './data/parking.json'
 import {plant} from './roofPlan'
 import {mallRise} from './universityPlan'
+import {lawnRise} from './sanAntonioPlan'
 import type { World } from './world'
 import { gear, kitByName, kitIds, kitName, kits, kitSites, mariachi, mariachiSite, modes, type Kit } from './upgrades'
 export { gear, kitName, kits, kitSites, mariachi, modes, modeName, type Kit } from './upgrades'
@@ -655,9 +658,9 @@ export class Simulation extends City{
   delete s.players[id]
   this.stale=true
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,guardedRevision:1,avenueRevision:1,postRevision:1,freewayRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,guardedRevision,avenueRevision,postRevision,freewayRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -825,6 +828,21 @@ export class Simulation extends City{
     v.y=this.ground(v.x,v.z)
     if(v.driver)state.players[v.driver].y=v.y
    }
+  }
+  // Woodmansee Plaza was a smooth ramp before its steps and terrace were
+  // built. Stand everyone there on the new level first; anyone now inside a
+  // wall is moved clear of it below.
+  if(!courtRevision){
+   for(const v of state.vehicles as Vehicle[])if((!aircraft.has(v.name)||v.air?.landed&&v.y<34.5)&&byJusticeCourt(v.x,v.z)){
+    v.y=this.ground(v.x,v.z)
+    if(v.driver)state.players[v.driver].y=v.y
+   }
+   for(const a of [...Object.values(this.state.players),...this.state.zombies])
+    if(!a.inside&&!a.roof&&!('vehicle' in a&&a.vehicle)&&byJusticeCourt(a.x,a.z)){
+     const y=this.ground(a.x,a.z),jump='vy' in a&&a.vy?clamp(a.y-y,0,1.2):0
+     a.y=y+jump
+     if('vy' in a&&!jump)a.vy=0
+    }
   }
   for(const actor of [...Object.values(this.state.players),...this.state.zombies]){
    if(actor.inside||actor.roof||('vehicle' in actor&&actor.vehicle))continue
@@ -2250,7 +2268,7 @@ export class Simulation extends City{
    if(a.y===oldFloor&&'vy' in a&&a.vy===0)a.y=floor
    return floor
   }
-  return room?(a.roof?room.roofY:lobbyY(room,a.z)):this.swimming(a)?swimY:this.ground(a.x,a.z,a.y)+mallRise(a.x,a.z)
+  return room?(a.roof?room.roofY:lobbyY(room,a.z)):this.swimming(a)?swimY:this.ground(a.x,a.z,a.y)+mallRise(a.x,a.z)+lawnRise(a.x,a.z)
  }
  // A mounted gun passes its muzzle and fixed line. Hand weapons fire from the eye.
  private shoot(p:Player,w:Weapon,name:string,assist:boolean,gun?:Pos & {yaw:number,pitch:number}){
@@ -3045,6 +3063,7 @@ export class Simulation extends City{
   }
   if(n){this.stale=true;this.fx('pickup',{...to,id:'herd'},'Herd '+source.name+' > '+to.name)}
  }
+ private court=new CourtPursuit((x,z,r)=>this.blocked(x,z,r))
  private corpses:Zombie[]=[]
  private corpseIds=new Map<string,Zombie>()
  private think(m:Zombie,players:Player[],i:number){
@@ -3127,7 +3146,7 @@ export class Simulation extends City{
     const [x,z]=parkingPursuit(site,m,target,this.ground)
     m.tx=x;m.tz=z
    }
-   const county=!site&&m.kind!=='spire'&&(target.roof===countyGarage?!m.roof&&dist(m,this.rooms.get(countyGarage)!)<75||m.roof===countyGarage:m.roof===countyGarage&&!target.roof&&!target.inside)
+   const county=!site&&m.kind!=='spire'&&(target.roof===countyGarage?!m.roof&&dist(m,this.rooms.get(countyGarage)!)<75||m.roof===countyGarage:m.roof===countyGarage&&!target.roof&&!target.inside)||!m.roof&&!m.inside&&!target.roof&&!target.inside&&!!lawnRise(m.x,m.z)!==!!lawnRise(target.x,target.z)&&dist(m,target)<75
    if(county){
     const next=garagePursuit(m,target)
     if(next){[m.tx,m.tz]=next;routed=true}
@@ -3151,9 +3170,15 @@ export class Simulation extends City{
   }else if((s.tick+i)%240<elapsed*60||dist(m,{x:m.tx,z:m.tz})<.2){
    m.tx=m.x+this.random()*12-6;m.tz=m.z+this.random()*12-6
   }
-  const angle=Math.atan2(m.tx-m.x,m.z-m.tz)
+  let tx=m.tx,tz=m.tz,steered=false
+  // Round the walls of Woodmansee Plaza, up its steps or down them.
+  if(target&&active&&!m.inside&&!m.roof&&!target.roof&&this.court.ready){
+   const way=this.court.steer(m,{x:tx,z:tz},s.tick)
+   if(way){tx=way.x;tz=way.z;steered=true}
+  }
+  const angle=Math.atan2(tx-m.x,m.z-tz)
   const turn=Math.atan2(Math.sin(angle-m.yaw),Math.cos(angle-m.yaw))
-  if((parking||routed)&&active)m.yaw=angle
+  if((parking||routed)&&active||steered)m.yaw=angle
   else m.yaw+=clamp(turn,-elapsed*5,elapsed*5)
   const heft=m.kind==='gorger'?Math.max(.5,1-species.gorger.slow*(m.mass??0)):1
   m.speed=(active?velocities[m.kind]:m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit?.15:1)*this.temper()*heft
@@ -3798,6 +3823,7 @@ export class Simulation extends City{
   if(this.stale)this.wake(players)
   this.hushed.clear()
   for(const v of s.vehicles)if(v.driver&&fitted(v,'silencer'))this.hushed.add(v.driver)
+  if(!this.court.ready&&players.some(p=>byJusticeCourt(p.x,p.z,90)))this.court.warm()
   const awake=this.awake
   this.corpses.length=0;this.corpseIds.clear()
   for(const m of awake)if(m.hp<=0&&(m.flesh??1)>0){this.corpses.push(m);this.corpseIds.set(m.id,m)}

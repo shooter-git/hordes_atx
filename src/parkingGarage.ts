@@ -22,10 +22,10 @@ import {
   cores,
   stairWell,
   stairCap,
-  stairDoor,
   stairSides,
   padGap,
 } from './garagePlan'
+import { garageFace } from './garageFace'
 import { garageStair } from './garageStair'
 
 const concrete = 0xb5aa96,
@@ -408,7 +408,8 @@ export function parkingGarage(
       g.quad(at(a, v, 18), at(b, v, 18), at(b, v, h(b)), at(a, v, h(a)), 0x877d6c)
     }
   }
-  sanAntonio(g, lights, near)
+  garageFace(g, lights, near)
+  garageStair(g, near)
   approaches(g, ground)
   if (near) {
     paint(g)
@@ -493,70 +494,4 @@ function approaches(g: Batch, ground: (x: number, z: number) => number) {
       }
     }
   }
-}
-
-// Four bands from 2017 class 6 returns. The 2013 city panorama and
-// 2016 park photo show the open stairs, paired metal fins and rail.
-// The visible street-level slots have low sills between the drives.
-function sanAntonio(g: Batch, lights: Batch, near: boolean) {
-  const cream = 0xd1c9b9,
-    bronze = 0x325755
-  const piers = [-D + 0.42, -7.86, 1.64, 11.46, D - 0.38]
-  const bands = [
-    [32.55, 34.13],
-    [35.7, 37.2],
-    [38.74, 40.29],
-    [41.79, 43.82],
-  ]
-  for (const v of piers) {
-    box(g, cream, W - 0.221, v, 36.41, 0.421, 0.741, 14.72)
-  }
-  for (const [i, [y, h]] of bands.entries()) {
-    box(g, cream, W - 0.123, 0, (y + h) * 0.5, 0.246, D * 2, h - y)
-    if (!near) continue
-    box(g, 0xbca789, W + 0.004, 0, y + 0.035, 0.022, D * 2, 0.055)
-    box(g, 0xf0ddbf, W + 0.009, 0, h - 0.048, 0.028, D * 2, 0.057)
-    if (i === 3) {
-      box(g, 0x827d73, W + 0.018, 0, h - 0.416, 0.048, D * 2, 0.028)
-      box(g, 0x705f53, W - 0.117, 0, h - 0.035, 0.36, D * 2 + 0.12, 0.078)
-    }
-    if (i === 0) continue
-    const lo = bands[i - 1][1],
-      mid = (lo + y) / 2
-    for (let j = 0; j < 4; j++) {
-      const a = piers[j] + 0.39,
-        b = piers[j + 1] - 0.39
-      box(g, bronze, W + 0.051, (a + b) / 2, lo + 0.52, 0.072, b - a, 0.065)
-      for (let k = 0; k <= 4; k++) {
-        const v = a + 0.19 + ((b - a - 0.38) * k) / 4
-        for (const side of [-1, 1]) {
-          box(g, bronze, W + 0.048, v + 0.078 * side, mid, 0.082, 0.064, y - lo + 0.642)
-          box(g, 0x527675, W + 0.091, v + 0.078 * side, mid, 0.012, 0.015, y - lo + 0.624)
-        }
-        if (k > 0 && k < 4) {
-          const streak = 0.23 + ((k * 7 + j * 3 + i * 11) % 9) / 15
-          const t = v + 0.09
-          g.quad(
-            at(W + 0.022, t - 0.112, lo - 0.28),
-            at(W + 0.022, t + 0.106, lo - 0.28),
-            at(W + 0.022, t + 0.02, lo - streak),
-            at(W + 0.022, t - 0.038, lo - streak),
-            0xbfb8ab
-          )
-        }
-      }
-      if (j > 0) box(lights, 0xfff6d8, W - 2.9, (a + b) * 0.5, y - 0.24, 0.165, 1.32, 0.064)
-    }
-  }
-  // The ground slot continues behind the outer columns. The short
-  // upstands break at the two measured driveway edges.
-  for (const [l, r] of [
-    [-D, stairDoor.a],
-    [stairDoor.b, driveCuts[2].a],
-    [driveCuts[2].b, driveCuts[3].a],
-    [driveCuts[3].b, D],
-  ]) {
-    box(g, cream, W - 0.145, (l + r) / 2, 29.155, 0.283, r - l, 4.114)
-  }
-  garageStair(g, near)
 }
