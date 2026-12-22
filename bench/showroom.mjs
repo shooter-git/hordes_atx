@@ -527,13 +527,13 @@ const run = {
 const moments = {
   gorger: {
     charge: {
-      secs: 9, hour: 18.4,
-      stage: () => { cars([['Sedan', 13, 0.6, 1.2]]); return foe('gorger', 25, 0, { mass: 18, move: 'alert', mind: { most: 3610 } }) },
+      secs: 9, hour: 16.6,
+      stage: () => { cars([['Sedan', 12, 0.6, 1.2]]); return foe('gorger', 21, 0, { mass: 18, move: 'alert', mind: { most: 3610 } }) },
       act: (m, t) => (t < 3.4 ? eye(m, 0.55) : t < 4.5 ? { ...eye(m, 0.5), right: 1, sprint: true } : { ...eye(m, 0.45), aim: true, fire: true }),
     },
     grab: {
       secs: 8, hour: 10,
-      stage: () => foe('gorger', 3.4, 0, { mass: 9, move: 'grab', aim: P.id, mind: { most: 2125 } }),
+      stage: () => foe('gorger', 2.3, 0, { mass: 9, move: 'grab', aim: P.id, mind: { most: 2125 } }),
       act: (m, t) => ({ ...eye(m, 0.7), use: t > 2.2 && Math.floor(t * 7) % 2 === 0, forward: t > 4.6 ? -1 : 0 }),
     },
     swallow: {
@@ -542,12 +542,12 @@ const moments = {
       act: (m, t) => ({ ...eye(m, 0.55), aim: t > 1, fire: atx.game.horde.menagerie.moves('gorger')[m.beast.move].name === 'devour' && m.beast.t > 1.1 }),
     },
     larder: {
-      secs: 9, hour: 21, watch: true,
-      stage: () => { const m = foe('gorger', 15, -7, { mass: 20, alert: false, yaw: 1.35, mind: { most: 3940 } }); body(15, -3.6); body(16, 8); body(17, 9); const h = at(16.5, 8); m.beast.mind.denSet = 1; m.beast.mind.denX = h.x; m.beast.mind.denZ = h.z; return m },
-      act: (m, t) => ({ yaw: base.yaw - 0.32 + t * 0.055, pitch: 0.03 }),
+      secs: 11, hour: 16.6, watch: true,
+      stage: () => { const m = foe('gorger', 30, -5, { mass: 20, alert: 0, phase: 0, yaw: 1.35, mind: { most: 3940 } }); body(30, -1.5); body(31, 6); body(32, 7); const h = at(31, 6.5); m.beast.mind.denSet = 1; m.beast.mind.denX = h.x; m.beast.mind.denZ = h.z; return m },
+      act: (m, t) => ({ ...eye(m, 0.4), aim: true }),
     },
     death: {
-      secs: 9, hour: 18.2,
+      secs: 9, hour: 16.6,
       stage: () => foe('gorger', 11, 0, { mass: 22, hp: 1300, phase: 2, move: 'rage', wounds: { 1: 0.8, 2: 0.4 }, mind: { most: 4270, devourIn: 60, throwIn: 30, vomitIn: 60, chargeIn: 60 } }),
       act: (m, t) => ({ ...eye(m, 0.48), aim: t > 2.4, fire: t > 2.8 && m.hp > 0, forward: t < 6 ? -0.5 : 0 }),
     },

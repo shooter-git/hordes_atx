@@ -63,7 +63,7 @@ near = 1. - smoothstep(9., 26., length(vViewPosition));
 tile = texture2D(detail, vMapUv * pores);
 float blotch = texture2D(detail, vMapUv * pores * .13).a;
 hollow = mix(.5, tile.b, near);
-diffuseColor.rgb *= .72 + .56 * hollow;
+diffuseColor.rgb *= .80 + .40 * hollow;
 // A wound opens from its deepest blotches outward, rimmed with bruise.
 float reach = vWound * .60;
 float open = smoothstep(1.03 - reach, 1.08 - reach, blotch + .16 * (tile.b - .5) + .10 * (tile.a - .5)) * step(.02, vWound);
@@ -84,7 +84,7 @@ roughnessFactor = clamp(mix(roughnessFactor + (.5 - hollow) * .22, .16 + .2 * ti
 const relief = `
 vec3 mapN = texture2D(normalMap, vNormalMapUv).xyz * 2. - 1.;
 mapN.xy *= normalScale;
-mapN.xy += (tile.rg * 2. - 1.) * near * mix(.55, 1.5, raw);
+mapN.xy += (tile.rg * 2. - 1.) * near * mix(.34, 1.4, raw);
 normal = normalize(tbn * mapN);
 `
 // Sun through thin skin, a sheen of sky on whatever is wet, and a little
@@ -105,7 +105,7 @@ vec3 blood = mix(vec3(.95, .23, .075), vec3(1.25, .20, .08), pulse);
   float skyward = smoothstep(-.25, .7, (vec4(bounce, 0.) * viewMatrix).y);
   vec3 sky = mix(hemisphereLights[0].groundColor * .5, hemisphereLights[0].skyColor, skyward);
   float film = 1. - roughnessFactor;
-  outgoingLight += sky * film * film * (.035 + .42 * pow(edge, 4.)) * (.4 + .6 * hollow);
+  outgoingLight += sky * film * film * (.035 + .20 * pow(edge, 4.)) * (.4 + .6 * hollow);
   outgoingLight += thin * hemisphereLights[0].skyColor * blood * diffuseColor.rgb * (.10 + .22 * pulse);
 #endif
 outgoingLight += edge * edge * .4 * (reflectedLight.indirectDiffuse + .35 * reflectedLight.directDiffuse);

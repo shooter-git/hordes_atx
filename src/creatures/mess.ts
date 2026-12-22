@@ -12,7 +12,7 @@ const drops = 420,
   birds = 36
 
 type Drop = { p: T.Vector3; v: T.Vector3; size: number; colour: T.Color; left: number }
-type Puff = { p: T.Vector3; v: T.Vector3; size: number; age: number; life: number }
+type Puff = { p: T.Vector3; v: T.Vector3; size: number; age: number; life: number; colour: T.Color }
 type Bird = { p: T.Vector3; v: T.Vector3; age: number; beat: number }
 
 // A soft ragged blot, thinner at the edge, used flat on the ground and facing the eye.
@@ -55,9 +55,8 @@ export class Mess extends T.Group {
       this.add(mesh)
       return mesh
     }
-    // One shader for what is solid (drops, birds) and one for what is flat.
-    const solid = new T.MeshLambertMaterial({ side: T.DoubleSide })
-    this.drop = batch(new T.IcosahedronGeometry(1, 1), solid, drops)
+    // One shader for all that is wet or dusty; the birds have a plain one.
+    this.drop = batch(new T.PlaneGeometry(2, 2), this.ink(1.1, true, true, 0.42), drops)
     this.drop.setColorAt(0, new T.Color())
     const square = () => new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)
     this.mark = batch(square(), this.ink(0.9, false), stains)
@@ -70,16 +69,16 @@ export class Mess extends T.Group {
     const wing = new T.BufferGeometry()
     wing.setAttribute('position', new T.Float32BufferAttribute([0, 0, -0.07, 0, 0, 0.06, -0.19, 0, 0.03, 0, 0, -0.07, 0.19, 0, 0.03, 0, 0, 0.06, 0, 0.015, -0.13, 0.022, 0, 0.12, -0.022, 0, 0.12], 3))
     wing.computeVertexNormals()
-    this.bird = batch(wing, solid, birds)
+    this.bird = batch(wing, new T.MeshLambertMaterial({ side: T.DoubleSide }), birds)
     const feather = new T.Color(0x14131a)
     for (let i = 0; i < birds; i++) this.bird.setColorAt(i, feather)
   }
-  private ink(ragged: number, wet: boolean, eye = false) {
+  private ink(ragged: number, wet: boolean, eye = false, soft = eye ? 0.02 : 0.62) {
     const mat = new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: !eye, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
     mat.customProgramCacheKey = () => 'creature-mess'
     mat.onBeforeCompile = (s) => {
       // How ragged its edge is, how soft, whether it is wet, whether it faces the eye.
-      s.uniforms.ink = { value: new T.Vector4(ragged, eye ? 0.02 : 0.62, wet ? 1 : 0, eye ? 1 : 0) }
+      s.uniforms.ink = { value: new T.Vector4(ragged, soft, wet ? 1 : 0, eye ? 1 : 0) }
       s.vertexShader = 'attribute vec2 own; uniform vec4 ink; varying vec2 vOwn; varying vec2 vSpot;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOwn = own; vSpot = ink.w > .5 ? position.xy : position.xz;')
       s.fragmentShader =
         'uniform vec4 ink; varying vec2 vOwn; varying vec2 vSpot;\n' +
@@ -105,6 +104,11 @@ export class Mess extends T.Group {
       this.drops.push({ p: at.clone(), v, size: size * (0.45 + Math.random() * 1.5), colour: new T.Color(colour).multiplyScalar(0.6 + Math.random() * 0.6), left: 3 })
     }
   }
+  /** The finest of a spray, hanging in the air a moment. */
+  mist(at: T.Vector3, colour: number, along: T.Vector3, size: number) {
+    if (this.puffs.length >= puffs) return
+    this.puffs.push({ p: at.clone(), v: along.clone().add(new T.Vector3(Math.random() - 0.5, Math.random() * 0.6 - 0.2, Math.random() - 0.5)), size, age: 0, life: 0.5 + Math.random() * 0.4, colour: new T.Color(colour) })
+  }
   /** Grit and dust from the ground, spreading outward. */
   dust(at: T.Vector3, n: number, spread: number) {
     for (let i = 0; i < n && this.puffs.length < puffs; i++) {
@@ -116,6 +120,7 @@ export class Mess extends T.Group {
         size: 0.22 + 0.3 * Math.random() * Math.min(2, spread),
         age: 0,
         life: 0.9 + Math.random() * 0.9,
+        colour: dustColour,
       })
     }
   }
@@ -150,6 +155,7 @@ export class Mess extends T.Group {
     const o = this.o
     // Drops, and what they leave.
     let n = 0
+    const streaks = this.own(this.drop)
     for (let i = this.drops.length - 1; i >= 0; i--) {
       const d = this.drops[i]
       d.v.y -= 9.81 * dt
@@ -161,14 +167,18 @@ export class Mess extends T.Group {
         this.drops.splice(i, 1)
         continue
       }
-      o.position.copy(d.p)
-      o.quaternion.setFromUnitVectors(o.up, d.v.clone().normalize())
-      o.scale.set(d.size, d.size * (1 + Math.min(4, d.v.length() * 0.5)), d.size)
-      o.updateMatrix()
+      // Strung out along its way, its face to the eye.
+      const long = 1 + Math.min(5, d.v.length() * 0.55)
+      along.copy(d.v).normalize()
+      facing.copy(camera).sub(d.p)
+      if (facing.lengthSq() < 0.5) continue
+      across.crossVectors(along, facing).normalize()
+      o.matrix.makeBasis(across.multiplyScalar(d.size * 1.5), along.multiplyScalar(d.size * 1.5 * long), facing.normalize()).setPosition(d.p)
       this.drop.setMatrixAt(n, o.matrix)
-      this.drop.setColorAt(n++, d.colour)
+      this.drop.setColorAt(n, d.colour)
+      streaks.setXY(n++, 0.96, i * 0.53)
     }
-    this.show(this.drop, n)
+    this.show(this.drop, n, streaks)
     const marks = this.own(this.mark)
     let live = false
     for (let i = 0; i < stains; i++) {
@@ -196,7 +206,7 @@ export class Mess extends T.Group {
       o.scale.setScalar(f.size * (0.7 + 2.4 * u))
       o.updateMatrix()
       this.puff.setMatrixAt(n, o.matrix)
-      this.puff.setColorAt(n, dustColour)
+      this.puff.setColorAt(n, f.colour)
       own.setXY(n++, 0.30 * (1 - u) * Math.min(1, u * 9), i * 0.71)
     }
     this.show(this.puff, n, own)
@@ -248,9 +258,12 @@ export class Mess extends T.Group {
     if (own) own.needsUpdate = true
   }
 }
+const along = new T.Vector3(),
+  across = new T.Vector3(),
+  facing = new T.Vector3()
 const dustColour = new T.Color(0x7c756a)
 const slickColours: { [kind: string]: T.Color } = {
-  bile: new T.Color(0x5b4a1c),
+  bile: new T.Color(0x40371a),
   silk: new T.Color(0xb9b2a0),
   slime: new T.Color(0x35412c),
 }

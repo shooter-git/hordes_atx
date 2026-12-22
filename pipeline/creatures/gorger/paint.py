@@ -106,7 +106,7 @@ def skin():
         # Cloth where the skin has not closed over it yet, ragged at the edge.
         for k, dist in ((0, shirt), (1, slacks)):
             mine = step(0.012, -0.012, dist - np.minimum(bare, slacks if k == 0 else shirt))
-            open_ = step(0.40, 0.50, rag[on] + 0.34 * (0.5 - sunk) + 0.10 * (value(q, 5, 30 + i) - 0.5)) * step(0.034, 0.014, d[on, i]) * mine
+            open_ = step(0.40, 0.50, rag[on] + 0.34 * (0.5 - sunk) + 0.10 * (value(q, 5, 30 + i) - 0.5)) * step(0.034, 0.014, d[on, i] + 0.12 * (rag[on] - 0.45) + 0.03 * (value(q, 26, 33) - 0.5)) * mine
             weave = 0.80 + 0.40 * value(q, 260, 6) * (0.6 + 0.8 * value(q, 34, 7))
             cloth = flat(CLOTH[clothes][k], len(q)) * weave[:, None]
             cloth = mix(cloth, lin(0x2a2018), 0.25 + 0.60 * step(0.36, 0.70, fbm(q, 8, 4, 8)))
