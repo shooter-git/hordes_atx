@@ -21,7 +21,7 @@ The records are separate surveys and their outer edges differ. The apron geometr
 
 The bottom panorama in the [May 2013 City presentation, page 6](https://services.austintexas.gov/edims/document.cfm?id=190065#page=6) shows the northeast stair flights through the upper openings. A [4 September 2016 photograph by Spawnzilla](https://commons.wikimedia.org/wiki/File:Wooldridge_Park_20160904164131.jpg) shows cream concrete, dark green paired verticals, one slim horizontal rail per opening and weathering below. The model uses original materials. Both photographs predate 2026 and trees obscure part of the lower wall. Neither establishes the current entry layout.
 
-The earlier mesh closed the stair enclosure to grade and missed the lower horizontal band to the south. Four bays now continue across the San Antonio face. In the 2017 flight, four dense strips centered at approximately 33.6, 36.7, 39.8 and 42.8 m alternate with sparse returns. The simulated surface retains the registered wall line. Its offset from the median flight line is about 0.50 m across the wall. The ends of the upper bands differ along the wall by as much as 1.75 m. The photograph guides the spacing of the paired uprights. The inner depth and exact stair pitch remain estimates.
+The earlier mesh closed the stair enclosure to grade and missed the lower horizontal band to the south. Four bays now continue across the San Antonio face. In the 2017 flight, four dense strips centered at approximately 33.6, 36.7, 39.8 and 42.8 m alternate with sparse returns. The simulated surface retains the registered wall line. Its offset from the median flight line is about 0.50 m across the wall. The ends of the upper bands differ along the wall by as much as 1.75 m. The photograph guided the first spacing of the paired uprights, since revised [below](#the-street-side). The inner depth and exact stair pitch remain estimates.
 
 The City polygons flare to 5.50 and 5.97 m at the curb, about 6.18 m out from the garage. The street-facing pavement used to stop 2.16 m short. The revised thresholds use ground samples near 30.57 and 30.53 m at the building and 30.50 and 30.31 m toward the curb. The lower opening widths are inferred from pavement contact. They do not constitute measurements of installed doors.
 
@@ -46,7 +46,25 @@ Until this revision a jump on the way down could carry a player more than a metr
 
 The [flight comparison](flight.csv) finds 8,416 paired half-metre roof cells. Median absolute error fell from 12.40 m to 0.03 m. The 90th percentile is 1.25 m and the worst gap is 10.88 m. Adjacent county record 677681 has a narrower upper wing and stepped crown. Its [separate survey](county-survey.csv) now has a median absolute error of 0.06 m and a 90th percentile of 1.22 m after the [yard revision](county.md). These are fits to historic data.
 
-Use the pinned inputs in [sources.json](../pipeline/sources.json) with the [survey pipeline](setbacks.md). Run `python3 pipeline/campus_scan.py --county --check`, `python3 pipeline/city_scan.py --check` and `node --import tsx --test tests/garage.test.ts tests/garage-walk.test.ts tests/county.test.ts`. Browser verification is separate.
+Use the pinned inputs in [sources.json](../pipeline/sources.json) with the [survey pipeline](setbacks.md). Run `python3 pipeline/campus_scan.py --county --check`, `python3 pipeline/city_scan.py --check` and `node --import tsx --test tests/garage.test.ts tests/garage-walk.test.ts tests/san-antonio.test.ts tests/county.test.ts`. Browser verification is separate.
+
+## The street side
+
+The arrangement of the San Antonio front and the corner with West Tenth was corrected from the same street-level views the owner supplied (March 2024). They were looked at, not measured, traced or copied, and no texture comes from them.
+
+| Kind | What it covers |
+| --- | --- |
+| Measured or surveyed | Band heights (2017 class 6 returns), driveway widths and flares (City 2023 pavement), the sidewalk record, both street centerlines, crossing centers from the mapped pedestrian links, sign points from the City inventory, tree height and crown |
+| Fitted | Curb lines, storey height, the line of the west walk |
+| Estimated | The planted bed's outline and wall height, tree trunk and roots, grass and paths, island, fins, rails, wire, clearance bar, notices, hydrant, street light, bars on the crossings, patches and cracks |
+
+- **Front.** No pier stands between the north drive and the stair. Green tubes hang in pairs about 2.15 m apart, with a rail over green pickets. Black posts carry chain-link above the low walls at street level. The north drive has a yellow clearance bar on a thin post. Round the corner the stair's bay has green louvres and the next has single fins. The notices use wording written for the game.
+- **Bed.** The big tree stands in a lawn 3.7 m deep that is flush with the sidewalk and rises 0.40 m to the front. A concrete wall about 0.5 m high holds it on three sides and steps with the street. The wall blocks walkers and vehicles. The way in is from the sidewalk. The infected walk round.
+- **Corner.** Grass lies between the paths that lead from the crossing to both sidewalks. There are a hydrant, a tall street light with a curved arm, worn yellow curb, DO NOT ENTER plates on the two corner posts that face the one-way block, and a ONE WAY arrow. The three crossings at this junction now have worn bars in place of paired lines.
+
+Three things moved to make room. The tree stands 3.2 m from its City point, still inside the 3.7 m spread of its vegetation returns. The parking plate at City point (−586.6, 194.5) stands just north of the bed. One of the two estimated lights beside the garage became the corner light, and the other, which fell on the bed wall, is gone. Players and vehicles saved where the wall and the tree now stand move to the nearest clear ground.
+
+`src/sanAntonioPlan.ts` holds the outline, the rise of the lawn, the walls and the posts. `src/sanAntonioStreet.ts` draws them, `src/garageFace.ts` draws the front and `src/garageWire.ts` the chain-link and pickets, from one small picture painted at run time. `tests/san-antonio.test.ts` walks the bed, the paths and the stair door.
 
 ## The park sightline and San Antonio curbs
 
@@ -66,4 +84,4 @@ The previous 11 m road followed the City street centerline, which is offset towa
 
 The model takes the median width of 12.16 m and places the west edge at the City apron ends, u37.63. This shifts the lidar-derived cross section about half a metre, consistent with the wall residual. The modeled east curb is at u49.79. The asphalt tapers back to the source intersections. The sidewalk now clears the stair wall, and the soil and driveway sides meet the walking surface. The source road graph and junctions stay fixed.
 
-At (36.82, −5.90) and (36.12, 18.91), City tree points coincide with clusters of 454 and 397 vegetation returns within 3.7 m. Their estimated heights are 12 and 8.5 m. The trunks clear the City pavement polygons by 1.72 and 9.16 m. The model omits four uniform crowns on the park side where the diameter field was zero and only two to six nearby vegetation returns were present. It also omits a third unsized point between the two driveways. This is a historical canopy reconstruction. The 2016 photo shows much denser cover, and the 2017 survey cannot establish what survived in 2026.
+At (36.82, −5.90) and (36.12, 18.91), City tree points coincide with clusters of 454 and 397 vegetation returns within 3.7 m. Their estimated heights are 12 and 8.5 m. The trunks clear the City pavement polygons by 1.72 and 9.16 m. The first now stands in its [raised bed](#the-street-side). The model omits four uniform crowns on the park side where the diameter field was zero and only two to six nearby vegetation returns were present. It also omits a third unsized point between the two driveways. This is a historical canopy reconstruction. The 2016 photo shows much denser cover, and the 2017 survey cannot establish what survived in 2026.

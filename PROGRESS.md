@@ -1,5 +1,11 @@
 # Development log
 
+## The courtyard between the county courthouses
+
+- Replaced the smooth mound east of the Woodmansee Plaza walk with [the steps, terrace, sign, planted bank and three ways through](docs/county.md#the-courtyard-between-the-two-courthouses). The jail now overhangs its planted strip, and the block at the east end of the skywalk stands on the ground.
+- The infected find their way round the terrace walls. Older saves are stood on the new levels.
+- The block edging, barriers, planting and finishes are estimates. Performance on physical phones remains open.
+
 ## West Seventh and Rio Grande, package 0.2.34
 
 - Added [twelve buildings](docs/west-seventh-hill.md), nine stair runs, the sloping lot and four parking shelters. Returning roof visitors at 717 West Avenue now land on the flat annex.

@@ -133,16 +133,17 @@ def wheel(model, name, r, width, spokes=5, split=True):
 
 
 
-def truck_wheel(model, name, r, width, at, deep):
+def truck_wheel(model, name, r, width, at, deep, mat=None, err=.0014):
     """A steel disc wheel with hand holes and a ring of nuts. deep is how far
     the disc sits inside the rim: little in front, a lot on a drive axle."""
-    t = model.part(name, mirror=False, kind='wheel', err=(.0014, .005, .016), at=at)
+    t = model.part(name, mirror=False, kind='wheel', err=(err, .005, .016), at=at)
+    disc = ALLOY if mat is None else mat
     w, rim = width / 2, r * .56
     g = r - .012
     tread = [(-w, r - .05), (-w + .02, r - .008), (-w * .56, r), (-w * .53, g), (-w * .42, g), (-w * .39, r), (-w * .09, r), (-w * .06, g), (w * .06, g), (w * .09, r), (w * .39, r), (w * .42, g), (w * .53, g), (w * .56, r), (w - .02, r - .008), (w, r - .05)]
     wall = [(w + .008, r - .10), (w + .004, rim + .045), (w - .02, rim + .008)]
     t.lathe(TYRE, [(-w + .05, rim - .02), (-w - .004, r - .1)] + tread + wall, n=44, sharp=30)
-    t.lathe([ALLOY, ALLOY, ALLOY, STEEL], [(w - .022, rim + .012), (w + .006, rim + .004), (w - .006, rim - .016), (w - .05, rim - .03), (-w + .05, rim - .035)], n=40, sharp=40)
+    t.lathe([disc, disc, disc, STEEL], [(w - .022, rim + .012), (w + .006, rim + .004), (w - .006, rim - .016), (w - .05, rim - .03), (-w + .05, rim - .035)], n=40, sharp=40)
     x = w - deep
     # The disc, with its holes cut clean through.
     n, k = 60, 10
@@ -154,9 +155,9 @@ def truck_wheel(model, name, r, width, at, deep):
             for j in range(n):
                 if j % (n // k) in (2, 3):
                     continue
-                t.grid(P[i:i + 2, j:j + 2], ALLOY)
+                t.grid(P[i:i + 2, j:j + 2], disc)
         else:
-            t.grid(P[i:i + 2], ALLOY)
+            t.grid(P[i:i + 2], disc)
     t.lathe(UNDER, [(x - .05, rim - .034), (x - .06, 0)], n=20)
     t.lathe([ALLOY, STEEL, STEEL, STEEL], [(x + .045, rim * .30), (x + .095, rim * .27), (x + .115, rim * .20), (x + .12, 0)], n=20)
     for i in range(k):

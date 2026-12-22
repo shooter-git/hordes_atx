@@ -800,9 +800,9 @@ export class GameView {
     const bob = aloft ? 0 : Math.sin(this.elapsed * 11) * Math.min(0.032, 0.006 * p.speed)
     // Long cab-forward bodies seat the driver high, right behind the screen.
     const ride = p.vehicle ? sim.state.vehicles.find((v) => v.id === p.vehicle) : undefined
-    const [ahead, eye] = (ride && seats[ride.name]) ?? [0, p.vehicle ? 1.46 : 1.62]
+    const [ahead, eye, aside = 0] = (ride && seats[ride.name]) ?? [0, p.vehicle ? 1.46 : 1.62]
     const yaw = ride?.yaw ?? 0
-    cam.position.set(p.x + Math.sin(yaw) * ahead, p.y + eye + (ride?.wing && !ride.wing.landed ? 0 : bob), p.z - Math.cos(yaw) * ahead)
+    cam.position.set(p.x + Math.sin(yaw) * ahead + Math.cos(yaw) * aside, p.y + eye + (ride?.wing && !ride.wing.landed ? 0 : bob), p.z - Math.cos(yaw) * ahead + Math.sin(yaw) * aside)
     cam.rotation.set(p.pitch + this.effects.shake * (Math.random() - 0.5) * 0.16, -p.yaw, -(ride?.wing?.bank ?? 0) * .35, 'YXZ')
     this.focus.update(p, dt, zoomStep, !!ride?.air && p.aim && ride.hp > 0)
     cam.fov = this.focus.fov

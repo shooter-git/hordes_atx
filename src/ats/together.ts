@@ -13,7 +13,7 @@
 // on from their copy.
 import type { Portal } from '@allthespaces/portal'
 import { dist } from '../city'
-import type { Command, Player, Role, Setup, Sfx, Simulation, Vehicle, Zombie } from '../sim'
+import { known, type Command, type Player, type Role, type Setup, type Sfx, type Simulation, type Vehicle, type Zombie } from '../sim'
 import {
   extraKeys,
   extraOf,
@@ -424,7 +424,7 @@ export class Together {
     const center = { x: cx, z: cz }
     // Vehicles first: the one you drive is yours, corrected below.
     const driving = s.players[local]?.vehicle
-    for (const v of snap.v) {
+    for (const v of snap.v.map(known)) {
       const mine = s.vehicles.find((a) => a.id === v.id)
       if (!mine) s.vehicles.push(v)
       else if (v.id !== driving || v.driver !== local) Object.assign(mine, v)

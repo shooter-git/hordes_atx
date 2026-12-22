@@ -19,7 +19,7 @@ import {
 const tread = 0xc8bba6,
   face = 0xb0a28a,
   under = 0x8f8573,
-  green = 0x3b6b4c,
+  green = 0x2c6a49,
   slab = 0.24
 const at = (u: number, v: number, y: number): V => {
   const [x, z] = garagePoint(u, v)
@@ -135,7 +135,7 @@ export function garageStair(g: Batch, near: boolean) {
       box(green, u, flightNear + 0.03, top + 0.52, 0.02, 0.02, 1.0)
     // A green metal screen closes the north end from the street level up.
     const n = stairWell.n + 0.03
-    for (let u = a + 0.05; u < b; u += 0.15) box(green, u, n, 37.13, 0.026, 0.026, 13.2)
+    for (const u of [a + 0.03, (a + b) / 2, b - 0.03]) box(green, u, n, 37.13, 0.05, 0.05, 13.2)
     for (let i = 0; i < stairFlights; i++)
       box(green, (a + b) / 2, n, stairBase + flightRise + storey * i + 1.05, b - a, 0.05, 0.05)
   } else box(0x57705f, (a + b) / 2, stairWell.n + 0.03, 37.13, b - a, 0.02, 13.2)

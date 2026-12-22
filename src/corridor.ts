@@ -253,7 +253,7 @@ function county(b: Building, g: Batch, lamps: Batch, grade: Grade, near: boolean
     [-18.13, 11.86],
     [-44.58, 11.86],
   ].map(([u, v]) => countyPoint(u, v))
-  justiceBase(g,p,grade,near,[inset])
+  justiceBase(g,lamps,p,grade,near,[inset])
   g.cap(inset, 35.31, 0x756e62)
   for (let j = 0; j < inset.length; j++) {
     const f = wall(g, inset[j], inset[(j + 1) % inset.length], 35.31)

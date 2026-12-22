@@ -126,6 +126,20 @@ export function wheelSpans(v: Vehicle): [number, number] {
       return [0.1, 0.46]
     case 'Bike':
       return [0.1, 0.54]
+    case 'Tesla Model 3':
+      return [0.795, 1.4375]
+    case 'Tesla Model Y':
+      return [0.818, 1.445]
+    case 'Cybertruck':
+      return [0.862, 1.818]
+    case 'Cybercab':
+      return [0.765, 1.42]
+    case 'Waymo':
+      return [0.812, 1.495]
+    case 'Zoox':
+      return [0.8, 1.325]
+    case 'State trooper SUV':
+      return [0.862, 1.535]
     default:
       return [0.82, 1.425]
   }
