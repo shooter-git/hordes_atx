@@ -585,12 +585,14 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
       if (x>=r || x+10*dx<=l || z>=b || z+10*dz<=t) continue
       coarse = gradePatch(m.geometry,coarse,bounds,twelfthSoil)
       m.userData.fine = m.geometry.index
+      yield
     }
     if(extension)for(const bounds of [[-990,180,-610,330],[-1020,240,-990,330],[-1020,330,-950,450],[-950,330,-520,550],[-950,550,-550,680]]){
       const [l,t,r,b]=bounds
       if(x>=r||x+10*dx<=l||z>=b||z+10*dz<=t)continue
       coarse=gradePatch(m.geometry,coarse,bounds,(a,b,dem)=>westSoil(a,b,dem,avenueGrade(a,b,grade(a,b))))
       m.userData.fine=m.geometry.index
+      yield
     }
     if (civic && x < -460 && x + dx * 10 > -610 && z < 330 && z + dz * 10 > 180) {
       coarse = squareTerrain(m.geometry, coarse, grade)
@@ -608,6 +610,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
         return dem+(Y-Math.max(.094,bare-dem)-dem)*w
       })
       m.userData.fine=m.geometry.index
+      yield
     }
     if(extension && x < 100 && x+10*dx > 0 && z < 300 && z+10*dz > 220){
       coarse=gradePatch(m.geometry,coarse,[0,220,100,300],(a,b,dem)=>{
@@ -651,6 +654,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
       coarse=firstEastTerrain(m.geometry,coarse,base)
       m.userData.fine=m.geometry.index
     }
+    yield
     releaseNormals(m.geometry)
     let cuts = coarse
     if(x < -588 && x+dx*10 > -663 && z < 227 && z+dz*10 > 166 && w.buildings.some(b=>b.id===countyGarage)){
@@ -851,10 +855,14 @@ export class Downtown extends T.Group {
         cell([x,z]).trees.push([x,z,h,r,0])
     }
     for (const t of campusTrees) cell(t).trees.push(t)
+    yield
     const planted = streetTrees(w, sim)
+    yield
     const occupied = planted.slice()
     registerPedestrians(w, planted,occupied)
+    yield
     for(const row of signsFor(w,sim,occupied))cell([row[0],row[1]]).signs.push(row)
+    yield
     placeFurniture(w,cell)
     yield
     for (const p of planted) {
@@ -930,6 +938,7 @@ export class Downtown extends T.Group {
           b.id === dobieGarage ? 56 : b.id === civicBlock ? 138 : 0
         )
     }
+    yield
     this.water = lake(w.water, night)
     yield
     if (hotelPool) this.add(hotelWater(this.water.mirror.material as T.ShaderMaterial))
@@ -958,6 +967,7 @@ export class Downtown extends T.Group {
     this.fill = new ParkingFill(fills)
     this.add(this.fill)
     this.land = group
+    yield
     this.bands = new TerrainBands(this.land, earth)
     yield
     this.add(this.bands)
@@ -979,8 +989,9 @@ export class Downtown extends T.Group {
         Math.hypot(this.works.position.x - x, this.works.position.z - z) < [470, 720, 1010, 1370][quality]
     const bank = Math.min((quality > 1 ? -150 : 660) - z, 1200 - Math.abs(x))
     const park = Math.max(Math.abs(x) - 630, z - (quality ? 400 : 280), -1670 - z)
-    if (this.spans.updateDistance(bank)) this.revision++
-    if (this.gardens.updateDistance(park)) this.revision++
+    if (yield* this.spans.approach(bank)) this.revision++
+    if (yield* this.gardens.approach(park)) this.revision++
+    yield
     this.water.select(x, z, quality)
     const far = lean.on && !quality ? 1000 : [1370, 1870, 3540, 4440][quality]
     const downgrade = quality < this.previousQuality
@@ -1453,11 +1464,15 @@ export class Downtown extends T.Group {
         }
       }
     }
+    yield
     const sites=near?parkingFor(c.buildings):[]
     const shellCuts=openParking(shells,sites,this.ground,undefined,true)
     const wallCuts=openParking(walls,sites,this.ground,parcels,true)
     if(sites.length){
-      for(const layer of [mat,road,lighting,skyline])openParking(layer,sites,this.ground)
+      for(const layer of [mat,road,lighting,skyline]){
+        openParking(layer,sites,this.ground)
+        yield
+      }
       for(const p of sites)parkingMouth(mat,p,this.ground)
     }
     const pieces: Piece[] = []
@@ -1492,13 +1507,16 @@ export class Downtown extends T.Group {
       if (near) m.raycast = castFacade
       g.add(m)
     }
+    yield
     if (skyline.pos.length) {
       const far = skyline.mesh(distant)
       far.castShadow = far.receiveShadow = false
       g.add(far)
     }
     planting.attach(g)
+    yield
     if (mat.pos.length) g.add((g.userData.paint = mat.mesh(cityPaint)))
+    yield
     if (road.pos.length) g.add(this.paving.track(road.mesh(asphalt)))
     if (lighting.pos.length) g.add((g.userData.lamps = lighting.mesh(signLamps(lighting, night))))
     for (const batch of [mat, shells, walls, lighting, skyline, road]) batch.release()
@@ -1774,22 +1792,31 @@ export class Downtown extends T.Group {
     const g = new T.Group(),
       extra = new CityBatch()
     const walk = new CityBatch(), parking=new CityBatch()
-    for (const r of c.walks) this.road({ ...r, foot: true }, walk, walk, walk, false)
-    yield
-    for (const r of c.roads) curbLine(walk, r, this.world, this.ground)
-    yield
+    for (const r of c.walks) {
+      this.road({ ...r, foot: true }, walk, walk, walk, false)
+      yield
+    }
     for (const r of c.roads) {
+      curbLine(walk, r, this.world, this.ground)
+      yield
+    }
+    for (const r of c.roads) {
+      yield
       paveSixth(r, walk, this.ground, this.world)
       thirdRefuges(r,walk,this.ground)
       avenuePaving(r,walk,this.ground,this.world)
     }
     for(const {id} of c.buildings) {
+      yield
       congressWalk(id, walk, this.ground, this.world)
       serviceLanes(id,walk,parking,extra,this.ground)
       if(id==='505265')cornerBase(walk,this.ground)
     }
+    yield
     sidePaving(c.buildings,walk,parking,extra,this.ground)
+    yield
     upperPaving(c.buildings,walk,parking,extra,this.ground)
+    yield
     middlePaving(c.buildings,walk,parking,this.ground)
     if(c.buildings.some(b=>b.id==='466199')) westSeventhHillStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='485447')) westEighthStripes(extra,this.ground)
@@ -1804,8 +1831,11 @@ export class Downtown extends T.Group {
     // An approach can belong to the cell across the street. Retain
     // the same opening through every overlapping sidewalk batch.
     const approaches=this.garages.filter(p=>c.extent.distance(...parkingPoint(p,p.gate,0))<129)
+    yield
     openParking(parking,approaches,this.ground)
+    yield
     openParking(walk,approaches,this.ground)
+    yield
     if (parking.pos.length)g.add(this.paving.track(parking.mesh(asphalt)))
     for(const [x,z] of c.trees)treeGrate(walk,x,z,this.ground,this.world)
     yield
@@ -1820,9 +1850,12 @@ export class Downtown extends T.Group {
       g.add(faces.mesh(signFinish()))
     }
     if(c.buildings.some(b=>b.id===bakery))bakeryPlaza(extra,this.ground)
+    yield
     shops(c.buildings, this.ground, extra, this.world)
     beds(c.planted, this.ground, extra)
+    yield
     g.add(grove(c.trees, this.ground))
+    yield
     for (const room of this.rooms) {
       // The interactive points lie on the walk in front of the custom
       // glass entrances. Do not place a second freestanding door there.
@@ -1854,6 +1887,7 @@ export class Downtown extends T.Group {
       g.add(mesh)
       if(lamps.pos.length)g.add(lamps.mesh(signLamps(lamps,night)))
     }
+    yield
     if (extra.pos.length) g.add(extra.mesh(detailPaint))
     for (const batch of [extra, walk, parking]) batch.release()
     return g

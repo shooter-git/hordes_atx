@@ -1,10 +1,16 @@
-// Gives the page a turn between two pieces of a long job. A browser slows a
-// background tab's timers to about one a second, which would stretch the
-// city's hundreds of slices from seconds to many minutes: there a message,
-// which keeps its pace, stands in for the timer.
+// Gives the page a turn between two pieces of a long job. A browser holds
+// back a page's repeated timers by 4 ms each, and slows a background tab's to
+// about one a second, which would stretch the city's hundreds of slices from
+// seconds to many minutes. A message keeps its pace. A page in view still
+// uses a timer five times a second, for whatever else waits on one.
+let timed = 0
 export function turn() {
   return new Promise<void>((resolve) => {
-    if (!document.hidden) return void setTimeout(resolve)
+    const now = performance.now()
+    if (!document.hidden && now - timed > 200) {
+      timed = now
+      return void setTimeout(resolve)
+    }
     const { port1, port2 } = new MessageChannel()
     port1.onmessage = () => {
       port1.close()

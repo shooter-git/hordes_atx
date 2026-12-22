@@ -9,6 +9,7 @@ import { svg } from './symbols'
 import type { GameView } from './render'
 import { handheld, lean } from './device'
 import { store } from './store'
+import { slices } from './slices'
 import { device, explain, lastRun, lostGraphics, meter, plainError, startLean, Trace } from './trace'
 // Inside All the Spaces the game joins its host before it draws anything.
 // The standalone build defines ATX_STANDALONE, which drops this branch.
@@ -262,17 +263,19 @@ const ready = (spaces ? spaces.shown().then(city) : city())
   .then(async ([world, { GameView }]) => {
     trace?.write({ stage: 'building the city' })
     sim = await createSim(world, ids, role, { start: cfg.start, horde: cfg.horde })
-    // A phone closes a page that holds too much: there, and in a host, the
-    // city is built a slice at a time and lets go of what it no longer reads.
-    const phone = !spaces && mobile ? await import('./memory') : undefined
-    view = spaces ? await spaces.view(sim, GameView) : phone ? await phone.slicedView(sim, GameView) : new GameView(sim)
+    // The city is built a slice at a time, so the page keeps answering. A
+    // phone closes a page that holds too much: there, and in a host, the city
+    // also lets go of what it no longer reads.
+    const memory = await import('./memory'),
+      phone = !spaces && mobile ? memory : undefined
+    view = spaces ? await spaces.view(sim, GameView) : await memory.slicedView(sim, GameView)
     await view.ready
     if (trace) graphics = meter(view.renderer.getContext() as WebGL2RenderingContext)
     // Elsewhere the city keeps its own copies and comes back by itself.
     if (phone || spaces) view.renderer.domElement.addEventListener('webglcontextlost', graphicsLost)
     if (spaces) await spaces.city(view, p())
     else if (phone) await phone.slicedCity(view, p().x, p().z, cfg.quality)
-    else view.city.stream(p().x, p().z, cfg.quality, true)
+    else await slices(view.city.streaming(p().x, p().z, cfg.quality, true))
     prepared = true
     trace?.write({ stage: 'on the menu' })
     // The sculpted infected arrive behind the menu; plainer ones stand in.
