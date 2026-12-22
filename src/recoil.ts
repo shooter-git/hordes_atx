@@ -38,7 +38,8 @@ const f = (o: Partial<Feel>): Feel => ({ ...base, ...o })
 export const feels: Record<string, Feel> = {
   Pistol: f({ hip: 0.0045, aimed: 0.0011, bloom: 0.55, most: 2, move: 0.005, climb: 0.02, drift: 0.005, settle: 0.13, stagger: 0.05, push: 0.05 }),
   Revolver: f({ hip: 0.005, aimed: 0.0009, bloom: 0.8, most: 1.6, move: 0.006, climb: 0.055, drift: 0.01, settle: 0.19, stagger: 0.3, push: 0.22 }),
-  Rifle: f({ hip: 0.0055, aimed: 0.0009, bloom: 0.2, most: 1.8, move: 0.006, climb: 0.0092, drift: 0.0032, settle: 0.19, stagger: 0.06, push: 0.06, carry: 0.98 }),
+  // Tight for a burst; held down from the hip it climbs and opens up.
+  Rifle: f({ hip: 0.012, aimed: 0.0009, bloom: 0.95, most: 5, move: 0.006, climb: 0.022, drift: 0.0032, settle: 0.24, stagger: 0.06, push: 0.06, carry: 0.98 }),
   Shotgun: f({ hip: 0.008, aimed: 0.004, move: 0.004, climb: 0.062, drift: 0.013, settle: 0.24, stagger: 0.65, push: 0.75, carry: 0.98 }),
   'Scoped rifle': f({ hip: 0.01, aimed: 0.0001, move: 0.008, climb: 0.05, drift: 0.008, settle: 0.32, stagger: 0.8, push: 0.55, carry: 0.99 }),
   'Lever-action': f({ hip: 0.006, aimed: 0.0006, bloom: 0.7, most: 1.4, move: 0.006, climb: 0.04, drift: 0.007, settle: 0.21, stagger: 0.4, push: 0.28, carry: 0.98 }),

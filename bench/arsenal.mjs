@@ -1,6 +1,6 @@
 // How the weapons fare on open ground, for keeping the game's difficulty in
 // view when their handling changes:
-//   node --import tsx bench/arsenal.mjs [source directory]
+//   node --import tsx bench/arsenal.mjs [source directory] [weapon,weapon]
 // Prints, per weapon: seconds and shots to stop one walker met at 12 m (3 m
 // for melee), then kills and health lost against a crowd of thirty in 25 s.
 // The same simple hands play every weapon: they aim at the nearest body's
@@ -53,7 +53,9 @@ function play({ sim, s, p }, ticks, aim, done, refill) {
 const pad = (v, n) => String(v).padStart(n)
 console.log('weapon'.padEnd(16), ' one: hip s shots  aimed s shots | crowd of 30, 25 s: kills  lost')
 let total = 0, hurt = 0
+const only = process.argv[3]?.split(',')
 for (const name of Object.keys(weapons)) {
+  if (only && !only.includes(name)) continue
   const melee = weapons[name].kind === 'melee'
   const row = []
   for (const aim of [false, true]) {

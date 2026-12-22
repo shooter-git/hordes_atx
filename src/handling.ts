@@ -42,8 +42,9 @@ type Six = [number, number, number, number, number, number]
 // At the hip: place, then pitch, yaw and roll.
 const hip = (name: string): Six => {
   if (name === 'Compound bow') return [0.145, -0.15, -0.6, 0.1, 0.3, 0.1]
-  // Turned in, so the guide bar crosses the view clear of the engine.
-  if (name === 'Chainsaw') return [0.18, -0.26, -0.38, 0.25, 0.75, 0.08]
+  // Low on the right hip and rolled over, engine and top hand in the corner,
+  // so the whole guide bar and what it cuts are in plain view.
+  if (name === 'Chainsaw') return [0.28, -0.37, -0.28, 0.5, 0.66, -0.38]
   if (compacts.has(name)) return [0.1, -0.125, -0.4, 0.05, 0.1, 0.02]
   if (name === 'Nail gun') return [0.12, -0.13, -0.38, 0.05, 0.12, -0.02]
   if (name === 'Crossbow') return [0.13, -0.15, -0.36, 0.05, 0.09, -0.03]
@@ -245,7 +246,8 @@ export class Handling {
       else if (item.ammo) this.locked = false
     }
     // A tube topped up round by round stays at the loading gate between them.
-    this.tube += ((busy && w.feed ? 1 : 0) - this.tube) * Math.min(1, dt * 9)
+    // It comes level again quicker, for a shot that cuts the loading short.
+    this.tube += ((busy && w.feed ? 1 : 0) - this.tube) * Math.min(1, dt * (busy ? 15 : 18))
     if (w.feed) {
       const g = busy ? work.gun : (reload('gate', { u: 0, time: 1, empty: false, rounds: 1, well: this.well, long: true, has: this.has }).gun)
       if (busy || this.tube > 0.01) for (const k of ['x', 'y', 'z', 'rx', 'ry', 'rz'] as const) work.gun[k] = g[k] * this.tube
@@ -410,7 +412,7 @@ export class Handling {
   // The pose that puts the eye behind the sights, looking along them.
   private sighted(name: string) {
     const s = sightOf(name)
-    if (name === 'Chainsaw') return { x: 0.09, y: -0.21, z: -0.4, rx: 0.14, ry: 0.4 }
+    if (name === 'Chainsaw') return { x: 0.23, y: -0.35, z: -0.34, rx: 0.52, ry: 0.6 }
     const m = this.line
     const [ry, rz, fy, fz] = s.line ?? [0.05, 0, 0.05, -0.3]
     const pitch = m ? m.pitch : -Math.atan2(fy - ry, rz - fz)

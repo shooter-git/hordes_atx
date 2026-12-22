@@ -1,9 +1,10 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
 import * as T from 'three'
-import { createSim, weapons, type Command, type Sfx } from '../src/sim'
-import { feelOf, feels, legless, scatter, sightLine } from '../src/recoil'
+import { createSim, weapons, type Command, type Player, type Sfx } from '../src/sim'
+import { feelOf, feels, kick, legless, scatter, settle, sightLine } from '../src/recoil'
 import { beats, kinds, reload, strokes } from '../src/reloads'
+import { Hands } from '../src/hands'
 import { Swing, styles } from '../src/strikes'
 import { Puffs, caps, glow, look } from '../src/puffs'
 import { Scars, scarCaps } from '../src/scars'
@@ -227,4 +228,41 @@ test('a string bends at its nock only, and a chain keeps its length going round'
       assert.ok(Math.abs(Math.hypot(q.getY(i) - 0.02, q.getZ(i) - z) - r) < 1e-5)
     }
   }
+})
+
+test('a heavy tool drops an ordinary body in one blow, wherever it lands', () => {
+  const ordinary = 90
+  for (const name of ['Fire axe', 'Sledgehammer']) assert.ok(weapons[name].damage * 0.8 >= ordinary, name + ' to the legs')
+})
+
+test('the rifle is tight for the first shots and opens up when held down from the hip', () => {
+  const p = { id: 'p', speed: 0, vy: 0, aim: false, gear: [{ name: 'Rifle', ammo: 30, reserve: 90 }], slot: 0 } as unknown as Player
+  const first = scatter(p)
+  for (let i = 0; i < 12; i++) {
+    kick(p, 'Rifle', [0.5, 0.5])
+    for (let k = 0; k < 7; k++) settle(p, 1 / 60)
+  }
+  assert.ok(first < 0.015 && scatter(p) > first * 2.5, 'from the hip')
+  p.aim = true
+  assert.ok(scatter(p) < 0.006, 'down the sights')
+})
+
+test('the saw leaves its bar in view, and the lever-action turns its gate to the eye', () => {
+  const h = new Hands(), at = new T.Vector3()
+  const hold = (name: string, more: object) => {
+    const p = { id: 'p', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, hp: 100, vehicle: '', aim: false, reload: 0, gear: [{ name, ammo: 3, reserve: 9 }], slot: 0 } as unknown as Player
+    for (let i = 0; i < 60; i++) h.update(p, 1 / 60, [])
+    Object.assign(p, more)
+    for (let i = 0; i < 30; i++) h.update(p, 1 / 60, [])
+    h.updateMatrixWorld(true)
+  }
+  hold('Chainsaw', {})
+  // The bar's middle is left of and above the hand on the front handle.
+  const bar = h.localToWorld(new T.Vector3(0.05, 0.02, -0.5)).clone(), hand = h.localToWorld(at.set(-0.014, 0.137, -0.217)).clone()
+  assert.ok(bar.x / -bar.z < hand.x / -hand.z - 0.15 && bar.y / -bar.z > hand.y / -hand.z)
+  hold('Lever-action', { reload: 0.3 })
+  // The receiver's right side is turned to the eye, not away from it.
+  const side = at.set(1, 0, 0).transformDirection(h.matrixWorld)
+  const eye = h.localToWorld(new T.Vector3(0.02, 0.01, -0.11)).negate().normalize()
+  assert.ok(side.dot(eye) > 0.1, 'gate ' + side.dot(eye))
 })
