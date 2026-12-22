@@ -110,6 +110,25 @@ test('the bullet lands where the front sight points, at 10 and at 50 metres', as
   }
 })
 
+test('reloading from the sights turns the gun over smoothly, with its stock back', async () => {
+  const { cheek } = await import('../src/arsenalShade')
+  for (const name of ['Lever-action', 'Shotgun', 'Double-barrel']) {
+    const { hands, step, p } = raised(name, 16 / 9)
+    const side = () => new T.Vector3(1, 0, 0).transformDirection(hands.matrixWorld)
+    let was = side(), turned = 0
+    const time = weapons[name].reload
+    for (let i = 1; i <= 30; i++) {
+      p.reload = Math.max(0.01, time - i / 60)
+      step(1)
+      const now = side()
+      assert.ok(now.angleTo(was) < 0.17, `${name} turns ${now.angleTo(was).toFixed(2)} in a step`)
+      turned += now.angleTo(was)
+      was = now
+      if (turned > 0.7) assert.ok(cheek.value.x > 0.25, `${name} lies over with its stock cut at ${cheek.value.x.toFixed(2)}`)
+    }
+  }
+})
+
 test('bringing a gun up and down never jumps, and the stock is whole again at the hip', async () => {
   const { cheek } = await import('../src/arsenalShade')
   for (const name of iron) {

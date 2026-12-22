@@ -99,6 +99,7 @@ export class Handling {
   private raise = 0
   private sprint = 0
   private tube = 0
+  private lying = 0
   private seen?: { x: number; z: number; yaw: number; pitch: number; vy: number }
   private reloading = 0
   private empty = false
@@ -127,7 +128,7 @@ export class Handling {
     this.raise = 0
     this.since = 9
     this.shots = 0
-    this.aim = this.sprint = this.tube = this.reloading = this.rev = 0
+    this.aim = this.sprint = this.tube = this.lying = this.reloading = this.rev = 0
     this.away = 0
     this.held = true
     this.locked = false
@@ -247,11 +248,13 @@ export class Handling {
     }
     // A tube topped up round by round stays at the loading gate between them.
     // It comes level again quicker, for a shot that cuts the loading short.
-    this.tube += ((busy && w.feed ? 1 : 0) - this.tube) * Math.min(1, dt * (busy ? 15 : 18))
+    // It rolls over as the eye leaves the sights, not in one jerk.
+    this.lying = clamp(this.lying + (busy && w.feed ? dt / 0.27 : -dt / 0.2), 0, 1)
+    this.tube = this.lying * this.lying * (3 - 2 * this.lying)
     if (w.feed) {
       const g = busy ? work.gun : (reload('gate', { u: 0, time: 1, empty: false, rounds: 1, well: this.well, long: true, has: this.has }).gun)
       if (busy || this.tube > 0.01) for (const k of ['x', 'y', 'z', 'rx', 'ry', 'rz'] as const) work.gun[k] = g[k] * this.tube
-      work.rightFree *= this.tube
+      work.rightFree *= Math.min(1, this.lying * 1.8)
     }
     this.work = work
     this.string(name, busy, item.ammo, dt)
