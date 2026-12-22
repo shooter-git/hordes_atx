@@ -51,6 +51,8 @@ import { grangerStreet, grangerPosts } from './grangerStreet'
 import {posadaPlanting} from './posada'
 import {rioGrounds} from './rioGrounds'
 import {memorialGrade,oaks} from './woodmanseePlan'
+import {courtSoil} from './justiceCourtPlan'
+import {courtShrubs} from './justiceCourt'
 import {bremondGrounds} from './bremondGrounds'
 import { ninthSoil, westSoil } from './seventhGrade'
 import {plazaGrade as countyPlazaGrade} from './plazaGrade'
@@ -568,7 +570,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
         const recess = Math.min(u + 60, -35 - u, v + 39, -21 - v)
         const weight = Math.max(0, Math.min(1, Math.max(plaza, recess, memorial) / 3))
         const bed = Math.max(0, Math.min(1,(u-4)/1.8,(21-u)/1.6,(v-21)/2,(42.6-v)/2))
-        return dem + weight * (memorialGrade(u,v,countyPlazaGrade(u,v,avenueGrade(a,b,grade(a,b)))) - .092 - .24*bed - dem)
+        return courtSoil(u,v,dem + weight * (memorialGrade(u,v,countyPlazaGrade(u,v,avenueGrade(a,b,grade(a,b)))) - .092 - .24*bed - dem))
       })
       m.userData.fine = m.geometry.index
     }
@@ -1101,6 +1103,7 @@ export class Downtown extends T.Group {
       }
       if(near && b.id==='462804') stoneGarden(mat,this.ground)
       if(near && b.id===courtsPlaza) courtsShrubs(planting)
+      if(near && b.id===civicBlock) courtShrubs(planting)
       if(near && b.id===policeId) policeShrubs(planting,this.ground)
       if(b.id==='502964') regencyGrounds(mat,this.ground,near,planting)
       if(near && (isWestSeventhHillNorth(b.id)||isWestSeventhHillSouth(b.id))) hillGardens(b.id,planting,this.ground)
