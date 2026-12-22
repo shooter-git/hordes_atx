@@ -14,7 +14,7 @@ export const laneTag = 1024
 export function streetWear(material: MeshStandardMaterial) {
   finish(material)
   const illuminate = material.onBeforeCompile
-  material.customProgramCacheKey = () => 'paved-road-wear-v2'
+  material.customProgramCacheKey = () => 'paved-road-wear-v3'
   material.onBeforeCompile = (shader, renderer) => {
     illuminate.call(material, shader, renderer)
     Object.assign(shader.uniforms, skyUniforms, { ...weatherUniforms })
@@ -66,9 +66,12 @@ export function streetWear(material: MeshStandardMaterial) {
          float wear = vLane.y * (1. - smoothstep(1.81, 2., abs(vLane.x)))
                     * (1. - smoothstep(.13, .42, footprint))
                     * (1. - smoothstep(.035, .16 + footprint * .32, wheel));
+         float drip = 0.;
+         #ifdef FINE_DETAIL
          // Engines drip down the middle of each lane.
-         float drip = vLane.y * (1. - smoothstep(.02, .15, abs(fract(vLane.x) - .5)))
+         drip = vLane.y * (1. - smoothstep(.02, .15, abs(fract(vLane.x) - .5)))
                     * smoothstep(.5, .74, local.g) * (1. - smoothstep(.13, .42, footprint));
+         #endif
          diffuseColor.rgb *= vec3(1.02, 1., .97) * (1. + stain - .13 * wear - .3 * drip);
          // Long cracks, open where the paving is worst and run over with
          // tar elsewhere. Two sizes of the same map never line up again.
@@ -81,8 +84,8 @@ export function streetWear(material: MeshStandardMaterial) {
          float tar = run * smoothstep(.72 - soft * .4, .8 + soft * .2, near) * (1. - smoothstep(.06, .3, reach));
          float split = (1. - run) * smoothstep(.86 - soft, .97, near) * (1. - smoothstep(.03, .14, reach));
          diffuseColor.rgb *= 1. - .55 * tar - .6 * split;
-         float iron = 0.;
          #ifdef FINE_DETAIL
+         float iron = 0.;
          // Utility cuts: one in three 21 m squares, patched in another mix.
          vec2 plot = floor(block / 21.);
          float dice = hashAt(plot);
@@ -109,23 +112,31 @@ export function streetWear(material: MeshStandardMaterial) {
          float collar = (1. - iron) * (1. - smoothstep(rim + .1, rim + .13 + reach, lidR)) * (1. - smoothstep(.12, .5, reach));
          diffuseColor.rgb *= 1. - .3 * collar;
          }
-         #endif
          // A little standing water where the paving dips and no drain reaches.
          float dip = lie + .16 * (local.g - .5);
          float wet = smoothstep(.06, .045, dip) * (1. - iron);
          float damp = smoothstep(.12, .055, dip);
-         diffuseColor.rgb *= 1. - .4 * damp - .2 * wet;`
+         diffuseColor.rgb *= 1. - .4 * damp - .2 * wet;
+         #endif
+`
         )
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
-         roughnessFactor += .1 * stain - .1 * wear - .1 * tar - .22 * iron - .2 * drip;
-         roughnessFactor = mix(roughnessFactor, .05, wet);`
+         roughnessFactor += .1 * stain - .1 * wear - .1 * tar;
+         #ifdef FINE_DETAIL
+         roughnessFactor -= .22 * iron + .2 * drip;
+         roughnessFactor = mix(roughnessFactor, .05, wet);
+         #endif
+`
         )
         .replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
-         normal = normalize(mix(normal, nonPerturbedNormal, max(wet, max(.35 * tar, .8 * iron))));`
+         #ifdef FINE_DETAIL
+         normal = normalize(mix(normal, nonPerturbedNormal, max(wet, max(.35 * tar, .8 * iron))));
+         #endif
+`
         )
         .replace(
           '#include <opaque_fragment>',
@@ -134,15 +145,15 @@ export function streetWear(material: MeshStandardMaterial) {
          vec3 roadEye = inverseTransformDirection(-normalize(vViewPosition), viewMatrix);
          float graze = 1. - clamp(-roadEye.y, 0., 1.);
          graze *= graze * graze * graze * graze;
-         if (graze > .01 || wet > 0.) {
          #ifdef FINE_DETAIL
+         if (graze > .01 || wet > 0.) {
          vec3 overhead = clearSky(normalize(vec3(roadEye.x, abs(roadEye.y) + .06, roadEye.z)));
-         #else
-         vec3 overhead = hazeEdge;
-         #endif
          outgoingLight += overhead * occlusion * (1. - wet) * .055 * graze;
          outgoingLight = mix(outgoingLight, mix(vec3(dot(overhead, vec3(.3, .6, .1))), overhead, .3) * (.3 + .55 * occlusion), wet * (.04 + .8 * graze));
          }
+         #else
+         outgoingLight += hazeEdge * occlusion * .055 * graze;
+         #endif
          #include <opaque_fragment>`
         )
   }

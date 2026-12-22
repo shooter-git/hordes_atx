@@ -6,7 +6,7 @@ import {random,hash, type Batch} from './mesh'
 import type {City} from './city'
 import {inLane} from './clearance'
 import type {Point,Road,World} from './world'
-import { weather } from './weathering'
+import { finish, weather } from './weathering'
 import { skyUniforms, veil } from './skyLight'
 
 // Four sprays share one sheet (pipeline/surfaces/make.py): live oak, cedar
@@ -50,9 +50,9 @@ const cardAlpha=`
         if(spray.a*(1.+.34*leafLevel)<.42)discard;`
 function leaves(){
   if(foliage)return foliage
-  foliage=new T.MeshLambertMaterial({side:T.DoubleSide})
+  foliage=finish(new T.MeshLambertMaterial({side:T.DoubleSide}))
   foliage.onBeforeRender=()=>{breeze.value=performance.now()*.001}
-  foliage.customProgramCacheKey=()=>'leaf-sprays-v4'
+  foliage.customProgramCacheKey=()=>'leaf-sprays-v5'
   foliage.onBeforeCompile=s=>{
     s.uniforms.wind=breeze
     s.uniforms.hazeSun=skyUniforms.hazeSun
@@ -91,7 +91,7 @@ function leaves(){
     `)
       .replace('#include <opaque_fragment>',`
       // Looking up into a crown against the sun, the leaves glow.
-      #if NUM_DIR_LIGHTS > 0
+      #if NUM_DIR_LIGHTS > 0 && defined(FINE_DETAIL)
         float through=max(0.,dot(normalize(vViewPosition),-directionalLights[0].direction));
         vec3 lit=directionalLights[0].color*(through*through*through);
         outgoingLight+=diffuseColor.rgb*vec3(1.06,1.1,.5)*lit*.16;
@@ -100,7 +100,7 @@ function leaves(){
   }
   return foliage
 }
-const bark=new T.MeshLambertMaterial({vertexColors:true,shadowSide:T.DoubleSide})
+const bark=finish(new T.MeshLambertMaterial({vertexColors:true,shadowSide:T.DoubleSide}))
 const up=new T.Vector3(0,1,0)
 const segment=new T.CylinderGeometry(.57,1,1,6,1,true)
 const plane=new T.PlaneGeometry()
@@ -292,8 +292,12 @@ bark.onBeforeCompile=s=>{
     #include <color_fragment>
     // Blocky plates split by furrows along the grain, grey lichen where the
     // rain runs. Both come from the shared mask, so mips keep them quiet.
-    float furrow=texture2D(weatherMap,barkUV*vec2(1.9,.42)).g*.6+texture2D(weatherMap,barkUV*vec2(5.3,1.5)).g*.4;
-    vec3 fleck=texture2D(weatherMap,barkUV*vec2(.9,.5)).rgb;
+    float furrow=texture2D(weatherMap,barkUV*vec2(1.9,.42)).g;
+    vec3 fleck=vec3(.5);
+    #ifdef FINE_DETAIL
+    furrow=furrow*.6+texture2D(weatherMap,barkUV*vec2(5.3,1.5)).g*.4;
+    fleck=texture2D(weatherMap,barkUV*vec2(.9,.5)).rgb;
+    #endif
     float deep=smoothstep(.56,.4,furrow);
     diffuseColor.rgb*=1.12-.62*deep+.5*(fleck.r-.5);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.2,.17),smoothstep(.6,.8,fleck.g)*.35);
