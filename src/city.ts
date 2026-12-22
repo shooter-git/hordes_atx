@@ -25,7 +25,7 @@ import {westWalk} from './bremondPlan'
 import {plazaGrade as countyPlazaGrade} from './plazaGrade'
 import {plazaFixtures,plazaRoof} from './justicePlan'
 import {cathedralWalk} from './cathedralSteps'
-import {waterlooDeck} from './waterlooPlan'
+import {inPond,pondBed,waterlooDeck} from './waterlooPlan'
 import {streetSheet,updateStreetHeights} from './streetSheets'
 import {byCourts,byPolice,guardedGround,hasGuarded} from './guardedGround'
 import {avenueLevel} from './eastAvenueLevel'
@@ -381,6 +381,7 @@ export class City {
   const a=t.heights
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)+(this.freeway?avenueLevel(x,z):0)
+  if(this.hasCapitol&&deck===undefined&&surface<pondBed&&inPond(x,z))return pondBed
   if(this.guarded&&deck===undefined&&(byCourts(x,z)||byPolice(x,z)))return guardedGround(x,z,surface)
   if(this.hasCapitol&&deck===undefined){
    if(x> -987&&x< -850&&z>289&&z<420){

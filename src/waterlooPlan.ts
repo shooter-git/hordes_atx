@@ -16,14 +16,16 @@ export const weirs: Line = [
   [447, 90.4],
   [432.6, 160.6],
   [447, 147.2],
+  [418.6, 112.6],
+  [429.5, 104.6],
 ]
 export const pond: Line = [
   [394.5, 122.7],
   [406.7, 114.1],
   [420.8, 111.5],
   [435, 105.4],
-  [444.6, 89.7],
-  [444.6, 147.9],
+  [447.8, 89.7],
+  [447.8, 147.9],
   [433.4, 160],
   [394, 160],
 ]
@@ -147,6 +149,10 @@ const within = (x: number, z: number, p: Line) => {
   }
   return inside
 }
+// The terrain falls two metres below the water here, deeper than a player is
+// tall, so the pond has a flat bed to wade on.
+export const pondBed = pondLevel - 0.5
+export const inPond = (x: number, z: number) => x > 393 && x < 448 && z > 89 && z < 161 && within(x, z, pond)
 // Older canopy points where the rebuilt park is open.
 export function waterlooCleared([x, z]: Point) {
   if (x < 280 || x > 476 || z < -56 || z > 208) return false

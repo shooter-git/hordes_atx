@@ -12,7 +12,8 @@ import { isVenue, venuePlates } from '../src/redRiverPlan'
 import { redRiverDisplays, redRiverExterior } from '../src/redRiver'
 import { barriers, eastSixthPlates, eastSixthPosts, isEastSixth, rows } from '../src/eastSixthPlan'
 import { eastSixthDisplays, eastSixthExterior } from '../src/eastSixth'
-import { creekBridge, isWaterloo, skywalk, waterlooCleared, waterlooDeck, waterlooPlates, waterlooPosts } from '../src/waterlooPlan'
+import { City } from '../src/city'
+import { creekBridge, inPond, isWaterloo, pond, pondLevel, skywalk, waterlooCleared, waterlooDeck, waterlooPlates, waterlooPosts } from '../src/waterlooPlan'
 import { waterlooExterior } from '../src/waterloo'
 import { arenaId, isWaterlooBlock, waterlooBlockHeight, waterlooBlockPlates } from '../src/waterlooBlocksPlan'
 import { waterlooBlockDisplays, waterlooBlockExterior } from '../src/waterlooBlocks'
@@ -173,4 +174,19 @@ test('Sixth Street barriers leave ways through and stand clear of the roadway an
         assert.ok(u < Math.min(...U) || u > Math.max(...U) || v < Math.min(...V) || v > Math.max(...V), [id, u, v].join())
       }
     }
+})
+
+test('the pond in Waterloo Park can be waded, and its water meets the bank or a sill', () => {
+  const city = new City(world)
+  let wet = 0
+  for (let x = 394; x < 448; x++)
+    for (let z = 90; z < 161; z++) {
+      if (!inPond(x, z)) continue
+      const under = pondLevel - city.ground(x, z, 17)
+      if (under > 0) wet++
+      assert.ok(under <= 0.51, `${x},${z} is ${under.toFixed(2)} m deep`)
+    }
+  assert.ok(wet > 900, `${wet} square metres of water`)
+  // Along the open east bank the ground comes up to the water.
+  for (let z = 92; z < 146; z += 2) assert.ok(city.ground(pond[4][0] + 0.4, z, 17) > pondLevel - 0.35, `bank at ${z}`)
 })

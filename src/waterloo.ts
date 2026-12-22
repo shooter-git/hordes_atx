@@ -389,7 +389,7 @@ export function waterlooExterior(b: Building, g: Batch, ground: Ground, near: bo
   const start = g.uv.length
   // Still water: one unframed pane of the reflecting public glazing.
   patch(g, pondLevel, pond, 0x26352f, 0, near, [-5350.5, 1.5])
-  for (const i of [0, 2]) {
+  for (const i of [0, 2, 4]) {
     const f = wall(g, weirs[i], weirs[i + 1], 0)
     f.box(concrete, f.m, pondLevel - 1.2, 0, f.length, 2.8, 0.7)
   }
