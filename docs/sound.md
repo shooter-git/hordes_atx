@@ -25,6 +25,8 @@ music bus  ──┼─ master (mute and pause) ─ safety limiter ─ output tr
 
 The service worker caches every variant as WebM/Opus and MP3. A failed Opus decode can switch to the installed MP3, including when only the media element playing the wind rejects the preferred codec. Muting and pausing also freeze transitions. On mobile browsers that block a replacement media element, the game decodes the active take at 16 kHz and routes it through the existing mixer. The [nine paramotor takes](paramotor-audio.md) occupy 6.57 MiB decoded at 48 kHz mono.
 
+Phones and tablets hold decoded sound in mono, effects at 24 kHz and songs at 32 kHz, about a third of the memory. The files are the same.
+
 ## Rebuilding the clips
 
 The source recordings are CC0. They are not kept in Git. [pipeline/sfx-downloads.tsv](../pipeline/sfx-downloads.tsv) lists individual downloads and their URLs. The firearm recordings come from one more archive:

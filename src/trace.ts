@@ -15,10 +15,31 @@ export type Note = {
   error?: string
   // The run was on the lightest settings, because one of this build was cut short.
   lean?: boolean
+  // Whether it ran inside All the Spaces, whose own scene shares the page's memory.
+  hosted?: boolean
 }
+
+// What a run notes when the browser takes the graphics card away from it.
+export const lostGraphics = 'graphics context lost'
 
 const slot = 'atx-last-run'
 type Shelf = Pick<Storage, 'getItem' | 'setItem'>
+
+/**
+ * This browser's own storage, never a host's saved data: the note is about the
+ * device. A frame may be refused it, which the callers here take in silence.
+ */
+export const device: Shelf = {
+  getItem: (key) => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+}
+
+/** What went wrong, without addresses; inside a host only its kind, which names nothing. */
+export function plainError(e: unknown, hosted: boolean) {
+  const error = e as { name?: string; message?: string } | null | undefined
+  if (hosted) return String(error?.name ?? 'Error').slice(0, 40)
+  return String(error?.message ?? e).replace(/\b[a-z]+:\/\/\S+/gi, 'a file').slice(0, 120)
+}
 
 /** The note the last run left here, if there was one. */
 export function lastRun(shelf: Shelf): Note | undefined {
@@ -31,13 +52,14 @@ export function lastRun(shelf: Shelf): Note | undefined {
 }
 
 /** Whether to start light: after a run was cut short, and from then on until a new build. */
-export const startLean = (n: Note | undefined, build: string) => !!n && (!n.clean || (!!n.lean && n.build === build))
+export const startLean = (n: Note | undefined, build: string) =>
+  !!n && (!n.clean || n.error === lostGraphics || (!!n.lean && n.build === build))
 
 /** One plain line for the splash when a run starts light. */
 export function explain(n: Note) {
-  if (n.clean) return 'On the lightest settings, because an earlier run stopped early on this device.'
+  if (n.clean && n.error !== lostGraphics) return 'On the lightest settings, because an earlier run stopped early on this device.'
   const where = n.stage === 'play' ? `after ${n.seconds} s of play` : `while ${n.stage}`
-  const facts = [`v${n.build}`, n.lean ? 'lightest' : n.quality, `${n.graphics} MB of graphics`, n.error].filter(Boolean).join(', ')
+  const facts = [n.build && `v${n.build}`, n.hosted && 'in All the Spaces', n.lean ? 'lightest' : n.quality, `${n.graphics} MB of graphics`, n.error].filter(Boolean).join(', ')
   return `The last run stopped ${where} (${facts}). This one is on the lightest settings.`
 }
 
@@ -47,9 +69,10 @@ export class Trace {
   constructor(
     private shelf: Shelf,
     build: string,
-    lean: boolean
+    lean: boolean,
+    hosted = false
   ) {
-    this.note = { build, stage: 'opening', seconds: 0, graphics: 0, quality: '', lean }
+    this.note = { build, stage: 'opening', seconds: 0, graphics: 0, quality: '', lean, hosted }
   }
   write(change: Partial<Note> = {}) {
     if (change.stage && change.stage !== this.note.stage) this.began = performance.now()

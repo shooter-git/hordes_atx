@@ -9,7 +9,7 @@ import { svg } from './symbols'
 import type { GameView } from './render'
 import { handheld, lean } from './device'
 import { store } from './store'
-import { explain, lastRun, meter, startLean, Trace } from './trace'
+import { device, explain, lastRun, lostGraphics, meter, plainError, startLean, Trace } from './trace'
 // Inside All the Spaces the game joins its host before it draws anything.
 // The standalone build defines ATX_STANDALONE, which drops this branch.
 const spaces = import.meta.env.ATX_STANDALONE ? undefined : await (await import('./ats/host')).join()
@@ -22,9 +22,8 @@ const ids = spaces
   : Array.from({ length: debug ? Math.max(1, Math.min(4, Number(query.get('players')) || 1)) : 1 }, (_, i) => 'p' + (i + 1))
 const quality = qualityNames.indexOf(query.get('quality') ?? '')
 if (quality !== -1) cfg.quality = quality
-// A host keeps its own account of crashes, and its saved data is not for this.
 const build = String(import.meta.env.VITE_BUILD ?? '')
-const last = !spaces && handheld ? lastRun(store) : undefined
+const last = handheld ? lastRun(device) : undefined
 if (last && startLean(last, build)) {
   // The browser closed the last run, most likely for its memory.
   lean.on = true
@@ -32,14 +31,14 @@ if (last && startLean(last, build)) {
   $('last-run').textContent = explain(last)
   $('last-run').hidden = false
 }
-const trace = !spaces && handheld ? new Trace(store, build, lean.on) : undefined
+const trace = handheld ? new Trace(device, build, lean.on, !!spaces) : undefined
 trace?.write({ stage: 'opening', quality: qualityNames[cfg.quality] })
 if (trace) {
   // Leaving, or putting the page away, is a clean end; coming back is not.
   addEventListener('pagehide', () => trace.write({ clean: true }))
   addEventListener('pageshow', () => trace.write({ clean: document.hidden }))
   document.addEventListener('visibilitychange', () => trace.write({ clean: document.hidden }))
-  const failed = (e: unknown) => trace.write({ error: String((e as Error)?.message ?? e).slice(0, 120) })
+  const failed = (e: unknown) => trace.write({ error: plainError(e, !!spaces) })
   addEventListener('error', (e) => e.message && failed(e.error ?? e.message))
   addEventListener('unhandledrejection', (e) => failed(e.reason))
   setInterval(() => {
@@ -362,7 +361,7 @@ const ready = (spaces ? spaces.shown().then(city) : city())
 // is unharmed, so it can still be saved from the pause menu; only a new page
 // can draw again, since a phone has let go of the city's own copies.
 function graphicsLost() {
-  trace?.write({ error: 'graphics context lost' })
+  trace?.write({ error: lostGraphics })
   if (screen === 'play') menu('pause')
   const note = document.createElement('p')
   note.textContent = 'This device stopped the graphics. Save the game, then reload the page.'

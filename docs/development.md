@@ -65,13 +65,26 @@ The High review writes a video, stills and comparison gallery to `.cache/gallery
 
 Run `node --expose-gc bench/scene-memory.mjs` to measure retained geometry and JavaScript allocations in the city without graphics drivers, UI or textures. Run `node bench/phone.mjs` after building for a Chromium touch tour. The test restores player health so movement and memory samples cover the same locations. To measure your own GPU, use `ATX_NATIVE=1 node bench/phone.mjs`. Test on physical phones before drawing conclusions from an emulated viewport.
 
+### Memory on phones
+
+A phone's browser closes a page that holds too much, with no error the page can see. The player gets the browser's own "a problem repeatedly occurred" page or lands back on the splash. No limit is published. Reports for recent iPhones put it near 2 GB for the whole page process, graphics included, and Safari's own share is about as large again as what the game asks for.
+
+The budget on the phone preset (Low, touch) is **450 MB held and 600 MB at the highest point of loading**, adding up graphics, script heap, array buffers and decoded audio. The build is still over it: about 560 MB held and 770 MB at the peak from the default start, and about 690 MB held after five minutes that end in a fast drive. Don't add to either figure.
+
+- `node bench/phone-memory.mjs dist 300 --owners` plays a touch session on a built copy and prints the total by owner at the first frames, 30 seconds, two minutes and five minutes, with the peak. `--formats=etc`, `astc` or `none` leaves the page only those compressed textures. `--webkit` uses Playwright's WebKit, which is closer to Safari than Chromium but isn't iOS.
+- `tests/phone-budget.test.ts` fails when the streets and buildings around the start pass 100 MB on that preset.
+
+`src/device.ts` holds what a phone does differently. It decodes sound in mono at a lower rate, holds the survey maps at half size, skips the largest level of the infected's skins and drops its own copy of a picture once the graphics card has it. `src/memory.ts` does the same for the city's vertices. On Low, blocks over 240 m away are built in their plain form.
+
+On a phone or tablet the game also notes on the device, once a second, its stage, how long that has lasted, the build and the graphics memory (`src/trace.ts`). A start that finds the last note unfinished uses the lightest settings and says so in one line on the splash. It stays that way until a new build. Nothing is sent anywhere.
+
 ## Home Screen releases
 
 The main menu reads its version from `package.json`. Keep it in sync with the lockfile. The icon source is `pipeline/icon.svg`. Regenerate the PNG set with `node pipeline/icons.mjs` after installing Playwright Chromium. The compact tab mark lives in `public/favicon.svg`.
 
 Run `node bench/install.mjs` after building to verify icons, launch identity, safe areas, install prompts and a worker-controlled offline restart with the server shut down. It uses a disposable Chromium profile and simulated installation flags.
 
-The manifest resolves relative to the deployment directory. Standalone launches and installation events register the production worker once the starting scene is ready. The browser keeps an installed build active while it is open. Close all game windows and relaunch to take a downloaded update. Use HTTPS or loopback for installation tests.
+The manifest resolves relative to the deployment directory. Standalone launches and installation events register the production worker once the starting scene is ready. Installing a release saves only the page, scripts and styles, so an update is in place within seconds and the next launch uses it. The other 100 MB follow four files at a time while no run is being played. The previous release is deleted once they are all in. Use HTTPS or loopback for installation tests.
 
 ## All the Spaces
 

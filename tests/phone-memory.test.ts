@@ -4,7 +4,7 @@ import test from 'node:test'
 // @ts-expect-error: three ships this parser without types
 import { read } from 'three/addons/libs/ktx-parse.module.js'
 import { dropTopLevel } from '../src/device'
-import { explain, lastRun, startLean, Trace } from '../src/trace'
+import { device, explain, lastRun, lostGraphics, plainError, startLean, Trace } from '../src/trace'
 
 test("a phone's infected sheets lose their largest level and nothing else", () => {
   const file = readFileSync('public/models/infected/tee-color.ktx2')
@@ -44,8 +44,24 @@ test('a run the browser cut short starts the next one light, until a new build',
   // An ordinary clean end changes nothing.
   new Trace(shelf, 'a', false).write({ clean: true })
   assert.ok(!startLean(lastRun(shelf), 'a'))
+  // Losing the graphics counts, even when the page was then left in the usual way.
+  new Trace(shelf, 'a', false).write({ stage: 'paused', error: lostGraphics, clean: true })
+  assert.ok(startLean(lastRun(shelf), 'a'))
+  // Inside a host the note says so, and what failed is only its kind.
+  new Trace(shelf, 'a', false, true).write({ stage: 'play', quality: 'Low', graphics: 5, error: plainError(new TypeError('Ann at https://x.test/a'), true) })
+  assert.match(explain(lastRun(shelf)!), /\(va, in All the Spaces, Low, 5 MB of graphics, TypeError\)/)
+  assert.equal(plainError(new Error('no https://x.test/a.js'), false), 'no a file')
   // No storage, no trace, no failure.
   const broken = { getItem: () => { throw Error() }, setItem: () => { throw Error() } }
   assert.equal(lastRun(broken), undefined)
   new Trace(broken, 'a', false).write({ stage: 'play' })
+  const real = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => { throw Error('refused') } })
+  try {
+    assert.equal(lastRun(device), undefined)
+    new Trace(device, 'a', false, true).write({ stage: 'play' })
+  } finally {
+    if (real) Object.defineProperty(globalThis, 'localStorage', real)
+    else delete (globalThis as { localStorage?: Storage }).localStorage
+  }
 })
