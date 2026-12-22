@@ -11,7 +11,7 @@ import { random } from './mesh'
 // no download and no two vehicles match.
 const kinds = [
   'plain', 'paint', 'glass', 'metal', 'gloss', 'grain', 'cloth', 'tyre', 'checker',
-  'head', 'tail', 'amber', 'beacon', 'decal', 'screen',
+  'head', 'tail', 'amber', 'beacon', 'decal', 'screen', 'letter',
 ]
 const tone = new T.Color()
 const finishA = table.map(([, hex, rough]) => {
@@ -138,9 +138,16 @@ if(harm>.02){
   transformed-=normalize(position-middle)*harm*hit*.085*smoothstep(.1,.5,length(position-middle));
   transformed+=k*vec3(.010,.013,.012)*harm;
   // Lettering has its own few corners: hold it clear of the bent panel.
-  if(abs(vSurf.y-${K.decal})<.5) transformed+=normal*.045*harm;
+  if(${is('decal')}||${is('letter')}) transformed+=normal*.045*harm;
 }
 #endif
+`
+
+// The coarser panels under it stand up to a centimetre proud of lettering.
+// Drawn along the line of sight, it keeps its place on screen and wins.
+const nearer = `
+#include <project_vertex>
+if(${is('decal')}||${is('letter')}) gl_Position=projectionMatrix*vec4(mvPosition.xyz*.997,1.);
 `
 
 // Tilt a surface by the slope of a height field that is only known here.
@@ -164,7 +171,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       sheetMap: lettering,
     })
     if (inside) f0 = '#define CABIN\n'
-    s.vertexShader = vertexHead + s.vertexShader.replace('#include <begin_vertex>', vertexBody)
+    s.vertexShader = vertexHead + s.vertexShader.replace('#include <begin_vertex>', vertexBody).replace('#include <project_vertex>', nearer)
     let f = s.fragmentShader
     const swap = (chunk: string, code: string) => (f = f.replace(`#include <${chunk}>`, code))
     swap(
@@ -423,9 +430,17 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         vec3 bounced=street(ray,wp,rough);
         #endif
         #ifdef CABIN
-        // Mirror glass: the street and sky behind, from the same probes.
-        if(vTone.w<.05) outgoingLight=street(ray,wp,0.)*vTone.rgb;
-        else
+        if(vTone.w<.05){
+          // Mirror glass: road, a line of roofs and trees, and sky. The probes
+          // draw every storey, which this small reads as a vent.
+          float along=atan(ray.x,ray.z)*.45+dot(wp.xz,vec2(.0016,.0011));
+          float roofs=.012+.075*texture2D(grit,vec2(along,.37)).r;
+          vec3 behind=mix(vec3(.80,.90,.97),vec3(.34,.54,.77),smoothstep(.03,.26,ray.y));
+          vec3 town=mix(vec3(.060,.075,.055),vec3(.26,.25,.23),smoothstep(.35,.65,texture2D(grit,vec2(along*1.7,.81)).r));
+          behind=mix(town,behind,smoothstep(roofs-.006,roofs+.006,ray.y));
+          behind=mix(behind,mix(vec3(.17,.168,.16),vec3(.060,.063,.067),smoothstep(0.,.13,-ray.y)),smoothstep(-.003,.004,-ray.y));
+          outgoingLight=behind*vTone.rgb*(1.-.9*roadNight);
+        }else
         #endif
         outgoingLight+=bounced*mix(base,vec3(1.),grazing*.7)*metal*(1.-.5*rough)*shut*(1.-.7*burn);
         if(${is('head')}) outgoingLight+=street(ray,wp,.3)*.12*gloss;

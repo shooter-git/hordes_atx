@@ -389,7 +389,7 @@ def looking(p, at, w, h, eye, aside):
     a slightly domed glass that the driver has set to see straight behind."""
     at = np.array(at, float)
     d = at - eye
-    back = np.array([aside, -.01, 1.])
+    back = np.array([aside, .03, 1.])
     n = back / np.linalg.norm(back) - d / np.linalg.norm(d)
     n /= np.linalg.norm(n)
     corner = lambda u, v: at + [u * w / 2, v * h / 2, 0]

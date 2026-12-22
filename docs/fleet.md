@@ -23,7 +23,7 @@ Hubs, tyre radii and overall size match `hulls` and the seats in the simulation;
 - Head and tail lamps light with a driver aboard, brake lamps on slowing, and the light bars flash. A wreck is dented, burnt and missing its glass.
 - Drivers sit on the left. `seats` in `src/fleet.ts` moves only the camera to that seat: the simulation still aims and collides from the vehicle's centre. The dash is laid out from the wheel, and the cabin extends to the right.
 - A robotaxi nobody has taken blinks its hazards. The Cybercab and the Zoox have no wheel, so a yoke and a tablet reading MANUAL OVERRIDE are clamped in.
-- Mirrors show the street and sky behind from the same probes, not a second view of the scene: other vehicles and the infected are not in them.
+- Mirrors show a painted-in road, roofline and sky, not a second view of the scene: other vehicles and the infected are not in them.
 - The speedometer and hull gauge read the vehicle, and the wheel follows the steering. Sun falls into the cabin through the windows.
 
 A vehicle is two draws near by (body and glass) and one beyond about 44 m. Under way, its wheels are drawn separately.
@@ -45,7 +45,7 @@ A vehicle is two draws near by (body and glass) and one beyond about 44 m. Under
 | Tesla Model 3 | – | 24,770 | 9,910 | 6,020 |
 | Tesla Model Y | – | 24,590 | 9,446 | 5,052 |
 | Cybertruck | – | 18,556 | 6,910 | 3,392 |
-| Cybercab | – | 18,888 | 7,886 | 3,634 |
+| Cybercab | – | 18,638 | 7,636 | 3,634 |
 | Waymo | – | 29,630 | 12,049 | 5,348 |
 | Zoox | – | 25,738 | 9,042 | 4,422 |
 

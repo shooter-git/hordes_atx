@@ -41,5 +41,6 @@
 ["brick","7d120e",0.42,0.25,"paint"],
 ["gold","c9952e",0.34,0.35,"paint"],
 ["privacy","050607",0.04,1.0,"glass"],
-["mirror","c4ccd0",0.03,1.0,"metal"]
+["mirror","c4ccd0",0.03,1.0,"metal"],
+["lettering","121213",0.6,0.0,"letter"]
 ]
