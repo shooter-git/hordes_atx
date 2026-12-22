@@ -5,9 +5,9 @@ import { survey } from './uptownPlan'
 // Materials and rhythm for the ordinary blocks north of 15th Street. Named
 // buildings follow photographs; the rest follow their kind and street, which
 // docs/uptown.md records as inferred.
-const tile = 0x9b4a34,
-  lime = 0xe2d6bd,
-  buff = 0xc09a6d,
+const tile = 0x8c5a46,
+  lime = 0xd2c7af,
+  buff = 0xb39a7c,
   shell = 0xd9cdb6,
   comp = 0x5e5853
 const L = (clad: Clad, paint: number, trim: number, rest: Partial<Look> = {}): Look => ({ clad, paint, trim, ...rest })
@@ -16,9 +16,9 @@ export const hall = (rest: Partial<Look> = {}) =>
     pitch: 3.4, floor: 4.1, w: 0.42, h: 0.56, sill: 0.24, deep: 0.28, panes: 2, transom: true, frame: 0x3f4a45,
     foot: { clad: 'stone', paint: lime, h: 4.2 }, tile: true, roof: tile, overhang: 1.25, street: 'lobby', ...rest,
   })
-export const limestone = (rest: Partial<Look> = {}) => hall({ clad: 'stone', paint: 0xe0d4ba, ...rest })
+export const limestone = (rest: Partial<Look> = {}) => hall({ clad: 'stone', paint: 0xcfc3aa, ...rest })
 export const laboratory = (rest: Partial<Look> = {}) =>
-  L('brick', 0xbe996f, lime, {
+  L('brick', 0xb59c7d, lime, {
     pitch: 3.2, floor: 4.3, w: 0.46, h: 0.42, sill: 0.33, deep: 0.35, bands: true, frame: 0x44403a,
     foot: { clad: 'stone', paint: lime, h: 4.4 }, street: 'lobby', parapet: 1.1, ...rest,
   })
@@ -66,10 +66,10 @@ const named: Record<string, Style> = {
   '663060': { kind: 'tower', look: tower(0xd5c29f, 0xa87453, { balcony: 0, w: 0.42, h: 0.5 }) },
   '462904': { kind: 'store', look: store('stone', 0xcfbf9f, 0x64503c, { street: 'lobby' }) },
   // The University of Texas.
-  '526723': { kind: 'hall', look: hall({ floor: 3.05, pitch: 2.75, w: 0.4, h: 0.46, paint: 0xb68f66, transom: false }) },
-  '526236': { kind: 'hall', look: hall({ floor: 3.05, pitch: 2.75, w: 0.4, h: 0.46, paint: 0xb68f66, transom: false }) },
+  '526723': { kind: 'hall', look: hall({ floor: 3.05, pitch: 2.75, w: 0.4, h: 0.46, paint: 0xa98e70, transom: false }) },
+  '526236': { kind: 'hall', look: hall({ floor: 3.05, pitch: 2.75, w: 0.4, h: 0.46, paint: 0xa98e70, transom: false }) },
   '551554': { kind: 'hall', look: limestone({ arched: true }) },
-  '656127': { kind: 'hall', look: hall({ pitch: 5, floor: 6.5, w: 0.44, h: 0.66, arched: true, paint: 0xb07a55 }) },
+  '656127': { kind: 'hall', look: hall({ pitch: 5, floor: 6.5, w: 0.44, h: 0.66, arched: true, paint: 0xa57e62 }) },
   '734456': { kind: 'hall', look: limestone() },
   '675538': { kind: 'hall', look: hall({ foot: { clad: 'stone', paint: lime, h: 8.5 }, w: 0.55 }) },
   '505680': { kind: 'hall', look: hall({ floor: 3.4, pitch: 3.6, w: 0.42, foot: { clad: 'stone', paint: lime, h: 8 } }) },
@@ -130,9 +130,9 @@ function guess(b: Building): Style {
   const k = (n * 31 + (n >> 5)) % 9973
   if (size < 60 || h < 3) return { kind: 'shed', look: L('plain', pick([0xb9ad9a, 0x9a958c, 0xc9bfae], k), 0x6f6a63, { roof: comp, street: 'blank' }) }
   if (campus(x, z)) {
-    if (pitched) return { kind: 'hall', look: k % 3 === 0 && x < 330 ? limestone({ floor: 4.2 }) : hall({ paint: pick([buff, 0xb98f63, 0xc7a47b], k) }) }
+    if (pitched) return { kind: 'hall', look: k % 3 === 0 && x < 330 ? limestone({ floor: 4.2 }) : hall({ paint: pick([buff, 0xab8f70, 0xbda587], k) }) }
     if (size < 320) return { kind: 'shed', look: L('brick', buff, lime, { street: 'blank' }) }
-    return { kind: 'lab', look: laboratory({ paint: pick([buff, 0xb98f63, 0xc7a47b, 0xb48a62], k), w: pick([0.46, 0.34, 0.6], k >> 2), ribbon: k % 5 === 0 }) }
+    return { kind: 'lab', look: laboratory({ paint: pick([buff, 0xab8f70, 0xbda587, 0xa68a6b], k), w: pick([0.46, 0.34, 0.6], k >> 2), ribbon: k % 5 === 0 }) }
   }
   if (z < -780 && x < 150) {
     if (drag(x, z) && h < 17)

@@ -87,6 +87,14 @@ def square(shape, tolerance=1.1):
     return fitted if 0.8 < fitted.area / shape.area < 1.25 else shape
 
 
+# Rebuilt after the flight on much the same outline.
+REPLACED = {"726333"}
+# Read by hand where racks and shade structures break up the scan.
+HAND = {"463679": 51.3}
+# Trees taken out for the 2023 museum plaza.
+CLEARED = Polygon([(180, -681), (184, -676), (207, -668), (214, -743), (199, -743)])
+
+
 def observed(outline, planes, grade, pad=8):
     """The older roof under this outline, moved onto it and filled to its edge."""
     x0, z0, x1, z1 = outline.bounds
@@ -300,7 +308,7 @@ area_of_interest = sh.union_all([box(-420, -1660, 1010, -640), box(80, -640, 700
 # Center, the south end of the stadium, Rowling Hall and Kelly's chapel.
 changed = sh.union_all([
     box(62, -655, 292, -505), box(80, -505, 175, -300), box(800, -800, 1000, -600),
-    box(600, -960, 800, -800), box(-190, -870, -70, -780), box(170, -810, 250, -745),
+    box(600, -960, 800, -800), box(-190, -870, -70, -780), box(170, -810, 250, -745), CLEARED,
 ])
 
 
@@ -329,11 +337,16 @@ def main():
         sample = observed(outline, planes, middle)
         # Keep the grade for every record. Without a roof the City height stands.
         row = result[b["id"]] = {"y": round(middle, 2)}
+        if b["id"] in HAND:
+            row["t"] = [[HAND[b["id"]], None]]
+            continue
         if sample is None or sample[5] < 0.55:
             continue
         # A roof far from the 2023 register is a building since replaced.
         peak = float(np.nanpercentile(sample[3], 99.5))
-        if abs(peak - middle - b["h"]) > max(4.5, 0.32 * b["h"]):
+        # A complete roof wins where the register's height is a mast or a slip.
+        whole = sample[5] > 0.72 and b["id"] not in REPLACED
+        if not whole and abs(peak - middle - b["h"]) > max(4.5, 0.32 * b["h"]):
             continue
         angle = heading(outline)
         dz, dx = np.gradient(nd.uniform_filter(sample[4], 5), cell)

@@ -40,7 +40,7 @@ export function uptownPlates(b: Building): Plates {
   else if (row.r) {
     const top = wallTop(row)
     plates = [[b.p, null, top]]
-    for (const w of row.r) if (w[6] - top > 0.6) plates.push([ring(w), top, w[5] + (w[6] - w[5]) * 0.45])
+    for (const w of row.r) if (w[6] - top > 0.6) plates.push([ring(w), top, Math.max(w[5], top) + (w[6] - Math.max(w[5], top)) * 0.45])
   } else if (row.t) plates = row.t.map(([h, p]) => [p ?? b.p, null, h])
   else plates = [[b.p, null, row.y + b.h]]
   if (terraces.has(b.id) && row.r && !own) plates.push([terrace(row), null, deckTop(row)])
