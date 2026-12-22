@@ -39,7 +39,7 @@ let detailLoading: Promise<void> | undefined
 /** Unpacks <name>.bin. No page needed: the tests read it too. */
 export function readForms(file: ArrayBuffer, decoder: Decoder) {
   const size = new DataView(file).getUint32(0, true)
-  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, size))) as { stride: number; forms: Record<string, FormHead> }
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, size))) as { stride: number; grain?: number; forms: Record<string, FormHead> }
   const at = ([offset, length]: [number, number]) => new Uint8Array(file, 4 + size + offset, length)
   const forms = new Map<string, Form>()
   for (const [name, f] of Object.entries(head.forms)) {
@@ -47,6 +47,12 @@ export function readForms(file: ArrayBuffer, decoder: Decoder) {
       const n = level.vertices,
         raw = new Uint8Array(n * head.stride)
       decoder.decodeGltfBuffer(raw, n, head.stride, at(level.v), 'ATTRIBUTES')
+      // Positions and places on the sheet, packed without their last few bits.
+      const grain = head.grain ?? 1
+      if (grain > 1) {
+        const words = new Int16Array(raw.buffer)
+        for (let o = 0; o < words.length; o += head.stride / 2) for (const k of [0, 1, 2, 6, 7]) words[o + k] *= grain
+      }
       const wide = n < 65536 ? 2 : 4,
         index = new Uint8Array(level.indices * wide)
       decoder.decodeGltfBuffer(index, level.indices, wide, at(level.i), 'TRIANGLES')

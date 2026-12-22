@@ -53,6 +53,10 @@ export interface Arena {
   /** Clearance from a point to a vehicle's bodywork, negative inside it. */
   gap(v: Vehicle, x: number, z: number): number
 
+  /** Whether that roof is a garage: decks with a ceiling, reached on foot, and nothing to leap across. */
+  decks(roof: string): boolean
+  /** The next point to walk to after someone up in a garage, or out of one after them. Nothing where no garage is between. */
+  route(m: Zombie, p: Player): { x: number; z: number } | undefined
   /** Walks a body as any walker goes; how much of the step it made, 0 to 1. */
   walk(m: Zombie, dx: number, dz: number): number
   /** Moves something big: only buildings, water and the map's edge stop it. 0 to 1. */

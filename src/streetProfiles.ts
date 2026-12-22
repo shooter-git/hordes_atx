@@ -4,6 +4,7 @@ import { within } from './city'
 import { bridgeWidth, congressDeck, landings } from './landingPlan'
 import { isRiverside } from './southCongress'
 import { inLane } from './clearance'
+import { guardedStreets } from './guardedStreets'
 import type { Batch, V } from './mesh'
 import type { World, Road, Point } from './world'
 
@@ -124,7 +125,7 @@ function riverside(display: World, source: World): World {
 
 /** Preserve source geometry and simulation data. All edits are display-only. */
 export function profileStreets(display: World, source: World): World {
-  display = northStreets(riverside(display, source), source)
+  display = guardedStreets(northStreets(riverside(display, source), source))
   const changed: Road[] = []
   const rainey = display.roads.find(isRainey)
   const roads = display.roads.map((road) => {

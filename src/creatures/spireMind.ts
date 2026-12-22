@@ -465,10 +465,13 @@ function stalk(a: Arena, m: Zombie, t: Mark) {
   const b = m.beast!,
     n = b.mind
   const [u, v] = into(m.yaw)
-  const side = (t.at.x - m.x) * -v + (t.at.z - m.z) * u,
-    out = -((t.at.x - m.x) * u + (t.at.z - m.z) * v)
-  const d = flat(m, t.at)
-  const roof = t.up && !t.v && t.at.y > m.y + 0.5
+  // Somebody inside a garage is not on its roof: it makes for the way in.
+  const way = t.up && !t.v ? a.route(m, t.p) : undefined,
+    go = way ? { ...way, y: a.ground(way.x, way.z) } : t.at
+  const side = (go.x - m.x) * -v + (go.z - m.z) * u,
+    out = -((go.x - m.x) * u + (go.z - m.z) * v)
+  const d = flat(m, go)
+  const roof = t.up && !t.v && !way && t.at.y > m.y + 0.5
   // Looked at, it stops, and is part of the building again: but not for ever.
   if (watched(a, m, t) && (n.still ?? 0) < 4.5 && !m.hit && d > 7) {
     n.still = (n.still ?? 0) + a.dt
@@ -493,14 +496,14 @@ function stalk(a: Arena, m: Zombie, t: Mark) {
     return
   }
   const above = m.y - t.at.y
-  if (n.sees && !n.cool && (a.tick - (n.from ?? 0) > 150 || d < 7) && d > 2 && d < k.leap.far && above > -3 && above < k.leap.drop && out > -1) return coil(a, m, t)
+  if (!way && n.sees && !n.cool && (a.tick - (n.from ?? 0) > 150 || d < 7) && d > 2 && d < k.leap.far && above > -3 && above < k.leap.drop && out > -1) return coil(a, m, t)
   // To a place above them, within a leap.
-  const height = t.at.y + Math.min(9, 4 + d * 0.4)
+  const height = go.y + Math.min(9, 4 + d * 0.4)
   const wantUp = Math.abs(m.y - height) > 1 ? Math.sign(height - m.y) : 0
   const wantSide = Math.abs(side) > 1.5 ? Math.sign(side) * (n.flip ?? 1) : 0
   if (n.down || (!wantUp && !wantSide)) {
     // As near as this wall comes. Down, then, and across the open.
-    if (n.down || out > k.leap.far - 1 || !n.sees) {
+    if (n.down || out > k.leap.far - 1 || !n.sees || way) {
       n.down = 1
       if (climb(a, m, 0, -1, 0.7, t.p.id) === 'ground') down(a, m)
     } else play(b, 'roost', t.p.id)
@@ -553,7 +556,8 @@ function hunt(a: Arena, m: Zombie, t: Mark) {
     return
   }
   // Someone with their back to a drop is worth going right up to.
-  const edge = level && d < 5 && t.p.roof && !t.p.held && !(n.spared > a.tick) ? brink(a, m, t.p) : undefined
+  const indoors = a.decks(m.roof) || a.decks(t.p.roof)
+  const edge = level && d < 5 && t.p.roof && !indoors && !t.p.held && !(n.spared > a.tick) ? brink(a, m, t.p) : undefined
   if (level && d < (edge && !n.cool ? k.shove.reach - 0.2 : k.unfold.reach - 0.4) && !t.v && n.sees !== 0) {
     m.speed = 0
     m.yaw = turn(m.yaw + Math.max(-a.dt * 7, Math.min(a.dt * 7, turn(toward(m, t.at) - m.yaw))))
@@ -571,7 +575,7 @@ function hunt(a: Arena, m: Zombie, t: Mark) {
     n.blows = (n.blows ?? 0) + 1
     return
   }
-  const clear = n.sees && d > k.leap.near && d < k.leap.far && dy < 4 && dy > -k.leap.drop
+  const clear = !indoors && n.sees && d > k.leap.near && d < k.leap.far && dy < 4 && dy > -k.leap.drop
   if (clear && !n.cool && (t.v || roll(b) < a.dt * 1.6 || !level)) return coil(a, m, t)
   // A feint: across in front of you instead of in.
   if (n.cool && d < 12 && d > 3.6 && level && n.sees) {
@@ -582,8 +586,14 @@ function hunt(a: Arena, m: Zombie, t: Mark) {
     return
   }
   const from = m.roof
-  const got = walk(a, m, t.at, d > 20 || n.sees ? 0.9 : 0.2)
-  if (from && (got < 0.25 || (dy < -2 && got < 0.8))) {
+  // Someone on another deck of a garage is reached by its ramps, not through its floors.
+  const way = level && n.sees ? undefined : a.route(m, t.p)
+  if (way) {
+    m.yaw = toward(m, way)
+    if (t.d < 60) n.seen = a.tick
+  }
+  const got = walk(a, m, way ?? t.at, d > 20 || n.sees || way ? 0.9 : 0.2)
+  if (from && !way && !a.decks(from) && (got < 0.25 || (dy < -2 && got < 0.8))) {
     // A roof's edge with its prey below: over it and down the face.
     if (overEdge(a, m, into(toward(m, t.at)), t)) {
       n.will = will.stalk
@@ -593,7 +603,7 @@ function hunt(a: Arena, m: Zombie, t: Mark) {
   if (!m.roof && got < 0.35 && !(b.gone & 1)) {
     // A building in the way is a way.
     n.stuck = (n.stuck ?? 0) + a.dt
-    const w = n.stuck > 0.25 ? wallNear(a, m.x, m.y + 2.4, m.z, 2.4, 0.3) : undefined
+    const w = n.stuck > (way ? 1.5 : 0.25) ? wallNear(a, m.x, m.y + 2.4, m.z, 2.4, 0.3) : undefined
     if (w) {
       n.stuck = 0
       mount(m, w)
@@ -907,7 +917,7 @@ function flee(a: Arena, m: Zombie, t: Mark) {
     return
   }
   if (n.way) return reachWall(a, m, 1)
-  if (m.roof) {
+  if (m.roof && !a.decks(m.roof)) {
     // The nearest edge, and over it.
     if (n.exit === undefined || (n.pinned ?? 0) > 0.4) {
       n.exit = wayOff(a, m, t) ?? toward(t.at, m)
@@ -924,7 +934,7 @@ function flee(a: Arena, m: Zombie, t: Mark) {
   // Whichever way out is open, nearest to straight away from you.
   for (const s of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3]) {
     const [u, v] = into(away + s * n.side)
-    if (a.blocked(m.x + u * 1.4, m.z + v * 1.4, 0.4)) continue
+    if (!m.roof && a.blocked(m.x + u * 1.4, m.z + v * 1.4, 0.4)) continue
     if (walk(a, m, { x: m.x + u * 6, z: m.z + v * 6 }, 1) < 0.3) n.side = -n.side
     return
   }

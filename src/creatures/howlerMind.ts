@@ -208,7 +208,7 @@ export const howlerMind: Mind = {
     if (every(b, a.tick, 5) && (n.sees = t.d < k.sight && sees(a, m, t) ? 1 : 0)) {
       n.saw = 20
       Object.assign(n, { lx: t.at.x, ly: t.at.y, lz: t.at.z, last: a.tick })
-    } else n.saw = Math.max(0, (n.saw ?? 0) - a.dt)
+    } else if (!(n.saw && t.d < 75 && (t.p.roof !== m.roof || Math.abs(t.at.y - m.y) > 1.8) && a.route(m, t.p))) n.saw = Math.max(0, (n.saw ?? 0) - a.dt)
     if (!n.saw) return wait(a, m), true
     m.alert = Math.max(m.alert, 2)
     if (voiceless(b)) return desperate(a, m, t), true
@@ -336,7 +336,7 @@ function keep(a: Arena, m: Zombie, t: Mark) {
     for (const s of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) {
       const yaw = away + s,
         [u, v] = into(yaw)
-      if (a.blocked(m.x + u * 2.2, m.z + v * 2.2, 0.45)) continue
+      if (!a.decks(m.roof) && a.blocked(m.x + u * 2.2, m.z + v * 2.2, 0.45)) continue
       let score = -Math.abs(s) * 0.8
       for (const o of near) if (Math.abs(turn(toward(m, o) - yaw)) < 0.6) score += 0.25
       if (score > most) {
@@ -349,10 +349,15 @@ function keep(a: Arena, m: Zombie, t: Mark) {
     return
   }
   n.pinned = 0
-  if (t.d > k.keep[1] || !n.sees) return void walk(a, m, toward(m, { x: n.lx, z: n.lz }), t.d > 60 ? 0.6 : 0)
+  if (t.d > k.keep[1] || !n.sees) return void walk(a, m, toward(m, trail(a, m, t)), t.d > 60 ? 0.6 : 0)
   m.speed = 0
   face(m, a, toward(m, t.at), 2.5)
   if (named(b) !== 'idle') play(b, 'idle', t.p.id)
+}
+/** Where it last saw you, or the way there where a garage's decks lie between. */
+function trail(a: Arena, m: Zombie, t: Mark) {
+  const n = m.beast!.mind
+  return (Math.abs(t.at.y - m.y) < 1.8 && n.sees ? undefined : a.route(m, t.p)) ?? { x: n.lx, z: n.lz }
 }
 function strike(a: Arena, m: Zombie, t: Mark) {
   const b = m.beast!
@@ -367,7 +372,7 @@ function desperate(a: Arena, m: Zombie, t: Mark) {
   b.phase = stage.cornered
   b.aim = t.p.id
   if (t.d < k.lash.reach - 0.4 && Math.abs(t.at.y - m.y) < 1.8) return strike(a, m, t)
-  if (walk(a, m, toward(m, t.at), 1) < 0.2) m.speed = 0
+  if (walk(a, m, toward(m, b.mind.sees && Math.abs(t.at.y - m.y) < 1.8 ? t.at : trail(a, m, t)), 1) < 0.2) m.speed = 0
 }
 
 function act(a: Arena, m: Zombie, t: Mark, move: string) {
