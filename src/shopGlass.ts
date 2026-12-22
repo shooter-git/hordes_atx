@@ -27,7 +27,7 @@ export function glassPane(g: Batch, width: number, seed: number) {
 const varying = 'varying vec2 vShop; varying vec3 vShopEye;\n'
 export function shopPaint(night: { value: number }) {
   const m = finish(paint.clone())
-  m.customProgramCacheKey = () => 'street-interiors-v6'
+  m.customProgramCacheKey = () => 'street-interiors-v7'
   m.onBeforeCompile = (s) => {
     s.uniforms.shopAtlas = { value: shopAtlas() }
     s.uniforms.shopNight = night
@@ -60,12 +60,15 @@ export function shopPaint(night: { value: number }) {
         '#include <opaque_fragment>',
         `
     if(vShop.x< -100.){
+      #ifdef FINE_DETAIL
       vec3 shopAt=cameraPosition-vShopEye;
+      #endif
       vec2 code=vec2(vShop.x+512.,vShop.y);
       vec2 windowUV=clamp((fract(code)-.01)/.98,0.,1.);
       float id=floor(code.x*.25);
       float dimmer=floor(code.y*.005)/28.;
       if(id>12.5){
+        #ifdef FINE_DETAIL
         vec3 N=normalize(cross(dFdx(shopAt),dFdy(shopAt)));
         vec3 E=normalize(vShopEye);
         N*=sign(dot(N,E));
@@ -80,14 +83,18 @@ export function shopPaint(night: { value: number }) {
         float hem=r<.6?1.-.7*fract(r*13.):2.;
         room=mix(room,vec3(.5,.47,.4)*(.3*day+.25*step(.72,r)*shopNight*gridPower),smoothstep(hem-.01,hem+.01,windowUV.y));
         vec3 bent=reflect(-E,normalize(N+right*(r-.5)*.022+vec3(0.,(fract(r*7.)-.5)*.024,0.)));
-        #ifdef FINE_DETAIL
         vec4 seen=townMirror(roadAtlas,streetRowAt(shopAt.xz),bent,shopAt.y,.012);
-        #else
-        vec4 seen=vec4(mix(vec3(.2,.185,.16)*hazeEdge.g*1.3,clearSky(bent),smoothstep(.16,.3,bent.y)),0.);
-        #endif
         float f=.085+.915*pow(1.-clamp(dot(E,N),0.,1.),5.);
         float dirt=.06+.16*ageFine.b+.1*(1.-smoothstep(0.,.15,windowUV.y));
         outgoingLight=mix(room,seen.rgb,f)*(1.-dirt)+outgoingLight*dirt*2.;
+        #else
+        // Low: a dim room, some blinds and lamps, and a little of the sky.
+        float r=fract(code.y*.005*.371+id*.13);
+        float hem=step(r<.6?1.-.7*fract(r*13.):2.,windowUV.y);
+        float lamp=step(.72,r)*shopNight*gridPower;
+        outgoingLight=mix(vec3(.035,.036,.034)*hazeEdge.g+lamp*vec3(.4,.28,.16),vec3(.5,.47,.4)*(.42*hazeEdge.g+.25*lamp),hem)
+          +mix(hazeEdge,hazeZenith,windowUV.y)*.09;
+        #endif
       }else if(id>9.5){
         // A moving eye sees adjacent slices of a shared wall through the
         // mullions. The foreground pendants travel against the distant wall.
