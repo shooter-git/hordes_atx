@@ -72,12 +72,20 @@ export const skyGlsl = `
 ${veil}
 uniform vec3 hazeEdge,hazeZenith;
 // The clear sky along a ray, without clouds or the disc.
+#ifdef FINE_DETAIL
 vec3 clearSky(vec3 ray){
   float up=max(0.,ray.y);
   float low=exp(-up*4.6);
   vec3 c=mix(hazeZenith,hazeEdge,low*.86+.14*(1.-up));
   return c+hazeGlow*hazeVeil(ray)*(.16+.84*exp(-up*2.7));
-}`
+}
+#else
+vec3 clearSky(vec3 ray){
+  float up=clamp(ray.y,0.,1.);
+  return mix(hazeEdge,hazeZenith,.9*up*(2.-up));
+}
+#endif
+`
 
 // Haze by true distance, thinner with height, tinted toward the sun.
 const pars = `
@@ -142,6 +150,7 @@ void main(){
   gl_Position.z=gl_Position.w;
 }`
   material.fragmentShader = `
+#define FINE_DETAIL
 varying vec3 vRay;
 uniform float time,cloudCoverage;
 ${skyGlsl}

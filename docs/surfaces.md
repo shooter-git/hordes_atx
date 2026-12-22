@@ -23,6 +23,12 @@ The materials every block shares. All of the maps are drawn by code in this repo
 - `src/rooftops.ts` gives ordinary roofs a parapet, patched membrane, cooling units, vents and a hatch. `src/litter.ts` leaves paper, cartons and cans in the gutters. Both join the painted batch of their block, so neither adds a draw call.
 - `src/trees.ts` tells live oak, cedar elm and crape myrtle apart. Leaves let the sun through, and street trees cast shadows on High and Ultra.
 
+## Low and phones
+
+Low, and Medium on phones, compile the same materials without `FINE_DETAIL` (`finish` and `setFineDetail` in `src/weathering.ts`): no fine grain, drips, covers, fallen leaves, smashed panes or rooms behind small windows. It is a define because a software renderer runs both sides of a branch. A session compiles one version of each material; only a change of preset across that line compiles the other.
+
+A new material that uses `weatherGlsl`, `skyGlsl` or `townGlass` should be passed through `finish`, or it always draws the Low version. End a shared shader piece with a newline if its last line is a directive.
+
 ## What is estimated
 
 Colours and wear were judged by eye against photographs of downtown Austin on Wikimedia Commons, among them [Austin downtown](https://commons.wikimedia.org/wiki/File:Austin_downtown.jpg) and [Downtown Austin from Pfluger Pedestrian Bridge, October 2022](https://commons.wikimedia.org/wiki/File:Downtown_Austin_from_Pfluger_Pedestrian_Bridge,_October_2022.jpg). None was measured or copied. The place of each crack, patch, cover, leaf, rooftop unit and boarded window is invented, as is the species of a tree where the survey doesn't give one.

@@ -233,8 +233,10 @@ vec3 cloth=mix(vec3(.52,.49,.42),vec3(.62,.62,.6),r)*slats;
 interior=mix(interior,cloth*(.34*day+uNight*gridPower*float(on)*.34*bulb),blind);
 vec3 view=interior*(curtain?.45:.86)*coat;
 glow=mix(view,seen.rgb*coat,mirror);
+#ifdef FINE_DETAIL
 float sunGlint=pow(max(0.,dot(mirrored,hazeSun)),900.)*seen.a*smoothstep(0.,.05,hazeSun.y);
 glow+=vec3(1.,.88,.7)*sunGlint*(curtain?9.:5.);
+#endif
 // Dust on the outside of glass nobody has washed since the outbreak.
 float dust=.05+.16*film.b+.1*smoothstep(.5,.75,film.g)+.12*(1.-smoothstep(0.,.18,uvPane.y));
 glow*=1.-dust;

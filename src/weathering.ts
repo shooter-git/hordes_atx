@@ -25,9 +25,20 @@ export function finish<M extends T.Material>(m: M) {
   mark(m)
   return m
 }
+// Four-way filtering costs a software renderer four reads, so Low goes without.
+let sharp = false
+export function loadWeather(t: T.Texture, desktop: boolean) {
+  sharp = desktop
+  t.anisotropy = sharp && fine ? 4 : 1
+  weather.value = t
+}
 export function setFineDetail(on: boolean) {
   if (on === fine) return
   fine = on
+  if (sharp) {
+    weather.value.anisotropy = fine ? 4 : 1
+    weather.value.needsUpdate = true
+  }
   for (const m of finished) {
     mark(m)
     m.needsUpdate = true

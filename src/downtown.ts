@@ -179,7 +179,7 @@ import { Planting,cullGrove, grove, loadLeaves, streetTrees, treePost, beds, bou
 import { baked, lampAtlas, lightingReady } from './lighting'
 import { litter } from './litter'
 import { rooftop } from './rooftops'
-import { turf, weather } from './weathering'
+import { loadWeather, turf } from './weathering'
 import { facadeSkin } from './facadeSkin'
 import * as T from 'three'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
@@ -319,8 +319,7 @@ export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false
     loader.loadAsync(import.meta.env.BASE_URL + 'surfaces/weather.ktx2').then((t) => {
       t.wrapS = t.wrapT = T.RepeatWrapping
       if (mobile) dropLevel(t)
-      else t.anisotropy = 4
-      weather.value = t
+      loadWeather(t, !mobile)
     }),
     loader.loadAsync(import.meta.env.BASE_URL + 'surfaces/leaves.ktx2').then((t) => {
       t.colorSpace = T.SRGBColorSpace

@@ -662,3 +662,7 @@ Exact historical appearance, current street-level evidence, a complete day and n
 ## South First Street
 
 Local revision 4bc51bd uses separate roadway, west and east walks, both Butler underpasses, two stair approaches and two outer ramps. Twelve crossing tests passed. Independent QA loaded older saves at 19 water positions and 165 roadway positions. Occupants recovered with their craft and a 0.50 m jump kept its offset. The [measurements](docs/drake.md) distinguish surveyed grades from the estimated concrete and ironwork. Hardware and late-2026 photo checks remain open.
+
+## Streets, walls and sky
+
+New asphalt, turf, weathering and leaf maps are drawn by code and replace the scanned ones. Generic facades, shopfronts, roofs, paving, trees, haze and the sky dome share one palette by sun height. [The study](docs/surfaces.md) lists the modules, the cheaper path for Low and what is estimated. Checked by eye at all four presets on one desktop GPU; phones and real streets were not checked.

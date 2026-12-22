@@ -2,9 +2,18 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { streetGrid, streetRow, townGlass } from '../src/facadeSkin'
-import { hazeAt, setSky, skyNow, skyUniforms } from '../src/skyLight'
+import { hazeAt, setSky, skyGlsl, skyNow, skyUniforms } from '../src/skyLight'
 import { streetRows } from '../src/vehicleGlass'
-import { finish, setFineDetail, weather } from '../src/weathering'
+import {
+  ageGlsl,
+  agePars,
+  fallenGlsl,
+  finish,
+  lawnGlsl,
+  setFineDetail,
+  weather,
+  weatherGlsl,
+} from '../src/weathering'
 import { Batch } from '../src/mesh'
 import { inset, rooftop } from '../src/rooftops'
 import { litter } from '../src/litter'
@@ -38,6 +47,11 @@ test('sky colours stay finite and darken from noon through dusk to night', () =>
 test('surfaces start unmarked until the weathering map arrives', () => {
   const image = weather.value.image as { data: Uint8Array }
   assert.deepEqual([...image.data], [128, 128, 0, 0])
+})
+
+test('no shared shader piece ends on a directive the next piece would run into', () => {
+  for (const piece of [skyGlsl, townGlass, streetRow, weatherGlsl, agePars, ageGlsl, fallenGlsl, lawnGlsl])
+    assert.doesNotMatch(piece, /#(endif|else|define[^\n]*)$/)
 })
 
 test('shared glass avoids words GLSL ES reserves', () => {
