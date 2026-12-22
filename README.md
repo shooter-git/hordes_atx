@@ -180,6 +180,12 @@ Cross Lady Bird Lake, walk the Capitol grounds or head north past Littlefield Fo
 
 This is a **playable development build**. The map uses public survey data alongside estimated facades and fictional interiors. Multiplayer and cloud saves aren’t available. [See how Austin was built](ACCURACY.md) · [Known issues](POLISH.md) · [Credits](CREDITS.md)
 
+## Credits
+
+**Music:** the soundtrack was composed and mixed in **[HO[LO] Desk](https://github.com/shooter-git/holo-desk)**, a free, open-source music studio that runs in the browser. The songs follow the story from the menu and the first morning to the blackout, the hordes and both endings. The piano in “Curfew” and “Hold the City” is the bitKlavier Grand, a Steinway D sampled at Princeton University by Matthew Wang, Andrés Villalta, Jeffrey Gordon, Katie Chou, Christien Ayers and Daniel Trueman ([samples](https://doi.org/10.34770/csaa-6a71), [more samples](https://doi.org/10.34770/r75s-9j74), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), with its notes trimmed.
+
+**Everything else:** the map data, sound recordings, artwork and software behind the game are credited in [CREDITS.md](CREDITS.md).
+
 ## Build the game
 
 With Node 22, npm and Git LFS installed, run `git lfs pull` followed by `npm install && npm run dev`. The [developer guide](docs/development.md) covers production builds, controls testing, data sources and artwork.
