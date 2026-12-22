@@ -133,7 +133,7 @@ export function kick(p: Player, name: string, [u, v]: [number, number]) {
 
 // How firmly a body stands: a hit throws a walker, rocks a heavy and does
 // nothing to the biggest.
-const footing: Partial<Record<Zombie['kind'], number>> = { heavy: 0.35, crawler: 0.5, gorger: 0, brood: 0, drowned: 0, spire: 0, howler: 0.5 }
+const footing: Partial<Record<Zombie['kind'], number>> = { heavy: 0.35, crawler: 0.5, gorger: 0, brood: 0, drowned: 0, spire: 0, howler: 0 }
 export const footingOf = (m: Zombie) => footing[m.kind] ?? 1
 // Damage below the knee that brings a walker down to a crawl.
 export const legless = 45
