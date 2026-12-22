@@ -80,13 +80,13 @@ export function independentTower(g: Batch, h: number, near: boolean) {
   for (const z of [-13, 0, 13]) g.box(pale, 21.5, y - 1.4, z, 0.5, 7.4, 0.5, 0, 0, -0.92)
   // Crown: plant behind open metal blades that stop at uneven heights.
   const c = garageTop + rise * 0.925
-  g.box(screen, -0.6, (c + h - 5) / 2, 0.4, 30, h - 5 - c, 26)
+  g.box(screen, -0.6, (c + h) / 2, 0.4, 30, h - c, 26)
   g.box(pale, -0.6, c + 0.3, 0.4, 35, 0.6, 30)
   const count = near ? 18 : 9
   for (const side of [-1, 1])
     for (let i = 0; i <= count; i++) {
       const t = i / count - 0.5,
-        top = h - (i % 3) * 0.7
+        top = h + 1.9 - (i % 3) * 0.7
       g.box(pale, -0.6 + t * 34, (c + top) / 2, 0.4 + side * 14.4, 0.3, top - c, 0.8)
       g.box(pale, -0.6 + side * 17, (c + top) / 2, 0.4 + t * 28.8, 0.8, top - c, 0.3)
     }

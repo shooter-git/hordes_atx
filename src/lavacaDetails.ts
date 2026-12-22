@@ -72,7 +72,8 @@ export function windows(
   seed = 0
 ) {
   f.plate(c, x, (y + Y) / 2, d, w, Y - y)
-  windowBand(f.g, n, 0, seed)
+  // Phases past 5000 would leave the coordinates reserved for panes.
+  windowBand(f.g, n, 0, seed % 4700)
   const q = f.g.uv
   q[q.length - 1] = q[q.length - 3] = rows
 }

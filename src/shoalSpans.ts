@@ -1,5 +1,5 @@
 import type { Point, World } from './world'
-import { avenue } from './avenuePlan'
+import { avenue, inAvenue } from './avenuePlan'
 import rows from './data/westGround.json'
 
 // Five streets over lower Shoal Creek. The county raster has no bridge
@@ -61,7 +61,7 @@ const spans: Span[] = [
       [0, 9.93],
       [25, 9.92],
       [62, 9.9],
-      [80, 9.85],
+      [80, 9.7],
     ],
     road: 8,
     walk: 2,
@@ -200,6 +200,12 @@ export function shoalBarrier(x: number, z: number, y: number, r: number) {
   return false
 }
 export const byShoal = (x: number, z: number) => decks.some((d) => d.near(x, z))
+
+// The hotel block that was an open pit in the source raster.
+export function byFill(x: number, z: number) {
+  const [u, v] = inAvenue(x, z)
+  return u > -676 && u < -596 && v > 1104 && v < 1230
+}
 
 // The county raster also caught the hotel block at Second and Nueces as
 // an open excavation down to the lake, taking both streets with it. These vertices put

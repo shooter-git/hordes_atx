@@ -10,7 +10,7 @@ import {frostId} from './fourthEastPlan'
 import {latticeRail} from './lattice'
 import {byRiver,riverDeck,riverBarrier,recoverRiver} from './riverGrade'
 import {firstDeck,firstBarrier,recoverFirstWater} from './firstGrade'
-import {byShoal,shoalBarrier} from './shoalSpans'
+import {byFill,byShoal,shoalBarrier} from './shoalSpans'
 import {firstAt,firstLocal,firstRoadHalf,firstRoadY} from './firstPlan'
 import {byPfluger,byFirst,underLamar,recoverSpan,pflugerDeck} from './bridgeGrade'
 import {uniformAt} from './posts'
@@ -469,6 +469,9 @@ export class Simulation extends City{
    if(!m)break
    const y=parkingBase(site,u,v,gateFloor(site,this.ground))+(upper?Math.floor(site.levels/2):site.entryLevel??0)*site.rise
    Object.assign(m,{x,z,y,tx:x,tz:z,roof:parkingKey(site)})
+   // The uniform belongs to the place, so a moved patrol is dressed again.
+   delete m.look
+   this.enlist(m)
   }
   this.recount()
  }
@@ -788,6 +791,10 @@ export class Simulation extends City{
    Object.assign(actor,this.recoverWalker(actor.x,actor.z))
    actor.y+=rise
   }
+  // Cars and dropped gear from before the hotel pit was filled at Second
+  // and Nueces, or on the approaches to the creek decks.
+  if(this.creeks)for(const a of [...this.state.vehicles,...this.state.pickups])
+   if(!('inside' in a&&a.inside)&&(byShoal(a.x,a.z)||byFill(a.x,a.z)))a.y=Math.max(a.y,this.ground(a.x,a.z,a.y))
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){
