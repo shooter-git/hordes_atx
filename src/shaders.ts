@@ -127,7 +127,9 @@ export async function made(renderer: T.WebGLRenderer, report?: (share: number) =
     return
   }
   let waiting = programs.filter((p) => !p.isReady())
-  while (waiting.length) {
+  // A lost context never answers, and a run can always make the rest itself.
+  const patience = performance.now() + 120_000
+  while (waiting.length && performance.now() < patience && !renderer.getContext().isContextLost()) {
     report?.(1 - waiting.length / programs.length)
     await pause(40)
     waiting = waiting.filter((p) => !p.isReady())
