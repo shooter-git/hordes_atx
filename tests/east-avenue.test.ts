@@ -146,7 +146,7 @@ test('walkable garage decks stay under the roofs above them', () => {
 })
 
 test('retaining walls stand where the ground really steps, low side to the right', () => {
-  assert.ok(site.wall.length > 50)
+  assert.ok(site.wall.length > 40)
   let right = 0,
     all = 0
   for (const q of site.wall) {

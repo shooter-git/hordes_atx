@@ -187,7 +187,7 @@ const names: Record<string, [string, string?, number?]> = {
   '718635': ['BURGERS', 'DRIVE THRU', 0xb9563f], '592812': ['INJERA', 'AND COFFEE', 0x7a3b2c], '614707': ['MINI GOLF', 'INSIDE', 0x4b6d3e],
 }
 /** Drape a four-sided patch over the ground. */
-function patch(g: Batch, ground: Ground, q: Point[], c: number | ((i: number, j: number) => number), lift: number, step = 5) {
+export function patch(g: Batch, ground: Ground, q: Point[], c: number | ((i: number, j: number) => number), lift: number, step = 5) {
   const mix = (s: number, t: number): V => {
     const x = (q[0][0] * (1 - s) + q[1][0] * s) * (1 - t) + (q[3][0] * (1 - s) + q[2][0] * s) * t,
       z = (q[0][1] * (1 - s) + q[1][1] * s) * (1 - t) + (q[3][1] * (1 - s) + q[2][1] * s) * t
@@ -516,6 +516,18 @@ function graves() {
     })
 }
 /** Raised beds and a few sheds in the community garden by the lake. */
+/** A plant of six crossed leaves, wide at the top. */
+function tuft(g: Batch, c: number, x: number, y: number, z: number, r: number, h: number, turn: number) {
+  for (let i = 0; i < 6; i++) {
+    const a = turn + (i * Math.PI) / 3,
+      [u, v] = [Math.cos(a), Math.sin(a)],
+      k = h * (i % 2 ? 1 : 0.72)
+    const p: V[] = [[x, y, z], [x + u * r * 0.7 - v * 0.13, y + k * 0.6, z + v * r * 0.7 + u * 0.13], [x + u * r, y + k, z + v * r], [x + u * r * 0.7 + v * 0.13, y + k * 0.6, z + v * r * 0.7 - u * 0.13]]
+    g.quad(p[0], p[1], p[2], p[3], c)
+    g.quad(p[3], p[2], p[1], p[0], c)
+  }
+}
+
 function garden() {
   const p = pairs(site.garden)
   if (p.length < 3) return
@@ -531,7 +543,7 @@ function garden() {
         g.box(0x7a6248, x, y + 0.12, z, 5.2, 0.36, 2.2, 0.1)
         g.box(0x4a3a2b, x, y + 0.29, z, 5, 0.06, 2, 0.1)
         for (let k = 0; k < 8; k++)
-          g.box([0x5a7a3a, 0x6f8c40, 0x48682f, 0x8a9a4a][(n + k) % 4], x - 2.1 + k * 0.6, y + 0.5, z + ((n >> k) % 3) * 0.4 - 0.4, 0.42, 0.3 + ((n >> k) % 4) * 0.13, 0.5, k)
+          tuft(g, [0x4f6b34, 0x647d3c, 0x3f5a2b, 0x76823f][(n + k) % 4], x - 2.1 + k * 0.6, y + 0.3, z + ((n >> k) % 3) * 0.4 - 0.4, 0.3 + ((n >> k) % 4) * 0.06, 0.4 + ((n >> k) % 5) * 0.16, k * 0.7)
       })
     }
 }

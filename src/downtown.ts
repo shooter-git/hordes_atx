@@ -890,7 +890,7 @@ export class Downtown extends T.Group {
     }
     for (const t of campusTrees) cell(t).trees.push(t)
     if (w.buildings.some((b) => b.id === '655373')) for (const t of uptownTrees) cell([t[0], t[1]]).trees.push(t)
-    if (this.avenue) for (const [x, z, h, r] of avenueTrees) cell([x, z]).trees.push([x, z, h, r, 0])
+    if (this.avenue) for (const [x, z, h, r] of avenueTrees) if (!onFreeway(x, z)) cell([x, z]).trees.push([x, z, h, r, 0])
     const planted = streetTrees(w, sim)
     const occupied = planted.slice()
     registerPedestrians(w, planted,occupied)

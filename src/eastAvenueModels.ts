@@ -4,6 +4,7 @@ import { siteProps } from './siteProps'
 import { boxOf, canopies, fascia, pavilionPosts, pavilions, pumpColumns, strip, vault, vaultRise } from './eastAvenuePlan'
 import { edgeFace, facing, ledge, pane, pitchedRoof, skin, slope, tint, type Look, type Stage } from './uptownKit'
 import { wallTop } from './uptownPlan'
+import { patch } from './eastAvenueGround'
 
 // Buildings beside the freeway that are not walls with windows: open pump
 // canopies, field pavilions, the practice vault and the two gallery motels.
@@ -35,6 +36,8 @@ const canopy = (index: number) => (s: Stage) => {
   g.cap(ring, top, 0xb8b8b0)
   const under = ring.map(([x, z]): V => [x, low, z])
   if (under.length === 4) g.quad(under[3], under[2], under[1], under[0], 0xe6e4da)
+  // The City's paving has a hole where the canopy hides the slab.
+  patch(g, s.ground, f.rect(-l - 0.8, -w - 0.8, l + 0.8, w + 0.8), (i, j) => [0xa8a59b, 0xa09d93, 0xaeaba0][(i * 2 + j) % 3], 0.075, near ? 3.5 : 7)
   const prop = siteProps(f, g, s.ground, near, light)
   for (const { u, v } of pumpColumns(b)) {
     const y = prop.height(u, v)

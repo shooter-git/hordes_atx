@@ -465,7 +465,7 @@ def walls_(args, world):
             if good:
                 run.append([round(at[0], 1), round(at[1], 1), round(foot, 2), round(crown, 2)])
             if run and (not good or v == bins[-1]):
-                if len(run) > 2:
+                if len(run) > 3:
                     p = np.array(run)
                     for c in (2, 3):
                         p[:, c] = nd.uniform_filter1d(p[:, c], 3, mode="nearest").round(2)
