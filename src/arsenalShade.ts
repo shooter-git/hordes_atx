@@ -332,7 +332,7 @@ function patch(m: T.MeshStandardMaterial, clear: boolean) {
         float hidden=clamp(pow(nv+open,exp2(-6.*roughnessFactor))-1.+open,0.,1.);
         // Steel takes the light of the sky but little of its blue.
         vec3 mirror=around(ray,wp,roughnessFactor);
-        mirror=mix(mirror,dot(mirror,vec3(.2126,.7152,.0722))*vec3(1.03,1.,.96),.72*metalnessFactor);
+        mirror=mix(mirror,dot(mirror,vec3(.2126,.7152,.0722))*vec3(1.03,1.,.96),.76*smoothstep(0.,.5,metalnessFactor));
         outgoingLight+=mirror*(f0*fit.x+fit.y)*hidden*sheen;
       }
       ${
