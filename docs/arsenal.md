@@ -13,7 +13,7 @@ node bench/armoury.mjs out.png views.json     # studio pictures in the game's ow
 
 `kit.py` holds the tools (lofts, plates, lathes, sweeps, cuts, bevels, lettering) and the bake. A module of models ends
 with `items = {'Pistol': pistol, ...}`; each function runs twice, for the hands and, with `low()` true, for the copy in
-the street. The packer thins both until they fit: 50,000 triangles in the hands, 6,000 in the street.
+the street. The packer thins both until they fit: 50,000 triangles in the hands, 6,000 in the street. Big plain things (the propane tank, road sign and guitar) get 18,000 and 3,500.
 
 Millimetres; x right, y up, muzzle toward -z, the grip at the origin.
 
