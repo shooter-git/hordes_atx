@@ -29,8 +29,8 @@ so at night they gather. Only one at a time goes for each person; the rest circl
 
 | Move | Warning | What it does | Answer |
 | --- | --- | --- | --- |
-| Lunge | It circles, then stops, sinks and gathers for 0.85 s | 8, and it has you | Swim out of its line |
-| Drag | | Takes you down: nothing for the first second, then 4 a second for five seconds at most | Heave with Use or Jump, or 28 damage |
+| Lunge | It circles, then stops, sinks and gathers for 0.85 s | 12, and it has you | Swim out of its line |
+| Drag | | Takes you down: nothing for the first second, then 6 a second for five seconds at most | Heave with Use or Jump, or 28 damage |
 | Hull | A dark shape goes beneath | 3 to the hull: a knock, to look | |
 | Hand on the side | One hand, then the other, for 1.7 s | Nothing yet | Move off, or 17 damage |
 | Aboard | | Two swipes, each drawn back first: 10 to the hull, 5 to you. Tips a kayak after 3.2 s | 28 damage, or get under way |

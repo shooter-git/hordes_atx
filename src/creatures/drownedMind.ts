@@ -42,9 +42,9 @@ export const lake = {
   bankDash: 7,
   bankReach: 4.5,
   lungs: 45, // damage that bursts the floats
-  hit: 8,
+  hit: 12,
   bank: 14,
-  drown: 4, // a second, after the first
+  drown: 6, // a second, after the first
   hold: 5,
   knock: 3,
   swipe: 10,
@@ -229,7 +229,7 @@ function think(a: Arena, m: Zombie, players: Player[]) {
         path = yaw + side * (Math.PI / 2 - off)
       swim(path, k.swim * 0.82)
       m.yaw = swing(m.yaw, path, 3 * dt)
-      if (passes(b, dt, dt)) mind.wait = (wild ? 1.4 : 2.4) + 2.2 * roll(b)
+      if (passes(b, dt, dt)) mind.wait = (wild ? 1.2 : 1.9) + 1.8 * roll(b)
       if (!afloat || d > 14) go('stalk')
       else if (b.t > (mind.wait ?? 3) && !mind.cool && mine)
         go(boat ? (roll(b) < 0.4 && !flat ? 'under' : 'hand') : 'coil', p)
@@ -342,7 +342,7 @@ function think(a: Arena, m: Zombie, players: Player[]) {
         if (mind.loose > 0.35 || p.held?.by !== m.id) {
           a.release(p)
           mind.loose = 0
-          flee(wild ? 7 : 10)
+          flee(wild ? 3.5 : 5)
         } else hold(p.y + (swimY - p.y) * Math.min(1, (mind.loose / 0.35) * 0.4))
         break
       }
