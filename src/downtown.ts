@@ -114,6 +114,7 @@ import {isFirst} from './firstPlan'
 import {byPfluger,byFirst,replacedSpan,underLamar,lowerGrade} from './bridgeGrade'
 import { ParkingFill } from './parkingFill'
 import {countyGarage,inGarage} from './garagePlan'
+import {garageWire} from './garageWire'
 import {parkingPoint} from './parkingSites'
 import {parkingFor, openParking, parkingMouth} from './parkingCuts'
 import {parkingInterior} from './parkingInterior'
@@ -1796,6 +1797,7 @@ export class Downtown extends T.Group {
       for(const row of c.signs)roadside(row,extra,faces,this.ground)
       g.add(faces.mesh(signFinish()))
     }
+    if(c.buildings.some(b=>b.id===countyGarage))g.add(garageWire())
     if(c.buildings.some(b=>b.id===bakery))bakeryPlaza(extra,this.ground)
     shops(c.buildings, this.ground, extra, this.world)
     beds(c.planted, this.ground, extra)
