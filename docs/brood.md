@@ -66,7 +66,7 @@ you are still there. Shot off the web, it falls.
 ## Files
 
 Sculpts: `pipeline/creatures/brood/`, `pipeline/creatures/broodling/`, on the kit
-in `pipeline/creatures/flesh.py`; `build.py` bakes, `paint.py` paints. Drawn by
+in `pipeline/creatures/flesh.py`; `build.py` bakes, `lair_paint.py` paints. Drawn by
 `src/creatures/brood.ts` and `src/creatures/broodling.ts`.
 
 After a build, `node bench/lairs.mjs dist out High street lobby brood strips`

@@ -83,6 +83,7 @@ test('recorded effects decode in both formats and play every variant in rotation
     const clips = Object.fromEntries(Object.entries(bank).filter(([k]) => !k.startsWith('ambience-')))
     console.log({ codec: ext, decodedBytes: result.bytes, sampleRate: result.sampleRate })
     expect(result.decoded).toEqual(clips)
-    expect(result.requests.sort()).toEqual(Object.keys(files).sort())
+    // The soundtrack asks for its list of songs too, and for no song when there's no list.
+    expect(result.requests.sort()).toEqual([...Object.keys(files), 'music.json'].sort())
   }
 })

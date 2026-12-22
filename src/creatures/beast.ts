@@ -105,3 +105,9 @@ export function unpackBeast(text: string, at: Pos, id: string): Beast {
   if (text.length > 20) b.aim = text.slice(20)
   return b
 }
+
+/** One tick in n, at a time of its own. Never from the seed itself: `roll` moves
+ * that on by an odd step, and on every tick it would stay out of step for good. */
+export function every(b: Beast, tick: number, n: number) {
+  return (tick + (b.mind.beat ??= b.seed % 5040)) % n === 0
+}

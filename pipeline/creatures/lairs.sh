@@ -10,6 +10,6 @@ for name in "${@:-brood broodling drowned}"; do for n in $name; do
   [ "$n" = broodling ] && size=1024 near=9000 mid=3000 far=1200
   [ "$n" = brood ] && near=56000 mid=12000 far=4000
   [ -n "$SKIP_BAKE" ] || blender -b --factory-startup -P pipeline/creatures/build.py -- "$n" "$work/raw" $size | grep -E 'BUILT|Error|error:|File'
-  [ -n "$SKIP_PAINT" ] || python3 pipeline/creatures/paint.py "$work/raw" "$n" "$work/sheets" "$work/arrays"
+  [ -n "$SKIP_PAINT" ] || python3 pipeline/creatures/lair_paint.py "$work/raw" "$n" "$work/sheets" "$work/arrays"
   NEAR=$near MID=$mid FAR=$far COLOR_Q=${COLOR_Q:-60} NORMAL_Q=${NORMAL_Q:-90} node pipeline/creatures/pack.mjs "$work/arrays" "$work/sheets" "$n" whole
 done; done

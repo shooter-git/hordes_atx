@@ -16,6 +16,8 @@ body and a model of their own, on one shared footing in `src/creatures/`.
 | `model.ts` | Loads `public/models/creatures/` |
 | `body.ts` | A drawn body: levels of detail, wounds, pieces that fall off |
 | `menagerie.ts`, `bestiary.ts` | Gives each creature near the player a body; which kinds have one |
+| `limbs.ts`, `carcass.ts` | The Spire's and the Howler's own footing: long limbs solved on any surface (a wall, a ledge, an underside), hanging cords, detail and wounds |
+| `scars.ts` | Claw marks on buildings, one draw call for all of them |
 | `mess.ts` | Blood, stains, dust, slicks and birds, one draw call each |
 
 ## Adding one
@@ -27,16 +29,21 @@ body and a model of their own, on one shared footing in `src/creatures/`.
    and strike when `landing(...)` says the window opens. Moves are sent by their
    number: only ever append to the list.
 2. **Chance**: use `roll(b)`, never `sim` randomness or `Math.random`. Each
-   creature has a stream of its own, so no other draw in a run shifts.
+   creature has a stream of its own, so no other draw in a run shifts. For
+   something done one tick in n use `every(b, tick, n)`, not the seed: `roll` moves
+   the seed on, and the two can stay out of step for good.
 3. **Numbers of its own** go in `b.mind`. They are saved but not sent: the copy
    on another machine sees phase, move, time, wounds, torn parts, `aim` and `to`.
 4. **Holding a player**: call `arena.hold(p, m, at)` every tick. The player can
    look, shoot and heave free, and comes loose by themself once nothing calls it,
    so nobody can be left stuck.
-5. **Body**: a `Species` in `bestiary.ts` naming the model file and making a
+5. **Garages**: `arena.route(m, p)` is the next point to walk to when a garage's decks
+   lie between it and someone; walk straight when it gives nothing. `arena.decks(roof)`
+   says whether a roof is one. `tests/garage-hunt.test.ts` follows each kind in and out.
+6. **Body**: a `Species` in `bestiary.ts` naming the model file and making a
    `CreatureView`. Most are a `Body` with an `Anatomy` (limbs, gait, soft parts,
    clips), updated from `m.beast`.
-6. **Sounds**: add names to `cues.ts`, using recordings the game already has.
+7. **Sounds**: add names to `cues.ts`, using recordings the game already has.
 
 ## Clips
 
@@ -47,8 +54,11 @@ keys only where it does something, and never overshoots them. `mirror` swaps
 sides. A clip has the same name as its move, and `m.beast.t` is its clock.
 
 Limbs named in the gait stand on the drawn ground and step in turn whatever the
-clip does; `rig.plant('arm_l', 0)` gives a limb to the clip, for a blow. Steps
-come back in `rig.falls`, for sounds and dust at the moment they land.
+clip does; `rig.plant('arm_l', 0)` gives a limb to the clip, for a blow, and
+`rig.stamp('arm_l', x, z)` brings it down on a spot away from its usual one, so
+a slam lands where it hurts. Steps come back in `rig.falls`, for sounds and dust
+at the moment they land. Hands and feet a clip has to itself are kept above the
+street, and a soft part with `clear` (its thickness in metres) lies along it.
 
 ## Models
 
@@ -72,4 +82,8 @@ the wound that opens the skin.
 After a build, `bench/showroom.mjs` with the scene `creatures` draws every kind
 by day, dusk and night, near and at 60 m, all round, and a strip of frames through
 each move. `creatures:gorger` shows one kind, `creatures:gorger:slam` one move,
-and `FILM=1` keeps every frame of the strips.
+and `creatures:gorger:live` plays its best moments under the real rules.
+`FILM=<path to ffmpeg>` (the one Playwright installs will do) films them too.
+`hunts` plays the Spire and the Howler for real on the streets: `hunts:den` (seen on
+a wall, then not), `hunts:roof` (up a building after you), `hunts:ledge` (shoved off
+a roof, and back up) and `hunts:call` (a call, then one cut off).

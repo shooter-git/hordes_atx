@@ -4,7 +4,7 @@
 
 A sculpt.py lists its pieces in pieces(): each a Piece with its own Sculpt, how
 fine to mesh it, how many triangles to keep and where its copies stand. Writes
-<name>.npz (the game mesh) and <name>_{normal,where,info}.npy, for paint.py.
+<name>.npz (the game mesh) and <name>_{normal,where,info}.npy, for lair_paint.py.
 """
 import importlib.util
 import os

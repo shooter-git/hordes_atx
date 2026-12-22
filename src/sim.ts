@@ -1,4 +1,6 @@
-import { gateFloor, parkingBase, parkingKey, nearParkingGate, parkingMove, parkingPursuit, parkingRoom, slabThickness } from './parkingPlan'
+import { gateFloor, parkingBase, parkingKey, nearParkingGate, parkingMove, parkingPursuit, parkingRoom, slabThickness, walkParking } from './parkingPlan'
+import { byCourts, byPolice } from './guardedGround'
+import { policeId } from './policeHqPlan'
 import { parkingLocal, parkingPoint } from './parkingSites'
 import { packedWing, powerWing, pad, shores, type Wing } from './paramotor'
 import {guadStack} from './guadStackPlan'
@@ -13,7 +15,8 @@ import {firstDeck,firstBarrier,recoverFirstWater} from './firstGrade'
 import {firstAt,firstLocal,firstRoadHalf,firstRoadY} from './firstPlan'
 import {byPfluger,byFirst,underLamar,recoverSpan,pflugerDeck} from './bridgeGrade'
 import {uniformAt} from './posts'
-import {countyGarage,garageWalk,byGarage,garageMouth,garagePoint,deckHeight,garageCeiling,garageAccess} from './garagePlan'
+import {countyGarage,garageWalk,byGarage,garageMouth,garagePoint,deckHeight,garageCeiling,garageAccess,garageInterior,garageTop,garageAxis} from './garagePlan'
+import {garagePursuit,garageRecover} from './garageRoute'
 import {byCivic,civicBlock} from './civicGrade'
 import {atPlaza} from './libraryPlan'
 import parking from './data/parking.json'
@@ -35,7 +38,7 @@ export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:n
 // seat: an ejector seat's own canopy; was: the jumper's rig was already spent.
 // held: in a creature's grip, at that point, prised open as grip nears 1.
 // flung: metres a second it is still being thrown at.
-export type Player=Body & {held?:{by:string,at:Pos,grip:number,until:number,heave?:number},flung?:{x:number,z:number},seat?:string,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
+export type Player=Body & {held?:{by:string,at:Pos,grip:number,until:number,heave?:number,ledge?:boolean},flung?:{x:number,z:number},seat?:string,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
 // flesh: what is left of a body to feed on (1 when it falls). meal: the body
 // this one is feeding on. pile and rank: the climbing pile it is part of.
 // trek: where a migrating herd is bound.
@@ -94,6 +97,8 @@ export type State={slicks?:Slick[],hurled?:Hurled[],fuel?:Patch[],speakers?:Spea
 import { makeBeast, type Beast } from './creatures/beast'
 import type { Arena, Hurled, Slick } from './creatures/arena'
 import { mindOf } from './creatures/minds'
+import { howlerTune } from './creatures/howlerMind'
+import { spireTune } from './creatures/spireMind'
 import { drift, fallout, pace } from './creatures/fallout'
 import { init } from '@dimforge/rapier3d-compat'
 import config from './data/districts.json'
@@ -284,17 +289,14 @@ const velocities:Record<Kind,number>={shambler:1.18,runner:4.7,crawler:1.04,heav
 // - Gorger: eats the dead and grows with every body, from about 2 m to about
 //   5 m. It gains toughness and reach as it slows, plows parked cars aside,
 //   swats an aircraft hovering within reach, and is weakest in its torn body.
-// - Howler: screams on sight. Every infected within 300 m wakes and comes,
-//   while it stands there screaming for a second and a half.
-// - Spire: long-limbed and quick. It climbs a building wall straight up to a
-//   player on the roof and leaps short gaps between roofs, but dies easily.
+// - Howler and Spire: their numbers are with their minds, in src/creatures.
 // every: districts per specimen (about).
 // pry: how far each heave (jump or use) opens a creature's grip on a player.
 export const species={
  pry:.13,
  gorger:{hp:640,perBody:165,grow:.07,widen:.025,maxMass:26,eat:.2,reach:80,hit:30,hitGrow:2.2,slow:.018,swat:1.2,every:5},
- howler:{hp:75,radius:300,sight:45,cooldown:25,hold:1.6,every:2},
- spire:{hp:70,climb:2.2,leap:9,every:3},
+ howler:{hp:howlerTune.hp,every:2},
+ spire:{hp:spireTune.hp,every:3},
  // - Brood: a swollen mass rooted at the back of a lobby. While a player is
  //   within reach it births a crawler every so often, up to a brood of ten,
  //   and they pour out when a player is near the door. It never moves and
@@ -630,9 +632,9 @@ export class Simulation extends City{
   delete s.players[id]
   this.stale=true
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,postRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,guardedRevision:1,postRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,postRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,guardedRevision,postRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -796,6 +798,20 @@ export class Simulation extends City{
    Object.assign(actor,this.recoverWalker(actor.x,actor.z))
    actor.y+=rise
   }
+  // Before the police and courts blocks were surveyed their ground was the
+  // bare street grade and the headquarters garage ran under the offices.
+  if(!guardedRevision)for(const actor of [...Object.values(this.state.players),...this.state.zombies]){
+   const site=parkingRoom(actor.roof)
+   if(site?.id===policeId){
+    const [u,v]=parkingLocal(site,actor.x,actor.z),entry=gateFloor(site,this.ground)
+    const floor=walkParking(site,u,v,actor.y,entry)
+    if(floor===undefined){
+     const [x,z]=parkingPoint(site,site.gate,3.8)
+     Object.assign(actor,{x,z,y:parkingBase(site,site.gate,3.8,entry)})
+    }else actor.y=Math.max(floor,Math.min(actor.y,floor+1.2))
+   }else if(!actor.inside&&!actor.roof&&!('vehicle' in actor&&actor.vehicle)&&(byCourts(actor.x,actor.z)||byPolice(actor.x,actor.z)))
+    actor.y=Math.max(actor.y,this.ground(actor.x,actor.z))
+  }
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){
@@ -834,6 +850,17 @@ export class Simulation extends City{
    Object.assign(actor,{x,z,y:deckHeight(u,false,5),inside:''})
    if('roof' in actor)actor.roof=countyGarage
    if('tx' in actor){actor.tx=x;actor.tz=z}
+  }
+  // The northeast stair's flights once left gaps, changed sides, and dropped
+  // anyone who jumped going down to the ground beneath the decks. Stand
+  // whoever a save left there, or in a wall, on the nearest floor.
+  for(const actor of [...Object.values(this.state.players),...this.state.zombies]){
+   const here=actor.roof===countyGarage
+   if(!here&&(actor.roof||actor.inside||'vehicle' in actor&&(actor.vehicle||actor.seat||actor.rig))||!garageInterior(actor.x,actor.z)||actor.y>=garageTop(actor.x,actor.z)-.1&&!here)continue
+   const floor=garageWalk(actor.x,actor.z,actor.y,this.ground),jump='vy' in actor&&actor.vy?1.2:.1
+   if(here&&floor!==undefined&&actor.y>floor-.1&&actor.y<floor+jump)continue
+   Object.assign(actor,garageRecover(actor.x,actor.z,actor.y,this.ground),{roof:countyGarage})
+   if('vy' in actor)actor.vy=0
   }
  }
  // Deputies fell at the courthouses and troopers at the Capitol. A body in a
@@ -1205,7 +1232,7 @@ export class Simulation extends City{
   held.heave=this.state.tick;held.grip+=species.pry
  }
  private interaction(p:Player):{label:string,run:()=>void,info?:boolean}|undefined{
-  if(p.held)return {label:'Tear free · '+Math.min(99,Math.floor(p.held.grip*100))+'%',run:()=>this.heave(p.held!)}
+  if(p.held)return {label:(p.held.ledge?'Pull yourself up · ':'Tear free · ')+Math.min(99,Math.floor(p.held.grip*100))+'%',run:()=>this.heave(p.held!)}
   const s=this.state
   const v=s.vehicles.find(v=>v.id===p.vehicle)
   if(v?.wing&&(!v.wing.landed||v.speed>1))return {label:v.wing.landed?'Stop to exit':'Land to exit',run:()=>{},info:true}
@@ -2136,8 +2163,15 @@ export class Simulation extends City{
     (a.inside||this.snag(x,z,walker,a.y)<=Math.max(0,this.snag(a.x,a.z,walker,a.y)-1e-6))
   }
   const x0=a.x,z0=a.z
-  if(dx&&valid(a.x+dx,a.z))a.x+=dx
-  if(dz&&valid(a.x,a.z+dz))a.z+=dz
+  if(garage&&(ramp||garageMouth(a.x,a.z))){
+   // Slide along the garage's own walls, which stand at an angle to the map.
+   const [ax,az]=garageAxis,du=dx*ax+dz*az,dv=dz*ax-dx*az
+   if(du&&valid(a.x+ax*du,a.z+az*du)){a.x+=ax*du;a.z+=az*du}
+   if(dv&&valid(a.x-az*dv,a.z+ax*dv)){a.x-=az*dv;a.z+=ax*dv}
+  }else{
+   if(dx&&valid(a.x+dx,a.z))a.x+=dx
+   if(dz&&valid(a.x,a.z+dz))a.z+=dz
+  }
   // Held up against a trunk or post: slide round its side the way the
   // step was heading, as a person would.
   const step=Math.hypot(dx,dz)
@@ -2609,6 +2643,7 @@ export class Simulation extends City{
    visible:(a,b)=>sim.visible(a,b),
    ground:(x,z,y)=>sim.ground(x,z,y),
    support:(x,z,y)=>sim.support(x,z,y),
+   solid:(x,y,z)=>sim.solid(x,y,z),
    blocked:(x,z,r)=>sim.blocked(x,z,r),
    water:(x,z)=>sim.water(x,z),
    mired:m=>!!sim.state.foam?.length&&sim.inFoam(m),
@@ -2621,6 +2656,8 @@ export class Simulation extends City{
     if(p.carry&&!fitted(v,'drybag'))sim.sink(p)
     sim.exit(p,v);sim.fx('crash',v,'Capsized')
    },
+   decks:roof=>roof===countyGarage||!!parkingRoom(roof),
+   route(m,p){const way=sim.garageWay(m,p);return way&&{x:way[0],z:way[1]}},
    walk(m,dx,dz){
     const x=m.x,z=m.z,d=Math.hypot(dx,dz)
     m.y=sim.move(m,dx,dz)
@@ -2654,11 +2691,15 @@ export class Simulation extends City{
     p.flung={x,z}
     if(up&&!p.held)p.vy=Math.max(p.vy,up)
    },
-   hold(p,m,at){
+   hold(p,m,at,ledge){
     if(p.held?.by!==m.id)p.held={by:m.id,at,grip:0,until:0}
     p.held.at={x:at.x,y:at.y,z:at.z};p.held.until=sim.state.tick+3
+    if(ledge)p.held.ledge=true
    },
    release(p){delete p.held},
+   topple(p,x,z){delete p.held;delete p.flung;sim.leap(p,at(p),p.yaw,x,.5,z)},
+   crowd:(x,z,r)=>sim.state.zombies.filter(o=>o.hp>0&&!o.inside&&Math.abs(o.x-x)<=r&&Math.abs(o.z-z)<=r&&dist(o,{x,z})<=r),
+   howl(m){sim.fx('howl',m,'howler');sim.sighted(m)},
    wreck(v,amount,by){const q=by??sim.state.players[v.driver]??Object.values(sim.state.players)[0];if(q)sim.wreck(v,q,amount)},
    budge:(v,dx,dz)=>sim.budge(v,dx,dz),
    alarm(v){
@@ -2785,66 +2826,6 @@ export class Simulation extends City{
   if(was&&Math.hypot(was.x-at.x,was.z-at.z)<sighting.blur){was.tick=s.tick;return}
   const a=this.random()*Math.PI*2,r=this.random()*sighting.blur
   all[m.id]={kind:m.kind,x:at.x+Math.cos(a)*r,z:at.z+Math.sin(a)*r,tick:s.tick}
- }
- // A Howler stops and screams: everything within earshot wakes and comes.
- private howl(m:Zombie,p:Player){
-  const k=species.howler,s=this.state
-  m.shout=k.cooldown;m.climb=k.hold;m.speed=0
-  m.yaw=Math.atan2(p.x-m.x,m.z-p.z)
-  this.fx('howl',m,'howler')
-  // A scream gives away where it came from.
-  this.sighted(m)
-  for(const o of s.zombies){
-   if(o.hp<=0||o.inside||Math.abs(o.x-m.x)>k.radius||Math.abs(o.z-m.z)>k.radius||dist(o,m)>k.radius)continue
-   if(!o.alert)this.stale=true
-   o.alert=Math.max(o.alert,25);o.tx=p.x+(this.random()-.5)*8;o.tz=p.z+(this.random()-.5)*8
-   delete o.meal
-  }
- }
- // A Spire meets a wall under a player on its roof and starts straight up.
- private scaleTo(m:Zombie,p:Player){
-  if(!p.roof||p.vehicle||m.roof||m.inside||p.y-m.y<2||Math.hypot(p.x-m.x,p.z-m.z)>25)return false
-  const yaw=Math.atan2(p.x-m.x,m.z-p.z),ahead=offset(m,yaw,.8)
-  if(!this.blocked(ahead.x,ahead.z,.3))return false
-  const beyond=offset(m,yaw,1.6),top=this.support(beyond.x,beyond.z,p.y+.5)
-  if(top.inside||Math.abs(top.y-p.y)>1.5)return false
-  m.wall={top:top.y,roof:p.roof,yaw};m.climb=1;m.speed=0;m.yaw=yaw
-  return true
- }
- private scale(m:Zombie){
-  const w=m.wall!
-  m.y+=species.spire.climb*dt;m.climb=1;m.speed=0;m.yaw=w.yaw
-  if(m.y<w.top)return
-  // Over the parapet and onto the roof.
-  let spot:Pos={...offset(m,w.yaw,.8),y:w.top}
-  for(const d of [.8,1.4,2.2,3]){
-   const q=offset(m,w.yaw,d),t=this.support(q.x,q.z,w.top+.5)
-   if(!t.inside&&Math.abs(t.y-w.top)<.6){spot={x:q.x,y:t.y,z:q.z};break}
-  }
-  Object.assign(m,spot,{roof:w.roof,climb:.3,alert:Math.max(m.alert,10)})
-  delete m.wall
-  this.fx('growl',m,m.kind)
- }
- // Across a gap of up to 9 m, toward the player, to a roof at their height.
- private bound(m:Zombie,p:Player){
-  if(!m.roof||!p.roof||Math.abs(p.y-m.y)>4)return false
-  const yaw=Math.atan2(p.x-m.x,m.z-p.z)
-  let gap=false
-  for(let d=.5;d<=species.spire.leap+1;d+=.5){
-   const q=offset(m,yaw,d),t=this.support(q.x,q.z,p.y+.5)
-   if(t.inside)return false
-   if(t.y<p.y-1.5){
-    // Only from the edge: the drop must start within a stride.
-    if(!gap&&d>1.5)return false
-    gap=true;continue
-   }
-   if(gap&&Math.abs(t.y-p.y)<.8){
-    Object.assign(m,{x:q.x,y:t.y,z:q.z,roof:p.roof,climb:.45,yaw})
-    this.fx('growl',m,m.kind)
-    return true
-   }
-  }
-  return false
  }
  // Brood nests at the back of a lobby, one per few districts' worth of
  // lobbies; Drowned spread through open water away from the shore.
@@ -3015,6 +2996,13 @@ export class Simulation extends City{
  }
  private corpses:Zombie[]=[]
  private corpseIds=new Map<string,Zombie>()
+ // Where to walk next to reach someone in a garage, or to leave one after them.
+ private garageWay(m:Zombie,target:Player):[number,number]|undefined{
+  const parking=parkingRoom(m.roof),site=parking??parkingRoom(target.roof)
+  if(site)return !m.roof||parking?parkingPursuit(site,m,target,this.ground):undefined
+  if(target.roof===countyGarage?!m.roof&&dist(m,this.rooms.get(countyGarage)!)<75||m.roof===countyGarage:m.roof===countyGarage&&!target.roof&&!target.inside)
+   return garagePursuit(m,target)
+ }
  private think(m:Zombie,players:Player[],i:number){
   if(m.hp<=0){m.dead+=dt;return}
   const s=this.state
@@ -3024,7 +3012,6 @@ export class Simulation extends City{
    m.hit=decay(m.hit);m.alert=decay(m.alert)
    if(mind.think(this.arena,m,players))return
   }
-  if(m.wall){this.scale(m);return}
   if(m.climb>0){m.climb=decay(m.climb);m.speed=0;return}
   if(m.shout)m.shout=decay(m.shout)
   m.attack=decay(m.attack);m.hit=decay(m.hit);m.alert=decay(m.alert)
@@ -3070,6 +3057,7 @@ export class Simulation extends City{
   const calm=distance>30&&!m.alert&&!sameDecks,period=distance>300?60:distance>180?30:2
   if(calm&&(s.tick+i)%period!==0)return
   const elapsed=calm?period/60:dt
+  let routed=false
   const active=target&&(sameDecks||distance<(target.vehicle&&!this.hushed.has(target.id)?89:target.vehicle?gear.silencer.hearing:target.speed>5?48:31)*(m.meal?.5:1)||m.alert)
   if(target&&active){
    if((distance<31||target.vehicle||target.speed>5)&&!(m.drawn&&distance>12)){m.tx=target.x;m.tz=target.z}
@@ -3092,15 +3080,10 @@ export class Simulation extends City{
    }
    // A Gorger on the hunt roars rather than growls, and is heard.
    if((s.tick+i*31)%411===0){this.fx('growl',m,m.kind==='gorger'?'gorger-roar':m.kind);if(m.kind==='gorger'&&dist(m,target)<sighting.heard)this.sighted(m)}
-   if(m.kind==='howler'&&!m.shout&&distance<species.howler.sight&&this.visible({...at(m),y:m.y+1.5},{...at(target),y:target.y+1.5})){this.howl(m,target);return}
-   const site=parking??parkingRoom(target.roof)
-   if(site&&(!m.roof||parking)){
-    const [x,z]=parkingPursuit(site,m,target,this.ground)
-    m.tx=x;m.tz=z
-   }
-   if(!site&&m.kind==='spire'&&(this.scaleTo(m,target)||m.roof&&target.roof&&(s.tick+i)%10===0&&this.bound(m,target)))return
+   const site=parking??parkingRoom(target.roof),way=this.garageWay(m,target)
+   if(way){[m.tx,m.tz]=way;routed=!site}
    // Under a player on a low roof, join or start a climbing pile at the wall.
-   if(!site&&this.climbTo(m,target))return
+   if(!site&&!routed&&this.climbTo(m,target))return
   }else if(this.feed(m,elapsed,(s.tick+i)%240<elapsed*60)){
    return
   }else if(m.trek&&!m.inside){
@@ -3111,7 +3094,7 @@ export class Simulation extends City{
   }
   const angle=Math.atan2(m.tx-m.x,m.z-m.tz)
   const turn=Math.atan2(Math.sin(angle-m.yaw),Math.cos(angle-m.yaw))
-  if(parking&&active)m.yaw=angle
+  if((parking||routed)&&active)m.yaw=angle
   else m.yaw+=clamp(turn,-elapsed*5,elapsed*5)
   const heft=m.kind==='gorger'?Math.max(.5,1-species.gorger.slow*(m.mass??0)):1
   m.speed=(active?mindOf(m)?.pace??velocities[m.kind]:m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit?.15:1)*this.temper()*heft

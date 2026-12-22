@@ -90,9 +90,18 @@ export class Body {
   }
 }
 
+/** What a piece needs to know of the body it came off. */
+export type Whole = {
+  meshes: T.SkinnedMesh[]
+  form: Form
+  skin: FleshUniforms
+  object: T.Object3D
+  /** Bones by name, and where their joints are in the body's own space. */
+  rig: { root: T.Object3D; names: readonly string[]; pos: readonly T.Vector3[]; index(name: string): number }
+}
 // A part on its own: the same mesh with everything else left out, its pose
 // frozen as it was torn, thrown and left to lie.
-class Piece {
+export class Piece {
   readonly object = new T.Group()
   private readonly mesh: T.SkinnedMesh
   private readonly velocity: T.Vector3
@@ -100,7 +109,7 @@ class Piece {
   private age = 0
   private resting = false
   private readonly dress: Skin
-  constructor(private readonly model: Model, private readonly body: Body, part: number, from: string, velocity: T.Vector3) {
+  constructor(private readonly model: Model, private readonly body: Whole, part: number, from: string, velocity: T.Vector3) {
     const source = body.meshes[Math.min(1, body.meshes.length - 1)]
     this.dress = model.dress(body.form.name)
     const { material, uniforms } = this.dress

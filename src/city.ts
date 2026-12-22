@@ -25,6 +25,7 @@ import {plazaGrade as countyPlazaGrade} from './plazaGrade'
 import {plazaFixtures,plazaRoof} from './justicePlan'
 import {cathedralWalk} from './cathedralSteps'
 import {streetSheet,updateStreetHeights} from './streetSheets'
+import {byCourts,byPolice,guardedGround,hasGuarded} from './guardedGround'
 import {lowerTurnCut,westSeventhLane} from './sideStreets'
 import {streetDecks} from './streetDecks'
 import {civicWalk,civicFixtures} from './guadalupeEastPlan'
@@ -141,6 +142,7 @@ export class City {
  private waterfront:boolean
  private hotelPool:boolean
  private longCenter:boolean
+ private guarded:boolean
  protected first:boolean
  protected river:boolean
  protected creeks:boolean
@@ -164,6 +166,7 @@ export class City {
   this.waterfront=world.buildings.some(b=>b.id===plant)
   this.hotelPool=world.buildings.some(b=>b.id===hotelId)
   this.longCenter=world.buildings.some(b=>b.id===longCenterId)
+  this.guarded=hasGuarded(world)
   this.boundary=world.boundary??bounds
   this.roads=(world.roads as MapRoad[]).filter(r=>!r.foot)
   for (const p of world.water) for(let i=0,j=p.length-1;i<p.length;j=i++){
@@ -326,6 +329,7 @@ export class City {
   const a=t.heights
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
+  if(this.guarded&&deck===undefined&&(byCourts(x,z)||byPolice(x,z)))return guardedGround(x,z,surface)
   if(this.hasCapitol&&deck===undefined){
    if(x> -987&&x< -850&&z>289&&z<420){
     const [u,v]=inAvenue(x,z)

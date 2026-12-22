@@ -15,6 +15,7 @@ import { hearth } from './flesh'
 import { Mess } from './mess'
 import { loadModel, type Model } from './model'
 import { Wake } from './wake'
+import { scars } from './scars'
 
 export type Scene = {
   sim: Simulation
@@ -71,11 +72,16 @@ export class Menagerie extends T.Group {
   private clock = 0
   /** Daylight now, 0 to 1, for whatever gives off its own light. */
   day = 1
+  /** The one in play, for whoever makes shaders ahead of a run. */
+  static current?: Menagerie
   constructor(private readonly light: ActorLight) {
     super()
+    Menagerie.current = this
     lightLair(light)
     this.doors = new Doors(light)
     this.add(this.mess, this.wake.mesh, this.doors)
+    // Here from the start, so that its shader is made with the rest.
+    scars(this)
   }
   /** Fetches every kind's body, one after another. Never fails: a kind without one keeps its stand-in. */
   async load(renderer: T.WebGLRenderer, small: boolean) {

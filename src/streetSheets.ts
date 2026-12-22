@@ -1,3 +1,5 @@
+import { isCivilCourts, civilCourtsPlates } from './civilCourtsPlan'
+import { isPoliceHq, policeHqPlates } from './policeHqPlan'
 import {isWestSeventhHillNorth,westSeventhHillNorthPlates} from './westSeventhHillNorthPlan'
 import {isWestEighthNorth,westEighthNorthPlates} from './westEighthNorthPlan'
 import {isWestSeventhHillSouth,westSeventhHillSouthPlates} from './westSeventhHillSouthPlan'
@@ -41,6 +43,8 @@ import type { World } from './world'
 // passes. Keep the renderer out of the simulation's import graph.
 const sheets = {
   earle: { matches: isEarle, plates: earlePlates },
+  civilCourts: { matches: isCivilCourts, plates: civilCourtsPlates },
+  policeHq: { matches: isPoliceHq, plates: policeHqPlates },
   guadalupeWest: { matches: isGuadalupeWest, plates: guadalupeWestPlates },
   antonioWest: { matches: isAntonioWest, plates: antonioWestPlates },
   nuecesEast: { matches: isNuecesEast, plates: nuecesEastPlates },

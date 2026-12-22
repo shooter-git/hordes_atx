@@ -247,6 +247,11 @@ function think(a: Arena, m: Zombie, players: Player[]): boolean {
   }
   const near = prey(a, m, players)
   const move = gorgerMoves[b.move]
+  // Into a garage it goes as every walker does: in at the gate, and up the ramps.
+  if (near && !busy(b) && m.alert && a.decks(near.p.roof) && a.route(m, near.p)) {
+    go(b, 'walk', near.p.id)
+    return false
+  }
   if (move.time) {
     if (act(a, m, b, move, near, players)) return true
     // Over: whatever it does next starts from standing.
@@ -951,7 +956,7 @@ addCues({
   'gorger-metal': { sounds: [['crash', 0.9, 0.95], ['glass', 0.6, 0.9, 0.08]], shake: 0.25 },
   'gorger-throw': { sounds: [['gorger-growl', 0.8, 1.25]] },
   'gorger-retch': { sounds: [['gorger-growl', 1, 0.6], ['gorger-eat', 0.7, 0.55, 0.5]] },
-  'gorger-vomit': { sounds: [['gorger-eat', 1.1, 0.5], ['gorger-death', 0.5, 1.3, 0.1]], spray: [26, 0x5b4a1c, 4.5] },
+  'gorger-vomit': { sounds: [['gorger-eat', 1.1, 0.5], ['gorger-death', 0.5, 1.3, 0.1]], spray: [26, 0x4a3d1a, 4.5] },
   'gorger-eat': { sounds: [['gorger-eat', 0.9, 1], ['gorger-crunch', 0.6, 1, 0.25]], spray: [5, 0x4a0906, 1.6] },
   'gorger-gulp': { sounds: [['gorger-eat', 1, 0.62], ['gorger-crunch', 0.6, 0.7, 0.4]] },
   'gorger-drag': { sounds: [['body-fall', 0.25, 0.7]], every: 0.6 },

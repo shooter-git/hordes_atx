@@ -1,17 +1,19 @@
 // Close, repeatable views of the infected, weapons, vehicles and cockpits in the
 // built game, for judging art before and after a change:
 //   node bench/showroom.mjs <dist> <output directory> <Low|Medium|High|Ultra> [scene...]
-// Scenes: zombies faces uniforms crowd weapons vehicles fleet pace kits cockpits creatures (all when none is named).
+// Scenes: zombies faces uniforms crowd weapons vehicles fleet pace kits cockpits creatures (all when none is named),
+// and hunts: the Spire and the Howler played for real on the streets, as sheets and short films
+// (`hunts:den` for one; FILM names the encoder too, HOUR the time of day).
 // `creatures:gorger` shows one kind; `creatures:gorger:sweep,slam` only the strips of
 // those moves; `creatures:gorger:live` plays its best moments under the real rules.
 // FILM=<ffmpeg> (Playwright's own will do) makes a 30 frame a second film of each.
 // PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH picks the browser; ATX_GPU=1 draws on a
 // real graphics card instead of the software renderer.
 import { chromium } from 'playwright'
+import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { extname, join } from 'node:path'
-import { spawn } from 'node:child_process'
 const [dist, out, quality, ...scenes] = process.argv.slice(2)
 await mkdir(out, { recursive: true })
 const types = {
@@ -87,6 +89,8 @@ await p.evaluate(async () => {
   // The models load once a run is drawn.
   atx.game.draw(atx.sim, atx.sim.state.players[atx.local], 1 / 60, [])
   await new Promise((r) => setTimeout(r, 4500))
+  // Until its body has come, a creature is drawn as an ordinary infected.
+  await atx.game.horde.menagerie?.loading
   freeze()
   const sim = atx.sim,
     s = sim.state
@@ -103,7 +107,8 @@ await p.evaluate(async () => {
   window.step = (n, dt = 1 / 60, ev = []) => {
     for (let i = 0; i < n; i++) atx.game.draw(sim, P, dt, i ? [] : ev)
   }
-  window.proto = structuredClone(s.zombies.find((z) => z.kind === 'shambler' && !z.inside))
+  // From the street: one off a parking deck would stand under the road's surface.
+  window.proto = { ...structuredClone(s.zombies.find((z) => z.kind === 'shambler' && !z.inside)), roof: '' }
   window.parked = s.vehicles
 })
 async function shot(name, fn, arg) {
@@ -453,10 +458,15 @@ const run = {
       return m
     }
     await p.evaluate((f) => (window.stand = eval(f)), '(' + stand + ')')
+    if (moves?.startsWith('live')) {
+      const [, one] = moves.split('=')
+      for (const [name, o] of Object.entries(moments[only] ?? {})) if (!one || one === name) await live(`live-${only}-${name}`, o)
+      return
+    }
     for (const [kind, masses] of Object.entries(kinds)) {
       if (only && only !== kind) continue
-      const known = await p.evaluate((k) => atx.game.horde.menagerie.moves(k) ?? [], kind)
-      const tall = (mass) => (kind === 'gorger' ? 1.64 * (1.25 + 0.07 * mass) : kind === 'spire' ? 2.4 : 1.8)
+      const known = await p.evaluate((k) => atx.game.horde.menagerie?.moves(k) ?? [], kind)
+      const tall = (mass) => (kind === 'gorger' ? 1.64 * (1.25 + 0.07 * mass) : kind === 'spire' ? 1.5 : 1.8)
       if (!moves)
         for (const mass of masses) {
           const h = tall(mass)
@@ -478,6 +488,167 @@ const run = {
         await strip(`strip-${kind}-${m.name}`, { kind, mass, h: tall(mass), move: i, time: m.time || 3, frames: 10 })
       }
     }
+  },
+  async hunts(only) {
+    await p.evaluate(() => {
+      const sim = atx.sim, s = sim.state
+      window.clear = (hour) => {
+        s.hours = hour
+        s.vehicles = []
+        s.slicks = s.hurled = s.shots = []
+        s.zombies = []
+        Object.assign(P, { hp: 100, vehicle: '', roof: '', inside: '', idle: 0 })
+        delete P.rig; delete P.held; delete P.flung
+      }
+      const face = (from, to) => Math.atan2(to.x - from.x, from.z - to.z)
+      // The eye follows what it is told to, no faster than a person's.
+      window.watch = (to, k = 0.12) => {
+        const yaw = face(P, to), d = Math.hypot(to.x - P.x, to.z - P.z)
+        P.yaw += Math.atan2(Math.sin(yaw - P.yaw), Math.cos(yaw - P.yaw)) * k
+        P.pitch += (Math.atan2(to.y - P.y - 1.62, d) - P.pitch) * k
+      }
+      window.live = (n, cmd = {}) => {
+        for (let i = 0; i < n; i++) atx.game.draw(sim, P, 1 / 60, sim.step({ [atx.local]: cmd }))
+      }
+      // A Spire asleep on a face that can be seen from the street.
+      window.den = (lowest = 18, highest = 70) => {
+        const list = sim.world.buildings.filter((b) => b.h > lowest && b.h < highest && Math.hypot(b.p[0][0] - base.x, b.p[0][1] - base.z) < 700)
+        for (const b of list)
+          for (let i = 0; i < b.p.length; i++) {
+            const [ax, az] = b.p[i], [bx, bz] = b.p[(i + 1) % b.p.length], l = Math.hypot(bx - ax, bz - az)
+            if (l < 14) continue
+            for (const e of [1, -1]) {
+              const nx = (e * (bz - az)) / l, nz = (-e * (bx - ax)) / l, cx = (ax + bx) / 2, cz = (az + bz) / 2
+              const q = (d) => ({ x: cx + nx * d, z: cz + nz * d, y: sim.ground(cx + nx * d, cz + nz * d) })
+              const here = q(13)
+              if ([2, 6, 10, 14, 18].some((d) => { const g = q(d); return sim.solid(g.x, g.y + 1, g.z) || sim.solid(g.x, g.y + 9, g.z) }) || Math.abs(here.y - q(2).y) > 1.5) continue
+              // It only takes to a wall while nobody is near.
+              Object.assign(P, q(90))
+              const m = sim.spawn(q(2.5), '', 'spire')
+              live(3)
+              Object.assign(P, here, { yaw: face(here, m), pitch: 0.3 })
+              if (m.beast?.phase === 1 && m.y - here.y > 5 && m.y - here.y < 17 && Math.hypot(m.x - here.x, m.z - here.z) < 17 && sim.visible({ x: here.x, y: here.y + 1.6, z: here.z }, { x: m.x, y: m.y + 1, z: m.z })) return m
+              s.zombies = s.zombies.filter((z) => z !== m)
+            }
+          }
+        throw Error('no wall')
+      }
+    })
+    const film = async (name, seconds, begin, each) => {
+      if (only && only !== name) return
+      // Set the scene first: an encoder left waiting keeps the whole run open.
+      await p.evaluate(begin, +(process.env.HOUR ?? 10))
+      const enc = spawn(process.env.FILM || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', 'pipe:0', '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '24', '-deadline', 'realtime', '-cpu-used', '6', '-row-mt', '1', '-pix_fmt', 'yuv420p', `${out}/hunt-${name}.webm`], { stdio: ['pipe', 'inherit', 'inherit'] })
+      const done = new Promise((r) => { enc.on('close', r); enc.on('error', r) })
+      enc.stdin.on('error', () => {})
+      await mkdir(`${out}/hunt-${name}`, { recursive: true })
+      const told = []
+      try {
+        for (let i = 0; i < seconds * 30; i++) {
+          told.push(await p.evaluate(each, i / 30))
+          const f = await p.screenshot({ type: 'jpeg', quality: 92 })
+          enc.stdin.write(f)
+          if (i % (process.env.EVERY ?? 6) === 0) await writeFile(`${out}/hunt-${name}/${String(i).padStart(4, '0')}.jpg`, f)
+        }
+      } finally {
+        enc.stdin.end()
+      }
+      console.log('hunt', name, await done, [...new Set(told)].join(' '))
+    }
+    const say = () => {
+      // A Howler keeps its distance; the camera keeps up with it, and leaves it no breath for shrieking.
+      window.follow = () => {
+        if (M.beast) M.beast.mind.hoarse = 9
+        live(2, { yaw: P.yaw, pitch: P.pitch, aim: true, ...(Math.hypot(M.x - P.x, M.z - P.z) > 6 ? { forward: 1, sprint: true } : {}) })
+      }
+      window.said = (m) => (m.beast ? atx.game.horde.menagerie.moves(m.kind)[m.beast.move].name + m.beast.phase : '')
+    }
+    await p.evaluate(say)
+    // The same meeting in any build, for setting an old one beside a new one.
+    for (const kind of ['spire', 'howler'])
+      if (only === 'meet-' + kind) await film(only, 14, `((kind) => {
+        clear(${+(process.env.HOUR ?? 10)})
+        Object.assign(P, at(0, 0), { yaw: base.yaw, pitch: 0 })
+        window.M = atx.sim.spawn(at(kind === 'spire' ? 16 : 9, 1), '', kind)
+        Object.assign(M, { yaw: base.yaw + Math.PI, alert: 30 })
+        if (kind === 'howler') atx.game.hands.scale.setScalar(0.0001)
+        if (kind === 'howler') for (let i = 0; i < 16; i++) atx.sim.spawn(at(20 + (i % 5) * 3, ((i * 7.3) % 20) - 10), '', 'shambler')
+      })('${kind}')`, (t) => {
+        if (M.kind === 'howler') follow()
+        else live(2)
+        watch({ x: M.x, y: M.y + 1.1, z: M.z }, 0.2)
+        P.hp = 100
+        return said(M)
+      })
+    if (only?.startsWith('meet-')) return
+    // Asleep, seen, still while you look; look away and it comes.
+    await film('den', 16, (hour) => {
+      clear(hour)
+      window.M = den()
+      window.away = { x: P.x * 2 - M.x + 6, z: P.z * 2 - M.z, y: P.y + 1.6 }
+    }, (t) => {
+      live(2)
+      watch(t > 3 && t < 4.6 ? away : { x: M.x, y: M.y + (M.beast.phase === 1 ? 1.1 : 0.8), z: M.z }, t > 4.6 ? 0.3 : 0.12)
+      P.hp = Math.max(P.hp, 40)
+      return said(M)
+    })
+    // On a roof with it coming up the face: the look over the edge, the fight, the shove.
+    await film('roof', 15, (hour) => {
+      clear(hour)
+      window.M = den(14, 40)
+      const yaw = M.yaw, u = Math.sin(yaw), v = -Math.cos(yaw)
+      let y = M.y
+      while (atx.sim.solid(M.x + u * 1.2, y, M.z + v * 1.2) && y < M.y + 80) y += 0.5
+      const f = atx.sim.support(M.x + u * 5, M.z + v * 5, y + 1)
+      Object.assign(P, { x: M.x + u * 5, z: M.z + v * 5, y: f.y, roof: 'sky', yaw: yaw + Math.PI, pitch: -0.1 })
+      window.edge = { x: M.x + u, y: f.y + 0.3, z: M.z + v }
+      M.alert = 30
+      M.beast.mind.will = 1
+    }, (t) => {
+      const beating = P.held && Math.floor(t * 8) % 2 === 0
+      live(2, t > 14 && beating ? { use: true } : {})
+      const over = M.beast.phase !== 1 || M.y > P.y - 2.4
+      watch(over ? { x: M.x, y: M.y + 1, z: M.z } : edge, 0.2)
+      P.hp = Math.max(P.hp, 40)
+      return said(M)
+    })
+    // With your back to the drop: shoved, the ledge, one reach over it, and up.
+    await film('ledge', 13, (hour) => {
+      clear(hour)
+      window.M = den(14, 40)
+      const u = Math.sin(M.yaw), v = -Math.cos(M.yaw)
+      let y = M.y
+      while (atx.sim.solid(M.x + u * 1.2, y, M.z + v * 1.2) && y < M.y + 80) y += 0.5
+      const f = atx.sim.support(M.x + u * 5, M.z + v * 5, y + 1)
+      Object.assign(P, { x: M.x + u * 1.7, z: M.z + v * 1.7, y: f.y, roof: 'sky', yaw: Math.atan2(u, -v), pitch: 0 })
+      Object.assign(M, { x: M.x + u * 6, z: M.z + v * 6, y: f.y, roof: 'sky', alert: 30 })
+      M.beast.phase = 0
+      M.beast.mind.will = 2
+      window.hung = 0
+    }, (t) => {
+      if (P.held) hung ||= t
+      live(2, hung && t > hung + 3.2 && Math.floor(t * 8) % 2 === 0 ? { jump: true } : {})
+      watch({ x: M.x, y: M.y + (P.held ? 0.7 : 1.1), z: M.z }, 0.25)
+      P.hp = Math.max(P.hp, 40)
+      return said(M) + (P.held ? '-held' : '')
+    })
+    // The breath, the crowd turning to it, the call; then the next one cut off.
+    await film('call', 13, (hour) => {
+      clear(hour)
+      Object.assign(P, at(0, 0), { yaw: base.yaw, pitch: 0 })
+      window.M = atx.sim.spawn(at(9, 0), '', 'howler')
+      atx.game.hands.scale.setScalar(0.0001)
+      M.yaw = base.yaw + Math.PI
+      Object.assign(M, { alert: 30 })
+      for (let i = 0; i < 26; i++) atx.sim.spawn(at(19 + (i % 7) * 3, ((i * 7.3) % 24) - 12), '', 'shambler')
+    }, (t) => {
+      follow()
+      if (t > 5 && M.beast.mind.rest > 0.2) M.beast.mind.rest = 0.2
+      if (t > 5.5 && t < 9 && said(M).startsWith('swell') && M.beast.t > 1) atx.sim.damage(M, P, 50, 'left lung')
+      watch({ x: M.x, y: M.y + 1.3, z: M.z }, 0.2)
+      P.hp = 100
+      return said(M)
+    })
   },
   async cockpits() {
     for (const n of ['Sedan', 'Police cruiser', 'Pickup', 'City bus', 'Fire truck', 'Golf cart', 'Bike', 'E-scooter', 'Pedicab', 'Kayak', 'Pontoon boat', 'Grackle'])
@@ -514,9 +685,105 @@ const run = {
       )
   },
 }
+// The best of each creature under the real rules, seen by whoever is there.
+// `stage` sets the scene and returns the creature; `act` gives the player's
+// command each tick (and may lay a hand on the scene). Both run in the page,
+// with sim, P, at(), base, foe(), and eye(point) for the look that aims at it.
+const moments = {
+  gorger: {
+    charge: {
+      secs: 9, hour: 16.6,
+      stage: () => { cars([['Sedan', 12, 0.6, 1.2]]); return foe('gorger', 21, 0, { mass: 18, move: 'alert', mind: { most: 3610 } }) },
+      act: (m, t) => (t < 3.4 ? eye(m, 0.55) : t < 4.5 ? { ...eye(m, 0.5), right: 1, sprint: true } : { ...eye(m, 0.45), aim: true, fire: true }),
+    },
+    grab: {
+      secs: 8, hour: 10,
+      stage: () => foe('gorger', 2.3, 0, { mass: 9, move: 'grab', aim: P.id, mind: { most: 2125 } }),
+      act: (m, t) => ({ ...eye(m, 0.7), use: t > 2.2 && Math.floor(t * 7) % 2 === 0, forward: t > 4.6 ? -1 : 0 }),
+    },
+    swallow: {
+      secs: 10, hour: 16,
+      stage: () => { const m = foe('gorger', 9.5, 0, { mass: 12, hp: 900, phase: 2, mind: { most: 2620, cool: 5, chargeIn: 30, throwIn: 30, vomitIn: 30 } }); other('shambler', 8.6, 3.2); return m },
+      act: (m, t) => ({ ...eye(m, 0.55), aim: t > 1, fire: atx.game.horde.menagerie.moves('gorger')[m.beast.move].name === 'devour' && m.beast.t > 1.1 }),
+    },
+    larder: {
+      secs: 11, hour: 16.6, watch: true,
+      stage: () => { const m = foe('gorger', 30, -5, { mass: 20, alert: 0, phase: 0, yaw: 1.35, mind: { most: 3940 } }); body(30, -1.5); body(31, 6); body(32, 7); const h = at(31, 6.5); m.beast.mind.denSet = 1; m.beast.mind.denX = h.x; m.beast.mind.denZ = h.z; return m },
+      act: (m, t) => ({ ...eye(m, 0.4), aim: true }),
+    },
+    death: {
+      secs: 9, hour: 16.6,
+      stage: () => foe('gorger', 11, 0, { mass: 22, hp: 1300, phase: 2, move: 'rage', wounds: { 1: 0.8, 2: 0.4 }, mind: { most: 4270, devourIn: 60, throwIn: 30, vomitIn: 60, chargeIn: 60 } }),
+      act: (m, t) => ({ ...eye(m, 0.48), aim: t > 2.4, fire: t > 2.8 && m.hp > 0, forward: t < 6 ? -0.5 : 0 }),
+    },
+    bile: {
+      secs: 7, hour: 10,
+      stage: () => foe('gorger', 9, 0, { mass: 14, move: 'vomit', aim: P.id, mind: { most: 2950, chargeIn: 60, throwIn: 60 } }),
+      act: (m, t) => ({ ...eye(m, 0.55), forward: t > 0.6 && t < 2 ? -1 : 0 }),
+    },
+  },
+}
+async function live(name, { secs, hour, stage, act, watch }) {
+  const o = await p.evaluate(
+    async ({ secs, hour, stage, act, watch, film }) => {
+      const sim = atx.sim, s = sim.state, world = document.querySelector('#world')
+      const names = (k) => atx.game.horde.menagerie.moves(k).map((m) => m.name)
+      window.sim = sim
+      window.cars = (list) => (s.vehicles = list.map(([name, f, r, yaw], i) => ({ ...structuredClone(parked.find((v) => v.name === name) ?? parked[0]), id: 'set' + i, name, ...at(f, r), yaw: base.yaw + yaw, speed: 0, hp: 100, inside: '', roof: '', driver: '' })))
+      window.foe = (kind, f, r, o = {}) => {
+        const m = sim.spawn(at(f, r), '', kind)
+        Object.assign(m, { yaw: base.yaw + Math.PI + (o.yaw ?? 0), alert: o.alert ?? 20, mass: o.mass ?? 0, hp: o.hp ?? o.mind?.most ?? m.hp })
+        const wounds = Array(8).fill(0)
+        for (const [i, x] of Object.entries(o.wounds ?? {})) wounds[i] = x
+        m.beast = { phase: o.phase ?? 1, move: Math.max(0, names(kind).indexOf(o.move ?? '')), t: 0, wounds, gone: 0, aim: o.aim, seed: 7, mind: { ...o.mind } }
+        return m
+      }
+      window.other = (kind, f, r) => Object.assign(sim.spawn(at(f, r), '', kind), { yaw: base.yaw + Math.PI })
+      window.body = (f, r) => Object.assign(sim.spawn(at(f, r), '', 'shambler'), { yaw: base.yaw + r, hp: 0, dead: 9 })
+      window.eye = (m, up) => {
+        const h = m.kind === 'gorger' ? 1.64 * (1.25 + 0.07 * (m.mass ?? 0)) : 1.8
+        return { yaw: Math.atan2(m.x - P.x, P.z - m.z), pitch: Math.atan2(m.y + h * up - P.y - 1.62, Math.max(1, Math.hypot(m.x - P.x, m.z - P.z))) }
+      }
+      Object.assign(s, { hours: hour, zombies: [], vehicles: [], pickups: [], fires: [], slicks: [], hurled: [], nextWave: 1e9, waves: 0 })
+      sim.awake = []
+      sim.recount?.()
+      Object.assign(P, at(0, 0), { yaw: base.yaw, pitch: 0, vehicle: '', speed: 0, vy: 0, reload: 0, cooldown: 0, aim: false, hp: 100, hurt: 0 })
+      delete P.held
+      P.gear[P.slot] = { ...P.gear[P.slot], name: 'Rifle', ammo: 30, reserve: 120 }
+      atx.game.hands.scale.setScalar(watch ? 0.0001 : 1)
+      const m = eval('(' + stage + ')')(), each = eval('(' + act + ')')
+      const cols = 5, shots = 15, w = 480, h = Math.round((w * world.height) / world.width)
+      const sheet = Object.assign(document.createElement('canvas'), { width: cols * w, height: Math.ceil(shots / cols) * h }), g = sheet.getContext('2d')
+      for (let i = 0; i < 20; i++) atx.game.draw(sim, P, 1 / 60, [])
+      const frames = [], log = []
+      let line, shown = 0
+      for (let i = 0; i < secs * 60; i++) {
+        const c = { ...each(m, i / 60) }
+        // The eye follows as a hand would, not at once.
+        line ??= { yaw: c.yaw, pitch: c.pitch }
+        line.yaw += Math.atan2(Math.sin(c.yaw - line.yaw), Math.cos(c.yaw - line.yaw)) * 0.16
+        line.pitch += (c.pitch - line.pitch) * 0.16
+        const hp = P.hp
+        const events = sim.step({ [P.id]: { ...c, ...line } })
+        if (P.hp <= 0) P.hp = 1
+        const now = names(m.kind)[m.beast?.move ?? 0]
+        if (log.at(-1)?.[1] !== now) log.push([+(i / 60).toFixed(1), now])
+        if (P.hp < hp - 1) log.push([+(i / 60).toFixed(1), 'hurt ' + Math.round(hp - P.hp)])
+        atx.game.draw(sim, P, 1 / 60, events)
+        if ((i / (secs * 60)) * shots >= shown) { g.drawImage(world, (shown % cols) * w, Math.floor(shown / cols) * h, w, h); shown++ }
+        if (film && i % 2 === 0) frames.push(world.toDataURL('image/jpeg', 0.9))
+      }
+      return { sheet: sheet.toDataURL('image/jpeg', 0.9), frames, log }
+    },
+    { secs, hour, stage: String(stage), act: String(act), watch, film: Boolean(process.env.FILM) }
+  )
+  await writeFile(`${out}/${name}.jpg`, Buffer.from(o.sheet.split(',')[1], 'base64'))
+  if (o.frames.length) await encode(name, o.frames)
+  console.log(name, JSON.stringify(o.log))
+}
 // Frames (jpeg data addresses) into a film.
 async function encode(name, frames) {
-  const enc = spawn(process.env.FILM, ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', 'pipe:0', '-c:v', 'libvpx', '-b:v', '6M', '-crf', '12', '-deadline', 'realtime', '-cpu-used', '5', '-pix_fmt', 'yuv420p', `${out}/${name}.webm`], { stdio: ['pipe', 'inherit', 'inherit'] })
+  const enc = spawn(process.env.FILM, ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', 'pipe:0', '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '24', '-deadline', 'realtime', '-cpu-used', '6', '-row-mt', '1', '-pix_fmt', 'yuv420p', `${out}/${name}.webm`], { stdio: ['pipe', 'inherit', 'inherit'] })
   const done = new Promise((r) => enc.on('close', r))
   for (const f of frames) if (!enc.stdin.write(Buffer.from(f.split(',')[1], 'base64'))) await new Promise((r) => enc.stdin.once('drain', r))
   enc.stdin.end()
@@ -528,11 +795,18 @@ async function strip(name, o) {
   const r = await p.evaluate(
     async ({ o, film }) => {
       const world = document.querySelector('#world')
-      const d = Math.max(3.2, o.h * 1.75)
+      const d = Math.max(2.8, o.h * 1.15)
       const cols = Math.min(5, o.frames), w = 480, h = Math.round((w * world.height) / world.width)
       const sheet = Object.assign(document.createElement('canvas'), { width: cols * w, height: Math.ceil(o.frames / cols) * h })
       const g = sheet.getContext('2d')
+      // What walks is walked, with the eye going along beside it.
+      const pace = { creep: 1.3, run: 5.4, stalk: 1.1, walk: 1.2, retreat: 2, drift: 1.1 }[o.name] ?? 0
       const m = stand({ ...o, id: 'strip-' + o.kind + (o.move ?? ''), d, aim: o.h * 0.5 - 1.62, turn: 0.55, speed: o.speed ?? 0, dead: 0 })
+      const walk = (dt) => {
+        const x = Math.sin(m.yaw) * pace * dt, z = -Math.cos(m.yaw) * pace * dt
+        m.x += x; m.z += z; P.x += x; P.z += z
+        m.speed = pace || m.speed
+      }
       step(20, 1 / 30)
       const film_ = []
       const ticks = Math.round((o.spin ? 2 : o.time) * 60)
@@ -540,6 +814,7 @@ async function strip(name, o) {
       for (let i = 0; i < ticks; i++) {
         if (o.spin) m.yaw = base.yaw + Math.PI + 0.3 + (i / ticks) * Math.PI * 2
         else m.beast.t = i / 60
+        walk(1 / 60)
         if (/^(death|die)/.test(o.name ?? '')) { m.hp = 0; m.dead = i / 60 }
         const on = Math.floor((i / ticks) * o.frames) >= shown
         // Only the frames that will be looked at are drawn in full.

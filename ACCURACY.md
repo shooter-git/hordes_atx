@@ -1,5 +1,9 @@
 # Austin map accuracy
 
+[Police headquarters](docs/police-headquarters.md) and its two garages have 34,718 measured roof cells. Median differences are 0.04 m at outline 651650 and 0.34 m at 490474. The largest local difference is 32.17 m, at a gap between roofs. The south, west and garage walls are inferred.
+
+The [Civil and Family Courts Facility](docs/civil-courts.md) was built after the flight. Its top follows the City maximum. The floor heights, terraces and plaza layout come from photographs.
+
 [West Seventh to Eighth, block 0266](docs/west-seventh-hill.md) has twelve City outlines, 4,253 measured cells on nine roofs and 93 paired road samples. Two outbuildings and 704 Rio Grande have insufficient roof coverage. Current conditions at the southwest lot remain partly inferred.
 
 [Block 0251 between Eighth and Ninth](docs/west-eighth-hill.md) has seventeen surveyed outlines, 5,996 historical roof cells at fifteen structures and 94 paired street grades. The two small outbuildings lack classified roof returns. The position of the wall between the lots remains uncertain.
@@ -1354,7 +1358,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |490411||COA|MAX|3.62|matched / pending|
 |490441|Third + Shoal|COA|CVU|117.96|matched / target|
 |490461||COA|MAX|57.67|matched / pending|
-|490474||COA|MAX|9.56|matched / pending|
+|490474|Police garage north of East Eighth|COA|MAX|9.56|matched / 2017 roof comparison, exterior inferred in part|
 |490564||COA|MAX|7.66|matched / pending|
 |490573||COA|MAX|8.60|matched / pending|
 |490581||COA|MAX|81.54|matched / pending|
@@ -2705,7 +2709,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |597019||COA|MAX|8.24|matched / pending|
 |597119||COA|MAX|8.34|matched / pending|
 |597125||COA|MAX|53.10|matched / pending|
-|597128||COA|MAX|82.79|matched / pending|
+|597128|Travis County Civil and Family Courts Facility|COA|MAX|82.79|matched / City peak, layout from photographs|
 |597145||COA|MAX|7.71|matched / pending|
 |59716||COA|MAX|10.45|matched / pending|
 |59976||COA|MAX|4.38|matched / pending|
@@ -3104,7 +3108,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |651552||COA|MAX|4.28|matched / pending|
 |651626||COA|MAX|9.91|matched / pending|
 |651645||COA|MAX|12.69|matched / pending|
-|651650||COA|MAX|27.89|matched / pending|
+|651650|Austin Police headquarters, former Municipal Court and garage|COA|MAX|27.89|matched / 2017 roof comparison, exterior inferred in part|
 |651676||COA|MAX|7.83|matched / pending|
 |651688||COA|MAX|31.03|matched / pending|
 |651804||COA|MAX|2.63|matched / pending|
@@ -3490,7 +3494,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |683551||COA|MAX|100.96|matched / pending|
 |683563||COA|MAX|22.33|matched / pending|
 |683588||COA|MAX|82.75|matched / pending|
-|683590||COA|MAX|10.91|matched / pending|
+|683590|Civil courts plaza and garage|COA|MAX|10.91|matched / City peak, layout from photographs|
 |683594||COA|MAX|8.84|matched / pending|
 |683604||COA|MAX|3.21|matched / pending|
 |683606||COA|MAX|5.71|matched / pending|
