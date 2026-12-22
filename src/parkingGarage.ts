@@ -22,7 +22,11 @@ import {
   cores,
   stairWell,
   stairCap,
+  stairDoor,
+  stairSides,
+  padGap,
 } from './garagePlan'
+import { garageStair } from './garageStair'
 
 const concrete = 0xb5aa96,
   trim = 0xd2c4ac,
@@ -90,7 +94,8 @@ function deck(
       g.quad(level(a, q, h), level(b, q, h), level(b, q, H), level(a, q, H), c)
     const outside = Math.abs(v) === D
 
-    const divider = v === split && south && a >= turn && (levelIndex === 0 || a < eastTurn)
+    const divider =
+      v === split && south && a >= turn && (levelIndex === 0 || a < eastTurn) && a !== padGap.a
     if (!outside && !divider) {
       face(edge, v, -0.285, 0)
       continue
@@ -272,11 +277,20 @@ export function parkingGarage(
         deck(g, stairWell.a, b, north, stairWell.n, false, level, near)
         deck(g, stairWell.a, b, stairWell.s, split, false, level, near)
       } else if (level < 6 || b <= turn) deck(g, a, b, north, split, false, level, near)
-      deck(g, a, b, split, D, true, level, near)
+      if (a === upperEdge && level === 0) {
+        // The divider breaks where the pad meets the long south roof.
+        const ends = [a, padGap.a, padGap.b, b]
+        for (let j = 1; j < 4; j++) deck(g, ends[j - 1], ends[j], split, D, true, level, near)
+      } else deck(g, a, b, split, D, true, level, near)
     }
     endWall(g, -W + 0.1, -D, D, deckHeight(-W, false, level), near)
     if (level === 0) {
-      deck(g, upperEdge, W, -11.17, split, true, 0, near)
+      for (const [a, b] of [
+        [upperEdge, padGap.a],
+        [padGap.a, padGap.b],
+        [padGap.b, W],
+      ])
+        deck(g, a, b, -11.17, split, true, 0, near)
       endWall(g, upperEdge, -11.17, split, slab(W, true), near)
     }
   }
@@ -298,7 +312,7 @@ export function parkingGarage(
       box(g, 0xdac5a7, b - 0.095, v, wallY, 0.19, s - n, wallH)
       box(g, 0xdac5a7, u, n + 0.1, wallY, b - a, 0.2, wallH)
       box(g, 0x655e54, u, v, y - 0.078, b - a + 0.18, s - n + 0.22, 0.148)
-      box(g, shadow, a + 0.096, v, 37.13, 0.192, s - n, 13.24)
+      box(g, 0xa79c88, (a + stairSides.a) / 2, v, 37.13, stairSides.a - a, s - n, 13.24)
       continue
     }
     box(g, 0xb2a48b, u, v, (y + 20) / 2, b - a, s - n, y - 20)
@@ -537,40 +551,12 @@ function sanAntonio(g: Batch, lights: Batch, near: boolean) {
   // The ground slot continues behind the outer columns. The short
   // upstands break at the two measured driveway edges.
   for (const [l, r] of [
-    [-D, driveCuts[2].a],
+    [-D, stairDoor.a],
+    [stairDoor.b, driveCuts[2].a],
     [driveCuts[2].b, driveCuts[3].a],
     [driveCuts[3].b, D],
   ]) {
     box(g, cream, W - 0.145, (l + r) / 2, 29.155, 0.283, r - l, 4.114)
   }
-  // At the north end, paired half flights rise behind each horizontal slot.
-  for (let i = 0; i < 4; i++) {
-    const y = 30.58 + 3.05 * i
-    for (const side of [-1, 1]) {
-      const u = side < 0 ? 30.59 : 29.27
-      const h = y + (side < 0 ? 0 : 1.525)
-      const v = -14.22
-      const p = (t: number, dy: number) => at(u, v + side * (t - 0.5) * 3.31, h + 1.525 * t + dy)
-      g.quad(p(0, 0), p(1, 0), p(1, -0.28), p(0, -0.28), 0xb0a28a)
-      // From afar the treads merge into one sloped surface along their nosings.
-      if (!near) {
-        const q = (t: number, du: number) => at(u + du, v + side * (t - 0.5) * 3.31, h + 1.525 * t + 0.047)
-        g.quad(q(0, -1.015), q(0, 0.005), q(1, 0.005), q(1, -1.015), 0xc8bba6)
-      } else
-        for (let j = 0; j < 9; j++) {
-          const k = (j + 0.5) / 9
-          box(
-            g,
-            0xc8bba6,
-            u - 0.505,
-            v + side * (k - 0.5) * 3.31,
-            h + 1.525 * k - 0.038,
-            1.02,
-            0.371,
-            0.17
-          )
-        }
-      box(g, 0xb8ab92, 29.96, v + side * 2.32, h + 1.404, 2.26, 1.38, 0.242)
-    }
-  }
+  garageStair(g, near)
 }
