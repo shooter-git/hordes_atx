@@ -15,8 +15,8 @@ import data from './data/eastAvenueSite.json'
 // Everything on the ground beside the freeway: measured lots with kerbs and
 // stalls, fences, courts, playing fields, substations, the cemetery and the
 // signs on poles. Work is filed under the 240 m cell that draws it.
-type Sheet = { p: number[]; i: number[] }
-type Lot = Record<string, Sheet> & { s?: number[][]; k?: number[][] }
+type Lot = Record<string, [string, string] | undefined> & { s?: number[][]; k?: string }
+const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer
 const lots = sheets as unknown as Record<string, Lot>
 export const site = data as unknown as {
   fence: number[][]
@@ -38,10 +38,11 @@ const gravel = [0xa79f8f, 0x9c9484]
 const pale = [0xb8b2a5, 0xaea89b, 0xc0b9ab]
 /** Lots, drives and yards of one cell, over the ground both renderers share. */
 const finer = (x: number, z: number) => isRefined(x, z) || freewayCell(Math.floor((x + 2500) / 10), Math.floor((z + 2400) / 10))
-/** Cut a convex ring along the 2.5 m rows, columns and diagonals. */
-export function drape(ring: Point[]) {
+const middle = (q: Point[], k: 0 | 1) => q.reduce((s, p) => s + p[k], 0) / q.length
+/** Cut a convex ring along the ground's rows, columns and diagonals. */
+export function drape(ring: Point[], step: number) {
   let out = [ring]
-  for (const f of [(p: Point) => p[0] / pitch, (p: Point) => p[1] / pitch, (p: Point) => (p[0] + p[1]) / pitch]) {
+  for (const f of [(p: Point) => p[0] / step, (p: Point) => p[1] / step, (p: Point) => (p[0] + p[1]) / step]) {
     const next: Point[][] = []
     for (let q of out) {
       const v = q.map(f),
@@ -75,36 +76,37 @@ export function drape(ring: Point[]) {
 export function lotSheets(x: number, z: number, walk: Batch, parking: Batch, paint: Batch, ground: Ground) {
   const row = lots[keyOf(x, z)]
   if (!row) return
+  const left = Math.floor(x / size) * size,
+    top = Math.floor(z / size) * size
   const lift = [0.05, 0.062, 0.044, 0.04]
   for (const kind of [0, 1, 2, 3]) {
     const sheet = row[kind]
     if (!sheet) continue
     const g = kind === 0 ? parking : kind === 1 ? walk : paint,
-      base = g.pos.length / 3
-    const put = (a: number, b: number) => {
+      at = new Int16Array(bytes(sheet[0])),
+      index = new Uint16Array(bytes(sheet[1])),
+      seen = new Map<number, number>()
+    const put = ([a, b]: Point) => {
+      const key = Math.round((a - left) * 100) * 1e5 + Math.round((b - top) * 100),
+        old = seen.get(key)
+      if (old !== undefined) return old
+      seen.set(key, g.pos.length / 3)
       const y = ground(a, b) + lift[kind],
         n = Math.abs(Math.round(a / 9) * 7 + Math.round(b / 9) * 13)
       if (kind === 0) g.vertex(a, y, b, 0xb0adaa, a / 6, b / 6)
       else if (kind === 1) g.vertex(a, y, b, pale[n % 3], a * 0.72, b * 0.53)
       else if (kind === 2) g.vertex(a, y, b, gravel[n % 2])
       else g.vertex(a, y, b, 0x3f8fa6)
+      return seen.get(key)!
     }
-    for (let j = 0; j < sheet.p.length; j += 2) put(sheet.p[j] / 10, sheet.p[j + 1] / 10)
-    for (let j = 0; j < sheet.i.length; j += 3) {
-      const face = sheet.i.slice(j, j + 3),
-        ring = face.map((k): Point => [sheet.p[k * 2] / 10, sheet.p[k * 2 + 1] / 10]),
-        u = (ring[0][0] + ring[1][0] + ring[2][0]) / 3,
-        v = (ring[0][1] + ring[1][1] + ring[2][1]) / 3
-      if (!finer(u, v)) {
-        for (const k of face) g.idx.push(base + k)
-        continue
-      }
-      // Follow the refined ground, which bends along these same lines.
-      for (const q of drape(ring)) {
-        const first = g.pos.length / 3
-        for (const [a, b] of q) put(a, b)
-        for (let k = 2; k < q.length; k++) g.idx.push(first, first + k - 1, first + k)
-      }
+    for (let j = 0; j < index.length; j += 3) {
+      const ring = [...index.slice(j, j + 3)].map((k): Point => [left + at[k * 2] / 10, top + at[k * 2 + 1] / 10])
+      // The terrain bends along these lines, and more finely where refined.
+      for (const q of drape(ring, 10))
+        for (const r of finer(middle(q, 0), middle(q, 1)) ? drape(q, pitch) : [q]) {
+          const k = r.map(put)
+          for (let n = 2; n < k.length; n++) if (k[0] !== k[n - 1] && k[n - 1] !== k[n] && k[n] !== k[0]) g.idx.push(k[0], k[n - 1], k[n])
+        }
     }
   }
   const line = (a: Point, b: Point, half: number, c: number, h = 0.066) => {
@@ -133,8 +135,9 @@ export function lotSheets(x: number, z: number, walk: Batch, parking: Batch, pai
       }
     }
   }
-  for (const q of row.k ?? []) {
-    const p = pairs(q.map((v) => v / 10))
+  const kerbs = new Int16Array(bytes(row.k ?? ''))
+  for (let j = 0; j < kerbs.length; j += 1 + kerbs[j] * 2) {
+    const p = pairs([...kerbs.slice(j + 1, j + 1 + kerbs[j] * 2)]).map(([a, b]): Point => [left + a / 10, top + b / 10])
     for (let i = 1; i < p.length; i++) {
       const [a, b] = p[i - 1],
         [c, d] = p[i],

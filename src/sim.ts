@@ -671,11 +671,13 @@ export class Simulation extends City{
    p.y=deck.y+clamp(p.y-deck.oldY,0,1.2)
    if(!this.onRoof(p.x,p.z,p.roof)){p.x=deck.point[0];p.z=deck.point[1]}
   }
-  // Eight garages lost decks that stood above their surveyed roofs. Bring
+  // Ten garages lost decks that stood above their surveyed roofs. Bring
   // anyone up there down by whole storeys, keeping the phase of a jump.
-  if(streetRevision!==4){
+  if(streetRevision!==4||!avenueRevision){
    const lower=(a:Pos & {jumpFloor?:number},site=this.parking.at(a.x,a.z))=>{
-    if(!site||!isUptown(site.building??site.id))return
+    if(!site)return
+    const id=site.building??site.id
+    if(!isStrip(id)&&(streetRevision===4||!isUptown(id)))return
     const drop=spareStoreys(site,a.x,a.z,a.y,gateFloor(site,this.ground))*site.rise
     if(!drop)return
     a.y-=drop

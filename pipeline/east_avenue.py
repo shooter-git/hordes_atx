@@ -172,6 +172,8 @@ def trees(args, world):
         LineString(r["p"]).buffer(r["w"] / 2 + (0.35 if r.get("foot") else 1.1))
         for r in world["roads"] + world["sidewalks"] if len(r["p"]) > 1
     ])
+    # Nothing grows in the roadway, nor between the frontage roads north of its survey.
+    lanes = sh.union_all([lanes, roadway([1, 2, 4])[0].buffer(1.2), sh.clip_by_rect(between(world).buffer(1), 60, -1700, 1800, -1400)])
     gone = others(world)
     for g in (walls, lanes, gone):
         sh.prepare(g)
@@ -216,20 +218,16 @@ def parts(g, least=1.5):
 
 
 def faces(polygon, out, index):
-    """Triangles cut along the terrain's own 10 m triangles, so a sheet lies flat on it."""
-    a, b, c, d = polygon.bounds
-    for x in range(math.floor(a / 10) * 10, math.ceil(c), 10):
-        column = sh.clip_by_rect(polygon, x, b - 1, x + 10, d + 1)
-        for z in range(math.floor(b / 10) * 10, math.ceil(d), 10):
-            for half in (Polygon([(x, z), (x + 10, z), (x, z + 10)]), Polygon([(x + 10, z), (x + 10, z + 10), (x, z + 10)])):
-                if not column.intersects(half):
-                    continue
-                for p in parts(column.intersection(half), 0.02):
-                    for t in sh.constrained_delaunay_triangles(p).geoms:
-                        q = [(round(u * 10), round(v * 10)) for u, v in list(t.exterior.coords)[:3]]
-                        cross = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[0][0])
-                        if cross:
-                            out += [index.setdefault(v, len(index)) for v in (q if cross < 0 else q[::-1])]
+    """Plain triangles; the game cuts them along the terrain so a sheet lies flat on it."""
+    for t in sh.constrained_delaunay_triangles(polygon).geoms:
+        q = [(round(u * 10), round(v * 10)) for u, v in list(t.exterior.coords)[:3]]
+        cross = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[0][0])
+        if cross:
+            out += [index.setdefault(v, len(index)) for v in (q if cross < 0 else q[::-1])]
+
+
+def packed(values, kind="<i2"):
+    return base64.b64encode(np.asarray(values, int).astype(kind).tobytes()).decode()
 
 
 def stalls(lot):
@@ -276,6 +274,11 @@ def roadway(kinds_):
     return sh.union_all(sh.make_valid(sh.polygons(xz[tri]))).buffer(0.01), words(d["cells"]).reshape(-1, 2).astype(int)
 
 
+def between(world, reach=38):
+    """The ground between the two frontage roads."""
+    return sh.union_all([l.buffer(5.5) for l in freeway(world)]).buffer(reach).buffer(-reach)
+
+
 def lots(args, world):
     cover = json.loads(open(args.cover).read())
     to_local = lambda q: np.c_[(q[:, 0] + 97.74) * 96200, (30.2747 - q[:, 1]) * 110980]
@@ -294,7 +297,7 @@ def lots(args, world):
         if kind in kinds and area.intersects(g) and g.representative_point().y < 2740:
             layers[kinds[kind]].append(g)
     solid = sh.union_all(whole + [walls, lanes, walks]).buffer(0.35)
-    out, used = {}, sh.union_all([walls, lanes, keep, roadway([1, 2, 4, 5])[0]])
+    out, used = {}, sh.union_all([walls, lanes, keep, roadway([1, 2, 4, 5])[0], between(world)])
     for kind in (3, 0, 1, 2):
         pad = sh.union_all(layers[kind]).buffer(0.06).simplify(0.14)
         if kind:
@@ -317,13 +320,18 @@ def lots(args, world):
                 for l in getattr(line, "geoms", [line]):
                     if l.geom_type == "LineString" and l.length > 2:
                         row.setdefault("k", []).append([round(v * 10) for q in l.coords for v in q])
-    for row in out.values():
+    count = {k: sum(len(r[k]["i"]) // 3 for r in out.values() if k in r) for k in "0123"}
+    for key, row in out.items():
+        # Decimetres from the cell's corner.
+        corner = [int(v) * 2400 for v in key.split(",")]
         for kind in "0123":
             if kind in row:
-                row[kind] = {"p": [v for q in row[kind]["index"] for v in q], "i": row[kind]["i"]}
+                row[kind] = [packed([v - c for q in row[kind]["index"] for v, c in zip(q, corner)]), packed(row[kind]["i"], "<u2")]
+        if "k" in row:
+            row["k"] = packed([v for q in row["k"] for v in [len(q) // 2, *(w - corner[n % 2] for n, w in enumerate(q))]])
     path = root / "src/data/eastAvenueLots.json"
     path.write_text(json.dumps(out, separators=(",", ":")) + "\n")
-    print(len(out), "cells", path.stat().st_size, "bytes", {k: sum(len(r[k]["i"]) // 3 for r in out.values() if k in r) for k in "0123"},
+    print(len(out), "cells", path.stat().st_size, "bytes", count,
           sum(s[3] for r in out.values() for s in r.get("s", [])), "stall lines")
 
 
@@ -367,7 +375,7 @@ def ground(args, world):
     for a in range(rows_):
         for b in range(cols):
             q = delta[a * n : a * n + n + 1, b * n : b * n + n + 1]
-            big[a, b] = np.percentile(np.abs(q), 88) > 0.24
+            big[a, b] = np.percentile(np.abs(q), 88) > 0.3
     big = nd.binary_dilation(big) & (np.abs(nd.maximum_filter(np.abs(delta)[:-1:n, :-1:n], 3)) > 0.1)
     # Fade to nothing where refined cells end, so the coarse edges still meet.
     fine = np.zeros_like(delta, bool)
@@ -416,7 +424,7 @@ def site(args, world):
     walls = sh.union_all([Polygon(b["p"]).buffer(0.2) for b in world["buildings"] if axis.distance(Polygon(b["p"])) < 220])
     lanes = sh.union_all([LineString(r["p"]).buffer(r["w"] / 2 + 0.3) for r in world["roads"] + world["sidewalks"]
                           if len(r["p"]) > 1 and axis.distance(LineString(r["p"])) < 220])
-    lanes = sh.union_all([lanes, roadway([1, 2])[0].buffer(0.3)])
+    lanes = sh.union_all([lanes, roadway([1, 2, 4])[0].buffer(0.5), between(world)])
     out = {"fence": [], "court": [], "field": [], "board": [], "lamp": [], "sign": [], "shrub": [], "grave": [], "garden": []}
     flat = lambda q: [round(v, 1) for xz in q for v in xz]
     for e in elements:

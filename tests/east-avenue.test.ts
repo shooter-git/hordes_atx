@@ -11,6 +11,7 @@ import { uptownPlates, within } from '../src/uptownPlan'
 import { beyond, canopies, pumpColumns, strip } from '../src/eastAvenuePlan'
 import { avenueLevel, levels, refinedCells, avenueTerrain, isRefined } from '../src/eastAvenueLevel'
 import { avenuePosts, graveRows, lotCells, lotSheets, roadsideWorks, site } from '../src/eastAvenueGround'
+import { parkingPoint, parkingSites } from '../src/parkingSites'
 import trees from '../src/data/eastAvenueTrees.json'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -121,4 +122,19 @@ test('lots, fences, signs and stones draw on the measured ground', () => {
 test('posts and trees stand clear of walls and roads', () => {
   for (const { x, z } of avenuePosts()) assert.ok(!blocks.some((b) => within(x, z, b.p)), [x, z].join())
   for (const [x, z] of trees as number[][]) assert.ok(!world.buildings.some((b) => within(x, z, b.p)), [x, z].join())
+})
+
+test('walkable garage decks stay under the roofs above them', () => {
+  const mine = parkingSites.filter((p) => strip[p.building ?? p.id])
+  assert.equal(mine.length, 3)
+  for (const p of mine) {
+    const plates = uptownPlates(blocks.find((b) => b.id === (p.building ?? p.id))!),
+      top = p.base + p.rise * p.levels
+    for (let i = 0; i <= 12; i++)
+      for (let j = 0; j <= 12; j++) {
+        const [x, z] = parkingPoint(p, p.width * (i / 12 - 0.5), 0.5 + ((p.length - 1) * j) / 12)
+        const over = plates.filter(([q]) => within(x, z, q)).map((q) => q[2])
+        if (over.length) assert.ok(Math.max(...over) > top + 0.03, [p.id, top, Math.max(...over)].join())
+      }
+  }
 })

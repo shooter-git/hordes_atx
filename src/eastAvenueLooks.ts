@@ -62,7 +62,9 @@ const table = (): Record<string, Style> => ({
         ? { kind: 'lab', look: laboratory({ clad: 'stone', paint: 0xd8ccb4, w: 0.3, h: 0.36, bands: false, foot: undefined, pitch: 6, parapet: 1.1, roof: 0x7d8a62 }) }
         : top < 66
           ? { kind: 'tower', look: stucco(0xd9cbb0, 0xa4644d, { w: 0.66, h: 0.66, balcony: 2, glass: 0x47625f }) }
-          : { kind: 'tower', look: stucco(0xa4644d, 0xdccfb5, { clad: 'brick', w: 0.6, h: 0.6, balcony: 2, pitch: 3.9, glass: 0x47625f, parapet: 1.6 }) },
+          : top > 79
+            ? { kind: 'tower', look: stucco(0xd9cbb0, 0xeae0cb, { w: 0.84, h: 0.74, sill: 0.13, balcony: 2, pitch: 4.4, glass: 0x47625f, parapet: 1.8 }) }
+            : { kind: 'tower', look: stucco(0xa4644d, 0xdccfb5, { clad: 'brick', w: 0.6, h: 0.6, balcony: 2, pitch: 3.9, glass: 0x47625f, parapet: 1.6 }) },
   },
   '699620': { kind: 'store', look: store('brick', 0xa8714f, 0xe6dcc7, { street: 'lobby', w: 0.56 }) },
   // The barbecue house on Eleventh: pale blue block with white trim.

@@ -86,11 +86,11 @@ function pavilion(b: Building): Plates {
 // Rows are [u0, v0, u1, v1, top] in a frame turned with the frontage road.
 const massing: Record<string, { at: Point; turn: number; base: number; parts: number[][] }> = {
   // Terraced podium to the freeway, a long tower and a lower south wing.
-  '597125': { at: [820.6, 378.3], turn: 1.875, base: 32.6, parts: [[-44, 4, 48, 25, 79], [18, -17, 46, 4, 64.5], [-40, -15, -8, 4, 70]] },
+  '597125': { at: [820.6, 378.3], turn: 1.875, base: 32.6, parts: [[-44, 4, -13, 25, 78], [-13, 3, -4, 26, 80], [-4, 4, 27, 25, 78], [27, 2, 48, 26, 81], [18, -17, 46, 4, 64.5], [-40, -15, -8, 4, 70]] },
   // Five storeys of flats round two courts.
   '656209': { at: [759.3, 576.8], turn: 1.823, base: 34.5, parts: [[-60, 14, 60, 31, 55.5], [-60, -31, 60, -14, 57], [-62, -14, -47, 14, 57], [-8, -14, 8, 14, 55.5], [47, -14, 60, 14, 54]] },
   // Shops and a supermarket below, wings of flats above.
-  '505597': { at: [592.8, 1179.6], turn: 0.368, base: 21.5, parts: [[-62, -29, 62, -11, 49.8], [-62, 12, 62, 29, 42.5], [-62, -11, -43, 12, 49.8], [42, -11, 62, 12, 42.5]] },
+  '505597': { at: [592.8, 1179.6], turn: 0.368, base: 22.2, parts: [[-62, -29, 62, -11, 49.8], [-62, 12, 62, 29, 42.5], [-62, -11, -43, 12, 49.8], [42, -11, 62, 12, 42.5]] },
 }
 function massed(b: Building): Plates {
   const { at, turn, base, parts } = massing[b.id],
