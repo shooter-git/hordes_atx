@@ -35,7 +35,7 @@ export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:n
 // seat: an ejector seat's own canopy; was: the jumper's rig was already spent.
 // held: in a creature's grip, at that point, prised open as grip nears 1.
 // flung: metres a second it is still being thrown at.
-export type Player=Body & {held?:{by:string,at:Pos,grip:number,until:number,heave?:number},flung?:{x:number,z:number},seat?:string,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
+export type Player=Body & {held?:{by:string,at:Pos,grip:number,until:number,heave?:number,ledge?:boolean},flung?:{x:number,z:number},seat?:string,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
 // flesh: what is left of a body to feed on (1 when it falls). meal: the body
 // this one is feeding on. pile and rank: the climbing pile it is part of.
 // trek: where a migrating herd is bound.
@@ -94,6 +94,8 @@ export type State={slicks?:Slick[],hurled?:Hurled[],fuel?:Patch[],speakers?:Spea
 import { makeBeast, type Beast } from './creatures/beast'
 import type { Arena, Hurled, Slick } from './creatures/arena'
 import { minds } from './creatures/minds'
+import { howlerTune } from './creatures/howlerMind'
+import { spireTune } from './creatures/spireMind'
 import { drift, fallout, pace } from './creatures/fallout'
 import { init } from '@dimforge/rapier3d-compat'
 import config from './data/districts.json'
@@ -293,8 +295,8 @@ const velocities:Record<Kind,number>={shambler:1.18,runner:4.7,crawler:1.04,heav
 export const species={
  pry:.13,
  gorger:{hp:520,perBody:120,grow:.07,widen:.025,maxMass:26,eat:.2,reach:80,hit:30,hitGrow:2.2,slow:.018,swat:1.2,every:5},
- howler:{hp:75,radius:300,sight:45,cooldown:25,hold:1.6,every:2},
- spire:{hp:70,climb:2.2,leap:9,every:3},
+ howler:{hp:howlerTune.hp,radius:300,sight:45,cooldown:25,hold:1.6,every:2},
+ spire:{hp:spireTune.hp,climb:2.2,leap:9,every:3},
  // - Brood: a swollen mass rooted at the back of a lobby. While a player is
  //   within reach it births a crawler every so often, up to a brood of ten,
  //   and they pour out when a player is near the door. It never moves and
@@ -1205,7 +1207,7 @@ export class Simulation extends City{
   held.heave=this.state.tick;held.grip+=species.pry
  }
  private interaction(p:Player):{label:string,run:()=>void,info?:boolean}|undefined{
-  if(p.held)return {label:'Tear free · '+Math.min(99,Math.floor(p.held.grip*100))+'%',run:()=>this.heave(p.held!)}
+  if(p.held)return {label:(p.held.ledge?'Pull yourself up · ':'Tear free · ')+Math.min(99,Math.floor(p.held.grip*100))+'%',run:()=>this.heave(p.held!)}
   const s=this.state
   const v=s.vehicles.find(v=>v.id===p.vehicle)
   if(v?.wing&&(!v.wing.landed||v.speed>1))return {label:v.wing.landed?'Stop to exit':'Land to exit',run:()=>{},info:true}
@@ -2605,6 +2607,7 @@ export class Simulation extends City{
    visible:(a,b)=>sim.visible(a,b),
    ground:(x,z,y)=>sim.ground(x,z,y),
    support:(x,z,y)=>sim.support(x,z,y),
+   solid:(x,y,z)=>sim.solid(x,y,z),
    blocked:(x,z,r)=>sim.blocked(x,z,r),
    water:(x,z)=>sim.water(x,z),
    gap:hullGap,
@@ -2641,11 +2644,15 @@ export class Simulation extends City{
     p.flung={x,z}
     if(up&&!p.held)p.vy=Math.max(p.vy,up)
    },
-   hold(p,m,at){
+   hold(p,m,at,ledge){
     if(p.held?.by!==m.id)p.held={by:m.id,at,grip:0,until:0}
     p.held.at={x:at.x,y:at.y,z:at.z};p.held.until=sim.state.tick+3
+    if(ledge)p.held.ledge=true
    },
    release(p){delete p.held},
+   topple(p,x,z){delete p.held;delete p.flung;sim.leap(p,at(p),p.yaw,x,.5,z)},
+   crowd:(x,z,r)=>sim.state.zombies.filter(o=>o.hp>0&&!o.inside&&Math.abs(o.x-x)<=r&&Math.abs(o.z-z)<=r&&dist(o,{x,z})<=r),
+   howl(m){sim.fx('howl',m,'howler');sim.sighted(m)},
    wreck(v,amount,by){const q=by??sim.state.players[v.driver]??Object.values(sim.state.players)[0];if(q)sim.wreck(v,q,amount)},
    budge:(v,dx,dz)=>sim.budge(v,dx,dz),
    alarm(v){

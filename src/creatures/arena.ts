@@ -41,6 +41,8 @@ export interface Arena {
   ground(x: number, z: number, y?: number): number
   /** What a body standing here would stand on, roofs included. */
   support(x: number, z: number, y: number): { y: number; id: string; inside?: boolean }
+  /** Whether a point is inside a building or the ground: overhangs and decks included. */
+  solid(x: number, y: number, z: number): boolean
   /** A building in the way of something r across. */
   blocked(x: number, z: number, r: number): boolean
   water(x: number, z: number): boolean
@@ -59,10 +61,13 @@ export interface Arena {
   /**
    * Holds a player at a point for this tick; call it every tick of the hold.
    * They can look, shoot and tear at it (Player.held.grip rises to 1), and
-   * come loose on their own as soon as nothing calls this.
+   * come loose on their own as soon as nothing calls this. ledge: what they
+   * hold is a roof's edge, and heaving pulls them up.
    */
-  hold(p: Player, m: Zombie, at: Pos): void
+  hold(p: Player, m: Zombie, at: Pos, ledge?: boolean): void
   release(p: Player): void
+  /** Sends a player off a roof, falling, with that push. */
+  topple(p: Player, x: number, z: number): void
   wreck(v: Vehicle, amount: number, by?: Player): void
   budge(v: Vehicle, dx: number, dz: number): boolean
   /** Sets off a parked car's alarm. */
@@ -74,6 +79,10 @@ export interface Arena {
   /** Takes a body out of the world altogether. */
   consume(o: Zombie): void
   spawn(at: Pos, inside: string, kind: Kind, mother?: Zombie): Zombie
+  /** Every living infected within r in the open, asleep or not. */
+  crowd(x: number, z: number, r: number): Zombie[]
+  /** The scream heard across districts, which marks who made it. */
+  howl(m: Zombie): void
   /** Wakes an infected and points it somewhere. */
   rouse(o: Zombie, at: { x: number; z: number }, seconds: number): void
   slick(at: Pos, r: number, seconds: number, kind: string): void

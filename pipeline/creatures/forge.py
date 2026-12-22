@@ -16,6 +16,7 @@ import numpy as np
 from mathutils.kdtree import KDTree
 
 import fired
+from noise import fbm
 
 name, raw, out = sys.argv[sys.argv.index('--') + 1:][:3]
 SIZE = 2048
@@ -80,6 +81,14 @@ for i, e in enumerate(form.EYES):
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     o.data.shade_smooth()
     plan.append([f'eye{i}', o, 480, 1.6, 'head'])
+for i, (_, bone, q, r) in enumerate(getattr(form, 'STUMPS', [])):
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=5, radius=1, location=(0, 0, 0))
+    o = bpy.context.active_object
+    v = fired.points(o)
+    v = np.asarray(q, np.float32) + v * r * (0.8 + 0.5 * fbm(v, 2.6, 3, 9))[:, None]
+    fired.put(o, v.astype(np.float32))
+    o.data.shade_smooth()
+    plan.append([f'stump{i}', o, 260, 1.0, bone])
 names = [x[0] for x in plan]
 lows = []
 for k, o, tris, _, _ in plan:

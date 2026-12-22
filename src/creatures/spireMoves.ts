@@ -282,14 +282,4 @@ export function spireGait(phase: number, pace: number, lame: number, out: Flat) 
   return out
 }
 
-/** How long each committed move lasts, and when it lands, for the simulation. */
-export const spireTiming = {
-  coil: spireClips.coil.length,
-  land: spireClips.land.length,
-  rake: { length: spireClips.rake.length, blows: [0.62, 0.84] },
-  unfold: { length: spireClips.unfold.length, blows: [0.8] },
-  shove: { length: spireClips.shove.length, blows: [0.67] },
-  ride: { length: spireClips.ride.length, blows: [0.69] },
-  stagger: spireClips.stagger.length,
-}
 export { mirrored, work as spireScratch }

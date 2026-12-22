@@ -217,13 +217,4 @@ export function howlerGait(phase: number, pace: number, weak: number, out: Flat)
   return out
 }
 
-export const howlerTiming = {
-  swell: howlerClips.swell.length,
-  call: howlerClips.hunt.length,
-  shriek: { length: howlerClips.shriek.length, blow: 0.63 },
-  lash: { length: howlerClips.lash.length, blow: 0.74 },
-  clutch: { length: howlerClips.clutch.length, blow: 0.5 },
-  burst: howlerClips.burst.length,
-  stagger: howlerClips.stagger.length,
-}
 export const howlerScratch = blank()

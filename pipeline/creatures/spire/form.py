@@ -522,3 +522,30 @@ def bind(k, p, w, index):
         w[low] = 0
         w[low, index['rope3']] = 1
     return w
+
+
+# ---- What tears and what opens (src/creatures/body.ts) ----
+PORES = 22
+# part 0: the left forearm, all of it. What is left of it shows as part 8.
+STUMPS = [(8, 'armL', at('foreL') + (0, 0, 0.002), 0.031)]
+LOST = ('foreL', 'wristL', 'handL', 'gripL', 'clawL')
+
+
+def tearable(k, bone):
+    if k.startswith('stump'):
+        return 8
+    return 0 if bone in LOST and k in ('skin', 'claws', 'glass', 'flaps') else 16
+
+
+def region(k, bone):
+    """0 head, 1 trunk, 2 and 3 the arms, 4 and 5 the legs; 6 never opens."""
+    if k.startswith('stump'):
+        return 2
+    if k not in ('skin', 'flaps'):
+        return 6
+    if bone in ('head', 'jaw', 'throat', 'neck'):
+        return 0
+    s = 'LR'.find(bone[-1])
+    if s < 0 or bone.startswith('collar'):
+        return 1
+    return (4 if bone[:-1] in ('thigh', 'shin', 'hock', 'foot', 'toes') else 2) + s

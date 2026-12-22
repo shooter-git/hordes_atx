@@ -511,3 +511,29 @@ def bind(k, p, w, index):
         w *= (1 - root)[:, None]
         w[:, index['chest']] += root
     return w
+
+
+# ---- What tears and what opens (src/creatures/body.ts) ----
+PORES = 20
+STUMPS = []
+_d = unit(at('handR') - at('foreR'))
+_n = unit(np.cross(_d, (0, 0, 1)))
+MIC_HEAD = at('handR') + _d * 0.092 + (0, 0, -0.030) - _n * 0.128
+
+
+def tearable(k, bone):
+    """part 0: the strings, which go when the chest does."""
+    return 0 if k == 'strings' else 16
+
+
+def region(k, bone):
+    """0 head, 1 chest, 2 and 3 the lungs, 4 arms, 5 legs; 6 never opens."""
+    if k == 'sacs':
+        return 2 if bone.endswith('L') else 3
+    if k != 'skin':
+        return 6
+    if bone in ('head', 'jaw', 'neck'):
+        return 0
+    if bone[-1] not in 'LR' or bone[:-1] in ('flap', 'collar'):
+        return 1
+    return 5 if bone[:-1] in ('thigh', 'shin', 'foot', 'toes') else 4
