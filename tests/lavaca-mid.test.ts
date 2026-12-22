@@ -171,7 +171,7 @@ for (const near of [true, false])
     })
 test('both terrain grids stay beneath the sunken floor and both short flights', () => {
   const g = new PlaneGeometry(50, 80, 5, 8).rotateX(-Math.PI / 2).translate(-505, 16.6, 860)
-  const coarse = cedarTerrain(g, Array.from(g.index!.array), ground)
+  const coarse = Array.from(cedarTerrain(g, g.index!.array, ground))
   assert.ok(refineCedar(-510, 860))
   assert.ok(!refineCedar(-390, 880))
   assert.equal(cedarGround(0, 0, 42), 42)

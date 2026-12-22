@@ -3,12 +3,12 @@ import garden from './data/gardens.json'
 
 // Key the grid triangles by their vertices. At both detail levels the
 // campus retains its original 10 m lattice around the South Mall.
-export function fountainCut(g: T.PlaneGeometry, coarse: number[]) {
+export function fountainCut(g: T.PlaneGeometry, coarse: ArrayLike<number>) {
   return cutGrade(g, coarse, garden.poolCut, garden.basin.slice(2), 40.82)
 }
 export function cutGrade(
   g: T.PlaneGeometry,
-  coarse: number[],
+  coarse: ArrayLike<number>,
   pieces: typeof garden.poolCut,
   outline: number[][],
   base: number

@@ -11,6 +11,7 @@ import { svg } from './symbols'
 import type { GameView } from './render'
 import { handheld, lean } from './device'
 import { store } from './store'
+import { slices } from './slices'
 import { device, explain, lastRun, lostGraphics, meter, plainError, startLean, Trace } from './trace'
 // Inside All the Spaces the game joins its host before it draws anything.
 // The standalone build defines ATX_STANDALONE, which drops this branch.
@@ -296,32 +297,38 @@ const city = () =>
     }),
     import('./render'),
   ])
+// How far it has come, on the button of a run waiting for it.
+const waiting = (what: string, share: number) => {
+  const button = document.querySelector('#play:disabled, #load:disabled')
+  if (button) button.textContent = what + dots + ' ' + Math.floor(share * 100) + '%'
+}
 // A host is shown the menu first; the city then downloads behind it.
 const ready = (spaces ? spaces.shown().then(city) : city())
   .then(async ([world, { GameView }]) => {
     trace?.write({ stage: 'building the city' })
     sim = await createSim(world, ids, role, { start: cfg.start, horde: cfg.horde })
-    // A phone closes a page that holds too much: there, and in a host, the
-    // city is built a slice at a time and lets go of what it no longer reads.
-    const phone = !spaces && mobile ? await import('./memory') : undefined
-    view = spaces ? await spaces.view(sim, GameView) : phone ? await phone.slicedView(sim, GameView) : new GameView(sim)
+    // The city is built a slice at a time, so the page keeps answering. A
+    // phone closes a page that holds too much: there, and in a host, the city
+    // also lets go of what it no longer reads.
+    const memory = await import('./memory'),
+      phone = !spaces && mobile ? memory : undefined
+    view = spaces ? await spaces.view(sim, GameView) : await memory.slicedView(sim, GameView)
     await view.ready
     if (trace) graphics = meter(view.renderer.getContext() as WebGL2RenderingContext)
     // Elsewhere the city keeps its own copies and comes back by itself.
     if (phone || spaces) view.renderer.domElement.addEventListener('webglcontextlost', graphicsLost)
     if (spaces) await spaces.city(view, p())
     else if (phone) await phone.slicedCity(view, p().x, p().z, cfg.quality)
-    else view.city.stream(p().x, p().z, cfg.quality, true)
+    else
+      await slices(view.city.streaming(p().x, p().z, cfg.quality, true), undefined, () =>
+        waiting('Loading downtown', view.city.streamed)
+      )
     // The sculpted infected arrive behind the menu; plainer ones stand in.
     // A session after a crash does without them: their skins are 36 MB.
     if (spaces?.cpu) void view.horde.dress(view.renderer, mobile || cfg.quality < 2)
     else {
       trace?.write({ stage: 'making the shaders' })
-      const report = (share: number) => {
-        const button = document.querySelector('#play:disabled, #load:disabled')
-        if (button) button.textContent = `Preparing graphics${dots} ${Math.floor(share * 100)}%`
-      }
-      await view.prepare(sim, p(), report, lean.on)
+      await view.prepare(sim, p(), (share) => waiting('Preparing graphics', share), lean.on)
     }
     prepared = true
     trace?.write({ stage: 'on the menu' })

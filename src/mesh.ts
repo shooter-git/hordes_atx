@@ -1,8 +1,24 @@
 import * as T from 'three'
+import { normals, sphere } from './meshMath'
 import type { Point } from './world'
 export type V = [number, number, number]
-const tint = new T.Color(),
-  v = new T.Vector3()
+// Linear channels of every colour used so far. Converting one from sRGB costs
+// more than everything else about a vertex, and the city has a few thousand.
+const tints = new Map<number, ArrayLike<number>>()
+let tinted = NaN,
+  tone: ArrayLike<number> = [0, 0, 0]
+export function shade(c: number) {
+  if (c === tinted) return tone
+  let found = tints.get(c)
+  if (!found) {
+    const { r, g, b } = new T.Color().setHex(c)
+    tints.set(c, (found = Float64Array.of(r, g, b)))
+  }
+  tinted = c
+  return (tone = found)
+}
+const turn = new T.Euler(),
+  size = new T.Vector3()
 const cube = new T.BoxGeometry(),
   ball = new T.SphereGeometry(1, 10, 7),
   gem = new T.IcosahedronGeometry(1, 0)
@@ -20,11 +36,11 @@ export function hash(s: string) {
 }
 // Vertex colors are already linear. Eight bits would erase dark sRGB shades.
 // A single HDR, negative or very dim channel keeps the whole attribute in floats.
-function staticColors(rgb: number[]) {
+function staticColors(rgb: ArrayLike<number>) {
   const data = new Uint16Array(rgb.length)
   for (let i = 0; i < rgb.length; i++) {
     const c = rgb[i]
-    if (c !== 0 && !(c >= 1 / 65535 && c <= 1)) return new T.Float32BufferAttribute(rgb, 3)
+    if (c !== 0 && !(c >= 1 / 65535 && c <= 1)) return new T.BufferAttribute(new Float32Array(rgb), 3)
     data[i] = Math.round(c * 65535)
   }
   return new T.BufferAttribute(data, 3, true)
@@ -43,18 +59,22 @@ export class Batch {
   idx: number[] = []
   transform = new T.Matrix4()
   vertex(x: number, y: number, z: number, c: number, u = 0, w = 0, k = 1) {
-    tint.setHex(c)
-    this.rgb.push(tint.r * k, tint.g * k, tint.b * k)
+    const t = shade(c)
+    this.rgb.push(t[0] * k, t[1] * k, t[2] * k)
     this.pos.push(x, y, z)
     this.uv.push(u, w)
   }
+  triangle(a: number, b: number, c: number) {
+    this.idx.push(a, b, c)
+  }
   quad(a: V, b: V, c: V, d: V, col: number, u = 1, w = 1, ao = 1, off = 0) {
     const i = this.pos.length / 3
-    this.vertex(...a, col, 0, off, ao)
-    this.vertex(...b, col, u, off, ao)
-    this.vertex(...c, col, u, w + off)
-    this.vertex(...d, col, 0, w + off)
-    this.idx.push(i, i + 1, i + 2, i, i + 2, i + 3)
+    this.vertex(a[0], a[1], a[2], col, 0, off, ao)
+    this.vertex(b[0], b[1], b[2], col, u, off, ao)
+    this.vertex(c[0], c[1], c[2], col, u, w + off)
+    this.vertex(d[0], d[1], d[2], col, 0, w + off)
+    this.triangle(i, i + 1, i + 2)
+    this.triangle(i, i + 2, i + 3)
   }
   cap(p: Point[], y: number, color: number, holes: Point[][] = []) {
     const i = this.pos.length / 3
@@ -83,14 +103,32 @@ export class Batch {
       idx = g.index,
       n = this.pos.length / 3
     const m = this.transform
-      .makeRotationFromEuler(new T.Euler(rx, ry, rz, 'YXZ'))
-      .scale(v.set(w, h, d))
-      .setPosition(x, y, z)
-    for (let j = 0; j < pos.count; j++) {
-      v.fromBufferAttribute(pos, j).applyMatrix4(m)
-      this.vertex(v.x, v.y, v.z, c, 0, 0, 0.83 + Math.min(0.17, pos.getY(j) * 0.32))
+      .makeRotationFromEuler(turn.set(rx, ry, rz, 'YXZ'))
+      .scale(size.set(w, h, d))
+      .setPosition(x, y, z).elements
+    const plain = pos instanceof T.BufferAttribute && pos.itemSize === 3 && !pos.normalized
+    const src = plain
+      ? pos.array
+      : Float64Array.from({ length: pos.count * 3 }, (_, i) => pos.getComponent((i / 3) | 0, i % 3))
+    for (let j = 0; j < pos.count * 3; j += 3) {
+      const a = src[j],
+        b = src[j + 1],
+        e = src[j + 2]
+      this.vertex(
+        m[0] * a + m[4] * b + m[8] * e + m[12],
+        m[1] * a + m[5] * b + m[9] * e + m[13],
+        m[2] * a + m[6] * b + m[10] * e + m[14],
+        c,
+        0,
+        0,
+        0.83 + Math.min(0.17, b * 0.32)
+      )
     }
-    for (let j = 0; j < (idx?.count ?? pos.count); j++) this.idx.push(n + (idx ? idx.getX(j) : j))
+    const list = idx?.array,
+      count = list ? list.length : pos.count
+    if (list)
+      for (let j = 0; j < count; j += 3) this.triangle(n + list[j], n + list[j + 1], n + list[j + 2])
+    else for (let j = 0; j < count; j += 3) this.triangle(n + j, n + j + 1, n + j + 2)
   }
   box(
     c: number,
@@ -128,10 +166,12 @@ export class Batch {
   geo(material?: T.Material) {
     // Direct geo() callers edit raw arrays for morph targets. Subclasses may
     // slice attributes into separate moving parts or override vertex normals.
-    const compact = material !== undefined && this.constructor === Batch
+    const compact = material !== undefined && this.compact
+    const { pos, rgb, uv, idx } = this.lists()
     const g = new T.BufferGeometry()
-    g.setAttribute('position', new T.Float32BufferAttribute(this.pos, 3))
-    g.setAttribute('color', compact ? staticColors(this.rgb) : new T.Float32BufferAttribute(this.rgb, 3))
+    const position = new Float32Array(pos)
+    g.setAttribute('position', new T.BufferAttribute(position, 3))
+    g.setAttribute('color', compact ? staticColors(rgb) : new T.BufferAttribute(new Float32Array(rgb), 3))
     // Other materials, including clones, can use UVs for shader tags and CPU
     // picking even when they have no texture assigned at construction time.
     if (
@@ -140,13 +180,21 @@ export class Batch {
       material.onBeforeCompile !== T.Material.prototype.onBeforeCompile ||
       Object.values(material).some((value) => value?.isTexture)
     )
-      g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
-    g.setIndex(this.idx)
+      g.setAttribute('uv', new T.BufferAttribute(new Float32Array(uv), 2))
+    let wide = false
+    for (let i = idx.length - 1; i >= 0 && !wide; i--) wide = idx[i] >= 65535
+    g.setIndex(new T.BufferAttribute(wide ? new Uint32Array(idx) : new Uint16Array(idx), 1))
     // Accumulate area-weighted faces in floats before reducing to unit vectors.
-    g.computeVertexNormals()
-    if (compact) g.setAttribute('normal', staticNormals(g.attributes.normal.array))
-    g.computeBoundingSphere()
+    const normal = normals(position, g.index!.array)
+    g.setAttribute('normal', compact ? staticNormals(normal) : new T.BufferAttribute(normal, 3))
+    g.boundingSphere = sphere(position)
     return g
+  }
+  protected get compact() {
+    return this.constructor === Batch
+  }
+  protected lists(): Record<'pos' | 'rgb' | 'uv' | 'idx', ArrayLike<number>> {
+    return this
   }
   mesh(mat: T.Material = paint) {
     const m = new T.Mesh(this.geo(mat), mat)
