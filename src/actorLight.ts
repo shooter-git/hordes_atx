@@ -129,7 +129,7 @@ outgoingLight+=closeWeight*fuzz*(.66*bounce+.25*incident)*vec3(.82,.91,1.);
 // position from the Lambert view vector, including bone and instance motion.
 // Upward-facing surfaces catch more lamp light than the shadow under a jaw.
 // A cool sky reflection preserves separation on the unlit side of a street.
-const nightLight = `
+export const nightLight = `
 if (actorNight > .001) {
   vec3 site = cameraPosition - vViewPosition * mat3(viewMatrix);
   vec2 atlasUV = (site.xz + vec2(2100.,1500.)) / vec2(3600.,4650.);
@@ -170,6 +170,12 @@ export class ActorLight {
   set(amount: number, atlas: T.Texture | null) {
     this.night.value = atlas ? T.MathUtils.clamp(amount, 0, 1) : 0
     this.lamps.value = atlas
+  }
+
+  /** Hands a shader of its own (src/creatures/flesh.ts) the street lamps `nightLight` reads. */
+  lend(uniforms: { [name: string]: T.IUniform }) {
+    uniforms.actorLamps = this.lamps
+    uniforms.actorNight = this.night
   }
 
   sculpt(mat: T.MeshStandardMaterial) {

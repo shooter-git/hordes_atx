@@ -826,6 +826,7 @@ export class GameView {
     const visible = this.prepareScene()
     // Allocate detailed skins by their projected size on a dense phone.
     // Keep the existing count limit and give priority to visible figures.
+    this.horde.menagerie.hear(events, p)
     this.horde.update(
       sim,
       p,

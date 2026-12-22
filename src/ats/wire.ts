@@ -1,6 +1,7 @@
 // Compact forms for playing together: one command per simulation tick, and the
 // infected near a player as a table of fixed-size records (base64), so a
 // snapshot of a few hundred of them fits the app's 16 KB a message.
+import { packBeast, unpackBeast } from '../creatures/beast'
 import type { Command, Kind, Zombie } from '../sim'
 
 export const kinds: Kind[] = ['shambler', 'runner', 'crawler', 'heavy', 'gorger', 'howler', 'spire', 'brood', 'drowned']
@@ -141,7 +142,8 @@ export const extraKeys = [
   'trek',
   'pile',
 ] as const
-export type Extra = Partial<Pick<Zombie, (typeof extraKeys)[number]>>
+// A creature's move and wounds go with them, as twenty-odd characters.
+export type Extra = Partial<Pick<Zombie, (typeof extraKeys)[number]>> & { beast?: string }
 export function extraOf(m: Zombie): Extra | undefined {
   let extra: { [k: string]: unknown } | undefined
   for (const k of extraKeys) {
@@ -149,5 +151,12 @@ export function extraOf(m: Zombie): Extra | undefined {
     if (v === undefined || v === '' || v === null) continue
     ;(extra ??= {})[k] = v
   }
+  if (m.beast) (extra ??= {}).beast = packBeast(m.beast, m)
   return extra as Extra | undefined
+}
+
+/** Puts a creature's state onto this copy's body. */
+export function takeBeast(m: Zombie, at: Record, text: string | undefined) {
+  if (text) m.beast = unpackBeast(text, at, m.id)
+  else delete m.beast
 }

@@ -55,7 +55,8 @@ test('a Gorger is weak in the gut and hard in the head', async () => {
     const { sim, p, run } = await setup()
     Object.assign(p, { x: 0, y: 4, z: 6, gear: [{ name: 'Rifle', ammo: 30, reserve: 30 }], slot: 0 })
     const g = sim.spawn({ x: 0, y: 4, z: 0 }, '', 'gorger')
-    g.speed = 0
+    // Facing the shot: from behind it is all back.
+    Object.assign(g, { speed: 0, yaw: Math.PI })
     const hp = g.hp
     run(1, { fire: true, yaw: 0, pitch: Math.atan2(4 + aim - (p.y + 1.62), 6) })
     run(30)
@@ -263,7 +264,7 @@ test('a Gorger roars as it strikes and is heard tearing at its meals', async () 
   let eats = 0
   for (let i = 0; i < 60 * 20; i++) {
     p.hp = 100
-    eats += sim.step({ one: {} }).filter((e) => e.type === 'growl' && e.name === 'gorger-eat').length
+    eats += sim.step({ one: {} }).filter((e) => e.type === 'beast' && e.name === 'gorger-eat').length
   }
   assert.ok(eats > 0, 'heard feeding')
   // Then the player comes within reach: it roars as it strikes.
@@ -272,7 +273,7 @@ test('a Gorger roars as it strikes and is heard tearing at its meals', async () 
   let roars = 0
   for (let i = 0; i < 60 * 3; i++) {
     p.hp = 100
-    roars += sim.step({ one: {} }).filter((e) => e.type === 'growl' && e.name === 'gorger-roar').length
+    roars += sim.step({ one: {} }).filter((e) => e.type === 'beast' && /^gorger-(alert|roar|rage|heave)$/.test(e.name)).length
   }
   assert.ok(roars > 0 && s.players.one.hp > 0, 'roared')
 })
