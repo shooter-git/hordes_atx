@@ -1,7 +1,7 @@
 import type { Building, Point } from './world'
 import { hash, type Batch } from './mesh'
 import type { Face } from './frontage'
-import { face, windows, pier, shelf, mechanical, type Ground, type Pass } from './lavacaDetails'
+import { face, windows, shelf, mechanical, type Ground, type Pass } from './lavacaDetails'
 import { floodPool, floodWall, lateOffice, openLobby, probeWindows } from './windowGrid'
 import { openDecks, weathered } from './weathered'
 import { lettering } from './rioLetters'
@@ -328,7 +328,7 @@ function municipal(o: Pass) {
     shelf(f, cope, f.m, L, courtTop - 0.2, 0.2, 0.07)
     for (let i = 0; i <= count; i++) {
       const x = Math.min(L - 0.37, Math.max(0.37, i * pitch))
-      pier(f, brick, x, 0.74, grade - 0.6, head, 0.02)
+      masonry(o, f, grade - 0.6, head, { l: x - 0.37, r: x + 0.37, d: 0.02, rows: [], lamp: head - 0.4 })
       for (const s of [-1, 1]) g.quad(f.at(x + s * 0.37, grade - 0.6, -1.7), f.at(x + s * 0.37, grade - 0.6, 0.02), f.at(x + s * 0.37, head, 0.02), f.at(x + s * 0.37, head, -1.7), brickDark)
     }
     for (let i = 0; i < count; i++) {
@@ -351,8 +351,8 @@ function municipal(o: Pass) {
           windows(f, glass, t, w * 0.13, sill + 1.45, sill + 3.05, -0.35, 1, 1, lateOffice + 430 + i * 5 + j)
         }
       else if (i === 2) {
-        lettering(f, 'MUNICIPAL', x, sill + 2.55, -0.33, 0.47, 0x21170d, undefined, 0.85)
-        lettering(f, 'COURT', x, sill + 1.75, -0.33, 0.6, 0x21170d, undefined, 0.85)
+        lettering(f, 'MUNICIPAL', x, sill + 2.55, -0.33, 0.42, 0x21170d, undefined, 0.85)
+        lettering(f, 'COURT', x, sill + 1.78, -0.33, 0.56, 0x21170d, undefined, 0.85)
       } else {
         disc(f, x, sill + 2.1, -0.34, 0.62, 0x3f3021, near ? 18 : 8)
       }

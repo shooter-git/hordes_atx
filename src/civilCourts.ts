@@ -649,10 +649,10 @@ function plazaDeck(o: Site) {
   block(0xe1dfd8, place([[a, b], [a, d], [c, d], [c, b]]), floor, t)
   if (near) for (let i = 1; i < 5; i++) box(0xc6c4bd, (a + c) / 2, floor + (i * (t - floor)) / 5, (b + d) / 2, c - a + 0.02, 0.03, d - b + 0.02)
   // The garage mouth's sign; the opening itself is cut with its ramp.
-  const mouth = side(o, -79.42, -14, -79.42, -4.2)
-  box(0x1e3a66, -79.5, 36.6, -9.1, 0.06, 1.0, 5.6)
-  if (near) lettering(mouth, 'PARKING', mouth.m, 36.6, 0.13, 0.7, 0xf1f2ee, undefined, 0.95)
-  if (light) box(0xfff0d0, -79.72, 37.2, -9.1, 0.1, 0.05, 5, 0, light)
+  const mouth = side(o, -79.9, -14, -79.9, -4.2)
+  box(0x1e3a66, -79.95, 36.9, -9.1, 0.1, 1.0, 5.6)
+  if (near) lettering(mouth, 'PARKING', mouth.m, 36.9, 0.12, 0.7, 0xf1f2ee, undefined, 0.95)
+  if (light) box(0xfff0d0, -80.12, 37.5, -9.1, 0.1, 0.05, 5, 0, light)
 }
 function plazaRooms(o: Site) {
   const { near, light, props } = o,
