@@ -67,6 +67,8 @@ export function streetWear(material: MeshStandardMaterial) {
          vec2 crackAt = block / 13.7;
          float near = texture2D(weatherMap, crackAt).a;
          float run = smoothstep(.44, .54, broad.g);
+         // Only some stretches have broken up; most of a block is merely worn.
+         near *= smoothstep(.47, .56, texture2D(weatherMap, block.yx / 71. + .4).g);
          float soft = reach * 5.3;
          float tar = run * smoothstep(.72 - soft * .4, .8 + soft * .2, near) * (1. - smoothstep(.06, .3, reach));
          float split = (1. - run) * smoothstep(.86 - soft, .97, near) * (1. - smoothstep(.03, .14, reach));
@@ -95,8 +97,8 @@ export function streetWear(material: MeshStandardMaterial) {
          diffuseColor.rgb *= 1. - .3 * collar;
          // A little standing water where the paving dips and no drain reaches.
          float dip = texture2D(weatherMap, block / 53. + .21).g + .16 * (local.g - .5);
-         float wet = smoothstep(.075, .06, dip) * (1. - iron);
-         float damp = smoothstep(.13, .07, dip);
+         float wet = smoothstep(.06, .045, dip) * (1. - iron);
+         float damp = smoothstep(.12, .055, dip);
          diffuseColor.rgb *= 1. - .4 * damp - .2 * wet;`
         )
         .replace(
@@ -118,7 +120,7 @@ export function streetWear(material: MeshStandardMaterial) {
          float graze = pow(1. - clamp(-roadEye.y, 0., 1.), 5.);
          vec3 overhead = clearSky(normalize(vec3(roadEye.x, abs(roadEye.y) + .06, roadEye.z)));
          outgoingLight += overhead * occlusion * (1. - wet) * .055 * graze;
-         outgoingLight = mix(outgoingLight, mix(vec3(dot(overhead, vec3(.3, .6, .1))), overhead, .5) * (.3 + .55 * occlusion), wet * (.04 + .8 * graze));
+         outgoingLight = mix(outgoingLight, mix(vec3(dot(overhead, vec3(.3, .6, .1))), overhead, .3) * (.3 + .55 * occlusion), wet * (.04 + .8 * graze));
          #include <opaque_fragment>`
         )
   }

@@ -5,7 +5,10 @@ import { streetGrid, streetRow, townGlass } from '../src/facadeSkin'
 import { setSky, skyNow, skyUniforms } from '../src/skyLight'
 import { streetRows } from '../src/vehicleGlass'
 import { weather } from '../src/weathering'
-import type { Building } from '../src/world'
+import { Batch } from '../src/mesh'
+import { inset, rooftop } from '../src/rooftops'
+import { litter } from '../src/litter'
+import type { Building, Road } from '../src/world'
 
 test('shop glass reads the same street grid the vehicles fill', () => {
   const { cells, metres } = streetGrid
@@ -39,4 +42,48 @@ test('surfaces start unmarked until the weathering map arrives', () => {
 
 test('shared glass avoids words GLSL ES reserves', () => {
   assert.doesNotMatch(townGlass, /\b(float|vec[234]|int)\s+(cast|filter|input|output|sample|out)\b/)
+})
+
+const square: [number, number][] = [
+  [0, 0],
+  [30, 0],
+  [30, 20],
+  [0, 20],
+]
+
+test('a parapet stays on the roof whichever way the outline runs', () => {
+  for (const p of [square, [...square].reverse()])
+    for (const [x, z] of inset(p, 0.3)) assert.ok(x > 0.29 && x < 29.71 && z > 0.29 && z < 19.71)
+})
+
+test('rooftop plant stands inside the outline and is the same every time', () => {
+  const build = () => {
+    const g = new Batch()
+    rooftop(g, { id: 'roof-test', p: square, h: 12 } as unknown as Building, 40, 0xc4b39e)
+    return g
+  }
+  const { pos } = build()
+  assert.deepEqual(pos, build().pos)
+  assert.ok(pos.length / 3 > 60)
+  for (let i = 0; i < pos.length; i += 3) {
+    assert.ok(pos[i] >= 0 && pos[i] <= 30 && pos[i + 2] >= 0 && pos[i + 2] <= 20)
+    assert.ok(pos[i + 1] >= 40 - 1e-9 && pos[i + 1] < 43)
+  }
+})
+
+test('litter keeps to the gutters, off bridges and out of junctions', () => {
+  const road = { name: 'TEST ST', w: 12, p: [[0, 0], [300, 0]] } as unknown as Road
+  const drop = (r: Road, blocked = false) => {
+    const g = new Batch()
+    litter(g, r, () => 5, () => blocked)
+    return g.pos
+  }
+  const pos = drop(road)
+  assert.ok(pos.length > 0)
+  for (let i = 0; i < pos.length; i += 3) {
+    assert.ok(Math.abs(pos[i + 2]) > 4.5 && Math.abs(pos[i + 2]) < 7)
+    assert.ok(pos[i + 1] > 5 && pos[i + 1] < 5.7)
+  }
+  assert.equal(drop(road, true).length, 0)
+  assert.equal(drop({ ...road, bridge: 9 }).length, 0)
 })

@@ -68,7 +68,7 @@ The [Nueces and San Antonio study](docs/nueces-street.md) uses City of Austin pl
 
 * Six paramotor excerpts come from [Powered paraglider October 2026](https://freesound.org/people/kvgarlic/sounds/874504/) by kvgarlic. Airflow comes from Strong Wind and Trees [1](https://bigsoundbank.com/strong-wind-and-trees-1-s1450.html), [2](https://bigsoundbank.com/strong-wind-and-trees-2-s1451.html), [3](https://bigsoundbank.com/strong-wind-and-trees-3-s1452.html) by Joseph Sardin. All four recordings carry [CC0](https://creativecommons.org/publicdomain/zero/1.0/). See [flight sound](docs/paramotor-audio.md) for edits and file checks.
 
-* [Poly Haven](https://polyhaven.com/license) supplied [Asphalt 02](https://polyhaven.com/a/asphalt_02) and [Grass Path 2](https://polyhaven.com/a/grass_path_2) under CC0. Maps were compressed and mipmapped.
+* Asphalt, turf, weathering masks and leaves are [drawn by this project's own code](docs/surfaces.md).
 * The title illustration and six fictional adult faces in the near-character texture sheet were made with OpenAI imagegen. The [original prompt](docs/artwork.md) documents the title illustration. The playable geometry, interface, visual effects and generated music were created for this project. No commercial character or motion pack is bundled.
 * The [effect register](docs/effect-sources.md) lists all active BigSoundBank and OpenGameArt recordings under CC0, including their game uses. BigSoundBank contributors include Joseph Sardin, Axeline T., Dorian Clair and charlesdu76.
 * [District wind and water](docs/district-audio.md) use field recordings by Joseph Sardin and kvgarlic. [Street effects](docs/street-recordings.md) and [lures](docs/lure-recordings.md) use CC0 recordings by Joseph Sardin and Axeline T.

@@ -280,7 +280,6 @@ if(style==12.){
 }
 float stone=curtain?.25:1.;
 wallTone*=1.+stone*((grit.r-.5)*.26*(1.-smoothstep(.02,.1,px))+(aged.g-.5)*.4-.26*aged.b);
-relief+=stone*(along*dFdx(grit.r)+vec3(0.,1.,0.)*dFdy(grit.r))*0.;
 // Splash and dust at the foot of the wall.
 wallTone*=mix(vec3(.7,.66,.6),vec3(1.),smoothstep(0.,.9+.5*aged.g,at.y));
 if(curtain){
