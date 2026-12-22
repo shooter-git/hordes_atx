@@ -3068,8 +3068,8 @@ export class Simulation extends City{
   }
   let tx=m.tx,tz=m.tz,steered=false
   // Round the walls of Woodmansee Plaza, up its steps or down them.
-  if(target&&active&&!m.inside&&!m.roof&&!target.roof){
-   const way=this.court.next(m,{x:tx,z:tz})
+  if(target&&active&&!m.inside&&!m.roof&&!target.roof&&this.court.ready){
+   const way=this.court.steer(m,{x:tx,z:tz},s.tick)
    if(way){tx=way.x;tz=way.z;steered=true}
   }
   const angle=Math.atan2(tx-m.x,m.z-tz)
@@ -3719,6 +3719,7 @@ export class Simulation extends City{
   if(this.stale)this.wake(players)
   this.hushed.clear()
   for(const v of s.vehicles)if(v.driver&&fitted(v,'silencer'))this.hushed.add(v.driver)
+  if(!this.court.ready&&players.some(p=>byJusticeCourt(p.x,p.z,90)))this.court.warm()
   const awake=this.awake
   this.corpses.length=0;this.corpseIds.clear()
   for(const m of awake)if(m.hp<=0&&(m.flesh??1)>0){this.corpses.push(m);this.corpseIds.set(m.id,m)}

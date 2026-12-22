@@ -23,7 +23,9 @@ const steps: [number, number, number][] = [
   [1, -1, 3],
 ]
 export class CourtPursuit {
-  private open?: Uint8Array
+  private open = new Uint8Array(cols * rows)
+  private known = 0
+  private ways = new WeakMap<Spot, { way?: Spot; until: number }>()
   private beside = new Map<number, number>()
   private fields = new Map<number, Uint16Array>()
   constructor(private blocked: (x: number, z: number, r: number) => boolean) {}
@@ -40,14 +42,21 @@ export class CourtPursuit {
     )
     return { x, z }
   }
-  private map() {
-    if (this.open) return this.open
-    const open = new Uint8Array(cols * rows)
-    for (let k = 0; k < open.length; k++) {
+  get ready() {
+    return this.known === rows
+  }
+  /** Read a few more rows of the floor, so no single step pays for it all. */
+  warm(count = 4) {
+    const end = Math.min(rows, this.known + count) * cols
+    for (let k = this.known * cols; k < end; k++) {
       const { x, z } = this.centre(k)
-      open[k] = this.blocked(x, z, body) ? 0 : 1
+      this.open[k] = this.blocked(x, z, body) ? 0 : 1
     }
-    return (this.open = open)
+    this.known = end / cols
+  }
+  private map() {
+    if (!this.ready) this.warm(rows)
+    return this.open
   }
   /** The open cell a body stands in, or the nearest one to it. */
   private near(at: Spot) {
@@ -77,8 +86,11 @@ export class CourtPursuit {
   private clear(a: Spot, b: Spot) {
     const open = this.map(),
       n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / (cell * 0.6))
+    const [u0, v0] = inCounty(a.x, a.z),
+      [u1, v1] = inCounty(b.x, b.z)
     for (let s = 1; s < n; s++) {
-      const [u, v] = inCounty(a.x + ((b.x - a.x) * s) / n, a.z + ((b.z - a.z) * s) / n)
+      const u = u0 + ((u1 - u0) * s) / n,
+        v = v0 + ((v1 - v0) * s) / n
       // The four cells whose centres surround the point.
       const i = Math.floor((u - west) / cell - 0.5),
         j = Math.floor((v - north) / cell - 0.5)
@@ -88,10 +100,11 @@ export class CourtPursuit {
     }
     return true
   }
-  /** Distances to a goal. The last few are kept: one for each player here. */
-  private flood(goal: number) {
+  /** Distances to a goal, or to a spot a step or two from it. A few are kept. */
+  private flood(goal: number, exact = false) {
     const known = this.fields.get(goal)
     if (known) return known
+    if (!exact) for (const field of this.fields.values()) if (field[goal] <= 6) return field
     const oldest = this.fields.size < 8 ? undefined : this.fields.keys().next().value
     const open = this.map(),
       field = (oldest !== undefined && this.fields.get(oldest)) || new Uint16Array(open.length)
@@ -123,13 +136,30 @@ export class CourtPursuit {
     }
     return field
   }
+  /** As next(), looked up again only every few steps for each body. */
+  steer(who: Spot, to: Spot, tick: number) {
+    const last = this.ways.get(who)
+    const left = last ? last.until - tick : 0
+    if (
+      last &&
+      left > 0 &&
+      left <= 6 &&
+      !(last.way && Math.hypot(last.way.x - who.x, last.way.z - who.z) < 0.3)
+    )
+      return last.way
+    const way = this.next(who, to)
+    this.ways.set(who, { way, until: tick + 6 })
+    return way
+  }
   /** Where to head next, or nothing when straight on is right. */
   next(from: Spot, to: Spot): Spot | undefined {
     if (this.index(from.x, from.z) < 0) return
     const start = this.near(from),
       goal = this.near(to)
     if (start < 0 || goal < 0 || start === goal || this.clear(from, to)) return
-    const field = this.flood(goal)
+    let field = this.flood(goal)
+    // The last steps round a corner need the way to the very spot.
+    if (field[goal] && field[start] <= 14) field = this.flood(goal, true)
     if (field[start] === 65535) return
     let k = start,
       aim = start,
@@ -162,7 +192,7 @@ export class CourtPursuit {
   /** Open cells that cannot reach a goal, for the tests. */
   pockets(to: Spot) {
     const open = this.map(),
-      field = this.flood(this.near(to)),
+      field = this.flood(this.near(to), true),
       out: [number, number][] = []
     for (let k = 0; k < open.length; k++)
       if (open[k] && field[k] === 65535)

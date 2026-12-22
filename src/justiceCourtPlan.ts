@@ -255,9 +255,9 @@ export function courtSoil(u: number, v: number, old: number) {
   return soil + drop * (bank(u, v) - 1.75 - soil)
 }
 /** Anywhere the levels or walls changed, for recovering older saves. */
-export function byJusticeCourt(x: number, z: number) {
+export function byJusticeCourt(x: number, z: number, r = 0) {
   const [u, v] = inCounty(x, z)
-  return u > -2 && u < 36.2 && v > -31.6 && v < 49
+  return u > -2 - r && u < 36.2 + r && v > -31.6 - r && v < 49 + r
 }
 
 function strip(
