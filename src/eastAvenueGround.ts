@@ -539,18 +539,18 @@ function garden() {
 /** Poles, walls and columns a walker bumps into, for the simulation's post list. */
 export function avenuePosts() {
   const out: { x: number; z: number; r: number }[] = []
-  for (const q of site.wall) {
-    const rows = wallRows(q)
-    for (let i = 1; i < rows.length; i++) {
-      const [a, b] = [rows[i - 1], rows[i]],
-        l = Math.hypot(b[0] - a[0], b[1] - a[1]),
-        n = Math.max(1, Math.round(l / 0.5))
-      for (let k = 0; k < n; k++) {
-        const t = (k + 0.5) / n
-        out.push({ x: a[0] + (b[0] - a[0]) * t - ((b[1] - a[1]) / l) * 0.75, z: a[1] + (b[1] - a[1]) * t + ((b[0] - a[0]) / l) * 0.75, r: 0.26 })
-      }
+  const row = (a: number[], b: number[], d: number) => {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+      n = Math.max(1, Math.round(l / 0.5))
+    if (l < 0.3) return
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n
+      out.push({ x: a[0] + (b[0] - a[0]) * t - ((b[1] - a[1]) / l) * d, z: a[1] + (b[1] - a[1]) * t + ((b[0] - a[0]) / l) * d, r: 0.26 })
     }
   }
+  for (const q of site.wall) wallRows(q).forEach((b, i, all) => i && row(all[i - 1], b, 0.75))
+  // Masonry holds; the chain-link is drawn only, so nobody is penned in.
+  for (const [kind, ...q] of site.fence) if (kind > 1) pairs(q).forEach((b, i, all) => i && row(all[i - 1], b, 0))
   for (const [x, z] of site.board) out.push({ x, z, r: 0.75 })
   for (const [x, z] of site.lamp) out.push({ x, z, r: 0.28 })
   for (const [, x, z, turn] of site.sign) for (const k of [-1.35, 1.35]) out.push({ x: x + Math.cos(turn + Math.PI / 2) * k, z: z + Math.sin(turn + Math.PI / 2) * k, r: 0.32 })
