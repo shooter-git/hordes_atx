@@ -3,7 +3,7 @@
 // Builds the city as a phone does (src/memory.ts) against a stand-in for the
 // graphics card that keeps what three.js would send it, then walks and turns
 // the camera. --same compares every draw and every ground ray with another
-// checkout's: every vertex but its normal, index and height must be the same.
+// checkout's: every corner but its normal, and every height, must be the same.
 import { build } from 'esbuild'
 import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -89,14 +89,25 @@ class Card {
         const { start, count } = g.drawRange
         if (draws && count > 0) {
           const hash = createHash('sha1').update(start + ' ' + count)
-          // Normals may be kept in fewer bits: bench/city-build.mjs compares those.
-          for (const name of Object.keys(g.attributes).sort())
-            if (name !== 'normal') hash.update(name + this.hash(g.attributes[name]))
           if (o.instanceMatrix) hash.update(this.hash(o.instanceMatrix) + o.count)
-          if (g.index) {
-            // The tail past the drawn part is never read. Width doesn't matter.
-            const { copy } = this.buffers.get(g.index)
-            hash.update(new Uint8Array(Uint32Array.from(copy.subarray(start, Math.min(copy.length, start + count))).buffer))
+          // What each corner is, not how the vertices are numbered: a build may
+          // hold equal ones once. Normals may be kept in fewer bits, which
+          // bench/city-build.mjs compares.
+          const index = g.index && this.buffers.get(g.index).copy
+          const end = Math.min(index ? index.length : g.attributes.position.count, start + count)
+          for (const name of Object.keys(g.attributes).sort()) {
+            const a = g.attributes[name]
+            if (name === 'normal') continue
+            if (!index || a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute) {
+              hash.update(name + this.hash(a))
+              if (index) hash.update(Uint32Array.from(index.subarray(start, end)))
+              continue
+            }
+            const { copy } = this.buffers.get(a),
+              n = a.itemSize,
+              corners = new copy.constructor((end - start) * n)
+            for (let i = start, to = 0; i < end; i++) for (let j = 0; j < n; j++) corners[to++] = copy[index[i] * n + j]
+            hash.update(name).update(new Uint8Array(corners.buffer))
           }
           draws.push(path + ' ' + hash.digest('base64'))
         }

@@ -223,10 +223,36 @@ function write(groups: Portion[], into: T.TypedArray) {
     }
   }
 }
+// A portion's triangles in runs that count from a vertex of their own, each in
+// half the space. A block's builders add one thing after another, so a portion
+// takes a run or two. Only a triangle wider than that keeps its long numbers.
+function short({ box, indices, start, end, showing }: Portion): Portion[] {
+  const runs: Portion[] = []
+  for (let from = start; from < end; ) {
+    let to = from,
+      base = Infinity,
+      top = 0
+    for (; to < end; to += 3) {
+      const least = Math.min(base, indices[to], indices[to + 1], indices[to + 2]),
+        most = Math.max(top, indices[to], indices[to + 1], indices[to + 2])
+      if (most - least > 65535 && to > from) break
+      base = least
+      top = most
+    }
+    const wide = top - base > 65535,
+      own = wide ? new Uint32Array(to - from) : new Uint16Array(to - from)
+    if (wide) base = 0
+    // Not Uint16Array.from: it gathers every number in a list first.
+    for (let i = from; i < to; i++) own[i - from] = indices[i] - base
+    runs.push({ box, indices: own, base, start: 0, end: own.length, showing })
+    from = to
+  }
+  return runs
+}
 /**
  * After the first cullDecor: keep only the immutable copy, not a second array
- * for the part in view. Packed, each portion counts from its first vertex and
- * most fit in half the space, but completeIndices can't be asked for.
+ * for the part in view. Packed, it takes half the space, but completeIndices
+ * can't be asked for.
  */
 export function lendIndex(g: T.BufferGeometry, packed: boolean) {
   const groups = parts.get(g),
@@ -234,25 +260,7 @@ export function lendIndex(g: T.BufferGeometry, packed: boolean) {
   if (!groups || !index || isLent(index)) return
   const { array } = index,
     whole = groups[0]?.indices
-  if (packed)
-    for (const group of groups) {
-      const own = group.indices.subarray(group.start, group.end)
-      let least = Infinity,
-        most = 0
-      for (const i of own) {
-        if (i < least) least = i
-        if (i > most) most = i
-      }
-      const near = most - least < 65536
-      group.base = near ? least : 0
-      if (near) {
-        // Not Uint16Array.from: it gathers every number in a list first.
-        const short = (group.indices = new Uint16Array(own.length))
-        for (let i = 0; i < own.length; i++) short[i] = own[i] - least
-      } else group.indices = own.slice()
-      group.start = 0
-      group.end = own.length
-    }
+  if (packed) groups.splice(0, Infinity, ...groups.flatMap(short))
   lend(index, (into) => write(groups, into))
   free(array)
   if (packed) free(whole)
