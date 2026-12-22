@@ -398,6 +398,9 @@ def tidy(items, wear=1):
         def make():
             model()
             for s in (s for v in kit.item.parts.values() for s in v):
+                if low() and s.rub:
+                    # Few corners spread the wear wide: hold it back.
+                    s.rub = lambda x, y, z, f=s.rub: .6 * f(x, y, z)
                 if s.finish in soft and not s.rub:
                     s.wear, s.fine = 0, max(s.fine, 20)
                 elif s.fine == 7:
