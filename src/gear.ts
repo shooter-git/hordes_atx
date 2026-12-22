@@ -1,10 +1,8 @@
-import { form } from './form'
 import { supportFits, supportOffset } from './fit'
 import { contactShade, movingShade } from './contactShade'
 import { loads, palmX } from './carry'
 import { Coated } from './coatings'
 import { acoustic } from './strings'
-import propShade from './data/propShade.json'
 import { weather } from './patina'
 import { armoury } from './arsenalShade'
 import { arsenalReady, assemble, loadArsenal, type Level } from './arsenal'
@@ -215,8 +213,8 @@ function model(name:string,level:Level='full'){
   load.box(metal,0,.03,-.515,.024,.002,.03)
   load.box(metal,0,.03,-.515,.002,.024,.03)
   load.cyl(metal,0,.03,-.535,.006,.012,phi,0,8)
- }else if(!form(name,hull,motion,load)){
-  // The two salvage items retain their hand-authored painted casings.
+ }else{
+  // A plain gun of the right size, for the moment before the models arrive.
   const bow=name==='Crossbow',nail=name==='Nail gun'
   const main=nail?0xe5aa35:0x4d6260
   const len=short?.211:.48
@@ -268,17 +266,12 @@ function model(name:string,level:Level='full'){
  for(const [label,b,material] of [['shell',hull,armor],['motion',motion,armor],['load',load,armor],['accent',accent,glow]] as const){
   if(!b.idx.length)continue
   const mesh=b.mesh(material);mesh.name=label;mesh.castShadow=false;mesh.receiveShadow=false
-  // A model reserves UV.x for baked light loss and UV.y for the
-  // finish offset. Clones share the buffer without sharing animation.
+  // UV.x is light lost in corners, UV.y where the finish's pattern starts.
+  // Clones share the buffer without sharing animation.
   if(material===armor){
-   const key=name+'/'+label
-   const bytes=(propShade as Record<string,string>)[key]
-   const ao=bytes?atob(bytes):''
    const uv=mesh.geometry.attributes.uv
    const offset=(hash(name)*.61803398875)%1
-   if(ao.length===uv.count){
-    for(let j=0;j<uv.count;j++)uv.setXY(j,1-ao.charCodeAt(j)/255,offset)
-   }
+   for(let j=0;j<uv.count;j++)uv.setXY(j,0,offset)
   }
   obj.add(mesh)
  }
