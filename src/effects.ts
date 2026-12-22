@@ -1,3 +1,4 @@
+import { cues } from './creatures/cues'
 import * as T from 'three'
 import { arms, gunAim, mountedGun, weapons, type Fire, type Player, type Simulation, type Sfx } from './sim'
 import { dist } from './city'
@@ -182,6 +183,10 @@ export class Effects extends T.Group {
       } else if (e.type === 'brood') {
         // A crawler slides out of its caul in a spray of fluid.
         for (let i = 0; i < 10; i++) this.spawn('blood', new T.Vector3(e.x, e.y + 0.7, e.z), i % 2 ? 0x760f08 : 0x9a7a52, 0.35, 2.2, 0.6)
+      } else if (e.type === 'beast') {
+        // A creature's weight in the ground, harder the closer it is.
+        const k = cues[e.name]?.shake ?? 0
+        if (k) this.shake = Math.max(this.shake, k / Math.max(1, dist(e, p) / 6))
       } else if (e.type === 'step' && e.name === 'gorger') {
         // The ground shakes under a Gorger's tread, harder the closer it is.
         this.shake = Math.max(this.shake, 0.6 / Math.max(1, dist(e, p) / 6))

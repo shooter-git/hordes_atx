@@ -12,6 +12,7 @@ import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {Batch,random,hash} from './mesh'
 import {broodModel,breathe} from './brood'
 import {GorgerBody,gorgerReady,loadGorger} from './gorger'
+import {Menagerie} from './creatures/menagerie'
 import {gesture,infectedReady,loadInfected,sculpted} from './infected'
 import {build,lobbyY,type Access,type Zombie,type Simulation,type Player,type Pos} from './sim'
 import {clamp} from './city'
@@ -453,6 +454,8 @@ export class Horde extends T.Group{
  // Teammates keep the plain bodies: living people, in the clothes they had.
  private allies:T.SkinnedMesh[][]=shirts.map(()=>[])
  private illumination=new ActorLight()
+ /** The rare creatures with bodies of their own (src/creatures). */
+ readonly menagerie=new Menagerie(this.illumination)
  private material=new T.MeshLambertMaterial({vertexColors:true})
  private teammate=new T.MeshLambertMaterial({vertexColors:true,color:0x91fff6})
  private far=farBatch(this.illumination)
@@ -470,7 +473,7 @@ export class Horde extends T.Group{
   this.teammate.map=this.material.map
   this.teammate.defines={TEAMMATE:1}
   this.illumination.apply(this.teammate)
-  this.add(this.far.mesh)
+  this.add(this.far.mesh,this.menagerie)
   // Fetch the Gorger's model in the background, ready before one is met.
   void loadGorger()
  }
@@ -479,6 +482,7 @@ export class Horde extends T.Group{
   * in until then, and for good if the files can't be had.
   */
  async dress(renderer:T.WebGLRenderer,small:boolean){
+  void loadInfected(renderer,this.illumination,small).then(()=>this.menagerie.load(renderer,small))
   if(!await loadInfected(renderer,this.illumination,small))return
   for(const pool of this.near){
    for(const m of pool)this.remove(m)
@@ -553,7 +557,8 @@ export class Horde extends T.Group{
   const room=p.inside?sim.access.find(a=>a.id===p.inside):undefined
   const limit=[180,300,490,780][quality]
   // Only bodies awake in the simulation can be within the crowd range.
-  const near=(sim.active??sim.state.zombies).filter(a=>a.inside===p.inside&&poses(a,p)<limit**2)
+  const all=(sim.active??sim.state.zombies).filter(a=>a.inside===p.inside&&poses(a,p)<limit**2)
+  const near=this.menagerie.draw(all,sim,p,quality,dt,q=>room?lobbyY(room,q.z):paving&&!p.roof&&q.y>=0?paving.height(q.x,q.z,sim.ground(q.x,q.z,q.y)):sim.support(q.x,q.z,q.y+.5).y,view)
   // A Brood is a mound of flesh and a Gorger a body of its own: each drawn
   // apart from the crowd.
   this.nest(near.filter(a=>a.kind==='brood'))

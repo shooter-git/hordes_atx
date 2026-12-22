@@ -1,3 +1,4 @@
+import {cues} from './creatures/cues'
 import { dist } from './city'
 import { arms, thermite, thrown, type Player, type Pos, type Sfx, type Simulation } from './sim'
 import bank from './data/sfx.json'
@@ -491,6 +492,10 @@ export class Sound {
     // A wet tearing as a crawler slides out of its caul.
     this.play('hit-flesh',b,t,.8,.55,true)
     this.play('body-fall',b,t+.25,.6,.7)
+    break
+   case 'beast':
+    // A creature's own noises: recordings already here, layered in src/creatures/cues.ts.
+    for(const [key,gain,rate,after=0] of cues[e.name]?.sounds??[])this.play(key,b,t+after,gain,rate*(.97+Math.random()*.06),true)
     break
    case 'howl':
     this.play('howl',b,t,1,.92+hash(e.id)%10/100,true)
