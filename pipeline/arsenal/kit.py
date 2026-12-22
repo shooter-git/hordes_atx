@@ -28,7 +28,7 @@ from mathutils.bvhtree import BVHTree
 # Finish numbers are shared with src/arsenal.ts.
 finishes = ['paint', 'steel', 'bright', 'enamel', 'polymer', 'rubber', 'wood', 'timber',
             'concrete', 'cloth', 'paper', 'galvanised', 'brass', 'cast', 'lens', 'leather',
-            'glow', 'glass', 'wire', 'flesh', 'ground', 'liquid', 'chequer', 'knurl']
+            'glow', 'glass', 'wire', 'flesh', 'ground', 'liquid', 'chequer', 'knurl', 'stipple', 'cased']
 # Drawn in a second pass, so what is behind them shows through.
 clear = ('glass', 'liquid')
 
@@ -391,26 +391,41 @@ def cutter(kind, *a, **k):
     return s
 
 
+rake = .24  # src/fit.ts leans the glove by the same
+
+
 @contextmanager
 def raked():
     """The grip leans back below the frame."""
     m = Matrix.Identity(4)
-    m[2][1] = -.18
-    m[2][3] = -8.8
+    m[2][1] = -rake
+    m[2][3] = 2 - 60 * rake
     frames.append(frames[-1] @ m)
     yield
     frames.pop()
 
 
-def grip(c, f, panel=None, pf=None, cap=None):
-    """The one grip every gun shares: src/fit.ts closes the right glove on it."""
+def grip(c, f, panel=None, pf=None, cap=None, bottom=-128):
+    """The one grip every gun shares: src/fit.ts closes the right glove on it,
+    within 20.5 mm either side and 32 mm fore and aft: below y -36 in front
+    and, for the web of the thumb, below y -18 behind."""
+    n, k = 30, .56
+    rows = []
+    for y, w, front, back in ((-13, 13, -24, 20), (-20, 13.6, -26, 24), (-28, 15, -28, 26.6), (-37, 16.4, -29, 28), (-46, 17.4, -30, 29.6), (-60, 18.6, -30.8, 30.8), (-78, 19.2, -31, 31.2),
+                              (-98, 19, -30.8, 31), (-110, 18.5, -30.4, 30.4), (bottom + 4, 18, -30.6, 30.4), (bottom, 17, -29.6, 29.4)):
+        g = lambda t: copysign(abs(t) ** k, t)
+        rows.append([(w * g(cos(a)), y, (front + back) / 2 + (back - front) / 2 * g(sin(a))) for a in (tau * (j + .5) / seg(n, 12) for j in range(seg(n, 12)))])
     with raked():
-        oval(c, f, [(-44, -73, 12, 44), (-40, -74, 21, 49), (-30, -74, 26, 53), (-20, -74, 28, 54), (21, -74, 28, 54),
-                    (34, -74, 25, 54), (41, -74, 14, 53), (42, -74, 9, 52)], .31, 28)
-        both(panel or c, pf or f, [(-30, -34), (-21, -24), (22, -24), (32, -41), (32, -118), (-19, -121), (-26, -113)], 24.9,
-             3.2, 1.1, 2)
-        if not low():
-            screws(cap or 0x43484d, 3, -112, 28.1, 2.4)
+        body = solid(c, f, rows, 1.2, 2)
+        body.grain = 'y'
+        if panel:
+            for s in (-1, 1):
+                p = plate(panel, pf or f, [(-19, -44), (-10, -41), (8, -41), (18, -46), (22, -58), (22.5, -106), (17, -118), (-14, -118), (-21, -111), (-23, -80), (-22, -56)],
+                          *sorted((13 * s, 20 * s)), 1.6, segments=2)
+                p.grain = 'y'
+            if not low():
+                screws(cap or 0x43484d, 0, -82, 19.9, 2.9)
+    return body
 
 
 # ---- finishing -----------------------------------------------------------
@@ -540,7 +555,7 @@ def finish(skin):
             if len(e.link_faces) != 2:
                 continue
             f, g = e.link_faces
-            worn = f[tag] != g[tag] or (f[tag] and g[tag]) if size else e.calc_face_angle(0) > max(.5, skin.smooth) and e.is_convex
+            worn = (f[tag] or g[tag]) and e.is_convex if size else e.calc_face_angle(0) > max(.5, skin.smooth) and e.is_convex
             if worn:
                 rims.append(tuple(m @ v.co for v in e.verts))
     bm.free()
@@ -708,6 +723,28 @@ def build(name, model, out):
     path = Path(out) / (name.lower().replace(' ', '-') + '.npz')
     path.parent.mkdir(parents=True, exist_ok=True)
     np.savez(path, **data)
+
+
+def grooves(body, centres, y0, y1, x, depth=.9, width=1.9, lean=0, wall=.5):
+    """Grasping grooves milled into both sides: wide at the skin, narrow below."""
+    if low():
+        return
+    tools = []
+    for s in (-1, 1):
+        for z in centres:
+            with at(0, (y0 + y1) / 2, z, rx=lean):
+                h = (y1 - y0) / 2
+                outer, inner = x + 3, x - depth
+                k = (outer - inner) / depth * wall
+                ring = lambda w, u: [(s * u, -h, -w), (s * u, -h, w), (s * u, h, w), (s * u, h, -w)]
+                tools.append(cutter(lambda c, f: solid(c, f, [ring(width / 2 - wall, inner), ring(width / 2 - wall + k, outer)])))
+    body.cut(*tools)
+
+
+def drilled(body, *holes):
+    """Round holes: (axis, u, v, depth from, depth to, radius)."""
+    body.cut(*[cutter(pin, *(dict(x=((b + e) / 2, v, u), y=(u, (b + e) / 2, v), z=(u, v, (b + e) / 2))[axis]), r, abs(e - b), axis, 24, 0)
+               for axis, u, v, b, e, r in holes])
 
 
 def rough(x, y, z, k=.05):

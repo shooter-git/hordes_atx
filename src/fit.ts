@@ -1,9 +1,13 @@
 // Glove sculpt in palm coordinates. The hand and its cuff share one
 // boundary and follow the same deformation before final mirroring.
-export type Fit = 'palm' | 'long' | 'wide' | 'low'
+// mag: a fist round a magazine or a round being brought to the gun. cup: the
+// support hand laid over the firing hand on a handgun.
+export type Fit = 'palm' | 'long' | 'wide' | 'low' | 'mag' | 'cup'
+// Fists close round an upright grip; the others lie under a barrel.
+export const upright = (fit: Fit): fit is 'palm' | 'mag' | 'cup' => fit === 'palm' || fit === 'mag' || fit === 'cup'
 
-export type SupportFit = Exclude<Fit, 'palm'>
-export const supportFits = new Map<string, Fit>([
+export type SupportFit = 'long' | 'wide' | 'low'
+export const supportFits = new Map<string, 'palm' | SupportFit>([
   ['Pistol', 'palm'],
   ['Shotgun', 'wide'],
   ['Rifle', 'long'],
@@ -20,14 +24,19 @@ export const supportFits = new Map<string, Fit>([
 // Half extents of the space inside the glove, then the offset of the palm
 // along its contact normal. All measurements are local to the artwork.
 const profiles = {
-  palm: { width: 0.029, depth: 0.04, offset: 0 },
-  wide: { width: 0.056, depth: 0.035, offset: 0.00335 },
-  long: { width: 0.034, depth: 0.035, offset: 0.0031 },
+  palm: { width: 0.0192, depth: 0.0307, offset: 0 },
+  wide: { width: 0.0245, depth: 0.0245, offset: 0.00335 },
+  long: { width: 0.025, depth: 0.0245, offset: 0.0031 },
   low: { width: 0.034, depth: 0.03, offset: 0.0041 },
+  mag: { width: 0.016, depth: 0.038, offset: 0 },
+  cup: { width: 0.047, depth: 0.06, offset: 0 },
 }
+// How far a grip leans back as it goes down (pipeline/arsenal/kit.py, raked).
+export const rake = 0.24
 export function supportOffset(fit: SupportFit, lower: number, away: number): [number, number, number] {
   const depth = { low: 0.183, wide: 0.383, long: 0.3 }[fit]
-  const drop = fit === 'low' ? 0.102 + 0.103 * Math.min(1, lower * 3) : 0
+  // The middle of the fore-end: under the barrel, or round a pump's tube.
+  const drop = fit === 'low' ? 0.102 + 0.103 * Math.min(1, lower * 3) : fit === 'long' ? -0.017 : -0.001
   const shift = { low: 0, long: -0.026, wide: 0.037 }[fit]
   return [-away * 0.064, -drop - lower * 0.25, -depth + away * shift]
 }
@@ -43,6 +52,27 @@ export function finger(fit: Fit, i: number) {
     a + Math.cos((j * Math.PI) / 8) * curve,
     -b - Math.sin((j * Math.PI) / 8) * curve,
   ]
+  if (fit !== 'low') {
+    // Across the front, then round its far corner as far as they reach.
+    const tip = (s: number) => {
+      const past = Math.max(0, s - 2 * a) / curve
+      return [a - Math.min(s, 2 * a) - Math.sin(past) * curve, -b - Math.cos(past) * curve + 0.002 * (s / 0.05)]
+    }
+    const reach = fit === 'cup' ? 0.052 : 0.049
+    return [
+      [x + 0.001, 0.011],
+      [x + 0.0035, 0.002],
+      [x + 0.0045, -b * 0.3],
+      [x + 0.004, -b * 0.6],
+      [x + 0.003, -b * 0.84],
+      arc(0),
+      arc(1),
+      arc(2),
+      arc(3),
+      arc(4),
+      ...[0.2, 0.45, 0.69, 0.86, 0.96, 1].map((t) => tip(t * reach * length)),
+    ]
+  }
   return [
     [x + 0.002, 0.011],
     [x + 0.005, 0.001],
@@ -63,7 +93,7 @@ export function finger(fit: Fit, i: number) {
   ]
 }
 export function fitLeather(fit: Fit, pos: number[], panels: number[]) {
-  const main = fit === 'palm'
+  const main = upright(fit)
   const { width: a, depth: b, offset } = profiles[fit]
   for (let i = 0; i < pos.length; i += 3) {
     let x = pos[i],
@@ -71,8 +101,8 @@ export function fitLeather(fit: Fit, pos: number[], panels: number[]) {
       z = pos[i + 2]
     const panel = panels[i / 3] ?? 3
     if (panel === 2 && main) {
-      x *= 1.19
-      z *= 1.32
+      x *= (1.19 * (a + 0.004)) / 0.033
+      z *= (1.32 * (b + 0.012)) / 0.052
     }
     if (panel === 0) {
       x += a - 0.023
@@ -91,10 +121,20 @@ export function fitLeather(fit: Fit, pos: number[], panels: number[]) {
       z *= k
     }
     if (main) {
-      if (panel === 3) z += 0.01
-      y -= 0.028
-      if (y > -0.046) y = -0.036 - 0.01 * Math.exp((-y - 0.046) / 0.01)
-      z += 0.002 - (y + 0.06) * 0.18
+      if (panel === 3) {
+        x += a - 0.029
+        z += b - 0.03
+      }
+      if (fit !== 'mag') {
+        // Fingers stay under the trigger guard; the web of the thumb rides
+        // higher up the back strap, and the whole hand slants with it.
+        const t = panel >= 2 ? 1 : Math.min(1, Math.max(0, (z + 0.022) / 0.04))
+        const lift = 0.016 * t * t * (3 - 2 * t)
+        y -= 0.028 - lift
+        const top = lift - 0.036
+        if (y > top - 0.01) y = top - 0.01 * Math.exp((top - 0.01 - y) / 0.01)
+      }
+      z += 0.002 - (y + 0.06) * rake
       pos[i] = x
       pos[i + 1] = y
       pos[i + 2] = z
@@ -118,4 +158,11 @@ export function sideThumb(fit: SupportFit, row: number) {
     -0.081 + 0.061 * t - 0.019 * arch,
     b + 0.011 + 0.012 * arch - 0.005 * t,
   ]
+}
+
+// The thumb of a hand laid over a handgun points along its side at the target.
+export function forwardThumb(row: number) {
+  const t = row / 17
+  const { width: a } = profiles.cup
+  return [a + 0.012 - 0.008 * t + 0.006 * Math.sin(t * Math.PI), -0.052 + 0.036 * Math.min(1, t * 1.6), 0.052 - 0.112 * t]
 }
