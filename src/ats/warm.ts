@@ -64,8 +64,9 @@ export async function warm(view: GameView, player: Player) {
   scene.add(vehicles)
   scene.updateMatrixWorld(true)
   const lights: T.Light[] = []
+  // Not the lamps on no layer: a stand-in shines for each (src/steadyLights.ts).
   scene.traverse((o) => {
-    if ((o as T.Light).isLight) lights.push(o as T.Light)
+    if ((o as T.Light).isLight && o.layers.mask) lights.push(o as T.Light)
   })
   const viewport = renderer.getViewport(new T.Vector4())
   const cameraMask = camera.layers.mask
