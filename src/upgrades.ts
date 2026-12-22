@@ -63,6 +63,10 @@ export const kitIds = Object.keys(kits) as Kit[]
 // The mariachi speaker is a throwable found at the Mexic-Arte Museum.
 export const mariachi = 'Mariachi speaker'
 export const mariachiSite: [number, number, string] = [-271, 872, 'Mexic-Arte Museum']
+// Bodies near enough to another's to take its kits: the troopers' SUV carries
+// patrol gear, the two family Teslas what fits any sedan.
+const cousins: Record<string, string> = { 'State trooper SUV': 'Police cruiser', 'Tesla Model 3': 'Sedan', 'Tesla Model Y': 'Sedan' }
+export const kitBody = (name: string) => cousins[name] ?? name
 export const kitName = Object.fromEntries(kitIds.map((k) => [k, kits[k].name])) as Record<Kit, string>
 export const kitSites = kitIds.map((k) => [k, ...kits[k].site]) as [Kit, number, number, string][]
 export const kitByName = new Map(kitIds.map((k) => [kits[k].name, k]))
@@ -104,6 +108,8 @@ export const gear = {
   fob: { range: 600, near: 15 },
   runflat: { floor: 8, crash: 0.6 },
   silencer: { hearing: 31 },
+  // An electric car's tyres still carry, but not half as far as an engine.
+  electric: { hearing: 52 },
   battery: { speed: 14, accel: 8.5 },
   seat: { riders: 1 },
   // Bass and catfish bite in Lady Bird Lake: half a minute still on the water.

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { hash } from './mesh'
-import { bodyFinish, newWear, paneFinish, type Wear } from './fleetShade'
-import { drawLettering, sweep } from './fleetSheet'
+import { bodyFinish, finish, newWear, paneFinish, type Wear } from './fleetShade'
+import { digitCell, drawLettering, sweep } from './fleetSheet'
 
 // The vehicles modelled by pipeline/fleet (docs/fleet.md). They load in the
 // background; until a file has arrived, or where there is no page at all,
@@ -19,9 +19,10 @@ type PartHead = {
   count: number
   levels: [offset: number, bytes: number, indices: number][]
 }
-type Head = { name: string; count: number; lo: number[]; unit: number; wheels?: [number, number, number][]; vertices: [number, number]; parts: PartHead[] }
+type Digits = { at: [number, number, number]; tilt: number; size: number }
+type Head = { digits?: Digits[]; name: string; count: number; lo: number[]; unit: number; wheels?: [number, number, number][]; vertices: [number, number]; parts: PartHead[] }
 export type FleetPart = PartHead & { position: Float32Array; normal: Int16Array; surf: Uint8Array; sheet: Uint8Array; index: Uint32Array[] }
-export type FleetFile = { name: string; wheels: [number, number, number][]; parts: FleetPart[] }
+export type FleetFile = { digits: Digits[]; name: string; wheels: [number, number, number][]; parts: FleetPart[] }
 
 export function decodeFleet(file: ArrayBuffer, decoder: Decoder): FleetFile {
   const bytes = new Uint8Array(file)
@@ -55,7 +56,7 @@ export function decodeFleet(file: ArrayBuffer, decoder: Decoder): FleetFile {
     })
     return { ...p, position, normal, surf, sheet, index }
   })
-  return { name: head.name, wheels: head.wheels ?? [], parts }
+  return { name: head.name, digits: head.digits ?? [], wheels: head.wheels ?? [], parts }
 }
 
 /** Whether vertices stay in memory once the graphics card has them. */
@@ -193,7 +194,8 @@ export function assemble(files: FleetFile[]): Fitted {
 
 export const sources: Record<string, string[]> = {
   Sedan: ['sedan'],
-  'Police cruiser': ['sedan', 'police'],
+  // The cruiser is the sedan on steel wheels of its own.
+  'Police cruiser': ['sedan!wheel', 'police'],
   Pickup: ['pickup'],
   'City bus': ['bus'],
   'Fire truck': ['fire'],
@@ -203,9 +205,18 @@ export const sources: Record<string, string[]> = {
   'E-scooter': ['scooter'],
   Kayak: ['kayak'],
   'Pontoon boat': ['pontoon'],
+  'Tesla Model 3': ['model3'],
+  'Tesla Model Y': ['modely'],
+  Cybertruck: ['cybertruck'],
+  Cybercab: ['cybercab'],
+  Waymo: ['waymo'],
+  Zoox: ['zoox'],
+  'State trooper SUV': ['trooper'],
 }
 const fitted = new Map<string, Fitted>()
 export const install = (name: string, kind: Fitted) => fitted.set(name, kind)
+/** 'sedan!wheel' is the sedan's file without its wheel. */
+export const without = (file: FleetFile, part?: string): FleetFile => (part ? { ...file, wheels: part === 'wheel' ? [] : file.wheels, parts: file.parts.filter((p) => p.name !== part) } : file)
 export const fleetReady = (name: string) => fitted.has(name)
 
 const base = () => new URL('models/fleet/', new URL(import.meta.env.BASE_URL, document.baseURI))
@@ -217,7 +228,8 @@ export function loadFleet() {
     const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js')
     await Promise.all([MeshoptDecoder.ready, drawLettering()])
     const files = new Map<string, Promise<FleetFile>>()
-    const get = (name: string) => {
+    const get = async (entry: string) => {
+      const [name, part] = entry.split('!')
       let f = files.get(name)
       if (!f) {
         f = fetch(new URL(name + '.bin', base())).then(async (r) => {
@@ -226,7 +238,7 @@ export function loadFleet() {
         })
         files.set(name, f)
       }
-      return f
+      return without(await f, part)
     }
     // Ask for everything at once: one after another, these files alone took
     // some computers seven seconds.
@@ -255,18 +267,25 @@ export function loadFleet() {
 // and pickup have always worn.
 const coats: Record<string, number[]> = {
   Sedan: [0x476a73, 0x8f9396, 0x2b2e32, 0xc9c7bf, 0x6e1f1c, 0x2f4a3a, 0x31415c, 0x8b7f6a],
-  'Police cruiser': [0x1d232b],
+  'Police cruiser': [0x0b0d10],
   'City bus': [0xe1dcca],
-  'Fire truck': [0x9c1712],
+  'Fire truck': [0x86110d],
   'Golf cart': [0xe8e2d3, 0x4d634e, 0x9fb0b8],
   Pedicab: [0xedb332],
   Bike: [0xb44431, 0x2f6f73, 0xd6d4cc],
   'E-scooter': [0x3ab897],
   Kayak: [0xe88726, 0x3d7f4a, 0xb8322a],
+  'Tesla Model 3': [0xd9dadb, 0x14161a, 0x53585e, 0x1f3f78, 0x8f1220],
+  'Tesla Model Y': [0xd9dadb, 0x7d8388, 0x8f1220, 0x1f3f78],
+  Cybertruck: [0x9b9fa1],
+  Cybercab: [0x9d865c],
+  Waymo: [0xe2e4e5],
+  Zoox: [0x7fa3a1],
+  'State trooper SUV': [0x0c0e11],
   Pickup: [0xb65730, 0xd6d4cc, 0x23272c, 0x7d868c, 0x274a6b, 0x6d1b18, 0x4b5a41, 0x9c8a63],
 }
 // Doors, sweeps and bands; then cloth, webbing and hose.
-const seconds: Record<string, number> = { 'Police cruiser': 0xe8e7df, 'City bus': 0x137282, 'Fire truck': 0xe8e2d3 }
+const seconds: Record<string, number> = { 'Police cruiser': 0xe8e7df, 'City bus': 0x137282, 'Fire truck': 0xe4e3dd, 'State trooper SUV': 0xe6e5df }
 const thirds: Record<string, number> = { 'City bus': 0xd08a1e, 'Fire truck': 0xb9b09a }
 // Ids run in order, so stir them: neighbours must not match.
 const chance = (s: string) => (Math.imul(hash(s) ^ (hash(s) >>> 13), 0x9e3779b1) >>> 0) / 4294967296
@@ -352,6 +371,13 @@ const lampsAt: Record<string, { head?: number[]; tail?: number[] }> = {
   Pedicab: { head: [0, 0.865, -0.52], tail: [0.44, 0.62, 1.52] },
   Bike: { head: [0, 0.845, -0.52], tail: [0, 0.53, 0.9] },
   'E-scooter': { head: [0, 1.02, -0.42], tail: [0, 0.245, 0.58] },
+  'Tesla Model 3': { head: [0.7, 0.6, -2.2], tail: [0.74, 0.85, 2.15] },
+  'Tesla Model Y': { head: [0.72, 0.77, -2.25], tail: [0.76, 1.07, 2.25] },
+  Cybertruck: { head: [0.7, 0.99, -2.8], tail: [0.6, 1.2, 2.85] },
+  Cybercab: { head: [0.62, 0.59, -2.05], tail: [0.6, 0.79, 2.1] },
+  Waymo: { head: [0.68, 0.78, -2.2], tail: [0.74, 0.98, 2.2] },
+  Zoox: { head: [0.455, 0.775, -1.66], tail: [0.455, 0.775, 1.66] },
+  'State trooper SUV': { head: [0.75, 0.86, -2.6], tail: [0.93, 1.24, 2.68] },
 }
 const glowFinish = new T.ShaderMaterial({
   transparent: true,
@@ -428,6 +454,7 @@ function glowFor(name: string) {
   return mesh
 }
 
+const robotaxis = new Set(['Cybercab', 'Waymo', 'Zoox'])
 type Seen = { name: string; hp: number; driver: string; speed: number; lights?: boolean }
 /** Level of detail, lamps and damage for one vehicle, once a frame. */
 export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: number, night: number, t: number, dt: number) {
@@ -453,11 +480,13 @@ export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: numb
   const slowing = on && dt > 0 && (Math.abs(v.speed) < 0.2 || (Math.abs(s.speed) - Math.abs(v.speed)) / dt > 2.2)
   s.brake += ((slowing ? 1 : 0) - s.brake) * Math.min(1, dt * 14)
   s.speed = v.speed
-  const siren = (on || v.lights) && (v.name === 'Police cruiser' || v.name === 'Fire truck')
+  const siren = (on || v.lights) && (v.name === 'Police cruiser' || v.name === 'State trooper SUV' || v.name === 'Fire truck')
   // Two quick flashes of one colour, then two of the other.
   const beat = (t * 2.4) % 2
   const flash = siren && ((beat % 1) * 5) % 1.6 < 0.8 && beat % 1 < 0.66 ? 1 + Math.floor(beat) : 0
-  lamps.value.set(on ? 0.35 + 0.65 * night : 0, on ? 0.3 * Math.max(night, 0.25) + s.brake : 0, flash, 0)
+  // A robotaxi with nobody in it stands with its hazards going.
+  const waiting = !v.driver && v.hp > 0 && robotaxis.has(v.name) && level < 2 ? (t % 0.9 < 0.45 ? 1 : 0) : 0
+  lamps.value.set(on ? 0.35 + 0.65 * night : waiting * 0.25, on ? 0.3 * Math.max(night, 0.25) + s.brake : waiting * 0.8, flash, waiting)
   if (on && night > 0.15 && level < 2 + quality) {
     if (!s.glow && (s.glow = glowFor(v.name))) {
       s.glow.onBeforeRender = () => {
@@ -482,20 +511,37 @@ export const cabinFiles: Record<string, string[]> = {
   'E-scooter': ['scooter-cab'],
   Kayak: ['kayak-cab'],
   'Pontoon boat': ['pontoon-cab'],
+  'Tesla Model 3': ['tesla-cab', 'tesla-hood'],
+  'Tesla Model Y': ['tesla-cab', 'modely-hood'],
+  Cybertruck: ['tesla-cab', 'cybertruck-hood'],
+  Cybercab: ['cybercab-cab'],
+  Waymo: ['waymo-cab'],
+  Zoox: ['zoox-cab'],
+  'State trooper SUV': ['trooper-cab', 'state-cab'],
 }
-// Half width, belt and roof heights, and where the roof starts.
-const rooms: Record<string, [number, number, number, number]> = {
-  Sedan: [0.8, -0.36, 0.5, -0.6],
-  'Police cruiser': [0.8, -0.36, 0.5, -0.6],
-  Pickup: [0.8, -0.36, 0.5, -0.6],
-  'City bus': [1.19, -0.57, 0.78, -0.98],
-  'Fire truck': [1.19, -0.56, 0.84, -0.98],
-  'Golf cart': [0.69, -9, 0.57, -1],
-  Pedicab: [0.6, -9, 0.4, 0.1],
-  'Pontoon boat': [1.18, -9, 0.95, -0.78],
+// Half width, belt and roof heights, where the roof starts, and how far left
+// of the middle the driver sits.
+const car: Room = [0.8, -0.36, 0.5, -0.6, 0.37]
+type Room = [number, number, number, number, number]
+const rooms: Record<string, Room> = {
+  Sedan: car,
+  'Police cruiser': car,
+  'Tesla Model 3': car,
+  'Tesla Model Y': car,
+  Cybertruck: car,
+  Cybercab: car,
+  Waymo: car,
+  Pickup: [0.8, -0.36, 0.5, -0.6, 0.42],
+  'State trooper SUV': [0.93, -0.36, 0.5, -0.6, 0.44],
+  'City bus': [1.19, -0.57, 0.78, -0.98, 0.55],
+  'Fire truck': [1.19, -0.56, 0.84, -0.98, 0.55],
+  Zoox: [0.78, -0.4, 0.5, -0.45, 0],
+  'Golf cart': [0.69, -9, 0.57, -1, 0.29],
+  Pedicab: [0.6, -9, 0.4, 0.1, 0],
+  'Pontoon boat': [1.18, -9, 0.95, -0.78, 0.52],
 }
 type Moving = { name: string; hub: T.Vector3; tilt: number; geometry: T.BufferGeometry }
-type CabinKind = { body: T.BufferGeometry; glass?: T.BufferGeometry; moving: Moving[] }
+type CabinKind = { body: T.BufferGeometry; glass?: T.BufferGeometry; moving: Moving[]; digits: Digits[] }
 const cabins = new Map<string, CabinKind>()
 
 export function assembleCabin(files: FleetFile[]): CabinKind {
@@ -514,6 +560,7 @@ export function assembleCabin(files: FleetFile[]): CabinKind {
   }
   const glass = parts.filter((p) => p.kind === 'glass')
   return {
+    digits: files.flatMap((f) => f.digits),
     body: pool(parts.filter((p) => p.kind === 'body')),
     glass: glass.length ? pool(glass) : undefined,
     moving: parts
@@ -521,10 +568,32 @@ export function assembleCabin(files: FleetFile[]): CabinKind {
       .map((p) => ({ name: p.name, hub: new T.Vector3(...p.at![0]), tilt: p.tilt ?? 0, geometry: pool([p]) })),
   }
 }
+// Two figures of a speed, side by side, read from the lettering sheet.
+function figures(size: number) {
+  const g = new T.BufferGeometry(), w = size * 0.6
+  const position: number[] = []
+  for (const x of [-w, 0]) position.push(x, -size / 2, 0, x + w, -size / 2, 0, x + w, size / 2, 0, x, size / 2, 0)
+  g.setAttribute('position', new T.Float32BufferAttribute(position, 3))
+  g.setAttribute('normal', new T.Float32BufferAttribute(Array(8).fill([0, 0, 1]).flat(), 3))
+  g.setAttribute('surf', new T.Float32BufferAttribute(Array(8).fill([finish('screen'), 255, 255, 0]).flat(), 4))
+  g.setAttribute('sheet', new T.Float32BufferAttribute(new Float32Array(16), 2))
+  g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7])
+  g.computeBoundingSphere()
+  return g
+}
+function write(g: T.BufferGeometry, n: number) {
+  const sheet = g.attributes.sheet as T.BufferAttribute
+  ;[n > 9 ? Math.floor(n / 10) % 10 : -1, n % 10].forEach((d, i) => {
+    // A corner of the sheet left clear stands for no figure.
+    const [a, b, c, e] = d < 0 ? [0.999, 0.001, 0.999, 0.001] : digitCell(d)
+    ;[[a, b], [c, b], [c, e], [a, e]].forEach(([u, v], k) => sheet.setXY(i * 4 + k, u, v))
+  })
+  sheet.needsUpdate = true
+}
 export const installCabin = (name: string, kind: CabinKind) => cabins.set(name, kind)
 export const cabinReady = (name: string) => cabins.has(name)
 
-export type CabinState = { wear: Wear; steer?: T.Object3D; speed?: T.Object3D; hull?: T.Object3D; yaw?: number; turn: number; pace: number; push: number }
+export type CabinState = { wear: Wear; steer?: T.Object3D; speed?: T.Object3D; hull?: T.Object3D; figures: T.BufferGeometry[]; shown?: number; yaw?: number; turn: number; pace: number; push: number }
 export function modelledCabin(name: string, id = ''): T.Group | undefined {
   const kind = cabins.get(name)
   if (!kind) return
@@ -532,14 +601,16 @@ export function modelledCabin(name: string, id = ''): T.Group | undefined {
   group.name = 'cockpit ' + name
   const wear = dressed(name, id)
   const room = rooms[name]
-  wear.room.value.set(...(room ?? [0, -9, 9, 9]))
-  const finish = bodyFinish(wear, true)
-  const body = new T.Mesh(kind.body, finish)
+  const [w, belt, roof, brow, berth] = room ?? [0, -9, 9, 9, 0]
+  wear.room.value.set(w, belt, roof, brow)
+  wear.berth.value = berth
+  const surface = bodyFinish(wear, true)
+  const body = new T.Mesh(kind.body, surface)
   body.receiveShadow = !room
   group.add(body)
-  const state: CabinState = { wear, turn: 0, pace: 0, push: 0 }
+  const state: CabinState = { wear, figures: [], turn: 0, pace: 0, push: 0 }
   for (const m of kind.moving) {
-    const plane = new T.Group(), mesh = new T.Mesh(m.geometry, finish)
+    const plane = new T.Group(), mesh = new T.Mesh(m.geometry, surface)
     plane.position.copy(m.hub)
     plane.rotation.x = m.tilt
     plane.add(mesh)
@@ -547,6 +618,14 @@ export function modelledCabin(name: string, id = ''): T.Group | undefined {
     if (m.name === 'steer') state.steer = mesh
     if (m.name === 'needle-speed') state.speed = mesh
     if (m.name === 'needle-hull') state.hull = mesh
+  }
+  for (const d of kind.digits) {
+    const mesh = new T.Mesh(figures(d.size), surface)
+    mesh.position.set(...d.at)
+    mesh.rotation.x = d.tilt
+    group.add(mesh)
+    state.figures.push(mesh.geometry)
+    write(mesh.geometry, 0)
   }
   if (state.speed) state.speed.rotation.z = -sweep(0)
   if (state.hull) state.hull.rotation.z = -sweep(1)
@@ -574,7 +653,10 @@ export function installKits(file: FleetFile) {
   }
 }
 /** An upgrade kit as fitted, with the pieces that come and go by name. */
-export function modelledKit(kit: string): T.Group | undefined {
+export function modelledKit(kit: string, vehicle = ''): T.Group | undefined {
+  // A part shaped for one body goes before the kit's usual one.
+  const shaped = kit + '@' + vehicle
+  if (kitParts.has(shaped)) kit = shaped
   if (!kitParts.has(kit)) return
   if (!kitFinish) {
     const wear = newWear()
@@ -615,6 +697,9 @@ export function driveCabin(o: T.Object3D, v: Seen & { yaw: number }, toSun: T.Ve
   o.position.y -= s.push * 0.0005
   if (s.steer) s.steer.rotation.z = -s.turn
   if (s.speed) s.speed.rotation.z = -sweep(Math.min(1, (Math.abs(v.speed) * 2.237) / 100))
+  const mph = Math.min(99, Math.round(Math.abs(v.speed) * 2.237))
+  if (s.shown !== mph) for (const g of s.figures) write(g, mph)
+  s.shown = mph
   if (s.hull) s.hull.rotation.z = -sweep(T.MathUtils.clamp(v.hp / 100, 0, 1))
   s.wear.wear.value.y = Math.max(0, 1 - v.hp / 100)
   s.wear.lamps.value.set(night, 0.3 * night, 0, 0)

@@ -4,6 +4,7 @@ import sys
 
 import bus
 import sedan
+import trooper
 from common import *
 
 
@@ -159,17 +160,17 @@ def ram(m):
         bolts(p, [(x, y, -2.500 + .34 * max(x - .45, 0) ** 1.4) for x in (.34, .68)], (0, 0, -1), .018)
 
 
-def lightbar(m):
+def lightbar(m, nose=True):
     """The patrol car has its bar already; the kit adds the horns and strobes."""
     p = m.part('lights', err=(.0008, .004, .014))
     y = on(sedan.body, x=0, z=.02)[1] + .145
     p.lathe([TRIM, TRIM, TRIM, UNDER, UNDER], [(-.13, .03), (-.06, .035), (.04, .085), (.05, .088), (.03, .07), (-.05, .02), (-.05, 0)], (.20, y + .085, .02), (0, 0, -1), 18)
     p.box(TRIM, (.20, y + .01, .04), (.08, .05, .10), .012)
     p.box(TRIM, (.44, y + .02, .0), (.16, .05, .12), .016)
-    p.box(BLUE_LIGHT, (.44, y + .065, .0), (.15, .05, .10), .018)
-    for x in (.30, .62):
+    p.box(STROBE_BLUE, (.44, y + .065, .0), (.15, .05, .10), .018)
+    for x in (.30, .62) if nose else ():
         q = on(sedan.body, x=x, y=.705, side=-1)
-        p.box(RED_LIGHT, q + [0, 0, -.012], (.11, .028, .03), .008)
+        p.box(STROBE_RED, q + [0, 0, -.012], (.11, .028, .03), .008)
 
 
 def flares(m):
@@ -354,8 +355,26 @@ def battery(m):
     p.tube(TRIM, smooth([(.05, .22, .07), (.06, .21, -.08), (.03, .25, -.30), (.025, .40, -.40)], 5), .007, 6)
 
 
+def for_the_suv(m, fit, *moves):
+    """The same patrol kit moved to the troopers' taller body."""
+    n = len(m.parts)
+    fit(m)
+    for p in m.parts[n:]:
+        p.head['name'] += '@State trooper SUV'
+        for row in p.rows:
+            row[..., 0] *= moves[0]
+            row[..., 1] += moves[1]
+            row[..., 2] += moves[2]
+
+
 if __name__ == '__main__':
     model = Model('kits')
     for fit in (plating, plow, fortress, hose, aerial, foam, ram, lightbar, flares, jingle, searchlight, generator, trailer, rack, seat, boat, paddler, battery):
         fit(model)
+    top = lambda z: on(trooper.form().body, x=0, z=z)[1]
+    was = lambda z: on(sedan.body, x=0, z=z)[1]
+    for_the_suv(model, ram, 1.10, .17, -.36)
+    for_the_suv(model, lambda m: lightbar(m, False), 1.06, top(.05) - was(.02), .05)
+    for_the_suv(model, flares, 1.0, top(2.05) - was(1.86), .19)
+    for_the_suv(model, jingle, 1.0, top(.95) - was(.52), .43)
     model.save(sys.argv[1])

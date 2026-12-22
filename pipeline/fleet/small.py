@@ -139,7 +139,7 @@ def cart_wheel(model, r, width, at):
     t.lathe([ALLOY, GLOSS, GLOSS], [(w - .05, .036), (w - .024, .030), (w - .014, .022), (w - .014, 0)], n=16)
 
 
-def cart(ROOF=1.845, HELM=-.29):
+def cart(ROOF=1.845, HELM=-.29, wheel=True):
     F, B, HUB, R = -.91, .83, .574, .218
     model = Model('cart')
     arch = lambda y, z: np.hypot(np.maximum(y - R, 0), np.minimum(np.abs(z - F), np.abs(z - B)))
@@ -212,10 +212,11 @@ def cart(ROOF=1.845, HELM=-.29):
     a = 2 * pi * np.arange(20) / 20
     tilt = turn(-1.0)
     c = np.array([HELM, .998, -.376])
-    one.tube(TRIM, np.stack([.18 * np.cos(a), .18 * np.sin(a), 0 * a], 1) @ tilt.T + c, .013, 7, closed=True)
-    for k in (0, 2.3, 4.0):
-        one.tube(STEEL, [c, c + tilt @ np.array([.175 * np.cos(k), .175 * np.sin(k), 0])], .008, 5)
-    one.tube(TRIM, [c, (HELM, .80, -.56)], .022, 8)
+    if wheel:
+        one.tube(TRIM, np.stack([.18 * np.cos(a), .18 * np.sin(a), 0 * a], 1) @ tilt.T + c, .013, 7, closed=True)
+        for k in (0, 2.3, 4.0):
+            one.tube(STEEL, [c, c + tilt @ np.array([.175 * np.cos(k), .175 * np.sin(k), 0])], .008, 5)
+        one.tube(TRIM, [c, (HELM, .80, -.56)], .022, 8)
     for x in (-.36, -.22):
         one.box(RUBBER, (x, .39, -.55), (.08, .09, .015), .005, turn(-.6))
     for x, mat, h in ((-.24, ACCENT, .86), (.24, VINYL, .82)):
@@ -362,7 +363,7 @@ def kayak(stowed=True):
     return model
 
 
-def pontoon(HELM=.52, AHEAD=0., TALL=1.44):
+def pontoon(HELM=-.52, AHEAD=0., TALL=1.44, wheel=True):
     model = Model('pontoon')
     b = model.part('body', lift=.05, err=(.0012, .005, .016))
     d = model.part('fine', err=(.001, .005, .016), far=1)
@@ -412,20 +413,22 @@ def pontoon(HELM=.52, AHEAD=0., TALL=1.44):
     m.mat[:] = WHITE
     one.mesh(m)
     one.box(GLOSS, (HELM, TALL - .11, -.075 - AHEAD), (.52, .16, .03), .02, turn(-.5))
-    for x, uv in ((-.13, SPEED), (.13, HULL)):
-        q = np.array([HELM + x, TALL - .105, -.054 - AHEAD])
-        tilt = turn(-.5)
-        one.decal(SCREEN, [q + tilt @ np.array(k) for k in ((-.06, -.06, 0), (.06, -.06, 0), (.06, .06, 0), (-.06, .06, 0))], uv)
+    if wheel:
+        for x, uv in ((-.13, SPEED), (.13, HULL)):
+            q = np.array([HELM + x, TALL - .105, -.054 - AHEAD])
+            tilt = turn(-.5)
+            one.decal(SCREEN, [q + tilt @ np.array(k) for k in ((-.06, -.06, 0), (.06, -.06, 0), (.06, .06, 0), (-.06, .06, 0))], uv)
     g = model.part('glass', kind='glass', mirror=False)
     q = [[(HELM + .33 * u, TALL - .02 + .26 * v, -.42 - AHEAD - .06 * (1 - u * u) + .10 * v) for u in np.linspace(-1, 1, 7)] for v in np.linspace(0, 1, 3)]
     g.grid(np.array(q), GLASS, uv=True)
     g.grid(np.array(q) + [0, 0, .006], GLASS, flip=True, uv=True)
     a = 2 * pi * np.arange(20) / 20
     tilt, c = turn(-.793), np.array([HELM + .017, TALL - .06, .06 - AHEAD])
-    one.tube(GLOSS, np.stack([.18 * np.cos(a), .18 * np.sin(a), 0 * a], 1) @ tilt.T + c, .014, 7, closed=True)
-    for k in range(5):
-        t = 2 * pi * k / 5
-        one.tube(CHROME, [c, c + tilt @ np.array([.175 * np.cos(t), .175 * np.sin(t), 0])], .007, 5)
+    if wheel:
+        one.tube(GLOSS, np.stack([.18 * np.cos(a), .18 * np.sin(a), 0 * a], 1) @ tilt.T + c, .014, 7, closed=True)
+        for k in range(5):
+            t = 2 * pi * k / 5
+            one.tube(CHROME, [c, c + tilt @ np.array([.175 * np.cos(t), .175 * np.sin(t), 0])], .007, 5)
     one.tube(STEEL, [(HELM + .28, TALL - .08, -.05 - AHEAD), (HELM + .30, TALL + .08, -.02 - AHEAD)], .012, 6)
     one.box(RED, (HELM + .30, TALL + .10, -.02 - AHEAD), (.05, .05, .05), .015)
     cushion(one, HELM + .017, .62, .24, 1.02, CREAM)
