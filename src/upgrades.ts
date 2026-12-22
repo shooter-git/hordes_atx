@@ -19,45 +19,52 @@ export type Kit =
   | 'tackle' | 'drybag'
   | 'bowgun' | 'grill'
   | 'jingle' | 'fortress' | 'ejector' | 'duster'
-export type KitSpec = { name: string; vehicle: string; fit: number; site: [number, number, string]; note: string }
-const grackle = Object.fromEntries((config.grackle.kits as [string, number, number, string][]).map(([k, x, z, n]) => [k, [x, z, n]])) as Record<string, [number, number, string]>
+  | 'rimgun' | 'bombs' | 'fireworks' | 'fans' | 'anchor' | 'tough'
+export type KitSpec = { name: string; vehicle: string; fit: number; site: [number, number] }
+const grackle = Object.fromEntries((config.grackle.kits as [string, number, number, string][]).map(([k, x, z]) => [k, [x, z]])) as Record<string, [number, number]>
 // Sites in map metres from OpenStreetMap points: x = (lon + 97.74) * 96200,
-// z = (30.2747 - lat) * 110980.
+// z = (30.2747 - lat) * 110980. The place is named beside each.
 export const kits: Record<Kit, KitSpec> = {
-  flame: { name: 'Flamethrower kit', vehicle: 'Grackle', fit: 20, site: grackle.flame, note: 'about 7.6 m of flame on the gun mount' },
-  pod: { name: 'Searchlight pod', vehicle: 'Grackle', fit: 20, site: grackle.pod, note: 'a searchlight and a siren' },
-  winch: { name: 'Cargo winch', vehicle: 'Grackle', fit: 20, site: [573, 634, 'Valero, I-35 service road'], note: 'lift a car or a crate on a sling and drop it' },
-  cell: { name: 'Spare flight battery', vehicle: 'Grackle', fit: 20, site: [-595, 1663, 'Rivian, South Congress'], note: 'half as much flight again, heavier and slower' },
-  thermal: { name: 'Thermal camera', vehicle: 'Grackle', fit: 20, site: [549, -244, 'Dell Seton Medical Center'], note: 'see the infected through roofs and in the dark' },
-  speaker: { name: 'Loudspeaker', vehicle: 'Grackle', fit: 20, site: [-692, 1100, 'Austin City Hall'], note: 'call the crowd to the spot under the sight' },
-  wing: { name: 'Large paramotor wing', vehicle: 'Paramotor', fit: 12, site: [-1277, 324, 'REI, North Lamar'], note: 'glides further and lands softer, turns slower' },
-  flares: { name: 'Hand flares', vehicle: 'Paramotor', fit: 8, site: [-752, 1421, 'Lone Star Riverboat dock'], note: 'drop a burning flare that draws the infected near it' },
-  can: { name: 'Spare fuel can', vehicle: 'Paramotor', fit: 8, site: [-698, 1967, 'Chevron, South Congress'], note: 'one refill in the air when the tank runs dry' },
-  hose: { name: 'Charged hose', vehicle: 'Fire truck', fit: 20, site: [-356, -861, 'Austin Fire Station 2'], note: 'knocks the infected flat and puts out fires' },
-  ladder: { name: 'Aerial ladder', vehicle: 'Fire truck', fit: 20, site: [65, 1004, 'Austin Fire Station 1'], note: 'park beside a building and climb to its roof' },
-  foam: { name: 'Foam tank', vehicle: 'Fire truck', fit: 12, site: [-1106, -273, 'Chevron, North Lamar'], note: 'a slick that slows the infected walking through it' },
-  bumper: { name: 'Push bumper', vehicle: 'Police cruiser', fit: 12, site: [483, 717, 'APD Garage, East 8th'], note: 'rams barely hurt the car and throw the infected aside' },
-  lights: { name: 'Light bar and PA', vehicle: 'Police cruiser', fit: 12, site: [412, 756, 'APD Downtown Patrol'], note: 'turns the infected within about 150 m toward the car' },
-  spikes: { name: 'Road flare kit', vehicle: 'Police cruiser', fit: 8, site: [-428, 198, 'Travis County Constable, Lavaca'], note: 'a line of flares behind the car the infected will not walk through' },
-  armor: { name: 'Bus armor plating', vehicle: 'City bus', fit: 20, site: [539, 677, 'Flixbus stop, East 9th'], note: 'takes a third of the damage, heavies cannot shove it, four riders' },
-  plow: { name: 'Plow blade', vehicle: 'City bus', fit: 20, site: [260, -211, 'Megabus stop, San Jacinto'], note: 'pushes cars, crowds and street fixtures aside' },
-  lamp: { name: 'Truck searchlight', vehicle: 'Pickup', fit: 12, site: [-615, 1711, 'Yeti, South Congress'], note: 'a roof lamp that marks rare infected it lights' },
-  generator: { name: 'Portable generator', vehicle: 'Pickup', fit: 12, site: [589, 986, 'Chevron by I-35'], note: 'powers a charging pad after the grid fails' },
-  fob: { name: 'Remote car alarm', vehicle: 'Sedan', fit: 8, site: [465, 899, 'Gulf, East 7th'], note: 'set the alarm off from a distance' },
-  runflat: { name: 'Run-flat tires', vehicle: 'Sedan', fit: 12, site: [-569, 1813, 'Firestone, South Congress'], note: 'crashes cannot finish it off' },
-  silencer: { name: 'Quiet motor kit', vehicle: 'Golf cart', fit: 12, site: [-1378, 860, 'ChargePoint, Electric Drive'], note: 'the infected only hear it as close as a walker' },
-  trailer: { name: 'Ammo trailer', vehicle: 'Golf cart', fit: 12, site: [920, -1040, 'University Police Building'], note: 'carries a crate to restock the Grackle where it lands' },
-  battery: { name: 'Scooter battery', vehicle: 'E-scooter', fit: 8, site: [-196, -586, 'CapMetro Transit Store'], note: 'faster, and quicker off the mark' },
-  rack: { name: 'Bike rack', vehicle: 'Bike', fit: 8, site: [-1449, 785, "Mellow Johnny's Bike Shop"], note: 'carries one item so your hands are free' },
-  seat: { name: 'Passenger seat', vehicle: 'Pedicab', fit: 12, site: [-1403, 1675, 'Austin Tri Cyclist'], note: 'a second player rides and shoots' },
-  tackle: { name: 'Fishing tackle', vehicle: 'Kayak', fit: 8, site: [-181, 1563, 'Austin Rowing Club'], note: 'sit still on the water to catch a meal and heal' },
-  drybag: { name: 'Dry bag', vehicle: 'Kayak', fit: 8, site: [-702, 1481, 'Capital Cruises dock'], note: 'a capsize keeps what you carry' },
-  bowgun: { name: 'Bow gun mount', vehicle: 'Pontoon boat', fit: 20, site: [-1322, 1164, 'Lamar boat ramp'], note: 'an M249 on the bow' },
-  grill: { name: 'Barbecue grill', vehicle: 'Pontoon boat', fit: 12, site: [-684, 823, "Farmers' Market, Republic Square"], note: 'the smoke draws every Gorger for blocks' },
-  jingle: { name: 'Ice cream truck jingle', vehicle: 'Police cruiser', fit: 8, site: [-1084, -204, "Amy's Ice Creams, North Lamar"], note: 'the crowd for blocks follows the car wherever it goes' },
-  fortress: { name: 'Fortress deck', vehicle: 'City bus', fit: 20, site: [345, 514, 'German Texans Heritage Society'], note: 'a railed roof deck for four shooters, boarded on the move by rope ladders' },
-  ejector: { name: 'Ejector seat', vehicle: 'Sedan', fit: 20, site: [121, 849, 'Museum of the Weird'], note: 'Use at speed to punch out under a canopy; the car drives on and explodes' },
-  duster: { name: 'Crop duster', vehicle: 'Paramotor', fit: 12, site: [81, -621, 'Texas State History Museum'], note: 'Pick it with X and Fire opens the spray: a line of fuel from the air, which a flare lights into a wall of fire' },
+  flame: { name: 'Flamethrower kit', vehicle: 'Grackle', fit: 20, site: grackle.flame },
+  pod: { name: 'Searchlight pod', vehicle: 'Grackle', fit: 20, site: grackle.pod },
+  winch: { name: 'Cargo winch', vehicle: 'Grackle', fit: 20, site: [573, 634] }, // Valero, I-35 service road
+  cell: { name: 'Spare flight battery', vehicle: 'Grackle', fit: 20, site: [-595, 1663] }, // Rivian, South Congress
+  thermal: { name: 'Thermal camera', vehicle: 'Grackle', fit: 20, site: [549, -244] }, // Dell Seton Medical Center
+  speaker: { name: 'Loudspeaker', vehicle: 'Grackle', fit: 20, site: [-692, 1100] }, // Austin City Hall
+  wing: { name: 'Large paramotor wing', vehicle: 'Paramotor', fit: 12, site: [-1277, 324] }, // REI, North Lamar
+  flares: { name: 'Hand flares', vehicle: 'Paramotor', fit: 8, site: [-752, 1421] }, // Lone Star Riverboat dock
+  can: { name: 'Spare fuel can', vehicle: 'Paramotor', fit: 8, site: [-698, 1967] }, // Chevron, South Congress
+  hose: { name: 'Charged hose', vehicle: 'Fire truck', fit: 20, site: [-356, -861] }, // Austin Fire Station 2
+  ladder: { name: 'Aerial ladder', vehicle: 'Fire truck', fit: 20, site: [65, 1004] }, // Austin Fire Station 1
+  foam: { name: 'Foam tank', vehicle: 'Fire truck', fit: 12, site: [-1106, -273] }, // Chevron, North Lamar
+  bumper: { name: 'Push bumper', vehicle: 'Police cruiser', fit: 12, site: [483, 717] }, // APD Garage, East 8th
+  lights: { name: 'Light bar and PA', vehicle: 'Police cruiser', fit: 12, site: [412, 756] }, // APD Downtown Patrol
+  spikes: { name: 'Road flare kit', vehicle: 'Police cruiser', fit: 8, site: [-428, 198] }, // Travis County Constable, Lavaca
+  armor: { name: 'Bus armor plating', vehicle: 'City bus', fit: 20, site: [539, 677] }, // Flixbus stop, East 9th
+  plow: { name: 'Plow blade', vehicle: 'City bus', fit: 20, site: [260, -211] }, // Megabus stop, San Jacinto
+  lamp: { name: 'Truck searchlight', vehicle: 'Pickup', fit: 12, site: [-615, 1711] }, // Yeti, South Congress
+  generator: { name: 'Portable generator', vehicle: 'Pickup', fit: 12, site: [589, 986] }, // Chevron by I-35
+  fob: { name: 'Remote car alarm', vehicle: 'Sedan', fit: 8, site: [465, 899] }, // Gulf, East 7th
+  runflat: { name: 'Run-flat tires', vehicle: 'Sedan', fit: 12, site: [-569, 1813] }, // Firestone, South Congress
+  silencer: { name: 'Quiet motor kit', vehicle: 'Golf cart', fit: 12, site: [-1378, 860] }, // ChargePoint, Electric Drive
+  trailer: { name: 'Ammo trailer', vehicle: 'Golf cart', fit: 12, site: [920, -1040] }, // University Police Building
+  battery: { name: 'Scooter battery', vehicle: 'E-scooter', fit: 8, site: [-196, -586] }, // CapMetro Transit Store
+  rack: { name: 'Bike rack', vehicle: 'Bike', fit: 8, site: [-1449, 785] }, // Mellow Johnny's Bike Shop
+  seat: { name: 'Passenger seat', vehicle: 'Pedicab', fit: 12, site: [-1403, 1675] }, // Austin Tri Cyclist
+  tackle: { name: 'Fishing tackle', vehicle: 'Kayak', fit: 8, site: [-181, 1563] }, // Austin Rowing Club
+  drybag: { name: 'Dry bag', vehicle: 'Kayak', fit: 8, site: [-702, 1481] }, // Capital Cruises dock
+  bowgun: { name: 'Bow gun mount', vehicle: 'Pontoon boat', fit: 20, site: [-1322, 1164] }, // Lamar boat ramp
+  grill: { name: 'Barbecue grill', vehicle: 'Pontoon boat', fit: 12, site: [-684, 823] }, // Farmers' Market, Republic Square
+  jingle: { name: 'Ice cream truck jingle', vehicle: 'Police cruiser', fit: 8, site: [-1084, -204] }, // Amy's Ice Creams, North Lamar
+  fortress: { name: 'Fortress deck', vehicle: 'City bus', fit: 20, site: [345, 514] }, // German Texans Heritage Society
+  ejector: { name: 'Ejector seat', vehicle: 'Sedan', fit: 20, site: [121, 849] }, // Museum of the Weird
+  duster: { name: 'Crop duster', vehicle: 'Paramotor', fit: 12, site: [81, -621] }, // Texas State History Museum
+  rimgun: { name: 'Rim gun mount', vehicle: 'Hot air balloon', fit: 20, site: [43, -198] }, // Capitol Checkpoint North, beside its drive
+  bombs: { name: 'Propane bomb rack', vehicle: 'Hot air balloon', fit: 12, site: [-2045, 1446] }, // Chevron, Barton Springs Road
+  fireworks: { name: 'Fireworks battery', vehicle: 'Hot air balloon', fit: 12, site: [479, 367] }, // Symphony Square
+  fans: { name: 'Steering fans', vehicle: 'Hot air balloon', fit: 20, site: [373, 1024] }, // Austin Air Duct Cleaning, Sabine Street
+  anchor: { name: 'Anchor line', vehicle: 'Hot air balloon', fit: 8, site: [-2643, 1150] }, // Zilker Park Boat Rental
+  tough: { name: 'Tough envelope', vehicle: 'Hot air balloon', fit: 20, site: [-1761, 1147] }, // ZACH Theatre
 }
 export const kitIds = Object.keys(kits) as Kit[]
 // The mariachi speaker is a throwable found at the Mexic-Arte Museum.
@@ -68,7 +75,7 @@ export const mariachiSite: [number, number, string] = [-271, 872, 'Mexic-Arte Mu
 const cousins: Record<string, string> = { 'State trooper SUV': 'Police cruiser', 'Tesla Model 3': 'Sedan', 'Tesla Model Y': 'Sedan' }
 export const kitBody = (name: string) => cousins[name] ?? name
 export const kitName = Object.fromEntries(kitIds.map((k) => [k, kits[k].name])) as Record<Kit, string>
-export const kitSites = kitIds.map((k) => [k, ...kits[k].site]) as [Kit, number, number, string][]
+export const kitSites = kitIds.map((k) => [k, ...kits[k].site]) as [Kit, number, number][]
 export const kitByName = new Map(kitIds.map((k) => [kits[k].name, k]))
 
 // What each kit's equipment does, after real equipment where there is one.
@@ -127,6 +134,20 @@ export const gear = {
   // An ag spray boom: 30 s of fuel, a patch every 12 ticks, each burning 20 s
   // once lit and lighting the next within reach.
   duster: { tank: 30, every: 12, last: 180, burn: 20, radius: 1.6, reach: 3, cap: 160 },
+  // The balloon's. Belts as on the pontoon's bow.
+  rimgun: { mag: 200, reserve: 800 },
+  // Barbecue bottles, 9 kg each. blow: how far up the blast shoves the
+  // balloon and tears its cloth; safe: the least height that is clear of it.
+  bombs: { count: 8, gap: 0.45, radius: 8.5, damage: 330, safe: 24, tear: 270, shove: 4.5 },
+  // Five rockets to a salvo, a sixth of a second apart, and the crowd that
+  // comes to watch.
+  fireworks: { count: 6, shells: 5, every: 10, gap: 1.6, speed: 62, reach: 180, radius: 6, damage: 130, show: 160, time: 14 },
+  // Against the wind up to about 240 m; heard further than the burner.
+  fans: { push: 9, burn: 0.25, noise: 90 },
+  // Metres of line, how fast it runs out, how far a gust may drag it, and the
+  // litres a second that keep it level.
+  anchor: { height: 60, pay: 30, slack: 25, burn: 0.06 },
+  tough: { leak: 1 / 3, tear: 0.25 },
   // A battery boombox playing a mariachi set: the infected within 120 m come;
   // within 7 m they stop and dance until it is shot or its battery dies.
   mariachi: { hear: 120, dance: 7, time: 45, hp: 60, restock: 1 },

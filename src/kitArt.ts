@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { sample } from './balloonGear'
 import { Batch, lit } from './mesh'
 import { modelledKit } from './fleetModel'
 import { hulls, kits, type Kit, type Vehicle } from './sim'
@@ -15,7 +16,7 @@ const white = 0xe9e7e1, olive = 0x4a4f33, rubber = 0x1a1a1a, chrome = 0xc9cdd0
 const lid: Record<string, number> = {
   Grackle: 0x2f3a2c, Paramotor: 0x2b6f8a, 'Fire truck': 0xa32a20, 'Police cruiser': 0x23324f, 'City bus': 0x3f6e3a,
   Pickup: 0x8a5a2b, Sedan: 0x5d5f63, 'Golf cart': 0x6a7a2f, 'E-scooter': 0x3a3a46, Bike: 0x2d5f5a, Pedicab: 0x7b3f6b,
-  Kayak: 0xc77a22, 'Pontoon boat': 0x2a4f7a,
+  Kayak: 0xc77a22, 'Pontoon boat': 0x2a4f7a, 'Hot air balloon': 0xa62c5c,
 }
 
 // A hard case on the ground with the kit's own part strapped to its lid.
@@ -64,7 +65,7 @@ function part(g: Batch, l: Batch, kit: Kit) {
     case 'drybag': g.cyl(yellow, 0, y + 0.1, 0, 0.1, 0.38, 0, pi / 2); break
     case 'bowgun': g.box(0x1c1d1e, 0, y + 0.05, 0, 0.08, 0.08, 0.5); g.box(olive, 0, y + 0.06, 0.08, 0.1, 0.1, 0.12); break
     case 'grill': g.oval(black, 0, y + 0.11, 0, 0.32, 0.22, 0.32); for (const x of [-0.1, 0.1]) g.cyl(steel, x, y + 0.02, 0, 0.01, 0.1); break
-    default: g.box(olive, 0, y + 0.05, 0, 0.3, 0.1, 0.2)
+    default: if (!sample(kit, g, y)) g.box(olive, 0, y + 0.05, 0, 0.3, 0.1, 0.2)
   }
 }
 

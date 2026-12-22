@@ -48,6 +48,16 @@ Model 3 and Model Y.
 | City bus | Fortress deck | German Texans Heritage Society | 20 s | a railed roof deck for four shooters, boarded on the move by rope ladders |
 | Sedan | Ejector seat | Museum of the Weird | 20 s | Use at speed to punch out under a canopy; the car drives on and explodes |
 | Paramotor | Crop duster | Texas State History Museum | 12 s | Pick it with X and Fire opens the spray: a line of fuel from the air, which a flare lights into a wall of fire |
+| Hot air balloon | Rim gun mount | Capitol Checkpoint North | 20 s | an M249 on a rail round the basket, all the way round and nearly straight down |
+| Hot air balloon | Propane bomb rack | Chevron, Barton Springs Road | 12 s | eight bottles that drop where the ring shows, from well above |
+| Hot air balloon | Fireworks battery | Symphony Square | 12 s | five rockets at a time to the sight; the show draws the infected |
+| Hot air balloon | Steering fans | Austin Air Duct Cleaning, Sabine Street | 20 s | push sideways against most winds, loudly, on propane |
+| Hot air balloon | Anchor line | Zilker Park Boat Rental | 8 s | holds the balloon over a spot up to 60 m below, and lets go again |
+| Hot air balloon | Tough envelope | ZACH Theatre | 20 s | holes leak a third as fast, and corners tear it less |
+
+The balloon stands in Zilker Park. Its bomb rack, anchor line and envelope wait
+within 1.2 km of it, on the south shore; the gun, the fireworks and the fans are
+downtown.
 
 ## Using them
 
@@ -56,7 +66,9 @@ Model 3 and Model Y.
   with X, D-pad right, or a tap on the weapon panel. The Grackle's winch,
   thermal camera and loudspeaker join its payload list after the gun and
   thermite. On the paramotor the same keys go round the pilot's own weapon,
-  the flares and the crop duster; choosing a weapon goes back to it.
+  the flares and the crop duster; choosing a weapon goes back to it. On the
+  balloon they go round the pilot's own weapon, the rim gun, the bombs, the
+  fireworks and the anchor.
 - **From behind.** The bike rack, the ammo trailer and the fire truck's ladder
   are used from behind the vehicle. Its flanks still board it.
 - **Restocking.**
@@ -65,6 +77,8 @@ Model 3 and Model Y.
   - The fire truck's water and foam fill while it is parked within 40 m of a
     fire station, or beside the lake. The hose then runs without its tank.
   - The bow gun takes the belts from a supply crate's battery pack.
+  - The balloon's belts, bombs and rockets fill at a ready ammo cache beside
+    where it lands, and at its mooring. A battery pack brings belts too.
   - Drive the golf cart over a supply crate to load it onto the trailer. A
     Grackle that lands beside the cart takes the crate.
 - **Passengers.** The armored bus seats four riders and the pedicab's added
@@ -85,6 +99,9 @@ Model 3 and Model Y.
 - **Crop duster.** With the boom picked, Fire opens and shuts the spray, and it
   runs on while the pilot shoots: 30 s of fuel, a patch every fifth of a second, drying off after 3 minutes. A flare,
   a fire or a blast on any patch lights it, and the fire runs down the line.
+
+- **The balloon's kits.** All six fit together, and passengers keep shooting
+  their own weapons. [The balloon's page](balloon.md#kits) has their numbers.
 
 ## Mariachi speaker
 

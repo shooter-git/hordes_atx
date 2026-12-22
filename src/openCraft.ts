@@ -68,10 +68,16 @@ export function swing(v: Vehicle, dt: number) {
 }
 
 // ---- What the pilot's Fire works ----
-// Their own weapon first, then the equipment the wing's kits add.
+// Their own weapon first, then the equipment the kits on a wing or a balloon
+// add, named after the kit.
 export const hands = 'arms'
-export const wingModes = (v: Vehicle) => [hands, ...(v.kits?.flares ? ['flares'] : []), ...(v.kits?.duster ? ['duster'] : [])]
+const works = { wing: ['flares', 'duster'], bag: ['rimgun', 'bombs', 'fireworks', 'anchor'] } as const
+export const wingModes = (v: Vehicle): string[] => [hands, ...works[v.bag ? 'bag' : 'wing'].filter((k) => v.kits?.[k])]
 export const wingMode = (v: Vehicle) => (v.mode && wingModes(v).includes(v.mode) ? v.mode : hands)
 
 /** Whether this player's own weapon is in their hands, on foot or in an open craft. */
 export const armed = (p: Player, v?: Vehicle) => !p.vehicle || openCraft(v)
+/** The pilot is at the balloon's own gun. */
+export const gunning = (p: Player, v?: Vehicle) => !!v?.bag && v.driver === p.id && wingMode(v) === 'rimgun'
+/** Fire goes where the crosshair is, for whatever Fire works. */
+export const sighting = (p: Player, v?: Vehicle) => armed(p, v) && !(v?.bag && v.driver === p.id && ['bombs', 'anchor'].includes(wingMode(v)))

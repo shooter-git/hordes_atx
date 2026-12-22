@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { bomb, rocket } from './balloonKits'
+import { missile } from './balloonModel'
 import { pickup } from './gear'
 import { Batch, lit } from './mesh'
 import { thermiteGrenade } from './grackle'
@@ -13,11 +15,13 @@ const dots = 48
 // the hand, a little ahead, right and low, and joins its true path within a
 // fifth of a second. Returns how much of that is left.
 const joins = 0.2
+// Let go of by hand, and not by a rack.
+const tossed = (s: Shot) => s.name !== bomb && thrown(arms(s.name)!)
 const ahead = new T.Vector3()
 export function fromHand(s: Shot, p: Player, camera: T.Camera, out: T.Vector3) {
   out.set(s.x, s.y, s.z)
   const w = arms(s.name)
-  if (!w || !thrown(w) || s.owner !== p.id || s.age >= joins) return 0
+  if (!w || !tossed(s) || s.owner !== p.id || s.age >= joins) return 0
   const left = (1 - s.age / joins) ** 2
   out.add(ahead.set(0.13 * left, -0.1 * left, -0.5 * left).applyQuaternion(camera.quaternion))
   return left
@@ -59,7 +63,9 @@ export class Flight extends T.Group {
       }
       o.scale.setScalar(1 - 0.45 * fromHand(s, p, camera, o.position))
       // Thrown stock tumbles end over end; bolts and flares point along the path.
-      if (thrown(w)) o.rotation.set(s.age * 11, Math.atan2(s.vx, s.vz), 0, 'YXZ')
+      if (tossed(s)) o.rotation.set(s.age * 11, Math.atan2(s.vx, s.vz), 0, 'YXZ')
+      // A bottle swings off its hook and rolls slowly over as it drops.
+      else if (s.name === bomb) o.rotation.set(Math.sin(s.age * 1.7) * 0.5 + s.age * s.age * 0.35, s.age * 1.3, 0.12, 'YXZ')
       else o.lookAt(s.x + s.vx, s.y + s.vy, s.z + s.vz)
     }
     for (const [id, o] of this.bodies)
@@ -67,11 +73,13 @@ export class Flight extends T.Group {
         this.remove(o)
         this.bodies.delete(id)
       }
-    const path = sim.predictThrow(p.id)
+    const drop = sim.predictDrop(p.id),
+      path = drop?.path ?? sim.predictThrow(p.id)
+    ;(this.mark.material as T.MeshBasicMaterial).color.setHex(drop?.low ? 0xff4a34 : 0xffd38a)
     this.arc.visible = this.mark.visible = !!path
     if (!path) return
     // Skip the first points, which sit in front of the face.
-    const shown = path.slice(3, -1)
+    const shown = path.slice(drop ? 1 : 3, -1)
     const step = Math.max(1, shown.length / dots)
     let n = 0
     // Keep each dot a few pixels across, near or far.
@@ -87,13 +95,18 @@ export class Flight extends T.Group {
     this.arc.instanceMatrix.needsUpdate = true
     const end = path.at(-1)!
     this.mark.position.set(end.x, end.y + 0.04, end.z)
-    this.mark.scale.setScalar(Math.max(0.42, 0.022 * eye.distanceTo(this.mark.position)))
+    // As wide as a bomb's blast is deadly, or just wide enough to see.
+    this.mark.scale.setScalar(Math.max(drop ? 5 : 0.42, 0.022 * eye.distanceTo(this.mark.position)))
   }
 }
 
+/** Which of its five colours a rocket is, the same for everyone who sees it. */
+export const tone = (id: string) => (parseInt(id.replace(/\D/g, '') || '0', 10) % 5)
 function make(s: Shot): T.Object3D {
   const group = new T.Group()
-  if (thrown(arms(s.name)!)) {
+  if (s.name === bomb) group.add(missile('bomb', 0))
+  else if (s.name === rocket) group.add(missile('rocket', tone(s.id)))
+  else if (tossed(s)) {
     // Spin the resting model about its own middle.
     const model = pickup(s.name)
     const center = new T.Box3().setFromObject(model).getCenter(new T.Vector3())

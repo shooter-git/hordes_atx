@@ -9,8 +9,8 @@ import { $, cfg, persist, key, qualityNames, type Input } from './input'
 import { store } from './store'
 import { dist } from './city'
 import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, fitted as kitFitted, vehicleModes, mariachi, weapons } from './sim'
-import { balloonSpec, wind } from './balloon'
-import { armed as holding, openCraft, wingMode, wingModes } from './openCraft'
+import { balloonName, balloonSpec, wind } from './balloon'
+import { openCraft, sighting, wingMode, wingModes } from './openCraft'
 import { gear as kitGear, kitByName, kits as kitSpecs, modeName } from './upgrades'
 import config from './data/districts.json'
 import gear from './data/gear.json'
@@ -247,17 +247,27 @@ export function settings() {
       persist()
     }
 }
+// How everything is played, and what each kit does: text for when the menu has
+// long been up, fetched apart from it.
+let help: typeof import('./help') | undefined,
+  asked = false
+function words() {
+  asked = true
+  if (!help)
+    void import('./help').then(
+      (m) => {
+        help = m
+        const page = document.getElementById('how')
+        if (page) page.innerHTML = m.help
+      },
+      () => {}
+    )
+}
 export function controls() {
+  words()
   panel(
     'Controls',
-    '<p>Move with WASD. Look with your mouse, fire with left click and aim with right click. Use the wheel or number keys to switch gear. Space brakes while driving.</p>' +
-      '<p>Hold Aim to zoom the game camera. While zoomed, use the wheel, + and ' + minus + ', D-pad up or down, or the Zoom button. On touch, tap Aim again to leave zoom.</p>' +
-      '<p>On touch, drag to look and push the stick fully to sprint. On a pad, use both sticks, RT to fire, LT to aim, X to interact, Y to reload, A to jump or brake, LB / RB for gear, L3 to sprint, View for the map and Start to pause.</p>' +
-      '<p>Upgrade kits wait at real sites across the city, marked as orange triangles on the map. Carry one to the vehicle it fits and Use beside it to fit it. Kits that add equipment put it on Fire: switch with X, D-pad right or a tap on the weapon panel. On the paramotor the same keys go round your own weapon, the flares and the crop duster; Fire then drops a flare or opens and shuts the spray, a flare lights the fuel, and choosing a weapon puts Fire back on it. With an ejector seat, Use at speed punches out of the car, which drives on and explodes. A mariachi speaker waits at the Mexic-Arte Museum: pick it up, Use to throw it, and the infected nearby stop to dance. Racks, trailers and the fire truck ladder work from behind the vehicle.</p>' +
-      '<p>Grackle · The roof of Sixth and Guadalupe. Enter the lobby on the south side of the tower, take the door marked Roof and follow the painted walk. Fly with WASD or the left stick; Space, A or Up climbs, Shift, LB or Down sinks, and letting go hovers. Its M249 is on Fire, and aiming frees the gun from the nose. Its pad there always has power.</p>' +
-      '<p>Paramotor · County garage roof, San Antonio and 10th. Hold W, RB, the left stick or Power to launch and climb. Release to glide. Steer with A/D or the left stick, or slide the thumb that holds Power. Tap Space, A or Flare to slow for landing. Holding the brakes too long stalls the wing.</p>' +
-      '<p>Shooting from the paramotor · Look, aim, fire, reload, switch and throw as you do on foot, all the way round to the cage behind you. While you aim or fire, the sight stays on its target as the wing turns. Rounds and throwables keep the speed of the wing: with a mouse, a ring shows where a round will land when that is off the crosshair; on touch and gamepads the shot is held on it for you. Guns kick, and the pilot swings, a shotgun most of all. There is no room to swing a bat.</p>' +
-      '<p>Hot air balloon · Moored on the open grass south of the lake; an orange balloon marks it on the map. Hold W, RB, the left stick forward or Burn to rise; Space, A, the left stick back or Vent lets heat out to sink. The wind carries it and turns with height: the panel names where it blows here, higher and lower, so pick a height to pick a way. A and D, the left stick or a thumb slid on Burn push it gently to your left or right. Up to three can ride, and all shoot all the way round. The burner is heard for a block. Shots and sharp corners tear the cloth, which sinks it gently; on the ground, Use patches it, and connects a propane tank you carry. High enough, Use bails out on a parachute.</p>' +
+    '<div id="how">' + (help?.help ?? '') + '</div>' +
       Object.keys(cfg.keys)
         .map(
           (k) =>
@@ -765,7 +775,30 @@ function strapped(v: Vehicle, p: Player, altitude: number, input: Input) {
 }
 // In a basket: where the winds at hand would take it, over what is in the hands.
 const winds = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
-function adrift(v: Vehicle, p: Player, altitude: number, hours: number, input: Input) {
+// What Fire works for the pilot of a balloon, and what is left of it.
+function racked(v: Vehicle, p: Player, sim: Simulation) {
+  const muted = (s: string) => '<span class="muted">' + s + '</span>',
+    of = (n: number | undefined, most: number) => '<strong>' + (n ?? 0) + '</strong> <b>/</b> ' + muted(String(most))
+  switch (v.driver === p.id ? wingMode(v) : '') {
+    case 'rimgun':
+      return muted('Rim gun ') + (v.gun!.reload ? 'Reloading' : of(v.gun!.ammo, v.gun!.reserve))
+    case 'bombs':
+      return muted('Bombs ') + of(v.bombs, kitGear.bombs.count) + (sim.predictDrop(p.id)?.low ? ' <strong class="warn">too low</strong>' : '')
+    case 'fireworks':
+      return muted('Fireworks ') + of(v.shells, kitGear.fireworks.count)
+    case 'anchor': {
+      const a = v.bag!.anchor,
+        most = kitGear.anchor.height
+      return muted('Anchor ') + (a ? '<strong>' + (a.on ? 'holding' : a.up ? 'coming up' : 'dropping') + '</strong>'
+        : v.y - sim.support(v.x, v.z, v.y + 0.4).y > most ? muted('· below ' + Math.round(most * 3.281) + ' ft') : '<strong>ready</strong>')
+    }
+    default:
+      return inHand(p)
+  }
+}
+function adrift(v: Vehicle, p: Player, altitude: number, sim: Simulation, input: Input) {
+  const { hours } = sim.state,
+    held = racked(v, p, sim)
   const b = v.bag!,
     toward = (up: number) => winds[(Math.round(wind(v.y + up, hours).toward / (Math.PI / 4)) + 16) % 8]
   const how = b.landed
@@ -778,12 +811,12 @@ function adrift(v: Vehicle, p: Player, altitude: number, hours: number, input: I
   if (input.touch)
     return (
       '<small>' + (b.landed ? '' : feet + ' · ') + how + ' · ' + fuel + (b.leak > 0.02 ? ' · leak ' + Math.ceil(b.leak * 100) + '%' : '') +
-      ' · to ' + toward(0) + ', up ' + toward(balloonSpec.look) + (low ? ', down ' + toward(-balloonSpec.look) : '') + '</small>' + inHand(p)
+      ' · to ' + toward(0) + ', up ' + toward(balloonSpec.look) + (low ? ', down ' + toward(-balloonSpec.look) : '') + '</small>' + held
     )
   return (
     '<small>' + Math.round(v.speed * 2.237) + ' mph · ' + feet + ' · ' + how + ' · ' + fuel +
     (b.leak > 0.02 ? ' · leaking ' + Math.ceil(b.leak * 100) + '%' : '') +
-    '<br>Wind to ' + toward(0) + ' · higher ' + toward(balloonSpec.look) + (low ? ' · lower ' + toward(-balloonSpec.look) : '') + '</small>' + inHand(p)
+    '<br>Wind to ' + toward(0) + ' · higher ' + toward(balloonSpec.look) + (low ? ' · lower ' + toward(-balloonSpec.look) : '') + '</small>' + held
   )
 }
 // The weapon in the hands of someone aboard an open craft.
@@ -882,6 +915,8 @@ export function hud(
     item = p.gear[p.slot],
     now = performance.now()
   $('hud').dataset.player = p.id
+  // A kit in the hands is about to be fitted.
+  if (p.carry && !asked) words()
   $('touch').hidden = !input.touch
   const lens = $('scope')
   const zoomed = focus.progress > 0
@@ -896,7 +931,7 @@ export function hud(
   $('zoom-step').hidden = !focus.adjustable
   const ride = s.vehicles.find((v) => v.id === p.vehicle),
     flying = ride?.air,
-    own = holding(p, ride)
+    own = sighting(p, ride)
   // On a phone in the air, the district box gives way to the aircraft panel;
   // the map still names the district.
   $('bearing').hidden = zoomed
@@ -927,7 +962,7 @@ export function hud(
       panel.querySelector('.use')!.textContent = ride ? 'Exit' : 'Use'
       panel.querySelector('.cycle')!.textContent = ride?.air ? 'Down' : 'Swap'
     }
-    const several = String(!!ride?.wing && wingModes(ride).length > 1)
+    const several = String(!!ride && openCraft(ride) && wingModes(ride).length > 1)
     if (panel.dataset.kits !== several) panel.dataset.kits = several
     const button = panel.querySelector('.aim')
     if (button?.getAttribute('aria-pressed') !== String(p.aim))
@@ -952,7 +987,7 @@ export function hud(
   if (fitted) {
     const kit = kitByName.get(fitted.name.slice(7))
     info = 3
-    html('notice', fitted.name.slice(7) + ' fitted to the ' + (kit ? kitSpecs[kit].vehicle : 'Grackle') + (kit ? ' &nbsp; / &nbsp; ' + kitSpecs[kit].note : ''))
+    html('notice', fitted.name.slice(7) + ' fitted to the ' + (kit ? (kitSpecs[kit].vehicle === balloonName ? 'balloon' : kitSpecs[kit].vehicle) : 'Grackle') + (kit && help ? ' &nbsp; / &nbsp; ' + help.kitNotes[kit] : ''))
   }
   const note = events.find((e) => e.id === p.id && e.type === 'pickup' && e.name.startsWith('Note:'))
   if (note) {
@@ -1083,7 +1118,7 @@ export function hud(
     wing
       ? strapped(car!, p, altitude, input)
       : car?.bag
-      ? adrift(car, p, altitude, s.hours, input)
+      ? adrift(car, p, altitude, sim, input)
       : air
       ? '<small>' +
           car!.name +

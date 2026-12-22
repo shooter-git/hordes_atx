@@ -1,4 +1,5 @@
 import { balloonName } from './balloon'
+import { bomb, rocket } from './balloonKits'
 import {cues} from './creatures/cues'
 import { howlerTune } from './creatures/howlerMind'
 import { dist } from './city'
@@ -356,7 +357,7 @@ export class Sound {
    case 'reload':{
     // A payload selector click, and a grenade leaving the rack.
     if(e.name==='Payload'){this.play('bolt',b,t,.3,1.45,mine);break}
-    if(e.name===thermite){this.play('bolt',b,t,.55,.75,mine);break}
+    if(e.name===thermite||e.name===bomb){this.play('bolt',b,t,.55,.75,mine);break}
     // Each sound falls on the beat the hands play it (see reloads.ts). An
     // empty gun also has its action worked; one with a round left does not.
     const r=arms(e.name)?.reload??1
@@ -411,6 +412,8 @@ export class Sound {
    case 'lure':
     // Recorded loops: an electric fire alarm bell, a church peal, a car alarm.
     // The loudspeaker's tone uses the siren; a road flare hisses.
+    // A show in the sky makes its own noise.
+    if(e.name==='show')break
     if(e.name==='flare')this.hold(e,'fire-loop','lure:'+e.id,.3,1.9,occluded)
     else this.hold(e,e.name==='car'?'car-alarm':e.name==='speaker'?'siren':e.name,'lure:'+e.id,e.name==='bells'?1:e.name==='alarm'?.8:.7,e.name==='speaker'?.8:1,occluded)
     break
@@ -428,6 +431,8 @@ export class Sound {
      this.play('glass',b,t,.8,1,true)
      this.play('fire',b,t+.05,.9,1,true)
     }else if(e.name==='Fireworks')this.play('fireworks',b,t,1,1,true)
+    // A shell bursting: the bang, a duller one under it, then its crackle.
+    else if(e.name===rocket){this.play('fireworks',b,t,.9,.8+Math.random()*.25,true);this.play('boom',b,t+.01,.55,1.5)}
     else if(e.name==='Flare gun'){
      this.play('fireworks',b,t,.7,.85,true)
      this.play('fire',b,t+.05,.6,1.2)
@@ -692,6 +697,15 @@ export class Sound {
    const at={x:v.x,y:v.y+1.6,z:v.z},f=v.bag.flame,shut=!!p.inside
    this.hold(at,'fire-loop','burner:'+v.id,.95*f,1.05+.4*f,shut)
    this.hold(at,'fire-loop','gas:'+v.id,.75*f,2.5,shut)
+  }
+  // Its steering fans, and the drum of its anchor line running out or in.
+  for(const v of sim.state.vehicles)if(v.bag&&dist(v,p)<260){
+   const spin=v.bag.fans?.spin??0,a=v.bag.anchor,at={x:v.x,y:v.y+2.6,z:v.z},shut=!!p.inside
+   if(spin>.03){
+    this.hold(at,'wing-prop','fans:'+v.id,.34*spin,.7+.75*spin,shut)
+    this.hold(at,'wing-motor','fan-motor:'+v.id,.2*spin,1.1+.6*spin,shut)
+   }
+   if(a&&!a.on){this.synthesize();this.hold(at,'whine','drum:'+v.id,.12,a.up?.8:1.35,shut)}
   }
   // The nearest burning ground roars while it lasts.
   let blaze:Pos|undefined,near=70
