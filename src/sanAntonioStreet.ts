@@ -363,7 +363,7 @@ function street(g: Batch, parking: Batch, at: (u: number, v: number, h: number) 
       [41.3, -6.4],
       [41.2, -12.4],
     ],
-    0x8d8a86
+    0xc3c7cb
   )
   slab(
     [
@@ -372,7 +372,7 @@ function street(g: Batch, parking: Batch, at: (u: number, v: number, h: number) 
       [48.9, -23.6],
       [49.1, -28.9],
     ],
-    0xa29e99
+    0xd2d5d8
   )
   slab(
     [
@@ -381,7 +381,7 @@ function street(g: Batch, parking: Batch, at: (u: number, v: number, h: number) 
       [39.4, -31.4],
       [39.3, -34.1],
     ],
-    0x959189
+    0xcacdd1
   )
   // Tar follows cracks that wander down the lanes.
   for (const [u, v, U, V] of [
