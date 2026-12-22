@@ -1,12 +1,14 @@
 // Close, repeatable views of the infected, weapons, vehicles and cockpits in the
 // built game, for judging art before and after a change:
 //   node bench/showroom.mjs <dist> <output directory> <Low|Medium|High|Ultra> [scene...]
-// Scenes: zombies faces uniforms crowd weapons vehicles fleet pace kits cockpits (all when none is named).
+// Scenes: zombies faces uniforms crowd weapons vehicles fleet pace kits cockpits creatures (all when none is named).
+// `creatures:gorger` shows one kind; `creatures:gorger:sweep,slam` only the strips of
+// those moves. FILM=1 saves every strip's frames too, 30 a second, for ffmpeg.
 // PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH picks the browser; ATX_GPU=1 draws on a
 // real graphics card instead of the software renderer.
 import { chromium } from 'playwright'
 import { createServer } from 'node:http'
-import { readFile, mkdir } from 'node:fs/promises'
+import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 const [dist, out, quality, ...scenes] = process.argv.slice(2)
 await mkdir(out, { recursive: true })
@@ -426,6 +428,55 @@ const run = {
           { n, list, v }
         )
   },
+  // Each rare creature by day, dusk and night, near and far, all round, at
+  // every size it comes in, and a strip of frames through every move.
+  async creatures(only, moves) {
+    const kinds = { gorger: [0, 9, 26], howler: [0], spire: [0], brood: [0], drowned: [0] }
+    const stand = (o) => {
+      const s = atx.sim.state
+      s.hours = o.hour ?? 10
+      atx.game.hands.scale.setScalar(0.0001)
+      s.vehicles = o.cars ? parked : []
+      s.slicks = s.hurled = []
+      const d = o.d ?? 6
+      const m = {
+        ...structuredClone(proto), id: o.id ?? 'show-' + o.kind + (o.mass ?? 0), kind: o.kind, mass: o.mass ?? 0,
+        ...at(d, o.side ?? 0), yaw: base.yaw + Math.PI + (o.turn ?? 0), hp: o.dead ? 0 : 500, dead: o.dead ?? 0, speed: o.speed ?? 0, attack: 0, hit: 0,
+        beast: { phase: o.phase ?? 0, move: o.move ?? 0, t: o.t ?? 0, wounds: o.wounds ?? Array(8).fill(0), gone: o.gone ?? 0, aim: P.id, seed: 1, mind: {} },
+      }
+      s.zombies = [m]
+      atx.sim.awake = s.zombies
+      Object.assign(P, at(0, 0), { yaw: base.yaw, pitch: o.pitch ?? Math.atan2(o.aim ?? 0, d), hp: 100, vehicle: '' })
+      if (o.up) P.y += o.up
+      return m
+    }
+    await p.evaluate((f) => (window.stand = eval(f)), '(' + stand + ')')
+    for (const [kind, masses] of Object.entries(kinds)) {
+      if (only && only !== kind) continue
+      const known = await p.evaluate((k) => atx.game.horde.menagerie.moves(k) ?? [], kind)
+      const tall = (mass) => (kind === 'gorger' ? 1.64 * (1.25 + 0.07 * mass) : kind === 'spire' ? 2.4 : 1.8)
+      if (!moves)
+        for (const mass of masses) {
+          const h = tall(mass)
+          const tag = `creature-${kind}${masses.length > 1 ? '-' + mass : ''}`
+          for (const [name, o] of Object.entries({
+            day: { hour: 10 }, dusk: { hour: 18.3 }, night: { hour: 21.5 },
+            back: { hour: 10, turn: Math.PI * 0.85 }, side: { hour: 15, turn: Math.PI / 2 },
+            close: { hour: 10, near: 0.42, aim: h * 0.62 - 1.62 }, 'close-dusk': { hour: 18.3, near: 0.42, turn: 0.5, aim: h * 0.62 - 1.62 },
+            far: { hour: 10, d: 60 }, 'far-night': { hour: 21.5, d: 60 },
+            hurt: { hour: 10, wounds: Array(8).fill(0.7) },
+          }))
+            await shot(`${tag}-${name}`, (o) => { stand(o); step(24, 1 / 30); return atx.stats() }, { kind, mass, d: Math.max(2.6, h * 1.35 * (o.near ?? 1)), aim: h * 0.5 - 1.62, ...o })
+          await strip(`${tag}-turntable`, { kind, mass, h, frames: 8, spin: true })
+        }
+      const wanted = moves?.split(',')
+      for (const [i, m] of known.entries()) {
+        if (wanted && !wanted.includes(m.name)) continue
+        const mass = masses[Math.min(1, masses.length - 1)]
+        await strip(`strip-${kind}-${m.name}`, { kind, mass, h: tall(mass), move: i, time: m.time || 3, frames: 10 })
+      }
+    }
+  },
   async cockpits() {
     for (const n of ['Sedan', 'Police cruiser', 'Pickup', 'City bus', 'Fire truck', 'Golf cart', 'Bike', 'E-scooter', 'Pedicab', 'Kayak', 'Pontoon boat', 'Grackle'])
       await shot(
@@ -461,9 +512,46 @@ const run = {
       )
   },
 }
+// A sheet of frames through one move (or one turn), drawn in the page.
+async function strip(name, o) {
+  const film = process.env.FILM ? 30 : 0
+  const r = await p.evaluate(
+    async ({ o, film }) => {
+      const world = document.querySelector('#world')
+      const d = Math.max(3.2, o.h * 1.75)
+      const cols = Math.min(5, o.frames), w = 480, h = Math.round((w * world.height) / world.width)
+      const sheet = Object.assign(document.createElement('canvas'), { width: cols * w, height: Math.ceil(o.frames / cols) * h })
+      const g = sheet.getContext('2d')
+      const m = stand({ ...o, id: 'strip-' + o.kind + (o.move ?? ''), d, aim: o.h * 0.5 - 1.62, turn: 0.55, speed: o.speed ?? 0, dead: 0 })
+      step(20, 1 / 30)
+      const film_ = []
+      const ticks = Math.round((o.spin ? 2 : o.time) * 60)
+      let shown = 0
+      for (let i = 0; i < ticks; i++) {
+        if (o.spin) m.yaw = base.yaw + Math.PI + 0.3 + (i / ticks) * Math.PI * 2
+        else m.beast.t = i / 60
+        if (/^(death|die)/.test(o.name ?? '')) { m.hp = 0; m.dead = i / 60 }
+        const on = Math.floor((i / ticks) * o.frames) >= shown
+        // Only the frames that will be looked at are drawn in full.
+        step(1, 1 / 60)
+        if (on) { g.drawImage(world, (shown % cols) * w, Math.floor(shown / cols) * h, w, h); shown++ }
+        if (film && i % 2 === 0) film_.push(world.toDataURL('image/jpeg', 0.9))
+      }
+      return { sheet: sheet.toDataURL('image/jpeg', 0.9), film: film_ }
+    },
+    { o: { ...o, name: name.split('-').pop() }, film }
+  )
+  await writeFile(`${out}/${name}.jpg`, Buffer.from(r.sheet.split(',')[1], 'base64'))
+  if (film) {
+    await mkdir(`${out}/${name}`, { recursive: true })
+    for (const [i, f] of r.film.entries()) await writeFile(`${out}/${name}/${String(i).padStart(4, '0')}.jpg`, Buffer.from(f.split(',')[1], 'base64'))
+  }
+  console.log(name)
+}
 for (const s of scenes.length ? scenes : Object.keys(run)) {
   try {
-    await run[s]()
+    const [scene, ...rest] = s.split(':')
+    await run[scene](...rest)
   } catch (e) {
     console.log('FAIL', s, e.message.slice(0, 500))
   }

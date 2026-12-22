@@ -52,6 +52,9 @@ export async function warm(view: GameView, player: Player) {
   // Bodies the crowd makes only when one comes near: one of each, for now.
   const { GorgerBody, loadGorger } = await import('../gorger')
   await loadGorger()
+  // The modelled creatures: one of each, whose skins all share a shader.
+  const creatures = view.horde.menagerie.samples()
+  for (const c of creatures) view.horde.add(c.object)
   const gorger = new GorgerBody()
   view.horde.add(gorger.object)
   // The vehicles' shaders: every body, pane, kit and driver's view shares
@@ -108,6 +111,7 @@ export async function warm(view: GameView, player: Player) {
   }
   for (const light of lights) light.layers.disable(layer)
   view.horde.remove(gorger.object)
+  for (const c of creatures) view.horde.remove(c.object)
   scene.remove(vehicles)
   gorger.dispose()
 }

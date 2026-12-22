@@ -1,0 +1,132 @@
+// The creatures' bodies: one file each, public/models/creatures/<name>.bin,
+// packed by pipeline/creatures/pack.mjs, with two sheets for each of its forms
+// and one tile of skin detail they all share. A creature may have several
+// forms (the Gorger's three sizes), each with its own skeleton of the same
+// bones. Loaded behind the menu; until then src/horde.ts draws a stand-in.
+import * as T from 'three'
+import type { ActorLight } from '../actorLight'
+import { flesh, plainDetail } from './flesh'
+import type { BoneSpec } from './rig'
+
+type Level = { vertices: number; indices: number; v: [number, number]; i: [number, number] }
+export type FormHead = {
+  scale: number
+  /** Height it was sculpted at, metres. */
+  height: number
+  /** Repeats of the skin detail across its sheet. */
+  pores: number
+  bones: BoneSpec[]
+  levels: Level[]
+}
+export type Form = Omit<FormHead, 'levels'> & {
+  name: string
+  /** Finest first. Phones and the lower qualities start at the second. */
+  levels: T.BufferGeometry[]
+}
+export type Model = {
+  forms: Map<string, Form>
+  /** A skin for one creature. Hand it back when the creature is gone. */
+  dress(form: string): Skin
+  undress(form: string, skin: Skin): void
+}
+export type Skin = ReturnType<typeof flesh>
+type Decoder = { decodeGltfBuffer(target: Uint8Array, count: number, size: number, source: Uint8Array, mode: string): void }
+
+const base = () => new URL('models/creatures/', new URL(import.meta.env.BASE_URL, document.baseURI)).href
+const detail: T.IUniform<T.Texture> = { value: null as unknown as T.Texture }
+let detailLoading: Promise<void> | undefined
+
+/** Unpacks <name>.bin. No page needed: the tests read it too. */
+export function readForms(file: ArrayBuffer, decoder: Decoder) {
+  const size = new DataView(file).getUint32(0, true)
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, size))) as { stride: number; forms: Record<string, FormHead> }
+  const at = ([offset, length]: [number, number]) => new Uint8Array(file, 4 + size + offset, length)
+  const forms = new Map<string, Form>()
+  for (const [name, f] of Object.entries(head.forms)) {
+    const levels = f.levels.map((level) => {
+      const n = level.vertices,
+        raw = new Uint8Array(n * head.stride)
+      decoder.decodeGltfBuffer(raw, n, head.stride, at(level.v), 'ATTRIBUTES')
+      const wide = n < 65536 ? 2 : 4,
+        index = new Uint8Array(level.indices * wide)
+      decoder.decodeGltfBuffer(index, level.indices, wide, at(level.i), 'TRIANGLES')
+      // Position, part and region, normal, uv, joints, weights: 24 bytes, drawn as they are.
+      const g = new T.BufferGeometry()
+      const words = new T.InterleavedBuffer(new Int16Array(raw.buffer), head.stride / 2),
+        halves = new T.InterleavedBuffer(new Uint16Array(raw.buffer), head.stride / 2),
+        signed = new T.InterleavedBuffer(new Int8Array(raw.buffer), head.stride),
+        bytes = new T.InterleavedBuffer(raw, head.stride)
+      g.setAttribute('position', new T.InterleavedBufferAttribute(words, 3, 0, true))
+      g.setAttribute('part', new T.InterleavedBufferAttribute(bytes, 2, 6, false))
+      g.setAttribute('normal', new T.InterleavedBufferAttribute(signed, 3, 8, true))
+      g.setAttribute('uv', new T.InterleavedBufferAttribute(halves, 2, 6, true))
+      g.setAttribute('skinIndex', new T.InterleavedBufferAttribute(bytes, 4, 16, false))
+      g.setAttribute('skinWeight', new T.InterleavedBufferAttribute(bytes, 4, 20, true))
+      g.setIndex(new T.BufferAttribute(wide === 2 ? new Uint16Array(index.buffer) : new Uint32Array(index.buffer), 1))
+      return g
+    })
+    forms.set(name, { ...f, name, levels })
+  }
+  return forms
+}
+
+export async function loadModel(name: string, renderer: T.WebGLRenderer, light: ActorLight, small: boolean): Promise<Model> {
+  const [{ MeshoptDecoder }, { KTX2Loader }, file] = await Promise.all([
+    import('three/addons/libs/meshopt_decoder.module.js'),
+    import('three/addons/loaders/KTX2Loader.js'),
+    fetch(base() + name + '.bin').then((r) => {
+      if (!r.ok) throw Error(name + '.bin: ' + r.status)
+      return r.arrayBuffer()
+    }),
+  ])
+  await MeshoptDecoder.ready
+  const forms = readForms(file, MeshoptDecoder)
+  const loader = new KTX2Loader()
+    .setTranscoderPath(import.meta.env.BASE_URL + 'basis/')
+    .setWorkerLimit(1)
+    .detectSupport(renderer)
+  const sheet = async (file: string, colour: boolean) => {
+    const t = await loader.loadAsync(base() + file + '.ktx2')
+    t.colorSpace = colour ? T.SRGBColorSpace : T.NoColorSpace
+    t.anisotropy = small ? 2 : 8
+    const levels = t.mipmaps as { width: number; height: number }[]
+    // A phone never sees the largest level at its size; don't upload it.
+    if (small && levels.length > 1 && levels[0].width > 1024) {
+      levels.shift()
+      Object.assign(t.image, { width: levels[0].width, height: levels[0].height })
+    }
+    return t
+  }
+  detail.value ??= plainDetail()
+  detailLoading ??= sheet('flesh-detail', false).then(
+    (t) => {
+      t.wrapS = t.wrapT = T.RepeatWrapping
+      detail.value = t
+    },
+    () => {}
+  )
+  await detailLoading
+  const sheets = new Map<string, { map: T.Texture; normalMap: T.Texture; detail: typeof detail }>()
+  for (const form of forms.keys()) {
+    const [map, normalMap] = await Promise.all([sheet(`${name}-${form}-color`, true), sheet(`${name}-${form}-normal`, false)])
+    sheets.set(form, { map, normalMap, detail })
+  }
+  loader.dispose()
+  // Kept for the next creature: a browser drops a shader nothing uses, and
+  // making it again as one comes round a corner would stop the picture.
+  const spare = new Map<string, Skin[]>()
+  return {
+    forms,
+    dress: (form) => {
+      const skin = spare.get(form)?.pop() ?? flesh(sheets.get(form)!, light, forms.get(form)!.pores)
+      skin.uniforms.wound.value.fill(0)
+      for (const k of ['gone', 'wet', 'drained', 'pulse'] as const) skin.uniforms[k].value = 0
+      return skin
+    },
+    undress: (form, skin) => {
+      const list = spare.get(form)
+      if (list) list.push(skin)
+      else spare.set(form, [skin])
+    },
+  }
+}
