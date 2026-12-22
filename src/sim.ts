@@ -24,6 +24,7 @@ import {atPlaza} from './libraryPlan'
 import parking from './data/parking.json'
 import {plant} from './roofPlan'
 import {mallRise} from './universityPlan'
+import {lawnRise} from './sanAntonioPlan'
 import type { World } from './world'
 import { gear, kitByName, kitIds, kitName, kits, kitSites, mariachi, mariachiSite, modes, type Kit } from './upgrades'
 export { gear, kitName, kits, kitSites, mariachi, modes, modeName, type Kit } from './upgrades'
@@ -2203,7 +2204,7 @@ export class Simulation extends City{
    if(a.y===oldFloor&&'vy' in a&&a.vy===0)a.y=floor
    return floor
   }
-  return room?(a.roof?room.roofY:lobbyY(room,a.z)):this.swimming(a)?swimY:this.ground(a.x,a.z,a.y)+mallRise(a.x,a.z)
+  return room?(a.roof?room.roofY:lobbyY(room,a.z)):this.swimming(a)?swimY:this.ground(a.x,a.z,a.y)+mallRise(a.x,a.z)+lawnRise(a.x,a.z)
  }
  // A mounted gun passes its muzzle and fixed line. Hand weapons fire from the eye.
  private shoot(p:Player,w:Weapon,name:string,assist:boolean,gun?:Pos & {yaw:number,pitch:number}){
@@ -3075,7 +3076,7 @@ export class Simulation extends City{
     const [x,z]=parkingPursuit(site,m,target,this.ground)
     m.tx=x;m.tz=z
    }
-   const county=!site&&m.kind!=='spire'&&(target.roof===countyGarage?!m.roof&&dist(m,this.rooms.get(countyGarage)!)<75||m.roof===countyGarage:m.roof===countyGarage&&!target.roof&&!target.inside)
+   const county=!site&&m.kind!=='spire'&&(target.roof===countyGarage?!m.roof&&dist(m,this.rooms.get(countyGarage)!)<75||m.roof===countyGarage:m.roof===countyGarage&&!target.roof&&!target.inside)||!m.roof&&!m.inside&&!target.roof&&!target.inside&&!!lawnRise(m.x,m.z)!==!!lawnRise(target.x,target.z)&&dist(m,target)<75
    if(county){
     const next=garagePursuit(m,target)
     if(next){[m.tx,m.tz]=next;routed=true}

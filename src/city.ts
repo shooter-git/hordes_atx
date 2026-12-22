@@ -67,6 +67,7 @@ import {creekDeck,creekRoad,isCreekSpan} from './creekSpans'
 import {firstDeck} from './firstGrade'
 import {isFirst} from './firstPlan'
 import {nearCreek,byPfluger,byFirst,underLamar,pflugerDeck,lowerGrade,replacedSpan} from './bridgeGrade'
+import {bedWalls} from './sanAntonioPlan'
 import {countyGarage,garageWalk,garageTop,garageSolid,garageInterior,byGarage,westY,landing,garageAccess,garageGrade} from './garagePlan'
 import {sixth,sixthWall,centerId,entryWalls,clockFoot,townClock} from './sixthPlan'
 import {byCivic,civicBlock, civicGrade, civicObstacles, justiceTop, inCounty,countyPoint} from './civicGrade'
@@ -212,6 +213,7 @@ export class City {
    }
    obstacles.push(...civicObstacles)
   }
+  if(this.hasGarage)obstacles.push(...bedWalls)
   if(this.hasLibrary)obstacles.push(lightWell,...piers)
   if(this.campusCourt)obstacles.push(shelter,...porches)
   if(world.buildings.some(b=>b.landmark==='capitol')){
