@@ -33,15 +33,15 @@ export const crawl: Stance = {
 /** Folded in three and flat to the wall: a bracket, a downpipe, a bundle of rope. */
 export const folded: Stance = {
   ...crawl,
-  hips: [0, 0.27, 0.42],
+  hips: [0, 0.33, 0.42],
   turn: [-1.52, 0, 0],
   spine: [-0.1, 0, 0],
   neck: [0.35, 0, 0],
   head: [0.35, 0, 0],
-  handL: { ...hand(-0.2, -1.12), out: [-0.5, 0.35, 1], dir: [0.15, 0, -1], rise: 0.7, grip: 0.3 },
-  handR: { ...hand(0.2, -1.12), out: [0.5, 0.35, 1], dir: [-0.15, 0, -1], rise: 0.7, grip: 0.3 },
-  footL: { ...foot(-0.17, 0.3), out: [-0.55, 0.4, -1], dir: [-0.2, 0, -1], rise: 0.6 },
-  footR: { ...foot(0.17, 0.3), out: [0.55, 0.4, -1], dir: [0.2, 0, -1], rise: 0.6 },
+  handL: { ...hand(-0.2, -1.12, 0.03), out: [-0.5, 0.75, 1], dir: [0.15, 0, -1], rise: 0.7, grip: 0.3 },
+  handR: { ...hand(0.2, -1.12, 0.03), out: [0.5, 0.75, 1], dir: [-0.15, 0, -1], rise: 0.7, grip: 0.3 },
+  footL: { ...foot(-0.17, 0.3), out: [-0.55, 0.85, -1], dir: [-0.2, 0, -1], rise: 0.6 },
+  footR: { ...foot(0.17, 0.3), out: [0.55, 0.85, -1], dir: [0.2, 0, -1], rise: 0.6 },
 }
 
 /** On its hind legs, three metres tall and stooped. */

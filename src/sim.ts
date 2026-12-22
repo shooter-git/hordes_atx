@@ -286,17 +286,12 @@ const velocities:Record<Kind,number>={shambler:1.18,runner:4.7,crawler:1.04,heav
 // - Gorger: eats the dead and grows with every body, from about 2 m to about
 //   5 m. It gains toughness and reach as it slows, plows parked cars aside,
 //   swats an aircraft hovering within reach, and is weakest in its torn body.
-// - Howler: screams on sight. Every infected within 300 m wakes and comes,
-//   while it stands there screaming for a second and a half.
-// - Spire: long-limbed and quick. It climbs a building wall straight up to a
-//   player on the roof and leaps short gaps between roofs, but dies easily.
-// every: districts per specimen (about).
-// pry: how far each heave (jump or use) opens a creature's grip on a player.
+// - Howler and Spire: their numbers are with their minds, in src/creatures.
 export const species={
  pry:.13,
  gorger:{hp:520,perBody:120,grow:.07,widen:.025,maxMass:26,eat:.2,reach:80,hit:30,hitGrow:2.2,slow:.018,swat:1.2,every:5},
- howler:{hp:howlerTune.hp,radius:300,sight:45,cooldown:25,hold:1.6,every:2},
- spire:{hp:spireTune.hp,climb:2.2,leap:9,every:3},
+ howler:{hp:howlerTune.hp,every:2},
+ spire:{hp:spireTune.hp,every:3},
  // - Brood: a swollen mass rooted at the back of a lobby. While a player is
  //   within reach it births a crawler every so often, up to a brood of ten,
  //   and they pour out when a player is near the door. It never moves and
@@ -2853,66 +2848,6 @@ export class Simulation extends City{
   if(this.water(nx,nz)){m.x=nx;m.z=nz}
   if(s.tick%24===0)this.fx('step',m,'water')
  }
- // A Howler stops and screams: everything within earshot wakes and comes.
- private howl(m:Zombie,p:Player){
-  const k=species.howler,s=this.state
-  m.shout=k.cooldown;m.climb=k.hold;m.speed=0
-  m.yaw=Math.atan2(p.x-m.x,m.z-p.z)
-  this.fx('howl',m,'howler')
-  // A scream gives away where it came from.
-  this.sighted(m)
-  for(const o of s.zombies){
-   if(o.hp<=0||o.inside||Math.abs(o.x-m.x)>k.radius||Math.abs(o.z-m.z)>k.radius||dist(o,m)>k.radius)continue
-   if(!o.alert)this.stale=true
-   o.alert=Math.max(o.alert,25);o.tx=p.x+(this.random()-.5)*8;o.tz=p.z+(this.random()-.5)*8
-   delete o.meal
-  }
- }
- // A Spire meets a wall under a player on its roof and starts straight up.
- private scaleTo(m:Zombie,p:Player){
-  if(!p.roof||p.vehicle||m.roof||m.inside||p.y-m.y<2||Math.hypot(p.x-m.x,p.z-m.z)>25)return false
-  const yaw=Math.atan2(p.x-m.x,m.z-p.z),ahead=offset(m,yaw,.8)
-  if(!this.blocked(ahead.x,ahead.z,.3))return false
-  const beyond=offset(m,yaw,1.6),top=this.support(beyond.x,beyond.z,p.y+.5)
-  if(top.inside||Math.abs(top.y-p.y)>1.5)return false
-  m.wall={top:top.y,roof:p.roof,yaw};m.climb=1;m.speed=0;m.yaw=yaw
-  return true
- }
- private scale(m:Zombie){
-  const w=m.wall!
-  m.y+=species.spire.climb*dt;m.climb=1;m.speed=0;m.yaw=w.yaw
-  if(m.y<w.top)return
-  // Over the parapet and onto the roof.
-  let spot:Pos={...offset(m,w.yaw,.8),y:w.top}
-  for(const d of [.8,1.4,2.2,3]){
-   const q=offset(m,w.yaw,d),t=this.support(q.x,q.z,w.top+.5)
-   if(!t.inside&&Math.abs(t.y-w.top)<.6){spot={x:q.x,y:t.y,z:q.z};break}
-  }
-  Object.assign(m,spot,{roof:w.roof,climb:.3,alert:Math.max(m.alert,10)})
-  delete m.wall
-  this.fx('growl',m,m.kind)
- }
- // Across a gap of up to 9 m, toward the player, to a roof at their height.
- private bound(m:Zombie,p:Player){
-  if(!m.roof||!p.roof||Math.abs(p.y-m.y)>4)return false
-  const yaw=Math.atan2(p.x-m.x,m.z-p.z)
-  let gap=false
-  for(let d=.5;d<=species.spire.leap+1;d+=.5){
-   const q=offset(m,yaw,d),t=this.support(q.x,q.z,p.y+.5)
-   if(t.inside)return false
-   if(t.y<p.y-1.5){
-    // Only from the edge: the drop must start within a stride.
-    if(!gap&&d>1.5)return false
-    gap=true;continue
-   }
-   if(gap&&Math.abs(t.y-p.y)<.8){
-    Object.assign(m,{x:q.x,y:t.y,z:q.z,roof:p.roof,climb:.45,yaw})
-    this.fx('growl',m,m.kind)
-    return true
-   }
-  }
-  return false
- }
  // Brood nests at the back of a lobby, one per few districts' worth of
  // lobbies; Drowned spread through open water away from the shore.
  private placeDepths(){
@@ -3091,7 +3026,6 @@ export class Simulation extends City{
    m.hit=decay(m.hit);m.alert=decay(m.alert)
    if(mind.think(this.arena,m,players))return
   }
-  if(m.wall){this.scale(m);return}
   if(m.kind==='brood'){this.breed(m,players);return}
   if(m.kind==='drowned'){this.lurk(m,players);return}
   if(m.climb>0){m.climb=decay(m.climb);m.speed=0;return}
@@ -3161,13 +3095,11 @@ export class Simulation extends City{
    }
    // A Gorger on the hunt roars rather than growls, and is heard.
    if((s.tick+i*31)%411===0){this.fx('growl',m,m.kind==='gorger'?'gorger-roar':m.kind);if(m.kind==='gorger'&&dist(m,target)<sighting.heard)this.sighted(m)}
-   if(m.kind==='howler'&&!m.shout&&distance<species.howler.sight&&this.visible({...at(m),y:m.y+1.5},{...at(target),y:target.y+1.5})){this.howl(m,target);return}
    const site=parking??parkingRoom(target.roof)
    if(site&&(!m.roof||parking)){
     const [x,z]=parkingPursuit(site,m,target,this.ground)
     m.tx=x;m.tz=z
    }
-   if(!site&&m.kind==='spire'&&(this.scaleTo(m,target)||m.roof&&target.roof&&(s.tick+i)%10===0&&this.bound(m,target)))return
    // Under a player on a low roof, join or start a climbing pile at the wall.
    if(!site&&this.climbTo(m,target))return
   }else if(this.feed(m,elapsed,(s.tick+i)%240<elapsed*60)){
