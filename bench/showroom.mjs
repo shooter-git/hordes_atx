@@ -403,7 +403,7 @@ const run = {
       })
     for (const n of some(['Fire axe', 'Machete', 'Baseball bat', 'Sledgehammer', 'Guitar', 'Chainsaw']))
       await film('swing-' + file(n), 130, ({ n }) => {
-        ready(n, { zombies: [walker(1.7, 0, { hp: 260 }), walker(4, 0.6, { hp: 160 })] })
+        ready(n, { ammo: 200, zombies: [walker(1.7, 0, { hp: 260 }), walker(4, 0.6, { hp: 160 })] })
         live(40, held)
       }, { n }, ({ n, t }) => void (live(2, { ...held, fire: t > 0.6 && (n === 'Chainsaw' ? t < 3 : t < 3.4) }), lens()))
     for (const n of some(['Molotov', 'Pipe bomb', 'Fireworks', 'Cinder block']))
