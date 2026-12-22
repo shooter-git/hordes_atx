@@ -10,7 +10,7 @@ import fitShade from '../src/data/fitShade.json'
 import { gloveField } from '../src/contactShade'
 import { openModels } from './armoury'
 
-const modelled = await openModels()
+await openModels()
 
 function select(h: Hands, name: string) {
   const p = { id: 'local', gear: [{ name }], slot: 0, hp: 100, yaw: 0, speed: 0, reload: 0 } as Player
