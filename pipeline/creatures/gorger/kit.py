@@ -85,12 +85,12 @@ class Grid:
         # What was added knows its distance only close by: work it out in full first.
         out = c.true(0.0, r * 1.5).true(r, r * 1.5)
         out.d += r
-        out = out.true(0.0, 0.06)
+        out = out.true(0.0, 0.11)
         if coarse == 1:
             return out
         fine = self.like()
         for w in fine.slabs():
-            fine.d[w] = out.at(fine.points(w), 0.06)
+            fine.d[w] = out.at(fine.points(w), 0.11)
         return fine
 
     def part(self, lo, hi):
@@ -178,9 +178,11 @@ POSES = {
 }
 
 
-for name, neck, one, other in (('rise', (-20, 0, 6), ((148, 0, -22), (14, 0, 0)), ((118, 0, 34), (58, 0, 0))), ('sink', (-16, 10, -12), ((128, 0, -40), (40, 0, 0)), ((150, 0, 16), (22, 0, 0)))):
-    # Face and forearms to the wall, climbing for the mouth of the bag.
-    POSES[name] = dict(waist=(-8, 0, 3), neck=neck, arm_l=one[0], fore_l=one[1], arm_r=other[0], fore_r=other[1])
+# Face and palms to the wall of the bag, climbing for its mouth.
+POSES['rise'] = dict(waist=(-14, 0, 3), neck=(-8, 0, 8), arm_l=(166, 0, 2), fore_l=(14, 0, 0), arm_r=(116, 0, -22), fore_r=(62, 0, 0))
+POSES['sink'] = dict(waist=(-12, 0, 0), neck=(-8, 8, -14), arm_l=(108, 0, 28), fore_l=(64, 0, 0), arm_r=(156, 0, -10), fore_r=(24, 0, 0))
+
+
 # What comes out through him; the rest of them stays in.
 OUT = ('head', 'chest', 'arm_l', 'arm_r', 'fore_l', 'fore_r')
 
@@ -246,35 +248,40 @@ def person(b, pose, front, up, at, only=OUT):
     return out
 
 
-def pressed(shape, at, front, wall, radius, depth, flat=2.0):
-    """
-    A posed shape bent round a bag and held flat under its skin. `wall` is the
-    distance to the bag's outside; whatever stood out of it stands out less.
-    """
-    lo, hi, f = shape
-    n = np.asarray(front, np.float32) / np.linalg.norm(front)
-    up = np.array([0, 1, 0], np.float32) - n * n[1]
-    up /= np.linalg.norm(up)
-    side = np.cross(up, n).astype(np.float32)
-    c = np.asarray(at, np.float32) + n * (depth - radius)
+def soft(a, r):
+    """A blur of about r samples, by three passes of a box."""
+    n = max(1, int(round(r)))
+    for axis in (0, 1):
+        for _ in range(3):
+            c = np.cumsum(np.pad(a, [(n + 1, n) if k == axis else (0, 0) for k in (0, 1)], mode='edge'), axis)
+            hi, lo = [slice(None)] * 2, [slice(None)] * 2
+            hi[axis], lo[axis] = slice(2 * n + 1, None), slice(None, -2 * n - 1)
+            a = (c[tuple(hi)] - c[tuple(lo)]) / (2 * n + 1)
+    return a.astype(np.float32)
 
-    def g(p):
-        q = p - c
-        a, b, h = q @ n, q @ side, q @ up
-        d = wall(p)
-        out = np.maximum(d, 0)
-        r = radius + d + out * (flat - 1)
-        th = np.arctan2(b, a) * radius
-        return f((c + r[..., None] * n + th[..., None] * side + h[..., None] * up).astype(np.float32)) / (1 + (flat - 1) * np.clip(out / 0.03, 0, 1))
 
-    # Where the corners of its box go, with room for the bag's own shape.
-    t = np.linspace(0, 1, 5)
-    q = lo + np.stack(np.meshgrid(t, t, t, indexing='ij'), -1).reshape(-1, 3) * (hi - lo) - c
-    a, b, h = q @ n, np.clip((q @ side) / radius, -np.pi, np.pi), q @ up
-    r = np.clip(a, 0, radius + 0.15)
-    w = c + (r * np.cos(b))[:, None] * n + (r * np.sin(b))[:, None] * side + h[:, None] * up
-    pad = 0.35 * radius
-    return (w.min(0) - pad).astype(np.float32), (w.max(0) + pad).astype(np.float32), g
+def emboss(b, pose, up, depth, most, only=OUT, step=0.005):
+    """
+    How somebody lying under a sheet lifts it, as (heights, low corner, step):
+    a posed body facing the sheet, its breastbone `depth` behind. Nothing
+    lifts it much above `most`; the sheet hangs from peak to peak.
+    """
+    shapes = person(b, pose, (0, 0, -1), up, (0, 0, 0), only=only)
+    lo, hi = np.min([s[0] for s, _, _ in shapes], 0) - 0.10, np.max([s[1] for s, _, _ in shapes], 0) + 0.10
+    hi[2] = -depth + 0.012
+    g = Grid(lo, hi, step)
+    for s, k, _ in shapes:
+        g.add(s, k)
+    solid = g.d < 0
+    first = np.argmax(solid, 2)
+    x, y = np.indices(first.shape)
+    here, before = g.d[x, y, first], g.d[x, y, np.maximum(first - 1, 0)]
+    z = g.lo[2] + step * (first - np.clip(here / np.minimum(here - before, -1e-6), 0, 1))
+    h = np.where(solid.any(2), np.maximum(-z - depth, 0), 0).astype(np.float32)
+    broad = soft(h, 0.016 / step)
+    out = most * (1 - np.exp(-broad / most)) + np.clip(0.55 * (h - broad), -0.4 * most, 0.4 * most)
+    out = np.maximum(out, 0.80 * soft(np.maximum(out, 0), 0.022 / step))
+    return soft(np.maximum(out, 0), 1), g.lo[:2], step
 
 
 def limb(b, kind, a, z, roll=0.0, side=1, curl=None, foot=True):

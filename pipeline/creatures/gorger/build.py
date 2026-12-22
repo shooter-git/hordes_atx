@@ -138,13 +138,15 @@ for shape, tooth in F.teeth(form, face, place, size):
     g.add(shape, 0.0004 if tooth else 0.003)
 o_teeth = solid('teeth', *g.mesh())
 # Who is in the bag, seen once it has torn.
-inside = next((i for i, e in enumerate(EATEN[form]) if e[7] == 'crop2'), None)
-if inside is not None:
-    shapes = [(s, k) for s, k, _ in F.people(form)[inside]]
+inside = next((e for e in EATEN[form] if e[7] == 'crop2'), None)
+if inside:
+    b, _, pose, front, up, at, *_ = inside
+    # Well inside: only the tear shows them.
+    shapes = [(s, k) for s, k, _ in K.person(b, pose, front, up, np.array(at) - np.array(front) * 0.20 * R.SIZE[form], only=F.out_of(form))]
 else:
     c = np.array(J[form]['crop2'], float)
     shapes = [(s, k) for d in ((-0.03, 0.10), (0.035, 0.05)) for s, k, _ in K.limb({}, 'arm', c + (d[0], d[1], 0.05), c + (d[0] * 1.4, d[1] - 0.24, 0.01), curl=0.7)]
-g = K.Grid(np.min([s[0] for s, _ in shapes], 0) - 0.03, np.max([s[1] for s, _ in shapes], 0) + 0.03, 0.006 if inside is not None else 0.003)
+g = K.Grid(np.min([s[0] for s, _ in shapes], 0) - 0.03, np.max([s[1] for s, _ in shapes], 0) + 0.03, 0.006 if inside else 0.003)
 for s, k in shapes:
     g.add(s, k)
 for w in g.slabs():
@@ -167,7 +169,7 @@ for side in 'rl':
 o_stump = solid('stump', np.concatenate(v), np.concatenate(q))
 say('sculpted')
 
-plan = [('skin', o_skin, TRIS, 1.0), ('head', o_head, 3600, 2.3), ('teeth', o_teeth, 3000 if form != 'small' else 1800, 1.0), ('contents', o_in, 2200 if inside is not None else 900, 0.55), ('stump', o_stump, 700, 0.6)]
+plan = [('skin', o_skin, TRIS, 1.0), ('head', o_head, 3600, 2.3), ('teeth', o_teeth, 3000 if form != 'small' else 1800, 1.0), ('contents', o_in, 2200 if inside else 900, 0.55), ('stump', o_stump, 700, 0.6)]
 lows = [reduced(o, t) for _, o, t, _ in plan]
 say('reduced', [len(o.data.polygons) for o in lows])
 

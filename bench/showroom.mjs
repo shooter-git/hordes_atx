@@ -477,6 +477,19 @@ const run = {
             await shot(`${tag}-${name}`, (o) => { stand(o); step(24, 1 / 30); return atx.stats() }, { kind, mass, d: Math.max(2.6, h * 1.35 * (o.near ?? 1)), aim: h * 0.5 - 1.62, ...o })
           await strip(`${tag}-turntable`, { kind, mass, h, frames: 8, spin: true })
         }
+      // Every size from the same spot, with a car and a man beside them.
+      if (!moves && masses.length > 1)
+        for (const hour of [10, 21.5])
+          await shot(`creature-${kind}-sizes${hour > 12 ? '-night' : ''}`, ({ kind, masses, hour }) => {
+            const s = atx.sim.state
+            const all = masses.map((mass, i) => stand({ kind, mass, hour, id: 'size' + i, d: 13, side: [-5.2, -1.6, 3.4][i], turn: [-0.35, -0.1, 0.25][i], aim: 0.9 }))
+            const man = { ...structuredClone(proto), id: 'size-man', ...at(13, -7.4), yaw: base.yaw + Math.PI, hp: 100, dead: 0, speed: 0, attack: 0, hit: 0 }
+            s.zombies = [...all, man]
+            atx.sim.awake = s.zombies
+            s.vehicles = [{ ...structuredClone(parked.find((v) => v.name === 'Sedan') ?? parked[0]), id: 'size-car', ...at(14, 8.6), yaw: base.yaw + 0.5, speed: 0, hp: 100, inside: '', roof: '', driver: '' }]
+            step(24, 1 / 30)
+            return atx.stats()
+          }, { kind, masses, hour })
       const wanted = moves?.split(',')
       for (const [i, m] of known.entries()) {
         if (wanted && !wanted.includes(m.name)) continue

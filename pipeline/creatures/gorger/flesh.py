@@ -253,32 +253,35 @@ def out_of(form):
 
 
 # How deep in the bag's skin the breastbones of the swallowed lie.
-PRESS = 0.075
+PRESS = 0.05
+MOST = {'small': 0.02, 'grown': 0.052, 'huge': 0.082}
+_pressed = {}
 
 
-def wall_of(form):
-    """The distance to the outside of the bag, folds aside."""
-    outer = crop_shapes(form)[1]
-
-    def f(p):
-        d = np.full(p.shape[:-1], 9.0, np.float32)
-        for (_, _, g), k in outer:
-            d = smin(d, g(p), k)
-        return d
-    return f
-
-
-def people(form):
-    """Everyone in him, each as [(shape, k, limb)]: those in the bag held against its wall."""
-    wall = wall_of(form)
-    radius = {'small': 0.1, 'grown': 0.46, 'huge': 0.64}[form]
-    out = []
-    for b, _, pose, front, up, at, _, bone_ in EATEN[form]:
-        shapes = person(b, pose, front, up, at, only=out_of(form))
-        if bone_.startswith('crop'):
-            shapes = [(K.pressed(s, at, front, wall, radius, PRESS), k, l) for s, k, l in shapes]
-        out.append(shapes)
-    return out
+def pressed(p, form):
+    """How far whoever is in the bag pushes its skin out at each point, in metres."""
+    s = {'small': 0.36, 'grown': 1.0, 'huge': 1.45}[form]
+    radius = 0.45 * s
+    if form not in _pressed:
+        _pressed[form] = []
+        for b, _, pose, front, up, at, _, bone_ in EATEN[form]:
+            if bone_.startswith('crop'):
+                n = np.array(front, float)
+                side = np.cross(n, (0, 1, 0))
+                _pressed[form].append((*K.emboss(b, pose, (np.dot(up, side), up[1], 0), PRESS, MOST[form], out_of(form)), n, side, np.array(at) + n * (PRESS - radius)))
+    out = np.zeros(p.shape[:-1], np.float32)
+    for h, lo, step, n, side, c in _pressed[form]:
+        # Unrolled round an upright axis through the bag.
+        q = p - c.astype(np.float32)
+        a, b = q @ n, q @ side
+        x, y = (np.arctan2(b, a) * radius - lo[0]) / step, (q[..., 1] - lo[1]) / step
+        i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+        ok = (i >= 0) & (j >= 0) & (i < h.shape[0] - 1) & (j < h.shape[1] - 1) & (a > -0.3 * radius)
+        i, j = np.where(ok, i, 0), np.where(ok, j, 0)
+        u, v = x - i, y - j
+        lift = (h[i, j] * (1 - v) + h[i, j + 1] * v) * (1 - u) + (h[i + 1, j] * (1 - v) + h[i + 1, j + 1] * v) * u
+        out = np.maximum(out, np.where(ok, lift, 0))
+    return out.astype(np.float32)
 
 
 def loft(form, step, tight):
@@ -302,8 +305,9 @@ def loft(form, step, tight):
     folk = []
     solid = base.like()
     solid.d = base.d.copy()
-    for (*_, rider), shapes in zip(EATEN[form], people(form)):
-        held = rider.startswith('crop')
+    met = [e for e in EATEN[form] if not e[7].startswith('crop')]
+    for b, clothes, pose, front, up, at, sunk, rider in met:
+        shapes = person(b, pose, front, up, at, only=out_of(form))
         g, w = base.part(np.min([x[0][0] for x in shapes], 0) - 0.12, np.max([x[0][1] for x in shapes], 0) + 0.12)
         for shape, k, _ in shapes:
             g.add(shape, k)
@@ -313,15 +317,15 @@ def loft(form, step, tight):
             if limb_ in ('head', 'fore_l', 'fore_r'):
                 close.add(shape, k)
         folk.append((g, w, close))
-        solid.d[w] = smin(solid.d[w], g.d - (0.010 * s if held else 0.004), 0.05 * s if held else 0.012)
+        solid.d[w] = smin(solid.d[w], g.d - 0.004, 0.012)
     # One skin over the lot, drawn taut from peak to peak, then let sink into
     # the hollows of faces and hands where it has had time to cling.
     skin = solid.closed((0.050 if form == 'small' else tight) * s)
     cling = np.zeros_like(skin.d) + (0.10 if folk else 0.0)
-    for (_, _, _, _, _, _, sunk, rider), (g, w, close) in zip(EATEN[form], folk):
+    for (_, _, _, _, _, _, sunk, rider), (g, w, close) in zip(met, folk):
         near = np.clip(1.25 - g.d / 0.06, 0, 1)
         cling[w] = np.maximum(cling[w], near * (1 - sunk) * 0.90)
-        cling[w] = np.maximum(cling[w], np.clip(1.4 - close.d / 0.05, 0, 1) * (1 - 0.3 * sunk) * (0.8 if rider.startswith('crop') else 1))
+        cling[w] = np.maximum(cling[w], np.clip(1.4 - close.d / 0.05, 0, 1) * (1 - 0.3 * sunk) )
     own = np.clip(1 - base.d / 0.04, 0, 1)
     cling = np.maximum(cling, own * (0.96 if form == 'small' else 0.80))
     skin.d = skin.d + (np.clip(solid.d - 0.004, -0.06, 0.10) - skin.d) * cling
@@ -344,7 +348,7 @@ def loft(form, step, tight):
     deep = {'small': 0.0055, 'grown': 0.016, 'huge': 0.022}[form]
     c = np.array(j['crop2'])
     for w in skin.slabs():
-        near = np.abs(skin.d[w]) < 0.05
+        near = np.abs(skin.d[w]) < 0.10
         if not near.any():
             continue
         p = skin.points(w)[near]
@@ -357,6 +361,7 @@ def loft(form, step, tight):
         loose = np.clip(1 - np.abs(base.d[w][near]) / (0.05 * s), 0, 1) * (1 - bag)
         d = -deep * bag * (hang - 0.62) - 0.0050 * s * (crease - 0.6) - 0.012 * s * (value(p, 6 / s, 4) - 0.5)
         d -= (0.006 if form == 'small' else 0.020) * s * loose * (roll - 0.6)
+        d = np.where(np.abs(skin.d[w][near]) < 0.05, d, 0) - pressed(p, form) * np.clip(1.6 - crop.d[w][near] / (0.05 * s), 0, 1)
         a = skin.d[w]
         a[near] += d
         skin.d[w] = a

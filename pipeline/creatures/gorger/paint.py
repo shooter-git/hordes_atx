@@ -88,13 +88,12 @@ def skin():
     least = d.min(1)
     bag = R.bagness(p, form)
     rag = fbm(p, 9, 4, 21)
-    everyone = F.people(form)
     for i, (b, clothes, pose, front, up, at, sunk, rider) in enumerate(who):
         on = (near == i) & (d[:, i] < 0.055) & (bag < 0.6)
         if not on.any():
             continue
         q = p[on]
-        shapes = everyone[i]
+        shapes = K.person(b, pose, front, up, at, only=F.out_of(form))
         part = lambda limbs: R.nearest(q, [x for x, _, l in shapes if l in limbs], 0.10)
         shirt = part(('chest', 'arm_l', 'arm_r'))
         slacks = part(('hips', 'leg_l', 'leg_r', 'shin_l', 'shin_r'))
@@ -137,13 +136,10 @@ def skin():
     web = veins(p, 23, 46, 0.05) * step(0.42, 0.62, fbm(p, 4 / s, 2, 47))
     hide = mix(hide, lin(0x1c0b18), np.clip(big * 0.85 + small * 0.60 + web * 0.40, 0, 1))
     # Whoever is under it draws it tight and bloodless, with the dark round them.
-    inside = [i for i, e in enumerate(who) if e[7].startswith('crop')]
-    shade, taut = np.zeros(n, np.float32), np.zeros(n, np.float32)
-    if inside:
-        shade = step(0.10 * s, 0.018, d[:, inside].min(1))
-        taut = shade * step(0.010 * s, 0.050 * s, F.wall_of(form)(p))
-        hide = hide * (1 - 0.45 * shade * (1 - taut))[:, None]
-        hide = mix(hide, lin(0x8a7060) * (0.75 + 0.5 * fine)[:, None], taut * 0.55 * (1 - 0.7 * big))
+    lift = F.pressed(p, form) / F.MOST[form]
+    shade, taut = step(0.02, 0.30, lift), step(0.45, 0.95, lift)
+    hide = hide * (1 - 0.50 * shade * (1 - taut))[:, None]
+    hide = mix(hide, lin(0x8a7060) * (0.75 + 0.5 * fine)[:, None], taut * 0.55 * (1 - 0.7 * big))
     c = mix(c, hide, bag * 0.96)
     h += bag * (big * 0.0040 + small * 0.0018 + web * 0.0007) * s
     r = r + (0.22 + 0.12 * sag - r) * bag * (0.72 + 0.28 * step(0.35, 0.6, mid))
