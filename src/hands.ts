@@ -6,11 +6,11 @@ import { Coated } from './coatings'
 import { contactShade, movingShade } from './contactShade'
 import { supportFits, supportOffset, type SupportFit } from './fit'
 import { MuzzleFlash } from './flash'
+import { flexible } from './flex'
 import { armor, model } from './gear'
 import { glove } from './gloves'
 import { Handling, type Cue } from './handling'
 import { still, type Move } from './reloads'
-import { feelOf } from './recoil'
 import { styles } from './strikes'
 import { thrown, weapons, type Player, type Sfx } from './sim'
 
@@ -51,6 +51,7 @@ export class Hands extends T.Group {
   private parts = new Map<string, T.Object3D>()
   private pivots: Record<string, Pivot> = {}
   private rounds = new Map<string, T.Mesh>()
+  private bends: ReturnType<typeof flexible> = { travel: 0 }
   private spin = 0
   private turned = [0, 0]
   private cocked = 1
@@ -117,6 +118,10 @@ export class Hands extends T.Group {
     for (const m of this.held.children) if (m.name) this.parts.set(m.name, m)
     this.pivots = (this.held.userData.pivots ?? {}) as Record<string, Pivot>
     h.has = (part) => this.parts.has(part)
+    this.bends = flexible(name, this.parts, this.pivots)
+    const string = this.bends.nock
+    h.nock = name === 'Compound bow' ? { x: string?.[0] ?? 0, y: string?.[1] ?? 0.03, z: string?.[2] ?? 0.13 } : undefined
+    h.travel = this.bends.travel || 0.2
     const at = (k: string) => this.pivots[k]?.at
     const box = (k: string) => {
       const m = this.part(k)
@@ -235,11 +240,22 @@ export class Hands extends T.Group {
     // Looking along the barrel, the flash hides less of what is being aimed at.
     this.flash.update(h.flash ? 0 : dt, 1 - 0.55 * h.aim)
     this.light.intensity *= h.flash ? 1 : Math.exp(-dt * 43)
-    this.pose(name, p)
-    if (!styles[name] && !thrown(w)) this.work(name, w.kind, dt)
+    this.pose(name)
+    if (!styles[name] && !thrown(w)) this.work(name, dt)
+    this.bends.chain?.move(h.chain)
+    if (this.bends.string) {
+      const { travel, string, cams } = this.bends
+      string.move(h.draw * travel, h.aside)
+      cams?.move(h.draw * -1.9)
+      const load = this.parts.get('load')
+      if (load) {
+        load.visible &&= h.nocked
+        if (name === 'Compound bow') load.position.z += h.draw * travel
+      }
+    }
   }
   // Where the hands hold on when nothing is being worked.
-  private pose(name: string, p: Player) {
+  private pose(name: string) {
     const pose = loads.get(name), fit = supportFits.get(name), style = styles[name]
     this.main.position.set(0, 0, 0)
     this.main.rotation.set(0, 0, 0, 'YXZ')
@@ -280,14 +296,13 @@ export class Hands extends T.Group {
       // Left hand over the front handle, right on the trigger.
       this.support.visible = true
       this.support.position.set(0.04, 0.137, -0.217)
-      this.support.rotation.set(1.46, 0, -1.571)
+      this.support.rotation.set(1.46, 0, -1.571, 'XYZ')
       return
     }
     this.support.visible = fit !== 'palm'
     if (fit && fit !== 'palm') this.support.position.set(...supportOffset(fit as SupportFit, 0, 0))
-    void p
   }
-  private work(name: string, kind: string, dt: number) {
+  private work(name: string, dt: number) {
     const h = this.handling, work = h.work, parts = work.parts
     const mag = parts.get('mag')
     const load = this.parts.get('load')
@@ -296,7 +311,7 @@ export class Hands extends T.Group {
     // The slide or bolt: thrown back by the shot in three hundredths of a
     // second, home in twice that, held back on an empty magazine.
     const t = h.since
-    const cycled = t < 0.032 ? (t + 0.004) / 0.036 : Math.max(0, 1 - (t - 0.032) / 0.055)
+    const cycled = t < 0.032 ? (t + 0.016) / 0.048 : Math.max(0, 1 - (t - 0.032) / 0.055)
     const rack = parts.get('action')?.z ?? 0
     const action = this.parts.get('motion')
     const auto = name in slide
@@ -377,7 +392,7 @@ export class Hands extends T.Group {
         this.support.position.sub(this.v).applyQuaternion(this.q).add(this.v)
         this.support.quaternion.copy(this.q)
       }
-    } else this.support.position.set(-0.16, -0.36, 0.06)
+    } else if (name !== 'Chainsaw') this.support.position.set(-0.16, -0.36, 0.06)
     if (free > 0) {
       const closed = work.fist === 'mag'
       // The two sculpts are centred differently on what they hold.
@@ -390,7 +405,5 @@ export class Hands extends T.Group {
       this.support.visible = fit !== 'palm' || free > 0.02
     }
     this.round(name, work.round)
-    void kind
-    void feelOf
   }
 }

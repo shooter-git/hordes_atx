@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { CameraFocus } from '../src/focus'
+import { sightOf } from '../src/sights'
 import type { Player } from '../src/sim'
 
 const player = (name: string) =>
@@ -32,7 +33,8 @@ for (const [name, zoom] of [
             assert.ok(Math.abs(v.y / base.y - view.scale) < 1e-6)
             assert.ok(Math.abs(v.z - base.z) < 1e-6)
           }
-          assert.equal(view.concealed, aiming)
+          // The scope's picture takes the place of the gun; iron sights stay in view.
+          assert.equal(view.concealed, aiming && name === 'Scoped rifle')
           assert.equal(view.scale, aiming ? zoom : 1)
           assert.equal(view.opacity, Number(aiming))
         }
@@ -64,7 +66,8 @@ test('camera focus can reverse smoothly and cannot leak to a different player, s
   assert.equal(view.opacity, 0)
   assert.equal(view.fov, 70)
   view.update(p, 0.4)
-  assert.ok(Math.abs(view.fov - 48) < 0.0001)
+  const pistol = (2 * Math.atan(Math.tan((35 * Math.PI) / 180) / sightOf('Pistol').zoom) * 180) / Math.PI
+  assert.ok(pistol < 60 && Math.abs(view.fov - pistol) < 0.0001)
   p.gear[0].name = 'Rifle'
   view.update(p, 0.3)
   assert.equal(view.scale, 2)

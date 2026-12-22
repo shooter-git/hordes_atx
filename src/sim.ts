@@ -128,6 +128,8 @@ export const payload={
  rack:6,drop:.45,
  thermite:{time:40,radius:2.5,dps:45,player:25,vehicle:25},
  burning:{time:6,dps:12},
+ // A bottle of petrol: the pool it leaves burning.
+ molotov:{time:6,radius:2.3},
  flame:{reach:7.6,cone:.21,fuel:100,dps:70,patch:{time:6,radius:1.4}},
  light:.016/.45,siren:{radius:450,draw:.004/.45},
  fit:20,
@@ -1953,9 +1955,8 @@ export class Simulation extends City{
   this.state.shots.push(shot)
   this.fx('reload',p,thermite)
  }
- private ignite(p:Player,at:Pos,kind:'thermite'|'fuel'){
+ private ignite(p:Player,at:Pos,kind:'thermite'|'fuel',k:{time:number,radius:number}=kind==='thermite'?payload.thermite:payload.flame.patch){
   const fires=this.state.fires??=[]
-  const k=kind==='thermite'?payload.thermite:payload.flame.patch
   // Fuel landing on a patch already alight keeps it going instead.
   const near=kind==='fuel'?fires.find(f=>f.kind==='fuel'&&Math.hypot(f.x-at.x,f.z-at.z)<1&&Math.abs(f.y-at.y)<1):undefined
   if(near){near.left=k.time;return}
@@ -2488,7 +2489,10 @@ export class Simulation extends City{
    done()
    const y=hit.zombie?hit.zombie.y:hit.vehicle?hit.vehicle.y:hit.kind==='water'?0:q.y
    if(hit.gas){s.gas.splice(s.gas.indexOf(hit.gas),1);this.blast(p,hit.gas,'Gas line')}
-   else this.blast(p,{x:q.x,y,z:q.z},b.name)
+   else{
+    this.blast(p,{x:q.x,y,z:q.z},b.name)
+    if(b.name==='Molotov'&&!b.inside&&hit.kind!=='water')this.ignite(p,{x:q.x,y,z:q.z},'fuel',payload.molotov)
+   }
    return
   }
   const m=hit.zombie

@@ -83,6 +83,13 @@ export class Handling {
   rev = 0
   chain = 0
   locked = false
+  // A bowstring: 0 at rest, 1 at full draw; a crossbow's runs 0 latched to
+  // -1 let go. And whether there is anything on it.
+  draw = 0
+  nocked = true
+  // How far the string is drawn past the cheek, clear of the eye.
+  aside = 0
+  private pull = new Spring(34, 0.16)
   cues: Cue[] = []
   swing?: Swing
   private time = 0
@@ -206,7 +213,7 @@ export class Handling {
         }
         this.reloading = 1e-4
       }
-      for (const [at, up, tilt, roll] of beats[kind]({ empty: this.empty }))
+      for (const [at, up, tilt, roll] of beats[kind]({ empty: this.empty && name !== 'Nail gun' }))
         if (at > this.reloading && at <= u) {
           this.bump.v += up
           this.lift.v += tilt
@@ -215,7 +222,7 @@ export class Handling {
       this.eject(kind, this.reloading, u, name)
       this.reloading = Math.max(u, 1e-4)
       work = reload(kind, {
-        u, time: w.reload, empty: this.empty, rounds: this.rounds, well: this.well, long: !compacts.has(name) && name !== 'Nail gun', has: this.has,
+        u, time: w.reload, empty: this.empty && name !== 'Nail gun', rounds: this.rounds, well: this.well, long: !compacts.has(name) && name !== 'Nail gun', has: this.has,
       })
       if (u > 0.82) this.locked = false
       else if (this.empty && name === 'Pistol') this.locked = true
@@ -245,6 +252,7 @@ export class Handling {
       work.rightFree *= this.tube
     }
     this.work = work
+    this.string(name, busy, item.ammo, dt)
 
     // ---- Up to the eye ----
     const wants = p.aim && !busy && (gun || name === 'Chainsaw')
@@ -390,6 +398,8 @@ export class Handling {
   // Extra shake asked for by a blow landing, 0 to about .4.
   jolt = 0
   // Set by the model in hand: where things are on it.
+  nock?: { x: number; y: number; z: number }
+  travel = 0.2
   well = { x: 0, y: -0.05, z: -0.15, slant: 0.18 }
   handle = { x: 0.045, y: 0.025, z: 0.01 }
   port = new T.Vector3(0.03, 0.03, -0.06)
@@ -441,10 +451,40 @@ export class Handling {
         out: kind === 'cylinder' ? new T.Vector3(-0.3, -0.5, 0.35) : new T.Vector3(0.15, 1.1, 1.5),
       })
   }
+  // Drawn as the bow comes up; let go, it hums. A crossbow's stays forward
+  // until the reload hauls it back.
+  private string(name: string, busy: boolean, ammo: number, dt: number) {
+    this.nocked = busy || ammo > 0
+    if (name === 'Crossbow') this.draw = busy ? (this.work.parts.get('string')?.z ?? 0) : ammo ? 0 : -1
+    if (!this.nock) return
+    const w = this.work
+    const want = busy || !ammo ? 0 : 0.22 + 0.78 * this.aim
+    if (this.since < 0.05) {
+      this.pull.x = 0
+      this.pull.v = -9
+      this.draw = 0
+    } else if (want) {
+      this.draw += (want - this.draw) * Math.min(1, dt * 9)
+      this.pull.rest()
+    } else {
+      this.draw *= Math.exp(-dt * 30)
+      this.pull.step(0, dt)
+    }
+    this.draw += this.pull.x * 0.12
+    if (busy) return
+    // Two fingers under the nock, the arm back along the arrow. At full draw
+    // the hand is anchored below the jaw, out of sight.
+    const anchor = Math.max(0, this.aim - 0.35) / 0.65, low = anchor * anchor * (3 - 2 * anchor)
+    this.aside = 0.03 * this.draw * this.aim
+    w.left = { x: this.nock.x - 0.01 + this.aside + 0.05 * low, y: this.nock.y + 0.055 - 0.2 * low, z: this.nock.z + this.draw * this.travel + 0.012, rx: 0.15, ry: 0, rz: -0.12 }
+    w.fist = 'mag'
+    w.leftFree = 1
+  }
   private saw(p: Player, dt: number, events: Sfx[], range: number) {
     const on = this.since < 0.14
     this.rev += clamp((on ? 1 : 0) - this.rev, -dt * 2.2, dt * 7)
-    this.chain = (this.chain + dt * (0.35 + 3.4 * this.rev)) % 1
+    // A saw's chain stands still until the clutch takes up.
+    this.chain = (this.chain + dt * 5.3 * Math.max(0, this.rev - 0.25)) % 60
     if (on && events.some((e) => e.type === 'hit' && Math.hypot(e.x - (p.x ?? 0), e.z - (p.z ?? 0)) < range + 1)) {
       this.jerkX.v += (this.rnd() - 0.65) * 3
       this.back.v -= 0.4 * this.rnd()

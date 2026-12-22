@@ -44,7 +44,11 @@ test('all 26 held items remain finite across the animation sequence and share th
       hands.updateMatrixWorld(true)
       hands.traverseVisible((o) => assert.ok(o.matrixWorld.elements.every(Number.isFinite)))
     }
-    const box = new Box3().setFromObject(hands, true)
+    // What is on show: the muzzle flash waits out of sight at its full size.
+    const box = new Box3()
+    hands.traverseVisible((o) => {
+      if (o instanceof Mesh) box.union(new Box3().setFromBufferAttribute(o.geometry.attributes.position).applyMatrix4(o.matrixWorld))
+    })
     assert.ok(box.getSize(new Vector3()).length() < 2.5)
     pickup(name).traverse((o) => {
       if (o instanceof Mesh && o.material.isMeshStandardMaterial) env.add(o.material.envMap)

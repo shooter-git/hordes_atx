@@ -27,7 +27,7 @@ export const sights: Record<string, Sight> = {
   'Lever-action': s(0.22, 1.6, 0.24, 0.65, [0.057, 0, 0.0655, -0.6]),
   'Double-barrel': s(0.22, 1.25, 0.24, 0.8, [0.052, 0, 0.0555, -0.55]),
   Crossbow: s(0.24, 1.8, 0.27, 0.65, [0.0725, 0, 0.076, -0.42]),
-  'Compound bow': s(0.56, 1.5, 0.34, 1.1, [0.104, -0.09, 0.104, -0.4], { x: -0.026 }),
+  'Compound bow': s(0.42, 1.5, 0.34, 1.1, [0.104, -0.09, 0.104, -0.4], { x: -0.026 }),
 }
 // Weapons without sights only steady the view: a brace, or a throw being judged.
 export const braced: Sight = s(0, 1.15, 0.2, 1)

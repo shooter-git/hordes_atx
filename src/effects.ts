@@ -180,7 +180,7 @@ export class Effects extends T.Group {
     else if (e.type === 'brood') {
       // A crawler slides out of its caul in a spray of fluid.
       this.spray(12, [0x5c0d08, 0x8a6a48], () => ({ x: e.x, y: e.y + 0.7, z: e.z, vx: wobble(3), vy: 0.6 + Math.random() * 2, vz: wobble(3), size: 0.14, grow: 2.4, life: 0.6, look: look.drop, fall: 8, roll: turn(), floor: e.y }))
-      this.onGround(0x5a1a10, { x: e.x, y: e.y, z: e.z, size: 1.3, from: 0.4, spread: 1.2, life: 40, look: mark.pool, alpha: 0.85, turn: turn() })
+      this.onGround(0x3f1009, { x: e.x, y: e.y, z: e.z, size: 1.3, from: 0.4, spread: 1.2, life: 40, look: mark.pool, alpha: 0.85, turn: turn() })
     } else if (e.type === 'step' && e.name === 'gorger') {
       // The ground shakes under a Gorger's tread, harder the closer it is.
       this.shake = Math.max(this.shake, 0.6 / Math.max(1, dist(e, p) / 6))
@@ -429,11 +429,11 @@ export class Effects extends T.Group {
     const much = e.name === 'blast' ? 1.1 : club ? 0.5 : spread ? 1.5 : 1
     // A swung blade carries its spray sideways.
     const swept = blade && !saw ? V(-dir.z, 0.1, dir.x).multiplyScalar(Math.random() < 0.5 ? -1.6 : 1.6) : V(0, 0, 0)
-    const dark = [0x5e0c07, 0x450805, 0x6b120b]
-    this.spray((head ? 3 : 2) * much, dark, (i) => ({ ...at, vx: dir.x * 1.3 + wobble(0.8), vy: 0.35 + wobble(0.5), vz: dir.z * 1.3 + wobble(0.8), size: head ? 0.2 : 0.14, grow: 3.4, life: 0.32 + 0.2 * Math.random(), look: look.smoke + (i % 3), alpha: 0.5, drag: 4, roll: turn() }))
+    const dark = [0x3a0604, 0x2a0403, 0x470a06]
+    this.spray((head ? 3 : 2) * much, dark, (i) => ({ ...at, vx: dir.x * 1.3 + wobble(0.8), vy: 0.35 + wobble(0.5), vz: dir.z * 1.3 + wobble(0.8), size: head ? 0.12 : 0.09, grow: 3.2, life: 0.28 + 0.2 * Math.random(), look: look.smoke + (i % 3), alpha: 0.38, drag: 4, roll: turn() }))
     this.spray(5 * much, dark, () => {
       const v = dir.clone().multiplyScalar(1 + 2.8 * Math.random()).add(swept).add(V(wobble(1.7), 0.4 + 1.7 * Math.random(), wobble(1.7)))
-      return { ...at, vx: v.x, vy: v.y, vz: v.z, size: 0.09 + 0.07 * Math.random(), grow: 2.3, life: 0.5, look: look.drop + (Math.random() < 0.5 ? 1 : 0), alpha: 0.92, drag: 1, fall: 9, roll: turn(), spin: wobble(5), floor: e.y }
+      return { ...at, vx: v.x, vy: v.y, vz: v.z, size: 0.045 + 0.06 * Math.random(), grow: 2.3, life: 0.45, look: look.drop + (Math.random() < 0.5 ? 1 : 0), alpha: 0.92, drag: 1, fall: 9, roll: turn(), spin: wobble(5), floor: e.y }
     })
     this.spray(7 * much, dark, () => {
       const v = dir.clone().multiplyScalar(1.4 + 3.4 * Math.random()).add(swept).add(V(wobble(2.4), 0.6 + 2.4 * Math.random(), wobble(2.4)))
@@ -444,7 +444,7 @@ export class Effects extends T.Group {
     const reach = 0.5 + Math.random() * (spread || head ? 1.5 : 0.9)
     const sx = e.x + dir.x * reach + swept.x * 0.4 + wobble(0.3), sz = e.z + dir.z * reach + swept.z * 0.4 + wobble(0.3)
     if (Math.random() < 0.75)
-      this.after(0.28 + reach * 0.1, () => this.onGround(0x4d0906, { x: sx, y: e.y, z: sz, size: (0.45 + 0.4 * Math.random()) * much ** 0.5, life: 45, look: club ? mark.drops : mark.smear, alpha: 0.88, lie: dir, turn: wobble(0.5), long: club ? 1 : 1.3 }))
+      this.after(0.28 + reach * 0.1, () => this.onGround(0x3a0504, { x: sx, y: e.y, z: sz, size: (0.45 + 0.4 * Math.random()) * much ** 0.5, life: 45, look: club ? mark.drops : mark.smear, alpha: 0.88, lie: dir, turn: wobble(0.5), long: club ? 1 : 1.3 }))
     // Close to a wall, it hits the wall.
     if (this.walls++ > 1 || p.inside || (!head && !spread && Math.random() < 0.5)) return
     this.ray.set(at, dir)
@@ -454,13 +454,13 @@ export class Effects extends T.Group {
     const n = wall.face.normal.clone().transformDirection(wall.object.matrixWorld)
     if (n.dot(dir) > 0) n.negate()
     const spot = wall.point.clone().addScaledVector(n, 0.008)
-    this.after(0.05 + wall.distance * 0.06, () => this.scars.stamp(0x520a06, { x: spot.x, y: spot.y, z: spot.z, n, size: (0.5 + wall.distance * 0.16) * much ** 0.5, life: 60, look: mark.splat, alpha: 0.9, turn: turn() }))
+    this.after(0.05 + wall.distance * 0.06, () => this.scars.stamp(0x3e0604, { x: spot.x, y: spot.y, z: spot.z, n, size: (0.5 + wall.distance * 0.16) * much ** 0.5, life: 60, look: mark.splat, alpha: 0.9, turn: turn() }))
   }
   private fall(e: Sfx, sim: Simulation) {
     const s = this.stand!
     if (dist(e, s.p) > 70) return
     const m = this.body(e, sim), size = m?.kind === 'gorger' ? 3.2 : m?.kind === 'heavy' ? 1.7 : m?.kind === 'crawler' ? 1 : 1.25
-    this.after(1, () => this.onGround(0x3c0604, { x: (m?.x ?? e.x) + wobble(0.3), y: e.y, z: (m?.z ?? e.z) + wobble(0.3), size: size * (0.85 + 0.4 * Math.random()), from: 0.18, spread: 7, life: 70, look: mark.pool, alpha: 0.94, turn: turn(), long: 0.8 + 0.3 * Math.random() }))
+    this.after(1, () => this.onGround(0x2a0403, { x: (m?.x ?? e.x) + wobble(0.3), y: e.y, z: (m?.z ?? e.z) + wobble(0.3), size: size * (0.85 + 0.4 * Math.random()), from: 0.18, spread: 7, life: 70, look: mark.pool, alpha: 0.94, turn: turn(), long: 0.8 + 0.3 * Math.random() }))
   }
 
   // ---- Explosions ----
