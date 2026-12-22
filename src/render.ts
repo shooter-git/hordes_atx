@@ -707,7 +707,7 @@ export class GameView {
       this.sun.intensity = 0.12
     }
     // The eye takes in less of a dark room, the daylight in its windows too.
-    this.renderer.toneMappingExposure = taken ? 0.54 : 1.02
+    this.renderer.toneMappingExposure = taken ? 0.6 : 1.02
     // Pulled under by one of the Drowned: green dark, and nothing past your hands.
     const below = !p.inside && cam.position.y < 0.055 && sim.water(cam.position.x, cam.position.z)
     // From beneath, the lake's mirror would show a sky.

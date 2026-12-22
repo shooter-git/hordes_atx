@@ -112,7 +112,7 @@ outgoingLight += rimmed * .14 * (reflectedLight.indirectDiffuse + ember * glow *
 export function tissue(actors: ActorLight) {
   const u: LairUniforms = { beat: { value: 0 }, glow: { value: 1 }, wilt: { value: 0 }, heave: { value: 0 } }
   const mat = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.34, metalness: 0 })
-  mat.customProgramCacheKey = () => 'brood-tissue-v6'
+  mat.customProgramCacheKey = () => 'brood-tissue-v7'
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { skin: skinDetail(), hearth })
     actors.lend(s.uniforms)
@@ -356,7 +356,7 @@ export function doorGrowth(seed: number) {
       y = v * 6.4 - 0.05
     const kiosk = (1 - step(Math.abs(x), 1.25, 1.75)) * (1 - step(y, 3.25, 3.75))
     const canopy = (1 - step(Math.abs(x), 1.75, 2.1)) * step(y, 2.85, 3.2) * (1 - step(y, 3.75, 4.2))
-    const z = -1.3 + 1.62 * kiosk * (1 - canopy) + 2.2 * canopy + 0.16 * n(x * 1.6, y * 1.6)
+    const z = -1.13 + 1.45 * kiosk * (1 - canopy) + 2.2 * canopy + 0.16 * n(x * 1.6, y * 1.6)
     const d = Math.hypot(x * 0.95, (y - 2.2) * 0.8)
     let thick = 1 - d / (2.5 + 1.5 * n(x * 0.8 + 3, y * 0.8))
     // Ragged out before the sheet ends.

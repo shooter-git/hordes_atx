@@ -129,6 +129,10 @@ mapN.xy *= normalScale;
 mapN.xy += (tile.rg * 2. - 1.) * near * mix(.34, 1.4, raw);
 normal = normalize(tbn * mapN);
 `
+// Your own lamp, a pace from a face in a dark room, would burn it white.
+const tame = `
+if (hearth.w > 0.) outgoingLight /= 1. + max(0., max(outgoingLight.r, outgoingLight.g) - .45) * 1.6;
+`
 // Sun through thin skin, a sheen of sky on whatever is wet, and a little
 // light carried round the edge.
 const glow = `
@@ -178,7 +182,7 @@ export function flesh(sheets: { map: T.Texture | null; normalMap: T.Texture | nu
   const mat = new T.MeshStandardMaterial({ map: sheets.map, normalMap: sheets.normalMap, metalness: 0 })
   // The sheets' first row is their top, which turns the relief's green over.
   mat.normalScale.set(1, -1)
-  mat.customProgramCacheKey = () => 'creature-flesh-v6'
+  mat.customProgramCacheKey = () => 'creature-flesh-v7'
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { detail: sheets.detail, hearth })
     light.lend(s.uniforms)
@@ -189,7 +193,7 @@ export function flesh(sheets: { map: T.Texture | null; normalMap: T.Texture | nu
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + colour)
         .replace('#include <roughnessmap_fragment>', roughness)
         .replace('#include <normal_fragment_maps>', relief)
-        .replace('#include <opaque_fragment>', glow + hearthLight + nightLight)
+        .replace('#include <opaque_fragment>', tame + glow + hearthLight + nightLight)
   }
   return { material: mat, uniforms: u }
 }

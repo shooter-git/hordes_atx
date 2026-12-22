@@ -192,8 +192,8 @@ export class BroodView implements CreatureView {
     const far = o.position.distanceTo(s.eye)
     this.body.detail(!s.quality ? 1 : far > (s.quality > 1 ? 15 : 8) ? 1 : 0)
 
-    // How hard it is working: shows in the breath, the net and the lights.
-    const strain = dead ? 0 : move === 'birth' ? bump(t, 0.2, 1.2, 1.4, 2.2) : move === 'cry' ? bump(t, 0.3, 0.7, 2, 2.4) : move === 'open' ? bump(t, 0, 0.3, 1.6, 2.2) : move === 'slam' ? 0.3 * bump(t, 0.2, 0.8, 0.9, 1.4) : 0
+    // How hard it is working, and before every blow its lamp comes up: shows in the breath, the net and the lights.
+    const strain = dead ? 0 : move === 'birth' ? bump(t, 0.2, 1.2, 1.4, 2.2) : move === 'cry' ? bump(t, 0.3, 0.7, 2, 2.4) : move === 'open' ? bump(t, 0, 0.3, 1.6, 2.2) : move === 'slam' ? 0.8 * bump(t, 0.05, 0.45, 0.85, 1.3) : move === 'sweep' ? 0.8 * bump(t, 0.05, 0.6, 1, 1.5) : move === 'snatch' ? 0.8 * bump(t, 0.1, 0.8, 1.25, 1.7) : 0
     this.heave += (strain - this.heave) * Math.min(1, dt * 7)
     const unit = 1 / this.body.form.scale
     skin.breath.value.set((0.05 + 0.09 * this.heave) * unit * (1 - slack), beat * 1.35 + (move === 'birth' ? t * 3 : 0))

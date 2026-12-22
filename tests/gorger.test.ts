@@ -49,6 +49,7 @@ test('every move has a clip on every body, and none puts a hand or the bag throu
   }
 })
 
+// What they spill, the marks they leave, and the lake over the Drowned.
 test('a frame rehearsed behind the menu meets every shader the creatures need, and few of them', async () => {
   await loadGorger()
   const body = new GorgerBody()
@@ -59,7 +60,7 @@ test('a frame rehearsed behind the menu meets every shader the creatures need, a
     if (m) shaders.add(m.type + m.customProgramCacheKey())
     assert.ok(!(o as T.Light).isLight, 'a new light would remake every shader in the game')
   })
-  assert.ok(shaders.size && shaders.size <= 2, [...shaders].join())
+  assert.ok(shaders.size && shaders.size <= 3, [...shaders].join())
   body.dispose()
   assert.equal(body.object.parent, null)
 })

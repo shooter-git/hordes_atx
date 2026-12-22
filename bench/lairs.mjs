@@ -55,12 +55,34 @@ await p.evaluate(async () => {
   const sim = atx.sim,
     s = sim.state
   Object.assign(window, { sim, s, P: s.players[atx.local] })
-  // Shaders made after the first frame stop the picture: count them.
-  const made = () => atx.game.renderer.info.programs.filter((a) => /creature-|brood-/.test(a.cacheKey)).map((a) => a.id + ' ' + a.cacheKey.match(/(creature|brood)-[\w-]+/)[0])
-  const first = new Set(made())
-  console.log('shaders at the start:', [...first].join(', '))
+  // Shaders made after the first frame stop the picture. The game makes these
+  // behind its menu (src/ats/warm.ts); here one of each is drawn once, and any
+  // made after that is named with what sets it apart from the one made then.
+  const mine = () => atx.game.renderer.info.programs.filter((a) => /creature-|brood-/.test(a.cacheKey))
+  const name = (a) => a.cacheKey.match(/(creature|brood)-[\w-]+/)[0]
+  {
+    const { menagerie } = atx.game.horde, some = menagerie.samples()
+    const shown = [menagerie.wake.mesh, menagerie.mess]
+    for (const c of some) {
+      atx.game.horde.add(c.object)
+      c.object.position.set(P.x, P.y - 9, P.z)
+      c.object.traverse((o) => ((o.frustumCulled = false), (o.visible = true)))
+    }
+    atx.game.scene.traverse((o) => shown.some((q) => { let n = o; while (n && n !== q) n = n.parent; return n }) && ((o.visible = true), (o.frustumCulled = false)))
+    atx.game.renderer.render(atx.game.scene, atx.game.camera)
+    for (const c of some) atx.game.horde.remove(c.object)
+    window.kept = some
+  }
+  const first = mine().map((a) => ({ name: name(a), key: a.cacheKey.split(','), id: a.id }))
+  console.log('shaders at the start:', first.map((a) => a.id + ' ' + a.name).join(', '))
   const stats = atx.stats
-  atx.stats = () => ({ ...stats(), late: made().filter((a) => !first.has(a)) })
+  atx.stats = () => ({
+    ...stats(),
+    late: mine().filter((a) => !first.some((b) => b.id === a.id)).map((a) => {
+      const key = a.cacheKey.split(','), was = first.find((b) => b.name === name(a))?.key ?? []
+      return a.id + ' ' + name(a) + ' ' + key.map((k, i) => (k === was[i] ? '' : `${i}:${was[i]}>${k}`)).filter(Boolean).slice(0, 6).join(' ').slice(0, 200)
+    }),
+  })
   s.infiltration = false
   s.vehicles = s.vehicles.filter((v) => v.name === 'Kayak' || v.name === 'Pontoon boat')
   window.broods = s.zombies.filter((z) => z.kind === 'brood')
@@ -118,6 +140,16 @@ await p.evaluate(async () => {
     Object.assign(P, look({ x: q.x, y: q.y + 2, z: q.z }))
     atx.game.hands.scale.setScalar(0.0001)
     atx.game.city.stream(P.x, P.z, 3, true)
+  }
+  // The farthest place under `most` metres with nothing between it and the door.
+  window.clear = (i, most) => {
+    const room = sim.access.find((a) => a.id === broods[i].inside), q = room.door, a = Math.atan2(q.x - room.x, q.z - room.z)
+    for (let d = most; d > 20; d -= 2) for (let side = -0.9; side <= 0.9; side += 0.06) {
+      let k = 2.5
+      while (k < d && !sim.blocked(q.x + Math.sin(a + side) * k, q.z + Math.cos(a + side) * k, 0.3)) k += 0.7
+      if (k >= d) return [d, side]
+    }
+    return [20, 0]
   }
   // Onto open water by the i-th of the Drowned; 'Kayak', 'Pontoon boat' or swimming.
   window.afloat = (i, boat, hour, o = {}) => {
@@ -199,8 +231,13 @@ async function film(name, seconds, begin, each, arg) {
 }
 const run = {
   async street() {
-    for (const [name, i, d, hour, side] of [['day', 0, 14, 10, 0.3], ['dusk', 1, 22, 18.6, -0.4], ['night', 0, 16, 21.5, 0.2], ['night-far', 1, 45, 21.5, -0.2], ['close', 2, 5, 15, 0.5], ['gallery', 3, 16, 21.5, 0], ['far-day', 1, 72, 10, -0.2], ['far-night', 1, 72, 21.5, -0.2], ['far-night-1', 1, 95, 21.5, -0.2]])
-      await shot('street-' + name, ([i, d, hour, side]) => (street(i, d, hour, side), step(60), atx.stats()), [i, d, hour, side])
+    for (const [name, i, d, hour, side] of [['day', 0, 14, 10, 0.3], ['dusk', 1, 22, 18.6, -0.4], ['night', 0, 16, 21.5, 0.2], ['night-far', 1, 45, 21.5, -0.2], ['close', 2, 5, 15, 0.5], ['gallery', 3, 16, 21.5, 0], ['far-day', 1, 0, 10, 80], ['far-night', 1, 0, 21.5, 80], ['far-night-0', 0, 0, 21.5, 100], ['far-dusk-3', 3, 0, 19, 100]])
+      await shot('street-' + name, ([i, d, hour, side]) => {
+        const [far, turn] = d ? [d, side] : clear(i, side)
+        street(i, far, hour, turn)
+        step(60)
+        return { far, ...atx.stats() }
+      }, [i, d, hour, side])
   },
   async lobby() {
     for (let i = 0; i < 5; i++) await shot('lobby-' + i, (i) => (enter(i, 30), step(40), atx.stats()), i)
