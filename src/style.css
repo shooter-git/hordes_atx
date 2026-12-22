@@ -191,6 +191,9 @@ header p {
   font-weight: 600;
   letter-spacing: 0.02em;
 }
+#menu p {
+  margin-bottom: 8px;
+}
 #last-run {
   max-width: 60ch;
   margin: 10px 0 0;

@@ -22,8 +22,8 @@ export type Note = {
 // What a run notes when the browser takes the graphics card away from it.
 export const lostGraphics = 'graphics context lost'
 
-const slot = 'atx-last-run'
-type Shelf = Pick<Storage, 'getItem' | 'setItem'>
+export const traceSlot = 'atx-last-run'
+export type Shelf = Pick<Storage, 'getItem' | 'setItem'>
 
 /**
  * This browser's own storage, never a host's saved data: the note is about the
@@ -32,6 +32,50 @@ type Shelf = Pick<Storage, 'getItem' | 'setItem'>
 export const device: Shelf = {
   getItem: (key) => localStorage.getItem(key),
   setItem: (key, value) => localStorage.setItem(key, value),
+}
+
+/**
+ * The note kept where a sealed frame can: `send` puts it in the player's saved
+ * data over the network. One send at a time with a gap between, and only the
+ * newest note goes; what fails is dropped, since the next one replaces it.
+ */
+export function distantShelf(before: string | null, send: (value: string) => Promise<unknown>, gap = 1500) {
+  let latest = before,
+    sent = before,
+    busy: Promise<void> | undefined,
+    last = -Infinity
+  async function pump(hurry: boolean) {
+    while (latest !== null && latest !== sent) {
+      const wait = last + gap - performance.now()
+      if (wait > 0 && !hurry) await new Promise((resolve) => setTimeout(resolve, wait))
+      if (latest === sent) return
+      sent = latest
+      last = performance.now()
+      try {
+        await send(sent)
+      } catch {
+        /* offline, or too many saves at once */
+      }
+    }
+  }
+  return {
+    getItem: () => latest,
+    setItem(_: string, value: string) {
+      latest = value
+      // A page being put away may not get another turn.
+      if ((JSON.parse(value) as Note).clean) return void pump(true)
+      busy ??= pump(false).finally(() => (busy = undefined))
+    },
+    /** The player is leaving: a clean end, sent now. */
+    async leave() {
+      try {
+        if (latest) latest = JSON.stringify({ ...(JSON.parse(latest) as Note), clean: true })
+      } catch {
+        /* an old note */
+      }
+      await pump(true)
+    },
+  }
 }
 
 /** What went wrong, without addresses; inside a host only its kind, which names nothing. */
@@ -44,7 +88,7 @@ export function plainError(e: unknown, hosted: boolean) {
 /** The note the last run left here, if there was one. */
 export function lastRun(shelf: Shelf): Note | undefined {
   try {
-    const note = JSON.parse(shelf.getItem(slot) ?? 'null') as Note | null
+    const note = JSON.parse(shelf.getItem(traceSlot) ?? 'null') as Note | null
     if (note && typeof note.stage === 'string') return note
   } catch {
     /* no storage, or an old note */
@@ -66,20 +110,29 @@ export function explain(n: Note) {
 export class Trace {
   private note: Note
   private began = performance.now()
+  private kept = -Infinity
   constructor(
     private shelf: Shelf,
     build: string,
     lean: boolean,
-    hosted = false
+    hosted = false,
+    // Seconds between notes while nothing changes but the time.
+    private every = hosted ? 10 : 1
   ) {
     this.note = { build, stage: 'opening', seconds: 0, graphics: 0, quality: '', lean, hosted }
+  }
+  /** Notes how it is going, if the last note is old enough. */
+  beat(change: Partial<Note>) {
+    Object.assign(this.note, change)
+    if (performance.now() - this.kept > this.every * 1000 - 100) this.write()
   }
   write(change: Partial<Note> = {}) {
     if (change.stage && change.stage !== this.note.stage) this.began = performance.now()
     Object.assign(this.note, change)
+    this.kept = performance.now()
     this.note.seconds = Math.round((performance.now() - this.began) / 1000)
     try {
-      this.shelf.setItem(slot, JSON.stringify(this.note))
+      this.shelf.setItem(traceSlot, JSON.stringify(this.note))
     } catch {
       /* no storage */
     }

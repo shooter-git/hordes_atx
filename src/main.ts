@@ -1,5 +1,6 @@
 import './style.css'
 import { homeScreen } from './install'
+import { dots } from './glyphs'
 import { SessionProfile } from './performance'
 import { $, cfg, qualityNames, Input, mobile, persist, defaults } from './input'
 import { createSim, type Simulation, type Role, type Sfx } from './sim'
@@ -22,8 +23,9 @@ const ids = spaces
   : Array.from({ length: debug ? Math.max(1, Math.min(4, Number(query.get('players')) || 1)) : 1 }, (_, i) => 'p' + (i + 1))
 const quality = qualityNames.indexOf(query.get('quality') ?? '')
 if (quality !== -1) cfg.quality = quality
-const build = String(import.meta.env.VITE_BUILD ?? '')
-const last = handheld ? lastRun(device) : undefined
+const build = String(spaces?.portal.creation.version ?? import.meta.env.VITE_BUILD ?? '')
+const shelf = spaces?.notes ?? device
+const last = handheld ? lastRun(shelf) : undefined
 if (last && startLean(last, build)) {
   // The browser closed the last run, most likely for its memory.
   lean.on = true
@@ -31,7 +33,7 @@ if (last && startLean(last, build)) {
   $('last-run').textContent = explain(last)
   $('last-run').hidden = false
 }
-const trace = handheld ? new Trace(device, build, lean.on, !!spaces) : undefined
+const trace = handheld ? new Trace(shelf, build, lean.on, !!spaces) : undefined
 trace?.write({ stage: 'opening', quality: qualityNames[cfg.quality] })
 if (trace) {
   // Leaving, or putting the page away, is a clean end; coming back is not.
@@ -43,7 +45,7 @@ if (trace) {
   addEventListener('unhandledrejection', (e) => failed(e.reason))
   setInterval(() => {
     if (document.hidden) return
-    trace.write({ graphics: graphics?.megabytes() ?? 0, quality: qualityNames[cfg.quality] })
+    trace.beat({ graphics: graphics?.megabytes() ?? 0, quality: qualityNames[cfg.quality] })
   }, 1000)
 }
 let local = ids[0],
@@ -59,7 +61,9 @@ let graphics: ReturnType<typeof meter> | undefined
 let time = 0,
   debt = 0,
   loading = false,
-  prepared = false
+  prepared = false,
+  // The graphics are gone: every way into a run leads to the pause menu.
+  blind = false
 const installation = homeScreen(() => screen === 'play')
 function navigate(code: string) {
   if (($('reconnect') as HTMLDialogElement).open) {
@@ -106,6 +110,10 @@ function stop() {
   sound.pause(true)
 }
 function play() {
+  if (blind) {
+    screen = 'play'
+    return menu('pause')
+  }
   trace?.write({ stage: 'play' })
   profile?.resume()
   $('toast').hidden = true
@@ -123,6 +131,11 @@ function play() {
   time = performance.now()
   debt = 0
   spaces?.together?.resume()
+}
+function pausePanel() {
+  ui.pause()
+  if (blind) ui.reload($('panel'))
+  profile?.button($('panel'))
 }
 function menu(s: string) {
   if (installation.guide.open) {
@@ -153,8 +166,7 @@ function menu(s: string) {
   if (from === 'play') trace?.write({ stage: s === 'result' ? 'showing the result' : 'paused' })
   switch (s) {
     case 'pause':
-      ui.pause()
-      profile?.button($('panel'))
+      pausePanel()
       break
     case 'map':
       ui.map(sim, p())
@@ -363,18 +375,16 @@ const ready = (spaces ? spaces.shown().then(city) : city())
 // can draw again, since a phone has let go of the city's own copies.
 function graphicsLost() {
   trace?.write({ error: lostGraphics })
-  if (screen === 'play') menu('pause')
-  const note = document.createElement('p')
-  note.textContent = 'This device stopped the graphics. Save the game, then reload the page.'
-  if (screen === 'pause') $('panel').querySelector('h2')?.after(note)
-  else ui.toast('This device stopped the graphics. Reload the page.')
+  blind = true
+  if (screen === 'play' || screen === 'pause' || screen === 'map') play()
+  else if (screen === 'home') ui.reload($('menu'))
 }
 async function start(load: boolean) {
   if (loading) return
   loading = true
   if (!prepared) {
     const button = $(load ? 'load' : 'play')
-    button.textContent = 'Loading downtown…'
+    button.textContent = 'Loading downtown' + dots
     button.setAttribute('disabled', '')
   }
   const world = await ready
@@ -484,8 +494,7 @@ document.addEventListener('click', (e) => {
     case 'save':
       try {
         store.setItem(ui.slot, sim.save())
-        ui.pause()
-        profile?.button($('panel'))
+        pausePanel()
         ui.toast(spaces ? 'Progress saved' : 'Progress saved on this device')
       } catch {
         ui.toast('No storage available')

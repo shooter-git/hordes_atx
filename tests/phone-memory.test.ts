@@ -4,7 +4,7 @@ import test from 'node:test'
 // @ts-expect-error: three ships this parser without types
 import { read } from 'three/addons/libs/ktx-parse.module.js'
 import { dropTopLevel } from '../src/device'
-import { device, explain, lastRun, lostGraphics, plainError, startLean, Trace } from '../src/trace'
+import { device, distantShelf, explain, lastRun, lostGraphics, plainError, startLean, Trace } from '../src/trace'
 
 test("a phone's infected sheets lose their largest level and nothing else", () => {
   const file = readFileSync('public/models/infected/tee-color.ktx2')
@@ -64,4 +64,38 @@ test('a run the browser cut short starts the next one light, until a new build',
     if (real) Object.defineProperty(globalThis, 'localStorage', real)
     else delete (globalThis as { localStorage?: Storage }).localStorage
   }
+})
+
+test("inside a host the note goes to the player's saved data, seldom, and ends clean on leaving", async () => {
+  const sent: string[] = []
+  let refuse = true
+  const send = async (value: string) => {
+    sent.push(value)
+    if (refuse) throw Error('too many saves')
+  }
+  const shelf = distantShelf(null, send, 40)
+  const trace = new Trace(shelf, '12', false, true)
+  trace.write({ stage: 'opening' })
+  trace.write({ stage: 'building the city' })
+  trace.write({ stage: 'play' })
+  // Time alone writes nothing until ten seconds have passed.
+  for (let i = 0; i < 20; i++) trace.beat({ graphics: i })
+  refuse = false
+  await new Promise((resolve) => setTimeout(resolve, 120))
+  const stages = sent.map((v) => (JSON.parse(v) as { stage: string }).stage)
+  assert.deepEqual(stages, ['opening', 'play'])
+  assert.equal(lastRun(distantShelf(sent.at(-1)!, send))!.hosted, true)
+  assert.ok(startLean(lastRun(shelf), '12'))
+  // Putting the page away doesn't wait its turn, and is said once.
+  trace.write({ clean: true })
+  trace.write({ clean: true })
+  assert.equal(sent.length, 3)
+  await shelf.leave()
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  assert.equal(sent.length, 3)
+  assert.ok(!startLean(lastRun(distantShelf(sent.at(-1)!, send)), '12'))
+  // Nothing noted (a computer): leaving saves nothing.
+  const quiet = distantShelf(null, send)
+  await quiet.leave()
+  assert.equal(sent.length, 3)
 })

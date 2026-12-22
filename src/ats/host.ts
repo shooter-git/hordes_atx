@@ -3,14 +3,17 @@
 // the app. This module connects to the app and points the game's hooks at it.
 // Only the platform's build includes it (see ATX_STANDALONE in vite.config.ts).
 import { connect } from '@allthespaces/portal'
+import { dots } from '../glyphs'
 import { Sound } from '../audio'
 import { countyPoint } from '../civicGrade'
 import { cfg, Input, loadPrefs } from '../input'
 import type { GameView } from '../render'
 import { starts, type Player, type Role, type Simulation } from '../sim'
+import { handheld } from '../device'
 import { store } from '../store'
 import { Together } from './together'
 import { watchDownloads } from './downloads'
+import { distantShelf, traceSlot } from '../trace'
 
 // What the game kept in localStorage, now in the person's own saved data.
 const prefs = 'atx-prefs'
@@ -18,8 +21,12 @@ const slot = 'atx-save-1'
 // A saved run is about 1.6 MB of JSON: it is stored gzipped, in parts below
 // the app's 256 KB a value (about 500 KB in all, of 2 MB a person).
 const part = 200_000
-// The app's device tiers as the game's quality presets: Low on modest phones,
-// Medium elsewhere, as Hordes picks on its own. High and Ultra stay a choice.
+// A phone keeps settings of its own: saved data follows the person, and High
+// picked on a computer would come along and end the run for want of memory.
+const ownPrefs = handheld ? prefs + '-phone' : prefs
+// The app's device tiers as the game's quality presets, away from phones: those
+// start at Low as Hordes picks on its own, since the app calls a recent phone
+// 'mid' and Medium holds nearly twice as much there. The rest stay a choice.
 const quality = { low: 0, mid: 1, high: 1 } as const
 // Saves are limited to about two a second; a slider drag writes far more.
 const settle = 1000
@@ -30,8 +37,12 @@ export async function join() {
 
   const saved = portal.save.personal
   const cache = new Map<string, string>()
+  let fresh = true
   const read = async () => {
-    const value = await saved.get(prefs)
+    const own = await saved.get(ownPrefs)
+    fresh = typeof own !== 'string'
+    // A phone's first visit takes the rest of its settings from the person's others.
+    const value = fresh && handheld ? await saved.get(prefs) : own
     if (typeof value === 'string') cache.set(prefs, value)
     const head = await saved.get<{ parts: number }>(slot)
     if (!head?.parts) return
@@ -41,13 +52,18 @@ export async function join() {
   await read().catch(() => {
     /* saved by a newer version, or unreadable: start fresh */
   })
+  // The note of how the last run ended (src/trace.ts). The frame has no storage
+  // of its own, so it goes with the player's saved data, once every ten seconds.
+  const notes = distantShelf(await saved.get<string>(traceSlot).catch(() => null), (value) =>
+    saved.set(traceSlot, value).catch(() => saved.update(traceSlot, () => value))
+  )
   const pending = new Map<string, number>()
   const write = async (key: string) => {
     pending.delete(key)
     const value = cache.get(key)
     if (value === undefined) return
     try {
-      if (key !== slot) return void (await saved.update(key, () => value))
+      if (key !== slot) return void (await saved.update(ownPrefs, () => value))
       const packed = await pack(value)
       const count = Math.ceil(packed.length / part)
       for (let i = 0; i < count; i++) {
@@ -66,17 +82,17 @@ export async function join() {
     pending.set(key, window.setTimeout(() => void write(key), key === slot ? 0 : settle))
   }
   portal.onExit(() =>
-    Promise.all(
-      [...pending.keys()].map((key) => {
+    Promise.all([
+      notes.leave(),
+      ...[...pending.keys()].map((key) => {
         clearTimeout(pending.get(key))
         return write(key)
-      })
-    ).then(() => {})
+      }),
+    ]).then(() => {})
   )
 
-  const fresh = !cache.has(prefs)
   loadPrefs()
-  if (fresh) cfg.quality = quality[portal.tier]
+  if (fresh) cfg.quality = handheld ? 0 : quality[portal.tier]
   // A browser drawing on its processor (no graphics card) resizes its canvas
   // and makes reflection maps so slowly that the page seems frozen: there,
   // the resolution stays as it starts and held gear goes without reflections.
@@ -168,6 +184,7 @@ export async function join() {
   const cityReady = new Promise<void>((resolve) => (streamed = resolve))
   const api = {
     portal,
+    notes,
     together: undefined as Together | undefined,
     /** Lifts the app's veil over the menu; resolves once it can load behind it. */
     shown() {
@@ -185,7 +202,7 @@ export async function join() {
     async view(sim: Simulation, View: typeof GameView) {
       // Imported here: the city's modules load after ready().
       const { slicedView } = await import('../memory')
-      report('Building downtown…')
+      report('Building downtown' + dots)
       return slicedView(sim, View)
     },
     /**
@@ -198,13 +215,13 @@ export async function join() {
       let shown = -1
       await slicedCity(view, player.x, player.z, cfg.quality, () => {
         const done = Math.floor(view.city.streamed * 100)
-        if (done !== shown) report(`Loading downtown… ${(shown = done)}%`)
+        if (done !== shown) report(`Loading downtown${dots} ${(shown = done)}%`)
       })
       // And makes its shaders, one at a time, before the first frame needs them all.
       if (cpu) {
         const { plainGear, warm } = await import('./warm')
         plainGear(view)
-        report('Preparing graphics…')
+        report('Preparing graphics' + dots)
         await warm(view, player)
       }
       streamed()
