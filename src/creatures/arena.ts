@@ -47,6 +47,13 @@ export interface Arena {
   /** Clearance from a point to a vehicle's bodywork, negative inside it. */
   gap(v: Vehicle, x: number, z: number): number
 
+  /** The floor of a lobby at z, its stairs included. */
+  floor(room: Access, z: number): number
+  /** Drags a player's feet along the floor, as far as the walls allow. */
+  push(p: Player, dx: number, dz: number): void
+  /** Turns a small boat over: whoever is driving it goes in. */
+  capsize(v: Vehicle, p: Player): void
+
   /** Walks a body as any walker goes; how much of the step it made, 0 to 1. */
   walk(m: Zombie, dx: number, dz: number): number
   /** Moves something big: only buildings, water and the map's edge stop it. 0 to 1. */
@@ -106,4 +113,10 @@ export type Mind = {
   part?(m: Zombie, at: Pos): string
   /** Height and half width for being hit, where they aren't the walker's. */
   hull?(m: Zombie): { height: number; girth: number }
+  /** Things of its own away from its body that a shot can strike. */
+  targets?(a: Arena, m: Zombie): Iterable<Pos & { r: number; part: string }>
+  /** Whether it takes up a spot indoors, so nobody walks there from `from`. */
+  solid?(m: Zombie, x: number, z: number, from: { x: number; z: number }): boolean
+  /** How fast it chases when the ordinary walker has it, metres a second. */
+  pace?: number
 }
