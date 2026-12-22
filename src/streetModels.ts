@@ -1,3 +1,5 @@
+import { civilCourts } from './civilCourts'
+import { policeHq } from './policeHq'
 import {westSeventhHillNorth} from './westSeventhHillNorth'
 import {westEighthNorth} from './westEighthNorth'
 import {westSeventhHillSouth} from './westSeventhHillSouth'
@@ -39,6 +41,8 @@ import { streetSheet, type StreetSheet } from './streetSheets'
 
 const models = {
   earle: { exterior: earle, displays: () => {} },
+  civilCourts: { exterior: civilCourts, displays: () => {} },
+  policeHq: { exterior: policeHq, displays: () => {} },
   guadalupeWest: { exterior: guadalupeWest, displays: () => {} },
   antonioWest: { exterior: antonioWest, displays: () => {} },
   nuecesEast: { exterior: nuecesEast, displays: () => {} },
