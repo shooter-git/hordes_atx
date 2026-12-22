@@ -2,11 +2,14 @@ import type { Building, Point } from './world'
 import type { Plates } from './lavacaDetails'
 import data from './data/uptown.json'
 import { special } from './uptownSites'
+import { strip } from './eastAvenuePlan'
 
 // Measured roofs north of 15th Street, from the 2017 flight: nested flat
 // levels (t) or pitched wings (r), with the grade at the middle (y).
 type Row = { y: number; t?: [number, Point[] | null][]; r?: number[][] }
 export const survey = data as unknown as Record<string, Row>
+// The blocks along the freeway share the form of these rows and the kit.
+export const fits: Record<string, Row> = { ...survey, ...strip }
 export const isUptown = (id: string) => Object.hasOwn(survey, id)
 
 /** Top of the main wall under a pitched roof, and the wings above it. */
@@ -34,7 +37,7 @@ const cache = new Map<string, Plates>()
 export function uptownPlates(b: Building): Plates {
   let plates = cache.get(b.id)
   if (plates) return plates
-  const row = survey[b.id],
+  const row = fits[b.id],
     own = special(b, row.y)
   if (own) plates = own
   else if (row.r) {
@@ -52,7 +55,7 @@ export function terrace(row: Row): Point[] {
   const [x, z, l, w, a] = [...row.r!].sort((p, q) => q[6] - p[6])[0]
   return ring([x, z, Math.min(3.1, l), Math.max(2.9, Math.min(3.1, w)), a])
 }
-const stairs = new Set(['124503', '156244', '219325', '463679', '464270', '466129', '486277', '502366', '503045', '504518', '529861', '590259'])
+const stairs = new Set(['124503', '156244', '219325', '463679', '464270', '466129', '486277', '502366', '503045', '504518', '529861', '590259', '466589', '508206', '549469', '549486'])
 export const hasStair = (id: string) => stairs.has(id) || terraces.has(id)
 export const hasTerrace = (id: string) => terraces.has(id)
 export const within = (x: number, z: number, p: Point[]) => {
@@ -76,7 +79,7 @@ const reach = (x: number, z: number, p: Point[]) =>
 /** The open roof a stair leads to: its plate and the point farthest from any edge. */
 export function uptownDeck(b: Building, oldY: number) {
   const volumes = uptownPlates(b),
-    own = terraces.has(b.id) && survey[b.id].r ? [volumes[volumes.length - 1]] : volumes
+    own = terraces.has(b.id) && fits[b.id].r ? [volumes[volumes.length - 1]] : volumes
   const xs = b.p.map((q) => q[0]),
     zs = b.p.map((q) => q[1]),
     x0 = Math.min(...xs),

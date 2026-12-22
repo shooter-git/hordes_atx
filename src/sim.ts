@@ -7,6 +7,8 @@ import {guadStack} from './guadStackPlan'
 import { openingHour, outageHour, simulationHz } from './gridPower'
 import {streetDecks} from './streetDecks'
 import {isUptown} from './uptownPlan'
+import {isStrip} from './eastAvenuePlan'
+import {avenueLevel} from './eastAvenueLevel'
 import {atTrailBridge, recoverTrail, spanHeight, trailBarrier} from './butlerPlan'
 import {austonian} from './secondWestPlan'
 import {frostId} from './fourthEastPlan'
@@ -624,9 +626,9 @@ export class Simulation extends City{
   delete s.players[id]
   this.stale=true
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,guardedRevision:1,postRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,guardedRevision:1,avenueRevision:1,postRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,guardedRevision,postRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,guardedRevision,avenueRevision,postRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -803,6 +805,17 @@ export class Simulation extends City{
     }else actor.y=Math.max(floor,Math.min(actor.y,floor+1.2))
    }else if(!actor.inside&&!actor.roof&&!('vehicle' in actor&&actor.vehicle)&&(byCourts(actor.x,actor.z)||byPolice(actor.x,actor.z)))
     actor.y=Math.max(actor.y,this.ground(actor.x,actor.z))
+  }
+  // The ground and four roofs beside the freeway moved to their surveyed heights.
+  if(!avenueRevision){
+   for(const p of Object.values(this.state.players)){
+    const deck=isStrip(p.roof)?streetDecks.get(p.roof):undefined
+    if(!deck||!this.rooms.has(p.roof))continue
+    p.y=deck.y+clamp(p.y-deck.oldY,0,1.2)
+    if(!this.onRoof(p.x,p.z,p.roof)){p.x=deck.point[0];p.z=deck.point[1]}
+   }
+   for(const actor of [...Object.values(this.state.players),...this.state.zombies])
+    if(!actor.inside&&!actor.roof&&!('vehicle' in actor&&actor.vehicle)&&avenueLevel(actor.x,actor.z))actor.y=Math.max(actor.y,this.ground(actor.x,actor.z))
   }
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')

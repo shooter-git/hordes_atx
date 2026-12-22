@@ -1,5 +1,6 @@
 import type { Building, Point } from './world'
 import type { Plates } from './lavacaDetails'
+import { stripSites } from './eastAvenuePlan'
 
 // Collision and sight volumes of the buildings that have their own model, and
 // the plan geometry the models share. Nothing here may import the renderer.
@@ -214,4 +215,4 @@ function museum(b: Building): Plates {
   if (b.id === blanton.michener) for (const [x, z, h] of petals) plates.push([round(x, z, 0.5, 8), null, 30 + h * 0.7])
   return plates
 }
-export const special = (b: Building, y: number) => sites[b.id]?.(b, y)
+export const special = (b: Building, y: number) => (sites[b.id] ?? stripSites[b.id])?.(b, y)

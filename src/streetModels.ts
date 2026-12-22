@@ -81,6 +81,7 @@ const models = {
   jacintoTenth: { exterior: jacintoTenthExterior, displays: jacintoTenthDisplays },
   jacintoWaterfront: { exterior: jacintoWaterfrontExterior, displays: jacintoWaterfrontDisplays },
   uptown: { exterior: uptownExterior, displays: uptownDisplays },
+  eastAvenue: { exterior: uptownExterior, displays: uptownDisplays },
 } satisfies Record<StreetSheet, unknown>
 export function streetModel(id: string) {
   const key = streetSheet(id)

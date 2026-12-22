@@ -26,6 +26,8 @@ import {plazaFixtures,plazaRoof} from './justicePlan'
 import {cathedralWalk} from './cathedralSteps'
 import {streetSheet,updateStreetHeights} from './streetSheets'
 import {byCourts,byPolice,guardedGround,hasGuarded} from './guardedGround'
+import {avenueLevel} from './eastAvenueLevel'
+import {isStrip} from './eastAvenuePlan'
 import {lowerTurnCut,westSeventhLane} from './sideStreets'
 import {streetDecks} from './streetDecks'
 import {isUptown,uptownDeck} from './uptownPlan'
@@ -144,6 +146,7 @@ export class City {
  private hotelPool:boolean
  private longCenter:boolean
  private guarded:boolean
+ private freeway:boolean
  protected first:boolean
  protected river:boolean
  protected creeks:boolean
@@ -168,6 +171,7 @@ export class City {
   this.hotelPool=world.buildings.some(b=>b.id===hotelId)
   this.longCenter=world.buildings.some(b=>b.id===longCenterId)
   this.guarded=hasGuarded(world)
+  this.freeway=world.terrain.step===10&&world.buildings.some(b=>b.id==='587915')
   this.boundary=world.boundary??bounds
   this.roads=(world.roads as MapRoad[]).filter(r=>!r.foot)
   for (const p of world.water) for(let i=0,j=p.length-1;i<p.length;j=i++){
@@ -329,7 +333,7 @@ export class City {
   const i=Math.floor(v)*t.cols+Math.floor(u),s=u%1,q=v%1
   const a=t.heights
   const deck=this.bridge(x,z,level)
-  const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
+  const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)+(this.freeway?avenueLevel(x,z):0)
   if(this.guarded&&deck===undefined&&(byCourts(x,z)||byPolice(x,z)))return guardedGround(x,z,surface)
   if(this.hasCapitol&&deck===undefined){
    if(x> -987&&x< -850&&z>289&&z<420){
@@ -831,7 +835,7 @@ export class City {
    const y=this.ground(x,z)
    const decks:Record<string,{x:number,z:number,rise?:number,factor?:number,offset?:number}>=districts.decks
    const deck=decks[b.landmark??'']
-   if(isUptown(b.id))streetDecks.set(b.id,uptownDeck(b,y+b.h))
+   if(isUptown(b.id)||isStrip(b.id))streetDecks.set(b.id,uptownDeck(b,y+b.h))
    const landingSheet=streetDecks.get(b.id)
    const roofX=landingSheet?landingSheet.point[0]:b.id===austonian?austonianLanding[0]:b.id===frostId?frostLanding[0]:b.id===countyGarage?landing[0]:x+(deck?.x??0),roofZ=landingSheet?landingSheet.point[1]:b.id===austonian?austonianLanding[1]:b.id===frostId?frostLanding[1]:b.id===countyGarage?landing[1]:z+(deck?.z??0)
    const roofY=landingSheet?landingSheet.y:b.id===austonian?austonianDeckY:b.id===frostId?frostDeckY:b.id===countyGarage?westY:b.id===plant?plantDeck.top:y+(deck?.rise??(b.h*(deck?.factor??1)+(deck?.offset??0)))

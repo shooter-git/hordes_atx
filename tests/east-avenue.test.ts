@@ -1,0 +1,124 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { Batch } from '../src/mesh'
+import { City } from '../src/city'
+import type { World } from '../src/world'
+import { streetSheet } from '../src/streetSheets'
+import { uptownDisplays, uptownExterior } from '../src/uptown'
+import { styleOf } from '../src/uptownLooks'
+import { uptownPlates, within } from '../src/uptownPlan'
+import { beyond, canopies, pumpColumns, strip } from '../src/eastAvenuePlan'
+import { avenueLevel, levels, refinedCells, avenueTerrain, isRefined } from '../src/eastAvenueLevel'
+import { avenuePosts, graveRows, lotCells, lotSheets, roadsideWorks, site } from '../src/eastAvenueGround'
+import trees from '../src/data/eastAvenueTrees.json'
+
+const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
+const city = new City(world)
+const blocks = world.buildings.filter((b) => streetSheet(b.id) === 'eastAvenue')
+const known = new Set(world.buildings.map((b) => b.id))
+
+test('the freeway strip covers its own buildings once', () => {
+  assert.equal(blocks.length + beyond.length, Object.keys(strip).length)
+  assert.ok(blocks.length > 400, String(blocks.length))
+  for (const b of beyond) assert.ok(!known.has(b.id), b.id)
+  for (const b of [...blocks, ...beyond]) {
+    const row = strip[b.id]
+    for (const [p, base, top] of uptownPlates(b)) assert.ok(p.length > 2 && top > (base ?? row.y - 1) && top < row.y + 90, b.id)
+  }
+})
+
+test('every building draws near and far without broken numbers', () => {
+  let near = 0,
+    far = 0
+  for (const b of [...blocks, ...beyond])
+    for (const close of [true, false]) {
+      const g = new Batch(),
+        light = new Batch()
+      uptownExterior(b, g, city.ground, close, 1, light)
+      if (close) uptownDisplays(b, light, city.ground)
+      for (const q of [g, light]) {
+        assert.ok(q.pos.every(Number.isFinite) && q.uv.every(Number.isFinite), b.id)
+        assert.ok(q.idx.every((i) => i < q.pos.length / 3), b.id)
+      }
+      const n = g.idx.length / 3
+      assert.ok(n > 0 && n < (close ? 90000 : 9000), [b.id, close, n].join())
+      if (close) near += n
+      else far += n
+    }
+  assert.ok(near < 1.6e6 && far < 2.2e5, [near, far].join())
+})
+
+test('doors and walls meet the ground: every footing lies at or below the walk', () => {
+  for (const b of blocks) {
+    const g = new Batch()
+    if (canopies.includes(b.id) || styleOf(b).kind === 'shed') continue
+    uptownExterior(b, g, city.ground, false, 1, new Batch())
+    const low = g.pos.filter((_, i) => i % 3 === 1).reduce((a, y) => Math.min(a, y), Infinity)
+    const grade = Math.min(...b.p.map(([x, z]) => city.ground(x, z)))
+    assert.ok(low < grade + 0.05, [b.id, low, grade].join())
+  }
+})
+
+test('cars drive under the pump canopies and stop at their columns', () => {
+  for (const id of canopies) {
+    const b = blocks.find((q) => q.id === id)!
+    const [deck, ...columns] = uptownPlates(b)
+    assert.ok(deck[1]! - strip[id].y > 3.4, id)
+    assert.equal(columns.length, pumpColumns(b).length)
+  }
+})
+
+test('the ground layer fades out at its edges and matches the refined terrain', () => {
+  assert.ok(refinedCells > 500)
+  let edge = 0
+  for (let r = 0; r < levels.rows; r++)
+    for (let c = 0; c < levels.cols; c++) {
+      const x = levels.x + c * 10,
+        z = levels.z + r * 10
+      if (isRefined(x + 5, z + 5) === isRefined(x + 15, z + 5)) continue
+      edge++
+      for (let k = 0; k <= 10; k += 2.5) {
+        assert.ok(Math.abs(avenueLevel(x + 9.999, z + k)) < 0.02, [x, z].join())
+        assert.ok(Math.abs(avenueLevel(x + 10.001, z + k)) < 0.02, [x, z].join())
+      }
+    }
+  assert.ok(edge > 100)
+  const x = Math.floor((levels.x + 700) / 240) * 240 + 20,
+    n = 24
+  const position: number[] = []
+  for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) position.push(x + i * 10, 0, 500 + j * 10)
+  const index: number[] = []
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const p = j * (n + 1) + i; index.push(p, p + n + 1, p + 1, p + n + 1, p + n + 2, p + 1) }
+  const cut = avenueTerrain({ x, z: 500, dx: n, dz: n, position, fine: index, coarse: index })!
+  const all = [...position, ...cut.xyz]
+  let size = 0
+  for (let i = 0; i < cut.fine.length; i += 3) {
+    const [a, b, c] = cut.fine.slice(i, i + 3).map((k) => [all[k * 3], all[k * 3 + 2]])
+    size += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2
+  }
+  assert.ok(Math.abs(size - (n * 10) ** 2) < 1)
+})
+
+test('lots, fences, signs and stones draw on the measured ground', () => {
+  let triangles = 0
+  for (const key of lotCells) {
+    const [a, b] = key.split(',').map((v) => (Number(v) + 0.5) * 240)
+    const parts = [new Batch(), new Batch(), new Batch(), new Batch()]
+    lotSheets(a, b, parts[0], parts[1], parts[2], city.ground)
+    roadsideWorks(a, b, parts[2], parts[3], city.ground, true)
+    for (const g of parts) {
+      assert.ok(g.pos.every(Number.isFinite), key)
+      assert.ok(g.idx.every((i) => i < g.pos.length / 3), key)
+      triangles += g.idx.length / 3
+    }
+  }
+  assert.ok(triangles < 900000, String(triangles))
+  assert.equal(site.board.length, 5)
+  assert.ok(graveRows().length > 500)
+})
+
+test('posts and trees stand clear of walls and roads', () => {
+  for (const { x, z } of avenuePosts()) assert.ok(!blocks.some((b) => within(x, z, b.p)), [x, z].join())
+  for (const [x, z] of trees as number[][]) assert.ok(!world.buildings.some((b) => within(x, z, b.p)), [x, z].join())
+})

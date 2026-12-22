@@ -4,23 +4,33 @@ import type { Face } from './frontage'
 import type { Ground } from './lavacaDetails'
 import { probeWindows } from './windowGrid'
 import frontage from './data/frontage.json'
-import { deckTop, hasStair, hasTerrace, survey, terrace, uptownPlates, wallTop, within } from './uptownPlan'
+import { deckTop, fits, hasStair, hasTerrace, terrace, uptownPlates, wallTop, within } from './uptownPlan'
 import { styleOf, type Style } from './uptownLooks'
 import {
   area, deck, edgeFace, entry, equipment, facing, flatRoof, footing, ledge, longest, openings, pane, pitchedRoof, post, shops, skin,
   slope, tint, wingRing, type Look, type Stage,
 } from './uptownKit'
 import { models } from './uptownModels'
+import { facingRoad } from './eastAvenueLooks'
 
 const streets = frontage as unknown as Record<string, [number, number][]>
 export function stageFor(g: Batch, b: Building, ground: Ground, near: boolean, light: Batch): Stage {
-  const y = survey[b.id].y
+  const y = fits[b.id].y
   return { g, b, ground, near, light, seed: (+b.id.replace(/\D/g, '') || 7) % 9973, close: y + 15 }
 }
 /** Street edges of the outline, in the winding used for drawing. */
 export function fronts(b: Building) {
   const n = b.p.length,
     flip = area(b.p) > 0
+  const own = facingRoad[b.id]
+  if (own && !streets[b.id]?.length) {
+    const p = facing(b.p)
+    return p.flatMap(([x, z], i) => {
+      const [X, Z] = p[(i + 1) % n],
+        l = Math.hypot(X - x, Z - z)
+      return l > 4.5 && ((-(Z - z) * own[0] + (X - x) * own[1]) / l) > 0.72 ? [i] : []
+    })
+  }
   return (streets[b.id] ?? []).map(([i]) => (flip ? (2 * n - 2 - i) % n : i))
 }
 
@@ -39,7 +49,7 @@ export function uptownDisplays(b: Building, g: Batch, ground: Ground) {
   const { look } = styleOf(b)
   if (look.street !== 'shops') return
   const ring = facing(b.p),
-    top = survey[b.id].r ? wallTop(survey[b.id]) : uptownPlates(b)[0][2]
+    top = fits[b.id].r ? wallTop(fits[b.id]) : uptownPlates(b)[0][2]
   for (const i of fronts(b)) {
     const f = edgeFace(g, ring, i)
     if (f.length > 4.5) shops(s, f, streetHead(s, f, look, top), s.seed + i * 13, true)
@@ -103,13 +113,13 @@ export function rise(s: Stage, f: Face, style: Style, base: number | null, top: 
 
 function generic(s: Stage, style: Style) {
   const { b, near } = s,
-    row = survey[b.id],
+    row = fits[b.id],
     ring = facing(b.p),
     { look } = style
   const street = new Set(fronts(b))
   const front = [...street].sort((i, j) => edgeFace(s.g, ring, j).length - edgeFace(s.g, ring, i).length)[0] ?? longest(ring)
-  const walls = (p: Point[], base: number | null, top: number, band?: number) => {
-    for (let i = 0; i < p.length; i++) rise(s, edgeFace(s.g, p, i), style, base, top, (s.seed + i * 37) % 4000, base === null && street.has(i), band)
+  const walls = (p: Point[], base: number | null, top: number, band?: number, own = style) => {
+    for (let i = 0; i < p.length; i++) rise(s, edgeFace(s.g, p, i), own, base, top, (s.seed + i * 37) % 4000, base === null && street.has(i), band)
   }
   const door = (top: number) => {
     if (!near || style.kind === 'shed' || style.kind === 'garage' || (look.street === 'shops' && street.size)) return
@@ -159,9 +169,10 @@ function generic(s: Stage, style: Style) {
       flatRoof(s, q, top, { ...look, parapet: 0.12 }, false)
       return
     }
-    const lip = look.parapet ?? 0.7
-    walls(q, base, top + lip, style.kind === 'garage' ? 0 : lip + 0.25)
-    flatRoof(s, q, top, look, style.kind !== 'garage' && !hasStair(b.id))
+    const own = style.tier?.(top) ?? style,
+      lip = own.look.parapet ?? 0.7
+    walls(q, base, top + lip, own.kind === 'garage' ? 0 : lip + 0.25, own)
+    flatRoof(s, q, top, own.look, own.kind !== 'garage' && !hasStair(b.id))
   })
   door(plates[0][2])
 }
