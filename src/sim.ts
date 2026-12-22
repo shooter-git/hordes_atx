@@ -27,12 +27,15 @@ import {uniformAt} from './posts'
 import {countyGarage,garageWalk,byGarage,garageMouth,garagePoint,deckHeight,garageCeiling,garageAccess,garageInterior,garageTop,garageAxis} from './garagePlan'
 import {garagePursuit,garageRecover} from './garageRoute'
 import {byCivic,civicBlock} from './civicGrade'
+import {byJusticeCourt} from './justiceCourtPlan'
+import {CourtPursuit} from './courtPursuit'
 import {atPlaza} from './libraryPlan'
 import parking from './data/parking.json'
 import {plant} from './roofPlan'
 import {mallRise} from './universityPlan'
+import {lawnRise} from './sanAntonioPlan'
 import type { World } from './world'
-import { gear, kitByName, kitIds, kitName, kits, kitSites, mariachi, mariachiSite, modes, type Kit } from './upgrades'
+import { gear, kitBody, kitByName, kitIds, kitName, kits, kitSites, mariachi, mariachiSite, modes, type Kit } from './upgrades'
 export { gear, kitName, kits, kitSites, mariachi, modes, modeName, type Kit } from './upgrades'
 export type Role='runner'|'marksman'|'clearer'
 export type Command={arm?:number,forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean,descend?:boolean}
@@ -151,7 +154,9 @@ export type LureKind='alarm'|'bells'|'car'|'speaker'|'flare'
 export type Lure=Pos & {id:string,kind:LureKind,left:number,radius:number,source:Pos}
 export const lures={alarm:{radius:220,time:90,rearm:1/3},bells:{radius:500,time:60,rearm:.5},car:{radius:120,time:45},speaker:{radius:gear.speaker.radius,time:gear.speaker.time},flare:{radius:gear.flares.radius,time:gear.flares.time}}
 export type LureSite={id:string,kind:'alarm'|'bells',name:string,at:Pos,source:Pos}
-const alarmed=new Set(['Sedan','Pickup'])
+const alarmed=new Set(['Sedan','Pickup','Tesla Model 3','Tesla Model Y','Cybertruck','Cybercab','Waymo','Zoox'])
+// Cars with no engine to hear.
+export const electric=new Set(['Tesla Model 3','Tesla Model Y','Cybertruck','Cybercab','Waymo','Zoox'])
 export const thermite='Thermite'
 // Things carried in the hands rather than held as gear: the kits and the speaker.
 const kitNames=new Set([...Object.values(kitName),mariachi])
@@ -168,6 +173,11 @@ export const mounted:Record<string,Weapon>={[mariachi]:{kind:'throw',mag:1,reloa
 export const arms=(name:string):Weapon|undefined=>weapons[name]??mounted[name]
 export const vehicles:Record<string,{speed:number,water:boolean,accel:number,r:number}>=Object.fromEntries(Object.entries(catalog.vehicles).map(([k,[speed,water,accel,r]])=>[k,{speed,water:!!water,accel,r}]))
 export const aircraft=new Set(['Grackle','Paramotor'])
+// A vehicle from a newer build becomes the nearest kind this one knows.
+export const known=<V extends Pick<Vehicle,'name'|'air'|'wing'>>(v:V):V=>{
+ if(!Object.hasOwn(vehicles,v.name))v.name=v.wing?'Paramotor':v.air?'Grackle':'Sedan'
+ return v
+}
 // Supply crates hold belts for the mounted gun and a charged swap pack.
 export const ammoCrate='M249 ammo'
 export const mountedGun='M249'
@@ -265,6 +275,8 @@ export const hulls:Record<string,[number,number,number,number]>={
  'Fire truck':[1.45,4.79,4.56,3.17],'Golf cart':[.68,1.22,1.2,1.88],Kayak:[.4,1.87,1.87,.53],'Pontoon boat':[1.21,3.11,2.96,1.4],
  'Paramotor':[.74,.48,.81,1.75],
  'Grackle':[.62,1.26,1.18,1.12],
+ 'Tesla Model 3':[.95,2.36,2.36,1.45],'Tesla Model Y':[.99,2.4,2.4,1.72],Cybertruck:[1.06,2.86,2.88,1.8],Cybercab:[.91,2.23,2.23,1.42],
+ Waymo:[.98,2.34,2.34,1.6],Zoox:[.95,1.76,1.76,1.95],'State trooper SUV':[1.08,2.88,2.76,1.96],
 }
 const walker=.3
 // Signed clearance from a point to a vehicle's outline, negative inside it.
@@ -407,7 +419,8 @@ export class Simulation extends City{
    const {pickup,pipe}=config.streetOffsets[name as keyof typeof config.streetOffsets]
    s.gas.push(spot(pipe[0],pipe[1],1.25))
    car(v,spot(4,-3.9,1.85),a.yaw)
-   car(config.fleet[i%config.fleet.length],spot(-36,3.9,1.8),a.yaw+Math.PI)
+   // Some of the sedans along the curbs are newer than others.
+   car((config.fleetSwaps as Record<string,string>)[name]??config.fleet[i%config.fleet.length],spot(-36,3.9,1.8),a.yaw+Math.PI)
    s.pickups.push({id:this.next(),...spot(pickup[0],pickup[1],1.5),name:w1,inside:''})
    const lobby=nearest(a,this.access)
    s.pickups.push(lobby?{id:this.next(),name:w2,...at(lobby),inside:lobby.id}:{id:this.next(),name:w2,...spot(-5,2),inside:''})
@@ -460,6 +473,8 @@ export class Simulation extends City{
   this.placeDepths()
   this.openGarage()
   this.addParamotor()
+  this.parkAt(config.patrol)
+  this.parkAt(config.robotaxis)
   // A start's own vehicle waits at the curb beside the players.
   if(choice.vehicle){
    const at=offset(origin.street,origin.yaw,6,3.8)
@@ -527,6 +542,15 @@ export class Simulation extends City{
   const {x,z,yaw}=pad
   if(!this.state.vehicles.some(v=>v.name==='Paramotor')){
    this.state.vehicles.push({...body('paramotor',{x,z,y:this.support(x,z,Infinity).y},yaw),name:'Paramotor',driver:'',wing:packedWing()})
+  }
+ }
+ // Cars with places and IDs of their own, like the paramotor: the troopers at
+ // the Capitol's gates and the driverless cabs that stopped where they were.
+ private parkAt(rows:unknown[][]){
+  const s=this.state
+  for(const [id,name,x,z,yaw] of rows as [string,string,number,number,number][]){
+   if(s.vehicles.some(v=>v.id===id||Math.abs(v.x-x)<6&&Math.abs(v.z-z)<6))continue
+   s.vehicles.push({...body(id,{x,z,y:this.ground(x,z)},yaw),name,driver:''})
   }
  }
  // A paramotor still parked on the Auditorium Shores lawn moves to the garage.
@@ -660,9 +684,9 @@ export class Simulation extends City{
   delete s.players[id]
   this.stale=true
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,guardedRevision:1,avenueRevision:1,postRevision:1,freewayRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,guardedRevision,avenueRevision,postRevision,freewayRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -808,7 +832,7 @@ export class Simulation extends City{
    }
   }
   for(const v of state.vehicles as Vehicle[]){
-   if(aircraft.has(v.name))continue
+   if(aircraft.has(known(v).name))continue
    if(!vehicles[v.name].water&&(!bridgeRevision||!firstRevision&&byFirst(v.x,v.z)||riverRevision!==2&&byRiver(v.x,v.z))){
     restoreBridge(v,vehicles[v.name].r,true)
     if(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||byRiver(v.x,v.z)||underLamar(v.x,v.z))v.y=this.ground(v.x,v.z,v.y)
@@ -831,6 +855,21 @@ export class Simulation extends City{
     v.y=this.ground(v.x,v.z)
     if(v.driver)state.players[v.driver].y=v.y
    }
+  }
+  // Woodmansee Plaza was a smooth ramp before its steps and terrace were
+  // built. Stand everyone there on the new level first; anyone now inside a
+  // wall is moved clear of it below.
+  if(!courtRevision){
+   for(const v of state.vehicles as Vehicle[])if((!aircraft.has(v.name)||v.air?.landed&&v.y<34.5)&&byJusticeCourt(v.x,v.z)){
+    v.y=this.ground(v.x,v.z)
+    if(v.driver)state.players[v.driver].y=v.y
+   }
+   for(const a of [...Object.values(this.state.players),...this.state.zombies])
+    if(!a.inside&&!a.roof&&!('vehicle' in a&&a.vehicle)&&byJusticeCourt(a.x,a.z)){
+     const y=this.ground(a.x,a.z),jump='vy' in a&&a.vy?clamp(a.y-y,0,1.2):0
+     a.y=y+jump
+     if('vy' in a&&!jump)a.vy=0
+    }
   }
   for(const actor of [...Object.values(this.state.players),...this.state.zombies]){
    if(actor.inside||actor.roof||('vehicle' in actor&&actor.vehicle))continue
@@ -897,6 +936,8 @@ export class Simulation extends City{
   this.openGarage()
   if(!wingRevision)this.addParamotor()
   else if(wingRevision<2)this.moveParamotor()
+  // Saves from before the troopers' cars gain them; the rest stay as saved.
+  if(!patrolRevision)this.parkAt(config.patrol)
   if(!postRevision)for(const m of this.state.zombies)this.enlist(m)
   // Before I-35 was surveyed everything on it stood on one smoothed slope.
   if(!freewayRevision&&this.freeway)this.seatAll(false)
@@ -2260,7 +2301,7 @@ export class Simulation extends City{
    if(a.y===oldFloor&&'vy' in a&&a.vy===0)a.y=floor
    return floor
   }
-  return room?(a.roof?room.roofY:lobbyY(room,a.z)):this.swimming(a)?swimY:this.ground(a.x,a.z,a.y)+mallRise(a.x,a.z)
+  return room?(a.roof?room.roofY:lobbyY(room,a.z)):this.swimming(a)?swimY:this.ground(a.x,a.z,a.y)+mallRise(a.x,a.z)+lawnRise(a.x,a.z)
  }
  // A mounted gun passes its muzzle and fixed line. Hand weapons fire from the eye.
  private shoot(p:Player,w:Weapon,name:string,assist:boolean,gun?:Pos & {yaw:number,pitch:number}){
@@ -3055,6 +3096,7 @@ export class Simulation extends City{
   }
   if(n){this.stale=true;this.fx('pickup',{...to,id:'herd'},'Herd '+source.name+' > '+to.name)}
  }
+ private court=new CourtPursuit((x,z,r)=>this.blocked(x,z,r))
  private corpses:Zombie[]=[]
  private corpseIds=new Map<string,Zombie>()
  private think(m:Zombie,players:Player[],i:number){
@@ -3109,7 +3151,7 @@ export class Simulation extends City{
   if(calm&&(s.tick+i)%period!==0)return
   const elapsed=calm?period/60:dt
   let routed=false
-  const active=target&&(sameDecks||distance<(target.vehicle&&!this.hushed.has(target.id)?89:target.vehicle?gear.silencer.hearing:target.speed>5?48:31)*(m.meal?.5:1)||m.alert)
+  const active=target&&(sameDecks||distance<(target.vehicle?this.hushed.get(target.id)??89:target.speed>5?48:31)*(m.meal?.5:1)||m.alert)
   if(target&&active){
    if((distance<31||target.vehicle||target.speed>5)&&!(m.drawn&&distance>12)){m.tx=target.x;m.tz=target.z}
    if(contact){
@@ -3137,7 +3179,7 @@ export class Simulation extends City{
     const [x,z]=parkingPursuit(site,m,target,this.ground)
     m.tx=x;m.tz=z
    }
-   const county=!site&&m.kind!=='spire'&&(target.roof===countyGarage?!m.roof&&dist(m,this.rooms.get(countyGarage)!)<75||m.roof===countyGarage:m.roof===countyGarage&&!target.roof&&!target.inside)
+   const county=!site&&m.kind!=='spire'&&(target.roof===countyGarage?!m.roof&&dist(m,this.rooms.get(countyGarage)!)<75||m.roof===countyGarage:m.roof===countyGarage&&!target.roof&&!target.inside)||!m.roof&&!m.inside&&!target.roof&&!target.inside&&!!lawnRise(m.x,m.z)!==!!lawnRise(target.x,target.z)&&dist(m,target)<75
    if(county){
     const next=garagePursuit(m,target)
     if(next){[m.tx,m.tz]=next;routed=true}
@@ -3161,9 +3203,15 @@ export class Simulation extends City{
   }else if((s.tick+i)%240<elapsed*60||dist(m,{x:m.tx,z:m.tz})<.2){
    m.tx=m.x+this.random()*12-6;m.tz=m.z+this.random()*12-6
   }
-  const angle=Math.atan2(m.tx-m.x,m.z-m.tz)
+  let tx=m.tx,tz=m.tz,steered=false
+  // Round the walls of Woodmansee Plaza, up its steps or down them.
+  if(target&&active&&!m.inside&&!m.roof&&!target.roof&&this.court.ready){
+   const way=this.court.steer(m,{x:tx,z:tz},s.tick)
+   if(way){tx=way.x;tz=way.z;steered=true}
+  }
+  const angle=Math.atan2(tx-m.x,m.z-tz)
   const turn=Math.atan2(Math.sin(angle-m.yaw),Math.cos(angle-m.yaw))
-  if((parking||routed)&&active)m.yaw=angle
+  if((parking||routed)&&active||steered)m.yaw=angle
   else m.yaw+=clamp(turn,-elapsed*5,elapsed*5)
   const heft=m.kind==='gorger'?Math.max(.5,1-species.gorger.slow*(m.mass??0)):1
   m.speed=(active?velocities[m.kind]:m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit?.15:1)*this.temper()*heft
@@ -3184,7 +3232,7 @@ export class Simulation extends City{
 
  // ---- Vehicle kits ----
  // Players driving a quiet golf cart, heard only as close as a walker.
- private hushed=new Set<string>()
+ private hushed=new Map<string,number>()
  // Near enough to work on a vehicle: beside an aircraft, or at a car's flank
  // or a boat's gunwale, from the dock or the water.
  private beside(p:Player,v:Vehicle){
@@ -3246,7 +3294,7 @@ export class Simulation extends City{
   const carried=p.carry?kitByName.get(p.carry):undefined
   if(carried){
    const k=kits[carried]
-   const host=s.vehicles.find(a=>a.name===k.vehicle&&a.hp>0&&!a.driver&&!a.slung&&this.beside(p,a))
+   const host=s.vehicles.find(a=>kitBody(a.name)===k.vehicle&&a.hp>0&&!a.driver&&!a.slung&&this.beside(p,a))
    if(host){
     const h=holder(host)
     if(h.kits?.[carried])return {label:'The '+host.name+' already has a '+k.name.toLowerCase(),run:()=>{},info:true}
@@ -3807,7 +3855,11 @@ export class Simulation extends City{
   this.kitUpkeep()
   if(this.stale)this.wake(players)
   this.hushed.clear()
-  for(const v of s.vehicles)if(v.driver&&fitted(v,'silencer'))this.hushed.add(v.driver)
+  for(const v of s.vehicles)if(v.driver){
+   if(fitted(v,'silencer'))this.hushed.set(v.driver,gear.silencer.hearing)
+   else if(electric.has(v.name))this.hushed.set(v.driver,gear.electric.hearing)
+  }
+  if(!this.court.ready&&players.some(p=>byJusticeCourt(p.x,p.z,90)))this.court.warm()
   const awake=this.awake
   this.corpses.length=0;this.corpseIds.clear()
   for(const m of awake)if(m.hp<=0&&(m.flesh??1)>0){this.corpses.push(m);this.corpseIds.set(m.id,m)}

@@ -1,5 +1,11 @@
 # Development log
 
+## The courtyard between the county courthouses
+
+- Replaced the smooth mound east of the Woodmansee Plaza walk with [the steps, terrace, sign, planted bank and three ways through](docs/county.md#the-courtyard-between-the-two-courthouses). The jail now overhangs its planted strip, and the block at the east end of the skywalk stands on the ground.
+- The infected find their way round the terrace walls. Older saves are stood on the new levels.
+- The block edging, barriers, planting and finishes are estimates. Performance on physical phones remains open.
+
 ## The blocks along Interstate 35
 
 - Rebuilt the [first row on both sides of the freeway](docs/east-avenue.md), from the hospital north of Dean Keeton to the lake, from the 2017 roof survey: hotels and motels, six filling stations, apartment blocks, churches, warehouses, houses, Palm School, the practice fields, ballpark, cemetery and community garden.

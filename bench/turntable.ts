@@ -1,18 +1,19 @@
 // The page bench/turntable.mjs draws: vehicles on a plain street under the
-// game's own light, several views to a sheet.
+// game's own light, several views to a sheet. A pale view shows a dark
+// car's outline.
 import * as T from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
-import { assemble, assembleCabin, decodeFleet, install, installCabin, modelled, modelledCabin } from '../src/fleetModel'
+import { assemble, assembleCabin, decodeFleet, install, installCabin, modelled, modelledCabin, without } from '../src/fleetModel'
 import { vehicleNight } from '../src/vehicleGlass'
 import { drawLettering } from '../src/fleetSheet'
 import { vehicle } from '../src/fleet'
 import { dressKits } from '../src/kitArt'
 import type { Vehicle } from '../src/sim'
 
-type View = { name: string; id?: string; at: [number, number, number]; look: [number, number, number]; fov?: number; night?: number; level?: number; damage?: number; wreck?: number; lamps?: [number, number, number, number]; kits?: string[]; cockpit?: boolean; debug?: boolean }
+type View = { name: string; id?: string; at: [number, number, number]; look: [number, number, number]; fov?: number; night?: number; level?: number; damage?: number; wreck?: number; lamps?: [number, number, number, number]; kits?: string[]; cockpit?: boolean; debug?: boolean; pale?: boolean }
 const wide = 800, tall = 500
 async function shoot(files: Record<string, string[]>, views: View[], columns = 2, cabins: Record<string, string[]> = {}) {
-  const read = (list: string[]) => Promise.all(list.map(async (f) => decodeFleet(await (await fetch('models/fleet/' + f + '.bin')).arrayBuffer(), MeshoptDecoder)))
+  const read = (list: string[]) => Promise.all(list.map(async (f) => without(decodeFleet(await (await fetch('models/fleet/' + f.split('!')[0] + '.bin')).arrayBuffer(), MeshoptDecoder), f.split('!')[1])))
   await MeshoptDecoder.ready
   await drawLettering()
   for (const [name, list] of Object.entries(files)) install(name, assemble(await read(list)))
@@ -31,7 +32,7 @@ async function shoot(files: Record<string, string[]>, views: View[], columns = 2
     const night = v.night ?? 0
     vehicleNight.value = night
     const scene = new T.Scene()
-    scene.background = new T.Color(night ? 0x05070c : 0x9fc0dc)
+    scene.background = new T.Color(night ? 0x05070c : v.pale ? 0xe9eef2 : 0x9fc0dc)
     const sun = new T.DirectionalLight(0xffe3ba, 3.42 * (1 - night) + 0.51 * night)
     sun.position.set(-6, 9, -8)
     sun.castShadow = true
@@ -40,7 +41,7 @@ async function shoot(files: Record<string, string[]>, views: View[], columns = 2
     sun.shadow.normalBias = 0.05
     const day = 1 - night
     const hemi = new T.HemisphereLight(0xd3e4ff, new T.Color(0.15 + 0.17 * day, 0.16 + 0.079 * day, 0.16 + 0.04 * day), 1.01 + day * 1.52)
-    const road = new T.Mesh(new T.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0x3a3c3e, roughness: 0.95 }))
+    const road = new T.Mesh(new T.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: v.pale ? 0xb4b3ae : 0x3a3c3e, roughness: 0.95 }))
     road.receiveShadow = true
     scene.add(sun, hemi, road)
     const camera = new T.PerspectiveCamera(v.fov ?? 45, wide / tall, 0.045, 500)

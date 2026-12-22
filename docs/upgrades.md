@@ -9,6 +9,9 @@ beside the vehicle, unhurt, with nobody driving. The catalog is
 A kit is lost with its vehicle. A wrecked car or boat loses its kits, and a
 rebuilt Grackle starts bare. Lost kits wait at their sites again.
 
+Police cruiser kits also fit the State trooper SUV, and Sedan kits the Tesla
+Model 3 and Model Y.
+
 | Vehicle | Kit | Site | Fit | What it does |
 | --- | --- | --- | --- | --- |
 | Grackle | Flamethrower kit | Seaholm Substation | 20 s | about 7.6 m of flame on the gun mount |
