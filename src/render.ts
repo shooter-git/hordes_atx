@@ -147,7 +147,9 @@ export class GameView {
     )
     this.beam.frustumCulled = this.pool.frustumCulled = false
     this.lampBeam.frustumCulled = this.lampPool.frustumCulled = false
-    this.camera.add(this.hands, this.headlamp)
+    // The muzzle's light beside the hands, not in them: they are put away in a
+    // vehicle and behind a scope, and one light fewer makes every shader again.
+    this.camera.add(this.hands, this.hands.light, this.headlamp)
     this.scene.fog = new T.FogExp2(0xd6d3c2, 0.0007)
     this.sky.scale.setScalar(9500)
     this.sky.renderOrder = 1000
@@ -667,7 +669,7 @@ export class GameView {
     }
     const cam = this.camera
     this.horde.visible = true
-    this.headlamp.visible = true
+    this.headlamp.visible = this.hands.light.visible = true
     this.effects.visible = true
     // A new game or a loaded save brings its own record of broken fixtures.
     if (this.fixtureState !== sim.state) {
@@ -745,6 +747,9 @@ export class GameView {
     // Pull the resting pose inward without stretching it or changing aim.
     if (cam.aspect < 1) this.hands.position.x *= Math.max(0.6, Math.sqrt(cam.aspect))
     if (this.focus.concealed) this.hands.visible = false
+    this.hands.updateMatrix()
+    if (this.hands.visible) this.hands.light.position.applyMatrix4(this.hands.matrix)
+    else this.hands.light.intensity = 0
     this.effects.update(sim, p, cam, this.city, dt, events, room)
     this.flight.update(sim, p, cam)
     this.poseChutes(sim, p)
