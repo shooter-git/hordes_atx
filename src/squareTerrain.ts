@@ -4,6 +4,7 @@ import { creekPatches } from './bridgeGrade'
 import * as T from 'three'
 import { garageGrade, inGarage } from './garagePlan'
 import { inCounty, lawn } from './civicGrade'
+import { finish } from './meshMath'
 
 // Retessellate just the park and the approach aprons. The original
 // 10 m terrain vertices around the border are shared by neighbouring
@@ -11,7 +12,7 @@ import { inCounty, lawn } from './civicGrade'
 // the recess under roads. Keep identical heights for both detail levels.
 export function squareTerrain(
   g: T.PlaneGeometry,
-  coarse: number[],
+  coarse: ArrayLike<number>,
   ground: (x: number, z: number) => number
 ) {
   return gradePatch(g, coarse, [-610, 180, -460, 330], (x, z, dem) => {
@@ -34,90 +35,126 @@ export function squareTerrain(
     return dem + (height - dem) * blend
   })
 }
+// Tiles whose normals are left for the end: a tile takes up to a dozen
+// patches, and each one replaces the normals of the one before.
+const waiting = new WeakSet<T.BufferGeometry>()
+export function holdNormals(g: T.BufferGeometry) {
+  waiting.add(g)
+}
+export function releaseNormals(g: T.BufferGeometry) {
+  waiting.delete(g)
+  if (!g.attributes.normal) finish(g)
+}
+/** Normals and bounds after a change to a tile, unless they are being held. */
+export function regrade(g: T.BufferGeometry) {
+  if (waiting.has(g)) g.deleteAttribute('normal')
+  else finish(g)
+}
+
 export function gradePatch(
   g: T.PlaneGeometry,
-  coarse: number[],
+  coarse: ArrayLike<number>,
   bounds: readonly number[],
   height: (x: number, z: number, dem: number) => number
-) {
+): ArrayLike<number> {
   const [left, top, right, bottom] = bounds
   const { position, uv } = g.attributes
-  const ox = position.getX(0),
-    oz = position.getZ(0),
+  const before = position.array,
+    old = position.count
+  const ox = before[0],
+    oz = before[2],
     stride = g.parameters.widthSegments + 1
   const x0 = Math.max(left, ox),
     x1 = Math.min(right, ox + g.parameters.widthSegments * 10)
   const z0 = Math.max(top, oz),
     z1 = Math.min(bottom, oz + g.parameters.heightSegments * 10)
   if (x0 >= x1 || z0 >= z1) return coarse
-  const xyz = Array.from(position.array),
-    tex = Array.from(uv.array)
-  const old = position.count
-  for (let z = z0; z <= z1; z++)
-    for (let x = x0; x <= x1; x++) {
+  const width = x1 - x0 + 1,
+    depth = z1 - z0 + 1
+  const heights = new Float64Array(width * depth)
+  for (let z = z0, i = 0; z <= z1; z++)
+    for (let x = x0; x <= x1; x++, i++) {
       const a = Math.min(Math.floor((x - ox) / 10), stride - 2),
         b = Math.min(Math.floor((z - oz) / 10), g.parameters.heightSegments - 1)
       const k = a + b * stride,
         s = (x - ox) / 10 - a,
         t = (z - oz) / 10 - b
+      const northeast = before[(k + 1) * 3 + 1],
+        southwest = before[(k + stride) * 3 + 1]
       const dem =
         s + t < 1
-          ? position.getY(k) * (1 - s - t) + position.getY(k + 1) * s + position.getY(k + stride) * t
-          : position.getY(k + stride + 1) * (s + t - 1) +
-            position.getY(k + stride) * (1 - s) +
-            position.getY(k + 1) * (1 - t)
-      xyz.push(x, height(x, z, dem), z)
-      tex.push(x / 8, z / 8)
+          ? before[k * 3 + 1] * (1 - s - t) + northeast * s + southwest * t
+          : before[(k + stride + 1) * 3 + 1] * (s + t - 1) + southwest * (1 - s) + northeast * (1 - t)
+      heights[i] = height(x, z, dem)
     }
   // The two levels share the boundary of each 240 m terrain tile.
   // Keep every other border vertex collinear when just one tile recedes.
-  const width = x1 - x0 + 1
-  for (let z = z0; z <= z1; z++)
-    for (let x = x0; x <= x1; x++) {
+  for (let z = z0, i = 0; z <= z1; z++)
+    for (let x = x0; x <= x1; x++, i++) {
       const step =
         (x === x0 || x === x1) && (z - z0) % 2 ? width : (z === z0 || z === z1) && (x - x0) % 2 ? 1 : 0
-      if (step) {
-        const i = 3 * (old + (z - z0) * width + x - x0) + 1
-        xyz[i] = (xyz[i - step * 3] + xyz[i + step * 3]) * 0.5
-      }
+      if (step) heights[i] = (heights[i - step] + heights[i + step]) * 0.5
+    }
+  const xyz = new Float32Array(before.length + heights.length * 3),
+    tex = new Float32Array(uv.array.length + heights.length * 2)
+  xyz.set(before)
+  tex.set(uv.array)
+  for (let z = z0, i = 0, p = before.length, q = uv.array.length; z <= z1; z++)
+    for (let x = x0; x <= x1; x++) {
+      xyz[p++] = x
+      xyz[p++] = heights[i++]
+      xyz[p++] = z
+      tex[q++] = x / 8
+      tex[q++] = z / 8
     }
   const replace = (indices: ArrayLike<number>, step: number) => {
-    const result: number[] = []
+    const result = new Uint32Array(indices.length + (Math.ceil((width - 1) / step) * Math.ceil((depth - 1) / step) + 1) * 12)
+    let n = 0
     for (let k = 0; k < indices.length; k += 3) {
       const a = indices[k],
         b = indices[k + 1],
         c = indices[k + 2]
-      const x = (position.getX(a) + position.getX(b) + position.getX(c)) / 3
-      const z = (position.getZ(a) + position.getZ(b) + position.getZ(c)) / 3
-      if (x < left || x > right || z < top || z > bottom) result.push(a, b, c)
+      const x = (before[a * 3] + before[b * 3] + before[c * 3]) / 3
+      const z = (before[a * 3 + 2] + before[b * 3 + 2] + before[c * 3 + 2]) / 3
+      if (x < left || x > right || z < top || z > bottom) {
+        result[n++] = a
+        result[n++] = b
+        result[n++] = c
+      }
     }
-    const row = x1 - x0 + 1
     for (let z = z0; z < z1; z += step)
       for (let x = x0; x < x1; x += step) {
-        const i = old + (z - z0) * row + x - x0
+        const j = (z - z0) * width + x - x0,
+          i = old + j
         if (step === 2) {
-          const center = i + row + 1
-          const y = (k: number) => xyz[k * 3 + 1]
-          if (Math.abs(y(center) - (y(i + 2) + y(i + row * 2)) * 0.5) > 0.052) {
-            const corners = [i, i + row * 2, i + row * 2 + 2, i + 2]
-            for (let j = 0; j < 4; j++) result.push(corners[j], corners[(j + 1) % 4], center)
+          const middle = j + width + 1
+          if (Math.abs(heights[middle] - (heights[j + 2] + heights[j + width * 2]) * 0.5) > 0.052) {
+            const corners = [i, i + width * 2, i + width * 2 + 2, i + 2]
+            for (let c = 0; c < 4; c++) {
+              result[n++] = corners[c]
+              result[n++] = corners[(c + 1) % 4]
+              result[n++] = old + middle
+            }
             continue
           }
         }
-        result.push(i, i + step * row, i + step, i + step, i + step * row, i + step * (row + 1))
+        result[n++] = i
+        result[n++] = i + step * width
+        result[n++] = i + step
+        result[n++] = i + step
+        result[n++] = i + step * width
+        result[n++] = i + step * (width + 1)
       }
-    return result
+    return result.slice(0, n)
   }
   // North Lamar rises just beyond the trail edge. Preserve its 1 m
   // grid across the whole patch to prevent a seam at the LOD change.
   const far = replace(coarse, bounds === northLamar ? 1 : 2),
     near = replace(g.index!.array, 1)
-  g.setAttribute('position', new T.Float32BufferAttribute(xyz, 3))
-  g.setAttribute('uv', new T.Float32BufferAttribute(tex, 2))
-  g.deleteAttribute('normal')
-  g.setIndex(near)
-  g.computeVertexNormals()
-  g.computeBoundingSphere()
+  g.setAttribute('position', new T.BufferAttribute(xyz, 3))
+  g.setAttribute('uv', new T.BufferAttribute(tex, 2))
+  g.setIndex(new T.BufferAttribute(old + heights.length > 65535 ? near : new Uint16Array(near), 1))
+  regrade(g)
   return far
 }
 

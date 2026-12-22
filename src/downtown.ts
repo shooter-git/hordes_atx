@@ -1,3 +1,6 @@
+import { CityBatch } from './cityBatch'
+import { emptyRooms } from './column'
+import { remember } from './remember'
 import { guardedGround } from './guardedGround'
 import { clearedByCourts, courtsId, courtsPlaza, courtsPoint, courtsPosts, courtsTrees } from './civilCourtsPlan'
 import { courtsShrubs } from './civilCourts'
@@ -119,7 +122,7 @@ import {parkingFor, openParking, parkingMouth} from './parkingCuts'
 import {parkingInterior} from './parkingInterior'
 import {garageTerrain} from './garageTerrain'
 import {sixth,townClock,clockHeight} from './sixthPlan'
-import { squareTerrain, gradePatch, bankPatches, refineBank } from './squareTerrain'
+import { squareTerrain, gradePatch, bankPatches, refineBank, holdNormals, releaseNormals } from './squareTerrain'
 import { civicBlock, byCivic, inCounty } from './civicGrade'
 import { yardMesh } from './yard'
 import { squareTrees, wooldridge, replacedTree } from './wooldridge'
@@ -499,7 +502,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
     // Retain DEM vertices on both bands beside each driveway. A
     // thirty-metre chord can cross the Seaholm apron well above eye level.
     const approaches=gates.filter(([a,b])=>a>x-8&&a<x+10*dx+8&&b>z-8&&b<z+10*dz+8)
-    let coarse = coarseIndices(
+    let coarse: ArrayLike<number> = coarseIndices(
       dx,
       dz,
       (i, j) =>
@@ -563,6 +566,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
       const base = weight ? dem + weight*(avenueGrade(a,b,grade(a,b))-.19+.095*shoulder-.42*school-1.48*bank-.43*lot-.52*court-1.26*basin-2.32*areaway-dem) : dem
       return v > 346 ? ninthSoil(u,v,base,avenueGrade(a,b,grade(a,b))) : base
     }
+    holdNormals(m.geometry)
     if (civic && x < -510 && x + dx * 10 > -650 && z < 180 && z + dz * 10 > 50) {
       coarse = gradePatch(m.geometry, coarse, [-650, 50, -510, 180], (a, b, dem) => {
         if (extension) dem = twelfthSoil(a,b,dem)
@@ -647,7 +651,8 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
       coarse=firstEastTerrain(m.geometry,coarse,base)
       m.userData.fine=m.geometry.index
     }
-    let cuts: ArrayLike<number> = coarse
+    releaseNormals(m.geometry)
+    let cuts = coarse
     if(x < -588 && x+dx*10 > -663 && z < 227 && z+dz*10 > 166 && w.buildings.some(b=>b.id===countyGarage)){
       cuts=garageTerrain(m.geometry,cuts,undefined,save(countyGarage))
       m.userData.fine=m.geometry.index
@@ -661,7 +666,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
       cuts=garageTerrain(m.geometry,cuts,p,save(p.building??p.id))
       m.userData.fine=m.geometry.index
     }
-    m.userData.coarse = m.geometry.attributes.position.count>65534 ? new T.Uint32BufferAttribute(cuts,1) : new T.Uint16BufferAttribute(cuts, 1)
+    m.userData.coarse = new T.BufferAttribute(m.geometry.attributes.position.count>65534 ? new Uint32Array(cuts) : new Uint16Array(cuts), 1)
   }
   return { group, surface, fills }
 }
@@ -743,13 +748,13 @@ export class Downtown extends T.Group {
     yield
     const hotelPool = w.terrain.step === 10 && w.buildings.some((b) => b.id === hotelId)
     const site = w.terrain.step === 10 && w.buildings.some((b) => b.id === longCenterId)
-    this.ground = (x, z) =>
+    this.ground = remember((x, z) =>
       hotelPool && nearPool(x, z) ? sim.ground(x, z) :
       site && inSite(x, z) ? siteGround(x, z, grid(w, x, z)) :
       // Stop the northern garage grade before the raised terrace across Tenth.
       (x > -730 && x < -670 && z > 36 && z < 150 && inAvenue(x,z)[1]<350) ||
       (x > -734 && x < -677 && z > 162 && z < 198) ||
-      (x > -640 && x < -517 && z > 64 && z < 161) || byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : guardedGround(x,z,sixthGround(x,z,cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z))))))))
+      (x > -640 && x < -517 && z > 64 && z < 161) || byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : guardedGround(x,z,sixthGround(x,z,cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z)))))))))
     const cell = ([x, z]: Point) => {
       const a = Math.floor(x / size),
         b = Math.floor(z / size),
@@ -1049,6 +1054,7 @@ export class Downtown extends T.Group {
       }
     }
     this.fill.update()
+    emptyRooms()
     if (n) this.revision++
     this.collision = []
     this.solidWalls = []
@@ -1100,18 +1106,18 @@ export class Downtown extends T.Group {
   *build(c: Cell, near: boolean, plain = false) {
     const parcels: number[] = []
     const g = new T.Group(),
-      mat = new Batch(),
-      shells = new Batch(),
-      walls = new Batch(),
-      lighting = new Batch(),
-      skyline = new Batch(),
-      road = new Batch(),planting=new Planting()
+      mat = new CityBatch(),
+      shells = new CityBatch(),
+      walls = new CityBatch(),
+      lighting = new CityBatch(),
+      skyline = new CityBatch(),
+      road = new CityBatch(),planting=new Planting()
     for (const b of c.buildings) {
       yield
       const custom=northExterior(b.id)
       if(b.id==='596897') bankWall(mat,near)
       if(near && b.id==='596897') {
-        const film = new Batch()
+        const film = new CityBatch()
         allanCanopy(b,film)
         const cover = film.mesh(tentFilm)
         cover.castShadow = false
@@ -1236,7 +1242,7 @@ export class Downtown extends T.Group {
       }
       // The open sides cannot serve as solid occlusion polygons.
       if (b.id === countyGarage) {
-        const shell=new Batch()
+        const shell=new CityBatch()
         corridor(b,shell,lighting,y,this.ground,near)
         const structure=shell.mesh(concrete)
         // Project concrete seams in metres, with horizontal expansion
@@ -1262,7 +1268,7 @@ export class Downtown extends T.Group {
       // Stream the eight glass courts and planting once, with the central
       // eastern pavilion, so they don't burden distant campus views.
       if (near && b.id === '590681') {
-        const courts = new Batch()
+        const courts = new CityBatch()
         lightCourts(courts, this.ground)
         g.add(courts.mesh())
       }
@@ -1495,6 +1501,7 @@ export class Downtown extends T.Group {
     if (mat.pos.length) g.add((g.userData.paint = mat.mesh(cityPaint)))
     if (road.pos.length) g.add(this.paving.track(road.mesh(asphalt)))
     if (lighting.pos.length) g.add((g.userData.lamps = lighting.mesh(signLamps(lighting, night))))
+    for (const batch of [mat, shells, walls, lighting, skyline, road]) batch.release()
     return g
   }
   breakFixture(id: string) {
@@ -1603,27 +1610,25 @@ export class Downtown extends T.Group {
         height = 0
       ) => {
         const j = batch.pos.length / 3
-        for (const [along, side] of [
-          [a, left],
-          [a, right],
-          [b, right],
-          [b, left],
-        ]) {
+        for (let corner = 0; corner < 4; corner++) {
+          const along = corner < 2 ? a : b,
+            side = corner === 1 || corner === 2 ? right : left
           const p = cap && (cap.west ? along >= len : along <= 0) ? cap.point(side) : trailEnd && along >= len ? trailEnd(side) : pt(along + join(along, side), fitted ? fitted.offset(along, side) : side, height)
-          if (water) batch.vertex(...p, color, along, Math.abs(side) / w)
+          if (water) batch.vertex(p[0],p[1],p[2], color, along, Math.abs(side) / w)
           else if (mark && r.foot && r.name === 'Ann and Roy Butler Hike and Bike Trail' && r.bridge === undefined) {
-            batch.vertex(...p,color,22000+p[0],p[2],byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
+            batch.vertex(p[0],p[1],p[2],color,22000+p[0],p[2],byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
           }
-          else if (r.foot) batch.vertex(...p, color, along, side, byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
+          else if (r.foot) batch.vertex(p[0],p[1],p[2], color, along, side, byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
           else if (traffic && batch === paving && left >= -shoulder && right <= shoulder) {
             const fade = Math.max(0, Math.min(1, (along - stripeStart) / 5, (to - along) / 5))
-            batch.vertex(...p, color, laneTag + side / lane + (crossing===12 ? .5*fourthPocket(r,along) : offset), fade)
-          } else batch.vertex(...p, color, p[0] / 6, p[2] / 6)
+            batch.vertex(p[0],p[1],p[2], color, laneTag + side / lane + (crossing===12 ? .5*fourthPocket(r,along) : offset), fade)
+          } else batch.vertex(p[0],p[1],p[2], color, p[0] / 6, p[2] / 6)
         }
         // Keep the geometric normal above the pavement. Double-sided
         // shading flips the fragment normal but shadow bias uses the vertex.
-        if ((left < right) === (a < b)) batch.idx.push(j, j + 2, j + 1, j, j + 3, j + 2)
-        else batch.idx.push(j, j + 1, j + 2, j, j + 2, j + 3)
+        const up = (left < right) === (a < b)
+        batch.triangle(j, up ? j + 2 : j + 1, up ? j + 1 : j + 2)
+        batch.triangle(j, up ? j + 3 : j + 2, up ? j + 2 : j + 3)
       }
       for (let j = 0; j < n; j++) {
         const a = Math.max(circle?.start ?? 0, fitted ? fitted.cuts[j] : j * step),
@@ -1767,8 +1772,8 @@ export class Downtown extends T.Group {
   }
   *detail(c: Cell) {
     const g = new T.Group(),
-      extra = new Batch()
-    const walk = new Batch(), parking=new Batch()
+      extra = new CityBatch()
+    const walk = new CityBatch(), parking=new CityBatch()
     for (const r of c.walks) this.road({ ...r, foot: true }, walk, walk, walk, false)
     yield
     for (const r of c.roads) curbLine(walk, r, this.world, this.ground)
@@ -1808,7 +1813,7 @@ export class Downtown extends T.Group {
     const hasGuide = c.buildings.some(b=>b.id==='610792')
     const history=c.buildings.some(b=>b.id==='612472')
     if(c.signs.length||hasGuide||history){
-      const faces=new Batch()
+      const faces=new CityBatch()
       if(history)celebrate(extra,faces,this.ground)
       if(hasGuide)wayfinding(extra,faces,this.ground)
       for(const row of c.signs)roadside(row,extra,faces,this.ground)
@@ -1842,7 +1847,7 @@ export class Downtown extends T.Group {
     }
     if(sites.length){
       openParking(extra,sites,this.ground)
-      const decks=new Batch(),lamps=new Batch()
+      const decks=new CityBatch(),lamps=new CityBatch()
       for(const p of sites)parkingInterior(p,decks,lamps,this.ground,true)
       const mesh=decks.mesh(cityPaint)
       mesh.name='parking'
@@ -1850,6 +1855,7 @@ export class Downtown extends T.Group {
       if(lamps.pos.length)g.add(lamps.mesh(signLamps(lamps,night)))
     }
     if (extra.pos.length) g.add(extra.mesh(detailPaint))
+    for (const batch of [extra, walk, parking]) batch.release()
     return g
   }
 }

@@ -1,7 +1,7 @@
 import type { PlaneGeometry } from 'three'
 import { inAvenue } from './avenuePlan'
 import { firstEastGrade, gardenStairs, lakePool, lakePoolY, lawnRamp, lawnY } from './firstEastPlan'
-import { gradePatch } from './squareTerrain'
+import { gradePatch, regrade } from './squareTerrain'
 
 const unit = (x: number) => Math.min(1, Math.max(0, x))
 const clip = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
@@ -162,7 +162,7 @@ function simplify(g: PlaneGeometry, grids: PatchGrid[]) {
 
 // Run after the bank pass so both grades see the same bank vertices.
 // The source coordinates, normals and UVs outside the footprint survive.
-export function firstEastTerrain(g: PlaneGeometry, coarse: number[], base: Grade) {
+export function firstEastTerrain(g: PlaneGeometry, coarse: ArrayLike<number>, base: Grade) {
   const { position } = g.attributes
   const ox = position.getX(0),
     oz = position.getZ(0)
@@ -205,9 +205,6 @@ export function firstEastTerrain(g: PlaneGeometry, coarse: number[], base: Grade
     }
   }
   if (grids.length) simplify(g, grids)
-  if (changed || grids.length) {
-    g.computeVertexNormals()
-    g.computeBoundingSphere()
-  }
+  if (changed || grids.length) regrade(g)
   return coarse
 }

@@ -15,7 +15,7 @@ const patches = [
 export function refineFirstRamp(x: number, z: number) {
   return patches.some(([l, t, r, b]) => x + 30 > l && x <= r && z + 30 > t && z <= b)
 }
-export function firstRampTerrain(g: PlaneGeometry, coarse: number[], ground: Ground) {
+export function firstRampTerrain(g: PlaneGeometry, coarse: ArrayLike<number>, ground: Ground) {
   for (const box of patches) {
     const [l, t, r, b] = box
     coarse = gradePatch(g, coarse, box, (x, z, dem) => {
