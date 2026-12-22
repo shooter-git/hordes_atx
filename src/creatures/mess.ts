@@ -99,7 +99,7 @@ export class Mess extends T.Group {
   /** Throws n drops from a point, most of them along a direction. */
   spray(at: T.Vector3, n: number, colour: number, speed = 2.6, along?: T.Vector3, size = 0.035) {
     for (let i = 0; i < n && this.drops.length < drops; i++) {
-      const v = new T.Vector3(Math.random() - 0.5, Math.random() * 0.8, Math.random() - 0.5).multiplyScalar(speed)
+      const v = new T.Vector3(Math.random() - 0.5, Math.random() * 0.8, Math.random() - 0.5).multiplyScalar(along ? speed * 0.55 : speed)
       if (along) v.addScaledVector(along, speed * (0.6 + Math.random() * 0.8))
       this.drops.push({ p: at.clone(), v, size: size * (0.45 + Math.random() * 1.5), colour: new T.Color(colour).multiplyScalar(0.6 + Math.random() * 0.6), left: 3 })
     }

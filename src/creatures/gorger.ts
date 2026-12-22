@@ -215,7 +215,8 @@ class GorgerView implements CreatureView {
       if (move === 'vomit' && this.clock > 1.4 && this.clock < 2.6) {
         rig.world('jaw', v, o, 0, 0, -0.3)
         w.set(Math.sin(m.yaw), 0.12, -Math.cos(m.yaw))
-        s.mess.spray(v, Math.ceil(dt * 240), Math.random() < 0.2 ? 0x4a0906 : 0x5b4a1c, 4.6 + h * 0.5, w, 0.024)
+        s.mess.spray(v, Math.ceil(dt * 240), Math.random() < 0.2 ? 0x4a0906 : 0x4a3d1a, 4.6 + h * 0.5, w, 0.026)
+        if (Math.random() < dt * 34) s.mess.mist(v, 0x6b5c33, w.multiplyScalar(4 + h * 0.5), 0.14 * h)
       }
     }
     this.carry(m, move, o)
