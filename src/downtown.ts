@@ -165,7 +165,7 @@ import { windowPaint, probeWindows } from './windowGrid'
 import { bevel, cut } from './roadJoin'
 import { concrete } from './concrete'
 import { curbLine } from './curbs'
-import { StreetVisibility, cullDecor } from './streetVisibility'
+import { StreetVisibility, cullDecor, splitting } from './streetVisibility'
 import { exterior, family, trim, pitched } from './exteriors'
 import levels from './data/levels.json'
 import { pools } from './pools'
@@ -1048,6 +1048,7 @@ export class Downtown extends T.Group {
         }
         if (needed) {
           c.group = yield* this.build(c, near, plain)
+          yield* this.splitting(c.group)
           this.settled?.(c.group)
           c.level = level
           c.builtQuality = quality
@@ -1057,6 +1058,7 @@ export class Downtown extends T.Group {
       }
       if (!c.details && high && (immediate || n < 3)) {
         c.details = yield* this.detail(c)
+        yield* this.splitting(c.details)
         this.settled?.(c.details)
         this.add(c.details)
         this.fill.show(c.buildings,false)
@@ -1117,6 +1119,14 @@ export class Downtown extends T.Group {
       }
     }
     return quality < 2 ? cover?.frustum : undefined
+  }
+  // The first look around would split every batch for culling at once.
+  private *splitting(group: T.Group) {
+    for (const o of group.children)
+      if (o instanceof T.Mesh && o.material !== facade) {
+        yield
+        yield* splitting(o)
+      }
   }
   *build(c: Cell, near: boolean, plain = false) {
     const parcels: number[] = []

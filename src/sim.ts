@@ -94,7 +94,8 @@ export type State={fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[]
 import { init } from '@dimforge/rapier3d-compat'
 import config from './data/districts.json'
 import catalog from './data/gear.json'
-import { City, clamp, dist, within } from './city'
+import { City, atOnce, clamp, dist, within } from './city'
+import { slices } from './slices'
 import { courseTop, searching, type Waypoint } from './airway'
 import { advance, boxHit, breakables, cylinderHit, durability, gravity, lob, throwSpeed, type Breakable } from './ballistics'
 
@@ -342,11 +343,15 @@ export const starts=config.starts
 export const outbreaks=config.outbreaks as Record<string,{name:string,scale:number,note:string}>
 export async function createSim(world:World,ids:string[],role:Role='runner',setup:Partial<Setup>={}){
  await (ready??=init())
- return new Simulation(world,ids,role,setup)
+ // Making one takes a fifth of a second. The page has turns meanwhile.
+ let steps:Generator<void,void>|undefined
+ const sim=new Simulation(world,ids,role,setup,s=>{steps=s})
+ await slices(steps!)
+ return sim
 }
 
 export class Simulation extends City{
- state:State
+ state!:State
  private events:Sfx[]=[]
  // Breakable street fixtures in a 10 m grid. Their damage lives in state.
  props:Breakable[]=[]
@@ -356,11 +361,18 @@ export class Simulation extends City{
  private next(){return 'e'+this.state.serial++}
  private random(){return (this.state.seed=(Math.imul(this.state.seed,1664525)+1013904223)>>>0)/4294967296}
  private fx(type:Sfx['type'],a:Source,name=''){this.events.push({type,id:a.id,...at(a),name})}
- constructor(world:World,ids:string[],role:Role,options:Partial<Setup>={}){
-  super(world)
+ constructor(world:World,ids:string[],role:Role,options:Partial<Setup>={},defer=atOnce){
+  let city:Generator<void,void>|undefined
+  super(world,steps=>{city=steps})
+  defer(this.opening(city!,world,ids,role,options))
+ }
+ private *opening(city:Generator<void,void>,world:World,ids:string[],role:Role,options:Partial<Setup>):Generator<void,void>{
+  yield* city
   this.addAccess()
+  yield
   for(const a of this.access)this.rooms.set(a.id,a)
   this.placeProps(breakables(world,(x,z)=>this.ground(x,z)))
+  yield
   const setup:Setup={start:'congress',horde:'heavy',...options}
   const choice=starts.find(a=>a.id===setup.start)??starts[0]
   setup.start=choice.id
@@ -387,6 +399,7 @@ export class Simulation extends City{
   const car=(name:string,a:Pos,yaw:number)=>s.vehicles.push({...body(this.next(),a,yaw),name,driver:''})
   for(const [i,row] of config.sectors.entries()){
    const [name,x,z,v,w1,w2]=row as [string,number,number,string,string,string]
+   yield
    const a=name==='Congress'?start:this.road(x,z)
    s.sectors.push({...a,name,count:0,id:'s'+i,clear:false})
    const spot=(d:number,r:number,rad=.4)=>{
@@ -407,6 +420,7 @@ export class Simulation extends City{
     if(dist(start,t)>14&&(choice.id==='congress'||dist(origin.street,t)>60))this.spawn(t)
    }
   }
+  yield
   for(const row of config.docks){
    const [x,z,name]=row as [number,number,string]
    const a=this.free(x,z,1,true)
@@ -437,6 +451,7 @@ export class Simulation extends City{
   // their IDs leave earlier entities unchanged.
   for(const [i,row] of config.sectors.entries()){
    const a=s.sectors[i],w3=row[6] as string
+   yield
    const {extra,ammo}=config.streetOffsets[a.name as keyof typeof config.streetOffsets]
    const spot=([d,r]:number[],rad:number)=>{
     const t=offset(a,a.yaw,d,r)
@@ -445,10 +460,14 @@ export class Simulation extends City{
    s.pickups.push({id:this.next(),...spot(extra,1.5),name:w3,inside:''})
    s.caches.push({id:this.next(),...spot(ammo,1.5),inside:'',ready:0})
   }
+  yield
   this.addAircraft()
+  yield
   this.placeLures()
+  yield
   this.placeSpecies()
-  this.placeDepths()
+  yield
+  yield* this.placeDepths()
   this.openGarage()
   this.addParamotor()
   // A start's own vehicle waits at the curb beside the players.
@@ -823,7 +842,7 @@ export class Simulation extends City{
   }
   // Saves from before the rare infected gain them.
   if(!speciesRevision)this.placeSpecies()
-  if((speciesRevision??0)<2)this.placeDepths()
+  if((speciesRevision??0)<2)atOnce(this.placeDepths())
   this.openGarage()
   if(!wingRevision)this.addParamotor()
   else if(wingRevision<2)this.moveParamotor()
@@ -2810,7 +2829,7 @@ export class Simulation extends City{
  }
  // Brood nests at the back of a lobby, one per few districts' worth of
  // lobbies; Drowned spread through open water away from the shore.
- private placeDepths(){
+ private *placeDepths():Generator<void,void>{
   const s=this.state,scale=outbreaks[s.setup?.horde??'heavy']?.scale??1
   const lobbies=this.access.filter(a=>a.name==='Lobby')
   const nests=Math.max(1,Math.round(s.sectors.length/species.brood.every))
@@ -2826,8 +2845,11 @@ export class Simulation extends City{
   for(const poly of this.world.water??[]){
    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
    for(const [x,z] of poly){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
-   for(let x=x0+20;x<x1;x+=45)for(let z=z0+20;z<z1;z+=45)
+   for(let x=x0+20;x<x1;x+=45){
+    yield
+    for(let z=z0+20;z<z1;z+=45)
     if([[0,0],[8,0],[-8,0],[0,8],[0,-8]].every(([dx,dz])=>this.water(x+dx,z+dz)))spots.push({x,y:swimY-species.drowned.deep,z})
+   }
   }
   const count=Math.min(spots.length,Math.round(species.drowned.lake*Math.sqrt(scale)))
   for(let i=0;i<count;i++)this.spawn(spots[Math.floor((i+.5)*spots.length/count)],'','drowned')

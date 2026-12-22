@@ -3,8 +3,7 @@
 // page that holds too much, and inside All the Spaces the app measures a
 // creation's script memory: there those copies are most of it. This drops the copies the game never reads again, as soon as each batch is built:
 // - road and walk batches keep only their positions and indices, which
-//   vehicles settling on them and curb heights read (their rays go through a
-//   stand-in that has nothing else); facades stay whole, for the effects' rays;
+//   vehicles settling on them and curb heights read; facades stay whole, for the effects' rays;
 // - terrain tiles go the other way: only those near enough to be drawn are on
 //   the graphics card, and leave it again when the player has moved on;
 // - big decoration batches are split for street culling first, which reads the
@@ -23,7 +22,7 @@ import { lend } from './lent'
 import type { GameView } from './render'
 import type { Simulation } from './sim'
 import { slices } from './slices'
-import { completeIndices, cullDecor, lendIndex, type StreetVisibility } from './streetVisibility'
+import { cullDecor, lendIndex, type StreetVisibility } from './streetVisibility'
 
 type Piece = [id: string, paint0: number, paint1: number, lamp0: number, lamp1: number]
 type Kept = { buffer?: WebGLBuffer; firsts: Map<number, Float32Array> }
@@ -118,7 +117,7 @@ export function lighten(view: GameView) {
     groups.forEach((group, i) => (group.visible = shown[i]))
   }
 
-  // Ground: rays see only positions and indices, so the rest can go.
+  // Ground: only positions and indices are read again (src/settle.ts, src/paving.ts).
   function groundOnly(o: T.Mesh) {
     const g = o.geometry
     if (kept.has(g) || !(o.material instanceof T.Material) || !ground.has(o.material)) return
@@ -126,22 +125,8 @@ export function lighten(view: GameView) {
     if (!g.boundingSphere) g.computeBoundingSphere()
     if (!g.boundingBox) g.computeBoundingBox()
     kept.set(g, { firsts: new Map() })
-    const bare = new T.BufferGeometry()
-    bare.setAttribute('position', g.attributes.position)
-    // The whole batch, in view or not.
     cullDecor(o, everything)
-    const whole = completeIndices(g)
-    bare.index = whole && g.index && whole !== g.index.array ? new T.BufferAttribute(whole, 1) : g.index
     lendIndex(g, false)
-    bare.boundingSphere = g.boundingSphere
-    bare.boundingBox = g.boundingBox
-    const proxy = new T.Mesh(bare, o.material)
-    o.raycast = (raycaster, hits) => {
-      proxy.matrixWorld.copy(o.matrixWorld)
-      const from = hits.length
-      T.Mesh.prototype.raycast.call(proxy, raycaster, hits)
-      for (let i = from; i < hits.length; i++) hits[i].object = o
-    }
     for (const [name, attribute] of Object.entries(g.attributes) as [string, T.BufferAttribute][])
       if (name !== 'position') attribute.onUpload(release)
   }

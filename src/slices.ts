@@ -7,7 +7,7 @@ let timed = 0
 export function turn() {
   return new Promise<void>((resolve) => {
     const now = performance.now()
-    if (!document.hidden && now - timed > 200) {
+    if (typeof document !== 'undefined' && !document.hidden && now - timed > 200) {
       timed = now
       return void setTimeout(resolve)
     }

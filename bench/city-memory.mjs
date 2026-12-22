@@ -143,7 +143,7 @@ async function run(root) {
         export { createSim, starts } from './src/sim'
         export { countyPoint } from './src/civicGrade'
         export { lighten } from './src/memory'
-        export { slices } from './src/slices'
+        export { settle } from './src/settle'
         export * as T from 'three'`,
       resolveDir: resolve(root),
     },
@@ -167,7 +167,7 @@ async function run(root) {
     },
     fetch: () => new Promise(() => {}),
   })
-  const { Downtown, createSim, starts, countyPoint, lighten, T, asphalt, concrete, earth, facade } = await import(
+  const { Downtown, createSim, starts, countyPoint, lighten, T, asphalt, concrete, earth, facade, settle } = await import(
     pathToFileURL(folder + '/city.mjs').href
   )
   rmSync(folder, { recursive: true, force: true })
@@ -191,7 +191,7 @@ async function run(root) {
   const { fresh } = lighten({ city, renderer, camera })
   city.stream(x, z, 0, true)
   fresh()
-  const ray = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0), 0, 1.2)
+  const prop = new T.Group()
   const matrix = new T.Matrix4(),
     frustum = new T.Frustum()
   city.updateMatrixWorld(true)
@@ -215,9 +215,9 @@ async function run(root) {
     }
     for (const c of city.cells.values()) for (const group of [c.group, c.details]) add(group)
     add(city.land)
-    ray.ray.origin.set(u, city.ground(u, v) + 0.6, v)
-    const hit = ray.intersectObjects(grounds, false)[0]
-    heights.push(hit ? [hit.point.y, hit.face.normal.y].join() : 'none', city.paving.height(u, v, city.ground(u, v)))
+    const ground = city.ground(u, v)
+    settle(prop, { x: u, y: ground, z: v }, u, grounds, 0.82, 1.4)
+    heights.push([prop.position.y, ...prop.quaternion].join(), city.paving.height(u, v, ground))
   }
   const walk = (u, v) => {
     // Facing every way first shows all of the ground, so rays agree however
