@@ -212,6 +212,11 @@ export const scenes = {
     phone: [844, 390], begin: balloon(10),
     shots: { aboard: () => { board(); live(30, { pitch: -0.05 }) }, high: () => { over(-880, 640, 120); crowd(bag.x + 30, bag.z, 40, 60); live(30, { yaw: 1.2, pitch: -0.6 }) }, fire: () => live(8, { yaw: 1.2, pitch: -0.6, fire: true, power: true }) },
   },
+  // The district map, opened as a player does.
+  map: {
+    begin: balloon(10),
+    shots: { open: async () => { dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM', bubbles: true })); await new Promise((r) => setTimeout(r, 1200)) } },
+  },
   roof: { begin: roof(10), shots: roofShots },
   'roof-dusk': { begin: roof(19.4), shots: { over: roofShots.over, stand: roofShots.stand } },
   'roof-night': { begin: roof(23), shots: roofShots },
