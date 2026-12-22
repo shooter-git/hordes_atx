@@ -118,18 +118,36 @@ export function instrument(formats) {
     }
   }
 
-  // Decoded audio, for as long as anything can still reach it.
+  // Decoded audio, for as long as anything can still reach it. A channel the
+  // page has asked for is an array like any other from then on, and counted
+  // there: it was counted twice here once, and after it had been freed.
   const audio = new Map()
   let clips = 0
+  const taken = new WeakMap() // buffer -> { id, channels }
   const gone = new FinalizationRegistry((id) => audio.delete(id))
   const track = (b) => {
     const id = ++clips
     audio.set(id, { bytes: b.length * b.numberOfChannels * 4, seconds: b.duration })
     gone.register(b, id)
+    taken.set(b, { id, channels: new Map() })
     peak.audio = Math.max(peak.audio, audioNow())
     return b
   }
   const audioNow = () => [...audio.values()].reduce((a, b) => a + b.bytes, 0)
+  const channel = AudioBuffer.prototype.getChannelData
+  AudioBuffer.prototype.getChannelData = function (n) {
+    const data = channel.call(this, n),
+      own = taken.get(this)
+    if (own && !own.channels.has(n)) {
+      own.channels.set(n, new WeakRef(data))
+      const clip = audio.get(own.id)
+      clip.bytes -= data.byteLength
+      clip.taken = own.channels
+    }
+    return data
+  }
+  // Where the arrays can't be counted (WebKit), the channels are, until freed.
+  const takenNow = () => [...audio.values()].flatMap((a) => [...(a.taken?.values() ?? [])]).reduce((a, r) => a + (r.deref()?.byteLength ?? 0), 0)
   const decode = BaseAudioContext.prototype.decodeAudioData
   BaseAudioContext.prototype.decodeAudioData = function (...args) {
     return decode.apply(this, args).then(track)
@@ -152,7 +170,7 @@ export function instrument(formats) {
 
   window.memoryProbe = {
     peak,
-    read() {
+    read(arrays = true) {
       canvas()
       const by = {}
       for (const { kind, label, bytes } of live.values()) {
@@ -162,7 +180,7 @@ export function instrument(formats) {
       }
       return {
         gpu: { ...totals },
-        audio: audioNow(),
+        audio: audioNow() + (arrays ? 0 : takenNow()),
         songs: [...audio.values()].filter((a) => a.seconds > 20.8).map((a) => [Math.round(a.seconds), Math.round(a.bytes / 1e6)]),
         wasm: [...wasm].reduce((a, m) => a + m.buffer.byteLength, 0),
         peakGpu: peak.gpu,
@@ -257,12 +275,13 @@ export async function session({ dist, seconds = 300, engine = chromium, formats 
     page.on('crash', () => errors.push('PAGE CRASHED'))
     await page.addInitScript(instrument, formats)
     const cdp = isChromium ? await context.newCDPSession(page) : undefined
+    const peaks = {}
     let peak = 0,
       peakAt = '',
       stage = 'load',
       busy = false
     const usage = async () => {
-      const probe = await page.evaluate(() => window.memoryProbe.read())
+      const probe = await page.evaluate((arrays) => window.memoryProbe.read(arrays), isChromium)
       const h = cdp ? await cdp.send('Runtime.getHeapUsage') : undefined
       const gpu = Object.values(probe.gpu).reduce((a, b) => a + b, 0)
       const js = h?.usedSize ?? 0,
@@ -275,9 +294,11 @@ export async function session({ dist, seconds = 300, engine = chromium, formats 
       busy = true
       try {
         const u = await usage()
+        const at = `gpu ${mb(u.gpuTotal)} js ${mb(u.js)} arrays ${mb(u.arrays)} audio ${mb(u.audio)}`
+        if (u.total > (peaks[stage]?.[0] ?? 0)) peaks[stage] = [u.total, at]
         if (u.total > peak) {
           peak = u.total
-          peakAt = `${stage}: gpu ${mb(u.gpuTotal)} js ${mb(u.js)} arrays ${mb(u.arrays)} audio ${mb(u.audio)}`
+          peakAt = stage + ': ' + at
         }
       } catch {
         /* between pages */
@@ -361,7 +382,7 @@ export async function session({ dist, seconds = 300, engine = chromium, formats 
         sizes: [gl.canvas.width, gl.canvas.height],
       }
     })
-    return { rows, peak, peakAt, errors, ...extra }
+    return { rows, peak, peakAt, peaks, errors, ...extra }
   } catch (e) {
     errors.push(String(e).slice(0, 300))
     return { rows: [], peak: 0, peakAt: '', errors }
@@ -389,7 +410,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     query: flag('query') ?? '',
     log: console.log,
   })
-  const { rows, ...rest } = result
+  const { rows, peaks, ...rest } = result
+  for (const [stage, [total, at]] of Object.entries(peaks ?? {})) console.log(`peak ${stage.padEnd(6)} ${mb(total)} MB (${at})`)
   console.log(`PEAK ${mb(result.peak)} MB (${result.peakAt})`)
   if (flags.includes('--owners')) for (const [k, n, b] of rows.at(-1)?.owners ?? []) console.log(`  ${mb(b)} MB  x${n}  ${k}`)
   console.log(JSON.stringify(rest))
