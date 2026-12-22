@@ -6,10 +6,10 @@ set -e
 work=$(realpath -m "$1"); shift
 mkdir -p "$work/raw" "$work/sheets" "$work/arrays"
 for name in "${@:-brood broodling drowned}"; do for n in $name; do
-  size=2048; near=36000; mid=12000; far=3500
-  [ "$n" = broodling ] && size=1024 near=9800 mid=4000 far=1600
-  [ "$n" = brood ] && near=46000 mid=16000 far=5000
+  size=2048; near=28000; mid=10000; far=3000
+  [ "$n" = broodling ] && size=1024 near=9000 mid=3600 far=1500
+  [ "$n" = brood ] && near=42000 mid=14000 far=4500
   [ -n "$SKIP_BAKE" ] || blender -b --factory-startup -P pipeline/creatures/build.py -- "$n" "$work/raw" $size | grep -E 'BUILT|Error|error:|File'
   [ -n "$SKIP_PAINT" ] || python3 pipeline/creatures/paint.py "$work/raw" "$n" "$work/sheets" "$work/arrays"
-  NEAR=$near MID=$mid FAR=$far COLOR_Q=${COLOR_Q:-110} NORMAL_Q=${NORMAL_Q:-140} node pipeline/creatures/pack.mjs "$work/arrays" "$work/sheets" "$n" whole
+  NEAR=$near MID=$mid FAR=$far COLOR_Q=${COLOR_Q:-60} NORMAL_Q=${NORMAL_Q:-90} node pipeline/creatures/pack.mjs "$work/arrays" "$work/sheets" "$n" whole
 done; done

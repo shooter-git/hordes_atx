@@ -7,6 +7,7 @@ import * as T from 'three'
 import { nightLight, type ActorLight } from '../actorLight'
 import { lobbyY, type Access } from '../sim'
 import { heart, nest, type Sac } from './broodMind'
+import { hearth, hearthLight, hearthVertex } from './flesh'
 import { skinDetail } from './model'
 
 export type LairUniforms = {
@@ -21,6 +22,8 @@ export type LairUniforms = {
 }
 
 const vertex = `
+uniform vec4 hearth;
+varying vec3 vHearth;
 attribute vec3 grown;
 uniform float beat, wilt, heave;
 varying vec3 vGrown;
@@ -29,13 +32,17 @@ varying vec2 vMetre;
 // grown: how thick it is here, how far along from the core (metres), and whether it is net (1) or flesh (0).
 const swell = `
 #include <begin_vertex>
-vGrown = grown; vMetre = uv;
+vGrown = grown;
+// Laid over floor, wall and ceiling alike, with no seam anywhere.
+vMetre = vec2(position.x + .62 * position.y, position.z + .81 * position.y);
 float wave = sin(beat * 1.35 - grown.y * .75);
 transformed += normal * (.012 + .045 * grown.x) * wave * (1. + 1.6 * heave) * (1. - wilt);
 transformed -= normal * .05 * grown.x * wilt;
 if (grown.z > .5) transformed.y += (.03 * wave + .05 * heave * sin(beat * 9. + grown.y * 2.)) * (1. - wilt) - .55 * wilt * sin(3.14159 * clamp(1. - grown.x, 0., 1.)) * .6;
 `
 const head = `
+uniform vec4 hearth;
+varying vec3 vHearth;
 uniform sampler2D skin;
 uniform float beat, glow, wilt;
 varying vec3 vGrown;
@@ -63,19 +70,24 @@ float body = vGrown.x * 1.25 + .42 * cord + .22 * fine + .3 * (texture2D(skin, v
 float keep = mix(body - .34, max(cord - .62 + .35 * vGrown.x, fine - .70 + .3 * vGrown.x) - .12 * wilt, net);
 if (keep < 0.) discard;
 float lip = 1. - smoothstep(0., .14, keep);
-vec3 meat = mix(vec3(.105, .022, .020), vec3(.300, .085, .062), smoothstep(.25, .8, tile.b));
-meat = mix(meat, vec3(.42, .27, .19), cord * .55 + .25 * fine);
-meat = mix(meat, vec3(.33, .20, .17), net * .6);
-meat = mix(meat, vec3(.05, .012, .02), smoothstep(.55, .85, texture2D(skin, vMetre * .31 + .4).a) * .6);
+float patchy = grain(vMetre * .55 + 3.) * .65 + grain(vMetre * 1.7) * .35;
+// Skin, bruise and raw, as the mass itself is.
+vec3 meat = mix(vec3(.115, .058, .050), vec3(.205, .118, .092), smoothstep(.2, .85, tile.b));
+meat = mix(meat, vec3(.050, .020, .036), smoothstep(.45, .72, patchy) * .8);
+meat = mix(meat, mix(vec3(.035, .007, .008), vec3(.120, .028, .022), tile.b), smoothstep(.40, .28, patchy) * .85);
+meat = mix(meat, vec3(.150, .092, .074), cord * .5 + .2 * fine);
+meat = mix(meat, vec3(.085, .042, .036), net * .7);
 meat *= mix(1., .55, lip);
 diffuseColor.rgb = mix(meat, vec3(dot(meat, vec3(.35, .5, .15))) * vec3(.95, .88, .78), wilt * .7);
-along = pow(.5 + .5 * sin(vGrown.y * 1.05 - beat * 1.7), 7.);
+along = pow(.5 + .5 * sin(vGrown.y * 1.05 - beat * 1.7), 9.);
 `
 const light = `
 // The core's light, handed along the cords in slow pulses, and soaking through near it.
 float close = exp(-vGrown.y * .34);
 vec3 ember = vec3(1., .47, .13);
-outgoingLight += ember * glow * ((cord * .85 + fine * .4) * (along * .85 + .10) * (.35 + .65 * close) + close * .16 * tile.b) * (1. - wilt);
+// Only down the middle of each cord, as a lamp through a finger.
+float vein = pow(ridge(m * 1.15), 13.) + .45 * pow(ridge(m * 3.1 + 5.), 15.);
+outgoingLight += ember * glow * vein * (along * .95 + .05) * (.30 + .55 * close) * (1. - .6 * net) * (1. - wilt);
 vec3 rayOut = normalize(vViewPosition);
 float rimmed = pow(1. - abs(dot(rayOut, normal)), 3.);
 outgoingLight += rimmed * .14 * (reflectedLight.indirectDiffuse + ember * glow * .10) * (1. - .7 * wilt);
@@ -84,11 +96,11 @@ outgoingLight += rimmed * .14 * (reflectedLight.indirectDiffuse + ember * glow *
 export function tissue(actors: ActorLight) {
   const u: LairUniforms = { beat: { value: 0 }, glow: { value: 1 }, wilt: { value: 0 }, heave: { value: 0 } }
   const mat = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.34, metalness: 0 })
-  mat.customProgramCacheKey = () => 'brood-tissue-v1'
+  mat.customProgramCacheKey = () => 'brood-tissue-v2'
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, { skin: skinDetail() })
+    Object.assign(s.uniforms, u, { skin: skinDetail(), hearth })
     actors.lend(s.uniforms)
-    s.vertexShader = vertex + s.vertexShader.replace('#include <begin_vertex>', swell)
+    s.vertexShader = vertex + s.vertexShader.replace('#include <begin_vertex>', swell).replace('#include <project_vertex>', '#include <project_vertex>' + hearthVertex)
     s.fragmentShader =
       head +
       s.fragmentShader
@@ -96,7 +108,7 @@ export function tissue(actors: ActorLight) {
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(.20 + .34 * tile.a + .35 * wilt, .1, 1.);')
         .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + (tbnLess(tile.rg * 2. - 1.) * 1.1));')
         .replace('void main() {', 'vec3 tbnLess(vec2 n) { vec3 a = normalize(cross(vec3(0., 1., .01), vec3(.3, .1, 1.))); return a * n.x + cross(a, vec3(0., 0., 1.)) * n.y; }\nvoid main() {')
-        .replace('#include <opaque_fragment>', light + nightLight)
+        .replace('#include <opaque_fragment>', light + hearthLight + nightLight)
   }
   return { material: mat, uniforms: u }
 }

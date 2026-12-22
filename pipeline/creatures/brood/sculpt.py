@@ -406,7 +406,7 @@ def region(p):
 
 
 AO = 0.45
-PORES = 16.0
+PORES = 42.0
 
 
 def touch(name, p, a, c, t, r, h):
@@ -418,7 +418,7 @@ def touch(name, p, a, c, t, r, h):
 
 
 def pieces():
-    out = [Piece('mass', mass(), 0.0095, 14500, 0.62, 0.0045, 3.0, cage=0.035, soft=0.09, least=4000, copies=[Copy(region=region)])]
+    out = [Piece('mass', mass(), 0.0080, 19000, 0.62, 0.0040, 3.0, cage=0.022, soft=0.09, least=4000, copies=[Copy(region=region)])]
     right = gate()
     # The left five are the same arms from the other side, half a step lower and a hair behind.
     flip = lambda v: (v * (-1, 1, 1) + (0, -0.13, 0.015)).astype(np.float32)

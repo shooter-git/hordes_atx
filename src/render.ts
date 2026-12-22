@@ -701,11 +701,13 @@ export class GameView {
     const taken = !!p.inside && this.horde.menagerie.taken(sim, p.inside),
       { gloom } = this.horde.menagerie
     if (taken) {
-      this.hemi.color.lerp(ember, 0.75 * Math.min(1, gloom.glow))
+      this.hemi.color.lerp(ember, 0.42 * Math.min(1, gloom.glow))
       this.hemi.groundColor.lerp(ember, 0.3 * Math.min(1, gloom.glow))
-      this.hemi.intensity = 0.3 + 0.42 * gloom.glow
+      this.hemi.intensity = 0.24 + 0.3 * gloom.glow
       this.sun.intensity = 0.12
     }
+    // The eye takes in less of a dark room, the daylight in its windows too.
+    this.renderer.toneMappingExposure = taken ? 0.6 : 1.02
     // Pulled under by one of the Drowned: green dark, and nothing past your hands.
     const below = !p.inside && cam.position.y < 0.055 && sim.water(cam.position.x, cam.position.z)
     if (below) {

@@ -239,7 +239,7 @@ def eye_(p, a):
 
 def sac_(p, a):
     n = len(p)
-    c = mix(flat(0xb9803f, n), lin(0x7c3a20), step(0.4, 0.75, fbm(p, 3.0, 4, 150)))
+    c = mix(flat(0x94755a, n), lin(0x5b352c), step(0.4, 0.75, fbm(p, 3.0, 4, 150)))
     vein = step(0.84, 0.96, ridge(p + 0.05 * (fbm(p, 3, 2, 151)[:, None] - 0.5), 4.2, 3, 152))
     small = step(0.86, 0.96, ridge(p, 13, 2, 153))
     c = mix(c, lin(0x4a1218), np.clip(vein * 0.9 + small * 0.45, 0, 1))
@@ -259,7 +259,7 @@ drowned = name == 'drowned'
 PAINT = {
     'skin': lakeskin if drowned else browned, 'flesh': hide_ if name == 'brood' else flesh_, 'bone': bone_, 'lung': lung_, 'metal': paint_(0x6fae1e, 0x9fb866, 0x5e3215), 'rubber': solid_(0x1b1c1b, 0.55),
     'lamp': solid_(0xd9dcc8, 0.12), 'vest': foam_, 'web': web_, 'nail': solid_(0x3a2f1c, 0.3, 0.4), 'weed': weedroot, 'shell': solid_(0x5c4a2c, 0.35, 0, 1.2), 'tooth': tooth_, 'eye': eye_,
-    'sac': sac_, 'core': core_, 'cloth0': cloth_(0x33445e), 'cloth1': cloth_(0x9a917e), 'cloth2': cloth_(0x6f2d28), 'cloth3': cloth_(0x2c332e), 'phone': solid_(0xcfe6ff, 0.1, 0, 0.1),
+    'sac': sac_, 'core': core_, 'cloth0': cloth_(0x33445e), 'cloth1': cloth_(0x9a917e), 'cloth2': cloth_(0x6f2d28), 'cloth3': cloth_(0x2c332e), 'phone': solid_(0x3f6ba6, 0.1, 0, 0.5),
 }
 for i, q in enumerate(S.pieces()):
     m = part == i

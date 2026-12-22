@@ -11,6 +11,7 @@ import { Doors, lightLair } from './brood'
 import { broodlingSpecies } from './broodling'
 import { cues } from './cues'
 import { minds } from './minds'
+import { hearth } from './flesh'
 import { Mess } from './mess'
 import { loadModel, type Model } from './model'
 import { Wake } from './wake'
@@ -148,6 +149,7 @@ export class Menagerie extends T.Group {
       },
     }
     this.lean.clear()
+    hearth.value.w = 0
     const rest: Zombie[] = [],
       seen = new Set<string>()
     for (const m of list) {

@@ -31,7 +31,29 @@ export type FleshUniforms = {
   breath: { value: T.Vector2 }
 }
 
+/**
+ * One light that is not a lamp: where in the world, and how strong (w). The
+ * Brood's core, on whatever stands round it. A real light would make every
+ * shader in the city again.
+ */
+export const hearth = { value: new T.Vector4() }
+/** Shader text for it: in the vertex stage after the position is known, and before the final colour. */
+export const hearthVertex = `
+vHearth = (viewMatrix * vec4(hearth.xyz, 1.)).xyz - mvPosition.xyz;
+`
+export const hearthLight = `
+if (hearth.w > 0.) {
+  float hd = dot(vHearth, vHearth);
+  vec3 hn = vHearth / sqrt(hd + 1e-4), hh = normalize(hn + normalize(vViewPosition));
+  float fall = hearth.w / (.6 + hd);
+  outgoingLight += diffuseColor.rgb * vec3(1., .50, .20) * fall * (max(dot(normal, hn), 0.) + .06);
+  outgoingLight += vec3(1., .55, .25) * fall * .10 * pow(max(dot(normal, hh), 0.), 36.) * (1. - roughnessFactor);
+}
+`
+
 const vertexHead = `
+uniform vec4 hearth;
+varying vec3 vHearth;
 attribute vec2 part;
 uniform float wound[${regions}];
 uniform int gone;
@@ -54,6 +76,8 @@ vKind = limb == 17 ? 1. : limb == 18 ? 2. : 0.;
 if (breath.x > 0. && limb < 17) transformed += normal * breath.x * (.5 + .5 * sin(breath.y + 5. * position.x + 7. * position.y + 3. * position.z));
 `
 const fragmentHead = `
+uniform vec4 hearth;
+varying vec3 vHearth;
 uniform sampler2D detail;
 uniform float wet, drained, pores, pulse;
 uniform vec3 lit;
@@ -148,18 +172,18 @@ export function flesh(sheets: { map: T.Texture | null; normalMap: T.Texture | nu
   const mat = new T.MeshStandardMaterial({ map: sheets.map, normalMap: sheets.normalMap, metalness: 0 })
   // The sheets' first row is their top, which turns the relief's green over.
   mat.normalScale.set(1, -1)
-  mat.customProgramCacheKey = () => 'creature-flesh-v2'
+  mat.customProgramCacheKey = () => 'creature-flesh-v3'
   mat.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u, { detail: sheets.detail })
+    Object.assign(s.uniforms, u, { detail: sheets.detail, hearth })
     light.lend(s.uniforms)
-    s.vertexShader = vertexHead + s.vertexShader.replace('#include <begin_vertex>', vertexBody)
+    s.vertexShader = vertexHead + s.vertexShader.replace('#include <begin_vertex>', vertexBody).replace('#include <project_vertex>', '#include <project_vertex>' + hearthVertex)
     s.fragmentShader =
       fragmentHead +
       s.fragmentShader
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + colour)
         .replace('#include <roughnessmap_fragment>', roughness)
         .replace('#include <normal_fragment_maps>', relief)
-        .replace('#include <opaque_fragment>', glow + nightLight)
+        .replace('#include <opaque_fragment>', glow + hearthLight + nightLight)
   }
   return { material: mat, uniforms: u }
 }

@@ -116,8 +116,8 @@ await p.evaluate(async () => {
   // Onto open water by the i-th of the Drowned; 'Kayak', 'Pontoon boat' or swimming.
   window.afloat = (i, boat, hour, o = {}) => {
     const m = lake[i]
-    window.home ??= lake.map((q) => ({ x: q.x, z: q.z }))
-    const h = home[i]
+    window.dens ??= lake.map((q) => ({ x: q.x, z: q.z }))
+    const h = dens[i]
     s.hours = hour
     s.zombies = [m]
     sim.awake = s.zombies
@@ -190,7 +190,7 @@ async function film(name, seconds, begin, each, arg) {
 }
 const run = {
   async street() {
-    for (const [name, i, d, hour, side] of [['day', 0, 14, 10, 0.3], ['dusk', 1, 22, 18.6, -0.4], ['night', 0, 16, 21.5, 0.2], ['night-far', 1, 70, 21.5, 0.1], ['close', 2, 5, 15, 0.5], ['gallery', 3, 16, 21.5, 0]])
+    for (const [name, i, d, hour, side] of [['day', 0, 14, 10, 0.3], ['dusk', 1, 22, 18.6, -0.4], ['night', 0, 16, 21.5, 0.2], ['night-far', 0, 60, 21.5, 0.25], ['close', 2, 5, 15, 0.5], ['gallery', 3, 16, 21.5, 0]])
       await shot('street-' + name, ([i, d, hour, side]) => (street(i, d, hour, side), step(30), atx.stats()), [i, d, hour, side])
   },
   async lobby() {

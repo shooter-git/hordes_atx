@@ -8,6 +8,7 @@ import type { ActorLight } from '../actorLight'
 import { lobbyY, type Access, type Simulation, type Zombie } from '../sim'
 import { Body } from './body'
 import { broodMoves, limbFor, limbRoots, nest, sacAt, type Sac } from './broodMind'
+import { hearth } from './flesh'
 import { doorGrowth, lobbyGrowth, tissue } from './lair'
 import type { CreatureView, Scene } from './menagerie'
 import type { Model } from './model'
@@ -219,6 +220,8 @@ export class BroodView implements CreatureView {
     u.heave.value = this.heave
     u.wilt.value = dead ? smooth(after, 1, 11) : 0
     s.gloom.glow = this.light
+    // What the core throws on everything round it, more as its arms come open.
+    if (s.player.inside === m.inside) hearth.value.set(...v.set(0, 1.22, -1.05).applyMatrix4(o.matrixWorld).toArray(), this.light * [2.2, 3.4, 5][phase])
     if (!dead && move === 'birth' && t > 1.1 && t < 1.5 && Math.random() < dt * 40) s.mess.spray(v.set(0, 0.5, -1.6).applyMatrix4(o.matrixWorld), 3, 0x5e1712, 2)
     this.first = false
   }
@@ -463,7 +466,7 @@ export class Doors extends T.Group {
       const u = d.skin.uniforms
       u.beat.value = d.beat
       const dead = m.hp <= 0
-      u.glow.value = dead ? Math.max(0, 1 - m.dead / 7) : 0.75 + 0.9 * (1 - day)
+      u.glow.value = dead ? Math.max(0, 1 - m.dead / 7) : 0.55 + 1.9 * (1 - day)
       u.wilt.value = dead ? smooth(m.dead, 1, 11) : 0
     }
     for (const id of [...this.grown.keys()]) if (!seen.has(id)) this.drop(id)
