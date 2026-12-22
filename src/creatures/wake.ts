@@ -73,7 +73,7 @@ if (kind < .5) {
   float f = froth(q * 3.4 + seed);
   f = mix(f, 1. - abs(2. * froth(q * 6.5 + seed) - 1.), .45); // lace, not cloud
   cover = smoothstep(.46 + .38 * beat, .72 + .26 * beat, f + .24 * (1. - d)) * (1. - smoothstep(.45, 1., d + .5 * (grain(q * 3. + seed) - .5))) * much * .8;
-  diffuseColor.rgb = vec3(.46, .50, .46) * (.7 + .5 * f);
+  diffuseColor.rgb = vec3(.38, .42, .39) * (.6 + .6 * f);
 } else {
   vec2 c = floor(q * 5. + seed), g = fract(q * 5. + seed) - .5;
   float h = hash(c), up = fract(beat * (1. + h) + h);

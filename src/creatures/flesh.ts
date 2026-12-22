@@ -48,10 +48,10 @@ if (hearth.w > 0.) {
   float fall = hearth.w / (1. + .6 * hd);
   fall /= 1. + .3 * fall; // skin a hand from it is lit, not burnt out
   // Raw meat under an orange lamp would be all one red.
-  vec3 under = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.5, .4, .1))) * vec3(1.05, .72, .6), .5);
+  vec3 under = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.5, .4, .1))) * vec3(1.05, .80, .70), .42);
   under *= 1. - .6 * raw;
-  outgoingLight += under * vec3(1., .56, .25) * fall * (max(dot(normal, hn), 0.) + .06);
-  outgoingLight += vec3(1., .55, .25) * fall * .06 * pow(max(dot(normal, hh), 0.), 22.) * (1. - roughnessFactor);
+  outgoingLight += under * vec3(1., .64, .37) * fall * (max(dot(normal, hn), 0.) + .06);
+  outgoingLight += vec3(1., .55, .25) * fall * .09 * pow(max(dot(normal, hh), 0.), 26.) * (1. - roughnessFactor) * smoothstep(.38, .8, tile.b);
 }
 `
 
@@ -97,7 +97,7 @@ vec4 tile;
 const colour = `
 if (vGone > .5) discard;
 thin = sampledDiffuseColor.a;
-if (vKind > .5 && vKind < 1.5) { if (thin < .42) discard; thin = .55; }
+if (vKind > .5 && vKind < 1.5) { if (thin < .42) discard; thin = .12; }
 diffuseColor.a = 1.;
 near = 1. - smoothstep(9., 26., length(vViewPosition));
 tile = texture2D(detail, vMapUv * pores);
@@ -178,7 +178,7 @@ export function flesh(sheets: { map: T.Texture | null; normalMap: T.Texture | nu
   const mat = new T.MeshStandardMaterial({ map: sheets.map, normalMap: sheets.normalMap, metalness: 0 })
   // The sheets' first row is their top, which turns the relief's green over.
   mat.normalScale.set(1, -1)
-  mat.customProgramCacheKey = () => 'creature-flesh-v5'
+  mat.customProgramCacheKey = () => 'creature-flesh-v6'
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { detail: sheets.detail, hearth })
     light.lend(s.uniforms)

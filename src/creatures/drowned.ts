@@ -387,7 +387,8 @@ export class DrownedView implements CreatureView {
       this.gone = b.gone
     }
     skin.wet.value = onLand && dead ? Math.max(0.55, 1 - after * 0.02) : 1
-    skin.drained.value = dead ? smooth(after, 1, 9) : 0
+    // No blood in it to redden in the sun.
+    skin.drained.value = dead ? 0.35 + 0.65 * smooth(after, 1, 9) : 0.35
     skin.pulse.value = dead ? 0 : 0.3 + 0.3 * Math.sin(this.beat * (b?.phase ? 4 : 2.2))
     // Fish eyes: they keep what light there is. They go out slowly.
     const dark = 1 - s.day
@@ -479,7 +480,7 @@ export class DrownedView implements CreatureView {
     if (away > 14 && lip <= -0.02 && lip > -0.7) wake.glint(v.copy(head).setY(surface + 0.05), s.eye, this.lights * (1 - s.day) * 0.4 * (1 + lip))
     if (lip > -0.02) {
       const k = this.lights * (1 - s.day)
-      wake.glint(head, s.eye, (away > 14 ? 0.62 : 0.42) * k)
+      wake.glint(head, s.eye, (0.12 + 0.5 * smooth(away, 2, 12)) * k)
       if (away > 5) wake.eyes(head.x, head.z, s.eye, 0.3 * k, 1, (m.beast?.seed ?? 0) % 17)
     }
     if (a.speed > 0.7 && lip > -0.6 && away > 12) wake.crest(m.x + Math.sin(this.yaw) * 0.5, m.z - Math.cos(this.yaw) * 0.5, s.eye, 0.55 + 0.012 * away + 0.1 * a.speed, 0.85, (m.beast?.seed ?? 0) % 11)
