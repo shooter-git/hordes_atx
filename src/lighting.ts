@@ -138,6 +138,8 @@ const paved = `
       }else{
         if(ends.y<.62||most-ends.y<.2)ends.y=max(ends.y,most);
         if(ends.x<.62||ends.x-least<.2)ends.x=min(ends.x,least);
+        // Beside asphalt a texel this light is part grass, not concrete.
+        if(ends.y>.86&&ends.x<.66)ends.x=0.;
       }
       float gap=ends.y-ends.x,middle=.5*(ends.x+ends.y),soft=max(length(vec2(length(alongX),length(alongY)))*.3*gap/reach,.03*gap)+.002;
       share=smoothstep(middle-soft,middle+soft,mean);
