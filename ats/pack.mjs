@@ -62,6 +62,8 @@ const sounds = [
   [/^(jingle|mariachi)$/, 'docs/music-recordings.md'],
 ]
 const polyHaven = { asphalt_02: 'https://polyhaven.com/a/asphalt_02', grass_path_2: 'https://polyhaven.com/a/grass_path_2' }
+// Songs that play the bitKlavier Grand, whose makers are named in the README and public/credits.txt.
+const pianos = new Set(['curfew', 'hold-the-city'])
 function credit(path) {
   if (path === 'public/data/world.json' || /^public\/skyline\//.test(path)) return { ...map, title: 'Downtown Austin' }
   if (/^public\/surfaces\/(cover|skyline|pavement|lighting\d)\.png$/.test(path)) return { ...map, title: 'Downtown Austin' }
@@ -74,6 +76,8 @@ function credit(path) {
   }
   // The soundtrack was composed and mixed for the game (docs/sound.md).
   const song = /^public\/music\/([\w-]+)\.(webm|mp3)$/.exec(path)
+  if (song && pianos.has(song[1]))
+    return { ...own, title: song[1], author: 'Hordes ATX, with the bitKlavier Grand piano samples by Princeton University (CC BY 4.0)', source: repo + 'README.md#credits' }
   if (song) return { ...own, title: song[1] }
   // The icon, the title illustration, the character sheet and the Gorger
   // were made for the game (CREDITS.md, docs/artwork.md, docs/gorger.md).

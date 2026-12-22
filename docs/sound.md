@@ -79,13 +79,20 @@ The songs are composed and mixed in HO[LO]. Their sources live in the private `.
 | Day 1 | Congress Avenue | loop |
 | Day 2 after the grid fails at 10:00 | Grid Down | loop |
 | Night, 19:00 to 06:00 | Curfew | loop |
+| By Lady Bird Lake: 8 s within 25 m of the water, held out to 60 m | Lady Bird | loop |
 | Six or more infected within 53 m, held while three remain | Breach | loop |
 | A Gorger within 70 m, held until it is beyond 110 m | Gorger | loop |
 | The Grackle in flight | Grackle | loop |
+| The last stretch of the clear streak: ten minutes of play at most, and no more than six game hours | Hold Your Breath | loop |
+| A district nearby is cleared | Block by Block | once, over the song |
 | Austin is clear | Austin Is Clear | once |
 | Overrun | Overrun | once |
 
-The Grackle comes first, then a Gorger, then a horde, then the time of day. The fight music holds 6 s after a fight ends. A new song waits for the next bar line of the one playing, then crossfades: 0.6 s into a fight, 3 s otherwise. The endings cut in at once.
+The last stretch comes first, then the Grackle, a Gorger, a horde, the lake and the time of day. No infected are left while the streak runs, so the last stretch never cuts into a fight. The fight music holds 6 s after a fight ends. A new song waits for the next bar line of the one playing, then crossfades: 0.6 s into a fight, 3 s otherwise. The endings cut in at once.
+
+Block by Block starts on the next bar line of the song that is playing, which sinks 20 dB under it and comes back as it rings out. A district counts as cleared when it empties after holding five infected or more, from its last few, with its middle within 400 m. A stray crossing an empty district doesn't set it off, and neither does loading a saved game or joining someone else's city.
+
+A moment whose song isn't in `music.json` is passed over, and the music carries on as if the moment weren't there.
 
 - The songs play on their own bus straight into the limiter. They follow the Sound switch and Music volume, but not the pause mute: the home menus and the result screen have their music, and the pause menu ducks it by 10 dB.
 - Songs are decoded rather than streamed, so their loops join to the sample. A song decodes when its moment comes. Only the songs still sounding stay decoded: one, two while they crossfade (three for a few seconds if the moment changes again mid-fade), about 37 MB each at 48 kHz. The compressed files stay cached, and Breach and both endings download as soon as the soundtrack starts.

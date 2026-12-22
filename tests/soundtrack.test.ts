@@ -65,6 +65,88 @@ test('The fight music holds while a few remain, and for six seconds after', () =
   assert.equal(new Director().pick(state(10, inside), player, 0), 'day')
 })
 
+test('The last stretch of the clear streak has its song, ahead of everything', () => {
+  const streak = (hours: number, secondsPerHour: number, vehicles: unknown[] = []) =>
+    ({ ...state(40, [], vehicles), streak: hours, secondsPerHour }) as State
+  // At 30x a game hour is two minutes: ten minutes are the last five hours.
+  assert.equal(new Director().pick(streak(18.9, 120), player, 0), 'outage')
+  assert.equal(new Director().pick(streak(19, 120), player, 0), 'last')
+  // At the default 2x they are the last twenty game minutes.
+  assert.equal(new Director().pick(streak(23.6, 1800), player, 0), 'outage')
+  assert.equal(new Director().pick(streak(23.7, 1800), player, 0), 'last')
+  // However fast the clock, no earlier than six hours to go.
+  assert.equal(new Director().pick(streak(17.9, 10), player, 0), 'outage')
+  assert.equal(new Director().pick(streak(18, 10), player, 0), 'last')
+  const flying = { ...player, vehicle: 'g' } as Player
+  const grackle = { id: 'g', name: 'Grackle', air: { landed: false } }
+  assert.equal(new Director().pick(streak(23.9, 1800, [grackle]), flying, 0), 'last')
+  // One new arrival resets the streak, and the music with it.
+  const d = new Director()
+  assert.equal(d.pick(streak(23.9, 1800), player, 0), 'last')
+  assert.equal(d.pick(streak(0, 1800), player, 1), 'outage')
+  // Without its song the moment passes as it always did.
+  assert.equal(new Director().pick(streak(23.9, 1800), player, 0, Infinity, (cue) => cue !== 'last'), 'outage')
+})
+
+test('The lake has its song for someone who stays by the water', () => {
+  const d = new Director()
+  assert.equal(d.pick(state(10), player, 0, 10), 'day')
+  assert.equal(d.pick(state(10), player, 7.9, 10), 'day')
+  assert.equal(d.pick(state(10), player, 8, 10), 'lake')
+  // It stays along the trail and goes with the shore.
+  assert.equal(d.pick(state(10), player, 9, 55), 'lake')
+  assert.equal(d.pick(state(10), player, 10, 60), 'day')
+  assert.equal(d.pick(state(10), player, 11, 20), 'day')
+  // By night too, but a fight comes first; afterwards the lake is back at once.
+  const six = [10, 12, 14, 16, 18, 20].map((x) => zombie(x))
+  assert.equal(d.pick(state(20), player, 19, 0), 'lake')
+  assert.equal(d.pick(state(20, six), player, 20, 0), 'horde')
+  assert.equal(d.pick(state(20), player, 27, 0), 'lake')
+  // Not from the air, nor from inside a building on the shore.
+  const pick = (p: Player) => {
+    const e = new Director()
+    e.pick(state(10), p, 0, 0)
+    return e.pick(state(10), p, 30, 0)
+  }
+  assert.equal(pick(player), 'lake')
+  assert.equal(pick({ ...player, y: 40 }), 'day')
+  assert.equal(pick({ ...player, inside: 'b1' }), 'day')
+  const e = new Director()
+  const without = (t: number) => e.pick(state(10), player, t, 0, (cue) => cue !== 'lake')
+  without(0)
+  assert.equal(without(30), 'day')
+})
+
+test('Clearing a district nearby is heard once; strays, loading and far districts are not', () => {
+  const here = { ...player, hp: 100 } as Player
+  const districts = (...counts: number[]) => counts.map((count, i) => ({ x: i * 1000, y: 0, z: 0, count }))
+  const looks = (...counts: number[][]) => {
+    const d = new Director(),
+      s = { sectors: districts(...counts[0]) } as unknown as State
+    return counts.map((row) => {
+      row.forEach((count, i) => (s.sectors[i].count = count))
+      return d.clears(s, here)
+    })
+  }
+  assert.deepEqual(looks([70, 60], [9, 60], [1, 60], [0, 60], [0, 60]), [false, false, false, true, false])
+  // A stray walks into the empty district and falls: nothing to celebrate.
+  assert.deepEqual(looks([0, 60], [1, 60], [0, 60]), [false, false, false])
+  // A wave fills it again, and it is cleared again.
+  assert.deepEqual(looks([6, 60], [0, 60], [8, 60], [2, 60], [0, 60]), [false, true, false, false, true])
+  // 1,000 m away.
+  assert.deepEqual(looks([70, 6], [70, 0]), [false, false])
+  // A host's city arriving, not a fight won.
+  assert.deepEqual(looks([70, 60], [0, 60]), [false, false])
+  // A saved game holding a district's last two.
+  assert.deepEqual(looks([2, 60], [0, 60]), [false, true])
+  // The dead don't hear it.
+  const d = new Director(),
+    s = { sectors: districts(6) } as unknown as State
+  d.clears(s, here)
+  s.sectors[0].count = 0
+  assert.equal(d.clears(s, { ...here, hp: 0 }), false)
+})
+
 test('Loops jump inside the file, and songs change on their bar lines', () => {
   const breach: Song = { seconds: 100, bar: 2, loop: { start: 0, end: 96, tail: 4 } }
   // The join sits 2 s into the repeated start, clear of an encoder's lead-in and padding.
