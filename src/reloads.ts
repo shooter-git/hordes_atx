@@ -27,6 +27,9 @@ export const between = (t: number, a: number, b: number) => {
 export const hump = (t: number, a: number, up: number, down: number, b: number) => between(t, a, up) * (1 - between(t, down, b))
 
 export type Kind = 'mag' | 'gate' | 'tube' | 'break' | 'cylinder' | 'single' | 'span' | 'nock'
+// Nothing to rack after a fresh magazine: the nail gun has no slide, and the
+// scoped rifle's bolt has already been worked after the last shot.
+export const racked = (name: string) => name !== 'Nail gun' && name !== 'Scoped rifle'
 export const kinds: Record<string, Kind> = {
   Pistol: 'mag', Rifle: 'mag', 'Scoped rifle': 'mag', 'Nail gun': 'mag',
   Shotgun: 'tube', 'Lever-action': 'gate', 'Double-barrel': 'break',
