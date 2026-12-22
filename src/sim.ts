@@ -287,9 +287,11 @@ const velocities:Record<Kind,number>={shambler:1.18,runner:4.7,crawler:1.04,heav
 //   5 m. It gains toughness and reach as it slows, plows parked cars aside,
 //   swats an aircraft hovering within reach, and is weakest in its torn body.
 // - Howler and Spire: their numbers are with their minds, in src/creatures.
+// every: districts per specimen (about).
+// pry: how far each heave (jump or use) opens a creature's grip on a player.
 export const species={
  pry:.13,
- gorger:{hp:520,perBody:120,grow:.07,widen:.025,maxMass:26,eat:.2,reach:80,hit:30,hitGrow:2.2,slow:.018,swat:1.2,every:5},
+ gorger:{hp:640,perBody:165,grow:.07,widen:.025,maxMass:26,eat:.2,reach:80,hit:30,hitGrow:2.2,slow:.018,swat:1.2,every:5},
  howler:{hp:howlerTune.hp,every:2},
  spire:{hp:spireTune.hp,every:3},
  // - Brood: a swollen mass rooted at the back of a lobby. While a player is

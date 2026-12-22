@@ -11,7 +11,6 @@ import {shoulderRoom,yieldShoulder} from './shoulderRoom'
 import {clone} from 'three/examples/jsm/utils/SkeletonUtils.js'
 import {Batch,random,hash} from './mesh'
 import {broodModel,breathe} from './brood'
-import {GorgerBody,gorgerReady,loadGorger} from './gorger'
 import {Menagerie} from './creatures/menagerie'
 import {gesture,infectedReady,loadInfected,sculpted} from './infected'
 import {build,lobbyY,type Access,type Zombie,type Simulation,type Player,type Pos} from './sim'
@@ -474,15 +473,13 @@ export class Horde extends T.Group{
   this.teammate.defines={TEAMMATE:1}
   this.illumination.apply(this.teammate)
   this.add(this.far.mesh,this.menagerie)
-  // Fetch the Gorger's model in the background, ready before one is met.
-  void loadGorger()
  }
  /**
   * Fetch the sculpted bodies and change into them. The ones built in code stand
   * in until then, and for good if the files can't be had.
   */
  async dress(renderer:T.WebGLRenderer,small:boolean){
-  void loadInfected(renderer,this.illumination,small).then(()=>this.menagerie.load(renderer,small))
+  this.menagerie.loading=loadInfected(renderer,this.illumination,small).then(()=>this.menagerie.load(renderer,small))
   if(!await loadInfected(renderer,this.illumination,small))return
   for(const pool of this.near){
    for(const m of pool)this.remove(m)
@@ -505,31 +502,6 @@ export class Horde extends T.Group{
  }
  light(night:number,lamps:T.Texture|null){
   this.illumination.set(night,lamps)
- }
- private gorgers=new Map<string,GorgerBody>()
- private gorge(list:Zombie[],dt:number,paving?:Paving){
-  if(!gorgerReady()){if(list.length)loadGorger();return}
-  const seen=new Set<string>()
-  for(const z of list){
-   seen.add(z.id)
-   let g=this.gorgers.get(z.id)
-   if(!g){
-    g=new GorgerBody()
-    this.add(g.object)
-    this.gorgers.set(z.id,g)
-   }
-   // build() gives its size: 1.25 when it has eaten nothing, about 2 m
-   // tall. Its own frame is already broad, so it widens half as fast as
-   // its hull.
-   const {scale,width}=build(z)
-   const size=scale*1.64/g.height,broad=Math.sqrt(width)
-   const street=paving&&!z.inside&&!z.roof&&z.y>=0
-   g.object.position.set(z.x,street?paving.height(z.x,z.z,z.y):z.y,z.z)
-   g.object.rotation.y=-z.yaw
-   g.object.scale.set(size*broad,size,size*broad)
-   g.update({speed:z.hp>0?Math.abs(z.speed):0,swing:z.hp>0&&z.attack>0?1-z.attack/1.26:0,eating:z.hp>0&&!!z.meal&&z.speed<.2,dead:z.hp<=0},size,dt)
-  }
-  for(const [id,g] of this.gorgers)if(!seen.has(id)){this.remove(g.object);g.dispose();this.gorgers.delete(id)}
  }
  private broods=new Map<string,T.Group>()
  private nest(list:Zombie[]){
@@ -559,11 +531,9 @@ export class Horde extends T.Group{
   // Only bodies awake in the simulation can be within the crowd range.
   const all=(sim.active??sim.state.zombies).filter(a=>a.inside===p.inside&&poses(a,p)<limit**2)
   const near=this.menagerie.draw(all,sim,p,quality,dt,q=>room?lobbyY(room,q.z):paving&&!p.roof&&q.y>=0?paving.height(q.x,q.z,sim.ground(q.x,q.z,q.y)):sim.support(q.x,q.z,q.y+.5).y,view)
-  // A Brood is a mound of flesh and a Gorger a body of its own: each drawn
-  // apart from the crowd.
+  // A Brood is a mound of flesh, drawn apart from the crowd.
   this.nest(near.filter(a=>a.kind==='brood'))
-  this.gorge(near.filter(a=>a.kind==='gorger'),dt,paving)
-  const entities:(Zombie|Player)[]=near.filter(a=>a.kind!=='brood'&&a.kind!=='gorger')
+  const entities:(Zombie|Player)[]=near.filter(a=>a.kind!=='brood')
   for(const other of Object.values(sim.state.players))if(other.id!==p.id&&other.inside===p.inside)entities.push(other)
   const corpses=new Set<string>()
   // During zoom, spend the existing skin budget on actors enlarged on
@@ -725,7 +695,3 @@ export class Horde extends T.Group{
   }
  }
 }
-
-// A Gorger's distended gut: a pale, veined swelling on the torso that grows
-// with every body it eats. Pooled skins pass between bodies, so it is shown
-// or hidden each frame.

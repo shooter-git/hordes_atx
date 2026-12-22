@@ -60,8 +60,8 @@ export const torn = { armR: 1, armL: 2, crop: 4 } as const
 
 /** Sizes, health and blows: everything to tune is here. */
 export const gorger = {
-  hp: 520,
-  perBody: 120,
+  hp: 640,
+  perBody: 165,
   maxMass: 26,
   /** Below this it is a starved man; past `huge` it goes on all fours. */
   grown: 6,
@@ -85,7 +85,7 @@ export const gorger = {
   toss: 8,
   bile: 12,
   /** Share of a blow each region takes: the bag more as it opens. */
-  takes: { head: 1, crop: 1.5, chest: 0.9, back: 0.6, armR: 0.8, armL: 0.8, legR: 0.8, legL: 0.8 },
+  takes: { head: 1, crop: 1.5, chest: 0.65, back: 0.4, armR: 0.65, armL: 0.65, legR: 0.65, legL: 0.65 },
   open: 1.2,
   /** Share of full health a region takes before it is ruined. */
   bears: { head: 0.8, crop: 0.62, chest: 1, back: 1, armR: 0.3, armL: 0.3, legR: 0.34, legL: 0.34 },

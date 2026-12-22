@@ -43,6 +43,8 @@ export type Species = {
 const spin = new T.Vector3()
 export class Menagerie extends T.Group {
   readonly mess = new Mess()
+  /** The bodies on their way, once src/horde.ts has asked for them. */
+  loading?: Promise<void>
   private readonly models = new Map<string, Model>()
   private readonly views = new Map<string, CreatureView>()
   private readonly thrown = new Map<string, T.Object3D>()
