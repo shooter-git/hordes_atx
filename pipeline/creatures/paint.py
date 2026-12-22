@@ -63,8 +63,11 @@ class Paint:
 COLOR = np.zeros((SIZE, SIZE, 3), np.float32)
 ROUGH, HEIGHT, LIGHT = np.full((SIZE, SIZE), 0.8, np.float32), np.zeros((SIZE, SIZE), np.float32), np.zeros((SIZE, SIZE), np.float32)
 
+PAINTED = np.zeros((SIZE, SIZE), bool)
+
 
 def done(s, cavity=0.55):
+    PAINTED[s.m] = True
     # Dirt and shade settle where the air can't reach.
     s.c = s.c * (1 - cavity * (1 - s.ao) ** 1.2)[:, None]
     COLOR[s.m], ROUGH[s.m], HEIGHT[s.m], LIGHT[s.m] = np.clip(s.c, 0, 1), np.clip(s.r, 0.05, 1), s.h, np.clip(s.t, 0, 1)
@@ -419,6 +422,10 @@ for k in [n for n in names if n.startswith('stump')]:
     s = Paint(k)
     gore(s, np.ones(s.n), 500, 0.16)
     done(s, 0.6)
+
+# The bake's margin carries blurred part numbers nothing answered to: black
+# combs round every island, unless what was painted is run out over them.
+baked &= PAINTED
 
 # ---- Paint's own relief, on top of the sculpt's ----
 # Its slope across the sheet, in metres a texel, from the positions themselves.

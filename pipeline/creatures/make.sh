@@ -7,4 +7,4 @@ timeout 1500 blender -b --factory-startup -P pipeline/creatures/forge.py -- $1 .
 grep -E "FORGE|Error|line" ../work/forge-$1.log | tail -60
 SHEET=${SHEET:-1536} timeout 900 python3 pipeline/creatures/paint.py $1 ../work/forged ../work/arrays ../work/sheets 2>&1 | tail -8
 ( cd pipeline; [ -d node_modules/meshoptimizer ] || npm ci --no-audit --no-fund >/dev/null 2>&1 )
-NEAR=${NEAR:-28000} MID=${MID:-9000} FAR=${FAR:-3000} COLOR_Q=${COLOR_Q:-90} NORMAL_Q=${NORMAL_Q:-120} timeout 900 node pipeline/creatures/pack.mjs ../work/arrays ../work/sheets $1 body ../work/models 2>&1 | tail -8
+NEAR=${NEAR:-28000} MID=${MID:-9000} FAR=${FAR:-3000} COLOR_Q=${COLOR_Q:-75} NORMAL_Q=${NORMAL_Q:-85} timeout 900 node pipeline/creatures/pack.mjs ../work/arrays ../work/sheets $1 body ../work/models 2>&1 | tail -8
