@@ -2610,6 +2610,8 @@ export class Simulation extends City{
    solid:(x,y,z)=>sim.solid(x,y,z),
    blocked:(x,z,r)=>sim.blocked(x,z,r),
    water:(x,z)=>sim.water(x,z),
+   mired:m=>!!sim.state.foam?.length&&sim.inFoam(m),
+   fenced:(m,x,z)=>!!sim.state.lines?.length&&sim.fenced(m,x,z),
    gap:hullGap,
    walk(m,dx,dz){
     const x=m.x,z=m.z,d=Math.hypot(dx,dz)
