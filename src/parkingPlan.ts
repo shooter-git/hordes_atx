@@ -76,6 +76,12 @@ export function levelAt(p: ParkingSite, u: number, v: number, h: number, entry: 
   const first = parkingBase(p, u, v, entry)
   return Math.max(0, Math.min(p.levels - (isRamp(p, u, v) ? 2 : 1), Math.round((h - first) / p.rise)))
 }
+/** Whole storeys that a height lies above the highest deck at this spot. */
+export function spareStoreys(p: ParkingSite, x: number, z: number, y: number, entry: number) {
+  const [u, v] = parkingLocal(p, x, z)
+  const k = Math.floor((y - parkingBase(p, u, v, entry) + 0.3) / p.rise)
+  return Math.max(0, k - (p.levels - (isRamp(p, u, v) ? 2 : 1)))
+}
 // Keep the drive aisle, approach to each ramp and first landing clear.
 // Rows of piers share the stall stripe pitch and stand on the same
 // grid on every floor. A shot and a walker see the same concrete.

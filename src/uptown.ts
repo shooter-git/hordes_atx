@@ -7,7 +7,7 @@ import frontage from './data/frontage.json'
 import { deckTop, fits, hasStair, hasTerrace, terrace, uptownPlates, wallTop, within } from './uptownPlan'
 import { styleOf, type Style } from './uptownLooks'
 import {
-  area, deck, edgeFace, entry, equipment, facing, flatRoof, footing, ledge, longest, openings, pane, pitchedRoof, post, shops, skin,
+  area, deck, edgeFace, entry, facing, flatRoof, footing, ledge, longest, openings, pane, pitchedRoof, shops, skin,
   slope, tint, wingRing, type Look, type Stage,
 } from './uptownKit'
 import { models } from './uptownModels'
@@ -111,7 +111,7 @@ export function rise(s: Stage, f: Face, style: Style, base: number | null, top: 
   if (s.near && band > 0.5) ledge(f, look.trim, 0, L, top - 0.3, top, 0.14)
 }
 
-function generic(s: Stage, style: Style) {
+export function generic(s: Stage, style: Style, skip?: (i: number) => boolean) {
   const { b, near } = s,
     row = fits[b.id],
     ring = facing(b.p),
@@ -119,10 +119,13 @@ function generic(s: Stage, style: Style) {
   const street = new Set(fronts(b))
   const front = [...street].sort((i, j) => edgeFace(s.g, ring, j).length - edgeFace(s.g, ring, i).length)[0] ?? longest(ring)
   const walls = (p: Point[], base: number | null, top: number, band?: number, own = style) => {
-    for (let i = 0; i < p.length; i++) rise(s, edgeFace(s.g, p, i), own, base, top, (s.seed + i * 37) % 4000, base === null && street.has(i), band)
+    for (let i = 0; i < p.length; i++) {
+      if (base === null && skip?.(i)) continue
+      rise(s, edgeFace(s.g, p, i), own, base, top, (s.seed + i * 37) % 4000, base === null && !skip && street.has(i), band)
+    }
   }
   const door = (top: number) => {
-    if (!near || style.kind === 'shed' || style.kind === 'garage' || (look.street === 'shops' && street.size)) return
+    if (!near || skip || style.kind === 'shed' || style.kind === 'garage' || (look.street === 'shops' && street.size)) return
     const f = edgeFace(s.g, ring, front)
     if (f.length < 3.2) return
     const t = f.length / 2,
@@ -216,5 +219,3 @@ function spire(s: Stage, wings: number[][]) {
     s.g.idx.push(k, k + 1, k + 2)
   }
 }
-void equipment
-void post

@@ -1023,7 +1023,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |463055||COA|MAX|5.14|matched / pending|
 |463068||COA|MAX|8.64|matched / pending|
 |463080||COA|MAX|9.30|matched / pending|
-|463088||COA|MAX|81.33|matched / pending|
+|463088|Barbara Jordan Building|COA|MAX|81.33|matched / no lidar, storey count, photographed facade|
 |463093||COA|MAX|6.36|matched / pending|
 |463165||COA|MAX|2.70|matched / pending|
 |463180||COA|MAX|8.56|matched / pending|
@@ -1052,7 +1052,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |463648||COA|MAX|5.71|matched / pending|
 |463666||COA|MAX|6.39|matched / pending|
 |463671||COA|MAX|23.08|matched / pending|
-|463679||COA|MAX|48.59|matched / pending|
+|463679|Garage east of the stadium|COA|MAX|48.59|matched / 2017 roof 51.3 by hand, register height rejected|
 |463774||COA|MAX|8.05|matched / pending|
 |463831||COA|MAX|9.76|matched / pending|
 |463854||COA|MAX|8.60|matched / pending|
@@ -1379,10 +1379,10 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |501898||COA|MAX|2.77|matched / pending|
 |501985||COA|MAX|6.91|matched / pending|
 |502006||COA|MAX|25.73|matched / pending|
-|502010||COA|MAX|64.24|matched / pending|
+|502010|Stephen F. Austin Building|COA|MAX|64.24|matched / 2017 roof, photographed facade|
 |502034||COA|MAX|13.55|matched / pending|
 |502037||COA|MAX|2.90|matched / pending|
-|502047||COA|MAX|18.65|matched / pending|
+|502047|Guadalupe shops north of Dean Keeton|COA|MAX|18.65|matched / 2017 roof tiers, fronts inferred|
 |502050||COA|MAX|15.08|matched / pending|
 |502058||COA|MAX|5.44|matched / pending|
 |502069||COA|MAX|29.98|matched / pending|
@@ -1475,7 +1475,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |503936||COA|MAX|14.11|matched / pending|
 |503952||COA|MAX|6.71|matched / pending|
 |503955||COA|MAX|8.07|matched / pending|
-|504014||COA|MAX|40.60|matched / pending|
+|504014|Stadium south end zone|COA|MAX|40.60|matched / no lidar, height and facade inferred|
 |504025||COA|MAX|8.45|matched / pending|
 |504039||COA|MAX|29.93|matched / pending|
 |504094||COA|MAX|11.83|matched / pending|
@@ -1534,7 +1534,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |505374||COA|MAX|8.86|matched / pending|
 |505433||COA|MAX|5.96|matched / pending|
 |505435||COA|MAX|7.87|matched / pending|
-|505467||COA|MAX|9.00|matched / pending|
+|505467|Guadalupe 1900 block shops|COA|MAX|9.00|matched / 2017 roof tiers, fronts inferred|
 |505490||COA|MAX|2.73|matched / pending|
 |505495||COA|MAX|3.57|matched / pending|
 |505546||COA|MAX|11.13|matched / pending|
@@ -2170,7 +2170,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |567838||COA|MAX|4.46|matched / pending|
 |56786||COA|MAX|2.97|matched / pending|
 |567896||COA|MAX|3.15|matched / pending|
-|567901||COA|MAX|59.34|matched / pending|
+|567901|William B. Travis Building|COA|MAX|59.34|matched / 2017 roof, photographed facade|
 |567907||COA|MAX|15.75|matched / pending|
 |567913||COA|MAX|16.46|matched / pending|
 |567986||COA|MAX|4.19|matched / pending|
@@ -2207,7 +2207,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |568503||COA|MAX|2.75|matched / pending|
 |568504||COA|MAX|8.20|matched / pending|
 |568505||COA|MAX|17.03|matched / pending|
-|568540||COA|MAX|24.40|matched / pending|
+|568540|Blanton Museum, Michener Gallery and plaza|COA|MAX|24.40|matched / 2017 roof, photographed facade, petal places inferred|
 |568564||COA|MAX|26.49|matched / pending|
 |568565|Tucker Apartment House|COA|MAX|9.82|matched / 2017 roof comparison, estimated finish|
 |568630||COA|MAX|9.60|matched / pending|
@@ -2303,7 +2303,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |570628||COA|MAX|3.46|matched / pending|
 |570632||COA|MAX|5.61|matched / pending|
 |570641||COA|MAX|7.17|matched / pending|
-|570651||COA|MAX|8.78|matched / pending|
+|570651|Ellsworth Kelly, Austin|COA|MAX|8.78|matched / photographs and City outline, glass inferred|
 |570690||COA|MAX|5.99|matched / pending|
 |570726||COA|MAX|8.31|matched / pending|
 |570734||COA|MAX|7.01|matched / pending|
@@ -2319,7 +2319,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |570877||COA|MAX|19.10|matched / pending|
 |570895||COA|MAX|5.95|matched / pending|
 |570915||COA|MAX|2.38|matched / pending|
-|570925||COA|MAX|65.25|matched / pending|
+|570925|George H.W. Bush Building|COA|MAX|65.25|matched / no lidar, storey count, split inferred|
 |570947|415 Lavaca worksite|COA|MAX (former building)|9.46|former ring / construction|
 |570989||COA|MAX|19.89|matched / pending|
 |570997||COA|MAX|7.18|matched / pending|
@@ -2455,7 +2455,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |588908||COA|MAX|10.20|matched / pending|
 |588919||COA|MAX|5.27|matched / pending|
 |588928||COA|MAX|8.45|matched / pending|
-|588941||COA|MAX|30.49|matched / pending|
+|588941|Guadalupe 2100 block shops|COA|MAX|30.49|matched / 2017 roof tiers, fronts and mural inferred|
 |588954||COA|MAX|3.31|matched / pending|
 |588983||COA|MAX|1.95|matched / pending|
 |588988|707 Rio Grande|COA|MAX|8.38|matched / 2017 roof comparison, estimated finish|
@@ -2500,7 +2500,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |590136||COA|MAX|22.66|matched / pending|
 |590189||COA|MAX|9.46|matched / pending|
 |590198||COA|MAX|10.18|matched / pending|
-|590259||COA|MAX|29.48|matched / pending|
+|590259|LBJ Presidential Library|COA|MAX|29.48|matched / 2017 roof, photographed facade|
 |590299||COA|MAX|7.20|matched / pending|
 |590302||COA|MAX|6.80|matched / pending|
 |590321|West Seventh lower west building|COA|MAX|9.00|matched / 2017 roof comparison, estimated finish|
@@ -2552,7 +2552,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |591487||COA|MAX|9.74|matched / pending|
 |59150||COA|MAX|3.77|matched / pending|
 |591536||COA|MAX|7.20|matched / pending|
-|591550||COA|MAX|14.00|matched / pending|
+|591550|Guadalupe 2600 block shops|COA|MAX|14.00|matched / 2017 roof tiers, fronts inferred|
 |591564||COA|MAX|6.08|matched / pending|
 |591648||COA|MAX|9.71|matched / pending|
 |591678||COA|MAX|18.18|matched / pending|
@@ -2578,7 +2578,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |592141||COA|MAX|5.00|matched / pending|
 |592244||COA|MAX|72.52|matched / pending|
 |592250||COA|MAX|16.11|matched / pending|
-|592266||COA|MAX|22.21|matched / pending|
+|592266|Blanton Museum, Smith Building|COA|MAX|22.21|matched / 2017 roof, photographed facade, bays inferred|
 |592309||COA|MAX|7.23|matched / pending|
 |592310||COA|MAX|18.68|matched / pending|
 |592409||COA|MAX|3.86|matched / pending|
@@ -2884,7 +2884,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |615315||COA|MAX|5.62|matched / pending|
 |61579||COA|MAX|8.51|matched / pending|
 |617499||COA|MAX|4.78|matched / pending|
-|617500||COA|MAX|10.44|matched / pending|
+|617500|Guadalupe 2400 block shops|COA|MAX|10.44|matched / 2017 roof tiers, fronts inferred|
 |617564||COA|MAX|62.64|matched / pending|
 |617603||COA|MAX|3.20|matched / pending|
 |617610||COA|MAX|2.95|matched / pending|
@@ -3188,7 +3188,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |653785||COA|MAX|7.52|matched / pending|
 |653863||COA|MAX|4.42|matched / pending|
 |653895||COA|MAX|7.84|matched / pending|
-|653897||COA|MAX|34.65|matched / pending|
+|653897|Harry Ransom Center|COA|MAX|34.65|matched / 2017 roof, facade inferred|
 |653900||COA|MAX|7.14|matched / pending|
 |653912||COA|MAX|7.42|matched / pending|
 |653928||COA|MAX|28.40|matched / pending|
@@ -3249,7 +3249,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |655340||COA|MAX|12.06|matched / pending|
 |655347||COA|MAX|6.32|matched / pending|
 |655370|801 to 823 Congress|COA|MAX|72.05|matched / 2017 roof fit|
-|655373||COA|MAX|73.23|matched / pending|
+|655373|Royal-Memorial Stadium|COA|MAX|73.23|matched / 2017 sections, photographed exterior, bays inferred|
 |655393||COA|MAX|6.09|matched / pending|
 |655419||COA|MAX|5.66|matched / pending|
 |655487||COA|MAX|5.30|matched / pending|
@@ -3959,7 +3959,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |726102||COA|MAX|10.15|matched / pending|
 |726108||COA|MAX|3.75|matched / pending|
 |726117||COA|MAX|5.77|matched / pending|
-|726134||COA|MAX|27.15|matched / pending|
+|726134|Moody Center|COA|MAX|27.15|matched / photographs, no lidar, roof tilt inferred|
 |726168||COA|MAX|10.73|matched / pending|
 |726170||COA|MAX|112.46|matched / pending|
 |726212||COA|MAX|14.66|matched / pending|
@@ -4038,7 +4038,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |733744||COA|MAX|11.35|matched / pending|
 |733782||COA|MAX|5.12|matched / pending|
 |733788||COA|MAX|10.55|matched / pending|
-|733792||COA|MAX|17.74|matched / pending|
+|733792|Guadalupe 2200 block shops|COA|MAX|17.74|matched / 2017 roof tiers, fronts inferred|
 |733812||COA|MAX|9.53|matched / pending|
 |733827||COA|MAX|157.09|matched / pending|
 |733879||COA|MAX|33.11|matched / pending|
@@ -4053,7 +4053,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |734171||COA|MAX|10.85|matched / pending|
 |734180||COA|MAX|6.06|matched / pending|
 |734304||COA|MAX|4.12|matched / pending|
-|734384||COA|MAX|12.16|matched / pending|
+|734384|Guadalupe 2000 block shops|COA|MAX|12.16|matched / 2017 roof tiers, fronts inferred|
 |734392||COA|MAX|8.18|matched / pending|
 |734406||COA|MAX|5.00|matched / pending|
 |734425||COA|MAX|9.24|matched / pending|
@@ -4215,6 +4215,10 @@ The Congress Avenue centerline alignment and signal post locations come from the
 The [Great Walk and Capitol Square](docs/avenue.md#capitol-square-and-the-great-walk) use a 162.98 m centerline, four monument peak estimates and 271 tree positions. The 80 inferred crown positions remain estimates.
 
 The [open-air rotunda study](docs/avenue.md#capitol-extension-and-the-north-garden) uses the public 60 ft diameter and [three surface bands](docs/court-survey.json) from 1,098 USGS returns. The rail section and planting are estimated. The glass roofs and railing are landscape features. All six City outlines remain in the building register. Eleven nearby paths retain both source and drawn coordinates. The latest change affects 23 terrain samples within 30 m of the fitted center.
+
+### Uptown: 15th Street to Dean Keeton
+
+The [uptown study](docs/uptown.md) covers 1,097 City outlines. Of these, 969 take their roof form from the 2017 USGS flight: nested flat levels or pitched wings. The remaining 128 were built or replaced since, or were not separable in the scan, and keep the City height. Facades of about twenty landmarks follow dated photographs; every other wall is assigned from the kind of building and its street and is inferred. The register heights stay unchanged in the table below, including five that the flight contradicts (463679, 507336, 526415, 613959 and 651688).
 
 ### Main Building 720180
 

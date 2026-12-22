@@ -13,6 +13,7 @@ import argparse
 import json
 import math
 import sys
+from pathlib import Path
 
 import numpy as np
 import shapely as sh
@@ -35,7 +36,7 @@ skip = {
 
 
 def tiles(cache):
-    if cache:
+    if cache and Path(cache).exists():
         g = np.load(cache)
         planes = {k: g[f"c{k}"] for k in (2, 5, 6)}
     else:
@@ -45,6 +46,8 @@ def tiles(cache):
         for name, row in (sources["files"] | sources["surveyFiles"]).items():
             if name.endswith(".laz"):
                 scan(root / "raw" / name, row, (left, north, cols, rows), planes)
+        if cache:
+            np.savez_compressed(cache, **{f"c{k}": v for k, v in planes.items()})
     return {k: np.where(v > empty, v * 0.01 + base - lake, np.nan) for k, v in planes.items()}
 
 
@@ -245,7 +248,7 @@ def ridges(outline, sample, angle):
             round(half, 2),
             round(angle + (math.pi / 2 if turned else 0), 4),
             round(eave, 2),
-            round(ridge, 2),
+            round(max(ridge, eave), 2),
             gables,
         ])
     return wings
