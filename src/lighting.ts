@@ -15,6 +15,36 @@ function surface(name: string) {
 const textures = [0, 1].map((n) => ({ value: surface('lighting' + n) }))
 const cover = surface('cover')
 const pavement = surface('pavement')
+// What covers the ground at a point, read from the same map the shader uses:
+// red is asphalt, green is planting. Undefined until the picture is in.
+let peek: CanvasRenderingContext2D | null | undefined
+const seen = new Map<number, { road: number; green: number }>()
+export function groundCover(x: number, z: number) {
+  const image = cover.image as { width: number; height: number } | undefined
+  if (!image?.width || typeof document === 'undefined') return
+  const u = Math.floor(((x + 2500) / 5000) * image.width), v = Math.floor(((z + 2400) / 5750) * image.height)
+  if (u < 0 || v < 0 || u >= image.width || v >= image.height) return
+  const key = v * image.width + u
+  let found = seen.get(key)
+  if (!found) {
+    if (peek === undefined) {
+      const c = document.createElement('canvas')
+      c.width = c.height = 1
+      peek = c.getContext('2d', { willReadFrequently: true })
+    }
+    if (!peek) return
+    try {
+      peek.drawImage(image as CanvasImageSource, u, v, 1, 1, 0, 0, 1, 1)
+      const [r, g] = peek.getImageData(0, 0, 1, 1).data
+      found = { road: r / 255, green: g / 255 }
+    } catch {
+      return
+    }
+    if (seen.size > 4000) seen.clear()
+    seen.set(key, found)
+  }
+  return found
+}
 export const lightingReady = Promise.all(pending).then(() => {})
 export function groundLight(hour: number) {
   time.value = hour % 24
