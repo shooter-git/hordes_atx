@@ -25,7 +25,7 @@ export type FleshUniforms = {
   pores: { value: number }
   /** Blood behind thin skin pulsing, 0 to 1. */
   pulse: { value: number }
-  /** How much darker it stands far off, with a pale edge at night, 0 to 1. */
+  /** How much darker it stands far off, to be known by its outline, 0 to 1. */
   distant: { value: number }
 }
 
@@ -71,21 +71,23 @@ hollow = mix(.5, tile.b, near);
 diffuseColor.rgb *= .80 + .40 * hollow;
 // A wound opens from its deepest blotches outward, rimmed with bruise.
 float reach = 1.04 - vWound * .36;
-float open = smoothstep(reach, reach + .04, blotch + .16 * (tile.b - .5) + .10 * (tile.a - .5)) * step(.02, vWound);
-float rim = smoothstep(reach - .13, reach + .01, blotch) * step(.02, vWound);
+float torn = blotch + .30 * (tile.b - .6) + .22 * (tile.a - .5);
+float open = smoothstep(reach, reach + .10, torn) * step(.02, vWound);
+float rim = smoothstep(reach - .20, reach + .02, torn) * step(.02, vWound);
+float deep = smoothstep(reach + .05, reach + .30, torn);
 raw = max(open, vStump);
 // What has run down from it, along the body as it stands.
-float run = texture2D(detail, vec2(vRest.x + vRest.z * .8, vRest.y * .09) * 2.3).a;
-bled = smoothstep(.96 - .30 * vWound, 1.04 - .30 * vWound, run + .10 * (tile.b - .5)) * smoothstep(reach - .55, reach - .15, blotch) * step(.02, vWound) * (1. - raw);
-vec3 meat = mix(vec3(.055, .004, .005), vec3(.24, .024, .018), smoothstep(.25, .8, tile.b));
-meat = mix(meat, vec3(.40, .24, .15), smoothstep(.76, .97, tile.a) * .4);
+float run = texture2D(detail, vec2(vRest.x + vRest.z * .8, vRest.y * .07) * 6.).a;
+bled = smoothstep(.92 - .32 * vWound, 1.02 - .32 * vWound, run + .10 * (tile.b - .5)) * smoothstep(reach - .50, reach - .12, blotch) * step(.02, vWound) * (1. - raw);
+vec3 meat = mix(vec3(.030, .003, .004), vec3(.150, .015, .012), smoothstep(.25, .85, tile.b)) * (1. - .55 * deep);
+meat = mix(meat, vec3(.26, .15, .10), smoothstep(.80, .98, tile.a) * .35);
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.46, .27, .31), rim * .8);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .009, .008), bled * .88);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .006, .006), bled * .90);
 diffuseColor.rgb = mix(diffuseColor.rgb, meat, raw);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.92, .95, .86), drained * .55);
 thin = mix(thin, .15, max(raw, bled)) * (1. - .6 * drained);
 away = distant * smoothstep(28., 75., length(vViewPosition));
-diffuseColor.rgb *= 1. - .72 * away;
+diffuseColor.rgb *= 1. - .84 * away;
 `
 const roughness = `
 float roughnessFactor = texture2D(normalMap, vNormalMapUv).a;
@@ -120,7 +122,7 @@ vec3 blood = mix(vec3(.70, .105, .050), vec3(1.0, .13, .055), pulse);
   outgoingLight += sky * film * film * (.035 + .20 * pow(edge, 4.)) * (.4 + .6 * hollow);
   outgoingLight += thin * hemisphereLights[0].skyColor * blood * diffuseColor.rgb * (.03 + .20 * pulse);
 #endif
-outgoingLight += away * edge * edge * mix(.06, .22, actorNight) * vec3(.50, .62, .80);
+outgoingLight *= 1. - .35 * away;
 outgoingLight += (1. - away) * edge * edge * .4 * (reflectedLight.indirectDiffuse + .35 * reflectedLight.directDiffuse);
 `
 
