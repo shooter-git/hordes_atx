@@ -478,6 +478,7 @@ def main():
         areas.setdefault(kind, []).append(band(rows).intersection(zone))
     planned = sh.union_all([p for v in areas.values() for p in v]).buffer(2.5)
     over = sh.union_all([outline(k) for k in decks if k["under"] == "t"])
+    spans = sh.union_all([outline(k) for k in decks]).buffer(1)
     streets = []
     for r in world["roads"]:
         l = LineString(r["p"])
@@ -487,7 +488,9 @@ def main():
         if "Trail" in name or "Boardwalk" in name:
             continue
         if " 35 " in f" {name} ":
-            l = l.difference(planned)
+            if "UPPER DECK" in name or " UD " in name:
+                continue
+            l = l.difference(planned).difference(spans)
         streets.append(l.buffer(max(r["w"], 4) / 2, cap_style="flat" if " 35 " not in name else "round"))
     # Round the kerb returns, but never across a wall or a deck edge.
     s = sh.union_all(streets).buffer(3.5).buffer(-3.5).difference(over).intersection(zone)
@@ -539,7 +542,7 @@ def main():
             x=pack(np.rint((pts[:, 0] - X0) / 0.08), "<u2"), z=pack(np.rint((pts[:, 1] - Z0) / 0.08), "<u2"),
             y=pack(np.rint((ys + 10) / 0.01), "<u2"), index=pack(tri.ravel(), "<u4" if wide else "<u2"), kind=pack(kind, "u1")),
         cells=pack(np.array(sorted(cellset)).ravel(), "<u2"),
-        axis=[[round(float(v), 2) for v in p] for p in AXIS[::2]],
+        axis=[[round(float(v), 2) for v in p] for p in AXIS],
         decks=[dict(id=k["id"], name=k["name"], depth=k["depth"], level=k.get("level", 1), under=k["under"],
                     rows=len(k["xz"]), cols=k["xz"].shape[1],
                     x=pack(np.rint((k["xz"][..., 0] - X0) / 0.08).ravel(), "<u2"), z=pack(np.rint((k["xz"][..., 1] - Z0) / 0.08).ravel(), "<u2"),

@@ -14,6 +14,10 @@ import {byRiver,riverDeck,riverBarrier,recoverRiver} from './riverGrade'
 import {firstDeck,firstBarrier,recoverFirstWater} from './firstGrade'
 import {firstAt,firstLocal,firstRoadHalf,firstRoadY} from './firstPlan'
 import {byPfluger,byFirst,underLamar,recoverSpan,pflugerDeck} from './bridgeGrade'
+import {freewayCeiling,freewayFloor} from './freeway'
+import {freewayStops} from './freewayWalk'
+import {seatFreeway} from './freewaySeats'
+import {freewayRoutes} from './freewayRoute'
 import {uniformAt} from './posts'
 import {countyGarage,garageWalk,byGarage,garageMouth,garagePoint,deckHeight,garageCeiling,garageAccess} from './garagePlan'
 import {byCivic,civicBlock} from './civicGrade'
@@ -471,6 +475,7 @@ export class Simulation extends City{
    const y=parkingBase(site,u,v,gateFloor(site,this.ground))+(upper?Math.floor(site.levels/2):site.entryLevel??0)*site.rise
    Object.assign(m,{x,z,y,tx:x,tz:z,roof:parkingKey(site)})
   }
+  if(this.freeway)this.seatAll(true)
   this.recount()
  }
  // Where the players begin: a street point, a lawn beside the Grackle or a
@@ -580,6 +585,29 @@ export class Simulation extends City{
   if(top&&!top.inside&&top.y>this.ground(x,z)+.3)return {x,y:top.y,z}
   return this.free(x,z,.6)
  }
+ private routes?:ReturnType<typeof freewayRoutes>
+ // Every body, vehicle and find beside I-35 on the level it belongs to, clear
+ // of its walls and columns. In list order and without the random stream, so
+ // each player's copy agrees.
+ private seatAll(fresh:boolean){
+  const s=this.state,open=(x:number,z:number,r:number)=>!this.blocked(x,z,r)&&!this.wet(x,z)
+  const seat=(a:Pos,i:number,kind:'body'|'vehicle'|'find',r:number)=>{
+   const spot=seatFreeway(a,i,kind,r,fresh,(x,z)=>open(x,z,r))
+   if(!spot)return
+   Object.assign(a,spot)
+   if('tx' in a)Object.assign(a,{tx:spot.x,tz:spot.z})
+  }
+  for(const [i,m] of s.zombies.entries())if(!m.inside&&!m.roof&&!m.wall&&m.kind!=='drowned')seat(m,i,'body',walker)
+  for(const [i,v] of s.vehicles.entries()){
+   const k=vehicles[v.name]
+   if(k.water||aircraft.has(v.name)&&!fresh&&!(v.air?.landed||v.wing?.landed))continue
+   seat(v,i,'vehicle',k.r)
+   if(v.driver&&s.players[v.driver])Object.assign(s.players[v.driver],at(v))
+  }
+  for(const [i,a] of [...s.pickups,...s.caches].entries())if(!a.inside)seat(a,i,'find',.6)
+  for(const [i,a] of s.gas.entries())seat(a,i,'find',1.1)
+  for(const [i,p] of Object.values(s.players).entries())if(!p.inside&&!p.roof&&!p.vehicle&&!p.vy)seat(p,i,'body',walker)
+ }
  // The surface an aircraft skid or a rooftop walker rests on at x,z: the
  // highest building top or ground deck at or below level, or the lake.
  support(x:number,z:number,level:number):{y:number,id:string,inside:boolean}{
@@ -623,9 +651,9 @@ export class Simulation extends City{
   delete s.players[id]
   this.stale=true
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,guardedRevision:1,postRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,guardedRevision:1,postRevision:1,freewayRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,guardedRevision,postRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,guardedRevision,postRevision,freewayRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -827,6 +855,8 @@ export class Simulation extends City{
   if(!wingRevision)this.addParamotor()
   else if(wingRevision<2)this.moveParamotor()
   if(!postRevision)for(const m of this.state.zombies)this.enlist(m)
+  // Before I-35 was surveyed everything on it stood on one smoothed slope.
+  if(!freewayRevision&&this.freeway)this.seatAll(false)
   this.events=[]
  }
  // The old garage lobby was a separate room. Put its occupants on
@@ -1426,7 +1456,7 @@ export class Simulation extends City{
    if(hullGap(v,a.x,a.z)<walker+.1||this.blocked(a.x,a.z,.4)||this.sweep(v,a.x-v.x,a.z-v.z,.35))continue
    if(!spec.water&&this.wet(a.x,a.z))continue
    a.y=spec.water&&this.water(a.x,a.z)?swimY:this.ground(a.x,a.z,v.y)
-   if(!sameLevel(v,a)||this.river&&riverBarrier(a.x,a.z,a.y,.35)||this.first&&firstBarrier(a.x,a.z,a.y,.35))continue
+   if(!sameLevel(v,a)||this.river&&riverBarrier(a.x,a.z,a.y,.35)||this.first&&firstBarrier(a.x,a.z,a.y,.35)||this.freeway&&freewayStops(v,a.x,a.z,.35))continue
    if(this.state.vehicles.some(o=>o!==v&&sameLevel(a,o)&&hullGap(o,a.x,a.z)<walker+.1))continue
    return a
   }
@@ -1531,9 +1561,10 @@ export class Simulation extends City{
    obstacle=undefined
   }
   const leavesDeck=!k.water&&(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||byRiver(v.x,v.z)||underLamar(v.x,v.z))&&Math.abs(this.ground(a.x,a.z,v.y)-v.y)>.43
+  const freewayWall=!k.water&&this.freeway&&freewayStops(v,a.x,a.z,Math.min(k.r,1.7))
   // Trees, lamp and sign posts never give; a fixture still standing holds too.
   const post=!k.water&&this.rams(v,a,speed)
-  if(post||obstacle||leavesDeck||this.river&&riverBarrier(a.x,a.z,v.y,k.r)||this.first&&firstBarrier(a.x,a.z,v.y,k.r)||this.blocked(a.x,a.z,k.r)||(k.water?!this.water(a.x,a.z)||this.dock(a.x,a.z,k.r):this.wet(a.x,a.z))||this.sweep(v,a.x-v.x,a.z-v.z,k.r)){
+  if(post||obstacle||leavesDeck||freewayWall||this.river&&riverBarrier(a.x,a.z,v.y,k.r)||this.first&&firstBarrier(a.x,a.z,v.y,k.r)||this.blocked(a.x,a.z,k.r)||(k.water?!this.water(a.x,a.z)||this.dock(a.x,a.z,k.r):this.wet(a.x,a.z))||this.sweep(v,a.x-v.x,a.z-v.z,k.r)){
    v.speed*=-.29
    if(speed>3){
     this.fx('crash',v,v.name)
@@ -2128,6 +2159,7 @@ export class Simulation extends City{
     if(water&&(this.river&&riverDeck(a.x,a.z,oldFloor)!==undefined||pflugerDeck(a.x,a.z,oldFloor)!==undefined||this.first&&firstDeck(a.x,a.z,oldFloor)!==undefined))return false
     if(!water&&Math.abs(this.ground(x,z,oldFloor)-oldFloor)>(this.river&&riverDeck(x,z,oldFloor)!==undefined?.36:.22))return false
    }
+   if(this.freeway&&!room&&freewayStops(a,x,z,.32,'vy' in a&&a.vy!==0))return false
    return !latticeRail(x,z,oldFloor??a.y,.32)&&!(this.river&&riverBarrier(x,z,oldFloor??a.y,.32))&&!(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!this.blocked(x,z)&&this.crowding(a,x,z,close())<=this.crowding(a,a.x,a.z,close())&&
     // Tree trunks, posts and unbroken street fixtures stand in the way.
     // A walker already caught in one may still step out of it.
@@ -2270,7 +2302,7 @@ export class Simulation extends City{
   this.highestTree=-Infinity;this.crownReach=0
   for(const p of list){
    // Rooted on the ground: a deck or roof above passes over.
-   const o={...p,y:this.ground(p.x,p.z)}
+   const o={...p,y:(this.freeway?freewayFloor(p.x,p.z):undefined)??this.ground(p.x,p.z)}
    if(p.h&&p.w){
     this.highestTree=Math.max(this.highestTree,o.y+p.h)
     this.crownReach=Math.max(this.crownReach,p.w)
@@ -2536,6 +2568,10 @@ export class Simulation extends City{
    const limit=garageCeiling(p.x,p.z,y)-1.76
    if(p.y>limit){p.y=Math.max(y,limit);p.vy=Math.min(0,p.vy)}
   }
+  if(this.freeway&&p.y>y&&!p.roof&&!p.inside){
+   const soffit=freewayCeiling(p.x,p.z,y)
+   if(soffit!==undefined&&p.y>soffit-1.76&&p.y<soffit+.6){p.y=Math.max(y,soffit-1.76);p.vy=Math.min(0,p.vy)}
+  }
   if(p.y<=y)p.vy=0
   // The landing directly below a descending jump can move beyond
   // the layer tolerance before the player returns to the ground.
@@ -2612,8 +2648,10 @@ export class Simulation extends City{
   const k=vehicles[v.name],a={x:v.x+dx,y:v.y,z:v.z+dz}
   if(k.water||v.air&&!v.air.landed||v.wing&&!v.wing.landed)return false
   if(this.state.vehicles.some(o=>o!==v&&sameLevel(o,v)&&dist(o,a)<k.r+vehicles[o.name].r&&dist(o,a)<dist(o,v)))return false
+  if(this.freeway&&freewayStops(v,a.x,a.z,Math.min(k.r,1.7)))return false
   if(this.blocked(a.x,a.z,k.r)||this.wet(a.x,a.z)||this.sweep(v,dx,dz,k.r)||this.snag(a.x,a.z,k.r*.5,v.y)>this.snag(v.x,v.z,k.r*.5,v.y))return false
   v.x=a.x;v.z=a.z
+  if(this.freeway&&freewayFloor(v.x,v.z)!==undefined)v.y=this.ground(v.x,v.z,v.y)
   return true
  }
  // A Heavy walked into a vehicle in its way leans into it and shoves it
@@ -3036,6 +3074,11 @@ export class Simulation extends City{
    if(site&&(!m.roof||parking)){
     const [x,z]=parkingPursuit(site,m,target,this.ground)
     m.tx=x;m.tz=z
+   }
+   // Up a ramp or round a wall when the straight line is no way through.
+   if(!site&&this.freeway&&!m.roof&&!target.roof&&!m.climb){
+    const way=(this.routes??=freewayRoutes(this))(m,target)
+    if(way){m.tx=way[0];m.tz=way[1]}
    }
    if(!site&&m.kind==='spire'&&(this.scaleTo(m,target)||m.roof&&target.roof&&(s.tick+i)%10===0&&this.bound(m,target)))return
    // Under a player on a low roof, join or start a climbing pile at the wall.

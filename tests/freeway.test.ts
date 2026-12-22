@@ -1,7 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { freewayCell, freewayCeiling, freewayDecks, freewayFloor, freewayGround, structures } from '../src/freeway'
+import {
+  freewayCell,
+  freewayCeiling,
+  freewayDecks,
+  freewayFloor,
+  freewayGround,
+  structures,
+} from '../src/freeway'
 import type { World } from '../src/world'
 
 const world = JSON.parse(readFileSync('public/data/world.json', 'utf8')) as World
@@ -47,7 +54,11 @@ test('a body keeps its own level under and over a deck', () => {
     if (low === undefined) continue // over the lake
     assert.ok(low < top - deck.depth - 1.9 + 0.61, `${deck.id}: ${low} under ${top}`)
     const floor = freewayFloor(x, z)
-    if (floor !== undefined) assert.ok(freewayCeiling(x, z, floor)! - floor > 2.5, `${deck.id}: headroom ${freewayCeiling(x, z, floor)! - floor}`)
+    if (floor !== undefined)
+      assert.ok(
+        freewayCeiling(x, z, floor)! - floor > 2.5,
+        `${deck.id}: headroom ${freewayCeiling(x, z, floor)! - floor}`
+      )
   }
 })
 
@@ -59,11 +70,19 @@ test('the sheet joins the terrain round its edge and has no holes', () => {
       if (!freewayCell(i, j)) continue
       const x = t.x + i * t.step,
         z = t.z + j * t.step
-      for (const [a, b] of [[2.6, 3.1], [7.3, 6.2], [5, 9.4]]) assert.ok(freewayFloor(x + a, z + b) !== undefined, `hole at ${x + a}, ${z + b}`)
+      for (const [a, b] of [
+        [2.6, 3.1],
+        [7.3, 6.2],
+        [5, 9.4],
+      ])
+        assert.ok(freewayFloor(x + a, z + b) !== undefined, `hole at ${x + a}, ${z + b}`)
       if (freewayCell(i - 1, j)) continue
       edge++
       const h = (t.heights[j * t.cols + i] + t.heights[(j + 1) * t.cols + i]) / 2
-      assert.ok(Math.abs(freewayFloor(x + 0.05, z + 5)! - h) < 0.12, `step at ${x}, ${z + 5}: ${freewayFloor(x + 0.05, z + 5)} beside ${h}`)
+      assert.ok(
+        Math.abs(freewayFloor(x + 0.05, z + 5)! - h) < 0.12,
+        `step at ${x}, ${z + 5}: ${freewayFloor(x + 0.05, z + 5)} beside ${h}`
+      )
     }
   assert.ok(edge > 300)
 })
