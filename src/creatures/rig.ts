@@ -41,13 +41,19 @@ export type SwaySpec = {
   spring: number
   damp: number
   droop?: number
+  /** Metres its tip keeps off the ground. */
+  clear?: number
 }
 
 type Limb = {
   spec: LimbSpec
   bones: [number, number, number]
+  /** The end and every bone past it: what must stay out of the ground. */
+  tips: number[]
   sole: T.Vector3
   home: T.Vector3
+  /** Where it has been told to stand instead, from there. */
+  off: T.Vector3
   bend: T.Vector3
   /** World: where it stands, where it left, and how far through its step it is (1 down). */
   at: T.Vector3
@@ -109,6 +115,7 @@ export class Rig {
   private readonly inverse = new T.Matrix4()
   private readonly look = { yaw: 0, pitch: 0 }
   private sinceIdle = 0
+  private sunk = 0
   private started = false
   playing = ''
   time = 0
@@ -145,8 +152,13 @@ export class Rig {
         home = V().copy(this.pos[bones[2]]).add(sole)
       if (l.stand) home.set(l.stand[0], 0, l.stand[1])
       home.y = 0
+      const tips = spec.flatMap((_, i) => {
+        let p = i
+        while (p > bones[2]) p = spec[p].parent
+        return p === bones[2] ? [i] : []
+      })
       this.limbs.push({
-        spec: l, bones, sole, home, bend: new T.Vector3(...l.bend).normalize(), at: V(), from: V(), to: V(), air: 1,
+        spec: l, bones, tips, sole, home, off: V(), bend: new T.Vector3(...l.bend).normalize(), at: V(), from: V(), to: V(), air: 1,
         length: this.pos[bones[0]].distanceTo(this.pos[bones[1]]) + this.pos[bones[1]].distanceTo(this.pos[bones[2]]),
         hold: 1, want: 1, ready: false, turn: Q(),
       })
@@ -208,7 +220,17 @@ export class Rig {
   /** Which limbs stand on the ground (1) and which the clip has (0). */
   plant(name: string, hold: number) {
     const l = this.limbs.find((a) => a.spec.name === name)
-    if (l) l.want = hold
+    if (!l) return
+    l.want = hold
+    l.off.set(0, 0, 0)
+  }
+  /** Brings a limb down hard on a spot away from its usual one (metres, the model's own size: x, z). */
+  stamp(name: string, x: number, z: number) {
+    const l = this.limbs.find((a) => a.spec.name === name)
+    if (!l) return
+    l.want = 1
+    l.hold = Math.max(l.hold, 0.35)
+    l.off.set(x, 0, z)
   }
 
   private clear() {
@@ -384,12 +406,12 @@ export class Rig {
         if (l.hold <= 0.02) continue
       }
       // Its place under the body now, and by the middle of its next stand.
-      const home = v2.copy(l.home).applyMatrix4(object.matrixWorld)
+      const home = v2.copy(l.home).add(l.off).applyMatrix4(object.matrixWorld)
       const beat = (this.cycle - l.spec.beat + 1) % 1
       if (l.air >= 1) {
         const far = Math.hypot(l.at.x - home.x, l.at.z - home.z) / size
         const due = moving && beat < swing
-        const lost = far > g.stride[1] * 0.62 || (!moving && this.sinceIdle > 0.15 && far > 0.12 * g.stride[0] && !this.limbs.some((o) => o !== l && o.air < 1))
+        const lost = far > g.stride[1] * 0.62 || (!moving && this.sinceIdle > 0.15 && far > 0.12 * g.stride[0] && !this.limbs.some((o) => o !== l && o.hold > 0.02 && o.air < 1))
         if (due || lost) {
           l.air = 0
           l.from.copy(l.at)
@@ -416,18 +438,16 @@ export class Rig {
       const long = joint.distanceTo(goal)
       if (l.hold > 0.6 && l.air >= 1) drop = Math.max(drop, long - l.length * 0.985)
     }
-    if (drop > 0) {
-      this.shift[1] -= Math.min(drop, 0.45)
+    // Down at once for a limb that would come short, up again in its own time.
+    this.sunk += (Math.min(drop, 0.45) - this.sunk) * Math.min(1, dt * (drop > this.sunk ? 24 : 6))
+    if (this.sunk > 0.001) {
+      this.shift[1] -= this.sunk
       this.solve(0)
     }
+    let raise = 0
     for (const l of this.limbs) {
       if (l.hold <= 0.02) {
-        // Free of the ground, but never through it.
-        const tip = v1.copy(l.sole).applyQuaternion(this.rot[l.bones[2]]).add(this.pos[l.bones[2]]).applyMatrix4(object.matrixWorld)
-        const floor = v2.copy(tip)
-        grip(floor)
-        const under = (floor.y - tip.y) / size
-        if (under > 0.005 && under < 1.5) this.bend(l, v5.copy(this.pos[l.bones[2]]).setY(this.pos[l.bones[2]].y + under))
+        raise = Math.max(raise, this.dig(l, object, grip))
         continue
       }
       const goal = this.goal(l)
@@ -440,7 +460,33 @@ export class Rig {
       const p = this.parent[l.bones[2]]
       q1.copy(this.rot[p]).invert().multiply(l.turn).normalize().toArray(this.turn, l.bones[2] * 4)
       this.solve(l.bones[2])
+      if (l.hold < 0.95 && l.want < 1) raise = Math.max(raise, this.dig(l, object, grip))
     }
+    if (raise > 0.01) {
+      this.shift[1] += raise
+      this.solve(0)
+    }
+  }
+  // A limb free of the ground still never goes through it: the arm folds, and
+  // what folding cannot take up is returned, to lift the whole body by.
+  private dig(l: Limb, object: T.Object3D, grip: Grip) {
+    const floor = v2.copy(this.pos[l.bones[2]]).applyMatrix4(object.matrixWorld)
+    grip(floor)
+    const low = v2.applyMatrix4(this.inverse).y
+    let under = 0
+    for (let i = 0; i < 4; i++) {
+      under = low - this.depth(l)
+      if (under < 0.01) return 0
+      this.bend(l, v5.copy(this.pos[l.bones[2]]).setY(this.pos[l.bones[2]].y + under))
+    }
+    return Math.min(low - this.depth(l), 0.9)
+  }
+  // The lowest point of a hand and its fingers, in the model's space.
+  private depth(l: Limb) {
+    let low = v1.copy(l.sole).applyQuaternion(this.rot[l.bones[2]]).add(this.pos[l.bones[2]]).y
+    // A fingertip hangs past its last joint about as far as the palm is deep.
+    for (const i of l.tips) low = Math.min(low, this.pos[i].y - l.length * 0.09)
+    return low
   }
   // Where the end joint has to be for the sole to touch its spot.
   private goal(l: Limb) {
@@ -492,6 +538,18 @@ export class Rig {
     const angle = 2 * Math.acos(Math.min(1, Math.abs(q3.w)))
     if (angle > 1.2) q3.slerp(q4.identity(), 1 - 1.2 / angle)
     this.swing(i, q3)
+    if (s.spec.clear === undefined) return
+    // A bag brought low lies along the street instead of sinking in it.
+    const long = s.rest.length(),
+      ground = v1.copy(object.position).applyMatrix4(this.inverse).y + s.spec.clear
+    const now = v3.copy(s.rest).applyQuaternion(this.rot[i]).normalize()
+    if (this.pos[i].y + now.y * long >= ground) return
+    const rise = T.MathUtils.clamp((ground - this.pos[i].y) / long, -1, 0.85),
+      flat = Math.hypot(now.x, now.z)
+    if (flat < 0.05) v4.set(0, 0, -1)
+    else v4.set(now.x / flat, 0, now.z / flat)
+    v4.multiplyScalar(Math.sqrt(1 - rise * rise)).setY(rise)
+    this.swing(i, q3.setFromUnitVectors(now, v4))
   }
 }
 const rad = Math.PI / 180

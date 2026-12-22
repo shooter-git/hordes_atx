@@ -36,19 +36,19 @@ export function anatomy(form: Form): Anatomy {
   for (const [i, s] of (['l', 'r'] as const).entries()) {
     const foot = at.get('foot_' + s)!
     limbs.push({ name: 'leg_' + s, bones: ['leg_' + s, 'shin_' + s, 'foot_' + s], sole: [0, -foot.y, -0.1 * size], bend: [0, 0, -1], beat: i * 0.5 })
-    if (form.name === 'small') continue
-    // It walks on the knuckles of other people's hands.
+    // It walks on the knuckles of other people's hands. The small one stands
+    // up straight, and only reaches with his.
     const tip = at.get('b2_' + s)!,
       hand = at.get('hand_' + s)!
     limbs.push({ name: 'arm_' + s, bones: ['arm_' + s, 'fore_' + s, 'hand_' + s], sole: [tip.x - hand.x, -hand.y, tip.z - hand.z], bend: [i ? 0.35 : -0.35, 0, 1], beat: i * 0.5 + 0.28 })
   }
   a = {
     limbs,
-    gait: { stride: [1.9 * size, 3.9 * size], speed: [1.3 * size, 5 * size], swing: [0.36, 0.52], lift: [0.13 * size, 0.3 * size] },
+    gait: { stride: [1.9 * size, 3.5 * size], speed: [1.3 * size, 5 * size], swing: [0.36, 0.66], lift: [0.13 * size, 0.3 * size] },
     sways: [
-      { bone: 'crop1', tip: [0, -0.38 * size, 0], spring: 95, damp: 5 },
-      { bone: 'crop2', tip: [0, -0.36 * size, 0], spring: 70, damp: 4.2 },
-      { bone: 'crop3', tip: [0, -0.3 * size, 0], spring: 60, damp: 4 },
+      { bone: 'crop1', tip: [0, -0.38 * size, 0], spring: 95, damp: 5, clear: 0.5 * size },
+      { bone: 'crop2', tip: [0, -0.36 * size, 0], spring: 70, damp: 4.2, clear: 0.3 * size },
+      { bone: 'crop3', tip: [0, -0.3 * size, 0], spring: 60, damp: 4, clear: 0.14 * size },
       { bone: 'hump', tip: [0, 0.45 * size, 0], spring: 190, damp: 9 },
       { bone: 'belly', tip: [0, -0.3 * size, -0.1], spring: 120, damp: 6 },
     ],
@@ -59,12 +59,21 @@ export function anatomy(form: Form): Anatomy {
   return a
 }
 
+/** Blows that end with a hand flat on the street: where, from its usual place, while it is there. */
+export function lands(move: string, t: number, side: 'l' | 'r', size: number): [number, number] | undefined {
+  const out = side === 'r' ? 1 : -1
+  if (move === 'slam' && t > 0.93 && t < 1.75) return [-0.16 * out * size, -0.85 * size]
+  if (move === 'crash' && t > 0.42 && t < 2) return [0.22 * out * size, -0.45 * size + (side === 'r' ? 0.2 : 0) * size]
+  if (move === 'choke' && t > 2.4) return [0, 0]
+  return undefined
+}
 const v = new T.Vector3(),
   w = new T.Vector3()
 class GorgerView implements CreatureView {
   readonly object = new T.Group()
   private body!: Body
   private form = ''
+  private reachOf = 1
   private move = ''
   private clock = 0
   private readonly was = new T.Vector3()
@@ -87,6 +96,7 @@ class GorgerView implements CreatureView {
     const form = formOf(mass(m))
     if (form === this.form) return
     this.form = form
+    this.reachOf = form === 'grown' ? 1 : 1.42
     this.body?.dispose()
     const f = this.model.forms.get(form)!
     this.body = new Body(this.model, form, anatomy(f))
@@ -158,7 +168,13 @@ class GorgerView implements CreatureView {
     const gone = b?.gone ?? 0
     for (const [side, bit] of [['l', 2], ['r', 1]] as const) {
       rig.plant('leg_' + side, dead && this.clock > (move === 'death-topple' ? 0.2 : 0.85) ? 0 : 1)
-      if (this.form !== 'small') rig.plant('arm_' + side, dead || free.includes(side) || gone & bit ? 0 : 1)
+      if (this.form === 'small') {
+        rig.plant('arm_' + side, 0)
+        continue
+      }
+      const down = gone & bit ? undefined : lands(move, this.clock, side, this.reachOf)
+      if (down) rig.stamp('arm_' + side, down[0], down[1])
+      else rig.plant('arm_' + side, dead || free.includes(side) || gone & bit ? 0 : 1)
     }
     if (m.hit > 0.2 && this.hits <= 0) {
       // Where a round goes in, that part of it gives.
