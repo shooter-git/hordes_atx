@@ -120,7 +120,7 @@ import {countyGarage,inGarage} from './garagePlan'
 import {parkingPoint} from './parkingSites'
 import {parkingFor, openParking, parkingMouth} from './parkingCuts'
 import {parkingInterior} from './parkingInterior'
-import {garageTerrain} from './garageTerrain'
+import { GarageCuts } from './garageTerrain'
 import {sixth,townClock,clockHeight} from './sixthPlan'
 import { squareTerrain, gradePatch, bankPatches, refineBank, holdNormals, releaseNormals } from './squareTerrain'
 import { civicBlock, byCivic, inCounty } from './civicGrade'
@@ -656,21 +656,26 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
     }
     yield
     releaseNormals(m.geometry)
-    let cuts = coarse
+    let tile: GarageCuts | undefined
     if(x < -588 && x+dx*10 > -663 && z < 227 && z+dz*10 > 166 && w.buildings.some(b=>b.id===countyGarage)){
-      cuts=garageTerrain(m.geometry,cuts,undefined,save(countyGarage))
-      m.userData.fine=m.geometry.index
+      tile=new GarageCuts(m.geometry,coarse)
+      tile.excavate(undefined,save(countyGarage))
     }
     for (const p of garages) {
-      yield
       const X=p.x+p.dx*p.length*.5,Z=p.z+p.dz*p.length*.5
       const rx=(Math.abs(p.dx)*p.length+Math.abs(p.dz)*p.width)*.5,
         rz=(Math.abs(p.dz)*p.length+Math.abs(p.dx)*p.width)*.5
       if(X+rx<=x || X-rx>=x+dx*t.step || Z+rz<=z || Z-rz>=z+dz*t.step)continue
-      cuts=garageTerrain(m.geometry,cuts,p,save(p.building??p.id))
+      yield
+      tile??=new GarageCuts(m.geometry,coarse)
+      tile.excavate(p,save(p.building??p.id))
+    }
+    if(tile){
+      yield
+      coarse=tile.finish()
       m.userData.fine=m.geometry.index
     }
-    m.userData.coarse = new T.BufferAttribute(m.geometry.attributes.position.count>65534 ? new Uint32Array(cuts) : new Uint16Array(cuts), 1)
+    m.userData.coarse = new T.BufferAttribute(m.geometry.attributes.position.count>65534 ? new Uint32Array(coarse) : new Uint16Array(coarse), 1)
   }
   return { group, surface, fills }
 }
