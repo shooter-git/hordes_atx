@@ -14,6 +14,8 @@ import { creekBridge, isWaterloo, skywalk, waterlooCleared, waterlooDeck, waterl
 import { waterlooExterior } from '../src/waterloo'
 import { arenaId, isWaterlooBlock, waterlooBlockHeight, waterlooBlockPlates } from '../src/waterlooBlocksPlan'
 import { waterlooBlockDisplays, waterlooBlockExterior } from '../src/waterlooBlocks'
+import { conventionHotelPlates, isConventionHotel } from '../src/conventionHotelsPlan'
+import { conventionHotelDisplays, conventionHotelExterior } from '../src/conventionHotels'
 import { streetSheet } from '../src/streetSheets'
 import type { Building, World } from '../src/world'
 
@@ -35,6 +37,7 @@ const sets: Record<string, Set> = {
   'Rainey bars': { count: 40, matches: isRaineyRow, plates: raineyRowPlates, exterior: raineyRowExterior, displays: raineyRowDisplays, y: 9, near: 60000, far: 6500 },
   'Waterloo Park': { count: 1, matches: isWaterloo, plates: waterlooPlates, exterior: waterlooExterior, y: 15, near: 28000, far: 3400 },
   'Park blocks': { count: 9, matches: isWaterlooBlock, plates: waterlooBlockPlates, exterior: waterlooBlockExterior, displays: waterlooBlockDisplays, y: 22, near: 60000, far: 20000 },
+  'Convention hotels': { count: 2, matches: isConventionHotel, plates: conventionHotelPlates, exterior: conventionHotelExterior, displays: conventionHotelDisplays, y: 10, near: 24000, far: 7500 },
   'Red River rooms': { count: 9, matches: isVenue, plates: venuePlates, exterior: redRiverExterior, displays: redRiverDisplays, y: 14.5, near: 28000, far: 4600 },
 }
 const finite = (g: Batch) => {

@@ -8,6 +8,7 @@ import {ninthNorth} from './ninthNorth'
 import {ninthSouth} from './ninthSouth'
 import {sampsonHouse} from './sampsonHouse'
 import {regency} from './regency'
+import { conventionHotelDisplays, conventionHotelExterior } from './conventionHotels'
 import { redRiverDisplays, redRiverExterior } from './redRiver'
 import { waterlooBlockDisplays, waterlooBlockExterior } from './waterlooBlocks'
 import { waterlooExterior } from './waterloo'
@@ -43,6 +44,7 @@ import { jacintoWaterfrontDisplays, jacintoWaterfrontExterior } from './jacintoW
 import { streetSheet, type StreetSheet } from './streetSheets'
 
 const models = {
+  conventionHotels: { exterior: conventionHotelExterior, displays: conventionHotelDisplays },
   redRiver: { exterior: redRiverExterior, displays: redRiverDisplays },
   waterlooBlocks: { exterior: waterlooBlockExterior, displays: waterlooBlockDisplays },
   waterloo: { exterior: waterlooExterior, displays: () => {} },

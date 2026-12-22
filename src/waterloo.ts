@@ -135,15 +135,6 @@ function deck(g: Batch, ground: Ground, line: [number, number, number][], w: num
     }
   })
 }
-const inside = ([x, z]: Point, p: [number, number][]) => {
-  let q = false
-  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
-    const [a, b] = p[i],
-      [c, d] = p[j]
-    if (b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a) q = !q
-  }
-  return q
-}
 function inlet(g: Batch, ground: Ground, near: boolean) {
   const { x, z, r, inner, deck: floor, rim } = drum,
     n = near ? 48 : 24,

@@ -119,6 +119,8 @@ The [citywide elevation comparison](../docs/setbacks.md) includes an offline che
 
 See [West 10th and San Antonio](../docs/garage.md) for the parking structure, the two sloped roof decks, the county offices and the difference between a surveyed driveway and a game entry.
 
+The east side has five studies: [Rainey Street towers](../docs/rainey-towers.md), [its bungalow bars](../docs/rainey-street.md), [Waterloo Park and the hospital blocks](../docs/waterloo-park.md), [Red River's music rooms](../docs/red-river.md) and [the convention hotels](../docs/convention-hotels.md). They share the facade helpers in `src/towerKit.ts`, which draw one glazed sheet per wall. `tests/east-side.test.ts` holds each set to a triangle budget and compares every drawn roof with its collision height.
+
 ## Walking routes and survey references
 
 Follow Congress south across the lake to the pizza storefronts near Elizabeth, then uphill to Monroe. North of the Capitol, follow the campus walk from Littlefield Fountain toward the Tower. The [site and elevation notes](../docs/avenue.md) describe which features have measurements and which use estimates.

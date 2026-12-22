@@ -339,7 +339,7 @@ function cleared(g: Batch, ground: Ground, near: boolean) {
         r = j / rings,
         R = (j + 1) / rings
       const q = [at(a, r, 0.08), at(a, R, 0.08), at(b, R, 0.08), at(b, r, 0.08)] as [V, V, V, V]
-      g.quad(...q, noise(i, j, 4) > 0.72 ? 0x8f7f66 : 0x9d8c70)
+      g.quad(...q, noise(i, j, 4) > 0.72 ? 0x95866b : 0x9a896e)
       g.uv.splice(-8, 8, ...q.flatMap(([x, , z]) => [22300 + (x % 400), z]))
     }
   if (!near) return

@@ -5,7 +5,7 @@ import type { Building, Point } from './world'
 // Rainey Street's towers in the street-aligned frame: u runs from Red River
 // towards East Avenue, v from Cesar Chavez towards the lake. Heights are
 // absolute metres above the lake datum. Roofs that stood in the 2017 lidar are
-// measured; the later towers use their published heights (docs/rainey-towers.md).
+// measured; the later towers use published or mapped heights (docs/rainey-towers.md).
 export const quincyId = '654779',
   modernId = 'osm-1124723253',
   // The garden shed beside the tower that replaced its neighbours. It keeps

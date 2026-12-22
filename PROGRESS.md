@@ -662,3 +662,9 @@ Exact historical appearance, current street-level evidence, a complete day and n
 ## South First Street
 
 Local revision 4bc51bd uses separate roadway, west and east walks, both Butler underpasses, two stair approaches and two outer ramps. Twelve crossing tests passed. Independent QA loaded older saves at 19 water positions and 165 roadway positions. Occupants recovered with their craft and a 0.50 m jump kept its offset. The [measurements](docs/drake.md) distinguish surveyed grades from the estimated concrete and ironwork. Hardware and late-2026 photo checks remain open.
+
+## The east side
+
+Rebuilt Rainey Street's eighteen towers and forty bar records, Waterloo Park, the hospital and Symphony Square blocks, nine Red River music rooms and the two convention hotels. Three towers had been drawn at the height of the buildings they replaced. The arena demolished in 2024 is now cleared ground. See the [towers](docs/rainey-towers.md), [bars](docs/rainey-street.md), [park and hospital](docs/waterloo-park.md), [Red River](docs/red-river.md) and [hotels](docs/convention-hotels.md).
+
+The new tests caught a wrong wall index that stopped the game from starting, and an old roof position on 735118 that hung over a lower wing. Both are fixed. Views were checked on desktop graphics at High, Medium and Low. No phone was tested. Colours, shop divisions and rear walls are largely inferred, and photographs of Red River date from 2019.

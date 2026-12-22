@@ -1,4 +1,4 @@
-import { side, type Ground } from './brazosFacade'
+import { lamp, side, type Ground } from './brazosFacade'
 import type { Face } from './frontage'
 import type { Batch, V } from './mesh'
 import { darker, festoon, gable, sash } from './raineyRow'
@@ -29,7 +29,7 @@ const cream = 0xdccfae,
   black = 0x25262a,
   red = 0xa5302a,
   white = 0xebe7db,
-  timber = 0xa46d3f,
+  timber = 0x8a6242,
   grey = 0x5d5f66,
   tar = 0x77756f
 type Kit = { g: Batch; near: boolean; l?: Batch; ground: Ground; foot: number; p: (typeof venues)[string]['plates'] }
@@ -123,6 +123,7 @@ function awning(k: Kit, f: Face, c: number, a: number, b: number, y: number, dee
   f.g.quad(f.at(a, y - 0.08, deep), f.at(b, y - 0.08, deep), f.at(b, y + 0.47, 0), f.at(a, y + 0.47, 0), darker(c, 0.55))
   f.plate(darker(c, 0.8), (a + b) / 2, y - 0.04, deep + 0.01, b - a, 0.14)
   if (!k.near) return
+  for (let t = a + 0.8; t < b; t += 1.6) lamp(f, k.l, t, y - 0.1, deep + 0.03, 0.5)
   for (let t = a; t <= b; t += 0.6)
     f.g.quad(f.at(t - 0.02, y + 0.03, deep), f.at(t + 0.02, y + 0.03, deep), f.at(t + 0.02, y + 0.58, 0), f.at(t - 0.02, y + 0.58, 0), darker(c, 0.82))
   if (!posts) for (let t = a + 0.3; t < b; t += 2.4) f.box(0x34373a, t, y + 0.85, deep / 2, 0.04, 0.04, Math.hypot(deep, 1.1), 0, 0.75)
@@ -136,19 +137,25 @@ const builders: Record<string, (k: Kit) => void> = {
     for (const e of [WEST, SOUTH, NORTH]) {
       const f = side(g, p[0], e),
         lo = e === WEST ? 15 : 12,
-        w = near ? 0.46 : 1.6,
-        h = near ? 0.34 : 1.2
+        w = near ? 0.4 : 1.6,
+        h = near ? 0.3 : 1.2
       if (e !== WEST && !near) continue
       // Irregular field stones laid over dark mortar.
       f.plate(0x4d463e, f.m, (lo + 19.6) / 2, 0.02, f.length, 19.6 - lo)
       for (let y = lo, r = 0; y < 19.6; y += h, r++)
-        for (let t = -((r % 2) * w) / 2; t < f.length; t += w) {
-          const n = noise(t * 3, r, e + 2),
-            q = noise(t * 5, r, e + 7),
-            a = Math.max(0, t + 0.02 + 0.06 * n),
-            b = Math.min(f.length, t + w - 0.02 + 0.07 * q)
-          if (b - a < 0.1) continue
-          g.quad(f.at(a, y + 0.05 * n, 0.035), f.at(b, y + 0.05 * q, 0.035), f.at(b - 0.07 * n, y + h - 0.04 * n, 0.045), f.at(a + 0.08 * q, y + h - 0.04 * q, 0.045), stone[Math.floor(n * 6)])
+        for (let t = -((r * 0.37) % 1) * w; t < f.length; t += w) {
+          // Corners wander, so that no two stones share a shape or a course.
+          const j = (i: number, k: number) => (near ? 0.17 : 0) * (noise(t * 3 + i, r, k) - 0.5),
+            a = Math.max(0, t),
+            b = Math.min(f.length, t + w)
+          if (b - a < 0.14) continue
+          g.quad(
+            f.at(Math.max(0, a + j(0, 1)), y + j(0, 2), 0.035),
+            f.at(Math.min(f.length, b - 0.05 + j(1, 1)), y + j(1, 2), 0.04),
+            f.at(Math.min(f.length, b - 0.05 + j(2, 1)), Math.min(19.6, y + h - 0.04 + j(2, 2)), 0.045),
+            f.at(Math.max(0, a + j(3, 1)), Math.min(19.6, y + h - 0.04 + j(3, 2)), 0.04),
+            stone[Math.floor(noise(t * 5, r, e) * 6)]
+          )
         }
     }
     const f = side(g, p[0], WEST),
@@ -180,9 +187,9 @@ const builders: Record<string, (k: Kit) => void> = {
     if (!near) return
     // Painted stock tanks with yuccas.
     for (const t of [1.5, 7.6, 18.4]) {
-      const [x, , z] = f.at(t, 0, 4),
+      const [x, , z] = f.at(t, 0, 2.5),
         q = k.ground(x, z)
-      g.cyl(0x8f9a9c, x, q - 0.1, z, 0.62, 0.62, 0.75, 12)
+      g.cyl(0x8f9a9c, x, q + 0.28, z, 0.6, 0.76)
       for (let i = 0; i < 16; i++) {
         const a = i * 2.4,
           r = 0.5 + 0.25 * noise(i, 3, t)
@@ -220,7 +227,8 @@ const builders: Record<string, (k: Kit) => void> = {
     }
     // One stacked word in place of the real lettering.
     const word = 'LIVE'
-    for (let i = 0; i < word.length; i++) lettering(east, word[i], 8.4, 22.6 - i * 1.72, 0.06, 1.35, red)
+    for (let i = 0; i < word.length; i++)
+      for (const [q, w] of [[0, 0], [0.09, 0], [0, 0.07], [0.09, 0.07]]) lettering(east, word[i], 8.4 + q, 22.6 + w - i * 1.72, 0.06, 1.35, red)
     const patio = side(g, p[2], EAST),
       y = level(k, patio)
     door(k, patio, red, black, 2.4, y, 1.6)
@@ -400,10 +408,10 @@ const builders: Record<string, (k: Kit) => void> = {
     const { g, near, p } = k
     // Yellow brick corner, red neighbour, grey room with coloured panes.
     hall(k, 0, 0xb39a6d, true, 0x8f7a55, 0.5)
-    hall(k, 1, 0x9c4a36, true, 0x7a3a2b, 0.4)
+    hall(k, 1, 0x84503f, true, 0x6a4033, 0.4)
     hall(k, 2, 0x4e6f78, false, 0x3e5a62, 0.5)
     hall(k, 3, 0xc9bba0, true, 0xa99a7c, 0.5)
-    hall(k, 4, 0x8a4a38, true, 0x6d3a2d, 0.6)
+    hall(k, 4, 0x7c5041, true, 0x634033, 0.6)
     hall(k, 5, grey, true, 0x4c4e54, 0.4)
     hall(k, 6, 0xb8aa8c, true, 0x978a6e, 0.3)
     hall(k, 7, 0x6d7b62, false, 0x55614c, 0.3)
@@ -459,7 +467,7 @@ function panes(k: Kit) {
   const { g, near, p } = k,
     f = side(g, p[5], NORTH),
     y = level(k, f),
-    inks = [0x8d3a36, 0x4d6b8a, 0x3f7a55, 0xb8653a, 0x6b4a86, 0x9aa7ab, 0xc7a9a0, 0x7c8f97]
+    inks = [0x85423e, 0x4d6b8a, 0x4a7058, 0xa5684a, 0x5f4c78, 0x9aa7ab, 0xc7a9a0, 0x7c8f97]
   for (const [a, b] of [[1.6, 9.2], [14, 21.6]]) {
     f.box(timber, (a + b) / 2, y + 0.55, 0.12, b - a + 0.3, 0.22, 0.24)
     f.box(timber, (a + b) / 2, y + 4.05, 0.12, b - a + 0.3, 0.22, 0.24)

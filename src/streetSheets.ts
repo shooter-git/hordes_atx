@@ -8,6 +8,7 @@ import {isNinthNorth,ninthNorthPlates} from './ninthNorthPlan'
 import {isNinthSouth,ninthSouthPlates} from './ninthSouthPlan'
 import {isSampsonHouse,sampsonHousePlates} from './sampsonHousePlan'
 import {isRegency,regencyPlates} from './regencyPlan'
+import { conventionHotelPlates, isConventionHotel } from './conventionHotelsPlan'
 import { isVenue, venuePlates } from './redRiverPlan'
 import { isWaterlooBlock, waterlooBlockHeight, waterlooBlockPlates } from './waterlooBlocksPlan'
 import { isWaterloo, waterlooPlates } from './waterlooPlan'
@@ -45,6 +46,7 @@ import type { World } from './world'
 // Share one classification between simulation, occlusion, facade and display
 // passes. Keep the renderer out of the simulation's import graph.
 const sheets = {
+  conventionHotels: { matches: isConventionHotel, plates: conventionHotelPlates },
   redRiver: { matches: isVenue, plates: venuePlates },
   waterlooBlocks: { matches: isWaterlooBlock, plates: waterlooBlockPlates },
   waterloo: { matches: isWaterloo, plates: waterlooPlates },
