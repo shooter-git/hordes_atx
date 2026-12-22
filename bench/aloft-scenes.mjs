@@ -5,13 +5,13 @@ const wing = (hour) => `(() => {
   Object.assign(P, { x: v.x, z: v.z, y: v.y, vehicle: v.id, roof: '' })
   v.driver = P.id
   window.craft = v
-  // Over West Sixth, sixty metres up, heading east.
-  Object.assign(v, { x: -760, z: 545, y: atx.sim.ground(-760, 545) + 42, yaw: 1.57, speed: 11 })
+  // Over Congress Avenue, eighteen metres up, toward the Capitol.
+  Object.assign(v, { x: -272, z: 748, y: atx.sim.ground(-272, 748) + 18, yaw: 0.345, speed: 11 })
   Object.assign(v.wing, { landed: false, inflation: 1, throttle: 0.4 })
-  s.zombies = Array.from({ length: 46 }, (_, i) => body(-700 + ((i * 37) % 190), 540 + ((i * 53) % 34) - 17, { kind: i % 5 ? 'shambler' : 'runner' }))
+  s.zombies = Array.from({ length: 150 }, (_, i) => { const z = 725 - ((i * 29) % 260); return body(-z * 0.35 + ((i * 37) % 16) - 17, z, { kind: i % 5 ? 'shambler' : 'runner', yaw: i }) })
   atx.sim.recount()
   hold('Rifle')
-  live(80, { forward: 0.35, pitch: -0.3 })
+  live(20, { forward: 0.35, pitch: -0.3 })
 })()`
 const shots = {
   rifle: () => live(20, { forward: 0.35, pitch: -0.35, yaw: 0.2 }),
@@ -148,7 +148,7 @@ const film = async (t) => {
   if (t < 31) {
     const s = Math.sin(jet.yaw), c = Math.cos(jet.yaw)
     const at = ([u, v, h]) => [F.pad.x + u * F.pad.s + v * F.pad.c, F.pad.y + h, F.pad.z - u * F.pad.c + v * F.pad.s]
-    if (enter(1)) {
+    if (t < 23 && enter(1)) {
       F.clear(); F.pad = { x: jet.x, y: jet.y, z: jet.z, s, c }
       const [x, y, z] = at([-9.2, 3.2, 0]); Object.assign(P, { x, y, z, roof: '548904' }); hold('Pistol', 12)
       F.yaw = jet.yaw - 0.32; F.pitch = -0.08; await F.settle()
@@ -156,8 +156,8 @@ const film = async (t) => {
     if (t < 18.4) { ease(jet.yaw - 0.32 - 0.1 * (t - 15), -0.1); go({ forward: 0.7 }) }
     else if (t < 23) { const a = mix(2.5, 4.4, (t - 18.4) / 4.6); await F.away(at([Math.cos(a) * 13, Math.sin(a) * 13, mix(3, 8, (t - 18.4) / 4.6)]), at([0, 0, 0.8])) }
     else if (t < 27.5) {
-      if (enter(2)) { F.sit(jet); jet.air.landed = true; F.yaw = 0; F.pitch = -0.05; await F.settle(8) }
-      F.ease(0, t > 25 ? -0.28 : -0.05, 0.04); go({ brake: t < 25, forward: t > 24.4 ? 1 : 0 })
+      if (enter(2)) { F.sit(jet); jet.air.landed = true; F.yaw = 0; F.pitch = -0.05; await F.settle(8); for (let i = 0; i < 40; i++) atx.sim.step({ [P.id]: { brake: true } }) }
+      ease(0, t > 25 ? -0.3 : -0.05, 0.04); go({ brake: t < 25.4, forward: t > 24.2 ? 1 : 0 })
     } else {
       if (enter(3)) { S.hours = 22; F.clear(); Object.assign(jet, { x: F.pad.x, y: F.pad.y, z: F.pad.z, speed: 0, yaw: Math.atan2(F.pad.s, F.pad.c) }); jet.air.landed = true; jet.air.vy = 0; Object.assign(P, { x: F.pad.x + 4, y: F.pad.y, z: F.pad.z, roof: '548904' }); await F.settle(8) }
       const a = mix(3.6, 2.2, (t - 27.5) / 3.5); await F.away(at([Math.cos(a) * 14, Math.sin(a) * 12, 4.5]), at([1, 0, 0.6]))
@@ -179,7 +179,7 @@ const film = async (t) => {
       for (let i = 0; i < 90; i++) list.push([x + 16 + ((i * 37) % 48), z - 34 + ((i * 53) % 44)])
       F.crowd(list); hold('Rifle'); F.yaw = 0.6; F.pitch = -0.6; await F.settle(16)
     }
-    const off = track(bag, 1.7, 0.1, 6); go({ fire: off < 1.6 && t > 43 && (t * 8 % 8) < 5, aim: t > 46 && t < 48, power: bag.bag.vy < -0.3 }); return
+    const off = track(bag, 1.7, 0.1, 17); go({ fire: off < 1.6 && t > 43 && (t * 8 % 8) < 5, aim: t > 46 && t < 48, power: bag.bag.vy < -0.3 }); return
   }
   if (t < 54.5) {
     if (enter(7)) { F.clear(); Object.assign(bag, { x: -900, z: 660, y: 125 }); Object.assign(bag.bag, { landed: false, lift: 0, vy: 0, vx: 6, vz: 0 }); F.sit(bag); F.yaw = 1.1; F.pitch = -0.1; await F.settle(16) }
