@@ -4,6 +4,7 @@ import { random, type Batch, type V } from './mesh'
 import type { Planting } from './trees'
 import type { Point } from './world'
 import { title } from './woodmansee'
+import { floodWall } from './windowGrid'
 import {
   bankRail,
   barriers,
@@ -61,11 +62,11 @@ const angle = -0.306
 // The painted city material reads these reserved UV ranges: formed concrete
 // with pores and streaks from 11000, coarse aggregate from 22000. Everything
 // here is laid four vertices at a time, so each face can be projected on its own.
-function skin(g: Batch, first: number, from = 11050) {
+function skin(g: Batch, first: number, from = 11050, floor = false) {
   const { pos, uv } = g
   for (let i = first; i + 3 < pos.length / 3; i += 4) {
     const y = [0, 1, 2, 3].map((k) => pos[3 * (i + k) + 1])
-    const flat = Math.max(...y) - Math.min(...y) < 0.12
+    const flat = floor || Math.max(...y) - Math.min(...y) < 0.12
     const dx = Math.abs(pos[3 * i] - pos[3 * i + 6]) + Math.abs(pos[3 * i] - pos[3 * i + 3]),
       dz = Math.abs(pos[3 * i + 2] - pos[3 * i + 8]) + Math.abs(pos[3 * i + 2] - pos[3 * i + 5])
     for (let k = i; k < i + 4; k++) {
@@ -369,7 +370,13 @@ function pylonBody(g: Batch, near: boolean) {
     const f = south ? wall(g, p(u0, v1), p(u1, v1), 0) : wall(g, p(u1, v0), p(u0, v0), 0)
     // wall() faces to the right of its line; these run so that is outward.
     const s = 1
+    const face = g.pos.length / 3
     f.box(0xb9bdbb, f.m, 36.5, s * 0.03, 2.62, 4.3, 0.07)
+    // After dark the floodlight on the bank washes the panel.
+    for (let i = face; i < g.pos.length / 3; i++) {
+      g.uv[2 * i] = floodWall + 1.3
+      g.uv[2 * i + 1] = (g.pos[3 * i + 1] - 34.9) * 0.55
+    }
     for (const h of [32.92, 34.05]) f.plate(0x908c82, f.m, h, s * 0.006, f.length, 0.05)
     for (const t of [0.3, f.length - 0.3]) f.plate(0x98948a, t, 34.6, s * 0.007, 0.035, 9.6)
     if (!near) {
@@ -405,7 +412,7 @@ function pylonBody(g: Batch, near: boolean) {
   }
 }
 
-function ground(g: Batch, near: boolean, light: boolean) {
+function ground(g: Batch, near: boolean) {
   const pitch = near ? 0.95 : 2.2
   const first = g.pos.length / 3
   // Mulch, one row at a time between the edging or wall and the far side.
@@ -494,7 +501,7 @@ function ground(g: Batch, near: boolean, light: boolean) {
     (v) => 9.3 + 0.58 * (v - 16.4),
     () => 23.5
   )
-  if (light) skin(g, first, 22000)
+  skin(g, first, 22000, true)
   const floor = g.pos.length / 3
   const paved = (u0: number, v0: number, u1: number, v1: number, color = slab) => {
     const cols = Math.ceil((u1 - u0) / (pitch * 1.9)),
@@ -513,9 +520,9 @@ function ground(g: Batch, near: boolean, light: boolean) {
   paved(29.4, -3.2, 35.5, 10.1)
   paved(23.6, 9.1, 27.75, 25.6)
   paved(27.75, 9.1, 29.5, 10.1)
-  skin(g, floor)
+  skin(g, floor, 11050, true)
   if (!near) return
-  // Joints, a paler band and covers in the walk itself.
+  // A paler band and covers in the walk, which has its own joints.
   const line = (a: Point, b: Point, w: number, c: number, up: number) => {
     const f = wall(g, p(...a), p(...b), 0),
       n = Math.ceil(f.length / 1.5)
@@ -539,9 +546,6 @@ function ground(g: Batch, near: boolean, light: boolean) {
   const strips = g.pos.length / 3
   line([7.75, 1.2], [7.75, 24], 0.92, 0xd2cec4, 0.064)
   skin(g, strips)
-  for (let v = -13.2; v < 24; v += 2.75)
-    line([v < 12.5 ? 2.5 : 3.8, v], [v < -7 ? 7.2 : v < 1 ? 7.8 : 9, v], 0.022, seam, 0.068)
-  line([5.35, -14], [5.35, 24], 0.022, seam, 0.068)
   line([7.28, 1.2], [7.28, 24], 0.02, seam, 0.068)
   line([8.22, 1.2], [8.22, 24], 0.02, seam, 0.068)
   const cover = (u: number, v: number, r: number, c: number) => {
@@ -714,7 +718,7 @@ function sheared(
   }
 }
 
-function floodlight(g: Batch, u: number, v: number, near: boolean, turn: number) {
+function floodlight(g: Batch, light: Batch, u: number, v: number, near: boolean, turn: number) {
   const y = bed(u, v),
     k = g.pos.length / 3
   g.box(0xa09a8c, ...at(u, v, y + 0.16), 0.88, 0.46, 0.58, angle)
@@ -739,6 +743,13 @@ function floodlight(g: Batch, u: number, v: number, near: boolean, turn: number)
         )
       g.quad(w(i), w(i + 1), w(9 - i), w(10 - i), 0x25292b)
     }
+  light.quad(
+    side(0.09, -0.12, 1.04),
+    side(0.09, 0.12, 1.04),
+    side(0.05, 0.12, 1.16),
+    side(0.05, -0.12, 1.16),
+    0xffe9c4
+  )
   g.quad(
     side(-0.16, -0.23, 1.32),
     side(-0.16, 0.23, 1.32),
@@ -903,12 +914,12 @@ let lay: Grade = () => steps.low
 export function justiceCourt(g: Batch, light: Batch, grade: Grade, near: boolean) {
   lay = grade
   walkLevel = (u, v) => grade(...p(u, v))
-  ground(g, near, true)
+  ground(g, near)
   terrace(g, near)
   flights(g, near)
   pylonBody(g, near)
   edgeBlocks(g, near)
-  for (const [i, [u, v]] of floodlights.entries()) floodlight(g, u, v, near, i ? 2.4 : -0.6)
+  for (const [i, [u, v]] of floodlights.entries()) floodlight(g, light, u, v, near, i ? 2.4 : 1.2)
   overhang(g, light, near)
   furnish(g, near)
   const rail = ([a, b]: Point[], n: number) => {
