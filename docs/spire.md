@@ -60,3 +60,12 @@ there, so one set of moves (`spireMoves.ts`) serves a street, a wall and a car
 roof, and planted hands stay planted. `carcass.ts` hides the jump from floor to
 wall and lets the rope hang. Move lengths are in `spireTiming.ts`, which the
 simulation reads; `tests/spire.test.ts` holds the two together.
+
+`pipeline/creatures/make.sh spire` forges, paints and packs it.
+
+## Recordings it still wants
+
+Its harness is a falling cartridge case, its joints a shotgun's rack, its hold on
+a wall a scrape of glass. Better, once recorded: carabiners knocking on a loose
+harness; knuckles and tent poles cracking; nails on stone, dragged slowly and
+fast; a throat clicking with no voice behind it.

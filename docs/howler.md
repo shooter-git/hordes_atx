@@ -53,3 +53,12 @@ Made as the Spire is (`docs/spire.md`), from `pipeline/creatures/howler/form.py`
 `howler.ts` drives four numbers of its own from the clips: how full each lung is,
 how far the ribs have parted, and how hard the strings ring. The cable and the
 hair hang (`carcass.ts`).
+
+`pipeline/creatures/make.sh howler` forges, paints and packs it.
+
+## Recordings it still wants
+
+Its calls are the game's one howl at different pitches, layered. Better, once
+recorded: a long wet breath drawn in (its tell); a sung low call, a hunting call
+and a broken one, each a different voice of the same throat; gut strings let go
+one after another (cut off mid-call); a bellows tearing.
