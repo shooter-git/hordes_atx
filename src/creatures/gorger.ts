@@ -229,6 +229,7 @@ class GorgerView implements CreatureView {
     }
     const phase = b?.phase ?? 0
     u.wet.value += ((phase >= 2 ? 0.45 : 0.12) - u.wet.value) * Math.min(1, dt)
+    u.distant.value = 1
     u.drained.value = dead ? Math.min(1, this.clock / 25) : 0
     const beat = this.age * (phase >= 2 ? 2.1 : 1.05)
     const thump = Math.pow(Math.max(0, Math.sin(beat * Math.PI * 2)), 6) + 0.6 * Math.pow(Math.max(0, Math.sin(beat * Math.PI * 2 - 1.1)), 8)

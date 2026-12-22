@@ -65,8 +65,8 @@ def skin():
     p, a = P[m], ao[m]
     n = len(p)
     broad, mid, fine = fbm(p, 2.6 / s, 4, 1), fbm(p, 11 / s, 4, 2), fbm(p, 60, 3, 3)
-    c = mix(flat(0xa08470, n), lin(0x7d6a58), step(0.35, 0.70, broad))
-    c = mix(c, lin(0x6e6448), step(0.50, 0.72, fbm(p, 4.2 / s, 3, 4)) * 0.55)
+    c = mix(flat(0x846c5c, n), lin(0x625247), step(0.35, 0.70, broad))
+    c = mix(c, lin(0x544d3a), step(0.50, 0.72, fbm(p, 4.2 / s, 3, 4)) * 0.55)
     c = mix(c, lin(0x5a3a42), step(0.52, 0.74, mid) * 0.62)
     c = c * (0.86 + 0.28 * fine)[:, None]
     r = 0.56 - 0.18 * step(0.45, 0.70, fbm(p, 6 / s, 3, 5)) + 0.10 * (fine - 0.5)
@@ -126,22 +126,29 @@ def skin():
 
     # ---- The bag ----
     q = p + 0.05 * s * (fbm(p, 5 / s, 3, 40)[:, None] - 0.5)
-    pink = mix(flat(0xa9705f, n), lin(0x7c3a34), step(0.38, 0.66, fbm(q * (1, 0.45, 1), 6 / s, 4, 41)))
-    pink = mix(pink, lin(0xb79a72), step(0.56, 0.74, fbm(q, 3.4 / s, 3, 42)) * 0.6)
+    sag = fbm(q * (1, 0.45, 1), 6 / s, 4, 41)
+    hide = mix(flat(0x6d4a42, n), lin(0x3b1f20), step(0.36, 0.64, sag))
+    hide = mix(hide, lin(0x6b6048), step(0.54, 0.74, fbm(q, 3.4 / s, 3, 42)) * 0.55)
+    hide = mix(hide, lin(0x2c1a29), step(0.52, 0.72, fbm(q, 8 / s, 4, 45)) * 0.60)
+    hide = hide * (0.80 + 0.40 * fine)[:, None]
     big = veins(p, 3.6, 43, 0.075)
     small = veins(p, 9.5, 44, 0.06) * 0.7
-    pink = mix(pink, lin(0x35121f), np.clip(big * 0.85 + small * 0.55, 0, 1))
-    c = mix(c, pink, bag * 0.94)
-    h += bag * (big * 0.0034 + small * 0.0014) * s
-    r = r + (0.30 - r) * bag * (0.55 + 0.45 * step(0.35, 0.6, mid))
-    # Against the light, whoever is in there is a shape.
-    inside = [i for i, e in enumerate(who) if e[7].startswith('crop')]
-    shade = np.zeros(n, np.float32)
-    if inside:
-        shade = step(0.10 * s, 0.018, d[:, inside].min(1))
-    glow = (0.92 - 0.72 * shade) * (1 - 0.6 * np.clip(big + small * 0.5, 0, 1))
+    web = veins(p, 23, 46, 0.05) * step(0.42, 0.62, fbm(p, 4 / s, 2, 47))
+    hide = mix(hide, lin(0x1c0b18), np.clip(big * 0.85 + small * 0.60 + web * 0.40, 0, 1))
+    # Whoever is under it draws it tight and bloodless, with the dark round them.
+    lift = F.pressed(p, form) / F.MOST[form]
+    shade, taut = step(0.02, 0.30, lift), step(0.45, 0.95, lift)
+    hide = hide * (1 - 0.50 * shade * (1 - taut))[:, None]
+    hide = mix(hide, lin(0x9a7c69) * (0.75 + 0.5 * fine)[:, None], taut * 0.52 * (1 - 0.6 * big))
+    sunk_in = F.pressed(p, form, True)
+    hide = mix(hide, lin(0x140607), step(0.06, 0.42, sunk_in) * 0.94)
+    c = mix(c, hide, bag * 0.96)
+    h += bag * (big * 0.0040 + small * 0.0018 + web * 0.0007) * s
+    r = r + (0.22 + 0.12 * sag - r) * bag * (0.72 + 0.28 * step(0.35, 0.6, mid))
+    # Thin only in places. Against the light, whoever is in there is a shape.
+    worn = step(0.44, 0.66, fbm(q, 4.4 / s, 3, 48))
+    glow = (0.16 + 0.62 * worn) * (1 - 0.80 * shade) * (1 - 0.7 * np.clip(big + small * 0.5, 0, 1))
     t = t + (glow - t) * bag
-    c = mix(c, c * np.array([0.60, 0.46, 0.50], np.float32), bag * shade * 0.75)
     # Folded skin at armpits, groin and under the jaw is thin too.
     t = np.maximum(t, 0.40 * step(0.55, 0.30, a) * (1 - bag))
 
@@ -162,11 +169,17 @@ def skin():
         cc = mix(c[on], tone, step(0.05, 0.30, u))
         if form != 'small':
             # What is left of a sleeve, a watch strap, a wristband from some festival.
-            cuff = step(0.03, 0.10, u) * step(0.62 - 0.16 * i, 0.50 - 0.16 * i, u + 0.12 * (rag[on] - 0.5))
-            cc = mix(cc, flat((0x3e4c60, 0x6a2c28, 0x969c2e, 0x34363a)[i], len(q)) * (0.7 + 0.6 * value(q, 120, 9))[:, None], cuff)
+            hem = u + 0.34 * (rag[on] - 0.5) + 0.10 * (value(q, 60, 34) - 0.5)
+            cuff = step(0.03, 0.10, u) * step(0.62 - 0.16 * i, 0.58 - 0.16 * i, hem)
+            # Worn through, and stiff with what it has been dragged in.
+            cuff = cuff * step(0.34, 0.40, fbm(q, 17, 4, 35) + 0.10 * (value(q, 90, 36) - 0.5))
+            wool = flat((0x343a42, 0x43302b, 0x55523a, 0x2b2c2e)[i], len(q)) * (0.6 + 0.6 * value(q, 120, 9))[:, None]
+            wool = mix(wool, lin(0x241a14), 0.25 + 0.65 * step(0.32, 0.62, fbm(q, 12, 4, 37)))
+            wool = mix(wool, lin(0x230706), step(0.10, 0.0, np.abs(hem - (0.58 - 0.16 * i))) * 0.8)
+            cc = mix(cc, wool, cuff)
             strap = step(0.012, 0.009, np.abs(u - 0.87) * np.linalg.norm(y - x))
             if i in (0, 2):
-                cc = mix(cc, flat((0x15130f, 0, 0x2c8f8a)[i], len(q)), strap)
+                cc = mix(cc, flat((0x15130f, 0, 0x2f3a38)[i], len(q)), strap)
         dirt = step(0.30, 0.62, fbm(q, 22, 4, 50) + 0.45 * w + 0.10)
         cc = mix(cc, lin(0x2b1512), dirt * (0.35 + 0.5 * w))
         c[on] = cc
@@ -201,7 +214,7 @@ def skin():
     wet = np.maximum(drip, step(0.10 * s, 0.02 * s, rim) * step(0.30, 0.52, mid + 0.15))
     mouth = np.linalg.norm((p - ring.mean(0)) / (ring[:, 0].max(), 0.30 * s, 0.45 * s), axis=1)
     gullet = step(1.0, 0.72, mouth) * step(0.55, 0.30, a)
-    c = mix(c, mix(flat(0x5a0e0a, n), lin(0x240705), step(0.4, 0.7, rag)), wet * 0.88)
+    c = mix(c, mix(flat(0x5a0e0a, n), lin(0x240705), step(0.4, 0.7, rag)), wet * (0.88 - 0.55 * bag * step(0.3, 0.7, lift)))
     c = mix(c, flat(0x3a0b0c, n), gullet * 0.85)
     r = r + (0.20 - r) * np.maximum(wet, gullet)
     h += wet * 0.0012 * s

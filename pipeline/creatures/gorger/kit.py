@@ -85,12 +85,12 @@ class Grid:
         # What was added knows its distance only close by: work it out in full first.
         out = c.true(0.0, r * 1.5).true(r, r * 1.5)
         out.d += r
-        out = out.true(0.0, 0.06)
+        out = out.true(0.0, 0.11)
         if coarse == 1:
             return out
         fine = self.like()
         for w in fine.slabs():
-            fine.d[w] = out.at(fine.points(w), 0.06)
+            fine.d[w] = out.at(fine.points(w), 0.11)
         return fine
 
     def part(self, lo, hi):
@@ -178,6 +178,11 @@ POSES = {
 }
 
 
+# Face and palms to the wall of the bag, climbing for its mouth.
+POSES['rise'] = dict(waist=(-14, 0, 3), neck=(-8, 0, 8), arm_l=(150, 0, -2), fore_l=(24, 0, -8), arm_r=(104, 0, -10), fore_r=(72, 0, 6))
+POSES['sink'] = dict(waist=(-12, 0, 0), neck=(-8, 8, -14), arm_l=(100, 0, 10), fore_l=(76, 0, -8), arm_r=(146, 0, 0), fore_r=(30, 0, 8))
+
+
 # What comes out through him; the rest of them stays in.
 OUT = ('head', 'chest', 'arm_l', 'arm_r', 'fore_l', 'fore_r')
 
@@ -241,6 +246,43 @@ def person(b, pose, front, up, at, only=OUT):
             put(g(shape), k, (((P(K), sh),) if low else ()) + ((P(H), th),), ('shin_' if low else 'leg_') + side)
         put(g(ball((0.099, 0.045, -0.055), (0.045, 0.042, 0.125))), 0.02, ((P(K), sh), (P(H), th)), 'shin_' + side)
     return out
+
+
+def soft(a, r):
+    """A blur of about r samples, by three passes of a box."""
+    n = max(1, int(round(r)))
+    for axis in (0, 1):
+        for _ in range(3):
+            c = np.cumsum(np.pad(a, [(n + 1, n) if k == axis else (0, 0) for k in (0, 1)], mode='edge'), axis)
+            hi, lo = [slice(None)] * 2, [slice(None)] * 2
+            hi[axis], lo[axis] = slice(2 * n + 1, None), slice(None, -2 * n - 1)
+            a = (c[tuple(hi)] - c[tuple(lo)]) / (2 * n + 1)
+    return a.astype(np.float32)
+
+
+def emboss(b, pose, up, depth, most, only=OUT, step=0.005):
+    """
+    How somebody lying under a sheet lifts it, as (heights, hollows, low corner, step):
+    a posed body facing the sheet, its breastbone `depth` behind. Nothing
+    lifts it much above `most`; the sheet hangs from peak to peak.
+    """
+    shapes = person(b, pose, (0, 0, -1), up, (0, 0, 0), only=only)
+    lo, hi = np.min([s[0] for s, _, _ in shapes], 0) - 0.10, np.max([s[1] for s, _, _ in shapes], 0) + 0.10
+    hi[2] = -depth + 0.012
+    g = Grid(lo, hi, step)
+    for s, k, _ in shapes:
+        g.add(s, k)
+    solid = g.d < 0
+    first = np.argmax(solid, 2)
+    x, y = np.indices(first.shape)
+    here, before = g.d[x, y, first], g.d[x, y, np.maximum(first - 1, 0)]
+    z = g.lo[2] + step * (first - np.clip(here / np.minimum(here - before, -1e-6), 0, 1))
+    h = np.where(solid.any(2), np.maximum(-z - depth, 0), 0).astype(np.float32)
+    broad = soft(h, 0.016 / step)
+    out = most * (1 - np.exp(-broad / most)) + np.clip(0.95 * (h - broad), -0.55 * most, 0.55 * most)
+    out = np.maximum(out, 0.80 * soft(np.maximum(out, 0), 0.022 / step))
+    out = soft(np.maximum(out, 0), 1)
+    return out, np.clip((soft(out, 0.014 / step) - out) / (0.10 * most), 0, 1), g.lo[:2], step
 
 
 def limb(b, kind, a, z, roll=0.0, side=1, curl=None, foot=True):

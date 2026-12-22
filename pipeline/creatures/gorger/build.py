@@ -141,7 +141,8 @@ o_teeth = solid('teeth', *g.mesh())
 inside = next((e for e in EATEN[form] if e[7] == 'crop2'), None)
 if inside:
     b, _, pose, front, up, at, *_ = inside
-    shapes = [(s, k) for s, k, _ in K.person(b, pose, front, up, at, only=F.out_of(form))]
+    # Well inside: only the tear shows them.
+    shapes = [(s, k) for s, k, _ in K.person(b, pose, front, up, np.array(at) - np.array(front) * 0.20 * R.SIZE[form], only=F.out_of(form))]
 else:
     c = np.array(J[form]['crop2'], float)
     shapes = [(s, k) for d in ((-0.03, 0.10), (0.035, 0.05)) for s, k, _ in K.limb({}, 'arm', c + (d[0], d[1], 0.05), c + (d[0] * 1.4, d[1] - 0.24, 0.01), curl=0.7)]
@@ -303,5 +304,5 @@ for lo, (k, *_) in zip(lows, plan):
 c = {k: np.concatenate(v) for k, v in cols.items()}
 j = joints(form)
 bones = [(n, p, tuple(j[n] - (j[p] if p else 0))) for n, p in BONES]
-ship(f'{out}/arrays', 'gorger', form, c['pos'], c['nor'], c['uv'], c['w'], c['part'], c['region'], c['idx'].ravel(), bones, pores={'small': 14, 'grown': 22, 'huge': 30}[form])
+ship(f'{out}/arrays', 'gorger', form, c['pos'], c['nor'], c['uv'], c['w'], c['part'], c['region'], c['idx'].ravel(), bones, pores={'small': 18, 'grown': 34, 'huge': 54}[form])
 say('vertices', len(c['pos']), 'triangles', len(c['idx']))

@@ -4,10 +4,11 @@ import test from 'node:test'
 import * as T from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { anatomy } from '../src/creatures/gorger'
-import { gorgerMoves } from '../src/creatures/gorgerMind'
+import { gorger, gorgerMove, gorgerMoves } from '../src/creatures/gorgerMind'
 import { readForms } from '../src/creatures/model'
 import { Rig } from '../src/creatures/rig'
 import { GorgerBody, loadGorger } from '../src/gorger'
+import { createSim } from '../src/sim'
 
 const file = readFileSync('public/models/creatures/gorger.bin')
 await MeshoptDecoder.ready
@@ -62,4 +63,106 @@ test('a frame rehearsed behind the menu meets every shader the creatures need, a
   assert.ok(shaders.size && shaders.size <= 2, [...shaders].join())
   body.dispose()
   assert.equal(body.object.parent, null)
+})
+
+// ---- The fight ------------------------------------------------------------
+
+/** A flat street, somebody on it, and a Gorger `away` metres off that has seen them. */
+async function duel(mass: number, away: number) {
+  const field = { buildings: [{ id: 'hall', h: 50, p: [[-60, -10], [-40, -10], [-40, 10], [-60, 10]] }], terrain: { x: -2200, z: -2200, step: 5000, cols: 2, rows: 2, heights: [4, 4, 4, 4] }, water: [], roads: [{ name: 'Congress', p: [[0, 1250], [0, -550]], w: 20 }] }
+  const sim = await createSim(field as never, ['one'])
+  const s = sim.state
+  Object.assign(s, { zombies: [], vehicles: [], pickups: [], caches: [], gas: [], infiltration: false, hours: 10, nextWave: 1e9 })
+  const p = s.players.one
+  Object.assign(p, { x: 300, y: 4, z: 300 + away, yaw: 0, pitch: 0 })
+  const g = sim.spawn({ x: 300, y: 4, z: 300 }, '', 'gorger')
+  Object.assign(g, { mass, hp: 640 + 165 * mass, yaw: Math.PI })
+  sim.step({ one: {} })
+  const b = g.beast!
+  b.phase = 1
+  /** One tick of running about it: right, sideways to it; out, away from it. What it cost. */
+  const step = (right: number, out = 0) => {
+    p.hp = 100
+    s.zombies = s.zombies.filter((o) => o === g || o.mother === g.id)
+    const yaw = Math.atan2(g.x - p.x, p.z - g.z)
+    const events = sim.step({ one: { yaw, right, forward: -out, sprint: true } })
+    return { cost: 100 - p.hp, events }
+  }
+  /** Lets it see which way they are running, then starts a move. */
+  const provoke = (name: string, right: number) => {
+    for (let i = 0; i < 45; i++) {
+      Object.assign(b.mind, { cool: 9, chargeIn: 9, throwIn: 9, vomitIn: 9 })
+      b.move = 0
+      Object.assign(g, { x: 300, z: 300 })
+      step(right)
+    }
+    Object.assign(b, { move: gorgerMoves.findIndex((m) => m.name === name), t: 0, aim: 'one' })
+    b.mind.landed = 0
+  }
+  return { sim, s, p, g, b, step, provoke }
+}
+
+test('the Gorger charges where you are going, and a change of direction beats it', async () => {
+  for (const mass of [0, 9, 20])
+    for (const turns of [false, true]) {
+      const { b, step, provoke } = await duel(mass, 10)
+      provoke('charge-tell', 1)
+      let cost = 0,
+        way = 1
+      for (let i = 0; i < 60 * 4; i++) {
+        if (turns && gorgerMoves[b.move].name === 'charge' && b.t > 0.35) way = -1
+        cost += step(way).cost
+        if (gorgerMoves[b.move].name === 'skid') break
+      }
+      if (turns) assert.equal(cost, 0, `${mass} eaten: turned back and still hit for ${cost}`)
+      else assert.ok(cost > 20, `${mass} eaten: ran on in a line and lost only ${cost}`)
+    }
+})
+
+test('running rings round the Gorger is no longer safe, and getting out of reach of a blow is', async () => {
+  for (const mass of [0, 9, 20])
+    for (const name of ['sweep', 'slam', 'grab']) {
+      const run = async (leaves: boolean) => {
+        const { b, step, provoke } = await duel(mass, 1.6 + mass * 0.07)
+        provoke(name, 1)
+        let cost = 0
+        for (let i = 0; i < 70 && gorgerMove(b) === name; i++) {
+          const out = leaves && b.t > 0.4
+          cost += step(out ? 0 : 1, out ? 1 : 0).cost
+        }
+        return cost
+      }
+      assert.ok((await run(false)) > 5, `${mass} eaten: circled a ${name} for nothing`)
+      assert.equal(await run(true), 0, `${mass} eaten: backed out of a ${name} and still hit`)
+    }
+})
+
+test('every blow is heard coming, more than half a second ahead, and none kills from full health', async () => {
+  const warning = /^gorger-(heave|roar|retch|rage|charge)$/
+  for (const mass of [0, 9, 20, gorger.maxMass]) {
+    const { s, b, step } = await duel(mass, 6)
+    let heard = -99,
+      move = ''
+    for (let i = 0; i < 60 * 50; i++) {
+      const flying = s.hurled?.length
+      const { cost, events } = step(i % 1500 < 750 ? 1 : 0)
+      for (const e of events) if (e.type === 'beast' && warning.test(e.name) && e.name !== 'gorger-charge') heard = i
+      assert.ok(cost < 85, `${mass} eaten: one blow took ${cost}`)
+      // Not the spat-up ones; a shaking was heard as the grab, a
+      // body in the air as the throw.
+      if (cost > 15 && !flying && events.some((e) => e.type === 'hurt' && e.name === 'gorger') && !['shake', 'toss', 'torn-loose'].includes(gorgerMove(b))) assert.ok(i - heard > 30, `${mass} eaten: ${gorgerMove(b)} after ${move} came ${(i - heard) / 60} s after its warning`)
+      move = gorgerMove(b)
+    }
+  }
+})
+
+test('choking, the Gorger stands helpless for two seconds', async () => {
+  const { b, step } = await duel(9, 6)
+  Object.assign(b, { move: gorgerMoves.findIndex((m) => m.name === 'choke'), t: 0 })
+  let ticks = 0
+  while (gorgerMove(b) === 'choke' && ticks < 600) {
+    step(0)
+    ticks++
+  }
+  assert.ok(Math.abs(ticks / 60 - gorger.choke) < 0.1, ticks / 60 + ' s')
 })
