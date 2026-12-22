@@ -3,7 +3,8 @@ import { byCourts, byPolice } from './guardedGround'
 import { policeId } from './policeHqPlan'
 import { parkingLocal, parkingPoint } from './parkingSites'
 import { packedWing, powerWing, pad, shores, type Wing } from './paramotor'
-import { carried, eyeIn, hands, openCraft, shoved, wingMode, wingModes } from './openCraft'
+import { aloft, carried, eyeIn, hands, openCraft, shoved, wingMode, wingModes } from './openCraft'
+import { aboard, balloonName, balloonSpec, drift as float, envelopeHit, moored, mooring, stood, type Bag } from './balloon'
 import {guadStack} from './guadStackPlan'
 import { openingHour, outageHour, simulationHz } from './gridPower'
 import {streetDecks} from './streetDecks'
@@ -79,7 +80,7 @@ export type Airframe={sling?:{id:string,crate?:boolean},thermal?:boolean,arm?:Pa
 // ladder: the top of a raised aerial ladder; fall: vertical speed of a
 // vehicle dropped from the winch; slung: the aircraft carrying it.
 export type Gun={ammo:number,reserve:number,reload:number,cooldown:number}
-export type Vehicle=Body & {alarmed?:boolean,name:string,driver:string,air?:Airframe,wing?:Wing,
+export type Vehicle=Body & {alarmed?:boolean,name:string,driver:string,air?:Airframe,wing?:Wing,bag?:Bag,
  kits?:Partial<Record<Kit,boolean>>,fitting?:{kit:Kit,by:string,t:number},mode?:string,trigger?:boolean,
  water?:number,foam?:number,flares?:number,can?:boolean,lights?:boolean,lamp?:boolean,grill?:boolean,cargo?:boolean,
  jingle?:boolean,runaway?:number,dust?:number,dusting?:boolean,
@@ -178,15 +179,15 @@ export const fitted=(v:Vehicle,k:Kit)=>!!holder(v).kits?.[k]
 // The Fire selections a ground vehicle's kits add, in kit order.
 export const vehicleModes=(v:Vehicle)=>kitIds.flatMap(k=>fitted(v,k)?modes[k]??[]:[])
 // Passenger seats: the armored bus carries four, the pedicab's added seat one.
-export const seats=(v:Vehicle)=>v.hp>0?(fitted(v,'fortress')?gear.fortress.seats:0)+(fitted(v,'armor')?gear.armor.riders:fitted(v,'seat')?gear.seat.riders:0):0
+export const seats=(v:Vehicle)=>v.hp>0?(fitted(v,'fortress')?gear.fortress.seats:0)+(fitted(v,'armor')?gear.armor.riders:fitted(v,'seat')?gear.seat.riders:v.bag?balloonSpec.riders:0):0
 // The mariachi speaker is lobbed by hand like a cinder block.
 export const mounted:Record<string,Weapon>={[mariachi]:{kind:'throw',mag:1,reload:0,range:22,delay:.9,damage:0,radius:0,feed:false,speed:0,drag:.002},[thermite]:{kind:'fire',mag:6,reload:0,range:5000,delay:.45,damage:30,radius:2.5,feed:false,speed:0,drag:.004},M249:{kind:'shot',mag:200,reload:5.4,range:800,delay:.08,damage:57,radius:0,feed:false,speed:915,drag:.0013}}
 export const arms=(name:string):Weapon|undefined=>weapons[name]??mounted[name]
 export const vehicles:Record<string,{speed:number,water:boolean,accel:number,r:number}>=Object.fromEntries(Object.entries(catalog.vehicles).map(([k,[speed,water,accel,r]])=>[k,{speed,water:!!water,accel,r}]))
-export const aircraft=new Set(['Grackle','Paramotor'])
+export const aircraft=new Set(['Grackle','Paramotor',balloonName])
 // A vehicle from a newer build becomes the nearest kind this one knows.
-export const known=<V extends Pick<Vehicle,'name'|'air'|'wing'>>(v:V):V=>{
- if(!Object.hasOwn(vehicles,v.name))v.name=v.wing?'Paramotor':v.air?'Grackle':'Sedan'
+export const known=<V extends Pick<Vehicle,'name'|'air'|'wing'|'bag'>>(v:V):V=>{
+ if(!Object.hasOwn(vehicles,v.name))v.name=v.bag?balloonName:v.wing?'Paramotor':v.air?'Grackle':'Sedan'
  return v
 }
 // Supply crates hold belts for the mounted gun and a charged swap pack.
@@ -270,9 +271,11 @@ const look=(p:Player)=>{const {yaw,pitch}=sightLine(p);return {x:Math.sin(yaw)*M
 const lerp=(a:Pos,b:Pos,t:number):Pos=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t})
 const cellOf=(x:number,z:number)=>(Math.floor(x/10)+2048)*4096+Math.floor(z/10)+2048
 // What a flight segment struck first, as a fraction t along it.
-type Strike={speaker?:Speaker,t:number,kind:'zombie'|'vehicle'|'gas'|'prop'|'world'|'water'|'speaker',zombie?:Zombie,part?:string,spot?:string,vehicle?:Vehicle,gas?:Pos,prop?:Breakable}
+type Strike={speaker?:Speaker,t:number,kind:'zombie'|'vehicle'|'gas'|'prop'|'world'|'water'|'speaker'|'cloth',zombie?:Zombie,part?:string,spot?:string,vehicle?:Vehicle,gas?:Pos,prop?:Breakable}
 type Flight={inside:string,roof:string,hits:string[],cone:number,travel:number,owner?:string}
 const offset=(a:Pos,yaw:number,d:number,r=0)=>({x:a.x+d*Math.sin(yaw)+r*Math.cos(yaw),y:a.y,z:a.z-d*Math.cos(yaw)+r*Math.sin(yaw)})
+// How a prompt names a vehicle.
+const called=(v:Vehicle)=>v.bag?'the balloon':v.name
 // Interactions and body contacts must not cross a deck. The lowest mapped
 // boardwalk is two metres above the water, ordinary road slopes are gentler.
 const sameLevel=(a:Pos,b:Pos)=>Math.abs(a.y-b.y)<2
@@ -284,7 +287,7 @@ export const hulls:Record<string,[number,number,number,number]>={
  Pickup:[1.02,2.71,2.71,1.75],'City bus':[1.45,6.08,5.85,3.41],'Police cruiser':[.95,2.4,2.27,1.64],
  'Fire truck':[1.45,4.79,4.56,3.17],'Golf cart':[.68,1.22,1.2,1.88],Kayak:[.4,1.87,1.87,.53],'Pontoon boat':[1.21,3.11,2.96,1.4],
  'Paramotor':[.74,.48,.81,1.75],
- 'Grackle':[.62,1.26,1.18,1.12],
+ 'Grackle':[.62,1.26,1.18,1.12],[balloonName]:[.95,.75,.75,1.24],
  'Tesla Model 3':[.95,2.36,2.36,1.45],'Tesla Model Y':[.99,2.4,2.4,1.72],Cybertruck:[1.06,2.86,2.88,1.8],Cybercab:[.91,2.23,2.23,1.42],
  Waymo:[.98,2.34,2.34,1.6],Zoox:[.95,1.76,1.76,1.95],'State trooper SUV':[1.08,2.88,2.76,1.96],
 }
@@ -500,6 +503,7 @@ export class Simulation extends City{
   yield* this.placeDepths()
   this.openGarage()
   this.addParamotor()
+  this.addBalloon()
   this.parkAt(config.patrol)
   this.parkAt(config.robotaxis)
   // A start's own vehicle waits at the curb beside the players.
@@ -565,6 +569,26 @@ export class Simulation extends City{
   if(!this.state.vehicles.some(v=>v.name==='Paramotor')){
    this.state.vehicles.push({...body('paramotor',{x,z,y:this.support(x,z,Infinity).y},yaw),name:'Paramotor',driver:'',wing:packedWing()})
   }
+ }
+ // The balloon stands moored on open grass, with an ID of its own as well.
+ private addBalloon(){
+  const {x,z,yaw}=mooring
+  if(!this.state.vehicles.some(v=>v.name===balloonName))
+   this.state.vehicles.push({...body('balloon',{x,z,y:this.ground(x,z)},yaw),name:balloonName,driver:'',bag:moored()})
+ }
+ // One nobody has flown stands wherever the map now keeps it.
+ private moveBalloon(){
+  for(const v of this.state.vehicles){
+   const b=v.bag,home=b?.home
+   if(!b||!home||v.driver||v.riders?.length||!b.landed||home[0]===mooring.x&&home[1]===mooring.z)continue
+   if(Math.hypot(v.x-home[0],v.z-home[1])<3)this.moor(v)
+   b.home=[mooring.x,mooring.z]
+  }
+ }
+ // Back on its lines, whole and full.
+ private moor(v:Vehicle){
+  Object.assign(v,{x:mooring.x,z:mooring.z,y:this.ground(mooring.x,mooring.z),yaw:mooring.yaw,speed:0,hp:100,driver:'',bag:moored()})
+  delete v.riders
  }
  // Cars with places and IDs of their own, like the paramotor: the troopers at
  // the Capitol's gates and the driverless cabs that stopped where they were.
@@ -701,9 +725,9 @@ export class Simulation extends City{
   delete s.players[id]
   this.stale=true
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,roostRevision:1,guardedRevision:1,courtRevision:1,postRevision:1,patrolRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,courtRevision:1,postRevision:1,patrolRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,guardedRevision,courtRevision,postRevision,patrolRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,courtRevision,postRevision,patrolRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -920,6 +944,8 @@ export class Simulation extends City{
   if(!wingRevision)this.addParamotor()
   else if(wingRevision<2)this.moveParamotor()
   if(!roostRevision)this.moveGrackle()
+  if(!balloonRevision)this.addBalloon()
+  else this.moveBalloon()
   // Saves from before the troopers' cars gain them; the rest stay as saved.
   if(!patrolRevision)this.parkAt(config.patrol)
   if(!postRevision)for(const m of this.state.zombies)this.enlist(m)
@@ -1067,6 +1093,7 @@ export class Simulation extends City{
  private upkeep(){
   const s=this.state
   for(const v of s.vehicles){
+   if(v.bag)this.tether(v,v.bag)
    const a=v.air
    if(!a)continue
    if(a.ferry&&!v.driver&&v.hp>0)this.ferry(v,a)
@@ -1337,11 +1364,13 @@ export class Simulation extends City{
    return
   }
   if(v&&fitted(v,'ejector')&&Math.abs(v.speed)>gear.ejector.speed)return {label:'Eject',run:()=>this.eject(p,v)}
-  if(v)return {label:'Exit '+v.name,run:()=>this.exit(p,v)}
+  if(v?.bag&&aloft(v))return this.overboard(p,v)
+  if(v)return {label:'Exit '+called(v),run:()=>this.exit(p,v)}
   if(parkingRoom(p.roof))return
   // A passenger gets off; anything else waits until they do.
   const seat=p.seat?s.vehicles.find(a=>a.id===p.seat):undefined
-  if(seat)return {label:'Get off the '+seat.name,run:()=>this.alightSeat(p,seat)}
+  if(seat?.bag&&aloft(seat))return this.overboard(p,seat)
+  if(seat)return {label:'Get off '+(seat.bag?called(seat):'the '+seat.name),run:()=>this.alightSeat(p,seat)}
   // An upgrade kit is carried to the aircraft and fitted there.
   const kit=s.pickups.find(a=>kitNames.has(a.name)&&a.inside===p.inside&&sameLevel(p,a)&&dist(p,a)<2.6)
   const canCollect=!p.roof||p.roof===countyGarage
@@ -1472,7 +1501,9 @@ export class Simulation extends City{
    const g=hullGap(a,p.x,p.z)
    if(g<gap&&(g<1.6||dist(p,a)<4)){car=a;gap=g}
   }
-  if(car)return {label:(car.air||car.wing?'Fly ':'Drive ')+car.name,run:()=>{
+  const tend=car?.bag&&this.groundCrew(p,car,car.bag)
+  if(tend)return tend
+  if(car)return {label:(car.air||car.wing||car.bag?'Fly ':'Drive ')+called(car),run:()=>{
    car.driver=p.id;p.vehicle=car.id;p.vy=0;p.reload=0;p.roof=''
    delete p.jumpFloor
    if(car.air){car.air.base=car.yaw;delete car.air.mechanic}
@@ -1482,7 +1513,7 @@ export class Simulation extends City{
   }}
   // A passenger seat in a vehicle someone else is driving.
   const bench=s.vehicles.find(a=>a.driver&&seats(a)>(a.riders?.length??0)&&sameLevel(p,a)&&Math.abs(p.x-a.x)<8&&Math.abs(p.z-a.z)<8&&hullGap(a,p.x,p.z)<(fitted(a,'fortress')?gear.fortress.grab:1.6))
-  if(bench)return {label:'Ride in the '+bench.name,run:()=>{
+  if(bench)return {label:'Ride in '+(bench.bag?called(bench):'the '+bench.name),run:()=>{
    ;(bench.riders??=[]).push(p.id);p.seat=bench.id;p.vy=0;p.roof='';p.reload=0
    delete p.jumpFloor
    this.perch(p,bench)
@@ -1550,7 +1581,7 @@ export class Simulation extends City{
   return {...at(v),y:spec.water?swimY:v.y}
  }
  private exit(p:Player,v:Vehicle){
-  if(v.air||v.wing){
+  if(v.air||v.wing||v.bag){
    if(v.wing)Object.assign(v.wing,packedWing(),{fuel:v.wing.fuel})
    Object.assign(p,this.alight(v),{vehicle:'',speed:0,vy:0})
    delete p.jumpFloor
@@ -1625,6 +1656,7 @@ export class Simulation extends City{
  // crash: struck while driving, a ram, a wall or a fixture.
  private wreck(v:Vehicle,p:Player,amount:number,crash=false){
   if(v.hp<=0)return
+  if(v.bag){this.tear(v,v.bag,amount);return}
   // A parked car's alarm goes off the first time it is struck.
   if(!v.driver&&!v.alarmed&&alarmed.has(v.name)){
    v.alarmed=true
@@ -2471,6 +2503,10 @@ export class Simulation extends City{
    if(cell)cell.push(o);else this.posts.set(k,[o])
   }
  }
+ /** Trees and posts whose crowns may come within reach of x, z. */
+ trees(x:number,y:number,z:number,reach:number){
+  return y<this.highestTree?this.postsNear(x,z,reach+this.crownReach):[]
+ }
  // Reuse the display inventory already indexed for ground movement. Above
  // the treetops no spatial lookup or allocation is needed.
  nearWing(x:number,y:number,z:number){
@@ -2588,6 +2624,7 @@ export class Simulation extends City{
   for(const v of s.vehicles){
    // A gunner's rounds never strike the craft they are fired from.
    if(v.x<x0||v.x>x1||v.z<z0||v.z>z1||c.owner&&(v.driver===c.owner||v.riders?.includes(c.owner)))continue
+   if(v.bag){const t=envelopeHit(a,b,v);if(t!==undefined)take({t,kind:'cloth',vehicle:v})}
    const [w,front,rear,h]=hulls[v.name]??[1,1,1,1.5]
    const cy=Math.cos(v.yaw),sy=Math.sin(v.yaw)
    const t=boxHit(a,b,v.x,v.y,v.z,cy,sy,sy,-cy,-w,w,-rear,front,.12,h)
@@ -2646,20 +2683,20 @@ export class Simulation extends City{
   // vehicle, on the water, or on the surface that stopped it.
   if(b.name===mariachi){
    done()
-   const y=hit.zombie?hit.zombie.y:hit.vehicle?hit.vehicle.y:hit.kind==='water'?0:q.y
+   const y=hit.zombie?hit.zombie.y:hit.vehicle&&hit.kind!=='cloth'?hit.vehicle.y:hit.kind==='water'?0:q.y
    this.play(p,{x:q.x,y,z:q.z})
    return
   }
   if(w.kind==='fire'){
    done()
    if(hit.zombie)this.damage(hit.zombie,p,w.damage)
-   const y=hit.zombie?hit.zombie.y:hit.vehicle?hit.vehicle.y:hit.kind==='water'?0:q.y
+   const y=hit.zombie?hit.zombie.y:hit.vehicle&&hit.kind!=='cloth'?hit.vehicle.y:hit.kind==='water'?0:q.y
    this.ignite(p,{x:q.x,y,z:q.z},'thermite')
    return
   }
   if(blasting){
    done()
-   const y=hit.zombie?hit.zombie.y:hit.vehicle?hit.vehicle.y:hit.kind==='water'?0:q.y
+   const y=hit.zombie?hit.zombie.y:hit.vehicle&&hit.kind!=='cloth'?hit.vehicle.y:hit.kind==='water'?0:q.y
    if(hit.gas){s.gas.splice(s.gas.indexOf(hit.gas),1);this.blast(p,hit.gas,'Gas line')}
    else{
     this.blast(p,{x:q.x,y,z:q.z},b.name)
@@ -2711,7 +2748,20 @@ export class Simulation extends City{
   }
   const seat=p.seat?s.vehicles.find(a=>a.id===p.seat):undefined
   if(p.seat&&!seat)delete p.seat
-  if(c.use){const interaction=this.interaction(p);if(interaction&&!(v?.wing&&interaction.info)){interaction.run();return}}
+  // Whoever is left in a basket takes the burner.
+  if(seat?.bag&&!(s.players[seat.driver]?.hp>0)&&seat.riders?.find(id=>s.players[id]?.hp>0)===p.id){
+   seat.riders=seat.riders.filter(id=>id!==p.id)
+   seat.driver=p.id;p.vehicle=seat.id;delete p.seat
+   this.input(p,c)
+   return
+  }
+  if(c.use){const interaction=this.interaction(p);if(interaction&&!((openCraft(v)||seat?.bag)&&interaction.info)){interaction.run();return}}
+  if(v?.bag){
+   this.burner(v,v.bag,c)
+   aboard(v,p,c)
+   this.handle(p,c,true)
+   return
+  }
   if(v?.wing){
    const own=this.wingKits(p,v,c)
    const damage=powerWing(this,v,p,c)
@@ -2767,7 +2817,7 @@ export class Simulation extends City{
   }
   // A field medic heals three times as fast.
   if(!p.hurt&&s.tick%(p.perk==='medic'?4:12)===0)p.hp=Math.min(100,p.hp+1)
-  this.handle(p,c)
+  this.handle(p,c,!!seat?.bag)
  }
  // The weapon in a player's hands: switching, reloading, firing and throwing.
  // strapped: seated in an open craft, with no room to swing a club.
@@ -2956,7 +3006,7 @@ export class Simulation extends City{
   for(const v of s.vehicles){
    if(v.hp<=0||Math.abs(v.x-m.x)>g+4||Math.abs(v.z-m.z)>g+4)continue
    const d=Math.hypot(v.x-m.x,v.z-m.z)
-   if(v.air&&!v.air.landed||v.wing&&!v.wing.landed){
+   if(aloft(v)){
     if(d<g+2.5&&v.y<top&&v.y>m.y-1){this.wreck(v,s.players[v.driver]??blame,20+(m.mass??0));this.fx('crash',v,'Swat')}
     continue
    }
@@ -2971,7 +3021,7 @@ export class Simulation extends City{
  // vehicle, a building, a tree or post, or off the land.
  private budge(v:Vehicle,dx:number,dz:number){
   const k=vehicles[v.name],a={x:v.x+dx,y:v.y,z:v.z+dz}
-  if(k.water||v.air&&!v.air.landed||v.wing&&!v.wing.landed)return false
+  if(k.water||v.bag||aloft(v))return false
   if(this.state.vehicles.some(o=>o!==v&&sameLevel(o,v)&&dist(o,a)<k.r+vehicles[o.name].r&&dist(o,a)<dist(o,v)))return false
   if(this.blocked(a.x,a.z,k.r)||this.wet(a.x,a.z)||this.sweep(v,dx,dz,k.r)||this.snag(a.x,a.z,k.r*.5,v.y)>this.snag(v.x,v.z,k.r*.5,v.y))return false
   v.x=a.x;v.z=a.z
@@ -2982,7 +3032,7 @@ export class Simulation extends City{
  private barge(m:Zombie,step:number,target?:Player){
   const s=this.state,ux=Math.sin(m.yaw),uz=-Math.cos(m.yaw)
   const ahead={x:m.x+ux*.55,z:m.z+uz*.55}
-  const v=s.vehicles.find(o=>o.hp>0&&sameLevel(m,o)&&!fitted(o,'armor')&&!(o.air&&!o.air.landed)&&!(o.wing&&!o.wing.landed)&&Math.abs(o.x-m.x)<7&&Math.abs(o.z-m.z)<7&&hullGap(o,ahead.x,ahead.z)<walker+.15)
+  const v=s.vehicles.find(o=>o.hp>0&&sameLevel(m,o)&&!fitted(o,'armor')&&!aloft(o)&&Math.abs(o.x-m.x)<7&&Math.abs(o.z-m.z)<7&&hullGap(o,ahead.x,ahead.z)<walker+.15)
   if(!v)return false
   // Pushed along its heading and a little off to the side, as a body
   // shoulders past a car rather than straight through it.
@@ -3270,7 +3320,8 @@ export class Simulation extends City{
      if(m.kind==='gorger'){this.fx('growl',m,'gorger-roar');this.sighted(m)}
      const v=s.vehicles.find(a=>a.id===(target.vehicle||target.seat))
      const mass=m.mass??0
-     if(v)this.wreck(v,target,m.kind==='gorger'?30+2*mass:m.kind==='heavy'?14:4)
+     // A basket's rim is no cabin: they reach over it for whoever is inside.
+     if(v&&!v.bag)this.wreck(v,target,m.kind==='gorger'?30+2*mass:m.kind==='heavy'?14:4)
      else{
       target.hp=Math.max(0,target.hp-(m.kind==='gorger'?species.gorger.hit+species.gorger.hitGrow*mass:m.kind==='heavy'?23:9))
       target.hurt=4
@@ -3362,13 +3413,14 @@ export class Simulation extends City{
  }
  // Flares and the spare can restock at a street ammo cache.
  private wants(v:Vehicle){
-  return fitted(v,'duster')&&(v.dust??0)<gear.duster.tank||fitted(v,'flares')&&(v.flares??0)<gear.flares.count||fitted(v,'spikes')&&(v.flares??0)<gear.spikes.count||fitted(v,'can')&&!v.can
+  return !!v.bag&&v.bag.fuel<60||fitted(v,'duster')&&(v.dust??0)<gear.duster.tank||fitted(v,'flares')&&(v.flares??0)<gear.flares.count||fitted(v,'spikes')&&(v.flares??0)<gear.spikes.count||fitted(v,'can')&&!v.can
  }
  private cacheRestock(p:Player,v:Vehicle){
   const s=this.state
   if(s.tick%15||!this.wants(v))return
-  const c=s.caches.find(a=>!a.inside&&a.ready<=s.hours&&sameLevel(a,v)&&(v.wing?dist(a,v)<4:hullGap(v,a.x,a.z)<2.5))
+  const c=s.caches.find(a=>!a.inside&&a.ready<=s.hours&&sameLevel(a,v)&&(v.wing||v.bag?dist(a,v)<4:hullGap(v,a.x,a.z)<2.5))
   if(!c)return
+  if(v.bag)v.bag.fuel=balloonSpec.tank
   if(fitted(v,'flares'))v.flares=gear.flares.count
   if(fitted(v,'spikes'))v.flares=gear.spikes.count
   if(fitted(v,'can'))v.can=true
@@ -3437,12 +3489,13 @@ export class Simulation extends City{
  private alightSeat(p:Player,v:Vehicle){
   if(v.riders)v.riders=v.riders.filter(id=>id!==p.id)
   delete p.seat
-  Object.assign(p,this.dismount(v),{speed:0,vy:0,roof:'',inside:''})
+  Object.assign(p,{speed:0,vy:0,roof:'',inside:''},v.bag?this.alight(v):this.dismount(v))
   delete p.jumpFloor
   this.fx('exit',p,v.name)
  }
  // A passenger rides in their seat: along the bus aisle, or the pedicab's bench.
  private perch(p:Player,v:Vehicle){
+  if(v.bag){Object.assign(p,stood(v,p.id),{speed:0,vy:0,roof:'',inside:''});return}
   let i=Math.max(0,v.riders?.indexOf(p.id)??0)
   const bus=v.name==='City bus'
   // The fortress deck's four railed seats come first, along the roof.
@@ -3539,6 +3592,76 @@ export class Simulation extends City{
   this.sound(id,'speaker',spot,{...spot,y:spot.y+1})
   a.battery=Math.max(0,a.battery-.01)
   this.fx('reload',p,'Speaker')
+ }
+ // ---- The balloon ----
+ // Its flame is heard for a couple of blocks and lights it like a lantern.
+ private burner(v:Vehicle,b:Bag,c?:Command){
+  const s=this.state,crew=[v.driver,...v.riders??[]].map(id=>s.players[id]).filter(q=>q?.hp>0)
+  const {hit,cloth,down}=float(this,v,c)
+  if(hit){
+   this.fx('crash',v,cloth?'Cloth':v.name)
+   if(cloth)this.tear(v,b,Math.max(0,hit-1.5)*7)
+  }
+  if(down>2)this.fx('crash',v,v.name)
+  if(down>balloonSpec.soft)for(const q of crew)this.injure(q,(down-balloonSpec.soft)*9,'Fall')
+  if(b.flame>.1)this.engineNoise(v,balloonSpec.noise)
+  // A propane tank anyone aboard carries goes on the line as the last runs dry.
+  if(b.fuel<=0)for(const q of crew)if(this.bottle(q,b)){this.fx('pickup',q,'Note:A propane tank is on the line');break}
+  if(b.landed&&crew[0])this.cacheRestock(crew[0],v)
+ }
+ private bottle(p:Player,b:Bag){
+  const i=p.gear.findIndex(a=>a.name==='Propane tank'&&a.ammo+a.reserve>0),a=p.gear[i]
+  if(!a)return false
+  if(a.ammo)a.ammo--;else a.reserve--
+  this.discard(p,i)
+  b.fuel=Math.min(balloonSpec.tank,b.fuel+balloonSpec.bottle)
+  return true
+ }
+ // Every hole leaks: enough of them and no burner keeps it up, though it
+ // never falls. The basket and those in it come down whole.
+ private tear(v:Vehicle,b:Bag,amount:number){
+  if(amount<=0)return
+  b.leak=Math.min(1,b.leak+amount*balloonSpec.leak)
+  v.hp=Math.max(1,Math.round(100*(1-b.leak)))
+ }
+ // Its own time: it drifts and sinks with nobody at the burner, is patched
+ // and filled on the ground, and is fetched home when left behind.
+ private tether(v:Vehicle,b:Bag){
+  const s=this.state
+  if(!(s.players[v.driver]?.hp>0))this.burner(v,b)
+  if(v.driver||v.riders?.length)delete b.left
+  else b.left??=s.hours
+  if(b.mender){
+   const m=s.players[b.mender]
+   if(!m||m.hp<=0||m.vehicle||m.seat||!b.landed||!b.leak){delete b.mender;delete b.patch}
+   else if(dist(m,v)<service.reach+.8&&sameLevel(m,v)&&m.hurt<=3.5&&(b.patch=(b.patch??0)+dt)>=balloonSpec.patch){
+    delete b.mender;delete b.patch
+    b.leak=0;v.hp=100
+    this.fx('pickup',m,'Note:The envelope is sound again')
+   }
+  }
+  if(!b.landed)return
+  if(b.fuel<balloonSpec.tank&&Math.hypot(v.x-mooring.x,v.z-mooring.z)<12)b.fuel=Math.min(balloonSpec.tank,b.fuel+4*dt)
+  if(b.left!==undefined&&s.hours-b.left>balloonSpec.adrift&&Math.hypot(v.x-mooring.x,v.z-mooring.z)>12&&Object.values(s.players).every(q=>dist(q,v)>150))this.moor(v)
+ }
+ // On foot beside it: mend it, fill it, then climb in.
+ private groundCrew(p:Player,v:Vehicle,b:Bag){
+  if(!b.landed)return
+  if(b.leak>.02&&b.mender!==p.id)return {label:'Patch the envelope',run:()=>{b.mender=p.id}}
+  if(b.fuel<=balloonSpec.tank-balloonSpec.bottle*.6&&p.gear.some(a=>a.name==='Propane tank'&&a.ammo+a.reserve>0))
+   return {label:'Connect a propane tank',run:()=>{if(this.bottle(p,b))this.fx('pickup',p,'Note:A propane tank is on the line')}}
+ }
+ // Aloft there is one way out: over the rim, on a packed rig, high enough.
+ private overboard(p:Player,v:Vehicle){
+  const drop=v.y-this.support(v.x,v.z,v.y+.3).y,b=v.bag!
+  if(drop<60||p.rig||p.hp<=0)return {label:'Land to get out',run:()=>{},info:true}
+  return {label:'Bail out · '+Math.round(drop)+' m',run:()=>{
+   if(v.driver===p.id)v.driver=''
+   if(v.riders)v.riders=v.riders.filter(id=>id!==p.id)
+   p.vehicle='';delete p.seat
+   const x=Math.sin(p.yaw),z=-Math.cos(p.yaw)
+   this.leap(p,{x:v.x+x*1.6,y:v.y+.9,z:v.z+z*1.6},p.yaw,b.vx+x*chute.exit,b.vy+.8,b.vz+z*chute.exit)
+  }}
  }
  // ---- The paramotor's kits ----
  // Arm goes round what Fire works: the pilot's own weapon, the flares, the
@@ -3961,6 +4084,8 @@ export class Simulation extends City{
   for(const v of s.vehicles)if(v.driver){
    if(fitted(v,'silencer'))this.hushed.set(v.driver,gear.silencer.hearing)
    else if(electric.has(v.name))this.hushed.set(v.driver,gear.electric.hearing)
+   // Between burns a balloon makes no more noise than those in it.
+   else if(v.bag&&v.bag.flame<.1)this.hushed.set(v.driver,31)
   }
   if(!this.court.ready&&players.some(p=>byJusticeCourt(p.x,p.z,90)))this.court.warm()
   const awake=this.awake

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { balloonName } from '../src/balloon'
 import { dist } from '../src/city'
 import { createSim, hullGap, hulls, vehicles, type Command } from '../src/sim'
 import type { World } from '../src/world'
@@ -57,6 +58,8 @@ async function fixture() {
 test('all transport types respond to approach, steering, braking, reverse and dismount', async () => {
   const { sim, s, step, driver, other, v } = await fixture()
   for (const [name, spec] of Object.entries(vehicles)) {
+    // It goes where the wind does: tests/balloon.test.ts.
+    if (name === balloonName) continue
     const start = { x: -190, y: spec.water ? 0 : 3, z: spec.water ? 0 : 180, yaw: Math.PI / 2 }
     Object.assign(v, start, { name, hp: 100, speed: 0 })
     // Approach from the same distance behind each body's tail.

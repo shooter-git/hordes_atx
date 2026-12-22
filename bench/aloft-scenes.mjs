@@ -54,7 +54,164 @@ const roofShots = {
   edge: () => shot([9.5, 3, 1.7], [60, 0, -30], 4),
   stand: () => stand(-3.4, 2.2, -0.5, -0.12),
 }
+// The balloon, from its mooring up. at and to are ahead, right and up from it.
+const balloon = (hour) => `(() => {
+  S.hours = ${hour}
+  S.zombies = []
+  atx.sim.recount()
+  const v = window.bag = S.vehicles.find((v) => v.bag)
+  const near = ([a, r, h]) => { const s = Math.sin(v.yaw), c = Math.cos(v.yaw); return [v.x + a * s + r * c, v.y + h, v.z - a * c + r * s] }
+  window.shot = (at, to, n) => look(...near(at), ...near(to), n)
+  window.board = () => { Object.assign(P, { x: v.x, y: v.y, z: v.z + 1.4, roof: '', inside: '', vehicle: v.id }); v.driver = P.id; hold('Rifle'); show() }
+  // Up to a height and level there, by short burns.
+  window.rise = (n, up, c = {}) => { for (let i = 0; i < n; i++) atx.sim.step({ [P.id]: { yaw: 0, ...c, power: (up - v.y) * 0.1 - v.bag.vy > 0.1 } }) }
+  // Set level somewhere, with the wind already in it.
+  window.over = (x, z, up) => { Object.assign(v, { x, z, y: up }); Object.assign(v.bag, { landed: false, lift: 0, vy: 0 }); rise(400, up) }
+  window.crowd = (x, z, n, wide) => { S.zombies = Array.from({ length: n }, (_, i) => body(x + ((i * 37) % wide) - wide / 2, z + ((i * 53) % wide) - wide / 2, { kind: i % 5 ? 'shambler' : 'runner' })); atx.sim.recount() }
+})()`
+const balloonShots = {
+  lawn: () => shot([26, 14, 3], [0, 0, 11], 4),
+  basket: () => shot([3.4, 2.4, 1.9], [0, 0, 1.3], 4),
+  side: () => shot([0.5, 5, 1.5], [0, 0, 2.4], 4),
+  walk: () => { Object.assign(P, { x: bag.x + 9, z: bag.z + 6, y: atx.sim.ground(bag.x + 9, bag.z + 6), roof: '', inside: '' }); show(); live(40, { yaw: Math.atan2(-9, 6) , pitch: 0.25 }) },
+  aboard: () => { board(); live(30, { yaw: 0, pitch: -0.08 }) },
+  aloftview: () => { live(60, { yaw: 0, pitch: 1.35, power: true }) },
+  floor: () => { live(40, { yaw: 0.9, pitch: -0.75 }) },
+  rising: () => { rise(900, bag.y + 26); live(20, { yaw: 0, pitch: -0.2 }) },
+  high: () => { rise(1500, 130); live(30, { yaw: 0.1, pitch: -0.15 }) },
+  down: () => live(50, { yaw: 0.1, pitch: -1.3 }),
+  outside: () => shot([32, 18, 4], [0, 0, 9], 4),
+  downtown: () => { over(-880, 640, 150); live(20, { yaw: 1.2, pitch: -0.12 }) },
+  weave: () => shot([1.7, 0.9, 1.6], [0, 0, 0.9], 3),
+  sights: () => { over(-1500, 1430, 38); crowd(bag.x + 28, bag.z - 8, 40, 26); live(40, { yaw: 1.05, pitch: -0.75, aim: true }) },
+  hip: () => { live(30, { yaw: 1.05, pitch: -0.75 }); live(5, { yaw: 1.05, pitch: -0.75, fire: true }) },
+  passing: () => shot([-60, 45, -14], [0, 0, 10], 4),
+}
+// One film of all three: up Congress under the wing, off the roof in the
+// Grackle, and away in the balloon by day and by night.
+const filmBegin = `(() => {
+  const s = S, wing = s.vehicles.find((v) => v.wing), jet = s.vehicles.find((v) => v.air), bag = s.vehicles.find((v) => v.bag)
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a))
+  const F = (window.F = { wing, jet, bag, yaw: 0, pitch: 0, cut: -1 })
+  // Two ticks to a frame, one picture.
+  F.go = (c = {}, picture = true) => {
+    const events = []
+    for (let i = 0; i < 2; i++) events.push(...atx.sim.step({ [P.id]: { assist: true, yaw: F.yaw, pitch: F.pitch, ...c } }))
+    P.hp = 100
+    if (picture) { show(); atx.game.draw(atx.sim, P, 1 / 30, events); atx.hud({ touch: false, pad: false }, events) }
+    return events
+  }
+  F.ease = (yaw, pitch, k = 0.07) => { F.yaw += wrap(yaw - F.yaw) * k; F.pitch += (pitch - F.pitch) * k }
+  // Bring the sight to the nearest infected ahead, as a player would.
+  F.track = (v, high, k = 0.09, min = 14) => {
+    let best, near = 1e9
+    for (const m of s.zombies) {
+      if (m.hp <= 0) continue
+      const d = Math.hypot(m.x - v.x, m.z - v.z), off = Math.abs(wrap(Math.atan2(m.x - v.x, v.z - m.z) - v.yaw - F.yaw))
+      if (d > min && d + off * 30 < near) { near = d + off * 30; best = m }
+    }
+    if (!best) return 9
+    const d = Math.hypot(best.x - v.x, best.z - v.z), yaw = Math.atan2(best.x - v.x, v.z - best.z) - v.yaw, pitch = Math.atan2(best.y + 1.1 - v.y - high, d)
+    F.ease(yaw, pitch, k)
+    return Math.hypot(wrap(yaw - F.yaw), pitch - F.pitch) * d
+  }
+  F.clear = () => { s.zombies = []; atx.sim.recount(); for (const v of [wing, jet, bag]) v.driver = ''; Object.assign(P, { vehicle: '', seat: '', roof: '', inside: '' }) }
+  F.crowd = (list) => { s.zombies = list.map(([x, z], i) => body(x, z, { kind: i % 6 ? 'shambler' : 'runner', yaw: i })); atx.sim.recount() }
+  F.sit = (v) => { Object.assign(P, { x: v.x, y: v.y, z: v.z, vehicle: v.id, roof: '', inside: '' }); v.driver = P.id }
+  F.settle = async (n = 24) => { for (let i = 0; i < n; i++) { F.go({ power: false }); if (i % 6 === 0) await atx.skyline().catch(() => {}) } }
+  F.away = (from, to) => look(...from, ...to, 1)
+})()`
+const film = async (t) => {
+  const { wing, jet, bag, go, ease, track } = F
+  const enter = (n) => F.cut !== n && ((F.cut = n), true)
+  const mix = (a, b, k) => a + (b - a) * (k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k))
+  if (t < 15) {
+    if (enter(0)) {
+      F.clear(); S.hours = 10
+      Object.assign(wing, { x: -272, z: 748, y: atx.sim.ground(-272, 748) + 18, yaw: 0.345, speed: 11 })
+      Object.assign(wing.wing, { landed: false, inflation: 1, throttle: 0.5, vy: 0 })
+      F.sit(wing); hold('Rifle')
+      const list = []
+      for (let i = 0; i < 170; i++) { const z = 716 - ((i * 29) % 260); list.push([-z * 0.35 + ((i * 37) % 16) - 17, z]) }
+      F.crowd(list)
+      F.pitch = -0.2
+      const keep = { x: wing.x, y: wing.y, z: wing.z, yaw: wing.yaw }
+      await F.settle(); Object.assign(wing, keep)
+    }
+    const c = { power: wing.y < 18 + atx.sim.ground(wing.x, wing.z), right: Math.max(-1, Math.min(1, (0.345 - wing.yaw) * 4)) }
+    if (t < 2.2) { ease(0, -0.12); go(c) }
+    else if (t < 6.6) { const off = track(wing, 1.5); go({ ...c, aim: t > 3 && t < 5.6, fire: off < 1.6 && (t * 8 % 8) < 5 }) }
+    else if (t < 10.4) { if (P.gear[P.slot].name !== 'Shotgun') hold('Shotgun', 7); const off = track(wing, 1.5, 0.12, 12); go({ ...c, fire: off < 2.4 && (t % 1.1) < 0.1 }) }
+    else { if (P.gear[P.slot].name !== 'Molotov') hold('Molotov', 6, 0); ease(t > 13.2 ? 2.4 : 0.15, t > 13.2 ? -0.45 : -0.55, 0.05); go({ ...c, fire: t > 11.2 && (t % 0.9) < 0.07 && t < 13 }) }
+    return
+  }
+  if (t < 31) {
+    const s = Math.sin(jet.yaw), c = Math.cos(jet.yaw)
+    const at = ([u, v, h]) => [F.pad.x + u * F.pad.s + v * F.pad.c, F.pad.y + h, F.pad.z - u * F.pad.c + v * F.pad.s]
+    if (enter(1)) {
+      F.clear(); F.pad = { x: jet.x, y: jet.y, z: jet.z, s, c }
+      const [x, y, z] = at([-9.2, 3.2, 0]); Object.assign(P, { x, y, z, roof: '548904' }); hold('Pistol', 12)
+      F.yaw = jet.yaw - 0.32; F.pitch = -0.08; await F.settle()
+    }
+    if (t < 18.4) { ease(jet.yaw - 0.32 - 0.1 * (t - 15), -0.1); go({ forward: 0.7 }) }
+    else if (t < 23) { const a = mix(2.5, 4.4, (t - 18.4) / 4.6); await F.away(at([Math.cos(a) * 13, Math.sin(a) * 13, mix(3, 8, (t - 18.4) / 4.6)]), at([0, 0, 0.8])) }
+    else if (t < 27.5) {
+      if (enter(2)) { F.sit(jet); jet.air.landed = true; F.yaw = 0; F.pitch = -0.05; await F.settle(8) }
+      F.ease(0, t > 25 ? -0.28 : -0.05, 0.04); go({ brake: t < 25, forward: t > 24.4 ? 1 : 0 })
+    } else {
+      if (enter(3)) { S.hours = 22; F.clear(); Object.assign(jet, { x: F.pad.x, y: F.pad.y, z: F.pad.z, speed: 0, yaw: Math.atan2(F.pad.s, F.pad.c) }); jet.air.landed = true; jet.air.vy = 0; Object.assign(P, { x: F.pad.x + 4, y: F.pad.y, z: F.pad.z, roof: '548904' }); await F.settle(8) }
+      const a = mix(3.6, 2.2, (t - 27.5) / 3.5); await F.away(at([Math.cos(a) * 14, Math.sin(a) * 12, 4.5]), at([1, 0, 0.6]))
+      atx.sim.step({}); atx.sim.step({})
+    }
+    return
+  }
+  const around = (a, r, h, up) => F.away([bag.x + Math.sin(a) * r, bag.y + h, bag.z + Math.cos(a) * r], [bag.x, bag.y + up, bag.z])
+  if (t < 35) { if (enter(4)) { F.clear(); S.hours = 10.5 } const k = (t - 31) / 4; await around(mix(2.4, 1.2, k), mix(30, 20, k), 3, 10); return }
+  if (t < 42) {
+    if (enter(5)) { F.sit(bag); hold('Rifle'); F.yaw = 0.1; F.pitch = 0; await F.settle(8) }
+    ease(t > 40 ? 0.1 : t > 36.2 && t < 38.4 ? 0 : 0.1, t > 36.2 && t < 38.4 ? 1.1 : -0.12, 0.06); go({ power: true }); return
+  }
+  if (t < 50) {
+    if (enter(6)) {
+      const [x, z] = [-1640, 1440]
+      Object.assign(bag, { x, z, y: atx.sim.ground(x, z) + 22 }); Object.assign(bag.bag, { landed: false, lift: 0, vy: 0 })
+      const list = []
+      for (let i = 0; i < 90; i++) list.push([x + 16 + ((i * 37) % 48), z - 34 + ((i * 53) % 44)])
+      F.crowd(list); hold('Rifle'); F.yaw = 0.6; F.pitch = -0.6; await F.settle(16)
+    }
+    const off = track(bag, 1.7, 0.1, 6); go({ fire: off < 1.6 && t > 43 && (t * 8 % 8) < 5, aim: t > 46 && t < 48, power: bag.bag.vy < -0.3 }); return
+  }
+  if (t < 54.5) {
+    if (enter(7)) { F.clear(); Object.assign(bag, { x: -900, z: 660, y: 125 }); Object.assign(bag.bag, { landed: false, lift: 0, vy: 0, vx: 6, vz: 0 }); F.sit(bag); F.yaw = 1.1; F.pitch = -0.1; await F.settle(16) }
+    ease(0.5, -0.1, 0.012); go({ power: t > 52 && t < 53.4 }); return
+  }
+  if (enter(8)) { S.hours = 22; F.sit(bag); Object.assign(bag, { x: -1622, z: 1424, y: atx.sim.ground(-1622, 1424) }); Object.assign(bag.bag, { landed: true, lift: -0.1, vy: 0, vx: 0, vz: 0, flame: 0 }); await F.settle(8) }
+  const burn = t > 55.4
+  atx.sim.step({ [P.id]: { power: burn } }); atx.sim.step({ [P.id]: { power: burn } })
+  const k = (t - 54.5) / 7.5
+  await F.away([-1622 + Math.sin(2.5 - k * 0.5) * 25, atx.sim.ground(-1622, 1424) + 3, 1424 + Math.cos(2.5 - k * 0.5) * 25], [bag.x, bag.y + 9, bag.z])
+}
 export const scenes = {
+  // Every second or so of the film, as stills to look over first.
+  cuts: { begin: filmBegin, shots: Object.fromEntries([1, 5, 9, 12.4, 14, 17, 21, 26, 30, 33, 37.5, 41, 47, 52.5, 56, 61].map((t, i, all) => ['f' + String(t).replace('.', '_'), `(async () => { const film = ${film}; for (let k = ${i ? Math.round(all[i - 1] * 30) + 1 : 0}; k <= ${Math.round(t * 30)}; k++) await film(k / 30) })()`])) },
+  flights: { begin: filmBegin, film, seconds: 62 },
+  balloon: { begin: balloon(10), shots: balloonShots },
+  'balloon-night': {
+    begin: balloon(22),
+    shots: {
+      lawn: () => { board(); live(20, { power: true }); return shot([24, 12, 2], [0, 0, 11], 2) },
+      dark: () => { show(); live(90, {}); return shot([24, 12, 2], [0, 0, 11], 2) },
+      inside: () => { show(); live(20, { power: true, pitch: 0.9 }) },
+      fire: () => { live(4, { power: true }); return shot([5, 3, 2.4], [0, 0, 3.6], 1) },
+      level: () => show() || live(20, { power: true, pitch: -0.05, yaw: 0.3 }),
+      over: () => { over(-880, 640, 120); live(30, { power: true, yaw: 1.2, pitch: -0.2 }) },
+      afar: () => { live(10, { power: true }); return shot([-90, 70, -20], [0, 0, 8], 3) },
+    },
+  },
+  'balloon-phone': {
+    phone: [844, 390], begin: balloon(10),
+    shots: { aboard: () => { board(); live(30, { pitch: -0.05 }) }, high: () => { over(-880, 640, 120); crowd(bag.x + 30, bag.z, 40, 60); live(30, { yaw: 1.2, pitch: -0.6 }) }, fire: () => live(8, { yaw: 1.2, pitch: -0.6, fire: true, power: true }) },
+  },
   roof: { begin: roof(10), shots: roofShots },
   'roof-dusk': { begin: roof(19.4), shots: { over: roofShots.over, stand: roofShots.stand } },
   'roof-night': { begin: roof(23), shots: roofShots },

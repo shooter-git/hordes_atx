@@ -1,7 +1,7 @@
 import type { ZoomStep } from './focus'
 import { bars } from './glyphs'
-import { arc } from './openCraft'
-import type { Command, Player } from './sim'
+import { arc, openCraft, reachOf } from './openCraft'
+import type { Command, Player, Vehicle } from './sim'
 import { store } from './store'
 export const $ = (s: string) => document.querySelector<HTMLElement>('#' + s)!
 export const defaults: Record<string, string> = {
@@ -93,6 +93,10 @@ export class Input {
   // Strapped into an open craft: power has a control of its own, and the
   // view keeps to what a turned head and shoulders can see.
   open = false
+  // How far they can turn their head and shoulders, and where a craft whose
+  // view does not start straight ahead now points.
+  reach = arc
+  heading?: number
   // A thumb on Power also banks as it slides to either side.
   private lever = -1
   private leverX = 0
@@ -383,9 +387,15 @@ export class Input {
     if (this.stickPointer === -1) this.sx = 0
     $('touch').querySelector?.<HTMLElement>('.power')?.style?.setProperty('--slide', '0')
   }
+  /** Before each command: the craft the player rides, if any. */
+  aboard(v?: Vehicle) {
+    this.open = openCraft(v)
+    this.reach = reachOf(v)
+    this.heading = v?.bag ? v.yaw : undefined
+  }
   /** The craft came round by this much under a held sight: stay on the target. */
   turned(by: number) {
-    this.yaw = Math.max(-arc, Math.min(arc, this.yaw - by))
+    this.yaw = Math.max(-this.reach, Math.min(this.reach, this.yaw - by))
   }
   private centerStick() {
     this.stickPointer = -1
@@ -417,7 +427,7 @@ export class Input {
     this.vehicle = p.vehicle
     this.room = p.inside
     this.roof = p.roof
-    this.yaw = p.vehicle ? 0 : p.yaw
+    this.yaw = !p.vehicle ? p.yaw : this.heading === undefined ? 0 : p.yaw - this.heading
     this.pitch = p.pitch
   }
   poll() {

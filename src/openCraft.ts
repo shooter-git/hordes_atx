@@ -1,19 +1,25 @@
 import { clamp } from './city'
+import { lookout } from './balloon'
 import { feelOf } from './recoil'
 import type { Player, Pos, Vehicle } from './sim'
 
-// Craft with no cabin round the people in them: the paramotor's harness. They
-// look about freely, and shoot, reload and throw with their own hands.
-export const openCraft = (v?: Vehicle): boolean => !!v?.wing
+// Craft with no cabin round the people in them: the paramotor's harness and
+// the balloon's basket. They look about freely, and shoot, reload and throw
+// with their own hands.
+export const openCraft = (v?: Vehicle): boolean => !!(v?.wing || v?.bag)
+/** In the air, whatever it flies by. */
+export const aloft = (v: Vehicle) => !(v.air ?? v.wing ?? v.bag ?? { landed: true }).landed
 
 // How far a body strapped in can turn its head and shoulders to each side:
 // past the shoulder, though not straight back through the cage.
 export const arc = 2.6
 const turn = Math.PI * 2
-export const looking = (yaw: number) => clamp(yaw - turn * Math.round(yaw / turn), -arc, arc)
+export const looking = (yaw: number, most = arc) => clamp(yaw - turn * Math.round(yaw / turn), -most, most)
+/** Who stands in a basket can turn right round. */
+export const reachOf = (v?: Vehicle) => (v?.bag ? Infinity : arc)
 
 // Metres a second the craft carries everything on it, over the ground.
-export const carried = (v: Vehicle) => ({
+export const carried = (v: Vehicle) => v.bag ? { x: v.bag.vx, y: v.bag.vy, z: v.bag.vz } : ({
   x: Math.sin(v.yaw) * v.speed,
   y: v.wing?.landed === false ? v.wing.vy : 0,
   z: -Math.cos(v.yaw) * v.speed,
@@ -22,7 +28,7 @@ export const carried = (v: Vehicle) => ({
 // Where the eyes of someone aboard are. The picture is drawn from here and
 // the shots leave from here.
 export const wingEye = 1.54
-export const eyeIn = (v: Vehicle, p: Player): Pos => ({ x: p.x, y: p.y + wingEye, z: p.z })
+export const eyeIn = (v: Vehicle, p: Player): Pos => v.bag ? lookout(v, p) : ({ x: p.x, y: p.y + wingEye, z: p.z })
 
 // ---- The swing under a wing ----
 // Pilot and motor hang seven metres below the fabric. A shot pushes them the

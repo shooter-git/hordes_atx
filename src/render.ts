@@ -1,4 +1,5 @@
 import { animateWing } from './wingModel'
+import { animateBalloon, balloonModel } from './balloonModel'
 import { gridPower, setGridTime } from './gridPower'
 import { StreetShadow } from './streetShadow'
 import { phoneScale, pixelRatio } from './resolution'
@@ -50,7 +51,7 @@ import { kitByName, mariachi } from './upgrades'
 import { Parachute } from './parachute'
 import { cfg, $, mobile } from './input'
 import { sightLine } from './recoil'
-import { openCraft } from './openCraft'
+import { eyeIn, openCraft } from './openCraft'
 
 const rad = Math.PI / 180
 // Local solar hour angle, latitude and approximate declination for Dec 13.
@@ -351,6 +352,8 @@ export class GameView {
     return obj
   }
   private stands(p: Player, v: Vehicle) {
+    // Those in the balloon's basket stand in the balloon itself.
+    if (v.bag) return dist(p, v) <= 2400
     return p.vehicle !== v.id && dist(p, v) <= (v.air || v.wing ? 900 : 320)
   }
   private loot(a: Pickup) {
@@ -383,6 +386,10 @@ export class GameView {
           o.position.set(v.x, v.y, v.z)
           o.rotation.set(0, -v.yaw, v.hp ? 0 : .48)
           animateWing(o, v, dt)
+          continue
+        }
+        if (v.bag) {
+          animateBalloon(o, v, dist(p, v), night.value, this.elapsed, dt, (x, z) => sim.ground(x, z))
           continue
         }
         if (v.air) {
@@ -751,7 +758,7 @@ export class GameView {
     // One of each thing that may walk or drive into view, and a driver's seat.
     const gorger = new GorgerBody(),
       extras = new T.Group()
-    extras.add(gorger.object, sampler(), roostModel(), this.horde.sample(), this.hands.sample(handheld ? p.gear.map((g) => g.name) : undefined))
+    extras.add(gorger.object, sampler(), roostModel(), balloonModel(), this.horde.sample(), this.hands.sample(handheld ? p.gear.map((g) => g.name) : undefined))
     extras.traverse((o) => (o.frustumCulled = false))
     this.scene.add(extras)
     const pictures = new Set<T.Texture>()
@@ -832,6 +839,9 @@ export class GameView {
     const [ahead, eye, aside = 0] = (ride && seats[ride.name]) ?? [0, p.vehicle ? 1.46 : 1.62]
     const yaw = ride?.yaw ?? 0
     cam.position.set(p.x + Math.sin(yaw) * ahead + Math.cos(yaw) * aside, p.y + eye + (ride?.wing && !ride.wing.landed ? 0 : bob), p.z - Math.cos(yaw) * ahead + Math.sin(yaw) * aside)
+    // Out over the rim of a balloon's basket, or standing in the middle of it.
+    const craft = ride ?? (p.seat ? sim.state.vehicles.find((v) => v.id === p.seat) : undefined)
+    if (craft?.bag) cam.position.copy(eyeIn(craft, p))
     // The last shots' climb is part of where the player looks, and where the
     // next one goes. Shakes and the body's own sway ride on top.
     const open = openCraft(ride)

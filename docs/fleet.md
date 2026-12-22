@@ -60,7 +60,7 @@ node bench/showroom.mjs dist out High vehicles fleet kits cockpits pace
 
 - Seven of the eighteen sedans a new game used to park are now a Model 3, Model Y, Waymo or Cybercab, at the same place with the same ID (`fleetSwaps` and the sector rows in `src/data/districts.json`, and two rows of `parking.json`).
 - Eight more stand downtown, on East Sixth, Rainey, Congress and South Congress (`robotaxis`), and three Highway Patrol SUVs on the streets beside the Capitol grounds (`patrol`). They have fixed IDs, so nothing else is renumbered and the random stream is untouched.
-- A vehicle this build has never heard of, sent by another player's newer one or found in a save, becomes a sedan, a Grackle or a paramotor (`known` in `src/sim.ts`).
+- A vehicle this build has never heard of, sent by another player's newer one or found in a save, becomes a sedan, a Grackle, a paramotor or a balloon (`known` in `src/sim.ts`).
 - A save from before keeps its cars as they were and gains only the three SUVs.
 - Electric cars whine instead of rumbling. The infected hear one from 52 m, an engine from 89 m, and a cart with the quiet motor kit from 31 m.
 - The SUV takes the police kits. The Model 3 and Model Y take the sedan's. The others take none.
@@ -89,3 +89,4 @@ Looked at for proportion, colour and lettering. Nothing was traced, sampled or c
 | Model 3's dash | Tesla Model 3 RWD Facelift - interior view | Ethan Llamas, CC BY-SA 4.0 |
 | Model Y | Tesla Model Y Standard front view dllu | Dllu, CC BY-SA 4.0 |
 | Model Y | Rear driver side view | Daniel.Cardenas, CC BY-SA 4.0 |
+- The [hot air balloon](balloon.md) is built by `src/balloonModel.ts` as the game starts and loads nothing.

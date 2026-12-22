@@ -9,6 +9,7 @@ import { $, cfg, persist, key, qualityNames, type Input } from './input'
 import { store } from './store'
 import { dist } from './city'
 import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, fitted as kitFitted, vehicleModes, mariachi, weapons } from './sim'
+import { balloonSpec, wind } from './balloon'
 import { armed as holding, openCraft, wingMode, wingModes } from './openCraft'
 import { gear as kitGear, kitByName, kits as kitSpecs, modeName } from './upgrades'
 import config from './data/districts.json'
@@ -256,6 +257,7 @@ export function controls() {
       '<p>Grackle · The roof of Sixth and Guadalupe. Enter the lobby on the south side of the tower, take the door marked Roof and follow the painted walk. Fly with WASD or the left stick; Space, A or Up climbs, Shift, LB or Down sinks, and letting go hovers. Its M249 is on Fire, and aiming frees the gun from the nose. Its pad there always has power.</p>' +
       '<p>Paramotor · County garage roof, San Antonio and 10th. Hold W, RB, the left stick or Power to launch and climb. Release to glide. Steer with A/D or the left stick, or slide the thumb that holds Power. Tap Space, A or Flare to slow for landing. Holding the brakes too long stalls the wing.</p>' +
       '<p>Shooting from the paramotor · Look, aim, fire, reload, switch and throw as you do on foot, all the way round to the cage behind you. While you aim or fire, the sight stays on its target as the wing turns. Rounds and throwables keep the speed of the wing: with a mouse, a ring shows where a round will land when that is off the crosshair; on touch and gamepads the shot is held on it for you. Guns kick, and the pilot swings, a shotgun most of all. There is no room to swing a bat.</p>' +
+      '<p>Hot air balloon · Moored on the open grass south of the lake; an orange balloon marks it on the map. Hold W, RB, the left stick forward or Burn to rise; Space, A, the left stick back or Vent lets heat out to sink. The wind carries it and turns with height: the panel names where it blows here, higher and lower, so pick a height to pick a way. A and D turn the basket. Up to three can ride, and all shoot all the way round. The burner is heard for a block. Shots and sharp corners tear the cloth, which sinks it gently; on the ground, Use patches it, and connects a propane tank you carry. High enough, Use bails out on a parachute.</p>' +
       Object.keys(cfg.keys)
         .map(
           (k) =>
@@ -299,7 +301,7 @@ export function map(sim: Simulation, p: Player) {
     sim.access.map((a) => dot(a.door, marks.entrance.color, 13)).join('') +
     s.vehicles
       .filter((a) => a.hp > 0)
-      .map((a) => a.wing ? glyph(a.x, a.z, 'wing', marks.wing.color, 31) : dot(a, marks.vehicle.color, 15))
+      .map((a) => a.wing ? glyph(a.x, a.z, 'wing', marks.wing.color, 31) : a.bag ? glyph(a.x, a.z, 'balloon', marks.balloon.color, 31) : dot(a, marks.vehicle.color, 15))
       .join('') +
     s.pickups
       .filter((a) => a.name === ammoCrate)
@@ -600,7 +602,7 @@ const kitNames = [...Object.values(kitName), mariachi]
 // Every mark the district map draws, by shape and colour, so none is told
 // apart by colour alone; aircraft are vehicles like any other. The legend
 // draws the same glyphs.
-type Shape = 'parking' | 'wing' | 'circle' | 'square' | 'diamond' | 'triangle' | 'ring' | 'arrow'
+type Shape = 'parking' | 'wing' | 'balloon' | 'circle' | 'square' | 'diamond' | 'triangle' | 'ring' | 'arrow'
 const marks: Record<string, { label: string; shape: Shape; color: string }> = {
   you: { label: 'You', shape: 'arrow', color: '#ffffff' },
   infected: { label: 'Infected', shape: 'circle', color: '#ff6340' },
@@ -608,6 +610,7 @@ const marks: Record<string, { label: string; shape: Shape; color: string }> = {
   entrance: { label: 'Entrance', shape: 'circle', color: '#ffce77' },
   parking: { label: 'Parking', shape: 'parking', color: '#3b75db' },
   wing: { label: 'Paramotor', shape: 'wing', color: '#77f1e0' },
+  balloon: { label: 'Hot air balloon', shape: 'balloon', color: '#ffb14a' },
   vehicle: { label: 'Vehicle', shape: 'circle', color: '#7dbada' },
   crate: { label: 'Supply crate', shape: 'square', color: '#ffd34d' },
   cache: { label: 'Ammo cache', shape: 'diamond', color: '#d9c25a' },
@@ -627,6 +630,8 @@ function glyph(x: number, y: number, shape: Shape, color: string, r: number, out
       return `<g transform="translate(${x} ${y}) scale(${r/10})"><rect x="-10" y="-10" width="20" height="20" rx="4" fill="${color}" stroke="#091831" stroke-width="1.5"/><path fill="#fff" pointer-events="none" fill-rule="evenodd" d="M-5 7V-7H1Q6-7 6-2Q6 3 1 3H-1.5V7ZM-1.5-4V0H1Q2.6 0 2.6-2Q2.6-4 1-4Z"/></g>`
     case 'wing':
       return `<g transform="translate(${x} ${y}) scale(${r / 10})" fill="${color}"><path d="M-11 0 Q-10-11 0-11 Q10-11 11 0 Q0-6-11 0"/><path d="M-9-2L0 7L9-2 M0 7V-5" stroke="${color}" stroke-width="1.65" fill="none"/><circle cy="8" r="3"/></g>`
+    case 'balloon':
+      return `<g transform="translate(${x} ${y}) scale(${r / 10})" fill="${color}"><path d="M0-12C-12-12-11-1-3 5H3C11-1 12-12 0-12Z"/><path d="M-2.4 5L-1.8 8M2.4 5L1.8 8" stroke="${color}" stroke-width="1" fill="none"/><rect x="-2.6" y="8" width="5.2" height="3.8" rx=".8"/></g>`
     case 'square':
       return `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${color}"${stroke}/>`
     case 'diamond':
@@ -680,6 +685,7 @@ function legend() {
     item(marks.entrance) +
     item(marks.vehicle) +
     item(marks.wing) +
+    item(marks.balloon) +
     item(marks.crate) +
     item(marks.cache) +
     item(marks.pad) +
@@ -735,6 +741,29 @@ function strapped(v: Vehicle, p: Player, altitude: number, input: Input) {
     (wingMode(v) === 'flares' ? muted('Flares ') + '<strong>' + (v.flares ?? 0) + '</strong> <b>/</b> ' + muted(String(kitGear.flares.count))
     : wingMode(v) === 'duster' ? muted('Spray ') + '<strong>' + (v.dusting ? 'on' : 'off') + '</strong> ' + muted(Math.ceil(v.dust ?? 0) + ' s')
     : inHand(p))
+  )
+}
+// In a basket: where the winds at hand would take it, over what is in the hands.
+const winds = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+function adrift(v: Vehicle, p: Player, altitude: number, hours: number, input: Input) {
+  const b = v.bag!,
+    toward = (up: number) => winds[(Math.round(wind(v.y + up, hours).toward / (Math.PI / 4)) + 16) % 8]
+  const how = b.landed
+    ? b.fuel ? 'Hold ' + (input.touch ? 'Burn' : input.pad ? 'RB' : key('forward')) + ' to rise' : 'No propane'
+    : Math.abs(b.vy) < 0.15 ? 'Level' : (b.vy > 0 ? '+' : '') + b.vy.toFixed(1) + ' m/s'
+  const feet = Math.round(altitude * 3.281) + ' ft',
+    fuel = Math.ceil(b.fuel) + ' L',
+    low = altitude > balloonSpec.look
+  // One line on a phone, where the buttons begin just above it.
+  if (input.touch)
+    return (
+      '<small>' + (b.landed ? '' : feet + ' · ') + how + ' · ' + fuel + (b.leak > 0.02 ? ' · leak ' + Math.ceil(b.leak * 100) + '%' : '') +
+      ' · to ' + toward(0) + ', up ' + toward(balloonSpec.look) + (low ? ', down ' + toward(-balloonSpec.look) : '') + '</small>' + inHand(p)
+    )
+  return (
+    '<small>' + Math.round(v.speed * 2.237) + ' mph · ' + feet + ' · ' + how + ' · ' + fuel +
+    (b.leak > 0.02 ? ' · leaking ' + Math.ceil(b.leak * 100) + '%' : '') +
+    '<br>Wind to ' + toward(0) + ' · higher ' + toward(balloonSpec.look) + (low ? ' · lower ' + toward(-balloonSpec.look) : '') + '</small>' + inHand(p)
   )
 }
 // The weapon in the hands of someone aboard an open craft.
@@ -870,10 +899,11 @@ export function hud(
     const panel = $('touch')
     const phase = p.rig?.phase
     const jumping = phase === 'freefall' ? 'pull' : phase === 'deploy' || phase === 'canopy' ? 'flare' : ''
-    const driving = ride?.wing ? 'wing' : ride?.air ? 'flying' : jumping || String(!!p.vehicle)
+    const driving = ride?.wing ? 'wing' : ride?.bag ? 'bag' : ride?.air ? 'flying' : jumping || String(!!p.vehicle)
     if (panel.dataset.driving !== driving) {
       panel.dataset.driving = driving
-      panel.querySelector('.jump')!.textContent = ride?.wing ? 'Flare' : ride?.air ? 'Up' : ride ? 'Brake' : jumping === 'pull' ? 'Pull' : jumping === 'flare' ? 'Flare' : 'Jump'
+      panel.querySelector('.power')!.textContent = ride?.bag ? 'Burn' : 'Power'
+      panel.querySelector('.jump')!.textContent = ride?.wing ? 'Flare' : ride?.bag ? 'Vent' : ride?.air ? 'Up' : ride ? 'Brake' : jumping === 'pull' ? 'Pull' : jumping === 'flare' ? 'Flare' : 'Jump'
       panel.querySelector('.use')!.textContent = ride ? 'Exit' : 'Use'
       panel.querySelector('.cycle')!.textContent = ride?.air ? 'Down' : 'Swap'
     }
@@ -1027,11 +1057,13 @@ export function hud(
   const car = s.vehicles.find((v) => v.id === p.vehicle)
   const air = car?.air
   const wing = car?.wing
-  const altitude = air || wing ? Math.max(0, car!.y - sim.support(car!.x, car!.z, car!.y + 0.3).y) : 0
+  const altitude = air || wing || car?.bag ? Math.max(0, car!.y - sim.support(car!.x, car!.z, car!.y + 0.3).y) : 0
   html(
     'ammo',
     wing
       ? strapped(car!, p, altitude, input)
+      : car?.bag
+      ? adrift(car, p, altitude, s.hours, input)
       : air
       ? '<small>' +
           car!.name +
@@ -1069,7 +1101,7 @@ export function hud(
   )
   // The Use key hint, and the touch Use button, appear only when pressing it
   // would do something; a status line such as 'Grackle inbound' shows alone.
-  const text = wing && (!wing.landed || input.touch) ? '' : sim.prompt(p.id),
+  const text = wing && (!wing.landed || input.touch) || (car?.bag && input.touch && !sim.actionable(p.id)) ? '' : sim.prompt(p.id),
     usable = sim.actionable(p.id)
   html(
     'prompt',
@@ -1131,7 +1163,7 @@ export function hud(
     if (p.inside === a.inside && lootVisible(a.y) && !p.vehicle)
       mark(a, a.ready <= s.hours ? 'Ammo' : 'Ammo · restocking', 60, 1)
   if (!p.vehicle && !p.inside && !p.roof)
-    for (const v of s.vehicles) if (v.hp > 0) mark(v, v.name, v.wing ? 90 : 13, 2.3)
+    for (const v of s.vehicles) if (v.hp > 0) mark(v, v.name, v.wing || v.bag ? 90 : 13, 2.3)
   if (target) {
     if (dist(target, p) < 10) target = undefined
     else {

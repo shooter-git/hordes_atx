@@ -14,6 +14,7 @@ import type { Arena, Blow, Mind } from './arena'
 import { begin, landing, passes, roll, type Beast, type Move } from './beast'
 import { arc } from './fallout'
 import type { Player, Pos, Vehicle, Zombie } from '../sim'
+import { aloft } from '../openCraft'
 
 /** Only ever add to the end: saves and messages carry the number. */
 export const gorgerMoves: readonly Move[] = [
@@ -433,7 +434,6 @@ function live(a: Arena, m: Zombie, b: Beast, n: Prey | undefined) {
     if (!n || n.d < 90) a.cue('gorger-idle', { ...ahead(m, 0.2, 0.7), id: m.id })
   }
 }
-const aloft = (v: Vehicle) => (!!v.air && !v.air.landed) || (!!v.wing && !v.wing.landed)
 /** Anything hovering low enough to reach is a fly to it. */
 function swat(a: Arena, m: Zombie, b: Beast) {
   if (b.mind.cool > 0 || a.tick % 6) return false

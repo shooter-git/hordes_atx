@@ -5,7 +5,6 @@ import { SessionProfile } from './performance'
 import { $, cfg, qualityNames, Input, mobile, persist, defaults } from './input'
 import { builtIn } from './graphics'
 import { createSim, wrap, type Simulation, type Role, type Sfx } from './sim'
-import { openCraft } from './openCraft'
 import { Sound } from './audio'
 import * as ui from './ui'
 import { svg } from './symbols'
@@ -233,7 +232,7 @@ function frame(now: number) {
   while (debt >= step - early) {
     const craft = sim.state.vehicles.find((v) => v.id === (p().vehicle || p().seat)),
       heading = craft?.yaw ?? 0
-    input.open = openCraft(craft)
+    input.aboard(craft)
     const command = input.command(p())
     events.push(...sim.step(spaces?.together ? spaces.together.commands(sim, local, command) : { [local]: command }))
     // A sight held on something stays on it as the craft turns underneath.

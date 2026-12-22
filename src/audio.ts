@@ -1,3 +1,4 @@
+import { balloonName } from './balloon'
 import {cues} from './creatures/cues'
 import { howlerTune } from './creatures/howlerMind'
 import { dist } from './city'
@@ -448,6 +449,9 @@ export class Sound {
     break
    case 'crash':
     if(e.name==='Breach')this.play('breach',b,t,.8,1,true)
+    // Cloth dragged along something, or wicker set down hard.
+    else if(e.name==='Cloth'){this.play('swing',b,t,.7,.4);this.play('debris',b,t+.05,.3,.7)}
+    else if(e.name===balloonName){this.play('hit-blunt',b,t,.6,.5,true);this.play('debris',b,t+.03,.4,.8)}
     else{
      this.play('crash',b,t,.9,1,true)
      this.play('glass',b,t+.04,.45)
@@ -535,6 +539,7 @@ export class Sound {
    case 'enter':
    case 'exit':{
     if(e.name==='Paramotor')this.play('pickup',b,t,.3,.95)
+    else if(e.name===balloonName){this.play('step',b,t,.45,.8);this.play('hit-blunt',b,t+.12,.14,.6)}
     else if(pedal.has(e.name)||boats.has(e.name))this.play('step',b,t,.4)
     else if(cars.has(e.name))this.play('car-door',b,t+(e.type==='exit'?.15:.3),.6)
     else this.play('door',b,t,.6)
@@ -680,6 +685,13 @@ export class Sound {
     if(flow>.1)this.hold(p,'wing-wind','slipstream',.35*flow*flow,.74+.37*flow,false)
     else this.stop('slipstream')
    }
+  }
+  // A balloon's burner: the fire itself, over a deeper rush of gas. Between
+  // burns there is only the air.
+  for(const v of sim.state.vehicles)if(v.bag&&v.bag.flame>.05&&dist(v,p)<260){
+   const at={x:v.x,y:v.y+1.6,z:v.z},f=v.bag.flame,shut=!!p.inside
+   this.hold(at,'fire-loop','burner:'+v.id,.95*f,1.05+.4*f,shut)
+   this.hold(at,'fire-loop','gas:'+v.id,.75*f,2.5,shut)
   }
   // The nearest burning ground roars while it lasts.
   let blaze:Pos|undefined,near=70
