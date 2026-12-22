@@ -110,6 +110,9 @@ def touch(name, p, a, c, t, r, h):
     return c * (1 - m)[:, None] + np.float32((0.030, 0.006, 0.007)) * m[:, None], t * (1 - m), r + (0.15 - r) * m, h
 
 
+UNFOLD = 84
+
+
 def pieces():
     return [Piece('body', build(), 0.0034, 6400, 1.0, 0.0014, copies=[Copy(region=1)], soft=0.020),
             Piece('head', brood.kept_face(HEAD, 1, 38, neck_bone='neck', caul=True), 0.0019, 3400, 1.7, 0.0009, 0.8, cage=0.007, soft=0.010, region=0)]

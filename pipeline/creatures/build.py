@@ -146,7 +146,7 @@ for lo in lows:
 bpy.context.view_layer.objects.active = lows[0]
 bpy.ops.object.mode_set(mode='EDIT')
 bpy.ops.mesh.select_all(action='SELECT')
-bpy.ops.uv.smart_project(angle_limit=np.radians(70), island_margin=0, scale_to_bounds=False, correct_aspect=False)
+bpy.ops.uv.smart_project(angle_limit=np.radians(getattr(S, 'UNFOLD', 70)), island_margin=0, scale_to_bounds=False, correct_aspect=False)
 bpy.ops.uv.select_all(action='SELECT')
 bpy.ops.uv.average_islands_scale()
 bpy.ops.object.mode_set(mode='OBJECT')

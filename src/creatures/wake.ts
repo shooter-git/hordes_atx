@@ -62,18 +62,18 @@ if (kind < .5) {
   cover = (1. - smoothstep(0., w, abs(d - r))) * .75 + (1. - smoothstep(0., w * .7, abs(d - r * .66))) * .35;
   cover *= much * (.55 + .7 * froth(q * 4. + seed));
   // Bright on the side toward the sky, dark in the trough behind it.
-  diffuseColor.rgb = mix(vec3(.03, .05, .04), vec3(.62, .68, .64), smoothstep(-.05, .05, d - r + .02));
+  diffuseColor.rgb = mix(vec3(.03, .05, .04), vec3(.36, .41, .38), smoothstep(-.05, .05, d - r + .02));
 } else if (kind < 3.5) {
   float f = froth(q * 3.4 + seed);
   cover = smoothstep(.40 + .42 * beat, .62 + .34 * beat, f + .28 * (1. - d)) * (1. - smoothstep(.55, 1., d + .5 * (grain(q * 3. + seed) - .5))) * much;
-  diffuseColor.rgb = vec3(.70, .74, .69) * (.7 + .5 * f);
+  diffuseColor.rgb = vec3(.46, .50, .46) * (.7 + .5 * f);
 } else {
   vec2 c = floor(q * 5. + seed), g = fract(q * 5. + seed) - .5;
   float h = hash(c), up = fract(beat * (1. + h) + h);
   vec2 o = (vec2(hash(c + 3.), hash(c + 8.)) - .5) * .5;
   float r = .30 * up;
   cover = (1. - smoothstep(0., .06, abs(length(g - o) - r))) * (1. - up) * (1. - smoothstep(.5, 1., d)) * much;
-  diffuseColor.rgb = vec3(.75, .80, .76);
+  diffuseColor.rgb = vec3(.48, .53, .49);
 }
 if (cover < .012) discard;
 diffuseColor.a = min(cover, .96);
@@ -91,7 +91,7 @@ export class Wake {
     this.own = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(T.DynamicDrawUsage)
     square.setAttribute('own', this.own)
     const mat = new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 })
-    mat.customProgramCacheKey = () => 'creature-wake-v1'
+    mat.customProgramCacheKey = () => 'creature-wake-v2'
     mat.onBeforeCompile = (s) => {
       s.vertexShader = vertex + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOwn = own; vSpot = position.xz;')
       s.fragmentShader = fragment + s.fragmentShader.replace('#include <color_fragment>', paint).replace('#include <opaque_fragment>', 'outgoingLight += light;\n#include <opaque_fragment>')

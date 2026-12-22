@@ -221,7 +221,7 @@ export class BroodView implements CreatureView {
     u.wilt.value = dead ? smooth(after, 1, 11) : 0
     s.gloom.glow = this.light
     // What the core throws on everything round it, more as its arms come open.
-    if (s.player.inside === m.inside) hearth.value.set(...v.set(0, 1.22, -1.05).applyMatrix4(o.matrixWorld).toArray(), this.light * [2.2, 3.4, 5][phase])
+    if (s.player.inside === m.inside) hearth.value.set(...v.set(0, 1.22, -1.05).applyMatrix4(o.matrixWorld).toArray(), this.light * [2, 2.5, 3][phase])
     if (!dead && move === 'birth' && t > 1.1 && t < 1.5 && Math.random() < dt * 40) s.mess.spray(v.set(0, 0.5, -1.6).applyMatrix4(o.matrixWorld), 3, 0x5e1712, 2)
     this.first = false
   }

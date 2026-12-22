@@ -52,8 +52,8 @@ hidden = lambda a, lo=0.15, hi=0.85: step(lo, hi, a)
 def lakeskin(p, a):
     """Weeks under water: tallow white, marbled, a green film where it's still."""
     n = len(p)
-    c = mix(flat(0xb9b49c, n), lin(0x8f9583), step(0.35, 0.7, fbm(p, 9, 4, 1)))
-    c = mix(c, lin(0xcfc3b0), step(0.55, 0.8, fbm(p, 17, 3, 2)) * 0.7)
+    c = mix(flat(0x8b8a73, n), lin(0x616b57), step(0.35, 0.7, fbm(p, 9, 4, 1)))
+    c = mix(c, lin(0xa39680), step(0.55, 0.8, fbm(p, 17, 3, 2)) * 0.7)
     # Marbling: the blood's own map, turned green and purple.
     q = p + 0.02 * (fbm(p, 14, 2, 4)[:, None] - 0.5)
     vein = step(0.86, 0.97, ridge(q, 13, 3, 5)) * step(0.35, 0.6, fbm(p, 5, 2, 6))
@@ -66,7 +66,7 @@ def lakeskin(p, a):
     lift = fbm(p, 21, 4, 10) + 0.10 * (fbm(p, 90, 2, 11) - 0.5)
     bare, edge = step(0.665, 0.70, lift), step(0.625, 0.662, lift) * (1 - step(0.665, 0.69, lift))
     c = mix(c, mix(flat(0x7e4438, n), lin(0xa87a62), step(0.4, 0.7, fbm(p, 70, 3, 12))), bare * 0.85)
-    c = mix(c, lin(0xd8d0bb), edge * 0.7)
+    c = mix(c, lin(0xa99c82), edge * 0.6)
     film = step(0.42, 0.72, fbm(p, 11, 4, 13) + 0.45 * (1 - a) - 0.12)
     c = mix(c, lin(0x3d4a22), film * 0.62)
     silt = step(0.55, 0.9, 1 - a)
@@ -171,7 +171,7 @@ def paint_(base, chip, rust):
 def foam_(p, a):
     n = len(p)
     weave = 0.5 + 0.25 * np.sin(p[:, 0] * 2100) + 0.25 * np.sin(p[:, 1] * 2100)
-    c = mix(flat(0xc4551c, n), lin(0xb98a63), step(0.35, 0.75, fbm(p, 10, 4, 90)))
+    c = mix(flat(0x9a431a, n), lin(0xb98a63), step(0.35, 0.75, fbm(p, 10, 4, 90)))
     c = mix(c, lin(0x3a3a1e), step(0.42, 0.7, fbm(p, 14, 4, 91) + 0.35 * (1 - a) - 0.05) * 0.85)
     # Foam showing through the tears, and one band of grey tape.
     c = mix(c, lin(0xb9ad88), step(0.70, 0.73, fbm(p, 24, 4, 92)))
@@ -257,7 +257,7 @@ def core_(p, a):
 
 drowned = name == 'drowned'
 PAINT = {
-    'skin': lakeskin if drowned else browned, 'flesh': hide_ if name == 'brood' else flesh_, 'bone': bone_, 'lung': lung_, 'metal': paint_(0x6fae1e, 0x9fb866, 0x5e3215), 'rubber': solid_(0x1b1c1b, 0.55),
+    'skin': lakeskin if drowned else browned, 'flesh': hide_ if name == 'brood' else flesh_, 'bone': bone_, 'lung': lung_, 'metal': paint_(0x4d6f24, 0x6e7c4c, 0x4d2a14), 'rubber': solid_(0x1b1c1b, 0.55),
     'lamp': solid_(0xd9dcc8, 0.12), 'vest': foam_, 'web': web_, 'nail': solid_(0x3a2f1c, 0.3, 0.4), 'weed': weedroot, 'shell': solid_(0x5c4a2c, 0.35, 0, 1.2), 'tooth': tooth_, 'eye': eye_,
     'sac': sac_, 'core': core_, 'cloth0': cloth_(0x33445e), 'cloth1': cloth_(0x9a917e), 'cloth2': cloth_(0x6f2d28), 'cloth3': cloth_(0x2c332e), 'phone': solid_(0x3f6ba6, 0.1, 0, 0.5),
 }

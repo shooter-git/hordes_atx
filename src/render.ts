@@ -703,17 +703,19 @@ export class GameView {
     if (taken) {
       this.hemi.color.lerp(ember, 0.42 * Math.min(1, gloom.glow))
       this.hemi.groundColor.lerp(ember, 0.3 * Math.min(1, gloom.glow))
-      this.hemi.intensity = 0.24 + 0.3 * gloom.glow
+      this.hemi.intensity = 0.34 + 0.3 * gloom.glow
       this.sun.intensity = 0.12
     }
     // The eye takes in less of a dark room, the daylight in its windows too.
-    this.renderer.toneMappingExposure = taken ? 0.6 : 1.02
+    this.renderer.toneMappingExposure = taken ? 0.7 : 1.02
     // Pulled under by one of the Drowned: green dark, and nothing past your hands.
     const below = !p.inside && cam.position.y < 0.055 && sim.water(cam.position.x, cam.position.z)
+    // From beneath, the lake's mirror would show a sky.
+    ;(this.city.water.mirror.material as T.Material).visible = !below
     if (below) {
       const fog = this.scene.fog as T.FogExp2,
         deep = clamp(-cam.position.y / 1.1, 0)
-      fog.color.setRGB(0.035, 0.062, 0.04).multiplyScalar((1 - 0.45 * deep) * (1 - 0.7 * night.value))
+      fog.color.setRGB(0.05, 0.088, 0.056).multiplyScalar((1 - 0.45 * deep) * (1 - 0.7 * night.value))
       fog.density = 0.3 + 0.18 * deep
       this.sky.visible = false
       this.scene.background = murk.copy(fog.color)

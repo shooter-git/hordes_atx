@@ -123,6 +123,9 @@ await p.evaluate(async () => {
     sim.awake = s.zombies
     Object.assign(P, { x: h.x, z: h.z, y: -0.7, inside: '', roof: '', vehicle: '', hp: 100, vy: 0, yaw: o.yaw ?? 0, pitch: o.pitch ?? -0.1 })
     delete P.held
+    // The boats of the shots before this one, out of the way.
+    for (const v of s.vehicles) if (!v.moored) v.moored = [v.x, v.z]
+    for (const v of s.vehicles) if (v.name !== boat) { v.driver = ''; [v.x, v.z] = v.moored }
     if (boat) {
       const v = s.vehicles.find((a) => a.name === boat)
       Object.assign(v, { x: h.x, z: h.z, yaw: o.heading ?? 0, hp: 400, speed: 0, driver: P.id })
@@ -190,8 +193,8 @@ async function film(name, seconds, begin, each, arg) {
 }
 const run = {
   async street() {
-    for (const [name, i, d, hour, side] of [['day', 0, 14, 10, 0.3], ['dusk', 1, 22, 18.6, -0.4], ['night', 0, 16, 21.5, 0.2], ['night-far', 0, 60, 21.5, 0.25], ['close', 2, 5, 15, 0.5], ['gallery', 3, 16, 21.5, 0]])
-      await shot('street-' + name, ([i, d, hour, side]) => (street(i, d, hour, side), step(30), atx.stats()), [i, d, hour, side])
+    for (const [name, i, d, hour, side] of [['day', 0, 14, 10, 0.3], ['dusk', 1, 22, 18.6, -0.4], ['night', 0, 16, 21.5, 0.2], ['night-far', 1, 45, 21.5, -0.2], ['close', 2, 5, 15, 0.5], ['gallery', 3, 16, 21.5, 0]])
+      await shot('street-' + name, ([i, d, hour, side]) => (street(i, d, hour, side), step(60), atx.stats()), [i, d, hour, side])
   },
   async lobby() {
     for (let i = 0; i < 5; i++) await shot('lobby-' + i, (i) => (enter(i, 30), step(40), atx.stats()), i)
@@ -229,7 +232,7 @@ const run = {
       'peer-day': { hour: 10, d: 2.6, y: -1.3, move: 'edge' }, 'peer-night': { hour: 21.8, d: 2.6, y: -1.3, move: 'edge' }, 'up-day': { hour: 10, d: 1.9, y: -0.9, move: 'edge' }, 'up-close': { hour: 15, d: 1.0, y: -1.0, move: 'edge' },
     }))
       await shot('lake-' + name, (o) => {
-        const m = afloat(0, o.boat ?? 'Kayak', o.hour, { d: o.d, y: o.y, pitch: Math.atan2(-0.9, o.d) * 0.7 })
+        const m = afloat(0, o.boat ?? 'Kayak', o.hour, { d: o.d, y: o.y, heading: Math.PI / 2, pitch: Math.atan2(-0.9, o.d) * 0.8 })
         m.beast.move = moveOf('drowned', o.move)
         const from = m.x
         // Coming across, so there is a wake to see.
@@ -247,7 +250,7 @@ const run = {
     })
   },
   async lakestrips() {
-    for (const [move, time, boat, d, y] of [['stalk', 1.5, 'Kayak', 4, -1.0], ['circle', 2.6, 'Kayak', 4, -1.0], ['hand', 1.7, 'Kayak', 0.75, -1.22], ['board', 4.2, 'Kayak', 0.75, -0.42], ['board', 4.2, 'Pontoon boat', 1.55, -0.42], ['coil', 0.85, '', 4, -1.0], ['lunge', 0.85, '', 3, -0.7], ['drag', 5.4, '', 0.9, -1.2], ['edge', 7, '', 2.4, -1.2], ['spent', 1.7, '', 3, -1.05], ['burst', 1.6, '', 3, -1.05], ['die-sink', 6, 'Kayak', 2.4, -1.05], ['die-float', 6, 'Kayak', 2.4, -1.05]]) {
+    for (const [move, time, boat, d, y] of [['stalk', 1.5, 'Kayak', 4, -1.0], ['circle', 2.6, 'Kayak', 4, -1.0], ['hand', 1.7, 'Kayak', 0.9, -1.22], ['board', 4.2, 'Kayak', 0.9, -0.42], ['board', 4.2, 'Pontoon boat', 1.71, -0.05], ['coil', 0.85, '', 4, -1.0], ['lunge', 0.85, '', 3, -0.7], ['drag', 5.4, '', 0.9, -1.2], ['edge', 7, '', 2.4, -1.2], ['spent', 1.7, '', 3, -1.05], ['burst', 1.6, '', 3, -1.05], ['die-sink', 6, 'Kayak', 2.4, -1.05], ['die-float', 6, 'Kayak', 2.4, -1.05]]) {
       if (picked('lakestrips') && !picked('lakestrips').includes(move)) continue
       await strip(`drowned-${move}${boat ? '-' + boat[0] : ''}`, ({ boat, d, y, hour, move }) => {
         // Boats lie across, so it comes over the side in front of you.
@@ -259,14 +262,15 @@ const run = {
     }
   },
   async shore() {
-    for (const [name, move, hour, t] of [['edge', 'edge', 21.8, 2], ['bank', 'bank', 15, 0.45], ['crawl', 'crawl', 15, 0.6], ['crawl-night', 'crawl', 21.8, 0.6]])
-      await shot('shore-' + name, ({ move, hour, t }) => {
+    for (const [name, move, hour, t, i] of [['edge', 'edge', 21.8, 2, 2], ['bank', 'bank', 15, 0.45, 4], ['crawl', 'crawl', 15, 0.6, 5], ['crawl-day', 'crawl', 10, 0.6, 2], ['crawl-night', 'crawl', 21.8, 0.6, 2], ['edge-dusk', 'edge', 19, 2, 5]])
+      await shot('shore-' + name, ({ move, hour, t, i }) => {
         // The nearest bank to one of them, looked at from the land.
-        const h = lake[2]
+        window.dens ??= lake.map((q) => ({ x: q.x, z: q.z }))
+        const h = dens[i]
         let a = 0, r = 4, best
         for (; r < 160 && !best; r += 2) for (a = 0; a < 6.28; a += 0.2) {
           const x = h.x + Math.cos(a) * r, z = h.z + Math.sin(a) * r
-          if (!sim.water(x, z) && !sim.blocked(x, z, 1) && sim.ground(x, z) < 2.4) { best = { x, z, a }; break }
+          if (!sim.water(x, z) && ![0, 1, 2, 3, 4].some((k) => sim.blocked(x + Math.cos(a) * k, z + Math.sin(a) * k, 1.2)) && sim.ground(x, z) < 2.4) { best = { x, z, a }; break }
         }
         const { x, z } = best, ux = Math.cos(best.a), uz = Math.sin(best.a)
         const m = afloat(2, '', hour, {})
@@ -281,7 +285,7 @@ const run = {
         m.beast.aim = P.id
         step(30, 1 / 30, () => (m.beast.t = t))
         return { ...atx.stats(), at }
-      }, { move, hour, t })
+      }, { move, hour, t, i })
   },
   async films() {
     const want = picked('films')

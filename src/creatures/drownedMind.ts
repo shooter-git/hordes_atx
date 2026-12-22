@@ -34,6 +34,7 @@ export const lake = {
   peer: -1.32,
   up: -1.05,
   aboard: -0.42,
+  overRail: -0.05, // a pontoon boat's rail is a good deal higher than a kayak's side
   reach: 30,
   nightReach: 48,
   far: 140, // it drifts toward anybody nearer than this
@@ -288,7 +289,7 @@ function think(a: Arena, m: Zombie, players: Player[]) {
         break
       }
       m.yaw = swing(m.yaw, yaw, 4 * dt)
-      level(k.aboard, 1.6)
+      level(boat.name === 'Kayak' ? k.aboard : k.overRail, 1.6)
       if ((mind.hurt ?? 0) > k.shake) {
         a.cue('drowned-splash', at)
         flee(8)

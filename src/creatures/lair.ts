@@ -33,8 +33,8 @@ varying vec2 vMetre;
 const swell = `
 #include <begin_vertex>
 vGrown = grown;
-// Laid over floor, wall and ceiling alike, with no seam anywhere.
-vMetre = vec2(position.x + .62 * position.y, position.z + .81 * position.y);
+// Laid over floor, mound, wall and ceiling alike, with no seam and little stretch.
+vMetre = vec2(position.x - .55 * position.y * tanh(position.x * .4), position.z - .81 * position.y);
 float wave = sin(beat * 1.35 - grown.y * .75);
 transformed += normal * (.012 + .045 * grown.x) * wave * (1. + 1.6 * heave) * (1. - wilt);
 transformed -= normal * .05 * grown.x * wilt;
@@ -72,11 +72,11 @@ if (keep < 0.) discard;
 float lip = 1. - smoothstep(0., .14, keep);
 float patchy = grain(vMetre * .55 + 3.) * .65 + grain(vMetre * 1.7) * .35;
 // Skin, bruise and raw, as the mass itself is.
-vec3 meat = mix(vec3(.115, .058, .050), vec3(.205, .118, .092), smoothstep(.2, .85, tile.b));
+vec3 meat = mix(vec3(.170, .086, .072), vec3(.310, .180, .140), smoothstep(.2, .85, tile.b));
 meat = mix(meat, vec3(.050, .020, .036), smoothstep(.45, .72, patchy) * .8);
 meat = mix(meat, mix(vec3(.035, .007, .008), vec3(.120, .028, .022), tile.b), smoothstep(.40, .28, patchy) * .85);
-meat = mix(meat, vec3(.150, .092, .074), cord * .5 + .2 * fine);
-meat = mix(meat, vec3(.085, .042, .036), net * .7);
+meat = mix(meat, vec3(.230, .142, .112), cord * .5 + .2 * fine);
+meat = mix(meat, vec3(.130, .064, .054), net * .7);
 meat *= mix(1., .55, lip);
 diffuseColor.rgb = mix(meat, vec3(dot(meat, vec3(.35, .5, .15))) * vec3(.95, .88, .78), wilt * .7);
 along = pow(.5 + .5 * sin(vGrown.y * 1.05 - beat * 1.7), 9.);
@@ -96,7 +96,7 @@ outgoingLight += rimmed * .14 * (reflectedLight.indirectDiffuse + ember * glow *
 export function tissue(actors: ActorLight) {
   const u: LairUniforms = { beat: { value: 0 }, glow: { value: 1 }, wilt: { value: 0 }, heave: { value: 0 } }
   const mat = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.34, metalness: 0 })
-  mat.customProgramCacheKey = () => 'brood-tissue-v2'
+  mat.customProgramCacheKey = () => 'brood-tissue-v3'
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { skin: skinDetail(), hearth })
     actors.lend(s.uniforms)
@@ -323,7 +323,7 @@ export function doorGrowth(seed: number) {
     const x = (u * 2 - 1) * 3.6,
       y = v * 6.4 - 0.05
     const kiosk = (1 - step(Math.abs(x), 1.25, 1.75)) * (1 - step(y, 3.25, 3.75))
-    const canopy = (1 - step(Math.abs(x), 1.5, 1.85)) * step(y, 3.0, 3.35) * (1 - step(y, 3.4, 3.9))
+    const canopy = (1 - step(Math.abs(x), 1.75, 2.1)) * step(y, 2.85, 3.2) * (1 - step(y, 3.75, 4.2))
     const z = -1.3 + 1.62 * kiosk * (1 - canopy) + 2.2 * canopy + 0.16 * n(x * 1.6, y * 1.6)
     const d = Math.hypot(x * 0.95, (y - 2.2) * 0.8)
     let thick = 1 - d / (2.5 + 1.5 * n(x * 0.8 + 3, y * 0.8))

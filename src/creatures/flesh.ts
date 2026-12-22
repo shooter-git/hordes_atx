@@ -45,8 +45,11 @@ export const hearthLight = `
 if (hearth.w > 0.) {
   float hd = dot(vHearth, vHearth);
   vec3 hn = vHearth / sqrt(hd + 1e-4), hh = normalize(hn + normalize(vViewPosition));
-  float fall = hearth.w / (.6 + hd);
-  outgoingLight += diffuseColor.rgb * vec3(1., .50, .20) * fall * (max(dot(normal, hn), 0.) + .06);
+  float fall = hearth.w / (1. + .6 * hd);
+  fall /= 1. + .3 * fall; // skin a hand from it is lit, not burnt out
+  // Raw meat under an orange lamp would be all one red.
+  vec3 under = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.5, .4, .1))) * vec3(1.05, .72, .6), .5);
+  outgoingLight += under * vec3(1., .56, .25) * fall * (max(dot(normal, hn), 0.) + .06);
   outgoingLight += vec3(1., .55, .25) * fall * .10 * pow(max(dot(normal, hh), 0.), 36.) * (1. - roughnessFactor);
 }
 `
@@ -172,7 +175,7 @@ export function flesh(sheets: { map: T.Texture | null; normalMap: T.Texture | nu
   const mat = new T.MeshStandardMaterial({ map: sheets.map, normalMap: sheets.normalMap, metalness: 0 })
   // The sheets' first row is their top, which turns the relief's green over.
   mat.normalScale.set(1, -1)
-  mat.customProgramCacheKey = () => 'creature-flesh-v3'
+  mat.customProgramCacheKey = () => 'creature-flesh-v4'
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { detail: sheets.detail, hearth })
     light.lend(s.uniforms)

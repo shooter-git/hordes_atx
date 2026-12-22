@@ -244,7 +244,8 @@ const v = new T.Vector3(),
   head = new T.Vector3(),
   velocity = new T.Vector3(),
   still = new T.Vector3()
-const gunwale: { [boat: string]: number } = { Kayak: 0.3, 'Pontoon boat': 0.72 }
+// What there is to hold above a boat's own height: from the water, and once it has hauled itself up.
+const gunwale: { [boat: string]: [number, number] } = { Kayak: [0.3, 0.3], 'Pontoon boat': [0.62, 1.29] }
 
 let anatomy: Anatomy | undefined
 function build(model: Model): Anatomy {
@@ -266,8 +267,9 @@ function build(model: Model): Anatomy {
 }
 
 /** Where on a boat's side somebody in the water gets hold: the nearest point of its hull. */
-function side(boat: Vehicle, x: number, z: number, out: T.Vector3) {
-  out.set(x, gunwale[boat.name] ?? 0.5, z)
+function side(boat: Vehicle, x: number, z: number, up: number, out: T.Vector3) {
+  const [low, high] = gunwale[boat.name] ?? [0.5, 0.5]
+  out.set(x, Math.max(0, boat.y) + low + (high - low) * up, z)
   for (let i = 0; i < 6; i++) {
     const g = hullGap(boat, out.x, out.z)
     if (Math.abs(g) < 0.02) break
@@ -388,7 +390,7 @@ export class DrownedView implements CreatureView {
     skin.pulse.value = dead ? 0 : 0.3 + 0.3 * Math.sin(this.beat * (b?.phase ? 4 : 2.2))
     // Fish eyes: they keep what light there is. They go out slowly.
     const dark = 1 - s.day
-    const glow = (dead ? Math.max(0, 1 - after / 4.5) ** 2 : 1) * (0.8 + 1.7 * dark)
+    const glow = (dead ? Math.max(0, 1 - after / 4.5) ** 2 : 1) * (0.3 + 2.1 * dark)
     this.lights += (glow - this.lights) * Math.min(1, dt * 6)
     skin.lit.value.setRGB(0.92, 1.1, 0.62).multiplyScalar(this.lights)
     this.body.settle(dt, (p) => s.floor(p))
@@ -416,7 +418,7 @@ export class DrownedView implements CreatureView {
   private hands(m: Zombie, s: Scene, boat: Vehicle | undefined, move: string, t: number) {
     const { rig } = this.body
     if (boat) {
-      const at = side(boat, m.x, m.z, hand),
+      const at = side(boat, m.x, m.z, move === 'board' ? smooth(t, 0, 0.4) : 0, hand),
         away = Math.hypot(m.x - at.x, m.z - at.z)
       const right = (m.x - boat.x) * Math.cos(boat.yaw) + (m.z - boat.z) * Math.sin(boat.yaw),
         sgn = Math.sign(right) || 1,
