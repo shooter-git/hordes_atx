@@ -85,8 +85,10 @@ export function facade(f: Face, lo: number, hi: number, s: Skin, near: boolean, 
     for (let j = 0; j <= floors; j++) {
       const at = Math.min(hi - h / 2, Math.max(lo + h / 2, y + j * rise))
       f.plate(c, m, at, d, w, h)
+      // Thin bands lose their underside once it is too high to be made out,
+      // and their top once it is above any eye in the street.
       if (near && d > 0.14)
-        for (const e of [at - h / 2, at + h / 2])
+        for (const e of [...(at < 45 || d > 0.4 ? [at - h / 2] : []), ...(at < 14 || d > 0.4 ? [at + h / 2] : [])])
           f.g.quad(f.at(from, e, 0.04), f.at(to, e, 0.04), f.at(to, e, d), f.at(from, e, d), c)
     }
   }

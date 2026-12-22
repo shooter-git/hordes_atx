@@ -763,7 +763,7 @@ const builders: Record<string, (k: Kit) => void> = {
     s = bricks(0x86807a)
     shell(k, 4, s, NORTH, 0.3)
     storey(k, a, s, a.y - 1, 20.7, [{ t: 1.4, w: 1.7, lo: a.y + 0.6, hi: a.y + 2.8, fill: 'shop', trim: black, leaf: black, kind: 4 }, { t: 3.4, w: 1.3, lo: a.y + 0.02, hi: a.y + 2.8, fill: 'doors', trim: black, leaf: black, kind: 4 }], 0.35, 583)
-    hang(k, a, 'TATTOO', 0.5, a.y + 3.6, 0.26, black, 0xff6a5a)
+    hang(k, a, 'TATTOO', 0.3, a.y + 2.9, 0.26, black, 0xff6a5a)
     sign(k, a, 'PIERCING', a.f.m, a.y + 3.7, 0.36, null, white, 0.05)
     a = F(3)
     s = bricks(0xd5d0c4)
@@ -860,7 +860,7 @@ const builders: Record<string, (k: Kit) => void> = {
     // The way into the lobby, lit and hooded so that it can be found.
     a.f.box(0xd78238, 18.9, a.y + 3.4, 0.7, 3, 0.16, 1.4)
     if (near) lamp(a.x, k.l, 18.9, a.y + 3.3, 1.2, 1.6)
-    sign(k, a, 'OPEN', 18.9, a.y + 3.75, 0.36, null, 0xffc873, 0.06)
+    sign(k, a, 'OPEN', 18.9, a.y + 3.85, 0.36, black, 0xffc873, 0.1)
     sign(k, a, 'DANCE HALL', 6.4, a.y + 4.55, 0.42, 0x2b4a35, 0xf5e3b0)
     hang(k, a, 'LIVE', 12.6, a.y + 4.1, 0.4, black, 0xff7a55)
     const west = pair(k, 0, WEST)
@@ -956,14 +956,16 @@ function flags(k: Kit, { x }: Pair, ts: number[], y: number, c: number) {
     x.g.quad(x.at(t, y - 0.75, 0.55), x.at(t + 0.08, y - 0.6, 1.0), x.at(t, y + 0.58, 1.08), x.at(t, y + 0.1, 0.35), c)
   }
 }
+// The barriers have stood in traffic grime since the summer of 2025.
+const worn = inks.map((c) => [16, 8, 0].reduce((o, b) => o | (Math.round(((c >> b) & 255) * 0.72 + [30, 32, 33][b / 8]) << b), 0))
 function street(k: Kit, id: string) {
   for (const b of barriers(id)) {
     const c = Math.cos(b.turn) * 1.5,
       q = Math.sin(b.turn) * 1.5,
       [X, Z] = avenue(b.u, b.v),
       y = k.ground(X, Z)
-    const a = inks[b.seed % 6],
-      e = inks[(b.seed + 2) % 6]
+    const a = worn[b.seed % 6],
+      e = worn[(b.seed + 2) % 6]
     // Two sloping faces and a flat top, painted with bands and half discs.
     for (const s of [-1, 1]) {
       const f = face(k.g, b.u - s * c, b.v - s * q, b.u + s * c, b.v + s * q),
@@ -977,14 +979,14 @@ function street(k: Kit, id: string) {
         const t = 0.1 + i * 0.72,
           w = 0.24 + 0.3 * noise(i, b.seed, s),
           lean = 0.55 * (noise(i, b.seed, 4) - 0.35),
-          C = inks[(b.seed + i * 2 + 1) % 6]
+          C = worn[(b.seed + i * 2 + 1) % 6]
         x.g.quad(on(x, t, 0.3, 0.012), on(x, Math.min(L, t + w), 0.3, 0.012), on(x, Math.min(L, Math.max(0, t + w + lean)), 0.84, 0.012), on(x, Math.min(L, Math.max(0, t + lean)), 0.84, 0.012), C)
         x.g.quad(on(x, t, 0.02, 0.012), on(x, Math.min(L, t + w), 0.02, 0.012), on(x, Math.min(L, t + w), 0.3, 0.012), on(x, t, 0.3, 0.012), C)
       }
       const m = L * (0.3 + 0.4 * noise(b.seed, 1, s))
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 8; i += 2) {
         const r = (n: number) => on(x, m + 0.36 * Math.cos((n * Math.PI) / 8), 0.34 + 0.44 * Math.sin((n * Math.PI) / 8), 0.02)
-        x.g.quad(on(x, m, 0.34, 0.02), r(i), r(i + 1), r(i + 1), e)
+        x.g.quad(on(x, m, 0.34, 0.02), r(i), r(i + 1), r(i + 2), e)
       }
     }
     const f = face(k.g, b.u - c, b.v - q, b.u + c, b.v + q)
