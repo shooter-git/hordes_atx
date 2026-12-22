@@ -4,6 +4,7 @@ import { creekPatches } from './bridgeGrade'
 import * as T from 'three'
 import { garageGrade, inGarage } from './garagePlan'
 import { inCounty, lawn } from './civicGrade'
+import { free } from './free'
 import { finish } from './meshMath'
 
 // Retessellate just the park and the approach aprons. The original
@@ -145,7 +146,9 @@ export function gradePatch(
         result[n++] = i + step * width
         result[n++] = i + step * (width + 1)
       }
-    return result.slice(0, n)
+    const exact = result.slice(0, n)
+    free(result)
+    return exact
   }
   // North Lamar rises just beyond the trail edge. Preserve its 1 m
   // grid across the whole patch to prevent a seam at the LOD change.
@@ -153,7 +156,10 @@ export function gradePatch(
     near = replace(g.index!.array, 1)
   g.setAttribute('position', new T.BufferAttribute(xyz, 3))
   g.setAttribute('uv', new T.BufferAttribute(tex, 2))
-  g.setIndex(new T.BufferAttribute(old + heights.length > 65535 ? near : new Uint16Array(near), 1))
+  const wide = old + heights.length > 65535
+  free(before, uv.array, g.index!.array, coarse, heights)
+  g.setIndex(new T.BufferAttribute(wide ? near : new Uint16Array(near), 1))
+  if (!wide) free(near)
   regrade(g)
   return far
 }

@@ -1,3 +1,4 @@
+import { dropAfterUpload } from './device'
 import furniture from './data/furniture.json'
 import * as T from 'three'
 import { lampSites } from './lampSites'
@@ -65,5 +66,5 @@ export function* pooling(world: World): Generator<void, T.DataTexture> {
   tex.magFilter = tex.minFilter = T.LinearFilter
   tex.needsUpdate = true
   ready = { world, map: tex }
-  return tex
+  return dropAfterUpload(tex)
 }

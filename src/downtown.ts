@@ -200,6 +200,7 @@ import { TowerTime } from './towerTime'
 import { FarBuildings } from './farBuildings'
 import { Planting,cullGrove, grove, streetTrees, treePost, beds, boulevard } from './trees'
 import { dropAfterUpload, handheld, lean } from './device'
+import { free } from './free'
 import { baked, lampAtlas, lightingReady } from './lighting'
 import { freewayCell, freewayFloor, hasFreeway } from './freeway'
 import { FreewayArt, onFreeway, outsideFreeway, outsideFreewayIndex } from './freewayArt'
@@ -417,7 +418,7 @@ export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false
     .detectSupport(renderer)
   const tasks = [
     lightingReady,
-    loader.loadAsync(import.meta.env.BASE_URL + 'surfaces/cast.ktx2').then(loadCast),
+    loader.loadAsync(import.meta.env.BASE_URL + 'surfaces/cast.ktx2').then((t) => loadCast(dropAfterUpload(t))),
     new T.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'surfaces/skyline.png').then((tex) => {
       tex.flipY = false
       tex.minFilter = tex.magFilter = T.NearestFilter
@@ -704,12 +705,13 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
     if(freeway){
       const cut=avenueTerrain({x,z,dx,dz,position:m.geometry.attributes.position.array,fine:m.geometry.index!.array,coarse})
       if(cut){
-        const {position,uv}=m.geometry.attributes
+        const {position,uv,normal}=m.geometry.attributes
         const xyz=new Float32Array(position.array.length+cut.xyz.length),tex=new Float32Array(xyz.length/3*2)
         xyz.set(position.array)
         xyz.set(cut.xyz,position.array.length)
         tex.set(uv.array)
         for(let k=position.count;k<tex.length/2;k++){tex[k*2]=xyz[k*3]/8;tex[k*2+1]=xyz[k*3+2]/8}
+        free(position.array,uv.array,normal.array)
         m.geometry.setAttribute('position',new T.BufferAttribute(xyz,3))
         m.geometry.setAttribute('uv',new T.BufferAttribute(tex,2))
         m.geometry.deleteAttribute('normal')

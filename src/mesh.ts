@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { free } from './free'
 import { normals, sphere } from './meshMath'
 import { packed, unpacked, type Packed } from './packed'
 import type { Point } from './world'
@@ -195,6 +196,9 @@ export class Batch {
     // Accumulate area-weighted faces in floats before reducing to unit vectors.
     const normal = normals(position, g.index!.array)
     g.setAttribute('normal', compact ? staticNormals(normal) : new T.BufferAttribute(normal, 3))
+    if (compact) free(normal)
+    // Unpacked for this geometry alone.
+    if (this.parts.length) free(pos, rgb, uv, idx)
     g.boundingSphere = sphere(position)
     return g
   }

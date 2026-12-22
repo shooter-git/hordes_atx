@@ -1,3 +1,4 @@
+import { dropAfterUpload } from './device'
 import * as T from 'three'
 import table from './data/finish.json'
 import { streetReflection, streetUniforms } from './vehicleGlass'
@@ -97,7 +98,7 @@ export function gritTile() {
   grit.generateMipmaps = true
   grit.anisotropy = 4
   grit.needsUpdate = true
-  return grit
+  return dropAfterUpload(grit)
 }
 
 /** What makes one vehicle its own: shared by its body, glass and wheels. */
