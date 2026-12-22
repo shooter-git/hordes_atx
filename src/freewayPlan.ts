@@ -2,6 +2,7 @@ import data from './data/freeway.json'
 import {
   freewayDecks,
   freewayFloor,
+  freewayGround,
   freewayKind,
   freewayCell,
   groundKinds,
@@ -89,6 +90,8 @@ export interface Fence {
   kind: 'parapet' | 'barrier' | 'rail'
   line: Point3[]
   height: number
+  /** Between the two directions; the rest stand along an edge. */
+  median?: boolean
 }
 export interface Column {
   x: number
@@ -172,12 +175,12 @@ function surface(x: number, z: number, near: number) {
 }
 
 const laid: Fence[] = []
-function lay(kind: Fence['kind'], height: number, points: (Point3 | undefined)[]) {
+function lay(kind: Fence['kind'], height: number, points: (Point3 | undefined)[], median?: boolean) {
   let line: Point3[] = []
   for (const p of [...points, undefined]) {
     if (p) line.push(p)
     else {
-      if (line.length > 1) laid.push({ kind, height, line })
+      if (line.length > 1) laid.push(median ? { kind, height, line, median } : { kind, height, line })
       line = []
     }
   }
@@ -208,8 +211,23 @@ function medians() {
       level = y
       points.push([p.x, y, p.z])
     }
-    lay('barrier', 0.81, points)
+    lay('barrier', 0.81, points, true)
   }
+  // The lengths shoved out of the way lie across the lanes beside each gap.
+  for (const b of breaches)
+    for (const k of [-1, 1]) {
+      const m = medianAt(b)
+      if (m === undefined) continue
+      const ends = [
+        [b + k * 4.4, m + k * 0.7],
+        [b + k * 2.1, m + k * 3.6],
+      ].map(([s, d]): Point3 | undefined => {
+        const p = freewayAt(s, d),
+          y = freewayGround(p.x, p.z)
+        return y === undefined ? undefined : [p.x, y, p.z]
+      })
+      if (ends[0] && ends[1] && Math.abs(ends[0][1] - ends[1][1]) < 0.4) lay('barrier', 0.81, ends, true)
+    }
 }
 
 /** The two long edges of a bridge, inset to the face of its parapet. */

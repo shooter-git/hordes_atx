@@ -49,7 +49,7 @@ export type Player=Body & {seat?:string,fish?:number,rig?:Rig,carry?:string,perk
 export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'|'brood'|'drowned'
 // drawn: seconds still following a loudspeaker call or a flare, which
 // outweighs a player in sight farther than a few metres.
-export type Zombie=Body & {look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
+export type Zombie=Body & {way?:[number,number],look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
 // ferry: flying itself to a charging pad after a call, from ox, oz through
@@ -3109,9 +3109,12 @@ export class Simulation extends City{
    }
    // Up a ramp or round a wall when the straight line is no way through.
    if(!site&&this.freeway&&!m.roof&&!target.roof&&!m.climb){
-    const way=(this.routes??=freewayRoutes(this))(m,target)
-    if(way){m.tx=way[0];m.tz=way[1]}
-   }
+    if((s.tick+i)%24===0){
+     const way=(this.routes??=freewayRoutes(this))(m,target)
+     if(way)m.way=way;else delete m.way
+    }
+    if(m.way){m.tx=m.way[0];m.tz=m.way[1]}
+   }else if(m.way)delete m.way
    if(!site&&m.kind==='spire'&&(this.scaleTo(m,target)||m.roof&&target.roof&&(s.tick+i)%10===0&&this.bound(m,target)))return
    // Under a player on a low roof, join or start a climbing pile at the wall.
    if(!site&&this.climbTo(m,target))return

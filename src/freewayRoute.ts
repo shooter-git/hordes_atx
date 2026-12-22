@@ -1,159 +1,195 @@
-import { freewayCell, freewayDecks, freewayFloor } from './freeway'
+import data from './data/freewayRoutes.json'
+import { freewayDecks, freewayFloor } from './freeway'
 import { freewayStops } from './freewayWalk'
 
 // The way round for the infected. Everywhere else they walk straight at what
 // they hunt. At I-35 a straight line can end at a retaining wall or under the
-// deck a player stands on, so there they follow a field of 4 m steps laid out
-// from the player's place, over the ramps, streets and bridges that really
-// join. Every answer depends only on the two places asked about: the maps
-// below are memory, not state, so each player's copy of a run agrees.
+// deck a player stands on, so there they follow a field of five-metre steps
+// laid out from the player's place, over the ramps, streets and bridges that
+// really join. pipeline/freeway-routes.mjs walks every step once with the
+// game's own rules and stores which of them can be made. Every answer depends
+// only on the two places asked about: the maps below are memory, not state,
+// so each player's copy of a run agrees.
 
 type Place = { x: number; y: number; z: number }
-interface Ground {
+export interface Footing {
   ground(x: number, z: number, level?: number): number
   blocked(x: number, z: number, r?: number): boolean
   wet(x: number, z: number): boolean
 }
-const step = 4
-const reach = 2600 // places searched from a player, about 100 m of open ground
-interface Node extends Place {
-  id: number
-  i: number
-  j: number
-  links?: Node[]
+export const routeStep = 5,
+  routeColumns = 320
+const west = 100,
+  top = -1540,
+  reach = 9000
+/** The eight steps, in the order the stored links use. */
+export const routeTurns = [
+  [1, 0],
+  [-1, 0],
+  [0, 1],
+  [0, -1],
+  [1, 1],
+  [1, -1],
+  [-1, 1],
+  [-1, -1],
+] as const
+export const routeCell = (x: number, z: number) =>
+  Math.floor((z - top) / routeStep) * routeColumns + Math.floor((x - west) / routeStep)
+export const routeCentre = (cell: number) => ({
+  x: west + ((cell % routeColumns) + 0.5) * routeStep,
+  z: top + (Math.floor(cell / routeColumns) + 0.5) * routeStep,
+})
+/** The surfaces to stand on over a point, highest first. */
+export function routeLevels(x: number, z: number) {
+  const floor = freewayFloor(x, z)
+  const levels = freewayDecks(x, z).map((d) => d.y)
+  if (floor !== undefined) levels.push(floor)
+  return levels.slice(0, 3)
 }
-export function freewayRoutes(world: Ground) {
-  const nodes = new Map<number, Node[]>()
-  let count = 0
-  const square = (i: number, j: number) => (i + 1024) * 8192 + j + 2048
-  const centre = (n: number) => (n + 0.5) * step
+/** Whether a walker gets from a to b in a straight line, keeping its footing. */
+export function walkable(a: Place, b: Place, world: Footing, r = 0.32, stride = 0.3) {
+  const l = Math.hypot(b.x - a.x, b.z - a.z),
+    n = Math.max(1, Math.ceil(l / stride))
+  let from = a
+  for (let k = 1; k <= n; k++) {
+    const x = a.x + ((b.x - a.x) * k) / n,
+      z = a.z + ((b.z - a.z) * k) / n
+    if (freewayStops(from, x, z, r) || world.blocked(x, z, r)) return false
+    from = { x, z, y: world.ground(x, z, from.y) }
+  }
+  return Math.abs(from.y - b.y) < 0.7
+}
 
-  function at(i: number, j: number): Node[] {
-    const k = square(i, j)
-    let list = nodes.get(k)
-    if (!list) {
-      const x = centre(i),
-        z = centre(j)
-      list = []
-      if (!world.blocked(x, z, 0.3)) {
-        const floor = freewayFloor(x, z)
-        const heights = [...freewayDecks(x, z).map((d) => d.y), ...(floor === undefined ? [] : [floor])]
-        if (!heights.length) heights.push(world.ground(x, z))
-        for (const y of heights) if (y > 0 || !world.wet(x, z)) list.push({ id: count++, i, j, x, y, z })
+const words = (s: string) => {
+  const b = Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+  return new Uint16Array(b.buffer, 0, b.length >> 1)
+}
+// Each stored cell: the gap from the last one; then for each of its levels the
+// eight steps, two bits each: 0 closed, else the level it leads to.
+const first = new Map<number, number>()
+const cells: number[] = [],
+  links = words(data.links)
+{
+  const gaps = words(data.cells),
+    counts = Uint8Array.from(atob(data.levels), (c) => c.charCodeAt(0))
+  let cell = 0,
+    node = 0
+  for (let i = 0; i < gaps.length; i++) {
+    cell += gaps[i]
+    first.set(cell, node)
+    for (let k = 0; k < counts[i]; k++) cells.push(cell)
+    node += counts[i]
+  }
+}
+export const routeNodes = cells.length
+const heights = new Float32Array(cells.length).fill(NaN)
+function place(n: number): Place {
+  const cell = cells[n],
+    { x, z } = routeCentre(cell)
+  if (Number.isNaN(heights[n])) {
+    const y = routeLevels(x, z),
+      from = first.get(cell)!
+    for (let k = 0; k < y.length && cells[from + k] === cell; k++) heights[from + k] = y[k]
+  }
+  return { x, z, y: heights[n] }
+}
+/** A field: for every node, how many steps lie before the goal; -1 is no way. */
+const fields = new Map<number, Int32Array>()
+function field(goal: number) {
+  let f = fields.get(goal)
+  if (!f) {
+    f = new Int32Array(cells.length).fill(-1)
+    f[goal] = 0
+    const line = [goal]
+    for (let i = 0; i < line.length && line.length < reach; i++) {
+      const n = line[i],
+        bits = links[n]
+      for (let t = 0; t < 8; t++) {
+        const level = (bits >> (t * 2)) & 3
+        if (!level) continue
+        const [di, dj] = routeTurns[t]
+        const m = first.get(cells[n] + dj * routeColumns + di)! + level - 1
+        if (f[m] >= 0) continue
+        f[m] = f[n] + 1
+        line.push(m)
       }
-      nodes.set(k, list)
     }
-    return list
+    if (fields.size > 24) fields.delete(fields.keys().next().value!)
+    fields.set(goal, f)
   }
-  /** Whether a walker gets from a to b in a straight line, keeping its footing. */
-  function open(a: Place, b: Place) {
-    const l = Math.hypot(b.x - a.x, b.z - a.z),
-      n = Math.max(1, Math.ceil(l / 0.8))
-    let from = a
-    for (let k = 1; k <= n; k++) {
-      const x = a.x + ((b.x - a.x) * k) / n,
-        z = a.z + ((b.z - a.z) * k) / n
-      if (freewayStops(from, x, z, 0.32) || world.blocked(x, z, 0.3)) return false
-      from = { x, z, y: world.ground(x, z, from.y) }
-    }
-    return Math.abs(from.y - b.y) < 0.7
-  }
-  function links(n: Node): Node[] {
-    if (n.links) return n.links
-    n.links = []
-    for (const [di, dj] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-      [1, 1],
-      [1, -1],
-      [-1, 1],
-      [-1, -1],
-    ])
-      for (const m of at(n.i + di, n.j + dj))
-        if (Math.abs(m.y - n.y) < 4 && open(n, m) && open(m, n)) n.links.push(m)
-    return n.links
-  }
-  // Asked from the middle of a one-metre square, so that the answer is shared.
-  const places = new Map<string, Node | undefined>()
-  function locate(spot: Place) {
-    const x = Math.floor(spot.x) + 0.5,
-      z = Math.floor(spot.z) + 0.5,
-      p = { x, z, y: world.ground(x, z, spot.y) }
-    const k = x + '/' + z + '/' + Math.round(p.y * 4)
-    if (!places.has(k)) {
-      if (places.size > 60000) places.clear()
-      places.set(k, search(p))
-    }
-    return places.get(k)
-  }
-  function search(p: Place) {
-    const i = Math.floor(p.x / step),
-      j = Math.floor(p.z / step)
-    let best: Node | undefined,
-      near = Infinity
-    for (let a = -1; a <= 1; a++)
-      for (let b = -1; b <= 1; b++)
-        for (const n of at(i + a, j + b)) {
-          if (Math.abs(n.y - p.y) > 1.9) continue
-          const d = Math.hypot(n.x - p.x, n.z - p.z) + Math.abs(n.y - p.y) * 1.5
-          if (d < near && open(p, n)) {
-            near = d
-            best = n
-          }
-        }
-    return best
-  }
-  const fields = new Map<Node, Map<Node, Node>>()
-  function field(goal: Node) {
-    let f = fields.get(goal)
-    if (!f) {
-      f = new Map([[goal, goal]])
-      const line = [goal]
-      for (let k = 0; k < line.length && line.length < reach; k++)
-        for (const m of links(line[k]))
-          if (!f.has(m)) {
-            f.set(m, line[k])
-            line.push(m)
-          }
-      if (fields.size > 48) fields.delete(fields.keys().next().value!)
-      fields.set(goal, f)
-    }
-    return f
-  }
-  const clear = new Map<string, boolean>()
-  function straight(a: Node, b: Node) {
-    const k = a.id + '/' + b.id
-    let v = clear.get(k)
+  return f
+}
+
+export function freewayRoutes(world: Footing) {
+  const seen = new Map<number, boolean>()
+  const straight = (a: number, b: number) => {
+    const k = a * 65536 + b
+    let v = seen.get(k)
     if (v === undefined) {
-      if (clear.size > 60000) clear.clear()
-      clear.set(k, (v = open(a, b)))
+      if (seen.size > 60000) seen.clear()
+      seen.set(k, (v = walkable(place(a), place(b), world)))
     }
     return v
   }
-  const byCorridor = (p: Place) =>
-    freewayCell(Math.floor((p.x + 2500) / 10), Math.floor((p.z + 2400) / 10)) ||
-    freewayDecks(p.x, p.z).length > 0
-
-  /** The next corner to walk to, or nothing when the straight line serves. */
-  return function pursuit(m: Place, target: Place): [number, number] | undefined {
-    if (Math.min(m.x, target.x) > 1690 || Math.max(m.x, target.x) < 110) return
-    if (Math.hypot(m.x - target.x, m.z - target.z) > 95) return
-    if (!byCorridor(m) && !byCorridor(target)) return
-    const from = locate(m),
-      to = locate(target)
-    if (!from || !to || from === to || straight(from, to)) return
-    const f = field(to)
-    const first = f.get(from)
-    if (!first) return
-    let next: Node = first
-    // Cut the corner as far as the way ahead stays open.
-    for (let k = 0; k < 5; k++) {
-      const on: Node = f.get(next)!
-      if (on === next || !straight(from, on)) break
-      next = on
+  // The stored step a body goes by: the nearest one it can walk to or, with a
+  // field to follow, the one that leaves the shortest way.
+  const locate = (p: Place, f?: Int32Array) => {
+    const list: [number, number][] = []
+    const here = routeCell(p.x, p.z)
+    for (let j = -1; j <= 1; j++)
+      for (let i = -1; i <= 1; i++) {
+        const cell = here + j * routeColumns + i,
+          from = first.get(cell)
+        if (from === undefined) continue
+        for (let n = from; cells[n] === cell; n++) {
+          const q = place(n)
+          if (!links[n] || Math.abs(q.y - p.y) > 2.4 || (f && f[n] < 0)) continue
+          list.push([
+            n,
+            Math.hypot(q.x - p.x, q.z - p.z) + Math.abs(q.y - p.y) * 1.5 + (f ? f[n] * routeStep : 0),
+          ])
+        }
+      }
+    list.sort((a, b) => a[1] - b[1] || a[0] - b[0])
+    return list.find(([n]) => walkable(p, place(n), world))?.[0] ?? -1
+  }
+  const onward = (n: number, f: Int32Array) => {
+    for (let t = 0; t < 8; t++) {
+      const level = (links[n] >> (t * 2)) & 3
+      if (!level) continue
+      const m = first.get(cells[n] + routeTurns[t][1] * routeColumns + routeTurns[t][0])! + level - 1
+      if (f[m] === f[n] - 1) return m
     }
-    return [next.x, next.z]
+    return n
+  }
+  /** The next corner to walk to, or nothing when the straight line serves. */
+  return (m: Place, target: Place): [number, number] | undefined => {
+    if (Math.min(m.x, target.x) > 1700 || Math.max(m.x, target.x) < 100) return
+    if (Math.min(m.z, target.z) > 3260 || Math.max(m.z, target.z) < -1540) return
+    const far = Math.hypot(m.x - target.x, m.z - target.z)
+    if (far > 220 || (far < 13 && walkable(m, target, world))) return
+    const to = locate(target)
+    if (to < 0) return
+    const f = field(to),
+      from = locate(m, f)
+    if (from < 0) return
+    // Cut the corner as far as the way ahead stays open, else go by the first
+    // step: known to be good from the middle of the last, so go there first.
+    const one = f[from] > 0 ? onward(from, f) : from
+    let next = one
+    for (let k = 0; k < 4 && f[next] > 0; k++) {
+      const n = onward(next, f)
+      if (!straight(from, n)) break
+      next = n
+    }
+    if (!walkable(m, place(next), world)) {
+      const q = place(from)
+      next =
+        Math.hypot(q.x - m.x, q.z - m.z) < 0.13 || (next !== one && walkable(m, place(one), world))
+          ? one
+          : from
+    }
+    const { x, z } = place(next)
+    return [x, z]
   }
 }

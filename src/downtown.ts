@@ -135,7 +135,7 @@ import { catholicCenter, chapelOaks } from './chapelPlan'
 import { chapel } from './chapel'
 import { dobieGarage, perimeter } from './mulvaPlan'
 import { mulvaHall } from './mulvaHall'
-import { signLamps } from './signArt'
+import { cityLamps, signLamps } from './signArt'
 import { convention, conventionWorks, constructionCut, worksiteFloor } from './works'
 import { plant } from './roofPlan'
 import { steppedBuilding } from './setbacks'
@@ -190,6 +190,9 @@ import { TowerTime } from './towerTime'
 import { FarBuildings } from './farBuildings'
 import { Planting,cullGrove, grove, streetTrees, treePost, beds, boulevard } from './trees'
 import { baked, lampAtlas, lightingReady } from './lighting'
+import { freewayCell, freewayFloor, freewayGround, hasFreeway } from './freeway'
+import { FreewayArt, onFreeway, outsideFreeway, outsideFreewayIndex } from './freewayArt'
+import { stone } from './freewayStone'
 import * as T from 'three'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'
@@ -482,13 +485,13 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
   const gates=garages.map(p=>parkingPoint(p,p.gate,0))
   const { surface, refine } = fitCreeks(water, t, group)
   const trail = boardwalkCells(w)
-  const freeway = t.step === 10 && alongFreeway(w)
   // Keep complete 10 m triangles around these cuts even in the far
   // terrain. A coarse triangle can cross a cut with its centre outside.
   const twelfthBounds = [[-890,-190,-690,-150],[-920,-150,-390,10],[-920,10,-390,50],[-920,50,-650,70],[-950,70,-650,140],[-950,140,-650,180],[-510,50,-390,170],[-390,-40,-260,170]]
   const civic = t.step === 10 && w.buildings.some((b) => b.id === civicBlock)
   const campusLibrary = t.step === 10 && w.buildings.some((b) => b.id === stacks)
   const hotelPool = t.step === 10 && w.buildings.some((b) => b.id === hotelId)
+  const freeway = t.step === 10 && hasFreeway(w)
   const siteTerrain = t.step === 10 && w.buildings.some((b) => b.id === longCenterId)
   for (const child of group.children) {
     yield
@@ -508,6 +511,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
       dz,
       (i, j) =>
         refine(c + i, r + j) ||
+        (freeway && [0, 1, 2].some((a) => [0, 1, 2].some((b) => freewayCell(c + i + a, r + j + b)))) ||
         (siteTerrain && x+i*10+30>terrainBox[0] && x+i*10<terrainBox[2] &&
          z+j*10+30>terrainBox[1] && z+j*10<terrainBox[3]) ||
         approaches.some(([a,b])=>Math.abs(x+i*10+15-a)<23&&Math.abs(z+j*10+15-b)<23) ||
@@ -665,6 +669,12 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
       coarse=garageTerrain(m.geometry,coarse,p,save(p.building??p.id))
       m.userData.fine=m.geometry.index
     }
+    if(freeway && x<1710 && x+10*dx>90 && z<3270 && z+10*dz>-1550){
+      const position=m.geometry.attributes.position
+      m.geometry.setIndex(outsideFreewayIndex(m.geometry.index!.array,position))
+      m.userData.fine=m.geometry.index
+      coarse=outsideFreewayIndex(coarse,position)
+    }
     if(freeway){
       const cut=avenueTerrain({x,z,dx,dz,position:m.geometry.attributes.position.array,fine:m.geometry.index!.array,coarse})
       if(cut){
@@ -742,6 +752,7 @@ export class Downtown extends T.Group {
   streetClock?: TowerTime
   sixthClock?: TowerTime
   works?: T.Mesh
+  freeway?: FreewayArt
   hideWorks = false
   // Building the city takes seconds. A host that must keep answering (All
   // the Spaces) passes `later` and runs the steps a few at a time; on its own
@@ -761,8 +772,8 @@ export class Downtown extends T.Group {
     yield
     const hotelPool = w.terrain.step === 10 && w.buildings.some((b) => b.id === hotelId)
     const site = w.terrain.step === 10 && w.buildings.some((b) => b.id === longCenterId)
-    this.freeway = alongFreeway(w)
-    const bare = (x: number, z: number) => grid(w, x, z) + (this.freeway ? avenueLevel(x, z) : 0)
+    this.avenue = alongFreeway(w)
+    const bare = (x: number, z: number) => grid(w, x, z) + (this.avenue ? avenueLevel(x, z) : 0)
     this.ground = (x, z) =>
       hotelPool && nearPool(x, z) ? sim.ground(x, z) :
       site && inSite(x, z) ? siteGround(x, z, grid(w, x, z)) :
@@ -770,6 +781,12 @@ export class Downtown extends T.Group {
       (x > -730 && x < -670 && z > 36 && z < 150 && inAvenue(x,z)[1]<350) ||
       (x > -734 && x < -677 && z > 162 && z < 198) ||
       (x > -640 && x < -517 && z > 64 && z < 161) || byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : guardedGround(x,z,sixthGround(x,z,cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,bare(x, z))))))))
+    const freeway = w.terrain.step === 10 && hasFreeway(w)
+    if (freeway) {
+      // Street level on I-35's own sheet; its bridges are drawn apart.
+      const land = this.ground
+      this.ground = (x, z) => freewayFloor(x, z) ?? freewayGround(x, z) ?? land(x, z)
+    }
     const cell = ([x, z]: Point) => {
       const a = Math.floor(x / size),
         b = Math.floor(z / size),
@@ -823,14 +840,14 @@ export class Downtown extends T.Group {
       }
       if (b.p.length > 2) cell(b.p[0]).buildings.push(b)
     })
-    if (this.freeway)
+    if (this.avenue)
       for (const b of beyond) {
         rowFor.set(b, 0.5)
         cell(b.p[0]).buildings.push(b)
       }
     yield
-    for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !replacedSpan(r)) cell(r.p[Math.floor(r.p.length / 2)]).roads.push(r)
-    for (const r of middleWalks(upperWalks(sideWalks(w.sidewalks ?? [])))) if (r.p.length) cell(r.p[0]).walks.push(r)
+    for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !replacedSpan(r)) for (const part of freeway ? outsideFreeway(r) : [r]) cell(part.p[Math.floor(part.p.length / 2)]).roads.push(part)
+    for (const r of middleWalks(upperWalks(sideWalks(w.sidewalks ?? [])))) if (r.p.length) for (const part of freeway ? outsideFreeway(r) : [r]) cell(part.p[0]).walks.push(part)
     if (w.buildings.some((b) => b.id === '655373')) for (const r of uptownWalks) cell(r.p[0]).walks.push(r)
     yield
     if(w.buildings.some(b=>b.id===civicBlock))
@@ -849,7 +866,7 @@ export class Downtown extends T.Group {
       const p=policePoint(u,v)
       cell(p).trees.push([...p,h,r,0])
     }
-    for (const t of w.trees ?? []) if (!(courts && clearedByCourts(t)) && keepCityTree(t) && !replacedTree(t) && !latticeClearance(t[0],t[1],4)) {
+    for (const t of w.trees ?? []) if (!(freeway && onFreeway(t[0], t[1])) && !(courts && clearedByCourts(t)) && keepCityTree(t) && !replacedTree(t) && !latticeClearance(t[0],t[1],4)) {
       const place=treeSize(t)
       // Separate surveyed tree centres from the gallery and end wall.
       if(place[0]> -750 && place[0]< -674 && place[1]>18 && place[1]<70){
@@ -873,7 +890,7 @@ export class Downtown extends T.Group {
     }
     for (const t of campusTrees) cell(t).trees.push(t)
     if (w.buildings.some((b) => b.id === '655373')) for (const t of uptownTrees) cell([t[0], t[1]]).trees.push(t)
-    if (this.freeway) for (const [x, z, h, r] of avenueTrees) cell([x, z]).trees.push([x, z, h, r, 0])
+    if (this.avenue) for (const [x, z, h, r] of avenueTrees) cell([x, z]).trees.push([x, z, h, r, 0])
     const planted = streetTrees(w, sim)
     const occupied = planted.slice()
     registerPedestrians(w, planted,occupied)
@@ -940,7 +957,7 @@ export class Downtown extends T.Group {
       }
     }
     if (w.buildings.some(b=>b.id==='732497')) posts.push(...grangerPosts.map(([x,z])=>({x,z,r:.08})))
-    if (this.freeway) posts.push(...avenuePosts())
+    if (this.avenue) posts.push(...avenuePosts())
     sim.plant(posts)
     yield
     const water = new Batch()
@@ -989,6 +1006,11 @@ export class Downtown extends T.Group {
     const creek = surface.mesh(creekMaterial(this.water.mirror.material as T.ShaderMaterial))
     this.creeks = creekRuns(creek.geometry)
     this.add(this.land, creek)
+    if (freeway) {
+      this.freeway = new FreewayArt({ stone, asphalt, earth, paint: cityPaint, lamps: cityLamps })
+      yield* this.freeway.prepare(w)
+      this.add(this.freeway)
+    }
   }
   stream(x: number, z: number, quality: number, immediate = false) {
     const steps = this.streaming(x, z, quality, immediate)
@@ -1067,6 +1089,7 @@ export class Downtown extends T.Group {
         this.fill.show(c.buildings,true)
       }
     }
+    if (this.freeway && (yield* this.freeway.stream(x, z, quality, immediate, (g) => this.settled?.(g)))) this.revision++
     this.fill.update()
     this.canopy.update(this.cells.values(), this.ground, quality, immediate)
     if (n) this.revision++
@@ -1086,7 +1109,7 @@ export class Downtown extends T.Group {
   }
   private canopy = new Canopy()
   // Set when the world holds the blocks along Interstate 35.
-  private freeway = false
+  private avenue = false
   private creeks!: ReturnType<typeof creekRuns>
   private visibility = new StreetVisibility()
   private trimmed = false
@@ -1108,6 +1131,7 @@ export class Downtown extends T.Group {
     this.outskirts.update(camera, quality, cover)
     if (!active && !this.trimmed) return
     this.trimmed = active
+    for (const group of this.freeway?.here ?? []) for (const obj of group.children) cullDecor(obj as T.Mesh, cover)
     this.creeks.select(cover)
     for (const cell of this.cells.values()) {
       for (const group of [cell.group, cell.details]) {
@@ -1487,7 +1511,7 @@ export class Downtown extends T.Group {
         pieces.push([id, paint0, mat.pos.length / 3, lamp0, lighting.pos.length / 3])
       }
     g.userData.fixtures = pieces
-    if (this.freeway) {
+    if (this.avenue) {
       roadsideWorks(c.x, c.z, mat, lighting, this.ground, near)
       if (near) verge(c.x, c.z, planting, this.ground)
     }
@@ -1813,7 +1837,7 @@ export class Downtown extends T.Group {
     sidePaving(c.buildings,walk,parking,extra,this.ground)
     upperPaving(c.buildings,walk,parking,extra,this.ground)
     middlePaving(c.buildings,walk,parking,this.ground)
-    if (this.freeway) lotSheets(c.x, c.z, walk, parking, extra, this.ground)
+    if (this.avenue) lotSheets(c.x, c.z, walk, parking, extra, this.ground)
     if(c.buildings.some(b=>b.id==='466199')) westSeventhHillStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='485447')) westEighthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='569514')) westNinthStripes(extra,this.ground)
