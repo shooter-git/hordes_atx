@@ -49,6 +49,7 @@ if (hearth.w > 0.) {
   fall /= 1. + .3 * fall; // skin a hand from it is lit, not burnt out
   // Raw meat under an orange lamp would be all one red.
   vec3 under = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.5, .4, .1))) * vec3(1.05, .72, .6), .5);
+  under *= 1. - .6 * raw;
   outgoingLight += under * vec3(1., .56, .25) * fall * (max(dot(normal, hn), 0.) + .06);
   outgoingLight += vec3(1., .55, .25) * fall * .06 * pow(max(dot(normal, hh), 0.), 22.) * (1. - roughnessFactor);
 }
@@ -113,6 +114,8 @@ meat = mix(meat, vec3(.52, .33, .20), smoothstep(.72, .95, tile.a) * .5);
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.55, .22, .24), rim * .75);
 diffuseColor.rgb = mix(diffuseColor.rgb, meat, raw);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.92, .95, .86), drained * .55);
+// In the Brood's room everything is lit red already.
+if (hearth.w > 0.) diffuseColor.rgb *= mix(vec3(1.), vec3(.42, .8, .9), raw);
 thin = mix(thin, .15, raw) * (1. - .6 * drained);
 `
 const roughness = `
@@ -175,7 +178,7 @@ export function flesh(sheets: { map: T.Texture | null; normalMap: T.Texture | nu
   const mat = new T.MeshStandardMaterial({ map: sheets.map, normalMap: sheets.normalMap, metalness: 0 })
   // The sheets' first row is their top, which turns the relief's green over.
   mat.normalScale.set(1, -1)
-  mat.customProgramCacheKey = () => 'creature-flesh-v4'
+  mat.customProgramCacheKey = () => 'creature-flesh-v5'
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { detail: sheets.detail, hearth })
     light.lend(s.uniforms)

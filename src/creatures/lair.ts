@@ -47,11 +47,13 @@ uniform vec4 hearth;
 varying vec3 vHearth;
 uniform sampler2D skin;
 uniform float beat, glow, wilt;
+const float raw = 0.;
 varying vec3 vGrown;
 varying vec2 vMetre;
 uniform sampler2D actorLamps;
 uniform float actorNight;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+// No sine: a compiler may round one two ways at a cell's two sides, and the cells show.
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float cell(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y);
@@ -67,9 +69,9 @@ const colour = `
 vec2 m = vMetre + .16 * vec2(grain(vMetre * 2.1), grain(vMetre * 2.1 + 9.));
 cord = pow(ridge(m * 1.15), 3.);
 fine = pow(ridge(m * 3.1 + 5.), 4.);
-tile = texture2D(skin, vMetre * .72);
+tile = texture2D(skin, vMetre * .55);
 float net = step(.5, vGrown.z) * step(vGrown.z, 1.5), sac = step(2.5, vGrown.z);
-float body = vGrown.x * 1.25 + .42 * cord + .22 * fine + .3 * (texture2D(skin, vMetre * .19).a - .5) - .3 * wilt;
+float body = vGrown.x * 1.25 + (.42 * cord + .22 * fine + .3 * (texture2D(skin, vMetre * .19).a - .5)) * smoothstep(0., .22, vGrown.x) - .3 * wilt;
 // Flesh thins to fingers at its edge; the net is only ever its cords.
 float keep = mix(body - .34, max(cord - .62 + .35 * vGrown.x, fine - .70 + .3 * vGrown.x) - .12 * wilt, net);
 keep = max(keep, step(1.5, vGrown.z) * .3);
@@ -77,12 +79,12 @@ if (keep < 0.) discard;
 float lip = 1. - smoothstep(0., .14, keep);
 float patchy = grain(vMetre * .55 + 3.) * .65 + grain(vMetre * 1.7) * .35;
 // Skin, bruise and raw, as the mass itself is.
-vec3 meat = mix(vec3(.170, .086, .072), vec3(.310, .180, .140), smoothstep(.2, .85, tile.b));
+vec3 meat = mix(vec3(.150, .062, .056), vec3(.265, .128, .106), smoothstep(.2, .85, tile.b));
 meat = mix(meat, vec3(.050, .020, .036), smoothstep(.45, .72, patchy) * .8);
 meat = mix(meat, mix(vec3(.035, .007, .008), vec3(.120, .028, .022), tile.b), smoothstep(.40, .28, patchy) * .85);
-meat = mix(meat, vec3(.230, .142, .112), cord * .5 + .2 * fine);
+meat = mix(meat, vec3(.235, .118, .098), cord * .5 + .2 * fine);
 meat = mix(meat, vec3(.130, .064, .054), net * .7);
-meat = mix(meat, vec3(.300, .135, .070) * (.6 + .5 * tile.b) * (1. - .55 * cord), sac * .8);
+meat = mix(meat, vec3(.170, .058, .040) * (.6 + .6 * tile.b) * (1. - .6 * cord), sac * .85);
 meat *= mix(1., .55, lip);
 diffuseColor.rgb = mix(meat, vec3(dot(meat, vec3(.35, .5, .15))) * vec3(.95, .88, .78), wilt * .7);
 along = pow(.5 + .5 * sin(vGrown.y * 1.05 - beat * 1.7), 9.);
@@ -99,10 +101,10 @@ vec3 rayOut = normalize(vViewPosition);
 float afar = smoothstep(16., 60., length(vViewPosition));
 outgoingLight += ember * glow * afar * (.10 + .20 * along) * (1. - net) * (1. - sac) * smoothstep(.0, .5, vGrown.x) * (1. - wilt);
 // A sac has a lamp behind it, and something in the way that turns over.
-float turning = grain(vMetre * 2.6 + vec2(.21 * beat, .5 * sin(beat * .31)));
-float shadowed = smoothstep(.42, .68, turning) * (1. - .5 * afar);
-float full = pow(max(dot(rayOut, normal) * (gl_FrontFacing ? 1. : -1.), 0.), .8);
-outgoingLight += ember * vec3(1., .82, .7) * glow * sac * (.18 + .82 * full) * (1. - .86 * shadowed) * (1. - .55 * cord) * (.62 + .22 * sin(beat * 1.35 - vGrown.y)) * (1. - wilt);
+float turning = grain(vMetre * 2.1 + vec2(.21 * beat, .5 * sin(beat * .31)));
+float shadowed = smoothstep(.38, .60, turning) * (1. - .6 * afar);
+float full = pow(max(dot(rayOut, normal), 0.), 1.6);
+outgoingLight += ember * vec3(1., .74, .6) * glow * sac * (.05 + .95 * full) * (1. - .93 * shadowed) * (1. - .75 * cord) * (.55 + .6 * tile.b) * (.62 + .22 * sin(beat * 1.35 - vGrown.y)) * (1. - wilt);
 float rimmed = pow(1. - abs(dot(rayOut, normal)), 3.);
 outgoingLight += rimmed * .14 * (reflectedLight.indirectDiffuse + ember * glow * .10) * (1. - .7 * wilt);
 `
@@ -110,7 +112,7 @@ outgoingLight += rimmed * .14 * (reflectedLight.indirectDiffuse + ember * glow *
 export function tissue(actors: ActorLight) {
   const u: LairUniforms = { beat: { value: 0 }, glow: { value: 1 }, wilt: { value: 0 }, heave: { value: 0 } }
   const mat = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.34, metalness: 0 })
-  mat.customProgramCacheKey = () => 'brood-tissue-v4'
+  mat.customProgramCacheKey = () => 'brood-tissue-v5'
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { skin: skinDetail(), hearth })
     actors.lend(s.uniforms)
@@ -120,7 +122,10 @@ export function tissue(actors: ActorLight) {
       s.fragmentShader
         .replace('#include <color_fragment>', colour)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(.20 + .34 * tile.a + .35 * wilt, .1, 1.);')
-        .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + (tbnLess(tile.rg * 2. - 1.) * 1.1));')
+        .replace('#include <normal_fragment_maps>', `vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
+float det = dot(sx, r1), rise = (.055 * cord + .022 * fine) * (1. - smoothstep(14., 34., length(vViewPosition)));
+normal = normalize(abs(det) * normal - sign(det) * (dFdx(rise) * r1 + dFdy(rise) * r2));
+normal = normalize(normal + tbnLess(tile.rg * 2. - 1.) * .65);`)
         .replace('void main() {', 'vec3 tbnLess(vec2 n) { vec3 a = normalize(cross(vec3(0., 1., .01), vec3(.3, .1, 1.))); return a * n.x + cross(a, vec3(0., 0., 1.)) * n.y; }\nvoid main() {')
         .replace('#include <opaque_fragment>', light + hearthLight + nightLight)
   }
@@ -262,7 +267,7 @@ export function lobbyGrowth(r: Access, sacs: Sac[], seed: number) {
       z = c.z + dz * s,
       y = Math.max(ramp(Math.max(z, back)), 0)
     // Heaped against the mass, whose own foot is level.
-    y = y + (base + 0.42 - y) * (1 - step(s, 1.5, 3.5)) + 0.16 * (1 - v) * n(x * 1.4, z * 1.4)
+    y = y + (base + 0.26 - y) * (1 - step(s, 1.5, 3.5)) + 0.16 * (1 - v) * n(x * 1.4, z * 1.4)
     let thick = (1 - v) ** 0.8
     const over = Math.abs(x - r.x) - hw,
       under = back - z
@@ -354,6 +359,8 @@ export function doorGrowth(seed: number) {
     const z = -1.3 + 1.62 * kiosk * (1 - canopy) + 2.2 * canopy + 0.16 * n(x * 1.6, y * 1.6)
     const d = Math.hypot(x * 0.95, (y - 2.2) * 0.8)
     let thick = 1 - d / (2.5 + 1.5 * n(x * 0.8 + 3, y * 0.8))
+    // Ragged out before the sheet ends.
+    thick *= (1 - step(Math.abs(x), 2.5, 3.5)) * (1 - step(y, 5, 6.2))
     // The doors themselves are split down the middle, with light between.
     thick -= (1 - step(Math.abs(x + 0.12 * Math.sin(y * 3)), 0.05, 0.42)) * (1 - step(y, 2.4, 3.1)) * 0.8
     return { p: new T.Vector3(x, y, z), thick, along: 2 + d, uv: [x, y] }

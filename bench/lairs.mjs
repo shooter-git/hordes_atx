@@ -56,8 +56,9 @@ await p.evaluate(async () => {
     s = sim.state
   Object.assign(window, { sim, s, P: s.players[atx.local] })
   // Shaders made after the first frame stop the picture: count them.
-  const made = () => atx.game.renderer.info.programs.map((a) => a.id + ' ' + a.name + ' ' + a.cacheKey.slice(0, 50))
+  const made = () => atx.game.renderer.info.programs.filter((a) => /creature-|brood-/.test(a.cacheKey)).map((a) => a.id + ' ' + a.cacheKey.match(/(creature|brood)-[\w-]+/)[0])
   const first = new Set(made())
+  console.log('shaders at the start:', [...first].join(', '))
   const stats = atx.stats
   atx.stats = () => ({ ...stats(), late: made().filter((a) => !first.has(a)) })
   s.infiltration = false
@@ -198,7 +199,7 @@ async function film(name, seconds, begin, each, arg) {
 }
 const run = {
   async street() {
-    for (const [name, i, d, hour, side] of [['day', 0, 14, 10, 0.3], ['dusk', 1, 22, 18.6, -0.4], ['night', 0, 16, 21.5, 0.2], ['night-far', 1, 45, 21.5, -0.2], ['close', 2, 5, 15, 0.5], ['gallery', 3, 16, 21.5, 0], ['far-day', 0, 70, 10, 0.15], ['far-night', 0, 70, 21.5, 0.15], ['far-night-1', 1, 95, 21.5, 0], ['far-dusk-3', 3, 80, 19.2, 0]])
+    for (const [name, i, d, hour, side] of [['day', 0, 14, 10, 0.3], ['dusk', 1, 22, 18.6, -0.4], ['night', 0, 16, 21.5, 0.2], ['night-far', 1, 45, 21.5, -0.2], ['close', 2, 5, 15, 0.5], ['gallery', 3, 16, 21.5, 0], ['far-day', 1, 72, 10, -0.2], ['far-night', 1, 72, 21.5, -0.2], ['far-night-1', 1, 95, 21.5, -0.2]])
       await shot('street-' + name, ([i, d, hour, side]) => (street(i, d, hour, side), step(60), atx.stats()), [i, d, hour, side])
   },
   async lobby() {

@@ -11,9 +11,10 @@ const most = 420
 export const surface = 0.078
 const kinds = { shape: 0, eyes: 1, ring: 2, foam: 3, bubbles: 4 } as const
 /** Lights are drawn a little larger the further off they are, as mist makes them. */
-const carry = (away: number) => 1 + Math.max(0, away - 8) * 0.045
+const carry = (away: number) => 1 + Math.max(0, away - 8) * 0.085
 const up = new T.Vector3(0, 1, 0),
-  facing = new T.Quaternion()
+  facing = new T.Quaternion(),
+  v = new T.Vector3()
 type Mark = { kind: number; x: number; z: number; vx: number; vz: number; yaw: number; from: number; to: number; long: number; age: number; life: number; strength: number; seed: number }
 
 const vertex = `
@@ -24,7 +25,8 @@ varying vec2 vSpot;
 const fragment = `
 varying vec4 vOwn;
 varying vec2 vSpot;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
+// No sine: a compiler may round one two ways at a cell's two sides, and the cells show.
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float grain(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y);
@@ -59,7 +61,7 @@ if (kind < .5) {
   float core = exp(-dot(e * vec2(8.5, 5.5), e * vec2(8.5, 5.5)));
   float haze = exp(-dot(e * vec2(3.4, 2.1), e * vec2(3.4, 2.1)));
   cover = clamp(core + haze * .55, 0., 1.) * much;
-  light = vec3(.80, .98, .56) * (core * 2.2 + haze * .55) * much;
+  light = vec3(.62, 1., .40) * (core * 2.2 + haze * .55) * much;
   diffuseColor.rgb = vec3(.4, .5, .3);
 } else if (kind < 2.5) {
   float r = .80 + .06 * (froth(q * 3. + seed) - .5), w = mix(.20, .07, beat);
@@ -69,7 +71,8 @@ if (kind < .5) {
   diffuseColor.rgb = mix(vec3(.03, .05, .04), vec3(.36, .41, .38), smoothstep(-.05, .05, d - r + .02));
 } else if (kind < 3.5) {
   float f = froth(q * 3.4 + seed);
-  cover = smoothstep(.40 + .42 * beat, .62 + .34 * beat, f + .28 * (1. - d)) * (1. - smoothstep(.55, 1., d + .5 * (grain(q * 3. + seed) - .5))) * much;
+  f = mix(f, 1. - abs(2. * froth(q * 6.5 + seed) - 1.), .45); // lace, not cloud
+  cover = smoothstep(.46 + .38 * beat, .72 + .26 * beat, f + .24 * (1. - d)) * (1. - smoothstep(.45, 1., d + .5 * (grain(q * 3. + seed) - .5))) * much * .8;
   diffuseColor.rgb = vec3(.46, .50, .46) * (.7 + .5 * f);
 } else {
   vec2 c = floor(q * 5. + seed), g = fract(q * 5. + seed) - .5;
@@ -95,7 +98,7 @@ export class Wake {
     this.own = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(T.DynamicDrawUsage)
     square.setAttribute('own', this.own)
     const mat = new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 })
-    mat.customProgramCacheKey = () => 'creature-wake-v3'
+    mat.customProgramCacheKey = () => 'creature-wake-v4'
     mat.onBeforeCompile = (s) => {
       s.vertexShader = vertex + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOwn = own; vSpot = position.xz;')
       s.fragmentShader = fragment + s.fragmentShader.replace('#include <color_fragment>', paint).replace('#include <opaque_fragment>', 'outgoingLight += light;\n#include <opaque_fragment>')
@@ -166,20 +169,28 @@ export class Wake {
     const grown = size * carry(Math.hypot(eye.x - x, eye.z - z))
     this.put(kinds.eyes, x, z, yaw, 0.21 * grown, 0.24 * grown * Math.min(5, 1 + low * 0.55), bright, seed, this.clock * 1.3)
   }
+  /** For this frame: the water it pushes up in front, which is what shows of a wake from far off. */
+  crest(x: number, z: number, eye: T.Vector3, size: number, strength: number, seed: number) {
+    this.stand(kinds.foam, v.set(x, surface + size * 0.12, z), eye, size, size * 0.42, strength, seed + Math.floor(this.clock * 7) * 3.7, 0.35)
+  }
   /** For this frame: the same two lights in the air, turned to `eye`. */
   glint(at: T.Vector3, eye: T.Vector3, bright: number) {
-    if (this.n >= most || bright < 0.01) return
-    const o = this.o,
-      away = at.distanceTo(eye),
+    const away = at.distanceTo(eye),
       size = 0.115 * carry(away)
-    o.position.copy(at).lerp(eye, Math.min(0.5, 0.12 / Math.max(away, 0.3)))
+    v.copy(at).lerp(eye, Math.min(0.5, 0.12 / Math.max(away, 0.3)))
+    this.stand(kinds.eyes, v, eye, size, size, bright, 3, this.clock * 1.3)
+  }
+  private stand(kind: number, at: T.Vector3, eye: T.Vector3, w: number, h: number, strength: number, seed: number, beat: number) {
+    if (this.n >= most || strength < 0.01) return
+    const o = this.o
+    o.position.copy(at)
     o.rotation.set(Math.PI / 2, 0, 0)
     o.quaternion.premultiply(facing.setFromAxisAngle(up, Math.atan2(eye.x - at.x, eye.z - at.z)))
-    o.scale.set(size, 1, size)
+    o.scale.set(w, 1, h)
     o.updateMatrix()
     o.rotation.set(0, 0, 0)
     this.mesh.setMatrixAt(this.n, o.matrix)
-    this.own.setXYZW(this.n++, kinds.eyes, bright, 3, this.clock * 1.3)
+    this.own.setXYZW(this.n++, kind, strength, seed, beat)
   }
   update(dt: number) {
     this.clock += dt

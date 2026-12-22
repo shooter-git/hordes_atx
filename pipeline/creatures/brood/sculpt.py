@@ -418,11 +418,11 @@ def touch(name, p, a, c, t, r, h):
 
 
 def pieces():
-    out = [Piece('mass', mass(), 0.0080, 9500, 0.62, 0.0040, 3.0, cage=0.022, soft=0.09, least=4000, copies=[Copy(region=region)])]
+    out = [Piece('mass', mass(), 0.0080, 22000, 0.62, 0.0040, 3.0, cage=0.022, soft=0.09, least=4000, copies=[Copy(region=region)])]
     right = gate()
     # The left five are the same arms from the other side, half a step lower and a hair behind.
     flip = lambda v: (v * (-1, 1, 1) + (0, -0.13, 0.015)).astype(np.float32)
-    out.append(Piece('gate', right, 0.0050, 2600, 1.0, 0.0016, cage=0.012, copies=[Copy(bone=lambda b: 'gateR' + b[4:], region=3), Copy(flip, lambda n: n * (-1, 1, 1), lambda b: 'gateL' + b[4:], region=3, flip=True)]))
+    out.append(Piece('gate', right, 0.0050, 3600, 1.0, 0.0016, cage=0.012, copies=[Copy(bone=lambda b: 'gateR' + b[4:], region=3), Copy(flip, lambda n: n * (-1, 1, 1), lambda b: 'gateL' + b[4:], region=3, flip=True)]))
     out.append(Piece('core', core(), 0.0060, 900, 0.9, 0.003, 2.0, cage=0.03, bone='core', part=18, region=3))
     for w in range(3):
         cs = []
@@ -432,8 +432,8 @@ def pieces():
                 cs.append(Copy(f, t, lambda b, i=i: b + str(i), region=0 if p[0] < 0 else 1))
         out.append(Piece(f'face{w}', face(w), 0.0021, 1700, 1.7, 0.0010, 0.8, cage=0.008, soft=0.012, copies=cs))
     a, _ = arm(1, 1.0)
-    out.append(Piece('arm', a, 0.0030, 620, 1.0, 0.0011, cage=0.007, copies=[Copy(*_shift(p, None, s_), lambda b, i=i: f'arm{i}{b[3:]}', region=0 if p[0] < 0 else 1) for i, (p, _, s_) in enumerate(ARMS)]))
-    out.append(Piece('limb', limb(), 0.0060, 1400, 0.9, 0.0022, 1.5, cage=0.016, soft=0.05, copies=[Copy(*_shift(p), lambda b, i=i: f'limb{i}{b[4:]}', region=4 + i) for i, p in enumerate(LIMBS)]))
+    out.append(Piece('arm', a, 0.0030, 800, 1.0, 0.0011, cage=0.007, copies=[Copy(*_shift(p, None, s_), lambda b, i=i: f'arm{i}{b[3:]}', region=0 if p[0] < 0 else 1) for i, (p, _, s_) in enumerate(ARMS)]))
+    out.append(Piece('limb', limb(), 0.0060, 2000, 0.9, 0.0022, 1.5, cage=0.016, soft=0.05, copies=[Copy(*_shift(p), lambda b, i=i: f'limb{i}{b[4:]}', region=4 + i) for i, p in enumerate(LIMBS)]))
     out.append(Piece('sac', sac(), 0.0140, 300, 0.42, 0.006, 5.0, cage=0.06, copies=[Copy(bone=lambda b, i=i: f'sac{i}', part=16, region=2) for i in range(SACS)]))
     out.append(Piece('phones', mesh=merge([phone(*p) for p in PHONES]), tris=200, detail=0.6, rough=0, cage=0.004, bone='root', stuff='phone', part=18, least=0))
     return out

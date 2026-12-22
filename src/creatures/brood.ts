@@ -213,15 +213,15 @@ export class BroodView implements CreatureView {
     const going = 1 - smooth(after, 0.4, 7)
     const lit = dead ? going * (0.7 + 0.5 * Math.exp(-((after - 2.6) ** 2) * 1.6)) : [0.62, 0.95, 1.5][phase] * (1 + 0.16 * Math.sin(beat * 1.35)) + 0.7 * this.heave
     this.light += (lit - this.light) * Math.min(1, dt * 4)
-    skin.lit.value.setRGB(1, 0.72, 0.42).multiplyScalar(this.light * 1.5)
+    skin.lit.value.setRGB(1, 0.72, 0.42).multiplyScalar(this.light * 1.9)
     const u = this.skinOf.uniforms
     u.beat.value = beat
-    u.glow.value = this.light
+    u.glow.value = this.light * 1.3
     u.heave.value = this.heave
     u.wilt.value = dead ? smooth(after, 1, 11) : 0
     s.gloom.glow = this.light
     // What the core throws on everything round it, more as its arms come open.
-    if (s.player.inside === m.inside) hearth.value.set(...v.set(0, 1.22, -1.05).applyMatrix4(o.matrixWorld).toArray(), this.light * [2, 2.5, 3][phase])
+    if (s.player.inside === m.inside) hearth.value.set(...v.set(0, 1.22, -1.05).applyMatrix4(o.matrixWorld).toArray(), this.light * [2.7, 3.4, 4][phase])
     if (!dead && move === 'birth' && t > 1.1 && t < 1.5 && Math.random() < dt * 40) s.mess.spray(v.set(0, 0.5, -1.6).applyMatrix4(o.matrixWorld), 3, 0x5e1712, 2)
     this.first = false
   }
