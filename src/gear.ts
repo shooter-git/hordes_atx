@@ -383,8 +383,8 @@ export class Hands extends T.Group{
   const short=shorts.has(name)
   this.visible=!p.vehicle&&p.hp>0
   if(!this.visible)return
-  const pose=loads.get(name)
-  const fit=supportFits.get(name)
+  const pose=loads.get(name),saw=name==='Chainsaw'
+  const fit=supportFits.get(name)??(saw?'palm':undefined)
   if(name!==this.nameHeld||this.ready!==arsenalReady()){
    const redraw=name!==this.nameHeld
    this.ready=arsenalReady()
@@ -506,11 +506,21 @@ export class Hands extends T.Group{
   }
   this.main.position.set(0,0,0)
   this.main.rotation.set(melee?.41:0,0,0)
+  if(saw){
+   // Turned in and tipped up, so the guide bar crosses the view clear of the
+   // engine; still a little so when both hands bring it up to cut.
+   const k=1-a*.45
+   this.position.x+=.05*(1-a);this.position.y-=.06*(1-a)
+   this.rotation.x+=.2*k;this.rotation.y+=.65*k;this.rotation.z+=.12*k
+   // The left fist closes over the front handle, its arm coming up from below.
+   this.support.position.set(.04,.137,-.217)
+   this.support.rotation.set(1.46,0,-1.571)
+  }
   if(name==='Guitar'){
    this.main.position.set(-.004,0,.019)
    this.main.rotation.x=-.08
   }
-  this.support.visible=fit!=='palm'&&!melee&&(!throwing||!!pose?.paired)
+  this.support.visible=saw||fit!=='palm'&&!melee&&(!throwing||!!pose?.paired)
   if(pose){
    const width=palmX(pose)
    this.main.position.set(width,pose.y,pose.z)
