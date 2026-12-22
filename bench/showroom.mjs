@@ -582,13 +582,34 @@ const run = {
       P.hp = Math.max(P.hp, 40)
       return said(M)
     })
+    // With your back to the drop: shoved, the ledge, one reach over it, and up.
+    await film('ledge', 13, (hour) => {
+      clear(hour)
+      window.M = den(14, 40)
+      const u = Math.sin(M.yaw), v = -Math.cos(M.yaw)
+      let y = M.y
+      while (atx.sim.solid(M.x + u * 1.2, y, M.z + v * 1.2) && y < M.y + 80) y += 0.5
+      const f = atx.sim.support(M.x + u * 5, M.z + v * 5, y + 1)
+      Object.assign(P, { x: M.x + u * 1.7, z: M.z + v * 1.7, y: f.y, roof: 'sky', yaw: Math.atan2(u, -v), pitch: 0 })
+      Object.assign(M, { x: M.x + u * 6, z: M.z + v * 6, y: f.y, roof: 'sky', alert: 30 })
+      M.beast.phase = 0
+      M.beast.mind.will = 2
+      window.hung = 0
+    }, (t) => {
+      if (P.held) hung ||= t
+      live(2, hung && t > hung + 3.2 && Math.floor(t * 8) % 2 === 0 ? { jump: true } : {})
+      watch({ x: M.x, y: M.y + (P.held ? 0.7 : 1.1), z: M.z }, 0.25)
+      P.hp = Math.max(P.hp, 40)
+      return said(M) + (P.held ? '-held' : '')
+    })
     // The breath, the crowd turning to it, the call; then the next one cut off.
     await film('call', 15, (hour) => {
       clear(hour)
       Object.assign(P, at(0, 0), { yaw: base.yaw, pitch: 0 })
-      window.M = atx.sim.spawn(at(17, 0), '', 'howler')
+      window.M = atx.sim.spawn(at(9, 0), '', 'howler')
+      atx.game.hands.scale.setScalar(0.0001)
       M.yaw = base.yaw + Math.PI
-      for (let i = 0; i < 26; i++) atx.sim.spawn(at(22 + (i % 7) * 3, ((i * 7.3) % 24) - 12), '', i % 5 ? 'shambler' : 'runner')
+      for (let i = 0; i < 26; i++) atx.sim.spawn(at(14 + (i % 7) * 3, ((i * 7.3) % 24) - 12), '', i % 5 ? 'shambler' : 'runner')
     }, (t) => {
       live(2)
       if (t > 5 && M.beast.mind.rest > 0.2) M.beast.mind.rest = 0.2

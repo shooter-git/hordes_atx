@@ -192,3 +192,21 @@ test('something that rolls every tick still gets its turn to look', () => {
     assert.equal(turns, 100, id)
   }
 })
+
+test('off a roof it goes over the edge and round, and comes back up another way', async () => {
+  const { s, p, add, run } = await setup()
+  Object.assign(p, { x: -50, y: 54, z: 0, roof: 'sky' })
+  const m = add(-44, 0, { y: 54, roof: 'sky', alert: 20 })
+  run(2)
+  Object.assign(m.beast!.mind, { will: 2, blows: 4 })
+  let away = 0, up = 0
+  for (let i = 0; i < 60 * 40 && !up; i++) {
+    p.hp = 100
+    run(1)
+    if (!away && m.beast!.phase === on.wall && m.y < p.y - 5) away = i
+    if (away && doing(m) === 'peer') up = i
+  }
+  assert.ok(away && away < 60 * 6, `over the edge at ${away}`)
+  assert.ok(up > away + 120, `back at the parapet at ${up}`)
+  assert.ok(s.zombies.includes(m))
+})

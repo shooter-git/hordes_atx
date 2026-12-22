@@ -553,7 +553,7 @@ function hunt(a: Arena, m: Zombie, t: Mark) {
     return
   }
   // Someone with their back to a drop is worth going right up to.
-  const edge = level && d < 5 && t.p.roof && !t.p.held ? brink(a, m, t.p) : undefined
+  const edge = level && d < 5 && t.p.roof && !t.p.held && !(n.spared > a.tick) ? brink(a, m, t.p) : undefined
   if (level && d < (edge && !n.cool ? k.shove.reach - 0.2 : k.unfold.reach - 0.4) && !t.v && n.sees !== 0) {
     m.speed = 0
     m.yaw = turn(m.yaw + Math.max(-a.dt * 7, Math.min(a.dt * 7, turn(toward(m, t.at) - m.yaw))))
@@ -585,17 +585,9 @@ function hunt(a: Arena, m: Zombie, t: Mark) {
   const got = walk(a, m, t.at, d > 20 || n.sees ? 0.9 : 0.2)
   if (from && (got < 0.25 || (dy < -2 && got < 0.8))) {
     // A roof's edge with its prey below: over it and down the face.
-    const [u, v] = into(toward(m, t.at))
-    for (const s of [0.8, 1.4, 2.2]) {
-      const f = a.support(m.x + u * s, m.z + v * s, m.y + 0.4)
-      if (f.inside || f.y > m.y - 3) continue
-      const w = wallNear(a, m.x + u * (s + 0.3), m.y - 1.6, m.z + v * (s + 0.3), 2.6, 0.3)
-      if (w) {
-        mount(m, w, m.y - half - 1)
-        n.will = will.stalk
-        a.cue('spire-mount', { x: m.x, y: m.y + 1, z: m.z, id: m.id })
-        return play(b, 'creep', t.p.id)
-      }
+    if (overEdge(a, m, into(toward(m, t.at)), t)) {
+      n.will = will.stalk
+      return
     }
   }
   if (!m.roof && got < 0.35 && !(b.gone & 1)) {
@@ -610,6 +602,39 @@ function hunt(a: Arena, m: Zombie, t: Mark) {
     }
   } else n.stuck = 0
   if (a.tick % 20 === 0 && m.speed > 3) a.cue('spire-clink', m)
+}
+/** Over the edge of a roof that way, and onto the face below it, head first. */
+function overEdge(a: Arena, m: Zombie, [u, v]: readonly [number, number], t: Mark) {
+  for (const s of [0.8, 1.4, 2.2]) {
+    const f = a.support(m.x + u * s, m.z + v * s, m.y + 0.4)
+    if (f.inside || f.y > m.y - 3) continue
+    const w = wallNear(a, m.x + u * (s + 0.3), m.y - 1.6, m.z + v * (s + 0.3), 2.6, 0.3)
+    if (!w) continue
+    mount(m, w, m.y - half - 1)
+    a.cue('spire-mount', { x: m.x, y: m.y + 1, z: m.z, id: m.id })
+    play(m.beast!, 'creep', t.p.id)
+    return true
+  }
+}
+/** The way to the nearest edge of the roof it is on, going past nobody. */
+function wayOff(a: Arena, m: Zombie, t: Mark) {
+  let best = 60,
+    yaw: number | undefined
+  const you = toward(m, t.at)
+  for (let i = 0; i < 16; i++) {
+    const w = (i * Math.PI) / 8,
+      [u, v] = into(w)
+    const past = Math.abs(turn(w - you)) < 0.9 ? 25 : 0
+    for (let d = 1; d + past < best; d++) {
+      const f = a.support(m.x + u * d, m.z + v * d, m.y + 0.4)
+      if (f.inside) break
+      if (f.y > m.y - 3) continue
+      best = d + past
+      yaw = w
+      break
+    }
+  }
+  return yaw
 }
 /** Whether a shove from here would put them over an edge. */
 function brink(a: Arena, m: Zombie, p: Player) {
@@ -825,7 +850,10 @@ function recover(a: Arena, m: Zombie, p: Player) {
   Object.assign(p, { x: n.bx - n.eu * 0.5, y: n.by, z: n.bz - n.ev * 0.5, vy: 0 })
   delete p.flung
   delete n.ledge
+  // They saved themself: it lets that be, and comes at them some other way.
   n.cool = 1.6
+  n.spared = a.tick + 60 * 20
+  if (!(m.beast!.gone & 1)) Object.assign(n, { will: will.flee, until: 0, blows: 0 })
 }
 
 // ---- Out of sight ----
@@ -848,6 +876,7 @@ function flee(a: Arena, m: Zombie, t: Mark) {
     n.until = a.tick + 60 * 14
     n.turned = toward(t.at, m)
     delete n.way
+    delete n.exit
     // The nearest face, and not one that means going past you.
     const w = b.phase === on.flat && !m.roof ? wallNear(a, m.x, m.y + 3, m.z, 34, 1.5) : undefined
     if (w && flat(w, t.at) > 4) Object.assign(n, { wx: w.x, wz: w.z, way: 1 })
@@ -863,9 +892,14 @@ function flee(a: Arena, m: Zombie, t: Mark) {
   }
   if (b.phase === on.wall) {
     // Up out of reach, then round the building.
-    const high = m.y - t.at.y > 13
-    const hit = climb(a, m, high ? n.side : n.side * 0.25, high ? 0 : 1, 1, t.p.id)
-    if (hit === 'end') n.side = -n.side
+    // From someone on the roof, down out of reach and round.
+    const high = t.up ? t.at.y - m.y > 6 : m.y - t.at.y > 13
+    const hit = climb(a, m, high ? n.side : n.side * 0.25, high ? 0 : t.up ? -1 : 1, 1, t.p.id)
+    if (hit === 'end' || (hit === 'ground' && high)) n.side = -n.side
+    else if (hit === 'ground') {
+      down(a, m)
+      n.will = will.flee
+    }
     if (hit === 'top') {
       if (over(a, m)) play(b, 'run', t.p.id)
       else n.side = -n.side
@@ -873,6 +907,18 @@ function flee(a: Arena, m: Zombie, t: Mark) {
     return
   }
   if (n.way) return reachWall(a, m, 1)
+  if (m.roof) {
+    // The nearest edge, and over it.
+    if (n.exit === undefined || (n.pinned ?? 0) > 0.4) {
+      n.exit = wayOff(a, m, t) ?? toward(t.at, m)
+      n.pinned = 0
+    }
+    const e = into(n.exit)
+    if (overEdge(a, m, e, t)) return void delete n.exit
+    const got = walk(a, m, { x: m.x + e[0] * 6, z: m.z + e[1] * 6 }, 1)
+    n.pinned = got < 0.3 ? (n.pinned ?? 0) + a.dt : 0
+    return
+  }
   // Nothing to climb: off to a distance, and round.
   const away = toward(t.at, m) + (t.d > 18 ? n.side * 1.3 : 0)
   // Whichever way out is open, nearest to straight away from you.

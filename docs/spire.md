@@ -37,7 +37,7 @@ downpipe. Its attacks are the rule opening.
 | Rake | 0.6 s reared, one hand high | 14, then 14 | Step back: it reaches 2.7 m |
 | The rule | 0.8 s, one arm folding away | 18 at 3.5 m, and pulls you in | Step aside: it is narrow |
 | Shove | 0.65 s, both palms drawn back | 6, and thrown | Don't stand with your back to a drop |
-| The ledge | You catch the edge | One reach over it for 18 | Heave (use or jump) within 5 s, or have a friend shoot it |
+| The ledge | You catch the edge | One reach over it for 18 | Heave (use or jump) within 5 s, or have a friend shoot it. Climb back and it goes off over the roof's edge, and won't try that again for 20 s |
 | Riding | Lands on the roof | 7 to the vehicle, every 1.2 s, for 8 s | Brake, swerve, or hit something |
 
 Hard blows (120 inside a second or so) knock it off a wall, out of the air or off
