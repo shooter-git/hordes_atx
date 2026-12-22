@@ -8,6 +8,9 @@ import { loads } from '../src/carry'
 import { weapons, type Player } from '../src/sim'
 import fitShade from '../src/data/fitShade.json'
 import { gloveField } from '../src/contactShade'
+import { openModels } from './armoury'
+
+await openModels()
 
 function select(h: Hands, name: string) {
   const p = { id: 'local', gear: [{ name }], slot: 0, hp: 100, yaw: 0, speed: 0, reload: 0 } as Player
@@ -42,18 +45,25 @@ test('gloves follow each animated surface without crossings and rest within 2 mm
   )
   for (const name of supportFits.keys()) {
     const { p, body, gloves } = select(h, name)
-    assert.equal(gloves.length, supportFits.get(name) === 'palm' ? 1 : 2)
+    // A bow's other hand is on its string, a handgun's laid over the first.
+    const two = supportFits.get(name) !== 'palm' || ['Compound bow', 'Pistol', 'Revolver'].includes(name)
+    assert.equal(gloves.length, two ? 2 : 1, name)
     const parts: T.Mesh[] = []
     body.parent!.traverseVisible((m) => {
       if (m instanceof T.Mesh) parts.push(m)
     })
     function check(idle = false) {
       h.updateMatrixWorld(true)
+      // A hand that has let go to work the gun touches what it works.
+      const { leftFree, rightFree } = h.handling.work
       for (const [i, hand] of gloves.entries()) {
+        if (i ? leftFree : rightFree) continue
         const inverse = hand.matrixWorld.clone().invert()
         const surface = tree(hand)
         let gap = Infinity
-        for (const target of [...parts, ...gloves.slice(i + 1)]) {
+        // The hand laid over a handgun's grip rests on the other one.
+        const over = i && supportFits.get(name) === 'palm' ? [gloves[0]] : []
+        for (const target of [...parts, ...over, ...(leftFree ? [] : gloves.slice(i + 1))]) {
           const local = inverse.clone().multiply(target.matrixWorld)
           const other = tree(target)
           assert.ok(
@@ -134,7 +144,8 @@ test('posed gloves have eight connected pieces without folded or collapsed faces
       assert.equal(attached.size, 7, name + ' ' + m.name)
     }
   }
-  assert.equal(seen.size, 11)
+  // With the hand on the bow's string and the one laid over a handgun's grip.
+  assert.equal(seen.size, 13)
 })
 
 test('artwork uses pose-specific occlusion and independent wrist shadows only while held', () => {
@@ -146,8 +157,9 @@ test('artwork uses pose-specific occlusion and independent wrist shadows only wh
   for (const [name, fit] of supportFits) {
     const { body, gloves } = select(h, name)
     assert.ok(body.material.customProgramCacheKey().endsWith('-wrist-contact'))
-    assert.notEqual((pickup(name).getObjectByName('shell') as T.Mesh).material, body.material)
-    if (seen.has(fit)) assert.equal(body.material, seen.get(fit))
+    // Compared here: the runner would print both materials whole.
+    assert.ok((pickup(name).getObjectByName('shell') as T.Mesh).material !== body.material, name)
+    if (seen.has(fit)) assert.ok(body.material === seen.get(fit), name)
     seen.set(fit, body.material)
     const maps = gloves.map((m, i) => gloveField(m.geometry, i))
     if (fit !== 'palm') assert.notDeepEqual(maps[0].image.data, maps[1].image.data)

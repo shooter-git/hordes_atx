@@ -67,6 +67,8 @@ export function gloveField(hand: T.BufferGeometry, side: number) {
 }
 export function movingShade(base: T.MeshStandardMaterial, main: T.Mesh, support?: T.Mesh) {
   const material = base.clone()
+  // The gun in hand: src/arsenalShade.ts takes its stock out of the eye's way.
+  material.defines = { ...material.defines, IN_HAND: '' }
   const wrists = support ? [main, support] : [main]
   const maps = wrists.map((hand, i) => gloveField(hand.geometry, i))
   const inverse = wrists.map(() => new T.Matrix4())

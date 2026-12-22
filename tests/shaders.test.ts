@@ -16,29 +16,45 @@ test('A rehearsed frame draws nothing and orders each shader once for each targe
   scene.add(new T.DirectionalLight(), a, b, crowd)
   let target: { texture: { uuid: string } } | null = null
   const drawn: unknown[] = [],
-    ordered: { target: unknown; material: unknown; scene: boolean; lights: number }[] = []
+    ordered: { target: unknown; material: unknown; side: unknown; scene: boolean; lights: number }[] = []
   const real = (...args: unknown[]) => void drawn.push(args)
   const renderer = {
     renderBufferDirect: real,
     properties: { get: () => ({}) },
     getRenderTarget: () => target,
+    getActiveCubeFace: () => 0,
+    getActiveMipmapLevel: () => 0,
+    setRenderTarget: (to: typeof target) => void (target = to),
     compile(only: T.Object3D, _camera: T.Camera, around: T.Scene) {
       let lights = 0
       around.traverseVisible((o) => (lights += +!!(o as T.Light).isLight))
       only.traverse((o) =>
-        ordered.push({ target, material: (o as T.Mesh).material, scene: !!around.isScene, lights })
+        ordered.push({
+          target,
+          material: (o as T.Mesh).material,
+          side: depth.side,
+          scene: !!around.isScene,
+          lights,
+        })
       )
     },
   }
   const draw = (o: T.Mesh, m: T.Material, s: T.Scene | null = scene) =>
     renderer.renderBufferDirect(camera, s, o.geometry, m, o, null)
-  rehearse(renderer as unknown as T.WebGLRenderer, scene, () => {
+  const steps = rehearse(renderer as unknown as T.WebGLRenderer, scene, () => {
     // A shadow pass comes first: no scene, and a material the object doesn't wear.
     draw(a, depth, null)
     for (const o of [a, b, crowd]) draw(o, paint)
     target = { texture: { uuid: 'street' } }
+    // Passes share a depth material and change it from draw to draw.
+    depth.side = T.BackSide
     draw(a, paint)
   })
+  assert.equal(ordered.length, 0)
+  steps.next()
+  // The listing takes one turn and every shader its own.
+  assert.equal(renderer.renderBufferDirect, real)
+  assert.equal([...steps].length, 3)
   assert.equal(drawn.length, 0)
   assert.deepEqual(
     ordered.map((o) => [o.target === null, o.material === depth, o.scene, o.lights]),
@@ -49,6 +65,8 @@ test('A rehearsed frame draws nothing and orders each shader once for each targe
       [false, false, true, 1],
     ]
   )
+  assert.equal(ordered[0].side, T.FrontSide)
+  assert.equal(depth.side, T.BackSide)
   assert.equal(a.material, paint)
   assert.ok(!Object.hasOwn(scene, 'traverseVisible'))
   assert.equal(renderer.renderBufferDirect, real)
@@ -56,7 +74,7 @@ test('A rehearsed frame draws nothing and orders each shader once for each targe
   assert.throws(() =>
     rehearse(renderer as unknown as T.WebGLRenderer, scene, () => {
       throw Error('lost')
-    })
+    }).next()
   )
   assert.equal(renderer.renderBufferDirect, real)
 })

@@ -35,6 +35,28 @@ export class Paving {
     g.addEventListener('dispose', unload)
     return mesh
   }
+  /** Prepares the paving around a point for height(), a batch at a time. */
+  *near(x: number, z: number, range: number) {
+    for (const set of [...this.blocks.values()])
+      for (const g of set) {
+        const { min, max } = g.boundingBox!
+        if (this.trees.has(g) || Math.hypot(Math.max(min.x - x, x - max.x, 0), Math.max(min.z - z, z - max.z, 0)) > range) continue
+        yield
+        this.tree(g)
+      }
+  }
+  private tree(g: BufferGeometry) {
+    let tree = this.trees.get(g)
+    if (!tree) {
+      const full = new BufferGeometry()
+      full.setAttribute('position', g.attributes.position)
+      const indices = completeIndices(g)
+      if (indices) full.setIndex(new BufferAttribute(indices.slice(), 1))
+      tree = new MeshBVH(full)
+      this.trees.set(g, tree)
+    }
+    return tree
+  }
   height = (x: number, z: number, ground: number) => {
     const cell = this.blocks.get(key(bin(x), bin(z)))
     if (!cell) return ground
@@ -45,16 +67,7 @@ export class Paving {
     for (const g of cell) {
       const { min, max } = g.boundingBox!
       if (x < min.x || x > max.x || z < min.z || z > max.z || start < min.y || top > max.y) continue
-      let tree = this.trees.get(g)
-      if (!tree) {
-        const full = new BufferGeometry()
-        full.setAttribute('position', g.attributes.position)
-        const indices = completeIndices(g)
-        if (indices) full.setIndex(new BufferAttribute(indices.slice(), 1))
-        tree = new MeshBVH(full)
-        this.trees.set(g, tree)
-      }
-      const hit = tree.raycastFirst(this.ray, DoubleSide, 0, start - top)
+      const hit = this.tree(g).raycastFirst(this.ray, DoubleSide, 0, start - top)
       if (hit && hit.face && Math.abs(hit.face.normal.y) > 0.75) top = Math.max(top, hit.point.y)
     }
     return top

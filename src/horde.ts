@@ -15,6 +15,7 @@ import {GorgerBody,gorgerReady,loadGorger} from './gorger'
 import {gesture,infectedReady,loadInfected,sculpted} from './infected'
 import {build,lobbyY,type Access,type Zombie,type Simulation,type Player,type Pos} from './sim'
 import {clamp} from './city'
+import {atOnce} from './slices'
 
 // Twelve rigged bodies. Looks 12-23 reuse body look%12 in the clothes of
 // the people caught in the outbreak: hospital patient, paramedic, police
@@ -402,11 +403,19 @@ class Collapse{
   }
  }
 }
-function farBatch(light:ActorLight){
- const mat=new T.MeshLambertMaterial({vertexColors:true})
- const model=body(0,mat,true),g=model.geometry
+type Bake={g:T.BufferGeometry,n:number,data:Float32Array,envelope:T.Sphere}
+let bake:Bake|undefined
+/** Prepares the next crowd's distant bodies, a few poses at a time. */
+export function* bakingCrowd():Generator<void,void>{
+ atlas??=surfaceAtlas()
+ yield
+ bake??=yield* baking()
+}
+function* baking():Generator<void,Bake>{
+ const model=body(0,new T.MeshLambertMaterial(),true),g=model.geometry
  const n=g.attributes.position.count,data=new Float32Array(n*frames*4*clips.length),v=new Vec()
  for(const [mode,name] of clips.entries())for(let j=0;j<frames;j++){
+  if(j%8===0)yield
   const {time,breath,rush,crawl,cycle,attack,climb,weight,fall}=clipPose(name,j)
   const b=model.skeleton.bones
   pose(b,time,rush,crawl,cycle,0,attack,climb,weight,undefined,'',breath)
@@ -434,6 +443,13 @@ function farBatch(light:ActorLight){
  for(let i=0;i<data.length;i+=4)bounds.expandByPoint(v.fromArray(data,i))
  const envelope=bounds.getBoundingSphere(new T.Sphere())
  envelope.radius+=.002
+ return {g,n,data,envelope}
+}
+function farBatch(light:ActorLight){
+ // Each crowd keeps its own: these arrays go to the graphics card with it.
+ const {g,n,data,envelope}=bake??atOnce(baking())
+ bake=undefined
+ const mat=new T.MeshLambertMaterial({vertexColors:true})
  const tex=new T.DataTexture(data,n,frames*clips.length,T.RGBAFormat,T.FloatType);tex.needsUpdate=true
  const phase=new T.InstancedBufferAttribute(new Float32Array(2048*3),3)
  g.setAttribute('phase',phase)

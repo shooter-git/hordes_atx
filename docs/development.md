@@ -74,7 +74,8 @@ The city's streets, terrain and buildings are made in script as a run starts. `n
 After changing how something is built but not what, run `node bench/city-build.mjs --same=../other` against a checkout from before. It compares every vertex, index and height of both.
 
 - Builders add to a `Batch` (`src/mesh.ts`). Whole blocks use `CityBatch`, which takes the same calls and keeps its lists in buffers that pass from block to block. Reading a whole list with `list[i]` is slow there: use `raw(list)` from `src/column.ts`.
-- `Downtown` gives the page a turn at every `yield`. A step that takes long should have one in the middle.
+- `Downtown` gives the page a turn at every `yield`. A step that takes long should have one in the middle. A helper with pauses is a generator with a plain twin for tests and tools: `atOnce` (`src/slices.ts`) runs all its steps.
+- What the view makes as it's constructed or for the first frame is made ahead in steps too, in `src/ahead.ts` and `GameView.readying`. Put a slow new picture or lookup there, not in `onBeforeCompile`.
 
 ### Memory on phones
 
@@ -83,9 +84,10 @@ A phone's browser closes a page that holds too much, with no error the page can 
 The budget on the phone preset (Low, touch) is **450 MB held and 600 MB at the highest point of loading**, adding up graphics, script heap, array buffers and decoded audio. The build is still over it: about 560 MB held and 770 MB at the peak from the default start, and about 690 MB held after five minutes that end in a fast drive. Don't add to either figure.
 
 - `node bench/phone-memory.mjs dist 300 --owners` plays a touch session on a built copy and prints the total by owner at the first frames, 30 seconds, two minutes and five minutes, with the peak. `--formats=etc`, `astc` or `none` leaves the page only those compressed textures. `--webkit` uses Playwright's WebKit, which is closer to Safari than Chromium but isn't iOS.
+- `node bench/city-memory.mjs` counts the city's part alone, without a browser. `--same=../other` checks that every draw gets the same vertices and triangles as in another checkout, and that ground rays find the same heights.
 - `tests/phone-budget.test.ts` fails when the streets and buildings around the start pass 100 MB on that preset.
 
-`src/device.ts` holds what a phone does differently. It decodes sound in mono at a lower rate, holds the survey maps at half size, skips the largest level of the infected's skins and drops its own copy of a picture once the graphics card has it. `src/memory.ts` does the same for the city's vertices. On Low, blocks over 240 m away are built in their plain form.
+`src/device.ts` holds what a phone does differently. It decodes sound in mono at a lower rate, holds the survey maps at half size, skips the largest level of the infected's skins and drops its own copy of a picture once the graphics card has it. `src/memory.ts` does the same for the city's vertices, and keeps terrain tiles on the graphics card only while they're near. On Low, blocks over 240 m away are built in their plain form.
 
 On a phone or tablet the game also notes on the device, once a second, its stage, how long that has lasted, the build and the graphics memory (`src/trace.ts`). A start that finds the last note unfinished uses the lightest settings and says so in one line on the splash. It stays that way until a new build. The note stays in the browser's own storage. Inside All the Spaces, whose frame has none, it goes with the player's saved data ([ats/README.md](../ats/README.md)).
 
@@ -133,7 +135,7 @@ The recorders disable adaptive resolution and write fixed 960 × 540 High captur
 
 ### Character and prop review
 
-The close character sheet lives in Git LFS at `public/surfaces/cast.ktx2`. The game loads it alongside the other compressed surfaces during startup. To rebake ambient occlusion after a foreground mesh change, run `node --import tsx pipeline/propShade.ts` and check in both generated JSON files under `src/data`. The script measures the rest pose offline. It uses no network resources. Run `node --import tsx --test tests/foreground.test.ts tests/complexion.test.ts tests/actor-pool.test.ts` to check vertex counts, expressions and shared actors.
+The close character sheet lives in Git LFS at `public/surfaces/cast.ktx2`. The game loads it alongside the other compressed surfaces during startup. To rebake ambient occlusion after a glove changes shape, run `node --import tsx pipeline/propShade.ts` and check in both generated JSON files under `src/data`. The script measures the rest pose offline. It uses no network resources. Run `node --import tsx --test tests/foreground.test.ts tests/complexion.test.ts tests/actor-pool.test.ts` to check vertex counts, expressions and shared actors.
 
 The local CI script also runs `node --import tsx tests/check-stair-contact.mjs`. It measures the lowest skinned vertex relative to the floor at that vertex for 1,392 poses on UT stairs and the garage ramp. Run `node --import tsx tests/check-headroom.mjs` separately for clearance across all accessible rooms.
 

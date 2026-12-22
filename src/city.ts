@@ -55,6 +55,7 @@ import {trailerBody,koppelRow,isThirdWest} from './thirdWestPlan'
 import {thirdEastId} from './thirdEastPlan'
 import {frostLanding,frostDeckY,frostDoor,frostId} from './fourthEastPlan'
 import { northRoof, westGreenhouse } from './westYardPlan'
+import { atOnce } from './slices'
 import { northPlan,northVolumes,type Volume } from './northPlan'
 import { rioVillaWalk } from './rioVillasPlan'
 import { rioNorthWalk } from './rioNorthPlan'
@@ -127,6 +128,8 @@ function segmentGap(a:Point,b:Point,p:Point[]){
  }
  return gap
 }
+/** Takes over a job's steps to run them a few at a time (src/slices.ts). */
+export type Defer=(steps:Generator<void,void>)=>void
 const key=(x:number,z:number)=>Math.floor(x/48)*4096+Math.floor(z/48)
 export type SkyGrid={x:number,z:number,cell:number,cols:number,rows:number,top:Float32Array}
 const zero={x:0,y:0,z:0}, identity={...zero,w:1}
@@ -136,33 +139,40 @@ const bounds:Point[]=[[-1200,-1680],[1350,-1200],[300,2600],[-2050,1540]]
 export class City {
  private index=new Map<number,{b:Volume,x0:number,x1:number,z0:number,z1:number}[]>()
  private passageFloor?:number
- private roads:MapRoad[]
+ private roads!:MapRoad[]
  private bridges=new Map<number,MapRoad[]>()
  private shore=new Map<number,[Point,Point][]>()
- readonly parking:ParkingIndex
- private hasGarage:boolean
- private hasCivic:boolean
- private hasLibrary:boolean
- private hasBasin:boolean
- private hasCapitol:boolean
- private campusCourt:boolean
- private waterfront:boolean
- private hotelPool:boolean
- private longCenter:boolean
- private guarded:boolean
- protected freeway:boolean
- protected first:boolean
- protected river:boolean
- protected creeks:boolean
+ parking!:ParkingIndex
+ private hasGarage!:boolean
+ private hasCivic!:boolean
+ private hasLibrary!:boolean
+ private hasBasin!:boolean
+ private hasCapitol!:boolean
+ private campusCourt!:boolean
+ private waterfront!:boolean
+ private hotelPool!:boolean
+ private longCenter!:boolean
+ private guarded!:boolean
+ protected freeway!:boolean
+ protected first!:boolean
+ protected river!:boolean
+ protected creeks!:boolean
  private roofs=new Map<string,Building>()
- boundary:Point[]
+ boundary!:Point[]
  access:Access[]=[]
- world:World
- constructor(world:World & {boundary?:Point[]}){
+ world!:World
+ constructor(world:World & {boundary?:Point[]},defer:Defer=atOnce){
+  defer(this.founding(world))
+ }
+ // The indices that walls, roads and water are looked up in.
+ protected *founding(world:World & {boundary?:Point[]}):Generator<void,void>{
   world=updateStreetHeights(world)
+  yield
   this.world=resolveBikeway(world)
   this.hasCapitol=world.buildings.some(b=>b.id===capitol)
+  yield
   this.parking=new ParkingIndex(new Set(world.buildings.map(b=>b.id)))
+  yield
   this.hasGarage=world.buildings.some(b=>b.id===countyGarage)
   this.hasCivic=world.buildings.some(b=>b.id===civicBlock)
   this.hasLibrary=world.buildings.some(b=>b.id===stacks)
@@ -194,6 +204,7 @@ export class City {
     this.bridges.get(k)!.push(segment)
    }
   }
+  yield
   // The raised fountain wall blocks walkers and vehicles. It is not an
   // occupiable building and is excluded from the source building register.
   const obstacles:Volume[]=this.hasBasin?[...world.buildings,...fountainWalls,...chains,...arcade]:[...world.buildings]
@@ -251,8 +262,10 @@ export class City {
   }
   if(obstacles.some(b=>b.id===fourthSouth))obstacles.push(...fourthPlinths)
   // The low shop roofs must not obscure the upper stories across the street.
+  yield
   for(let i=obstacles.length-1;i>=0;i--){
     const b=obstacles[i]
+    if(i%200===0)yield
     if(northPlan(b.id))obstacles.splice(i,1,...northVolumes(b),...firstRampObstacles(b.id),...lavacaFixtures(b.id),...sixthFixtures(b.id),...civicFixtures(b.id))
   }
   if(this.world.buildings.some(b=>b.id==='622559'))obstacles.push(...peaseBarriers())
@@ -276,7 +289,8 @@ export class City {
   if(takeout!==-1)obstacles.splice(takeout,1,...takeoutObstacles(obstacles[takeout]))
   const patio=obstacles.find(b=>b.id==='484073')
   if(patio)obstacles.push(...patioObstacles(patio))
-  for(const b of obstacles){
+  for(const [i,b] of obstacles.entries()){
+   if(i%500===0)yield
    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
    for (const [x,z] of b.p){ x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z) }
    for(let x=x0-4;x<=x1+52;x+=48)for(let z=z0-4;z<=z1+52;z+=48){
@@ -285,6 +299,7 @@ export class City {
     this.index.get(k)!.push({b,x0,x1,z0,z1})
    }
   }
+  yield
  }
  dock(x:number,z:number,r=0){
   if(!this.waterfront||x< -270-r||x> -161+r||z<1550-r||z>1653+r)return

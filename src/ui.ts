@@ -2,6 +2,8 @@ import { parkingLabels, parkingPins, type LabelBox } from './parkingMap'
 import { bolt, dash, down, drop, minus, pin, up } from './glyphs'
 import { countyGarage } from './garagePlan'
 import type { CameraFocus } from './focus'
+import { scatter } from './recoil'
+import { sightOf } from './sights'
 import { svg, distress } from './symbols'
 import { $, cfg, persist, key, qualityNames, type Input } from './input'
 import { store } from './store'
@@ -40,7 +42,8 @@ export function toast(s: string) {
   toastTimer = window.setTimeout(() => ($('toast').hidden = true), 2400)
 }
 export function init() {
-  distress()
+  // A turn of its own: the page has only just been read.
+  setTimeout(distress)
   $('sound').innerHTML = svg(cfg.volume ? 'sound' : 'mute')
   $('full').innerHTML = svg('full')
   $('ashes').innerHTML = Array.from(
@@ -776,6 +779,7 @@ function pipper(sim: Simulation, p: Player, camera: Camera, zoomed: boolean) {
   }
   sight.hidden = !shown
 }
+let crossWide = 1
 export function hud(
   sim: Simulation,
   p: Player,
@@ -806,7 +810,17 @@ export function hud(
   // the map still names the district.
   $('bearing').hidden = zoomed
   $('heading').hidden = zoomed || (input.touch && !!flying)
-  $('cross').hidden = !!p.vehicle || zoomed
+  const sighted = zoomed || (!p.vehicle && p.aim && p.reload <= 0 && !!sightOf(item.name).line)
+  $('cross').hidden = !!p.vehicle || sighted
+  if (zoomed && focus.kind === 'round') {
+    lens.style.setProperty('--dx', focus.drift.x.toFixed(3))
+    lens.style.setProperty('--dy', focus.drift.y.toFixed(3))
+  }
+  // The crosshair opens with the scatter the next shot would have.
+  if (!sighted && !p.vehicle) {
+    const wide = Math.round(Math.min(1.9, 1 + scatter(p) * 34) * 50) / 50
+    if (wide !== crossWide) $('cross').style.setProperty('--wide', String((crossWide = wide)))
+  }
   // The gun sight is a camera picture, not a scope: keep the notices.
   $('markers').hidden = $('prompt').hidden = zoomed
   $('notice').hidden = zoomed && focus.kind !== 'sight'

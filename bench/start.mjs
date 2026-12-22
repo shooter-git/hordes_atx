@@ -57,7 +57,8 @@ await p.goto(`http://127.0.0.1:${srv.address().port}/?debug=1&music=0&quality=${
   timeout: 120000,
 })
 await p.waitForFunction(() => window.R && window.atx, null, { polling: 100, timeout: 600000 })
-const w = await p.evaluate(async () => {
+const armoury = Object.keys(JSON.parse(await readFile(new URL('../src/data/gear.json', import.meta.url), 'utf8')).weapons)
+const w = await p.evaluate(async (armoury) => {
   const r = atx.game.renderer
   const programs = () => r.info.programs.map((x) => x.cacheKey)
   // Frames as they come, the graphics card's work included.
@@ -71,11 +72,19 @@ const w = await p.evaluate(async () => {
       last = performance.now()
     }
     const late = programs().filter((x) => !before.has(x))
+    // Whose they are, for those still in the scene.
+    const whose = new Map()
+    atx.game.scene.traverse((o) => {
+      for (const m of [o.material].flat()) {
+        const key = m && r.properties.get(m).currentProgram?.cacheKey
+        if (key && !whose.has(key)) whose.set(key, `${o.type} ${o.name || o.parent?.name || o.parent?.type} ${m.type} ${m.name}`)
+      }
+    })
     return {
       late: late.length,
       first: ms.slice(0, 6),
       worst: Math.max(...ms),
-      names: late.map((x) => x.slice(-150).replace(/\s+/g, ' ')),
+      names: late.map((x) => `[${whose.get(x) ?? '?'}] ${x.slice(-90).replace(/\s+/g, ' ')}`),
     }
   }
   const made = r.info.programs.length
@@ -89,16 +98,30 @@ const w = await p.evaluate(async () => {
   Object.assign(p, { x: car.x, y: car.y, z: car.z, vehicle: car.id })
   car.driver = p.id
   const wheel = await watch(60)
+  // Every weapon in turn, in the hand and fired once.
+  car.driver = undefined
+  p.vehicle = undefined
+  const guns = { late: 0, worst: 0, names: [] }
+  for (const name of armoury) {
+    p.gear[p.slot] = { name, ammo: 9, reserve: 90 }
+    atx.sim.fx?.('shot', p, name)
+    const seen = await watch(8)
+    guns.late += seen.late
+    guns.worst = Math.max(guns.worst, seen.worst)
+    guns.names.push(...seen.names.map((x) => name + ' ' + x))
+  }
   return {
     ready: Math.round(R),
     made,
     street,
     wheel,
+    guns,
     long: L.filter((x) => x[1] > 300).slice(0, 14),
     draws: atx.stats(),
   }
-})
-const names = [...w.street.names.map((x) => 'street ' + x), ...w.wheel.names.map((x) => 'wheel ' + x)]
+}, armoury)
+const names = [...w.street.names.map((x) => 'street ' + x), ...w.wheel.names.map((x) => 'wheel ' + x), ...w.guns.names]
+delete w.guns.names
 delete w.street.names
 delete w.wheel.names
 console.log('START ' + label + ' ' + quality + ' ' + JSON.stringify(w))
