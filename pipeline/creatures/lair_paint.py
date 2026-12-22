@@ -340,7 +340,7 @@ def bleed_out(a, mask):
     """Fill the gaps from their nearest neighbours, through a pyramid."""
     w = mask.astype(np.float32)
     levels = [(a * w[..., None], w)]
-    while levels[-1][1].shape[0] > 1:
+    while levels[-1][1].shape[0] % 2 == 0:
         c, k = levels[-1]
         n = k.shape[0] // 2
         levels.append((c.reshape(n, 2, n, 2, -1).mean((1, 3)), k.reshape(n, 2, n, 2).mean((1, 3))))

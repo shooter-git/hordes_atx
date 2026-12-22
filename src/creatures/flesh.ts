@@ -50,7 +50,7 @@ if (hearth.w > 0.) {
   // Raw meat under an orange lamp would be all one red.
   vec3 under = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.5, .4, .1))) * vec3(1.05, .72, .6), .5);
   outgoingLight += under * vec3(1., .56, .25) * fall * (max(dot(normal, hn), 0.) + .06);
-  outgoingLight += vec3(1., .55, .25) * fall * .10 * pow(max(dot(normal, hh), 0.), 36.) * (1. - roughnessFactor);
+  outgoingLight += vec3(1., .55, .25) * fall * .06 * pow(max(dot(normal, hh), 0.), 22.) * (1. - roughnessFactor);
 }
 `
 

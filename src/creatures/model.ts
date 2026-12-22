@@ -48,9 +48,22 @@ export function readForms(file: ArrayBuffer, decoder: Decoder) {
   const at = ([offset, length]: [number, number]) => new Uint8Array(file, 4 + size + offset, length)
   const forms = new Map<string, Form>()
   for (const [name, f] of Object.entries(head.forms)) {
+    const shared = new Map<number, T.BufferGeometry>()
     const levels = f.levels.map((level) => {
-      const n = level.vertices,
-        raw = new Uint8Array(n * head.stride)
+      const n = level.vertices
+      const g = new T.BufferGeometry()
+      const wide = n < 65536 ? 2 : 4,
+        index = new Uint8Array(level.indices * wide)
+      decoder.decodeGltfBuffer(index, level.indices, wide, at(level.i), 'TRIANGLES')
+      g.setIndex(new T.BufferAttribute(wide === 2 ? new Uint16Array(index.buffer) : new Uint32Array(index.buffer), 1))
+      // A lower level may draw from the vertices of the one before it.
+      const twin = shared.get(level.v[0])
+      if (twin) {
+        for (const [name, a] of Object.entries(twin.attributes)) g.setAttribute(name, a)
+        return g
+      }
+      shared.set(level.v[0], g)
+      const raw = new Uint8Array(n * head.stride)
       decoder.decodeGltfBuffer(raw, n, head.stride, at(level.v), 'ATTRIBUTES')
       // Positions and places on the sheet, packed without their last few bits.
       const grain = head.grain ?? 1
@@ -58,11 +71,7 @@ export function readForms(file: ArrayBuffer, decoder: Decoder) {
         const words = new Int16Array(raw.buffer)
         for (let o = 0; o < words.length; o += head.stride / 2) for (const k of [0, 1, 2, 6, 7]) words[o + k] *= grain
       }
-      const wide = n < 65536 ? 2 : 4,
-        index = new Uint8Array(level.indices * wide)
-      decoder.decodeGltfBuffer(index, level.indices, wide, at(level.i), 'TRIANGLES')
       // Position, part and region, normal, uv, joints, weights: 24 bytes, drawn as they are.
-      const g = new T.BufferGeometry()
       const words = new T.InterleavedBuffer(new Int16Array(raw.buffer), head.stride / 2),
         halves = new T.InterleavedBuffer(new Uint16Array(raw.buffer), head.stride / 2),
         signed = new T.InterleavedBuffer(new Int8Array(raw.buffer), head.stride),
@@ -73,7 +82,6 @@ export function readForms(file: ArrayBuffer, decoder: Decoder) {
       g.setAttribute('uv', new T.InterleavedBufferAttribute(halves, 2, 6, true))
       g.setAttribute('skinIndex', new T.InterleavedBufferAttribute(bytes, 4, 16, false))
       g.setAttribute('skinWeight', new T.InterleavedBufferAttribute(bytes, 4, 20, true))
-      g.setIndex(new T.BufferAttribute(wide === 2 ? new Uint16Array(index.buffer) : new Uint32Array(index.buffer), 1))
       return g
     })
     forms.set(name, { ...f, name, levels })

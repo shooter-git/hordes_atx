@@ -10,6 +10,10 @@ const most = 420
 /** The surface, a finger above the drawn water (src/lake.ts). */
 export const surface = 0.078
 const kinds = { shape: 0, eyes: 1, ring: 2, foam: 3, bubbles: 4 } as const
+/** Lights are drawn a little larger the further off they are, as mist makes them. */
+const carry = (away: number) => 1 + Math.max(0, away - 8) * 0.045
+const up = new T.Vector3(0, 1, 0),
+  facing = new T.Quaternion()
 type Mark = { kind: number; x: number; z: number; vx: number; vz: number; yaw: number; from: number; to: number; long: number; age: number; life: number; strength: number; seed: number }
 
 const vertex = `
@@ -47,7 +51,7 @@ if (kind < .5) {
   b = min(b, rod(p, vec2(.42, -.30 - s), vec2(.50, -.68 - s), .032));
   b = min(b, rod(p, vec2(-.17, -.40), vec2(-.38, -.24 + s), .040));
   b = min(b, rod(p, vec2(-.38, -.24 + s), vec2(-.44, -.55 + s), .032));
-  cover = (1. - smoothstep(-.03, .13, b)) * much;
+  cover = (1. - smoothstep(-.02, .085, b)) * much;
   diffuseColor.rgb = vec3(.010, .017, .012);
 } else if (kind < 1.5) {
   // Two eyes, drawn out toward you as any light on water is.
@@ -91,7 +95,7 @@ export class Wake {
     this.own = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(T.DynamicDrawUsage)
     square.setAttribute('own', this.own)
     const mat = new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 })
-    mat.customProgramCacheKey = () => 'creature-wake-v2'
+    mat.customProgramCacheKey = () => 'creature-wake-v3'
     mat.onBeforeCompile = (s) => {
       s.vertexShader = vertex + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOwn = own; vSpot = position.xz;')
       s.fragmentShader = fragment + s.fragmentShader.replace('#include <color_fragment>', paint).replace('#include <opaque_fragment>', 'outgoingLight += light;\n#include <opaque_fragment>')
@@ -150,15 +154,32 @@ export class Wake {
     this.own.setXYZW(this.n++, kind, strength, seed, beat)
   }
   /** For this frame: a body under the surface, `deep` metres down to its back. */
-  shape(x: number, z: number, yaw: number, deep: number, beat: number, size = 1) {
-    this.put(kinds.shape, x, z, yaw, 1.15 * size, 1.45 * size, 0.88 * T.MathUtils.clamp(1.15 - deep * 0.62, 0, 1), 1, beat)
+  shape(x: number, z: number, yaw: number, deep: number, beat: number, flat = 1) {
+    // Upright, all there is to see from above is its head and shoulders.
+    this.put(kinds.shape, x, z, yaw, 0.75 + 0.42 * flat, 0.6 + 0.9 * flat, 0.88 * T.MathUtils.clamp(1.15 - deep * 0.62, 0, 1), 1, beat)
   }
   /** For this frame: its eyes, just under, seen from `eye`. */
   eyes(x: number, z: number, eye: T.Vector3, bright: number, size: number, seed: number) {
     const yaw = Math.atan2(eye.x - x, z - eye.z)
     // Seen low across the water a light is a streak; from above, a spot.
     const low = Math.hypot(eye.x - x, eye.z - z) / Math.max(0.4, eye.y)
-    this.put(kinds.eyes, x, z, yaw, 0.21 * size, 0.24 * size * Math.min(5, 1 + low * 0.55), bright, seed, this.clock * 1.3)
+    const grown = size * carry(Math.hypot(eye.x - x, eye.z - z))
+    this.put(kinds.eyes, x, z, yaw, 0.21 * grown, 0.24 * grown * Math.min(5, 1 + low * 0.55), bright, seed, this.clock * 1.3)
+  }
+  /** For this frame: the same two lights in the air, turned to `eye`. */
+  glint(at: T.Vector3, eye: T.Vector3, bright: number) {
+    if (this.n >= most || bright < 0.01) return
+    const o = this.o,
+      away = at.distanceTo(eye),
+      size = 0.115 * carry(away)
+    o.position.copy(at).lerp(eye, Math.min(0.5, 0.12 / Math.max(away, 0.3)))
+    o.rotation.set(Math.PI / 2, 0, 0)
+    o.quaternion.premultiply(facing.setFromAxisAngle(up, Math.atan2(eye.x - at.x, eye.z - at.z)))
+    o.scale.set(size, 1, size)
+    o.updateMatrix()
+    o.rotation.set(0, 0, 0)
+    this.mesh.setMatrixAt(this.n, o.matrix)
+    this.own.setXYZW(this.n++, kinds.eyes, bright, 3, this.clock * 1.3)
   }
   update(dt: number) {
     this.clock += dt

@@ -19,7 +19,7 @@ const tread: Pose = {
 }
 // Laid along the water: the handlebars come up behind the head like a fin.
 const glide: Pose = {
-  hips: [-62, 0, 0], 'hips:at': [0, 0.34, 0.24], spine: [5, 0, 0], chest: [8, 0, 0], neck: [20, 0, 0], head: [26, 0, 0],
+  hips: [-54, 0, 0], 'hips:at': [0, 0.36, 0.22], spine: [5, 0, 0], chest: [8, 0, 0], neck: [22, 0, 0], head: [24, 0, 0],
   upperR: [-14, 0, -38], foreR: [16, 0, 0], handR: [0, 0, 0], gripR: [4, 0, 0],
   upperL: [-18, 0, 34], foreL: [18, 0, 0], handL: [0, 0, 0], gripL: [6, 0, 0],
   tailA: [2, 0, 0], tailB: [2, 0, 0], tailC: [6, 0, 0],
@@ -296,6 +296,7 @@ export class DrownedView implements CreatureView {
   private air = 0.8
   private lights = 0
   private fresh = true
+  private flat = 0
   constructor(private readonly model: Model, m: Zombie) {
     this.body = new Body(model, 'whole', (anatomy ??= build(model)))
     this.object.add(this.body.object)
@@ -466,12 +467,19 @@ export class DrownedView implements CreatureView {
     if ((this.headWas - surface) * lip < 0 && Math.abs(v0) > 1.6 && Math.abs(v0) < 30) wake.splash(m.x, m.z, Math.min(1.7, 0.7 + Math.abs(v0) * 0.16))
     this.headWas = head.y
     // The shape beneath.
+    this.flat += ((a.speed > 0.7 ? 1 : 0) - this.flat) * Math.min(1, dt * 2.5)
     const back = surface - (a.y + 1.42)
-    if (back > -0.25 && back < 1.9 && !(a.dead && !a.sinking)) wake.shape(m.x, m.z, this.yaw, Math.max(0, back), this.beat, 1.05)
+    if (back > -0.25 && back < 1.9 && !(a.dead && !a.sinking)) wake.shape(m.x, m.z, this.yaw, Math.max(0, back), this.beat, this.flat)
     // Its eyes, through a hand's width of water or a good deal more.
     if (lip < 0.02 && lip > -1.25) {
       const k = this.lights * (0.34 + 0.28 * (1 - s.day)) * (1 - smooth(-lip, 0.1, 1.25) * 0.9)
       wake.eyes(head.x, head.z, s.eye, k, 1, (m.beast?.seed ?? 0) % 17)
+    }
+    // Out of the water they carry: in the air, and lying along the surface under it.
+    if (lip > -0.02 && !s.player.inside) {
+      const k = this.lights * (1 - s.day)
+      wake.glint(head, s.eye, 0.42 * k)
+      if (away > 5) wake.eyes(head.x, head.z, s.eye, 0.3 * k, 1, (m.beast?.seed ?? 0) % 17)
     }
     // Speed pushes water: a vee from the handlebars, broken where it surfaces.
     this.ring += dt * (0.4 + a.speed)

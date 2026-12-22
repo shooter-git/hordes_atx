@@ -205,7 +205,7 @@ export class BroodView implements CreatureView {
     this.swell(m, move, t, dt, dead, after)
 
     if (b) for (let i = 0; i < 8; i++) skin.wound.value[i] = b.wounds[i]
-    skin.wet.value = 0.85 - 0.5 * slack
+    skin.wet.value = 0.5 - 0.3 * slack
     skin.drained.value = dead ? smooth(after, 2, 14) : 0
     skin.pulse.value = dead ? 0 : 0.35 + 0.3 * Math.sin(beat * 1.35)
     // The lamp, and the phones: up with each stage, and at the end down slowly,

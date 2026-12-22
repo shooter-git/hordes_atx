@@ -4,6 +4,8 @@
 // Needs `npm ci` in pipeline/ (meshoptimizer) and the game's own basisu.
 //   NEAR, MID, FAR   triangles at each level (60000, 22000, 7000)
 //   COLOR_Q, NORMAL_Q   sheet quality (128, 180); SKIP_SHEETS=1 leaves the sheets alone
+//   TIGHT=1   the lower levels draw from the first one's vertices, and weights keep four bits: about a third smaller
+//   SHEET, RELIEF   the sheets' sizes in the file, when smaller than they were painted
 //   GRAIN   bits dropped from every position and place on the sheet (0); 3 is a millimetre on five metres
 //   RDO     how far a sheet may stray to pack smaller (basisu's own default when unset)
 import { execFileSync } from 'node:child_process'
@@ -18,6 +20,7 @@ const grain = 1 << Number(env.GRAIN ?? 0)
 // Kept small in the file, so they pack small; model.ts multiplies them back.
 const coarse = (x) => Math.round(x / grain)
 const rdo = env.RDO ? ['-endpoint_rdo_thresh', env.RDO, '-selector_rdo_thresh', env.RDO] : []
+const sized = (n) => (n ? ['-resample', n, n] : [])
 mkdirSync(out, { recursive: true })
 await MeshoptEncoder.ready
 await MeshoptSimplifier.ready
@@ -58,7 +61,23 @@ for (const form of list.split(',')) {
     attributes.set(src.uv.subarray(i * 2, i * 2 + 2), i * 6 + 3)
     attributes[i * 6 + 5] = src.part[i * 2]
   }
+  if (env.TIGHT)
+    for (let i = 0; i < n; i++) {
+      const four = [0, 1, 2, 3].map((a) => [src.joint[i * 4 + a], Math.round(src.weight[i * 4 + a] / 17)])
+      four[four.reduce((best, w, a) => (w[1] > four[best][1] ? a : best), 0)][1] += 15 - four.reduce((t, w) => t + w[1], 0)
+      four.sort((a, b) => b[1] - a[1])
+      four.forEach(([j, w], a) => {
+        src.joint[i * 4 + a] = w ? j : 0
+        src.weight[i * 4 + a] = w * 17
+      })
+    }
+  let first
   const encode = (list) => {
+    if (env.TIGHT && first) {
+      const own = Uint32Array.from(list, (i) => first.remap[i])
+      const short = first.vertices < 65536 ? new Uint16Array(own) : own
+      return { vertices: first.vertices, indices: own.length, v: first.v, i: keep(MeshoptEncoder.encodeIndexBuffer(new Uint8Array(short.buffer), own.length, short.BYTES_PER_ELEMENT)) }
+    }
     const [remap, unique] = MeshoptEncoder.reorderMesh(list, true, true)
     const data = new ArrayBuffer(unique * STRIDE), v = new DataView(data)
     for (let i = 0; i < n; i++) {
@@ -74,25 +93,29 @@ for (const form of list.split(',')) {
       for (let a = 0; a < 4; a++) v.setUint8(o + 20 + a, src.weight[i * 4 + a])
     }
     const short = unique < 65536 ? new Uint16Array(list) : list
-    return {
+    const level = {
       vertices: unique,
       indices: list.length,
       v: keep(MeshoptEncoder.encodeGltfBuffer(new Uint8Array(data), unique, STRIDE, 'ATTRIBUTES')),
       i: keep(MeshoptEncoder.encodeIndexBuffer(new Uint8Array(short.buffer), list.length, short.BYTES_PER_ELEMENT)),
     }
+    first ??= { ...level, remap: Uint32Array.from(remap) }
+    return level
   }
+  let from = new Uint32Array(solid)
   const levels = budgets.map((tris, level) => {
-    const all = new Uint32Array(solid)
-    if (all.length <= tris * 3) return encode(all)
-    const [less] = MeshoptSimplifier.simplifyWithAttributes(all, src.pos, 3, attributes, 6, [0.3, 0.3, 0.3, level ? 1 : 3, level ? 1 : 3, 6], null, tris * 3, 1, level === 2 ? ['Permissive'] : [])
+    const all = env.TIGHT ? from : new Uint32Array(solid)
+    if (all.length <= tris * 3) return encode(new Uint32Array(all))
+    const [less] = MeshoptSimplifier.simplifyWithAttributes(all, src.pos, 3, attributes, 6, [0.3, 0.3, 0.3, level ? 1 : 3, level ? 1 : 3, 6], null, tris * 3, 1, level === 2 || (level && env.TIGHT) ? ['Permissive'] : [])
+    from = new Uint32Array(less)
     return encode(less)
   })
   forms[form] = { scale, height: head.height, pores: head.pores, bones: head.bones, levels }
   console.log(creature, form, levels.map((l) => l.indices / 3).join(' / '), 'triangles,', head.bones.length, 'bones')
   if (env.SKIP_SHEETS) continue
   for (const [kind, flags] of [
-    ['color', ['-q', env.COLOR_Q ?? '128']],
-    ['normal', ['-normal_map', '-q', env.NORMAL_Q ?? '180']],
+    ['color', ['-q', env.COLOR_Q ?? '128', ...sized(env.SHEET)]],
+    ['normal', ['-normal_map', '-q', env.NORMAL_Q ?? '180', ...sized(env.RELIEF)]],
   ]) {
     const file = join(out, `${creature}-${form}-${kind}.ktx2`)
     execFileSync('node_modules/.bin/basisu-linux-x64', ['-file', join(sheets, `${creature}-${form}_${kind}.png`), '-ktx2', '-mipmap', ...flags, ...rdo, '-output_file', file], { stdio: 'ignore' })

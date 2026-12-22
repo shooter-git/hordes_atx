@@ -417,9 +417,6 @@ def region(p):
     return r
 
 
-UNFOLD = 84
-
-
 def pieces():
     whole = build()
     lung, rest = split(whole, {'lung'})
@@ -442,14 +439,14 @@ def pieces():
         rags.append(r)
     eyes = [Piece('eye' + t, mesh=globe(c, EYE_R), tris=300, detail=1.6, rough=0, cage=0.003, bone='head', stuff='eye', least=0, part=18) for t, c in EYES.items()]
     return [
-        Piece('body', body, 0.0034, 20500, 1.0, 0.0016, copies=[Copy(region=region)]),
-        Piece('head', head(), 0.0018, 9000, 2.0, 0.0010, 0.7, cage=0.007, soft=0.010, region=0),
-        Piece('vest', foam, 0.0034, 2600, 0.8, 0.0008, 0.5, region=1, bone='chest'),
-        Piece('scooter', hard, 0.0024, 3200, 0.8, 0.0, cage=0.006, region=2, bone='bar', least=60),
-        Piece('floatR', right, 0.0030, 2600, 1.0, 0.0010, copies=[Copy(part=0, region=2)]),
-        Piece('floatL', left, 0.0030, 2200, 1.0, 0.0010, copies=[Copy(part=1, region=2)]),
-        Piece('ragR', rags[0], 0.0030, 700, 0.8, 0.0010, copies=[Copy(part=8, region=2)]),
-        Piece('ragL', rags[1], 0.0030, 700, 0.8, 0.0010, copies=[Copy(part=9, region=2)]),
+        Piece('body', body, 0.0034, 9000, 1.0, 0.0016, copies=[Copy(region=region)]),
+        Piece('head', head(), 0.0018, 4800, 2.0, 0.0010, 0.7, cage=0.007, soft=0.010, region=0),
+        Piece('vest', foam, 0.0034, 1200, 0.8, 0.0008, 0.5, region=1, bone='chest'),
+        Piece('scooter', hard, 0.0024, 1800, 0.8, 0.0, cage=0.006, region=2, bone='bar', least=60),
+        Piece('floatR', right, 0.0030, 1100, 1.0, 0.0010, copies=[Copy(part=0, region=2)]),
+        Piece('floatL', left, 0.0030, 1000, 1.0, 0.0010, copies=[Copy(part=1, region=2)]),
+        Piece('ragR', rags[0], 0.0030, 260, 0.8, 0.0010, copies=[Copy(part=8, region=2)]),
+        Piece('ragL', rags[1], 0.0030, 260, 0.8, 0.0010, copies=[Copy(part=9, region=2)]),
         *eyes,
     ]
 

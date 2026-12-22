@@ -29,16 +29,18 @@ uniform float beat, wilt, heave;
 varying vec3 vGrown;
 varying vec2 vMetre;
 `
-// grown: how thick it is here, how far along from the core (metres), and whether it is net (1) or flesh (0).
+// grown: how thick it is here, how far along from the core (metres), and what it is: flesh 0, net 1, cord 2, sac 3.
 const swell = `
 #include <begin_vertex>
 vGrown = grown;
 // Laid over floor, mound, wall and ceiling alike, with no seam and little stretch.
 vMetre = vec2(position.x - .55 * position.y * tanh(position.x * .4), position.z - .81 * position.y);
+// Cords and sacs carry their own, wound round them.
+if (grown.z > 1.5) vMetre = grown.z > 2.5 ? uv : vec2(uv.x * 1.5 + uv.y * .45, uv.y * .62);
 float wave = sin(beat * 1.35 - grown.y * .75);
 transformed += normal * (.012 + .045 * grown.x) * wave * (1. + 1.6 * heave) * (1. - wilt);
 transformed -= normal * .05 * grown.x * wilt;
-if (grown.z > .5) transformed.y += (.03 * wave + .05 * heave * sin(beat * 9. + grown.y * 2.)) * (1. - wilt) - .55 * wilt * sin(3.14159 * clamp(1. - grown.x, 0., 1.)) * .6;
+if (grown.z > .5 && grown.z < 1.5) transformed.y += (.03 * wave + .05 * heave * sin(beat * 9. + grown.y * 2.)) * (1. - wilt) - .55 * wilt * sin(3.14159 * clamp(1. - grown.x, 0., 1.)) * .6;
 `
 const head = `
 uniform vec4 hearth;
@@ -50,10 +52,12 @@ varying vec2 vMetre;
 uniform sampler2D actorLamps;
 uniform float actorNight;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
-float grain(vec2 p) {
+float cell(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y);
 }
+// Two lattices at odds, so neither one's squares show.
+float grain(vec2 p) { return clamp(.5 + .72 * (cell(p) + cell(mat2(.79, .61, -.61, .79) * p * 1.17 + 17.3) - 1.), 0., 1.); }
 float ridge(vec2 p) { return 1. - abs(2. * grain(p) - 1.); }
 float cord, fine, along;
 vec4 tile;
@@ -64,10 +68,11 @@ vec2 m = vMetre + .16 * vec2(grain(vMetre * 2.1), grain(vMetre * 2.1 + 9.));
 cord = pow(ridge(m * 1.15), 3.);
 fine = pow(ridge(m * 3.1 + 5.), 4.);
 tile = texture2D(skin, vMetre * .72);
-float net = step(.5, vGrown.z);
+float net = step(.5, vGrown.z) * step(vGrown.z, 1.5), sac = step(2.5, vGrown.z);
 float body = vGrown.x * 1.25 + .42 * cord + .22 * fine + .3 * (texture2D(skin, vMetre * .19).a - .5) - .3 * wilt;
 // Flesh thins to fingers at its edge; the net is only ever its cords.
 float keep = mix(body - .34, max(cord - .62 + .35 * vGrown.x, fine - .70 + .3 * vGrown.x) - .12 * wilt, net);
+keep = max(keep, step(1.5, vGrown.z) * .3);
 if (keep < 0.) discard;
 float lip = 1. - smoothstep(0., .14, keep);
 float patchy = grain(vMetre * .55 + 3.) * .65 + grain(vMetre * 1.7) * .35;
@@ -77,6 +82,7 @@ meat = mix(meat, vec3(.050, .020, .036), smoothstep(.45, .72, patchy) * .8);
 meat = mix(meat, mix(vec3(.035, .007, .008), vec3(.120, .028, .022), tile.b), smoothstep(.40, .28, patchy) * .85);
 meat = mix(meat, vec3(.230, .142, .112), cord * .5 + .2 * fine);
 meat = mix(meat, vec3(.130, .064, .054), net * .7);
+meat = mix(meat, vec3(.300, .135, .070) * (.6 + .5 * tile.b) * (1. - .55 * cord), sac * .8);
 meat *= mix(1., .55, lip);
 diffuseColor.rgb = mix(meat, vec3(dot(meat, vec3(.35, .5, .15))) * vec3(.95, .88, .78), wilt * .7);
 along = pow(.5 + .5 * sin(vGrown.y * 1.05 - beat * 1.7), 9.);
@@ -89,6 +95,14 @@ vec3 ember = vec3(1., .47, .13);
 float vein = pow(ridge(m * 1.15), 13.) + .45 * pow(ridge(m * 3.1 + 5.), 15.);
 outgoingLight += ember * glow * vein * (along * .95 + .05) * (.30 + .55 * close) * (1. - .6 * net) * (1. - wilt);
 vec3 rayOut = normalize(vViewPosition);
+// Far off the cords are finer than a pixel: the same light, spread over the flesh.
+float afar = smoothstep(16., 60., length(vViewPosition));
+outgoingLight += ember * glow * afar * (.10 + .20 * along) * (1. - net) * (1. - sac) * smoothstep(.0, .5, vGrown.x) * (1. - wilt);
+// A sac has a lamp behind it, and something in the way that turns over.
+float turning = grain(vMetre * 2.6 + vec2(.21 * beat, .5 * sin(beat * .31)));
+float shadowed = smoothstep(.42, .68, turning) * (1. - .5 * afar);
+float full = pow(max(dot(rayOut, normal) * (gl_FrontFacing ? 1. : -1.), 0.), .8);
+outgoingLight += ember * vec3(1., .82, .7) * glow * sac * (.18 + .82 * full) * (1. - .86 * shadowed) * (1. - .55 * cord) * (.62 + .22 * sin(beat * 1.35 - vGrown.y)) * (1. - wilt);
 float rimmed = pow(1. - abs(dot(rayOut, normal)), 3.);
 outgoingLight += rimmed * .14 * (reflectedLight.indirectDiffuse + ember * glow * .10) * (1. - .7 * wilt);
 `
@@ -96,7 +110,7 @@ outgoingLight += rimmed * .14 * (reflectedLight.indirectDiffuse + ember * glow *
 export function tissue(actors: ActorLight) {
   const u: LairUniforms = { beat: { value: 0 }, glow: { value: 1 }, wilt: { value: 0 }, heave: { value: 0 } }
   const mat = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.34, metalness: 0 })
-  mat.customProgramCacheKey = () => 'brood-tissue-v3'
+  mat.customProgramCacheKey = () => 'brood-tissue-v4'
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { skin: skinDetail(), hearth })
     actors.lend(s.uniforms)
@@ -144,7 +158,7 @@ export class Growth {
   /** A cord through some points, thick at both ends. */
   cord(points: T.Vector3[], r0: number, r1: number, along: number, seed: number, segments = 10) {
     const curve = new T.CatmullRomCurve3(points),
-      n = 6,
+      n = 8,
       base = this.pos.length / 3
     const frames = curve.computeFrenetFrames(segments, false)
     const long = curve.getLength()
@@ -158,7 +172,7 @@ export class Growth {
         const o = c.clone().addScaledVector(frames.normals[i], Math.cos(a) * r).addScaledVector(frames.binormals[i], Math.sin(a) * r)
         this.pos.push(o.x, o.y, o.z)
         this.uv.push((j / n) * r * 6 + seed, t * long)
-        this.grown.push(0.75, along + t * long, 0)
+        this.grown.push(0.75, along + t * long, 2)
       }
     }
     for (let i = 0; i < segments; i++)
@@ -169,6 +183,19 @@ export class Growth {
           d = c + 1
         this.idx.push(a, c, b, b, c, d)
       }
+  }
+  /** A full sac hanging from a point, with its light inside. */
+  sac(at: T.Vector3, r: number, along: number, seed: number) {
+    const w = 14,
+      h = 10
+    this.sheet(w, h, (u, v) => {
+      const a = u * Math.PI * 2,
+        b = v * Math.PI,
+        lump = 1 + 0.09 * Math.sin(a * 2 + seed) * Math.sin(b * 2) + 0.06 * Math.sin(a * 3 - seed)
+      // Drawn out at the neck, heavy at the foot.
+      const wide = Math.sin(b) * (0.62 + 0.5 * v) * lump
+      return { p: new T.Vector3(at.x + Math.sin(a) * wide * r, at.y - r * (1 - Math.cos(b)) * 1.25, at.z + Math.cos(a) * wide * r), thick: 1, along, uv: [Math.abs(u * 2 - 1) * 2 * r + seed, v * 3 * r] }
+    }, 3)
   }
   /** Pressed flat against the walls of a room this wide and deep. */
   build(w = Infinity, d = Infinity) {
@@ -341,6 +368,12 @@ export function doorGrowth(seed: number) {
     const x = -2.6 + 0.65 * i,
       h = 4 + 3.4 * n(i, 3)
     g.cord([new T.Vector3(x * 0.55, 3.1, 0.3 - 0.9 * Math.abs(x) * 0.4), new T.Vector3(x * 0.9, 3.9, -0.7), new T.Vector3(x * 1.3 + 0.4 * n(i, 5), h, -1.25)], 0.10, 0.04, 3, i + 9, 8)
+  }
+  // Sacs over the door, the light in them the first thing seen of it from down the street.
+  for (const [i, [x, y, z, r]] of [[-1.35, 4.35, 0.75, 0.44], [-0.45, 4.7, 1.0, 0.6], [0.62, 4.45, 0.92, 0.5], [1.5, 4.8, 0.45, 0.38], [-2.2, 4.0, -0.75, 0.42], [2.3, 5.2, -0.8, 0.5], [0.1, 6.3, -0.95, 0.46]].entries()) {
+    const at = new T.Vector3(x + 0.2 * (n(i, 41) - 0.5), y, z)
+    g.sac(at, r * (0.85 + 0.35 * n(i, 43)), 2 + 0.8 * i, i * 1.7)
+    g.cord([at.clone().setY(at.y - r * 0.15), at.clone().add(new T.Vector3(0.1, 0.35, -0.35)), new T.Vector3(x * 0.8, y + 0.9, -1.25)], 0.09, 0.06, 2 + 0.8 * i, i + 30, 6)
   }
   return g.build()
 }

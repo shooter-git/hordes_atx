@@ -18,6 +18,7 @@ import bmesh
 import bpy
 import numpy as np
 
+import charts
 from noise import fbm, ridge
 
 args = sys.argv[sys.argv.index('--') + 1:]
@@ -146,7 +147,11 @@ for lo in lows:
 bpy.context.view_layer.objects.active = lows[0]
 bpy.ops.object.mode_set(mode='EDIT')
 bpy.ops.mesh.select_all(action='SELECT')
-bpy.ops.uv.smart_project(angle_limit=np.radians(getattr(S, 'UNFOLD', 70)), island_margin=0, scale_to_bounds=False, correct_aspect=False)
+bpy.ops.uv.smart_project(angle_limit=np.radians(70), island_margin=0, scale_to_bounds=False, correct_aspect=False)
+bpy.ops.object.mode_set(mode='OBJECT')
+charts.chart(lows, [q.name for q in plan], say, lambda total: min(max(0.0045, total * 0.004), total * 0.08), lambda total: max(0.42, 0.35 * total ** 0.5))
+bpy.ops.object.mode_set(mode='EDIT')
+bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.select_all(action='SELECT')
 bpy.ops.uv.average_islands_scale()
 bpy.ops.object.mode_set(mode='OBJECT')
@@ -164,7 +169,7 @@ for lo, q in zip(lows, plan):
 bpy.ops.object.mode_set(mode='EDIT')
 bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.select_all(action='SELECT')
-bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=0.0018 if SIZE > 1024 else 0.0032, shape_method='CONCAVE')
+bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=0.0030 if SIZE > 1024 else 0.0045, shape_method='CONCAVE')
 bpy.ops.object.mode_set(mode='OBJECT')
 for lo in lows:
     lo.data.uv_layers['uv'].data.foreach_set('uv', (uvs(lo) * (1, 1 - STRIP)).ravel())

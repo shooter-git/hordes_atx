@@ -55,6 +55,11 @@ await p.evaluate(async () => {
   const sim = atx.sim,
     s = sim.state
   Object.assign(window, { sim, s, P: s.players[atx.local] })
+  // Shaders made after the first frame stop the picture: count them.
+  const made = () => atx.game.renderer.info.programs.map((a) => a.id + ' ' + a.name + ' ' + a.cacheKey.slice(0, 50))
+  const first = new Set(made())
+  const stats = atx.stats
+  atx.stats = () => ({ ...stats(), late: made().filter((a) => !first.has(a)) })
   s.infiltration = false
   s.vehicles = s.vehicles.filter((v) => v.name === 'Kayak' || v.name === 'Pontoon boat')
   window.broods = s.zombies.filter((z) => z.kind === 'brood')
@@ -158,7 +163,7 @@ async function strip(name, begin, arg) {
         m.beast.move = moveOf(arg.kind, arg.move)
         m.beast.t = t
         if (dies) Object.assign(m, { hp: 0, dead: t })
-        arg.y !== undefined && (m.y = arg.y)
+        if (arg.y !== undefined) m.y = arg.y
       }
       m.beast.move = 0
       if (!dies) step(20)
@@ -193,7 +198,7 @@ async function film(name, seconds, begin, each, arg) {
 }
 const run = {
   async street() {
-    for (const [name, i, d, hour, side] of [['day', 0, 14, 10, 0.3], ['dusk', 1, 22, 18.6, -0.4], ['night', 0, 16, 21.5, 0.2], ['night-far', 1, 45, 21.5, -0.2], ['close', 2, 5, 15, 0.5], ['gallery', 3, 16, 21.5, 0]])
+    for (const [name, i, d, hour, side] of [['day', 0, 14, 10, 0.3], ['dusk', 1, 22, 18.6, -0.4], ['night', 0, 16, 21.5, 0.2], ['night-far', 1, 45, 21.5, -0.2], ['close', 2, 5, 15, 0.5], ['gallery', 3, 16, 21.5, 0], ['far-day', 0, 70, 10, 0.15], ['far-night', 0, 70, 21.5, 0.15], ['far-night-1', 1, 95, 21.5, 0], ['far-dusk-3', 3, 80, 19.2, 0]])
       await shot('street-' + name, ([i, d, hour, side]) => (street(i, d, hour, side), step(60), atx.stats()), [i, d, hour, side])
   },
   async lobby() {
@@ -230,6 +235,7 @@ const run = {
     for (const [name, o] of Object.entries({
       'deep-day': { hour: 10, d: 6, y: -2.3, move: 'deep' }, 'eyes-day': { hour: 10, d: 4, move: 'stalk' }, 'eyes-dusk': { hour: 19.2, d: 5, move: 'stalk' }, 'eyes-night': { hour: 21.8, d: 6, move: 'stalk' },
       'peer-day': { hour: 10, d: 2.6, y: -1.3, move: 'edge' }, 'peer-night': { hour: 21.8, d: 2.6, y: -1.3, move: 'edge' }, 'up-day': { hour: 10, d: 1.9, y: -0.9, move: 'edge' }, 'up-close': { hour: 15, d: 1.0, y: -1.0, move: 'edge' },
+      'far-day': { hour: 10, d: 60, move: 'stalk' }, 'far-night': { hour: 21.8, d: 60, move: 'stalk' }, 'far-night-up': { hour: 21.8, d: 80, y: -1.2, move: 'edge' }, 'far-dusk': { hour: 19.2, d: 70, move: 'stalk' },
     }))
       await shot('lake-' + name, (o) => {
         const m = afloat(0, o.boat ?? 'Kayak', o.hour, { d: o.d, y: o.y, heading: Math.PI / 2, pitch: Math.atan2(-0.9, o.d) * 0.8 })
