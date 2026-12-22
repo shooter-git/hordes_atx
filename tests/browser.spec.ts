@@ -398,7 +398,8 @@ test('live zoom uses the selected local camera and restores the street view', as
     await page.waitForFunction((x) => atx.projection().scale === x, scale)
     const row = await page.evaluate(() => atx.projection())
     expect(Math.tan((35 * Math.PI) / 180) / Math.tan((row.fov * Math.PI) / 360)).toBeCloseTo(scale, 5)
-    expect(row.hands).toBe(scale === 1)
+    // Iron sights stay in the hands; a scope's picture takes their place.
+    expect(row.hands).toBe(scale < 5)
     const overlay = page.locator('#scope')
     if (scale === 1) {
       await expect(overlay).toBeHidden()

@@ -102,7 +102,7 @@ svg {
   background:
     linear-gradient(0deg, #050b0bd9, transparent 18%),
     linear-gradient(90deg, #050a0ba6, transparent 58%),
-    url(/dusk.png) 54% center/cover;
+    url(/dusk.webp) 54% center/cover;
   overflow: hidden;
 }
 #ashes {
@@ -481,6 +481,10 @@ input {
   filter: drop-shadow(0 1px 2px black);
   color: white;
 }
+#cross svg {
+  transform: scale(var(--wide, 1));
+  transition: transform 60ms linear;
+}
 #cross svg,
 #hit svg {
   width: 32px;
@@ -519,39 +523,54 @@ input {
   background: radial-gradient(ellipse at center, transparent 28%, #03060840 72%, #030609ad);
 }
 #scope .lens {
-  --edge: clamp(5px, 1.4vmin, 16px);
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 86vmin;
+  width: 90vmin;
   aspect-ratio: 1;
   transform: translate(-50%, -50%) scale(var(--enter));
   border-radius: 50%;
-  box-shadow:
-    0 0 0 2px #273337,
-    0 0 0 5px #050607,
-    0 0 0 var(--edge) #101317,
-    0 0 0 calc(var(--edge) + 1px) #383c3c,
-    0 0 0 calc(var(--edge) + 4px) #050609,
-    0 0 0 130vmax #040608f5,
-    inset 0 0 0 1px #9dcad96e,
-    inset 0 0 2vmin #051013de,
-    inset 0 0 7vmin #0b162681;
-  background:
-    radial-gradient(ellipse at 19% -15%, #bbf3ff4d, transparent 43%),
-    radial-gradient(ellipse at 90% 116%, #fdc38726, transparent 42%),
-    radial-gradient(circle at 50% 50%, transparent 47%, #295f690d 63%, #142b3f42 68%, #04101bde 71%);
 }
-#scope .lens:before {
-  content: '';
+/* The inside of the scope: black but for the picture, and its back ring just
+   out of focus around it. */
+#scope[data-shape=round] {
+  background: none;
+}
+#scope[data-shape=round] .lens {
+  box-shadow:
+    0 0 1.2vmin .7vmin #000,
+    0 0 0 3.2vmin #050607,
+    0 0 1.5vmin 4.4vmin #1b1e20,
+    0 0 2.6vmin 6vmin #0b0d0e,
+    0 0 0 130vmax #030405;
+}
+#scope .glass {
   position: absolute;
-  inset: calc(-1 * var(--edge));
-  border-radius: inherit;
-  padding: calc(var(--edge) - 2px);
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+}
+/* The eye's own window: it slides against the glass as the rifle moves, and
+   the picture darkens where it runs out. Only transforms change by frame. */
+#scope .eye {
+  position: absolute;
+  inset: -45%;
+  background: radial-gradient(circle at center, transparent 30%, #02030414 33.5%, #02030470 37.5%, #020304e6 42%, #010202 45%);
+  transform: translate(calc(var(--dx, 0) * 13%), calc(var(--dy, 0) * 13%));
+  will-change: transform;
+}
+#scope .glint {
+  position: absolute;
+  inset: -20%;
   background:
-    repeating-conic-gradient(#0002 0deg 0.55deg, #ffffff0d 0.62deg 1.1deg),
-    conic-gradient(#191e23, #424951 16%, #0d1217 26%, #3e3a35 40%, #0a0c11 54%, #28292e 68%, #14171b 78%, #485359 91%, #191e23);
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    radial-gradient(ellipse 26% 9% at 36% 17%, #cfeaff30, transparent 72%),
+    radial-gradient(ellipse 15% 5% at 66% 86%, #ffd2a01f, transparent 72%),
+    radial-gradient(circle at 50% 50%, transparent 38%, #5f7fb01c 41%, #b0704a17 42.5%, transparent 43.5%);
+  transform: translate(calc(var(--dx, 0) * -9%), calc(var(--dy, 0) * -9%));
+  will-change: transform;
+}
+#scope[data-shape=sight] .glass, #scope[data-shape=wide] .glass {
+  display: none;
 }
 #scope .focus-ring {
   position: absolute;
@@ -570,22 +589,15 @@ input {
   color: #ff662e;
   filter: drop-shadow(0 0 2px #080808ef);
 }
-#scope[data-shape=round] .focus-arc,
+/* Aiming over the rifle's own sights: nothing drawn but the magnification. */
+#scope[data-shape=wide] {
+  background: radial-gradient(ellipse at center, transparent 46%, #03060833 100%);
+}
 #scope[data-shape=wide] .focus-ring {
   display: none;
 }
-#scope[data-shape=wide] .lens {
-  width: min(85vw, 105vh);
-  aspect-ratio: 1.4;
-  border-radius: 26% 26% 22% 22% / 32% 32% 28% 28%;
-  background: linear-gradient(155deg, #9edaff24, transparent 32%, transparent 75%, #ffcb8a12);
-  box-shadow:
-    0 0 0 2px #070807,
-    0 0 0 var(--edge) #14161b,
-    0 0 0 calc(var(--edge) + 3px) #06080a,
-    0 0 0 130vmax #060c13a6,
-    inset 0 0 0 1px #c3e2df7a,
-    inset 0 0 3vmin #07161ec9;
+#scope[data-shape=wide] .focus-point {
+  visibility: hidden;
 }
 #power {
   position: absolute;
@@ -605,7 +617,6 @@ input {
   border-color: #ffe3b2;
 }
 @media (orientation: portrait) {
-  #scope[data-shape=wide] .lens { aspect-ratio: 1.06 }
   #scope .lens {width: 92vmin}
 }
 #blood {
@@ -752,7 +763,7 @@ input {
     background-position: 70% center;
     background-image:
       linear-gradient(0deg, #030a0bf5, transparent 95%), linear-gradient(90deg, #02090b9e, transparent),
-      url(/dusk.png);
+      url(/dusk.webp);
   }
   h1 {
     font-size: 22vw;

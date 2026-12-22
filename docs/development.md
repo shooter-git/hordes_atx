@@ -135,7 +135,7 @@ The recorders disable adaptive resolution and write fixed 960 × 540 High captur
 
 ### Character and prop review
 
-The close character sheet lives in Git LFS at `public/surfaces/cast.ktx2`. The game loads it alongside the other compressed surfaces during startup. To rebake ambient occlusion after a foreground mesh change, run `node --import tsx pipeline/propShade.ts` and check in both generated JSON files under `src/data`. The script measures the rest pose offline. It uses no network resources. Run `node --import tsx --test tests/foreground.test.ts tests/complexion.test.ts tests/actor-pool.test.ts` to check vertex counts, expressions and shared actors.
+The close character sheet lives in Git LFS at `public/surfaces/cast.ktx2`. The game loads it alongside the other compressed surfaces during startup. To rebake ambient occlusion after a glove changes shape, run `node --import tsx pipeline/propShade.ts` and check in both generated JSON files under `src/data`. The script measures the rest pose offline. It uses no network resources. Run `node --import tsx --test tests/foreground.test.ts tests/complexion.test.ts tests/actor-pool.test.ts` to check vertex counts, expressions and shared actors.
 
 The local CI script also runs `node --import tsx tests/check-stair-contact.mjs`. It measures the lowest skinned vertex relative to the floor at that vertex for 1,392 poses on UT stairs and the garage ramp. Run `node --import tsx tests/check-headroom.mjs` separately for clearance across all accessible rooms.
 

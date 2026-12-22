@@ -5,9 +5,9 @@ export type Carry = { radius: number; y: number; z: number; slab?: boolean; pair
 export const loads = new Map<string, Carry>([
   ['Cinder block', { radius: 0.1405, y: 0.078, z: 0.016, slab: true, paired: true }],
   ['Propane tank', { radius: 0.124, y: 0.083, z: 0, paired: true }],
-  ['Molotov', { radius: 0.049, y: 0.085, z: 0 }],
+  ['Molotov', { radius: 0.0376, y: 0.085, z: 0 }],
   ['Fireworks', { radius: 0.044, y: 0.072, z: 0 }],
-  ['Pipe bomb', { radius: 0.036, y: 0.08, z: 0 }],
+  ['Pipe bomb', { radius: 0.025, y: 0.106, z: 0 }],
 ])
 export function palmX(pose: Carry) {
   return pose.radius - 0.015

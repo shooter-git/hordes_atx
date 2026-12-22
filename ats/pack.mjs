@@ -77,7 +77,7 @@ function credit(path) {
   if (song) return { ...own, title: song[1] }
   // The icon, the title illustration, the character sheet and the Gorger
   // were made for the game (CREDITS.md, docs/artwork.md, docs/gorger.md).
-  if (/^public\/([\w-]+\.(png|svg)|surfaces\/cast\.ktx2|models\/)/.test(path)) return own
+  if (/^public\/([\w-]+\.(png|svg|webp)|surfaces\/cast\.ktx2|models\/)/.test(path)) return own
   return null
 }
 const assets = []
