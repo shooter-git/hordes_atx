@@ -186,6 +186,32 @@ test('the infected come round by the ramps to a player on the deck', async () =>
   assert.deepEqual(freewayRoutes(sim)(a, me(sim)), freewayRoutes(sim)(a, me(sim)))
 })
 
+for (const kind of ['gorger', 'howler', 'spire'] as const)
+  test(`the ${kind} finds its way up to a player on the deck`, async () => {
+    const sim = await visit()
+    const near = station(2380, -8)
+    put(sim, near.x, near.z, 60)
+    const deck = freewayDecks(near.x, near.z)[0].y
+    const start = station(2368, -34)
+    const hunter = sim.spawn({ x: start.x, z: start.z, y: sim.ground(start.x, start.z) }, '', kind)
+    Object.assign(hunter, { alert: 99, x: start.x, z: start.z })
+    sim.step()
+    // It has seen the player go up there.
+    if (kind === 'howler') Object.assign(hunter.beast!.mind, { saw: 20, lx: near.x, ly: deck, lz: near.z })
+    let ticks = 0
+    // The Howler hunts from a distance: it climbs until it has the player in sight.
+    const there = () => Math.abs(hunter.y - deck) <= 0.8 || (kind === 'howler' && !!hunter.beast!.mind.sees)
+    for (; ticks < 5400 && !there(); ticks++) {
+      me(sim).hp = 100
+      Object.assign(me(sim), { x: near.x, z: near.z, y: deck, vy: 0 })
+      hunter.alert = 99
+      sim.step()
+    }
+    assert.ok(there(), `ended ${deck - hunter.y} below after ${ticks}`)
+    // By the ramp, not by staying where it was.
+    assert.ok(hunter.y > sim.ground(start.x, start.z) + 3, `only reached ${hunter.y}`)
+  })
+
 test('the stored steps match the walls, barriers and bridges', async () => {
   // Fails when the surfaces changed without pipeline/freeway-routes.mjs.
   const sim = await visit()

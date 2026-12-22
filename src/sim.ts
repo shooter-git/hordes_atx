@@ -48,18 +48,21 @@ export type Item={name:string,ammo:number,reserve:number}
 // positions (0 up, 1 at full brake); bank is drawn by the renderer.
 export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:number,vz:number,heading:number,speed:number,left:number,right:number,bank:number,stall:number,pack?:number,seat?:boolean,was?:boolean}
 // seat: an ejector seat's own canopy; was: the jumper's rig was already spent.
+// held: in a creature's grip, at that point, prised open as grip nears 1.
+// flung: metres a second it is still being thrown at.
 // recoil: how far the last shots have lifted the view. strike: a swing on its
 // way, landing in t seconds, or a throw leaving the hand then.
-export type Player=Body & {recoil?:Recoil,strike?:{t:number,name:string,assist?:boolean},seat?:string,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
+export type Player=Body & {held?:{by:string,at:Pos,grip:number,until:number,heave?:number,ledge?:boolean},flung?:{x:number,z:number},recoil?:Recoil,strike?:{t:number,name:string,assist?:boolean},seat?:string,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
 // flesh: what is left of a body to feed on (1 when it falls). meal: the body
 // this one is feeding on. pile and rank: the climbing pile it is part of.
 // trek: where a migrating herd is bound.
 export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'|'brood'|'drowned'
 // drawn: seconds still following a loudspeaker call or a flare, which
 // outweighs a player in sight farther than a few metres.
+// beast: a rare creature's move, wounds and memory (src/creatures/beast.ts).
 // stun: seconds off balance after a hard hit. shove: metres it is still being
 // driven back. legs: damage its legs have taken.
-export type Zombie=Body & {way?:[number,number],stun?:number,shove?:{x:number,z:number},legs?:number,look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
+export type Zombie=Body & {beast?:Beast,way?:[number,number],stun?:number,shove?:{x:number,z:number},legs?:number,look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
 // ferry: flying itself to a charging pad after a call, from ox, oz through
@@ -92,7 +95,7 @@ export type Pickup=Pos & {id:string,name:string,inside:string}
 export type Cache=Pos & {id:string,inside:string,ready:number}
 export type Sector=Pos & {id:string,yaw:number,name:string,count:number,clear:boolean}
 export type Access=Pos & {id:string,name:string,door:Pos,roofX:number,roofY:number,roofZ:number,w:number,d:number}
-export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam'|'dust'|'music'|'foley',id:string,name:string,gain?:number,rate?:number}
+export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam'|'dust'|'music'|'beast'|'foley',id:string,name:string,gain?:number,rate?:number}
 // A launched body in flight: bullet, bolt, flare or thrown stock. cone widens
 // the hit radius with distance for spread charges and aim assist.
 export type Shot=Pos & {id:string,owner:string,name:string,vx:number,vy:number,vz:number,travel:number,age:number,inside:string,roof:string,hits:string[],cone:number}
@@ -106,7 +109,13 @@ export type Patch=Pos & {id:string,r:number,left:number}
 export type Line={id:string,ax:number,az:number,bx:number,bz:number,y:number,left:number}
 // fuel: unlit crop-duster patches; speakers: mariachi boomboxes playing.
 export type Speaker=Pos & {id:string,hp:number,left:number,owner:string}
-export type State={fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+export type State={slicks?:Slick[],hurled?:Hurled[],fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+import { makeBeast, type Beast } from './creatures/beast'
+import type { Arena, Hurled, Slick } from './creatures/arena'
+import { mindOf } from './creatures/minds'
+import { howlerTune } from './creatures/howlerMind'
+import { spireTune } from './creatures/spireMind'
+import { drift, fallout, pace } from './creatures/fallout'
 import { init } from '@dimforge/rapier3d-compat'
 import config from './data/districts.json'
 import catalog from './data/gear.json'
@@ -268,7 +277,7 @@ const look=(p:Player)=>{const {yaw,pitch}=sightLine(p);return {x:Math.sin(yaw)*M
 const lerp=(a:Pos,b:Pos,t:number):Pos=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t})
 const cellOf=(x:number,z:number)=>(Math.floor(x/10)+2048)*4096+Math.floor(z/10)+2048
 // What a flight segment struck first, as a fraction t along it.
-type Strike={speaker?:Speaker,t:number,kind:'zombie'|'vehicle'|'gas'|'prop'|'world'|'water'|'speaker',zombie?:Zombie,part?:string,vehicle?:Vehicle,gas?:Pos,prop?:Breakable}
+type Strike={speaker?:Speaker,t:number,kind:'zombie'|'vehicle'|'gas'|'prop'|'world'|'water'|'speaker',zombie?:Zombie,part?:string,spot?:string,vehicle?:Vehicle,gas?:Pos,prop?:Breakable}
 type Flight={inside:string,roof:string,hits:string[],cone:number,travel:number,owner?:string}
 const offset=(a:Pos,yaw:number,d:number,r=0)=>({x:a.x+d*Math.sin(yaw)+r*Math.cos(yaw),y:a.y,z:a.z-d*Math.cos(yaw)+r*Math.sin(yaw)})
 // Interactions and body contacts must not cross a deck. The lowest mapped
@@ -309,15 +318,14 @@ const velocities:Record<Kind,number>={shambler:1.18,runner:4.7,crawler:1.04,heav
 // - Gorger: eats the dead and grows with every body, from about 2 m to about
 //   5 m. It gains toughness and reach as it slows, plows parked cars aside,
 //   swats an aircraft hovering within reach, and is weakest in its torn body.
-// - Howler: screams on sight. Every infected within 300 m wakes and comes,
-//   while it stands there screaming for a second and a half.
-// - Spire: long-limbed and quick. It climbs a building wall straight up to a
-//   player on the roof and leaps short gaps between roofs, but dies easily.
+// - Howler and Spire: their numbers are with their minds, in src/creatures.
 // every: districts per specimen (about).
+// pry: how far each heave (jump or use) opens a creature's grip on a player.
 export const species={
- gorger:{hp:520,perBody:120,grow:.07,widen:.025,maxMass:26,eat:.2,reach:80,hit:30,hitGrow:2.2,slow:.018,swat:1.2,every:5},
- howler:{hp:75,radius:300,sight:45,cooldown:25,hold:1.6,every:2},
- spire:{hp:70,climb:2.2,leap:9,every:3},
+ pry:.13,
+ gorger:{hp:640,perBody:165,grow:.07,widen:.025,maxMass:26,eat:.2,reach:80,hit:30,hitGrow:2.2,slow:.018,swat:1.2,every:5},
+ howler:{hp:howlerTune.hp,every:2},
+ spire:{hp:spireTune.hp,every:3},
  // - Brood: a swollen mass rooted at the back of a lobby. While a player is
  //   within reach it births a crawler every so often, up to a brood of ten,
  //   and they pour out when a player is near the door. It never moves and
@@ -340,8 +348,8 @@ const special=new Set<Kind>(['gorger','howler','spire','brood','drowned'])
 // A rare infected is marked when seen within `seen` metres or heard roaring
 // within `heard`, somewhere within `blur` of where it really was.
 export const sighting={seen:150,heard:220,blur:25}
-const height=(m:Zombie)=>m.kind==='brood'?1.6:m.kind in elevation?elevation[m.kind as keyof typeof elevation]:1.64*build(m).scale
-const girth=(m:Zombie)=>m.kind==='brood'?1.3:m.kind==='heavy'?.59:m.kind==='gorger'?.42*build(m).scale*build(m).width:m.kind==='howler'||m.kind==='spire'?.33:.39
+const height=(m:Zombie):number=>mindOf(m)?.hull?.(m).height??(m.kind==='brood'?1.6:m.kind in elevation?elevation[m.kind as keyof typeof elevation]:1.64*build(m).scale)
+const girth=(m:Zombie):number=>mindOf(m)?.hull?.(m).girth??(m.kind==='brood'?1.3:m.kind==='heavy'?.59:m.kind==='gorger'?.42*build(m).scale*build(m).width:m.kind==='howler'||m.kind==='spire'?.33:.39)
 // How the horde behaves as a crowd.
 // - corpse: bodies stay until eaten or burned, at most life seconds and cap
 //   bodies; calm infected within reach go to one and feed, eat a share each
@@ -907,6 +915,8 @@ export class Simulation extends City{
    if(atPlaza(actor.x,actor.z))actor.y=Math.max(actor.y,this.ground(actor.x,actor.z))
    if(!this.insideNewFixture(actor.x,actor.z,.35))continue
    const rise=Math.max(0,actor.y-this.ground(actor.x,actor.z))
+   // A Spire asleep on a wall hangs clear of whatever stands below it.
+   if('kind' in actor&&actor.kind==='spire'&&rise>2.5)continue
    Object.assign(actor,this.recoverWalker(actor.x,actor.z))
    actor.y+=rise
   }
@@ -1357,7 +1367,13 @@ export class Simulation extends City{
   }
  }
  // info marks a prompt that only tells the player something; Use does nothing.
+ // One heave at a creature's grip: jump or Use, as fast as it can be pressed.
+ private heave(held:NonNullable<Player['held']>){
+  if(this.state.tick-(held.heave??-99)<6)return
+  held.heave=this.state.tick;held.grip+=species.pry
+ }
  private interaction(p:Player):{label:string,run:()=>void,info?:boolean}|undefined{
+  if(p.held)return {label:(p.held.ledge?'Pull yourself up · ':'Tear free · ')+Math.min(99,Math.floor(p.held.grip*100))+'%',run:()=>this.heave(p.held!)}
   const s=this.state
   const v=s.vehicles.find(v=>v.id===p.vehicle)
   if(v?.wing&&(!v.wing.landed||v.speed>1))return {label:v.wing.landed?'Stop to exit':'Land to exit',run:()=>{},info:true}
@@ -1603,9 +1619,12 @@ export class Simulation extends City{
   if(m.hp<=0)return
   // A blast or a long shot can reach a sleeper; it wakes at once.
   if(!m.alert&&!m.hit)this.stale=true
+  const mind=mindOf(m)
+  if(mind?.struck)d=mind.struck(this.arena,m,{damage:d,part,by:p})
   m.hp=Math.max(0,m.hp-d)
   m.hit=.22;m.reaction=part
   this.fx('hit',m,part)
+  if(!m.hp&&m.beast)mind?.died?.(this.arena,m,{damage:d,part,by:p})
   if(!m.hp){m.dead=dt;p.kills++;this.fx('death',m,m.kind);delete this.state.sightings?.[m.id]}
   else if(name)this.rock(m,d,part,name,from,force)
  }
@@ -2293,7 +2312,7 @@ export class Simulation extends City{
     if(ramp&&this.blocked(x,z))return false
    }
    if(room&&!ramp){
-    if(a.inside)return Math.abs(x-room.x)<room.w/2-.38&&Math.abs(z-room.z)<room.d/2-.38
+    if(a.inside)return Math.abs(x-room.x)<room.w/2-.38&&Math.abs(z-room.z)<room.d/2-.38&&!('gear' in a&&this.awake.some(m=>m.inside===a.inside&&mindOf(m)?.solid?.(m,x,z,a)))
     if(room.id===frostId||room.id===austonian||streetDecks.has(room.id))return this.onRoof(x,z,room.id)
     if(room.name!=='Lobby')return Math.abs(x-room.roofX)<=4&&Math.abs(z-room.roofZ)<=4
     return this.onRoof(x,z,room.id)
@@ -2418,7 +2437,7 @@ export class Simulation extends City{
   }else if(vehicle)this.wreck(vehicle,p,w.damage*.42)
   else if(candidates.length)for(const [i,{m,part}] of candidates.slice(0,feel.cleave).entries()){
    // The first body takes the weight of the swing; those behind it less.
-   this.damage(m,p,w.damage*(part==='leg'?.8:1),part,name,p,1/(1+i*.6))
+   this.damage(m,p,w.damage*(part==='leg'&&!mindOf(m)?.struck?.8:1),mindOf(m)?.part?.(m,{x:p.x+x*w.range*.6,y:from.y+Math.tan(p.pitch)*dist(m,p),z:p.z+z*w.range*.6})??part,name,p,1/(1+i*.6))
   }else if(!p.inside){
    // Nothing alive in reach: the swing lands on a fixture.
    const from=eye(p),dir=look(p),to={x:from.x+dir.x*w.range,y:from.y+dir.y*w.range,z:from.z+dir.z*w.range}
@@ -2564,6 +2583,10 @@ export class Simulation extends City{
   const slack=c.cone*(c.travel+len)
   // Rounds meet the bodies in sight; sleepers beyond it are never drawn.
   for(const m of this.awake){
+   if(m.hp>0&&m.inside===c.inside)for(const q of mindOf(m)?.targets?.(this.arena,m)??[]){
+    const t=cylinderHit(a,b,q.x,q.z,q.r+slack,q.y-q.r-slack,q.y+q.r+slack)
+    if(t!==undefined)take({t,kind:'zombie',zombie:m,part:q.part,spot:q.part})
+   }
    if(m.hp<=0||m.inside!==c.inside||m.x<x0||m.x>x1||m.z<z0||m.z>z1||c.hits.includes(m.id))continue
    const h=height(m)
    const t=cylinderHit(a,b,m.x,m.z,girth(m)+slack,m.y-.05-slack,m.y+h+.2+slack)
@@ -2666,9 +2689,9 @@ export class Simulation extends City{
   }
   const m=hit.zombie
   if(m){
-   // A Gorger's head is small for its bulk; its swollen gut is the soft spot.
-   const gorger=m.kind==='gorger'
-   this.damage(m,p,w.damage*(hit.part==='head'?(gorger?1:2):hit.part==='leg'?.8:gorger?1.5:1),hit.part,b.name,{x:q.x-b.vx,z:q.z-b.vz},w.kind==='spread'?1/(1+b.travel/14):1)
+   // A creature's own mind says where it is soft.
+   const gorger=m.kind==='gorger',mind=mindOf(m),part=hit.spot??mind?.part?.(m,q)??hit.part
+   this.damage(m,p,w.damage*(mind?.struck?1:part==='head'?(gorger?1:2):part==='leg'?.8:gorger?1.5:1),part,b.name,{x:q.x-b.vx,z:q.z-b.vz},w.kind==='spread'?1/(1+b.travel/14):1)
    // A spread charge carries on through up to six bodies.
    if(w.kind==='spread'&&b.hits.length<5){
     b.hits.push(m.id)
@@ -2723,15 +2746,23 @@ export class Simulation extends City{
   p.yaw=c.yaw??p.yaw;p.pitch=clamp(c.pitch??p.pitch,-1.49,1.49);p.aim=!!c.aim
   if(seat)this.perch(p,seat)
   else if(!(p.rig&&this.skydive(p,p.rig,c))){
-  const f=clamp(c.forward??0),r=clamp(c.right??0)
+  if(p.held&&p.held.until<s.tick)delete p.held
+  const held=p.held
+  const f=held?0:clamp(c.forward??0),r=held?0:clamp(c.right??0)
   const wet=!p.inside&&!p.roof&&this.swimming(p)
   const top=wet?2.85:(p.aim?2.3:c.sprint?(p.role==='runner'?9.1:7.2):4.6)*feelOf(p.gear[p.slot].name).carry
-  const d=top*dt/Math.max(1,Math.hypot(f,r))
+  const d=top*pace(s.slicks,p)*dt/Math.max(1,Math.hypot(f,r))
   const a=offset(p,p.yaw,f*d,r*d)
   const x=p.x,z=p.z
   const y=this.move(p,a.x-x,a.z-z)
   p.speed=Math.hypot(p.x-x,p.z-z)/dt
-  if(c.jump&&p.y<=y+.15&&!wet)p.vy=5.1
+  if(p.flung){
+   this.move(p,p.flung.x*dt,p.flung.z*dt)
+   p.flung.x*=.92;p.flung.z*=.92
+   if(Math.hypot(p.flung.x,p.flung.z)<.3)delete p.flung
+  }
+  if(c.jump&&held)this.heave(held)
+  else if(c.jump&&p.y<=y+.15&&!wet)p.vy=5.1
   p.vy-=dt*14
   p.y=Math.max(y,p.y+p.vy*dt)
   const parking=parkingRoom(p.roof)
@@ -2748,6 +2779,7 @@ export class Simulation extends City{
    if(soffit!==undefined&&p.y>soffit-1.76&&p.y<soffit+.6){p.y=Math.max(y,soffit-1.76);p.vy=Math.min(0,p.vy)}
   }
   if(p.y<=y)p.vy=0
+  if(held)Object.assign(p,held.at,{vy:0,speed:0})
   // The landing directly below a descending jump can move beyond
   // the layer tolerance before the player returns to the ground.
   if(p.vy&&!p.inside&&(parking||!p.roof&&byPfluger(p.x,p.z)))p.jumpFloor=y
@@ -2792,6 +2824,127 @@ export class Simulation extends City{
   p.gear.splice(i,1)
   if(i<p.slot)p.slot--
   p.slot%=p.gear.length
+ }
+ // What the creatures' minds (src/creatures) may ask and do.
+ readonly arena:Arena=this.stage()
+ private stage():Arena{
+  // eslint-disable-next-line @typescript-eslint/no-this-alias
+  const sim=this
+  return {
+   dt,
+   get tick(){return sim.state.tick},
+   get hours(){return sim.state.hours},
+   get temper(){return sim.temper()},
+   get players(){return Object.values(sim.state.players)},
+   get awake(){return sim.awake},
+   get corpses(){return sim.corpses},
+   get vehicles(){return sim.state.vehicles},
+   find:id=>id?{player:sim.state.players[id],zombie:sim.awake.find(m=>m.id===id),vehicle:sim.state.vehicles.find(v=>v.id===id)}:{},
+   room:id=>sim.rooms.get(id),
+   visible:(a,b)=>sim.visible(a,b),
+   ground:(x,z,y)=>sim.ground(x,z,y),
+   support:(x,z,y)=>sim.support(x,z,y),
+   solid:(x,y,z)=>sim.solid(x,y,z),
+   blocked:(x,z,r)=>sim.blocked(x,z,r),
+   water:(x,z)=>sim.water(x,z),
+   mired:m=>!!sim.state.foam?.length&&sim.inFoam(m),
+   fenced:(m,x,z)=>!!sim.state.lines?.length&&sim.fenced(m,x,z),
+   gap:hullGap,
+   floor:lobbyY,
+   push(p,dx,dz){p.y=Math.max(p.y,sim.move(p,dx,dz))},
+   capsize(v,p){
+    if(p.vehicle!==v.id)return
+    if(p.carry&&!fitted(v,'drybag'))sim.sink(p)
+    sim.exit(p,v);sim.fx('crash',v,'Capsized')
+   },
+   decks:roof=>roof===countyGarage||!!parkingRoom(roof),
+   route(m,p){const way=sim.garageWay(m,p)??sim.rampWay(m,p);return way&&{x:way[0],z:way[1]}},
+   walk(m,dx,dz){
+    const x=m.x,z=m.z,d=Math.hypot(dx,dz)
+    m.y=sim.move(m,dx,dz)
+    return d?Math.min(1,Math.hypot(m.x-x,m.z-z)/d):1
+   },
+   stride(m,dx,dz,r){
+    const x0=m.x,z0=m.z,d=Math.hypot(dx,dz)
+    // Trees and lamp posts still stand in its way; it goes round them.
+    const crowd=(x:number,z:number)=>{let worst=0;for(const o of sim.postsNear(x,z,r+1))if(Math.abs(o.y-m.y)<2.5)worst=Math.max(worst,r*.55+o.r-Math.hypot(x-o.x,z-o.z));return worst}
+    const deck=(x:number,z:number)=>Math.abs(sim.ground(x,z,m.y)-m.y)<1.1
+    const free=(x:number,z:number)=>within(x,z,sim.boundary)&&(!sim.blocked(x,z,r)||sim.blocked(x0,z0,r)&&!sim.blocked(x,z,.35))&&!sim.wet(x,z)&&deck(x,z)&&crowd(x,z)<=crowd(m.x,m.z)
+    if(dx&&dz&&free(x0+dx,z0+dz)){m.x+=dx;m.z+=dz}
+    else{
+     if(dx&&free(x0+dx,m.z))m.x+=dx
+     if(dz&&free(m.x,z0+dz))m.z+=dz
+     if(m.x===x0&&m.z===z0&&d)for(const s of [1,-1]){
+      const u=x0-dz*s,v=z0+dx*s
+      if(free(u,v)){m.x=u;m.z=v;break}
+     }
+    }
+    m.y=sim.ground(m.x,m.z,m.y)+mallRise(m.x,m.z)
+    return d?Math.min(1,Math.hypot(m.x-x0,m.z-z0)/d):1
+   },
+   hurt(p,damage,m,name=m.kind){
+    if(p.hp<=0)return
+    p.hp=Math.max(0,p.hp-damage);p.hurt=4
+    sim.fx('hurt',p,name)
+   },
+   nudge(p,x,z){sim.move(p,x,z)},
+   fling(p,x,z,up=0){
+    if(p.vehicle)return
+    p.flung={x,z}
+    if(up&&!p.held)p.vy=Math.max(p.vy,up)
+   },
+   hold(p,m,at,ledge){
+    if(p.held?.by!==m.id)p.held={by:m.id,at,grip:0,until:0}
+    p.held.at={x:at.x,y:at.y,z:at.z};p.held.until=sim.state.tick+3
+    if(ledge)p.held.ledge=true
+   },
+   release(p){delete p.held},
+   topple(p,x,z){delete p.held;delete p.flung;sim.leap(p,at(p),p.yaw,x,.5,z)},
+   crowd:(x,z,r)=>sim.state.zombies.filter(o=>o.hp>0&&!o.inside&&Math.abs(o.x-x)<=r&&Math.abs(o.z-z)<=r&&dist(o,{x,z})<=r),
+   howl(m){sim.fx('howl',m,'howler');sim.sighted(m)},
+   wreck(v,amount,by){const q=by??sim.state.players[v.driver]??Object.values(sim.state.players)[0];if(q)sim.wreck(v,q,amount)},
+   budge:(v,dx,dz)=>sim.budge(v,dx,dz),
+   alarm(v){
+    if(v.hp<=0||v.driver||v.alarmed||!alarmed.has(v.name))return
+    v.alarmed=true
+    sim.sound('car:'+v.id,'car',v,{...at(v),y:v.y+1})
+   },
+   smash(x,z,r,amount){
+    const broke:string[]=[]
+    for(const b of sim.propsNear(x,z,r)){
+     if(dist(b,{x,z})>r+Math.max(b.hu,b.hv))continue
+     sim.wearProp(b,amount)
+     if(sim.brokenSet.has(b.id))broke.push(b.kind)
+    }
+    return broke
+   },
+   slay(o){
+    if(o.hp<=0)return
+    o.hp=0;o.dead=dt;o.reaction='blast'
+    sim.fx('death',o,o.kind);delete sim.state.sightings?.[o.id]
+   },
+   consume(o){o.hp=0;o.dead=Math.max(o.dead,dt);o.flesh=0},
+   spawn(a,inside,kind,mother){
+    const m=sim.spawn(a,inside,kind,true)
+    if(mother)m.mother=mother.id
+    return m
+   },
+   rouse(o,a,seconds){
+    if(!o.alert)sim.stale=true
+    o.alert=Math.max(o.alert,seconds);o.tx=a.x;o.tz=a.z;delete o.meal
+   },
+   slick(a,r,seconds,kind){
+    const list=sim.state.slicks??=[]
+    list.push({...at(a),id:sim.next(),r,left:seconds,kind})
+    if(list.length>24)list.shift()
+   },
+   hurl(h){(sim.state.hurled??=[]).push({...h,id:sim.next(),age:0})},
+   loot(id,name,a){
+    if(!sim.state.pickups.some(k=>k.id===id))sim.state.pickups.push({...at(a),id,name,inside:''})
+   },
+   cue:(name,a)=>sim.fx('beast',{...at(a),id:a.id??''},name),
+   sighted:m=>sim.sighted(m),
+  }
  }
  // Speed and hearing for the hour: sharper after dark, duller in the heat.
  temper(){
@@ -2877,137 +3030,6 @@ export class Simulation extends City{
   if(was&&Math.hypot(was.x-at.x,was.z-at.z)<sighting.blur){was.tick=s.tick;return}
   const a=this.random()*Math.PI*2,r=this.random()*sighting.blur
   all[m.id]={kind:m.kind,x:at.x+Math.cos(a)*r,z:at.z+Math.sin(a)*r,tick:s.tick}
- }
- // A Brood births a crawler now and then while a player is within reach,
- // and sends its brood out when one comes near the door.
- private breed(m:Zombie,players:Player[]){
-  const k=species.brood,s=this.state,room=this.rooms.get(m.inside)
-  m.speed=0
-  if(!room)return
-  const near=players.filter(p=>p.hp>0&&(p.inside===m.inside||dist(p,room.door)<k.reach))
-  if(!near.length)return
-  m.birth=(m.birth??k.interval)-dt
-  if(s.tick%90===0)this.fx('growl',m,'brood')
-  const close=near.find(p=>p.inside===m.inside||dist(p,room.door)<k.door)
-  if(m.birth<=0){
-   m.birth=k.interval
-   const young=this.awake.filter(c=>c.mother===m.id&&c.hp>0).length
-   if(young<k.brood){
-    const c=this.spawn({...offset(m,m.yaw,1.4),y:m.y},m.inside,'crawler',true)
-    c.mother=m.id
-    if(close){c.alert=14;c.tx=close.x;c.tz=close.z;this.sighted(m)}
-    this.fx('brood',m,'birth')
-   }
-  }
-  // A player at the door sets the brood moving.
-  if(close&&s.tick%60===0)for(const c of this.awake)if(c.mother===m.id&&c.hp>0&&!c.alert){c.alert=14;c.tx=close.x;c.tz=close.z}
- }
- // A Drowned waits under the water for a boat or a swimmer.
- private lurk(m:Zombie,players:Player[]){
-  const k=species.drowned,s=this.state
-  m.attack=decay(m.attack);m.hit=decay(m.hit)
-  let prey:Player|undefined,best=k.reach
-  for(const p of players){
-   if(p.hp<=0||p.inside)continue
-   const boat=p.vehicle?s.vehicles.find(v=>v.id===p.vehicle&&vehicles[v.name].water):undefined
-   const swimming=!p.vehicle&&p.y===swimY
-   if(!boat&&!swimming)continue
-   const d=dist(p,m)
-   if(d<best){best=d;prey=p}
-  }
-  // Submerged out of sight until there is prey; then head and shoulders up.
-  const surface=swimY-.35,deep=swimY-k.deep
-  m.y+=clamp((prey?surface:deep)-m.y,-1.2*dt,1.2*dt)
-  if(!prey){m.speed=0;return}
-  if(!m.alert)this.stale=true
-  m.alert=Math.max(m.alert,5)
-  const yaw=Math.atan2(prey.x-m.x,m.z-prey.z)
-  m.yaw=yaw
-  const boat=prey.vehicle?s.vehicles.find(v=>v.id===prey!.vehicle):undefined
-  const gap=boat?hullGap(boat,m.x,m.z):dist(prey,m)
-  if(gap<(boat?.9:1.2)){
-   m.speed=0
-   if(!m.attack){
-    m.attack=1.26
-    this.fx('hurt',prey,'drowned')
-    if(boat){
-     this.wreck(boat,prey,k.boat)
-     // A kayak can go over; its paddler is in the water with the Drowned.
-     if(boat.name==='Kayak'&&boat.hp>0&&this.random()<k.tip){
-      if(prey.carry&&!fitted(boat,'drybag'))this.sink(prey)
-      this.exit(prey,boat);this.fx('crash',boat,'Capsized')
-     }
-    }else{
-     prey.hp=Math.max(0,prey.hp-k.hit);prey.hurt=4
-    }
-   }
-   return
-  }
-  // It swims only where there is water.
-  m.speed=velocities.drowned*this.temper()
-  const step=m.speed*dt,nx=m.x+Math.sin(yaw)*step,nz=m.z-Math.cos(yaw)*step
-  if(this.water(nx,nz)){m.x=nx;m.z=nz}
-  if(s.tick%24===0)this.fx('step',m,'water')
- }
- // A Howler stops and screams: everything within earshot wakes and comes.
- private howl(m:Zombie,p:Player){
-  const k=species.howler,s=this.state
-  m.shout=k.cooldown;m.climb=k.hold;m.speed=0
-  m.yaw=Math.atan2(p.x-m.x,m.z-p.z)
-  this.fx('howl',m,'howler')
-  // A scream gives away where it came from.
-  this.sighted(m)
-  for(const o of s.zombies){
-   if(o.hp<=0||o.inside||Math.abs(o.x-m.x)>k.radius||Math.abs(o.z-m.z)>k.radius||dist(o,m)>k.radius)continue
-   if(!o.alert)this.stale=true
-   o.alert=Math.max(o.alert,25);o.tx=p.x+(this.random()-.5)*8;o.tz=p.z+(this.random()-.5)*8
-   delete o.meal
-  }
- }
- // A Spire meets a wall under a player on its roof and starts straight up.
- private scaleTo(m:Zombie,p:Player){
-  if(!p.roof||p.vehicle||m.roof||m.inside||p.y-m.y<2||Math.hypot(p.x-m.x,p.z-m.z)>25)return false
-  const yaw=Math.atan2(p.x-m.x,m.z-p.z),ahead=offset(m,yaw,.8)
-  if(!this.blocked(ahead.x,ahead.z,.3))return false
-  const beyond=offset(m,yaw,1.6),top=this.support(beyond.x,beyond.z,p.y+.5)
-  if(top.inside||Math.abs(top.y-p.y)>1.5)return false
-  m.wall={top:top.y,roof:p.roof,yaw};m.climb=1;m.speed=0;m.yaw=yaw
-  return true
- }
- private scale(m:Zombie){
-  const w=m.wall!
-  m.y+=species.spire.climb*dt;m.climb=1;m.speed=0;m.yaw=w.yaw
-  if(m.y<w.top)return
-  // Over the parapet and onto the roof.
-  let spot:Pos={...offset(m,w.yaw,.8),y:w.top}
-  for(const d of [.8,1.4,2.2,3]){
-   const q=offset(m,w.yaw,d),t=this.support(q.x,q.z,w.top+.5)
-   if(!t.inside&&Math.abs(t.y-w.top)<.6){spot={x:q.x,y:t.y,z:q.z};break}
-  }
-  Object.assign(m,spot,{roof:w.roof,climb:.3,alert:Math.max(m.alert,10)})
-  delete m.wall
-  this.fx('growl',m,m.kind)
- }
- // Across a gap of up to 9 m, toward the player, to a roof at their height.
- private bound(m:Zombie,p:Player){
-  if(!m.roof||!p.roof||Math.abs(p.y-m.y)>4)return false
-  const yaw=Math.atan2(p.x-m.x,m.z-p.z)
-  let gap=false
-  for(let d=.5;d<=species.spire.leap+1;d+=.5){
-   const q=offset(m,yaw,d),t=this.support(q.x,q.z,p.y+.5)
-   if(t.inside)return false
-   if(t.y<p.y-1.5){
-    // Only from the edge: the drop must start within a stride.
-    if(!gap&&d>1.5)return false
-    gap=true;continue
-   }
-   if(gap&&Math.abs(t.y-p.y)<.8){
-    Object.assign(m,{x:q.x,y:t.y,z:q.z,roof:p.roof,climb:.45,yaw})
-    this.fx('growl',m,m.kind)
-    return true
-   }
-  }
-  return false
  }
  // Brood nests at the back of a lobby, one per few districts' worth of
  // lobbies; Drowned spread through open water away from the shore.
@@ -3182,12 +3204,38 @@ export class Simulation extends City{
  private court=new CourtPursuit((x,z,r)=>this.blocked(x,z,r))
  private corpses:Zombie[]=[]
  private corpseIds=new Map<string,Zombie>()
+ // Where to walk next to reach someone in a garage, or to leave one after them.
+ private garageWay(m:Zombie,target:Player):[number,number]|undefined{
+  const parking=parkingRoom(m.roof),site=parking??parkingRoom(target.roof)
+  if(site)return !m.roof||parking?parkingPursuit(site,m,target,this.ground):undefined
+  if(target.roof===countyGarage?!m.roof&&dist(m,this.rooms.get(countyGarage)!)<75||m.roof===countyGarage:m.roof===countyGarage&&!target.roof&&!target.inside)
+   return garagePursuit(m,target)
+  // Up onto a raised lawn, or down off it.
+  if(!m.roof&&!m.inside&&!target.roof&&!target.inside&&!!lawnRise(m.x,m.z)!==!!lawnRise(target.x,target.z)&&dist(m,target)<75)
+   return garagePursuit(m,target)
+ }
+ // The way a creature takes along the freeway, up a ramp or round a wall, when
+ // someone is well above or below it. Worked out afresh a few times a second.
+ private rampWay(m:Zombie,target:Player):[number,number]|undefined{
+  if(!this.freeway||m.roof||m.inside||m.wall||target.roof||target.inside)return
+  const tick=this.state.tick
+  let known=this.ramps.get(m)
+  // Once on its way it keeps to it until it is level, not just near the top.
+  if(Math.abs(target.y-m.y)<(known?.way&&known.target===target.id?.7:2.2)){this.ramps.delete(m);return}
+  if(!known||known.target!==target.id||Math.abs(tick-known.tick)>=24)
+   this.ramps.set(m,known={target:target.id,tick,way:(this.routes??=freewayRoutes(this))(m,target)})
+  return known.way
+ }
+ private ramps=new WeakMap<Zombie,{target:string,tick:number,way?:[number,number]}>()
  private think(m:Zombie,players:Player[],i:number){
   if(m.hp<=0){m.dead+=dt;return}
   const s=this.state
-  if(m.wall){this.scale(m);return}
-  if(m.kind==='brood'){this.breed(m,players);return}
-  if(m.kind==='drowned'){this.lurk(m,players);return}
+  const mind=mindOf(m)
+  if(mind){
+   m.beast??=makeBeast(m.id)
+   m.hit=decay(m.hit);m.alert=decay(m.alert)
+   if(mind.think(this.arena,m,players))return
+  }
   if(m.climb>0){m.climb=decay(m.climb);m.speed=0;return}
   if(m.shove)this.slide(m)
   if(m.stun&&!(m.stun=decay(m.stun)))delete m.stun
@@ -3258,17 +3306,8 @@ export class Simulation extends City{
    }
    // A Gorger on the hunt roars rather than growls, and is heard.
    if((s.tick+i*31)%411===0){this.fx('growl',m,m.kind==='gorger'?'gorger-roar':m.kind);if(m.kind==='gorger'&&dist(m,target)<sighting.heard)this.sighted(m)}
-   if(m.kind==='howler'&&!m.shout&&distance<species.howler.sight&&this.visible({...at(m),y:m.y+1.5},{...at(target),y:target.y+1.5})){this.howl(m,target);return}
-   const site=parking??parkingRoom(target.roof)
-   if(site&&(!m.roof||parking)){
-    const [x,z]=parkingPursuit(site,m,target,this.ground)
-    m.tx=x;m.tz=z
-   }
-   const county=!site&&m.kind!=='spire'&&(target.roof===countyGarage?!m.roof&&dist(m,this.rooms.get(countyGarage)!)<75||m.roof===countyGarage:m.roof===countyGarage&&!target.roof&&!target.inside)||!m.roof&&!m.inside&&!target.roof&&!target.inside&&!!lawnRise(m.x,m.z)!==!!lawnRise(target.x,target.z)&&dist(m,target)<75
-   if(county){
-    const next=garagePursuit(m,target)
-    if(next){[m.tx,m.tz]=next;routed=true}
-   }
+   const site=parking??parkingRoom(target.roof),way=this.garageWay(m,target)
+   if(way){[m.tx,m.tz]=way;routed=!site}
    // Up a ramp or round a wall when the straight line is no way through.
    if(!site&&!routed&&this.freeway&&!m.roof&&!target.roof&&!m.climb){
     if((s.tick+i)%24===0){
@@ -3277,7 +3316,6 @@ export class Simulation extends City{
     }
     if(m.way){m.tx=m.way[0];m.tz=m.way[1]}
    }else if(m.way)delete m.way
-   if(!site&&m.kind==='spire'&&(this.scaleTo(m,target)||m.roof&&target.roof&&(s.tick+i)%10===0&&this.bound(m,target)))return
    // Under a player on a low roof, join or start a climbing pile at the wall.
    if(!site&&!routed&&this.climbTo(m,target))return
   }else if(this.feed(m,elapsed,(s.tick+i)%240<elapsed*60)){
@@ -3299,7 +3337,7 @@ export class Simulation extends City{
   if((parking||routed)&&active||steered)m.yaw=angle
   else m.yaw+=clamp(turn,-elapsed*5,elapsed*5)
   const heft=m.kind==='gorger'?Math.max(.5,1-species.gorger.slow*(m.mass??0)):1
-  m.speed=(active?velocities[m.kind]:m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit||m.stun?.15:1)*this.temper()*heft
+  m.speed=(active?mindOf(m)?.pace??velocities[m.kind]:m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit||m.stun?.15:1)*this.temper()*heft
   // Foam underfoot takes most of a body's pace.
   if(s.foam?.length&&this.inFoam(m))m.speed*=gear.foam.slow
   const d=m.speed*elapsed
@@ -3933,7 +3971,7 @@ export class Simulation extends City{
   for(const p of players)if(!this.puppet||commands[p.id])this.input(p,commands[p.id]??{})
   // A puppet follows a run kept elsewhere: the infected, the clock and the
   // waves come from there.
-  if(this.puppet)return this.events
+  if(this.puppet){if(s.hurled)drift(s.hurled,dt);return this.events}
   this.wave()
   this.restock()
   this.upkeep()
@@ -3949,6 +3987,7 @@ export class Simulation extends City{
   this.corpses.length=0;this.corpseIds.clear()
   for(const m of awake)if(m.hp<=0&&(m.flesh??1)>0){this.corpses.push(m);this.corpseIds.set(m.id,m)}
   for(let i=0;i<awake.length;i++)this.think(awake[i],players,i)
+  if(s.slicks||s.hurled)fallout(this)
   this.herd()
   this.burn()
   this.lure()
@@ -3959,7 +3998,7 @@ export class Simulation extends City{
   // Only awake bodies fall, so check those first.
   const c=horde.corpse
   const oldest=this.corpses.length>c.cap?this.corpses.map(m=>m.dead).sort((a,b)=>b-a)[c.cap]:Infinity
-  const gone=(m:Zombie)=>m.hp<=0&&(m.dead>=c.life||(m.flesh??1)<=0||m.dead>=oldest)
+  const gone=(m:Zombie)=>m.hp<=0&&m.kind!=='brood'&&(m.dead>=c.life||(m.flesh??1)<=0||m.dead>=oldest)
   if(this.awake.some(gone)||s.zombies!==this.roster){
    let kept=0
    for(const m of s.zombies)if(!gone(m))s.zombies[kept++]=m

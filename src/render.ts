@@ -41,7 +41,7 @@ import { cabinReady, dressVehicle, driveCabin, fleetReady, loadFleet, sampler } 
 import { Flight } from './flight'
 import { Hands, ammoCache, loadGear, pickup } from './gear'
 import { indoors } from './arsenalShade'
-import { Batch, hash } from './mesh'
+import { Batch, hash, lit } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
 import { ammoCrate, attitude, gunAim, payload, type Pickup, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
@@ -65,6 +65,12 @@ export function sunlight(hour: number) {
     Math.sin(lat) * u - Math.cos(lat) * Math.sin(d)
   )
 }
+// How bright the picture is, everywhere but in a lobby something has taken.
+const exposure = 1.1
+const murk = new T.Color()
+const ember = new T.Color(0xff9a4a)
+const unlit = lit.clone()
+unlit.color.setScalar(0.09)
 export class GameView {
   ready: Promise<unknown>
   camera = new T.PerspectiveCamera(70, 1, 0.045, 5900)
@@ -141,6 +147,9 @@ export class GameView {
     this.city = city ?? new Downtown(sim)
     this.scene.add(
       this.city,
+      // Not under the city, which is hidden indoors: one light fewer would make
+      // every shader again at the first door.
+      this.city.dome,
       this.sky,
       this.camera,
       this.sun,
@@ -171,7 +180,7 @@ export class GameView {
     this.headlamp.distance = 26
     this.headlamp.decay = 1.32
     r.toneMapping = T.ACESFilmicToneMapping
-    r.toneMappingExposure = 1.1
+    r.toneMappingExposure = exposure
     r.shadowMap.type = T.PCFShadowMap
     Object.assign(this.sun.shadow.camera, {
       left: -70,
@@ -248,6 +257,7 @@ export class GameView {
       day = clamp((dir.y + 0.18) * 5.6, 0),
       hot = clamp(1 - Math.abs(dir.y) * 2.65, 0)
     night.value = 1 - day
+    this.horde.menagerie.day = day
     this.horde.light(inside ? 0 : night.value * gridPower.value, lampAtlas.value)
     groundLight(hour)
     squareSun.value.copy(dir)
@@ -261,7 +271,7 @@ export class GameView {
     setSky(dir)
     sky.time.value = this.elapsed
     sky.cloudCoverage.value = !mobile && this.quality === 0 ? 0 : 0.42
-    this.city.dome.intensity = night.value * gridPower.value * 9400
+    this.city.dome.intensity = inside ? 0 : night.value * gridPower.value * 9400
     this.sun.color.copy(skyNow.beam)
     this.sun.intensity = inside ? 0.8 : day * 4 + (1 - day) * 0.51
     // Blend to a cool moon above the horizon, never light from under terrain.
@@ -381,6 +391,10 @@ export class GameView {
           const sag = o.userData.fleet ? 0.3 : 1
           o.rotation.set(0, -v.yaw, v.hp ? 0 : 0.32 * sag)
           if (!v.hp) o.position.y -= 0.22 * sag
+          // Something has it by the gunwale.
+          const tip = this.horde.menagerie.lean.get(v.id)
+          if (tip) o.rotation.set(tip.pitch, -v.yaw, tip.roll, 'YXZ')
+          else o.rotation.order = 'XYZ'
         }
       }
       for (const a of sim.state.gas) {
@@ -586,7 +600,7 @@ export class GameView {
       // A solar update may fall between the background cache's minute
       // boundaries. Render the casters before hiding the city for compositing.
       if (shadow && !this.sun.shadow.autoUpdate) this.background.invalidate()
-      const reflecting = this.city.water.update(this.quality, this.elapsed, this.camera.position)
+      const reflecting = this.city.water.update(this.quality, this.elapsed, this.camera.position, () => this.city.look(this.camera, shadow))
       return this.city.cull(this.camera, this.quality, reflecting, shadow)
     }
   }
@@ -767,7 +781,7 @@ export class GameView {
     }
     const cam = this.camera
     this.horde.visible = true
-    this.headlamp.visible = true
+    this.headlamp.visible = this.hands.light.visible = true
     this.effects.visible = true
     // A new game or a loaded save brings its own record of broken fixtures.
     if (this.fixtureState !== sim.state) {
@@ -796,16 +810,45 @@ export class GameView {
     const line = p.vehicle ? { pitch: p.pitch, yaw: p.yaw } : sightLine(p)
     const head = this.hands.handling.head, jar = this.effects.jar, foot = p.vehicle ? 0 : 1
     cam.position.y += head.dip * foot
-    cam.rotation.set(line.pitch + jar.x + head.pitch * foot, -line.yaw + jar.y, jar.z + head.roll * foot - (ride?.wing?.bank ?? 0) * .35, 'YXZ')
+    // A boat with something hanging off its side takes your eye down with it.
+    const tip = ride && this.horde.menagerie.lean.get(ride.id)
+    cam.rotation.set(line.pitch + jar.x + head.pitch * foot + (tip?.pitch ?? 0) * 0.5, -line.yaw + jar.y, jar.z + head.roll * foot + (tip?.roll ?? 0) * 0.6 - (ride?.wing?.bank ?? 0) * .35, 'YXZ')
     this.focus.update(p, dt, zoomStep, !!ride?.air && p.aim && ride.hp > 0)
     cam.fov = this.focus.fov
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
     this.light(sim.state.hours, !!p.inside, sim.state.tick)
+    // A lobby something has taken: its lamps are out, and what light there is
+    // comes from the thing itself.
+    const taken = !!p.inside && this.horde.menagerie.taken(sim, p.inside),
+      { gloom } = this.horde.menagerie
+    if (taken) {
+      this.hemi.color.lerp(ember, 0.42 * Math.min(1, gloom.glow))
+      this.hemi.groundColor.lerp(ember, 0.3 * Math.min(1, gloom.glow))
+      this.hemi.intensity = 0.34 + 0.3 * gloom.glow
+      this.sun.intensity = 0.12
+    }
+    // The eye takes in less of a dark room, the daylight in its windows too.
+    this.renderer.toneMappingExposure = taken ? 0.6 : exposure
+    // Pulled under by one of the Drowned: green dark, and nothing past your hands.
+    const below = !p.inside && cam.position.y < 0.055 && sim.water(cam.position.x, cam.position.z)
+    // From beneath, the lake's mirror would show a sky.
+    ;(this.city.water.mirror.material as T.Material).visible = !below
+    if (below) {
+      const fog = this.scene.fog as T.FogExp2,
+        deep = clamp(-cam.position.y / 1.1, 0)
+      fog.color.setRGB(0.05, 0.088, 0.056).multiplyScalar((1 - 0.45 * deep) * (1 - 0.7 * night.value))
+      fog.density = 0.3 + 0.18 * deep
+      this.sky.visible = false
+      this.scene.background = murk.copy(fog.color)
+    } else if (this.scene.background === murk) this.scene.background = null
     const room = this.place(sim, p, dt)
+    const lamps = room?.getObjectByName('lamps') as T.Mesh | undefined
+    if (lamps) lamps.material = taken ? unlit : lit
     const visible = this.prepareScene()
     // Allocate detailed skins by their projected size on a dense phone.
     // Keep the existing count limit and give priority to visible figures.
+    this.horde.menagerie.hear(events, p)
     this.horde.update(
       sim,
       p,

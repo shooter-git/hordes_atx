@@ -1110,10 +1110,19 @@ export class Downtown extends T.Group {
   private creeks!: ReturnType<typeof creekRuns>
   private visibility = new StreetVisibility()
   private trimmed = false
+  private looked = false
+  /** Which way the camera faces and what the walls hide, ahead of this frame's cull. */
+  look(camera: T.PerspectiveCamera, shadow?: T.Frustum) {
+    this.visibility.begin(camera, this.solidWalls, shadow)
+    this.looked = true
+    return this.visibility
+  }
   cull(camera: T.PerspectiveCamera, quality: number, reflecting: boolean, shadow?: T.Frustum) {
     // Planar reflections and shadow maps need geometry outside the main frustum.
+    // Testing every street against the mirrored view as well costs more than it saves.
     const active = !reflecting && (quality < 2 || !!shadow)
-    if (active) this.visibility.begin(camera, this.solidWalls, shadow)
+    if (active && !this.looked) this.look(camera, shadow)
+    this.looked = false
     const cover = active ? this.visibility : undefined
     // At altitude the full lake is visible past the street-level cutoff.
     // Keep the compact coarse banks under it, still using frustum culling.

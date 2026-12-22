@@ -20,6 +20,7 @@ import {
   held,
   packCommand,
   packZombies,
+  takeBeast,
   type Extra,
   type Packed,
   type Record,
@@ -44,6 +45,8 @@ type Snapshot = {
   f: NonNullable<Simulation['state']['fires']>
   l: NonNullable<Simulation['state']['lures']>
   s: Simulation['state']['shots']
+  g?: NonNullable<Simulation['state']['slicks']>
+  h?: NonNullable<Simulation['state']['hurled']>
   e: [Sfx['type'], string, string, number, number, number][]
 }
 
@@ -345,6 +348,8 @@ export class Together {
       s: within(s.shots)
         .filter((b) => b.owner !== id)
         .slice(0, 16),
+      ...(s.slicks?.length ? { g: within(s.slicks) } : {}),
+      ...(s.hurled?.length ? { h: within(s.hurled) } : {}),
       e: events,
     }
     const build = (n: number): Snapshot => {
@@ -467,6 +472,7 @@ export class Together {
         else if (k === 'inside' || k === 'roof') fields[k] = ''
         else delete fields[k]
       }
+      takeBeast(m, r, extra?.beast)
       this.targets.set(r.id, r)
     }
     let kept = 0
@@ -480,6 +486,8 @@ export class Together {
     }
     s.fires = (s.fires ?? []).filter((f) => dist(f, center) > reach).concat(snap.f)
     s.lures = snap.l
+    s.slicks = snap.g ?? []
+    s.hurled = snap.h ?? []
     s.shots = s.shots.filter((b) => b.owner === local).concat(snap.s)
     for (const [type, id, name, x, y, z] of snap.e) events.push({ type, id, name, x, y, z })
   }
@@ -520,6 +528,8 @@ export class Together {
     p.hp = q.hp
     p.kills = q.kills
     p.hurt = q.hurt
+    p.held = q.held
+    p.flung = q.flung
     p.carry = q.carry
     p.perk = q.perk
     // Ammunition and the weapon in hand are predicted: take the owner's once
