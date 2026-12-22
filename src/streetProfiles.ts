@@ -6,6 +6,7 @@ import { isRiverside } from './southCongress'
 import { inLane } from './clearance'
 import { guardedStreets } from './guardedStreets'
 import type { Batch, V } from './mesh'
+import { atOnce } from './slices'
 import type { World, Road, Point } from './world'
 
 // Local City street chainage runs EAST. OSM lane direction runs WEST.
@@ -124,8 +125,14 @@ function riverside(display: World, source: World): World {
 }
 
 /** Preserve source geometry and simulation data. All edits are display-only. */
-export function profileStreets(display: World, source: World): World {
-  display = guardedStreets(northStreets(riverside(display, source), source))
+export const profileStreets = (display: World, source: World) => atOnce(profilingStreets(display, source))
+export function* profilingStreets(display: World, source: World): Generator<void, World> {
+  display = riverside(display, source)
+  yield
+  display = northStreets(display, source)
+  yield
+  display = guardedStreets(display)
+  yield
   const changed: Road[] = []
   const rainey = display.roads.find(isRainey)
   const roads = display.roads.map((road) => {
@@ -154,6 +161,7 @@ export function profileStreets(display: World, source: World): World {
           !landings.docks.some((d) => within(x, z, d.p, 1.5)))
     )
   }
+  yield
   if (rainey) raineyWalks(w, source, axis(rainey))
   if (!changed.length) return w
   const frames = changed.map(axis)

@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DirectionalLight, Box3, BoxGeometry, Mesh, PerspectiveCamera, Vector3 } from 'three'
-import { StreetVisibility, cullDecor } from '../src/streetVisibility'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { StreetVisibility, completeIndices, cullDecor, lendIndex } from '../src/streetVisibility'
 
 test('an occluder must cover all bearings, be closer, and hide the entire height', () => {
   const view = new StreetVisibility()
@@ -52,4 +53,35 @@ test('off-camera shadow casters survive partitioning on High, then leave on Low'
   view.begin(camera, [])
   cullDecor(mesh, view)
   assert.equal(g.drawRange.count, 0)
+})
+
+test('a batch with one index sends the same triangles as one with two', () => {
+  const camera = new PerspectiveCamera(65, 1, 0.01, 2000)
+  const view = new StreetVisibility()
+  const blocks = () => {
+    // Four blocks around the camera, so some portions are always out of view.
+    const parts = [0, 1, 2, 3].map((k) => new BoxGeometry(6, 6, 6, 8, 8, 8).translate(k % 2 ? 90 : -90, 0, k < 2 ? -90 : 90))
+    return new Mesh(mergeGeometries(parts)!)
+  }
+  const plain = blocks(),
+    whole = blocks(),
+    packed = blocks()
+  for (const mesh of [plain, whole, packed]) cullDecor(mesh, { visible: () => true } as unknown as StreetVisibility)
+  lendIndex(whole.geometry, false)
+  lendIndex(packed.geometry, true)
+  assert.deepEqual(completeIndices(whole.geometry), completeIndices(plain.geometry))
+  const drawn = (mesh: Mesh) => Array.from(mesh.geometry.index!.array.slice(0, mesh.geometry.drawRange.count))
+  const counts = new Set<number>()
+  for (const yaw of [0, 0.8, 1.6, 2.4, 3.2, 4, 0]) {
+    camera.rotation.y = yaw
+    camera.updateMatrixWorld()
+    view.begin(camera, [])
+    for (const mesh of [plain, whole, packed]) cullDecor(mesh, view)
+    counts.add(plain.geometry.drawRange.count)
+    for (const mesh of [whole, packed]) {
+      assert.deepEqual(drawn(mesh), drawn(plain))
+      assert.equal(mesh.geometry.index!.array.byteLength, plain.geometry.index!.array.byteLength)
+    }
+  }
+  assert.ok(counts.size > 1)
 })

@@ -21,16 +21,18 @@ test('static batches keep positions, topology, bounds and fine linear shades', (
     assert.ok(g.index?.array instanceof Uint16Array)
     assert.deepEqual(g.boundingSphere, reference.boundingSphere)
     assert.equal(uv, undefined)
-    assert.ok(normal.normalized && normal.array instanceof Int16Array)
+    assert.ok(normal.normalized && normal.array instanceof Int8Array)
+    // Each vertex starts on a multiple of four bytes.
+    assert.equal(normal.itemSize, 4)
     assert.ok(color.normalized && color.array instanceof Uint16Array)
     assert.equal(
       position.array.byteLength + normal.array.byteLength + color.array.byteLength,
-      24 * position.count
+      22 * position.count
     )
     for (let i = 0; i < position.count; i++) {
       const high = new T.Vector3().fromBufferAttribute(reference.attributes.normal, i)
       const low = new T.Vector3().fromBufferAttribute(normal, i)
-      assert.ok(low.distanceTo(high) < 0.00003)
+      assert.ok(low.distanceTo(high) < 0.007)
       assert.equal(new T.Color().fromBufferAttribute(color, i).getHex(), 0x010203)
     }
   }
@@ -49,7 +51,7 @@ test('custom materials retain precise shader and raycast UVs even without a map'
   assert.ok(hit.uv && hit.normal && source.normal)
   assert.deepEqual(hit.uv, source.uv)
   assert.equal(hit.distance, source.distance)
-  assert.ok(hit.normal.distanceTo(source.normal) < 0.00003)
+  assert.ok(hit.normal.distanceTo(source.normal) < 0.007)
 })
 
 test('shared materials keep UVs while a texture or shader override is present', () => {

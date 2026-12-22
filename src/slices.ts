@@ -7,7 +7,7 @@ let timed = 0
 export function turn() {
   return new Promise<void>((resolve) => {
     const now = performance.now()
-    if (!document.hidden && now - timed > 200) {
+    if (typeof document !== 'undefined' && !document.hidden && now - timed > 200) {
       timed = now
       return void setTimeout(resolve)
     }
@@ -18,6 +18,14 @@ export function turn() {
     }
     port2.postMessage(0)
   })
+}
+
+/** All the steps at once, for whoever can't wait between them. */
+export function atOnce<T>(steps: Generator<unknown, T>): T {
+  for (;;) {
+    const step = steps.next()
+    if (step.done) return step.value
+  }
 }
 
 /**

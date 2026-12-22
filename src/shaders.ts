@@ -20,17 +20,25 @@ const shape = (o: T.Object3D, g: T.BufferGeometry) =>
     o.receiveShadow && 'shaded',
   ].join()
 
+// How a material stands as it's met. Passes share some and change them between
+// draws (shadow passes their depth material, a glass pane its side).
+function stance(material: T.Material) {
+  const { version: _, ...held } = material
+  return held
+}
+
 /**
- * Runs `draw`, a frame of `stage` as the game draws it, without drawing: each material is
- * compiled for the target, lights and way of drawing it's met with, and the
- * pictures it wears are collected.
+ * Runs `draw`, a frame of `stage` as the game draws it, without drawing. Then,
+ * a step each, every material is compiled for the target, lights and way of
+ * drawing it was met with, and the pictures it wears are collected.
  */
-export function rehearse(
+export function* rehearse(
   renderer: T.WebGLRenderer,
   stage: T.Scene,
   draw: () => void,
   pictures = new Set<T.Texture>()
-) {
+): Generator<void, void> {
+  const orders: (() => void)[] = []
   const met = new Set<string>()
   const lit = new Map<T.Scene, { lights: T.Object3D[]; bare: T.Scene }>()
   const real = renderer.renderBufferDirect
@@ -66,39 +74,55 @@ export function rehearse(
     }
     const { lights, bare } = around
     const one = object as T.Mesh
-    const was = one.material
+    const held = stance(material),
+      face = renderer.getActiveCubeFace(),
+      level = renderer.getActiveMipmapLevel()
     // Stands in for the scene to walk: this one object, dressed as it's drawn.
     const only = {
       traverse: (visit: (o: T.Object3D) => void) => visit(one),
       traverseVisible: () => {},
     } as unknown as T.Object3D
-    // The scene itself holds the light state its materials read from. Its
-    // lights are known: spare a walk over the city for every shader.
-    if (scene) home.traverseVisible = (visit) => lights.forEach(visit)
-    one.material = material
-    try {
-      renderer.compile(only, camera, scene ? home : bare)
-      const { uniforms } = renderer.properties.get(material) as { uniforms?: Record<string, T.IUniform> }
-      for (const worn of [
-        ...Object.values(material),
-        ...Object.values(uniforms ?? {}).map((u) => u?.value),
-      ])
-        if (
-          worn instanceof T.Texture &&
-          !worn.isRenderTargetTexture &&
-          !(worn instanceof T.DepthTexture) &&
-          worn.version
-        )
-          pictures.add(worn)
-    } finally {
-      one.material = was
-      if (scene) delete (home as Partial<T.Scene>).traverseVisible
-    }
+    orders.push(() => {
+      const was = one.material,
+        now = stance(material)
+      // The scene itself holds the light state its materials read from. Its
+      // lights are known: spare a walk over the city for every shader.
+      if (scene) home.traverseVisible = (visit) => lights.forEach(visit)
+      one.material = material
+      Object.assign(material, held)
+      renderer.setRenderTarget(target, face, level)
+      try {
+        renderer.compile(only, camera, scene ? home : bare)
+        const { uniforms } = renderer.properties.get(material) as {
+          uniforms?: Record<string, T.IUniform>
+        }
+        for (const worn of [
+          ...Object.values(material),
+          ...Object.values(uniforms ?? {}).map((u) => u?.value),
+        ])
+          if (
+            worn instanceof T.Texture &&
+            !worn.isRenderTargetTexture &&
+            !(worn instanceof T.DepthTexture) &&
+            worn.version
+          )
+            pictures.add(worn)
+      } finally {
+        one.material = was
+        Object.assign(material, now)
+        renderer.setRenderTarget(null)
+        if (scene) delete (home as Partial<T.Scene>).traverseVisible
+      }
+    })
   }
   try {
     draw()
   } finally {
     renderer.renderBufferDirect = real
+  }
+  for (const order of orders) {
+    yield
+    order()
   }
 }
 
