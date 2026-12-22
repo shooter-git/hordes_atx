@@ -3,6 +3,8 @@
 // turned and stands still when you look, and comes at you with its whole
 // weight only when it has a straight line. Everything it does is announced,
 // can be got out of the way of, and leaves it open for a moment afterward.
+// It aims at where you are going, not where you are: running on in a line is
+// what it wants, and a change of direction once it is committed beats it.
 //
 // Its throat is the way to kill it: a bag of thin skin hung from the jaw. It
 // opens further the more it is hurt, and what it swallows heals it, so a
@@ -74,19 +76,29 @@ export const gorger = {
   stalk: 1.35,
   walk: 1.9,
   lope: 3.5,
-  charge: 8.6,
+  /** The stride it takes into a blow, metres a second. */
+  lunge: 2.6,
+  charge: 10.4,
+  /** Seconds it takes to notice that you have changed direction. */
+  notice: 0.3,
+  /** The heaviest still charges at this share of its pace. */
+  rush: 0.95,
   carry: 1.35,
   /** Pace lost to each body eaten. */
   slow: 0.018,
-  sweep: [24, 1.3],
-  slam: [30, 1.6],
-  ram: [34, 1.4],
+  sweep: [26, 1.55],
+  slam: [32, 1.6],
+  ram: [29, 1.7],
   shake: [6, 0.2],
   toss: 8,
   bile: 12,
   /** Share of a blow each region takes: the bag more as it opens. */
   takes: { head: 1, crop: 1.5, chest: 0.65, back: 0.4, armR: 0.65, armL: 0.65, legR: 0.65, legL: 0.65 },
   open: 1.2,
+  /** Share of a blow to the bag that thicker skin stops once it is grown. */
+  hide: 0.17,
+  /** Seconds it chokes for: the best opening there is. */
+  choke: 2.1,
   /** Share of full health a region takes before it is ruined. */
   bears: { head: 0.8, crop: 0.62, chest: 1, back: 1, armR: 0.3, armL: 0.3, legR: 0.34, legL: 0.34 },
   larder: { search: 26, guard: 9, most: 45 },
@@ -95,6 +107,8 @@ export const gorger = {
 export const mass = (m: Zombie) => m.mass ?? 0
 export const tall = (m: Zombie) => 1.64 * (1.25 + 0.07 * mass(m))
 const wide = (m: Zombie) => Math.min(1.75, 0.42 * (1.25 + 0.07 * mass(m)) * (1 + 0.025 * mass(m)))
+/** How grown it is, 0 a starved man to 1 with twenty in it: it gets keener as it fattens. */
+const keen = (m: Zombie) => Math.min(1, mass(m) / 20)
 /** Its whole health: the most it has had, meals included. */
 const full = (m: Zombie) => Math.max(m.beast?.mind.most ?? 0, m.hp, gorger.hp)
 const heft = (m: Zombie) => Math.max(0.5, 1 - gorger.slow * mass(m))
@@ -107,6 +121,39 @@ const ahead = (m: Zombie, f: number, up: number, side = 0): Pos => {
     s = Math.sin(m.yaw),
     c = -Math.cos(m.yaw)
   return { x: m.x + (s * f - c * side) * h, y: m.y + up * h, z: m.z + (c * f + s * side) * h }
+}
+/** Follows which way its prey is moving, a little behind the truth. */
+function track(m: Zombie, b: Beast, p: Player, dt: number) {
+  const k = b.mind,
+    x = (p.x - (k.px ?? p.x)) / dt,
+    z = (p.z - (k.pz ?? p.z)) / dt
+  k.px = p.x
+  k.pz = p.z
+  // Someone else, or thrown, or stepped out of a door: it starts again.
+  const lost = Math.hypot(x, z) > 25
+  const w = Math.min(1, dt / gorger.notice)
+  k.vx = lost ? 0 : (k.vx ?? 0) + (x - (k.vx ?? 0)) * w
+  k.vz = lost ? 0 : (k.vz ?? 0) + (z - (k.vz ?? 0)) * w
+  // And whether they are running rings round it, in radians a second.
+  const d = Math.max(1, dist(p, m))
+  const spin = lost ? 0 : ((p.x - m.x) * z - (p.z - m.z) * x) / (d * d)
+  k.spin = (k.spin ?? 0) + (Math.max(-5, Math.min(5, spin)) - (k.spin ?? 0)) * w
+}
+/** Where somebody will be some seconds from now if they keep on as they are. */
+const led = (b: Beast, p: Player, seconds: number): Pos => {
+  const own = p.x === b.mind.px && p.z === b.mind.pz ? Math.max(0, seconds) : 0
+  return { x: p.x + (b.mind.vx ?? 0) * own, y: p.y, z: p.z + (b.mind.vz ?? 0) * own }
+}
+/** Which way it must face for a blow some seconds off, for somebody close enough to circle it. */
+const bearing = (m: Zombie, b: Beast, p: Player, seconds: number) => {
+  if (p.x !== b.mind.px || p.z !== b.mind.pz) return toward(m, p)
+  return toward(m, p) + Math.max(-2.8, Math.min(2.8, (b.mind.spin ?? 0) * Math.max(0, seconds)))
+}
+/** Where a charge at this pace would meet them. */
+function meet(m: Zombie, b: Beast, p: Player, pace: number) {
+  let at = led(b, p, 0)
+  for (let i = 0; i < 4; i++) at = led(b, p, Math.min(2.2, dist(m, at) / pace))
+  return at
 }
 const go = (b: Beast, name: string, aim?: string, to?: Pos) => {
   if (gorgerMoves[b.move]?.name !== name) begin(b, gorgerMoves, name, aim, to)
@@ -246,6 +293,7 @@ function think(a: Arena, m: Zombie, players: Player[]): boolean {
     return true
   }
   const near = prey(a, m, players)
+  if (near) track(m, b, near.p, dt)
   const move = gorgerMoves[b.move]
   if (move.time) {
     if (act(a, m, b, move, near, players)) return true
@@ -399,6 +447,13 @@ function grow(m: Zombie, by: number) {
   if (m.beast) m.beast.mind.most = (m.beast.mind.most ?? m.hp) + gorger.perBody * by
 }
 
+function retch(a: Arena, m: Zombie, b: Beast, p: Player, quick: number) {
+  b.mind.vomitIn = (15 + roll(b) * 7) * (1 - 0.35 * keen(m))
+  b.mind.cool = 1.4 * quick
+  start(b, 'vomit', p.id, { x: p.x, y: p.y, z: p.z })
+  a.cue('gorger-retch', { ...ahead(m, 0.3, 0.7), id: m.id })
+}
+
 /** Knows where you are. Chooses what to do about it. */
 function hunt(a: Arena, m: Zombie, b: Beast, n: Prey, players: Player[]) {
   const p = n.p,
@@ -421,9 +476,9 @@ function hunt(a: Arena, m: Zombie, b: Beast, n: Prey, players: Player[]) {
     return
   }
   // Hurt, it takes whatever is nearest to its mouth. This is the opening.
-  if (m.hp < full(m) * 0.5 && !(b.mind.devourIn > 0)) {
+  if (m.hp < full(m) * (0.5 + 0.2 * keen(m)) && !(b.mind.devourIn > 0)) {
     const o = a.awake
-      .filter((o) => o !== m && o.hp > 0 && !o.inside && !o.roof && o.kind !== 'gorger' && o.kind !== 'brood' && o.kind !== 'spire' && o.kind !== 'drowned' && Math.abs(o.y - m.y) < 1.5 && dist(o, m) < 14)
+      .filter((o) => o !== m && o.hp > 0 && !o.inside && !o.roof && o.kind !== 'gorger' && o.kind !== 'brood' && o.kind !== 'spire' && o.kind !== 'drowned' && Math.abs(o.y - m.y) < 1.5 && dist(o, m) < 14 + 6 * keen(m))
       .sort((u, v) => dist(u, m) - dist(v, m))[0]
     if (o) {
       b.phase = starving
@@ -442,11 +497,13 @@ function hunt(a: Arena, m: Zombie, b: Beast, n: Prey, players: Player[]) {
   }
   const arms = 2 - (b.gone & torn.armR ? 1 : 0) - (b.gone & torn.armL ? 1 : 0)
   const legs = b.wounds[regions.legR] < 1 && b.wounds[regions.legL] < 1
-  const aim = toward(m, p),
+  // A blow lands most of a second after it starts, so it turns to where you will be.
+  const aim = n.ride || n.d > 9 ? toward(m, p) : bearing(m, b, p, 0.75),
     off = Math.abs(wrap(aim - m.yaw)),
     level = Math.abs(p.y - m.y) < h * 0.8
   const reach = wide(m) + 0.7 + h * 0.34
-  const quick = b.phase >= enraged ? 0.6 : 1
+  // A starved man has to get his breath; one with twenty in him doesn't.
+  const quick = (b.phase >= enraged ? 0.6 : 1) * (mass(m) < gorger.grown ? 4 : 1 - 0.7 * keen(m))
   const ready = !(b.mind.cool > 0)
   const flyer = !!n.ride && aloft(n.ride)
   if (n.ride && !flyer && ready && level && a.gap(n.ride, m.x, m.z) < wide(m) + 0.9 + h * 0.15) {
@@ -455,12 +512,16 @@ function hunt(a: Arena, m: Zombie, b: Beast, n: Prey, players: Player[]) {
     start(b, 'tear', n.ride.id)
     a.cue('gorger-heave', { ...ahead(m, 0.2, 0.7), id: m.id })
     return
-  } else if (!n.ride && ready && level && !p.roof && n.d < reach && off < 0.9) {
-    b.mind.cool = (0.25 + roll(b) * 0.5) * quick
+  } else if (!n.ride && ready && level && !p.roof && n.d < reach + 0.5 + 0.7 * keen(m) && off < (mass(m) >= gorger.huge ? 1.8 : 1)) {
+    b.mind.cool = (0.35 + roll(b) * 0.5) * quick
     b.mind.landed = 0
     const r = roll(b)
+    if (!(b.mind.vomitIn > 0) && mass(m) >= 2 && (mass(m) >= gorger.huge || p.speed < 3) && n.d > wide(m) + 0.8 && r > 0.6) {
+      retch(a, m, b, p, quick)
+      return
+    }
     if (!(b.mind.grabIn > 0) && arms && r < 0.34 && !p.held && off < 0.5) {
-      b.mind.grabIn = 9
+      b.mind.grabIn = 9 - 3 * keen(m)
       start(b, 'grab', p.id)
     } else if (r < 0.66 && arms) start(b, 'sweep', p.id)
     else start(b, 'slam', p.id, ahead(m, 0.42, 0))
@@ -470,21 +531,18 @@ function hunt(a: Arena, m: Zombie, b: Beast, n: Prey, players: Player[]) {
   // From a distance: a body in the air, a mouthful of bile, or all of it at once.
   if (ready && n.seen && off < 0.5) {
     if (!(b.mind.vomitIn > 0) && !flyer && level && n.d > reach * 0.8 && n.d < h * 1.5 + 5 && mass(m) >= 2) {
-      b.mind.vomitIn = 16 + roll(b) * 8
-      b.mind.cool = 1.4 * quick
-      start(b, 'vomit', p.id, { x: p.x, y: p.y, z: p.z })
-      a.cue('gorger-retch', { ...ahead(m, 0.3, 0.7), id: m.id })
+      retch(a, m, b, p, quick)
       return
     }
-    if (!(b.mind.chargeIn > 0) && legs && !p.roof && level && n.d > 7.5 && n.d < 34 && !flyer) {
-      b.mind.chargeIn = (9 + roll(b) * 6) * quick
+    if (!(b.mind.chargeIn > 0) && legs && !p.roof && level && n.d > (p.speed > 5 ? 5 : 7.5) && n.d < 34 && !flyer) {
+      b.mind.chargeIn = (7 + roll(b) * 5) * Math.min(1, quick)
       start(b, 'charge-tell', p.id)
       a.cue('gorger-roar', { ...ahead(m, 0.2, 0.7), id: m.id })
       a.sighted(m)
       return
     }
     if (!(b.mind.throwIn > 0) && arms && n.d > 8 && n.d < 46 && (mass(m) >= 1 || a.corpses.some((c) => dist(c, m) < 4))) {
-      b.mind.throwIn = (7 + roll(b) * 5) * quick
+      b.mind.throwIn = (7 + roll(b) * 5) * Math.min(1, quick)
       b.mind.cool = 0.8
       const c = a.corpses.filter((c) => !c.inside && dist(c, m) < 3.5 + wide(m)).sort((u, v) => dist(u, m) - dist(v, m))[0]
       start(b, 'throw', p.id)
@@ -517,7 +575,7 @@ function hunt(a: Arena, m: Zombie, b: Beast, n: Prey, players: Player[]) {
     return
   }
   // It closes only when it is not being watched, until you hurt it or run.
-  const sneaking = b.phase === hunting && m.hp > full(m) * 0.92 && n.d > 11 && p.speed < 5 && !n.ride
+  const sneaking = b.phase === hunting && m.hp > full(m) * 0.92 && n.d > 8 && p.speed < 5 && !n.ride
   if (sneaking) {
     go(b, 'stalk', p.id)
     if (watched(m, players)) {
@@ -525,16 +583,36 @@ function hunt(a: Arena, m: Zombie, b: Beast, n: Prey, players: Player[]) {
       b.mind.stared = (b.mind.stared ?? 0) + a.dt
       turn(m, aim, 0.5, a.dt)
       // Its patience runs out.
-      if (b.mind.stared > 5) b.mind.chargeIn = Math.min(b.mind.chargeIn, 0)
-    } else travel(a, m, p, gorger.stalk * 1.5, reach * 0.7)
+      if (b.mind.stared > 3.5) b.mind.chargeIn = Math.min(b.mind.chargeIn, 0)
+    } else {
+      // Round behind you, while you are looking at something else.
+      const back = Math.min(5, n.d * 0.4)
+      travel(a, m, { x: p.x - Math.sin(p.yaw) * back, z: p.z + Math.cos(p.yaw) * back }, gorger.stalk * 1.9, 0.8)
+    }
     return
   }
   const far = n.d > 13 || b.phase >= enraged
   go(b, far && legs ? 'lope' : 'walk', p.id)
-  if (n.d < reach * 0.65 && !n.ride) {
+  const circled = Math.abs(b.mind.spin ?? 0) > 1.1 && n.d < reach * 2
+  if ((n.d < reach * 0.65 || circled) && !n.ride) {
+    // Someone running rings round it: it stops following, and turns to where
+    // they will come round to.
     m.speed = 0
-    turn(m, aim, 2.4 / heft(m), a.dt)
-  } else travel(a, m, p, far && legs ? gorger.lope : gorger.walk, 0.6)
+    turn(m, aim, circled ? (mass(m) < gorger.grown ? 2.7 : 4 - 0.09 * mass(m)) : 2.4 / heft(m), a.dt)
+    if (circled && n.d > reach * 0.8 && !a.mired(m)) {
+      const step = gorger.walk * (1 + 0.5 * keen(m)) * a.temper * a.dt
+      const x = m.x,
+        z = m.z,
+        y = m.y
+      a.stride(m, ((p.x - m.x) / n.d) * step, ((p.z - m.z) / n.d) * step, Math.min(1.3, wide(m) * 0.8))
+      if (a.fenced(m, x, z)) Object.assign(m, { x, y, z })
+      m.speed = gorger.walk
+    }
+  } else {
+    // It cuts the corner rather than follow round behind.
+    const pace = far && legs ? gorger.lope * (1 + 0.25 * keen(m)) : gorger.walk * (1 + 0.5 * keen(m))
+    travel(a, m, n.ride ? p : led(b, p, Math.min(1.1, n.d / 7)), pace, 0.6, 3.4)
+  }
 }
 
 /** In the middle of a move. True while it still has the body. */
@@ -548,6 +626,27 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
     const o = aimed.player ?? aimed.vehicle ?? aimed.zombie
     if (o) turn(m, toward(m, o), rate, dt)
   }
+  /** Turns toward where they will be when the blow lands. */
+  const lead = (rate: number, lands: number) => {
+    // The starved one is slower to it: it is the first a player meets.
+    if (aimed.player) turn(m, bearing(m, b, aimed.player, lands - b.t), rate * (big < gorger.grown ? 0.62 : 1), dt)
+    else face(rate)
+  }
+  /** A long stride into the blow, while the arm is still coming back. */
+  const lunge = (from: number, to: number) => {
+    const p = aimed.player
+    if (!p || b.t < from || b.t > to || dist(p, m) < wide(m) + 0.5 + h * 0.2 || a.mired(m)) return
+    const v = gorger.lunge * (mass(m) < gorger.grown ? 0.35 : 1 + 0.5 * keen(m))
+    const x = m.x,
+      z = m.z,
+      y = m.y
+    const d = dist(p, m)
+    a.stride(m, ((p.x - m.x) / d) * v * dt, ((p.z - m.z) / d) * v * dt, Math.min(1.3, wide(m) * 0.8))
+    if (a.fenced(m, x, z)) Object.assign(m, { x, y, z })
+  }
+  /** It gathers itself faster the more it has in it. */
+  const over = b.t >= move.time - (mass(m) < gorger.grown ? 0 : 0.25 + 0.35 * keen(m))
+  const rush = gorger.charge * Math.max(gorger.rush, heft(m))
   const near = (r: number, arc: number, each: (p: Player, d: number, i: number) => void) =>
     players.forEach((p, i) => {
       if (p.hp <= 0 || p.inside || p.vehicle || p.seat || p.held || Math.abs(p.y - m.y) > h * 0.7) return
@@ -568,11 +667,11 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
   m.speed = 0
   switch (move.name) {
     case 'charge-tell':
-      face(3.2)
+      if (aimed.player) turn(m, toward(m, meet(m, b, aimed.player, rush * 0.85)), 3.2, dt)
       if (done) {
         const p = aimed.player
         b.mind.landed = 0
-        b.mind.lane = p ? toward(m, p) : m.yaw
+        b.mind.lane = p ? toward(m, meet(m, b, p, rush * 0.85)) : m.yaw
         m.yaw = b.mind.lane
         const lead = Math.min(40, (p ? dist(m, p) : 14) + 9)
         start(b, 'charge', b.aim, { x: m.x + Math.sin(m.yaw) * lead, y: m.y, z: m.z - Math.cos(m.yaw) * lead })
@@ -580,10 +679,15 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
       }
       return true
     case 'charge': {
-      const v = gorger.charge * Math.max(0.62, heft(m)) * Math.min(1, 0.35 + b.t * 1.6) * (a.mired(m) ? 0.4 : 1)
+      const v = rush * Math.min(1, 0.35 + b.t * 1.6) * (a.mired(m) ? 0.4 : 1)
       const p = aimed.player
-      // It can lean, not turn: a step to the side is enough.
-      if (p && b.t < 0.7) turn(m, toward(m, p), 0.55, dt)
+      // It leans at first, and swings in as it nears. The last stride is
+      // committed: a change of direction then leaves it going the wrong way.
+      if (p) {
+        const d = dist(m, p),
+          to = toward(m, meet(m, b, p, v))
+        if (d > 2.4 + wide(m) && Math.abs(wrap(to - m.yaw)) < 1.3) turn(m, to, d < 8 ? 1.3 : 0.6, dt)
+      }
       m.speed = v
       const x = m.x,
         z = m.z,
@@ -629,10 +733,13 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
       const v = gorger.charge * 0.6 * Math.max(0, 1 - b.t / 0.7)
       a.stride(m, Math.sin(m.yaw) * v * dt, -Math.cos(m.yaw) * v * dt, Math.min(1.3, wide(m) * 0.75))
       m.speed = v
-      return !done
+      // Missed, it is already turning.
+      if (b.t > 0.35) lead(2.2, b.t + 0.6)
+      return b.t < 0.6
     }
     case 'sweep':
-      if (b.t < 0.6) face(2.2)
+      if (b.t < 0.62) lead(3.2, 0.84)
+      lunge(0.15, 0.8)
       if (landing(b, move))
         near(wide(m) + 0.8 + h * 0.4, 1.25, (p, _d, i) =>
           once(i, () => {
@@ -641,9 +748,20 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
           })
         )
       if (passes(b, 0.8, dt)) a.smash(ahead(m, 0.35, 0).x, ahead(m, 0.35, 0).z, h * 0.25, 50)
-      return !done
+      // The hand that went past you comes back open.
+      if (over && !(b.mind.grabIn > 1.5) && big >= 2) {
+        const p = aimed.player
+        if (p && p.hp > 0 && !p.held && !p.vehicle && !p.seat && !p.inside && !p.roof && !(b.gone & torn.armR) && dist(p, m) < wide(m) + 1.6 + h * 0.34 && roll(b) < 0.35 + 0.3 * keen(m)) {
+          b.mind.grabIn = 9 - 3 * keen(m)
+          start(b, 'grab', p.id)
+          a.cue('gorger-heave', { ...ahead(m, 0.2, 0.7), id: m.id })
+          return true
+        }
+      }
+      return !over
     case 'slam': {
-      if (b.t < 0.75) face(1.8)
+      if (b.t < 0.8) lead(2.6, 1.02)
+      lunge(0.2, 0.95)
       if (passes(b, 1.02, dt)) {
         const at = ahead(m, 0.36, 0)
         at.y = m.y
@@ -664,10 +782,11 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
           if (a.gap(v, at.x, at.z) < 1) a.wreck(v, 18 + big)
         }
       }
-      return !done
+      return !over
     }
     case 'grab':
-      if (b.t < 0.55) face(2.4)
+      if (b.t < 0.58) lead(3.2, 0.72)
+      lunge(0.2, 0.7)
       if (landing(b, move)) {
         const p = aimed.player
         if (p && p.hp > 0 && !p.vehicle && !p.inside && !p.held && Math.abs(p.y - m.y) < 1.6 && dist(p, m) < wide(m) + 0.95 + h * 0.32 && Math.abs(wrap(toward(m, p) - m.yaw)) < 0.65) {
@@ -716,15 +835,16 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
         const p = aimed.player,
           from = ahead(m, 0.3, 0.85, 0.15)
         if (p) {
-          // Led a little, at where you are going rather than where you will be.
-          const to = { x: p.x, y: p.y + 0.8, z: p.z }
+          const to = led(b, p, Math.min(1.6, dist(from, p) / 17))
+          to.y += 0.8
           a.hurl({ by: m.id, what: 'body', look: b.mind.look ?? 0, ...from, ...arc(from, to, 17), hit: 22 })
         }
         a.cue('gorger-throw', { ...from, id: m.id })
       }
       return !done
     case 'vomit':
-      if (b.t < 1.3) face(1.6)
+      // Across the way you are running, to be in front of you.
+      if (b.t < 1.3) lead(2, 2)
       if (passes(b, 1.4, dt)) a.cue('gorger-vomit', { ...ahead(m, 0.35, 0.6), id: m.id })
       if (landing(b, move)) {
         near(h * 1.2 + 4, 0.36, (p, _d, i) => once(i, () => a.hurt(p, gorger.bile, m, 'gorger')))
@@ -789,7 +909,7 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
         a.cue('gorger-gulp', { ...ahead(m, 0.25, 0.65), id: m.id })
       }
       if (done) {
-        b.mind.devourIn = 9 + roll(b) * 5
+        b.mind.devourIn = (9 + roll(b) * 5) * (1 - 0.45 * keen(m))
         b.phase = enraged
       }
       return !done
@@ -819,6 +939,7 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
       return !done
     }
     case 'choke':
+      return b.t < gorger.choke
     case 'crash':
     case 'stagger':
     case 'torn-loose':
@@ -864,7 +985,7 @@ function struck(a: Arena, m: Zombie, blow: Blow): number {
   let share: number = blast ? 0.85 : gorger.takes[region]
   const open = b.wounds[regions.crop] ?? 0
   if (region === 'crop') {
-    share += gorger.open * open
+    share = (share + gorger.open * open) * (1 - gorger.hide * Math.min(1, mass(m) / 9))
     // Mid-swallow, retching or reeling, there is nothing between you and it.
     if (name === 'devour' || name === 'choke' || name === 'vomit' || name === 'crash') share *= 1.3
   }

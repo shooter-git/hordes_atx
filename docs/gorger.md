@@ -30,27 +30,44 @@ in the `gorger` table at its top.
 
 - **The larder.** He keeps one spot, drags the dead home to it and eats at
   leisure. Coming near it, or taking from it, wakes him.
-- **Stalking.** He follows while your back is turned and stands still when you
-  look round.
-- **The charge.** He rears and roars for a second, then comes in a straight line
-  he can hardly bend. Step aside and he skids, or hits the wall behind you and
+- **Stalking.** He follows while your back is turned, working round behind you,
+  and stands still when you look round, for a few seconds.
+- **He goes where you are going.** He keeps a sense of which way you are running,
+  about a third of a second behind the truth, and aims everything at where that
+  will put you. Running on in a line, or in rings round him, is what he wants.
+  Turning back once he has committed, or getting out of reach, beats every blow.
+- **The charge.** He rears and roars for a second, then comes to cut you off, and
+  swings in over the last few metres. The final stride is committed. Turn back and
+  he skids past, already coming round, or hits the wall behind you and
   hangs his head for two seconds, the bag open to fire.
-- **Up close.** A sweep, a two-handed slam whose ring can be jumped, and a grab.
+- **Up close.** A sweep, a two-handed slam whose ring can be jumped, and a grab,
+  each with a stride into it. Past a couple of bodies, a sweep can turn into a grab.
   Held, you can still shoot, and heaving or hurting the bag makes him let go. The
   shaking never takes the last of your health.
 - **At a distance.** He pulls somebody off his own back and throws them.
 - **Vehicles.** He tears at the one you are in, shoulders parked ones aside, and
   swats at an aircraft hovering in reach.
-- **Bringing it up.** Three heaves, then a fan of bile that slows you, the ones
+- **Bringing it up.** Three heaves, then a fan of bile, thrown across the way you
+  are running, that slows you, the ones
   who had not finished dying, and the first time, somebody's shotgun.
 - **Swallowing.** Hurt badly, he lifts one of the infected over the hoop and
   swallows it, and that heals him. Shoot the bag before it is down and he chokes:
-  he loses the meal and stands helpless for three seconds.
+  he loses the meal and stands helpless for two seconds. The more he has eaten,
+  the sooner and oftener he reaches for one.
 
-Every blow has a wind-up, one moment in which it lands, and a long recovery. No
-single one kills from full health.
+Every blow has a wind-up you can see and hear, more than half a second long, one
+moment in which it lands, and a recovery that shortens as he grows. No single one
+kills from full health. `tests/gorger.test.ts` holds him to all of it.
 
-**Weak spot.** The bag takes half as much damage again, and more as it tears. It
+| Bodies eaten | 0 | 9 | 20 |
+| --- | --- | --- | --- |
+| Health lost a second, sprinting sideways round him | 7 | 16 | 19 |
+| Standing in front of him | 9 | 30 | 37 |
+| Reading the wind-ups and moving | 0 | 0 | 0 |
+| Seconds of rifle fire into the bag to kill him | 2.3 | 2.7 | 6.6 |
+
+**Weak spot.** The bag takes half as much damage again, a little less once he is grown and
+its skin thickens, and more as it tears. It
 glows with the light behind it and the shadow of the last meal shows through. The
 people on his back soak up much of what hits them. An arm ruined comes off, and he
 fights without it; a ruined leg slows him.
