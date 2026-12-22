@@ -300,9 +300,12 @@ function counted(way: Way) {
 }
 
 /** All the longitudinal paint, as lines that follow the surface. */
-export function laneLines(world: World) {
-  const out: Line[] = []
+export function* laneLines(world: World): Generator<Line | undefined> {
+  let out: Line[] = []
   for (const way of ways) {
+    yield* out
+    yield
+    out = []
     const { inner, n } = counted(way)
     const out1 = way.way === 1 ? -1 : 1 // the right-hand side, across the axis
     const stops = way.kind === 'frontage' ? crossings(world, way) : []
@@ -427,6 +430,8 @@ export function laneLines(world: World) {
     })
   for (const r of world.roads) {
     if (r.foot || !r.name || /\b35\b/.test(r.name) || r.w < 8) continue
+    yield* out
+    out = []
     const one = /^E [56]TH/.test(r.name)
     for (let i = 1; i < r.p.length; i++) {
       const [a, b] = [r.p[i - 1], r.p[i]],
@@ -475,5 +480,5 @@ export function laneLines(world: World) {
       }
     }
   }
-  return out
+  yield* out
 }
