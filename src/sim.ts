@@ -10,6 +10,7 @@ import {frostId} from './fourthEastPlan'
 import {latticeRail} from './lattice'
 import {byRiver,riverDeck,riverBarrier,recoverRiver} from './riverGrade'
 import {firstDeck,firstBarrier,recoverFirstWater} from './firstGrade'
+import {byShoal,shoalBarrier} from './shoalSpans'
 import {firstAt,firstLocal,firstRoadHalf,firstRoadY} from './firstPlan'
 import {byPfluger,byFirst,underLamar,recoverSpan,pflugerDeck} from './bridgeGrade'
 import {uniformAt} from './posts'
@@ -1410,7 +1411,7 @@ export class Simulation extends City{
    if(hullGap(v,a.x,a.z)<walker+.1||this.blocked(a.x,a.z,.4)||this.sweep(v,a.x-v.x,a.z-v.z,.35))continue
    if(!spec.water&&this.wet(a.x,a.z))continue
    a.y=spec.water&&this.water(a.x,a.z)?swimY:this.ground(a.x,a.z,v.y)
-   if(!sameLevel(v,a)||this.river&&riverBarrier(a.x,a.z,a.y,.35)||this.first&&firstBarrier(a.x,a.z,a.y,.35))continue
+   if(!sameLevel(v,a)||this.river&&riverBarrier(a.x,a.z,a.y,.35)||this.first&&firstBarrier(a.x,a.z,a.y,.35)||this.creeks&&shoalBarrier(a.x,a.z,a.y,.35))continue
    if(this.state.vehicles.some(o=>o!==v&&sameLevel(a,o)&&hullGap(o,a.x,a.z)<walker+.1))continue
    return a
   }
@@ -1514,10 +1515,10 @@ export class Simulation extends City{
    if(this.state.tick%20===0)this.fx('crash',obstacle,'Shove')
    obstacle=undefined
   }
-  const leavesDeck=!k.water&&(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||byRiver(v.x,v.z)||underLamar(v.x,v.z))&&Math.abs(this.ground(a.x,a.z,v.y)-v.y)>.43
+  const leavesDeck=!k.water&&(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||byRiver(v.x,v.z)||underLamar(v.x,v.z)||this.creeks&&byShoal(v.x,v.z))&&Math.abs(this.ground(a.x,a.z,v.y)-v.y)>.43
   // Trees, lamp and sign posts never give; a fixture still standing holds too.
   const post=!k.water&&this.rams(v,a,speed)
-  if(post||obstacle||leavesDeck||this.river&&riverBarrier(a.x,a.z,v.y,k.r)||this.first&&firstBarrier(a.x,a.z,v.y,k.r)||this.blocked(a.x,a.z,k.r)||(k.water?!this.water(a.x,a.z)||this.dock(a.x,a.z,k.r):this.wet(a.x,a.z))||this.sweep(v,a.x-v.x,a.z-v.z,k.r)){
+  if(post||obstacle||leavesDeck||this.river&&riverBarrier(a.x,a.z,v.y,k.r)||this.first&&firstBarrier(a.x,a.z,v.y,k.r)||this.creeks&&shoalBarrier(a.x,a.z,v.y,k.r)||this.blocked(a.x,a.z,k.r)||(k.water?!this.water(a.x,a.z)||this.dock(a.x,a.z,k.r):this.wet(a.x,a.z))||this.sweep(v,a.x-v.x,a.z-v.z,k.r)){
    v.speed*=-.29
    if(speed>3){
     this.fx('crash',v,v.name)
@@ -2112,7 +2113,7 @@ export class Simulation extends City{
     if(water&&(this.river&&riverDeck(a.x,a.z,oldFloor)!==undefined||pflugerDeck(a.x,a.z,oldFloor)!==undefined||this.first&&firstDeck(a.x,a.z,oldFloor)!==undefined))return false
     if(!water&&Math.abs(this.ground(x,z,oldFloor)-oldFloor)>(this.river&&riverDeck(x,z,oldFloor)!==undefined?.36:.22))return false
    }
-   return !latticeRail(x,z,oldFloor??a.y,.32)&&!(this.river&&riverBarrier(x,z,oldFloor??a.y,.32))&&!(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!this.blocked(x,z)&&this.crowding(a,x,z,close())<=this.crowding(a,a.x,a.z,close())&&
+   return !latticeRail(x,z,oldFloor??a.y,.32)&&!(this.river&&riverBarrier(x,z,oldFloor??a.y,.32))&&!(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!(this.creeks&&shoalBarrier(x,z,oldFloor??a.y,.32))&&!this.blocked(x,z)&&this.crowding(a,x,z,close())<=this.crowding(a,a.x,a.z,close())&&
     // Tree trunks, posts and unbroken street fixtures stand in the way.
     // A walker already caught in one may still step out of it.
     (a.inside||this.snag(x,z,walker,a.y)<=Math.max(0,this.snag(a.x,a.z,walker,a.y)-1e-6))

@@ -29,6 +29,8 @@ const westLimits = [
   [-1188, -391, 789, 1326],
   [-1188, -725, 692, 789],
   [-1160, -838, 640, 692],
+  // The south walk on the Cesar Chavez bridge.
+  [-746, -697, 1326, 1334],
 ]
 
 // Match the two previously fitted blocks along their common boundaries.

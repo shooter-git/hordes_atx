@@ -209,9 +209,9 @@ function centralLibrary(o: Pass) {
     pier(f, limestone, (a + e) / 2, w, y, Y, out)
     let k = 0
     for (let h = y + 0.62; h < Y - 0.2; h += 0.62, k++) {
-      f.plate(0xb7965f, (a + e) / 2, h, out + 0.011, w, 0.035)
+      f.plate(0xbe9f6d, (a + e) / 2, h, out + 0.011, w, 0.035)
       for (let t = a + ((k * 7) % 5) * 0.31 + 0.6; t < e - 0.3; t += 1.55)
-        f.plate((k * 3 + Math.floor(t)) % 4 ? 0xddc197 : 0xc49d66, t, h - 0.31, out + 0.008, 1.46, 0.56)
+        f.plate((k * 3 + Math.floor(t)) % 4 ? 0xd8bb8d : 0xcaa974, t, h - 0.31, out + 0.008, 1.46, 0.56)
     }
   }
   const glass = (f: Face, a: number, e: number, y: number, Y: number, floors: number, seed: number) =>
@@ -300,7 +300,7 @@ function centralLibrary(o: Pass) {
   each(o, B.roof, (f) => {
     f.plate(0x6d6a66, f.m, top - 0.25, 0, f.length, 0.5)
     // Underside, so the eaves read from the street below.
-    f.g.quad(f.at(0, top - 0.5, 0), f.at(0, top - 0.75, -4.4), f.at(f.length, top - 0.75, -4.4), f.at(f.length, top - 0.5, 0), 0xb79a72)
+    f.g.quad(f.at(0, top - 0.5, 0), f.at(0, top - 0.75, -4.4), f.at(f.length, top - 0.75, -4.4), f.at(f.length, top - 0.5, 0), 0xc0bab0)
   })
   // Saw-tooth skylights look north over the reading rooms.
   for (const [v, V, y, Y] of [

@@ -63,16 +63,16 @@ function foodMarket(o: Pass) {
   const { b, g, near, light } = o,
     s = store
   // Edges from the plaza round to Fifth Street face shoppers.
-  const front = (j: number) => (j >= 2 && j <= 37) || j >= 44 || j < 2
+  const front = (j: number) => j < 41 || j > 43
   each(o, b.p, (f, j) => {
     const w = f.length,
       low = Math.min(level(f, 0.1, o.ground), level(f, w - 0.1, o.ground)),
       head = low + 4.1
-    if (w > 8.4 && front(j)) storefront(o, f, head, 40 + j, 0x55605f, 5.2, 0, w, false)
+    if (w > 3.6 && front(j)) storefront(o, f, head, 40 + j, 0x55605f, 5.2, 0, w, false)
     if (o.displayOnly) return
-    skirt(o, f, w > 8.4 && front(j) ? low + 0.2 : head, cream)
+    skirt(o, f, w > 3.6 && front(j) ? low + 0.2 : head, cream)
     f.plate(cream, f.m, (head + s.low) / 2, 0.06, w, s.low - head)
-    if (w > 5) {
+    if (w > 3.6) {
       const n = Math.max(1, Math.round(w / 5.2))
       windows(f, 0x6f9aa8, f.m, w * 0.86, head + 1, head + 2.7, near ? 0.08 : 0.26, n * 3, 1, 90 + j)
       for (let i = 0; i <= n; i++) f.plate(cream, f.m - w * 0.43 + (i * w * 0.86) / n, head + 1.85, 0.1, 0.8, 1.75)
@@ -248,7 +248,7 @@ function barRow(o: Pass) {
       [0, 14.6, 0x2f4a43, 'GREEN ROOM'],
       [14.6, 30, 0xc7b794, 'SALOON'],
       [30, 43, brick, 'BAR AND GRILL'],
-      [43, 57, 0x3b3a3c, 'RANCH HOUSE'],
+      [43, 57, 0x8a5741, 'RANCH HOUSE'],
     ]
   each(o, b.p, (f, j) => {
     const w = f.length,
@@ -261,6 +261,10 @@ function barRow(o: Pass) {
         const top = a > 40 ? bar.eastTop : bar.low + (a > 14 ? 1.2 : 0.8)
         pier(f, c, (a + E) / 2, E - a - 0.06, low + 4.2, top, 0.2)
         shelf(f, 0x34302c, (a + E) / 2, E - a, top - 0.3, 0.3, 0.42)
+        // The tall east front has two rows of loft windows.
+        if (a > 40)
+          for (let y = low + 6.4; y < top - 2.6; y += 3.6)
+            for (let t = a + 2; t < E - 1; t += 3.3) windows(f, 0x44565e, t, 1.8, y, y + 2.1, 0.24, 2, 2, 640 + t)
         lettering(f, name, (a + E) / 2, low + 5.1, 0.28, name.length > 9 ? 0.72 : 0.86, 0xefe4c8, o.light)
       }
       if (!o.displayOnly) skirt(o, f, low + 0.2, 0x4a433c)
@@ -276,7 +280,7 @@ function barRow(o: Pass) {
   g.cap(b.p, bar.low, 0x8f755c)
   for (const [p, Y, c, s] of [
     [bar.middle, bar.middleTop, 0xb7aa8b, 640],
-    [bar.east, bar.eastTop, 0x4a4a4d, 660],
+    [bar.east, bar.eastTop, 0x8a5741, 660],
   ] as const) {
     each(o, p, (f, j) => punched(o, f, bar.low, Y, 1, c, { bay: 5, wide: 3.4, high: 2.6, sill: 1, deep: 0.2, glass: 0x4a626c }, s + j))
     deck(o, p, Y, 0x9c9a90, c, 0.8)

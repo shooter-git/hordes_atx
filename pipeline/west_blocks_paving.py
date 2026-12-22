@@ -27,6 +27,18 @@ kinds = {
 # Blocks already fitted by hand along the shared edges.
 finished = ('west', 'middle', 'rio', 'county', 'side')
 cell = 5
+# Axis, open stations and half width of each deck in src/shoalSpans.ts. The
+# bridge meshes carry their own walks there.
+decks = [
+    ((-668, 1216.1), (-738, 1215.2), 9, 60, 13.2), ((-684, 1321.2), (-756, 1319.2), 14, 60, 10.8),
+    ((-920, 895.6), (-1000, 902.2), 25, 62, 10.3), ((-858, 769.6), (-930, 765.5), 23, 52, 10.9),
+    ((-825.2, 1012), (-824.9, 950), 15, 46, 8.2),
+]
+
+
+def span(start, end, first, last, half):
+    line = sh.LineString([start, end])
+    return sh.LineString([line.interpolate(first), line.interpolate(last)]).buffer(half, cap_style='flat')
 
 
 def polygon(rings):
@@ -93,7 +105,7 @@ def paving():
                 done.append(sh.union_all(faces[sh.is_valid(faces)]))
     # Leave a clear edge round walls so the slab never shows indoors.
     free = region - street - built.buffer(-.04) - sh.union_all(done)
-    free -= survey.get('Bridge', sh.Polygon())
+    free -= survey.get('Bridge', sh.Polygon()) | sh.union_all([span(*d) for d in decks])
 
     road = survey['Paved Road'] & free
     bays = road.buffer(-1.7).buffer(1.7, join_style='mitre') & road
