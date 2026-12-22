@@ -42,7 +42,8 @@ type Six = [number, number, number, number, number, number]
 // At the hip: place, then pitch, yaw and roll.
 const hip = (name: string): Six => {
   if (name === 'Compound bow') return [0.145, -0.15, -0.6, 0.1, 0.3, 0.1]
-  if (name === 'Chainsaw') return [0.13, -0.2, -0.36, 0.1, 0.16, -0.05]
+  // Turned in, so the guide bar crosses the view clear of the engine.
+  if (name === 'Chainsaw') return [0.18, -0.26, -0.38, 0.25, 0.75, 0.08]
   if (compacts.has(name)) return [0.1, -0.125, -0.4, 0.05, 0.1, 0.02]
   if (name === 'Nail gun') return [0.12, -0.13, -0.38, 0.05, 0.12, -0.02]
   if (name === 'Crossbow') return [0.13, -0.15, -0.36, 0.05, 0.09, -0.03]
@@ -399,7 +400,7 @@ export class Handling {
   // The pose that puts the eye behind the sights, looking along them.
   private sighted(name: string) {
     const s = sightOf(name)
-    if (name === 'Chainsaw') return { x: 0.02, y: -0.19, z: -0.38, rx: 0.02, ry: 0.02 }
+    if (name === 'Chainsaw') return { x: 0.09, y: -0.21, z: -0.4, rx: 0.14, ry: 0.4 }
     const m = this.line
     const [ry, rz, fy, fz] = s.line ?? [0.05, 0, 0.05, -0.3]
     const pitch = m ? m.pitch : -Math.atan2(fy - ry, rz - fz)

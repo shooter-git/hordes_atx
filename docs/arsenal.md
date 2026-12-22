@@ -52,3 +52,12 @@ vehicles) and a lit room indoors.
 `src/arsenal.ts`: `loadArsenal(): Promise<boolean>`; `arsenal(name, level): { parts, pivots } | undefined`;
 `assemble(name, level)` for a ready group. The file is fetched once a run is drawn; until then, in Node, or if it
 fails, `src/gear.ts` builds its older models.
+
+## Salvage weapons
+
+`tools.py`, `throwables.py` and `rigs.py` hold everything that isn't a firearm; `craft.py` holds the shapes they share.
+`tidy()` in `craft.py` keeps their corners where they show. Three switches on a solid help with that, for any model:
+`rub` wears paint through away from an edge, `flat` marks print and labels so that they cast no shade on what they lie
+on, and `fine` is how far apart (mm) the corners that carry light and dirt may lie. `tests/salvage.test.ts` holds the
+packed file to its allowance and the gloves to the grips. `src/carry.ts` gives the girth of each thrown item: after
+changing it, run `pipeline/propShade.ts` again.

@@ -148,13 +148,13 @@ def chainsaw():
         # Rear handle: a closed loop the hand reaches through.
         ribbed_grip(dark, 'polymer', 0x232426, 9)
         plate(dark, 'polymer', [(26, -30), (32, -14), (20, 4), (-10, 14), (-60, 40), (-76, 40), (-76, -6), (-46, -16), (-34, -26), (-30, -34)], -17, 17, 6, segments=3)
-        lower = curve([(0, -108, 8), (0, -122, -4), (0, -121, -40), (0, -108, -70), (0, -72, -84), (0, -34, -84), (0, -10, -84)], 4)
+        lower = curve([(0, -122, 16), (0, -142, 4), (0, -146, -40), (0, -134, -82), (0, -92, -102), (0, -40, -102), (0, -8, -96)], 4)
         sweep(dark, 'polymer', lower, (17, 9.5), 14, up=(1, 0, 0), section=rounded(2, 2, .7, 4))
         plate(orange, 'polymer', [(18, 0), (-6, 12), (-52, 34), (-66, 33), (-66, 20), (-20, 0)], -18.4, 18.4, 2, segments=2)
         if not low():
             # The throttle lock, on the back of the grip.
             plate(0x3c3f42, 'polymer', [(27, -22), (34, -34), (34, -62), (27, -70)], -8, 8, 2.4)
-    trigger(orange, -36, -50, high=30)
+    trigger(orange, -20, -66, high=24)
     # Guide bar: ground plate, a groove round its rim, a sprocket nose.
     n = 10 if low() else 22
     outline = [(tail_z + 60, bar_y + bar_r - 14), (tail_z + 40, bar_y + bar_r - 4), (tail_z, bar_y + bar_r)] + [(nose_z - bar_r * sin(a), bar_y + bar_r * cos(a)) for a in (pi * k / n for k in range(n + 1))] + [(tail_z, bar_y - bar_r), (tail_z + 40, bar_y - bar_r + 4), (tail_z + 60, bar_y - bar_r + 14)]
@@ -218,15 +218,13 @@ def nail_gun():
                 lathe(dark, 'polymer', [(-17, 9), (-16, 11.4), (16, 11.4), (17, 9)], 'x', 24, y=8, z=-150, shape=lambda a, u: 1 + .07 * cos(a * 12))
                 lathe(0xc9531b, 'rubber', [(-240, 7), (-241, 10.6), (-232, 11.4), (-226, 10.4)], 'z', 20, y=26)
         # Battery on the foot of the grip: rails, latch, charge lamps.
-        plate(dark, 'polymer', [(-30, -120), (36, -120), (48, -128), (48, -136), (-40, -136), (-40, -128)], -30, 30, 3, segments=2)
-        plate(graphite, 'polymer', [(-44, -136), (52, -136), (56, -142), (56, -172), (48, -180), (-40, -180), (-48, -172), (-48, -142)], -36, 36, 4, segments=2)
-        plate(yellow, 'polymer', [(-40, -146), (48, -146), (48, -152), (-40, -152)], -37, 37, 1.4)
+        plate(dark, 'polymer', [(-12, -106), (34, -106), (40, -132), (48, -138), (48, -144), (-36, -144), (-36, -138), (-20, -132)], -21, 21, 3, segments=2)
+        plate(graphite, 'polymer', [(-44, -144), (52, -144), (56, -150), (56, -180), (48, -188), (-40, -188), (-48, -180), (-48, -150)], -36, 36, 4, segments=2)
+        plate(yellow, 'polymer', [(-40, -154), (48, -154), (48, -160), (-40, -160)], -37, 37, 1.4)
         if not low():
-            print_(0xd9d4c4, '18V', 36.3, -164, 6, 12, 1, 'paint')
-            print_(0xd9d4c4, '18V', -36.3, -164, 6, 12, -1, 'paint')
-            block(0x111214, 'polymer', 0, -141, 56.6, 30, 6, 2, .8)
-            # Belt hook.
-            sweep(0x55585a, 'steel', curve([(30, -126, 30), (44, -122, 34), (46, -96, 34), (45, -70, 30), (50, -60, 28)], 4), (1.2, 7), up=(1, 0, 0), section=rounded(2, 2, .4, 3))
+            print_(0xd9d4c4, '18V', 36.3, -172, 6, 12, 1, 'paint')
+            print_(0xd9d4c4, '18V', -36.3, -172, 6, 12, -1, 'paint')
+            block(0x111214, 'polymer', 0, -149, 56.6, 30, 6, 2, .8)
     trigger(0xc9531b, -16, -46, high=30)
     with layer('load'), dusty(grime):
         # Drum of collated nails, with a clear door on the left.
@@ -274,7 +272,7 @@ def crossbow():
         ribbed_grip(dark, 'polymer', 0x26282a, 9)
         # Trigger housing and receiver.
         plate(olive, 'polymer', [(46, 6), (34, -26), (-34, -30), (-100, -30), (-128, -18), (-160, -12), (-160, 34), (52, 34), (58, 24)], -25, 25, 4, segments=3)
-        sweep(dark, 'polymer', curve([(0, -26, -34), (0, -40, -40), (0, -52, -62), (0, -50, -88), (0, -30, -100)], 4), (2.6, 7), up=(1, 0, 0), section=[(b, a) for a, b in rounded(2, 2, .7, 3)])
+        sweep(dark, 'polymer', curve([(0, -26, -35), (0, -33, -44), (0, -35, -62), (0, -34.5, -84), (0, -28, -98), (0, -18, -102)], 4), (2.6, 7), up=(1, 0, 0), section=[(b, a) for a, b in rounded(2, 2, .7, 3)])
         # Barrel: an anodised rail with the bolt's groove down the middle.
         prof = [(-19, 28), (19, 28), (19, 40), (15, 44), (4.6, 44), (2.6, 41), (-2.6, 41), (-4.6, 44), (-15, 44), (-19, 40)]
         plate(graphite, 'steel', prof, -478, -40, .7, 'z', limit=.4)
@@ -317,7 +315,7 @@ def crossbow():
         plate(dark, 'steel', [(-20.4, 121), (20.4, 121), (18, 126), (-18, 126)], -122, -106, .9, 'z')
         plate(0x8fb2a8, 'glass', [(-17, 84), (17, 84), (17, 121.4), (-17, 121.4)], -116, -114.6, 0, 'z')
         lathe(dark, 'polymer', [(20, 7), (28, 7), (29, 5.6)], 'x', 18, y=88, z=-88)
-    trigger(0x8a8d8c, -26, -62, 'steel', 26)
+    trigger(0x8a8d8c, -20, -66, 'steel', 24)
     tip = (292, 28, -352)
     with layer('limbs'), dusty(grime):
         for s in (-1, 1):
@@ -373,13 +371,13 @@ def compound_bow():
     # The window is cut past centre: the riser steps aside where the arrow flies.
     aside = lambda y: 17 * step(8, 34, y) * step(196, 150, y)
     with dusty(grime):
-        out = [(26, -300), (6, -304), (-18, -296), (-40, -244), (-46, -200), (-34, -150), (-24, -118), (-22, -100), (-22, -34), (-26, -8), (-40, 14), (-64, 40), (-76, 80), (-76, 130), (-64, 176), (-46, 222), (-34, 262), (-18, 300), (6, 306), (26, 300),
+        out = [(26, -300), (6, -304), (-18, -296), (-40, -244), (-46, -200), (-30, -156), (-12, -128), (-12, -100), (-22, -34), (-26, -8), (-40, 14), (-64, 40), (-76, 80), (-76, 130), (-64, 176), (-46, 222), (-34, 262), (-18, 300), (6, 306), (26, 300),
                (24, 262), (4, 226), (-18, 180), (-28, 130), (-28, 84), (-12, 44), (16, 20), (24, 4), (22, -20), (16, -40), (14, -104), (4, -128), (2, -160), (-6, -200), (4, -246), (24, -276)]
         fine = []
         for a, b in zip(out, out[1:] + out[:1]):
             m = 1 if low() else max(1, round(hypot(b[0] - a[0], b[1] - a[1]) / 14))
             fine += [(a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m) for k in range(m)]
-        riser = plate(olive, 'steel', fine, -11, 11, 1.8, segments=2)
+        riser = plate(olive, 'enamel', fine, -11, 11, 1.8, segments=2)
         windows = [[(-52, 58), (-64, 86), (-64, 118), (-42, 100), (-40, 78)], [(-62, 134), (-54, 170), (-36, 170), (-42, 132), (-46, 122)], [(-46, 188), (-34, 224), (-14, 232), (-28, 190)], [(-24, 244), (-14, 282), (8, 288), (-2, 250)],
                    [(-32, -160), (-38, -196), (-16, -200), (-10, -164), (-14, -140), (-22, -136)], [(-34, -214), (-22, -258), (-8, -240), (-16, -212)], [(-14, -270), (-6, -290), (14, -288), (0, -262)]]
         if not low():
@@ -447,15 +445,16 @@ def compound_bow():
                     a = tau * k / 9
                     sweep(0x26272a, 'rubber', [(0, y, sz), (10 * cos(a), y + 5 * sin(3 * a), sz + 10 * sin(a))], .9, 4)
     for s in (-1, 1):
-        sweep(0x3a3b36, 'cloth', [(s * 5, -396, 146 + 6 * s), (12 + s * 2.4, -60, 122), (12 + s * 2.4, 60, 122), (-s * 5, 396, 146 - 6 * s)], 1.5, 7)
+        sweep(0x3a3b36, 'cloth', [(s * 5, -396, 146 + 6 * s), (-20 + s * 2.4, -60, 122), (-20 + s * 2.4, 60, 122), (-s * 5, 396, 146 - 6 * s)], 1.5, 7)
     with dusty(grime):
         # Cable guard rod and slide.
-        rod(0x2b2d30, 'steel', 72, -14, 4, 124, x=13, n=14)
-        block(dark, 'polymer', 13, -14, 122, 14, 16, 12, 2.4)
+        rod(0x2b2d30, 'steel', 72, 66, 4, 124, x=-20, n=14)
+        block(dark, 'polymer', -14, 66, 14, 16, 12, 14, 2)
+        block(dark, 'polymer', -20, 66, 122, 14, 16, 12, 2.4)
         # Stabiliser below the grip, reaching forward.
-        rod(0x1b1c1e, 'polymer', -118, -138, 7, 150, n=18)
-        lathe(dark, 'rubber', [(-226, 9), (-224, 14), (-204, 15), (-196, 12), (-192, 8)], 'z', 24, y=-138, shape=None if low() else (lambda a, u: 1 + .05 * cos(a * 10)))
-        lathe(0x8a8d8c, 'bright', [(-46, 9), (-34, 9.6)], 'z', 18, y=-138)
+        rod(0x1b1c1e, 'polymer', -118, -156, 7, 160, n=18)
+        lathe(dark, 'rubber', [(-226, 9), (-224, 14), (-204, 15), (-196, 12), (-192, 8)], 'z', 24, y=-156, shape=None if low() else (lambda a, u: 1 + .05 * cos(a * 10)))
+        lathe(0x8a8d8c, 'bright', [(-50, 9), (-34, 9.6)], 'z', 18, y=-156)
         # Arrow rest: an arm from the riser with a soft ring of bristles.
         block(dark, 'steel', 14, 14, -14, 14, 9, 26, 1.4)
         ringp = [(15 * cos(a), 30 + 15 * sin(a), -20) for a in (tau * k / 24 for k in range(24))]
@@ -471,11 +470,11 @@ def compound_bow():
         for k, y in enumerate((88, 80, 72)):
             sweep(0x2a2c2e, 'steel', [(23, y - 3, -122), (8, y - 1, -122), (0, y, -122)], .8, 5)
         # Quiver on the outside: hood, grip and three arrows, fletching down.
-        block(dark, 'polymer', 32, 208, -40, 28, 12, 20, 2)
-        plate(dark, 'polymer', [(30, 196), (62, 196), (66, 214), (66, 262), (58, 274), (34, 274), (26, 262), (26, 214)], -58, -30, 5, 'z', segments=2)
-        block(dark, 'rubber', 40, -160, -36, 48, 11, 16, 2)
+        block(dark, 'polymer', 46, 208, -40, 56, 12, 20, 2)
+        plate(dark, 'polymer', [(64, 196), (96, 196), (100, 214), (100, 262), (92, 274), (68, 274), (60, 262), (60, 214)], -58, -30, 5, 'z', segments=2)
+        block(dark, 'rubber', 55, -160, -36, 86, 11, 16, 2)
         for j in range(3):
-            x = 36 + j * 11
+            x = 70 + j * 11
             with plain(60):
                 lathe(0x1c1d1f, 'polymer', [(-330, 3), (210, 3)], 'y', 10, x=x, z=-46 + 5 * (j % 2))
             for k in range(3):

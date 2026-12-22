@@ -135,27 +135,27 @@ export function model(name:string,level:Level='full'){
    box(hull,ivory,0,.286,0,.145,.018,.044)
   }else if(name==='Pipe bomb'){
    // Galvanised nipple between two threaded caps, taped, with a cannon fuse.
-   hull.cyl(0x8e9494,0,.08,0,.03,.13,0,0,20)
-   for(const y of [.009,.151]){
-    hull.cyl(0x878d8f,0,y,0,.036,.028,0,0,8)
-    hull.cyl(0x6f7578,0,y+(y<.1?-.015:.015),0,.03,.004,0,0,8)
+   hull.cyl(0x8e9494,0,.06,0,.0236,.17,0,0,20)
+   for(const y of [-.017,.137]){
+    hull.cyl(0x878d8f,0,y,0,.032,.03,0,0,8)
+    hull.cyl(0x6f7578,0,y+(y<.1?-.016:.016),0,.027,.004,0,0,8)
    }
-   for(let i=0;i<5;i++)hull.cyl(0x7b8082,0,.026+i*.006,0,.0305,.002,0,0,20)
-   hull.cyl(0x8d8d86,0,.08,0,.031,.045,0,0,20)
-   hull.cyl(0x2e4a2b,0,.18,0,.0032,.035)
-   hull.cyl(0x2e4a2b,.008,.205,0,.0032,.022,0,-.6)
-   accent.oval(orange,.016,.218,0,.005,.008,.005)
+   for(let i=0;i<5;i++)hull.cyl(0x7b8082,0,.004+i*.003,0,.024,.0015,0,0,20)
+   hull.cyl(0x8d8d86,0,.06,0,.0243,.075,0,0,20)
+   hull.cyl(0x2e4a2b,0,.168,0,.0032,.035)
+   hull.cyl(0x2e4a2b,.008,.193,0,.0032,.022,0,-.6)
+   accent.oval(orange,.016,.206,0,.005,.008,.005)
   }else if(name==='Cinder block'){
    for(const z of [-1,1])box(hull,0x9a9992,0,.02,z*.058,.281,.111,.029)
    for(const x of [-1,0,1])box(hull,0x878680,x*.125,.02,0,.028,.111,.121)
   }else if(name==='Molotov'){
-   hull.cyl(0x3d5332,0,.066,0,.048,.176)
-   hull.oval(0x344c31,0,.151,0,.047,.039,.047)
-   hull.cyl(0x36592d,0,.204,0,.022,.093)
-   hull.cyl(0x999373,0,.073,0,.049,.08)
-   hull.cyl(0xb3b29e,0,.24,0,.024,.015)
-   for(let i=0;i<4;i++)box(hull,ivory,.008*i,.265+i*.017,0,.022,.032,.016,0,.3*i,-.34)
-   accent.oval(orange,.033,.34,0,.011,.031,.011)
+   hull.cyl(0x3d5332,0,.04,0,.0366,.142)
+   hull.oval(0x344c31,0,.111,0,.036,.034,.036)
+   hull.cyl(0x36592d,0,.18,0,.0154,.093)
+   hull.cyl(0x999373,0,.038,0,.0372,.068)
+   hull.cyl(0xb3b29e,0,.222,0,.0166,.015)
+   for(let i=0;i<4;i++)box(hull,ivory,.008*i,.247+i*.017,0,.02,.032,.015,0,.3*i,-.34)
+   accent.oval(orange,.033,.322,0,.011,.031,.011)
   }else{
    for(let i=0;i<5;i++){
     const a=i*1.257

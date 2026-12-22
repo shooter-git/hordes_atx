@@ -428,7 +428,7 @@ def road_sign():
     # U-channel post: a rolled steel hat section, punched every inch.
     pr = [(-24, 7), (-13.5, 7), (-8, -9), (8, -9), (13.5, 7), (24, 7), (24, 3.6), (16, 3.6), (10.6, -12.4), (-10.6, -12.4), (-16, 3.6), (-24, 3.6)]
     ys = [-330] + ([] if low() else [k * 60 - 300 for k in range(16)]) + [660]
-    post = solid(0x5d6b60, 'galvanised', [[(x, y, z) for x, z in pr] for y in ys], .5, limit=.3)
+    post = solid(0x3c4d3a, 'enamel', [[(x, y, z) for x, z in pr] for y in ys], .5, limit=.3)
     holes = [y for y in range(-300, 660, 25) if y < -150 or y > 45]
     if not low():
         joined = bmesh.new()

@@ -74,7 +74,7 @@ export class Hands extends T.Group {
     return this.handling.muzzle
   }
   private hold(name: string) {
-    const pose = loads.get(name), fit = supportFits.get(name)
+    const pose = loads.get(name), fit = supportFits.get(name) ?? (name === 'Chainsaw' ? 'palm' : undefined)
     this.ready = arsenalReady()
     const key = fit ?? (pose ? name : 'standard')
     const standard = this.gloves.get('standard')!
@@ -279,9 +279,8 @@ export class Hands extends T.Group {
     if (name === 'Chainsaw') {
       // Left hand over the front handle, right on the trigger.
       this.support.visible = true
-      const at = this.pivots.support?.at ?? [0, 0.128, -0.207]
-      this.support.position.set(at[0] + 0.058, at[1], at[2])
-      this.support.rotation.set(0.25, 0, Math.PI / 2, 'YXZ')
+      this.support.position.set(0.04, 0.137, -0.217)
+      this.support.rotation.set(1.46, 0, -1.571)
       return
     }
     this.support.visible = fit !== 'palm'
