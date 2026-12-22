@@ -2,7 +2,7 @@ import * as T from 'three'
 import { duskFlight, windTime } from './gridPower'
 import { random } from './mesh'
 
-// At dusk the colony under the Congress Avenue bridge streams out east along
+// At dusk the colony under the Congress Avenue bridge streams out down
 // the lake. Real winter flights are far smaller than the summer ones; this one
 // is an artistic choice. One draw call, moved entirely in the vertex shader.
 const count = 4000
@@ -26,7 +26,7 @@ export function bats() {
   geometry.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
   geometry.setAttribute('seed', new T.Float32BufferAttribute(seed, 4))
   geometry.setIndex(idx)
-  geometry.boundingSphere = new T.Sphere(new T.Vector3(-140, 30, 1440), 480)
+  geometry.boundingSphere = new T.Sphere(new T.Vector3(-330, 30, 1740), 480)
   material ??= new T.ShaderMaterial({
     side: T.DoubleSide,
     fog: true,
@@ -36,13 +36,16 @@ export function bats() {
       uniform float batTime,flight;
       #include <fog_pars_vertex>
       vec3 path(float t){
-        // Out from the crevices below the deck, together above the water, then
-        // up and apart over the east side.
-        vec2 along=vec2(-.303,.953),out_=vec2(.953,.303);
-        float wide=mix((seed.y-.5)*120.,(seed.y-.5)*(14.+80.*t*t),smoothstep(0.,.16,t));
-        vec2 p=vec2(-482.,1396.)+along*wide+out_*(12.+760.*t);
-        p+=along*(24.*sin(t*7.+batTime*.05)+3.*sin(t*61.+seed.z*40.));
-        float y=9.6+smoothstep(.01,.12,t)*(8.+6.*seed.z)+t*t*46.*(.5+seed.y)+1.4*sin(t*83.+seed.w*30.);
+        // Out from the crevices below the deck, together down the middle of the
+        // lake as it bends south-east, then up and apart. The curve follows
+        // the mid-channel line of the mapped water.
+        const vec2 a=vec2(-500.,1450.),b=vec2(-370.,1520.),c=vec2(-215.,1720.),d=vec2(-160.,2034.);
+        float k=1.-t;
+        vec2 p=k*k*k*a+3.*k*k*t*b+3.*k*t*t*c+t*t*t*d;
+        vec2 way=normalize(k*k*(b-a)+2.*k*t*(c-b)+t*t*(d-c)),along=vec2(-way.y,way.x);
+        float wide=(seed.y-.5)*mix(150.,16.+90.*t*t,smoothstep(0.,.2,t));
+        p+=along*(wide+9.*sin(t*9.+batTime*.05)+3.*sin(t*61.+seed.z*40.))+way*10.*k;
+        float y=10.2+smoothstep(0.,.07,t)*(6.+7.*seed.z)+smoothstep(.1,.9,t)*(10.+34.*seed.y)+1.4*sin(t*83.+seed.w*30.);
         return vec3(p.x,y,p.y);
       }
       void main(){

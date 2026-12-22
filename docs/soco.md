@@ -23,7 +23,7 @@ Twelve buildings with a lobby keep the roof level that saved games know. The hot
 
 - The 1969 stone pavilion (657084) stands open on its City outline. Its height is the City and lidar peak. The shell curve, piers, ribs and benches are estimated from photographs.
 - The guitarist by the trail is our own bronze figure at the spot recorded by OSM node 281230952. It is not a likeness of the statue there and has no collision.
-- Bats leave the Congress Avenue bridge from 17:12 to 19:00 and stream east. Real winter flights are far smaller. One draw call of 8,000 triangles, moved in the vertex shader.
+- Bats leave the Congress Avenue bridge from 17:12 to 19:00 and stream down the lake. Real winter flights are far smaller. One draw call of 8,000 triangles, moved in the vertex shader.
 
 ## References
 
