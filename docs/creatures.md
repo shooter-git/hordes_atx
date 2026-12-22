@@ -37,10 +37,13 @@ body and a model of their own, on one shared footing in `src/creatures/`.
 4. **Holding a player**: call `arena.hold(p, m, at)` every tick. The player can
    look, shoot and heave free, and comes loose by themself once nothing calls it,
    so nobody can be left stuck.
-5. **Body**: a `Species` in `bestiary.ts` naming the model file and making a
+5. **Garages**: `arena.route(m, p)` is the next point to walk to when a garage's decks
+   lie between it and someone; walk straight when it gives nothing. `arena.decks(roof)`
+   says whether a roof is one. `tests/garage-hunt.test.ts` follows each kind in and out.
+6. **Body**: a `Species` in `bestiary.ts` naming the model file and making a
    `CreatureView`. Most are a `Body` with an `Anatomy` (limbs, gait, soft parts,
    clips), updated from `m.beast`.
-6. **Sounds**: add names to `cues.ts`, using recordings the game already has.
+7. **Sounds**: add names to `cues.ts`, using recordings the game already has.
 
 ## Clips
 

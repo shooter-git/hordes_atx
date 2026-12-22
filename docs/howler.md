@@ -22,6 +22,7 @@ its own cry and its own gesture:
 | Scatter | Arms crossed, then flung wide | Those already near you go round, and close from every side |
 | Gather | Both arms up, drawing in | A wall of bodies between you and it |
 
+It follows you into a garage, a deck at a time, for as long as it knows you are there.
 It rests 11 to 17 s between calls, and uses the crowd: it keeps 19 to 36 m off
 and backs away behind whoever is nearest.
 

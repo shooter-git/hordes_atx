@@ -48,6 +48,9 @@ to the end. Below 30% it doesn't run either.
 It dies two ways: shot off a wall it shuts joint by joint as it falls and lands
 as a bundle; on the ground its neck lets go of all its turns at once.
 
+In a garage it goes in at the gate and up the ramps after you like anything else on
+foot. Under a ceiling it doesn't pounce, climb or shove you off an edge.
+
 ## The body
 
 `pipeline/creatures/spire/form.py` is the sculpt: strokes in order, sampled by
