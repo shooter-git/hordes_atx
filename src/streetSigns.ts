@@ -1,5 +1,6 @@
 import { rioPanel } from './rioEleventhStreet'
 import {fourthMarker,markerLettering} from './fourthMarker'
+import { garagePoint } from './garagePlan'
 import sidePosts from './data/sidePosts.json'
 import { avenue } from './avenuePlan'
 import * as T from 'three'
@@ -201,6 +202,8 @@ function fittedPost(x: number, z: number) {
   // Keep both street blades and the Eighth stop together behind the surveyed curb.
   if (x === -941.5 && z === 284.5) return avenue(-812.06,553.72)
   // Leave room for the front overhang of a bus entering from south Rio.
+  // Stand the parking plate past the planted bed on San Antonio.
+  if (x === -586.6 && z === 194.5) return garagePoint(37.15,-16.5)
   if (x === -782 && z === 129) return avenue(-706.21,358.58)
   // Seat the recorded stop and parking poles on the fitted W 11th curb.
   if(x===-734.3 && z===7.5)return avenue(-697.96,227.5)

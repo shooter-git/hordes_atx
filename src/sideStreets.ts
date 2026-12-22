@@ -98,6 +98,9 @@ const countyCrossings: Record<number, number[]> = {
   972: [10.31, 98.73],
 }
 
+// The three crossings beside the county garage are barred, not paired lines.
+const barred: Record<number, number> = { 262: 98.68, 165: 100.62, 972: 10.31 }
+
 // Project each short section independently over the transverse slope.
 // Trim lane separators before drawing the paired lines and stop bars.
 export function countyPaint(row: Profile, mark: Mark, first: number, last: number) {
@@ -132,7 +135,15 @@ export function countyPaint(row: Profile, mark: Mark, first: number, last: numbe
     const start = centre < 30
     const sign = start ? 1 : -1
     const s = start ? Math.max(first + 1.32, centre) : Math.min(last - 1.32, centre)
-    for (const edge of [s - 1.15, s + 1.15]) stripe(edge, 0.28 - row.width, row.width - 0.28, 0.15)
+    if (barred[row.id] === centre) {
+      // Worn bars lie along the lanes at Tenth and San Antonio.
+      const n = Math.floor((row.width * 2 - 0.5) / 1.5)
+      for (let i = 0; i <= n; i++) {
+        const d = (i - n / 2) * 1.5
+        for (const t of [-1.2, -0.4, 0.4])
+          mark(s + t, d, s + t + 0.8, d, 0.56, (i * 5 + t * 10 + row.id) % 3 > 1 ? 0xb9b7ad : 0xcfcdc3)
+      }
+    } else for (const edge of [s - 1.15, s + 1.15]) stripe(edge, 0.28 - row.width, row.width - 0.28, 0.15)
     // The western block of Tenth is one way toward San Antonio.
     if (!row.direction || row.direction === -sign)
       stripe(s + sign * 1.98, row.direction ? -half : sign * 0.18, sign * half, 0.34)

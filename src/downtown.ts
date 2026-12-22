@@ -115,6 +115,8 @@ import {byPfluger,byFirst,replacedSpan,underLamar,lowerGrade} from './bridgeGrad
 import { ParkingFill } from './parkingFill'
 import {countyGarage,inGarage} from './garagePlan'
 import {garageWire} from './garageWire'
+import {sanAntonioPosts,atCornerLight} from './sanAntonioPlan'
+import {sanAntonioStreet,curvedLight} from './sanAntonioStreet'
 import {parkingPoint} from './parkingSites'
 import {parkingFor, openParking, parkingMouth} from './parkingCuts'
 import {parkingInterior} from './parkingInterior'
@@ -881,6 +883,7 @@ export class Downtown extends T.Group {
       if (isWestTenthNorth(b.id)) posts.push(...westTenthNorthPosts(b))
       if (isPeaseCampus(b.id)) posts.push(...peasePosts(b))
       if (b.id==='507697') posts.push(...westTenthSignPosts())
+      if (b.id===countyGarage) posts.push(...sanAntonioPosts())
       if (b.id==='622559') posts.push(...yardPosts())
       if (isRioNorth(b.id)) posts.push(...rioNorthPosts(b))
     }
@@ -1703,6 +1706,7 @@ export class Downtown extends T.Group {
               northLamp(extra,light,pt,a,b,s,reach,angle)
               return
             }
+            if (atCornerLight(pt(a,b,0))) return curvedLight(extra,light,pt,a,b,-s,reach)
             if (!reach) {
               const post = 0x353c38
               extra.cyl(post, ...pt(a, b, 1.98), 0.074, 3.96, 0, 0, 9)
@@ -1775,6 +1779,7 @@ export class Downtown extends T.Group {
     if(c.buildings.some(b=>b.id==='484770')) nuecesNinthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='502964')) nuecesTenthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='507697')) westTenthStripes(extra,this.ground)
+    if(c.buildings.some(b=>b.id===countyGarage)) sanAntonioStreet(extra,this.ground)
     if(c.buildings.some(b=>b.id==='734780')) peaseStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='552344')) rioStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='529730')) lotLines(extra,this.ground)

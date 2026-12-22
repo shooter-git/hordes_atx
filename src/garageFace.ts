@@ -19,6 +19,8 @@ const cream = 0xcbbfa9,
   yellow = 0xd9ac32,
   white = 0xe9e6da,
   red = 0xb23a35
+// The bands stand proud of the slab ends behind them.
+const F = W + 0.03
 const at = (u: number, v: number, y: number): V => {
   const [x, z] = garagePoint(u, v)
   return [x, y, z]
@@ -57,16 +59,16 @@ function fins(a: number, b: number) {
 export function garageFace(g: Batch, lights: Batch, near: boolean) {
   for (const v of piers) box(g, cream, W - 0.221, v, 36.41, 0.421, v === piers[0] ? 0.84 : 0.741, 14.72)
   for (const [i, [y, h]] of faceBands.entries()) {
-    box(g, cream, W - 0.123, 0, (y + h) * 0.5, 0.246, D * 2, h - y)
+    box(g, cream, F - 0.138, 0, (y + h) * 0.5, 0.276, D * 2, h - y)
     if (!near) continue
-    box(g, 0xbca789, W + 0.004, 0, y + 0.035, 0.022, D * 2, 0.055)
-    box(g, 0xe2d4b8, W + 0.009, 0, h - 0.048, 0.028, D * 2, 0.057)
+    box(g, 0xbca789, F + 0.004, 0, y + 0.035, 0.022, D * 2, 0.055)
+    box(g, 0xe2d4b8, F + 0.009, 0, h - 0.048, 0.028, D * 2, 0.057)
     // Joints between the cast panels, at the piers and the corner block.
     for (const v of [-D + 0.86, 1.18, 2.1, 11.46])
-      box(g, joint, W + 0.002, v, (y + h) / 2, 0.012, 0.028, h - y - 0.02)
-    weather(g, y, h, i)
+      box(g, joint, F + 0.002, v, (y + h) / 2, 0.012, 0.028, h - y - 0.02)
+    weather(g, h, i)
     if (i === 3) {
-      box(g, 0x827d73, W + 0.018, 0, h - 0.416, 0.048, D * 2, 0.028)
+      box(g, 0x827d73, F + 0.018, 0, h - 0.416, 0.048, D * 2, 0.028)
       box(g, 0x705f53, W - 0.117, 0, h - 0.035, 0.36, D * 2 + 0.12, 0.078)
     }
     if (i === 0) continue
@@ -118,35 +120,26 @@ export function garageFace(g: Batch, lights: Batch, near: boolean) {
     tenthScreens(g)
     for (const v of [2.25, -8.55]) {
       // Small floodlights below the first band, on surface conduit.
-      box(g, 0x33322f, W + 0.11, v, 33.42, 0.17, 0.24, 0.17)
-      box(g, 0x8d8779, W + 0.015, v, 32.95, 0.025, 0.028, 0.8)
-      box(lights, 0xffe3ae, W + 0.12, v, 33.325, 0.12, 0.17, 0.02)
+      box(g, 0x33322f, F + 0.11, v, 33.42, 0.17, 0.24, 0.17)
+      box(g, 0x8d8779, F + 0.015, v, 32.95, 0.025, 0.028, 0.8)
+      box(lights, 0xffe3ae, F + 0.12, v, 33.325, 0.12, 0.17, 0.02)
     }
   }
 }
 
-// Rain carries dust off the ledges between the fins. The streaks thin out
-// downward, and a pale tide line follows the foot of each band.
-function weather(g: Batch, y: number, h: number, floor: number) {
-  for (let i = 0; i < 26; i++) {
-    const v = -D + 0.7 + i * 1.5 + 0.6 * Math.sin(i * 2.7 + floor * 1.9)
-    const drop = (h - y) * (0.3 + 0.5 * Math.abs(Math.sin(i * 1.71 + floor * 4.3)))
-    const wide = 0.05 + 0.13 * Math.abs(Math.sin(i * 3.3 + floor))
-    const d = W + 0.008
+// Rain carries dust off the ledges and leaves faint streaks down the bands.
+function weather(g: Batch, h: number, floor: number) {
+  const d = F + 0.008
+  for (let i = 0; i < 34; i++) {
+    const v = -D + 0.6 + i * 1.16 + 0.5 * Math.sin(i * 2.7 + floor * 1.9)
+    const drop = 0.25 + 0.6 * Math.abs(Math.sin(i * 1.71 + floor * 4.3))
+    const wide = 0.025 + 0.05 * Math.abs(Math.sin(i * 3.3 + floor))
     g.quad(
       at(d, v + wide, h - 0.08),
       at(d, v - wide, h - 0.08),
-      at(d, v - wide * 0.2, h - 0.08 - drop),
-      at(d, v + wide * 0.35, h - 0.08 - drop),
-      i % 3 ? 0xb9ab94 : 0xa89b85
-    )
-    if (i % 4) continue
-    g.quad(
-      at(d, v + 0.75, y + 0.07),
-      at(d, v - 0.6, y + 0.07),
-      at(d, v - 0.42, y + 0.2),
-      at(d, v + 0.4, y + 0.3),
-      0xd6cbb6
+      at(d, v - wide * 0.6, h - 0.08 - drop),
+      at(d, v + wide * 0.5, h - 0.08 - drop),
+      [0xbeb29c, 0xb9ac95, 0xc3b7a1][i % 3]
     )
   }
 }
@@ -154,10 +147,10 @@ function weather(g: Batch, y: number, h: number, floor: number) {
 // A yellow clearance bar crosses the north drive and ends on a slim post.
 function entrance(g: Batch) {
   const { a, b } = driveCuts[2]
-  box(g, yellow, W + 0.02, (a + b) / 2, 32.665, 0.05, b - a + 0.34, 0.23)
-  box(g, 0x8f8b7d, W + 0.33, a - 0.12, 31.75, 0.06, 0.06, 2.46)
-  box(g, yellow, W + 0.17, a - 0.12, 32.9, 0.36, 0.07, 0.07)
-  const f = wall(g, garagePoint(W, b), garagePoint(W, a), 0)
+  box(g, yellow, F + 0.02, (a + b) / 2, 32.665, 0.05, b - a + 0.34, 0.23)
+  box(g, 0x8f8b7d, F + 0.33, a - 0.12, 31.75, 0.06, 0.06, 2.46)
+  box(g, yellow, F + 0.17, a - 0.12, 32.9, 0.36, 0.07, 0.07)
+  const f = wall(g, garagePoint(F, b), garagePoint(F, a), 0)
   lettering(f, 'CLEARANCE 6 FT 2 IN', (b - a) / 2, 32.665, 0.048, 0.115, 0x2b2923)
   // Wheel-scuffed guards on the jambs.
   for (const v of [a + 0.02, b - 0.02]) {
@@ -169,7 +162,7 @@ function entrance(g: Batch) {
 // Our own wording. Each plate keeps the size and place of the kind of notice
 // seen here: two parking warnings, a strip on the wire, a caution at the pier.
 function notices(g: Batch) {
-  const face = (v: number) => wall(g, garagePoint(W, v + 0.5), garagePoint(W, v - 0.5), 0)
+  const face = (v: number) => wall(g, garagePoint(F, v + 0.5), garagePoint(F, v - 0.5), 0)
   for (const v of [7.6, -1.95]) {
     const f = face(v)
     f.box(0x8d9089, 0.5, 33.38, 0.018, 0.6, 0.84, 0.02)

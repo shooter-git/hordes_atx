@@ -53,7 +53,14 @@ function regions(u: number, v: number, y: number, indoors: boolean): string[] {
       out.push('drive' + i)
   })
   if (!indoors) {
-    if (u > halfWidth) out.push('east side')
+    if (u > halfWidth) {
+      // The planted bed on San Antonio opens only toward the sidewalk.
+      if (u < 33.3) out.push('walk')
+      if (v > -16 && v < -5.2 && u < 36.7) out.push('lawn')
+      if (u > 37.2) out.push('curb')
+      if (v > -4.4) out.push('east south')
+      if (v < -16.7) out.push('east north')
+    }
     if (u < -halfWidth) out.push('west side')
     if (v < -halfLength) out.push('north side')
     if (v > halfLength) out.push('south side')
@@ -130,6 +137,14 @@ function build() {
     }
   })
   for (const u of [-34, 34]) for (const v of [-22.3, 22.3]) add(u, v, 0, false)
+  for (const [u, v] of [
+    [32.6, -3.9],
+    [37.7, -3.9],
+    [32.6, -8],
+    [32.6, -17.2],
+    [37.7, -17.2],
+  ])
+    add(u, v, 0, false)
   const n = list.length
   table = new Float64Array(n * n).fill(Infinity)
   for (let i = 0; i < n; i++)
