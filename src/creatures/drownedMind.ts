@@ -338,7 +338,7 @@ function think(a: Arena, m: Zombie, players: Player[]) {
         a.hold(p, m, { x: m.x + Math.sin(m.yaw) * 0.75, y, z: m.z - Math.cos(m.yaw) * 0.75 })
       if (mind.loose) {
         mind.loose += dt
-        p.held && (p.held.grip = 0.99)
+        if (p.held) p.held.grip = 0.99
         if (mind.loose > 0.35 || p.held?.by !== m.id) {
           a.release(p)
           mind.loose = 0
@@ -389,7 +389,8 @@ function think(a: Arena, m: Zombie, players: Player[]) {
         g = wet ? k.up : a.ground(x, z, m.y + 1)
       m.speed = k.bankDash
       // Not up a wall, a steep bank or a dock.
-      const free = g - m.y < (m.y < -0.5 ? 2.6 : 0.9) && !a.blocked(x, z, 0.4)
+      const from = a.water(m.x, m.z) ? -0.9 : a.ground(m.x, m.z, m.y + 1)
+      const free = g - from < (from < -0.5 ? 2 : 0.5) && !a.blocked(x, z, 0.4)
       if (free) {
         m.x = x
         m.z = z

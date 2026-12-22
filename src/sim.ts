@@ -3769,7 +3769,7 @@ export class Simulation extends City{
   // Only awake bodies fall, so check those first.
   const c=horde.corpse
   const oldest=this.corpses.length>c.cap?this.corpses.map(m=>m.dead).sort((a,b)=>b-a)[c.cap]:Infinity
-  const gone=(m:Zombie)=>m.hp<=0&&(m.dead>=c.life||(m.flesh??1)<=0||m.dead>=oldest)
+  const gone=(m:Zombie)=>m.hp<=0&&m.kind!=='brood'&&(m.dead>=c.life||(m.flesh??1)<=0||m.dead>=oldest)
   if(this.awake.some(gone)||s.zombies!==this.roster){
    let kept=0
    for(const m of s.zombies)if(!gone(m))s.zombies[kept++]=m

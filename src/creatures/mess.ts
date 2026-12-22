@@ -11,7 +11,7 @@ const drops = 260,
   pools = 24,
   birds = 36
 
-type Drop = { p: T.Vector3; v: T.Vector3; size: number; colour: T.Color; left: number }
+type Drop = { p: T.Vector3; v: T.Vector3; size: number; colour: T.Color; left: number; clear?: boolean }
 type Puff = { p: T.Vector3; v: T.Vector3; size: number; age: number; life: number }
 type Bird = { p: T.Vector3; v: T.Vector3; age: number; beat: number }
 
@@ -94,10 +94,12 @@ export class Mess extends T.Group {
 
   /** Throws n drops from a point, most of them along a direction. */
   spray(at: T.Vector3, n: number, colour: number, speed = 2.6, along?: T.Vector3, size = 0.035) {
+    // Lake water leaves no mark where it lands.
+    const clear = colour === water
     for (let i = 0; i < n && this.drops.length < drops; i++) {
       const v = new T.Vector3(Math.random() - 0.5, Math.random() * 0.8, Math.random() - 0.5).multiplyScalar(speed)
       if (along) v.addScaledVector(along, speed * (0.6 + Math.random() * 0.8))
-      this.drops.push({ p: at.clone(), v, size: size * (0.45 + Math.random() * 1.5), colour: new T.Color(colour).multiplyScalar(0.6 + Math.random() * 0.6), left: 3 })
+      this.drops.push({ p: at.clone(), v, size: size * (0.45 + Math.random() * 1.5), colour: new T.Color(colour).multiplyScalar(0.6 + Math.random() * 0.6), left: 3, clear })
     }
   }
   /** Grit and dust from the ground, spreading outward. */
@@ -152,7 +154,7 @@ export class Mess extends T.Group {
       d.left -= dt
       const y = this.floor(d.p)
       if (d.p.y < y || d.left <= 0) {
-        if (d.left > 0 && Math.random() < 0.5) this.splat(d.p.setY(y), d.size * (3 + Math.random() * 5), d.colour)
+        if (d.left > 0 && !d.clear && Math.random() < 0.5) this.splat(d.p.setY(y), d.size * (3 + Math.random() * 5), d.colour)
         this.drops.splice(i, 1)
         continue
       }
@@ -243,6 +245,8 @@ export class Mess extends T.Group {
     if (own) own.needsUpdate = true
   }
 }
+/** The colour of thrown lake water. */
+export const water = 0xb9cfcb
 const dustColour = new T.Color(0x9c9284)
 const slickColours: { [kind: string]: T.Color } = {
   bile: new T.Color(0x5b4a1c),

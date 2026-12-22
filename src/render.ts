@@ -28,7 +28,7 @@ import { vehicle, cockpit, seats } from './fleet'
 import { cabinReady, dressVehicle, driveCabin, fleetReady, loadFleet } from './fleetModel'
 import { Flight } from './flight'
 import { Hands, ammoCache, pickup } from './gear'
-import { Batch, hash } from './mesh'
+import { Batch, hash, lit } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
 import { ammoCrate, attitude, gunAim, payload, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
@@ -51,6 +51,10 @@ export function sunlight(hour: number) {
     Math.sin(lat) * u - Math.cos(lat) * Math.sin(d)
   )
 }
+const murk = new T.Color()
+const ember = new T.Color(0xff9a4a)
+const unlit = lit.clone()
+unlit.color.setScalar(0.09)
 const moonlight = new T.Color(0x99c3ff)
 const warm = new T.Color(0xffb074),
   noon = new T.Color(0xffe9c5)
@@ -237,6 +241,7 @@ export class GameView {
       day = clamp((dir.y + 0.18) * 5.6, 0),
       hot = clamp(1 - Math.abs(dir.y) * 2.65, 0)
     night.value = 1 - day
+    this.horde.menagerie.day = day
     this.horde.light(inside ? 0 : night.value * gridPower.value, lampAtlas.value)
     groundLight(hour)
     squareSun.value.copy(dir)
@@ -367,6 +372,10 @@ export class GameView {
           const sag = o.userData.fleet ? 0.3 : 1
           o.rotation.set(0, -v.yaw, v.hp ? 0 : 0.32 * sag)
           if (!v.hp) o.position.y -= 0.22 * sag
+          // Something has it by the gunwale.
+          const tip = this.horde.menagerie.lean.get(v.id)
+          if (tip) o.rotation.set(tip.pitch, -v.yaw, tip.roll, 'YXZ')
+          else o.rotation.order = 'XYZ'
         }
       }
       for (const a of sim.state.gas) {
@@ -679,13 +688,37 @@ export class GameView {
     const [ahead, eye] = (ride && seats[ride.name]) ?? [0, p.vehicle ? 1.46 : 1.62]
     const yaw = ride?.yaw ?? 0
     cam.position.set(p.x + Math.sin(yaw) * ahead, p.y + eye + (ride?.wing && !ride.wing.landed ? 0 : bob), p.z - Math.cos(yaw) * ahead)
-    cam.rotation.set(p.pitch + this.effects.shake * (Math.random() - 0.5) * 0.16, -p.yaw, -(ride?.wing?.bank ?? 0) * .35, 'YXZ')
+    // A boat with something hanging off its side takes your eye down with it.
+    const tip = ride && this.horde.menagerie.lean.get(ride.id)
+    cam.rotation.set(p.pitch + (tip?.pitch ?? 0) * 0.5 + this.effects.shake * (Math.random() - 0.5) * 0.16, -p.yaw, (tip?.roll ?? 0) * 0.6 - (ride?.wing?.bank ?? 0) * .35, 'YXZ')
     this.focus.update(p, dt, zoomStep, !!ride?.air && p.aim && ride.hp > 0)
     cam.fov = this.focus.fov
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
     this.light(sim.state.hours, !!p.inside, sim.state.tick)
+    // A lobby something has taken: its lamps are out, and what light there is
+    // comes from the thing itself.
+    const taken = !!p.inside && this.horde.menagerie.taken(sim, p.inside),
+      { gloom } = this.horde.menagerie
+    if (taken) {
+      this.hemi.color.lerp(ember, 0.75 * Math.min(1, gloom.glow))
+      this.hemi.groundColor.lerp(ember, 0.3 * Math.min(1, gloom.glow))
+      this.hemi.intensity = 0.3 + 0.42 * gloom.glow
+      this.sun.intensity = 0.12
+    }
+    // Pulled under by one of the Drowned: green dark, and nothing past your hands.
+    const below = !p.inside && cam.position.y < 0.055 && sim.water(cam.position.x, cam.position.z)
+    if (below) {
+      const fog = this.scene.fog as T.FogExp2,
+        deep = clamp(-cam.position.y / 1.1, 0)
+      fog.color.setRGB(0.035, 0.062, 0.04).multiplyScalar((1 - 0.45 * deep) * (1 - 0.7 * night.value))
+      fog.density = 0.3 + 0.18 * deep
+      this.sky.visible = false
+      this.scene.background = murk.copy(fog.color)
+    } else if (this.scene.background === murk) this.scene.background = null
     const room = this.place(sim, p, dt)
+    const lamps = room?.getObjectByName('lamps') as T.Mesh | undefined
+    if (lamps) lamps.material = taken ? unlit : lit
     const visible = this.prepareScene()
     // Allocate detailed skins by their projected size on a dense phone.
     // Keep the existing count limit and give priority to visible figures.

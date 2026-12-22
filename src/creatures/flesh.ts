@@ -25,17 +25,24 @@ export type FleshUniforms = {
   pores: { value: number }
   /** Blood behind thin skin pulsing, 0 to 1. */
   pulse: { value: number }
+  /** What the lit parts (18) give off, over their own paint. */
+  lit: { value: T.Color }
+  /** How far the skin rises with a breath, in the packed mesh's units, and where in the breath it is (radians). */
+  breath: { value: T.Vector2 }
 }
 
 const vertexHead = `
 attribute vec2 part;
 uniform float wound[${regions}];
 uniform int gone;
+uniform vec2 breath;
+varying float vKind;
 varying float vWound;
 varying float vGone;
 varying float vStump;
 `
 // Parts 0 to 7 can be torn off; part 8+n is what shows once part n is gone.
+// 16 is ordinary; 17 is cut out by the sheet's alpha (weed, hair, line); 18 is lit.
 const vertexBody = `
 #include <begin_vertex>
 int limb = int(part.x + .5);
@@ -43,10 +50,14 @@ vWound = wound[int(part.y + .5)];
 bool torn = limb < 8 ? ((gone >> limb) & 1) == 1 : limb < 16 ? ((gone >> (limb - 8)) & 1) == 0 : false;
 vGone = torn ? 1. : 0.;
 vStump = limb >= 8 && limb < 16 ? 1. : 0.;
+vKind = limb == 17 ? 1. : limb == 18 ? 2. : 0.;
+if (breath.x > 0. && limb < 17) transformed += normal * breath.x * (.5 + .5 * sin(breath.y + 5. * position.x + 7. * position.y + 3. * position.z));
 `
 const fragmentHead = `
 uniform sampler2D detail;
 uniform float wet, drained, pores, pulse;
+uniform vec3 lit;
+varying float vKind;
 varying float vWound;
 varying float vGone;
 varying float vStump;
@@ -58,6 +69,7 @@ vec4 tile;
 const colour = `
 if (vGone > .5) discard;
 thin = sampledDiffuseColor.a;
+if (vKind > .5 && vKind < 1.5) { if (thin < .42) discard; thin = .55; }
 diffuseColor.a = 1.;
 near = 1. - smoothstep(9., 26., length(vViewPosition));
 tile = texture2D(detail, vMapUv * pores);
@@ -109,6 +121,7 @@ vec3 blood = mix(vec3(.95, .23, .075), vec3(1.25, .20, .08), pulse);
   outgoingLight += thin * hemisphereLights[0].skyColor * blood * diffuseColor.rgb * (.10 + .22 * pulse);
 #endif
 outgoingLight += edge * edge * .4 * (reflectedLight.indirectDiffuse + .35 * reflectedLight.directDiffuse);
+if (vKind > 1.5) outgoingLight += diffuseColor.rgb * lit;
 `
 
 let blank: T.DataTexture | undefined
@@ -129,11 +142,13 @@ export function flesh(sheets: { map: T.Texture | null; normalMap: T.Texture | nu
     drained: { value: 0 },
     pores: { value: pores },
     pulse: { value: 0 },
+    lit: { value: new T.Color(0, 0, 0) },
+    breath: { value: new T.Vector2() },
   }
   const mat = new T.MeshStandardMaterial({ map: sheets.map, normalMap: sheets.normalMap, metalness: 0 })
   // The sheets' first row is their top, which turns the relief's green over.
   mat.normalScale.set(1, -1)
-  mat.customProgramCacheKey = () => 'creature-flesh-v1'
+  mat.customProgramCacheKey = () => 'creature-flesh-v2'
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { detail: sheets.detail })
     light.lend(s.uniforms)

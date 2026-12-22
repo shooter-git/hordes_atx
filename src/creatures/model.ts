@@ -34,6 +34,11 @@ type Decoder = { decodeGltfBuffer(target: Uint8Array, count: number, size: numbe
 
 const base = () => new URL('models/creatures/', new URL(import.meta.env.BASE_URL, document.baseURI)).href
 const detail: T.IUniform<T.Texture> = { value: null as unknown as T.Texture }
+/** The skin tile they share, for surfaces that are not a body's (src/creatures/lair.ts). */
+export function skinDetail() {
+  detail.value ??= plainDetail()
+  return detail
+}
 let detailLoading: Promise<void> | undefined
 
 /** Unpacks <name>.bin. No page needed: the tests read it too. */
@@ -121,6 +126,8 @@ export async function loadModel(name: string, renderer: T.WebGLRenderer, light: 
       const skin = spare.get(form)?.pop() ?? flesh(sheets.get(form)!, light, forms.get(form)!.pores)
       skin.uniforms.wound.value.fill(0)
       for (const k of ['gone', 'wet', 'drained', 'pulse'] as const) skin.uniforms[k].value = 0
+      skin.uniforms.lit.value.setRGB(0, 0, 0)
+      skin.uniforms.breath.value.set(0, 0)
       return skin
     },
     undress: (form, skin) => {

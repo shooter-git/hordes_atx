@@ -6,21 +6,32 @@ import * as T from 'three'
 import type { ActorLight } from '../actorLight'
 import { infectedReady, sculpted } from '../infected'
 import type { Kind, Player, Sfx, Simulation, Zombie } from '../sim'
-import { bestiary } from './bestiary'
+import { bestiary, everybody, speciesOf } from './bestiary'
+import { Doors, lightLair } from './brood'
+import { broodlingSpecies } from './broodling'
 import { cues } from './cues'
 import { minds } from './minds'
 import { Mess } from './mess'
 import { loadModel, type Model } from './model'
+import { Wake } from './wake'
 
 export type Scene = {
   sim: Simulation
   player: Player
   quality: number
   dt: number
+  /** Daylight, 0 to 1. */
+  day: number
   /** Where the camera is. */
   eye: T.Vector3
   view?: T.Frustum
   mess: Mess
+  /** What shows on the lake. */
+  wake: Wake
+  /** Vehicles something is hanging off: radians about their length and their width. */
+  lean: Map<string, { roll: number; pitch: number }>
+  /** How strong the light is in whatever has put a room's own lights out. */
+  gloom: { glow: number }
   /** The world the creatures stand in, for pieces that come off them. */
   world: T.Object3D
   /** The drawn ground (kerbs and decks included) under a point, near its height. */
@@ -43,6 +54,10 @@ export type Species = {
 const spin = new T.Vector3()
 export class Menagerie extends T.Group {
   readonly mess = new Mess()
+  readonly wake = new Wake()
+  readonly gloom = { glow: 0.62 }
+  private readonly doors: Doors
+  readonly lean = new Map<string, { roll: number; pitch: number }>()
   private readonly models = new Map<string, Model>()
   private readonly views = new Map<string, CreatureView>()
   private readonly thrown = new Map<string, T.Object3D>()
@@ -51,14 +66,18 @@ export class Menagerie extends T.Group {
   private readonly shadow = new T.Vector3()
   private sim?: Simulation
   private clock = 0
+  /** Daylight now, 0 to 1, for whatever gives off its own light. */
+  day = 1
   constructor(private readonly light: ActorLight) {
     super()
-    this.add(this.mess)
+    lightLair(light)
+    this.doors = new Doors(light)
+    this.add(this.mess, this.wake.mesh, this.doors)
   }
   /** Fetches every kind's body, one after another. Never fails: a kind without one keeps its stand-in. */
   async load(renderer: T.WebGLRenderer, small: boolean) {
     if (typeof document === 'undefined') return
-    for (const species of Object.values(bestiary)) {
+    for (const species of everybody()) {
       if (this.models.has(species.file)) continue
       try {
         this.models.set(species.file, await loadModel(species.file, renderer, this.light, small))
@@ -71,6 +90,10 @@ export class Menagerie extends T.Group {
     const species = bestiary[kind]
     return !!species && this.models.has(species.file)
   }
+  /** Whether a Brood has this room, alive or dead. */
+  taken(sim: Simulation, room: string) {
+    return (sim.active ?? sim.state.zombies).some((m) => m.kind === 'brood' && m.inside === room)
+  }
   /** The moves a kind knows, for looking at them one by one (bench/showroom.mjs). */
   moves(kind: Kind) {
     return minds[kind]?.moves
@@ -79,7 +102,7 @@ export class Menagerie extends T.Group {
   samples() {
     // Kept: their shaders last as long as they do.
     const out: CreatureView[] = []
-    for (const [kind, species] of Object.entries(bestiary)) {
+    for (const [kind, species] of [...Object.entries(bestiary), ['crawler', broodlingSpecies] as const]) {
       const model = this.models.get(species.file)
       if (model) out.push(species.make(model, { id: 'sample', kind, x: 0, y: 0, z: 0, yaw: 0, hp: 1, mass: 0 } as unknown as Zombie))
     }
@@ -110,7 +133,7 @@ export class Menagerie extends T.Group {
     }
     const eye = new T.Vector3(p.x, p.y + 1.6, p.z)
     const scene: Scene = {
-      sim, player: p, quality, dt, eye, view, floor, mess: this.mess, world: this,
+      sim, player: p, quality, dt, day: this.day, eye, view, floor, mess: this.mess, wake: this.wake, lean: this.lean, gloom: this.gloom, world: this,
       cue: (name, at, id) => {
         const every = cues[name]?.every ?? 0,
           key = name + id
@@ -122,10 +145,11 @@ export class Menagerie extends T.Group {
         if (cue?.dust && !p.inside && at.distanceTo(eye) < 90) this.mess.dust(at, ...cue.dust)
       },
     }
+    this.lean.clear()
     const rest: Zombie[] = [],
       seen = new Set<string>()
     for (const m of list) {
-      const species = bestiary[m.kind],
+      const species = speciesOf(m),
         model = species && this.models.get(species.file)
       if (!model) {
         rest.push(m)
@@ -146,6 +170,8 @@ export class Menagerie extends T.Group {
         this.views.delete(id)
       }
     this.fling(sim)
+    this.wake.update(dt)
+    this.doors.update(sim, !!p.inside, eye, this.day, dt)
     this.mess.update(dt, eye, p.inside ? undefined : sim.state.slicks, floor)
     return rest
   }
