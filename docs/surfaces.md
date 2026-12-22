@@ -15,17 +15,17 @@ The materials every block shares. All of the maps are drawn by code in this repo
 
 ## Where they go
 
-- `src/skyLight.ts` holds one palette by sun height. The dome, the haze on every material, the sun, the fill light and anything that mirrors the sky read it.
+- `src/skyLight.ts` holds one palette by sun height. The dome, the haze on every material, the sun, the fill light and anything that mirrors the sky read it. The haze is worked out at the vertices, because a street is painted several times over; only the final fade is per pixel.
 - `src/facadeSkin.ts` draws the generic buildings: brick courses, ashlar, stucco, concrete and curtain wall, with set-back windows, blinds, rooms with depth, lit rooms at night and a few broken or boarded panes. Glass reflects the sky and the roofline baked in the skyline probes.
 - `src/weathering.ts` ages painted walls, level faces and paving in world space. It also draws the fallen leaves on walks and the turf on lawns.
 - `src/roadSurface.ts` adds wheel wear, oil drips, tarred and open cracks, utility cuts, iron covers and rare puddles.
 - `src/shopGlass.ts` puts a room behind shopfronts and mirrors the street in them. About one retail pane in twelve is boarded and one in fifteen smashed.
 - `src/rooftops.ts` gives ordinary roofs a parapet, patched membrane, cooling units, vents and a hatch. `src/litter.ts` leaves paper, cartons and cans in the gutters. Both join the painted batch of their block, so neither adds a draw call.
-- `src/trees.ts` tells live oak, cedar elm and crape myrtle apart. Leaves let the sun through. Street trees cast shadows on High and Ultra, where the sun's pass draws one flat strip a limb and stops after the trees near its view. Each spray takes its own shade as a whole, because a card turned to the eye would cut through the same card turned to the sun.
+- `src/trees.ts` tells live oak, cedar elm and crape myrtle apart. Leaves let the sun through. Street trees cast shadows on High and Ultra, where the sun's pass draws one flat strip a limb and stops after the trees near its view. Limbs and leaves share one shadow program. Each spray takes its own shade as a whole, because a card turned to the eye would cut through the same card turned to the sun.
 
 ## Low and phones
 
-Low, and Medium on phones, compile the same materials without `FINE_DETAIL` (`finish` and `setFineDetail` in `src/weathering.ts`): generic walls and windows keep the plain shader they had before this work, painted walls don't age, and there is no fine grain, drips, covers, fallen leaves, smashed panes or rooms behind small windows. It is a define because a software renderer runs both sides of a branch. A session compiles one version of each material; only a change of preset across that line compiles the other.
+Low, and Medium on phones, compile the same materials without `FINE_DETAIL` (`finish` and `setFineDetail` in `src/weathering.ts`): generic walls, windows and shopfronts keep the plain shaders they had before this work under the new sky colours, painted walls don't age, and there is no fine grain, covers, utility cuts, fallen leaves, or boarded and smashed panes. It is a define because a software renderer runs both sides of a branch. A session compiles one version of each material; only a change of preset across that line compiles the other.
 
 A new material that uses `weatherGlsl`, `skyGlsl` or `townGlass` should be passed through `finish`, or it always draws the Low version. End a shared shader piece with a newline if its last line is a directive.
 
