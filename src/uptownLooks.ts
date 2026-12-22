@@ -8,7 +8,6 @@ import { survey } from './uptownPlan'
 const tile = 0x8c5a46,
   lime = 0xd2c7af,
   buff = 0xb39a7c,
-  shell = 0xd9cdb6,
   comp = 0x5e5853
 const L = (clad: Clad, paint: number, trim: number, rest: Partial<Look> = {}): Look => ({ clad, paint, trim, ...rest })
 export const hall = (rest: Partial<Look> = {}) =>
@@ -69,6 +68,8 @@ const named: Record<string, Style> = {
   '526723': { kind: 'hall', look: hall({ floor: 3.05, pitch: 2.75, w: 0.4, h: 0.46, paint: 0xa98e70, transom: false }) },
   '526236': { kind: 'hall', look: hall({ floor: 3.05, pitch: 2.75, w: 0.4, h: 0.46, paint: 0xa98e70, transom: false }) },
   '551554': { kind: 'hall', look: limestone({ arched: true }) },
+  // The research library: two blank limestone storeys over a glazed base.
+  '653897': { kind: 'lab', look: laboratory({ clad: 'stone', paint: 0xcfc3aa, pitch: 11, floor: 8.4, w: 0.16, h: 0.84, sill: 0.08, bands: false, sills: false, glass: 0x5b6a6c }) },
   '656127': { kind: 'hall', look: hall({ pitch: 5, floor: 6.5, w: 0.44, h: 0.66, arched: true, paint: 0xa57e62 }) },
   '734456': { kind: 'hall', look: limestone() },
   '675538': { kind: 'hall', look: hall({ foot: { clad: 'stone', paint: lime, h: 8.5 }, w: 0.55 }) },
@@ -78,6 +79,9 @@ const named: Record<string, Style> = {
   '655081': { kind: 'lab', look: laboratory({ w: 0.52, h: 0.52 }) },
   '715399': { kind: 'lab', look: laboratory({ w: 0.62, h: 0.62, sill: 0.2 }) },
   '463679': { kind: 'garage', look: garage('brick', buff) },
+  '655726': { kind: 'garage', look: garage('brick', buff) },
+  '502881': { kind: 'garage', look: garage('brick', buff) },
+  '611629': { kind: 'garage', look: garage('brick', buff) },
   '589099': { kind: 'garage', look: garage('brick', buff) },
   '529861': { kind: 'garage', look: garage('brick', buff) },
   '503847': { kind: 'garage', look: garage('brick', 0xb58c62) },
@@ -85,7 +89,7 @@ const named: Record<string, Style> = {
   '570241': { kind: 'garage', look: garage('brick', buff) },
   '613959': { kind: 'lab', look: laboratory({ pitch: 5.5, floor: 9, w: 0.42, h: 0.7, sill: 0.14 }) },
   '594130': { kind: 'lab', look: laboratory({ pitch: 5.5, floor: 9, w: 0.42, h: 0.7, sill: 0.14 }) },
-  '466150': { kind: 'office', look: office(0xd8d0c2, { w: 0.7, h: 0.72, sill: 0.12, glass: 0x40535e }) },
+  '466150': { kind: 'office', look: office(0xb9ab93, { clad: 'stone', pitch: 4.2, w: 0.74, h: 0.72, sill: 0.12, panes: 3, glass: 0x40535e }) },
   '551631': { kind: 'lab', look: laboratory({ clad: 'stone', paint: 0xd9cbae, w: 0.34, h: 0.75, sill: 0.1, bands: false, pitch: 2.8 }) },
   // The Drag and West Campus.
   '733792': { kind: 'store', look: store('stone', 0xd6c8ad, 0x9c7a55, { w: 0.6, h: 0.55 }) },
@@ -105,7 +109,7 @@ const named: Record<string, Style> = {
   '503131': { kind: 'tower', look: tower(0xd4d3cc, 0x4a6a78, { w: 0.76, h: 0.74, balcony: 2 }) },
   '626512': { kind: 'garage', look: garage('brick', 0xa36a4c, { street: 'shops' }) },
 }
-for (const id of ['663258', '533878', '594257', '714509', '529270', '566642'])
+for (const id of ['699548', '663258', '533878', '594257', '714509', '529270', '566642'])
   named[id] = { kind: 'church', look: L('stone', 0xd9cbb0, 0xece2cd, { pitch: 5, floor: 9, w: 0.3, h: 0.72, sill: 0.14, deep: 0.35, arched: true, glass: 0x3a3550, roof: 0x6a4a3b, overhang: 0.7, street: 'lobby' }) }
 
 /** Position tests follow the street lines, in metres from the Capitol. */
@@ -154,4 +158,3 @@ function guess(b: Building): Style {
   if (h < 7.5 && size < 900) return { kind: 'store', look: store(pick<Clad>(['brick', 'plain', 'stone'], k), pick([brown, 0xcfc2a8, gold, red], k >> 2), 0xe0d6c3, { street: k % 3 ? 'shops' : 'lobby' }) }
   return { kind: 'office', look: office(pick([0xcdbda1, 0xc9b99c, 0xd8cfbf, 0xb89672, 0xbfb5a5], k), { clad: k % 3 === 0 ? 'brick' : 'concrete', ribbon: k % 4 === 0, w: pick([0.7, 0.5, 0.82], k >> 3) }) }
 }
-void shell

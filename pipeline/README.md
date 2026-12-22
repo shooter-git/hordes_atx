@@ -217,3 +217,7 @@ node bench/signals.mjs
 ```
 
 The browser scripts use a local production build by default. The first looks along each of the 26 shared streets from both directions and adds 28 exterior views. The second reloads a local snapshot for each lighting state and checks that the two signal phases render identically after power loss.
+
+## Uptown roofs, trees and paths
+
+After `python pipeline/fetch.py --survey`, run `python pipeline/uptown.py --grid raw/uptown.npz --existing trees.json` to rebuild `src/data/uptown.json` and `src/data/uptownTrees.json`. The first run bins the flight and saves it at the `--grid` path; later runs read it back. `--existing` takes a JSON list of `[x, z]` tree sites that the game already plants outside the City inventory, so none is doubled. `python pipeline/uptown_walks.py extract.json` rebuilds `src/data/uptownWalks.json` from an Overpass JSON extract of highway ways and their nodes; the script names the bounding box. [The study](../docs/uptown.md) separates what is measured from what is inferred.

@@ -7,6 +7,7 @@ import { City } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
 import { profileStreets } from '../src/streetProfiles'
 import { shopPaint, shops } from '../src/storefront'
+import { streetSheet } from '../src/streetSheets'
 import { shopAtlas } from '../src/shopAtlas'
 import type { World } from '../src/world'
 
@@ -68,13 +69,17 @@ test('district glazing covers dark frontage, keeps custom rows and stays in the 
     }
     if (kinds.length) seen.set(b.id, kinds)
   }
-  for (const id of ['592649', '625411', '528308', '588021', '527469', '463431', '588686']) {
+  // Uptown walls carry their own windows and decks, so the shared overlay leaves them alone.
+  for (const id of ['592649', '625411', '573761']) {
+    assert.equal(streetSheet(id), 'uptown')
+    assert.ok(!seen.has(id), id)
+  }
+  for (const id of ['528308', '588021', '527469', '463431', '588686']) {
     assert.ok(
       seen.get(id)?.some((k) => k < 6),
       id
     )
   }
-  assert.equal(seen.get('573761')?.filter((k) => k === 6 || k === 7).length, 60 * 4)
   assert.equal(seen.get('677681')?.filter((k) => k === 8).length, 8 * 4)
   for (const [id, kind, n] of [
     ['484073', 10, 7],
