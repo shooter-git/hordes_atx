@@ -5,10 +5,13 @@ import { windowBand, windowBox } from './windowGrid'
 import { museum } from './civic'
 import { garageScreen, garageTop, independentTower } from './independent'
 import { Batch, type V } from './mesh'
+import { atOnce } from './slices'
 import type { Building } from './world'
 const metal = 0x566269,
   stone = 0xbab6a3
-export function icon(
+export const icon = (...a: Parameters<typeof raising>) => atOnce(raising(...a))
+/** Builds a landmark a part at a time and returns the height of its landing. */
+export function* raising(
   b: Building,
   x: number,
   y: number,
@@ -16,14 +19,14 @@ export function icon(
   extras: Batch,
   lights: Batch,
   near = true
-) {
+): Generator<void, number> {
   const h = b.h,
     k = b.landmark,
     g = new Batch(),
     light = new Batch()
   let base = h
   if (k === 'capitol') {
-    base = stateHouse(b, g, light, near)
+    base = yield* stateHouse(b, g, light, near)
   } else if (k === 'ut') {
     base = 21
     mainTower(g, light, h)
@@ -162,24 +165,26 @@ export function icon(
     const w = 22
     for (let f = 3; f < h; f += 3.35) g.box(stone, 0, f, 0, w, 0.58, w)
   }
-  const merge = (source: Batch, dest: Batch) => {
-    if (!source.pos.length) return
-    const start = dest.pos.length / 3,
-      theta = k === 'ut' ? -campus.angle : -0.32
+  // Turn it into place on the block.
+  const theta = k === 'ut' ? -campus.angle : -0.32
+  const cos = Math.cos(theta),
+    sin = Math.sin(theta)
+  for (const [source, dest] of [
+    [g, extras],
+    [light, lights],
+  ]) {
+    const start = dest.pos.length / 3
     for (let i = 0; i < source.pos.length; i += 3) {
+      if (i % 90000 === 0) yield
       const a = source.pos[i],
         d = source.pos[i + 2]
-      dest.pos.push(
-        x + a * Math.cos(theta) + d * Math.sin(theta),
-        y + source.pos[i + 1],
-        z - a * Math.sin(theta) + d * Math.cos(theta)
-      )
+      dest.pos.push(x + a * cos + d * sin, y + source.pos[i + 1], z - a * sin + d * cos)
     }
+    if (start * 3 === dest.pos.length) continue
+    yield
     for (const val of source.rgb) dest.rgb.push(val)
     for (const val of source.uv) dest.uv.push(val)
     for (const idx of source.idx) dest.idx.push(idx + start)
   }
-  merge(g, extras)
-  merge(light, lights)
   return base
 }

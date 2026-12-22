@@ -24,7 +24,12 @@ import { Downtown, night, surfaces, asphalt, concrete, earth } from './downtown'
 import { GorgerBody, loadGorger } from './gorger'
 import { Horde } from './horde'
 import { handheld } from './device'
+import { gritTile } from './fleetShade'
 import { made, rehearse, sent } from './shaders'
+import { studio } from './propArt'
+import { paintingShops } from './shopAtlas'
+import { slices } from './slices'
+import { uploader } from './upload'
 import { SteadyLights } from './steadyLights'
 import { Effects } from './effects'
 import { RoomCache } from './roomCache'
@@ -35,7 +40,7 @@ import { Hands, ammoCache, pickup } from './gear'
 import { Batch, hash } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
-import { ammoCrate, attitude, gunAim, payload, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
+import { ammoCrate, attitude, gunAim, payload, type Pickup, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
 import { animateGrackle, chargePad, kitModel, lookThrough, supplyCrate } from './grackle'
 import { dressKits, kitCase, speakerModel, winchLine } from './kitArt'
 import { kitByName, mariachi } from './upgrades'
@@ -319,25 +324,33 @@ export class GameView {
     for (const g of this.city.freeway?.here ?? []) collect(g)
     return meshes
   }
+  private prop(id: string, make: () => T.Group) {
+    if (!this.props.has(id)) {
+      const obj = make()
+      this.props.set(id, obj)
+      this.scene.add(obj)
+    }
+    const obj = this.props.get(id)!
+    obj.visible = true
+    return obj
+  }
+  private stands(p: Player, v: Vehicle) {
+    return p.vehicle !== v.id && dist(p, v) <= (v.air || v.wing ? 900 : 320)
+  }
+  private loot(a: Pickup) {
+    const kit = kitByName.get(a.name)
+    return this.prop(a.id + a.name, () => (a.name === mariachi ? speakerModel() : kit === 'flame' || kit === 'pod' ? kitModel(kit) : kit ? kitCase(kit) : pickup(a.name)))
+  }
   place(sim: Simulation, p: Player, dt: number) {
     for (const o of this.props.values()) o.visible = false
     this.city.visible = !p.inside
     const room = this.interiors.show(p.inside ? sim.access.find((a) => a.id === p.inside) : undefined)
-    const prop = (id: string, make: () => T.Group) => {
-      if (!this.props.has(id)) {
-        const obj = make()
-        this.props.set(id, obj)
-        this.scene.add(obj)
-      }
-      const obj = this.props.get(id)!
-      obj.visible = true
-      return obj
-    }
+    const prop = (id: string, make: () => T.Group) => this.prop(id, make)
     if (!p.inside) {
       // Only once a run is drawn: the menu and the city come first.
       void loadFleet()
       for (const v of sim.state.vehicles) {
-        if (p.vehicle === v.id || dist(p, v) > (v.air || v.wing ? 900 : 320)) continue
+        if (!this.stands(p, v)) continue
         const key = v.id + v.name
         // The modelled body takes over from its stand-in once it's here.
         const stale = this.props.get(key)
@@ -438,8 +451,7 @@ export class GameView {
         continue
       }
       if (a.inside !== p.inside || dist(a, p) > 45) continue
-      const kit = kitByName.get(a.name)
-      const o = prop(a.id + a.name, () => (a.name === mariachi ? speakerModel() : kit === 'flame' || kit === 'pod' ? kitModel(kit) : kit ? kitCase(kit) : pickup(a.name)))
+      const o = this.loot(a)
       const stamp = a.inside || this.city.children.length
       if (o.userData.stamp !== stamp || o.position.x !== a.x || o.position.z !== a.z) {
         room?.updateMatrixWorld(true)
@@ -636,6 +648,64 @@ export class GameView {
     this.light(hour, false, tick)
     this.render()
   }
+  // What the first frame would otherwise stop to make: pictures drawn in
+  // script, the kerbs underfoot, the streets' way to the graphics card.
+  // Shiny armour mirrors a sky that three.js blurs on the graphics card, with
+  // shaders of its own that a material's ordering would stop and wait for.
+  private async sheen() {
+    const blur = new T.PMREMGenerator(this.renderer),
+      sky = studio()
+    let target: T.WebGLRenderTarget | undefined
+    await slices(rehearse(this.renderer, this.scene, () => (target = blur.fromEquirectangular(sky))))
+    await made(this.renderer)
+    return () => {
+      target?.dispose()
+      blur.dispose()
+      sky.dispose()
+    }
+  }
+  private *readying(sim: Simulation, p: Player): Generator<void, void> {
+    gritTile()
+    yield
+    yield* paintingShops()
+    yield* this.city.paving.near(p.x, p.z, 160)
+    for (const v of sim.state.vehicles)
+      if (!p.inside && this.stands(p, v)) {
+        yield
+        this.prop(v.id + v.name, () => vehicle(v.name, v.id))
+      }
+    for (const a of sim.state.pickups)
+      if (a.name !== ammoCrate && a.inside === p.inside && dist(a, p) <= 45) {
+        yield
+        this.loot(a)
+      }
+    yield
+    this.camera.position.set(p.x, p.y + 1.62, p.z)
+    this.camera.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
+    const upload = uploader(this.renderer, this.camera)
+    this.prepareScene()
+    const view = new T.Frustum().setFromProjectionMatrix(
+      new T.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)
+    )
+    let batch: T.Mesh[] = [],
+      size = 0
+    for (const group of [this.city.land, this.city.bands, ...[...this.city.cells.values()].flatMap((c) => [c.group, c.details])]) {
+      if (!group?.visible) continue
+      for (const o of group.children) {
+        if (!(o instanceof T.Mesh) || o instanceof T.InstancedMesh || !o.visible || !view.intersectsObject(o)) continue
+        batch.push(o)
+        const { index, attributes } = o.geometry as T.BufferGeometry
+        size += (index?.count ?? 0) * 4 + attributes.position.count * 32
+        if (size < 4e6) continue
+        yield
+        upload(batch)
+        batch = []
+        size = 0
+      }
+    }
+    yield
+    upload(batch)
+  }
   /**
    * Makes the shaders a run opens with before it starts, without holding up
    * the page. `report` hears the share made so far. `plain` leaves out the
@@ -648,6 +718,8 @@ export class GameView {
       loadGorger(),
       plain || this.horde.dress(this.renderer, mobile || cfg.quality < 2),
     ])
+    await slices(this.readying(sim, p))
+    const sheen = await this.sheen()
     // One of each thing that may walk or drive into view, and a driver's seat.
     const gorger = new GorgerBody(),
       extras = new T.Group()
@@ -658,11 +730,11 @@ export class GameView {
     // A still view at Low and Medium is drawn three ways: straight to the
     // screen, into the street's cache, and from it.
     for (let i = this.quality < 2 ? 3 : 1; i > 0; i--) {
-      rehearse(this.renderer, this.scene, () => this.draw(sim, p, 0, []), pictures)
-      await new Promise((resolve) => setTimeout(resolve))
+      await slices(rehearse(this.renderer, this.scene, () => this.draw(sim, p, 0, []), pictures))
     }
     this.scene.remove(extras)
     gorger.dispose()
+    sheen()
     // Nothing was drawn: what keeps its last picture must draw it anew.
     this.background.invalidate()
     this.sun.shadow.needsUpdate = true

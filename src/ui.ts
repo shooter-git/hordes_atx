@@ -40,7 +40,8 @@ export function toast(s: string) {
   toastTimer = window.setTimeout(() => ($('toast').hidden = true), 2400)
 }
 export function init() {
-  distress()
+  // A turn of its own: the page has only just been read.
+  setTimeout(distress)
   $('sound').innerHTML = svg(cfg.volume ? 'sound' : 'mute')
   $('full').innerHTML = svg('full')
   $('ashes').innerHTML = Array.from(

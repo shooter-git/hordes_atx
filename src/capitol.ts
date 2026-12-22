@@ -39,9 +39,10 @@ function opening(f: Face, t: number, base: number, w: number, h: number, level: 
 }
 // Use the street-level outline for the perimeter. Build belt courses as
 // returns around each step, keeping the recessed portals free of walls.
-function fronts(g: Batch, ring: Point[], near: boolean) {
+function* fronts(g: Batch, ring: Point[], near: boolean): Generator<void, void> {
   const rng = random(533822)
   for (let i = 0; i < ring.length; i++) {
+    if (i % 4 === 0) yield
     const a = ring[i],
       b = ring[(i + 1) % ring.length],
       u = (a[0] + b[0]) / 2,
@@ -350,9 +351,10 @@ function center(g: Batch) {
   g.cyl(rail, -0.03, 74 - datum, -43.58, 0.091, 12.26)
   g.cyl(rail, 1.26, 73.41 - datum, 34.38, 0.092, 9)
 }
-export function stateHouse(b: Building, g: Batch, light: Batch, near: boolean) {
+/** Yields between its parts. */
+export function* stateHouse(b: Building, g: Batch, light: Batch, near: boolean): Generator<void, number> {
   const ring = facadeWalls(b).p.map(([x, z]) => statePoint(x, z))
-  fronts(g, ring, near)
+  yield* fronts(g, ring, near)
   // Close the parapet on the actual outline. Keep the middle of the
   // south arch free below the roof.
   g.cap(ring, 58.642 - datum, flashing)
@@ -362,10 +364,12 @@ export function stateHouse(b: Building, g: Batch, light: Batch, near: boolean) {
     if (lip.length > 2) g.cap(lip, 64.72 - datum, flashing)
   }
   for (const sign of [-1, 1]) {
+    yield
     wing(g, sign, near)
     if (sign > 0) portico(g, near)
     else northPortico(g, near)
   }
+  yield
   center(g)
   cupola(g, light, near)
   // The existing nine-metre gameplay landing is aligned to map north.

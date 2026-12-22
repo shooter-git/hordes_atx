@@ -46,10 +46,17 @@ function staticColors(rgb: ArrayLike<number>) {
   return new T.BufferAttribute(data, 3, true)
 }
 
+// Four bytes a vertex: a graphics card wants each one to start on a multiple of
+// four, so the last is spare. The direction is off by less than half a degree.
 function staticNormals(src: ArrayLike<number>) {
-  const data = new Int16Array(src.length)
-  for (let i = 0; i < src.length; i++) data[i] = Math.round(src[i] * 32767)
-  return new T.BufferAttribute(data, 3, true)
+  const count = src.length / 3,
+    data = new Int8Array(count * 4)
+  for (let i = 0; i < count; i++) {
+    data[i * 4] = Math.round(src[i * 3] * 127)
+    data[i * 4 + 1] = Math.round(src[i * 3 + 1] * 127)
+    data[i * 4 + 2] = Math.round(src[i * 3 + 2] * 127)
+  }
+  return new T.BufferAttribute(data, 4, true)
 }
 
 export class Batch {
