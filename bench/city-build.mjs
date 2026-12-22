@@ -10,6 +10,7 @@
 //   node bench/city-build.mjs --same=../other          compare every array against another checkout
 //                                                  (normals may be kept in fewer bits there)
 //   node bench/city-build.mjs --first                  the first map alone, without Zilker Park
+//   node bench/city-build.mjs --beside                 what Zilker Park moves of the first map when it joins
 //
 // Each run is a fresh process, as each visit is a fresh page: most of the
 // build runs before the engine has compiled it. The stages are the simulation
@@ -314,6 +315,7 @@ function compare(a, b, joined) {
   // tree, so each of its arrays is looked for by content.
   if (joined) {
     const others = {}
+    const lost = new Map()
     const have = new Set(Object.values(B.list).map((e) => e.hash))
     for (const [name, e] of Object.entries(A.list)) {
       if (have.has(e.hash)) {
@@ -331,6 +333,7 @@ function compare(a, b, joined) {
       }
       const box = [Infinity, Infinity, -Infinity, -Infinity]
       for (let i = 0; i < list.length; i += 3) {
+        lost.set(`${list[i]},${list[i + 1]},${list[i + 2]}`, name)
         box[0] = Math.min(box[0], list[i])
         box[1] = Math.min(box[1], list[i + 2])
         box[2] = Math.max(box[2], list[i])
@@ -338,6 +341,21 @@ function compare(a, b, joined) {
       }
       wrong.push(`${name}: x ${Math.round(box[0])} to ${Math.round(box[2])}, z ${Math.round(box[1])} to ${Math.round(box[3])}`)
     }
+    // A mesh across the park's edge is another one, though most of it stands
+    // where it did. These are the corners that are nowhere any more.
+    for (const [name, e] of Object.entries(B.list)) {
+      if (!/position$/.test(name)) continue
+      const list = view(B, e)
+      for (let i = 0; i < list.length; i += 3) lost.delete(`${list[i]},${list[i + 1]},${list[i + 2]}`)
+    }
+    const gone = new Map()
+    for (const [at, name] of lost) {
+      const [x, , z] = at.split(',').map(Number),
+        g = gone.get(name) ?? [0, Infinity, Infinity, -Infinity, -Infinity]
+      gone.set(name, [g[0] + 1, Math.min(g[1], x), Math.min(g[2], z), Math.max(g[3], x), Math.max(g[4], z)])
+    }
+    for (const [name, [n, x, z, X, Z]] of gone)
+      wrong.push(`  ${name}: ${n} corners gone, x ${x.toFixed(1)} to ${X.toFixed(1)}, z ${z.toFixed(1)} to ${Z.toFixed(1)}`)
     return { same, near, rounded: JSON.stringify(others), wrong }
   }
   for (const name of new Set([...Object.keys(A.list), ...Object.keys(B.list)])) {
@@ -392,16 +410,17 @@ else {
       .split(',')
       .map(Number)
     const base = { file, root, phone: flags.phone, first: flags.first }
-    if (flags.same) {
-      const other = resolve(flags.same),
+    if (flags.same || flags.beside) {
+      const other = flags.beside ? root : resolve(flags.same),
         otherFile = join(folder, 'other.mjs')
       await bundle(other, otherFile)
-      const park = !flags.first && existsSync(join(root, 'src/zilker.ts')) && !existsSync(join(other, 'src/zilker.ts'))
+      const park =
+        !!flags.beside || (!flags.first && existsSync(join(root, 'src/zilker.ts')) && !existsSync(join(other, 'src/zilker.ts')))
       let failed = false
       for (const start of starts)
         for (const quality of qualities) {
           child({ ...base, start, quality, save: join(folder, 'new') })
-          child({ ...base, file: otherFile, root: other, start, quality, save: join(folder, 'old') })
+          child({ ...base, file: otherFile, root: other, start, quality, save: join(folder, 'old'), first: flags.first || flags.beside })
           const { same, near, rounded, wrong } = compare(join(folder, 'old'), join(folder, 'new'), park)
           console.log(
             park

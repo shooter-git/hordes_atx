@@ -989,7 +989,7 @@ export class Downtown extends T.Group {
     }, 50)
     this.dome.position.set(-48, this.ground(-33, 2) + 68, 45)
     this.add(this.dome, this.outskirts, this.canopy.group)
-    this.spans = new Scenery((group) => bridges(group, w, asphalt, ground), 140)
+    this.spans = new Scenery((group) => bridges(group, w, asphalt, ground, earth), 140)
     this.add(this.water.mirror, this.gardens, this.spans)
     yield
     // Creek crossings extend far north of the lake streaming boundary.

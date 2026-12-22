@@ -105,7 +105,7 @@ function boardwalk(group:T.Group,r:Road){
   add(group,b,r.name!)
 }
 
-export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:number,z:number)=>number) {
+export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:number,z:number)=>number,earth?:T.Material) {
   railway(group)
   yield
   if(world.roads.some(isFirst)){
@@ -154,7 +154,7 @@ export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:n
     const y=(i:number)=>t.heights[i]*(1-a%1)+t.heights[i+1]*(a%1)
     return y(j)*(1-b%1)+y(j+t.cols)*(b%1)
   }
-  group.add(yield* shoring(world,ground))
+  group.add(yield* shoring(world,ground,earth))
   yield
   add(group,parkingLines(world,ground),'West Fifth and south bank parking')
   yield

@@ -47,7 +47,8 @@ Barton Springs Pool, the gardens, the playground and its train, the canoe racks,
 - The ground (`src/rtin.ts`, `src/parkSheet.ts`, `src/zilkerArt.ts`) comes as 160 m pieces near the camera and one coarse sheet past them. The two share 10 m corners along the old edge.
 - One picture of what covers the ground is painted in the browser from the outlines the first time someone comes near. On a phone it has a quarter of the texels.
 - Woods in play belong to the city's 240 m cells, so near trees, trunks to bump into and distant groves are the same trees. From downtown they are a few wide blocks, without trunks past 640 m.
-- The reeds, rocks and shrubs of the first map's shore are laid out from the first map's own water line (`src/banks.ts`), so they did not move. The park's have a pass of their own.
+- The reeds, rocks and shrubs of the first map's shore are laid out from the first map's own water line (`src/banks.ts`), so they did not move. That shore has a strip of bank between the coarse terrain and the water, drawn with the ground's own material. The park's needs none: its sheet runs on below the water line, and its rocks and rushes stand on it. Rocks and rushes beyond 400 m aren't drawn.
+- What the city mends in the first map's streets has to be done before the park divides them (`clearRoads` in `src/clearance.ts`), or it is lost with the park joined. `node bench/city-build.mjs --beside` builds the city with and without the park and names every corner that is no longer where it was. All of them should lie in the park.
 - From the park, downtown's own towers are drawn out to 3.2 km, and the haze thins (`src/downtown.ts`, `src/render.ts`).
 - The district, its boats, vehicles, supplies and infected are in `src/data/zilker.json`. They are added after everything else, so a save from before the park gains them once and nothing else moves.
 
