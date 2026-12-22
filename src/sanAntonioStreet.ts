@@ -1,14 +1,24 @@
 import { wall } from './frontage'
-import { garagePoint } from './garagePlan'
+import { garagePoint, inGarage } from './garagePlan'
 import type { Batch, V } from './mesh'
 import { lettering } from './rioLetters'
-import { bedRim, bedRise, bedTree, bedWall, cornerLightHeight, hydrant, wrongWay } from './sanAntonioPlan'
+import {
+  bedRim,
+  bedRise,
+  bedTree,
+  bedWall,
+  cornerLightHeight,
+  hydrant,
+  inBed,
+  wrongWay,
+} from './sanAntonioPlan'
+import { trunkFork } from './trees'
+import { squareTrees } from './wooldridge'
 import type { Point } from './world'
 
 type Ground = (x: number, z: number) => number
 const curbTop = 0.165,
   paint = 0.106
-const bark = 0x6b5d4e
 const wave = (a: number, b: number) =>
   0.5 + 0.5 * Math.sin(a * 12.99 + b * 78.23 + Math.sin(a * 3.1 - b * 5.7) * 4)
 
@@ -31,7 +41,8 @@ function lay(
   rim: Point[],
   tile: number,
   point: (u: number, v: number) => V,
-  shade: (u: number, v: number) => number
+  shade: (u: number, v: number) => number,
+  map: (u: number, v: number, x: number, z: number) => Point
 ) {
   const us = rim.map((p) => p[0]),
     vs = rim.map((p) => p[1])
@@ -50,20 +61,28 @@ function lay(
       if (cell.length < 3) continue
       const k = g.pos.length / 3
       // Shade each corner alike in every tile that shares it.
-      for (const [a, b] of cell) g.vertex(...point(a, b), shade(Math.round(a * 20), Math.round(b * 20)))
+      for (const [a, b] of cell) {
+        const p = point(a, b)
+        g.vertex(...p, shade(Math.round(a * 20), Math.round(b * 20)), ...map(a, b, p[0], p[2]))
+      }
       for (let i = 2; i < cell.length; i++) g.idx.push(k, k + i - 1, k + i)
     }
 }
 const greens = [0x72793f, 0x7d8545, 0x6a7238, 0x858a4d, 0x787a45, 0x8c8353]
 const turf = (u: number, v: number) => greens[Math.floor(wave(u, v) * 5.99)]
 
-export function sanAntonioStreet(g: Batch, ground: Ground) {
+// The sidewalk material draws grass where its second coordinate passes 20, and
+// the road material repeats over six metres.
+const blades = (u: number, v: number): Point => [u * 0.72, 60 + v * 0.53]
+const tar = (_u: number, _v: number, x: number, z: number): Point => [x / 6, z / 6]
+
+export function sanAntonioStreet(g: Batch, walk: Batch, parking: Batch, ground: Ground) {
   const at = (u: number, v: number, h: number): V => {
     const [x, z] = garagePoint(u, v)
     return [x, ground(x, z) + h, z]
   }
-  const grass = (rim: Point[]) => lay(g, rim, 0.8, (u, v) => at(u, v, curbTop), turf)
-  bed(g, at)
+  const grass = (rim: Point[]) => lay(walk, rim, 0.8, (u, v) => at(u, v, curbTop), turf, blades)
+  bed(g, walk, at)
   tree(g, ground)
   // A small island of grass divides the two drives.
   const island: Point[] = [
@@ -115,15 +134,15 @@ export function sanAntonioStreet(g: Batch, ground: Ground) {
   ] as Point[][])
     curb(g, at, run, false, 0xbd9b45)
   plug(g, at)
-  street(g, at)
+  street(g, parking, at)
   signs(g, ground)
 }
 
 // The wall is cast in short lengths that step with the street. Dark joints
 // divide them and rust-brown stains run from the lip.
-function bed(g: Batch, at: (u: number, v: number, h: number) => V) {
+function bed(g: Batch, walk: Batch, at: (u: number, v: number, h: number) => V) {
   lay(
-    g,
+    walk,
     bedRim,
     0.74,
     (u, v) => at(u, v, curbTop + bedRise(u)),
@@ -132,7 +151,8 @@ function bed(g: Batch, at: (u: number, v: number, h: number) => V) {
         ? wave(u, v) > 0.45
           ? 0x65523c
           : 0x70603f
-        : turf(u, v)
+        : turf(u, v),
+    blades
   )
   for (let i = 1; i < bedRim.length; i++) {
     const [a, b] = bedRim[i - 1],
@@ -218,28 +238,47 @@ function curb(
   }
 }
 
-// The old tree's trunk swells into ropes of root that grip the bed.
+// The old tree's trunk swells into ropes of root that grip the bed. It wraps
+// the trunk the tree is drawn with and closes on it at the first fork.
 function tree(g: Batch, ground: Ground) {
-  const [x, z] = garagePoint(...bedTree)
-  const y = ground(x, z) + curbTop + bedRise(bedTree[0])
-  const n = 14
+  const point = squareTrees.find(([x, z]) => inBed(...inGarage(x, z)))
+  if (!point) return
+  const [x, z] = point,
+    base = ground(x, z),
+    fork = trunkFork(point)
+  const y = base + curbTop + bedRise(bedTree[0])
+  const n = 30,
+    bark = fork.tone,
+    light = fork.light
+  const top = fork.y + 0.1
   const rings = [
-    [-0.15, 1.02],
-    [0.1, 0.84],
-    [0.32, 0.67],
-    [0.7, 0.54],
-    [1.4, 0.48],
-    [2.3, 0.45],
-    [3.1, 0.36],
+    [0.4, 1.02],
+    [0.66, 0.82],
+    [0.9, 0.67],
+    [1.3, 0.55],
+    [1.9, 0.48],
+    [top - 1.1, 0.42],
+    [top - 0.5, 0.35],
+    [top, 0.18],
   ]
   const start = g.pos.length / 3
-  for (const [h, r] of rings)
+  for (const [k, [h, r]] of rings.entries())
     for (let i = 0; i < n; i++) {
-      const a = (i * 2 * Math.PI) / n
-      const flute =
-        1 + Math.max(0, 0.7 - h) * 0.34 * Math.cos(a * 7 + 0.6) + 0.05 * Math.sin(a * 5 + h * 2)
-      const c = [bark, 0x5d5043, 0x776958][Math.floor(wave(i, h * 3) * 2.99)]
-      g.vertex(x + r * flute * Math.cos(a), y + h, z + r * flute * Math.sin(a), c)
+      // Deep furrows run up the bark between broken plates.
+      const a = (i * 2 * Math.PI) / n,
+        furrow = i % 2,
+        plate = wave(i >> 1, k)
+      const swell = 1 + Math.max(0, 1.2 - h) * 0.3 * Math.cos(a * 7 + 0.6) - furrow * 0.07 + 0.05 * plate
+      const lean = (h + 0.7) / (fork.y + 0.7)
+      g.vertex(
+        x + fork.x * lean + r * swell * Math.cos(a),
+        base + h,
+        z + fork.z * lean + r * swell * Math.sin(a),
+        bark,
+        0,
+        0,
+        light * (furrow ? 0.55 : 0.95 + 0.4 * plate)
+      )
     }
   for (let k = 0; k < rings.length - 1; k++)
     for (let i = 0; i < n; i++) {
@@ -256,12 +295,12 @@ function tree(g: Batch, ground: Ground) {
         d = 0.6 + reach * t,
         b = a + 0.32 * Math.sin(j * 1.7 + k * 1.3) * t
       const to: V = [x + d * Math.cos(b), y + 0.3 * (1 - t) ** 1.6 - 0.05 * t, z + d * Math.sin(b)]
-      root(g, from, to, 0.17 - 0.045 * (k - 1), 0.17 - 0.045 * k, j % 2 ? bark : 0x786a57)
+      root(g, from, to, 0.17 - 0.045 * (k - 1), 0.17 - 0.045 * k, bark, light * (j % 2 ? 0.95 : 1.2))
       from = to
     }
   }
 }
-function root(g: Batch, a: V, b: V, r: number, s: number, c: number) {
+function root(g: Batch, a: V, b: V, r: number, s: number, c: number, light: number) {
   const len = Math.hypot(b[0] - a[0], b[2] - a[2]),
     ox = -(b[2] - a[2]) / len,
     oz = (b[0] - a[0]) / len
@@ -279,7 +318,7 @@ function root(g: Batch, a: V, b: V, r: number, s: number, c: number) {
         c,
         0,
         0,
-        0.8 + 0.2 * Math.sin(t)
+        light * (0.7 + 0.3 * Math.sin(t))
       )
     }
   for (let i = 0; i < 4; i++) g.idx.push(k + i, k + i + 5, k + i + 1, k + i + 1, k + i + 5, k + i + 6)
@@ -307,14 +346,15 @@ function plug(g: Batch, at: (u: number, v: number, h: number) => V) {
 }
 
 // Patches, sealed cracks and iron covers in the roadway by the corner.
-function street(g: Batch, at: (u: number, v: number, h: number) => V) {
+function street(g: Batch, parking: Batch, at: (u: number, v: number, h: number) => V) {
   const slab = (rim: Point[], c: number) =>
     lay(
-      g,
+      parking,
       rim,
       1.2,
       (u, v) => at(u, v, paint - 0.008),
-      (u, v) => (wave(u, v) > 0.5 ? c : c + 0x060605)
+      (u, v) => (wave(u, v) > 0.5 ? c : c + 0x060605),
+      tar
     )
   slab(
     [
@@ -323,7 +363,7 @@ function street(g: Batch, at: (u: number, v: number, h: number) => V) {
       [41.3, -6.4],
       [41.2, -12.4],
     ],
-    0x5f5e5a
+    0x8d8a86
   )
   slab(
     [
@@ -332,7 +372,7 @@ function street(g: Batch, at: (u: number, v: number, h: number) => V) {
       [48.9, -23.6],
       [49.1, -28.9],
     ],
-    0x686662
+    0xa29e99
   )
   slab(
     [
@@ -341,28 +381,25 @@ function street(g: Batch, at: (u: number, v: number, h: number) => V) {
       [39.4, -31.4],
       [39.3, -34.1],
     ],
-    0x615f5b
+    0x959189
   )
   // Tar follows cracks that wander down the lanes.
   for (const [u, v, U, V] of [
-    [39.2, 6, 40.1, -4.5],
     [41.9, 2, 41.3, -9],
-    [38.9, -14.5, 41.8, -19],
     [40.2, -22.4, 38.2, -29.5],
     [46.2, -18, 47.4, -9.5],
-    [43.4, -33.6, 36.9, -28.2],
   ]) {
-    const n = 12
+    const n = 34
     const p = (i: number): Point => [
-      u + ((U - u) * i) / n + 0.24 * Math.sin(i * 2.1 + u * 3),
-      v + ((V - v) * i) / n + 0.2 * Math.sin(i * 1.3 + v),
+      u + ((U - u) * i) / n + 0.16 * Math.sin(i * 0.61 + u * 3) + 0.05 * Math.sin(i * 1.9),
+      v + ((V - v) * i) / n + 0.06 * Math.sin(i * 1.3 + v),
     ]
     for (let i = 0; i < n; i++) {
       const [a, b] = p(i),
         [c, d] = p(i + 1),
         l = Math.hypot(c - a, d - b),
-        ox = (-(d - b) / l) * 0.03,
-        oy = ((c - a) / l) * 0.03
+        ox = (-(d - b) / l) * (0.014 + 0.012 * wave(i, u)),
+        oy = ((c - a) / l) * (0.014 + 0.012 * wave(i, u))
       g.quad(
         at(a - ox, b - oy, paint - 0.002),
         at(a + ox, b + oy, paint - 0.002),

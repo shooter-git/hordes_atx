@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { FrontSide, Ray, Vector3 } from 'three'
+import { FrontSide, Ray, Vector3, type Mesh } from 'three'
 import { MeshBVH } from 'three-mesh-bvh'
 import { City } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
@@ -13,13 +13,14 @@ import { createSim, type Simulation } from '../src/sim'
 import { profileStreets } from '../src/streetProfiles'
 import { signsFor } from '../src/streetSigns'
 import { squareTrees } from '../src/wooldridge'
+import { grove, trunkFork } from '../src/trees'
 import type { World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
 const city = new City(world)
 const display = profileStreets(clearRoads(world), world)
 const drawn = new Batch()
-sanAntonioStreet(drawn, city.ground)
+sanAntonioStreet(drawn, drawn, drawn, city.ground)
 
 async function visit(u: number, v: number) {
   const sim = await createSim(world, ['visitor'])
@@ -122,6 +123,26 @@ test('The corner paths and the stair door stay clear between the crossing and th
   const signs = signsFor(display, city).map(([x, z]) => inGarage(x, z))
   assert.ok(signs.some(([u, v]) => Math.hypot(u - 37.15, v + 16.5) < 0.05))
   assert.ok(!signs.some(([u, v]) => inBed(u, v)))
+})
+
+test('The flared trunk closes on the first fork of the tree that is drawn', (t) => {
+  // Skip rasterizing the shared leaf texture in this CPU geometry check.
+  const ctx = { beginPath() {}, moveTo() {}, quadraticCurveTo() {}, stroke() {}, ellipse() {}, fill() {} }
+  const old = Object.getOwnPropertyDescriptor(globalThis, 'document')
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: { createElement: () => ({ getContext: () => ctx }) },
+  })
+  t.after(() => {
+    if (old) Object.defineProperty(globalThis, 'document', old)
+    else Reflect.deleteProperty(globalThis, 'document')
+  })
+  const [tree] = squareTrees.filter(([x, z]) => inBed(...inGarage(x, z)))
+  const limbs = (grove([tree], city.ground).children[0] as Mesh).geometry.getAttribute('base')
+  const fork = trunkFork(tree),
+    [x, z] = tree
+  for (const [k, d] of [x + fork.x, city.ground(x, z) + fork.y, z + fork.z].entries())
+    assert.ok(Math.abs(limbs.getComponent(1, k) - d) < 0.001)
 })
 
 test('The infected walk round the bed wall to a player in the stair or on the lawn', async () => {

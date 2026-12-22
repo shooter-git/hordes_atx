@@ -1779,7 +1779,7 @@ export class Downtown extends T.Group {
     if(c.buildings.some(b=>b.id==='484770')) nuecesNinthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='502964')) nuecesTenthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='507697')) westTenthStripes(extra,this.ground)
-    if(c.buildings.some(b=>b.id===countyGarage)) sanAntonioStreet(extra,this.ground)
+    if(c.buildings.some(b=>b.id===countyGarage)) sanAntonioStreet(extra,walk,parking,this.ground)
     if(c.buildings.some(b=>b.id==='734780')) peaseStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='552344')) rioStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='529730')) lotLines(extra,this.ground)
