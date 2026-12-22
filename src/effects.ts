@@ -1,3 +1,4 @@
+import { cues } from './creatures/cues'
 import * as T from 'three'
 import { arms, gunAim, mountedGun, weapons, type Fire, type Player, type Simulation, type Sfx, type Zombie } from './sim'
 import { dist } from './city'
@@ -182,6 +183,10 @@ export class Effects extends T.Group {
       // A crawler slides out of its caul in a spray of fluid.
       this.spray(12, [0x5c0d08, 0x8a6a48], () => ({ x: e.x, y: e.y + 0.7, z: e.z, vx: wobble(3), vy: 0.6 + Math.random() * 2, vz: wobble(3), size: 0.14, grow: 2.4, life: 0.6, look: look.drop, fall: 8, roll: turn(), floor: e.y }))
       this.onGround(0x3f1009, { x: e.x, y: e.y, z: e.z, size: 1.3, from: 0.4, spread: 1.2, life: 40, look: mark.pool, alpha: 0.85, turn: turn() })
+    } else if (e.type === 'beast') {
+      // A creature's weight in the ground, harder the closer it is.
+      const k = cues[e.name]?.shake ?? 0
+      if (k) this.shake = Math.max(this.shake, k / Math.max(1, dist(e, p) / 6))
     } else if (e.type === 'step' && e.name === 'gorger') {
       // The ground shakes under a Gorger's tread, harder the closer it is.
       this.shake = Math.max(this.shake, 0.6 / Math.max(1, dist(e, p) / 6))

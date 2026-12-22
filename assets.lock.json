@@ -40,6 +40,98 @@
       "license": "own"
     },
     {
+      "path": "public/models/creatures/brood-whole-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/brood-whole-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/brood.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/broodling-whole-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/broodling-whole-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/broodling.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/drowned-whole-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/drowned-whole-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/drowned.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/flesh-detail.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/gorger-grown-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/gorger-grown-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/gorger-huge-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/gorger-huge-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/gorger-small-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/gorger-small-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/gorger.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/howler-body-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/howler-body-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/howler.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/spire-body-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/spire-body-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/creatures/spire.bin",
+      "license": "own"
+    },
+    {
       "path": "public/models/fleet/bike-cab.bin",
       "license": "own"
     },
@@ -193,26 +285,6 @@
     },
     {
       "path": "public/models/fleet/zoox.bin",
-      "license": "own"
-    },
-    {
-      "path": "public/models/gorger/gorger.bin",
-      "license": "own"
-    },
-    {
-      "path": "public/models/gorger/gorger.gltf",
-      "license": "own"
-    },
-    {
-      "path": "public/models/gorger/gorger_color.jpg",
-      "license": "own"
-    },
-    {
-      "path": "public/models/gorger/gorger_normal.jpg",
-      "license": "own"
-    },
-    {
-      "path": "public/models/gorger/gorger_rough.jpg",
       "license": "own"
     },
     {
