@@ -2,6 +2,8 @@ import {hillGardens} from './westSeventhHillGardens'
 import {westSeventhHillSigns,westSeventhHillSignPosts} from './westSeventhHillSigns'
 import {westEighthSigns,westEighthSignPosts} from './westEighthSigns'
 import {westNinthSigns,westNinthSignPosts} from './westNinthSigns'
+import { isWaterloo, waterlooPosts } from './waterlooPlan'
+import { isRaineyRow, raineyRowPosts } from './raineyRowPlan'
 import {westSeventhHillStripes} from './westSeventhHillStreet'
 import {westEighthStripes} from './westEighthStreet'
 import {westNinthStripes} from './westNinthStreet'
@@ -844,6 +846,8 @@ export class Downtown extends T.Group {
     }
     for (const b of w.buildings) {
       if (b.id==='552344') posts.push(...rioStreetPosts())
+      if (isWaterloo(b.id)) posts.push(...waterlooPosts())
+      if (isRaineyRow(b.id)) posts.push(...raineyRowPosts(b.id))
       if (isRioVilla(b.id)) posts.push(...rioVillaPosts(b))
       if(isWestNinthNorth(b.id)) posts.push(...westNinthNorthPosts(b))
       if(isWestSeventhHillNorth(b.id)) posts.push(...westSeventhHillNorthPosts(b))

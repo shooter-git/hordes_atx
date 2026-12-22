@@ -24,6 +24,7 @@ import {westWalk} from './bremondPlan'
 import {plazaGrade as countyPlazaGrade} from './plazaGrade'
 import {plazaFixtures,plazaRoof} from './justicePlan'
 import {cathedralWalk} from './cathedralSteps'
+import {waterlooDeck} from './waterlooPlan'
 import {streetSheet,updateStreetHeights} from './streetSheets'
 import {lowerTurnCut,westSeventhLane} from './sideStreets'
 import {streetDecks} from './streetDecks'
@@ -291,6 +292,10 @@ export class City {
   }
   if(this.creeks){
    const y=creekDeck(x,z,level)??creekRoad(x,z,level)
+   if(y!==undefined)return y
+  }
+  if(this.hasCapitol){
+   const y=waterlooDeck(x,z,level)
    if(y!==undefined)return y
   }
   if(this.first&&byFirst(x,z)){

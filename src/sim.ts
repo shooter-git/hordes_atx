@@ -3,6 +3,7 @@ import { parkingLocal, parkingPoint } from './parkingSites'
 import { packedWing, powerWing, pad, shores, type Wing } from './paramotor'
 import {guadStack} from './guadStackPlan'
 import { openingHour, outageHour, simulationHz } from './gridPower'
+import {isRaineyTower} from './raineyTowersPlan'
 import {streetDecks} from './streetDecks'
 import {atTrailBridge, recoverTrail, spanHeight, trailBarrier} from './butlerPlan'
 import {austonian} from './secondWestPlan'
@@ -621,7 +622,7 @@ export class Simulation extends City{
   delete s.players[id]
   this.stale=true
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,postRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,postRevision:1,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,postRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
@@ -631,12 +632,13 @@ export class Simulation extends City{
   state.shots??=[];state.wear??={};state.broken??=[]
   this.state=state
   this.brokenSet=new Set(state.broken)
-  if(streetRevision!==3)for(const p of Object.values(this.state.players)){
-   if(p.roof!=='466199'&&(streetRevision===2||(streetRevision===1&&p.roof!==guadStack)))continue
+  if(streetRevision!==4)for(const p of Object.values(this.state.players)){
+   if(!isRaineyTower(p.roof)&&(streetRevision===3||(p.roof!=='466199'&&(streetRevision===2||(streetRevision===1&&p.roof!==guadStack)))))continue
    const deck=streetDecks.get(p.roof)
    if(!deck||!this.rooms.has(p.roof))continue
    p.y=deck.y+clamp(p.y-deck.oldY,0,1.2)
-   if(!this.onRoof(p.x,p.z,p.roof)){p.x=deck.point[0];p.z=deck.point[1]}
+   // The remodelled towers step, so the old spot may hang over a lower roof.
+   if(isRaineyTower(p.roof)||!this.onRoof(p.x,p.z,p.roof)){p.x=deck.point[0];p.z=deck.point[1]}
   }
   // Preserve a standing or airborne visitor on the old east landing
   // when opening a save from the flat Capitol roof.

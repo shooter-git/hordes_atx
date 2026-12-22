@@ -1,11 +1,15 @@
 import * as T from 'three'
 import { random } from './mesh'
+import { waterlooCleared } from './waterlooPlan'
+import { rowCleared } from './raineyRowPlan'
+import { raineyCleared } from './raineyTowersPlan'
 import square from './data/square.json'
 import type { Point } from './world'
 
 // x, z, height estimate, spread, OSM node (zero for a local canopy peak).
 export const crowns = square.crowns as [number, number, number, number, number][]
 export const keepCityTree = ([x, z]: Point) =>
+  !raineyCleared([x, z]) && !rowCleared([x, z]) && !waterlooCleared([x, z]) &&
   // Two City canopy centres fall inside the newer surveyed walls.
   !(x === -509.2 && z === 69.5) && !(x === -476.9 && z === 60.9) &&
   // This crown point sits in the middle of City driveway 546456.

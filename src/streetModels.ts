@@ -8,6 +8,11 @@ import {ninthNorth} from './ninthNorth'
 import {ninthSouth} from './ninthSouth'
 import {sampsonHouse} from './sampsonHouse'
 import {regency} from './regency'
+import { redRiverDisplays, redRiverExterior } from './redRiver'
+import { waterlooBlockDisplays, waterlooBlockExterior } from './waterlooBlocks'
+import { waterlooExterior } from './waterloo'
+import { raineyRowDisplays, raineyRowExterior } from './raineyRow'
+import { raineyTowerDisplays, raineyTowerExterior } from './raineyTowers'
 import { westTenthNorth } from './westTenthNorth'
 import { westTenthSouth } from './westTenthSouth'
 import { peaseCampus } from './peaseCampus'
@@ -38,6 +43,11 @@ import { jacintoWaterfrontDisplays, jacintoWaterfrontExterior } from './jacintoW
 import { streetSheet, type StreetSheet } from './streetSheets'
 
 const models = {
+  redRiver: { exterior: redRiverExterior, displays: redRiverDisplays },
+  waterlooBlocks: { exterior: waterlooBlockExterior, displays: waterlooBlockDisplays },
+  waterloo: { exterior: waterlooExterior, displays: () => {} },
+  raineyRow: { exterior: raineyRowExterior, displays: raineyRowDisplays },
+  raineyTowers: { exterior: raineyTowerExterior, displays: raineyTowerDisplays },
   earle: { exterior: earle, displays: () => {} },
   guadalupeWest: { exterior: guadalupeWest, displays: () => {} },
   antonioWest: { exterior: antonioWest, displays: () => {} },

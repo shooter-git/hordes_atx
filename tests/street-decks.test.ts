@@ -18,7 +18,7 @@ city.addAccess()
 
 test('street exteriors, collision, window probes and the removed parcel retain their indices', () => {
   const sources = world.buildings.filter((b) => streetSheet(b.id))
-  assert.equal(sources.length, 225)
+  assert.equal(sources.length, 302)
   assert.deepEqual(
     city.world.buildings.map((b) => b.id),
     world.buildings.map((b) => b.id)
@@ -26,13 +26,14 @@ test('street exteriors, collision, window probes and the removed parcel retain t
   for (const b of sources) {
     assert.ok(northExterior(b.id) && streetModel(b.id)?.displays)
     const plates = northPlan(b.id)!(b)
-    assert.equal(plates.length === 0, ['596899', '677951'].includes(b.id), b.id)
+    assert.equal(plates.length === 0, ['502069', '596899', '677951'].includes(b.id), b.id)
   }
   const expected = new Map([
     ['612352', 117.7],
     ['503420', 47.53],
     ['502206', 42.8],
     ['596899', 0],
+    ['502069', 0],
     ['677951', 0],
   ])
   for (const [id, h] of expected) assert.equal(city.world.buildings.find((b) => b.id === id)?.h, h)
