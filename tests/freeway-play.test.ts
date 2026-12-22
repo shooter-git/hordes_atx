@@ -279,3 +279,27 @@ test('a car crosses the viaduct above and the street below', async () => {
   assert.ok(Math.hypot(top.x - b.x, top.z - b.z) < 7, 'stopped on the way')
   assert.ok(Math.abs(top.y - freewayDecks(top.x, top.z)[0].y) < 0.3)
 })
+
+test('the lake boardwalk runs on beneath the bridges and round the abutment', async () => {
+  const sim = await visit()
+  const a = station(4408, -23)
+  put(sim, a.x, a.z, 2)
+  assert.equal(me(sim).y, 2)
+  let high = 0
+  for (const [s, d] of [
+    [4421, 5],
+    [4439, 18],
+    [4464, 26],
+    [4471, 29],
+    [4480, 36],
+    [4481, 37.8], // The edge of play lies just beyond.
+  ]) {
+    const p = station(s, d)
+    assert.ok(
+      walk(sim, p.x, p.z, (q) => (high = Math.max(high, q.y))),
+      `stopped before ${s}/${d}`
+    )
+  }
+  assert.ok(high < 3.6, `climbed to ${high}`)
+  assert.ok(me(sim).y < 2.2)
+})
