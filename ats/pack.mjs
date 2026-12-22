@@ -52,6 +52,8 @@ const map = {
   author: 'OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX',
 }
 const own = { license: 'own' }
+// Songs that play the bitKlavier Grand, whose makers are named in the README and public/credits.txt.
+const pianos = new Set(['curfew', 'hold-the-city'])
 const sounds = [
   [/^shot-/, 'docs/shot-recordings.md'],
   [/^(mag-in|mag-out|rack|pump|shell|bolt)$/, 'docs/reload-recordings.md'],
@@ -62,8 +64,6 @@ const sounds = [
   [/^(jingle|mariachi)$/, 'docs/music-recordings.md'],
 ]
 const polyHaven = { asphalt_02: 'https://polyhaven.com/a/asphalt_02', grass_path_2: 'https://polyhaven.com/a/grass_path_2' }
-// Songs that play the bitKlavier Grand, whose makers are named in the README and public/credits.txt.
-const pianos = new Set(['curfew', 'hold-the-city'])
 function credit(path) {
   if (path === 'public/data/world.json' || /^public\/skyline\//.test(path)) return { ...map, title: 'Downtown Austin' }
   if (/^public\/surfaces\/(cover|skyline|pavement|lighting\d)\.png$/.test(path)) return { ...map, title: 'Downtown Austin' }
