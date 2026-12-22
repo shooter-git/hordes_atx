@@ -178,6 +178,9 @@ POSES = {
 }
 
 
+for name, neck, one, other in (('rise', (-20, 0, 6), ((148, 0, -22), (14, 0, 0)), ((118, 0, 34), (58, 0, 0))), ('sink', (-16, 10, -12), ((128, 0, -40), (40, 0, 0)), ((150, 0, 16), (22, 0, 0)))):
+    # Face and forearms to the wall, climbing for the mouth of the bag.
+    POSES[name] = dict(waist=(-8, 0, 3), neck=neck, arm_l=one[0], fore_l=one[1], arm_r=other[0], fore_r=other[1])
 # What comes out through him; the rest of them stays in.
 OUT = ('head', 'chest', 'arm_l', 'arm_r', 'fore_l', 'fore_r')
 
@@ -241,6 +244,37 @@ def person(b, pose, front, up, at, only=OUT):
             put(g(shape), k, (((P(K), sh),) if low else ()) + ((P(H), th),), ('shin_' if low else 'leg_') + side)
         put(g(ball((0.099, 0.045, -0.055), (0.045, 0.042, 0.125))), 0.02, ((P(K), sh), (P(H), th)), 'shin_' + side)
     return out
+
+
+def pressed(shape, at, front, wall, radius, depth, flat=2.0):
+    """
+    A posed shape bent round a bag and held flat under its skin. `wall` is the
+    distance to the bag's outside; whatever stood out of it stands out less.
+    """
+    lo, hi, f = shape
+    n = np.asarray(front, np.float32) / np.linalg.norm(front)
+    up = np.array([0, 1, 0], np.float32) - n * n[1]
+    up /= np.linalg.norm(up)
+    side = np.cross(up, n).astype(np.float32)
+    c = np.asarray(at, np.float32) + n * (depth - radius)
+
+    def g(p):
+        q = p - c
+        a, b, h = q @ n, q @ side, q @ up
+        d = wall(p)
+        out = np.maximum(d, 0)
+        r = radius + d + out * (flat - 1)
+        th = np.arctan2(b, a) * radius
+        return f((c + r[..., None] * n + th[..., None] * side + h[..., None] * up).astype(np.float32)) / (1 + (flat - 1) * np.clip(out / 0.03, 0, 1))
+
+    # Where the corners of its box go, with room for the bag's own shape.
+    t = np.linspace(0, 1, 5)
+    q = lo + np.stack(np.meshgrid(t, t, t, indexing='ij'), -1).reshape(-1, 3) * (hi - lo) - c
+    a, b, h = q @ n, np.clip((q @ side) / radius, -np.pi, np.pi), q @ up
+    r = np.clip(a, 0, radius + 0.15)
+    w = c + (r * np.cos(b))[:, None] * n + (r * np.sin(b))[:, None] * side + h[:, None] * up
+    pad = 0.35 * radius
+    return (w.min(0) - pad).astype(np.float32), (w.max(0) + pad).astype(np.float32), g
 
 
 def limb(b, kind, a, z, roll=0.0, side=1, curl=None, foot=True):

@@ -30,8 +30,8 @@ def nearest(p, shapes, far=0.12):
 def folk(p, form):
     """For each point the distance to every person inside."""
     out = []
-    for b, _, pose, front, up, at, _, _ in EATEN[form]:
-        out.append(nearest(p, [s for s, _, _ in person(b, pose, front, up, at, only=F.out_of(form))]))
+    for shapes in F.people(form):
+        out.append(nearest(p, [s for s, _, _ in shapes]))
     return np.stack(out, 1)
 
 
@@ -40,6 +40,10 @@ def bagness(p, form):
     _, outer, _, skirt = F.crop_shapes(form)
     s = SIZE[form]
     d = np.minimum(nearest(p, [x for x, _ in outer], 0.3), nearest(p, [x for x, _ in skirt], 0.3))
+    # Whoever is under its skin is part of it.
+    for shapes, e in zip(F.people(form), EATEN[form]):
+        if e[7].startswith('crop'):
+            d = np.minimum(d, nearest(p, [x for x, _, _ in shapes], 0.3))
     front = step(J[form]['chest'][2] - 0.18 * s, J[form]['chest'][2] - 0.36 * s, p[:, 2])
     return step(0.10 * s, 0.03 * s, d) * front
 

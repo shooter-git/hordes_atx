@@ -27,7 +27,7 @@ WHO = dict(
         ('RUNNER', 'runner', 'push', 262, 1.92, 0.09, -46, 0.50, 'spine', 1.10),
         ('OFFICE', 'hoodie', 'push', 172, 2.74, 0.08, 96, 0.43, 'hump', 1.12),
         ('SCRUBS', 'worker', 'through', 314, 2.56, 0.09, -30, 0.48, 'hump', 1.08),
-        ('OFFICE', 'office', 'claw', 12, 1.72, 0.09, 168, 0.12, 'crop2', 1.10),
+        ('OFFICE', 'office', 'rise', 14, 1.46, F.PRESS, -8, 0.70, 'crop2', 1.10),
     ],
     huge=[
         ('POLO', 'polo', 'claw', 6, 3.80, 0.09, 170, 0.95, 'hump', 1.30),
@@ -44,9 +44,9 @@ WHO = dict(
         ('RUNNER', 'polo', 'push', 330, 3.90, 0.10, -128, 0.43, 'hump', 1.25),
         ('POLO', 'scrubs', 'through', 210, 4.02, 0.10, 150, 0.43, 'hump', 1.25),
         ('OFFICE', 'worker', 'claw', 148, 3.06, 0.09, -60, 0.43, 'rider3', 1.25),
-        ('OFFICE', 'office', 'claw', 14, 2.14, 0.10, 170, 0.10, 'crop2', 1.28),
-        ('RUNNER', 'runner', 'through', -50, 1.78, 0.09, 100, 0.20, 'crop2', 1.25),
-        ('TEE', 'scrubs', 'through', 22, 1.26, 0.08, -78, 0.25, 'crop3', 1.22),
+        ('OFFICE', 'office', 'rise', 16, 1.84, F.PRESS, -10, 0.70, 'crop2', 1.28),
+        ('RUNNER', 'runner', 'sink', -58, 1.62, F.PRESS, 26, 0.75, 'crop2', 1.25),
+        ('TEE', 'scrubs', 'sink', 34, 1.14, F.PRESS, -72, 0.78, 'crop3', 1.22),
     ],
 )
 lines = []

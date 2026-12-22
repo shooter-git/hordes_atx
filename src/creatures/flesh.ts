@@ -25,6 +25,8 @@ export type FleshUniforms = {
   pores: { value: number }
   /** Blood behind thin skin pulsing, 0 to 1. */
   pulse: { value: number }
+  /** How much darker it stands far off, with a pale edge at night, 0 to 1. */
+  distant: { value: number }
 }
 
 const vertexHead = `
@@ -34,10 +36,12 @@ uniform int gone;
 varying float vWound;
 varying float vGone;
 varying float vStump;
+varying vec3 vRest;
 `
 // Parts 0 to 7 can be torn off; part 8+n is what shows once part n is gone.
 const vertexBody = `
 #include <begin_vertex>
+vRest = position;
 int limb = int(part.x + .5);
 vWound = wound[int(part.y + .5)];
 bool torn = limb < 8 ? ((gone >> limb) & 1) == 1 : limb < 16 ? ((gone >> (limb - 8)) & 1) == 0 : false;
@@ -46,13 +50,14 @@ vStump = limb >= 8 && limb < 16 ? 1. : 0.;
 `
 const fragmentHead = `
 uniform sampler2D detail;
-uniform float wet, drained, pores, pulse;
+uniform float wet, drained, pores, pulse, distant;
+varying vec3 vRest;
 varying float vWound;
 varying float vGone;
 varying float vStump;
 uniform sampler2D actorLamps;
 uniform float actorNight;
-float raw, thin, near, hollow;
+float raw, thin, near, hollow, bled, away;
 vec4 tile;
 `
 const colour = `
@@ -65,21 +70,27 @@ float blotch = texture2D(detail, vMapUv * pores * .13).a;
 hollow = mix(.5, tile.b, near);
 diffuseColor.rgb *= .80 + .40 * hollow;
 // A wound opens from its deepest blotches outward, rimmed with bruise.
-float reach = vWound * .60;
-float open = smoothstep(1.03 - reach, 1.08 - reach, blotch + .16 * (tile.b - .5) + .10 * (tile.a - .5)) * step(.02, vWound);
-float rim = smoothstep(.86 - reach, 1.05 - reach, blotch) * step(.02, vWound);
+float reach = 1.04 - vWound * .36;
+float open = smoothstep(reach, reach + .04, blotch + .16 * (tile.b - .5) + .10 * (tile.a - .5)) * step(.02, vWound);
+float rim = smoothstep(reach - .13, reach + .01, blotch) * step(.02, vWound);
 raw = max(open, vStump);
-vec3 meat = mix(vec3(.10, .008, .008), vec3(.40, .045, .032), smoothstep(.25, .8, tile.b));
-meat = mix(meat, vec3(.52, .33, .20), smoothstep(.72, .95, tile.a) * .5);
-diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.55, .22, .24), rim * .75);
+// What has run down from it, along the body as it stands.
+float run = texture2D(detail, vec2(vRest.x + vRest.z * .8, vRest.y * .09) * 2.3).a;
+bled = smoothstep(.96 - .30 * vWound, 1.04 - .30 * vWound, run + .10 * (tile.b - .5)) * smoothstep(reach - .55, reach - .15, blotch) * step(.02, vWound) * (1. - raw);
+vec3 meat = mix(vec3(.055, .004, .005), vec3(.24, .024, .018), smoothstep(.25, .8, tile.b));
+meat = mix(meat, vec3(.40, .24, .15), smoothstep(.76, .97, tile.a) * .4);
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.46, .27, .31), rim * .8);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .009, .008), bled * .88);
 diffuseColor.rgb = mix(diffuseColor.rgb, meat, raw);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.92, .95, .86), drained * .55);
-thin = mix(thin, .15, raw) * (1. - .6 * drained);
+thin = mix(thin, .15, max(raw, bled)) * (1. - .6 * drained);
+away = distant * smoothstep(28., 75., length(vViewPosition));
+diffuseColor.rgb *= 1. - .72 * away;
 `
 const roughness = `
 float roughnessFactor = texture2D(normalMap, vNormalMapUv).a;
 roughnessFactor = mix(roughnessFactor, roughnessFactor * .5 + .04, wet);
-roughnessFactor = clamp(mix(roughnessFactor + (.5 - hollow) * .22, .16 + .2 * tile.a, raw), .08, 1.);
+roughnessFactor = clamp(mix(roughnessFactor + (.5 - hollow) * .22, .16 + .2 * tile.a, max(raw, bled * .9)), .08, 1.);
 `
 const relief = `
 vec3 mapN = texture2D(normalMap, vNormalMapUv).xyz * 2. - 1.;
@@ -93,12 +104,13 @@ const glow = `
 vec3 eyeRay = normalize(vViewPosition);
 float facing = max(0., dot(eyeRay, normal));
 float edge = 1. - facing;
-vec3 blood = mix(vec3(.95, .23, .075), vec3(1.25, .20, .08), pulse);
+vec3 blood = mix(vec3(.70, .105, .050), vec3(1.0, .13, .055), pulse);
 #if NUM_DIR_LIGHTS > 0
   vec3 sunward = directionalLights[0].direction;
   float through = pow(clamp(dot(eyeRay, -normalize(sunward + normal * .35)), 0., 1.), 2.5);
-  float wrapped = clamp(.32 - dot(normal, sunward), 0., 1.) * .16;
-  outgoingLight += thin * (through * 1.1 + wrapped) * (.35 + .65 * edge + .3 * pulse) * directionalLights[0].color * blood * (.35 + diffuseColor.rgb);
+  // Only from behind: a face the sun is on shows its own colour.
+  through *= smoothstep(.10, -.45, dot(normal, sunward));
+  outgoingLight += thin * through * 1.5 * (.35 + .65 * edge + .3 * pulse) * directionalLights[0].color * blood * (.35 + diffuseColor.rgb);
 #endif
 #if NUM_HEMI_LIGHTS > 0
   vec3 bounce = reflect(-eyeRay, normal);
@@ -106,9 +118,10 @@ vec3 blood = mix(vec3(.95, .23, .075), vec3(1.25, .20, .08), pulse);
   vec3 sky = mix(hemisphereLights[0].groundColor * .5, hemisphereLights[0].skyColor, skyward);
   float film = 1. - roughnessFactor;
   outgoingLight += sky * film * film * (.035 + .20 * pow(edge, 4.)) * (.4 + .6 * hollow);
-  outgoingLight += thin * hemisphereLights[0].skyColor * blood * diffuseColor.rgb * (.10 + .22 * pulse);
+  outgoingLight += thin * hemisphereLights[0].skyColor * blood * diffuseColor.rgb * (.03 + .20 * pulse);
 #endif
-outgoingLight += edge * edge * .4 * (reflectedLight.indirectDiffuse + .35 * reflectedLight.directDiffuse);
+outgoingLight += away * edge * edge * mix(.06, .22, actorNight) * vec3(.50, .62, .80);
+outgoingLight += (1. - away) * edge * edge * .4 * (reflectedLight.indirectDiffuse + .35 * reflectedLight.directDiffuse);
 `
 
 let blank: T.DataTexture | undefined
@@ -129,11 +142,12 @@ export function flesh(sheets: { map: T.Texture | null; normalMap: T.Texture | nu
     drained: { value: 0 },
     pores: { value: pores },
     pulse: { value: 0 },
+    distant: { value: 0 },
   }
   const mat = new T.MeshStandardMaterial({ map: sheets.map, normalMap: sheets.normalMap, metalness: 0 })
   // The sheets' first row is their top, which turns the relief's green over.
   mat.normalScale.set(1, -1)
-  mat.customProgramCacheKey = () => 'creature-flesh-v1'
+  mat.customProgramCacheKey = () => 'creature-flesh-v2'
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { detail: sheets.detail })
     light.lend(s.uniforms)
