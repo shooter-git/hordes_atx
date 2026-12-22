@@ -1,6 +1,6 @@
 import type { MeshStandardMaterial } from 'three'
 import { skyGlsl, skyUniforms } from './skyLight'
-import { weatherUniforms, weatherGlsl } from './weathering'
+import { finish, weatherUniforms, weatherGlsl } from './weathering'
 
 // Only the asphalt batch reads this tag. Marked motor streets pass the
 // signed lane coordinate and the strength of traffic instead of a redundant
@@ -12,6 +12,7 @@ export const laneTag = 1024
 // cracks, utility cuts, covers, drips, damp patches) is placed in world space
 // so that no two blocks repeat.
 export function streetWear(material: MeshStandardMaterial) {
+  finish(material)
   const illuminate = material.onBeforeCompile
   material.customProgramCacheKey = () => 'paved-road-wear-v2'
   material.onBeforeCompile = (shader, renderer) => {
@@ -52,8 +53,13 @@ export function streetWear(material: MeshStandardMaterial) {
          float reach = max(fwidth(block.x), fwidth(block.y));
          vec3 broad = texture2D(weatherMap, block / 27.).rgb;
          vec3 local = vec3(.5, .5, .12);
-         if (fineDetail > .5) local = texture2D(weatherMap, block.yx / 6.7).rgb;
-         float lie = texture2D(weatherMap, block / 53. + .21).g;
+         #ifdef FINE_DETAIL
+         local = texture2D(weatherMap, block.yx / 6.7).rgb;
+         #endif
+         float lie = broad.g;
+         #ifdef FINE_DETAIL
+         lie = texture2D(weatherMap, block / 53. + .21).g;
+         #endif
          float stain = clamp((broad.g - .5) * .62 + (local.g - .5) * .34, -.3, .26);
          float footprint = fwidth(vLane.x);
          float wheel = abs(abs(fract(vLane.x + .05 * stain) - .5) - .234);
@@ -75,6 +81,8 @@ export function streetWear(material: MeshStandardMaterial) {
          float tar = run * smoothstep(.72 - soft * .4, .8 + soft * .2, near) * (1. - smoothstep(.06, .3, reach));
          float split = (1. - run) * smoothstep(.86 - soft, .97, near) * (1. - smoothstep(.03, .14, reach));
          diffuseColor.rgb *= 1. - .55 * tar - .6 * split;
+         float iron = 0.;
+         #ifdef FINE_DETAIL
          // Utility cuts: one in three 21 m squares, patched in another mix.
          vec2 plot = floor(block / 21.);
          float dice = hashAt(plot);
@@ -89,7 +97,6 @@ export function streetWear(material: MeshStandardMaterial) {
          diffuseColor.rgb *= 1. + inCut * (.34 * hashAt(plot + 4.4) - .3) - .42 * seam;
          }
          // Iron covers, thickest under the older streets.
-         float iron = 0.;
          if (dice > .52 && reach < .5) {
          vec2 lid = inPlot - vec2(4.) - 13. * vec2(hashAt(plot + 13.3), hashAt(plot + 17.9));
          float lidR = length(lid);
@@ -102,6 +109,7 @@ export function streetWear(material: MeshStandardMaterial) {
          float collar = (1. - iron) * (1. - smoothstep(rim + .1, rim + .13 + reach, lidR)) * (1. - smoothstep(.12, .5, reach));
          diffuseColor.rgb *= 1. - .3 * collar;
          }
+         #endif
          // A little standing water where the paving dips and no drain reaches.
          float dip = lie + .16 * (local.g - .5);
          float wet = smoothstep(.06, .045, dip) * (1. - iron);
@@ -124,9 +132,14 @@ export function streetWear(material: MeshStandardMaterial) {
           `// The far street picks up the pale sky at a glancing angle; standing
          // water mirrors it.
          vec3 roadEye = inverseTransformDirection(-normalize(vViewPosition), viewMatrix);
-         float graze = pow(1. - clamp(-roadEye.y, 0., 1.), 5.);
+         float graze = 1. - clamp(-roadEye.y, 0., 1.);
+         graze *= graze * graze * graze * graze;
          if (graze > .01 || wet > 0.) {
+         #ifdef FINE_DETAIL
          vec3 overhead = clearSky(normalize(vec3(roadEye.x, abs(roadEye.y) + .06, roadEye.z)));
+         #else
+         vec3 overhead = hazeEdge;
+         #endif
          outgoingLight += overhead * occlusion * (1. - wet) * .055 * graze;
          outgoingLight = mix(outgoingLight, mix(vec3(dot(overhead, vec3(.3, .6, .1))), overhead, .3) * (.3 + .55 * occlusion), wet * (.04 + .8 * graze));
          }

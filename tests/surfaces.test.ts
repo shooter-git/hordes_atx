@@ -2,9 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { streetGrid, streetRow, townGlass } from '../src/facadeSkin'
-import { setSky, skyNow, skyUniforms } from '../src/skyLight'
+import { hazeAt, setSky, skyNow, skyUniforms } from '../src/skyLight'
 import { streetRows } from '../src/vehicleGlass'
-import { weather } from '../src/weathering'
+import { finish, setFineDetail, weather } from '../src/weathering'
 import { Batch } from '../src/mesh'
 import { inset, rooftop } from '../src/rooftops'
 import { litter } from '../src/litter'
@@ -86,4 +86,26 @@ test('litter keeps to the gutters, off bridges and out of junctions', () => {
   }
   assert.equal(drop(road, true).length, 0)
   assert.equal(drop({ ...road, bridge: 9 }).length, 0)
+})
+
+test('one switch takes the finest work out of every finished material', () => {
+  const m = finish(new T.MeshLambertMaterial())
+  assert.ok('FINE_DETAIL' in m.defines!)
+  const { version } = m
+  setFineDetail(true)
+  assert.equal(m.version, version, 'no change of preset, no new shader')
+  setFineDetail(false)
+  assert.ok(!('FINE_DETAIL' in m.defines!) && m.version > version)
+  assert.ok(!('FINE_DETAIL' in (finish(new T.MeshLambertMaterial()).defines ?? {})))
+  setFineDetail(true)
+  assert.ok('FINE_DETAIL' in m.defines!)
+})
+
+test('the cheap haze integral keeps to the exact one', () => {
+  for (let x = -1.2; x <= 3; x += 0.1) {
+    const exact = Math.abs(x) < 1e-6 ? 1 : (1 - Math.exp(-x)) / x
+    assert.ok(Math.abs(1 / (1 + x * (0.5 + x * 0.083333)) / exact - 1) < 0.035, String(x))
+  }
+  assert.equal(hazeAt(0.001, 12), 0.001)
+  assert.ok(hazeAt(0.001, 450) < 0.0004)
 })

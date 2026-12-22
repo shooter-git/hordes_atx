@@ -1,7 +1,7 @@
 import { gridPower,windTime } from './gridPower'
 import type { Texture } from 'three'
 import { paint, type Batch } from './mesh'
-import { ageColor, ageGlsl, ageMetal, agePars, ageRough, ageVertex, weatherUniforms } from './weathering'
+import { ageColor, ageGlsl, ageMetal, agePars, ageRough, ageVertex, finish, weatherUniforms } from './weathering'
 import { skyGlsl, skyUniforms } from './skyLight'
 import { townGlass } from './facadeSkin'
 
@@ -45,7 +45,7 @@ export function probeWindows(g: Batch, start: number, row: number) {
 }
 
 export function windowPaint(night: { value: number }, horizon: { value: Texture | null }, trailGrain: { value: Texture | null } = {value:null}) {
-  const material = paint.clone()
+  const material = finish(paint.clone())
   material.customProgramCacheKey = () => 'custom-lit-bays-v9'
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uDarkness = night

@@ -6,10 +6,33 @@ import * as T from 'three'
 const blank = new T.DataTexture(new Uint8Array([128, 128, 0, 0]), 1, 1)
 blank.needsUpdate = true
 export const weather = { value: blank as T.Texture }
-// 0 on Low, and on phones: the finest grain, drips and leaves are left out.
-// A uniform rather than a define, so a change of preset compiles nothing.
-export const fineDetail = { value: 1 }
-export const weatherUniforms = { weatherMap: weather, fineDetail }
+export const weatherUniforms = { weatherMap: weather }
+
+// Low, and Medium on phones, leave the finest work out of the shaders: grain,
+// drips, covers, leaves and the rooms behind small panes. It has to be a
+// define. A software renderer, which the host's checks use, runs both sides of
+// a branch. A session still compiles one version of each material unless the
+// player crosses that line in the settings.
+const finished = new Set<T.Material>()
+let fine = true
+function mark(m: T.Material) {
+  m.defines ??= {}
+  if (fine) m.defines.FINE_DETAIL = ''
+  else delete m.defines.FINE_DETAIL
+}
+export function finish<M extends T.Material>(m: M) {
+  finished.add(m)
+  mark(m)
+  return m
+}
+export function setFineDetail(on: boolean) {
+  if (on === fine) return
+  fine = on
+  for (const m of finished) {
+    mark(m)
+    m.needsUpdate = true
+  }
+}
 
 // The lawn's own map, shared by every strip of grass.
 export const turf = { value: blank as T.Texture }
@@ -28,7 +51,7 @@ vec3 lawnAt(vec2 site,vec3 tone){
 `
 
 export const weatherGlsl = `
-uniform sampler2D weatherMap;uniform float fineDetail;
+uniform sampler2D weatherMap;
 float hashAt(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 // The city's streets stand 17.5 degrees off north. x runs across Congress.
 vec2 streetFrame(vec2 site){return vec2(dot(site,vec2(.95354,.30124)),dot(site,vec2(-.30124,.95354)));}
@@ -40,25 +63,36 @@ vec2 streetFrame(vec2 site){return vec2(dot(site,vec2(.95354,.30124)),dot(site,v
 export const ageVertex = 'vAge=(modelMatrix*vec4(position,1.)).xyz;'
 export const agePars = 'varying vec3 vAge;\n' + weatherGlsl
 export const ageGlsl = `
-vec3 faceNow=normalize(cross(dFdx(vAge),dFdy(vAge))+vec3(1e-7));
-float levelFace=smoothstep(.72,.95,abs(faceNow.y));
-vec2 run=normalize(vec2(faceNow.z,-faceNow.x)+vec2(1e-6,0.));
-vec2 ageAt=mix(vec2(dot(vAge.xz,run),vAge.y),vAge.xz,step(.5,levelFace));
-float ageStep=max(fwidth(ageAt.x),fwidth(ageAt.y));
-vec3 ageFine=vec3(.5,.5,.12);
-if(fineDetail>.5)ageFine=texture2D(weatherMap,ageAt/1.7).rgb;
-vec3 ageWide=texture2D(weatherMap,ageAt/9.1+.31).rgb;
-float aged=(ageWide.g-.5)*.9+(ageFine.g-.5)*.35;
 float paleness=dot(diffuseColor.rgb,vec3(.3,.6,.1));
 float masonry=smoothstep(.07,.2,paleness);
+vec3 ageFine=vec3(.5,.5,.12);
+float aged=0.,ageToll=1.,ageWorn=0.;
+#ifdef FINE_DETAIL
+{
+  vec3 faceNow=normalize(cross(dFdx(vAge),dFdy(vAge))+vec3(1e-7));
+  float levelFace=smoothstep(.72,.95,abs(faceNow.y));
+  vec2 run=normalize(vec2(faceNow.z,-faceNow.x)+vec2(1e-6,0.));
+  vec2 ageAt=mix(vec2(dot(vAge.xz,run),vAge.y),vAge.xz,step(.5,levelFace));
+  float ageStep=max(fwidth(ageAt.x),fwidth(ageAt.y));
+  ageFine=texture2D(weatherMap,ageAt/1.7).rgb;
+  vec3 ageWide=texture2D(weatherMap,ageAt/9.1+.31).rgb;
+  aged=(ageWide.g-.5)*.9+(ageFine.g-.5)*.35;
+  ageToll=1.+(ageFine.r-.5)*.24*masonry*(1.-smoothstep(.012,.06,ageStep))+aged*.26*(.35+.65*masonry);
+  ageToll-=(1.-levelFace)*masonry*(.2*ageWide.b+.12*ageFine.b);
+  // Lane paint and pale roofs wear through to what lies under them.
+  ageWorn=levelFace*smoothstep(.3,.5,paleness)*smoothstep(.53,.7,ageFine.g*.55+ageWide.g*.3+ageFine.r*.25)*step(.5,faceNow.y*faceNow.y);
+}
+#else
+{
+  // One read of the mottling, slanted so that it never smears on any face.
+  aged=.9*(texture2D(weatherMap,(vAge.xz+vAge.y*vec2(.8,.6))/9.1).g-.5);
+  ageToll=1.+aged*.3*(.35+.65*masonry);
+}
+#endif
 `
 export const ageColor = `
-float toll=1.+(ageFine.r-.5)*.24*masonry*(1.-smoothstep(.012,.06,ageStep))+aged*.26*(.35+.65*masonry);
-toll-=(1.-levelFace)*masonry*(.2*ageWide.b+.12*ageFine.b);
-diffuseColor.rgb*=toll*mix(vec3(1.),vec3(1.02,1.,.96),masonry);
-// Lane paint and pale roofs wear through to what lies under them.
-float worn=levelFace*smoothstep(.3,.5,paleness)*smoothstep(.53,.7,ageFine.g*.55+ageWide.g*.3+ageFine.r*.25);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.146,.138),worn*.6*step(.5,faceNow.y*faceNow.y));
+diffuseColor.rgb*=ageToll*mix(vec3(1.),vec3(1.02,1.,.96),masonry);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.146,.138),ageWorn*.6);
 `
 // Masonry is matt and never metallic; dark painted steel keeps its sheen.
 export const ageRough = `
@@ -70,7 +104,7 @@ metalnessFactor*=1.-masonry;`
 // gathers them. Returns colour and cover; fades to nothing before it shimmers.
 export const fallenGlsl = `
 vec4 fallen(vec2 site,float metre,float gather){
-  if(metre>.07||fineDetail<.5)return vec4(0.);
+  if(metre>.07)return vec4(0.);
   vec2 p=site*7.,cell=floor(p),h=vec2(hashAt(cell+3.1),hashAt(cell+17.7));
   float a=h.x*6.283;
   vec2 q=fract(p)-.5-(h-.5)*.45;

@@ -96,20 +96,24 @@ ${veil}
 #endif`
 const body = `
 #ifdef USE_FOG
-  float hazeRange=length(vHazeRay);
-  vec3 hazeDir=vHazeRay/max(.001,hazeRange);
+  float hazeSquare=dot(vHazeRay,vHazeRay);
+  vec3 hazeDir=vHazeRay*inversesqrt(max(1e-6,hazeSquare));
   #ifdef FOG_EXP2
-    // Mean density along the ray for air that thins by e in 420 m.
+    // Mean density along the ray for air that thins by e in 420 m:
+    // (1-exp(-x))/x, as the first terms of its reciprocal. The camera's own
+    // height is already in fogDensity (hazeAt).
     float hazeRise=clamp(vHazeRay.y/420.,-1.2,3.);
-    float hazeThin=abs(hazeRise)<.01?1.-.5*hazeRise:(1.-exp(-hazeRise))/hazeRise;
-    hazeThin*=exp(-clamp(cameraPosition.y-30.,0.,900.)/420.);
-    float hazeDepth=fogDensity*hazeRange*hazeThin;
-    float fogFactor=1.-exp(-hazeDepth*hazeDepth);
+    float hazeDepth=fogDensity/(1.+hazeRise*(.5+hazeRise*.083333));
+    float fogFactor=1.-exp(-hazeDepth*hazeDepth*hazeSquare);
   #else
-    float fogFactor=smoothstep(fogNear,fogFar,hazeRange);
+    float fogFactor=smoothstep(fogNear,fogFar,sqrt(hazeSquare));
   #endif
   gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor+hazeGlow*hazeVeil(hazeDir),fogFactor);
 #endif`
+
+/** Density of the air at the camera, which thins by e in 420 m. */
+export const hazeAt = (density: number, y: number) =>
+  density * Math.exp(-T.MathUtils.clamp(y - 30, 0, 900) / 420)
 
 let patched = false
 /** Give every built-in material the haze above. Call before the first draw. */

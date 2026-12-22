@@ -1,6 +1,6 @@
 import { gridPower } from './gridPower'
 import { paint, type Batch } from './mesh'
-import { ageColor, ageGlsl, ageMetal, agePars, ageRough, ageVertex, weatherUniforms } from './weathering'
+import { ageColor, ageGlsl, ageMetal, agePars, ageRough, ageVertex, finish, weatherUniforms } from './weathering'
 import { shopAtlas } from './shopAtlas'
 import { streetRow, townGlass } from './facadeSkin'
 import { skyGlsl, skyUniforms } from './skyLight'
@@ -26,7 +26,7 @@ export function glassPane(g: Batch, width: number, seed: number) {
 
 const varying = 'varying vec2 vShop; varying vec3 vShopEye;\n'
 export function shopPaint(night: { value: number }) {
-  const m = paint.clone()
+  const m = finish(paint.clone())
   m.customProgramCacheKey = () => 'street-interiors-v4'
   m.onBeforeCompile = (s) => {
     s.uniforms.shopAtlas = { value: shopAtlas() }
@@ -184,7 +184,7 @@ export function shopPaint(night: { value: number }) {
             float cover=step(metres.y,top);
             vec2 g2=vec2(sheet.y*.31+n*.37,sheet.x*2.3);
             vec3 grain=texture2D(weatherMap,g2).rgb;
-            vec3 ply=vec3(.47,.345,.2)*(.62+.5*hashAt(vec2(n,3.))+.5*(grain.g-.5)+.4*(grain.r-.5))*(1.-.5*ageWide.b);
+            vec3 ply=vec3(.47,.345,.2)*(.62+.5*hashAt(vec2(n,3.))+.5*(grain.g-.5)+.4*(grain.r-.5))*(1.-.5*ageFine.b);
             vec3 lit=ply*(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb*(1.-metalnessFactor),vec3(.004));
             pane=mix(pane,lit*(.35+.65*gap),cover);
           }else if(r2<.15){

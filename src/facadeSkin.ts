@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { gridPower } from './gridPower'
 import { skyGlsl, skyUniforms } from './skyLight'
-import { weatherGlsl, weatherUniforms } from './weathering'
+import { finish, weatherGlsl, weatherUniforms } from './weathering'
 
 // Which skyline probe a point in the street looks through, read from the
 // same grid the vehicles use (streetRows in vehicleGlass.ts: 192 cells of 32 m,
@@ -30,7 +30,11 @@ vec4 townMirror(sampler2D probes,float row,vec3 ray,float level,float spread){
   float i=floor(at),t=smoothstep(.1,.9,at-i);
   vec3 here=townSide(probes,row,i,level,rise,spread);
   float range=here.z;
+#ifdef FINE_DETAIL
   vec2 q=mix(here.xy,townSide(probes,row,i+1.,level,rise,spread).xy,t);
+#else
+  vec2 q=here.xy;
+#endif
   // Across the street stands another wall of windows, lit by the same sky.
   float seen=level+range*rise;
   vec2 bays=vec2(at*.0245*max(12.,range)/3.4,seen/3.6);
@@ -48,6 +52,12 @@ vec4 townMirror(sampler2D probes,float row,vec3 ray,float level,float spread){
 // A box behind the pane: ceiling, floor, two side walls and a back. 'from' is
 // where the eye meets the glass and 'into' its direction, in metres. Returns
 // the surface and how deep it lies; a ceiling fixture comes back negative.
+#ifndef FINE_DETAIL
+// Without the finest work, only the far wall.
+vec4 roomBehind(vec2 from,vec2 size,float depth,vec3 into,float r){
+  return vec4(mix(vec3(.5,.47,.41),vec3(.4,.43,.43),r),.999);
+}
+#else
 vec4 roomBehind(vec2 from,vec2 size,float depth,vec3 into,float r){
   vec2 to=mix(from/max(vec2(1e-3),-into.xy),(size-from)/max(vec2(1e-3),into.xy),step(0.,into.xy));
   float end=depth/max(1e-3,-into.z);
@@ -64,6 +74,7 @@ vec4 roomBehind(vec2 from,vec2 size,float depth,vec3 into,float r){
   float low=step(there.y,(.8+1.1*fract(sin(n*7.1+r*40.)*91.))*step(.35,fract(sin(n*3.3+r*17.)*57.)));
   return vec4(mix(vec3(.52,.49,.43),vec3(.42,.45,.45),fract(r*91.7))*(1.-.62*low),back);
 }
+#endif
 `
 
 // Every wall the survey gives us only as an outline. UV counts bays across
@@ -72,7 +83,7 @@ vec4 roomBehind(vec2 from,vec2 size,float depth,vec3 into,float r){
 //   6 stucco homes  7 worship  8 shop brick  9 arched brick  11 brick
 //   12 folded precast  13+ campus brick
 export function facadeSkin(night: { value: number }, horizon: { value: T.Texture | null }) {
-  const m = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
+  const m = finish(new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true }))
   m.customProgramCacheKey = () => 'facade-v3'
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, skyUniforms, { uNight: night, gridPower, skyline: horizon, ...weatherUniforms })
@@ -176,7 +187,9 @@ if(curtain)frameTone=mix(vec3(.07,.075,.08),vec3(.33,.35,.36),step(.5,fract(seed
 // The film and the wall maps are read outside the branch: a texture needs its
 // neighbours' coordinates. Everything behind the glass is skipped on masonry.
 vec3 film=vec3(.5,.5,.12);
-if(fineDetail>.5)film=texture2D(weatherMap,vec2(at.x+wp.y*.13,at.y)/3.1).rgb;
+#ifdef FINE_DETAIL
+film=texture2D(weatherMap,vec2(at.x+wp.y*.13,at.y)/3.1).rgb;
+#endif
 float day=clamp(hazeEdge.g*1.5,0.,1.);
 vec4 seen=vec4(0.);
 vec3 glow=vec3(0.),coat=vec3(1.);
@@ -227,6 +240,7 @@ float dust=.05+.16*film.b+.1*smoothstep(.5,.75,film.g)+.12*(1.-smoothstep(0.,.18
 glow*=1.-dust;
 
 // A few are smashed, a few low ones boarded over.
+#ifdef FINE_DETAIL
 if(homely&&fate<.011&&px<.25){
   vec2 q=(uvPane-vec2(.5,.48))*paneSize;
   float a=atan(q.y,q.x);
@@ -235,6 +249,7 @@ if(homely&&fate<.011&&px<.25){
   float web=1.-smoothstep(.0,.006+px,abs(fract(a*1.75+r+.3*sin(a*3.))-.5)*length(q)*.6);
   glow=mix(glow+.05*web*day,interior*.5+vec3(.006),gone);
 }
+#endif
 }
 float board=homely&&id.y<1.5&&fate>.955?1.:0.;
 
@@ -242,7 +257,9 @@ float board=homely&&id.y<1.5&&fate>.955?1.:0.;
 vec3 wallTone=diffuseColor.rgb;
 vec3 relief=vec3(0.);
 vec3 grit=vec3(.5,.5,.12);
-if(fineDetail>.5)grit=texture2D(weatherMap,vec2(at.x+wp.y*.07,at.y)/2.3).rgb;
+#ifdef FINE_DETAIL
+grit=texture2D(weatherMap,vec2(at.x+wp.y*.07,at.y)/2.3).rgb;
+#endif
 vec3 aged=texture2D(weatherMap,vec2(at.x+seed*7.,wp.y)/11.7).rgb;
 if(brickwork){
   // Modular brick: 203 mm by 68 mm with its joint, half bond.

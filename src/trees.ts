@@ -81,7 +81,7 @@ function leaves(){
       // Looking up into a crown against the sun, the leaves glow.
       #if NUM_DIR_LIGHTS > 0
         float through=max(0.,dot(normalize(vViewPosition),-directionalLights[0].direction));
-        vec3 lit=directionalLights[0].color*pow(through,3.);
+        vec3 lit=directionalLights[0].color*(through*through*through);
         outgoingLight+=diffuseColor.rgb*vec3(1.06,1.1,.5)*lit*.16;
       #endif
       #include <opaque_fragment>`)

@@ -8,8 +8,8 @@ import { Contacts } from './contact'
 import { squareSun } from './canopy'
 import { Background } from './background'
 import { groundLight, lampAtlas } from './lighting'
-import { dome, patchHaze, setSky, skyNow } from './skyLight'
-import { fineDetail } from './weathering'
+import { dome, hazeAt, patchHaze, setSky, skyNow } from './skyLight'
+import { setFineDetail } from './weathering'
 import * as T from 'three'
 import { Sky } from 'three/addons/objects/Sky.js'
 import {
@@ -176,7 +176,7 @@ export class GameView {
     // Reassigning the same width or height also clears the current frame.
     if (x === w && y === h && r.getPixelRatio() === dpr && this.quality === q) return
     this.quality = q
-    fineDetail.value = q === 0 || (mobile && q === 1) ? 0 : 1
+    setFineDetail(q > (mobile ? 1 : 0))
     this.actorDetail = mobile
       ? clamp((h * pixelRatio(w, h, devicePixelRatio, q, true, 1)) / 600, 1, 2.5)
       : 1
@@ -256,10 +256,10 @@ export class GameView {
     // At High the far skyline reaches 2.35 km. Keep more contrast in the
     // daylight corridor while retaining the denser sunrise and night haze.
     const hazeScale = this.quality >= 2 ? 1 - (0.29 - 0.09 * hot) * day : mobile ? 1 - 0.21 * day : 1
-    fog.density =
-      hazeScale *
-      (1 + night.value * 0.85 + hot * 0.78) *
-      [0.00127, 0.00095, 0.00069, 0.00048][this.quality]
+    fog.density = hazeAt(
+      hazeScale * (1 + night.value * 0.85 + hot * 0.78) * [0.00127, 0.00095, 0.00069, 0.00048][this.quality],
+      pos.y
+    )
   }
   private surfacesAt(x: number, z: number) {
     const meshes: T.Mesh[] = []
