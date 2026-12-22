@@ -6,7 +6,15 @@ import { MeshBVH } from 'three-mesh-bvh'
 import { createSim, type Simulation } from '../src/sim'
 import { corridor } from '../src/corridor'
 import { Batch } from '../src/mesh'
-import { countyGarage, driveCuts, garagePoint, halfLength, halfWidth, inGarage } from '../src/garagePlan'
+import {
+  countyGarage,
+  driveCuts,
+  garagePoint,
+  garageWalk,
+  halfLength,
+  halfWidth,
+  inGarage,
+} from '../src/garagePlan'
 import type { World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -127,50 +135,167 @@ for (const [cut, laps] of [
     walk(sim, ...station(driveCuts[1], -6), meshes)
     assert.equal(sim.state.players.visitor.roof, '')
   })
-// The northeast stair: in from the San Antonio entrance, up every flight to
-// the raised pad, out at a middle floor on the way down, and back to the street.
-test('The northeast stair climbs from the San Antonio level to the pad and back, landing by landing', async () => {
+// The northeast stair. From a floor landing at the south end the west flight
+// climbs north and the street-side flight climbs back.
+const west = 29.22,
+  east = 30.5
+const floors = [30.62, 33.67, 36.72, 39.77, 42.77]
+const flights: [number, number][] = [
+  [west, -12.2],
+  [west, -16.7],
+  [east, -16.7],
+  [east, -12.2],
+]
+const outside: [number, number] = [34.2, -9.95]
+const aisle: [number, number] = [29.6, -9.6]
+function climb(sim: Simulation, meshes: MeshBVH[], up: boolean) {
+  for (const [u, v] of up ? flights : [...flights].reverse()) walk(sim, u, v, meshes)
+}
+// Out onto the deck, a few metres along it, and back to the stair.
+function visit(sim: Simulation, meshes: MeshBVH[], floor: number, back = true) {
+  const y = walk(sim, ...aisle, meshes)
+  assert.ok(Math.abs(y - floors[floor]) < 0.05, 'floor ' + floor + ' at ' + y)
+  walk(sim, floor === 4 ? 29.6 : 24, -7.5, meshes)
+  if (floor === 4) walk(sim, 29.95, -1, meshes)
+  if (back) walk(sim, ...aisle, meshes)
+}
+test('A walker enters from the sidewalk, leaves the stair at every floor, reaches the paramotor and walks down', async () => {
   const sim = await approach(driveCuts[2])
   const meshes = model(sim)
-  walk(sim, ...station(driveCuts[2], 6), meshes)
-  const deck = walk(sim, 29.5, -9, meshes)
-  assert.ok(Math.abs(deck - 30.62) < 0.05, 'San Antonio deck at ' + deck)
-  const storey = (up: boolean) => {
-    const flights: [number, number][] = [
-      [30.08, -12.3],
-      [30.08, -16.3],
-      [28.95, -16.3],
-      [28.95, -12.3],
-    ]
-    for (const [u, v] of up ? flights : flights.reverse()) walk(sim, u, v, meshes)
+  const p = sim.state.players.visitor
+  const [x, z] = garagePoint(...outside)
+  Object.assign(p, { x, z, y: sim.ground(x, z) })
+  assert.equal(p.roof, '')
+  walk(sim, ...aisle, meshes)
+  assert.equal(p.roof, countyGarage)
+  for (let floor = 0; floor < 4; floor++) {
+    visit(sim, meshes, floor)
+    climb(sim, meshes, true)
   }
-  for (let floor = 1; floor <= 4; floor++) {
-    storey(true)
-    const y = sim.state.players.visitor.y
-    assert.ok(Math.abs(y - (30.58 + 3.05 * floor)) < 0.05, 'landing ' + floor + ' at ' + y)
+  visit(sim, meshes, 4, false)
+  // Through the divider to the long roof and across to the paramotor.
+  walk(sim, 29.95, 3, meshes)
+  walk(sim, 23.5, 9, meshes)
+  walk(sim, -21, 9, meshes)
+  assert.ok(
+    sim.state.vehicles.some((v) => v.name === 'Paramotor' && Math.hypot(v.x - p.x, v.z - p.z) < 4)
+  )
+  walk(sim, 23.5, 9, meshes)
+  walk(sim, 29.95, 3, meshes)
+  for (let floor = 4; floor > 0; floor--) {
+    visit(sim, meshes, floor)
+    climb(sim, meshes, false)
   }
-  const pad = walk(sim, 30, -6, meshes)
-  assert.ok(Math.abs(pad - 42.77) < 0.02, 'pad at ' + pad)
-  walk(sim, 30, -1, meshes)
-  const { x, y, z } = sim.state.players.visitor
-  sim.load(sim.save())
-  assert.deepEqual([sim.state.players.visitor.x, sim.state.players.visitor.y, sim.state.players.visitor.z], [x, y, z])
-  walk(sim, 30.08, -12.3, meshes)
-  for (let floor = 3; floor >= 1; floor--) {
-    walk(sim, 28.95, -12.3, meshes)
-    storey(false)
-    walk(sim, 30.08, -12.3, meshes)
-    if (floor !== 1) continue
-    // Step out onto level 2 of the north deck and back into the well.
-    const level = walk(sim, 29.5, -9, meshes)
-    assert.ok(Math.abs(level - 33.67) < 0.05, 'level 2 at ' + level)
-    walk(sim, 30.08, -12.3, meshes)
+  visit(sim, meshes, 0)
+  walk(sim, ...outside, meshes)
+  assert.equal(p.roof, '')
+})
+test('Jumping on the stair never drops a player below the flights, and every floor still lets them out', async () => {
+  const sim = await approach(driveCuts[2])
+  const p = sim.state.players.visitor
+  let seed = 7
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647
+  for (const jump of [0, 0.1])
+    for (let run = 0; run < 60; run++) {
+      const floor = run % 5
+      const [x, z] = garagePoint(29 + random() * 1.8, -12.2)
+      Object.assign(p, { x, z, y: floors[floor], roof: countyGarage, vy: 0, hp: 100 })
+      let yaw = 0
+      for (let i = 0; i < 400; i++) {
+        if (i % 25 === 0) yaw = 0.312 + (Math.PI / 2) * Math.floor(random() * 4) + random() - 0.5
+        sim.step({ visitor: { forward: 1, yaw, sprint: true, jump: random() < jump } })
+        const [u, v] = inGarage(p.x, p.z)
+        const here = [u, v, p.y].map((k) => k.toFixed(2)).join()
+        if (u > halfWidth - 0.5) break
+        assert.equal(p.roof, countyGarage, 'fell through at ' + here)
+        assert.notEqual(garageWalk(p.x, p.z, p.y, sim.ground), undefined, 'no floor at ' + here)
+      }
+      // From wherever that ended, walk straight out of the nearest landing.
+      const end = inGarage(p.x, p.z)
+      if (end[1] > -11.5 || end[1] < -17.9 || end[0] < 28.6) continue
+      for (let i = 0; i < 60; i++) sim.step({ visitor: {} })
+      const [u, v] = inGarage(p.x, p.z)
+      if (v < -12.6) {
+        if (v < -15.9 && u > 29.6 && u < 30.2) walk(sim, west, -16.7, [])
+        walk(sim, inGarage(p.x, p.z)[0] < 29.8 ? west : east, -12.2, [])
+      }
+      walk(sim, ...aisle, [])
+    }
+})
+test('The flights fill the stairwell: treads reach both walls and only a narrow railed slot divides them', async () => {
+  const sim = await approach(driveCuts[2])
+  const mesh = model(sim)[0]
+  for (let floor = 0; floor < 4; floor++)
+    for (const [v, half] of [
+      [-13.4, 0.3],
+      [-14.2, 0.5],
+      [-15, 0.7],
+    ]) {
+      let open = 0
+      for (let u = 28.62; u < 31.18; u += 0.02) {
+        const [x, z] = garagePoint(u, v)
+        // Look down from above each flight at this station.
+        const top = floors[floor] - 0.04 + (u < 29.9 ? half * 1.525 : (2 - half) * 1.525) + 0.4
+        const hit = mesh.raycastFirst(new Ray(new Vector3(x, top, z), down), DoubleSide)
+        if (!hit || hit.distance > 0.62) open += 0.02
+      }
+      assert.ok(open < 0.2, 'gap of ' + open.toFixed(2) + ' m at floor ' + floor + ', v ' + v)
+      const stands = (u: number, y: number) => garageWalk(...garagePoint(u, v), y) !== undefined
+      const lower = floors[floor] + half * 1.525,
+        upper = floors[floor] + (2 - half) * 1.525
+      assert.ok(stands(28.9, lower) && stands(29.55, lower), 'west flight too narrow')
+      assert.ok(stands(30.25, upper) && stands(30.82, upper), 'street-side flight too narrow')
+    }
+})
+test('The infected climb after a player from the sidewalk to every floor, and come back down to the street', async () => {
+  const sim = await approach(driveCuts[2])
+  const p = sim.state.players.visitor
+  const chase = (from: [number, number, number], to: [number, number, number], seconds: number) => {
+    const place = ([u, v, y]: [number, number, number]) => {
+      const [x, z] = garagePoint(u, v)
+      const indoors = u < halfWidth
+      return { x, z, y: indoors ? y : sim.ground(x, z), roof: indoors ? countyGarage : '' }
+    }
+    Object.assign(p, place(to), { vy: 0 })
+    sim.state.zombies = []
+    const { roof, ...spot } = place(from)
+    const m = sim.spawn(spot)
+    Object.assign(m, { roof, kind: 'shambler', alert: 60, climb: 0 })
+    for (let i = 0; i < seconds * 60; i++) {
+      Object.assign(p, { hp: 100 })
+      m.alert = 60
+      sim.step({ visitor: {} })
+      if (m.attack > 0) return
+    }
+    const [u, v] = inGarage(m.x, m.z)
+    assert.fail(`from ${from} to ${to}: stopped at ${u.toFixed(2)}, ${v.toFixed(2)}, y ${m.y.toFixed(2)}`)
   }
-  walk(sim, 28.95, -12.3, meshes)
-  storey(false)
-  const back = walk(sim, 29.5, -9, meshes)
-  assert.ok(Math.abs(back - 30.62) < 0.05, 'back on the San Antonio deck at ' + back)
-  walk(sim, ...station(driveCuts[2], 6), meshes)
-  walk(sim, ...station(driveCuts[2], -6), meshes)
-  assert.equal(sim.state.players.visitor.roof, '')
+  for (let floor = 0; floor < 5; floor++) {
+    const spot: [number, number, number] = [29.6, -8.5, floors[floor]]
+    chase([35, -13, 0], spot, 20 + floor * 25)
+    chase(spot, [35, -13, 0], 20 + floor * 25)
+  }
+})
+test('A save made under the decks or between the old flights puts its player back on a floor', async () => {
+  const sim = await approach(driveCuts[2])
+  for (const [u, v, y, roof] of [
+    [28.91, -13.27, 30.17, ''],
+    [30.82, -17.06, 29.89, ''],
+    [29.57, -16.71, 32.1, countyGarage],
+    [30.08, -14.2, 31.4, countyGarage],
+    [28.95, -14.2, 32.9, countyGarage],
+  ] as const) {
+    const [x, z] = garagePoint(u, v)
+    Object.assign(sim.state.players.visitor, { x, z, y, roof, vy: 0 })
+    sim.load(sim.save())
+    const p = sim.state.players.visitor
+    assert.equal(p.roof, countyGarage)
+    const floor = garageWalk(p.x, p.z, p.y, sim.ground)
+    assert.ok(floor !== undefined && Math.abs(floor - p.y) < 0.1, `${[u, v, y]} is left at ${p.y}`)
+    const kept = { ...p }
+    sim.load(sim.save())
+    assert.deepEqual(sim.state.players.visitor, kept)
+    if (inGarage(p.x, p.z)[1] > -17.9)
+      walk(sim, p.y > 31.5 ? east : west, p.y > 31.5 && p.y < 32.4 ? -16.7 : -12.2, [])
+  }
 })
