@@ -457,12 +457,16 @@ srgb = lambda c: np.where(c < 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) 
 byte = lambda a: np.clip(np.round(a * 255), 0, 255).astype(np.uint8)[::-1]
 # SHEET is the size the game gets; the bake is made larger and brought down to it.
 SHEET = int(os.environ.get('SHEET', SIZE))
-def sized(a):
+# The relief can be smaller: pores and creases come from the shared tile.
+RELIEF = int(os.environ.get('RELIEF', SHEET))
+
+
+def sized(a, to):
     # Each channel by itself: Pillow would weigh paint by its alpha, which here is not cover.
-    return Image.merge('RGBA', [Image.fromarray(a[..., i]).resize((SHEET, SHEET), Image.LANCZOS) for i in range(4)])
-sized(byte(np.concatenate([srgb(full[..., :3]), full[..., 3:4]], -1))).save(f'{sheets}/{name}-body_color.png')
+    return Image.merge('RGBA', [Image.fromarray(a[..., i]).resize((to, to), Image.LANCZOS) for i in range(4)])
+sized(byte(np.concatenate([srgb(full[..., :3]), full[..., 3:4]], -1)), SHEET).save(f'{sheets}/{name}-body_color.png')
 nn = full[..., 4:7] / np.maximum(np.linalg.norm(full[..., 4:7], axis=-1, keepdims=True), 1e-6)
-sized(byte(np.concatenate([nn * 0.5 + 0.5, full[..., 7:8]], -1))).save(f'{sheets}/{name}-body_normal.png')
+sized(byte(np.concatenate([nn * 0.5 + 0.5, full[..., 7:8]], -1)), RELIEF).save(f'{sheets}/{name}-body_normal.png')
 
 # ---- Mesh ----
 bones = [str(b) for b in g['bones']]
