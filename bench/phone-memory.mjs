@@ -157,6 +157,17 @@ export function instrument(formats) {
     return track(create.apply(this, args))
   }
 
+  // Canvases that something still holds, but the game's own: a drawn one keeps
+  // its pixels until it's collected or given no size.
+  const drawings = []
+  const element = Document.prototype.createElement
+  Document.prototype.createElement = function (...args) {
+    const e = element.apply(this, args)
+    if (e instanceof HTMLCanvasElement) drawings.push(new WeakRef(e))
+    return e
+  }
+  const drawn = () => drawings.reduce((a, r) => a + (((c) => (c && c.width * c.height > 1 ? c.width * c.height * 4 : 0))(r.deref())), 0)
+
   // WebAssembly memories of the page (the physics).
   const wasm = new Set()
   const keep = (r) => {
@@ -182,6 +193,7 @@ export function instrument(formats) {
         gpu: { ...totals },
         audio: audioNow() + (arrays ? 0 : takenNow()),
         songs: [...audio.values()].filter((a) => a.seconds > 20.8).map((a) => [Math.round(a.seconds), Math.round(a.bytes / 1e6)]),
+        drawn: drawn(),
         wasm: [...wasm].reduce((a, m) => a + m.buffer.byteLength, 0),
         peakGpu: peak.gpu,
         peakAudio: peak.audio,
@@ -395,7 +407,7 @@ export async function session({ dist, seconds = 300, engine = chromium, formats 
 
 const mb = (n) => Math.round((n ?? 0) / 1e6)
 function line(r) {
-  return `${r.name.padEnd(13)} total ${mb(r.total)}  gpu ${mb(r.gpuTotal)} (tex ${mb(r.gpu.textures)} buf ${mb(r.gpu.buffers)} rt ${mb(r.gpu.targets)} canvas ${mb(r.gpu.canvas)})  js ${mb(r.js)}  arrays ${mb(r.arrays)}  wasm ${mb(r.wasm)}  audio ${mb(r.audio)} songs ${JSON.stringify(r.songs)}  rss page ${mb(r.process.page)}/${mb(r.process.pagePeak)} gfx ${mb(r.process.graphics)}/${mb(r.process.graphicsPeak)}`
+  return `${r.name.padEnd(13)} total ${mb(r.total)}  gpu ${mb(r.gpuTotal)} (tex ${mb(r.gpu.textures)} buf ${mb(r.gpu.buffers)} rt ${mb(r.gpu.targets)} canvas ${mb(r.gpu.canvas)})  js ${mb(r.js)}  arrays ${mb(r.arrays)}  wasm ${mb(r.wasm)}  audio ${mb(r.audio)} songs ${JSON.stringify(r.songs)}  (beside it, canvases ${mb(r.drawn ?? 0)})  rss page ${mb(r.process.page)}/${mb(r.process.pagePeak)} gfx ${mb(r.process.graphics)}/${mb(r.process.graphicsPeak)}`
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

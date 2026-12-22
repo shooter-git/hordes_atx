@@ -1,3 +1,4 @@
+import { dropAfterUpload } from './device'
 import { rioPanel } from './rioEleventhStreet'
 import { left, right } from './glyphs'
 import {fourthMarker,markerLettering} from './fourthMarker'
@@ -185,7 +186,7 @@ export function signFinish() {
     material = new T.MeshLambertMaterial({ map, alphaTest: 0.47 })
     void document.fonts.load('700 34px "Barlow Condensed"').then(() => {
       paint(canvas)
-      map.needsUpdate = true
+      dropAfterUpload(map).needsUpdate = true
     })
   }
   return material

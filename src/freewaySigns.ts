@@ -1,3 +1,4 @@
+import { dropAfterUpload } from './device'
 import * as T from 'three'
 import { gantries, type Point3 } from './freewayPlan'
 import { freewayDecks, freewayFloor } from './freeway'
@@ -125,7 +126,10 @@ export function freewaySigns() {
     map.needsUpdate = true
   }
   draw()
-  void document.fonts.load('600 44px "Barlow Condensed"').then(draw)
+  void document.fonts.load('600 44px "Barlow Condensed"').then(() => {
+    draw()
+    dropAfterUpload(map)
+  })
   return (material = new T.MeshLambertMaterial({
     map,
     vertexColors: true,

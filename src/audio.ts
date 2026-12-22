@@ -25,9 +25,9 @@ const taper=(v:number)=>Math.max(0,Math.min(1,v))**2
 const voiceBudget=28
 // Clips the menus use, decoded ahead of the rest.
 const menuClips=['ui-click','mag-in','mag-out','pump','shell']
-// Long loops most runs never play: 10 MB decoded. A phone decodes them when one
+// Long loops most runs never play: 12 MB decoded. A phone decodes them when one
 // first starts, a band or a motor that comes in a moment later.
-const rare=new Set(['mariachi','jingle','wing-motor','wing-prop'])
+const rare=new Set(['mariachi','jingle','wing-motor','wing-prop','bells','car-alarm'])
 // Metres within which a zombie's idle growl can be heard.
 const growlRange=30
 const blades=new Set(['Machete','Fire axe','Chainsaw'])

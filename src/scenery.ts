@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { handheld } from './device'
 
 // Keep a stable parent in the draw order. Prepare one section per stream
 // tick on approach. Teleports finish the group before making it visible.
@@ -30,7 +31,8 @@ export class Scenery extends T.Group {
         yield
       } while (show && !this.ready)
       if (this.ready) this.pending = undefined
-    } else if (distance > this.margin * 2 && (this.pending || this.ready)) {
+    } else if (distance > this.margin * (handheld ? 1.3 : 2) && (this.pending || this.ready)) {
+      // It can't be seen from here, and a phone hasn't the memory to keep it at hand.
       this.pending?.return(undefined)
       this.pending = undefined
       this.ready = false

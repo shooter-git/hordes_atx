@@ -1,3 +1,4 @@
+import { dropAfterUpload } from './device'
 import { bullet } from './glyphs'
 import * as T from 'three'
 import { gridPower } from './gridPower'
@@ -436,7 +437,7 @@ export function signMaterial(night: { value: number }) {
   map.anisotropy = small ? 1 : 4
   void Promise.all([document.fonts.load('96px Anton'), document.fonts.load('700 96px "Barlow Condensed"')]).then(() => {
     draw(canvas)
-    map.needsUpdate = true
+    dropAfterUpload(map).needsUpdate = true
   })
   const m = (material = new T.MeshStandardMaterial({ map, alphaTest: 0.42, roughness: 0.7, metalness: 0.02 }))
   m.customProgramCacheKey = () => 'south-signs-1'

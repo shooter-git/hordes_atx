@@ -1,3 +1,4 @@
+import { dropAfterUpload } from './device'
 import { gridPower, redLight } from './gridPower'
 import { bullet } from './glyphs'
 import * as T from 'three'
@@ -303,7 +304,7 @@ function faces() {
       document.fonts.load('700 96px "Barlow Condensed"'),
     ]).then(() => {
       draw(canvas)
-      map.needsUpdate = true
+      dropAfterUpload(map).needsUpdate = true
     })
   }
   return atlas
