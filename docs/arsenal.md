@@ -70,3 +70,9 @@ named `loader` starts hidden.
 on, and `fine` is how far apart (mm) the corners that carry light and dirt may lie. `tests/salvage.test.ts` holds the
 packed file to its allowance and the gloves to the grips. `src/carry.ts` gives the girth of each thrown item: after
 changing it, run `pipeline/propShade.ts` again.
+
+## The ammunition cache
+
+`street.py` holds the crate that stands in the street: `shell` is the open crate, `load` its lid with two cans on it,
+`open` the lid thrown back. `ammoCache(full)` in `src/gear.ts` shows one or the other. It is never held, so the packer
+keeps it to 12,000 triangles.

@@ -5,15 +5,12 @@ Ground at y 0. `shell` is the open crate, `load` its lid with two cans on it,
 """
 from craft import *
 
-drab, pale, wood = 0x4a5236, 0xc9b56a, 0x8d7350
+drab, pale = 0x4a5236, 0xc9b56a
 
 
 def painted(seed):
-    """Brushed paint, gone where boots and rope have rubbed it."""
-    def f(x, y, z):
-        t = grain(x, y, z, .03, seed)
-        return mix(mix(drab, 0x3d452d, n3(x, y, z, .012, seed)), wood, step(.60, .74, t))
-    return f
+    """Brushed paint, faded unevenly."""
+    return lambda x, y, z: mix(drab, 0x3d452d, n3(x, y, z, .012, seed))
 
 
 def board(x, y, z, w, h, d, seed, grain_='x'):
