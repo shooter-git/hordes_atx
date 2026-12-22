@@ -11,6 +11,7 @@ import { cues } from './cues'
 import { minds } from './minds'
 import { Mess } from './mess'
 import { loadModel, type Model } from './model'
+import { scars } from './scars'
 
 export type Scene = {
   sim: Simulation
@@ -59,6 +60,8 @@ export class Menagerie extends T.Group {
     super()
     Menagerie.current = this
     this.add(this.mess)
+    // Here from the start, so that its shader is made with the rest.
+    scars(this)
   }
   /** Fetches every kind's body, one after another. Never fails: a kind without one keeps its stand-in. */
   async load(renderer: T.WebGLRenderer, small: boolean) {

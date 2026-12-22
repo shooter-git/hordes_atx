@@ -548,7 +548,7 @@ const run = {
           told.push(await p.evaluate(each, i / 30))
           const f = await p.screenshot({ type: 'jpeg', quality: 92 })
           enc.stdin.write(f)
-          if (i % 6 === 0) await writeFile(`${out}/hunt-${name}/${String(i).padStart(4, '0')}.jpg`, f)
+          if (i % (process.env.EVERY ?? 6) === 0) await writeFile(`${out}/hunt-${name}/${String(i).padStart(4, '0')}.jpg`, f)
         }
       } finally {
         enc.stdin.end()
@@ -556,9 +556,24 @@ const run = {
       console.log('hunt', name, await done, [...new Set(told)].join(' '))
     }
     const say = () => {
-      window.said = (m) => atx.game.horde.menagerie.moves(m.kind)[m.beast.move].name + m.beast.phase
+      window.said = (m) => (m.beast ? atx.game.horde.menagerie.moves(m.kind)[m.beast.move].name + m.beast.phase : '')
     }
     await p.evaluate(say)
+    // The same meeting in any build, for setting an old one beside a new one.
+    for (const kind of ['spire', 'howler'])
+      if (only === 'meet-' + kind) await film(only, 14, `((kind) => {
+        clear(${+(process.env.HOUR ?? 10)})
+        Object.assign(P, at(0, 0), { yaw: base.yaw, pitch: 0 })
+        window.M = atx.sim.spawn(at(kind === 'spire' ? 16 : 9, 1), '', kind)
+        Object.assign(M, { yaw: base.yaw + Math.PI, alert: 30 })
+        if (kind === 'howler') for (let i = 0; i < 16; i++) atx.sim.spawn(at(20 + (i % 5) * 3, ((i * 7.3) % 20) - 10), '', 'shambler')
+      })('${kind}')`, (t) => {
+        live(2)
+        watch({ x: M.x, y: M.y + 1.1, z: M.z }, 0.2)
+        P.hp = 100
+        return said(M)
+      })
+    if (only?.startsWith('meet-')) return
     // Asleep, seen, still while you look; look away and it comes.
     await film('den', 16, (hour) => {
       clear(hour)
@@ -571,7 +586,7 @@ const run = {
       return said(M)
     })
     // On a roof with it coming up the face: the look over the edge, the fight, the shove.
-    await film('roof', 34, (hour) => {
+    await film('roof', 15, (hour) => {
       clear(hour)
       window.M = den(14, 40)
       const yaw = M.yaw, u = Math.sin(yaw), v = -Math.cos(yaw)
@@ -611,15 +626,17 @@ const run = {
       return said(M) + (P.held ? '-held' : '')
     })
     // The breath, the crowd turning to it, the call; then the next one cut off.
-    await film('call', 12, (hour) => {
+    await film('call', 13, (hour) => {
       clear(hour)
       Object.assign(P, at(0, 0), { yaw: base.yaw, pitch: 0 })
       window.M = atx.sim.spawn(at(9, 0), '', 'howler')
       atx.game.hands.scale.setScalar(0.0001)
       M.yaw = base.yaw + Math.PI
-      for (let i = 0; i < 26; i++) atx.sim.spawn(at(16 + (i % 7) * 3, ((i * 7.3) % 24) - 12), '', 'shambler')
+      Object.assign(M, { alert: 30 })
+      for (let i = 0; i < 26; i++) atx.sim.spawn(at(19 + (i % 7) * 3, ((i * 7.3) % 24) - 12), '', 'shambler')
     }, (t) => {
-      live(2)
+      // It keeps its distance; the camera keeps up with it.
+      live(2, Math.hypot(M.x - P.x, M.z - P.z) > 7 ? { yaw: P.yaw, forward: 1, sprint: true } : {})
       if (t > 5 && M.beast.mind.rest > 0.2) M.beast.mind.rest = 0.2
       if (t > 5.5 && t < 9 && said(M).startsWith('swell') && M.beast.t > 1) atx.sim.damage(M, P, 50, 'left lung')
       watch({ x: M.x, y: M.y + 1.3, z: M.z }, 0.2)

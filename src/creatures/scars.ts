@@ -46,6 +46,7 @@ export class Scars extends T.InstancedMesh<T.PlaneGeometry, T.MeshLambertMateria
     this.count = 0
     this.frustumCulled = false
     this.receiveShadow = true
+    this.visible = false
   }
   /** at: on the face. out: away from it. along: the way the claws went. */
   cut(at: T.Vector3, out: T.Vector3, along: T.Vector3, size: number) {
@@ -53,6 +54,7 @@ export class Scars extends T.InstancedMesh<T.PlaneGeometry, T.MeshLambertMateria
       y = new T.Vector3().crossVectors(out, x)
     const m = new T.Matrix4().makeBasis(x.multiplyScalar(size), y.multiplyScalar(size * 1.9), out)
     m.setPosition(at.clone().addScaledVector(out, 0.012))
+    this.visible = true
     this.setMatrixAt(this.next, m)
     this.next = (this.next + 1) % most
     this.count = Math.max(this.count, this.next || most)
