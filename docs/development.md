@@ -65,6 +65,15 @@ The High review writes a video, stills and comparison gallery to `.cache/gallery
 
 Run `node --expose-gc bench/scene-memory.mjs` to measure retained geometry and JavaScript allocations in the city without graphics drivers, UI or textures. Run `node bench/phone.mjs` after building for a Chromium touch tour. The test restores player health so movement and memory samples cover the same locations. To measure your own GPU, use `ATX_NATIVE=1 node bench/phone.mjs`. Test on physical phones before drawing conclusions from an emulated viewport.
 
+### How long the city takes to build
+
+The city's streets, terrain and buildings are made in script as a run starts. `node bench/city-build.mjs` times that without a browser: the simulation, the city's constructor and its streaming around a start, the longest the page goes without a turn, and with `--alloc` the memory it goes through. `--quality=0,1,2`, `--start=plaza` (All the Spaces) or `congress` and `--runs=3` choose what to time, and `--root=../other` times another checkout.
+
+After changing how something is built but not what, run `node bench/city-build.mjs --same=../other` against a checkout from before. It compares every vertex, index and height of both.
+
+- Builders add to a `Batch` (`src/mesh.ts`). Whole blocks use `CityBatch`, which takes the same calls and keeps its lists in buffers that pass from block to block. Reading a whole list with `list[i]` is slow there: use `raw(list)` from `src/column.ts`.
+- `Downtown` gives the page a turn at every `yield`. A step that takes long should have one in the middle.
+
 ### Memory on phones
 
 A phone's browser closes a page that holds too much, with no error the page can see. The player gets the browser's own "a problem repeatedly occurred" page or lands back on the splash. No limit is published. Reports for recent iPhones put it near 2 GB for the whole page process, graphics included, and Safari's own share is about as large again as what the game asks for.
