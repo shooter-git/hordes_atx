@@ -118,7 +118,8 @@ export function lighten(view: GameView) {
       found = array.slice(),
       at = new Set<number>()
     fill(found)
-    array.forEach((v, i) => v !== found[i] && at.add((i / n) | 0))
+    // Not in a function of its own: `at` would live as long as what is lent below.
+    for (let i = 0; i < array.length; i++) if (array[i] !== found[i]) at.add((i / n) | 0)
     free(found)
     if (at.size > attribute.count / 2) return
     const places = [...at],

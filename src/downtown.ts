@@ -1221,7 +1221,6 @@ export class Downtown extends T.Group {
         const film = new CityBatch()
         allanCanopy(b,film)
         const cover = film.mesh(tentFilm)
-        film.release()
         cover.castShadow = false
         g.add(cover)
       }
