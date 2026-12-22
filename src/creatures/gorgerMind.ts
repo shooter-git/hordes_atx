@@ -79,6 +79,7 @@ export const gorger = {
   /** The stride it takes into a blow, metres a second. */
   lunge: 2.6,
   charge: 10.4,
+  aside: 9, // metres a second a charge throws you out of its way
   /** Seconds it takes to notice that you have changed direction. */
   notice: 0.3,
   /** The heaviest still charges at this share of its pace. */
@@ -1061,7 +1062,45 @@ function died(a: Arena, m: Zombie, blow: Blow) {
   a.loot('gorger-' + m.id, mass(m) > gorger.huge ? 'Scoped rifle' : 'Rifle', { x: m.x, y: m.y, z: m.z })
 }
 
-export const gorgerMind: Mind = { moves: gorgerMoves, think, struck, died, part, hull: (m) => ({ height: tall(m), girth: wide(m) }) }
+/**
+ * It is as solid as it looks: nobody stands inside it. A charge throws whoever
+ * it meets to the side they are nearer to, and goes on past them.
+ */
+function solid(a: Arena, m: Zombie, players: Player[]) {
+  if (m.hp <= 0 || m.inside) return
+  // The belly hangs out past the feet, and further the taller it is.
+  const body = wide(m) + 0.15 * tall(m),
+    charging = gorgerMoves[m.beast!.move].name === 'charge'
+  for (const p of players) {
+    if (p.hp <= 0 || p.inside || p.vehicle || p.seat || p.held || p.roof !== m.roof || p.y - m.y > tall(m) * 0.7 || m.y - p.y > 1.7) continue
+    const x = p.x - m.x,
+      z = p.z - m.z,
+      d = Math.hypot(x, z)
+    if (d >= body) continue
+    const u = Math.sin(m.yaw),
+      v = -Math.cos(m.yaw)
+    if (!charging) {
+      const k = (body - d) / (d || 1)
+      a.nudge(p, d ? x * k : u * body, d ? z * k : v * body)
+      continue
+    }
+    // To its right or its left, as far as its flank from there.
+    const right = x * -v + z * u,
+      along = x * u + z * v
+    const flank = Math.sqrt(Math.max(0, body * body - along * along))
+    const step = Math.min(flank - Math.abs(right), gorger.aside * a.dt) * (right < 0 ? -1 : 1)
+    a.nudge(p, -v * step, u * step)
+  }
+}
+
+export const gorgerMind: Mind = {
+  moves: gorgerMoves,
+  think(a, m, players) {
+    const busy = think(a, m, players)
+    solid(a, m, players)
+    return busy
+  },
+  struck, died, part, hull: (m) => ({ height: tall(m), girth: wide(m) }) }
 
 addCues({
   'gorger-idle': { sounds: [['gorger-growl', 0.45, 0.72]] },

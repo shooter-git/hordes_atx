@@ -2877,6 +2877,7 @@ export class Simulation extends City{
     p.hp=Math.max(0,p.hp-damage);p.hurt=4
     sim.fx('hurt',p,name)
    },
+   nudge(p,x,z){sim.move(p,x,z)},
    fling(p,x,z,up=0){
     if(p.vehicle)return
     p.flung={x,z}
