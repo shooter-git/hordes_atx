@@ -41,7 +41,7 @@ A vehicle is two draws near by (body and glass) and one beyond about 44 m. Under
 | E-scooter | 1,932 | 4,676 | 1,374 | 312 |
 | Kayak | 420 | 4,794 | 973 | 384 |
 | Pontoon boat | 1,972 | 15,988 | 4,267 | 1,202 |
-| State trooper SUV | – | 29,606 | 11,304 | 4,188 |
+| State trooper SUV | – | 29,588 | 11,312 | 4,190 |
 | Tesla Model 3 | – | 24,770 | 9,910 | 6,020 |
 | Tesla Model Y | – | 24,590 | 9,446 | 5,052 |
 | Cybertruck | – | 18,556 | 6,910 | 3,392 |

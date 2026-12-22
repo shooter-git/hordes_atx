@@ -74,8 +74,10 @@ class Shape:
             z0, rake, k = self.back
             by, w, p = self.bend
             g = smax(g, z - (z0 - rake * (y - self.base) - by * (a / w) ** p), k)
+        # A raked back glass closes the tail by itself.
+        ends = np.abs(z - (self.rear + self.front) / 2) if self.back is None else (self.rear + self.front) / 2 - z
         reach = (self.rear - self.front) / 2 - .10
-        return np.maximum(g, np.maximum(self.base - y, np.abs(z - (self.rear + self.front) / 2) - reach))
+        return np.maximum(g, np.maximum(self.base - y, ends - reach))
 
     def body(self, x, y, z):
         return smin(self.lower(x, y, z), self.house(x, y, z), self.round['join'])
