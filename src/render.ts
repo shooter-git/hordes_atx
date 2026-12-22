@@ -23,6 +23,7 @@ import {
 import { Downtown, night, surfaces, asphalt, concrete, earth } from './downtown'
 import { GorgerBody, loadGorger } from './gorger'
 import { Horde } from './horde'
+import { handheld } from './device'
 import { made, rehearse, sent } from './shaders'
 import { SteadyLights } from './steadyLights'
 import { Effects } from './effects'
@@ -666,7 +667,8 @@ export class GameView {
     this.sun.shadow.needsUpdate = true
     this.city.water.forget()
     this.frames = this.avg = 0
-    await sent(this.renderer, pictures)
+    // A phone takes them as they come into view: it has no room to spare.
+    if (!handheld) await sent(this.renderer, pictures)
     await made(this.renderer, report)
   }
   draw(sim: Simulation, p: Player, dt: number, events: Sfx[], zoomStep: ZoomStep = 0) {
