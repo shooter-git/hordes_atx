@@ -11,6 +11,7 @@ import type { GameView } from '../render'
 import { starts, type Player, type Role, type Simulation } from '../sim'
 import { store } from '../store'
 import { Together } from './together'
+import { slices, watchDownloads } from './turn'
 
 // What the game kept in localStorage, now in the person's own saved data.
 const prefs = 'atx-prefs'
@@ -133,9 +134,13 @@ export async function join() {
     const panel = document.getElementById('reconnect') as HTMLDialogElement | null
     const note = document.getElementById('load-note')
     if (!panel || !note) return
-    note.textContent = (e as CustomEvent<boolean>).detail
-      ? 'Enable WebGL 2 and hardware acceleration, then try again.'
-      : 'The city could not be loaded.'
+    const { detail } = e as CustomEvent<boolean | 'stalled'>
+    note.textContent =
+      detail === 'stalled'
+        ? 'A download stopped part-way.'
+        : detail
+          ? 'Enable WebGL 2 and hardware acceleration, then try again.'
+          : 'The city could not be loaded.'
     const again = document.getElementById('try-again')
     if (again) again.onclick = () => location.reload()
     panel.showModal()
@@ -153,6 +158,12 @@ export async function join() {
     true
   )
 
+  // How far the city has come, on the button of a run waiting for it.
+  const report = (text: string) => {
+    const button = document.querySelector<HTMLElement>('#play:disabled, #load:disabled')
+    if (button) button.textContent = text
+  }
+  let downloads: (() => void) | undefined
   // Settles once the city has streamed in (and the menu can start a run).
   let streamed = () => {}
   const cityReady = new Promise<void>((resolve) => (streamed = resolve))
@@ -163,6 +174,9 @@ export async function join() {
     shown() {
       portal.progress(1)
       portal.ready()
+      downloads = watchDownloads(() =>
+        window.dispatchEvent(new CustomEvent('atx-load-failed', { detail: 'stalled' }))
+      )
       return new Promise<void>((resolve) => setTimeout(resolve, 600))
     },
     /**
@@ -172,6 +186,7 @@ export async function join() {
     async view(sim: Simulation, View: new (sim: Simulation, city?: Downtown) => GameView) {
       // Imported here: the city's modules load after ready().
       const { Downtown } = await import('../downtown')
+      report('Building downtown…')
       let steps: Generator<void, void> | undefined
       const city = new Downtown(sim, (s) => (steps = s))
       if (steps) await slices(steps)
@@ -182,14 +197,22 @@ export async function join() {
      * block's copies as it goes, so the page never holds the whole city twice.
      */
     async city(view: GameView, player: Player) {
+      downloads?.()
       const { lighten } = await import('./memory')
       const memory = lighten(view)
-      await slices(view.city.streaming(player.x, player.z, cfg.quality, true))
+      let shown = -1
+      await slices(view.city.streaming(player.x, player.z, cfg.quality, true), 30, () => {
+        const done = Math.floor(view.city.streamed * 100)
+        if (done !== shown) report(`Loading downtown… ${(shown = done)}%`)
+      })
       memory.fresh()
       // And makes its shaders, one at a time, before the first frame needs them all.
-      const { plainGear, warm } = await import('./warm')
-      if (cpu) plainGear(view)
-      await warm(view, player)
+      if (cpu) {
+        const { plainGear, warm } = await import('./warm')
+        plainGear(view)
+        report('Preparing graphics…')
+        await warm(view, player)
+      }
       streamed()
     },
     wire(game: { pause(): void; role(): Role; joinable(): void }) {
@@ -241,16 +264,6 @@ async function pack(text: string) {
 async function unpack(base64: string) {
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
-}
-
-// Runs steps for about 30 ms at a time, letting the page answer in between.
-async function slices(steps: Generator<unknown, unknown>, budget = 30) {
-  let start = performance.now()
-  for (let r = steps.next(); !r.done; r = steps.next())
-    if (performance.now() - start > budget) {
-      await new Promise((resolve) => setTimeout(resolve))
-      start = performance.now()
-    }
 }
 
 // The renderer's own name: SwiftShader, llvmpipe and the like draw on the processor.
