@@ -2,12 +2,16 @@
 // copy. On a desktop that costs nothing visible. A phone's browser closes a
 // page that holds too much, and inside All the Spaces the app measures a
 // creation's script memory: there those copies are most of it. This drops the copies the game never reads again, as soon as each batch is built:
-// - ground, road and walk batches keep only their positions and indices,
-//   which vehicles settling on them and curb heights read (their rays go
-//   through a stand-in that has nothing else); facades stay whole, for the
-//   effects' rays; the terrain's far bands keep only their index;
-// - big decoration batches are split for street culling first (that reads the
-//   vertices once and keeps rewriting only the index, which stays);
+// - road and walk batches keep only their positions and indices, which
+//   vehicles settling on them and curb heights read (their rays go through a
+//   stand-in that has nothing else); facades stay whole, for the effects' rays;
+// - terrain tiles go the other way: only those near enough to be drawn are on
+//   the graphics card, and leave it again when the player has moved on;
+// - big decoration batches are split for street culling first, which reads the
+//   vertices once; one index per batch stays, and the part in view is written
+//   out only while it's sent (src/lent.ts);
+// - the terrain's far bands and what stands in the city from the start keep
+//   none of their vertices;
 // - a broken street fixture is folded away on the graphics card instead, from
 //   the first vertex of each fixture, kept aside;
 // - the modelled vehicles give up their vertices as they are drawn.
@@ -15,10 +19,11 @@ import * as T from 'three'
 import { asphalt, concrete, Downtown, earth, facade, fixtureHooks } from './downtown'
 import { fleetArrays } from './fleetModel'
 import { countyGarage } from './garagePlan'
+import { lend } from './lent'
 import type { GameView } from './render'
 import type { Simulation } from './sim'
 import { slices } from './slices'
-import { cullDecor, type StreetVisibility } from './streetVisibility'
+import { completeIndices, cullDecor, lendIndex, type StreetVisibility } from './streetVisibility'
 
 type Piece = [id: string, paint0: number, paint1: number, lamp0: number, lamp1: number]
 type Kept = { buffer?: WebGLBuffer; firsts: Map<number, Float32Array> }
@@ -36,6 +41,19 @@ function droppable(o: T.Object3D): o is T.Mesh {
   const plain = (a: unknown) =>
     a instanceof T.BufferAttribute && !(a instanceof T.InstancedBufferAttribute) && a.usage === T.StaticDrawUsage
   return Object.values(g.attributes).every(plain) && (!g.index || g.index.usage === T.StaticDrawUsage)
+}
+
+// The ground's pattern repeats every 8 m, laid by position.
+function lay(position: T.BufferAttribute, uv: T.TypedArray) {
+  for (let i = 0; i < position.count; i++) {
+    uv[i * 2] = position.array[i * 3] / 8
+    uv[i * 2 + 1] = position.array[i * 3 + 2] / 8
+  }
+}
+function laid(uv: T.BufferAttribute, position: T.BufferAttribute) {
+  const expected = new Float32Array(uv.count * 2)
+  lay(position, expected)
+  return uv.array.every((v, i) => v === expected[i])
 }
 
 export function lighten(view: GameView) {
@@ -58,6 +76,7 @@ export function lighten(view: GameView) {
       if (!g.boundingSphere) g.computeBoundingSphere()
       if (!g.boundingBox) g.computeBoundingBox()
       cullDecor(o, everything)
+      lendIndex(g, true)
       const position = g.attributes.position as T.BufferAttribute
       const record: Kept = { firsts: new Map() }
       const at = o === group.userData.paint ? 1 : o === group.userData.lamps ? 3 : 0
@@ -99,8 +118,7 @@ export function lighten(view: GameView) {
     groups.forEach((group, i) => (group.visible = shown[i]))
   }
 
-  // Ground: rays see only positions and the index in use (the terrain swaps
-  // its index between near and far detail), so the rest can go.
+  // Ground: rays see only positions and indices, so the rest can go.
   function groundOnly(o: T.Mesh) {
     const g = o.geometry
     if (kept.has(g) || !(o.material instanceof T.Material) || !ground.has(o.material)) return
@@ -110,12 +128,15 @@ export function lighten(view: GameView) {
     kept.set(g, { firsts: new Map() })
     const bare = new T.BufferGeometry()
     bare.setAttribute('position', g.attributes.position)
+    // The whole batch, in view or not.
+    cullDecor(o, everything)
+    const whole = completeIndices(g)
+    bare.index = whole && g.index && whole !== g.index.array ? new T.BufferAttribute(whole, 1) : g.index
+    lendIndex(g, false)
     bare.boundingSphere = g.boundingSphere
     bare.boundingBox = g.boundingBox
     const proxy = new T.Mesh(bare, o.material)
     o.raycast = (raycaster, hits) => {
-      bare.index = g.index
-      bare.drawRange = g.drawRange
       proxy.matrixWorld.copy(o.matrixWorld)
       const from = hits.length
       T.Mesh.prototype.raycast.call(proxy, raycaster, hits)
@@ -124,8 +145,24 @@ export function lighten(view: GameView) {
     for (const [name, attribute] of Object.entries(g.attributes) as [string, T.BufferAttribute][])
       if (name !== 'position') attribute.onUpload(release)
   }
-  // The far bands of terrain: nothing reads their vertices again.
-  function bandsOnly(o: T.Mesh) {
+  // Terrain keeps its arrays, less what can be told from the rest: many tiles
+  // are the same grid, and their pattern is laid by position.
+  const grids = new Map<number, T.TypedArray[]>()
+  function tileOnly(o: T.Mesh) {
+    const { index, attributes } = o.geometry
+    if (index) {
+      const known = grids.get(index.count) ?? []
+      const same = known.find((k) => k.constructor === index.array.constructor && k.every((v, i) => v === index.array[i]))
+      if (same) index.array = same
+      else grids.set(index.count, [...known, index.array])
+    }
+    const { position, uv } = attributes as Record<string, T.BufferAttribute>
+    if (laid(uv, position)) lend(uv, (into) => lay(position, into))
+    // Only the far bands' making needed it.
+    delete o.userData.coarse
+  }
+  // Nothing reads these vertices again: the far bands, creeks and crossings.
+  function drawnOnly(o: T.Mesh) {
     const g = o.geometry
     if (kept.has(g)) return
     if (!g.boundingSphere) g.computeBoundingSphere()
@@ -178,10 +215,26 @@ export function lighten(view: GameView) {
     stream(x, z, quality, immediate)
     fresh()
   }
-  // The terrain and its far bands were made with the city.
-  for (const tile of city.land.children) if (tile instanceof T.Mesh) groundOnly(tile)
-  for (const band of city.bands.children) if (band instanceof T.Mesh) bandsOnly(band)
-  upload([city.land, city.bands])
+  // The terrain, its far bands and the creeks were made with the city.
+  const tiles = city.land.children.filter((o): o is T.Mesh => o instanceof T.Mesh)
+  tiles.forEach(tileOnly)
+  for (const o of [...city.children, ...city.bands.children])
+    if (o instanceof T.Mesh && !(o instanceof T.InstancedMesh) && o.geometry.attributes.position?.count > 900) drawnOnly(o)
+  upload([city.bands])
+  const sent = new Set<T.Mesh>()
+  const update = city.bands.update.bind(city.bands)
+  city.bands.update = (x, z, near, far, cover) => {
+    update(x, z, near, far, cover)
+    for (const tile of tiles) {
+      if (tile.visible) sent.add(tile)
+      else if (sent.has(tile)) {
+        const { center } = tile.geometry.boundingSphere!
+        if (Math.hypot(center.x - x, center.z - z) < near + 120) continue
+        tile.geometry.dispose()
+        sent.delete(tile)
+      }
+    }
+  }
   fresh()
   return { fresh }
 }

@@ -1,5 +1,6 @@
 import type { FacadeCuts } from './parkingCuts'
 import * as T from 'three'
+import { isLent, lend } from './lent'
 
 const slices = 256,
   perRad = slices / (2 * Math.PI)
@@ -90,7 +91,8 @@ export class StreetVisibility {
   }
 }
 
-type Portion = { box: T.Box3; indices: Uint32Array | Uint16Array; start: number; end: number; showing: boolean }
+// `indices` count from `base` once a portion is packed.
+type Portion = { box: T.Box3; indices: Uint32Array | Uint16Array; base: number; start: number; end: number; showing: boolean }
 const parts = new WeakMap<T.BufferGeometry, Portion[]>()
 
 // Keep one draw per material. Rebuild the visible index prefix only when a
@@ -122,7 +124,7 @@ function partition(g: T.BufferGeometry) {
   let start = 0
   for (const { box, indices } of buckets.values()) {
     sorted.set(indices, start)
-    list.push({ box, indices: sorted, start, end: start + indices.length, showing: false })
+    list.push({ box, indices: sorted, base: 0, start, end: start + indices.length, showing: false })
     start += indices.length
   }
   parts.set(g, list)
@@ -132,6 +134,44 @@ function partition(g: T.BufferGeometry) {
 // prefix. This immutable copy still includes every triangle in the cell.
 export function completeIndices(g: T.BufferGeometry) {
   return parts.get(g)?.[0]?.indices ?? g.index?.array
+}
+// Write the triangles of the portions in view, one after another.
+function write(groups: Portion[], into: T.TypedArray) {
+  let end = 0
+  for (const { indices, base, start, end: stop, showing } of groups) {
+    if (!showing) continue
+    if (base) for (let i = start; i < stop; i++) into[end++] = indices[i] + base
+    else {
+      into.set(indices.subarray(start, stop), end)
+      end += stop - start
+    }
+  }
+}
+/**
+ * After the first cullDecor: keep only the immutable copy, not a second array
+ * for the part in view. Packed, each portion counts from its first vertex and
+ * most fit in half the space, but completeIndices can't be asked for.
+ */
+export function lendIndex(g: T.BufferGeometry, packed: boolean) {
+  const groups = parts.get(g),
+    index = g.index
+  if (!groups || !index || isLent(index)) return
+  if (packed)
+    for (const group of groups) {
+      const own = group.indices.subarray(group.start, group.end)
+      let least = Infinity,
+        most = 0
+      for (const i of own) {
+        if (i < least) least = i
+        if (i > most) most = i
+      }
+      const near = most - least < 65536
+      group.base = near ? least : 0
+      group.indices = near ? Uint16Array.from(own, (i) => i - least) : own.slice()
+      group.start = 0
+      group.end = own.length
+    }
+  lend(index, (into) => write(groups, into))
 }
 export function cullDecor(m: T.Mesh, visibility?: StreetVisibility) {
   const g = m.geometry,
@@ -150,11 +190,8 @@ export function cullDecor(m: T.Mesh, visibility?: StreetVisibility) {
   }
   if (!dirty) return
   let end = 0
-  for (const group of groups)
-    if (group.showing) {
-      index.array.set(group.indices.subarray(group.start, group.end), end)
-      end += group.end - group.start
-    }
+  for (const group of groups) if (group.showing) end += group.end - group.start
+  if (!isLent(index)) write(groups, index.array)
   g.setDrawRange(0, end)
   index.clearUpdateRanges()
   if (end) {
