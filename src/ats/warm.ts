@@ -5,6 +5,7 @@
 // alone, into one pixel, one per task, so the first frame finds them made. A
 // graphics card makes them side by side instead (src/shaders.ts).
 import * as T from 'three'
+import { loadGear, pickup } from '../gear'
 import type { GameView } from '../render'
 import type { Player } from '../sim'
 import { turn } from '../slices'
@@ -49,7 +50,11 @@ function representatives(scene: T.Scene) {
 
 export async function warm(view: GameView, player: Player) {
   const { renderer, scene, camera } = view
-  // The weapon in hand is made as a run starts: make it now.
+  // The weapon in hand is made as a run starts: make it now. A bottle lying
+  // about has the weapons' other two finishes, plain and glass.
+  await loadGear()
+  const lying = pickup('Molotov')
+  scene.add(lying)
   view.hands.update(player, 0, [])
   // Bodies the crowd makes only when one comes near: one of each, for now.
   const { GorgerBody, loadGorger } = await import('../gorger')
@@ -111,7 +116,7 @@ export async function warm(view: GameView, player: Player) {
   }
   for (const light of lights) light.layers.disable(layer)
   view.horde.remove(gorger.object)
-  scene.remove(vehicles)
+  scene.remove(vehicles, lying)
   gorger.dispose()
 }
 

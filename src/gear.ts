@@ -1,21 +1,17 @@
-import { form } from './form'
-import { supportFits, supportOffset } from './fit'
-import { contactShade, movingShade } from './contactShade'
-import { loads, palmX } from './carry'
 import { Coated } from './coatings'
 import { acoustic } from './strings'
-import propShade from './data/propShade.json'
 import { weather } from './patina'
+import { arsenalReady, assemble, loadArsenal, type Level } from './arsenal'
 import {livery,studio} from './propArt'
-import { glove, finish } from './gloves'
+import { finish } from './gloves'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Batch, hash } from './mesh'
-import { thrown, weapons, type Player, type Sfx } from './sim'
+import { thrown, weapons } from './sim'
 
 const dark=0x191d22, slate=0x414953, edge=0x88909a, tan=0x95603e, orange=0xdf6727, ivory=0xdfdac3
 const phi=Math.PI/2
-const armor=new T.MeshStandardMaterial({vertexColors:true,metalness:.55,roughness:.51,emissive:0x070706})
+export const armor=new T.MeshStandardMaterial({vertexColors:true,metalness:.55,roughness:.51,emissive:0x070706})
 armor.envMap=studio()
 armor.envMapIntensity=.38
 finish(armor,false)
@@ -25,15 +21,23 @@ const rounded=new RoundedBoxGeometry(1,1,1,1,.086)
 const box=(b:Batch,c:number,x:number,y:number,z:number,w:number,h:number,d:number,rx=0,ry=0,rz=0)=>b.add(rounded,c,x,y,z,w,h,d,rx,ry,rz)
 const models=new Map<string,T.Group>()
 // Handguns share the short palm hold. Long guns extend toward the support hand.
-const compacts=new Set(['Pistol','Revolver','Flare gun'])
-const shorts=new Set([...compacts,'Nail gun'])
-const longs=new Set(['Rifle','Shotgun','Scoped rifle','Lever-action','Double-barrel'])
-// A revolver keeps its brass and a break-action is emptied when reopened.
-const ejects=new Set(['Pistol','Rifle','Shotgun','Scoped rifle','Lever-action'])
-// These guns move only an exposed hammer, which stays put under recoil.
-const hammers=new Set(['Revolver','Flare gun','Lever-action','Double-barrel'])
+const shorts=new Set(['Pistol','Revolver','Flare gun','Nail gun'])
 
-function model(name:string){
+// The modelled weapons (src/arsenal.ts) take over once their file is here.
+const sculpted=new Map<string,T.Group>()
+function modelled(name:string,level:Level){
+ const key=name+'/'+level
+ let g=sculpted.get(key)
+ if(!g){
+  g=assemble(name,level)
+  if(!g)return
+  sculpted.set(key,g)
+ }
+ return g.clone()
+}
+export function model(name:string,level:Level='full'){
+ const better=modelled(name,level)
+ if(better)return better
  const cached=models.get(name)
  if(cached)return cached.clone()
  const obj=new T.Group()
@@ -129,27 +133,27 @@ function model(name:string){
    box(hull,ivory,0,.286,0,.145,.018,.044)
   }else if(name==='Pipe bomb'){
    // Galvanised nipple between two threaded caps, taped, with a cannon fuse.
-   hull.cyl(0x8e9494,0,.08,0,.03,.13,0,0,20)
-   for(const y of [.009,.151]){
-    hull.cyl(0x878d8f,0,y,0,.036,.028,0,0,8)
-    hull.cyl(0x6f7578,0,y+(y<.1?-.015:.015),0,.03,.004,0,0,8)
+   hull.cyl(0x8e9494,0,.06,0,.0236,.17,0,0,20)
+   for(const y of [-.017,.137]){
+    hull.cyl(0x878d8f,0,y,0,.032,.03,0,0,8)
+    hull.cyl(0x6f7578,0,y+(y<.1?-.016:.016),0,.027,.004,0,0,8)
    }
-   for(let i=0;i<5;i++)hull.cyl(0x7b8082,0,.026+i*.006,0,.0305,.002,0,0,20)
-   hull.cyl(0x8d8d86,0,.08,0,.031,.045,0,0,20)
-   hull.cyl(0x2e4a2b,0,.18,0,.0032,.035)
-   hull.cyl(0x2e4a2b,.008,.205,0,.0032,.022,0,-.6)
-   accent.oval(orange,.016,.218,0,.005,.008,.005)
+   for(let i=0;i<5;i++)hull.cyl(0x7b8082,0,.004+i*.003,0,.024,.0015,0,0,20)
+   hull.cyl(0x8d8d86,0,.06,0,.0243,.075,0,0,20)
+   hull.cyl(0x2e4a2b,0,.168,0,.0032,.035)
+   hull.cyl(0x2e4a2b,.008,.193,0,.0032,.022,0,-.6)
+   accent.oval(orange,.016,.206,0,.005,.008,.005)
   }else if(name==='Cinder block'){
    for(const z of [-1,1])box(hull,0x9a9992,0,.02,z*.058,.281,.111,.029)
    for(const x of [-1,0,1])box(hull,0x878680,x*.125,.02,0,.028,.111,.121)
   }else if(name==='Molotov'){
-   hull.cyl(0x3d5332,0,.066,0,.048,.176)
-   hull.oval(0x344c31,0,.151,0,.047,.039,.047)
-   hull.cyl(0x36592d,0,.204,0,.022,.093)
-   hull.cyl(0x999373,0,.073,0,.049,.08)
-   hull.cyl(0xb3b29e,0,.24,0,.024,.015)
-   for(let i=0;i<4;i++)box(hull,ivory,.008*i,.265+i*.017,0,.022,.032,.016,0,.3*i,-.34)
-   accent.oval(orange,.033,.34,0,.011,.031,.011)
+   hull.cyl(0x3d5332,0,.04,0,.0366,.142)
+   hull.oval(0x344c31,0,.111,0,.036,.034,.036)
+   hull.cyl(0x36592d,0,.18,0,.0154,.093)
+   hull.cyl(0x999373,0,.038,0,.0372,.068)
+   hull.cyl(0xb3b29e,0,.222,0,.0166,.015)
+   for(let i=0;i<4;i++)box(hull,ivory,.008*i,.247+i*.017,0,.02,.032,.015,0,.3*i,-.34)
+   accent.oval(orange,.033,.322,0,.011,.031,.011)
   }else{
    for(let i=0;i<5;i++){
     const a=i*1.257
@@ -199,8 +203,8 @@ function model(name:string){
   load.box(metal,0,.03,-.515,.024,.002,.03)
   load.box(metal,0,.03,-.515,.002,.024,.03)
   load.cyl(metal,0,.03,-.535,.006,.012,phi,0,8)
- }else if(!form(name,hull,motion,load)){
-  // The two salvage items retain their hand-authored painted casings.
+ }else{
+  // A plain gun of the right size, for the moment before the models arrive.
   const bow=name==='Crossbow',nail=name==='Nail gun'
   const main=nail?0xe5aa35:0x4d6260
   const len=short?.211:.48
@@ -252,17 +256,12 @@ function model(name:string){
  for(const [label,b,material] of [['shell',hull,armor],['motion',motion,armor],['load',load,armor],['accent',accent,glow]] as const){
   if(!b.idx.length)continue
   const mesh=b.mesh(material);mesh.name=label;mesh.castShadow=false;mesh.receiveShadow=false
-  // A model reserves UV.x for baked light loss and UV.y for the
-  // finish offset. Clones share the buffer without sharing animation.
+  // UV.x is light lost in corners, UV.y where the finish's pattern starts.
+  // Clones share the buffer without sharing animation.
   if(material===armor){
-   const key=name+'/'+label
-   const bytes=(propShade as Record<string,string>)[key]
-   const ao=bytes?atob(bytes):''
    const uv=mesh.geometry.attributes.uv
    const offset=(hash(name)*.61803398875)%1
-   if(ao.length===uv.count){
-    for(let j=0;j<uv.count;j++)uv.setXY(j,1-ao.charCodeAt(j)/255,offset)
-   }
+   for(let j=0;j<uv.count;j++)uv.setXY(j,0,offset)
   }
   obj.add(mesh)
  }
@@ -272,6 +271,18 @@ function model(name:string){
 // A street ammo cache: a stencilled crate with two steel ammo cans on the lid.
 // Once emptied the cans are gone and the lid rests open until it restocks.
 export function ammoCache(full:boolean){
+ const group=new T.Group()
+ group.userData.footprint=[.62,.42]
+ fill(group,()=>{
+  const crate=assemble('Ammo cache','full')
+  if(!crate)return group.add(cacheStandIn(full))
+  // The lid lies shut under the cans, or thrown back once they are gone.
+  for(const part of [...crate.children])if(part.name.startsWith(full?'open':'load'))crate.remove(part)
+  group.add(crate)
+ })
+ return group
+}
+function cacheStandIn(full:boolean){
  const b=new Coated(),drab=0x4c5534,batten=0x3a4128,can=0x56603b
  box(b,drab,0,.17,0,.62,.32,.42)
  for(const x of [-1,1])for(const z of [-1,1])box(b,batten,x*.29,.17,z*.19,.05,.34,.05)
@@ -292,14 +303,29 @@ export function ammoCache(full:boolean){
   box(b,0x16170f,0,.33,0,.54,.012,.34)
   box(b,batten,0,.48,-.33,.62,.03,.42,1.15)
  }
- const g=new T.Group(),mesh=b.mesh(armor)
+ const mesh=b.mesh(armor)
  mesh.castShadow=mesh.receiveShadow=false
- g.add(mesh)
- g.userData.footprint=[.62,.42]
- return g
+ return mesh
+}
+// What was made before the models came, and how to make it again.
+const waiting:[T.Group,()=>void][]=[]
+function fill(group:T.Group,make:()=>void){
+ make()
+ if(!arsenalReady())waiting.push([group,make])
+}
+/** Fetch the modelled weapons and give them to whatever is already lying about. */
+export async function loadGear(){
+ if(!await loadArsenal())return false
+ for(const [group,make] of waiting.splice(0)){group.clear();make()}
+ return true
 }
 export function pickup(name:string){
- const group=new T.Group(),prop=model(name)
+ const group=new T.Group()
+ fill(group,()=>lay(group,name))
+ return group
+}
+function lay(group:T.Group,name:string){
+ const prop=model(name,'low')
  // Rest the prop on its broad side. Keep the original mesh dimensions,
  // then center the footprint on the simulation point at local floor height.
  const w=weapons[name],kind=w.kind
@@ -311,198 +337,5 @@ export function pickup(name:string){
  const size=bounds.getSize(new T.Vector3())
  group.userData.footprint=[size.x,size.z]
  group.add(prop)
- return group
 }
-export class Hands extends T.Group{
- private held=new T.Group()
- private primaryFit?: T.BufferGeometry
- private main=glove(1)
- private support=glove(-1)
- private shaded=new Map<string,T.MeshStandardMaterial>()
- private gloves=new Map([['standard',[this.main.geometry,this.support.geometry]]])
- private nameHeld=''
- private phase=0
- private time=0
- private last=0
- private yawLag=0
- private kick=0
- private lift=0
- private aim=0
- private swing=0
- private draw=0
- private tube=0
- private flash=new T.Mesh(new T.IcosahedronGeometry(.035,0),new T.MeshBasicMaterial({color:0xffdc83,blending:T.AdditiveBlending,transparent:true,depthWrite:false}))
- light=new T.PointLight(0xffbd73,0,1.1)
- private shells:T.Mesh[]=[]
- private index=0
- constructor(){
-  super()
-  this.add(this.main,this.support,this.flash,this.light)
-  this.flash.visible=false
-  const spent=new Coated()
-  spent.cyl(0xbb9554,0,0,0,.006,.027)
-  spent.cyl(0xf1c973,0,-.013,0,.007,.003)
-  spent.cyl(dark,0,.014,0,.005,.002)
-  const mesh=spent.mesh(armor)
-  mesh.castShadow=mesh.receiveShadow=mesh.visible=false
-  for(let i=0;i<5;i++)this.shells.push(mesh.clone())
-  this.add(...this.shells)
- }
- update(p:Player,dt:number,events:Sfx[]){
-  const name=p.gear[p.slot].name,w=weapons[name]
-  const melee=w.kind==='melee'&&name!=='Chainsaw',throwing=thrown(w)
-  const short=shorts.has(name)
-  this.visible=!p.vehicle&&p.hp>0
-  if(!this.visible)return
-  const pose=loads.get(name)
-  const fit=supportFits.get(name)
-  if(name!==this.nameHeld){
-   const key=fit??(pose?name:'standard')
-   let pair=this.gloves.get(key)
-   if(!pair&&fit){
-    this.primaryFit??=glove(1,undefined,'palm').geometry
-    pair=[this.primaryFit,fit==='palm'?this.gloves.get('standard')![1]:glove(-1,undefined,fit).geometry]
-    this.gloves.set(key,pair)
-   }
-   if(!pair&&pose){
-    pair=[glove(1,pose).geometry,pose.paired?glove(-1,pose).geometry:this.gloves.get('standard')![1]]
-    this.gloves.set(name,pair)
-   }
-   pair??=this.gloves.get('standard')!
-   this.main.geometry=pair[0]
-   this.support.geometry=pair[1]
-   this.remove(this.held)
-   this.held=model(name)
-   if(pose||fit){
-    let shade=this.shaded.get(key)
-    if(!shade){
-     shade=pose?contactShade(armor,pose,pose.paired?pair:[pair[0]]):movingShade(armor,this.main,fit==='palm'?undefined:this.support)
-     this.shaded.set(key,shade)
-    }
-    for(const m of this.held.children)if(m instanceof T.Mesh&&m.material===armor)m.material=shade
-   }
-   this.add(this.held)
-   this.nameHeld=name
-   this.draw=1;this.swing=this.lift=this.kick=this.yawLag=this.aim=0
-   this.last=p.yaw
-  }
-  const delta=Math.min(.06,dt)
-  // In the air there is no stride: a jumper's speed is the wind's, not legs'.
-  const rig=p.rig?.phase,flying=rig==='freefall'||rig==='deploy'||rig==='canopy'
-  if(!flying)this.phase+=Math.abs(p.speed)*delta*2.06
-  this.time+=delta
-  const impulse=Math.min(1,delta*15)
-  this.yawLag+=(T.MathUtils.clamp(this.last-p.yaw,-.05,.05)-this.yawLag)*impulse
-  this.last=p.yaw
-  this.aim+=((p.aim&&!melee&&!throwing&&!p.reload?1:0)-this.aim)*impulse
-  this.draw=Math.max(0,this.draw-delta*4.4)
-  this.swing=Math.max(0,this.swing-delta/(w.delay*.98))
-  this.kick*=Math.exp(-delta*17)
-  this.lift*=Math.exp(-delta*11)
-  this.flash.visible=false
-  this.light.intensity*=Math.exp(-delta*43)
-  const fired=events.some(e=>e.type==='shot'&&e.id===p.id&&e.name===name)
-  if(fired){
-   if(melee||throwing)this.swing=1
-   else{
-    const strength=(.77+hash(name)%51/100)*(w.kind==='spread'||w.kind==='scope'?1.56:name==='Chainsaw'?.18:.91)
-    this.kick=strength
-    this.lift=Math.min(1.7,this.lift+strength*.82)
-    if(['spread','shot','scope'].includes(w.kind)||name==='Flare gun'){
-     this.flash.visible=true
-     this.flash.scale.set(1.24,.83,2.15)
-     this.flash.rotation.z=this.phase+this.time*9
-     this.light.intensity=.68
-     if(ejects.has(name)){
-      const shell=this.shells[this.index++%this.shells.length]
-      shell.visible=true
-      shell.userData.born=this.time
-     }
-    }
-   }
-  }
-  const a=this.aim,s=.5-.5*Math.cos(this.draw*Math.PI)
-  const walking=flying?0:Math.min(1,Math.abs(p.speed)/5)*(1-a*.9)
-  let rx=walking*Math.sin(this.phase)*.017+Math.sin(this.time*1.3)*.002
-  let ry=walking*Math.cos(this.phase*2)*.011+Math.cos(this.time*1.9)*.003
-  if(rig==='canopy'){
-   // Hanging in the harness: a slow pendulum, leaning into the turns.
-   rx+=Math.sin(this.time*.9)*.006
-   ry+=Math.sin(this.time*.6)*.008+(p.rig!.bank??0)*.05
-  }else if(flying){
-   // Freefall: a light, quick buffet from the wind.
-   rx+=Math.sin(this.time*17)*.0025+Math.sin(this.time*29)*.0015
-   ry+=Math.cos(this.time*23)*.002
-  }
-  const progress=w.reload?1-p.reload/w.reload:0
-  let reload=Math.sin(progress*Math.PI)
-  if(w.feed){
-   // Topping up a tube round by round holds the gun at the loading gate,
-   // with a small push for each round rather than a full dip.
-   this.tube+=((p.reload>0?.42:0)-this.tube)*Math.min(1,delta*9)
-   reload=this.tube+(p.reload>0?.12*reload:0)
-  }
-  // A bow only dips while an arrow is nocked; a full tilt sweeps the limbs across the view.
-  if(name==='Compound bow')reload*=.3
-  const arc=1-this.swing
-  const swipe=Math.sin(arc*Math.PI)**2
-  const strike=Math.sin(Math.max(0,arc-.17)*Math.PI/.83)**2
-  const aimHeight=name==='Chainsaw'?.162:name==='Compound bow'?.072:w.kind==='bolt'?.104:.081
-  const compact=compacts.has(name)
-  const extended=longs.has(name)
-  this.position.set(
-   (melee?.24:throwing?.207:compact?.115:short?.147:extended?.158:.181)*(1-a)+rx+reload*.041-this.yawLag*.36-strike*(melee?.5:.14),
-   (melee?-.181:throwing?-.155:compact?-.107:extended?-.136:-.117)*(1-a)-a*aimHeight+ry-.24*s-reload*.035+swipe*.14-this.kick*.004,
-   (compact?-.323:extended?-.365:short?-.377:melee||throwing?-.433:-.416)-a*.037+.034*this.kick-.055*swipe
-  )
-  this.rotation.set(
-   (melee?-.83:throwing?-.22:compact?.156:extended?.138:short?.135:.094)*(1-a)+.122*this.lift-reload*.34-s*.64-swipe*.76,
-   (melee?-.3:compact?.28:extended?.212:short?.26:.192)*(1-a)+this.yawLag*2-reload*.63+swipe*.47,
-   (melee?-.34:throwing?-.1:compact?.065:extended?-.103:-.052)*(1-a)+rx*.86+reload*.67-.25*s+strike*1.2,'YXZ'
-  )
-  if(name==='Compound bow'){
-   // Hold the riser out at arm's length, canted so both cams frame the view.
-   this.position.x-=.03*(1-a)
-   this.position.y-=.03*(1-a)
-   this.position.z-=.16+a*.08
-   this.rotation.y+=.2*(1-a)
-   this.rotation.z+=.2*(1-a)
-  }
-  this.main.position.set(0,0,0)
-  this.main.rotation.set(melee?.41:0,0,0)
-  if(name==='Guitar'){
-   this.main.position.set(-.004,0,.019)
-   this.main.rotation.x=-.08
-  }
-  this.support.visible=fit!=='palm'&&!melee&&(!throwing||!!pose?.paired)
-  if(pose){
-   const width=palmX(pose)
-   this.main.position.set(width,pose.y,pose.z)
-   this.support.position.set(-width,pose.y,pose.z)
-   this.support.rotation.set(0,0,0)
-  }else if(fit){
-   const lower=Math.sin(Math.PI*T.MathUtils.clamp((progress-.13)*1.5,0,1))
-   const away=T.MathUtils.smoothstep(lower,.45,1)
-   if(fit!=='palm'){
-    this.support.position.set(...supportOffset(fit,lower,away))
-    this.support.rotation.set(away*.22,0,0)
-   }
-   const load=this.held.getObjectByName('load')
-   // A new arrow comes from the quiver; it is nocked once the draw is clear.
-   if(load&&name==='Compound bow')load.visible=progress<=0||progress>=1||lower<=0
-   else if(load)load.position.y=-lower*.24
-  }
-  const motion=this.held.getObjectByName('motion')
-  if(motion)motion.position.z=hammers.has(name)?0:this.kick*(short?.026:.016)
-  this.flash.position.set(0,.025,short?-.247:w.kind==='scope'?-.73:-.598)
-  this.light.position.copy(this.flash.position)
-  for(const shell of this.shells){
-   if(!shell.visible)continue
-   const t=this.time-shell.userData.born
-   shell.visible=t<.42
-   shell.position.set(.038+1.22*t,.057+1.44*t-5.3*t*t,-.115+t*.35)
-   shell.rotation.set(t*19,t*24,1+t*31)
-  }
- }
-}
-
+export { Hands } from './hands'
