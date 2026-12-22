@@ -110,8 +110,15 @@ Supply crates sit on a flat roof in most districts and on the Long Center lawn a
   - Grown: it is tougher and hits harder, but slows down. It shoves parked cars aside and swats an aircraft hovering within its reach. The street shakes as it walks.
   - Weak spot: its body takes half again as much damage, and the top of its hump takes no extra.
   - Counter: burn the bodies before it finds them. It forages bodies up to 80 m away unless you are close.
-- **Howler:** gaunt and quick. When it sees you it screams. Every infected within 300 m wakes and comes, while it stands screaming for a second and a half. Kill it first, from out of its sight if you can.
-- **Spire:** long-limbed, fast and fragile. It climbs a building wall straight up to you on the roof, at any height, and leaps gaps of up to 9 m between roofs. Neither tall roofs nor the Grackle on a rooftop are safe from it.
+- **Howler:** a singer whose chest has parted over seven strings of voice, with two lungs grown out through its back. It is deaf, and it conducts the horde.
+  - When it sees you its lungs rise over its shoulders for a second and a half, and everything near it turns to listen. Then it calls: hunt (all within 300 m come for you), send (they go where you were last seen), scatter (they close from every side) or gather (they stand between you and it). Its arms say which.
+  - Weak spot: a lung, while it is full. Burst one and the call dies in its throat, and every infected within 70 m loses its place.
+  - It keeps its distance behind the crowd. Up close it shrieks, which throws you back and dulls your hearing for a few seconds. With both lungs gone it comes for you.
+- **Spire:** a rope-access worker grown far too long, folded against the face of a building until you walk under it.
+  - Look up for claw marks: they surround the wall it sleeps on. It goes still while you look at it, and only for so long.
+  - It pounces from walls, comes up any height to you on a roof, crosses gaps between roofs, rides vehicles and beats on them, and hurt, slips round the building to come again from another side.
+  - Counter: its pounce lands where you were when it jumped, so move then. Swerve or brake to throw it off a car. Hard hits knock it off a wall.
+  - On a roof it shoves you off. You catch the edge: heave yourself up within five seconds.
 - **Brood:** a swollen mound of fused flesh rooted at the back of a lobby, with one nest for every four districts.
   - While you are within 150 m of its door it births a crawler every 20 seconds, with no more than ten alive at once. When you come near the door, its brood crawls out for you.
   - It never moves. Its district never clears while it lives.

@@ -117,7 +117,7 @@ test('a Spire staggers to hard blows, loses its arm, and killed on a wall falls 
   assert.equal(m.beast!.phase, on.wall)
   Object.assign(p, { x: -20, z: 0 })
   const high = m.y
-  for (let i = 0; i < 8; i++) spireMind.struck!(sim.arena, m, { damage: 22, part: 'left arm', by: p })
+  for (let i = 0; i < 8; i++) spireMind.struck!(sim.arena, m, { damage: 40, part: 'left arm', by: p })
   assert.equal(m.beast!.gone & 1, 1)
   assert.equal(m.beast!.phase, on.air, 'knocked off')
   run(150)

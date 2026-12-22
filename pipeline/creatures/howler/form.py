@@ -234,12 +234,14 @@ def head(c):
     ly = q['lips']
     # Cheeks drawn into cords by a mouth that never closes.
     for s in (1, -1):
-        c.cut(ball(face_at((s * 0.043, ly + 0.002, -0.066)), (0.010, 0.024, 0.022), (0, s * 0.4, 0)), 0.010)
+        c.cut(ball(face_at((s * 0.043, ly + 0.002, -0.066)), (0.013, 0.033, 0.030), (0, s * 0.4, 0)), 0.008)
         for a, b, r in (((0.040, ly + 0.030, -0.080), (0.034, ly - 0.034, -0.080), 0.0022), ((0.049, ly + 0.026, -0.064), (0.042, ly - 0.030, -0.066), 0.0026), ((0.055, ly + 0.024, -0.046), (0.050, ly - 0.020, -0.046), 0.0024)):
             c.add(cord([face_at((s * a[0], *a[1:])), face_at((s * b[0], *b[1:]))], r), 0.006)
         # Sunken under the eye, without a fold.
         e = A.face(HEAD['face'])['eye']
-        c.add(ball(face_at((s * e, A.EYE_Y - 0.0215, -0.0800)), (0.021, 0.0085, 0.0105)), 0.012)
+        c.add(ball(face_at((s * e * 1.02, A.EYE_Y - 0.0235, -0.0830)), (0.024, 0.0105, 0.0125)), 0.014)
+        # A brow that has come down over eyes set too deep.
+        c.add(cord([face_at((s * 0.010, A.EYE_Y + 0.017, -0.1000)), face_at((s * 0.034, A.EYE_Y + 0.021, -0.0985)), face_at((s * 0.058, A.EYE_Y + 0.012, -0.0780))], [0.0060, 0.0075, 0.0050]), 0.012)
     c.cut(ball(face_at((0, ly - 0.004, -0.076)), (0.027, 0.036, 0.040)), 0.006)
     c.cut(cord([face_at((0, ly - 0.010, -0.040)), (0, 1.80, -0.030), (0, 1.70, -0.010)], [0.022, 0.017, 0.022]), 0.008)
     return q
@@ -304,12 +306,24 @@ def sacs():
             a = rng.uniform(0, 2 * np.pi)
             h = rng.uniform(-0.15, 0.17)
             w = 0.150 * np.sqrt(max(0.05, 1 - (h / 0.24) ** 2))
-            c.add(ball(put(h, w * np.cos(a), w * np.sin(a)), rng.uniform(0.026, 0.046)), 0.016)
+            c.add(ball(put(h, 0.93 * w * np.cos(a), 0.93 * w * np.sin(a)), rng.uniform(0.024, 0.044)), 0.040)
         # The fissures between the lobes.
         for h, tilt, deep in ((0.072, 0.55, 0.016), (-0.050, -0.35, 0.014)):
             ring = [put(h + tilt * 0.13 * np.cos(a), 0.168 * np.cos(a), 0.160 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 25)]
             c.cut(cord(ring, deep * 0.62), 0.016)
-        # The airway climbs over the outside and branches, ringed at its thickest.
+        # The airway climbs over the outside and branches, and lies on what is there.
+        ops = list(c.ops)
+
+        def lie(points, r):
+            q = np.array(points, np.float32)
+            for _ in range(8):
+                e = 0.004
+                d = c.distance(q, ops)
+                n = np.stack([c.distance(q + v, ops) - c.distance(q - v, ops) for v in np.eye(3, dtype=np.float32) * e], -1)
+                n /= np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-6)
+                q -= n * np.clip(d - 0.35 * r, -0.02, 0.02)[:, None]
+            return q
+
         for a0 in (0.5, 1.9, 3.3, 4.7, 5.6):
             pts = []
             for t in np.linspace(0, 1, 7):
@@ -317,16 +331,16 @@ def sacs():
                 h = -0.20 + 0.39 * t
                 w = 0.166 * np.sqrt(max(0.02, 1 - (h / 0.235) ** 2)) + 0.004
                 pts.append(put(h, w * np.cos(a), w * np.sin(a)))
-            c.add(cord(curve(pts, 14), 0.0105, 0.0030), 0.010)
+            c.add(cord(lie(curve(pts, 26), 0.007), 0.0105, 0.0030), 0.012)
             for j, side in ((2, 1), (3, -1), (4, 1), (5, -1)):
                 h = -0.20 + 0.39 * j / 6
                 a = a0 + 0.5 * np.sin(j / 2 + a0) * j / 6
                 q = []
-                for t in np.linspace(0, 1, 5):
+                for t in np.linspace(0, 1, 11):
                     hh, aa = h + 0.075 * t, a + side * 0.75 * t
                     w = 0.166 * np.sqrt(max(0.02, 1 - (hh / 0.235) ** 2)) + 0.003
                     q.append(put(hh, w * np.cos(aa), w * np.sin(aa)))
-                c.add(cord(q, 0.0062 - 0.0006 * j, 0.0016), 0.007)
+                c.add(cord(lie(q, 0.004), 0.0062 - 0.0006 * j, 0.0016), 0.009)
         # Rags of the lining still hold it to the shoulder and the spine.
         for end, rim in (((s * 0.205, 1.700, 0.060), (-0.10, 0.10 * s, -0.10)), ((s * 0.030, 1.745, 0.100), (-0.06, -0.14 * s, -0.02)), ((s * 0.170, 1.560, 0.160), (-0.17, 0.07 * s, 0.07))):
             e, m = vec(*end), put(*rim)

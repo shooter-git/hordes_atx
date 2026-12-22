@@ -11,6 +11,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', 'infected')]
+import bmesh
 import bpy
 import numpy as np
 from mathutils.kdtree import KDTree
@@ -183,6 +184,126 @@ bpy.context.view_layer.objects.active = lows[0]
 bpy.ops.object.mode_set(mode='EDIT')
 bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.smart_project(angle_limit=np.radians(70), island_margin=0, scale_to_bounds=False, correct_aspect=False)
+bpy.ops.object.mode_set(mode='OBJECT')
+
+
+def islands(o):
+    """The island each face lies in, from its sewn edges."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    layer = bm.loops.layers.uv.active
+    bm.faces.ensure_lookup_table()
+    label = np.full(len(bm.faces), -1)
+    for f in bm.faces:
+        if label[f.index] >= 0:
+            continue
+        label[f.index] = f.index
+        stack = [f]
+        while stack:
+            for l in stack.pop().loops:
+                r = l.link_loop_radial_next
+                if r.face is l.face or label[r.face.index] >= 0:
+                    continue
+                if (l[layer].uv - r.link_loop_next[layer].uv).length < 1e-6 and (l.link_loop_next[layer].uv - r[layer].uv).length < 1e-6:
+                    label[r.face.index] = f.index
+                    stack.append(r.face)
+    bm.free()
+    return label
+
+
+def sew(o, label, least):
+    """Crumbs join the neighbour they share most edge with, so long as no chart
+    comes to face both ways (a closed tube can't lie flat)."""
+    me = o.data
+    nf = len(me.polygons)
+    area, normal = np.empty(nf, np.float32), np.empty(nf * 3, np.float32)
+    me.polygons.foreach_get('area', area)
+    me.polygons.foreach_get('normal', normal)
+    normal = normal.reshape(-1, 3)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    links = {}
+    for e in bm.edges:
+        if len(e.link_faces) == 2:
+            a, b = (f.index for f in e.link_faces)
+            links.setdefault(a, []).append((b, e.calc_length()))
+            links.setdefault(b, []).append((a, e.calc_length()))
+    faces = {i: list(np.flatnonzero(label == i)) for i in np.unique(label)}
+    size = {i: float(area[f].sum()) for i, f in faces.items()}
+    label = label.copy()
+    stuck = set()
+    while True:
+        todo = [i for i in faces if i not in stuck and size[i] < least]
+        if not todo:
+            break
+        i = min(todo, key=size.get)
+        border = {}
+        for f in faces[i]:
+            for g, l in links.get(f, ()):
+                if label[g] != i:
+                    border[label[g]] = border.get(label[g], 0) + l
+        for j in sorted(border, key=border.get, reverse=True):
+            both = np.array(faces[i] + faces[j])
+            mean = (normal[both] * area[both, None]).sum(0)
+            mean /= max(np.linalg.norm(mean), 1e-9)
+            back = area[both][normal[both] @ mean < -0.05].sum() / max(area[both].sum(), 1e-12)
+            if back < 0.03 or size[i] < least * 0.02:
+                break
+        else:
+            stuck.add(i)
+            continue
+        label[faces[i]] = j
+        faces[j] += faces.pop(i)
+        size[j] += size.pop(i)
+    for e in bm.edges:
+        e.seam = len(e.link_faces) != 2 or label[e.link_faces[0].index] != label[e.link_faces[1].index]
+    bm.to_mesh(me)
+    bm.free()
+    return label
+
+
+def flat(o):
+    """Each face's signed area in the sheet over its area in the world."""
+    me = o.data
+    out = np.empty(len(me.polygons), np.float32)
+    uv = me.uv_layers['uv'].data
+    for f in me.polygons:
+        q = np.array([uv[l].uv for l in f.loop_indices])
+        x, y = q[:, 0], q[:, 1]
+        out[f.index] = 0.5 * (x @ np.roll(y, -1) - y @ np.roll(x, -1)) / max(f.area, 1e-12)
+    return out
+
+
+kept = []
+for lo, (k, *_) in zip(lows, plan):
+    uv = np.empty(len(lo.data.loops) * 2, np.float32)
+    lo.data.uv_layers['uv'].data.foreach_get('uv', uv)
+    was = islands(lo)
+    total = sum(f.area for f in lo.data.polygons)
+    kept.append((uv.reshape(-1, 2), was, sew(lo, was, min(0.0045, total * 0.08))))
+bpy.ops.object.mode_set(mode='EDIT')
+bpy.ops.mesh.select_all(action='SELECT')
+bpy.ops.uv.select_all(action='SELECT')
+bpy.ops.uv.unwrap(method='ANGLE_BASED', fill_holes=True, margin=0)
+bpy.ops.object.mode_set(mode='OBJECT')
+for lo, (k, *_), (uv, was, now) in zip(lows, plan, kept):
+    # A chart that folded over itself goes back to the pieces it was.
+    s, bad = flat(lo), []
+    got = np.empty(len(lo.data.loops) * 2, np.float32)
+    lo.data.uv_layers['uv'].data.foreach_get('uv', got)
+    got = got.reshape(-1, 2)
+    for i in np.unique(now):
+        f = np.flatnonzero(now == i)
+        t = s[f] * np.sign(np.median(s[f]) or 1)
+        if (t <= 0).mean() > 0.02 or np.percentile(t, 95) > 14 * max(np.percentile(t, 5), 1e-9):
+            bad.append(i)
+            for g in f:
+                loops = list(lo.data.polygons[g].loop_indices)
+                got[loops] = uv[loops]
+    lo.data.uv_layers['uv'].data.foreach_set('uv', got.ravel())
+    say('charts', k, len(np.unique(was)), '->', len(np.unique(now)), 'folded', len(bad))
+bpy.ops.object.mode_set(mode='EDIT')
+bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.select_all(action='SELECT')
 bpy.ops.uv.average_islands_scale()
 bpy.ops.object.mode_set(mode='OBJECT')
@@ -195,7 +316,6 @@ for lo, (k, _, _, share, _) in zip(lows, plan):
         # Whole islands only: take each face's own centre through its first loop.
         vi = np.empty(len(lo.data.loops), np.int32)
         lo.data.loops.foreach_get('vertex_index', vi)
-        import bmesh
         bm = bmesh.new()
         bm.from_mesh(lo.data)
         layer = bm.loops.layers.uv.active
@@ -225,7 +345,10 @@ bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.select_all(action='SELECT')
 bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method='FRACTION', margin=0.0016, shape_method='CONCAVE')
 bpy.ops.object.mode_set(mode='OBJECT')
-say('unwrapped')
+covered = sum(abs(flat(lo) * np.array([f.area for f in lo.data.polygons])).sum() for lo in lows)
+say('unwrapped', 'sheet used', round(float(covered), 3), 'islands', sum(len(np.unique(islands(lo))) for lo in lows))
+if '--uv' in sys.argv:
+    sys.exit()
 
 # ---- Bake ----
 highs = [x[1] for x in plan]

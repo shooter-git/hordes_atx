@@ -12,7 +12,7 @@ import { howlerTiming as at } from './howlerTiming'
 // See docs/howler.md.
 
 export const howlerTune = {
-  hp: 150,
+  hp: 320,
   /** How near it sees you, and how far each call carries. */
   sight: 45,
   reach: 300,
@@ -26,8 +26,8 @@ export const howlerTune = {
   lash: { reach: 3.2, hit: 14 },
   clutch: { reach: 1.7, hit: 11 },
   /** Damage that bursts a full lung, or the whole of it at once. */
-  lung: 34,
-  burst: 48,
+  lung: 75,
+  burst: 115,
   /** How far off the crowd is knocked out of step when a call is cut short. */
   hush: 70,
   /** The orchestra: those near enough to turn and face it as it fills. */
@@ -144,7 +144,7 @@ export const howlerMind: Mind = {
       full = move === 'swell' ? b.t > 0.35 : calling.has(move) && b.t < 1.7
     const lung = region === 2 || region === 3
     // Outside a call a lung is slack, and hard to burst.
-    if (!lung || !full) b.wounds[region] = Math.min(lung ? 0.9 : 1, b.wounds[region] + d / (lung ? 160 : region > 3 ? 70 : 130))
+    if (!lung || !full) b.wounds[region] = Math.min(lung ? 0.9 : 1, b.wounds[region] + d / (lung ? 340 : region > 3 ? 150 : 270))
     m.alert = Math.max(m.alert, 15)
     n.saw = Math.max(n.saw ?? 0, 6)
     Object.assign(n, { lx: by.x, ly: by.y, lz: by.z })
@@ -162,7 +162,7 @@ export const howlerMind: Mind = {
         hush(a, m)
         n.rest = k.rest[0]
       }
-    } else if (n.sum > 40 && !(n.calm > a.tick) && !bound.has(move)) {
+    } else if (n.sum > 95 && !(n.calm > a.tick) && !bound.has(move)) {
       n.sum = 0
       n.calm = a.tick + 180
       begin(b, howlerMoves, 'stagger', by.id)
@@ -188,7 +188,7 @@ export const howlerMind: Mind = {
     b.t += a.dt
     n.rest = Math.max(0, (n.rest ?? 0) - a.dt)
     n.hoarse = Math.max(0, (n.hoarse ?? 0) - a.dt)
-    n.sum = Math.max(0, (n.sum ?? 0) - a.dt * 30)
+    n.sum = Math.max(0, (n.sum ?? 0) - a.dt * 70)
     if (n.rest) m.shout = n.rest
     else delete m.shout
     const t = mark(a, m, players)

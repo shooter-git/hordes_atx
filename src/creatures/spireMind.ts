@@ -13,21 +13,21 @@ import { spireTiming as at } from './spireTiming'
 // and m.yaw faces into the wall. See docs/spire.md.
 
 export const spireTune = {
-  hp: 220,
+  hp: 480,
   /** Metres a second: along a wall watching and going hard, and on the flat. */
   climb: [2.1, 5.4],
   ground: [1.7, 6.3],
   notice: 46,
   /** A pounce: how far it carries, how near is too near, and its pace. */
   leap: { far: 15, near: 4, speed: 15.5, drop: 26, hit: 24 },
-  rake: { reach: 2.7, hit: 11 },
-  unfold: { reach: 3.5, hit: 15 },
+  rake: { reach: 2.7, hit: 14 },
+  unfold: { reach: 3.5, hit: 18 },
   shove: { reach: 2.6, edge: 2.4, push: 8 },
   /** Hanging from a roof's edge: seconds before their hands give. */
   ledge: 5,
   ride: { hit: 7, seconds: 8 },
   /** Damage inside a second that staggers it, and share of its strength that turns it back. */
-  stagger: 62,
+  stagger: 120,
   flee: 0.3,
 }
 const k = spireTune
@@ -261,7 +261,7 @@ export const spireMind: Mind = {
       n = b.mind
     const region = part === 'head' ? 0 : part.endsWith('arm') ? (part[0] === 'l' ? 2 : 3) : part.endsWith('leg') ? (part[0] === 'l' ? 4 : 5) : 1
     const d = damage * [1.9, 1, 0.8, 0.8, 0.8, 0.8][region]
-    b.wounds[region] = Math.min(1, (b.wounds[region] ?? 0) + d / (region > 1 ? 85 : 150))
+    b.wounds[region] = Math.min(1, (b.wounds[region] ?? 0) + d / (region > 1 ? 180 : 320))
     m.alert = Math.max(m.alert, 12)
     n.fx = by.x
     n.fz = by.z
@@ -312,7 +312,7 @@ export const spireMind: Mind = {
       n = b.mind,
       dt = a.dt
     b.t += dt
-    n.sum = Math.max(0, (n.sum ?? 0) - dt * 45)
+    n.sum = Math.max(0, (n.sum ?? 0) - dt * 90)
     n.cool = Math.max(0, (n.cool ?? 0) - dt)
     if (n.ledge) hanging(a, m)
     const t = mark(a, m, players)
@@ -546,7 +546,7 @@ function hunt(a: Arena, m: Zombie, t: Mark) {
   }
   const level = Math.abs(dy) < 1.7
   // It has had its turn: away, before you have the measure of it.
-  if ((n.blows ?? 0) >= 3 && m.hp > k.hp * 0.3 && !(b.gone & 1) && !n.ledge && !n.cool) {
+  if ((n.blows ?? 0) >= 4 && m.hp > k.hp * 0.3 && !(b.gone & 1) && !n.ledge && !n.cool) {
     n.blows = 0
     n.will = will.flee
     n.until = 0
@@ -656,7 +656,7 @@ function act(a: Arena, m: Zombie, t: Mark, move: string) {
         if (move === 'unfold') a.fling(p, -u * 3.4, -v * 3.4)
       }
     }
-    n.cool = move === 'rake' ? 0.5 + roll(b) * 0.6 : 0.9 + roll(b) * 0.9
+    n.cool = move === 'rake' ? 0.3 + roll(b) * 0.5 : 0.5 + roll(b) * 0.7
     if (when === blow[blow.length - 1]) delete n.side
   }
 }
@@ -857,7 +857,7 @@ function flee(a: Arena, m: Zombie, t: Mark) {
   const lost = !n.sees && t.d > 12 && (round > 1.5 || (n.dark = (n.dark ?? 0) + a.dt) > 4)
   if (lost || a.tick > n.until) {
     n.will = will.hide
-    n.until = a.tick + 60 * (5 + roll(b) * 7)
+    n.until = a.tick + 60 * (4 + roll(b) * 6)
     n.dark = 0
     return
   }
