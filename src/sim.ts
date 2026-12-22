@@ -157,6 +157,11 @@ export const mounted:Record<string,Weapon>={[mariachi]:{kind:'throw',mag:1,reloa
 export const arms=(name:string):Weapon|undefined=>weapons[name]??mounted[name]
 export const vehicles:Record<string,{speed:number,water:boolean,accel:number,r:number}>=Object.fromEntries(Object.entries(catalog.vehicles).map(([k,[speed,water,accel,r]])=>[k,{speed,water:!!water,accel,r}]))
 export const aircraft=new Set(['Grackle','Paramotor'])
+// A vehicle from a newer build becomes the nearest kind this one knows.
+export const known=<V extends Pick<Vehicle,'name'|'air'|'wing'>>(v:V):V=>{
+ if(!Object.hasOwn(vehicles,v.name))v.name=v.wing?'Paramotor':v.air?'Grackle':'Sedan'
+ return v
+}
 // Supply crates hold belts for the mounted gun and a charged swap pack.
 export const ammoCrate='M249 ammo'
 export const mountedGun='M249'
@@ -765,7 +770,7 @@ export class Simulation extends City{
    }
   }
   for(const v of state.vehicles as Vehicle[]){
-   if(aircraft.has(v.name))continue
+   if(aircraft.has(known(v).name))continue
    if(!vehicles[v.name].water&&(!bridgeRevision||!firstRevision&&byFirst(v.x,v.z)||riverRevision!==2&&byRiver(v.x,v.z))){
     restoreBridge(v,vehicles[v.name].r,true)
     if(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||byRiver(v.x,v.z)||underLamar(v.x,v.z))v.y=this.ground(v.x,v.z,v.y)
