@@ -203,6 +203,9 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
      strata*=.82+.18*sin(site.x*3.1+4.*sin(site.y*2.3));
      soil=mix(soil,vec3(1.36,1.24,1.02)*dot(soil,vec3(.24,.63,.13))*1.35*strata,bare);
      lot=mix(lot,vec3(.31,.285,.235)*strata,bare);
+     // Heights are above the lake: its edge is wet. The first map's coarse
+     // ground dips as low some way inland, so there it stays dry.
+     soil*=mix(vec3(.5,.54,.53),vec3(1.),smoothstep(.1,.42,alt+.05*mottling));
    }
    float luma=dot(soil,vec3(.24,.63,.13));
    soil=mix(soil,vec3(.39,.982,.244)*pow(max(luma,.00001),.86)*.69,lawn);

@@ -1,6 +1,6 @@
 // Pictures of Zilker Park in the built game, to judge it by and to compare:
 //   node bench/zilker.mjs <dist> <output directory> <Low|Medium|High|Ultra> [view...]
-// ATX_GPU=1 draws on the graphics card. ATX_PHONE=1 is a phone's screen and touch.
+// ATX_GPU=1 draws on the graphics card. ATX_HOUR=20 sees every view at that hour. ATX_PHONE=1 is a phone's screen and touch.
 import { chromium, devices } from 'playwright'
 import { createServer } from 'node:http'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -56,6 +56,27 @@ export const views = {
   'air-dusk': [-3420, 130, 1000, E - 0.1, -0.12, 17.7, 60],
   'air-down': [-2650, 700, 820, 0, -1.45, 12, 70],
   'air-bridge': [-2360, 22, 1140, -0.95, -0.25, 10, 65],
+  // The water's edge up close, in the park and then along the first map's shore.
+  'bank-creek': [-2378.3, 1.7, 1027.9, -2.09, -0.3, 11, 65],
+  'bank-creek-water': [-2379.9, 1.2, 1039.4, -0.10, -0.03, 11, 65],
+  'bank-mouth': [-2258.8, 1.7, 944.3, -2.27, -0.3, 11, 65],
+  'bank-mouth-water': [-2258.4, 1.2, 955.9, -0.28, -0.03, 11, 65],
+  'bank-point': [-2038.1, 1.7, 881.9, 0.95, -0.3, 11, 65],
+  'bank-point-water': [-2037.6, 1.2, 870.3, 2.94, -0.03, 11, 65],
+  'bank-east': [-1813.0, 1.7, 969.8, 2.09, -0.3, 11, 65],
+  'bank-east-water': [-1802.2, 1.2, 965.3, 4.08, -0.03, 11, 65],
+  'bank-lawn': [-2575.2, 1.7, 585.9, 1.84, -0.3, 11, 65],
+  'bank-lawn-water': [-2565.9, 1.2, 578.9, 3.83, -0.03, 11, 65],
+  'shore-lamar': [-1393.5, 1.7, 1168.7, 1.11, -0.3, 11, 65],
+  'shore-lamar-water': [-1391.2, 1.2, 1157.2, 3.10, -0.03, 11, 65],
+  'shore-garden': [-872.9, 1.7, 1166.9, -1.22, -0.3, 11, 65],
+  'shore-garden-water': [-882.8, 1.2, 1173.1, 0.77, -0.03, 11, 65],
+  'shore-first': [-292.0, 1.7, 1497.8, -0.79, -0.3, 11, 65],
+  'shore-first-water': [-303.5, 1.2, 1499.3, 1.20, -0.03, 11, 65],
+  'shore-rainey': [88.7, 1.7, 2307.3, -0.42, -0.3, 11, 65],
+  'shore-rainey-water': [77.4, 1.2, 2304.5, 1.57, -0.03, 11, 65],
+  'shore-lake': [-1515.3, 1.7, 944.9, -1.33, -0.3, 11, 65],
+  'shore-lake-water': [-1524.4, 1.2, 952.2, 0.66, -0.03, 11, 65],
   mopac: [-2900, 1.7, 260, -0.55, 0.03, 15, 65],
   'lake-west': [-2560, 1.2, 420, -0.95, 0.03, 10, 65],
   'from-downtown': [-1180, 12, 1100, -E, 0, 10, 40],
@@ -80,6 +101,7 @@ await p.evaluate(async () => {
 })
 for (const [name, v] of Object.entries(views)) {
   if (wanted.length && !wanted.some((w) => name.startsWith(w))) continue
+  if (process.env.ATX_HOUR) v[5] = +process.env.ATX_HOUR
   const r = await p.evaluate(async ([x, up, z, yaw, pitch, hour, fov]) => {
     const y = Math.max(0.06, atx.sim.ground(x, z)) + up
     const t = performance.now()

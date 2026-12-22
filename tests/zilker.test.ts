@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { InstancedBufferGeometry, Mesh, MeshStandardMaterial, Vector3 } from 'three'
+import { shoring } from '../src/banks'
 import { City, within } from '../src/city'
+import { clearRoads } from '../src/clearance'
 import config from '../src/data/zilker.json'
 import { createSim } from '../src/sim'
+import { atOnce } from '../src/slices'
+import { profileStreets } from '../src/streetProfiles'
 import { rim, rtin } from '../src/rtin'
-import { joinZilker, unpackZilker } from '../src/zilker'
+import { besideZilker, joinZilker, unpackZilker } from '../src/zilker'
 import type { World } from '../src/world'
 
 const plain = (): World => JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -52,6 +57,41 @@ test('downtown is the same with and without the park', () => {
     before.access.map((a) => a.id)
   )
   assert.ok(city.access.length > before.access.length)
+})
+
+test('every street, walk and tree drawn outside the park is the first map\'s', () => {
+  const alone = clearRoads(new City(plain()).world),
+    joined = clearRoads(city.world),
+    kept = besideZilker(alone, park)
+  assert.deepEqual(joined.roads, kept.roads)
+  assert.deepEqual(joined.sidewalks, kept.sidewalks)
+  assert.deepEqual(joined.trees, kept.trees)
+  // The trail by the convention centre goes round a building the City's line cuts through.
+  assert.ok(joined.roads.some((r) => r.name === 'LAB' && r.p[1][0] === 366.15))
+})
+
+test('rocks and rushes stand on the park\'s own bank, and its ground alone meets the water', () => {
+  const material = new MeshStandardMaterial()
+  const shore = atOnce(shoring(profileStreets(clearRoads(city.world), city.world), city.ground, material))
+  let rocks = 0
+  const at = new Vector3()
+  shore.traverse((o) => {
+    if (!(o instanceof Mesh)) return
+    const { position, uv } = o.geometry.attributes
+    if (o.name === 'Lake bank') {
+      assert.equal(o.material, material)
+      for (let i = 0; i < position.count; i++) assert.ok(!park.has(position.getX(i), position.getZ(i)) || position.getX(i) > -2100)
+    } else if (uv && !(o.geometry instanceof InstancedBufferGeometry))
+      for (let i = 0, k = 0; i < position.count; i++) {
+        // Each stone is a ring of feet and tops in turn.
+        if (uv.getX(i) < 0.5 || k++ % 2) continue
+        at.fromBufferAttribute(position, i)
+        if (!park.has(at.x, at.z)) continue
+        assert.ok(at.y < park.bare(at.x, at.z), `a stone hangs at ${at.x},${at.z}`)
+        rocks++
+      }
+  })
+  assert.ok(rocks > 600, rocks + ' feet')
 })
 
 test('the park can be walked into from Lamar and boats reach its creek', () => {
