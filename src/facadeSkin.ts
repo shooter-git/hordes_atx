@@ -164,7 +164,7 @@ const plainSkin = `
  neighbor*=1.-.38*glassStrip*(1.-smoothstep(50.,225.,range));
  neighbor=mix(neighbor,vec3(.034,.038,.036),smoothstep(.14,.76,-refl.y));
  vec3 reflected=mix(neighbor*(1.1-.86*uNight),skyTint,sky);
- vec3 glazing=reflected*(.38+r*.45+glass*.1);
+ vec3 glazing=reflected*(.24+r*.32+glass*.3);
  float facing=abs(dot(viewDir,normalize(wallNormal)));
  glazing*=mix(1.38,.72,facing);
  // Vary the depth visible through individual panes. A high sky

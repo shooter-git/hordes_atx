@@ -19,14 +19,12 @@ empty.needsUpdate=true
 export const leafSheet={value:empty as T.Texture}
 export function loadLeaves(sheet:T.Texture){
   leafSheet.value=sheet
-  if(foliage)foliage.map=sheet
 }
 // The kind rides above the brightness, which never reaches this step.
 const kindStep=8
 type Kind=0|1|2
 const breeze={value:0}
 let foliage:T.MeshLambertMaterial|undefined
-let leafShade:T.MeshDepthMaterial|undefined
 // Cards turn about their centres to face whoever draws them: the eye, or the
 // sun when it draws the shadows.
 const cardPlace=`
@@ -37,25 +35,29 @@ const cardPlace=`
         center.x+=min(1.,abs(spread.y)*.31)*(.074*sin(wind*1.05+center.x*.14+center.z*.2)+.025*sin(wind*2.+branch.w));
         vec3 transformed=center+vec3(vec4(q,0.,0.)*viewMatrix);
       `
-const cardUv=(name:string)=>`
+const cardUv=`
         float leafKind=floor(spread.w/${kindStep}.);
         vec2 leafAt=spread.x<0.?vec2(1.-uv.x,uv.y):uv;
-        ${name}=(vec2(mod(leafKind,2.),floor(leafKind*.5))+vec2(.008)+.984*vec2(leafAt.x,1.-leafAt.y))*.5;`
+        vLeaf=(vec2(mod(leafKind,2.),floor(leafKind*.5))+vec2(.008)+.984*vec2(leafAt.x,1.-leafAt.y))*.5;`
 // Thin leaves average away in the smaller mips and a far crown would go
 // bald. Lift the cut-out by the level being read.
+// The sheet is this module's own sampler, not the material's map: the shadow
+// pass copies a map onto its material, and leaves and limbs share one there.
 const cardAlpha=`
-        vec2 leafTexel=vMapUv*vec2(textureSize(map,0));
+        vec4 spray=texture2D(leafSheet,vLeaf);
+        vec2 leafTexel=vLeaf*vec2(textureSize(leafSheet,0));
         float leafLevel=max(0.,.5*log2(max(dot(dFdx(leafTexel),dFdx(leafTexel)),dot(dFdy(leafTexel),dFdy(leafTexel)))));
-        diffuseColor.a*=1.+.34*leafLevel;`
+        if(spray.a*(1.+.34*leafLevel)<.42)discard;`
 function leaves(){
   if(foliage)return foliage
-  foliage=new T.MeshLambertMaterial({map:leafSheet.value,alphaTest:.42,side:T.DoubleSide})
+  foliage=new T.MeshLambertMaterial({side:T.DoubleSide})
   foliage.onBeforeRender=()=>{breeze.value=performance.now()*.001}
-  foliage.customProgramCacheKey=()=>'leaf-sprays-v3'
+  foliage.customProgramCacheKey=()=>'leaf-sprays-v4'
   foliage.onBeforeCompile=s=>{
     s.uniforms.wind=breeze
     s.uniforms.hazeSun=skyUniforms.hazeSun
-    s.vertexShader='uniform float wind; uniform vec3 hazeSun; attribute vec4 branch; attribute vec4 spread; varying vec3 vTint;\n'+s.vertexShader
+    s.uniforms.leafSheet=leafSheet
+    s.vertexShader='uniform float wind; uniform vec3 hazeSun; attribute vec4 branch; attribute vec4 spread; varying vec3 vTint; varying vec2 vLeaf;\n'+s.vertexShader
       .replace('#include <beginnormal_vertex>',`
         // Keep the sunlit side of the crown on the same branches as the eye turns.
         float direction=abs(branch.w);
@@ -63,7 +65,7 @@ function leaves(){
         vec3 objectNormal=normalize(slope+vec3(vec4(position.xy*.62,.24,0.)*viewMatrix));
       `)
       .replace('#include <begin_vertex>',cardPlace)
-      .replace('#include <uv_vertex>','#include <uv_vertex>'+cardUv('vMapUv'))
+      .replace('#include <uv_vertex>','#include <uv_vertex>'+cardUv)
       .replace('#include <shadowmap_vertex>',`
         #ifdef USE_SHADOWMAP
           // A card facing the eye cuts straight through the same card facing
@@ -80,11 +82,11 @@ function leaves(){
         if(branch.w<0.)tone*=vec3(.9,.95,1.02);
         vTint=tone*mod(spread.w,${kindStep}.)*(.88+.3*position.y);
       `)
-    s.fragmentShader='varying vec3 vTint;\n'+s.fragmentShader
+    s.fragmentShader='varying vec3 vTint; varying vec2 vLeaf; uniform sampler2D leafSheet;\n'+s.fragmentShader
       .replace('#include <map_fragment>',`
       #include <map_fragment>
       ${cardAlpha}
-      diffuseColor.rgb*=vTint;
+      diffuseColor.rgb*=spray.rgb*vTint;
     `)
       .replace('#include <opaque_fragment>',`
       // Looking up into a crown against the sun, the leaves glow.
@@ -97,22 +99,6 @@ function leaves(){
   }
   return foliage
 }
-// The same cards as the sun sees them, for the dapple under a crown.
-function leafShadow(){
-  if(leafShade)return leafShade
-  const m=leafShade=new T.MeshDepthMaterial({map:leafSheet.value,alphaTest:.42,side:T.DoubleSide})
-  m.onBeforeRender=()=>{m.map=leafSheet.value}
-  m.customProgramCacheKey=()=>'leaf-shadow'
-  m.onBeforeCompile=s=>{
-    s.uniforms.wind=breeze
-    s.vertexShader='uniform float wind; attribute vec4 branch; attribute vec4 spread;\n'+s.vertexShader
-      .replace('#include <begin_vertex>',cardPlace)
-      .replace('#include <uv_vertex>','#include <uv_vertex>'+cardUv('vMapUv'))
-    s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+cardAlpha)
-  }
-  return m
-}
-
 const bark=new T.MeshLambertMaterial({vertexColors:true,shadowSide:T.DoubleSide})
 const up=new T.Vector3(0,1,0)
 const segment=new T.CylinderGeometry(.57,1,1,6,1,true)
@@ -233,8 +219,7 @@ export function grove(points:TreePoint[],ground:(x:number,z:number)=>number,dist
   const trunk=new T.Mesh(wood,bark), canopy=new T.Mesh(leaf,leaves())
   trunk.receiveShadow=canopy.receiveShadow=true
   if(!distant){
-    trunk.customDepthMaterial=limbShadow()
-    canopy.customDepthMaterial=leafShadow()
+    trunk.customDepthMaterial=canopy.customDepthMaterial=treeShade()
     casts(trunk)
     casts(canopy)
   }
@@ -271,19 +256,30 @@ const limbFrame=`
       vec3 right=normalize(cross(axis,vec3(0.,0.,1.)));
       mat3 frame=mat3(right,axis,cross(right,axis));`
 const limbPlace='vec3 transformed=mix(base.xyz,tip,position.y+.5)+frame*vec3(position.x,0.,position.z)*base.w;'
-let limbShade:T.MeshDepthMaterial|undefined
-function limbShadow(){
-  if(limbShade)return limbShade
-  limbShade=new T.MeshDepthMaterial()
-  limbShade.customProgramCacheKey=()=>'limb-shadow'
-  limbShade.onBeforeCompile=s=>{
-    s.vertexShader='attribute vec4 base; attribute vec3 tip;\n'+s.vertexShader.replace('#include <begin_vertex>',`
-      // The first face of the tube, turned to stand square to the sun.
-      vec3 sunward=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);
-      vec3 across=normalize(cross(tip-base.xyz,sunward)+vec3(1e-5));
-      vec3 transformed=mix(base.xyz,tip,position.y+.5)+across*(uv.x<.08?-1.:1.)*(.785-.43*position.y)*base.w;`)
+// Limbs and leaves as the sun sees them, in one program: a card has no tip.
+let shade:T.MeshDepthMaterial|undefined
+function treeShade(){
+  if(shade)return shade
+  shade=new T.MeshDepthMaterial()
+  shade.customProgramCacheKey=()=>'tree-shade'
+  shade.onBeforeCompile=s=>{
+    s.uniforms.wind=breeze
+    s.uniforms.leafSheet=leafSheet
+    s.vertexShader='uniform float wind; attribute vec4 branch,spread,base; attribute vec3 tip; varying vec2 vLeaf;\n'+s.vertexShader
+      .replace('#include <begin_vertex>',`${cardPlace}
+        ${cardUv}
+        if(dot(tip,tip)>0.){
+          // The first face of the tube, turned to stand square to the sun.
+          vec3 sunward=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);
+          vec3 across=normalize(cross(tip-base.xyz,sunward)+vec3(1e-5));
+          transformed=mix(base.xyz,tip,position.y+.5)+across*(uv.x<.08?-1.:1.)*(.785-.43*position.y)*base.w;
+          vLeaf=vec2(-9.);
+        }`)
+    s.fragmentShader='varying vec2 vLeaf; uniform sampler2D leafSheet;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+        if(vLeaf.x>-1.){${cardAlpha}
+        }`)
   }
-  return limbShade
+  return shade
 }
 bark.onBeforeCompile=s=>{
   s.uniforms.weatherMap=weather
