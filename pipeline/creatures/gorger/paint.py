@@ -13,7 +13,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kit as K  # noqa: E402
 import flesh as F  # noqa: E402
 import rig as R  # noqa: E402
-from forms import EATEN, J, fingers_of, joints  # noqa: E402
+from eaten import EATEN  # noqa: E402
+from forms import J, fingers_of, joints  # noqa: E402
 from noise import fbm, ridge, step, value  # noqa: E402
 
 work, form = sys.argv[1:3]
@@ -151,10 +152,10 @@ def skin():
         if not on.any():
             continue
         q = p[on]
-        m = np.stack([side[on], np.ones(on.sum()), np.ones(on.sum())], 1)
+        flip = np.stack([side[on], np.ones(on.sum()), np.ones(on.sum())], 1)
         x, y, z = tips[k]
-        _, u = R.seg(q * m, x, y)
-        _, w = R.seg(q * m, y, z)
+        _, u = R.seg(q * flip, x, y)
+        _, w = R.seg(q * flip, y, z)
         tone = flat(DIGITS[(i + (side[on] < 0).astype(int).max() * 0) % 4] if form != 'small' else 0x8d7360, len(q))
         tone = mix(tone, lin(0x6f5a4c), np.full(len(q), 0.35)) * (0.75 + 0.5 * fine[on])[:, None]
         cc = mix(c[on], tone, step(0.05, 0.30, u))

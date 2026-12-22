@@ -19,7 +19,10 @@ class Grid:
         self.d = np.full(self.n, far, np.float32)
 
     def like(self):
-        return Grid(self.lo, self.lo + (self.n - 1) * self.step, self.step)
+        g = Grid.__new__(Grid)
+        g.lo, g.step, g.n = self.lo, self.step, np.array(self.d.shape)
+        g.d = np.full(g.n, 9.0, np.float32)
+        return g
 
     def window(self, lo, hi):
         a = np.clip(np.floor((np.asarray(lo) - self.lo) / self.step).astype(int), 0, self.n)
@@ -75,10 +78,12 @@ class Grid:
 
     def closed(self, r, coarse=2):
         """Skin pulled tight over it: nothing narrower than 2r stays hollow."""
-        c = Grid(self.lo, self.lo + (self.n - 1) * self.step, self.step * coarse)
+        c = Grid.__new__(Grid)
+        c.lo, c.step = self.lo, self.step * coarse
         c.d = self.d[::coarse, ::coarse, ::coarse].copy()
         c.n = np.array(c.d.shape)
-        out = c.true(r, r * 1.3)
+        # What was added knows its distance only close by: work it out in full first.
+        out = c.true(0.0, r * 1.5).true(r, r * 1.5)
         out.d += r
         out = out.true(0.0, 0.06)
         if coarse == 1:
@@ -144,18 +149,27 @@ def head_shape(b, gape):
         g.lo, g.n, g.d = f.lo, np.array(f.d.shape), f.d.astype(np.float32)
         # A scream: the hollow behind the lips opened wide and deep.
         m = q['lips'] - 0.012
-        g.cut(ball((0, m, -0.100), (q['mouth'] * 0.80, 0.010 + 0.022 * gape, 0.045)), 0.006)
+        g.cut(ball((0, m - 0.006, -0.104), (q['mouth'] * 0.86, 0.010 + 0.030 * gape, 0.050)), 0.006)
         for s in (1, -1):
-            g.cut(ball((s * q['eye'], A.EYE_Y, -0.112), (0.019, 0.014, 0.022)), 0.008)
+            g.cut(ball((s * q['eye'], A.EYE_Y, -0.112), (0.021, 0.0165, 0.028)), 0.008)
         _heads[key] = g
     g = _heads[key]
     lo, hi = g.lo, g.lo + (g.n - 1) * g.step
-    return lo, hi, lambda p: g.at(p, 0.05)
+
+    def f(p):
+        # Past its samples, the distance to them and theirs to the skin.
+        q = np.clip(p, lo + g.step, hi - 2 * g.step)
+        return np.minimum(g.at(q, 0.05), 0.12) + np.linalg.norm(p - q, axis=-1)
+    return lo, hi, f
 
 
 BASE = dict(shoulder=0.200, muscle=1.0, fat=0.1, female=0, claw=0.3, gaunt=0.6, stare=0.9, gape=1.0, face=0)
 # Joint turns in degrees about x, y, z: +x swings a hanging limb forward.
 POSES = {
+    # Pushing out from inside: face and palms to the skin, the rest of them still in there.
+    'through': dict(waist=(-6, 0, 4), neck=(4, 0, 8), arm_l=(98, 0, -22), fore_l=(68, 0, 0), arm_r=(80, 0, 30), fore_r=(88, 0, 0), leg_l=(-38, 0, 0), shin_l=(-50, 0, 0), leg_r=(-20, 0, 0), shin_r=(-70, 0, 0)),
+    'push': dict(waist=(-10, 0, -6), neck=(-4, 18, -12), arm_l=(150, 0, -14), fore_l=(26, 0, 0), arm_r=(62, 0, 14), fore_r=(100, 0, 0), leg_l=(48, 0, -8), shin_l=(-104, 0, 0), leg_r=(-30, 0, 0), shin_r=(-60, 0, 0)),
+    'claw': dict(waist=(-4, 0, 0), neck=(10, -14, 6), arm_l=(120, 0, -38), fore_l=(44, 0, 0), arm_r=(124, 0, 30), fore_r=(52, 0, 0), leg_l=(-30, 0, 0), shin_l=(-60, 0, 0), leg_r=(40, 0, 10), shin_r=(-110, 0, 0)),
     'curl': dict(waist=(-50, 0, 0), neck=(-35, 0, 10), arm_l=(70, 0, 20), fore_l=(95, 0, 0), arm_r=(80, 0, -25), fore_r=(80, 0, 0), leg_l=(125, 0, 0), shin_l=(-130, 0, 0), leg_r=(110, 0, 0), shin_r=(-120, 0, 0)),
     'press': dict(waist=(8, 0, 0), neck=(22, 0, 8), arm_l=(120, 0, -30), fore_l=(50, 0, 0), arm_r=(95, 0, 38), fore_r=(65, 0, 0), leg_l=(35, 0, -10), shin_l=(-60, 0, 0), leg_r=(70, 0, 8), shin_r=(-95, 0, 0)),
     'reach': dict(waist=(10, 0, 8), neck=(30, 15, 0), arm_l=(165, 0, -20), fore_l=(15, 0, 0), arm_r=(35, 0, 55), fore_r=(70, 0, 0), leg_l=(15, 0, -14), shin_l=(-35, 0, 0), leg_r=(40, 0, 6), shin_r=(-80, 0, 0)),
@@ -191,12 +205,15 @@ def person(b, pose, front, up, at, only=None):
     place = basis(front, up)
     chest = chain(bend)
     breast = chest[0] @ vec(0, 1.30, -0.09) + chest[1]
-    final = lambda m, t: (place @ m, place @ (t - breast) + np.array(at, np.float32))
+    big = b.get('size', 1.0)
+    final = lambda m, t: (place @ m, place @ (t - breast) * big + np.array(at, np.float32))
 
     def put(shape, k, links, limb):
         if only and limb not in only:
             return
-        out.append((moved(shape, *final(*chain(*links))), k, limb))
+        lo, hi, f = shape
+        grown = shape if big == 1 else (lo * big, hi * big, lambda p: f(p / big) * big)
+        out.append((moved(grown, *final(*chain(*links))), k * big, limb))
 
     for shape, k in A.torso_shapes(b):
         y = (shape[0][1] + shape[1][1]) / 2

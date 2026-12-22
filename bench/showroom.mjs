@@ -453,6 +453,11 @@ const run = {
       return m
     }
     await p.evaluate((f) => (window.stand = eval(f)), '(' + stand + ')')
+    if (moves?.startsWith('live')) {
+      const [, one] = moves.split('=')
+      for (const [name, o] of Object.entries(moments[only] ?? {})) if (!one || one === name) await live(`live-${only}-${name}`, o)
+      return
+    }
     for (const [kind, masses] of Object.entries(kinds)) {
       if (only && only !== kind) continue
       const known = await p.evaluate((k) => atx.game.horde.menagerie.moves(k) ?? [], kind)
@@ -513,6 +518,102 @@ const run = {
         { n, hour, look, hp }
       )
   },
+}
+// The best of each creature under the real rules, seen by whoever is there.
+// `stage` sets the scene and returns the creature; `act` gives the player's
+// command each tick (and may lay a hand on the scene). Both run in the page,
+// with sim, P, at(), base, foe(), and eye(point) for the look that aims at it.
+const moments = {
+  gorger: {
+    charge: {
+      secs: 9, hour: 18.4,
+      stage: () => { cars([['Sedan', 13, 0.6, 1.2]]); return foe('gorger', 25, 0, { mass: 18, move: 'alert', mind: { most: 3610 } }) },
+      act: (m, t) => (t < 3.4 ? eye(m, 0.55) : t < 4.5 ? { ...eye(m, 0.5), right: 1, sprint: true } : { ...eye(m, 0.45), aim: true, fire: true }),
+    },
+    grab: {
+      secs: 8, hour: 10,
+      stage: () => foe('gorger', 3.4, 0, { mass: 9, move: 'grab', aim: P.id, mind: { most: 2125 } }),
+      act: (m, t) => ({ ...eye(m, 0.7), use: t > 2.2 && Math.floor(t * 7) % 2 === 0, forward: t > 4.6 ? -1 : 0 }),
+    },
+    swallow: {
+      secs: 10, hour: 16,
+      stage: () => { const m = foe('gorger', 9.5, 0, { mass: 12, hp: 900, phase: 2, mind: { most: 2620, cool: 5, chargeIn: 30, throwIn: 30, vomitIn: 30 } }); other('shambler', 8.6, 3.2); return m },
+      act: (m, t) => ({ ...eye(m, 0.55), aim: t > 1, fire: atx.game.horde.menagerie.moves('gorger')[m.beast.move].name === 'devour' && m.beast.t > 1.1 }),
+    },
+    larder: {
+      secs: 9, hour: 21, watch: true,
+      stage: () => { const m = foe('gorger', 15, -7, { mass: 20, alert: false, yaw: 1.35, mind: { most: 3940 } }); body(15, -3.6); body(16, 8); body(17, 9); const h = at(16.5, 8); m.beast.mind.denSet = 1; m.beast.mind.denX = h.x; m.beast.mind.denZ = h.z; return m },
+      act: (m, t) => ({ yaw: base.yaw - 0.32 + t * 0.055, pitch: 0.03 }),
+    },
+    death: {
+      secs: 9, hour: 18.2,
+      stage: () => foe('gorger', 11, 0, { mass: 22, hp: 1300, phase: 2, move: 'rage', wounds: { 1: 0.8, 2: 0.4 }, mind: { most: 4270, devourIn: 60, throwIn: 30, vomitIn: 60, chargeIn: 60 } }),
+      act: (m, t) => ({ ...eye(m, 0.48), aim: t > 2.4, fire: t > 2.8 && m.hp > 0, forward: t < 6 ? -0.5 : 0 }),
+    },
+    bile: {
+      secs: 7, hour: 10,
+      stage: () => foe('gorger', 9, 0, { mass: 14, move: 'vomit', aim: P.id, mind: { most: 2950, chargeIn: 60, throwIn: 60 } }),
+      act: (m, t) => ({ ...eye(m, 0.55), forward: t > 0.6 && t < 2 ? -1 : 0 }),
+    },
+  },
+}
+async function live(name, { secs, hour, stage, act, watch }) {
+  const o = await p.evaluate(
+    async ({ secs, hour, stage, act, watch, film }) => {
+      const sim = atx.sim, s = sim.state, world = document.querySelector('#world')
+      const names = (k) => atx.game.horde.menagerie.moves(k).map((m) => m.name)
+      window.sim = sim
+      window.cars = (list) => (s.vehicles = list.map(([name, f, r, yaw], i) => ({ ...structuredClone(parked.find((v) => v.name === name) ?? parked[0]), id: 'set' + i, name, ...at(f, r), yaw: base.yaw + yaw, speed: 0, hp: 100, inside: '', roof: '', driver: '' })))
+      window.foe = (kind, f, r, o = {}) => {
+        const m = sim.spawn(at(f, r), '', kind)
+        Object.assign(m, { yaw: base.yaw + Math.PI + (o.yaw ?? 0), alert: o.alert ?? 20, mass: o.mass ?? 0, hp: o.hp ?? o.mind?.most ?? m.hp })
+        const wounds = Array(8).fill(0)
+        for (const [i, x] of Object.entries(o.wounds ?? {})) wounds[i] = x
+        m.beast = { phase: o.phase ?? 1, move: Math.max(0, names(kind).indexOf(o.move ?? '')), t: 0, wounds, gone: 0, aim: o.aim, seed: 7, mind: { ...o.mind } }
+        return m
+      }
+      window.other = (kind, f, r) => Object.assign(sim.spawn(at(f, r), '', kind), { yaw: base.yaw + Math.PI })
+      window.body = (f, r) => Object.assign(sim.spawn(at(f, r), '', 'shambler'), { yaw: base.yaw + r, hp: 0, dead: 9 })
+      window.eye = (m, up) => {
+        const h = m.kind === 'gorger' ? 1.64 * (1.25 + 0.07 * (m.mass ?? 0)) : 1.8
+        return { yaw: Math.atan2(m.x - P.x, P.z - m.z), pitch: Math.atan2(m.y + h * up - P.y - 1.62, Math.max(1, Math.hypot(m.x - P.x, m.z - P.z))) }
+      }
+      Object.assign(s, { hours: hour, zombies: [], vehicles: [], pickups: [], fires: [], slicks: [], hurled: [], nextWave: 1e9, waves: 0 })
+      sim.awake = []
+      sim.recount?.()
+      Object.assign(P, at(0, 0), { yaw: base.yaw, pitch: 0, vehicle: '', speed: 0, vy: 0, reload: 0, cooldown: 0, aim: false, hp: 100, hurt: 0 })
+      delete P.held
+      P.gear[P.slot] = { ...P.gear[P.slot], name: 'Rifle', ammo: 30, reserve: 120 }
+      atx.game.hands.scale.setScalar(watch ? 0.0001 : 1)
+      const m = eval('(' + stage + ')')(), each = eval('(' + act + ')')
+      const cols = 5, shots = 15, w = 480, h = Math.round((w * world.height) / world.width)
+      const sheet = Object.assign(document.createElement('canvas'), { width: cols * w, height: Math.ceil(shots / cols) * h }), g = sheet.getContext('2d')
+      for (let i = 0; i < 20; i++) atx.game.draw(sim, P, 1 / 60, [])
+      const frames = [], log = []
+      let line, shown = 0
+      for (let i = 0; i < secs * 60; i++) {
+        const c = { ...each(m, i / 60) }
+        // The eye follows as a hand would, not at once.
+        line ??= { yaw: c.yaw, pitch: c.pitch }
+        line.yaw += Math.atan2(Math.sin(c.yaw - line.yaw), Math.cos(c.yaw - line.yaw)) * 0.16
+        line.pitch += (c.pitch - line.pitch) * 0.16
+        const hp = P.hp
+        const events = sim.step({ [P.id]: { ...c, ...line } })
+        if (P.hp <= 0) P.hp = 1
+        const now = names(m.kind)[m.beast?.move ?? 0]
+        if (log.at(-1)?.[1] !== now) log.push([+(i / 60).toFixed(1), now])
+        if (P.hp < hp - 1) log.push([+(i / 60).toFixed(1), 'hurt ' + Math.round(hp - P.hp)])
+        atx.game.draw(sim, P, 1 / 60, events)
+        if ((i / (secs * 60)) * shots >= shown) { g.drawImage(world, (shown % cols) * w, Math.floor(shown / cols) * h, w, h); shown++ }
+        if (film && i % 2 === 0) frames.push(world.toDataURL('image/jpeg', 0.9))
+      }
+      return { sheet: sheet.toDataURL('image/jpeg', 0.9), frames, log }
+    },
+    { secs, hour, stage: String(stage), act: String(act), watch, film: Boolean(process.env.FILM) }
+  )
+  await writeFile(`${out}/${name}.jpg`, Buffer.from(o.sheet.split(',')[1], 'base64'))
+  if (o.frames.length) await encode(name, o.frames)
+  console.log(name, JSON.stringify(o.log))
 }
 // Frames (jpeg data addresses) into a film.
 async function encode(name, frames) {

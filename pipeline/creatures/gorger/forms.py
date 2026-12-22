@@ -81,35 +81,9 @@ def fingers_of(form):
 
 
 D, U = (0, -1, 0), (0, 1, 0)
-# Whom he has eaten: build, clothes (paint.py), pose, which way they face, which
-# way their head lies, where their breastbone is, how deep they have sunk (0
-# plain to see, 1 gone), and the bone they move with.
+# Whom he has eaten. place.py sets them into him and writes eaten.py, each as:
+# build, clothes (paint.py), pose, which way they face, which way their head
+# lies, where their breastbone is, how deep they have sunk (0 plain to see, 1
+# gone), and the bone they move with.
 TEE, POLO, OFFICE, SCRUBS, WORKER, RUNNER, HOODIE = (dict(face=4, female=1, shoulder=0.182, muscle=0.86), dict(face=2, fat=0.6, shoulder=0.212), dict(face=3, shoulder=0.198, muscle=0.86), dict(face=1, female=1, shoulder=0.190, fat=0.2),
                                                      dict(face=5, shoulder=0.210, muscle=1.1), dict(face=4, female=1, shoulder=0.184, muscle=0.92), dict(face=0, shoulder=0.205, gaunt=0.8))
-EATEN = dict(
-    small=[
-        (OFFICE, 'office', 'curl', (0.15, 0.25, 1), (0.25, 1, -0.2), (0.02, 1.50, 0.20), 0.75, 'spine'),
-    ],
-    grown=[
-        (TEE, 'tee', 'press', (0.55, 0.35, 1), (0.2, 1, -0.3), (0.34, 2.66, 0.70), 0.12, 'rider1'),
-        (WORKER, 'worker', 'reach', (-0.85, 0.35, 0.45), (-0.15, 1, -0.1), (-0.56, 2.60, 0.40), 0.10, 'rider2'),
-        (POLO, 'polo', 'curl', (0.1, 1, 0.25), (0, -0.2, -1), (0.0, 3.02, 0.10), 0.35, 'hump'),
-        (SCRUBS, 'scrubs', 'twist', (0.9, -0.1, 0.6), (0.1, -1, 0.1), (0.52, 1.98, 0.48), 0.30, 'rider3'),
-        (HOODIE, 'hoodie', 'hang', (-0.35, 0, 1), (-0.2, -1, 0), (-0.26, 1.86, 0.80), 0.25, 'rider4'),
-        (OFFICE, 'office', 'curl', (0.35, 0.1, -1), (0.3, -1, -0.1), (0.05, 1.58, -1.00), 0.35, 'crop2'),
-    ],
-    huge=[
-        (TEE, 'tee', 'press', (0.6, 0.5, 1), (0.2, 1, -0.4), (0.62, 3.90, 0.98), 0.08, 'rider1'),
-        (WORKER, 'worker', 'reach', (-0.9, 0.45, 0.35), (-0.1, 1, -0.2), (-0.92, 3.70, 0.46), 0.08, 'rider2'),
-        (POLO, 'polo', 'curl', (0.15, 1, 0.1), (0.1, 0.1, -1), (0.10, 4.42, 0.16), 0.25, 'hump'),
-        (SCRUBS, 'scrubs', 'twist', (1, 0.1, 0.4), (0.1, -1, -0.1), (1.02, 2.86, 0.86), 0.20, 'rider3'),
-        (HOODIE, 'hoodie', 'reach', (-0.5, 0.1, 1), (-0.3, -1, 0.1), (-0.60, 2.70, 1.52), 0.15, 'rider4'),
-        (OFFICE, 'office', 'press', (0.25, 0.4, 1), (-0.5, 1, -0.2), (0.02, 3.30, 1.46), 0.20, 'hump'),
-        (RUNNER, 'runner', 'hang', (0.6, 0.2, -1), (0.4, 1, 0.2), (0.62, 3.74, -0.30), 0.18, 'hump'),
-        (POLO, 'worker', 'twist', (-0.5, 0.6, -0.8), (-0.6, 0.6, 0.6), (-0.46, 4.00, -0.24), 0.25, 'hump'),
-        (WORKER, 'polo', 'curl', (0.8, 0.1, 0.9), (0.2, 1, 0), (0.56, 2.36, 1.62), 0.40, 'spine'),
-        (OFFICE, 'office', 'curl', (0.45, 0.1, -1), (0.3, -1, -0.1), (0.24, 1.74, -1.62), 0.25, 'crop2'),
-        (RUNNER, 'runner', 'press', (-0.9, 0.0, -0.8), (-0.1, 1, 0.1), (-0.44, 2.06, -1.42), 0.30, 'crop2'),
-        (TEE, 'scrubs', 'curl', (-0.2, -0.3, -1), (-1, 0.1, 0), (-0.05, 1.16, -1.24), 0.40, 'crop3'),
-    ],
-)

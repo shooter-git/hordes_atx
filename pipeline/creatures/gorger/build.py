@@ -17,7 +17,8 @@ import numpy as np  # noqa: E402
 sys.path.insert(0, os.path.join(K.HERE, '..'))
 import flesh as F  # noqa: E402
 import rig as R  # noqa: E402
-from forms import BONES, EATEN, J, joints  # noqa: E402
+from eaten import EATEN  # noqa: E402
+from forms import BONES, J, joints  # noqa: E402
 from noise import fbm  # noqa: E402
 from ship import ship  # noqa: E402
 
