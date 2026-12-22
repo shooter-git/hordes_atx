@@ -28,7 +28,10 @@ The freeway was a set of street ribbons laid on the city's 10 m terrain grid. Of
 
 | Surface | Median error (m) | 90th percentile (m) |
 | --- | ---: | ---: |
-@ERRORS@
+| Lanes, ramps, frontage roads, streets | 0.017 | 0.052 |
+| Bridge decks | 0.014 | 0.036 |
+| All ground, banks and walls included | 0.025 | 0.094 |
+| Before: the 10 m terrain | 0.351 | 8.019 |
 
 The last row is the old terrain under the same pavement and bridge returns.
 
