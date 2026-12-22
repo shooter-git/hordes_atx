@@ -341,6 +341,8 @@ function patch(m: T.MeshStandardMaterial, clear: boolean) {
       float lit=mix(.35,1.,smoothstep(.05,.55,open));
       reflectedLight.directDiffuse*=lit;
       reflectedLight.directSpecular*=lit*sheen;
+      // A street lamp glints on steel at night; it doesn't burn it white.
+      reflectedLight.directSpecular/=1.+3.*roadNight*dot(reflectedLight.directSpecular,vec3(.333));
       `
     )
     swap(
@@ -364,6 +366,11 @@ function patch(m: T.MeshStandardMaterial, clear: boolean) {
         if(indoors<.5) mirror+=vec3(.078,.076,.072)*roadNight*nv*nv*smoothstep(-.35,.25,dot(ray,normalize(cameraPosition-wp)));
         mirror=mix(mirror,dot(mirror,vec3(.2126,.7152,.0722))*vec3(1.03,1.,.96),.76*smoothstep(0.,.5,metalnessFactor));
         outgoingLight+=mirror*(f0*fit.x+fit.y)*hidden*sheen;
+        #ifdef IN_HAND
+        // What light the player's own coat and face throw back keeps the near
+        // end of a dark gun from going black.
+        if(indoors<.5) outgoingLight+=vec3(.20,.195,.185)*(min(base,vec3(.08))+.04)*nv*nv*nv*open*smoothstep(.2,.9,dot(ray,normalize(cameraPosition-wp)));
+        #endif
       }
       ${
         clear
