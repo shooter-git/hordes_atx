@@ -95,7 +95,8 @@ export function facade(f: Face, lo: number, hi: number, s: Skin, near: boolean, 
   if (s.pier) {
     const [c, width, d, every] = s.pier
     const n = Math.max(1, Math.round((w - width) / every))
-    for (let i = 0; i <= n; i++) upright(f, c, from + width / 2 + ((w - width) * i) / n, lo, hi, d, width, near)
+    // Returns of shallow piers that start high up are thinner than a pixel.
+    for (let i = 0; i <= n; i++) upright(f, c, from + width / 2 + ((w - width) * i) / n, lo, hi, d, width, near && (lo < 40 || d > 0.4))
   }
 }
 // Every wall of one mass in the same skin, or its own by edge index.

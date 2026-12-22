@@ -303,7 +303,7 @@ const builders: Record<string, (k: Kit) => void> = {
           w = f.length * (0.26 + 0.3 * noise(j, i, 2)),
           t = j % 2 ? w / 2 : f.length - w / 2
         f.box(0x3c342c, t, y, 0.42, w, 0.5, 0.84)
-        const n = Math.ceil(w / (near ? 0.55 : 2.2))
+        const n = Math.ceil(w / (near ? 0.8 : 2.2))
         for (let q = 0; q < n; q++) {
           const d = 0.5 + 1.1 * noise(q, j, i)
           f.plate([leaf, 0x5c7a3a, 0x37532a][q % 3], t - w / 2 + ((q + 0.5) * w) / n, y + 0.25 - d / 2, 0.88, (w / n) * 1.15, d)

@@ -860,7 +860,7 @@ const builders: Record<string, (k: Kit) => void> = {
     // The way into the lobby, lit and hooded so that it can be found.
     a.f.box(0xd78238, 18.9, a.y + 3.4, 0.7, 3, 0.16, 1.4)
     if (near) lamp(a.x, k.l, 18.9, a.y + 3.3, 1.2, 1.6)
-    sign(k, a, 'OPEN', 18.9, a.y + 3.85, 0.36, black, 0xffc873, 0.1)
+    sign(k, a, 'OPEN', 18.9, a.y + 4.1, 0.36, black, 0xffc873, 0.1)
     sign(k, a, 'DANCE HALL', 6.4, a.y + 4.55, 0.42, 0x2b4a35, 0xf5e3b0)
     hang(k, a, 'LIVE', 12.6, a.y + 4.1, 0.4, black, 0xff7a55)
     const west = pair(k, 0, WEST)
