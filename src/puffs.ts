@@ -84,7 +84,9 @@ function paint(n: number, u: number, v: number): [number, number] {
     const width = 0.62 * Math.sin(Math.PI * Math.min(1, 0.22 + h * 0.8)) ** 0.8 * (1 - h * 0.55)
     const tear = cloud(u * 3.1 + n * 5, h * 3.4 - n, n * 13, 4)
     const d = 1 - Math.abs(u - bend) / Math.max(0.02, width) - (0.72 - tear) * (0.5 + 1.9 * h)
-    return [Math.max(0, Math.min(1, d * 1.25)) * step(0, 0.12, h) * rim, 1]
+    // Its foot is round and thin, where the fuel is still only vapour.
+    const foot = step(0.02, 0.4, h - 0.5 * (u - bend) * (u - bend))
+    return [Math.max(0, Math.min(1, d * 1.25)) * foot * rim, 1]
   }
   if (n === look.spark) {
     // A streak with a bright head at the top.

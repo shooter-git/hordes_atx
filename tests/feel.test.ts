@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
 import * as T from 'three'
-import { createSim, weapons, type Command, type Player, type Sfx } from '../src/sim'
+import { createSim, weapons, type Command, type Sfx } from '../src/sim'
 import { feelOf, feels, legless, scatter, sightLine } from '../src/recoil'
 import { beats, kinds, reload, strokes } from '../src/reloads'
 import { Swing, styles } from '../src/strikes'

@@ -129,7 +129,7 @@ export const payload={
  thermite:{time:40,radius:2.5,dps:45,player:25,vehicle:25},
  burning:{time:6,dps:12},
  // A bottle of petrol: the pool it leaves burning.
- molotov:{time:6,radius:2.3},
+ molotov:{time:5,radius:1.9},
  flame:{reach:7.6,cone:.21,fuel:100,dps:70,patch:{time:6,radius:1.4}},
  light:.016/.45,siren:{radius:450,draw:.004/.45},
  fit:20,

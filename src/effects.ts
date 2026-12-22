@@ -376,7 +376,7 @@ export class Effects extends T.Group {
     this.spray((gun ? 8 : s.puffs) + (pellets ? 3 : 0), s.dust, (i) => {
       const v = off.clone().multiplyScalar((0.5 + 1.9 * Math.random()) * (gun ? k * 0.6 : 1)).add(V(wobble(0.9) * k, wobble(0.9) * k + lift, wobble(0.9) * k))
       const jet = !gun && i % 3 === 0
-      return { ...point, vx: v.x * (jet ? 2 : 1), vy: v.y * (jet ? 2 : 1), vz: v.z * (jet ? 2 : 1), size: (jet ? 0.09 : 0.13) * k, grow: jet ? 3 : 5, life: (gun ? 0.8 : 0.55) + Math.random() * 0.5, look: jet ? look.grit : look.smoke + (i % 3), alpha: jet ? 0.8 : 0.42, drag: 4, fall: jet ? 5 : 0.4, roll: turn(), wind: 0.8 }
+      return { ...point, vx: v.x * (jet ? 2 : 1), vy: v.y * (jet ? 2 : 1), vz: v.z * (jet ? 2 : 1), size: (jet ? 0.13 : 0.2) * k, grow: jet ? 3 : 5, life: (gun ? 0.8 : 0.55) + Math.random() * 0.5, look: jet ? look.grit : look.smoke + (i % 3), alpha: jet ? 0.85 : 0.5, drag: 4, fall: jet ? 5 : 0.4, roll: turn(), wind: 0.8 }
     })
     if (s.sparks) this.sparks(point, s.sparks * (pellets ? 2 : 1), 7, [0xffd27a, 0xffb050], 0.35, off)
     if (kind === 'metal' || gun) this.puffs.emit(0xffe0a8, { ...point, size: (gun ? 0.45 : 0.22) * k, life: 0.06, look: look.star, mode: glow, roll: turn(), r: 1.6, g: 1.6, b: 1.6 })
@@ -392,7 +392,7 @@ export class Effects extends T.Group {
     const two = kind === 'concrete' || kind === 'asphalt' || kind === 'plaster' || kind === 'glass'
     const stamp = (where: T.Vector3, size: number) =>
       this.scars.stamp(s.stain, { x: where.x, y: where.y, z: where.z, n: normal, size: size * (0.8 + 0.45 * Math.random()), life: gun ? 24 : 45, look: pick + (two && Math.random() < 0.5 ? 1 : 0), turn: kind === 'wood' ? 0 : normal.y > 0.7 ? turn() : wobble(0.7) })
-    if (!pellets) stamp(at, s.size * (gun ? 2.2 : 1))
+    if (!pellets) stamp(at, s.size * (gun ? 2.2 : 1.3))
     else {
       // The pattern opens with distance: a fist across the room, a door down
       // the street.
@@ -401,7 +401,7 @@ export class Effects extends T.Group {
       b.crossVectors(normal, a)
       for (let i = Math.max(4, this.puffs.many(9)); i > 0; i--) {
         const turnTo = turn(), r = spread * Math.sqrt(Math.random())
-        stamp(at.clone().addScaledVector(a, Math.cos(turnTo) * r).addScaledVector(b, Math.sin(turnTo) * r), s.size * 0.55)
+        stamp(at.clone().addScaledVector(a, Math.cos(turnTo) * r).addScaledVector(b, Math.sin(turnTo) * r), s.size * 0.75)
       }
     }
   }
@@ -614,18 +614,23 @@ export class Effects extends T.Group {
         }
       }
       // Fewer, larger tongues far off.
-      const reach = 1 + d / 45, spot = (k: number) => {
-        const a = turn(), q = Math.sqrt(Math.random()) * r * k
-        return { x: f.x + Math.cos(a) * q, y, z: f.z + Math.sin(a) * q, q: q / f.r }
+      // Tongues gather round a few hearts, tallest in the middle of each, so
+      // the pool burns as one fire and not as a row of candles.
+      const hearts = Math.min(7, 2 + Math.round(f.r * 1.3)), reach = 1 + d / 45, spot = (k: number) => {
+        const i = Math.floor(Math.random() * hearts), a = i * 2.4 + f.x, q = Math.sqrt((i + 0.25) / hearts) * r * 0.85
+        const u = turn(), v = (Math.random() + Math.random()) * 0.24 * r * k
+        return { x: f.x + Math.cos(a) * q + Math.cos(u) * v, y, z: f.z + Math.sin(a) * q + Math.sin(u) * v, q: (v / (0.48 * r)) * (0.7 + 0.3 * noise(this.time * 1.7, i, 9)) }
       }
-      b.owed += (dt * Math.min(26, 9 * f.r + 5) * this.puffs.rich * fade) / reach
+      b.owed += (dt * Math.min(64, 20 * f.r + 10) * this.puffs.rich * fade) / reach
       while (b.owed > 1) {
         b.owed--
-        const s = spot(0.95), tall = (0.5 + 0.55 * Math.random()) * (1.15 - 0.55 * s.q) * Math.sqrt(reach) * (hot ? 1.1 : 1.35)
-        const n = Math.floor(Math.random() * 3), body = Math.random() < 0.28
+        const s = spot(0.95), tall = (0.75 + 0.7 * Math.random()) * (1.35 - 0.8 * s.q) * Math.sqrt(reach) * (hot ? 1.1 : 1.35)
+        const n = Math.floor(Math.random() * 3)
+        // Low rolling fire at the feet joins the tongues up.
+        if (Math.random() < 0.4) this.puffs.emit(flames[n], { x: s.x, y: s.y + 0.16, z: s.z, vx: wobble(0.5), vy: 0.35, vz: wobble(0.5), size: 0.55 * Math.sqrt(reach), grow: 1.5, life: 0.4 + 0.25 * Math.random(), look: look.smoke + n, mode: fire, alpha: 0.6, roll: turn(), spin: wobble(1.2), rise: 0.25, wind: 0.6 })
         this.puffs.emit(hot ? 0xfff2e0 : flames[n], {
-          x: s.x, y: s.y + tall * 0.42, z: s.z, vx: wobble(0.3), vy: 0.8 + 0.9 * Math.random(), vz: wobble(0.3), size: tall, grow: body ? 1.5 : 1.15, life: 0.42 + 0.35 * Math.random(),
-          look: (body ? look.smoke : look.flame) + n, mode: fire, roll: body ? turn() : wobble(0.35), spin: wobble(0.7), wind: 0.8, rise: 0.12, fall: -1.2,
+          x: s.x, y: s.y + tall * 0.36, z: s.z, vx: wobble(0.3), vy: 0.5 + 0.7 * Math.random(), vz: wobble(0.3), size: tall, grow: 1.2, life: 0.42 + 0.35 * Math.random(),
+          look: look.flame + n, mode: fire, roll: wobble(0.35), spin: wobble(0.7), wind: 0.8, rise: 0.12, fall: -1.2,
         })
         if (Math.random() < 0.16) this.puffs.emit(0xffa040, { ...s, y: s.y + 0.4, vx: wobble(0.9), vy: 1.6 + 2 * Math.random(), vz: wobble(0.9), size: 0.018, streak: 0.03, life: 0.9 + Math.random(), look: look.spark, mode: glow, wind: 1.6, fall: -0.4, r: 3, g: 3, b: 3 })
       }

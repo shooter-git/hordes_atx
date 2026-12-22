@@ -416,6 +416,11 @@ export class Handling {
     const pitch = m ? m.pitch : -Math.atan2(fy - ry, rz - fz)
     const c = Math.cos(pitch), n = Math.sin(pitch)
     const y = m ? m.y + (m.z - s.eye) * -Math.tan(pitch) : ry + (rz - s.eye) * -Math.tan(pitch)
+    if (s.across) {
+      // Past the riser and the string to the pins.
+      const [aside, ahead] = s.across, turn = Math.atan2(-aside, ahead + s.eye)
+      return { x: -(aside * Math.cos(turn) + s.eye * Math.sin(turn)), y: -y, z: aside * Math.sin(turn) - s.eye * Math.cos(turn), rx: 0, ry: turn }
+    }
     return { x: -(m?.x ?? s.x ?? 0), y: -(y * c - s.eye * n), z: -(y * n + s.eye * c), rx: pitch, ry: 0 }
   }
   private fire(p: Player, name: string, last: boolean) {

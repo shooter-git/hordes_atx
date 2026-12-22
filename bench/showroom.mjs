@@ -2,7 +2,7 @@
 // built game, for judging art before and after a change:
 //   node bench/showroom.mjs <dist> <output directory> <Low|Medium|High|Ultra> [scene...]
 // Scenes: zombies faces uniforms crowd weapons vehicles fleet pace kits cockpits
-// and, for how the arsenal moves, aims reloads swings shots marks blasts fires
+// and, for how the arsenal moves, aims scopes reloads swings shots marks blasts fires
 // (all when none is named). ONLY=Rifle,Pistol keeps a strip to those items.
 // PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH picks the browser; ATX_GPU=1 draws on a
 // real graphics card instead of the software renderer.
@@ -326,6 +326,28 @@ const run = {
         live(70, { aim: true, ...held })
         return [atx.game.camera.fov, atx.game.hands.handling.aim]
       }, n)
+  },
+  // Through the scopes, with the eyepiece the page lays over the picture.
+  async scopes() {
+    for (const n of some(['Rifle', 'Scoped rifle']))
+      for (const [i, ticks] of [4, 5, 60].entries()) {
+        await p.evaluate(({ n, i, ticks }) => {
+          if (!i) ready(n, { zombies: [walker(38), walker(60, 3)] })
+          live(ticks, { aim: true, ...held })
+          const f = atx.game.focus, lens = document.getElementById('scope')
+          lens.style.visibility = 'visible'
+          document.getElementById('hud').hidden = false
+          document.getElementById('home').hidden = true
+          lens.hidden = !(f.progress > 0)
+          lens.dataset.shape = f.kind
+          lens.style.opacity = f.opacity
+          lens.style.setProperty('--enter', 1.23 - 0.23 * f.progress)
+          lens.style.setProperty('--dx', f.drift.x.toFixed(3))
+          lens.style.setProperty('--dy', f.drift.y.toFixed(3))
+        }, { n, i, ticks })
+        await p.screenshot({ path: `${out}/scope-${file(n)}-${i}.png` })
+      }
+    await p.evaluate(() => (document.getElementById('scope').hidden = document.getElementById('hud').hidden = true))
   },
   async reloads() {
     for (const n of some(guns))
