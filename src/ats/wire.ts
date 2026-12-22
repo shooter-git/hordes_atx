@@ -63,7 +63,7 @@ export const serial = (id: string) => Number(id.slice(1)) >>> 0
 
 export type Record = Pick<
   Zombie,
-  'x' | 'y' | 'z' | 'yaw' | 'hp' | 'kind' | 'dead' | 'speed' | 'attack' | 'climb' | 'alert' | 'hit' | 'phase'
+  'x' | 'y' | 'z' | 'yaw' | 'hp' | 'kind' | 'dead' | 'speed' | 'attack' | 'climb' | 'alert' | 'hit' | 'phase' | 'look'
 > & { id: string }
 
 export function packZombies(list: readonly Zombie[]): string {
@@ -84,6 +84,7 @@ export function packZombies(list: readonly Zombie[]): string {
     view.setUint8(o + 27, byte(m.alert, 8))
     view.setUint8(o + 28, byte(m.hit, 1000))
     view.setUint8(o + 29, Math.round(angle(m.phase || 0) * 255))
+    view.setUint8(o + 30, m.look === undefined ? 0 : m.look + 1)
   })
   return base64(new Uint8Array(view.buffer))
 }
@@ -108,6 +109,7 @@ export function unpackZombies(text: string): Record[] {
       alert: view.getUint8(o + 27) / 8,
       hit: view.getUint8(o + 28) / 1000,
       phase: (view.getUint8(o + 29) / 255) * turn,
+      ...(view.getUint8(o + 30) ? { look: view.getUint8(o + 30) - 1 } : {}),
     })
   return out
 }

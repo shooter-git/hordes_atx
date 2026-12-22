@@ -116,11 +116,11 @@ def garment(b, kind, lower, step_=0.011):
             f.add(s, k)
             f.add(mirror(s), k)
         p = f.p
-        loose = {'jeans': 0.010, 'slacks': 0.015, 'scrubs': 0.024, 'shorts': 0.022, 'rags': 0.016, 'turnout': 0.040}[kind]
+        loose = {'jeans': 0.010, 'slacks': 0.015, 'scrubs': 0.024, 'shorts': 0.022, 'rags': 0.016, 'turnout': 0.018}[kind]
         off = 0.006 + loose * step(0.93, 0.70, p[..., 1])
         if kind in ('slacks', 'scrubs', 'turnout'):
             # The leg hangs straight from the knee.
-            axis = np.hypot(np.abs(p[..., 0]) - 0.101, p[..., 2] - 0.006) - (0.074 if kind == 'slacks' else 0.092 if kind == 'scrubs' else 0.108)
+            axis = np.hypot(np.abs(p[..., 0]) - 0.101, p[..., 2] - 0.006) - (0.074 if kind == 'slacks' else 0.088 if kind == 'scrubs' else 0.086)
             f.d = np.where(p[..., 1] < 0.62, np.minimum(f.d - off, np.maximum(axis, p[..., 1] - 0.60)), f.d - off)
         elif kind == 'jeans':
             axis = np.hypot(np.abs(p[..., 0]) - 0.101, p[..., 2] - 0.010) - 0.066
@@ -395,6 +395,24 @@ def extras(b, top):
         rib = np.maximum(np.maximum(dome - 0.006, -dome), np.maximum(np.minimum(np.abs(p[..., 0]), np.abs(np.abs(p[..., 0]) - 0.026)) - 0.004, 1.735 - p[..., 1]))
         f.d = np.minimum(np.minimum(d, brim), rib).astype(np.float32)
         out['hardhat'] = f.mesh()
+    if 'hat' in b['extras']:
+        # A creased straw western hat, brim curled up at the sides.
+        f = Field((-0.20, 1.66, -0.24), (0.20, 1.88, 0.22), 0.003)
+        p = f.p
+        up = np.clip((p[..., 1] - 1.705) / 0.105, 0, 1)
+        taper = 1 - 0.16 * up ** 2
+        dome = np.hypot(p[..., 0] / (0.081 * taper), (p[..., 2] + 0.002) / (0.103 * taper)) - 1
+        top_y = 1.818 - 0.020 * np.exp(-(p[..., 0] / 0.020) ** 2) - 0.10 * np.maximum(0, -p[..., 2] - 0.045) + 0.06 * np.maximum(0, p[..., 2] - 0.05)
+        outer = np.maximum(dome * 0.085, p[..., 1] - top_y)
+        pinch = np.linalg.norm((np.abs(p) * (1, 0, 0) + p * (0, 1, 1) - (0.072, 1.806, -0.075)) / (0.026, 0.030, 0.042), axis=-1) - 1
+        outer = np.maximum(outer, -pinch * 0.026)
+        d = np.maximum(shell(outer, -0.0035, 0.0), 1.703 - p[..., 1])
+        rim = np.hypot(p[..., 0] / 0.150, (p[..., 2] + 0.004) / 0.184)
+        lift = 1.7055 + 0.050 * np.abs(p[..., 0] / 0.150) ** 2.6 - 0.016 * np.abs(p[..., 2] / 0.184) ** 2
+        brim = np.maximum(np.maximum((rim - 1) * 0.16, np.abs(p[..., 1] - lift) - 0.0019), -(outer + 0.0035))
+        band_ = np.maximum(shell(outer, -0.001, 0.0022), np.abs(p[..., 1] - 1.7175) - 0.0085)
+        f.d = np.minimum(np.minimum(d, brim), band_).astype(np.float32)
+        out['hat'] = f.mesh()
     if 'helmet' in b['extras']:
         f = Field((-0.16, 1.58, -0.19), (0.16, 1.84, 0.17), 0.003)
         p = f.p

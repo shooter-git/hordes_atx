@@ -216,7 +216,7 @@ plan = [('head', head, 4200, 2.5), ('skin', skin, 1900, 1.0), ('hands', hands, 2
 if top:
     plan.append(('top', top, 2400, 1.0))
 for k, o in extra.items():
-    plan.append((k, o, {'armour': 1500, 'hivis': 1100, 'belt': 700, 'hardhat': 900, 'helmet': 1000, 'tie': 240, 'badge': 40, 'collar': 1000}[k], {'tie': 1.2, 'badge': 2.2, 'collar': 1.2}.get(k, 1.0)))
+    plan.append((k, o, {'armour': 1500, 'hivis': 1100, 'belt': 700, 'hardhat': 900, 'hat': 1100, 'helmet': 1000, 'tie': 240, 'badge': 40, 'collar': 1000}[k], {'tie': 1.2, 'badge': 2.2, 'collar': 1.2}.get(k, 1.0)))
 names = [x[0] for x in plan]
 lows = []
 for k, o, tris, scale in plan:
