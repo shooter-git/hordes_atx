@@ -21,11 +21,14 @@ import {
   ToneMappingMode,
 } from 'postprocessing'
 import { Downtown, night, surfaces, asphalt, concrete, earth } from './downtown'
+import { GorgerBody, loadGorger } from './gorger'
 import { Horde } from './horde'
+import { made, rehearse, sent } from './shaders'
+import { SteadyLights } from './steadyLights'
 import { Effects } from './effects'
 import { RoomCache } from './roomCache'
 import { vehicle, cockpit, seats } from './fleet'
-import { cabinReady, dressVehicle, driveCabin, fleetReady, loadFleet } from './fleetModel'
+import { cabinReady, dressVehicle, driveCabin, fleetReady, loadFleet, sampler } from './fleetModel'
 import { Flight } from './flight'
 import { Hands, ammoCache, pickup } from './gear'
 import { Batch, hash } from './mesh'
@@ -99,6 +102,13 @@ export class GameView {
   private fixtureState?: object
   private brokenShown = 0
   private background = new Background()
+  private lamps!: SteadyLights
+  // The kept picture of the street leaves out flashes and blasts.
+  private stillLights = {
+    group: undefined as unknown as T.Object3D,
+    keep: () => this.lamps.only(this.city.dome, this.headlamp),
+    restore: () => this.lamps.update(),
+  }
   private streetShadow = new StreetShadow()
   private composer?: EffectComposer
   private bloom?: EffectPass
@@ -141,6 +151,9 @@ export class GameView {
     this.beam.frustumCulled = this.pool.frustumCulled = false
     this.lampBeam.frustumCulled = this.lampPool.frustumCulled = false
     this.camera.add(this.hands, this.headlamp)
+    this.lamps = new SteadyLights(this.city.dome, this.headlamp, this.hands.light, this.effects.burst)
+    this.stillLights.group = this.lamps
+    this.scene.add(this.lamps)
     this.scene.fog = new T.FogExp2(0xd6d3c2, 0.0007)
     this.sky.scale.setScalar(9500)
     this.sky.renderOrder = 1000
@@ -584,6 +597,7 @@ export class GameView {
   private present(hour?: number) {
     const r = this.renderer
     r.info.reset()
+    this.lamps.update()
     if (this.quality >= 2 && this.composer) this.composer.render()
     else if (this.quality <= 1 && this.city.visible && hour !== undefined && this.camera.position.z < 750)
       this.background.composite(
@@ -594,7 +608,8 @@ export class GameView {
         this.sky,
         hour,
         this.city.revision + this.city.outskirts.revision,
-        this.quality
+        this.quality,
+        this.stillLights
       )
     else r.render(this.scene, this.camera)
     this.frames++
@@ -618,6 +633,40 @@ export class GameView {
     this.city.stream(x, z, cfg.quality, true)
     this.light(hour, false, tick)
     this.render()
+  }
+  /**
+   * Makes the shaders a run opens with before it starts, without holding up
+   * the page. `report` hears the share made so far.
+   */
+  async prepare(sim: Simulation, p: Player, report?: (share: number) => void) {
+    // Vehicles and infected that arrive later would bring theirs mid-frame.
+    await Promise.all([
+      loadFleet(),
+      loadGorger(),
+      this.horde.dress(this.renderer, mobile || cfg.quality < 2),
+    ])
+    // One of each thing that may walk or drive into view, and a driver's seat.
+    const gorger = new GorgerBody(),
+      extras = new T.Group()
+    extras.add(gorger.object, sampler(), this.horde.sample())
+    extras.traverse((o) => (o.frustumCulled = false))
+    this.scene.add(extras)
+    const pictures = new Set<T.Texture>()
+    // A still view at Low and Medium is drawn three ways: straight to the
+    // screen, into the street's cache, and from it.
+    for (let i = this.quality < 2 ? 3 : 1; i > 0; i--) {
+      rehearse(this.renderer, this.scene, () => this.draw(sim, p, 0, []), pictures)
+      await new Promise((resolve) => setTimeout(resolve))
+    }
+    this.scene.remove(extras)
+    gorger.dispose()
+    // Nothing was drawn: what keeps its last picture must draw it anew.
+    this.background.invalidate()
+    this.sun.shadow.needsUpdate = true
+    this.city.water.forget()
+    this.frames = this.avg = 0
+    await sent(this.renderer, pictures)
+    await made(this.renderer, report)
   }
   draw(sim: Simulation, p: Player, dt: number, events: Sfx[], zoomStep: ZoomStep = 0) {
     this.elapsed += dt
