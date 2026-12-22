@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { ammoCrate, createSim, kitName, kitSites, payload, thermite, type Command } from '../src/sim'
 import type { World } from '../src/world'
+import config from '../src/data/districts.json'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
 
@@ -13,7 +14,11 @@ async function aboard() {
     jet = s.vehicles.find((v) => v.name === 'Grackle')!
   s.infiltration = false
   s.zombies = []
-  Object.assign(p, { x: jet.x + 1.5, y: jet.y, z: jet.z })
+  // On open grass, where the infected can walk up to it.
+  const [x, z] = config.grackle.lawn
+  Object.assign(jet, { x, z, y: sim.ground(x, z), yaw: 0.7 })
+  jet.air!.base = 0.7
+  Object.assign(p, { x: jet.x + 1.5, y: jet.y, z: jet.z, roof: '' })
   sim.step({ p: { use: true } })
   assert.equal(p.vehicle, jet.id)
   const run = (n: number, c: Command = {}) => {

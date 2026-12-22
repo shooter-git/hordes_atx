@@ -32,6 +32,7 @@ import {avenueLevel} from './eastAvenueLevel'
 import {isStrip} from './eastAvenuePlan'
 import {lowerTurnCut,westSeventhLane} from './sideStreets'
 import {streetDecks} from './streetDecks'
+import { roost,roostVolumes } from './roost'
 import {isUptown,uptownDeck} from './uptownPlan'
 import {civicWalk,civicFixtures} from './guadalupeEastPlan'
 import { isBrazosSixth } from './brazosSixthPlan'
@@ -293,6 +294,9 @@ export class City {
   if(takeout!==-1)obstacles.splice(takeout,1,...takeoutObstacles(obstacles[takeout]))
   const patio=obstacles.find(b=>b.id==='484073')
   if(patio)obstacles.push(...patioObstacles(patio))
+  // The Grackle's pad has a stairhouse, a charger and its cells on the roof.
+  const perch=streetDecks.get(roost.id)
+  if(perch&&world.buildings.some(b=>b.id===roost.id))obstacles.push(...roostVolumes(perch.y))
   for(const [i,b] of obstacles.entries()){
    if(i%500===0)yield
    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity

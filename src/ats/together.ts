@@ -433,7 +433,8 @@ export class Together {
       const mine = s.vehicles.find((a) => a.id === v.id)
       if (!mine) s.vehicles.push(v)
       else if (v.id !== driving || v.driver !== local) Object.assign(mine, v)
-      else Object.assign(mine, { ...v, x: mine.x, y: mine.y, z: mine.z, yaw: mine.yaw, speed: mine.speed, air: mine.air, wing: mine.wing })
+      else Object.assign(mine, { ...v, x: mine.x, y: mine.y, z: mine.z, yaw: mine.yaw, speed: mine.speed, air: mine.air, wing: mine.wing, // The owner says what has hit it and what is in its tanks.
+        bag: v.bag && mine.bag ? { ...mine.bag, leak: v.bag.leak, fuel: v.bag.fuel } : v.bag })
     }
     // Players: yourself corrected, the others eased toward the owner's.
     const present = new Set<string>()

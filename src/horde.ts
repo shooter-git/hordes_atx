@@ -577,7 +577,9 @@ export class Horde extends T.Group{
    const form=z?build(z):{scale:1,width:1},scale=form.scale
    // The scene has raised pavement over the simulation terrain. Project
    // only outdoor actors at street level, never a roof or a lobby.
-   const street=paving&&!a.inside&&!a.roof&&a.y>=0?paving:undefined
+   // Someone aboard a craft stands on its floor, and does not walk.
+   const borne=!z&&!!((a as Player).seat||(a as Player).vehicle)
+   const street=paving&&!a.inside&&!a.roof&&a.y>=0&&!borne?paving:undefined
    // The pavement lookup is the costliest part of a crowd frame. A body moves
    // a few centimetres per frame, so keep its kerb height until it has gone
    // a third of a metre (more further out), where the change is invisible.
@@ -587,10 +589,10 @@ export class Horde extends T.Group{
    const kerb=was?.level===level?{lx:was.lx,lz:was.lz,level}:{lx:a.x,lz:a.z,level}
    const identity=hash(a.id),variant=z?.look??identity%looks
    const cycle=identity%looks%3
-   const prior=this.clocks.get(a.id),speed=Math.abs(a.speed)
+   const prior=this.clocks.get(a.id),speed=borne?0:Math.abs(a.speed)
    const moved=prior?Math.hypot(prior.x-a.x,prior.z-a.z):0
    const rate=stride/pace(rush,cycle)
-   const delta=moved>.8||!prior?speed*dt:moved
+   const delta=borne?0:moved>.8||!prior?speed*dt:moved
    const t=(prior?.t??z?.phase??0)+delta*rate/scale
    const breath=(prior?.breath??z?.phase??0)+dt*2.35
    const paceWeight=prior?T.MathUtils.damp(prior.pace,speed,18,dt):speed

@@ -245,3 +245,71 @@ test('a mouse press fires, but not the one a phone synthesizes after a tap', asy
   assert.notEqual(input.command(p).fire, true)
   assert.equal(input.touch, true, 'stays in touch mode')
 })
+
+test('in an open craft Power is a control of its own on touch and gamepad', async (t) => {
+  const { input, p, press, release, win } = await controls(t)
+  const { Input } = await import('../src/input')
+  Object.assign(p, { vehicle: 'paramotor' })
+  input.open = true
+  input.command(p)
+  // The left thumb holds Power and slides to bank; the right one fires.
+  press('power', 3)
+  press('fire', 5)
+  const slide = (clientX: number) => {
+    const touch = document.querySelector('#touch') as HTMLElement
+    touch.onpointermove?.({ pointerId: 3, clientX, clientY: 0, target: {} } as unknown as PointerEvent)
+  }
+  let c = input.command(p)
+  assert.equal(c.power, true)
+  assert.equal(c.fire, true)
+  input['leverX'] = 100
+  slide(122)
+  c = input.command(p)
+  assert.ok(Math.abs(c.right! - 0.5) < 1e-9)
+  assert.equal(c.forward, 0)
+  release(3)
+  c = input.command(p)
+  assert.equal(c.power, false)
+  assert.equal(c.right, 0)
+  assert.equal(c.fire, true)
+  release(5)
+  // RB is the throttle there, LB the next weapon; on foot both go round the gear.
+  const pads = Input.gamepads
+  t.after(() => (Input.gamepads = pads))
+  const buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }))
+  Input.gamepads = () => [{ connected: true, axes: [0, 0, 0, 0], buttons } as unknown as Gamepad]
+  buttons[5].pressed = true
+  input.axes = input.poll()
+  c = input.command(p)
+  assert.equal(c.power, true)
+  assert.equal(c.cycle, undefined)
+  buttons[5].pressed = false
+  input.poll()
+  buttons[4].pressed = true
+  input.poll()
+  assert.equal(input.command(p).cycle, 1)
+  buttons[4].pressed = false
+  input.poll()
+  input.open = false
+  buttons[5].pressed = true
+  input.poll()
+  c = input.command(p)
+  assert.equal(c.cycle, 1)
+  assert.equal(c.power, false)
+  void win
+})
+
+test('the view from an open craft stops at the shoulder and holds its target through a turn', async (t) => {
+  const { input, p } = await controls(t)
+  Object.assign(p, { vehicle: 'paramotor' })
+  input.open = true
+  input.command(p)
+  input.look(9000, 0, 0.0021)
+  const far = input.command(p).yaw!
+  assert.ok(far > 2.5 && far < 2.7)
+  input.look(-100, 0, 0.0021)
+  assert.ok(input.command(p).yaw! < far, 'no slack to wind back')
+  const yaw = input.yaw
+  input.turned(0.1)
+  assert.ok(Math.abs(input.yaw - yaw + 0.1) < 1e-9)
+})

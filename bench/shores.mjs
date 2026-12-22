@@ -62,7 +62,7 @@ for (const seconds of [5, 18]) {
   const motor = sim.state.vehicles.find((v) => v.wing)
   assert.equal(sim.state.players.pilot.vehicle, motor.id)
   for (let tick = 0; tick < 1080 && !motor.wing.strike; tick++)
-    sim.step({ pilot: { fire: tick < seconds * 60 } })
+    sim.step({ pilot: { power: tick < seconds * 60 } })
   if (seconds === 5) {
     assert.ok(motor.wing.strike > 0 && motor.hp < 100)
     assert.ok(Math.hypot(motor.x + 979.3, motor.z - 1321.6) < 6)

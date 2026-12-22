@@ -1,4 +1,6 @@
 import { wingModel, wingEye } from './wingModel'
+import { balloonCockpit, balloonModel } from './balloonModel'
+import { balloonName } from './balloon'
 import { roadGlass } from './vehicleGlass'
 import * as T from 'three'
 import { modelled, modelledCabin } from './fleetModel'
@@ -663,6 +665,7 @@ export function vehicle(name:string,id=''):T.Group {
   const existing=models.get(name)
   if(existing)return existing.clone()
   if(name==='Paramotor')return wingModel(false)
+  if(name===balloonName)return balloonModel()
   if(name==='Grackle')return grackleModel()
   const g=new RoadBody(),l=new Batch()
   if(name==='City bus'||name==='Fire truck')heavy(g,l,name==='Fire truck')
@@ -682,6 +685,7 @@ export function cockpit(name:string,id=''):T.Group {
   const key='cockpit '+name,existing=models.get(key)
   if(existing)return existing.clone()
   if(name==='Paramotor')return wingModel(true)
+  if(name===balloonName)return balloonCockpit()
   if(name==='Grackle'){
     // An open cockpit: the airframe itself around the eye, nose ahead. The
     // tilt group pivots at the eye, so a nose-down attitude drops the nose

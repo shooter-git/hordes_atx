@@ -64,8 +64,12 @@ export async function warm(view: GameView, player: Player) {
   // The vehicles' shaders: every body, pane, kit and driver's view shares
   // these few, so one of each kind is enough.
   const { loadFleet, sampler } = await import('../fleetModel')
+  const { roostModel } = await import('../roostModel')
+  const { balloonModel } = await import('../balloonModel')
   await loadFleet()
   const vehicles = sampler()
+  // The wash of light on the Grackle's roof, and the balloon's cloth and fire.
+  vehicles.add(roostModel(), balloonModel())
   scene.add(vehicles)
   scene.updateMatrixWorld(true)
   const lights: T.Light[] = []

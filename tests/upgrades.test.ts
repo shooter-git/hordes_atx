@@ -4,6 +4,7 @@ import test from 'node:test'
 import { dist } from '../src/city'
 import { outageHour } from '../src/gridPower'
 import { ammoCrate, batteryPack, createSim, fitted, gear, kitName, kits, kitSites, mariachi, seats, type Command, type Kit, type Pos, type Simulation, type Vehicle } from '../src/sim'
+import config from '../src/data/districts.json'
 import type { World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -448,6 +449,9 @@ test('the Grackle winch lifts a car and drops it on a crowd; a spare battery fli
 test('thermal draws on the battery and the loudspeaker calls the crowd to the sight', async () => {
   const { sim, s, run } = await city()
   const jet = find(sim, 'Grackle')
+  const [x, z] = config.grackle.lawn
+  Object.assign(jet, { x, z, y: sim.ground(x, z), yaw: 0.7 })
+  jet.air!.base = 0.7
   fit(sim, jet, 'thermal')
   fit(sim, jet, 'speaker')
   seat(sim, 'p', jet)
@@ -475,8 +479,13 @@ test('paramotor flares, a spare can and the larger wing', async () => {
   seat(sim, 'p', wing)
   run(60 * 8, { forward: 1 })
   assert.equal(wing.wing!.landed, false, 'airborne')
-  run(1, { forward: 1, reload: true })
+  // Fire is the pilot's own weapon until Arm picks the flares.
+  run(1, { forward: 1, arm: 1 })
+  assert.equal(wing.mode, 'flares')
+  run(1, { forward: 1, fire: true })
   assert.equal(wing.flares, gear.flares.count - 1)
+  run(90, { forward: 1, fire: true })
+  assert.equal(wing.flares, gear.flares.count - 1, 'one flare a press')
   assert.ok(s.lures?.some((l) => l.kind === 'flare'))
   wing.wing!.fuel = 0
   run(1)
@@ -608,13 +617,21 @@ test('the crop duster lays a fuel line that a flare lights into a wall of fire',
   seat(sim, 'p', wing)
   run(60 * 8, { forward: 1 })
   assert.equal(wing.wing!.landed, false)
+  // The flares come first round the switch, then the spray.
   run(1, { forward: 1, arm: 1 })
+  run(1, { forward: 1, arm: 1 })
+  assert.equal(wing.mode, 'duster')
+  run(1, { forward: 1, fire: true })
   assert.ok(wing.dusting)
+  // It runs on while the pilot is back on their own weapon.
+  run(1, { forward: 1, arm: 1 })
+  assert.equal(wing.mode, 'arms')
   run(60 * 6, { forward: 1 })
   const laid = (s.fuel ?? []).length
   assert.ok(laid > 15, 'a line of fuel: ' + laid)
   assert.ok((wing.dust ?? 0) < gear.duster.tank - 5)
-  run(1, { forward: 1, arm: 1 })
+  run(1, { forward: 1, arm: -1 })
+  run(1, { forward: 1, fire: true })
   assert.equal(wing.dusting, false)
   // Light the oldest end with a flare dropped on it.
   const end = s.fuel![0]

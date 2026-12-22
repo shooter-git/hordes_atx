@@ -1,6 +1,7 @@
 import type { ZoomStep } from './focus'
 import { bars } from './glyphs'
-import type { Command, Player } from './sim'
+import { arc, openCraft, reachOf } from './openCraft'
+import type { Command, Player, Vehicle } from './sim'
 import { store } from './store'
 export const $ = (s: string) => document.querySelector<HTMLElement>('#' + s)!
 export const defaults: Record<string, string> = {
@@ -89,6 +90,16 @@ export class Input {
   private dragX = 0
   private dragY = 0
   private aim = false
+  // Strapped into an open craft: power has a control of its own, and the
+  // view keeps to what a turned head and shoulders can see.
+  open = false
+  // How far they can turn their head and shoulders, and where a craft whose
+  // view does not start straight ahead now points.
+  reach = arc
+  heading?: number
+  // A thumb on Power also banks as it slides to either side.
+  private lever = -1
+  private leverX = 0
   private vehicle = ''
   private room = ''
   private roof = ''
@@ -215,6 +226,7 @@ export class Input {
         ['use', 'Use', '5%', '49%'],
         ['reload', 'Reload', '14%', '43%'],
         ['cycle', 'Swap', '23%', '28%'],
+        ['power', 'Power', '70%', '40%'],
         ['jump', 'Jump', '25%', '9%'],
         ['map', 'Map', '12%', '82%'],
         ['pause', bars, '3%', '82%'],
@@ -275,7 +287,7 @@ export class Input {
       // payload in the aircraft.
       const panel = $('ammo')?.getBoundingClientRect?.()
       if (el === touch && panel && e.clientX >= panel.left && e.clientX <= panel.right && e.clientY >= panel.top && e.clientY <= panel.bottom) {
-        if (touch.dataset.driving === 'flying' || touch.dataset.driving === 'true' || touch.dataset.driving === 'wing') this.edges.arm = 1
+        if (touch.dataset.driving === 'flying' || touch.dataset.driving === 'true' || touch.dataset.kits === 'true') this.edges.arm = 1
         else this.edges.cycle = 1
         return
       }
@@ -289,6 +301,10 @@ export class Input {
         el.setPointerCapture(e.pointerId)
         this.presses.set(e.pointerId, s)
         if (s === 'fire') this.fireDrag.set(e.pointerId, { x: e.clientX, y: e.clientY })
+        if (s === 'power') {
+          this.lever = e.pointerId
+          this.leverX = e.clientX
+        }
         if (s === 'aim') this.aim = !this.aim
         else tap(s)
       }
@@ -305,6 +321,11 @@ export class Input {
         held.y = e.clientY
         return
       }
+      if (e.pointerId === this.lever && this.active) {
+        this.sx = Math.min(1, Math.max(-1, (e.clientX - this.leverX) / 44))
+        ;(e.target as HTMLElement).style?.setProperty('--slide', this.sx.toFixed(2))
+        return
+      }
       if (this.drag !== e.pointerId || !this.active) return
       // Touch pointers can report zero movementX/Y while crossing the screen.
       this.look(e.clientX - this.dragX, e.clientY - this.dragY, 0.005)
@@ -317,6 +338,7 @@ export class Input {
       if (e.pointerId === this.stickPointer) this.centerStick()
       if (e.pointerId === this.drag) this.drag = -1
       this.fireDrag.delete(e.pointerId)
+      if (e.pointerId === this.lever) this.dropLever()
       const s = this.presses.get(e.pointerId)
       if (!s) return
       this.presses.delete(e.pointerId)
@@ -359,6 +381,22 @@ export class Input {
     this.yaw += x * k
     this.pitch = Math.min(1.47, Math.max(-1.47, this.pitch - y * k))
   }
+  private dropLever() {
+    this.lever = -1
+    // The stick keeps what a second thumb holds on it.
+    if (this.stickPointer === -1) this.sx = 0
+    $('touch').querySelector?.<HTMLElement>('.power')?.style?.setProperty('--slide', '0')
+  }
+  /** Before each command: the craft the player rides, if any. */
+  aboard(v?: Vehicle) {
+    this.open = openCraft(v)
+    this.reach = reachOf(v)
+    this.heading = v?.bag ? v.yaw : undefined
+  }
+  /** The craft came round by this much under a held sight: stay on the target. */
+  turned(by: number) {
+    this.yaw = Math.max(-this.reach, Math.min(this.reach, this.yaw - by))
+  }
   private centerStick() {
     this.stickPointer = -1
     this.sx = this.sz = 0
@@ -369,6 +407,7 @@ export class Input {
       for (const action of this.held) if (!movement.has(action)) this.held.delete(action)
     } else {
       this.centerStick()
+      this.dropLever()
       this.drag = -1
       this.held.clear()
     }
@@ -388,7 +427,7 @@ export class Input {
     this.vehicle = p.vehicle
     this.room = p.inside
     this.roof = p.roof
-    this.yaw = p.vehicle ? 0 : p.yaw
+    this.yaw = !p.vehicle ? p.yaw : this.heading === undefined ? 0 : p.yaw - this.heading
     this.pitch = p.pitch
   }
   poll() {
@@ -416,7 +455,8 @@ export class Input {
       if (this.canZoom && (press(12) || press(13))) this.zoomStep = buttons[12] ? 1 : -1
       if (press(0)) this.edges.jump = true
       if (press(2)) this.edges.use = true
-      if (press(4) || press(5)) this.edges.cycle = press(4) ? -1 : 1
+      // RB is the throttle in an open craft, so LB alone goes round the gear.
+      if (press(4) || (press(5) && !this.open)) this.edges.cycle = press(4) && !this.open ? -1 : 1
       if (press(15)) this.edges.arm = 1
     } else {
       if (press(12) || press(13)) this.nav(press(12) ? 'ArrowUp' : 'ArrowDown')
@@ -432,6 +472,7 @@ export class Input {
     const h = (s: string) => Number(this.held.has(s)),
       [x = 0, z = 0, u = 0, v = 0] = this.axes
     this.look(u, v, 0.041)
+    if (this.open) this.turned(0)
     const e = this.edges
     this.edges = {}
     return {
@@ -444,6 +485,7 @@ export class Input {
       aim: this.aim || !!h('aim') || !!this.btn[6],
       reload: !!h('reload') || !!this.btn[3],
       assist: this.pad || this.touch,
+      power: !!h('power') || (this.open && !!this.btn[5]),
       brake: !!h('jump') || !!this.btn[0],
       // Aircraft sink: Shift or Q, a held Swap button, LB or a pressed left stick.
       descend: !!h('sprint') || !!h('cycle') || !!this.btn[4] || !!this.btn[10],

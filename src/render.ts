@@ -1,4 +1,5 @@
 import { animateWing } from './wingModel'
+import { animateBalloon, balloonModel } from './balloonModel'
 import { gridPower, setGridTime } from './gridPower'
 import { StreetShadow } from './streetShadow'
 import { phoneScale, pixelRatio } from './resolution'
@@ -45,12 +46,15 @@ import { Batch, hash, lit } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
 import { ammoCrate, attitude, gunAim, payload, type Pickup, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
+import { roost } from './roost'
+import { lightRoost, roostModel } from './roostModel'
 import { animateGrackle, chargePad, kitModel, lookThrough, supplyCrate } from './grackle'
 import { dressKits, kitCase, speakerModel, winchLine } from './kitArt'
 import { kitByName, mariachi } from './upgrades'
 import { Parachute } from './parachute'
 import { cfg, $, mobile } from './input'
 import { sightLine } from './recoil'
+import { eyeIn, openCraft } from './openCraft'
 
 const rad = Math.PI / 180
 // Local solar hour angle, latitude and approximate declination for Dec 13.
@@ -334,6 +338,8 @@ export class GameView {
     return obj
   }
   private stands(p: Player, v: Vehicle) {
+    // Those in the balloon's basket stand in the balloon itself.
+    if (v.bag) return dist(p, v) <= 2400
     return p.vehicle !== v.id && dist(p, v) <= (v.air || v.wing ? 900 : 320)
   }
   private loot(a: Pickup) {
@@ -366,6 +372,10 @@ export class GameView {
           o.position.set(v.x, v.y, v.z)
           o.rotation.set(0, -v.yaw, v.hp ? 0 : .48)
           animateWing(o, v, dt)
+          continue
+        }
+        if (v.bag) {
+          animateBalloon(o, v, dist(p, v), night.value, this.elapsed, dt, (x, z) => sim.ground(x, z))
           continue
         }
         if (v.air) {
@@ -421,8 +431,13 @@ export class GameView {
     }
     for (const c of sim.chargers) {
       if (p.inside || dist(c, p) > 700) continue
-      const o = prop('charger' + c.name, chargePad)
+      const home = Math.hypot(c.x - roost.x, c.z - roost.z) < 1
+      const o = prop('charger' + c.name, home ? roostModel : chargePad)
       o.position.set(c.x, c.y + 0.01, c.z)
+      if (home) {
+        o.rotation.y = -roost.yaw
+        lightRoost(o, night.value, this.elapsed)
+      }
       const powered = sim.powered(c)
       o.getObjectByName('on')!.visible = powered
       o.getObjectByName('off')!.visible = !powered
@@ -478,12 +493,13 @@ export class GameView {
       const v = seat!
       // The gun sight is a camera on the mount: no cockpit in its picture.
       this.cabin.visible = !(this.focus.kind === 'sight' && this.focus.progress > 0)
-      this.cabin.rotation.set(-p.pitch, p.yaw - v.yaw, 0, 'XYZ')
+      const line = openCraft(v) ? sightLine(p) : p
+      this.cabin.rotation.set(-line.pitch, line.yaw - v.yaw, 0, 'XYZ')
       this.cabin.position.y = Math.sin(this.elapsed * 15) * Math.min(0.018, Math.abs(v.speed) * 0.0009)
       driveCabin(this.cabin, v, this.toSun.subVectors(this.sun.position, this.sun.target.position), night.value, dt)
       if (v.wing) {
         this.cabin.position.y = 0
-        animateWing(this.cabin, v, dt, this.camera.aspect, p.pitch)
+        animateWing(this.cabin, v, dt, this.camera.aspect, p.pitch, 1 - this.hands.stowed)
       }
       if (v.air) {
         const tilt = this.cabin.children[0] as T.Group,
@@ -728,7 +744,7 @@ export class GameView {
     // One of each thing that may walk or drive into view, and a driver's seat.
     const gorger = new GorgerBody(),
       extras = new T.Group()
-    extras.add(gorger.object, sampler(), this.horde.sample(), this.hands.sample(handheld ? p.gear.map((g) => g.name) : undefined))
+    extras.add(gorger.object, sampler(), roostModel(), balloonModel(), this.horde.sample(), this.hands.sample(handheld ? p.gear.map((g) => g.name) : undefined))
     extras.traverse((o) => (o.frustumCulled = false))
     this.scene.add(extras)
     const pictures = new Set<T.Texture>()
@@ -809,15 +825,24 @@ export class GameView {
     const [ahead, eye, aside = 0] = (ride && seats[ride.name]) ?? [0, p.vehicle ? 1.46 : 1.62]
     const yaw = ride?.yaw ?? 0
     cam.position.set(p.x + Math.sin(yaw) * ahead + Math.cos(yaw) * aside, p.y + eye + (ride?.wing && !ride.wing.landed ? 0 : bob), p.z - Math.cos(yaw) * ahead + Math.sin(yaw) * aside)
+    // Out over the rim of a balloon's basket, or standing in the middle of it.
+    const craft = ride ?? (p.seat ? sim.state.vehicles.find((v) => v.id === p.seat) : undefined)
+    if (craft?.bag) cam.position.copy(eyeIn(craft, p))
     // The last shots' climb is part of where the player looks, and where the
     // next one goes. Shakes and the body's own sway ride on top.
-    const line = p.vehicle ? { pitch: p.pitch, yaw: p.yaw } : sightLine(p)
-    const head = this.hands.handling.head, jar = this.effects.jar, foot = p.vehicle ? 0 : 1
+    const open = openCraft(ride)
+    const line = p.vehicle && !open ? { pitch: p.pitch, yaw: p.yaw } : sightLine(p)
+    const head = this.hands.handling.head, jar = this.effects.jar, foot = p.vehicle && !open ? 0 : 1
     cam.position.y += head.dip * foot
     // A boat with something hanging off its side takes your eye down with it.
     const tip = ride && this.horde.menagerie.lean.get(ride.id)
-    cam.rotation.set(line.pitch + jar.x + head.pitch * foot + (tip?.pitch ?? 0) * 0.5, -line.yaw + jar.y, jar.z + head.roll * foot + (tip?.roll ?? 0) * 0.6 - (ride?.wing?.bank ?? 0) * .35, 'YXZ')
-    this.focus.update(p, dt, zoomStep, !!ride?.air && p.aim && ride.hp > 0)
+    cam.rotation.set(line.pitch + jar.x + head.pitch * foot + (tip?.pitch ?? 0) * 0.5, -line.yaw + jar.y, jar.z + head.roll * foot + (tip?.roll ?? 0) * 0.6 - (ride?.wing?.bank ?? 0) * .35 + (ride?.wing?.sway?.roll ?? 0) * 0.8, 'YXZ')
+    this.focus.update(p, dt, zoomStep, !!ride?.air && p.aim && ride.hp > 0, open)
+    // On the brakes for a landing the pilot has both hands up; to aim, fire or
+    // reload they let the toggles go and take the gun.
+    const busy = p.aim || p.reload > 0 || p.cooldown > 0 || !!p.strike
+    const by = !open || (!!ride!.wing && ride!.wing.brake > 0.35 && !busy)
+    this.hands.stowed = open ? clamp(this.hands.stowed + (by ? 1 : -1) * dt * (busy ? 9 : 4), 0, 1) : 1
     cam.fov = this.focus.fov
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()

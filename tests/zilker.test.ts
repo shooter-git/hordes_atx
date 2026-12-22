@@ -127,7 +127,7 @@ test('a new game and an old save both have the park', async () => {
   const ids = [...sim.state.vehicles, ...sim.state.zombies, ...sim.state.pickups].map((v) => v.id)
   assert.equal(new Set(ids).size, ids.length)
   const [bx, bz, clear] = config.balloon
-  for (const body of [...sim.state.vehicles, ...sim.state.zombies, ...sim.state.pickups, ...sim.state.caches])
+  for (const body of [...sim.state.vehicles.filter((v) => !v.bag), ...sim.state.zombies, ...sim.state.pickups, ...sim.state.caches])
     assert.ok(Math.hypot(body.x - bx, body.z - bz) > clear - 8, 'the balloon has room')
   for (const v of sim.state.vehicles.filter((v) => v.id.startsWith('zilker-')))
     assert.ok(Math.abs(v.y - (v.name === 'Kayak' || v.name === 'Pontoon boat' ? 0 : sim.ground(v.x, v.z))) < 0.01, v.id)

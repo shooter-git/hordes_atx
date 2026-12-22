@@ -1,3 +1,4 @@
+import {balloonName} from '../src/balloon'
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
 import { ammoCrate, carryables, createSim, vehicles, weapons } from '../src/sim'
@@ -20,7 +21,7 @@ async function setup(){
 test('catalog and spawns cover all equipment categories',async()=>{
  const sim=await setup()
  assert.equal(Object.keys(weapons).length,26)
- assert.equal(Object.keys(vehicles).length,20)
+ assert.equal(Object.keys(vehicles).length,21)
  assert.deepEqual(new Set(sim.state.pickups.filter(w=>w.name!==ammoCrate&&!carryables.includes(w.name)).map(w=>w.name)),new Set(Object.keys(weapons)))
  assert.equal(sim.state.pickups.filter(w=>w.name===ammoCrate).length,config.drops.length)
  assert.equal(sim.state.caches.length,sim.state.sectors.length)
@@ -71,6 +72,8 @@ test('all transport accepts, moves and releases a driver',async()=>{
  const p=sim.state.players.one
  sim.state.pickups=[]
  for(const [name,k] of Object.entries(vehicles)){
+  // It goes where the wind does: tests/balloon.test.ts.
+  if(name===balloonName)continue
   const v=sim.state.vehicles[0]
   const pos=k.water?{x:-1400,y:0,z:1350}:{x:-200,y:4,z:1}
   Object.assign(p,pos)

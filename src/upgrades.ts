@@ -57,7 +57,7 @@ export const kits: Record<Kit, KitSpec> = {
   jingle: { name: 'Ice cream truck jingle', vehicle: 'Police cruiser', fit: 8, site: [-1084, -204, "Amy's Ice Creams, North Lamar"], note: 'the crowd for blocks follows the car wherever it goes' },
   fortress: { name: 'Fortress deck', vehicle: 'City bus', fit: 20, site: [345, 514, 'German Texans Heritage Society'], note: 'a railed roof deck for four shooters, boarded on the move by rope ladders' },
   ejector: { name: 'Ejector seat', vehicle: 'Sedan', fit: 20, site: [121, 849, 'Museum of the Weird'], note: 'Use at speed to punch out under a canopy; the car drives on and explodes' },
-  duster: { name: 'Crop duster', vehicle: 'Paramotor', fit: 12, site: [81, -621, 'Texas State History Museum'], note: 'X sprays a line of fuel from the air; a flare lights it into a wall of fire' },
+  duster: { name: 'Crop duster', vehicle: 'Paramotor', fit: 12, site: [81, -621, 'Texas State History Museum'], note: 'Pick it with X and Fire opens the spray: a line of fuel from the air, which a flare lights into a wall of fire' },
 }
 export const kitIds = Object.keys(kits) as Kit[]
 // The mariachi speaker is a throwable found at the Mexic-Arte Museum.
