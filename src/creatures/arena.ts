@@ -44,6 +44,10 @@ export interface Arena {
   /** A building in the way of something r across. */
   blocked(x: number, z: number, r: number): boolean
   water(x: number, z: number): boolean
+  /** Standing in fire-fighting foam, which takes most of a body's pace. */
+  mired(m: Zombie): boolean
+  /** Whether the step from x,z to where it now stands crossed a burning flare line. */
+  fenced(m: Zombie, x: number, z: number): boolean
   /** Clearance from a point to a vehicle's bodywork, negative inside it. */
   gap(v: Vehicle, x: number, z: number): number
 
