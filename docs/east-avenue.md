@@ -45,4 +45,4 @@ No photograph, texture or logo ships with the game. No Google imagery was used a
 
 ## Storage
 
-The five data files take 314 KB. Lots are outlines in decimetre steps, triangulated when their cell is built. The 2.5 m ground correction is stored as misses from a median guess, two to a character, and reads back exactly. `python pipeline/east_avenue.py paint` takes the old paving out of the two ground pictures wherever the freeway's sheet is grass; both pictures came out smaller.
+The five data files take 314 KB. Lots are outlines in decimetre steps, triangulated when their cell is built. The 2.5 m ground correction is stored as misses from a median guess, two to a character, and reads back exactly. `python pipeline/east_avenue.py paint` repaints the freeway's banks in the two ground pictures: the City's mapped concrete slopes stay, with clean edges, and the old lanes, lots and medians that showed through the grass are gone. Both pictures came out smaller.

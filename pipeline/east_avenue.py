@@ -10,7 +10,7 @@ PlanimetricsSurvey_1/MapServer/1.
     python pipeline/east_avenue.py trees --grid grid.npz
     python pipeline/east_avenue.py ground --grid grid.npz
     python pipeline/east_avenue.py lots --cover impervious.geojson
-    python pipeline/east_avenue.py paint
+    python pipeline/east_avenue.py paint --cover impervious.geojson
     python pipeline/east_avenue.py site --cover impervious.geojson --osm overpass.json --grid grid.npz
 """
 
@@ -453,16 +453,29 @@ def ground(args, world):
 
 
 def paint(args, world):
-    """Take the old paving out of the two ground pictures where the freeway's sheet is grass.
+    """Repaint the banks beside the freeway in the two ground pictures.
 
-    Both pictures predate the surveyed sheet, so lots and lanes showed through
-    the banks. The sheet's own asphalt and concrete are drawn over them."""
+    Both pictures predate the surveyed sheet, so lanes, lots and medians showed
+    through the grass. Only the concrete slopes that the City mapped stay, with
+    clean edges that reach the roadway."""
     from rasterio import open as raster
     from rasterio.features import rasterize
     from rasterio.transform import Affine
 
     sheet = sh.union_all([roadway([k])[0] for k in range(6)]).buffer(0.8)
-    grass = roadway([0])[0]
+    solid = roadway([1, 2, 3, 4, 5])[0]
+    to_local = lambda q: np.c_[(q[:, 0] + 97.74) * 96200, (30.2747 - q[:, 1]) * 110980]
+    concrete = [sh.transform(shape(f["geometry"]), to_local).buffer(0) for f in json.loads(open(args.cover).read())
+                if f["properties"]["FEATURE"] == "Pavement"]
+    concrete = [g for g in concrete if g.intersects(sheet)]
+    # Drop slivers, then close the narrow gaps left along the road's edge.
+    concrete = sh.union_all(concrete).intersection(sheet).buffer(-1.2).buffer(1.2)
+    near_ = solid.intersection(concrete.buffer(8))
+    concrete = sh.union_all([concrete, near_]).buffer(1.5).buffer(-1.5).difference(solid)
+    concrete = sh.union_all(parts(concrete.buffer(-0.5).buffer(0.5), 40)).simplify(0.3)
+    # Reach a little under the asphalt and the walls.
+    concrete = concrete.union(concrete.buffer(1.2).intersection(solid)).intersection(sheet)
+    grass = roadway([0])[0].difference(concrete)
     path = root / "public/surfaces/pavement.png"
     def read(path):
         with raster(path) as src:
@@ -474,8 +487,12 @@ def paint(args, world):
 
     bands = read(path)
     inside_ = rasterize([sheet], out_shape=(4096, 3488), transform=Affine(1.05, 0, -2096.8, 0, 1.05, -1680), dtype="uint8")
+    # Sixteen samples to a pixel smooth the edges.
+    fine = rasterize([concrete], out_shape=(4096 * 4, 3488 * 4), transform=Affine(1.05 / 4, 0, -2096.8, 0, 1.05 / 4, -1680), dtype="uint8")
+    slab = np.rint(fine.reshape(4096, 4, 3488, 4).mean((1, 3)) * 186).astype(np.uint8)
     for k, at in enumerate((0, 1152, 2304)):
-        bands[..., k][inside_[:, at : at + 1184] > 0] = 0
+        band, here = bands[..., k], inside_[:, at : at + 1184] > 0
+        band[here] = slab[:, at : at + 1184][here]
     write(path, bands)
     path = root / "public/surfaces/cover.png"
     img = read(path)
@@ -486,7 +503,7 @@ def paint(args, world):
     img[zone & bank] = (0, green, 0)
     img[zone & ~bank, 0] = 0
     write(path, img)
-    print("grass", green, "paved pixels cleared", int(inside_.sum()), "cover pixels", int((zone & bank).sum()))
+    print("grass", green, "concrete m2", round(concrete.area), "cover pixels", int((zone & bank).sum()))
 
 
 # Businesses with a sign on a pole beside the freeway.
