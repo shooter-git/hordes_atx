@@ -182,6 +182,9 @@ export function glove(side: number, pose?: Carry, fit?: Fit, forearm = 38 * 0.00
     if (fit === 'cup' && panel === 'thumb')
       points.forEach((p, n) => {
         ;[p[0], p[1], p[2]] = forwardThumb(n)
+        // src/hands.ts draws this hand in closer from side to side.
+        p[3] *= 1.12
+        p[4] *= 1.12
       })
     if (fit && !upright(fit) && panel === 'thumb')
       points.forEach((p, n) => {

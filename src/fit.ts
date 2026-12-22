@@ -100,7 +100,8 @@ export function fitLeather(fit: Fit, pos: number[], panels: number[]) {
       y = pos[i + 1],
       z = pos[i + 2]
     const panel = panels[i / 3] ?? 3
-    if (panel === 2 && main) {
+    // A thumb laid forward is already where it belongs.
+    if (panel === 2 && main && fit !== 'cup') {
       x *= (1.19 * (a + 0.004)) / 0.033
       z *= (1.32 * (b + 0.012)) / 0.052
     }
@@ -122,8 +123,9 @@ export function fitLeather(fit: Fit, pos: number[], panels: number[]) {
     }
     if (main) {
       if (panel === 3) {
-        x += a - 0.029
-        z += b - 0.03
+        // The heel of a cupped hand lies further forward, half over the other.
+        x += a - (fit === 'cup' ? 0.024 : 0.029)
+        z += b - (fit === 'cup' ? 0.048 : 0.03)
       }
       if (fit !== 'mag') {
         // Fingers stay under the trigger guard; the web of the thumb rides
@@ -162,7 +164,8 @@ export function sideThumb(fit: SupportFit, row: number) {
 
 // The thumb of a hand laid over a handgun points along its side at the target.
 export function forwardThumb(row: number) {
-  const t = row / 17
+  // Rings crowd toward the tip, which would otherwise draw out to a point.
+  const t = [0, 0.08, 0.16, 0.24, 0.32, 0.4, 0.48, 0.55, 0.62, 0.69, 0.75, 0.81, 0.87, 0.92, 0.955, 0.98, 0.993, 1][row]
   const { width: a } = profiles.cup
-  return [a + 0.012 - 0.008 * t + 0.006 * Math.sin(t * Math.PI), -0.052 + 0.036 * Math.min(1, t * 1.6), 0.052 - 0.112 * t]
+  return [a + 0.017 + 0.007 * Math.sin(t * Math.PI), -0.05 + 0.04 * Math.sin((t * Math.PI) / 2), 0.05 - 0.112 * t]
 }
