@@ -89,13 +89,17 @@ const paved = `
   // would meet in a line. Its picture has to be painted first.
   float join=inPark?1.:0.;
   if(!inPark&&parkFrame.z<.5&&metres.x<-1540.&&metres.y>900.)
-    join=1.-smoothstep(8.,52.,min(dot(metres-vec2(-1682.,1129.),vec2(.9445,.3286)),metres.x+1833.));
-  if(inPark){
+    join=1.-smoothstep(8.,52.,max(min(dot(metres-vec2(-1682.,1129.),vec2(.9445,.3286)),metres.x+1833.),3.*(metres.y-1780.)));
+  // As far as the kerb of Lamar the park's picture also covers the first map's
+  // ground: the seam runs in ten metre steps, and the first map leaves streets
+  // out of its own picture, so they would end in teeth.
+  bool lamar=!inPark&&join>0.&&metres.x<-1656.&&metres.y>1129.&&metres.y<1560.&&dot(metres-vec2(-1682.,1129.),vec2(.9445,.3286))<24.;
+  if(inPark||lamar){
     // The picture holds how much of each texel is asphalt or walk, and the
     // edge is where half of it is. Four readings round the point make the slope
     // between texels an even one, or a slanted edge would ripple. A phone's
     // texels are wider than a walk: one reading, less than half, and softer.
-    float texel=1880./float(textureSize(parkMap,0).x);
+    float texel=1905./float(textureSize(parkMap,0).x);
     vec2 rough=texel>2.?vec2(.34,.2):vec2(.43,.03);
     vec2 most=max(land.rg,1.-land.rg);
     if(texel<2.&&min(most.x,most.y)<.996){

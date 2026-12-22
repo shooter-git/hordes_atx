@@ -237,6 +237,11 @@ export class ZilkerArt extends T.Group {
       r = Math.floor((z - grid.z) / fold) * side
     return this.tiles.findIndex((t) => t.c === c && t.r === r)
   }
+  /** The first map's ground at its western edge. */
+  private first(z: number) {
+    const t = this.park.first?.terrain
+    return t && t.heights[Math.max(0, Math.min(t.rows - 1, Math.round((z - t.z) / t.step))) * t.cols] - 0.05
+  }
   /** Land past the survey, for the eye to rest on until the haze takes over. */
   private apron() {
     const { x, z, step, cols, rows } = this.park.grid,
@@ -255,7 +260,12 @@ export class ZilkerArt extends T.Group {
         const h = Math.max(0.2, this.park.post(c, r)),
           px = x + c * step,
           pz = z + r * step
-        const row = [0, 0.12, 0.45, 1].map((t) => put(px + du * t * reach, t ? h * (1 - 0.3 * t) + 9 * t : h - 0.05, pz + dv * t * reach))
+        const row = [0, 0.12, 0.45, 1].map((t) => {
+          const X = px + du * t * reach,
+            Z = pz + dv * t * reach
+          const edge = dv > 0 && px === -2500 ? this.first(Z) : undefined
+          return put(X, edge ?? (t ? h * (1 - 0.3 * t) + 9 * t : h - 0.05), Z)
+        })
         if (before)
           for (let k = 1; k < row.length; k++) index.push(before[k - 1], before[k], row[k - 1], row[k - 1], before[k], row[k])
         before = row
@@ -266,9 +276,11 @@ export class ZilkerArt extends T.Group {
       north: [number, number][] = []
     for (let r = 0; r < rows; r += 20) west.push([0, r])
     for (let c = 0; c < cols; c += 20) {
-      if (x + c * step < -1840) south.push([c, rows - 1])
+      if (x + c * step <= -2500) south.push([c, rows - 1])
       if (x + c * step <= -2500) north.push([c, 0])
     }
+    // From here east the first map's ground goes on, and this meets its edge.
+    south.push([(-2500 - x) / step, rows - 1])
     strip(west, -1, 0)
     strip(south, 0, 1)
     strip(north, 0, -1)
@@ -426,7 +438,8 @@ export class ZilkerArt extends T.Group {
     const id = this.tiles.indexOf(tile)
     for (const line of this.kerbs.get(id) ?? []) kerb(b, line, ground)
     for (const road of this.park.roads) {
-      if (road.foot || road.w < 7) continue
+      // Lamar is laid by the first map.
+      if (road.foot || road.w < 7 || road.name === 'S LAMAR BLVD') continue
       const wide = road.w > 11
       let along = 0
       const p = divided(road.p, 3)

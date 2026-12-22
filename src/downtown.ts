@@ -198,6 +198,7 @@ import { pools } from './pools'
 import { bridgeFixtures, lampSites } from './lampSites'
 import { profilingStreets, paintSixth, paveSixth } from './streetProfiles'
 import { clearRoads, inLane } from './clearance'
+import { meeting, meetLines } from './seamStreets'
 import { bridges } from './bridges'
 import { lake } from './lake'
 import { keepCityTree } from './canopy'
@@ -1676,11 +1677,12 @@ export class Downtown extends T.Group {
         fitted = fittedRoad(r),
         n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (divided ? .62 : eighthJoin || ninthJoin ? .85 : landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
         step = len / n,
-        angle = Math.atan2(u, v)
+        angle = Math.atan2(u, v),
+        meet = water ? undefined : meeting(r, i)
       const pt = (a: number, b: number, offset = 0): V => {
         const dx = x + u * a + v * b,
           dz = z + v * a - u * b
-        const h = (r.bridge ?? (r.foot ? this.bank : this.ground)(dx, dz)) + (water ? 0.035 : r.foot ? 0.038 : 0.073) + offset
+        const h = (r.bridge ?? (r.foot ? this.bank : this.ground)(dx, dz)) + (water ? 0.035 : r.foot ? 0.038 : meet ? 0.073 - 0.11 * meet.sunk(a) : 0.073) + offset
         return [dx, landing ? latticePaving(dx, dz, h) : h, dz]
       }
       const bounds = mark && !r.foot && !customPaint && w >= 3 ? approaches(this.world, r, i) : undefined
@@ -1706,6 +1708,8 @@ export class Downtown extends T.Group {
       const traffic = mark && !r.foot && !customPaint && (w >= 7 || crossing && crossing>=12) && r.bridge == null
       if(avenueStripes)avenuePaint(r,extra,this.ground,stripeStart,to)
       const join = cut(r, i)
+      const parkLines = meet && mark && meet.meet.lanes !== undefined
+      if (parkLines) meetLines(extra, r, i, i === 1 ? stripeStart : 0, (a, d, up) => pt(a + join(a, d), d, up))
       const trailEnd = i === r.p.length - 1 ? connection : undefined
       const approach = connection && i >= r.p.length - 2
       const patch = bevel(r, i)
@@ -1741,7 +1745,7 @@ export class Downtown extends T.Group {
         for (let corner = 0; corner < 4; corner++) {
           const along = corner < 2 ? a : b,
             side = corner === 1 || corner === 2 ? right : left
-          const p = cap && (cap.west ? along >= len : along <= 0) ? cap.point(side) : trailEnd && along >= len ? trailEnd(side) : pt(along + join(along, side), fitted ? fitted.offset(along, side) : side, height)
+          const p = cap && (cap.west ? along >= len : along <= 0) ? cap.point(side) : trailEnd && along >= len ? trailEnd(side) : meet ? pt(along + join(along, meet.across(along, side)), meet.across(along, side), height) : pt(along + join(along, side), fitted ? fitted.offset(along, side) : side, height)
           if (water) batch.vertex(p[0],p[1],p[2], color, along, Math.abs(side) / w)
           else if (mark && r.foot && r.name === 'Ann and Roy Butler Hike and Bike Trail' && r.bridge === undefined) {
             batch.vertex(p[0],p[1],p[2],color,22000+p[0],p[2],byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
@@ -1820,7 +1824,7 @@ export class Downtown extends T.Group {
         if (divided && main && i===2 && a>2 && b<len-2 && a%6<3) {
           strip(extra,lo,hi,-.065,.065,0xe3ded2,.026)
         }
-        if (!divided && !quiet && main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
+        if (!divided && !quiet && !parkLines && main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
           const lo = Math.max(a, stripeStart),
             hi = Math.min(b, to)
           if (soco) {

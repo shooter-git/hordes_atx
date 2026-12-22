@@ -11,6 +11,7 @@ import { apron, driveways } from './southCongress'
 import { cut } from './roadJoin'
 import { boulevard } from './trees'
 import { inLane } from './clearance'
+import { meeting } from './seamStreets'
 import { Batch, type V } from './mesh'
 import type { Road, World } from './world'
 
@@ -243,6 +244,7 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
       v = (Z - z) / d
     const n = fit ? fit.cuts.length - 1 : Math.ceil(d / 2.5)
     const join = cut(r, i)
+    const meet = meeting(r, i)
     for (const s of [-1, 1]) {
       // The central refuge at San Antonio has its own surveyed rim.
       // Drawing a second pair of curbs here leaves open, pointed ends.
@@ -254,8 +256,12 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
       const section = sideRoads[sideIndex(r) - 16]?.id
       function p(along: number, side: number, raise: number): V {
         // Continue the cut through the curb, then limit it across wide lawns.
-        along += join(along, (w + Math.min(side, 0.35)) * s)
-        const lateral = fit ? fit.offset(along, (w + side) * s) : (w + side) * s
+        const sunk = meet?.sunk(along) ?? 0
+        // Where the park's kerb takes over there is no walk behind it.
+        if (sunk && side > 0.27) side = 0.27 + (side - 0.27) * (1 - sunk)
+        raise -= sunk * (side > 0.3 ? 0.1 : 0.047)
+        along += join(along, meet ? meet.across(along, (w + Math.min(side, 0.35)) * s) : (w + Math.min(side, 0.35)) * s)
+        const lateral = fit ? fit.offset(along, (w + side) * s) : meet ? meet.across(along, (w + side) * s) : (w + side) * s
         const a = x + along * u + v * lateral,
           b = z + along * v - u * lateral
         return [a, ground(a, b) + raise, b]
@@ -264,14 +270,16 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
       // Lot aprons on the outside of the eastbound Twelfth carriageway.
       const mouths = fit ? entrances(r, s) :
         r.name==='W 12TH ST' && r.p[0][0]===-604.2 && r.p[1][1]>-88 && i===2 && s===1
-          ? [[7.07,19.53],[55.97,60.67],[66.32,71.24]] : []
+          ? [[7.07,19.53],[55.97,60.67],[66.32,71.24]] : (meet?.gaps(s) ?? []).filter(([a, b]) => b > 0 && a < d)
+      const open = meet?.gaps(s, 1) ?? []
       const cuts = fit
         ? fit.cuts.slice()
-        : entries.length || mouths.length
+        : entries.length || mouths.length || open.length
           ? Array.from({ length: n + 1 }, (_, k) => (d * k) / n)
           : []
+      for (const gap of open) cuts.push(...gap.map((a) => Math.max(0, Math.min(d, a))))
       for (const { start, end } of entries) cuts.push(start - 0.85, start, end, end + 0.85)
-      for (const [lo, hi] of mouths) cuts.push(lo, lo + 1, hi - 1, hi)
+      for (const [lo, hi] of mouths) cuts.push(...[lo, lo + 1, hi - 1, hi].map((a) => meet ? Math.max(0, Math.min(d, a)) : a))
       if (soco) {
         for (let k = 0; k <= n; k++) cuts.push((d * k) / n)
         cuts.push(...socoBreaks(x, z, u, v, d))
@@ -281,10 +289,11 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
       // Distances run west from the Rio Grande junction.
       const gardenStair = section === 1273 && s < 0
       if (gardenStair) cuts.push(78.93, 80.77)
-      if (entries.length || mouths.length || gardenStair) cuts.sort((a, b) => a - b)
-      for (let j = 0; j < (soco || entries.length || mouths.length || gardenStair ? cuts.length - 1 : n); j++) {
+      if (entries.length || mouths.length || open.length || gardenStair) cuts.sort((a, b) => a - b)
+      for (let j = 0; j < (soco || entries.length || mouths.length || open.length || gardenStair ? cuts.length - 1 : n); j++) {
         const a = Math.max(circle?.start ?? 0, cuts[j] ?? (d * j) / n),
           b = Math.min(circle?.end ?? d, cuts[j + 1] ?? (d * (j + 1)) / n)
+        if (open.some(([lo, hi]) => (a + b) / 2 > lo && (a + b) / 2 < hi)) continue
         if (b - a < 0.001 || (fit && (a < fit.first - 1e-5 || b > fit.last + 1e-5))) continue
         if (gardenStair && a >= 78.93 && b <= 80.77) continue
         // San Antonio bends directly into upper Seventh. The median
