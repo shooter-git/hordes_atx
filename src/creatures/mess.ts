@@ -5,7 +5,7 @@
 import * as T from 'three'
 import type { Slick } from './arena'
 
-const drops = 260,
+const drops = 420,
   stains = 160,
   puffs = 90,
   pools = 24,
@@ -22,10 +22,10 @@ float grain(vec2 p) {
   vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y);
 }
-float cover(vec2 q, float seed, float ragged) {
+float cover(vec2 q, float seed, float ragged, float soft) {
   float a = atan(q.y, q.x);
   float r = length(q) * (1. + ragged * (grain(vec2(a * 2.2 + seed * 7., seed)) - .5) + ragged * .7 * (grain(q * 5. + seed) - .5));
-  return 1. - smoothstep(.62, .98, r);
+  return (1. - smoothstep(soft, .98, r)) * (1. - smoothstep(.80, 1., length(q)));
 }
 `
 
@@ -55,7 +55,7 @@ export class Mess extends T.Group {
       this.add(mesh)
       return mesh
     }
-    this.drop = batch(new T.IcosahedronGeometry(1, 0), new T.MeshLambertMaterial(), drops)
+    this.drop = batch(new T.IcosahedronGeometry(1, 1), new T.MeshLambertMaterial(), drops)
     this.drop.setColorAt(0, new T.Color())
     const square = () => new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)
     this.mark = batch(square(), this.ink(0.9, false), stains)
@@ -80,7 +80,7 @@ export class Mess extends T.Group {
         'varying vec2 vOwn; varying vec2 vSpot;\n' +
         blot +
         s.fragmentShader
-          .replace('#include <color_fragment>', `#include <color_fragment>\nfloat c = cover(vSpot, vOwn.y, ${ragged.toFixed(2)}); if (c * vOwn.x < .01) discard; diffuseColor.a = c * vOwn.x;` + (wet ? 'float curd = grain(vSpot * 7. + vOwn.y); diffuseColor.rgb *= .45 + 1.1 * curd * curd;' : ''))
+          .replace('#include <color_fragment>', `#include <color_fragment>\nfloat c = cover(vSpot, vOwn.y, ${ragged.toFixed(2)}, ${eye ? '.02' : '.62'}); if (c * vOwn.x < .01) discard; diffuseColor.a = c * vOwn.x;` + (wet ? 'float curd = grain(vSpot * 7. + vOwn.y); diffuseColor.rgb *= .45 + 1.1 * curd * curd;' : ''))
           .replace(
             '#include <opaque_fragment>',
             (wet ? 'vec3 b = reflect(normalize(-vViewPosition), normalize(normal + .35 * (vec3(grain(vSpot * 9.), grain(vSpot * 9. + 7.), .5) - .5))); outgoingLight += (.05 + .5 * pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.)) * max(0., b.y + .3) * vec3(.62, .68, .74) * c * (.2 + reflectedLight.indirectDiffuse * 3.);' : '') + '\n#include <opaque_fragment>'
@@ -152,13 +152,13 @@ export class Mess extends T.Group {
       d.left -= dt
       const y = this.floor(d.p)
       if (d.p.y < y || d.left <= 0) {
-        if (d.left > 0 && Math.random() < 0.5) this.splat(d.p.setY(y), d.size * (3 + Math.random() * 5), d.colour)
+        if (d.left > 0 && Math.random() < 0.5) this.splat(d.p.setY(y), d.size * (4 + Math.random() * 9), d.colour.multiplyScalar(0.7))
         this.drops.splice(i, 1)
         continue
       }
       o.position.copy(d.p)
       o.quaternion.setFromUnitVectors(o.up, d.v.clone().normalize())
-      o.scale.set(d.size, d.size * (1 + Math.min(3, d.v.length() * 0.3)), d.size)
+      o.scale.set(d.size, d.size * (1 + Math.min(4, d.v.length() * 0.5)), d.size)
       o.updateMatrix()
       this.drop.setMatrixAt(n, o.matrix)
       this.drop.setColorAt(n++, d.colour)
@@ -192,7 +192,7 @@ export class Mess extends T.Group {
       o.updateMatrix()
       this.puff.setMatrixAt(n, o.matrix)
       this.puff.setColorAt(n, dustColour)
-      own.setXY(n++, 0.34 * (1 - u) * Math.min(1, u * 9), i * 0.71)
+      own.setXY(n++, 0.30 * (1 - u) * Math.min(1, u * 9), i * 0.71)
     }
     this.show(this.puff, n, own)
     // Slicks, spreading as they land and drying out at the end.
@@ -243,7 +243,7 @@ export class Mess extends T.Group {
     if (own) own.needsUpdate = true
   }
 }
-const dustColour = new T.Color(0x9c9284)
+const dustColour = new T.Color(0x7c756a)
 const slickColours: { [kind: string]: T.Color } = {
   bile: new T.Color(0x5b4a1c),
   silk: new T.Color(0xb9b2a0),

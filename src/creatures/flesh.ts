@@ -65,9 +65,9 @@ float blotch = texture2D(detail, vMapUv * pores * .13).a;
 hollow = mix(.5, tile.b, near);
 diffuseColor.rgb *= .72 + .56 * hollow;
 // A wound opens from its deepest blotches outward, rimmed with bruise.
-float reach = vWound * 1.25;
-float open = smoothstep(1.02 - reach, 1.14 - reach, blotch + .12 * (tile.b - .5)) * step(.02, vWound);
-float rim = smoothstep(.80 - reach, 1.06 - reach, blotch) * step(.02, vWound);
+float reach = vWound * .60;
+float open = smoothstep(1.03 - reach, 1.08 - reach, blotch + .16 * (tile.b - .5) + .10 * (tile.a - .5)) * step(.02, vWound);
+float rim = smoothstep(.86 - reach, 1.05 - reach, blotch) * step(.02, vWound);
 raw = max(open, vStump);
 vec3 meat = mix(vec3(.10, .008, .008), vec3(.40, .045, .032), smoothstep(.25, .8, tile.b));
 meat = mix(meat, vec3(.52, .33, .20), smoothstep(.72, .95, tile.a) * .5);

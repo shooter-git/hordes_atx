@@ -16,21 +16,21 @@ from forms import J, HOODIE, OFFICE, POLO, RUNNER, SCRUBS, TEE, WORKER  # noqa: 
 # build, clothes, pose, turn, height, depth of the breastbone, roll, sunk, bone
 WHO = dict(
     small=[
-        ('OFFICE', 'office', 'through', 174, 1.46, 0.075, 6, 0.10, 'spine', 0.90),
+        ('OFFICE', 'office', 'through', 176, 1.46, 0.025, 6, 0.10, 'spine', 0.90),
     ],
     grown=[
-        ('POLO', 'polo', 'claw', 10, 2.62, 0.07, 6, 0.10, 'hump', 1.12),
+        ('POLO', 'polo', 'claw', 8, 2.70, 0.08, 172, 0.10, 'hump', 1.12),
         ('TEE', 'tee', 'through', 116, 2.52, 0.08, -18, 0.10, 'rider1', 1.12),
         ('WORKER', 'worker', 'push', 238, 2.50, 0.07, 24, 0.10, 'rider2', 1.12),
         ('SCRUBS', 'scrubs', 'claw', 104, 2.06, 0.08, 158, 0.20, 'rider3', 1.10),
         ('HOODIE', 'hoodie', 'through', 178, 2.06, 0.06, -14, 0.12, 'rider4', 1.12),
         ('RUNNER', 'runner', 'push', 262, 1.92, 0.09, -46, 0.25, 'spine', 1.10),
-        ('OFFICE', 'hoodie', 'push', 172, 2.74, 0.08, 34, 0.15, 'hump', 1.12),
+        ('OFFICE', 'hoodie', 'push', 172, 2.74, 0.08, 96, 0.15, 'hump', 1.12),
         ('SCRUBS', 'worker', 'through', 314, 2.56, 0.09, -30, 0.20, 'hump', 1.08),
         ('OFFICE', 'office', 'claw', 12, 1.72, 0.09, 168, 0.12, 'crop2', 1.10),
     ],
     huge=[
-        ('POLO', 'polo', 'claw', 6, 3.72, 0.08, -8, 0.12, 'hump', 1.30),
+        ('POLO', 'polo', 'claw', 6, 3.80, 0.09, 170, 0.12, 'hump', 1.30),
         ('TEE', 'tee', 'through', 112, 3.62, 0.09, -20, 0.08, 'rider1', 1.30),
         ('WORKER', 'worker', 'push', 240, 3.52, 0.08, 22, 0.08, 'rider2', 1.30),
         ('SCRUBS', 'scrubs', 'claw', 98, 2.80, 0.09, 160, 0.15, 'rider3', 1.28),
@@ -40,8 +40,8 @@ WHO = dict(
         ('SCRUBS', 'worker', 'claw', 300, 3.28, 0.10, -34, 0.18, 'hump', 1.25),
         ('WORKER', 'polo', 'through', 138, 2.46, 0.09, 74, 0.25, 'spine', 1.28),
         ('TEE', 'hoodie', 'push', 262, 2.72, 0.09, -150, 0.20, 'spine', 1.28),
-        ('HOODIE', 'tee', 'claw', 28, 3.98, 0.10, 40, 0.15, 'hump', 1.25),
-        ('RUNNER', 'polo', 'push', 332, 3.90, 0.10, -26, 0.15, 'hump', 1.25),
+        ('HOODIE', 'tee', 'claw', 30, 3.96, 0.10, 118, 0.15, 'hump', 1.25),
+        ('RUNNER', 'polo', 'push', 330, 3.90, 0.10, -128, 0.15, 'hump', 1.25),
         ('POLO', 'scrubs', 'through', 210, 4.02, 0.10, 150, 0.15, 'hump', 1.25),
         ('OFFICE', 'worker', 'claw', 148, 3.06, 0.09, -60, 0.15, 'rider3', 1.25),
         ('OFFICE', 'office', 'claw', 14, 2.14, 0.10, 170, 0.10, 'crop2', 1.28),

@@ -168,7 +168,7 @@ BASE = dict(shoulder=0.200, muscle=1.0, fat=0.1, female=0, claw=0.3, gaunt=0.6, 
 POSES = {
     # Pushing out from inside: face and palms to the skin, the rest of them still in there.
     'through': dict(waist=(-6, 0, 4), neck=(-8, 0, 8), arm_l=(84, 0, -34), fore_l=(72, 0, 0), arm_r=(62, 0, 40), fore_r=(98, 0, 0), leg_l=(-38, 0, 0), shin_l=(-50, 0, 0), leg_r=(-20, 0, 0), shin_r=(-70, 0, 0)),
-    'push': dict(waist=(-10, 0, -6), neck=(-14, 14, -14), arm_l=(150, 0, -14), fore_l=(26, 0, 0), arm_r=(62, 0, 14), fore_r=(100, 0, 0), leg_l=(48, 0, -8), shin_l=(-104, 0, 0), leg_r=(-30, 0, 0), shin_r=(-60, 0, 0)),
+    'push': dict(waist=(-10, 0, -6), neck=(-14, 14, -14), arm_l=(112, 0, -30), fore_l=(26, 0, 0), arm_r=(62, 0, 14), fore_r=(100, 0, 0), leg_l=(48, 0, -8), shin_l=(-104, 0, 0), leg_r=(-30, 0, 0), shin_r=(-60, 0, 0)),
     'claw': dict(waist=(-4, 0, 0), neck=(-6, -12, 6), arm_l=(106, 0, -44), fore_l=(48, 0, 0), arm_r=(96, 0, 40), fore_r=(64, 0, 0), leg_l=(-30, 0, 0), shin_l=(-60, 0, 0), leg_r=(40, 0, 10), shin_r=(-110, 0, 0)),
     'curl': dict(waist=(-50, 0, 0), neck=(-35, 0, 10), arm_l=(70, 0, 20), fore_l=(95, 0, 0), arm_r=(80, 0, -25), fore_r=(80, 0, 0), leg_l=(125, 0, 0), shin_l=(-130, 0, 0), leg_r=(110, 0, 0), shin_r=(-120, 0, 0)),
     'press': dict(waist=(8, 0, 0), neck=(22, 0, 8), arm_l=(120, 0, -30), fore_l=(50, 0, 0), arm_r=(95, 0, 38), fore_r=(65, 0, 0), leg_l=(35, 0, -10), shin_l=(-60, 0, 0), leg_r=(70, 0, 8), shin_r=(-95, 0, 0)),

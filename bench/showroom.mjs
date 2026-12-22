@@ -629,7 +629,7 @@ async function strip(name, o) {
   const r = await p.evaluate(
     async ({ o, film }) => {
       const world = document.querySelector('#world')
-      const d = Math.max(3.2, o.h * 1.75)
+      const d = Math.max(2.8, o.h * 1.15)
       const cols = Math.min(5, o.frames), w = 480, h = Math.round((w * world.height) / world.width)
       const sheet = Object.assign(document.createElement('canvas'), { width: cols * w, height: Math.ceil(o.frames / cols) * h })
       const g = sheet.getContext('2d')

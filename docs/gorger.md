@@ -71,7 +71,8 @@ for f in small grown huge; do
   blender -b --factory-startup -P pipeline/creatures/gorger/build.py -- $W $f
   python3 pipeline/creatures/gorger/paint.py $W $f
 done
-node pipeline/creatures/pack.mjs $W/arrays $W/sheets gorger small,grown,huge
+NEAR=28000 MID=11000 FAR=3500 COLOR_Q=60 NORMAL_Q=90 \
+  node pipeline/creatures/pack.mjs $W/arrays $W/sheets gorger small,grown,huge
 ```
 
 `clay.py` renders a quick grey look at any of them. The moves are poses in

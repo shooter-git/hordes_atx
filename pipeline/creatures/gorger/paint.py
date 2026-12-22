@@ -48,7 +48,7 @@ flat = lambda h, n: np.broadcast_to(lin(h), (n, 3)).astype(np.float32)
 
 CLOTH = {  # shirt, trousers; nothing with a name or a mark on it
     'tee': (0xb4531c, 0x2f3f57), 'polo': (0x36506b, 0x8a7b5e), 'office': (0xb9bcc0, 0x2b2d33), 'scrubs': (0x2f7a78, 0x2f7a78),
-    'worker': (0xc6d32a, 0x3a3c40), 'runner': (0xb03a5b, 0x1c1d22), 'hoodie': (0x4a4c50, 0x39465a),
+    'worker': (0x969c2e, 0x3a3c40), 'runner': (0xb03a5b, 0x1c1d22), 'hoodie': (0x4a4c50, 0x39465a),
 }
 SKINS = {'tee': 0xb88a6c, 'polo': 0x7a5238, 'office': 0xc09a80, 'scrubs': 0x6a4630, 'worker': 0x9c6e4c, 'runner': 0x8a5c40, 'hoodie': 0xae8468}
 DIGITS = (0x9a6f50, 0x5f3f2c, 0xbd937a, 0xa87c5c)
@@ -109,7 +109,8 @@ def skin():
             open_ = step(0.40, 0.50, rag[on] + 0.34 * (0.5 - sunk) + 0.10 * (value(q, 5, 30 + i) - 0.5)) * step(0.034, 0.014, d[on, i]) * mine
             weave = 0.80 + 0.40 * value(q, 260, 6) * (0.6 + 0.8 * value(q, 34, 7))
             cloth = flat(CLOTH[clothes][k], len(q)) * weave[:, None]
-            cloth = mix(cloth, lin(0x2a2018), step(0.40, 0.75, fbm(q, 8, 4, 8)) * 0.65)
+            cloth = mix(cloth, lin(0x2a2018), 0.25 + 0.60 * step(0.36, 0.70, fbm(q, 8, 4, 8)))
+            cloth = mix(cloth, lin(0x3a0a07), step(0.50, 0.64, fbm(q, 5, 4, 9)) * 0.7)
             if clothes == 'worker' and k == 0:
                 # Two reflective bands.
                 y = (q - np.array(at, np.float32)) @ K.basis(front, up)[:, 1]
@@ -162,7 +163,7 @@ def skin():
         if form != 'small':
             # What is left of a sleeve, a watch strap, a wristband from some festival.
             cuff = step(0.03, 0.10, u) * step(0.62 - 0.16 * i, 0.50 - 0.16 * i, u + 0.12 * (rag[on] - 0.5))
-            cc = mix(cc, flat((0x4a5b74, 0x7a2f2a, 0xc6d32a, 0x34363a)[i], len(q)) * (0.7 + 0.6 * value(q, 120, 9))[:, None], cuff)
+            cc = mix(cc, flat((0x3e4c60, 0x6a2c28, 0x969c2e, 0x34363a)[i], len(q)) * (0.7 + 0.6 * value(q, 120, 9))[:, None], cuff)
             strap = step(0.012, 0.009, np.abs(u - 0.87) * np.linalg.norm(y - x))
             if i in (0, 2):
                 cc = mix(cc, flat((0x15130f, 0, 0x2c8f8a)[i], len(q)), strap)
@@ -229,12 +230,15 @@ def head():
     h = (fine - 0.5) * 0.0006 + v * 0.0007
     front = step(-0.03, -0.07, q[:, 2])
     eye = np.hypot((np.abs(q[:, 0]) - face['eye']) * 0.9, q[:, 1] - K.A.EYE_Y)
-    c = mix(c, lin(0x2a1418), step(0.034, 0.012, eye) * front * 0.92)
+    c = mix(c, lin(0x1c0d10), step(0.040, 0.014, eye) * front * 0.96)
     ball_ = step(0.0118, 0.0098, eye) * front * (q[:, 2] < -0.078)
-    # Eyes gone to milk, that catch a light.
-    milk = mix(flat(0xc9c4ac, n), lin(0x6b2a20), step(0.80, 0.95, ridge(q, 420, 2, 74)) * 0.7)
-    milk = mix(milk, lin(0x8fa0a0), step(0.0060, 0.0050, eye))
-    milk = mix(milk, lin(0x181a1c), step(0.0024, 0.0016, eye))
+    # Eyes gone to milk, bloody at the rims, that catch a light.
+    milk = mix(flat(0x8a7f5e, n), lin(0x5a1a12), 0.25 + 0.65 * step(0.70, 0.92, ridge(q, 420, 2, 74)))
+    milk = mix(milk, lin(0x3a0f0b), step(0.0068, 0.0108, eye) * 0.85)
+    milk = mix(milk, lin(0x7f8c82), step(0.0062, 0.0050, eye))
+    milk = mix(milk, lin(0x0c0d0e), step(0.0030, 0.0022, eye))
+    # The brow's shadow over the top of them.
+    milk = milk * (0.30 + 0.70 * step(0.0045, -0.0040, q[:, 1] - K.A.EYE_Y))[:, None]
     c = mix(c, milk, ball_)
     r = r + (0.09 - r) * ball_
     # Skin split back from the teeth, and all under it red.

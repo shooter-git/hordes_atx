@@ -303,5 +303,5 @@ for lo, (k, *_) in zip(lows, plan):
 c = {k: np.concatenate(v) for k, v in cols.items()}
 j = joints(form)
 bones = [(n, p, tuple(j[n] - (j[p] if p else 0))) for n, p in BONES]
-ship(f'{out}/arrays', 'gorger', form, c['pos'], c['nor'], c['uv'], c['w'], c['part'], c['region'], c['idx'].ravel(), bones, pores={'small': 9, 'grown': 13, 'huge': 18}[form])
+ship(f'{out}/arrays', 'gorger', form, c['pos'], c['nor'], c['uv'], c['w'], c['part'], c['region'], c['idx'].ravel(), bones, pores={'small': 14, 'grown': 22, 'huge': 30}[form])
 say('vertices', len(c['pos']), 'triangles', len(c['idx']))

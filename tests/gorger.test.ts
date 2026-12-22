@@ -38,7 +38,7 @@ test('every move has a clip on every body, and none puts a hand or the bag throu
       for (const [name, clip] of clips) rig.add(name, clip)
       const o = new T.Group()
       rig.play(m.name)
-      for (const l of limbs) if (l.name.startsWith('arm')) rig.plant(l.name, 0)
+      for (const l of limbs ?? []) if (l.name.startsWith('arm')) rig.plant(l.name, 0)
       const soft = ['crop1', 'crop2', 'crop3', 'hand_l', 'hand_r'].map((b) => rig.index(b))
       for (let i = 0; i < Math.max(2, m.time) * 60; i++) {
         rig.update(o, 1 / 60, new T.Vector3(), 0, (p) => void (p.y = 0))
