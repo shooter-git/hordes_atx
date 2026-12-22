@@ -324,8 +324,8 @@ def cabin(name, c):
         # The mirror outside.
         mz, mx = front + .24, s * (w + .17)
         h = .13 if not tall else .30
-        shell.box(TRIM, (mx, belt + .08 + (h - .13) / 2, mz), (.215, h, .085), .030)
-        shell.box(CHROME, (mx, belt + .08 + (h - .13) / 2, mz + .043), (.185, h - .03, .003), .001)
+        shell.box(TRIM, (mx, belt + .08 + (h - .13) / 2, mz), (.215, h, .085), .014)
+        looking(shell, (mx, belt + .08 + (h - .13) / 2, mz + .0438), .172, h - .044, (-off, 0, 0), s * .10)
         shell.tube(TRIM, [(s * w, belt + .03, mz), (mx, belt + .07, mz)], .018, 8)
 
     # Headlining, header, visors, lamp, rear wall and floor.
@@ -380,8 +380,23 @@ def cabin(name, c):
         q = lambda x, y, z: smax(smax(np.abs(x) - .118 + 1.5 * (y - .298) ** 2, np.abs(y - .298) - .034, .03), np.abs(z + .752) - .016, .014)
         m = surface(q, (-.14, .25, -.79), (.14, .35, -.71), .006, half=False)
         shell.mesh(m, TRIM)
-        shell.plate(CHROME, rounded([(-.108, -.026), (.108, -.026), (.108, .026), (-.108, .026)], .015), .002, (0, .298, -.7345), r=.001)
+        looking(shell, (0, .298, -.7345), .205, .050, (-off, 0, 0), 0)
     return model, d, shell, glass, surf
+
+
+def looking(p, at, w, h, eye, aside):
+    """Mirror glass. The pane lies in its housing; its normals are those of
+    a slightly domed glass that the driver has set to see straight behind."""
+    at = np.array(at, float)
+    d = at - eye
+    back = np.array([aside, -.01, 1.])
+    n = back / np.linalg.norm(back) - d / np.linalg.norm(d)
+    n /= np.linalg.norm(n)
+    corner = lambda u, v: at + [u * w / 2, v * h / 2, 0]
+    bend = lambda u, v: (lambda m: m / np.linalg.norm(m))(n + [u * w / 2.2, v * h / 2.2, 0])
+    q = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+    i = np.array([[0, 1, 2], [0, 2, 3]])
+    p.tris(np.array([corner(*c) for c in q])[i], np.array([bend(*c) for c in q])[i], MIRROR)
 
 
 def scuttle(p, edge):

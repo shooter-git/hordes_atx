@@ -422,6 +422,11 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         #else
         vec3 bounced=street(ray,wp,rough);
         #endif
+        #ifdef CABIN
+        // Mirror glass: the street and sky behind, from the same probes.
+        if(vTone.w<.05) outgoingLight=street(ray,wp,0.)*vTone.rgb;
+        else
+        #endif
         outgoingLight+=bounced*mix(base,vec3(1.),grazing*.7)*metal*(1.-.5*rough)*shut*(1.-.7*burn);
         if(${is('head')}) outgoingLight+=street(ray,wp,.3)*.12*gloss;
       }else if(${is('decal')}||${is('screen')}){

@@ -296,6 +296,66 @@ def letter(p, f, uv, z0, z1, y0, y1, side_, n=10, lift=.004, mat=DECAL, rows=5):
         r[..., 8] = b + (d - b) * r[..., 8]
 
 
+# Letters of a few straight strokes, on a grid 8 wide and 12 high.
+GLYPHS = dict(
+    C=[[(8, 12), (2, 12), (0, 10), (0, 2), (2, 0), (8, 0)]],
+    Y=[[(0, 12), (4, 5.5), (8, 12)], [(4, 5.5), (4, 0)]],
+    B=[[(0, 0), (0, 12), (6, 12), (7.5, 10.5), (7.5, 7.5), (6, 6), (0, 6)], [(5, 6), (6, 6), (8, 4), (8, 2), (6, 0), (0, 0)]],
+    E=[[(8, 12), (0, 12), (0, 0), (8, 0)], [(0, 6), (6.5, 6)]],
+    R=[[(0, 0), (0, 12), (6, 12), (8, 10), (8, 8), (6, 6), (0, 6)], [(3.5, 6), (8, 0)]],
+    A=[[(0, 0), (4, 12), (8, 0)], [(1.4, 3.8), (6.6, 3.8)]])
+
+
+def clipped(poly_, lo, hi):
+    """A polygon cut off level at the foot and head of the line."""
+    for sign, edge in ((1, lo), (-1, hi)):
+        out = []
+        for a, b in zip(poly_, poly_[1:] + poly_[:1]):
+            da, db = sign * (a[1] - edge), sign * (b[1] - edge)
+            if da >= 0:
+                out.append(a)
+            if da * db < 0:
+                out.append(a + (b - a) * da / (da - db))
+        poly_ = out
+    return poly_
+
+
+def cut_letters(p, place, word, width, height, bold, mat):
+    """A word as cut vinyl: real strokes on the panel, so their edges stay
+    clean however close. place(u, v) is the panel, u along the word from its
+    middle and v up from its foot, both in metres."""
+    pitch = width / (len(word) - .27)
+    kx, ky, hw = pitch * .73 / 8, height / 12, bold / 2
+    for i, ch in enumerate(word):
+        for run in GLYPHS[ch]:
+            q = np.array(run, float) * [kx, ky] + [i * pitch - width / 2, 0]
+            t = np.diff(q, axis=0)
+            t /= np.linalg.norm(t, axis=1)[:, None]
+            # Level and upright strokes end square; the rest run on to be
+            # cut off by the line, unless they start inside a letter.
+            for end, d, inside in ((0, -t[0], run[0][1]), (-1, t[-1], run[-1][1])):
+                level = min(abs(d)) < 1e-6
+                q[end] += d * (hw if level else 3 * hw if inside in (0, 12) else 0)
+            n = np.stack([-t[:, 1], t[:, 0]], 1)
+            m = np.vstack([n[:1], n[:-1] + n[1:], n[-1:]])
+            m /= np.linalg.norm(m, axis=1)[:, None]
+            m *= (hw / (m * np.vstack([n, n[-1:]])).sum(1))[:, None]
+            for a, b, ma, mb in zip(q[:-1], q[1:], m[:-1], m[1:]):
+                k = max(1, int(np.ceil(np.linalg.norm(b - a) / .035)))
+                for j in range(k):
+                    e = [(a + (b - a) * f, ma + (mb - ma) * f) for f in (j / k, (j + 1) / k)]
+                    c = clipped([e[0][0] - e[0][1], e[1][0] - e[1][1], e[1][0] + e[1][1], e[0][0] + e[0][1]], -hw, height + hw)
+                    if len(c) < 3:
+                        continue
+                    P = np.array([place(*v) for v in c])
+                    o = np.array(place(*(sum(c) / len(c)), .01)) - place(*(sum(c) / len(c)))
+                    o /= np.linalg.norm(o)
+                    if np.cross(P[1] - P[0], P[2] - P[0]) @ o < 0:
+                        P = P[::-1]
+                    T = np.array([[P[0], P[f], P[f + 1]] for f in range(1, len(P) - 1)])
+                    p.tris(T, np.broadcast_to(o, T.shape), mat)
+
+
 def across(p, f, uv, x0, x1, y0, y1, end, n=9, lift=.004, mat=DECAL):
     """Lettering across the nose (end -1) or tail (end 1)."""
     v = np.linspace(0, 1, 3)

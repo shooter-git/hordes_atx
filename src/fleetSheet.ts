@@ -213,22 +213,6 @@ export async function drawLettering() {
   spaced('WAYMO', 1664, 328, 256, 48, '#6c7175', plain(40))
   spaced('ZO', 1926, 258, 52, 30, '#e4e8e8', plain(30))
   spaced('OX', 1926, 288, 52, 30, '#e4e8e8', plain(30))
-  // Cybercab, as if cut from tape: a few hard strokes a letter.
-  const strokes: Record<string, number[][]> = {
-    C: [[8, 0, 2, 0, 0, 3, 0, 9, 2, 12, 8, 12]], Y: [[0, 0, 4, 6, 8, 0], [4, 6, 4, 12]], B: [[0, 6, 6, 6, 8, 8, 8, 10, 6, 12, 0, 12, 0, 0, 6, 0, 7, 2, 7, 4, 5, 6]],
-    E: [[8, 0, 0, 0, 0, 12, 8, 12], [0, 6, 6, 6]], R: [[0, 12, 0, 0, 6, 0, 8, 2, 8, 4, 6, 6, 0, 6], [4, 6, 8, 12]], A: [[0, 12, 4, 0, 8, 12], [1.5, 8, 6.5, 8]],
-  }
-  c.strokeStyle = '#1b1a18'
-  c.lineWidth = 11
-  c.lineCap = 'square'
-  ;[...'CYBERCAB'].forEach((ch, i) => {
-    for (const run of strokes[ch]) {
-      c.beginPath()
-      for (let k = 0; k < run.length; k += 2) c[k ? 'lineTo' : 'moveTo'](1296 + i * 46 + run[k] * 3.9, 408 + run[k + 1] * 6.8 - run[k] * 0.7)
-      c.stroke()
-    }
-  })
-  c.lineCap = 'butt'
   words('RIVERLINE', 512, 448, 384, 64, '#17525f', narrow(66))
   words('1204', 896, 448, 128, 64, '#20262c', narrow(60))
   // The bus's last destination, in amber dots.

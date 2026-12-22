@@ -228,9 +228,11 @@ def cybercab():
     wipe = model.part('wiper', mirror=False, err=(.0008, .004, .02), far=0)
     wipe.tube(TRIM, [on(B, x=x, z=-.985 + .12 * x * x) + [0, .009, 0] for x in np.linspace(-.56, .50, 9)], .0055, 5)
     words = plate_pair(model, B, .365, .505, False)
-    letter(words, B, CYBERCAB, -.84, .36, .440, .840, -1, 18, .007, rows=12)
-    letter(words, B, CYBERCAB, -.84, .36, .440, .840, 1, 18, .007, rows=12)
-    on_top(words, B, CYBERCAB, -.42, .42, 1.46, 1.74, .007, n=13, rows=9)
+    for s in (-1, 1):
+        door = lambda u, v, lift=0., s=s: (on(B, y=.555 + v, z=-.24 - s * u) + [.004 + lift, 0, 0]) * [s, 1, 1]
+        cut_letters(words, door, 'CYBERCAB', .92, .150, .022, TRIM)
+    lid = lambda u, v, lift=0.: on(B, x=abs(u) + 1e-4, z=1.665 - v) * [np.sign(u) or 1, 1, 1] + [0, .004 + lift, 0]
+    cut_letters(words, lid, 'CYBERCAB', .66, .115, .017, TRIM)
     on_top(words, B, TEE, -.04, .04, -1.90, -1.83, turned=True)
     c, one = cabin(model, .33, .25, .93, .10, screen=(0, .42, .25), wheel=None, dash_y=.885, w=.76, rear=False, mat=SEAT)
     c.box(PANEL, (0, .40, .05), (.24, .16, .5), .04)
