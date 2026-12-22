@@ -16,6 +16,8 @@ body and a model of their own, on one shared footing in `src/creatures/`.
 | `model.ts` | Loads `public/models/creatures/` |
 | `body.ts` | A drawn body: levels of detail, wounds, pieces that fall off |
 | `menagerie.ts`, `bestiary.ts` | Gives each creature near the player a body; which kinds have one |
+| `limbs.ts`, `carcass.ts` | The Spire's and the Howler's own footing: long limbs solved on any surface (a wall, a ledge, an underside), hanging cords, detail and wounds |
+| `scars.ts` | Claw marks on buildings, one draw call for all of them |
 | `mess.ts` | Blood, stains, dust, slicks and birds, one draw call each |
 
 ## Adding one
@@ -27,7 +29,9 @@ body and a model of their own, on one shared footing in `src/creatures/`.
    and strike when `landing(...)` says the window opens. Moves are sent by their
    number: only ever append to the list.
 2. **Chance**: use `roll(b)`, never `sim` randomness or `Math.random`. Each
-   creature has a stream of its own, so no other draw in a run shifts.
+   creature has a stream of its own, so no other draw in a run shifts. For
+   something done one tick in n use `every(b, tick, n)`, not the seed: `roll` moves
+   the seed on, and the two can stay out of step for good.
 3. **Numbers of its own** go in `b.mind`. They are saved but not sent: the copy
    on another machine sees phase, move, time, wounds, torn parts, `aim` and `to`.
 4. **Holding a player**: call `arena.hold(p, m, at)` every tick. The player can
@@ -70,4 +74,6 @@ the wound that opens the skin.
 After a build, `bench/showroom.mjs` with the scene `creatures` draws every kind
 by day, dusk and night, near and at 60 m, all round, and a strip of frames through
 each move. `creatures:gorger` shows one kind, `creatures:gorger:slam` one move,
-and `FILM=1` keeps every frame of the strips.
+and `FILM=<path to ffmpeg>` films them as well. `hunts` plays the Spire and the Howler
+for real on the streets: `hunts:den` (seen on a wall, then not), `hunts:roof` (up
+a building after you) and `hunts:call` (a call, then one cut off).

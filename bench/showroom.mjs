@@ -3,7 +3,7 @@
 //   node bench/showroom.mjs <dist> <output directory> <Low|Medium|High|Ultra> [scene...]
 // Scenes: zombies faces uniforms crowd weapons vehicles fleet pace kits cockpits creatures (all when none is named),
 // and hunts: the Spire and the Howler played for real on the streets, as sheets and short films
-// (`hunts:den` for one; FFMPEG names the encoder, HOUR the time of day).
+// (`hunts:den` for one; FILM names the encoder too, HOUR the time of day).
 // `creatures:gorger` shows one kind; `creatures:gorger:sweep,slam` only the strips of
 // those moves; `creatures:gorger:live` plays its best moments under the real rules.
 // FILM=<ffmpeg> (Playwright's own will do) makes a 30 frame a second film of each.
@@ -14,7 +14,6 @@ import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { extname, join } from 'node:path'
-import { spawn } from 'node:child_process'
 const [dist, out, quality, ...scenes] = process.argv.slice(2)
 await mkdir(out, { recursive: true })
 const types = {
@@ -531,7 +530,7 @@ const run = {
       if (only && only !== name) return
       // Set the scene first: an encoder left waiting keeps the whole run open.
       await p.evaluate(begin, +(process.env.HOUR ?? 10))
-      const enc = spawn(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', 'pipe:0', '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '24', '-deadline', 'realtime', '-cpu-used', '6', '-row-mt', '1', '-pix_fmt', 'yuv420p', `${out}/hunt-${name}.webm`], { stdio: ['pipe', 'inherit', 'inherit'] })
+      const enc = spawn(process.env.FILM || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', 'pipe:0', '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '24', '-deadline', 'realtime', '-cpu-used', '6', '-row-mt', '1', '-pix_fmt', 'yuv420p', `${out}/hunt-${name}.webm`], { stdio: ['pipe', 'inherit', 'inherit'] })
       const done = new Promise((r) => { enc.on('close', r); enc.on('error', r) })
       enc.stdin.on('error', () => {})
       await mkdir(`${out}/hunt-${name}`, { recursive: true })
