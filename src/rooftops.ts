@@ -1,3 +1,4 @@
+import * as T from 'three'
 import type { Building, Point } from './world'
 import { within } from './city'
 import { hash, random, type Batch } from './mesh'
@@ -6,6 +7,33 @@ import { hash, random, type Batch } from './mesh'
 // pale patched membrane, packaged cooling units on curbs, a duct run, vents and
 // an access hatch. Everything joins the block's painted batch, so a roof costs
 // triangles but no draw call. Sizes and places are estimates.
+// Only what can be seen: nothing here shows its underside, and a block has
+// thousands of these.
+const faces = (box: T.BoxGeometry, keep: number[]) => {
+  const all = [...box.index!.array]
+  box.setIndex(keep.flatMap((f) => all.slice(f * 6, f * 6 + 6)))
+  // Batches copy vertices, so drop the ones no face uses.
+  const flat = box.toNonIndexed()
+  const seen = new Map<string, number>(),
+    pos: number[] = [],
+    index: number[] = []
+  for (let i = 0; i < flat.attributes.position.count; i++) {
+    const at = [0, 1, 2].map((k) => flat.attributes.position.getComponent(i, k)),
+      key = [Math.floor(i / 6), ...at].join()
+    if (!seen.has(key)) {
+      seen.set(key, pos.length / 3)
+      pos.push(...at)
+    }
+    index.push(seen.get(key)!)
+  }
+  return new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(pos, 3)).setIndex(index)
+}
+export const lidded = faces(new T.BoxGeometry(), [0, 1, 2, 4, 5]),
+  flat = faces(new T.BoxGeometry(), [2])
+const louvres = faces(new T.BoxGeometry(), [4, 5])
+const pipe = new T.CylinderGeometry(1, 1, 1, 6, 1, true),
+  disc = new T.CircleGeometry(1, 8).rotateX(-Math.PI / 2)
+
 export const parapet = { high: 0.62, thick: 0.28 }
 
 const area = (p: Point[]) => {
@@ -90,8 +118,8 @@ export function rooftop(g: Batch, b: Building, top: number, wall: number) {
       return [x, z] as const
     }
   }
-  const put = (c: number, [x, z]: readonly [number, number], a: number, y: number, d: number, w: number, h: number, l: number) =>
-    g.box(c, x + dx * a - dz * d, top + y, z + dz * a + dx * d, w, h, l, yaw)
+  const put = (c: number, [x, z]: readonly [number, number], a: number, y: number, d: number, w: number, h: number, l: number, part: T.BufferGeometry = lidded) =>
+    g.add(part, c, x + dx * a - dz * d, top + y, z + dz * a + dx * d, w, h, l, 0, yaw)
 
   const size = Math.abs(area(p))
   // Patches in the membrane, a finger above it.
@@ -101,7 +129,7 @@ export function rooftop(g: Batch, b: Building, top: number, wall: number) {
       at = spot(w, d)
     if (!at) continue
     taken.pop()
-    put(rng() < 0.5 ? 0xaaa598 : 0x6f6b64, at, 0, 0.012, 0, w, 0.02, d)
+    put(rng() < 0.5 ? 0xaaa598 : 0x6f6b64, at, 0, 0.012, 0, w, 0.02, d, flat)
   }
   const units = Math.min(6, Math.round(size / 210))
   for (let i = 0; i < units; i++) {
@@ -112,10 +140,10 @@ export function rooftop(g: Batch, b: Building, top: number, wall: number) {
     const skin = rng() < 0.7 ? 0xb3b1a6 : 0x9a9c97
     put(0x57544e, at, 0, 0.14, 0, w + 0.12, 0.28, 1.62)
     put(skin, at, 0, 0.28 + h / 2, 0, w, h, 1.5)
-    put(0x4b4d4b, at, -w * 0.22, 0.28 + h * 0.55, 0, w * 0.42, h * 0.6, 1.53)
+    put(0x4b4d4b, at, -w * 0.22, 0.28 + h * 0.55, 0, w * 0.42, h * 0.6, 1.53, louvres)
     const [x, z] = at
     for (const s of w > 2.8 ? [-0.27, 0.27] : [0])
-      g.cyl(0x343634, x + dx * w * s, top + 0.31 + h, z + dz * w * s, 0.44, 0.09, 0, 0, 10)
+      g.add(disc, 0x343634, x + dx * w * s, top + 0.33 + h, z + dz * w * s, 0.44, 1, 0.44)
     // Supply duct down to the deck, and a gas or power line on blocks.
     put(0xa7a8a2, at, w / 2 + 0.5, 0.62, 0, 1, 0.44, 0.62)
     put(0xa7a8a2, at, w / 2 + 0.86, 0.3, 0, 0.44, 0.6, 0.62)
@@ -124,8 +152,10 @@ export function rooftop(g: Batch, b: Building, top: number, wall: number) {
     const at = spot(0.5, 0.5)
     if (!at) continue
     const tall = 0.35 + rng() * 0.5
-    g.cyl(0x7d7c76, at[0], top + tall / 2, at[1], 0.07 + rng() * 0.09, tall, 0, 0, 7)
-    if (i % 2) g.cyl(0x93938c, at[0], top + tall + 0.06, at[1], 0.23, 0.16, 0, 0, 8)
+    const thick = 0.07 + rng() * 0.09
+    g.add(pipe, 0x7d7c76, at[0], top + tall / 2, at[1], thick, tall, thick)
+    if (i % 2) g.add(pipe, 0x93938c, at[0], top + tall + 0.06, at[1], 0.23, 0.16, 0.23)
+    g.add(disc, i % 2 ? 0x93938c : 0x3a3a37, at[0], top + tall + (i % 2) * 0.14, at[1], i % 2 ? 0.23 : thick, 1, i % 2 ? 0.23 : thick)
   }
   if (size > 160) {
     const at = spot(1.2, 1.2)

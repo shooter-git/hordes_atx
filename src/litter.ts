@@ -1,4 +1,5 @@
 import type { Road } from './world'
+import { flat, lidded } from './rooftops'
 import { hash, random, type Batch } from './mesh'
 
 // A city nobody has swept for a season. Paper, cartons, cans and the odd bag
@@ -39,8 +40,8 @@ export function litter(
       } else if (pick < 0.95) {
         // A flattened carton with one flap up.
         const w = 0.3 + 0.3 * size
-        g.box(0x8f6f4a, a, y + 0.02, c, w, 0.035, w * 0.72, turn)
-        g.box(0x9d7d55, a + Math.cos(turn) * w * 0.52, y + 0.07, c - Math.sin(turn) * w * 0.52, 0.16, 0.012, w * 0.7, turn, 0, 0.7)
+        g.add(lidded, 0x8f6f4a, a, y + 0.02, c, w, 0.035, w * 0.72, 0, turn)
+        g.add(flat, 0x9d7d55, a + Math.cos(turn) * w * 0.52, y + 0.07, c - Math.sin(turn) * w * 0.52, 0.16, 0.012, w * 0.7, 0, turn, 0.7)
       } else {
         g.oval(0x1d1f20, a, y + 0.17, c, 0.27 + 0.1 * size, 0.21, 0.25, 0, turn, 0, true)
       }
