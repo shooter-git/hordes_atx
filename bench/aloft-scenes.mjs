@@ -212,6 +212,22 @@ export const scenes = {
     phone: [844, 390], begin: balloon(10),
     shots: { aboard: () => { board(); live(30, { pitch: -0.05 }) }, high: () => { over(-880, 640, 120); crowd(bag.x + 30, bag.z, 40, 60); live(30, { yaw: 1.2, pitch: -0.6 }) }, fire: () => live(8, { yaw: 1.2, pitch: -0.6, fire: true, power: true }) },
   },
+  // What each new thing would still have to make a shader for, by name: only
+  // parts of the city that come into view may be listed, nothing of the craft.
+  shaders: {
+    begin: balloon(22),
+    shots: {
+      before: () => { show(); live(30); const all = atx.game.renderer.info.programs; window.had = new Set(all); window.fresh = () => {
+        const more = all.filter((p) => !had.has(p)), found = []
+        more.forEach((p) => had.add(p))
+        atx.game.scene.traverse((o) => { for (const m of [o.material].flat()) if (m && more.includes(atx.game.renderer.properties.get(m).currentProgram)) { const up = []; for (let x = o; x; x = x.parent) up.push(x.name || x.type); found.push(m.type + ' ' + m.name + ' on ' + up.join(' < ') + ' ' + Object.keys(o.geometry.attributes)) } })
+        return [all.length, ...new Set(found)]
+      }; return fresh() },
+      moored: async () => { await shot([24, 12, 3], [0, 0, 10], 4); return fresh() },
+      burning: async () => { board(); live(30, { power: true, pitch: 0.8 }); await shot([10, 5, 2], [0, 0, 5], 4); return fresh() },
+      roof: async () => { const v = S.vehicles.find((v) => v.air); await look(v.x + 10, v.y + 5, v.z + 6, v.x, v.y, v.z, 4); return fresh() },
+    },
+  },
   // The district map, opened as a player does.
   map: {
     begin: balloon(10),
