@@ -39,12 +39,30 @@ test('sights stand on the centre line, above everything the eye looks along', ()
     assert.ok(Math.abs(sight.at[0]) < 1e-6 && Math.abs(muzzle.at[0]) < 1e-6, name)
     assert.ok(sight.at[1] > muzzle.at[1] && sight.at[2] > muzzle.at[2], name)
     if (name === 'Scoped rifle') continue
-    // Nothing between the eye and the front sight may stand in the way.
+    // Nothing along the line of sight may stand in the way, from the eye past
+    // the front sight, whose tip it touches.
     const item = assemble(name)!
     item.updateMatrixWorld(true)
-    const from = new T.Vector3(0, sight.at[1] + 0.0015, 0.3)
-    const hits = new T.Raycaster(from, new T.Vector3(0, 0, -1), 0, 2).intersectObject(item, true).filter((h) => h.object.visible)
+    const line = new T.Vector3(...sight.axis!), front = arsenal(name)!.pivots.bead
+    const at = new T.Vector3(...sight.at)
+    assert.ok(Math.abs(at.y + (line.y / line.z) * (front.at[2] - at.z) - front.at[1]) < 2e-4, name + ' front sight off the line')
+    const from = at.addScaledVector(line, -0.17).add(new T.Vector3(0, 0.0012, 0))
+    const hits = new T.Raycaster(from, line, 0, 2).intersectObject(item, true).filter((h) => h.object.visible)
     assert.deepEqual(hits.map((h) => h.object.name), [], name)
+  }
+})
+
+test('a magazine slides out along the way it leans', () => {
+  for (const name of ['Pistol', 'Rifle', 'Scoped rifle']) {
+    const model = assemble(name)!, axis = model.userData.pivots.mag.axis
+    const p = (['mag', 'load'].map((n) => model.getObjectByName(n)).find(Boolean) as T.Mesh).geometry.attributes.position
+    const ys = Array.from({ length: p.count }, (_, i) => p.getY(i)), low = Math.min(...ys), high = Math.max(...ys)
+    const middle = (from: number, to: number) => {
+      const zs = ys.flatMap((y, i) => ((y - low) / (high - low) >= from && (y - low) / (high - low) <= to ? p.getZ(i) : []))
+      return (Math.min(...zs) + Math.max(...zs)) / 2
+    }
+    const lean = (middle(0, 0.25) - middle(0.75, 1)) / ((high - low) * 0.75)
+    assert.ok(Math.abs(lean - axis[2] / -axis[1]) < 0.06, `${name}: leans ${lean.toFixed(2)}, slides ${(axis[2] / -axis[1]).toFixed(2)}`)
   }
 })
 

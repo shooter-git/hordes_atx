@@ -35,6 +35,11 @@ on the old and the new source before changing a row.
 Bringing a gun up puts the eye on its `sight` pivot's line. A gun without that pivot needs `line` in `src/sights.ts`.
 `across` is for a bow, whose riser and string stand in the way: the eye looks past them to the pins.
 
+The line need not run level with the barrel. On the shotgun, double-barrel and lever-action it falls a degree or two
+toward the front sight, so that the rib or barrel shows below it. Their stock passes under the cheek: `cheek` in
+`src/sights.ts` says from where, and the held gun's shader takes away what lies behind as the eye comes down.
+`tests/aim.test.ts` holds the front sight to the middle of the screen and the shot to the front sight.
+
 A pistol or revolver is held in both hands; the flare gun once it is aimed. The left hand is let go for a reload and
 may then touch what it carries; at rest the gloves meet the gun without crossing it (`tests/fit.test.ts`).
 
@@ -48,6 +53,7 @@ code. Flashes grow and fade once; nothing repeats fast enough to strobe.
 
 ## Looking at it
 
-`bench/showroom.mjs` has strips: `aims scopes reloads swings shots marks blasts fires`. `ONLY=Rifle,Pistol` narrows them.
+`bench/showroom.mjs` has strips: `aims line scopes reloads swings shots marks blasts fires`. `ONLY=Rifle,Pistol` narrows them.
+`line` puts a body 12 m off on each gun's sights; `VIEW=480x1040` gives another shape of screen and `HOUR=22` night.
 `clips` makes short films instead: each gun brought up, fired empty and reloaded, then swings and throws. It needs
 ffmpeg, or `FFMPEG` naming one.

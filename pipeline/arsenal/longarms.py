@@ -6,7 +6,7 @@ barrel, or about (0, 1) at z -383 round a pump (src/fit.ts).
 from math import pi, sin, cos, tau
 
 from kit import *
-from sidearms import (guard, trigger, pins, cartridge, round_tip, ink, coal, blued, slate, silver, black, rubber, olive, sand, walnut,
+from sidearms import (guard, looking, trigger, pins, cartridge, round_tip, ink, coal, blued, slate, silver, black, rubber, olive, sand, walnut,
                       dark_walnut, brass, copper, cream)
 
 
@@ -23,6 +23,13 @@ def stock(rows, c=walnut, k=.76, pad=rubber, plate_=None):
             for j in range(4):
                 oval(0x080808, 'rubber', [(z + 5 + j * 3.1, y, w + .9, h + .9), (z + 6.2 + j * 3.1, y, w + .9, h + .9)], k, 40)
     return s
+
+
+def tang(c):
+    """The strap that runs from a receiver down over the wrist: with the eye on
+    the sights it is the last of the gun in view."""
+    plate(c, 'steel', [(6, 43.6), (12, 40.8), (22, 32.8), (31, 28.4), (40, 26.8), (40, 24), (24, 24), (6, 38)], -5.4, 5.4, 1.2, segments=2)
+    screw(slate, 0, 27.6, 34.6, 2.6, 'y')
 
 
 def swivel(y, z, up=False):
@@ -59,7 +66,7 @@ def rifle():
     mark('eject', 13, 29, -112)
     mark('chamber', 0, bore_y, -150)
     mark('support', 0, -7, -300)
-    mark('sight', 0, 90, 26, (0, 0, -1))
+    looking(90, 22, 90, -400.6)
     grip(0x1e2022, 'polymer', 0x191b1c, 'stipple')
     guard([(-82, -14), (-88, -20), (-88, -30), (-80, -36), (-56, -36), (-40, -35.4), (-32, -31), (-27, -27)], coal, 'steel', 4.4, 1.8)
     trigger(-52, -6, 25)
@@ -137,15 +144,16 @@ def rifle():
     for z in (22, -400):
         block(ink, 'steel', 0, 57, z, 22, 7.5, 21, 1, 2)
         lathe(slate, 'steel', [(-13.4, 3.2), (-12.6, 4), (12.6, 4), (13.4, 3.2)], 'x', 20, y=57, z=z - 5)
-    leaf = plate(ink, 'steel', [(-9, 60), (9, 60), (9, 86), (7.6, 95), (4, 98.5), (-4, 98.5), (-7.6, 95), (-9, 86)], 20, 23.4, .7, 'z', segments=2)
-    wing = plate(ink, 'steel', [(-10.5, 60), (10.5, 60), (10.5, 78), (11.5, 96), (8, 98), (6.8, 90), (4.4, 80), (-4.4, 80), (-6.8, 90), (-8, 98), (-11.5, 96), (-10.5, 78)], -402.6, -398.6, .6, 'z', segments=2)
+    # The rear one is a thin wide ring on a slim stem: little of it is in the way.
+    plate(ink, 'steel', [(-7, 60), (7, 60), (3.2, 67), (2.4, 80.6), (-2.4, 80.6), (-3.2, 67)], 20.6, 23.4, .5, 'z', segments=2)
+    n = 18 if low() else 48
+    solid(ink, 'steel', [[(r * cos(a), 90 + r * sin(a), z) for a in ((j + .5) * tau / n for j in range(n))]
+                         for z, r in ((20.8, 10.1), (23.2, 10.1), (23.6, 9.4), (23.2, 8.8), (20.8, 8.8), (20.4, 9.4))], closed=True, limit=.6)
+    plate(ink, 'steel', [(-9.6, 60), (9.6, 60), (9.8, 76), (10.6, 92), (9.4, 94), (8.2, 90), (6.6, 79), (3, 76), (-3, 76), (-6.6, 79), (-8.2, 90), (-9.4, 94), (-10.6, 92), (-9.8, 76)], -402.2, -399, .4, 'z', segments=2)
     if not low():
-        leaf.cut(cutter(rod, 22, 90, 5.4, 20, 0, 32, 0))
-        leaf.bevel = .5
-        lathe(ink, 'steel', [(19.6, 6.6), (24.4, 6.6), (24.4, 4.9), (19.6, 4.9), (19.6, 6.6)], 'z', 36, y=90, limit=.6, bevel=.2)
-        lathe(coal, 'knurl', [(10.6, 5.6), (15, 5.6)], 'x', 28, y=70, z=20)
-    lathe(ink, 'steel', [(78, 1.5), (90, 1.05)], 'y', 12, x=0, z=-400.6)
-    lathe(0xf2efe2, 'paint', [(88.6, 1.2), (90, 1.08), (90.1, .2)], 'y', 12, x=0, z=-400.4)
+        lathe(coal, 'knurl', [(7.6, 3.8), (11.4, 3.8)], 'x', 24, y=64, z=21)
+    lathe(ink, 'steel', [(74, 1.9), (80, 1.45), (90, 1.45)], 'y', 14, x=0, z=-400.6)
+    lathe(0xf2efe2, 'paint', [(88.2, 1.5), (89.9, 1.5), (90, 1.3), (90.02, .2)], 'y', 14, x=0, z=-400.6)
     with layer('motion'):
         # The carrier behind the port.
         lathe(0x8c9195, 'ground', [(-156, 8.4), (-84, 8.4)], 'z', 32, x=2, y=bore_y, bevel=.5)
@@ -333,9 +341,11 @@ def shotgun():
     mark('eject', 16, 30, -104)
     mark('chamber', 0, -14, -110)
     mark('support', 0, -23, -383)
-    mark('sight', 0, 52, -20, (0, 0, -1))
+    # Seen from a little above, so that the rib runs away to its bead.
+    looking(75, -6, 53.4, -580)
     grip(walnut, 'wood', walnut, 'chequer', brass)
     stock(walnut_rows)
+    tang(c)
     guard([(-82, -15), (-89, -21), (-89, -30), (-81, -36), (-56, -36), (-40, -35.4), (-32, -31), (-27, -27)], c, 'steel', 4.6, 1.9)
     trigger(-52, -7, 24)
     receiver = plate(c, 'steel', [(26, 20), (24, 2), (18, -14), (-18, -25), (-28, -32), (-32, -16), (-86, -17), (-94, -20), (-184, -20), (-190, -14), (-190, 38), (-184, 46), (-8, 46), (12, 40), (22, 32)],
@@ -366,7 +376,7 @@ def shotgun():
             block(0x15181b, 'steel', 0, 49.82 + .001 * k, -580 + k * 3.9, 5.6, .3, 1.7, 0)
         swivel(tube_y - 14, -527)
     plate(c, 'steel', [(-191, 45), (-4, 45), (-6, 50), (-191, 50)], -3.8, 3.8, .5, segments=2)
-    lathe(brass, 'brass', [(-2, 1.3), (.4, 2), (2, 1.8), (2.9, .9), (3.1, .1)], 'y', 20, y=49.8, z=-580, smooth=1.2)
+    lathe(brass, 'brass', [(-2, 1.4), (.4, 2.3), (2.2, 2.1), (3.3, 1.1), (3.6, .1)], 'y', 20, y=49.8, z=-580, smooth=1.2)
     with layer('motion'):
         # The breech block, bright in the port.
         plate(0x9ea3a6, 'ground', [(-150, 22), (-74, 22), (-74, 40.4), (-150, 40.4)], -8, 12.6, 1.4, segments=2)
@@ -411,7 +421,7 @@ def lever_action():
     mark('eject', 0, 50, -66, (0, 1, 0))
     mark('chamber', 17, 12, -110)
     mark('support', 0, -7, -300)
-    mark('sight', 0, 60, -206, (0, 0, -1))
+    looking(68, -206, 60.2, -587.6)
     grip(red, 'wood', red, 'chequer', brass)
     stock([(z, y, w, h) for z, y, w, h in walnut_rows], red, plate_=0x6d675d)
     body = plate(cased, 'cased', [(24, 18), (22, 2), (16, -14), (-18, -24), (-30, -25), (-36, -20), (-108, -20), (-152, -12), (-156, -6), (-156, 40), (-150, 47), (-2, 47), (12, 42), (20, 34)], -14.6, 14.6, 1.7, segments=3)
@@ -441,10 +451,10 @@ def lever_action():
         swivel(5, -546.5)
         stamp(0x8b9094, 'AUSTIN TEX', -10.95, bore_y, -470, 3, -1, 'ground')
     # Blade with a brass bead, buckhorn on its elevator.
-    plate(ink, 'steel', [(-598, 43), (-578, 43), (-584, 55), (-588, 60), (-591, 60)], -1.2, 1.2, .3)
-    lathe(0xe4c87a, 'brass', [(-588.6, 1.5), (-586.4, 1.5), (-586, 1)], 'z', 18, y=58.6)
-    horn = plate(ink, 'steel', [(-8, 44), (8, 44), (9.4, 58), (8, 64.6), (5.6, 65.6), (3.6, 60.6), (1.4, 58.6), (.9, 57.4), (-.9, 57.4), (-1.4, 58.6), (-3.6, 60.6), (-5.6, 65.6), (-8, 64.6), (-9.4, 58)], -208, -204.6, .4, 'z', segments=2)
-    plate(ink, 'steel', [(-250, 44.6), (-204, 44.6), (-204, 51), (-208, 51), (-214, 47.6), (-250, 46.4)], -4.2, 4.2, .4, segments=2)
+    plate(ink, 'steel', [(-598, 43), (-578, 43), (-584, 55), (-588, 60), (-591, 60)], -1.6, 1.6, .3)
+    lathe(0xe4c87a, 'brass', [(-588.6, 1.7), (-586.4, 1.7), (-586, 1.2)], 'z', 18, y=58.5)
+    horn = plate(ink, 'steel', [(-6, 44), (6, 44), (3, 47), (2.8, 58), (6, 61.4), (9.8, 67), (8.8, 72.6), (6.8, 73.8), (5.4, 69.8), (3.2, 67.6), (2.8, 63), (-2.8, 63), (-3.2, 67.6), (-5.4, 69.8), (-6.8, 73.8), (-8.8, 72.6), (-9.8, 67), (-6, 61.4), (-2.8, 58), (-3, 47)], -208, -204.6, .4, 'z', segments=2)
+    plate(ink, 'steel', [(-250, 44.6), (-204, 44.6), (-204, 52), (-208, 52), (-216, 49), (-250, 46.4)], -2.8, 2.8, .4, segments=2)
     mark('hammer', 0, 20, 14, (1, 0, 0))
     with layer('motion'):
         plate(0x5f5a52, 'cast', [(6, 20), (4, 40), (8, 47), (16, 44), (22, 48), (30, 53.6), (38, 55), (39, 52), (32, 47.6), (26, 40), (20, 20)], -3.6, 3.6, .9, segments=2)
@@ -479,7 +489,7 @@ def double_barrel():
     mark('chamber', 0, bore_y, -40)
     mark('eject', 0, bore_y, -36, (0, .3, 1))
     mark('support', 0, -7, -300)
-    mark('sight', 0, 50, -48, (0, 0, -1))
+    looking(70, -36, 50, -528)
     mark('hinge', 0, 0, -104, (1, 0, 0))
     grip(red, 'wood', red, 'chequer', brass)
     stock(walnut_rows, red)
@@ -515,7 +525,7 @@ def double_barrel():
         if not low():
             for k in range(120):
                 block(0x15181b, 'steel', 0, 48.2 - .0195 * k, -48 - k * 4, 6, .4, 1.7, 0)
-        lathe(brass, 'brass', [(-2, 1.3), (.4, 2), (2, 1.8), (2.9, .9), (3.1, .1)], 'y', 20, y=46.4, z=-528, smooth=1.2)
+        lathe(brass, 'brass', [(-2, 1.4), (.4, 2.3), (2.2, 2.1), (3.3, 1.1), (3.6, .1)], 'y', 20, y=46.4, z=-528, smooth=1.2)
         oval(red, 'wood', [(-392, 14, 14, 13), (-388, 14, 18.6, 18), (-374, 14, 22, 20.6), (-352, 14.4, 23.2, 21.6), (-230, 14.4, 23.2, 21.6), (-160, 15, 21, 19.6), (-124, 16, 19, 17), (-120, 16, 17.6, 15.6)], .72, 48)
         plate(cased, 'cased', [(-122, 0), (-106, -5.6), (-95, -4), (-96, 14), (-122, 16)], -15.4, 15.4, 1.4, segments=2)
         if not low():

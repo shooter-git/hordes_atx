@@ -32,6 +32,7 @@ What it has of glass or light hangs under it as `<part>/clear` and `<part>/glow`
 | `eject` | where a case leaves |
 | `chamber` | where a round goes in |
 | `sight` | on the line of sight at the rear sight (or the eyepiece); put the eye on this line, behind it, looking along `axis` |
+| `bead` | the tip of the front sight, on that same line: `looking()` in `sidearms.py` marks both |
 | `support` | the left palm |
 | `hinge` | a break-action's pin, `axis` along the pin |
 | `crane` | the swing of a revolver's cylinder, `axis` along the hinge |

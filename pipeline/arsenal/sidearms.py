@@ -33,17 +33,25 @@ def trigger(z, y, long=23, c=ink, blade=False, w=3.2):
     return s
 
 
-def notch_sight(y, z, w=9, h=7.5, c=ink, deep=9, gap=1.75, dots=True):
-    """A square rear notch with two pale dots, top edge at y."""
-    s = plate(c, 'steel', [(-w, y - h), (w, y - h), (w - 1, y), (gap, y), (gap, y - 3.6), (-gap, y - 3.6), (-gap, y), (-w + 1, y)], z - deep, z, .4, 'z')
+def looking(y, z, front, far):
+    """Mark the line of sight: from a rear sight at (y, z) to the front one's tip."""
+    mark('sight', 0, y, z, (0, front - y, far - z))
+    mark('bead', 0, front, far)
+
+
+def notch_sight(y, z, w=9, h=7.5, c=ink, deep=9, gap=3.2, dots=True):
+    """A square rear notch with two pale dots, top edge at y, with light to
+    either side of the post that stands in it."""
+    cut = min(5, h - 1.2)
+    s = plate(c, 'steel', [(-w, y - h), (w, y - h), (w - 1, y), (gap, y), (gap, y - cut), (-gap, y - cut), (-gap, y), (-w + 1, y)], z - deep, z, .25, 'z')
     s.wear = .5
     if dots and not low():
-        for x in (-5, 5):
+        for x in (-(w + gap) / 2 + .3, (w + gap) / 2 - .3):
             lathe(0x0a0a0a, 'polymer', [(z, 1.5), (z + .12, 1.4)], 'z', 16, x=x, y=y - 2.4, exact=True)
             lathe(cream, 'paint', [(z, 1.05), (z + .3, .9)], 'z', 14, x=x, y=y - 2.4, exact=True)
 
 
-def post_sight(y, z, h=7, dot=0xff7a2c, c=ink, w=1.45):
+def post_sight(y, z, h=7, dot=0xff7a2c, c=ink, w=1.8):
     plate(c, 'steel', [(z - 8, y - h), (z + 5, y - h), (z + 1.4, y), (z - 2.2, y)], -w, w, .25)
     if dot and not low():
         lathe(0x0a0a0a, 'polymer', [(z + 2.2, 1.25), (z + 2.75, 1.2)], 'z', 14, x=0, y=y - 1.9, exact=True)
@@ -81,7 +89,7 @@ def pistol():
     mark('muzzle', 0, bore_y, -160)
     mark('eject', 13, 29, -20)
     mark('chamber', 0, bore_y, -42)
-    mark('sight', 0, 42.5, 32, (0, 0, -1))
+    looking(42.5, 32, 42.5, -148)
     g = grip(frame, 'polymer', 0x1d1f21, 'stipple')
     # Frame rails, dust cover and tang.
     body = plate(frame, 'polymer', [(-146, 6), (29, 6), (30, -4), (24, -11), (8, -15), (-20, -24), (-29, -32), (-33, -15), (-84, -13), (-95, -10), (-143, -10), (-146, -7)],
@@ -141,7 +149,7 @@ def pistol():
             stamp(0x8b9094, 'M9  9 MM', 12.94, 14, -84, 2.8, 1, 'ground')
         notch_sight(42.5, 32)
         post_sight(42.5, -147)
-    mark('mag', 0, -80, 0, (0, -1, -rake))
+    mark('mag', 0, -80, 0, (0, -1, rake))
     with layer('load'), raked():
         # The floor plate, and the tube above it that shows when it is out.
         plate(ink, 'polymer', [(-31, -127.4), (30, -127.4), (32, -130), (32, -135), (28, -138), (-33, -138), (-38, -134), (-36, -130)], -17.4, 17.4, 1.8, segments=3)
@@ -163,7 +171,7 @@ def revolver():
     mark('muzzle', 0, bore_y, -196)
     mark('chamber', 0, bore_y, -14)
     mark('eject', 0, axis_y, 4, (0, 0, 1))
-    mark('sight', 0, 47, 0, (0, 0, -1))
+    looking(47, 3.6, 47, -183.5)
     grip(walnut, 'wood', walnut, 'chequer', brass)
     # Frame: top strap, window, recoil shield and backstrap in one forging.
     frame = plate(st, 'ground', [(-60, -13), (-66, -6), (-66, 5), (-59, 6), (-59, -10.6), (-12, -10.6), (-12, 32), (-59, 32), (-66, 32), (-66, 38.4), (6, 38.4),
@@ -194,12 +202,12 @@ def revolver():
         stamp(0x55585a, '.357 MAGNUM', 9.86, 23.6, -120, 3, 1, 'steel')
         stamp(0x55585a, 'AUSTIN TEX', -9.86, 23.6, -120, 3, -1, 'steel')
     # Ramp and blade in front, an adjustable leaf behind.
-    plate(ink, 'steel', [(-190, 37), (-160, 37), (-170, 40), (-182.6, 47), (-185, 47), (-187, 44)], -1.6, 1.6, .3)
+    plate(ink, 'steel', [(-190, 37), (-160, 37), (-170, 40), (-182.6, 47), (-185, 47), (-187, 44)], -1.9, 1.9, .3)
     if not low():
         with at(0, 43.2, -176.4, rx=-.55):
             block(0xf0562a, 'glow', 0, 0, 0, 2.2, .8, 8, .15)
     plate(ink, 'steel', [(-26, 38), (4, 38), (4, 42), (-4, 43.4), (-26, 40)], -5, 5, .5)
-    notch_sight(47, 3.6, 7, 6, ink, 3.6)
+    notch_sight(47, 3.6, 8, 6, ink, 3.6)
     if not low():
         lathe(slate, 'steel', [(41, 1.7), (42.4, 1.7), (42.8, 1.2)], 'y', 16, x=0, z=-13)
         lathe(slate, 'steel', [(6.8, 1.5), (7.6, 1.3)], 'x', 14, y=42, z=0)
@@ -257,7 +265,7 @@ def flare_gun():
     mark('chamber', 0, y, -30)
     mark('eject', 0, y, -26, (0, 0, 1))
     mark('hinge', 0, -4, -78, (1, 0, 0))
-    mark('sight', 0, 47, -40, (0, 0, -1))
+    looking(47, -34, 47, -158.5)
     grip(o, 'polymer', d, 'stipple')
     plate(o, 'polymer', [(-26, 38), (6, 36), (20, 30), (27, 20), (29, 7), (36, 1), (39, -5), (35, -11), (25, -15), (10, -18), (-20, -26), (-28, -33), (-33, -20), (-40, -12),
                          (-86, -11), (-90, -6), (-88, 1), (-30, 1)], -12, 12, 2.4, segments=3)
@@ -292,10 +300,10 @@ def flare_gun():
                 label(-66, -56, -.25, .55, 0xb8231a, 18.5)
                 for k, w in enumerate((56, 44, 60, 36)):
                     label(-130, -130 + w, .50 - k * .2, .56 - k * .2, 0x3a332c, 18.5, 3)
-        plate(d, 'polymer', [(-166, 39), (-152, 39), (-156, 47), (-161, 47)], -1.7, 1.7, .4, segments=2)
-        rear = plate(d, 'polymer', [(-46, 37), (-32, 37), (-34, 47), (-41, 47)], -6, 6, .6, segments=2)
+        plate(d, 'polymer', [(-166, 39), (-152, 39), (-156, 47), (-161, 47)], -2.2, 2.2, .3, segments=2)
+        rear = plate(ink, 'polymer', [(-46, 37), (-32, 37), (-34, 47), (-41, 47)], -7.4, 7.4, .5, segments=2)
         if not low():
-            rear.cut(cutter(block, 0, 47, -38, 3.2, 7, 30, 0))
+            rear.cut(cutter(block, 0, 47, -38, 7, 11, 30, 0))
             rear.bevel = .3
     mark('hammer', 0, 14, 16, (1, 0, 0))
     with layer('motion'):

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { arsenalReady, type Pivot } from './arsenal'
-import { armoury } from './arsenalShade'
+import { armoury, cheek } from './arsenalShade'
 import { loads, palmX } from './carry'
 import { Coated } from './coatings'
 import { contactShade, movingShade } from './contactShade'
@@ -11,6 +11,7 @@ import { armor, model } from './gear'
 import { glove } from './gloves'
 import { Handling, type Cue } from './handling'
 import { kinds, still, type Move } from './reloads'
+import { sightOf } from './sights'
 import { styles } from './strikes'
 import { thrown, weapons, type Player, type Sfx } from './sim'
 
@@ -262,6 +263,10 @@ export class Hands extends T.Group {
     // Looking along the barrel, the flash hides less of what is being aimed at.
     this.flash.update(h.flash ? 0 : dt, 1 - 0.55 * h.aim)
     this.light.intensity *= h.flash ? 1 : Math.exp(-dt * 43)
+    // The stock slides past the cheek as the eye comes down to the sights.
+    const stop = sightOf(name).cheek, near = T.MathUtils.smoothstep(h.aim, 0.1, 0.95)
+    if (stop) cheek.value.set(T.MathUtils.lerp(0.42, stop, near), 0.07 * (1 - near) + 1e-4)
+    else cheek.value.set(9, 0.01)
     this.pose(name)
     if (!styles[name] && !thrown(w)) this.work(name, dt)
     this.bends.chain?.move(h.chain)

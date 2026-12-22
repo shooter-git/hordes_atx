@@ -106,6 +106,10 @@ export function grainTile() {
 /** Shared by every weapon: 1 indoors, where the street is not what it mirrors. */
 export const indoors = { value: 0 }
 
+/** The stock of the gun in hand, as the eye comes down on the sights: beyond x
+ * metres behind the grip it is gone, over a soft edge of y. */
+export const cheek = { value: new T.Vector2(9, 0.01) }
+
 const K = Object.fromEntries(finishNames.map((k, i) => [k, i + '.']))
 const is = (...names: string[]) => '(' + names.map((k) => `abs(vMake.x-${K[k]})<.5`).join('||') + ')'
 
@@ -132,6 +136,9 @@ vFinish=finishA[stuff]; vHabit=finishB[stuff];
 `
 const fragmentHead = `
 uniform sampler2D grain; uniform float indoors;
+#ifdef IN_HAND
+uniform vec2 cheek;
+#endif
 ${streetReflection}
 // A room: a pale ceiling with two rows of lamps, dim walls, a dark floor.
 vec3 room(vec3 r,float blur){
@@ -156,6 +163,14 @@ vec3 grainAt(vec3 p,vec3 w,out vec3 lean){
 `
 // Colour, roughness, metalness and relief are settled together, up front.
 const settle = `
+#ifdef IN_HAND
+{
+  // The grip stays, and what is steel reaches a little further than the wood.
+  float beyond=itemPoint.z-cheek.x-(${is('wood', 'chequer', 'rubber', 'polymer')}?0.:.016);
+  float speck=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+  if((itemPoint.y>-.018||itemPoint.z>.07)&&beyond>-cheek.y*speck) discard;
+}
+#endif
 vec3 up3=normalize(itemNormal);
 vec3 w3=pow(abs(up3),vec3(5.)); w3/=w3.x+w3.y+w3.z;
 float seed=vCoat.a;
@@ -168,7 +183,12 @@ float footprint=length(fwidth(itemPoint));
 float rough=vFinish.x,metal=vFinish.y;
 vec3 base=vCoat.rgb;
 vec3 tilt=-leanFine*vFinish.z;
-float open=vWear.x,edge=vWear.y*6.,dirt=vWear.w;
+float open=vWear.x;
+#ifdef IN_HAND
+// The metal behind the stock was baked dark; with the stock gone it is lit.
+open=max(open,.8*smoothstep(.2,.7,up3.z)*smoothstep(.09,.03,abs(itemPoint.z-cheek.x)));
+#endif
+float edge=vWear.y*6.,dirt=vWear.w;
 float blot=wide.x*.7+fine.x*.3;
 float sheen=1.;
 `
@@ -181,21 +201,27 @@ if(${is('wood', 'timber', 'chequer')}){
   vec2 face=normalize(qn.xy+.001); face*=face;
   vec4 s1=texture2D(grain,vec2(q.y*7.,q.z*.7+seed)),s2=texture2D(grain,vec2(q.x*7.+.5,q.z*.7+seed));
   vec4 along=s1*face.x+s2*face.y;
-  vec4 p1=texture2D(grain,vec2(q.y*44.,q.z*2.6)),p2=texture2D(grain,vec2(q.x*44.+.5,q.z*2.6));
+  vec4 p1=texture2D(grain,vec2(q.y*30.,q.z*1.7)),p2=texture2D(grain,vec2(q.x*30.+.5,q.z*1.7));
+  vec4 fibre=p1*face.x+p2*face.y;
+  p1=texture2D(grain,vec2(q.y*88.+.21,q.z*7.3)),p2=texture2D(grain,vec2(q.x*88.+.77,q.z*7.3));
   vec4 pore=p1*face.x+p2*face.y;
   float bow=texture2D(grain,vec2(q.z*1.1+seed,.31)).b-.5;
-  float ring=length((q.xy+vec2(.052+.02*bow,-.034+.03*bow))*vec2(1.,.72))*1000.+9.*(along.b-.5)+5.*bow;
-  float turn=fract(ring*.27);
+  float ring=length((q.xy+vec2(.052+.02*bow,-.034+.03*bow))*vec2(1.,.72))*1000.+1.7*(along.b-.5)+2.4*bow;
+  float turn=fract(ring*.43);
   float late=smoothstep(.35,.92,turn)*(1.-smoothstep(.92,1.,turn));
-  float shown=1.-smoothstep(.6,2.2,footprint*1000.);
+  float shown=1.-smoothstep(.35,1.3,footprint*1000.);
   late=mix(.4,late,shown);
   float figure=smoothstep(.25,.8,along.b);
-  base*=mix(vec3(1.22,1.16,1.08),vec3(.50,.40,.33),late*.75);
-  base*=.78+.44*figure;
-  float slit=smoothstep(.60,.86,pore.b)*shown;
-  base*=1.-.42*slit;
+  // Year rings are faint; what shows is fine fibre, darker streaks along the
+  // stock and short open pores.
+  base*=mix(vec3(1.10,1.07,1.03),vec3(.80,.74,.69),late*.62);
+  base*=.86+.28*figure;
+  base*=.86+.28*fibre.b;
+  float slit=smoothstep(.66,.84,pore.b)*shown;
+  base*=1.-.34*slit;
   tilt=vec3(0.);
-  rough+=.10*slit-.05*late+.12*(1.-figure);
+  // Oil in the grain: a soft sheen that shifts with the figure, dull in the pores.
+  rough+=.16*slit-.07*figure*(1.-slit)+.05*(1.-fibre.b);
   if(${is('timber')}) { base=mix(base,vec3(dot(base,vec3(.33)))*vec3(1.05,1.,.92),.25*blot); }
 }
 if(${is('chequer', 'knurl', 'stipple')}){
@@ -299,6 +325,7 @@ function patch(m: T.MeshStandardMaterial, clear: boolean) {
       finishB: { value: table.map(([, , b]) => vec(b)) },
       grain: { value: grainTile() },
       indoors,
+      cheek,
     })
     s.vertexShader = vertexHead + s.vertexShader.replace('#include <begin_vertex>', vertexBody)
     let f = s.fragmentShader
@@ -332,6 +359,9 @@ function patch(m: T.MeshStandardMaterial, clear: boolean) {
         float hidden=clamp(pow(nv+open,exp2(-6.*roughnessFactor))-1.+open,0.,1.);
         // Steel takes the light of the sky but little of its blue.
         vec3 mirror=around(ray,wp,roughnessFactor);
+        // At night the far end of the street is no light at all, but the lamps
+        // behind the player still find what faces them.
+        if(indoors<.5) mirror+=vec3(.078,.076,.072)*roadNight*nv*nv*smoothstep(-.35,.25,dot(ray,normalize(cameraPosition-wp)));
         mirror=mix(mirror,dot(mirror,vec3(.2126,.7152,.0722))*vec3(1.03,1.,.96),.76*smoothstep(0.,.5,metalnessFactor));
         outgoingLight+=mirror*(f0*fit.x+fit.y)*hidden*sheen;
       }

@@ -2,7 +2,7 @@
 // built game, for judging art before and after a change:
 //   node bench/showroom.mjs <dist> <output directory> <Low|Medium|High|Ultra> [scene...]
 // Scenes: zombies faces uniforms crowd weapons vehicles fleet pace kits cockpits
-// and, for how the arsenal moves, aims scopes reloads swings shots marks blasts fires, and clips (short films)
+// and, for how the arsenal moves, aims line scopes reloads swings shots marks blasts fires, and clips (short films)
 // (all when none is named). ONLY=Rifle,Pistol keeps a strip to those items.
 // PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH picks the browser; ATX_GPU=1 draws on a
 // real graphics card instead of the software renderer.
@@ -45,7 +45,8 @@ const b = await chromium.launch({
     ? ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist']
     : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
 })
-const p = await b.newPage({ viewport: { width: 1600, height: 900 } })
+const [wide, tall] = (process.env.VIEW ?? '1600x900').split('x').map(Number)
+const p = await b.newPage({ viewport: { width: wide, height: tall } })
 p.on('pageerror', (e) => console.log('ERR', e.message.slice(0, 300)))
 p.on('console', (m) => {
   if (m.type() === 'error' || /shader|program/i.test(m.text())) console.log('CON', m.text().slice(0, 1200))
@@ -128,6 +129,7 @@ await p.evaluate(async () => {
   }
   window.walker = (f, r = 0, more = {}) => ({ ...structuredClone(proto), id: 'w' + f + r, ...at(f, r), yaw: base.yaw + Math.PI, speed: 0, attack: 0, hit: 0, hp: 5000, dead: 0, phase: 1, alert: false, ...more })
 })
+if (process.env.HOUR) await p.evaluate((h) => (window.HOUR = h), +process.env.HOUR)
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null
 const some = (names) => (only ? names.filter((n) => only.includes(n)) : names)
 const file = (n) => n.replace(/ /g, '_')
@@ -343,6 +345,39 @@ const run = {
         live(70, { aim: true, ...held })
         return [atx.game.camera.fov, atx.game.hands.handling.aim]
       }, n)
+  },
+  // Each gun's sights on a body that stands still 12 m off, as the player sees
+  // it, scope and all. VIEW=480x1040 gives another shape of screen.
+  async line() {
+    for (const n of some(guns)) {
+      const seen = await p.evaluate((n) => {
+        const m = walker(12)
+        ready(n, { zombies: [m], pitch: -0.022, hour: window.HOUR })
+        for (let i = 0; i < 90; i++) {
+          Object.assign(m, at(12, 0), { yaw: base.yaw + Math.PI, speed: 0, attack: 0 })
+          live(1, { aim: true, ...held })
+        }
+        const f = atx.game.focus, lens = document.getElementById('scope')
+        lens.style.visibility = 'visible'
+        document.getElementById('hud').hidden = false
+        document.getElementById('home').hidden = true
+        lens.hidden = f.kind !== 'round'
+        lens.dataset.shape = f.kind
+        lens.style.opacity = f.opacity
+        lens.style.setProperty('--enter', 1)
+        lens.style.setProperty('--dx', 0)
+        lens.style.setProperty('--dy', 0)
+        document.getElementById('power').textContent = f.scale + '×'
+        // Where the front sight stands on the screen, -1 to 1.
+        const hands = atx.game.hands, bead = hands.pivots?.bead?.at
+        if (!bead) return
+        const v = atx.game.camera.position.clone().set(...bead).applyMatrix4(hands.matrixWorld).project(atx.game.camera)
+        return [v.x.toFixed(4), v.y.toFixed(4)]
+      }, n)
+      await p.screenshot({ path: `${out}/line-${file(n)}.png` })
+      console.log('line', n, JSON.stringify(seen ?? null))
+    }
+    await p.evaluate(() => (document.getElementById('scope').hidden = document.getElementById('hud').hidden = true))
   },
   // Through the scopes, with the eyepiece the page lays over the picture.
   async scopes() {
