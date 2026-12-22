@@ -53,7 +53,9 @@ export class Hands extends T.Group {
   private ready = false
   private flash = new MuzzleFlash()
   // Falls off gently, or the hands nearest it would burn out to white.
-  private light = new T.PointLight(0xffbd73, 0, 1.6, 1)
+  // Public: src/steadyLights.ts stands in for it. Never add another or hide it,
+  // a changed number of lights makes every shader again.
+  light = new T.PointLight(0xffbd73, 0, 1.6, 1)
   private parts = new Map<string, T.Object3D>()
   private pivots: Record<string, Pivot> = {}
   private rounds = new Map<string, T.Mesh>()
