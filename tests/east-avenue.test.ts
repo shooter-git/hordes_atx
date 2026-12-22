@@ -13,13 +13,15 @@ import { avenueLevel, levels, refinedCells, avenueTerrain, isRefined } from '../
 import { avenuePosts, graveRows, lotCells, lotSheets, roadsideWorks, site, wallRows } from '../src/eastAvenueGround'
 import { parkingPoint, parkingSites } from '../src/parkingSites'
 import { freewayCell, freewayKind, groundKinds } from '../src/freeway'
-import trees from '../src/data/eastAvenueTrees.json'
+import planted from '../src/data/eastAvenueTrees.json'
+import { crowns, lines, raster } from '../src/eastAvenuePack'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
 const city = new City(world)
 const blocks = world.buildings.filter((b) => streetSheet(b.id) === 'eastAvenue')
 const known = new Set(world.buildings.map((b) => b.id))
 
+const trees = crowns(planted)
 test('the freeway strip covers its own buildings once', () => {
   assert.equal(blocks.length + beyond.length, Object.keys(strip).length)
   assert.ok(blocks.length > 400, String(blocks.length))
@@ -127,7 +129,7 @@ test('posts and trees stand clear of walls and roads', () => {
   })
   const under = (x: number, z: number) => boxes.find((q) => x > q.x && x < q.X && z > q.z && z < q.Z && within(x, z, q.b.p))?.b.id
   for (const { x, z } of avenuePosts()) assert.equal(under(x, z), undefined, [x, z].join())
-  for (const [x, z] of trees as number[][]) assert.equal(under(x, z), undefined, [x, z].join())
+  for (const [x, z] of trees) assert.equal(under(x, z), undefined, [x, z].join())
 })
 
 test('walkable garage decks stay under the roofs above them', () => {
@@ -173,7 +175,7 @@ test('the strip leaves the freeway sheet alone', () => {
     }
   const paved = (x: number, z: number) => [groundKinds.main, groundKinds.road].includes(freewayKind(x, z) as 1)
   for (const { x, z } of avenuePosts()) assert.ok(!paved(x, z), [x, z].join())
-  for (const [x, z] of trees as number[][]) assert.ok(!paved(x, z), [x, z].join())
+  for (const [x, z] of trees) assert.ok(!paved(x, z), [x, z].join())
 })
 
 test('no wing starts above its own roof', () => {
@@ -185,4 +187,35 @@ test('no wing starts above its own roof', () => {
         for (const [p, , under] of plates.slice(1, i)) if (within(at[0], at[1], p)) assert.ok(under < top, [b.id, i, under, top].join())
     })
   }
+})
+
+test('packed lines and rasters read back', () => {
+  const v = new DataView(new ArrayBuffer(6 + 2 + 5))
+  v.setUint16(0, 3, true)
+  v.setInt16(2, -20, true)
+  v.setInt16(4, 30, true)
+  v.setInt8(6, -127)
+  v.setInt8(7, 5)
+  v.setInt8(8, -128)
+  v.setInt16(9, 1500, true)
+  v.setInt16(11, -400, true)
+  assert.deepEqual(lines(btoa(String.fromCharCode(...new Uint8Array(v.buffer))), 100, 0), [[[98, 3], [85.3, 3.5], [235.3, -36.5]]])
+  // The writer's own steps, over rough and flat cells with a gap between.
+  const cols = 3, n = 2, cells = [0, 1, 3, 5, 6, 7],
+    at = (c: number, j: number, i: number) => ((c * 7 + j * 5 + i * 3) % 11) * (c % 2 ? 11 : 1) - 5,
+    known = new Map<string, number>(),
+    letter = (c: number) => String.fromCharCode(c + 35 > 91 ? c + 36 : c + 35)
+  const miss = cells.flatMap((c) => [0, 1].flatMap((j) => [0, 1].map((i) => {
+    const y = Math.floor(c / cols) * n + j, x = (c % cols) * n + i,
+      [l, u, d] = [known.get([y, x - 1].join()) ?? 0, known.get([y - 1, x].join()) ?? 0, known.get([y - 1, x - 1].join()) ?? 0]
+    known.set([y, x].join(), at(c, j, i))
+    return at(c, j, i) - Math.max(Math.min(l, u), Math.min(Math.max(l, u), l + u - d))
+  })))
+  let text = ''
+  for (let i = 0; i < miss.length; ) {
+    if (Math.abs(miss[i]) < 5 && Math.abs(miss[i + 1] ?? 9) < 5) text += letter((miss[i++] + 4) * 9 + miss[i++] + 4)
+    else text += letter(81) + letter(Math.floor((miss[i] + 4096) / 91)) + letter((miss[i++] + 4096) % 91)
+  }
+  assert.ok(text.includes(letter(81)))
+  for (const [c, own] of raster(cells, cols, n, text)) assert.deepEqual([...own], [at(c, 0, 0), at(c, 0, 1), at(c, 1, 0), at(c, 1, 1)])
 })

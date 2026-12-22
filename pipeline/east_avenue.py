@@ -10,6 +10,7 @@ PlanimetricsSurvey_1/MapServer/1.
     python pipeline/east_avenue.py trees --grid grid.npz
     python pipeline/east_avenue.py ground --grid grid.npz
     python pipeline/east_avenue.py lots --cover impervious.geojson
+    python pipeline/east_avenue.py paint
     python pipeline/east_avenue.py site --cover impervious.geojson --osm overpass.json --grid grid.npz
 """
 
@@ -17,6 +18,7 @@ import argparse
 import base64
 import json
 import math
+import struct
 
 import numpy as np
 import shapely as sh
@@ -206,7 +208,13 @@ def trees(args, world):
             continue
         rows.append([round(spot[0], 1), round(spot[1], 1), round(h, 1), round(min(r, 8.5) / 1.5, 1)])
     path = root / "src/data/eastAvenueTrees.json"
-    path.write_text(json.dumps(rows, separators=(",", ":")) + "\n")
+    rows.sort(key=lambda r: r[1])
+    x0, last, out = math.floor(min(r[0] for r in rows)), math.floor(rows[0][1]) * 10, bytearray()
+    first = last / 10
+    for x, z, h, r in rows:
+        out += struct.pack("<HBBB", round((x - x0) * 10), round(z * 10) - last, round(h * 5), round(r * 10))
+        last = round(z * 10)
+    path.write_text(json.dumps({"x": x0, "z": first, "data": base64.b64encode(out).decode()}, separators=(",", ":")) + "\n")
     print(len(rows), "crowns", path.stat().st_size, "bytes")
 
 
@@ -222,17 +230,55 @@ def parts(g, least=1.5):
     return [p for p in (g.geoms if hasattr(g, "geoms") else [g]) if p.geom_type == "Polygon" and p.area > least]
 
 
-def faces(polygon, out, index):
-    """Plain triangles; the game cuts them along the terrain so a sheet lies flat on it."""
-    for t in sh.constrained_delaunay_triangles(polygon).geoms:
-        q = [(round(u * 10), round(v * 10)) for u, v in list(t.exterior.coords)[:3]]
-        cross = (q[1][0] - q[0][0]) * (q[2][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[2][0] - q[0][0])
-        if cross:
-            out += [index.setdefault(v, len(index)) for v in (q if cross < 0 else q[::-1])]
+def lines_(rows, corner):
+    """Decimetre lines from the corner: a count and a start, then byte steps; -128 leads a long one."""
+    out = bytearray()
+    for row in rows:
+        q = [(int(x) - corner[0], int(z) - corner[1]) for x, z in row]
+        out += struct.pack("<Hhh", len(q), *q[0])
+        for (a, b), (c, d) in zip(q, q[1:]):
+            out += struct.pack("<bb", c - a, d - b) if max(abs(c - a), abs(d - b)) < 128 else struct.pack("<bhh", -128, c - a, d - b)
+    return base64.b64encode(out).decode()
 
 
-def packed(values, kind="<i2"):
-    return base64.b64encode(np.asarray(values, int).astype(kind).tobytes()).decode()
+def outline(polygon):
+    """The rings of one lot in decimetres, without repeats; a line of one point ends it."""
+    out = []
+    for ring in [polygon.exterior, *polygon.interiors]:
+        q = [(round(u * 10), round(v * 10)) for u, v in ring.coords[:-1]]
+        q = [v for i, v in enumerate(q) if v != q[i - 1]]
+        # Points on a straight run add nothing to a flat sheet.
+        keep = [v for i, v in enumerate(q) if (v[0] - q[i - 1][0]) * (q[(i + 1) % len(q)][1] - v[1]) != (v[1] - q[i - 1][1]) * (q[(i + 1) % len(q)][0] - v[0])]
+        if len(keep) > 2:
+            out.append(keep)
+        elif not out:
+            return []
+    return [*out, [out[0][0]]]
+
+
+letters = [chr(c) for c in range(35, 127) if c != 92]
+
+
+def raster_(code, cells, cols, n):
+    """Whole numbers as misses from the median guess, two to a character; see eastAvenuePack.ts."""
+    known, miss = np.zeros((code.shape[0] + 1, code.shape[1] + 1), int), []
+    for c in cells:
+        for y in range(c // cols * n, c // cols * n + n):
+            for x in range(c % cols * n, c % cols * n + n):
+                l, u, d = known[y + 1, x], known[y, x + 1], known[y, x]
+                v = int(code[y, x])
+                miss.append(int(v - max(min(l, u), min(max(l, u), l + u - d))))
+                known[y + 1, x + 1] = v
+    out, i = [], 0
+    while i < len(miss):
+        if abs(miss[i]) < 5 and i + 1 < len(miss) and abs(miss[i + 1]) < 5:
+            out.append(letters[(miss[i] + 4) * 9 + miss[i + 1] + 4])
+            i += 2
+        else:
+            v = miss[i] + 4096
+            out += [letters[81], letters[v // 91], letters[v % 91]]
+            i += 1
+    return "".join(out)
 
 
 def stalls(lot):
@@ -312,8 +358,7 @@ def lots(args, world):
         for p in parts(pad.buffer(-0.12).buffer(0.12, join_style="mitre"), 2.2):
             c = p.representative_point()
             row = out.setdefault(f"{math.floor(c.x / 240)},{math.floor(c.y / 240)}", {})
-            sheet = row.setdefault(str(kind), {"index": {}, "i": []})
-            faces(p.simplify(0.1), sheet["i"], sheet["index"])
+            row.setdefault(str(kind), []).extend(outline(p.simplify(0.15)))
             if kind:
                 continue
             row.setdefault("s", []).extend(stalls(p))
@@ -324,16 +369,14 @@ def lots(args, world):
                 line = LineString(ring.coords).simplify(0.2) - beyond
                 for l in getattr(line, "geoms", [line]):
                     if l.geom_type == "LineString" and l.length > 2:
-                        row.setdefault("k", []).append([round(v * 10) for q in l.coords for v in q])
-    count = {k: sum(len(r[k]["i"]) // 3 for r in out.values() if k in r) for k in "0123"}
+                        row.setdefault("k", []).append([[round(v * 10) for v in q] for q in l.coords])
+    count = {k: sum(len(q) == 1 for r in out.values() for q in r.get(k, [])) for k in "0123"}
     for key, row in out.items():
         # Decimetres from the cell's corner.
         corner = [int(v) * 2400 for v in key.split(",")]
-        for kind in "0123":
+        for kind in "0123k":
             if kind in row:
-                row[kind] = [packed([v - c for q in row[kind]["index"] for v, c in zip(q, corner)]), packed(row[kind]["i"], "<u2")]
-        if "k" in row:
-            row["k"] = packed([v for q in row["k"] for v in [len(q) // 2, *(w - corner[n % 2] for n, w in enumerate(q))]])
+                row[kind] = lines_(row[kind], corner)
     path = root / "src/data/eastAvenueLots.json"
     path.write_text(json.dumps(out, separators=(",", ":")) + "\n")
     print(len(out), "cells", path.stat().st_size, "bytes", count,
@@ -393,7 +436,6 @@ def ground(args, world):
     delta *= np.where(fine, fade, 0)
     code = np.rint(delta * 20).astype(np.int8)
     cells = [(int(a) * cols + int(b)) for a, b in zip(*np.nonzero(big))]
-    body = b"".join(code[c // cols * n : c // cols * n + n, c % cols * n : c % cols * n + n].tobytes() for c in cells)
     # Cells as run lengths over the raster.
     runs, last = [], -1
     for c in cells:
@@ -402,12 +444,49 @@ def ground(args, world):
         else:
             runs.append([c - last - 1, 1])
         last = c
-    out = {"x": x0, "z": z0, "cols": cols, "rows": rows_, "runs": [v for r in runs for v in r], "data": base64.b64encode(body).decode()}
+    out = {"x": x0, "z": z0, "cols": cols, "rows": rows_, "runs": [v for r in runs for v in r], "data": raster_(code, cells, cols, n)}
     path = root / "src/data/eastAvenueLevel.json"
     path.write_text(json.dumps(out, separators=(",", ":")) + "\n")
     left_ = np.abs((level[j, i] - dem_ - delta))[weight > 0.99]
     print(len(cells), "cells", path.stat().st_size, "bytes; error left p50 p90 p99", np.percentile(left_, [50, 90, 99]).round(2),
           "before", np.percentile(np.abs(level[j, i] - dem_)[weight > 0.99], [50, 90, 99]).round(2))
+
+
+def paint(args, world):
+    """Take the old paving out of the two ground pictures where the freeway's sheet is grass.
+
+    Both pictures predate the surveyed sheet, so lots and lanes showed through
+    the banks. The sheet's own asphalt and concrete are drawn over them."""
+    from rasterio import open as raster
+    from rasterio.features import rasterize
+    from rasterio.transform import Affine
+
+    sheet = sh.union_all([roadway([k])[0] for k in range(6)]).buffer(0.8)
+    grass = roadway([0])[0]
+    path = root / "public/surfaces/pavement.png"
+    def read(path):
+        with raster(path) as src:
+            return np.moveaxis(src.read(), 0, -1)
+
+    def write(path, img):
+        with raster(path, "w", driver="PNG", width=img.shape[1], height=img.shape[0], count=3, dtype="uint8", zlevel=9) as out:
+            out.write(np.moveaxis(img, -1, 0))
+
+    bands = read(path)
+    inside_ = rasterize([sheet], out_shape=(4096, 3488), transform=Affine(1.05, 0, -2096.8, 0, 1.05, -1680), dtype="uint8")
+    for k, at in enumerate((0, 1152, 2304)):
+        bands[..., k][inside_[:, at : at + 1184] > 0] = 0
+    write(path, bands)
+    path = root / "public/surfaces/cover.png"
+    img = read(path)
+    size = Affine(5000 / img.shape[1], 0, -2500, 0, 5750 / img.shape[0], -2400)
+    zone, near, bank = (rasterize([g], out_shape=img.shape[:2], transform=size, dtype="uint8", all_touched=t) > 0
+                        for g, t in ((sheet, False), (strip_of(world, 140), False), (grass, True)))
+    green = int(np.median(img[near & ~zone & (img[..., 0] < 20)][:, 1]))
+    img[zone & bank] = (0, green, 0)
+    img[zone & ~bank, 0] = 0
+    write(path, img)
+    print("grass", green, "paved pixels cleared", int(inside_.sum()), "cover pixels", int((zone & bank).sum()))
 
 
 # Businesses with a sign on a pole beside the freeway.
@@ -581,7 +660,7 @@ def site(args, world):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("step", choices=["roofs", "trees", "lots", "site", "ground"])
+    parser.add_argument("step", choices=["roofs", "trees", "lots", "site", "ground", "paint"])
     parser.add_argument("--grid")
     parser.add_argument("--skyline")
     parser.add_argument("--cover")

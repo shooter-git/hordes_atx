@@ -1,4 +1,5 @@
 import data from './data/eastAvenueLevel.json'
+import { raster } from './eastAvenuePack'
 
 // The 10 m terrain cuts across the banks and terraces beside the freeway.
 // Where the 2017 flight disagrees by a quarter metre or more, this layer
@@ -7,16 +8,12 @@ import data from './data/eastAvenueLevel.json'
 export const levels = data as { x: number; z: number; cols: number; rows: number; runs: number[]; data: string }
 export const pitch = 2.5
 const n = 4
-const cells = new Map<number, Int8Array>()
-{
-  const bytes = Uint8Array.from(atob(levels.data), (c) => c.charCodeAt(0))
-  let cell = 0,
-    at = 0
-  for (let i = 0; i < levels.runs.length; i += 2) {
-    cell += levels.runs[i]
-    for (let k = 0; k < levels.runs[i + 1]; k++, cell++, at += n * n) cells.set(cell, new Int8Array(bytes.buffer, at, n * n))
-  }
+const refined: number[] = []
+for (let i = 0, cell = 0; i < levels.runs.length; i += 2) {
+  cell += levels.runs[i]
+  for (let k = 0; k < levels.runs[i + 1]; k++) refined.push(cell++)
 }
+const cells = raster(refined, levels.cols, n, levels.data)
 export const refinedCells = cells.size
 const node = (a: number, b: number) => {
   const c = Math.floor(a / n),
@@ -50,29 +47,31 @@ export function refineAvenue(x: number, z: number) {
 type Tile = { x: number; z: number; dx: number; dz: number; position: ArrayLike<number>; fine: ArrayLike<number>; coarse: ArrayLike<number> }
 /** Replace each refined 10 m square of a terrain tile with sixteen squares. */
 export function avenueTerrain(tile: Tile) {
+  // Most of the city's tiles lie clear of the strip.
+  if (tile.x > levels.x + levels.cols * 10 || tile.x + tile.dx * 10 < levels.x || tile.z > levels.z + levels.rows * 10 || tile.z + tile.dz * 10 < levels.z) return
   const { x, z, dx, dz, position } = tile,
     stride = dx + 1,
     xyz: number[] = [],
     index: number[] = [],
-    seen = new Map<number, number>(),
-    old = position.length / 3
+    old = position.length / 3,
+    seen = new Int32Array((dx * n + 1) * (dz * n + 1)),
+    A = (x - levels.x) / pitch,
+    B = (z - levels.z) / pitch
   const add = (i: number, j: number) => {
     // Shared nodes keep the refined ground smooth across cells.
     const key = j * (dx * n + 1) + i
-    let k = seen.get(key)
-    if (k !== undefined) return k
+    let k = seen[key]
+    if (k) return k
     const a = Math.min(dx - 1, Math.floor(i / n)),
       b = Math.min(dz - 1, Math.floor(j / n)),
       s = i / n - a,
       t = j / n - b,
       c = b * stride + a,
       y = (q: number) => position[q * 3 + 1]
-    const X = x + i * pitch,
-      Z = z + j * pitch
     const h = (y(c) * (1 - s) + y(c + 1) * s) * (1 - t) + (y(c + stride) * (1 - s) + y(c + stride + 1) * s) * t
     k = old + xyz.length / 3
-    xyz.push(X, h + avenueLevel(X, Z), Z)
-    seen.set(key, k)
+    xyz.push(x + i * pitch, h + node(A + i, B + j), z + j * pitch)
+    seen[key] = k
     return k
   }
   const cut = new Set<number>()

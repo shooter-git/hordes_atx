@@ -445,19 +445,20 @@ export function* laneLines(world: World): Generator<Line | undefined> {
             [1.8, 'white', true],
           ]
         : [
-            [-0.13, 'yellow', false],
-            [0.13, 'yellow', false],
+            // The spacing the City's streets carry up to the sheet's edge.
+            [-0.106, 'yellow', false],
+            [0.106, 'yellow', false],
             ...(r.w >= 13
               ? ([
-                  [-3.5, 'white', true],
-                  [3.5, 'white', true],
+                  [-3.465, 'white', true],
+                  [3.465, 'white', true],
                 ] as [number, Line['color'], boolean][])
               : []),
           ]
       for (const [o, color, dashed] of offsets) {
         let line: Point3[] = []
         const flush = () => {
-          if (line.length > 1) out.push({ points: line, color, width: 0.11 })
+          if (line.length > 1) out.push({ points: line, color, width: color === 'white' ? 0.13 : 0.108 })
           line = []
         }
         for (let t = 0; t <= l; t += 1.5) {

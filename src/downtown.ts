@@ -146,7 +146,8 @@ import { inPlaza } from './uptownSites'
 import { beyond } from './eastAvenuePlan'
 import { avenuePosts, lotSheets, roadsideWorks, verge } from './eastAvenueGround'
 import { avenueLevel, avenueTerrain, refineAvenue } from './eastAvenueLevel'
-import avenueTrees from './data/eastAvenueTrees.json'
+import avenueCrowns from './data/eastAvenueTrees.json'
+import { crowns } from './eastAvenuePack'
 import { isMall, planterPosts, speedway, uptownWalks } from './uptownGround'
 import { academicHall } from './academicHall'
 import { courts } from './universityPlan'
@@ -679,11 +680,14 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
     if(freeway){
       const cut=avenueTerrain({x,z,dx,dz,position:m.geometry.attributes.position.array,fine:m.geometry.index!.array,coarse})
       if(cut){
-        const xyz=[...m.geometry.attributes.position.array,...cut.xyz]
-        const tex=[...m.geometry.attributes.uv.array]
-        for(let k=0;k<cut.xyz.length;k+=3)tex.push(cut.xyz[k]/8,cut.xyz[k+2]/8)
-        m.geometry.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
-        m.geometry.setAttribute('uv',new T.Float32BufferAttribute(tex,2))
+        const {position,uv}=m.geometry.attributes
+        const xyz=new Float32Array(position.array.length+cut.xyz.length),tex=new Float32Array(xyz.length/3*2)
+        xyz.set(position.array)
+        xyz.set(cut.xyz,position.array.length)
+        tex.set(uv.array)
+        for(let k=position.count;k<tex.length/2;k++){tex[k*2]=xyz[k*3]/8;tex[k*2+1]=xyz[k*3+2]/8}
+        m.geometry.setAttribute('position',new T.BufferAttribute(xyz,3))
+        m.geometry.setAttribute('uv',new T.BufferAttribute(tex,2))
         m.geometry.deleteAttribute('normal')
         m.geometry.setIndex(cut.fine)
         m.geometry.computeVertexNormals()
@@ -891,7 +895,7 @@ export class Downtown extends T.Group {
     }
     for (const t of campusTrees) cell(t).trees.push(t)
     if (w.buildings.some((b) => b.id === '655373')) for (const t of uptownTrees) cell([t[0], t[1]]).trees.push(t)
-    if (this.avenue) for (const [x, z, h, r] of avenueTrees) if (!onFreeway(x, z)) cell([x, z]).trees.push([x, z, h, r, 0])
+    if (this.avenue) for (const [x, z, h, r] of crowns(avenueCrowns)) if (!onFreeway(x, z)) cell([x, z]).trees.push([x, z, h, r, 0])
     const planted = streetTrees(w, sim)
     const occupied = planted.slice()
     registerPedestrians(w, planted,occupied)

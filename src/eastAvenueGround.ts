@@ -9,14 +9,35 @@ import { siteProps } from './siteProps'
 import { billboard } from './eastAvenueBoards'
 import { isRefined, pitch } from './eastAvenueLevel'
 import { freewayCell } from './freeway'
+import { ShapeUtils, Vector2 } from 'three'
+import { lines } from './eastAvenuePack'
 import sheets from './data/eastAvenueLots.json'
 import data from './data/eastAvenueSite.json'
 
 // Everything on the ground beside the freeway: measured lots with kerbs and
 // stalls, fences, courts, playing fields, substations, the cemetery and the
 // signs on poles. Work is filed under the 240 m cell that draws it.
-type Lot = Record<string, [string, string] | undefined> & { s?: number[][]; k?: string }
-const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer
+type Lot = Record<string, string | undefined> & { s?: number[][]; k?: string }
+/** Triangles of one kind of paving, from its outlines. A line of one point parts two lots. */
+export function paving(text: string, left: number, top: number) {
+  const out: Point[][] = []
+  let rings: Point[][] = []
+  for (const line of lines(text, left, top)) {
+    if (line.length > 1) {
+      rings.push(line)
+      continue
+    }
+    const [outer, ...holes] = rings.map((r) => r.map(([x, z]) => new Vector2(x, z))),
+      p = rings.flat()
+    for (const t of ShapeUtils.triangulateShape(outer, holes)) {
+      const [a, b, c] = t.map((i) => p[i]),
+        turn = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+      if (Math.abs(turn) > 1e-6) out.push(turn < 0 ? [a, b, c] : [a, c, b])
+    }
+    rings = []
+  }
+  return out
+}
 const lots = sheets as unknown as Record<string, Lot>
 export const site = data as unknown as {
   fence: number[][]
@@ -85,8 +106,6 @@ export function lotSheets(x: number, z: number, walk: Batch, parking: Batch, pai
     const sheet = row[kind]
     if (!sheet) continue
     const g = kind === 0 ? parking : kind === 1 ? walk : paint,
-      at = new Int16Array(bytes(sheet[0])),
-      index = new Uint16Array(bytes(sheet[1])),
       seen = new Map<number, number>()
     const put = ([a, b]: Point) => {
       const key = Math.round((a - left) * 100) * 1e5 + Math.round((b - top) * 100),
@@ -101,8 +120,7 @@ export function lotSheets(x: number, z: number, walk: Batch, parking: Batch, pai
       else g.vertex(a, y, b, 0x3f8fa6)
       return seen.get(key)!
     }
-    for (let j = 0; j < index.length; j += 3) {
-      const ring = [...index.slice(j, j + 3)].map((k): Point => [left + at[k * 2] / 10, top + at[k * 2 + 1] / 10])
+    for (const ring of paving(sheet, left, top)) {
       // The terrain bends along these lines, and more finely where refined.
       for (const q of drape(ring, 10))
         for (const r of finer(middle(q, 0), middle(q, 1)) ? drape(q, pitch) : [q]) {
@@ -137,9 +155,7 @@ export function lotSheets(x: number, z: number, walk: Batch, parking: Batch, pai
       }
     }
   }
-  const kerbs = new Int16Array(bytes(row.k ?? ''))
-  for (let j = 0; j < kerbs.length; j += 1 + kerbs[j] * 2) {
-    const p = pairs([...kerbs.slice(j + 1, j + 1 + kerbs[j] * 2)]).map(([a, b]): Point => [left + a / 10, top + b / 10])
+  for (const p of lines(row.k, left, top)) {
     for (let i = 1; i < p.length; i++) {
       const [a, b] = p[i - 1],
         [c, d] = p[i],
