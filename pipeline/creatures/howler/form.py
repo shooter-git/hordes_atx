@@ -55,8 +55,33 @@ HEAD = dict(shoulder=0.198, muscle=0.8, fat=0.0, female=0, claw=0.8, gaunt=1.1, 
 SCALE = 1.04
 SRC = np.array([0, 1.585, -0.004], np.float32)
 DST = at('head') + (0, -0.006, 0)
-headed = lambda shape: placed(shape, np.eye(3, dtype=np.float32), SCALE, SRC, DST)
-face_at = lambda p: (np.asarray(p, np.float32) - SRC) * SCALE + DST
+# The jaw has come out of its hinges: everything under the upper lip hangs this
+# much lower, and what is between is stretched.
+LIPS = A.face(HEAD['face'])['lips']
+DROP, BAND = 0.028, 0.013
+
+
+def slack(z):
+    return step(0.045, -0.005, z)
+
+
+def hang(p):
+    """From the sculpted head to where the jaw has fallen."""
+    q = np.array(p, np.float32)
+    q[..., 1] -= DROP * slack(q[..., 2]) * np.clip((LIPS + BAND - q[..., 1]) / (2 * BAND), 0, 1)
+    return q
+
+
+def lift(p):
+    """And back."""
+    q = np.array(p, np.float32)
+    d = DROP * slack(q[..., 2])
+    q[..., 1] += d * np.clip((LIPS + BAND - q[..., 1]) / (2 * BAND + d), 0, 1)
+    return q
+
+
+headed = lambda shape: placed(warped(shape, lift, DROP + 0.004), np.eye(3, dtype=np.float32), SCALE, SRC, DST)
+face_at = lambda p: (hang(p) - SRC) * SCALE + DST
 # The parted breastbone: half its width at each height, sculpted half open.
 gap = lambda y: 0.060 * np.clip(np.sin(np.pi * np.clip((y - 1.135) / 0.60, 0, 1)), 0, 1) ** 0.7
 
@@ -74,7 +99,7 @@ def ribs(i, s):
     return keep
 
 
-def torso(c):
+def torso(c, bare=False):
     c.add(ball((0, 1.455, 0.030), (0.196, 0.285, 0.158)), 0.03)
     c.add(ball((0, 1.60, 0.030), (0.205, 0.120, 0.128)), 0.06)
     c.add(bone((0, 1.26, 0.030), (0, 1.10, 0.018), 0.085, 0.088, (1.12, 1, 0.92)), 0.06)
@@ -85,6 +110,8 @@ def torso(c):
     c.both(belly((0.03, 1.80, 0.055), (0.215, 1.695, 0.050), 0.014, 0.036, 0.018), 0.03)
     c.both(slab((0.135, 1.560, 0.165), (0.062, 0.085, 0.009), 0.008, (0.10, 0.45, -0.18)), 0.03)
     c.both(belly((0.10, 1.60, -0.095), (0.23, 1.64, 0.00), 0.010, 0.028, 0.014, flat=(1, 1, 0.8)), 0.03)
+    if bare:
+        return
     for i in range(10):
         for s in (1, -1):
             p = ribs(i, s)
@@ -210,7 +237,10 @@ def head(c):
         c.cut(ball(face_at((s * 0.043, ly + 0.002, -0.066)), (0.010, 0.024, 0.022), (0, s * 0.4, 0)), 0.010)
         for a, b, r in (((0.040, ly + 0.030, -0.080), (0.034, ly - 0.034, -0.080), 0.0022), ((0.049, ly + 0.026, -0.064), (0.042, ly - 0.030, -0.066), 0.0026), ((0.055, ly + 0.024, -0.046), (0.050, ly - 0.020, -0.046), 0.0024)):
             c.add(cord([face_at((s * a[0], *a[1:])), face_at((s * b[0], *b[1:]))], r), 0.006)
-    c.cut(ball(face_at((0, ly - 0.004, -0.076)), (0.026, 0.026, 0.040)), 0.006)
+        # Sunken under the eye, without a fold.
+        e = A.face(HEAD['face'])['eye']
+        c.add(ball(face_at((s * e, A.EYE_Y - 0.0215, -0.0800)), (0.021, 0.0085, 0.0105)), 0.012)
+    c.cut(ball(face_at((0, ly - 0.004, -0.076)), (0.027, 0.036, 0.040)), 0.006)
     c.cut(cord([face_at((0, ly - 0.010, -0.040)), (0, 1.80, -0.030), (0, 1.70, -0.010)], [0.022, 0.017, 0.022]), 0.008)
     return q
 
@@ -250,23 +280,58 @@ def hollow():
 
 
 def sacs():
-    """Lungs outside the body, thin as a balloon and veined."""
+    """Two lungs outside the body: lobes split by deep fissures, the airway
+    branching over them, and a skirt of membrane where they tore out."""
     c = Clay()
+    rng = np.random.default_rng(21)
     for s in (1, -1):
         base, lobe = flip(at('sacR'), s), flip(at('lobeR'), s)
-        c.add(cord(curve([base + (-s * 0.01, -0.03, -0.045), base + (s * 0.01, 0.03, 0.02), lobe + (-s * 0.03, -0.11, -0.01)], 7), [0.034, 0.036, 0.040, 0.046, 0.058, 0.075, 0.09]), 0.03)
-        c.add(ball(lobe, (0.172, 0.215, 0.165), (0.10, 0, -s * 0.22)), 0.05)
-        c.add(ball(lobe + (s * 0.050, 0.115, -0.020), (0.108, 0.118, 0.105)), 0.05)
-        c.add(ball(lobe + (s * 0.080, -0.075, 0.030), (0.110, 0.110, 0.110)), 0.04)
-        axis = unit(lobe - base)
+        axis = unit(lobe + (s * 0.03, 0.10, 0) - base)
         u = unit(np.cross(axis, (0, 0, 1)))
         v = np.cross(axis, u)
-        # Seams run from the root over the crown, as in a wineskin.
-        for j in range(9):
-            a = 2 * np.pi * j / 9 + 0.3 * np.sin(j * 1.7)
-            r = u * np.cos(a) + v * np.sin(a)
-            pts = [lobe - axis * 0.20 + r * 0.075, lobe - axis * 0.10 + r * 0.165, lobe + axis * 0.02 + r * 0.203, lobe + axis * 0.15 + r * 0.150, lobe + axis * 0.235 + r * 0.05]
-            c.cut(cord(curve(pts, 12), 0.010, 0.006), 0.030)
+        put = lambda a, b, d: lobe + axis * a + u * b + v * d
+        lean = (0.10, 0, -s * 0.30)
+        c.add(cord(curve([base + (-s * 0.01, -0.03, -0.045), base + (s * 0.01, 0.03, 0.02), lobe + (-s * 0.04, -0.13, -0.01)], 7), [0.034, 0.034, 0.036, 0.040, 0.050, 0.064, 0.076]), 0.03)
+        # An upper, a middle and a lower lobe; the left lung has lost its middle one.
+        body = [((0.135, 0.010 * s, -0.010), (0.112, 0.128, 0.104)), ((0.030, 0.062 * s, 0.030), (0.112, 0.104, 0.112)), ((0.010, -0.066 * s, -0.018), (0.098, 0.112, 0.100)), ((-0.095, 0.040 * s, 0.022), (0.116, 0.092, 0.104)), ((-0.085, -0.052 * s, 0.004), (0.090, 0.086, 0.090))]
+        if s < 0:
+            body[1] = ((0.050, 0.050 * s, 0.030), (0.086, 0.076, 0.090))
+            body.append(((0.200, -0.045 * s, 0.020), (0.062, 0.070, 0.060)))
+        for q, size in body:
+            c.add(ball(put(*q), size, lean), 0.022)
+        # Small lobules swelling at the edges.
+        for i in range(26):
+            a = rng.uniform(0, 2 * np.pi)
+            h = rng.uniform(-0.15, 0.17)
+            w = 0.150 * np.sqrt(max(0.05, 1 - (h / 0.24) ** 2))
+            c.add(ball(put(h, w * np.cos(a), w * np.sin(a)), rng.uniform(0.026, 0.046)), 0.016)
+        # The fissures between the lobes.
+        for h, tilt, deep in ((0.072, 0.55, 0.016), (-0.050, -0.35, 0.014)):
+            ring = [put(h + tilt * 0.13 * np.cos(a), 0.168 * np.cos(a), 0.160 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 25)]
+            c.cut(cord(ring, deep * 0.62), 0.016)
+        # The airway climbs over the outside and branches, ringed at its thickest.
+        for a0 in (0.5, 1.9, 3.3, 4.7, 5.6):
+            pts = []
+            for t in np.linspace(0, 1, 7):
+                a = a0 + 0.5 * np.sin(t * 3 + a0) * t
+                h = -0.20 + 0.39 * t
+                w = 0.166 * np.sqrt(max(0.02, 1 - (h / 0.235) ** 2)) + 0.004
+                pts.append(put(h, w * np.cos(a), w * np.sin(a)))
+            c.add(cord(curve(pts, 14), 0.0105, 0.0030), 0.010)
+            for j, side in ((2, 1), (3, -1), (4, 1), (5, -1)):
+                h = -0.20 + 0.39 * j / 6
+                a = a0 + 0.5 * np.sin(j / 2 + a0) * j / 6
+                q = []
+                for t in np.linspace(0, 1, 5):
+                    hh, aa = h + 0.075 * t, a + side * 0.75 * t
+                    w = 0.166 * np.sqrt(max(0.02, 1 - (hh / 0.235) ** 2)) + 0.003
+                    q.append(put(hh, w * np.cos(aa), w * np.sin(aa)))
+                c.add(cord(q, 0.0062 - 0.0006 * j, 0.0016), 0.007)
+        # Rags of the lining still hold it to the shoulder and the spine.
+        for end, rim in (((s * 0.205, 1.700, 0.060), (-0.10, 0.10 * s, -0.10)), ((s * 0.030, 1.745, 0.100), (-0.06, -0.14 * s, -0.02)), ((s * 0.170, 1.560, 0.160), (-0.17, 0.07 * s, 0.07))):
+            e, m = vec(*end), put(*rim)
+            c.add(cord(curve([e, (e + m) / 2 + (0, -0.020, 0), m], 7), [0.011, 0.0065, 0.0045, 0.0040, 0.0050, 0.0075, 0.012]), 0.016)
+            c.add(cord(curve([e + (0, -0.025, 0.012), (e + m) / 2 + (0, -0.045, 0.012), m + (0, -0.03, 0.015)], 7), [0.008, 0.0045, 0.0032, 0.0028, 0.0034, 0.0055, 0.010]), 0.014)
     return c
 
 
@@ -304,8 +369,12 @@ def limb(p, a, b):
 
 def shirt(base):
     """A dark western shirt, burst down the front and out at the back."""
+    # It hangs from the shoulders, so it lies over the trunk and not in the ribs.
     ops = Clay()
-    ops.ops = [o for o in base.ops if o[1][1][1] > 0.95 and o[1][0][1] < 1.80 and o[0] > 0]
+    torso(ops, True)
+    for s in (1, -1):
+        arm(ops, s)
+    ops.ops = [o for o in ops.ops if o[1][1][1] > 0.95 and o[0] > 0]
     S, E = at('armR'), at('foreR')
 
     def f(p):
@@ -313,8 +382,9 @@ def shirt(base):
         q = p.copy()
         q[..., 0] += 0.016 * (fbm(p, 12, 2, 13) - 0.5)
         q[..., 2] += 0.016 * (fbm(p, 11, 2, 14) - 0.5)
-        folds = 0.014 * ridge(p * vec(1, 0.40, 1), 9, 2, 16)
-        cloth = np.abs(over(ops, q, 0) - 0.010 - 0.014 * step(1.35, 1.05, y) - folds) - 0.0022
+        trunk = step(0.27, 0.19, np.abs(x)) * step(1.72, 1.60, y)
+        folds = 0.013 * ridge(p * vec(1, 0.40, 1), 9, 2, 16) + 0.016 * trunk * ridge(p * vec(1.0, 0.16, 1.0), 15, 2, 17)
+        cloth = np.abs(over(ops, q, 0) - 0.010 - 0.014 * trunk - 0.016 * step(1.35, 1.05, y) - folds) - 0.0022
         n = fbm(p, 15, 3, 18) - 0.5
         ax = np.abs(x)
         t = limb(p * vec(1, 1, 1) if False else np.stack([ax, y, z], -1), S, E)
@@ -464,8 +534,8 @@ def wrinkle(k, p):
         vein = step(0.78, 0.97, ridge(p + 0.02 * fbm(p, 12, 2, 5)[:, None], 13, 2, 83))
         return d + vein * 0.0020 * (1 - 0.5 * face)
     if k == 'sacs':
-        vein = step(0.74, 0.97, ridge(p + 0.03 * fbm(p, 9, 2, 6)[:, None], 7, 3, 84))
-        return vein * 0.0034 + (fbm(p, 70, 3, 85) - 0.5) * 0.0018
+        vein = step(0.74, 0.97, ridge(p + 0.03 * fbm(p, 9, 2, 6)[:, None], 16, 3, 84))
+        return vein * 0.0022 + (fbm(p, 70, 3, 85) - 0.5) * 0.0018
     if k == 'hollow':
         return (ridge(p, 40, 3, 86) - 0.5) * 0.0060
     if k in ('shirt', 'jeans'):
@@ -498,7 +568,7 @@ def bind(k, p, w, index):
         w[p[:, 0] < 0, index['flapL']] = 1
         w[p[:, 0] >= 0, index['flapR']] = 1
     if k == 'skin':
-        q = (p - DST) / SCALE + SRC
+        q = lift((p - DST) / SCALE + SRC)
         ly = A.face(HEAD['face'])['lips']
         line = ly - 0.002 + np.interp(-q[:, 2], [0.0, 0.03, 0.07, 0.106], [0.034, 0.022, 0.004, 0.0])
         j = step(0.012, -0.014, q[:, 1] - line) * step(0.014, -0.030, q[:, 2]) * step(1.505, 1.535, q[:, 1])
