@@ -1,5 +1,12 @@
 # Development log
 
+## The blocks along Interstate 35
+
+- Rebuilt the [first row on both sides of the freeway](docs/east-avenue.md), from the hospital north of Dean Keeton to the lake, from the 2017 roof survey: hotels and motels, six filling stations, apartment blocks, churches, warehouses, houses, Palm School, the practice fields, ballpark, cemetery and community garden.
+- The City's lots, drives and pools are drawn at their surveyed edges with kerbs and stall lines. The ground beside the frontage roads follows the flight at 2.5 m. Players and infected walk on the same ground.
+- Added surveyed trees, fences, lot lamps, pole signs and billboards. Every business name and advert is invented.
+- Facades of ordinary houses and shops, and the wings of three apartment blocks finished after the flight, remain estimates.
+
 ## Uptown: 15th Street to Dean Keeton
 
 - Rebuilt [1,097 buildings](docs/uptown.md) from the 2017 roof survey, with models of the state offices, the Blanton Museum and its plaza, "Austin", the stadium, Moody Center, the LBJ Library and seven blocks of shops on the Drag. Added 4,847 surveyed trees, 919 paths and the Speedway walking street.
