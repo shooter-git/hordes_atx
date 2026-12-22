@@ -1,4 +1,4 @@
-import { test as base, expect, type Page, type TestInfo } from '@playwright/test'
+import { test as base, expect, type BrowserContext, type Page, type TestInfo } from '@playwright/test'
 import { readFileSync, writeFileSync } from 'node:fs'
 import type { Simulation } from '../src/sim'
 import baseline from './baselines/swiftshader-low.json' with { type: 'json' }
@@ -257,6 +257,50 @@ test('keyboard can complete the final encounter', async ({page}) => {
   await expect(page.locator('#panel h2')).toHaveText('Overrun')
 })
 
+// How long this machine takes over one fixed picture that has nothing of the
+// game in it, in milliseconds. The hosted runners come in two kinds, one about
+// half as fast as the other.
+async function pace(context: BrowserContext) {
+  const page = await context.newPage()
+  const ms = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 466
+    canvas.height = 262
+    const gl = canvas.getContext('webgl2')!
+    const program = gl.createProgram()!
+    for (const [kind, source] of [
+      [gl.VERTEX_SHADER, `#version 300 es
+        void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1., 0, 1); }`],
+      [gl.FRAGMENT_SHADER, `#version 300 es
+        precision highp float;
+        out vec4 color;
+        void main() {
+          vec3 p = vec3(gl_FragCoord.xy * .01, 1.);
+          for (int i = 0; i < 80; i++) p = fract(p.yzx * 1.7 + sin(p.zxy) * .5) + inversesqrt(p.xyz * p.xyz + 1.);
+          color = vec4(p, 1.);
+        }`]
+    ] as const) {
+      const shader = gl.createShader(kind)!
+      gl.shaderSource(shader, source)
+      gl.compileShader(shader)
+      gl.attachShader(program, shader)
+    }
+    gl.linkProgram(program)
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error('The pace picture did not compile')
+    gl.useProgram(program)
+    const times: number[] = []
+    for (let i = 0; i < 40; i++) {
+      const start = performance.now()
+      gl.drawArrays(gl.TRIANGLES, 0, 3)
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
+      times.push(performance.now() - start)
+    }
+    return times.slice(8).sort((a, b) => a - b)[16]
+  })
+  await page.close()
+  return ms
+}
+
 for (const quality of ['Low', 'Medium']) {
   test('frame timing at ' + quality, async ({page}, info) => {
     const cpuRate = Number(process.env.ATX_CPU_RATE ?? 1)
@@ -264,6 +308,7 @@ for (const quality of ['Low', 'Medium']) {
       const session = await page.context().newCDPSession(page)
       await session.send('Emulation.setCPUThrottlingRate', {rate: cpuRate})
     }
+    const paceMs = await pace(page.context())
     // Match bench/traverse's six simulation ticks per browser frame.
     // Slow software renderers must not advance the horde to the result
     // screen mid-sample. performance.now() and the RAF cadence stay real.
@@ -319,7 +364,7 @@ for (const quality of ['Low', 'Medium']) {
         p50: sorted[22], p90: sorted[40], fps: 1000 * deltas.length / deltas.reduce((a,b) => a+b),
         intervalsMs: deltas}
     })
-    const report = {quality, cpuRate, ...result}
+    const report = {quality, cpuRate, paceMs, ...result}
     console.log(JSON.stringify(report))
     writeFileSync(info.outputPath('frames.json'), JSON.stringify(report, null, 2))
     expect(result.frameCount).toBe(45)
@@ -327,10 +372,12 @@ for (const quality of ['Low', 'Medium']) {
     expect(result.draws).toBeGreaterThan(0)
     if (quality === 'Medium') expect(result.draws).toBeLessThan(800)
     // Compare against the original Low software rasterizer trace. The median
-    // guards sustained work. Retain the stricter 450 ms cap on the slow tail.
+    // guards sustained work. The slow tail keeps its stricter 450 ms cap on a
+    // machine that draws the fixed picture in 12 ms; a slower one gets as much
+    // longer, up to double.
     if (quality === 'Low' && cpuRate === 1) {
       expect(result.p50).toBeLessThan(baseline.p50 * 1.35)
-      expect(result.p90).toBeLessThan(Math.min(450, baseline.p90 * 1.35))
+      expect(result.p90).toBeLessThan(Math.min(450 * Math.min(2, Math.max(1, paceMs / 12)), baseline.p90 * 1.35))
     }
   })
 }
