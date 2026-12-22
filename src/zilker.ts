@@ -256,6 +256,24 @@ export function besideZilker<M extends Pick<World, 'roads' | 'sidewalks' | 'tree
   }
 }
 
+/** The world as it is drawn, with what the park took of the first map put back. */
+export function withoutZilker(world: World): World {
+  const park = world.zilker,
+    first = park?.first
+  if (!park || !first) return world
+  const taken = (list: Road[] = []) => list.filter((r) => beside(park, r)[0] !== r)
+  return {
+    ...world,
+    water: first.water,
+    boundary: first.boundary,
+    buildings: world.buildings.filter((b) => !(park.buildings as Building[]).includes(b)),
+    roads: [...world.roads, ...taken(first.roads)],
+    sidewalks: world.sidewalks && [...world.sidewalks, ...taken(first.sidewalks)],
+    trees: world.trees && [...world.trees, ...(first.trees ?? []).filter(([x, z]) => park.has(x, z))],
+    zilker: undefined,
+  }
+}
+
 /** The world with the park in it. The first map's own lists keep their order. */
 export function joinZilker(world: World, park: Zilker): World {
   park.first = world

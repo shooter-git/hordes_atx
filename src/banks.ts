@@ -1,3 +1,4 @@
+import { withoutZilker } from './zilker'
 import { landings } from './landingPlan'
 import * as T from 'three'
 import { grove } from './trees'
@@ -182,9 +183,9 @@ export const embankment = (world: World, ground: (x: number, z: number) => numbe
 export function* shoring(world: World, ground: (x: number, z: number) => number): Generator<void, T.Group> {
   const group = new T.Group()
   group.name = 'Lady Bird Lake margins'
-  // The first map's shore is laid out from the first map's lists.
+  // The first map's shore is laid out as it was before the park joined it.
   const park = world.zilker,
-    first = park?.first ?? world
+    first = withoutZilker(world)
   const stand = riverStand(first, ground)
   if (stand.length) group.add(riparian(stand, ground))
   yield
