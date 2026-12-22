@@ -598,5 +598,128 @@
         ]
       }
     }
+  },
+  "zilker": {
+    "bounds": [
+      -97.785,
+      30.256,
+      -97.756,
+      30.2755
+    ],
+    "files": {
+      "3097424d1.laz": {
+        "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/laz/USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097424d1_LAS_2019.laz",
+        "provider": "USGS National Map, TX Central B1 2017",
+        "bytes": 88919365,
+        "sha256": "29a280387939e097af4b12a99382a290063bc14f57707dcdd288856aae6fa57a",
+        "version": "2026-12-22"
+      },
+      "3097424d3.laz": {
+        "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/USGS_LPC_TX_Central_B1_2017_LAS_2019/laz/USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097424d3_LAS_2019.laz",
+        "provider": "USGS National Map, TX Central B1 2017",
+        "bytes": 104694230,
+        "sha256": "d52b6c442bd115716fb860b493ec958feafba48a9037d769070a04f409b0af1f",
+        "version": "2026-12-22"
+      },
+      "osm-0.json": {
+        "url": "https://api.openstreetmap.org/api/0.6/map.json?bbox=-97.7850,30.2560,-97.7712,30.2655",
+        "provider": "© OpenStreetMap contributors, Open Database License 1.0",
+        "bytes": 2308710,
+        "sha256": "a1ba936cdf70f5e3d390e10e5a1072b1a5b830adf3771ecb5ab032c805bef7aa",
+        "version": "2026-12-22"
+      },
+      "osm-1.json": {
+        "url": "https://api.openstreetmap.org/api/0.6/map.json?bbox=-97.7850,30.2655,-97.7712,30.2755",
+        "provider": "© OpenStreetMap contributors, Open Database License 1.0",
+        "bytes": 1716971,
+        "sha256": "122eaafca6a779b574b8f2f9d2bad9ab258c12e2f63e237678748a1b7c938696",
+        "version": "2026-12-22"
+      },
+      "osm-2.json": {
+        "url": "https://api.openstreetmap.org/api/0.6/map.json?bbox=-97.7712,30.2560,-97.7560,30.2655",
+        "provider": "© OpenStreetMap contributors, Open Database License 1.0",
+        "bytes": 4649176,
+        "sha256": "ce122998a21eccb1945d460c4b4439ce338342a2f56b69c2eda8a719ee3e5225",
+        "version": "2026-12-22"
+      },
+      "osm-3.json": {
+        "url": "https://api.openstreetmap.org/api/0.6/map.json?bbox=-97.7712,30.2655,-97.7560,30.2755",
+        "provider": "© OpenStreetMap contributors, Open Database License 1.0",
+        "bytes": 3905867,
+        "sha256": "dcb2ebaca7d1376a6f4e8f61d5adac3808f7bb6e7ef996761b21ed52be17d32c",
+        "version": "2026-12-22"
+      },
+      "trees.json": {
+        "url": "https://datahub.austintexas.gov/resource/wrik-xasw.json?%24select=geometry%2Cdiameter%2Cspecies&%24limit=50000&%24where=within_box%28geometry%2C30.2755%2C-97.785%2C30.256%2C-97.756%29",
+        "provider": "City of Austin open data",
+        "bytes": 347967,
+        "sha256": "f60feb559fa23b1312102e4cfd519bb66d4c61a3bf5c9b7701fe114a96ef5434",
+        "version": "2026-12-22"
+      },
+      "buildings.geojson": {
+        "url": "https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/0",
+        "provider": "City of Austin open data",
+        "bytes": 1721955,
+        "sha256": "1973f3f001208b5e9d16d0105c0eb17bfa4774d95690d820a4a112d4409e1e91",
+        "features": 3032,
+        "version": "2026-12-22"
+      },
+      "cover.geojson": {
+        "url": "https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/1",
+        "provider": "City of Austin open data",
+        "bytes": 12577322,
+        "sha256": "221bc857d8947ba811821922ef9d2a6f77572b71bc6329def2bcb3667a4ab918",
+        "features": 10853,
+        "version": "2026-12-22"
+      },
+      "streets.geojson": {
+        "url": "https://maps.austintexas.gov/gis/rest/Shared/Property/MapServer/1",
+        "provider": "City of Austin open data",
+        "bytes": 136658,
+        "sha256": "b823bde6b3db230aa4adfa3a5c9bebb7c53594690c5fd364efbff754f0dca3aa",
+        "features": 449,
+        "version": "2026-12-22"
+      },
+      "lakes.geojson": {
+        "url": "https://maps.austintexas.gov/gis/rest/Shared/Environmental_1/MapServer/6",
+        "provider": "City of Austin open data",
+        "bytes": 325090,
+        "sha256": "f1de689f3dbd8e962db4048643c5c396014495cddf9c004d05b1052e4e78ea77",
+        "features": 1,
+        "version": "2026-12-22"
+      },
+      "creeks.geojson": {
+        "url": "https://maps.austintexas.gov/gis/rest/Shared/Environmental_1/MapServer/5",
+        "provider": "City of Austin open data",
+        "bytes": 84657,
+        "sha256": "2c0df71a525bd3e2ba901bec29d9ffa288bb266cce3dfb04d422ff0adb206ad9",
+        "features": 208,
+        "version": "2026-12-22"
+      },
+      "rimrock.geojson": {
+        "url": "https://maps.austintexas.gov/gis/rest/Shared/Environmental_1/MapServer/3",
+        "provider": "City of Austin open data",
+        "bytes": 13359,
+        "sha256": "b6ad8776613d13b2fa947b6eee2b45b5e14bf5abfecf193977a5020a77239d26",
+        "features": 24,
+        "version": "2026-12-22"
+      },
+      "trails.geojson": {
+        "url": "https://maps.austintexas.gov/gis/rest/Shared/Transportation_1/MapServer/5",
+        "provider": "City of Austin open data",
+        "bytes": 71074,
+        "sha256": "590fa63f3e8761942ca05878a1fc376e7b54a33eabaa764883d6f6eb0c4411a0",
+        "features": 119,
+        "version": "2026-12-22"
+      },
+      "sidewalks.geojson": {
+        "url": "https://maps.austintexas.gov/gis/rest/Shared/Transportation_1/MapServer/15",
+        "provider": "City of Austin open data",
+        "bytes": 504261,
+        "sha256": "860245a8a7985626e1a8f5367e221c546e45c50c43a3c9149aa6053de8918e51",
+        "features": 1716,
+        "version": "2026-12-22"
+      }
+    }
   }
 }
