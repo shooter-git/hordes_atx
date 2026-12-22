@@ -37,6 +37,8 @@ def tops():
     peak = (smooth == maximum_filter(smooth, 9)) & (smooth > 3.1)
     for j, i in zip(*np.nonzero(peak)):
         h = np.percentile(height[max(0, j - 3) : j + 4, max(0, i - 3) : i + 4], 90)
+        if h < 3:  # a wire or a pole, not a crown
+            continue
         reach = []
         for a in np.linspace(0, 2 * np.pi, 16, endpoint=False):
             r = 1.0
