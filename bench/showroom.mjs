@@ -556,6 +556,11 @@ const run = {
       console.log('hunt', name, await done, [...new Set(told)].join(' '))
     }
     const say = () => {
+      // A Howler keeps its distance; the camera keeps up with it, and leaves it no breath for shrieking.
+      window.follow = () => {
+        if (M.beast) M.beast.mind.hoarse = 9
+        live(2, { yaw: P.yaw, pitch: P.pitch, aim: true, ...(Math.hypot(M.x - P.x, M.z - P.z) > 6 ? { forward: 1, sprint: true } : {}) })
+      }
       window.said = (m) => (m.beast ? atx.game.horde.menagerie.moves(m.kind)[m.beast.move].name + m.beast.phase : '')
     }
     await p.evaluate(say)
@@ -566,9 +571,11 @@ const run = {
         Object.assign(P, at(0, 0), { yaw: base.yaw, pitch: 0 })
         window.M = atx.sim.spawn(at(kind === 'spire' ? 16 : 9, 1), '', kind)
         Object.assign(M, { yaw: base.yaw + Math.PI, alert: 30 })
+        if (kind === 'howler') atx.game.hands.scale.setScalar(0.0001)
         if (kind === 'howler') for (let i = 0; i < 16; i++) atx.sim.spawn(at(20 + (i % 5) * 3, ((i * 7.3) % 20) - 10), '', 'shambler')
       })('${kind}')`, (t) => {
-        live(2)
+        if (M.kind === 'howler') follow()
+        else live(2)
         watch({ x: M.x, y: M.y + 1.1, z: M.z }, 0.2)
         P.hp = 100
         return said(M)
@@ -635,8 +642,7 @@ const run = {
       Object.assign(M, { alert: 30 })
       for (let i = 0; i < 26; i++) atx.sim.spawn(at(19 + (i % 7) * 3, ((i * 7.3) % 24) - 12), '', 'shambler')
     }, (t) => {
-      // It keeps its distance; the camera keeps up with it.
-      live(2, Math.hypot(M.x - P.x, M.z - P.z) > 7 ? { yaw: P.yaw, forward: 1, sprint: true } : {})
+      follow()
       if (t > 5 && M.beast.mind.rest > 0.2) M.beast.mind.rest = 0.2
       if (t > 5.5 && t < 9 && said(M).startsWith('swell') && M.beast.t > 1) atx.sim.damage(M, P, 50, 'left lung')
       watch({ x: M.x, y: M.y + 1.3, z: M.z }, 0.2)
