@@ -29,6 +29,10 @@ export const terrace = 14.5,
   garageEast = 20.3,
   patrolRoof = 28.03,
   patrolTop = 28.75
+// The three decks of the garage that can be entered. They follow its record in
+// data/parkingSites.json, which the openings have to line up with.
+export const deckLevels = [12.35, 15.0, 17.65],
+  deckRise = 2.65
 // How far the doors stand behind the wall plane, and the two storeys above.
 export const doorDepth = 3.2,
   lowDepth = 1.5,
@@ -151,6 +155,34 @@ export const gateStations = () => {
   const n = Math.ceil((gate.open - 0.2) / 0.4)
   return Array.from({ length: n + 1 }, (_, j): Point => [gate.U - ((gate.open - 0.2) * j) / n, gate.v])
 }
+// Yard lights. Poles stand in the line of the fence, so they block nothing
+// new; the rest hang on walls. [u, v, height above grade, arm u, arm v].
+export const policeLamps: { at: Point; h: number; arm: Point; pole: boolean }[] = [
+  { at: [23.87, 31], h: 6.4, arm: [-1.4, 0], pole: true },
+  { at: [24.36, 56.86], h: 7.2, arm: [-1.2, 1.2], pole: true },
+  { at: [14.2, 56.9], h: 7.2, arm: [0, 1.6], pole: true },
+  { at: [-4, 49], h: 5.2, arm: [0.7, 0], pole: false },
+  { at: [-4, 62.4], h: 5.2, arm: [0.7, 0], pole: false },
+  { at: [-11.3, 74.5], h: 5.2, arm: [0.7, 0], pole: false },
+  { at: [-46, 72.5], h: 4.6, arm: [-0.7, 0], pole: false },
+  { at: [-56, 64.95], h: 6.6, arm: [0, 0.8], pole: false },
+  { at: [-70, 64.95], h: 6.6, arm: [0, 0.8], pole: false },
+]
+// Where light from these, the entrances and the garage mouth reaches the
+// ground: [u, v, strength, spread]. Read by the street lamp map.
+export const policePools: [number, number, number, number][] = [
+  ...policeLamps.map(({ at: [u, v], arm: [a, b], pole }): [number, number, number, number] => [
+    u + a * 2.6,
+    v + b * 2.6,
+    pole ? 250 : 235,
+    pole ? 22 : 14,
+  ]),
+  [7, -4.2, 190, 8],
+  [24.6, 4.5, 170, 7],
+  [-61.8, -4.4, 215, 6],
+  [-39.8, 3.5, 190, 7],
+  [-24, 83, 180, 9],
+]
 export const policePosts = () =>
   [...fenceStations(), ...gateStations()].map((p) => {
     const [x, z] = site.point(...p)

@@ -3,6 +3,7 @@ import { clearedByCourts, courtsId, courtsPlaza, courtsPoint, courtsPosts, court
 import { courtsShrubs } from './civilCourts'
 import { policeId, policePoint, policePosts, yardTrees } from './policeHqPlan'
 import { policeShrubs } from './policeHq'
+import { policeBacking, policeYard } from './policeYard'
 import {hillGardens} from './westSeventhHillGardens'
 import {westSeventhHillSigns,westSeventhHillSignPosts} from './westSeventhHillSigns'
 import {westEighthSigns,westEighthSignPosts} from './westEighthSigns'
@@ -959,6 +960,7 @@ export class Downtown extends T.Group {
       worksiteFloor(floor, this.ground)
       this.add(floor.mesh(cityPaint))
     }
+    fills.get(policeId)?.push(...policeBacking())
     this.fill = new ParkingFill(fills)
     this.add(this.fill)
     this.land = group
@@ -1200,6 +1202,7 @@ export class Downtown extends T.Group {
           secondArrivalRoad(road,this.ground)
           if(near)secondArrival(mat,lighting,this.ground)
         }
+        if(b.id===policeId)policeYard(road,this.ground,near)
         if(b.id==="622486"||b.id==="527480"||b.id==="462758")gatewayPaving(b.id,road,mat,this.ground)
         if(near&&b.id==="626371")bicycleDocks(upperDocks[0],mat,lighting,this.ground,1,[0,1,4],.08,true)
         if(near&&b.id==="507924")bicycleDocks(upperDocks[1],mat,lighting,this.ground,1,[1,3,4,6],.08,true)

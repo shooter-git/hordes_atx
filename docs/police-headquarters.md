@@ -32,10 +32,18 @@ Roofs follow the 2017 USGS flight (tiles 3097433c1 and c2), in metres above the 
 
 Against the highest building return in each half-metre cell, a metre inside the outline, 651650 has 23,978 cells with a median difference of 0.04 m and a 90th percentile of 1.66 m. The largest is 32.17 m, at a gap between roofs that the model covers. The second garage has 10,740 cells, a median of 0.34 m, a 90th percentile of 1.86 m and a maximum of 10.07 m. The same flight was used to set the heights, so this checks the fit and is not independent evidence.
 
+## After dark
+
+Lamps in the entrance soffit, over the name, in the corner bed, along the foot of the east wall and above the banner light what they stand by. Offices keep more windows lit than their neighbours do, in uneven groups. The yard and the lots have poles in the fence line and lamps on the walls, and both garages burn their ceiling fittings. None of these fittings was surveyed. They all go out with the power grid.
+
+The glow is part of the shared building material: a surface stores its distance from a row of lamps in reserved texture coordinates (`floodBrick`, `floodWall`, `floodPool` in `src/windowGrid.ts`), and the ground reads the street lamp map. It costs no extra lights or draw calls.
+
 ## What is inferred
 
 - The south and west walls of headquarters, their ribbon windows, both garage facades and every wall of the patrol building.
 - The rolling doors, their sign and the use of the drive beside the garage as the sallyport.
+- The levels of the garage facades. They follow the three playable decks, so the real decks, ramps and lamps show through the openings. The view passes, but the low wall and the cables above it still stop people and bullets.
+- Repairs, sealed cracks, oil and wheel stops in the yard and lots. Brick size, movement joints, and the stains below copings and sills.
 - Stalls, trees, the card reader and the position of the gate. The fence follows its mapped line approximately. The poles stand 4 to 7 m from their mapped nodes because the photographs place them in the entrance court.
 - The six barriers at the steps, from other scenes of the same kind. A way through is left on both flights.
 - The southbound frontage road was drawn as two lanes over a four-lane street. The drawn road is now 13.2 m wide between the same junctions. The simulation keeps the City centreline.

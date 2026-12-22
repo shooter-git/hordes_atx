@@ -67,9 +67,9 @@ The browser checks rotate every short effect, force a failed Opus stream and a m
 
 ## Soundtrack
 
-The recorded soundtrack is off until it goes live. `live` in `src/soundtrack.ts` switches it on for everyone, and `?music=1` in the address plays it before then (`?music=0` turns it off after). While it is off, or when its files are missing, the generated horde pulse and win chord keep the music bus.
+The recorded soundtrack is live: `live` in `src/soundtrack.ts` is `true`, and `?music=0` in the address turns it off (`?music=1` turns it on whatever `live` says). While it is off, or when its files are missing, the generated horde pulse and win chord keep the music bus.
 
-The songs are composed and mixed in HO[LO]. Their sources live in the private `.holo/` repository, and `holo build` writes each one to `assets/music/` as a WAV with a `.cues.json` beside it. `npm run music` encodes them for the browser: `public/music/<piece>.webm` (Opus, 112 kb/s), `.mp3` (the fallback) and `music.json` with each song's length, bar and loop. `public/music/` is ignored by Git until the soundtrack goes live.
+The songs are composed and mixed in HO[LO]. Their sources live in the private `.holo/` repository, and `holo build` writes each one to `assets/music/` as a WAV with a `.cues.json` beside it. `npm run music` encodes them for the browser: `public/music/<piece>.webm` (Opus, 112 kb/s), `.mp3` (the fallback) and `music.json` with each song's length, bar and loop. Those encoded files are committed; the WAVs and the `.holo/` sources never are.
 
 | Moment | Song | Plays |
 | --- | --- | --- |
@@ -90,10 +90,10 @@ The Grackle comes first, then a Gorger, then a horde, then the time of day. The 
 - A built song's file is its loop with the loop's first 4 s repeated after it. The player jumps back 2 s into that repeat, so neither end of the file, where an MP3's lead-in or padding sits, is ever in the join.
 - A browser that can't decode the Opus files switches every song to MP3.
 
-To go live:
+To change a song:
 
-1. `holo build`, then `npm run music`.
-2. Set `live` to `true` in `src/soundtrack.ts`.
-3. Remove `/public/music/` from `.gitignore` and commit the files.
-4. Run `npm run size`. The build budget is All the Spaces' whole-download limit for a creation: 120 MB of built files at full size, counted in 1024 × 1024-byte megabytes. In December 2026 the game was 52.6 MB, and the nine songs added 24.3 MB in both formats, which left 3 MB to spare under the 80 MB limit of the time. With only the Opus files they add 12.8 MB. None of the songs load with the page: Breach and the two endings download after the first click, and the rest when their moment comes.
-5. Decide whether the offline cache keeps the music: `runtimeFiles` in `vite.config.ts` doesn't list `music/` yet.
+1. Send it from the studio, then `holo build` (it rebuilds every song) and `npm run music` (or `node pipeline/music.mjs <folder of WAVs>`).
+2. Commit `public/music/` and run `npm run size`. The build budget is All the Spaces' whole-download limit for a creation: 120 MB of built files at full size, counted in 1024 × 1024-byte megabytes. In December 2026 the game is 76.1 MB and the nine songs add 24.9 MB in both formats, 101.0 MB together; with only the Opus files they'd add 13.0 MB. None of the songs load with the page: Breach and the two endings download after the first click, and the rest when their moment comes.
+3. The ATS pack credits each file in `public/music/` as the game's own (`ats/pack.mjs`).
+
+The offline cache doesn't keep the music (`runtimeFiles` in `vite.config.ts`), so a first visit stays light. Offline, it plays only songs the browser still holds, and when it can't fetch `music.json` the generated pulse keeps the music bus.

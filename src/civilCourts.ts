@@ -70,7 +70,7 @@ function precast(o: Pass, f: Face, l: number, r: number, y: number, Y: number, s
   if (!o.near) return f.plate(pale[seed % 2], (l + r) / 2, (y + Y) / 2, d, r - l, Y - y)
   for (let low = y, k = 0; low < Y - 0.01; k++) {
     const top = Math.min(Y, k ? low + storey * 3 : level(Math.floor((low - floor) / storey + 0.02) + 2))
-    const n = Math.max(1, Math.round((r - l) / 1.45))
+    const n = Math.max(1, Math.round((r - l) / 1.7))
     let x = l
     for (let i = 0; i < n; i++) {
       const h = hash('p' + seed + ',' + k + ',' + i),
@@ -92,7 +92,7 @@ function strip(o: Pass, f: Face, l: number, r: number, y: number, Y: number, see
   for (let k = first; level(k) < Y - 0.4; k++) {
     if (level(k) < y - 0.6) continue
     f.plate(0x24383b, m, level(k) + 0.42, d + 0.02, w, 0.84)
-    if (o.near) f.plate(mullion, m, level(k) + 2.9, d + 0.03, w, 0.05)
+    if (o.near && k < 8) f.plate(mullion, m, level(k) + 2.9, d + 0.03, w, 0.05)
   }
   if (!o.near) return
   for (let i = 0; i <= cols; i++) f.plate(mullion, l + (w * i) / cols, (y + Y) / 2, d + 0.045, 0.07, Y - y)
@@ -101,8 +101,13 @@ function strip(o: Pass, f: Face, l: number, r: number, y: number, Y: number, see
 function lines(o: Pass, f: Face, y: number, Y: number) {
   for (let k = 1; level(k) < Y - 0.7; k++) {
     if (level(k) < y - 0.3) continue
-    if (o.near) shelf(f, band, f.m, f.length, level(k) - 0.17, 0.34, 0.11)
-    else f.plate(band, f.m, level(k), 0.06, f.length, 0.36)
+    if (o.near) {
+      // Face and underside. The top and ends of these thin lines never show.
+      const low = level(k) - 0.17
+      f.plate(band, f.m, level(k), 0.11, f.length, 0.34)
+      f.g.quad(f.at(0, low, 0), f.at(f.length, low, 0), f.at(f.length, low, 0.11), f.at(0, low, 0.11), band)
+    }
+    if (!o.near) f.plate(band, f.m, level(k), 0.06, f.length, 0.36)
   }
   shelf(f, band, f.m, f.length, Y - 0.42, 0.42, 0.13)
 }
@@ -151,7 +156,8 @@ function guadalupe(o: Pass) {
   const { g, near, light } = o,
     f = side(o, 0, 0, 0, -73.46),
     L = f.length
-  for (let k = 2; k < 12; k++) {
+  // Two storeys at a time: the terraces are cut on the same pairs of floors.
+  for (let k = 2; k < 12; k += 2) {
     const cuts = voids.filter((q) => k >= q[2] && k < q[3]).sort((a, b) => a[0] - b[0])
     let x = 0
     for (const [l, r] of [...cuts, [L, L] as const]) {
@@ -160,12 +166,11 @@ function guadalupe(o: Pass) {
           m = (x + l) / 2,
           cols = Math.max(1, Math.round(w / 1.5)),
           y = level(k)
-        windows(f, teal, m, w, y, y + storey, 0, cols, 1, 600 + k * 53 + Math.round(x))
-        f.plate(0x22373a, m, y + 0.5, 0.02, w, 1.35)
+        windows(f, teal, m, w, y, y + 2 * storey, 0, cols, 2, 600 + k * 53 + Math.round(x))
+        for (const h of [0, storey]) f.plate(0x22373a, m, y + h + 0.5, 0.02, w, 1.35)
         if (near) {
-          for (let i = 0; i <= cols; i++) f.plate(mullion, x + (w * i) / cols, y + storey / 2, 0.05, 0.07, storey)
-          f.plate(mullion, m, y + 1.2, 0.055, w, 0.06)
-          f.plate(mullion, m, y + 3.95, 0.055, w, 0.06)
+          for (let i = 0; i <= cols; i++) f.plate(mullion, x + (w * i) / cols, y + storey, 0.05, 0.07, 2 * storey)
+          for (const h of [1.2, 3.95, storey + 1.2, storey + 3.95]) f.plate(mullion, m, y + h, 0.055, w, 0.06)
         }
       }
       x = r
@@ -278,11 +283,14 @@ function tower(o: Pass) {
   unit(-22, -52, -7.5, -10, wings, plantTop, 0x9ba0a1)
   unit(-31, -24, -24.5, -14.5, coreDeck, peak)
   if (near) {
-    unit(-38, -44, -33.5, -38, coreDeck, level(13) + 2.9)
-    unit(-37, -68, -32, -63, wings, wings + 1.9)
-    unit(-14, 2.5, -8.5, 7, wings, wings + 1.9)
-    unit(-19, -66, -13, -60, wings, wings + 2.1)
-    unit(-18, -44, -12, -36, plantTop, plantTop + 1.3)
+    // Small units stand behind the parapets, too far off to count louvres.
+    const small = (u: number, v: number, U: number, V: number, y: number, Y: number) =>
+      mechanical({ ...o, near: false }, [frame.rect(u, v, U, V), y, Y], 0x7f8587)
+    small(-38, -44, -33.5, -38, coreDeck, level(13) + 2.9)
+    small(-37, -68, -32, -63, wings, wings + 1.9)
+    small(-14, 2.5, -8.5, 7, wings, wings + 1.9)
+    small(-19, -66, -13, -60, wings, wings + 2.1)
+    small(-18, -44, -12, -36, plantTop, plantTop + 1.3)
   }
 }
 
@@ -322,7 +330,7 @@ function lobby(o: Site) {
     [-9.4, -31, 1.7, 6.3],
     [-12, -33.4, 1.2, 5.6],
   ]) {
-    const n = near ? 14 : 7
+    const n = near ? 12 : 7
     for (let i = 0; i < n; i++) {
       const p = (j: number, h: number, k = r) => at(u + k * Math.cos((j * 2 * Math.PI) / n), floor + y + h, v + k * Math.sin((j * 2 * Math.PI) / n))
       g.quad(p(i, 0), p(i + 1, 0), p(i + 1, 0.5), p(i, 0.5), 0x3c4a40)
@@ -367,8 +375,15 @@ function porch(o: Site) {
   ]
   g.cap(place(slab), deckY, deck[0])
   if (near) {
-    for (let u = -42; u < -6; u += 2.6) box(0xa9a497, u, deckY + 0.004, u < face.stone ? 1.5 : -0.6, 0.02, 0.006, u < face.stone ? 5 : 9.4)
-    for (const v of [-6.3, -3.2, 0, 3]) box(0xa9a497, -12.6, deckY + 0.004, v, 12.4, 0.006, 0.02)
+    const joint = (u: number, v: number, U: number, V: number) => {
+      const y = deckY + 0.007
+      g.quad(at(u, y, v), at(u, y, V), at(U, y, V), at(U, y, v), 0xa9a497)
+    }
+    for (let u = -42; u < -6; u += 2.6) {
+      const [v, half] = u < face.stone ? [1.5, 2.5] : [-0.6, 4.7]
+      joint(u - 0.01, v - half, u + 0.01, v + half)
+    }
+    for (const v of [-6.3, -3.2, 0, 3]) joint(-18.8, v - 0.01, -6.4, v + 0.01)
   }
   pave(deck, ramp.u, ramp.foot - 2.4, ramp.U, ramp.v, 0.075)
   g.cap(place([[ramp.u, ramp.v], [ramp.u, sideSteps.v], [ramp.U, sideSteps.v], [ramp.U, ramp.v]]), deckY, deck[1])
@@ -422,7 +437,11 @@ function porch(o: Site) {
   ]
   g.cap(place(lid), soffit, wood)
   if (near)
-    for (let v = 0.4; v < 11.4; v += 0.95) box(0xa58c6c, v > 9.5 ? -12.6 : -21.4, soffit - 0.006, v, v > 9.5 ? 19 : 37, 0.012, 0.03)
+    for (let v = 0.4; v < 11.4; v += 0.95) {
+      const [u, half] = v > 9.5 ? [-12.6, 9.5] : [-21.4, 18.5],
+        y = soffit - 0.012
+      g.quad(at(u - half, y, v + 0.015), at(u - half, y, v - 0.015), at(u + half, y, v - 0.015), at(u + half, y, v + 0.015), 0xa58c6c)
+    }
   if (light) {
     for (const [u, v] of [[-12, 8.6], [-12, 5.4], [-12, 2.2], [-12, -1], [-12, -4.2]]) box(0xffecc8, u, soffit - 0.03, v, 6.4, 0.04, 0.14, 0, light)
     for (let u = -36; u < -18; u += 4.4) box(0xffe8c0, u, soffit - 0.03, 4, 0.3, 0.04, 0.3, 0, light)
@@ -505,24 +524,24 @@ function streets(o: Site) {
     { pave, masonry, bench, bollard, box, place, block, height } = props
   // Unit paving from the building to each kerb.
   const units = [0xa49c8d, 0xa1998a, 0xa79f90]
-  pave(units, -1.55, -78.4, 5.0, -37.4, 0.062, 2.2)
-  pave(units, -1.55, -37.4, 5.6, sideSteps.v, 0.062, 2.2)
-  pave(units, sideSteps.U, sideSteps.v, 6.0, 1.8, 0.062, 2.2)
-  pave(units, -0.5, 1.8, 6.0, 13.9, 0.062, 2.2)
-  pave(units, -18, 11.6, -0.5, 14.2, 0.062, 2.2)
-  pave(units, -78, 11.6, -18, 15.0, 0.062, 2.2)
-  pave(units, steps.u, steps.foot, steps.U, 11.6, 0.062, 2.2)
-  pave(units, -79, 8.25, -51.1, 11.6, 0.062, 2.2)
-  pave(units, -51.1, 4.62, -43.8, 11.6, 0.062, 2.2)
-  pave(units, -82.7, -78.4, -1.55, -74.1, 0.062, 2.2)
-  pave(units, -91.8, -78.4, -82.75, -57.1, 0.062, 2.2)
-  pave(units, -91.8, -57.1, -83.75, -40.6, 0.062, 2.2)
-  pave(units, -91.8, -40.6, -82.75, -17.4, 0.062, 2.2)
-  pave(units, -91.8, -17.4, -82.75, -13.4, 0.062, 2.2)
-  pave(units, -82.75, stair.v, -79.45, -13.4, 0.062, 2.2)
+  pave(units, -1.55, -78.4, 5.0, -37.4, 0.062, 3.3)
+  pave(units, -1.55, -37.4, 5.6, sideSteps.v, 0.062, 3.3)
+  pave(units, sideSteps.U, sideSteps.v, 6.0, 1.8, 0.062, 3.3)
+  pave(units, -0.5, 1.8, 6.0, 13.9, 0.062, 3.3)
+  pave(units, -18, 11.6, -0.5, 14.2, 0.062, 3.3)
+  pave(units, -78, 11.6, -18, 15.0, 0.062, 3.3)
+  pave(units, steps.u, steps.foot, steps.U, 11.6, 0.062, 3.3)
+  pave(units, -79, 8.25, -51.1, 11.6, 0.062, 3.3)
+  pave(units, -51.1, 4.62, -43.8, 11.6, 0.062, 3.3)
+  pave(units, -82.7, -78.4, -1.55, -74.1, 0.062, 3.3)
+  pave(units, -91.8, -78.4, -82.75, -57.1, 0.062, 3.3)
+  pave(units, -91.8, -57.1, -83.75, -40.6, 0.062, 3.3)
+  pave(units, -91.8, -40.6, -82.75, -17.4, 0.062, 3.3)
+  pave(units, -91.8, -17.4, -82.75, -13.4, 0.062, 3.3)
+  pave(units, -82.75, stair.v, -79.45, -13.4, 0.062, 3.3)
   pave([0x97928a, 0x959088], -91.8, -13.4, -82, -4.9, 0.064, 2.4)
-  pave(units, -91.8, -4.9, -79.45, 10.2, 0.062, 2.2)
-  pave(units, -84, 10.2, -78, 12.2, 0.062, 2.2)
+  pave(units, -91.8, -4.9, -79.45, 10.2, 0.062, 3.3)
+  pave(units, -84, 10.2, -78, 12.2, 0.062, 3.3)
   if (!near) return
   // Raised kerbside beds with benches, as built along Guadalupe and 18th.
   for (const [u, v, U, V] of [
@@ -630,9 +649,10 @@ function plazaDeck(o: Site) {
   block(0xe1dfd8, place([[a, b], [a, d], [c, d], [c, b]]), floor, t)
   if (near) for (let i = 1; i < 5; i++) box(0xc6c4bd, (a + c) / 2, floor + (i * (t - floor)) / 5, (b + d) / 2, c - a + 0.02, 0.03, d - b + 0.02)
   // The garage mouth's sign; the opening itself is cut with its ramp.
-  const mouth = side(o, -79.42, -14, -79.42, -4.2)
-  box(0x2d4f7c, -79.5, 36.45, -9.1, 0.06, 0.62, 3.4)
-  if (near) lettering(mouth, 'PARKING', mouth.m, 36.45, 0.13, 0.36, 0xeef0ee)
+  const mouth = side(o, -79.9, -14, -79.9, -4.2)
+  box(0x1e3a66, -79.95, 36.9, -9.1, 0.1, 1.0, 5.6)
+  if (near) lettering(mouth, 'PARKING', mouth.m, 36.9, 0.12, 0.7, 0xf1f2ee, undefined, 0.95)
+  if (light) box(0xfff0d0, -80.12, 37.5, -9.1, 0.1, 0.05, 5, 0, light)
 }
 function plazaRooms(o: Site) {
   const { near, light, props } = o,

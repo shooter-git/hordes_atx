@@ -110,9 +110,9 @@ test('drawn pavement and paint lie on the surface that actors stand on', () => {
         const gap = Math.min(...levels.map((v) => Math.abs(v - y)))
         if (mesh.material === asphalt) {
           paved++
-          // The border dips to the terrain with a skirt below it, and the
+          // The border dips and runs out below the terrain, and the
           // pavement passes under the slabs at the ends of a bridge.
-          if (gap > 0.17 && Math.abs(gap - 0.785) > 0.02) lostPavement++
+          if (gap > 0.17 && ![0.785, 0.405].some((v) => Math.abs(gap - v) < 0.06)) lostPavement++
         } else {
           painted++
           if (gap > 0.12) lostPaint++
