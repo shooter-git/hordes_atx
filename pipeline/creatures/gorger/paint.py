@@ -139,9 +139,9 @@ def skin():
     lift = F.pressed(p, form) / F.MOST[form]
     shade, taut = step(0.02, 0.30, lift), step(0.45, 0.95, lift)
     hide = hide * (1 - 0.50 * shade * (1 - taut))[:, None]
-    hide = mix(hide, lin(0x9a7c69) * (0.75 + 0.5 * fine)[:, None], taut * 0.72 * (1 - 0.7 * big))
+    hide = mix(hide, lin(0x9a7c69) * (0.75 + 0.5 * fine)[:, None], taut * 0.52 * (1 - 0.6 * big))
     sunk_in = F.pressed(p, form, True)
-    hide = mix(hide, lin(0x140607), step(0.25, 0.9, sunk_in) * 0.85)
+    hide = mix(hide, lin(0x140607), step(0.06, 0.42, sunk_in) * 0.94)
     c = mix(c, hide, bag * 0.96)
     h += bag * (big * 0.0040 + small * 0.0018 + web * 0.0007) * s
     r = r + (0.22 + 0.12 * sag - r) * bag * (0.72 + 0.28 * step(0.35, 0.6, mid))
