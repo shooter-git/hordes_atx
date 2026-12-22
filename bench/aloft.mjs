@@ -4,7 +4,7 @@
 // Scenes: wing wing-night wing-phone roof roof-night walk balloon balloon-night balloon-phone.
 // `film` steps a scene at thirty frames a second into <scene>.webm: film:wing.
 // FFMPEG names the encoder (Playwright's own will do); ATX_GPU=1 draws on a
-// real graphics card. Each script is at the foot of this file.
+// real graphics card. The scripts are in aloft-scenes.mjs.
 import { chromium } from 'playwright'
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
@@ -86,6 +86,24 @@ for (const entry of wanted.length ? wanted : Object.keys(scenes)) {
         atx.hud(pad, events)
       }
     }
+    // The world from a place of its own, without the hands or the interface.
+    // n frames first let the streaming city and the eye settle there.
+    const hud = document.getElementById('hud'),
+      hands = atx.game.hands,
+      update = hands.update
+    window.look = async (x, y, z, tx, ty, tz, n = 3) => {
+      const yaw = Math.atan2(tx - x, z - tz),
+        pitch = Math.atan2(ty - y, Math.hypot(tx - x, tz - z))
+      const eye = { ...structuredClone(P), x, y: y - 1.62, z, yaw, pitch, vehicle: '', seat: '', roof: 'sky', inside: '', speed: 0 }
+      hud.style.visibility = 'hidden'
+      hands.update = () => (hands.visible = false)
+      for (let i = 0; i < n; i++) {
+        atx.game.draw(sim, eye, 1 / 60, [])
+        if (i < 2 && n < 9) await atx.skyline().catch(() => {})
+      }
+      hands.update = update
+    }
+    window.show = () => (hud.style.visibility = '')
     // Ticks of the rules alone, to get somewhere.
     window.skip = (n, c = {}) => {
       for (let i = 0; i < n; i++) sim.step({ [P.id]: c })

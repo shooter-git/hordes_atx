@@ -4,6 +4,8 @@ import test from 'node:test'
 import { ammoCrate, createSim, flightSpec, gunAim, gunMount, mounted, sky, type Command, type Player } from '../src/sim'
 import { CameraFocus } from '../src/focus'
 import { dist } from '../src/city'
+import { circle, fixtures, landing, roost, roostPoint, roostVolumes, stairhouse, units } from '../src/roost'
+import { streetDecks } from '../src/streetDecks'
 import config from '../src/data/districts.json'
 import site from '../src/data/longCenter.json'
 import type { World } from '../src/world'
@@ -11,13 +13,20 @@ import type { World } from '../src/world'
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
 const longCenter = '1329477'
 
-async function aboard() {
+// The pilot is aboard on open grass beside the Long Center, or at home on
+// the Roost.
+async function aboard(home = false) {
   const sim = await createSim(world, ['p'])
   const s = sim.state,
     p = s.players.p,
     jet = s.vehicles.find((v) => v.name === 'Grackle')!
   s.infiltration = false
   s.zombies = []
+  if (!home) {
+    const [x, z] = config.grackle.lawn
+    Object.assign(jet, { x, z, y: sim.ground(x, z), yaw: 0.7 })
+    jet.air!.base = 0.7
+  }
   Object.assign(p, { x: jet.x + 1.5, y: jet.y, z: jet.z })
   assert.equal(sim.prompt('p'), 'Fly Grackle')
   sim.step({ p: { use: true } })
@@ -39,13 +48,13 @@ function landAt(a: Awaited<ReturnType<typeof aboard>>, x: number, z: number) {
   assert.ok(jet.air!.landed, 'did not land')
 }
 
-test('the Grackle waits on the Long Center lawn with a loaded M249 and drops on district roofs', async () => {
+test('the Grackle waits on the Roost with a loaded M249 and drops on district roofs', async () => {
   const sim = await createSim(world, ['p'])
   const jet = sim.state.vehicles.find((v) => v.name === 'Grackle')!
-  const lc = world.buildings.find((b) => b.id === longCenter)!
-  // North of the ring beam, between the building and Riverside Drive.
-  assert.ok(dist(jet, { x: config.grackle.x, z: config.grackle.z }) < 3)
-  assert.ok(jet.z < Math.min(...lc.p.map((q) => q[1])) && Math.abs(jet.y - sim.ground(jet.x, jet.z)) < 0.01)
+  const deck = sim.access.find((a) => a.id === roost.id)!
+  assert.deepEqual([jet.x, jet.z, jet.yaw], [config.grackle.x, config.grackle.z, config.grackle.yaw])
+  assert.ok(Math.abs(jet.y - deck.roofY) < 0.01)
+  assert.deepEqual([sim.chargers[0].x, sim.chargers[0].y, sim.chargers[0].z], [jet.x, jet.y, jet.z])
   assert.equal(jet.air!.ammo, mounted.M249.mag)
   assert.ok(jet.air!.reserve >= 1600 && jet.air!.landed)
   const crates = sim.state.pickups.filter((a) => a.name === ammoCrate)
@@ -233,15 +242,16 @@ test('the model faces its nose forward with the fixed M249 under the nose, as th
 })
 
 test('packs charge only on a powered pad, and grid pads die with the grid', async () => {
-  const { sim, s, jet, p, run } = await aboard()
+  const { sim, s, jet, p, run } = await aboard(true)
   const { service } = await import('../src/sim')
   const { outageHour } = await import('../src/gridPower')
-  // The aircraft starts on the Long Center pad, which has a generator.
+  // The aircraft starts on the Roost, which has a generator.
   jet.air!.battery = 0.5
   run(60 * 12)
   assert.ok(Math.abs(jet.air!.battery - (0.5 + 12 * service.pad)) < 0.002, String(jet.air!.battery))
   // Parked on open grass: no charge at all.
-  Object.assign(jet, { x: jet.x + 40, y: sim.ground(jet.x + 40, jet.z) })
+  const [x, z] = config.grackle.lawn
+  Object.assign(jet, { x, z, y: sim.ground(x, z) })
   Object.assign(p, { x: jet.x, y: jet.y, z: jet.z })
   const before = jet.air!.battery
   run(60 * 12)
@@ -259,7 +269,7 @@ test('packs charge only on a powered pad, and grid pads die with the grid', asyn
 })
 
 test('a pad repair takes time on foot and a downed airframe can be field-repaired', async () => {
-  const { sim, jet, p } = await aboard()
+  const { sim, jet, p } = await aboard(true)
   const { service } = await import('../src/sim')
   sim.step({ p: { use: true } })
   assert.equal(p.vehicle, '')
@@ -270,14 +280,15 @@ test('a pad repair takes time on foot and a downed airframe can be field-repaire
   sim.step({ p: { use: true } })
   for (let i = 0; i < 60 * 5; i++) sim.step({})
   assert.equal(jet.hp, 40)
-  p.x += 12
+  p.x -= 12
   for (let i = 0; i < 60 * 20; i++) sim.step({})
   assert.equal(jet.hp, 40, 'no progress while away')
-  p.x -= 12
+  p.x += 12
   for (let i = 0; i < 60 * (service.repair - 4); i++) sim.step({})
   assert.equal(jet.hp, 100)
   // Away from any pad a damaged airframe needs a pad, but a downed one can
   // be coaxed back into the air where it lies.
+  p.roof = ''
   Object.assign(jet, { x: jet.x + 60, y: sim.ground(jet.x + 60, jet.z), hp: 50 })
   Object.assign(p, { x: jet.x + 1.6, z: jet.z, y: jet.y })
   assert.equal(sim.prompt('p'), 'Fly Grackle')
@@ -363,6 +374,9 @@ test('a pilot on foot calls the Grackle to a charging pad, where it flies itself
     jet = s.vehicles.find((v) => v.name === 'Grackle')!
   s.infiltration = false
   s.zombies = []
+  // From the Long Center's lawn.
+  const [x, z] = config.grackle.lawn
+  Object.assign(jet, { x, z, y: sim.ground(x, z) })
   const pad = sim.chargers.find((c) => c.name === 'Congress')!
   // The Congress pad is on a rooftop.
   Object.assign(p, { x: pad.x + 1, y: pad.y, z: pad.z, inside: '', roof: sky })
@@ -459,7 +473,7 @@ test('a called Grackle flies around the tallest towers instead of over them', as
   assert.ok(Math.abs(n / 60 - plan.time) < 10, 'took ' + n / 60 + ' s, planned ' + plan.time)
 })
 
-test('a destroyed Grackle is rebuilt at the Long Center when a crew is sent from any pad', async () => {
+test('a destroyed Grackle is rebuilt on the Roost when a crew is sent from any pad', async () => {
   const sim = await createSim(world, ['p'])
   const s = sim.state,
     p = s.players.p,
@@ -514,4 +528,112 @@ test('a pilot who walked up the stairs boards an aircraft parked on that roof', 
   assert.equal(sim.prompt('p'), 'Fly Grackle')
   sim.step({ p: { use: true } })
   assert.equal(p.vehicle, jet.id)
+})
+
+test('the Roost is flat and clear, its things are solid and its painted circle has room for the rotors', async () => {
+  const sim = await createSim(world, ['p'])
+  const deck = streetDecks.get(roost.id)!
+  // The stairhouse stands behind the point the lobby's stair already led to.
+  assert.ok(Math.hypot(deck.point[0] - landing.x, deck.point[1] - landing.z) < 0.2)
+  for (let r = 0; r <= circle; r += 0.75)
+    for (let i = 0; i < 24; i++) {
+      const [x, z] = [roost.x + Math.cos((i * Math.PI) / 12) * r, roost.z + Math.sin((i * Math.PI) / 12) * r]
+      const t = sim.support(x, z, deck.y + 3)
+      assert.ok(!t.inside && Math.abs(t.y - deck.y) < 0.01, x + ', ' + z)
+    }
+  assert.equal(roostVolumes(0).length, fixtures.length + units.length + 1)
+  for (const f of fixtures) {
+    const [x, z] = roostPoint(f.u, f.v)
+    assert.ok(sim.solid(x, deck.y + f.h / 2, z), f.name)
+    assert.ok(Math.abs(sim.support(x, z, deck.y + 9).y - deck.y - f.h) < 0.01, f.name)
+    // Nothing of it reaches the street.
+    assert.ok(sim.support(x, z, 60).id !== 'roost-' + f.name)
+  }
+  assert.ok(sim.solid(stairhouse.x, deck.y + 1, stairhouse.z))
+})
+
+test('the Roost is a walk from the street: lobby, lift, pad, and down again', async () => {
+  const sim = await createSim(world, ['p'])
+  const s = sim.state,
+    p = s.players.p,
+    room = sim.access.find((a) => a.id === roost.id)!,
+    jet = s.vehicles.find((v) => v.name === 'Grackle')!
+  s.infiltration = false
+  s.zombies = []
+  Object.assign(p, room.door)
+  assert.equal(sim.prompt('p'), 'Enter sixth')
+  sim.step({ p: { use: true } })
+  Object.assign(p, { z: room.z - room.d / 2 + 2 })
+  assert.equal(sim.prompt('p'), 'Access roof')
+  sim.step({ p: { use: true } })
+  assert.equal(p.roof, roost.id)
+  // Straight ahead out of the door is the pad, with nothing in the way.
+  const walk = (x: number, z: number, near: number) => {
+    let n = 0
+    while (dist(p, { x, z }) > near && n++ < 60 * 25) sim.step({ p: { forward: 1, yaw: Math.atan2(x - p.x, p.z - z) } })
+    assert.ok(dist(p, { x, z }) <= near, 'walked to ' + x + ', ' + z)
+  }
+  walk(jet.x, jet.z, 3)
+  assert.equal(sim.prompt('p'), 'Fly Grackle')
+  // The edge holds, all the way round.
+  for (let i = 0; i < 8; i++) {
+    for (let j = 0; j < 60 * 12; j++) sim.step({ p: { forward: 1, sprint: true, yaw: (i * Math.PI) / 4 } })
+    assert.equal(p.roof, roost.id)
+    assert.ok(Math.abs(p.y - room.roofY) < 0.05, String(p.y))
+  }
+  const [x, z] = roostPoint(-4, 1.5)
+  Object.assign(p, { x, z })
+  walk(room.roofX, room.roofZ, 1)
+  assert.equal(sim.prompt('p'), 'Return to lobby')
+  sim.step({ p: { use: true } })
+  assert.equal(p.inside, roost.id)
+})
+
+test('a pilot who lands on the Roost can take the stair down, and a new arrival joins on the roof', async () => {
+  const { sim, p, jet, run } = await aboard(true)
+  run(60 * 5, { brake: true })
+  assert.ok(jet.y > 300)
+  landAt({ sim, p, jet, run, s: sim.state }, roost.x, roost.z)
+  sim.step({ p: { use: true } })
+  assert.equal(p.vehicle, '')
+  assert.equal(p.roof, roost.id)
+  const q = sim.join('q', 'runner', 'p')
+  assert.equal(q.roof, roost.id)
+  assert.ok(Math.abs(q.y - p.y) < 0.6)
+  Object.assign(p, landing)
+  assert.equal(sim.prompt('p'), 'Return to lobby')
+})
+
+test('a Grackle still parked beside the Long Center moves to the Roost, one flown elsewhere stays', async () => {
+  const sim = await createSim(world, ['p'])
+  const find = () => sim.state.vehicles.find((v) => v.name === 'Grackle')!
+  const old = (change: (v: ReturnType<typeof find>) => void) => {
+    const v = find(),
+      [x, z] = config.grackle.lawn
+    Object.assign(v, { x, z, y: sim.ground(x, z), yaw: 0.7, hp: 74, driver: '' })
+    Object.assign(v.air!, { base: 0.7, landed: true, battery: 0.6 })
+    change(v)
+    const save = JSON.parse(sim.save())
+    delete save.roostRevision
+    sim.load(JSON.stringify(save))
+    return find()
+  }
+  const beside = () => sim.state.pickups.filter((a) => a.name === ammoCrate && dist(a, roost) < 12)
+  assert.equal(beside().length, 1)
+  sim.state.pickups = sim.state.pickups.filter((a) => a !== beside()[0])
+  const moved = old(() => {})
+  assert.deepEqual([moved.x, moved.z, moved.yaw, moved.air!.base], [roost.x, roost.z, roost.yaw, roost.yaw])
+  assert.ok(Math.abs(moved.y - 285.28525) < 0.01)
+  assert.deepEqual([moved.hp, moved.air!.battery], [74, 0.6])
+  assert.equal(beside().length, 1)
+  assert.ok(Math.abs(beside()[0].y - moved.y) < 0.01)
+  const lawn = config.grackle.lawn[0]
+  assert.equal(old((v) => (v.x += 30)).x, lawn + 30)
+  assert.equal(old((v) => (v.driver = 'p')).x, lawn)
+  assert.equal(old((v) => Object.assign(v, { y: v.y + 60, driver: 'p' }) && (v.air!.landed = false)).x, lawn)
+  // A save made since keeps it wherever it stands.
+  const v = find()
+  Object.assign(v, { x: lawn, z: config.grackle.lawn[1], driver: '' })
+  sim.load(sim.save())
+  assert.equal(find().x, lawn)
 })

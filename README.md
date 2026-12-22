@@ -54,7 +54,7 @@ Pick **Start** on the main menu to choose where the run begins. Each start trade
 | Start | Advantage |
 | --- | --- |
 | Congress Avenue | The middle of downtown, a police cruiser at the curb and a rifle cache a block away |
-| Long Center | The Grackle aircraft and its M249, with supply crates on the lawn and the roof |
+| The Roost | The Grackle aircraft and its M249 on their pad 267 m up, on the roof of Sixth and Guadalupe, with a supply crate |
 | UT Tower | The observation deck, out of reach, with a scoped rifle and 48 extra rounds |
 | Fire Station 1 | A fire truck at Fifth and Trinity, plus a fire axe and Molotovs |
 | Dell Seton Medical Center | A field medic's kit: health returns three times faster |
@@ -63,7 +63,7 @@ Pick **Outbreak** to set how many infected fill the city: **Heavy** (about 1,500
 
 ### Grackle
 
-The Grackle is a single-seat electric multirotor, fictional but built to the size and performance of current production aircraft in its class. It waits on the upper lawn beside the Long Center, facing the skyline. It has a 102 km/h software limit, about 20 minutes per battery and a 1,500 ft ceiling. Release the sticks and it brakes into a hands-free hover. It can set down on any roof, and you can step out and walk that roof.
+The Grackle is a single-seat electric multirotor, fictional but built to the size and performance of current production aircraft in its class. It waits on [the Roost](docs/roost.md), its pad on the roof of the tower at Sixth and Guadalupe, facing south-east over Congress Avenue and the lake. To reach it on foot, enter the tower's lobby from its south side, go up through the door marked Roof and follow the painted walk. It has a 102 km/h software limit, about 20 minutes per battery and a 1,500 ft ceiling. Release the sticks and it brakes into a hands-free hover. It can set down on any roof, and you can step out and walk that roof.
 
 Its M249 sits on a powered, stabilised mount under the nose. Let go of aim and it locks to the nose, so you aim by flying, as on a gun run. Hold aim and the gun follows your view instead: up to 100° either side of the nose, 15° up and 75° down, at 100° a second. The aircraft holds its heading while you hover and shoot, and turns only when you look past the gun's reach. Aiming also brings up the gun sight at 1.5×; zoom it to 3× or 6× as you would a scope. On touch, tap Aim to free the mount, swipe or slide Fire to aim it, and tap Aim again to lock it forward. The green ring on the HUD always shows where the gun points.
 
@@ -78,7 +78,7 @@ Its M249 sits on a powered, stabilised mount under the nose. Let go of aim and i
 | Board / exit after landing | E | X | Use / Exit |
 | Bail out on the BASE rig (60 m and up) | E | X | Use |
 
-Supply crates sit on a flat roof in most districts and on the Long Center lawn and roof. Hover within about 3 m of one to load 600 rounds, swap in a charged battery and patch the airframe. Each crate restocks three game hours after you take it. The rotors are loud and draw the infected from about 75 m away. Fly low and they walk into the props.
+Supply crates sit on a flat roof in most districts, beside the Roost's pad, and on the Long Center's lawn and roof. Hover within about 3 m of one to load 600 rounds, swap in a charged battery and patch the airframe. Each crate restocks three game hours after you take it. The rotors are loud and draw the infected from about 75 m away. Fly low and they walk into the props.
 
 **Payloads.** Fire works whichever payload is selected; the HUD shows which and how much is left.
 
@@ -140,7 +140,7 @@ Supply crates sit on a flat roof in most districts and on the Long Center lawn a
 
 All of them wake sleeping infected within earshot, and all show on the map: fire stations in red, bell towers in violet.
 
-**Getting the Grackle back.** Stand on any charging pad and press Use to call it. It climbs above the tallest roof, flies itself over at 22 m/s and lands on the pad, if its battery covers the trip. If it was shot down, its ballistic parachute lowers it to the surface below. Field-repair it where it lies (40 s of work), or send a recovery crew from any pad, and a rebuilt Grackle waits on the Long Center pad 30 game minutes later.
+**Getting the Grackle back.** Stand on any charging pad and press Use to call it. It climbs above the tallest roof, flies itself over at 22 m/s and lands on the pad, if its battery covers the trip. If it was shot down, its ballistic parachute lowers it to the surface below. Field-repair it where it lies (40 s of work), or send a recovery crew from any pad, and a rebuilt Grackle waits on the Roost 30 game minutes later. The Roost's pad runs on its own generator, so it charges after the city's power fails.
 
 ### BASE jumping
 

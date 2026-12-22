@@ -27,7 +27,53 @@ const shots = {
   turning: () => { live(70, { pitch: -0.1, right: 1, forward: 1 }) },
   up: () => live(20, { pitch: 1.1, forward: 1 }),
 }
+// On the Grackle's roof. at and to are ahead, right and up from the pad.
+const roof = (hour) => `(() => {
+  S.hours = ${hour}
+  S.zombies = []
+  atx.sim.recount()
+  const jet = S.vehicles.find((v) => v.air), s = Math.sin(jet.yaw), c = Math.cos(jet.yaw)
+  window.jet = jet
+  window.from = ([u, v, h]) => [jet.x + u * s + v * c, jet.y + h, jet.z - u * c + v * s]
+  window.shot = (at, to, n) => look(...from(at), ...from(to), n)
+  window.stand = (u, v, yaw, pitch = 0) => {
+    const [x, y, z] = from([u, v, 0])
+    Object.assign(P, { x, y, z, roof: atx.sim.access.find((a) => a.name === 'sixth').id, vehicle: '', inside: '', yaw: jet.yaw + yaw, pitch })
+    show()
+    live(40, { yaw: P.yaw, pitch })
+  }
+})()`
+const roofShots = {
+  over: () => shot([-13, 9, 6], [1.5, -1, 0], 4),
+  front: () => shot([9, -7, 3.2], [-2.5, 0, 0.6], 4),
+  gear: () => shot([0.5, -0.5, 1.9], [-6, -7, 0.4], 4),
+  bench: () => shot([-3, 1.5, 1.8], [-7.6, 6.6, 0.5], 4),
+  down: () => shot([-1.2, 0.8, 10], [0, 0, 0], 4),
+  afar: () => shot([75, 60, 28], [0, 0, -6], 4),
+  west: () => shot([-10, 7, 2.4], [-30, 14, 0.5], 4),
+  edge: () => shot([9.5, 3, 1.7], [60, 0, -30], 4),
+  stand: () => stand(-3.4, 2.2, -0.5, -0.12),
+}
 export const scenes = {
+  roof: { begin: roof(10), shots: roofShots },
+  'roof-dusk': { begin: roof(19.4), shots: { over: roofShots.over, stand: roofShots.stand } },
+  'roof-night': { begin: roof(23), shots: roofShots },
+  // Up from the street: the door, the lift's far end, the landing and the pad.
+  walk: {
+    begin: `(() => {
+      S.hours = 10; S.zombies = []; atx.sim.recount()
+      window.room = atx.sim.access.find((a) => a.name === 'sixth')
+      Object.assign(P, room.door, { yaw: Math.atan2(room.x - room.door.x, room.door.z - room.z), pitch: 0 })
+    })()`,
+    shots: {
+      door: () => { const yaw = P.yaw; P.z += 6; live(30, { yaw, pitch: 0.12 }) },
+      lobby: () => { Object.assign(P, { x: room.x, z: room.z + room.d / 2 - 1.3, y: room.y, inside: room.id, yaw: 0 }); live(150, { forward: 1, yaw: 0 }) },
+      landing: () => { let n = 0; while (!atx.sim.prompt(P.id).startsWith('Access') && n++ < 400) live(1, { forward: 1, yaw: 0 }); live(1, { use: true }); live(40, { yaw: P.yaw, pitch: -0.05 }) },
+      half: () => live(170, { forward: 1, yaw: P.yaw }),
+      pad: () => live(90, { forward: 1, yaw: P.yaw, pitch: -0.12 }),
+      back: () => live(30, { yaw: P.yaw + 3.14, pitch: -0.06 }),
+    },
+  },
   wing: { begin: wing(10), shots },
   'wing-night': { begin: wing(22), shots: { rifle: shots.rifle, firing: shots.firing, shotgun: shots.shotgun } },
   'wing-phone': {

@@ -42,6 +42,8 @@ import { Batch, hash, lit } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
 import { ammoCrate, attitude, gunAim, payload, type Pickup, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
+import { roost } from './roost'
+import { lightRoost, roostModel } from './roostModel'
 import { animateGrackle, chargePad, kitModel, lookThrough, supplyCrate } from './grackle'
 import { dressKits, kitCase, speakerModel, winchLine } from './kitArt'
 import { kitByName, mariachi } from './upgrades'
@@ -436,8 +438,13 @@ export class GameView {
     }
     for (const c of sim.chargers) {
       if (p.inside || dist(c, p) > 700) continue
-      const o = prop('charger' + c.name, chargePad)
+      const home = Math.hypot(c.x - roost.x, c.z - roost.z) < 1
+      const o = prop('charger' + c.name, home ? roostModel : chargePad)
       o.position.set(c.x, c.y + 0.01, c.z)
+      if (home) {
+        o.rotation.y = -roost.yaw
+        lightRoost(o, night.value, this.elapsed)
+      }
       const powered = sim.powered(c)
       o.getObjectByName('on')!.visible = powered
       o.getObjectByName('off')!.visible = !powered
@@ -744,7 +751,7 @@ export class GameView {
     // One of each thing that may walk or drive into view, and a driver's seat.
     const gorger = new GorgerBody(),
       extras = new T.Group()
-    extras.add(gorger.object, sampler(), this.horde.sample(), this.hands.sample(handheld ? p.gear.map((g) => g.name) : undefined))
+    extras.add(gorger.object, sampler(), roostModel(), this.horde.sample(), this.hands.sample(handheld ? p.gear.map((g) => g.name) : undefined))
     extras.traverse((o) => (o.frustumCulled = false))
     this.scene.add(extras)
     const pictures = new Set<T.Texture>()

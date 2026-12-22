@@ -4,6 +4,7 @@ import test from 'node:test'
 import { dist } from '../src/city'
 import { outageHour } from '../src/gridPower'
 import { ammoCrate, batteryPack, createSim, fitted, gear, kitName, kits, kitSites, mariachi, seats, type Command, type Kit, type Pos, type Simulation, type Vehicle } from '../src/sim'
+import config from '../src/data/districts.json'
 import type { World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -448,6 +449,9 @@ test('the Grackle winch lifts a car and drops it on a crowd; a spare battery fli
 test('thermal draws on the battery and the loudspeaker calls the crowd to the sight', async () => {
   const { sim, s, run } = await city()
   const jet = find(sim, 'Grackle')
+  const [x, z] = config.grackle.lawn
+  Object.assign(jet, { x, z, y: sim.ground(x, z), yaw: 0.7 })
+  jet.air!.base = 0.7
   fit(sim, jet, 'thermal')
   fit(sim, jet, 'speaker')
   seat(sim, 'p', jet)

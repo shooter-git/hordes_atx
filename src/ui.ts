@@ -253,6 +253,7 @@ export function controls() {
       '<p>Hold Aim to zoom the game camera. While zoomed, use the wheel, + and ' + minus + ', D-pad up or down, or the Zoom button. On touch, tap Aim again to leave zoom.</p>' +
       '<p>On touch, drag to look and push the stick fully to sprint. On a pad, use both sticks, RT to fire, LT to aim, X to interact, Y to reload, A to jump or brake, LB / RB for gear, L3 to sprint, View for the map and Start to pause.</p>' +
       '<p>Upgrade kits wait at real sites across the city, marked as orange triangles on the map. Carry one to the vehicle it fits and Use beside it to fit it. Kits that add equipment put it on Fire: switch with X, D-pad right or a tap on the weapon panel. On the paramotor the same keys go round your own weapon, the flares and the crop duster; Fire then drops a flare or opens and shuts the spray, a flare lights the fuel, and choosing a weapon puts Fire back on it. With an ejector seat, Use at speed punches out of the car, which drives on and explodes. A mariachi speaker waits at the Mexic-Arte Museum: pick it up, Use to throw it, and the infected nearby stop to dance. Racks, trailers and the fire truck ladder work from behind the vehicle.</p>' +
+      '<p>Grackle · The roof of Sixth and Guadalupe. Enter the lobby on the south side of the tower, take the door marked Roof and follow the painted walk. Fly with WASD or the left stick; Space, A or Up climbs, Shift, LB or Down sinks, and letting go hovers. Its M249 is on Fire, and aiming frees the gun from the nose. Its pad there always has power.</p>' +
       '<p>Paramotor · County garage roof, San Antonio and 10th. Hold W, RB, the left stick or Power to launch and climb. Release to glide. Steer with A/D or the left stick, or slide the thumb that holds Power. Tap Space, A or Flare to slow for landing. Holding the brakes too long stalls the wing.</p>' +
       '<p>Shooting from the paramotor · Look, aim, fire, reload, switch and throw as you do on foot, all the way round to the cage behind you. While you aim or fire, the sight stays on its target as the wing turns. Rounds and throwables keep the speed of the wing: with a mouse, a ring shows where a round will land when that is off the crosshair; on touch and gamepads the shot is held on it for you. Guns kick, and the pilot swings, a shotgun most of all. There is no room to swing a bat.</p>' +
       Object.keys(cfg.keys)
@@ -943,10 +944,10 @@ export function hud(
     html('notice', 'The Grackle has landed on the pad')
   } else if (word('Recovery requested')) {
     info = 4
-    html('notice', 'Recovery crew dispatched &nbsp; / &nbsp; a rebuilt Grackle reaches the Long Center pad in 30 min')
+    html('notice', 'Recovery crew dispatched &nbsp; / &nbsp; a rebuilt Grackle reaches the Sixth and Guadalupe roof in 30 min')
   } else if (word('Grackle rebuilt')) {
     info = 4
-    html('notice', 'Rebuilt Grackle waiting on the Long Center pad')
+    html('notice', 'Rebuilt Grackle waiting on the Sixth and Guadalupe roof')
   }
   const herd = events.find((e) => e.type === 'pickup' && e.id === 'herd')
   if (herd) {

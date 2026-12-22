@@ -7,6 +7,7 @@ import { carried, eyeIn, hands, openCraft, shoved, wingMode, wingModes } from '.
 import {guadStack} from './guadStackPlan'
 import { openingHour, outageHour, simulationHz } from './gridPower'
 import {streetDecks} from './streetDecks'
+import { roost,way as stairWay } from './roost'
 import {atTrailBridge, recoverTrail, spanHeight, trailBarrier} from './butlerPlan'
 import {austonian} from './secondWestPlan'
 import {frostId} from './fourthEastPlan'
@@ -61,8 +62,8 @@ export type Zombie=Body & {beast?:Beast,stun?:number,shove?:{x:number,z:number},
 // ferry: flying itself to a charging pad after a call, from ox, oz through
 // the turning points in path (on leg now) along the course's height
 // profile (older saves fly straight, some at one cruise height); salvage:
-// the game hour a recovery crew delivers a rebuilt airframe to the Long
-// Center pad.
+// the game hour a recovery crew delivers a rebuilt airframe to the
+// Roost.
 export type Ferry={x:number,y:number,z:number,cruise:number,phase:'climb'|'cruise'|'descend',ox?:number,oz?:number,path?:Waypoint[],leg?:number}
 // Grackle payloads. arm is the one Fire uses; rack counts thermite grenades;
 // fuel is flamethrower seconds; kits are the upgrades fitted; light and siren
@@ -199,9 +200,8 @@ export const flightSpec={
  tilt:35*Math.PI/180,climb:5,sink:3.5,yawRate:1.75,lag:.22,endurance:1200,ceiling:457,
  motors:[[-.62,-.86],[.62,-.86],[-.62,.86],[.62,.86]] as [number,number][],prop:.52,
 }
-// Upkeep. Packs charge only on a pad: the Long Center pad runs on the
-// venue's standby generator, the rooftop pads on the city grid until it
-// fails. Hull repairs happen on foot beside the landed aircraft: a full
+// Upkeep. Packs charge only on a pad: the Roost's runs on a generator of
+// its own, the other rooftop pads on the city grid until it fails. Hull repairs happen on foot beside the landed aircraft: a full
 // service on a pad, or a field repair that gets a downed airframe flying.
 export const service={pad:1/240,grid:1/300,reach:3,padReach:4.5,repair:15,field:40,fieldHull:35}
 // Calling the Grackle to a pad: it cruises at 22 m/s, 25 m over the roofs
@@ -548,13 +548,12 @@ export class Simulation extends City{
    const p={x:a.x,y:garageWalk(a.x,a.z)??this.support(a.x,a.z,Infinity).y,z:a.z,yaw:pad.yaw-Math.atan2(1.97,2.78),roof:countyGarage}
    return {...p,street:this.free(...garageAccess)}
   }
+  // On the Roost, behind the Grackle's right side, with downtown past its
+  // nose. The crowd gathers far below, by the tower's door.
   if('aircraft' in choice&&choice.aircraft){
-   const {x,z,yaw}=config.grackle
-   const pad=this.free(x,z,1.4)
-   // Stand off the right side of the airframe, facing it.
-   const a=offset(pad,yaw,0,3.2)
-   const p={...this.free(a.x,a.z),yaw:yaw-Math.PI/2,roof:''}
-   return {...p,street:p}
+   const {x,z,yaw}=config.grackle,room=this.access.find(a=>a.id===roost.id)
+   const p={...offset(this.dropAt(x,z),yaw,-2.9,1.9),yaw:yaw-Math.atan2(1.9,3.6),roof:room?.id??''}
+   return {...p,street:room?.door??p}
   }
   if(choice.id==='congress'||!('x' in choice))return {...start,roof:'',street:start}
   const r=this.road(choice.x!,choice.z!,choice.road)
@@ -582,22 +581,38 @@ export class Simulation extends City{
   if(!v||v.driver||!v.wing?.landed||Math.hypot(v.x-shores.x,v.z-shores.z)>40)return
   Object.assign(v,{x:pad.x,z:pad.z,y:this.support(pad.x,pad.z,Infinity).y,yaw:pad.yaw,speed:0})
  }
- // The Grackle waits on the upper lawn beside the Long Center, facing the skyline.
- // Crates sit on flat roofs near each district and on the lawn beside it.
+ // The Grackle waits on the Roost, its pad on the roof of Sixth and Guadalupe.
+ // Crates sit on flat roofs near each district and beside the pad.
  private addAircraft(){
   const s=this.state,{x,z,yaw}=config.grackle
   if(!s.vehicles.some(v=>v.name==='Grackle')){
-   const pad=this.free(x,z,1.4)
-   s.vehicles.push({...body(this.next(),pad,yaw),name:'Grackle',driver:'',air:{...airframe(),base:yaw}})
+   s.vehicles.push({...body(this.next(),this.dropAt(x,z),yaw),name:'Grackle',driver:'',air:{...airframe(),base:yaw}})
   }
   this.chargers=(config.grackle.chargers as [number,number,string,boolean][]).map(([x,z,name,grid])=>({...this.dropAt(x,z),name,grid}))
   s.resupply??=[]
   if(!s.pickups.some(a=>a.name===ammoCrate)&&!s.resupply.length)for(const row of config.drops){
-   const [x,z]=row as [number,number,string]
-   s.pickups.push({id:this.next(),...this.dropAt(x,z),name:ammoCrate,inside:''})
+   const [x,z,name]=row as [number,number,string]
+   // The crate on the Roost came later. An ID of its own keeps every other's.
+   s.pickups.push({id:name===config.grackle.chargers[0][2]?'roost':this.next(),...this.dropAt(x,z),name:ammoCrate,inside:''})
   }
   this.placeKits()
   this.placeMariachi()
+ }
+ // A Grackle still parked on the lawn beside the Long Center, where it used to
+ // wait, moves to the Roost. The crate beside its pad is there from now on.
+ private moveGrackle(){
+  const s=this.state,{x,z,yaw,lawn}=config.grackle
+  for(const v of s.vehicles){
+   const a=v.air
+   if(!a||v.driver||v.hp<=0||!a.landed||a.ferry||Math.hypot(v.x-lawn[0],v.z-lawn[1])>4)continue
+   Object.assign(v,this.dropAt(x,z),{yaw,speed:0})
+   a.base=yaw
+   delete a.mechanic;delete a.repair
+  }
+  const row=config.drops.find(d=>d[2]===config.grackle.chargers[0][2])
+  if(!row)return
+  const spot=this.dropAt(row[0] as number,row[1] as number)
+  if(![...s.pickups,...s.resupply??[]].some(a=>a.name===ammoCrate&&dist(a,spot)<1&&Math.abs(a.y-spot.y)<1))s.pickups.push({id:'roost',...spot,name:ammoCrate,inside:''})
  }
  // Fire stations and bell towers that can be set sounding, from their
  // OpenStreetMap positions. The trigger is the open ground nearest the
@@ -657,21 +672,23 @@ export class Simulation extends City{
   const s=this.state
   const living=Object.values(s.players).filter(p=>p.id!==id&&p.hp>0)
   const anchor=(beside?s.players[beside]:undefined)??living[0]
-  let spot:Pos,yaw:number
+  let spot:Pos,yaw:number,roof=''
   if(anchor&&anchor.hp>0){
    const v=s.vehicles.find(a=>a.id===anchor.vehicle)
    const near=v??anchor
    yaw=near.yaw
    const t=offset(near,yaw,-1.2,1.6)
    spot=this.free(t.x,t.z)
+   if(anchor.roof===roost.id&&!v){spot=anchor;roof=anchor.roof}
   }else{
    const choice=starts.find(a=>a.id===s.setup?.start)??starts[0]
    const {x,z,road}=config.start
    const origin=this.origin(choice,this.road(x,z,road))
    yaw=origin.yaw
    spot=origin.roof?origin:this.free(origin.x,origin.z)
+   roof=origin.roof
   }
-  const p:Player={...body(id,spot,yaw),roof:'',pitch:0,role,gear:catalog.roles[role].map(item),slot:0,aim:false,kills:0,cooldown:0,reload:0,vehicle:'',vy:0,hurt:0,idle:0}
+  const p:Player={...body(id,spot,yaw),roof,pitch:0,role,gear:catalog.roles[role].map(item),slot:0,aim:false,kills:0,cooldown:0,reload:0,vehicle:'',vy:0,hurt:0,idle:0}
   this.leave(id)
   s.players[id]=p
   this.stale=true
@@ -684,9 +701,9 @@ export class Simulation extends City{
   delete s.players[id]
   this.stale=true
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,guardedRevision:1,courtRevision:1,postRevision:1,patrolRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,roostRevision:1,guardedRevision:1,courtRevision:1,postRevision:1,patrolRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,guardedRevision,courtRevision,postRevision,patrolRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,guardedRevision,courtRevision,postRevision,patrolRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -902,6 +919,7 @@ export class Simulation extends City{
   this.openGarage()
   if(!wingRevision)this.addParamotor()
   else if(wingRevision<2)this.moveParamotor()
+  if(!roostRevision)this.moveGrackle()
   // Saves from before the troopers' cars gain them; the rest stay as saved.
   if(!patrolRevision)this.parkAt(config.patrol)
   if(!postRevision)for(const m of this.state.zombies)this.enlist(m)
@@ -1256,7 +1274,7 @@ export class Simulation extends City{
   a.battery=Math.max(0,a.battery-dt/this.flight(v).endurance)
   if(this.state.tick%12===0)this.fx('drive',v,v.name)
  }
- // A recovery crew trucks the wreck to the Long Center and rebuilds it there.
+ // A recovery crew takes the wreck to the Roost and rebuilds it there.
  private rebuild(v:Vehicle,a:Airframe){
   const pad=this.chargers[0]
   Object.assign(v,{x:pad.x,y:pad.y,z:pad.z,yaw:config.grackle.yaw,hp:100,speed:0,driver:''})
@@ -1414,6 +1432,8 @@ export class Simulation extends City{
     }}
     if(p.z<room.z-room.d/2+3)return {label:'Access roof',run:()=>{
      Object.assign(p,{x:room.roofX,y:room.roofY,z:room.roofZ,inside:'',roof:room.id,vy:0})
+     // The Roost's stair opens towards its pad.
+     if(room.id===roost.id)Object.assign(p,{yaw:stairWay,pitch:0})
      this.fx('enter',p,'Roof')
     }}
    }
@@ -1499,7 +1519,8 @@ export class Simulation extends City{
  // Step off the skids onto whatever carries them: a roof, a deck or the street.
  private alight(v:Vehicle){
   const here=this.support(v.x,v.z,v.y+.6)
-  const roofOf=(t:{y:number,id:string})=>t.id&&t.y>this.ground(v.x,v.z)+.3?sky:''
+  // The Roost has a stair, so a pilot who lands there can walk down again.
+  const roofOf=(t:{y:number,id:string})=>t.id&&t.y>this.ground(v.x,v.z)+.3?t.id===roost.id?t.id:sky:''
   for(const turn of [Math.PI/2,-Math.PI/2,Math.PI,0,.62,-.62,Math.PI+.62,Math.PI-.62]){
    for(const d of [1.25,1.7]){
     const a=offset(v,v.yaw+turn,0,-d)
@@ -1970,7 +1991,7 @@ export class Simulation extends City{
    const clean=down<=k.clean.sink&&run<=k.clean.run
    const harm=clean?0:Math.max(0,down-k.clean.sink)*6+Math.max(0,run-k.clean.run)*4+Math.max(0,down-k.injury.sink)**2*4
    const roof=floor.id&&!floor.inside&&floor.y>this.ground(nx,nz)+.3
-   Object.assign(p,{x:nx,z:nz,y:floor.y,vy:0,speed:0,roof:roof?sky:'',inside:''})
+   Object.assign(p,{x:nx,z:nz,y:floor.y,vy:0,speed:0,roof:roof?floor.id===roost.id?roost.id:sky:'',inside:''})
    if(!roof&&!floor.id&&this.wet(nx,nz))p.y=swimY
    r.vx=r.vz=0
    if(r.phase==='freefall')delete p.rig
@@ -2210,7 +2231,7 @@ export class Simulation extends City{
   // Walkers only ever touch vehicles a few metres away; gather those once.
   let near:Vehicle[]|undefined
   const close=()=>near??=this.state.vehicles.filter(v=>Math.abs(a.x-v.x)<9&&Math.abs(a.z-v.z)<9)
-  if(a.roof===sky){
+  if(a.roof===sky||a.roof===roost.id){
    // Walk the building top the aircraft set down on. The edge holds.
    const here=this.support(a.x,a.z,a.y+.3).y
    const valid=(x:number,z:number)=>{
