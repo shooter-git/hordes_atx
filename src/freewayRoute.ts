@@ -167,22 +167,27 @@ export function freewayRoutes(world: Footing) {
     if (Math.min(m.x, target.x) > 1700 || Math.max(m.x, target.x) < 100) return
     if (Math.min(m.z, target.z) > 3260 || Math.max(m.z, target.z) < -1540) return
     const far = Math.hypot(m.x - target.x, m.z - target.z)
-    if (far > 220 || (far < 40 && walkable(m, target, world))) return
+    if (far > 220 || (far < 13 && walkable(m, target, world))) return
     const to = locate(target)
     if (to < 0) return
     const f = field(to),
       from = locate(m, f)
     if (from < 0) return
-    // Cut the corner as far as the way ahead stays open.
-    let next = from
-    for (let k = 0; k < 6 && f[next] > 0; k++) {
+    // Cut the corner as far as the way ahead stays open, else go by the first
+    // step: known to be good from the middle of the last, so go there first.
+    const one = f[from] > 0 ? onward(from, f) : from
+    let next = one
+    for (let k = 0; k < 4 && f[next] > 0; k++) {
       const n = onward(next, f)
-      if (next !== from && !straight(from, n)) break
-      // At a corner already the stored step is known to be good.
-      const q = place(from),
-        there = next === from && Math.hypot(q.x - m.x, q.z - m.z) < 0.13
-      if (!there && !walkable(m, place(n), world)) break
+      if (!straight(from, n)) break
       next = n
+    }
+    if (!walkable(m, place(next), world)) {
+      const q = place(from)
+      next =
+        Math.hypot(q.x - m.x, q.z - m.z) < 0.13 || (next !== one && walkable(m, place(one), world))
+          ? one
+          : from
     }
     const { x, z } = place(next)
     return [x, z]

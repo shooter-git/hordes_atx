@@ -102,7 +102,26 @@ class Finder {
   }
   /** The triangle's first index is kept, so kind() can follow height(). */
   hit = -1
+  // The last few answers: a walker asks about the same point several times.
+  private asked = new Float64Array(16).fill(NaN)
+  private answers: (number | undefined)[] = Array(8).fill(undefined)
+  private hits = new Int32Array(8)
+  private turn = 0
   height(x: number, z: number) {
+    for (let k = 0; k < 8; k++)
+      if (this.asked[k * 2] === x && this.asked[k * 2 + 1] === z) {
+        this.hit = this.hits[k]
+        return this.answers[k]
+      }
+    const y = this.search(x, z),
+      k = (this.turn = (this.turn + 1) & 7)
+    this.asked[k * 2] = x
+    this.asked[k * 2 + 1] = z
+    this.answers[k] = y
+    this.hits[k] = this.hit
+    return y
+  }
+  private search(x: number, z: number) {
     const i = Math.floor((x - this.x0) / this.size),
       j = Math.floor((z - this.z0) / this.size)
     this.hit = -1
@@ -130,7 +149,7 @@ export const freewaySheet: Sheet & { kind: Uint8Array } = {
   index: words(data.ground.index),
   kind: bytes(data.ground.kind),
 }
-const floor = new Finder(freewaySheet)
+const floor = new Finder(freewaySheet, 2)
 
 /**
  * An approach slab at each end of a bridge. The survey's sheet sinks beside an
@@ -248,8 +267,8 @@ export function freewayKind(x: number, z: number) {
 export const byFreeway = (x: number, z: number) => freewayGround(x, z) !== undefined
 
 // Bridges by 16 m square, so that the rest of the city never asks them.
-const over = new Map<number, Deck[]>()
-const square = (x: number, z: number) => Math.floor(x / 16) * 4096 + Math.floor(z / 16) + 512
+const over: (Deck[] | undefined)[] = []
+const square = (x: number, z: number) => Math.floor(x / 16) * 320 + Math.floor(z / 16) + 100
 for (const deck of structures)
   for (let t = 0; t < deck.index.length; t += 3) {
     const [a, b, c] = [0, 1, 2].map((k) => deck.index[t + k])
@@ -264,8 +283,8 @@ for (const deck of structures)
         z++
       ) {
         const k = square(x * 16 + 1, z * 16 + 1)
-        if (!over.has(k)) over.set(k, [])
-        if (!over.get(k)!.includes(deck)) over.get(k)!.push(deck)
+        const list = (over[k] ??= [])
+        if (!list.includes(deck)) list.push(deck)
       }
   }
 const none: Deck[] = []
@@ -277,7 +296,7 @@ export const freewayStep = 0.6
 export function freewayDecks(x: number, z: number) {
   const out: { deck: Deck; y: number }[] = []
   if (x < 100 || x > 1700 || z < -1540 || z > 3260) return out
-  for (const deck of over.get(square(x, z)) ?? none) {
+  for (const deck of over[square(x, z)] ?? none) {
     const y = deck.top(x, z)
     if (y !== undefined) out.push({ deck, y })
   }
@@ -291,7 +310,7 @@ export function freewayDecks(x: number, z: number) {
 export function freewayGround(x: number, z: number, y?: number): number | undefined {
   if (x < 100 || x > 1700 || z < -1540 || z > 3260) return
   let best = floor.height(x, z)
-  for (const deck of over.get(square(x, z)) ?? none) {
+  for (const deck of over[square(x, z)] ?? none) {
     const top = deck.top(x, z)
     if (top === undefined || (y !== undefined && top > y + freewayStep)) continue
     if (best === undefined || top > best) best = top

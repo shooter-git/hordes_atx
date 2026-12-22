@@ -3077,7 +3077,7 @@ export class Simulation extends City{
    }
    // Up a ramp or round a wall when the straight line is no way through.
    if(!site&&this.freeway&&!m.roof&&!target.roof&&!m.climb){
-    if((s.tick+i)%15===0){
+    if((s.tick+i)%24===0){
      const way=(this.routes??=freewayRoutes(this))(m,target)
      if(way)m.way=way;else delete m.way
     }

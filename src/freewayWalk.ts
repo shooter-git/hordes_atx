@@ -93,8 +93,8 @@ export function freewayBarrier(x: number, z: number, y: number, r: number) {
 
 /** On the ground sheet, and that ground is the face of a wall. */
 const face = (x: number, z: number, y: number) => {
-  const h = freewayGround(x, z, y)
-  return h !== undefined && h === freewayFloor(x, z) && freewayKind(x, z) === groundKinds.wall
+  if (freewayKind(x, z) !== groundKinds.wall) return false
+  return freewayGround(x, z, y) === freewayFloor(x, z)
 }
 
 /**
