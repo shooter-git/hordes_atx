@@ -18,6 +18,7 @@ import { isDrive } from './southCongress'
 import type { Road, World } from './world'
 import { inLane } from './clearance'
 import { inDrive, socoLamp } from './southStreet'
+import { quietStreet } from './southPlan'
 import { socoRoad } from './socoPlan'
 import { boulevard } from './trees'
 
@@ -213,10 +214,12 @@ export function lampSites(
     return
   }
   const circle = westTenthBounds(road)
-  const soco = socoRoad(road)
+  const soco = socoRoad(road),
+    quiet = quietStreet(road)
   for (let a = deck ? bridgeLamp.first : 12; a < length; a += deck ? bridgeLamp.spacing : 32) {
     if (circle && (a < circle.start || a > circle.end)) continue
     for (const side of [-1, 1]) {
+      if (quiet && (side > 0 || a % 64 > 32)) continue
       let b = side * (deck ? half : half + 0.58)
       if (soco) b = side * socoLamp(x + u * a + v * b, z + v * a - u * b)
       const X = x + u * a + v * b,

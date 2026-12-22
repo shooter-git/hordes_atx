@@ -51,7 +51,7 @@ def tops():
 
 
 def select(points):
-    edge = sh.Polygon(world["boundary"]).buffer(55)
+    edge = sh.Polygon(world["boundary"]).buffer(120)
     sh.prepare(edge)
     solid = sh.STRtree(
         [sh.Polygon(b["p"]) for b in world["buildings"]]

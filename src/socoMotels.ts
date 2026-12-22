@@ -156,7 +156,7 @@ export const hotel: Model = (k, p, b) => {
     canopy(k, f, 0.4, 11, 27, 1.8, 0x6e4c33)
     sashes(k, K.south(k, -83.4, -69, 2834), 4, 25, 1, 1.2, { frame: white })
   } else if (b.id === shops.hotelRooms) {
-    K.pitched(k, ring, { eave: 31.3, ridge: 32.2, hip: true, over: 0.4, c: roof, trim: 0x6d7365 })
+    // The two-storey wing is flat, behind a shallow eave board.
     for (const f of [K.south(k, -108, -90, 2834.9), K.north(k, -108.6, -91, 2814), K.east(k, -89.7, 2818, 2832), K.west(k, -108.65, 2817, 2833)])
       for (const y of [25.6, 28.7]) sashes(k, f, Math.round(f.length / 3.2), y, 1, 1.4, { frame: white, cols: 2 })
   } else {

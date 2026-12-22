@@ -1,6 +1,6 @@
 import { southArt } from './southArt'
-import { southPlan } from './southPlan'
-import { southHouse } from './southHouses'
+import { isSouthBlock, southBlock } from './southBlocks'
+import { quietStreet } from './southPlan'
 import { southernLine, southTrees } from './southTrees'
 import { socoApron, socoLines, socoWalk } from './southStreet'
 import { socoRoad } from './socoPlan'
@@ -139,7 +139,7 @@ import { mulvaHall } from './mulvaHall'
 import { signLamps } from './signArt'
 import { convention, conventionWorks, constructionCut, worksiteFloor } from './works'
 import { plant } from './roofPlan'
-import { steppedBuilding } from './setbacks'
+import { setbacks, steppedBuilding } from './setbacks'
 import { campusTrees, refineCampus, isHall } from './hallsPlan'
 import { academicHall } from './academicHall'
 import { courts } from './universityPlan'
@@ -1187,6 +1187,13 @@ export class Downtown extends T.Group {
         probeWindows(mat, start, rowFor.get(b)!)
         continue
       }
+      // The two stepped blocks on the south shore keep their measured levels.
+      if (near && setbacks[b.id] && isSouthBlock(b.id)) {
+        const start = mat.uv.length
+        southBlock(b, mat, this.ground, near, lighting)
+        probeWindows(mat, start, rowFor.get(b)!)
+        continue
+      }
       if (steppedBuilding(b, y, this.ground, near, walls, mat, lighting, parcels, rowFor.get(b)!))
         continue
       if (b.id === monarch || b.id === shoal) {
@@ -1237,13 +1244,6 @@ export class Downtown extends T.Group {
       }
       if (pavilion(b, y, mat, near)) continue
       if (near && historicRow(b, y, this.ground, mat)) continue
-      const south = southPlan(this.world).get(b.id)
-      if (near && south && !this.rooms.some((r) => r.id === b.id)) {
-        const start = mat.uv.length
-        southHouse(b, south, mat, this.ground, near)
-        probeWindows(mat, start, rowFor.get(b)!)
-        continue
-      }
       const river = b.id === '681625',
         residences = b.id === '125542'
       if (!near && !b.landmark && !river && !residences) {
@@ -1469,7 +1469,7 @@ export class Downtown extends T.Group {
       g.add(far)
     }
     planting.attach(g)
-    if (near) southArt(c.buildings, g, this.ground, night, this.world)
+    if (near) southArt(c.buildings, g, this.ground, night)
     if (mat.pos.length) g.add((g.userData.paint = mat.mesh(cityPaint)))
     if (road.pos.length) g.add(this.paving.track(road.mesh(asphalt)))
     if (lighting.pos.length) g.add((g.userData.lamps = lighting.mesh(signLamps(lighting, night))))
@@ -1541,6 +1541,7 @@ export class Downtown extends T.Group {
       if(crossing)crossPaint(r,extra,this.ground,stripeStart,to)
       const avenueStripes=mark&&congressBlock(r)
       const soco=mark&&socoRoad(r)
+      const quiet=mark&&quietStreet(r)
       // Track the painted carriageway only. No wheel bands in the
       // protected cycle lanes, curb parking or across stop lines.
       const section = soco ? {lanes:5,span:3.05}:avenueStripes===100 ? {lanes:4,span:3.05}:avenueStripes===500 ? {lanes:5,span:2.8}:(avenueStripes===200||avenueStripes===300||avenueStripes===400) ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing >= 12) ? crossSection(crossing, r) : undefined
@@ -1666,7 +1667,7 @@ export class Downtown extends T.Group {
         if (divided && main && i===2 && a>2 && b<len-2 && a%6<3) {
           strip(extra,lo,hi,-.065,.065,0xe3ded2,.026)
         }
-        if (!divided && main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
+        if (!divided && !quiet && main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
           const lo = Math.max(a, stripeStart),
             hi = Math.min(b, to)
           if (soco) {

@@ -2,9 +2,11 @@ import { textured, type Ground } from './brazosFacade'
 import { wall, type Face } from './frontage'
 import type { Batch, V } from './mesh'
 import { random } from './mesh'
+import { probeWindows } from './windowGrid'
 import { boards, sash, shopBay, shell, kit, rail, canopy, awning, sign, black, char, white, type Kit } from './southKit'
 import type { Sign } from './southSigns'
-import { area, middle, type South } from './southPlan'
+import { area, middle, southOf, type South } from './southPlan'
+import { isSouthBlock, southBlock, southBlockLayer } from './southBlocks'
 import type { Building, Point } from './world'
 
 // Bungalows, cottages, ranch houses and infill boxes for Bouldin, Travis
@@ -201,6 +203,24 @@ const joined = (r: Rect, q: Rect, end: 0 | 1, alongX: boolean) => {
   return z > q.z0 - e && z < q.z1 + e && Math.min(r.x1, q.x1) - Math.max(r.x0, q.x0) > 0.6 * (r.x1 - r.x0)
 }
 
+// Every unnamed building south of the lake, by the kind its plan gives.
+export function southExterior(b: Building, g: Batch, ground: Ground, near: boolean, probe = 0, lamps?: Batch) {
+  const plan = southOf(b.id)
+  if (!plan) return
+  const start = g.uv.length
+  if (isSouthBlock(b.id)) {
+    if (near || b.h >= 30) southBlock(b, g, ground, near, lamps)
+  } else if (near) southHouse(b, plan, g, ground, near)
+  probeWindows(g, start, probe)
+}
+export function southLayer(b: Building, ground: Ground, layer: { shops?: Batch; signs?: Batch }) {
+  const plan = southOf(b.id)
+  if (!plan) return
+  if (isSouthBlock(b.id)) southBlockLayer(b, ground, layer)
+  else southShop(b, plan, ground, layer)
+}
+export const southDisplays = (b: Building, shops: Batch, ground: Ground) => southLayer(b, ground, { shops })
+
 export function southHouse(b: Building, plan: South, g: Batch, ground: Ground, near: boolean) {
   const k = kit({ g, ground, near })
   if (plan.kind === 'shop') return parade(k, b, plan)
@@ -211,11 +231,14 @@ export function southHouse(b: Building, plan: South, g: Batch, ground: Ground, n
   const size = area(b.p),
     main = parts[0]
   const span = main ? Math.min(main.x1 - main.x0, main.z1 - main.z0) : 0
-  const boxy = !square || (kind === 'house' && b.h > 7.4 && rnd() < 0.42) || (kind === 'flats' && b.h > 10.5 && rnd() < 0.6)
-  let slope = kind === 'shed' ? 0.3 : 0.34 + 0.34 * rnd()
+  const high = plan.top - y
+  const guess = (kind === 'house' && high > 7.4 && rnd() < 0.42) || (kind === 'flats' && high > 10.5 && rnd() < 0.6)
+  // Where the flight saw the roof, its fall from ridge to eave decides.
+  const boxy = !square || (plan.relief < 0 ? guess : plan.relief < 0.75)
+  let slope = kind === 'shed' ? 0.3 : plan.relief > 0 ? Math.min(0.85, Math.max(0.2, (plan.relief * 1.25) / (span / 2 || 1))) : 0.34 + 0.34 * rnd()
   const least = kind === 'shed' ? 1.9 : 2.55
-  slope = Math.max(0.09, Math.min(slope, (b.h - least) / (span / 2 || 1), (b.h * 0.46) / (span / 2 || 1)))
-  const eave = boxy ? y + b.h : y + b.h - (span / 2) * slope
+  slope = Math.max(0.09, Math.min(slope, (high - least) / (span / 2 || 1), (high * 0.46) / (span / 2 || 1)))
+  const eave = boxy ? y + high : y + high - (span / 2) * slope
   const wallHigh = eave - y
   const floors = Math.max(1, Math.round((wallHigh - 0.2) / (kind === 'flats' ? 2.95 : 3.05)))
   const lap = kind === 'shed' ? 1 : boxy ? 0.45 : kind === 'flats' ? 0.3 : 0.7
@@ -294,7 +317,7 @@ export function southHouse(b: Building, plan: South, g: Batch, ground: Ground, n
     }
   }
   if (boxy) {
-    g.cap(b.p, eave - 0.25, 0xbab6ad)
+    g.cap(b.p, eave, 0xbab6ad)
     return
   }
   const o = { c: tile, seam, hip: rnd() < (kind === 'flats' ? 0.7 : 0.3), over: kind === 'shed' ? 0.15 : 0.45, trim, skin: masonry ? pick(paints, seed >>> 13) : c, siding: siding || masonry, near }
@@ -322,7 +345,7 @@ export function southHouse(b: Building, plan: South, g: Batch, ground: Ground, n
   if (parts.length > 1) g.cap(b.p, eave - 0.06, tile)
   if (near && kind === 'house' && rnd() < 0.3 && size > 90 && main) {
     const [x, z] = out([main.x0 + (main.x1 - main.x0) * 0.32, main.z0 + (main.z1 - main.z0) * 0.62])
-    g.box(0x8f5a45, x, y + b.h - 0.1, z, 0.6, 1.7, 0.85, rnd())
+    g.box(0x8f5a45, x, y + high - 0.1, z, 0.6, 1.7, 0.85, rnd())
   }
 }
 
@@ -390,7 +413,7 @@ const trades: Sign[] = ['tires', 'market', 'donuts', 'cafe', 'bikes', 'grocery',
 function parade(k: Kit, b: Building, plan: South) {
   const y = k.ground(...middle(b.p)),
     s = pick(fascia, plan.seed),
-    top = y + Math.max(3.6, b.h)
+    top = Math.max(y + 3.6, plan.top)
   if (!k.shops && !k.signs) shell(k, [b.p, null, top], { c: s.c, brick: s.brick, cope: s.trim, curb: 0.6 })
   const n = b.p.length
   for (let i = 0; i < n; i++) {
