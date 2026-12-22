@@ -63,7 +63,7 @@ const sounds = [
 ]
 function credit(path) {
   if (path === 'public/data/world.json' || path === 'public/data/zilker.bin' || /^public\/skyline\//.test(path)) return { ...map, title: 'Downtown Austin' }
-  if (/^public\/surfaces\/(cover|skyline|pavement|lighting\d)\.png$/.test(path)) return { ...map, title: 'Downtown Austin' }
+  if (/^public\/surfaces\/(pavement\.webp|(cover|skyline|lighting\d)\.png)$/.test(path)) return { ...map, title: 'Downtown Austin' }
   const clip = /^public\/sfx\/([\w-]+?)-\d+\.(webm|mp3)$/.exec(path)
   if (clip) {
     const doc = sounds.find(([pattern]) => pattern.test(clip[1]))?.[1] ?? 'docs/effect-sources.md'
