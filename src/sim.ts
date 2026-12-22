@@ -15,7 +15,8 @@ import {firstDeck,firstBarrier,recoverFirstWater} from './firstGrade'
 import {firstAt,firstLocal,firstRoadHalf,firstRoadY} from './firstPlan'
 import {byPfluger,byFirst,underLamar,recoverSpan,pflugerDeck} from './bridgeGrade'
 import {uniformAt} from './posts'
-import {countyGarage,garageWalk,byGarage,garageMouth,garagePoint,deckHeight,garageCeiling,garageAccess} from './garagePlan'
+import {countyGarage,garageWalk,byGarage,garageMouth,garagePoint,deckHeight,garageCeiling,garageAccess,garageInterior,garageTop,garageAxis} from './garagePlan'
+import {garagePursuit,garageRecover} from './garageRoute'
 import {byCivic,civicBlock} from './civicGrade'
 import {byJusticeCourt} from './justiceCourtPlan'
 import {CourtPursuit} from './courtPursuit'
@@ -858,6 +859,17 @@ export class Simulation extends City{
    Object.assign(actor,{x,z,y:deckHeight(u,false,5),inside:''})
    if('roof' in actor)actor.roof=countyGarage
    if('tx' in actor){actor.tx=x;actor.tz=z}
+  }
+  // The northeast stair's flights once left gaps, changed sides, and dropped
+  // anyone who jumped going down to the ground beneath the decks. Stand
+  // whoever a save left there, or in a wall, on the nearest floor.
+  for(const actor of [...Object.values(this.state.players),...this.state.zombies]){
+   const here=actor.roof===countyGarage
+   if(!here&&(actor.roof||actor.inside||'vehicle' in actor&&(actor.vehicle||actor.seat||actor.rig))||!garageInterior(actor.x,actor.z)||actor.y>=garageTop(actor.x,actor.z)-.1&&!here)continue
+   const floor=garageWalk(actor.x,actor.z,actor.y,this.ground),jump='vy' in actor&&actor.vy?1.2:.1
+   if(here&&floor!==undefined&&actor.y>floor-.1&&actor.y<floor+jump)continue
+   Object.assign(actor,garageRecover(actor.x,actor.z,actor.y,this.ground),{roof:countyGarage})
+   if('vy' in actor)actor.vy=0
   }
  }
  // Deputies fell at the courthouses and troopers at the Capitol. A body in a
@@ -2151,8 +2163,15 @@ export class Simulation extends City{
     (a.inside||this.snag(x,z,walker,a.y)<=Math.max(0,this.snag(a.x,a.z,walker,a.y)-1e-6))
   }
   const x0=a.x,z0=a.z
-  if(dx&&valid(a.x+dx,a.z))a.x+=dx
-  if(dz&&valid(a.x,a.z+dz))a.z+=dz
+  if(garage&&(ramp||garageMouth(a.x,a.z))){
+   // Slide along the garage's own walls, which stand at an angle to the map.
+   const [ax,az]=garageAxis,du=dx*ax+dz*az,dv=dz*ax-dx*az
+   if(du&&valid(a.x+ax*du,a.z+az*du)){a.x+=ax*du;a.z+=az*du}
+   if(dv&&valid(a.x-az*dv,a.z+ax*dv)){a.x-=az*dv;a.z+=ax*dv}
+  }else{
+   if(dx&&valid(a.x+dx,a.z))a.x+=dx
+   if(dz&&valid(a.x,a.z+dz))a.z+=dz
+  }
   // Held up against a trunk or post: slide round its side the way the
   // step was heading, as a person would.
   const step=Math.hypot(dx,dz)
@@ -3027,6 +3046,7 @@ export class Simulation extends City{
   const calm=distance>30&&!m.alert&&!sameDecks,period=distance>300?60:distance>180?30:2
   if(calm&&(s.tick+i)%period!==0)return
   const elapsed=calm?period/60:dt
+  let routed=false
   const active=target&&(sameDecks||distance<(target.vehicle&&!this.hushed.has(target.id)?89:target.vehicle?gear.silencer.hearing:target.speed>5?48:31)*(m.meal?.5:1)||m.alert)
   if(target&&active){
    if((distance<31||target.vehicle||target.speed>5)&&!(m.drawn&&distance>12)){m.tx=target.x;m.tz=target.z}
@@ -3055,9 +3075,14 @@ export class Simulation extends City{
     const [x,z]=parkingPursuit(site,m,target,this.ground)
     m.tx=x;m.tz=z
    }
+   const county=!site&&m.kind!=='spire'&&(target.roof===countyGarage?!m.roof&&dist(m,this.rooms.get(countyGarage)!)<75||m.roof===countyGarage:m.roof===countyGarage&&!target.roof&&!target.inside)
+   if(county){
+    const next=garagePursuit(m,target)
+    if(next){[m.tx,m.tz]=next;routed=true}
+   }
    if(!site&&m.kind==='spire'&&(this.scaleTo(m,target)||m.roof&&target.roof&&(s.tick+i)%10===0&&this.bound(m,target)))return
    // Under a player on a low roof, join or start a climbing pile at the wall.
-   if(!site&&this.climbTo(m,target))return
+   if(!site&&!routed&&this.climbTo(m,target))return
   }else if(this.feed(m,elapsed,(s.tick+i)%240<elapsed*60)){
    return
   }else if(m.trek&&!m.inside){
@@ -3074,7 +3099,7 @@ export class Simulation extends City{
   }
   const angle=Math.atan2(tx-m.x,m.z-tz)
   const turn=Math.atan2(Math.sin(angle-m.yaw),Math.cos(angle-m.yaw))
-  if(parking&&active||steered)m.yaw=angle
+  if((parking||routed)&&active||steered)m.yaw=angle
   else m.yaw+=clamp(turn,-elapsed*5,elapsed*5)
   const heft=m.kind==='gorger'?Math.max(.5,1-species.gorger.slow*(m.mass??0)):1
   m.speed=(active?velocities[m.kind]:m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit?.15:1)*this.temper()*heft
