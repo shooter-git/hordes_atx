@@ -1,5 +1,6 @@
 import { hash, type Batch, type V } from './mesh'
 import type { Ground } from './lavacaDetails'
+import { litDeck } from './windowGrid'
 import { parkingPoint, type ParkingSite } from './parkingSites'
 import {
   court,
@@ -27,6 +28,8 @@ const finishes = [
   [0xaba69f, 0x98928b, 0x897f78, 0xead5b4, 0xffd49b],
 ]
 const markers = [0xcb663c, 0x328381, 0x72874d, 0xa45150, 0x527ca2, 0xb5833c]
+// The police garage is open on every side above a low wall.
+export const openBays = '651650'
 const dark = 0x353c40,
   paint = 0xe4dfca,
   yellow = 0xe5a133
@@ -49,6 +52,7 @@ export function parkingInterior(
     start = p.apron ?? 3
   const seed = hash(p.id) >>> 0
   const [concrete, ceiling, pavement, diffuser, lamp] = finishes[seed % finishes.length]
+  const bays = p.id === openBays
   const multi = p.levels > 1,
     left = multi ? edge : -w,
     axis = (w + left) / 2
@@ -135,7 +139,7 @@ export function parkingInterior(
           g.vertex(
             ...point(x, z, height),
             underside ? ceiling : pavement,
-            underside ? 11000 + x + w : 22000 + x,
+            underside ? (bays ? litDeck : 11000) + x + w : 22000 + x,
             z,
             intensity
           )
@@ -217,6 +221,10 @@ export function parkingInterior(
         // The street side has open bays above a low perimeter wall.
         wall(concrete, u, 0, u, rear, Math.min(throat, floor) - 0.27, floor + 0.68)
         wall(concrete, u, 0, u, rear, floor + h - 0.18, floor + H)
+      } else if (bays) {
+        wall(concrete, u, 0, u, p.length, Math.min(throat, floor) - 0.27, floor + 0.88)
+        wall(concrete, u, 0, u, p.length, floor + h - 0.12, floor + H)
+        wall(dark, u - s * 0.018, start, u - s * 0.018, p.length, floor, floor + 0.186)
       } else {
         wall(concrete, u, 0, u, p.length, Math.min(throat, floor) - 0.27, Math.max(throat, floor) + H)
         wall(c, u - s * 0.017, start, u - s * 0.017, p.length, floor + 0.982, floor + 1.41)
@@ -224,12 +232,14 @@ export function parkingInterior(
       }
       if (k === (p.entryLevel ?? 0)) {
         const end = p.gate + s * p.span * 0.5
-        wall(concrete, u, 0.072, end, 0.072, throat - 0.18, throat + H)
+        wall(concrete, u, 0.072, end, 0.072, throat - 0.18, throat + (bays ? 0.88 : H))
+        if (bays) wall(concrete, u, 0.072, end, 0.072, throat + h - 0.12, throat + H)
         box(yellow, end + s * 0.088, 0.131, throat + 0.714, 0.165, 0.226, 1.425)
       }
     }
     if (k !== (p.entryLevel ?? 0))
-      wall(concrete, w, 0.072, -w, 0.072, throat - 0.21, p.id === flats ? throat + 0.89 : throat + H)
+      wall(concrete, w, 0.072, -w, 0.072, throat - 0.21, p.id === flats || bays ? throat + 0.89 : throat + H)
+    if (bays && k !== (p.entryLevel ?? 0)) wall(concrete, w, 0.072, -w, 0.072, throat + h - 0.12, throat + H)
     if (p.id === court) {
       const e = returnGate(p)!
       const l = e.center - e.half,
@@ -247,8 +257,16 @@ export function parkingInterior(
         box(yellow, edge + s * 0.108, p.length - 0.134, floor + 0.684, 0.204, 0.222, 1.37)
       }
     } else {
-      wall(concrete, -w, p.length - 0.081, w, p.length - 0.081, floor - 0.18, floor + H)
-      wall(c, -w, p.length - 0.104, w, p.length - 0.104, floor + 0.65, floor + 2.13)
+      if (bays) {
+        // Only the panel that carries the level number is solid.
+        const end = p.length - 0.081
+        wall(concrete, -w, end, w, end, floor - 0.18, floor + 0.88)
+        wall(concrete, -w, end, w, end, floor + h - 0.12, floor + H)
+        wall(concrete, -2, end - 0.01, 2, end - 0.01, floor, floor + H)
+      } else {
+        wall(concrete, -w, p.length - 0.081, w, p.length - 0.081, floor - 0.18, floor + H)
+        wall(c, -w, p.length - 0.104, w, p.length - 0.104, floor + 0.65, floor + 2.13)
+      }
       const back = p.length - 0.123
       wall(dark, -1.06, back, 1.06, back, floor + 0.49, floor + 2.23)
       // Facing the far wall, the player's right is negative local u.
