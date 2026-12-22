@@ -7,6 +7,12 @@ import { courtsShrubs } from './civilCourts'
 import { policeId, policePoint, policePosts, yardTrees } from './policeHqPlan'
 import { policeShrubs } from './policeHq'
 import { policeBacking, policeYard } from './policeYard'
+import { southArt } from './southArt'
+import { isSouthBlock, southBlock } from './southBlocks'
+import { quietStreet } from './southPlan'
+import { southernLine, southTrees } from './southTrees'
+import { socoApron, socoLines, socoWalk } from './southStreet'
+import { socoRoad } from './socoPlan'
 import {hillGardens} from './westSeventhHillGardens'
 import {westSeventhHillSigns,westSeventhHillSignPosts} from './westSeventhHillSigns'
 import {westEighthSigns,westEighthSignPosts} from './westEighthSigns'
@@ -64,7 +70,7 @@ import {sixthGround} from './lavacaSixthPlan'
 import {refineSixth,sixthTerrain} from './lavacaSixth'
 import {upperWalks,upperPaving} from './upperPaving'
 import { busLane, lowerTurnCut, sideRoads, westRoad } from './sideStreets'
-import { gridPower } from './gridPower'
+import { duskFlight, gridPower } from './gridPower'
 import {sidePaving,sideWalks} from './sidePaving'
 import {cedarGround} from './lavacaMidPlan'
 import {cedarTerrain,refineCedar} from './lavacaMid'
@@ -110,6 +116,8 @@ import { bikewayBuilding, bikewayExterior } from './bikeway'
 import {crossesLanding,latticePaving,latticeClearance,replacesLattice} from './lattice'
 import {butlerJoin, riverDisplay} from './riverSurface'
 import {riverFor} from './riverPlan'
+import { shoalCrossings } from './shoalBridges'
+import { shoalDeck } from './shoalSpans'
 import {creekCrossings,onCreekRoad,isCreekSpan,onCreekSpan} from './creekSpans'
 import {firstSoil} from './firstGrade'
 import {firstDisplay,firstShade} from './firstStreet'
@@ -142,7 +150,7 @@ import { mulvaHall } from './mulvaHall'
 import { cityLamps, signLamps } from './signArt'
 import { convention, conventionWorks, constructionCut, worksiteFloor } from './works'
 import { plant } from './roofPlan'
-import { steppedBuilding } from './setbacks'
+import { setbacks, steppedBuilding } from './setbacks'
 import { campusTrees, refineCampus, isHall } from './hallsPlan'
 import { Canopy, uptownTrees } from './uptownTrees'
 import { inPlaza } from './uptownSites'
@@ -755,6 +763,8 @@ export class Downtown extends T.Group {
   paving = new Paving()
   world!: World
   ground!: (x: number, z: number) => number
+  // Below the street decks over Shoal Creek.
+  private bank!: (x: number, z: number) => number
   private garages!: ReturnType<typeof parkingFor>
   rooms!: Access[]
   dome = new T.PointLight(0xffc589, 0, 155, 1.7)
@@ -809,7 +819,9 @@ export class Downtown extends T.Group {
       (x > -640 && x < -517 && z > 64 && z < 161) || byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : guardedGround(x,z,sixthGround(x,z,cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,bare(x, z))))))))
     const freeway = w.terrain.step === 10 && hasFreeway(w)
     // Street level on I-35's own sheet; its bridges are drawn apart.
-    this.ground = remember(freeway ? (x, z) => freewayFloor(x, z) ?? land(x, z) : land)
+    this.bank = remember(freeway ? (x, z) => freewayFloor(x, z) ?? land(x, z) : land)
+    const spans = w.roads.some(isCreekSpan)
+    this.ground = spans ? (x, z) => shoalDeck(x, z) ?? this.bank(x, z) : this.bank
     const cell = ([x, z]: Point) => {
       const a = Math.floor(x / size),
         b = Math.floor(z / size),
@@ -915,9 +927,12 @@ export class Downtown extends T.Group {
     if (w.buildings.some((b) => b.id === '655373')) for (const t of uptownTrees) cell([t[0], t[1]]).trees.push(t)
     if (this.avenue) for (const [x, z, h, r] of crowns(avenueCrowns)) if (!onFreeway(x, z)) cell([x, z]).trees.push([x, z, h, r, 0])
     yield
-    const planted = streetTrees(w, sim)
+    const surveyedSouth = southTrees(w, sim)
     yield
-    const occupied = planted.slice()
+    const planted = streetTrees(w, sim).filter((p) => !surveyedSouth.length || p[1] < southernLine)
+    for (const t of surveyedSouth) cell([t[0], t[1]]).trees.push(t)
+    yield
+    const occupied: Point[] = [...planted, ...surveyedSouth.map((t): Point => [t[0], t[1]])]
     registerPedestrians(w, planted,occupied)
     yield
     for(const row of signsFor(w,sim,occupied))cell([row[0],row[1]]).signs.push(row)
@@ -1015,7 +1030,7 @@ export class Downtown extends T.Group {
     yield
     // Creek crossings extend far north of the lake streaming boundary.
     // Give each its own bounding sphere and keep it outside the lake group.
-    if (w.roads.some(isCreekSpan)) this.add(...creekCrossings())
+    if (w.roads.some(isCreekSpan)) this.add(...creekCrossings(), ...shoalCrossings())
     for (const p of w.creeks ?? []) this.road({ p, w: 4, foot: true }, water, water, water, false, true)
     const { group, surface, fills } = yield* terrain(w, water, (x, z) => grid(w, x, z))
     if (w.buildings.some((b) => b.landmark === 'capitol')) this.add(northCourt(this.ground).mesh())
@@ -1056,6 +1071,8 @@ export class Downtown extends T.Group {
     const bank = Math.min((quality > 1 ? -150 : 660) - z, 1200 - Math.abs(x))
     const park = Math.max(Math.abs(x) - 630, z - (quality ? 400 : 280), -1670 - z)
     if (yield* this.spans.approach(bank)) this.revision++
+    const colony = this.spans.getObjectByName('Congress Avenue bats')
+    if (colony) colony.visible = duskFlight.value > 0
     if (yield* this.gardens.approach(park)) this.revision++
     yield
     this.water.select(x, z, quality)
@@ -1310,6 +1327,13 @@ export class Downtown extends T.Group {
         continue
       }
       yield
+      // The two stepped blocks on the south shore keep their measured levels.
+      if (near && setbacks[b.id] && isSouthBlock(b.id)) {
+        const start = mat.uv.length
+        southBlock(b, mat, this.ground, near, lighting)
+        probeWindows(mat, start, rowFor.get(b)!)
+        continue
+      }
       if (steppedBuilding(b, y, this.ground, near, walls, mat, lighting, parcels, rowFor.get(b)!))
         continue
       if (b.id === monarch || b.id === shoal) {
@@ -1570,6 +1594,7 @@ export class Downtown extends T.Group {
       for (const r of c.roads) {
         if (isMall(r)) speedway(r, mat, this.ground)
         else this.road(r, road, mat, lighting, true)
+        socoApron(r, road, mat, this.ground)
         yield
       }
     if (shells.pos.length) {
@@ -1595,6 +1620,7 @@ export class Downtown extends T.Group {
       g.add(far)
     }
     planting.attach(g)
+    if (near) southArt(c.buildings, g, this.ground, night)
     yield
     if (mat.pos.length) g.add((g.userData.paint = mat.mesh(cityPaint)))
     yield
@@ -1653,7 +1679,7 @@ export class Downtown extends T.Group {
       const pt = (a: number, b: number, offset = 0): V => {
         const dx = x + u * a + v * b,
           dz = z + v * a - u * b
-        const h = (r.bridge ?? this.ground(dx, dz)) + (water ? 0.035 : r.foot ? 0.038 : 0.073) + offset
+        const h = (r.bridge ?? (r.foot ? this.bank : this.ground)(dx, dz)) + (water ? 0.035 : r.foot ? 0.038 : 0.073) + offset
         return [dx, landing ? latticePaving(dx, dz, h) : h, dz]
       }
       const bounds = mark && !r.foot && !customPaint && w >= 3 ? approaches(this.world, r, i) : undefined
@@ -1668,9 +1694,11 @@ export class Downtown extends T.Group {
       const bus = crossing && busLane(crossing, stripeStart, to)
       if(crossing)crossPaint(r,extra,this.ground,stripeStart,to)
       const avenueStripes=mark&&congressBlock(r)
+      const soco=mark&&socoRoad(r)
+      const quiet=mark&&quietStreet(r)
       // Track the painted carriageway only. No wheel bands in the
       // protected cycle lanes, curb parking or across stop lines.
-      const section = avenueStripes===100 ? {lanes:4,span:3.05}:avenueStripes===500 ? {lanes:5,span:2.8}:(avenueStripes===200||avenueStripes===300||avenueStripes===400) ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing >= 12) ? crossSection(crossing, r) : undefined
+      const section = soco ? {lanes:5,span:3.05}:avenueStripes===100 ? {lanes:4,span:3.05}:avenueStripes===500 ? {lanes:5,span:2.8}:(avenueStripes===200||avenueStripes===300||avenueStripes===400) ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing >= 12) ? crossSection(crossing, r) : undefined
       const lane = section ? section.span : avenueStripes ? 3.2 : 3.4
       const offset = section && section.lanes % 2 ? 0.5 : 0
       const shoulder = section ? section.lanes * lane * 0.5 : w
@@ -1791,9 +1819,13 @@ export class Downtown extends T.Group {
         if (divided && main && i===2 && a>2 && b<len-2 && a%6<3) {
           strip(extra,lo,hi,-.065,.065,0xe3ded2,.026)
         }
-        if (!divided && main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
+        if (!divided && !quiet && main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
           const lo = Math.max(a, stripeStart),
             hi = Math.min(b, to)
+          if (soco) {
+            if (hi > lo + 0.03) socoLines((a, b, l, r, c, h) => strip(extra, a, b, l, r, c, h), lo, hi)
+            continue
+          }
           if (hi > lo + 0.03)
             for (const s of [-1, 1]) {
               strip(extra, lo, hi, s * 0.052, s * 0.16, 0xdbac57, 0.026)
@@ -1886,6 +1918,7 @@ export class Downtown extends T.Group {
       paveSixth(r, walk, this.ground, this.world)
       thirdRefuges(r,walk,this.ground)
       avenuePaving(r,walk,this.ground,this.world)
+      socoWalk(r,walk,this.ground,this.world)
     }
     for(const {id} of c.buildings) {
       yield

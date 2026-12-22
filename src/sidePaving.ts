@@ -144,7 +144,8 @@ export function pavingSheets(
   parking: Batch,
   grade: PavingGrade,
   data: Record<string, Patch[]>,
-  origin: number
+  origin: number,
+  lift = 0.054
 ) {
   const point = (u: number, v: number, h: number): V => {
     const [x, z] = avenue(u, v)
@@ -163,7 +164,7 @@ export function pavingSheets(
       for (let j = 0; j < p.length; j += 2) {
         const u = p[j] / 100,
           v = p[j + 1] / 100
-        const [x, y, z] = point(u, v, island ? 0.226 : kind === 6 ? 0.009 : 0.054)
+        const [x, y, z] = point(u, v, island ? 0.226 : kind === 6 ? 0.009 : lift)
         if (asphalt) g.vertex(x, y, z, shade, x / 6, z / 6)
         else if (kind === 5 || kind === 7 || kind === 8) g.vertex(x, y, z, shade, u * 0.72, 32 + (v - origin) * 0.53)
         else g.vertex(x, y, z, shade, u * 0.72, (origin - v) * 0.53)

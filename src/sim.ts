@@ -15,6 +15,7 @@ import {frostId} from './fourthEastPlan'
 import {latticeRail} from './lattice'
 import {byRiver,riverDeck,riverBarrier,recoverRiver} from './riverGrade'
 import {firstDeck,firstBarrier,recoverFirstWater} from './firstGrade'
+import {byFill,byShoal,shoalBarrier} from './shoalSpans'
 import {firstAt,firstLocal,firstRoadHalf,firstRoadY} from './firstPlan'
 import {byPfluger,byFirst,underLamar,recoverSpan,pflugerDeck} from './bridgeGrade'
 import {freewayCeiling,freewayFloor} from './freeway'
@@ -478,6 +479,9 @@ export class Simulation extends City{
    if(!m)break
    const y=parkingBase(site,u,v,gateFloor(site,this.ground))+(upper?Math.floor(site.levels/2):site.entryLevel??0)*site.rise
    Object.assign(m,{x,z,y,tx:x,tz:z,roof:parkingKey(site)})
+   // The uniform belongs to the place, so a moved patrol is dressed again.
+   delete m.look
+   this.enlist(m)
   }
   if(this.freeway)this.seatAll(true)
   this.recount()
@@ -864,6 +868,10 @@ export class Simulation extends City{
    for(const actor of [...Object.values(this.state.players),...this.state.zombies])
     if(!actor.inside&&!actor.roof&&!('vehicle' in actor&&actor.vehicle)&&avenueLevel(actor.x,actor.z))actor.y=Math.max(actor.y,this.ground(actor.x,actor.z))
   }
+  // Cars and dropped gear from before the hotel pit was filled at Second
+  // and Nueces, or on the approaches to the creek decks.
+  if(this.creeks)for(const a of [...this.state.vehicles,...this.state.pickups])
+   if(!('inside' in a&&a.inside)&&(byShoal(a.x,a.z)||byFill(a.x,a.z)))a.y=Math.max(a.y,this.ground(a.x,a.z,a.y))
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){
@@ -1500,7 +1508,7 @@ export class Simulation extends City{
    if(hullGap(v,a.x,a.z)<walker+.1||this.blocked(a.x,a.z,.4)||this.sweep(v,a.x-v.x,a.z-v.z,.35))continue
    if(!spec.water&&this.wet(a.x,a.z))continue
    a.y=spec.water&&this.water(a.x,a.z)?swimY:this.ground(a.x,a.z,v.y)
-   if(!sameLevel(v,a)||this.river&&riverBarrier(a.x,a.z,a.y,.35)||this.first&&firstBarrier(a.x,a.z,a.y,.35)||this.freeway&&freewayStops(v,a.x,a.z,.35))continue
+   if(!sameLevel(v,a)||this.river&&riverBarrier(a.x,a.z,a.y,.35)||this.first&&firstBarrier(a.x,a.z,a.y,.35)||this.creeks&&shoalBarrier(a.x,a.z,a.y,.35)||this.freeway&&freewayStops(v,a.x,a.z,.35))continue
    if(this.state.vehicles.some(o=>o!==v&&sameLevel(a,o)&&hullGap(o,a.x,a.z)<walker+.1))continue
    return a
   }
@@ -1604,11 +1612,11 @@ export class Simulation extends City{
    if(this.state.tick%20===0)this.fx('crash',obstacle,'Shove')
    obstacle=undefined
   }
-  const leavesDeck=!k.water&&(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||byRiver(v.x,v.z)||underLamar(v.x,v.z))&&Math.abs(this.ground(a.x,a.z,v.y)-v.y)>.43
+  const leavesDeck=!k.water&&(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||byRiver(v.x,v.z)||underLamar(v.x,v.z)||this.creeks&&byShoal(v.x,v.z))&&Math.abs(this.ground(a.x,a.z,v.y)-v.y)>.43
   const freewayWall=!k.water&&this.freeway&&freewayStops(v,a.x,a.z,Math.min(k.r,1.7))
   // Trees, lamp and sign posts never give; a fixture still standing holds too.
   const post=!k.water&&this.rams(v,a,speed)
-  if(post||obstacle||leavesDeck||freewayWall||this.river&&riverBarrier(a.x,a.z,v.y,k.r)||this.first&&firstBarrier(a.x,a.z,v.y,k.r)||this.blocked(a.x,a.z,k.r)||(k.water?!this.water(a.x,a.z)||this.dock(a.x,a.z,k.r):this.wet(a.x,a.z))||this.sweep(v,a.x-v.x,a.z-v.z,k.r)){
+  if(post||obstacle||leavesDeck||freewayWall||this.river&&riverBarrier(a.x,a.z,v.y,k.r)||this.first&&firstBarrier(a.x,a.z,v.y,k.r)||this.creeks&&shoalBarrier(a.x,a.z,v.y,k.r)||this.blocked(a.x,a.z,k.r)||(k.water?!this.water(a.x,a.z)||this.dock(a.x,a.z,k.r):this.wet(a.x,a.z))||this.sweep(v,a.x-v.x,a.z-v.z,k.r)){
    v.speed*=-.29
    if(speed>3){
     this.fx('crash',v,v.name)
@@ -2204,7 +2212,7 @@ export class Simulation extends City{
     if(!water&&Math.abs(this.ground(x,z,oldFloor)-oldFloor)>(this.river&&riverDeck(x,z,oldFloor)!==undefined?.36:.22))return false
    }
    if(this.freeway&&!room&&!this.afloat(a.y,x,z)&&freewayStops(a,x,z,.32,'vy' in a&&a.vy!==0))return false
-   return !latticeRail(x,z,oldFloor??a.y,.32)&&!(this.river&&riverBarrier(x,z,oldFloor??a.y,.32))&&!(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!this.blocked(x,z)&&this.crowding(a,x,z,close())<=this.crowding(a,a.x,a.z,close())&&
+   return !latticeRail(x,z,oldFloor??a.y,.32)&&!(this.river&&riverBarrier(x,z,oldFloor??a.y,.32))&&!(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!(this.creeks&&shoalBarrier(x,z,oldFloor??a.y,.32))&&!this.blocked(x,z)&&this.crowding(a,x,z,close())<=this.crowding(a,a.x,a.z,close())&&
     // Tree trunks, posts and unbroken street fixtures stand in the way.
     // A walker already caught in one may still step out of it.
     (a.inside||this.snag(x,z,walker,a.y)<=Math.max(0,this.snag(a.x,a.z,walker,a.y)-1e-6))

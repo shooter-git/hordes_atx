@@ -19,15 +19,27 @@ import { avenue, inAvenue } from './avenuePlan'
 import county from './data/countyPaving.json'
 import returns from './data/middleReturns.json'
 import sheets from './data/middlePaving.json'
+import { westBlocks } from './westBlocksPaving'
 
 // Surveyed curb returns at the outside corners. Keep each small patch
 // with the block that owns its approach, even across a stream boundary.
 const landings: Record<string, { p: number[]; i: number[] }> = returns
 
+const westLimits = [
+  [-1188, -391, 789, 1326],
+  [-1188, -725, 692, 789],
+  [-1160, -838, 640, 692],
+  // The south walk on the Cesar Chavez bridge.
+  [-746, -697, 1326, 1334],
+]
+
 // Match the two previously fitted blocks along their common boundaries.
 // Through sidewalks on Guadalupe and Trinity continue beyond this strip.
 export function middleWalks(walks: Road[]) {
-  return clipWalks(walks, [
+  // Survey outlines replace the walk centrelines out to Lamar. Decks over
+  // the creek keep their own spans.
+  const west = walks.flatMap((r) => (r.bridge === undefined ? clipWalks([r], westLimits) : [r]))
+  return clipWalks(west, [
     ...westTenthWalks,
     ...westSeventhHillWalks,
     ...westEighthWalks,
@@ -71,6 +83,8 @@ export function middlePaving(
   pavingSheets(buildings, walk, parking, grade, sheets, 237)
   pavingSheets(buildings, walk, parking, grade, county, 237)
   pavingSheets(buildings, walk, parking, grade, west, 463)
+  // Level with the broad kerb slab of the unprofiled streets.
+  pavingSheets(buildings, walk, parking, grade, westBlocks, 692, 0.1)
   // The pool, lawn and terracotta walk have their own top surface.
   const courtGrade: PavingGrade = (x, z) => {
     const [u, v] = inAvenue(x, z)

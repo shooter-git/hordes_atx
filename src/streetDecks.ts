@@ -19,7 +19,12 @@ const westAnnex: BrazosPlate[] = [
     18.38,
   ],
 ]
+// The flat two-storey wing of the court hotel on South Congress.
+const courtWing: BrazosPlate[] = [
+  [[avenue(-107.6, 2816.2), avenue(-107.6, 2833.6), avenue(-90.8, 2833.6), avenue(-90.8, 2816.2)], null, 31.4],
+]
 export const streetDecks = new Map([
+  ['463976', landing(courtWing, 0, -99.4, 2824.4, 33.16048437500001)],
   ['466199', landing(westAnnex, 0, -788.42, 575, 21.305067270614245)],
   [guadStack, landing(skylineDeck, 4, -442.3, 728.3, 285.28525)],
   [eastId, landing(east, 0, 276.6, 1144.7, 24.77135)],

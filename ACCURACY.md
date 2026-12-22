@@ -6,6 +6,16 @@
 
 The [Civil and Family Courts Facility](docs/civil-courts.md) was built after the flight. Its top follows the City maximum. The floor heights, terraces and plaza layout come from photographs.
 
+[Second Street and Republic Square](docs/second-towers.md) has eleven modelled City outlines. Nine roofs come from 2017 returns; 202 Nueces and 401 West Fourth are newer and use published heights and floor counts. Facade rhythm, reveals and glass colours are read from photographs by eye. The offsets of the Independent's stacked masses are estimates.
+
+[Seaholm, the Central Library and Bowie Street](docs/seaholm-west.md) has nine modelled outlines. Large openings follow photographs. The cooling plant's height, stack diameters and stone coursing are estimated.
+
+[West Fifth and Sixth](docs/west-sixth.md) has twenty-one modelled outlines from Guadalupe to Lamar. The form at 663192 and the upper roof at 262730 remain weak. Trade signs are plain words and the bar names are invented.
+
+[Five streets over lower Shoal Creek](docs/shoal-creek.md) now cross on decks at 2017 lidar heights. The structure beneath and beside them is estimated from photographs. The same change fills the excavation the county raster recorded at Second and Nueces. No roof error statistics have been computed for these western blocks yet.
+
+[South Congress, Bouldin and Travis Heights](docs/soco.md) cover 39 individually drawn structures and 1,156 classified outlines with roof heights from the 2017 flight. Kinds of building, facades, porches and hidden roofs are inferred. The two stepped blocks at 504145 and 610779 keep the setback survey.
+
 [West Seventh to Eighth, block 0266](docs/west-seventh-hill.md) has twelve City outlines, 4,253 measured cells on nine roofs and 93 paired road samples. Two outbuildings and 704 Rio Grande have insufficient roof coverage. Current conditions at the southwest lot remain partly inferred.
 
 [Block 0251 between Eighth and Ninth](docs/west-eighth-hill.md) has seventeen surveyed outlines, 5,996 historical roof cells at fifteen structures and 94 paired street grades. The two small outbuildings lack classified roof returns. The position of the wall between the lots remains uncertain.

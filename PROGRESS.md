@@ -7,6 +7,20 @@
 - Added surveyed trees, fences, lot lamps, pole signs and billboards. Every business name and advert is invented.
 - Facades of ordinary houses and shops, and the wings of three apartment blocks finished after the flight, remain estimates.
 
+## Downtown west of Guadalupe
+
+- Modelled forty-one more buildings: the [Second Street towers](docs/second-towers.md), [Seaholm and the Central Library](docs/seaholm-west.md) and [West Fifth and Sixth](docs/west-sixth.md) out to Lamar. The Independent and the sail beside it were redrawn.
+- Added [decks over lower Shoal Creek](docs/shoal-creek.md) at Second, César Chávez, Fifth, Sixth and West Avenue, including the leaning arches at Second and the stone arches at Sixth. The trail passes beneath. Filled the old excavation at Second and Nueces.
+- Laid about 117,000 m² of surveyed walks, plazas, drives and lots from Guadalupe to Lamar.
+- Eight garages lost levels that rose through their modelled roofs. Roof error statistics, further night review and Judges Hill remain open.
+
+## South of the lake
+
+- Drew [South Congress from Academy to Monroe](docs/soco.md): shopfronts, two motels, the church, food trailers, painted signs, angled parking and its pavement.
+- Rebuilt 1,156 houses, sheds, shops, apartments and offices from their City outlines, with roof heights from the 2017 flight. Planted 3,872 crowns from the same flight. House streets no longer carry a highway stripe.
+- Added the stone pavilion and a bronze guitarist on Auditorium Shores, and the bat flight at dusk.
+- Current facades, rear elevations, distant neighborhoods and physical phone performance still need review.
+
 ## Uptown: 15th Street to Dean Keeton
 
 - Rebuilt [1,097 buildings](docs/uptown.md) from the 2017 roof survey, with models of the state offices, the Blanton Museum and its plaza, "Austin", the stadium, Moody Center, the LBJ Library and seven blocks of shops on the Drag. Added 4,847 surveyed trees, 919 paths and the Speedway walking street.

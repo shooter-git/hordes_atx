@@ -1,3 +1,4 @@
+import { isSouthBlock, southBlockLayer } from './southBlocks'
 import { streetModel } from './streetModels'
 import { isBrazosSixth } from './brazosSixthPlan'
 import { isBrazosEighth } from './brazosEighthPlan'
@@ -216,6 +217,7 @@ export function shops(buildings:Building[],ground:(x:number,z:number)=>number,ex
     if(id==='466764'||id==='505907'||id===plant||isHall(id)||id===convention||id===dobieGarage||id===catholicCenter||id===churchId)continue
     civicEdge(building,ground,extra)
     if(hasCorridor(id)){corridorDetail(building,extra,ground,world);continue}
+    if(isSouthBlock(id)){southBlockLayer(building,ground,{shops:extra});continue}
     if(!edges[id]||customFront(id))continue
     // Positive winding runs in the opposite direction from the local facade basis.
     const reverse=p.reduce((s,[x,z],i)=>{
