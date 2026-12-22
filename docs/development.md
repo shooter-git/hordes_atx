@@ -74,7 +74,8 @@ The city's streets, terrain and buildings are made in script as a run starts. `n
 After changing how something is built but not what, run `node bench/city-build.mjs --same=../other` against a checkout from before. It compares every vertex, index and height of both.
 
 - Builders add to a `Batch` (`src/mesh.ts`). Whole blocks use `CityBatch`, which takes the same calls and keeps its lists in buffers that pass from block to block. Reading a whole list with `list[i]` is slow there: use `raw(list)` from `src/column.ts`.
-- `Downtown` gives the page a turn at every `yield`. A step that takes long should have one in the middle.
+- `Downtown` gives the page a turn at every `yield`. A step that takes long should have one in the middle. A helper with pauses is a generator with a plain twin for tests and tools: `atOnce` (`src/slices.ts`) runs all its steps.
+- What the view makes as it's constructed or for the first frame is made ahead in steps too, in `src/ahead.ts` and `GameView.readying`. Put a slow new picture or lookup there, not in `onBeforeCompile`.
 
 ### Memory on phones
 

@@ -31,7 +31,8 @@ export function distress() {
   const c = document.createElement('canvas')
   c.width = 1100
   c.height = 500
-  const g = c.getContext('2d')!
+  // Read back at once: on the graphics card that would wait for it to draw.
+  const g = c.getContext('2d', { willReadFrequently: true })!
   g.fillRect(0, 0, c.width, c.height)
   for (let j = 0; j < 17200; j++) {
     const x = Math.random() * c.width,

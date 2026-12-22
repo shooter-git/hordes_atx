@@ -26,6 +26,7 @@ import { Horde } from './horde'
 import { handheld } from './device'
 import { gritTile } from './fleetShade'
 import { made, rehearse, sent } from './shaders'
+import { studio } from './propArt'
 import { paintingShops } from './shopAtlas'
 import { slices } from './slices'
 import { uploader } from './upload'
@@ -648,6 +649,20 @@ export class GameView {
   }
   // What the first frame would otherwise stop to make: pictures drawn in
   // script, the kerbs underfoot, the streets' way to the graphics card.
+  // Shiny armour mirrors a sky that three.js blurs on the graphics card, with
+  // shaders of its own that a material's ordering would stop and wait for.
+  private async sheen() {
+    const blur = new T.PMREMGenerator(this.renderer),
+      sky = studio()
+    let target: T.WebGLRenderTarget | undefined
+    await slices(rehearse(this.renderer, this.scene, () => (target = blur.fromEquirectangular(sky))))
+    await made(this.renderer)
+    return () => {
+      target?.dispose()
+      blur.dispose()
+      sky.dispose()
+    }
+  }
   private *readying(sim: Simulation, p: Player): Generator<void, void> {
     gritTile()
     yield
@@ -703,6 +718,7 @@ export class GameView {
       plain || this.horde.dress(this.renderer, mobile || cfg.quality < 2),
     ])
     await slices(this.readying(sim, p))
+    const sheen = await this.sheen()
     // One of each thing that may walk or drive into view, and a driver's seat.
     const gorger = new GorgerBody(),
       extras = new T.Group()
@@ -717,6 +733,7 @@ export class GameView {
     }
     this.scene.remove(extras)
     gorger.dispose()
+    sheen()
     // Nothing was drawn: what keeps its last picture must draw it anew.
     this.background.invalidate()
     this.sun.shadow.needsUpdate = true
