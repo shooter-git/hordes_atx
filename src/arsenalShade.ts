@@ -183,12 +183,7 @@ float footprint=length(fwidth(itemPoint));
 float rough=vFinish.x,metal=vFinish.y;
 vec3 base=vCoat.rgb;
 vec3 tilt=-leanFine*vFinish.z;
-float open=vWear.x;
-#ifdef IN_HAND
-// The metal behind the stock was baked dark; with the stock gone it is lit.
-open=max(open,.8*smoothstep(.2,.7,up3.z)*smoothstep(.09,.03,abs(itemPoint.z-cheek.x)));
-#endif
-float edge=vWear.y*6.,dirt=vWear.w;
+float open=vWear.x,edge=vWear.y*6.,dirt=vWear.w;
 float blot=wide.x*.7+fine.x*.3;
 float sheen=1.;
 `
@@ -369,7 +364,7 @@ function patch(m: T.MeshStandardMaterial, clear: boolean) {
         #ifdef IN_HAND
         // What light the player's own coat and face throw back keeps the near
         // end of a dark gun from going black.
-        if(indoors<.5) outgoingLight+=vec3(.20,.195,.185)*(min(base,vec3(.08))+.04)*nv*nv*nv*open*smoothstep(.2,.9,dot(ray,normalize(cameraPosition-wp)));
+        if(indoors<.5) outgoingLight+=vec3(.215,.205,.19)*(min(base,vec3(.08))+.04)*nv*nv*open*smoothstep(.3,.9,up3.z);
         #endif
       }
       ${
