@@ -1,7 +1,7 @@
 // Close, repeatable views of the infected, weapons, vehicles and cockpits in the
 // built game, for judging art before and after a change:
 //   node bench/showroom.mjs <dist> <output directory> <Low|Medium|High|Ultra> [scene...]
-// Scenes: zombies faces crowd weapons vehicles fleet pace kits cockpits (all when none is named).
+// Scenes: zombies faces uniforms crowd weapons vehicles fleet pace kits cockpits (all when none is named).
 // PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH picks the browser; ATX_GPU=1 draws on a
 // real graphics card instead of the software renderer.
 import { chromium } from 'playwright'
@@ -172,6 +172,32 @@ const run = {
         },
         g
       )
+  },
+  // The posted uniforms and the emergency crews, from the front and the back.
+  async uniforms() {
+    for (const back of [0, 1])
+      await shot('uniforms-' + (back ? 'back' : 'front'), (back) => {
+        const s = atx.sim.state
+        s.hours = 10
+        P.pitch = -0.1
+        atx.game.hands.scale.setScalar(0.0001)
+        Object.assign(P, at(0, 0), { yaw: base.yaw })
+        s.vehicles = []
+        s.zombies = [24, 25, 14, 20].map((look, i) => ({
+          ...structuredClone(proto),
+          id: 'u' + i,
+          look,
+          ...at(2.1, (i - 1.5) * 0.84),
+          yaw: base.yaw + (back ? 0 : Math.PI) + (i - 1.5) * 0.1,
+          speed: 0,
+          attack: 0,
+          hit: 0,
+          hp: 100,
+          dead: 0,
+        }))
+        atx.sim.awake = s.zombies
+        step(20, 1 / 30)
+      }, back)
   },
   async crowd() {
     for (const hour of [10, 17.6])

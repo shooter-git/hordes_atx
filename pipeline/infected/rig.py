@@ -29,12 +29,12 @@ def weights(p, b, part='skin'):
     """p in the sculpting pose -> (n, BONES)."""
     n = len(p)
     w = np.zeros((n, BONES), np.float32)
-    if part in ('head', 'eyes', 'hair', 'hardhat', 'helmet', 'upper'):
+    if part in ('head', 'eyes', 'hair', 'hardhat', 'hat', 'helmet', 'upper'):
         w[:, 2] = 1
     if part == 'lower':
         w[:, 13] = 1
         return w
-    if part in ('eyes', 'hardhat', 'upper'):
+    if part in ('eyes', 'hardhat', 'hat', 'upper'):
         return w
     if part == 'helmet':
         j = hinge(p, b) * (p[:, 1] < 1.60)

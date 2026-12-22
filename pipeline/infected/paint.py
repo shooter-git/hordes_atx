@@ -378,9 +378,31 @@ def cloth(m, p, kind, bottom):
         if kind == 'coat':
             strips(put, np.where(sleeve, 9, y), (1.165, 0.034), (0.838, 0.034))
             strips(put, np.where(sleeve, t, 9), (0.300, 0.030), (0.445, 0.030))
+            for text, yy, w in (('AUSTIN', 1.335, 0.170), ('FIRE', 1.270, 0.170)):
+                put(np.where(sleeve, 0, stamp(text, p, 0, yy, w, True)) * step(0.72, 0.58, fbm(p, 150, 3, 12)), lin(0xb7c92c), 0.6)
             for s in (1, -1):
                 edge = np.minimum(0.075 - np.abs(x - s * 0.090), 0.080 - np.abs(y - 0.985))
                 bump = bump + np.where(front & (edge > -0.004), 0.0022 * (edge > 0) + 0.0012 * line(edge - 0.004, 0.002), 0)
+    if name in ('trooper', 'officer', 'deputy') and not bottom:
+        # A patch on each shoulder, a badge and a name strip on the chest.
+        h = hanging(p)
+        field, edge_ = (lin(0x8f1b22), lin(0xc9c2ae)) if name == 'trooper' else (lin(0x17181c), lin(0xb09345))
+        d = np.where(sleeve & (h[:, 0] > b['shoulder'] + 0.010), np.hypot(h[:, 2] * 1.15, (h[:, 1] - 1.275) * (1 + 0.25 * (h[:, 1] < 1.275))), 9)
+        put(step(0.039, 0.0375, d), edge_)
+        put(step(0.035, 0.0335, d), field)
+        put(step(0.012, 0.0105, d), edge_)
+        bump = bump + 0.0012 * step(0.040, 0.038, d)
+        d = np.where(front, np.hypot(x + 0.074, y - 1.352), 9)
+        if name == 'deputy':
+            # A gold star rather than a shield.
+            pt = np.abs((np.arctan2(x + 0.074, y - 1.352) / (2 * np.pi / 5)) % 1 - 0.5) * 2
+            d = np.where(d < 9, d - 0.026 * 0.42 / (1 - 0.58 * pt) + 0.019, 9)
+        put(step(0.020, 0.0185, d), lin(0xb99a48), 0.25)
+        put(step(0.012, 0.0110, d), lin(0x3a4a6a), 0.35)
+        put((front & (np.abs(x - 0.074) < 0.030) & (np.abs(y - 1.338) < 0.0065)).astype(np.float32), lin(0xb99a48), 0.25)
+    if name == 'trooper' and bottom:
+        # A dark stripe down the outside of each leg.
+        put(step(0.014, 0.012, np.where(np.abs(x) > 0.125, np.abs(z - 0.004), 9)), lin(0x23262c))
     if name == 'guard':
         # Digital-looking woodland blocks on a grid, painted, not dyed.
         g = np.round(p / 0.006) * 0.006
@@ -501,8 +523,8 @@ for i, k in enumerate(names):
         base = lin(0x5a5a42) if name == 'guard' else lin(0x2a2d31)
         v = np.broadcast_to(base, (len(p), 3)) * (0.75 + 0.5 * weave(p, 0.6))[:, None]
         if name != 'guard':
-            for back, yy, w in ((False, 1.340, 0.105), (True, 1.300, 0.220)):
-                v = mix(v, lin(0xc8c8c0), stamp('POLICE', p, 0, yy, w, back) * step(0.70, 0.55, fbm(p, 160, 3, 12)))
+            for text, back, yy, w in (('POLICE', False, 1.340, 0.105), ('AUSTIN', True, 1.335, 0.130), ('POLICE', True, 1.280, 0.210)):
+                v = mix(v, lin(0xc8c8c0), stamp(text, p, 0, yy, w, back) * step(0.70, 0.55, fbm(p, 160, 3, 12)))
         finish(m, p, v.astype(np.float32), np.ones(len(p), np.float32), bump, np.full(len(p), 0.86, np.float32))
         bleed(m, p, True)
     elif k == 'hivis':
@@ -538,7 +560,19 @@ for i, k in enumerate(names):
     elif k == 'tie':
         band = 0.5 + 0.5 * np.sign(np.sin((p[:, 0] + p[:, 1]) * 2 * np.pi / 0.022))
         v = mix(np.broadcast_to(lin(0x5c1a1e), (len(p), 3)), lin(0x20263a), band.astype(np.float32))
+        if name == 'trooper':
+            v = np.broadcast_to(lin(0x1d4a8c), (len(p), 3))
         finish(m, p, v.astype(np.float32), np.ones(len(p), np.float32), (weave(p) - 0.5) * 0.0002, np.full(len(p), 0.5, np.float32))
+        bleed(m, p, True)
+    elif k == 'hat':
+        # Woven straw, sweat-dark at the band.
+        a_ = np.arctan2(p[:, 0], p[:, 2])
+        r_h = np.hypot(p[:, 0], p[:, 2])
+        straw = 0.5 + 0.25 * np.sin(a_ * 260) + 0.25 * np.sin((r_h + p[:, 1]) * 2 * np.pi / 0.0026)
+        v = mix(np.broadcast_to(lin(0xc9b78a), (len(p), 3)), lin(0x8e7a4d), straw * 0.7)
+        ribbon = (np.abs(p[:, 1] - 1.7175) < 0.0085) & (np.abs(r_h - 0.092) < 0.030) & (np.hypot(p[:, 0] / 0.0815, p[:, 2] / 0.1035) > 0.985) & (np.hypot(p[:, 0] / 0.0815, p[:, 2] / 0.1035) < 1.06)
+        v = mix(v, lin(0x2a2320), ribbon.astype(np.float32))
+        finish(m, p, v.astype(np.float32), np.ones(len(p), np.float32), 0.0005 * straw, np.full(len(p), 0.8, np.float32))
         bleed(m, p, True)
     elif k == 'badge':
         plain(m, p, lin(0xc4c8c8), 0.22)

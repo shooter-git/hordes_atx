@@ -104,7 +104,7 @@ for (const [name, info] of Object.entries(index)) {
   const less = encode(n, src, sound(src, small))
   bodies[name] = { shoulder: info.shoulder, parts: info.parts, full, less }
   console.log(name, 'full', full.vertices, full.indices / 3, 'less', less.vertices, less.indices / 3, 'error', error.toFixed(4))
-  if (process.env.SKIP_SHEETS) continue
+  if (process.env.SKIP_SHEETS || (process.env.ONLY && !process.env.ONLY.split(',').includes(name))) continue
   for (const [kind, flags] of [
     ['color', ['-q', '150']],
     ['normal', ['-normal_map', '-q', '210']],

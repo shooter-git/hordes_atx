@@ -27,7 +27,7 @@ varying vec3 vDetail;
 uniform vec4 panels[12];
 attribute vec3 region;
 attribute vec4 palette;
-uniform vec3 skinTones[24], hairTones[24], denim[24];
+uniform vec3 skinTones[26], hairTones[26], denim[26];
 vec3 posedNormal(highp float bits) {
   highp vec3 lanes = floor(bits * vec3(1., 1./256., 1./65536.));
   return mod(lanes,256.) / 127.5 - 1.;

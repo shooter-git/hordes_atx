@@ -46,4 +46,10 @@ CAST = {
     # Guardsman: camouflage uniform, plate carrier and helmet.
     'guard': who(face=0, shoulder=0.210, muscle=1.08, gaunt=0.45, top='uniform', sleeve=0.500, hem=0.905, neckline=1.490, ease=1.15, bottom='slacks', shoes='boot', hair='crop', seed=89, extras=['armour', 'belt', 'helmet'],
                  wounds=[('head', (-0.050, 1.575, -0.085), 0.018), ('arm', (0.0, 0.33, -0.02), 0.034)]),
+    # State trooper: tan shirt, blue tie, straw hat.
+    'trooper': who(face=3, shoulder=0.208, muscle=1.06, gaunt=0.4, top='uniform', sleeve=0.505, hem=0.905, neckline=1.488, bottom='slacks', shoes='boot', hair='crop', gray=0.8, seed=95, extras=['belt', 'tie', 'hat'], gape=0.8,
+                   wounds=[('neck', (-0.050, 1.482, -0.025), 0.024), ('body', (0.075, 1.15, -0.12), 0.040), ('head', (0.048, 1.575, -0.085), 0.013)]),
+    # Travis County deputy: tan short-sleeved shirt, black trousers and belt.
+    'deputy': who(face=0, shoulder=0.209, muscle=1.10, gaunt=0.4, top='uniform', sleeve=0.17, hem=0.910, neckline=1.488, bottom='slacks', shoes='boot', hair='short', gray=0.1, seed=101, extras=['belt'], gape=0.75,
+                  wounds=[('arm', (0.0, 0.33, -0.02), 0.032), ('body', (-0.060, 1.14, -0.12), 0.042), ('head', (-0.048, 1.578, -0.085), 0.014)]),
 }
