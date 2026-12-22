@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { finish } from './weathering'
 
 // Austin's sky, sun and haze in one place. The sky dome, the haze on every
 // material and the reflections in the glass all read the same few colours,
@@ -162,8 +163,15 @@ void main(){
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
   gl_Position.z=gl_Position.w;
 }`
+  // Phones on the lower settings get softer clouds, under the same sky.
+  finish(material)
   material.fragmentShader = `
+#ifdef FINE_DETAIL
+#define OCTAVES 5
+#else
+#define OCTAVES 3
 #define FINE_DETAIL
+#endif
 varying vec3 vRay;
 uniform float time,cloudCoverage;
 ${skyGlsl}
@@ -177,8 +185,8 @@ float value(vec2 p){
 }
 float fbm(vec2 p){
   float s=0.,a=.5;
-  for(int i=0;i<5;i++){s+=a*value(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}
-  return s;
+  for(int i=0;i<OCTAVES;i++){s+=a*value(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}
+  return s*.96875/(1.-2.*a);
 }
 void main(){
   vec3 ray=normalize(vRay);
