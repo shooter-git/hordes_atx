@@ -58,6 +58,14 @@ class Frame:
         return Frame(R, pivot - np.asarray(R, float) @ pivot)
 
 
+def gullet(head, p):
+    """0 to 1: how far inside the mouth of a skull placed by this frame, for paint."""
+    q = ((np.asarray(p, np.float32) - np.float32(head.t)) @ np.float32(head.R) / head.s).astype(np.float32)
+    roof = np.linalg.norm((q - np.float32((0, 1.574, -0.054))) / np.float32((0.031, 0.034, 0.052)), axis=1)
+    throat = np.linalg.norm((q - np.float32((0, 1.545, -0.018))) / np.float32((0.027, 0.036, 0.040)), axis=1)
+    return step(1.12, 0.86, np.minimum(roof, throat))
+
+
 class BigField(Field):
     """The same field without a stored grid of points, for metres of flesh."""
 

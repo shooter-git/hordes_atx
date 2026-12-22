@@ -32,7 +32,8 @@ const prone: Pose = {
   tailA: [-6, 0, 0], tailB: [-6, 0, 0], tailC: [-10, 0, 0],
 }
 const over = (base: Pose, ...more: Pose[]) => mix(base, ...more)
-const jaw = (d: number): Pose => ({ jaw: [-d, 0, 0] })
+// Sculpted hanging forty degrees open: this is how far from nearly shut.
+const jaw = (d: number): Pose => ({ jaw: [28 - d * 1.1, 0, 0] })
 
 const specs: Record<string, ClipSpec> = {
   // On the bottom: hanging in the current, turning a little, one arm drifting up by itself.

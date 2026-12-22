@@ -12,7 +12,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-from flesh import (A, Copy, Frame, Piece, Sculpt, ball, body, bone, curve, merge, mirror, person, rot, slab, step, tube)  # noqa: E402
+from flesh import (A, Copy, Frame, Piece, Sculpt, ball, body, bone, curve, gullet, merge, mirror, person, rot, slab, step, tube)  # noqa: E402
 
 PEOPLE = [
     person(face=2, fat=0.75, muscle=1.12, shoulder=0.215, gaunt=0.0, claw=0.5, seed=3),
@@ -59,18 +59,40 @@ def mass():
     for c, r in lumps:
         s.add(ball(c, r), 0.22, 'root', 'flesh')
     rng = np.random.default_rng(4)
-    # Buttresses reaching out over the floor and up under the ceiling.
-    for i in range(15):
-        a = -0.4 + i * (np.pi + 0.8) / 14 + rng.normal(0, 0.05)
+    # Never a smooth heap: swellings of every size, and folds sagging across it.
+    for i in range(54):
+        a, u = rng.uniform(-np.pi, np.pi), rng.uniform(0, 1)
+        r = rng.uniform(0.09, 0.30)
+        y = 0.25 + 3.2 * u ** 1.4
+        w = 2.1 * (1 - u) ** 1.2 + 0.45
+        s.add(ball((np.cos(a) * w, y, 0.12 + np.sin(a) * w * 0.55), (r * 1.2, r * rng.uniform(0.7, 1.5), r), (0, a, rng.normal(0, 0.5))), 0.10 + 0.3 * r, 'root' if y < 2.6 else 'crown' if y > 3.5 else 'root', 'flesh')
+    for i in range(20):
+        side, y = rng.choice((-1, 1)), rng.uniform(0.45, 2.3)
+        w = 2.15 - 0.72 * y + rng.normal(0, 0.1)
+        sag = rng.uniform(0.10, 0.30)
+        pts = [(side * (0.25 + (w - 0.25) * t), y - sag * np.sin(np.pi * t) + 0.12 * t, 0.08 - (0.95 - 0.22 * y) * np.sqrt(max(0, 1 - t * t * 0.96))) for t in np.linspace(0, 1, 6)]
+        tube(s, pts, 0.050, 0.022, 0.07, 'root', 'flesh', n=14, wobble=0.35, seed=i + 200)
+
+    def root(points, r0, seed, bone_):
+        """A root that goes on thinning, and forks."""
+        tube(s, points, r0, r0 * 0.16, 0.05 + 0.5 * r0, bone_, 'flesh', n=18, wobble=0.24, seed=seed)
+        m, e = np.array(points[-2], float), np.array(points[-1], float)
+        d = e - m
+        for k in (-1, 1):
+            turn = np.array((-d[2], 0, d[0])) * k * rng.uniform(0.35, 0.8)
+            tube(s, [m - d * 0.1, m + d * 0.35 + turn * 0.4, m + d * rng.uniform(0.7, 1.15) + turn], r0 * 0.45, r0 * 0.07, 0.03 + 0.3 * r0, bone_, 'flesh', n=10, wobble=0.25, seed=seed * 7 + k)
+    # Roots out over the floor and under the ceiling, no two of a size.
+    for i in range(17):
+        a = -0.4 + i * (np.pi + 0.8) / 16 + rng.normal(0, 0.07)
         d = np.array((np.cos(a), 0, -np.sin(a)))
-        r = rng.uniform(1.9, 2.75)
-        side = np.array((-d[2], 0, d[0]))
-        tube(s, [d * (0.8, 0, 0.7) + (0, rng.uniform(0.8, 1.6), 0), d * r * (0.72, 0, 0.55) + side * 0.12 + (0, 0.40, 0), d * r * (1.05, 0, 0.78) + (0, 0.05, 0), d * r * (1.32, 0, 1.02) + side * rng.normal(0, 0.25) + (0, -0.05, 0)],
-             0.20, 0.035, 0.12, 'root', 'flesh', n=16, wobble=0.16, seed=i)
-    for i in range(12):
-        a = i * 2 * np.pi / 12 + rng.normal(0, 0.1)
+        r = rng.uniform(1.8, 2.75)
+        side = np.array((-d[2], 0, d[0])) * rng.normal(0, 0.32)
+        root([d * (0.8, 0, 0.7) + (0, rng.uniform(0.7, 1.7), 0), d * r * (0.70, 0, 0.55) + side * 0.6 + (0, rng.uniform(0.24, 0.46), 0), d * r * (1.02, 0, 0.78) - side * 0.4 + (0, 0.05, 0), d * r * (1.36, 0, 1.06) + side + (0, -0.04, 0)], rng.choice((0.08, 0.11, 0.17), p=(0.45, 0.35, 0.2)), i, 'root')
+    for i in range(17):
+        a = i * 2 * np.pi / 17 + rng.normal(0, 0.12)
         d = np.array((np.cos(a), 0, np.sin(a)))
-        tube(s, [d * 0.30 + (0, 2.6, 0.22), d * 0.55 + (0, 3.35, 0.25), d * 1.0 + (0, 3.80, 0.28), d * rng.uniform(1.5, 2.1) + (0, 3.93, 0.28)], 0.11, 0.025, 0.09, 'crown', 'flesh', n=14, wobble=0.15, seed=i + 30)
+        side = np.array((-d[2], 0, d[0])) * rng.normal(0, 0.25)
+        root([d * 0.30 + (0, 2.5, 0.22), d * 0.50 + (0, 3.30, 0.25), d * 1.0 + side * 0.5 + (0, 3.80, 0.28), d * rng.uniform(1.4, 2.3) + side + (0, 3.93, 0.28)], rng.choice((0.05, 0.08, 0.12), p=(0.45, 0.35, 0.2)), i + 30, 'crown')
     # Sinews from flank to column.
     for i in range(16):
         x = rng.choice((-1, 1)) * rng.uniform(0.4, 1.9)
@@ -204,7 +226,7 @@ def kept_face(HEAD, who, open_=26, head_bone='head', jaw_bone='jaw', neck_bone='
     """A face the mass has kept: the eyes grown over, the mouth still calling."""
     s = Sculpt()
     wide, long = [(1.0, 1.0), (0.92, 1.06), (1.08, 0.97)][who % 3]
-    J = HEAD @ Frame.about((0.0, 1.606, -0.010), rot(open_, [4, -5, 2][who % 3], [3, 5, -6][who % 3]))
+    J = HEAD @ Frame.about((0.0, 1.606, -0.010), rot(-open_, [4, -5, 2][who % 3], [3, 5, -6][who % 3]))
     k_ = HEAD.s
     up = lambda sh, k=0.012, stuff='skin': s.add(HEAD.shape(sh), k * k_, head_bone, stuff)
     jaw = lambda sh, k=0.012, stuff='skin': s.add(J.shape(sh), k * k_, jaw_bone, stuff)
@@ -249,7 +271,7 @@ def kept_face(HEAD, who, open_=26, head_bone='head', jaw_bone='jaw', neck_bone='
     for f, y, z, b in ((HEAD, 1.5895, -0.108, head_bone), (J, 1.5480, -0.104, jaw_bone)):
         ring = curve([f.at((-0.034, y + (0.004 if b == head_bone else -0.002), z + 0.026)), f.at((-0.016, y, z + 0.004)), f.at((0, y, z)), f.at((0.016, y, z + 0.004)), f.at((0.034, y + (0.004 if b == head_bone else -0.002), z + 0.026))], 14)
         for p, q in zip(ring, ring[1:]):
-            s.restore(bone(p, q, 0.0048, 0.0048), 0.006, b, 'flesh')
+            s.restore(bone(p, q, 0.0036, 0.0036), 0.008, b, 'skin')
     for m in (1, -1):
         keep(HEAD, ball((m * 0.071 * wide, 1.632, 0.020), (0.0060, 0.030, 0.018), (0.16, m * -0.45, m * 0.10)), head_bone)
     rng = np.random.default_rng(40 + who)
@@ -385,6 +407,14 @@ def region(p):
 
 AO = 0.45
 PORES = 16.0
+
+
+def touch(name, p, a, c, t, r, h):
+    """The mouths are dark all the way down."""
+    if not name.startswith('face'):
+        return c, t, r, h
+    m = gullet(s_HEAD, p)
+    return c * (1 - m)[:, None] + np.float32((0.030, 0.006, 0.007)) * m[:, None], t * (1 - m), r + (0.15 - r) * m, h
 
 
 def pieces():

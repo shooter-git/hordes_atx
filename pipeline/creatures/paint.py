@@ -99,15 +99,40 @@ def browned(p, a):
 
 
 def flesh_(p, a):
+    """Muscle a while out of its skin: dull, wet, stringy."""
     n = len(p)
-    strand = ridge(p * (1, 0.5, 1), 26, 4, 50)
-    c = mix(flat(0x3f1014, n), lin(0x8c3227), step(0.45, 0.8, strand))
-    c = mix(c, lin(0xb98567), step(0.86, 0.97, strand) * 0.55)
-    c = mix(c, lin(0x2b1226), step(0.5, 0.75, fbm(p, 4, 4, 51)) * 0.6)
-    vein = step(0.88, 0.97, ridge(p, 9, 3, 52))
-    c = mix(c, lin(0x1e0c1c), vein * 0.7)
+    q = p + 0.02 * (fbm(p, 11, 2, 49)[:, None] - 0.5)
+    strand = ridge(q * (1, 0.35, 1), 34, 4, 50)
+    c = mix(flat(0x2f1417, n), lin(0x6f3a31), step(0.40, 0.85, strand))
+    c = mix(c, lin(0x9a7a62), step(0.88, 0.98, strand) * 0.5)
+    c = mix(c, lin(0x2a1622), step(0.5, 0.8, fbm(p, 5, 4, 51)) * 0.6)
     c = c * (0.25 + 0.75 * hidden(a))[:, None] * (0.8 + 0.4 * fbm(p, 70, 3, 53))[:, None]
-    return c, 0.35 * np.ones(n), 0.16 + 0.22 * fbm(p, 20, 3, 54), 0.0030 * (strand - 0.6) + 0.002 * vein
+    return c, 0.35 * np.ones(n), 0.18 + 0.24 * fbm(p, 20, 3, 54), 0.0024 * (strand - 0.6)
+
+
+def hide_(p, a):
+    """What they have all become: skin run together, stretched, split and healed over."""
+    n = len(p)
+    q = p + 0.10 * (fbm(p, 1.7, 3, 170)[:, None] - 0.5) + 0.03 * (fbm(p, 7, 2, 171)[:, None] - 0.5)
+    c = mix(flat(0x87685a, n), lin(0x5c3a38), step(0.35, 0.68, fbm(q, 0.9, 4, 172)))
+    c = mix(c, lin(0x9c846a), step(0.55, 0.78, fbm(q, 2.1, 4, 173)) * 0.7)
+    c = mix(c, lin(0x3c2433), step(0.50, 0.76, fbm(q, 1.4, 5, 174)) * 0.8)
+    # Split to the muscle, the grain of it running up toward the ceiling.
+    strand = ridge(q * (1, 0.22, 1), 17, 4, 175)
+    open_ = step(0.545, 0.60, fbm(q * (1, 0.6, 1), 1.9, 5, 176))
+    edge = step(0.505, 0.545, fbm(q * (1, 0.6, 1), 1.9, 5, 176)) * (1 - open_)
+    c = mix(c, mix(flat(0x34120f, n), lin(0x7d3a2d), step(0.45, 0.88, strand)), open_ * 0.92)
+    c = mix(c, lin(0xb29a80), edge * 0.45)
+    # Veins, few and long; stretch marks; fat under the thinnest places.
+    vein = step(0.915, 0.985, ridge(q, 2.3, 3, 177)) * (1 - open_)
+    fine = step(0.90, 0.98, ridge(q, 8.5, 2, 178)) * step(0.42, 0.62, fbm(p, 2.2, 3, 179)) * (1 - open_)
+    c = mix(c, lin(0x2b1a30), vein * 0.75)
+    c = mix(c, lin(0x5a2226), fine * 0.55)
+    c = mix(c, lin(0xa8904f), step(0.74, 0.84, fbm(p, 9, 3, 180)) * 0.5)
+    c = c * (0.22 + 0.78 * hidden(a, 0.12, 0.75))[:, None] * (0.74 + 0.52 * fbm(p, 38, 4, 181))[:, None]
+    crease = ridge(q * (1, 1.8, 1), 6.5, 3, 182)
+    h = 0.006 * vein + 0.0025 * fine + 0.005 * (strand - 0.6) * open_ - 0.005 * open_ + 0.004 * edge - 0.004 * step(0.88, 0.97, crease) + 0.002 * (fbm(p, 45, 3, 183) - 0.5)
+    return c, 0.30 + 0.35 * step(0.45, 0.7, fbm(p, 1.6, 3, 184)) * (1 - open_), np.clip(0.44 - 0.24 * open_ - 0.22 * step(0.5, 0.75, fbm(p, 2.6, 4, 185)) + 0.10 * fbm(p, 30, 2, 186), 0.1, 1), h
 
 
 def bone_(p, a):
@@ -229,7 +254,7 @@ def core_(p, a):
 
 drowned = name == 'drowned'
 PAINT = {
-    'skin': lakeskin if drowned else browned, 'flesh': flesh_, 'bone': bone_, 'lung': lung_, 'metal': paint_(0x6fae1e, 0x9fb866, 0x5e3215), 'rubber': solid_(0x1b1c1b, 0.55),
+    'skin': lakeskin if drowned else browned, 'flesh': hide_ if name == 'brood' else flesh_, 'bone': bone_, 'lung': lung_, 'metal': paint_(0x6fae1e, 0x9fb866, 0x5e3215), 'rubber': solid_(0x1b1c1b, 0.55),
     'lamp': solid_(0xd9dcc8, 0.12), 'vest': foam_, 'web': web_, 'nail': solid_(0x3a2f1c, 0.3, 0.4), 'weed': weedroot, 'shell': solid_(0x5c4a2c, 0.35, 0, 1.2), 'tooth': tooth_, 'eye': eye_,
     'sac': sac_, 'core': core_, 'cloth0': cloth_(0x33445e), 'cloth1': cloth_(0x9a917e), 'cloth2': cloth_(0x6f2d28), 'cloth3': cloth_(0x2c332e), 'phone': solid_(0xcfe6ff, 0.1, 0, 0.1),
 }

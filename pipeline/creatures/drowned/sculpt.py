@@ -12,7 +12,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-from flesh import (A, Copy, Frame, Piece, Sculpt, ball, bone, curve, foot_shapes, globe, mirror, person, rot, slab, smin, step, tube, value)  # noqa: E402
+from flesh import (A, Copy, Frame, Piece, Sculpt, ball, bone, curve, gullet, foot_shapes, globe, mirror, person, rot, slab, smin, step, tube, value)  # noqa: E402
 
 B = person(face=2, fat=0.72, muscle=1.16, shoulder=0.218, gaunt=0.0, stare=1.0, gape=1.0, claw=0.62, seed=17)
 S = np.array(A.joints(B)['shoulder'])
@@ -44,7 +44,7 @@ HEAD = Frame(t=(0, -0.012, -0.075)) @ scaled((0, 1.545, 0), rot(-4, 0, 7), 1.2)
 def joints():
     """name -> (parent, where it turns), in the bind pose: upright, arms out."""
     j = {'hips': (None, (0, 0.95, 0.01)), 'spine': ('hips', (0, 1.06, 0.015)), 'chest': ('spine', (0, 1.24, 0.02)),
-         'neck': ('chest', (0, 1.455, 0.005)), 'head': ('neck', HEAD.at((0, 1.575, 0.0))), 'jaw': ('head', HEAD.at((0, 1.606, 0.004)))}
+         'neck': ('chest', (0, 1.455, 0.005)), 'head': ('neck', HEAD.at((0, 1.575, 0.0))), 'jaw': ('head', HEAD.at((0, 1.608, -0.006)))}
     for t, s in (('R', 1), ('L', -1)):
         up, fore, hand = ARMS[t]
         c = np.array((s, 1, 1))
@@ -267,94 +267,117 @@ def mussels(s):
             s.restore(ball(q, (0.0065, 0.0135, 0.0050), tuple(rng.uniform(-1.5, 1.5, 3))), 0.0015, b, 'shell')
 
 
-HINGE = (0.0, 1.606, -0.010)
-OPEN = 34  # degrees the jaw hangs open in the bind pose
+HINGE = (0.0, 1.608, -0.006)
+OPEN = -40  # degrees the jaw hangs open in the bind pose
 
 
 def head():
-    """A skull with its face slipped off it like a wet glove. World space."""
+    """A long skull the fish have been at: lips, lids and nose gone, the jaw let go. World space."""
     s = Sculpt()
-    J = HEAD @ Frame.about(HINGE, rot(OPEN, 4, -5))
+    J = HEAD @ Frame.about(HINGE, rot(OPEN, 3, -6))
     up = lambda sh, k=0.012, stuff='skin': s.add(HEAD.shape(sh), k * HEAD.s, 'head', stuff)
     jaw = lambda sh, k=0.012, stuff='skin': s.add(J.shape(sh), k * HEAD.s, 'jaw', stuff)
 
     def pair(fn, sh, *a):
         fn(sh, *a)
         fn(mirror(sh), *a)
-    # Skull: long, narrow at the temples, heavy over the eyes.
-    up(ball((0, 1.690, 0.012), (0.069, 0.078, 0.092)), 0.03)
-    up(ball((0, 1.700, -0.042), (0.058, 0.052, 0.050)), 0.03)
-    up(ball((0, 1.612, -0.052), (0.044, 0.046, 0.044)), 0.02)
-    up(ball((0, 1.598, -0.080), (0.030, 0.024, 0.028)), 0.018)
-    pair(up, bone((0.006, 1.668, -0.098), (0.050, 1.664, -0.072), 0.0095, 0.0085), 0.014)
-    pair(up, bone((0.026, 1.622, -0.092), (0.064, 1.630, -0.040), 0.0100, 0.0085), 0.014)
-    pair(up, bone((0.064, 1.630, -0.040), (0.066, 1.634, 0.006), 0.0070, 0.0080), 0.012)
-    up(bone((0, 1.664, -0.100), (0, 1.640, -0.112), 0.0065, 0.0070), 0.010)
-    # Throat and nape, into the swollen neck.
-    up(bone((0, 1.640, 0.045), (0, 1.500, 0.040), 0.052, 0.062), 0.04)
-    s.add(HEAD.shape(ball((0, 1.560, 0.012), (0.050, 0.060, 0.040))), 0.03, 'neck')
-    # Mandible.
-    pair(jaw, bone((0.060, 1.606, -0.008), (0.054, 1.560, -0.026), 0.0110, 0.0115), 0.012)
-    pair(jaw, bone((0.054, 1.560, -0.026), (0.016, 1.536, -0.096), 0.0125, 0.0120), 0.014)
-    jaw(ball((0, 1.536, -0.098), (0.024, 0.013, 0.012)), 0.012)
-    jaw(ball((0, 1.548, -0.050), (0.036, 0.010, 0.044)), 0.014, 'flesh')
-    # Cuts: sockets, the nose's hole, temples, the roof of the mouth.
+    # Skull: narrow, pinched at the temples, the brow a shelf over the eyes.
+    up(ball((0, 1.700, 0.016), (0.064, 0.070, 0.088)), 0.03)
+    up(ball((0, 1.698, -0.046), (0.052, 0.046, 0.044)), 0.03)
+    up(ball((0, 1.628, -0.046), (0.040, 0.044, 0.042)), 0.02)
+    up(ball((0, 1.612, -0.074), (0.027, 0.020, 0.026)), 0.014)
+    pair(up, bone((0.010, 1.671, -0.093), (0.052, 1.672, -0.066), 0.0115, 0.0090), 0.022)
+    pair(up, bone((0.022, 1.632, -0.088), (0.060, 1.638, -0.044), 0.0085, 0.0095), 0.012)
+    pair(up, bone((0.060, 1.638, -0.044), (0.064, 1.640, 0.006), 0.0070, 0.0080), 0.012)
+    up(bone((0, 1.670, -0.094), (0, 1.652, -0.103), 0.0060, 0.0062), 0.014)
+    up(bone((0, 1.640, 0.045), (0, 1.510, 0.040), 0.044, 0.052), 0.04)
+    s.add(HEAD.shape(ball((0, 1.560, 0.020), (0.046, 0.060, 0.034))), 0.03, 'neck')
+    # Mandible: long, the chin a knuckle.
+    pair(jaw, bone((0.057, 1.610, -0.006), (0.050, 1.556, -0.018), 0.0095, 0.0105), 0.010)
+    pair(jaw, bone((0.050, 1.556, -0.018), (0.015, 1.538, -0.094), 0.0105, 0.0100), 0.012)
+    jaw(ball((0, 1.534, -0.097), (0.020, 0.013, 0.011)), 0.012)
+    jaw(ball((0, 1.549, -0.046), (0.034, 0.007, 0.046)), 0.010, 'flesh')
+    # A tongue, swollen past its teeth and gone dark.
+    jaw(bone((0, 1.562, -0.030), (0.004, 1.571, -0.074), 0.0165, 0.0150, (1.15, 0.7, 1)), 0.008, 'flesh')
+    jaw(bone((0.004, 1.571, -0.074), (0.009, 1.560, -0.104), 0.0145, 0.0085, (1.2, 0.6, 1)), 0.008, 'flesh')
     cut = lambda sh, k: s.cut(HEAD.shape(sh), k * HEAD.s)
     for m in (1, -1):
-        cut(ball((m * 0.0315, 1.6455, -0.103), (0.0205, 0.0165, 0.0230), (0.1, m * 0.3, m * -0.22)), 0.006)
-        cut(ball((m * 0.0060, 1.626, -0.116), (0.0062, 0.0125, 0.016), (0, 0, m * 0.35)), 0.003)
-        cut(ball((m * 0.080, 1.672, -0.040), (0.013, 0.026, 0.028)), 0.018)
-        cut(ball((m * 0.056, 1.598, -0.066), (0.012, 0.016, 0.022)), 0.010)
-    cut(ball((0, 1.572, -0.062), (0.026, 0.020, 0.040)), 0.008)
-    cut(bone((0, 1.565, -0.045), (0, 1.520, 0.000), 0.019, 0.016), 0.010)
+        # Sockets far too big for what is in them.
+        cut(ball((m * 0.0300, 1.6500, -0.0960), (0.0220, 0.0185, 0.0340), (0.1, m * 0.25, m * -0.28)), 0.005)
+        cut(ball((m * 0.0068, 1.6310, -0.1060), (0.0062, 0.0135, 0.018), (0, 0, m * 0.30)), 0.003)
+        cut(ball((m * 0.076, 1.680, -0.040), (0.017, 0.028, 0.032)), 0.018)
+        cut(ball((m * 0.054, 1.604, -0.064), (0.017, 0.022, 0.030)), 0.010)
+    # The roof of the mouth and the throat behind it.
+    cut(ball((0, 1.578, -0.060), (0.024, 0.026, 0.046)), 0.006)
+    cut(bone((0, 1.572, -0.050), (0, 1.530, 0.004), 0.021, 0.019), 0.010)
     keep = lambda f, sh, b, k=0.006, stuff='skin': s.restore(f.shape(sh), k * HEAD.s, b, stuff)
-    # Lids: one gone, one still hanging half across.
-    keep(HEAD, ball((-0.0315, 1.6545, -0.0965), (0.0205, 0.0070, 0.0095), (0.35, -0.3, 0.12)), 'head')
-    keep(HEAD, bone((0.014, 1.634, -0.099), (0.047, 1.633, -0.086), 0.0040, 0.0035), 'head')
-    # The face's skin, let go of the cheekbones and hung from the jaw's edge.
+    # Rags of lid along the upper edge of each socket.
+    keep(HEAD, bone((0.014, 1.6655, -0.0955), (0.048, 1.6615, -0.0800), 0.0045, 0.0030), 'head', 0.012)
+    keep(HEAD, bone((-0.013, 1.6640, -0.0965), (-0.049, 1.6560, -0.0790), 0.0055, 0.0032), 'head', 0.012)
+    # What holds the jaw on: strings of cheek, stretched long, with the dark behind them.
     rng = np.random.default_rng(6)
     for m in (1, -1):
-        for i in range(9):
-            u = i / 8
-            a = HEAD.at((m * (0.034 + 0.030 * u ** 0.6), 1.612 + 0.008 * u, -0.090 + 0.066 * u))
-            b = J.at((m * (0.028 + 0.030 * u ** 0.6), 1.546 + 0.022 * u, -0.088 + 0.066 * u))
-            if i in ((2, 4) if m > 0 else (1, 2, 5)):  # torn through
+        for i in range(8):
+            u = i / 7
+            if i in ((1, 3) if m > 0 else (2,)):  # torn through
                 continue
-            mid = (a + b) / 2 + np.array((m * 0.010, -0.004, 0.004)) + rng.normal(0, 0.0025, 3)
-            tube(s, [a, mid, b], 0.0075 if i > 4 else 0.0055, 0.0065, 0.010 if i > 5 else 0.005, 'jaw', 'skin' if i > 3 else 'flesh', n=8, wobble=0.18, seed=i + 20 * m)
-        # Bags of it below the jaw.
-        c = curve([J.at((m * 0.060, 1.575, -0.012)), J.at((m * 0.056, 1.535, -0.040)) + (0, -0.010, 0), J.at((m * 0.030, 1.522, -0.082)) + (0, -0.014, 0), J.at((m * 0.004, 1.520, -0.098)) + (0, -0.020, 0)], 12)
-        for i, (p, q) in enumerate(zip(c, c[1:])):
-            r = 0.013 + 0.007 * np.sin(i * 1.1 + m)
-            s.restore(bone(p, q, r, r), 0.016, 'jaw', 'skin')
+            a = HEAD.at((m * (0.038 + 0.024 * u ** 0.7), 1.630 + 0.006 * u, -0.080 + 0.066 * u))
+            b = J.at((m * (0.030 + 0.024 * u ** 0.7), 1.552 + 0.018 * u, -0.070 + 0.058 * u))
+            mid = (a + b) / 2 + np.array((m * -0.007, 0.0, 0.006)) + rng.normal(0, 0.0030, 3)
+            # Half goes with the skull, half with the jaw, so it stretches between them.
+            for ends, b_ in (((a, a * 0.7 + mid * 0.3, mid), 'head'), ((mid, b * 0.7 + mid * 0.3, b), 'jaw')):
+                tube(s, ends, 0.0060 if i > 3 else 0.0042, 0.0056 if i > 3 else 0.0040, 0.014 if i > 4 else 0.004, b_, 'skin' if i > 3 else 'flesh', n=6, wobble=0.30, seed=i + 20 * m)
+        # Skin off the jaw's edge, in long drips.
+        for i in range(4):
+            q = J.at((m * (0.016 + 0.012 * i), 1.530 + 0.004 * i, -0.088 + 0.022 * i))
+            d = rng.uniform(0.016, 0.050)
+            tube(s, [q + (0, 0.006, 0), q + (m * 0.002, -d * 0.5, 0.002), q + (m * 0.003, -d, 0.007)], 0.0065, 0.0016, 0.008, 'jaw', 'skin', n=7, wobble=0.2, seed=70 + i + 5 * m)
     # What is left of an ear on one side.
-    keep(HEAD, ball((0.071, 1.632, 0.022), (0.0060, 0.030, 0.018), (0.16, -0.45, 0.10)), 'head')
-    # Teeth, long now the gums have drawn back.
+    keep(HEAD, ball((0.067, 1.640, 0.022), (0.0055, 0.026, 0.016), (0.16, -0.45, 0.10)), 'head')
+    # Teeth, long now the gums have drawn back; the front ones a stained row with gaps.
     for upper in (True, False):
-        f, y, d = (HEAD, 1.583, -1) if upper else (J, 1.553, 1)
+        f, y, d = (HEAD, 1.6000, -1) if upper else (J, 1.5520, 1)
         n = 14
         for i in range(n):
-            t = -1.25 + 2.5 * i / (n - 1)
-            if rng.random() < 0.13:
+            t = -1.35 + 2.7 * i / (n - 1)
+            if rng.random() < 0.14:
                 continue
-            h = rng.uniform(0.0080, 0.0125) * (1.15 if 4 <= i <= 9 else 0.85)
-            p = np.array((0.0275 * np.sin(t), y + d * h * 0.55, -0.074 - 0.0270 * np.cos(t)))
-            q = p + (rng.normal(0, 0.0015), d * h, rng.normal(0, 0.0012))
-            s.restore(f.shape(bone(p - (0, d * h * 0.9, 0), q, 0.0036, 0.0019, (1, 1, 0.8))), 0.0012, 'head' if upper else 'jaw', 'tooth')
+            h = rng.uniform(0.0130, 0.0185) * (1.15 if 4 <= i <= 9 else 0.75)
+            p = np.array((0.0255 * np.sin(t), y, -0.068 - 0.0270 * np.cos(t)))
+            q = p + (rng.normal(0, 0.0014), d * h, rng.normal(0, 0.0014))
+            s.restore(f.shape(bone(p - (0, d * 0.006, 0), q, 0.0037, 0.0019, (1, 1, 0.75))), 0.0010, 'head' if upper else 'jaw', 'tooth')
+        # The gum, a raw rim.
+        rim = [f.at((0.0245 * np.sin(t), y - d * 0.001, -0.066 - 0.0265 * np.cos(t))) for t in np.linspace(-1.5, 1.5, 11)]
+        tube(s, rim, 0.0046, 0.0046, 0.004, 'head' if upper else 'jaw', 'flesh', n=16, wobble=0.18, seed=90 + upper)
     return s
 
 
 def _eye(m, y, z):
-    return HEAD.at((m * 0.0315, y, z))
+    return HEAD.at((m * 0.0295, y, z))
 
 
-EYES = {'R': _eye(1, 1.6445, -0.0900), 'L': _eye(-1, 1.6430, -0.0900)}
-EYE_R = 0.0132 * HEAD.s
+EYES = {'R': _eye(1, 1.6500, -0.0745), 'L': _eye(-1, 1.6488, -0.0745)}
+EYE_R = 0.0108 * HEAD.s
 VIEWS = [((1.5, 1.25, -4.2), (0, 0.98, 0), 55), ((-4.2, 1.3, -0.6), (0, 0.98, 0), 55), ((1.4, 1.7, 4.2), (0, 0.98, 0), 55), ((0.32, 1.58, -1.15), (0, 1.48, 0), 60), ((0.6, 1.45, 1.6), (0.02, 1.35, 0.1), 60)]
 
 
 # ---- For build.py ---------------------------------------------------------------
 AO = 0.20
+
+
+def touch(name, p, a, c, t, r, h):
+    """The mouth is black behind the teeth, and so is the deep of each socket."""
+    if name != 'head':
+        return c, t, r, h
+    q = ((p - np.float32(HEAD.t)) @ np.float32(HEAD.R) / HEAD.s).astype(np.float32)
+    m = gullet(HEAD, p)
+    for x in (1, -1):
+        m = np.maximum(m, 0.92 * step(1.25, 0.80, np.linalg.norm((q - np.float32((x * 0.0300, 1.6490, -0.0800))) / np.float32((0.0225, 0.0190, 0.0230)), axis=1)))
+    # Only the inside: teeth, tongue and lids in front of it keep their own colour.
+    m = m * step(0.95, 0.55, a)
+    return c * (1 - m)[:, None] + np.float32((0.012, 0.008, 0.007)) * m[:, None], t * (1 - m), r + (0.12 - r) * m, h
+
+
 STRIP = 0.07
 REGION = {'head': 0, 'jaw': 0, 'weed': 0, 'hips': 5, 'tailA': 5, 'tailB': 5, 'tailC': 5, 'spine': 1, 'chest': 1, 'neck': 0, 'bar': 2, 'floatR': 2, 'floatL': 2}
 

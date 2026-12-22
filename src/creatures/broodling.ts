@@ -11,7 +11,12 @@ import type { CreatureView, Scene } from './menagerie'
 import type { Model } from './model'
 
 const stand: Pose = { body: [0, 0, 0], chest: [4, 0, 0], neck: [6, 0, 0], head: [2, 0, 0], jaw: [-6, 0, 0], leg0: [0, 0, 0], leg1: [0, 0, 0], leg2: [0, 0, 0], leg3: [0, 0, 0], tailA: [0, 0, 0], tailB: [0, 0, 0] }
-const p = (...more: Pose[]) => mix(stand, ...more)
+const p = (...more: Pose[]) => {
+  const pose = mix(stand, ...more)
+  // Sculpted with the jaw thirty-eight degrees open; the poses count from nearly shut.
+  const jaw = pose.jaw as readonly number[] | undefined
+  return jaw ? { ...pose, jaw: [26 + jaw[0] * 1.1, jaw[1], jaw[2]] as [number, number, number] } : pose
+}
 // The rib legs fold up over the back, or curl under it.
 const legs = (lift: number, sweep = 0): Pose => ({ leg0: [0, -sweep, lift], leg1: [0, sweep, lift], leg2: [0, sweep, -lift], leg3: [0, -sweep, -lift] })
 const specs: Record<string, ClipSpec> = {
