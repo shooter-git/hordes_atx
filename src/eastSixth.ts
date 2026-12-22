@@ -583,7 +583,7 @@ const builders: Record<string, (k: Kit) => void> = {
     }
     cornice(k, a, pale, 26.9, 0.5, 0.28, 0.7)
     hang(k, a, 'ROOFTOP', 9.2, a.y + 4, 0.22, 0x29201c, 0xff9a4d)
-    hang(k, a, 'BOOKS', 4.9, a.y + 4, 0.26, 0x6b2f25, white)
+    hang(k, a, 'WHISKEY', 4.9, a.y + 4, 0.26, 0x6b2f25, white)
     flags(k, a, [1.3, 3.7, 6.2, 8.6], a.y + 3.8, 0xc4662a)
 
     // 409-415: three stores of 1893 under one pressed-metal cornice.
@@ -622,7 +622,7 @@ const builders: Record<string, (k: Kit) => void> = {
     storey(k, a, s, a.y - 1, 22.2, [{ t: 1.7, w: 2, lo: a.y + 0.1, hi: a.y + 2.9, fill: 'shop', trim: black, leaf: 0x4a2d3e, kind: 4 }, { t: 3.7, w: 1.4, lo: a.y + 0.02, hi: a.y + 2.9, fill: 'doors', trim: black, leaf: 0x4a2d3e, kind: 4 }, { t: 6, w: 1.5, lo: a.y + 0.02, hi: a.y + 2.9, fill: 'doors', trim: black, leaf: black, kind: 0 }, { t: 7.9, w: 1.9, lo: a.y + 0.1, hi: a.y + 2.9, fill: 'shop', trim: black, leaf: black, kind: 0 }], 0.35, 403)
     corbel(k, a, darker(s.c, 1.12), 21.9)
     a.f.box(darker(s.c, 1.12), a.f.length / 2, 19.6, 0.06, 0.34, 5.4, 0.2)
-    sign(k, a, 'I SURVIVED SIXTH', 2.4, a.y + 3.6, 0.22, black, white)
+    sign(k, a, 'SHIRTS AND HATS', 2.4, a.y + 3.6, 0.22, black, white)
     sign(k, a, 'DISCO', 7, a.y + 3.7, 0.52, 0xc13a2a, 0xffe3a0)
     shades(k, a, 0x202226, 0.3, 4.4, a.y + 2.6, 1.1)
 
@@ -642,7 +642,7 @@ const builders: Record<string, (k: Kit) => void> = {
     }
     crown(a.f, s.c, 26.4, [...teeth, [a.f.length, 0.75]])
     sign(k, a, 'COCKTAILS', a.f.m, a.y + 3.85, 0.5, black, 0x6fe3c2)
-    blade(small(k), a.x, 'VOODOO', 0.5, a.y + 8.4, 0.4, 0x1c2b4a, 0x8cc7ff)
+    blade(small(k), a.x, 'MIDNIGHT', 0.5, a.y + 8.4, 0.4, 0x1c2b4a, 0x8cc7ff)
 
     // 421: brick diapers under the cornice, segmental arches with keystones.
     a = F(6)
@@ -757,7 +757,7 @@ const builders: Record<string, (k: Kit) => void> = {
     storey(k, a, s, a.y - 1, 20.8, d, 0.45, 573)
     hoods(k, a, d, 0xd8b45a, 0.12, false)
     crown(a.f, s.c, 20.8, [[0, 0.3], [1.5, 0.3], [1.9, 1.05], [3.1, 1.35], [4.3, 1.05], [4.7, 0.3], [a.f.length, 0.3]])
-    sign(k, a, 'DRAGON ROOM', a.f.m, a.y + 3.95, 0.4, black, 0xffb23f)
+    sign(k, a, 'WHISKEY ROOM', a.f.m, a.y + 3.95, 0.4, black, 0xffb23f)
     // 511 and 509: tattooist and a whitewashed dive.
     a = F(4)
     s = bricks(0x86807a)
@@ -781,7 +781,7 @@ const builders: Record<string, (k: Kit) => void> = {
     corbel(k, a, darker(s.c, 0.9), 20.9)
     a.f.box(0x4a4f52, a.f.m, a.y + 3.2, 0.7, a.f.length - 0.4, 0.12, 1.4)
     sign(k, a, 'ROCK BAR', a.f.m, a.y + 4.05, 0.55, null, 0xe8483a, 0.06)
-    hang(k, a, 'WHISKEY', 0.6, a.y + 4, 0.24, 0x7c2320, white)
+    hang(k, a, 'CHEAP BEER', 0.6, a.y + 4, 0.24, 0x7c2320, white)
     if (near) for (let t = 0.6; t < a.f.length - 0.3; t += 0.55) lamp(a.x, k.l, t, a.y + 3.13, 1.42, 0.12)
 
     // 503 and the two-storey corner with its shaped gable.
@@ -812,7 +812,7 @@ const builders: Record<string, (k: Kit) => void> = {
       g.cyl(iron, X, (y + 20.6) / 2, Z, 0.07, 20.6 - y, 0, 0, near ? 8 : 4)
     }
     const lip = pair(k, 16, NORTH)
-    sign(k, lip, 'DANCE ON THE BAR', lip.f.m, 21.35, 0.5, 0x2a1c1a, 0xff5a4a, 0.02)
+    sign(k, lip, 'ICE COLD BEER', lip.f.m, 21.35, 0.5, 0x2a1c1a, 0xff5a4a, 0.02)
     if (near) for (let t = 0.3; t < lip.f.length; t += 0.4) lamp(lip.x, k.l, t, 20.72, 0.03, 0.1)
     // Neches wall: scattered old windows and an awning.
     const west = pair(k, 0, WEST)

@@ -1075,7 +1075,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |464467||COA|MAX|5.11|matched / pending|
 |464536||COA|MAX|8.51|matched / pending|
 |464558||COA|MAX|5.36|matched / pending|
-|464572||COA|MAX|10.37|matched / pending|
+|464572|600 to 608 East Sixth|COA|MAX|10.37|matched / fronts from 1975 nomination and photographs|
 |464576||COA|MAX|11.19|matched / pending|
 |464579||COA|MAX|8.60|matched / pending|
 |464587||COA|MAX|13.49|matched / pending|
@@ -1680,7 +1680,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |512710||COA|MAX|11.51|matched / roof tiers modeled from USGS flight|
 |512794|221 East Ninth|COA|MAX|17.56|matched / 2017 roof comparison|
 |512809||COA|MAX|2.88|matched / pending|
-|512818||COA|MAX|22.99|matched / pending|
+|512818|611 East Sixth office|COA|MAX|22.99|matched / exterior inferred|
 |512851||COA|MAX|4.20|matched / pending|
 |512858||COA|MAX|44.36|matched / pending|
 |512859|Fannie Moss Miller House at 900 Rio Grande|COA|MAX|9.82|matched / 2017 roof comparison, exterior inferred in part|
@@ -1834,7 +1834,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |528818||COA|MAX|27.66|matched / pending|
 |528827||COA|MAX|4.30|matched / pending|
 |528830||COA|MAX|9.15|matched / pending|
-|528844||COA|MAX|12.50|matched / pending|
+|528844|400 to 422 East Sixth|COA|MAX|12.50|matched / fronts from 1975 nomination and photographs|
 |528868||COA|MAX|10.50|matched / pending|
 |528896||COA|MAX|7.24|matched / pending|
 |528939|301 Lavaca|COA|MAX|9.89|matched / 2017 roof comparison|
@@ -2290,7 +2290,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |570390||COA|MAX|8.10|matched / pending|
 |570425||COA|MAX|4.96|matched / pending|
 |570462||COA|MAX|24.84|matched / pending|
-|570473||COA|MAX|12.26|matched / pending|
+|570473|601 East Sixth shop wing|COA|MAX|12.26|matched / fronts inferred|
 |570524||COA|MAX|8.17|matched / pending|
 |570544|West slope service building|COA|MAX|5.97|matched / sparse 2017 returns, height uncertain|
 |570571||COA|MAX|8.73|matched / pending|
@@ -2415,7 +2415,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |587915||COA|MAX|68.20|matched / pending|
 |587941||COA|MAX|10.52|matched / pending|
 |588017|Gilfillan House|COA|MAX|13.38|matched / 2017 roof comparison|
-|588021||COA|MAX|13.34|matched / pending|
+|588021|401 to 423 East Sixth|COA|MAX|13.34|matched / fronts from 1975 nomination and photographs|
 |588063||COA|MAX|5.20|matched / pending|
 |588082||COA|MAX|7.28|matched / pending|
 |588089||COA|MAX|2.99|matched / pending|
@@ -3242,7 +3242,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |655276||COA|MAX|9.55|matched / pending|
 |655319|605 West Tenth|COA|MAX|8.16|matched / 2017 roof comparison, exterior inferred in part|
 |655326||COA|MAX|7.29|matched / pending|
-|655340||COA|MAX|12.06|matched / pending|
+|655340|501 to 525 East Sixth|COA|MAX|12.06|matched / fronts from 1975 nomination and photographs, upper storeys partly inferred|
 |655347||COA|MAX|6.32|matched / pending|
 |655370|801 to 823 Congress|COA|MAX|72.05|matched / 2017 roof fit|
 |655373||COA|MAX|73.23|matched / pending|
@@ -3722,7 +3722,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |715025||COA|MAX|2.77|matched / pending|
 |715051||COA|MAX|2.86|matched / pending|
 |715093||COA|MAX|4.46|matched / pending|
-|715096||COA|MAX|10.81|matched / pending|
+|715096|603 East Sixth shop wing|COA|MAX|10.81|matched / fronts inferred|
 |715097||COA|MAX|11.95|matched / pending|
 |715114||COA|MAX|7.61|matched / pending|
 |715120||COA|MAX|11.07|matched / pending|

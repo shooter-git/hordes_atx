@@ -17,4 +17,4 @@ Lettering names a trade (BARBECUE, PIZZA, MUSIC HALL), never a business. The str
 
 The photographs date from 2019 and several rooms have changed hands since. Rear walls and all interiors are inferred. The position of the coloured panes within 512710 is a best reading of one oblique photograph.
 
-An iron-balconied limestone corner appears in a 2025 photograph titled East 6th Street and Red River Street. Its coordinates fall nearer Trinity Street, and neither corner's roof levels match it, so it is not modelled.
+The iron-balconied limestone corner in the 2025 photograph titled East 6th Street and Red River Street is 401 East Sixth at Trinity. It is modelled with [East Sixth](east-sixth-rows.md).
