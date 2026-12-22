@@ -105,6 +105,8 @@ export function lampSites(
     for(const [id,side,s,mapped] of sideLights){
       if(id!==section.id)continue
       const emit=mapped?place:estimated
+      // The light at San Antonio stands back by the walk, on a long arm.
+      if(id===972&&s===9.04){place(s,fit.offset(s,side*(half+3.1)),side,3.5);continue}
       emit(s,fit.offset(s,side*(half+.68)),side,section.bike?2.18:1.93)
     }
     return

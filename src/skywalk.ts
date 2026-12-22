@@ -5,10 +5,11 @@ import type { Batch, V } from './mesh'
 import type { Point } from './world'
 import { crossingStart, turn, northEdge, southEdge, spanHeight, bend, returnHeight } from './skywalkPlan'
 
-const trim = 0xb9af9d,
+const trim = 0xd8cfbc,
   alloy = 0x685f54,
-  fascia = 0xb4a390,
+  fascia = 0xd3c7b0,
   underside = 0x706457
+const stucco = 0xe6e2d8
 const at = (u: number, v: number, y: number): V => {
   const [x, z] = p(u, v)
   return [x, y, z]
@@ -16,7 +17,7 @@ const at = (u: number, v: number, y: number): V => {
 // The long span has a slight fall and a skew to the street grid. The end
 // bay turns toward the historic court under two intersecting sloped planes.
 export function skywalk(g: Batch, near: boolean) {
-  function panel(a: Point, b: Point, h: number, H: number, glass = true) {
+  function panel(a: Point, b: Point, h: number, H: number) {
     const f = wall(g, p(...a), p(...b), 0),
       l = f.length
     const band = (lo: number, hi: number, y: number, Y: number, depth: number, c: number) => {
@@ -24,14 +25,28 @@ export function skywalk(g: Batch, near: boolean) {
     }
     band(35, 35, h, H, 0, fascia)
     band(h - 0.14, H - 0.14, h, H, 0.035, alloy)
-    if (!glass) return
-    band(35.51, 35.51, h - 0.44, H - 0.44, 0.034, 0x27393c)
+    band(35.51, 35.51, h - 0.44, H - 0.44, 0.034, 0x6d8184)
     const n = Math.max(1, Math.round(l / 1.43))
     windowBand(g, n, 0, 4584)
     f.box(trim, f.m, 35.21, 0.042, l, 0.28, 0.14)
     f.plate(0x332f2b, f.m, 35.47, 0.068, l, 0.088)
     band(h - 0.48, H - 0.48, h - 0.28, H - 0.28, 0.065, trim)
     if (near) {
+      // The braces of the truss show through the glass, a pair to each bay.
+      const bays = Math.max(1, Math.round(l / 3.1))
+      for (let j = 0; j < bays; j++) {
+        const a = (j * l) / bays,
+          b = ((j + 1) * l) / bays,
+          top = Math.min(h, H) - 0.5
+        const [y, Y] = j % 2 ? [top, 35.55] : [35.55, top]
+        g.quad(
+          f.at(a, y - 0.075, 0.046),
+          f.at(b, Y - 0.075, 0.046),
+          f.at(b, Y + 0.075, 0.046),
+          f.at(a, y + 0.075, 0.046),
+          0xb3aa99
+        )
+      }
       band(h - 1.09, H - 1.09, h - 1.02, H - 1.02, 0.078, 0x453f37)
       for (let j = 0; j <= n; j++) {
         const top = h + ((H - h) * j) / n - 0.4
@@ -84,11 +99,8 @@ export function skywalk(g: Batch, near: boolean) {
   roof(K, M, D, F, 0x948979)
   roof(I, K, F, E, 0x908575)
   roof(L, B, C, M, 0x948979)
-  g.cap(
-    bend.map((q) => p(...q)),
-    35,
-    underside
-  )
+  // The return is a plain white block standing on the bank. The 2017 returns
+  // climb its walls from the ground, so there is no way through below it.
   for (const [a, b] of [
     [A, J],
     [J, L],
@@ -100,6 +112,23 @@ export function skywalk(g: Batch, near: boolean) {
     [F, E],
     [E, A],
   ]) {
-    panel(a, b, returnHeight(...a), returnHeight(...b), a !== A)
+    const f = wall(g, p(...a), p(...b), 0),
+      l = f.length,
+      h = returnHeight(...a),
+      H = returnHeight(...b),
+      first = g.pos.length / 3
+    g.quad(f.at(0, 31.3, 0), f.at(l, 31.3, 0), f.at(l, H, 0), f.at(0, h, 0), stucco)
+    g.quad(
+      f.at(0, h - 0.24, 0.05),
+      f.at(l, H - 0.24, 0.05),
+      f.at(l, H + 0.01, 0.05),
+      f.at(0, h + 0.01, 0.05),
+      trim
+    )
+    if (near) for (const y of [34.98, 36.9]) f.plate(0xbdb7aa, l / 2, y, 0.006, l, 0.025)
+    for (let i = first; i < g.pos.length / 3; i++) {
+      g.uv[2 * i] = 11050 + g.pos[3 * i] + 560 + g.pos[3 * i + 2] - 120
+      g.uv[2 * i + 1] = g.pos[3 * i + 1]
+    }
   }
 }

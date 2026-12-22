@@ -33,5 +33,5 @@ export const crossing = [
       p(turn, northEdge(turn)),
     ],
   },
-  { id: 'woodmansee-return', underside: 35, h: 39.8, p: bend.map(([u, v]) => p(u, v)) },
+  { id: 'woodmansee-return', h: 39.8, p: bend.map(([u, v]) => p(u, v)) },
 ]

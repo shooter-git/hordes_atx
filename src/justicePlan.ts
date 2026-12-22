@@ -14,12 +14,14 @@ export const bins = [
   [-5.1, 10.98],
 ]
 export const seats = [
-  [-9.35, 2.58, 1],
+  [-9, 2.58, 1],
   [-2.65, 2.58, 1],
   [1.13, 2.58, 1],
   [-9.45, 10.98, -1],
   [-2.7, 10.98, -1],
 ]
+/** Round white columns, thicker than a person is wide (width estimated by eye). */
+export const column = { v: 3.32, r: 0.3 }
 function footprint(id: string, u: number, v: number, w: number, d: number, h: number) {
   const p: Point[] = [
     [-1, -1],
@@ -34,7 +36,7 @@ export const plazaFixtures = [
   footprint('planting', -6.9, 12.04, 20.3, 0.99, 0.53),
   ...stations.flatMap((u, i) =>
     [-1, 1].map((side) =>
-      footprint('column-' + i + '-' + (side < 0 ? 'n' : 's'), u, ridge + side * 3.22, 0.29, 0.29, 4.14)
+      footprint('column-' + i + '-' + (side < 0 ? 'n' : 's'), u, ridge + side * column.v, 0.52, 0.52, 4.14)
     )
   ),
   ...lamps.map((u, i) => footprint('lamp-' + i, u, 11.42, 0.19, 0.19, 3.4)),

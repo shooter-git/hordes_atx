@@ -36,10 +36,31 @@ The [April 2009 facilities memo](https://www2.traviscountytx.gov/commissioners_c
 
 The 2017 ground and low returns still support a circular surface, approximately 4.54 m across, beside a folded retaining wall. They also pick out the lower wall beside the flagpoles and the rise behind the seating. The grade interpolates across the walk and forms two level bays. The original broad asphalt component over that area is replaced by the plaza surface. The marker, directory, lettering, slats, relief and plants are original approximations. The symbolic star and lines are not a portrait or a transcription of the dedication.
 
-The single raised link runs from the justice complex to the Heman Marion Sweatt courthouse across the former San Antonio street line. The middle roof drops about 0.25 m before rising at the bend. A chamfered corner and two sloping faces carry the roof down toward the east wing. Ground returns extend beneath the turn. The lower clearance, pane divisions and finishes are estimates. The public path underneath remains open. The overhead corridor is exterior scenery.
+The single raised link runs from the justice complex to the Heman Marion Sweatt courthouse across the former San Antonio street line. The middle roof drops about 0.25 m before rising at the bend. A chamfered corner and two sloping faces carry the roof down toward the east wing. Ground returns extend beneath the turn. The lower clearance, pane divisions, braces and finishes are estimates. The public path underneath the span remains open. The block at its east end stands on the ground: the 2017 returns climb its walls at every height. The overhead corridor is exterior scenery.
+
+## The courtyard between the two courthouses
+
+From the canopy, look east. Broad steps climb past a tall concrete sign to a landing, and a second flight turns north-east onto a terrace that hangs out over the walk. North of the steps a planted bank runs up to the skywalk behind low block edging. From the terrace one way leads north along the head of the bank, one east to the old courthouse and one south down a railed path to Tenth.
+
+An earlier version drew all of this as a smooth mound of grass and asphalt. The arrangement was corrected from street-level views the owner supplied. They settled what each edge in the survey is. No size was traced or measured from them, and none of them is in the project. The levels and plan positions are readings of the 2017 flight, tile 3097433c1.
+
+| Part | Measured in the 2017 returns | Estimated |
+| --- | --- | --- |
+| Walk | 29.1 to 29.5 m above the lake | Joints, pale band, covers |
+| Lower steps | Foot at 29.24 m, landing at 31.92 m, 5.2 m run. Eighteen risers of 14.9 cm fit best | Nosing, handrail sections |
+| Upper steps | 32.02 to 33.20 m, turned 45 degrees, 2.7 m between the planters. Eight risers fit | Finish |
+| Terrace | Floor at 33.23 m, outline, bench and guard heights, seven planters at 34.43 m, three openings | Slab thickness, soffit, the wall under it, lattice pattern, plants |
+| Sign | 3.39 by 1.20 m in plan, top at 39.47 m | Panel, lettering, the plain ringed star. It is not the county seal |
+| Bank and paths | Ground on a one-metre grid (`justiceCourt.json`), median difference 1.2 cm from 4,333 ground returns, 90th percentile 4.0 cm; the rails at the head of the bank and beside the south path | Plants, floodlights, mulch |
+| Jail overhang | Face 3.9 m in front of the glass, underside at 34.3 m, planted strip and its walls | Column size, glazing bars, lamp, shrubs |
+| West wall of the walk | Ledges at 29.5, 33.5, 37.4 and 41.7 m, windows about a metre deep | Pier spacing, panel joints |
+
+Some things are newer than the flight or do not show in it. The ground ran smoothly into the walk in 2017, so the block edging is later and its line and height are estimates. The orange barriers near Eleventh, the low stone sign and the raised planter's walls are placed by eye. The canopy's round columns keep the older spacing, with an estimated diameter. Two long boxes in the 2017 returns north of the bridge look like parked trailers and are left out. The survey cannot show how the ground lies under the terrace. It is carried across from both sides, where no one can stand.
+
+Bodies meet the same walls that are drawn. The infected normally walk straight at their target, which would leave them pushing at the terrace wall, so here they read a half-metre map of the open floor (`courtPursuit.ts`) and use the steps. Saves from before the change put players, the infected and vehicles on the new levels and move anyone inside a new wall to open ground beside it.
 
 ## Remaining uncertainty
 
 A direct recent photograph of the full Nueces wall and a dated current roof view are missing. The western window pattern uses the return cadence and the opposite end as a guide. The wire spacing, individual braces, colors, smaller roof fittings, the third flag motif and exact bench and lamp spacing remain estimates. No court markings or sports equipment were assigned without clear photographic evidence. No development rendering was used as proof of existing construction.
 
-Run `python3 pipeline/campus_scan.py --county --check` with the [pinned flight](../pipeline/sources.json) for the roof comparison. Run `node --import tsx --test tests/county*.test.ts tests/justice-plaza.test.ts tests/plaza-grade.test.ts` for geometry and circulation checks. After a production build, `node bench/county.mjs` captures the review views in daylight and at night on the Low and Medium presets.
+Run `python3 pipeline/campus_scan.py --county --check` with the [pinned flight](../pipeline/sources.json) for the roof comparison. Run `node --import tsx --test tests/county*.test.ts tests/justice-*.test.ts tests/plaza-grade.test.ts` for geometry and circulation checks. After a production build, `node bench/county.mjs` captures the review views in daylight and at night on the Low and Medium presets.
