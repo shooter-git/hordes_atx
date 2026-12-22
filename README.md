@@ -104,11 +104,13 @@ Supply crates sit on a flat roof in most districts and on the Long Center lawn a
 
 **Rare infected.** A few of each roam the districts. Once you've seen one within about 150 m, or heard a Gorger roar, a Howler scream or a Brood birthing near its door, a faint circle marks where it was on the map, labelled with its kind. The circle sits a little off the true spot and fades as the sighting ages. It goes when that one dies.
 
-- **Gorger:** it eats the dead and grows with every body.
-  - Look: a hunched giant on gaunt arms that drag long claws along the street. A fused hump of flesh rises over its shoulders, crested with bone. Ribs break through its flanks and its gut is torn open. Its eyeless skull splits into two mandibles that splay open over rows of needle teeth. When it strikes, it rears up with its claws flung wide and brings them down.
-  - Size: from about 2 m tall to about 5 m, broadening as it grows.
-  - Grown: it is tougher and hits harder, but slows down. It shoves parked cars aside and swats an aircraft hovering within its reach. The street shakes as it walks.
-  - Weak spot: its body takes half again as much damage, and the top of its hump takes no extra.
+- **Gorger:** it eats the dead, wears them and grows with every body.
+  - Look: a starved man whose jaw has come unhinged into a hoop, with a bag of thin skin hung from it to the belly. The people it has eaten are pressed under the skin of its back, still in their clothes, and its fingers are their arms.
+  - Size: from about 2 m tall to about 5 m, with a different body small, grown and huge.
+  - Larder: it drags the dead home and stores them. It wakes when you come near.
+  - Fighting: it stalks you while your back is turned, then roars and charges in a straight line, through cars. Step aside and it hits what was behind you. Up close it sweeps, slams (jump the ring) and grabs: heave with the jump key or shoot the bag to get loose. It throws bodies, tears at your vehicle and swats an aircraft hovering within its reach.
+  - Weak spot: the bag under its jaw, which opens further the more it is hurt. Its back takes little harm.
+  - Healing: badly hurt, it lifts one of the infected to its mouth. Shoot the bag then and it chokes.
   - Counter: burn the bodies before it finds them. It forages bodies up to 80 m away unless you are close.
 - **Howler:** gaunt and quick. When it sees you it screams. Every infected within 300 m wakes and comes, while it stands screaming for a second and a half. Kill it first, from out of its sight if you can.
 - **Spire:** long-limbed, fast and fragile. It climbs a building wall straight up to you on the roof, at any height, and leaps gaps of up to 9 m between roofs. Neither tall roofs nor the Grackle on a rooftop are safe from it.

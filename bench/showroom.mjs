@@ -3,13 +3,15 @@
 //   node bench/showroom.mjs <dist> <output directory> <Low|Medium|High|Ultra> [scene...]
 // Scenes: zombies faces uniforms crowd weapons vehicles fleet pace kits cockpits creatures (all when none is named).
 // `creatures:gorger` shows one kind; `creatures:gorger:sweep,slam` only the strips of
-// those moves. FILM=1 saves every strip's frames too, 30 a second, for ffmpeg.
+// those moves; `creatures:gorger:live` plays its best moments under the real rules.
+// FILM=<ffmpeg> (Playwright's own will do) makes a 30 frame a second film of each.
 // PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH picks the browser; ATX_GPU=1 draws on a
 // real graphics card instead of the software renderer.
 import { chromium } from 'playwright'
 import { createServer } from 'node:http'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { extname, join } from 'node:path'
+import { spawn } from 'node:child_process'
 const [dist, out, quality, ...scenes] = process.argv.slice(2)
 await mkdir(out, { recursive: true })
 const types = {
@@ -512,9 +514,17 @@ const run = {
       )
   },
 }
+// Frames (jpeg data addresses) into a film.
+async function encode(name, frames) {
+  const enc = spawn(process.env.FILM, ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', 'pipe:0', '-c:v', 'libvpx', '-b:v', '6M', '-crf', '12', '-deadline', 'realtime', '-cpu-used', '5', '-pix_fmt', 'yuv420p', `${out}/${name}.webm`], { stdio: ['pipe', 'inherit', 'inherit'] })
+  const done = new Promise((r) => enc.on('close', r))
+  for (const f of frames) if (!enc.stdin.write(Buffer.from(f.split(',')[1], 'base64'))) await new Promise((r) => enc.stdin.once('drain', r))
+  enc.stdin.end()
+  await done
+}
 // A sheet of frames through one move (or one turn), drawn in the page.
 async function strip(name, o) {
-  const film = process.env.FILM ? 30 : 0
+  const film = Boolean(process.env.FILM)
   const r = await p.evaluate(
     async ({ o, film }) => {
       const world = document.querySelector('#world')
@@ -542,10 +552,7 @@ async function strip(name, o) {
     { o: { ...o, name: name.split('-').pop() }, film }
   )
   await writeFile(`${out}/${name}.jpg`, Buffer.from(r.sheet.split(',')[1], 'base64'))
-  if (film) {
-    await mkdir(`${out}/${name}`, { recursive: true })
-    for (const [i, f] of r.film.entries()) await writeFile(`${out}/${name}/${String(i).padStart(4, '0')}.jpg`, Buffer.from(f.split(',')[1], 'base64'))
-  }
+  if (film) await encode(name, r.film)
   console.log(name)
 }
 for (const s of scenes.length ? scenes : Object.keys(run)) {
