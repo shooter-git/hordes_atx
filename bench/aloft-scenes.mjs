@@ -185,13 +185,55 @@ const film = async (t) => {
     if (enter(7)) { F.clear(); Object.assign(bag, { x: -900, z: 660, y: 125 }); Object.assign(bag.bag, { landed: false, lift: 0, vy: 0, vx: 6, vz: 0 }); F.sit(bag); F.yaw = 1.1; F.pitch = -0.1; await F.settle(16) }
     ease(0.5, -0.1, 0.012); go({ power: t > 52 && t < 53.4 }); return
   }
-  if (enter(8)) { S.hours = 22; F.sit(bag); Object.assign(bag, { x: -1622, z: 1424, y: atx.sim.ground(-1622, 1424) }); Object.assign(bag.bag, { landed: true, lift: -0.1, vy: 0, vx: 0, vz: 0, flame: 0 }); await F.settle(8) }
+  if (enter(8)) { S.hours = 22; F.sit(bag); Object.assign(bag, { x: -2830, z: 810, y: atx.sim.ground(-2830, 810) }); Object.assign(bag.bag, { landed: true, lift: -0.1, vy: 0, vx: 0, vz: 0, flame: 0 }); await F.settle(8) }
   const burn = t > 55.4
   atx.sim.step({ [P.id]: { power: burn } }); atx.sim.step({ [P.id]: { power: burn } })
   const k = (t - 54.5) / 7.5
-  await F.away([-1622 + Math.sin(2.5 - k * 0.5) * 25, atx.sim.ground(-1622, 1424) + 3, 1424 + Math.cos(2.5 - k * 0.5) * 25], [bag.x, bag.y + 9, bag.z])
+  await F.away([-2830 + Math.sin(2.5 - k * 0.5) * 25, atx.sim.ground(-2830, 810) + 3, 810 + Math.cos(2.5 - k * 0.5) * 25], [bag.x, bag.y + 9, bag.z])
+}
+// From the Great Lawn along the lake to downtown, eight times as fast as it
+// flies, piloted by height alone as in tests/balloon.test.ts; then the park by night.
+const parkBegin = `(() => {
+  S.hours = 10; S.zombies = []; atx.sim.recount()
+  const bag = S.vehicles.find((v) => v.bag)
+  const home = { x: bag.x, y: bag.y, z: bag.z }
+  // The winds of src/balloon.ts.
+  const wind = (y) => { const h = Math.max(0, y - 8), speed = 1.4 + 8.4 * (1 - Math.exp(-h / 105)), to = -0.79 + ((h + 20 * Math.sin(S.hours * 0.9)) / 400) * Math.PI * 2; return { x: Math.sin(to) * speed, z: -Math.cos(to) * speed, speed } }
+  const marks = [[-1900, 1000], [-1100, 1010]]
+  let want = 150, n = 0
+  window.R = { bag, home, cut: -1, yaw: -0.1, pitch: 0,
+    fly() {
+      while (marks.length > 1 && bag.x > marks[0][0]) marks.shift()
+      if (n++ % 300 === 0) {
+        const [x, z] = marks[0], far = Math.hypot(x - bag.x, z - bag.z)
+        const worth = (h) => { const w = wind(h); return ((w.x * (x - bag.x) + w.z * (z - bag.z)) / far / w.speed) * Math.min(1, w.speed / 7) - Math.abs(h - bag.y) * 0.0004 }
+        for (let h = 60; h < 430; h += 10) if (worth(h) > worth(want)) want = h
+      }
+      const down = bag.y - want > 25 && bag.bag.vy > -2
+      return { yaw: R.yaw, pitch: R.pitch, brake: down, power: !down && (want - bag.y) * 0.1 - bag.bag.vy > 0.1 }
+    } }
+})()`
+const park = async (t) => {
+  const { bag, home } = R, enter = (k) => R.cut !== k && ((R.cut = k), true), mix = (a, b, k) => a + (b - a) * Math.min(1, Math.max(0, k))
+  const around = (a, r, h, up, n) => look(bag.x + Math.sin(a) * r, bag.y + h, bag.z + Math.cos(a) * r, bag.x, bag.y + up, bag.z, n)
+  if (t < 6) { const first = enter(0), k = t / 6; atx.sim.step({}); atx.sim.step({}); return around(mix(-2.3, -1.45, k), mix(44, 30, k), mix(2.5, 4, k), 9, first ? 16 : 1) }
+  if (t < 28) {
+    if (enter(1)) { Object.assign(P, { x: bag.x, y: bag.y, z: bag.z + 1.4, roof: '', inside: '', vehicle: bag.id }); bag.driver = P.id; P.hp = 100; hold('Rifle'); show() }
+    // From the basket, then from beside it, then from the basket again.
+    const beside = t > 13 && t < 19
+    for (let i = 0; i < (t < 9 ? 2 : 26); i++) atx.sim.step({ [P.id]: R.fly() })
+    if (beside) return around(mix(-1.2, -2.2, (t - 13) / 6), 48, 14, 8, 1)
+    R.pitch += ((t < 8.4 && t > 6.8 ? 0.9 : t < 13 ? -0.18 : -0.1) - R.pitch) * 0.06
+    R.yaw = t < 19 ? -0.1 : -0.3 // From the basket's own heading, east.
+    show(); live(1, R.fly()); return
+  }
+  if (enter(4)) { S.hours = 20.5; bag.driver = ''; P.vehicle = ''; Object.assign(P, { x: home.x + 40, z: home.z, y: atx.sim.ground(home.x + 40, home.z) }); Object.assign(bag, home); Object.assign(bag.bag, { landed: true, lift: -0.1, vx: 0, vy: 0, vz: 0, flame: 0 }); await around(-1.9, 40, 3, 9, 30); bag.driver = P.id; P.vehicle = bag.id }
+  for (let i = 0; i < 2; i++) atx.sim.step({ [P.id]: { power: t % 3 < 1.7 } })
+  return around(mix(-1.9, -1.3, (t - 28) / 8), 40, 2.5 - (bag.y - home.y), 9, 1)
 }
 export const scenes = {
+  park: { begin: parkBegin, film: park, seconds: 36 },
+  parkcuts: { begin: parkBegin, shots: Object.fromEntries([1, 5, 8, 11, 15, 18, 21, 25, 27.5, 30, 35].map((t, i, all) => ['p' + String(t).replace('.', '_'), `(async () => { const film = ${park}; for (let k = ${i ? Math.round(all[i - 1] * 30) + 1 : 0}; k <= ${Math.round(t * 30)}; k++) await film(k / 30); return [R.bag.x | 0, R.bag.z | 0, R.bag.y | 0] })()`])) },
   // Every second or so of the film, as stills to look over first.
   cuts: { begin: filmBegin, shots: Object.fromEntries([1, 5, 9, 12.4, 14, 17, 21, 26, 30, 33, 37.5, 41, 47, 52.5, 56, 61].map((t, i, all) => ['f' + String(t).replace('.', '_'), `(async () => { const film = ${film}; for (let k = ${i ? Math.round(all[i - 1] * 30) + 1 : 0}; k <= ${Math.round(t * 30)}; k++) await film(k / 30) })()`])) },
   flights: { begin: filmBegin, film, seconds: 62 },
