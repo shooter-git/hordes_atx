@@ -471,19 +471,19 @@ export class DrownedView implements CreatureView {
     this.flat += ((a.speed > 0.7 ? 1 : 0) - this.flat) * Math.min(1, dt * 2.5)
     const back = surface - (a.y + 1.42)
     if (back > -0.25 && back < 1.9 && !(a.dead && !a.sinking)) wake.shape(m.x, m.z, this.yaw, Math.max(0, back), this.beat, this.flat)
+    if (a.speed > 0.7 && lip > -0.6 && away > 12) wake.crest(m.x + Math.sin(this.yaw) * 0.5, m.z - Math.cos(this.yaw) * 0.5, s.eye, 0.6 + 0.022 * away + 0.1 * a.speed, 1, (m.beast?.seed ?? 0) % 11)
     // Its eyes, through a hand's width of water or a good deal more.
     if (lip < 0.02 && lip > -1.25) {
       const k = this.lights * (0.34 + 0.28 * (1 - s.day)) * (1 - smooth(-lip, 0.1, 1.25) * 0.9)
       wake.eyes(head.x, head.z, s.eye, k, 1, (m.beast?.seed ?? 0) % 17)
     }
     // Out of the water they carry: in the air, and lying along the surface under it.
-    if (away > 14 && lip <= -0.02 && lip > -0.7) wake.glint(v.copy(head).setY(surface + 0.05), s.eye, this.lights * (1 - s.day) * 0.75 * (1 + lip))
+    if (away > 14 && lip <= -0.02 && lip > -0.7) wake.glint(v.copy(head).setY(surface + 0.14), s.eye, this.lights * (1 - s.day) * 0.9 * (1 + lip))
     if (lip > -0.02) {
       const k = this.lights * (1 - s.day)
       wake.glint(head, s.eye, 0.62 * smooth(away, 2.5, 12) * k)
       if (away > 5) wake.eyes(head.x, head.z, s.eye, 0.3 * k, 1, (m.beast?.seed ?? 0) % 17)
     }
-    if (a.speed > 0.7 && lip > -0.6 && away > 12) wake.crest(m.x + Math.sin(this.yaw) * 0.5, m.z - Math.cos(this.yaw) * 0.5, s.eye, 0.6 + 0.022 * away + 0.1 * a.speed, 1, (m.beast?.seed ?? 0) % 11)
     // Speed pushes water: a vee from the handlebars, broken where it surfaces.
     this.ring += dt * (0.4 + a.speed)
     const shallow = smooth(a.y, lake.under - 0.45, lake.under)

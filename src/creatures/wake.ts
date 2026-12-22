@@ -11,7 +11,7 @@ const most = 420
 export const surface = 0.078
 const kinds = { shape: 0, eyes: 1, ring: 2, foam: 3, bubbles: 4 } as const
 /** Lights are drawn a little larger the further off they are, as mist makes them. */
-const carry = (away: number) => 1 + Math.max(0, away - 8) * 0.085
+const carry = (away: number) => 1 + Math.max(0, away - 8) * 0.105
 const up = new T.Vector3(0, 1, 0),
   facing = new T.Quaternion(),
   v = new T.Vector3()
