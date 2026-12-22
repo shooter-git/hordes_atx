@@ -260,7 +260,9 @@ export class Effects extends T.Group {
     else at = V(e.x, e.y + 1.35, e.z).addScaledVector(dir, 0.75)
     // Held down, a rifle lights the street with a steady glow, not a strobe.
     const quick = Math.min(1, this.heat)
-    this.flare(at, flare ? 0xff6a5a : 0xffb066, bright * (1 - 0.5 * quick), 15 - 8 * quick)
+    // Lit from a stride ahead: at the muzzle it would bleach the hands, which
+    // have a small light of their own.
+    this.flare(mine ? at.clone().addScaledVector(dir, 1.4) : at, flare ? 0xff6a5a : 0xffb066, bright * (1 - 0.5 * quick), 15 - 8 * quick)
     if (!mine) this.puffs.emit(0xffb866, { ...at, size: 0.3 + 0.02 * bright, life: 0.05, look: look.star, mode: glow, roll: turn(), r: 2, g: 2, b: 2 })
     else this.heat = Math.min(2, this.heat + 0.14 + 0.03 * smoke)
     const clear = mine && p.aim ? 0.55 : 1
