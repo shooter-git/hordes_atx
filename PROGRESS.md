@@ -14,6 +14,12 @@
 - Added the stone pavilion and a bronze guitarist on Auditorium Shores, and the bat flight at dusk.
 - Current facades, rear elevations, distant neighborhoods and physical phone performance still need review.
 
+## Uptown: 15th Street to Dean Keeton
+
+- Rebuilt [1,097 buildings](docs/uptown.md) from the 2017 roof survey, with models of the state offices, the Blanton Museum and its plaza, "Austin", the stadium, Moody Center, the LBJ Library and seven blocks of shops on the Drag. Added 4,847 surveyed trees, 919 paths and the Speedway walking street.
+- Twenty-three roof landings follow the surveyed roofs; older saves are moved to them.
+- Individual fronts in West Campus and the medical district, campus entrances and the order of shops on the Drag remain estimates.
+
 ## West Seventh and Rio Grande, package 0.2.34
 
 - Added [twelve buildings](docs/west-seventh-hill.md), nine stair runs, the sloping lot and four parking shelters. Returning roof visitors at 717 West Avenue now land on the flat annex.

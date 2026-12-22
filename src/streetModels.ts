@@ -43,6 +43,7 @@ import { jacintoSixthDisplays, jacintoSixthExterior } from './jacintoSixth'
 import { jacintoEighthDisplays, jacintoEighthExterior } from './jacintoEighth'
 import { jacintoTenthDisplays, jacintoTenthExterior } from './jacintoTenth'
 import { jacintoWaterfrontDisplays, jacintoWaterfrontExterior } from './jacintoWaterfront'
+import { uptownDisplays, uptownExterior } from './uptown'
 import { streetSheet, type StreetSheet } from './streetSheets'
 
 const models = {
@@ -91,6 +92,7 @@ const models = {
   westSixth: { exterior: westSixth, displays: westSixthDisplays },
   secondTowers: { exterior: secondTowers, displays: secondTowerDisplays },
   jacintoWaterfront: { exterior: jacintoWaterfrontExterior, displays: jacintoWaterfrontDisplays },
+  uptown: { exterior: uptownExterior, displays: uptownDisplays },
 } satisfies Record<StreetSheet, unknown>
 export function streetModel(id: string) {
   const key = streetSheet(id)

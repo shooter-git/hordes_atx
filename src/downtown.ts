@@ -149,6 +149,9 @@ import { convention, conventionWorks, constructionCut, worksiteFloor } from './w
 import { plant } from './roofPlan'
 import { setbacks, steppedBuilding } from './setbacks'
 import { campusTrees, refineCampus, isHall } from './hallsPlan'
+import { Canopy, uptownTrees } from './uptownTrees'
+import { inPlaza } from './uptownSites'
+import { isMall, planterPosts, speedway, uptownWalks } from './uptownGround'
 import { academicHall } from './academicHall'
 import { courts } from './universityPlan'
 import { restoration } from './restoration'
@@ -811,6 +814,7 @@ export class Downtown extends T.Group {
     yield
     for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !replacedSpan(r)) cell(r.p[Math.floor(r.p.length / 2)]).roads.push(r)
     for (const r of middleWalks(upperWalks(sideWalks(w.sidewalks ?? [])))) if (r.p.length) cell(r.p[0]).walks.push(r)
+    if (w.buildings.some((b) => b.id === '655373')) for (const r of uptownWalks) cell(r.p[0]).walks.push(r)
     yield
     if(w.buildings.some(b=>b.id===civicBlock))
       for(const tree of oaks)cell([tree[0],tree[1]]).trees.push(tree)
@@ -851,6 +855,7 @@ export class Downtown extends T.Group {
         cell([x,z]).trees.push([x,z,h,r,0])
     }
     for (const t of campusTrees) cell(t).trees.push(t)
+    if (w.buildings.some((b) => b.id === '655373')) for (const t of uptownTrees) cell([t[0], t[1]]).trees.push(t)
     const surveyedSouth = southTrees(w, sim)
     const planted = streetTrees(w, sim).filter((p) => !surveyedSouth.length || p[1] < southernLine)
     for (const t of surveyedSouth) cell([t[0], t[1]]).trees.push(t)
@@ -864,6 +869,7 @@ export class Downtown extends T.Group {
       if(!latticeClearance(p[0],p[1],4))c.trees.push(p)
       c.planted.push(p)
     }
+    for (const c of this.cells.values()) if (c.trees.some((t) => inPlaza(t[0], t[1]))) c.trees = c.trees.filter((t) => !inPlaza(t[0], t[1]))
     // The simulation collides with exactly the trunks and posts drawn here.
     const posts: { x: number; z: number; r: number }[] = []
     for (const c of this.cells.values()) {
@@ -871,6 +877,7 @@ export class Downtown extends T.Group {
       for (const f of c.fixtures) if (f.kind === 'lamp') posts.push({ x: f.row[0], z: f.row[1], r: 0.15 })
       for (const [x, z] of c.signs) posts.push({ x, z, r: 0.08 })
     }
+    if (w.buildings.some((b) => b.id === '655373')) posts.push(...planterPosts())
     for (const b of w.buildings) {
       if (b.id===courtsId) posts.push(...courtsPosts())
       if (b.id===policeId) posts.push(...policePosts())
@@ -941,7 +948,7 @@ export class Downtown extends T.Group {
       yield
     }, 50)
     this.dome.position.set(-48, this.ground(-33, 2) + 68, 45)
-    this.add(this.dome, this.outskirts)
+    this.add(this.dome, this.outskirts, this.canopy.group)
     this.spans = new Scenery((group) => bridges(group, w, asphalt, ground), 140)
     this.add(this.water.mirror, this.gardens, this.spans)
     yield
@@ -1047,6 +1054,7 @@ export class Downtown extends T.Group {
       }
     }
     this.fill.update()
+    this.canopy.update(this.cells.values(), this.ground, quality, immediate)
     if (n) this.revision++
     this.collision = []
     this.solidWalls = []
@@ -1062,6 +1070,7 @@ export class Downtown extends T.Group {
             if(o.material===facade||o.name===countyGarage)this.collision.push(o)
           }
   }
+  private canopy = new Canopy()
   private creeks!: ReturnType<typeof creekRuns>
   private visibility = new StreetVisibility()
   private trimmed = false
@@ -1472,7 +1481,8 @@ export class Downtown extends T.Group {
     g.userData.fixtures = pieces
     if (near)
       for (const r of c.roads) {
-        this.road(r, road, mat, lighting, true)
+        if (isMall(r)) speedway(r, mat, this.ground)
+        else this.road(r, road, mat, lighting, true)
         socoApron(r, road, mat, this.ground)
         yield
       }
