@@ -77,7 +77,6 @@ test('every salvage weapon is packed, with its moving parts and a light copy for
   assert.ok(file.length < 5 * 1024 * 1024)
 })
 
-// Laces and string ends are left off the light copies.
 test('the light copy fills the same space as the one in the hands', () => {
   for (const name of all) {
     const box = (['full', 'low'] as const).map((level) => {
@@ -85,8 +84,10 @@ test('the light copy fills the same space as the one in the hands', () => {
       for (const g of arsenal(name, level)!.parts.values()) b.union(new T.Box3().setFromBufferAttribute(g.attributes.position as T.BufferAttribute))
       return b
     })
-    assert.ok(box[0].min.distanceTo(box[1].min) < (name === 'Machete' ? 0.08 : 0.05), name)
-    assert.ok(box[0].max.distanceTo(box[1].max) < 0.05, name)
+    // The lace on the machete's handle is left off its light copy.
+    if (name === 'Machete') box[0].min.y = box[1].min.y
+    assert.ok(box[0].min.distanceTo(box[1].min) < 0.02, name)
+    assert.ok(box[0].max.distanceTo(box[1].max) < 0.02, name)
     const size = pickup(name).userData.footprint
     assert.ok(size.every((x: number) => x > 0.02 && x < 1.6), name)
   }

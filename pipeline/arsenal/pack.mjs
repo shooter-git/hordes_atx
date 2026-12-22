@@ -73,14 +73,19 @@ function thin(v, index, error) {
   }
   // A tenth of a shade weighs as much as a millimetre out of place.
   const w = 0.012
-  return MeshoptSimplifier.simplifyWithAttributes(index, pos, 3, att, 9, [w, w, w, w, w * 0.7, w, w * 2, w * 2, w * 2], null, 3, error, ['ErrorAbsolute'])[0]
+  return MeshoptSimplifier.simplifyWithAttributes(index, pos, 3, att, 9, [w * 0.5, w * 0.5, w * 0.5, w * 1.5, w * 2.5, w, w * 2, w * 2, w * 2], null, 3, error, ['ErrorAbsolute'])[0]
 }
+
+// Steps too small to see cost a fifth of the file: ten bits of a normal and six
+// of a shade are plenty.
+const coarse = (v, step, most) => Math.max(-most, Math.min(most, Math.round(v / step) * step))
 
 function encode(v, index) {
   const [remap, n] = MeshoptEncoder.reorderMesh(index, true, true)
   let reach = 0.05
   for (let i = 0; i < v.length; i += C) for (let k = 0; k < 3; k++) reach = Math.max(reach, Math.abs(v[i + k]))
-  const scale = +(reach / 32700).toPrecision(6)
+  // Never finer than three hundredths of a millimetre.
+  const scale = +Math.max(0.00003, reach / 32700).toPrecision(6)
   const bytes = new Uint8Array(n * STRIDE),
     d = new DataView(bytes.buffer)
   const box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
@@ -93,11 +98,11 @@ function encode(v, index) {
       box[k] = Math.min(box[k], r[k])
       box[k + 3] = Math.max(box[k + 3], r[k])
     }
-    d.setInt16(o + 6, Math.round(r[LIFT] * 40000), true)
-    oct(r[NX], r[NX + 1], r[NX + 2]).forEach((q, k) => d.setInt16(o + 8 + k * 2, q, true))
+    d.setInt16(o + 6, Math.round(r[LIFT] * 2500) * 16, true)
+    oct(r[NX], r[NX + 1], r[NX + 2]).forEach((q, k) => d.setInt16(o + 8 + k * 2, coarse(q, 64, 32704), true))
     for (let k = 0; k < 3; k++) bytes[o + 12 + k] = Math.round(r[RED + k])
     bytes[o + 15] = r[KIND] + 32 * r[AXIS]
-    ;[AO, EDGE, STAIN, GRIME].forEach((c, k) => (bytes[o + 16 + k] = Math.round(r[c] * 255)))
+    ;[AO, EDGE, STAIN, GRIME].forEach((c, k) => (bytes[o + 16 + k] = k === 1 ? Math.round(r[c] * 255) : coarse(r[c] * 255, 4, 252) + (r[c] > 0.99 ? 3 : 0)))
     bytes[o + 20] = r[SEED]
   })
   const short = n < 65536
@@ -111,6 +116,8 @@ function encode(v, index) {
   }
 }
 
+// In hand, and lying in the street.
+const allowance = { full: 50000, low: 6000 }
 const items = {}
 for (const file of readdirSync(raw).filter((f) => f.endsWith('.npz')).sort()) {
   const data = readNpz(join(raw, file))
@@ -119,7 +126,7 @@ for (const file of readdirSync(raw).filter((f) => f.endsWith('.npz')).sort()) {
   const before = offset,
     tally = {}
   for (const [level, parts] of Object.entries(head.levels)) {
-    // The copy in the street keeps to its allowance, coarser until it fits.
+    // Both copies keep to an allowance, coarser until they fit.
     for (let error = level === 'low' ? 0.0003 : 0.00003; ; error *= 1.4) {
       const thinned = []
       let total = 0
@@ -135,7 +142,7 @@ for (const file of readdirSync(raw).filter((f) => f.endsWith('.npz')).sort()) {
           thinned.push([part + sort, v, less])
         }
       }
-      if (level === 'low' && total > 6000) continue
+      if (total > allowance[level]) continue
       entry.levels[level] = Object.fromEntries(thinned.map(([key, v, less]) => [key, encode(v, less.slice())]))
       tally[level] = total
       break

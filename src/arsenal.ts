@@ -154,6 +154,8 @@ export function assemble(name: string, level: Level = 'full') {
       body.add(mesh)
     } else {
       mesh.name = part
+      // A speed loader is only there while it's used.
+      mesh.visible = part !== 'loader'
       parts.set(part, mesh)
       group.add(mesh)
     }

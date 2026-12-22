@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { Hands } from '../src/gear'
+import { weapons, type Player, type Sfx } from '../src/sim'
 import { assemble, openArsenal } from '../src/arsenal'
 import { indoors } from '../src/arsenalShade'
 import { vehicleNight } from '../src/vehicleGlass'
@@ -9,10 +11,12 @@ export type View = {
   item: string
   low?: boolean
   // Millimetres in the item's space.
-  from: [number, number, number]
-  at: [number, number, number]
+  from?: [number, number, number]
+  at?: [number, number, number]
   fov?: number
   light?: 'day' | 'shade' | 'night' | 'room'
+  // In the hands, from the player's eye: `from` and `at` are not used.
+  held?: 'hip' | 'aim' | 'fire' | number
   only?: string[]
   // Draw what a corner carries instead: its normal, or one of its channels.
   show?: 'normal' | 'open' | 'edge' | 'stain' | 'dirt' | 'coat'
@@ -25,6 +29,19 @@ const bare = (show: keyof typeof channel) =>
     vertexShader: `attribute vec4 wear; attribute vec4 coat; varying vec3 c; void main(){ c=${channel[show]}; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader: 'varying vec3 c; void main(){ gl_FragColor=vec4(c,1.); }',
   })
+
+// A number is how far into a reload to look, 0 to 1.
+function hold(v: View) {
+  const hands = new Hands(),
+    p = { id: 'p', gear: [{ name: v.item }], slot: 0, hp: 100, speed: 0, yaw: 0, reload: 0, aim: v.held === 'aim' } as Player
+  for (let i = 0; i < 40; i++) hands.update(p, 1 / 30, [])
+  if (v.held === 'fire') hands.update(p, 1 / 60, [{ type: 'shot', id: 'p', name: v.item, x: 0, y: 0, z: 0 } as Sfx])
+  if (typeof v.held === 'number') {
+    p.reload = weapons[v.item].reload * (1 - v.held)
+    hands.update(p, 1 / 60, [])
+  }
+  return hands
+}
 
 async function shoot(views: View[], columns: number, w: number, h: number) {
   // Not before: a browser that is still starting may drop the context.
@@ -39,10 +56,10 @@ async function shoot(views: View[], columns: number, w: number, h: number) {
   renderer.setSize(columns * w, rows * h)
   const report: string[] = []
   views.forEach((v, i) => {
-    const model = assemble(v.item, v.low ? 'low' : 'full')
+    const model = v.held === undefined ? assemble(v.item, v.low ? 'low' : 'full') : hold(v)
     if (!model) return report.push('no ' + v.item + ' in ' + known)
     let n = 0
-    model.traverse((o) => o instanceof T.Mesh && (n += o.geometry.index.count / 3))
+    model.traverse((o) => o instanceof T.Mesh && (n += (o.geometry.index?.count ?? 0) / 3))
     if (v.show) model.traverse((o) => o instanceof T.Mesh && o.geometry.attributes.wear && (o.material = bare(v.show!)))
     for (const part of [...model.children]) {
       if (v.only && !v.only.includes(part.name)) model.remove(part)
@@ -52,9 +69,11 @@ async function shoot(views: View[], columns: number, w: number, h: number) {
     const scene = new T.Scene(),
       light = v.light ?? 'day'
     scene.background = new T.Color({ day: 0x8c98a0, shade: 0x6d767c, night: 0x0b0d12, room: 0x4a4138 }[light])
-    const camera = new T.PerspectiveCamera(v.fov ?? 30, w / h, 0.01, 20)
-    camera.position.set(...v.from).multiplyScalar(0.001)
-    camera.lookAt(new T.Vector3(...v.at).multiplyScalar(0.001))
+    const camera = new T.PerspectiveCamera(v.fov ?? (v.held === undefined ? 30 : 70), w / h, 0.01, 20)
+    if (v.from && v.at) {
+      camera.position.set(...v.from).multiplyScalar(0.001)
+      camera.lookAt(new T.Vector3(...v.at).multiplyScalar(0.001))
+    }
     const sun = new T.DirectionalLight(0xfff3e0, { day: 3.42, shade: 0, night: 0.2, room: 0.8 }[light])
     sun.position.set(-0.5, 0.85, 0.35)
     const lamp = new T.PointLight(0xffedcf, { day: 0, shade: 0, night: 6.3, room: 4.6 }[light], 26, 1.32)

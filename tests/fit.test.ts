@@ -8,6 +8,9 @@ import { loads } from '../src/carry'
 import { weapons, type Player } from '../src/sim'
 import fitShade from '../src/data/fitShade.json'
 import { gloveField } from '../src/contactShade'
+import { openModels } from './armoury'
+
+const modelled = await openModels()
 
 function select(h: Hands, name: string) {
   const p = { id: 'local', gear: [{ name }], slot: 0, hp: 100, yaw: 0, speed: 0, reload: 0 } as Player
@@ -151,8 +154,9 @@ test('artwork uses pose-specific occlusion and independent wrist shadows only wh
   for (const [name, fit] of supportFits) {
     const { body, gloves } = select(h, name)
     assert.ok(body.material.customProgramCacheKey().endsWith('-wrist-contact'))
-    assert.notEqual((pickup(name).getObjectByName('shell') as T.Mesh).material, body.material)
-    if (seen.has(fit)) assert.equal(body.material, seen.get(fit))
+    // Compared here: the runner would print both materials whole.
+    assert.ok((pickup(name).getObjectByName('shell') as T.Mesh).material !== body.material, name)
+    if (seen.has(fit)) assert.ok(body.material === seen.get(fit), name)
     seen.set(fit, body.material)
     const maps = gloves.map((m, i) => gloveField(m.geometry, i))
     if (fit !== 'palm') assert.notDeepEqual(maps[0].image.data, maps[1].image.data)

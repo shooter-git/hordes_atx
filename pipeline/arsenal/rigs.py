@@ -153,7 +153,7 @@ def chainsaw():
         plate(orange, 'polymer', [(18, 0), (-6, 12), (-52, 34), (-66, 33), (-66, 20), (-20, 0)], -18.4, 18.4, 2, segments=2)
         if not low():
             # The throttle lock, on the back of the grip.
-            plate(0x3c3f42, 'polymer', [(27, -22), (34, -34), (34, -62), (27, -70)], -8, 8, 2.4)
+            plate(0x3c3f42, 'polymer', [(23, -24), (30.8, -36), (30.8, -62), (23, -70)], -8, 8, 2.4)
     trigger(orange, -20, -66, high=24)
     # Guide bar: ground plate, a groove round its rim, a sprocket nose.
     n = 10 if low() else 22
@@ -188,7 +188,7 @@ def nail_gun():
     grime = spatter((0, 0, -220, 80, .6), (0, -100, -170, 90, .4), (0, -150, 10, 60, .4))
     with dusty(grime):
         ribbed_grip(dark, 'polymer', 0x26282a, 9)
-        plate(dark, 'polymer', [(38, -4), (30, -34), (-34, -34), (-46, -12), (-62, 0), (-40, 14), (30, 14)], -20, 20, 5, segments=2)
+        plate(dark, 'polymer', [(38, -2), (30, -10), (8, -16), (-20, -26), (-34, -33), (-46, -12), (-62, 0), (-40, 14), (30, 14)], -20, 20, 5, segments=2)
         # Motor and drive housing.
         g = .72
         oval(yellow, 'polymer', [(46, 28, 24, 25), (40, 28, 33, 34), (34, 28, 35.4, 36.4), (-24, 28, 36, 37), (-60, 28, 36, 37), (-96, 28, 34, 35), (-122, 27, 30, 31), (-130, 27, 27, 28)], g, 44)
@@ -271,22 +271,20 @@ def crossbow():
     with dusty(grime):
         ribbed_grip(dark, 'polymer', 0x26282a, 9)
         # Trigger housing and receiver.
-        plate(olive, 'polymer', [(46, 6), (34, -26), (-34, -30), (-100, -30), (-128, -18), (-160, -12), (-160, 34), (52, 34), (58, 24)], -25, 25, 4, segments=3)
+        plate(olive, 'polymer', [(46, 6), (32, -6), (8, -13), (-20, -21), (-36, -29), (-100, -30), (-128, -18), (-160, -12), (-160, 34), (52, 34), (58, 24)], -25, 25, 4, segments=3)
         sweep(dark, 'polymer', curve([(0, -26, -35), (0, -33, -44), (0, -35, -62), (0, -34.5, -84), (0, -28, -98), (0, -18, -102)], 4), (2.6, 7), up=(1, 0, 0), section=[(b, a) for a, b in rounded(2, 2, .7, 3)])
         # Barrel: an anodised rail with the bolt's groove down the middle.
         prof = [(-19, 28), (19, 28), (19, 40), (15, 44), (4.6, 44), (2.6, 41), (-2.6, 41), (-4.6, 44), (-15, 44), (-19, 40)]
         plate(graphite, 'steel', prof, -478, -40, .7, 'z', limit=.4)
         # Forearm, where the left hand lies.
-        oval(olive, 'polymer', [(-446, 6, 20, 22), (-438, 2, 28, 28), (-420, 0, 33, 33), (-400, 0, 34.4, 34), (-220, 0, 34.4, 34), (-196, 2, 32, 32), (-168, 6, 25, 26), (-150, 8, 22, 24)], .55, 36)
+        oval(olive, 'polymer', [(-446, 13, 15, 14), (-438, 12, 19, 18), (-420, 12, 22, 19), (-400, 12, 22.8, 19.4), (-220, 12, 22.8, 19.4), (-196, 11, 23, 20), (-168, 10, 23, 21), (-150, 8, 22, 23)], .55, 36)
         if not low():
             for s in (-1, 1):
                 for k in range(9):
-                    block(0x111214, 'rubber', 34.4 * s, -4, -236 - k * 19, 1.4, 22, 7, .5, rx=.3)
+                    block(0x111214, 'rubber', 22.7 * s, 10, -236 - k * 19, 1, 18, 7, .4, rx=.3)
                 for z in (-128, -20, 30):
                     screw(0x5c6062, 25 * s, 14, z, 4, 'x', s)
                 print_(0xb9b39c, 'BARTON 175', 25.3 * s, 22, -78, 8, s, 'paint')
-                # Finger flanges keep the thumb below the string.
-                plate(dark, 'polymer', [(s * 26, 22), (s * 47, 30), (s * 48, 34), (s * 44, 35), (s * 22, 28)], -430, -190, 1.4, 'z')
         # Stock: a strut frame, a comb and a rubber butt.
         frame_ = [(46, 30), (120, 30), (250, 36), (286, 40), (294, 30), (296, -92), (284, -98), (262, -92), (150, -30), (84, -20), (44, -10)]
         st = plate(olive, 'polymer', frame_, -18, 18, 5, segments=3)
@@ -390,12 +388,7 @@ def compound_bow():
             for v in bm.verts:
                 v.co.x += aside(v.co.y)
         # Grip: two walnut cheeks on the hands' usual volume.
-        grip(0x4b2b19, 'wood')
-        for s in (-1, 1):
-            if not low():
-                with raked():
-                    screw(0xb08a48, s * 28.2, -58, 2, 3.4, 'x', s, f='brass')
-                    screw(0xb08a48, s * 28.2, -104, 2, 3.4, 'x', s, f='brass')
+        grip(0x4b2b19, 'wood', 0x4b2b19, 'wood', 0xb08a48)
         # Pockets, split limbs, cams.
         for u in (-1, 1):
             flip = (lambda pts: pts) if u > 0 else (lambda pts: [(z, -y) for z, y in pts][::-1])

@@ -370,7 +370,7 @@ def ribbed_grip(c, f, rib=None, ribs=9, bottom=-122):
         with raked():
             for k in range(ribs):
                 q = -32 - k * (bottom + 40) / -(ribs - 1)
-                oval(rib, 'rubber', [(z, q, w * 1.012 + .5, 2.6) for z, w in ((-41, 20), (-30, 26), (-20, 28), (21, 28), (34, 25), (41.6, 14))], .4, 24)
+                oval(rib, 'rubber', [(z, q, w * 1.01 + 1, 2.6) for z, w in ((-29.4, 11), (-24, 15.4), (-15, 18), (15, 18), (24, 15.4), (29.4, 11))], .4, 24)
 
 
 def trigger(c, y=-22, z=-52, f='polymer', high=24):
