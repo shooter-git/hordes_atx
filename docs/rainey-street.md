@@ -10,3 +10,17 @@ December 2026. Forty records become the bars of the historic district, their she
 - **Trees.** Survey points inside a drawn house or shed are left out. Trees in the yards stay.
 
 Paint colours, furniture and the number of tables are artistic choices. Businesses on this street change often, so a given house may look different today.
+
+## Cost
+
+Siding, shingles, porch boards and metal ribs are drawn by the city shader on one quad per wall, which also filters them with distance. Bulbs are two crossed diamonds. Balconies above 55 m drop rail caps and slab ends thinner than a pixel. Together the bars and towers went from about 190,000 close triangles to 121,000. The same views before and after look alike.
+
+Frame times at 1920 by 1080 on one desktop graphics card, one run, median of 120 frames in milliseconds. "Before" is the generic street, "first" the new street and "now" the trimmed one. Differences of a millisecond are within the noise of a single run.
+
+| View | High before | High first | High now | Low before | Low first | Low now |
+| --- | --- | --- | --- | --- | --- | --- |
+| North end | 5.5 | 7.2 | 7.4 | 2.5 | 2.8 | 2.6 |
+| Middle | 7.4 | 7.4 | 8.7 | 2.2 | 2.3 | 2.3 |
+| South end | 12.5 | 12.8 | 12.9 | 3.1 | 3.3 | 3.4 |
+| Bungalows | 6.7 | 7.3 | 7.1 | 2.5 | 2.5 | 2.6 |
+| Middle at night | 9.2 | 13.0 | 12.1 | 5.3 | 3.9 | 3.8 |
