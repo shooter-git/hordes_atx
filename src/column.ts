@@ -1,3 +1,5 @@
+import { free } from './free'
+
 // A list of numbers that stands in for a plain array in the city's batches.
 // A plain array that outgrows its room is copied into fresh memory each time,
 // and a block's lists do that over a gigabyte's worth as the city is built.
@@ -31,6 +33,7 @@ function room(size: number, like?: Data) {
 }
 /** Lets the browser have the spare buffers back, once a round of building is done. */
 export function emptyRooms() {
+  free(...spare)
   spare.length = 0
 }
 

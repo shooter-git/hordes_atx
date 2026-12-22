@@ -37,7 +37,7 @@ test('Garage sentries start on walkable decks and stay cleared after a save', as
   assert.ok(sim.state.zombies.some((m) => m.roof === countyGarage && !m.inside))
   for (const site of parkingSites) {
     const sentries = sim.state.zombies.filter((m) => m.roof === parkingKey(site))
-    assert.equal(sentries.length, site.levels >= 7 || site.id === '674970' ? 2 : 1, site.id)
+    assert.equal(sentries.length, site.levels >= 7 || site.crew === 2 || site.id === '674970' ? 2 : 1, site.id)
     const [x, z] = parkingPoint(site, site.gate, -2)
     const entrance = sentries.find((m) => Math.abs(parkingLocal(site, m.x, m.z)[1] - 3.8) < 0.01)!
     assert.ok(

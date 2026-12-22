@@ -23,5 +23,12 @@ for (const entry of readdirSync('dist', { recursive: true, withFileTypes: true }
   raw += data.length
   compressed += Math.min(data.length, gzipSync(data).length)
 }
-console.log(JSON.stringify({ rawBytes: raw, gzipBytes: compressed }))
+// All the Spaces also allows 10 MB before the menu shows. That is the page and
+// what it names: its script, its style and the picture behind the menu.
+const page = readFileSync('dist/index.html')
+let first = page.length
+for (const [, path] of new Set(page.toString().matchAll(/<(?:link|script)\b[^>]*?(?:href|src)="\.\/([^"]+)"/g)))
+  first += readFileSync(join('dist', path)).length
+console.log(JSON.stringify({ rawBytes: raw, gzipBytes: compressed, firstBytes: first }))
+if (first < 1024 * 1024 || first > 10 * 1024 * 1024) throw new Error('Expected at most 10 MB before the menu (All the Spaces limit), found ' + first)
 if (!raw || raw > 120 * 1024 * 1024) throw new Error('Expected a nonempty build of at most 120 MB (All the Spaces limit)')

@@ -271,6 +271,8 @@ function prey(a: Arena, m: Zombie, players: Player[]): Prey | undefined {
   return best
 }
 
+/** How long it will stand being looked at, in seconds, when it can't charge from there. */
+const patience = 5
 /** Whether a player is looking its way. */
 function watched(m: Zombie, players: Player[]) {
   return players.some((p) => p.hp > 0 && !p.inside && dist(p, m) < 70 && Math.abs(wrap(toward(p, m) - p.yaw)) < 0.6)
@@ -296,7 +298,8 @@ function think(a: Arena, m: Zombie, players: Player[]): boolean {
   if (near) track(m, b, near.p, dt)
   const move = gorgerMoves[b.move]
   // Into a garage it goes as every walker does: in at the gate, and up the ramps.
-  if (near && !busy(b) && m.alert && a.decks(near.p.roof) && a.route(m, near.p)) {
+  // The same up the freeway's ramps, for somebody on another level whom it can't see, or is tired of watching.
+  if (near && !busy(b) && m.alert && (a.decks(near.p.roof) || (!near.p.roof && Math.abs(near.p.y - m.y) > 0.7 && (!near.seen || (b.mind.stared ?? 0) > patience))) && a.route(m, near.p)) {
     go(b, 'walk', near.p.id)
     return false
   }
@@ -580,7 +583,7 @@ function hunt(a: Arena, m: Zombie, b: Beast, n: Prey, players: Player[]) {
     return
   }
   // It closes only when it is not being watched, until you hurt it or run.
-  const sneaking = b.phase === hunting && m.hp > full(m) * 0.92 && n.d > 8 && p.speed < 5 && !n.ride
+  const sneaking = b.phase === hunting && m.hp > full(m) * 0.92 && n.d > 8 && p.speed < 5 && !n.ride && !((b.mind.stared ?? 0) > patience)
   if (sneaking) {
     go(b, 'stalk', p.id)
     if (watched(m, players)) {

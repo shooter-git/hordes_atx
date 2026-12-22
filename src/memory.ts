@@ -18,8 +18,10 @@ import * as T from 'three'
 import { ahead } from './ahead'
 import { asphalt, concrete, Downtown, earth, facade, fixtureHooks } from './downtown'
 import { fleetArrays } from './fleetModel'
+import { free } from './free'
 import { countyGarage } from './garagePlan'
 import { lend } from './lent'
+import { normals } from './meshMath'
 import type { GameView } from './render'
 import type { Simulation } from './sim'
 import { slices } from './slices'
@@ -54,7 +56,21 @@ function lay(position: T.BufferAttribute, uv: T.TypedArray) {
 function laid(uv: T.BufferAttribute, position: T.BufferAttribute) {
   const expected = new Float32Array(uv.count * 2)
   lay(position, expected)
-  return uv.array.every((v, i) => v === expected[i])
+  const same = uv.array.every((v, i) => v === expected[i])
+  free(expected)
+  return same
+}
+// And its light follows its shape, but where a garage was cut into it.
+function shaped(into: T.TypedArray, position: T.BufferAttribute, index: T.BufferAttribute) {
+  const found = normals(position.array, index.array)
+  into.set(found)
+  free(found)
+}
+function plainly(normal: T.BufferAttribute, position: T.BufferAttribute, index: T.BufferAttribute) {
+  const found = normals(position.array, index.array)
+  const same = normal.array.every((v, i) => v === found[i])
+  free(found)
+  return same
 }
 
 export function lighten(view: GameView) {
@@ -90,6 +106,7 @@ export function lighten(view: GameView) {
       for (const attribute of Object.values(g.attributes) as T.BufferAttribute[])
         attribute.onUpload(function (this: T.BufferAttribute) {
           if (this === position) record.buffer = gl.getParameter(gl.ARRAY_BUFFER_BINDING)
+          free(this.array)
           this.array = null as unknown as T.TypedArray
         })
     }
@@ -108,6 +125,11 @@ export function lighten(view: GameView) {
     for (const [name, attribute] of Object.entries(g.attributes) as [string, T.BufferAttribute][])
       if (name !== 'position') attribute.onUpload(release)
   }
+  function give(attribute: T.BufferAttribute, fill: (into: T.TypedArray) => void) {
+    const { array } = attribute
+    lend(attribute, fill)
+    free(array)
+  }
   // Terrain keeps its arrays, less what can be told from the rest: many tiles
   // are the same grid, and their pattern is laid by position.
   const grids = new Map<number, T.TypedArray[]>()
@@ -119,9 +141,11 @@ export function lighten(view: GameView) {
       if (same) index.array = same
       else grids.set(index.count, [...known, index.array])
     }
-    const { position, uv } = attributes as Record<string, T.BufferAttribute>
-    if (laid(uv, position)) lend(uv, (into) => lay(position, into))
+    const { position, normal, uv } = attributes as Record<string, T.BufferAttribute>
+    if (laid(uv, position)) give(uv, (into) => lay(position, into))
+    if (index && plainly(normal, position, index)) give(normal, (into) => shaped(into, position, index))
     // Only the far bands' making needed it.
+    free(o.userData.coarse?.array)
     delete o.userData.coarse
   }
   // Nothing reads these vertices again: the far bands, creeks and crossings.
@@ -134,6 +158,7 @@ export function lighten(view: GameView) {
       if (attribute instanceof T.BufferAttribute && attribute.usage === T.StaticDrawUsage) attribute.onUpload(release)
   }
   function release(this: T.BufferAttribute) {
+    free(this.array)
     this.array = null as unknown as T.TypedArray
   }
 

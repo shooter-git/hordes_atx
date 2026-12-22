@@ -17,7 +17,9 @@ const bytes = await readFile(new URL('public/data/world.json', root))
 const city = JSON.parse(bytes)
 const hash = data => createHash('sha256').update(data).digest('hex')
 const size = outskirts ? 720 : 240
-const buildings = outskirts ? JSON.parse(await readFile(new URL('raw/skyline.json',root))) : city.buildings
+// The first row beside Interstate 35 is drawn by the game itself.
+const strip = new Set(JSON.parse(await readFile(new URL('src/data/eastAvenue.json',root))).outer.map(b => b.id))
+const buildings = outskirts ? JSON.parse(await readFile(new URL('raw/skyline.json',root))).filter(b => !strip.has(b.id)) : city.buildings
 const register = ['building_id,footprint,height_source,height_m,tile,plan_check,height_check']
 const groups = new Map()
 const t = city.terrain
