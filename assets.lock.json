@@ -256,6 +256,96 @@
       "license": "own"
     },
     {
+      "path": "public/music/austin-is-clear.mp3",
+      "license": "own",
+      "title": "austin-is-clear"
+    },
+    {
+      "path": "public/music/austin-is-clear.webm",
+      "license": "own",
+      "title": "austin-is-clear"
+    },
+    {
+      "path": "public/music/breach.mp3",
+      "license": "own",
+      "title": "breach"
+    },
+    {
+      "path": "public/music/breach.webm",
+      "license": "own",
+      "title": "breach"
+    },
+    {
+      "path": "public/music/congress-avenue.mp3",
+      "license": "own",
+      "title": "congress-avenue"
+    },
+    {
+      "path": "public/music/congress-avenue.webm",
+      "license": "own",
+      "title": "congress-avenue"
+    },
+    {
+      "path": "public/music/curfew.mp3",
+      "license": "own",
+      "title": "curfew"
+    },
+    {
+      "path": "public/music/curfew.webm",
+      "license": "own",
+      "title": "curfew"
+    },
+    {
+      "path": "public/music/gorger.mp3",
+      "license": "own",
+      "title": "gorger"
+    },
+    {
+      "path": "public/music/gorger.webm",
+      "license": "own",
+      "title": "gorger"
+    },
+    {
+      "path": "public/music/grackle.mp3",
+      "license": "own",
+      "title": "grackle"
+    },
+    {
+      "path": "public/music/grackle.webm",
+      "license": "own",
+      "title": "grackle"
+    },
+    {
+      "path": "public/music/grid-down.mp3",
+      "license": "own",
+      "title": "grid-down"
+    },
+    {
+      "path": "public/music/grid-down.webm",
+      "license": "own",
+      "title": "grid-down"
+    },
+    {
+      "path": "public/music/hold-the-city.mp3",
+      "license": "own",
+      "title": "hold-the-city"
+    },
+    {
+      "path": "public/music/hold-the-city.webm",
+      "license": "own",
+      "title": "hold-the-city"
+    },
+    {
+      "path": "public/music/overrun.mp3",
+      "license": "own",
+      "title": "overrun"
+    },
+    {
+      "path": "public/music/overrun.webm",
+      "license": "own",
+      "title": "overrun"
+    },
+    {
       "path": "public/sfx/alarm-1.mp3",
       "license": "CC0-1.0",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
