@@ -8,6 +8,7 @@
 //   node bench/city-build.mjs --alloc=out              and write what made it to out.<stage>.heapprofile
 //   node bench/city-build.mjs --profile=out.cpuprofile for Chromium's performance panel
 //   node bench/city-build.mjs --same=../other          compare every array against another checkout
+//                                                  (normals may be kept in fewer bits there)
 //
 // Each run is a fresh process, as each visit is a fresh page: most of the
 // build runs before the engine has compiled it. The stages are the simulation
@@ -90,7 +91,9 @@ function gather(root) {
       const lists = { index: g.index, coarse: o.userData.coarse, fine: o.userData.fine, ...g.attributes }
       for (const [name, a] of Object.entries(lists)) {
         const array = a?.array ?? a?.data?.array
-        if (array) found[`${path}:${o.name}/${name}`] = array
+        // A lent array (src/lent.ts) is only good until the next one is read.
+        const lent = a && Object.getOwnPropertyDescriptor(a, 'array')?.get
+        if (array) found[`${path}:${o.name}/${name}`] = lent ? array.slice() : array
       }
       if (o.instanceMatrix) found[`${path}/instances`] = o.instanceMatrix.array
       if (o.instanceColor) found[`${path}/tints`] = o.instanceColor.array
@@ -102,7 +105,7 @@ function gather(root) {
 }
 
 async function one({ file, root, quality, start, phone, alloc, profile, save }) {
-  const context = new Proxy({}, { get: () => () => ({}) })
+  const context = new Proxy({}, { get: () => () => ({ addColorStop() {} }) })
   Object.assign(globalThis, {
     matchMedia: () => ({ matches: !!phone }),
     document: {
@@ -275,6 +278,7 @@ function compare(a, b) {
     Uint8Array,
     Int16Array,
     Int32Array,
+    Int8Array,
   }
   const [A, B] = [a, b].map((f) => ({
     list: JSON.parse(readFileSync(f + '.json', 'utf8')),
@@ -287,8 +291,18 @@ function compare(a, b) {
         s.bin.byteOffset + e.at + e.length * types[e.type].BYTES_PER_ELEMENT
       )
     )
+  // Unit vectors kept in whole numbers, by how far each may be rounded.
+  const steps = { Int8Array: 127, Int16Array: 32767 }
+  const directions = (s, e) => {
+    const list = view(s, e),
+      wide = e.type === 'Int8Array' ? 4 : 3
+    const out = new Float32Array((list.length / wide) * 3)
+    for (let i = 0; i < out.length; i++) out[i] = list[((i / 3) | 0) * wide + (i % 3)] / (steps[e.type] ?? 1)
+    return out
+  }
   let same = 0,
-    near = 0
+    near = 0,
+    rounded = 0
   const wrong = []
   for (const name of new Set([...Object.keys(A.list), ...Object.keys(B.list)])) {
     const p = A.list[name],
@@ -299,6 +313,15 @@ function compare(a, b) {
     }
     if (p.hash === q.hash && p.type === q.type) {
       same++
+      continue
+    }
+    if (name.endsWith('/normal') && p.type !== q.type) {
+      const x = directions(A, p),
+        y = directions(B, q)
+      const allowed = 0.5 / (steps[p.type] ?? Infinity) + 0.5 / (steps[q.type] ?? Infinity) + 1e-6
+      const off = x.length === y.length ? x.filter((v, i) => !(Math.abs(v - y[i]) <= allowed)).length : x.length
+      if (off) wrong.push(`${name}: ${off} of ${x.length} differ by more than the rounding (${p.type}, ${q.type})`)
+      else rounded++
       continue
     }
     if (p.length !== q.length) {
@@ -317,7 +340,7 @@ function compare(a, b) {
     if (p.type === q.type && most <= 1e-4) near++
     else wrong.push(`${name}: ${count} of ${x.length} differ by up to ${most} (${p.type}, ${q.type})`)
   }
-  return { same, near, wrong }
+  return { same, near, rounded, wrong }
 }
 
 if (flags.one) await one(JSON.parse(flags.one))
@@ -342,9 +365,9 @@ else {
         for (const quality of qualities) {
           child({ ...base, start, quality, save: join(folder, 'new') })
           child({ ...base, file: otherFile, root: other, start, quality, save: join(folder, 'old') })
-          const { same, near, wrong } = compare(join(folder, 'old'), join(folder, 'new'))
+          const { same, near, rounded, wrong } = compare(join(folder, 'old'), join(folder, 'new'))
           console.log(
-            `${start} ${names[quality]}: ${same} arrays identical, ${near} within 1e-4, ${wrong.length} different`
+            `${start} ${names[quality]}: ${same} arrays identical, ${near} within 1e-4, ${rounded} normals equal but for rounding, ${wrong.length} different`
           )
           for (const w of wrong.slice(0, 20)) console.log('  ' + w)
           failed ||= wrong.length > 0

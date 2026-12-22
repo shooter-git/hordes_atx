@@ -54,6 +54,8 @@ import { grangerStreet, grangerPosts } from './grangerStreet'
 import {posadaPlanting} from './posada'
 import {rioGrounds} from './rioGrounds'
 import {memorialGrade,oaks} from './woodmanseePlan'
+import {courtSoil} from './justiceCourtPlan'
+import {courtShrubs} from './justiceCourt'
 import {bremondGrounds} from './bremondGrounds'
 import { ninthSoil, westSoil } from './seventhGrade'
 import {plazaGrade as countyPlazaGrade} from './plazaGrade'
@@ -117,6 +119,9 @@ import {isFirst} from './firstPlan'
 import {byPfluger,byFirst,replacedSpan,underLamar,lowerGrade} from './bridgeGrade'
 import { ParkingFill } from './parkingFill'
 import {countyGarage,inGarage} from './garagePlan'
+import {garageWire} from './garageWire'
+import {sanAntonioPosts,atCornerLight} from './sanAntonioPlan'
+import {sanAntonioStreet,curvedLight} from './sanAntonioStreet'
 import {parkingPoint} from './parkingSites'
 import {parkingFor, openParking, parkingMouth} from './parkingCuts'
 import {parkingInterior} from './parkingInterior'
@@ -152,26 +157,26 @@ import { houses, courtCut, refineCourt } from './extensionPlan'
 import { boardwalkCells, pierClear } from './boardwalk'
 import { corridor } from './corridor'
 import { creekGrade } from './creekGrades'
-import { fitCreeks, creekMaterial } from './creekFit'
+import { fittingCreeks, creekMaterial } from './creekFit'
 import { creekRuns } from './visibleRuns'
 import { loadCast } from './complexion'
 import { marketTower, monarch, shoal } from './marketTowers'
 import { loadRoadReflections, vehicleNight } from './vehicleGlass'
 import { campusTower, westgate, union24 } from './campusTowers'
 import { StreamRange } from './streamRange'
-import { approaches, mast, registerPedestrians } from './junction'
+import { approaches, mast, registeringPedestrians } from './junction'
 import { congressBlock, avenuePaint, avenuePaving, treeGrate } from './congressStreet'
 import { windowPaint, probeWindows } from './windowGrid'
 import { bevel, cut } from './roadJoin'
 import { concrete } from './concrete'
 import { curbLine } from './curbs'
-import { StreetVisibility, cullDecor } from './streetVisibility'
+import { StreetVisibility, cullDecor, splitting } from './streetVisibility'
 import { exterior, family, trim, pitched } from './exteriors'
 import levels from './data/levels.json'
 import { pools } from './pools'
 import { within } from './city'
 import { bridgeFixtures, lampSites } from './lampSites'
-import { profileStreets, paintSixth, paveSixth } from './streetProfiles'
+import { profilingStreets, paintSixth, paveSixth } from './streetProfiles'
 import { clearRoads, inLane } from './clearance'
 import { bridges } from './bridges'
 import { lake } from './lake'
@@ -192,7 +197,7 @@ import * as T from 'three'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'
 import { Batch, hash, type V } from './mesh'
-import { icon } from './landmarks'
+import { raising } from './landmarks'
 import type { World, Road, Point, Building } from './world'
 import type { Access, Simulation } from './sim'
 
@@ -480,7 +485,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
   }
   const garages=parkingFor(w.buildings)
   const gates=garages.map(p=>parkingPoint(p,p.gate,0))
-  const { surface, refine } = fitCreeks(water, t, group)
+  const { surface, refine } = yield* fittingCreeks(water, t, group)
   const trail = boardwalkCells(w)
   // Keep complete 10 m triangles around these cuts even in the far
   // terrain. A coarse triangle can cross a cut with its centre outside.
@@ -576,7 +581,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
         const recess = Math.min(u + 60, -35 - u, v + 39, -21 - v)
         const weight = Math.max(0, Math.min(1, Math.max(plaza, recess, memorial) / 3))
         const bed = Math.max(0, Math.min(1,(u-4)/1.8,(21-u)/1.6,(v-21)/2,(42.6-v)/2))
-        return dem + weight * (memorialGrade(u,v,countyPlazaGrade(u,v,avenueGrade(a,b,grade(a,b)))) - .092 - .24*bed - dem)
+        return courtSoil(u,v,dem + weight * (memorialGrade(u,v,countyPlazaGrade(u,v,avenueGrade(a,b,grade(a,b)))) - .092 - .24*bed - dem))
       })
       m.userData.fine = m.geometry.index
     }
@@ -751,7 +756,11 @@ export class Downtown extends T.Group {
   /** A host's hook: each block (and each block's details) as soon as it's built. */
   settled?: (group: T.Group) => void
   private *setup(sim: Simulation) {
-    const w = (this.world = riverDisplay(firstDisplay(profileStreets(clearRoads(sim.world), sim.world))))
+    const cleared = clearRoads(sim.world)
+    yield
+    const profiled = yield* profilingStreets(cleared, sim.world)
+    yield
+    const w = (this.world = riverDisplay(firstDisplay(profiled)))
     this.garages=parkingFor(w.buildings)
     this.rooms = sim.access
     yield
@@ -819,7 +828,11 @@ export class Downtown extends T.Group {
     })
     yield
     for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !replacedSpan(r)) cell(r.p[Math.floor(r.p.length / 2)]).roads.push(r)
-    for (const r of middleWalks(upperWalks(sideWalks(w.sidewalks ?? [])))) if (r.p.length) cell(r.p[0]).walks.push(r)
+    const side = sideWalks(w.sidewalks ?? [])
+    yield
+    const upper = upperWalks(side)
+    yield
+    for (const r of middleWalks(upper)) if (r.p.length) cell(r.p[0]).walks.push(r)
     yield
     if(w.buildings.some(b=>b.id===civicBlock))
       for(const tree of oaks)cell([tree[0],tree[1]]).trees.push(tree)
@@ -864,7 +877,7 @@ export class Downtown extends T.Group {
     const planted = streetTrees(w, sim)
     yield
     const occupied = planted.slice()
-    registerPedestrians(w, planted,occupied)
+    yield* registeringPedestrians(w, planted,occupied)
     yield
     for(const row of signsFor(w,sim,occupied))cell([row[0],row[1]]).signs.push(row)
     yield
@@ -882,6 +895,7 @@ export class Downtown extends T.Group {
       for (const f of c.fixtures) if (f.kind === 'lamp') posts.push({ x: f.row[0], z: f.row[1], r: 0.15 })
       for (const [x, z] of c.signs) posts.push({ x, z, r: 0.08 })
     }
+    yield
     for (const b of w.buildings) {
       if (b.id===courtsId) posts.push(...courtsPosts())
       if (b.id===policeId) posts.push(...policePosts())
@@ -905,6 +919,7 @@ export class Downtown extends T.Group {
       if (isWestTenthNorth(b.id)) posts.push(...westTenthNorthPosts(b))
       if (isPeaseCampus(b.id)) posts.push(...peasePosts(b))
       if (b.id==='507697') posts.push(...westTenthSignPosts())
+      if (b.id===countyGarage) posts.push(...sanAntonioPosts())
       if (b.id==='622559') posts.push(...yardPosts())
       if (isRioNorth(b.id)) posts.push(...rioNorthPosts(b))
     }
@@ -928,6 +943,7 @@ export class Downtown extends T.Group {
       }
     }
     if (w.buildings.some(b=>b.id==='732497')) posts.push(...grangerPosts.map(([x,z])=>({x,z,r:.08})))
+    yield
     sim.plant(posts)
     yield
     const water = new Batch()
@@ -972,7 +988,9 @@ export class Downtown extends T.Group {
     this.add(this.fill)
     this.land = group
     yield
-    this.bands = new TerrainBands(this.land, earth)
+    let packing: Generator<void, void> | undefined
+    this.bands = new TerrainBands(this.land, earth, (steps) => (packing = steps))
+    yield* packing!
     yield
     this.add(this.bands)
     const creek = surface.mesh(creekMaterial(this.water.mirror.material as T.ShaderMaterial))
@@ -1048,6 +1066,7 @@ export class Downtown extends T.Group {
         }
         if (needed) {
           c.group = yield* this.build(c, near, plain)
+          yield* this.splitting(c.group)
           this.settled?.(c.group)
           c.level = level
           c.builtQuality = quality
@@ -1057,6 +1076,7 @@ export class Downtown extends T.Group {
       }
       if (!c.details && high && (immediate || n < 3)) {
         c.details = yield* this.detail(c)
+        yield* this.splitting(c.details)
         this.settled?.(c.details)
         this.add(c.details)
         this.fill.show(c.buildings,false)
@@ -1118,6 +1138,14 @@ export class Downtown extends T.Group {
     }
     return quality < 2 ? cover?.frustum : undefined
   }
+  // The first look around would split every batch for culling at once.
+  private *splitting(group: T.Group) {
+    for (const o of group.children)
+      if (o instanceof T.Mesh && o.material !== facade) {
+        yield
+        yield* splitting(o)
+      }
+  }
   *build(c: Cell, near: boolean, plain = false) {
     const parcels: number[] = []
     const g = new T.Group(),
@@ -1140,6 +1168,7 @@ export class Downtown extends T.Group {
       }
       if(near && b.id==='462804') stoneGarden(mat,this.ground)
       if(near && b.id===courtsPlaza) courtsShrubs(planting)
+      if(near && b.id===civicBlock) courtShrubs(planting)
       if(near && b.id===policeId) policeShrubs(planting,this.ground)
       if(b.id==='502964') regencyGrounds(mat,this.ground,near,planting)
       if(near && (isWestSeventhHillNorth(b.id)||isWestSeventhHillSouth(b.id))) hillGardens(b.id,planting,this.ground)
@@ -1183,6 +1212,7 @@ export class Downtown extends T.Group {
       }
       if (b.id === stacks) {
         archive(b, mat, near)
+        yield
         librarySite(mat, this.ground, near, lighting)
         continue
       }
@@ -1286,8 +1316,10 @@ export class Downtown extends T.Group {
       // Stream the eight glass courts and planting once, with the central
       // eastern pavilion, so they don't burden distant campus views.
       if (near && b.id === '590681') {
+        yield
         const courts = new CityBatch()
         lightCourts(courts, this.ground)
+        yield
         g.add(courts.mesh())
         yield
       }
@@ -1316,7 +1348,7 @@ export class Downtown extends T.Group {
         : river
           ? riverTower(b, y, mat)
           : b.landmark
-            ? icon(b, x, y, z, mat, lighting, near)
+            ? yield* raising(b, x, y, z, mat, lighting, near)
             : b.h - rise
       // The Capitol supplies its own walls, roof and landing on the east wing.
       if (b.landmark === 'capitol') continue
@@ -1751,6 +1783,7 @@ export class Downtown extends T.Group {
               northLamp(extra,light,pt,a,b,s,reach,angle)
               return
             }
+            if (atCornerLight(pt(a,b,0))) return curvedLight(extra,light,pt,a,b,-s,reach)
             if (!reach) {
               const post = 0x353c38
               extra.cyl(post, ...pt(a, b, 1.98), 0.074, 3.96, 0, 0, 9)
@@ -1832,6 +1865,7 @@ export class Downtown extends T.Group {
     if(c.buildings.some(b=>b.id==='484770')) nuecesNinthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='502964')) nuecesTenthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='507697')) westTenthStripes(extra,this.ground)
+    if(c.buildings.some(b=>b.id===countyGarage)) sanAntonioStreet(extra,walk,parking,this.ground)
     if(c.buildings.some(b=>b.id==='734780')) peaseStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='552344')) rioStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='529730')) lotLines(extra,this.ground)
@@ -1857,6 +1891,7 @@ export class Downtown extends T.Group {
       for(const row of c.signs)roadside(row,extra,faces,this.ground)
       g.add(faces.mesh(signFinish()))
     }
+    if(c.buildings.some(b=>b.id===countyGarage))g.add(garageWire())
     if(c.buildings.some(b=>b.id===bakery))bakeryPlaza(extra,this.ground)
     yield
     shops(c.buildings, this.ground, extra, this.world)

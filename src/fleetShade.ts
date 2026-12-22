@@ -11,7 +11,7 @@ import { random } from './mesh'
 // no download and no two vehicles match.
 const kinds = [
   'plain', 'paint', 'glass', 'metal', 'gloss', 'grain', 'cloth', 'tyre', 'checker',
-  'head', 'tail', 'amber', 'beacon', 'decal', 'screen',
+  'head', 'tail', 'amber', 'beacon', 'decal', 'screen', 'letter',
 ]
 const tone = new T.Color()
 const finishA = table.map(([, hex, rough]) => {
@@ -28,38 +28,56 @@ export function gritTile() {
   if (grit) return grit
   const rnd = random(90210)
   const data = new Uint8Array(size * size * 4)
+  // Six layers of soft noise, each a lattice blended between its points.
   const octave = (n: number) => {
     const g = Float32Array.from({ length: n * n }, rnd)
-    return (x: number, y: number) => {
-      const u = (x / size) * n, v = (y / size) * n
-      const i = Math.floor(u), j = Math.floor(v)
-      const s = (u - i) ** 2 * (3 - 2 * (u - i)), t = (v - j) ** 2 * (3 - 2 * (v - j))
-      const at = (a: number, b: number) => g[(a % n) + (b % n) * n]
-      return (at(i, j) * (1 - s) + at(i + 1, j) * s) * (1 - t) + (at(i, j + 1) * (1 - s) + at(i + 1, j + 1) * s) * t
+    const layer = new Float64Array(size * size)
+    for (let y = 0; y < size; y++) {
+      const v = (y / size) * n, j = Math.floor(v)
+      const t = (v - j) ** 2 * (3 - 2 * (v - j))
+      const near = (j % n) * n, far = ((j + 1) % n) * n
+      for (let x = 0; x < size; x++) {
+        const u = (x / size) * n, i = Math.floor(u)
+        const s = (u - i) ** 2 * (3 - 2 * (u - i))
+        const a = i % n, b = (i + 1) % n
+        layer[x + y * size] = (g[a + near] * (1 - s) + g[b + near] * s) * (1 - t) + (g[a + far] * (1 - s) + g[b + far] * s) * t
+      }
     }
+    return layer
   }
   const layers = [4, 8, 16, 32, 64, 128].map(octave)
-  const seeds = Array.from({ length: 34 }, () => [rnd() * size, rnd() * size])
+  const seeds = Float64Array.from({ length: 68 }, () => rnd() * size)
   const drops = Array.from({ length: 150 }, () => [rnd() * size, rnd() * size, 0.8 + 9 * rnd() ** 5, 0.6 + rnd()])
   const wrap = (d: number) => d - size * Math.round(d / size)
+  // How wet each drop leaves the few pixels it reaches.
+  const wet = new Float64Array(size * size)
+  for (const [u, v, r, k] of drops) {
+    const wide = Math.ceil((1.35 * r) / k) + 1, tall = Math.ceil(1.35 * r) + 1
+    for (let y = Math.floor(v) - tall; y <= v + tall; y++)
+      for (let x = Math.floor(u) - wide; x <= u + wide; x++) {
+        const a = x & (size - 1), b = y & (size - 1)
+        const i = a + b * size
+        wet[i] = Math.max(wet[i], 1.35 - Math.hypot(wrap(a - u) * k, wrap(b - v)) / r)
+      }
+  }
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
-      const i = (x + y * size) * 4
+      const p = x + y * size, i = p * 4
       let cloud = 0
-      layers.forEach((f, k) => (cloud += f(x, y) * 0.5 ** (k + 1) * (k > 3 ? 1.6 : 1)))
+      for (let k = 0; k < 6; k++) cloud += layers[k][p] * 0.5 ** (k + 1) * (k > 3 ? 1.6 : 1)
       data[i] = Math.min(255, 255 * cloud)
+      // Cracks run where the two nearest seeds are equally far.
       let a = 1e9, b = 1e9
-      for (const [u, v] of seeds) {
-        const d = Math.hypot(wrap(x - u), wrap(y - v)) + 5 * layers[3](x, y)
+      for (let k = 0; k < 68; k += 2) {
+        const dx = wrap(x - seeds[k]), dy = wrap(y - seeds[k + 1])
+        const d = dx * dx + dy * dy
         if (d < a) {
           b = a
           a = d
         } else if (d < b) b = d
       }
-      data[i + 3] = 255 * Math.max(0, 1 - (b - a) / 2.6)
-      let wet = 0
-      for (const [u, v, r, k] of drops) wet = Math.max(wet, 1.35 - Math.hypot(wrap(x - u) * k, wrap(y - v)) / r)
-      data[i + 2] = 255 * Math.min(1, Math.max(0, wet + 0.5 * (layers[4](x, y) - 0.5)))
+      data[i + 3] = 255 * Math.max(0, 1 - (Math.sqrt(b) - Math.sqrt(a)) / 2.6)
+      data[i + 2] = 255 * Math.min(1, Math.max(0, wet[p] + 0.5 * (layers[4][p] - 0.5)))
     }
   for (let k = 0; k < 70; k++) {
     // Mostly along the panel, as branches and walls leave them.
@@ -92,6 +110,8 @@ export type Wear = {
   // From inside: the sun's direction in the cabin, and the cabin's shape.
   sun: { value: T.Vector3 }
   room: { value: T.Vector4 }
+  // The driver sits this far left of the cabin's middle.
+  berth: { value: number }
 }
 export const newWear = (): Wear => ({
   coat: { value: [new T.Color(), new T.Color(), new T.Color()] },
@@ -99,6 +119,7 @@ export const newWear = (): Wear => ({
   lamps: { value: new T.Vector4(0, 0, 0, 0) },
   sun: { value: new T.Vector3(0, 1, 0) },
   room: { value: new T.Vector4(1, -0.36, 0.5, -0.6) },
+  berth: { value: 0 },
 })
 
 const K = Object.fromEntries(kinds.map((k, i) => [k, i.toFixed(1)]))
@@ -106,7 +127,7 @@ const is = (k: string) => `(abs(vSurf.y-${K[k]})<.5)`
 const varyings = `
 varying vec4 vTone; varying vec4 vSurf; varying vec3 vLocal; varying vec3 vFacing; varying vec2 vSheet;
 uniform vec4 wear; uniform vec4 lamps; uniform sampler2D grit;
-uniform vec3 sun; uniform vec4 room;
+uniform vec3 sun; uniform vec4 room; uniform float berth;
 `
 const vertexHead = `
 attribute vec4 surf; attribute vec2 sheet;
@@ -135,9 +156,16 @@ if(harm>.02){
   transformed-=normalize(position-middle)*harm*hit*.085*smoothstep(.1,.5,length(position-middle));
   transformed+=k*vec3(.010,.013,.012)*harm;
   // Lettering has its own few corners: hold it clear of the bent panel.
-  if(abs(vSurf.y-${K.decal})<.5) transformed+=normal*.045*harm;
+  if(${is('decal')}||${is('letter')}) transformed+=normal*.045*harm;
 }
 #endif
+`
+
+// The coarser panels under it stand up to a centimetre proud of lettering.
+// Drawn along the line of sight, it keeps its place on screen and wins.
+const nearer = `
+#include <project_vertex>
+if(${is('decal')}||${is('letter')}) gl_Position=projectionMatrix*vec4(mvPosition.xyz*.997,1.);
 `
 
 // Tilt a surface by the slope of a height field that is only known here.
@@ -161,7 +189,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       sheetMap: lettering,
     })
     if (inside) f0 = '#define CABIN\n'
-    s.vertexShader = vertexHead + s.vertexShader.replace('#include <begin_vertex>', vertexBody)
+    s.vertexShader = vertexHead + s.vertexShader.replace('#include <begin_vertex>', vertexBody).replace('#include <project_vertex>', nearer)
     let f = s.fragmentShader
     const swap = (chunk: string, code: string) => (f = f.replace(`#include <${chunk}>`, code))
     swap(
@@ -183,6 +211,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       float ao=vSurf.z;
       float metal=vSurf.x,rough=vTone.w;
       vec3 base=vTone.rgb;
+      ${glass ? '// Glass keeps its tint where others keep metal.\n      float tint=metal; metal=0.;' : ''}
       float gloss=1.;
       float gap=0.;
       vec3 glow=vec3(0.);
@@ -200,9 +229,11 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       if(${is('decal')}||${is('screen')}){
         vec2 at=vSheet;
         // One of eight number plates.
-        if(at.x<.2501&&at.y>.8866) at+=vec2(mod(floor(own*2.),2.)*.25,-floor(fract(own*3.7)*4.)*.11328125);
+        if(at.x<.12501&&at.y>.8866) at+=vec2(mod(floor(own*2.),2.)*.125,-floor(fract(own*3.7)*4.)*.11328125);
+        // And one of eight unit numbers.
+        else if(at.x>.56249&&at.x<.62501&&at.y>.9374) at+=vec2(floor(own*4.)*.0625,-floor(fract(own*7.3)*2.)*.0625);
         vec4 ink=texture2D(sheetMap,at);
-        if(ink.a<.5) discard;
+        if(ink.a<.36) discard;
         base=ink.rgb;
         if(${is('screen')}) glow=ink.rgb*ink.rgb*1.6;
       }
@@ -222,7 +253,13 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         float px=fwidth(c.x)+fwidth(c.y);
         base*=1.+.35*smoothstep(.5,.3,bar)*clamp(1.4-px,0.,1.);
       }
-      if(inside>.5&&${is('paint')}) { base=vec3(.045); metal=0.; rough=1.; }
+      if(inside>.5&&${is('paint')}) {
+        #ifdef CABIN
+        base=vec3(.15,.155,.15);
+        #else
+        base=vec3(.045);
+        #endif
+        metal=0.; rough=1.; }
       // Dirt thrown up from the road, dust settled on top and dirt left in
       // corners. Streaks run down where water has carried it.
       float low=smoothstep(.95,.12,vLocal.y+.38*(cloud.r-.5));
@@ -230,7 +267,9 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       float dust=wear.w*(low*low*(.25+.75*speck.r)+max(vFacing.y,0.)*.42*smoothstep(.36,.66,cloud.r)+(1.-ao)*.35*speck.r+.30*smoothstep(.52,.72,run)*(1.-flat3.y));
       dust=clamp(dust*(inside>.5?.3:1.),0.,.86)*(${is('grain')}?.7:1.);
       #ifdef CABIN
-      if(vLocal.z>-1.06) dust=wear.w*(max(vFacing.y,0.)*.16*smoothstep(.40,.70,cloud.r)+.05*speck.r);
+      // Laid out from the driver's eye, so nothing here is near the road; and
+      // a bonnet under more dust than this no longer shows its colour.
+      dust=wear.w*(max(vFacing.y,0.)*(vLocal.z>-1.06?.16:.10)*smoothstep(.40,.70,cloud.r)+.05*speck.r);
       #endif
       if(${is('head')}||${is('beacon')}||${is('screen')}||${is('decal')}) dust*=.4;
       float nick=0.;
@@ -302,9 +341,10 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       // the sun out through the roof, a wall or a window instead.
       if(vLocal.z>-1.06){
         float up=(room.z-vLocal.y)/max(sun.y,.02);
-        vec3 out_=vLocal+sun*up;
+        vec3 seat_=vLocal-vec3(berth,0.,0.);
+        vec3 out_=seat_+sun*up;
         float roofed=smoothstep(room.w-.03,room.w+.02,out_.z)*smoothstep(room.x+.02,room.x-.02,abs(out_.x));
-        float side=(room.x*sign(sun.x)-vLocal.x)/(abs(sun.x)<.001?.001:sun.x);
+        float side=(room.x*sign(sun.x)-seat_.x)/(abs(sun.x)<.001?.001:sun.x);
         float sill=vLocal.y+sun.y*side,sz=vLocal.z+sun.z*side;
         float walled=(1.-smoothstep(room.y-.02,room.y+.02,sill))*step(side,up);
         float post=smoothstep(.055,.03,abs(sz-.08))*step(side,up);
@@ -337,7 +377,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       dirty*=mix(.45,1.,wiped);
       float sheen=.055+.945*grazing;
       float lit=dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,vec3(.3333))/max(.02,dot(base,vec3(.3333)));
-      float veil=mix(.22,.44,smoothstep(.1,.5,vLocal.z));
+      float veil=mix(mix(.22,.44,smoothstep(.1,.5,vLocal.z)),.93,tint);
       vec3 through=base*lit*.05;
       float hurt=max(wear.y,step(.83,fract(own*11.3))*.35);
       #ifdef CABIN
@@ -385,9 +425,9 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         // Lacquer over the colour: sharp sky and street at a glancing angle.
         float coatF=(.042+.93*grazing)*gloss*shiny*smoothstep(.1,.75,ao);
         #ifdef CABIN
-        if(vLocal.z>-1.06) coatF*=.35;
-        #endif
-        #ifdef CABIN
+        // A bonnet seen this flat would mirror nothing but sky, and black
+        // paint would pass for grey.
+        coatF=vLocal.z>-1.06?coatF*.35:min(coatF,(.042+.08*grazing)*gloss);
         // So close to the eye the probe's steps would show.
         vec3 bounced=street(ray,wp,.6);
         #else
@@ -406,6 +446,19 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         if(vLocal.z>-1.06) bounced*=vSurf.x>.95&&vTone.w<.12&&vFacing.z>.8?.55:.38;
         #else
         vec3 bounced=street(ray,wp,rough);
+        #endif
+        #ifdef CABIN
+        if(vTone.w<.05){
+          // Mirror glass: road, a line of roofs and trees, and sky. The probes
+          // draw every storey, which this small reads as a vent.
+          float along=atan(ray.x,ray.z)*.45+dot(wp.xz,vec2(.0016,.0011));
+          float roofs=.012+.075*texture2D(grit,vec2(along,.37)).r;
+          vec3 behind=mix(vec3(.80,.90,.97),vec3(.34,.54,.77),smoothstep(.03,.26,ray.y));
+          vec3 town=mix(vec3(.060,.075,.055),vec3(.26,.25,.23),smoothstep(.35,.65,texture2D(grit,vec2(along*1.7,.81)).r));
+          behind=mix(town,behind,smoothstep(roofs-.006,roofs+.006,ray.y));
+          behind=mix(behind,mix(vec3(.17,.168,.16),vec3(.060,.063,.067),smoothstep(0.,.13,-ray.y)),smoothstep(-.003,.004,-ray.y));
+          outgoingLight=behind*vTone.rgb*(1.-.9*roadNight);
+        }else
         #endif
         outgoingLight+=bounced*mix(base,vec3(1.),grazing*.7)*metal*(1.-.5*rough)*shut*(1.-.7*burn);
         if(${is('head')}) outgoingLight+=street(ray,wp,.3)*.12*gloss;

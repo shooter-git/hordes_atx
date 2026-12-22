@@ -1,5 +1,7 @@
 import type { FacadeCuts } from './parkingCuts'
 import * as T from 'three'
+import { isLent, lend } from './lent'
+import { atOnce } from './slices'
 
 const slices = 256,
   perRad = slices / (2 * Math.PI)
@@ -90,56 +92,161 @@ export class StreetVisibility {
   }
 }
 
-type Portion = { box: T.Box3; indices: Uint32Array | Uint16Array; start: number; end: number; showing: boolean }
+// `indices` count from `base` once a portion is packed.
+type Portion = { box: T.Box3; indices: Uint32Array | Uint16Array; base: number; start: number; end: number; showing: boolean }
 const parts = new WeakMap<T.BufferGeometry, Portion[]>()
 
 // Keep one draw per material. Rebuild the visible index prefix only when a
 // group actually enters or leaves the view. Vertex buffers never move.
-function partition(g: T.BufferGeometry) {
+function* partition(g: T.BufferGeometry) {
   const pos = g.getAttribute('position'),
-    index = g.index!
-  const buckets = new Map<number, { box: T.Box3; indices: number[] }>()
-  const tmp = new T.Vector3()
-  for (let k = 0; k < index.count; k += 3) {
-    const a = index.getX(k),
-      b = index.getX(k + 1),
-      c = index.getX(k + 2)
-    const x = Math.floor((pos.getX(a) + pos.getX(b) + pos.getX(c)) / 60)
-    const z = Math.floor((pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 60)
-    const code = x * 65536 + z
-    let bucket = buckets.get(code)
-    if (!bucket) {
-      bucket = { box: new T.Box3(), indices: [] }
-      buckets.set(code, bucket)
+    index = g.index!,
+    { count } = index
+  const known = new Map<number, number>(),
+    boxes: number[][] = [],
+    sizes: number[] = []
+  const member = new Uint16Array(count / 3)
+  const plain = pos instanceof T.BufferAttribute && !pos.normalized && pos.itemSize === 3 ? pos.array : undefined
+  const from = index.array
+  for (let t = 0, k = 0; k < count; t++, k += 3) {
+    if (t % 20000 === 19999) yield
+    const a = from[k],
+      b = from[k + 1],
+      c = from[k + 2]
+    let ax, ay, az, bx, by, bz, cx, cy, cz
+    if (plain) {
+      ax = plain[a * 3]
+      ay = plain[a * 3 + 1]
+      az = plain[a * 3 + 2]
+      bx = plain[b * 3]
+      by = plain[b * 3 + 1]
+      bz = plain[b * 3 + 2]
+      cx = plain[c * 3]
+      cy = plain[c * 3 + 1]
+      cz = plain[c * 3 + 2]
+    } else {
+      ax = pos.getX(a)
+      ay = pos.getY(a)
+      az = pos.getZ(a)
+      bx = pos.getX(b)
+      by = pos.getY(b)
+      bz = pos.getZ(b)
+      cx = pos.getX(c)
+      cy = pos.getY(c)
+      cz = pos.getZ(c)
     }
-    bucket.box.expandByPoint(tmp.fromBufferAttribute(pos, a))
-    bucket.box.expandByPoint(tmp.fromBufferAttribute(pos, b))
-    bucket.box.expandByPoint(tmp.fromBufferAttribute(pos, c))
-    bucket.indices.push(a, b, c)
+    const code = Math.floor((ax + bx + cx) / 60) * 65536 + Math.floor((az + bz + cz) / 60)
+    let n = known.get(code)
+    if (n === undefined) {
+      known.set(code, (n = sizes.length))
+      sizes.push(0)
+      boxes.push([Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity])
+    }
+    member[t] = n
+    sizes[n] += 3
+    const box = boxes[n]
+    box[0] = Math.min(box[0], ax, bx, cx)
+    box[1] = Math.min(box[1], ay, by, cy)
+    box[2] = Math.min(box[2], az, bz, cz)
+    box[3] = Math.max(box[3], ax, bx, cx)
+    box[4] = Math.max(box[4], ay, by, cy)
+    box[5] = Math.max(box[5], az, bz, cz)
   }
-  const sorted = index.array instanceof Uint16Array ? new Uint16Array(index.count) : new Uint32Array(index.count)
+  yield
+  const sorted = from instanceof Uint16Array ? new Uint16Array(count) : new Uint32Array(count)
   const list: Portion[] = []
+  const at: number[] = []
   let start = 0
-  for (const { box, indices } of buckets.values()) {
-    sorted.set(indices, start)
-    list.push({ box, indices: sorted, start, end: start + indices.length, showing: false })
-    start += indices.length
+  for (const [n, size] of sizes.entries()) {
+    const [a, b, c, d, e, f] = boxes[n]
+    const box = new T.Box3(new T.Vector3(a, b, c), new T.Vector3(d, e, f))
+    at.push(start)
+    list.push({ box, indices: sorted, base: 0, start, end: start + size, showing: false })
+    start += size
+  }
+  for (let t = 0, k = 0; k < count; t++, k += 3) {
+    if (t % 100000 === 99999) yield
+    const to = at[member[t]]
+    sorted[to] = from[k]
+    sorted[to + 1] = from[k + 1]
+    sorted[to + 2] = from[k + 2]
+    at[member[t]] += 3
   }
   parts.set(g, list)
   return list
+}
+const splits = (g: T.BufferGeometry) => !!g.index && g.index.count >= 900
+/** Splits a batch ahead of its first cullDecor, a turn at a time. */
+export function* splitting(m: T.Mesh) {
+  if (splits(m.geometry) && !parts.has(m.geometry)) yield* partition(m.geometry)
 }
 // After partitioning, the active index buffer only contains the visible
 // prefix. This immutable copy still includes every triangle in the cell.
 export function completeIndices(g: T.BufferGeometry) {
   return parts.get(g)?.[0]?.indices ?? g.index?.array
 }
+/** The triangles that may lie over or under a point, in view or not. */
+export function eachPortion(
+  g: T.BufferGeometry,
+  x: number,
+  z: number,
+  visit: (indices: T.TypedArray, start: number, end: number) => void
+) {
+  const groups = parts.get(g)
+  if (!groups) {
+    const { array, count } = g.index!
+    visit(array, g.drawRange.start, Math.min(count, g.drawRange.start + g.drawRange.count))
+    return
+  }
+  for (const { box, indices, start, end } of groups)
+    if (x >= box.min.x - 0.01 && x <= box.max.x + 0.01 && z >= box.min.z - 0.01 && z <= box.max.z + 0.01)
+      visit(indices, start, end)
+}
+// Write the triangles of the portions in view, one after another.
+function write(groups: Portion[], into: T.TypedArray) {
+  let end = 0
+  for (const { indices, base, start, end: stop, showing } of groups) {
+    if (!showing) continue
+    if (base) for (let i = start; i < stop; i++) into[end++] = indices[i] + base
+    else {
+      into.set(indices.subarray(start, stop), end)
+      end += stop - start
+    }
+  }
+}
+/**
+ * After the first cullDecor: keep only the immutable copy, not a second array
+ * for the part in view. Packed, each portion counts from its first vertex and
+ * most fit in half the space, but completeIndices can't be asked for.
+ */
+export function lendIndex(g: T.BufferGeometry, packed: boolean) {
+  const groups = parts.get(g),
+    index = g.index
+  if (!groups || !index || isLent(index)) return
+  if (packed)
+    for (const group of groups) {
+      const own = group.indices.subarray(group.start, group.end)
+      let least = Infinity,
+        most = 0
+      for (const i of own) {
+        if (i < least) least = i
+        if (i > most) most = i
+      }
+      const near = most - least < 65536
+      group.base = near ? least : 0
+      group.indices = near ? Uint16Array.from(own, (i) => i - least) : own.slice()
+      group.start = 0
+      group.end = own.length
+    }
+  lend(index, (into) => write(groups, into))
+}
 export function cullDecor(m: T.Mesh, visibility?: StreetVisibility) {
   const g = m.geometry,
     index = g.index
-  if (!index || index.count < 900) return
+  if (!index || !splits(g)) return
   const known = parts.get(g)
   if (!visibility && !known) return
-  const groups = known ?? partition(g)
+  const groups = known ?? atOnce(partition(g))
   let dirty = !known
   for (const group of groups) {
     const showing = !visibility || visibility.visible(group.box)
@@ -150,11 +257,8 @@ export function cullDecor(m: T.Mesh, visibility?: StreetVisibility) {
   }
   if (!dirty) return
   let end = 0
-  for (const group of groups)
-    if (group.showing) {
-      index.array.set(group.indices.subarray(group.start, group.end), end)
-      end += group.end - group.start
-    }
+  for (const group of groups) if (group.showing) end += group.end - group.start
+  if (!isLent(index)) write(groups, index.array)
   g.setDrawRange(0, end)
   index.clearUpdateRanges()
   if (end) {

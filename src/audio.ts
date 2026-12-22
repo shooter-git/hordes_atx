@@ -1,5 +1,5 @@
 import { dist } from './city'
-import { arms, thermite, thrown, type Player, type Pos, type Sfx, type Simulation } from './sim'
+import { arms, electric, thermite, thrown, type Player, type Pos, type Sfx, type Simulation } from './sim'
 import { kinds, racked } from './reloads'
 import { feelOf } from './recoil'
 import bank from './data/sfx.json'
@@ -29,7 +29,7 @@ const heavySwings=new Set(['Fire axe','Road sign','Sledgehammer','Shovel'])
 const pedal=new Set(['Bike','Pedicab','E-scooter'])
 const boats=new Set(['Kayak','Pontoon boat'])
 const heavyVehicles=new Set(['City bus','Fire truck','Pontoon boat'])
-const cars=new Set(['Sedan','Pickup','City bus','Police cruiser','Fire truck','Golf cart'])
+const cars=new Set(['Sedan','Pickup','City bus','Police cruiser','State trooper SUV','Fire truck','Golf cart',...electric])
 const shotClip:Record<string,string>={
  Pistol:'shot-pistol',Rifle:'shot-rifle',Shotgun:'shot-shotgun','Scoped rifle':'shot-sniper',
  Crossbow:'shot-crossbow','Nail gun':'shot-nail',Revolver:'shot-revolver','Lever-action':'shot-lever',
@@ -550,11 +550,33 @@ export class Sound {
    this.hold(e,'engine',e.id,.5,1.75+Math.min(1,speed/28)*.45,occluded)
    return
   }
+  if(electric.has(e.name)){
+   // Motor whine and tyre hiss, both climbing with speed.
+   this.synthesize()
+   this.hold(e,'whine',e.id,.10+Math.min(.22,speed/120),.45+speed/34*1.35,occluded)
+   return
+  }
   const bike=pedal.has(e.name),heavy=heavyVehicles.has(e.name),cart=e.name==='Golf cart'
   const key=bike?'bike':heavy?'engine-heavy':'engine'
   const rate=bike?.7+speed/16:(heavy?.8:cart?1.3:.85)+Math.min(1,speed/30)*.75
   const volume=bike?.25+Math.min(.3,speed/40):heavy?.55:cart?.3:.45
   this.hold(e,key,e.id,volume,rate,occluded)
+ }
+ // A second of electric drive, made rather than recorded: a few whole-number
+ // partials of the motor, so the loop closes, over filtered tyre noise.
+ private synthesize(){
+  if(this.clips.has('whine'))return
+  const c=this.context!,n=c.sampleRate,b=c.createBuffer(1,n,n),d=b.getChannelData(0)
+  let low=0,seed=7
+  for(let i=0;i<n;i++){
+   const t=i/n*2*Math.PI
+   seed=(Math.imul(seed,1664525)+1013904223)>>>0
+   low+=(seed/2147483648-1-low)*.12
+   // Fade the noise's ends together, or it would tick once a turn.
+   const fade=Math.min(1,i/2000,(n-i)/2000)
+   d[i]=(.30*Math.sin(t*312)+.16*Math.sin(t*624+.6)+.10*Math.sin(t*1248)+.05*Math.sin(t*2496))*(1+.12*Math.sin(t*7))*.5+low*.55*fade
+  }
+  this.clips.set('whine',[b])
  }
  private propulsion(e:Pos,id:string,power:number,occluded:boolean){
   const prop='prop:'+id

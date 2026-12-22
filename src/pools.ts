@@ -2,14 +2,19 @@ import furniture from './data/furniture.json'
 import * as T from 'three'
 import { lampSites } from './lampSites'
 import { policeId, policePoint, policePools } from './policeHqPlan'
+import { atOnce } from './slices'
 import type { World } from './world'
 // Bake street lamp footprints into a single-channel map once, in the same
 // frame as the solar maps. This avoids thousands of dynamic point lights.
-export function pools(world: World) {
+let ready: { world: World; map: T.DataTexture } | undefined
+export const pools = (world: World) => (ready?.world === world ? ready.map : atOnce(pooling(world)))
+/** The same a few streets at a time; pools() then has it at once. */
+export function* pooling(world: World): Generator<void, T.DataTexture> {
   const width = 1800,
     height = 2325,
     bytes = new Uint8Array(width * height)
-  for (const road of world.roads) {
+  for (const [n, road] of world.roads.entries()) {
+    if (n % 100 === 99) yield
     for (let i = 1; i < road.p.length; i++) {
       const [x, z] = road.p[i - 1],
         [X, Z] = road.p[i],
@@ -50,11 +55,15 @@ export function pools(world: World) {
         for (let i = Math.floor(u) - 8; i <= u + 8; i++) {
           if (i < 0 || i >= width || j < 0 || j >= height) continue
           const k = j * width + i
-          bytes[k] = Math.min(255, bytes[k] + strength * Math.exp(-((i - u) ** 2 + (j - v) ** 2) / spread))
+          bytes[k] = Math.min(
+            255,
+            bytes[k] + strength * Math.exp(-((i - u) ** 2 + (j - v) ** 2) / spread)
+          )
         }
     }
   const tex = new T.DataTexture(bytes, width, height, T.RedFormat)
   tex.magFilter = tex.minFilter = T.LinearFilter
   tex.needsUpdate = true
+  ready = { world, map: tex }
   return tex
 }

@@ -2,6 +2,7 @@ import * as T from 'three'
 import { rollingFrame } from './fleet'
 import { modelledFrame } from './fleetModel'
 import type { Pos, Vehicle } from './sim'
+import { eachPortion } from './streetVisibility'
 
 // Fit the underside of a static prop to the same triangles the player sees.
 // Raycasts only run when a prop enters a loaded block or changes position.
@@ -9,9 +10,72 @@ const up = new T.Vector3(0, 1, 0)
 const down = new T.Vector3(0, -1, 0)
 const probe = new T.Raycaster(new T.Vector3(), down, 0, 1.2)
 const normal = new T.Vector3()
+const slope = new T.Vector3()
+const face = new T.Triangle()
+const still = new T.Matrix4()
 const lateral = new T.Vector3()
 const forward = new T.Vector3()
 const basis = new T.Matrix4()
+
+const point = new T.Vector3()
+const level = () => Math.abs(normal.y) > 0.8
+
+// The height of the nearest level triangle under the probe; its slope is left
+// in `normal`. Streets hold a hundred thousand triangles each, so this looks
+// only at the parts and triangles that have the probe inside their bounds.
+function nearest(meshes: T.Mesh[]) {
+  let best = Infinity,
+    height: number | undefined
+  slope.copy(up)
+  const { origin } = probe.ray
+  for (const mesh of meshes) {
+    const g = mesh.geometry
+    const position = g.attributes.position as T.BufferAttribute
+    if (!still.equals(mesh.matrixWorld) || !g.index || !(mesh.material instanceof T.Material) || !position.array) {
+      for (const hit of probe.intersectObject(mesh, false)) {
+        if (hit.distance >= best || !hit.face) continue
+        normal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld)
+        if (level()) {
+          best = hit.distance
+          height = hit.point.y
+          slope.copy(normal)
+        }
+      }
+      continue
+    }
+    const { side } = mesh.material
+    eachPortion(g, origin.x, origin.z, (indices, start, end) => {
+      const xyz = position.array
+      for (let i = start; i < end; i += 3) {
+        const a = indices[i] * 3,
+          b = indices[i + 1] * 3,
+          c = indices[i + 2] * 3
+        // Rounding may put a hit a hair outside.
+        const { x, z } = origin
+        if (Math.min(xyz[a], xyz[b], xyz[c]) > x + 1e-3 || Math.max(xyz[a], xyz[b], xyz[c]) < x - 1e-3) continue
+        if (Math.min(xyz[a + 2], xyz[b + 2], xyz[c + 2]) > z + 1e-3 || Math.max(xyz[a + 2], xyz[b + 2], xyz[c + 2]) < z - 1e-3) continue
+        face.a.fromArray(xyz, a)
+        face.b.fromArray(xyz, b)
+        face.c.fromArray(xyz, c)
+        const hit =
+          side === T.BackSide
+            ? probe.ray.intersectTriangle(face.c, face.b, face.a, true, point)
+            : probe.ray.intersectTriangle(face.a, face.b, face.c, side === T.FrontSide, point)
+        if (!hit) continue
+        const distance = origin.distanceTo(point)
+        if (distance >= best || distance > probe.far) continue
+        face.getNormal(normal).normalize()
+        if (level()) {
+          best = distance
+          height = point.y
+          slope.copy(normal)
+        }
+      }
+    })
+  }
+  normal.copy(slope)
+  return height
+}
 
 export function settle(object: T.Group, p: Pos, yaw: number, meshes: T.Mesh[], track = 0, extent = 0) {
   const c = Math.cos(yaw),
@@ -20,14 +84,10 @@ export function settle(object: T.Group, p: Pos, yaw: number, meshes: T.Mesh[], t
     const x = p.x + c * u - s * v,
       z = p.z + s * u + c * v
     probe.ray.origin.set(x, p.y + 0.6, z)
-    const hit = probe.intersectObjects(meshes, false).find((hit) => {
-      if (!hit.face) return false
-      normal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld)
-      return Math.abs(normal.y) > 0.8
-    })
-    if (!hit) normal.copy(up)
+    const hit = nearest(meshes)
+    if (hit === undefined) normal.copy(up)
     else if (normal.y < 0) normal.negate()
-    return hit?.point.y ?? p.y
+    return hit ?? p.y
   }
   if (extent) {
     const a = sample(-track, -extent),
@@ -66,6 +126,20 @@ export function wheelSpans(v: Vehicle): [number, number] {
       return [0.1, 0.46]
     case 'Bike':
       return [0.1, 0.54]
+    case 'Tesla Model 3':
+      return [0.795, 1.4375]
+    case 'Tesla Model Y':
+      return [0.818, 1.445]
+    case 'Cybertruck':
+      return [0.862, 1.818]
+    case 'Cybercab':
+      return [0.765, 1.42]
+    case 'Waymo':
+      return [0.812, 1.495]
+    case 'Zoox':
+      return [0.8, 1.325]
+    case 'State trooper SUV':
+      return [0.862, 1.535]
     default:
       return [0.82, 1.425]
   }

@@ -20,7 +20,7 @@ async function setup(){
 test('catalog and spawns cover all equipment categories',async()=>{
  const sim=await setup()
  assert.equal(Object.keys(weapons).length,26)
- assert.equal(Object.keys(vehicles).length,13)
+ assert.equal(Object.keys(vehicles).length,20)
  assert.deepEqual(new Set(sim.state.pickups.filter(w=>w.name!==ammoCrate&&!carryables.includes(w.name)).map(w=>w.name)),new Set(Object.keys(weapons)))
  assert.equal(sim.state.pickups.filter(w=>w.name===ammoCrate).length,config.drops.length)
  assert.equal(sim.state.caches.length,sim.state.sectors.length)

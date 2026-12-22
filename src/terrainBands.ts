@@ -1,15 +1,21 @@
 import * as T from 'three'
+import type { Defer } from './city'
+import { lend } from './lent'
+import { atOnce } from './slices'
 import type { StreetVisibility } from './streetVisibility'
 
 // Keep a single, compact copy of the 30 m elevation grid per 960 m
 // neighborhood. Changing distance only uploads its visible index ranges.
 // Fine tiles and their raycast geometry remain separate near the camera.
 type Piece = { tile: T.Mesh; start: number; end: number; active: boolean }
-type Region = { mesh: T.Mesh; pieces: Piece[]; source: Uint16Array | Uint32Array }
+type Region = { mesh: T.Mesh; pieces: Piece[] }
 export class TerrainBands extends T.Group {
   private regions: Region[] = []
-  constructor(terrain: T.Group, material: T.Material) {
+  constructor(terrain: T.Group, material: T.Material, defer: Defer = atOnce) {
     super()
+    defer(this.packing(terrain, material))
+  }
+  private *packing(terrain: T.Group, material: T.Material): Generator<void, void> {
     const cells = new Map<number, T.Mesh[]>()
     for (const child of terrain.children) {
       if (!(child instanceof T.Mesh)) continue
@@ -19,6 +25,7 @@ export class TerrainBands extends T.Group {
       cells.get(key)!.push(child)
     }
     for (const members of cells.values()) {
+      yield
       // Each tile's coarse vertices, numbered in the order it uses them.
       let count = 0,
         total = 0
@@ -33,8 +40,7 @@ export class TerrainBands extends T.Group {
         uv = new Float32Array(count * 2),
         normals = new Float32Array(count * 3)
       // A region containing several fitted street grids can exceed
-      // 65,535 shared vertices. Keep its immutable and streaming copies
-      // the same width so a visibility update cannot wrap an index.
+      // 65,535 shared vertices.
       const source = count > 65535 ? new Uint32Array(total) : new Uint16Array(total)
       const pieces: Piece[] = []
       let end = 0
@@ -61,16 +67,27 @@ export class TerrainBands extends T.Group {
       g.setAttribute('position', new T.BufferAttribute(xyz, 3))
       g.setAttribute('normal', new T.BufferAttribute(normals, 3))
       g.setAttribute('uv', new T.BufferAttribute(uv, 2))
-      g.setIndex(new T.BufferAttribute(source.slice(), 1).setUsage(T.DynamicDrawUsage))
+      const index = new T.BufferAttribute(source, 1).setUsage(T.DynamicDrawUsage)
+      // The pieces in view, one after another; everything before the first look.
+      lend(index, (into) => {
+        let used = 0
+        for (const part of pieces) {
+          if (!part.active) continue
+          into.set(source.subarray(part.start, part.end), used)
+          used += part.end - part.start
+        }
+        if (!used) into.set(source)
+      })
+      g.setIndex(index)
       g.computeBoundingSphere()
       const mesh = new T.Mesh(g, material)
       mesh.visible = false
-      this.regions.push({ mesh, pieces, source })
+      this.regions.push({ mesh, pieces })
       this.add(mesh)
     }
   }
   update(x: number, z: number, near: number, far: number, cover?: StreetVisibility) {
-    for (const { mesh, pieces, source } of this.regions) {
+    for (const { mesh, pieces } of this.regions) {
       let dirty = false
       for (const part of pieces) {
         const p = part.tile.geometry.boundingSphere!.center
@@ -90,9 +107,7 @@ export class TerrainBands extends T.Group {
         index = g.index!
       let used = 0
       for (const part of pieces) {
-        if (!part.active) continue
-        index.array.set(source.subarray(part.start, part.end), used)
-        used += part.end - part.start
+        if (part.active) used += part.end - part.start
       }
       g.setDrawRange(0, used)
       mesh.visible = used > 0
