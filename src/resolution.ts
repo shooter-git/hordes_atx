@@ -1,3 +1,5 @@
+import { lean } from './device'
+
 // Cap the *area* on high-density phones. The short axis of a portrait
 // screen carries the whole street, including the distant crowd.
 export function pixelRatio(
@@ -10,7 +12,8 @@ export function pixelRatio(
 ) {
   const longest = Math.max(width, height)
   if (touch) {
-    const pixels = [1_200_000, 1_700_000, 2_100_000, 3_200_000][quality]
+    // After a crash a phone draws fewer points (src/main.ts).
+    const pixels = lean.on && !quality ? 700_000 : [1_200_000, 1_700_000, 2_100_000, 3_200_000][quality]
     const full = Math.min(density, Math.sqrt(pixels / (width * height)), 2880 / longest)
     // Keep one sample per CSS pixel when the tablet/phone budget allows.
     return Math.max(Math.min(1, full), full * scale)

@@ -19,41 +19,53 @@ export class TerrainBands extends T.Group {
       cells.get(key)!.push(child)
     }
     for (const members of cells.values()) {
-      const xyz: number[] = [],
-        uv: number[] = [],
-        normals: number[] = [],
-        source: number[] = []
-      const pieces: Piece[] = []
-      for (const tile of members) {
-        const { position, normal, uv: tex } = tile.geometry.attributes
-        const start = source.length,
-          local = new Map<number, number>()
-        for (const idx of tile.userData.coarse.array) {
-          if (!local.has(idx)) {
-            local.set(idx, xyz.length / 3)
-            xyz.push(position.getX(idx), position.getY(idx), position.getZ(idx))
-            normals.push(normal.getX(idx), normal.getY(idx), normal.getZ(idx))
-            uv.push(tex.getX(idx), tex.getY(idx))
-          }
-          source.push(local.get(idx)!)
-        }
-        tile.geometry.computeBoundingBox()
-        pieces.push({ tile, start, end: source.length, active: false })
-      }
-      const g = new T.BufferGeometry()
-      g.setAttribute('position', new T.Float32BufferAttribute(xyz, 3))
-      g.setAttribute('normal', new T.Float32BufferAttribute(normals, 3))
-      g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+      // Each tile's coarse vertices, numbered in the order it uses them.
+      let count = 0,
+        total = 0
+      const locals = members.map((tile) => {
+        const local = new Int32Array(tile.geometry.attributes.position.count).fill(-1)
+        const coarse = tile.userData.coarse.array
+        for (let i = 0; i < coarse.length; i++) if (local[coarse[i]] < 0) local[coarse[i]] = count++
+        total += coarse.length
+        return local
+      })
+      const xyz = new Float32Array(count * 3),
+        uv = new Float32Array(count * 2),
+        normals = new Float32Array(count * 3)
       // A region containing several fitted street grids can exceed
       // 65,535 shared vertices. Keep its immutable and streaming copies
       // the same width so a visibility update cannot wrap an index.
-      const Index = xyz.length / 3 > 65535 ? Uint32Array : Uint16Array
-      const indices = new Index(source)
-      g.setIndex(new T.BufferAttribute(indices.slice(), 1).setUsage(T.DynamicDrawUsage))
+      const source = count > 65535 ? new Uint32Array(total) : new Uint16Array(total)
+      const pieces: Piece[] = []
+      let end = 0
+      for (const [m, tile] of members.entries()) {
+        const { position, normal, uv: tex } = tile.geometry.attributes
+        const start = end,
+          local = locals[m],
+          coarse = tile.userData.coarse.array
+        for (let i = 0; i < coarse.length; i++) source[end++] = local[coarse[i]]
+        for (let i = 0; i < local.length; i++) {
+          const k = local[i]
+          if (k < 0) continue
+          for (let j = 0; j < 3; j++) {
+            xyz[k * 3 + j] = position.array[i * 3 + j]
+            normals[k * 3 + j] = normal.array[i * 3 + j]
+          }
+          uv[k * 2] = tex.array[i * 2]
+          uv[k * 2 + 1] = tex.array[i * 2 + 1]
+        }
+        tile.geometry.computeBoundingBox()
+        pieces.push({ tile, start, end, active: false })
+      }
+      const g = new T.BufferGeometry()
+      g.setAttribute('position', new T.BufferAttribute(xyz, 3))
+      g.setAttribute('normal', new T.BufferAttribute(normals, 3))
+      g.setAttribute('uv', new T.BufferAttribute(uv, 2))
+      g.setIndex(new T.BufferAttribute(source.slice(), 1).setUsage(T.DynamicDrawUsage))
       g.computeBoundingSphere()
       const mesh = new T.Mesh(g, material)
       mesh.visible = false
-      this.regions.push({ mesh, pieces, source: indices })
+      this.regions.push({ mesh, pieces, source })
       this.add(mesh)
     }
   }

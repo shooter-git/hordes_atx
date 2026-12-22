@@ -14,6 +14,23 @@ export function sideWalks(walks: Road[]): Road[] {
   return clipWalks(walks, blocks)
 }
 export function clipWalks(walks: Road[], limits: number[][]): Road[] {
+  // Most walks are nowhere near most boxes: find each one's extent once.
+  const extents = new Map<Road, number[]>()
+  function extent(r: Road) {
+    let e = extents.get(r)
+    if (!e) {
+      e = [Infinity, -Infinity, Infinity, -Infinity]
+      for (const [x, z] of r.p) {
+        const [u, v] = inAvenue(x, z)
+        e[0] = Math.min(e[0], u)
+        e[1] = Math.max(e[1], u)
+        e[2] = Math.min(e[2], v)
+        e[3] = Math.max(e[3], v)
+      }
+      extents.set(r, e)
+    }
+    return e
+  }
   function outside(r: Road, [l, h, n, s]: number[]) {
     const inside = (u: number, v: number) => u > l && u < h && v > n && v < s
     const points = r.p.map((p) => inAvenue(...p))
@@ -51,7 +68,17 @@ export function clipWalks(walks: Road[], limits: number[][]): Road[] {
     if (run.length > 1) result.push({ ...r, p: run })
     return result
   }
-  return limits.reduce((parts, box) => parts.flatMap((r) => outside(r, box)), walks)
+  let parts = walks
+  for (const box of limits) {
+    const next: Road[] = []
+    for (const r of parts) {
+      const [u, U, v, V] = extent(r)
+      if (U <= box[0] || u >= box[1] || V <= box[2] || v >= box[3]) next.push(r)
+      else next.push(...outside(r, box))
+    }
+    parts = next
+  }
+  return parts
 }
 
 export type PavingGrade = (x: number, z: number) => number

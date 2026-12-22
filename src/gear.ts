@@ -332,7 +332,7 @@ export class Hands extends T.Group{
  private draw=0
  private tube=0
  private flash=new T.Mesh(new T.IcosahedronGeometry(.035,0),new T.MeshBasicMaterial({color:0xffdc83,blending:T.AdditiveBlending,transparent:true,depthWrite:false}))
- private light=new T.PointLight(0xffbd73,0,1.1)
+ light=new T.PointLight(0xffbd73,0,1.1)
  private shells:T.Mesh[]=[]
  private index=0
  constructor(){

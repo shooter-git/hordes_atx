@@ -83,7 +83,7 @@ checkBlocks(
 )
 test('walk routes and descending driveway clear terrain at both detail levels', () => {
   const g = new PlaneGeometry(140, 210, 14, 21).rotateX(-Math.PI / 2).translate(-470, 29, 655)
-  const coarse = sixthTerrain(g, Array.from(g.index!.array), ground)
+  const coarse = Array.from(sixthTerrain(g, g.index!.array, ground))
   assert.ok(refineSixth(-480, 609) && !refineSixth(-210, 390))
   assert.equal(sixthFixtures(sixTower).length, 6)
   assert.deepEqual(sixthFixtures(post), [])

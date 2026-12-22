@@ -111,7 +111,7 @@ function land(Z: number, coarse: boolean) {
     g.attributes.position.setXYZ(i, X, raw.ground(X, z) - 0.085, z)
   }
   const index = coarseIndices(24, 24, (i, j) => refineFirstRamp(x + 10 * i, Z + 10 * j))
-  const far = firstRampTerrain(g, index, ground)
+  const far = Array.from(firstRampTerrain(g, index, ground))
   if (coarse) g.setIndex(far)
   return g
 }

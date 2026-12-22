@@ -5,7 +5,7 @@ import type { Texture } from 'three'
 // the same image. Stop after two retries if the asset stays unavailable.
 export async function loadLightImage(
   target: Texture,
-  loader: { loadAsync(url: string): Promise<Texture> },
+  loader: { loadAsync(url: string): Promise<{ image: unknown }> },
   url: string,
   wait: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 ) {
