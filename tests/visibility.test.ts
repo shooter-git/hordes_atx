@@ -18,6 +18,23 @@ test('an occluder must cover all bearings, be closer, and hide the entire height
   view.begin(camera, [])
   assert.ok(!view.covers(0, -50, 2, 15))
 })
+test('a low front does not undo what a taller wall behind it hides', () => {
+  const view = new StreetVisibility(),
+    camera = new PerspectiveCamera(65, 1, 0.01, 2000)
+  camera.updateMatrixWorld()
+  const porch = () => view.wall(-10, -10, 10, -10, Math.sqrt(200), 3),
+    tower = () => view.wall(-60, -40, 60, -40, Math.sqrt(5200), 90)
+  // The same answer in either order.
+  for (const walls of [[porch, tower], [tower, porch]]) {
+    view.begin(camera, [])
+    for (const w of walls) w()
+    assert.ok(view.covers(0, -200, 5, 60), 'behind the tower')
+    assert.ok(!view.covers(0, -200, 5, 400), 'taller than the tower')
+    assert.ok(!view.covers(0, -45, 5, 60), 'the tower itself')
+    assert.ok(view.covers(0, -45, 5, 1), 'low things behind the porch')
+    assert.ok(!view.covers(150, -45, 5, 1), 'beside both')
+  }
+})
 test('decorative culling restores all indexed triangles for other passes', () => {
   const camera = new PerspectiveCamera(65, 1, 0.01, 2000)
   const view = new StreetVisibility()
