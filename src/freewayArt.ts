@@ -143,7 +143,7 @@ let prepared: Ground | undefined
 const rims = new Set<number>()
 const ground = () => prepared!
 /** The triangles of each length of road. */
-const members: number[][] = Array.from({ length: lengths }, () => [])
+let members: Uint32Array[] = []
 const squares = new Map<number, number>()
 /** The length of road at a place, to the nearest four metres. */
 function lengthAt(x: number, z: number) {
@@ -269,7 +269,13 @@ function* pave(built: (x: number, z: number) => boolean): Generator<void> {
       }
     }
   }
-  drawn = { x, y, z, index, kind }
+  drawn = {
+    x: Float64Array.from(x),
+    y: Float64Array.from(y),
+    z: Float64Array.from(z),
+    index: x.length <= 65536 ? Uint16Array.from(index) : Uint32Array.from(index),
+    kind: Uint8Array.from(kind),
+  }
 }
 function* survey(): Generator<void> {
   if (prepared) return
@@ -338,7 +344,11 @@ function* survey(): Generator<void> {
     }
     shade[i] = gloom(x[i], y[i], z[i])
   }
-  chunk.forEach((c, t) => members[c].push(t))
+  const each = new Uint32Array(lengths)
+  for (const c of chunk) each[c]++
+  members = Array.from(each, (n) => new Uint32Array(n))
+  each.fill(0)
+  chunk.forEach((c, t) => (members[c][each[c]++] = t))
   prepared = { normal, flat, shade, rim, chunk, look }
 }
 const tint = new T.Color()
@@ -1245,13 +1255,22 @@ function* sort(world: World) {
   signStreets(world.roads)
   const fresh = Array.from({ length: lengths }, bin)
   const at: Mark = ([x, , z]) => fresh[lengthAt(x, z)]
+  // All of it stays, though few lengths are ever near: keep it small.
+  const put = function* (): Generator<void> {
+    for (const b of fresh) {
+      for (const batch of Object.values(b)) batch.pack()
+      yield
+    }
+  }
   for (const d of structures) {
     deckArt(at, d)
     yield
   }
+  yield* put()
   for (const part of [supports, barriers, overhead, lamps, signals, verges, drains, stalls, camps]) {
     yield* part(at, world)
     yield
+    yield* put()
   }
   for (const line of laneLines(world)) {
     if (!line) yield
@@ -1264,7 +1283,11 @@ function* sort(world: World) {
         0.03
       )
   }
+  yield* put()
   bins.push(...fresh)
+  // Only the sorting looked these up.
+  squares.clear()
+  kerbs.length = 0
 }
 
 /** The whole freeway for a distant eye: few triangles, no small parts. */
@@ -1418,16 +1441,12 @@ export class FreewayArt extends T.Group {
       const all = new Batch(),
         spans: [number, number][] = []
       for (const b of parts) {
-        const from = all.idx.length,
-          n = all.pos.length / 3
-        for (const v of b.pos) all.pos.push(v)
-        for (const v of b.rgb) all.rgb.push(v)
-        for (const v of b.uv) all.uv.push(v)
-        for (const v of b.idx) all.idx.push(v + n)
-        spans.push([from, all.idx.length])
+        const from = all.size.indices
+        all.take(b)
+        spans.push([from, all.size.indices])
       }
       const mesh = all.mesh(material),
-        whole = Uint32Array.from(all.idx)
+        whole = Uint32Array.from(mesh.geometry.index!.array)
       mesh.castShadow = false
       mesh.geometry.setIndex(new T.BufferAttribute(whole.slice(), 1).setUsage(T.DynamicDrawUsage))
       this.bands.push({ mesh, whole, spans })
@@ -1467,7 +1486,7 @@ export class FreewayArt extends T.Group {
       [b.marks, this.material.paint, false],
       [b.lights, this.material.lamps, false],
     ] as const) {
-      if (!batch.pos.length) continue
+      if (!batch.size.vertices) continue
       const m = batch.mesh(material)
       m.castShadow = shadow
       // Wheels and dropped things rest on it, and bullets mark it.
@@ -1475,7 +1494,7 @@ export class FreewayArt extends T.Group {
       g.add(m)
       yield
     }
-    if (b.signs.pos.length) {
+    if (b.signs.size.vertices) {
       const m = b.signs.mesh(freewaySigns())
       m.castShadow = false
       g.add(m)

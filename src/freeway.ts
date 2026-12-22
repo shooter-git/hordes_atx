@@ -44,8 +44,12 @@ export interface Deck extends Sheet {
 
 /** Triangles filed by plan square, for the height under a point. */
 class Finder {
-  private start: Int32Array
-  private list: Int32Array
+  // The corridor leans across its frame, so most squares of a row lie outside:
+  // each row files only those from its first to its last.
+  private rows: Int32Array
+  private first: Uint16Array
+  private start: Uint32Array
+  private list: Uint16Array | Uint32Array
   private x0 = Infinity
   private z0 = Infinity
   private across: number
@@ -64,23 +68,43 @@ class Finder {
     }
     this.across = Math.floor((x1 - this.x0) / size) + 1
     this.down = Math.floor((z1 - this.z0) / size) + 1
-    const count = new Int32Array(this.across * this.down + 1)
-    const each = (use: (k: number, t: number) => void) => {
+    const each = (use: (j: number, i0: number, i1: number, t: number) => void) => {
       for (let t = 0; t < s.index.length; t += 3) {
-        const [a, b, c] = [s.index[t], s.index[t + 1], s.index[t + 2]]
+        const a = s.index[t],
+          b = s.index[t + 1],
+          c = s.index[t + 2]
         const i0 = Math.floor((Math.min(s.x[a], s.x[b], s.x[c]) - this.x0) / size),
           i1 = Math.floor((Math.max(s.x[a], s.x[b], s.x[c]) - this.x0) / size),
           j0 = Math.floor((Math.min(s.z[a], s.z[b], s.z[c]) - this.z0) / size),
           j1 = Math.floor((Math.max(s.z[a], s.z[b], s.z[c]) - this.z0) / size)
-        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) use(j * this.across + i, t)
+        for (let j = j0; j <= j1; j++) use(j, i0, i1, t)
       }
     }
-    each((k) => count[k + 1]++)
+    const first = new Uint16Array(this.down).fill(65535),
+      last = new Int32Array(this.down).fill(-1)
+    each((j, i0, i1) => {
+      if (i0 < first[j]) first[j] = i0
+      if (i1 > last[j]) last[j] = i1
+    })
+    // Where each row's squares begin; the next row's beginning ends them.
+    this.rows = new Int32Array(this.down + 1)
+    for (let j = 0; j < this.down; j++) this.rows[j + 1] = this.rows[j] + Math.max(0, last[j] - first[j] + 1)
+    this.first = first
+    const count = new Uint32Array(this.rows[this.down] + 1)
+    each((j, i0, i1) => {
+      const from = this.rows[j] - first[j]
+      for (let i = i0; i <= i1; i++) count[from + i + 1]++
+    })
     for (let k = 1; k < count.length; k++) count[k] += count[k - 1]
     this.start = count
-    this.list = new Int32Array(count[count.length - 1])
+    // Triangles by number: three times that, their first index, may not fit in 16 bits.
+    const total = count[count.length - 1]
+    this.list = s.index.length <= 65536 * 3 ? new Uint16Array(total) : new Uint32Array(total)
     const at = count.slice()
-    each((k, t) => (this.list[at[k]++] = t))
+    each((j, i0, i1, t) => {
+      const from = this.rows[j] - first[j]
+      for (let i = i0; i <= i1; i++) this.list[at[from + i]++] = t / 3
+    })
   }
   private inside(t: number, x: number, z: number) {
     const { s } = this
@@ -126,11 +150,13 @@ class Finder {
       j = Math.floor((z - this.z0) / this.size)
     this.hit = -1
     if (i < 0 || j < 0 || i >= this.across || j >= this.down) return
-    const k = j * this.across + i
+    const k = this.rows[j] + i - this.first[j]
+    if (k < this.rows[j] || k >= this.rows[j + 1]) return
     for (let n = this.start[k]; n < this.start[k + 1]; n++) {
-      const y = this.inside(this.list[n], x, z)
+      const t = this.list[n] * 3,
+        y = this.inside(t, x, z)
       if (y !== undefined) {
-        this.hit = this.list[n]
+        this.hit = t
         return y
       }
     }
