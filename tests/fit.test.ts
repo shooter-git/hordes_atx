@@ -45,8 +45,9 @@ test('gloves follow each animated surface without crossings and rest within 2 mm
   )
   for (const name of supportFits.keys()) {
     const { p, body, gloves } = select(h, name)
-    // A bow's other hand is on its string.
-    assert.equal(gloves.length, supportFits.get(name) === 'palm' && name !== 'Compound bow' ? 1 : 2)
+    // A bow's other hand is on its string, a handgun's laid over the first.
+    const two = supportFits.get(name) !== 'palm' || ['Compound bow', 'Pistol', 'Revolver'].includes(name)
+    assert.equal(gloves.length, two ? 2 : 1, name)
     const parts: T.Mesh[] = []
     body.parent!.traverseVisible((m) => {
       if (m instanceof T.Mesh) parts.push(m)
@@ -60,7 +61,9 @@ test('gloves follow each animated surface without crossings and rest within 2 mm
         const inverse = hand.matrixWorld.clone().invert()
         const surface = tree(hand)
         let gap = Infinity
-        for (const target of [...parts, ...(leftFree ? [] : gloves.slice(i + 1))]) {
+        // The hand laid over a handgun's grip rests on the other one.
+        const over = i && supportFits.get(name) === 'palm' ? [gloves[0]] : []
+        for (const target of [...parts, ...over, ...(leftFree ? [] : gloves.slice(i + 1))]) {
           const local = inverse.clone().multiply(target.matrixWorld)
           const other = tree(target)
           assert.ok(
@@ -141,8 +144,8 @@ test('posed gloves have eight connected pieces without folded or collapsed faces
       assert.equal(attached.size, 7, name + ' ' + m.name)
     }
   }
-  // The bow's string hand closes on the plain grip.
-  assert.equal(seen.size, 12)
+  // With the hand on the bow's string and the one laid over a handgun's grip.
+  assert.equal(seen.size, 13)
 })
 
 test('artwork uses pose-specific occlusion and independent wrist shadows only while held', () => {

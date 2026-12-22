@@ -10,7 +10,7 @@ import { flexible } from './flex'
 import { armor, model } from './gear'
 import { glove } from './gloves'
 import { Handling, type Cue } from './handling'
-import { still, type Move } from './reloads'
+import { kinds, still, type Move } from './reloads'
 import { styles } from './strikes'
 import { thrown, weapons, type Player, type Sfx } from './sim'
 
@@ -24,6 +24,9 @@ const stands: Record<string, string[]> = {
 // How far each part goes at full travel.
 const slide: Record<string, number> = { Pistol: 0.034, Rifle: 0.05, 'Nail gun': 0.012 }
 const pumpTravel = 0.078, boltTravel = 0.075
+// Handguns with the left hand laid over the right: always, or once aimed.
+const cupped: Record<string, 'held' | 'aimed'> = { Pistol: 'held', Revolver: 'held', 'Flare gun': 'aimed' }
+const away = new T.Vector3(-0.16, -0.36, 0.06), laid = new T.Vector3(-0.002, 0, 0)
 const hammers = new Set(['Revolver', 'Flare gun', 'Lever-action', 'Double-barrel'])
 const X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1)
 // Where the forearm leaves each fist, in the glove's own space.
@@ -41,6 +44,7 @@ export class Hands extends T.Group {
   private main = glove(1)
   private support = glove(-1)
   private fist: T.BufferGeometry
+  private cup?: T.BufferGeometry
   private grip: T.BufferGeometry
   private shaded = new Map<string, T.MeshStandardMaterial>()
   private gloves: Map<string, [T.BufferGeometry, T.BufferGeometry]>
@@ -92,6 +96,13 @@ export class Hands extends T.Group {
     pair ??= standard
     this.main.geometry = pair[0]
     this.support.geometry = this.grip = pair[1]
+    // Sculpted once somebody holds a thing that needs them.
+    if (kinds[name] && this.fist === standard[1]) this.fist = glove(-1, undefined, 'mag').geometry
+    if (cupped[name]) {
+      // Drawn in close, its thumb along the frame.
+      this.cup ??= glove(-1, undefined, 'cup').geometry.applyMatrix4(new T.Matrix4().makeRotationY(-0.2).scale(new T.Vector3(0.74, 1, 0.94)))
+      this.grip = this.cup
+    }
     this.remove(this.held)
     this.held = model(name)
     if (pose || fit) {
@@ -138,16 +149,16 @@ export class Hands extends T.Group {
       h.muzzle.set(0, 0.025, b ? b.min.z : -0.25)
     }
     h.port.set(...(at('eject') ?? [0.028, 0.032, short ? -0.03 : -0.07]))
-    const grip = at('bolt') ?? at('handle')
+    const grip = at('handle') ?? at('bolt')
     h.handle = grip ? { x: grip[0], y: grip[1], z: grip[2] } : { x: 0.045, y: 0.028, z: -0.02 }
-    const mag = box('mag')
+    const mag = box('mag'), out = this.pivots.mag?.axis
     if (name === 'Shotgun' || name === 'Lever-action') {
       const c = at('chamber') ?? [0, -0.01, -0.12]
       h.well = { x: 0, y: Math.min(-0.005, c[1] - 0.02), z: c[2] - 0.02, slant: 0 }
     } else if (mag) {
       // The fist closes on what shows below the gun, or pushes from beneath.
       const long = mag.max.y - mag.min.y > 0.1 && !short
-      h.well = { x: 0, y: mag.min.y + (long ? 0.11 : 0.025), z: (mag.min.z + mag.max.z) / 2 + (long ? 0 : 0.01), slant: long ? -0.18 : 0.18 }
+      h.well = { x: 0, y: mag.min.y + (long ? 0.11 : 0.025), z: (mag.min.z + mag.max.z) / 2 + (long ? 0 : 0.01), slant: long ? (out ? Math.atan2(out[2], -out[1]) : -0.18) : name === 'Scoped rifle' ? 0 : 0.235 }
       if (name === 'Nail gun') h.well.slant = 0
     } else h.well = { x: 0, y: -0.05, z: -0.15, slant: 0 }
     const sight = this.pivots.sight
@@ -180,7 +191,17 @@ export class Hands extends T.Group {
   private round(name: string, m?: Move) {
     const kind = name === 'Shotgun' || name === 'Double-barrel' ? 'shell' : name === 'Revolver' ? 'loader' : name === 'Flare gun' ? 'star' : 'round'
     for (const [k, mesh] of this.rounds) mesh.visible = !!m && k === kind
+    const spare = this.parts.get('loader')
+    if (spare) spare.visible = false
     if (!m) return
+    const own = kind === 'loader' ? this.parts.get('loader') : undefined
+    if (own instanceof T.Mesh) {
+      // The model brings its own.
+      own.geometry.computeBoundingBox()
+      const c = own.geometry.boundingBox!.getCenter(this.v)
+      this.place(own, { ...m, x: m.x - c.x, y: m.y - c.y, z: m.z - c.z }, [c.x, c.y, c.z])
+      return
+    }
     let mesh = this.rounds.get(kind)
     if (!mesh) {
       const b = new Coated(), brass = 0xbb9554, a = Math.PI / 2
@@ -234,7 +255,8 @@ export class Hands extends T.Group {
     this.held.visible = h.held
     if (h.flash) {
       this.flash.light(name)
-      this.light.intensity = 1.1
+      // Hands held together at the gun catch far more of it.
+      this.light.intensity = cupped[name] ? 0.45 : 1.1
       this.light.color.setHex(name === 'Flare gun' ? 0xff6a5a : 0xffbd73)
     }
     // Looking along the barrel, the flash hides less of what is being aimed at.
@@ -315,7 +337,12 @@ export class Hands extends T.Group {
     const rack = parts.get('action')?.z ?? 0
     const action = this.parts.get('motion')
     const auto = name in slide
-    if (action && !hammers.has(name)) {
+    this.cocked = t < 0.09 ? 0 : Math.min(1, this.cocked + dt * 6)
+    // A hammer falls with the shot and is drawn back before the next.
+    if (action && hammers.has(name) && this.pivots.hammer) {
+      const a = this.turn('hammer', this.pivots.hammer, 0.5 * this.cocked)
+      this.place(action, still(), a.at, a.q)
+    } else if (action && !hammers.has(name)) {
       const open = Math.max(auto ? cycled : 0, rack, h.locked && !rack ? 1 : 0)
       this.place(action, { ...still(), z: open * (slide[name] ?? 0) })
     }
@@ -325,8 +352,8 @@ export class Hands extends T.Group {
       const a = this.turn('trigger', { at: [0, 0, -0.04], axis: [1, 0, 0] }, 0.3 * Math.max(0, 1 - t * 7))
       this.place(trigger, still(), a.at, a.q)
     }
-    // A hammer falls with the shot and is drawn back before the next.
-    this.cocked = t < 0.09 ? 0 : Math.min(1, this.cocked + dt * 6)
+    // A charging handle stays forward while the bolt runs.
+    this.place(name === 'Rifle' ? this.parts.get('handle') : undefined, { ...still(), z: rack * 0.05 })
     const hammer = this.parts.get('hammer')
     if (hammer) {
       const a = this.turn('hammer', { at: [0, 0.02, 0.03], axis: [1, 0, 0] }, 0.55 * this.cocked)
@@ -345,7 +372,10 @@ export class Hands extends T.Group {
     }
     const open = parts.get('lever')?.rx ?? 0
     const lever = this.turn('lever', { at: [0, -0.012, -0.055], axis: [1, 0, 0] }, 0.85 * open)
-    if (this.parts.has('lever')) this.place(this.parts.get('lever'), still(), lever.at, lever.q)
+    if (this.parts.has('lever')) {
+      this.place(this.parts.get('lever'), still(), lever.at, lever.q)
+      this.place(this.parts.get('bolt'), { ...still(), z: open * 0.05 })
+    }
     // The right hand: on the grip, working the lever, or at the bolt.
     this.main.position.set(0, 0, 0)
     this.main.quaternion.identity()
@@ -362,6 +392,8 @@ export class Hands extends T.Group {
       this.place(this.parts.get('barrels'), still(), a.at, a.q)
       if (load) this.place(load, { ...still(), hide: parts.get('load')?.hide }, a.at, a.q)
       carried = hinge !== 0
+      const latch = this.pivots.latch
+      if (latch) this.place(this.parts.get('latch'), still(), latch.at, this.q.setFromAxisAngle(Y, -0.5 * Math.min(1, Math.abs(hinge) * 4)))
       this.v.set(...a.at)
     }
     // A revolver turns a sixth with each shot and swings out to be emptied.
@@ -392,7 +424,11 @@ export class Hands extends T.Group {
         this.support.position.sub(this.v).applyQuaternion(this.q).add(this.v)
         this.support.quaternion.copy(this.q)
       }
-    } else if (name !== 'Chainsaw') this.support.position.set(-0.16, -0.36, 0.06)
+    } else if (name !== 'Chainsaw') {
+      const on = cupped[name] === 'held' ? 1 : cupped[name] ? h.aim * h.aim * (3 - 2 * h.aim) : 0
+      this.support.position.lerpVectors(away, laid, on)
+      this.support.visible = on > 0.02
+    }
     if (free > 0) {
       const closed = work.fist === 'mag'
       // The two sculpts are centred differently on what they hold.
@@ -402,7 +438,7 @@ export class Hands extends T.Group {
       if (closed) this.p.sub(this.swung)
       this.support.position.lerp(this.p, free)
       this.support.geometry = closed ? this.fist : this.grip
-      this.support.visible = fit !== 'palm' || free > 0.02
+      this.support.visible = true
     }
     this.round(name, work.round)
   }

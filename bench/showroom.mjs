@@ -2,7 +2,7 @@
 // built game, for judging art before and after a change:
 //   node bench/showroom.mjs <dist> <output directory> <Low|Medium|High|Ultra> [scene...]
 // Scenes: zombies faces uniforms crowd weapons vehicles fleet pace kits cockpits
-// and, for how the arsenal moves, aims scopes reloads swings shots marks blasts fires
+// and, for how the arsenal moves, aims scopes reloads swings shots marks blasts fires, and clips (short films)
 // (all when none is named). ONLY=Rifle,Pistol keeps a strip to those items.
 // PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH picks the browser; ATX_GPU=1 draws on a
 // real graphics card instead of the software renderer.
@@ -10,6 +10,7 @@ import { chromium } from 'playwright'
 import { createServer } from 'node:http'
 import { readFile, mkdir } from 'node:fs/promises'
 import { extname, join } from 'node:path'
+import { spawn } from 'node:child_process'
 const [dist, out, quality, ...scenes] = process.argv.slice(2)
 await mkdir(out, { recursive: true })
 const types = {
@@ -349,6 +350,61 @@ const run = {
       }
     await p.evaluate(() => (document.getElementById('scope').hidden = document.getElementById('hud').hidden = true))
   },
+  // Short films at thirty frames a second, stepped so that none is dropped:
+  // each gun brought up, fired and reloaded; swings; throws; the scopes.
+  // FFMPEG names the encoder (Playwright's own will do).
+  async clips() {
+    const lens = () => {
+      const f = atx.game.focus, el = document.getElementById('scope')
+      el.style.visibility = 'visible'
+      document.getElementById('hud').hidden = false
+      document.getElementById('home').hidden = true
+      el.hidden = !(f.progress > 0)
+      el.dataset.shape = f.kind
+      el.style.opacity = f.opacity
+      el.style.setProperty('--enter', 1.23 - 0.23 * f.progress)
+      el.style.setProperty('--dx', f.drift.x.toFixed(3))
+      el.style.setProperty('--dy', f.drift.y.toFixed(3))
+    }
+    await p.evaluate('window.lens=' + lens)
+    const film = async (name, frames, begin, arg, each) => {
+      const enc = spawn(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libvpx', '-b:v', '5M', '-crf', '8', '-pix_fmt', 'yuv420p', `${out}/${name}.webm`], { stdio: ['pipe', 'inherit', 'inherit'] })
+      const done = new Promise((r) => enc.on('close', r))
+      await p.evaluate(begin, arg)
+      for (let i = 0; i < frames; i++) {
+        await p.evaluate(each, { i, t: i / 30, ...arg })
+        enc.stdin.write(await p.screenshot({ type: 'jpeg', quality: 92 }))
+      }
+      enc.stdin.end()
+      console.log('clip', name, await done)
+    }
+    for (const n of some(guns))
+      await film('gun-' + file(n), 270, ({ n }) => {
+        ready(n, { ammo: 3, zombies: [walker(16, -1), walker(24, 2), walker(34, 0.5)] })
+        live(30, held)
+        window.began = 0
+      }, { n }, ({ n, t }) => {
+        // Look about, bring it up, spend what is in it, then reload.
+        const look = { yaw: held.yaw + 0.09 * Math.sin(Math.min(t, 1.2) * 5.2) * Math.max(0, 1 - t / 1.2), pitch: held.pitch - 0.012 }
+        const aim = t > 1.2 && P.gear[P.slot].ammo > 0 && !began
+        const auto = n === 'Rifle' || n === 'Nail gun'
+        const shoot = aim && t > 2 && (auto || Math.floor(t * 30) % 24 === 0)
+        if (!began && t > 2 && P.gear[P.slot].ammo === 0) window.began = t
+        live(2, { ...look, aim: aim || (began && t < began + 0.35), fire: shoot, reload: began && t > began + 0.4 && t < began + 0.5 })
+        lens()
+      })
+    for (const n of some(['Fire axe', 'Machete', 'Baseball bat', 'Sledgehammer', 'Guitar', 'Chainsaw']))
+      await film('swing-' + file(n), 130, ({ n }) => {
+        ready(n, { zombies: [walker(1.7)] })
+        live(40, held)
+      }, { n }, ({ n, t }) => (live(2, { ...held, fire: t > 0.6 && (n === 'Chainsaw' ? t < 3 : t < 3.4) }), lens()))
+    for (const n of some(['Molotov', 'Pipe bomb', 'Fireworks', 'Cinder block']))
+      await film('throw-' + file(n), 200, ({ n }) => {
+        ready(n, { ammo: 2, pitch: -0.04, hour: n === 'Fireworks' ? 21 : 18.6, zombies: [walker(13, -0.6), walker(15, 1), walker(16, 0)] })
+        live(40, held)
+      }, { n }, ({ t }) => (live(2, { ...held, fire: t > 0.6 && t < 0.7 }), lens()))
+    await p.evaluate(() => (document.getElementById('scope').hidden = document.getElementById('hud').hidden = true))
+  },
   async reloads() {
     for (const n of some(guns))
       for (let i = 0; i < 10; i++)
@@ -615,7 +671,7 @@ const run = {
       )
   },
 }
-for (const s of scenes.length ? scenes : Object.keys(run).filter((s) => s !== 'probe')) {
+for (const s of scenes.length ? scenes : Object.keys(run).filter((s) => s !== 'probe' && s !== 'clips')) {
   try {
     await run[s]()
   } catch (e) {

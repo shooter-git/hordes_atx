@@ -203,6 +203,11 @@ void main(){
     c*=vTint.rgb*clear;
     a=left*vTint.a;
     add=.45;
+    #ifdef TONE_MAPPING
+    // Drawn straight to the screen, layers add after the film curve and would
+    // bleach to yellow.
+    c*=vec3(.85,.56,.42); add=.2;
+    #endif
   }else{
     c=vTint.rgb*clear; a=t.r*vTint.a; add=1.;
   }
