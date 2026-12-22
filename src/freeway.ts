@@ -1,0 +1,241 @@
+import data from './data/freeway.json'
+import type { World } from './world'
+
+// I-35 as surveyed: the ground of the corridor (main lanes, ramps, frontage
+// roads, slopes and walls) as one triangulated sheet, and every bridge deck as
+// its own sheet above it. pipeline/freeway.py measures both from the 2017 USGS
+// lidar. The walkers, the vehicles and the drawing all read these same sheets.
+// Heights are metres above the lake datum, x is east and z is south.
+
+const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+const words = (s: string) => {
+  const b = bytes(s)
+  return new Uint16Array(b.buffer, 0, b.length >> 1)
+}
+const [ox, oz] = data.origin
+const [plan, rise, base] = data.unit
+const spread = (v: Uint16Array, unit: number, from: number) => Float32Array.from(v, (n) => from + n * unit)
+
+export const groundKinds = { earth: 0, main: 1, road: 2, lot: 3, wall: 4, slope: 5 } as const
+export interface Sheet {
+  x: Float32Array
+  y: Float32Array
+  z: Float32Array
+  index: Uint16Array
+}
+export interface Deck extends Sheet {
+  id: string
+  name: string
+  /** Road surface to girder soffit. */
+  depth: number
+  /** 2 for the upper decks, 1 for every other bridge. */
+  level: number
+  /** Points are rows of cols, each row across the deck from its first edge. */
+  rows: number
+  cols: number
+  /** Plan of the deck, x and z. */
+  outline: [number, number][]
+  top(x: number, z: number): number | undefined
+  underside(x: number, z: number): number | undefined
+}
+
+/** Triangles filed by plan square, for the height under a point. */
+class Finder {
+  private start: Int32Array
+  private list: Int32Array
+  private x0 = Infinity
+  private z0 = Infinity
+  private across: number
+  private down: number
+  private last = 0
+  constructor(
+    private s: Sheet,
+    private size = 4
+  ) {
+    let x1 = -Infinity,
+      z1 = -Infinity
+    for (let i = 0; i < s.x.length; i++) {
+      this.x0 = Math.min(this.x0, s.x[i])
+      this.z0 = Math.min(this.z0, s.z[i])
+      x1 = Math.max(x1, s.x[i])
+      z1 = Math.max(z1, s.z[i])
+    }
+    this.across = Math.floor((x1 - this.x0) / size) + 1
+    this.down = Math.floor((z1 - this.z0) / size) + 1
+    const count = new Int32Array(this.across * this.down + 1)
+    const each = (use: (k: number, t: number) => void) => {
+      for (let t = 0; t < s.index.length; t += 3) {
+        const [a, b, c] = [s.index[t], s.index[t + 1], s.index[t + 2]]
+        const i0 = Math.floor((Math.min(s.x[a], s.x[b], s.x[c]) - this.x0) / size),
+          i1 = Math.floor((Math.max(s.x[a], s.x[b], s.x[c]) - this.x0) / size),
+          j0 = Math.floor((Math.min(s.z[a], s.z[b], s.z[c]) - this.z0) / size),
+          j1 = Math.floor((Math.max(s.z[a], s.z[b], s.z[c]) - this.z0) / size)
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) use(j * this.across + i, t)
+      }
+    }
+    each((k) => count[k + 1]++)
+    for (let k = 1; k < count.length; k++) count[k] += count[k - 1]
+    this.start = count
+    this.list = new Int32Array(count[count.length - 1])
+    const at = count.slice()
+    each((k, t) => (this.list[at[k]++] = t))
+  }
+  private inside(t: number, x: number, z: number) {
+    const { s } = this
+    const a = s.index[t],
+      b = s.index[t + 1],
+      c = s.index[t + 2]
+    const ux = s.x[b] - s.x[a],
+      uz = s.z[b] - s.z[a],
+      vx = s.x[c] - s.x[a],
+      vz = s.z[c] - s.z[a],
+      d = ux * vz - uz * vx
+    if (!d) return
+    const px = x - s.x[a],
+      pz = z - s.z[a]
+    const v = (px * vz - pz * vx) / d,
+      w = (ux * pz - uz * px) / d
+    if (v < -1e-4 || w < -1e-4 || v + w > 1.0001) return
+    return s.y[a] + (s.y[b] - s.y[a]) * v + (s.y[c] - s.y[a]) * w
+  }
+  /** The triangle's first index is kept, so kind() can follow height(). */
+  hit = -1
+  height(x: number, z: number) {
+    const i = Math.floor((x - this.x0) / this.size),
+      j = Math.floor((z - this.z0) / this.size)
+    this.hit = -1
+    if (i < 0 || j < 0 || i >= this.across || j >= this.down) return
+    const again = this.inside(this.last, x, z)
+    if (again !== undefined) {
+      this.hit = this.last
+      return again
+    }
+    const k = j * this.across + i
+    for (let n = this.start[k]; n < this.start[k + 1]; n++) {
+      const y = this.inside(this.list[n], x, z)
+      if (y !== undefined) {
+        this.hit = this.last = this.list[n]
+        return y
+      }
+    }
+  }
+}
+
+const read = (g: { x: string; y: string; z: string }) => ({
+  x: spread(words(g.x), plan, ox),
+  y: spread(words(g.y), rise, base),
+  z: spread(words(g.z), plan, oz),
+})
+
+/** The ground sheet, with what each triangle is made of. */
+export const freewaySheet: Sheet & { kind: Uint8Array } = {
+  ...read(data.ground),
+  index: words(data.ground.index),
+  kind: bytes(data.ground.kind),
+}
+const floor = new Finder(freewaySheet)
+
+/** Every bridge, north to south, with its top and underside. */
+export const structures: Deck[] = data.decks.map((k) => {
+  const points = read(k),
+    index: number[] = []
+  const at = (r: number, c: number) => r * k.cols + c
+  for (let r = 0; r + 1 < k.rows; r++)
+    for (let c = 0; c + 1 < k.cols; c++) {
+      const a = at(r, c),
+        b = at(r, c + 1),
+        d = at(r + 1, c),
+        e = at(r + 1, c + 1)
+      index.push(a, b, d, b, e, d)
+    }
+  const sheet = { ...points, index: Uint16Array.from(index) }
+  const [a, b, c] = index
+  const turn =
+    (sheet.x[b] - sheet.x[a]) * (sheet.z[c] - sheet.z[a]) - (sheet.z[b] - sheet.z[a]) * (sheet.x[c] - sheet.x[a])
+  if (turn > 0) for (let i = 0; i < index.length; i += 3) [sheet.index[i + 1], sheet.index[i + 2]] = [index[i + 2], index[i + 1]]
+  const find = new Finder(sheet)
+  const outline: [number, number][] = []
+  const put = (r: number, q: number) => outline.push([sheet.x[at(r, q)], sheet.z[at(r, q)]])
+  for (let q = 0; q < k.cols; q++) put(0, q)
+  for (let r = 1; r < k.rows; r++) put(r, k.cols - 1)
+  for (let q = k.cols - 2; q >= 0; q--) put(k.rows - 1, q)
+  for (let r = k.rows - 2; r > 0; r--) put(r, 0)
+  return {
+    ...sheet,
+    id: k.id,
+    name: k.name,
+    depth: k.depth,
+    level: k.level,
+    rows: k.rows,
+    cols: k.cols,
+    outline,
+    top: (x, z) => find.height(x, z),
+    underside: (x, z) => {
+      const y = find.height(x, z)
+      return y === undefined ? undefined : y - k.depth
+    },
+  }
+})
+
+const terrainCells = new Set<number>()
+{
+  const c = words(data.cells)
+  for (let i = 0; i < c.length; i += 2) terrainCells.add(c[i] * 4096 + c[i + 1])
+}
+/** Whether this module owns a 10 m square of the terrain grid (column, row). */
+export const freewayCell = (column: number, row: number) => terrainCells.has(column * 4096 + row)
+
+export const hasFreeway = (world: World) => world.roads.some((r) => r.name === 'N IH 35 UPPER DECK SB' || r.name === 'N IH 35 SB')
+
+/** The surface on the earth: lanes, slopes, streets below the bridges. */
+export function freewayFloor(x: number, z: number) {
+  if (x < 100 || x > 1700 || z < -1540 || z > 3260) return
+  return floor.height(x, z)
+}
+/** What the ground is made of there; see groundKinds. */
+export function freewayKind(x: number, z: number) {
+  if (freewayFloor(x, z) === undefined) return
+  return freewaySheet.kind[floor.hit / 3]
+}
+/** Within the corridor's ground or on one of its bridges. */
+export const byFreeway = (x: number, z: number) => freewayGround(x, z) !== undefined
+
+/** How far a body may step up on to a surface. */
+export const freewayStep = 0.6
+
+/** Tops of the bridges over a point, highest first. */
+export function freewayDecks(x: number, z: number) {
+  const out: { deck: Deck; y: number }[] = []
+  if (x < 100 || x > 1700 || z < -1540 || z > 3260) return out
+  for (const deck of structures) {
+    const y = deck.top(x, z)
+    if (y !== undefined) out.push({ deck, y })
+  }
+  return out.sort((a, b) => b.y - a.y)
+}
+
+/**
+ * The surface that carries a body at height y: the highest one it has not
+ * passed below. Without y, the topmost. Undefined off the corridor.
+ */
+export function freewayGround(x: number, z: number, y?: number): number | undefined {
+  if (x < 100 || x > 1700 || z < -1540 || z > 3260) return
+  let best = floor.height(x, z)
+  for (const deck of structures) {
+    const top = deck.top(x, z)
+    if (top === undefined || (y !== undefined && top > y + freewayStep)) continue
+    if (best === undefined || top > best) best = top
+  }
+  return best
+}
+
+/** The lowest soffit above a body standing at y, for headroom. */
+export function freewayCeiling(x: number, z: number, y: number) {
+  let low: number | undefined
+  for (const { deck, y: top } of freewayDecks(x, z)) {
+    if (top <= y + freewayStep) continue
+    const soffit = top - deck.depth
+    if (low === undefined || soffit < low) low = soffit
+  }
+  return low
+}
