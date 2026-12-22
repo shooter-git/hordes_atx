@@ -1,8 +1,8 @@
 import type { Point } from './world'
 
 export type Cut = [number, number, number]
-export const distance = ([a, b, d]: [number, number, number], [x, z]: Point) => {
-  const v = a * x + b * z - d
+export const distance = (cut: Cut, p: Point) => {
+  const v = cut[0] * p[0] + cut[1] * p[1] - cut[2]
   return Math.abs(v) < 1e-7 ? 0 : v
 }
 
@@ -13,6 +13,14 @@ export function roofPlanes(p: Point[], cuts: Cut[]) {
   for (const cut of cuts) {
     const result: Point[][] = []
     for (const p of pieces) {
+      // Most ridges pass a piece by: all of it lies strictly to one side.
+      const side = Math.sign(distance(cut, p[0]))
+      let whole = side !== 0 && p.length >= 3
+      for (let i = 1; i < p.length && whole; i++) whole = Math.sign(distance(cut, p[i])) === side
+      if (whole) {
+        result.push(p)
+        continue
+      }
       const lower: Point[] = [],
         upper: Point[] = []
       for (let i = 0; i < p.length; i++) {

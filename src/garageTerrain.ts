@@ -1,4 +1,4 @@
-import { parkingLocal, type ParkingSite } from './parkingSites'
+import type { ParkingSite } from './parkingSites'
 import * as T from 'three'
 import { sphere } from './meshMath'
 import { halfLength, halfWidth, inGarage } from './garagePlan'
@@ -114,12 +114,22 @@ export class GarageCuts {
       local[points * 2 + 1] = v
       return points++
     }
-    for (let i = 0; i < count; i++) {
-      const x = xyz.data[i * 3],
-        z = xyz.data[i * 3 + 2]
-      const [u, v] = site ? parkingLocal(site, x, z) : inGarage(x, z)
-      place(u, v)
-    }
+    // As parkingLocal and inGarage do, without a pair for every vertex.
+    if (site) {
+      const { x, z, dx, dz } = site
+      for (let i = 0; i < count; i++) {
+        const X = xyz.data[i * 3] - x,
+          Z = xyz.data[i * 3 + 2] - z
+        local[i * 2] = dz * X - dx * Z
+        local[i * 2 + 1] = dx * X + dz * Z
+      }
+    } else
+      for (let i = 0; i < count; i++) {
+        const [u, v] = inGarage(xyz.data[i * 3], xyz.data[i * 3 + 2])
+        local[i * 2] = u
+        local[i * 2 + 1] = v
+      }
+    points = count
     const sides = site
       ? [site.width / 2 - 0.09, site.width / 2 - 0.09, site.length - 0.09, 0]
       : [halfWidth, halfWidth, halfLength, halfLength]
