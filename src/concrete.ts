@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { baked } from './lighting'
-import { fallenGlsl, lawnGlsl, turf, weather, weatherGlsl } from './weathering'
+import { fallenGlsl, lawnGlsl, turf, weatherUniforms, weatherGlsl } from './weathering'
 
 // Segment-length coordinates preserve slab joints and a small bevel along
 // raised curb edges. Lighting uses the same AO, sun and lamp atlases as roads.
@@ -9,7 +9,7 @@ baked(concrete)
 const inject = concrete.onBeforeCompile
 concrete.onBeforeCompile = function (s, r) {
   inject.call(this, s, r)
-  Object.assign(s.uniforms, { weatherMap: weather, turfMap: turf })
+  Object.assign(s.uniforms, { ...weatherUniforms, turfMap: turf })
   s.vertexShader =
     'varying vec2 slab;\n' +
     s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n slab=uv;')
@@ -43,7 +43,8 @@ concrete.onBeforeCompile = function (s, r) {
     vec2 spot=walkSite*2.3,home=floor(spot);
     float gum=step(.8,hashAt(home))*(1.-smoothstep(.03,.045+metre*2.,length(fract(spot)-.2-.6*vec2(hashAt(home+2.),hashAt(home+5.)))));
     diffuseColor.rgb*=1.-.3*gum*(1.-smoothstep(.02,.12,metre));
-    float broken=step(.72,aging)*smoothstep(.9-metre*9.,.97,texture2D(weatherMap,walkSite/6.1).a)*(1.-smoothstep(.01,.06,metre));
+    float broken=0.;
+    if(fineDetail>.5)broken=step(.72,aging)*smoothstep(.9-metre*9.,.97,texture2D(weatherMap,walkSite/6.1).a)*(1.-smoothstep(.01,.06,metre));
     diffuseColor.rgb*=1.-.45*broken;
     // Grit settles in the joints and darkens the edges beside them.
     vec2 beside=1.-smoothstep(vec2(.0),vec2(.05),edge);

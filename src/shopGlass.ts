@@ -1,6 +1,6 @@
 import { gridPower } from './gridPower'
 import { paint, type Batch } from './mesh'
-import { ageColor, ageGlsl, ageMetal, agePars, ageRough, ageVertex, weather } from './weathering'
+import { ageColor, ageGlsl, ageMetal, agePars, ageRough, ageVertex, weatherUniforms } from './weathering'
 import { shopAtlas } from './shopAtlas'
 import { streetRow, townGlass } from './facadeSkin'
 import { skyGlsl, skyUniforms } from './skyLight'
@@ -32,7 +32,7 @@ export function shopPaint(night: { value: number }) {
     s.uniforms.shopAtlas = { value: shopAtlas() }
     s.uniforms.shopNight = night
     s.uniforms.gridPower = gridPower
-    Object.assign(s.uniforms, skyUniforms, streetUniforms, { weatherMap: weather })
+    Object.assign(s.uniforms, skyUniforms, streetUniforms, { ...weatherUniforms })
     s.vertexShader =
       'varying vec3 vAge;\n' +
       varying +

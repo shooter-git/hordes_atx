@@ -1,7 +1,7 @@
 import { gridPower,windTime } from './gridPower'
 import type { Texture } from 'three'
 import { paint, type Batch } from './mesh'
-import { ageColor, ageGlsl, ageMetal, agePars, ageRough, ageVertex, weather } from './weathering'
+import { ageColor, ageGlsl, ageMetal, agePars, ageRough, ageVertex, weatherUniforms } from './weathering'
 import { skyGlsl, skyUniforms } from './skyLight'
 import { townGlass } from './facadeSkin'
 
@@ -53,7 +53,7 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
     shader.uniforms.uWindTime=windTime
     shader.uniforms.uHorizon = horizon
     shader.uniforms.uTrailGrain = trailGrain
-    Object.assign(shader.uniforms, skyUniforms, { weatherMap: weather })
+    Object.assign(shader.uniforms, skyUniforms, { ...weatherUniforms })
     shader.vertexShader =
       'uniform float uWindTime; varying vec3 vAge; varying vec2 vSuite; flat varying float vHorizon;\n' +
       shader.vertexShader.replace(

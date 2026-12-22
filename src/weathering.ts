@@ -6,6 +6,10 @@ import * as T from 'three'
 const blank = new T.DataTexture(new Uint8Array([128, 128, 0, 0]), 1, 1)
 blank.needsUpdate = true
 export const weather = { value: blank as T.Texture }
+// 0 on Low, and on phones: the finest grain, drips and leaves are left out.
+// A uniform rather than a define, so a change of preset compiles nothing.
+export const fineDetail = { value: 1 }
+export const weatherUniforms = { weatherMap: weather, fineDetail }
 
 // The lawn's own map, shared by every strip of grass.
 export const turf = { value: blank as T.Texture }
@@ -24,7 +28,7 @@ vec3 lawnAt(vec2 site,vec3 tone){
 `
 
 export const weatherGlsl = `
-uniform sampler2D weatherMap;
+uniform sampler2D weatherMap;uniform float fineDetail;
 float hashAt(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 // The city's streets stand 17.5 degrees off north. x runs across Congress.
 vec2 streetFrame(vec2 site){return vec2(dot(site,vec2(.95354,.30124)),dot(site,vec2(-.30124,.95354)));}
@@ -41,7 +45,8 @@ float levelFace=smoothstep(.72,.95,abs(faceNow.y));
 vec2 run=normalize(vec2(faceNow.z,-faceNow.x)+vec2(1e-6,0.));
 vec2 ageAt=mix(vec2(dot(vAge.xz,run),vAge.y),vAge.xz,step(.5,levelFace));
 float ageStep=max(fwidth(ageAt.x),fwidth(ageAt.y));
-vec3 ageFine=texture2D(weatherMap,ageAt/1.7).rgb;
+vec3 ageFine=vec3(.5,.5,.12);
+if(fineDetail>.5)ageFine=texture2D(weatherMap,ageAt/1.7).rgb;
 vec3 ageWide=texture2D(weatherMap,ageAt/9.1+.31).rgb;
 float aged=(ageWide.g-.5)*.9+(ageFine.g-.5)*.35;
 float paleness=dot(diffuseColor.rgb,vec3(.3,.6,.1));
@@ -65,6 +70,7 @@ metalnessFactor*=1.-masonry;`
 // gathers them. Returns colour and cover; fades to nothing before it shimmers.
 export const fallenGlsl = `
 vec4 fallen(vec2 site,float metre,float gather){
+  if(metre>.07||fineDetail<.5)return vec4(0.);
   vec2 p=site*7.,cell=floor(p),h=vec2(hashAt(cell+3.1),hashAt(cell+17.7));
   float a=h.x*6.283;
   vec2 q=fract(p)-.5-(h-.5)*.45;

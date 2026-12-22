@@ -9,6 +9,7 @@ import { squareSun } from './canopy'
 import { Background } from './background'
 import { groundLight, lampAtlas } from './lighting'
 import { dome, patchHaze, setSky, skyNow } from './skyLight'
+import { fineDetail } from './weathering'
 import * as T from 'three'
 import { Sky } from 'three/addons/objects/Sky.js'
 import {
@@ -175,6 +176,7 @@ export class GameView {
     // Reassigning the same width or height also clears the current frame.
     if (x === w && y === h && r.getPixelRatio() === dpr && this.quality === q) return
     this.quality = q
+    fineDetail.value = q === 0 || (mobile && q === 1) ? 0 : 1
     this.actorDetail = mobile
       ? clamp((h * pixelRatio(w, h, devicePixelRatio, q, true, 1)) / 600, 1, 2.5)
       : 1

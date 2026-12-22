@@ -1,11 +1,8 @@
 import * as T from 'three'
 import { gridPower } from './gridPower'
 import { skyGlsl, skyUniforms } from './skyLight'
-import { weather, weatherGlsl } from './weathering'
+import { weatherGlsl, weatherUniforms } from './weathering'
 
-// What a pane sees along a ray: the clear sky, or the most prominent
-// surveyed neighbour on that bearing (pipeline/probes.py). The probe holds
-// 256 bearings; blending two of them keeps the skyline from stepping.
 // Which skyline probe a point in the street looks through, read from the
 // same grid the vehicles use (streetRows in vehicleGlass.ts: 192 cells of 32 m,
 // centred on the origin). tests/surfaces.test.ts holds the two together.
@@ -15,21 +12,25 @@ export const streetRow = `
 uniform sampler2D roadRows,roadAtlas;
 float streetRowAt(vec2 site){return texture2D(roadRows,(site+${(reach / 2).toFixed(1)})/${reach.toFixed(1)}).r;}
 `
+// What a pane sees along a ray: the clear sky, or the most prominent
+// surveyed neighbour on that bearing (pipeline/probes.py). The probe holds
+// 256 bearings; blending two of them keeps the skyline from stepping.
 export const townGlass = `
-vec2 townSide(sampler2D probes,float row,float at,float level,float rise,float spread){
+vec3 townSide(sampler2D probes,float row,float at,float level,float rise,float spread){
   vec3 q=texture2D(probes,vec2((at+.5)/256.,row)).rgb;
   float range=2400.*q.g*q.g;
   float top=400.*q.r*q.r-32.;
   float soft=.5+range*(.012+spread);
   float seen=level+range*rise;
-  return vec2(range<1.?1.:smoothstep(top-soft,top+soft,seen),q.b);
+  return vec3(range<1.?1.:smoothstep(top-soft,top+soft,seen),q.b,range);
 }
 vec4 townMirror(sampler2D probes,float row,vec3 ray,float level,float spread){
   float rise=ray.y/max(.02,length(ray.xz));
   float at=(atan(ray.x,ray.z)*.15915494+.5)*256.-.5;
   float i=floor(at),t=smoothstep(.1,.9,at-i);
-  vec2 q=mix(townSide(probes,row,i,level,rise,spread),townSide(probes,row,i+1.,level,rise,spread),t);
-  float range=texture2D(probes,vec2((i+.5)/256.,row)).g;range=2400.*range*range;
+  vec3 here=townSide(probes,row,i,level,rise,spread);
+  float range=here.z;
+  vec2 q=mix(here.xy,townSide(probes,row,i+1.,level,rise,spread).xy,t);
   // Across the street stands another wall of windows, lit by the same sky.
   float seen=level+range*rise;
   vec2 bays=vec2(at*.0245*max(12.,range)/3.4,seen/3.6);
@@ -72,9 +73,9 @@ vec4 roomBehind(vec2 from,vec2 size,float depth,vec3 into,float r){
 //   12 folded precast  13+ campus brick
 export function facadeSkin(night: { value: number }, horizon: { value: T.Texture | null }) {
   const m = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
-  m.customProgramCacheKey = () => 'facade-v2'
+  m.customProgramCacheKey = () => 'facade-v3'
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, skyUniforms, { uNight: night, gridPower, skyline: horizon, weatherMap: weather })
+    Object.assign(s.uniforms, skyUniforms, { uNight: night, gridPower, skyline: horizon, ...weatherUniforms })
     s.vertexShader =
       'attribute vec2 parcel; varying vec2 wall; varying vec3 wp, wallNormal; flat varying float seed, probeV;\n' +
       s.vertexShader.replace(
@@ -172,14 +173,24 @@ frame*=1.-smoothstep(.1,.5,px);
 vec3 frameTone=mix(vec3(.05,.048,.045),vec3(.5,.48,.43),step(.5,fract(seed*3.71)));
 if(curtain)frameTone=mix(vec3(.07,.075,.08),vec3(.33,.35,.36),step(.5,fract(seed*3.71)));
 
+// The film and the wall maps are read outside the branch: a texture needs its
+// neighbours' coordinates. Everything behind the glass is skipped on masonry.
+vec3 film=vec3(.5,.5,.12);
+if(fineDetail>.5)film=texture2D(weatherMap,vec2(at.x+wp.y*.13,at.y)/3.1).rgb;
+float day=clamp(hazeEdge.g*1.5,0.,1.);
+vec4 seen=vec4(0.);
+vec3 glow=vec3(0.),coat=vec3(1.);
+float mirror=0.,lamp=0.;
+bool homely=!curtain&&style!=5.;
+float fate=fract(r*57.13+seed);
+if(hole>0.){
 // Each pane is a hair out of true, so a tower never mirrors in one piece.
 vec3 tip=along*((r-.5)*.021+.006*sin(uvPane.y*3.1+r*6.))+vec3(0.,(r2-.5)*.024+.007*sin(uvPane.x*3.1+r2*6.),0.);
 vec3 mirrored=reflect(-toEye,normalize(out3+tip));
-vec4 seen=townMirror(skyline,probeV,mirrored,wp.y,.012);
+seen=townMirror(skyline,probeV,mirrored,wp.y,.012);
 float facing=clamp(dot(toEye,out3),0.,1.);
 float fresnel=pow(1.-facing,5.);
-float mirror=curtain?mix(.27,1.,fresnel):mix(.075,1.,fresnel);
-vec3 coat=vec3(1.);
+mirror=curtain?mix(.27,1.,fresnel):mix(.075,1.,fresnel);
 if(style==2.)coat=vec3(.78,.92,1.02);
 if(style==3.)coat=vec3(.68,.88,.95);
 if(style==10.)coat=vec3(.86,.93,.95);
@@ -194,8 +205,8 @@ vec2 from=curtain?at-floor(vec2(p.x/3.,p.y))*vec2(3.*size.x,size.y):spot+vec2(.1
 if(curtain)roomSize.x*=3.;
 vec4 inRoom=roomBehind(from,roomSize,depth,into,r);
 vec3 room=inRoom.rgb;
-float lamp=inRoom.a<0.?-inRoom.a:0.,back=clamp(inRoom.a,0.,1.);
-float day=clamp(hazeEdge.g*1.5,0.,1.);
+lamp=inRoom.a<0.?-inRoom.a:0.;
+float back=clamp(inRoom.a,0.,1.);
 vec3 daylit=room*(.21*day)*(1.-.72*back);
 bool on=r3>.79;
 vec3 bulb=mix(vec3(1.,.66,.32),vec3(.82,.9,1.),step(.62,r2));
@@ -208,17 +219,14 @@ float blind=curtain?0.:smoothstep(shadeLine-aa.y,shadeLine+aa.y,uvPane.y);
 vec3 cloth=mix(vec3(.52,.49,.42),vec3(.62,.62,.6),r)*slats;
 interior=mix(interior,cloth*(.34*day+uNight*gridPower*float(on)*.34*bulb),blind);
 vec3 view=interior*(curtain?.45:.86)*coat;
-vec3 glow=mix(view,seen.rgb*coat,mirror);
+glow=mix(view,seen.rgb*coat,mirror);
 float sunGlint=pow(max(0.,dot(mirrored,hazeSun)),900.)*seen.a*smoothstep(0.,.05,hazeSun.y);
 glow+=vec3(1.,.88,.7)*sunGlint*(curtain?9.:5.);
 // Dust on the outside of glass nobody has washed since the outbreak.
-vec3 film=texture2D(weatherMap,vec2(at.x+wp.y*.13,at.y)/3.1).rgb;
 float dust=.05+.16*film.b+.1*smoothstep(.5,.75,film.g)+.12*(1.-smoothstep(0.,.18,uvPane.y));
 glow*=1.-dust;
 
 // A few are smashed, a few low ones boarded over.
-float fate=fract(r*57.13+seed);
-bool homely=!curtain&&style!=5.;
 if(homely&&fate<.011&&px<.25){
   vec2 q=(uvPane-vec2(.5,.48))*paneSize;
   float a=atan(q.y,q.x);
@@ -227,12 +235,14 @@ if(homely&&fate<.011&&px<.25){
   float web=1.-smoothstep(.0,.006+px,abs(fract(a*1.75+r+.3*sin(a*3.))-.5)*length(q)*.6);
   glow=mix(glow+.05*web*day,interior*.5+vec3(.006),gone);
 }
+}
 float board=homely&&id.y<1.5&&fate>.955?1.:0.;
 
 // ---- the wall ----
 vec3 wallTone=diffuseColor.rgb;
 vec3 relief=vec3(0.);
-vec3 grit=texture2D(weatherMap,vec2(at.x+wp.y*.07,at.y)/2.3).rgb;
+vec3 grit=vec3(.5,.5,.12);
+if(fineDetail>.5)grit=texture2D(weatherMap,vec2(at.x+wp.y*.07,at.y)/2.3).rgb;
 vec3 aged=texture2D(weatherMap,vec2(at.x+seed*7.,wp.y)/11.7).rgb;
 if(brickwork){
   // Modular brick: 203 mm by 68 mm with its joint, half bond.

@@ -5,7 +5,7 @@ import { gardenPaths } from './mall'
 import { mall } from './civic'
 import { canopyLight, crowns } from './canopy'
 import { Batch, paint, random } from './mesh'
-import { ageColor, ageGlsl, ageMetal, agePars, ageRough, ageVertex, lawnGlsl, turf, weather } from './weathering'
+import { ageColor, ageGlsl, ageMetal, agePars, ageRough, ageVertex, lawnGlsl, turf, weatherUniforms } from './weathering'
 import { grove } from './trees'
 import type { Point } from './world'
 import * as T from 'three'
@@ -210,7 +210,7 @@ lawn.onBeforeCompile = (s) => {
 const paving = paint.clone()
 paving.customProgramCacheKey = () => 'walks-aged'
 paving.onBeforeCompile = (s) => {
-  s.uniforms.weatherMap = weather
+  Object.assign(s.uniforms, weatherUniforms)
   s.vertexShader = 'varying vec3 vAge;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + ageVertex)
   s.fragmentShader =
     agePars +
