@@ -563,7 +563,7 @@ const run = {
       return said(M)
     })
     // On a roof with it coming up the face: the look over the edge, the fight, the shove.
-    await film('roof', 24, (hour) => {
+    await film('roof', 34, (hour) => {
       clear(hour)
       window.M = den(14, 40)
       const yaw = M.yaw, u = Math.sin(yaw), v = -Math.cos(yaw)
@@ -609,11 +609,11 @@ const run = {
       window.M = atx.sim.spawn(at(9, 0), '', 'howler')
       atx.game.hands.scale.setScalar(0.0001)
       M.yaw = base.yaw + Math.PI
-      for (let i = 0; i < 26; i++) atx.sim.spawn(at(14 + (i % 7) * 3, ((i * 7.3) % 24) - 12), '', i % 5 ? 'shambler' : 'runner')
+      for (let i = 0; i < 26; i++) atx.sim.spawn(at(16 + (i % 7) * 3, ((i * 7.3) % 24) - 12), '', 'shambler')
     }, (t) => {
       live(2)
       if (t > 5 && M.beast.mind.rest > 0.2) M.beast.mind.rest = 0.2
-      if (t > 6 && said(M).startsWith('swell') && M.beast.t > 1) atx.sim.damage(M, P, 50, 'left lung')
+      if (t > 5.5 && t < 9 && said(M).startsWith('swell') && M.beast.t > 1) atx.sim.damage(M, P, 50, 'left lung')
       watch({ x: M.x, y: M.y + 1.3, z: M.z }, 0.2)
       P.hp = 100
       return said(M)
