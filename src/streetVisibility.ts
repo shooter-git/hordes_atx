@@ -74,6 +74,10 @@ export class StreetVisibility {
     }
     return true
   }
+  /** In front of the camera and not behind the walls, whatever shade it casts. */
+  open(box: T.Box3) {
+    return this.frustum.intersectsBox(box) && !this.hidden(box)
+  }
   // Below-eye surfaces can be visible beneath a wall. Only use plane
   // tests for these, and retain the separate light view on shaded passes.
   inFrame(box: T.Box3) {
@@ -82,13 +86,14 @@ export class StreetVisibility {
   visible(box: T.Box3) {
     // An off-camera object can still shade the street in front of us.
     if (this.shadow?.intersectsBox(box)) return true
-    if (!this.frustum.intersectsBox(box)) return false
-    const { min, max } = box
+    return this.open(box)
+  }
+  private hidden({ min, max }: T.Box3) {
     const x = (min.x + max.x) * 0.5 - this.eye.x,
       z = (min.z + max.z) * 0.5 - this.eye.z
     const dx = max.x - min.x,
       dz = max.z - min.z
-    return !this.covers(x, z, Math.sqrt(dx * dx + dz * dz) * 0.5, max.y - this.eye.y)
+    return this.covers(x, z, Math.sqrt(dx * dx + dz * dz) * 0.5, max.y - this.eye.y)
   }
 }
 

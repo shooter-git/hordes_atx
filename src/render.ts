@@ -619,7 +619,7 @@ export class GameView {
       // A solar update may fall between the background cache's minute
       // boundaries. Render the casters before hiding the city for compositing.
       if (shadow && !this.sun.shadow.autoUpdate) this.background.invalidate()
-      const reflecting = this.city.water.update(this.quality, this.elapsed, this.camera.position)
+      const reflecting = this.city.water.update(this.quality, this.elapsed, this.camera.position, () => this.city.look(this.camera, shadow))
       return this.city.cull(this.camera, this.quality, reflecting, shadow)
     }
   }
