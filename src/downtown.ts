@@ -318,9 +318,10 @@ export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false
     .setTranscoderPath(import.meta.env.BASE_URL + 'basis/')
     .setWorkerLimit(1)
     .detectSupport(renderer)
+  const load = (name: string) => loader.loadAsync(import.meta.env.BASE_URL + 'surfaces/' + name + '.ktx2')
   const tasks = [
     lightingReady,
-    loader.loadAsync(import.meta.env.BASE_URL + 'surfaces/cast.ktx2').then((t) => loadCast(dropAfterUpload(t))),
+    load('cast').then((t) => loadCast(dropAfterUpload(t))),
     new T.TextureLoader().loadAsync(import.meta.env.BASE_URL + 'surfaces/skyline.png').then((tex) => {
       tex.flipY = false
       tex.minFilter = tex.magFilter = T.NearestFilter
@@ -338,8 +339,7 @@ export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false
   ] as const)
     for (const type of ['diff', 'nor']) {
       tasks.push(
-        loader
-          .loadAsync(import.meta.env.BASE_URL + 'surfaces/' + name + '_' + type + '.ktx2')
+        load(name + '_' + type)
           .then((t) => {
             dropAfterUpload(t)
             t.wrapS = t.wrapT = T.RepeatWrapping
@@ -360,12 +360,12 @@ export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false
       )
     }
   tasks.push(
-    loader.loadAsync(import.meta.env.BASE_URL + 'surfaces/weather.ktx2').then((t) => {
+    load('weather').then((t) => {
       t.wrapS = t.wrapT = T.RepeatWrapping
       if (mobile) dropLevel(t)
       loadWeather(t, !mobile)
     }),
-    loader.loadAsync(import.meta.env.BASE_URL + 'surfaces/leaves.ktx2').then((t) => {
+    load('leaves').then((t) => {
       t.colorSpace = T.SRGBColorSpace
       if (mobile) dropLevel(t)
       loadLeaves(t)
@@ -375,9 +375,9 @@ export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false
 }
 // A phone never shows the largest level at its size; don't upload it.
 function dropLevel(t: T.CompressedTexture) {
-  const levels = t.mipmaps as { width: number; height: number }[]
+  const levels = t.mipmaps as { width: number; height: number; data: Uint8Array }[]
   if (levels.length < 2) return
-  levels.shift()
+  free(levels.shift()!.data)
   Object.assign(t.image as object, { width: levels[0].width, height: levels[0].height })
 }
 /** The first map's buildings, which the reflection probes were baked for. */
@@ -1221,6 +1221,7 @@ export class Downtown extends T.Group {
         const film = new CityBatch()
         allanCanopy(b,film)
         const cover = film.mesh(tentFilm)
+        film.release()
         cover.castShadow = false
         g.add(cover)
       }
@@ -1358,6 +1359,7 @@ export class Downtown extends T.Group {
         const shell=new CityBatch()
         corridor(b,shell,lighting,y,this.ground,near)
         const structure=shell.mesh(concrete)
+        shell.release()
         // Project concrete seams in metres, with horizontal expansion
         // joints on the decks and vertical formwork on the walls.
         const {position,normal,uv}=structure.geometry.attributes
@@ -1386,6 +1388,7 @@ export class Downtown extends T.Group {
         lightCourts(courts, this.ground)
         yield
         g.add(courts.mesh())
+        courts.release()
         yield
       }
       if (pavilion(b, y, mat, near)) continue
@@ -1964,6 +1967,7 @@ export class Downtown extends T.Group {
       if(hasGuide)wayfinding(extra,faces,this.ground)
       for(const row of c.signs)roadside(row,extra,faces,this.ground)
       g.add(faces.mesh(signFinish()))
+      faces.release()
     }
     if(c.buildings.some(b=>b.id===countyGarage))g.add(garageWire())
     if(c.buildings.some(b=>b.id===bakery))bakeryPlaza(extra,this.ground)
@@ -2003,6 +2007,8 @@ export class Downtown extends T.Group {
       mesh.name='parking'
       g.add(mesh)
       if(lamps.pos.length)g.add(lamps.mesh(signLamps(lamps,night)))
+      decks.release()
+      lamps.release()
     }
     yield
     if (extra.pos.length) g.add(extra.mesh(detailPaint))

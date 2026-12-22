@@ -120,7 +120,7 @@ export function lighten(view: GameView) {
     const at: number[] = []
     for (let i = 0; i < array.length; i++) if (array[i] !== found[i]) at.push(i)
     free(found)
-    if (at.length > array.length / 3) return
+    if (at.length > array.length / 2) return
     const places = new Uint32Array(at),
       own = new Float32Array(at.map((i) => array[i]))
     lend(attribute, (into) => {
