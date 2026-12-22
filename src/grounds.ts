@@ -4,14 +4,23 @@ import campus from './data/university.json'
 import { gardenPaths } from './mall'
 import { mall } from './civic'
 import { canopyLight, crowns } from './canopy'
-import { Batch, paint, random } from './mesh'
+import { CityBatch } from './cityBatch'
+import { paint, random, type Batch } from './mesh'
 import { grove } from './trees'
 import type { Point } from './world'
 import * as T from 'three'
 export function grounds(ground: (x: number, z: number) => number) {
+  const steps = laying(ground)
+  for (;;) {
+    const { done, value } = steps.next()
+    if (done) return value
+  }
+}
+/** The same a part at a time, for a page that has to keep answering. */
+export function* laying(ground: (x: number, z: number) => number): Generator<void, T.Group> {
   const group = new T.Group(),
-    grass = new Batch(),
-    path = new Batch(),
+    grass = new CityBatch(),
+    path = new CityBatch(),
     trees: Point[] = [],
     rng = random(3127872501)
   // Approximate ornamental lawns, plaza paving and shaded paths. These use
@@ -58,6 +67,7 @@ export function grounds(ground: (x: number, z: number) => number) {
         }
       }
     }
+    yield
     const start = capitol ? 51 : ut ? 47 : -142
     field(grass, start, depth, width, 0, 0.012, 0x748347)
     const walk = ut ? 11 : capitol ? 3.44 : 6
@@ -181,9 +191,16 @@ export function grounds(ground: (x: number, z: number) => number) {
       }
     }
   }
+  yield
   gardenPaths(path, grass, ground)
+  yield
   mall(path, ground, trees)
-  group.add(grass.mesh(lawn), path.mesh(paving), grove([...trees, ...crowns], ground))
+  yield
+  group.add(grass.mesh(lawn), path.mesh(paving))
+  grass.release()
+  path.release()
+  yield
+  group.add(grove([...trees, ...crowns], ground))
   return group
 }
 

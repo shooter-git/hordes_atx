@@ -161,7 +161,7 @@ function tile(ox: number, oz: number) {
         z = oz + 10 * j
       pos.setXYZ(j * 25 + i, x, grid(x, z) - 0.089, z)
     }
-  let coarse = coarseIndices(
+  let coarse: ArrayLike<number> = coarseIndices(
     24,
     24,
     (i, j) => refineBank(ox + 10 * i, oz + 10 * j) || refineFirstEast(ox + 10 * i, oz + 10 * j)

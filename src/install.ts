@@ -1,5 +1,6 @@
 // Default import: All the Spaces rewrites package.json without a version.
 import pkg from '../package.json'
+import { apostrophe, dots } from './glyphs'
 import { $, mobile } from './input'
 
 type InstallRequest = Event & {
@@ -7,7 +8,8 @@ type InstallRequest = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
-export function homeScreen() {
+/** `busy` is true while a run is being played. */
+export function homeScreen(busy: () => boolean = () => false) {
   const guide = $('install-guide') as HTMLDialogElement
   const button = $('install') as HTMLButtonElement
   const mode = matchMedia('(display-mode: standalone)')
@@ -32,21 +34,33 @@ export function homeScreen() {
       return
     }
     saving = true
-    status.textContent = 'Saving offline…'
+    status.textContent = 'Saving offline' + dots
     try {
       const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-      const worker = registration.active ?? registration.installing ?? registration.waiting
+      // The newest one: an update can save its files while it waits its turn.
+      const worker = registration.installing ?? registration.waiting ?? registration.active
       if (!worker) throw Error()
-      if (worker.state !== 'activated') {
+      const ready = () => worker.state === 'activated' || worker.state === 'installed'
+      if (!ready()) {
         await new Promise<void>((resolve, reject) => {
           const changed = () => {
-            if (worker.state === 'activated') resolve()
+            if (ready()) resolve()
             else if (worker.state === 'redundant') reject()
             else return
             worker.removeEventListener('statechange', changed)
           }
           worker.addEventListener('statechange', changed)
           changed()
+        })
+      }
+      // The rest is 100 MB: a few files at a time, and never during a run.
+      for (let left = 1; left; ) {
+        while (busy()) await new Promise((resolve) => setTimeout(resolve, 2000))
+        left = await new Promise<number>((resolve, reject) => {
+          const { port1, port2 } = new MessageChannel()
+          port1.onmessage = (e: MessageEvent<{ left?: number }>) =>
+            e.data.left === undefined ? reject() : resolve(e.data.left)
+          worker.postMessage('save', [port2])
         })
       }
       status.textContent = 'Offline ready'
@@ -83,7 +97,7 @@ export function homeScreen() {
           'Turn on Open as Web App if shown, then tap Add.',
         ]
       : [
-          'Open this page in your browser’s main window.',
+          'Open this page in your browser' + apostrophe + 's main window.',
           'Open the browser menu and choose Install app or Add to Home screen.',
           'Confirm Install or Add.',
         ]

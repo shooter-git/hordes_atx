@@ -1,13 +1,18 @@
 import './style.css'
 import { homeScreen } from './install'
+import { dots } from './glyphs'
 import { SessionProfile } from './performance'
 import { $, cfg, qualityNames, Input, mobile, persist, defaults } from './input'
+import { builtIn } from './graphics'
 import { createSim, type Simulation, type Role, type Sfx } from './sim'
 import { Sound } from './audio'
 import * as ui from './ui'
 import { svg } from './symbols'
 import type { GameView } from './render'
+import { handheld, lean } from './device'
 import { store } from './store'
+import { slices } from './slices'
+import { device, explain, lastRun, lostGraphics, meter, plainError, startLean, Trace } from './trace'
 // Inside All the Spaces the game joins its host before it draws anything.
 // The standalone build defines ATX_STANDALONE, which drops this branch.
 const spaces = import.meta.env.ATX_STANDALONE ? undefined : await (await import('./ats/host')).join()
@@ -18,8 +23,35 @@ const profile = query.get('profile') === '1' ? new SessionProfile() : undefined
 const ids = spaces
   ? [spaces.portal.me.id]
   : Array.from({ length: debug ? Math.max(1, Math.min(4, Number(query.get('players')) || 1)) : 1 }, (_, i) => 'p' + (i + 1))
+// Medium is too much for graphics built into the processor.
+if (!spaces && !mobile && !store.getItem('atx-prefs') && builtIn()) cfg.quality = 0
 const quality = qualityNames.indexOf(query.get('quality') ?? '')
 if (quality !== -1) cfg.quality = quality
+const build = String(spaces?.portal.creation.version ?? import.meta.env.VITE_BUILD ?? '')
+const shelf = spaces?.notes ?? device
+const last = handheld ? lastRun(shelf) : undefined
+if (last && startLean(last, build)) {
+  // The browser closed the last run, most likely for its memory.
+  lean.on = true
+  cfg.quality = 0
+  $('last-run').textContent = explain(last)
+  $('last-run').hidden = false
+}
+const trace = handheld ? new Trace(shelf, build, lean.on, !!spaces) : undefined
+trace?.write({ stage: 'opening', quality: qualityNames[cfg.quality] })
+if (trace) {
+  // Leaving, or putting the page away, is a clean end; coming back is not.
+  addEventListener('pagehide', () => trace.write({ clean: true }))
+  addEventListener('pageshow', () => trace.write({ clean: document.hidden }))
+  document.addEventListener('visibilitychange', () => trace.write({ clean: document.hidden }))
+  const failed = (e: unknown) => trace.write({ error: plainError(e, !!spaces) })
+  addEventListener('error', (e) => e.message && failed(e.error ?? e.message))
+  addEventListener('unhandledrejection', (e) => failed(e.reason))
+  setInterval(() => {
+    if (document.hidden) return
+    trace.beat({ graphics: graphics?.megabytes() ?? 0, quality: qualityNames[cfg.quality] })
+  }, 1000)
+}
 let local = ids[0],
   sim: Simulation,
   view: GameView,
@@ -29,11 +61,15 @@ let local = ids[0],
 const p = () => sim.state.players[local],
   sound = new Sound()
 const input = new Input(menu, navigate)
+let graphics: ReturnType<typeof meter> | undefined
 let time = 0,
   debt = 0,
+  since = 0,
   loading = false,
-  prepared = false
-const installation = homeScreen()
+  prepared = false,
+  // The graphics are gone: every way into a run leads to the pause menu.
+  blind = false
+const installation = homeScreen(() => screen === 'play')
 function navigate(code: string) {
   if (($('reconnect') as HTMLDialogElement).open) {
     if (code === 'Enter' || code === 'Space') $('try-again').click()
@@ -79,6 +115,11 @@ function stop() {
   sound.pause(true)
 }
 function play() {
+  if (blind) {
+    screen = 'play'
+    return menu('pause')
+  }
+  trace?.write({ stage: 'play' })
   profile?.resume()
   $('toast').hidden = true
   $('menu').innerHTML = $('panel').innerHTML = ''
@@ -93,8 +134,13 @@ function play() {
   sound.pause(false)
   sound.scene('play')
   time = performance.now()
-  debt = 0
+  debt = since = 0
   spaces?.together?.resume()
+}
+function pausePanel() {
+  ui.pause()
+  if (blind) ui.reload($('panel'))
+  profile?.button($('panel'))
 }
 function menu(s: string) {
   if (installation.guide.open) {
@@ -122,10 +168,10 @@ function menu(s: string) {
   if (from === 'play') paused = true
   if (s === 'pause' || s === 'map' || s === 'quit' || s === 'result') stop()
   screen = s
+  if (from === 'play') trace?.write({ stage: s === 'result' ? 'showing the result' : 'paused' })
   switch (s) {
     case 'pause':
-      ui.pause()
-      profile?.button($('panel'))
+      pausePanel()
       break
     case 'map':
       ui.map(sim, p())
@@ -165,23 +211,33 @@ function frame(now: number) {
   if (!sim || !view) return
   // A run shared with others goes on behind the menus.
   if (!input.active) return void spaces?.together?.idle(sim, local, now)
-  const elapsed = Math.max(0, (now - time) / 1000)
-  const dt = Math.min(0.1, elapsed)
+  const passed = Math.max(0, (now - time) / 1000)
   time = now
+  since += passed
   // Preserve clock rate through slow frames while bounding catch-up after an OS stall.
-  debt += Math.min(0.5, elapsed)
+  debt += Math.min(0.5, passed)
+  // Nothing moves between steps, the view included: a 240 Hz screen would have
+  // the graphics card draw every picture four times over. A step may come 2 ms
+  // early, so that a 60 Hz screen gets one with every frame.
+  const step = 1 / 60,
+    early = 0.002
+  if (debt < step - early) return
+  const elapsed = since,
+    dt = Math.min(0.1, elapsed)
+  since = 0
   const events: Sfx[] = []
   // Bodies beyond the crowd range of this quality preset, plus a margin,
   // sleep in the simulation until a player comes near.
   sim.sight = [180, 300, 490, 780][cfg.quality] + 60
-  while (debt >= 1 / 60) {
+  while (debt >= step - early) {
     const command = input.command(p())
     events.push(...sim.step(spaces?.together ? spaces.together.commands(sim, local, command) : { [local]: command }))
-    debt -= 1 / 60
+    debt -= step
   }
   spaces?.together?.frame(sim, local, events, dt)
   view.draw(sim, p(), dt, events, input.zoomStep)
   input.zoomStep = 0
+  slow(elapsed)
   input.canZoom = view.focus.adjustable
   if (profile) {
     const canvas = view.renderer.domElement
@@ -199,6 +255,19 @@ function frame(now: number) {
   ui.hud(sim, p(), input, view.camera, events, dt, view.focus)
   sound.update(sim, p(), events)
   if (sim.state.won || (p().hp <= 0 && !spaces?.together?.rejoining)) menu('result')
+}
+// Ten seconds at under 18 frames a second: say what helps, once.
+let watched = 0,
+  drawn = 0
+function slow(elapsed: number) {
+  if (cfg.quality === 0 || watched < 0 || debug) return
+  watched += Math.min(0.5, elapsed)
+  drawn++
+  if (watched < 10) return
+  const poor = drawn / watched < 18
+  watched = poor ? -1 : 0
+  drawn = 0
+  if (poor) ui.toast('Running slowly here. Low graphics, in Settings, will help.')
 }
 ui.init()
 ui.home(role, input)
@@ -228,17 +297,41 @@ const city = () =>
     }),
     import('./render'),
   ])
+// How far it has come, on the button of a run waiting for it.
+const waiting = (what: string, share: number) => {
+  const button = document.querySelector('#play:disabled, #load:disabled')
+  if (button) button.textContent = what + dots + ' ' + Math.floor(share * 100) + '%'
+}
 // A host is shown the menu first; the city then downloads behind it.
 const ready = (spaces ? spaces.shown().then(city) : city())
   .then(async ([world, { GameView }]) => {
+    trace?.write({ stage: 'building the city' })
     sim = await createSim(world, ids, role, { start: cfg.start, horde: cfg.horde })
-    view = spaces ? await spaces.view(sim, GameView) : new GameView(sim)
+    // The city is built a slice at a time, so the page keeps answering. A
+    // phone closes a page that holds too much: there, and in a host, the city
+    // also lets go of what it no longer reads.
+    const memory = await import('./memory'),
+      phone = !spaces && mobile ? memory : undefined
+    view = spaces ? await spaces.view(sim, GameView) : await memory.slicedView(sim, GameView)
     await view.ready
+    if (trace) graphics = meter(view.renderer.getContext() as WebGL2RenderingContext)
+    // Elsewhere the city keeps its own copies and comes back by itself.
+    if (phone || spaces) view.renderer.domElement.addEventListener('webglcontextlost', graphicsLost)
     if (spaces) await spaces.city(view, p())
-    else view.city.stream(p().x, p().z, cfg.quality, true)
-    prepared = true
+    else if (phone) await phone.slicedCity(view, p().x, p().z, cfg.quality)
+    else
+      await slices(view.city.streaming(p().x, p().z, cfg.quality, true), undefined, () =>
+        waiting('Loading downtown', view.city.streamed)
+      )
     // The sculpted infected arrive behind the menu; plainer ones stand in.
-    void view.horde.dress(view.renderer, mobile || cfg.quality < 2)
+    // A session after a crash does without them: their skins are 36 MB.
+    if (spaces?.cpu) void view.horde.dress(view.renderer, mobile || cfg.quality < 2)
+    else {
+      trace?.write({ stage: 'making the shaders' })
+      await view.prepare(sim, p(), (share) => waiting('Preparing graphics', share), lean.on)
+    }
+    prepared = true
+    trace?.write({ stage: 'on the menu' })
     // Build the close-up infected skins in idle time on the menu, so a new
     // look walking into view mid-fight does not stall a frame. Play pauses it;
     // any look still missing is built on demand as before.
@@ -319,12 +412,21 @@ const ready = (spaces ? spaces.shown().then(city) : city())
     window.dispatchEvent(new CustomEvent('atx-load-failed', { detail: graphics }))
     return null
   })
+// The browser took the graphics card away, usually for memory. The run itself
+// is unharmed, so it can still be saved from the pause menu; only a new page
+// can draw again, since a phone has let go of the city's own copies.
+function graphicsLost() {
+  trace?.write({ error: lostGraphics })
+  blind = true
+  if (screen === 'play' || screen === 'pause' || screen === 'map') play()
+  else if (screen === 'home') ui.reload($('menu'))
+}
 async function start(load: boolean) {
   if (loading) return
   loading = true
   if (!prepared) {
     const button = $(load ? 'load' : 'play')
-    button.textContent = 'Loading downtown…'
+    button.textContent = 'Loading downtown' + dots
     button.setAttribute('disabled', '')
   }
   const world = await ready
@@ -434,8 +536,7 @@ document.addEventListener('click', (e) => {
     case 'save':
       try {
         store.setItem(ui.slot, sim.save())
-        ui.pause()
-        profile?.button($('panel'))
+        pausePanel()
         ui.toast(spaces ? 'Progress saved' : 'Progress saved on this device')
       } catch {
         ui.toast('No storage available')

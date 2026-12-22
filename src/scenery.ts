@@ -14,11 +14,20 @@ export class Scenery extends T.Group {
   }
 
   updateDistance(distance: number) {
+    const steps = this.approach(distance)
+    for (;;) {
+      const { done, value } = steps.next()
+      if (done) return value
+    }
+  }
+  /** The same a section at a time, for a page that has to keep answering. */
+  *approach(distance: number): Generator<void, boolean> {
     const show = distance < 0
     if (distance < this.margin && !this.ready) {
       this.pending ??= this.assemble(this)
       do {
         this.ready = !!this.pending.next().done
+        yield
       } while (show && !this.ready)
       if (this.ready) this.pending = undefined
     } else if (distance > this.margin * 2 && (this.pending || this.ready)) {

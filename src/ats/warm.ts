@@ -2,10 +2,12 @@
 // drawing on its processor that takes about a second a shader, and the first
 // frame of a run needs dozens: the page stops answering long enough for the
 // app to take it for frozen. Behind the menu, this draws each material once,
-// alone, into one pixel, one per task, so the first frame finds them made.
+// alone, into one pixel, one per task, so the first frame finds them made. A
+// graphics card makes them side by side instead (src/shaders.ts).
 import * as T from 'three'
 import type { GameView } from '../render'
 import type { Player } from '../sim'
+import { turn } from '../slices'
 
 // A layer nothing else uses: the camera sees only the one object (and the lights).
 const layer = 31
@@ -62,8 +64,9 @@ export async function warm(view: GameView, player: Player) {
   scene.add(vehicles)
   scene.updateMatrixWorld(true)
   const lights: T.Light[] = []
+  // Not the lamps on no layer: a stand-in shines for each (src/steadyLights.ts).
   scene.traverse((o) => {
-    if ((o as T.Light).isLight) lights.push(o as T.Light)
+    if ((o as T.Light).isLight && o.layers.mask) lights.push(o as T.Light)
   })
   const viewport = renderer.getViewport(new T.Vector4())
   const cameraMask = camera.layers.mask
@@ -104,7 +107,7 @@ export async function warm(view: GameView, player: Player) {
       if ((g as T.InstancedBufferGeometry).isInstancedBufferGeometry)
         (g as T.InstancedBufferGeometry).instanceCount = was.instanceCount
     }
-    await new Promise((resolve) => setTimeout(resolve))
+    await turn()
   }
   for (const light of lights) light.layers.disable(layer)
   for (const c of creatures) view.horde.remove(c.object)

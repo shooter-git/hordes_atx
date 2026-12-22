@@ -1,4 +1,5 @@
 import { avenue } from './avenuePlan'
+import { apostrophe, bullet } from './glyphs'
 import type { Building } from './world'
 import type { Batch, V } from './mesh'
 
@@ -32,7 +33,7 @@ export function markerLettering(c: CanvasRenderingContext2D, left: number) {
   c.fillRect(42, 46, 162, 2)
   c.font = '16px Georgia,serif'
   const lines = [
-    'For generations, Austin’s',
+    'For generations, Austin' + apostrophe + 's',
     'LGBTQIA+ community has',
     'gathered in the clubs and',
     'bars of the Warehouse',
@@ -46,7 +47,7 @@ export function markerLettering(c: CanvasRenderingContext2D, left: number) {
   ]
   lines.forEach((s, i) => c.fillText(s, 123, 78 + 22 * i, 224))
   c.font = 'bold 14px Georgia,serif'
-  c.fillText('AUSTIN   •   2026', 123, 341)
+  c.fillText('AUSTIN   ' + bullet + '   2026', 123, 341)
   c.restore()
 }
 

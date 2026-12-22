@@ -1,5 +1,6 @@
 import { gridPower,windTime } from './gridPower'
 import type { Texture } from 'three'
+import { raw } from './column'
 import { paint, type Batch } from './mesh'
 
 // These custom windows share the original opaque draw and depth buffer.
@@ -50,7 +51,8 @@ export const litDeck = 11200
 // Float32 integer and is unpacked before rasterization.
 export function probeWindows(g: Batch, start: number, row: number) {
   const shift = 128 * (1 + Math.floor(row * 65536))
-  for (let i = start; i < g.uv.length; i += 2) if (g.uv[i] < -5000) g.uv[i + 1] += shift
+  const uv = raw(g.uv)
+  for (let i = start; i < g.uv.length; i += 2) if (uv[i] < -5000) uv[i + 1] += shift
 }
 
 export function windowPaint(night: { value: number }, horizon: { value: Texture | null }, trailGrain: { value: Texture | null } = {value:null}) {

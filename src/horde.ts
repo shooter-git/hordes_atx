@@ -491,6 +491,8 @@ export class Horde extends T.Group{
  private figure(look:number){
   return infectedReady()&&sculpted(look)||body(look,this.material)
  }
+ /** One close-up body, for its shaders: what it wears belongs to all of them. */
+ sample(){return this.figure(0)}
  /** Build one look's close-up skin ahead of need. False once every look exists. */
  warm(){
   const look=this.near.findIndex(pool=>!pool.length)

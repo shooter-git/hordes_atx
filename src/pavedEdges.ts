@@ -86,16 +86,19 @@ function profile(
   }
   const low = edge(-1),
     high = edge(1)
-  function at(p: number[][], s: number) {
+  // Corners of the same paving ask for the same stretch over and over.
+  // Look first where the last search of this line ended.
+  function at(p: number[][] & { last?: number }, s: number) {
     if (s <= p[0][0]) return p[0][1]
-    for (let i = 1; i < p.length; i++) {
-      const [t, d] = p[i]
-      if (s <= t) {
-        const [T, D] = p[i - 1]
-        return D + ((d - D) * (s - T)) / (t - T)
-      }
+    let i = p.last ?? 1
+    if (!(s <= p[i][0] && (i === 1 || s > p[i - 1][0]))) {
+      for (i = 1; i < p.length && !(s <= p[i][0]); i++);
+      if (i === p.length) return p[p.length - 1][1]
+      p.last = i
     }
-    return p[p.length - 1][1]
+    const a = p[i - 1],
+      b = p[i]
+    return a[1] + ((b[1] - a[1]) * (s - a[0])) / (b[0] - a[0])
   }
   // Keep paint parallel through parking bays, bending only where a narrower
   // section needs the lane group moved. Interpolate all strips on shared cuts.

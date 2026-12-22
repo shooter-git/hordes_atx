@@ -2,6 +2,7 @@ import {cues} from './creatures/cues'
 import { dist } from './city'
 import { arms, thermite, thrown, type Player, type Pos, type Sfx, type Simulation } from './sim'
 import bank from './data/sfx.json'
+import { clipRate, decodeAudio } from './device'
 import { Ambience, soundscape } from './ambience'
 import { Director, Soundtrack, enabled as soundtrackOn } from './soundtrack'
 
@@ -161,7 +162,7 @@ export class Sound {
    this.prefetched.delete(name)
    const bytes=early?await early.catch(()=>fetch(this.base+name+this.ext).then(r=>r.arrayBuffer())):
     await fetch(this.base+name+this.ext).then(r=>r.ok?r.arrayBuffer():Promise.reject(Error(r.statusText)))
-   return c.decodeAudioData(bytes)
+   return decodeAudio(c,bytes,clipRate)
   }
   // Long beds stream from their files instead of sitting decoded in memory.
   // Menu clips decode first so the click that started sound can be heard.

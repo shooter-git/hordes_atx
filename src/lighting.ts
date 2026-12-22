@@ -2,12 +2,17 @@ import { gridPower } from './gridPower'
 import { loadLightImage } from './lightImage'
 import { canopyLight } from './canopy'
 import * as T from 'three'
+import { dropAfterUpload, handheld, smallPicture } from './device'
 export const lampAtlas = { value: null as T.Texture | null }
 const time = { value: 7.25 }
-const loader = new T.TextureLoader()
+// These are maps of shade, land cover and paving with a texel every metre or
+// two. A phone holds them at half that: a quarter of 85 MB on its graphics card.
+const loader = handheld
+  ? { loadAsync: async (url: string) => new T.Texture(await smallPicture(url, 0.5)) }
+  : new T.TextureLoader()
 const pending: Promise<void>[] = []
 function surface(name: string) {
-  const texture = new T.Texture()
+  const texture = dropAfterUpload(new T.Texture())
   texture.flipY = false
   pending.push(loadLightImage(texture, loader, import.meta.env.BASE_URL + 'surfaces/' + name + '.png'))
   return texture

@@ -228,6 +228,9 @@ export function loadFleet() {
       }
       return f
     }
+    // Ask for everything at once: one after another, these files alone took
+    // some computers seven seconds.
+    for (const name of [...Object.values(sources), ...Object.values(cabinFiles)].flat()) get(name).catch(() => {})
     // Kits first: a body dresses in them the moment it arrives.
     await get('kits').then(installKits, (e) => console.warn('Kit models failed to load', e))
     for (const [name, list] of Object.entries(sources)) {

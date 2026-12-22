@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { ActorLight } from './actorLight'
+import { dropAfterUpload, dropTopLevel } from './device'
 
 // The infected up close: thirteen bodies sculpted, dressed, draped and painted
 // by pipeline/infected (docs/infected.md), on the skeleton src/horde.ts poses.
@@ -80,16 +81,16 @@ async function fetchBodies(renderer: T.WebGLRenderer, light: ActorLight, small: 
     .setWorkerLimit(1)
     .detectSupport(renderer)
   const sheet = async (name: string, colour: boolean) => {
-    const t = await loader.loadAsync(base() + name + '.ktx2')
+    const r = await fetch(base() + name + '.ktx2')
+    if (!r.ok) throw Error(name + ': ' + r.status)
+    const file = await r.arrayBuffer()
+    // A phone never sees the largest level at its size; don't unpack it.
+    const t = await new Promise<T.CompressedTexture>((done, fail) =>
+      loader.parse(small ? dropTopLevel(file) : file, done, fail)
+    )
     t.colorSpace = colour ? T.SRGBColorSpace : T.NoColorSpace
     t.anisotropy = small ? 2 : 8
-    // A phone never sees the largest level at its size; don't upload it.
-    const levels = t.mipmaps as { width: number; height: number }[]
-    if (small && levels.length > 1) {
-      levels.shift()
-      Object.assign(t.image, { width: levels[0].width, height: levels[0].height })
-    }
-    return t
+    return dropAfterUpload(t)
   }
   const made: [string, Body][] = []
   // One body at a time: the transcoder's worker takes one sheet anyway.

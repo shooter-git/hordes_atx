@@ -376,7 +376,7 @@ const tanTop = 0x996845
 export function refineCedar(x: number, z: number) {
   return x + 30 > -520 && x <= -490 && z + 30 > 830 && z <= 890
 }
-export function cedarTerrain(g: PlaneGeometry, coarse: number[], ground: Grade) {
+export function cedarTerrain(g: PlaneGeometry, coarse: ArrayLike<number>, ground: Grade) {
   return gradePatch(g, coarse, [-520, 830, -490, 890], (x, z, dem) => {
     const [u, v] = inAvenue(x, z)
     const influence = Math.min(
