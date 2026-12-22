@@ -421,7 +421,15 @@ export class Rig {
       this.solve(0)
     }
     for (const l of this.limbs) {
-      if (l.hold <= 0.02) continue
+      if (l.hold <= 0.02) {
+        // Free of the ground, but never through it.
+        const tip = v1.copy(l.sole).applyQuaternion(this.rot[l.bones[2]]).add(this.pos[l.bones[2]]).applyMatrix4(object.matrixWorld)
+        const floor = v2.copy(tip)
+        grip(floor)
+        const under = (floor.y - tip.y) / size
+        if (under > 0.005 && under < 1.5) this.bend(l, v5.copy(this.pos[l.bones[2]]).setY(this.pos[l.bones[2]].y + under))
+        continue
+      }
       const goal = this.goal(l)
       if (l.hold < 1) goal.lerp(this.pos[l.bones[2]], 1 - smooth(l.hold))
       q5.copy(this.rot[l.bones[2]])
