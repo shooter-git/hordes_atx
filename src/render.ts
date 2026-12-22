@@ -8,6 +8,9 @@ import { Contacts } from './contact'
 import { squareSun } from './canopy'
 import { Background } from './background'
 import { groundLight, lampAtlas } from './lighting'
+import { dome, hazeAt, patchHaze, setSky, skyNow } from './skyLight'
+import { setFineDetail } from './weathering'
+import { treeShadows } from './trees'
 import * as T from 'three'
 import { Sky } from 'three/addons/objects/Sky.js'
 import {
@@ -62,12 +65,6 @@ export function sunlight(hour: number) {
     Math.sin(lat) * u - Math.cos(lat) * Math.sin(d)
   )
 }
-const moonlight = new T.Color(0x99c3ff)
-const warm = new T.Color(0xffb074),
-  noon = new T.Color(0xffe9c5)
-const haze = new T.Color(0xbfcfd4),
-  dawn = new T.Color(0xffb484),
-  dark = new T.Color(0x17202f)
 export class GameView {
   ready: Promise<unknown>
   camera = new T.PerspectiveCamera(70, 1, 0.045, 5900)
@@ -140,6 +137,7 @@ export class GameView {
   // A host may build the city first (see Downtown's constructor).
   constructor(sim: Simulation, city?: Downtown) {
     const r = this.renderer
+    patchHaze()
     this.city = city ?? new Downtown(sim)
     this.scene.add(
       this.city,
@@ -168,25 +166,12 @@ export class GameView {
     this.scene.fog = new T.FogExp2(0xd6d3c2, 0.0007)
     this.sky.scale.setScalar(9500)
     this.sky.renderOrder = 1000
-    this.sky.material.fragmentShader = this.sky.material.fragmentShader.replace(
-      'gl_FragColor = vec4( texColor, 1.0 );',
-      `
-   float y=clamp(direction.y,0.,1.);
-   float sunHeight=vSunDirection.y;
-   float day=smoothstep(-.18,.025,sunHeight);
-   float dawn=1.-smoothstep(.04,.4,abs(sunHeight));
-   float glow=pow(1.-y,3.);
-   vec3 base=mix(vec3(.018,.031,.063),vec3(.12,.28,.56),day);
-   vec3 edge=mix(vec3(.061,.087,.14),mix(vec3(.71,.78,.87),vec3(1.45,.48,.19),dawn),day);
-   vec3 tint=mix(base,edge,glow);
-   gl_FragColor=vec4(texColor*.7+tint*(.8-.36*day*(1.-dawn)),1.);
-  `
-    )
+    dome(this.sky.material)
     this.headlamp.position.set(-0.14, 0.34, -1.59)
     this.headlamp.distance = 26
     this.headlamp.decay = 1.32
     r.toneMapping = T.ACESFilmicToneMapping
-    r.toneMappingExposure = 1.02
+    r.toneMappingExposure = 1.1
     r.shadowMap.type = T.PCFShadowMap
     Object.assign(this.sun.shadow.camera, {
       left: -70,
@@ -216,6 +201,8 @@ export class GameView {
     // Reassigning the same width or height also clears the current frame.
     if (x === w && y === h && r.getPixelRatio() === dpr && this.quality === q) return
     this.quality = q
+    setFineDetail(q > (mobile ? 1 : 0))
+    treeShadows(q >= 2, this.city)
     this.actorDetail = mobile
       ? clamp((h * pixelRatio(w, h, devicePixelRatio, q, true, 1)) / 600, 1, 2.5)
       : 1
@@ -271,43 +258,35 @@ export class GameView {
     this.sky.visible = !inside
     indoors.value = +inside
     this.sky.position.copy(pos)
-    sky.sunPosition.value.copy(dir)
+    setSky(dir)
     sky.time.value = this.elapsed
-    sky.rayleigh.value = 1.7 + hot * 1.3
-    sky.turbidity.value = mobile ? 3.8 : 5.5
-    sky.mieCoefficient.value = 0.004
-    sky.cloudScale.value = mobile ? 0.00054 : 0.0002
-    sky.cloudCoverage.value = mobile ? 0.51 : this.quality === 0 ? 0 : 0.38
+    sky.cloudCoverage.value = !mobile && this.quality === 0 ? 0 : 0.42
     this.city.dome.intensity = night.value * gridPower.value * 9400
-    this.sun.color.copy(noon).lerp(warm, hot)
-    this.sun.intensity = inside ? 0.8 : day * 3.42 + (1 - day) * 0.51
+    this.sun.color.copy(skyNow.beam)
+    this.sun.intensity = inside ? 0.8 : day * 4 + (1 - day) * 0.51
     // Blend to a cool moon above the horizon, never light from under terrain.
     if (!inside && dir.y < 0) {
-      const moon = 1 - day
-      this.sun.color.lerp(moonlight, moon)
       dir.y = Math.abs(dir.y)
       dir.normalize()
     }
     this.sun.shadow.intensity = this.sun.shadow.autoUpdate ? 1 : inside ? 0 : 0.77
     this.sun.target.position.copy(pos)
     this.sun.position.copy(pos).addScaledVector(dir, 245)
-    this.hemi.intensity = inside ? 2.35 : 1.01 + day * (mobile ? 1.05 : 1.52)
-    this.hemi.color.setHex(inside ? 0xffe1c4 : 0xd3e4ff)
-    this.hemi.groundColor.setRGB(0.15 + 0.17 * day, 0.16 + 0.079 * day, 0.16 + 0.04 * day)
+    this.hemi.intensity = inside ? 2.35 : 1.01 + day * (mobile ? 1.15 : 1.5)
+    if (inside) this.hemi.color.setHex(0xffe1c4)
+    else this.hemi.color.copy(skyNow.fill)
+    this.hemi.groundColor.copy(skyNow.bounce)
     this.headlamp.intensity = inside ? 4.6 : (1 - day) * 6.3
     this.headlamp.color.setHex(inside ? 0xffdfb2 : 0xffedcf)
     const fog = this.scene.fog as T.FogExp2
-    fog.color
-      .copy(haze)
-      .lerp(dawn, hot * 0.67)
-      .lerp(dark, 1 - day)
+    fog.color.copy(skyNow.edge)
     // At High the far skyline reaches 2.35 km. Keep more contrast in the
     // daylight corridor while retaining the denser sunrise and night haze.
     const hazeScale = this.quality >= 2 ? 1 - (0.29 - 0.09 * hot) * day : mobile ? 1 - 0.21 * day : 1
-    fog.density =
-      hazeScale *
-      (1 + night.value * 0.85 + hot * 0.78) *
-      [0.00127, 0.00095, 0.00069, 0.00048][this.quality]
+    fog.density = hazeAt(
+      hazeScale * (1 + night.value * 0.85 + hot * 0.78) * [0.00127, 0.00095, 0.00069, 0.00048][this.quality],
+      pos.y
+    )
   }
   private surfacesAt(x: number, z: number) {
     const meshes: T.Mesh[] = []

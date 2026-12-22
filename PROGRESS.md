@@ -707,3 +707,7 @@ Rebuilt Rainey Street's eighteen towers and forty bar records, Waterloo Park, th
 The new tests caught a wrong wall index that stopped the game from starting, and an old roof position on 735118 that hung over a lower wing. Both are fixed. Views were checked on desktop graphics at High, Medium and Low. No phone was tested. Colours, shop divisions and rear walls are largely inferred, and photographs of Red River date from 2019.
 
 East Sixth from Trinity to Sabine then got its [individual fronts](docs/east-sixth-rows.md), with real window depth, neon and the painted barriers of the widened-walk trial. Rainey Street's bars and towers lost about a third of their close triangles: the shader now draws siding, shingles and porch boards, and high balconies drop parts thinner than a pixel.
+
+## Streets, walls and sky
+
+New asphalt, turf, weathering and leaf maps are drawn by code and replace the scanned ones. Generic facades, shopfronts, roofs, paving, trees, haze and the sky dome share one palette by sun height. [The study](docs/surfaces.md) lists the modules, the cheaper path for Low and what is estimated. Checked by eye at all four presets on one desktop GPU; phones and real streets were not checked.

@@ -58,7 +58,8 @@ test('district glazing covers dark frontage, keeps custom rows and stays in the 
     for (let j = 0; j < g.uv.length; j += 2) {
       if (g.uv[j] >= -100) continue
       const kind = Math.floor((g.uv[j] + 512) / 4)
-      assert.ok(kind >= 0 && kind <= 12)
+      // 13 is plain glazing over the shops (glassPane).
+      assert.ok(kind >= 0 && kind <= 13)
       if (kind === 9) {
         const [x, y, z] = g.pos.slice(1.5 * j, 1.5 * j + 3)
         assert.ok(!inLane(street, x, z))

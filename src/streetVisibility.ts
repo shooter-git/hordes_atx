@@ -79,6 +79,9 @@ export class StreetVisibility {
   inFrame(box: T.Box3) {
     return this.frustum.intersectsBox(box) || !!this.shadow?.intersectsBox(box)
   }
+  inLight(box: T.Box3) {
+    return !!this.shadow?.intersectsBox(box)
+  }
   visible(box: T.Box3) {
     // An off-camera object can still shade the street in front of us.
     if (this.shadow?.intersectsBox(box)) return true

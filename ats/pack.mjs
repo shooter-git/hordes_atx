@@ -61,12 +61,9 @@ const sounds = [
   [/^ambience-/, 'docs/district-audio.md'],
   [/^(jingle|mariachi)$/, 'docs/music-recordings.md'],
 ]
-const polyHaven = { asphalt_02: 'https://polyhaven.com/a/asphalt_02', grass_path_2: 'https://polyhaven.com/a/grass_path_2' }
 function credit(path) {
   if (path === 'public/data/world.json' || /^public\/skyline\//.test(path)) return { ...map, title: 'Downtown Austin' }
   if (/^public\/surfaces\/(cover|skyline|pavement|lighting\d)\.png$/.test(path)) return { ...map, title: 'Downtown Austin' }
-  const haven = /^public\/surfaces\/(asphalt_02|grass_path_2)_/.exec(path)
-  if (haven) return { license: 'CC0-1.0', source: polyHaven[haven[1]], author: 'Poly Haven' }
   const clip = /^public\/sfx\/([\w-]+?)-\d+\.(webm|mp3)$/.exec(path)
   if (clip) {
     const doc = sounds.find(([pattern]) => pattern.test(clip[1]))?.[1] ?? 'docs/effect-sources.md'
@@ -76,8 +73,9 @@ function credit(path) {
   const song = /^public\/music\/([\w-]+)\.(webm|mp3)$/.exec(path)
   if (song) return { ...own, title: song[1] }
   // The icon, the title illustration, the character sheet and the Gorger
-  // were made for the game (CREDITS.md, docs/artwork.md, docs/gorger.md).
-  if (/^public\/([\w-]+\.(png|svg|webp)|surfaces\/cast\.ktx2|models\/)/.test(path)) return own
+  // and the street surfaces were made for the game (CREDITS.md,
+  // docs/artwork.md, docs/gorger.md, docs/surfaces.md).
+  if (/^public\/([\w-]+\.(png|svg|webp)|surfaces\/(cast|asphalt_\w+|turf_\w+|weather|leaves)\.ktx2|models\/)/.test(path)) return own
   return null
 }
 const assets = []

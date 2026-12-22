@@ -5,7 +5,8 @@ import { gardenPaths } from './mall'
 import { mall } from './civic'
 import { canopyLight, crowns } from './canopy'
 import { CityBatch } from './cityBatch'
-import { paint, random, type Batch } from './mesh'
+import { random, type Batch } from './mesh'
+import { ageColor, ageGlsl, agePars, ageVertex, finish, lawnGlsl, turf, weatherUniforms } from './weathering'
 import { grove } from './trees'
 import type { Point } from './world'
 import * as T from 'three'
@@ -204,22 +205,35 @@ export function* laying(ground: (x: number, z: number) => number): Generator<voi
   return group
 }
 
-// Shared material callbacks must not close over the source geometry.
-const lawn = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
-lawn.onBeforeCompile = (s) => {
-  s.vertexShader =
-    'varying vec3 w;\n' +
-    s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nw=position;')
-  s.fragmentShader =
-    'varying vec3 w;\n' +
-    s.fragmentShader.replace(
-      '#include <color_fragment>',
-      `
+// Shared material callbacks must not close over the source geometry. Lawns
+// and the walks across them differ by a uniform, so they need one program.
+function park(paved: number) {
+  const m = finish(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))
+  m.customProgramCacheKey = () => 'park-ground'
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, weatherUniforms, { turfMap: turf, paved: { value: paved } })
+    s.vertexShader =
+      '#ifdef FINE_DETAIL\nvarying vec3 vAge;\n#endif\nvarying vec3 w;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nw=position;' + ageVertex)
+    s.fragmentShader =
+      'varying vec3 w; uniform float paved;\n' +
+      agePars +
+      lawnGlsl +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
  #include <color_fragment>
- diffuseColor.rgb*=.82+.13*sin(floor(w.x*.13+w.z*.044)*3.14)+.29*fract(sin(dot(floor(w.xz*8.),vec2(19.24,63.61)))*1256.422);
+ if(paved>.5){
+ ${ageGlsl}
+ ${ageColor}
+ // The painted posts and rails in this batch are part metal.
+ diffuseColor.rgb*=.83+.17*masonry;
+ }else diffuseColor.rgb=lawnAt(w.xz,diffuseColor.rgb)*(.97+.05*sin(floor(w.x*.13+w.z*.044)*3.14));
 `
-    )
-  canopyLight(s)
+      )
+    canopyLight(s)
+  }
+  return m
 }
-const paving = paint.clone()
-paving.onBeforeCompile = canopyLight
+const lawn = park(0),
+  paving = park(1)

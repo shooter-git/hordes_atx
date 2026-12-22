@@ -107,7 +107,7 @@ The game also runs as an [All the Spaces](https://github.com/shooter-git/all-the
 
 ## World and artwork
 
-The [offline pipeline](../pipeline/README.md) regenerates the browser database and Meshopt GLB massing tiles. Follow its full sequence to rebake land cover, lighting and reflections. Run `bash pipeline/materials.sh` on Linux x64 to refresh CC0 KTX2 maps. Source refreshes use the network. Playing the built game does not require a network beyond the static server.
+The [offline pipeline](../pipeline/README.md) regenerates the browser database and Meshopt GLB massing tiles. Follow its full sequence to rebake land cover, lighting and reflections. Run `bash pipeline/surfaces/build.sh` on Linux x64 to redraw the [street surfaces](surfaces.md); it needs Python with NumPy, SciPy and Pillow. Source refreshes use the network. Playing the built game does not require a network beyond the static server.
 
 The renderer uses Three.js WebGLRenderer, three-mesh-bvh, postprocessing, KTX2 and 240 m cells built from the JSON database. The inner city retains offline GLB exports. The wider skyline streams Meshopt GLBs in 720 m cells from the static host as you turn and move. Elevation comes from USGS 3DEP through GDAL and rasterio. Published city height fields and selected updates substitute for point-cloud processing. OSM data comes from limited map extracts. The pipeline does not yet process raw lidar with PDAL or regional PBFs with osmium. See [building evidence](../ACCURACY.md), [secondary height checks](../docs/heights.csv), [street treatments](../docs/streets.md), [East Sixth](../docs/east-sixth.md), [Rainey](../docs/rainey.md) and [licensed viewpoints](../docs/viewpoints.md). No Google Maps, Street View, Earth or 3D Tiles data was used.
 

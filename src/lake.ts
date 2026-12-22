@@ -157,9 +157,9 @@ export function lake(polygons: Point[][], sunset: { value: number }) {
   vec3 normalW=normalize(vec3(slope.x,1.,slope.y));
   float cosine=abs(dot(sight,normalW));
   float fresnel=.032+.968*pow(clamp(1.-cosine,0.,1.),5.);
-  vec3 sky=mix(vec3(.30,.47,.59),vec3(.032,.053,.1),dusk);
-  vec3 deep=mix(vec3(.017,.094,.104),vec3(.004,.015,.022),dusk);
-  deep=mix(deep,mix(vec3(.046,.109,.073),vec3(.008,.021,.015),dusk),bank);
+  vec3 sky=mix(vec3(.40,.52,.60),vec3(.032,.053,.1),dusk);
+  vec3 deep=mix(vec3(.030,.062,.052),vec3(.004,.015,.022),dusk);
+  deep=mix(deep,mix(vec3(.062,.088,.052),vec3(.008,.021,.015),dusk),bank);
   if(still)deep=mix(vec3(.063,.154,.103),vec3(.006,.021,.014),dusk);
   vec3 reflected=reflect(sight,normalW);
   vec2 uv=vUv.xy/max(.01,vUv.w);

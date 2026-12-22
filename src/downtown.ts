@@ -193,7 +193,6 @@ import { StreetVisibility, cullDecor, splitting } from './streetVisibility'
 import { exterior, family, trim, pitched } from './exteriors'
 import levels from './data/levels.json'
 import { pools } from './pools'
-import { within } from './city'
 import { bridgeFixtures, lampSites } from './lampSites'
 import { profilingStreets, paintSixth, paveSixth } from './streetProfiles'
 import { clearRoads, inLane } from './clearance'
@@ -209,13 +208,17 @@ import {mappedCrowns} from './mappedCrowns'
 import { artsBlock, avenue, inAvenue } from './avenuePlan'
 import { TowerTime } from './towerTime'
 import { FarBuildings } from './farBuildings'
-import { Planting,cullGrove, grove, streetTrees, treePost, beds, boulevard } from './trees'
+import { Planting,cullGrove, grove, loadLeaves, streetTrees, treePost, beds, boulevard } from './trees'
 import { dropAfterUpload, handheld, lean } from './device'
 import { free } from './free'
 import { baked, lampAtlas, lightingReady } from './lighting'
 import { freewayCell, freewayFloor, hasFreeway } from './freeway'
 import { FreewayArt, onFreeway, outsideFreeway, outsideFreewayIndex } from './freewayArt'
 import { stone } from './freewayStone'
+import { litter } from './strewn'
+import { rooftop } from './rooftops'
+import { loadWeather, turf } from './weathering'
+import { facadeSkin } from './facadeSkin'
 import * as T from 'three'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'
@@ -257,121 +260,7 @@ distant.onBeforeCompile = (shader) => {
     )
 }
 const rowFor = new WeakMap<Building, number>()
-const facade = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
-facade.onBeforeCompile = (s) => {
-  s.uniforms.uNight = night
-  s.uniforms.gridPower = gridPower
-  s.uniforms.skyline = horizon
-  s.vertexShader =
-    'attribute vec2 parcel; varying vec2 wall; varying vec3 wp, wallNormal; flat varying float seed, probeV;\n' +
-    s.vertexShader.replace(
-      '#include <begin_vertex>',
-      '#include <begin_vertex>\nwall=uv; wp=position; wallNormal=normal; seed=parcel.x;probeV=parcel.y;'
-    )
-  s.fragmentShader =
-    'uniform float uNight,gridPower;uniform sampler2D skyline;varying vec2 wall;varying vec3 wp, wallNormal; flat varying float seed, probeV;\n' +
-    s.fragmentShader
-      .replace(
-        '#include <color_fragment>',
-        `
- #include <color_fragment>
- vec2 p=vec2(wall.x,mod(wall.y,256.0));
- float style=floor(wall.y/256.0);
- vec2 cell=fract(p);
- float r=fract(sin(dot(floor(p),vec2(16.213,35.97))+seed)*4375.891);
- float glass=float(style==2.||style==3.||style==10.);
- vec2 inset=mix(vec2(.18,.17),vec2(.022,.055),glass);
- if(style==1.)inset=vec2(.105,.23);
- if(style==4.)inset=vec2(.25,.14);
- if(style==5.)inset=vec2(.03,.16);
- if(style==6.)inset=vec2(.09,.11);
- if(style==7.)inset=vec2(.2,.09);
- if(style==9.)inset=vec2(.165,.135);
- if(style==10.)inset=vec2(.037,.18);
- if(style==11.)inset=vec2(.16,.075);
- if(style==12.)inset=vec2(.125,.138);
- if(style>=13.)inset=vec2(.178,.165);
- vec2 edge=min(cell,1.0-cell);
- float aa=max(.001,min(.14,fwidth(p.x)+fwidth(p.y)));
- float opening=min(edge.x-inset.x,edge.y-inset.y);
- if(style==7.||style==9.)opening=min(opening,.31-length(vec2(cell.x-.5,max(0.,cell.y-.58))));
- float mask=smoothstep(0.,aa,opening);
- vec3 viewDir=normalize(wp-cameraPosition);
- vec3 refl=reflect(viewDir,normalize(wallNormal));
- float bearing=atan(refl.x,refl.z);
- // The most prominent surveyed neighbor in this bearing, baked per footprint.
- vec3 probe=texture2D(skyline, vec2(bearing*.15915494+.5,probeV)).rgb;
- float range=2400.*probe.g*probe.g;
- float surfaceY=wp.y+range*refl.y/max(.015,length(refl.xz));
- float top=400.*probe.r*probe.r-32.;
- float blur=.75+range*.025;
- float sky=mix(1.,smoothstep(top-blur,top+blur,surfaceY),step(1.,range));
- vec3 skyTint=mix(vec3(.52,.69,.76),vec3(.13,.27,.46),smoothstep(.04,.69,refl.y));
- vec3 neighbor=mix(vec3(.043,.066,.078),vec3(.235,.218,.186),probe.b);
- float band=abs(fract(surfaceY*.264)-.5);
- float glassStrip=1.-smoothstep(.26,.44,band);
- neighbor*=1.-.38*glassStrip*(1.-smoothstep(50.,225.,range));
- neighbor=mix(neighbor,vec3(.034,.038,.036),smoothstep(.14,.76,-refl.y));
- vec3 reflected=mix(neighbor,skyTint,sky)*(1.1-.86*uNight);
- vec3 glazing=reflected*(.38+r*.45+glass*.1);
- float facing=abs(dot(viewDir,normalize(wallNormal)));
- glazing*=mix(1.38,.72,facing);
- // Vary the depth visible through individual panes. A high sky
- // reflection obscures blinds while shaded rooms pick up the street.
- float room=1.-smoothstep(.04,.74,sky);
- float blind=1.-smoothstep(.22,.27,abs(r-.46));
- float lower=.34+.52*fract(r*36.7);
- float drape=blind*smoothstep(lower-aa,lower+aa,cell.y);
- float slat=1.-smoothstep(.21,.46,abs(fract(p.y*19.)-.5));
- vec3 interior=mix(vec3(.021,.035,.047),vec3(.117,.102,.078),r);
- interior*=1.-.21*slat*(1.-smoothstep(.012,.047,aa));
- glazing+=room*(1.-uNight)*interior*(.22+.68*drape);
- glazing*=1.-(1.-glass)*.47*(1.-smoothstep(.0,.088+aa,1.-cell.y-inset.y));
-
- if(style==5.) glazing=vec3(.025,.027,.028)+vec3(.02,.017,.014)*step(.48,cell.y);
- if(style==7.) glazing=mix(vec3(.121,.034,.027),vec3(.025,.061,.11),step(.32,r));
- if(style==6.) glazing*=mix(.39,1.,smoothstep(.27,.32,cell.y));
- glazing*=1.-.5*step(.92,cell.y);
- vec2 row=vec2(p.x*8.+.5*mod(floor(p.y*22.),2.),p.y*22.);
- float brick=max(step(.94,fract(row.y)),step(.96,fract(row.x)))*float(style==0.||style==8.||style==9.||style==11.)*.22*(1.-smoothstep(12.,56.,distance(wp,cameraPosition)));
- float border=step(.1,mask)*(1.-smoothstep(0.,.027,min(edge.x-inset.x,edge.y-inset.y)));
- glazing*=1.-.52*border;
- glazing*=1.-.52*(1.-smoothstep(0.,.012,abs(cell.x-.5)))*(1.-glass);
- glazing+=vec3(.065,.058,.051)*smoothstep(.57,.61,cell.y)*step(r,.32);
- 
- float sill=1.-smoothstep(.0,.052+aa,abs(opening));
- float shadow=1.-.4*smoothstep(.76,.96,cell.y);
- if(style==1.||style==4.||style==8.)shadow*=1.-.35*(1.-smoothstep(0.,.033,edge.y));
- vec3 cladding=diffuseColor.rgb*(1.-brick)*shadow;
- if(style>=13.){
-   cladding/=mix(1.,shadow,.73);
-   glazing*=vec3(.54,.47,.44);
-   glazing=mix(glazing,cladding*.74,(1.-smoothstep(.013,.022+aa*.22,abs(cell.x-.5)))*(1.-smoothstep(.2,.6,aa)));
-   cladding*=1.-.43*(1.-smoothstep(.012,.04+aa,abs(cell.y-.15)))*step(.16,edge.x);
- }
- if(style==12.){
-   float direction=mod(floor(p.y)+floor(p.x),2.)*2.-1.;
-   float fold=smoothstep(-.05,.05,cell.y-.5+direction*(cell.x-.5));
-   cladding*=mix(.68,1.31,fold)*(.76+.57*smoothstep(0.,24.,p.y));
-   glazing*=.8+.2*step(.38,cell.y);
- }
- cladding*=1.+sill*.45;
- cladding*=1.-(style>=13. ? .066 : .26)*(1.-smoothstep(.014,.055,edge.x));
- glazing*=.60+.40*smoothstep(0.,.1,opening);
- diffuseColor.rgb=mix(cladding,glazing,mask);
- diffuseColor.rgb*=.76+.24*smoothstep(0.,1.,p.y);
- if(style==3.)diffuseColor.rgb*=mix(vec3(1.),vec3(.51,.66,.73),mask);
- `
-      )
-      .replace(
-        '#include <emissivemap_fragment>',
-        `
- #include <emissivemap_fragment>
- if(style==14.)totalEmissiveRadiance+=uNight*gridPower*(1.-mask)*vec3(.69,.34,.095)*(.47+.53*cell.y);
- totalEmissiveRadiance+=mask*(uNight*gridPower*step(.79,r)*vec3(1.,.61,.23)*.8+reflected*.085);
- `
-      )
-}
+const facade = facadeSkin(night, horizon)
 type Cell = {
   x: number
   z: number
@@ -417,7 +306,7 @@ const tentFilm = new T.MeshStandardMaterial({
   vertexColors: true, side: T.DoubleSide, roughness: .26, transparent: true,
   opacity: .32, depthWrite: false, forceSinglePass: true,
 })
-const earth = new T.MeshStandardMaterial({ color: 0xaaa18a, side: T.DoubleSide, roughness: 1 })
+const earth = new T.MeshStandardMaterial({ color: 0xd9d2c2, side: T.DoubleSide, roughness: 1 })
 export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false) {
   lampAtlas.value = pools(world)
   baked(earth, asphalt)
@@ -442,31 +331,52 @@ export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false
     }),
   ]
   for (const [name, m] of [
-    ['asphalt_02', asphalt],
-    ['grass_path_2', earth],
+    ['asphalt', asphalt],
+    ['turf', earth],
   ] as const)
-    for (const type of ['diff', 'nor_gl']) {
+    for (const type of ['diff', 'nor']) {
       tasks.push(
         loader
           .loadAsync(import.meta.env.BASE_URL + 'surfaces/' + name + '_' + type + '.ktx2')
           .then((t) => {
             dropAfterUpload(t)
             t.wrapS = t.wrapT = T.RepeatWrapping
+            if (mobile) dropLevel(t)
             // Keep ordinary trilinear mip filtering on touch devices.
             if (!mobile) t.anisotropy = 4
             if (type === 'diff') {
               t.colorSpace = T.SRGBColorSpace
               m.map = t
               if(m===asphalt)trailGrain.value=t
+              else turf.value=t
             } else {
               m.normalMap = t
-              m.normalScale.setScalar(0.65)
+              m.normalScale.setScalar(0.8)
             }
             m.needsUpdate = true
           })
       )
     }
+  tasks.push(
+    loader.loadAsync(import.meta.env.BASE_URL + 'surfaces/weather.ktx2').then((t) => {
+      t.wrapS = t.wrapT = T.RepeatWrapping
+      if (mobile) dropLevel(t)
+      loadWeather(t, !mobile)
+    }),
+    loader.loadAsync(import.meta.env.BASE_URL + 'surfaces/leaves.ktx2').then((t) => {
+      t.colorSpace = T.SRGBColorSpace
+      if (mobile) dropLevel(t)
+      loadLeaves(t)
+    })
+  )
   return Promise.all(tasks).finally(() => loader.dispose())
+}
+// A phone never shows the largest level at its size; don't upload it.
+function dropLevel(t: T.CompressedTexture) {
+  const levels = t.mipmaps as { width: number; height: number }[]
+  if (levels.length < 2) return
+  levels.shift()
+  Object.assign(t.image as object, { width: levels[0].width, height: levels[0].height })
 }
 function* terrain(w: World, water: Batch, grade: (x: number, z: number) => number) {
   const rebuilding = w.buildings.some((b) => b.id === convention) && w.terrain.step === 10
@@ -1479,7 +1389,7 @@ export class Downtown extends T.Group {
                   ? b.landmark === 'ut'
                     ? 0xe2d1b0
                     : 0xc59980
-                  : glass
+                  : glass && (style === 2 || style === 3 || style === 10)
                     ? [0x7996a4, 0x788486, 0x94a8ab, 0x4e6774][r % 4]
                     : [0xc4b39e, 0xc3937c, 0xd3ccc1, 0x986358, 0x9b8271, 0xd3c49e, 0xaaaba3][r % 7]
 
@@ -1594,14 +1504,7 @@ export class Downtown extends T.Group {
         h > 6 &&
         !this.rooms.some((a) => a.id === b.id)
       ) {
-        for (let j = 0; j < r % 4; j++) {
-          if (
-            ![-1, 1].every((s) => [-1, 1].every((t) => within(x + j * 2.7 + s * 1.2, z + t * 1.5, b.p)))
-          )
-            continue
-          mat.box(0x797975, x + j * 2.7, y + h + 0.72, z, 2.4, 1.44, 3)
-          mat.cyl(0x363936, x + j * 2.7, y + h + 1.47, z, 0.91, 0.07, 0, 0, 6)
-        }
+        rooftop(mat, b, y + h, color)
       }
     }
     yield
@@ -1635,6 +1538,7 @@ export class Downtown extends T.Group {
         if (isMall(r)) speedway(r, mat, this.ground)
         else this.road(r, road, mat, lighting, true)
         socoApron(r, road, mat, this.ground)
+        litter(mat, r, this.ground, (x, z) => inLane(this.world, x, z, r))
         yield
       }
     if (shells.pos.length) {

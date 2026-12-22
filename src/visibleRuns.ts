@@ -2,7 +2,8 @@ import * as T from 'three'
 import type { StreetVisibility } from './streetVisibility'
 
 // A tree owns matching runs of five attributes. A creek owns just its
-// triangle indices. Keep the source order, including in reflected views.
+// triangle indices. Keep the source order, including in reflected views,
+// except that trees near the light's view lead, so its pass can stop there.
 type Channel = {
   attribute: T.BufferAttribute
   source: T.TypedArray
@@ -20,33 +21,40 @@ class Runs {
     private channels: Channel[],
     private count: number,
     private batch: number,
-    private apply: (count: number) => void
+    private apply: (count: number, lit: number) => void,
+    // Put the runs that can shade the light's view first. Otherwise source order.
+    private lightFirst = false
   ) {
-    this.live = new Uint8Array(bounds.length).fill(1)
+    this.live = new Uint8Array(bounds.length).fill(lightFirst ? 2 : 1)
   }
   select(view?: StreetVisibility) {
     let dirty = false
     for (let i = 0; i < this.live.length; i++) {
-      const next = !view || view.inFrame(this.bounds[i]) ? 1 : 0
+      const box = this.bounds[i]
+      const next = this.lightFirst && (!view || view.inLight(box)) ? 2 : !view || view.inFrame(box) ? 1 : 0
       if (next !== this.live[i]) {
         this.live[i] = next
         dirty = true
       }
     }
     if (!dirty) return
-    let end = 0
-    for (let i = 0; i < this.live.length;) {
-      if (!this.live[i]) {
-        i++
-        continue
+    let end = 0,
+      lit = 0
+    for (let want = 2; want > 0; want--) {
+      for (let i = 0; i < this.live.length;) {
+        if (this.live[i] !== want) {
+          i++
+          continue
+        }
+        const start = i * this.batch
+        while (this.live[i] === want) i++
+        const stop = Math.min(i * this.batch, this.count)
+        for (const { attribute, source, stride } of this.channels) {
+          attribute.array.set(source.subarray(start * stride, stop * stride), end * stride)
+        }
+        end += stop - start
       }
-      const start = i * this.batch
-      while (this.live[i]) i++
-      const stop = Math.min(i * this.batch, this.count)
-      for (const { attribute, source, stride } of this.channels) {
-        attribute.array.set(source.subarray(start * stride, stop * stride), end * stride)
-      }
-      end += stop - start
+      if (want === 2) lit = end
     }
     for (const { attribute, stride } of this.channels) {
       attribute.clearUpdateRanges()
@@ -54,7 +62,7 @@ class Runs {
       attribute.addUpdateRange(0, end * stride)
       attribute.needsUpdate = true
     }
-    this.apply(end)
+    this.apply(end, lit)
   }
 }
 
@@ -124,9 +132,12 @@ export function treeRuns(
     ],
     count,
     1,
-    (n) => {
+    (n, lit) => {
       wood.instanceCount = n * limbs
       leaves.instanceCount = n * cards
-    }
+      wood.userData.lit = lit * limbs
+      leaves.userData.lit = lit * cards
+    },
+    true
   )
 }

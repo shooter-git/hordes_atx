@@ -53,7 +53,7 @@ import { convention } from './works'
 import {isHall} from './hallsPlan'
 import { hasCorridor, corridorDetail } from './corridor'
 import { inLane } from './clearance'
-import { display } from './shopGlass'
+import { display, glassPane } from './shopGlass'
 export { shopPaint } from './shopGlass'
 import { customFront } from './historicRow'
 export { historicRow } from './historicRow'
@@ -103,7 +103,7 @@ function sixthBay(g:Batch,at:Frame,yaw:number,w:number,h:number,id:string,i:numb
         const half=Math.min(.817,.27*step)
         panel(x-half-.121,x+half+.121,low-.113,high+.124,.108,bronze)
         panel(x-half,x+half,low,high,.129,0x263036)
-        panel(x-half,x+half,high-.38*(high-low),high,.144,0x525759)
+        glassPane(g,2*half,seed*7+k*5+j)
         panel(x-.036,x+.036,low,high,.158,surround)
         const rail=high-.38*(high-low)
         panel(x-half,x+half,rail-.051,rail+.051,.159,surround)
@@ -128,6 +128,7 @@ function sixthBay(g:Batch,at:Frame,yaw:number,w:number,h:number,id:string,i:numb
     const x=-w+.22+(j+.5)*step
     const pane=j%2?0x243033:0x293238
     panel(x-r,x+r,.182,spring,.092,pane)
+    display(g,(seed+j)%6,2*r,seed*3+j)
     for(const a of [-1,1])
       panel(x+a*r-.069,x+a*r+.069,.19,spring,.128,surround)
     if(arch){
@@ -136,13 +137,13 @@ function sixthBay(g:Batch,at:Frame,yaw:number,w:number,h:number,id:string,i:numb
           spring+(r+dr)*.86*Math.sin(t*Math.PI/10),depth)
         const a=x+r*Math.cos((k+1)*Math.PI/10),b=x+r*Math.cos(k*Math.PI/10)
         g.quad(at(a,spring,.092),at(b,spring,.092),curve(k,.092),curve(k+1,.092),pane)
+        glassPane(g,2*r,seed+j)
         g.quad(curve(k,.128,-.068),curve(k,.128,.068),curve(k+1,.128,.068),curve(k+1,.128,-.068),surround)
       }
       panel(x-.097,x+.097,spring+r*.86-.147,spring+r*.86+.163,.149,pale)
     }
     panel(x-.038,x+.038,.19,spring,.117,metal)
     panel(x-r,x+r,spring-.083,spring+.018,.118,metal)
-    panel(x-r+.064,x-.077,spring-.464,spring-.097,.108,0x69685e)
     if(j===1||j===0&&seed%3===0)
       panel(x-r+.221,x+r-.182,.684,1.61,.145,seed%2?0x423525:0x643c34)
   }
