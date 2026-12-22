@@ -130,6 +130,8 @@ let prepared: Ground | undefined
 /** Edges where the sheet meets the terrain, by their two points. */
 const rims = new Set<number>()
 const ground = () => prepared!
+/** The triangles of each length of road. */
+const members: number[][] = Array.from({ length: lengths }, () => [])
 const squares = new Map<number, number>()
 /** The length of road at a place, to the nearest four metres. */
 function lengthAt(x: number, z: number) {
@@ -223,6 +225,7 @@ function* survey(): Generator<void> {
     }
     shade[i] = gloom(x[i], y[i], z[i])
   }
+  chunk.forEach((c, t) => members[c].push(t))
   prepared = { normal, flat, shade, rim, chunk, look }
 }
 const tint = new T.Color()
@@ -235,7 +238,7 @@ const surfaceColor: Record<number, number> = {
   [earth]: 0x7d6d55,
 }
 /** Triangles of some kinds, with the sheet's own normals. */
-function sheet(pick: (t: number, kind: number) => boolean, colored: boolean) {
+function sheet(part: number, pick: (t: number, kind: number) => boolean, colored: boolean) {
   const { x, y, z, index } = freewaySheet
   const { normal, flat: level, shade, rim, look: kind } = ground()
   const pos: number[] = [],
@@ -244,7 +247,7 @@ function sheet(pick: (t: number, kind: number) => boolean, colored: boolean) {
     rgb: number[] = [],
     idx: number[] = []
   const seen = new Map<number, number>()
-  for (let t = 0; t < kind.length; t++) {
+  for (const t of members[part]) {
     const k = kind[t]
     if (!pick(t, k)) continue
     const tri = [index[t * 3], index[t * 3 + 1], index[t * 3 + 2]]
@@ -1162,9 +1165,7 @@ export class FreewayArt extends T.Group {
     this.ready = true
   }
   private *build(i: number) {
-    const g = new T.Group(),
-      { chunk } = ground(),
-      mine = (t: number) => chunk[t] === i
+    const g = new T.Group()
     const add = (geometry: T.BufferGeometry | undefined, material: T.Material, shadow = false) => {
       if (!geometry) return
       const m = new T.Mesh(geometry, material)
@@ -1173,16 +1174,16 @@ export class FreewayArt extends T.Group {
       g.add(m)
     }
     add(
-      sheet((t, k) => mine(t) && (k === main || k === road || k === lot), true),
+      sheet(i, (t, k) => k === main || k === road || k === lot, true),
       this.material.asphalt
     )
     add(
-      sheet((t, k) => mine(t) && k === earth && !dark(t), false),
+      sheet(i, (t, k) => k === earth && !dark(t), false),
       this.material.earth
     )
     yield
     add(
-      sheet((t, k) => mine(t) && (k === wall || k === slope || (k === earth && dark(t))), true),
+      sheet(i, (t, k) => k === wall || k === slope || (k === earth && dark(t)), true),
       this.material.stone
     )
     const b = bins[i]
@@ -1197,6 +1198,8 @@ export class FreewayArt extends T.Group {
       if (!batch.pos.length) continue
       const m = batch.mesh(material)
       m.castShadow = shadow
+      // Wheels and dropped things rest on it, and bullets mark it.
+      m.userData.deck = batch === b.deck
       g.add(m)
       yield
     }
