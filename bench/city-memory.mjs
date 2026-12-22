@@ -3,7 +3,7 @@
 // Builds the city as a phone does (src/memory.ts) against a stand-in for the
 // graphics card that keeps what three.js would send it, then walks and turns
 // the camera. --same compares every draw and every ground ray with another
-// checkout's: the first and last vertex, index and height must be the same.
+// checkout's: every vertex but its normal, index and height must be the same.
 import { build } from 'esbuild'
 import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -89,7 +89,9 @@ class Card {
         const { start, count } = g.drawRange
         if (draws && count > 0) {
           const hash = createHash('sha1').update(start + ' ' + count)
-          for (const name of Object.keys(g.attributes).sort()) hash.update(name + this.hash(g.attributes[name]))
+          // Normals may be kept in fewer bits: bench/city-build.mjs compares those.
+          for (const name of Object.keys(g.attributes).sort())
+            if (name !== 'normal') hash.update(name + this.hash(g.attributes[name]))
           if (o.instanceMatrix) hash.update(this.hash(o.instanceMatrix) + o.count)
           if (g.index) {
             // The tail past the drawn part is never read. Width doesn't matter.
