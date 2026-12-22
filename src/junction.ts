@@ -6,6 +6,7 @@ import { lampSites } from './lampSites'
 import tables from './data/signals.json'
 import { inLane } from './clearance'
 import type { Batch, V } from './mesh'
+import { atOnce } from './slices'
 import type { Point, Road, World } from './world'
 
 // Only trim at real shared road nodes, never at a crossing inferred from
@@ -96,7 +97,9 @@ const cornerFit = new Map<number, Corner>([
 // The lamp and curb tests use a segment grid. Reuse that grid for
 // pedestrian paths and trunks, independently of the driveable lanes.
 const pavement = new WeakMap<World, World>()
-export function registerPedestrians(w: World, planted: Point[] = [], lamps?: Point[]) {
+export const registerPedestrians = (w: World, planted?: Point[], lamps?: Point[]) =>
+  atOnce(registeringPedestrians(w, planted, lamps))
+export function* registeringPedestrians(w: World, planted: Point[] = [], lamps?: Point[]): Generator<void, World> {
   const roads: Road[] = (w.sidewalks ?? []).map((r) => ({ ...r, foot: false }))
   for (const [x, z] of [...(w.trees ?? []), ...planted]) {
     // A 2 cm segment with rounded ends approximates a trunk keepout.
@@ -108,7 +111,8 @@ export function registerPedestrians(w: World, planted: Point[] = [], lamps?: Poi
       ],
     })
   }
-  for (const r of w.roads)
+  for (const [n, r] of w.roads.entries()) {
+    if (n % 100 === 0) yield
     for (let i = 1; i < r.p.length; i++) {
       const [x, z] = r.p[i - 1],
         [a, b] = r.p[i]
@@ -129,6 +133,7 @@ export function registerPedestrians(w: World, planted: Point[] = [], lamps?: Poi
         })
       })
     }
+  }
   const paths = { ...w, roads }
   pavement.set(w, paths)
   return paths

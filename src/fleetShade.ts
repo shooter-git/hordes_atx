@@ -28,38 +28,56 @@ export function gritTile() {
   if (grit) return grit
   const rnd = random(90210)
   const data = new Uint8Array(size * size * 4)
+  // Six layers of soft noise, each a lattice blended between its points.
   const octave = (n: number) => {
     const g = Float32Array.from({ length: n * n }, rnd)
-    return (x: number, y: number) => {
-      const u = (x / size) * n, v = (y / size) * n
-      const i = Math.floor(u), j = Math.floor(v)
-      const s = (u - i) ** 2 * (3 - 2 * (u - i)), t = (v - j) ** 2 * (3 - 2 * (v - j))
-      const at = (a: number, b: number) => g[(a % n) + (b % n) * n]
-      return (at(i, j) * (1 - s) + at(i + 1, j) * s) * (1 - t) + (at(i, j + 1) * (1 - s) + at(i + 1, j + 1) * s) * t
+    const layer = new Float64Array(size * size)
+    for (let y = 0; y < size; y++) {
+      const v = (y / size) * n, j = Math.floor(v)
+      const t = (v - j) ** 2 * (3 - 2 * (v - j))
+      const near = (j % n) * n, far = ((j + 1) % n) * n
+      for (let x = 0; x < size; x++) {
+        const u = (x / size) * n, i = Math.floor(u)
+        const s = (u - i) ** 2 * (3 - 2 * (u - i))
+        const a = i % n, b = (i + 1) % n
+        layer[x + y * size] = (g[a + near] * (1 - s) + g[b + near] * s) * (1 - t) + (g[a + far] * (1 - s) + g[b + far] * s) * t
+      }
     }
+    return layer
   }
   const layers = [4, 8, 16, 32, 64, 128].map(octave)
-  const seeds = Array.from({ length: 34 }, () => [rnd() * size, rnd() * size])
+  const seeds = Float64Array.from({ length: 68 }, () => rnd() * size)
   const drops = Array.from({ length: 150 }, () => [rnd() * size, rnd() * size, 0.8 + 9 * rnd() ** 5, 0.6 + rnd()])
   const wrap = (d: number) => d - size * Math.round(d / size)
+  // How wet each drop leaves the few pixels it reaches.
+  const wet = new Float64Array(size * size)
+  for (const [u, v, r, k] of drops) {
+    const wide = Math.ceil((1.35 * r) / k) + 1, tall = Math.ceil(1.35 * r) + 1
+    for (let y = Math.floor(v) - tall; y <= v + tall; y++)
+      for (let x = Math.floor(u) - wide; x <= u + wide; x++) {
+        const a = x & (size - 1), b = y & (size - 1)
+        const i = a + b * size
+        wet[i] = Math.max(wet[i], 1.35 - Math.hypot(wrap(a - u) * k, wrap(b - v)) / r)
+      }
+  }
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
-      const i = (x + y * size) * 4
+      const p = x + y * size, i = p * 4
       let cloud = 0
-      layers.forEach((f, k) => (cloud += f(x, y) * 0.5 ** (k + 1) * (k > 3 ? 1.6 : 1)))
+      for (let k = 0; k < 6; k++) cloud += layers[k][p] * 0.5 ** (k + 1) * (k > 3 ? 1.6 : 1)
       data[i] = Math.min(255, 255 * cloud)
+      // Cracks run where the two nearest seeds are equally far.
       let a = 1e9, b = 1e9
-      for (const [u, v] of seeds) {
-        const d = Math.hypot(wrap(x - u), wrap(y - v)) + 5 * layers[3](x, y)
+      for (let k = 0; k < 68; k += 2) {
+        const dx = wrap(x - seeds[k]), dy = wrap(y - seeds[k + 1])
+        const d = dx * dx + dy * dy
         if (d < a) {
           b = a
           a = d
         } else if (d < b) b = d
       }
-      data[i + 3] = 255 * Math.max(0, 1 - (b - a) / 2.6)
-      let wet = 0
-      for (const [u, v, r, k] of drops) wet = Math.max(wet, 1.35 - Math.hypot(wrap(x - u) * k, wrap(y - v)) / r)
-      data[i + 2] = 255 * Math.min(1, Math.max(0, wet + 0.5 * (layers[4](x, y) - 0.5)))
+      data[i + 3] = 255 * Math.max(0, 1 - (Math.sqrt(b) - Math.sqrt(a)) / 2.6)
+      data[i + 2] = 255 * Math.min(1, Math.max(0, wet[p] + 0.5 * (layers[4][p] - 0.5)))
     }
   for (let k = 0; k < 70; k++) {
     // Mostly along the panel, as branches and walls leave them.

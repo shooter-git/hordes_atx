@@ -1,17 +1,21 @@
 import { diningRoom } from './diningRoom'
 import * as T from 'three'
 import { random } from './mesh'
+import { atOnce } from './slices'
 
 // Each 256 x 96 tile is original procedural artwork in two depth layers.
 // The foreground has cutouts so that shelves, tables and planters move
 // against the rear wall as the camera passes. Data starts at the bottom.
 let atlas: T.DataTexture | undefined
-export function shopAtlas() {
+export const shopAtlas = () => atlas ?? atOnce(paintingShops())
+/** Paints them ahead, a shop at a time. */
+export function* paintingShops(): Generator<void, T.DataTexture> {
   if (atlas) return atlas
   const width = 1024,
     height = 576
   const data = new Uint8Array(width * height * 4)
   for (let kind = 0; kind < 8; kind++) {
+    yield
     const rnd = random(51717 + kind * 448)
     const base = (kind % 4) * 256 + Math.floor(kind / 4) * width * 96
     let front = false
@@ -181,7 +185,9 @@ export function shopAtlas() {
       plant(222)
     }
   }
+  yield
   diningRoom(data)
+  yield
   atlas = new T.DataTexture(data, width, height)
   atlas.colorSpace = T.SRGBColorSpace
   atlas.magFilter = T.LinearFilter

@@ -24,23 +24,30 @@ import { Downtown, night, surfaces, asphalt, concrete, earth } from './downtown'
 import { GorgerBody, loadGorger } from './gorger'
 import { Horde } from './horde'
 import { handheld } from './device'
+import { gritTile } from './fleetShade'
 import { made, rehearse, sent } from './shaders'
+import { studio } from './propArt'
+import { paintingShops } from './shopAtlas'
+import { slices } from './slices'
+import { uploader } from './upload'
 import { SteadyLights } from './steadyLights'
 import { Effects } from './effects'
 import { RoomCache } from './roomCache'
 import { vehicle, cockpit, seats } from './fleet'
 import { cabinReady, dressVehicle, driveCabin, fleetReady, loadFleet, sampler } from './fleetModel'
 import { Flight } from './flight'
-import { Hands, ammoCache, pickup } from './gear'
+import { Hands, ammoCache, loadGear, pickup } from './gear'
+import { indoors } from './arsenalShade'
 import { Batch, hash } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
-import { ammoCrate, attitude, gunAim, payload, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
+import { ammoCrate, attitude, gunAim, payload, type Pickup, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
 import { animateGrackle, chargePad, kitModel, lookThrough, supplyCrate } from './grackle'
 import { dressKits, kitCase, speakerModel, winchLine } from './kitArt'
 import { kitByName, mariachi } from './upgrades'
 import { Parachute } from './parachute'
 import { cfg, $, mobile } from './input'
+import { sightLine } from './recoil'
 
 const rad = Math.PI / 180
 // Local solar hour angle, latitude and approximate declination for Dec 13.
@@ -78,6 +85,8 @@ export class GameView {
   horde = new Horde()
   contacts = new Contacts()
   hands = new Hands()
+  // Shrinks the picture of the hands as the street is magnified.
+  private grip = new T.Group()
   focus = new CameraFocus()
   props = new Map<string, T.Group>()
   private interiors = new RoomCache(this.scene)
@@ -151,7 +160,8 @@ export class GameView {
     )
     this.beam.frustumCulled = this.pool.frustumCulled = false
     this.lampBeam.frustumCulled = this.lampPool.frustumCulled = false
-    this.camera.add(this.hands, this.headlamp)
+    this.grip.add(this.hands)
+    this.camera.add(this.grip, this.headlamp)
     this.lamps = new SteadyLights(this.city.dome, this.headlamp, this.hands.light, this.effects.burst)
     this.stillLights.group = this.lamps
     this.scene.add(this.lamps)
@@ -259,6 +269,7 @@ export class GameView {
     this.city.sixthClock?.setTime(hour)
     const sky = this.sky.material.uniforms
     this.sky.visible = !inside
+    indoors.value = +inside
     this.sky.position.copy(pos)
     sky.sunPosition.value.copy(dir)
     sky.time.value = this.elapsed
@@ -318,25 +329,34 @@ export class GameView {
     collect(this.city.land)
     return meshes
   }
+  private prop(id: string, make: () => T.Group) {
+    if (!this.props.has(id)) {
+      const obj = make()
+      this.props.set(id, obj)
+      this.scene.add(obj)
+    }
+    const obj = this.props.get(id)!
+    obj.visible = true
+    return obj
+  }
+  private stands(p: Player, v: Vehicle) {
+    return p.vehicle !== v.id && dist(p, v) <= (v.air || v.wing ? 900 : 320)
+  }
+  private loot(a: Pickup) {
+    const kit = kitByName.get(a.name)
+    return this.prop(a.id + a.name, () => (a.name === mariachi ? speakerModel() : kit === 'flame' || kit === 'pod' ? kitModel(kit) : kit ? kitCase(kit) : pickup(a.name)))
+  }
   place(sim: Simulation, p: Player, dt: number) {
     for (const o of this.props.values()) o.visible = false
     this.city.visible = !p.inside
     const room = this.interiors.show(p.inside ? sim.access.find((a) => a.id === p.inside) : undefined)
-    const prop = (id: string, make: () => T.Group) => {
-      if (!this.props.has(id)) {
-        const obj = make()
-        this.props.set(id, obj)
-        this.scene.add(obj)
-      }
-      const obj = this.props.get(id)!
-      obj.visible = true
-      return obj
-    }
+    const prop = (id: string, make: () => T.Group) => this.prop(id, make)
     if (!p.inside) {
       // Only once a run is drawn: the menu and the city come first.
       void loadFleet()
+      void loadGear()
       for (const v of sim.state.vehicles) {
-        if (p.vehicle === v.id || dist(p, v) > (v.air || v.wing ? 900 : 320)) continue
+        if (!this.stands(p, v)) continue
         const key = v.id + v.name
         // The modelled body takes over from its stand-in once it's here.
         const stale = this.props.get(key)
@@ -437,8 +457,7 @@ export class GameView {
         continue
       }
       if (a.inside !== p.inside || dist(a, p) > 45) continue
-      const kit = kitByName.get(a.name)
-      const o = prop(a.id + a.name, () => (a.name === mariachi ? speakerModel() : kit === 'flame' || kit === 'pod' ? kitModel(kit) : kit ? kitCase(kit) : pickup(a.name)))
+      const o = this.loot(a)
       const stamp = a.inside || this.city.children.length
       if (o.userData.stamp !== stamp || o.position.x !== a.x || o.position.z !== a.z) {
         room?.updateMatrixWorld(true)
@@ -635,6 +654,64 @@ export class GameView {
     this.light(hour, false, tick)
     this.render()
   }
+  // What the first frame would otherwise stop to make: pictures drawn in
+  // script, the kerbs underfoot, the streets' way to the graphics card.
+  // Shiny armour mirrors a sky that three.js blurs on the graphics card, with
+  // shaders of its own that a material's ordering would stop and wait for.
+  private async sheen() {
+    const blur = new T.PMREMGenerator(this.renderer),
+      sky = studio()
+    let target: T.WebGLRenderTarget | undefined
+    await slices(rehearse(this.renderer, this.scene, () => (target = blur.fromEquirectangular(sky))))
+    await made(this.renderer)
+    return () => {
+      target?.dispose()
+      blur.dispose()
+      sky.dispose()
+    }
+  }
+  private *readying(sim: Simulation, p: Player): Generator<void, void> {
+    gritTile()
+    yield
+    yield* paintingShops()
+    yield* this.city.paving.near(p.x, p.z, 160)
+    for (const v of sim.state.vehicles)
+      if (!p.inside && this.stands(p, v)) {
+        yield
+        this.prop(v.id + v.name, () => vehicle(v.name, v.id))
+      }
+    for (const a of sim.state.pickups)
+      if (a.name !== ammoCrate && a.inside === p.inside && dist(a, p) <= 45) {
+        yield
+        this.loot(a)
+      }
+    yield
+    this.camera.position.set(p.x, p.y + 1.62, p.z)
+    this.camera.rotation.set(p.pitch, -p.yaw, 0, 'YXZ')
+    const upload = uploader(this.renderer, this.camera)
+    this.prepareScene()
+    const view = new T.Frustum().setFromProjectionMatrix(
+      new T.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)
+    )
+    let batch: T.Mesh[] = [],
+      size = 0
+    for (const group of [this.city.land, this.city.bands, ...[...this.city.cells.values()].flatMap((c) => [c.group, c.details])]) {
+      if (!group?.visible) continue
+      for (const o of group.children) {
+        if (!(o instanceof T.Mesh) || o instanceof T.InstancedMesh || !o.visible || !view.intersectsObject(o)) continue
+        batch.push(o)
+        const { index, attributes } = o.geometry as T.BufferGeometry
+        size += (index?.count ?? 0) * 4 + attributes.position.count * 32
+        if (size < 4e6) continue
+        yield
+        upload(batch)
+        batch = []
+        size = 0
+      }
+    }
+    yield
+    upload(batch)
+  }
   /**
    * Makes the shaders a run opens with before it starts, without holding up
    * the page. `report` hears the share made so far. `plain` leaves out the
@@ -644,24 +721,27 @@ export class GameView {
     // Vehicles and infected that arrive later would bring theirs mid-frame.
     await Promise.all([
       loadFleet(),
+      loadGear(),
       loadGorger(),
       plain || this.horde.dress(this.renderer, mobile || cfg.quality < 2),
     ])
+    await slices(this.readying(sim, p))
+    const sheen = await this.sheen()
     // One of each thing that may walk or drive into view, and a driver's seat.
     const gorger = new GorgerBody(),
       extras = new T.Group()
-    extras.add(gorger.object, sampler(), this.horde.sample())
+    extras.add(gorger.object, sampler(), this.horde.sample(), this.hands.sample(handheld ? p.gear.map((g) => g.name) : undefined))
     extras.traverse((o) => (o.frustumCulled = false))
     this.scene.add(extras)
     const pictures = new Set<T.Texture>()
     // A still view at Low and Medium is drawn three ways: straight to the
     // screen, into the street's cache, and from it.
     for (let i = this.quality < 2 ? 3 : 1; i > 0; i--) {
-      rehearse(this.renderer, this.scene, () => this.draw(sim, p, 0, []), pictures)
-      await new Promise((resolve) => setTimeout(resolve))
+      await slices(rehearse(this.renderer, this.scene, () => this.draw(sim, p, 0, []), pictures))
     }
     this.scene.remove(extras)
     gorger.dispose()
+    sheen()
     // Nothing was drawn: what keeps its last picture must draw it anew.
     this.background.invalidate()
     this.sun.shadow.needsUpdate = true
@@ -731,7 +811,12 @@ export class GameView {
     const [ahead, eye, aside = 0] = (ride && seats[ride.name]) ?? [0, p.vehicle ? 1.46 : 1.62]
     const yaw = ride?.yaw ?? 0
     cam.position.set(p.x + Math.sin(yaw) * ahead + Math.cos(yaw) * aside, p.y + eye + (ride?.wing && !ride.wing.landed ? 0 : bob), p.z - Math.cos(yaw) * ahead + Math.sin(yaw) * aside)
-    cam.rotation.set(p.pitch + this.effects.shake * (Math.random() - 0.5) * 0.16, -p.yaw, -(ride?.wing?.bank ?? 0) * .35, 'YXZ')
+    // The last shots' climb is part of where the player looks, and where the
+    // next one goes. Shakes and the body's own sway ride on top.
+    const line = p.vehicle ? { pitch: p.pitch, yaw: p.yaw } : sightLine(p)
+    const head = this.hands.handling.head, jar = this.effects.jar, foot = p.vehicle ? 0 : 1
+    cam.position.y += head.dip * foot
+    cam.rotation.set(line.pitch + jar.x + head.pitch * foot, -line.yaw + jar.y, jar.z + head.roll * foot - (ride?.wing?.bank ?? 0) * .35, 'YXZ')
     this.focus.update(p, dt, zoomStep, !!ride?.air && p.aim && ride.hp > 0)
     cam.fov = this.focus.fov
     cam.updateProjectionMatrix()
@@ -752,11 +837,20 @@ export class GameView {
     )
     this.contacts.update(sim, p, this.props, this.city.paving, this.horde.soles)
     this.hands.update(p, dt, events)
+    this.grip.scale.set(this.focus.close, this.focus.close, 1)
+    const sway = this.hands.handling
+    this.focus.drift.x = sway.lens.x
+    this.focus.drift.y = sway.lens.y
+    this.effects.shake = Math.max(this.effects.shake, sway.jolt * 0.35)
     // A narrow viewport crops the foreground at a fixed vertical FOV.
     // Pull the resting pose inward without stretching it or changing aim.
-    if (cam.aspect < 1) this.hands.position.x *= Math.max(0.6, Math.sqrt(cam.aspect))
+    if (cam.aspect < 1) this.hands.position.x *= T.MathUtils.lerp(Math.max(0.6, Math.sqrt(cam.aspect)), 1, sway.aim)
     if (this.focus.concealed) this.hands.visible = false
-    this.effects.update(sim, p, cam, this.city, dt, events, room)
+    this.effects.light(this.hemi, this.sun, night.value, this.scene.fog as T.FogExp2, this.quality, this.renderer.domElement.height)
+    this.effects.update(sim, p, cam, this.city, dt, events, room, this.hands)
+    // The sounds of handling join the frame's events, after everything that
+    // is shared with other players has gone out.
+    for (const c of this.hands.cues) if (c.type === 'foley') events.push({ type: 'foley', id: p.id, name: c.name, x: p.x, y: p.y, z: p.z, gain: c.volume, rate: c.rate })
     this.flight.update(sim, p, cam)
     this.poseChutes(sim, p)
     this.searchlight(sim)

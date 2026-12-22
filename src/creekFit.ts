@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch } from './mesh'
+import { atOnce } from './slices'
 import type { World } from './world'
 
 type Corner = [number, number, number]
@@ -25,7 +26,8 @@ function clip(polygon: Corner[], side: Plane) {
 
 // The height raster interpolates bilinearly, whereas the terrain renderer
 // uses two planes per square. Cut exactly at their shared NE–SW diagonal.
-export function fitCreeks(source: Batch, t: World['terrain'], land: T.Group) {
+export const fitCreeks = (source: Batch, t: World['terrain'], land: T.Group) => atOnce(fittingCreeks(source, t, land))
+export function* fittingCreeks(source: Batch, t: World['terrain'], land: T.Group) {
   const result = new Batch()
   const wet = new Set<number>()
   // The index must reference viable triangles after conversion to GPU coordinates.
@@ -39,6 +41,7 @@ export function fitCreeks(source: Batch, t: World['terrain'], land: T.Group) {
       elevations[z * t.cols + x] = p.getY(i)
     }
   }
+  yield
   const points: Corner[] = []
   for (let i = 0; i < source.pos.length / 3; i++) {
     points.push([
@@ -48,6 +51,7 @@ export function fitCreeks(source: Batch, t: World['terrain'], land: T.Group) {
     ])
   }
   for (let k = 0; k < source.idx.length; k += 3) {
+    if (k % 600 === 0) yield
     const a = points[source.idx[k]],
       b = points[source.idx[k + 1]],
       c = points[source.idx[k + 2]]

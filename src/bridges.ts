@@ -16,7 +16,7 @@ import {inLane} from './clearance'
 import {docks,confluence} from './landings'
 import {landings} from './landingPlan'
 import {within} from './city'
-import {embankment} from './banks'
+import { shoring } from './banks'
 import * as T from 'three'
 import {Batch,random,type V} from './mesh'
 import type {World,Point,Road} from './world'
@@ -109,6 +109,7 @@ export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:n
   if(world.roads.some(isFirst)){
     const deck=new Batch(),lights=new Batch(),paving=new Batch()
     firstSurface(paving,deck,world,grade)
+    yield
     firstBridge(deck,lights)
     add(group,deck,'Drake Bridge')
     group.add(lights.mesh(cityLamps),paving.mesh(asphalt))
@@ -118,6 +119,7 @@ export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:n
     if(!world.roads.some(r=>riverFor(r)===p))continue
     const deck=new Batch(),lights=new Batch(),paving=new Batch()
     riverSurface(paving,deck,p,grade)
+    yield
     riverBridge(deck,lights,p)
     add(group,deck,p.id==='lamar'?'Lamar Boulevard Bridge':'Congress Avenue Bridge')
     group.add(lights.mesh(cityLamps),paving.mesh(asphalt))
@@ -130,6 +132,7 @@ export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:n
   if(world.roads.some(r=>r.name==='Pfluger Bridge')){
     const deck=new Batch(),lights=new Batch()
     pflugerBridge(deck,lights,pfluger)
+    yield
     add(group,deck,'Pfluger Bridge')
     group.add(lights.mesh(cityLamps))
     yield
@@ -142,7 +145,7 @@ export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:n
     const y=(i:number)=>t.heights[i]*(1-a%1)+t.heights[i+1]*(a%1)
     return y(j)*(1-b%1)+y(j+t.cols)*(b%1)
   }
-  group.add(embankment(world,ground))
+  group.add(yield* shoring(world,ground))
   yield
   add(group,parkingLines(world,ground),'West Fifth and south bank parking')
   yield

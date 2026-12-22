@@ -39,14 +39,18 @@ export type Item={name:string,ammo:number,reserve:number}
 // positions (0 up, 1 at full brake); bank is drawn by the renderer.
 export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:number,vz:number,heading:number,speed:number,left:number,right:number,bank:number,stall:number,pack?:number,seat?:boolean,was?:boolean}
 // seat: an ejector seat's own canopy; was: the jumper's rig was already spent.
-export type Player=Body & {seat?:string,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
+// recoil: how far the last shots have lifted the view. strike: a swing on its
+// way, landing in t seconds, or a throw leaving the hand then.
+export type Player=Body & {recoil?:Recoil,strike?:{t:number,name:string,assist?:boolean},seat?:string,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
 // flesh: what is left of a body to feed on (1 when it falls). meal: the body
 // this one is feeding on. pile and rank: the climbing pile it is part of.
 // trek: where a migrating herd is bound.
 export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'|'brood'|'drowned'
 // drawn: seconds still following a loudspeaker call or a flare, which
 // outweighs a player in sight farther than a few metres.
-export type Zombie=Body & {look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
+// stun: seconds off balance after a hard hit. shove: metres it is still being
+// driven back. legs: damage its legs have taken.
+export type Zombie=Body & {stun?:number,shove?:{x:number,z:number},legs?:number,look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
 // ferry: flying itself to a charging pad after a call, from ox, oz through
@@ -79,7 +83,7 @@ export type Pickup=Pos & {id:string,name:string,inside:string}
 export type Cache=Pos & {id:string,inside:string,ready:number}
 export type Sector=Pos & {id:string,yaw:number,name:string,count:number,clear:boolean}
 export type Access=Pos & {id:string,name:string,door:Pos,roofX:number,roofY:number,roofZ:number,w:number,d:number}
-export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam'|'dust'|'music',id:string,name:string}
+export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam'|'dust'|'music'|'foley',id:string,name:string,gain?:number,rate?:number}
 // A launched body in flight: bullet, bolt, flare or thrown stock. cone widens
 // the hit radius with distance for spread charges and aim assist.
 export type Shot=Pos & {id:string,owner:string,name:string,vx:number,vy:number,vz:number,travel:number,age:number,inside:string,roof:string,hits:string[],cone:number}
@@ -97,8 +101,10 @@ export type State={fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[]
 import { init } from '@dimforge/rapier3d-compat'
 import config from './data/districts.json'
 import catalog from './data/gear.json'
-import { City, clamp, dist, within } from './city'
+import { City, clamp, dist, within, type Defer } from './city'
+import { atOnce, slices } from './slices'
 import { courseTop, searching, type Waypoint } from './airway'
+import { feelOf, footingOf, kick, legless, roll, scatter, settle, sightLine, stray, type Recoil } from './recoil'
 import { advance, boxHit, breakables, cylinderHit, durability, gravity, lob, throwSpeed, type Breakable } from './ballistics'
 
 // radius: blast reach in metres. feed: rounds load one at a time and
@@ -129,6 +135,8 @@ export const payload={
  rack:6,drop:.45,
  thermite:{time:40,radius:2.5,dps:45,player:25,vehicle:25},
  burning:{time:6,dps:12},
+ // A bottle of petrol: the pool it leaves burning.
+ molotov:{time:5,radius:1.9},
  flame:{reach:7.6,cone:.21,fuel:100,dps:70,patch:{time:6,radius:1.4}},
  light:.016/.45,siren:{radius:450,draw:.004/.45},
  fit:20,
@@ -247,7 +255,7 @@ const item=(name:string):Item=>({name,ammo:weapons[name].mag,reserve:weapons[nam
 const body=(id:string,{x,y,z}:Pos,yaw=0):Body=>({id,x,y,z,yaw,hp:100,inside:'',roof:'',speed:0})
 const at=({x,y,z}:Pos):Pos=>({x,y,z})
 const eye=(p:Player):Pos=>({x:p.x,y:p.y+1.62,z:p.z})
-const look=(p:Player)=>({x:Math.sin(p.yaw)*Math.cos(p.pitch),y:Math.sin(p.pitch),z:-Math.cos(p.yaw)*Math.cos(p.pitch)})
+const look=(p:Player)=>{const {yaw,pitch}=sightLine(p);return {x:Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:-Math.cos(yaw)*Math.cos(pitch)}}
 const lerp=(a:Pos,b:Pos,t:number):Pos=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t})
 const cellOf=(x:number,z:number)=>(Math.floor(x/10)+2048)*4096+Math.floor(z/10)+2048
 // What a flight segment struck first, as a fraction t along it.
@@ -354,11 +362,15 @@ export const starts=config.starts
 export const outbreaks=config.outbreaks as Record<string,{name:string,scale:number,note:string}>
 export async function createSim(world:World,ids:string[],role:Role='runner',setup:Partial<Setup>={}){
  await (ready??=init())
- return new Simulation(world,ids,role,setup)
+ // Making one takes a fifth of a second. The page has turns meanwhile.
+ let steps:Generator<void,void>|undefined
+ const sim=new Simulation(world,ids,role,setup,s=>{steps=s})
+ await slices(steps!)
+ return sim
 }
 
 export class Simulation extends City{
- state:State
+ state!:State
  private events:Sfx[]=[]
  // Breakable street fixtures in a 10 m grid. Their damage lives in state.
  props:Breakable[]=[]
@@ -368,11 +380,18 @@ export class Simulation extends City{
  private next(){return 'e'+this.state.serial++}
  private random(){return (this.state.seed=(Math.imul(this.state.seed,1664525)+1013904223)>>>0)/4294967296}
  private fx(type:Sfx['type'],a:Source,name=''){this.events.push({type,id:a.id,...at(a),name})}
- constructor(world:World,ids:string[],role:Role,options:Partial<Setup>={}){
-  super(world)
+ constructor(world:World,ids:string[],role:Role,options:Partial<Setup>={},defer:Defer=atOnce){
+  let city:Generator<void,void>|undefined
+  super(world,steps=>{city=steps})
+  defer(this.opening(city!,world,ids,role,options))
+ }
+ private *opening(city:Generator<void,void>,world:World,ids:string[],role:Role,options:Partial<Setup>):Generator<void,void>{
+  yield* city
   this.addAccess()
+  yield
   for(const a of this.access)this.rooms.set(a.id,a)
   this.placeProps(breakables(world,(x,z)=>this.ground(x,z)))
+  yield
   const setup:Setup={start:'congress',horde:'heavy',...options}
   const choice=starts.find(a=>a.id===setup.start)??starts[0]
   setup.start=choice.id
@@ -399,6 +418,7 @@ export class Simulation extends City{
   const car=(name:string,a:Pos,yaw:number)=>s.vehicles.push({...body(this.next(),a,yaw),name,driver:''})
   for(const [i,row] of config.sectors.entries()){
    const [name,x,z,v,w1,w2]=row as [string,number,number,string,string,string]
+   yield
    const a=name==='Congress'?start:this.road(x,z)
    s.sectors.push({...a,name,count:0,id:'s'+i,clear:false})
    const spot=(d:number,r:number,rad=.4)=>{
@@ -420,6 +440,7 @@ export class Simulation extends City{
     if(dist(start,t)>14&&(choice.id==='congress'||dist(origin.street,t)>60))this.spawn(t)
    }
   }
+  yield
   for(const row of config.docks){
    const [x,z,name]=row as [number,number,string]
    const a=this.free(x,z,1,true)
@@ -450,6 +471,7 @@ export class Simulation extends City{
   // their IDs leave earlier entities unchanged.
   for(const [i,row] of config.sectors.entries()){
    const a=s.sectors[i],w3=row[6] as string
+   yield
    const {extra,ammo}=config.streetOffsets[a.name as keyof typeof config.streetOffsets]
    const spot=([d,r]:number[],rad:number)=>{
     const t=offset(a,a.yaw,d,r)
@@ -458,10 +480,14 @@ export class Simulation extends City{
    s.pickups.push({id:this.next(),...spot(extra,1.5),name:w3,inside:''})
    s.caches.push({id:this.next(),...spot(ammo,1.5),inside:'',ready:0})
   }
+  yield
   this.addAircraft()
+  yield
   this.placeLures()
+  yield
   this.placeSpecies()
-  this.placeDepths()
+  yield
+  yield* this.placeDepths()
   this.openGarage()
   this.addParamotor()
   this.parkAt(config.patrol)
@@ -862,7 +888,7 @@ export class Simulation extends City{
   }
   // Saves from before the rare infected gain them.
   if(!speciesRevision)this.placeSpecies()
-  if((speciesRevision??0)<2)this.placeDepths()
+  if((speciesRevision??0)<2)atOnce(this.placeDepths())
   this.openGarage()
   if(!wingRevision)this.addParamotor()
   else if(wingRevision<2)this.moveParamotor()
@@ -1500,7 +1526,8 @@ export class Simulation extends City{
   v.driver='';v.speed=0
   this.fx('exit',p,v.name)
  }
- private damage(m:Zombie,p:Player,d:number,part='torso'){
+ // name and from: the weapon, and where the blow came from, for its force.
+ private damage(m:Zombie,p:Player,d:number,part='torso',name='',from:{x:number,z:number}=p,force=1){
   if(m.hp<=0)return
   // A blast or a long shot can reach a sleeper; it wakes at once.
   if(!m.alert&&!m.hit)this.stale=true
@@ -1508,6 +1535,29 @@ export class Simulation extends City{
   m.hit=.22;m.reaction=part
   this.fx('hit',m,part)
   if(!m.hp){m.dead=dt;p.kills++;this.fx('death',m,m.kind);delete this.state.sightings?.[m.id]}
+  else if(name)this.rock(m,d,part,name,from,force)
+ }
+ // A body that lives through a hit is knocked off balance and driven back by
+ // the weapon's weight, more by a head or a leg hit. Enough damage to the
+ // legs leaves a walker crawling.
+ private rock(m:Zombie,d:number,part:string,name:string,from:{x:number,z:number},force:number){
+  const w=feelOf(name),k=footingOf(m)*force
+  if(w.stagger*k)m.stun=Math.max(m.stun??0,w.stagger*k*(part==='leg'?1.35:part==='head'?1.25:1))
+  if(w.push*k&&!m.wall&&!m.climb){
+   const x=m.x-from.x,z=m.z-from.z,r=Math.hypot(x,z)||1
+   m.shove={x:x/r*w.push*k,z:z/r*w.push*k}
+  }
+  if(part==='leg'&&(m.kind==='shambler'||m.kind==='runner')){
+   m.legs=(m.legs??0)+d
+   if(m.legs>=legless){m.kind='crawler';delete m.pile;delete m.rank}
+  }
+ }
+ // One tick of being driven back: most of the way in the first tenth of a second.
+ private slide(m:Zombie){
+  const v=m.shove!,k=.2
+  m.y=this.move(m,v.x*k,v.z*k)
+  v.x*=1-k;v.z*=1-k
+  if(Math.hypot(v.x,v.z)<.015)delete m.shove
  }
  private blast(p:Player,a:Pos,name:string){
   this.fx('blast',{...at(a),id:p.id},name)
@@ -1993,9 +2043,8 @@ export class Simulation extends City{
   this.state.shots.push(shot)
   this.fx('reload',p,thermite)
  }
- private ignite(p:Player,at:Pos,kind:'thermite'|'fuel'){
+ private ignite(p:Player,at:Pos,kind:'thermite'|'fuel',k:{time:number,radius:number}=kind==='thermite'?payload.thermite:payload.flame.patch){
   const fires=this.state.fires??=[]
-  const k=kind==='thermite'?payload.thermite:payload.flame.patch
   // Fuel landing on a patch already alight keeps it going instead.
   const near=kind==='fuel'?fires.find(f=>f.kind==='fuel'&&Math.hypot(f.x-at.x,f.z-at.z)<1&&Math.abs(f.y-at.y)<1):undefined
   if(near){near.left=k.time;return}
@@ -2233,17 +2282,12 @@ export class Simulation extends City{
  private shoot(p:Player,w:Weapon,name:string,assist:boolean,gun?:Pos & {yaw:number,pitch:number}){
   const s=this.state
   this.fx('shot',gun?{...at(gun),id:p.id}:p,name)
-  if(w.kind==='melee')this.swing(p,w)
-  else{
-   // Firearms launch along the line of sight; thrown stock is lobbed onto
-   // whatever the reticle rests on. Both then fly under gravity, and
-   // rounds lose speed to the air as they go.
-   const from=gun?at(gun):eye(p),dir=gun?{x:Math.sin(gun.yaw)*Math.cos(gun.pitch),y:Math.sin(gun.pitch),z:-Math.cos(gun.yaw)*Math.cos(gun.pitch)}:look(p)
-   const v=thrown(w)?lob(from,this.aimPoint(p,w),throwSpeed(w.range),p.yaw,p.pitch):{x:dir.x*w.speed,y:dir.y*w.speed,z:dir.z*w.speed}
-   const shot:Shot={id:this.next(),owner:p.id,name,...from,vx:v.x,vy:v.y,vz:v.z,travel:0,age:0,inside:p.inside,roof:p.roof,hits:[],cone:w.kind==='spread'?.08:assist?.032:0}
-   s.shots.push(shot)
-   this.fly(shot)
-  }
+  // A swing takes a moment to come round and a throw to wind up; a running
+  // saw bites at once.
+  const windup=gun?0:feelOf(name).contact
+  if(windup)p.strike={t:windup,name,...(assist?{assist}:{})}
+  else if(w.kind==='melee')this.swing(p,w,name)
+  else this.launch(p,w,name,assist,gun)
   const radius=(w.kind==='melee'?8:w.kind==='bolt'?35:140)*this.temper()
   for(const m of s.zombies){
    // A body bent over a meal hears half as far.
@@ -2254,9 +2298,22 @@ export class Simulation extends City{
    }
   }
  }
- // Melee lands at once along the line of sight, as before projectiles.
- private swing(p:Player,w:Weapon){
-  const s=this.state
+ private launch(p:Player,w:Weapon,name:string,assist:boolean,gun?:Pos & {yaw:number,pitch:number}){
+   const s=this.state
+   // Firearms launch along the line of sight; thrown stock is lobbed onto
+   // whatever the reticle rests on. Both then fly under gravity, and
+   // rounds lose speed to the air as they go.
+   const luck=roll(p)
+   const from=gun?at(gun):eye(p),dir=gun?{x:Math.sin(gun.yaw)*Math.cos(gun.pitch),y:Math.sin(gun.pitch),z:-Math.cos(gun.yaw)*Math.cos(gun.pitch)}:thrown(w)?look(p):stray(look(p),scatter(p,name),luck)
+   const v=thrown(w)?lob(from,this.aimPoint(p,w),throwSpeed(w.range),p.yaw,p.pitch):{x:dir.x*w.speed,y:dir.y*w.speed,z:dir.z*w.speed}
+   const shot:Shot={id:this.next(),owner:p.id,name,...from,vx:v.x,vy:v.y,vz:v.z,travel:0,age:0,inside:p.inside,roof:p.roof,hits:[],cone:w.kind==='spread'?.08:assist?.032:0}
+   s.shots.push(shot)
+   this.fly(shot)
+   if(!gun&&!thrown(w))kick(p,name,luck)
+ }
+ // A blow lands along the line of sight, wherever the player has turned by then.
+ private swing(p:Player,w:Weapon,name:string){
+  const s=this.state,feel=feelOf(name)
   const from={x:p.x,z:p.z,y:p.y+1.62}
   const x=Math.sin(p.yaw),z=-Math.cos(p.yaw)
   const candidates:{m:Zombie,d:number,part:string}[]=[]
@@ -2266,11 +2323,11 @@ export class Simulation extends City{
    if(d<-.05||d>w.range)continue
    const side=Math.abs(dx*z-dz*x)
    const h=height(m)
-   const tolerance=.75*d
+   const tolerance=feel.arc*d
    const y=from.y+Math.tan(p.pitch)*d-m.y
    if(side>girth(m)+tolerance)continue
    if(!p.inside&&!this.visible(from,{x:m.x,z:m.z,y:m.y+h*.8},p.roof))continue
-   candidates.push({m,d,part:y<h*.34?'leg':'torso'})
+   candidates.push({m,d,part:y<h*.34?'leg':y>h*.8?'head':'torso'})
   }
   candidates.sort((a,b)=>a.d-b.d)
   const vehicle=p.inside?undefined:s.vehicles.filter(v=>{
@@ -2285,8 +2342,9 @@ export class Simulation extends City{
    s.gas.splice(s.gas.indexOf(pipe),1)
    this.blast(p,pipe,'Gas line')
   }else if(vehicle)this.wreck(vehicle,p,w.damage*.42)
-  else if(candidates.length)for(const {m,part} of candidates.slice(0,3)){
-   this.damage(m,p,w.damage*(part==='leg'?.8:1),part)
+  else if(candidates.length)for(const [i,{m,part}] of candidates.slice(0,feel.cleave).entries()){
+   // The first body takes the weight of the swing; those behind it less.
+   this.damage(m,p,w.damage*(part==='leg'?.8:1),part,name,p,1/(1+i*.6))
   }else if(!p.inside){
    // Nothing alive in reach: the swing lands on a fixture.
    const from=eye(p),dir=look(p),to={x:from.x+dir.x*w.range,y:from.y+dir.y*w.range,z:from.z+dir.z*w.range}
@@ -2526,14 +2584,17 @@ export class Simulation extends City{
    done()
    const y=hit.zombie?hit.zombie.y:hit.vehicle?hit.vehicle.y:hit.kind==='water'?0:q.y
    if(hit.gas){s.gas.splice(s.gas.indexOf(hit.gas),1);this.blast(p,hit.gas,'Gas line')}
-   else this.blast(p,{x:q.x,y,z:q.z},b.name)
+   else{
+    this.blast(p,{x:q.x,y,z:q.z},b.name)
+    if(b.name==='Molotov'&&!b.inside&&hit.kind!=='water')this.ignite(p,{x:q.x,y,z:q.z},'fuel',payload.molotov)
+   }
    return
   }
   const m=hit.zombie
   if(m){
    // A Gorger's head is small for its bulk; its swollen gut is the soft spot.
    const gorger=m.kind==='gorger'
-   this.damage(m,p,w.damage*(hit.part==='head'?(gorger?1:2):hit.part==='leg'?.8:gorger?1.5:1),hit.part)
+   this.damage(m,p,w.damage*(hit.part==='head'?(gorger?1:2):hit.part==='leg'?.8:gorger?1.5:1),hit.part,b.name,{x:q.x-b.vx,z:q.z-b.vz},w.kind==='spread'?1/(1+b.travel/14):1)
    // A spread charge carries on through up to six bodies.
    if(w.kind==='spread'&&b.hits.length<5){
     b.hits.push(m.id)
@@ -2556,7 +2617,19 @@ export class Simulation extends City{
  private input(p:Player,c:Command){
   const s=this.state
   p.cooldown=decay(p.cooldown);p.hurt=decay(p.hurt)
+  if(p.recoil)settle(p,dt)
   if(p.hp<=0)return
+  if(p.strike){
+   p.strike.t=decay(p.strike.t)
+   if(p.vehicle||!p.strike.t){
+    const {name,assist}=p.strike,w=weapons[name]
+    delete p.strike
+    if(!p.vehicle){
+     if(w.kind==='melee')this.swing(p,w,name)
+     else{this.launch(p,w,name,!!assist);this.discard(p,p.gear.findIndex(a=>a.name===name))}
+    }
+   }
+  }
   const v=s.vehicles.find(a=>a.id===p.vehicle)
   const seat=p.seat?s.vehicles.find(a=>a.id===p.seat):undefined
   if(p.seat&&!seat)delete p.seat
@@ -2578,7 +2651,7 @@ export class Simulation extends City{
   else if(!(p.rig&&this.skydive(p,p.rig,c))){
   const f=clamp(c.forward??0),r=clamp(c.right??0)
   const wet=!p.inside&&!p.roof&&this.swimming(p)
-  const top=wet?2.85:p.aim?2.3:c.sprint?(p.role==='runner'?9.1:7.2):4.6
+  const top=wet?2.85:(p.aim?2.3:c.sprint?(p.role==='runner'?9.1:7.2):4.6)*feelOf(p.gear[p.slot].name).carry
   const d=top*dt/Math.max(1,Math.hypot(f,r))
   const a=offset(p,p.yaw,f*d,r*d)
   const x=p.x,z=p.z
@@ -2630,10 +2703,17 @@ export class Simulation extends City{
    p.cooldown=w.delay
    loot.ammo--
    this.shoot(p,w,loot.name,!!c.assist)
-   if(!loot.ammo&&!loot.reserve&&!w.reload&&p.gear.length>1){
-    p.gear.splice(p.slot,1);p.slot%=p.gear.length
-   }
+   // The last of a thrown stock is still in the hand until it is let go.
+   if(!(p.strike&&thrown(w)))this.discard(p,p.slot)
   }
+ }
+ // Something used up for good leaves the player's gear.
+ private discard(p:Player,i:number){
+  const a=p.gear[i]
+  if(!a||a.ammo||a.reserve||weapons[a.name].reload||p.gear.length<2)return
+  p.gear.splice(i,1)
+  if(i<p.slot)p.slot--
+  p.slot%=p.gear.length
  }
  // Speed and hearing for the hour: sharper after dark, duller in the heat.
  temper(){
@@ -2851,7 +2931,7 @@ export class Simulation extends City{
  }
  // Brood nests at the back of a lobby, one per few districts' worth of
  // lobbies; Drowned spread through open water away from the shore.
- private placeDepths(){
+ private *placeDepths():Generator<void,void>{
   const s=this.state,scale=outbreaks[s.setup?.horde??'heavy']?.scale??1
   const lobbies=this.access.filter(a=>a.name==='Lobby')
   const nests=Math.max(1,Math.round(s.sectors.length/species.brood.every))
@@ -2867,8 +2947,11 @@ export class Simulation extends City{
   for(const poly of this.world.water??[]){
    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
    for(const [x,z] of poly){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
-   for(let x=x0+20;x<x1;x+=45)for(let z=z0+20;z<z1;z+=45)
+   for(let x=x0+20;x<x1;x+=45){
+    yield
+    for(let z=z0+20;z<z1;z+=45)
     if([[0,0],[8,0],[-8,0],[0,8],[0,-8]].every(([dx,dz])=>this.water(x+dx,z+dz)))spots.push({x,y:swimY-species.drowned.deep,z})
+   }
   }
   const count=Math.min(spots.length,Math.round(species.drowned.lake*Math.sqrt(scale)))
   for(let i=0;i<count;i++)this.spawn(spots[Math.floor((i+.5)*spots.length/count)],'','drowned')
@@ -3026,6 +3109,8 @@ export class Simulation extends City{
   if(m.kind==='brood'){this.breed(m,players);return}
   if(m.kind==='drowned'){this.lurk(m,players);return}
   if(m.climb>0){m.climb=decay(m.climb);m.speed=0;return}
+  if(m.shove)this.slide(m)
+  if(m.stun&&!(m.stun=decay(m.stun)))delete m.stun
   if(m.shout)m.shout=decay(m.shout)
   m.attack=decay(m.attack);m.hit=decay(m.hit);m.alert=decay(m.alert)
   if(m.drawn)m.drawn=decay(m.drawn)
@@ -3077,7 +3162,7 @@ export class Simulation extends City{
    if(contact){
     m.speed=0
     m.yaw=Math.atan2(target.x-m.x,m.z-target.z)
-    if(!m.attack&&!m.hit){
+    if(!m.attack&&!m.hit&&!m.stun){
      m.attack=m.kind==='runner'?.86:1.26
      if(m.kind==='gorger'){this.fx('growl',m,'gorger-roar');this.sighted(m)}
      const v=s.vehicles.find(a=>a.id===(target.vehicle||target.seat))
@@ -3126,7 +3211,7 @@ export class Simulation extends City{
   if((parking||routed)&&active||steered)m.yaw=angle
   else m.yaw+=clamp(turn,-elapsed*5,elapsed*5)
   const heft=m.kind==='gorger'?Math.max(.5,1-species.gorger.slow*(m.mass??0)):1
-  m.speed=(active?velocities[m.kind]:m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit?.15:1)*this.temper()*heft
+  m.speed=(active?velocities[m.kind]:m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit||m.stun?.15:1)*this.temper()*heft
   // Foam underfoot takes most of a body's pace.
   if(s.foam?.length&&this.inFoam(m))m.speed*=gear.foam.slow
   const d=m.speed*elapsed

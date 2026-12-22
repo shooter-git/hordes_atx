@@ -36,6 +36,10 @@
       "license": "own"
     },
     {
+      "path": "public/models/arsenal/arsenal.bin",
+      "license": "own"
+    },
+    {
       "path": "public/models/fleet/bike-cab.bin",
       "license": "own"
     },

@@ -1,4 +1,4 @@
-import { sideThumb, finger, fitLeather, type Fit } from './fit'
+import { sideThumb, finger, fitLeather, forwardThumb, upright, type Fit } from './fit'
 import { loads, fingerArc, thumbArc, pressLeather, type Carry } from './carry'
 import fitShade from './data/fitShade.json'
 import gloveShade from './data/gloveShade.json'
@@ -158,7 +158,7 @@ export function glove(side: number, pose?: Carry, fit?: Fit, forearm = 38 * 0.00
           p[4] *= taper
           p[2] += 0.022 * (1 - n / 6)
         }
-        if (fit !== 'palm') {
+        if (!upright(fit)) {
           p[2] = [-0.029, -0.02, -0.01, 0.001, 0.011, 0.021, 0.03, 0.039, 0.047, 0.054, 0.058][n]
           p[3] *= [1, 1, 1, 1, 0.98, 0.92, 0.78, 0.69, 0.6, 0.49, 0.37][n]
           p[4] *= [1, 1, 1, 1, 1, 1, 0.95, 0.84, 0.8, 0.65, 0.52][n]
@@ -174,7 +174,19 @@ export function glove(side: number, pose?: Carry, fit?: Fit, forearm = 38 * 0.00
           p[4] *= pad
         }
       })
-    if (fit && fit !== 'palm' && panel === 'thumb')
+    if (fit && fit !== 'low' && panel === 'thumb')
+      points.forEach((p) => {
+        p[3] *= 0.87
+        p[4] *= 0.87
+      })
+    if (fit === 'cup' && panel === 'thumb')
+      points.forEach((p, n) => {
+        ;[p[0], p[1], p[2]] = forwardThumb(n)
+        // src/hands.ts draws this hand in closer from side to side.
+        p[3] *= 1.12
+        p[4] *= 1.12
+      })
+    if (fit && !upright(fit) && panel === 'thumb')
       points.forEach((p, n) => {
         const [x, y, z] = sideThumb(fit, n)
         if (n < 4) {
@@ -217,9 +229,11 @@ export function glove(side: number, pose?: Carry, fit?: Fit, forearm = 38 * 0.00
   )
   // Continuous curled digits with dark gussets at the flex points.
   for (let i = 0; i < 4; i++) {
-    const y = -0.0235 - i * 0.0222,
+    // A fist round a grip closes tighter than an open palm.
+    const fist = fit && upright(fit)
+    const y = fist ? -0.0225 - i * 0.0203 : -0.0235 - i * 0.0222,
       k = [1, 1.02, 0.95, 0.855][i],
-      r = 0.0119 * k,
+      r = (fist ? 0.011 : 0.0119) * k,
       dz = i * 0.0022
     const rows: Section[] = []
     const path = fit ? finger(fit, i) : undefined
@@ -276,9 +290,9 @@ export function glove(side: number, pose?: Carry, fit?: Fit, forearm = 38 * 0.00
     ],
     22
   )
-  const lateral = fit && fit !== 'palm'
+  const lateral = fit && !upright(fit)
   const origin = lateral
-      ? new V(fit === 'wide' ? 0.088 : 0.063, -0.07, 0.042)
+      ? new V(fit === 'low' ? 0.063 : 0.0545, -0.07, 0.042)
       : new V(0.03, -0.069, 0.042),
     axis = lateral ? new V(0.36, -0.77, 0.58).normalize() : new V(0.173, -0.199, 0.311).normalize()
   const cuff: Section[] = []
@@ -337,7 +351,7 @@ export function glove(side: number, pose?: Carry, fit?: Fit, forearm = 38 * 0.00
   // The mirrored pattern preserves vertex order. Retain a little bounce
   // in the finger webs even where the occlusion bake is completely dark.
   const key = fit ?? (pose && poseNames.get(pose))
-  const visibility = atob(key ? (fitShade as Record<string, string>)[key] ?? gloveShade : gloveShade)
+  const visibility = atob(key ? (fitShade as Record<string, string>)[key] ?? fitShade.palm : gloveShade)
   if(visibility.length === panels.length){
     for(let j=0;j<panels.length;j++){
       const intensity=.18+.82*visibility.charCodeAt(j)/255
