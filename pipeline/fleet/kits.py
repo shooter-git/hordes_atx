@@ -373,7 +373,7 @@ if __name__ == '__main__':
         fit(model)
     top = lambda z: on(trooper.form().body, x=0, z=z)[1]
     was = lambda z: on(sedan.body, x=0, z=z)[1]
-    for_the_suv(model, ram, 1.10, .13, -.36)
+    for_the_suv(model, ram, 1.10, .17, -.36)
     for_the_suv(model, lambda m: lightbar(m, False), 1.06, top(.05) - was(.02), .05)
     for_the_suv(model, flares, 1.0, top(2.05) - was(1.86), .19)
     for_the_suv(model, jingle, 1.0, top(.95) - was(.52), .43)

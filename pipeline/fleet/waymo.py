@@ -104,7 +104,8 @@ def build():
             x, y = .038 * i + .019 * (j % 2), .545 + .034 * j
             if float(inside(np.array([x]), np.array([y]))[0]) < -.02:
                 q = on(B, x=x, y=y, side=-1) + [0, 0, .028]
-                fine.tube(GLOSS, [q + [.017 * np.cos(k), .015 * np.sin(k), 0] for k in np.arange(6) * pi / 3], .003, 4, closed=True)
+                k = np.arange(7) * pi / 3
+                fine.grid(np.array([q + np.stack([a * np.cos(k), b * np.sin(k), 0 * k], 1) for a, b in ((.0135, .0115), (.0200, .0180))]), GLOSS)
     ring = [on(B, x=x, y=y, side=-1) + [0, 0, -.001] for x, y in ((0, .518), (.29, .518), (.345, .62), (.378, .72), (.345, .79), (.30, .848), (0, .850))]
     fine.tube(GLOSS, ring, .007, 6)
     fine.box(GLOSS, on(B, x=0, y=.70, side=-1) + [0, .0, -.012], (.13, .085, .05), .015)
@@ -125,7 +126,7 @@ def build():
     fine.grid(np.array([[on(B, x=x, z=1.30) + [0, .002 + a, b] for x in lipz] for a, b in ((0, 0), (.012, .07), (.0, .15), (-.022, .145))]), PAINT, flip=True)
 
     # Corner pods, front and rear, then the camera mast on the wing.
-    pods = model.part('pods', err=(.0010, .005, .016))
+    pods = model.part('pods', err=(.0015, .005, .016))
     q = on(B, y=.88, z=-1.72)
     pod(pods, q + [.030, .055, 0], (.125, .085, .105), -1.15, WHITE)
     pod(pods, on(B, y=.93, z=-1.44) + [.02, .11, 0], (.045, .075, .05), -.9, WHITE)

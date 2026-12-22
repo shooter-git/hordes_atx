@@ -186,6 +186,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       float ao=vSurf.z;
       float metal=vSurf.x,rough=vTone.w;
       vec3 base=vTone.rgb;
+      ${glass ? '// Glass keeps its tint where others keep metal.\n      float tint=metal; metal=0.;' : ''}
       float gloss=1.;
       float gap=0.;
       vec3 glow=vec3(0.);
@@ -241,7 +242,9 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       float dust=wear.w*(low*low*(.25+.75*speck.r)+max(vFacing.y,0.)*.42*smoothstep(.36,.66,cloud.r)+(1.-ao)*.35*speck.r+.30*smoothstep(.52,.72,run)*(1.-flat3.y));
       dust=clamp(dust*(inside>.5?.3:1.),0.,.86)*(${is('grain')}?.7:1.);
       #ifdef CABIN
-      if(vLocal.z>-1.06) dust=wear.w*(max(vFacing.y,0.)*.16*smoothstep(.40,.70,cloud.r)+.05*speck.r);
+      // Laid out from the driver's eye, so nothing here is near the road; and
+      // a bonnet under more dust than this no longer shows its colour.
+      dust=wear.w*(max(vFacing.y,0.)*(vLocal.z>-1.06?.16:.10)*smoothstep(.40,.70,cloud.r)+.05*speck.r);
       #endif
       if(${is('head')}||${is('beacon')}||${is('screen')}||${is('decal')}) dust*=.4;
       float nick=0.;
@@ -349,7 +352,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       dirty*=mix(.45,1.,wiped);
       float sheen=.055+.945*grazing;
       float lit=dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,vec3(.3333))/max(.02,dot(base,vec3(.3333)));
-      float veil=mix(.22,.44,smoothstep(.1,.5,vLocal.z));
+      float veil=mix(mix(.22,.44,smoothstep(.1,.5,vLocal.z)),.93,tint);
       vec3 through=base*lit*.05;
       float hurt=max(wear.y,step(.83,fract(own*11.3))*.35);
       #ifdef CABIN
@@ -397,9 +400,9 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         // Lacquer over the colour: sharp sky and street at a glancing angle.
         float coatF=(.042+.93*grazing)*gloss*shiny*smoothstep(.1,.75,ao);
         #ifdef CABIN
-        if(vLocal.z>-1.06) coatF*=.35;
-        #endif
-        #ifdef CABIN
+        // A bonnet seen this flat would mirror nothing but sky, and black
+        // paint would pass for grey.
+        coatF=vLocal.z>-1.06?coatF*.35:min(coatF,(.042+.08*grazing)*gloss);
         // So close to the eye the probe's steps would show.
         vec3 bounced=street(ray,wp,.6);
         #else

@@ -133,10 +133,10 @@ def wheel(model, name, r, width, spokes=5, split=True):
 
 
 
-def truck_wheel(model, name, r, width, at, deep, mat=None):
+def truck_wheel(model, name, r, width, at, deep, mat=None, err=.0014):
     """A steel disc wheel with hand holes and a ring of nuts. deep is how far
     the disc sits inside the rim: little in front, a lot on a drive axle."""
-    t = model.part(name, mirror=False, kind='wheel', err=(.0014, .005, .016), at=at)
+    t = model.part(name, mirror=False, kind='wheel', err=(err, .005, .016), at=at)
     disc = ALLOY if mat is None else mat
     w, rim = width / 2, r * .56
     g = r - .012

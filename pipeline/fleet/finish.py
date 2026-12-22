@@ -51,3 +51,5 @@ RIDER = cell(1792, 576, 256, 192)
 STATERADIO = cell(1024, 896, 256, 112)
 BUSRADIO = cell(1280, 896, 256, 112)
 STATUS = cell(1536, 768, 256, 80)
+# Laid over HANDS ON in a car with nothing to put them on.
+HANDS_OFF = cell(1536, 864, 184, 36)

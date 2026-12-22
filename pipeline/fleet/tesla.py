@@ -8,30 +8,32 @@ from carbody import *
 
 def three():
     return Shape(
-        breadth=spline((-2.45, .77), (-2.15, .868), (-1.85, .908), (-1.44, .925), (-.9, .908), (0, .905), (.8, .912), (1.44, .926), (1.8, .910), (2.1, .872), (2.42, .79)),
+        breadth=spline((-2.45, .77), (-2.15, .868), (-1.85, .908), (-1.44, .925), (-.9, .908), (0, .905), (.8, .912), (1.44, .926), (1.8, .905), (2.1, .855), (2.42, .755)),
         tuck=spline((.14, .09), (.20, .045), (.28, .018), (.42, .006), (.56, .0), (.70, .002), (.80, .012)),
-        shoulder=spline((-2.4, .62), (-1.4, .775), (0, .835), (1.3, .885), (2.4, .93)),
-        deck=spline((-2.5, .47), (-2.34, .575), (-2.1, .680), (-1.8, .770), (-1.45, .846), (-1.1, .898), (-.4, .93), (.6, .955), (1.3, 1.0), (1.7, 1.05), (2.0, 1.088), (2.2, 1.098), (2.45, 1.08)),
+        shoulder=spline((-2.4, .62), (-1.4, .775), (0, .835), (1.3, .880), (2.4, .885)),
+        deck=spline((-2.5, .47), (-2.34, .575), (-2.1, .680), (-1.8, .770), (-1.45, .846), (-1.1, .898), (-.4, .93), (.6, .950), (1.3, .982), (1.7, 1.004), (2.0, 1.020), (2.2, 1.024), (2.45, .99)),
         nose=spline((.1, .15), (.18, .06), (.28, .012), (.40, .0), (.52, .010), (.62, .040), (.70, .095), (.85, .24)),
-        tail=spline((.1, .21), (.22, .085), (.34, .035), (.5, .016), (.65, .020), (.8, .034), (.92, .022), (1.02, .004), (1.10, .010)),
-        roof=spline((-1.35, .80), (-1.15, .902), (-.9, 1.048), (-.6, 1.225), (-.3, 1.362), (0, 1.428), (.25, 1.442), (.5, 1.434), (.8, 1.399), (1.1, 1.338), (1.4, 1.262), (1.7, 1.186), (1.95, 1.128), (2.12, 1.075), (2.25, 1.0)),
+        tail=spline((.1, .34), (.20, .215), (.30, .115), (.40, .048), (.50, .012), (.58, .0), (.68, .020), (.80, .052), (.90, .048), (.97, .022), (1.02, .016), (1.10, .04)),
+        roof=spline((-1.35, .80), (-1.15, .902), (-.9, 1.048), (-.6, 1.225), (-.3, 1.362), (0, 1.428), (.25, 1.442), (.5, 1.434), (.8, 1.399), (1.1, 1.338), (1.4, 1.254), (1.7, 1.160), (1.95, 1.070), (2.12, 1.000), (2.25, .93)),
         rail=spline((.85, .84), (.95, .802), (1.1, .732), (1.25, .656), (1.38, .588), (1.5, .52)),
         front=-2.36, rear=2.36, zf=-1.4375, zr=1.4375, rf=.334, rr=.334, cowl=-1.10, waist=.45, foot=.155,
-        bow=(.40, 2.5), stern=(.24, 3.0), scoop=.015, hollow=.006, crease=.22, crown=.030, power=-.016)
+        bow=(.40, 2.5), stern=(.30, 2.7), scoop=.015, hollow=.006, crease=.22, crown=.030, power=-.016)
 
 
 def why():
+    """Taller, on bigger wheels: a short bonnet, a high arched cabin and one
+    fast hatch from the roof to a raised lip."""
     return Shape(
-        breadth=spline((-2.45, .80), (-2.15, .898), (-1.85, .940), (-1.445, .960), (-.9, .944), (0, .940), (.8, .946), (1.445, .960), (1.8, .944), (2.1, .905), (2.45, .82)),
-        tuck=spline((.16, .10), (.24, .05), (.34, .018), (.50, .006), (.66, .0), (.80, .002), (.92, .012)),
-        shoulder=spline((-2.4, .74), (-1.4, .89), (0, .945), (1.3, 1.0), (2.4, 1.05)),
-        deck=spline((-2.55, .60), (-2.38, .715), (-2.14, .82), (-1.84, .902), (-1.45, .966), (-1.1, 1.012), (-.4, 1.045), (.6, 1.07), (1.3, 1.11), (1.7, 1.15), (2.0, 1.178), (2.2, 1.185), (2.45, 1.16)),
-        nose=spline((.12, .16), (.22, .06), (.34, .012), (.48, .0), (.62, .010), (.73, .040), (.82, .095), (.97, .24)),
-        tail=spline((.14, .22), (.28, .09), (.42, .035), (.6, .012), (.76, .016), (.92, .030), (1.04, .018), (1.13, .004), (1.22, .012)),
-        roof=spline((-1.35, .92), (-1.15, 1.018), (-.9, 1.165), (-.6, 1.350), (-.3, 1.505), (0, 1.590), (.3, 1.618), (.6, 1.612), (.9, 1.585), (1.2, 1.530), (1.5, 1.462), (1.8, 1.388), (2.02, 1.308), (2.18, 1.235), (2.3, 1.13)),
-        rail=spline((.95, .876), (1.06, .838), (1.2, .775), (1.35, .705), (1.5, .630), (1.68, .54)),
-        front=-2.395, rear=2.395, zf=-1.445, zr=1.445, rf=.355, rr=.355, cowl=-1.10, waist=.52, foot=.175, base=.99,
-        bow=(.40, 2.5), stern=(.24, 3.0), scoop=.015, hollow=.006, crease=.22, crown=.035, power=-.016)
+        breadth=spline((-2.45, .82), (-2.15, .912), (-1.85, .950), (-1.445, .968), (-.9, .952), (0, .948), (.8, .954), (1.445, .970), (1.8, .956), (2.1, .920), (2.45, .85)),
+        tuck=spline((.22, .10), (.30, .05), (.40, .018), (.55, .006), (.72, .0), (.88, .002), (1.0, .012)),
+        shoulder=spline((-2.4, .815), (-1.4, .975), (0, 1.035), (1.3, 1.085), (2.4, 1.085)),
+        deck=spline((-2.55, .70), (-2.38, .820), (-2.14, .930), (-1.84, 1.020), (-1.5, 1.080), (-1.26, 1.110), (-.4, 1.135), (.6, 1.155), (1.3, 1.195), (1.7, 1.212), (2.0, 1.225), (2.2, 1.226), (2.45, 1.195)),
+        nose=spline((.18, .15), (.28, .055), (.40, .010), (.55, .0), (.70, .008), (.82, .034), (.92, .085), (1.07, .22)),
+        tail=spline((.20, .24), (.32, .12), (.46, .045), (.62, .010), (.78, .0), (.93, .022), (1.06, .030), (1.15, .008), (1.25, .014)),
+        roof=spline((-1.52, .99), (-1.32, 1.098), (-1.05, 1.262), (-.75, 1.440), (-.45, 1.585), (-.15, 1.672), (.15, 1.708), (.5, 1.712), (.85, 1.692), (1.15, 1.652), (1.45, 1.585), (1.75, 1.478), (2.0, 1.360), (2.18, 1.252), (2.3, 1.13)),
+        rail=spline((1.04, .888), (1.14, .858), (1.28, .808), (1.42, .752), (1.56, .690), (1.78, .60)),
+        front=-2.395, rear=2.395, zf=-1.445, zr=1.445, rf=.378, rr=.378, cowl=-1.28, waist=.60, foot=.235, base=1.07,
+        bow=(.38, 2.6), stern=(.22, 3.2), scoop=.015, hollow=.006, crease=.22, crown=.035, power=-.016, square=2.4)
 
 
 def cab():
@@ -52,15 +54,19 @@ def saloon(name, S, hatch, wheel_):
     """Model 3 and Model Y: one face, two heights."""
     up = 1 if hatch else 0
     B = S.body
-    d = .115 * up
+    d = .190 * up
+    # The windscreen starts further forward on the taller car.
+    fwd = .17 * up
     belt = spline((-1.3, .915 + d), (-.8, .937 + d), (0, .962 + d), (1.0, 1.002 + d), (1.9, 1.05 + d))
-    day = S.daylight(belt, .075, front=-.90, rear=(1.60 + .10 * up, 1.10 + d + .03 * up, .62, .78))
+    day = S.daylight(belt, .075, front=-.90 - .13 * up, rear=(1.60 + .12 * up, 1.10 + d + .03 * up, .62, .78))
     post = lambda a, b: lambda x, y, z: (z - (a + (b - a) * (y - .98 - d) / .4)) * .95
     posts = [post(.035, -.02), post(.115, .055), post(1.03, .86), post(1.065, .895)]
-    wind = S.windscreen(-.27, -1.07)
+    wind = S.windscreen(-.27 - .06 * up, -1.07 - fwd)
     top = S.lid(-.10, .74 + .22 * up, .035)
-    back = S.lid(.86 + .22 * up, 1.90 + .14 * up, .06)
-    h = lambda y: y + .105 * up
+    back = S.lid(.86 + .22 * up, 1.86 + .26 * up, .06)
+    h = lambda y: y + .165 * up
+    # What is let into the tail sits lower on the saloon.
+    g_ = lambda y: h(y) - .052 + .010 * up
 
     def lamp(x, y, z):
         """A thin wedge, sharp at the nose and rising along the wing."""
@@ -75,13 +81,13 @@ def saloon(name, S, hatch, wheel_):
     def rear_lamp(x, y, z):
         """A bracket round the corner of the tail."""
         u = np.abs(x) + .55 * np.maximum(S.rear - .14 - z, 0)
-        g = smax(h(.845) + .015 * (u - .5) - y, y - h(.965) - .035 * (u - .5), .018)
-        g = smax(g, .56 + .9 * np.maximum(h(.90) - y, 0) - u, .02)
+        g = smax(g_(.845) + .015 * (u - .5) - y, y - g_(.965) - .035 * (u - .5), .018)
+        g = smax(g, .56 + .9 * np.maximum(g_(.90) - y, 0) - u, .02)
         g = smax(g, u - 1.13, .03)
         return np.where(z > 1.6, g, 1.)
     slot = front_shape([(-.56, h(.265)), (-.50, h(.215)), (.50, h(.215)), (.56, h(.265)), (.50, h(.300)), (-.50, h(.300))], .015, -1.95)
-    recess = rear_shape([(-.27, h(.60)), (.27, h(.60)), (.25, h(.775)), (-.25, h(.775))], .03, 1.9)
-    diff = rear_shape([(-.70, h(.17)), (.70, h(.17)), (.62, h(.335)), (-.62, h(.335))], .03, 1.8)
+    recess = rear_shape([(-.27, g_(.60)), (.27, g_(.60)), (.25, g_(.775)), (-.25, g_(.775))], .03, 1.9)
+    diff = rear_shape([(-.72, h(.15)), (.72, h(.15)), (.60, h(.355)), (-.60, h(.355))], .03, 1.7)
     doors = [line(smooth([(-.875, h(.25)), (-.905, h(.45)), (-.90, h(.68)), (-.865, h(.83)), (-.85, .945 + d)], 6)),
              line([(.095, h(.22)), (.10, h(.7)), (.085, .97 + d), (.02, 1.40 + d)]),
              line(smooth([(.90, h(.25)), (.93, h(.42)), (1.02, h(.62)), (1.13, h(.78)), (1.20, .93 + d), (1.205, 1.02 + d)], 6)),
@@ -89,27 +95,34 @@ def saloon(name, S, hatch, wheel_):
 
     def hood_side(x, y, z):
         g = np.abs(x) - (.735 + .075 * step(-2.0, -1.0, z))
-        return np.where((y > h(.62)) & (z < -.97) & (z > S.front + .27) & (np.abs(x) > .55), g, 1.)
+        return np.where((y > h(.62)) & (z < -.97 - fwd) & (z > S.front + .27) & (np.abs(x) > .55), g, 1.)
 
     def hood_front(x, y, z):
         return np.where((y > h(.56)) & (z < -1.6) & (np.abs(x) < .745), z - S.front - .245 - .28 * (np.abs(x) / .9) ** 2.6, 1.)
 
     def cowl(x, y, z):
-        return np.where((y > h(.8)) & (z < -.8) & (z > -1.4) & (np.abs(x) < .83), z + 1.105 - .14 * x * x, 1.)
-    boot = [lambda x, y, z: np.where((z > 1.72) & (y > h(.62)) & (np.abs(x) > .40), np.abs(x) - (.665 - .10 * (1 - step(h(.70), h(.95), y))), 1.),
-            lambda x, y, z: np.where((z > 1.9) & (np.abs(x) < .575), y - h(.585), 1.)]
+        return np.where((y > h(.8)) & (z < -.8 - fwd) & (z > -1.4 - fwd) & (np.abs(x) < .83), z + 1.105 + fwd - .14 * x * x, 1.)
+    boot = [lambda x, y, z: np.where((z > 1.72) & (y > g_(.62)) & (np.abs(x) > .40), np.abs(x) - (.665 + .03 * up - .10 * (1 - step(g_(.70), g_(.95), y))), 1.),
+            lambda x, y, z: np.where((z > 1.9) & (np.abs(x) < .575), y - g_(.585), 1.)]
     if not hatch:
-        boot.append(lambda x, y, z: np.where((y > 1.0) & (z > 1.7) & (np.abs(x) < .665), z - 1.945 + .10 * x * x, 1.))
+        boot.append(lambda x, y, z: np.where((y > .93) & (z > 1.7) & (np.abs(x) < .665), z - 1.905 + .10 * x * x, 1.))
     port = line(rounded([(1.62, h(.84)), (1.80, h(.845)), (1.80, h(.90)), (1.62, h(.895))], .02, 3)[list(range(12)) + [0]])
 
+    def clad(x, y, z):
+        """Dark sills; on the taller car also round the arches and along the
+        foot of both bumpers."""
+        if not hatch:
+            return np.where(np.abs(z) < 1.05, y - .232, 1.)
+        foot = y - .430 + .015 * step(1.7, 2.2, z) + .06 * step(-1.9, -2.3, z)
+        return np.where(np.abs(x) > .62, smin(foot, S.arch(y, z) - S.rf - .118, .05), foot)
+
     def tone(m):
-        # Dark sills, and the lower edge of both bumpers.
-        m.cut(lambda x, y, z: np.where(np.abs(z) < 1.05, y - h(.232), 1.))
-        m.paint(m.at(lambda x, y, z: np.where(np.abs(z) < 1.05, y - h(.232), 1.)) < 0, TRIM)
+        m.cut(clad)
+        m.paint(m.at(clad) < 0, TRIM)
     holes = dict(head=lamp, tail=rear_lamp, slot=slot, recess=recess, diff=diff)
     model = Model(name, wheels=[[S.track * s, S.rf, z] for z in (S.zf, S.zr) for s in (-1, 1)])
     m, part, out, glass, lip = shell(
-        model, S, ((0, .13, S.front - .06), (1.0, 1.48 + .18 * up, S.rear + .06)), S.opening(), (day, wind, back), holes,
+        model, S, ((0, .13, S.front - .06), (1.02, 1.48 + .29 * up, S.rear + .06)), S.opening(), (day, wind, back), holes,
         [side(q) for q in doors] + [hood_side, hood_front, cowl, *boot, side(port)], posts=posts, solid=(top,), sill=h(.178), paint=tone,
         edged=('head', 'tail', 'recess'))
     under = wells(model, S, m, lip, out)
@@ -139,17 +152,25 @@ def saloon(name, S, hatch, wheel_):
     q = on(B, y=h(.755), z=-1.02)
     fine.box(GLOSS, q, (.012, .030, .075), .004)
     # Black window trim, mirrors, wipers, plates and lettering.
-    fine.grid(spread(B, -.86, 1.30, lambda z: belt(z) - .006, ([-.004, .013, 0], [.005, .009, 0], [.0055, -.002, 0], [-.002, -.008, 0])), GLOSS, flip=True)
+    fine.grid(spread(B, -.86 - .12 * up, 1.30 + .1 * up, lambda z: belt(z) - .006, ([-.004, .013, 0], [.005, .009, 0], [.0055, -.002, 0], [-.002, -.008, 0])), GLOSS, flip=True)
     mirror(model, (S.half + .085, 1.005 + d, -.80), (.100, .058, .058), [([(S.half - .09, .945 + d, -.80), (S.half - .04, .955 + d, -.80), (S.half + .02, .975 + d, -.805)], [.030, .024, .022])])
     wipe = model.part('wiper', mirror=False, err=(.0008, .004, .02), far=0)
     for x0, x1, lift in ((-.62, .02, 0), (.02, .60, .024)):
-        P = [on(B, x=x, z=-1.045 + .12 * x * x + lift) + [0, .009, 0] for x in np.linspace(x0, x1, 7)]
+        P = [on(B, x=x, z=-1.045 - fwd + .12 * x * x + lift) + [0, .009, 0] for x in np.linspace(x0, x1, 7)]
         wipe.tube(TRIM, P, .0055, 5)
-    fine.grid(np.array([[on(B, x=x, z=-1.103 + .14 * x * x + q) + [0, .0015, 0] for x in np.linspace(0, .80, 9)] for q in (.012, .050)]), TRIM, flip=True)
-    plates = plate_pair(model, B, h(.615), h(.755), (h(.355),), rear_z=on(B, x=0, y=h(.69))[2] - .026)
-    across(plates, B, TESLA, -.25, .25, h(.815), h(.915), 1)
+    fine.grid(np.array([[on(B, x=x, z=-1.103 - fwd + .14 * x * x + q) + [0, .0015, 0] for x in np.linspace(0, .80, 9)] for q in (.012, .050)]), TRIM, flip=True)
+    plates = plate_pair(model, B, g_(.615), g_(.755), (h(.355),), rear_z=on(B, x=0, y=g_(.69))[2] - .026)
+    across(plates, B, TESLA, -.25, .25, g_(.815), g_(.915), 1)
     on_top(plates, B, TEE, -.045, .045, S.front + .29, S.front + .37, turned=True)
-    cabin(model, .37, .27 + d * .6, .955 + d, -.10 + .02 * up, screen=(0, .36, .21), dash_y=.92 + d, mat=SEAT, shelf=((1.24, .96 + d), (1.80, 1.02 + d)))
+    if hatch:
+        # A black lip where the glass ends: the only tail it has.
+        xs = np.linspace(0, .70, 9)
+        lip_z = lambda x: 2.150 - .16 * (x / .70) ** 2.4
+        rows = [[on(B, x=x, z=lip_z(x) + b) + [0, a, 0] for x in xs] for a, b in ((.001, -.10), (.020, -.03), (.034, .045))]
+        rows.append([p + [0, -.016, .006] for p in rows[-1]])
+        rows.append([on(B, x=x, z=lip_z(x) + .03) + [0, .001, 0] for x in xs])
+        fine.grid(np.array(rows), GLOSS, flip=True)
+    cabin(model, .37 + .10 * up, .27 + d * .6, .955 + d, -.10 - .03 * up, screen=(0, .36, .21), dash_y=.92 + d, mat=SEAT, shelf=((1.24, .96 + d), (1.72, .975 + d)))
     del under
     wheel_(model, S)
     return model
@@ -164,7 +185,7 @@ def model_three():
 def model_y():
     S = why()
     S.track, S.half = .818, .940
-    return saloon('modely', S, True, lambda m, S: spoke_wheel(m, 'wheel', S.rf, .250, None, 5, GLOSS, ALLOY, .062, .76))
+    return saloon('modely', S, True, lambda m, S: spoke_wheel(m, 'wheel', S.rf, .265, None, 5, GLOSS, ALLOY, .062, .78))
 
 
 def cybercab():
@@ -207,9 +228,9 @@ def cybercab():
     wipe = model.part('wiper', mirror=False, err=(.0008, .004, .02), far=0)
     wipe.tube(TRIM, [on(B, x=x, z=-.985 + .12 * x * x) + [0, .009, 0] for x in np.linspace(-.56, .50, 9)], .0055, 5)
     words = plate_pair(model, B, .365, .505, False)
-    letter(words, B, CYBERCAB, -.62, .20, .50, .76, -1, 12)
-    letter(words, B, CYBERCAB, -.62, .20, .50, .76, 1, 12)
-    on_top(words, B, CYBERCAB, -.34, .34, 1.52, 1.76)
+    letter(words, B, CYBERCAB, -.84, .36, .440, .840, -1, 18, .007, rows=12)
+    letter(words, B, CYBERCAB, -.84, .36, .440, .840, 1, 18, .007, rows=12)
+    on_top(words, B, CYBERCAB, -.42, .42, 1.46, 1.74, .007, n=13, rows=9)
     on_top(words, B, TEE, -.04, .04, -1.90, -1.83, turned=True)
     c, one = cabin(model, .33, .25, .93, .10, screen=(0, .42, .25), wheel=None, dash_y=.885, w=.76, rear=False, mat=SEAT)
     c.box(PANEL, (0, .40, .05), (.24, .16, .5), .04)

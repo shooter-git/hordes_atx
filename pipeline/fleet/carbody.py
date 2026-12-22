@@ -12,10 +12,17 @@ class Shape:
         self.crease, self.hollow, self.scoop, self.flare = .30, .010, 0., .017
         self.round = dict(front=.22, rear=.15, top=.13, foot=.05, roof=.17, join=.035)
         self.crown, self.power, self.back, self.wall = .045, .0, None, .92
+        # taper: how much the cabin narrows to its ends. square: 2 is a round
+        # wheel arch, more a squarer one.
+        self.taper, self.square = .035, 2.
         self.__dict__.update(k)
 
     def arch(self, y, z):
-        return np.minimum(np.hypot(y - self.rf, z - self.zf), np.hypot(y - self.rr, z - self.zr) - (self.rr - self.rf))
+        return np.minimum(self.far(y - self.rf, z - self.zf), self.far(y - self.rr, z - self.zr) - (self.rr - self.rf))
+
+    def far(self, dy, dz):
+        p = self.square
+        return np.hypot(dy, dz) if p == 2 else (np.abs(dy) ** p + np.abs(dz) ** p) ** (1 / p)
 
     def flank(self, y, z):
         s = self.breadth(z) - self.tuck(y)
@@ -55,7 +62,7 @@ class Shape:
     def house(self, x, y, z):
         a = np.abs(x)
         top = (y - (self.roof(self.q(x, z)) - .028 * (a / .6) ** 2.5)) * self.lean
-        side = a - self.rail(y) * (1 - .035 * ((z - self.middle) / 1.3) ** 2) + .012
+        side = a - self.rail(y) * (1 - self.taper * ((z - self.middle) / 1.3) ** 2) + .012
         g = smax(top, side * self.wall, self.round['roof'])
         if self.back is not None:
             z0, rake, k = self.back
@@ -69,7 +76,7 @@ class Shape:
     def opening(self, r=.055):
         def f(x, y, z):
             def one(h, zc):
-                return np.where(y < h, np.abs(z - zc), np.hypot(y - h, z - zc)) - h - r
+                return np.where(y < h, np.abs(z - zc), self.far(y - h, z - zc)) - h - r
             return np.where(np.abs(x) > .45, np.minimum(one(self.rf, self.zf), one(self.rr, self.zr)), 1.)
         return f
 
@@ -117,9 +124,10 @@ def rear_shape(points, r, zmin, fold=False):
     return lambda x, y, z: np.where(z > zmin, q(np.abs(x) if fold else x, y), 1.)
 
 
-def shell(model, S, bounds, opening, panes, holes, seams, posts=(), sealed=.020, h=.0125, paint=None, solid=(), sill=None, edged=None):
+def shell(model, S, bounds, opening, panes, holes, seams, posts=(), sealed=.020, h=.0125, paint=None, solid=(), sill=None, edged=None, privacy=None):
     """Mesh the body, cut everything out of it and lay down shell and glass.
-    solid: panes drawn as gloss black, which nobody needs to see through."""
+    solid: panes drawn as gloss black, which nobody needs to see through.
+    privacy: glass behind this z is tinted dark."""
     lo, hi = bounds
     m = surface(S.body, lo, hi, h)
     m.cut(opening)
@@ -155,8 +163,15 @@ def shell(model, S, bounds, opening, panes, holes, seams, posts=(), sealed=.020,
     out = model.part('body', lift=.07)
     glass = model.part('glass', kind='glass')
     out.mesh(part['shell'])
-    glass.mesh(part['glass'], GLASS, .006)
-    out.wall(part['glass'], .012, GLOSS)
+    pane = part['glass']
+    pane.mat[:] = GLASS if privacy is None else np.where(pane.centre()[:, 2] > privacy, PRIVACY, GLASS)
+    if privacy is not None:
+        # A nearly flat back pane shows every wobble of its few corners.
+        tail_ = pane.n[:, 2] > .7
+        n = np.stack([.10 * pane.p[:, 0], .0 * pane.p[:, 0] + .10, .0 * pane.p[:, 0] + 1], 1)
+        pane.shade = np.where(tail_[:, None], n / np.linalg.norm(n, axis=1)[:, None], pane.n)
+    glass.mesh(pane, None, .006)
+    out.wall(pane, .012, GLOSS)
     return m, part, out, glass, lip
 
 
@@ -165,7 +180,7 @@ def wells(model, S, m, lip, out, inner=.56, trim=PAINT, r=.075):
     under = model.part('under', err=(.002, .008, .02), far=1)
     a = m.p[lip[:, 0]]
     near = np.minimum(np.hypot(a[:, 1] - S.rf, a[:, 2] - S.zf) - S.rf, np.hypot(a[:, 1] - S.rr, a[:, 2] - S.zr) - S.rr)
-    lip = lip[near < .13]
+    lip = lip[near < (.13 if S.square == 2 else .24)]
     out.strip(m.p, m.p - [.022, 0, 0], lip[:, ::-1], trim)
     under.strip(m.p - [.022, 0, 0], m.p - [.34, 0, 0], lip[:, ::-1], UNDER)
     for hub, h in ((S.zf, S.rf), (S.zr, S.rr)):
@@ -247,7 +262,7 @@ def aero_wheel(model, name, r, width, at, spokes=10, cover=ALLOY, face=TRIM, slo
 
 def spoke_wheel(model, name, r, width, at, spokes=15, mat=GLOSS, hub=STEEL, wide=.016, rimr=.72):
     """Many slim spokes, or a few broad ones."""
-    t = model.part(name, mirror=False, kind='wheel', err=(.0009, .004, .014), at=at)
+    t = model.part(name, mirror=False, kind='wheel', err=(.0015 if spokes > 8 else .0009, .004, .014), at=at)
     w, rim, g = width / 2, r * rimr, r - .007
     tread = [(-w, r - .03), (-w + .012, r - .006), (-w * .62, r), (-w * .60, g), (-w * .46, g), (-w * .44, r), (-w * .10, r), (-w * .08, g), (w * .08, g), (w * .10, r), (w * .44, r), (w * .46, g), (w * .60, g), (w * .62, r), (w - .012, r - .006), (w, r - .028)]
     t.lathe(TYRE, [(-w + .03, rim - .02), (-w + .01, rim), (-w - .004, r - .06)] + tread + [(w + .006, r - .055), (w + .003, rim + .02), (w - .012, rim + .004)], n=44, sharp=30)
@@ -266,9 +281,9 @@ def spoke_wheel(model, name, r, width, at, spokes=15, mat=GLOSS, hub=STEEL, wide
     return t
 
 
-def letter(p, f, uv, z0, z1, y0, y1, side_, n=10, lift=.004, mat=DECAL):
+def letter(p, f, uv, z0, z1, y0, y1, side_, n=10, lift=.004, mat=DECAL, rows=5):
     """Lettering laid over a flank so that it reads along the car."""
-    v = np.linspace(0, 1, 5)
+    v = np.linspace(0, 1, rows)
     z = z0 + (z1 - z0) * np.linspace(0, 1, n)
     P = np.array([[(on(f, y=y0 + (y1 - y0) * b, z=a) + [lift, 0, 0]) * [side_, 1, 1] for a in (z if side_ < 0 else z[::-1])] for b in v])
     a, b, c, d = uv
@@ -296,9 +311,9 @@ def across(p, f, uv, x0, x1, y0, y1, end, n=9, lift=.004, mat=DECAL):
         r[..., 8] = b + (d - b) * r[..., 8]
 
 
-def on_top(p, f, uv, x0, x1, z0, z1, lift=.004, mat=DECAL, turned=False, n=7):
+def on_top(p, f, uv, x0, x1, z0, z1, lift=.004, mat=DECAL, turned=False, n=7, rows=5):
     """Lettering on an upper surface, read from behind (or from ahead)."""
-    xs, zs = np.linspace(x0, x1, n), np.linspace(z1, z0, 5)
+    xs, zs = np.linspace(x0, x1, n), np.linspace(z1, z0, rows)
     P = np.array([[on(f, x=abs(q) + 1e-4, z=z) * [np.sign(q) or 1, 1, 1] + [0, lift, 0] for q in xs] for z in zs])
     if turned:
         P = P[::-1, ::-1]

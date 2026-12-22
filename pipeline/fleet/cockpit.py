@@ -269,8 +269,10 @@ def cabin(name, c):
         q = np.array([off + .062, -.352, -.665])
         tablet(d, q, turn(-.16), .345, .215, MAPSCREEN, .006)
         d.tube(TRIM, [q + [0, -.02, -.01], q + [0, -.06, -.10]], .022, 8)
-        if c.get('steer', True):
-            readout(model, q + turn(-.16) @ np.array([-.1105, .050, .009]), -.16, .058)
+        T = turn(-.16)
+        readout(model, q + T @ np.array([-.1105, .050, .009]), -.16, .058)
+        if not c.get('steer', True):
+            d.decal(SCREEN, [q + T @ np.array(k) for k in ((-.1720, -.0415, .0088), (-.0490, -.0415, .0088), (-.0490, -.0165, .0088), (-.1720, -.0165, .0088))], HANDS_OFF)
 
     # Glass: a bowed windscreen, side panes and the back light.
     glass = centred(model, 'glass', kind='glass', err=(0, 0, 0))
@@ -382,6 +384,11 @@ def cabin(name, c):
     return model, d, shell, glass, surf
 
 
+def scuttle(p, edge):
+    """From the bonnet down behind the dash: the road would show between."""
+    p.grid(np.array([np.array(edge) + o for o in ([0, -.002, 0], [0, -.012, .03], [0, -.16, .06])]), TRIM, flip=True)
+
+
 def bonnet(model, source, hinge, tip, span, nose_z, edge, mat=PAINT):
     """The painted bonnet ahead, taken from the real body and brought up to
     the height it has always shown at."""
@@ -402,6 +409,7 @@ def bonnet(model, source, hinge, tip, span, nose_z, edge, mat=PAINT):
         P.append(row)
         S.append(sr)
     h.grid(np.array(P), mat, s=np.array(S))
+    scuttle(h, P[0])
 
 
 def wipers(p, y, z, runs):
@@ -468,13 +476,13 @@ def suv():
     c = CABS['trooper']
     model, d, shell, glass, surf = cabin('trooper-cab', c)
     S = trooper.form()
-    bonnet(model, S, -.378, -.490, lambda z: .97, -2.50, lambda z: .88 + .03 * step(-2.3, -1.1, z), PAINT2)
+    bonnet(model, S, -.380, -.482, lambda z: .98, -2.52, lambda z: .88 + .03 * step(-2.3, -1.1, z), PAINT2)
     wipers(shell, -.372, -1.075, ((-.72, .02), (.04, .72)))
     back_seat(shell, .82, 1.05, shelf=False)
     # The push bar's hoops stand above the bonnet's nose.
     for s in (-1, 1):
         for x in (.395, .485):
-            shell.tube(TRIM, smooth([(s * x, -.62, -2.64), (s * x, -.50, -2.65), (s * x, -.455, -2.60), (s * x, -.50, -2.55)], 4), .021, 8)
+            shell.tube(TRIM, smooth([(s * x, -.62, -2.64), (s * x, -.50, -2.65), (s * x, -.453, -2.60), (s * x, -.50, -2.55)], 4), .021, 8)
     return finish(model, c)
 
 
@@ -606,6 +614,14 @@ def electric_bonnet():
     return berth(model, .37)
 
 
+def tall_bonnet():
+    """The Model Y's: short, and further below a driver who sits higher."""
+    import tesla
+    model = Model('modely-hood')
+    bonnet(model, tesla.why(), -.396, -.590, lambda z: .87, -2.02, lambda z: .765)
+    return berth(model, .37)
+
+
 def wedge_bonnet():
     model = Model('cybertruck-hood')
     h = centred(model, 'hood', err=(.0008, .004, .014), lift=.05)
@@ -614,6 +630,7 @@ def wedge_bonnet():
         z, y, half = -1.075 - 1.55 * t, -.385 - .255 * t, .88 + .06 * t
         rows.append([(half * u, y - .012 * abs(u), z) for u in np.linspace(-1, 1, 9)])
     h.grid(np.array(rows), STAINLESS)
+    scuttle(h, rows[0])
     return berth(model, .37)
 
 
@@ -730,7 +747,7 @@ def paddle_view():
 
 VIEWS = dict(sedan=car, police=patrol, trooper=suv, state=lambda: patrol('state-cab', STATERADIO, .44, .98), pickup=truck, bus=coach, fire=engine,
              bike=lambda: bike_view(small.bike, 'bike-cab'), scooter=lambda: bike_view(small.scooter, 'scooter-cab'), pedicab=lambda: bike_view(small.pedicab, 'pedicab-cab'),
-             cart=cart_view, kayak=paddle_view, pontoon=boat_view, tesla=electric, teslahood=electric_bonnet, wedge=wedge_bonnet, cybercab=robocab, waymo=ride, zoox=carriage)
+             cart=cart_view, kayak=paddle_view, pontoon=boat_view, tesla=electric, teslahood=electric_bonnet, yhood=tall_bonnet, wedge=wedge_bonnet, cybercab=robocab, waymo=ride, zoox=carriage)
 
 if __name__ == '__main__':
     for k in sys.argv[2:] or VIEWS:

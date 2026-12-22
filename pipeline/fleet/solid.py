@@ -163,8 +163,13 @@ class Mesh:
             p = p - np.clip(d, -.5 * self.h, .5 * self.h)[:, None] * g
         return p
 
+    # Set where a pane should be shaded smoother than it is.
+    shade = None
+
     @property
     def n(self):
+        if self.shade is not None:
+            return self.shade
         g = self.grad(self.p)
         g[self.mid, 0] = 0
         return g / np.maximum(np.linalg.norm(g, axis=1), 1e-9)[:, None]

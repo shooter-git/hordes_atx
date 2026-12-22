@@ -259,8 +259,8 @@ export const hulls:Record<string,[number,number,number,number]>={
  'Fire truck':[1.45,4.79,4.56,3.17],'Golf cart':[.68,1.22,1.2,1.88],Kayak:[.4,1.87,1.87,.53],'Pontoon boat':[1.21,3.11,2.96,1.4],
  'Paramotor':[.74,.48,.81,1.75],
  'Grackle':[.62,1.26,1.18,1.12],
- 'Tesla Model 3':[.95,2.36,2.36,1.45],'Tesla Model Y':[.98,2.4,2.4,1.62],Cybertruck:[1.06,2.86,2.88,1.8],Cybercab:[.91,2.23,2.23,1.42],
- Waymo:[.98,2.34,2.34,1.6],Zoox:[.95,1.76,1.76,1.95],'State trooper SUV':[1.06,2.88,2.74,1.94],
+ 'Tesla Model 3':[.95,2.36,2.36,1.45],'Tesla Model Y':[.99,2.4,2.4,1.72],Cybertruck:[1.06,2.86,2.88,1.8],Cybercab:[.91,2.23,2.23,1.42],
+ Waymo:[.98,2.34,2.34,1.6],Zoox:[.95,1.76,1.76,1.95],'State trooper SUV':[1.08,2.88,2.76,1.99],
 }
 const walker=.3
 // Signed clearance from a point to a vehicle's outline, negative inside it.

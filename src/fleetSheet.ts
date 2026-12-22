@@ -213,18 +213,18 @@ export async function drawLettering() {
   spaced('WAYMO', 1664, 328, 256, 48, '#6c7175', plain(40))
   spaced('ZO', 1926, 258, 52, 30, '#e4e8e8', plain(30))
   spaced('OX', 1926, 288, 52, 30, '#e4e8e8', plain(30))
-  // Cybercab, as if sprayed: a few hard strokes a letter.
+  // Cybercab, as if cut from tape: a few hard strokes a letter.
   const strokes: Record<string, number[][]> = {
-    C: [[9, 1, 1, 3, 1, 8, 8, 10]], Y: [[1, 1, 5, 5], [10, 0, 3, 12]], B: [[2, 0, 1, 10], [1, 1, 8, 3, 2, 5, 9, 8, 1, 10]],
-    E: [[9, 1, 1, 2, 2, 5, 7, 5], [2, 5, 1, 9, 9, 9]], R: [[1, 11, 2, 1, 8, 2, 2, 6, 10, 11]], A: [[0, 11, 5, 0, 9, 11], [1, 7, 9, 6]],
+    C: [[8, 0, 2, 0, 0, 3, 0, 9, 2, 12, 8, 12]], Y: [[0, 0, 4, 6, 8, 0], [4, 6, 4, 12]], B: [[0, 6, 6, 6, 8, 8, 8, 10, 6, 12, 0, 12, 0, 0, 6, 0, 7, 2, 7, 4, 5, 6]],
+    E: [[8, 0, 0, 0, 0, 12, 8, 12], [0, 6, 6, 6]], R: [[0, 12, 0, 0, 6, 0, 8, 2, 8, 4, 6, 6, 0, 6], [4, 6, 8, 12]], A: [[0, 12, 4, 0, 8, 12], [1.5, 8, 6.5, 8]],
   }
   c.strokeStyle = '#1b1a18'
-  c.lineWidth = 8
-  c.lineCap = 'round'
+  c.lineWidth = 11
+  c.lineCap = 'square'
   ;[...'CYBERCAB'].forEach((ch, i) => {
     for (const run of strokes[ch]) {
       c.beginPath()
-      for (let k = 0; k < run.length; k += 2) c[k ? 'lineTo' : 'moveTo'](1294 + i * 46 + run[k] * 4.6, 400 + (i % 2) * 8 + run[k + 1] * 7.4 - run[k] * 0.9)
+      for (let k = 0; k < run.length; k += 2) c[k ? 'lineTo' : 'moveTo'](1296 + i * 46 + run[k] * 3.9, 408 + run[k + 1] * 6.8 - run[k] * 0.7)
       c.stroke()
     }
   })
@@ -388,6 +388,9 @@ export async function drawLettering() {
   words('mph', 1548, 822, 90, 22, '#8f9aa1', narrow(20))
   words('NOT IN SERVICE', 1664, 776, 124, 28, '#7fb8f0', narrow(23))
   words('DRIVER REQUIRED', 1664, 806, 124, 28, '#e2a24a', narrow(23))
+  c.fillStyle = '#0b0e11'
+  c.fillRect(1536, 864, 184, 36)
+  words('NO DRIVER', 1536, 864, 184, 36, '#e2a24a', narrow(30), 0.8)
   c.fillStyle = '#04070a'
   c.fillRect(1536, 512, 512, 64)
   words('SERVICE PAUSED', 1536, 512, 512, 64, '#bfe3ef', narrow(56), 0.8)

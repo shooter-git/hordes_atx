@@ -273,7 +273,7 @@ const coats: Record<string, number[]> = {
   'E-scooter': [0x3ab897],
   Kayak: [0xe88726, 0x3d7f4a, 0xb8322a],
   'Tesla Model 3': [0xd9dadb, 0x14161a, 0x53585e, 0x1f3f78, 0x8f1220],
-  'Tesla Model Y': [0xd9dadb, 0x53585e, 0x14161a, 0x8f1220, 0x1f3f78],
+  'Tesla Model Y': [0xd9dadb, 0x7d8388, 0x8f1220, 0x1f3f78],
   Cybertruck: [0x9b9fa1],
   Cybercab: [0x9d865c],
   Waymo: [0xe2e4e5],
@@ -368,13 +368,13 @@ const lampsAt: Record<string, { head?: number[]; tail?: number[] }> = {
   Pedicab: { head: [0, 0.865, -0.52], tail: [0.44, 0.62, 1.52] },
   Bike: { head: [0, 0.845, -0.52], tail: [0, 0.53, 0.9] },
   'E-scooter': { head: [0, 1.02, -0.42], tail: [0, 0.245, 0.58] },
-  'Tesla Model 3': { head: [0.7, 0.6, -2.2], tail: [0.74, 0.9, 2.2] },
-  'Tesla Model Y': { head: [0.72, 0.71, -2.25], tail: [0.76, 1.01, 2.25] },
+  'Tesla Model 3': { head: [0.7, 0.6, -2.2], tail: [0.74, 0.85, 2.15] },
+  'Tesla Model Y': { head: [0.72, 0.77, -2.25], tail: [0.76, 1.07, 2.25] },
   Cybertruck: { head: [0.7, 0.99, -2.8], tail: [0.6, 1.2, 2.85] },
   Cybercab: { head: [0.62, 0.59, -2.05], tail: [0.6, 0.79, 2.1] },
   Waymo: { head: [0.68, 0.78, -2.2], tail: [0.74, 0.98, 2.2] },
   Zoox: { head: [0.455, 0.775, -1.66], tail: [0.455, 0.775, 1.66] },
-  'State trooper SUV': { head: [0.74, 0.85, -2.6], tail: [0.86, 1.2, 2.66] },
+  'State trooper SUV': { head: [0.75, 0.86, -2.6], tail: [0.93, 1.24, 2.68] },
 }
 const glowFinish = new T.ShaderMaterial({
   transparent: true,
@@ -509,7 +509,7 @@ export const cabinFiles: Record<string, string[]> = {
   Kayak: ['kayak-cab'],
   'Pontoon boat': ['pontoon-cab'],
   'Tesla Model 3': ['tesla-cab', 'tesla-hood'],
-  'Tesla Model Y': ['tesla-cab', 'tesla-hood'],
+  'Tesla Model Y': ['tesla-cab', 'modely-hood'],
   Cybertruck: ['tesla-cab', 'cybertruck-hood'],
   Cybercab: ['cybercab-cab'],
   Waymo: ['waymo-cab'],
@@ -590,7 +590,7 @@ function write(g: T.BufferGeometry, n: number) {
 export const installCabin = (name: string, kind: CabinKind) => cabins.set(name, kind)
 export const cabinReady = (name: string) => cabins.has(name)
 
-export type CabinState = { wear: Wear; steer?: T.Object3D; speed?: T.Object3D; hull?: T.Object3D; figures?: T.BufferGeometry; shown?: number; yaw?: number; turn: number; pace: number; push: number }
+export type CabinState = { wear: Wear; steer?: T.Object3D; speed?: T.Object3D; hull?: T.Object3D; figures: T.BufferGeometry[]; shown?: number; yaw?: number; turn: number; pace: number; push: number }
 export function modelledCabin(name: string, id = ''): T.Group | undefined {
   const kind = cabins.get(name)
   if (!kind) return
@@ -605,7 +605,7 @@ export function modelledCabin(name: string, id = ''): T.Group | undefined {
   const body = new T.Mesh(kind.body, surface)
   body.receiveShadow = !room
   group.add(body)
-  const state: CabinState = { wear, turn: 0, pace: 0, push: 0 }
+  const state: CabinState = { wear, figures: [], turn: 0, pace: 0, push: 0 }
   for (const m of kind.moving) {
     const plane = new T.Group(), mesh = new T.Mesh(m.geometry, surface)
     plane.position.copy(m.hub)
@@ -621,7 +621,7 @@ export function modelledCabin(name: string, id = ''): T.Group | undefined {
     mesh.position.set(...d.at)
     mesh.rotation.x = d.tilt
     group.add(mesh)
-    state.figures = mesh.geometry
+    state.figures.push(mesh.geometry)
     write(mesh.geometry, 0)
   }
   if (state.speed) state.speed.rotation.z = -sweep(0)
@@ -695,7 +695,8 @@ export function driveCabin(o: T.Object3D, v: Seen & { yaw: number }, toSun: T.Ve
   if (s.steer) s.steer.rotation.z = -s.turn
   if (s.speed) s.speed.rotation.z = -sweep(Math.min(1, (Math.abs(v.speed) * 2.237) / 100))
   const mph = Math.min(99, Math.round(Math.abs(v.speed) * 2.237))
-  if (s.figures && s.shown !== mph) write(s.figures, (s.shown = mph))
+  if (s.shown !== mph) for (const g of s.figures) write(g, mph)
+  s.shown = mph
   if (s.hull) s.hull.rotation.z = -sweep(T.MathUtils.clamp(v.hp / 100, 0, 1))
   s.wear.wear.value.y = Math.max(0, 1 - v.hp / 100)
   s.wear.lamps.value.set(night, 0.3 * night, 0, 0)

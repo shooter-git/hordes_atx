@@ -99,7 +99,7 @@ def build(folder):
     out = model.part('body', lift=.07, err=(.0018, .006, .018))
     glass = model.part('glass', kind='glass', err=(.002, .006, .018))
     fine = model.part('fine', err=(.001, .005, .02), far=1)
-    big = model.part('big', err=(.0015, .006, .02))
+    big = model.part('big', err=(.0022, .006, .02))
     lamps = model.part('lamps', err=(.001, .005, .02), far=1)
     beacons = model.part('beacons', err=(.001, .005, .016))
     under = model.part('under', err=(.003, .01, .03), far=1)
@@ -240,15 +240,16 @@ def build(folder):
     roof = lambda x, z: on(cab, x=x, z=z)[1]
     fine.box(SILVER, (0, roof(0, -2.25) + .11, -2.25), (.95, .20, .78), .05)
     fine.box(TRIM, (.20, roof(0, -2.25) + .11, -2.634), (.40, .012, .02), .004)
-    # The booster reel, crossways behind the cab.
+    # The booster reel, crossways behind the cab: across the middle, so not
+    # in a mirrored part.
     reel = (0, 2.88, -1.28)
     for u in (-.36, .36):
-        big.lathe(RED, [(u - .012, 0), (u - .012, .25), (u + .012, .25), (u + .012, 0)], reel, (1, 0, 0), 24)
+        rungs.lathe(RED, [(u - .012, 0), (u - .012, .25), (u + .012, .25), (u + .012, 0)], reel, (1, 0, 0), 24)
     for k in range(9):
         b_ = 2 * pi * np.arange(22) / 22
-        big.tube(RED, np.stack([0 * b_ - .30 + .075 * k, reel[1] + .19 * np.sin(b_), reel[2] + .19 * np.cos(b_)], 1), .036, 6, closed=True)
+        rungs.tube(RED, np.stack([0 * b_ - .30 + .075 * k, reel[1] + .19 * np.sin(b_), reel[2] + .19 * np.cos(b_)], 1), .036, 6, closed=True)
     for u in (-.40, .40):
-        big.box(STEEL, (u, 2.76, -1.28), (.03, .30, .20), .008)
+        rungs.box(STEEL, (u, 2.76, -1.28), (.03, .30, .20), .008)
     h = roof(.6, -3.92)
     lens = lambda x, y, z: smax(smax(np.abs(x - .66) - .40, np.abs(z + 3.92) - .13, .05), np.abs(y - h - .085) - .062, .04)
     s = surface(lens, (.22, h, -4.10), (1.10, h + .18, -3.74), .012, half=False)
@@ -307,8 +308,8 @@ def build(folder):
     d = model.part('driver', mirror=False, err=(.002, .01, .03), far=1)
     a = 2 * pi * np.arange(20) / 20
     d.tube(TRIM, np.stack([.22 * np.cos(a), .22 * np.sin(a), 0 * a], 1) @ turn(-.9).T + [-.55, 1.66, -3.84], .016, 6, closed=True)
-    truck_wheel(model, 'front', R, .30, front, .05, BRICK)
-    truck_wheel(model, 'rear', R, .33, rear, .17, BRICK)
+    truck_wheel(model, 'front', R, .30, front, .05, BRICK, .0021)
+    truck_wheel(model, 'rear', R, .33, rear, .17, BRICK, .0021)
     model.save(folder)
 
 

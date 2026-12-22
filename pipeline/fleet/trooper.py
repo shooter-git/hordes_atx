@@ -9,59 +9,73 @@ from police import cage, lightbar, pushbar, spotlight
 
 def form():
     return Shape(
-        breadth=spline((-2.75, .93), (-2.45, .985), (-2.1, 1.012), (-1.535, 1.026), (-.9, 1.016), (0, 1.014), (1.0, 1.016), (1.535, 1.026), (2.2, 1.012), (2.75, .985)),
-        tuck=spline((.30, .10), (.38, .04), (.48, .012), (.64, .0), (.85, .0), (1.0, .006), (1.12, .020), (1.26, .055)),
-        shoulder=spline((-2.7, 1.06), (-1.5, 1.115), (0, 1.13), (2.7, 1.15)),
-        deck=spline((-2.8, 1.04), (-2.66, 1.110), (-2.45, 1.160), (-2.1, 1.190), (-1.6, 1.208), (-1.2, 1.215), (-.6, 1.21), (.6, 1.22), (2.8, 1.23)),
-        nose=spline((.26, .18), (.36, .085), (.48, .025), (.62, .0), (.78, .0), (.94, .012), (1.06, .040), (1.16, .11), (1.28, .28)),
-        tail=spline((.26, .20), (.40, .08), (.54, .02), (.7, .0), (1.0, .005), (1.2, .02), (1.3, .03)),
-        roof=spline((-1.45, 1.05), (-1.22, 1.205), (-1.0, 1.375), (-.78, 1.545), (-.58, 1.690), (-.38, 1.795), (-.12, 1.862), (.2, 1.890), (.8, 1.905), (1.5, 1.900), (2.1, 1.888), (2.45, 1.870), (2.65, 1.84)),
-        rail=spline((1.0, .985), (1.22, .948), (1.4, .902), (1.6, .845), (1.78, .790), (1.95, .72)),
-        front=-2.675, rear=2.675, zf=-1.535, zr=1.535, rf=.412, rr=.412, cowl=-1.20, waist=.70, foot=.33, base=1.12, middle=.4, wrap=.05,
-        bow=(.17, 4.0), stern=(.10, 5.0), scoop=.014, hollow=.008, crease=.20, crown=.030, power=.022, flare=.022,
-        round=dict(front=.20, rear=.12, top=.09, foot=.04, roof=.13, join=.03), back=(2.665, .16, .10), wall=.95, lean=.80)
+        breadth=spline((-2.75, .955), (-2.45, 1.000), (-2.1, 1.018), (-1.535, 1.028), (-.9, 1.020), (0, 1.018), (1.0, 1.020), (1.535, 1.028), (2.2, 1.020), (2.75, 1.008)),
+        tuck=spline((.34, .10), (.42, .04), (.52, .012), (.68, .0), (.90, .0), (1.05, .004), (1.18, .014), (1.32, .040)),
+        shoulder=spline((-2.7, 1.150), (-1.5, 1.200), (0, 1.215), (2.7, 1.235)),
+        deck=spline((-2.8, 1.140), (-2.66, 1.195), (-2.45, 1.232), (-2.1, 1.252), (-1.6, 1.266), (-1.2, 1.275), (-.6, 1.275), (.6, 1.285), (2.8, 1.295)),
+        nose=spline((.32, .16), (.42, .070), (.54, .018), (.68, .0), (.86, .0), (1.02, .006), (1.14, .024), (1.24, .075), (1.36, .24)),
+        tail=spline((.32, .16), (.44, .06), (.58, .012), (.74, .0), (1.0, .0), (1.2, .004), (1.36, .012)),
+        roof=spline((-1.45, 1.11), (-1.22, 1.268), (-1.0, 1.445), (-.78, 1.622), (-.58, 1.772), (-.40, 1.868), (-.15, 1.925), (.2, 1.948), (.8, 1.960), (1.5, 1.960), (2.1, 1.954), (2.45, 1.946), (2.68, 1.936)),
+        rail=spline((1.06, 1.000), (1.28, .966), (1.46, .928), (1.66, .882), (1.84, .838), (1.98, .790)),
+        front=-2.675, rear=2.675, zf=-1.535, zr=1.535, rf=.432, rr=.432, cowl=-1.20, waist=.76, foot=.385, base=1.18, middle=.4, wrap=.03,
+        bow=(.13, 5.0), stern=(.055, 7.0), scoop=.012, hollow=.008, crease=.18, crown=.022, power=.026, flare=.026, taper=.006, square=3.4,
+        round=dict(front=.15, rear=.075, top=.075, foot=.04, roof=.095, join=.03), back=(2.668, .13, .055), wall=.96, lean=.84)
 
 
 def build():
     S = form()
     B = S.body
-    belt = spline((-1.4, 1.225), (0, 1.245), (2.7, 1.262))
-    day = S.daylight(belt, .105, front=-1.03, rear=(2.44, 1.3, .98, .20))
-    post = lambda a, b: lambda x, y, z: (z - (a + (b - a) * (y - 1.25) / .5)) * .97
-    posts = [post(.055, .0), post(.145, .09), post(1.075, 1.02), post(1.185, 1.13)]
+    belt = spline((-1.4, 1.292), (0, 1.310), (2.7, 1.322))
+    # The rear quarter glass stops well short of the tail: a broad pillar.
+    day = S.daylight(belt, .105, front=-1.03, rear=(2.055, 1.36, .955, .295))
+    post = lambda a, b: lambda x, y, z: (z - (a + (b - a) * (y - 1.31) / .5)) * .97
+    posts = [post(.055, .0), post(.145, .09), post(1.045, .985), post(1.165, 1.105)]
     wind = S.windscreen(-.50, -1.18, bow=.10)
-    back = rear_shape([(-.76, 1.29), (.76, 1.29), (.66, 1.74), (-.66, 1.74)], .06, 2.2)
-    grille = front_shape([(-.50, 1.005), (-.53, .70), (.53, .70), (.50, 1.005)], .04, -2.1)
-    jaw = front_shape([(-.66, .565), (-.58, .42), (.58, .42), (.66, .565)], .03, -2.1)
+    back = rear_shape([(-.79, 1.355), (.79, 1.355), (.725, 1.815), (-.725, 1.815)], .05, 2.2)
+    grille = front_shape([(-.52, 1.080), (-.54, .74), (.54, .74), (.52, 1.080)], .035, -2.1)
+    jaw = front_shape([(-.66, .62), (-.58, .475), (.58, .475), (.66, .62)], .03, -2.1)
 
     def lamp(x, y, z):
-        u = np.abs(x) + .7 * np.maximum(z - S.front - .16, 0)
-        g = smax(np.abs(y - .925 - .03 * (u - .7)) - .055, .575 - u, .02)
-        return np.where(z < -1.9, smax(g, u - 1.12, .02), 1.)
-    run = lambda x, y, z: np.where(z < -1.9, smax(np.abs(y - .79) - .070, np.abs(np.abs(x) - .715) - .105, .03), 1.)
-    tail_shape = poly(rounded([(2.34, .92), (2.9, .92), (2.9, 1.52), (2.50, 1.52), (2.44, 1.20)], .03))
-    tail = lambda x, y, z: np.where((np.abs(x) > .70) & (z > 2.0), smax(tail_shape(z, y), .80 - .30 * np.maximum(y - 1.2, 0) - np.abs(x), .012), 1.)
-    recess = rear_shape([(-.28, .80), (.28, .80), (.26, .985), (-.26, .985)], .03, 2.2)
-    doors = [line(smooth([(-.965, .46), (-1.0, .62), (-1.0, .92), (-.975, 1.12), (-.965, 1.24)], 6)),
-             line([(.10, .42), (.105, 1.24), (.045, 1.80)]),
-             line(smooth([(.965, .46), (.99, .66), (1.06, .90), (1.13, 1.08), (1.145, 1.26)], 6)),
-             line([(-.965, .455), (.965, .455)])]
-    hood = [lambda x, y, z: np.where((y > .98) & (z < -1.10) & (z > S.front + .13) & (np.abs(x) > .6), np.abs(x) - (.860 + .040 * step(-2.4, -1.2, z)), 1.),
-            lambda x, y, z: np.where((z < -2.2) & (np.abs(x) < .87), y - 1.022, 1.),
-            lambda x, y, z: np.where((y > 1.1) & (z < -.95) & (z > -1.5) & (np.abs(x) < .90), z + 1.225 - .10 * x * x, 1.)]
-    gate = [lambda x, y, z: np.where((z > 2.3) & (y > .66), np.abs(x) - (.80 - .12 * step(1.2, 1.75, y)), 1.),
-            lambda x, y, z: np.where((z > 2.3) & (np.abs(x) < .80), y - .665, 1.)]
+        u = np.abs(x) + .7 * np.maximum(z - S.front - .13, 0)
+        g = smax(np.abs(y - 1.020 - .02 * (u - .7)) - .055, .590 - u, .02)
+        return np.where(z < -1.9, smax(g, u - 1.14, .02), 1.)
+    run = lambda x, y, z: np.where(z < -1.9, smax(np.abs(y - .86) - .085, np.abs(np.abs(x) - .755) - .095, .03), 1.)
+
+    # Slim upright lamps let into the corner below the glass: red over
+    # clear over red, with dark bars between.
+    def upright(x, y, z):
+        u = np.abs(x) - .45 * np.maximum(S.rear - .02 - z, 0)
+        return np.where((z > 2.45) & (np.abs(x) > .7), smax(.868 - u, 2.565 - z, .02), 1.)
+    lens = lambda lo, hi: lambda x, y, z: smax(upright(x, y, z), np.abs(y - (lo + hi) / 2) - (hi - lo) / 2, .012)
+    bezel = lens(.905, 1.345)
+    recess = rear_shape([(-.30, .845), (.30, .845), (.28, 1.045), (-.28, 1.045)], .03, 2.2)
+    doors = [line(smooth([(-.960, .515), (-.985, .70), (-.985, 1.00), (-.965, 1.20), (-.96, 1.31)], 6)),
+             line([(.10, .47), (.105, 1.30), (.045, 1.86)]),
+             line(smooth([(.955, .515), (.965, .74), (1.00, .96), (1.09, 1.14), (1.115, 1.32)], 6)),
+             line([(-.960, .505), (.955, .505)])]
+    hood = [lambda x, y, z: np.where((y > 1.06) & (z < -1.10) & (z > S.front + .13) & (np.abs(x) > .6), np.abs(x) - (.880 + .036 * step(-2.4, -1.2, z)), 1.),
+            lambda x, y, z: np.where((z < -2.2) & (np.abs(x) < .89), y - 1.110, 1.),
+            lambda x, y, z: np.where((y > 1.16) & (z < -.95) & (z > -1.5) & (np.abs(x) < .92), z + 1.225 - .10 * x * x, 1.)]
+    gate = [lambda x, y, z: np.where((z > 2.3) & (y > .74), np.abs(x) - (.845 - .055 * step(1.36, 1.85, y)), 1.),
+            lambda x, y, z: np.where((z > 2.3) & (np.abs(x) < .845), y - .745, 1.)]
     model = Model('trooper', wheels=[[.862 * s, S.rf, z] for z in (S.zf, S.zr) for s in (-1, 1)])
+    # The deep rear bumper and the lower nose are bare dark plastic.
+    bumper = lambda x, y, z: np.where(z > 1.9, y - .70, 1.)
 
     def tone(m):
         # Only the bonnet is white.
         x, y, z = m.centre().T
-        lid = (np.abs(x) < .860 + .040 * step(-2.4, -1.2, z)) & (z < -1.225 + .10 * x * x) & (z > -2.75) & (y > 1.022)
+        lid = (np.abs(x) < .880 + .036 * step(-2.4, -1.2, z)) & (z < -1.225 + .10 * x * x) & (z > -2.75) & (y > 1.110)
         m.paint(lid, PAINT2)
-    m, part, out, glass, lip = shell(model, S, ((0, .30, -2.74), (1.08, 1.96, 2.74)), S.opening(.075), (day, wind, back),
-                                     dict(head=lamp, run=run, tail=tail, grille=grille, jaw=jaw, recess=recess), [side(q, .7) for q in doors] + hood + gate,
-                                     posts=posts, sill=.42, h=.0145, paint=tone, edged=('head', 'run', 'tail', 'grille', 'recess'))
-    wells(model, S, m, lip, out, .60, GLOSS, .09)
+        m.cut(bumper)
+        m.paint(m.at(bumper) < 0, TRIM)
+        m.cut(bezel)
+        m.paint(m.at(bezel) < 0, GLOSS)
+    lamps_ = dict(brake=lens(1.150, 1.330), reverse=lens(1.050, 1.135), turn=lens(.920, 1.035))
+    m, part, out, glass, lip = shell(model, S, ((0, .35, -2.74), (1.08, 2.02, 2.74)), S.opening(.070), (day, wind, back),
+                                     dict(head=lamp, run=run, **lamps_, grille=grille, jaw=jaw, recess=recess), [side(q, .7) for q in doors] + hood + gate,
+                                     posts=posts, sill=.47, h=.0145, paint=tone, edged=('head', 'run', 'grille', 'recess'), privacy=.10)
+    wells(model, S, m, lip, out, .60, GLOSS, .13)
     fine = model.part('fine', err=(.0008, .004, .02), far=1)
     lamps = model.part('lamps', err=(.0006, .004, .02), far=1)
     for k in ('head', 'run'):
@@ -70,61 +84,75 @@ def build():
         off = np.array([-.01, 0, .06])
         out.wall(w, 0, GLOSS, lambda p: p + off)
         out.tris(w.p[w.t] + off, w.n[w.t], GLOSS)
-    lamps.tube(BOWL, [on(B, x=x, y=y, side=-1) + [0, 0, .014] for x, y in ((.60, .925), (.70, .930), (.80, .934), (.87, .938))], .010, 6)
-    lamps.tube(BOWL, [on(B, x=x, y=y, side=-1) + [0, 0, .016] for x, y in ((.815, .855), (.815, .79), (.80, .73))], .008, 6)
-    for x in (.665, .755):
-        p = on(B, x=x, y=.79, side=-1) + [0, 0, .03]
-        lamps.box(BOWL, p + [0, 0, .015], (.075, .085, .04), .010)
-        lamps.lathe([GLOSS, CLEAR], [(-.004, .028), (.004, .026), (.012, 0)], p + [0, 0, -.004], (.05, 0, -1.), 12)
-    out.inset(part['tail'], .004, TAIL, GLOSS)
+    lamps.tube(BOWL, [on(B, x=x, y=y, side=-1) + [0, 0, .014] for x, y in ((.62, 1.020), (.72, 1.022), (.82, 1.025), (.89, 1.028))], .010, 6)
+    lamps.tube(BOWL, [on(B, x=x, y=y, side=-1) + [0, 0, .016] for x, y in ((.835, .935), (.835, .86), (.825, .79))], .008, 6)
+    for x, y in ((.715, .895), (.715, .822), (.785, .895), (.785, .822)):
+        p = on(B, x=x, y=y, side=-1) + [0, 0, .03]
+        lamps.box(BOWL, p + [0, 0, .015], (.060, .060, .04), .010)
+        lamps.lathe([GLOSS, CLEAR], [(-.004, .024), (.004, .022), (.012, 0)], p + [0, 0, -.004], (.05, 0, -1.), 12)
+    for k, mat in (('brake', TAIL), ('reverse', CLEAR), ('turn', TAIL)):
+        out.inset(part[k], .005, mat, GLOSS)
     recessed(out, part, dict(grille=(.08, UNDER, GLOSS), jaw=(.07, UNDER, TRIM), recess=(-.028, PAINT, PAINT)))
-    for i in range(6):
-        y = .725 + .050 * i
-        bar = np.array([on(B, x=x, y=y, side=-1) + [0, 0, .012] for x in np.linspace(0, .505, 7)])
+    for i in range(7):
+        y = .765 + .050 * i
+        bar = np.array([on(B, x=x, y=y, side=-1) + [0, 0, .012] for x in np.linspace(0, .515, 7)])
         fine.grid(np.array([bar + o for o in ([0, .012, .03], [0, .009, 0], [0, -.009, 0], [0, -.012, .03])]), GLOSS)
-    ring = [on(B, x=x, y=y, side=-1) + [0, 0, -.002] for x, y in ((0, .698), (.50, .698), (.528, .72), (.515, .86), (.500, .985), (.47, 1.008), (0, 1.008))]
+    ring = [on(B, x=x, y=y, side=-1) + [0, 0, -.002] for x, y in ((0, .738), (.51, .738), (.540, .76), (.530, .92), (.520, 1.060), (.49, 1.083), (0, 1.083))]
     fine.tube(GLOSS, ring, .010, 6)
     for k in range(3):
-        fine.tube(TRIM, [on(B, x=x, y=.45 + .038 * k, side=-1) + [0, 0, .03] for x in np.linspace(0, .57, 6)], .007, 5)
+        fine.tube(TRIM, [on(B, x=x, y=.505 + .038 * k, side=-1) + [0, 0, .03] for x in np.linspace(0, .57, 6)], .007, 5)
     # Bright line under the glass, roof rails, running boards, handles.
-    fine.grid(spread(B, -1.0, 2.36, lambda z: belt(z) - .006, ([-.004, .013, 0], [.007, .009, 0], [.008, -.002, 0], [-.002, -.008, 0]), 22), CHROME, flip=True)
-    rail_ = [on(B, x=.70, z=z) + [0, .035 if .1 < z < 2.2 else .0, 0] for z in (-.15, .10, .7, 1.4, 2.1, 2.35)]
+    fine.grid(spread(B, -1.0, 1.98, lambda z: belt(z) - .006, ([-.004, .013, 0], [.007, .009, 0], [.008, -.002, 0], [-.002, -.008, 0]), 20), CHROME, flip=True)
+    rail_ = [on(B, x=.76, z=z) + [0, .038 if .1 < z < 2.2 else .0, 0] for z in (-.10, .12, .7, 1.4, 2.15, 2.40)]
     fine.tube(GLOSS, smooth(rail_, 4), .017, 7)
-    fine.tube(TRIM, smooth([(.90, .42, -1.02), (1.02, .365, -.94), (1.035, .355, -.6), (1.035, .355, .6), (1.02, .365, .94), (.90, .42, 1.02)], 5), .045, 8)
-    fine.box(CHECKER, (1.035, .402, 0), (.085, .006, 1.7), .002)
-    for z, y in ((-.045, 1.090), (.93, 1.100)):
+    fine.tube(TRIM, smooth([(.90, .48, -1.00), (1.03, .420, -.92), (1.048, .410, -.6), (1.048, .410, .6), (1.03, .420, .92), (.90, .48, 1.00)], 5), .046, 8)
+    fine.box(CHECKER, (1.048, .458, 0), (.088, .006, 1.68), .002)
+    for z, y in ((-.045, 1.165), (.90, 1.172)):
         handle(fine, B, z, y, .026, .10, PAINT)
-    mirror(model, (1.135, 1.300, -.86), (.120, .095, .060), [([(.94, 1.225, -.85), (1.0, 1.24, -.855), (1.05, 1.26, -.86)], [.036, .028, .026])], .04)
+    # Flat black lips round the arches square them up.
+    for zc in (S.zf, S.zr):
+        a = np.linspace(-.02, pi + .02, 25)
+        k = (np.abs(np.sin(a)) ** S.square + np.abs(np.cos(a)) ** S.square) ** (-1 / S.square) * (S.rf + .092)
+        run_ = [on(B, y=float(np.clip(S.rf + r * np.sin(t), .44, 1.2)), z=float(zc + r * np.cos(t))) + [.004, 0, 0] for t, r in zip(a, k)]
+        fine.tube(TRIM, run_, .024, 6, flat=.5)
+    mirror(model, (1.150, 1.385, -.86), (.120, .105, .062), [([(.955, 1.295, -.85), (1.01, 1.315, -.855), (1.06, 1.335, -.86)], [.038, .030, .028])], .04)
     wipe = model.part('wiper', mirror=False, err=(.0008, .004, .02), far=0)
     for x0, x1, lift in ((-.72, .02, 0), (.02, .70, .024)):
         wipe.tube(TRIM, [on(B, x=x, z=-1.155 + .10 * x * x + lift) + [0, .010, 0] for x in np.linspace(x0, x1, 7)], .006, 5)
-    fine.grid(np.array([[on(B, x=x, z=-1.222 + .10 * x * x + q) + [0, .0015, 0] for x in np.linspace(0, .88, 9)] for q in (.012, .055)]), TRIM, flip=True)
-    fine.box(TRIM, (.42, .60, 2.70), (.84, .11, .05), .015)
-    fine.box(CHECKER, (.42, .658, 2.675), (.80, .006, .09), .002)
-    fine.tube(CHROME, smooth([(.66, .40, 2.1), (.70, .385, 2.45), (.72, .375, 2.68)], 4), .036, 10)
+    fine.grid(np.array([[on(B, x=x, z=-1.222 + .10 * x * x + q) + [0, .0015, 0] for x in np.linspace(0, .90, 9)] for q in (.012, .055)]), TRIM, flip=True)
+    # Tail: a step along the bumper, the hitch, a lip over the glass with the
+    # third brake lamp in it, and the exhaust.
+    fine.box(TRIM, (.47, .655, 2.700), (.94, .150, .070), .022)
+    fine.box(CHECKER, (.42, .733, 2.690), (.78, .006, .075), .002)
+    fine.box(UNDER, (.055, .545, 2.690), (.11, .085, .06), .010)
+    fine.box(CLEAR, (.60, .655, 2.737), (.11, .040, .008), .003)
+    lipz = np.linspace(0, .76, 8)
+    fine.grid(np.array([[on(B, x=x, z=2.44) + [0, a, b] for x in lipz] for a, b in ((.002, .02), (.010, .10), (.002, .165), (-.026, .160))]), PAINT, flip=True)
+    fine.box(TAIL, (.13, 1.913, 2.600), (.26, .018, .012), .003)
+    fine.tube(CHROME, smooth([(.66, .43, 2.1), (.70, .420, 2.45), (.72, .410, 2.66)], 4), .034, 10)
     # Patrol gear.
     top = lambda x, z: on(B, x=x, z=z)[1]
-    lightbar(model.part('bar', mirror=False, err=(.0006, .003, .010)), top, .05, .66, .115)
+    lightbar(model.part('bar', mirror=False, err=(.0006, .003, .010)), top, .05, .68, .115)
     push = model.part('push', err=(.001, .005, .02), far=1)
-    pushbar(push, -2.745, .12, .44, .74, .34)
+    pushbar(push, -2.745, .15, .44, .79, .34)
     for x in np.linspace(.05, .37, 5):
-        push.tube(TRIM, [(x, .60, -2.80), (x, 1.02, -2.80)], .007, 5)
+        push.tube(TRIM, [(x, .66, -2.80), (x, 1.10, -2.80)], .007, 5)
     extra = model.part('extra', mirror=False, err=(.0008, .004, .02), far=1)
-    spotlight(extra, np.array([-.945, 1.29, -.97]))
+    spotlight(extra, np.array([-.955, 1.365, -.97]))
     for x, z, h in ((.35, 1.6, .52), (-.35, 1.6, .34), (0, 2.1, .22)):
         t = top(abs(x), z)
         extra.lathe(TRIM, [(0, .022), (.02, .018), (.04, .006)], (x, t - .004, z), (0, 1, 0), 10)
         extra.tube(TRIM, [(x, t + .03, z), (x, t + .03 + h, z + .10)], [.004, .0025], 5)
-    cage(model.part('cage', err=(.001, .01, .03), far=0), .52, 1.22, 1.80, .88, .72)
-    words = plate_pair(model, B, .82, .96, (.545,), rear_z=on(B, x=0, y=.89)[2] - .028)
+    cage(model.part('cage', err=(.001, .01, .03), far=0), .52, 1.28, 1.86, .88, .76)
+    words = plate_pair(model, B, .875, 1.015, (.600,), rear_z=on(B, x=0, y=.945)[2] - .028)
     for s in (-1, 1):
-        letter(words, B, TROOPER, -1.80, -1.02, .985, 1.0825, s, 12, .006)
-        letter(words, B, TEXAS, -.74, -.12, .625, 1.09, s, 12, .006)
-        letter(words, B, HIGHWAY, -.82, -.04, .485, .615, s, 10, .006)
-        letter(words, B, UNIT, 2.02, 2.28, 1.02, 1.15, s, 6)
-    across(words, B, TROOPER, -.42, .42, 1.055, 1.16, 1)
-    cabin(model, .74, .55, 1.24, -.18, screen=(0, .30, .18), dash_y=1.21, w=.90, mat=SEAT)
-    spoke_wheel(model, 'wheel', S.rf, .275, None, 12, GLOSS, STEEL, .020, .70)
+        letter(words, B, TROOPER, -1.84, -1.00, 1.075, 1.180, s, 12, .006)
+        letter(words, B, TEXAS, -.74, -.12, .690, 1.155, s, 12, .007, rows=8)
+        letter(words, B, HIGHWAY, -.82, -.04, .545, .675, s, 10, .006)
+        letter(words, B, UNIT, 2.14, 2.44, 1.10, 1.25, s, 6)
+    across(words, B, TROOPER, -.42, .42, 1.120, 1.225, 1)
+    cabin(model, .80, .61, 1.31, -.18, screen=(0, .30, .18), dash_y=1.275, w=.90, mat=SEAT)
+    spoke_wheel(model, 'wheel', S.rf, .290, None, 12, GLOSS, STEEL, .020, .70)
     return model
 
 

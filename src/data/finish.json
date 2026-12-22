@@ -39,5 +39,6 @@
 ["strobe red","cfc6c6",0.12,0.0,"beacon"],
 ["strobe blue","c2c8d2",0.12,0.0,"beacon"],
 ["brick","7d120e",0.42,0.25,"paint"],
-["gold","c9952e",0.34,0.35,"paint"]
+["gold","c9952e",0.34,0.35,"paint"],
+["privacy","050607",0.04,1.0,"glass"]
 ]
