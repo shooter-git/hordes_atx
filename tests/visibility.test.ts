@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DirectionalLight, Box3, BoxGeometry, Mesh, PerspectiveCamera, Vector3 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { StreetVisibility, completeIndices, cullDecor, lendIndex } from '../src/streetVisibility'
+import { StreetVisibility, completeIndices, cullDecor, lendIndex, splitting } from '../src/streetVisibility'
 
 test('an occluder must cover all bearings, be closer, and hide the entire height', () => {
   const view = new StreetVisibility()
@@ -33,6 +33,14 @@ test('decorative culling restores all indexed triangles for other passes', () =>
   cullDecor(mesh)
   assert.equal(g.drawRange.count, g.index!.count)
   assert.deepEqual(Array.from(g.index!.array).sort(), before)
+})
+
+test('a batch split ahead of time and never in view is not drawn', () => {
+  const nowhere = { visible: () => false } as unknown as StreetVisibility
+  const mesh = new Mesh(new BoxGeometry(6, 6, 6, 8, 8, 8))
+  for (const _ of splitting(mesh));
+  cullDecor(mesh, nowhere)
+  assert.equal(mesh.geometry.drawRange.count, 0)
 })
 
 test('off-camera shadow casters survive partitioning on High, then leave on Low', () => {
