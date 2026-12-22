@@ -71,6 +71,7 @@ test('Waiting for shaders lets the page go on, with or without word from the dri
       {
         info: { programs: [program(0), program(5)] },
         extensions: { has: () => says },
+        getContext: () => ({ isContextLost: () => false }),
       } as unknown as T.WebGLRenderer,
       (share) => shares.push(share)
     )

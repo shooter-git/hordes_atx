@@ -636,14 +636,15 @@ export class GameView {
   }
   /**
    * Makes the shaders a run opens with before it starts, without holding up
-   * the page. `report` hears the share made so far.
+   * the page. `report` hears the share made so far. `plain` leaves out the
+   * sculpted infected.
    */
-  async prepare(sim: Simulation, p: Player, report?: (share: number) => void) {
+  async prepare(sim: Simulation, p: Player, report?: (share: number) => void, plain = false) {
     // Vehicles and infected that arrive later would bring theirs mid-frame.
     await Promise.all([
       loadFleet(),
       loadGorger(),
-      this.horde.dress(this.renderer, mobile || cfg.quality < 2),
+      plain || this.horde.dress(this.renderer, mobile || cfg.quality < 2),
     ])
     // One of each thing that may walk or drive into view, and a driver's seat.
     const gorger = new GorgerBody(),
