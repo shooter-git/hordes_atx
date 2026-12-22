@@ -49,5 +49,9 @@ so at night they gather. Only one at a time goes for each person; the rest circl
 Sculpt: `pipeline/creatures/drowned/`, on the kit in `pipeline/creatures/flesh.py`.
 Drawn by `src/creatures/drowned.ts`.
 
+It is 19,000 / 6,000 / 2,000 triangles near, middle and far, and 0.52 MB in the build.
+From far off its eyes and the water it pushes up are drawn larger than they are, as
+mist would, so it can be seen coming at sixty to a hundred metres, by night too.
+
 After a build, `node bench/lairs.mjs dist out High lake shore lakestrips` draws it in
 the lake.

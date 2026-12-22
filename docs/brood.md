@@ -24,11 +24,15 @@ No design, model, texture or picture by anyone else was used or followed.
 measurements: a skin over the floor and stairs that climbs whatever wall it
 meets and turns back under the ceiling, a web at 5.5 m in any room, cords from
 the crown to the walls, and roots to each of eight sacs. Both doors stay clear.
-The lobby's own lamps are out, and stay out;
-the core lights what stands near it (`hearth` in `src/creatures/flesh.ts`, a term in
-the creatures' own shaders, so no other shader in the city is compiled again). Outside, the growth breaks out
-round the street door and glows from within after dark: that is how to tell
-which building is taken.
+The lobby's own lamps are out, and stay out; the core lights what stands near it
+(`hearth` in `src/creatures/flesh.ts`, a term in the creatures' own shaders, so no
+other shader in the city is compiled again). It comes up before every blow.
+
+Outside, the growth breaks out round the street door, with sacs hung over it that
+are lit from inside and have something turning in them. By day it is the one thing
+on the street with no straight line in it; after dark it is the brightest thing at
+the foot of the building, from a hundred metres. That is how to tell which building
+is taken.
 
 ## The fight
 
@@ -68,6 +72,13 @@ you are still there. Shot off the web, it falls.
 Sculpts: `pipeline/creatures/brood/`, `pipeline/creatures/broodling/`, on the kit
 in `pipeline/creatures/flesh.py`; `build.py` bakes, `lair_paint.py` paints. Drawn by
 `src/creatures/brood.ts` and `src/creatures/broodling.ts`.
+
+| | Triangles near, middle, far | In the build |
+| --- | --- | --- |
+| Brood | 26,000 / 8,000 / 2,400 | 0.70 MB |
+| Crawler | 7,000 / 2,400 / 900 | 0.18 MB |
+
+The tissue in the room is one more mesh, grown when you go in, and the door's another.
 
 After a build, `node bench/lairs.mjs dist out High street lobby brood strips`
 draws it in its lobbies.
