@@ -1,0 +1,84 @@
+{
+ "songs": {
+  "austin-is-clear": {
+   "title": "Austin Is Clear",
+   "seconds": 28,
+   "bar": 2
+  },
+  "breach": {
+   "title": "Breach",
+   "seconds": 100,
+   "bar": 2,
+   "loop": {
+    "start": 0,
+    "end": 96,
+    "tail": 4
+   }
+  },
+  "congress-avenue": {
+   "title": "Congress Avenue",
+   "seconds": 132,
+   "bar": 2,
+   "loop": {
+    "start": 0,
+    "end": 128,
+    "tail": 4
+   }
+  },
+  "curfew": {
+   "title": "Curfew",
+   "seconds": 114.769,
+   "bar": 2.307692,
+   "loop": {
+    "start": 0,
+    "end": 110.76922916666666,
+    "tail": 4
+   }
+  },
+  "gorger": {
+   "title": "Gorger",
+   "seconds": 84,
+   "bar": 2,
+   "loop": {
+    "start": 0,
+    "end": 80,
+    "tail": 4
+   }
+  },
+  "grackle": {
+   "title": "Grackle",
+   "seconds": 100,
+   "bar": 2,
+   "loop": {
+    "start": 0,
+    "end": 96,
+    "tail": 4
+   }
+  },
+  "grid-down": {
+   "title": "Grid Down",
+   "seconds": 100,
+   "bar": 2,
+   "loop": {
+    "start": 0,
+    "end": 96,
+    "tail": 4
+   }
+  },
+  "hold-the-city": {
+   "title": "Hold the City",
+   "seconds": 132,
+   "bar": 2,
+   "loop": {
+    "start": 0,
+    "end": 128,
+    "tail": 4
+   }
+  },
+  "overrun": {
+   "title": "Overrun",
+   "seconds": 24.794,
+   "bar": 2
+  }
+ }
+}
