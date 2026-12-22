@@ -6,7 +6,7 @@ The world is dated before the Capital Express Central project. Buildings that [T
 
 ## Measured
 
-- **Outlines and heights**: City of Austin 2023 building footprints, unchanged in id and order. 90-odd first-row buildings past the play boundary came out of the distant skyline meshes and are drawn with the same kit. They have no collision because nobody can reach them.
+- **Outlines and heights**: City of Austin 2023 building footprints, unchanged in id and order. 92 first-row buildings past the play boundary came out of the distant skyline meshes and are drawn with the same kit. They have no collision because nobody can reach them.
 - **Roofs**: `pipeline/east_avenue.py roofs` fits nested flat levels or pitched wings to the 2017 USGS flight ([Central Texas B1](https://www.sciencebase.gov/catalog/item/5dcbcdc4e4b06957975ecce7)), as for the university blocks. A building newer than the flight takes the City height. Small ones get a gabled roof of the usual pitch, marked `n` in the data.
 - **Ground**: `ground` compares the 10 m terrain with class 2 returns. Cells that miss by 0.3 m or more get a 2.5 m correction, up to 5 m, on the banks, terraces and lots. Walkers, zombies and the drawn ground read the same values. It stops at the freeway's own ground sheet, police headquarters and Rainey Street, and fades to nothing where the refined cells end.
 - **Retaining walls**: `site` finds narrow steps of 1.15 m or more in the class 2 returns, clear of buildings, roads, the freeway's own ground and Waller Creek. The game draws them as limestone walls with a gravel bed behind, at the surveyed foot and crown, and they block the way. Their stone is inferred.
@@ -36,3 +36,9 @@ No photograph, texture or logo ships with the game. No Google imagery was used a
 ## Checks
 
 `tests/east-avenue.test.ts` draws every building near and far, checks that footings reach the ground, that cars fit under the canopies, that the refined ground meets the coarse terrain without gaps, and that posts and trees stand clear of walls.
+
+## Open
+
+- Ordinary houses and shops have the right place, size and roof but typical fronts.
+- Chain-link fences are drawn but do not stop anyone, so nobody is penned in.
+- The play boundary still runs along the freeway, so most of the east side is seen and not entered.
