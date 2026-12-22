@@ -158,7 +158,8 @@ export function reload(kind: Kind, j: Job): Work {
   }
   if (kind === 'gate') {
     // One round a cycle, pressed through the gate in the receiver's right side.
-    w.gun = { x: -0.02, y: 0.015, z: 0.03, rx: 0.12, ry: 0.22, rz: 0.5 }
+    // The rifle lies over on its left, so the gate faces up to the eye.
+    w.gun = { x: -0.07, y: 0.02, z: 0, rx: 0.12, ry: 0.02, rz: 1.1 }
     const h = along([
       [0, 0.07, -0.2, 0.05, 0.4, 0, 0.3],
       [0.4, 0.045, 0.03, -0.02, 0.2, 0, 0.5],

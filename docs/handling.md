@@ -17,8 +17,10 @@ a shot lifts the view and how fast that settles, stagger and push, pace while ca
 - **Bodies** lose their footing (`stun`), are driven back (`shove`), and crawl once their legs have taken 45 damage.
   A heavy gives a third of the ground; the Gorger and the lake's dead give none.
 - **A Molotov** leaves a pool burning for five seconds outdoors.
+- **The rifle** is tight for a burst. Held down from the hip it climbs and spreads, which is what keeps a crowd from
+  being mown down in one magazine; aimed fire stays close.
 
-`node --import tsx bench/arsenal.mjs [source directory]` prints time to kill and a crowd's toll for every weapon. Run it
+`node --import tsx bench/arsenal.mjs [source directory] [weapon,weapon]` prints time to kill and a crowd's toll for every weapon. Run it
 on the old and the new source before changing a row.
 
 ## Motion, in the hands
