@@ -162,3 +162,4 @@ export const balloonScenes = {
   },
 }
 balloonScenes['kits-phone'].begin += `;window.use_ = ${use.aboard}`
+balloonScenes['kits-found-night'] = { ...balloonScenes['kits-found'], begin: begin(22, []) }
