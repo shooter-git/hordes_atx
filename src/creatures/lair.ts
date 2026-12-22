@@ -72,8 +72,8 @@ fine = pow(ridge(m * 3.1 + 5.), 4.);
 tile = texture2D(skin, vMetre * .55);
 float net = step(.5, vGrown.z) * step(vGrown.z, 1.5), sac = step(2.5, vGrown.z);
 float body = vGrown.x * 1.25 + (.42 * cord + .22 * fine + .3 * (texture2D(skin, vMetre * .19).a - .5)) * smoothstep(0., .22, vGrown.x) - .3 * wilt;
-// Flesh thins to fingers at its edge; the net is only ever its cords.
-float keep = mix(body - .34, max(cord - .62 + .35 * vGrown.x, fine - .70 + .3 * vGrown.x) - .12 * wilt, net);
+// Flesh thins to fingers at its edge; the net is cords, closing up over the mass.
+float keep = mix(body - .34, max(cord - .52 + .62 * vGrown.x, fine - .60 + .55 * vGrown.x) - .12 * wilt, net);
 if (vGrown.z > 1.5) keep = .3;
 if (keep < 0.) discard;
 float lip = 1. - smoothstep(0., .14, keep);
@@ -112,7 +112,7 @@ outgoingLight += rimmed * .14 * (reflectedLight.indirectDiffuse + ember * glow *
 export function tissue(actors: ActorLight) {
   const u: LairUniforms = { beat: { value: 0 }, glow: { value: 1 }, wilt: { value: 0 }, heave: { value: 0 } }
   const mat = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.34, metalness: 0 })
-  mat.customProgramCacheKey = () => 'brood-tissue-v8'
+  mat.customProgramCacheKey = () => 'brood-tissue-v9'
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { skin: skinDetail(), hearth })
     actors.lend(s.uniforms)
