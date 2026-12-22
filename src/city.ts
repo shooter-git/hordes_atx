@@ -68,6 +68,8 @@ import {riverFor} from './riverPlan'
 import {creekDeck,creekRoad,isCreekSpan} from './creekSpans'
 import {firstDeck} from './firstGrade'
 import {isFirst} from './firstPlan'
+import {freewayDecks,freewayGround,hasFreeway} from './freeway'
+import {freewayCrosses} from './freewayWalk'
 import {nearCreek,byPfluger,byFirst,underLamar,pflugerDeck,lowerGrade,replacedSpan} from './bridgeGrade'
 import {countyGarage,garageWalk,garageTop,garageSolid,garageInterior,byGarage,westY,landing,garageAccess,garageGrade} from './garagePlan'
 import {sixth,sixthWall,centerId,entryWalls,clockFoot,townClock} from './sixthPlan'
@@ -146,7 +148,7 @@ export class City {
  private hotelPool:boolean
  private longCenter:boolean
  private guarded:boolean
- private freeway:boolean
+ protected freeway:boolean
  protected first:boolean
  protected river:boolean
  protected creeks:boolean
@@ -171,7 +173,7 @@ export class City {
   this.hotelPool=world.buildings.some(b=>b.id===hotelId)
   this.longCenter=world.buildings.some(b=>b.id===longCenterId)
   this.guarded=hasGuarded(world)
-  this.freeway=world.terrain.step===10&&world.buildings.some(b=>b.id==='587915')
+  this.freeway=hasFreeway(world)
   this.boundary=world.boundary??bounds
   this.roads=(world.roads as MapRoad[]).filter(r=>!r.foot)
   for (const p of world.water) for(let i=0,j=p.length-1;i<p.length;j=i++){
@@ -181,7 +183,7 @@ export class City {
      this.shore.get(k)!.push([a,b])
     }
   }
-  for(const road of world.roads as MapRoad[])if(road.bridge!==undefined&&!replacesLattice(road)&&!isFirst(road)&&!riverFor(road)&&!replacedSpan(road)&&!isTrailBridge(road))for(let i=1;i<road.p.length;i++){
+  for(const road of world.roads as MapRoad[])if(road.bridge!==undefined&&!replacesLattice(road)&&!isFirst(road)&&!riverFor(road)&&!replacedSpan(road)&&!isTrailBridge(road)&&!(this.freeway&&/\b35\b/.test(road.name??'')))for(let i=1;i<road.p.length;i++){
    const [ax,az]=road.p[i-1],[bx,bz]=road.p[i],r=bridgeWidth(road)/2
    const segment={...road,w:r*2,p:[road.p[i-1],road.p[i]]}
    for(let x=Math.min(ax,bx)-r;x<=Math.max(ax,bx)+r+48;x+=48)for(let z=Math.min(az,bz)-r;z<=Math.max(az,bz)+r+48;z+=48){
@@ -315,6 +317,10 @@ export class City {
    const walk=latticeDeck(x,z,level)
    if(walk!==undefined&&(level===undefined||level>walk-1.45))return walk
   }
+  if(this.freeway){
+   const y=freewayDecks(x,z).find(d=>level===undefined||d.y<=level+.6)?.y
+   if(y!==undefined)return y
+  }
   let best:number|undefined
   for(const road of this.bridges.get(key(x,z))??[]) for(let i=1;i<road.p.length;i++){
     if(edgeDist(x,z,road.p[i-1],road.p[i])>road.w/2)continue
@@ -328,6 +334,11 @@ export class City {
   return this.parking.approach(x,z,h,this.streetHeight)
  }
  private streetHeight=(x:number,z:number,level?:number)=>{
+  // I-35's own surveyed sheet, its bridges and the streets beneath them.
+  if(this.freeway){
+   const h=freewayGround(x,z,level)
+   if(h!==undefined)return this.guarded&&byPolice(x,z)?guardedGround(x,z,h):h
+  }
   const t=this.world.terrain
   const u=clamp((x-t.x)/t.step,0,t.cols-1.00001),v=clamp((z-t.z)/t.step,0,t.rows-1.00001)
   const i=Math.floor(v)*t.cols+Math.floor(u),s=u%1,q=v%1
@@ -526,6 +537,7 @@ export class City {
   return false
  }
  visible(from:Pos,to:Pos,ignore=''){
+  if(this.freeway&&freewayCrosses(from,to))return false
   // The pool and sub-metre wing walls need finer visibility samples.
   const garden=this.hasBasin&&Math.max(from.x,to.x)>16&&Math.min(from.x,to.x)<58&&Math.max(from.z,to.z)> -1043&&Math.min(from.z,to.z)< -1000
   const civic=this.hasCivic&&Math.max(from.x,to.x)>-610&&Math.min(from.x,to.x)<-455&&Math.max(from.z,to.z)>130&&Math.min(from.z,to.z)<330&&dist(from,to)<38
