@@ -1,3 +1,5 @@
+import { westSixth, westSixthDisplays } from './westSixth'
+import { seaholmWest, seaholmWestDisplays } from './seaholmWest'
 import { secondTowers, secondTowerDisplays } from './secondTowers'
 import {westSeventhHillNorth} from './westSeventhHillNorth'
 import {westEighthNorth} from './westEighthNorth'
@@ -75,6 +77,8 @@ const models = {
   jacintoSixth: { exterior: jacintoSixthExterior, displays: jacintoSixthDisplays },
   jacintoEighth: { exterior: jacintoEighthExterior, displays: jacintoEighthDisplays },
   jacintoTenth: { exterior: jacintoTenthExterior, displays: jacintoTenthDisplays },
+  seaholmWest: { exterior: seaholmWest, displays: seaholmWestDisplays },
+  westSixth: { exterior: westSixth, displays: westSixthDisplays },
   secondTowers: { exterior: secondTowers, displays: secondTowerDisplays },
   jacintoWaterfront: { exterior: jacintoWaterfrontExterior, displays: jacintoWaterfrontDisplays },
 } satisfies Record<StreetSheet, unknown>

@@ -1,6 +1,6 @@
-import { face, level, opening, pier, shelf, windows, type Ground, type Pass } from './lavacaDetails'
+import { opening, pier, shelf, windows, type Ground, type Pass } from './lavacaDetails'
 import { probeWindows } from './windowGrid'
-import { balconies, at3, curtain, deck, plantRoom, punched, skirt, storefront, storeys, type Skin } from './westKit'
+import { balconies, at3, curtain, deck, each, ground, plantRoom, punched, skirt, storeys, type Skin } from './westKit'
 import {
   amli,
   condo,
@@ -26,7 +26,6 @@ import {
   stateDeck,
 } from './secondTowersPlan'
 import type { Batch } from './mesh'
-import type { Face } from './frontage'
 import type { Building, Point } from './world'
 
 const white = 0xe4e1d6,
@@ -38,35 +37,6 @@ const white = 0xe4e1d6,
 
   sandstone = 0xcfae7c,
   teal = 0x4f7f82
-
-type Wall = (f: Face, j: number) => void
-function each(o: Pass, p: Point[], draw: Wall) {
-  for (let j = 0; j < p.length; j++) {
-    const f = face(o.g, p, j)
-    if (f.length > 0.03) draw(f, j)
-  }
-}
-/** Shops, garage doors or a plain plinth along the surveyed ground wall. */
-function ground(
-  o: Pass,
-  Y: number,
-  retail: number[],
-  c: number,
-  opt: { doors?: Record<number, number[]>; frame?: number; bay?: number; lift?: number; seed?: number } = {}
-) {
-  each(o, o.b.p, (f, j) => {
-    const top = Math.min(Y, Math.max(level(f, 0.1, o.ground), level(f, f.length - 0.1, o.ground)) + (opt.lift ?? 4.5))
-    if (retail.includes(j)) {
-      storefront(o, f, top, (opt.seed ?? 5) + j * 3, opt.frame ?? 0x343b40, opt.bay ?? 6.2)
-      if (!o.displayOnly && top < Y) f.plate(c, f.m, (top + Y) / 2, 0.05, f.length, Y - top)
-      if (!o.displayOnly) skirt(o, f, top, 0x4a4b49, 0.01)
-      return
-    }
-    if (o.displayOnly) return
-    skirt(o, f, Y, c)
-    for (const t of opt.doors?.[j] ?? []) opening(o, f, t, 6.2)
-  })
-}
 
 // 360 Nueces. White piers run the full height between bar-railed balconies,
 // with a glazed prow at each end and a lit lantern under the mast.

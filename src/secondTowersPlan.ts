@@ -1,6 +1,6 @@
-import type { Building, Point } from './world'
+import type { Building } from './world'
 import type { Plates } from './lavacaDetails'
-import { poly, quarter, rect } from './westKit'
+import { poly, quarter, rect, stack } from './westKit'
 
 // The blocks from Guadalupe to Shoal Creek, West Fifth to César Chávez.
 // Roof levels are 2017 USGS returns unless a building is newer, in metres
@@ -148,16 +148,15 @@ export const garage = {
   tankTop: 42.8,
 }
 
-const tower = (b: Building, low: number, ...upper: [Point[], number, number][]): Plates => [[b.p, null, low], ...upper]
 const plans: Record<string, (b: Building) => Plates> = {
   [condos]: (b) =>
-    tower(b, condo.podium, [condo.wing, condo.podium, condo.wingTop], [condoTower, condo.podium, condo.roof], [
+    stack(b, condo.podium, [condo.wing, condo.podium, condo.wingTop], [condoTower, condo.podium, condo.roof], [
       rect(-641, 1050, -634.6, 1062.4),
       condo.roof,
       160,
     ], [rect(-636.4, 1084.8, -632.6, 1088.6), condo.roof, condo.lantern]),
   [northshore]: (b) =>
-    tower(
+    stack(
       b,
       shore.low,
       [shore.garage, shore.low, shore.garageTop],
@@ -168,7 +167,7 @@ const plans: Record<string, (b: Building) => Plates> = {
       [shore.tower, shore.low, shore.towerTop]
     ),
   [folded]: (b) =>
-    tower(
+    stack(
       b,
       folds.podium,
       [folds.tower, folds.podium, folds.towerTop],
@@ -177,7 +176,7 @@ const plans: Record<string, (b: Building) => Plates> = {
       [folds.east, folds.podium, folds.eastTop]
     ),
   [proper]: (b) =>
-    tower(
+    stack(
       b,
       hotel.lobby,
       [hotel.screen, hotel.lobby, hotel.screenTop],
@@ -186,7 +185,7 @@ const plans: Record<string, (b: Building) => Plates> = {
       [hotel.crown, hotel.towerTop, hotel.crownTop]
     ),
   [republic]: (b) =>
-    tower(
+    stack(
       b,
       square.plaza,
       [square.garage, square.plaza, square.garageTop],
@@ -195,7 +194,7 @@ const plans: Record<string, (b: Building) => Plates> = {
       [square.crown, square.upperTop, square.crownTop]
     ),
   [amli]: (b) =>
-    tower(
+    stack(
       b,
       second.shops,
       [second.court, second.shops, second.courtTop],
@@ -203,17 +202,17 @@ const plans: Record<string, (b: Building) => Plates> = {
       [second.tower, second.shops, second.towerTop],
       [second.corner, second.towerTop, second.cornerTop]
     ),
-  [labs]: (b) => tower(b, lab.wall, [lab.attic, lab.wall, lab.atticTop], [lab.frame, lab.atticTop, lab.frameTop]),
+  [labs]: (b) => stack(b, lab.wall, [lab.attic, lab.wall, lab.atticTop], [lab.frame, lab.atticTop, lab.frameTop]),
   [federal]: (b) =>
-    tower(b, court.body, [court.high, court.body, court.highTop], [court.crown, court.highTop, court.crownTop]),
-  [dance]: (b) => tower(b, dances.body, [dances.high, dances.body, dances.highTop]),
+    stack(b, court.body, [court.high, court.body, court.highTop], [court.crown, court.highTop, court.crownTop]),
+  [dance]: (b) => stack(b, dances.body, [dances.high, dances.body, dances.highTop]),
   [stateDeck]: (b) =>
-    tower(b, garage.low, [garage.west, garage.low, garage.westTop], [garage.stair, garage.low, garage.stairTop], [
+    stack(b, garage.low, [garage.west, garage.low, garage.westTop], [garage.stair, garage.low, garage.stairTop], [
       garage.tank,
       garage.stairTop,
       garage.tankTop,
     ]),
-  [rhode]: (b) => tower(b, 24.5),
+  [rhode]: (b) => stack(b, 24.5),
 }
 export const isSecondTower = (id: string) => id in plans
 export function secondTowerPlates(b: Building): Plates {

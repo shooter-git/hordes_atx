@@ -1,5 +1,5 @@
 import { avenue } from './avenuePlan'
-import { iron, level, pier, shelf, shop, steel, windows, type Pass, type Plates } from './lavacaDetails'
+import { face, iron, level, opening, pier, shelf, shop, steel, windows, type Pass, type Plates } from './lavacaDetails'
 import { wall, type Face } from './frontage'
 import type { Batch, V } from './mesh'
 import type { Building, Point } from './world'
@@ -256,3 +256,64 @@ export function faces(g: Batch, p: Point[]) {
   return p.map((a, i) => wall(g, a, p[(i + 1) % p.length], 0))
 }
 export const centre = (f: Face) => f.at(f.m, 0, 0)
+
+export type Wall = (f: Face, j: number) => void
+export function each(o: Pass, p: Point[], draw: Wall) {
+  for (let j = 0; j < p.length; j++) {
+    const f = face(o.g, p, j)
+    if (f.length > 0.03) draw(f, j)
+  }
+}
+/** Shops, garage doors or a plain plinth along the surveyed ground wall. */
+export function ground(
+  o: Pass,
+  Y: number,
+  retail: number[],
+  c: number,
+  opt: { doors?: Record<number, number[]>; frame?: number; bay?: number; lift?: number; seed?: number } = {}
+) {
+  each(o, o.b.p, (f, j) => {
+    const top = Math.min(Y, Math.max(level(f, 0.1, o.ground), level(f, f.length - 0.1, o.ground)) + (opt.lift ?? 4.5))
+    if (retail.includes(j)) {
+      storefront(o, f, top, (opt.seed ?? 5) + j * 3, opt.frame ?? 0x343b40, opt.bay ?? 6.2)
+      if (!o.displayOnly && top < Y) f.plate(c, f.m, (top + Y) / 2, 0.05, f.length, Y - top)
+      if (!o.displayOnly) skirt(o, f, top, 0x4a4b49, 0.01)
+      return
+    }
+    if (o.displayOnly) return
+    skirt(o, f, Y, c)
+    for (const t of opt.doors?.[j] ?? []) opening(o, f, t, 6.2)
+  })
+}
+
+/** Ground walls on the City outline with raised volumes above them. */
+export const stack = (b: Building, low: number, ...upper: [Point[], number, number][]): Plates => [
+  [b.p, null, low],
+  ...upper,
+]
+
+/** Apartment houses of brick, plaster and board over a row of shops. */
+export function terraceHouse(
+  o: Pass,
+  p: Point[],
+  y: number,
+  Y: number,
+  floors: number,
+  tones: number[],
+  seed: number,
+  glass = 0x4c6b7b
+) {
+  each(o, p, (f, j) => {
+    const w = f.length
+    if (w < 3) return void f.plate(tones[j % tones.length], f.m, (y + Y) / 2, 0.2, w, Y - y)
+    const parts = Math.max(1, Math.round(w / 13))
+    for (let i = 0; i < parts; i++) {
+      const a = (i * w) / parts,
+        e = ((i + 1) * w) / parts,
+        c = tones[(i + j) % tones.length],
+        out = 0.24 + 0.26 * ((i + j) % 2)
+      punched(o, f, y, Y + 0.7 * ((i + j) % 2), floors, c, { bay: 3.6, wide: 2, high: 2, sill: 0.62, deep: out, glass, trim: 0xd9d2c1 }, seed + i + j * 7, a, e)
+      if (e - a > 9 && (i + j) % 2 === 0) balconies(o, f, (a + e) / 2, 3.4, storeys(y, Y, floors, y < 18 ? 1 : 0), 1.3, 0xc7c4b8, 0x555c5e)
+    }
+  })
+}
