@@ -60,6 +60,22 @@
       "license": "own"
     },
     {
+      "path": "public/models/fleet/cybercab-cab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/cybercab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/cybertruck-hood.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/cybertruck.bin",
+      "license": "own"
+    },
+    {
       "path": "public/models/fleet/fire-cab.bin",
       "license": "own"
     },
@@ -77,6 +93,18 @@
     },
     {
       "path": "public/models/fleet/kits.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/model3.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/modely-hood.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/modely.bin",
       "license": "own"
     },
     {
@@ -125,6 +153,42 @@
     },
     {
       "path": "public/models/fleet/sedan.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/state-cab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/tesla-cab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/tesla-hood.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/trooper-cab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/trooper.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/waymo-cab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/waymo.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/zoox-cab.bin",
+      "license": "own"
+    },
+    {
+      "path": "public/models/fleet/zoox.bin",
       "license": "own"
     },
     {
