@@ -1,13 +1,13 @@
 # The hot air balloon
 
-A balloon waits on its lines on open grass south of the lake. It is slow, quiet between burns, and goes where the wind goes. The craft and its artwork are the game's own.
+A balloon waits on its lines on open grass south of the lake. It is slow, quiet between burns, and goes where the wind goes, with a gentle push to either side. The craft and its artwork are the game's own.
 
 | In the game | Keyboard and mouse | Controller | Touch |
 |---|---|---|---|
 | Climb in, ride along, get out | Use | X | Use or Exit |
 | Burn and rise | Hold W | Hold RB or push forward | Hold Burn or push forward |
 | Open the vent and sink | Hold Space or S | Hold A or pull back | Hold Vent or pull back |
-| Turn the basket | A / D | Left stick | Stick, or slide the thumb on Burn |
+| Push gently to the side | A / D | Left stick | Stick, or slide the thumb on Burn |
 | Look, aim, fire, reload, switch, throw | As on foot | As on foot | As on foot |
 | Jump with a parachute, 60 m up or more | Use | X | Use |
 
@@ -16,6 +16,8 @@ A balloon waits on its lines on open grass south of the lake. It is slow, quiet 
 Heat has weight behind it. A burn takes a second or two to be felt and goes on lifting after it ends, so burn early and briefly. Left alone the balloon cools and settles at about a metre a second. The vent sinks it faster. A soft landing asks for one last short burn near the ground.
 
 The wind is slow by the ground and faster above, about 9 m/s from 200 m up, and it turns clockwise with height, once round the compass every 400 m. Some height therefore blows any way a pilot wants to go. The layers slide up and down by some 20 m through the day. The panel names where the wind blows here, 50 m higher and 50 m lower. About 130 to 170 m up it blows east, from the parks over the lake to downtown.
+
+Left and right push it across the way the pilot looks, at up to 3.5 m/s through the air: enough to pass a tower, to line up a street or a roof, and to hold against the wind close to the ground, but not up high. Look where the balloon is going and the push is a sidestep. The basket itself does not turn. A push moves the stick's burn and vent aside, so a thumb held sideways does neither.
 
 A full tank is 100 L and one second of burner takes a litre. Three kilometres on the wind for downtown take about six minutes and less than half of it. More comes from:
 

@@ -113,6 +113,48 @@ test('from the Great Lawn the wind carries it along the lake to downtown on less
   assert.ok(b.fuel > 50, 'left ' + b.fuel)
 })
 
+test('left and right push it across the way the pilot looks, gently, and do nothing on the ground', async () => {
+  const { sim, v, b, run, board } = await ready()
+  board()
+  const from = [v.x, v.z, v.yaw]
+  run(120, { right: 1 })
+  assert.deepEqual([v.x, v.z, v.yaw], from)
+  Object.assign(v, { y: v.y + 150 })
+  const height = v.y
+  // The push alone: the same flight with and without it.
+  const flown = (c: Command) => {
+    Object.assign(v, { x: from[0], z: from[1], y: height })
+    Object.assign(b, { landed: false, lift: 0, vx: 0, vy: 0, vz: 0, strike: 0 })
+    run(60 * 20, c)
+    return { x: v.x, z: v.z, vx: b.vx, vz: b.vz, y: v.y, fuel: b.fuel }
+  }
+  for (const yaw of [0, 1.2, -2.5]) {
+    const free = flown({ yaw }),
+      right = flown({ yaw, right: 1 }),
+      left = flown({ yaw, right: -1 })
+    const way = v.yaw + yaw
+    for (const [f, sign] of [[right, 1], [left, -1]] as const) {
+      const px = f.vx - free.vx,
+        pz = f.vz - free.vz
+      assert.ok(Math.abs(Math.hypot(px, pz) - balloonSpec.push) < 0.25, String(Math.hypot(px, pz)))
+      assert.ok((px * Math.cos(way) + pz * Math.sin(way)) * sign > 3.2)
+      assert.ok(Math.hypot(f.x - free.x, f.z - free.z) > 45)
+    }
+    assert.equal(v.yaw, from[2])
+  }
+  // It cannot hold against the wind up high.
+  assert.ok(wind(height, sim.state.hours).speed > balloonSpec.push * 2)
+  // A thumb held sideways neither burns nor vents, and the button still burns.
+  b.fuel = 80
+  run(60, { right: 1, forward: 0.6 })
+  assert.equal(b.fuel, 80)
+  run(60, { right: 0.5, forward: 0.6 })
+  assert.ok(b.fuel < 80)
+  const left = b.fuel
+  run(60, { right: 1, power: true })
+  assert.ok(b.fuel < left)
+})
+
 test('shots leave with the wind, from over the rim, and pass the pilot\'s own craft', async () => {
   const { sim, s, p, v, b, run, board } = await ready()
   board()

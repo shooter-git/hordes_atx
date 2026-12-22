@@ -33,6 +33,9 @@ export const balloonSpec = {
   // Metres a second with which the basket meets the ground unhurt.
   soft: 5.2,
   noise: 75,
+  // A push to the pilot's left or right, metres a second through the air: more
+  // than the wind by the ground, well under it aloft.
+  push: 3.5,
   // How far above and below the pilot reads the wind.
   look: 50,
   // A hole for each hit; a full set brings the balloon down whatever is burnt.
@@ -54,7 +57,6 @@ export type Bag = {
   // The burner's flame and the vent's opening, 0 to 1, as they are drawn.
   flame: number
   vent: number
-  turn: number
   strike: number
   // Where it was moored, so that an untouched one follows its config entry.
   home?: [number, number]
@@ -65,7 +67,7 @@ export type Bag = {
   left?: number
 }
 export const moored = (): Bag => ({
-  landed: true, lift: -0.1, vx: 0, vy: 0, vz: 0, fuel: balloonSpec.tank, leak: 0, flame: 0, vent: 0, turn: 0, strike: 0, home: [mooring.x, mooring.z],
+  landed: true, lift: -0.1, vx: 0, vy: 0, vz: 0, fuel: balloonSpec.tank, leak: 0, flame: 0, vent: 0, strike: 0, home: [mooring.x, mooring.z],
 })
 
 // ---- The wind ----
@@ -156,7 +158,9 @@ const slew = (a: number, b: number, rate: number) => a + clamp(b - a, -dt * rate
 export function drift(sim: Simulation, v: Vehicle, c?: Command): { hit: number; cloth: boolean; edge: boolean; down: number } {
   const b = v.bag!,
     k = balloonSpec,
-    f = clamp(c?.forward ?? 0),
+    side = clamp(c?.right ?? 0),
+    // A thumb pushed sideways on the stick neither burns nor vents.
+    f = Math.abs(side) > Math.abs(c?.forward ?? 0) ? 0 : clamp(c?.forward ?? 0),
     out = { hit: 0, cloth: false, edge: false, down: 0 }
   const burning = !!c && b.fuel > 0 && !!(c.power || f > 0.3),
     venting = !!c && !burning && !!(c.brake || c.jump || f < -0.3)
@@ -169,20 +173,18 @@ export function drift(sim: Simulation, v: Vehicle, c?: Command): { hit: number; 
   b.lift = clamp(b.lift, -0.34, 0.5)
   if (b.landed) {
     b.vx = b.vz = b.vy = v.speed = 0
-    b.turn = slew(b.turn, 0, 1)
     if (b.lift > 0.015) {
       b.landed = false
       b.vy = 0.1
     }
     return out
   }
-  // The vents in its side turn it slowly, and it turns on a while.
-  b.turn = slew(b.turn, clamp(c?.right ?? 0) * 0.45, 0.28)
-  v.yaw += b.turn * dt
   const air = wind(v.y, sim.state.hours)
-  // Sheltered between buildings and trees near the ground.
-  b.vx += ((air.x - b.vx) * dt) / 3.6
-  b.vz += ((air.z - b.vz) * dt) / 3.6
+  // The push goes across the way the pilot looks. It answers sooner than the wind.
+  const facing = v.yaw + looking(c?.yaw ?? 0, Infinity),
+    lag = 3.6 - 1.6 * Math.abs(side)
+  b.vx += ((air.x + Math.cos(facing) * side * k.push - b.vx) * dt) / lag
+  b.vz += ((air.z + Math.sin(facing) * side * k.push - b.vz) * dt) / lag
   b.vy += dt * (k.lift * b.lift - k.drag * b.vy * Math.abs(b.vy) - 0.12 * b.vy)
   const top = sim.ground(v.x, v.z) + k.ceiling
   if (v.y > top) b.vy = Math.min(b.vy, 0)
