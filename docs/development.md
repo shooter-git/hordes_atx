@@ -84,7 +84,7 @@ The main menu reads its version from `package.json`. Keep it in sync with the lo
 
 Run `node bench/install.mjs` after building to verify icons, launch identity, safe areas, install prompts and a worker-controlled offline restart with the server shut down. It uses a disposable Chromium profile and simulated installation flags.
 
-The manifest resolves relative to the deployment directory. Standalone launches and installation events register the production worker once the starting scene is ready. Installing a release saves only the page, scripts and styles, so an update is in place within seconds and the next launch uses it. The other 100 MB follow four files at a time while no run is being played. The previous release is deleted once they are all in. Use HTTPS or loopback for installation tests.
+The manifest resolves relative to the deployment directory. Standalone launches and installation events register the production worker once the starting scene is ready. Installing a release saves only the page, scripts and styles, so an update is ready within seconds, and the next launch after the game is closed uses it. It never takes over a page that is still open. The other 100 MB follow four files at a time while no run is being played. The previous release is deleted once they are all in and no page still runs on it. Use HTTPS or loopback for installation tests.
 
 ## All the Spaces
 

@@ -268,7 +268,8 @@ const ready = (spaces ? spaces.shown().then(city) : city())
     view = spaces ? await spaces.view(sim, GameView) : phone ? await phone.slicedView(sim, GameView) : new GameView(sim)
     await view.ready
     if (trace) graphics = meter(view.renderer.getContext() as WebGL2RenderingContext)
-    view.renderer.domElement.addEventListener('webglcontextlost', graphicsLost)
+    // Elsewhere the city keeps its own copies and comes back by itself.
+    if (phone || spaces) view.renderer.domElement.addEventListener('webglcontextlost', graphicsLost)
     if (spaces) await spaces.city(view, p())
     else if (phone) await phone.slicedCity(view, p().x, p().z, cfg.quality)
     else view.city.stream(p().x, p().z, cfg.quality, true)

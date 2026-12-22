@@ -34,6 +34,7 @@ function worker(source: string, stored: Set<string>, fail: boolean | 'transient'
   const batches: Request[][] = []
   const kept = new Map<string, Set<string>>()
   let skipped = false
+  const registration: { scope: string; waiting?: object } = { scope }
   const listeners: Record<string, (event: unknown) => void> = {}
   let claimed = false
   runInNewContext(source, {
@@ -44,7 +45,7 @@ function worker(source: string, stored: Set<string>, fail: boolean | 'transient'
       async skipWaiting() {
         skipped = true
       },
-      registration: { scope },
+      registration,
       clients: {
         claim() {
           claimed = true
@@ -112,7 +113,7 @@ function worker(source: string, stored: Set<string>, fail: boolean | 'transient'
     await done
     return answer!
   }
-  return { batches, phase, load, save, claimed: () => claimed, skipped: () => skipped }
+  return { batches, phase, load, save, claimed: () => claimed, skipped: () => skipped, registration }
 }
 
 test('standalone worker installs exact project assets and preserves the last complete build', async (t) => {
@@ -138,10 +139,11 @@ test('standalone worker installs exact project assets and preserves the last com
   const stored = new Set<string>()
   const first = worker(source, stored)
   await first.phase('install')
-  // Installing takes only what the menu needs, so an update lands in seconds.
+  // Installing takes only what the menu needs, so an update is ready in
+  // seconds. It never takes over a page still open on the previous release.
   const menu = files.filter((file) => /^(index\.html|manifest\.webmanifest|assets\/)/.test(file))
   assert.deepEqual(first.batches.flat().map((r) => r.url).sort(), menu.map((file) => scope + file).sort())
-  assert.ok(first.skipped())
+  assert.equal(first.skipped(), false)
   // The rest follows two files at a time, four for each message.
   let left = files.length - menu.length
   while (left) {
@@ -201,11 +203,34 @@ test('standalone worker installs exact project assets and preserves the last com
   assert.equal(stored.size, 4)
   assert.equal(next.claimed(), false)
   assert.equal(await first.load(''), scope + 'index.html')
-  await next.phase('activate')
-  // The previous release stays whole until this one is, for a page still open on it.
-  assert.equal(stored.size, 4)
-  assert.equal(await next.load('assets/previous.js'), scope + 'assets/previous.js')
+  // The previous release stays whole while a page is still open on it, even
+  // once this one is complete.
+  next.registration.waiting = {}
   while ((await next.save()).left);
+  assert.equal(stored.size, 4)
+  delete next.registration.waiting
+  await next.phase('activate')
   assert.equal(stored.size, 3)
   assert.ok(!stored.has(active) && stored.has(sibling) && stored.has('unrelated'))
+})
+
+test('A new release that took over before it was complete keeps the previous one until it is', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'atx-worker-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  for (const file of files) {
+    mkdirSync(join(dir, file, '..'), { recursive: true })
+    writeFileSync(join(dir, file), 'v1')
+  }
+  writeWorker(dir)
+  const stored = new Set<string>()
+  const next = worker(readFileSync(join(dir, 'sw.js'), 'utf8'), stored)
+  await next.phase('install')
+  const [own] = stored,
+    previous = own.slice(0, -64) + 'a'.repeat(64)
+  stored.add(previous)
+  await next.phase('activate')
+  assert.ok(stored.has(previous))
+  assert.equal(await next.load('assets/previous.js'), scope + 'assets/previous.js')
+  while ((await next.save()).left);
+  assert.deepEqual([...stored], [own])
 })

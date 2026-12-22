@@ -1,13 +1,30 @@
+// Gives the page a turn between two pieces of a long job. A browser slows a
+// background tab's timers to about one a second, which would stretch the
+// city's hundreds of slices from seconds to many minutes: there a message,
+// which keeps its pace, stands in for the timer.
+export function turn() {
+  return new Promise<void>((resolve) => {
+    if (!document.hidden) return void setTimeout(resolve)
+    const { port1, port2 } = new MessageChannel()
+    port1.onmessage = () => {
+      port1.close()
+      resolve()
+    }
+    port2.postMessage(0)
+  })
+}
+
 /**
  * Runs steps for about 30 ms at a time, letting the page answer in between:
  * a phone or a host takes a page that stops answering for a frozen one, and
  * the browser can only collect what a step dropped once it has the page back.
  */
-export async function slices(steps: Generator<unknown, unknown>, budget = 30) {
+export async function slices(steps: Iterator<unknown, unknown>, budget = 30, after?: () => void) {
   let start = performance.now()
   for (let r = steps.next(); !r.done; r = steps.next())
     if (performance.now() - start > budget) {
-      await new Promise((resolve) => setTimeout(resolve))
+      after?.()
+      await turn()
       start = performance.now()
     }
 }

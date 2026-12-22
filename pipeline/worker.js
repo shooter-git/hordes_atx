@@ -5,9 +5,10 @@ const prefix = 'hordes-atx:' + encodeURIComponent(scope) + ':'
 const cacheName = prefix + version
 const files = new Map(resources.map(([path, integrity]) => [new URL(path, scope).href, integrity]))
 
-// What the menu needs. Installation saves only this, so an update is in place
-// within seconds even on a phone that can't hold the old build open for long;
-// the other 100 MB follow a few files at a time, when the page asks.
+// What the menu needs. Installation saves only this, so an update is ready
+// within seconds even on a phone that can't hold the old build open for long,
+// and takes over once every page of the old one is closed. The other 100 MB
+// follow a few files at a time, when the page asks.
 const shell = /^(?:index\.html|manifest\.webmanifest|assets\/.+)$/
 const checked = ([url, integrity]) =>
   new Request(url, {
@@ -46,7 +47,6 @@ async function install() {
     await caches.delete(cacheName)
     throw error
   }
-  await self.skipWaiting()
 }
 
 const older = async () =>
@@ -54,19 +54,32 @@ const older = async () =>
     (key) => key.startsWith(prefix) && key !== cacheName && /^[a-f0-9]{64}$/.test(key.slice(prefix.length))
   )
 
+async function clear() {
+  for (const key of await older()) await caches.delete(key)
+}
+
 // Save the next few files the cache lacks. The previous release goes only
-// when this one is complete. Returns how many are left.
+// when this one is complete and no page still runs on it. Returns how many
+// are left.
 async function more() {
   const cache = await caches.open(cacheName)
   const kept = new Set((await cache.keys()).map((r) => r.url))
   const missing = Array.from(files).filter(([url]) => !kept.has(url))
   await save(cache, missing.slice(0, 4), 2)
-  if (missing.length <= 4) for (const key of await older()) await caches.delete(key)
+  if (missing.length <= 4 && !self.registration.waiting) await clear()
   return Math.max(0, missing.length - 4)
 }
 
 self.addEventListener('install', (event) => event.waitUntil(install()))
-self.addEventListener('activate', (event) => event.waitUntil((async () => self.clients.claim())()))
+self.addEventListener('activate', (event) =>
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(cacheName)
+      if ((await cache.keys()).length >= files.size) await clear()
+      await self.clients.claim()
+    })()
+  )
+)
 self.addEventListener('message', (event) => {
   if (event.data !== 'save') return
   const [port] = event.ports

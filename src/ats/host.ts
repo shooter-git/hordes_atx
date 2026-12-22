@@ -10,6 +10,7 @@ import type { GameView } from '../render'
 import { starts, type Player, type Role, type Simulation } from '../sim'
 import { store } from '../store'
 import { Together } from './together'
+import { watchDownloads } from './downloads'
 
 // What the game kept in localStorage, now in the person's own saved data.
 const prefs = 'atx-prefs'
@@ -132,9 +133,13 @@ export async function join() {
     const panel = document.getElementById('reconnect') as HTMLDialogElement | null
     const note = document.getElementById('load-note')
     if (!panel || !note) return
-    note.textContent = (e as CustomEvent<boolean>).detail
-      ? 'Enable WebGL 2 and hardware acceleration, then try again.'
-      : 'The city could not be loaded.'
+    const { detail } = e as CustomEvent<boolean | 'stalled'>
+    note.textContent =
+      detail === 'stalled'
+        ? 'A download stopped part-way.'
+        : detail
+          ? 'Enable WebGL 2 and hardware acceleration, then try again.'
+          : 'The city could not be loaded.'
     const again = document.getElementById('try-again')
     if (again) again.onclick = () => location.reload()
     panel.showModal()
@@ -152,6 +157,12 @@ export async function join() {
     true
   )
 
+  // How far the city has come, on the button of a run waiting for it.
+  const report = (text: string) => {
+    const button = document.querySelector<HTMLElement>('#play:disabled, #load:disabled')
+    if (button) button.textContent = text
+  }
+  let downloads: (() => void) | undefined
   // Settles once the city has streamed in (and the menu can start a run).
   let streamed = () => {}
   const cityReady = new Promise<void>((resolve) => (streamed = resolve))
@@ -162,6 +173,9 @@ export async function join() {
     shown() {
       portal.progress(1)
       portal.ready()
+      downloads = watchDownloads(() =>
+        window.dispatchEvent(new CustomEvent('atx-load-failed', { detail: 'stalled' }))
+      )
       return new Promise<void>((resolve) => setTimeout(resolve, 600))
     },
     /**
@@ -171,6 +185,7 @@ export async function join() {
     async view(sim: Simulation, View: typeof GameView) {
       // Imported here: the city's modules load after ready().
       const { slicedView } = await import('../memory')
+      report('Building downtown…')
       return slicedView(sim, View)
     },
     /**
@@ -178,12 +193,20 @@ export async function join() {
      * block's copies as it goes, so the page never holds the whole city twice.
      */
     async city(view: GameView, player: Player) {
+      downloads?.()
       const { slicedCity } = await import('../memory')
-      await slicedCity(view, player.x, player.z, cfg.quality)
+      let shown = -1
+      await slicedCity(view, player.x, player.z, cfg.quality, () => {
+        const done = Math.floor(view.city.streamed * 100)
+        if (done !== shown) report(`Loading downtown… ${(shown = done)}%`)
+      })
       // And makes its shaders, one at a time, before the first frame needs them all.
-      const { plainGear, warm } = await import('./warm')
-      if (cpu) plainGear(view)
-      await warm(view, player)
+      if (cpu) {
+        const { plainGear, warm } = await import('./warm')
+        plainGear(view)
+        report('Preparing graphics…')
+        await warm(view, player)
+      }
       streamed()
     },
     wire(game: { pause(): void; role(): Role; joinable(): void }) {

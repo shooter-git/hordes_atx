@@ -705,6 +705,8 @@ export class Downtown extends T.Group {
   rooms!: Access[]
   dome = new T.PointLight(0xffc589, 0, 155, 1.7)
   water!: ReturnType<typeof lake>
+  // The share of blocks the latest streaming pass has been through.
+  streamed = 0
   spans!: Scenery
   gardens!: Scenery
   private previousQuality = -1
@@ -987,7 +989,9 @@ export class Downtown extends T.Group {
       detail = [175, 335, 440, 580][quality] * close
     for (const c of this.cells.values()) c.distance = c.extent.distance(x, z)
     const d = (c: Cell) => c.distance
+    let visited = 0
     for (const c of [...this.cells.values()].sort((a, b) => d(a) - d(b))) {
+      this.streamed = visited++ / this.cells.size
       const distance = d(c),
         near = distance < full,
         plain = !near && distance < range,

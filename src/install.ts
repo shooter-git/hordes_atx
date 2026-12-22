@@ -36,13 +36,14 @@ export function homeScreen(busy: () => boolean = () => false) {
     status.textContent = 'Saving offline…'
     try {
       const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-      // The newest one: an update takes over as soon as it has the menu.
+      // The newest one: an update can save its files while it waits its turn.
       const worker = registration.installing ?? registration.waiting ?? registration.active
       if (!worker) throw Error()
-      if (worker.state !== 'activated') {
+      const ready = () => worker.state === 'activated' || worker.state === 'installed'
+      if (!ready()) {
         await new Promise<void>((resolve, reject) => {
           const changed = () => {
-            if (worker.state === 'activated') resolve()
+            if (ready()) resolve()
             else if (worker.state === 'redundant') reject()
             else return
             worker.removeEventListener('statechange', changed)
