@@ -213,6 +213,7 @@ import { FarBuildings } from './farBuildings'
 import { Planting,cullGrove, grove, loadLeaves, streetTrees, treePost, beds, boulevard } from './trees'
 import { dropAfterUpload, handheld, lean } from './device'
 import { free } from './free'
+import { weld } from './weld'
 import { baked, lampAtlas, lightingReady } from './lighting'
 import { freewayCell, freewayFloor, hasFreeway } from './freeway'
 import { FreewayArt, onFreeway, outsideFreeway, outsideFreewayIndex } from './freewayArt'
@@ -1197,6 +1198,12 @@ export class Downtown extends T.Group {
     return quality < 2 ? cover?.frustum : undefined
   }
   // The first look around would split every batch for culling at once.
+  // A phone's graphics card holds each corner of a street only once.
+  private *surface(batch: CityBatch, material: T.Material) {
+    const mesh = batch.mesh(material)
+    if (handheld) yield* weld(mesh.geometry)
+    return mesh
+  }
   private *splitting(group: T.Group) {
     for (const o of group.children)
       if (o instanceof T.Mesh && o.material !== facade) {
@@ -1625,7 +1632,7 @@ export class Downtown extends T.Group {
     yield
     if (mat.pos.length) g.add((g.userData.paint = mat.mesh(cityPaint)))
     yield
-    if (road.pos.length) g.add(this.paving.track(road.mesh(asphalt)))
+    if (road.pos.length) g.add(this.paving.track(yield* this.surface(road, asphalt)))
     if (lighting.pos.length) g.add((g.userData.lamps = lighting.mesh(signLamps(lighting, night))))
     for (const batch of [mat, shells, walls, lighting, skyline, road]) batch.release()
     return g
@@ -1957,7 +1964,7 @@ export class Downtown extends T.Group {
     if (parking.pos.length)g.add(this.paving.track(parking.mesh(asphalt)))
     for(const [x,z] of c.trees)treeGrate(walk,x,z,this.ground,this.world)
     yield
-    if (walk.pos.length) g.add(this.paving.track(walk.mesh(concrete)))
+    if (walk.pos.length) g.add(this.paving.track(yield* this.surface(walk, concrete)))
     const hasGuide = c.buildings.some(b=>b.id==='610792')
     const history=c.buildings.some(b=>b.id==='612472')
     if(c.signs.length||hasGuide||history){
