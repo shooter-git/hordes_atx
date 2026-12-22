@@ -10,6 +10,9 @@ import { styleOf } from '../src/uptownLooks'
 import { survey, uptownPlates, wallTop, within } from '../src/uptownPlan'
 import { arcades, blanton, bowl, inPlaza, museumColumns, outline, petals, ribs, section } from '../src/uptownSites'
 import { uptownTrees } from '../src/uptownTrees'
+import { parkingPoint, parkingSites } from '../src/parkingSites'
+import { parkingKey } from '../src/parkingPlan'
+import { createSim } from '../src/sim'
 import { isMall, planterPosts, uptownWalks } from '../src/uptownGround'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -97,4 +100,29 @@ test('campus trees and paths are clear of walls, plaza and each other', () => {
   const mall = world.roads.filter(isMall)
   assert.equal(mall.length, 3)
   for (const { x, z } of planterPosts()) assert.ok(!city.blocked(x, z, 0.3), [x, z].join())
+})
+
+test('walkable garage decks stay under the surveyed roofs and old saves come down to them', async () => {
+  const mine = parkingSites.filter((p) => by(p.building ?? p.id))
+  assert.ok(mine.length > 10)
+  for (const p of mine) {
+    const plates = uptownPlates(by(p.building ?? p.id)),
+      top = p.base + p.rise * p.levels
+    for (let i = 0; i <= 12; i++)
+      for (let j = 0; j <= 12; j++) {
+        const [x, z] = parkingPoint(p, p.width * (i / 12 - 0.5), 0.5 + ((p.length - 1) * j) / 12)
+        const over = plates.filter(([q]) => within(x, z, q)).map((q) => q[2])
+        if (over.length) assert.ok(Math.max(...over) > top + 0.03, [p.id, top, Math.max(...over)].join())
+      }
+  }
+  const sim = await createSim(world, ['p'])
+  const site = mine.find((p) => p.id === '503847')!
+  const [x, z] = parkingPoint(site, site.width / 2 - 3, site.length * 0.5)
+  const save = JSON.parse(sim.save())
+  save.streetRevision = 3
+  Object.assign(save.state.players.p, { x, z, y: site.base + 8 * site.rise + 0.4, roof: parkingKey(site), inside: '', vehicle: '' })
+  sim.load(JSON.stringify(save))
+  const p = sim.state.players.p
+  assert.ok(Math.abs(p.y - (site.base + (site.levels - 1) * site.rise + 0.4)) < 0.01, String(p.y))
+  assert.ok(!sim.solid(p.x, p.y + 1.6, p.z))
 })

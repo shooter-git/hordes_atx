@@ -11,6 +11,8 @@ This covers the state blocks and Texas Mall, the museums at Martin Luther King J
 5. `pipeline/uptown.py` also finds crowns in the class 5 returns where the City tree inventory has none: 4,847 trees, mostly campus live oaks. Trees within the areas rebuilt since the flight are left out. `src/uptownTrees.ts` keeps a light version of the canopy in the distance.
 6. `pipeline/uptown_walks.py` adds 919 stretches of footway from OpenStreetMap that the City sidewalk layer omits. Speedway from 21st Street to Dean Keeton is a brick walking street, not a road.
 
+Fifteen of the game's walkable garages stand under these roofs. Their deck counts came from the City heights, and eight rose up to 14 m above the surveyed roof. Those eight now have fewer decks: 463006 (2), 465421 (5), 503847 (5), 505680 (4), 525515 (3), 549828 (5), 550724 (6) and 626512 (4). The number of sentries is unchanged. Anyone saved on a removed deck comes down by whole storeys.
+
 ## Measured, seen and inferred
 
 |Place|Measured|From photographs|Inferred|

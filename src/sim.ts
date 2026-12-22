@@ -1,4 +1,4 @@
-import { gateFloor, parkingBase, parkingKey, nearParkingGate, parkingMove, parkingPursuit, parkingRoom, slabThickness } from './parkingPlan'
+import { gateFloor, parkingBase, parkingKey, nearParkingGate, parkingMove, parkingPursuit, parkingRoom, slabThickness, spareStoreys } from './parkingPlan'
 import { parkingLocal, parkingPoint } from './parkingSites'
 import { packedWing, powerWing, pad, shores, type Wing } from './paramotor'
 import {guadStack} from './guadStackPlan'
@@ -457,7 +457,7 @@ export class Simulation extends City{
   // Redistribute existing distant street patrols into the entrance and,
   // in taller garages, onto a higher deck. Keep roster, IDs and RNG intact.
   const patrols=s.zombies.filter(m=>m.kind==='shambler'&&!m.roof&&!m.inside&&dist(origin.street,m)>140)
-  const assignments=this.parking.active.flatMap(site=>site.levels>=7||site.id==='674970'?[site,site]:[site])
+  const assignments=this.parking.active.flatMap(site=>site.levels>=7||site.crew===2||site.id==='674970'?[site,site]:[site])
   const stride=Math.max(1,patrols.length/assignments.length)
   for(const [i,site] of assignments.entries()){
    const upper=site===assignments[i-1]
@@ -638,6 +638,22 @@ export class Simulation extends City{
    if(!deck||!this.rooms.has(p.roof))continue
    p.y=deck.y+clamp(p.y-deck.oldY,0,1.2)
    if(!this.onRoof(p.x,p.z,p.roof)){p.x=deck.point[0];p.z=deck.point[1]}
+  }
+  // Eight garages lost decks that stood above their surveyed roofs. Bring
+  // anyone up there down by whole storeys, keeping the phase of a jump.
+  if(streetRevision!==4){
+   const lower=(a:Pos & {jumpFloor?:number},site=this.parking.at(a.x,a.z))=>{
+    if(!site||!isUptown(site.building??site.id))return
+    const drop=spareStoreys(site,a.x,a.z,a.y,gateFloor(site,this.ground))*site.rise
+    if(!drop)return
+    a.y-=drop
+    if(a.jumpFloor!==undefined)a.jumpFloor-=drop
+   }
+   for(const a of [...Object.values(this.state.players),...this.state.zombies]){
+    const site=parkingRoom(a.roof)
+    if(site)lower(a,site)
+   }
+   for(const v of this.state.vehicles)if(!aircraft.has(v.name)&&!vehicles[v.name].water)lower(v)
   }
   // Preserve a standing or airborne visitor on the old east landing
   // when opening a save from the flat Capitol roof.
