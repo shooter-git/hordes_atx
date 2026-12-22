@@ -138,6 +138,8 @@ export function justiceTop(u: number, v: number) {
     }
     return v < 1.29 ? 80.68 : u >= -70.4 && u <= -56.9 && v < 18.6 ? 80.63 : 75.82
   }
+  // The upper floors overhang the walk on both sides of the south entrance.
+  if (u >= -1.65 && u < 2.16 && ((v > 12.66 && v < 24.62) || (v > 36.46 && v < 48.52))) return 52.62
   if (u < -1.65 && v > 12.69) {
     if (u >= -57.56 && u <= -48.5 && v >= 27.8 && v <= 32.5) return 44.83
     for (const [a, b, c, d, y] of southCrown) if (u >= a && u <= c && v >= b && v <= d) return y

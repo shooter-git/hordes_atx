@@ -1,9 +1,11 @@
 import { woodmansee } from './woodmansee'
+import { justiceCourt } from './justiceCourt'
+import { bay, bays } from './justiceCourtPlan'
 import { skywalk } from './skywalk'
 import { countyFlags } from './countyFlags'
 import { type Batch } from './mesh'
 import { wall, type Face } from './frontage'
-import { jailRim, inCounty } from './civicGrade'
+import { jailRim, countyPoint, inCounty } from './civicGrade'
 import type { Point } from './world'
 import { windowBand } from './windowGrid'
 import { curtain } from './justiceTower'
@@ -153,9 +155,57 @@ function annex(f: Face, near: boolean, low: number, plaza = false) {
       )
   for (let y = 28.84; y > foot; y -= 1.19) plate(0xa99984, m, y, 0.042, l, 0.047)
 }
-export function justiceBase(g: Batch, ring: Point[], grade: Grade, near: boolean, inset: Point[][]) {
+// The walk's west side: deep spandrels and piers in rough concrete, dark
+// ribbon windows a metre behind them and plain panels at the walk. Ledges
+// at 29.5, 33.5, 37.4 and 41.7 m and the metre of depth are in the 2017 flight.
+function precast(f: Face, near: boolean, low: number) {
+  const { m, length: l, box, plate, g } = f
+  const first = g.pos.length / 3
+  plate(0xd9c9a6, m, (low + 32.4) / 2, 0.05, l, 32.4 - low)
+  box(0xb4a994, m, (low + 29.5) / 2, 0.58, l, 29.5 - low, 1.1)
+  for (const [lo, hi] of [
+    [32.35, 33.48],
+    [36.3, 37.42],
+    [40.25, 41.75],
+  ]) {
+    box(0xb7ab96, m, (lo + hi) / 2, 0.55, l, hi - lo, 1.08)
+    if (near) box(0x7e7566, m, lo + 0.03, 1.08, l, 0.06, 0.05)
+  }
+  const n = Math.max(2, Math.round(l / 5.4))
+  for (let i = 0; i <= n; i++) {
+    const t = Math.min(l - 0.4, Math.max(0.4, (l * i) / n))
+    box(0xbfb39e, t, 35.4, 0.5, 0.78, 12.2, 0.96)
+  }
+  concreteSkin(f, first)
+  for (const y of [34.89, 38.84]) {
+    plate(0x20262a, m, y, 0.09, l, 2.84)
+    windowBand(g, Math.round(l / 1.35), Math.round(y / 4), 4610 + Math.round(y))
+    if (!near) continue
+    const k = Math.round(l / 1.35)
+    for (let i = 0; i <= k; i++) box(0x3a332b, (l * i) / k, y, 0.14, 0.075, 2.84, 0.09)
+    for (const h of [-1.38, 1.38]) box(0x3a332b, m, y + h, 0.14, l, 0.07, 0.1)
+  }
+  if (near)
+    for (let t = 1.4; t < l; t += 2.45) plate(0xa89873, t, (low + 32.3) / 2, 0.062, 0.022, 32.3 - low)
+}
+function concreteSkin(f: Face, first: number) {
+  const { pos, uv } = f.g
+  for (let i = first; i < pos.length / 3; i++) {
+    uv[2 * i] = 11050 + pos[3 * i] + 560 + pos[3 * i + 2] - 120
+    uv[2 * i + 1] = pos[3 * i + 1]
+  }
+}
+export function justiceBase(
+  g: Batch,
+  light: Batch,
+  ring: Point[],
+  grade: Grade,
+  near: boolean,
+  inset: Point[][]
+) {
   countyFlags(g, grade, near)
   woodmansee(g, grade, near)
+  justiceCourt(g, light, grade, near)
   // The south wing rises continuously from the street. Terminate the
   // shared plinth at its wall so that no ledge cuts across the windows.
   const outer = jailRim[jailRim.length - 1]
@@ -175,10 +225,24 @@ export function justiceBase(g: Batch, ring: Point[], grade: Grade, near: boolean
     const low = Math.min(grade(...a), grade(...b)) - 1.31
     const high = i >= 3 && i <= 13
     const color = high ? sand : i <= 1 || i > 46 ? pale : 0xc8baa4
-    concrete(f, low, high ? 53.67 : base, color)
-    if (high) {
+    // Two faces of the jail stop above the glass, 3.9 m behind the floors over it.
+    const under = i === 4 || i === 12
+    concrete(f, low, high ? (under ? bay.soffit : 53.67) : base, color)
+    if (under) {
+      const { v0, v1 } = bays[i === 12 ? 0 : 1]
+      const front = wall(g, countyPoint(bay.front, v1), countyPoint(bay.front, v0), 0)
+      concrete(front, bay.soffit, bay.top, color)
+      strips(front, 1, near, false)
+      for (const v of [v0, v1]) {
+        const side = [countyPoint(bay.back, v), countyPoint(bay.front, v)]
+        if (v === v0) side.reverse()
+        concrete(wall(g, side[0], side[1], 0), bay.soffit, bay.top, color)
+      }
+      front.box(0xe2d9c5, front.m, 53.63, -0.1, front.length + 0.04, 0.08, 0.29)
+      front.box(0xd9d2c4, front.m, bay.soffit + 0.16, 0.04, front.length, 0.34, 0.12)
+    } else if (high) {
       if (i === 3) strips(f, 3, near)
-      if (i === 4 || i === 12 || i === 13) strips(f, 1, near, i !== 13)
+      if (i === 13) strips(f, 1, near, false)
       if (i === 13) {
         // South side of the public walk. A concrete cheek and a short
         // dark return replace the glazing that used to wrap the corner.
@@ -196,7 +260,8 @@ export function justiceBase(g: Batch, ring: Point[], grade: Grade, near: boolean
       if (i === 6 || i === 10)
         for (let j = 0; j < 6; j++) f.plate(0x363631, f.m, 36.93 + j * 2.83, 0.056, f.length - 0.37, 1.8)
     } else if (i === 0 || i === 1) plinth(f, low + 1.31, near)
-    else if ([15, 16, 42, 43].includes(i)) annex(f, near, low, i === 15)
+    else if (i === 16 || i === 42) precast(f, near, low)
+    else if (i === 15 || i === 43) annex(f, near, low, i === 15)
     else if (i === 50 || i === 51)
       curtain(f, near, f.m, 25.38, f.length - 0.14, Math.round(f.length / 3), 4, 3.96)
     else if (i !== 14 && f.length > 4) annex(f, near, low, i === 15)
@@ -216,6 +281,8 @@ export function justiceBase(g: Batch, ring: Point[], grade: Grade, near: boolean
       concrete(f, 41.49, 53.67, sand)
       if (f.length > 10) strips(f, Math.max(1, Math.round(f.length / 13)), near, false)
     }
+    // The parapet runs out round the two overhanging bays.
+    if (j === 1 || j === 9) continue
     f.box(pier, f.m, 53.13, -0.108, f.length, 1.04, 0.22)
     f.box(0xe2d9c5, f.m, 53.63, -0.1, f.length + 0.04, 0.08, 0.29)
   }

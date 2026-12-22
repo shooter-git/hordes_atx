@@ -3,7 +3,7 @@ import { countyPoint } from './civicGrade'
 import { random, type Batch, type V } from './mesh'
 import { windowBand } from './windowGrid'
 
-import { west, east, ridge, half, stations, lamps, bins, seats } from './justicePlan'
+import { west, east, ridge, half, stations, column, lamps, bins, seats } from './justicePlan'
 
 function at(u: number, v: number, y: number): V {
   const [x, z] = countyPoint(u, v)
@@ -135,10 +135,10 @@ export function justicePlaza(
           back(right, 1),
           back(left, 1),
           back(left, 0),
-          i % 4 ? 0xbad1d4 : 0xb6cbce,
+          i % 4 ? 0xdcebe2 : 0xd3e5dc,
           1,
           1,
-          0.79
+          1.7
         )
         box(
           0x889899,
@@ -155,17 +155,27 @@ export function justicePlaza(
     box(aluminum, (east + west) / 2, eave, 33.312, run, 0.15, 0.21)
     box(steel, (east + west) / 2, eave, 33.204, run, 0.18, 0.036)
     if (near)
-      box(aluminum, (east + west) / 2, ridge + (side * half) / 2, 33.9, run, 0.057, 0.165, side * slope)
+      for (const k of [0.2, 0.4, 0.6, 0.8])
+        box(
+          0x889899,
+          (east + west) / 2,
+          ridge + side * half * k,
+          34.445 - 1.09 * k,
+          run,
+          0.04,
+          0.1,
+          side * slope
+        )
     for (const u of stations) {
-      const v = ridge + side * 3.22
+      const v = ridge + side * column.v
       const y = paving(u, v)
-      box(aluminum, u, v, (33.29 + y) / 2, 0.187, 0.187, 33.29 - y + 0.12)
-      if (!near) continue
-      box(steel, u, v, y + 0.077, 0.29, 0.29, 0.27)
-      box(satin, u, v, y + 0.228, 0.231, 0.231, 0.041)
-      box(steel, u, v, 33.166, 0.273, 0.29, 0.16)
+      if (!near) {
+        box(0xe4e3dd, u, v, (33.2 + y) / 2 - 0.05, 0.5, 0.5, 33.2 - y + 0.1)
+        continue
+      }
+      g.cyl(0xe4e3dd, ...at(u, v, (33.2 + y) / 2 - 0.05), column.r, 33.2 - y + 0.1, 0, 0, 14)
+      g.cyl(0xb9b7af, ...at(u, v, y + 0.02), column.r + 0.03, 0.07, 0, 0, 8)
       box(satin, u, eave - (side * half) / 2, 33.777, 0.136, Math.hypot(half, 1.09), 0.194, side * slope)
-      box(aluminum, u, v - side * 0.38, 32.81, 0.111, 1.11, 0.113, side * 0.78)
       box(steel, u, ridge + side * 1.59, 33.51, 0.188, 0.57, 0.058, side * slope)
       light.box(0xffedce, ...at(u, ridge + side * 1.59, 33.47), 0.125, 0.034, 0.5, angle, side * slope)
     }

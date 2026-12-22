@@ -110,7 +110,9 @@ test('Woodmansee Plaza and the public alley retain continuous top-facing surface
   }
   for (let v = 248; v < 334; v += 0.5) {
     const u = -500.203 + (v - 244.943) * 0.00495
-    for (const d of [-1, 0, 1]) check(u + d, v)
+    // The block edging of the bank takes the east side of the walk here.
+    const bank = v > 275 && v < 287.6
+    for (const d of bank ? [-3, -2, -0.9] : [-1, 0, 1]) check(u + d, v)
   }
   // The Nueces sidewalk owns the first six metres of the service crossing.
   for (let u = -589.9; u < -507; u += 0.5) check(u, 398.43 + 0.01 * (u + 604))

@@ -10,7 +10,7 @@ const limestone = 0xe7e0cf,
   metal = 0x3c403b,
   gold = 0xc8af77
 type Grade = (x: number, z: number) => number
-function title(f: Face, text: string, t: number, y: number, pitch: number, d: number, c: number) {
+export function title(f: Face, text: string, t: number, y: number, pitch: number, d: number, c: number) {
   for (let i = 0; i < text.length; i++) {
     const glyph = capitals[text[i]]
     if (!glyph) continue
