@@ -10,6 +10,6 @@ type Freed = ArrayBuffer & { transfer?(size: number): ArrayBuffer }
  */
 export function free(...arrays: (ArrayLike<number> | ArrayBufferView | null | undefined)[]) {
   for (const a of arrays)
-    if (ArrayBuffer.isView(a) && a.buffer instanceof ArrayBuffer && a.byteLength === a.buffer.byteLength)
+    if (ArrayBuffer.isView(a) && a.byteLength && a.buffer instanceof ArrayBuffer && a.byteLength === a.buffer.byteLength)
       (a.buffer as Freed).transfer?.(0)
 }
