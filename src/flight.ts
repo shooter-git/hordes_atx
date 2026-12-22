@@ -9,6 +9,20 @@ import { arms, thermite, thrown, type Player, type Shot, type Simulation } from 
 const visible = 120
 const dots = 48
 
+// The simulation throws from the eye. On screen the thrower's own item leaves
+// the hand, a little ahead, right and low, and joins its true path within a
+// fifth of a second. Returns how much of that is left.
+const joins = 0.2
+const ahead = new T.Vector3()
+export function fromHand(s: Shot, p: Player, camera: T.Camera, out: T.Vector3) {
+  out.set(s.x, s.y, s.z)
+  const w = arms(s.name)
+  if (!w || !thrown(w) || s.owner !== p.id || s.age >= joins) return 0
+  const left = (1 - s.age / joins) ** 2
+  out.add(ahead.set(0.13 * left, -0.1 * left, -0.5 * left).applyQuaternion(camera.quaternion))
+  return left
+}
+
 export class Flight extends T.Group {
   private bodies = new Map<string, T.Object3D>()
   // Drawn over the scene: the landing ring would otherwise sink into
@@ -43,7 +57,7 @@ export class Flight extends T.Group {
         this.bodies.set(s.id, o)
         this.add(o)
       }
-      o.position.set(s.x, s.y, s.z)
+      o.scale.setScalar(1 - 0.45 * fromHand(s, p, camera, o.position))
       // Thrown stock tumbles end over end; bolts and flares point along the path.
       if (thrown(w)) o.rotation.set(s.age * 11, Math.atan2(s.vx, s.vz), 0, 'YXZ')
       else o.lookAt(s.x + s.vx, s.y + s.vy, s.z + s.vz)

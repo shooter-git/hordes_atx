@@ -3,6 +3,7 @@ import { arms, gunAim, mountedGun, weapons, type Fire, type Player, type Simulat
 import { dist } from './city'
 import type { Downtown } from './downtown'
 import type { Hands } from './hands'
+import { fromHand } from './flight'
 import { caseCaps, chip, chipCaps, Litter, spent } from './litter'
 import { fire, glow, lit, look, noise, Puffs, turn, type Puff } from './puffs'
 import { mark, Scars } from './scars'
@@ -152,7 +153,7 @@ export class Effects extends T.Group {
     for (const e of events) if (e.type === 'shot' && e.id === p.id) this.lastShot = { t: this.time, name: e.name }
     for (const e of events) this.react(e, sim, p, camera, city, room, hands)
     if (hands?.visible) this.handle(p, hands, dt)
-    this.fly(sim, p, dt)
+    this.fly(sim, p, camera, dt)
     this.trace(sim, p, camera)
     this.blaze(sim, p, camera, dt)
     this.signal(sim, p, camera)
@@ -312,12 +313,13 @@ export class Effects extends T.Group {
     }
   }
   // Rounds and fuses on their way.
-  private fly(sim: Simulation, p: Player, dt: number) {
+  private fly(sim: Simulation, p: Player, camera: T.Camera, dt: number) {
     const now = new Map<string, T.Vector3>()
     for (const b of sim.state.shots) {
       if (b.inside !== p.inside || b.name === mountedGun) continue
       const w = arms(b.name), at = V(b.x, b.y, b.z)
       if (!w) continue
+      const near = fromHand(b, p, camera, at)
       const was = this.from.get(b.id)
       now.set(b.id, at)
       if (b.name === 'Flare gun') {
@@ -326,7 +328,7 @@ export class Effects extends T.Group {
         this.sparks(at, 2, 2, 0xff7a5c, 0.5)
         this.puffs.emit(0xc9aaa4, { ...at, vx: wobble(0.4), vy: 0.2, vz: wobble(0.4), size: 0.1, grow: 6, life: 1.8, look: look.smoke, alpha: 0.35, roll: turn(), wind: 1 })
       } else if (b.name === 'Molotov') {
-        if (Math.random() < dt * 45) this.puffs.emit(0xffffff, { ...at, vy: 0.5, vx: wobble(0.3), vz: wobble(0.3), size: 0.24, life: 0.3, look: look.flame + 1, mode: fire })
+        if (Math.random() < dt * 45) this.puffs.emit(0xffffff, { ...at, vy: 0.5, vx: wobble(0.3), vz: wobble(0.3), size: 0.24 - 0.14 * near, life: 0.3, look: look.flame + 1, mode: fire })
         this.flare(at, 0xff9040, 5, 8)
       } else if (b.name === 'Pipe bomb' || b.name === 'Fireworks') this.sparks(at, 1.6, 1.6, 0xffd08a, 0.35)
       else if (w.speed > 250 && was && b.age > 0) {

@@ -166,5 +166,5 @@ export function toss(t: number, contact: number, delay: number, paired: boolean,
   const held = t < contact || (more && t > Math.max(contact + 0.24, delay - 0.32))
   return paired
     ? { x: -0.02 * back, y: -0.16 * back + 0.17 * out - 0.5 * away, z: 0.13 * back - 0.24 * out, rx: 0.5 * back + 0.25 * out + 0.2 * away, ry: 0, rz: 0, held }
-    : { x: 0.1 * back - 0.15 * out, y: 0.13 * back + 0.05 * out - 0.5 * away, z: 0.24 * back - 0.26 * out, rx: 0.95 * back + 0.2 * out + 0.3 * away, ry: -0.25 * back + 0.3 * out, rz: -0.35 * back + 0.25 * out, held }
+    : { x: 0.1 * back - 0.1 * out, y: 0.13 * back + 0.05 * out - 0.5 * away, z: 0.24 * back - 0.14 * out, rx: 0.95 * back + 0.2 * out + 0.3 * away, ry: -0.25 * back + 0.1 * out, rz: -0.35 * back + 0.25 * out, held }
 }
