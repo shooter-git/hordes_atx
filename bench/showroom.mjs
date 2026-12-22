@@ -89,6 +89,8 @@ await p.evaluate(async () => {
   // The models load once a run is drawn.
   atx.game.draw(atx.sim, atx.sim.state.players[atx.local], 1 / 60, [])
   await new Promise((r) => setTimeout(r, 4500))
+  // Until its body has come, a creature is drawn as an ordinary infected.
+  await atx.game.horde.menagerie?.loading
   freeze()
   const sim = atx.sim,
     s = sim.state
@@ -603,7 +605,7 @@ const run = {
       return said(M) + (P.held ? '-held' : '')
     })
     // The breath, the crowd turning to it, the call; then the next one cut off.
-    await film('call', 15, (hour) => {
+    await film('call', 12, (hour) => {
       clear(hour)
       Object.assign(P, at(0, 0), { yaw: base.yaw, pitch: 0 })
       window.M = atx.sim.spawn(at(9, 0), '', 'howler')
