@@ -4,6 +4,12 @@ import { courtsShrubs } from './civilCourts'
 import { policeId, policePoint, policePosts, yardTrees } from './policeHqPlan'
 import { policeShrubs } from './policeHq'
 import { policeBacking, policeYard } from './policeYard'
+import { southArt } from './southArt'
+import { isSouthBlock, southBlock } from './southBlocks'
+import { quietStreet } from './southPlan'
+import { southernLine, southTrees } from './southTrees'
+import { socoApron, socoLines, socoWalk } from './southStreet'
+import { socoRoad } from './socoPlan'
 import {hillGardens} from './westSeventhHillGardens'
 import {westSeventhHillSigns,westSeventhHillSignPosts} from './westSeventhHillSigns'
 import {westEighthSigns,westEighthSignPosts} from './westEighthSigns'
@@ -61,7 +67,7 @@ import {sixthGround} from './lavacaSixthPlan'
 import {refineSixth,sixthTerrain} from './lavacaSixth'
 import {upperWalks,upperPaving} from './upperPaving'
 import { busLane, lowerTurnCut, sideRoads, westRoad } from './sideStreets'
-import { gridPower } from './gridPower'
+import { duskFlight, gridPower } from './gridPower'
 import {sidePaving,sideWalks} from './sidePaving'
 import {cedarGround} from './lavacaMidPlan'
 import {cedarTerrain,refineCedar} from './lavacaMid'
@@ -141,7 +147,7 @@ import { mulvaHall } from './mulvaHall'
 import { signLamps } from './signArt'
 import { convention, conventionWorks, constructionCut, worksiteFloor } from './works'
 import { plant } from './roofPlan'
-import { steppedBuilding } from './setbacks'
+import { setbacks, steppedBuilding } from './setbacks'
 import { campusTrees, refineCampus, isHall } from './hallsPlan'
 import { academicHall } from './academicHall'
 import { courts } from './universityPlan'
@@ -845,8 +851,10 @@ export class Downtown extends T.Group {
         cell([x,z]).trees.push([x,z,h,r,0])
     }
     for (const t of campusTrees) cell(t).trees.push(t)
-    const planted = streetTrees(w, sim)
-    const occupied = planted.slice()
+    const surveyedSouth = southTrees(w, sim)
+    const planted = streetTrees(w, sim).filter((p) => !surveyedSouth.length || p[1] < southernLine)
+    for (const t of surveyedSouth) cell([t[0], t[1]]).trees.push(t)
+    const occupied: Point[] = [...planted, ...surveyedSouth.map((t): Point => [t[0], t[1]])]
     registerPedestrians(w, planted,occupied)
     for(const row of signsFor(w,sim,occupied))cell([row[0],row[1]]).signs.push(row)
     placeFurniture(w,cell)
@@ -974,6 +982,8 @@ export class Downtown extends T.Group {
     const bank = Math.min((quality > 1 ? -150 : 660) - z, 1200 - Math.abs(x))
     const park = Math.max(Math.abs(x) - 630, z - (quality ? 400 : 280), -1670 - z)
     if (this.spans.updateDistance(bank)) this.revision++
+    const colony = this.spans.getObjectByName('Congress Avenue bats')
+    if (colony) colony.visible = duskFlight.value > 0
     if (this.gardens.updateDistance(park)) this.revision++
     this.water.select(x, z, quality)
     const far = [1370, 1870, 3540, 4440][quality]
@@ -1203,6 +1213,13 @@ export class Downtown extends T.Group {
         const start = mat.uv.length
         if (b.id === ninthWest) ninthExterior(b, mat, this.ground, near)
         else tenthExterior(b, mat, this.ground, near)
+        probeWindows(mat, start, rowFor.get(b)!)
+        continue
+      }
+      // The two stepped blocks on the south shore keep their measured levels.
+      if (near && setbacks[b.id] && isSouthBlock(b.id)) {
+        const start = mat.uv.length
+        southBlock(b, mat, this.ground, near, lighting)
         probeWindows(mat, start, rowFor.get(b)!)
         continue
       }
@@ -1456,6 +1473,7 @@ export class Downtown extends T.Group {
     if (near)
       for (const r of c.roads) {
         this.road(r, road, mat, lighting, true)
+        socoApron(r, road, mat, this.ground)
         yield
       }
     if (shells.pos.length) {
@@ -1480,6 +1498,7 @@ export class Downtown extends T.Group {
       g.add(far)
     }
     planting.attach(g)
+    if (near) southArt(c.buildings, g, this.ground, night)
     if (mat.pos.length) g.add((g.userData.paint = mat.mesh(cityPaint)))
     if (road.pos.length) g.add(this.paving.track(road.mesh(asphalt)))
     if (lighting.pos.length) g.add((g.userData.lamps = lighting.mesh(signLamps(lighting, night))))
@@ -1550,9 +1569,11 @@ export class Downtown extends T.Group {
       const bus = crossing && busLane(crossing, stripeStart, to)
       if(crossing)crossPaint(r,extra,this.ground,stripeStart,to)
       const avenueStripes=mark&&congressBlock(r)
+      const soco=mark&&socoRoad(r)
+      const quiet=mark&&quietStreet(r)
       // Track the painted carriageway only. No wheel bands in the
       // protected cycle lanes, curb parking or across stop lines.
-      const section = avenueStripes===100 ? {lanes:4,span:3.05}:avenueStripes===500 ? {lanes:5,span:2.8}:(avenueStripes===200||avenueStripes===300||avenueStripes===400) ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing >= 12) ? crossSection(crossing, r) : undefined
+      const section = soco ? {lanes:5,span:3.05}:avenueStripes===100 ? {lanes:4,span:3.05}:avenueStripes===500 ? {lanes:5,span:2.8}:(avenueStripes===200||avenueStripes===300||avenueStripes===400) ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing >= 12) ? crossSection(crossing, r) : undefined
       const lane = section ? section.span : avenueStripes ? 3.2 : 3.4
       const offset = section && section.lanes % 2 ? 0.5 : 0
       const shoulder = section ? section.lanes * lane * 0.5 : w
@@ -1675,9 +1696,13 @@ export class Downtown extends T.Group {
         if (divided && main && i===2 && a>2 && b<len-2 && a%6<3) {
           strip(extra,lo,hi,-.065,.065,0xe3ded2,.026)
         }
-        if (!divided && main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
+        if (!divided && !quiet && main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
           const lo = Math.max(a, stripeStart),
             hi = Math.min(b, to)
+          if (soco) {
+            if (hi > lo + 0.03) socoLines((a, b, l, r, c, h) => strip(extra, a, b, l, r, c, h), lo, hi)
+            continue
+          }
           if (hi > lo + 0.03)
             for (const s of [-1, 1]) {
               strip(extra, lo, hi, s * 0.052, s * 0.16, 0xdbac57, 0.026)
@@ -1765,6 +1790,7 @@ export class Downtown extends T.Group {
       paveSixth(r, walk, this.ground, this.world)
       thirdRefuges(r,walk,this.ground)
       avenuePaving(r,walk,this.ground,this.world)
+      socoWalk(r,walk,this.ground,this.world)
     }
     for(const {id} of c.buildings) {
       congressWalk(id, walk, this.ground, this.world)

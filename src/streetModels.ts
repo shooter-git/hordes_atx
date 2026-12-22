@@ -3,6 +3,9 @@ import { policeHq } from './policeHq'
 import { westSixth, westSixthDisplays } from './westSixth'
 import { seaholmWest, seaholmWestDisplays } from './seaholmWest'
 import { secondTowers, secondTowerDisplays } from './secondTowers'
+import { pavilionExterior } from './shores'
+import { southDisplays, southExterior } from './southHouses'
+import { soco, socoDisplays } from './soco'
 import {westSeventhHillNorth} from './westSeventhHillNorth'
 import {westEighthNorth} from './westEighthNorth'
 import {westSeventhHillSouth} from './westSeventhHillSouth'
@@ -43,6 +46,9 @@ import { jacintoWaterfrontDisplays, jacintoWaterfrontExterior } from './jacintoW
 import { streetSheet, type StreetSheet } from './streetSheets'
 
 const models = {
+  shore: { exterior: pavilionExterior, displays: () => {} },
+  south: { exterior: southExterior, displays: southDisplays },
+  soco: { exterior: soco, displays: socoDisplays },
   earle: { exterior: earle, displays: () => {} },
   civilCourts: { exterior: civilCourts, displays: () => {} },
   policeHq: { exterior: policeHq, displays: () => {} },

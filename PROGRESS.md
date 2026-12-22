@@ -7,6 +7,13 @@
 - Laid about 117,000 m² of surveyed walks, plazas, drives and lots from Guadalupe to Lamar.
 - Eight garages lost levels that rose through their modelled roofs. Roof error statistics, further night review and Judges Hill remain open.
 
+## South of the lake
+
+- Drew [South Congress from Academy to Monroe](docs/soco.md): shopfronts, two motels, the church, food trailers, painted signs, angled parking and its pavement.
+- Rebuilt 1,156 houses, sheds, shops, apartments and offices from their City outlines, with roof heights from the 2017 flight. Planted 3,872 crowns from the same flight. House streets no longer carry a highway stripe.
+- Added the stone pavilion and a bronze guitarist on Auditorium Shores, and the bat flight at dusk.
+- Current facades, rear elevations, distant neighborhoods and physical phone performance still need review.
+
 ## West Seventh and Rio Grande, package 0.2.34
 
 - Added [twelve buildings](docs/west-seventh-hill.md), nine stair runs, the sloping lot and four parking shelters. Returning roof visitors at 717 West Avenue now land on the flat annex.
