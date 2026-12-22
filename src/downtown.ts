@@ -176,7 +176,7 @@ import { clearRoads, inLane } from './clearance'
 import { bridges } from './bridges'
 import { lake } from './lake'
 import { keepCityTree } from './canopy'
-import { grounds } from './grounds'
+import { laying } from './grounds'
 import { shops, historicRow, shopPaint } from './storefront'
 import { seaholm } from './seaholm'
 import { riverTower } from './river'
@@ -949,8 +949,7 @@ export class Downtown extends T.Group {
     if (hotelPool) this.add(hotelWater(this.water.mirror.material as T.ShaderMaterial))
     const ground = this.ground
     this.gardens = new Scenery(function* (group) {
-      group.add(grounds(ground))
-      yield
+      group.add(yield* laying(ground))
     }, 50)
     this.dome.position.set(-48, this.ground(-33, 2) + 68, 45)
     this.add(this.dome, this.outskirts)
@@ -1206,6 +1205,7 @@ export class Downtown extends T.Group {
       }
       congressWalls(b, shells)
       if(custom){
+        yield
         firstRamp(b.id,mat,this.ground,near,planting)
         if(near)fifthWalk(b.id,mat,lighting,this.ground)
         if(near&&b.id==="570352")thirdWorks(mat,this.ground)
@@ -1230,6 +1230,7 @@ export class Downtown extends T.Group {
         if(b.id==='503676')posadaPlanting(planting)
         rioGrounds(b.id,mat,this.ground,near)
         bremondGrounds(b.id,mat,this.ground,near)
+        yield
         custom(b,mat,isNinthSouth(b.id)?(x,z)=>avenueGrade(x,z,grid(this.world,x,z)):this.ground,near,rowFor.get(b)!,lighting)
         continue
       }
@@ -1240,6 +1241,7 @@ export class Downtown extends T.Group {
         probeWindows(mat, start, rowFor.get(b)!)
         continue
       }
+      yield
       if (steppedBuilding(b, y, this.ground, near, walls, mat, lighting, parcels, rowFor.get(b)!))
         continue
       if (b.id === monarch || b.id === shoal) {
@@ -1287,6 +1289,7 @@ export class Downtown extends T.Group {
         const courts = new CityBatch()
         lightCourts(courts, this.ground)
         g.add(courts.mesh())
+        yield
       }
       if (pavilion(b, y, mat, near)) continue
       if (near && historicRow(b, y, this.ground, mat)) continue
