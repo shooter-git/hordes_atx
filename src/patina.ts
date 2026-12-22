@@ -1,3 +1,4 @@
+import { dropAfterUpload } from './device'
 import * as T from 'three'
 import { random } from './mesh'
 
@@ -45,7 +46,7 @@ export function patina() {
   map.minFilter = T.LinearMipmapLinearFilter
   map.generateMipmaps = true
   map.needsUpdate = true
-  return map
+  return dropAfterUpload(map)
 }
 
 // Filter in the local frame so painted marks follow each animated mesh.

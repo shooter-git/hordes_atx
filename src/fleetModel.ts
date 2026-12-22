@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { free } from './free'
 import { hash } from './mesh'
 import { bodyFinish, finish, newWear, paneFinish, type Wear } from './fleetShade'
 import { digitCell, drawLettering, sweep } from './fleetSheet'
@@ -62,7 +63,9 @@ export function decodeFleet(file: ArrayBuffer, decoder: Decoder): FleetFile {
 /** Whether vertices stay in memory once the graphics card has them. */
 export const fleetArrays = { keep: true }
 function release(this: T.BufferAttribute) {
-  if (!fleetArrays.keep) this.array = null as unknown as T.TypedArray
+  if (fleetArrays.keep) return
+  free(this.array)
+  this.array = null as unknown as T.TypedArray
 }
 
 type Range = [start: number, count: number]
