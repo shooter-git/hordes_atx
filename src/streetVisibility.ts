@@ -1,5 +1,6 @@
 import type { FacadeCuts } from './parkingCuts'
 import * as T from 'three'
+import { free } from './free'
 import { isLent, lend } from './lent'
 import { atOnce } from './slices'
 
@@ -231,6 +232,8 @@ export function lendIndex(g: T.BufferGeometry, packed: boolean) {
   const groups = parts.get(g),
     index = g.index
   if (!groups || !index || isLent(index)) return
+  const { array } = index,
+    whole = groups[0]?.indices
   if (packed)
     for (const group of groups) {
       const own = group.indices.subarray(group.start, group.end)
@@ -247,6 +250,12 @@ export function lendIndex(g: T.BufferGeometry, packed: boolean) {
       group.end = own.length
     }
   lend(index, (into) => write(groups, into))
+  free(array)
+  if (packed) free(whole)
+}
+/** Frees a lent index's own copy. The batch is gone for good. */
+export function dropIndex(g: T.BufferGeometry) {
+  for (const { indices } of parts.get(g) ?? []) free(indices)
 }
 export function cullDecor(m: T.Mesh, visibility?: StreetVisibility) {
   const g = m.geometry,

@@ -1,4 +1,5 @@
 import { MeshBVH } from 'three-mesh-bvh'
+import { free } from './free'
 import { completeIndices } from './streetVisibility'
 import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3, type Mesh } from 'three'
 
@@ -7,6 +8,11 @@ import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3, type Mesh } 
 // The render index can change on every turn. Copy it only on first use.
 const bin = (v: number) => Math.floor(v / 64)
 const key = (x: number, z: number) => x + z * 4096
+/** Gives back a tree's own arrays: its boxes and the order of its triangles. */
+export function dropTree(tree: MeshBVH) {
+  for (const root of (tree as unknown as { _roots: ArrayBuffer[] })._roots) free(new Uint8Array(root))
+  free(tree.geometry.index?.array)
+}
 export class Paving {
   private blocks = new Map<number, Set<BufferGeometry>>()
   private trees = new WeakMap<BufferGeometry, MeshBVH>()
@@ -30,6 +36,8 @@ export class Paving {
         set.delete(g)
         if (!set.size) this.blocks.delete(id)
       }
+      const tree = this.trees.get(g)
+      if (tree) dropTree(tree)
       this.trees.delete(g)
     }
     g.addEventListener('dispose', unload)
