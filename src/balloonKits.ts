@@ -3,7 +3,7 @@ import { basket } from './basket'
 import { clamp } from './city'
 import { simulationHz } from './gridPower'
 import { gear } from './upgrades'
-import type { Command, Player, Pos, Vehicle } from './sim'
+import type { Player, Pos, Vehicle } from './sim'
 
 // What the balloon's kits do. Places are in the model's metres: right, up and
 // ahead of the middle of the ground under the basket.
@@ -39,13 +39,13 @@ export function gunAt(v: Pos & { yaw: number }, yaw: number, pitch: number, alon
   return { x: p.x + Math.sin(yaw) * out, y: p.y, z: p.z - Math.cos(yaw) * out }
 }
 /** Behind the gun, along its sights. */
-export const gunnerEye = (v: Vehicle, p: Pick<Player, 'yaw' | 'pitch'>) => gunAt(v, p.yaw, clamp(p.pitch, stops.down, stops.up), -0.62, 0.2)
+export const gunnerEye = (v: Vehicle, p: Pick<Player, 'yaw' | 'pitch'>) => gunAt(v, p.yaw, clamp(p.pitch, stops.down, stops.up), -0.62, 0.23)
 
 // ---- The racks ----
 /** Where the nth bomb hangs: four to a side, let go from alternate sides. */
 export const hung = (n: number): [number, number, number] => [(n % 2 ? 1 : -1) * (basket.w + 0.2), 0.5, 0.51 - (n >> 1) * 0.34]
 /** The mouth of the nth of the five tubes at the basket's front (1) or back (-1). */
-export const tube = (n: number, side: number): [number, number, number] => [(n - 2) * 0.2, 0.98, side * (basket.d + 0.24)]
+export const tube = (n: number, side: number): [number, number, number] => [(n - 2) * 0.2, 0.98, side * (basket.d + 0.27)]
 /** Metres the people aboard must lean out to see past what hangs on the basket. */
 export const outside = (v: Vehicle) => (v.kits?.rimgun || v.kits?.bombs || v.kits?.fireworks ? 0.58 : 0.26)
 
@@ -109,11 +109,20 @@ export const trim = (b: Bag, loss: number, burn: number) => clamp((loss - b.lift
 // ---- What Fire works ----
 /** How far below the basket something is still too near to bomb. */
 export const tooLow = (height: number) => height < gear.bombs.safe
-export const counts = (v: Vehicle) => ({ bombs: v.kits?.bombs ? gear.bombs.count : undefined, shells: v.kits?.fireworks ? gear.fireworks.count : undefined })
-/** Points the gun where its pilot looks, once they have hold of it. */
-export function manned(b: Bag, p: Player | undefined, c: Command | undefined, on: boolean) {
+// Left alone the gun hangs muzzle down at the back right corner, by an upright.
+const rest = { turn: 2.28, pitch: -1.15 }
+export const parked = (v: { yaw: number }) => ({ yaw: v.yaw + rest.turn, pitch: rest.pitch })
+/** Rolls the gun round to where its pilot looks as they take hold of it, and back. */
+export function manned(v: Vehicle, b: Bag, p?: Player, on = false) {
   const at = slew(b.gunner ?? 0, on ? 1 : 0, 5)
-  if (at) b.gunner = at
-  else delete b.gunner
-  if (on && p && c) b.aim = { yaw: p.yaw, pitch: clamp(p.pitch, stops.down, stops.up) }
+  if (!at || !p) {
+    delete b.gunner
+    delete b.aim
+    return
+  }
+  b.gunner = at
+  const from = parked(v),
+    m = at * at * (3 - 2 * at),
+    round = p.yaw - from.yaw
+  b.aim = { yaw: from.yaw + Math.atan2(Math.sin(round), Math.cos(round)) * m, pitch: from.pitch + (clamp(p.pitch, stops.down, stops.up) - from.pitch) * m }
 }

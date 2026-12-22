@@ -40,6 +40,9 @@ export class Flight extends T.Group {
     new T.RingGeometry(0.8, 1, 40),
     new T.MeshBasicMaterial({ color: 0xffd38a, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, side: T.DoubleSide })
   )
+  // Where a bomb would land: a thin ring as wide as its blast is deadly.
+  private near = this.mark.geometry
+  private zone = new T.RingGeometry(0.93, 1, 56)
   private dot = new T.Object3D()
   constructor() {
     super()
@@ -78,6 +81,7 @@ export class Flight extends T.Group {
     ;(this.mark.material as T.MeshBasicMaterial).color.setHex(drop?.low ? 0xff4a34 : 0xffd38a)
     this.arc.visible = this.mark.visible = !!path
     if (!path) return
+    this.mark.geometry = drop ? this.zone : this.near
     // Skip the first points, which sit in front of the face.
     const shown = path.slice(drop ? 1 : 3, -1)
     const step = Math.max(1, shown.length / dots)

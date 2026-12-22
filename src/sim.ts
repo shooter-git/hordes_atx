@@ -5,7 +5,7 @@ import { parkingLocal, parkingPoint } from './parkingSites'
 import { packedWing, powerWing, pad, shores, type Wing } from './paramotor'
 import { aloft, carried, eyeIn, hands, openCraft, shoved, wingMode, wingModes } from './openCraft'
 import { aboard, balloonName, balloonSpec, drift as float, envelopeHit, moored, mooring, stood, type Bag } from './balloon'
-import { bomb, gunAt, hung, manned, placed, reel, rocket, tooLow, tube } from './balloonKits'
+import { bomb, gunAt, hung, manned, parked, placed, reel, rocket, tooLow, tube } from './balloonKits'
 import {guadStack} from './guadStackPlan'
 import { openingHour, outageHour, simulationHz } from './gridPower'
 import {isRaineyTower} from './raineyTowersPlan'
@@ -269,7 +269,7 @@ export const gunMount={arc:100*Math.PI/180,up:15*Math.PI/180,down:-75*Math.PI/18
 export const wrap=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a))
 export function gunAim(v:Vehicle){
  if(v.bag){
-  const {yaw,pitch}=v.bag.aim??{yaw:v.yaw,pitch:0}
+  const {yaw,pitch}=v.bag.aim??parked(v)
   return {...gunAt(v,yaw,pitch),yaw,pitch}
  }
  const {nose}=attitude(v),g=v.air?.gun
@@ -1024,7 +1024,8 @@ export class Simulation extends City{
    this.chargers=(config.grackle.chargers as [number,number,string,boolean][]).map(([x,z,name,grid])=>({...this.dropAt(x,z),name,grid}))
    // Saves from before the Grackle's upgrade kits, or before every vehicle
    // had its own, gain the missing ones at their sites.
-   if((kitRevision??0)<4){this.placeKits();this.placeMariachi()}
+   if((kitRevision??0)<4)this.placeKits()
+   if((kitRevision??0)<3)this.placeMariachi()
   }
   // Saves from before the rare infected gain them.
   if(!speciesRevision)this.placeSpecies()
@@ -2893,7 +2894,7 @@ export class Simulation extends City{
    const gun=wingMode(v)==='rimgun'
    this.burner(v,v.bag,c)
    aboard(v,p,c,gun)
-   manned(v.bag,p,c,gun)
+   manned(v,v.bag,p,gun)
    this.handle(p,this.bagKits(p,v,v.bag,c),true)
    return
   }
@@ -3797,7 +3798,7 @@ export class Simulation extends City{
  // and filled on the ground, and is fetched home when left behind.
  private tether(v:Vehicle,b:Bag){
   const s=this.state
-  if(!(s.players[v.driver]?.hp>0)){this.burner(v,b);manned(b,undefined,undefined,false);delete v.salvo}
+  if(!(s.players[v.driver]?.hp>0)){this.burner(v,b);manned(v,b);delete v.salvo;delete v.mode}
   if(v.driver||v.riders?.length)delete b.left
   else b.left??=s.hours
   if(b.mender){
@@ -3824,7 +3825,8 @@ export class Simulation extends City{
  // Aloft there is one way out: over the rim, on a packed rig, high enough.
  private overboard(p:Player,v:Vehicle){
   const drop=v.y-this.support(v.x,v.z,v.y+.3).y,b=v.bag!
-  if(drop<60||p.rig||p.hp<=0)return {label:'Land to get out',run:()=>{},info:true}
+  // Not over the sights of a gun, or the mark of a bomb.
+  if(drop<60||p.rig||p.hp<=0)return v.driver===p.id&&wingMode(v)!==hands?undefined:{label:'Land to get out',run:()=>{},info:true}
   return {label:'Bail out · '+Math.round(drop)+' m',run:()=>{
    if(v.driver===p.id)v.driver=''
    if(v.riders)v.riders=v.riders.filter(id=>id!==p.id)

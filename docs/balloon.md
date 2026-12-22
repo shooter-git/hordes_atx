@@ -33,7 +33,7 @@ The view turns right round. To look down, whoever is aboard steps to the rim and
 
 Six [upgrade kits](upgrades.md) fit it, all at once if you like. Four of them go on the pilot's Fire, one at a time, after their own weapon.
 
-- **Rim gun.** An M249 on a rail outside the rim, with 200 rounds on the belt and 800 more. It rolls round to whichever side the pilot looks, and points from 80 degrees down to 50 up, where its rounds pass under the cloth. Aim zooms it. A ring leads its rounds, as with any gun aboard.
+- **Rim gun.** A belt-fed gun on a rail outside the rim, with 200 rounds on the belt and 800 more. It rolls round to whichever side the pilot looks, and points from 80 degrees down to 50 up, where its rounds pass under the cloth. Aim zooms it. A ring leads its rounds, as with any gun aboard.
 - **Propane bombs.** Eight 9 kg bottles, one to a press, half a second apart. Each keeps the balloon's drift as it falls and explodes where it lands, deadly within about 5 m and hurtful to 8.5. The ring shows where one let go now would land. Below 24 m of clear air the ring turns red and the panel says too low: the blast then throws the balloon up and tears the cloth, worse the lower it is, and within 8.5 m it hurts those aboard. On the ground the rack stays shut.
 - **Fireworks.** Six salvos of five rockets, to the crosshair and up to 180 m. They burst round it, hurt within 6 m, and bring the infected within 160 m to look for 14 s.
 - **Steering fans.** They raise the sideways push from 3.5 to 9 m/s, enough to hold against the wind anywhere below about 240 m and to gain on most of it. They run only while you push, take a quarter of a litre of propane a second, and are heard for 90 m. Out of propane, the plain push is left.

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Bag } from './balloon'
-import { hung, rail, railAt, tube } from './balloonKits'
+import { hung, parked, rail, railAt, tube } from './balloonKits'
 import { basket } from './basket'
 import { drawGun, machineGun } from './grackle'
 import { Batch, type V } from './mesh'
@@ -36,7 +36,7 @@ function bottle(g: Batch, x = 0, y = 0, z = 0) {
   for (const s of [-1, 1]) g.cyl(0xf4e4bd, x, y - 0.02 + s * 0.058, z, 0.1478, 0.014, 0, 0, 18)
   g.cyl(brass, x, y + 0.2, z, 0.022, 0.07, 0, 0, 8)
   g.cyl(red, x, y + 0.245, z, 0.034, 0.018, 0, 0, 8)
-  for (const a of [0.5, 2.1, 3.6, 5.2]) g.box(0xb9bdb9, x + Math.sin(a) * 0.085, y + 0.2, z + Math.cos(a) * 0.085, 0.07, 0.1, 0.012, 0, a)
+  for (const a of [0.5, 2.1, 3.6, 5.2]) g.box(0xb9bdb9, x + Math.sin(a) * 0.085, y + 0.2, z + Math.cos(a) * 0.085, 0.07, 0.1, 0.012, a)
   g.add(collar, 0xb9bdb9, x, y + 0.25, z, 1, 1, 1, Math.PI / 2)
   g.cyl(0x8a6a45, x + 0.1, y + 0.02, z + 0.115, 0.02, 0.2, 0, 0, 7)
   g.cyl(0xffb347, x + 0.1, y + 0.13, z + 0.115, 0.008, 0.03, 0, 0, 5)
@@ -57,14 +57,19 @@ const cone = new T.ConeGeometry(0.052, 0.13, 12).rotateX(Math.PI / 2)
 const pieces: Partial<Record<Kit, (g: Batch) => void>> = {
   rimgun(g) {
     // One bent steel rail on stays from the rim, its joints in sleeves.
-    const n = 44,
-      at = (i: number): V => {
-        const a = (i / n) * Math.PI * 2,
-          r = railAt(a)
-        return [Math.sin(a) * r, rail.y, -Math.cos(a) * r]
+    const bent = (thick: number, from = 0, round = Math.PI * 2, n = 96) => {
+      const ring = new T.TorusGeometry(1, thick, 10, n, round).rotateX(Math.PI / 2).rotateY(from),
+        at = ring.attributes.position
+      for (let i = 0; i < at.count; i++) {
+        const x = at.getX(i),
+          z = at.getZ(i),
+          k = 1 + (railAt(Math.atan2(x, -z)) - 1) / Math.hypot(x, z)
+        at.setXYZ(i, x * k, at.getY(i) + rail.y, z * k)
       }
-    for (let i = 0; i < n; i++) rod(g, steel, at(i), at(i + 1), 0.021, 8)
-    for (let i = 0; i < n; i += 11) rod(g, dark, at(i + 5), at(i + 6), 0.028, 8)
+      return ring
+    }
+    g.add(bent(0.021), steel, 0, 0, 0)
+    for (let i = 0; i < 4; i++) g.add(bent(0.028, 0.7 + (i * Math.PI) / 2, 0.17, 5), dark, 0, 0, 0)
     for (const [x, z] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]] as const) {
       const a = Math.atan2(x * w, z * d),
         r = railAt(a),
@@ -98,32 +103,31 @@ const pieces: Partial<Record<Kit, (g: Batch) => void>> = {
       g.box(red, s * (w - 0.02), rim + 0.07, 0.42, 0.09, 0.035, 0.035)
     }
   },
+  // One side of it: the other is the same, turned about.
   fireworks(g) {
-    for (const s of [-1, 1]) {
-      const wall = s * (d + 0.05)
-      g.box(0x3a2a55, 0, 0.72, s * (d + 0.13), 1.08, 0.1, 0.11)
-      g.box(0xf2b01e, 0, 0.775, s * (d + 0.13), 1.09, 0.012, 0.12)
-      for (const x of [-0.5, 0.5]) {
-        rod(g, dark, [x, 0.72, wall], [x, 0.99, s * (d + 0.27)], 0.013)
-        g.box(leather, x, 0.84, wall, 0.07, 0.42, 0.02)
-      }
-      rod(g, dark, [-0.52, 0.93, s * (d + 0.25)], [0.52, 0.93, s * (d + 0.25)], 0.012)
-      for (let n = 0; n < 5; n++) {
-        // Paper mortar tubes, each banded in its own colour.
-        const [x, y, z] = tube(n, s),
-          low: V = [x, y - 0.3, z - s * 0.21]
-        const on = (t: number): V => [x, low[1] + (y - low[1]) * t, low[2] + (z - low[2]) * t]
-        rod(g, 0x6d4a2c, on(0), on(1), 0.062, 14)
-        rod(g, 0x17110c, on(0.985), on(1.004), 0.052, 14)
-        rod(g, paints[n], on(0.62), on(0.9), 0.0645, 14)
-        rod(g, 0xf4e4bd, on(0.9), on(0.95), 0.065, 14)
-        rod(g, paints[n], on(0.04), on(0.1), 0.0645, 14)
-      }
-      // The fuse box, with its key and lamp.
-      g.box(black, 0.66, 1.0, wall + s * 0.03, 0.16, 0.11, 0.05)
-      g.cyl(red, 0.62, 1.0, wall + s * 0.058, 0.014, 0.01, Math.PI / 2, 0, 8)
-      rod(g, black, [0.62, 0.95, wall + s * 0.05], [0.5, 0.75, s * (d + 0.14)], 0.006, 4)
+    const wall = d + 0.05
+    g.box(0x3a2a55, 0, 0.72, d + 0.13, 1.08, 0.1, 0.11)
+    g.box(0xf2b01e, 0, 0.775, d + 0.13, 1.09, 0.012, 0.12)
+    for (const x of [-0.5, 0.5]) {
+      rod(g, dark, [x, 0.72, wall], [x, 0.99, d + 0.27], 0.013)
+      g.box(leather, x, 0.84, wall, 0.07, 0.42, 0.02)
     }
+    rod(g, dark, [-0.52, 0.93, d + 0.25], [0.52, 0.93, d + 0.25], 0.012)
+    for (let n = 0; n < 5; n++) {
+      // Paper mortar tubes, each banded in its own colour.
+      const [x, y, z] = tube(n, 1),
+        low: V = [x, y - 0.32, z - 0.15]
+      const on = (t: number): V => [x, low[1] + (y - low[1]) * t, low[2] + (z - low[2]) * t]
+      rod(g, 0x6d4a2c, on(0), on(1), 0.062, 14)
+      rod(g, 0x17110c, on(0.985), on(1.004), 0.052, 14)
+      rod(g, paints[n], on(0.62), on(0.9), 0.0645, 14)
+      rod(g, 0xf4e4bd, on(0.9), on(0.95), 0.065, 14)
+      rod(g, paints[n], on(0.04), on(0.1), 0.0645, 14)
+    }
+    // The fuse box, with its key and lamp.
+    g.box(black, 0.66, 1.0, wall + 0.03, 0.16, 0.11, 0.05)
+    g.cyl(red, 0.62, 1.0, wall + 0.058, 0.014, 0.01, Math.PI / 2, 0, 8)
+    rod(g, black, [0.62, 0.95, wall + 0.05], [0.5, 0.75, d + 0.14], 0.006, 4)
   },
   fans(g) {
     // Arms out from the burner's frame, and their cable down one of them.
@@ -157,7 +161,7 @@ const pieces: Partial<Record<Kit, (g: Batch) => void>> = {
 const turn_ = new T.TorusGeometry(0.076, 0.016, 5, 18)
 // Out from the middle to each fan's post, and its height.
 const post = 1.16
-const drum: V = [0.66, 0.42, -(d + 0.18)]
+const drum: V = [0.66, 0.58, -(d + 0.18)]
 
 // Four blades in a shroud, blowing along -z.
 const reach = 0.34
@@ -186,8 +190,8 @@ function grapnel(g: Batch) {
   g.cyl(steel, 0, 0.2, 0, 0.02, 0.4, 0, 0, 8)
   g.add(collar, steel, 0, 0.42, 0, 0.5, 0.5, 0.5)
   for (let i = 0; i < 4; i++) {
-    const s = Math.sin((i * Math.PI) / 2 + 0.4),
-      c = Math.cos((i * Math.PI) / 2 + 0.4)
+    const s = Math.sin((i * Math.PI) / 2 + Math.PI / 4),
+      c = Math.cos((i * Math.PI) / 2 + Math.PI / 4)
     rod(g, steel, [0, 0.03, 0], [s * 0.15, 0.0, c * 0.15], 0.014)
     rod(g, steel, [s * 0.15, 0.0, c * 0.15], [s * 0.21, 0.13, c * 0.21], 0.013)
   }
@@ -202,9 +206,17 @@ function trolley(g: Batch) {
 /** One loose bomb or rocket, for the ones in the air. */
 export function loose(kind: 'bomb' | 'rocket', material: T.Material, n = 0) {
   const g = new Batch()
-  if (kind === 'bomb') bottle(g)
-  else sky(g, paints[n % 5])
+  if (kind === 'bomb') return new T.Mesh(shell(material), material)
+  sky(g, paints[n % 5])
   return g.mesh(material)
+}
+// Every bottle, hung or falling, is one shape.
+let made: T.BufferGeometry | undefined
+function shell(material: T.Material) {
+  if (made) return made
+  const g = new Batch()
+  bottle(g)
+  return (made = g.mesh(material).geometry)
 }
 // What make draws, moved, turned and made smaller.
 function shrunk(g: Batch, k: number, x: number, y: number, z: number, make: () => void, rx = 0, ry = 0) {
@@ -241,7 +253,7 @@ export function sample(kit: Kit, g: Batch, y: number) {
     case 'anchor':
       g.cyl(rope, -0.12, y + 0.05, 0, 0.14, 0.09, 0, 0, 18)
       for (let i = 0; i < 3; i++) g.add(loop, i % 2 ? 0xc7b68c : rope, -0.12, y + 0.02 + i * 0.03, 0, 1, 1, 1, Math.PI / 2)
-      shrunk(g, 0.8, 0.2, y + 0.16, 0.15, () => grapnel(g), -Math.PI / 2)
+      shrunk(g, 0.8, 0.2, y + 0.13, 0.13, () => grapnel(g), -Math.PI / 2 - 0.33)
       break
     case 'tough':
       // A bolt of the cloth with its webbing, rolled.
@@ -276,16 +288,23 @@ export function rig(model: T.Group, cloth: T.Material) {
     return o
   }
   for (const [kit, make] of Object.entries(pieces)) mesh('kit-' + kit, make)
-  mesh('hung', (g) => {
-    for (let i = 0; i < gear.bombs.count; i++) bottle(g, ...hung(i))
+  const rack = group('hung')
+  for (let i = 0; i < gear.bombs.count; i++) {
+    const m = new T.Mesh(shell(cloth), cloth)
+    m.position.set(...hung(i))
+    m.castShadow = m.receiveShadow = true
+    rack.add(m)
+  }
+  const ready = mesh('ready', (g) => {
+    for (let n = 0; n < 5; n++) sky(g, paints[(n + 2) % 5], tube(n, 1), -1.13)
   })
-  mesh('ready', (g) => {
-    for (const s of [1, -1])
-      for (let n = 0; n < 5; n++) {
-        const [x, y, z] = tube(n, s)
-        sky(g, paints[(n + 2) % 5], [x, y, z], -0.96, s > 0 ? 0 : Math.PI)
-      }
-  })
+  // The battery's other side is the same again, turned about.
+  for (const m of [ready, model.getObjectByName('kit-fireworks') as T.Mesh]) {
+    const back = m.clone()
+    back.name = ''
+    back.rotation.y = Math.PI
+    m.add(back)
+  }
   const gun = group('gun')
   mesh('trolley', trolley, gun)
   const barrel = machineGun()
@@ -295,8 +314,11 @@ export function rig(model: T.Group, cloth: T.Material) {
   for (const s of [-1, 1]) {
     const o = group('fan' + s)
     o.position.set(s * post, 2.36 + reach + 0.09, 0)
-    mesh('shroud', fan, o)
-    mesh('blades', blades, o)
+    if (s > 0) o.add(...model.getObjectByName('fan-1')!.clone().children)
+    else {
+      mesh('shroud', fan, o)
+      mesh('blades', blades, o)
+    }
   }
   mesh('line', (g) => g.cyl(rope, 0, 0.5, 0, 0.011, 1, 0, 0, 6))
   mesh('hook', grapnel)
@@ -310,17 +332,14 @@ export function pose(o: T.Object3D, v: Vehicle, b: Bag, away: number, dt: number
     has = v.kits ?? {},
     seen = away < 420
   for (const kit of Object.keys(pieces) as Kit[]) part('kit-' + kit).visible = seen && !!has[kit]
-  const load = (name: string, share: number) => {
-    const m = part(name) as T.Mesh
-    m.visible = seen && share > 0
-    m.geometry.setDrawRange(0, Math.round(share * m.geometry.index!.count))
-  }
-  load('hung', has.bombs ? (v.bombs ?? 0) / gear.bombs.count : 0)
-  load('ready', has.fireworks && (v.shells || v.salvo) ? 1 : 0)
+  const rack = part('hung')
+  rack.visible = seen && !!has.bombs
+  rack.children.forEach((o, i) => (o.visible = i < (v.bombs ?? 0)))
+  part('ready').visible = seen && !!has.fireworks && !!(v.shells || v.salvo)
   const gun = part('gun')
   gun.visible = seen && !!has.rimgun
   if (gun.visible) {
-    const aim = b.aim ?? { yaw: v.yaw, pitch: -0.3 },
+    const aim = b.aim ?? parked(v),
       t = aim.yaw - v.yaw,
       r = railAt(t)
     gun.position.set(Math.sin(t) * r, rail.y, -Math.cos(t) * r)
@@ -343,7 +362,7 @@ export function pose(o: T.Object3D, v: Vehicle, b: Bag, away: number, dt: number
   if (!a) {
     if (has.anchor && seen && away < near) {
       hook.visible = true
-      hook.position.set(drum[0], drum[1] - 0.42, drum[2] - 0.09)
+      hook.position.set(drum[0], drum[1] - 0.44, drum[2] - 0.075)
       hook.rotation.set(0, 0, 0)
     }
     return
@@ -358,11 +377,11 @@ export function pose(o: T.Object3D, v: Vehicle, b: Bag, away: number, dt: number
   mark.multiplyScalar(1 / far)
   line.position.copy(at)
   line.quaternion.setFromUnitVectors(up, mark)
-  line.scale.set(1, out, 1)
-  hook.position.copy(at).addScaledVector(mark, out - 0.36)
+  // From far off it is drawn stouter, or it would break up into dashes.
+  const stout = Math.min(4, Math.max(1, away / 14))
+  line.scale.set(stout, Math.max(0.01, out - 0.42), stout)
+  hook.position.copy(at).addScaledVector(mark, out - 0.02)
   hook.quaternion.setFromUnitVectors(down, mark)
-  if (!a.on) return
-  hook.position.y += 0.1
 }
 const at = new T.Vector3(drum[0], drum[1] - 0.06, drum[2] - 0.075),
   up = new T.Vector3(0, 1, 0),

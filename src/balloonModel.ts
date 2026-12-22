@@ -77,7 +77,8 @@ cloth.onBeforeCompile = (s) => {
         vec2 at = vec2((fract(wide) - .5) * 2.3, (h - .503 - climb) * 17.);
         float lean = (mod(k, 3.) - 1.) * .2;
         at = mat2(cos(lean), sin(lean), -sin(lean), cos(lean)) * at;
-        c = mix(c, ${linear(0x2a1b42)}, over(0., bat(at)));
+        float wings = over(0., bat(at));
+        c = mix(c, ${linear(0x2a1b42)}, wings);
         // Stars toward the crown, one to a cell and none too even.
         vec2 cell = vec2(gore, h * 34.), id = floor(cell);
         float r = fract(sin(dot(id, vec2(12.7, 78.2))) * 4375.5);
@@ -92,9 +93,9 @@ cloth.onBeforeCompile = (s) => {
         // down both edges, and twice as close where it meets things.
         float up_ = min(seam, 9.), ring = abs(fract(h * 22. + .5) - .5) * step(.3, h) * step(h, .8) + step(h, .3) + step(.8, h);
         ring = min(ring, abs(fract(h * 11. + .5) - .5) * .5);
-        float web = max(1. - over(.05, up_), 1. - over(.05, ring));
-        float stitch = max(1. - over(.007, abs(up_ - .04)), 1. - over(.007, abs(ring - .04)));
-        c = mix(c, mix(${linear(0xe9dfc6)}, ${linear(0x8f8468)}, stitch), web * tough * .92);
+        float web = max(1. - over(.036, up_), 1. - over(.04, ring));
+        float stitch = max(1. - over(.007, abs(up_ - .028)), 1. - over(.007, abs(ring - .032)));
+        c = mix(c, mix(${linear(0xe9dfc6)}, ${linear(0x8f8468)}, stitch), web * tough * (1. - wings) * .88);
         return c;
       }`
     )

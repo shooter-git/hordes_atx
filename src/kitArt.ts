@@ -16,7 +16,7 @@ const white = 0xe9e7e1, olive = 0x4a4f33, rubber = 0x1a1a1a, chrome = 0xc9cdd0
 const lid: Record<string, number> = {
   Grackle: 0x2f3a2c, Paramotor: 0x2b6f8a, 'Fire truck': 0xa32a20, 'Police cruiser': 0x23324f, 'City bus': 0x3f6e3a,
   Pickup: 0x8a5a2b, Sedan: 0x5d5f63, 'Golf cart': 0x6a7a2f, 'E-scooter': 0x3a3a46, Bike: 0x2d5f5a, Pedicab: 0x7b3f6b,
-  Kayak: 0xc77a22, 'Pontoon boat': 0x2a4f7a, 'Hot air balloon': 0xa62c5c,
+  Kayak: 0xc77a22, 'Pontoon boat': 0x2a4f7a, 'Hot air balloon': 0x8e2a52,
 }
 
 // A hard case on the ground with the kit's own part strapped to its lid.

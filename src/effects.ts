@@ -263,7 +263,7 @@ export class Effects extends T.Group {
       this.flare(at, 0xffc080, 26, 8)
       this.puffs.emit(0xffd9a0, { ...at, size: 0.9, life: 0.09, look: look.star, mode: glow, roll: turn(), r: 2, g: 2, b: 2 })
       this.sparks(at, 9, 5, [0xffd890, 0xffa040], 0.6)
-      this.spray(4, 0xcfcac2, (i) => ({ ...at, vx: wobble(1.6), vy: wobble(0.8), vz: wobble(1.6), size: 0.3, grow: 4.5, life: 1.3, look: look.smoke + (i % 3), alpha: 0.3, drag: 2, roll: turn(), wind: 1, rise: 0.1 }))
+      this.spray(2, 0xcfcac2, (i) => ({ ...at, vx: wobble(1.6), vy: -0.6 - 0.6 * Math.random(), vz: wobble(1.6), size: 0.25, grow: 4, life: 0.8, look: look.smoke + (i % 3), alpha: 0.2, drag: 2, roll: turn(), wind: 1, rise: 0.1 }))
       return
     }
     if (!q || q.inside !== p.inside) return
@@ -350,10 +350,10 @@ export class Effects extends T.Group {
       } else if (b.name === rocket) {
         // A gold tail that hangs behind it a moment.
         const back = V(b.vx, b.vy, b.vz).normalize()
-        this.puffs.now(0xffc070, { ...at, size: 0.9, look: look.glow, mode: glow, r: 2, g: 2, b: 2 })
+        this.puffs.now(0xffb050, { ...at, size: Math.max(0.3, 0.012 * camera.position.distanceTo(at)), look: look.glow, mode: glow, r: 2, g: 2, b: 2 })
         if (was) this.puffs.line(0xffb050, at.clone().addScaledVector(back, -3.2), at, 0.09, 0.8)
         this.sparks(at.clone().addScaledVector(back, -0.4), 2, 1.6, [0xffd08a, 0xff9a40], 0.7)
-        if (Math.random() < dt * 40) this.puffs.emit(0xb9b2a8, { ...at, vx: wobble(0.4), vy: 0.2, vz: wobble(0.4), size: 0.22, grow: 5, life: 1.5, look: look.smoke, alpha: 0.26, roll: turn(), wind: 1 })
+        if (b.age > 0.25 && Math.random() < dt * 34) this.puffs.emit(0xb9b2a8, { ...at, vx: wobble(0.4), vy: 0.2, vz: wobble(0.4), size: 0.22, grow: 5, life: 1.3, look: look.smoke, alpha: 0.2, roll: turn(), wind: 1 })
       } else if (b.name === 'Pipe bomb' || b.name === 'Fireworks') this.sparks(at, 1.6, 1.6, 0xffd08a, 0.35)
       else if (w.speed > 250 && was && b.age > 0) {
         // The eye catches a round as a short pale streak, brighter after dark.
@@ -573,27 +573,30 @@ export class Effects extends T.Group {
     const tones = sets[Math.floor(Math.abs(at.x * 7.3 + at.z * 3.1)) % sets.length]
     this.shake = Math.max(this.shake, Math.min(0.5, 1.6 / far))
     const low = at.y - ground < 3,
-      high = low ? at.clone().setY(ground + 4.6) : at
+      high = low ? at.clone().setY(ground + 7) : at
+    // Its stars are as broad as the eye can still make out from the basket.
+    const broad = Math.max(0.09, 0.0034 * far)
     if (low) {
       this.puffs.emit(0xffe6c0, { ...at, size: 4.5, life: 0.1, look: look.star, mode: glow, roll: turn(), r: 2, g: 2, b: 2 })
       this.spray(6, flames, (i) => ({ ...at, vx: wobble(8), vy: 1 + 2 * Math.random(), vz: wobble(8), size: 0.9, grow: 2.2, life: 0.4, look: look.smoke + (i % 3), mode: fire, drag: 4, roll: turn() }))
       this.onGround(0xffffff, { x: at.x, y: at.y - 0.8, z: at.z, size: 2.6, life: 60, look: mark.scorch, alpha: 0.8, turn: turn() })
     }
-    this.shell(high, tones, 54, 13)
-    this.puffs.emit(tones[0], { ...high, size: 11, life: 0.55, look: look.glow, mode: glow, alpha: 0.5 })
-    this.spray(22, [0xffd27a, 0xffb347], () => {
+    this.shell(high, tones, 66, 20, broad)
+    this.shell(high, [tones[1]], 18, 9, broad)
+    this.puffs.emit(tones[0], { ...high, size: 24, life: 0.8, look: look.glow, mode: glow, alpha: 0.42 })
+    this.spray(16, [0xffd27a, 0xffb347], () => {
       const v = V(wobble(2), wobble(2), wobble(2)).normalize().multiplyScalar(5 + 2.5 * Math.random())
-      return { ...high, vx: v.x, vy: v.y + 2, vz: v.z, size: 0.055, streak: 0.1, life: 1.7 + 0.8 * Math.random(), look: look.spark, mode: glow, drag: 1.1, fall: 2.6, floor: ground, r: 2.2, g: 2.2, b: 2.2 }
+      return { ...high, vx: v.x, vy: v.y + 2, vz: v.z, size: broad * 0.7, streak: 0.14, life: 2 + Math.random(), look: look.spark, mode: glow, drag: 1.1, fall: 2.6, floor: ground, r: 2.2, g: 2.2, b: 2.2 }
     })
-    this.spray(5, 0xa8a29a, (i) => ({ ...high, vx: wobble(4), vy: wobble(3), vz: wobble(4), size: 1.6, grow: 2.6, life: 2.8, look: look.smoke + (i % 3), alpha: 0.26, drag: 1.5, roll: turn(), spin: wobble(0.5), wind: 1.2 }))
+    this.spray(5, 0xa8a29a, (i) => ({ ...high, vx: wobble(4), vy: wobble(3), vz: wobble(4), size: 1.6, grow: 2.6, life: 2.8, look: look.smoke + (i % 3), alpha: 0.16, drag: 1.5, roll: turn(), spin: wobble(0.5), wind: 1.2 }))
   }
-  private shell(at: T.Vector3, tones: number[], n: number, speed: number) {
+  private shell(at: T.Vector3, tones: number[], n: number, speed: number, broad = 0) {
     this.flare(at, tones[0], 160, 5)
     this.puffs.emit(tones[1], { ...at, size: 2.4, life: 0.16, look: look.star, mode: glow, roll: turn() })
     this.spray(n, tones, () => {
       // Stars leave a shell at one speed: it opens as a ball.
       const v = V(wobble(2), wobble(2), wobble(2)).normalize().multiplyScalar(speed * (0.86 + 0.2 * Math.random()))
-      return { ...at, vx: v.x, vy: v.y + 1, vz: v.z, size: 0.07, streak: 0.075, life: 1.1 + 0.6 * Math.random(), look: look.spark, mode: glow, drag: 1.5, fall: 3.2, r: 2.6, g: 2.6, b: 2.6 }
+      return { ...at, vx: v.x, vy: v.y + 1, vz: v.z, size: broad || 0.07, streak: broad ? 0.13 : 0.075, life: (broad ? 1.5 : 1.1) + 0.6 * Math.random(), look: look.spark, mode: glow, drag: 1.5, fall: 3.2, r: 2.6, g: 2.6, b: 2.6 }
     })
     this.heard.push({ name: 'crackle', at: at.clone(), gain: 0.5 })
   }
