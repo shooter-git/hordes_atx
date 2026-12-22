@@ -423,7 +423,8 @@ function ground(g: Batch, near: boolean, light: boolean) {
     )
     for (let j = 0; j < n; j++) {
       const a = from + ((to - from) * j) / n,
-        b = from + ((to - from) * (j + 1)) / n
+        // A small lap hides the joint where two strips meet.
+        b = from + ((to - from) * (j + 1)) / n + (j === n - 1 ? 0.06 : 0)
       const q = (v: number, k: number): V => {
         const u = left(v) + ((right(v) - left(v)) * k) / across
         return at(u, v, bed(u, v) + 0.075)
