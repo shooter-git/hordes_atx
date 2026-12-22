@@ -104,22 +104,33 @@ Supply crates sit on a flat roof in most districts and on the Long Center lawn a
 
 **Rare infected.** A few of each roam the districts. Once you've seen one within about 150 m, or heard a Gorger roar, a Howler scream or a Brood birthing near its door, a faint circle marks where it was on the map, labelled with its kind. The circle sits a little off the true spot and fades as the sighting ages. It goes when that one dies.
 
-- **Gorger:** it eats the dead and grows with every body.
-  - Look: a hunched giant on gaunt arms that drag long claws along the street. A fused hump of flesh rises over its shoulders, crested with bone. Ribs break through its flanks and its gut is torn open. Its eyeless skull splits into two mandibles that splay open over rows of needle teeth. When it strikes, it rears up with its claws flung wide and brings them down.
-  - Size: from about 2 m tall to about 5 m, broadening as it grows.
-  - Grown: it is tougher and hits harder, but slows down. It shoves parked cars aside and swats an aircraft hovering within its reach. The street shakes as it walks.
-  - Weak spot: its body takes half again as much damage, and the top of its hump takes no extra.
+- **Gorger:** it eats the dead, wears them and grows with every body.
+  - Look: a starved man whose jaw has come unhinged into a hoop, with a bag of thin skin hung from it to the belly. The people it has eaten are pressed under the skin of its back, still in their clothes, and its fingers are their arms.
+  - Size: from about 2 m tall to about 5 m, with a different body small, grown and huge.
+  - Larder: it drags the dead home and stores them. It wakes when you come near.
+  - Fighting: it stalks you while your back is turned, then roars and charges in a straight line, through cars. Step aside and it hits what was behind you. Up close it sweeps, slams (jump the ring) and grabs: heave with the jump key or shoot the bag to get loose. It throws bodies, tears at your vehicle and swats an aircraft hovering within its reach.
+  - Weak spot: the bag under its jaw, which opens further the more it is hurt. Its back takes little harm.
+  - Healing: badly hurt, it lifts one of the infected to its mouth. Shoot the bag then and it chokes.
   - Counter: burn the bodies before it finds them. It forages bodies up to 80 m away unless you are close.
-- **Howler:** gaunt and quick. When it sees you it screams. Every infected within 300 m wakes and comes, while it stands screaming for a second and a half. Kill it first, from out of its sight if you can.
-- **Spire:** long-limbed, fast and fragile. It climbs a building wall straight up to you on the roof, at any height, and leaps gaps of up to 9 m between roofs. Neither tall roofs nor the Grackle on a rooftop are safe from it.
-- **Brood:** a swollen mound of fused flesh rooted at the back of a lobby, with one nest for every four districts.
-  - While you are within 150 m of its door it births a crawler every 20 seconds, with no more than ten alive at once. When you come near the door, its brood crawls out for you.
-  - It never moves. Its district never clears while it lives.
-  - Counter: it has 900 health and blasts do half again as much damage. Throw a pipe bomb through the door.
-- **Drowned:** waits under Lady Bird Lake, out of sight.
-  - When you swim or take a boat within 30 m, it surfaces and swims after you, faster than you can swim.
-  - It batters boats, and can tip a kayak and put you in the water with it. It drags at swimmers.
-  - It never leaves the water, and the lake counts toward no district.
+- **Howler:** a singer whose chest has parted over seven strings of voice, with two lungs grown out through its back. It is deaf, and it conducts the horde.
+  - When it sees you its lungs rise over its shoulders for a second and a half, and everything near it turns to listen. Then it calls: hunt (all within 300 m come for you), send (they go where you were last seen), scatter (they close from every side) or gather (they stand between you and it). Its arms say which.
+  - Weak spot: a lung, while it is full. Burst one and the call dies in its throat, and every infected within 70 m loses its place.
+  - It keeps its distance behind the crowd. Up close it shrieks, which throws you back and dulls your hearing for a few seconds. With both lungs gone it comes for you.
+- **Spire:** a rope-access worker grown far too long, folded against the face of a building until you walk under it.
+  - Look up for claw marks: they surround the wall it sleeps on. It goes still while you look at it, and only for so long.
+  - It pounces from walls, comes up any height to you on a roof, crosses gaps between roofs, rides vehicles and beats on them, and hurt, slips round the building to come again from another side.
+  - Counter: its pounce lands where you were when it jumped, so move then. Swerve or brake to throw it off a car. Hard hits knock it off a wall.
+  - On a roof it shoves you off. You catch the edge: heave yourself up within five seconds.
+- **Brood:** a whole lobby taken over, with one nest for every four districts. Everybody who was in the room has grown into one thing, along its wiring, up its walls and under its ceiling, around the only lamp still lit. Growth round the street door, glowing after dark, shows which building it has.
+  - It never moves, but its limbs reach most of the room: a slam and a sweep, each drawn back first, and a snatch that pulls you in until you walk out of it or shoot it loose. Sacs near you swell and burst.
+  - While you are within 150 m of its door it births a crawler every 20 seconds, with no more than ten alive at once. Some climb to the ceiling and wait to drop. When you come near the door, its brood crawls out for you. They die with it.
+  - Its district never clears while it lives.
+  - Counter: it has 900 health and blasts do half again as much damage. Shoot the glowing core between its arms, not its hide, and the sacs over its crawlers. At a third of its health it opens, and its core takes full damage. Throw a pipe bomb through the door.
+- **Drowned:** waits under Lady Bird Lake. Two lights under the surface and a wake are the first you see of it. After dark they notice you from farther off and gather.
+  - It circles, sinks and lunges. Caught swimming, you are pulled under: heave with Use or Jump, or shoot, to break its hold.
+  - It knocks on boats, puts a hand on the side, then climbs aboard. A boat under way leaves it behind; a kayak it stays aboard goes over.
+  - It can throw itself a few metres up the bank, then has to drag itself back.
+  - Counter: shoot the lungs on its back. Burst, they leave it floundering at the surface, unable to dive or take you down. The lake counts toward no district.
 
 **Drawing the horde without firing.** Noise brings the infected, and three real sources make plenty:
 

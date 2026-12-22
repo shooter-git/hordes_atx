@@ -57,10 +57,10 @@ export async function warm(view: GameView, player: Player) {
   scene.add(lying)
   view.hands.update(player, 0, [])
   // Bodies the crowd makes only when one comes near: one of each, for now.
-  const { GorgerBody, loadGorger } = await import('../gorger')
-  await loadGorger()
-  const gorger = new GorgerBody()
-  view.horde.add(gorger.object)
+  // The modelled creatures come behind the menu; give them a moment to arrive.
+  await Promise.race([view.horde.menagerie.loading, new Promise((resolve) => setTimeout(resolve, 12000))])
+  const creatures = view.horde.menagerie.samples()
+  for (const c of creatures) view.horde.add(c.object)
   // The vehicles' shaders: every body, pane, kit and driver's view shares
   // these few, so one of each kind is enough.
   const { loadFleet, sampler } = await import('../fleetModel')
@@ -115,9 +115,8 @@ export async function warm(view: GameView, player: Player) {
     await turn()
   }
   for (const light of lights) light.layers.disable(layer)
-  view.horde.remove(gorger.object)
+  for (const c of creatures) view.horde.remove(c.object)
   scene.remove(vehicles, lying)
-  gorger.dispose()
 }
 
 /**
