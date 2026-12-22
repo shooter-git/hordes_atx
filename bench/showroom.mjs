@@ -128,7 +128,7 @@ await p.evaluate(async () => {
   }
   window.walker = (f, r = 0, more = {}) => ({ ...structuredClone(proto), id: 'w' + f + r, ...at(f, r), yaw: base.yaw + Math.PI, speed: 0, attack: 0, hit: 0, hp: 5000, dead: 0, phase: 1, alert: false, ...more })
 })
-const only = process.env.ONLY?.split(',')
+const only = process.env.ONLY ? process.env.ONLY.split(',') : null
 const some = (names) => (only ? names.filter((n) => only.includes(n)) : names)
 const file = (n) => n.replace(/ /g, '_')
 const guns = ['Pistol', 'Revolver', 'Rifle', 'Shotgun', 'Scoped rifle', 'Lever-action', 'Double-barrel', 'Crossbow', 'Nail gun', 'Flare gun', 'Compound bow']
