@@ -339,7 +339,64 @@ export class ZilkerArt extends T.Group {
       m.castShadow = false
       g.add(m)
     }
+    const posts = new Batch(),
+      heads = new Batch()
+    for (const [x, z, u, v] of this.lamps) {
+      if (Math.abs(x - tile.x) > fold / 2 || Math.abs(z - tile.z) > fold / 2) continue
+      const y = this.park.bare(x, z),
+        turn = Math.atan2(-v, u)
+      posts.cyl(0x40494b, x, y + 4.2, z, 0.105, 8.4, 0, 0, 7)
+      posts.box(0x525e60, x + u * 1.15, y + 8.36, z + v * 1.15, 2.55, 0.14, 0.13, turn)
+      heads.box(0xffe0ac, x + u * 1.93, y + 8.25, z + v * 1.93, 1, 0.14, 0.43, turn)
+    }
+    if (posts.pos.length) g.add(posts.mesh(this.material.paint), heads.mesh(this.material.lamps))
     return g
+  }
+  private lit?: [number, number, number, number][]
+  /**
+   * Street lamps, and which way each leans: along the streets of shops and
+   * the road through the park, whose lanes run apart. The survey has no
+   * lamps, so these are spaced as the city spaces its own.
+   */
+  private get lamps() {
+    if (this.lit) return this.lit
+    const { park } = this,
+      paved = park.outlines('paved')
+    const open = (x: number, z: number) => {
+      let inside = false
+      for (const p of paved)
+        for (let i = 0, j = p.length - 1; i < p.length; j = i++)
+          if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) inside = !inside
+      return !inside && park.has(x, z) && !park.nearDeck(x, z) && !park.buildings.some((b) => within(x, z, b.p))
+    }
+    const out: [number, number, number, number][] = []
+    for (const road of park.roads) {
+      if (road.foot || road.w < 9 || !/^(BARTON SPRINGS|STERZING|TOOMEY|JESSIE|JOSEPHINE|KINNEY)/.test(road.name ?? '')) continue
+      let along = 0,
+        next = 16,
+        side = 1
+      for (let i = 1; i < road.p.length; i++) {
+        const [ax, az] = road.p[i - 1],
+          [bx, bz] = road.p[i],
+          l = Math.hypot(bx - ax, bz - az)
+        for (; next < along + l; next += road.w > 12 ? 24 : 42) {
+          const t = (next - along) / l,
+            u = ((az - bz) / l) * side,
+            v = ((bx - ax) / l) * side
+          // A little further back where the paving is wider than the street.
+          for (let d = road.w / 2 + 0.7; d < road.w / 2 + 4; d += 0.6) {
+            const x = ax + (bx - ax) * t + u * d,
+              z = az + (bz - az) * t + v * d
+            if (!open(x, z)) continue
+            if (out.every(([a, b]) => Math.hypot(a - x, b - z) > 14)) out.push([x, z, -u, -v])
+            break
+          }
+          if (road.w > 12) side = -side
+        }
+        along += l
+      }
+    }
+    return (this.lit = out)
   }
   /** Kerbs and the lines down the middle of the streets. */
   private trim(tile: Tile) {

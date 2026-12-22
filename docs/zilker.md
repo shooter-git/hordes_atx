@@ -31,6 +31,7 @@ A sample of 480 of the survey's squares is in [zilker-survey.json](zilker-survey
 - **The moonlight tower** stands at its surveyed place. Its height, three-sided lattice, six lamps and the holiday tree's 39 strings follow published descriptions. Brace spacing, guy anchors and the order of the colours are estimates. The game opens in December, so the tree lights at dusk for as long as the grid has power.
 - **Barton Springs Road bridge.** Deck height, length and width are measured. The arch, piers and parapet are typical of its age and not surveyed.
 - **MoPac and the footbridge beneath it** have measured decks and guessed girders and columns. They are only to be looked at.
+- **Street lamps** are spaced as the city's are elsewhere. No survey used here has them.
 - **Fronts of buildings** are typical ones on the City's outlines and lidar roof heights. No real business is named.
 - **Trees** stand where the lidar has a crown, with its height. Species are not told apart, and the winter-bare ones have leaves.
 - **Colours of the ground** are painted from the outlines: mown field, rough grass, shade beneath trees, light walks and asphalt. Limestone shows wherever the slope is too steep for soil.
@@ -45,7 +46,8 @@ Barton Springs Pool, the gardens, the playground and its train, the canoe racks,
 
 - The ground (`src/rtin.ts`, `src/parkSheet.ts`, `src/zilkerArt.ts`) comes as 160 m pieces near the camera and one coarse sheet past them. The two share 10 m corners along the old edge.
 - One picture of what covers the ground is painted in the browser from the outlines the first time someone comes near. On a phone it has a quarter of the texels.
-- Woods in play belong to the city's 240 m cells, so near trees, trunks to bump into and distant groves are the same trees.
+- Woods in play belong to the city's 240 m cells, so near trees, trunks to bump into and distant groves are the same trees. From downtown they are a few wide blocks, without trunks past 640 m.
+- The reeds, rocks and shrubs of the first map's shore are laid out from the first map's own water line (`src/banks.ts`), so they did not move. The park's have a pass of their own.
 - From the park, downtown's own towers are drawn out to 3.2 km, and the haze thins (`src/downtown.ts`, `src/render.ts`).
 - The district, its boats, vehicles, supplies and infected are in `src/data/zilker.json`. They are added after everything else, so a save from before the park gains them once and nothing else moves.
 
