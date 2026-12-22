@@ -480,7 +480,7 @@ export class DrownedView implements CreatureView {
     if (away > 14 && lip <= -0.02 && lip > -0.7) wake.glint(v.copy(head).setY(surface + 0.05), s.eye, this.lights * (1 - s.day) * 0.75 * (1 + lip))
     if (lip > -0.02) {
       const k = this.lights * (1 - s.day)
-      wake.glint(head, s.eye, (0.12 + 0.5 * smooth(away, 2, 12)) * k)
+      wake.glint(head, s.eye, 0.62 * smooth(away, 2.5, 12) * k)
       if (away > 5) wake.eyes(head.x, head.z, s.eye, 0.3 * k, 1, (m.beast?.seed ?? 0) % 17)
     }
     if (a.speed > 0.7 && lip > -0.6 && away > 12) wake.crest(m.x + Math.sin(this.yaw) * 0.5, m.z - Math.cos(this.yaw) * 0.5, s.eye, 0.6 + 0.022 * away + 0.1 * a.speed, 1, (m.beast?.seed ?? 0) % 11)
