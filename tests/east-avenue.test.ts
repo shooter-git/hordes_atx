@@ -10,7 +10,7 @@ import { styleOf } from '../src/uptownLooks'
 import { uptownPlates, within } from '../src/uptownPlan'
 import { beyond, canopies, pumpColumns, strip } from '../src/eastAvenuePlan'
 import { avenueLevel, levels, refinedCells, avenueTerrain, isRefined } from '../src/eastAvenueLevel'
-import { avenuePosts, graveRows, lotCells, lotSheets, roadsideWorks, site } from '../src/eastAvenueGround'
+import { avenuePosts, graveRows, lotCells, lotSheets, roadsideWorks, site, wallRows } from '../src/eastAvenueGround'
 import { parkingPoint, parkingSites } from '../src/parkingSites'
 import trees from '../src/data/eastAvenueTrees.json'
 
@@ -120,8 +120,13 @@ test('lots, fences, signs and stones draw on the measured ground', () => {
 })
 
 test('posts and trees stand clear of walls and roads', () => {
-  for (const { x, z } of avenuePosts()) assert.ok(!blocks.some((b) => within(x, z, b.p)), [x, z].join())
-  for (const [x, z] of trees as number[][]) assert.ok(!world.buildings.some((b) => within(x, z, b.p)), [x, z].join())
+  const boxes = [...world.buildings, ...beyond].map((b) => {
+    const [xs, zs] = [0, 1].map((k) => b.p.map((q) => q[k]))
+    return { b, x: Math.min(...xs), X: Math.max(...xs), z: Math.min(...zs), Z: Math.max(...zs) }
+  })
+  const under = (x: number, z: number) => boxes.find((q) => x > q.x && x < q.X && z > q.z && z < q.Z && within(x, z, q.b.p))?.b.id
+  for (const { x, z } of avenuePosts()) assert.equal(under(x, z), undefined, [x, z].join())
+  for (const [x, z] of trees as number[][]) assert.equal(under(x, z), undefined, [x, z].join())
 })
 
 test('walkable garage decks stay under the roofs above them', () => {
@@ -137,4 +142,22 @@ test('walkable garage decks stay under the roofs above them', () => {
         if (over.length) assert.ok(Math.max(...over) > top + 0.03, [p.id, top, Math.max(...over)].join())
       }
   }
+})
+
+test('retaining walls stand where the ground really steps, low side to the right', () => {
+  assert.ok(site.wall.length > 50)
+  let right = 0,
+    all = 0
+  for (const q of site.wall) {
+    const rows = wallRows(q)
+    for (const [, , foot, crown] of rows) assert.ok(crown - foot > 0.8 && crown - foot < 6.5, q.slice(0, 2).join())
+    const [a, b] = [rows[0], rows[rows.length - 1]],
+      l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+      m = rows[rows.length >> 1],
+      nx = (-(b[1] - a[1]) / l) * 3,
+      nz = ((b[0] - a[0]) / l) * 3
+    all++
+    if (city.ground(m[0] + nx, m[1] + nz) < city.ground(m[0] - nx, m[1] - nz)) right++
+  }
+  assert.ok(right > all * 0.9, [right, all].join())
 })

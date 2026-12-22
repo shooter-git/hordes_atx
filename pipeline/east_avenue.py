@@ -10,7 +10,7 @@ PlanimetricsSurvey_1/MapServer/1.
     python pipeline/east_avenue.py trees --grid grid.npz
     python pipeline/east_avenue.py ground --grid grid.npz
     python pipeline/east_avenue.py lots --cover impervious.geojson
-    python pipeline/east_avenue.py site --cover impervious.geojson --osm overpass.json
+    python pipeline/east_avenue.py site --cover impervious.geojson --osm overpass.json --grid grid.npz
 """
 
 import argparse
@@ -414,6 +414,66 @@ def l_name(world, line):
     return next(r["name"] for r in world["roads"] if len(r["p"]) == len(line.coords) and tuple(r["p"][0]) == line.coords[0])
 
 
+def walls_(args, world):
+    """Retaining walls: narrow steps of a metre or more in the bare ground.
+
+    Each is a line of [x, z, foot, crown] every few metres with the low side on its right."""
+    soil = load(args.grid)[2]
+    known = np.isfinite(soil)
+    count = nd.uniform_filter(known.astype(float), 3)
+    mean = nd.uniform_filter(np.where(known, soil, 0), 3) / np.maximum(count, 1e-6)
+    away, near = nd.distance_transform_edt(count < 0.05, return_indices=True)
+    level = mean[tuple(near)]
+    gz, gx = np.gradient(level)
+    high, low = nd.maximum_filter(level, 5), nd.minimum_filter(level, 5)
+    marks, _ = nd.label((high - low > 1.15) & (away * cell < 2), np.ones((3, 3)))
+    t = world["terrain"]
+    own = [sh.box(t["x"] + c * 10, t["z"] + r * 10, t["x"] + c * 10 + 10, t["z"] + r * 10 + 10) for c, r in roadway([1])[1]]
+    off = sh.union_all([Polygon(b["p"]).buffer(1.4) for b in world["buildings"]] + own + [others(world), between(world)]
+                       # The creek has banks of its own.
+                       + [LineString(c["p"] if isinstance(c, dict) else c).buffer(16) for c in world["creeks"]]
+                       + [LineString(r["p"]).buffer(r["w"] / 2 + 0.6) for r in world["roads"] + world["sidewalks"] if len(r["p"]) > 1])
+    area = strip_of(world, 125)
+    sh.prepare(off), sh.prepare(area)
+    out = []
+    for n, part in enumerate(nd.find_objects(marks), 1):
+        j, i = np.nonzero(marks[part] == n)
+        if len(j) < 24:
+            continue
+        j, i = j + part[0].start, i + part[1].start
+        x, z = left + (i + 0.5) * cell, north + (j + 0.5) * cell
+        q = np.c_[x, z]
+        mid = q.mean(0)
+        axis = np.linalg.svd(q - mid, full_matrices=False)[2]
+        a, d = ((q - mid) @ axis.T).T
+        # Uphill side, from the slope of the ground itself.
+        up = np.sign((np.c_[gx[j, i], gz[j, i]] @ axis[1]).mean()) or 1
+        run, bins = [], np.arange(a.min(), a.max() + 3, 3)
+        for u, v in zip(bins, bins[1:]):
+            k = (a >= u) & (a < v)
+            m = np.median(d[k]) if k.sum() > 4 else None
+            at = mid + axis[0] * (u + v) / 2 + axis[1] * (m or 0)
+            good = m is not None and np.abs(d[k] - m).mean() < 0.95 and z.max() < 2690 and area.contains(Point(at)) and not off.contains(Point(at))
+            if good:
+                foot, crown = np.percentile(low[j[k], i[k]], 30), np.percentile(high[j[k], i[k]], 70)
+                good = 0.9 < crown - foot < 6
+            if good:
+                run.append([round(at[0], 1), round(at[1], 1), round(foot, 2), round(crown, 2)])
+            if run and (not good or v == bins[-1]):
+                if len(run) > 2:
+                    p = np.array(run)
+                    for c in (2, 3):
+                        p[:, c] = nd.uniform_filter1d(p[:, c], 3, mode="nearest").round(2)
+                    p[:, :2] = np.c_[[nd.uniform_filter1d(p[:, c], 3, mode="nearest") for c in (0, 1)]].T.round(1)
+                    along = p[-1, :2] - p[0, :2]
+                    # Uphill must lie to the left of travel, which is -z when heading east.
+                    if (along[0] * axis[1][1] - along[1] * axis[1][0]) * up > 0:
+                        p = p[::-1]
+                    out.append([v for r in p.tolist() for v in r])
+                run = []
+    return out
+
+
 def site(args, world):
     """Fences, walls, courts, billboards and lot lamps, mostly as OpenStreetMap places them."""
     elements = json.loads(open(args.osm).read())["elements"]
@@ -425,7 +485,7 @@ def site(args, world):
     lanes = sh.union_all([LineString(r["p"]).buffer(r["w"] / 2 + 0.3) for r in world["roads"] + world["sidewalks"]
                           if len(r["p"]) > 1 and axis.distance(LineString(r["p"])) < 220])
     lanes = sh.union_all([lanes, roadway([1, 2, 4])[0].buffer(0.5), between(world)])
-    out = {"fence": [], "court": [], "field": [], "board": [], "lamp": [], "sign": [], "shrub": [], "grave": [], "garden": []}
+    out = {"fence": [], "court": [], "field": [], "board": [], "lamp": [], "sign": [], "shrub": [], "grave": [], "garden": [], "wall": walls_(args, world) if args.grid else []}
     flat = lambda q: [round(v, 1) for xz in q for v in xz]
     for e in elements:
         t = e.get("tags") or {}

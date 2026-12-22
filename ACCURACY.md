@@ -1,6 +1,6 @@
 # Austin map accuracy
 
-[The blocks along Interstate 35](docs/east-avenue.md) follow the 2017 flight for roofs and ground. Ground beside the frontage roads that missed the flight by 0.53 m at the ninetieth percentile now misses by 0.10 m. Facades, stall lines, signs and planting are mostly inferred. Three apartment blocks finished after the flight have approximate massing.
+[The blocks along Interstate 35](docs/east-avenue.md) follow the 2017 flight for roofs and ground. Ground beside the frontage roads that missed the flight by 0.53 m at the ninetieth percentile now misses by 0.13 m. Facades, stall lines, signs and planting are mostly inferred. Three apartment blocks finished after the flight have approximate massing.
 
 [Police headquarters](docs/police-headquarters.md) and its two garages have 34,718 measured roof cells. Median differences are 0.04 m at outline 651650 and 0.34 m at 490474. The largest local difference is 32.17 m, at a gap between roofs. The south, west and garage walls are inferred.
 

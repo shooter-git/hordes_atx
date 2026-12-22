@@ -28,6 +28,8 @@ export const site = data as unknown as {
   shrub: Point[]
   grave: number[]
   garden: number[]
+  /** Retaining walls: x, z, foot and crown, the low side on the right. */
+  wall: number[][]
 }
 const size = 240
 const keyOf = (x: number, z: number) => `${Math.floor(x / size)},${Math.floor(z / size)}`
@@ -235,6 +237,10 @@ function collect() {
       file((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (g, _l, ground, near) => (near || kind > 1) && fence(g, ground, near, kind, a, b))
     }
   }
+  site.wall.forEach((q, n) => {
+    const m = Math.floor(q.length / 8) * 4
+    file(q[m], q[m + 1], (g, _l, _ground, near) => retaining(g, q, near, n))
+  })
   for (const q of site.court) {
     const r = rectangle(pairs(q))
     file(r.mid[0], r.mid[1], (g, _l, ground, near) => court(g, ground, near, r))
@@ -250,6 +256,29 @@ function collect() {
   file(196, 1985, (g, _l, ground, near) => near && substation(g, ground, [193, 1983], 1.33, 3, 3))
   graves()
   garden()
+}
+
+export const wallRows = (q: number[]) => Array.from({ length: q.length / 4 }, (_, i) => q.slice(i * 4, i * 4 + 4))
+/** Limestone courses at the foot of a bank, a cap and a gravel bed behind. */
+function retaining(g: Batch, q: number[], near: boolean, seed: number) {
+  const rows = wallRows(q),
+    tint = [0xc4b593, 0xb9a985, 0xaba79c][seed % 3]
+  for (let i = 1; i < rows.length; i++) {
+    const [a, b] = [rows[i - 1], rows[i]]
+    const f = wall(g, [a[0], a[1]], [b[0], b[1]], 0),
+      crown = Math.max(a[3], b[3]) + 0.12,
+      foot = Math.min(a[2], b[2]) - 0.5
+    if (f.length < 0.3) continue
+    f.box(tint, f.m, (crown + foot) / 2, 0.75, f.length + 0.12, crown - foot, 0.34)
+    f.box(0xd2c7af, f.m, crown + 0.05, 0.75, f.length + 0.16, 0.11, 0.46)
+    // The survey's step is spread over a couple of metres of drawn ground.
+    f.box(0x8d8573, f.m, crown - 0.35, -0.45, f.length + 0.1, 0.5, 2.1)
+    if (!near) continue
+    for (let y = foot + 0.9, k = 0; y < crown - 0.1; y += 0.42, k++) {
+      f.box(0x8f8469, f.m, y, 0.93, f.length, 0.025, 0.02)
+      for (let t = 0.5 + (k % 2) * 0.55; t < f.length; t += 1.1) f.box(0x8f8469, t, y + 0.21, 0.93, 0.025, 0.4, 0.02)
+    }
+  }
 }
 
 function fence(g: Batch, ground: Ground, near: boolean, kind: number, a: Point, b: Point) {
@@ -507,9 +536,21 @@ function garden() {
     }
 }
 
-/** Poles and columns a walker bumps into, for the simulation's post list. */
+/** Poles, walls and columns a walker bumps into, for the simulation's post list. */
 export function avenuePosts() {
   const out: { x: number; z: number; r: number }[] = []
+  for (const q of site.wall) {
+    const rows = wallRows(q)
+    for (let i = 1; i < rows.length; i++) {
+      const [a, b] = [rows[i - 1], rows[i]],
+        l = Math.hypot(b[0] - a[0], b[1] - a[1]),
+        n = Math.max(1, Math.round(l / 0.5))
+      for (let k = 0; k < n; k++) {
+        const t = (k + 0.5) / n
+        out.push({ x: a[0] + (b[0] - a[0]) * t - ((b[1] - a[1]) / l) * 0.75, z: a[1] + (b[1] - a[1]) * t + ((b[0] - a[0]) / l) * 0.75, r: 0.26 })
+      }
+    }
+  }
   for (const [x, z] of site.board) out.push({ x, z, r: 0.75 })
   for (const [x, z] of site.lamp) out.push({ x, z, r: 0.28 })
   for (const [, x, z, turn] of site.sign) for (const k of [-1.35, 1.35]) out.push({ x: x + Math.cos(turn + Math.PI / 2) * k, z: z + Math.sin(turn + Math.PI / 2) * k, r: 0.32 })
