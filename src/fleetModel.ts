@@ -25,6 +25,7 @@ type Head = { digits?: Digits[]; name: string; count: number; lo: number[]; unit
 export type FleetPart = PartHead & { position: Float32Array; normal: Int16Array; surf: Uint8Array; sheet: Uint8Array; index: Uint32Array[] }
 export type FleetFile = { digits: Digits[]; name: string; wheels: [number, number, number][]; parts: FleetPart[] }
 
+/** Unpacks a file, which is empty afterwards. */
 export function decodeFleet(file: ArrayBuffer, decoder: Decoder): FleetFile {
   const bytes = new Uint8Array(file)
   if (String.fromCharCode(...bytes.subarray(0, 4)) !== 'FLT1') throw new Error('Not a vehicle file')
@@ -57,7 +58,7 @@ export function decodeFleet(file: ArrayBuffer, decoder: Decoder): FleetFile {
     })
     return { ...p, position, normal, surf, sheet, index }
   })
-  free(packed)
+  free(packed, bytes)
   return { name: head.name, digits: head.digits ?? [], wheels: head.wheels ?? [], parts }
 }
 
@@ -239,10 +240,7 @@ export function loadFleet() {
       if (!f) {
         f = fetch(new URL(name + '.bin', base())).then(async (r) => {
           if (!r.ok) throw new Error(r.status + ' ' + name)
-          const packed = await r.arrayBuffer(),
-            file = decodeFleet(packed, MeshoptDecoder)
-          free(new Uint8Array(packed))
-          return file
+          return decodeFleet(await r.arrayBuffer(), MeshoptDecoder)
         })
         files.set(name, f)
       }
@@ -269,10 +267,7 @@ export function loadFleet() {
     }
     // Everything above was copied into the vehicles' own buffers.
     for (const file of files.values())
-      await file.then(
-        ({ parts }) => parts.forEach((p) => free(p.position, p.normal, p.surf, p.sheet, ...p.index)),
-        () => {}
-      )
+      file.then(({ parts }) => parts.forEach((p) => free(p.position, p.normal, p.surf, p.sheet, ...p.index))).catch(() => {})
   })().catch((e) => console.warn('Vehicle models failed to load', e))
   return loading
 }

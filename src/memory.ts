@@ -53,31 +53,11 @@ function lay(position: T.BufferAttribute, uv: T.TypedArray) {
     uv[i * 2 + 1] = position.array[i * 3 + 2] / 8
   }
 }
-function laid(uv: T.BufferAttribute, position: T.BufferAttribute) {
-  const expected = new Float32Array(uv.count * 2)
-  lay(position, expected)
-  const same = uv.array.every((v, i) => v === expected[i])
-  free(expected)
-  return same
-}
 // And its light follows its shape, but where a garage or a street was cut in.
-function shaped(into: T.TypedArray, position: T.BufferAttribute, index: T.BufferAttribute, own: Own) {
+function shaped(position: T.BufferAttribute, index: T.BufferAttribute, into: T.TypedArray) {
   const found = normals(position.array, index.array)
   into.set(found)
   free(found)
-  for (let i = 0; i < own.at.length; i++) for (let k = 0; k < 3; k++) into[own.at[i] * 3 + k] = own.normals[i * 3 + k]
-}
-type Own = { at: Uint32Array; normals: Float32Array }
-/** The vertices whose light does not follow the shape; nothing if they are most of them. */
-function exceptions(normal: T.BufferAttribute, position: T.BufferAttribute, index: T.BufferAttribute): Own | undefined {
-  const found = normals(position.array, index.array),
-    given = normal.array,
-    at: number[] = []
-  for (let i = 0; i < normal.count; i++)
-    if (given[i * 3] !== found[i * 3] || given[i * 3 + 1] !== found[i * 3 + 1] || given[i * 3 + 2] !== found[i * 3 + 2]) at.push(i)
-  free(found)
-  if (at.length > normal.count / 2) return
-  return { at: new Uint32Array(at), normals: Float32Array.from(at.flatMap((i) => [given[i * 3], given[i * 3 + 1], given[i * 3 + 2]])) }
 }
 
 export function lighten(view: GameView) {
@@ -132,9 +112,21 @@ export function lighten(view: GameView) {
     for (const [name, attribute] of Object.entries(g.attributes) as [string, T.BufferAttribute][])
       if (name !== 'position') attribute.onUpload(release)
   }
+  // What `fill` works out needs no keeping, only the numbers that differ from it.
   function give(attribute: T.BufferAttribute, fill: (into: T.TypedArray) => void) {
-    const { array } = attribute
-    lend(attribute, fill)
+    const { array } = attribute,
+      found = array.slice()
+    fill(found)
+    const at: number[] = []
+    for (let i = 0; i < array.length; i++) if (array[i] !== found[i]) at.push(i)
+    free(found)
+    if (at.length > array.length / 3) return
+    const places = new Uint32Array(at),
+      own = new Float32Array(at.map((i) => array[i]))
+    lend(attribute, (into) => {
+      fill(into)
+      places.forEach((i, k) => (into[i] = own[k]))
+    })
     free(array)
   }
   // Terrain keeps its arrays, less what can be told from the rest: many tiles
@@ -149,9 +141,8 @@ export function lighten(view: GameView) {
       else grids.set(index.count, [...known, index.array])
     }
     const { position, normal, uv } = attributes as Record<string, T.BufferAttribute>
-    if (laid(uv, position)) give(uv, (into) => lay(position, into))
-    const own = index && exceptions(normal, position, index)
-    if (own) give(normal, (into) => shaped(into, position, index, own))
+    give(uv, (into) => lay(position, into))
+    if (index) give(normal, (into) => shaped(position, index, into))
     // Only the far bands' making needed it.
     free(o.userData.coarse?.array)
     delete o.userData.coarse

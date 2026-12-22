@@ -5,8 +5,8 @@
 // bones. Loaded behind the menu; until then src/horde.ts draws a stand-in.
 import * as T from 'three'
 import type { ActorLight } from '../actorLight'
-import { dropAfterUpload, dropTopLevel } from '../device'
 import { free } from '../free'
+import { download, sheet as unpack, unpacker } from '../sheets'
 import { flesh, plainDetail } from './flesh'
 import type { BoneSpec } from './rig'
 import type { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
@@ -44,10 +44,10 @@ export function skinDetail() {
 }
 let detailLoading: Promise<void> | undefined
 // One for them all: each has a worker and two copies of the transcoder.
-let loader: KTX2Loader | undefined
+let loader: Promise<KTX2Loader> | undefined
 /** Lets go of what unpacked the sheets, once every body is here. */
 export function closeSheets() {
-  loader?.dispose()
+  loader?.then((l) => l.dispose()).catch(() => {})
   loader = undefined
 }
 
@@ -100,35 +100,15 @@ export function readForms(file: ArrayBuffer, decoder: Decoder) {
 }
 
 export async function loadModel(name: string, renderer: T.WebGLRenderer, light: ActorLight, small: boolean): Promise<Model> {
-  const [{ MeshoptDecoder }, { KTX2Loader }, file] = await Promise.all([
+  const [{ MeshoptDecoder }, unpacking, file] = await Promise.all([
     import('three/addons/libs/meshopt_decoder.module.js'),
-    import('three/addons/loaders/KTX2Loader.js'),
-    fetch(base() + name + '.bin').then((r) => {
-      if (!r.ok) throw Error(name + '.bin: ' + r.status)
-      return r.arrayBuffer()
-    }),
+    (loader ??= unpacker(renderer)),
+    download(base() + name + '.bin'),
   ])
   await MeshoptDecoder.ready
   const forms = readForms(file, MeshoptDecoder)
   free(new Uint8Array(file))
-  loader ??= new KTX2Loader()
-    .setTranscoderPath(import.meta.env.BASE_URL + 'basis/')
-    .setWorkerLimit(1)
-    .detectSupport(renderer)
-  const unpacking = loader
-  const sheet = async (file: string, colour: boolean) => {
-    const r = await fetch(base() + file + '.ktx2')
-    if (!r.ok) throw Error(file + ': ' + r.status)
-    const picture = await r.arrayBuffer()
-    // A phone never sees the largest level at its size; don't unpack it.
-    const large = small && new DataView(picture).getUint32(20, true) > 1024
-    const t = await new Promise<T.CompressedTexture>((done, fail) =>
-      unpacking.parse(large ? dropTopLevel(picture) : picture, done, fail)
-    )
-    t.colorSpace = colour ? T.SRGBColorSpace : T.NoColorSpace
-    t.anisotropy = small ? 2 : 8
-    return dropAfterUpload(t)
-  }
+  const sheet = (file: string, colour: boolean) => unpack(unpacking, base() + file + '.ktx2', colour, small, 1024)
   detail.value ??= plainDetail()
   detailLoading ??= sheet('flesh-detail', false).then(
     (t) => {
