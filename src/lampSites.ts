@@ -17,6 +17,8 @@ import { firstLights, firstStreetLights } from './firstSites'
 import { isDrive } from './southCongress'
 import type { Road, World } from './world'
 import { inLane } from './clearance'
+import { inDrive, socoLamp } from './southStreet'
+import { socoRoad } from './socoPlan'
 import { boulevard } from './trees'
 
 export const bridgeFixtures = (r: Road) =>
@@ -211,14 +213,16 @@ export function lampSites(
     return
   }
   const circle = westTenthBounds(road)
+  const soco = socoRoad(road)
   for (let a = deck ? bridgeLamp.first : 12; a < length; a += deck ? bridgeLamp.spacing : 32) {
     if (circle && (a < circle.start || a > circle.end)) continue
     for (const side of [-1, 1]) {
-      const b = side * (deck ? half : half + 0.58)
+      let b = side * (deck ? half : half + 0.58)
+      if (soco) b = side * socoLamp(x + u * a + v * b, z + v * a - u * b)
       const X = x + u * a + v * b,
         Z = z + v * a - u * b
       if (road.name === 'W RIVERSIDE DR' && onCreekRoad(X, Z)) continue
-      if (!deck && (inLane(world, X, Z, road) || isDrive(X, Z, 0.43))) continue
+      if (!deck && (inLane(world, X, Z, road) || isDrive(X, Z, 0.43) || (soco && inDrive(X, Z)))) continue
       // Short campus lanterns light the pavement directly below them.
       const campus =
         (road.name === 'W 21ST ST' ||

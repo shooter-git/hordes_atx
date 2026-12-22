@@ -1,4 +1,9 @@
 import { southArt } from './southArt'
+import { southPlan } from './southPlan'
+import { southHouse } from './southHouses'
+import { southernLine, southTrees } from './southTrees'
+import { socoApron, socoLines, socoWalk } from './southStreet'
+import { socoRoad } from './socoPlan'
 import {hillGardens} from './westSeventhHillGardens'
 import {westSeventhHillSigns,westSeventhHillSignPosts} from './westSeventhHillSigns'
 import {westEighthSigns,westEighthSignPosts} from './westEighthSigns'
@@ -825,8 +830,10 @@ export class Downtown extends T.Group {
         cell([x,z]).trees.push([x,z,h,r,0])
     }
     for (const t of campusTrees) cell(t).trees.push(t)
-    const planted = streetTrees(w, sim)
-    const occupied = planted.slice()
+    const surveyedSouth = southTrees(w, sim)
+    const planted = streetTrees(w, sim).filter((p) => !surveyedSouth.length || p[1] < southernLine)
+    for (const t of surveyedSouth) cell([t[0], t[1]]).trees.push(t)
+    const occupied: Point[] = [...planted, ...surveyedSouth.map((t): Point => [t[0], t[1]])]
     registerPedestrians(w, planted,occupied)
     for(const row of signsFor(w,sim,occupied))cell([row[0],row[1]]).signs.push(row)
     placeFurniture(w,cell)
@@ -1230,6 +1237,13 @@ export class Downtown extends T.Group {
       }
       if (pavilion(b, y, mat, near)) continue
       if (near && historicRow(b, y, this.ground, mat)) continue
+      const south = southPlan(this.world).get(b.id)
+      if (near && south && !this.rooms.some((r) => r.id === b.id)) {
+        const start = mat.uv.length
+        southHouse(b, south, mat, this.ground, near)
+        probeWindows(mat, start, rowFor.get(b)!)
+        continue
+      }
       const river = b.id === '681625',
         residences = b.id === '125542'
       if (!near && !b.landmark && !river && !residences) {
@@ -1430,6 +1444,7 @@ export class Downtown extends T.Group {
     if (near)
       for (const r of c.roads) {
         this.road(r, road, mat, lighting, true)
+        socoApron(r, road, mat, this.ground)
         yield
       }
     if (shells.pos.length) {
@@ -1454,7 +1469,7 @@ export class Downtown extends T.Group {
       g.add(far)
     }
     planting.attach(g)
-    if (near) southArt(c.buildings, g, this.ground, night)
+    if (near) southArt(c.buildings, g, this.ground, night, this.world)
     if (mat.pos.length) g.add((g.userData.paint = mat.mesh(cityPaint)))
     if (road.pos.length) g.add(this.paving.track(road.mesh(asphalt)))
     if (lighting.pos.length) g.add((g.userData.lamps = lighting.mesh(signLamps(lighting, night))))
@@ -1525,9 +1540,10 @@ export class Downtown extends T.Group {
       const bus = crossing && busLane(crossing, stripeStart, to)
       if(crossing)crossPaint(r,extra,this.ground,stripeStart,to)
       const avenueStripes=mark&&congressBlock(r)
+      const soco=mark&&socoRoad(r)
       // Track the painted carriageway only. No wheel bands in the
       // protected cycle lanes, curb parking or across stop lines.
-      const section = avenueStripes===100 ? {lanes:4,span:3.05}:avenueStripes===500 ? {lanes:5,span:2.8}:(avenueStripes===200||avenueStripes===300||avenueStripes===400) ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing >= 12) ? crossSection(crossing, r) : undefined
+      const section = soco ? {lanes:5,span:3.05}:avenueStripes===100 ? {lanes:4,span:3.05}:avenueStripes===500 ? {lanes:5,span:2.8}:(avenueStripes===200||avenueStripes===300||avenueStripes===400) ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing >= 12) ? crossSection(crossing, r) : undefined
       const lane = section ? section.span : avenueStripes ? 3.2 : 3.4
       const offset = section && section.lanes % 2 ? 0.5 : 0
       const shoulder = section ? section.lanes * lane * 0.5 : w
@@ -1653,6 +1669,10 @@ export class Downtown extends T.Group {
         if (!divided && main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
           const lo = Math.max(a, stripeStart),
             hi = Math.min(b, to)
+          if (soco) {
+            if (hi > lo + 0.03) socoLines((a, b, l, r, c, h) => strip(extra, a, b, l, r, c, h), lo, hi)
+            continue
+          }
           if (hi > lo + 0.03)
             for (const s of [-1, 1]) {
               strip(extra, lo, hi, s * 0.052, s * 0.16, 0xdbac57, 0.026)
@@ -1740,6 +1760,7 @@ export class Downtown extends T.Group {
       paveSixth(r, walk, this.ground, this.world)
       thirdRefuges(r,walk,this.ground)
       avenuePaving(r,walk,this.ground,this.world)
+      socoWalk(r,walk,this.ground,this.world)
     }
     for(const {id} of c.buildings) {
       congressWalk(id, walk, this.ground, this.world)

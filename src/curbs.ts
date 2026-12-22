@@ -5,6 +5,8 @@ import { upperSoil } from './avenueGrade'
 import { avenue } from './avenuePlan'
 import { brazosCorner, studioApron, studioStreet, studioWidth, paving as fittedRoad } from './pavedEdges'
 import { westSeventh, seventhWalk } from './seventhStreet'
+import { socoBreaks, socoCurb } from './southStreet'
+import { socoRoad } from './socoPlan'
 import { apron, driveways } from './southCongress'
 import { cut } from './roadJoin'
 import { boulevard } from './trees'
@@ -228,6 +230,7 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
     }
   }
   const garden = boulevard(r)
+  const soco = socoRoad(r)
   if (r.foot || r.bridge != null || (r.w < 8 && !garden) || /IH 35|RAMP|EXPY/.test(r.name ?? '')) return
   const w = r.w * 0.5
   let start = 0
@@ -269,12 +272,17 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
           : []
       for (const { start, end } of entries) cuts.push(start - 0.85, start, end, end + 0.85)
       for (const [lo, hi] of mouths) cuts.push(lo, lo + 1, hi - 1, hi)
+      if (soco) {
+        for (let k = 0; k <= n; k++) cuts.push((d * k) / n)
+        cuts.push(...socoBreaks(x, z, u, v, d))
+        cuts.sort((a, b) => a - b)
+      }
       // The foot of the garden stair at 708 replaces the north curb.
       // Distances run west from the Rio Grande junction.
       const gardenStair = section === 1273 && s < 0
       if (gardenStair) cuts.push(78.93, 80.77)
       if (entries.length || mouths.length || gardenStair) cuts.sort((a, b) => a - b)
-      for (let j = 0; j < (entries.length || mouths.length || gardenStair ? cuts.length - 1 : n); j++) {
+      for (let j = 0; j < (soco || entries.length || mouths.length || gardenStair ? cuts.length - 1 : n); j++) {
         const a = Math.max(circle?.start ?? 0, cuts[j] ?? (d * j) / n),
           b = Math.min(circle?.end ?? d, cuts[j + 1] ?? (d * (j + 1)) / n)
         if (b - a < 0.001 || (fit && (a < fit.first - 1e-5 || b > fit.last + 1e-5))) continue
@@ -293,10 +301,15 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
           const [cx, , cz] = p(along, side, 0)
           return !inLane(world, cx, cz, r)
         }
+        // South Congress has parking aprons and full pavements of its own.
+        if (soco) {
+          const [cx, , cz] = p((a + b) / 2, 1, 0)
+          if (socoCurb(cx, cz)) continue
+        }
         if (!clear(a, 0.27) || !clear(b, 0.27) || !clear((a + b) * 0.5, 0.92)) continue
         // Break for cross streets and bridge approaches. These narrow, modeled
         // curb bands supplement the separately mapped sidewalk centerlines.
-        if (garden) {
+        if (garden && !soco) {
           // Flush drainage strip between pavement marking and curb reveal.
           // Stop at each intersection. Height stays below the paint.
           const strip = (
