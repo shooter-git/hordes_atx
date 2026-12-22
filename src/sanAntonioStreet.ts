@@ -128,8 +128,6 @@ export function sanAntonioStreet(g: Batch, walk: Batch, parking: Batch, ground: 
       [37.34, -20.8],
       [37.42, -22.6],
       [37, -24.1],
-      [35.8, -25.02],
-      [34, -25.1],
     ],
   ] as Point[][])
     curb(g, at, run, false, 0xbd9b45)
