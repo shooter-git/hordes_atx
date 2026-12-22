@@ -175,3 +175,14 @@ test('the strip leaves the freeway sheet alone', () => {
   for (const { x, z } of avenuePosts()) assert.ok(!paved(x, z), [x, z].join())
   for (const [x, z] of trees as number[][]) assert.ok(!paved(x, z), [x, z].join())
 })
+
+test('no wing starts above its own roof', () => {
+  for (const b of [...blocks, ...beyond]) {
+    if (strip[b.id].r || canopies.includes(b.id)) continue
+    const plates = uptownPlates(b)
+    plates.forEach(([q, , top], i) => {
+      for (const at of [q[0], q[Math.floor(q.length / 2)]])
+        for (const [p, , under] of plates.slice(1, i)) if (within(at[0], at[1], p)) assert.ok(under < top, [b.id, i, under, top].join())
+    })
+  }
+})
