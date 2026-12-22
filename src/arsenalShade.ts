@@ -145,7 +145,8 @@ vec3 room(vec3 r,float blur){
   float pane=(1.-smoothstep(.18,.18+soft,abs(atan(r.x,r.z)-1.1)))*(1.-smoothstep(.2,.2+soft,abs(r.y-.12)));
   return c+vec3(.55,.68,.80)*pane/(1.+3.*blur);
 }
-vec3 around(vec3 r,vec3 wp,float blur){ return indoors>.5?room(r,blur):street(r,wp,.18+blur*.8)*1.15; }
+// Even at night a town lights its sky a little.
+vec3 around(vec3 r,vec3 wp,float blur){ return indoors>.5?room(r,blur):street(r,wp,.18+blur*.8)*1.15+vec3(.024,.026,.031)*(.65+.35*r.y); }
 vec3 grainAt(vec3 p,vec3 w,out vec3 lean){
   vec4 a=texture2D(grain,p.zy),b=texture2D(grain,p.xz+.37),c=texture2D(grain,p.xy+.71);
   vec2 u=a.rg*2.-1.,v=b.rg*2.-1.,q=c.rg*2.-1.;
@@ -329,7 +330,10 @@ function patch(m: T.MeshStandardMaterial, clear: boolean) {
         vec2 fit=vec2(-1.04,1.04)*a4+k.zw;
         vec3 f0=mix(vec3(.04),base*1.2+vec3(.075,.078,.082),metalnessFactor);
         float hidden=clamp(pow(nv+open,exp2(-6.*roughnessFactor))-1.+open,0.,1.);
-        outgoingLight+=around(ray,wp,roughnessFactor)*(f0*fit.x+fit.y)*hidden*sheen;
+        // Steel takes the light of the sky but little of its blue.
+        vec3 mirror=around(ray,wp,roughnessFactor);
+        mirror=mix(mirror,dot(mirror,vec3(.2126,.7152,.0722))*vec3(1.03,1.,.96),.72*metalnessFactor);
+        outgoingLight+=mirror*(f0*fit.x+fit.y)*hidden*sheen;
       }
       ${
         clear
