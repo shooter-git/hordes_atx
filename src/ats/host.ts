@@ -5,6 +5,7 @@
 import { connect } from '@allthespaces/portal'
 import { Sound } from '../audio'
 import { countyPoint } from '../civicGrade'
+import { builtIn, onProcessor } from '../graphics'
 import { cfg, Input, loadPrefs } from '../input'
 import type { GameView } from '../render'
 import { starts, type Player, type Role, type Simulation } from '../sim'
@@ -76,11 +77,11 @@ export async function join() {
 
   const fresh = !cache.has(prefs)
   loadPrefs()
-  if (fresh) cfg.quality = quality[portal.tier]
+  if (fresh) cfg.quality = builtIn() ? 0 : quality[portal.tier]
   // A browser drawing on its processor (no graphics card) resizes its canvas
   // and makes reflection maps so slowly that the page seems frozen: there,
   // the resolution stays as it starts and held gear goes without reflections.
-  const cpu = drawsOnProcessor()
+  const cpu = onProcessor()
   if (cpu) cfg.adaptive = false
   // Every run here begins under the long canopy of the Blackwell-Thurman
   // Criminal Justice Center, facing San Antonio Street (src/justicePlan.ts:
@@ -163,11 +164,14 @@ export async function join() {
     if (button) button.textContent = text
   }
   let downloads: (() => void) | undefined
-  // Settles once the city has streamed in (and the menu can start a run).
-  let streamed = () => {}
-  const cityReady = new Promise<void>((resolve) => (streamed = resolve))
+  // Settles once the menu can start a run.
+  const cityReady = new Promise<void>((resolve) =>
+    window.addEventListener('atx-city-ready', () => resolve(), { once: true })
+  )
   const api = {
     portal,
+    /** Drawing on the processor: city() has made the shaders its own way. */
+    cpu,
     together: undefined as Together | undefined,
     /** Lifts the app's veil over the menu; resolves once it can load behind it. */
     shown() {
@@ -207,7 +211,6 @@ export async function join() {
         report('Preparing graphics…')
         await warm(view, player)
       }
-      streamed()
     },
     wire(game: { pause(): void; role(): Role; joinable(): void }) {
       portal.on('pause', game.pause)
@@ -258,18 +261,4 @@ async function pack(text: string) {
 async function unpack(base64: string) {
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
-}
-
-// The renderer's own name: SwiftShader, llvmpipe and the like draw on the processor.
-function drawsOnProcessor() {
-  try {
-    const gl = document.createElement('canvas').getContext('webgl2')
-    if (!gl) return false
-    const info = gl.getExtension('WEBGL_debug_renderer_info')
-    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
-    gl.getExtension('WEBGL_lose_context')?.loseContext()
-    return /swiftshader|llvmpipe|software|softpipe/i.test(name)
-  } catch {
-    return false
-  }
 }

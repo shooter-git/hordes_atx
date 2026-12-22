@@ -222,6 +222,10 @@ export function lake(polygons: Point[][], sunset: { value: number }) {
       }
       mirror.visible = campus || z > (quality > 1 ? -200 : 580)
     },
+    /** Draw the reflection again next time, however fresh it is. */
+    forget() {
+      prev = -100
+    },
     update(quality: number, t: number, eye: T.Vector3) {
       q = quality
       clock.value = t
