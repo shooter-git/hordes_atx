@@ -37,15 +37,25 @@ const model = (id: string, near: boolean) => {
 }
 test('The courts and their plaza are sound, bounded meshes at both distances', () => {
   for (const [id, near, most] of [
-    [courtsId, true, 16500],
+    [courtsId, true, 11600],
     [courtsId, false, 4000],
-    [courtsPlaza, true, 6800],
+    [courtsPlaza, true, 6000],
     [courtsPlaza, false, 1400],
   ] as const) {
     const { g, light } = model(id, near)
     check(g, most, id + near)
     check(light, 600, id + near + ' lamps')
   }
+})
+test('The parking sign stands in front of the wall over the garage mouth', () => {
+  const bvh = new MeshBVH(model(courtsPlaza, true).g.geo()),
+    [x, z] = courtsPoint(-90, -9.1),
+    [X, Z] = courtsPoint(-80, -9.1)
+  const at = (y: number) => {
+    const hit = bvh.raycastFirst(new Ray(new Vector3(x, y, z), new Vector3(X - x, 0, Z - z).normalize()), DoubleSide)!
+    return inCourts(hit.point.x, hit.point.z)[0]
+  }
+  assert.ok(at(36.9) < at(35.9) - 0.05)
 })
 test('Every solid turns outwards and has thickness', () => {
   for (const id of [courtsId, courtsPlaza])

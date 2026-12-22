@@ -2,10 +2,10 @@ import { dist } from './city'
 import { outageHour } from './gridPower'
 import type { Player, Simulation } from './sim'
 
-// The recorded soundtrack. It stays off until it goes live: until then it plays
-// only with ?music=1 in the address, and the generated horde pulse keeps the
-// music bus. Once live, ?music=0 turns it off. See docs/sound.md, "Soundtrack".
-export const live = false
+// The recorded soundtrack, live for everyone; ?music=0 in the address turns it
+// off, and the generated horde pulse keeps the music bus then. See
+// docs/sound.md, "Soundtrack".
+export const live = true
 
 export function enabled(search = globalThis.location?.search ?? '') {
   const flag = new URLSearchParams(search).get('music')

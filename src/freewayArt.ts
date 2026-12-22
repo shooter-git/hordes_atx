@@ -28,6 +28,8 @@ import {
 } from './freewayPlan'
 import { laneLines } from './freewayLanes'
 import { clearances, freewaySigns, signCells, signStreets } from './freewaySigns'
+import { freewaySignals } from './freewaySignals'
+import { mast } from './junction'
 import { hash, Batch } from './mesh'
 import type { Point, Road, World } from './world'
 
@@ -330,7 +332,9 @@ function* survey(): Generator<void> {
     if (i % 1500 === 0) yield
     for (const to of [normal, flat]) {
       const l = Math.hypot(to[i * 3], to[i * 3 + 1], to[i * 3 + 2])
-      for (let k = 0; k < 3; k++) to[i * 3 + k] = l ? to[i * 3 + k] / l : k === 1 ? 1 : 0
+      // Pavement is never steep; a sliver beside a wall may look it.
+      const sound = l && (to === normal || to[i * 3 + 1] / l > 0.7)
+      for (let k = 0; k < 3; k++) to[i * 3 + k] = sound ? to[i * 3 + k] / l : k === 1 ? 1 : 0
     }
     shade[i] = gloom(x[i], y[i], z[i])
   }
@@ -431,24 +435,36 @@ function sheet(part: number, pick: (t: number, kind: number) => boolean, colored
     for (let e = 0; e < 3; e++) {
       const [p, q] = [tri[e], tri[(e + 1) % 3]]
       if (!rims.has(Math.min(p, q) * 65536 + Math.max(p, q))) continue
-      const [i, j] = [idx[first + e], idx[first + ((e + 1) % 3)]],
-        n = pos.length / 3
-      // Loose ground runs out into the lower terrain; pavement ends upright.
+      const [i, j] = [idx[first + e], idx[first + ((e + 1) % 3)]]
+      // The sheet runs out into the lower land and streets beyond, with an
+      // upright face behind to close the corners.
       const [ex, ez] = [x[q] - x[p], z[q] - z[p]],
         l = Math.hypot(ex, ez) || 1,
         o = tri[(e + 2) % 3],
         away = (x[o] - x[p]) * ez - (z[o] - z[p]) * ex > 0 ? -1 : 1,
-        run = k === earth || k === slope ? (1.5 * away) / l : 0,
-        [ox, oz] = [ez * run, -ex * run],
+        loose = k === earth || k === slope,
         per = k === earth && !colored ? 8 : 6
-      for (const v of [i, j]) {
-        pos.push(pos[v * 3] + ox, pos[v * 3 + 1] - (run ? 0.55 : 0.7), pos[v * 3 + 2] + oz)
-        nor.push(nor[v * 3], nor[v * 3 + 1], nor[v * 3 + 2])
-        uv.push(uv[v * 2] + ox / per, uv[v * 2 + 1] + oz / per)
-        const d = run ? 1 : 0.7
-        if (colored) rgb.push(rgb[v * 3] * d, rgb[v * 3 + 1] * d, rgb[v * 3 + 2] * d)
+      for (const [out, drop] of k === wall
+        ? [[0, 0.7]]
+        : [
+            [0, 0.7],
+            [loose ? 1.5 : 3, loose ? 0.55 : 0.32],
+          ]) {
+        const [ox, oz] = [(ez * out * away) / l, (-ex * out * away) / l],
+          n = pos.length / 3
+        for (const v of [i, j]) {
+          pos.push(pos[v * 3] + ox, pos[v * 3 + 1] - drop, pos[v * 3 + 2] + oz)
+          nor.push(nor[v * 3], nor[v * 3 + 1], nor[v * 3 + 2])
+          // The texture carries on, rather than smearing down the face.
+          uv.push(
+            uv[v * 2] + (ox || (ez * away * 0.7) / l) / per,
+            uv[v * 2 + 1] + (oz || (-ex * away * 0.7) / l) / per
+          )
+          const d = out ? 1 : 0.8
+          if (colored) rgb.push(rgb[v * 3] * d, rgb[v * 3 + 1] * d, rgb[v * 3 + 2] * d)
+        }
+        idx.push(i, n, j, j, n, n + 1)
       }
-      idx.push(i, n, j, j, n, n + 1)
     }
   }
   if (!idx.length) return
@@ -1057,6 +1073,24 @@ function* lamps(at: Mark): Generator<void> {
     }
   }
 }
+function* signals(at: Mark, world: World): Generator<void> {
+  for (const s of freewaySignals(world)) {
+    const b = at([s.at[0], s.y, s.at[1]])
+    mast(
+      b.paint,
+      b.lights,
+      (along, side, up = 0) => [
+        s.x + s.u * along + s.v * side,
+        s.y + 0.03 + up,
+        s.z + s.v * along - s.u * side,
+      ],
+      s.arm,
+      Math.atan2(s.u, s.v),
+      s.name
+    )
+    yield
+  }
+}
 /** A kerb where the frontage roads and cross streets meet the verge. */
 function* verges(at: Mark): Generator<void> {
   const { x, y, z, index } = drawn
@@ -1215,8 +1249,8 @@ function* sort(world: World) {
     deckArt(at, d)
     yield
   }
-  for (const part of [supports, barriers, overhead, lamps, verges, drains, stalls, camps]) {
-    yield* part(at)
+  for (const part of [supports, barriers, overhead, lamps, signals, verges, drains, stalls, camps]) {
+    yield* part(at, world)
     yield
   }
   for (const line of laneLines(world)) {
@@ -1522,7 +1556,13 @@ const inSquare = (x: number, z: number) =>
 /** Pavement, a wall or a bridge: nowhere for a tree to stand. */
 export function onFreeway(x: number, z: number) {
   const k = freewayKind(x, z)
-  return (k !== undefined && k !== earth) || freewayDecks(x, z).length > 0
+  if (k !== undefined && k !== earth) return true
+  // A crown needs room beside a bridge.
+  return [0, 2.5].some((r) =>
+    [0, 1, 2, 3].some(
+      (q) => freewayDecks(x + Math.cos(q * 1.571) * r, z + Math.sin(q * 1.571) * r).length > 0
+    )
+  )
 }
 /** A street or walk without the parts that this module draws. */
 export function outsideFreeway(r: Road, walk = !!r.foot): Road[] {
