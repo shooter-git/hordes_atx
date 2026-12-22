@@ -23,19 +23,27 @@ export function packed({ pos, rgb, uv, idx }: Lists): Packed {
     if (found === undefined) map.set(key, (found = make()))
     return found
   }
+  // Neighbours are mostly of one colour.
+  let [r, g, b] = [NaN, NaN, NaN],
+    last = 0
   for (let i = 0; i < count; i++) {
-    const [r, g, b] = [rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]]
-    const blues = within(within(places, r, () => new Map()), g, () => new Map<number, number>())
-    tone[i] = within(blues, b, () => table.push(r, g, b) / 3 - 1)
+    if (rgb[i * 3] !== r || rgb[i * 3 + 1] !== g || rgb[i * 3 + 2] !== b) {
+      r = rgb[i * 3]
+      g = rgb[i * 3 + 1]
+      b = rgb[i * 3 + 2]
+      const blues = within(within(places, r, () => new Map()), g, () => new Map<number, number>())
+      last = within(blues, b, () => table.push(r, g, b) / 3 - 1)
+    }
+    tone[i] = last
   }
   let plain = true
   for (let i = 0; i < uv.length && plain; i++) plain = Object.is(uv[i], 0)
   return {
-    pos: Float32Array.from(pos),
-    tone: table.length <= 65536 * 3 ? Uint16Array.from(tone) : tone,
-    tones: Float64Array.from(table),
-    uv: plain ? undefined : Float32Array.from(uv),
-    idx: count <= 65536 ? Uint16Array.from(idx) : Uint32Array.from(idx),
+    pos: new Float32Array(pos),
+    tone: table.length <= 65536 * 3 ? new Uint16Array(tone) : tone,
+    tones: new Float64Array(table),
+    uv: plain ? undefined : new Float32Array(uv),
+    idx: count <= 65536 ? new Uint16Array(idx) : new Uint32Array(idx),
   }
 }
 
