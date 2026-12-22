@@ -295,7 +295,7 @@ const run = {
         ]
       )
     })
-    for (const n of names)
+    for (const n of some(names))
       for (const fire of ['Rifle', 'Pistol'].includes(n) ? [0, 1] : [0])
         await shot(
           `weapon-${n.replace(/ /g, '_')}${fire ? '-fire' : ''}`,
@@ -314,6 +314,22 @@ const run = {
           },
           { n, fire }
         )
+  },
+  // One weapon through the day, and indoors, for the metal and what it mirrors.
+  async steel() {
+    for (const n of some(['Pistol', 'Revolver', 'Scoped rifle', 'Shotgun']))
+      for (const [when, hour] of [['day', 12], ['dusk', 17.5], ['night', 22], ['room', 12]])
+        await shot(`steel-${file(n)}-${when}`, ({ n, when, hour }) => {
+          ready(n, { hour })
+          if (when === 'room') {
+            const door = atx.sim.access.find((a) => a.name === 'Lobby')?.door ?? atx.sim.access[0].door
+            Object.assign(P, { x: door.x, y: door.y, z: door.z, yaw: door.yaw ?? base.yaw })
+            window.held = { yaw: P.yaw, pitch: P.pitch }
+            live(1, { use: true, ...held })
+          }
+          live(50, held)
+          return { hour: atx.sim.state.hours, inside: P.inside }
+        }, { n, when, hour }).finally(() => p.evaluate(() => (P.inside = '')))
   },
   // A script of your own, run in the page: PROBE=file.js
   async probe() {
