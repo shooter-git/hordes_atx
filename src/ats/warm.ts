@@ -3,7 +3,7 @@
 // frame of a run needs dozens: the page stops answering long enough for the
 // app to take it for frozen. Behind the menu, this draws each material once,
 // alone, into one pixel, one per task, so the first frame finds them made. A
-// graphics card does without: this takes it 4 s, to spare the first frame 1 s.
+// graphics card makes them side by side instead (src/shaders.ts).
 import * as T from 'three'
 import type { GameView } from '../render'
 import type { Player } from '../sim'
@@ -64,8 +64,9 @@ export async function warm(view: GameView, player: Player) {
   scene.add(vehicles)
   scene.updateMatrixWorld(true)
   const lights: T.Light[] = []
+  // Not the lamps on no layer: a stand-in shines for each (src/steadyLights.ts).
   scene.traverse((o) => {
-    if ((o as T.Light).isLight) lights.push(o as T.Light)
+    if ((o as T.Light).isLight && o.layers.mask) lights.push(o as T.Light)
   })
   const viewport = renderer.getViewport(new T.Vector4())
   const cameraMask = camera.layers.mask

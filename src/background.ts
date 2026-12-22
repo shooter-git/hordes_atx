@@ -56,7 +56,8 @@ export class Background {
     sky: T.Object3D,
     hour: number,
     revision: number,
-    quality = 0
+    quality = 0,
+    lights?: { group: T.Object3D; keep(): void; restore(): void }
   ) {
     // Preserve highlights for the final ACES pass when HDR targets are supported.
     if (!this.configured) {
@@ -91,12 +92,14 @@ export class Background {
       this.image.setSize(size.x, size.y)
       this.drawn = key
       const hide = [...scene.children, ...camera.children].filter(
-        (o) => o.visible && o !== camera && o !== sky && o !== city && !(o instanceof T.Light)
+        (o) => o.visible && o !== camera && o !== sky && o !== city && o !== lights?.group && !(o instanceof T.Light)
       )
       hide.forEach((o) => (o.visible = false))
+      lights?.keep()
       r.setRenderTarget(this.image)
       r.render(scene, camera)
       r.setRenderTarget(null)
+      lights?.restore()
       hide.forEach((o) => (o.visible = true))
     }
     const clear = r.autoClear

@@ -36,6 +36,8 @@ The local CI script runs lint, type checks, simulation and geometry tests, produ
 
 The browser campaigns exercise the input module and simulation from a fresh game to victory. Add `mouse`, `gamepad`, `touch` or `mixed` to run one case. These are synthetic controls, with no GPU rendering in the long runs. The mixed case checks switching devices and disconnects. [QA results](../POLISH.md) give the limitations and tick counts.
 
+Starting a run makes its shaders before the first frame, not during it (`src/shaders.ts`). `GameView.prepare` rehearses a frame: each draw is listed instead of drawn, and its shader is ordered for the same target, lights and geometry. The driver then makes them side by side while the menu keeps answering. A shader ordered by hand with `compileAsync` on the scene missed most of what a frame uses. When a new kind of object can appear at the start of a run, draw it in the rehearsal. `bench/start.mjs` reports how many shaders the first frames still had to make: keep it at zero. The game draws only when the simulation has stepped, at most 60 times a second.
+
 The stationary browser benchmark submits eight warmup frames, waits for a single pixel readback, and records that wait separately as `warmupDrainMs`. It then times 45 uninterrupted frames. The Low software renderer check retains its 450 ms p90 ceiling. These checks detect regressions. Measure play speed and startup on actual devices separately.
 
 The traversal check loads a production preview on loopback and records 36 samples of a short street sprint and walk. The summary omits six warmup samples. It fails if gameplay stops or the character travels less than ten meters. The fixed animation clock controls the simulated workload. Frame times use the real browser clock. `ATX_CPU_RATE=2` requests CPU throttling. `ATX_NATIVE=1` removes forced software rendering. Verify the reported renderer before drawing hardware conclusions. The JavaScript heap samples exclude native and graphics memory.
@@ -86,7 +88,9 @@ The budget on the phone preset (Low, touch) is **450 MB held and 600 MB at the h
 
 `src/device.ts` holds what a phone does differently. It decodes sound in mono at a lower rate, holds the survey maps at half size, skips the largest level of the infected's skins and drops its own copy of a picture once the graphics card has it. `src/memory.ts` does the same for the city's vertices, and keeps terrain tiles on the graphics card only while they're near. On Low, blocks over 240 m away are built in their plain form.
 
-On a phone or tablet the game also notes on the device, once a second, its stage, how long that has lasted, the build and the graphics memory (`src/trace.ts`). A start that finds the last note unfinished uses the lightest settings and says so in one line on the splash. It stays that way until a new build. Nothing is sent anywhere.
+On a phone or tablet the game also notes on the device, once a second, its stage, how long that has lasted, the build and the graphics memory (`src/trace.ts`). A start that finds the last note unfinished uses the lightest settings and says so in one line on the splash. It stays that way until a new build. The note stays in the browser's own storage. Inside All the Spaces, whose frame has none, it goes with the player's saved data ([ats/README.md](../ats/README.md)).
+
+Keep text in the bundle to Latin-1 and take arrows, bullets, curly quotes and ellipses from `src/glyphs.ts`. A single character past that makes Safari hold the script at two bytes a letter, 14 MB more for each copy it keeps.
 
 ## Home Screen releases
 

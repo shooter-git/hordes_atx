@@ -1,4 +1,5 @@
 import { rioPanel } from './rioEleventhStreet'
+import { left, right } from './glyphs'
 import {fourthMarker,markerLettering} from './fourthMarker'
 import sidePosts from './data/sidePosts.json'
 import { avenue } from './avenuePlan'
@@ -16,9 +17,9 @@ const blades = [
   ...register.names,
   'BRAZOS',
   'E. 6TH STREET',
-  'CAPITOL  →',
-  'SIXTH ST  →',
-  '←  LAKE TRAIL',
+  'CAPITOL  ' + right,
+  'SIXTH ST  ' + right,
+  left + '  LAKE TRAIL',
   'DOWNTOWN',
 ]
 const columns = 8,
