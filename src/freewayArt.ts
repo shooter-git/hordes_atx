@@ -270,11 +270,11 @@ function* pave(built: (x: number, z: number) => boolean): Generator<void> {
     }
   }
   drawn = {
-    x: Float64Array.from(x),
-    y: Float64Array.from(y),
-    z: Float64Array.from(z),
-    index: x.length <= 65536 ? Uint16Array.from(index) : Uint32Array.from(index),
-    kind: Uint8Array.from(kind),
+    x: new Float64Array(x),
+    y: new Float64Array(y),
+    z: new Float64Array(z),
+    index: x.length <= 65536 ? new Uint16Array(index) : new Uint32Array(index),
+    kind: new Uint8Array(kind),
   }
 }
 function* survey(): Generator<void> {
@@ -1446,7 +1446,7 @@ export class FreewayArt extends T.Group {
         spans.push([from, all.size.indices])
       }
       const mesh = all.mesh(material),
-        whole = Uint32Array.from(mesh.geometry.index!.array)
+        whole = new Uint32Array(mesh.geometry.index!.array)
       mesh.castShadow = false
       mesh.geometry.setIndex(new T.BufferAttribute(whole.slice(), 1).setUsage(T.DynamicDrawUsage))
       this.bands.push({ mesh, whole, spans })
