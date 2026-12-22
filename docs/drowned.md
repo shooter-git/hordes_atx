@@ -19,7 +19,7 @@ No design, model, texture or picture by anyone else was used or followed.
 The river is drawn as a mirror, so `src/creatures/wake.ts` draws what is under it
 on top: a dark shape with its arms working, two lights, and what it does to the
 surface: the vee it pushes, rings, foam, and air coming up. Pulled under, you see
-green dark and its face.
+green dark and its face; the lake's mirror is not drawn from below.
 
 ## The fight
 
@@ -33,7 +33,7 @@ so at night they gather. Only one at a time goes for each person; the rest circl
 | Drag | | Takes you down: nothing for the first second, then 6 a second for five seconds at most | Heave with Use or Jump, or 28 damage |
 | Hull | A dark shape goes beneath | 3 to the hull: a knock, to look | |
 | Hand on the side | One hand, then the other, for 1.7 s | Nothing yet | Move off, or 17 damage |
-| Aboard | | Two swipes, each drawn back first: 10 to the hull, 5 to you. Tips a kayak after 3.2 s | 28 damage, or get under way |
+| Aboard | It hauls itself up, over the rail if there is one | Two swipes, each drawn back first: 10 to the hull, 5 to you. Tips a kayak after 3.2 s | 28 damage, or get under way |
 | Bank | Two lights in the shallows; they sink for 0.95 s | Throws itself up to 4.5 m up the bank: 14, and knocks you back | Stay back from the edge |
 
 - After a missed lunge it flounders for 1.7 s. After any attack it dives and

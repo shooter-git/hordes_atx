@@ -212,7 +212,7 @@ const run = {
         const c = { ...structuredClone(proto), id: 'young', kind: 'crawler', mother: m.id, inside: room.id, x: P.x - 0.4, z: P.z - d, y: web ? room.y + 4.88 : P.y, yaw: Math.PI, hp: 40, dead: 0, attack: 0, hit: 0, speed: 0, beast: beast({ move: ['unfold', 'hunt', 'climb', 'hang'].indexOf(move), t }) }
         s.zombies = sim.awake = [m, c]
         Object.assign(P, look({ x: c.x, y: c.y + (web ? 0 : 0.4), z: c.z }))
-        step(30, 1 / 30, () => (c.beast.t = t))
+        step(move === 'unfold' ? 10 : 30, 1 / 30, (i) => (c.beast.t = move === 'unfold' ? t * (i / 9) : t))
         return atx.stats()
       }, { move, t, d })
   },

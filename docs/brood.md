@@ -24,7 +24,9 @@ No design, model, texture or picture by anyone else was used or followed.
 measurements: a skin over the floor and stairs that climbs whatever wall it
 meets and turns back under the ceiling, a web at 5.5 m in any room, cords from
 the crown to the walls, and roots to each of eight sacs. Both doors stay clear.
-The lobby's own lamps are out, and stay out. Outside, the growth breaks out
+The lobby's own lamps are out, and stay out;
+the core lights what stands near it (`hearth` in `src/creatures/flesh.ts`, a term in
+the creatures' own shaders, so no other shader in the city is compiled again). Outside, the growth breaks out
 round the street door and glows from within after dark: that is how to tell
 which building is taken.
 
