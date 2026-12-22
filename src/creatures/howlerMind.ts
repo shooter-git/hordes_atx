@@ -205,8 +205,7 @@ export const howlerMind: Mind = {
     if (bound.has(move) && b.t < time) return act(a, m, t, move), true
     if (time && b.t >= time) begin(b, howlerMoves, 'idle')
 
-    if ((a.tick + b.seed) % 5 === 0) n.sees = t.d < k.sight && sees(a, m, t) ? 1 : 0
-    if (n.sees) {
+    if ((a.tick + b.seed) % 5 === 0 && (n.sees = t.d < k.sight && sees(a, m, t) ? 1 : 0)) {
       n.saw = 20
       Object.assign(n, { lx: t.at.x, ly: t.at.y, lz: t.at.z, last: a.tick })
     } else n.saw = Math.max(0, (n.saw ?? 0) - a.dt)

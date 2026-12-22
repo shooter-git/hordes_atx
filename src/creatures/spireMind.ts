@@ -183,6 +183,7 @@ function rise(a: Arena, m: { x: number; y: number; z: number; yaw: number }, mos
 function mount(m: Zombie, w: { x: number; z: number; yaw: number }, y = m.y + 0.1) {
   Object.assign(m, { x: w.x, z: w.z, yaw: w.yaw, y, roof: '' })
   m.beast!.phase = on.wall
+  delete m.beast!.mind.down
 }
 const play = (b: Beast, name: string, aim?: string, to?: Pos) => {
   if (named(b) !== name) begin(b, spireMoves, name, aim, to)
@@ -472,7 +473,7 @@ function stalk(a: Arena, m: Zombie, t: Mark) {
   if (watched(a, m, t) && (n.still ?? 0) < 2.6 && !m.hit && d > 7) {
     n.still = (n.still ?? 0) + a.dt
     m.speed = 0
-    return play(b, 'roost', t.p.id)
+    return play(b, 'roost', t.p.id, b.to)
   }
   if (n.still && !watched(a, m, t)) n.still = Math.max(0, n.still - a.dt * 0.5)
   if (roof) {
@@ -482,7 +483,7 @@ function stalk(a: Arena, m: Zombie, t: Mark) {
       if (n.peered !== 1 && t.d > 4) {
         n.peered = 1
         a.cue('spire-clink', m)
-        return begin(b, spireMoves, 'peer', t.p.id)
+        return begin(b, spireMoves, 'peer', t.p.id, { x: m.x, y: m.y + 6, z: m.z })
       }
       n.peered = 0
       n.will = will.hunt
@@ -497,9 +498,10 @@ function stalk(a: Arena, m: Zombie, t: Mark) {
   const height = t.at.y + Math.min(9, 4 + d * 0.4)
   const wantUp = Math.abs(m.y - height) > 1 ? Math.sign(height - m.y) : 0
   const wantSide = Math.abs(side) > 1.5 ? Math.sign(side) * (n.flip ?? 1) : 0
-  if (!wantUp && !wantSide) {
+  if (n.down || (!wantUp && !wantSide)) {
     // As near as this wall comes. Down, then, and across the open.
-    if (out > k.leap.far - 1 || !n.sees) {
+    if (n.down || out > k.leap.far - 1 || !n.sees) {
+      n.down = 1
       if (climb(a, m, 0, -1, 0.7, t.p.id) === 'ground') down(a, m)
     } else play(b, 'roost', t.p.id)
     return
@@ -519,6 +521,7 @@ function down(a: Arena, m: Zombie) {
   m.y = a.ground(m.x, m.z, m.y)
   m.yaw = turn(m.yaw + Math.PI)
   m.beast!.phase = on.flat
+  delete m.beast!.mind.down
   clear(a, m)
   m.beast!.mind.will = will.hunt
   play(m.beast!, 'idle')
@@ -549,7 +552,9 @@ function hunt(a: Arena, m: Zombie, t: Mark) {
     n.until = 0
     return
   }
-  if (level && d < k.unfold.reach - 0.4 && !t.v && n.sees !== 0) {
+  // Someone with their back to a drop is worth going right up to.
+  const edge = level && d < 5 && t.p.roof && !t.p.held ? brink(a, m, t.p) : undefined
+  if (level && d < (edge && !n.cool ? k.shove.reach - 0.2 : k.unfold.reach - 0.4) && !t.v && n.sees !== 0) {
     m.speed = 0
     m.yaw = turn(m.yaw + Math.max(-a.dt * 7, Math.min(a.dt * 7, turn(toward(m, t.at) - m.yaw))))
     if (n.cool) {
@@ -560,7 +565,6 @@ function hunt(a: Arena, m: Zombie, t: Mark) {
       }
       return play(b, m.speed ? 'creep' : 'idle', t.p.id)
     }
-    const edge = t.p.roof && !t.p.held && brink(a, m, t.p)
     const pick = edge && d < k.shove.reach ? 'shove' : d < 2.3 && roll(b) < 0.7 ? 'rake' : 'unfold'
     begin(b, spireMoves, pick, t.p.id)
     a.cue(pick === 'unfold' ? 'spire-crack' : 'spire-swing', m)
