@@ -4,6 +4,7 @@
 // Needs `npm ci` in pipeline/ (meshoptimizer) and the game's own basisu.
 //   NEAR, MID, FAR   triangles at each level (60000, 22000, 7000)
 //   COLOR_Q, NORMAL_Q   sheet quality (128, 180); SKIP_SHEETS=1 leaves the sheets alone
+//   GRAIN   bits dropped from every position and place on the sheet (0); 3 saves a quarter, unseen at arm's length
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -12,6 +13,8 @@ import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer'
 const [arrays, sheets, creature, list, out = 'public/models/creatures'] = process.argv.slice(2)
 const env = process.env
 const budgets = [env.NEAR ?? 60000, env.MID ?? 22000, env.FAR ?? 7000].map(Number)
+const grain = 1 << Number(env.GRAIN ?? 0)
+const coarse = (x, most) => Math.min(most, Math.round(x / grain) * grain)
 mkdirSync(out, { recursive: true })
 await MeshoptEncoder.ready
 await MeshoptSimplifier.ready
@@ -59,11 +62,11 @@ for (const form of list.split(',')) {
       const j = remap[i]
       if (j === undefined || j === 0xffffffff) continue
       const o = j * STRIDE
-      for (let a = 0; a < 3; a++) v.setInt16(o + a * 2, Math.round((src.pos[i * 3 + a] / scale) * 32767), true)
+      for (let a = 0; a < 3; a++) v.setInt16(o + a * 2, coarse((src.pos[i * 3 + a] / scale) * 32767, 32767), true)
       v.setUint8(o + 6, src.part[i * 2])
       v.setUint8(o + 7, src.part[i * 2 + 1])
-      for (let a = 0; a < 3; a++) v.setInt8(o + 8 + a, Math.round(src.nor[i * 3 + a] * 127))
-      for (let a = 0; a < 2; a++) v.setUint16(o + 12 + a * 2, Math.round(Math.min(1, Math.max(0, a ? 1 - src.uv[i * 2 + 1] : src.uv[i * 2])) * 65535), true) // sheets start at the top
+      for (let a = 0; a < 3; a++) v.setInt8(o + 8 + a, grain > 1 ? Math.max(-127, Math.min(127, Math.round(src.nor[i * 3 + a] * 32) * 4)) : Math.round(src.nor[i * 3 + a] * 127))
+      for (let a = 0; a < 2; a++) v.setUint16(o + 12 + a * 2, coarse(Math.min(1, Math.max(0, a ? 1 - src.uv[i * 2 + 1] : src.uv[i * 2])) * 65535, 65535), true) // sheets start at the top
       for (let a = 0; a < 4; a++) v.setUint8(o + 16 + a, src.joint[i * 4 + a])
       for (let a = 0; a < 4; a++) v.setUint8(o + 20 + a, src.weight[i * 4 + a])
     }

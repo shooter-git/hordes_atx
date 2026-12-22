@@ -617,7 +617,7 @@ async function live(name, { secs, hour, stage, act, watch }) {
 }
 // Frames (jpeg data addresses) into a film.
 async function encode(name, frames) {
-  const enc = spawn(process.env.FILM, ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', 'pipe:0', '-c:v', 'libvpx', '-b:v', '6M', '-crf', '12', '-deadline', 'realtime', '-cpu-used', '5', '-pix_fmt', 'yuv420p', `${out}/${name}.webm`], { stdio: ['pipe', 'inherit', 'inherit'] })
+  const enc = spawn(process.env.FILM, ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', 'pipe:0', '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '24', '-deadline', 'realtime', '-cpu-used', '6', '-row-mt', '1', '-pix_fmt', 'yuv420p', `${out}/${name}.webm`], { stdio: ['pipe', 'inherit', 'inherit'] })
   const done = new Promise((r) => enc.on('close', r))
   for (const f of frames) if (!enc.stdin.write(Buffer.from(f.split(',')[1], 'base64'))) await new Promise((r) => enc.stdin.once('drain', r))
   enc.stdin.end()

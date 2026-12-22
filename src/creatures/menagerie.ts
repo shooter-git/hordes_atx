@@ -53,8 +53,11 @@ export class Menagerie extends T.Group {
   private readonly shadow = new T.Vector3()
   private sim?: Simulation
   private clock = 0
+  /** The one in play, for whoever makes shaders ahead of a run. */
+  static current?: Menagerie
   constructor(private readonly light: ActorLight) {
     super()
+    Menagerie.current = this
     this.add(this.mess)
   }
   /** Fetches every kind's body, one after another. Never fails: a kind without one keeps its stand-in. */

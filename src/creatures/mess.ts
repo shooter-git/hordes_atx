@@ -55,7 +55,9 @@ export class Mess extends T.Group {
       this.add(mesh)
       return mesh
     }
-    this.drop = batch(new T.IcosahedronGeometry(1, 1), new T.MeshLambertMaterial(), drops)
+    // One shader for what is solid (drops, birds) and one for what is flat.
+    const solid = new T.MeshLambertMaterial({ side: T.DoubleSide })
+    this.drop = batch(new T.IcosahedronGeometry(1, 1), solid, drops)
     this.drop.setColorAt(0, new T.Color())
     const square = () => new T.PlaneGeometry(2, 2).rotateX(-Math.PI / 2)
     this.mark = batch(square(), this.ink(0.9, false), stains)
@@ -68,22 +70,25 @@ export class Mess extends T.Group {
     const wing = new T.BufferGeometry()
     wing.setAttribute('position', new T.Float32BufferAttribute([0, 0, -0.07, 0, 0, 0.06, -0.19, 0, 0.03, 0, 0, -0.07, 0.19, 0, 0.03, 0, 0, 0.06, 0, 0.015, -0.13, 0.022, 0, 0.12, -0.022, 0, 0.12], 3))
     wing.computeVertexNormals()
-    const feather = new T.MeshLambertMaterial({ color: 0x14131a, side: T.DoubleSide })
-    this.bird = batch(wing, feather, birds)
+    this.bird = batch(wing, solid, birds)
+    const feather = new T.Color(0x14131a)
+    for (let i = 0; i < birds; i++) this.bird.setColorAt(i, feather)
   }
   private ink(ragged: number, wet: boolean, eye = false) {
     const mat = new T.MeshLambertMaterial({ transparent: true, depthWrite: false, polygonOffset: !eye, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })
-    mat.customProgramCacheKey = () => 'creature-mess-' + ragged + wet
+    mat.customProgramCacheKey = () => 'creature-mess'
     mat.onBeforeCompile = (s) => {
-      s.vertexShader = 'attribute vec2 own; varying vec2 vOwn; varying vec2 vSpot;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOwn = own; vSpot = ' + (eye ? 'position.xy' : 'position.xz') + ';')
+      // How ragged its edge is, how soft, whether it is wet, whether it faces the eye.
+      s.uniforms.ink = { value: new T.Vector4(ragged, eye ? 0.02 : 0.62, wet ? 1 : 0, eye ? 1 : 0) }
+      s.vertexShader = 'attribute vec2 own; uniform vec4 ink; varying vec2 vOwn; varying vec2 vSpot;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvOwn = own; vSpot = ink.w > .5 ? position.xy : position.xz;')
       s.fragmentShader =
-        'varying vec2 vOwn; varying vec2 vSpot;\n' +
+        'uniform vec4 ink; varying vec2 vOwn; varying vec2 vSpot;\n' +
         blot +
         s.fragmentShader
-          .replace('#include <color_fragment>', `#include <color_fragment>\nfloat c = cover(vSpot, vOwn.y, ${ragged.toFixed(2)}, ${eye ? '.02' : '.62'}); if (c * vOwn.x < .01) discard; diffuseColor.a = c * vOwn.x;` + (wet ? 'float curd = grain(vSpot * 7. + vOwn.y); diffuseColor.rgb *= .45 + 1.1 * curd * curd;' : ''))
+          .replace('#include <color_fragment>', '#include <color_fragment>\nfloat c = cover(vSpot, vOwn.y, ink.x, ink.y); if (c * vOwn.x < .01) discard; diffuseColor.a = c * vOwn.x; float curd = grain(vSpot * 7. + vOwn.y); diffuseColor.rgb *= mix(1., .45 + 1.1 * curd * curd, ink.z);')
           .replace(
             '#include <opaque_fragment>',
-            (wet ? 'vec3 b = reflect(normalize(-vViewPosition), normalize(normal + .35 * (vec3(grain(vSpot * 9.), grain(vSpot * 9. + 7.), .5) - .5))); outgoingLight += (.05 + .5 * pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.)) * max(0., b.y + .3) * vec3(.62, .68, .74) * c * (.2 + reflectedLight.indirectDiffuse * 3.);' : '') + '\n#include <opaque_fragment>'
+            'if (ink.z > .5) { vec3 b = reflect(normalize(-vViewPosition), normalize(normal + .35 * (vec3(grain(vSpot * 9.), grain(vSpot * 9. + 7.), .5) - .5))); outgoingLight += (.05 + .5 * pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.)) * max(0., b.y + .3) * vec3(.62, .68, .74) * c * (.2 + reflectedLight.indirectDiffuse * 3.); }\n#include <opaque_fragment>'
           )
     }
     return mat

@@ -7,6 +7,7 @@ import { anatomy } from '../src/creatures/gorger'
 import { gorgerMoves } from '../src/creatures/gorgerMind'
 import { readForms } from '../src/creatures/model'
 import { Rig } from '../src/creatures/rig'
+import { GorgerBody, loadGorger } from '../src/gorger'
 
 const file = readFileSync('public/models/creatures/gorger.bin')
 await MeshoptDecoder.ready
@@ -46,4 +47,19 @@ test('every move has a clip on every body, and none puts a hand or the bag throu
       }
     }
   }
+})
+
+test('a frame rehearsed behind the menu meets every shader the creatures need, and few of them', async () => {
+  await loadGorger()
+  const body = new GorgerBody()
+  const shaders = new Set<string>()
+  body.object.traverse((o) => {
+    assert.ok(o.visible)
+    const m = (o as T.Mesh).material as T.Material | undefined
+    if (m) shaders.add(m.type + m.customProgramCacheKey())
+    assert.ok(!(o as T.Light).isLight, 'a new light would remake every shader in the game')
+  })
+  assert.ok(shaders.size && shaders.size <= 2, [...shaders].join())
+  body.dispose()
+  assert.equal(body.object.parent, null)
 })
