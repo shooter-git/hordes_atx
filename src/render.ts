@@ -127,6 +127,9 @@ export class GameView {
     this.city = city ?? new Downtown(sim)
     this.scene.add(
       this.city,
+      // Not under the city, which is hidden indoors: one light fewer would make
+      // every shader again at the first door.
+      this.city.dome,
       this.sky,
       this.camera,
       this.sun,
@@ -258,7 +261,7 @@ export class GameView {
     sky.mieCoefficient.value = 0.004
     sky.cloudScale.value = mobile ? 0.00054 : 0.0002
     sky.cloudCoverage.value = mobile ? 0.51 : this.quality === 0 ? 0 : 0.38
-    this.city.dome.intensity = night.value * gridPower.value * 9400
+    this.city.dome.intensity = inside ? 0 : night.value * gridPower.value * 9400
     this.sun.color.copy(noon).lerp(warm, hot)
     this.sun.intensity = inside ? 0.8 : day * 3.42 + (1 - day) * 0.51
     // Blend to a cool moon above the horizon, never light from under terrain.
