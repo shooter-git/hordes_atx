@@ -16,7 +16,6 @@ import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { extname, join } from 'node:path'
-import { spawn } from 'node:child_process'
 const [dist, out, quality, ...scenes] = process.argv.slice(2)
 await mkdir(out, { recursive: true })
 const types = {
