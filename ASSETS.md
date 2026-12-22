@@ -1,5 +1,13 @@
 # Asset register
 
+## South of the lake
+
+| Asset | Source and license | Triangles and materials | Status |
+| --- | --- | --- | --- |
+| [South Congress](docs/soco.md) | Original geometry and runtime-drawn signs from City outlines and USGS returns, project license | 39 structures, one shared 2,048 × 1,024 sign sheet, half size on phones | Fronts from photographs, rears estimated |
+| [Houses, apartments and offices](docs/soco.md) | Original procedural work from the same surveys, project license | 1,156 outlines, small ones drawn near only | Kinds and facades inferred |
+| [Pavilion, guitarist and bats](docs/soco.md) | Original work, project license | Vertex-colored batches and one 6,000-triangle flight | Estimated from photographs |
+
 ## West Avenue to Rio Grande between Seventh and Eighth
 
 | Asset | Source and license | Triangles and materials | Status |

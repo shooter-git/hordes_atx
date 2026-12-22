@@ -134,6 +134,10 @@ export function socoWalk(r: Road, g: Batch, ground: Ground, world: World) {
   const slabs = [0xb0a899, 0xa9a192, 0xb4ac9e, 0xa59d8e]
   for (const b of blocks) {
     const vs = stations(b, lo, hi)
+    // Lap the City curb a little at each bulb so no joint shows.
+    if (!vs.length) continue
+    if (vs[0] === b.from) vs.unshift(b.from - 0.45)
+    if (vs[vs.length - 1] === b.to) vs.push(b.to + 0.45)
     for (let i = 1; i < vs.length; i++) {
       const row = (v: number): Row[] => {
         const d = curbAt(b.side, v),
@@ -167,9 +171,9 @@ export function socoWalk(r: Road, g: Batch, ground: Ground, world: World) {
       const end = Math.min(v + step, hi)
       if (blockAt(side, v) && blockAt(side, end)) continue
       const row = (v: number): Row[] => {
-        const near = 10.42,
+        const near = shoulder + 0.205,
           far = frontage(side, v)
-        return [0, 0.5, 1].map((t) => [near + (far - near) * t, 0.145 - 0.06 * t, 0xaca495])
+        return [0, 0.5, 1].map((t) => [near + (far - near) * t, 0.19 - 0.105 * t, 0xaca495])
       }
       const rows: [Row[], Row[]] = [row(v), row(end)]
       for (let k = 0; k < 2; k++) {

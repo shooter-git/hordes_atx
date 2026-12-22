@@ -10,6 +10,8 @@ import { blocks, center, curb, isSoco, socoPlates } from '../src/socoPlan'
 import { area, isSouth, quietStreet, southOf, southPlates, steps } from '../src/southPlan'
 import { signRect, signs } from '../src/southSigns'
 import { southTrees, southernLine } from '../src/southTrees'
+import { isPavilion, pavilionId } from '../src/shores'
+import { duskFlight, setGridTime } from '../src/gridPower'
 import { streetModel } from '../src/streetModels'
 import type { World } from '../src/world'
 
@@ -107,4 +109,31 @@ test('house streets lose their centre stripe while the main roads keep it', () =
   const quiet = new Set(world.roads.filter(quietStreet).map((r) => r.name))
   assert.ok(quiet.size > 10)
   for (const n of quiet) assert.ok(!/CONGRESS|RIVERSIDE|LAMAR|BARTON SPRINGS|IH 35/.test(n!), n)
+})
+
+test('the shore pavilion is open to walk through between its piers', () => {
+  const b = world.buildings.find((b) => isPavilion(b.id))!
+  assert.equal(b.id, pavilionId)
+  const x = b.p.reduce((s, p) => s + p[0], 0) / b.p.length,
+    z = b.p.reduce((s, p) => s + p[1], 0) / b.p.length
+  assert.ok(!city.blocked(x, z, 0.35))
+  let open = 0,
+    shut = 0
+  for (let a = 0; a < 360; a += 3) {
+    const u = Math.cos((a * Math.PI) / 180),
+      v = Math.sin((a * Math.PI) / 180)
+    let hit = false
+    for (let d = 0; d < 8; d += 0.1) hit ||= city.blocked(x + u * d, z + v * d, 0.35)
+    if (hit) shut++
+    else open++
+  }
+  assert.ok(open > 8 && shut > 60, open + ' ' + shut)
+})
+
+test('the bridge colony flies at dusk only', () => {
+  for (const [hour, share] of [[10, 0], [17.1, 0], [18, 1], [19.1, 0], [42, 1]]) {
+    setGridTime(hour, 0)
+    assert.equal(duskFlight.value, share)
+  }
+  setGridTime(10, 0)
 })

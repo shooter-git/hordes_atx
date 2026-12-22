@@ -1,3 +1,5 @@
+import { bats } from './bats'
+import { guitarist } from './shores'
 import {cityLamps} from './signArt'
 import {byLattice,latticeClearance} from './lattice'
 import {byFirst} from './firstGrade'
@@ -132,6 +134,13 @@ export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:n
     pflugerBridge(deck,lights,pfluger)
     add(group,deck,'Pfluger Bridge')
     group.add(lights.mesh(cityLamps))
+    yield
+  }
+  if(world.roads.some(r=>riverFor(r)===riverPlans.find(p=>p.id!=='lamar'))){
+    const shore=new Batch()
+    guitarist(shore,grade)
+    add(group,shore,'Guitarist statue')
+    group.add(bats())
     yield
   }
   const t=world.terrain

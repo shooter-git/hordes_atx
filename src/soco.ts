@@ -5,7 +5,7 @@ import { probeWindows } from './windowGrid'
 import { shops, socoName, socoPlates } from './socoPlan'
 import type { Building } from './world'
 import * as K from './southKit'
-import { at, band, black, blade, bone, box, buff, canopy, char, cream, glassy, grey, kit, plank, rail, rod, sash, sashes, shell, shopBay, shopRow, sign, smoke, timber, umber, white, type Kit } from './southKit'
+import { at, band, black, blade, box, canopy, char, cream, kit, plank, rail, sash, sashes, shell, shopBay, shopRow, sign, smoke, timber, umber, white, type Kit } from './southKit'
 import { hotel, motel } from './socoMotels'
 import { church, trailers } from './socoChurch'
 
@@ -149,7 +149,11 @@ const garage: Model = (k, p) => {
     for (let j = 0; j < 5; j++) {
       const y = 30.6 + j * 3.45
       if (j < 2) {
-        plank(k, f, 0x22282b, f.m, y + 0.5, y + 2.3, f.length - 1)
+        // A dim deck: lit ceiling, dark middle, columns and two guard cables.
+        plank(k, f, 0x4a4a46, f.m, y + 0.5, y + 2.3, f.length - 1)
+        plank(k, f, 0x262a2c, f.m, y + 0.5, y + 1.75, f.length - 1, 0.055)
+        for (const h of [0.8, 1.1]) plank(k, f, 0x8b8f8e, f.m, y + h, y + h + 0.04, f.length - 1, 0.065)
+        for (let i = 0; i <= n; i++) plank(k, f, 0xb6ab98, 0.8 + ((f.length - 1.6) * i) / n, y + 0.4, y + 2.4, 0.5, 0.08)
         plank(k, f, 0x8f887a, f.m, y - 0.45, y + 0.5, f.length - 0.6, 0.07)
       } else sashes(k, f, n, y, 1.7, 1.9, { cols: 2, tone: smoke })
     }
@@ -568,7 +572,6 @@ const hotel16: Model = (k, p) => {
   }
   sign(k, w, 'cafe', 8, 39.95, 0.98, 2, 0.4, true)
 }
-const plain: Model = () => {}
 
 const models: Record<keyof typeof shops, Model> = {
   corner,

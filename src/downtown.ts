@@ -61,7 +61,7 @@ import {sixthGround} from './lavacaSixthPlan'
 import {refineSixth,sixthTerrain} from './lavacaSixth'
 import {upperWalks,upperPaving} from './upperPaving'
 import { busLane, lowerTurnCut, sideRoads, westRoad } from './sideStreets'
-import { gridPower } from './gridPower'
+import { duskFlight, gridPower } from './gridPower'
 import {sidePaving,sideWalks} from './sidePaving'
 import {cedarGround} from './lavacaMidPlan'
 import {cedarTerrain,refineCedar} from './lavacaMid'
@@ -958,6 +958,8 @@ export class Downtown extends T.Group {
     const bank = Math.min((quality > 1 ? -150 : 660) - z, 1200 - Math.abs(x))
     const park = Math.max(Math.abs(x) - 630, z - (quality ? 400 : 280), -1670 - z)
     if (this.spans.updateDistance(bank)) this.revision++
+    const colony = this.spans.getObjectByName('Congress Avenue bats')
+    if (colony) colony.visible = duskFlight.value > 0
     if (this.gardens.updateDistance(park)) this.revision++
     this.water.select(x, z, quality)
     const far = [1370, 1870, 3540, 4440][quality]

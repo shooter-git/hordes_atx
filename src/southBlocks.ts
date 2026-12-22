@@ -1,7 +1,6 @@
 import { pane, pier, textured, type Ground } from './brazosFacade'
 import { wall, type Face } from './frontage'
-import type { Batch } from './mesh'
-import { random } from './mesh'
+import { random, type Batch } from './mesh'
 import { setbacks } from './roofPlan'
 import { black, char, kit, sash, shell, shopBay, sign, canopy, type Kit } from './southKit'
 import type { Sign } from './southSigns'
@@ -40,14 +39,14 @@ const specs: Record<string, Spec> = {
   '617564': { look: 'balcony', c: 0xe6e3dc, trim: 0xf1efe9, tone: sky, bay: 3.8, floor: 3.2, base: { h: 9, c: 0xb8a283, brick: false } },
   '626486': { look: 'balcony', c: 0xd9d4c8, trim: 0xf0ece2, tone: glass, bay: 4, floor: 3.2, accent: [4, 0x9b6a48], base: { h: 4.6, c: 0xa79a86 } },
   '588686': { look: 'glass', c: 0x9fb1b8, trim: 0xe9ecec, tone: sky, frame: 0xdfe4e5, bay: 1.55, floor: 4.1, base: { h: 5.2, c: 0x4b5156, shops: true, kind: 3 } },
-  '699463': { look: 'punched', c: 0xb89a72, brick: true, trim: 0xd6c4a4, frame: black, bay: 3.6, floor: 4.3, base: { h: 4.4, c: 0xb89a72, brick: true, shops: true, kind: 5 }, sign: 'coolers' },
+  '699463': { look: 'punched', c: 0xaf9c81, brick: true, trim: 0xd6c4a4, frame: black, bay: 3.6, floor: 4.3, base: { h: 4.4, c: 0xaf9c81, brick: true, shops: true, kind: 5 }, sign: 'coolers' },
   '653987': { look: 'balcony', c: 0xcabfae, trim: 0xe9e3d6, tone: glass, bay: 4, floor: 3.2, accent: [3, 0x6d7a80], base: { h: 4.4, c: 0x8f8778, shops: true, kind: 1 } },
   '613980': { look: 'ribbon', c: 0xc7b79d, trim: 0xb09f85, tone: bronze, bay: 3, floor: 3.9 },
-  '418329': { look: 'ribbon', c: 0x8d6f58, brick: true, trim: 0x765b47, tone: bronze, bay: 3, floor: 3.7 },
+  '418329': { look: 'ribbon', c: 0x857162, brick: true, trim: 0x765b47, tone: bronze, bay: 3, floor: 3.7 },
   '356751': { look: 'glass', c: 0x6f8d9d, trim: 0xc8ced0, tone: 0x3f6b86, frame: 0x93a4ac, bay: 1.5, floor: 3.95, base: { h: 5, c: 0xb8ac98, shops: true, kind: 3 } },
-  '58569': { look: 'glass', c: 0x5d676c, trim: 0x34393c, tone: 0x48616e, frame: 0x24282a, bay: 1.7, floor: 4, base: { h: 5, c: 0x9b7b5c, brick: true, shops: true, kind: 3 } },
+  '58569': { look: 'glass', c: 0x5d676c, trim: 0x34393c, tone: 0x48616e, frame: 0x24282a, bay: 1.7, floor: 4, base: { h: 5, c: 0x927d69, brick: true, shops: true, kind: 3 } },
   // The transportation department's yards and offices.
-  '623701': { look: 'ribbon', c: 0xb59a78, brick: true, trim: 0xd0c2a8, tone: bronze, bay: 3.2, floor: 3.7 },
+  '623701': { look: 'ribbon', c: 0xad9b85, brick: true, trim: 0xd0c2a8, tone: bronze, bay: 3.2, floor: 3.7 },
   '683623': { look: 'hall', c: 0xbfae93, brick: true, trim: 0x7d6e5a, bay: 5 },
   '569069': { look: 'ribbon', c: 0xd0c6b2, trim: 0xbdb29c, tone: bronze, bay: 3.2, floor: 3.9 },
   '567808': { look: 'deck', c: 0xc2b6a2, trim: 0xa99d8a, floor: 3.1, bay: 8 },
@@ -55,20 +54,20 @@ const specs: Record<string, Spec> = {
   // Bank tower of the 1960s, fins over an open base, and its drive-in.
   '466230': { look: 'fins', c: 0xe9e6dc, trim: 0xf4f2ea, tone: 0x2b3a40, bay: 1.5, floor: 3.7, base: { h: 4.2, c: 0x6a5a4c, brick: true }, sign: 'bank' },
   '718249': { look: 'fins', c: 0xe4dfd2, trim: 0xf1eee4, tone: 0x2b3a40, bay: 2.4, floor: 5.4 },
-  '697972': { look: 'ribbon', c: 0xa35f47, brick: true, trim: 0x8f4f3a, tone: bronze, bay: 3, floor: 3.9 },
-  '463080': { look: 'ribbon', c: 0xb98f6a, brick: true, trim: 0xd8c8ab, tone: bronze, bay: 3.2, floor: 4 },
+  '697972': { look: 'ribbon', c: 0x926555, brick: true, trim: 0x8f4f3a, tone: bronze, bay: 3, floor: 3.9 },
+  '463080': { look: 'ribbon', c: 0xae9279, brick: true, trim: 0xd8c8ab, tone: bronze, bay: 3.2, floor: 4 },
   '571146': { look: 'hall', c: 0xe2dacb, trim: 0x7c4a35, bay: 5, base: { h: 3.8, c: 0xe2dacb, shops: true, kind: 0 } },
-  '587506': { look: 'balcony', c: 0x4f8590, trim: 0xefeade, tone: glass, bay: 3.9, floor: 3.1, accent: [3, 0xd9ab3e], base: { h: 3.6, c: 0xc3b291 } },
+  '587506': { look: 'balcony', c: 0x73908f, trim: 0xefeade, tone: glass, bay: 3.9, floor: 3.1, accent: [3, 0xc9b274], base: { h: 3.6, c: 0xc3b291 } },
   '588262': { look: 'balcony', c: 0xeae6dc, trim: 0xf5f3ec, tone: glass, bay: 4, floor: 3.15, accent: [5, 0xc8b48f], base: { h: 4.4, c: 0xcbb893 } },
   '533897': { look: 'glass', c: 0x8c6a4c, trim: 0x3b3f41, tone: glass, frame: 0x2e3234, bay: 2.4, floor: 3.7, base: { h: 3.6, c: 0xb9b2a4 } },
   '570123': { look: 'balcony', c: 0xb9a488, trim: 0xe5dcc8, bay: 4, floor: 2.9 },
-  '614516': { look: 'hall', c: 0xa98d6c, brick: true, trim: 0x6a5642, bay: 7 },
-  '697088': { look: 'balcony', c: 0xc9b395, trim: 0xece4d3, bay: 4, floor: 2.95, accent: [4, 0x9a6c4d], base: { h: 3.4, c: 0xad8a68, brick: true } },
+  '614516': { look: 'hall', c: 0xa18f79, brick: true, trim: 0x6a5642, bay: 7 },
+  '697088': { look: 'balcony', c: 0xc9b395, trim: 0xece4d3, bay: 4, floor: 2.95, accent: [4, 0x9a6c4d], base: { h: 3.4, c: 0xa38c76, brick: true } },
   // Shops, offices and hotel along Music Lane.
-  '697826': { look: 'punched', c: 0xa5694d, brick: true, trim: 0x2b2d2f, frame: black, bay: 4.4, floor: 4.6, base: { h: 5, c: 0x2b2d2f, shops: true, kind: 0 } },
+  '697826': { look: 'punched', c: 0x966e5c, brick: true, trim: 0x2b2d2f, frame: black, bay: 4.4, floor: 4.6, base: { h: 5, c: 0x2b2d2f, shops: true, kind: 0 } },
   '501727': { look: 'punched', c: 0xd2c5ad, brick: true, trim: 0x5b4632, frame: black, bay: 4, floor: 4.6, base: { h: 4.8, c: 0xd2c5ad, brick: true, shops: true, kind: 1 } },
-  '485476': { look: 'punched', c: 0xb0613f, brick: true, trim: 0x8d4a30, frame: black, bay: 4.2, floor: 4.4, base: { h: 4.8, c: 0xb0613f, brick: true, shops: true, kind: 5 } },
-  '505243': { look: 'punched', c: 0xb0613f, brick: true, trim: 0x8d4a30, frame: black, bay: 4.2, floor: 4.4, base: { h: 4.8, c: 0xb0613f, brick: true, shops: true, kind: 3 } },
+  '485476': { look: 'punched', c: 0x9c6851, brick: true, trim: 0x8d4a30, frame: black, bay: 4.2, floor: 4.4, base: { h: 4.8, c: 0x9c6851, brick: true, shops: true, kind: 5 } },
+  '505243': { look: 'punched', c: 0x9c6851, brick: true, trim: 0x8d4a30, frame: black, bay: 4.2, floor: 4.4, base: { h: 4.8, c: 0x9c6851, brick: true, shops: true, kind: 3 } },
   '548333': { look: 'punched', c: 0xe3dccd, trim: 0x6f5a45, frame: black, bay: 3.8, floor: 4.2, base: { h: 4.6, c: 0xe3dccd, shops: true, kind: 0 } },
   '652537': { look: 'balcony', c: 0x8b6f57, trim: 0xb4977a, tone: glass, bay: 4, floor: 3.2, base: { h: 3.8, c: 0xb8ab97 } },
   '571305': { look: 'balcony', c: 0x74583f, trim: 0xa98864, tone: glass, bay: 4, floor: 3.2 },
@@ -77,20 +76,20 @@ const specs: Record<string, Spec> = {
   '614243': { look: 'punched', c: 0xd8c7a6, trim: 0xb08a5e, bay: 3.4, floor: 2.8 },
   '613301': { look: 'hall', c: 0xb7552f, trim: 0xf0e2c0, bay: 5, base: { h: 3.6, c: 0xd9b67a, shops: true, kind: 4 } },
   '59317': { look: 'hall', c: 0xcdbb97, brick: false, trim: 0x7b5638, bay: 5, sign: 'barbecue' },
-  '466059': { look: 'hall', c: 0xb0876a, brick: true, trim: 0xe9e2d2, bay: 5 },
+  '466059': { look: 'hall', c: 0xa58a77, brick: true, trim: 0xe9e2d2, bay: 5 },
 }
 // The school for the deaf: brick and red tile around lawns.
 for (const id of ['594129', '1329038', '87818', '87452', '1329394', '327096', '185409', '551870', '548855', '1328993', '118029', '526807', '624236', '529123', '623855'])
-  specs[id] = { look: 'punched', c: 0xb98a66, brick: true, trim: 0xe0d3b8, bay: 3.4, floor: 3.7 }
+  specs[id] = { look: 'punched', c: 0xac8d76, brick: true, trim: 0xe0d3b8, bay: 3.4, floor: 3.7 }
 const flats: Spec[] = [
   { look: 'balcony', c: 0xcbb99b, trim: 0xeee7d8, bay: 4, floor: 2.95 },
   { look: 'balcony', c: 0x8e9a94, trim: 0xe9e6dc, bay: 4, floor: 2.95, accent: [3, 0xc9b392] },
-  { look: 'balcony', c: 0xa56f52, brick: true, trim: 0xe4dac4, bay: 4, floor: 2.95 },
+  { look: 'balcony', c: 0x977360, brick: true, trim: 0xe4dac4, bay: 4, floor: 2.95 },
   { look: 'balcony', c: 0xe4ddcd, trim: 0x6d5a48, bay: 4.2, floor: 3, accent: [4, 0x77604c] },
 ]
 const offices: Spec[] = [
   { look: 'ribbon', c: 0xc7b89f, trim: 0xae9f86, tone: bronze, bay: 3, floor: 3.8 },
-  { look: 'punched', c: 0xa87455, brick: true, trim: 0xded2b9, bay: 3.4, floor: 3.7 },
+  { look: 'punched', c: 0x9a7864, brick: true, trim: 0xded2b9, bay: 3.4, floor: 3.7 },
   { look: 'glass', c: 0x7d8d94, trim: 0xc5ccce, tone: glass, frame: 0xa7b1b5, bay: 1.7, floor: 3.9 },
 ]
 export function specOf(id: string, plan: South | undefined, h: number): Spec {
@@ -151,7 +150,8 @@ function openings(k: Kit, w: Wall, s: Spec, y0: number) {
     for (let j = 0; j < n; j++) {
       const y = y0 + fh * j
       if (y + fh * 0.5 < lo) continue
-      f.plate(0x14171a, f.m, y + fh * 0.7, 0.04, f.length - 0.5, fh * 0.56)
+      f.plate(0x55554f, f.m, y + fh * 0.7, 0.04, f.length - 0.5, fh * 0.56)
+      f.plate(0x34373a, f.m, y + fh * 0.6, 0.05, f.length - 0.5, fh * 0.34)
       f.plate(trim, f.m, y + fh * 0.4, 0.06, f.length, 0.07)
     }
     for (let i = 0; i <= m; i++) pier(f, s.c, Math.min(f.length - 0.35, Math.max(0.35, pitch * i)), lo, hi, 0.16, 0.6)

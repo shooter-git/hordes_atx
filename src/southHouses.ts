@@ -1,7 +1,6 @@
 import { textured, type Ground } from './brazosFacade'
 import { wall, type Face } from './frontage'
-import type { Batch, V } from './mesh'
-import { random } from './mesh'
+import { random, type Batch, type V } from './mesh'
 import { probeWindows } from './windowGrid'
 import { boards, sash, shopBay, shell, kit, rail, canopy, awning, sign, black, char, white, type Kit } from './southKit'
 import type { Sign } from './southSigns'
@@ -92,7 +91,7 @@ export function blocksOf(p: Point[]) {
 const shingle = [0x6b655c, 0x57534e, 0x7a6f61, 0x4b4d50, 0x857b6d, 0x6a5a4c]
 const metal = [0xb9bfc0, 0xa7aeb0, 0x8f9a9c, 0x7b4a3c]
 const paints = [0xe9e5da, 0xe9e5da, 0xd9d3c2, 0xb7c1ae, 0x9db0a4, 0xd8c88f, 0x8fa9b3, 0x6f8d93, 0xb9a58d, 0xc98f6c, 0x5f6b63, 0x7c8790, 0xe3d7b8, 0x4f5a62]
-const brick = [0xa8654b, 0x9c5a44, 0xb98d6d, 0xc7ae8c, 0x8d6650]
+const brick = [0x976b5a, 0x8b6051, 0xad907b, 0xc0af99, 0x83695b]
 const doors = [0x8a2f2a, 0x2f5a63, 0xc58a2f, 0x3c4a35, 0x6b4630, 0x27313a, 0x4a7f8c]
 const pick = <T>(a: T[], n: number) => a[n % a.length]
 
@@ -402,7 +401,7 @@ const soilAt = (k: Kit, f: Face, t: number) => {
 const fascia: { c: number; brick?: boolean; trim: number; tent: number[] }[] = [
   { c: 0xe7e2d6, trim: 0x2f6f73, tent: [0x2f6f73] },
   { c: 0x3d4347, trim: 0xd9a441, tent: [0xd9a441, 0xf0e8d6] },
-  { c: 0xa65f47, brick: true, trim: 0xe5dcc8, tent: [0x3c5b49] },
+  { c: 0x946556, brick: true, trim: 0xe5dcc8, tent: [0x3c5b49] },
   { c: 0xd9b26a, trim: 0x8a3f2c, tent: [0x8a3f2c, 0xf0e8d6] },
   { c: 0x7fa39b, trim: 0xf0ead9, tent: [0xf0ead9] },
   { c: 0xb79f82, brick: true, trim: 0x3a3d3f, tent: [0x3a3d3f] },

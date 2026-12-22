@@ -10,6 +10,7 @@ import { northPlan } from '../src/northPlan'
 import { streetDecks } from '../src/streetDecks'
 import { streetSheet } from '../src/streetSheets'
 import { isSoco } from '../src/socoPlan'
+import { isPavilion } from '../src/shores'
 import { isSouth } from '../src/southPlan'
 import { streetModel } from '../src/streetModels'
 import type { World } from '../src/world'
@@ -20,7 +21,7 @@ city.addAccess()
 
 test('street exteriors, collision, window probes and the removed parcel retain their indices', () => {
   // The set south of the lake has its own checks in south.test.ts.
-  const sources = world.buildings.filter((b) => streetSheet(b.id) && !isSouth(b.id) && !isSoco(b.id))
+  const sources = world.buildings.filter((b) => streetSheet(b.id) && !isSouth(b.id) && !isSoco(b.id) && !isPavilion(b.id))
   assert.equal(sources.length, 225)
   assert.deepEqual(
     city.world.buildings.map((b) => b.id),

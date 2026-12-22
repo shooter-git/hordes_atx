@@ -92,7 +92,7 @@ export function southPlates(b: Building): BrazosPlate[] {
 }
 
 // Streets of houses: no centre stripe, and a lamp on one side only.
-const through = /CONGRESS|S 1ST|LAMAR|RIVERSIDE|BARTON SPRINGS|IH 35|ACADEMY|MUSIC|OLTORF|ANNIE|MONROE|RAMP|SVRD|CESAR|FESTIVAL/
+const through = /CONGRESS|S 1ST|LAMAR|RIVERSIDE|BARTON SPRINGS|IH 35|ACADEMY|OLTORF|ANNIE|MONROE|RAMP|SVRD|CESAR|FESTIVAL/
 export function quietStreet(r: Road) {
   if (r.foot || r.bridge != null || !r.name || through.test(r.name)) return false
   const z = (r.p[0][1] + r.p[r.p.length - 1][1]) / 2,

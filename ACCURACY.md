@@ -1,5 +1,7 @@
 # Austin map accuracy
 
+[South Congress, Bouldin and Travis Heights](docs/soco.md) cover 39 individually drawn structures and 1,156 classified outlines with roof heights from the 2017 flight. Kinds of building, facades, porches and hidden roofs are inferred. The two stepped blocks at 504145 and 610779 keep the setback survey.
+
 [West Seventh to Eighth, block 0266](docs/west-seventh-hill.md) has twelve City outlines, 4,253 measured cells on nine roofs and 93 paired road samples. Two outbuildings and 704 Rio Grande have insufficient roof coverage. Current conditions at the southwest lot remain partly inferred.
 
 [Block 0251 between Eighth and Ninth](docs/west-eighth-hill.md) has seventeen surveyed outlines, 5,996 historical roof cells at fifteen structures and 94 paired street grades. The two small outbuildings lack classified roof returns. The position of the wall between the lots remains uncertain.

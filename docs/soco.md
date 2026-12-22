@@ -19,6 +19,12 @@ The avenue between Academy and Monroe has 39 individually drawn structures. Arou
 
 Twelve buildings with a lobby keep the roof level that saved games know. The hotel wing at 463976 is now flat and 1.76 m lower. A visitor saved on its old roof lands on the new one.
 
+## The south shore
+
+- The 1969 stone pavilion (657084) stands open on its City outline. Its height is the City and lidar peak. The shell curve, piers, ribs and benches are estimated from photographs.
+- The guitarist by the trail is our own bronze figure at the spot recorded by OSM node 281230952. It is not a likeness of the statue there and has no collision.
+- Bats leave the Congress Avenue bridge from 17:12 to 19:00 and stream east. Real winter flights are far smaller. One draw call of 6,000 triangles, moved in the vertex shader.
+
 ## References
 
 Viewed on Wikimedia Commons for materials, bays and street layout. Nothing was copied, traced or embedded.
@@ -28,6 +34,7 @@ Viewed on Wikimedia Commons for materials, bays and street layout. Nothing was c
 - *John Deere 1 2023-11-16*, *Austin Street 1 2023-11-16*, *SoCo.jpg*, *Soco-Austin-Jul2010-1*
 - *Austin Motel Sign*, *HotelSanJoseAustin*, *The Continental Club Austin 2019*, *Allens Boots Austin Texas 2020*, *Jo's Coffee & Tacos*, *South Congress Austin – i love you so much*
 - *Soco Business District*, *Crossing South Congress* and *South River City* from Panoramio
+- *Austin August 2019 22 (Fannie Davis Town Lake Gazebo)*, Michael Barera, CC BY-SA 4.0; *Fannie Davis Town Lake Gazebo*, Bryanrutherford0, CC BY-SA 4.0; *Fannie Davis Gazebo Interior Austin 2017*, Nv8200pa, CC BY 4.0; *Congress Avenue Bats*, Capvideo, CC BY-SA 4.0
 
 [OpenStreetMap](https://www.openstreetmap.org/copyright) supplied the kinds of business and storey tags. No Google imagery was used.
 

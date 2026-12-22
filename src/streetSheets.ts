@@ -1,3 +1,4 @@
+import { isPavilion, pavilionPlates } from './shores'
 import { isSouth, southPlates } from './southPlan'
 import { isSoco, socoPlates } from './socoPlan'
 import {isWestSeventhHillNorth,westSeventhHillNorthPlates} from './westSeventhHillNorthPlan'
@@ -42,6 +43,7 @@ import type { World } from './world'
 // Share one classification between simulation, occlusion, facade and display
 // passes. Keep the renderer out of the simulation's import graph.
 const sheets = {
+  shore: { matches: isPavilion, plates: pavilionPlates },
   south: { matches: isSouth, plates: southPlates },
   soco: { matches: isSoco, plates: socoPlates },
   earle: { matches: isEarle, plates: earlePlates },
