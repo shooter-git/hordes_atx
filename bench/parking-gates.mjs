@@ -184,6 +184,13 @@ for (const mesh of dt.land.children) {
     'far'
   )
 }
+// The city is built a slice at a time. Take every slice of a cell at once.
+function whole(slices) {
+  for (;;) {
+    const step = slices.next()
+    if (step.done) return step.value
+  }
+}
 for (const cell of dt.cells.values()) {
   const sub = points.filter((q) => cell.extent.distance(q.x, q.z) < 175)
   if (!sub.length) continue
@@ -198,8 +205,8 @@ for (const cell of dt.cells.values()) {
         report(v >= -3 ? problems : notices, gate, 'tree', u, v, x)
     }
   for (const [tag, group] of [
-    ['build', dt.build(cell, true)],
-    ['detail', dt.detail(cell)],
+    ['build', whole(dt.build(cell, true))],
+    ['detail', whole(dt.detail(cell))],
   ]) {
     let i = 0
     group.traverseVisible((obj) => inspect(obj, tag + '-' + (obj.name || i++), sub))
