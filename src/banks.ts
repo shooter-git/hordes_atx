@@ -3,6 +3,7 @@ import * as T from 'three'
 import { grove } from './trees'
 import { within } from './city'
 import { Batch, random, type V } from './mesh'
+import { atOnce } from './slices'
 import { inLane } from './clearance'
 import type { World, Point } from './world'
 import shore from './data/lakeside.json'
@@ -176,17 +177,22 @@ function riparian(stand: Stand[], ground: (x: number, z: number) => number) {
 
 // Only small visual additions at the waterline. Heights are sampled from the
 // world DEM and all distances are metres. No path or water collision changes.
-export function embankment(world: World, ground: (x: number, z: number) => number) {
+export const embankment = (world: World, ground: (x: number, z: number) => number) => atOnce(shoring(world, ground))
+/** Yields between stretches of shore. */
+export function* shoring(world: World, ground: (x: number, z: number) => number): Generator<void, T.Group> {
   const group = new T.Group()
   group.name = 'Lady Bird Lake margins'
   const stand = riverStand(world, ground)
   if (stand.length) group.add(riparian(stand, ground))
+  yield
   const east = eastStand(world, ground)
+  yield
   if (east.length) {
     const canopy = riparian(east, ground)
     canopy.name = 'Confluence and eastern lake woodland'
     group.add(canopy)
   }
+  yield
   const vegetation = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   vegetation.onBeforeCompile = (s) => {
     s.vertexShader =
@@ -287,7 +293,7 @@ export function embankment(world: World, ground: (x: number, z: number) => numbe
       const n = Math.ceil(Math.hypot(X - x, Z - z) / 4.45)
       for (let k = 0; k < n; k++) path.push([x + ((X - x) * k) / n, z + ((Z - z) * k) / n])
     }
-    const profile = path.map(([x, z], i) => {
+    const fit = ([x, z]: Point, i: number) => {
       const [a, b] = path[(i + path.length - 1) % path.length],
         [c, d] = path[(i + 1) % path.length]
       if (x < -2350 || x > 680 || z < 410 || z > 2850) return { row: [] as V[], u: 0, v: 0, clear: false }
@@ -311,9 +317,15 @@ export function embankment(world: World, ground: (x: number, z: number) => numbe
         row.push([X, y, Z])
       }
       return { row, u, v, clear }
-    })
+    }
+    const profile: ReturnType<typeof fit>[] = []
+    for (const [i, p] of path.entries()) {
+      if (i % 200 === 199) yield
+      profile.push(fit(p, i))
+    }
     let drift = 0.5
     for (let j = 0; j < path.length; j++) {
+      if (j % 200 === 0) yield
       const [x, z] = path[j]
       if (x < -2320 || x > 640 || z < 430 || z > 2810) continue
       const { row, u, v, clear } = profile[j],
@@ -384,6 +396,7 @@ export function embankment(world: World, ground: (x: number, z: number) => numbe
     }
   }
   for (const batch of cells.values()) {
+    yield
     const { continuous, detail } = cellIndices.get(batch)!
     batch.idx = continuous.concat(detail)
     const mesh = batch.mesh(vegetation)

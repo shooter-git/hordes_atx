@@ -94,8 +94,8 @@ export type State={fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[]
 import { init } from '@dimforge/rapier3d-compat'
 import config from './data/districts.json'
 import catalog from './data/gear.json'
-import { City, atOnce, clamp, dist, within } from './city'
-import { slices } from './slices'
+import { City, clamp, dist, within, type Defer } from './city'
+import { atOnce, slices } from './slices'
 import { courseTop, searching, type Waypoint } from './airway'
 import { advance, boxHit, breakables, cylinderHit, durability, gravity, lob, throwSpeed, type Breakable } from './ballistics'
 
@@ -361,7 +361,7 @@ export class Simulation extends City{
  private next(){return 'e'+this.state.serial++}
  private random(){return (this.state.seed=(Math.imul(this.state.seed,1664525)+1013904223)>>>0)/4294967296}
  private fx(type:Sfx['type'],a:Source,name=''){this.events.push({type,id:a.id,...at(a),name})}
- constructor(world:World,ids:string[],role:Role,options:Partial<Setup>={},defer=atOnce){
+ constructor(world:World,ids:string[],role:Role,options:Partial<Setup>={},defer:Defer=atOnce){
   let city:Generator<void,void>|undefined
   super(world,steps=>{city=steps})
   defer(this.opening(city!,world,ids,role,options))

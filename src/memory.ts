@@ -15,6 +15,7 @@
 //   the first vertex of each fixture, kept aside;
 // - the modelled vehicles give up their vertices as they are drawn.
 import * as T from 'three'
+import { ahead } from './ahead'
 import { asphalt, concrete, Downtown, earth, facade, fixtureHooks } from './downtown'
 import { fleetArrays } from './fleetModel'
 import { countyGarage } from './garagePlan'
@@ -23,6 +24,7 @@ import type { GameView } from './render'
 import type { Simulation } from './sim'
 import { slices } from './slices'
 import { cullDecor, lendIndex, type StreetVisibility } from './streetVisibility'
+import { uploader } from './upload'
 
 type Piece = [id: string, paint0: number, paint1: number, lamp0: number, lamp1: number]
 type Kept = { buffer?: WebGLBuffer; firsts: Map<number, Float32Array> }
@@ -62,9 +64,9 @@ export function lighten(view: GameView) {
   const gl = view.renderer.getContext() as WebGL2RenderingContext
   const kept = new WeakMap<T.BufferGeometry, Kept>()
   const prepared = new WeakSet<T.Group>()
-  const holder = new T.Scene()
-  holder.overrideMaterial = new T.MeshBasicMaterial()
-  const target = new T.WebGLRenderTarget(1, 1)
+  // Each batch goes to the graphics card at once, so its copy can go now
+  // rather than when it first comes into view.
+  const upload = uploader(view.renderer, view.camera)
 
   function prepare(group: T.Group) {
     const pieces = (group.userData.fixtures as Piece[] | undefined) ?? []
@@ -91,30 +93,6 @@ export function lighten(view: GameView) {
           this.array = null as unknown as T.TypedArray
         })
     }
-  }
-
-  // Upload a batch at once, drawing nothing, so its copy goes now rather
-  // than when it first comes into view.
-  function upload(groups: T.Group[]) {
-    const meshes = groups.flatMap((group) => group.children.filter((o): o is T.Mesh => o instanceof T.Mesh))
-    const saved = meshes.map((m) => [m.frustumCulled, m.visible, m.geometry.drawRange.count] as const)
-    const shown = groups.map((group) => group.visible)
-    for (const m of meshes) {
-      m.frustumCulled = false
-      m.visible = true
-      m.geometry.drawRange.count = 0
-    }
-    for (const group of groups) group.visible = true
-    holder.children = groups
-    const previous = view.renderer.getRenderTarget()
-    view.renderer.setRenderTarget(target)
-    view.renderer.render(holder, view.camera)
-    view.renderer.setRenderTarget(previous)
-    holder.children = []
-    meshes.forEach((m, i) => {
-      ;[m.frustumCulled, m.visible, m.geometry.drawRange.count] = saved[i]
-    })
-    groups.forEach((group, i) => (group.visible = shown[i]))
   }
 
   // Ground: only positions and indices are read again (src/settle.ts, src/paving.ts).
@@ -229,6 +207,7 @@ export async function slicedView(sim: Simulation, View: new (sim: Simulation, ci
   let steps: Generator<void, void> | undefined
   const city = new Downtown(sim, (s) => (steps = s))
   if (steps) await slices(steps)
+  await slices(ahead(city.world))
   return new View(sim, city)
 }
 

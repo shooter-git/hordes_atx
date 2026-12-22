@@ -1,6 +1,7 @@
 import type { FacadeCuts } from './parkingCuts'
 import * as T from 'three'
 import { isLent, lend } from './lent'
+import { atOnce } from './slices'
 
 const slices = 256,
   perRad = slices / (2 * Math.PI)
@@ -108,7 +109,7 @@ function* partition(g: T.BufferGeometry) {
   const plain = pos instanceof T.BufferAttribute && !pos.normalized && pos.itemSize === 3 ? pos.array : undefined
   const from = index.array
   for (let t = 0, k = 0; k < count; t++, k += 3) {
-    if (t % 50000 === 49999) yield
+    if (t % 20000 === 19999) yield
     const a = from[k],
       b = from[k + 1],
       c = from[k + 2]
@@ -164,6 +165,7 @@ function* partition(g: T.BufferGeometry) {
     start += size
   }
   for (let t = 0, k = 0; k < count; t++, k += 3) {
+    if (t % 100000 === 99999) yield
     const to = at[member[t]]
     sorted[to] = from[k]
     sorted[to + 1] = from[k + 1]
@@ -177,13 +179,6 @@ const splits = (g: T.BufferGeometry) => !!g.index && g.index.count >= 900
 /** Splits a batch ahead of its first cullDecor, a turn at a time. */
 export function* splitting(m: T.Mesh) {
   if (splits(m.geometry) && !parts.has(m.geometry)) yield* partition(m.geometry)
-}
-function split(g: T.BufferGeometry) {
-  const steps = partition(g)
-  for (;;) {
-    const step = steps.next()
-    if (step.done) return step.value
-  }
 }
 // After partitioning, the active index buffer only contains the visible
 // prefix. This immutable copy still includes every triangle in the cell.
@@ -251,7 +246,7 @@ export function cullDecor(m: T.Mesh, visibility?: StreetVisibility) {
   if (!index || !splits(g)) return
   const known = parts.get(g)
   if (!visibility && !known) return
-  const groups = known ?? split(g)
+  const groups = known ?? atOnce(partition(g))
   let dirty = !known
   for (const group of groups) {
     const showing = !visibility || visibility.visible(group.box)

@@ -51,6 +51,7 @@ import {trailerBody,koppelRow,isThirdWest} from './thirdWestPlan'
 import {thirdEastId} from './thirdEastPlan'
 import {frostLanding,frostDeckY,frostDoor,frostId} from './fourthEastPlan'
 import { northRoof, westGreenhouse } from './westYardPlan'
+import { atOnce } from './slices'
 import { northPlan,northVolumes,type Volume } from './northPlan'
 import { rioVillaWalk } from './rioVillasPlan'
 import { rioNorthWalk } from './rioNorthPlan'
@@ -122,7 +123,6 @@ function segmentGap(a:Point,b:Point,p:Point[]){
 }
 /** Takes over a job's steps to run them a few at a time (src/slices.ts). */
 export type Defer=(steps:Generator<void,void>)=>void
-export const atOnce:Defer=steps=>{while(!steps.next().done);}
 const key=(x:number,z:number)=>Math.floor(x/48)*4096+Math.floor(z/48)
 export type SkyGrid={x:number,z:number,cell:number,cols:number,rows:number,top:Float32Array}
 const zero={x:0,y:0,z:0}, identity={...zero,w:1}
@@ -153,7 +153,7 @@ export class City {
  boundary!:Point[]
  access:Access[]=[]
  world!:World
- constructor(world:World & {boundary?:Point[]},defer=atOnce){
+ constructor(world:World & {boundary?:Point[]},defer:Defer=atOnce){
   defer(this.founding(world))
  }
  // The indices that walls, roads and water are looked up in.

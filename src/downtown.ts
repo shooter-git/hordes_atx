@@ -152,14 +152,14 @@ import { houses, courtCut, refineCourt } from './extensionPlan'
 import { boardwalkCells, pierClear } from './boardwalk'
 import { corridor } from './corridor'
 import { creekGrade } from './creekGrades'
-import { fitCreeks, creekMaterial } from './creekFit'
+import { fittingCreeks, creekMaterial } from './creekFit'
 import { creekRuns } from './visibleRuns'
 import { loadCast } from './complexion'
 import { marketTower, monarch, shoal } from './marketTowers'
 import { loadRoadReflections, vehicleNight } from './vehicleGlass'
 import { campusTower, westgate, union24 } from './campusTowers'
 import { StreamRange } from './streamRange'
-import { approaches, mast, registerPedestrians } from './junction'
+import { approaches, mast, registeringPedestrians } from './junction'
 import { congressBlock, avenuePaint, avenuePaving, treeGrate } from './congressStreet'
 import { windowPaint, probeWindows } from './windowGrid'
 import { bevel, cut } from './roadJoin'
@@ -171,7 +171,7 @@ import levels from './data/levels.json'
 import { pools } from './pools'
 import { within } from './city'
 import { bridgeFixtures, lampSites } from './lampSites'
-import { profileStreets, paintSixth, paveSixth } from './streetProfiles'
+import { profilingStreets, paintSixth, paveSixth } from './streetProfiles'
 import { clearRoads, inLane } from './clearance'
 import { bridges } from './bridges'
 import { lake } from './lake'
@@ -192,7 +192,7 @@ import * as T from 'three'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'
 import { Batch, hash, type V } from './mesh'
-import { icon } from './landmarks'
+import { raising } from './landmarks'
 import type { World, Road, Point, Building } from './world'
 import type { Access, Simulation } from './sim'
 
@@ -480,7 +480,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
   }
   const garages=parkingFor(w.buildings)
   const gates=garages.map(p=>parkingPoint(p,p.gate,0))
-  const { surface, refine } = fitCreeks(water, t, group)
+  const { surface, refine } = yield* fittingCreeks(water, t, group)
   const trail = boardwalkCells(w)
   // Keep complete 10 m triangles around these cuts even in the far
   // terrain. A coarse triangle can cross a cut with its centre outside.
@@ -751,7 +751,11 @@ export class Downtown extends T.Group {
   /** A host's hook: each block (and each block's details) as soon as it's built. */
   settled?: (group: T.Group) => void
   private *setup(sim: Simulation) {
-    const w = (this.world = riverDisplay(firstDisplay(profileStreets(clearRoads(sim.world), sim.world))))
+    const cleared = clearRoads(sim.world)
+    yield
+    const profiled = yield* profilingStreets(cleared, sim.world)
+    yield
+    const w = (this.world = riverDisplay(firstDisplay(profiled)))
     this.garages=parkingFor(w.buildings)
     this.rooms = sim.access
     yield
@@ -819,7 +823,11 @@ export class Downtown extends T.Group {
     })
     yield
     for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !replacedSpan(r)) cell(r.p[Math.floor(r.p.length / 2)]).roads.push(r)
-    for (const r of middleWalks(upperWalks(sideWalks(w.sidewalks ?? [])))) if (r.p.length) cell(r.p[0]).walks.push(r)
+    const side = sideWalks(w.sidewalks ?? [])
+    yield
+    const upper = upperWalks(side)
+    yield
+    for (const r of middleWalks(upper)) if (r.p.length) cell(r.p[0]).walks.push(r)
     yield
     if(w.buildings.some(b=>b.id===civicBlock))
       for(const tree of oaks)cell([tree[0],tree[1]]).trees.push(tree)
@@ -864,7 +872,7 @@ export class Downtown extends T.Group {
     const planted = streetTrees(w, sim)
     yield
     const occupied = planted.slice()
-    registerPedestrians(w, planted,occupied)
+    yield* registeringPedestrians(w, planted,occupied)
     yield
     for(const row of signsFor(w,sim,occupied))cell([row[0],row[1]]).signs.push(row)
     yield
@@ -882,6 +890,7 @@ export class Downtown extends T.Group {
       for (const f of c.fixtures) if (f.kind === 'lamp') posts.push({ x: f.row[0], z: f.row[1], r: 0.15 })
       for (const [x, z] of c.signs) posts.push({ x, z, r: 0.08 })
     }
+    yield
     for (const b of w.buildings) {
       if (b.id===courtsId) posts.push(...courtsPosts())
       if (b.id===policeId) posts.push(...policePosts())
@@ -928,6 +937,7 @@ export class Downtown extends T.Group {
       }
     }
     if (w.buildings.some(b=>b.id==='732497')) posts.push(...grangerPosts.map(([x,z])=>({x,z,r:.08})))
+    yield
     sim.plant(posts)
     yield
     const water = new Batch()
@@ -972,7 +982,9 @@ export class Downtown extends T.Group {
     this.add(this.fill)
     this.land = group
     yield
-    this.bands = new TerrainBands(this.land, earth)
+    let packing: Generator<void, void> | undefined
+    this.bands = new TerrainBands(this.land, earth, (steps) => (packing = steps))
+    yield* packing!
     yield
     this.add(this.bands)
     const creek = surface.mesh(creekMaterial(this.water.mirror.material as T.ShaderMaterial))
@@ -1193,6 +1205,7 @@ export class Downtown extends T.Group {
       }
       if (b.id === stacks) {
         archive(b, mat, near)
+        yield
         librarySite(mat, this.ground, near, lighting)
         continue
       }
@@ -1296,8 +1309,10 @@ export class Downtown extends T.Group {
       // Stream the eight glass courts and planting once, with the central
       // eastern pavilion, so they don't burden distant campus views.
       if (near && b.id === '590681') {
+        yield
         const courts = new CityBatch()
         lightCourts(courts, this.ground)
+        yield
         g.add(courts.mesh())
         yield
       }
@@ -1326,7 +1341,7 @@ export class Downtown extends T.Group {
         : river
           ? riverTower(b, y, mat)
           : b.landmark
-            ? icon(b, x, y, z, mat, lighting, near)
+            ? yield* raising(b, x, y, z, mat, lighting, near)
             : b.h - rise
       // The Capitol supplies its own walls, roof and landing on the east wing.
       if (b.landmark === 'capitol') continue

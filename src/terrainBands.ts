@@ -1,5 +1,7 @@
 import * as T from 'three'
+import type { Defer } from './city'
 import { lend } from './lent'
+import { atOnce } from './slices'
 import type { StreetVisibility } from './streetVisibility'
 
 // Keep a single, compact copy of the 30 m elevation grid per 960 m
@@ -9,8 +11,11 @@ type Piece = { tile: T.Mesh; start: number; end: number; active: boolean }
 type Region = { mesh: T.Mesh; pieces: Piece[] }
 export class TerrainBands extends T.Group {
   private regions: Region[] = []
-  constructor(terrain: T.Group, material: T.Material) {
+  constructor(terrain: T.Group, material: T.Material, defer: Defer = atOnce) {
     super()
+    defer(this.packing(terrain, material))
+  }
+  private *packing(terrain: T.Group, material: T.Material): Generator<void, void> {
     const cells = new Map<number, T.Mesh[]>()
     for (const child of terrain.children) {
       if (!(child instanceof T.Mesh)) continue
@@ -20,6 +25,7 @@ export class TerrainBands extends T.Group {
       cells.get(key)!.push(child)
     }
     for (const members of cells.values()) {
+      yield
       // Each tile's coarse vertices, numbered in the order it uses them.
       let count = 0,
         total = 0

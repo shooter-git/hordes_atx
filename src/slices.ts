@@ -20,6 +20,14 @@ export function turn() {
   })
 }
 
+/** All the steps at once, for whoever can't wait between them. */
+export function atOnce<T>(steps: Generator<unknown, T>): T {
+  for (;;) {
+    const step = steps.next()
+    if (step.done) return step.value
+  }
+}
+
 /**
  * Runs steps for about 30 ms at a time, letting the page answer in between:
  * a phone or a host takes a page that stops answering for a frozen one, and

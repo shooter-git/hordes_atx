@@ -90,7 +90,9 @@ function gather(root) {
       const lists = { index: g.index, coarse: o.userData.coarse, fine: o.userData.fine, ...g.attributes }
       for (const [name, a] of Object.entries(lists)) {
         const array = a?.array ?? a?.data?.array
-        if (array) found[`${path}:${o.name}/${name}`] = array
+        // A lent array (src/lent.ts) is only good until the next one is read.
+        const lent = a && Object.getOwnPropertyDescriptor(a, 'array')?.get
+        if (array) found[`${path}:${o.name}/${name}`] = lent ? array.slice() : array
       }
       if (o.instanceMatrix) found[`${path}/instances`] = o.instanceMatrix.array
       if (o.instanceColor) found[`${path}/tints`] = o.instanceColor.array
