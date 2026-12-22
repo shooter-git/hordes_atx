@@ -117,21 +117,24 @@ def hide_(p, a):
     c = mix(flat(0x87685a, n), lin(0x5c3a38), step(0.35, 0.68, fbm(q, 0.9, 4, 172)))
     c = mix(c, lin(0x9c846a), step(0.55, 0.78, fbm(q, 2.1, 4, 173)) * 0.7)
     c = mix(c, lin(0x3c2433), step(0.50, 0.76, fbm(q, 1.4, 5, 174)) * 0.8)
-    # Split to the muscle, the grain of it running up toward the ceiling.
+    # Split to the muscle, the grain of it running up toward the ceiling, with
+    # strings of skin still across the split.
     strand = ridge(q * (1, 0.22, 1), 17, 4, 175)
-    open_ = step(0.545, 0.60, fbm(q * (1, 0.6, 1), 1.9, 5, 176))
-    edge = step(0.505, 0.545, fbm(q * (1, 0.6, 1), 1.9, 5, 176)) * (1 - open_)
-    c = mix(c, mix(flat(0x34120f, n), lin(0x7d3a2d), step(0.45, 0.88, strand)), open_ * 0.92)
-    c = mix(c, lin(0xb29a80), edge * 0.45)
-    # Veins, few and long; stretch marks; fat under the thinnest places.
+    split = fbm(q * (1, 0.6, 1), 1.9, 5, 176) + 0.05 * (fbm(q * (1, 3.5, 1), 6, 3, 187) - 0.5)
+    strings = step(0.80, 0.93, ridge(q * (0.35, 1.6, 0.35), 5, 3, 188))
+    open_ = step(0.535, 0.62, split) * (1 - 0.75 * strings)
+    edge = step(0.490, 0.540, split) * (1 - step(0.54, 0.60, split))
+    c = mix(c, mix(flat(0x210c0d, n), lin(0x5e2822), step(0.42, 0.90, strand)), open_ * 0.94)
+    c = mix(c, lin(0x9c7f69), edge * 0.35)
+    # Veins, few and long; fat under the thinnest places.
     vein = step(0.915, 0.985, ridge(q, 2.3, 3, 177)) * (1 - open_)
     fine = step(0.90, 0.98, ridge(q, 8.5, 2, 178)) * step(0.42, 0.62, fbm(p, 2.2, 3, 179)) * (1 - open_)
     c = mix(c, lin(0x2b1a30), vein * 0.75)
     c = mix(c, lin(0x5a2226), fine * 0.55)
-    c = mix(c, lin(0xa8904f), step(0.74, 0.84, fbm(p, 9, 3, 180)) * 0.5)
-    c = c * (0.22 + 0.78 * hidden(a, 0.12, 0.75))[:, None] * (0.74 + 0.52 * fbm(p, 38, 4, 181))[:, None]
-    crease = ridge(q * (1, 1.8, 1), 6.5, 3, 182)
-    h = 0.006 * vein + 0.0025 * fine + 0.005 * (strand - 0.6) * open_ - 0.005 * open_ + 0.004 * edge - 0.004 * step(0.88, 0.97, crease) + 0.002 * (fbm(p, 45, 3, 183) - 0.5)
+    c = mix(c, lin(0x8f7a4a), step(0.70, 0.86, fbm(p, 9, 3, 180)) * 0.45)
+    c = c * (0.22 + 0.78 * hidden(a, 0.12, 0.75))[:, None] * (0.70 + 0.60 * fbm(p, 24, 5, 181))[:, None]
+    folds = fbm(q * (0.7, 2.6, 0.7), 5, 4, 182)
+    h = 0.006 * vein + 0.0025 * fine + 0.006 * (strand - 0.6) * open_ - 0.006 * open_ + 0.004 * edge + 0.012 * (folds - 0.5) * (1 - open_) + 0.002 * (fbm(p, 45, 3, 183) - 0.5)
     return c, 0.30 + 0.35 * step(0.45, 0.7, fbm(p, 1.6, 3, 184)) * (1 - open_), np.clip(0.44 - 0.24 * open_ - 0.22 * step(0.5, 0.75, fbm(p, 2.6, 4, 185)) + 0.10 * fbm(p, 30, 2, 186), 0.1, 1), h
 
 
