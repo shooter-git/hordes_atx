@@ -18,7 +18,7 @@ from forms import J, fingers_of, joints  # noqa: E402
 from noise import fbm, ridge, step, value  # noqa: E402
 
 work, form = sys.argv[1:3]
-SHEET = int(sys.argv[3]) if len(sys.argv) > 3 else 2048
+SHEET = int(sys.argv[3]) if len(sys.argv) > 3 else 1536
 RELIEF = int(sys.argv[4]) if len(sys.argv) > 4 else 1024
 raw, out = f'{work}/raw', f'{work}/sheets'
 os.makedirs(out, exist_ok=True)
@@ -325,9 +325,11 @@ def bleed_out(a, mask):
 
 
 def save(a, size, name):
-    k = SIZE // size
-    if k > 1:
-        a = a.reshape(size, k, size, k, 4).mean((1, 3))
+    if size != SIZE:
+        a = np.dstack([np.asarray(Image.fromarray(a[..., i].astype(np.float32)).resize((size, size), Image.BOX if SIZE % size == 0 else Image.LANCZOS)) for i in range(4)])
+    # Thinness and wetness change slowly: said once for every four dots, they take a third of the room.
+    slow = a[..., 3].reshape(size // 4, 4, size // 4, 4).mean((1, 3))
+    a = np.dstack([a[..., :3], np.asarray(Image.fromarray(slow.astype(np.float32)).resize((size, size), Image.BICUBIC))])
     Image.fromarray((np.clip(a[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(f'{out}/gorger-{form}_{name}.png')
 
 

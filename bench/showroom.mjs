@@ -103,7 +103,8 @@ await p.evaluate(async () => {
   window.step = (n, dt = 1 / 60, ev = []) => {
     for (let i = 0; i < n; i++) atx.game.draw(sim, P, dt, i ? [] : ev)
   }
-  window.proto = structuredClone(s.zombies.find((z) => z.kind === 'shambler' && !z.inside))
+  // From the street: one off a parking deck would stand under the road's surface.
+  window.proto = { ...structuredClone(s.zombies.find((z) => z.kind === 'shambler' && !z.inside)), roof: '' }
   window.parked = s.vehicles
 })
 async function shot(name, fn, arg) {
