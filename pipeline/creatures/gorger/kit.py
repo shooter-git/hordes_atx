@@ -167,9 +167,9 @@ BASE = dict(shoulder=0.200, muscle=1.0, fat=0.1, female=0, claw=0.3, gaunt=0.6, 
 # Joint turns in degrees about x, y, z: +x swings a hanging limb forward.
 POSES = {
     # Pushing out from inside: face and palms to the skin, the rest of them still in there.
-    'through': dict(waist=(-6, 0, 4), neck=(4, 0, 8), arm_l=(98, 0, -22), fore_l=(68, 0, 0), arm_r=(80, 0, 30), fore_r=(88, 0, 0), leg_l=(-38, 0, 0), shin_l=(-50, 0, 0), leg_r=(-20, 0, 0), shin_r=(-70, 0, 0)),
-    'push': dict(waist=(-10, 0, -6), neck=(-4, 18, -12), arm_l=(150, 0, -14), fore_l=(26, 0, 0), arm_r=(62, 0, 14), fore_r=(100, 0, 0), leg_l=(48, 0, -8), shin_l=(-104, 0, 0), leg_r=(-30, 0, 0), shin_r=(-60, 0, 0)),
-    'claw': dict(waist=(-4, 0, 0), neck=(10, -14, 6), arm_l=(120, 0, -38), fore_l=(44, 0, 0), arm_r=(124, 0, 30), fore_r=(52, 0, 0), leg_l=(-30, 0, 0), shin_l=(-60, 0, 0), leg_r=(40, 0, 10), shin_r=(-110, 0, 0)),
+    'through': dict(waist=(-6, 0, 4), neck=(-8, 0, 8), arm_l=(84, 0, -34), fore_l=(72, 0, 0), arm_r=(62, 0, 40), fore_r=(98, 0, 0), leg_l=(-38, 0, 0), shin_l=(-50, 0, 0), leg_r=(-20, 0, 0), shin_r=(-70, 0, 0)),
+    'push': dict(waist=(-10, 0, -6), neck=(-14, 14, -14), arm_l=(150, 0, -14), fore_l=(26, 0, 0), arm_r=(62, 0, 14), fore_r=(100, 0, 0), leg_l=(48, 0, -8), shin_l=(-104, 0, 0), leg_r=(-30, 0, 0), shin_r=(-60, 0, 0)),
+    'claw': dict(waist=(-4, 0, 0), neck=(-6, -12, 6), arm_l=(106, 0, -44), fore_l=(48, 0, 0), arm_r=(96, 0, 40), fore_r=(64, 0, 0), leg_l=(-30, 0, 0), shin_l=(-60, 0, 0), leg_r=(40, 0, 10), shin_r=(-110, 0, 0)),
     'curl': dict(waist=(-50, 0, 0), neck=(-35, 0, 10), arm_l=(70, 0, 20), fore_l=(95, 0, 0), arm_r=(80, 0, -25), fore_r=(80, 0, 0), leg_l=(125, 0, 0), shin_l=(-130, 0, 0), leg_r=(110, 0, 0), shin_r=(-120, 0, 0)),
     'press': dict(waist=(8, 0, 0), neck=(22, 0, 8), arm_l=(120, 0, -30), fore_l=(50, 0, 0), arm_r=(95, 0, 38), fore_r=(65, 0, 0), leg_l=(35, 0, -10), shin_l=(-60, 0, 0), leg_r=(70, 0, 8), shin_r=(-95, 0, 0)),
     'reach': dict(waist=(10, 0, 8), neck=(30, 15, 0), arm_l=(165, 0, -20), fore_l=(15, 0, 0), arm_r=(35, 0, 55), fore_r=(70, 0, 0), leg_l=(15, 0, -14), shin_l=(-35, 0, 0), leg_r=(40, 0, 6), shin_r=(-80, 0, 0)),
@@ -178,7 +178,11 @@ POSES = {
 }
 
 
-def person(b, pose, front, up, at, only=None):
+# What comes out through him; the rest of them stays in.
+OUT = ('head', 'chest', 'arm_l', 'arm_r', 'fore_l', 'fore_r')
+
+
+def person(b, pose, front, up, at, only=OUT):
     """
     A posed body as [(shape, k, limb)], its breastbone at `at`. Everyone is one
     of the infected's own sculpts, bent at the waist, neck, shoulders and hips.
@@ -239,7 +243,7 @@ def person(b, pose, front, up, at, only=None):
     return out
 
 
-def limb(b, kind, a, z, roll=0.0, side=1, curl=None):
+def limb(b, kind, a, z, roll=0.0, side=1, curl=None, foot=True):
     """
     A human forearm and hand ('arm'), or shin and foot ('leg'), laid from a to
     z, with the size that makes it that long.
@@ -259,7 +263,10 @@ def limb(b, kind, a, z, roll=0.0, side=1, curl=None):
     else:
         top = np.array(A.KNEE, np.float32)
         shapes = [(s, k) for s, k in A.leg_shapes(b) if (s[0][1] + s[1][1]) / 2 < top[1] - 0.02]
-        shapes.append((ball((0.099, 0.045, -0.055), (0.045, 0.042, 0.125)), 0.02))
+        if foot:
+            shapes.append((ball((0.099, 0.045, -0.055), (0.045, 0.042, 0.125)), 0.02))
+        else:
+            shapes = [(s, k) for s, k in shapes if (s[0][1] + s[1][1]) / 2 > 0.11]
         own = 0.47
     size = L / own
     side_way = np.cross(along, (0, 0, 1) if abs(along[2]) < 0.9 else (1, 0, 0))

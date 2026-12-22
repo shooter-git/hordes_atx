@@ -141,7 +141,7 @@ o_teeth = solid('teeth', *g.mesh())
 inside = next((e for e in EATEN[form] if e[7] == 'crop2'), None)
 if inside:
     b, _, pose, front, up, at, *_ = inside
-    shapes = [(s, k) for s, k, _ in K.person(b, pose, front, up, at)]
+    shapes = [(s, k) for s, k, _ in K.person(b, pose, front, up, at, only=F.out_of(form))]
 else:
     c = np.array(J[form]['crop2'], float)
     shapes = [(s, k) for d in ((-0.03, 0.10), (0.035, 0.05)) for s, k, _ in K.limb({}, 'arm', c + (d[0], d[1], 0.05), c + (d[0] * 1.4, d[1] - 0.24, 0.01), curl=0.7)]

@@ -4,7 +4,7 @@ import numpy as np
 import kit as K
 from eaten import EATEN
 from forms import HOOP, J, fingers_of
-from kit import A, Grid, ball, bone, limb, mirror, person, slab, smin
+from kit import A, OUT, Grid, ball, bone, limb, mirror, person, slab, smin
 from noise import fbm, ridge, value
 
 GAUNT = dict(K.BASE, gaunt=1.0, stare=1.0, gape=1.0, muscle=0.85, claw=0.35, face=0)
@@ -73,7 +73,7 @@ def frame_shapes(form):
         out += both(ball(E + (0, 0, 0.035), r[1] * 0.98), 0.02)
         out += both(bone(E, W, r[2], r[3]), 0.03)
         for dx in (-0.055, 0.0, 0.055):
-            out += both(bone(E + (W - E) * 0.35 + (dx * s, 0, -r[2] * 0.75), W + (dx * 1.3 * s, -0.02 * s, -r[3] * 0.80), 0.012, 0.010), 0.012)
+            out += both(bone(E + (W - E) * 0.25 + (dx * 0.4 * s, 0, -r[2] * 0.55), W + (dx * 1.3 * s, -0.02 * s, -r[3] * 0.80), 0.006, 0.0095), 0.012)
         out += both(ball(W + (0, -0.055, -0.03), (0.043, 0.055, 0.030)), 0.035)
         r = (0.072, 0.048, 0.044, 0.029)
         out += both(bone(H, N, r[0], r[1]), 0.07)
@@ -113,16 +113,25 @@ def frame_shapes(form):
         out += both(bone(top, knee, 0.098 * s, 0.066 * s), 0.024 * s)
         out += both(ball(knee + (0, 0, -0.045 * s), 0.062 * s), 0.016 * s)
         out += both(ball((top * 0.55 + knee * 0.45) + (0, 0, -0.02 * s), (0.092 * s, 0.24 * s, 0.092 * s)), 0.025 * s)
-        for shape, k, _ in limb({**b, 'gaunt': 1}, 'leg', knee, F + o * 1.0 + (0, 0.02 * s, 0)):
+        for shape, k, _ in limb({**b, 'gaunt': 1}, 'leg', knee, F + o * 1.0 + (0, 0.02 * s, 0), foot=False):
             out += both(shape, max(0.012 * s, k * 0.5))
     # Ribs that are not his own size any more, sprung apart round what is in him.
     up = p['chest'] - p['spine']
     for i in range(7):
         c = p['chest'] + (0, 0.16 * s, 0.05 * s) - up * (0.24 * i)
-        w, d = (0.615 - 0.020 * abs(i - 2.5)) * s, (0.535 - 0.012 * i) * s
-        pts = [c + np.array([w * np.sin(t), -0.20 * s * np.sin(t * 0.55), -d * np.cos(t)]) for t in np.linspace(0.45, 2.55, 7)]
-        for u, v in zip(pts, pts[1:]):
-            out += both(bone(u, v, 0.038 * s, 0.036 * s), 0.030 * s)
+        w, d = (0.612 - 0.020 * abs(i - 2.5)) * s, (0.532 - 0.012 * i) * s
+        a0, a1 = 0.50 + 0.10 * np.sin(i * 2.3), 2.35 + 0.22 * np.sin(i * 1.7 + 1)
+        pts = [c + np.array([w * np.sin(t), (0.07 * np.sin(i * 1.9) - 0.30 * np.sin(t * 0.55)) * s, -d * np.cos(t)]) for t in np.linspace(a0, a1, 11)]
+        thick = [0.040 * s * np.sin(np.pi * (0.06 + 0.88 * n / 10)) ** 0.6 for n in range(11)]
+        for u, v, r0, r1 in zip(pts, pts[1:], thick, thick[1:]):
+            out += both(bone(u, v, r0, r1), 0.034 * s)
+    # The skin of his throat, stretched from breastbone and belly to the back of the bag.
+    for u in np.linspace(-1, 1, 7):
+        back = 0.10 * s * u * u
+        for a, c, r0 in ((p['chest'] + (0.40 * s * u, 0.22 * s, -0.30 * s + back), p['crop1'] + (0.30 * s * u, -0.02 * s, 0.24 * s), 0.060),
+                         (p['chest'] + (0.42 * s * u, -0.10 * s, -0.34 * s + back), p['crop2'] + (0.28 * s * u, 0.16 * s, 0.24 * s), 0.070),
+                         (p['spine'] + (0.36 * s * u, 0.05 * s, -0.38 * s + back), p['crop2'] + (0.25 * s * u, -0.10 * s, 0.24 * s), 0.060)):
+            out.append((bone(a, c, r0 * 1.3 * s, r0 * s), 0.10 * s))
     # His own spine, a rope of knots from the pelvis up into the pile.
     chain = [p['hips'] + (0, -0.12 * s, 0.30 * s), p['hips'] + (0, 0.20 * s, 0.37 * s), p['spine'] + (0, 0.12 * s, 0.40 * s), p['chest'] + (0, 0.05 * s, 0.50 * s)]
     for a, c in zip(chain, chain[1:]):
@@ -183,16 +192,17 @@ def crop_shapes(form):
     outer, inner, skirt = [], [], []
     s = {'small': 0.36, 'grown': 1.0, 'huge': 1.5}[form]
     if form == 'small':
-        # Empty: a flat, creased apron of skin down to the navel.
-        outer = [(ball(c2 + (0.010, 0.00, 0.045), (0.052, 0.13, 0.026)), 0.05), (ball(c3 + (-0.010, 0.03, 0.055), (0.046, 0.10, 0.026)), 0.05)]
+        # Empty: a flat, creased apron of skin, wider and more ragged the lower it hangs.
+        outer = [(ball((c1 + c2) / 2 + (0, 0, 0.040), (0.070, 0.16, 0.016)), 0.05)]
         inner = [(ball(mouth + (0, -0.010, 0.02), (w * 0.80, 0.060, reach * 0.42)), 0.02)]
-        fine = hoop(form, 65)
-        for i, a in enumerate(fine[6:-6]):
-            u = i / 26 - 1
-            fold = 0.007 * np.sin(i * 1.9) + 0.005 * np.sin(i * 0.8 + 2)
-            line = [a, c1 + (0.082 * u, 0.02 + 0.03 * u * u, 0.012 + 0.085 * u * u + fold), c2 + (0.066 * u + 0.010, 0.04, 0.040 + 0.050 * u * u + fold), c3 + (0.050 * u - 0.008, 0.05 + 0.012 * np.sin(i), 0.055 + 0.040 * u * u + fold * 0.6), c3 + (0.030 * u - 0.012, -0.075 + 0.05 * u * u, 0.066 + 0.020 * u * u)]
-            for p, q in zip(line, line[1:]):
-                skirt.append((bone(p, q, 0.0082, 0.0082), 0.010))
+        fine = hoop(form, 77)
+        for i, a in enumerate(fine[7:-7]):
+            u = i / 31 - 1
+            fold = 0.009 * np.sin(i * 1.5) + 0.006 * np.sin(i * 0.63 + 2)
+            hem = 0.050 * np.sin(i * 0.41 + 1) + 0.030 * np.sin(i * 1.07) + 0.09 * (abs(u) < 0.13)
+            line = [a, c1 + (0.092 * u, 0.02 + 0.03 * u * u, 0.012 + 0.085 * u * u + fold), c2 + (0.108 * u + 0.006, 0.04, 0.036 + 0.060 * u * u + fold), c3 + (0.132 * u - 0.006, 0.06, 0.052 + 0.055 * u * u + fold * 1.3), c3 + (0.140 * u - 0.010, -0.050 + hem, 0.062 + 0.050 * u * u + fold * 1.6)]
+            for n, (p, q) in enumerate(zip(line, line[1:])):
+                skirt.append((bone(p, q, 0.0082 - 0.0009 * n, 0.0073 - 0.0009 * n), 0.007))
         return ring, outer, inner, skirt
     else:
         outer = [(ball(mouth + (0, -0.30 * s, 0.03 * s), (w * 0.98, 0.26 * s, reach * 0.58)), 0.12 * s),
@@ -237,6 +247,11 @@ def strands(form, ring):
     return out
 
 
+def out_of(form):
+    """There is no room in the small one for more than a head and arms."""
+    return ('head', 'arm_l', 'arm_r', 'fore_l', 'fore_r') if form == 'small' else OUT
+
+
 def loft(form, step, tight):
     """All of it but the head: the field, and the fields its paint is told from."""
     j = J[form]
@@ -259,19 +274,25 @@ def loft(form, step, tight):
     solid = base.like()
     solid.d = base.d.copy()
     for i, (b, clothes, pose, front, up, at, sunk, rider) in enumerate(EATEN[form]):
-        shapes = person(b, pose, front, up, at)
+        shapes = person(b, pose, front, up, at, only=out_of(form))
         g, w = base.part(np.min([x[0][0] for x in shapes], 0) - 0.12, np.max([x[0][1] for x in shapes], 0) + 0.12)
         for shape, k, _ in shapes:
             g.add(shape, k)
-        folk.append((g, w))
+        # Faces and hands: the skin clings to them more than to the rest.
+        close = g.like()
+        for shape, k, limb_ in shapes:
+            if limb_ in ('head', 'fore_l', 'fore_r'):
+                close.add(shape, k)
+        folk.append((g, w, close))
         solid.d[w] = smin(solid.d[w], g.d - 0.004, 0.012)
     # One skin over the lot, drawn taut from peak to peak, then let sink into
     # the hollows of faces and hands where it has had time to cling.
     skin = solid.closed((0.050 if form == 'small' else tight) * s)
     cling = np.zeros_like(skin.d) + (0.10 if folk else 0.0)
-    for (_, _, _, _, _, _, sunk, _), (g, w) in zip(EATEN[form], folk):
+    for (_, _, _, _, _, _, sunk, _), (g, w, close) in zip(EATEN[form], folk):
         near = np.clip(1.25 - g.d / 0.06, 0, 1)
-        cling[w] = np.maximum(cling[w], near * (1 - sunk) * 0.95)
+        cling[w] = np.maximum(cling[w], near * (1 - sunk) * 0.90)
+        cling[w] = np.maximum(cling[w], np.clip(1.4 - close.d / 0.05, 0, 1) * (1 - 0.3 * sunk))
     own = np.clip(1 - base.d / 0.04, 0, 1)
     cling = np.maximum(cling, own * (0.96 if form == 'small' else 0.80))
     skin.d = skin.d + (np.clip(solid.d - 0.004, -0.06, 0.10) - skin.d) * cling

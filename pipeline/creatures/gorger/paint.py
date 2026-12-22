@@ -93,7 +93,7 @@ def skin():
         if not on.any():
             continue
         q = p[on]
-        shapes = K.person(b, pose, front, up, at)
+        shapes = K.person(b, pose, front, up, at, only=F.out_of(form))
         part = lambda limbs: R.nearest(q, [x for x, _, l in shapes if l in limbs], 0.10)
         shirt = part(('chest', 'arm_l', 'arm_r'))
         slacks = part(('hips', 'leg_l', 'leg_r', 'shin_l', 'shin_r'))
