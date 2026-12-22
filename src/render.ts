@@ -316,7 +316,7 @@ export class GameView {
     const collect = (group?: T.Group) => {
       if (!group) return
       for (const o of group.children) {
-        if (!(o instanceof T.Mesh) || ![asphalt, concrete, earth].includes(o.material)) continue
+        if (!(o instanceof T.Mesh) || !(o.userData.deck || [asphalt, concrete, earth].includes(o.material))) continue
         if (!o.geometry.boundingBox) o.geometry.computeBoundingBox()
         const { min, max } = o.geometry.boundingBox
         if (x >= min.x - 6 && x <= max.x + 6 && z >= min.z - 6 && z <= max.z + 6) meshes.push(o)
@@ -327,6 +327,7 @@ export class GameView {
       collect(c.details)
     }
     collect(this.city.land)
+    for (const g of this.city.freeway?.here ?? []) collect(g)
     return meshes
   }
   private prop(id: string, make: () => T.Group) {

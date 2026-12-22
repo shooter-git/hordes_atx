@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { ActorLight } from './actorLight'
 import { dropAfterUpload, dropTopLevel } from './device'
+import { free } from './free'
 
 // The infected up close: thirteen bodies sculpted, dressed, draped and painted
 // by pipeline/infected (docs/infected.md), on the skeleton src/horde.ts poses.
@@ -154,6 +155,7 @@ export function readBodies(file: ArrayBuffer, small: boolean, decoder: Decoder) 
     g.setAttribute('skinIndex', new T.BufferAttribute(joint, 4))
     g.setAttribute('skinWeight', new T.BufferAttribute(weight, 4, true))
     g.setIndex(new T.BufferAttribute(wide === 2 ? new Uint16Array(index.buffer) : new Uint32Array(index.buffer), 1))
+    free(raw)
     out.set(name, { ...b, geometry: g, part })
   }
   return out

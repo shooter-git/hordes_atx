@@ -1,4 +1,5 @@
 import type { Texture } from 'three'
+import { free } from './free'
 
 // A phone's browser closes a page that holds more memory than it likes, with
 // no error the page can see. docs/development.md, "Memory on phones", has the
@@ -60,8 +61,13 @@ export function dropAfterUpload<X extends Texture>(texture: X, small = handheld)
   if (small)
     texture.onUpdate = () => {
       texture.onUpdate = null
-      const image = texture.image as { close?(): void } | undefined
+      const image = texture.image as { close?(): void; data?: ArrayBufferView | null } | undefined
       image?.close?.()
+      if (image?.data) {
+        free(image.data)
+        image.data = null
+      }
+      for (const level of texture.mipmaps ?? []) free((level as { data?: ArrayBufferView }).data)
       texture.mipmaps = []
     }
   return texture

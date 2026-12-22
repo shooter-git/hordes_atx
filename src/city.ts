@@ -27,8 +27,11 @@ import {plazaFixtures,plazaRoof} from './justicePlan'
 import {cathedralWalk} from './cathedralSteps'
 import {streetSheet,updateStreetHeights} from './streetSheets'
 import {byCourts,byPolice,guardedGround,hasGuarded} from './guardedGround'
+import {avenueLevel} from './eastAvenueLevel'
+import {isStrip} from './eastAvenuePlan'
 import {lowerTurnCut,westSeventhLane} from './sideStreets'
 import {streetDecks} from './streetDecks'
+import {isUptown,uptownDeck} from './uptownPlan'
 import {civicWalk,civicFixtures} from './guadalupeEastPlan'
 import { isBrazosSixth } from './brazosSixthPlan'
 import { isBrazosEighth } from './brazosEighthPlan'
@@ -67,6 +70,8 @@ import {riverFor} from './riverPlan'
 import {creekDeck,creekRoad,isCreekSpan} from './creekSpans'
 import {firstDeck} from './firstGrade'
 import {isFirst} from './firstPlan'
+import {freewayDecks,freewayFloor,freewayGround,hasFreeway} from './freeway'
+import {freewayCrosses} from './freewayWalk'
 import {nearCreek,byPfluger,byFirst,underLamar,pflugerDeck,lowerGrade,replacedSpan} from './bridgeGrade'
 import {bedWalls} from './sanAntonioPlan'
 import {countyGarage,garageWalk,garageTop,garageSolid,garageInterior,byGarage,westY,landing,garageAccess,garageGrade} from './garagePlan'
@@ -148,6 +153,7 @@ export class City {
  private hotelPool!:boolean
  private longCenter!:boolean
  private guarded!:boolean
+ protected freeway!:boolean
  protected first!:boolean
  protected river!:boolean
  protected creeks!:boolean
@@ -179,6 +185,7 @@ export class City {
   this.hotelPool=world.buildings.some(b=>b.id===hotelId)
   this.longCenter=world.buildings.some(b=>b.id===longCenterId)
   this.guarded=hasGuarded(world)
+  this.freeway=hasFreeway(world)
   this.boundary=world.boundary??bounds
   this.roads=(world.roads as MapRoad[]).filter(r=>!r.foot)
   for (const p of world.water) for(let i=0,j=p.length-1;i<p.length;j=i++){
@@ -188,7 +195,7 @@ export class City {
      this.shore.get(k)!.push([a,b])
     }
   }
-  for(const road of world.roads as MapRoad[])if(road.bridge!==undefined&&!replacesLattice(road)&&!isFirst(road)&&!riverFor(road)&&!replacedSpan(road)&&!isTrailBridge(road))for(let i=1;i<road.p.length;i++){
+  for(const road of world.roads as MapRoad[])if(road.bridge!==undefined&&!replacesLattice(road)&&!isFirst(road)&&!riverFor(road)&&!replacedSpan(road)&&!isTrailBridge(road)&&!(this.freeway&&/\b35\b/.test(road.name??'')))for(let i=1;i<road.p.length;i++){
    const [ax,az]=road.p[i-1],[bx,bz]=road.p[i],r=bridgeWidth(road)/2
    const segment={...road,w:r*2,p:[road.p[i-1],road.p[i]]}
    for(let x=Math.min(ax,bx)-r;x<=Math.max(ax,bx)+r+48;x+=48)for(let z=Math.min(az,bz)-r;z<=Math.max(az,bz)+r+48;z+=48){
@@ -286,10 +293,11 @@ export class City {
    if(i%500===0)yield
    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
    for (const [x,z] of b.p){ x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z) }
+   const entry={b,x0,x1,z0,z1}
    for(let x=x0-4;x<=x1+52;x+=48)for(let z=z0-4;z<=z1+52;z+=48){
     const k=key(x,z)
     if(!this.index.has(k)) this.index.set(k,[])
-    this.index.get(k)!.push({b,x0,x1,z0,z1})
+    this.index.get(k)!.push(entry)
    }
   }
   yield
@@ -328,6 +336,10 @@ export class City {
    const walk=latticeDeck(x,z,level)
    if(walk!==undefined&&(level===undefined||level>walk-1.45))return walk
   }
+  if(this.freeway){
+   const y=freewayDecks(x,z).find(d=>level===undefined||d.y<=level+.6)?.y
+   if(y!==undefined)return y
+  }
   let best:number|undefined
   for(const road of this.bridges.get(key(x,z))??[]) for(let i=1;i<road.p.length;i++){
     if(edgeDist(x,z,road.p[i-1],road.p[i])>road.w/2)continue
@@ -336,17 +348,33 @@ export class City {
   }
   return best
  }
+ /** The lake trail where it runs above I-35's south bank. */
+ private boardwalk(x:number,z:number,floor:number,level=Infinity){
+  if(z<2650||floor>2)return
+  for(const road of this.bridges.get(key(x,z))??[]) if(road.foot&&road.bridge!>floor&&road.bridge!<=level+.6)
+   for(let i=1;i<road.p.length;i++)if(edgeDist(x,z,road.p[i-1],road.p[i])<=road.w/2)return road.bridge
+ }
+ /** Stepping along the boardwalk, whatever the bank below it does. */
+ protected afloat(y:number,x:number,z:number){
+  const h=this.boardwalk(x,z,freewayFloor(x,z)??2,y)
+  return h!==undefined&&Math.abs(y-h)<.6
+ }
  ground=(x:number,z:number,level?:number)=>{
   const h=this.streetHeight(x,z,level)
   return this.parking.approach(x,z,h,this.streetHeight)
  }
  private streetHeight=(x:number,z:number,level?:number)=>{
+  // I-35's own surveyed sheet, its bridges and the streets beneath them.
+  if(this.freeway){
+   const h=freewayGround(x,z,level)
+   if(h!==undefined)return this.guarded&&byPolice(x,z)?guardedGround(x,z,h):this.boardwalk(x,z,h,level)??h
+  }
   const t=this.world.terrain
   const u=clamp((x-t.x)/t.step,0,t.cols-1.00001),v=clamp((z-t.z)/t.step,0,t.rows-1.00001)
   const i=Math.floor(v)*t.cols+Math.floor(u),s=u%1,q=v%1
   const a=t.heights
   const deck=this.bridge(x,z,level)
-  const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)
+  const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)+(this.freeway?avenueLevel(x,z):0)
   if(this.guarded&&deck===undefined&&(byCourts(x,z)||byPolice(x,z)))return guardedGround(x,z,surface)
   if(this.hasCapitol&&deck===undefined){
    if(x> -987&&x< -850&&z>289&&z<420){
@@ -539,6 +567,7 @@ export class City {
   return false
  }
  visible(from:Pos,to:Pos,ignore=''){
+  if(this.freeway&&freewayCrosses(from,to))return false
   // The pool and sub-metre wing walls need finer visibility samples.
   const garden=this.hasBasin&&Math.max(from.x,to.x)>16&&Math.min(from.x,to.x)<58&&Math.max(from.z,to.z)> -1043&&Math.min(from.z,to.z)< -1000
   const civic=this.hasCivic&&Math.max(from.x,to.x)>-610&&Math.min(from.x,to.x)<-455&&Math.max(from.z,to.z)>130&&Math.min(from.z,to.z)<330&&dist(from,to)<38
@@ -846,6 +875,7 @@ export class City {
    const y=this.ground(x,z)
    const decks:Record<string,{x:number,z:number,rise?:number,factor?:number,offset?:number}>=districts.decks
    const deck=decks[b.landmark??'']
+   if(isUptown(b.id)||isStrip(b.id))streetDecks.set(b.id,uptownDeck(b,y+b.h))
    const landingSheet=streetDecks.get(b.id)
    const roofX=landingSheet?landingSheet.point[0]:b.id===austonian?austonianLanding[0]:b.id===frostId?frostLanding[0]:b.id===countyGarage?landing[0]:x+(deck?.x??0),roofZ=landingSheet?landingSheet.point[1]:b.id===austonian?austonianLanding[1]:b.id===frostId?frostLanding[1]:b.id===countyGarage?landing[1]:z+(deck?.z??0)
    const roofY=landingSheet?landingSheet.y:b.id===austonian?austonianDeckY:b.id===frostId?frostDeckY:b.id===countyGarage?westY:b.id===plant?plantDeck.top:y+(deck?.rise??(b.h*(deck?.factor??1)+(deck?.offset??0)))
