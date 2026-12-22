@@ -14,7 +14,7 @@ import { parkingSites } from '../src/parkingSites'
 import { inAvenue, avenue } from '../src/avenuePlan'
 import { pavingSheets } from '../src/sidePaving'
 import { decks } from '../src/shoalSpans'
-import sheets from '../src/data/westBlocksPaving.json'
+import { westBlocks as sheets } from '../src/westBlocksPaving'
 import type { Point, World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))

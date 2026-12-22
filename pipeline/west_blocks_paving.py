@@ -151,10 +151,36 @@ def paving():
     return result
 
 
+
+def letters(numbers):
+    # Five bits a character, lowest first, read back by src/westBlocksPaving.ts.
+    out = []
+    for n in numbers:
+        while True:
+            n, low = n >> 5, n & 31
+            out.append(chr(48 + low + (32 if n else 0)))
+            if not n:
+                break
+    return ''.join(out).replace(chr(92), '~')
+
+
+def packed(sheet):
+    order, faces, corners = {}, [], []
+    for k in sheet['i']:
+        faces.append(len(order) - order.get(k, len(order)))
+        order.setdefault(k, len(order))
+    last = 0, 0
+    for k in order:
+        here = sheet['p'][2 * k], sheet['p'][2 * k + 1]
+        corners += [2 * d if d >= 0 else -2 * d - 1 for d in (here[0] - last[0], here[1] - last[1])]
+        last = here
+    return dict(kind=sheet['kind'], p=letters(corners), i=letters(faces))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--check', action='store_true')
-    text = json.dumps(paving(), separators=(',', ':')) + '\n'
+    text = json.dumps({k: [packed(s) for s in v] for k, v in paving().items()}, separators=(',', ':')) + '\n'
     path = root / 'src/data/westBlocksPaving.json'
     if parser.parse_args().check:
         assert path.read_text() == text

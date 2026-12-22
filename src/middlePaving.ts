@@ -19,7 +19,7 @@ import { avenue, inAvenue } from './avenuePlan'
 import county from './data/countyPaving.json'
 import returns from './data/middleReturns.json'
 import sheets from './data/middlePaving.json'
-import westBlocks from './data/westBlocksPaving.json'
+import { westBlocks } from './westBlocksPaving'
 
 // Surveyed curb returns at the outside corners. Keep each small patch
 // with the block that owns its approach, even across a stream boundary.
