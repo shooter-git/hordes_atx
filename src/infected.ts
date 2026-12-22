@@ -77,6 +77,7 @@ async function fetchBodies(renderer: T.WebGLRenderer, light: ActorLight, small: 
   ])
   await MeshoptDecoder.ready
   const data = readBodies(file, small, MeshoptDecoder)
+  free(new Uint8Array(file))
   const loader = new KTX2Loader()
     .setTranscoderPath(import.meta.env.BASE_URL + 'basis/')
     .setWorkerLimit(1)

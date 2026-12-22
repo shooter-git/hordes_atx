@@ -60,17 +60,24 @@ function laid(uv: T.BufferAttribute, position: T.BufferAttribute) {
   free(expected)
   return same
 }
-// And its light follows its shape, but where a garage was cut into it.
-function shaped(into: T.TypedArray, position: T.BufferAttribute, index: T.BufferAttribute) {
+// And its light follows its shape, but where a garage or a street was cut in.
+function shaped(into: T.TypedArray, position: T.BufferAttribute, index: T.BufferAttribute, own: Own) {
   const found = normals(position.array, index.array)
   into.set(found)
   free(found)
+  for (let i = 0; i < own.at.length; i++) for (let k = 0; k < 3; k++) into[own.at[i] * 3 + k] = own.normals[i * 3 + k]
 }
-function plainly(normal: T.BufferAttribute, position: T.BufferAttribute, index: T.BufferAttribute) {
-  const found = normals(position.array, index.array)
-  const same = normal.array.every((v, i) => v === found[i])
+type Own = { at: Uint32Array; normals: Float32Array }
+/** The vertices whose light does not follow the shape; nothing if they are most of them. */
+function exceptions(normal: T.BufferAttribute, position: T.BufferAttribute, index: T.BufferAttribute): Own | undefined {
+  const found = normals(position.array, index.array),
+    given = normal.array,
+    at: number[] = []
+  for (let i = 0; i < normal.count; i++)
+    if (given[i * 3] !== found[i * 3] || given[i * 3 + 1] !== found[i * 3 + 1] || given[i * 3 + 2] !== found[i * 3 + 2]) at.push(i)
   free(found)
-  return same
+  if (at.length > normal.count / 2) return
+  return { at: new Uint32Array(at), normals: Float32Array.from(at.flatMap((i) => [given[i * 3], given[i * 3 + 1], given[i * 3 + 2]])) }
 }
 
 export function lighten(view: GameView) {
@@ -143,7 +150,8 @@ export function lighten(view: GameView) {
     }
     const { position, normal, uv } = attributes as Record<string, T.BufferAttribute>
     if (laid(uv, position)) give(uv, (into) => lay(position, into))
-    if (index && plainly(normal, position, index)) give(normal, (into) => shaped(into, position, index))
+    const own = index && exceptions(normal, position, index)
+    if (own) give(normal, (into) => shaped(into, position, index, own))
     // Only the far bands' making needed it.
     free(o.userData.coarse?.array)
     delete o.userData.coarse

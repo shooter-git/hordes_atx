@@ -57,6 +57,7 @@ export function decodeFleet(file: ArrayBuffer, decoder: Decoder): FleetFile {
     })
     return { ...p, position, normal, surf, sheet, index }
   })
+  free(packed)
   return { name: head.name, digits: head.digits ?? [], wheels: head.wheels ?? [], parts }
 }
 
@@ -113,6 +114,7 @@ class Pool {
       surf.set(c.surf, n * 4)
       sheet.set(c.sheet, n * 2)
       n += c.surf.length / 4
+      free(c.position, c.normal)
     }
     const attributes = {
       position: new T.BufferAttribute(position, 3),
@@ -237,7 +239,10 @@ export function loadFleet() {
       if (!f) {
         f = fetch(new URL(name + '.bin', base())).then(async (r) => {
           if (!r.ok) throw new Error(r.status + ' ' + name)
-          return decodeFleet(await r.arrayBuffer(), MeshoptDecoder)
+          const packed = await r.arrayBuffer(),
+            file = decodeFleet(packed, MeshoptDecoder)
+          free(new Uint8Array(packed))
+          return file
         })
         files.set(name, f)
       }
@@ -262,6 +267,12 @@ export function loadFleet() {
         console.warn('Driver view failed to load', name, e)
       }
     }
+    // Everything above was copied into the vehicles' own buffers.
+    for (const file of files.values())
+      await file.then(
+        ({ parts }) => parts.forEach((p) => free(p.position, p.normal, p.surf, p.sheet, ...p.index)),
+        () => {}
+      )
   })().catch((e) => console.warn('Vehicle models failed to load', e))
   return loading
 }
