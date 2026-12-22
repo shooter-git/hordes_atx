@@ -27,7 +27,7 @@ export function glassPane(g: Batch, width: number, seed: number) {
 const varying = 'varying vec2 vShop; varying vec3 vShopEye;\n'
 export function shopPaint(night: { value: number }) {
   const m = finish(paint.clone())
-  m.customProgramCacheKey = () => 'street-interiors-v5'
+  m.customProgramCacheKey = () => 'street-interiors-v6'
   m.onBeforeCompile = (s) => {
     s.uniforms.shopAtlas = { value: shopAtlas() }
     s.uniforms.shopNight = night
@@ -125,6 +125,7 @@ export function shopPaint(night: { value: number }) {
         float falloff=1.-.47*abs(2.*windowUV.y-1.);
         outgoingLight+=vec3(1.,.73,.40)*falloff*gridPower*(.21+1.7*shopNight);
       }else{
+        #ifdef FINE_DETAIL
         vec3 N=normalize(cross(dFdx(shopAt),dFdy(shopAt)));
         vec3 E=normalize(vShopEye);
         N*=sign(dot(N,E));
@@ -171,19 +172,12 @@ export function shopPaint(night: { value: number }) {
         // The street in the glass, and what a year of nobody leaves on it.
         float r2=fract(fate*31.7+dimmer*3.);
         vec3 bent=reflect(-E,normalize(N+right*(r2-.5)*.016+vec3(0.,(fate-.5)*.018,0.)));
-        #ifdef FINE_DETAIL
         vec4 seen=townMirror(roadAtlas,streetRowAt(shopAt.xz),bent,shopAt.y,.01);
-        #else
-        // A plain row of buildings across the street, without the survey.
-        vec4 seen=vec4(mix(vec3(.2,.185,.16)*hazeEdge.g*1.3,clearSky(bent),smoothstep(.16,.3,bent.y)),0.);
-        #endif
         float mirror=.075+.925*pow(1.-clamp(incidence,0.,1.),5.);
         float grime=.05+.2*ageFine.b+.14*smoothstep(.52,.74,ageFine.g)+.2*(1.-smoothstep(0.,.13,windowUV.y));
         vec3 pane=mix(room,seen.rgb,mirror);
         pane=mix(pane,vec3(.34,.32,.28)*(day*.55+.02),grime*.75);
-        #ifdef FINE_DETAIL
         pane+=vec3(1.,.88,.7)*4.*seen.a*pow(max(0.,dot(bent,hazeSun)),700.)*smoothstep(0.,.05,hazeSun.y);
-        #endif
         if(retail>.5&&width>2.2){
           vec2 metres=vec2((windowUV.x-.5)*width,(windowUV.y-.5)*2.6);
           if(r2<.085){
@@ -195,16 +189,11 @@ export function shopPaint(night: { value: number }) {
             float top=.95+.3*hashAt(vec2(n,r2));
             float cover=step(metres.y,top);
             vec2 g2=vec2(sheet.y*.31+n*.37,sheet.x*2.3);
-            vec3 grain=vec3(.5);
-            #ifdef FINE_DETAIL
-            grain=texture2D(weatherMap,g2).rgb;
-            #endif
+            vec3 grain=texture2D(weatherMap,g2).rgb;
             vec3 ply=vec3(.47,.345,.2)*(.62+.5*hashAt(vec2(n,3.))+.5*(grain.g-.5)+.4*(grain.r-.5))*(1.-.5*ageFine.b);
             vec3 lit=ply*(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb*(1.-metalnessFactor),vec3(.004));
             pane=mix(pane,lit*(.35+.65*gap),cover);
-          }
-          #ifdef FINE_DETAIL
-          else if(r2<.15){
+          }else if(r2<.15){
             // Smashed in: a ragged hole low down and cracks running from it.
             vec2 q=metres-vec2((fate-.5)*width*.4,-.35);
             float a=atan(q.y,q.x),l=length(q);
@@ -215,9 +204,54 @@ export function shopPaint(night: { value: number }) {
             pane+=web*.16*day;
             pane=mix(pane,room*1.25,hole);
           }
-          #endif
         }
         outgoingLight=pane;
+        #else
+        // Low: a flat picture of the room, shifted with the eye.
+        vec3 N=transformDirectionByInverseViewMatrix(normal,viewMatrix);
+        vec3 E=normalize(vShopEye);
+        float incidence=abs(dot(E,N));
+        float width=max(1.,mod(floor(code.y*.5),100.)*.5);
+        vec2 tangent=vec2(dot(E,vec3(N.z,0.,-N.x)),E.y);
+        vec2 shift=tangent/max(.39,incidence)/vec2(width,2.63);
+        vec2 uv=windowUV-vec2(.5);
+        float flip=mod(floor(code.x*.5),2.)*2.-1.;
+        // A narrow door shows a slice of the room.
+        flip*=min(1.,width/4.7);
+        float retail=1.-step(5.5,id);
+        float variant=fract(dimmer*7.31+id*.377);
+        vec2 back=(uv-(1.26+.68*variant)*shift)*vec2(.79*flip,.71)+.5;
+        vec2 nearLayer=(uv-.38*shift)*vec2(.91*flip,.88)+.5;
+        // Stop the rear wall at a dark reveal. Clip the nearer displays
+        // independently to avoid dragging furniture across the side wall.
+        vec2 seam=abs(back-.5);
+        vec2 edge=abs(nearLayer-.5);
+        vec2 tile=vec2(mod(id,4.),floor(id/4.));
+        vec3 interior=texture2D(shopAtlas,(tile+clamp(back,.026,.974))*vec2(.25,1./6.)).rgb;
+        vec4 fittings=texture2D(shopAtlas,(tile+vec2(0.,2.)+clamp(nearLayer,.026,.974))*vec2(.25,1./6.));
+        float depth=1.-smoothstep(.45,.51,max(seam.x,seam.y));
+        vec3 room=mix(vec3(.034,.038,.04),interior,depth);
+        room=mix(room,fittings.rgb,fittings.a*(1.-smoothstep(.45,.5,max(edge.x,edge.y))));
+        // A few woven roller shades, with a weighted hem set just behind
+        // the glass. Do not draw them over door leaves or service grilles.
+        float drop=retail*step(2.5,width)*smoothstep(.52,.95,variant);
+        float hem=windowUV.y-clamp(.095*shift.y,-.04,.04)-1.05+.57*drop;
+        vec3 linen=mix(vec3(.17,.18,.17),vec3(.48,.44,.36),dimmer);
+        room=mix(room,linen*(.51+.49*smoothstep(.0,.023,hem)),.93*smoothstep(-.008,.005,hem));
+        float shade=1.-.54*smoothstep(.71,1.,windowUV.y);
+        float open=mix(.055,1.,smoothstep(.18,.68,dimmer));
+        float strength=mix(.105+.185*dimmer,open*.82,shopNight);
+        strength*=mix(.36,1.,smoothstep(.07,.83,incidence));
+        vec3 grade=mix(vec3(.76,.92,1.),vec3(1.03,.94,.84),shopNight*retail);
+        // Reflect broad, broken street silhouettes and a pale sky in the
+        // upper panes. Grazing angles obscure the interior in daylight.
+        float bar=abs(fract((E.x+E.z)*3.1)-.5);
+        float skyline=.22+.78*smoothstep(-.028,.04,-E.y+.18*bar-.065);
+        float cloud=skyline*(.44+.56*smoothstep(.08,.25,bar));
+        float fresnel=pow(1.-clamp(incidence,0.,1.),3.);
+        vec3 reflection=mix(hazeEdge,hazeZenith,.45)*1.1*cloud*(.11+.43*fresnel)*(1.-shopNight*.93)*(.14+.86*retail);
+        outgoingLight=outgoingLight*.17+shade*strength*room*grade*mix(.58-.55*shopNight,1.,gridPower)+reflection+vec3(.006,.009,.012);
+        #endif
       }
     }
     #include <opaque_fragment>
