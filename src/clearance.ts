@@ -69,12 +69,11 @@ export function clearRoads(world: DisplayMap): DisplayMap {
   if (world.roads.length !== roads || world.trees?.length !== trees ||
       world.sidewalks?.length !== sidewalks) return { ...world }
   const removed = new Set(clearance.trees)
-  const edits = clearance.walks as unknown as Record<number, Point[][]>
   return {
     ...world,
     trees: world.trees.filter((_, i) => !removed.has(i)),
     sidewalks: world.sidewalks.flatMap((road, i) => {
-      const parts = edits[i]
+      const parts = (clearance.walks as unknown as Record<number, Point[][]>)[i]
       return parts ? parts.map(p => ({ ...road, p })) : [road]
     })
   }
