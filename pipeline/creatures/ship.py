@@ -7,7 +7,7 @@
 pos, nor   (n, 3) metres and unit vectors in the game's frame: x right, y up, the face toward -z
 uv         (n, 2) with v up, as Blender has it; vertices already split at the seams
 weights    (n, bones); the four largest are kept
-part       (n,) 0-7 can be torn off; 8-15 show only once part-8 is gone; 16 and up always show
+part       (n,) 0-7 can be torn off; 8-15 show only once part-8 is gone; 16 and up always show (17 cut out by the colour sheet's alpha, 18 lit)
 region     (n,) 0-7: which of the creature's wounds opens this skin
 bones      name, parent's name and offset from the parent, all resting unturned
 pores      repeats of the skin detail tile across the sheet
