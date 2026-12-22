@@ -49,7 +49,7 @@ GDAL via rasterio resamples the USGS terrain. Shapely projects and simplifies ex
 
 `tiles.mjs` groups by first footprint vertex in 240 m cells. It emits a manifest in `raw/tiles/` with triangle counts, SHA-256 hashes and compressed GLBs. Levels keep all buildings, those at least 20 m, and those at least 70 m respectively, retaining landmarks at each level. Each generated file is decoded before indexing. This is an offline massing export. The browser builds its own procedural facade meshes and landmarks in matching cells, so the GLBs are not additional runtime downloads.
 
-The separate `--skyline` pass uses the rings in `raw/skyline.json` that intersect the terrain outside the playable boundary. It builds 62 cells of 720 m, with 121 Meshopt GLBs under `public/skyline`. The first level keeps every structure. The second retains heights of at least 10 m. A cell with no qualifying structures needs no second file. The manifest records the world hash and checksums. The exporter decodes the meshes to check roof corners. See [the outlying building register](../docs/skyline.csv) and [the runtime decoder test](../tests/skyline-geometry.test.ts). `cover.py` combines streets, tree locations, parks and exterior aprons into a terrain mask.
+The separate `--skyline` pass uses the rings in `raw/skyline.json` that intersect the terrain outside the playable boundary. It builds 62 cells of 720 m, with 120 Meshopt GLBs under `public/skyline`. The first level keeps every structure. The second retains heights of at least 10 m. A cell with no qualifying structures needs no second file. The manifest records the world hash and checksums. The exporter decodes the meshes to check roof corners. See [the outlying building register](../docs/skyline.csv) and [the runtime decoder test](../tests/skyline-geometry.test.ts). `cover.py` combines streets, tree locations, parks and exterior aprons into a terrain mask.
 
 The City of Austin Watershed Protection Department, Austin Technology Services GIS, Parks and Recreation and Transportation and Public Works supplied map features under the [City open data terms](https://datahub.austintexas.gov/stories/s/ranj-cccq). Elevation comes from USGS 3DEP. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The combined geographic database is provided under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Game code is separate.
 
@@ -229,3 +229,7 @@ After `python pipeline/fetch.py --survey`, run `python pipeline/uptown.py --grid
 ## Interstate 35
 
 The freeway keeps its own surveyed surfaces beside the terrain grid. [The study](../docs/interstate-35.md) lists its sources and the rebuild steps: plan, surfaces, routes, error check and clearances, in that order.
+
+## Zilker Park
+
+The ground west of Lamar is a sheet of its own, `public/data/zilker.bin`. [The study](../docs/zilker.md#rebuild) lists its sources and the rebuild steps: fetch, scan, build, error check and skyline tiles, in that order.

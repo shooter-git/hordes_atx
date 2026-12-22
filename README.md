@@ -4,7 +4,7 @@
 
 **[▶ Play now](https://shooter-git.github.io/hordes_atx/)** · [First run](#your-first-run) · [Controls](#controls) · [Play on your phone](#play-on-your-phone)
 
-It’s 10 AM on Congress Avenue. The Capitol is straight ahead, the streets are full, and you’ve got **21 districts** to clear. Get the last infected off the map and keep Austin clear for **24 straight game hours**. One new arrival resets the clock.
+It’s 10 AM on Congress Avenue. The Capitol is straight ahead, the streets are full, and you’ve got **22 districts** to clear. Get the last infected off the map and keep Austin clear for **24 straight game hours**. One new arrival resets the clock.
 
 Single-player · First-person survival · Free to play · No account required
 
@@ -176,7 +176,7 @@ Launch the new icon while online. Wait for **Offline ready** on the main menu be
 | --- | --- |
 | **Lady Bird Lake** · The bridges from above | **Congress Avenue Bridge** · Back downtown at dusk |
 
-Cross Lady Bird Lake, walk the Capitol grounds or head north past Littlefield Fountain to the UT Tower. On the west side, follow the water past the Central Library to the Pfluger pedestrian bridge.
+Cross Lady Bird Lake, walk the Capitol grounds or head north past Littlefield Fountain to the UT Tower. On the west side, follow the water past the Central Library to the Pfluger pedestrian bridge. Keep going up the south bank to Barton Creek and [Zilker Park](docs/zilker.md), where the Great Lawn looks back at the whole skyline and the holiday tree lights at dusk.
 
 This is a **playable development build**. The map uses public survey data alongside estimated facades and fictional interiors. Multiplayer and cloud saves aren’t available. [See how Austin was built](ACCURACY.md) · [Known issues](POLISH.md) · [Credits](CREDITS.md)
 

@@ -293,10 +293,14 @@ export class GameView {
     // At High the far skyline reaches 2.35 km. Keep more contrast in the
     // daylight corridor while retaining the denser sunrise and night haze.
     const hazeScale = this.quality >= 2 ? 1 - (0.29 - 0.09 * hot) * day : mobile ? 1 - 0.21 * day : 1
-    fog.density = hazeAt(
-      hazeScale * (1 + night.value * 0.85 + hot * 0.78) * [0.00127, 0.00095, 0.00069, 0.00048][this.quality],
-      pos.y
-    )
+    let thick = hazeScale * (1 + night.value * 0.85 + hot * 0.78) * [0.00127, 0.00095, 0.00069, 0.00048][this.quality]
+    // Downtown is seen from Zilker Park across two kilometres of clear air.
+    if (this.city.zilker) {
+      const west = T.MathUtils.smoothstep(-pos.x, 1700, 2200)
+      const clear = [0.00032, 0.00029, 0.00026, 0.00023][this.quality] * (1 + night.value * 0.3 + hot * 0.1)
+      thick += (Math.min(thick, clear) - thick) * west
+    }
+    fog.density = hazeAt(thick, pos.y)
   }
   private surfacesAt(x: number, z: number) {
     const meshes: T.Mesh[] = []
@@ -316,7 +320,7 @@ export class GameView {
       collect(c.details)
     }
     collect(this.city.land)
-    for (const g of this.city.freeway?.here ?? []) collect(g)
+    for (const g of [...(this.city.freeway?.here ?? []), ...(this.city.zilker?.here ?? [])]) collect(g)
     return meshes
   }
   private prop(id: string, make: () => T.Group) {

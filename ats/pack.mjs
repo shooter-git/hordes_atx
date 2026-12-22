@@ -62,7 +62,7 @@ const sounds = [
   [/^(jingle|mariachi)$/, 'docs/music-recordings.md'],
 ]
 function credit(path) {
-  if (path === 'public/data/world.json' || /^public\/skyline\//.test(path)) return { ...map, title: 'Downtown Austin' }
+  if (path === 'public/data/world.json' || path === 'public/data/zilker.bin' || /^public\/skyline\//.test(path)) return { ...map, title: 'Downtown Austin' }
   if (/^public\/surfaces\/(cover|skyline|pavement|lighting\d)\.png$/.test(path)) return { ...map, title: 'Downtown Austin' }
   const clip = /^public\/sfx\/([\w-]+?)-\d+\.(webm|mp3)$/.exec(path)
   if (clip) {

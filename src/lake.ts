@@ -52,9 +52,11 @@ function slopes() {
 
 // Soft shoreline attenuation from the City's mapped water edge. The mask
 // modulates color and wind exposure only. It never alters navigation.
-function shallows(polygons: Point[][]) {
+// It reaches further west where the world does, on the same texels.
+function shallows(polygons: Point[][], west: number) {
   const n = 512,
-    data = new Uint8Array(n * n)
+    cols = n + west,
+    data = new Uint8Array(cols * n)
   const kernel = Array.from({ length: 81 }, (_, i) => {
     const x = (i % 9) - 4,
       z = Math.floor(i / 9) - 4
@@ -66,19 +68,19 @@ function shallows(polygons: Point[][]) {
         [X, Z] = p[(i + 1) % p.length]
       const samples = Math.ceil(Math.hypot(X - x, Z - z) / 3)
       for (let j = 0; j < samples; j++) {
-        const u = Math.floor((x + ((X - x) * j) / samples + 2500) / 7)
+        const u = Math.floor((x + ((X - x) * j) / samples + 2500) / 7) + west
         const v = Math.floor((z + ((Z - z) * j) / samples + 160) / 7)
-        if (u < 0 || u >= n || v < 0 || v >= n) continue
+        if (u < 0 || u >= cols || v < 0 || v >= n) continue
         for (const k of kernel) {
           const a = u + k.x,
             b = v + k.z
-          if (a < 0 || a >= n || b < 0 || b >= n) continue
-          data[a + b * n] = Math.max(data[a + b * n], k.w)
+          if (a < 0 || a >= cols || b < 0 || b >= n) continue
+          data[a + b * cols] = Math.max(data[a + b * cols], k.w)
         }
       }
     }
   }
-  const texture = new T.DataTexture(data, n, n, T.RedFormat)
+  const texture = new T.DataTexture(data, cols, n, T.RedFormat)
   texture.magFilter = texture.minFilter = T.LinearFilter
   texture.needsUpdate = true
   return texture
@@ -118,7 +120,9 @@ export function seesWater(squares: T.Box3[], eye: T.Vector3, quality: number, vi
   })
 }
 
-export function lake(polygons: Point[][], sunset: { value: number }) {
+export function lake(polygons: Point[][], sunset: { value: number }, before?: Point[][]) {
+  const zilker = !!before
+  const west = zilker ? 184 : 0
   const g = new Batch()
   for (const p of polygons) g.cap(p, 0, 0xffffff)
   const geo = g.geo().rotateX(Math.PI / 2)
@@ -140,7 +144,7 @@ export function lake(polygons: Point[][], sunset: { value: number }) {
     reflect = { value: 0 },
     sun = { value: new T.Vector3(0.2, 0.51, 0.83).normalize() },
     waves = slopes(),
-    edge = shallows(polygons)
+    edge = shallows(polygons, west)
   Object.assign(m.uniforms, {
     clock,
     reflecting: reflect,
@@ -171,7 +175,7 @@ export function lake(polygons: Point[][], sunset: { value: number }) {
   vec3 sight=normalize(wp-cameraPosition);
   float d=length(wp-cameraPosition);
   bool still=wp.y>40.;
-  float bank=still ? .38 : texture2D(shore,(pos+vec2(2500.,160.))/3584.).r;
+  float bank=still ? .38 : texture2D(shore,(pos+vec2(${2500 + west * 7}.,160.))/vec2(${(512 + west) * 7}.,3584.)).r;
   if(still)pos=pos*2.3+clock*vec2(.34,.16);
   vec4 swell=texture2D(waves,(pos-clock*vec2(1.34,.61))/38.)-.502;
   vec2 wind=texture2D(waves,(pos-clock*vec2(.46,.15))/8.7).ba-.502;
@@ -246,7 +250,7 @@ export function lake(polygons: Point[][], sunset: { value: number }) {
         mirror.position.y = campus ? waterLevel : level
         prev = -100
       }
-      mirror.visible = campus || z > (quality > 1 ? -200 : 580)
+      mirror.visible = campus || z > (quality > 1 ? -200 : 580) || (zilker && x < -1700)
     },
     /** Draw the reflection again next time, however fresh it is. */
     forget() {

@@ -276,12 +276,30 @@ export function map(sim: Simulation, p: Player) {
   const w = sim.world,
     s = sim.state
   const path = (a: Point[]) => 'M' + a.map(([x, z]) => Math.round(x) + ',' + Math.round(z)).join(' ')
+  // Room for Zilker Park where the world has it.
+  const park = w.zilker,
+    west = park ? -3600 : -2360,
+    span = 1840 - west
   if (!roads)
     roads =
+      (park
+        ? '<path fill="#1d3a2a" d="' +
+          [...park.outlines('lawn')]
+            .map((l) => path(l) + 'Z')
+            .join('') +
+          '"/>'
+        : '') +
       '<path fill="#114153" d="' +
       w.water.map(path).join('') +
+      (park
+        ? '"/><path stroke="#47564f" stroke-width="5" d="' +
+          park.roads
+            .filter((r) => r.foot)
+            .map((r) => path(r.p))
+            .join('')
+        : '') +
       '"/><path stroke="#566466" stroke-width="8" d="' +
-      w.roads
+      [...w.roads, ...(park?.roads ?? [])]
         .filter((r) => !r.foot)
         .map((r) => path(r.p))
         .join('') +
@@ -347,7 +365,9 @@ export function map(sim: Simulation, p: Player) {
     ')" d="M0 -103L64 55L0 32L-64 55Z" fill="#fff" stroke="#121315" stroke-width="13"/>'
   panel(
     'District map',
-    '<div class="atlas"><div class="survey"><svg viewBox="-2360 -1830 4200 4950" id="atlas" aria-label="Choose a waypoint">' +
+    '<div class="atlas"><div class="survey"><svg viewBox="' +
+      [west, -1830, span, 4950].join(' ') +
+      '" id="atlas" aria-label="Choose a waypoint">' +
       roads +
       markers +
       '</svg><div class="scale"><button id="mapNear" aria-label="Zoom in">+</button><button id="mapFar" aria-label="Zoom out">' + minus + '</button></div><span class="north">' + up + ' N</span></div><div class="directory"><div class="range"><span>Districts</span><output id="shown"></output></div><div class="list">' +
@@ -405,7 +425,7 @@ export function map(sim: Simulation, p: Player) {
   let lastUnit = -1
   function detail() {
     const box = atlas.getBoundingClientRect()
-    const unit = zoom >= 2 ? Math.max(4200 / box.width, 4950 / box.height) / zoom : 0
+    const unit = zoom >= 2 ? Math.max(span / box.width, 4950 / box.height) / zoom : 0
     if (lastUnit === unit || !Number.isFinite(unit)) return
     lastUnit = unit
     // Keep major labels readable without obscuring entire blocks at 8×.
@@ -435,9 +455,9 @@ export function map(sim: Simulation, p: Player) {
   watcher.observe(list)
   show()
   const scale = () => {
-    const width = 4200 / zoom,
+    const width = span / zoom,
       height = 4950 / zoom
-    const x = Math.max(-2360, Math.min(1840 - width, center.x - width / 2))
+    const x = Math.max(west, Math.min(1840 - width, center.x - width / 2))
     const z = Math.max(-1830, Math.min(3120 - height, center.z - height / 2))
     // Keep the centre on the map, so dragging past an edge doesn't build
     // up slack that must be dragged back first.
@@ -513,7 +533,7 @@ export function map(sim: Simulation, p: Player) {
     }
     // Map units per screen pixel: the view fits inside the box.
     const box = atlas.getBoundingClientRect()
-    const unit = Math.max(4200 / zoom / box.width, 4950 / zoom / box.height)
+    const unit = Math.max(span / zoom / box.width, 4950 / zoom / box.height)
     center = { x: drag.from.x - dx * unit, y: 0, z: drag.from.z - dy * unit }
     scale()
   })

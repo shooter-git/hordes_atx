@@ -1,3 +1,4 @@
+import { within } from './city'
 import { CityBatch } from './cityBatch'
 import { emptyRooms } from './column'
 import { remember } from './remember'
@@ -185,6 +186,7 @@ import { campusTower, westgate, union24 } from './campusTowers'
 import { StreamRange } from './streamRange'
 import { approaches, mast, registeringPedestrians } from './junction'
 import { congressBlock, avenuePaint, avenuePaving, treeGrate } from './congressStreet'
+import { ZilkerArt } from './zilkerArt'
 import { windowPaint, probeWindows } from './windowGrid'
 import { bevel, cut } from './roadJoin'
 import { concrete } from './concrete'
@@ -324,10 +326,10 @@ export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false
       tex.minFilter = tex.magFilter = T.NearestFilter
       tex.generateMipmaps = false
       tex.wrapS = T.RepeatWrapping
-      if (tex.image.height !== world.buildings.length)
+      if (tex.image.height !== surveyed(world).length)
         throw Error('Rebake skyline probes after updating the city')
       horizon.value = tex
-      loadRoadReflections(world.buildings, tex)
+      loadRoadReflections(surveyed(world), tex)
     }),
   ]
   for (const [name, m] of [
@@ -378,6 +380,8 @@ function dropLevel(t: T.CompressedTexture) {
   levels.shift()
   Object.assign(t.image as object, { width: levels[0].width, height: levels[0].height })
 }
+/** The first map's buildings, which the reflection probes were baked for. */
+const surveyed = (w: World) => (w.zilker ? w.buildings.slice(0, w.buildings.length - w.zilker.buildings.length) : w.buildings)
 function* terrain(w: World, water: Batch, grade: (x: number, z: number) => number) {
   const rebuilding = w.buildings.some((b) => b.id === convention) && w.terrain.step === 10
   const t = w.terrain,
@@ -421,6 +425,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
   const gates=garages.map(p=>parkingPoint(p,p.gate,0))
   const { surface, refine } = yield* fittingCreeks(water, t, group)
   const trail = boardwalkCells(w)
+  const park = t.step === 10 ? w.zilker : undefined
   // Keep complete 10 m triangles around these cuts even in the far
   // terrain. A coarse triangle can cross a cut with its centre outside.
   const twelfthBounds = [[-890,-190,-690,-150],[-920,-150,-390,10],[-920,10,-390,50],[-920,50,-650,70],[-950,70,-650,140],[-950,140,-650,180],[-510,50,-390,170],[-390,-40,-260,170]]
@@ -459,6 +464,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
         (freeway && refineAvenue(x+10*i,z+10*j)) ||
         (civic && x + 10 * i >= -640 && x + 10 * i <= -460 && z + 10 * j >= 150 && z + 10 * j <= 330) ||
         trail(c + i, r + j) ||
+        (park && [0, 1, 2].some((a) => [0, 1, 2].some((b) => park.has(x + 10 * (i + a) + 5, z + 10 * (j + b) + 5)))) ||
         (rebuilding &&
           x + 10 * i >= -110 &&
           x + 10 * i <= 200 &&
@@ -623,6 +629,21 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
       m.userData.fine=m.geometry.index
       coarse=outsideFreewayIndex(coarse,position)
     }
+    if(park && x < -1580){
+      // Zilker Park has a sheet of its own.
+      const {position}=m.geometry.attributes
+      const outside=(index:ArrayLike<number>)=>{
+        const out:number[]=[]
+        for(let k=0;k<index.length;k+=3){
+          const [a,b,d]=[index[k],index[k+1],index[k+2]]
+          if(!park.has((position.getX(a)+position.getX(b)+position.getX(d))/3,(position.getZ(a)+position.getZ(b)+position.getZ(d))/3))out.push(a,b,d)
+        }
+        return out
+      }
+      m.geometry.setIndex(outside(m.geometry.index!.array))
+      m.userData.fine=m.geometry.index
+      coarse=outside(coarse)
+    }
     if(freeway){
       const cut=avenueTerrain({x,z,dx,dz,position:m.geometry.attributes.position.array,fine:m.geometry.index!.array,coarse})
       if(cut){
@@ -709,6 +730,9 @@ export class Downtown extends T.Group {
   sixthClock?: TowerTime
   works?: T.Mesh
   freeway?: FreewayArt
+  zilker?: ZilkerArt
+  // How high the camera was above the lake when it was last drawn.
+  private eye = 0
   hideWorks = false
   // Building the city takes seconds. A host that must keep answering (All
   // the Spaces) passes `later` and runs the steps a few at a time; on its own
@@ -743,7 +767,9 @@ export class Downtown extends T.Group {
       (x > -640 && x < -517 && z > 64 && z < 161) || byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : guardedGround(x,z,sixthGround(x,z,cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,bare(x, z))))))))
     const freeway = w.terrain.step === 10 && hasFreeway(w)
     // Street level on I-35's own sheet; its bridges are drawn apart.
-    this.bank = remember(freeway ? (x, z) => freewayFloor(x, z) ?? land(x, z) : land)
+    const street = freeway ? (x: number, z: number) => freewayFloor(x, z) ?? land(x, z) : land
+    const park = w.zilker
+    this.bank = remember(park ? (x, z) => (park.has(x, z) ? park.bare(x, z) : street(x, z)) : street)
     const spans = w.roads.some(isCreekSpan)
     this.ground = spans ? (x, z) => shoalDeck(x, z) ?? this.bank(x, z) : this.bank
     const cell = ([x, z]: Point) => {
@@ -768,6 +794,7 @@ export class Downtown extends T.Group {
         })
       return this.cells.get(i)!
     }
+    const probed = surveyed(w).length
     w.buildings.forEach((b, i) => {
       if(b.id===sixth){
         const [x,z]=townClock
@@ -789,7 +816,7 @@ export class Downtown extends T.Group {
         this.works = restoration(x, this.ground(x, z), z)
         this.add(this.clock, this.works)
       }
-      rowFor.set(b, (i + 0.5) / w.buildings.length)
+      rowFor.set(b, i < probed ? (i + 0.5) / probed : 0.5)
       if (b.id==='677951') return // Removed service structure remains in the historical inventory.
       if(b.id==="677392")return // Gabled public canopy streamed with the county complex.
       // Use a neighboring reflection probe without changing the public outline order.
@@ -819,7 +846,7 @@ export class Downtown extends T.Group {
       const p=avenue(-711.27,343.34)
       cell(p).trees.push([...p,7.86,3.7,0])
     }
-    const treeSize=mappedCrowns(sim.world.trees)
+    const treeSize=mappedCrowns((sim.world.zilker?.first??sim.world).trees)
     const courts=w.buildings.some(b=>b.id===courtsId)
     if(courts)for(const [u,v,h,r] of courtsTrees){
       const p=courtsPoint(u,v)
@@ -854,6 +881,9 @@ export class Downtown extends T.Group {
     for (const t of campusTrees) cell(t).trees.push(t)
     if (w.buildings.some((b) => b.id === '655373')) for (const t of uptownTrees) cell([t[0], t[1]]).trees.push(t)
     if (this.avenue) for (const [x, z, h, r] of crowns(avenueCrowns)) if (!onFreeway(x, z)) cell([x, z]).trees.push([x, z, h, r, 0])
+    if (park)
+      for (const [x, z, h, r] of park.crowns())
+        if (within(x, z, park.boundary)) cell([x, z]).trees.push([x, z, h, r, 0])
     yield
     const surveyedSouth = southTrees(w, sim)
     yield
@@ -950,7 +980,7 @@ export class Downtown extends T.Group {
         )
     }
     yield
-    this.water = lake(w.water, night)
+    this.water = lake(w.water, night, park && (park.first ?? w).water)
     yield
     if (hotelPool) this.add(hotelWater(this.water.mirror.material as T.ShaderMaterial))
     const ground = this.ground
@@ -991,6 +1021,10 @@ export class Downtown extends T.Group {
       yield* this.freeway.prepare(w)
       this.add(this.freeway)
     }
+    if (park) {
+      this.zilker = new ZilkerArt(park, { earth, asphalt, stone: concrete, paint: cityPaint, lamps: cityLamps, distant }, night)
+      this.add(this.zilker)
+    }
   }
   stream(x: number, z: number, quality: number, immediate = false) {
     const steps = this.streaming(x, z, quality, immediate)
@@ -1012,7 +1046,10 @@ export class Downtown extends T.Group {
     if (yield* this.gardens.approach(park)) this.revision++
     yield
     this.water.select(x, z, quality)
-    const far = lean.on && !quality ? 1000 : [1370, 1870, 3540, 4440][quality]
+    // From Zilker Park the towers stand two kilometres off across the water.
+    // The blocks between are plain or not built at all, so there is room for them.
+    const west = !!this.zilker && x < -1720 && !(lean.on && !quality)
+    const far = lean.on && !quality ? 1000 : Math.max([1370, 1870, 3540, 4440][quality], west ? 3250 : 0)
     const downgrade = quality < this.previousQuality
     this.previousQuality = quality
     // A session after a crash draws less of the distance (src/main.ts).
@@ -1047,7 +1084,7 @@ export class Downtown extends T.Group {
         const needed = near || plain || (distance < far + 80 && c.buildings.some(
           (b) =>
             b.landmark ||
-            b.h >= (quality ? 30 : 70) ||
+            b.h >= (quality ? 30 : west ? 44 : 70) ||
             isHall(b.id) ||
             b.id === stacks ||
             houses.has(b.id) ||
@@ -1086,6 +1123,13 @@ export class Downtown extends T.Group {
       }
     }
     if (this.freeway && (yield* this.freeway.stream(x, z, quality, immediate, (g) => this.settled?.(g)))) this.revision++
+    if (
+      this.zilker &&
+      (yield* this.zilker.stream(x, z, this.eye, quality, immediate, (k) => !!this.cells.get(k)?.details, (g) =>
+        this.settled?.(g)
+      ))
+    )
+      this.revision++
     this.fill.update()
     this.canopy.update(this.cells.values(), this.ground, quality, immediate)
     emptyRooms()
@@ -1126,7 +1170,9 @@ export class Downtown extends T.Group {
     const cover = active ? this.visibility : undefined
     // At altitude the full lake is visible past the street-level cutoff.
     // Keep the compact coarse banks under it, still using frustum culling.
-    const elevated = camera.position.y - this.ground(camera.position.x,camera.position.z) > 8
+    const elevated = camera.position.y - this.ground(camera.position.x,camera.position.z) > 8 || !!this.zilker && camera.position.x < -1720
+    this.eye = camera.position.y
+    this.zilker?.glow(camera.position.x, camera.position.z)
     this.bands.update(
       camera.position.x,
       camera.position.z,
@@ -1137,7 +1183,7 @@ export class Downtown extends T.Group {
     this.outskirts.update(camera, quality, cover)
     if (!active && !this.trimmed) return
     this.trimmed = active
-    for (const group of this.freeway?.here ?? []) for (const obj of group.children) cullDecor(obj as T.Mesh, cover)
+    for (const group of [...(this.freeway?.here ?? []), ...(this.zilker?.here ?? [])]) for (const obj of group.children) cullDecor(obj as T.Mesh, cover)
     this.creeks.select(cover)
     for (const cell of this.cells.values()) {
       for (const group of [cell.group, cell.details]) {
