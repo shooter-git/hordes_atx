@@ -1,5 +1,7 @@
 import * as T from 'three'
+import { free } from './free'
 import { normals, sphere } from './meshMath'
+import { packed, unpacked, type Packed } from './packed'
 import type { Point } from './world'
 export type V = [number, number, number]
 // Linear channels of every colour used so far. Converting one from sRGB costs
@@ -194,6 +196,9 @@ export class Batch {
     // Accumulate area-weighted faces in floats before reducing to unit vectors.
     const normal = normals(position, g.index!.array)
     g.setAttribute('normal', compact ? staticNormals(normal) : new T.BufferAttribute(normal, 3))
+    if (compact) free(normal)
+    // Unpacked for this geometry alone.
+    if (this.parts.length) free(pos, rgb, uv, idx)
     g.boundingSphere = sphere(position)
     return g
   }
@@ -201,7 +206,39 @@ export class Batch {
     return this.constructor === Batch
   }
   protected lists(): Record<'pos' | 'rgb' | 'uv' | 'idx', ArrayLike<number>> {
-    return this
+    if (!this.parts.length) return this
+    this.pack()
+    return unpacked(this.parts)
+  }
+  private parts: Packed[] = []
+  /**
+   * Puts by what the lists hold, in far fewer bytes, and empties them. What is
+   * added later comes after it. The geometry is the same as without.
+   */
+  pack() {
+    if (!this.pos.length) return
+    this.parts.push(packed(this))
+    this.pos = []
+    this.rgb = []
+    this.uv = []
+    this.idx = []
+  }
+  /** Moves another batch's contents to the end of this one's. */
+  take(from: Batch) {
+    this.pack()
+    from.pack()
+    this.parts.push(...from.parts)
+    from.parts = []
+  }
+  /** Vertices and indices, those put by included. */
+  get size() {
+    let vertices = this.pos.length / 3,
+      indices = this.idx.length
+    for (const p of this.parts) {
+      vertices += p.tone.length
+      indices += p.idx.length
+    }
+    return { vertices, indices }
   }
   mesh(mat: T.Material = paint) {
     const m = new T.Mesh(this.geo(mat), mat)

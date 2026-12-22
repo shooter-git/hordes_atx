@@ -1,5 +1,7 @@
 # Austin map accuracy
 
+[The blocks along Interstate 35](docs/east-avenue.md) follow the 2017 flight for roofs and ground. Ground beside the frontage roads that missed the flight by 0.53 m at the ninetieth percentile now misses by 0.13 m. Facades, stall lines, signs and planting are mostly inferred. Three apartment blocks finished after the flight have approximate massing.
+
 [Police headquarters](docs/police-headquarters.md) and its two garages have 34,718 measured roof cells. Median differences are 0.04 m at outline 651650 and 0.34 m at 490474. The largest local difference is 32.17 m, at a gap between roofs. The south, west and garage walls are inferred.
 
 The [Civil and Family Courts Facility](docs/civil-courts.md) was built after the flight. Its top follows the City maximum. The floor heights, terraces and plaza layout come from photographs.
@@ -35,6 +37,8 @@ The [Waller Creek notes](docs/river-bridges.md#waller-creek-approaches) distingu
 ## Extent and evidence
 
 The play boundary follows 24th Street to the north, the I-35 corridor to the east, Riverside Drive and Barton Springs Road with a South Congress extension through Monroe Street to the south and Lamar Boulevard to the west. The street envelope is approximate. It includes the University of Texas Main Building, Capitol, Bullock Museum, the county complex, Congress Avenue, East Sixth, Rainey, Republic Square and Seaholm. The southern trails include the boardwalk as far east as the edge of the map. The [City street layer](https://maps.austintexas.gov/gis/rest/Shared/Property/MapServer/1), [urban trails](https://maps.austintexas.gov/gis/rest/Shared/Transportation_1/MapServer/5) and [lake outlines](https://maps.austintexas.gov/gis/rest/Shared/Environmental_1/MapServer/6) supply positions. The Capitol and UT grounds still need a path-by-path audit. Central Library and Seaholm use the general massing system.
+
+[Interstate 35](docs/interstate-35.md) from Dean Keeton to Riverside is drawn as it stood before the rebuild that began in 2024. Its lanes, ramps, frontage roads and 24 bridges follow the 2017 lidar, and [each stretch](docs/freeway-errors.csv) lists the median and 90th-percentile error. Superstructure depths, columns, girders, lane markings and sign wording are inferred.
 
 The [Congress and Lamar crossings](docs/river-bridges.md) use surveyed road and walk sections, bridge inventory dimensions and separate grades for the trails underneath. The [South First deck](docs/drake.md) follows a fitted survey axis with two lower walking surfaces. The [six Pfluger Bridge paths](docs/pfluger.md) follow the City trail inventory with lidar-fitted heights and inferred sections where the upper deck hides the lower path. The [San Antonio road width](docs/garage.md#the-park-sightline-and-san-antonio-curbs) uses nine lidar cross sections tied to City driveway aprons. Widths, deck heights, guardrails, abutments and building entrances are approximations. USGS 3DEP tile n31w098 samples ground elevation on a 10 m grid relative to lake level. The pipeline smooths terrain around deck approaches, lowers underwater samples, and overlays Shoal and Waller creek centerlines. This is a game map and unsuitable for navigation or surveying.
 
@@ -1003,7 +1007,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |448762||COA|MAX|5.63|matched / pending|
 |448794||COA|MAX|3.38|matched / pending|
 |462649||COA|MAX|3.75|matched / pending|
-|462674||COA|MAX|1.98|matched / pending|
+|462674||COA|MAX|1.98|matched / 2017 roof comparison, exterior inferred|
 |462758|Lakefront hotel|COA|MAX|44.86|matched / 2017 roof fit|
 |462772||COA|MAX|2.96|matched / pending|
 |462804|1101 Nueces|COA|MAX|5.04|matched / 2017 roof comparison, estimated finish|
@@ -1023,49 +1027,49 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |463055||COA|MAX|5.14|matched / pending|
 |463068||COA|MAX|8.64|matched / pending|
 |463080||COA|MAX|9.30|matched / pending|
-|463088||COA|MAX|81.33|matched / pending|
+|463088|Barbara Jordan Building|COA|MAX|81.33|matched / no lidar, storey count, photographed facade|
 |463093||COA|MAX|6.36|matched / pending|
 |463165||COA|MAX|2.70|matched / pending|
 |463180||COA|MAX|8.56|matched / pending|
-|463184||COA|MAX|4.68|matched / pending|
+|463184||COA|MAX|4.68|matched / 2017 roof comparison, exterior inferred|
 |463209||COA|MAX|9.99|matched / pending|
-|463245||COA|MAX|8.22|matched / pending|
+|463245||COA|MAX|8.22|matched / 2017 roof comparison, exterior inferred|
 |463291||COA|MAX|3.70|matched / pending|
-|463302||COA|MAX|22.93|matched / pending|
+|463302||COA|MAX|22.93|matched / 2017 roof comparison, exterior inferred|
 |463324||COA|MAX|9.99|matched / pending|
 |463377||COA|MAX|4.76|matched / pending|
 |463418||COA|MAX|13.76|matched / pending|
 |463422||COA|MAX|2.73|matched / pending|
 |463431|300 Colorado|COA|City table|135.94|matched / published target|
-|463449||COA|MAX|2.80|matched / pending|
+|463449||COA|MAX|2.80|matched / 2017 roof comparison, exterior inferred|
 |463452||COA|MAX|11.33|matched / pending|
 |463473||COA|MAX|3.01|matched / pending|
 |463478||COA|MAX|3.05|matched / pending|
 |463503|Hotel ZaZa and Gables Republic Square|COA|MAX|98.51|matched / post-flight hotel|
-|463524||COA|MAX|5.57|matched / pending|
+|463524||COA|MAX|5.57|matched / 2017 roof comparison, exterior inferred|
 |463535||COA|MAX|4.46|matched / pending|
 |463549||COA|MAX|7.11|matched / pending|
 |463567||COA|MAX|16.40|matched / pending|
 |463573||COA|MAX|4.93|matched / pending|
 |463590||COA|MAX|3.86|matched / pending|
 |463644||COA|MAX|8.14|matched / pending|
-|463648||COA|MAX|5.71|matched / pending|
-|463666||COA|MAX|6.39|matched / pending|
+|463648||COA|MAX|5.71|matched / 2017 roof comparison, exterior inferred|
+|463666||COA|MAX|6.39|matched / 2017 roof comparison, exterior inferred|
 |463671||COA|MAX|23.08|matched / pending|
-|463679||COA|MAX|48.59|matched / pending|
+|463679|Garage east of the stadium|COA|MAX|48.59|matched / 2017 roof 51.3 by hand, register height rejected|
 |463774||COA|MAX|8.05|matched / pending|
 |463831||COA|MAX|9.76|matched / pending|
-|463854||COA|MAX|8.60|matched / pending|
+|463854||COA|MAX|8.60|matched / 2017 roof comparison, exterior inferred|
 |463864||COA|MAX|6.64|matched / pending|
 |463976||COA|MAX|8.73|matched / pending|
 |463982|North Cottage|COA|MAX|12.14|matched / 2017 roof comparison|
 |463996||COA|MAX|16.00|matched / pending|
 |464032||COA|MAX|5.30|matched / pending|
-|464051||COA|MAX|7.96|matched / pending|
+|464051||COA|MAX|7.96|matched / 2017 roof comparison, exterior inferred|
 |464080||COA|MAX|10.23|matched / pending|
 |464117||COA|MAX|10.01|matched / pending|
 |464118||COA|MAX|2.52|matched / pending|
-|464120||COA|MAX|4.81|matched / pending|
+|464120||COA|MAX|4.81|matched / 2017 roof comparison, exterior inferred|
 |464150||COA|MAX|7.01|matched / pending|
 |464171||COA|MAX|2.71|matched / pending|
 |464172||COA|MAX|4.44|matched / pending|
@@ -1075,7 +1079,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |464365||COA|MAX|9.86|matched / pending|
 |464366||COA|MAX|7.90|matched / pending|
 |464372||COA|MAX|4.21|matched / pending|
-|464379||COA|MAX|5.44|matched / pending|
+|464379||COA|MAX|5.44|matched / 2017 roof comparison, exterior inferred|
 |464467||COA|MAX|5.11|matched / pending|
 |464536||COA|MAX|8.51|matched / pending|
 |464558||COA|MAX|5.36|matched / pending|
@@ -1084,9 +1088,9 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |464579||COA|MAX|8.60|matched / pending|
 |464587||COA|MAX|13.49|matched / pending|
 |464607||COA|MAX|33.84|matched / pending|
-|464628||COA|MAX|4.02|matched / pending|
+|464628||COA|MAX|4.02|matched / 2017 roof comparison, exterior inferred|
 |464676||COA|MAX|7.91|matched / pending|
-|464691||COA|MAX|4.81|matched / pending|
+|464691||COA|MAX|4.81|matched / 2017 roof comparison, exterior inferred|
 |464701|Garden gazebo|COA|MAX|3.75|matched / pending|
 |464708||COA|MAX|6.85|matched / pending|
 |464800||COA|MAX|3.37|matched / pending|
@@ -1098,10 +1102,10 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |464938||COA|MAX|10.69|matched / pending|
 |465039||COA|MAX|2.85|matched / pending|
 |465074||COA|MAX|3.04|matched / pending|
-|465081||COA|MAX|3.62|matched / pending|
-|465115||COA|MAX|3.59|matched / pending|
+|465081||COA|MAX|3.62|matched / 2017 roof comparison, exterior inferred|
+|465115||COA|MAX|3.59|matched / 2017 roof comparison, exterior inferred|
 |465128||COA|MAX|10.83|matched / pending|
-|465177||COA|MAX|7.81|matched / pending|
+|465177||COA|MAX|7.81|matched / 2017 roof comparison, exterior inferred|
 |465188|Capitol Tower|COA|MAX|75.84|matched / 2017 roof comparison|
 |465201||COA|MAX|3.03|matched / pending|
 |465277||COA|MAX|23.34|matched / pending|
@@ -1110,21 +1114,21 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |465421||COA|MAX|25.61|matched / pending|
 |465426||COA|MAX|11.90|matched / pending|
 |465443|Texas Governor’s Mansion|COA|MAX|14.72|matched / 2017 roof fit|
-|465523||COA|MAX|3.99|matched / pending|
+|465523||COA|MAX|3.99|matched / 2017 roof comparison, exterior inferred|
 |465535||COA|MAX|4.07|matched / pending|
 |465536||COA|MAX|4.58|matched / pending|
 |465548||COA|MAX|7.88|matched / pending|
 |465549||COA|MAX|6.92|matched / pending|
 |465553||COA|MAX|128.00|matched / pending|
-|465563||COA|MAX|4.18|matched / pending|
+|465563||COA|MAX|4.18|matched / newer than the 2017 flight, form and exterior inferred|
 |465602||COA|MAX|8.83|matched / pending|
 |465609||COA|MAX|9.13|matched / pending|
 |465688||COA|MAX|25.71|matched / pending|
 |465698||COA|MAX|8.89|matched / pending|
 |465703||COA|MAX|5.93|matched / pending|
-|465708||COA|MAX|3.57|matched / pending|
+|465708||COA|MAX|3.57|matched / newer than the 2017 flight, form and exterior inferred|
 |465718||COA|MAX|8.22|matched / pending|
-|465759||COA|MAX|5.86|matched / pending|
+|465759||COA|MAX|5.86|matched / 2017 roof comparison, exterior inferred|
 |465780|1108 Lavaca and Granger Garage|COA|MAX|41.29|matched / 2017 roof comparison|
 |465802||COA|MAX|5.04|matched / pending|
 |465947||COA|MAX|9.28|matched / pending|
@@ -1134,9 +1138,9 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |465998||COA|MAX|23.13|matched / pending|
 |466015||COA|MAX|4.16|matched / pending|
 |466030|Westin Austin Downtown|COA|MAX|70.10|matched / 2017 roof fit|
-|466037||COA|MAX|3.56|matched / pending|
+|466037||COA|MAX|3.56|matched / newer than the 2017 flight, form and exterior inferred|
 |466059||COA|MAX|13.34|matched / pending|
-|466061||COA|MAX|2.92|matched / pending|
+|466061||COA|MAX|2.92|matched / 2017 roof comparison, exterior inferred|
 |466075||COA|MAX|16.86|matched / pending|
 |466129||COA|MAX|22.61|matched / pending|
 |466150||COA|MAX|44.10|matched / pending|
@@ -1146,49 +1150,49 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |466204||COA|MAX|2.57|matched / pending|
 |466208||COA|MAX|6.75|matched / pending|
 |466230||COA|MAX|21.72|matched / pending|
-|466239||COA|MAX|3.82|matched / pending|
+|466239||COA|MAX|3.82|matched / 2017 roof comparison, exterior inferred|
 |466339||COA|MAX|13.84|matched / pending|
 |466346||COA|MAX|12.27|matched / pending|
 |466347||COA|MAX|15.26|matched / pending|
 |466397||COA|MAX|8.36|matched / pending|
 |466432||COA|MAX|7.10|matched / pending|
 |466471|Carriage house|COA|MAX|12.12|matched / 2017 roof fit|
-|466472||COA|MAX|5.12|matched / pending|
+|466472||COA|MAX|5.12|matched / 2017 roof comparison, exterior inferred|
 |466495||COA|MAX|12.20|matched / pending|
 |466559||COA|MAX|7.67|matched / pending|
-|466560||COA|MAX|2.78|matched / pending|
+|466560||COA|MAX|2.78|matched / newer than the 2017 flight, form and exterior inferred|
 |466587||COA|MAX|4.57|matched / pending|
-|466589||COA|MAX|6.25|matched / pending|
+|466589||COA|MAX|6.25|matched / 2017 roof comparison, exterior inferred|
 |466649||COA|MAX|4.36|matched / pending|
 |466655||COA|MAX|8.37|matched / pending|
-|466684||COA|MAX|3.18|matched / pending|
+|466684||COA|MAX|3.18|matched / 2017 roof comparison, exterior inferred|
 |466687||COA|MAX|28.42|matched / pending|
 |466755||COA|MAX|5.29|matched / pending|
 |466764|One American Center|COA|MAX|128.23|matched / 2017 roof fit|
-|466792||COA|MAX|10.36|matched / pending|
+|466792||COA|MAX|10.36|matched / 2017 roof comparison, exterior inferred|
 |466798||COA|MAX|10.20|matched / pending|
 |466806||COA|MAX|8.33|matched / pending|
-|466858||COA|estimate|4.00|matched / pending|
+|466858||COA|estimate|4.00|matched / newer than the 2017 flight, form and exterior inferred|
 |466891||COA|MAX|3.40|matched / pending|
-|466917||COA|MAX|7.42|matched / pending|
-|466943||COA|MAX|6.75|matched / pending|
+|466917||COA|MAX|7.42|matched / 2017 roof comparison, exterior inferred|
+|466943||COA|MAX|6.75|matched / 2017 roof comparison, exterior inferred|
 |466950||COA|MAX|11.23|matched / pending|
 |466983||COA|MAX|8.07|matched / pending|
 |467878||COA|MAX|2.06|matched / pending|
-|467903||COA|MAX|4.13|matched / pending|
+|467903||COA|MAX|4.13|matched / 2017 roof comparison, exterior inferred|
 |467992||COA|MAX|5.00|matched / pending|
 |468019||COA|MAX|2.69|matched / pending|
 |468112||COA|MAX|4.28|matched / pending|
 |468129||COA|MAX|3.11|matched / pending|
 |468136||COA|MAX|3.79|matched / pending|
 |468158||COA|MAX|3.81|matched / pending|
-|468163||COA|MAX|9.48|matched / pending|
+|468163||COA|MAX|9.48|matched / newer than the 2017 flight, form and exterior inferred|
 |468166||COA|MAX|59.64|matched / pending|
-|468173||COA|MAX|2.50|matched / pending|
+|468173||COA|MAX|2.50|matched / newer than the 2017 flight, form and exterior inferred|
 |470072||COA|MAX|13.68|matched / pending|
 |470086||COA|MAX|7.72|matched / pending|
 |470128||COA|MAX|6.74|matched / pending|
-|470142||COA|MAX|7.87|matched / pending|
+|470142||COA|MAX|7.87|matched / 2017 roof comparison, exterior inferred|
 |470152||COA|MAX|11.99|matched / pending|
 |470222||COA|MAX|2.75|matched / pending|
 |470235|Union on 24th|COA|elevations|97.54|matched / target|
@@ -1204,12 +1208,12 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |484184||COA|MAX|2.71|matched / pending|
 |484191||COA|MAX|9.45|matched / pending|
 |484193||COA|MAX|5.45|matched / pending|
-|484263||COA|MAX|9.89|matched / pending|
+|484263||COA|MAX|9.89|matched / 2017 roof comparison, exterior inferred|
 |484299||COA|MAX|5.20|matched / pending|
-|484338||COA|MAX|9.51|matched / pending|
+|484338||COA|MAX|9.51|matched / 2017 roof comparison, exterior inferred|
 |484377||COA|MAX|8.51|matched / pending|
 |484600||COA|MAX|12.13|matched / pending|
-|484640||COA|MAX|5.59|matched / pending|
+|484640||COA|MAX|5.59|matched / 2017 roof comparison, exterior inferred|
 |484678||COA|MAX|4.06|matched / pending|
 |484690||COA|MAX|48.49|matched / pending|
 |484696||COA|MAX|10.88|matched / pending|
@@ -1221,10 +1225,10 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |484837||COA|MAX|6.82|matched / pending|
 |484883||COA|MAX|7.25|matched / pending|
 |484917||COA|MAX|8.91|matched / pending|
-|484949||COA|MAX|5.84|matched / pending|
+|484949||COA|MAX|5.84|matched / 2017 roof comparison, exterior inferred|
 |484981||COA|MAX|5.70|matched / pending|
 |484990||COA|MAX|8.19|matched / pending|
-|485024||COA|MAX|7.85|matched / pending|
+|485024||COA|MAX|7.85|matched / 2017 roof comparison, exterior inferred|
 |485071||COA|MAX|8.16|matched / pending|
 |485079||COA|MAX|7.96|matched / pending|
 |485091||COA|MAX|4.92|matched / pending|
@@ -1234,7 +1238,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |485160||COA|MAX|11.32|matched / pending|
 |485164||COA|MAX|4.04|matched / pending|
 |485181||COA|MAX|4.73|matched / pending|
-|485196||COA|MAX|3.45|matched / pending|
+|485196||COA|MAX|3.45|matched / newer than the 2017 flight, form and exterior inferred|
 |485226||COA|MAX|22.87|matched / pending|
 |485237|1003 Rio Grande C|COA|MAX|6.21|matched / 2017 roof comparison, exterior inferred in part|
 |485242||COA|MAX|30.38|matched / pending|
@@ -1244,7 +1248,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |485344||COA|MAX|6.09|matched / pending|
 |485399||COA|MAX|2.94|matched / pending|
 |485414||COA|MAX|3.91|matched / pending|
-|485420||COA|MAX|8.29|matched / pending|
+|485420||COA|MAX|8.29|matched / 2017 roof comparison, exterior inferred|
 |485427||COA|MAX|9.95|matched / pending|
 |485447|805 West Avenue|COA|MAX|8.14|matched / 2017 roof comparison, exterior inferred in part|
 |485466||COA|MAX|54.45|matched / pending|
@@ -1259,7 +1263,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |485616||COA|MAX|47.67|matched / pending|
 |485666||COA|MAX|12.09|matched / pending|
 |485700||COA|MAX|9.11|matched / pending|
-|485709||COA|MAX|6.73|matched / pending|
+|485709||COA|MAX|6.73|matched / 2017 roof comparison, exterior inferred|
 |485835||COA|MAX|8.59|matched / pending|
 |485844||COA|MAX|10.20|matched / pending|
 |485847||COA|MAX|12.20|matched / pending|
@@ -1268,20 +1272,20 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |485892||COA|MAX|5.96|matched / pending|
 |485952||COA|MAX|11.95|matched / pending|
 |485958||COA|MAX|9.13|matched / pending|
-|485959||COA|MAX|8.19|matched / pending|
+|485959||COA|MAX|8.19|matched / 2017 roof comparison, exterior inferred|
 |485966||COA|MAX|2.90|matched / pending|
 |485987||COA|MAX|4.71|matched / pending|
-|486011||COA|MAX|9.34|matched / pending|
-|486023||COA|MAX|2.35|matched / pending|
+|486011||COA|MAX|9.34|matched / 2017 roof comparison, exterior inferred|
+|486023||COA|MAX|2.35|matched / 2017 roof comparison, exterior inferred|
 |486038||COA|MAX|7.35|matched / pending|
 |486057||COA|MAX|9.04|matched / pending|
-|486084||COA|MAX|8.65|matched / pending|
+|486084||COA|MAX|8.65|matched / 2017 roof comparison, exterior inferred|
 |486121||COA|MAX|19.55|matched / pending|
 |486149|700 Rio Grande|COA|MAX|9.89|matched / 2017 roof comparison, exterior inferred in part|
 |486167|Nueces alley outbuilding|COA|MAX|8.05|matched / 2017 roof comparison, use uncertain|
 |486186||COA|MAX|5.67|matched / pending|
 |486246||COA|MAX|23.04|matched / pending|
-|486248||COA|MAX|4.43|matched / pending|
+|486248||COA|MAX|4.43|matched / 2017 roof comparison, exterior inferred|
 |486265||COA|MAX|6.94|matched / pending|
 |486271||COA|MAX|3.13|matched / pending|
 |486277||COA|MAX|73.79|matched / pending|
@@ -1297,7 +1301,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |486578||COA|MAX|4.28|matched / pending|
 |486594||COA|MAX|3.57|matched / pending|
 |486602||COA|MAX|9.34|matched / pending|
-|486605||COA|MAX|5.36|matched / pending|
+|486605||COA|MAX|5.36|matched / 2017 roof comparison, exterior inferred|
 |486621||COA|MAX|8.53|matched / pending|
 |486623||COA|MAX|10.52|matched / pending|
 |486626||COA|MAX|6.02|matched / pending|
@@ -1325,32 +1329,32 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |487309||COA|MAX|8.30|matched / pending|
 |487324||COA|MAX|6.84|matched / pending|
 |487353||COA|MAX|16.79|matched / pending|
-|487369||COA|MAX|6.67|matched / pending|
+|487369||COA|MAX|6.67|matched / 2017 roof comparison, exterior inferred|
 |487370||COA|MAX|13.73|matched / pending|
 |487405||COA|MAX|4.11|matched / pending|
-|487482||COA|MAX|9.88|matched / pending|
+|487482||COA|MAX|9.88|matched / 2017 roof comparison, exterior inferred|
 |487485||COA|MAX|12.21|matched / pending|
 |487497||COA|MAX|11.96|matched / pending|
 |487501||COA|MAX|22.38|matched / pending|
 |487578||COA|MAX|4.89|matched / pending|
 |487644||COA|MAX|5.29|matched / pending|
 |487664||COA|MAX|4.72|matched / pending|
-|487771||COA|MAX|9.67|matched / pending|
-|487807||COA|MAX|5.95|matched / pending|
+|487771||COA|MAX|9.67|matched / newer than the 2017 flight, form and exterior inferred|
+|487807||COA|MAX|5.95|matched / 2017 roof comparison, exterior inferred|
 |487808|West Sixth and Nueces corner bar|COA|MAX|4.42|matched / 2017 roof comparison|
 |487825||COA|MAX|7.58|matched / pending|
-|487839||COA|MAX|4.84|matched / pending|
-|487840||COA|MAX|5.67|matched / pending|
+|487839||COA|MAX|4.84|matched / 2017 roof comparison, exterior inferred|
+|487840||COA|MAX|5.67|matched / 2017 roof comparison, exterior inferred|
 |487843||COA|MAX|4.31|matched / pending|
 |487907||COA|MAX|3.56|matched / pending|
 |488003||COA|MAX|9.09|matched / pending|
 |488134||COA|MAX|5.16|matched / pending|
-|488149||COA|MAX|18.44|matched / pending|
+|488149||COA|MAX|18.44|matched / newer than the 2017 flight, form and exterior inferred|
 |488191||COA|MAX|2.91|matched / pending|
 |488208|West court structure|COA|MAX|3.73|matched / pending|
 |488225||COA|MAX|22.69|matched / pending|
 |488284||COA|MAX|3.05|matched / pending|
-|488303||COA|MAX|3.57|matched / pending|
+|488303||COA|MAX|3.57|matched / newer than the 2017 flight, form and exterior inferred|
 |488347||COA|MAX|11.63|matched / pending|
 |488372||COA|MAX|4.67|matched / pending|
 |488442||COA|MAX|2.12|matched / pending|
@@ -1360,7 +1364,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |490461||COA|MAX|57.67|matched / pending|
 |490474|Police garage north of East Eighth|COA|MAX|9.56|matched / 2017 roof comparison, exterior inferred in part|
 |490564||COA|MAX|7.66|matched / pending|
-|490573||COA|MAX|8.60|matched / pending|
+|490573||COA|MAX|8.60|matched / 2017 roof comparison, exterior inferred|
 |490581||COA|MAX|81.54|matched / pending|
 |490585||COA|MAX|9.01|matched / pending|
 |490606||COA|MAX|9.58|matched / pending|
@@ -1379,10 +1383,10 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |501898||COA|MAX|2.77|matched / pending|
 |501985||COA|MAX|6.91|matched / pending|
 |502006||COA|MAX|25.73|matched / pending|
-|502010||COA|MAX|64.24|matched / pending|
+|502010|Stephen F. Austin Building|COA|MAX|64.24|matched / 2017 roof, photographed facade|
 |502034||COA|MAX|13.55|matched / pending|
 |502037||COA|MAX|2.90|matched / pending|
-|502047||COA|MAX|18.65|matched / pending|
+|502047|Guadalupe shops north of Dean Keeton|COA|MAX|18.65|matched / 2017 roof tiers, fronts inferred|
 |502050||COA|MAX|15.08|matched / pending|
 |502058||COA|MAX|5.44|matched / pending|
 |502069||COA|MAX|29.98|matched / pending|
@@ -1395,11 +1399,11 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |502366||COA|MAX|27.23|matched / pending|
 |502376||COA|MAX|3.34|matched / pending|
 |502381||COA|MAX|3.62|matched / pending|
-|502441||COA|MAX|6.01|matched / pending|
+|502441||COA|MAX|6.01|matched / 2017 roof comparison, exterior inferred|
 |502450|1100 Nueces|COA|MAX|8.87|matched / 2017 roof comparison, estimated finish|
 |502499||COA|MAX|3.61|matched / pending|
 |502500||COA|MAX|3.90|matched / pending|
-|502579||COA|MAX|9.39|matched / pending|
+|502579||COA|MAX|9.39|matched / 2017 roof comparison, exterior inferred|
 |502598|West Eighth county garage|COA|MAX|31.99|matched / 2017 roof comparison|
 |502611||COA|MAX|7.89|matched / pending|
 |502635||COA|MAX|8.31|matched / pending|
@@ -1411,7 +1415,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |502691||COA|MAX|2.42|matched / pending|
 |502747||COA|MAX|5.23|matched / pending|
 |502761||COA|MAX|7.70|matched / pending|
-|502811||COA|MAX|6.46|matched / pending|
+|502811||COA|MAX|6.46|matched / 2017 roof comparison, exterior inferred|
 |502812||COA|MAX|5.18|matched / pending|
 |502823||COA|MAX|4.99|matched / pending|
 |502843||COA|MAX|5.59|matched / pending|
@@ -1422,9 +1426,9 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |502986|902 Rio Grande|COA|MAX|7.05|matched / 2017 roof comparison, exterior inferred in part|
 |502991||COA|MAX|6.51|matched / pending|
 |502996||COA|MAX|4.14|matched / pending|
-|503002||COA|MAX|8.25|matched / pending|
+|503002||COA|MAX|8.25|matched / 2017 roof comparison, exterior inferred|
 |503010|Littlefield Lofts and garages|COA|MAX|29.04|matched / 2017 roof fit|
-|503017||COA|MAX|5.46|matched / pending|
+|503017||COA|MAX|5.46|matched / 2017 roof comparison, exterior inferred|
 |503025||COA|MAX|14.15|matched / pending|
 |503029||COA|MAX|5.29|matched / pending|
 |503045||COA|MAX|4.80|matched / pending|
@@ -1432,9 +1436,9 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |503124||COA|MAX|6.05|matched / pending|
 |503131||COA|MAX|73.17|matched / pending|
 |503153||COA|MAX|8.23|matched / pending|
-|503173||COA|MAX|5.81|matched / pending|
-|503199||COA|MAX|3.27|matched / pending|
-|503213||COA|MAX|4.90|matched / pending|
+|503173||COA|MAX|5.81|matched / 2017 roof comparison, exterior inferred|
+|503199||COA|MAX|3.27|matched / newer than the 2017 flight, form and exterior inferred|
+|503213||COA|MAX|4.90|matched / 2017 roof comparison, exterior inferred|
 |503222||COA|MAX|6.06|matched / pending|
 |503256||COA|MAX|5.15|matched / pending|
 |503263||COA|MAX|11.15|matched / pending|
@@ -1448,21 +1452,21 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |503402|North–Evans Chateau|COA|MAX|25.26|matched / 2017 roof comparison|
 |503420|301 to 311 East Fifth and Hotel Trinity|COA|MAX|28.91|mixed ages / east hotel height estimated|
 |503426||COA|MAX|11.09|matched / pending|
-|503450||COA|MAX|10.09|matched / pending|
+|503450||COA|MAX|10.09|matched / 2017 roof comparison, exterior inferred|
 |503455||COA|MAX|7.53|matched / pending|
 |503474||COA|MAX|24.85|matched / pending|
 |503486||COA|MAX|7.08|matched / pending|
 |503487||COA|MAX|5.21|matched / pending|
 |503527||COA|MAX|6.36|matched / pending|
-|503535||COA|MAX|9.00|matched / pending|
-|503551||COA|MAX|5.57|matched / pending|
+|503535||COA|MAX|9.00|matched / 2017 roof comparison, exterior inferred|
+|503551||COA|MAX|5.57|matched / 2017 roof comparison, exterior inferred|
 |503585||COA|MAX|10.17|matched / pending|
 |503596||COA|MAX|11.26|matched / pending|
 |503625|707 West Tenth B|COA|MAX|4.05|matched / 2017 roof comparison, exterior inferred in part|
 |503672||COA|MAX|20.13|matched / pending|
 |503673||COA|MAX|16.79|matched / pending|
 |503676|Posada del Rey|COA|MAX|17.09|matched / 2017 roof comparison|
-|503685||COA|MAX|2.44|matched / pending|
+|503685||COA|MAX|2.44|matched / 2017 roof comparison, exterior inferred|
 |503687||COA|MAX|10.95|matched / pending|
 |503720||COA|MAX|5.96|matched / pending|
 |503738||COA|MAX|5.97|matched / pending|
@@ -1473,19 +1477,19 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |503852||COA|MAX|10.46|matched / pending|
 |503864||COA|MAX|3.04|matched / pending|
 |503936||COA|MAX|14.11|matched / pending|
-|503952||COA|MAX|6.71|matched / pending|
+|503952||COA|MAX|6.71|matched / 2017 roof comparison, exterior inferred|
 |503955||COA|MAX|8.07|matched / pending|
-|504014||COA|MAX|40.60|matched / pending|
+|504014|Stadium south end zone|COA|MAX|40.60|matched / no lidar, height and facade inferred|
 |504025||COA|MAX|8.45|matched / pending|
 |504039||COA|MAX|29.93|matched / pending|
 |504094||COA|MAX|11.83|matched / pending|
 |504145|Former Statesman printing plant|COA|MAX|30.11|matched / 2017 roof fit|
-|504172||COA|MAX|3.15|matched / pending|
+|504172||COA|MAX|3.15|matched / 2017 roof comparison, exterior inferred|
 |504193|The Austonian|COA|CVU|208.18|matched / target|
 |504223||COA|MAX|11.49|matched / pending|
 |504227||COA|MAX|11.58|matched / pending|
 |504250||COA|MAX|8.94|matched / pending|
-|504272||COA|MAX|3.76|matched / pending|
+|504272||COA|MAX|3.76|matched / 2017 roof comparison, exterior inferred|
 |504304|700 Lavaca county offices|COA|MAX|67.79|matched / 2017 roof comparison|
 |504311||COA|MAX|25.80|matched / pending|
 |504319||COA|MAX|5.36|matched / pending|
@@ -1493,7 +1497,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |504334||COA|MAX|15.24|matched / pending|
 |504340||COA|MAX|46.78|matched / pending|
 |504344||COA|MAX|12.85|matched / pending|
-|504442||COA|MAX|5.41|matched / pending|
+|504442||COA|MAX|5.41|matched / 2017 roof comparison, exterior inferred|
 |504464||COA|MAX|6.50|matched / pending|
 |504498||COA|MAX|5.20|matched / pending|
 |504507||COA|MAX|7.08|matched / pending|
@@ -1501,18 +1505,18 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |504518||COA|MAX|28.48|matched / pending|
 |504521||COA|MAX|28.84|matched / pending|
 |504571||COA|MAX|12.04|matched / pending|
-|504631||COA|MAX|3.30|matched / pending|
+|504631||COA|MAX|3.30|matched / newer than the 2017 flight, form and exterior inferred|
 |504647||COA|MAX|3.22|matched / pending|
 |504712||COA|MAX|5.09|matched / pending|
 |504724||COA|MAX|11.74|matched / pending|
 |504746||COA|MAX|3.92|matched / pending|
 |504817||COA|MAX|3.05|matched / pending|
 |504842||COA|MAX|5.42|matched / pending|
-|504852||COA|MAX|7.16|matched / pending|
+|504852||COA|MAX|7.16|matched / 2017 roof comparison, exterior inferred|
 |504868|Third and Trinity corner|COA|MAX|12.20|matched / 2017 roof fit|
 |504872||COA|MAX|9.27|matched / pending|
 |504892||COA|MAX|3.50|matched / pending|
-|504902||COA|MAX|19.15|matched / pending|
+|504902||COA|MAX|19.15|matched / 2017 roof comparison, exterior inferred|
 |504905||COA|MAX|2.83|matched / pending|
 |504917||COA|MAX|18.11|matched / pending|
 |504966||COA|MAX|6.17|matched / pending|
@@ -1529,23 +1533,23 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |505243||COA|MAX|21.91|matched / pending|
 |505253||COA|MAX|2.27|matched / pending|
 |505265|901–919 Congress|COA|MAX|66.42|matched / 2017 roof fit|
-|505291||COA|MAX|10.37|matched / pending|
-|505303||COA|MAX|7.67|matched / pending|
+|505291||COA|MAX|10.37|matched / newer than the 2017 flight, form and exterior inferred|
+|505303||COA|MAX|7.67|matched / 2017 roof comparison, exterior inferred|
 |505374||COA|MAX|8.86|matched / pending|
-|505433||COA|MAX|5.96|matched / pending|
+|505433||COA|MAX|5.96|matched / 2017 roof comparison, exterior inferred|
 |505435||COA|MAX|7.87|matched / pending|
-|505467||COA|MAX|9.00|matched / pending|
+|505467|Guadalupe 1900 block shops|COA|MAX|9.00|matched / 2017 roof tiers, fronts inferred|
 |505490||COA|MAX|2.73|matched / pending|
 |505495||COA|MAX|3.57|matched / pending|
 |505546||COA|MAX|11.13|matched / pending|
 |505562||COA|MAX|9.48|matched / pending|
-|505597||COA|MAX|38.11|matched / pending|
+|505597||COA|MAX|38.11|matched / newer than the 2017 flight, form and exterior inferred|
 |505680||COA|MAX|30.24|matched / pending|
 |505683||COA|MAX|32.64|matched / pending|
 |505747|Accessory structure 505747|COA|MAX|3.17|matched / small core, estimated finish|
-|505753||COA|MAX|4.49|matched / pending|
+|505753||COA|MAX|4.49|matched / 2017 roof comparison, exterior inferred|
 |505782||COA|MAX|10.33|matched / pending|
-|505801||COA|MAX|6.22|matched / pending|
+|505801||COA|MAX|6.22|matched / 2017 roof comparison, exterior inferred|
 |505838||COA|MAX|7.14|matched / pending|
 |505860||COA|MAX|15.83|matched / pending|
 |505874||COA|MAX|14.04|matched / pending|
@@ -1553,27 +1557,27 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |505891||COA|MAX|9.20|matched / pending|
 |505892||COA|MAX|57.59|matched / pending|
 |505907|Waller Creek Boathouse|COA|MAX|15.30|matched / 2017 roof fit|
-|505912||COA|MAX|2.72|matched / pending|
-|505972||COA|MAX|10.03|matched / pending|
+|505912||COA|MAX|2.72|matched / 2017 roof comparison, exterior inferred|
+|505972||COA|MAX|10.03|matched / 2017 roof comparison, exterior inferred|
 |505989||COA|MAX|49.64|matched / pending|
 |506043||COA|MAX|2.73|matched / pending|
 |506057||COA|MAX|11.29|matched / pending|
-|506091||COA|MAX|9.70|matched / pending|
+|506091||COA|MAX|9.70|matched / 2017 roof comparison, exterior inferred|
 |506098||COA|MAX|3.13|matched / pending|
 |506099||COA|MAX|4.78|matched / pending|
 |506126|West Avenue utility shed|COA|MAX|3.13|matched / sparse returns, inferred shed|
 |506154||COA|MAX|3.38|matched / pending|
 |506160||COA|MAX|26.77|matched / pending|
-|506186||COA|MAX|3.41|matched / pending|
-|506205||COA|MAX|45.34|matched / pending|
+|506186||COA|MAX|3.41|matched / 2017 roof comparison, exterior inferred|
+|506205||COA|MAX|45.34|matched / 2017 roof comparison, exterior inferred|
 |506215||COA|MAX|5.51|matched / pending|
-|506219||COA|MAX|3.15|matched / pending|
+|506219||COA|MAX|3.15|matched / 2017 roof comparison, exterior inferred|
 |506230||COA|MAX|9.16|matched / pending|
 |506234||COA|MAX|8.02|matched / pending|
 |506281|Eleventh lane structure|COA|MAX|9.60|matched / sparse roof sample, inferred exterior|
 |506315||COA|MAX|8.23|matched / pending|
 |506317||COA|MAX|6.92|matched / pending|
-|506322||COA|MAX|6.61|matched / pending|
+|506322||COA|MAX|6.61|matched / 2017 roof comparison, exterior inferred|
 |506332||COA|MAX|2.25|matched / pending|
 |506345||COA|MAX|3.23|matched / pending|
 |506378||COA|MAX|10.01|matched / pending|
@@ -1583,7 +1587,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |506490||COA|MAX|11.73|matched / pending|
 |506528||COA|MAX|24.06|matched / pending|
 |506545||COA|MAX|2.67|matched / pending|
-|506547||COA|MAX|6.37|matched / pending|
+|506547||COA|MAX|6.37|matched / 2017 roof comparison, exterior inferred|
 |506548||COA|MAX|46.59|matched / pending|
 |506563|701 Rio|COA|MAX|21.96|matched / post-flight exterior study|
 |506568||COA|MAX|9.52|matched / pending|
@@ -1594,13 +1598,13 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |506762||COA|MAX|5.08|matched / pending|
 |506765||COA|MAX|7.71|matched / pending|
 |506791||COA|MAX|7.55|matched / pending|
-|506845||COA|MAX|2.78|matched / pending|
+|506845||COA|MAX|2.78|matched / 2017 roof comparison, exterior inferred|
 |506898||COA|MAX|4.42|matched / pending|
-|506899||COA|MAX|5.49|matched / pending|
+|506899||COA|MAX|5.49|matched / 2017 roof comparison, exterior inferred|
 |506944||COA|MAX|5.04|matched / pending|
 |506959||COA|MAX|3.92|matched / pending|
 |506996||COA|MAX|10.27|matched / pending|
-|507023||COA|MAX|9.33|matched / pending|
+|507023||COA|MAX|9.33|matched / 2017 roof comparison, exterior inferred|
 |507024||COA|MAX|4.77|matched / pending|
 |507047|More Home Slice|COA|MAX|6.55|matched / pending|
 |507084||COA|MAX|2.41|matched / pending|
@@ -1611,61 +1615,61 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |507225||COA|MAX|7.74|matched / pending|
 |507268||COA|MAX|3.13|matched / pending|
 |507295|Probable 1106 San Antonio B|COA|MAX|10.14|matched / 2017 roof comparison, estimated finish|
-|507325||COA|MAX|6.53|matched / pending|
+|507325||COA|MAX|6.53|matched / 2017 roof comparison, exterior inferred|
 |507336||COA|MAX|60.72|matched / pending|
-|507339||COA|MAX|3.58|matched / pending|
-|507340||COA|MAX|7.22|matched / pending|
-|507345||COA|MAX|9.59|matched / pending|
+|507339||COA|MAX|3.58|matched / 2017 roof comparison, exterior inferred|
+|507340||COA|MAX|7.22|matched / 2017 roof comparison, exterior inferred|
+|507345||COA|MAX|9.59|matched / 2017 roof comparison, exterior inferred|
 |507348||COA|MAX|11.22|matched / pending|
 |507353||COA|MAX|36.21|matched / pending|
-|507389||COA|MAX|2.89|matched / pending|
+|507389||COA|MAX|2.89|matched / newer than the 2017 flight, form and exterior inferred|
 |507393||COA|MAX|6.62|matched / pending|
 |507394||COA|MAX|3.72|matched / pending|
 |507397|809 West Avenue|COA|MAX|8.38|matched / 2017 roof comparison, exterior inferred in part|
 |507407|803 West Avenue|COA|MAX|7.11|matched / 2017 roof comparison, exterior inferred in part|
-|507419||COA|MAX|27.30|matched / pending|
-|507420||COA|MAX|3.79|matched / pending|
-|507448||COA|MAX|10.60|matched / pending|
+|507419||COA|MAX|27.30|matched / 2017 roof comparison, exterior inferred|
+|507420||COA|MAX|3.79|matched / 2017 roof comparison, exterior inferred|
+|507448||COA|MAX|10.60|matched / 2017 roof comparison, exterior inferred|
 |507472||COA|MAX|5.50|matched / pending|
-|507546||COA|MAX|12.27|matched / pending|
+|507546||COA|MAX|12.27|matched / 2017 roof comparison, exterior inferred|
 |507549||COA|MAX|3.86|matched / pending|
-|507594||COA|MAX|7.36|matched / pending|
+|507594||COA|MAX|7.36|matched / 2017 roof comparison, exterior inferred|
 |507598||COA|MAX|5.44|matched / pending|
 |507601||COA|MAX|10.02|matched / pending|
 |507616|Lakefront annex|COA|MAX|36.96|matched / 2017 roof fit|
 |507630||COA|MAX|7.92|matched / pending|
 |507672||COA|MAX|10.17|matched / pending|
-|507693||COA|MAX|7.21|matched / pending|
+|507693||COA|MAX|7.21|matched / 2017 roof comparison, exterior inferred|
 |507697|1007 West Avenue|COA|MAX|10.91|matched / 2017 roof comparison, exterior inferred in part|
 |507730|509 West Twelfth|COA|MAX|8.89|matched / 2017 roof comparison, estimated finish|
 |507803||COA|MAX|10.97|matched / pending|
 |507818||COA|MAX|5.26|matched / pending|
 |507823|606 West Eleventh|COA|MAX|14.42|matched / 2017 roof comparison, estimated finish|
 |507834||COA|MAX|7.52|matched / pending|
-|507859||COA|MAX|6.46|matched / pending|
+|507859||COA|MAX|6.46|matched / 2017 roof comparison, exterior inferred|
 |507893||COA|MAX|18.69|matched / pending|
 |507924|UT System headquarters|COA|MAX|83.46|matched / 2017 roof comparison|
 |507945||COA|MAX|6.55|matched / pending|
 |508033|1107 Nueces pair|COA|MAX|8.59|matched / 2017 roof comparison, estimated finish|
 |508060|Brazos Place and Ninth Street wing|COA|MAX|45.40|matched / 2017 roof fit|
-|508084||COA|MAX|8.30|matched / pending|
+|508084||COA|MAX|8.30|matched / 2017 roof comparison, exterior inferred|
 |508087||COA|MAX|8.49|matched / pending|
 |508093||COA|MAX|10.37|matched / pending|
 |508176||COA|MAX|11.73|matched / pending|
-|508206||COA|MAX|6.14|matched / pending|
+|508206||COA|MAX|6.14|matched / 2017 roof comparison, exterior inferred|
 |508213||COA|MAX|2.43|matched / pending|
 |508247||COA|MAX|7.16|matched / pending|
 |508253||COA|MAX|8.28|matched / pending|
 |508267||COA|MAX|9.65|matched / pending|
-|508276||COA|MAX|5.18|matched / pending|
+|508276||COA|MAX|5.18|matched / 2017 roof comparison, exterior inferred|
 |508284||COA|MAX|4.13|matched / pending|
 |508296||COA|MAX|8.64|matched / pending|
 |508301||COA|MAX|8.35|matched / pending|
-|508335||COA|MAX|3.37|matched / pending|
+|508335||COA|MAX|3.37|matched / 2017 roof comparison, exterior inferred|
 |508346||COA|MAX|5.15|matched / pending|
 |508353||COA|MAX|11.28|matched / pending|
 |510459||COA|MAX|6.71|matched / pending|
-|510480||COA|MAX|3.81|matched / pending|
+|510480||COA|MAX|3.81|matched / newer than the 2017 flight, form and exterior inferred|
 |510490||COA|estimate|4.00|matched / pending|
 |510510||COA|MAX|2.52|matched / pending|
 |510512||COA|MAX|4.35|matched / pending|
@@ -1676,7 +1680,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |510740||COA|MAX|2.68|matched / pending|
 |510794||COA|MAX|2.62|matched / pending|
 |510848||COA|MAX|4.46|matched / pending|
-|510900||COA|MAX|3.46|matched / pending|
+|510900||COA|MAX|3.46|matched / 2017 roof comparison, exterior inferred|
 |510955||COA|MAX|2.73|matched / pending|
 |512683||COA|MAX|15.13|matched / pending|
 |512700||COA|MAX|5.59|matched / pending|
@@ -1684,7 +1688,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |512710||COA|MAX|11.51|matched / pending|
 |512794|221 East Ninth|COA|MAX|17.56|matched / 2017 roof comparison|
 |512809||COA|MAX|2.88|matched / pending|
-|512818||COA|MAX|22.99|matched / pending|
+|512818||COA|MAX|22.99|matched / 2017 roof comparison, exterior inferred|
 |512851||COA|MAX|4.20|matched / pending|
 |512858||COA|MAX|44.36|matched / pending|
 |512859|Fannie Moss Miller House at 900 Rio Grande|COA|MAX|9.82|matched / 2017 roof comparison, exterior inferred in part|
@@ -1700,7 +1704,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |525167||COA|MAX|7.60|matched / pending|
 |525176||COA|MAX|8.85|matched / pending|
 |525255||COA|MAX|2.98|matched / pending|
-|525265||COA|MAX|5.04|matched / pending|
+|525265||COA|MAX|5.04|matched / 2017 roof comparison, exterior inferred|
 |525269||COA|MAX|8.31|matched / pending|
 |525341||COA|MAX|59.49|matched / pending|
 |525423||COA|MAX|5.26|matched / pending|
@@ -1711,17 +1715,17 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |525542||COA|MAX|7.79|matched / pending|
 |525552||COA|MAX|5.82|matched / pending|
 |525554||COA|MAX|10.25|matched / pending|
-|525558||COA|MAX|10.75|matched / pending|
-|525568||COA|MAX|6.63|matched / pending|
-|525587||COA|MAX|8.99|matched / pending|
+|525558||COA|MAX|10.75|matched / newer than the 2017 flight, form and exterior inferred|
+|525568||COA|MAX|6.63|matched / 2017 roof comparison, exterior inferred|
+|525587||COA|MAX|8.99|matched / 2017 roof comparison, exterior inferred|
 |525591||COA|MAX|4.08|matched / pending|
-|525624||COA|MAX|4.90|matched / pending|
+|525624||COA|MAX|4.90|matched / 2017 roof comparison, exterior inferred|
 |525638||COA|MAX|5.81|matched / pending|
 |525639||COA|MAX|6.73|matched / pending|
 |525651||COA|MAX|24.62|matched / pending|
 |525659|West Eighth lower house|COA|MAX|10.14|matched / 2017 roof comparison, estimated finish|
 |525668||COA|MAX|7.88|matched / pending|
-|525712||COA|MAX|3.70|matched / pending|
+|525712||COA|MAX|3.70|matched / 2017 roof comparison, exterior inferred|
 |525738||COA|MAX|57.74|matched / pending|
 |525784||COA|MAX|7.74|matched / pending|
 |525837||COA|MAX|8.00|matched / pending|
@@ -1735,7 +1739,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |526092||COA|MAX|13.19|matched / pending|
 |526134||COA|MAX|15.76|matched / pending|
 |526158||COA|MAX|11.48|matched / pending|
-|526168||COA|MAX|29.97|matched / pending|
+|526168||COA|MAX|29.97|matched / newer than the 2017 flight, form and exterior inferred|
 |526200||COA|MAX|8.19|matched / pending|
 |526236||COA|MAX|41.50|matched / pending|
 |526243||COA|MAX|8.88|matched / pending|
@@ -1743,7 +1747,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |526280||COA|MAX|4.46|matched / pending|
 |526295||COA|MAX|15.12|matched / pending|
 |526315||COA|MAX|4.57|matched / pending|
-|526317||COA|MAX|5.54|matched / pending|
+|526317||COA|MAX|5.54|matched / 2017 roof comparison, exterior inferred|
 |526398||COA|MAX|4.02|matched / pending|
 |526399|Tenth Street annex|COA|MAX|10.15|matched / 2017 roof fit|
 |526402||COA|MAX|28.80|matched / pending|
@@ -1751,19 +1755,19 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |526436||COA|MAX|12.37|matched / pending|
 |526440||COA|MAX|10.62|matched / pending|
 |526457||COA|MAX|27.36|matched / pending|
-|526473||COA|MAX|5.43|matched / pending|
+|526473||COA|MAX|5.43|matched / 2017 roof comparison, exterior inferred|
 |526482||COA|MAX|4.51|matched / pending|
 |526530||COA|MAX|2.44|matched / pending|
 |526587||COA|MAX|35.32|matched / pending|
 |526589||COA|MAX|5.84|matched / pending|
 |526673|306 West Ninth|COA|MAX|6.85|matched / 2017 roof comparison|
-|526703||COA|MAX|44.38|matched / pending|
+|526703||COA|MAX|44.38|matched / 2017 roof comparison, exterior inferred|
 |526723||COA|MAX|52.99|matched / pending|
 |526742||COA|MAX|8.81|matched / pending|
 |526807||COA|MAX|10.59|matched / pending|
 |526816||COA|MAX|9.76|matched / pending|
-|526829||COA|MAX|6.74|matched / pending|
-|526844||COA|MAX|5.70|matched / pending|
+|526829||COA|MAX|6.74|matched / 2017 roof comparison, exterior inferred|
+|526844||COA|MAX|5.70|matched / 2017 roof comparison, exterior inferred|
 |526873||COA|MAX|9.58|matched / pending|
 |526952||COA|MAX|6.17|matched / pending|
 |526980||COA|MAX|4.01|matched / pending|
@@ -1772,7 +1776,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |527147||COA|MAX|7.71|matched / pending|
 |527154||COA|MAX|9.78|matched / pending|
 |527183||COA|MAX|3.42|matched / pending|
-|527240||COA|MAX|5.70|matched / pending|
+|527240||COA|MAX|5.70|matched / 2017 roof comparison, exterior inferred|
 |527248||COA|MAX|11.13|matched / pending|
 |527303||COA|MAX|3.92|matched / pending|
 |527327||COA|MAX|7.45|matched / pending|
@@ -1786,13 +1790,13 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |527523||COA|MAX|11.27|matched / pending|
 |527540|Travis County Probate Court|COA|MAX|22.84|matched / 2017 roof comparison|
 |527558|Veterans Building and Capital Studios|COA|MAX|24.99|matched / 2017 roof fit|
-|527563||COA|MAX|4.15|matched / pending|
+|527563||COA|MAX|4.15|matched / 2017 roof comparison, exterior inferred|
 |527629||COA|MAX|3.59|matched / pending|
 |527644||COA|MAX|6.50|matched / pending|
 |527672||COA|MAX|7.39|matched / pending|
 |527728||COA|MAX|3.87|matched / pending|
 |527760||COA|MAX|14.51|matched / pending|
-|527841||COA|MAX|10.63|matched / pending|
+|527841||COA|MAX|10.63|matched / 2017 roof comparison, exterior inferred|
 |527903|Fifth and Brazos|COA|MAX|108.84|matched / post-flight exterior study|
 |527909||COA|MAX|32.46|matched / pending|
 |527961||COA|MAX|6.79|matched / pending|
@@ -1807,16 +1811,16 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |528235||COA|MAX|8.70|matched / pending|
 |528236||COA|MAX|10.75|matched / pending|
 |528250|West Second enclosure|COA|estimate|4.00|matched / small core|
-|528264||COA|MAX|4.76|matched / pending|
+|528264||COA|MAX|4.76|matched / 2017 roof comparison, exterior inferred|
 |528301||COA|MAX|25.26|matched / pending|
-|528308||COA|MAX|17.66|matched / pending|
+|528308||COA|MAX|17.66|matched / 2017 roof comparison, exterior inferred|
 |528323||COA|MAX|6.00|matched / pending|
 |528334||COA|MAX|13.12|matched / pending|
 |528395||COA|MAX|28.21|matched / pending|
 |528401|1003 Rio Grande B|COA|MAX|6.07|matched / 2017 roof comparison, exterior inferred in part|
 |528414||COA|MAX|6.38|matched / pending|
 |528450||COA|MAX|11.09|matched / pending|
-|528469||COA|MAX|3.45|matched / pending|
+|528469||COA|MAX|3.45|matched / 2017 roof comparison, exterior inferred|
 |528471|Accessory structure 528471|COA|MAX|2.45|matched / small core, estimated finish|
 |528475||COA|MAX|7.57|matched / pending|
 |528478||COA|MAX|9.57|matched / pending|
@@ -1829,7 +1833,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |528582||COA|MAX|5.75|matched / pending|
 |528613||COA|MAX|8.54|matched / pending|
 |528638|O. Henry Hall|COA|MAX|23.84|matched / 2017 roof fit|
-|528656||COA|MAX|2.79|matched / pending|
+|528656||COA|MAX|2.79|matched / newer than the 2017 flight, form and exterior inferred|
 |528667||COA|MAX|9.15|matched / pending|
 |528680||COA|MAX|8.05|matched / pending|
 |528705||COA|MAX|24.45|matched / pending|
@@ -1840,7 +1844,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |528830||COA|MAX|9.15|matched / pending|
 |528844||COA|MAX|12.50|matched / pending|
 |528868||COA|MAX|10.50|matched / pending|
-|528896||COA|MAX|7.24|matched / pending|
+|528896||COA|MAX|7.24|matched / 2017 roof comparison, exterior inferred|
 |528939|301 Lavaca|COA|MAX|9.89|matched / 2017 roof comparison|
 |528971||COA|MAX|6.38|matched / pending|
 |528975||COA|MAX|7.40|matched / pending|
@@ -1856,14 +1860,14 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |529265||COA|MAX|11.82|matched / pending|
 |529270||COA|MAX|22.57|matched / pending|
 |529282||COA|MAX|12.50|matched / pending|
-|529312||COA|MAX|6.48|matched / pending|
+|529312||COA|MAX|6.48|matched / 2017 roof comparison, exterior inferred|
 |529375||COA|MAX|7.64|matched / pending|
 |529392||COA|MAX|7.62|matched / pending|
-|529473||COA|MAX|9.60|matched / pending|
+|529473||COA|MAX|9.60|matched / 2017 roof comparison, exterior inferred|
 |529482||COA|MAX|7.05|matched / pending|
 |529498|Plaza Lofts, West Fifth venues and Hanover Republic Square|COA|MAX|55.36|matched / mixed 2017 roofs and later tower|
 |529505||COA|MAX|3.29|matched / pending|
-|529575||COA|MAX|3.99|matched / pending|
+|529575||COA|MAX|3.99|matched / 2017 roof comparison, exterior inferred|
 |529585||COA|MAX|5.58|matched / pending|
 |529596||COA|MAX|7.67|matched / pending|
 |529599||COA|MAX|10.64|matched / pending|
@@ -1871,7 +1875,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |529634|Bullock Museum|COA|MAX|34.38|matched / pending|
 |529636||COA|MAX|3.24|matched / pending|
 |529639||COA|MAX|17.44|matched / pending|
-|529648||COA|MAX|2.58|matched / pending|
+|529648||COA|MAX|2.58|matched / newer than the 2017 flight, form and exterior inferred|
 |529649||COA|MAX|3.15|matched / pending|
 |529675||COA|MAX|2.92|matched / pending|
 |529730|505 West Twelfth|COA|MAX|15.53|matched / 2017 roof comparison, estimated finish|
@@ -1880,10 +1884,10 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |529777||COA|MAX|7.75|matched / pending|
 |529789||COA|MAX|8.33|matched / pending|
 |529790||COA|MAX|4.98|matched / pending|
-|529834||COA|MAX|6.51|matched / pending|
+|529834||COA|MAX|6.51|matched / 2017 roof comparison, exterior inferred|
 |529861||COA|MAX|24.73|matched / pending|
-|529877||COA|MAX|6.39|matched / pending|
-|529915||COA|MAX|9.47|matched / pending|
+|529877||COA|MAX|6.39|matched / 2017 roof comparison, exterior inferred|
+|529915||COA|MAX|9.47|matched / 2017 roof comparison, exterior inferred|
 |529950||COA|MAX|4.43|matched / pending|
 |530010||COA|MAX|8.89|matched / pending|
 |530030||COA|MAX|2.61|matched / pending|
@@ -1896,16 +1900,16 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |530223||COA|MAX|6.71|matched / pending|
 |530248||COA|MAX|7.43|matched / pending|
 |530265||COA|MAX|4.46|matched / pending|
-|530287||COA|MAX|9.60|matched / pending|
+|530287||COA|MAX|9.60|matched / 2017 roof comparison, exterior inferred|
 |530305||COA|MAX|4.04|matched / pending|
 |530325||COA|MAX|14.32|matched / pending|
 |530333||COA|MAX|10.50|matched / pending|
 |530335||COA|MAX|7.12|matched / pending|
-|530340||COA|MAX|5.88|matched / pending|
+|530340||COA|MAX|5.88|matched / 2017 roof comparison, exterior inferred|
 |530358||COA|MAX|15.53|matched / pending|
 |530377|Canopy Austin Downtown|COA|MAX|23.03|matched / post-flight exterior study|
-|530381||COA|MAX|3.38|matched / pending|
-|530390||COA|MAX|8.64|matched / pending|
+|530381||COA|MAX|3.38|matched / 2017 roof comparison, exterior inferred|
+|530390||COA|MAX|8.64|matched / 2017 roof comparison, exterior inferred|
 |530392|506 West Eighth|COA|MAX|15.02|matched / 2017 roof comparison, estimated finish|
 |530446||COA|MAX|6.71|matched / pending|
 |531548||COA|MAX|4.84|matched / pending|
@@ -1935,34 +1939,34 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |533897||COA|MAX|11.67|matched / pending|
 |533932||COA|MAX|4.58|matched / pending|
 |533937||COA|MAX|4.95|matched / pending|
-|547778||COA|MAX|6.49|matched / pending|
+|547778||COA|MAX|6.49|matched / 2017 roof comparison, exterior inferred|
 |547780||COA|MAX|7.89|matched / pending|
-|547822||COA|MAX|11.17|matched / pending|
-|547832||COA|MAX|6.03|matched / pending|
+|547822||COA|MAX|11.17|matched / 2017 roof comparison, exterior inferred|
+|547832||COA|MAX|6.03|matched / 2017 roof comparison, exterior inferred|
 |547838||COA|MAX|12.95|matched / pending|
 |547854||COA|MAX|5.09|matched / pending|
 |547872||COA|MAX|4.00|matched / pending|
 |547879|Houghton Carriage House|COA|MAX|10.23|matched / 2017 roof comparison|
 |547955||COA|MAX|6.54|matched / pending|
-|547966||COA|MAX|2.40|matched / pending|
+|547966||COA|MAX|2.40|matched / newer than the 2017 flight, form and exterior inferred|
 |547970||COA|MAX|9.78|matched / pending|
 |548003||COA|MAX|5.49|matched / pending|
 |548055||COA|MAX|11.83|matched / pending|
 |548089||COA|MAX|6.16|matched / pending|
-|548094||COA|MAX|5.16|matched / pending|
-|548119||COA|MAX|12.55|matched / pending|
+|548094||COA|MAX|5.16|matched / 2017 roof comparison, exterior inferred|
+|548119||COA|MAX|12.55|matched / 2017 roof comparison, exterior inferred|
 |548152||COA|MAX|30.67|matched / pending|
-|548176||COA|MAX|9.20|matched / pending|
+|548176||COA|MAX|9.20|matched / newer than the 2017 flight, form and exterior inferred|
 |548197||COA|MAX|8.13|matched / pending|
-|548219||COA|MAX|3.84|matched / pending|
+|548219||COA|MAX|3.84|matched / newer than the 2017 flight, form and exterior inferred|
 |548241||COA|MAX|6.34|matched / pending|
 |548252||COA|MAX|8.95|matched / pending|
 |548283||COA|MAX|10.06|matched / pending|
 |548286|303 Colorado and 117 W Fourth|COA|MAX|120.20|matched / 2017 roof fit|
 |548333||COA|MAX|19.93|matched / pending|
 |548348||COA|MAX|15.12|matched / pending|
-|548354||COA|MAX|2.81|matched / pending|
-|548373||COA|MAX|3.66|matched / pending|
+|548354||COA|MAX|2.81|matched / 2017 roof comparison, exterior inferred|
+|548373||COA|MAX|3.66|matched / 2017 roof comparison, exterior inferred|
 |548389|Outbuilding behind 708 West Eighth|COA|MAX|2.63|modeled / zero classified core cells|
 |548394||COA|MAX|6.54|matched / pending|
 |548408||COA|MAX|4.53|matched / pending|
@@ -1976,12 +1980,12 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |548582||COA|MAX|38.14|matched / pending|
 |548590||COA|MAX|25.10|matched / pending|
 |548660||COA|MAX|5.91|matched / pending|
-|548696||COA|MAX|8.42|matched / pending|
+|548696||COA|MAX|8.42|matched / 2017 roof comparison, exterior inferred|
 |548704||COA|MAX|10.46|matched / pending|
 |548719||COA|MAX|13.46|matched / pending|
-|548752||COA|MAX|9.67|matched / pending|
+|548752||COA|MAX|9.67|matched / 2017 roof comparison, exterior inferred|
 |548825||COA|MAX|9.80|matched / pending|
-|548828||COA|MAX|5.56|matched / pending|
+|548828||COA|MAX|5.56|matched / 2017 roof comparison, exterior inferred|
 |548855||COA|MAX|9.08|matched / pending|
 |548872||COA|MAX|14.19|matched / pending|
 |548887||COA|MAX|12.74|matched / pending|
@@ -1990,7 +1994,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |548918|Block 16 restaurant ranges|COA|MAX|9.47|matched / 2017 roof fit|
 |548940|Driskill Hotel and annex|COA|MAX|53.66|matched / 2017 roof fit|
 |548947||COA|MAX|4.23|matched / pending|
-|548958||COA|MAX|6.01|matched / pending|
+|548958||COA|MAX|6.01|matched / 2017 roof comparison, exterior inferred|
 |549011||COA|MAX|10.19|matched / pending|
 |549026||COA|MAX|8.81|matched / pending|
 |549050||COA|MAX|22.70|matched / pending|
@@ -2003,21 +2007,21 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |549297||COA|MAX|11.53|matched / pending|
 |549355||COA|MAX|3.05|matched / pending|
 |549386||COA|MAX|6.90|matched / pending|
-|549428||COA|MAX|12.58|matched / pending|
+|549428||COA|MAX|12.58|matched / 2017 roof comparison, exterior inferred|
 |549454||COA|MAX|7.16|matched / pending|
-|549469||COA|MAX|23.24|matched / pending|
-|549475||COA|MAX|24.09|matched / pending|
-|549481||COA|MAX|5.84|matched / pending|
-|549486||COA|MAX|20.36|matched / pending|
+|549469||COA|MAX|23.24|matched / 2017 roof comparison, exterior inferred|
+|549475||COA|MAX|24.09|matched / 2017 roof comparison, exterior inferred|
+|549481||COA|MAX|5.84|matched / 2017 roof comparison, exterior inferred|
+|549486||COA|MAX|20.36|matched / 2017 roof comparison, exterior inferred|
 |549502||COA|MAX|13.17|matched / pending|
 |549512||COA|MAX|3.62|matched / pending|
-|549531||COA|MAX|3.77|matched / pending|
-|549543||COA|MAX|6.14|matched / pending|
-|549603||COA|MAX|8.42|matched / pending|
+|549531||COA|MAX|3.77|matched / 2017 roof comparison, exterior inferred|
+|549543||COA|MAX|6.14|matched / 2017 roof comparison, exterior inferred|
+|549603||COA|MAX|8.42|matched / 2017 roof comparison, exterior inferred|
 |549629|East Sixth north row at Trinity|COA|MAX|12.48|matched / 2017 roof fit|
 |549696||COA|MAX|8.17|matched / pending|
 |549705||COA|MAX|12.39|matched / pending|
-|549711||COA|MAX|10.17|matched / pending|
+|549711||COA|MAX|10.17|matched / 2017 roof comparison, exterior inferred|
 |549738|Hirshfeld western outbuilding|COA|MAX|3.56|matched / 2017 roof fit, estimated finish|
 |549754|801 Rio Grande|COA|MAX|11.91|matched / 2017 roof comparison|
 |549767||COA|MAX|5.92|matched / pending|
@@ -2025,7 +2029,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |549820||COA|MAX|8.01|matched / pending|
 |549823|708 West Eighth|COA|MAX|8.06|matched / 2017 roof comparison, exterior inferred in part|
 |549828||COA|MAX|25.48|matched / pending|
-|549856||COA|MAX|3.66|matched / pending|
+|549856||COA|MAX|3.66|matched / 2017 roof comparison, exterior inferred|
 |549899|802 Rio Grande|COA|MAX|8.12|matched / 2017 roof comparison, exterior inferred in part|
 |549930|201 Colorado|COA|MAX|11.77|matched / 2017 roof fit|
 |549953||COA|MAX|11.54|matched / pending|
@@ -2041,7 +2045,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |550197|811 Nueces|COA|MAX|6.18|matched / 2017 roof comparison|
 |550252||COA|MAX|5.27|matched / pending|
 |550315||COA|MAX|8.69|matched / pending|
-|550316||COA|MAX|3.17|matched / pending|
+|550316||COA|MAX|3.17|matched / newer than the 2017 flight, form and exterior inferred|
 |550355||COA|MAX|6.93|matched / pending|
 |550372||COA|MAX|6.87|matched / pending|
 |550387||COA|MAX|4.59|matched / pending|
@@ -2069,7 +2073,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |550846||COA|MAX|14.88|matched / pending|
 |550956||COA|MAX|19.25|matched / pending|
 |550958||COA|MAX|16.05|matched / pending|
-|550995||COA|MAX|5.49|matched / pending|
+|550995||COA|MAX|5.49|matched / 2017 roof comparison, exterior inferred|
 |551002||COA|MAX|8.71|matched / pending|
 |551015||COA|MAX|2.24|matched / pending|
 |551061||COA|MAX|3.25|matched / pending|
@@ -2078,17 +2082,17 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |551120||COA|MAX|12.69|matched / pending|
 |551139||COA|MAX|4.32|matched / pending|
 |551158||COA|MAX|5.53|matched / pending|
-|551176||COA|MAX|11.19|matched / pending|
+|551176||COA|MAX|11.19|matched / newer than the 2017 flight, form and exterior inferred|
 |551205||COA|MAX|3.19|matched / pending|
 |551221||COA|MAX|6.28|matched / pending|
 |551224||COA|MAX|7.34|matched / pending|
 |551250||COA|MAX|25.70|matched / pending|
-|551262||COA|MAX|6.41|matched / pending|
+|551262||COA|MAX|6.41|matched / newer than the 2017 flight, form and exterior inferred|
 |551319||COA|MAX|7.15|matched / pending|
 |551320||COA|MAX|17.21|matched / pending|
 |551321|Hirshfeld House|COA|MAX|13.65|matched / 2017 roof comparison|
 |551343||COA|MAX|14.00|matched / pending|
-|551375||COA|MAX|6.72|matched / pending|
+|551375||COA|MAX|6.72|matched / 2017 roof comparison, exterior inferred|
 |551391||COA|MAX|9.79|matched / pending|
 |551482|207 San Jacinto dining row|COA|MAX|10.59|matched / 2017 roof fit|
 |551486||COA|MAX|9.69|matched / pending|
@@ -2097,28 +2101,28 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |551554||COA|MAX|21.22|matched / pending|
 |551555||COA|MAX|7.91|matched / pending|
 |551590||COA|MAX|5.53|matched / pending|
-|551602||COA|MAX|17.22|matched / pending|
+|551602||COA|MAX|17.22|matched / 2017 roof comparison, exterior inferred|
 |551631||COA|MAX|15.37|matched / pending|
 |551634||COA|MAX|9.48|matched / pending|
-|551674||COA|MAX|10.40|matched / pending|
+|551674||COA|MAX|10.40|matched / 2017 roof comparison, exterior inferred|
 |551683||COA|MAX|3.76|matched / pending|
 |551727|1010 Rio Grande|COA|MAX|9.44|matched / 2017 roof comparison, exterior inferred in part|
-|551730||COA|MAX|2.59|matched / pending|
+|551730||COA|MAX|2.59|matched / newer than the 2017 flight, form and exterior inferred|
 |551764||COA|MAX|7.76|matched / pending|
-|551827||COA|MAX|9.82|matched / pending|
+|551827||COA|MAX|9.82|matched / 2017 roof comparison, exterior inferred|
 |551850||COA|MAX|8.65|matched / pending|
 |551856|Twelfth parking outbuilding|COA|MAX|2.78|matched / sparse roof sample, inferred exterior|
 |551870||COA|MAX|11.48|matched / pending|
 |551874||COA|MAX|5.31|matched / pending|
-|551896||COA|MAX|13.21|matched / pending|
-|551907||COA|MAX|8.01|matched / pending|
+|551896||COA|MAX|13.21|matched / 2017 roof comparison, exterior inferred|
+|551907||COA|MAX|8.01|matched / 2017 roof comparison, exterior inferred|
 |551980||COA|MAX|7.19|matched / pending|
 |551981||COA|MAX|9.66|matched / pending|
 |552282||COA|MAX|4.58|matched / pending|
 |552344|Capitol Quarters|COA|MAX|19.78|matched / post-flight apartment, terrace estimated|
 |552406||COA|MAX|3.89|matched / pending|
-|552484||COA|MAX|3.37|matched / pending|
-|552557||COA|MAX|4.07|matched / pending|
+|552484||COA|MAX|3.37|matched / newer than the 2017 flight, form and exterior inferred|
+|552557||COA|MAX|4.07|matched / newer than the 2017 flight, form and exterior inferred|
 |554622||COA|MAX|4.22|matched / pending|
 |554672||COA|MAX|24.87|matched / pending|
 |554678||COA|MAX|7.81|matched / pending|
@@ -2139,11 +2143,11 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |566642||COA|MAX|35.75|matched / pending|
 |566651|East Sixth north|COA|MAX|19.07|matched / 2017 roof comparison|
 |566662||COA|MAX|3.08|matched / pending|
-|566683||COA|MAX|5.56|matched / pending|
-|566723||COA|MAX|7.22|matched / pending|
+|566683||COA|MAX|5.56|matched / 2017 roof comparison, exterior inferred|
+|566723||COA|MAX|7.22|matched / 2017 roof comparison, exterior inferred|
 |566741||COA|MAX|11.44|matched / pending|
 |566743||COA|MAX|8.75|matched / pending|
-|566777||COA|MAX|10.34|matched / pending|
+|566777||COA|MAX|10.34|matched / 2017 roof comparison, exterior inferred|
 |566828|Tenth Street small structure|COA|MAX|3.62|matched / small structure, estimated finish|
 |566988||COA|MAX|7.52|matched / pending|
 |567131||COA|MAX|8.74|matched / pending|
@@ -2151,7 +2155,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |567170|Robinson-Macken house|COA|MAX|11.86|matched / 2017 roof comparison, exterior inferred in part|
 |567219||COA|MAX|3.26|matched / pending|
 |567249||COA|MAX|5.11|matched / pending|
-|567337||COA|MAX|2.48|matched / pending|
+|567337||COA|MAX|2.48|matched / newer than the 2017 flight, form and exterior inferred|
 |567438||COA|MAX|3.42|matched / pending|
 |567502||COA|MAX|4.06|matched / pending|
 |567558||COA|MAX|2.34|matched / pending|
@@ -2162,7 +2166,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |567624|408 West Eleventh|COA|MAX|25.12|matched / 2017 roof comparison, estimated finish|
 |567669||COA|MAX|7.17|matched / pending|
 |567675||COA|MAX|6.45|matched / pending|
-|567705||COA|MAX|15.84|matched / pending|
+|567705||COA|MAX|15.84|matched / 2017 roof comparison, exterior inferred|
 |567766||COA|MAX|2.65|matched / pending|
 |567773||COA|MAX|6.04|matched / pending|
 |567781||COA|MAX|9.85|matched / pending|
@@ -2170,11 +2174,11 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |567838||COA|MAX|4.46|matched / pending|
 |56786||COA|MAX|2.97|matched / pending|
 |567896||COA|MAX|3.15|matched / pending|
-|567901||COA|MAX|59.34|matched / pending|
+|567901|William B. Travis Building|COA|MAX|59.34|matched / 2017 roof, photographed facade|
 |567907||COA|MAX|15.75|matched / pending|
 |567913||COA|MAX|16.46|matched / pending|
 |567986||COA|MAX|4.19|matched / pending|
-|568031||COA|MAX|7.42|matched / pending|
+|568031||COA|MAX|7.42|matched / 2017 roof comparison, exterior inferred|
 |568052||COA|MAX|8.58|matched / pending|
 |568054||COA|MAX|6.71|matched / pending|
 |56806||COA|MAX|6.71|matched / pending|
@@ -2182,7 +2186,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |568072||COA|MAX|3.43|matched / pending|
 |568078|San Jacinto lakeside annex|COA|MAX|11.68|matched / roof fit, use unverified|
 |568100||COA|MAX|13.64|matched / pending|
-|568113||COA|MAX|3.90|matched / pending|
+|568113||COA|MAX|3.90|matched / newer than the 2017 flight, form and exterior inferred|
 |568116||COA|MAX|6.58|matched / pending|
 |568125||COA|MAX|3.72|matched / pending|
 |568132||COA|MAX|6.48|matched / pending|
@@ -2207,22 +2211,22 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |568503||COA|MAX|2.75|matched / pending|
 |568504||COA|MAX|8.20|matched / pending|
 |568505||COA|MAX|17.03|matched / pending|
-|568540||COA|MAX|24.40|matched / pending|
+|568540|Blanton Museum, Michener Gallery and plaza|COA|MAX|24.40|matched / 2017 roof, photographed facade, petal places inferred|
 |568564||COA|MAX|26.49|matched / pending|
 |568565|Tucker Apartment House|COA|MAX|9.82|matched / 2017 roof comparison, estimated finish|
 |568630||COA|MAX|9.60|matched / pending|
-|568664||COA|MAX|2.32|matched / pending|
-|568668||COA|MAX|50.05|matched / pending|
+|568664||COA|MAX|2.32|matched / 2017 roof comparison, exterior inferred|
+|568668||COA|MAX|50.05|matched / 2017 roof comparison, exterior inferred|
 |568698||COA|MAX|14.40|matched / pending|
 |568728||COA|MAX|33.07|matched / pending|
-|568734||COA|MAX|9.87|matched / pending|
+|568734||COA|MAX|9.87|matched / 2017 roof comparison, exterior inferred|
 |568738||COA|MAX|6.93|matched / pending|
-|568745||COA|MAX|7.56|matched / pending|
+|568745||COA|MAX|7.56|matched / 2017 roof comparison, exterior inferred|
 |568782||COA|MAX|5.98|matched / pending|
 |568785||COA|MAX|2.98|matched / pending|
 |568832||COA|MAX|3.36|matched / pending|
-|568833||COA|MAX|68.20|matched / pending|
-|568848||COA|MAX|8.42|matched / pending|
+|568833||COA|MAX|68.20|matched / 2017 roof comparison, exterior inferred|
+|568848||COA|MAX|8.42|matched / 2017 roof comparison, exterior inferred|
 |568858||COA|MAX|4.48|matched / pending|
 |568924||COA|MAX|6.20|matched / pending|
 |568935||COA|MAX|3.90|matched / pending|
@@ -2234,13 +2238,13 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |569069||COA|MAX|24.40|matched / pending|
 |569077|Littlefield and hotel|COA|MAX|102.61|matched / 2017 roof fit|
 |569108||COA|MAX|11.64|matched / pending|
-|569124||COA|MAX|7.08|matched / pending|
+|569124||COA|MAX|7.08|matched / 2017 roof comparison, exterior inferred|
 |569132|Scarbrough and 500–506 Congress|COA|MAX|40.43|matched / 2017 roof fit|
-|569147||COA|MAX|6.89|matched / pending|
+|569147||COA|MAX|6.89|matched / newer than the 2017 flight, form and exterior inferred|
 |569196||COA|MAX|4.82|matched / pending|
-|569258||COA|MAX|6.67|matched / pending|
+|569258||COA|MAX|6.67|matched / 2017 roof comparison, exterior inferred|
 |569278||COA|MAX|23.39|matched / pending|
-|569303||COA|MAX|6.09|matched / pending|
+|569303||COA|MAX|6.09|matched / 2017 roof comparison, exterior inferred|
 |56932||COA|MAX|7.89|matched / pending|
 |569354||COA|MAX|6.80|matched / pending|
 |569380||COA|MAX|13.87|matched / pending|
@@ -2252,40 +2256,40 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |569567||COA|MAX|8.78|matched / pending|
 |569572||COA|MAX|4.45|matched / pending|
 |569591||COA|MAX|8.74|matched / pending|
-|569601||COA|MAX|2.91|matched / pending|
+|569601||COA|MAX|2.91|matched / newer than the 2017 flight, form and exterior inferred|
 |569607||COA|MAX|4.28|matched / pending|
 |569625||COA|MAX|15.86|matched / pending|
 |569632||COA|MAX|3.54|matched / pending|
 |569674||COA|MAX|4.69|matched / pending|
 |569734|708 West Tenth|COA|MAX|14.75|matched / 2017 roof comparison, exterior inferred in part|
-|569781||COA|MAX|4.90|matched / pending|
+|569781||COA|MAX|4.90|matched / 2017 roof comparison, exterior inferred|
 |569822||COA|MAX|8.04|matched / pending|
 |569823||COA|MAX|12.56|matched / pending|
 |569900||COA|MAX|23.71|matched / pending|
-|569910||COA|MAX|3.25|matched / pending|
+|569910||COA|MAX|3.25|matched / 2017 roof comparison, exterior inferred|
 |569933||COA|MAX|3.79|matched / pending|
 |569936||COA|MAX|11.60|matched / pending|
-|569965||COA|MAX|2.75|matched / pending|
-|569971||COA|MAX|2.65|matched / pending|
+|569965||COA|MAX|2.75|matched / newer than the 2017 flight, form and exterior inferred|
+|569971||COA|MAX|2.65|matched / 2017 roof comparison, exterior inferred|
 |569975||COA|MAX|5.75|matched / pending|
 |569981||COA|MAX|6.01|matched / pending|
 |570041||COA|MAX|7.30|matched / pending|
 |570043||COA|MAX|5.52|matched / pending|
 |570069||COA|MAX|2.54|matched / pending|
-|570094||COA|MAX|3.40|matched / pending|
+|570094||COA|MAX|3.40|matched / 2017 roof comparison, exterior inferred|
 |570096||COA|MAX|8.52|matched / pending|
 |570103|Former post office at Ninth|COA|MAX|21.65|matched / 2017 roof fit|
-|570118||COA|MAX|3.72|matched / pending|
+|570118||COA|MAX|3.72|matched / 2017 roof comparison, exterior inferred|
 |570123||COA|MAX|11.77|matched / pending|
 |570152||COA|MAX|4.11|matched / pending|
 |570153|Boardman–Webb House|COA|MAX|10.93|matched / 2017 roof comparison, exterior inferred in part|
 |570158||COA|MAX|7.05|matched / pending|
-|570166||COA|MAX|13.58|matched / pending|
+|570166||COA|MAX|13.58|matched / 2017 roof comparison, exterior inferred|
 |570172||COA|MAX|3.00|matched / pending|
-|570223||COA|MAX|8.93|matched / pending|
+|570223||COA|MAX|8.93|matched / 2017 roof comparison, exterior inferred|
 |570309||COA|MAX|33.71|matched / pending|
 |570316|Brown Building and garage|COA|MAX|43.45|matched / 2017 roof comparison|
-|570324||COA|MAX|11.47|matched / pending|
+|570324||COA|MAX|11.47|matched / 2017 roof comparison, exterior inferred|
 |570328||COA|MAX|8.38|matched / pending|
 |570335||COA|MAX|6.58|matched / pending|
 |570352|301–327 Congress|COA|MAX|94.06|matched / 2017 roof fit|
@@ -2303,12 +2307,12 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |570628||COA|MAX|3.46|matched / pending|
 |570632||COA|MAX|5.61|matched / pending|
 |570641||COA|MAX|7.17|matched / pending|
-|570651||COA|MAX|8.78|matched / pending|
+|570651|Ellsworth Kelly, Austin|COA|MAX|8.78|matched / photographs and City outline, glass inferred|
 |570690||COA|MAX|5.99|matched / pending|
-|570726||COA|MAX|8.31|matched / pending|
-|570734||COA|MAX|7.01|matched / pending|
-|570746||COA|MAX|5.66|matched / pending|
-|570798||COA|MAX|6.29|matched / pending|
+|570726||COA|MAX|8.31|matched / 2017 roof comparison, exterior inferred|
+|570734||COA|MAX|7.01|matched / 2017 roof comparison, exterior inferred|
+|570746||COA|MAX|5.66|matched / 2017 roof comparison, exterior inferred|
+|570798||COA|MAX|6.29|matched / 2017 roof comparison, exterior inferred|
 |570805||COA|MAX|9.34|matched / pending|
 |570809||COA|MAX|4.52|matched / pending|
 |570823||COA|MAX|7.54|matched / pending|
@@ -2317,9 +2321,9 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |570851||COA|MAX|11.57|matched / pending|
 |570863||COA|MAX|5.50|matched / pending|
 |570877||COA|MAX|19.10|matched / pending|
-|570895||COA|MAX|5.95|matched / pending|
+|570895||COA|MAX|5.95|matched / 2017 roof comparison, exterior inferred|
 |570915||COA|MAX|2.38|matched / pending|
-|570925||COA|MAX|65.25|matched / pending|
+|570925|George H.W. Bush Building|COA|MAX|65.25|matched / no lidar, storey count, split inferred|
 |570947|415 Lavaca worksite|COA|MAX (former building)|9.46|former ring / construction|
 |570989||COA|MAX|19.89|matched / pending|
 |570997||COA|MAX|7.18|matched / pending|
@@ -2333,10 +2337,10 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |571146||COA|MAX|11.69|matched / pending|
 |571169||COA|MAX|4.34|matched / pending|
 |571177||COA|MAX|5.37|matched / pending|
-|571190||COA|MAX|14.13|matched / pending|
-|571221||COA|MAX|6.00|matched / pending|
-|571246||COA|MAX|3.90|matched / pending|
-|571251||COA|MAX|6.68|matched / pending|
+|571190||COA|MAX|14.13|matched / newer than the 2017 flight, form and exterior inferred|
+|571221||COA|MAX|6.00|matched / 2017 roof comparison, exterior inferred|
+|571246||COA|MAX|3.90|matched / 2017 roof comparison, exterior inferred|
+|571251||COA|MAX|6.68|matched / 2017 roof comparison, exterior inferred|
 |571254||COA|MAX|3.03|matched / pending|
 |571305||COA|MAX|25.50|matched / pending|
 |571325||COA|MAX|22.43|matched / pending|
@@ -2344,38 +2348,38 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |571451||COA|MAX|24.34|matched / pending|
 |571482||COA|MAX|6.29|matched / pending|
 |571499|Eugene Bremond House|COA|MAX|11.31|matched / 2017 roof comparison|
-|571547||COA|MAX|3.46|matched / pending|
+|571547||COA|MAX|3.46|matched / newer than the 2017 flight, form and exterior inferred|
 |571581||COA|MAX|10.64|matched / pending|
 |571598||COA|MAX|7.74|matched / pending|
 |571649||COA|MAX|2.61|matched / pending|
 |57232||COA|MAX|4.21|matched / pending|
 |57342||COA|MAX|7.73|matched / pending|
-|573640||COA|MAX|8.15|matched / pending|
-|573671||COA|MAX|2.10|matched / pending|
-|573683||COA|MAX|3.81|matched / pending|
+|573640||COA|MAX|8.15|matched / newer than the 2017 flight, form and exterior inferred|
+|573671||COA|MAX|2.10|matched / newer than the 2017 flight, form and exterior inferred|
+|573683||COA|MAX|3.81|matched / newer than the 2017 flight, form and exterior inferred|
 |573687||COA|MAX|4.37|matched / pending|
 |573696||COA|MAX|3.01|matched / pending|
-|573736||COA|MAX|6.73|matched / pending|
+|573736||COA|MAX|6.73|matched / newer than the 2017 flight, form and exterior inferred|
 |573761||COA|MAX|22.03|matched / pending|
-|573853||COA|MAX|2.83|matched / pending|
+|573853||COA|MAX|2.83|matched / newer than the 2017 flight, form and exterior inferred|
 |573890||COA|MAX|55.22|matched / pending|
 |573939||COA|MAX|5.03|matched / pending|
-|573989||COA|MAX|2.84|matched / pending|
+|573989||COA|MAX|2.84|matched / newer than the 2017 flight, form and exterior inferred|
 |573992||COA|MAX|2.46|matched / pending|
 |574031||COA|MAX|13.32|matched / pending|
 |57422||COA|MAX|9.92|matched / pending|
 |57497||COA|MAX|6.39|matched / pending|
 |575728||COA|MAX|33.16|matched / pending|
 |575731||COA|MAX|11.99|matched / pending|
-|575744||COA|MAX|6.24|matched / pending|
-|575777||COA|MAX|6.03|matched / pending|
+|575744||COA|MAX|6.24|matched / newer than the 2017 flight, form and exterior inferred|
+|575777||COA|MAX|6.03|matched / 2017 roof comparison, exterior inferred|
 |575824||COA|MAX|11.88|matched / pending|
 |575846||COA|MAX|4.03|matched / pending|
 |575894||COA|MAX|14.93|matched / pending|
 |575910||COA|MAX|6.03|matched / pending|
 |575962||COA|MAX|8.81|matched / pending|
 |575975||COA|MAX|8.52|matched / pending|
-|575984||COA|MAX|7.93|matched / pending|
+|575984||COA|MAX|7.93|matched / 2017 roof comparison, exterior inferred|
 |57623||COA|MAX|43.72|matched / pending|
 |57647||COA|MAX|13.81|matched / pending|
 |57685||COA|MAX|6.55|matched / pending|
@@ -2416,14 +2420,14 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |587877|512 and 520 West Sixth|COA|MAX|8.67|matched / 2017 roof comparison|
 |587891||COA|MAX|3.89|matched / pending|
 |587899||COA|MAX|6.96|matched / pending|
-|587915||COA|MAX|68.20|matched / pending|
+|587915||COA|MAX|68.20|matched / 2017 roof comparison, exterior inferred|
 |587941||COA|MAX|10.52|matched / pending|
 |588017|Gilfillan House|COA|MAX|13.38|matched / 2017 roof comparison|
 |588021||COA|MAX|13.34|matched / pending|
 |588063||COA|MAX|5.20|matched / pending|
 |588082||COA|MAX|7.28|matched / pending|
 |588089||COA|MAX|2.99|matched / pending|
-|588103||COA|MAX|9.46|matched / pending|
+|588103||COA|MAX|9.46|matched / 2017 roof comparison, exterior inferred|
 |588128||COA|MAX|5.47|matched / pending|
 |588184||COA|MAX|8.39|matched / pending|
 |588195||COA|MAX|34.36|matched / pending|
@@ -2436,7 +2440,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |588360||COA|MAX|7.37|matched / pending|
 |588361||COA|MAX|4.76|matched / pending|
 |588427|East Sixth south|COA|MAX|18.96|matched / 2017 roof comparison|
-|588435||COA|MAX|4.53|matched / pending|
+|588435||COA|MAX|4.53|matched / 2017 roof comparison, exterior inferred|
 |588439|Hilton Austin|COA|MAX|115.78|matched / pending|
 |588517||COA|MAX|6.98|matched / pending|
 |588541||COA|MAX|14.65|matched / pending|
@@ -2448,20 +2452,20 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |588742||COA|MAX|11.09|matched / pending|
 |588746||COA|MAX|5.39|matched / pending|
 |588778||COA|MAX|8.22|matched / pending|
-|588821||COA|MAX|3.69|matched / pending|
+|588821||COA|MAX|3.69|matched / newer than the 2017 flight, form and exterior inferred|
 |588845||COA|MAX|3.72|matched / pending|
 |588848|Norwood Tower, Motoramp and 119 W Eighth|COA|MAX|59.59|matched / 2017 roof fit|
 |588891||COA|estimate|4.00|matched / pending|
 |588908||COA|MAX|10.20|matched / pending|
 |588919||COA|MAX|5.27|matched / pending|
-|588928||COA|MAX|8.45|matched / pending|
-|588941||COA|MAX|30.49|matched / pending|
-|588954||COA|MAX|3.31|matched / pending|
+|588928||COA|MAX|8.45|matched / 2017 roof comparison, exterior inferred|
+|588941|Guadalupe 2100 block shops|COA|MAX|30.49|matched / 2017 roof tiers, fronts and mural inferred|
+|588954||COA|MAX|3.31|matched / 2017 roof comparison, exterior inferred|
 |588983||COA|MAX|1.95|matched / pending|
 |588988|707 Rio Grande|COA|MAX|8.38|matched / 2017 roof comparison, estimated finish|
 |589019||COA|MAX|12.10|matched / pending|
 |589044|Garden pavilion|COA|MAX|6.38|post-flight pavilion / estimated height|
-|589046||COA|MAX|17.23|matched / pending|
+|589046||COA|MAX|17.23|matched / 2017 roof comparison, exterior inferred|
 |589052||COA|MAX|13.12|matched / pending|
 |589065||COA|MAX|2.87|matched / pending|
 |589094||COA|MAX|10.59|matched / pending|
@@ -2469,24 +2473,24 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |589171||COA|MAX|3.32|matched / pending|
 |589179||COA|MAX|6.16|matched / pending|
 |589201||COA|MAX|9.83|matched / pending|
-|589212||COA|MAX|3.81|matched / pending|
-|589232||COA|MAX|11.10|matched / pending|
+|589212||COA|MAX|3.81|matched / 2017 roof comparison, exterior inferred|
+|589232||COA|MAX|11.10|matched / newer than the 2017 flight, form and exterior inferred|
 |589289||COA|MAX|14.02|matched / pending|
-|589364||COA|MAX|5.56|matched / pending|
+|589364||COA|MAX|5.56|matched / newer than the 2017 flight, form and exterior inferred|
 |589406|West Eleventh low building|COA|MAX|7.21|matched / 2017 roof comparison, estimated finish|
-|589434||COA|MAX|6.43|matched / pending|
+|589434||COA|MAX|6.43|matched / 2017 roof comparison, exterior inferred|
 |589454||COA|MAX|5.02|matched / pending|
-|589479||COA|MAX|3.17|matched / pending|
+|589479||COA|MAX|3.17|matched / 2017 roof comparison, exterior inferred|
 |589707||COA|MAX|4.96|matched / pending|
 |589709||COA|MAX|10.48|matched / pending|
-|589720||COA|MAX|9.62|matched / pending|
-|589791||COA|MAX|4.05|matched / pending|
+|589720||COA|MAX|9.62|matched / 2017 roof comparison, exterior inferred|
+|589791||COA|MAX|4.05|matched / 2017 roof comparison, exterior inferred|
 |589793||COA|MAX|21.81|matched / pending|
 |589794||COA|MAX|7.67|matched / pending|
 |589818||COA|MAX|6.74|matched / pending|
 |589858||COA|MAX|4.64|matched / pending|
 |589859||COA|MAX|10.80|matched / pending|
-|589896||COA|MAX|7.21|matched / pending|
+|589896||COA|MAX|7.21|matched / 2017 roof comparison, exterior inferred|
 |589955||COA|MAX|42.39|matched / pending|
 |589970||COA|MAX|7.15|matched / pending|
 |590007||COA|MAX|7.75|matched / pending|
@@ -2500,7 +2504,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |590136||COA|MAX|22.66|matched / pending|
 |590189||COA|MAX|9.46|matched / pending|
 |590198||COA|MAX|10.18|matched / pending|
-|590259||COA|MAX|29.48|matched / pending|
+|590259|LBJ Presidential Library|COA|MAX|29.48|matched / 2017 roof, photographed facade|
 |590299||COA|MAX|7.20|matched / pending|
 |590302||COA|MAX|6.80|matched / pending|
 |590321|West Seventh lower west building|COA|MAX|9.00|matched / 2017 roof comparison, estimated finish|
@@ -2509,7 +2513,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |590411||COA|MAX|11.16|matched / pending|
 |590430||COA|MAX|3.18|matched / pending|
 |590488||COA|MAX|3.88|matched / pending|
-|590499||COA|MAX|4.90|matched / pending|
+|590499||COA|MAX|4.90|matched / 2017 roof comparison, exterior inferred|
 |590584|Ninth Street small structure|COA|MAX|2.94|matched / small structure, estimated finish|
 |590585||COA|MAX|3.66|matched / pending|
 |590610||COA|MAX|5.43|matched / pending|
@@ -2521,7 +2525,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |590729||COA|MAX|3.33|matched / pending|
 |590734||COA|MAX|10.41|matched / pending|
 |590770|220 East Eighth garage|COA|MAX|28.94|matched / 2017 roof comparison|
-|590800||COA|MAX|5.23|matched / pending|
+|590800||COA|MAX|5.23|matched / 2017 roof comparison, exterior inferred|
 |59083||COA|MAX|17.28|matched / pending|
 |590865||COA|MAX|11.85|matched / pending|
 |590891||COA|MAX|4.98|matched / pending|
@@ -2529,9 +2533,9 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |590915||COA|MAX|18.09|matched / pending|
 |590917||COA|MAX|4.15|matched / pending|
 |590928||COA|MAX|3.66|matched / pending|
-|590948||COA|MAX|5.66|matched / pending|
-|590991||COA|MAX|4.12|matched / pending|
-|591012||COA|MAX|5.09|matched / pending|
+|590948||COA|MAX|5.66|matched / 2017 roof comparison, exterior inferred|
+|590991||COA|MAX|4.12|matched / 2017 roof comparison, exterior inferred|
+|591012||COA|MAX|5.09|matched / 2017 roof comparison, exterior inferred|
 |591021||COA|MAX|2.00|matched / pending|
 |591053||COA|MAX|9.62|matched / pending|
 |591083||COA|MAX|28.06|matched / pending|
@@ -2540,7 +2544,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |591101||COA|MAX|5.28|matched / pending|
 |591121|North garden structure|COA|MAX|3.91|matched / 2017 roof fit|
 |591140||COA|MAX|20.04|matched / pending|
-|591163||COA|MAX|3.29|matched / pending|
+|591163||COA|MAX|3.29|matched / 2017 roof comparison, exterior inferred|
 |591219||COA|MAX|7.17|matched / pending|
 |591234||COA|MAX|13.26|matched / pending|
 |591283||COA|MAX|3.82|matched / pending|
@@ -2551,24 +2555,24 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |591485||COA|MAX|11.06|matched / pending|
 |591487||COA|MAX|9.74|matched / pending|
 |59150||COA|MAX|3.77|matched / pending|
-|591536||COA|MAX|7.20|matched / pending|
-|591550||COA|MAX|14.00|matched / pending|
+|591536||COA|MAX|7.20|matched / 2017 roof comparison, exterior inferred|
+|591550|Guadalupe 2600 block shops|COA|MAX|14.00|matched / 2017 roof tiers, fronts inferred|
 |591564||COA|MAX|6.08|matched / pending|
 |591648||COA|MAX|9.71|matched / pending|
 |591678||COA|MAX|18.18|matched / pending|
 |591686|Sampson-Nalle House|COA|MAX|13.81|matched / 2017 roof comparison, exterior inferred in part|
-|591708||COA|MAX|6.97|matched / pending|
-|591738||COA|MAX|12.11|matched / pending|
-|591826||COA|MAX|2.86|matched / pending|
-|591831||COA|MAX|7.62|matched / pending|
+|591708||COA|MAX|6.97|matched / 2017 roof comparison, exterior inferred|
+|591738||COA|MAX|12.11|matched / 2017 roof comparison, exterior inferred|
+|591826||COA|MAX|2.86|matched / 2017 roof comparison, exterior inferred|
+|591831||COA|MAX|7.62|matched / 2017 roof comparison, exterior inferred|
 |591836||COA|MAX|10.50|matched / pending|
 |591878||COA|MAX|6.09|matched / pending|
 |591884||COA|MAX|6.71|matched / pending|
 |591912||COA|MAX|8.23|matched / pending|
 |591927||COA|MAX|6.41|matched / pending|
 |591931||COA|MAX|8.16|matched / pending|
-|591934||COA|MAX|12.50|matched / pending|
-|591998||COA|MAX|5.96|matched / pending|
+|591934||COA|MAX|12.50|matched / 2017 roof comparison, exterior inferred|
+|591998||COA|MAX|5.96|matched / 2017 roof comparison, exterior inferred|
 |592000||COA|MAX|8.65|matched / pending|
 |59204||COA|MAX|4.02|matched / pending|
 |592058||COA|MAX|6.85|matched / pending|
@@ -2578,10 +2582,10 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |592141||COA|MAX|5.00|matched / pending|
 |592244||COA|MAX|72.52|matched / pending|
 |592250||COA|MAX|16.11|matched / pending|
-|592266||COA|MAX|22.21|matched / pending|
+|592266|Blanton Museum, Smith Building|COA|MAX|22.21|matched / 2017 roof, photographed facade, bays inferred|
 |592309||COA|MAX|7.23|matched / pending|
 |592310||COA|MAX|18.68|matched / pending|
-|592409||COA|MAX|3.86|matched / pending|
+|592409||COA|MAX|3.86|matched / 2017 roof comparison, exterior inferred|
 |592488||COA|MAX|7.05|matched / pending|
 |592498||COA|MAX|5.53|matched / pending|
 |592547||COA|MAX|8.40|matched / pending|
@@ -2590,12 +2594,12 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |592634|609 West Tenth|COA|MAX|7.08|matched / 2017 roof comparison, exterior inferred in part|
 |592636||COA|MAX|9.05|matched / pending|
 |592649||COA|MAX|9.69|matched / pending|
-|592732||COA|MAX|15.23|matched / pending|
+|592732||COA|MAX|15.23|matched / newer than the 2017 flight, form and exterior inferred|
 |592757||COA|MAX|11.18|matched / pending|
 |592780||COA|MAX|54.61|matched / pending|
-|592794||COA|MAX|2.90|matched / pending|
+|592794||COA|MAX|2.90|matched / 2017 roof comparison, exterior inferred|
 |592795||COA|MAX|6.49|matched / pending|
-|592812||COA|MAX|4.96|matched / pending|
+|592812||COA|MAX|4.96|matched / 2017 roof comparison, exterior inferred|
 |592919||COA|MAX|6.64|matched / pending|
 |592945||COA|MAX|10.10|matched / pending|
 |592993||COA|MAX|6.53|matched / pending|
@@ -2608,18 +2612,18 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |593096|301 Brazos|COA|MAX|54.93|matched / 2017 roof comparison|
 |593158||COA|MAX|11.40|matched / pending|
 |59317||COA|MAX|9.08|matched / pending|
-|593296||COA|MAX|8.63|matched / pending|
+|593296||COA|MAX|8.63|matched / 2017 roof comparison, exterior inferred|
 |593324||COA|MAX|5.58|matched / pending|
-|593325||COA|MAX|5.09|matched / pending|
+|593325||COA|MAX|5.09|matched / 2017 roof comparison, exterior inferred|
 |593327||COA|MAX|12.37|matched / pending|
-|593400||COA|MAX|2.28|matched / pending|
-|593433||COA|MAX|5.46|matched / pending|
+|593400||COA|MAX|2.28|matched / newer than the 2017 flight, form and exterior inferred|
+|593433||COA|MAX|5.46|matched / 2017 roof comparison, exterior inferred|
 |593475||COA|MAX|3.34|matched / pending|
 |593483||COA|MAX|3.55|matched / pending|
 |593502||COA|MAX|12.32|matched / pending|
 |593512||COA|MAX|10.13|matched / pending|
 |593528||COA|MAX|8.92|matched / pending|
-|593579||COA|MAX|6.24|matched / pending|
+|593579||COA|MAX|6.24|matched / 2017 roof comparison, exterior inferred|
 |593582||COA|MAX|5.97|matched / pending|
 |593591||COA|MAX|7.73|matched / pending|
 |593599||COA|MAX|8.41|matched / pending|
@@ -2627,12 +2631,12 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |593615||COA|MAX|18.50|matched / pending|
 |593618||COA|MAX|4.53|matched / pending|
 |593634||COA|MAX|12.85|matched / pending|
-|593681||COA|MAX|31.41|matched / pending|
+|593681||COA|MAX|31.41|matched / newer than the 2017 flight, form and exterior inferred|
 |593712||COA|MAX|12.69|matched / pending|
-|593734||COA|MAX|5.46|matched / pending|
+|593734||COA|MAX|5.46|matched / 2017 roof comparison, exterior inferred|
 |593735|Frost Bank Tower and Fifth Street|COA|CVU|157.28|matched / 2017 roof fit|
 |593743||COA|MAX|5.99|matched / pending|
-|593767||COA|MAX|6.11|matched / pending|
+|593767||COA|MAX|6.11|matched / 2017 roof comparison, exterior inferred|
 |593810||COA|MAX|3.93|matched / pending|
 |593842||COA|MAX|8.28|matched / pending|
 |593853||COA|MAX|10.81|matched / pending|
@@ -2645,7 +2649,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |593915||COA|MAX|4.13|matched / pending|
 |593943|1012 Rio Grande|COA|MAX|10.62|matched / 2017 roof comparison, exterior inferred in part|
 |593966|Old Bakery and Emporium|COA|MAX|10.88|matched / 2017 roof fit|
-|593994||COA|MAX|2.85|matched / pending|
+|593994||COA|MAX|2.85|matched / 2017 roof comparison, exterior inferred|
 |594044||COA|MAX|15.92|matched / pending|
 |594125||COA|MAX|5.47|matched / pending|
 |594129||COA|MAX|17.70|matched / pending|
@@ -2654,43 +2658,43 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |594155||COA|MAX|9.35|matched / pending|
 |594166||COA|MAX|4.32|matched / pending|
 |594187||COA|MAX|4.09|matched / pending|
-|594189||COA|MAX|3.60|matched / pending|
-|594198||COA|MAX|5.97|matched / pending|
+|594189||COA|MAX|3.60|matched / 2017 roof comparison, exterior inferred|
+|594198||COA|MAX|5.97|matched / 2017 roof comparison, exterior inferred|
 |594246||COA|MAX|6.44|matched / pending|
 |594257||COA|MAX|18.81|matched / pending|
-|594279||COA|MAX|47.28|matched / pending|
+|594279||COA|MAX|47.28|matched / 2017 roof comparison, exterior inferred|
 |594315||COA|MAX|10.32|matched / pending|
-|594327||COA|MAX|3.06|matched / pending|
-|594347||COA|MAX|10.06|matched / pending|
+|594327||COA|MAX|3.06|matched / newer than the 2017 flight, form and exterior inferred|
+|594347||COA|MAX|10.06|matched / 2017 roof comparison, exterior inferred|
 |594352||COA|MAX|32.00|matched / pending|
-|594373||COA|MAX|2.75|matched / pending|
-|594374||COA|MAX|11.75|matched / pending|
+|594373||COA|MAX|2.75|matched / newer than the 2017 flight, form and exterior inferred|
+|594374||COA|MAX|11.75|matched / 2017 roof comparison, exterior inferred|
 |594394||COA|MAX|2.04|matched / pending|
 |594417|Walter Bremond House|COA|MAX|14.28|matched / 2017 roof comparison|
 |594418||COA|MAX|3.39|matched / pending|
-|594563||COA|MAX|2.98|matched / pending|
-|594572||COA|MAX|3.95|matched / pending|
+|594563||COA|MAX|2.98|matched / newer than the 2017 flight, form and exterior inferred|
+|594572||COA|MAX|3.95|matched / newer than the 2017 flight, form and exterior inferred|
 |594575|Rio Grande canopy|COA|MAX|3.16|matched / sparse roof, estimated finish|
 |594632||COA|MAX|26.72|matched / pending|
-|594655||COA|MAX|2.57|matched / pending|
+|594655||COA|MAX|2.57|matched / 2017 roof comparison, exterior inferred|
 |594669||COA|MAX|4.72|matched / pending|
 |594670||COA|MAX|3.52|matched / pending|
 |594714||COA|MAX|3.13|matched / pending|
 |594740||COA|MAX|3.04|matched / pending|
 |594752|617 Colorado hotel|COA|MAX|62.28|matched / 2017 roof fit|
 |594761||COA|MAX|2.53|matched / pending|
-|594830||COA|MAX|4.45|matched / pending|
+|594830||COA|MAX|4.45|matched / newer than the 2017 flight, form and exterior inferred|
 |594858||COA|MAX|2.85|matched / pending|
-|594860||COA|MAX|4.29|matched / pending|
+|594860||COA|MAX|4.29|matched / newer than the 2017 flight, form and exterior inferred|
 |594915||COA|MAX|4.19|matched / pending|
-|594931||COA|MAX|9.45|matched / pending|
+|594931||COA|MAX|9.45|matched / newer than the 2017 flight, form and exterior inferred|
 |59504||COA|MAX|4.12|matched / pending|
 |595058||COA|MAX|2.36|matched / pending|
 |595105||COA|MAX|2.63|matched / pending|
 |59549||COA|MAX|32.32|matched / pending|
 |59570||COA|MAX|9.25|matched / pending|
 |596785||COA|MAX|2.29|matched / pending|
-|596815||COA|MAX|4.66|matched / pending|
+|596815||COA|MAX|4.66|matched / 2017 roof comparison, exterior inferred|
 |596820||COA|MAX|9.96|matched / pending|
 |596823||COA|MAX|30.11|matched / pending|
 |596831||COA|MAX|108.93|matched / pending|
@@ -2704,11 +2708,11 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |596929||COA|MAX|13.15|matched / pending|
 |596939||COA|MAX|138.25|matched / pending|
 |596959||COA|MAX|7.76|matched / pending|
-|596986||COA|MAX|3.42|matched / pending|
+|596986||COA|MAX|3.42|matched / newer than the 2017 flight, form and exterior inferred|
 |596994||COA|MAX|7.01|matched / pending|
 |597019||COA|MAX|8.24|matched / pending|
 |597119||COA|MAX|8.34|matched / pending|
-|597125||COA|MAX|53.10|matched / pending|
+|597125||COA|MAX|53.10|matched / newer than the 2017 flight, form and exterior inferred|
 |597128|Travis County Civil and Family Courts Facility|COA|MAX|82.79|matched / City peak, layout from photographs|
 |597145||COA|MAX|7.71|matched / pending|
 |59716||COA|MAX|10.45|matched / pending|
@@ -2723,7 +2727,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |60612||COA|MAX|2.79|matched / pending|
 |61026||COA|MAX|11.43|matched / pending|
 |610729||COA|MAX|7.79|matched / pending|
-|610753||COA|MAX|2.69|matched / pending|
+|610753||COA|MAX|2.69|matched / newer than the 2017 flight, form and exterior inferred|
 |610756|University Christian Church|COA|MAX|36.95|matched / 2017 roof fit|
 |610779|Hyatt Regency Austin|COA|MAX|58.70|matched / pending|
 |610792|408–422 Congress|COA|MAX|40.25|matched / 2017 roof fit|
@@ -2734,12 +2738,12 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |610918||COA|MAX|6.46|matched / pending|
 |610943||COA|MAX|5.43|matched / pending|
 |610961||COA|MAX|22.90|matched / pending|
-|610979||COA|MAX|9.32|matched / pending|
+|610979||COA|MAX|9.32|matched / 2017 roof comparison, exterior inferred|
 |610994||COA|MAX|14.25|matched / pending|
-|611009||COA|MAX|3.54|matched / pending|
+|611009||COA|MAX|3.54|matched / 2017 roof comparison, exterior inferred|
 |611055||COA|MAX|19.97|matched / pending|
 |611077||COA|MAX|5.24|matched / pending|
-|611080||COA|MAX|10.83|matched / pending|
+|611080||COA|MAX|10.83|matched / 2017 roof comparison, exterior inferred|
 |611129||COA|MAX|6.23|matched / pending|
 |611143||COA|MAX|15.07|matched / pending|
 |611181||COA|MAX|6.36|matched / pending|
@@ -2752,8 +2756,8 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |611354||COA|MAX|25.48|matched / pending|
 |611417||COA|MAX|2.65|matched / pending|
 |611429||COA|MAX|7.36|matched / pending|
-|611432||COA|MAX|3.96|matched / pending|
-|611441||COA|MAX|7.57|matched / pending|
+|611432||COA|MAX|3.96|matched / 2017 roof comparison, exterior inferred|
+|611441||COA|MAX|7.57|matched / 2017 roof comparison, exterior inferred|
 |611466||COA|MAX|9.28|matched / pending|
 |611501|Probable Carriage House Annex|COA|MAX|13.71|matched / 2017 roof comparison, estimated finish|
 |611598||COA|MAX|3.49|matched / pending|
@@ -2763,35 +2767,35 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |611691||COA|MAX|5.71|matched / pending|
 |611712||COA|MAX|21.59|matched / pending|
 |611722||COA|MAX|6.42|matched / pending|
-|611797||COA|MAX|10.63|matched / pending|
+|611797||COA|MAX|10.63|matched / 2017 roof comparison, exterior inferred|
 |611798||COA|MAX|6.44|matched / pending|
 |611814||COA|MAX|3.35|matched / pending|
 |611820||COA|MAX|9.75|matched / pending|
 |611865||COA|MAX|6.28|matched / pending|
-|611891||COA|MAX|5.78|matched / pending|
+|611891||COA|MAX|5.78|matched / 2017 roof comparison, exterior inferred|
 |611969||COA|MAX|5.21|matched / pending|
 |611992|117 San Jacinto restaurant row|COA|MAX|8.83|matched / demolition unconfirmed|
 |612018||COA|MAX|4.38|matched / pending|
 |612064||COA|MAX|6.65|matched / pending|
-|612076||COA|MAX|7.29|matched / pending|
+|612076||COA|MAX|7.29|matched / 2017 roof comparison, exterior inferred|
 |612241||COA|MAX|7.66|matched / pending|
 |612248|702 San Antonio former boarding house|COA|MAX|19.56|matched / 2017 roof comparison|
 |612305||COA|MAX|9.56|matched / pending|
 |61232||COA|MAX|6.36|matched / pending|
 |612352|Austin Marriott Downtown|COA|MAX|44.60|matched / post-flight published height|
-|612370||COA|MAX|35.86|matched / pending|
+|612370||COA|MAX|35.86|matched / newer than the 2017 flight, form and exterior inferred|
 |612372||COA|MAX|14.68|matched / pending|
 |612411||COA|MAX|10.03|matched / pending|
-|612461||COA|MAX|2.40|matched / pending|
-|612464||COA|MAX|5.92|matched / pending|
+|612461||COA|MAX|2.40|matched / newer than the 2017 flight, form and exterior inferred|
+|612464||COA|MAX|5.92|matched / 2017 roof comparison, exterior inferred|
 |612472|Fourth Street south|COA|MAX|13.35|matched / 2017 roof comparison|
 |612499||COA|MAX|5.61|matched / pending|
 |612504||COA|MAX|23.59|matched / pending|
 |612515||COA|MAX|6.30|matched / pending|
 |612523||COA|MAX|4.20|matched / pending|
-|612564||COA|MAX|3.12|matched / pending|
+|612564||COA|MAX|3.12|matched / newer than the 2017 flight, form and exterior inferred|
 |612572|206 East César Chávez|COA|MAX|35.66|matched / 2017 roof comparison|
-|612573||COA|MAX|6.80|matched / pending|
+|612573||COA|MAX|6.80|matched / 2017 roof comparison, exterior inferred|
 |612608||COA|MAX|7.87|matched / pending|
 |612630||COA|MAX|12.08|matched / pending|
 |612668||COA|MAX|9.25|matched / pending|
@@ -2805,26 +2809,26 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |612996||COA|MAX|3.53|matched / pending|
 |613024||COA|MAX|5.36|matched / pending|
 |613025|Greer State Highway Building|COA|MAX|51.01|matched / 2017 roof fit|
-|613034||COA|MAX|12.78|matched / pending|
+|613034||COA|MAX|12.78|matched / 2017 roof comparison, exterior inferred|
 |613046||COA|MAX|3.56|matched / pending|
 |613096||COA|MAX|2.84|matched / pending|
 |613101||COA|MAX|10.37|matched / pending|
 |613165||COA|MAX|7.67|matched / pending|
 |613200||COA|MAX|3.70|matched / pending|
-|613242||COA|MAX|2.79|matched / pending|
+|613242||COA|MAX|2.79|matched / 2017 roof comparison, exterior inferred|
 |613254|Thomas Jefferson Rusk Building|COA|MAX|34.93|matched / 2017 roof comparison|
 |613259|Perry-Brooks and garage|COA|MAX|51.51|matched / 2017 roof fit|
 |613267||COA|MAX|11.43|matched / pending|
 |613301||COA|MAX|6.62|matched / pending|
-|613350||COA|MAX|2.38|matched / pending|
+|613350||COA|MAX|2.38|matched / newer than the 2017 flight, form and exterior inferred|
 |613372||COA|MAX|8.64|matched / pending|
-|613379||COA|MAX|2.87|matched / pending|
+|613379||COA|MAX|2.87|matched / 2017 roof comparison, exterior inferred|
 |613451||COA|MAX|3.38|matched / pending|
 |613461||COA|MAX|29.25|matched / pending|
 |613463||COA|MAX|5.36|matched / pending|
 |613464||COA|MAX|7.10|matched / pending|
 |613485||COA|MAX|2.02|matched / pending|
-|613486||COA|MAX|5.81|matched / pending|
+|613486||COA|MAX|5.81|matched / 2017 roof comparison, exterior inferred|
 |613498||COA|MAX|4.85|matched / pending|
 |613561||COA|MAX|4.30|matched / pending|
 |613590|803½ West Avenue|COA|MAX|6.93|matched / 2017 roof comparison, exterior inferred in part|
@@ -2842,10 +2846,10 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |613868||COA|MAX|9.68|matched / pending|
 |613899||COA|MAX|2.43|matched / pending|
 |613918||COA|MAX|9.40|matched / pending|
-|613919||COA|MAX|5.22|matched / pending|
+|613919||COA|MAX|5.22|matched / 2017 roof comparison, exterior inferred|
 |613937||COA|MAX|2.49|matched / pending|
 |613959||COA|MAX|64.12|matched / pending|
-|613960||COA|MAX|2.36|matched / pending|
+|613960||COA|MAX|2.36|matched / 2017 roof comparison, exterior inferred|
 |613963||COA|MAX|5.64|matched / pending|
 |613968||COA|MAX|8.55|matched / pending|
 |613969||COA|MAX|2.64|matched / pending|
@@ -2853,38 +2857,38 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |613980||COA|MAX|24.87|matched / pending|
 |613996||COA|MAX|3.58|matched / pending|
 |614005||COA|MAX|7.94|matched / pending|
-|614011||COA|MAX|5.64|matched / pending|
+|614011||COA|MAX|5.64|matched / 2017 roof comparison, exterior inferred|
 |614091|708 Rio Grande|COA|MAX|11.29|matched / 2017 roof comparison, exterior inferred in part|
 |614127||COA|MAX|7.98|matched / pending|
 |614243||COA|MAX|16.71|matched / pending|
 |614244|603 West Ninth|COA|MAX|9.93|matched / 2017 roof comparison|
-|614251||COA|MAX|8.61|matched / pending|
+|614251||COA|MAX|8.61|matched / 2017 roof comparison, exterior inferred|
 |614294||COA|MAX|9.09|matched / pending|
 |614301||COA|MAX|10.08|matched / pending|
 |614324||COA|MAX|6.00|matched / pending|
 |614399||COA|MAX|9.66|matched / pending|
-|614492||COA|MAX|7.07|matched / pending|
+|614492||COA|MAX|7.07|matched / 2017 roof comparison, exterior inferred|
 |614497||COA|MAX|7.60|matched / pending|
 |614516||COA|MAX|39.47|matched / pending|
-|614560||COA|MAX|30.05|matched / pending|
+|614560||COA|MAX|30.05|matched / newer than the 2017 flight, form and exterior inferred|
 |614606||COA|MAX|6.11|matched / pending|
 |614657||COA|MAX|8.47|matched / pending|
 |614675||COA|MAX|3.56|matched / pending|
 |614694||COA|MAX|8.54|matched / pending|
 |614706|1105 Rio Grande rear building|COA|MAX|5.99|matched / 2017 roof comparison, estimated finish|
-|614707||COA|MAX|9.72|matched / pending|
-|615157||COA|MAX|2.03|matched / pending|
+|614707||COA|MAX|9.72|matched / 2017 roof comparison, exterior inferred|
+|615157||COA|MAX|2.03|matched / newer than the 2017 flight, form and exterior inferred|
 |615165||COA|MAX|4.51|matched / pending|
 |615176||COA|MAX|58.99|matched / pending|
 |615189|West court low structure|COA|estimate|4.00|matched / 1.13 m modeled from City MAX|
-|615192||COA|MAX|8.21|matched / pending|
-|615214||COA|MAX|8.43|matched / pending|
-|615268||COA|MAX|2.66|matched / pending|
+|615192||COA|MAX|8.21|matched / newer than the 2017 flight, form and exterior inferred|
+|615214||COA|MAX|8.43|matched / 2017 roof comparison, exterior inferred|
+|615268||COA|MAX|2.66|matched / 2017 roof comparison, exterior inferred|
 |615306||COA|MAX|3.42|matched / pending|
 |615315||COA|MAX|5.62|matched / pending|
 |61579||COA|MAX|8.51|matched / pending|
 |617499||COA|MAX|4.78|matched / pending|
-|617500||COA|MAX|10.44|matched / pending|
+|617500|Guadalupe 2400 block shops|COA|MAX|10.44|matched / 2017 roof tiers, fronts inferred|
 |617564||COA|MAX|62.64|matched / pending|
 |617603||COA|MAX|3.20|matched / pending|
 |617610||COA|MAX|2.95|matched / pending|
@@ -2900,16 +2904,16 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |621769||COA|MAX|6.47|matched / pending|
 |621774||COA|MAX|3.42|matched / pending|
 |621784||COA|MAX|9.81|matched / pending|
-|621820||COA|MAX|5.86|matched / pending|
-|621840||COA|MAX|3.91|matched / pending|
+|621820||COA|MAX|5.86|matched / 2017 roof comparison, exterior inferred|
+|621840||COA|MAX|3.91|matched / 2017 roof comparison, exterior inferred|
 |621894||COA|MAX|6.49|matched / pending|
-|621943||COA|MAX|7.79|matched / pending|
+|621943||COA|MAX|7.79|matched / 2017 roof comparison, exterior inferred|
 |621958||COA|MAX|30.04|matched / pending|
 |621968||COA|MAX|4.07|matched / pending|
 |622012||COA|MAX|5.33|matched / pending|
 |622021||COA|MAX|11.40|matched / pending|
 |622023||COA|MAX|8.30|matched / pending|
-|622159||COA|MAX|13.43|matched / pending|
+|622159||COA|MAX|13.43|matched / 2017 roof comparison, exterior inferred|
 |622219||COA|MAX|14.72|matched / pending|
 |622265||COA|MAX|9.35|matched / pending|
 |622290||COA|MAX|6.44|matched / pending|
@@ -2925,7 +2929,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |622541||COA|MAX|5.43|matched / pending|
 |622559|Pease school|COA|MAX|18.02|matched / 2017 roof comparison, 2026 exterior photos|
 |622577|Millett Opera House and garage|COA|MAX|20.56|matched / 2017 roof fit|
-|622591||COA|MAX|7.30|matched / pending|
+|622591||COA|MAX|7.30|matched / 2017 roof comparison, exterior inferred|
 |622603||COA|MAX|65.52|matched / pending|
 |622605||COA|MAX|5.21|matched / pending|
 |622630||COA|MAX|8.58|matched / pending|
@@ -2936,7 +2940,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |622792||COA|MAX|5.96|matched / pending|
 |622810||COA|MAX|2.91|matched / pending|
 |622816||COA|MAX|15.48|matched / pending|
-|622831||COA|MAX|8.70|matched / pending|
+|622831||COA|MAX|8.70|matched / 2017 roof comparison, exterior inferred|
 |622884||COA|MAX|10.06|matched / pending|
 |622893||COA|MAX|6.18|matched / pending|
 |622909|Outbuilding behind 803 West Avenue|COA|MAX|3.53|modeled / zero classified core cells|
@@ -2957,14 +2961,14 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |623370|907 Rio Grande|COA|MAX|11.19|matched / 2017 roof comparison, exterior inferred in part|
 |623456||COA|MAX|3.20|matched / pending|
 |623466||COA|MAX|3.33|matched / pending|
-|623468||COA|MAX|3.47|matched / pending|
+|623468||COA|MAX|3.47|matched / 2017 roof comparison, exterior inferred|
 |623528||COA|MAX|6.47|matched / pending|
 |623539|201 East Fourth|COA|MAX|15.27|matched / 2017 roof comparison|
-|623544||COA|MAX|7.00|matched / pending|
+|623544||COA|MAX|7.00|matched / 2017 roof comparison, exterior inferred|
 |623549||COA|MAX|9.14|matched / pending|
 |623651||COA|MAX|8.30|matched / pending|
 |623662||COA|MAX|6.82|matched / pending|
-|623675||COA|MAX|4.73|matched / pending|
+|623675||COA|MAX|4.73|matched / 2017 roof comparison, exterior inferred|
 |623701||COA|MAX|14.06|matched / pending|
 |623731||COA|MAX|8.47|matched / pending|
 |623802||COA|MAX|24.84|matched / pending|
@@ -2980,7 +2984,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |623987||COA|MAX|11.10|matched / pending|
 |624005|605 West Twelfth|COA|MAX|8.77|matched / 2017 roof comparison, estimated finish|
 |624014||COA|MAX|5.34|matched / pending|
-|624047||COA|MAX|2.70|matched / pending|
+|624047||COA|MAX|2.70|matched / 2017 roof comparison, exterior inferred|
 |624111||COA|MAX|11.40|matched / pending|
 |624170||COA|MAX|11.71|matched / pending|
 |624194||COA|MAX|31.88|matched / pending|
@@ -2990,7 +2994,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |624236||COA|MAX|10.09|matched / pending|
 |624250||COA|MAX|16.19|matched / pending|
 |624262||COA|MAX|7.18|matched / pending|
-|624270||COA|MAX|3.59|matched / pending|
+|624270||COA|MAX|3.59|matched / 2017 roof comparison, exterior inferred|
 |624280||COA|MAX|5.00|matched / pending|
 |624295|703 West Tenth|COA|MAX|8.71|matched / 2017 roof comparison, exterior inferred in part|
 |624309||COA|MAX|13.53|matched / pending|
@@ -2998,24 +3002,24 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |624367|308–320 Congress|COA|MAX|16.13|matched / 2017 roof fit|
 |624402|San Jacinto Center|COA|MAX|98.39|matched / 2017 roof fit|
 |624497||COA|MAX|10.07|matched / pending|
-|624536||COA|MAX|7.94|matched / pending|
-|624564||COA|MAX|6.55|matched / pending|
+|624536||COA|MAX|7.94|matched / 2017 roof comparison, exterior inferred|
+|624564||COA|MAX|6.55|matched / 2017 roof comparison, exterior inferred|
 |624567||COA|MAX|11.85|matched / pending|
 |624573||COA|MAX|13.53|matched / pending|
 |624619||COA|MAX|14.40|matched / pending|
-|624628||COA|MAX|5.61|matched / pending|
+|624628||COA|MAX|5.61|matched / newer than the 2017 flight, form and exterior inferred|
 |624643||COA|MAX|10.24|matched / pending|
-|624650||COA|MAX|5.01|matched / pending|
+|624650||COA|MAX|5.01|matched / 2017 roof comparison, exterior inferred|
 |624768||COA|MAX|10.59|matched / pending|
 |624857||COA|MAX|3.77|matched / pending|
 |624895||COA|MAX|2.75|matched / pending|
-|625044||COA|MAX|4.21|matched / pending|
+|625044||COA|MAX|4.21|matched / 2017 roof comparison, exterior inferred|
 |625082||COA|MAX|25.16|matched / pending|
 |625146||COA|MAX|12.26|matched / pending|
 |625156||COA|MAX|8.24|matched / pending|
 |625176|East Tenth low annex|COA|MAX|11.41|matched / 2017 roof replaces taller estimate|
 |625189||COA|MAX|17.44|matched / pending|
-|625240||COA|MAX|4.95|matched / pending|
+|625240||COA|MAX|4.95|matched / 2017 roof comparison, exterior inferred|
 |625249||COA|MAX|6.78|matched / pending|
 |625251||COA|MAX|32.60|matched / pending|
 |625253|809 Rio Grande|COA|MAX|9.75|matched / 2017 roof comparison|
@@ -3028,13 +3032,13 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |625408||COA|MAX|6.35|matched / pending|
 |625411||COA|MAX|15.28|matched / pending|
 |625475||COA|MAX|3.22|matched / pending|
-|625524||COA|MAX|5.30|matched / pending|
+|625524||COA|MAX|5.30|matched / newer than the 2017 flight, form and exterior inferred|
 |625558||COA|MAX|4.18|matched / pending|
 |625636||COA|MAX|4.64|matched / pending|
 |625640||COA|MAX|5.96|matched / pending|
-|625682||COA|MAX|2.66|matched / pending|
+|625682||COA|MAX|2.66|matched / 2017 roof comparison, exterior inferred|
 |625710||COA|MAX|3.60|matched / pending|
-|625713||COA|estimate|4.00|matched / pending|
+|625713||COA|estimate|4.00|matched / newer than the 2017 flight, form and exterior inferred|
 |625759||COA|MAX|2.95|matched / pending|
 |626323||COA|MAX|5.16|matched / pending|
 |626357||COA|MAX|6.88|matched / pending|
@@ -3046,17 +3050,17 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |626449||COA|MAX|7.39|matched / pending|
 |626466||COA|MAX|5.69|matched / pending|
 |626468|East Tenth garage and Brazos corner|COA|MAX|23.38|matched / 2017 roof fit|
-|626471||COA|MAX|8.08|matched / pending|
+|626471||COA|MAX|8.08|matched / 2017 roof comparison, exterior inferred|
 |626481||COA|MAX|5.33|matched / pending|
 |626486||COA|MAX|30.26|matched / pending|
-|626504||COA|MAX|7.90|matched / pending|
+|626504||COA|MAX|7.90|matched / 2017 roof comparison, exterior inferred|
 |626512||COA|MAX|38.79|matched / pending|
 |626525||COA|MAX|9.95|matched / pending|
 |62874||COA|MAX|3.67|matched / pending|
 |63008||COA|MAX|26.01|matched / pending|
 |63132||COA|MAX|2.80|matched / pending|
 |63198||COA|MAX|5.11|matched / pending|
-|633392||COA|MAX|2.87|matched / pending|
+|633392||COA|MAX|2.87|matched / 2017 roof comparison, exterior inferred|
 |633414||COA|MAX|12.07|matched / pending|
 |633420||COA|MAX|8.07|matched / pending|
 |633459||COA|MAX|7.94|matched / pending|
@@ -3067,13 +3071,13 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |633570||COA|MAX|20.41|matched / pending|
 |633606||COA|MAX|4.32|matched / pending|
 |633631|310 East Third|COA|MAX|6.14|matched / 2017 roof fit|
-|633682||COA|MAX|9.31|matched / pending|
+|633682||COA|MAX|9.31|matched / 2017 roof comparison, exterior inferred|
 |633756||COA|MAX|4.63|matched / pending|
 |633760||COA|MAX|21.37|matched / pending|
 |633854||COA|MAX|12.57|matched / pending|
 |633858|Royal Arch Masonic Lodge|COA|MAX|18.78|matched / 2017 roof comparison|
-|633883||COA|MAX|4.13|matched / pending|
-|633912||COA|MAX|9.66|matched / pending|
+|633883||COA|MAX|4.13|matched / 2017 roof comparison, exterior inferred|
+|633912||COA|MAX|9.66|matched / 2017 roof comparison, exterior inferred|
 |633923|Sampson Building|COA|MAX|18.02|matched / 2017 roof fit|
 |633980||COA|MAX|23.16|matched / pending|
 |633994||COA|MAX|8.10|matched / pending|
@@ -3089,9 +3093,9 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |634313||COA|MAX|5.40|matched / pending|
 |634316||COA|MAX|5.81|matched / pending|
 |634347||COA|MAX|12.05|matched / pending|
-|634410||COA|MAX|8.80|matched / pending|
-|634419||COA|MAX|8.85|matched / pending|
-|634467||COA|MAX|4.48|matched / pending|
+|634410||COA|MAX|8.80|matched / 2017 roof comparison, exterior inferred|
+|634419||COA|MAX|8.85|matched / newer than the 2017 flight, form and exterior inferred|
+|634467||COA|MAX|4.48|matched / 2017 roof comparison, exterior inferred|
 |634480||COA|MAX|5.48|matched / pending|
 |634483||COA|MAX|2.76|matched / pending|
 |634509||COA|MAX|14.09|matched / pending|
@@ -3105,36 +3109,36 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |641318||COA|MAX|7.22|matched / pending|
 |641335||COA|MAX|57.25|matched / pending|
 |651529||COA|MAX|8.93|matched / pending|
-|651552||COA|MAX|4.28|matched / pending|
+|651552||COA|MAX|4.28|matched / 2017 roof comparison, exterior inferred|
 |651626||COA|MAX|9.91|matched / pending|
 |651645||COA|MAX|12.69|matched / pending|
 |651650|Austin Police headquarters, former Municipal Court and garage|COA|MAX|27.89|matched / 2017 roof comparison, exterior inferred in part|
-|651676||COA|MAX|7.83|matched / pending|
+|651676||COA|MAX|7.83|matched / 2017 roof comparison, exterior inferred|
 |651688||COA|MAX|31.03|matched / pending|
 |651804||COA|MAX|2.63|matched / pending|
 |651813|Third Street outbuilding|COA|MAX|2.64|matched / small structure, estimated finish|
 |651841|Paramount and State theatres, 700 Congress|COA|MAX|57.88|matched / pending|
-|651847||COA|MAX|7.44|matched / pending|
-|651945||COA|MAX|3.93|matched / pending|
-|651955||COA|MAX|2.80|matched / pending|
+|651847||COA|MAX|7.44|matched / 2017 roof comparison, exterior inferred|
+|651945||COA|MAX|3.93|matched / 2017 roof comparison, exterior inferred|
+|651955||COA|MAX|2.80|matched / 2017 roof comparison, exterior inferred|
 |651966||COA|MAX|12.23|matched / pending|
 |652014||COA|MAX|6.71|matched / pending|
 |652015||COA|MAX|19.27|matched / pending|
 |652023||COA|MAX|2.70|matched / pending|
 |652029||COA|MAX|12.02|matched / pending|
 |652073||COA|MAX|3.70|matched / pending|
-|652098||COA|MAX|4.43|matched / pending|
-|652122||COA|MAX|17.99|matched / pending|
+|652098||COA|MAX|4.43|matched / 2017 roof comparison, exterior inferred|
+|652122||COA|MAX|17.99|matched / 2017 roof comparison, exterior inferred|
 |652124||COA|MAX|2.78|matched / pending|
 |652137||COA|MAX|46.99|matched / pending|
 |652164||COA|MAX|7.15|matched / pending|
 |652201||COA|MAX|41.21|matched / pending|
 |652209||COA|MAX|30.76|matched / pending|
-|652303||COA|MAX|5.25|matched / pending|
+|652303||COA|MAX|5.25|matched / 2017 roof comparison, exterior inferred|
 |652313|600 West Eighth|COA|MAX|15.04|matched / 2017 roof comparison|
-|652325||COA|MAX|4.73|matched / pending|
+|652325||COA|MAX|4.73|matched / newer than the 2017 flight, form and exterior inferred|
 |652349||COA|MAX|36.10|matched / pending|
-|652411||COA|MAX|5.27|matched / pending|
+|652411||COA|MAX|5.27|matched / 2017 roof comparison, exterior inferred|
 |652429||COA|MAX|103.74|matched / pending|
 |652449||COA|MAX|12.88|matched / pending|
 |652493||COA|MAX|21.32|matched / pending|
@@ -3142,15 +3146,15 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |652515|East Second garage|COA|MAX|38.71|matched / 2017 roof comparison|
 |652526||COA|MAX|11.18|matched / pending|
 |652537||COA|MAX|15.05|matched / pending|
-|652563||COA|MAX|5.97|matched / pending|
+|652563||COA|MAX|5.97|matched / 2017 roof comparison, exterior inferred|
 |652570||COA|MAX|10.42|matched / pending|
 |652605||COA|MAX|14.17|matched / pending|
 |652611||COA|MAX|6.46|matched / pending|
 |652618||COA|MAX|11.03|matched / pending|
 |652663|Holt Building|COA|MAX|6.92|matched / 2017 roof comparison|
 |652681||COA|MAX|3.22|matched / pending|
-|652715||COA|MAX|4.21|matched / pending|
-|652720||COA|MAX|5.42|matched / pending|
+|652715||COA|MAX|4.21|matched / 2017 roof comparison, exterior inferred|
+|652720||COA|MAX|5.42|matched / 2017 roof comparison, exterior inferred|
 |652724||COA|MAX|11.97|matched / pending|
 |652729||COA|MAX|6.05|matched / pending|
 |652788||COA|MAX|5.12|matched / pending|
@@ -3159,15 +3163,15 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |652805||COA|MAX|7.52|matched / pending|
 |652834||COA|MAX|30.03|matched / pending|
 |652858||COA|MAX|11.34|matched / pending|
-|652872||COA|MAX|3.76|matched / pending|
+|652872||COA|MAX|3.76|matched / 2017 roof comparison, exterior inferred|
 |652898||COA|MAX|72.37|matched / pending|
-|652920||COA|MAX|4.93|matched / pending|
+|652920||COA|MAX|4.93|matched / 2017 roof comparison, exterior inferred|
 |652940||COA|MAX|3.36|matched / pending|
 |652954||COA|MAX|9.62|matched / pending|
 |652962||COA|MAX|2.55|matched / pending|
 |652965||COA|MAX|7.22|matched / pending|
-|652973||COA|MAX|11.39|matched / pending|
-|652998||COA|MAX|5.01|matched / pending|
+|652973||COA|MAX|11.39|matched / 2017 roof comparison, exterior inferred|
+|652998||COA|MAX|5.01|matched / newer than the 2017 flight, form and exterior inferred|
 |653112||COA|MAX|43.33|matched / pending|
 |653152||COA|MAX|5.23|matched / pending|
 |653170||COA|MAX|12.03|matched / pending|
@@ -3175,7 +3179,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |653276||COA|MAX|16.19|matched / pending|
 |653305|Structure at end of drive 533506|COA|MAX|4.73|matched / 2017 roof comparison, exterior inferred in part|
 |653326|1005 West Avenue|COA|MAX|7.06|matched / 2017 roof comparison, exterior inferred in part|
-|653377||COA|MAX|7.06|matched / pending|
+|653377||COA|MAX|7.06|matched / 2017 roof comparison, exterior inferred|
 |653380|600 West Ninth|COA|MAX|7.71|matched / 2017 roof comparison, exterior inferred in part|
 |653385||COA|MAX|3.19|matched / pending|
 |653549||COA|MAX|12.97|matched / pending|
@@ -3188,7 +3192,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |653785||COA|MAX|7.52|matched / pending|
 |653863||COA|MAX|4.42|matched / pending|
 |653895||COA|MAX|7.84|matched / pending|
-|653897||COA|MAX|34.65|matched / pending|
+|653897|Harry Ransom Center|COA|MAX|34.65|matched / 2017 roof, facade inferred|
 |653900||COA|MAX|7.14|matched / pending|
 |653912||COA|MAX|7.42|matched / pending|
 |653928||COA|MAX|28.40|matched / pending|
@@ -3199,7 +3203,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |654017|Travis Building and garage|COA|MAX|34.66|matched / 2017 roof comparison|
 |654050||COA|MAX|20.17|matched / pending|
 |654063||COA|MAX|19.10|matched / pending|
-|654081||COA|MAX|5.65|matched / pending|
+|654081||COA|MAX|5.65|matched / 2017 roof comparison, exterior inferred|
 |654106||COA|MAX|5.77|matched / pending|
 |654135||COA|MAX|7.67|matched / pending|
 |654159||COA|MAX|14.25|matched / pending|
@@ -3207,14 +3211,14 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |654166||COA|MAX|9.06|matched / pending|
 |654185||COA|MAX|8.88|matched / pending|
 |654196||COA|MAX|9.98|matched / pending|
-|654257||COA|MAX|7.12|matched / pending|
+|654257||COA|MAX|7.12|matched / 2017 roof comparison, exterior inferred|
 |654262||COA|MAX|5.85|matched / pending|
 |654319||COA|MAX|21.34|matched / pending|
 |654342||COA|MAX|10.75|matched / pending|
 |654437||COA|MAX|3.26|matched / pending|
 |654487||COA|MAX|14.86|matched / pending|
 |654506||COA|MAX|10.31|matched / pending|
-|654510||COA|MAX|7.48|matched / pending|
+|654510||COA|MAX|7.48|matched / 2017 roof comparison, exterior inferred|
 |654511||COA|MAX|3.24|matched / pending|
 |654519||COA|MAX|11.20|matched / pending|
 |654535||COA|MAX|6.49|matched / pending|
@@ -3223,7 +3227,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |654648|Rusk outbuilding|COA|MAX|3.32|matched / sparse roof, estimated finish|
 |654654||COA|MAX|3.89|matched / pending|
 |654672|603 West Twelfth|COA|MAX|7.05|matched / 2017 roof comparison, estimated finish|
-|654735||COA|MAX|3.56|matched / pending|
+|654735||COA|MAX|3.56|matched / newer than the 2017 flight, form and exterior inferred|
 |654779||COA|MAX|111.76|matched / pending|
 |654793||COA|MAX|3.68|matched / pending|
 |654836||COA|MAX|4.14|matched / pending|
@@ -3231,7 +3235,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |654878|East Sixth rear structure|COA|MAX|3.04|matched / small core|
 |654882||COA|MAX|2.52|matched / pending|
 |654890|800 Rio Grande|COA|MAX|12.16|matched / 2017 roof comparison, exterior inferred in part|
-|654912||COA|MAX|10.58|matched / pending|
+|654912||COA|MAX|10.58|matched / 2017 roof comparison, exterior inferred|
 |654967||COA|MAX|5.54|matched / pending|
 |655042||COA|MAX|4.65|matched / pending|
 |655063|701 West Eleventh|COA|MAX|6.38|matched / 2017 roof comparison, exterior inferred in part|
@@ -3239,7 +3243,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |655109||COA|MAX|7.27|matched / pending|
 |655110|JW Marriott Austin|COA|MAX|124.70|matched / 2017 roof fit|
 |655165||COA|MAX|9.88|matched / pending|
-|655222||COA|MAX|3.03|matched / pending|
+|655222||COA|MAX|3.03|matched / 2017 roof comparison, exterior inferred|
 |655236|Four Seasons Residences|COA|MAX|123.12|matched / 2017 roof fit|
 |655243||COA|MAX|5.46|matched / pending|
 |655255||COA|MAX|6.37|matched / pending|
@@ -3249,14 +3253,14 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |655340||COA|MAX|12.06|matched / pending|
 |655347||COA|MAX|6.32|matched / pending|
 |655370|801 to 823 Congress|COA|MAX|72.05|matched / 2017 roof fit|
-|655373||COA|MAX|73.23|matched / pending|
+|655373|Royal-Memorial Stadium|COA|MAX|73.23|matched / 2017 sections, photographed exterior, bays inferred|
 |655393||COA|MAX|6.09|matched / pending|
 |655419||COA|MAX|5.66|matched / pending|
 |655487||COA|MAX|5.30|matched / pending|
-|655492||COA|MAX|2.33|matched / pending|
+|655492||COA|MAX|2.33|matched / newer than the 2017 flight, form and exterior inferred|
 |655559||COA|MAX|5.84|matched / pending|
 |655571|Nueces covered patio|COA|MAX|3.72|matched / sparse roof, estimated finish|
-|655585||COA|MAX|3.34|matched / pending|
+|655585||COA|MAX|3.34|matched / 2017 roof comparison, exterior inferred|
 |655627||COA|MAX|6.35|matched / pending|
 |655632||COA|MAX|4.23|matched / pending|
 |655693||COA|MAX|7.57|matched / pending|
@@ -3267,17 +3271,17 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |655813||COA|MAX|16.93|matched / pending|
 |655818||COA|MAX|6.39|matched / pending|
 |655868||COA|MAX|4.72|matched / pending|
-|655926||COA|MAX|6.96|matched / pending|
+|655926||COA|MAX|6.96|matched / 2017 roof comparison, exterior inferred|
 |655937||COA|MAX|3.33|matched / pending|
-|655991||COA|MAX|1.83|matched / pending|
-|656022||COA|MAX|3.96|matched / pending|
+|655991||COA|MAX|1.83|matched / newer than the 2017 flight, form and exterior inferred|
+|656022||COA|MAX|3.96|matched / 2017 roof comparison, exterior inferred|
 |656025||COA|MAX|3.60|matched / pending|
 |656046||COA|MAX|2.56|matched / pending|
 |656104||COA|MAX|9.18|matched / pending|
 |656116||COA|MAX|12.45|matched / pending|
 |656127||COA|MAX|28.09|matched / pending|
 |656198||COA|MAX|7.10|matched / pending|
-|656209||COA|MAX|27.91|matched / pending|
+|656209||COA|MAX|27.91|matched / newer than the 2017 flight, form and exterior inferred|
 |656221||COA|MAX|8.89|matched / pending|
 |656239||COA|MAX|5.96|matched / pending|
 |656262|1111 Rio Grande|COA|MAX|10.75|matched / 2017 roof comparison, estimated finish|
@@ -3304,14 +3308,14 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |656663||COA|MAX|4.84|matched / pending|
 |656694||COA|MAX|9.05|matched / pending|
 |656716||COA|MAX|6.06|matched / pending|
-|656728||COA|MAX|10.00|matched / pending|
+|656728||COA|MAX|10.00|matched / 2017 roof comparison, exterior inferred|
 |656741||COA|MAX|2.68|matched / pending|
 |656788||COA|MAX|5.89|matched / pending|
 |656833||COA|MAX|8.15|matched / pending|
 |656857||COA|MAX|6.22|matched / pending|
-|656868||COA|MAX|2.72|matched / pending|
-|656895||COA|MAX|5.91|matched / pending|
-|656910||COA|MAX|6.96|matched / pending|
+|656868||COA|MAX|2.72|matched / 2017 roof comparison, exterior inferred|
+|656895||COA|MAX|5.91|matched / 2017 roof comparison, exterior inferred|
+|656910||COA|MAX|6.96|matched / 2017 roof comparison, exterior inferred|
 |657060||COA|MAX|4.81|matched / pending|
 |657075||COA|MAX|20.10|matched / pending|
 |657080||COA|MAX|18.20|matched / pending|
@@ -3325,28 +3329,28 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |657309||COA|MAX|4.35|matched / pending|
 |657311|Saint Mary Cathedral and parish|COA|MAX|38.44|matched / 2017 roof comparison|
 |657366||COA|MAX|7.60|matched / pending|
-|657371||COA|MAX|6.27|matched / pending|
+|657371||COA|MAX|6.27|matched / 2017 roof comparison, exterior inferred|
 |657377||COA|MAX|3.99|matched / pending|
 |657400||COA|MAX|10.71|matched / pending|
 |657418||COA|MAX|63.25|matched / pending|
 |657469||COA|MAX|9.95|matched / pending|
 |657487||COA|MAX|6.84|matched / pending|
-|657514||COA|MAX|4.93|matched / pending|
-|661059||COA|MAX|4.84|matched / pending|
+|657514||COA|MAX|4.93|matched / 2017 roof comparison, exterior inferred|
+|661059||COA|MAX|4.84|matched / newer than the 2017 flight, form and exterior inferred|
 |661083||COA|MAX|4.29|matched / pending|
 |66112||COA|MAX|7.55|matched / pending|
-|661147||COA|MAX|21.74|matched / pending|
+|661147||COA|MAX|21.74|matched / newer than the 2017 flight, form and exterior inferred|
 |661156|Small outbuilding near 1012|COA|MAX|2.69|matched / sparse unclassified samples, shed inferred|
 |661172||COA|MAX|2.55|matched / pending|
 |661213||COA|MAX|4.62|matched / pending|
 |661219||COA|MAX|3.00|matched / pending|
-|661243||COA|MAX|3.52|matched / pending|
+|661243||COA|MAX|3.52|matched / newer than the 2017 flight, form and exterior inferred|
 |661262||COA|MAX|7.70|matched / pending|
-|661272||COA|MAX|2.67|matched / pending|
+|661272||COA|MAX|2.67|matched / newer than the 2017 flight, form and exterior inferred|
 |661347||COA|MAX|2.36|matched / pending|
 |661426||COA|MAX|3.62|matched / pending|
 |66221||COA|MAX|3.83|matched / pending|
-|663056||COA|MAX|4.41|matched / pending|
+|663056||COA|MAX|4.41|matched / 2017 roof comparison, exterior inferred|
 |663060||COA|MAX|43.74|matched / pending|
 |663063||COA|MAX|6.11|matched / pending|
 |663078||COA|MAX|6.25|matched / pending|
@@ -3355,7 +3359,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |663176||COA|MAX|5.08|matched / pending|
 |663180||COA|MAX|4.99|matched / pending|
 |663192||COA|MAX|70.52|matched / pending|
-|663194||COA|MAX|6.07|matched / pending|
+|663194||COA|MAX|6.07|matched / 2017 roof comparison, exterior inferred|
 |663258||COA|MAX|26.85|matched / pending|
 |663266||COA|MAX|12.35|matched / pending|
 |66465||COA|MAX|2.94|matched / pending|
@@ -3366,7 +3370,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |675083||COA|MAX|10.10|matched / pending|
 |675116||COA|MAX|7.31|matched / pending|
 |675120||COA|MAX|4.48|matched / pending|
-|675125||COA|MAX|5.57|matched / pending|
+|675125||COA|MAX|5.57|matched / 2017 roof comparison, exterior inferred|
 |675128||COA|MAX|15.59|matched / pending|
 |675173||COA|MAX|4.27|matched / pending|
 |675188||COA|MAX|8.03|matched / pending|
@@ -3419,14 +3423,14 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |676303||COA|MAX|6.53|matched / pending|
 |676333||COA|MAX|8.42|matched / pending|
 |676347||COA|MAX|5.86|matched / pending|
-|676413||COA|MAX|4.34|matched / pending|
+|676413||COA|MAX|4.34|matched / newer than the 2017 flight, form and exterior inferred|
 |676414||COA|MAX|4.17|matched / pending|
-|676441||COA|MAX|7.78|matched / pending|
+|676441||COA|MAX|7.78|matched / 2017 roof comparison, exterior inferred|
 |676442||COA|MAX|7.09|matched / pending|
 |676472||COA|MAX|2.84|matched / pending|
 |676487||COA|MAX|13.55|matched / pending|
 |676550||COA|MAX|7.79|matched / pending|
-|676568||COA|MAX|7.45|matched / pending|
+|676568||COA|MAX|7.45|matched / 2017 roof comparison, exterior inferred|
 |676628||COA|MAX|5.43|matched / pending|
 |676630||COA|MAX|31.48|matched / pending|
 |676647||COA|MAX|16.95|matched / pending|
@@ -3436,7 +3440,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |676770||COA|MAX|5.43|matched / pending|
 |676812||COA|MAX|17.64|matched / pending|
 |676840||COA|MAX|9.46|matched / pending|
-|676877||COA|MAX|3.45|matched / pending|
+|676877||COA|MAX|3.45|matched / 2017 roof comparison, exterior inferred|
 |676884||COA|MAX|9.16|matched / pending|
 |676975||COA|MAX|19.43|matched / pending|
 |676989||COA|MAX|9.41|matched / pending|
@@ -3451,23 +3455,23 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |677173||COA|MAX|4.72|matched / pending|
 |677250||COA|MAX|9.79|matched / pending|
 |677265||COA|MAX|7.69|matched / pending|
-|677277||COA|MAX|3.57|matched / pending|
+|677277||COA|MAX|3.57|matched / 2017 roof comparison, exterior inferred|
 |677302||COA|MAX|6.82|matched / pending|
 |677345||COA|MAX|24.97|matched / pending|
-|677349||COA|MAX|7.20|matched / pending|
+|677349||COA|MAX|7.20|matched / 2017 roof comparison, exterior inferred|
 |677374||COA|MAX|9.39|matched / pending|
 |677392|Justice plaza canopy|COA|MAX (record)|9.27|matched / public canopy modeled from USGS return profile|
 |677405||COA|MAX|3.89|matched / pending|
 |677435||COA|MAX|2.19|matched / pending|
 |677493|704 West Ninth|COA|MAX|9.18|matched / 2017 roof comparison, exterior inferred in part|
-|677502||COA|MAX|11.71|matched / pending|
+|677502||COA|MAX|11.71|matched / 2017 roof comparison, exterior inferred|
 |677568||COA|MAX|8.29|matched / pending|
 |677592|John Bremond Jr. House|COA|MAX|16.41|matched / 2017 roof comparison|
 |677618||COA|MAX|6.57|matched / pending|
 |677623||COA|MAX|12.53|matched / pending|
 |677643||COA|MAX|20.16|matched / pending|
-|677660||COA|MAX|11.26|matched / pending|
-|677677||COA|MAX|5.44|matched / pending|
+|677660||COA|MAX|11.26|matched / 2017 roof comparison, exterior inferred|
+|677677||COA|MAX|5.44|matched / newer than the 2017 flight, form and exterior inferred|
 |677681|Blackwell-Thurman Criminal Justice Center / Travis County Jail / Heman Marion Sweatt Courthouse|COA|MAX|62.78|matched / peak within 0.3 m of register, lower wings under review|
 |677694||COA|MAX|13.09|matched / pending|
 |677703||COA|MAX|9.91|matched / pending|
@@ -3479,7 +3483,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |677863|Congress and Third|COA|MAX|10.65|matched / 2017 roof fit|
 |677864||COA|MAX|8.39|matched / pending|
 |677882||COA|MAX|32.48|matched / pending|
-|677912||COA|MAX|5.15|matched / pending|
+|677912||COA|MAX|5.15|matched / 2017 roof comparison, exterior inferred|
 |677951|Former southwest shed|COA|MAX|3.24|retired / 2025 aerial, survey record only|
 |677959||COA|MAX|4.48|matched / pending|
 |677960|705 West Eighth|COA|MAX|7.95|matched / 2017 roof comparison, exterior inferred in part|
@@ -3488,7 +3492,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |681531||COA|MAX|2.41|matched / pending|
 |681615||COA|MAX|28.24|matched / pending|
 |681625|The Travis|COA|CVU|171.30|matched / target|
-|681693||COA|MAX|3.26|matched / pending|
+|681693||COA|MAX|3.26|matched / 2017 roof comparison, exterior inferred|
 |681729||COA|MAX|4.17|matched / pending|
 |681770||COA|MAX|10.16|matched / pending|
 |683551||COA|MAX|100.96|matched / pending|
@@ -3498,10 +3502,10 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |683594||COA|MAX|8.84|matched / pending|
 |683604||COA|MAX|3.21|matched / pending|
 |683606||COA|MAX|5.71|matched / pending|
-|683617||COA|MAX|8.46|matched / pending|
+|683617||COA|MAX|8.46|matched / 2017 roof comparison, exterior inferred|
 |683623||COA|MAX|8.79|matched / pending|
 |683659||COA|MAX|5.07|matched / pending|
-|683695||COA|MAX|14.34|matched / pending|
+|683695||COA|MAX|14.34|matched / 2017 roof comparison, exterior inferred|
 |696392||COA|MAX|4.52|matched / pending|
 |696422|807 West Avenue|COA|MAX|9.33|matched / 2017 roof comparison, exterior inferred in part|
 |696457||COA|MAX|7.24|matched / pending|
@@ -3512,7 +3516,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |696673||COA|MAX|7.22|matched / pending|
 |696792||COA|MAX|7.50|matched / pending|
 |696813||COA|MAX|3.92|matched / pending|
-|696818||COA|MAX|13.04|matched / pending|
+|696818||COA|MAX|13.04|matched / 2017 roof comparison, exterior inferred|
 |696837|1103 Nueces|COA|MAX|4.79|matched / 2017 roof comparison, estimated finish|
 |696851||COA|MAX|4.79|matched / pending|
 |696879||COA|MAX|7.24|matched / pending|
@@ -3522,7 +3526,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |697068||COA|MAX|11.17|matched / pending|
 |697071||COA|MAX|2.63|matched / pending|
 |697088||COA|MAX|26.37|matched / pending|
-|697097||COA|MAX|3.14|matched / pending|
+|697097||COA|MAX|3.14|matched / 2017 roof comparison, exterior inferred|
 |697107|J. J. Pickle Federal Building|COA|MAX|53.01|matched / 2017 roof fit|
 |697129||COA|MAX|7.92|matched / pending|
 |697151|Eighth Street outbuilding|COA|MAX|6.56|matched / 2017 roof comparison, use uncertain|
@@ -3550,7 +3554,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |697547|700 to 722 Congress|COA|MAX|20.49|matched / 2017 roof fit|
 |697553||COA|MAX|16.00|matched / pending|
 |697562||COA|MAX|9.48|matched / pending|
-|697576||COA|MAX|9.10|matched / pending|
+|697576||COA|MAX|9.10|matched / 2017 roof comparison, exterior inferred|
 |697591||COA|MAX|16.68|matched / pending|
 |697596||COA|MAX|6.36|matched / pending|
 |697613||COA|MAX|7.82|matched / pending|
@@ -3576,17 +3580,17 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |698195||COA|MAX|27.66|matched / pending|
 |698210||COA|MAX|13.05|matched / pending|
 |698213||COA|MAX|3.83|matched / pending|
-|698232||COA|MAX|8.15|matched / pending|
+|698232||COA|MAX|8.15|matched / 2017 roof comparison, exterior inferred|
 |698282|Hirshfeld Cottage|COA|MAX|8.09|matched / 2017 roof comparison|
 |698296||COA|MAX|12.84|matched / pending|
 |698316||COA|MAX|5.33|matched / pending|
-|698320||COA|MAX|3.98|matched / pending|
+|698320||COA|MAX|3.98|matched / 2017 roof comparison, exterior inferred|
 |698345||COA|MAX|2.94|matched / pending|
 |698371||COA|MAX|7.68|matched / pending|
-|698372||COA|MAX|5.67|matched / pending|
+|698372||COA|MAX|5.67|matched / 2017 roof comparison, exterior inferred|
 |698407||COA|MAX|8.05|matched / pending|
 |698418||COA|MAX|5.51|matched / pending|
-|698511||COA|MAX|6.29|matched / pending|
+|698511||COA|MAX|6.29|matched / 2017 roof comparison, exterior inferred|
 |698542||COA|MAX|8.36|matched / pending|
 |698571||COA|MAX|6.18|matched / pending|
 |698590||COA|MAX|6.28|matched / pending|
@@ -3610,19 +3614,19 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |698981||COA|MAX|9.18|matched / pending|
 |698987||COA|MAX|33.89|matched / pending|
 |699094||COA|MAX|2.69|matched / pending|
-|699098||COA|MAX|9.04|matched / pending|
+|699098||COA|MAX|9.04|matched / 2017 roof comparison, exterior inferred|
 |699100|Hatzfeld House|COA|MAX|7.47|matched / separate front wing and sparse rear sample|
 |699103||COA|MAX|59.53|matched / pending|
-|699166||COA|MAX|6.00|matched / pending|
+|699166||COA|MAX|6.00|matched / 2017 roof comparison, exterior inferred|
 |699181||COA|MAX|18.88|matched / pending|
 |699185||COA|MAX|8.01|matched / pending|
-|699259||COA|MAX|3.99|matched / pending|
-|699307||COA|MAX|8.54|matched / pending|
+|699259||COA|MAX|3.99|matched / 2017 roof comparison, exterior inferred|
+|699307||COA|MAX|8.54|matched / 2017 roof comparison, exterior inferred|
 |699324||COA|MAX|6.62|matched / pending|
 |699336|204–216 East Fourth|COA|MAX|14.61|matched / 2017 roof comparison|
 |699436||COA|MAX|5.04|matched / pending|
 |699450||COA|MAX|7.27|matched / pending|
-|699462||COA|MAX|9.55|matched / pending|
+|699462||COA|MAX|9.55|matched / 2017 roof comparison, exterior inferred|
 |699463||COA|MAX|20.26|matched / pending|
 |699508||COA|MAX|8.26|matched / pending|
 |699547||COA|MAX|8.98|matched / pending|
@@ -3631,7 +3635,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |699588||COA|MAX|7.07|matched / pending|
 |699591|Former American National Bank and Colorado row|COA|MAX|29.70|matched / 2017 roof fit|
 |699602|607 Nueces|COA|MAX|8.38|matched / 2017 roof comparison|
-|699620||COA|MAX|8.88|matched / pending|
+|699620||COA|MAX|8.88|matched / 2017 roof comparison, exterior inferred|
 |699640||COA|MAX|9.60|matched / pending|
 |699673||COA|MAX|9.39|matched / pending|
 |699679||COA|MAX|26.65|matched / pending|
@@ -3643,23 +3647,23 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |699862||COA|MAX|8.30|matched / pending|
 |699893|San Antonio auxiliary cover|COA|MAX|5.06|matched / 2017 roof comparison, estimated finish|
 |699919|University Catholic Center|COA|MAX|20.16|matched / 2017 roof fit|
-|699928||COA|MAX|5.61|matched / pending|
-|699931||COA|MAX|3.20|matched / pending|
+|699928||COA|MAX|5.61|matched / 2017 roof comparison, exterior inferred|
+|699931||COA|MAX|3.20|matched / 2017 roof comparison, exterior inferred|
 |699949||COA|MAX|10.58|matched / pending|
 |699957||COA|MAX|9.63|matched / pending|
-|700017||COA|MAX|8.21|matched / pending|
-|700018||COA|MAX|5.06|matched / pending|
+|700017||COA|MAX|8.21|matched / newer than the 2017 flight, form and exterior inferred|
+|700018||COA|MAX|5.06|matched / 2017 roof comparison, exterior inferred|
 |700023||COA|MAX|3.55|matched / pending|
 |700086|807 Rio Grande|COA|MAX|7.99|matched / 2017 roof comparison|
 |700127||COA|MAX|2.87|matched / pending|
-|700131||COA|MAX|9.48|matched / pending|
+|700131||COA|MAX|9.48|matched / 2017 roof comparison, exterior inferred|
 |700184||COA|MAX|8.70|matched / pending|
 |700211||COA|MAX|15.66|matched / pending|
 |700214|1105 Rio Grande bungalow|COA|MAX|6.24|matched / 2017 roof comparison, estimated finish|
 |700253||COA|MAX|11.13|matched / pending|
 |700306||COA|MAX|5.69|matched / pending|
 |700362|Ronald Earle Building|COA|MAX|28.03|matched / City peak, roof layout inferred|
-|700392||COA|MAX|7.92|matched / pending|
+|700392||COA|MAX|7.92|matched / 2017 roof comparison, exterior inferred|
 |700441||COA|MAX|8.63|matched / pending|
 |700443|West Tenth garden structure|COA|MAX|3.45|matched / 2017 roof fit|
 |700458||COA|MAX|6.90|matched / pending|
@@ -3668,73 +3672,73 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |702731||COA|MAX|2.82|matched / pending|
 |702883||COA|MAX|4.17|matched / pending|
 |702890||COA|MAX|6.34|matched / pending|
-|702916||COA|MAX|9.34|matched / pending|
+|702916||COA|MAX|9.34|matched / newer than the 2017 flight, form and exterior inferred|
 |702924||COA|MAX|5.97|matched / pending|
 |702956||COA|MAX|2.69|matched / pending|
 |702962||COA|MAX|4.05|matched / pending|
 |704794||COA|MAX|12.62|matched / pending|
 |704796||COA|MAX|3.48|matched / pending|
 |704813||COA|MAX|37.84|matched / pending|
-|704817||COA|estimate|4.00|matched / pending|
+|704817||COA|estimate|4.00|matched / newer than the 2017 flight, form and exterior inferred|
 |704832||COA|MAX|7.00|matched / pending|
 |704840||COA|MAX|9.27|matched / pending|
-|713778||COA|MAX|8.18|matched / pending|
+|713778||COA|MAX|8.18|matched / 2017 roof comparison, exterior inferred|
 |713798||COA|MAX|7.96|matched / pending|
 |713806||COA|MAX|7.80|matched / pending|
 |713826||COA|MAX|15.16|matched / pending|
-|713844||COA|MAX|5.21|matched / pending|
+|713844||COA|MAX|5.21|matched / 2017 roof comparison, exterior inferred|
 |714006||COA|MAX|56.66|matched / pending|
 |714028|604 West Ninth|COA|MAX|6.92|matched / 2017 roof comparison, exterior inferred in part|
 |714054||COA|MAX|2.51|matched / pending|
 |714093||COA|MAX|5.82|matched / pending|
-|714117||COA|MAX|4.67|matched / pending|
+|714117||COA|MAX|4.67|matched / 2017 roof comparison, exterior inferred|
 |714121||COA|MAX|15.13|matched / pending|
 |714158||COA|MAX|10.84|matched / pending|
-|714182||COA|MAX|17.33|matched / pending|
+|714182||COA|MAX|17.33|matched / 2017 roof comparison, exterior inferred|
 |714215||COA|MAX|16.29|matched / pending|
 |714240||COA|MAX|7.89|matched / pending|
 |714247||COA|MAX|2.76|matched / pending|
 |714257||COA|MAX|12.47|matched / pending|
 |714376||COA|MAX|8.06|matched / pending|
 |714387||COA|MAX|9.27|matched / pending|
-|714397||COA|MAX|6.38|matched / pending|
+|714397||COA|MAX|6.38|matched / 2017 roof comparison, exterior inferred|
 |714428||COA|MAX|6.69|matched / pending|
 |714471|Batts, Mezes and Benedict Halls|COA|MAX|25.85|matched / pending|
 |714479||COA|MAX|2.67|matched / pending|
 |714493||COA|MAX|10.55|matched / pending|
-|714502||COA|MAX|6.47|matched / pending|
+|714502||COA|MAX|6.47|matched / 2017 roof comparison, exterior inferred|
 |714503|904 Rio Grande|COA|MAX|8.43|matched / 2017 roof comparison, exterior inferred in part|
 |714509||COA|MAX|13.64|matched / pending|
 |714553||COA|MAX|6.67|matched / pending|
 |714554||COA|MAX|8.11|matched / pending|
-|714561||COA|MAX|2.94|matched / pending|
+|714561||COA|MAX|2.94|matched / 2017 roof comparison, exterior inferred|
 |714639||COA|MAX|7.96|matched / pending|
-|714645||COA|MAX|6.89|matched / pending|
-|714703||COA|MAX|7.18|matched / pending|
+|714645||COA|MAX|6.89|matched / 2017 roof comparison, exterior inferred|
+|714703||COA|MAX|7.18|matched / 2017 roof comparison, exterior inferred|
 |714749||COA|MAX|10.02|matched / pending|
-|714766||COA|MAX|2.86|matched / pending|
+|714766||COA|MAX|2.86|matched / 2017 roof comparison, exterior inferred|
 |714781||COA|MAX|4.56|matched / pending|
 |714806||COA|MAX|42.82|matched / pending|
 |714843||COA|MAX|14.88|matched / pending|
 |714860||COA|MAX|8.42|matched / pending|
 |714865|West Ninth small enclosure|COA|MAX|1.87|matched / sparse returns, estimated height|
 |714901||COA|MAX|10.28|matched / pending|
-|714928||COA|MAX|8.93|matched / pending|
+|714928||COA|MAX|8.93|matched / 2017 roof comparison, exterior inferred|
 |714977||COA|MAX|9.55|matched / pending|
 |714986||COA|MAX|3.28|matched / pending|
 |715008||COA|MAX|7.89|matched / pending|
 |715025||COA|MAX|2.77|matched / pending|
 |715051||COA|MAX|2.86|matched / pending|
 |715093||COA|MAX|4.46|matched / pending|
-|715096||COA|MAX|10.81|matched / pending|
+|715096||COA|MAX|10.81|matched / 2017 roof comparison, exterior inferred|
 |715097||COA|MAX|11.95|matched / pending|
-|715114||COA|MAX|7.61|matched / pending|
+|715114||COA|MAX|7.61|matched / 2017 roof comparison, exterior inferred|
 |715120||COA|MAX|11.07|matched / pending|
 |715160||COA|MAX|11.93|matched / pending|
 |715185|Four Seasons Hotel Austin|COA|MAX|41.84|matched / 2017 roof fit|
 |715245||COA|MAX|9.10|matched / pending|
 |715255||COA|MAX|9.57|matched / pending|
-|715277||COA|MAX|7.86|matched / pending|
+|715277||COA|MAX|7.86|matched / newer than the 2017 flight, form and exterior inferred|
 |715281||COA|MAX|7.97|matched / pending|
 |715285||COA|MAX|2.42|matched / pending|
 |715305||COA|MAX|22.66|matched / pending|
@@ -3752,11 +3756,11 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |715486||COA|MAX|125.12|matched / pending|
 |715497||COA|MAX|7.79|matched / pending|
 |715514||COA|MAX|6.10|matched / pending|
-|715563||COA|MAX|5.45|matched / pending|
+|715563||COA|MAX|5.45|matched / 2017 roof comparison, exterior inferred|
 |715564||COA|MAX|4.41|matched / pending|
 |715605||COA|MAX|3.20|matched / pending|
-|715638||COA|MAX|9.14|matched / pending|
-|715649||COA|MAX|9.81|matched / pending|
+|715638||COA|MAX|9.14|matched / 2017 roof comparison, exterior inferred|
+|715649||COA|MAX|9.81|matched / 2017 roof comparison, exterior inferred|
 |715650||COA|MAX|7.40|matched / pending|
 |715702||COA|MAX|4.75|matched / pending|
 |715722||COA|MAX|12.70|matched / pending|
@@ -3766,7 +3770,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |715770||COA|MAX|6.26|matched / pending|
 |715845||COA|MAX|4.23|matched / pending|
 |715863||COA|MAX|7.35|matched / pending|
-|715867||COA|MAX|5.00|matched / pending|
+|715867||COA|MAX|5.00|matched / 2017 roof comparison, exterior inferred|
 |715869||COA|MAX|3.94|matched / pending|
 |715871||COA|MAX|4.74|matched / pending|
 |715914||COA|MAX|6.69|matched / pending|
@@ -3791,13 +3795,13 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |716578|815 Brazos and Vaughn building|COA|MAX|45.02|matched / 2017 roof comparison|
 |716581||COA|MAX|9.38|matched / pending|
 |716599||COA|MAX|7.09|matched / pending|
-|716678||COA|MAX|2.82|matched / pending|
+|716678||COA|MAX|2.82|matched / newer than the 2017 flight, form and exterior inferred|
 |716690||COA|MAX|19.92|matched / pending|
 |716714||COA|MAX|10.10|matched / pending|
-|716730||COA|MAX|8.02|matched / pending|
-|716755||COA|MAX|3.95|matched / pending|
-|716778||COA|MAX|3.50|matched / pending|
-|716801||COA|MAX|7.92|matched / pending|
+|716730||COA|MAX|8.02|matched / 2017 roof comparison, exterior inferred|
+|716755||COA|MAX|3.95|matched / 2017 roof comparison, exterior inferred|
+|716778||COA|MAX|3.50|matched / 2017 roof comparison, exterior inferred|
+|716801||COA|MAX|7.92|matched / 2017 roof comparison, exterior inferred|
 |716808||COA|MAX|2.72|matched / pending|
 |716823||COA|MAX|14.67|matched / pending|
 |716826||COA|MAX|12.19|matched / pending|
@@ -3815,14 +3819,14 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |716989||COA|MAX|4.62|matched / pending|
 |717010||COA|MAX|9.00|matched / pending|
 |717083||COA|MAX|3.97|matched / pending|
-|717090||COA|MAX|8.03|matched / pending|
+|717090||COA|MAX|8.03|matched / 2017 roof comparison, exterior inferred|
 |717096||COA|MAX|5.59|matched / pending|
 |717130|807 Nueces|COA|MAX|5.87|matched / 2017 roof comparison|
 |717164||COA|MAX|3.10|matched / pending|
 |717188||COA|MAX|8.82|matched / pending|
 |717207||COA|MAX|4.83|matched / pending|
 |717271||COA|MAX|9.12|matched / pending|
-|717295||COA|MAX|2.97|matched / pending|
+|717295||COA|MAX|2.97|matched / 2017 roof comparison, exterior inferred|
 |717342||COA|MAX|10.02|matched / pending|
 |717353||COA|MAX|13.12|matched / pending|
 |717404||COA|MAX|6.62|matched / pending|
@@ -3841,22 +3845,22 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |717907||COA|MAX|8.75|matched / pending|
 |717930||COA|MAX|9.71|matched / pending|
 |717958||COA|MAX|3.26|matched / pending|
-|717960||COA|MAX|8.10|matched / pending|
+|717960||COA|MAX|8.10|matched / 2017 roof comparison, exterior inferred|
 |717973||COA|MAX|4.37|matched / pending|
 |718034||COA|MAX|3.29|matched / pending|
 |718081||COA|estimate|4.00|matched / pending|
-|718089||COA|MAX|3.04|matched / pending|
+|718089||COA|MAX|3.04|matched / 2017 roof comparison, exterior inferred|
 |718092||COA|MAX|10.11|matched / pending|
 |718102||COA|MAX|11.87|matched / pending|
 |718120||COA|MAX|6.20|matched / pending|
 |718135||COA|MAX|11.23|matched / pending|
 |718140|1002 Rio Grande|COA|MAX|9.55|matched / 2017 roof comparison, exterior inferred in part|
-|718144||COA|MAX|5.42|matched / pending|
+|718144||COA|MAX|5.42|matched / 2017 roof comparison, exterior inferred|
 |718185||COA|MAX|6.14|matched / pending|
 |718196||COA|MAX|6.19|matched / pending|
 |718249||COA|MAX|8.85|matched / pending|
 |718252||COA|MAX|7.87|matched / pending|
-|718263||COA|MAX|26.55|matched / pending|
+|718263||COA|MAX|26.55|matched / 2017 roof comparison, exterior inferred|
 |718303||COA|MAX|8.55|matched / pending|
 |718307|Crow-Tenant House|COA|MAX|9.45|matched / 2017 roof comparison|
 |718326||COA|MAX|3.43|matched / pending|
@@ -3868,15 +3872,15 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |718540|Fairmont Austin|COA|MAX|138.35|matched / pending|
 |718546||COA|MAX|6.84|matched / pending|
 |718578||COA|MAX|7.00|matched / pending|
-|718610||COA|MAX|4.14|matched / pending|
+|718610||COA|MAX|4.14|matched / 2017 roof comparison, exterior inferred|
 |718615|Mulva Hall construction|COA|MAX (former garage)|22.32|former ring / estimated site|
-|718635||COA|MAX|5.94|matched / pending|
+|718635||COA|MAX|5.94|matched / 2017 roof comparison, exterior inferred|
 |718665|Second Street hotel and café|COA|MAX|52.00|matched / 2017 roof comparison|
-|718701||COA|MAX|5.29|matched / pending|
+|718701||COA|MAX|5.29|matched / 2017 roof comparison, exterior inferred|
 |718713||COA|MAX|7.19|matched / pending|
 |718718||COA|MAX|6.34|matched / pending|
 |718739||COA|MAX|7.96|matched / pending|
-|718745||COA|MAX|12.82|matched / pending|
+|718745||COA|MAX|12.82|matched / 2017 roof comparison, exterior inferred|
 |718761||COA|MAX|6.49|matched / pending|
 |718773||COA|MAX|9.39|matched / pending|
 |718789|West slope shed|COA|MAX|5.26|matched / 2017 roof comparison, use uncertain|
@@ -3891,35 +3895,35 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |719188||COA|MAX|31.14|matched / pending|
 |719281||COA|MAX|4.33|matched / pending|
 |719315||COA|MAX|2.48|matched / pending|
-|719321||COA|MAX|8.51|matched / pending|
-|719353||COA|MAX|5.14|matched / pending|
+|719321||COA|MAX|8.51|matched / 2017 roof comparison, exterior inferred|
+|719353||COA|MAX|5.14|matched / 2017 roof comparison, exterior inferred|
 |719443||COA|MAX|5.59|matched / pending|
 |719478||COA|MAX|4.34|matched / pending|
-|719494||COA|MAX|7.18|matched / pending|
+|719494||COA|MAX|7.18|matched / 2017 roof comparison, exterior inferred|
 |719504||COA|MAX|2.92|matched / pending|
 |719550||COA|MAX|22.18|matched / pending|
 |719569||COA|MAX|7.07|matched / pending|
 |719571||COA|MAX|22.86|matched / pending|
-|719603||COA|MAX|10.21|matched / pending|
+|719603||COA|MAX|10.21|matched / 2017 roof comparison, exterior inferred|
 |719620||COA|MAX|10.72|matched / pending|
 |719636||COA|MAX|9.20|matched / pending|
-|719673||COA|MAX|3.69|matched / pending|
+|719673||COA|MAX|3.69|matched / 2017 roof comparison, exterior inferred|
 |719721||COA|MAX|7.28|matched / pending|
-|719756||COA|MAX|5.17|matched / pending|
+|719756||COA|MAX|5.17|matched / 2017 roof comparison, exterior inferred|
 |719764||COA|MAX|3.51|matched / pending|
 |719776||COA|MAX|10.00|matched / pending|
-|719811||COA|MAX|7.58|matched / pending|
+|719811||COA|MAX|7.58|matched / 2017 roof comparison, exterior inferred|
 |719826||COA|MAX|2.83|matched / pending|
 |719828||COA|MAX|5.23|matched / pending|
 |719862||COA|MAX|19.53|matched / pending|
 |719898||COA|MAX|6.32|matched / pending|
 |719931||COA|MAX|2.51|matched / pending|
 |719933||COA|MAX|42.53|matched / pending|
-|719947||COA|MAX|10.48|matched / pending|
+|719947||COA|MAX|10.48|matched / newer than the 2017 flight, form and exterior inferred|
 |719964||COA|MAX|8.05|matched / pending|
-|719991||COA|MAX|5.58|matched / pending|
+|719991||COA|MAX|5.58|matched / 2017 roof comparison, exterior inferred|
 |719999||COA|MAX|6.36|matched / pending|
-|720024||COA|MAX|3.25|matched / pending|
+|720024||COA|MAX|3.25|matched / 2017 roof comparison, exterior inferred|
 |720056||COA|MAX|4.52|matched / pending|
 |720073||COA|MAX|12.62|matched / pending|
 |720074|Rio Grande annex|COA|MAX|6.50|matched / 2017 roof comparison|
@@ -3929,7 +3933,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |720227||COA|MAX|9.82|matched / pending|
 |720273||COA|MAX|5.28|matched / pending|
 |720307||COA|MAX|5.85|matched / pending|
-|720328||COA|MAX|2.91|matched / pending|
+|720328||COA|MAX|2.91|matched / 2017 roof comparison, exterior inferred|
 |720344||COA|MAX|6.71|matched / pending|
 |720348||COA|MAX|10.10|matched / pending|
 |720403||COA|MAX|3.60|matched / pending|
@@ -3946,20 +3950,20 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |720667||COA|MAX|11.38|matched / pending|
 |724296||COA|MAX|2.76|matched / pending|
 |724415||COA|MAX|5.56|matched / pending|
-|724531||COA|MAX|2.90|matched / pending|
-|724540||COA|MAX|6.27|matched / pending|
+|724531||COA|MAX|2.90|matched / newer than the 2017 flight, form and exterior inferred|
+|724540||COA|MAX|6.27|matched / newer than the 2017 flight, form and exterior inferred|
 |724584||COA|MAX|4.98|matched / pending|
 |724601||COA|MAX|2.62|matched / pending|
 |724656||COA|MAX|39.19|matched / pending|
 |724660||COA|MAX|3.77|matched / pending|
 |724686||COA|MAX|3.06|matched / pending|
 |724719||COA|MAX|3.06|matched / pending|
-|724773||COA|MAX|4.66|matched / pending|
+|724773||COA|MAX|4.66|matched / newer than the 2017 flight, form and exterior inferred|
 |726092||COA|MAX|9.43|matched / pending|
 |726102||COA|MAX|10.15|matched / pending|
 |726108||COA|MAX|3.75|matched / pending|
 |726117||COA|MAX|5.77|matched / pending|
-|726134||COA|MAX|27.15|matched / pending|
+|726134|Moody Center|COA|MAX|27.15|matched / photographs, no lidar, roof tilt inferred|
 |726168||COA|MAX|10.73|matched / pending|
 |726170||COA|MAX|112.46|matched / pending|
 |726212||COA|MAX|14.66|matched / pending|
@@ -3974,13 +3978,13 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |726337||COA|MAX|16.04|matched / pending|
 |726375||COA|MAX|8.28|matched / pending|
 |726379||COA|MAX|9.51|matched / pending|
-|726431||COA|MAX|21.07|matched / pending|
+|726431||COA|MAX|21.07|matched / 2017 roof comparison, exterior inferred|
 |726436||COA|MAX|3.72|matched / pending|
 |726444|203 West Tenth|COA|MAX|38.09|matched / post-flight exterior study|
 |732323|Central Christian Church|COA|MAX|19.96|matched / 2017 roof comparison, estimated finish|
 |732330||COA|MAX|4.90|matched / pending|
 |732333||COA|MAX|8.07|matched / pending|
-|732343||COA|MAX|9.49|matched / pending|
+|732343||COA|MAX|9.49|matched / 2017 roof comparison, exterior inferred|
 |732365||COA|MAX|3.70|matched / pending|
 |732368||COA|MAX|9.50|matched / pending|
 |732369||COA|MAX|5.98|matched / pending|
@@ -3988,7 +3992,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |732374||COA|MAX|15.79|matched / pending|
 |732462||COA|MAX|16.97|matched / pending|
 |732493||COA|MAX|8.82|matched / pending|
-|732496||COA|MAX|9.36|matched / pending|
+|732496||COA|MAX|9.36|matched / 2017 roof comparison, exterior inferred|
 |732497|Ned Granger Building|COA|MAX|25.44|matched / 2017 roof comparison|
 |732527||COA|MAX|6.57|matched / pending|
 |732528|Parlin, Calhoun and Rainey Halls|COA|MAX|22.59|matched / pending|
@@ -4005,13 +4009,13 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |732908|Railyard parking shelters|COA|MAX|7.67|matched / 2017 roof fit|
 |732931|703 West Eleventh|COA|MAX|10.39|matched / 2017 roof comparison, exterior inferred in part|
 |732940||COA|MAX|13.92|matched / pending|
-|732944||COA|MAX|15.55|matched / pending|
+|732944||COA|MAX|15.55|matched / newer than the 2017 flight, form and exterior inferred|
 |732950||COA|MAX|27.05|matched / pending|
 |732956|West Seventh lower east building|COA|MAX|8.27|matched / 2017 roof comparison, estimated finish|
 |733051||COA|MAX|14.29|matched / pending|
 |733052||COA|MAX|4.88|matched / pending|
 |733053||COA|MAX|12.43|matched / pending|
-|733060||COA|MAX|3.63|matched / pending|
+|733060||COA|MAX|3.63|matched / 2017 roof comparison, exterior inferred|
 |733119|Rear of 805 West Avenue|COA|MAX|7.23|matched / 2017 roof comparison, exterior inferred in part|
 |733167||COA|MAX|5.44|matched / pending|
 |733182||COA|MAX|5.52|matched / pending|
@@ -4019,7 +4023,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |733229|800 to 816 Congress and Municipal Building|COA|MAX|74.92|matched / 2017 roof fit|
 |733321|Fourth Street north|COA|MAX|13.48|matched / 2017 roof comparison|
 |733369||COA|MAX|6.56|matched / pending|
-|733414||COA|MAX|7.67|matched / pending|
+|733414||COA|MAX|7.67|matched / 2017 roof comparison, exterior inferred|
 |733463||COA|MAX|25.58|matched / pending|
 |733485||COA|MAX|4.58|matched / pending|
 |733500||COA|MAX|3.80|matched / pending|
@@ -4027,18 +4031,18 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |733549||COA|MAX|4.23|matched / pending|
 |733568||COA|MAX|14.41|matched / pending|
 |733610||COA|MAX|6.48|matched / pending|
-|733639||COA|MAX|5.64|matched / pending|
+|733639||COA|MAX|5.64|matched / 2017 roof comparison, exterior inferred|
 |733641||COA|MAX|6.49|matched / pending|
 |733642||COA|MAX|5.68|matched / pending|
 |733646||COA|MAX|7.13|matched / pending|
 |733650|Rear structure east of 717|COA|MAX|4.09|matched / 2017 roof comparison, exterior inferred in part|
 |733659|West Ninth and Lavaca corner|COA|MAX|11.53|matched / 2017 roof fit, upper rails estimated|
-|733682||COA|MAX|2.81|matched / pending|
+|733682||COA|MAX|2.81|matched / 2017 roof comparison, exterior inferred|
 |733708||COA|MAX|46.45|matched / pending|
-|733744||COA|MAX|11.35|matched / pending|
+|733744||COA|MAX|11.35|matched / 2017 roof comparison, exterior inferred|
 |733782||COA|MAX|5.12|matched / pending|
 |733788||COA|MAX|10.55|matched / pending|
-|733792||COA|MAX|17.74|matched / pending|
+|733792|Guadalupe 2200 block shops|COA|MAX|17.74|matched / 2017 roof tiers, fronts inferred|
 |733812||COA|MAX|9.53|matched / pending|
 |733827||COA|MAX|157.09|matched / pending|
 |733879||COA|MAX|33.11|matched / pending|
@@ -4052,12 +4056,12 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |734154||COA|MAX|8.50|matched / pending|
 |734171||COA|MAX|10.85|matched / pending|
 |734180||COA|MAX|6.06|matched / pending|
-|734304||COA|MAX|4.12|matched / pending|
-|734384||COA|MAX|12.16|matched / pending|
+|734304||COA|MAX|4.12|matched / 2017 roof comparison, exterior inferred|
+|734384|Guadalupe 2000 block shops|COA|MAX|12.16|matched / 2017 roof tiers, fronts inferred|
 |734392||COA|MAX|8.18|matched / pending|
 |734406||COA|MAX|5.00|matched / pending|
-|734425||COA|MAX|9.24|matched / pending|
-|734438||COA|MAX|9.45|matched / pending|
+|734425||COA|MAX|9.24|matched / 2017 roof comparison, exterior inferred|
+|734438||COA|MAX|9.45|matched / 2017 roof comparison, exterior inferred|
 |734453|1001 and 1005 Congress|COA|MAX|44.05|matched / 2017 roof fit|
 |734456||COA|MAX|23.95|matched / pending|
 |734466||COA|MAX|24.42|matched / pending|
@@ -4071,14 +4075,14 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |734783|804 Rio Grande|COA|MAX|10.40|matched / 2017 roof comparison, exterior inferred in part|
 |734804||COA|MAX|3.89|matched / pending|
 |734968|901 Lavaca|COA|MAX|29.45|matched / 2017 roof comparison|
-|735025||COA|MAX|3.22|matched / pending|
+|735025||COA|MAX|3.22|matched / 2017 roof comparison, exterior inferred|
 |735026||COA|MAX|7.37|matched / pending|
 |735032||COA|MAX|6.37|matched / pending|
 |735074||COA|MAX|43.52|matched / pending|
 |735105||COA|MAX|9.42|matched / pending|
 |735118||COA|MAX|104.13|matched / pending|
-|735164||COA|MAX|25.88|matched / pending|
-|735207||COA|MAX|3.13|matched / pending|
+|735164||COA|MAX|25.88|matched / 2017 roof comparison, exterior inferred|
+|735207||COA|MAX|3.13|matched / 2017 roof comparison, exterior inferred|
 |735235||COA|MAX|9.75|matched / pending|
 |735260||COA|MAX|9.44|matched / pending|
 |735287|Seven Apartments|COA|MAX|78.28|matched / 2017 roof comparison|
@@ -4215,6 +4219,10 @@ The Congress Avenue centerline alignment and signal post locations come from the
 The [Great Walk and Capitol Square](docs/avenue.md#capitol-square-and-the-great-walk) use a 162.98 m centerline, four monument peak estimates and 271 tree positions. The 80 inferred crown positions remain estimates.
 
 The [open-air rotunda study](docs/avenue.md#capitol-extension-and-the-north-garden) uses the public 60 ft diameter and [three surface bands](docs/court-survey.json) from 1,098 USGS returns. The rail section and planting are estimated. The glass roofs and railing are landscape features. All six City outlines remain in the building register. Eleven nearby paths retain both source and drawn coordinates. The latest change affects 23 terrain samples within 30 m of the fitted center.
+
+### Uptown: 15th Street to Dean Keeton
+
+The [uptown study](docs/uptown.md) covers 1,097 City outlines. Of these, 969 take their roof form from the 2017 USGS flight: nested flat levels or pitched wings. The remaining 128 were built or replaced since, or were not separable in the scan, and keep the City height. Facades of about twenty landmarks follow dated photographs; every other wall is assigned from the kind of building and its street and is inferred. The register heights stay unchanged in the table below, including five that the flight contradicts (463679, 507336, 526415, 613959 and 651688).
 
 ### Main Building 720180
 

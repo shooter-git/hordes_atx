@@ -217,3 +217,15 @@ node bench/signals.mjs
 ```
 
 The browser scripts use a local production build by default. The first looks along each of the 26 shared streets from both directions and adds 28 exterior views. The second reloads a local snapshot for each lighting state and checks that the two signal phases render identically after power loss.
+
+## Uptown roofs, trees and paths
+
+After `python pipeline/fetch.py --survey`, run `python pipeline/uptown.py --grid raw/uptown.npz --existing trees.json` to rebuild `src/data/uptown.json` and `src/data/uptownTrees.json`. The first run bins the flight and saves it at the `--grid` path; later runs read it back. `--existing` takes a JSON list of `[x, z]` tree sites that the game already plants outside the City inventory, so none is doubled. `python pipeline/uptown_walks.py extract.json` rebuilds `src/data/uptownWalks.json` from an Overpass JSON extract of highway ways and their nodes; the script names the bounding box. [The study](../docs/uptown.md) separates what is measured from what is inferred.
+
+## Blocks along Interstate 35
+
+`python pipeline/east_avenue.py STEP` writes the five `src/data/eastAvenue*.json` files. `roofs --grid FILE --skyline raw/skyline.json` fits roofs, `trees --grid FILE` finds crowns, `ground --grid FILE` measures the 2.5 m ground correction, `lots --cover FILE` packs the City impervious cover and `site --cover FILE --osm FILE --grid FILE` finds retaining walls and places fences, courts, billboards, lamps and signs. The grid is the binned flight that `uptown.py` describes, over x 60 to 1,790 and z -1,700 to 3,380. The cover is a GeoJSON feature list from the City layer named in [the study](../docs/east-avenue.md); the OSM file is an Overpass extract with geometry. Run `roofs` first. Run `ground`, `site`, `trees` and `lots` again after `src/data/freeway.json` changes, since all four stop at the roadway. `paint --cover FILE` repaints the freeway's banks in `public/surfaces/pavement.png` and `cover.png`; run it after `pavement.py` or `cover.py`. Then run `node pipeline/tiles.mjs --skyline`, which leaves these buildings out of the distant meshes.
+
+## Interstate 35
+
+The freeway keeps its own surveyed surfaces beside the terrain grid. [The study](../docs/interstate-35.md) lists its sources and the rebuild steps: plan, surfaces, routes, error check and clearances, in that order.

@@ -1,3 +1,4 @@
+import { dropAfterUpload } from './device'
 import * as T from 'three'
 import { random } from './mesh'
 import square from './data/square.json'
@@ -54,7 +55,7 @@ export function crownMask() {
   map.minFilter = T.LinearMipmapLinearFilter
   map.generateMipmaps = true
   map.needsUpdate = true
-  return map
+  return dropAfterUpload(map)
 }
 export const squareSun = { value: new T.Vector3(0, 1, 0) }
 let atlas: T.DataTexture | undefined

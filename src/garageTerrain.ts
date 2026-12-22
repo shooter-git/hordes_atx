@@ -1,5 +1,6 @@
 import type { ParkingSite } from './parkingSites'
 import * as T from 'three'
+import { free } from './free'
 import { sphere } from './meshMath'
 import { halfLength, halfWidth, inGarage } from './garagePlan'
 
@@ -19,6 +20,7 @@ class Column {
     if (this.length === this.data.length) {
       const more = new Float64Array(this.length * 1.5)
       more.set(this.data)
+      free(this.data)
       this.data = more
     }
     this.data[this.length++] = v
@@ -217,12 +219,17 @@ export class GarageCuts {
   /** Puts the tile back together. Returns its coarse indices. */
   finish() {
     const { g, xyz, normals, tex, near, far } = this
+    const { position, normal, uv } = g.attributes
+    free(position.array, normal.array, uv.array, g.index!.array)
     const fine = near.data.subarray(0, near.length)
     g.setIndex(new T.BufferAttribute(xyz.length / 3 > 65535 ? fine.slice() : new Uint16Array(fine), 1))
     g.setAttribute('position', new T.BufferAttribute(xyz.floats(), 3))
     g.setAttribute('normal', new T.BufferAttribute(normals.floats(), 3))
     g.setAttribute('uv', new T.BufferAttribute(tex.floats(), 2))
     g.boundingSphere = sphere(g.attributes.position.array)
-    return far.data.slice(0, far.length)
+    const coarse = far.data.slice(0, far.length)
+    for (const own of [xyz, normals, tex, near, far, this.spare]) free(own.data)
+    free(this.local)
+    return coarse
   }
 }

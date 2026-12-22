@@ -102,7 +102,7 @@ svg {
   background:
     linear-gradient(0deg, #050b0bd9, transparent 18%),
     linear-gradient(90deg, #050a0ba6, transparent 58%),
-    url(/dusk.png) 54% center/cover;
+    url(/dusk.webp) 54% center/cover;
   overflow: hidden;
 }
 #ashes {
@@ -766,7 +766,7 @@ input {
     background-position: 70% center;
     background-image:
       linear-gradient(0deg, #030a0bf5, transparent 95%), linear-gradient(90deg, #02090b9e, transparent),
-      url(/dusk.png);
+      url(/dusk.webp);
   }
   h1 {
     font-size: 22vw;

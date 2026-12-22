@@ -1,3 +1,4 @@
+import { dropAfterUpload } from './device'
 import { diningRoom } from './diningRoom'
 import * as T from 'three'
 import { random } from './mesh'
@@ -194,5 +195,5 @@ export function* paintingShops(): Generator<void, T.DataTexture> {
   atlas.minFilter = T.LinearMipmapLinearFilter
   atlas.generateMipmaps = true
   atlas.needsUpdate = true
-  return atlas
+  return dropAfterUpload(atlas)
 }

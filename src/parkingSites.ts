@@ -19,6 +19,8 @@ export type ParkingSite = {
   base: number
   rise: number
   levels: number
+  // Sentries, when the count differs from what the number of decks implies.
+  crew?: number
   // Deck indices run from the lowest slab to the highest.
   entryLevel?: number
   apron?: number

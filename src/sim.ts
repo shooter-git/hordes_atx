@@ -1,4 +1,4 @@
-import { gateFloor, parkingBase, parkingKey, nearParkingGate, parkingMove, parkingPursuit, parkingRoom, slabThickness, walkParking } from './parkingPlan'
+import { gateFloor, parkingBase, parkingKey, nearParkingGate, parkingMove, parkingPursuit, parkingRoom, slabThickness, spareStoreys, walkParking } from './parkingPlan'
 import { byCourts, byPolice } from './guardedGround'
 import { policeId } from './policeHqPlan'
 import { parkingLocal, parkingPoint } from './parkingSites'
@@ -9,6 +9,9 @@ import {guadStack} from './guadStackPlan'
 import { openingHour, outageHour, simulationHz } from './gridPower'
 import {streetDecks} from './streetDecks'
 import { roost,way as stairWay } from './roost'
+import {isUptown} from './uptownPlan'
+import {isStrip} from './eastAvenuePlan'
+import {avenueLevel} from './eastAvenueLevel'
 import {atTrailBridge, recoverTrail, spanHeight, trailBarrier} from './butlerPlan'
 import {austonian} from './secondWestPlan'
 import {frostId} from './fourthEastPlan'
@@ -17,6 +20,10 @@ import {byRiver,riverDeck,riverBarrier,recoverRiver} from './riverGrade'
 import {firstDeck,firstBarrier,recoverFirstWater} from './firstGrade'
 import {firstAt,firstLocal,firstRoadHalf,firstRoadY} from './firstPlan'
 import {byPfluger,byFirst,underLamar,recoverSpan,pflugerDeck} from './bridgeGrade'
+import {freewayCeiling,freewayFloor} from './freeway'
+import {freewayStops} from './freewayWalk'
+import {seatFreeway} from './freewaySeats'
+import {freewayRoutes} from './freewayRoute'
 import {uniformAt} from './posts'
 import {countyGarage,garageWalk,byGarage,garageMouth,garagePoint,deckHeight,garageCeiling,garageAccess,garageInterior,garageTop,garageAxis} from './garagePlan'
 import {garagePursuit,garageRecover} from './garageRoute'
@@ -57,7 +64,7 @@ export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'
 // beast: a rare creature's move, wounds and memory (src/creatures/beast.ts).
 // stun: seconds off balance after a hard hit. shove: metres it is still being
 // driven back. legs: damage its legs have taken.
-export type Zombie=Body & {beast?:Beast,stun?:number,shove?:{x:number,z:number},legs?:number,look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
+export type Zombie=Body & {beast?:Beast,way?:[number,number],stun?:number,shove?:{x:number,z:number},legs?:number,look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
 // ferry: flying itself to a charging pad after a call, from ox, oz through
@@ -514,7 +521,7 @@ export class Simulation extends City{
   // Redistribute existing distant street patrols into the entrance and,
   // in taller garages, onto a higher deck. Keep roster, IDs and RNG intact.
   const patrols=s.zombies.filter(m=>m.kind==='shambler'&&!m.roof&&!m.inside&&dist(origin.street,m)>140)
-  const assignments=this.parking.active.flatMap(site=>site.levels>=7||site.id==='674970'?[site,site]:[site])
+  const assignments=this.parking.active.flatMap(site=>site.levels>=7||site.crew===2||site.id==='674970'?[site,site]:[site])
   const stride=Math.max(1,patrols.length/assignments.length)
   for(const [i,site] of assignments.entries()){
    const upper=site===assignments[i-1]
@@ -527,6 +534,7 @@ export class Simulation extends City{
    const y=parkingBase(site,u,v,gateFloor(site,this.ground))+(upper?Math.floor(site.levels/2):site.entryLevel??0)*site.rise
    Object.assign(m,{x,z,y,tx:x,tz:z,roof:parkingKey(site)})
   }
+  if(this.freeway)this.seatAll(true)
   this.recount()
  }
  // Where the players begin: a street point, a lawn beside the Grackle or a
@@ -680,6 +688,29 @@ export class Simulation extends City{
   if(top&&!top.inside&&top.y>this.ground(x,z)+.3)return {x,y:top.y,z}
   return this.free(x,z,.6)
  }
+ private routes?:ReturnType<typeof freewayRoutes>
+ // Every body, vehicle and find beside I-35 on the level it belongs to, clear
+ // of its walls and columns. In list order and without the random stream, so
+ // each player's copy agrees.
+ private seatAll(fresh:boolean){
+  const s=this.state,open=(x:number,z:number,r:number)=>!this.blocked(x,z,r)&&!this.wet(x,z)
+  const seat=(a:Pos,i:number,kind:'body'|'vehicle'|'find',r:number)=>{
+   const spot=seatFreeway(a,i,kind,r,fresh,(x,z)=>open(x,z,r))
+   if(!spot)return
+   Object.assign(a,spot)
+   if('tx' in a)Object.assign(a,{tx:spot.x,tz:spot.z})
+  }
+  for(const [i,m] of s.zombies.entries())if(!m.inside&&!m.roof&&!m.wall&&m.kind!=='drowned')seat(m,i,'body',walker)
+  for(const [i,v] of s.vehicles.entries()){
+   const k=vehicles[v.name]
+   if(k.water||aircraft.has(v.name)&&!fresh&&!(v.air?.landed||v.wing?.landed))continue
+   seat(v,i,'vehicle',k.r)
+   if(v.driver&&s.players[v.driver])Object.assign(s.players[v.driver],at(v))
+  }
+  for(const [i,a] of [...s.pickups,...s.caches].entries())if(!a.inside)seat(a,i,'find',.6)
+  for(const [i,a] of s.gas.entries())seat(a,i,'find',1.1)
+  for(const [i,p] of Object.values(s.players).entries())if(!p.inside&&!p.roof&&!p.vehicle&&!p.vy)seat(p,i,'body',walker)
+ }
  // The surface an aircraft skid or a rooftop walker rests on at x,z: the
  // highest building top or ground deck at or below level, or the lake.
  support(x:number,z:number,level:number):{y:number,id:string,inside:boolean}{
@@ -725,9 +756,9 @@ export class Simulation extends City{
   delete s.players[id]
   this.stale=true
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,courtRevision:1,postRevision:1,patrolRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,courtRevision,postRevision,patrolRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -735,12 +766,30 @@ export class Simulation extends City{
   state.shots??=[];state.wear??={};state.broken??=[]
   this.state=state
   this.brokenSet=new Set(state.broken)
-  if(streetRevision!==3)for(const p of Object.values(this.state.players)){
-   if(p.roof!=='466199'&&(streetRevision===2||(streetRevision===1&&p.roof!==guadStack)))continue
+  if(streetRevision!==4)for(const p of Object.values(this.state.players)){
+   if(!isUptown(p.roof)&&(streetRevision===3||p.roof!=='466199'&&(streetRevision===2||(streetRevision===1&&p.roof!==guadStack))))continue
    const deck=streetDecks.get(p.roof)
    if(!deck||!this.rooms.has(p.roof))continue
    p.y=deck.y+clamp(p.y-deck.oldY,0,1.2)
    if(!this.onRoof(p.x,p.z,p.roof)){p.x=deck.point[0];p.z=deck.point[1]}
+  }
+  // Ten garages lost decks that stood above their surveyed roofs. Bring
+  // anyone up there down by whole storeys, keeping the phase of a jump.
+  if(streetRevision!==4||!avenueRevision){
+   const lower=(a:Pos & {jumpFloor?:number},site=this.parking.at(a.x,a.z))=>{
+    if(!site)return
+    const id=site.building??site.id
+    if(!isStrip(id)&&(streetRevision===4||!isUptown(id)))return
+    const drop=spareStoreys(site,a.x,a.z,a.y,gateFloor(site,this.ground))*site.rise
+    if(!drop)return
+    a.y-=drop
+    if(a.jumpFloor!==undefined)a.jumpFloor-=drop
+   }
+   for(const a of [...Object.values(this.state.players),...this.state.zombies]){
+    const site=parkingRoom(a.roof)
+    if(site)lower(a,site)
+   }
+   for(const v of this.state.vehicles)if(!aircraft.has(v.name)&&!vehicles[v.name].water)lower(v)
   }
   // Preserve a standing or airborne visitor on the old east landing
   // when opening a save from the flat Capitol roof.
@@ -903,6 +952,8 @@ export class Simulation extends City{
    if(atPlaza(actor.x,actor.z))actor.y=Math.max(actor.y,this.ground(actor.x,actor.z))
    if(!this.insideNewFixture(actor.x,actor.z,.35))continue
    const rise=Math.max(0,actor.y-this.ground(actor.x,actor.z))
+   // A Spire asleep on a wall hangs clear of whatever stands below it.
+   if('kind' in actor&&actor.kind==='spire'&&rise>2.5)continue
    Object.assign(actor,this.recoverWalker(actor.x,actor.z))
    actor.y+=rise
   }
@@ -919,6 +970,17 @@ export class Simulation extends City{
     }else actor.y=Math.max(floor,Math.min(actor.y,floor+1.2))
    }else if(!actor.inside&&!actor.roof&&!('vehicle' in actor&&actor.vehicle)&&(byCourts(actor.x,actor.z)||byPolice(actor.x,actor.z)))
     actor.y=Math.max(actor.y,this.ground(actor.x,actor.z))
+  }
+  // The ground and four roofs beside the freeway moved to their surveyed heights.
+  if(!avenueRevision){
+   for(const p of Object.values(this.state.players)){
+    const deck=isStrip(p.roof)?streetDecks.get(p.roof):undefined
+    if(!deck||!this.rooms.has(p.roof))continue
+    p.y=deck.y+clamp(p.y-deck.oldY,0,1.2)
+    if(!this.onRoof(p.x,p.z,p.roof)){p.x=deck.point[0];p.z=deck.point[1]}
+   }
+   for(const actor of [...Object.values(this.state.players),...this.state.zombies])
+    if(!actor.inside&&!actor.roof&&!('vehicle' in actor&&actor.vehicle)&&avenueLevel(actor.x,actor.z))actor.y=Math.max(actor.y,this.ground(actor.x,actor.z))
   }
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
@@ -949,6 +1011,8 @@ export class Simulation extends City{
   // Saves from before the troopers' cars gain them; the rest stay as saved.
   if(!patrolRevision)this.parkAt(config.patrol)
   if(!postRevision)for(const m of this.state.zombies)this.enlist(m)
+  // Before I-35 was surveyed everything on it stood on one smoothed slope.
+  if(!freewayRevision&&this.freeway)this.seatAll(false)
   this.events=[]
  }
  // The old garage lobby was a separate room. Put its occupants on
@@ -1573,7 +1637,7 @@ export class Simulation extends City{
    if(hullGap(v,a.x,a.z)<walker+.1||this.blocked(a.x,a.z,.4)||this.sweep(v,a.x-v.x,a.z-v.z,.35))continue
    if(!spec.water&&this.wet(a.x,a.z))continue
    a.y=spec.water&&this.water(a.x,a.z)?swimY:this.ground(a.x,a.z,v.y)
-   if(!sameLevel(v,a)||this.river&&riverBarrier(a.x,a.z,a.y,.35)||this.first&&firstBarrier(a.x,a.z,a.y,.35))continue
+   if(!sameLevel(v,a)||this.river&&riverBarrier(a.x,a.z,a.y,.35)||this.first&&firstBarrier(a.x,a.z,a.y,.35)||this.freeway&&freewayStops(v,a.x,a.z,.35))continue
    if(this.state.vehicles.some(o=>o!==v&&sameLevel(a,o)&&hullGap(o,a.x,a.z)<walker+.1))continue
    return a
   }
@@ -1706,9 +1770,10 @@ export class Simulation extends City{
    obstacle=undefined
   }
   const leavesDeck=!k.water&&(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||byRiver(v.x,v.z)||underLamar(v.x,v.z))&&Math.abs(this.ground(a.x,a.z,v.y)-v.y)>.43
+  const freewayWall=!k.water&&this.freeway&&freewayStops(v,a.x,a.z,Math.min(k.r,1.7))
   // Trees, lamp and sign posts never give; a fixture still standing holds too.
   const post=!k.water&&this.rams(v,a,speed)
-  if(post||obstacle||leavesDeck||this.river&&riverBarrier(a.x,a.z,v.y,k.r)||this.first&&firstBarrier(a.x,a.z,v.y,k.r)||this.blocked(a.x,a.z,k.r)||(k.water?!this.water(a.x,a.z)||this.dock(a.x,a.z,k.r):this.wet(a.x,a.z))||this.sweep(v,a.x-v.x,a.z-v.z,k.r)){
+  if(post||obstacle||leavesDeck||freewayWall||this.river&&riverBarrier(a.x,a.z,v.y,k.r)||this.first&&firstBarrier(a.x,a.z,v.y,k.r)||this.blocked(a.x,a.z,k.r)||(k.water?!this.water(a.x,a.z)||this.dock(a.x,a.z,k.r):this.wet(a.x,a.z))||this.sweep(v,a.x-v.x,a.z-v.z,k.r)){
    v.speed*=-.29
    if(speed>3){
     this.fx('crash',v,v.name)
@@ -2302,6 +2367,7 @@ export class Simulation extends City{
     if(water&&(this.river&&riverDeck(a.x,a.z,oldFloor)!==undefined||pflugerDeck(a.x,a.z,oldFloor)!==undefined||this.first&&firstDeck(a.x,a.z,oldFloor)!==undefined))return false
     if(!water&&Math.abs(this.ground(x,z,oldFloor)-oldFloor)>(this.river&&riverDeck(x,z,oldFloor)!==undefined?.36:.22))return false
    }
+   if(this.freeway&&!room&&!this.afloat(a.y,x,z)&&freewayStops(a,x,z,.32,'vy' in a&&a.vy!==0))return false
    return !latticeRail(x,z,oldFloor??a.y,.32)&&!(this.river&&riverBarrier(x,z,oldFloor??a.y,.32))&&!(this.first&&firstBarrier(x,z,oldFloor??a.y,.32))&&!this.blocked(x,z)&&this.crowding(a,x,z,close())<=this.crowding(a,a.x,a.z,close())&&
     // Tree trunks, posts and unbroken street fixtures stand in the way.
     // A walker already caught in one may still step out of it.
@@ -2493,7 +2559,7 @@ export class Simulation extends City{
   this.highestTree=-Infinity;this.crownReach=0
   for(const p of list){
    // Rooted on the ground: a deck or roof above passes over.
-   const o={...p,y:this.ground(p.x,p.z)}
+   const o={...p,y:(this.freeway?freewayFloor(p.x,p.z):undefined)??this.ground(p.x,p.z)}
    if(p.h&&p.w){
     this.highestTree=Math.max(this.highestTree,o.y+p.h)
     this.crownReach=Math.max(this.crownReach,p.w)
@@ -2807,6 +2873,10 @@ export class Simulation extends City{
    const limit=garageCeiling(p.x,p.z,y)-1.76
    if(p.y>limit){p.y=Math.max(y,limit);p.vy=Math.min(0,p.vy)}
   }
+  if(this.freeway&&p.y>y&&!p.roof&&!p.inside){
+   const soffit=freewayCeiling(p.x,p.z,y)
+   if(soffit!==undefined&&p.y>soffit-1.76&&p.y<soffit+.6){p.y=Math.max(y,soffit-1.76);p.vy=Math.min(0,p.vy)}
+  }
   if(p.y<=y)p.vy=0
   if(held)Object.assign(p,held.at,{vy:0,speed:0})
   // The landing directly below a descending jump can move beyond
@@ -2899,7 +2969,7 @@ export class Simulation extends City{
     sim.exit(p,v);sim.fx('crash',v,'Capsized')
    },
    decks:roof=>roof===countyGarage||!!parkingRoom(roof),
-   route(m,p){const way=sim.garageWay(m,p);return way&&{x:way[0],z:way[1]}},
+   route(m,p){const way=sim.garageWay(m,p)??sim.rampWay(m,p);return way&&{x:way[0],z:way[1]}},
    walk(m,dx,dz){
     const x=m.x,z=m.z,d=Math.hypot(dx,dz)
     m.y=sim.move(m,dx,dz)
@@ -2928,6 +2998,7 @@ export class Simulation extends City{
     p.hp=Math.max(0,p.hp-damage);p.hurt=4
     sim.fx('hurt',p,name)
    },
+   nudge(p,x,z){sim.move(p,x,z)},
    fling(p,x,z,up=0){
     if(p.vehicle)return
     p.flung={x,z}
@@ -3023,8 +3094,10 @@ export class Simulation extends City{
   const k=vehicles[v.name],a={x:v.x+dx,y:v.y,z:v.z+dz}
   if(k.water||v.bag||aloft(v))return false
   if(this.state.vehicles.some(o=>o!==v&&sameLevel(o,v)&&dist(o,a)<k.r+vehicles[o.name].r&&dist(o,a)<dist(o,v)))return false
+  if(this.freeway&&freewayStops(v,a.x,a.z,Math.min(k.r,1.7)))return false
   if(this.blocked(a.x,a.z,k.r)||this.wet(a.x,a.z)||this.sweep(v,dx,dz,k.r)||this.snag(a.x,a.z,k.r*.5,v.y)>this.snag(v.x,v.z,k.r*.5,v.y))return false
   v.x=a.x;v.z=a.z
+  if(this.freeway&&freewayFloor(v.x,v.z)!==undefined)v.y=this.ground(v.x,v.z,v.y)
   return true
  }
  // A Heavy walked into a vehicle in its way leans into it and shoves it
@@ -3252,6 +3325,19 @@ export class Simulation extends City{
   if(!m.roof&&!m.inside&&!target.roof&&!target.inside&&!!lawnRise(m.x,m.z)!==!!lawnRise(target.x,target.z)&&dist(m,target)<75)
    return garagePursuit(m,target)
  }
+ // The way a creature takes along the freeway, up a ramp or round a wall, when
+ // someone is well above or below it. Worked out afresh a few times a second.
+ private rampWay(m:Zombie,target:Player):[number,number]|undefined{
+  if(!this.freeway||m.roof||m.inside||m.wall||target.roof||target.inside)return
+  const tick=this.state.tick
+  let known=this.ramps.get(m)
+  // Once on its way it keeps to it until it is level, not just near the top.
+  if(Math.abs(target.y-m.y)<(known?.way&&known.target===target.id?.7:2.2)){this.ramps.delete(m);return}
+  if(!known||known.target!==target.id||Math.abs(tick-known.tick)>=24)
+   this.ramps.set(m,known={target:target.id,tick,way:(this.routes??=freewayRoutes(this))(m,target)})
+  return known.way
+ }
+ private ramps=new WeakMap<Zombie,{target:string,tick:number,way?:[number,number]}>()
  private think(m:Zombie,players:Player[],i:number){
   if(m.hp<=0){m.dead+=dt;return}
   const s=this.state
@@ -3334,6 +3420,14 @@ export class Simulation extends City{
    if((s.tick+i*31)%411===0){this.fx('growl',m,m.kind==='gorger'?'gorger-roar':m.kind);if(m.kind==='gorger'&&dist(m,target)<sighting.heard)this.sighted(m)}
    const site=parking??parkingRoom(target.roof),way=this.garageWay(m,target)
    if(way){[m.tx,m.tz]=way;routed=!site}
+   // Up a ramp or round a wall when the straight line is no way through.
+   if(!site&&!routed&&this.freeway&&!m.roof&&!target.roof&&!m.climb){
+    if((s.tick+i)%24===0){
+     const way=(this.routes??=freewayRoutes(this))(m,target)
+     if(way)m.way=way;else delete m.way
+    }
+    if(m.way){m.tx=m.way[0];m.tz=m.way[1]}
+   }else if(m.way)delete m.way
    // Under a player on a low roof, join or start a climbing pile at the wall.
    if(!site&&!routed&&this.climbTo(m,target))return
   }else if(this.feed(m,elapsed,(s.tick+i)%240<elapsed*60)){

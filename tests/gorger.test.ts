@@ -4,7 +4,7 @@ import test from 'node:test'
 import * as T from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { anatomy } from '../src/creatures/gorger'
-import { gorger, gorgerMove, gorgerMoves } from '../src/creatures/gorgerMind'
+import { gorger, gorgerMind, gorgerMove, gorgerMoves } from '../src/creatures/gorgerMind'
 import { readForms } from '../src/creatures/model'
 import { Rig } from '../src/creatures/rig'
 import { GorgerBody, loadGorger } from '../src/gorger'
@@ -118,6 +118,26 @@ test('the Gorger charges where you are going, and a change of direction beats it
       if (turns) assert.equal(cost, 0, `${mass} eaten: turned back and still hit for ${cost}`)
       else assert.ok(cost > 20, `${mass} eaten: ran on in a line and lost only ${cost}`)
     }
+})
+
+test('a charge knocks you out of its way: you are never left inside the Gorger', async () => {
+  for (const mass of [0, 9, 18, 26]) {
+    const { sim, s, p, g, b } = await duel(mass, 21)
+    const body = gorgerMind.hull!(g).girth
+    let inside = 0,
+      charges = 0
+    for (let i = 0; i < 60 * 25; i++) {
+      p.hp = 100
+      g.hp = Math.max(g.hp, 600)
+      s.zombies = s.zombies.filter((o) => o === g)
+      const was = gorgerMoves[b.move].name
+      sim.step({ one: { yaw: Math.atan2(g.x - p.x, p.z - g.z) } })
+      if (was !== 'charge' && gorgerMoves[b.move].name === 'charge') charges++
+      if (!p.held && Math.hypot(g.x - p.x, g.z - p.z) < body * 0.8) inside++
+    }
+    assert.ok(charges, `${mass} eaten: it never charged`)
+    assert.ok(inside <= 6, `${mass} eaten: ${inside} ticks inside its body`)
+  }
 })
 
 test('running rings round the Gorger is no longer safe, and getting out of reach of a blow is', async () => {

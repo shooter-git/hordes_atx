@@ -1,3 +1,4 @@
+import { dropAfterUpload } from './device'
 import { fabric } from './garments'
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter } from 'three'
 import { random } from './mesh'
@@ -108,5 +109,5 @@ export function surfaceAtlas() {
   map.minFilter = LinearMipmapLinearFilter
   map.magFilter = LinearFilter
   map.needsUpdate = true
-  return map
+  return dropAfterUpload(map)
 }

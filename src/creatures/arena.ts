@@ -73,6 +73,8 @@ export interface Arena {
   hurt(p: Player, damage: number, m: Zombie, name?: string): void
   /** Throws a player back, metres a second. */
   fling(p: Player, x: number, z: number, up?: number): void
+  /** Moves a player this far at once, as far as the walls let them. */
+  nudge(p: Player, x: number, z: number): void
   /**
    * Holds a player at a point for this tick; call it every tick of the hold.
    * They can look, shoot and tear at it (Player.held.grip rises to 1), and

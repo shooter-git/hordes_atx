@@ -1,6 +1,7 @@
 import { gardenPaths } from '../src/mall'
 import gardens from '../src/data/gardens.json'
 import { boardwalkCells, pierClear } from '../src/boardwalk'
+import { freewayFloor } from '../src/freeway'
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -137,7 +138,9 @@ test('full-width boardwalk clears the fine terrain mesh on both edges and along 
           assert.ok(refined(3 * Math.floor(x / 3), 3 * Math.floor(z / 3)))
           const X = x * t.step + t.x,
             Z = z * t.step + t.z
-          if (offset === 0) assert.equal(city.ground(X, Z, 2), 2)
+          // Beside I-35 the surveyed bank rises through the mapped trail in places.
+          const bank = freewayFloor(X, Z) ?? 0
+          if (offset === 0) assert.equal(city.ground(X, Z, 2), Math.max(2, bank))
           const j = Math.floor(z) * t.cols + Math.floor(x)
           for (const index of [j, j + 1, j + t.cols, j + t.cols + 1])
             assert.ok(t.heights[index] < r.bridge, 'terrain above walk at ' + j)
@@ -148,8 +151,11 @@ test('full-width boardwalk clears the fine terrain mesh on both edges and along 
 })
 
 test('I-35 stays above the boardwalk and its columns clear the trail', () => {
-  assert.equal(city.ground(453.34, 2811.53, 10), 10)
-  assert.equal(city.ground(453.34, 2811.53, 2), 2)
+  // The surveyed deck lies at 10.04.
+  assert.ok(Math.abs(city.ground(453.34, 2811.53, 10) - 10) < 0.1)
+  // The trail comes ashore here, on a bank surveyed at 3.9 m.
+  const bank = city.ground(453.34, 2811.53, 2)
+  assert.ok(bank >= 2 && bank < 4.2, `${bank}`)
   assert.equal(pierClear(world, 453.34, 2811.53, 1.4), false)
   assert.equal(pierClear(world, -496.8, 1442.2, 1.4), true)
 })

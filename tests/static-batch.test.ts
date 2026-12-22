@@ -101,3 +101,33 @@ test('large batches preserve the index at the 16-bit primitive restart boundary'
   assert.deepEqual(g.index?.array, new Uint32Array(b.idx))
   assert.equal(g.attributes.normal.getX(65535), 0)
 })
+
+test('a batch put by in between, or taken into another, makes the same geometry', () => {
+  const fill = (b: Batch, put = () => {}) => {
+    panel(b)
+    put()
+    b.box(0x5a6b7c, 3, 2, -1, 1, 2, 3, 0.4)
+    put()
+    b.quad([-0, 1, 0], [4, 1, 0], [4, 3, 1], [0, 3, 0], 0x010203, 0, 0)
+    return b
+  }
+  const plain = fill(new Batch()),
+    packed = new Batch(),
+    whole = new Batch()
+  fill(packed, () => packed.pack())
+  const first = panel(),
+    rest = new Batch()
+  rest.box(0x5a6b7c, 3, 2, -1, 1, 2, 3, 0.4)
+  rest.quad([-0, 1, 0], [4, 1, 0], [4, 3, 1], [0, 3, 0], 0x010203, 0, 0)
+  whole.take(first)
+  whole.take(rest)
+  for (const b of [packed, whole]) {
+    assert.deepEqual(b.size, { vertices: plain.pos.length / 3, indices: plain.idx.length })
+    for (const material of [undefined, paint]) {
+      const [a, c] = [plain.geo(material), b.geo(material)]
+      assert.deepEqual(c.attributes, a.attributes)
+      assert.deepEqual(c.index!.array, a.index!.array)
+      assert.deepEqual(c.boundingSphere, a.boundingSphere)
+    }
+  }
+})

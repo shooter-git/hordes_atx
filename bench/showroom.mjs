@@ -807,7 +807,7 @@ const run = {
       window.clear = (hour) => {
         s.hours = hour
         s.vehicles = []
-        s.slicks = s.hurled = s.shots = []
+        Object.assign(s, { slicks: [], hurled: [], shots: [] })
         s.zombies = []
         Object.assign(P, { hp: 100, vehicle: '', roof: '', inside: '', idle: 0 })
         delete P.rig; delete P.held; delete P.flung
