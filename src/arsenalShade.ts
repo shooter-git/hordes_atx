@@ -364,7 +364,7 @@ function patch(m: T.MeshStandardMaterial, clear: boolean) {
         #ifdef IN_HAND
         // What light the player's own coat and face throw back keeps the near
         // end of a dark gun from going black.
-        if(indoors<.5) outgoingLight+=vec3(.215,.205,.19)*(min(base,vec3(.08))+.04)*nv*nv*open*smoothstep(.3,.9,up3.z);
+        if(indoors<.5) outgoingLight+=vec3(.215,.205,.19)*(min(base,vec3(.08))+.06)*nv*nv*open*smoothstep(.3,.9,up3.z);
         #endif
       }
       ${
