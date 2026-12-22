@@ -112,20 +112,20 @@ export function lighten(view: GameView) {
     for (const [name, attribute] of Object.entries(g.attributes) as [string, T.BufferAttribute][])
       if (name !== 'position') attribute.onUpload(release)
   }
-  // What `fill` works out needs no keeping, only the numbers that differ from it.
+  // What `fill` works out needs no keeping, only the vertices that differ from it.
   function give(attribute: T.BufferAttribute, fill: (into: T.TypedArray) => void) {
-    const { array } = attribute,
-      found = array.slice()
+    const { array, itemSize: n } = attribute,
+      found = array.slice(),
+      at = new Set<number>()
     fill(found)
-    const at: number[] = []
-    for (let i = 0; i < array.length; i++) if (array[i] !== found[i]) at.push(i)
+    array.forEach((v, i) => v !== found[i] && at.add((i / n) | 0))
     free(found)
-    if (at.length > array.length / 2) return
-    const places = new Uint32Array(at),
-      own = new Float32Array(at.map((i) => array[i]))
+    if (at.size > attribute.count / 2) return
+    const places = [...at],
+      own = new Float32Array(places.flatMap((i) => [...array.slice(i * n, i * n + n)]))
     lend(attribute, (into) => {
       fill(into)
-      places.forEach((i, k) => (into[i] = own[k]))
+      places.forEach((i, k) => into.set(own.subarray(k * n, k * n + n), i * n))
     })
     free(array)
   }

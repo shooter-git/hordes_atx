@@ -267,7 +267,7 @@ export function loadFleet() {
     }
     // Everything above was copied into the vehicles' own buffers.
     for (const file of files.values())
-      file.then(({ parts }) => parts.forEach((p) => free(p.position, p.normal, p.surf, p.sheet, ...p.index))).catch(() => {})
+      file.then(({ parts }) => parts.forEach((p) => free(...(Object.values(p) as ArrayBufferView[]), ...p.index))).catch(() => {})
   })().catch((e) => console.warn('Vehicle models failed to load', e))
   return loading
 }
