@@ -32,10 +32,12 @@ const triangles = (o: T.Object3D) => {
 }
 
 test('streets stop where the surveyed freeway begins, and nothing else is lost', () => {
-  const inside = (x: number, z: number) =>
-    freewayCell(Math.floor((x + 2500) / 10), Math.floor((z + 2400) / 10)) || freewayDecks(x, z).length > 0
   let cut = 0
   for (const r of world.roads.filter((r) => !r.foot)) {
+    const raised = /\b35\b/.test(r.name ?? '') || (r.bridge ?? 0) > 5
+    const inside = (x: number, z: number) =>
+      freewayCell(Math.floor((x + 2500) / 10), Math.floor((z + 2400) / 10)) ||
+      (raised && freewayDecks(x, z).length > 0)
     const parts = outsideFreeway(r)
     const length = (p: [number, number][]) =>
       p.reduce((n, [x, z], i) => (i ? n + Math.hypot(x - p[i - 1][0], z - p[i - 1][1]) : 0), 0)
@@ -91,11 +93,14 @@ test('drawn pavement and paint lie on the surface that actors stand on', () => {
   for (const z of [-1200, -600, 0, 600, 1300, 2000, 2700]) {
     walk(1108 - (z + 711) * 0.42, z)
     for (const mesh of art.here.flatMap((g) => g.children as T.Mesh[])) {
-      const p = mesh.geometry.attributes.position
+      const p = mesh.geometry.attributes.position,
+        n = mesh.geometry.attributes.normal
+      const flat = mesh.material === asphalt || (mesh.material === paint && !mesh.castShadow)
       for (let i = 0; i < p.count; i += 7) {
         const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)]
         assert.ok(Number.isFinite(x + y + z))
-        if (mesh.material !== asphalt && !(mesh.material === paint && !mesh.castShadow)) continue
+        if (!flat) continue
+        assert.ok(n.getY(i) > 0.5, `seen from below at ${x}, ${z}`)
         const levels = [freewayFloor(x, z), ...freewayDecks(x, z).map((d) => d.y)].filter(
           (v) => v !== undefined
         )
@@ -104,7 +109,8 @@ test('drawn pavement and paint lie on the surface that actors stand on', () => {
         const gap = Math.min(...levels.map((v) => Math.abs(v - y)))
         if (mesh.material === asphalt) {
           paved++
-          if (gap > 0.03) lostPavement++
+          // The border dips to the terrain, and its skirt hangs below.
+          if (gap > 0.09 && Math.abs(gap - 0.785) > 0.02) lostPavement++
         } else {
           painted++
           if (gap > 0.12) lostPaint++

@@ -183,7 +183,7 @@ import { TowerTime } from './towerTime'
 import { FarBuildings } from './farBuildings'
 import { Planting,cullGrove, grove, streetTrees, treePost, beds, boulevard } from './trees'
 import { baked, lampAtlas, lightingReady } from './lighting'
-import { freewayCell, freewayFloor, freewayGround, hasFreeway } from './freeway'
+import { freewayCell, freewayFloor, hasFreeway } from './freeway'
 import { FreewayArt, onFreeway, outsideFreeway, outsideFreewayIndex } from './freewayArt'
 import { stone } from './freewayStone'
 import * as T from 'three'
@@ -758,7 +758,7 @@ export class Downtown extends T.Group {
     if (freeway) {
       // Street level on I-35's own sheet; its bridges are drawn apart.
       const land = this.ground
-      this.ground = (x, z) => freewayFloor(x, z) ?? freewayGround(x, z) ?? land(x, z)
+      this.ground = (x, z) => freewayFloor(x, z) ?? land(x, z)
     }
     const cell = ([x, z]: Point) => {
       const a = Math.floor(x / size),
@@ -815,7 +815,7 @@ export class Downtown extends T.Group {
     })
     yield
     for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !replacedSpan(r)) for (const part of freeway ? outsideFreeway(r) : [r]) cell(part.p[Math.floor(part.p.length / 2)]).roads.push(part)
-    for (const r of middleWalks(upperWalks(sideWalks(w.sidewalks ?? [])))) if (r.p.length) for (const part of freeway ? outsideFreeway(r) : [r]) cell(part.p[0]).walks.push(part)
+    for (const r of middleWalks(upperWalks(sideWalks(w.sidewalks ?? [])))) if (r.p.length) for (const part of freeway ? outsideFreeway(r, true) : [r]) cell(part.p[0]).walks.push(part)
     yield
     if(w.buildings.some(b=>b.id===civicBlock))
       for(const tree of oaks)cell([tree[0],tree[1]]).trees.push(tree)

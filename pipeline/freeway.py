@@ -230,7 +230,7 @@ def wall_lines(ground):
     for kind, pts in WALLS:
         p = np.array(pts, float)
         l = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
-        t = np.unique(np.concatenate([np.linspace(0, l[-1], max(2, int(l[-1] / 4) + 1)), l]))
+        t = np.unique(np.concatenate([np.linspace(0, l[-1], max(2, int(l[-1] / 2) + 1)), l]))
         q = place(np.interp(t, l, p[:, 0]), np.interp(t, l, p[:, 1]))
         if kind == "seen" and len(q) > 2:
             n = np.gradient(q, axis=0)
@@ -350,7 +350,8 @@ def mesh(target, zone_cells, terrain, pave, walls, decks):
     sh.prepare(zone)
     inner = zone.buffer(-1.3)
     sh.prepare(inner)
-    # Walls: a pair of points either side of the face.
+    # Walls: a pair of points either side of the face, two metres apart. Nothing
+    # else comes within half that, so the triangles keep to the line of the wall.
     wallpts, wally = [], []
     faces = []
     for _, q in walls:
@@ -358,6 +359,8 @@ def mesh(target, zone_cells, terrain, pave, walls, decks):
         n = np.column_stack([-g[:, 1], g[:, 0]]) / np.hypot(*g.T)[:, None]
         keep = sh.contains_xy(inner, q[:, 0], q[:, 1])
         ya, yb = (np.stack([sample(target, q + n * o * f) for f in (0.8, 1.1, 1.4)]).mean(0) for o in (-1, 1))
+        if len(q) > 8:  # one level lip and foot, not the scatter of each sample
+            ya, yb = (smooth(median_filter(y, 7, mode="nearest"), 2) for y in (ya, yb))
         for k in np.nonzero(keep)[0]:
             if abs(ya[k] - yb[k]) < 0.12:
                 continue
@@ -367,7 +370,7 @@ def mesh(target, zone_cells, terrain, pave, walls, decks):
         faces.append(LineString(q))
     for p, y in zip(wallpts, wally):
         fixed[(round(p[0], 3), round(p[1], 3))] = y
-    near_wall = cells(sh.union_all(faces).buffer(0.75))
+    near_wall = cells(sh.union_all(faces).buffer(1.05))
     wt = cKDTree(np.array(wallpts))
     # Kerbs.
     kerb = []
@@ -381,7 +384,7 @@ def mesh(target, zone_cells, terrain, pave, walls, decks):
                 for f in range(m):
                     kerb.append(a + (b - a) * f / m)
     kerb = np.array(kerb)
-    kerb = kerb[sh.contains_xy(inner, kerb[:, 0], kerb[:, 1]) & (wt.query(kerb)[0] > 0.9)]
+    kerb = kerb[sh.contains_xy(inner, kerb[:, 0], kerb[:, 1]) & (wt.query(kerb)[0] > 1.1)]
     pts = np.vstack([np.array(list(fixed)), kerb])
     ys = np.concatenate([np.array(list(fixed.values())), sample(target, kerb)])
     # Error grid.
@@ -468,7 +471,7 @@ def main():
     bs, bd = station(np.column_stack([X0 + (I + 0.5) * C, Z0 + (J + 0.5) * C]))
     v = bare[J, I]
     v = np.where(v > 8.2, np.nan, v)
-    bare[J, I] = np.where(~np.isfinite(v) & (bs < 4450) & ((bd > 17.4) & (bd < 21.4) | (bd > 43.6)), -1.2, v)
+    bare[J, I] = np.where(~np.isfinite(v) & (bs < 4454.5) & ((bd > 17.4) & (bd < 21.4) | (bd > 43.6)), -1.2, v)
     ground, shade = hide(bare, decks, walls)
 
     cellset = corridor(world, None)

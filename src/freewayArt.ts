@@ -1,4 +1,5 @@
 import * as T from 'three'
+import data from './data/freeway.json'
 import {
   freewayCeiling,
   freewayCell,
@@ -56,10 +57,38 @@ class Stone extends Batch {
     ;[a, b, c, d].forEach((p, n) => this.vertex(...p, color, uv?.[n][0] ?? 0, uv?.[n][1] ?? 0, shade[n]))
     this.idx.push(i, i + 1, i + 2, i, i + 2, i + 3)
   }
+  /** A face to be seen from below. */
+  ceiling(a: Point3, b: Point3, c: Point3, d: Point3, color: number, k: number | number[] = 1) {
+    this.floor(a, b, c, d, color, k)
+    this.idx.push(...this.idx.splice(-6).reverse())
+  }
+  /** A face to be seen from above, whichever way its corners run. */
+  floor(
+    a: Point3,
+    b: Point3,
+    c: Point3,
+    d: Point3,
+    color: number,
+    k: number | number[] = 1,
+    uv?: number[][]
+  ) {
+    this.face(a, b, c, d, color, k, uv)
+    const up = (c[0] - a[0]) * (b[2] - a[2]) - (b[0] - a[0]) * (c[2] - a[2])
+    if (up < 0) this.idx.push(...this.idx.splice(-6).reverse())
+  }
 }
-type Bin = { stone: Stone; paint: Stone; marks: Stone; lights: Batch; signs: Stone; top: Stone }
+type Bin = {
+  stone: Stone
+  deck: Stone
+  paint: Stone
+  marks: Stone
+  lights: Batch
+  signs: Stone
+  top: Stone
+}
 const bin = (): Bin => ({
   stone: new Stone(),
+  deck: new Stone(),
   paint: new Stone(),
   marks: new Stone(),
   lights: new Batch(),
@@ -86,12 +115,20 @@ export function gloom(x: number, y: number, z: number) {
 // ---- The ground sheet ----
 interface Ground {
   normal: Float32Array
+  /** Of the pavement alone, so that a road does not shade off into its bank. */
+  flat: Float32Array
   shade: Float32Array
   /** The sheet meets the terrain here. */
   rim: Uint8Array
   chunk: Uint8Array
+  /** What each triangle is drawn as. */
+  look: Uint8Array
 }
+/** Where a street's pavement meets the verge. */
+const kerbs: [number, number, number][] = []
 let prepared: Ground | undefined
+/** Edges where the sheet meets the terrain, by their two points. */
+const rims = new Set<number>()
 const ground = () => prepared!
 const squares = new Map<number, number>()
 /** The length of road at a place, to the nearest four metres. */
@@ -103,12 +140,31 @@ function lengthAt(x: number, z: number) {
   if (c === undefined) squares.set(k, (c = chunkOf(freewayStation(i * 4, j * 4)?.s ?? 0)))
   return c
 }
+/** Steep ground away from any built wall is only a steep bank. */
+function facings() {
+  const built = new Set<number>()
+  for (const line of data.walls as [number, number][][])
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = [line[i - 1], line[i]],
+        n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.4)
+      for (let k = 0; k <= n; k++) {
+        const u = Math.floor(a[0] + ((b[0] - a[0]) * k) / n),
+          v = Math.floor(a[1] + ((b[1] - a[1]) * k) / n) + 2000
+        for (let p = -1; p < 2; p++) for (let q = -1; q < 2; q++) built.add((u + p) * 8192 + v + q)
+      }
+    }
+  return (x: number, z: number) => built.has(Math.floor(x) * 8192 + Math.floor(z) + 2000)
+}
 function* survey(): Generator<void> {
   if (prepared) return
   const { x, y, z, index, kind } = freewaySheet
   const n = x.length,
     normal = new Float32Array(n * 3),
+    flat = new Float32Array(n * 3),
+    paved = (k: number) => k === main || k === road || k === lot,
     edges = new Map<number, number>(),
+    look = kind.slice(),
+    built = facings(),
     rim = new Uint8Array(n),
     chunk = new Uint8Array(index.length / 3)
   for (let t = 0; t < index.length; t += 3) {
@@ -120,10 +176,21 @@ function* survey(): Generator<void> {
       [c, a],
     ]) {
       const k = Math.min(p, q) * 65536 + Math.max(p, q)
-      edges.set(k, (edges.get(k) ?? 0) + 1)
+      const other = edges.get(k)
+      edges.set(k, other === undefined ? t / 3 : -1 - other)
+      if (other === undefined) continue
+      const [one, two] = [kind[t / 3], kind[other]]
+      if (
+        (one === road && (two === earth || two === slope)) ||
+        (two === road && (one === earth || one === slope))
+      )
+        kerbs.push([p, q, one === road ? other : t / 3])
     }
     chunk[t / 3] = lengthAt((x[a] + x[b] + x[c]) / 3, (z[a] + z[b] + z[c]) / 3)
-    if (kind[t / 3] === wall) continue
+    if (kind[t / 3] === wall) {
+      if (built((x[a] + x[b] + x[c]) / 3, (z[a] + z[b] + z[c]) / 3)) continue
+      look[t / 3] = earth
+    }
     const ux = x[b] - x[a],
       uy = y[b] - y[a],
       uz = z[b] - z[a],
@@ -134,26 +201,29 @@ function* survey(): Generator<void> {
       ny = uz * vx - ux * vz,
       nz = ux * vy - uy * vx
     if (ny < 0) [nx, ny, nz] = [-nx, -ny, -nz]
-    for (const p of [a, b, c]) {
-      normal[p * 3] += nx
-      normal[p * 3 + 1] += ny
-      normal[p * 3 + 2] += nz
-    }
+    for (const to of paved(kind[t / 3]) ? [normal, flat] : [normal])
+      for (const p of [a, b, c]) {
+        to[p * 3] += nx
+        to[p * 3 + 1] += ny
+        to[p * 3 + 2] += nz
+      }
   }
-  for (const [k, count] of edges)
-    if (count === 1) {
+  for (const [k, first] of edges)
+    if (first >= 0) {
+      rims.add(k)
       rim[Math.floor(k / 65536)] = 1
       rim[k % 65536] = 1
     }
   const shade = new Float32Array(n)
   for (let i = 0; i < n; i++) {
     if (i % 1500 === 0) yield
-    const l = Math.hypot(normal[i * 3], normal[i * 3 + 1], normal[i * 3 + 2]) || 1
-    for (let k = 0; k < 3; k++) normal[i * 3 + k] /= l
-    if (l === 1 && !normal[i * 3 + 1]) normal[i * 3 + 1] = 1
+    for (const to of [normal, flat]) {
+      const l = Math.hypot(to[i * 3], to[i * 3 + 1], to[i * 3 + 2])
+      for (let k = 0; k < 3; k++) to[i * 3 + k] = l ? to[i * 3 + k] / l : k === 1 ? 1 : 0
+    }
     shade[i] = gloom(x[i], y[i], z[i])
   }
-  prepared = { normal, shade, rim, chunk }
+  prepared = { normal, flat, shade, rim, chunk, look }
 }
 const tint = new T.Color()
 const surfaceColor: Record<number, number> = {
@@ -166,8 +236,8 @@ const surfaceColor: Record<number, number> = {
 }
 /** Triangles of some kinds, with the sheet's own normals. */
 function sheet(pick: (t: number, kind: number) => boolean, colored: boolean) {
-  const { x, y, z, index, kind } = freewaySheet
-  const { normal, shade, rim } = ground()
+  const { x, y, z, index } = freewaySheet
+  const { normal, flat: level, shade, rim, look: kind } = ground()
   const pos: number[] = [],
     nor: number[] = [],
     uv: number[] = [],
@@ -179,7 +249,7 @@ function sheet(pick: (t: number, kind: number) => boolean, colored: boolean) {
     if (!pick(t, k)) continue
     const tri = [index[t * 3], index[t * 3 + 1], index[t * 3 + 2]]
     const [a, b, c] = tri
-    let up = (z[b] - z[a]) * (x[c] - x[a]) - (x[b] - x[a]) * (z[c] - z[a])
+    const up = (z[b] - z[a]) * (x[c] - x[a]) - (x[b] - x[a]) * (z[c] - z[a])
     // A wall is lit by its own face; everything else is smooth.
     let flat: number[] | undefined
     if (k === wall) {
@@ -195,25 +265,51 @@ function sheet(pick: (t: number, kind: number) => boolean, colored: boolean) {
       flat = flat.map((q) => q / m)
     }
     if (up < 0) tri.reverse()
-    up = 1
+    const first = idx.length
     for (const i of tri) {
       const id = i * 8 + k
       let at = flat ? undefined : seen.get(id)
       if (at === undefined) {
         at = pos.length / 3
         if (!flat) seen.set(id, at)
-        pos.push(x[i], y[i] - (rim[i] && k === earth ? 0.085 : k === earth ? 0.02 : 0), z[i])
+        pos.push(x[i], y[i] - (rim[i] ? 0.085 : 0), z[i])
         if (flat) nor.push(...flat)
-        else nor.push(normal[i * 3], normal[i * 3 + 1], normal[i * 3 + 2])
-        if (k === wall) uv.push(x[i] * (flat![2] || 1) - z[i] * (flat![0] || 0) + 9000, y[i] + 20)
-        else if (k === earth && !colored) uv.push(x[i] / 8, z[i] / 8)
+        else {
+          const from = k === earth || k === slope ? normal : level
+          nor.push(from[i * 3], from[i * 3 + 1], from[i * 3 + 2])
+        }
+        if (k === wall) {
+          // Cast panels run on along the wall, or across it at a bridge end.
+          const at = freewayStation(x[i], z[i]),
+            axis = freewayAt(at?.s ?? 0)
+          uv.push(
+            9000 +
+              (Math.abs(flat![0] * axis.dx + flat![2] * axis.dz) < 0.7 ? (at?.s ?? 0) : (at?.d ?? 0)),
+            y[i] + 20
+          )
+        } else if (k === earth && !colored) uv.push(x[i] / 8, z[i] / 8)
         else uv.push(x[i] / 6, z[i] / 6)
         if (colored) {
           tint.setHex(surfaceColor[k])
-          rgb.push(tint.r * shade[i], tint.g * shade[i], tint.b * shade[i])
+          const dim = shade[i] ** 0.75
+          rgb.push(tint.r * dim, tint.g * dim, tint.b * dim)
         }
       }
       idx.push(at)
+    }
+    // A skirt where the terrain, which dips below its own streets, begins.
+    for (let e = 0; e < 3; e++) {
+      const [p, q] = [tri[e], tri[(e + 1) % 3]]
+      if (!rims.has(Math.min(p, q) * 65536 + Math.max(p, q))) continue
+      const [i, j] = [idx[first + e], idx[first + ((e + 1) % 3)]],
+        n = pos.length / 3
+      for (const v of [i, j]) {
+        pos.push(pos[v * 3], pos[v * 3 + 1] - 0.7, pos[v * 3 + 2])
+        nor.push(nor[v * 3], nor[v * 3 + 1], nor[v * 3 + 2])
+        uv.push(uv[v * 2], uv[v * 2 + 1])
+        if (colored) rgb.push(rgb[v * 3] * 0.7, rgb[v * 3 + 1] * 0.7, rgb[v * 3 + 2] * 0.7)
+      }
+      idx.push(i, n, j, j, n, n + 1)
     }
   }
   if (!idx.length) return
@@ -246,7 +342,7 @@ function ribbon(into: (p: Point3) => Stone, line: Point3[], width: number, color
     const [a, b] = [line[i - 1], line[i]],
       [u, v] = [side[i - 1], side[i]],
       k = gloom(...middle(a, b))
-    into(a).face(
+    into(a).floor(
       [a[0] - u[0], a[1] + lift, a[2] - u[1]],
       [a[0] + u[0], a[1] + lift, a[2] + u[1]],
       [b[0] + v[0], b[1] + lift, b[2] + v[1]],
@@ -387,7 +483,7 @@ function deckArt(at: Mark, d: Deck) {
       const quad: Point3[] = [rowAt(d, r - 1, p), rowAt(d, r - 1, q), rowAt(d, r, q), rowAt(d, r, p)]
       const shade = quad.map(([x, y, z]) => gloom(x, y + 0.2, z))
       if (paved)
-        g.top.face(
+        g.top.floor(
           quad[0],
           quad[1],
           quad[2],
@@ -396,10 +492,10 @@ function deckArt(at: Mark, d: Deck) {
           shade,
           quad.map(([x, , z]) => [x / 6, z / 6])
         )
-      else g.stone.face(quad[0], quad[1], quad[2], quad[3], deckTop, shade)
+      else g.deck.floor(quad[0], quad[1], quad[2], quad[3], deckTop, shade)
       // The slab seen from below, darker towards the middle.
       const k = (f: number) => 0.34 + 0.3 * Math.abs(f - 0.5) * 2
-      g.stone.face(
+      g.stone.ceiling(
         drop(quad[0], slab),
         drop(quad[1], slab),
         drop(quad[2], slab),
@@ -420,7 +516,7 @@ function deckArt(at: Mark, d: Deck) {
         rowAt(d, r - 1, side ? 1 - 0.3 / width : 0.3 / width),
         rowAt(d, r, side ? 1 - 0.3 / width : 0.3 / width),
       ]
-      g.stone.face(drop(a, 0.42), drop(b, 0.42), drop(v, 0.42), drop(u, 0.42), 0xb3ada0, 0.5)
+      g.stone.ceiling(drop(a, 0.42), drop(b, 0.42), drop(v, 0.42), drop(u, 0.42), 0xb3ada0, 0.5)
     }
     if (underground) continue
     for (let n = 0; n < beams; n++) {
@@ -451,7 +547,7 @@ function deckArt(at: Mark, d: Deck) {
         pour,
         n === beams - 1 ? [0.92, 0.92, 0.72, 0.72] : [lit, lit, 0.3, 0.3]
       )
-      g.stone.face(
+      g.stone.ceiling(
         drop(a, d.depth),
         drop(b, d.depth),
         drop(c, d.depth),
@@ -597,7 +693,7 @@ function* supports(at: Mark): Generator<void> {
           pour,
           [0.72, 0.72, 0.5, 0.5]
         )
-      g.face(
+      g.ceiling(
         point(i - 1, -1, true),
         point(i, -1, true),
         point(i, 1, true),
@@ -724,6 +820,41 @@ function* lamps(at: Mark): Generator<void> {
     }
   }
 }
+/** A kerb where the frontage roads and cross streets meet the verge. */
+function* verges(at: Mark): Generator<void> {
+  const { x, y, z, index } = freewaySheet
+  for (const [n, [p, q, other]] of kerbs.entries()) {
+    if (n % 400 === 0) yield
+    const a: Point3 = [x[p], y[p], z[p]],
+      b: Point3 = [x[q], y[q], z[q]],
+      m = middle(a, b),
+      here = freewayStation(m[0], m[2])
+    // The ramps have shoulders and a barrier instead.
+    if (!here || (Math.abs(here.d) < 27 && freewayDecks(m[0], m[2]).length === 0)) continue
+    const c = [0, 1, 2].map((k) => index[other * 3 + k]).find((k) => k !== p && k !== q)!,
+      l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1
+    let nx = -(b[2] - a[2]) / l,
+      nz = (b[0] - a[0]) / l
+    if ((x[c] - a[0]) * nx + (z[c] - a[2]) * nz < 0) [nx, nz] = [-nx, -nz]
+    const lip = (v: Point3, out: number, h: number): Point3 => [
+        v[0] + nx * out,
+        v[1] + h,
+        v[2] + nz * out,
+      ],
+      g = at(m).deck,
+      k = gloom(...m)
+    g.face(a, b, lip(b, 0.03, 0.13), lip(a, 0.03, 0.13), 0xa8a397, [k * 0.7, k * 0.7, k, k])
+    g.floor(lip(a, 0.03, 0.13), lip(b, 0.03, 0.13), lip(b, 0.2, 0.13), lip(a, 0.2, 0.13), 0xb3aea2, k)
+    g.face(
+      lip(a, 0.2, 0.13),
+      lip(b, 0.2, 0.13),
+      lip(b, 0.24, -0.1),
+      lip(a, 0.24, -0.1),
+      0x8f8b80,
+      k * 0.8
+    )
+  }
+}
 function* drains(at: Mark): Generator<void> {
   for (let s = 24; s < 4780; s += 46) {
     const m = medianAt(s)
@@ -845,7 +976,7 @@ function* sort(world: World) {
     deckArt(at, d)
     yield
   }
-  for (const part of [supports, barriers, overhead, lamps, drains, stalls, camps]) {
+  for (const part of [supports, barriers, overhead, lamps, verges, drains, stalls, camps]) {
     yield* part(at)
     yield
   }
@@ -865,8 +996,8 @@ function* sort(world: World) {
 
 /** The whole freeway for a distant eye: few triangles, no small parts. */
 function* distant() {
-  const { x, y, z, index, kind } = freewaySheet
-  const { shade, rim } = ground()
+  const { x, y, z, index } = freewaySheet
+  const { shade, rim, look: kind } = ground()
   // Gather the sheet's points into five-metre squares, two metres deep.
   const group = new Map<string, number>(),
     of = new Uint32Array(x.length),
@@ -917,6 +1048,23 @@ function* distant() {
       )
     )
     g.idx.push(n, n + 1, n + 2)
+    for (let e = 0; e < 3; e++) {
+      const [i, j] = [e, (e + 1) % 3].map((k) => index[t * 3 + k])
+      if (!rims.has(Math.min(i, j) * 65536 + Math.max(i, j))) continue
+      const m = g.pos.length / 3
+      for (const v of [i, j])
+        for (const h of [0.05, 0.75])
+          g.vertex(
+            x[v],
+            y[v] - h,
+            z[v],
+            bare ? 0xffffff : color,
+            bare ? x[v] / 8 : 0,
+            bare ? z[v] / 8 : 0,
+            bare ? 1 : shade[v]
+          )
+      g.idx.push(m, m + 1, m + 2, m + 2, m + 1, m + 3)
+    }
   }
   yield
   for (const d of structures) {
@@ -931,7 +1079,7 @@ function* distant() {
         hard[chunkOf(freewayStation(...([(a[0] + c[0]) / 2, (a[2] + c[2]) / 2] as Point))?.s ?? 0)]
       g.face(a, b, c, f, d.freeway ? 0x7c7973 : 0x505153)
       const low = (p: Point3) => drop(p, d.depth)
-      g.face(low(a), low(b), low(c), low(f), pour, 0.36)
+      g.ceiling(low(a), low(b), low(c), low(f), pour, 0.36)
       g.face(low(a), low(f), drop(f, -0.8), drop(a, -0.8), 0xaaa498, [0.7, 0.7, 1, 1])
       g.face(low(b), low(c), drop(c, -0.8), drop(b, -0.8), 0xaaa498, [0.7, 0.7, 1, 1])
     }
@@ -1035,12 +1183,12 @@ export class FreewayArt extends T.Group {
     yield
     add(
       sheet((t, k) => mine(t) && (k === wall || k === slope || (k === earth && dark(t))), true),
-      this.material.stone,
-      true
+      this.material.stone
     )
     const b = bins[i]
     for (const [batch, material, shadow] of [
       [b.stone, this.material.stone, true],
+      [b.deck, this.material.stone, false],
       [b.top, this.material.asphalt, false],
       [b.paint, this.material.paint, true],
       [b.marks, this.material.paint, false],
@@ -1136,14 +1284,18 @@ export function onFreeway(x: number, z: number) {
   return (k !== undefined && k !== earth) || freewayDecks(x, z).length > 0
 }
 /** A street or walk without the parts that this module draws. */
-export function outsideFreeway(r: Road): Road[] {
+export function outsideFreeway(r: Road, walk = !!r.foot): Road[] {
+  const raised = /\b35\b/.test(r.name ?? '') || (r.bridge ?? 0) > 5
   const mine = (x: number, z: number) => {
     if (x < 90 || x > 1710 || z < -1550 || z > 3270) return false
-    if (!r.foot) return inSquare(x, z) || freewayDecks(x, z).length > 0
     const over = freewayDecks(x, z)
+    // At the lake the drives and trails below the bridges stay.
+    if (!walk) return inSquare(x, z) || (raised && over.length > 0)
     if (over.some((d) => !d.deck.freeway)) return true
     const k = freewayKind(x, z)
-    return k === undefined ? over.length > 0 : k === main || k === road || k === wall || k === slope
+    return k === undefined
+      ? !r.foot && over.length > 0
+      : k === main || k === road || k === wall || k === slope
   }
   if (!r.p.some(([x, z]) => x > 60 && x < 1740 && z > -1580 && z < 3300)) return [r]
   const runs: Point[][] = []

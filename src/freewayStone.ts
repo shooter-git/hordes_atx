@@ -53,9 +53,11 @@ stone.onBeforeCompile = function (s, r) {
       float board=abs(fract(q.y/.61)-.5);
       diffuseColor.rgb*=1.-.16*smoothstep(.488,.497,board)*close;
     }else{
-      // A dragged broom, and cracks that wander across the pour.
-      float web=abs(stoneNoise(q*.83+3.*stoneNoise(q*.37))-.5);
-      diffuseColor.rgb*=1.-.3*(1.-smoothstep(.0,.007+far*.5,web))*close;
+      // A dragged broom, and the oil and rubber of forty years.
+      float broom=stoneNoise(vec2(q.x*31.,q.y*31.));
+      diffuseColor.rgb*=1.+(broom-.5)*.1*close;
+      diffuseColor.rgb*=.9+.16*stoneNoise(q*.083);
+      if(n.y<-.5)diffuseColor.rgb*=vec3(.9,1.04,1.24);
     }
   `
     )
