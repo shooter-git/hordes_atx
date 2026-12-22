@@ -337,13 +337,13 @@ function butterfly(p: Pen, glow: Batch) {
         path = p.at(s - splay, side * deck.walkway(s)[0], 0)
       for (const end of [road, path]) {
         bar(g, end, top, 0.085, 0.085, steel)
-        // Coloured uplights catch the lower hangers after dark.
+        // Pale violet lamps ring the hangers just above the handrail.
         const lit = (k: number): V => [
           mix(end[0], top[0], k),
           mix(end[1], top[1], k),
           mix(end[2], top[2], k),
         ]
-        bar(glow, lit(0.86), lit(0.93), 0.11, 0.11, 0xe86cf0)
+        bar(glow, lit(0.16), lit(0.2), 0.1, 0.1, 0xb9a3c8)
       }
     }
   }
