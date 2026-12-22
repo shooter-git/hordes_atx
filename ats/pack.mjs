@@ -69,6 +69,9 @@ function credit(path) {
     const doc = sounds.find(([pattern]) => pattern.test(clip[1]))?.[1] ?? 'docs/effect-sources.md'
     return { license: 'CC0-1.0', source: repo + doc, title: clip[1] }
   }
+  // The soundtrack was composed and mixed for the game (docs/sound.md).
+  const song = /^public\/music\/([\w-]+)\.(webm|mp3)$/.exec(path)
+  if (song) return { ...own, title: song[1] }
   // The icon, the title illustration, the character sheet and the Gorger
   // and the street surfaces were made for the game (CREDITS.md,
   // docs/artwork.md, docs/gorger.md, docs/surfaces.md).

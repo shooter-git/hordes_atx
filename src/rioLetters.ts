@@ -23,7 +23,8 @@ export function lettering(
   d: number,
   size: number,
   c: number,
-  light?: Batch
+  light?: Batch,
+  weight = 0.368
 ) {
   const s = size / 6
   for (let i = 0; i < word.length; i++) {
@@ -35,7 +36,7 @@ export function lettering(
           h = y + s * (Number(line[j - 1]) - 3)
         const a = s * (Number(line[j]) - Number(line[j - 2])),
           b = s * (Number(line[j + 1]) - Number(line[j - 1]))
-        const w = (s * 0.368) / Math.hypot(a, b),
+        const w = (s * weight) / Math.hypot(a, b),
           X = w * a,
           Y = w * b
         const p = f.at(t - X + Y, h - Y - X, d),

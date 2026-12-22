@@ -1223,7 +1223,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 490411,,play,3.62,masonry,#d3c49e,1,1 2 1 2,extrusion,flat,RAINEY ST,procedural estimate
 490441,Third + Shoal,play,117.96,metal and glazing,blue gray,29,17 2 25 17 12 1 14,screened parking pedestal,terrace,W 3RD ST,landmark approximation
 490461,,play,57.67,glass,#4e6774,15,18 2 3 34 19 3 2 34,extrusion,mechanical units,NUECES ST,procedural estimate
-490474,,play,9.56,masonry,#d3c49e,3,4 10 15 1 2 1 1 1 1 3 12 7 1 1 8 2 1 2 1 1 3 18,extrusion,mechanical units,E 8TH ST,procedural estimate
+490474,Police garage north of East Eighth,play,9.56,concrete,buff,3,4 10 15 1 2 1 1 1 1 3 12 7 1 1 8 2 1 2 1 1 3 18,flat east half and two sloping aisles,four deck heights,E 8TH ST,"OSM garage outline and 2017 roof returns, walls inferred"
 490564,,backdrop,7.66,masonry,#9b8271,2,6 2 1 1 3 1 1 1 1 1 1 3,extrusion,mechanical units,ACADEMY DR,procedural estimate
 490573,,backdrop,8.6,masonry,#aaaba3,2,3 4 1 1 4 1 1 1 1 1 1 1 2 2,extrusion,mechanical units,OLANDER ST,procedural estimate
 490581,,play,81.54,glass,#94a8ab,22,8 1 1 1 7 1 1 1 7 1 1 1 7 5 1 5 1 5 6 1 4 1 4 1 4 1 4 1 4 1 6 4 1 5 1 5,extrusion,mechanical units,RAINEY ST,procedural estimate
@@ -2574,7 +2574,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 597019,,play,8.24,masonry,#986358,2,2 1 2 1 3 4 7 4,extrusion,flat,THE CIRCLE,procedural estimate
 597119,,backdrop,8.34,masonry,#d3c49e,2,3 2 1 3 1 2 1 1 2 7,extrusion,mechanical units,WILLOW ST,procedural estimate
 597125,,play,53.1,glass,#7996a4,14,7 12 34 10 5 5 15 6 6 13 2 12 4 9 2 1 2 2 8 1 9 3 1 2 1 19 1 2 1 16 10 1 13,extrusion,flat,BRANCH ST,procedural estimate
-597128,,play,82.79,glass,#4e6774,22,2 2 12 1 29 2 7 7 1 3 1 11 7 2 43 11 1 5 2 7,extrusion,mechanical units,W 17TH ST,procedural estimate
+597128,Travis County Civil and Family Courts Facility,play,82.79,precast panels and glazing,pale grey and teal,12,2 2 12 1 29 2 7 7 1 3 1 11 7 2 43 11 1 5 2 7,tower over an open porch with five columns,raised core and screened plant,W 17TH ST,"City maximum, designer and builder photographs, 2022 completion"
 597145,,backdrop,7.71,masonry,#986358,2,1 1 5 2 1 1 2 1 2 1,extrusion,mechanical units,ALTA VISTA AVE,procedural estimate
 59716,,backdrop,10.45,masonry,#aaaba3,3,4 2 1 4 5 6,extrusion,mechanical units,PARKWAY,procedural estimate
 59976,,backdrop,4.38,masonry,#c4b39e,1,2 3 2 3,extrusion,flat,POST OAK ST,procedural estimate
@@ -2973,7 +2973,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 651552,,backdrop,4.28,masonry,#aaaba3,1,1 2 1 2,extrusion,flat,CLERMONT AVE,procedural estimate
 651626,,play,9.91,masonry,#986358,3,2 1 1 1 1 3 4 4,extrusion,mechanical units,LEON ST,procedural estimate
 651645,,play,12.69,masonry,#c3937c,4,1 2 2 1 3 3 1 1 1 1 1 1 1 1 1 1 2 2 1 2,extrusion,flat,EDGECLIFF TER,procedural estimate
-651650,,play,27.89,masonry,#aaaba3,8,3 1 3 7 10 7 4 1 16 12 5 3 1 9 4 2 9 4 3 1 1 1 1 1 3 7 1 2 7 4 3 2 1 2 3 2 4 13,extrusion,mechanical units,E 8TH ST,procedural estimate
+651650,"Austin Police headquarters, former Municipal Court and garage",play,27.89,brick and rounded concrete bands,tan,5,3 1 3 7 10 7 4 1 16 12 5 3 1 9 4 2 9 4 3 1 1 1 1 1 3 7 1 2 7 4 3 2 1 2 3 2 4 13,stepped glazed front between brick masses,"stair tower, plant and mast",E 8TH ST,"2005 public-domain photograph, OSM uses and 2017 roof returns"
 651676,,play,7.83,masonry,#9b8271,2,1 1 3 1 2 3 3 3 6 3 4 5 1 7 1 6,extrusion,mechanical units,RED RIVER ST,procedural estimate
 651688,,play,31.03,masonry,#d3ccc1,9,5 1 10 5 1 3 2 9 2 1 2 1 1 1 1 7 1 1 1 2 1 4 1 10 1 4 1 4 8 2 1 1 1 1 4 10 10 1 1 8 1 1 2 1 1 8 1 5,extrusion,mechanical units,E 21ST ST,procedural estimate
 651804,,play,2.63,masonry,#aaaba3,1,1 1 1 1,extrusion,flat,RED RIVER ST,procedural estimate
@@ -3359,7 +3359,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 683551,,play,100.96,glass,#4e6774,27,15 22 17 23 2 1,extrusion,mechanical units,GUADALUPE ST,procedural estimate
 683563,,play,22.33,masonry,#aaaba3,6,26 9 14 6 2 3 1 3 9,extrusion,flat,E 12TH ST,procedural estimate
 683588,,play,82.75,glass,#4e6774,22,5 4 22 11 24 2 8 3 6 6 1 7 5 1 2 40,extrusion,mechanical units,RED RIVER ST,procedural estimate
-683590,,play,10.91,masonry,#d3c49e,3,5 1 2 1 4 1 16 9 1 4 2 1 16 1 5 1 2 12,extrusion,mechanical units,W 17TH ST,procedural estimate
+683590,Civil courts plaza and garage,play,10.91,concrete,buff,1,5 1 2 1 4 1 16 9 1 4 2 1 16 1 5 1 2 12,"raised plaza with stair, shelters and lawn",planted deck,W 17TH ST,"Builder photographs, OSM entrances and City survey"
 683594,,play,8.84,masonry,#d3ccc1,3,2 2 1 1 2 3,extrusion,mechanical units,SHOAL CREEK BLVD,procedural estimate
 683604,,play,3.21,masonry,#d3c49e,1,2 5 2 5,extrusion,flat,S CONGRESS AVE,procedural estimate
 683606,,play,5.71,masonry,#c4b39e,2,1 1 1 4 2 1 1 6 2 1 1 1,extrusion,flat,RAINEY ST,procedural estimate

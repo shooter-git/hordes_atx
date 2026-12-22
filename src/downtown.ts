@@ -1,3 +1,9 @@
+import { guardedGround } from './guardedGround'
+import { clearedByCourts, courtsId, courtsPlaza, courtsPoint, courtsPosts, courtsTrees } from './civilCourtsPlan'
+import { courtsShrubs } from './civilCourts'
+import { policeId, policePoint, policePosts, yardTrees } from './policeHqPlan'
+import { policeShrubs } from './policeHq'
+import { policeBacking, policeYard } from './policeYard'
 import {hillGardens} from './westSeventhHillGardens'
 import {westSeventhHillSigns,westSeventhHillSignPosts} from './westSeventhHillSigns'
 import {westEighthSigns,westEighthSignPosts} from './westEighthSigns'
@@ -646,7 +652,7 @@ export class Downtown extends T.Group {
       // Stop the northern garage grade before the raised terrace across Tenth.
       (x > -730 && x < -670 && z > 36 && z < 150 && inAvenue(x,z)[1]<350) ||
       (x > -734 && x < -677 && z > 162 && z < 198) ||
-      (x > -640 && x < -517 && z > 64 && z < 161) || byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : sixthGround(x,z,cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z)))))))
+      (x > -640 && x < -517 && z > 64 && z < 161) || byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : guardedGround(x,z,sixthGround(x,z,cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z))))))))
     const cell = ([x, z]: Point) => {
       const a = Math.floor(x / size),
         b = Math.floor(z / size),
@@ -711,7 +717,16 @@ export class Downtown extends T.Group {
       cell(p).trees.push([...p,7.86,3.7,0])
     }
     const treeSize=mappedCrowns(sim.world.trees)
-    for (const t of w.trees ?? []) if (keepCityTree(t) && !replacedTree(t) && !latticeClearance(t[0],t[1],4)) {
+    const courts=w.buildings.some(b=>b.id===courtsId)
+    if(courts)for(const [u,v,h,r] of courtsTrees){
+      const p=courtsPoint(u,v)
+      cell(p).trees.push([...p,h,r,0])
+    }
+    if(w.buildings.some(b=>b.id===policeId))for(const [u,v,h,r] of yardTrees){
+      const p=policePoint(u,v)
+      cell(p).trees.push([...p,h,r,0])
+    }
+    for (const t of w.trees ?? []) if (!(courts && clearedByCourts(t)) && keepCityTree(t) && !replacedTree(t) && !latticeClearance(t[0],t[1],4)) {
       const place=treeSize(t)
       // Separate surveyed tree centres from the gallery and end wall.
       if(place[0]> -750 && place[0]< -674 && place[1]>18 && place[1]<70){
@@ -753,6 +768,8 @@ export class Downtown extends T.Group {
       for (const [x, z] of c.signs) posts.push({ x, z, r: 0.08 })
     }
     for (const b of w.buildings) {
+      if (b.id===courtsId) posts.push(...courtsPosts())
+      if (b.id===policeId) posts.push(...policePosts())
       if (b.id==='552344') posts.push(...rioStreetPosts())
       if (isRioVilla(b.id)) posts.push(...rioVillaPosts(b))
       if(isWestNinthNorth(b.id)) posts.push(...westNinthNorthPosts(b))
@@ -835,6 +852,7 @@ export class Downtown extends T.Group {
       worksiteFloor(floor, this.ground)
       this.add(floor.mesh(cityPaint))
     }
+    fills.get(policeId)?.push(...policeBacking())
     this.fill = new ParkingFill(fills)
     this.add(this.fill)
     this.land = group
@@ -992,6 +1010,8 @@ export class Downtown extends T.Group {
         g.add(cover)
       }
       if(near && b.id==='462804') stoneGarden(mat,this.ground)
+      if(near && b.id===courtsPlaza) courtsShrubs(planting)
+      if(near && b.id===policeId) policeShrubs(planting,this.ground)
       if(b.id==='502964') regencyGrounds(mat,this.ground,near,planting)
       if(near && (isWestSeventhHillNorth(b.id)||isWestSeventhHillSouth(b.id))) hillGardens(b.id,planting,this.ground)
       if(near && b.id==='466199') westSeventhHillSigns(mat,this.ground)
@@ -1067,6 +1087,7 @@ export class Downtown extends T.Group {
           secondArrivalRoad(road,this.ground)
           if(near)secondArrival(mat,lighting,this.ground)
         }
+        if(b.id===policeId)policeYard(road,this.ground,near)
         if(b.id==="622486"||b.id==="527480"||b.id==="462758")gatewayPaving(b.id,road,mat,this.ground)
         if(near&&b.id==="626371")bicycleDocks(upperDocks[0],mat,lighting,this.ground,1,[0,1,4],.08,true)
         if(near&&b.id==="507924")bicycleDocks(upperDocks[1],mat,lighting,this.ground,1,[1,3,4,6],.08,true)

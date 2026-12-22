@@ -1,6 +1,7 @@
 import furniture from './data/furniture.json'
 import * as T from 'three'
 import { lampSites } from './lampSites'
+import { policeId, policePoint, policePools } from './policeHqPlan'
 import type { World } from './world'
 // Bake street lamp footprints into a single-channel map once, in the same
 // frame as the solar maps. This avoids thousands of dynamic point lights.
@@ -38,6 +39,18 @@ export function pools(world: World) {
           if (i < 0 || i >= width || j < 0 || j >= height) continue
           const k = j * width + i
           bytes[k] = Math.min(255, bytes[k] + 193 * Math.exp(-((i - u) ** 2 + (j - v) ** 2) / 3.1))
+        }
+    }
+  if (world.buildings.some((b) => b.id === policeId))
+    for (const [a, b, strength, spread] of policePools) {
+      const [x, z] = policePoint(a, b),
+        u = (x + 2100) / 2,
+        v = (z + 1500) / 2
+      for (let j = Math.floor(v) - 8; j <= v + 8; j++)
+        for (let i = Math.floor(u) - 8; i <= u + 8; i++) {
+          if (i < 0 || i >= width || j < 0 || j >= height) continue
+          const k = j * width + i
+          bytes[k] = Math.min(255, bytes[k] + strength * Math.exp(-((i - u) ** 2 + (j - v) ** 2) / spread))
         }
     }
   const tex = new T.DataTexture(bytes, width, height, T.RedFormat)

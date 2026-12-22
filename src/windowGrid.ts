@@ -36,6 +36,18 @@ export function roundWindows(g: Batch, first: number, sides: number, stories: nu
     }
 }
 
+// Three more reserved ranges light a surface after dark without a real lamp.
+// Brick and plain walls store their distance from a row of fittings in V, so
+// the wash fades above and below it. A floor stores its offset from one pool.
+export const floodBrick = 14500,
+  floodWall = 16500,
+  floodPool = 17500
+// Offices that keep more of their lights on, and a lobby that is never dark.
+export const lateOffice = -2000,
+  openLobby = -4000
+// Formed concrete below garage fittings, beside the unlit range at 11000.
+export const litDeck = 11200
+
 // The UV channel already identifies the marked panes. Store a quantized
 // probe row above the floor bits. Even the largest value is an exact
 // Float32 integer and is unpacked before rasterization.
@@ -46,7 +58,7 @@ export function probeWindows(g: Batch, start: number, row: number) {
 
 export function windowPaint(night: { value: number }, horizon: { value: Texture | null }, trailGrain: { value: Texture | null } = {value:null}) {
   const material = finish(paint.clone())
-  material.customProgramCacheKey = () => 'custom-lit-bays-v10'
+  material.customProgramCacheKey = () => 'custom-lit-bays-v11'
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uDarkness = night
     shader.uniforms.gridPower = gridPower
@@ -109,8 +121,8 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       #endif
     }
     // Formwork, pores and fine streaks on the exposed county concrete.
-    if(vSuite.x>=21000. && vSuite.x<21200.){
-      vec2 p=vSuite-vec2(21000.,0.);
+    if(vSuite.x>=21000. && vSuite.x<21400.){
+      vec2 p=vSuite-vec2(vSuite.x<21200.?21000.:21200.,0.);
       float stain=grit(p*vec2(.52,.055));
       float sand=grit(p*.47);
       float pore=grit(p*1.65);
@@ -135,13 +147,18 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       float shade=.16*ridge+.21*tint-.28*(1.-smoothstep(.0,.12,t.y));
       diffuseColor.rgb*=1.+visibleTile*shade;
     }
-    if(vSuite.x>=11000. && vSuite.x<14000.){
-      bool brick=vSuite.x<13000.;
-      vec2 uv=vSuite-vec2(brick?11000.:13000.,0.);
+    bool washed=vSuite.x>=24000. && vSuite.x<26000.;
+    if(washed || (vSuite.x>=11000. && vSuite.x<14000.)){
+      bool brick=washed || vSuite.x<13000.;
+      vec2 uv=vSuite-vec2(washed?24000.:brick?11000.:13000.,0.);
       vec2 stepSize=max(fwidth(uv),vec2(.001));
       uv.x+=mod(floor(uv.y),2.)*.5;
       vec2 block=floor(uv);
-      float seed=fract(sin(dot(block,vec2(3.13,76.97)))*892.38);
+      // A sine of these coordinates repeats every few courses and smears
+      // the wall into diagonal streaks. Fold the two axes together instead.
+      vec3 fold=fract(vec3(block.xyx)*vec3(.1031,.1030,.0973));
+      fold+=dot(fold,fold.yzx+33.33);
+      float seed=fract((fold.x+fold.y)*fold.z);
       vec2 edge=.5-abs(fract(uv)-.5);
       vec2 seam=smoothstep(vec2(0.),(brick?vec2(.029,.058):vec2(.007,.013))+stepSize*.34,edge);
       float mask=1.-smoothstep(.38,1.22,max(stepSize.x,stepSize.y));
@@ -259,6 +276,25 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       float falloff=mix(shaft,crown,smoothstep(66.,72.,h));
       totalEmissiveRadiance+=diffuseColor.rgb*vec3(.93,.82,.66)*falloff*uplight*uDarkness*gridPower;
     }
+    if(vSuite.x>=24000. && vSuite.x<28000. && uDarkness>.0001){
+      float glow;
+      if(vSuite.x<27000.){
+        vec2 p=vSuite.x<26000.?(vSuite-vec2(24500.,0.))*vec2(.305,.1016):vSuite-vec2(26500.,0.);
+        float away=abs(p.y);
+        float reach=.5+.46*away;
+        float side=(fract(p.x/2.6)-.5)*2.6;
+        glow=exp(-away/2.5)*mix(1.,exp(-side*side/(reach*reach)),.62)*(vSuite.x<26000.?1.25:2.2);
+      }else{
+        vec2 p=vSuite-vec2(27500.,0.);
+        glow=.95*exp(-dot(p,p)/46.);
+      }
+      totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.16,.87,.56)*glow*uDarkness*gridPower;
+    }
+    if(vSuite.x>=21200. && vSuite.x<21400.){
+      // One fitting to each parking bay, dim halfway between them.
+      float bay=(fract((vSuite.x-21200.)/7.2)-.5)*7.2;
+      totalEmissiveRadiance+=diffuseColor.rgb*vec3(.84,.72,.52)*(.24+.86*exp(-bay*bay/4.4))*uDarkness*gridPower;
+    }
     if(!publicGlass && vSuite.x<5000. && uDarkness>.0001){
       vec2 room=floor(vSuite);
       // Neighboring panes in the same suite share a light. A slow sunset
@@ -270,10 +306,15 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       vec2 pane=smoothstep(vec2(.085,.16)-blur,vec2(.085,.16)+blur,min(local,1.-local));
       float glass=pane.x*pane.y;
       float activeWindow=smoothstep(.65,.69,dice.x);
+      // Late offices switch by the suite and now and then by the single pane.
+      bool lobby=vSuite.x<-3000.;
+      bool late=vSuite.x<-1000.;
+      if(late)activeWindow=lobby?1.:max(smoothstep(.45,.49,dice.x)*step(.13,dice.y),step(.87,dice.y));
       vec3 tone=mix(vec3(1.,.59,.265),vec3(.53,.72,.89),smoothstep(.9,.98,dice.x));
       float coarse=smoothstep(.48,1.8,max(dxPane.x,dxPane.y));
-      float inside=activeWindow*glass*(.24+.5*dice.y)*(.72+.35*local.y);
-      vec3 illumination=mix(tone*inside,vec3(.066,.047,.031),coarse);
+      float inside=activeWindow*glass*(lobby?.7:.24+.5*dice.y)*(.72+.35*local.y);
+      if(lobby)tone=vec3(1.,.72,.41);
+      vec3 illumination=mix(tone*inside,vec3(.066,.047,.031)*(late?3.2:1.),coarse);
       totalEmissiveRadiance+=illumination*gridPower*smoothstep(.04,.89,uDarkness+.25*(dice.x-.5));
     }
     `

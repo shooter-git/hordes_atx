@@ -32,5 +32,3 @@ public/credits.txt
 *.tfstate*
 # the music's sources: a private repository of their own (HO[LO] commits there)
 /.holo/
-# the soundtrack's encoded files, kept out until the soundtrack goes live (docs/sound.md, "Soundtrack")
-/public/music/

@@ -83,6 +83,7 @@ def assignment(world):
                          "550488", "568182", "568565", "596897", "696837", "699893"})
     investigated.update({"567624", "589406", "590676", "657123", "700362", "732323"})
     investigated.update({"465780", "547879", "611501", "732497"})
+    investigated.update({"490474", "597128", "651650", "683590"})
     yield ["area", "play", "backdrop", "street_segments", "boundaries", "building_ids", "roof_compared_ids", "review"]
     for key, items in sorted(members.items(), key=lambda pair: (not play.intersection(pair[1]), pair[0] < 0, abs(pair[0]))):
         if key >= 0:
