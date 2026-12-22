@@ -1,7 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import * as T from 'three'
+import { MeshBVH } from 'three-mesh-bvh'
 import { Batch } from '../src/mesh'
+import { parkingInterior } from '../src/parkingInterior'
 import { City } from '../src/city'
 import type { World } from '../src/world'
 import { streetSheet } from '../src/streetSheets'
@@ -125,4 +128,28 @@ test('walkable garage decks stay under the surveyed roofs and old saves come dow
   const p = sim.state.players.p
   assert.ok(Math.abs(p.y - (site.base + (site.levels - 1) * site.rise + 0.4)) < 0.01, String(p.y))
   assert.ok(!sim.solid(p.x, p.y + 1.6, p.z))
+})
+
+test('from above, the drawn roof hides every garage deck at both detail levels', () => {
+  const down = new T.Vector3(0, -1, 0)
+  for (const p of parkingSites.filter((q) => by(q.building ?? q.id)))
+    for (const near of [true, false]) {
+      const shell = new Batch(),
+        inside = new Batch()
+      uptownExterior(by(p.building ?? p.id), shell, city.ground, near, 1, new Batch())
+      parkingInterior(p, inside, new Batch(), city.ground, near)
+      const [a, b] = [shell, inside].map((g) => new MeshBVH(g.geo()))
+      let covered = 0
+      for (let i = 0; i <= 30; i++)
+        for (let j = 0; j <= 30; j++) {
+          const [x, z] = parkingPoint(p, (p.width - 0.6) * (i / 30 - 0.5), 0.3 + ((p.length - 0.6) * j) / 30)
+          const ray = new T.Ray(new T.Vector3(x, 400, z), down)
+          const roof = a.raycastFirst(ray, T.DoubleSide),
+            deck = b.raycastFirst(ray, T.DoubleSide)
+          if (!roof || !deck) continue
+          covered++
+          assert.ok(roof.point.y > deck.point.y + 0.03, [p.id, near, roof.point.y, deck.point.y].join())
+        }
+      assert.ok(covered > 900, [p.id, covered].join())
+    }
 })
