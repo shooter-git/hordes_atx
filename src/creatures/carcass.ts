@@ -232,5 +232,5 @@ export function bearing(o: T.Object3D, from: T.Vector3, to: T.Vector3) {
   return { yaw: Math.atan2(-v.x, -v.z), pitch: Math.atan2(v.y, Math.hypot(v.x, v.z)), far: v.length() }
 }
 /** How far open the worst wound is drawn: some skin is always left round it. */
-const worst = 0.74
+const worst = 0.62
 export const ease = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt))

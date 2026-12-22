@@ -5,7 +5,7 @@ import { blank, clip, flatten, mirrored, mix, vary, type Build, type Clip, type 
 
 const arm = (k: 'L' | 'R'): Build => {
   const s = k === 'L' ? -1 : 1
-  return { bones: ['arm' + k, 'fore' + k, 'wrist' + k, 'hand' + k], curl: ['grip' + k, 'claw' + k], bend: [0, 0, -1], palm: [0, 0, -1], dir: [0.22 * s, -0.28, 0], tip: 0.3, height: 0.075 }
+  return { bones: ['arm' + k, 'fore' + k, 'wrist' + k, 'hand' + k], curl: ['grip' + k, 'claw' + k], bend: [0, 0, -1], palm: [0, 0, -1], dir: [0.22 * s, -0.28, 0], tip: 0.3, height: 0.2 }
 }
 const leg = (k: 'L' | 'R'): Build => ({ bones: ['thigh' + k, 'shin' + k, 'hock' + k, 'foot' + k], curl: ['toes' + k], bend: [0, 0, 1], palm: [0, -1, 0], dir: [0, 0, -1], tip: 0.22, height: 0.085 })
 export const spireBuild: Record<Limb, Build> = { handL: arm('L'), handR: arm('R'), footL: leg('L'), footR: leg('R') }

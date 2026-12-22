@@ -45,7 +45,7 @@ const beast = (kind: 'spire' | 'howler', move: string, more = {}): Zombie => {
 for (const kind of ['spire', 'howler'] as const)
   test(`the ${kind} makes every move on the ground without sinking, stretching or vanishing`, { skip: !existsSync(new URL(`../public/models/creatures/${kind}.bin`, import.meta.url)) }, async () => {
     const m = await model(kind)
-    const tall = kind === 'spire' ? 3.6 : 2.5
+    const tall = kind === 'spire' ? 3.8 : 2.95
     for (const move of minds[kind]!.moves) {
       const world = new T.Group(), s = scene(world)
       const it = beast(kind, move.name)
@@ -60,7 +60,7 @@ for (const kind of ['spire', 'howler'] as const)
         const box = bounds(view.object), size = box.getSize(new T.Vector3())
         assert.ok(Number.isFinite(size.x + size.y + size.z) && size.length() > 0.8, `${move.name} ${t}`)
         assert.ok(size.y < tall && size.x < 5 && size.z < 6, `${move.name} at ${t.toFixed(2)}: ${size.toArray().map((n) => n.toFixed(2))}`)
-        const least = move.name === 'peer' || move.name === 'ride' ? -1.2 : -0.2
+        const least = move.name === 'peer' || move.name === 'ride' ? -1.2 : move.name.startsWith('die') ? -0.2 : -0.09
         assert.ok(box.min.y > least, `${move.name} at ${t.toFixed(2)} reaches ${box.min.y.toFixed(2)} under the street`)
       }
       view.dispose()

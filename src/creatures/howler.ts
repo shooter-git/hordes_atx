@@ -62,7 +62,8 @@ class Howler implements CreatureView {
     this.was.copy(at)
     if (!m.roof) {
       const y = s.floor(at)
-      if (Math.abs(y - m.y) < 1) at.y = y
+      // Clear of the paint on the road, which is drawn over anything thinner.
+      if (Math.abs(y - m.y) < 1) at.y = y + 0.025
     }
     body.stand(at, this.turn.setFromAxisAngle(up, -m.yaw), dt)
 

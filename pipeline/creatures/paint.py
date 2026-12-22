@@ -353,20 +353,21 @@ def howler():
     s.c *= 0.55
     done(s, 0.85)
 
-    s = cloth('shirt', 0x7a2f2c, 260)
+    s = cloth('shirt', 0x39464c, 260)
     p = s.p
     # A plaid western shirt, its yoke piped in what was white.
     check = np.maximum(step(0.60, 0.86, np.abs(np.sin(p[:, 1] * 62))), step(0.60, 0.86, np.abs(np.sin((p[:, 0] + 0.5 * p[:, 2]) * 62))))
-    s.c = mix(s.c, s.c * vec(0.28, 0.35, 0.62) * 1.2, check * 0.75)
-    s.lay(0xb9a98d, step(0.93, 0.98, np.abs(np.sin(p[:, 1] * 31 + 0.7))) * 0.55)
+    s.c = mix(s.c, s.c * vec(0.34, 0.36, 0.42), check * 0.75)
+    # One thin ochre thread in the check, worn through in places.
+    s.lay(0x9a7a45, step(0.988, 0.998, np.abs(np.sin(p[:, 1] * 31 + 0.7))) * step(0.36, 0.56, fbm(p, 24, 3, 264)) * 0.6)
     s.lay(0xc7b89c, step(0.0060, 0.0035, np.abs(p[:, 1] - 1.60 + 0.35 * np.abs(p[:, 0]))) * 0.8)
     blood(s, np.maximum(step(0.14, 0.04, wideof(p)) * (p[:, 2] < 0.02), step(0.50, 0.66, fbm(p, 12, 4, 261))) * step(0.38, 0.56, fbm(p, 30, 4, 262)) * 0.95, 263)
     done(s, 0.65)
 
-    s = cloth('jeans', 0x3f5672, 270)
+    s = cloth('jeans', 0x34404f, 270)
     p = s.p
-    s.lay(0x9fb0bd, step(0.55, 0.78, fbm(p, 18, 3, 274)) * step(0.62, 0.86, p[:, 1]) * (p[:, 2] < 0) * 0.45)
-    s.lay(0x3a3026, step(0.55, 0.20, p[:, 1]) * 0.6)
+    s.lay(0x7d8a92, step(0.35, 0.85, fbm(p, 14, 4, 274)) * step(0.50, 0.80, p[:, 1]) * step(0.02, -0.06, p[:, 2]) * 0.32)
+    s.lay(0x2c241c, step(0.62, 0.15, p[:, 1]) * (0.5 + 0.5 * step(0.35, 0.65, fbm(p, 16, 4, 277))) * 0.8)
     blood(s, step(0.80, 1.05, p[:, 1]) * (p[:, 2] < 0.03) * step(0.42, 0.60, fbm(p * vec(1, 0.3, 1), 26, 4, 275)) * 0.85, 276)
     done(s, 0.65)
 
