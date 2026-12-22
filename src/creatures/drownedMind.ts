@@ -37,8 +37,8 @@ export const lake = {
   reach: 30,
   nightReach: 48,
   far: 140, // it drifts toward anybody nearer than this
-  swim: 3.3,
-  dash: 8.2,
+  swim: 4.3,
+  dash: 9.6,
   bankDash: 7,
   bankReach: 4.5,
   lungs: 45, // damage that bursts the floats
@@ -229,9 +229,9 @@ function think(a: Arena, m: Zombie, players: Player[]) {
         path = yaw + side * (Math.PI / 2 - off)
       swim(path, k.swim * 0.82)
       m.yaw = swing(m.yaw, path, 3 * dt)
-      if (passes(b, dt, dt)) mind.wait = (wild ? 1.2 : 1.9) + 1.8 * roll(b)
+      if (passes(b, dt, dt)) mind.wait = ((wild ? 1.2 : 1.9) + 1.8 * roll(b)) * (boat ? 1.35 : 1)
       if (!afloat || d > 14) go('stalk')
-      else if (b.t > (mind.wait ?? 3) && !mind.cool && mine)
+      else if (b.t > (mind.wait ?? 3) && !mind.cool && mine && (boat || d < 6.2))
         go(boat ? (roll(b) < 0.4 && !flat ? 'under' : 'hand') : 'coil', p)
       break
     }
@@ -310,7 +310,15 @@ function think(a: Arena, m: Zombie, players: Player[]) {
     case 'coil':
       // It stops, sinks a little and draws back. The aim is fixed at the end.
       level(k.under - 0.25, 1.2)
-      m.yaw = swing(m.yaw, yaw, 3.5 * dt)
+      // It goes for where its prey is headed: change course as it sinks, and it misses.
+      if (mind.px !== undefined && b.t > dt * 1.5) {
+        const ahead = Math.min(0.75, d / k.dash) / dt
+        m.yaw = swing(m.yaw, bearing(m, { x: p.x + (p.x - mind.px) * ahead, z: p.z + (p.z - mind.pz) * ahead }), 3.5 * dt)
+      }
+      mind.px = p.x
+      mind.pz = p.z
+      // Keeps up with somebody swimming away until it gathers itself.
+      if (b.t < 0.5 && d > 4.5) swim(yaw, k.swim * 0.8)
       if (!afloat) go('stalk')
       else if (b.t > drownedMoves[b.move].time * (wild ? 0.8 : 1)) {
         go('lunge', { x: m.x + Math.sin(m.yaw) * 7, y: 0, z: m.z - Math.cos(m.yaw) * 7 })

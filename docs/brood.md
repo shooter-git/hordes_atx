@@ -42,10 +42,11 @@ reach of everything but the snatch.
 | Birth | It heaves for 1.3 s | One crawler, every 20 seconds, ten alive at most | |
 | Cry | Every mouth open | Calls its crawlers to you | |
 
-- **Sacs** burst when shot: 30 to the Brood, 60 to any crawler beneath.
+- **Sacs** burst when shot: 40 to the Brood, 60 to any crawler beneath.
 - **Stages** at two thirds and one third of its 900 health. The gate of arms
-  loosens, then tears open. The core takes a quarter more damage while closed and
-  twice as much once open. Blasts do half as much again anywhere.
+  loosens, then tears open. Its hide lets through about a quarter of a shot, the
+  core behind closed arms half, and the open core all of it and a tenth more.
+  Blasts do half as much again anywhere.
 - **Death**: it withers over seven seconds, one limb and one face at a time, or
   bursts if a blast killed it. Any of its crawlers in the room die within four
   seconds. Then it is quiet, and the husk stays.

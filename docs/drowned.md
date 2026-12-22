@@ -29,7 +29,7 @@ so at night they gather. Only one at a time goes for each person; the rest circl
 
 | Move | Warning | What it does | Answer |
 | --- | --- | --- | --- |
-| Lunge | It circles, then stops, sinks and gathers for 0.85 s | 12, and it has you | Swim out of its line |
+| Lunge | It circles, then stops, sinks and gathers for 0.85 s | 12, and it has you | It goes for where you were headed: change course as it sinks |
 | Drag | | Takes you down: nothing for the first second, then 6 a second for five seconds at most | Heave with Use or Jump, or 28 damage |
 | Hull | A dark shape goes beneath | 3 to the hull: a knock, to look | |
 | Hand on the side | One hand, then the other, for 1.7 s | Nothing yet | Move off, or 17 damage |

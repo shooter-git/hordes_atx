@@ -150,6 +150,12 @@ export class BroodView implements CreatureView {
     this.beat = ((m.beast?.seed ?? 0) % 1000) / 50
     this.skinOf = tissue(actors!)
     this.body.without(0)
+    // Made ahead with the body (src/ats/warm.ts), so the first street door grown over doesn't stop the picture.
+    if (m.id === 'sample') {
+      const patch = new T.Mesh(doorGrowth(1), this.skinOf.material)
+      patch.receiveShadow = true
+      this.object.add(patch)
+    }
   }
   private grow(m: Zombie, s: Scene) {
     const room = s.sim.access.find((a) => a.id === m.inside)

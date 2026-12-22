@@ -32,9 +32,12 @@ export const nest = {
   snatch: { lock: 0.95, far: 15, wide: 0.7 },
   haul: { pull: 2.2, near: 3.3, hit: 8, breaks: 60, slack: 3 },
   swell: { r: 2.7, hit: 16 },
-  sac: { hurts: 30, young: 60 },
+  sac: { hurts: 40, young: 60 },
   stages: [0.66, 0.33],
-  core: 2, // how much more its open core takes
+  // How much of a shot gets through: its hide, and its core at each stage,
+  // behind folded arms, loosened ones, and open.
+  hide: 0.28,
+  core: [0.5, 0.65, 1.1],
   birth: 20, // seconds between births
   young: 10,
   hears: 150,
@@ -426,8 +429,8 @@ export const brood: Mind = {
     }
     const region =
       part === 'core' ? r.core : part === 'crown' ? r.crown : part === 'left' ? r.left : r.right
-    const dealt = damage * (part === 'core' ? (b.phase === 2 ? nest.core : 1.25) : 1.1)
-    b.wounds[region] = Math.min(1, b.wounds[region] + dealt / 420)
+    const dealt = damage * (part === 'core' ? nest.core[Math.min(2, b.phase)] : nest.hide)
+    b.wounds[region] = Math.min(1, b.wounds[region] + dealt / 260)
     return dealt
   },
   died(a, m, { part }) {

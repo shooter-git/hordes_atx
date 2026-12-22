@@ -118,7 +118,7 @@ Supply crates sit on a flat roof in most districts and on the Long Center lawn a
   - It never moves, but its limbs reach most of the room: a slam and a sweep, each drawn back first, and a snatch that pulls you in until you walk out of it or shoot it loose. Sacs near you swell and burst.
   - While you are within 150 m of its door it births a crawler every 20 seconds, with no more than ten alive at once. Some climb to the ceiling and wait to drop. When you come near the door, its brood crawls out for you. They die with it.
   - Its district never clears while it lives.
-  - Counter: it has 900 health and blasts do half again as much damage. Shoot the sacs over its crawlers. At a third of its health it opens, and its core takes double. Throw a pipe bomb through the door.
+  - Counter: it has 900 health and blasts do half again as much damage. Shoot the glowing core between its arms, not its hide, and the sacs over its crawlers. At a third of its health it opens, and its core takes full damage. Throw a pipe bomb through the door.
 - **Drowned:** waits under Lady Bird Lake. Two lights under the surface and a wake are the first you see of it. After dark they notice you from farther off and gather.
   - It circles, sinks and lunges. Caught swimming, you are pulled under: heave with Use or Jump, or shoot, to break its hold.
   - It knocks on boats, puts a hand on the side, then climbs aboard. A boat under way leaves it behind; a kayak it stays aboard goes over.
