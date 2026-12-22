@@ -150,6 +150,11 @@ def others(world):
     return sh.union_all(near + [sh.box(486, 725, 610, 832), sh.box(330, 60, 470, 540), sh.box(90, 1480, 235, 1960)])
 
 
+def standing(world):
+    """Every building the game draws near, inside the play boundary and beyond it."""
+    return world["buildings"] + json.loads((root / "src/data/eastAvenue.json").read_text())["outer"]
+
+
 def trees(args, world):
     """Crowns in the 2017 flight that the City inventory has no row for."""
     planes = load(args.grid)
@@ -167,7 +172,7 @@ def trees(args, world):
     d, owner = cKDTree(spots).query(np.c_[j, i])
     size = np.bincount(owner[d < 18], minlength=n) * cell**2
     area = strip_of(world, 165)
-    walls = sh.union_all([Polygon(b["p"]).buffer(1.3) for b in world["buildings"]])
+    walls = sh.union_all([Polygon(b["p"]).buffer(1.3) for b in standing(world)])
     lanes = sh.union_all([
         LineString(r["p"]).buffer(r["w"] / 2 + (0.35 if r.get("foot") else 1.1))
         for r in world["roads"] + world["sidewalks"] if len(r["p"]) > 1
@@ -283,7 +288,7 @@ def lots(args, world):
     cover = json.loads(open(args.cover).read())
     to_local = lambda q: np.c_[(q[:, 0] + 97.74) * 96200, (30.2747 - q[:, 1]) * 110980]
     area, keep = strip_of(world, 140), others(world)
-    walls = sh.union_all([Polygon(b["p"]).buffer(0.02) for b in world["buildings"] if area.intersects(Polygon(b["p"]))])
+    walls = sh.union_all([Polygon(b["p"]).buffer(0.02) for b in standing(world) if area.intersects(Polygon(b["p"]))])
     lanes = sh.union_all([LineString(r["p"]).buffer(r["w"] / 2 + 0.02, cap_style="flat")
                           for r in world["roads"] if len(r["p"]) > 1 and area.intersects(LineString(r["p"]))])
     walks = sh.union_all([LineString(r["p"]).buffer(r["w"] / 2, cap_style="flat")
@@ -429,7 +434,7 @@ def walls_(args, world):
     marks, _ = nd.label((high - low > 1.15) & (away * cell < 2), np.ones((3, 3)))
     t = world["terrain"]
     own = [sh.box(t["x"] + c * 10, t["z"] + r * 10, t["x"] + c * 10 + 10, t["z"] + r * 10 + 10) for c, r in roadway([1])[1]]
-    off = sh.union_all([Polygon(b["p"]).buffer(1.4) for b in world["buildings"]] + own + [others(world), between(world)]
+    off = sh.union_all([Polygon(b["p"]).buffer(1.4) for b in standing(world)] + own + [others(world), between(world)]
                        # The creek has banks of its own.
                        + [LineString(c["p"] if isinstance(c, dict) else c).buffer(16) for c in world["creeks"]]
                        + [LineString(r["p"]).buffer(r["w"] / 2 + 0.6) for r in world["roads"] + world["sidewalks"] if len(r["p"]) > 1])
@@ -481,7 +486,7 @@ def site(args, world):
     point = {e["id"]: local(e) for e in elements if e["type"] == "node" and "lat" in e}
     roads = freeway(world)
     axis, keep = sh.union_all(roads), others(world)
-    walls = sh.union_all([Polygon(b["p"]).buffer(0.2) for b in world["buildings"] if axis.distance(Polygon(b["p"])) < 220])
+    walls = sh.union_all([Polygon(b["p"]).buffer(0.2) for b in standing(world) if axis.distance(Polygon(b["p"])) < 220])
     lanes = sh.union_all([LineString(r["p"]).buffer(r["w"] / 2 + 0.3) for r in world["roads"] + world["sidewalks"]
                           if len(r["p"]) > 1 and axis.distance(LineString(r["p"])) < 220])
     lanes = sh.union_all([lanes, roadway([1, 2, 4])[0].buffer(0.5), between(world)])
