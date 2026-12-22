@@ -12,6 +12,7 @@ import {
   pizzaId,
   seventhId,
   shedId,
+  shelterId,
   venues,
   yardId,
 } from './redRiverPlan'
@@ -460,6 +461,55 @@ const builders: Record<string, (k: Kit) => void> = {
     door(k, small, 0x4a3a2a, 0x3a2c20, 1.8, y, 1.1)
     awning(k, small, 0x7c3a2e, 0.3, small.length - 0.3, y + 2.5, 1.4)
     sign(k, small, 'NOODLES', small.m, 15.9, 0.45, null, white, 0.06)
+  },
+  // Exposed concrete frame of three storeys, open and glassy to Seventh.
+  [shelterId](k) {
+    const { g, near, p, foot } = k,
+      concrete = 0xb4afa4,
+      glass = 0x4a5c63
+    const frame = (i: number, open: (edge: number) => boolean, bay = 1.5) =>
+      mass(g, p[i], (e) => ({ wall: concrete, glass: open(e) ? glass : undefined, floor: 3.2, bay, inset: open(e) ? [4.4, 0.7, 0.5] : undefined, pier: [darker(concrete, 0.93), 0.45, 0.2, 5.8] }), near, 600 + i, foot, 0x9d9a92)
+    frame(0, (e) => e === WEST || e === NORTH)
+    for (const i of [1, 2, 3]) frame(i, () => false)
+    frame(4, (e) => e === SOUTH)
+    frame(5, (e) => e === SOUTH)
+    frame(6, (e) => e === EAST)
+    frame(7, (e) => e === WEST)
+    hall(k, 8, darker(concrete, 0.9), false, concrete, 0)
+    for (const i of [0, 7]) coping(g, p[i], darker(concrete, 0.85), 0.5, near)
+    // Clerestory along the ridge of the hall.
+    const ridge = side(g, p[2], NORTH)
+    glazing(ridge, glass, ridge.m, 32, 33.1, 0.05, ridge.length - 1, 12, 1, 612)
+    // The lobby: storey-high panes on both sides of the doors.
+    const lobby = side(g, p[4], SOUTH),
+      west = side(g, p[5], SOUTH)
+    let y = level(k, lobby)
+    for (const t of [2.4, 12.4]) shopWindow(k, lobby, 0x3c4144, t, y + 0.3, 4.2, 3.1, 620 + t, 4, 2)
+    door(k, lobby, 0x2f4a50, 0x3c4144, 7.4, y, 2.2)
+    lobby.box(0x8f9496, 7.4, y + 3.7, 1.1, 14, 0.18, 2.2)
+    if (near) for (const t of [2.4, 7.4, 12.4]) lamp(lobby, k.l, t, y + 3.55, 1.4, 0.9)
+    sign(k, lobby, 'DAY SHELTER', 7.4, y + 4.25, 0.5, null, white, 0.16)
+    y = level(k, west)
+    shopWindow(k, west, 0x3c4144, west.m, y + 0.5, 6.4, 2.9, 630, 5, 2)
+    const flank = side(g, p[7], SOUTH)
+    y = level(k, flank)
+    for (const t of [2.6, 7, 11]) shopWindow(k, flank, 0x3c4144, t, y + 1, 2.4, 1.8, 634 + t, 3, 1)
+    // Rain tanks stand over the south-west rooms, fed from the hall roof.
+    for (const t of [3, 6.4]) {
+      const [x, , z] = flank.at(t, 0, -4.2)
+      g.cyl(0x9aa1a3, x, 26.6, z, 1.25, 3.2, 0, 0, near ? 14 : 8)
+      if (near) for (const h of [25.5, 26.6, 27.7]) g.cyl(0x7d8587, x, h, z, 1.29, 0.09, 0, 0, 14)
+    }
+    // Hot-water panels on the flat west wing.
+    const wing = side(g, p[0], SOUTH)
+    for (let r = 0; r < 3; r++)
+      for (let i = 0; i < (near ? 6 : 1); i++) {
+        const a = near ? 2 + i * 2.3 : 2,
+          b = near ? a + 2.1 : 15.6,
+          d = -5 - r * 6
+        g.quad(wing.at(a, 27.8, d), wing.at(b, 27.8, d), wing.at(b, 29, d - 1.7), wing.at(a, 29, d - 1.7), 0x26364a)
+        if (near) g.quad(wing.at(b, 27.8, d), wing.at(a, 27.8, d), wing.at(a, 29, d - 1.7), wing.at(b, 29, d - 1.7), 0x6b6f72)
+      }
   },
 }
 // Tall timber-framed lights glazed in a patchwork of colours.

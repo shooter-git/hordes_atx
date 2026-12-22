@@ -41,7 +41,7 @@ const sets: Record<string, Set> = {
   'Park blocks': { count: 9, matches: isWaterlooBlock, plates: waterlooBlockPlates, exterior: waterlooBlockExterior, displays: waterlooBlockDisplays, y: 22, near: 60000, far: 20000 },
   'Convention hotels': { count: 2, matches: isConventionHotel, plates: conventionHotelPlates, exterior: conventionHotelExterior, displays: conventionHotelDisplays, y: 10, near: 24000, far: 7500 },
   'East Sixth rows': { count: 7, matches: isEastSixth, plates: eastSixthPlates, exterior: eastSixthExterior, displays: eastSixthDisplays, y: 14.2, near: 60000, far: 5000 },
-  'Red River rooms': { count: 9, matches: isVenue, plates: venuePlates, exterior: redRiverExterior, displays: redRiverDisplays, y: 14.5, near: 28000, far: 4600 },
+  'Red River rooms': { count: 10, matches: isVenue, plates: venuePlates, exterior: redRiverExterior, displays: redRiverDisplays, y: 14.5, near: 28000, far: 4600 },
 }
 const finite = (g: Batch) => {
   assert.ok(g.pos.every(Number.isFinite) && g.uv.every(Number.isFinite))

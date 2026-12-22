@@ -3369,7 +3369,7 @@ Source map SHA-256 `bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b0411
 |675215||COA|MAX|2.73|matched / pending|
 |675245|Sayers House|COA|MAX|12.12|matched / partial 2017 roof, 48.7% coverage|
 |675341||COA|MAX|58.54|matched / pending|
-|675353||COA|MAX|17.32|matched / pending|
+|675353|Day shelter at Seventh and Neches|COA|MAX|17.32|matched / roof steps modeled from USGS flight, walls inferred|
 |675359||COA|MAX|6.80|matched / pending|
 |675400|Outbuilding southeast of 607 West Tenth|COA|MAX|5.05|matched / 2017 roof comparison, exterior inferred in part|
 |675434||COA|MAX|2.94|matched / pending|

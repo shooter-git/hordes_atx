@@ -13,7 +13,8 @@ export const barbecueId = '720073',
   creamId = '655419',
   yardId = '677821',
   patternId = '622792',
-  seventhId = '512710'
+  seventhId = '512710',
+  shelterId = '675353'
 const rect = (u: number, v: number, U: number, V: number, top: number): BrazosPlate => [
   [avenue(u, v), avenue(u, V), avenue(U, V), avenue(U, v)],
   null,
@@ -52,6 +53,22 @@ export const venues: Record<string, Room> = {
       rect(580.8, 690, 604, 709.6, 19.2),
       rect(604, 695, 620.5, 713.5, 17.6),
       rect(620.6, 690.4, 628.8, 703.8, 16.2),
+    ],
+  },
+  // The day shelter at Seventh and Neches. Its hall roof really slopes both
+  // ways from a ridge at v 638; each fall is one or two level steps here.
+  [shelterId]: {
+    foot: 16.8,
+    plates: [
+      rect(435.5, 626, 453.5, 652.5, 27.6),
+      rect(453.5, 626.2, 473, 638, 31.8),
+      rect(453.5, 638, 473, 650, 33.3),
+      rect(458, 650, 473, 658, 31.4),
+      rect(458, 658, 473, 664.9, 28.6),
+      rect(449, 652.5, 458, 664.9, 27.3),
+      rect(473, 640, 477.3, 664.9, 27.5),
+      rect(435.5, 658.5, 449, 666.9, 25),
+      rect(435.5, 652.5, 449, 658.5, 23.3),
     ],
   },
 }
