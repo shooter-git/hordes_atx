@@ -31,7 +31,7 @@ The freeway was a set of street ribbons laid on the city's 10 m terrain grid. Of
 | Lanes, ramps, frontage roads, streets | 0.017 | 0.052 |
 | Bridge decks | 0.014 | 0.036 |
 | All ground, banks and walls included | 0.025 | 0.094 |
-| Before: the 10 m terrain | 0.351 | 8.019 |
+| Before: the 10 m terrain | 0.351 | 8.018 |
 
 The last row is the old terrain under the same pavement and bridge returns.
 
@@ -44,6 +44,8 @@ Headroom below every bridge is in [freeway-clearances.csv](freeway-clearances.cs
 - Ground hidden below a deck is joined across it from the nearest returns on both sides.
 - Column sections, spacing, bent caps, girders (I-beams about 2.35 m apart), joints between spans, drains, rails and lamp poles.
 - Lane widths of 3.6 m, tapers and gore markings, fitted between the measured edges.
+- Paved slopes below the bridge ends, 17 m long with straight edges.
+- The bank where the lake boardwalk rounds the northbound abutment. The trail is mapped through it, so a strip about 4 m wide is cut down to the boardwalk's 2 m.
 - The wording of the overhead signs. Gantry positions were read from the lidar. Lettering is plain, without shields.
 - Gaps in the median barrier, the parking stalls below the viaduct and the bedding under the decks belong to the story.
 - A triangle of ground east of x 541 and south of z 2742 lies outside the local tiles and stays on the old elevation grid. The tile is `USGS_LPC_TX_Central_B1_2017_stratmap17_50cm_3097511a2_LAS_2019.laz` in the same USGS collection, 71.7 MB. It has not been used.

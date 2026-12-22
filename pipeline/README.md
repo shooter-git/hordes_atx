@@ -217,3 +217,7 @@ node bench/signals.mjs
 ```
 
 The browser scripts use a local production build by default. The first looks along each of the 26 shared streets from both directions and adds 28 exterior views. The second reloads a local snapshot for each lighting state and checks that the two signal phases render identically after power loss.
+
+## Interstate 35
+
+The freeway keeps its own surveyed surfaces beside the terrain grid. [The study](../docs/interstate-35.md) lists its sources and the rebuild steps: plan, surfaces, routes, error check and clearances, in that order.
