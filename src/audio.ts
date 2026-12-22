@@ -1,5 +1,7 @@
 import { dist } from './city'
 import { arms, thermite, thrown, type Player, type Pos, type Sfx, type Simulation } from './sim'
+import { kinds, racked } from './reloads'
+import { feelOf } from './recoil'
 import bank from './data/sfx.json'
 import { clipRate, decodeAudio } from './device'
 import { Ambience, soundscape } from './ambience'
@@ -326,9 +328,10 @@ export class Sound {
     if(w.kind==='melee'){
      this.melee={name:e.name,t}
      if(e.name==='Chainsaw'){this.hold(e,'chainsaw','saw:'+e.id,.5,1,occluded)}
-     else this.play('swing',b,t,.7,heavySwings.has(e.name)?.85:1,mine)
+     // The air moves as the head comes round, a little before it lands.
+     else this.play('swing',b,t+feelOf(e.name).contact*.55,.7,heavySwings.has(e.name)?.85:1,mine)
     }else if(thrown(w)){
-     this.play('swing',b,t,.5,.72,mine)
+     this.play('swing',b,t+feelOf(e.name).contact*.6,.5,.72,mine)
     }else if(w.kind==='blast'){
      // A flare cartridge: a hollow pop, then the burning star.
      this.play('fireworks',b,t,.6,.7,true)
@@ -336,10 +339,9 @@ export class Sound {
     }else{
      this.play(shotClip[e.name]??'shot-rifle',b,t,1,e.name==='Double-barrel'?.9:1,true)
      // Pump, bolt and lever weapons cycle their action after each shot.
-     if(e.name==='Shotgun')this.play('pump',b,t+.36,1,1,mine)
-     if(e.name==='Scoped rifle')this.play('bolt',b,t+.42,.55,1,mine)
-     if(e.name==='Lever-action')this.play('rack',b,t+.3,.55,.85,mine)
-     if(mine&&d<3)this.play('casing',b,t+.32,.30,1)
+     if(e.name==='Shotgun')this.play('pump',b,t+.24,1,1,mine)
+     if(e.name==='Scoped rifle')this.play('bolt',b,t+.36,.55,1,mine)
+     if(e.name==='Lever-action')this.play('rack',b,t+.2,.55,.85,mine)
     }
     break
    }
@@ -347,31 +349,46 @@ export class Sound {
     // A payload selector click, and a grenade leaving the rack.
     if(e.name==='Payload'){this.play('bolt',b,t,.3,1.45,mine);break}
     if(e.name===thermite){this.play('bolt',b,t,.55,.75,mine);break}
+    // Each sound falls on the beat the hands play it (see reloads.ts). An
+    // empty gun also has its action worked; one with a round left does not.
     const r=arms(e.name)?.reload??1
+    const item=sim.state.players[e.id]?.gear.find(a=>a.name===e.name),empty=!item?.ammo
+    const kind=kinds[e.name]
     if(e.name==='Ammo')this.play('pickup',b,t,.55,.9,mine)
-    else if(e.name==='Lever-action'){
-     // Tube-fed: one event per round.
-     this.play('shell',b,t+r*.3,.5,1.05)
-    }else if(e.name==='Double-barrel'){
-     this.play('bolt',b,t+.05,.5,.75)
-     this.play('shell',b,t+r*.35,.5)
-     this.play('shell',b,t+r*.55,.5)
-     this.play('bolt',b,t+r*.85,.55,.7)
-    }else if(e.name==='Revolver'){
-     for(let i=0;i<3;i++)this.play('shell',b,t+.2+i*r*.22,.4,1.25)
-     this.play('rack',b,t+r*.88,.45,1.2)
-    }else if(e.name==='Flare gun'){
-     this.play('shell',b,t+r*.4,.5,.9)
-    }else if(e.name==='Shotgun'){
-     for(let i=0;i<4;i++)this.play('shell',b,t+.15+i*r*.2,.5)
-     this.play('pump',b,t+r*.9,1)
-    }else if(e.name==='Crossbow'||e.name==='Compound bow'){
-     this.play('bolt',b,t+r*.3,.5,.8)
-    }else{
-     this.play('mag-out',b,t+r*.1,.55)
-     this.play('mag-in',b,t+r*.55,.6)
-     this.play(e.name==='Scoped rifle'?'bolt':'rack',b,t+r*.82,.6)
+    else if(kind==='gate')this.play('shell',b,t+r*.52,.5,1.05)
+    else if(kind==='break'||kind==='single'){
+     this.play('bolt',b,t+r*.1,.5,.75)
+     for(const at of kind==='break'?[.37,.56]:[.45])this.play('shell',b,t+r*at,.5,kind==='break'?1:.9)
+     this.play('bolt',b,t+r*.85,.6,.7)
+    }else if(kind==='cylinder'){
+     this.play('bolt',b,t+r*.11,.35,1.3)
+     this.play('shell',b,t+r*.54,.5,1.25)
+     this.play('rack',b,t+r*.86,.45,1.2)
+    }else if(kind==='tube'){
+     const n=Math.max(1,Math.min(4,Math.min((arms(e.name)?.mag??4)-(item?.ammo??0),item?.reserve??4)))
+     for(let i=0;i<n;i++)this.play('shell',b,t+r*(.1+.68/n*(i+.55)),.5)
+     if(empty)this.play('pump',b,t+r*.89,1)
+    }else if(kind==='span'||kind==='nock')this.play('bolt',b,t+r*(kind==='span'?.46:.7),kind==='span'?.5:.28,kind==='span'?.8:1.2)
+    else{
+     this.play('mag-out',b,t+r*.09,.55)
+     this.play('mag-in',b,t+r*.545,.6)
+     if(kind!=='mag'||empty&&racked(e.name))this.play('rack',b,t+r*.76,.6)
     }
+    break
+   }
+   case 'foley':{
+    // The quiet things: sleeves, boots, brass on the street, grit off a wall.
+    const g=e.gain??.5,k=e.rate??1
+    if(e.name==='cloth')this.play('swing',b,t,.14*g,.55*k)
+    else if(e.name==='land'){this.play('step',b,t,.5*g,.8);this.play('body-fall',b,t,.22*g,1.3)}
+    else if(e.name==='casing')this.play('casing',b,t,g)
+    else if(e.name==='hull')this.play('casing',b,t,g*.7,.6)
+    else if(e.name==='crackle')this.play('fireworks',b,t,g,1.12)
+    else if(e.name==='strike-glass')this.play('glass',b,t,.4*g,1.3)
+    else if(e.name==='strike-metal')this.play('hit-blunt',b,t,.4*g,1.7)
+    else if(e.name==='strike-wood')this.play('hit-blunt',b,t,.32*g,1.2)
+    else if(e.name==='strike-grass')this.play('step',b,t,.4*g,.7)
+    else if(e.name.startsWith('strike-'))this.play('debris',b,t,.26*g,1.5)
     break
    }
    case 'ignite':

@@ -31,7 +31,8 @@ import { RoomCache } from './roomCache'
 import { vehicle, cockpit, seats } from './fleet'
 import { cabinReady, dressVehicle, driveCabin, fleetReady, loadFleet, sampler } from './fleetModel'
 import { Flight } from './flight'
-import { Hands, ammoCache, pickup } from './gear'
+import { Hands, ammoCache, loadGear, pickup } from './gear'
+import { indoors } from './arsenalShade'
 import { Batch, hash } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
@@ -41,6 +42,7 @@ import { dressKits, kitCase, speakerModel, winchLine } from './kitArt'
 import { kitByName, mariachi } from './upgrades'
 import { Parachute } from './parachute'
 import { cfg, $, mobile } from './input'
+import { sightLine } from './recoil'
 
 const rad = Math.PI / 180
 // Local solar hour angle, latitude and approximate declination for Dec 13.
@@ -78,6 +80,8 @@ export class GameView {
   horde = new Horde()
   contacts = new Contacts()
   hands = new Hands()
+  // Shrinks the picture of the hands as the street is magnified.
+  private grip = new T.Group()
   focus = new CameraFocus()
   props = new Map<string, T.Group>()
   private interiors = new RoomCache(this.scene)
@@ -151,7 +155,8 @@ export class GameView {
     )
     this.beam.frustumCulled = this.pool.frustumCulled = false
     this.lampBeam.frustumCulled = this.lampPool.frustumCulled = false
-    this.camera.add(this.hands, this.headlamp)
+    this.grip.add(this.hands)
+    this.camera.add(this.grip, this.headlamp)
     this.lamps = new SteadyLights(this.city.dome, this.headlamp, this.hands.light, this.effects.burst)
     this.stillLights.group = this.lamps
     this.scene.add(this.lamps)
@@ -259,6 +264,7 @@ export class GameView {
     this.city.sixthClock?.setTime(hour)
     const sky = this.sky.material.uniforms
     this.sky.visible = !inside
+    indoors.value = +inside
     this.sky.position.copy(pos)
     sky.sunPosition.value.copy(dir)
     sky.time.value = this.elapsed
@@ -335,6 +341,7 @@ export class GameView {
     if (!p.inside) {
       // Only once a run is drawn: the menu and the city come first.
       void loadFleet()
+      void loadGear()
       for (const v of sim.state.vehicles) {
         if (p.vehicle === v.id || dist(p, v) > (v.air || v.wing ? 900 : 320)) continue
         const key = v.id + v.name
@@ -644,13 +651,14 @@ export class GameView {
     // Vehicles and infected that arrive later would bring theirs mid-frame.
     await Promise.all([
       loadFleet(),
+      loadGear(),
       loadGorger(),
       plain || this.horde.dress(this.renderer, mobile || cfg.quality < 2),
     ])
     // One of each thing that may walk or drive into view, and a driver's seat.
     const gorger = new GorgerBody(),
       extras = new T.Group()
-    extras.add(gorger.object, sampler(), this.horde.sample())
+    extras.add(gorger.object, sampler(), this.horde.sample(), this.hands.sample(handheld ? p.gear.map((g) => g.name) : undefined))
     extras.traverse((o) => (o.frustumCulled = false))
     this.scene.add(extras)
     const pictures = new Set<T.Texture>()
@@ -731,7 +739,12 @@ export class GameView {
     const [ahead, eye] = (ride && seats[ride.name]) ?? [0, p.vehicle ? 1.46 : 1.62]
     const yaw = ride?.yaw ?? 0
     cam.position.set(p.x + Math.sin(yaw) * ahead, p.y + eye + (ride?.wing && !ride.wing.landed ? 0 : bob), p.z - Math.cos(yaw) * ahead)
-    cam.rotation.set(p.pitch + this.effects.shake * (Math.random() - 0.5) * 0.16, -p.yaw, -(ride?.wing?.bank ?? 0) * .35, 'YXZ')
+    // The last shots' climb is part of where the player looks, and where the
+    // next one goes. Shakes and the body's own sway ride on top.
+    const line = p.vehicle ? { pitch: p.pitch, yaw: p.yaw } : sightLine(p)
+    const head = this.hands.handling.head, jar = this.effects.jar, foot = p.vehicle ? 0 : 1
+    cam.position.y += head.dip * foot
+    cam.rotation.set(line.pitch + jar.x + head.pitch * foot, -line.yaw + jar.y, jar.z + head.roll * foot - (ride?.wing?.bank ?? 0) * .35, 'YXZ')
     this.focus.update(p, dt, zoomStep, !!ride?.air && p.aim && ride.hp > 0)
     cam.fov = this.focus.fov
     cam.updateProjectionMatrix()
@@ -752,11 +765,20 @@ export class GameView {
     )
     this.contacts.update(sim, p, this.props, this.city.paving, this.horde.soles)
     this.hands.update(p, dt, events)
+    this.grip.scale.set(this.focus.close, this.focus.close, 1)
+    const sway = this.hands.handling
+    this.focus.drift.x = sway.lens.x
+    this.focus.drift.y = sway.lens.y
+    this.effects.shake = Math.max(this.effects.shake, sway.jolt * 0.35)
     // A narrow viewport crops the foreground at a fixed vertical FOV.
     // Pull the resting pose inward without stretching it or changing aim.
-    if (cam.aspect < 1) this.hands.position.x *= Math.max(0.6, Math.sqrt(cam.aspect))
+    if (cam.aspect < 1) this.hands.position.x *= T.MathUtils.lerp(Math.max(0.6, Math.sqrt(cam.aspect)), 1, sway.aim)
     if (this.focus.concealed) this.hands.visible = false
-    this.effects.update(sim, p, cam, this.city, dt, events, room)
+    this.effects.light(this.hemi, this.sun, night.value, this.scene.fog as T.FogExp2, this.quality, this.renderer.domElement.height)
+    this.effects.update(sim, p, cam, this.city, dt, events, room, this.hands)
+    // The sounds of handling join the frame's events, after everything that
+    // is shared with other players has gone out.
+    for (const c of this.hands.cues) if (c.type === 'foley') events.push({ type: 'foley', id: p.id, name: c.name, x: p.x, y: p.y, z: p.z, gain: c.volume, rate: c.rate })
     this.flight.update(sim, p, cam)
     this.poseChutes(sim, p)
     this.searchlight(sim)

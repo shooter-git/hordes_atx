@@ -24,8 +24,10 @@ async function setup(gear: string) {
   const fire = (yaw: number, pitch: number) => {
     p.cooldown = 0
     p.gear[0].ammo = 9
-    const events: Sfx[] = [...sim.step({ one: { fire: true, yaw, pitch } })]
-    for (let i = 0; i < 900 && s.shots.length; i++) events.push(...sim.step({ one: { yaw, pitch } }))
+    const events: Sfx[] = [...sim.step({ one: { fire: true, aim: true, yaw, pitch } })]
+    for (let i = 0; i < 900 && (s.shots.length || p.strike); i++) events.push(...sim.step({ one: { yaw, pitch } }))
+    // Each shot is judged on its own, with the last one's kick settled.
+    delete p.recoil
     assert.equal(s.shots.length, 0)
     return events
   }
@@ -113,7 +115,8 @@ test('rounds lose speed to the air, buckshot fastest and rifle bullets slowest',
   for (const [name, distance] of [['Rifle', 300], ['Shotgun', 40], ['Pistol', 100]] as const) {
     s.players.one.gear = [{ name, ammo: 9, reserve: 9 }]
     s.players.one.cooldown = 0
-    sim.step({ one: { fire: true, yaw: 0, pitch: 0 } })
+    delete s.players.one.recoil
+    sim.step({ one: { fire: true, aim: true, yaw: 0, pitch: 0 } })
     // Follow the first pellet or bullet until it has flown the distance.
     const shot = s.shots[0]
     while (shot.travel < distance) sim.step({ one: { yaw: 0, pitch: 0 } })

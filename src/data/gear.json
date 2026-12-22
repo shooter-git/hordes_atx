@@ -16,7 +16,7 @@
   "Chainsaw":["melee",220,0,2.1,0.08,49],
   "Propane tank":["blast",4,0,25,1.27,290],
   "Fireworks":["blast",7,0,47,0.88,160],
-  "Molotov":["blast",5,0,32,1.02,198],
+  "Molotov":["blast",5,0,32,1.02,198,{"radius":7.5}],
   "Cinder block":["throw",8,0,16,0.75,195],
   "Revolver":["shot",6,2.1,170,0.42,92,{"speed":420,"drag":0.0017}],
   "Lever-action":["shot",7,0.55,340,0.6,128,{"feed":1,"speed":600,"drag":0.0019}],
