@@ -124,7 +124,7 @@ export function freewayStops(
     l = Math.hypot(dx, dz) || 1
   // Too steep to stand on: a wall the survey smeared, or a cut bank.
   const ahead = freewayGround(x + (dx / l) * 0.5, z + (dz / l) * 0.5, from.y + 0.6)
-  const steep = now !== undefined && ahead !== undefined && ahead - now > (l + 0.5) * 1.15 + 0.12
+  const steep = now !== undefined && ahead !== undefined && ahead - now > (l + 0.5) * 0.95 + 0.14
   // A leap clears a kerb or a barrier but finds no foothold on a wall.
   if (leap && from.y > (now ?? from.y) + 0.72)
     return (

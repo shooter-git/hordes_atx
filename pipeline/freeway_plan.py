@@ -125,3 +125,17 @@ DECKS = [
     dict(id="lake-nb", name="Northbound frontage road over the lake", rows="s", west=(4150, 4482.8), east=(4150.6, 4482.6), d=(21.8, 42.8), depth=2.1, under="n"),
     dict(id="riverside", name="Riverside Drive", rows="d", north=(-30.4, 28.6), south=(-28.8, 28.4), d=(-31, 29.4), s=(4600, 4668), depth=1.5, under="t"),
 ]
+
+
+def lanes():
+    """The paved strips for the drawing: kind, then (s, west, east) rows."""
+    return [dict(name=n, kind=k, rows=[list(r) for r in rows]) for n, k, rows in PAVEMENT if k != "lot"]
+
+
+if __name__ == "__main__":
+    import json
+    from pathlib import Path
+
+    out = Path(__file__).parents[1] / "src/data/freewayLanes.json"
+    out.write_text(json.dumps(lanes(), separators=(",", ":")) + "\n")
+    print(out.stat().st_size, "bytes")

@@ -20,7 +20,7 @@ async function visit() {
 }
 const me = (sim: Simulation) => sim.state.players.visitor
 function put(sim: Simulation, x: number, z: number, level: number) {
-  Object.assign(me(sim), { x, z, y: sim.ground(x, z, level), vy: 0, roof: '', inside: '', health: 100 })
+  Object.assign(me(sim), { x, z, y: sim.ground(x, z, level), vy: 0, roof: '', inside: '', hp: 100 })
 }
 /** Walk towards a point; false when it cannot be reached. */
 function walk(sim: Simulation, x: number, z: number, look = (_: Place) => {}, sprint = false) {
@@ -161,31 +161,54 @@ test('bullets stop at a deck and pass beneath it', () => {
   assert.ok(!freewayCrosses(at(c, floor + 1.5), at(d, floor + 1.4)))
 })
 
-test('the infected come up by the ramps to a player on the deck', async () => {
+test('the infected come round by the ramps to a player on the deck', async () => {
   const sim = await visit()
-  const up = station(2500, -8)
-  const target = { x: up.x, z: up.z, y: freewayDecks(up.x, up.z)[0].y }
-  const low = station(2470, 24)
-  let at: Place = { x: low.x, z: low.z, y: freewayFloor(low.x, low.z)! }
-  const pursue = freewayRoutes(sim)
-  // Nothing under the deck: the way is out from beneath it, not straight at it.
-  const first = pursue(at, target)
-  const again = freewayRoutes(sim)(at, target)
-  assert.deepEqual(first, again, 'the same places give the same way')
   const near = station(2380, -8)
-  const top = { x: near.x, z: near.z, y: freewayDecks(near.x, near.z)[0].y }
-  const start = station(2340, -30)
-  at = { x: start.x, z: start.z, y: sim.ground(start.x, start.z) }
-  let steps = 0
-  for (; steps < 900 && Math.hypot(at.x - top.x, at.z - top.z) > 2; steps++) {
-    const way = pursue(at, top) ?? [top.x, top.z]
-    const l = Math.hypot(way[0] - at.x, way[1] - at.z) || 1
-    const x = at.x + ((way[0] - at.x) / l) * 0.3,
-      z = at.z + ((way[1] - at.z) / l) * 0.3
-    if (freewayStops(at, x, z, 0.32)) break
-    at = { x, z, y: sim.ground(x, z, at.y) }
+  put(sim, near.x, near.z, 60)
+  const deck = freewayDecks(near.x, near.z)[0].y
+  // One in the street below, thirty metres off, that has heard the player.
+  const start = station(2368, -34)
+  sim.spawn({ x: start.x, z: start.z, y: sim.ground(start.x, start.z) })
+  const [hunter] = sim.state.zombies
+  Object.assign(hunter, { kind: 'runner', alert: 99, x: start.x, z: start.z })
+  let ticks = 0
+  for (; ticks < 3600 && Math.hypot(hunter.x - me(sim).x, hunter.z - me(sim).z) > 2; ticks++) {
+    me(sim).hp = 100
+    hunter.alert = 99
+    sim.step()
+    const below = freewayDecks(hunter.x, hunter.z)[0]
+    if (below && hunter.y < below.y - 1)
+      assert.ok(hunter.y < below.y - 3 || !below.deck.freeway, 'halfway through a deck')
   }
-  assert.ok(Math.abs(at.y - top.y) < 0.5, `ended ${top.y - at.y} below after ${steps}`)
+  assert.ok(Math.abs(hunter.y - deck) < 0.6, `ended ${deck - hunter.y} below after ${ticks}`)
+  // The same two places always give the same way.
+  const a = { x: start.x, z: start.z, y: sim.ground(start.x, start.z) }
+  assert.deepEqual(freewayRoutes(sim)(a, me(sim)), freewayRoutes(sim)(a, me(sim)))
+})
+
+test('the stored steps match the walls, barriers and bridges', async () => {
+  // Fails when the surfaces changed without pipeline/freeway-routes.mjs.
+  const sim = await visit()
+  const pursue = freewayRoutes(sim)
+  for (const [a, b] of [
+    [station(3100, 20), station(3100, -15)],
+    [station(1940, 0), station(1900, 40)],
+    [station(1540, -10), station(1540, 8)],
+  ]) {
+    let at: Place = { x: a.x, z: a.z, y: sim.ground(a.x, a.z) }
+    const goal = { x: b.x, z: b.z, y: sim.ground(b.x, b.z) }
+    let k = 0
+    for (; k < 1500 && Math.hypot(at.x - goal.x, at.z - goal.z) > 1.3; k++) {
+      const way = pursue(at, goal) ?? [goal.x, goal.z]
+      const l = Math.hypot(way[0] - at.x, way[1] - at.z) || 1,
+        q = Math.min(l, 0.3)
+      const x = at.x + ((way[0] - at.x) / l) * q,
+        z = at.z + ((way[1] - at.z) / l) * q
+      assert.ok(!freewayStops(at, x, z, 0.32), `stuck at ${at.x.toFixed()}, ${at.z.toFixed()}`)
+      at = { x, z, y: sim.ground(x, z, at.y) }
+    }
+    assert.ok(Math.abs(at.y - goal.y) < 0.6 && k < 1500, `${k} steps, ${goal.y - at.y} off`)
+  }
 })
 
 test('an old save finds everyone on the level they were nearest', async () => {
