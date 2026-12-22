@@ -75,8 +75,10 @@ float body = vGrown.x * 1.25 + (.42 * cord + .22 * fine + .3 * (texture2D(skin, 
 // Flesh thins to fingers at its edge; the net is cords, closing up over the mass.
 float keep = mix(body - .34, max(cord - .52 + .62 * vGrown.x, fine - .60 + .55 * vGrown.x) - .12 * wilt, net);
 if (vGrown.z > 1.5) keep = .3;
-if (keep < 0.) discard;
-float lip = 1. - smoothstep(0., .14, keep);
+// Between its cords near the mass, a skin gone nearly black.
+float film = net * smoothstep(.02, -.03, keep);
+if (keep + net * (.03 + .75 * vGrown.x) < 0.) discard;
+float lip = (1. - smoothstep(0., .14, keep)) * (1. - film);
 float patchy = grain(vMetre * .55 + 3.) * .65 + grain(vMetre * 1.7) * .35;
 // Skin, bruise and raw, as the mass itself is.
 vec3 meat = mix(vec3(.150, .062, .056), vec3(.265, .128, .106), smoothstep(.2, .85, tile.b));
@@ -84,6 +86,7 @@ meat = mix(meat, vec3(.050, .020, .036), smoothstep(.45, .72, patchy) * .8);
 meat = mix(meat, mix(vec3(.035, .007, .008), vec3(.120, .028, .022), tile.b), smoothstep(.40, .28, patchy) * .85);
 meat = mix(meat, vec3(.235, .118, .098), cord * .5 + .2 * fine);
 meat = mix(meat, vec3(.130, .064, .054), net * .7);
+meat *= 1. - .8 * film;
 meat = mix(meat, vec3(.170, .058, .040) * (.6 + .6 * tile.b) * (1. - .6 * cord), sac * .85);
 meat *= mix(1., .55, lip);
 diffuseColor.rgb = mix(meat, vec3(dot(meat, vec3(.35, .5, .15))) * vec3(.95, .88, .78), wilt * .7);
@@ -112,7 +115,7 @@ outgoingLight += rimmed * .14 * (reflectedLight.indirectDiffuse + ember * glow *
 export function tissue(actors: ActorLight) {
   const u: LairUniforms = { beat: { value: 0 }, glow: { value: 1 }, wilt: { value: 0 }, heave: { value: 0 } }
   const mat = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.34, metalness: 0 })
-  mat.customProgramCacheKey = () => 'brood-tissue-v9'
+  mat.customProgramCacheKey = () => 'brood-tissue-v10'
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { skin: skinDetail(), hearth })
     actors.lend(s.uniforms)
