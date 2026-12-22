@@ -158,7 +158,12 @@ export class Growth {
         this.idx.push(a, c, b, b, c, d)
       }
   }
-  build() {
+  /** Pressed flat against the walls of a room this wide and deep. */
+  build(w = Infinity, d = Infinity) {
+    for (let i = 0; i < this.pos.length; i += 3) {
+      this.pos[i] = T.MathUtils.clamp(this.pos[i], -w / 2 + 0.01, w / 2 - 0.01)
+      this.pos[i + 2] = T.MathUtils.clamp(this.pos[i + 2], -d / 2 + 0.01, d / 2 - 0.01)
+    }
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(this.pos, 3))
     g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
@@ -292,7 +297,7 @@ export function lobbyGrowth(r: Access, sacs: Sac[], seed: number) {
       drop = (0.7 + 1.7 * Math.abs(u * 2 - 1) ** 1.6) * (0.6 + 0.8 * n(u * 9, 4))
     return { p: at(r.x + x, r.y + 4.4 - v * (1.35 + drop), front - 0.22 - 0.1 * n(u * 6, v * 5)), thick: (1 - v) * 0.8, along: 9 + v * 2, uv: [x, v * 3] }
   })
-  return g.build()
+  return g.build(r.w, r.d)
 }
 
 /**

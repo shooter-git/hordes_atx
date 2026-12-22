@@ -1,8 +1,10 @@
 import { strict as assert } from 'node:assert'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { begin, makeBeast, roll } from '../src/creatures/beast'
 import { broodMoves, nest, sacAt, stageAt } from '../src/creatures/broodMind'
 import { broodling, broodlingMoves } from '../src/creatures/broodlingMind'
+import { lobbyGrowth } from '../src/creatures/lair'
 import { createSim, lobbyY, type Command, type Zombie } from '../src/sim'
 import type { World } from '../src/world'
 
@@ -180,4 +182,24 @@ test('an old save’s Brood takes up its new life where it stood', async () => {
   run(120)
   assert.ok(b.beast && broodMoves[b.beast.move])
   assert.ok(roll(b.beast) >= 0)
+})
+
+test('its growth fits every lobby in the city and leaves the street door clear', async () => {
+  const world = JSON.parse(readFileSync('public/data/world.json', 'utf8')) as World
+  const sim = await createSim(world, ['one'])
+  const rooms = sim.access.filter((r) => r.name !== 'garage')
+  assert.ok(rooms.length > 50)
+  for (const r of rooms) {
+    const sacs = Array.from({ length: nest.sacs }, (_, i) => sacAt(i, r, 'one', lobbyY))
+    const g = lobbyGrowth(r, sacs, 7)
+    const p = g.attributes.position
+    assert.ok(g.index!.count / 3 < 24000, `${r.id}: ${g.index!.count / 3} triangles`)
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+      if (!Number.isFinite(x + y + z)) assert.fail(`${r.id}: a point nowhere`)
+      if (Math.abs(x) > r.w / 2 + 0.05 || Math.abs(z) > r.d / 2 + 0.05) assert.fail(`${r.id}: out through a wall at ${x}, ${y}, ${z}`)
+      if (Math.abs(x) < 0.9 && z > r.d / 2 - 1.2 && y > 0.2 && y < 2) assert.fail(`${r.id}: across the door at ${x}, ${y}, ${z}`)
+    }
+    g.dispose()
+  }
 })
