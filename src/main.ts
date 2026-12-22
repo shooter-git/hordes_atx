@@ -4,7 +4,8 @@ import { dots } from './glyphs'
 import { SessionProfile } from './performance'
 import { $, cfg, qualityNames, Input, mobile, persist, defaults } from './input'
 import { builtIn } from './graphics'
-import { createSim, type Simulation, type Role, type Sfx } from './sim'
+import { createSim, wrap, type Simulation, type Role, type Sfx } from './sim'
+import { openCraft } from './openCraft'
 import { Sound } from './audio'
 import * as ui from './ui'
 import { svg } from './symbols'
@@ -230,8 +231,13 @@ function frame(now: number) {
   // sleep in the simulation until a player comes near.
   sim.sight = [180, 300, 490, 780][cfg.quality] + 60
   while (debt >= step - early) {
+    const craft = sim.state.vehicles.find((v) => v.id === (p().vehicle || p().seat)),
+      heading = craft?.yaw ?? 0
+    input.open = openCraft(craft)
     const command = input.command(p())
     events.push(...sim.step(spaces?.together ? spaces.together.commands(sim, local, command) : { [local]: command }))
+    // A sight held on something stays on it as the craft turns underneath.
+    if (input.open && p().vehicle && (command.aim || command.fire)) input.turned(wrap(craft!.yaw - heading))
     debt -= step
   }
   spaces?.together?.frame(sim, local, events, dt)
@@ -367,6 +373,9 @@ const ready = (spaces ? spaces.shown().then(city) : city())
             return sound
           },
           play,
+          // The interface over a frame that a bench has drawn itself.
+          hud: (from: Partial<Input>, events: Sfx[]) =>
+            ui.hud(sim, p(), Object.assign(Object.create(input) as Input, from), view.camera, events, 1 / 60, view.focus),
           pause: () => menu('pause'),
           bind: (id: string) => {
             if (sim.state.players[id]) {

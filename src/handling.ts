@@ -163,8 +163,10 @@ export class Handling {
     const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
     const dyaw = clamp(wrap(p.yaw - was.yaw) * inv, -7, 7), dpitch = clamp(((p.pitch ?? 0) - was.pitch) * inv, -5, 5)
     const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw)
-    const strafe = clamp(((x - was.x) * cy + (z - was.z) * sy) * inv, -9, 9)
-    const ahead = clamp(((x - was.x) * sy - (z - was.z) * cy) * inv, -9, 9)
+    // Carried along by a craft: none of its way is the arms' own.
+    const borne = !!p.vehicle || !!p.seat, own = borne ? 0 : 1
+    const strafe = own * clamp(((x - was.x) * cy + (z - was.z) * sy) * inv, -9, 9)
+    const ahead = own * clamp(((x - was.x) * sy - (z - was.z) * cy) * inv, -9, 9)
     if (was.vy < -1.5 && vy === 0) {
       // Landing: the knees give, then the arms.
       this.bump.v -= Math.min(1.5, -was.vy * 0.2) * (0.7 + 0.5 * heft)
@@ -174,7 +176,7 @@ export class Handling {
 
     // In the air there is no stride: a jumper's speed is the wind's, not legs'.
     const rig = p.rig?.phase, flying = rig === 'freefall' || rig === 'deploy' || rig === 'canopy'
-    const speed = flying || vy ? 0 : Math.abs(p.speed)
+    const speed = flying || vy || borne ? 0 : Math.abs(p.speed)
     const stops = p.aim || p.reload > 0 || this.since < 0.4 || !!this.swing?.active
     const sprinting = speed > 5.6 && !stops
     this.sprint += clamp((sprinting ? 1 : 0) - this.sprint, -dt * 6.5, dt * (4.2 - 1.6 * heft))

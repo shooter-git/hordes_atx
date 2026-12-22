@@ -3,6 +3,7 @@ import { byCourts, byPolice } from './guardedGround'
 import { policeId } from './policeHqPlan'
 import { parkingLocal, parkingPoint } from './parkingSites'
 import { packedWing, powerWing, pad, shores, type Wing } from './paramotor'
+import { carried, eyeIn, hands, openCraft, shoved, wingMode, wingModes } from './openCraft'
 import {guadStack} from './guadStackPlan'
 import { openingHour, outageHour, simulationHz } from './gridPower'
 import {streetDecks} from './streetDecks'
@@ -29,7 +30,8 @@ import type { World } from './world'
 import { gear, kitBody, kitByName, kitIds, kitName, kits, kitSites, mariachi, mariachiSite, modes, type Kit } from './upgrades'
 export { gear, kitName, kits, kitSites, mariachi, modes, modeName, type Kit } from './upgrades'
 export type Role='runner'|'marksman'|'clearer'
-export type Command={arm?:number,forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean,descend?:boolean}
+// power: the paramotor's throttle or the balloon's burner, on a control of its own.
+export type Command={power?:boolean,arm?:number,forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean,descend?:boolean}
 export type Pos={x:number,y:number,z:number}
 export type Body=Pos & {jumpFloor?:number,id:string,yaw:number,hp:number,inside:string,roof:string,speed:number}
 export type Item={name:string,ammo:number,reserve:number}
@@ -1004,7 +1006,7 @@ export class Simulation extends City{
  private sleeping:number[]=[]
  private sleepers=0
  private tallied?:Sector[]
- private recount(){
+ recount(){
   const s=this.state
   const full=this.stale||this.tallied!==s.sectors||this.roster!==s.zombies
   for(const [i,sec] of s.sectors.entries())sec.count=full?0:this.sleeping[i]
@@ -2321,12 +2323,28 @@ export class Simulation extends City{
    // whatever the reticle rests on. Both then fly under gravity, and
    // rounds lose speed to the air as they go.
    const luck=roll(p)
-   const from=gun?at(gun):eye(p),dir=gun?{x:Math.sin(gun.yaw)*Math.cos(gun.pitch),y:Math.sin(gun.pitch),z:-Math.cos(gun.yaw)*Math.cos(gun.pitch)}:thrown(w)?look(p):stray(look(p),scatter(p,name),luck)
+   const from=gun?at(gun):this.eyes(p),dir=gun?{x:Math.sin(gun.yaw)*Math.cos(gun.pitch),y:Math.sin(gun.pitch),z:-Math.cos(gun.yaw)*Math.cos(gun.pitch)}:thrown(w)?look(p):stray(look(p),scatter(p,name),luck)
    const v=thrown(w)?lob(from,this.aimPoint(p,w),throwSpeed(w.range),p.yaw,p.pitch):{x:dir.x*w.speed,y:dir.y*w.speed,z:dir.z*w.speed}
+   const craft=gun?undefined:this.craft(p)
+   if(craft)this.convey(v,craft,dir,assist&&!thrown(w))
    const shot:Shot={id:this.next(),owner:p.id,name,...from,vx:v.x,vy:v.y,vz:v.z,travel:0,age:0,inside:p.inside,roof:p.roof,hits:[],cone:w.kind==='spread'?.08:assist?.032:0}
    s.shots.push(shot)
    this.fly(shot)
    if(!gun&&!thrown(w))kick(p,name,luck)
+   if(craft)shoved(craft,name,p.yaw)
+ }
+ // The open craft a player is in, whose way everything they let go of keeps.
+ private craft(p:Player){
+  const id=p.vehicle||p.seat,v=id?this.state.vehicles.find(a=>a.id===id):undefined
+  return openCraft(v)?v:undefined
+ }
+ private eyes(p:Player):Pos{const v=this.craft(p);return v?eyeIn(v,p):eye(p)}
+ // held: with a thumb on glass or a stick there is no leading a shot for the
+ // craft's own drift, so an assisted round leaves crabbed into it and flies
+ // down the line of sight.
+ private convey(v:Pos,craft:Vehicle,dir:Pos,held:boolean){
+  const c=carried(craft),along=held?c.x*dir.x+c.y*dir.y+c.z*dir.z:0
+  v.x+=held?dir.x*along:c.x;v.y+=held?dir.y*along:c.y;v.z+=held?dir.z*along:c.z
  }
  // A blow lands along the line of sight, wherever the player has turned by then.
  private swing(p:Player,w:Weapon,name:string){
@@ -2372,20 +2390,37 @@ export class Simulation extends City{
  // The point under the reticle: the first body, fixture, wall or ground the
  // line of sight meets within reach of a throw, or the end of that line.
  private aimPoint(p:Player,w:Weapon){
-  const from=eye(p),dir=look(p),reach=Math.min(70,w.range*1.6)
+  const from=this.eyes(p),dir=look(p),reach=Math.min(70,w.range*1.6)
   const to={x:from.x+dir.x*reach,y:from.y+dir.y*reach,z:from.z+dir.z*reach}
-  const hit=this.collide(from,to,{inside:p.inside,roof:p.roof,hits:[],cone:0,travel:0})
+  const hit=this.collide(from,to,{inside:p.inside,roof:p.roof,hits:[],cone:0,travel:0,owner:p.id})
   return hit?lerp(from,to,hit.t):to
+ }
+ // Where a round fired now from an open craft would pass whatever is under
+ // the reticle: beside it, for the craft's own way, and below it for the drop.
+ lead(id:string,held:boolean):Pos|undefined{
+  const p=this.state.players[id],w=p&&weapons[p.gear[p.slot].name],craft=p&&this.craft(p)
+  if(!p||!w||!craft||!w.speed||thrown(w)||p.hp<=0)return
+  const from=this.eyes(p),dir=look(p),reach=Math.min(450,w.range)
+  const to={x:from.x+dir.x*reach,y:from.y+dir.y*reach,z:from.z+dir.z*reach}
+  const hit=this.collide(from,to,{inside:'',roof:'',hits:[],cone:0,travel:0,owner:id}),d=reach*(hit?.t??1)
+  const t=w.drag?(Math.exp(w.drag*d)-1)/(w.drag*w.speed):d/w.speed
+  const v={x:0,y:0,z:0}
+  this.convey(v,craft,dir,held)
+  // The air slows the round's own way and the craft's alike.
+  const s=d/w.speed
+  return {x:from.x+dir.x*d+v.x*s,y:from.y+dir.y*d+v.y*s-gravity*t*t/2,z:from.z+dir.z*d+v.z*s}
  }
  // The arc the held throwable would follow now, ending where it lands.
  predictThrow(id:string):Pos[]|undefined{
   const p=this.state.players[id],item=p?.gear[p.slot],w=item&&weapons[item.name]
-  if(!p||p.hp<=0||p.vehicle||!w||!thrown(w)||!item.ammo)return
-  const from=eye(p),v=lob(from,this.aimPoint(p,w),throwSpeed(w.range),p.yaw,p.pitch)
-  const flight:Flight={inside:p.inside,roof:p.roof,hits:[],cone:0,travel:0}
+  const craft=p&&this.craft(p)
+  if(!p||p.hp<=0||p.vehicle&&!craft||!w||!thrown(w)||!item.ammo)return
+  const from=this.eyes(p),v=lob(from,this.aimPoint(p,w),throwSpeed(w.range),p.yaw,p.pitch)
+  if(craft)this.convey(v,craft,v,false)
+  const flight:Flight={inside:p.inside,roof:p.roof,hits:[],cone:0,travel:0,owner:p.id}
   const path=[from],step=dt*3
   let a=from
-  for(let t=0;t<8;t+=step){
+  for(let t=0;t<(craft?11:8);t+=step){
    const b={x:a.x+v.x*step,y:a.y+v.y*step-.5*gravity*step*step,z:a.z+v.z*step}
    const hit=this.collide(a,b,flight)
    if(hit){path.push(lerp(a,b,hit.t));return path}
@@ -2640,29 +2675,32 @@ export class Simulation extends City{
   p.cooldown=decay(p.cooldown);p.hurt=decay(p.hurt)
   if(p.recoil)settle(p,dt)
   if(p.hp<=0)return
+  const v=s.vehicles.find(a=>a.id===p.vehicle)
   if(p.strike){
+   const free=!p.vehicle||openCraft(v)
    p.strike.t=decay(p.strike.t)
-   if(p.vehicle||!p.strike.t){
+   if(!free||!p.strike.t){
     const {name,assist}=p.strike,w=weapons[name]
     delete p.strike
-    if(!p.vehicle){
+    if(free){
      if(w.kind==='melee')this.swing(p,w,name)
      else{this.launch(p,w,name,!!assist);this.discard(p,p.gear.findIndex(a=>a.name===name))}
     }
    }
   }
-  const v=s.vehicles.find(a=>a.id===p.vehicle)
   const seat=p.seat?s.vehicles.find(a=>a.id===p.seat):undefined
   if(p.seat&&!seat)delete p.seat
   if(c.use){const interaction=this.interaction(p);if(interaction&&!(v?.wing&&interaction.info)){interaction.run();return}}
   if(v?.wing){
-   this.wingKits(p,v,c)
+   const own=this.wingKits(p,v,c)
    const damage=powerWing(this,v,p,c)
    if(damage){this.fx('crash',v,v.name);this.wreck(v,p,damage)}
    if(v.hp>0&&v.wing.throttle>0){
     this.engineNoise(v,60*v.wing.throttle)
     if(s.tick%12===0)this.fx('drive',v,v.name)
    }
+   // The pilot's hands are free: the brakes stow on the risers for a shot.
+   if(p.vehicle===v.id&&p.hp>0)this.handle(p,own,true)
    return
   }
   if(v?.air){this.pilot(p,v,c);return}
@@ -2708,9 +2746,21 @@ export class Simulation extends City{
   }
   // A field medic heals three times as fast.
   if(!p.hurt&&s.tick%(p.perk==='medic'?4:12)===0)p.hp=Math.min(100,p.hp+1)
+  this.handle(p,c)
+ }
+ // The weapon in a player's hands: switching, reloading, firing and throwing.
+ // strapped: seated in an open craft, with no room to swing a club.
+ private handle(p:Player,c:Command,strapped=false){
+  const n=p.gear.length,club=(i:number)=>strapped&&weapons[p.gear[i].name].kind==='melee'
   if(c.cycle||c.slot!==undefined){
-   const i=c.slot??(p.slot+(c.cycle??0)+p.gear.length)%p.gear.length
-   if(i!==p.slot&&p.gear[i]){p.slot=i;p.reload=0;this.fx('pickup',p,p.gear[i].name)}
+   let i=c.slot??(p.slot+(c.cycle??0)+n)%n
+   if(c.slot===undefined)for(let k=1;k<n&&club(i);k++)i=(i+(c.cycle!<0?-1:1)+n)%n
+   if(i!==p.slot&&p.gear[i]&&!club(i)){p.slot=i;p.reload=0;this.fx('pickup',p,p.gear[i].name)}
+  }
+  if(club(p.slot)&&!p.strike){
+   const usable=p.gear.findIndex((a,i)=>!club(i)&&(a.ammo||a.reserve)),i=usable<0?p.gear.findIndex((_,i)=>!club(i)):usable
+   if(i<0)return
+   p.slot=i;p.reload=0
   }
   const loot=p.gear[p.slot],w=weapons[loot.name]
   p.idle=!p.speed&&!loot.ammo&&!loot.reserve?p.idle+dt:0
@@ -3470,14 +3520,23 @@ export class Simulation extends City{
   this.fx('reload',p,'Speaker')
  }
  // ---- The paramotor's kits ----
- private wingKits(p:Player,v:Vehicle,c:Command){
-  const w=v.wing!
+ // Arm goes round what Fire works: the pilot's own weapon, the flares, the
+ // spray boom. Choosing a weapon goes back to it. Gives the command that is
+ // left for the hands.
+ private wingKits(p:Player,v:Vehicle,c:Command):Command{
+  const w=v.wing!,list=wingModes(v),was=wingMode(v)
   v.drop=decay(v.drop??0)
-  // Arm switches the spray boom on and off.
-  if(c.arm&&fitted(v,'duster')){v.dusting=!v.dusting&&(v.dust??0)>0;this.fx('reload',p,'Duster')}
+  let mode=was
+  if(c.cycle||c.slot!==undefined)mode=hands
+  else if(c.arm)mode=list[(list.indexOf(was)+c.arm+list.length*4)%list.length]
+  if(mode!==was){v.mode=mode;this.fx('reload',p,'Payload')}
+  const pressed=!!c.fire&&!v.trigger
+  if(list.length>1||v.trigger)v.trigger=!!c.fire
+  // Fire switches the spray on or off; it runs on while the hands are busy.
+  if(mode==='duster'&&pressed){v.dusting=!v.dusting&&(v.dust??0)>0;this.fx('reload',p,'Duster')}
   if(v.dusting)this.dustLine(p,v)
-  // Reload drops a lit flare onto whatever is below.
-  if(c.reload&&fitted(v,'flares')&&(v.flares??0)>0&&!v.drop&&v.hp>0){
+  // Each press drops a lit flare onto whatever is below.
+  if(mode==='flares'&&pressed&&(v.flares??0)>0&&!v.drop&&v.hp>0){
    v.flares=(v.flares??0)-1;v.drop=1
    const t=this.support(v.x,v.z,v.y+.3),spot={x:v.x,y:t.inside?v.y:t.y,z:v.z}
    this.sound('flare:'+this.next(),'flare',spot,{...spot,y:spot.y+.2})
@@ -3486,6 +3545,10 @@ export class Simulation extends City{
   // The spare can goes into the tank the moment it runs dry.
   if(w.fuel<=0&&v.can){w.fuel=gear.can.fuel;v.can=false;this.fx('pickup',p,'Note:Spare can emptied into the tank')}
   if(w.landed&&v.speed<1)this.cacheRestock(p,v)
+  // Coming back from the equipment leaves the weapon as it was, and a press
+  // that worked the equipment never reaches it.
+  if(was!==hands&&c.cycle)c={...c,cycle:undefined}
+  return mode===hands&&!(was!==hands&&c.fire)?c:{...c,fire:false}
  }
  // ---- Ground vehicle equipment ----
  private equipment(p:Player,v:Vehicle,c:Command){

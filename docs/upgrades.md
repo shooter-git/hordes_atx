@@ -47,7 +47,7 @@ Model 3 and Model Y.
 | Police cruiser | Ice cream truck jingle | Amy's Ice Creams, North Lamar | 8 s | the crowd for blocks follows the car wherever it goes |
 | City bus | Fortress deck | German Texans Heritage Society | 20 s | a railed roof deck for four shooters, boarded on the move by rope ladders |
 | Sedan | Ejector seat | Museum of the Weird | 20 s | Use at speed to punch out under a canopy; the car drives on and explodes |
-| Paramotor | Crop duster | Texas State History Museum | 12 s | X sprays a line of fuel from the air; a flare lights it into a wall of fire |
+| Paramotor | Crop duster | Texas State History Museum | 12 s | Pick it with X and Fire opens the spray: a line of fuel from the air, which a flare lights into a wall of fire |
 
 ## Using them
 
@@ -55,7 +55,8 @@ Model 3 and Model Y.
   light bar, road flares, pickup lamp, bow gun and grill. Switch between them
   with X, D-pad right, or a tap on the weapon panel. The Grackle's winch,
   thermal camera and loudspeaker join its payload list after the gun and
-  thermite.
+  thermite. On the paramotor the same keys go round the pilot's own weapon,
+  the flares and the crop duster; choosing a weapon goes back to it.
 - **From behind.** The bike rack, the ammo trailer and the fire truck's ladder
   are used from behind the vehicle. Its flanks still board it.
 - **Restocking.**
@@ -81,8 +82,8 @@ Model 3 and Model Y.
   up under its own canopy and leaves your BASE rig as it was. The car runs on
   at full throttle and explodes when it hits something, slows sharply or
   after 10 s.
-- **Crop duster.** X switches the spray boom on and off in the air: 30 s of
-  fuel, a patch every fifth of a second, drying off after 3 minutes. A flare,
+- **Crop duster.** With the boom picked, Fire opens and shuts the spray, and it
+  runs on while the pilot shoots: 30 s of fuel, a patch every fifth of a second, drying off after 3 minutes. A flare,
   a fire or a blast on any patch lights it, and the fire runs down the line.
 
 ## Mariachi speaker

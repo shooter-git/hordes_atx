@@ -3,6 +3,7 @@ import { simulationHz } from './gridPower'
 import type { Command, Player, Simulation, Vehicle } from './sim'
 import { gear } from './upgrades'
 import { garagePoint } from './garagePlan'
+import { looking, swing, type Sway } from './openCraft'
 
 // The paramotor waits on the top deck of the county garage at San Antonio and
 // West 10th, at the flat west end, facing east down the garage's length: about
@@ -24,7 +25,8 @@ export const packedWing = () => ({
   phase: 0,
   strike: 0,
 })
-export type Wing = ReturnType<typeof packedWing>
+// sway: the pilot swinging on the lines after a shot.
+export type Wing = ReturnType<typeof packedWing> & { sway?: Sway }
 
 const dt = 1 / simulationHz
 const slew = (a: number, b: number, rate: number) => a + clamp(b - a, -dt * rate, dt * rate)
@@ -85,11 +87,12 @@ export function powerWing(sim: Simulation, v: Vehicle, p: Player, c: Command) {
   const f = clamp(c.forward ?? 0),
     turn = clamp(c.right ?? 0)
   const brake = c.brake ? 1 : Math.max(0, -f)
-  const power = w.fuel > 0 && brake < 0.2 ? (c.fire ? 1 : Math.max(0, f)) : 0
+  const power = w.fuel > 0 && brake < 0.2 ? (c.power ? 1 : Math.max(0, f)) : 0
   w.throttle = slew(w.throttle, power, power > w.throttle ? 1.65 : 2.5)
   w.fuel = Math.max(0, w.fuel - (dt * w.throttle * (1.2 + 2.8 * w.throttle)) / 3600)
   w.brake = slew(w.brake, brake, 2)
   w.strike = Math.max(0, w.strike - dt)
+  swing(v, dt)
   if (w.landed) {
     w.bank = slew(w.bank, 0, 1.5)
     v.yaw += turn * dt * (1.45 - 0.12 * v.speed)
@@ -158,9 +161,9 @@ export function powerWing(sim: Simulation, v: Vehicle, p: Player, c: Command) {
     y: v.y,
     z: v.z,
     speed: v.speed,
-    yaw: v.yaw + (c.yaw ?? 0),
+    yaw: v.yaw + looking(c.yaw ?? 0),
     pitch: clamp(c.pitch ?? 0, -1.46, 1.46),
-    aim: false,
+    aim: !!c.aim,
   })
   return damage
 }

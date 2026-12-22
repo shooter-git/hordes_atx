@@ -153,7 +153,7 @@ export class Effects extends T.Group {
     }
     for (const e of events) if (e.type === 'shot' && e.id === p.id) this.lastShot = { t: this.time, name: e.name }
     for (const e of events) this.react(e, sim, p, camera, city, room, hands)
-    if (hands?.visible) this.handle(p, hands, dt)
+    if (hands?.visible) this.handle(p, hands, dt, sim.state.vehicles.find((v) => v.id === (p.vehicle || p.seat))?.yaw)
     this.fly(sim, p, camera, dt)
     this.trace(sim, p, camera)
     this.blaze(sim, p, camera, dt)
@@ -279,7 +279,7 @@ export class Effects extends T.Group {
     if (w.kind === 'spread' || flare) this.sparks(at.clone().addScaledVector(dir, 0.1), flare ? 6 : 4, 9, flare ? 0xff8a70 : 0xffc070, 0.16, dir)
   }
   // The brass the hands throw out, a hot barrel's smoke, a chainsaw's breath.
-  private handle(p: Player, hands: Hands, dt: number) {
+  private handle(p: Player, hands: Hands, dt: number, heading?: number) {
     const wants = hands.cues.length || this.heat > 0.55
     if (!wants) return
     hands.updateWorldMatrix(true, false)
@@ -299,9 +299,9 @@ export class Effects extends T.Group {
         if (c.count > 1) v.add(V(wobble(0.7), wobble(0.4), wobble(0.4)))
         v.applyQuaternion(turned)
         // It leaves with the pace of whoever fired.
-        const run = p.speed ?? 0
-        v.x += Math.sin(p.yaw) * run * 0.7
-        v.z -= Math.cos(p.yaw) * run * 0.7
+        const run = p.speed ?? 0, way = heading ?? p.yaw
+        v.x += Math.sin(way) * run * 0.7
+        v.z -= Math.cos(way) * run * 0.7
         const spot = at.clone().addScaledVector(v, 0.004 * i)
         const b = pool.toss(spot, v, 0xffffff, V(wide, wide, long), this.floor(spot.x, p.y, spot.z), 12 + Math.random() * 5, 0.38)
         // It starts lined up with the breech and tumbles from there.

@@ -117,10 +117,10 @@ test('a lawn launch runs on the grass, inflates the sail and glides back to a wa
 
 test('Power, an analog turn, braking and power-off descent survive a mid-air reload', async () => {
   const { sim, v, w } = await prepare()
-  fly(sim, 300, { fire: true })
+  fly(sim, 300, { power: true })
   assert.ok(v.y > sim.ground(v.x, v.z) + 9.9)
   const start = v.yaw
-  fly(sim, 60, { right: 0.8, fire: true })
+  fly(sim, 60, { right: 0.8, power: true })
   assert.ok(w.bank > 0.3 && v.yaw > start + 0.1)
   const loaded = await createSim(world, ['p'], 'runner')
   loaded.load(sim.save())
@@ -135,7 +135,7 @@ test('Power, an analog turn, braking and power-off descent survive a mid-air rel
     fly(run, 90, { brake: true })
     assert.ok(w.vy < -3 && v.speed < 6)
     w.fuel = 0
-    fly(run, 30, { fire: true })
+    fly(run, 30, { power: true })
     assert.equal(w.throttle, 0)
   }
   assert.deepEqual(
@@ -166,7 +166,7 @@ test('older saves gain one paramotor without renumbering the fleet or moving a p
 
 test('a lake touchdown disables the motor and releases the pilot instead of driving underwater', async () => {
   const { sim, v, p } = await prepare()
-  fly(sim, 430, { fire: true })
+  fly(sim, 430, { power: true })
   fly(sim, 1200)
   assert.equal(v.hp, 0)
   assert.ok(sim.wet(v.x, v.z))
@@ -181,7 +181,7 @@ test('the actual cockpit and world models animate separately, with a clear forwa
   animateWing(frame, v, 0.016)
   const stowed = new T.Box3().setFromObject(frame)
   assert.ok(stowed.max.y < 2)
-  fly(sim, 240, { fire: true, right: 0.5 })
+  fly(sim, 240, { power: true, right: 0.5 })
   for (const model of [frame, cab]) animateWing(model, v, 0.016)
   const box = new T.Box3().setFromObject(frame)
   assert.ok(box.max.y > 7 && box.max.x - box.min.x > 9)
@@ -198,16 +198,16 @@ test('the powered engine draws infected and a building intercepts the wing', asy
   const listener = sim.spawn({ x: shores.x - 44, z: shores.z, y: v.y })
   listener.kind = 'shambler'
   listener.alert = 0
-  fly(sim, 60, { fire: true })
+  fly(sim, 60, { power: true })
   assert.ok(listener.alert > 0)
   sim.state.zombies = []
-  fly(sim, 155, { fire: true })
+  fly(sim, 155, { power: true })
   assert.equal(w.landed, false)
   // Isolate an obstacle at wing height, leaving the pilot clear below it.
   const solid = sim.solid.bind(sim)
   sim.solid = (x, y, z) => y > v.y + 5 || solid(x, y, z)
   const yaw = v.yaw
-  fly(sim, 1, { fire: true })
+  fly(sim, 1, { power: true })
   assert.ok(v.hp < 100 && w.strike > 0)
   assert.ok(Math.abs(v.yaw - yaw) > 1)
   assert.equal(v.speed, 0)
@@ -215,13 +215,13 @@ test('the powered engine draws infected and a building intercepts the wing', asy
 
 test('a short launch into the mapped shoreline canopy strikes it, a longer climb passes above', async () => {
   const { sim, v, w } = await prepare()
-  fly(sim, 300, { fire: true })
+  fly(sim, 300, { power: true })
   for (let i = 0; i < 680 && !w.strike; i++) fly(sim, 1)
   assert.ok(w.strike > 0 && v.hp < 100)
   assert.ok(Math.hypot(v.x + 979.3, v.z - 1321.6) < 6)
   assert.ok(v.y > sim.ground(v.x, v.z) + 2)
   const { sim: high, v: clear } = await prepare()
-  fly(high, 1010, { fire: true })
+  fly(high, 1010, { power: true })
   assert.equal(clear.hp, 100)
   assert.ok(clear.z < 1310)
   assert.equal(high.nearWing(clear.x, 150, clear.z), undefined)

@@ -8,7 +8,8 @@ import { svg, distress } from './symbols'
 import { $, cfg, persist, key, qualityNames, type Input } from './input'
 import { store } from './store'
 import { dist } from './city'
-import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, fitted as kitFitted, vehicleModes, mariachi } from './sim'
+import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, fitted as kitFitted, vehicleModes, mariachi, weapons } from './sim'
+import { armed as holding, openCraft, wingMode, wingModes } from './openCraft'
 import { gear as kitGear, kitByName, kits as kitSpecs, modeName } from './upgrades'
 import config from './data/districts.json'
 import gear from './data/gear.json'
@@ -251,8 +252,9 @@ export function controls() {
     '<p>Move with WASD. Look with your mouse, fire with left click and aim with right click. Use the wheel or number keys to switch gear. Space brakes while driving.</p>' +
       '<p>Hold Aim to zoom the game camera. While zoomed, use the wheel, + and ' + minus + ', D-pad up or down, or the Zoom button. On touch, tap Aim again to leave zoom.</p>' +
       '<p>On touch, drag to look and push the stick fully to sprint. On a pad, use both sticks, RT to fire, LT to aim, X to interact, Y to reload, A to jump or brake, LB / RB for gear, L3 to sprint, View for the map and Start to pause.</p>' +
-      '<p>Upgrade kits wait at real sites across the city, marked as orange triangles on the map. Carry one to the vehicle it fits and Use beside it to fit it. Kits that add equipment put it on Fire: switch with X, D-pad right or a tap on the weapon panel. On the paramotor, Reload drops a flare and X switches the crop duster on and off; a flare lights its fuel. With an ejector seat, Use at speed punches out of the car, which drives on and explodes. A mariachi speaker waits at the Mexic-Arte Museum: pick it up, Use to throw it, and the infected nearby stop to dance. Racks, trailers and the fire truck ladder work from behind the vehicle.</p>' +
-      '<p>Paramotor · County garage roof, San Antonio and 10th. Hold W, Fire, RT or Power to launch and climb. Release to glide. Steer with A/D or the left stick. Tap Space, A or Flare to slow for landing. Holding the brakes too long stalls the wing.</p>' +
+      '<p>Upgrade kits wait at real sites across the city, marked as orange triangles on the map. Carry one to the vehicle it fits and Use beside it to fit it. Kits that add equipment put it on Fire: switch with X, D-pad right or a tap on the weapon panel. On the paramotor the same keys go round your own weapon, the flares and the crop duster; Fire then drops a flare or opens and shuts the spray, a flare lights the fuel, and choosing a weapon puts Fire back on it. With an ejector seat, Use at speed punches out of the car, which drives on and explodes. A mariachi speaker waits at the Mexic-Arte Museum: pick it up, Use to throw it, and the infected nearby stop to dance. Racks, trailers and the fire truck ladder work from behind the vehicle.</p>' +
+      '<p>Paramotor · County garage roof, San Antonio and 10th. Hold W, RB, the left stick or Power to launch and climb. Release to glide. Steer with A/D or the left stick, or slide the thumb that holds Power. Tap Space, A or Flare to slow for landing. Holding the brakes too long stalls the wing.</p>' +
+      '<p>Shooting from the paramotor · Look, aim, fire, reload, switch and throw as you do on foot, all the way round to the cage behind you. While you aim or fire, the sight stays on its target as the wing turns. Rounds and throwables keep the speed of the wing: with a mouse, a ring shows where a round will land when that is off the crosshair; on touch and gamepads the shot is held on it for you. Guns kick, and the pilot swings, a shotgun most of all. There is no room to swing a bat.</p>' +
       Object.keys(cfg.keys)
         .map(
           (k) =>
@@ -717,6 +719,30 @@ function equipped(v: Vehicle, sim: Simulation) {
     }
   }
 }
+// In a harness: how the wing flies on the small line, what is in the hands on
+// the large one.
+function strapped(v: Vehicle, p: Player, altitude: number, input: Input) {
+  const w = v.wing!,
+    muted = (s: string) => '<span class="muted">' + s + '</span>'
+  const flight = !w.fuel ? 'No fuel' : w.landed ? (v.speed > 0.5 ? (w.throttle > 0.5 ? 'Launch' : 'Runout') :
+    'Hold ' + (input.touch ? 'Power' : input.pad ? 'RB' : key('forward')) + ' to launch') :
+    w.brake > 0.5 ? (v.speed < 7 ? 'Stall' : 'Flare') :
+    w.throttle < 0.05 ? 'Glide' : input.touch ? '' : (w.vy > 0 ? '+' : '') + w.vy.toFixed(1) + ' m/s'
+  return (
+    '<small>' + Math.round(v.speed * 2.237) + ' mph · ' + Math.round(altitude * 3.281) + ' ft · ' + w.fuel.toFixed(1) + ' L' + (flight && ' · ') + flight +
+    (v.dusting ? ' · spraying ' + Math.ceil(v.dust ?? 0) + ' s' : '') + '</small>' +
+    (wingMode(v) === 'flares' ? muted('Flares ') + '<strong>' + (v.flares ?? 0) + '</strong> <b>/</b> ' + muted(String(kitGear.flares.count))
+    : wingMode(v) === 'duster' ? muted('Spray ') + '<strong>' + (v.dusting ? 'on' : 'off') + '</strong> ' + muted(Math.ceil(v.dust ?? 0) + ' s')
+    : inHand(p))
+  )
+}
+// The weapon in the hands of someone aboard an open craft.
+function inHand(p: Player) {
+  const muted = (s: string) => '<span class="muted">' + s + '</span>',
+    a = p.gear[p.slot]
+  if (weapons[a.name].kind === 'melee') return muted(a.name + ' · no room to swing')
+  return muted(a.name + ' ') + (p.reload ? 'Reloading' : '<strong>' + a.ammo + '</strong> <b>/</b> ' + muted(String(a.reserve)))
+}
 function armed(air: Airframe) {
   const muted = (s: string) => '<span class="muted">' + s + '</span>'
   switch (air.arm ?? 'gun') {
@@ -742,7 +768,7 @@ function armed(air: Airframe) {
 // or a building, along the airframe when stowed or wherever the mount has
 // slewed to under the gun sight. With nothing in reach, 400 m out.
 let sight: HTMLElement | undefined
-function pipper(sim: Simulation, p: Player, camera: Camera, zoomed: boolean) {
+function pipper(sim: Simulation, p: Player, camera: Camera, zoomed: boolean, assisted: boolean) {
   if (!sight) {
     sight = document.createElement('span')
     sight.className = 'pipper'
@@ -777,6 +803,19 @@ function pipper(sim: Simulation, p: Player, camera: Camera, zoomed: boolean) {
       sight.style.top = ((1 - v.y) * 50).toFixed(2) + '%'
     }
   }
+  // From a harness a round keeps the craft's own way: where it will go, once
+  // that is far enough from the reticle to matter.
+  const lead = openCraft(ride) ? sim.lead(p.id, assisted) : undefined
+  if (lead) {
+    const v = new Vector3(lead.x, lead.y, lead.z).project(camera)
+    const off = Math.hypot((v.x * innerWidth) / 2, (v.y * innerHeight) / 2)
+    shown = v.z < 1 && off > 7 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05
+    if (shown) {
+      sight.style.left = ((v.x + 1) * 50).toFixed(2) + '%'
+      sight.style.top = ((1 - v.y) * 50).toFixed(2) + '%'
+    }
+  }
+  sight.classList.toggle('lead', !!lead)
   sight.hidden = !shown
 }
 let crossWide = 1
@@ -805,19 +844,21 @@ export function hud(
   }
   lens.hidden = !zoomed
   $('zoom-step').hidden = !focus.adjustable
-  const flying = s.vehicles.find((v) => v.id === p.vehicle)?.air
+  const ride = s.vehicles.find((v) => v.id === p.vehicle),
+    flying = ride?.air,
+    own = holding(p, ride)
   // On a phone in the air, the district box gives way to the aircraft panel;
   // the map still names the district.
   $('bearing').hidden = zoomed
   $('heading').hidden = zoomed || (input.touch && !!flying)
-  const sighted = zoomed || (!p.vehicle && p.aim && p.reload <= 0 && !!sightOf(item.name).line)
-  $('cross').hidden = !!p.vehicle || sighted
+  const sighted = zoomed || (own && p.aim && p.reload <= 0 && !!sightOf(item.name).line)
+  $('cross').hidden = !own || sighted
   if (zoomed && focus.kind === 'round') {
     lens.style.setProperty('--dx', focus.drift.x.toFixed(3))
     lens.style.setProperty('--dy', focus.drift.y.toFixed(3))
   }
   // The crosshair opens with the scatter the next shot would have.
-  if (!sighted && !p.vehicle) {
+  if (!sighted && own) {
     const wide = Math.round(Math.min(1.9, 1 + scatter(p) * 34) * 50) / 50
     if (wide !== crossWide) $('cross').style.setProperty('--wide', String((crossWide = wide)))
   }
@@ -826,17 +867,17 @@ export function hud(
   $('notice').hidden = zoomed && focus.kind !== 'sight'
   if (input.touch) {
     const panel = $('touch')
-    const ride = s.vehicles.find((v) => v.id === p.vehicle)
     const phase = p.rig?.phase
     const jumping = phase === 'freefall' ? 'pull' : phase === 'deploy' || phase === 'canopy' ? 'flare' : ''
     const driving = ride?.wing ? 'wing' : ride?.air ? 'flying' : jumping || String(!!p.vehicle)
     if (panel.dataset.driving !== driving) {
       panel.dataset.driving = driving
-      panel.querySelector('.fire')!.textContent = ride?.wing ? 'Power' : 'Fire'
       panel.querySelector('.jump')!.textContent = ride?.wing ? 'Flare' : ride?.air ? 'Up' : ride ? 'Brake' : jumping === 'pull' ? 'Pull' : jumping === 'flare' ? 'Flare' : 'Jump'
       panel.querySelector('.use')!.textContent = ride ? 'Exit' : 'Use'
       panel.querySelector('.cycle')!.textContent = ride?.air ? 'Down' : 'Swap'
     }
+    const several = String(!!ride?.wing && wingModes(ride).length > 1)
+    if (panel.dataset.kits !== several) panel.dataset.kits = several
     const button = panel.querySelector('.aim')
     if (button?.getAttribute('aria-pressed') !== String(p.aim))
       button?.setAttribute('aria-pressed', String(p.aim))
@@ -885,7 +926,6 @@ export function hud(
     info = 0.3
     html('notice', 'Fishing ' + Math.floor(((p.fish ?? 0) / kitGear.tackle.time) * 100) + '% &nbsp; / &nbsp; keep still')
   }
-  const ride = s.vehicles.find((v) => v.id === p.vehicle)
   if (ride?.air?.landed && info <= 0) {
     const pad = sim.charger(ride)
     if (pad && ride.air.battery < 1) {
@@ -961,7 +1001,7 @@ export function hud(
   $('blood').style.opacity = String(Math.max(damage, (30 - p.hp) / 50))
   html('hit', flash > 0 ? svg('hit') : '')
   if (info <= 0) html('notice', '')
-  pipper(sim, p, camera, zoomed && focus.kind !== 'sight')
+  pipper(sim, p, camera, zoomed && focus.kind !== 'sight', input.touch || input.pad)
   if (now - last < 80) return
   last = now
   const here = p.inside ? (sim.access.find((a) => a.id === p.inside)?.door ?? p) : p
@@ -990,12 +1030,7 @@ export function hud(
   html(
     'ammo',
     wing
-      ? '<small>' + Math.round(car!.speed * 2.237) + ' mph · ' + Math.round(altitude * 3.281) + ' ft · ' +
-        wing.fuel.toFixed(1) + ' L' + (kitFitted(car!, 'duster') ? ' · duster ' + Math.ceil(car!.dust ?? 0) + ' s' + (car!.dusting ? ' on' : '') : '') + (kitFitted(car!, 'flares') ? ' · ' + (car!.flares ?? 0) + ' flares' : '') + '</small>' +
-        (!wing.fuel ? 'No fuel' : wing.landed ? (car!.speed > .5 ? (wing.throttle > .5 ? 'Launch' : 'Runout') :
-          'Hold ' + (input.touch ? 'Power' : input.pad ? 'RT' : key('forward'))) :
-          wing.brake > .5 ? (car!.speed < 7 ? 'Stall' : 'Flare') :
-          wing.throttle < .05 ? 'Glide' : (wing.vy > 0 ? '+' : '') + wing.vy.toFixed(1) + ' m/s')
+      ? strapped(car!, p, altitude, input)
       : air
       ? '<small>' +
           car!.name +

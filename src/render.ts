@@ -48,6 +48,7 @@ import { kitByName, mariachi } from './upgrades'
 import { Parachute } from './parachute'
 import { cfg, $, mobile } from './input'
 import { sightLine } from './recoil'
+import { openCraft } from './openCraft'
 
 const rad = Math.PI / 180
 // Local solar hour angle, latitude and approximate declination for Dec 13.
@@ -492,12 +493,13 @@ export class GameView {
       const v = seat!
       // The gun sight is a camera on the mount: no cockpit in its picture.
       this.cabin.visible = !(this.focus.kind === 'sight' && this.focus.progress > 0)
-      this.cabin.rotation.set(-p.pitch, p.yaw - v.yaw, 0, 'XYZ')
+      const line = openCraft(v) ? sightLine(p) : p
+      this.cabin.rotation.set(-line.pitch, line.yaw - v.yaw, 0, 'XYZ')
       this.cabin.position.y = Math.sin(this.elapsed * 15) * Math.min(0.018, Math.abs(v.speed) * 0.0009)
       driveCabin(this.cabin, v, this.toSun.subVectors(this.sun.position, this.sun.target.position), night.value, dt)
       if (v.wing) {
         this.cabin.position.y = 0
-        animateWing(this.cabin, v, dt, this.camera.aspect, p.pitch)
+        animateWing(this.cabin, v, dt, this.camera.aspect, p.pitch, 1 - this.hands.stowed)
       }
       if (v.air) {
         const tilt = this.cabin.children[0] as T.Group,
@@ -825,13 +827,19 @@ export class GameView {
     cam.position.set(p.x + Math.sin(yaw) * ahead + Math.cos(yaw) * aside, p.y + eye + (ride?.wing && !ride.wing.landed ? 0 : bob), p.z - Math.cos(yaw) * ahead + Math.sin(yaw) * aside)
     // The last shots' climb is part of where the player looks, and where the
     // next one goes. Shakes and the body's own sway ride on top.
-    const line = p.vehicle ? { pitch: p.pitch, yaw: p.yaw } : sightLine(p)
-    const head = this.hands.handling.head, jar = this.effects.jar, foot = p.vehicle ? 0 : 1
+    const open = openCraft(ride)
+    const line = p.vehicle && !open ? { pitch: p.pitch, yaw: p.yaw } : sightLine(p)
+    const head = this.hands.handling.head, jar = this.effects.jar, foot = p.vehicle && !open ? 0 : 1
     cam.position.y += head.dip * foot
     // A boat with something hanging off its side takes your eye down with it.
     const tip = ride && this.horde.menagerie.lean.get(ride.id)
-    cam.rotation.set(line.pitch + jar.x + head.pitch * foot + (tip?.pitch ?? 0) * 0.5, -line.yaw + jar.y, jar.z + head.roll * foot + (tip?.roll ?? 0) * 0.6 - (ride?.wing?.bank ?? 0) * .35, 'YXZ')
-    this.focus.update(p, dt, zoomStep, !!ride?.air && p.aim && ride.hp > 0)
+    cam.rotation.set(line.pitch + jar.x + head.pitch * foot + (tip?.pitch ?? 0) * 0.5, -line.yaw + jar.y, jar.z + head.roll * foot + (tip?.roll ?? 0) * 0.6 - (ride?.wing?.bank ?? 0) * .35 + (ride?.wing?.sway?.roll ?? 0) * 0.8, 'YXZ')
+    this.focus.update(p, dt, zoomStep, !!ride?.air && p.aim && ride.hp > 0, open)
+    // On the brakes for a landing the pilot has both hands up; to aim, fire or
+    // reload they let the toggles go and take the gun.
+    const busy = p.aim || p.reload > 0 || p.cooldown > 0 || !!p.strike
+    const by = !open || (!!ride!.wing && ride!.wing.brake > 0.35 && !busy)
+    this.hands.stowed = open ? clamp(this.hands.stowed + (by ? 1 : -1) * dt * (busy ? 9 : 4), 0, 1) : 1
     cam.fov = this.focus.fov
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()

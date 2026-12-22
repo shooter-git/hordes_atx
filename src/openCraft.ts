@@ -1,0 +1,71 @@
+import { clamp } from './city'
+import { feelOf } from './recoil'
+import type { Player, Pos, Vehicle } from './sim'
+
+// Craft with no cabin round the people in them: the paramotor's harness. They
+// look about freely, and shoot, reload and throw with their own hands.
+export const openCraft = (v?: Vehicle): boolean => !!v?.wing
+
+// How far a body strapped in can turn its head and shoulders to each side:
+// past the shoulder, though not straight back through the cage.
+export const arc = 2.6
+const turn = Math.PI * 2
+export const looking = (yaw: number) => clamp(yaw - turn * Math.round(yaw / turn), -arc, arc)
+
+// Metres a second the craft carries everything on it, over the ground.
+export const carried = (v: Vehicle) => ({
+  x: Math.sin(v.yaw) * v.speed,
+  y: v.wing?.landed === false ? v.wing.vy : 0,
+  z: -Math.cos(v.yaw) * v.speed,
+})
+
+// Where the eyes of someone aboard are. The picture is drawn from here and
+// the shots leave from here.
+export const wingEye = 1.54
+export const eyeIn = (v: Vehicle, p: Player): Pos => ({ x: p.x, y: p.y + wingEye, z: p.z })
+
+// ---- The swing under a wing ----
+// Pilot and motor hang seven metres below the fabric. A shot pushes them the
+// other way, and they swing back on the lines: a pistol hardly shows, both
+// barrels of a shotgun heel the pilot over by a few degrees.
+export type Sway = { roll: number; nod: number; vr: number; vn: number }
+const rate = 2.3,
+  damping = 0.32,
+  most = 0.19
+const fine = (v: number) => Math.round(v * 1e6) / 1e6
+export function shoved(v: Vehicle, name: string, yaw: number) {
+  const push = feelOf(name).climb,
+    w = v.wing
+  if (!w || !push) return
+  const across = Math.sin(yaw - v.yaw),
+    ahead = Math.cos(yaw - v.yaw)
+  const s = (w.sway ??= { roll: 0, nod: 0, vr: 0, vn: 0 })
+  s.vr = fine(s.vr - across * push * 2.6)
+  s.vn = fine(s.vn + ahead * push * 2.6)
+  if (w.landed) return
+  // The wing itself gives a little: a touch of bank away from the shot, and
+  // a little of its way for one fired ahead.
+  w.bank -= across * push * 0.55
+  v.speed = Math.max(0, v.speed - ahead * push * 1.6)
+}
+export function swing(v: Vehicle, dt: number) {
+  const w = v.wing,
+    s = w?.sway
+  if (!w || !s) return
+  s.vr -= (rate * rate * s.roll + 2 * damping * rate * s.vr) * dt
+  s.vn -= (rate * rate * s.nod + 2 * damping * rate * s.vn) * dt
+  s.roll = fine(clamp(s.roll + s.vr * dt, -most, most))
+  s.nod = fine(clamp(s.nod + s.vn * dt, -most, most))
+  s.vr = fine(s.vr)
+  s.vn = fine(s.vn)
+  if (Math.abs(s.roll) + Math.abs(s.nod) + Math.abs(s.vr) + Math.abs(s.vn) < 8e-4) delete w.sway
+}
+
+// ---- What the pilot's Fire works ----
+// Their own weapon first, then the equipment the wing's kits add.
+export const hands = 'arms'
+export const wingModes = (v: Vehicle) => [hands, ...(v.kits?.flares ? ['flares'] : []), ...(v.kits?.duster ? ['duster'] : [])]
+export const wingMode = (v: Vehicle) => (v.mode && wingModes(v).includes(v.mode) ? v.mode : hands)
+
+/** Whether this player's own weapon is in their hands, on foot or in an open craft. */
+export const armed = (p: Player, v?: Vehicle) => !p.vehicle || openCraft(v)

@@ -5,15 +5,34 @@ Choose **Start → County garage roof** for a run beside a rescue paramotor on t
 | In the game | Keyboard and mouse | Controller | Touch |
 |---|---|---|---|
 | Board or dismount | Use | X | Use or Exit |
-| Launch and climb | Hold W or Fire | Hold RT or push forward | Hold Power or push forward |
-| Bank | A / D | Left stick | Movement stick |
+| Launch and climb | Hold W | Hold RB or push forward | Hold Power or push forward |
+| Bank | A / D | Left stick | Movement stick, or slide the thumb on Power |
 | Look around | Mouse | Right stick | Drag |
 | Glide | Release power | Release power | Release power |
 | Flare | Space or S | A or pull back | Flare or pull back |
+| Fire / aim | Left / right click | RT / LT | Fire / Aim |
+| Reload | R | Y | Reload |
+| Next weapon | Wheel, Q or 1-9 | LB | Swap |
+| What Fire works, with kits fitted | X | D-pad right | Tap the weapon panel |
 
 Power starts a running launch and inflates the canopy. Look up to see the cells and suspension lines above the harness. At speed the engine draws infected toward you. Cut power for a quiet glide. The panel shows speed, height above the nearest surface below, fuel in litres and flight status. Powered flight also shows the vertical speed in metres per second.
 
 Let the wing slow for a landing. A brief flare checks the descent. Holding it too long stalls the wing and increases sink. The pilot must stop before dismounting. Hard landings and hitting buildings cost hull strength. Landing on water disables the paramotor and releases the pilot. Fuel is finite and there is no refuelling system. Existing saves acquire one craft. An active flight, its fuel and the location of a parked vehicle persist across reloads.
+
+## Shooting from the harness
+
+The pilot's hands are their own. Fire fires what they carry, and power has a control of its own on every device, so one hand flies while the other fights. Nothing here changes the wing: a glide with the motor off is still the quiet way in, and every shot is heard on the ground below as it is from the street.
+
+- **Looking and aiming.** The view turns 150 degrees to either side, past the shoulder to the cage. While Aim or Fire is held, the sight stays on what it points at as the wing turns underneath. The canopy, the lines and the cage never stop the pilot's own shots.
+- **The wing's way.** Whatever leaves the hands keeps the speed of the wing. At 11 m/s abeam a pistol round lands about a metre and a half to the side at fifty metres; a rifle round, half a metre. With a mouse, a small ring shows where the next round will pass whenever that is clear of the crosshair. On touch and gamepads the shot is held into the drift instead, and goes where the reticle points, with the same assistance as on foot. Scatter counts the arms, not the flight: it is a little wider than standing still.
+- **Throwing.** Bottles, pipe bombs, propane and cinder blocks fall ahead along the wing's path. The drawn arc includes that, to the ground.
+- **Recoil.** A shot pushes the pilot the other way under the wing, and they swing back. A pistol hardly shows; a shotgun heels the view by about three degrees, turns the wing a fraction of a degree and, fired ahead, takes a little of its speed. Held automatic fire leans on it.
+- **No clubs.** There is no room to swing in a harness. Switching passes over them, and a pilot who boards with one in hand draws the first gun or bottle that has something in it.
+- **Both hands.** With a gun up the brake toggles hang on their keepers and the pilot flies by leaning. On the brakes for a landing the gun drops on its sling and the hands go back to the toggles; aiming, firing or reloading brings it straight up again.
+
+Fitted flares and the crop duster share Fire. X goes round the weapon, the flares and the spray; choosing a weapon goes back to it. With flares picked, each press drops one. With the duster picked, a press opens or shuts the spray, which runs on while the hands are busy with a gun.
+
+The parts common to any craft without a cabin are in `src/openCraft.ts`. `node bench/aloft.mjs <dist> <output> High wing wing-night wing-phone wing-tall` plays them in the built game, and `tests/wing-guns.test.ts` checks them.
 
 ## Place and design
 
