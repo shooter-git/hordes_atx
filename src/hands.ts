@@ -51,7 +51,8 @@ export class Hands extends T.Group {
   private nameHeld = ''
   private ready = false
   private flash = new MuzzleFlash()
-  private light = new T.PointLight(0xffbd73, 0, 1.6)
+  // Falls off gently, or the hands nearest it would burn out to white.
+  private light = new T.PointLight(0xffbd73, 0, 1.6, 1)
   private parts = new Map<string, T.Object3D>()
   private pivots: Record<string, Pivot> = {}
   private rounds = new Map<string, T.Mesh>()
@@ -255,8 +256,7 @@ export class Hands extends T.Group {
     this.held.visible = h.held
     if (h.flash) {
       this.flash.light(name)
-      // Hands held together at the gun catch far more of it.
-      this.light.intensity = cupped[name] ? 0.45 : 1.1
+      this.light.intensity = cupped[name] ? 0.3 : 0.8
       this.light.color.setHex(name === 'Flare gun' ? 0xff6a5a : 0xffbd73)
     }
     // Looking along the barrel, the flash hides less of what is being aimed at.

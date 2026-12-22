@@ -368,41 +368,49 @@ const run = {
     }
     await p.evaluate('window.lens=' + lens)
     const film = async (name, frames, begin, arg, each) => {
-      const enc = spawn(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', 'pipe:0', '-c:v', 'libvpx', '-b:v', '5M', '-crf', '8', '-pix_fmt', 'yuv420p', `${out}/${name}.webm`], { stdio: ['pipe', 'inherit', 'inherit'] })
+      const enc = spawn(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', 'pipe:0', '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '24', '-deadline', 'realtime', '-cpu-used', '6', '-row-mt', '1', '-pix_fmt', 'yuv420p', `${out}/${name}.webm`], { stdio: ['pipe', 'inherit', 'inherit'] })
       const done = new Promise((r) => enc.on('close', r))
       await p.evaluate(begin, arg)
       for (let i = 0; i < frames; i++) {
-        await p.evaluate(each, { i, t: i / 30, ...arg })
+        const over = await p.evaluate(each, { i, t: i / 30, ...arg })
         enc.stdin.write(await p.screenshot({ type: 'jpeg', quality: 92 }))
+        if (over) break
       }
       enc.stdin.end()
       console.log('clip', name, await done)
     }
     for (const n of some(guns))
-      await film('gun-' + file(n), 270, ({ n }) => {
-        ready(n, { ammo: 3, zombies: [walker(16, -1), walker(24, 2), walker(34, 0.5)] })
+      await film('gun-' + file(n), 330, ({ n }) => {
+        ready(n, { ammo: { Rifle: 14, 'Nail gun': 14, Crossbow: 1, 'Compound bow': 1, 'Flare gun': 1, 'Double-barrel': 2 }[n] ?? 3, zombies: [walker(11, -0.7, { hp: 90 }), walker(17, 1.1, { hp: 90 }), walker(26, 0.2, { hp: 90 })] })
         live(30, held)
-        window.began = 0
+        window.began = window.rest = 0
+        window.line = { ...held }
       }, { n }, ({ n, t }) => {
         // Look about, bring it up, spend what is in it, then reload.
-        const look = { yaw: held.yaw + 0.09 * Math.sin(Math.min(t, 1.2) * 5.2) * Math.max(0, 1 - t / 1.2), pitch: held.pitch - 0.012 }
+        // The eye follows whoever is nearest, at the neck, as a hand would.
+        const foe = atx.sim.state.zombies.filter((z) => z.hp > 0).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]
+        const goal = foe && t > 1 && !began ? { yaw: held.yaw + Math.atan2(Math.sin(Math.atan2(foe.x - P.x, P.z - foe.z) - held.yaw), Math.cos(Math.atan2(foe.x - P.x, P.z - foe.z) - held.yaw)), pitch: Math.atan2(foe.y + 1.45 - P.y - 1.62, Math.hypot(foe.x - P.x, foe.z - P.z)) } : { yaw: held.yaw + (t < 1 ? 0.12 * Math.sin(t * 6.28) : 0), pitch: held.pitch }
+        line.yaw += (goal.yaw - line.yaw) * 0.25
+        line.pitch += (goal.pitch - line.pitch) * 0.25
+        const look = { yaw: line.yaw, pitch: line.pitch }
         const aim = t > 1.2 && P.gear[P.slot].ammo > 0 && !began
         const auto = n === 'Rifle' || n === 'Nail gun'
         const shoot = aim && t > 2 && (auto || Math.floor(t * 30) % 24 === 0)
         if (!began && t > 2 && P.gear[P.slot].ammo === 0) window.began = t
         live(2, { ...look, aim: aim || (began && t < began + 0.35), fire: shoot, reload: began && t > began + 0.4 && t < began + 0.5 })
         lens()
+        return began && t > began + 1.5 && P.reload <= 0 && !(window.rest = (window.rest ?? 0) + 1, window.rest < 20)
       })
     for (const n of some(['Fire axe', 'Machete', 'Baseball bat', 'Sledgehammer', 'Guitar', 'Chainsaw']))
       await film('swing-' + file(n), 130, ({ n }) => {
-        ready(n, { zombies: [walker(1.7)] })
+        ready(n, { zombies: [walker(1.7, 0, { hp: 260 }), walker(4, 0.6, { hp: 160 })] })
         live(40, held)
-      }, { n }, ({ n, t }) => (live(2, { ...held, fire: t > 0.6 && (n === 'Chainsaw' ? t < 3 : t < 3.4) }), lens()))
+      }, { n }, ({ n, t }) => void (live(2, { ...held, fire: t > 0.6 && (n === 'Chainsaw' ? t < 3 : t < 3.4) }), lens()))
     for (const n of some(['Molotov', 'Pipe bomb', 'Fireworks', 'Cinder block']))
       await film('throw-' + file(n), 200, ({ n }) => {
-        ready(n, { ammo: 2, pitch: -0.04, hour: n === 'Fireworks' ? 21 : 18.6, zombies: [walker(13, -0.6), walker(15, 1), walker(16, 0)] })
+        ready(n, { ammo: 2, pitch: -0.13, hour: n === 'Fireworks' ? 21 : 18.6, zombies: [walker(13, -0.6), walker(15, 1), walker(16, 0)] })
         live(40, held)
-      }, { n }, ({ t }) => (live(2, { ...held, fire: t > 0.6 && t < 0.7 }), lens()))
+      }, { n }, ({ t }) => void (live(2, { ...held, fire: t > 0.6 && t < 0.7 }), lens()))
     await p.evaluate(() => (document.getElementById('scope').hidden = document.getElementById('hud').hidden = true))
   },
   async reloads() {
