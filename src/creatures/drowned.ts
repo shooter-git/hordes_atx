@@ -432,8 +432,8 @@ export class DrownedView implements CreatureView {
         const r = move === 'board' ? smooth(t, 0, 0.2) * (1 - pulse(t, 0.7, 1.15, 1.75, 2.2) - pulse(t, 2.1, 2.4, 3.05, 3.5)) : smooth(t, 0.05, 0.24),
           l = move === 'board' ? 1 - smooth(t, 3.7, 4.1) : smooth(t, 0.86, 1.04)
         const y = at.y + 0.03
-        rig.reach('R', v.set(at.x + cx * 0.3, y, at.z + cz * 0.3), wet(r))
-        rig.reach('L', v.set(at.x - cx * 0.26, y, at.z - cz * 0.26), wet(l))
+        rig.reach('R', v.set(at.x + cx * 0.3, y, at.z + cz * 0.3), wet(r), 1)
+        rig.reach('L', v.set(at.x - cx * 0.26, y, at.z - cz * 0.26), wet(l), 1)
         load = move === 'board' ? (light ? 0.1 + 0.42 * smooth(t, 0.4, lake.kayak) : 0.07 + 0.03 * smooth(t, 0.3, 1)) : light ? 0.05 * r + 0.05 * l : 0.02 * r + 0.03 * l
         load += 0.012 * Math.sin(this.beat * 2.6)
       }

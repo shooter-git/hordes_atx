@@ -96,7 +96,7 @@ await p.evaluate(async () => {
   window.enter = (i, f, r = 0, o = {}) => {
     const m = broods[i], room = sim.access.find((a) => a.id === m.inside)
     s.zombies = [m]
-    sim.awake = s.zombies
+    sim.awake = [...s.zombies]
     m.hp = o.hp ?? 900
     m.dead = o.dead ?? 0
     m.beast = beast(o.beast)
@@ -110,7 +110,7 @@ await p.evaluate(async () => {
     const m = broods[i], room = sim.access.find((a) => a.id === m.inside), q = room.door
     s.hours = hour
     s.zombies = [m]
-    sim.awake = s.zombies
+    sim.awake = [...s.zombies]
     const a = Math.atan2(q.x - room.x, q.z - room.z) + side
     const x = q.x + Math.sin(a) * d, z = q.z + Math.cos(a) * d
     Object.assign(P, { x, z, y: sim.ground(x, z, q.y), inside: '', roof: '', vehicle: '', hp: 100 })
@@ -125,7 +125,7 @@ await p.evaluate(async () => {
     const h = dens[i]
     s.hours = hour
     s.zombies = [m]
-    sim.awake = s.zombies
+    sim.awake = [...s.zombies]
     Object.assign(P, { x: h.x, z: h.z, y: -0.7, inside: '', roof: '', vehicle: '', hp: 100, vy: 0, yaw: o.yaw ?? 0, pitch: o.pitch ?? -0.1 })
     delete P.held
     // The boats of the shots before this one, out of the way.
@@ -215,7 +215,8 @@ const run = {
         const { m, room } = enter(1, 8, 1.5)
         const web = move === 'hang'
         const c = { ...structuredClone(proto), id: 'young', kind: 'crawler', mother: m.id, inside: room.id, x: P.x - 0.4, z: P.z - d, y: web ? room.y + 4.88 : P.y, yaw: Math.PI, hp: 40, dead: 0, attack: 0, hit: 0, speed: 0, beast: beast({ move: ['unfold', 'hunt', 'climb', 'hang'].indexOf(move), t }) }
-        s.zombies = sim.awake = [m, c]
+        s.zombies = [m, c]
+        sim.awake = [m, c]
         Object.assign(P, look({ x: c.x, y: c.y + (web ? 0 : 0.4), z: c.z }))
         step(move === 'unfold' ? 10 : 30, 1 / 30, (i) => (c.beast.t = move === 'unfold' ? t * (i / 9) : t))
         return atx.stats()
