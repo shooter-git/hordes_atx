@@ -163,8 +163,13 @@ class Mesh:
             p = p - np.clip(d, -.5 * self.h, .5 * self.h)[:, None] * g
         return p
 
+    # Set where a pane should be shaded smoother than it is.
+    shade = None
+
     @property
     def n(self):
+        if self.shade is not None:
+            return self.shade
         g = self.grad(self.p)
         g[self.mid, 0] = 0
         return g / np.maximum(np.linalg.norm(g, axis=1), 1e-9)[:, None]
@@ -701,6 +706,11 @@ class Model:
                         p.rows.append(row)
                         p.m.append(m)
                 p.head['kind'] = 'body'
+            if shift[0] and p.head['mirror']:
+                # Off the centre line a part can no longer be its own mirror.
+                p.head['mirror'] = False
+                p.rows += [row * np.float32([-1, 1, 1, -1, 1, 1, 1, 1, 1]) for row in p.rows]
+                p.m += p.m
             for row in p.rows:
                 row[..., :3] += np.asarray(shift, np.float32)
         return self

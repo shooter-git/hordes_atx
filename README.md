@@ -125,7 +125,7 @@ Supply crates sit on a flat roof in most districts and on the Long Center lawn a
 
 - **Fire alarms:** Austin Fire Station 1 (East Fifth) and Station 2 (West Martin Luther King Jr. Boulevard) have alarm pull stations outside. A pull rings the station's bell for 90 seconds with strobes flashing. It draws the crowd within about 220 m, and the station can sound again 20 minutes later.
 - **Church bells:** ring the bells of St. Mary Cathedral or St. David's Episcopal Church from beside the church. A peal carries about 500 m for a minute, and the bells can ring again after half an hour.
-- **Car alarms:** a parked sedan or pickup goes off the first time it's struck: shoot it, ram it, or hit it with anything thrown from a roof. It sounds for 45 seconds, flashes its hazard lights and draws the crowd within about 120 m.
+- **Car alarms:** a parked sedan, pickup, Tesla or robotaxi goes off the first time it's struck: shoot it, ram it, or hit it with anything thrown from a roof. It sounds for 45 seconds, flashes its hazard lights and draws the crowd within about 120 m.
 
 All of them wake sleeping infected within earshot, and all show on the map: fire stations in red, bell towers in violet.
 

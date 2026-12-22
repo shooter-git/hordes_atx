@@ -143,7 +143,8 @@ test('the Butler trail stays on the low bank under the Congress deck', () => {
 
 test('both parking lots retain usable drive aisles and separate the new cars from entries', async () => {
   const sim = await createSim(world, ['driver'])
-  const cars = sim.state.vehicles.filter((v) => !v.air && !v.wing).slice(-10)
+  // Numbered by the spawner: cars with fixed IDs of their own come after.
+  const cars = sim.state.vehicles.filter((v) => /^e\d+$/.test(v.id) && !v.air && !v.wing).slice(-10)
   assert.equal(cars.filter((v) => v.x < -1000).length, 4)
   assert.equal(cars.filter((v) => v.z > 1600).length, 6)
   for (const car of cars) {

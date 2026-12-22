@@ -4,8 +4,10 @@
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createSim, type Zombie } from '../src/sim'
+import { createSim, known, type Zombie } from '../src/sim'
 import type { World } from '../src/world'
+import type { Portal } from '@allthespaces/portal'
+import { Together } from '../src/ats/together'
 import { held, packCommand, packZombies, unpackCommand, unpackZombies } from '../src/ats/wire'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -78,4 +80,71 @@ test('the infected survive their compact form closely enough to draw', async () 
   assert.ok(Math.abs(first.dead - 3.25) <= 0.05)
   assert.ok(Math.abs(first.attack - 1.26) < 0.01 && Math.abs(first.climb - 2.2) < 0.02 && first.alert === 30)
   assert.ok(Math.abs(first.hit - 0.22) < 0.002 && first.speed === 7.5)
+})
+
+test('a vehicle this build has never heard of becomes one it knows', async () => {
+  const sim = await createSim(world, ['owner'], 'runner')
+  const [car, second] = sim.state.vehicles
+  car.name = 'Hovercraft of 2031'
+  // Not a name to find on every object's prototype either.
+  second.name = 'constructor'
+  const flying = sim.state.vehicles.find((v) => v.air)!
+  flying.name = 'Osprey'
+  const wing = sim.state.vehicles.find((v) => v.wing)!
+  wing.name = 'Hang glider'
+  const next = await createSim(world, ['owner'], 'runner')
+  next.load(sim.save())
+  const name = (id: string) => next.state.vehicles.find((v) => v.id === id)!.name
+  assert.deepEqual([car, second, flying, wing].map((v) => name(v.id)), ['Sedan', 'Sedan', 'Grackle', 'Paramotor'])
+  for (let i = 0; i < 30; i++) next.step({})
+  // One already known is left alone.
+  assert.equal(known({ name: 'Waymo' }).name, 'Waymo')
+})
+
+test("another player's unknown vehicle neither throws nor stays unknown", async () => {
+  // Two sessions joined by nothing but their messages.
+  type Hear = (body: unknown, from: string) => void
+  const ears = new Map<string, Map<string, Hear>>()
+  const portal = (id: string) => {
+    ears.set(id, new Map())
+    return {
+      me: { id },
+      session: {
+        players: [{ id: 'owner' }, { id: 'guest' }],
+        get: () => null,
+        set: async () => {},
+        onChange: () => {},
+        onPlayers: () => {},
+        on: (type: string, f: Hear) => ears.get(id)!.set(type, f),
+        send: (type: string, body: unknown, to: string) => ears.get(to)?.get(type)?.(JSON.parse(JSON.stringify(body)), id),
+      },
+    } as unknown as Portal
+  }
+  const page = globalThis as { document?: unknown }
+  page.document = { documentElement: { classList: { toggle() {} } } }
+  try {
+    const mine = new Together(portal('owner'), () => 'runner')
+    const theirs = new Together(portal('guest'), () => 'runner')
+    const sim = await createSim(world, ['owner'], 'runner')
+    const copy = await createSim(world, ['guest'], 'runner')
+    const parked = sim.state.vehicles[0]
+    // Close enough to be sent.
+    const { x, z } = sim.state.players.owner
+    Object.assign(parked, { name: 'Hovercraft of 2031', x: x + 6, z })
+    const flying = sim.state.vehicles.find((v) => v.air)!
+    sim.state.vehicles.push({ ...structuredClone(flying), id: 'new-1', name: 'Osprey', x: x - 6, z })
+    mine.own(sim)
+    theirs.run = mine.run
+    theirs.follow(copy, mine.run!)
+    for (let i = 0; i < 40; i++) {
+      mine.frame(sim, 'owner', [], 0.05)
+      theirs.frame(copy, 'guest', [], 0.05)
+      copy.step(theirs.commands(copy, 'guest', {}))
+    }
+    const name = (id: string) => copy.state.vehicles.find((v) => v.id === id)?.name
+    assert.equal(name('new-1'), 'Grackle')
+    assert.equal(name(parked.id), 'Sedan')
+  } finally {
+    delete page.document
+  }
 })

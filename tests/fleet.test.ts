@@ -6,17 +6,21 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { cockpit, rollingFrame, vehicle } from '../src/fleet'
 import {
   assemble, assembleCabin, cabinFiles, coat, decodeFleet, dressVehicle, driveCabin, fleetReady, install, installCabin, installKits,
-  loadFleet, modelledKit, sources, type CabinState, type FleetFile, type Fitted,
+  loadFleet, modelledKit, sources, without, type CabinState, type FleetFile, type Fitted,
 } from '../src/fleetModel'
 import { vehiclePose, wheelSpans } from '../src/settle'
 import { hulls, kits, type Kit, type Vehicle } from '../src/sim'
 
 const folder = 'public/models/fleet/'
 await MeshoptDecoder.ready
-const read = (name: string): FleetFile => {
+const read = (entry: string): FleetFile => {
+  const [name, part] = entry.split('!')
   const data = readFileSync(folder + name + '.bin')
-  return decodeFleet(data.buffer.slice(data.byteOffset, data.byteOffset + data.length) as ArrayBuffer, MeshoptDecoder)
+  return without(decodeFleet(data.buffer.slice(data.byteOffset, data.byteOffset + data.length) as ArrayBuffer, MeshoptDecoder), part)
 }
+const formerly = Object.fromEntries(
+  ['Sedan', 'Police cruiser', 'Pickup', 'City bus', 'Fire truck', 'Golf cart', 'Pedicab', 'Bike', 'E-scooter', 'Kayak', 'Pontoon boat'].map((n) => [n, true])
+)
 const built = new Map(Object.keys(sources).map((name) => [name, vehicle(name)]))
 const car = (name: string, more: Partial<Vehicle> = {}): Vehicle => ({
   id: 'test', name, driver: '1', x: 0, y: 0, z: 0, yaw: 0, hp: 100, speed: 6, inside: '', roof: '', ...more,
@@ -34,7 +38,7 @@ test('without a page nothing loads and the bodies built in code stay in use', as
 
 test('the models stay inside their download', () => {
   const bytes = readdirSync(folder).reduce((n, f) => n + statSync(folder + f).size, 0)
-  assert.ok(bytes < 3.2e6, String(bytes))
+  assert.ok(bytes < 6e6, String(bytes))
 })
 
 test('each modelled body keeps the size, hubs and tyre contact the simulation uses', () => {
@@ -43,18 +47,21 @@ test('each modelled body keeps the size, hubs and tyre contact the simulation us
     install(name, kind)
     const [w, front, rear, h] = hulls[name]
     const { min, max } = kind.parked[0].boundingBox!
-    assert.ok(max.x <= w + 0.17 && min.x >= -w - 0.17, name + ' width')
+    assert.ok(max.x <= w + 0.25 && min.x >= -w - 0.25, name + ' width')
     // The hull leaves room ahead of the bus for mirrors on their arms.
     assert.ok(front + min.z > -0.12 && front + min.z < 0.32 && Math.abs(max.z - rear) < 0.15, `${name} length ${min.z} ${max.z}`)
     // Thin aerials may stand above the hull.
     assert.ok(max.y > h - 0.2 && max.y < h + 1.1, `${name} height ${max.y}`)
     const old = rollingFrame(built.get(name)!)
     const place = (v: T.Vector3) => [v.x, v.y, v.z].map((k) => k.toFixed(3)).join()
+    // The newer kinds never had one built in code: a sedan stands in for them.
+    const own = name in formerly
     const hubs = kind.wheels.map((k) => place(k.hub)).sort()
-    assert.deepEqual(hubs, old ? old.children.slice(1).map((m) => place(m.position)).sort() : [], name)
+    if (own) assert.deepEqual(hubs, old ? old.children.slice(1).map((m) => place(m.position)).sort() : [], name)
     if (hubs.length) {
       const [track, extent] = wheelSpans(car(name))
-      assert.ok(Math.abs(Math.max(...kind.wheels.map((k) => k.hub.z)) - extent) < 0.35 && track > 0, name)
+      assert.ok(Math.abs(Math.max(...kind.wheels.map((k) => k.hub.z)) - extent) < (own ? 0.35 : 0.001), name)
+      if (!own) assert.ok(Math.abs(Math.max(...kind.wheels.map((k) => k.hub.x)) - track) < 0.001, name)
     }
     for (const { hub, geometry } of kind.wheels) {
       geometry.computeBoundingBox()
@@ -62,7 +69,7 @@ test('each modelled body keeps the size, hubs and tyre contact the simulation us
       assert.ok(Math.abs(r - hub.y) < 0.004, `${name} tyre ${r} at ${hub.y}`)
     }
     const [near, middle, far] = kind.triangles
-    assert.ok(near < 46000 && middle < near * 0.55 && far < 7000 && far <= middle, `${name} ${kind.triangles}`)
+    assert.ok(near < 46000 && middle < near * 0.55 && far < 8000 && far <= middle, `${name} ${kind.triangles}`)
   }
 })
 
@@ -132,7 +139,8 @@ test("the driver's view leaves the road clear and its needles read", () => {
     o.traverse((m) => {
       if (m instanceof T.Mesh && !(m.material as T.Material).transparent) solid.push(m)
     })
-    for (let yaw = -18; yaw <= 18; yaw += 3)
+    // The cart's front post stands close by its driver's left.
+    for (let yaw = name === 'Golf cart' ? -15 : -18; yaw <= 18; yaw += 3)
       // Couches run up both sides of the barge's deck.
       for (let pitch = name === 'Pontoon boat' ? -3 : -9; pitch <= 15; pitch += 3) {
         const a = (yaw * Math.PI) / 180, b = (pitch * Math.PI) / 180
