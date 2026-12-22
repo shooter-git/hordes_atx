@@ -245,7 +245,11 @@ export function lendIndex(g: T.BufferGeometry, packed: boolean) {
       }
       const near = most - least < 65536
       group.base = near ? least : 0
-      group.indices = near ? Uint16Array.from(own, (i) => i - least) : own.slice()
+      if (near) {
+        // Not Uint16Array.from: it gathers every number in a list first.
+        const short = (group.indices = new Uint16Array(own.length))
+        for (let i = 0; i < own.length; i++) short[i] = own[i] - least
+      } else group.indices = own.slice()
       group.start = 0
       group.end = own.length
     }
