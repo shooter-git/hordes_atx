@@ -2611,6 +2611,8 @@ export class Simulation extends City{
    support:(x,z,y)=>sim.support(x,z,y),
    blocked:(x,z,r)=>sim.blocked(x,z,r),
    water:(x,z)=>sim.water(x,z),
+   mired:m=>!!sim.state.foam?.length&&sim.inFoam(m),
+   fenced:(m,x,z)=>!!sim.state.lines?.length&&sim.fenced(m,x,z),
    gap:hullGap,
    floor:lobbyY,
    push(p,dx,dz){p.y=Math.max(p.y,sim.move(p,dx,dz))},

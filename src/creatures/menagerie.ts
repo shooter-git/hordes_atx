@@ -58,6 +58,8 @@ export class Menagerie extends T.Group {
   readonly gloom = { glow: 0.62 }
   private readonly doors: Doors
   readonly lean = new Map<string, { roll: number; pitch: number }>()
+  /** The bodies on their way, once src/horde.ts has asked for them. */
+  loading?: Promise<void>
   private readonly models = new Map<string, Model>()
   private readonly views = new Map<string, CreatureView>()
   private readonly thrown = new Map<string, T.Object3D>()

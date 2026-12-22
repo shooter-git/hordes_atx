@@ -3,9 +3,10 @@ import type { Kind, Zombie } from '../sim'
 import { broodSpecies } from './brood'
 import { broodlingSpecies } from './broodling'
 import { drownedSpecies } from './drowned'
+import { gorgerSpecies } from './gorger'
 import type { Species } from './menagerie'
 
-export const bestiary: Partial<Record<Kind, Species>> = { brood: broodSpecies, drowned: drownedSpecies }
+export const bestiary: Partial<Record<Kind, Species>> = { gorger: gorgerSpecies, brood: broodSpecies, drowned: drownedSpecies }
 /** Whose body this one has. A crawler a Brood made is not the street's kind. */
 export const speciesOf = (m: Pick<Zombie, 'kind' | 'mother'>): Species | undefined =>
   m.kind === 'crawler' && m.mother ? broodlingSpecies : bestiary[m.kind]
