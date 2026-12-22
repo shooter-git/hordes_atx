@@ -33,6 +33,10 @@ on the old and the new source before changing a row.
 | `src/sights.ts` | per weapon, how far from the eye, how fast it comes up, how much it magnifies and sways |
 
 Bringing a gun up puts the eye on its `sight` pivot's line. A gun without that pivot needs `line` in `src/sights.ts`.
+`across` is for a bow, whose riser and string stand in the way: the eye looks past them to the pins.
+
+A pistol or revolver is held in both hands; the flare gun once it is aimed. The left hand is let go for a reload and
+may then touch what it carries; at rest the gloves meet the gun without crossing it (`tests/fit.test.ts`).
 
 ## Air, marks and pieces
 
@@ -45,3 +49,5 @@ code. Flashes grow and fade once; nothing repeats fast enough to strobe.
 ## Looking at it
 
 `bench/showroom.mjs` has strips: `aims scopes reloads swings shots marks blasts fires`. `ONLY=Rifle,Pistol` narrows them.
+`clips` makes short films instead: each gun brought up, fired empty and reloaded, then swings and throws. It needs
+ffmpeg, or `FFMPEG` naming one.

@@ -368,7 +368,7 @@ const run = {
     }
     await p.evaluate('window.lens=' + lens)
     const film = async (name, frames, begin, arg, each) => {
-      const enc = spawn(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libvpx', '-b:v', '5M', '-crf', '8', '-pix_fmt', 'yuv420p', `${out}/${name}.webm`], { stdio: ['pipe', 'inherit', 'inherit'] })
+      const enc = spawn(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', 'pipe:0', '-c:v', 'libvpx', '-b:v', '5M', '-crf', '8', '-pix_fmt', 'yuv420p', `${out}/${name}.webm`], { stdio: ['pipe', 'inherit', 'inherit'] })
       const done = new Promise((r) => enc.on('close', r))
       await p.evaluate(begin, arg)
       for (let i = 0; i < frames; i++) {

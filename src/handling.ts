@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { feelOf } from './recoil'
-import { along, beats, hump, idle, kinds, reload, stroke, strokes, type Work } from './reloads'
+import { along, beats, hump, idle, kinds, racked, reload, stroke, strokes, type Work } from './reloads'
 import { sightOf } from './sights'
 import { Swing, toss } from './strikes'
 import { thrown, weapons, type Player, type Sfx } from './sim'
@@ -12,9 +12,6 @@ import { thrown, weapons, type Player, type Sfx } from './sim'
 const clamp = T.MathUtils.clamp
 const tau = Math.PI * 2
 // A damped spring, stepped finely enough to stay calm through a slow frame.
-// Nothing to rack after a fresh magazine: the nail gun has no slide, and the
-// bolt has already been worked after the last shot.
-const plain = new Set(['Nail gun', 'Scoped rifle'])
 export class Spring {
   x = 0
   v = 0
@@ -216,7 +213,7 @@ export class Handling {
         }
         this.reloading = 1e-4
       }
-      for (const [at, up, tilt, roll] of beats[kind]({ empty: this.empty && !plain.has(name) }))
+      for (const [at, up, tilt, roll] of beats[kind]({ empty: this.empty && racked(name) }))
         if (at > this.reloading && at <= u) {
           this.bump.v += up
           this.lift.v += tilt
@@ -225,7 +222,7 @@ export class Handling {
       this.eject(kind, this.reloading, u, name)
       this.reloading = Math.max(u, 1e-4)
       work = reload(kind, {
-        u, time: w.reload, empty: this.empty && !plain.has(name), rounds: this.rounds, well: this.well, long: !compacts.has(name) && name !== 'Nail gun', has: this.has,
+        u, time: w.reload, empty: this.empty && racked(name), rounds: this.rounds, well: this.well, long: !compacts.has(name) && name !== 'Nail gun', has: this.has,
       })
       if (u > 0.82) this.locked = false
       else if (this.empty && name === 'Pistol') this.locked = true

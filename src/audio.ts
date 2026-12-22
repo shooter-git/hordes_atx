@@ -1,6 +1,6 @@
 import { dist } from './city'
 import { arms, thermite, thrown, type Player, type Pos, type Sfx, type Simulation } from './sim'
-import { kinds } from './reloads'
+import { kinds, racked } from './reloads'
 import { feelOf } from './recoil'
 import bank from './data/sfx.json'
 import { Ambience, soundscape } from './ambience'
@@ -371,7 +371,7 @@ export class Sound {
     else{
      this.play('mag-out',b,t+r*.09,.55)
      this.play('mag-in',b,t+r*.545,.6)
-     if(empty||kind!=='mag')this.play(e.name==='Scoped rifle'?'bolt':'rack',b,t+r*.76,.6)
+     if(kind!=='mag'||empty&&racked(e.name))this.play('rack',b,t+r*.76,.6)
     }
     break
    }
