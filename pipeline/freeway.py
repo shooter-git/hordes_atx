@@ -462,6 +462,13 @@ def main():
     decks = build_decks(a)
     print("decks", len(decks), flush=True)
     walls = wall_lines(close(bare, binary_dilation(np.isfinite(bare), iterations=3)))
+    # The south bank below the lake bridges: strays from the deck edges are not
+    # ground, and where no return came back between the bridges there is water.
+    J, I = np.nonzero(cells(band([(4395, -20, 70), (4455, -20, 70)])))
+    bs, bd = station(np.column_stack([X0 + (I + 0.5) * C, Z0 + (J + 0.5) * C]))
+    v = bare[J, I]
+    v = np.where(v > 8.2, np.nan, v)
+    bare[J, I] = np.where(~np.isfinite(v) & (bs < 4450) & ((bd > 17.4) & (bd < 21.4) | (bd > 43.6)), -1.2, v)
     ground, shade = hide(bare, decks, walls)
 
     cellset = corridor(world, None)
