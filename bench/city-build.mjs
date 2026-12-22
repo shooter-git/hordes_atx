@@ -13,7 +13,7 @@
 // build runs before the engine has compiled it. The stages are the simulation
 // (createSim), the city's constructor (setup) and its streaming around the
 // start. "Block" is the longest the page would go without a turn when the
-// steps run in 30 ms slices.
+// city's steps run in 30 ms slices. The simulation is one block of its own.
 import { build } from 'esbuild'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -204,7 +204,6 @@ async function one({ file, root, quality, start, phone, alloc, profile, save }) 
     blocks[stage] = longest / 1000
   }
   const sim = await timed('sim', () => createSim(world, ['p1'], 'runner', { start }))
-  blocks.sim = seconds.sim
   let city
   timed('setup', () => {
     let steps
