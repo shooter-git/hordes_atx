@@ -95,7 +95,8 @@ export function needsReflection(polygons: Point[][], eye: T.Vector3, quality: nu
   return polygons.some((p) => within(eye.x, eye.z, p, reflectionRange[quality] + 1))
 }
 
-export function lake(polygons: Point[][], sunset: { value: number }, zilker = false) {
+export function lake(polygons: Point[][], sunset: { value: number }, before?: Point[][]) {
+  const zilker = !!before
   const west = zilker ? 184 : 0
   const g = new Batch()
   for (const p of polygons) g.cap(p, 0, 0xffffff)
@@ -191,6 +192,18 @@ export function lake(polygons: Point[][], sunset: { value: number }, zilker = fa
   let q = 1,
     prev = -100
   let light: T.DirectionalLight | undefined
+  // The water before Zilker Park joined it. Where the park's own is too far off
+  // to mirror anything, looking that way is no reason to draw everything twice.
+  const old = before && new T.Box3().setFromPoints(before.flat().map(([x, z]) => new T.Vector3(x, 0.064, z)))
+  const ball = old?.getBoundingSphere(new T.Sphere()),
+    view = new T.Frustum(),
+    seen = new T.Matrix4()
+  const idle = (cam: T.Camera) =>
+    !!ball &&
+    cam.position.y < 44 &&
+    mirror.geometry === geo &&
+    cam.position.x - reflect.value > -1590 &&
+    !view.setFromProjectionMatrix(seen.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).intersectsSphere(ball)
   const orientation = new T.Quaternion(),
     eye = new T.Vector3()
   mirror.onBeforeRender = (...args) => {
@@ -202,6 +215,7 @@ export function lake(polygons: Point[][], sunset: { value: number }, zilker = fa
     const active = reflect.value > 0
     if (
       active &&
+      !idle(cam) &&
       (clock.value - prev > 0.08 ||
         q > 1 ||
         Math.abs(orientation.dot(cam.quaternion)) < 0.9997 ||

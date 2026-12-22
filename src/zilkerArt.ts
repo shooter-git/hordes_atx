@@ -31,6 +31,8 @@ const side = 64
 /** The coarse sheet reads every fourth post, so it has the squares' corners. */
 const stride = 4
 const fold = 160
+/** Blocks of trees past this are near enough to downtown to be kept apart. */
+const eastern = -1920
 const limits = { near: 0.045, far: 0.65 }
 
 /** The ground as it is drawn: a hand's breadth under the first map's at the seam. */
@@ -71,6 +73,7 @@ class Surface {
 }
 
 type Tile = { x: number; z: number; c: number; r: number; group?: T.Group }
+type Part = { at: T.BufferGeometry; whole: ArrayLike<number>; spans: { tile: number; from: number; to: number }[] }
 type Coarse = { mesh: T.Mesh; whole: Uint16Array | Uint32Array; spans: { tile: number; from: number; to: number }[]; shown: string }
 type Woods = { x: number; z: number; r: number; key?: number; rows: Crown[]; made?: T.Group }
 
@@ -79,6 +82,9 @@ export class ZilkerArt extends T.Group {
   private tiles: Tile[] = []
   private coarse: Coarse[] = []
   private woods: Woods[] = []
+  private apart = false
+  private felled: T.Group[] = []
+  private cells?: Set<number>
   private kerbs = new Map<number, [number, number][][]>()
   private sites = new T.Group()
   private painted = false
@@ -145,6 +151,7 @@ export class ZilkerArt extends T.Group {
   private *lay() {
     const { x, z, step, cols, rows } = this.park.grid,
       wide = side * stride
+    const parts: Part[] = []
     for (let r = 0; r < rows - 1; r += wide)
       for (let c = 0; c < cols - 1; c += wide) {
         yield
@@ -186,14 +193,43 @@ export class ZilkerArt extends T.Group {
           whole.set(bin, used)
           spans.push({ tile, from: used, to: (used += bin.length) })
         }
-        g.setIndex(new T.BufferAttribute(whole.slice(), 1).setUsage(T.DynamicDrawUsage))
-        const mesh = new T.Mesh(g, this.material.earth)
-        mesh.receiveShadow = true
-        this.coarse.push({ mesh, whole, spans, shown: '' })
-        this.add(mesh)
+        parts.push({ at: g, whole, spans })
       }
+    this.join(parts)
     this.add(this.apron())
     this.laid = true
+  }
+  /** One mesh: it is few triangles, and seen whole from most places. */
+  private join(parts: Part[]) {
+    const g = new T.BufferGeometry(),
+      spans: Coarse['spans'] = []
+    for (const name of ['position', 'normal', 'uv']) {
+      const list = parts.map((p) => p.at.attributes[name] as T.BufferAttribute),
+        first = list[0]
+      const all = new (first.array.constructor as Float32ArrayConstructor)(list.reduce((n, a) => n + a.array.length, 0))
+      let at = 0
+      for (const a of list) {
+        all.set(a.array, at)
+        at += a.array.length
+      }
+      g.setAttribute(name, new T.BufferAttribute(all, first.itemSize, first.normalized))
+    }
+    const count = parts.reduce((n, p) => n + p.whole.length, 0),
+      whole = g.attributes.position.count > 65535 ? new Uint32Array(count) : new Uint16Array(count)
+    let used = 0,
+      base = 0
+    for (const p of parts) {
+      for (let i = 0; i < p.whole.length; i++) whole[used + i] = p.whole[i] + base
+      for (const s of p.spans) spans.push({ tile: s.tile, from: s.from + used, to: s.to + used })
+      used += p.whole.length
+      base += p.at.attributes.position.count
+    }
+    g.setIndex(new T.BufferAttribute(whole.slice(), 1).setUsage(T.DynamicDrawUsage))
+    g.computeBoundingSphere()
+    const mesh = new T.Mesh(g, this.material.earth)
+    mesh.receiveShadow = true
+    this.coarse.push({ mesh, whole, spans, shown: '' })
+    this.add(mesh)
   }
   private tileAt(x: number, z: number) {
     const { grid } = this.park,
@@ -416,12 +452,19 @@ export class ZilkerArt extends T.Group {
   private get crowns() {
     return (this.seen ??= this.park.crowns())
   }
-  /** The woods in blocks: in play by the city's own, so that they give way to its near trees. */
-  private wood() {
+  /**
+   * The woods in blocks: in play by the city's own, so that they give way to
+   * its near trees. From across the seam only the first of them can, and a few
+   * wide ones will do for the rest.
+   */
+  private wood(apart: boolean) {
+    // The old ones stand until the new ones do.
+    for (const w of this.woods) if (w.made) this.felled.push(w.made)
+    this.apart = apart
     const bins = new Map<string, Woods>()
     for (const t of this.crowns) {
-      const mine = within(t[0], t[1], this.park.boundary),
-        size = mine ? 240 : 480,
+      const mine = within(t[0], t[1], this.park.boundary) && (!apart || t[0] >= eastern),
+        size = mine ? 240 : apart ? 1200 : 480,
         a = Math.floor(t[0] / size),
         b = Math.floor(t[1] / size),
         k = (mine ? 'in' : 'out') + a + ',' + b
@@ -495,11 +538,17 @@ export class ZilkerArt extends T.Group {
       index.needsUpdate = true
       part.mesh.visible = used > 0
     }
-    if (!this.woods.length) this.wood()
+    // The gap keeps someone who paces at the line from changing them each time.
+    this.cells ??= new Set(this.crowns.flatMap(([a, b]) =>
+      a < eastern && within(a, b, this.park.boundary) ? [Math.floor(a / 240) * 1000 + Math.floor(b / 240)] : []))
+    const apart = off > (this.apart ? 60 : 130) && ![...this.cells].some(near)
+    if (!this.woods.length || apart !== this.apart) this.wood(apart)
     const reach = eye > 30 ? [1500, 2200, 3600, 4400][quality] : [850, 1300, 2400, 3200][quality]
-    let left = immediate ? Infinity : 2
+    let left = immediate ? Infinity : 2,
+      wanting = false
     for (const w of this.woods) {
-      const show = Math.hypot(w.x - x, w.z - z) - w.r < reach && !(w.key !== undefined && near(w.key))
+      const away = Math.hypot(w.x - x, w.z - z) - w.r,
+        show = away < reach && !(w.key !== undefined && near(w.key))
       if (show && !w.made && left > 0) {
         w.made = grove(
           w.rows.map(([a, b, h, r]): [number, number, number, number, number] => [a, b, h, r, 0]),
@@ -513,11 +562,21 @@ export class ZilkerArt extends T.Group {
         changed = true
         yield
       }
+      wanting ||= show && !w.made
+      // Trunks are most of a far tree's triangles, and the crowns hide them.
+      const trunks = w.made?.children[0]
+      if (trunks) trunks.visible = away < (trunks.visible ? 700 : 640)
       if (w.made && w.made.visible !== show) {
         w.made.visible = show
         changed = true
       }
     }
+    if (!wanting)
+      for (const old of this.felled.splice(0)) {
+        for (const m of old.children) (m as T.Mesh).geometry.dispose()
+        old.removeFromParent()
+        changed = true
+      }
     return changed
   }
   /** The holiday tree is switched on at dusk, and is fewer, broader lamps from afar. */

@@ -1069,7 +1069,7 @@ export class Downtown extends T.Group {
         )
     }
     yield
-    this.water = lake(w.water, night, !!park)
+    this.water = lake(w.water, night, park && (park.first ?? w).water)
     yield
     if (hotelPool) this.add(hotelWater(this.water.mirror.material as T.ShaderMaterial))
     const ground = this.ground
