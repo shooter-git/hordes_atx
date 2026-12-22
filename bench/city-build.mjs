@@ -105,7 +105,7 @@ function gather(root) {
 }
 
 async function one({ file, root, quality, start, phone, alloc, profile, save }) {
-  const context = new Proxy({}, { get: () => () => ({}) })
+  const context = new Proxy({}, { get: () => () => ({ addColorStop() {} }) })
   Object.assign(globalThis, {
     matchMedia: () => ({ matches: !!phone }),
     document: {

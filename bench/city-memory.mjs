@@ -158,7 +158,7 @@ async function run(root) {
     outfile: folder + '/city.mjs',
     logLevel: 'error',
   })
-  const context = new Proxy({}, { get: () => () => ({}) })
+  const context = new Proxy({}, { get: () => () => ({ addColorStop() {} }) })
   Object.assign(globalThis, {
     matchMedia: () => ({ matches: true }),
     document: {
