@@ -176,7 +176,7 @@ export function instrument(formats) {
   }
 }
 
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webm': 'audio/webm', '.mp3': 'audio/mpeg' }
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.webm': 'audio/webm', '.mp3': 'audio/mpeg' }
 export function serve(dist) {
   const server = createServer(async (q, r) => {
     try {
