@@ -47,8 +47,11 @@ keys only where it does something, and never overshoots them. `mirror` swaps
 sides. A clip has the same name as its move, and `m.beast.t` is its clock.
 
 Limbs named in the gait stand on the drawn ground and step in turn whatever the
-clip does; `rig.plant('arm_l', 0)` gives a limb to the clip, for a blow. Steps
-come back in `rig.falls`, for sounds and dust at the moment they land.
+clip does; `rig.plant('arm_l', 0)` gives a limb to the clip, for a blow, and
+`rig.stamp('arm_l', x, z)` brings it down on a spot away from its usual one, so
+a slam lands where it hurts. Steps come back in `rig.falls`, for sounds and dust
+at the moment they land. Hands and feet a clip has to itself are kept above the
+street, and a soft part with `clear` (its thickness in metres) lies along it.
 
 ## Models
 
@@ -70,4 +73,5 @@ the wound that opens the skin.
 After a build, `bench/showroom.mjs` with the scene `creatures` draws every kind
 by day, dusk and night, near and at 60 m, all round, and a strip of frames through
 each move. `creatures:gorger` shows one kind, `creatures:gorger:slam` one move,
-and `FILM=1` keeps every frame of the strips.
+and `creatures:gorger:live` plays its best moments under the real rules.
+`FILM=<path to ffmpeg>` (the one Playwright installs will do) films them too.
