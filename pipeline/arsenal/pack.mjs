@@ -118,6 +118,8 @@ function encode(v, index) {
 
 // In hand, and lying in the street.
 const allowance = { full: 50000, low: 6000 }
+// Never held, so never seen from nearer than a crouch.
+const street = { full: 12000, low: 3000 }
 const items = {}
 for (const file of readdirSync(raw).filter((f) => f.endsWith('.npz')).sort()) {
   const data = readNpz(join(raw, file))
@@ -142,7 +144,7 @@ for (const file of readdirSync(raw).filter((f) => f.endsWith('.npz')).sort()) {
           thinned.push([part + sort, v, less])
         }
       }
-      if (total > allowance[level]) continue
+      if (total > (head.name === 'Ammo cache' ? street : allowance)[level]) continue
       entry.levels[level] = Object.fromEntries(thinned.map(([key, v, less]) => [key, encode(v, less.slice())]))
       tally[level] = total
       break

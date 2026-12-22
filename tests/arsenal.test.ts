@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
 import { arsenal, assemble } from '../src/arsenal'
+import { ammoCache } from '../src/gear'
 import { finishNames } from '../src/arsenalShade'
 import { readFileSync } from 'node:fs'
 import { openModels } from './armoury'
@@ -66,4 +67,20 @@ test('corners are whole: unit normals, known finishes, no empty faces', () => {
         if (make) assert.ok(make.getX(i) < finishNames.length, name + ' ' + part)
       }
     }
+})
+
+test('an ammunition cache stands on the ground, shut under its cans or open and empty', () => {
+  const [full, empty] = [true, false].map(ammoCache)
+  const seen = (g: T.Group) => {
+    const parts: string[] = []
+    g.traverse((o) => void (o instanceof T.Mesh && parts.push(o.name)))
+    return parts.sort()
+  }
+  assert.deepEqual(seen(full), ['load', 'shell'])
+  assert.deepEqual(seen(empty), ['open', 'shell'])
+  for (const g of [full, empty]) {
+    const box = new T.Box3().setFromObject(g, true)
+    assert.ok(Math.abs(box.min.y) < 0.01, 'ground ' + box.min.y)
+    assert.ok(box.max.x - box.min.x < 0.75 && box.max.y < 0.85)
+  }
 })

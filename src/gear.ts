@@ -1,7 +1,5 @@
-import { form } from './form'
 import { Coated } from './coatings'
 import { acoustic } from './strings'
-import propShade from './data/propShade.json'
 import { weather } from './patina'
 import { arsenalReady, assemble, loadArsenal, type Level } from './arsenal'
 import {livery,studio} from './propArt'
@@ -205,8 +203,8 @@ export function model(name:string,level:Level='full'){
   load.box(metal,0,.03,-.515,.024,.002,.03)
   load.box(metal,0,.03,-.515,.002,.024,.03)
   load.cyl(metal,0,.03,-.535,.006,.012,phi,0,8)
- }else if(!form(name,hull,motion,load)){
-  // The two salvage items retain their hand-authored painted casings.
+ }else{
+  // A plain gun of the right size, for the moment before the models arrive.
   const bow=name==='Crossbow',nail=name==='Nail gun'
   const main=nail?0xe5aa35:0x4d6260
   const len=short?.211:.48
@@ -258,17 +256,12 @@ export function model(name:string,level:Level='full'){
  for(const [label,b,material] of [['shell',hull,armor],['motion',motion,armor],['load',load,armor],['accent',accent,glow]] as const){
   if(!b.idx.length)continue
   const mesh=b.mesh(material);mesh.name=label;mesh.castShadow=false;mesh.receiveShadow=false
-  // A model reserves UV.x for baked light loss and UV.y for the
-  // finish offset. Clones share the buffer without sharing animation.
+  // UV.x is light lost in corners, UV.y where the finish's pattern starts.
+  // Clones share the buffer without sharing animation.
   if(material===armor){
-   const key=name+'/'+label
-   const bytes=(propShade as Record<string,string>)[key]
-   const ao=bytes?atob(bytes):''
    const uv=mesh.geometry.attributes.uv
    const offset=(hash(name)*.61803398875)%1
-   if(ao.length===uv.count){
-    for(let j=0;j<uv.count;j++)uv.setXY(j,1-ao.charCodeAt(j)/255,offset)
-   }
+   for(let j=0;j<uv.count;j++)uv.setXY(j,0,offset)
   }
   obj.add(mesh)
  }
@@ -278,6 +271,18 @@ export function model(name:string,level:Level='full'){
 // A street ammo cache: a stencilled crate with two steel ammo cans on the lid.
 // Once emptied the cans are gone and the lid rests open until it restocks.
 export function ammoCache(full:boolean){
+ const group=new T.Group()
+ group.userData.footprint=[.62,.42]
+ fill(group,()=>{
+  const crate=assemble('Ammo cache','full')
+  if(!crate)return group.add(cacheStandIn(full))
+  // The lid lies shut under the cans, or thrown back once they are gone.
+  for(const part of [...crate.children])if(part.name.startsWith(full?'open':'load'))crate.remove(part)
+  group.add(crate)
+ })
+ return group
+}
+function cacheStandIn(full:boolean){
  const b=new Coated(),drab=0x4c5534,batten=0x3a4128,can=0x56603b
  box(b,drab,0,.17,0,.62,.32,.42)
  for(const x of [-1,1])for(const z of [-1,1])box(b,batten,x*.29,.17,z*.19,.05,.34,.05)
@@ -298,23 +303,25 @@ export function ammoCache(full:boolean){
   box(b,0x16170f,0,.33,0,.54,.012,.34)
   box(b,batten,0,.48,-.33,.62,.03,.42,1.15)
  }
- const g=new T.Group(),mesh=b.mesh(armor)
+ const mesh=b.mesh(armor)
  mesh.castShadow=mesh.receiveShadow=false
- g.add(mesh)
- g.userData.footprint=[.62,.42]
- return g
+ return mesh
 }
-const waiting:[T.Group,string][]=[]
+// What was made before the models came, and how to make it again.
+const waiting:[T.Group,()=>void][]=[]
+function fill(group:T.Group,make:()=>void){
+ make()
+ if(!arsenalReady())waiting.push([group,make])
+}
 /** Fetch the modelled weapons and give them to whatever is already lying about. */
 export async function loadGear(){
  if(!await loadArsenal())return false
- for(const [group,name] of waiting.splice(0)){group.clear();lay(group,name)}
+ for(const [group,make] of waiting.splice(0)){group.clear();make()}
  return true
 }
 export function pickup(name:string){
  const group=new T.Group()
- lay(group,name)
- if(!arsenalReady())waiting.push([group,name])
+ fill(group,()=>lay(group,name))
  return group
 }
 function lay(group:T.Group,name:string){

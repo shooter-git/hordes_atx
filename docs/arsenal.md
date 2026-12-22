@@ -13,7 +13,7 @@ node bench/armoury.mjs out.png views.json     # studio pictures in the game's ow
 
 `kit.py` holds the tools (lofts, plates, lathes, sweeps, cuts, bevels, lettering) and the bake. A module of models ends
 with `items = {'Pistol': pistol, ...}`; each function runs twice, for the hands and, with `low()` true, for the copy in
-the street (at most 6,000 triangles; the packer thins it further if it must).
+the street. The packer thins both until they fit: 50,000 triangles in the hands, 6,000 in the street.
 
 Millimetres; x right, y up, muzzle toward -z, the grip at the origin.
 
@@ -35,6 +35,10 @@ What it has of glass or light hangs under it as `<part>/clear` and `<part>/glow`
 | `support` | the left palm |
 | `hinge` | a break-action's pin, `axis` along the pin |
 | `crane` | the swing of a revolver's cylinder, `axis` along the hinge |
+| `mag` | the magazine; `axis` is its way out |
+| `bolt`, `pump`, `cylinder` | what slides or turns, along or about `axis` |
+| `handle` | a charging handle or a bolt's knob, where a hand takes hold |
+| `latch` | the opening lever on a double-barrel |
 | `lever`, `hammer`, `trigger` | the pin each turns on, with its `axis` |
 
 ## What a corner carries
@@ -51,7 +55,12 @@ vehicles) and a lit room indoors.
 
 `src/arsenal.ts`: `loadArsenal(): Promise<boolean>`; `arsenal(name, level): { parts, pivots } | undefined`;
 `assemble(name, level)` for a ready group. The file is fetched once a run is drawn; until then, in Node, or if it
-fails, `src/gear.ts` builds its older models.
+fails, `src/gear.ts` builds plain stand-ins. `tests/arsenal.test.ts` lists the parts and pivots of every firearm.
+
+The firing glove closes on one grip that every gun shares (`grip()` in `kit.py`): 37 mm across, clear of anything else
+below y -36 in front and y -18 behind. The left glove closes on a fore-end about 45 mm across, centred near (0, 12) at
+z -300, or round a pump near (0, 1) at z -383. `tests/fit.test.ts` allows no crossing and at most 2 mm of air. A part
+named `loader` starts hidden.
 
 ## Salvage weapons
 
@@ -61,3 +70,9 @@ fails, `src/gear.ts` builds its older models.
 on, and `fine` is how far apart (mm) the corners that carry light and dirt may lie. `tests/salvage.test.ts` holds the
 packed file to its allowance and the gloves to the grips. `src/carry.ts` gives the girth of each thrown item: after
 changing it, run `pipeline/propShade.ts` again.
+
+## The ammunition cache
+
+`street.py` holds the crate that stands in the street: `shell` is the open crate, `load` its lid with two cans on it,
+`open` the lid thrown back. `ammoCache(full)` in `src/gear.ts` shows one or the other. It is never held, so the packer
+keeps it to 12,000 triangles.

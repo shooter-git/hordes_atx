@@ -58,30 +58,19 @@ test('all 26 held items remain finite across the animation sequence and share th
   assert.ok(!env.has(null))
 })
 
-test('all 26 finishes match the offline occlusion bake and keep their own pattern', async () => {
-  const { default: bake } = await import('../src/data/propShade.json', { with: { type: 'json' } })
-  const keys: string[] = []
+test('all 26 stand-ins keep a finish pattern of their own', () => {
   const offsets = new Set<number>()
-  for (const name of Object.keys(weapons)) {
-    let shaded = 0
+  for (const name of Object.keys(weapons))
     pickup(name).traverse((m) => {
       if (!(m instanceof Mesh) || !m.material.isMeshStandardMaterial) return
-      const key = name + '/' + m.name
-      keys.push(key)
-      const { position, uv } = m.geometry.attributes
-      const data = atob((bake as Record<string, string>)[key])
-      assert.equal(position.count, data.length)
+      const { uv } = m.geometry.attributes
       offsets.add(uv.getY(0))
-      for (let i = 0; i < position.count; i++) {
-        if (uv.getX(i) > 0.15) shaded++
-        assert.ok(Math.abs(1 - data.charCodeAt(i) / 255 - uv.getX(i)) < 1e-6)
+      for (let i = 0; i < uv.count; i++) {
+        assert.equal(uv.getX(i), 0)
         assert.equal(uv.getY(i), uv.getY(0))
       }
     })
-    assert.ok(shaded > 0, name)
-  }
   assert.equal(offsets.size, 26)
-  assert.deepEqual(keys.sort(), Object.keys(bake).sort())
 })
 
 test('a slide recoils but an exposed hammer stays on its gun', () => {

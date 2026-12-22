@@ -233,16 +233,9 @@ The swept locks and ear profiles in `src/portrait.ts` follow the animated head. 
 
 ### Blender artwork
 
-The four foreground designs are original fictional Blender artwork. Their only source is the project. No outside models, reference images or branding are bundled. The same indexed meshes appear in the collectible and on the character. The near art uses one level of detail. No extra maps are fetched for these items.
+All 26 weapons and tools are original fictional models built by the scripts in `pipeline/arsenal/`. Their only source is the project: no outside models, photos, textures or branding are bundled. They ship in one file, `public/models/arsenal/arsenal.bin`, which loads behind the menu. [The weapons](docs/arsenal.md) describes how to rebuild it, what each part is called and how the finish works. Until the file arrives, `src/gear.ts` draws simple stand-ins from code.
 
-Rebuild the visual surfaces and the 48-ray occlusion bake with Blender 3.4.1 and Node from the project root.
-
-```sh
-blender -b -t 2 -noaudio --factory-startup --python-exit-code 1 -P pipeline/form.py
-node --import tsx pipeline/propShade.ts
-```
-
-The editable inspection copy stays in the ignored preview directory. The game loads only the final vertex colors, signed 16-bit positions, signed 8-bit normals, indices and shading values. Split normals preserve the bevels. The export drops collapsed faces after quantization. The test checks every drawn face and normal against the serialized data.
+After reshaping a glove, bake its light again with `node --import tsx pipeline/propShade.ts`.
 
 #### Previous surface studies
 
@@ -261,7 +254,7 @@ The editable Blender scenes are inspection copies in the ignored local preview f
 
 ### Shared surfaces
 
-Original vertex-colored game meshes with a shared 256 × 128 half-float studio reflection texture generated in memory. The designs are fictional. A shared locally generated 256 × 256 RGBA8 tile varies scuffs, grain and gloss. Three local projections cover curved surfaces. Each item has its own pattern offset. A deterministic offline bake samples 48 cosine-weighted rays per vertex. Shared one-byte vertex visibility values in src/data/propShade.json and gloveShade.json cover the opaque parts of all 18 items and a mirrored pair of gloves. These approximate self-shadowing in the rest pose, with no dynamic shadows between independently animated objects. Shaped paint inlays and stitched leather use the original game meshes. No external textures. Counts are per detailed model, excluding hands. Near pickups are distance culled. No separate authored texture or mesh LOD chain. Interactions and placements have automated coverage. Material and motion fidelity remain open.
+The stand-ins are original vertex-colored game meshes with a shared 256 × 128 half-float studio reflection texture generated in memory. The designs are fictional. A shared locally generated 256 × 256 RGBA8 tile varies scuffs, grain and gloss. Three local projections cover curved surfaces. Each item has its own pattern offset. A deterministic offline bake samples 48 cosine-weighted rays per vertex. One-byte vertex visibility values in src/data/gloveShade.json and fitShade.json cover the gloves in each pose. These approximate self-shadowing in the rest pose, with no dynamic shadows between independently animated objects. Shaped paint inlays and stitched leather use the original game meshes. No external textures. Counts are per detailed model, excluding hands. Near pickups are distance culled. No separate authored texture or mesh LOD chain. Interactions and placements have automated coverage. Material and motion fidelity remain open.
 
 The original acoustic guitar in `src/strings.ts` has a continuous curved body, internal lining, six strings, sunburst vertex paint and a separate hand pose. Its light bake covers the new surfaces. All opaque props use four normalized bytes per vertex from `src/coatings.ts` for roughness, metalness, grain orientation and relief. The shader samples the filtered tile to perturb reflections. The revised finish adds a filtered grain sample and uses eight bytes of edge data per vertex. It retains the existing draw batches. The same paint presets also appear on dropped items.
 
