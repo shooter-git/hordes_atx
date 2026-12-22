@@ -22,6 +22,7 @@ import struct
 
 import numpy as np
 import shapely as sh
+from PIL import Image
 from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Point, Polygon, shape
@@ -476,12 +477,14 @@ def paint(args, world):
     # Reach a little under the asphalt and the walls.
     concrete = concrete.union(concrete.buffer(1.2).intersection(solid)).intersection(sheet)
     grass = roadway([0])[0].difference(concrete)
-    path = root / "public/surfaces/pavement.png"
+    path = root / "public/surfaces/pavement.webp"
     def read(path):
         with raster(path) as src:
             return np.moveaxis(src.read(), 0, -1)
 
     def write(path, img):
+        if path.suffix == ".webp":
+            return Image.fromarray(img).save(path, "WEBP", lossless=True, quality=100, method=6)
         with raster(path, "w", driver="PNG", width=img.shape[1], height=img.shape[0], count=3, dtype="uint8", zlevel=9) as out:
             out.write(np.moveaxis(img, -1, 0))
 

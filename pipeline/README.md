@@ -80,7 +80,7 @@ To reproduce the [Congress profiles](../docs/frontages.md), run `python pipeline
 
 ### Waterfront surfaces
 
-After fetching the pinned City files and OSM extracts and building the world, run the following from the repository root in the map environment. The scripts read the ignored raw files. The pavement mask, lightmaps and skyline textures use Git LFS.
+After fetching the pinned City files and OSM extracts and building the world, run the following from the repository root in the map environment. The scripts read the ignored raw files. The pavement mask, lightmaps and skyline textures use Git LFS. `pavement.py` also needs Pillow. It leaves the pixels beside the freeway as `east_avenue.py paint` made them.
 
 ```sh
 python3 pipeline/pavement.py

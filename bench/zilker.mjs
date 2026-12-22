@@ -7,7 +7,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 const [dist, out, quality = 'High', ...wanted] = process.argv.slice(2)
 await mkdir(out, { recursive: true })
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.svg': 'image/svg+xml' }
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' }
 const srv = createServer(async (q, r) => {
   try {
     const u = new URL(q.url, 'http://x').pathname
@@ -77,6 +77,38 @@ export const views = {
   'shore-rainey-water': [77.4, 1.2, 2304.5, 1.57, -0.03, 11, 65],
   'shore-lake': [-1515.3, 1.7, 944.9, -1.33, -0.3, 11, 65],
   'shore-lake-water': [-1524.4, 1.2, 952.2, 0.66, -0.03, 11, 65],
+  // Lots, verges and walks between the streets, from a balloon and from the street,
+  // round the whole edge of the map.
+  'lot-lamar': [-1800, 35, 1420, 2.6, -0.75, 10, 70],
+  'lot-lamar-street': [-1800, 1.7, 1420, 2.6, -0.12, 10, 65],
+  'lot-springs': [-1855, 35, 1725, 1.2, -0.75, 10, 70],
+  'lot-springs-street': [-1855, 1.7, 1725, 1.2, -0.12, 10, 65],
+  'lot-triangle': [-1735, 35, 1440, -0.4, -0.75, 10, 70],
+  'lot-triangle-street': [-1735, 1.7, 1440, -0.4, -0.12, 10, 65],
+  'lot-riverside': [-1560, 35, 1290, 1.9, -0.75, 10, 70],
+  'lot-riverside-street': [-1560, 1.7, 1290, 1.9, -0.12, 10, 65],
+  'lot-dougherty': [-1560, 35, 1500, -2.0, -0.75, 10, 70],
+  'lot-dougherty-street': [-1560, 1.7, 1500, -2.0, -0.12, 10, 65],
+  'lot-barton': [-1300, 35, 1665, 0, -0.75, 10, 70],
+  'lot-barton-street': [-1300, 1.7, 1665, 0, -0.12, 10, 65],
+  'lot-first': [-1050, 35, 1615, 0, -0.75, 10, 70],
+  'lot-first-street': [-1050, 1.7, 1615, 0, -0.12, 10, 65],
+  'lot-soco': [-680, 35, 2020, 0.5, -0.75, 10, 70],
+  'lot-soco-street': [-680, 1.7, 2020, 0.5, -0.12, 10, 65],
+  'lot-south': [-975, 35, 2555, 0, -0.75, 10, 70],
+  'lot-south-street': [-975, 1.7, 2555, 0, -0.12, 10, 65],
+  'lot-west': [-1150, 35, 360, 0, -0.75, 10, 70],
+  'lot-west-street': [-1150, 1.7, 360, 0, -0.12, 10, 65],
+  'lot-westcampus': [-1130, 35, -620, 1.4, -0.75, 10, 70],
+  'lot-westcampus-street': [-1130, 1.7, -620, 1.4, -0.12, 10, 65],
+  'lot-north': [-800, 35, -1300, 2.5, -0.75, 10, 70],
+  'lot-north-street': [-800, 1.7, -1300, 2.5, -0.12, 10, 65],
+  'lot-northeast': [1020, 35, -840, 0, -0.75, 10, 70],
+  'lot-northeast-street': [1020, 1.7, -840, 0, -0.12, 10, 65],
+  'lot-east': [760, 35, 420, -1.7, -0.75, 10, 70],
+  'lot-east-street': [760, 1.7, 420, -1.7, -0.12, 10, 65],
+  'lot-southeast': [390, 35, 2535, 0, -0.75, 10, 70],
+  'lot-southeast-street': [390, 1.7, 2535, 0, -0.12, 10, 65],
   mopac: [-2900, 1.7, 260, -0.55, 0.03, 15, 65],
   'lake-west': [-2560, 1.2, 420, -0.95, 0.03, 10, 65],
   'from-downtown': [-1180, 12, 1100, -E, 0, 10, 40],
