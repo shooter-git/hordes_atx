@@ -76,12 +76,11 @@ def build():
         m.cut(bezel)
         m.paint(m.at(bezel) < 0, GLOSS)
     lamps_ = dict(brake=lens(1.150, 1.330), reverse=lens(1.050, 1.135), turn=lens(.920, 1.035))
+    # A gloss rim round the glass would not show on black, and costs a fifth.
     m, part, out, glass, lip = shell(model, S, ((0, .35, -2.74), (1.08, 2.02, 2.74)), S.opening(.070), (day, wind, back),
                                      dict(head=lamp, run=run, **lamps_, grille=grille, jaw=jaw, recess=recess), [side(q, .7) for q in doors] + hood + gate,
-                                     posts=posts, sill=.47, h=.0145, paint=tone, edged=('head', 'run', 'grille', 'recess'), privacy=.10)
-    # The rounder tail costs triangles; more play in it and in the far wheels
-    # pays for them.
-    out.head['err'], glass.head['err'] = [.0016, .012, .08], [.0013, .008, .05]
+                                     posts=posts, sill=.47, h=.0145, paint=tone, edged=('head', 'run', 'grille', 'recess'), privacy=.10, sealed=0)
+    out.head['err'] = [.0014, .005, .014]
     wells(model, S, m, lip, out, .60, GLOSS, .13)
     fine = model.part('fine', err=(.0008, .004, .02), far=1)
     lamps = model.part('lamps', err=(.0006, .004, .02), far=1)
@@ -169,7 +168,6 @@ def build():
     across(words, B, TROOPER, -.42, .42, 1.120, 1.225, 1)
     cabin(model, .80, .61, 1.31, -.18, screen=(0, .30, .18), dash_y=1.275, w=.90, mat=SEAT)
     spoke_wheel(model, 'wheel', S.rf, .290, None, 12, GLOSS, STEEL, .020, .70)
-    model.parts[-1].head['err'][2] = .04
     return model
 
 

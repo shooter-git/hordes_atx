@@ -135,7 +135,7 @@ def rear_shape(points, r, zmin, fold=False):
 
 def shell(model, S, bounds, opening, panes, holes, seams, posts=(), sealed=.020, h=.0125, paint=None, solid=(), sill=None, edged=None, privacy=None):
     """Mesh the body, cut everything out of it and lay down shell and glass.
-    solid: panes drawn as gloss black, which nobody needs to see through.
+    sealed: how wide the gloss rim round each pane is. solid: panes drawn as gloss black, which nobody needs to see through.
     privacy: glass behind this z is tinted dark."""
     lo, hi = bounds
     m = surface(S.body, lo, hi, h)
@@ -144,7 +144,7 @@ def shell(model, S, bounds, opening, panes, holes, seams, posts=(), sealed=.020,
     lip = m.rim()
     for f in (*panes, *solid, *holes.values()):
         m.cut(f)
-    for f in (*panes, *solid):
+    for f in (*panes, *solid) if sealed else ():
         m.cut(f, sealed)
     for q in posts:
         m.cut(lambda x, y, z, q=q: np.where(panes[0](x, y, z) < .03, q(x, y, z), 1.))
