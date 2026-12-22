@@ -75,5 +75,6 @@ After a build, `bench/showroom.mjs` with the scene `creatures` draws every kind
 by day, dusk and night, near and at 60 m, all round, and a strip of frames through
 each move. `creatures:gorger` shows one kind, `creatures:gorger:slam` one move,
 and `FILM=<path to ffmpeg>` films them as well. `hunts` plays the Spire and the Howler
-for real on the streets: `hunts:den` (seen on a wall, then not), `hunts:roof` (up
+for real on the streets: `hunts:den` (seen on a wall, then not), `hunts:ledge` (shoved
+off a roof, and back up), `hunts:roof` (up
 a building after you) and `hunts:call` (a call, then one cut off).
