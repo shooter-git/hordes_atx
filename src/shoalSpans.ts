@@ -228,13 +228,18 @@ export function mendGround<W extends World>(world: W): W {
   if (t.step !== 10 || !world.buildings.some((b) => b.id === '716408')) return world
   const known = corrected.get(world)
   if (known) return known as W
-  const heights = t.heights.slice()
+  // Copied at the first height that differs: ground already mended stays one list.
+  let heights = t.heights
   for (const [z, ...row] of rows)
     for (let i = 0; i < row.length; i += 2) {
-      const c = (row[i] - t.x) / t.step,
-        r = (z - t.z) / t.step
-      if (c >= 0 && r >= 0 && c < t.cols && r < t.rows) heights[r * t.cols + c] = row[i + 1]
+      const c: number = (row[i] - t.x) / t.step,
+        r: number = (z - t.z) / t.step,
+        at = r * t.cols + c
+      if (c < 0 || r < 0 || c >= t.cols || r >= t.rows || heights[at] === row[i + 1]) continue
+      if (heights === t.heights) heights = t.heights.slice()
+      heights[at] = row[i + 1]
     }
+  if (heights === t.heights) return world
   const mended = { ...world, terrain: { ...t, heights } }
   corrected.set(world, mended)
   corrected.set(mended, mended)
