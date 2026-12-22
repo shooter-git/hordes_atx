@@ -107,6 +107,8 @@ import { bikewayBuilding, bikewayExterior } from './bikeway'
 import {crossesLanding,latticePaving,latticeClearance,replacesLattice} from './lattice'
 import {butlerJoin, riverDisplay} from './riverSurface'
 import {riverFor} from './riverPlan'
+import { shoalCrossings } from './shoalBridges'
+import { shoalDeck } from './shoalSpans'
 import {creekCrossings,onCreekRoad,isCreekSpan,onCreekSpan} from './creekSpans'
 import {firstSoil} from './firstGrade'
 import {firstDisplay,firstShade} from './firstStreet'
@@ -696,6 +698,8 @@ export class Downtown extends T.Group {
   paving = new Paving()
   world!: World
   ground!: (x: number, z: number) => number
+  // Below the street decks over Shoal Creek.
+  private bank!: (x: number, z: number) => number
   private garages!: ReturnType<typeof parkingFor>
   rooms!: Access[]
   dome = new T.PointLight(0xffc589, 0, 155, 1.7)
@@ -736,13 +740,15 @@ export class Downtown extends T.Group {
     yield
     const hotelPool = w.terrain.step === 10 && w.buildings.some((b) => b.id === hotelId)
     const site = w.terrain.step === 10 && w.buildings.some((b) => b.id === longCenterId)
-    this.ground = (x, z) =>
+    this.bank = (x, z) =>
       hotelPool && nearPool(x, z) ? sim.ground(x, z) :
       site && inSite(x, z) ? siteGround(x, z, grid(w, x, z)) :
       // Stop the northern garage grade before the raised terrace across Tenth.
       (x > -730 && x < -670 && z > 36 && z < 150 && inAvenue(x,z)[1]<350) ||
       (x > -734 && x < -677 && z > 162 && z < 198) ||
       (x > -640 && x < -517 && z > 64 && z < 161) || byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : guardedGround(x,z,sixthGround(x,z,cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,grid(w, x, z))))))))
+    const spans = w.roads.some(isCreekSpan)
+    this.ground = (x, z) => (spans ? shoalDeck(x, z) : undefined) ?? this.bank(x, z)
     const cell = ([x, z]: Point) => {
       const a = Math.floor(x / size),
         b = Math.floor(z / size),
@@ -933,7 +939,7 @@ export class Downtown extends T.Group {
     yield
     // Creek crossings extend far north of the lake streaming boundary.
     // Give each its own bounding sphere and keep it outside the lake group.
-    if (w.roads.some(isCreekSpan)) this.add(...creekCrossings())
+    if (w.roads.some(isCreekSpan)) this.add(...creekCrossings(), ...shoalCrossings())
     for (const p of w.creeks ?? []) this.road({ p, w: 4, foot: true }, water, water, water, false, true)
     const { group, surface, fills } = yield* terrain(w, water, (x, z) => grid(w, x, z))
     if (w.buildings.some((b) => b.landmark === 'capitol')) this.add(northCourt(this.ground).mesh())
@@ -1529,7 +1535,7 @@ export class Downtown extends T.Group {
       const pt = (a: number, b: number, offset = 0): V => {
         const dx = x + u * a + v * b,
           dz = z + v * a - u * b
-        const h = (r.bridge ?? this.ground(dx, dz)) + (water ? 0.035 : r.foot ? 0.038 : 0.073) + offset
+        const h = (r.bridge ?? (r.foot ? this.bank : this.ground)(dx, dz)) + (water ? 0.035 : r.foot ? 0.038 : 0.073) + offset
         return [dx, landing ? latticePaving(dx, dz, h) : h, dz]
       }
       const bounds = mark && !r.foot && !customPaint && w >= 3 ? approaches(this.world, r, i) : undefined

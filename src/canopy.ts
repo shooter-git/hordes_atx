@@ -10,6 +10,8 @@ export const keepCityTree = ([x, z]: Point) =>
   !(x === -509.2 && z === 69.5) && !(x === -476.9 && z === 60.9) &&
   // This crown point sits in the middle of City driveway 546456.
   !(x === -519.9 && z === 31) &&
+  // Three trees from the creek banks would stand up through the street decks.
+  !(x === -1088.7 && z === 449.8) && !(x === -1041.2 && z === 940.3) && !(x === -1086.1 && z === 672.3) &&
   (Math.abs(x) > 260 || Math.abs(z) > 280 || !square.remove.some(([a, b]) => a === x && b === z))
 
 // Pack three crown height bands and ambient occlusion into a single map.

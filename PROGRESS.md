@@ -1,5 +1,12 @@
 # Development log
 
+## Downtown west of Guadalupe
+
+- Modelled forty-one more buildings: the [Second Street towers](docs/second-towers.md), [Seaholm and the Central Library](docs/seaholm-west.md) and [West Fifth and Sixth](docs/west-sixth.md) out to Lamar. The Independent and the sail beside it were redrawn.
+- Added [decks over lower Shoal Creek](docs/shoal-creek.md) at Second, César Chávez, Fifth, Sixth and West Avenue, including the leaning arches at Second and the stone arches at Sixth. The trail passes beneath. Filled the old excavation at Second and Nueces.
+- Laid about 117,000 m² of surveyed walks, plazas, drives and lots from Guadalupe to Lamar.
+- Eight garages lost levels that rose through their modelled roofs. Roof error statistics, further night review and Judges Hill remain open.
+
 ## West Seventh and Rio Grande, package 0.2.34
 
 - Added [twelve buildings](docs/west-seventh-hill.md), nine stair runs, the sloping lot and four parking shelters. Returning roof visitors at 717 West Avenue now land on the flat annex.

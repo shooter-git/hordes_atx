@@ -59,6 +59,7 @@ import {avenueGrade} from './avenueGrade'
 import {ninthPlates,ninthWest} from './ninthPlan'
 import {bakery,offices,tenthObstacles} from './tenthPlan'
 import {resolveBikeway} from './bikeway'
+import {mendGround,shoalDeck} from './shoalSpans'
 import {byLattice,latticeDeck,replacesLattice} from './lattice'
 import {riverDeck,byRiver} from './riverGrade'
 import {riverFor} from './riverPlan'
@@ -152,7 +153,7 @@ export class City {
  world:World
  constructor(world:World & {boundary?:Point[]}){
   world=updateStreetHeights(world)
-  this.world=resolveBikeway(world)
+  this.world=mendGround(resolveBikeway(world))
   this.hasCapitol=world.buildings.some(b=>b.id===capitol)
   this.parking=new ParkingIndex(new Set(world.buildings.map(b=>b.id)))
   this.hasGarage=world.buildings.some(b=>b.id===countyGarage)
@@ -293,7 +294,7 @@ export class City {
    if(atTrailBridge(x,z)&&within(x,z,spanPolygon,.025))return spanHeight
   }
   if(this.creeks){
-   const y=creekDeck(x,z,level)??creekRoad(x,z,level)
+   const y=creekDeck(x,z,level)??creekRoad(x,z,level)??shoalDeck(x,z,level)
    if(y!==undefined)return y
   }
   if(this.first&&byFirst(x,z)){
