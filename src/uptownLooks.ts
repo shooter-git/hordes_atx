@@ -107,7 +107,7 @@ const named: Record<string, Style> = {
   '726333': { kind: 'tower', look: tower(0xcbc9c3, 0x25282b, { w: 0.7, h: 0.7, balcony: 2 }) },
   '525341': { kind: 'tower', look: tower(0xa8563c, 0xe5dcca, { clad: 'brick', w: 0.55 }) },
   '503131': { kind: 'tower', look: tower(0xd4d3cc, 0x4a6a78, { w: 0.76, h: 0.74, balcony: 2 }) },
-  '626512': { kind: 'garage', look: garage('brick', 0xa36a4c, { street: 'shops' }) },
+  '626512': { kind: 'walkup', look: walkup('brick', 0x93604a, 0xd8cdb8, { street: 'shops' }) },
 }
 for (const id of ['699548', '663258', '533878', '594257', '714509', '529270', '566642'])
   named[id] = { kind: 'church', look: L('stone', 0xd9cbb0, 0xece2cd, { pitch: 5, floor: 9, w: 0.3, h: 0.72, sill: 0.14, deep: 0.35, arched: true, glass: 0x3a3550, roof: 0x6a4a3b, overhang: 0.7, street: 'lobby' }) }

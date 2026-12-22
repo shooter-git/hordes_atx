@@ -74,7 +74,10 @@ export function rise(s: Stage, f: Face, style: Style, base: number | null, top: 
       shops(s, f, Y, key)
       y = Y
     }
-    deck(s, f, y, top, look, key)
+    // The top slab is the surveyed roof; only the parapet stands above it.
+    const roof = top - (look.parapet ?? 0.7)
+    deck(s, f, y, roof, look, key)
+    skin(f, look.clad, look.paint, 0, L, roof, top)
     return
   }
   const foot = look.foot
@@ -155,9 +158,10 @@ export function generic(s: Stage, style: Style, skip?: (i: number) => boolean) {
       base = plates[0][2]
       for (let j = 1; j < i; j++) if (inside(q[0], plates[j][0]) || inside(q[Math.floor(q.length / 2)], plates[j][0])) base = Math.max(base, plates[j][2])
     }
-    // Small raised blocks are plant screens and stair heads.
+    // Small raised blocks are plant screens and stair heads. Taller slim
+    // wings are part of the building, except the stair towers of garages.
     const size = Math.abs(area(q)) / 2
-    if (i && (size < 90 || top - base! < 2.6)) {
+    if (i && (top - base! < 2.6 || (size < 90 && (top - base! < 10 || style.kind === 'garage')))) {
       for (let j = 0; j < q.length; j++) skin(edgeFace(s.g, q, j), look.clad === 'plain' ? 'plain' : look.clad, tint(look.paint, 0.94), 0, edgeFace(s.g, q, j).length, base!, top + 0.12)
       flatRoof(s, q, top, { ...look, parapet: 0.12 }, false)
       return
