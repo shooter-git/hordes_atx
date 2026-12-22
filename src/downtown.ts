@@ -935,7 +935,7 @@ export class Downtown extends T.Group {
       const p=avenue(-711.27,343.34)
       cell(p).trees.push([...p,7.86,3.7,0])
     }
-    const treeSize=mappedCrowns(sim.world.trees)
+    const treeSize=mappedCrowns((sim.world.zilker?.first??sim.world).trees)
     const courts=w.buildings.some(b=>b.id===courtsId)
     if(courts)for(const [u,v,h,r] of courtsTrees){
       const p=courtsPoint(u,v)

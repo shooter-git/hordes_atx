@@ -130,10 +130,10 @@ async function one({ file, root, quality, start, phone, alloc, profile, save, fi
     vehicle: '',
     advantage: '',
   })
-  const world = JSON.parse(readFileSync(join(root, 'public/data/world.json'), 'utf8'))
+  let world = JSON.parse(readFileSync(join(root, 'public/data/world.json'), 'utf8'))
   if (joinZilker && !first) {
     const park = readFileSync(join(root, 'public/data/zilker.bin'))
-    joinZilker(world, await unpackZilker(park.buffer.slice(park.byteOffset, park.byteOffset + park.length)))
+    world = joinZilker(world, await unpackZilker(park.buffer.slice(park.byteOffset, park.byteOffset + park.length)))
   }
   // Loading the physics module is a download, not part of the build.
   await (await import('@dimforge/rapier3d-compat')).init()
@@ -275,7 +275,7 @@ function child(job) {
   return JSON.parse(line.slice(1))
 }
 
-function compare(a, b) {
+function compare(a, b, joined) {
   const types = {
     Float32Array,
     Float64Array,
@@ -310,6 +310,36 @@ function compare(a, b) {
     near = 0,
     rounded = 0
   const wrong = []
+  // With the park joined, what the first map drew has other neighbours in the
+  // tree, so each of its arrays is looked for by content.
+  if (joined) {
+    const others = {}
+    const have = new Set(Object.values(B.list).map((e) => e.hash))
+    for (const [name, e] of Object.entries(A.list)) {
+      if (have.has(e.hash)) {
+        same++
+        continue
+      }
+      const list = /position$/.test(name) && view(A, e)
+      if (!list) {
+        if (!/^city\./.test(name)) wrong.push(name)
+        else {
+          const kind = name.split('/').pop()
+          others[kind] = (others[kind] ?? 0) + 1
+        }
+        continue
+      }
+      const box = [Infinity, Infinity, -Infinity, -Infinity]
+      for (let i = 0; i < list.length; i += 3) {
+        box[0] = Math.min(box[0], list[i])
+        box[1] = Math.min(box[1], list[i + 2])
+        box[2] = Math.max(box[2], list[i])
+        box[3] = Math.max(box[3], list[i + 2])
+      }
+      wrong.push(`${name}: x ${Math.round(box[0])} to ${Math.round(box[2])}, z ${Math.round(box[1])} to ${Math.round(box[3])}`)
+    }
+    return { same, near, rounded: JSON.stringify(others), wrong }
+  }
   for (const name of new Set([...Object.keys(A.list), ...Object.keys(B.list)])) {
     const p = A.list[name],
       q = B.list[name]
@@ -366,16 +396,19 @@ else {
       const other = resolve(flags.same),
         otherFile = join(folder, 'other.mjs')
       await bundle(other, otherFile)
+      const park = !flags.first && existsSync(join(root, 'src/zilker.ts')) && !existsSync(join(other, 'src/zilker.ts'))
       let failed = false
       for (const start of starts)
         for (const quality of qualities) {
           child({ ...base, start, quality, save: join(folder, 'new') })
           child({ ...base, file: otherFile, root: other, start, quality, save: join(folder, 'old') })
-          const { same, near, rounded, wrong } = compare(join(folder, 'old'), join(folder, 'new'))
+          const { same, near, rounded, wrong } = compare(join(folder, 'old'), join(folder, 'new'), park)
           console.log(
-            `${start} ${names[quality]}: ${same} arrays identical, ${near} within 1e-4, ${rounded} normals equal but for rounding, ${wrong.length} different`
+            park
+              ? `${start} ${names[quality]}: ${same} of the old arrays kept, ${wrong.length} meshes or states changed, other arrays: ${rounded}`
+              : `${start} ${names[quality]}: ${same} arrays identical, ${near} within 1e-4, ${rounded} normals equal but for rounding, ${wrong.length} different`
           )
-          for (const w of wrong.slice(0, 20)) console.log('  ' + w)
+          for (const w of wrong.slice(0, 60)) console.log('  ' + w)
           failed ||= wrong.length > 0
         }
       if (failed) process.exitCode = 1

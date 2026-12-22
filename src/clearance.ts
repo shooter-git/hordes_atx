@@ -1,3 +1,4 @@
+import { besideZilker } from './zilker'
 import {avenue} from './avenuePlan'
 import { westEighthBounds } from './westEighthRoad'
 import { westTenthBounds } from './westTenthRoad'
@@ -59,6 +60,9 @@ export function inLane(world: World, x: number, z: number, ownRoad?: Road) {
 }
 
 export function clearRoads(world: DisplayMap): DisplayMap {
+  // The edits below count along the first map's own lists.
+  const park = world.zilker
+  if (park?.first) return { ...world, ...besideZilker(clearRoads(park.first), park) }
   const [roads, trees, sidewalks] = clearance.counts
   if (world.roads.length !== roads || world.trees?.length !== trees ||
       world.sidewalks?.length !== sidewalks) return { ...world }

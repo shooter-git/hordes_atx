@@ -880,7 +880,7 @@ export class City {
   // come after them.
   const park=this.world.zilker
   const list=[...this.world.buildings].sort((a,b)=>Number(!!b.landmark)-Number(!!a.landmark))
-  for(const [b,edge] of [...list.map(b=>[b,park?.before.length?park.before:this.boundary] as const),...park?list.filter(b=>!b.landmark).map(b=>[b,this.boundary] as const):[]]){
+  for(const [b,edge] of [...list.map(b=>[b,park?.first?.boundary??this.boundary] as const),...park?list.filter(b=>!b.landmark).map(b=>[b,this.boundary] as const):[]]){
    if(park&&edge===this.boundary){
     if(!park.has(...b.p[0])||this.access.some(a=>a.id===b.id))continue
     this.firstRooms??=this.access.length

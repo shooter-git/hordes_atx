@@ -70,8 +70,8 @@ export class Zilker {
   readonly decks: Deck[]
   readonly grid: Header['grid']
   readonly picture: Frame
-  /** The edge of play before the park joined. */
-  before: Point[] = []
+  /** The world before the park joined: its edge of play, and all that is laid out from its own lists. */
+  first?: World
   private heights: Int16Array
   private rock: Frame & { heights: Int16Array }
   private squares: Frame & { bits: Uint8Array }
@@ -247,18 +247,25 @@ export function beside(park: Zilker, r: Road): Road[] {
   return cut ? runs.map((p) => ({ ...r, p })) : [r]
 }
 
+/** The first map's streets, walks and trees, as far as the park leaves them. */
+export function besideZilker<M extends Pick<World, 'roads' | 'sidewalks' | 'trees'>>(world: M, park: Zilker) {
+  return {
+    roads: world.roads.flatMap((r) => beside(park, r)),
+    sidewalks: world.sidewalks?.flatMap((r) => beside(park, r)),
+    trees: world.trees?.filter(([x, z]) => !park.has(x, z)),
+  }
+}
+
 /** The world with the park in it. The first map's own lists keep their order. */
 export function joinZilker(world: World, park: Zilker): World {
-  park.before = world.boundary ?? []
+  park.first = world
   return {
     ...world,
     buildings: [...world.buildings, ...park.buildings],
     creeks: world.creeks?.flatMap((p) => beside(park, { p, w: 4 }).map((r) => r.p)),
     boundary: park.boundary,
     water: [park.water, ...world.water.slice(1)],
-    roads: world.roads.flatMap((r) => beside(park, r)),
-    sidewalks: world.sidewalks?.flatMap((r) => beside(park, r)),
-    trees: world.trees?.filter(([x, z]) => !park.has(x, z)),
+    ...besideZilker(world, park),
     zilker: park,
   }
 }

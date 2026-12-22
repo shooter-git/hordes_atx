@@ -111,11 +111,13 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
    if(inPark)low=0.;
    float green=clamp(cover.g*.83+low*.36,0.,1.);
    float mottling=.51+.24*sin(site.x*.12+site.y*.09)+.25*cos(site.x*.081-site.y*.067);
+   float mean=max(.02,dot(textureLod(map,vec2(.5),16.).rgb,vec3(1.)));
    if(inPark||site.x<-1700.){
      // Uneven growth, read from a texture so that it neither repeats in rows
      // nor crawls from the air.
-     float broad=dot(texture2D(pavingDiffuse,mat2(.8,.6,-.6,.8)*site/311.).rgb,vec3(2.1))+dot(texture2D(pavingDiffuse,site.yx/97.).rgb,vec3(1.1));
-     mottling=mix(mottling,clamp(broad-.55,0.,1.),inPark?1.:smoothstep(-1700.,-1950.,site.x));
+     // Each is set against the texture's own mean, its last and smallest copy.
+     float broad=.62*dot(texture2D(map,mat2(.8,.6,-.6,.8)*site/311.).rgb,vec3(1.))/mean+.38*dot(texture2D(map,site.yx/97.).rgb,vec3(1.))/mean;
+     mottling=mix(mottling,clamp(.5+1.1*(broad-1.),0.,1.),inPark?1.:smoothstep(-1700.,-1950.,site.x));
    }
    vec3 turf=mix(vec3(.106,.132,.047),vec3(.204,.231,.098),mottling);
    vec3 mineral=vec3(.226,.204,.17);
@@ -150,11 +152,11 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
      // Winter fields between green and straw, and bare limestone wherever the
      // survey is too steep to hold soil.
      float field=smoothstep(.6,.92,land.b)*(1.-sealed);
-     float tuft=mix(clamp(dot(texture2D(pavingDiffuse,site/23.).rgb,vec3(2.)),0.,1.),.5,wide);
+     float tuft=mix(clamp(.5*dot(texture2D(map,site/23.).rgb,vec3(1.))/mean,0.,1.),.5,wide);
      // Blades in place of the stones of the first map's bare ground: its light
      // is kept, and little of its own pattern.
      float pattern=max(dot(diffuseColor.rgb,vec3(.24,.63,.13)),.004);
-     float grain=dot(texture2D(pavingDiffuse,mat2(.6,.8,-.8,.6)*site/1.7).rgb,vec3(2.1));
+     float grain=clamp(dot(texture2D(map,mat2(.6,.8,-.8,.6)*site/1.9).rgb,vec3(1.))/mean,0.,2.);
      vec3 blade=mix(vec3(.128,.158,.052),vec3(.185,.176,.082),.35*tuft+.45*mottling);
      float bright=dot(soil,vec3(.24,.63,.13));
      float light=bright/pattern;
