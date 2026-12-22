@@ -1,6 +1,4 @@
-import * as T from 'three'
 import { Batch, shade } from './mesh'
-import { normals, sphere } from './meshMath'
 import { column, type Column } from './column'
 
 /**
