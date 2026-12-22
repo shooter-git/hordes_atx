@@ -353,11 +353,15 @@ export class Rig {
     }
   }
   /** Reaches a limb's end for a point in the world (a hand to what it grabs). */
-  reach(name: string, target: T.Vector3, weight: number) {
+  reach(name: string, target: T.Vector3, weight: number, grip = 0) {
     const l = this.limbs.find((a) => a.spec.name === name)
     if (!l || weight <= 0) return
     v5.copy(target).applyMatrix4(this.inverse)
-    this.bend(l, v5.lerp(this.pos[l.bones[2]], 1 - weight))
+    this.bend(l, v5.lerp(this.pos[l.bones[2]], 1 - weight), grip * weight)
+    if (!grip) return
+    // Fingers over the edge, whichever way the arm comes to it.
+    const hand = l.bones[2]
+    this.swing(hand, q3.identity().slerp(q2.setFromUnitVectors(v1.set(0, -1, 0).applyQuaternion(this.rot[hand]), v2.set(0, -0.62, -0.78)), grip * weight))
   }
   settle() {
     this.write()
@@ -493,7 +497,7 @@ export class Rig {
     return v5.copy(l.at).applyMatrix4(this.inverse).sub(v4.copy(l.sole))
   }
   // Two links to a goal in the model's space, the middle joint kept on the side it is already on.
-  private bend(l: Limb, goal: T.Vector3) {
+  private bend(l: Limb, goal: T.Vector3, back = 0) {
     const [a, b, c] = l.bones
     const from = v1.copy(this.pos[a]),
       mid = v2.copy(this.pos[b]),
@@ -504,7 +508,8 @@ export class Rig {
     to.normalize()
     const side = v4.copy(mid).sub(from)
     side.addScaledVector(to, -side.dot(to))
-    side.addScaledVector(l.bend, l1 * 0.35)
+    side.addScaledVector(l.bend, l1 * (0.35 + 0.9 * back))
+    side.z += l1 * 1.4 * back // elbow kept on its own side of whatever it holds
     side.addScaledVector(to, -side.dot(to)).normalize()
     const along = (l1 * l1 + d * d - l2 * l2) / (2 * d),
       out = Math.sqrt(Math.max(0, l1 * l1 - along * along))

@@ -72,7 +72,9 @@ and encodes two sheets for each form:
 
 `flesh-detail.ktx2` (`pores.py`) is shared by all of them. Each vertex names a
 part and a region. Parts 0 to 7 can be torn off; 8 to 15 are the stumps, seen
-only once part minus 8 is gone; 16 and up are always there. Regions 0 to 7 choose
+only once part minus 8 is gone; 16 and up are always there: 17 is cut out by the
+colour sheet's alpha (weed, hair, fishing line) and 18 gives off light
+(`skin.lit`). Regions 0 to 7 choose
 the wound that opens the skin.
 
 ## Looking at them

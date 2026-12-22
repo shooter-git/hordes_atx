@@ -11,6 +11,7 @@ import type { Scene } from '../src/creatures/menagerie'
 import { Mess } from '../src/creatures/mess'
 import { minds } from '../src/creatures/minds'
 import { readForms, type Model } from '../src/creatures/model'
+import { Wake } from '../src/creatures/wake'
 import type { Player, Simulation, Zombie } from '../src/sim'
 
 const light = new ActorLight()
@@ -23,7 +24,7 @@ async function model(name: string): Promise<Model> {
 const player = { id: 'one', x: 3, y: 0, z: -9, yaw: 0, pitch: 0, hp: 100 } as Player
 function scene(world: T.Object3D): Scene {
   const sim = { state: { players: { one: player } }, solid: (_x: number, _y: number, z: number) => z < -0.34 } as unknown as Simulation
-  return { sim, player, quality: 2, dt: 1 / 60, eye: new T.Vector3(3, 1.6, -9), mess: new Mess(), world, floor: () => 0, cue: () => {} }
+  return { sim, player, quality: 2, dt: 1 / 60, day: 1, wake: new Wake(), lean: new Map(), gloom: { glow: 0 }, eye: new T.Vector3(3, 1.6, -9), mess: new Mess(), world, floor: () => 0, cue: () => {} }
 }
 /** Where the finest mesh really is: skinned, in the world. */
 function bounds(object: T.Object3D) {

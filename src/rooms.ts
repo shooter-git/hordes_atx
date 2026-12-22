@@ -245,7 +245,9 @@ export function interior(a:Access) {
   // Emissive panels share one draw. Retain highlight energy for bloom.
   for(let i=0;i<l.rgb.length;i++)l.rgb[i]*=2.6
   room.position.set(a.x,a.y,a.z)
-  room.add(l.mesh(lit))
+  const lamps=l.mesh(lit)
+  lamps.name='lamps'
+  room.add(lamps)
   room.userData.style=style
   return room
 }

@@ -5,6 +5,7 @@ import * as T from 'three'
 import { Menagerie } from './creatures/menagerie'
 import { Mess } from './creatures/mess'
 import { Scars } from './creatures/scars'
+import { Wake } from './creatures/wake'
 
 /** Settles once the creatures' bodies are here, or have kept a run waiting long enough. */
 export async function loadGorger() {
@@ -19,7 +20,7 @@ export class GorgerBody {
   private readonly views = Menagerie.current?.samples() ?? []
   constructor() {
     for (const v of this.views) this.object.add(v.object)
-    this.object.add(new Mess(), new Scars())
+    this.object.add(new Mess(), new Scars(), new Wake().mesh)
     this.object.traverse((o) => (o.visible = true))
   }
   dispose() {
