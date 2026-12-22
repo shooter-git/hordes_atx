@@ -662,3 +662,7 @@ Exact historical appearance, current street-level evidence, a complete day and n
 ## South First Street
 
 Local revision 4bc51bd uses separate roadway, west and east walks, both Butler underpasses, two stair approaches and two outer ramps. Twelve crossing tests passed. Independent QA loaded older saves at 19 water positions and 165 roadway positions. Occupants recovered with their craft and a 0.50 m jump kept its offset. The [measurements](docs/drake.md) distinguish surveyed grades from the estimated concrete and ironwork. Hardware and late-2026 photo checks remain open.
+
+## Interstate 35
+
+The freeway from Dean Keeton to Riverside follows the 2017 lidar on [its own surveyed sheet](docs/interstate-35.md), with 24 bridges above it. Before this, all but the lake crossing lay flat on the 10 m terrain. Median error is 0.017 m on pavement and 0.014 m on the decks, against 0.351 m for the old terrain. Players, vehicles, bullets, dropped items and the infected keep their level below and above each deck, and older saves are moved to the nearest one. All 228 runs at a retaining wall were stopped, and one connected surface reaches every deck on foot and by car. Building ids, spawn order and the random sequence are unchanged. Column sections, girder depths, lane markings and sign wording are inferred. A current survey of the lanes under reconstruction remains open.
