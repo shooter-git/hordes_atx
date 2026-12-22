@@ -101,7 +101,7 @@ function paint(n: number, u: number, v: number): Texel {
   if (n === 12) {
     // Scorch: soot thrown outward in rays, burnt pale at the very middle.
     const ray = cloud(Math.cos(a) * 5 + 2, Math.sin(a) * 5 + 2, 121, 4), d = Math.max(0, 1 - r / (0.42 + 0.95 * ray * ray + 0.12))
-    const c = 0.045 + 0.09 * (1 - step(0, 0.25, r)) + 0.05 * grain
+    const c = 0.012 + 0.03 * (1 - step(0, 0.22, r)) + 0.02 * grain
     return [c * 1.06, c, c * 0.94, Math.min(0.93, d * 1.9) * (0.7 + 0.5 * grain) * rim]
   }
   if (n === 13) {

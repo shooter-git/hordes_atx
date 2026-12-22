@@ -26,6 +26,11 @@ const slide: Record<string, number> = { Pistol: 0.034, Rifle: 0.05, 'Nail gun': 
 const pumpTravel = 0.078, boltTravel = 0.075
 const hammers = new Set(['Revolver', 'Flare gun', 'Lever-action', 'Double-barrel'])
 const X = new T.Vector3(1, 0, 0), Z = new T.Vector3(0, 0, 1)
+// Where the forearm leaves each fist, in the glove's own space.
+const forearm = [new T.Vector3(0.36, -0.54, 0.76), new T.Vector3(-0.36, -0.54, 0.76)]
+const Y = new T.Vector3(0, 1, 0)
+// The middle of a closed fist, in the glove's own space.
+const fistAt = new T.Vector3(0, -0.07, 0)
 const elbow = [new T.Vector3(0.42, -0.62, 0.02), new T.Vector3(-0.4, -0.62, 0.02)]
 
 export class Hands extends T.Group {
@@ -53,6 +58,11 @@ export class Hands extends T.Group {
   private u = new T.Vector3()
   private q = new T.Quaternion()
   private r = new T.Quaternion()
+  private e = new T.Euler()
+  private w = new T.Vector3()
+  private x = new T.Vector3()
+  private p = new T.Vector3()
+  private swung = new T.Vector3()
   constructor() {
     super()
     this.fist = this.grip = this.support.geometry
@@ -189,6 +199,22 @@ export class Hands extends T.Group {
     mesh.position.set(m.x, m.y, m.z)
     mesh.rotation.set(m.rx, m.ry, m.rz, 'YXZ')
   }
+  // Close a hand round an axis at a point in the group, and turn it about
+  // that axis until its forearm runs back to its own elbow.
+  private wrap(side: 0 | 1, at: T.Vector3 | Move, m: Move, out = this.q) {
+    out.setFromEuler(this.e.set(m.rx, m.ry, m.rz, 'YXZ'))
+    const g = this.u.copy(Y).applyQuaternion(out)
+    const d = this.v.copy(elbow[side]).sub(this.position).applyQuaternion(this.r.copy(this.quaternion).invert())
+    d.set(d.x - at.x, d.y - at.y, d.z - at.z)
+    const f = this.w.copy(forearm[side]).applyQuaternion(out)
+    d.addScaledVector(g, -d.dot(g))
+    f.addScaledVector(g, -f.dot(g))
+    const angle = Math.atan2(this.x.crossVectors(f, d).dot(g), f.dot(d))
+    out.premultiply(this.r.setFromAxisAngle(g, angle))
+    // The turn is about the middle of the fist, not the glove's origin.
+    this.swung.copy(fistAt).applyQuaternion(out).sub(fistAt)
+    return out
+  }
   update(p: Player, dt: number, events: Sfx[]) {
     const name = p.gear[p.slot].name, w = weapons[name]
     this.visible = !p.vehicle && p.hp > 0
@@ -229,15 +255,14 @@ export class Hands extends T.Group {
     if (style) {
       const two = style.hands === 2
       this.support.visible = two
-      if (name === 'Guitar') {
+      const guitar = name === 'Guitar'
+      if (guitar) {
         this.main.position.set(-0.004, 0, 0.019)
-        this.main.rotation.x = -0.08
         this.support.position.set(-0.004, -0.1, 0.019)
-        this.support.rotation.x = -0.08
-        return
+      } else {
+        this.main.position.y = two ? 0.066 : 0
+        this.support.position.set(0, -0.034, 0)
       }
-      this.main.position.y = two ? 0.066 : 0
-      this.support.position.set(0, -0.034, 0)
       // Roll each fist round the handle so its forearm runs back to its own
       // shoulder, whichever way the swing has carried the handle.
       for (const [i, hand] of [this.main, this.support].entries()) {
@@ -247,7 +272,7 @@ export class Hands extends T.Group {
         const swinging = this.handling.swing?.active
         // At rest the hands keep the hold they were sculpted for.
         this.turned[i] += (swinging ? gap : -this.turned[i]) * (swinging ? 0.45 : 0.16)
-        hand.rotation.set(0.41, this.turned[i], 0, 'YXZ')
+        hand.rotation.set(guitar ? -0.08 : 0.41, this.turned[i], 0, 'YXZ')
       }
       return
     }
@@ -308,8 +333,12 @@ export class Hands extends T.Group {
     const lever = this.turn('lever', { at: [0, -0.012, -0.055], axis: [1, 0, 0] }, 0.85 * open)
     if (this.parts.has('lever')) this.place(this.parts.get('lever'), still(), lever.at, lever.q)
     // The right hand: on the grip, working the lever, or at the bolt.
-    this.main.position.set(work.right.x, work.right.y, work.right.z)
-    this.main.rotation.set(work.right.rx, work.right.ry, work.right.rz, 'YXZ')
+    this.main.position.set(0, 0, 0)
+    this.main.quaternion.identity()
+    if (work.rightFree > 0) {
+      this.main.quaternion.slerp(this.wrap(0, work.right, work.right), work.rightFree)
+      this.main.position.lerp(this.p.set(work.right.x, work.right.y, work.right.z).sub(this.swung), work.rightFree)
+    }
     if (open) this.place(this.main, still(), lever.at, lever.q)
     // A break-action drops its barrels, and what is in them goes too.
     const hinge = parts.get('barrels')?.rx ?? 0
@@ -354,8 +383,10 @@ export class Hands extends T.Group {
       const closed = work.fist === 'mag'
       // The two sculpts are centred differently on what they hold.
       this.v.set(l.x, l.y - (closed ? 0 : 0.06), l.z - (closed ? 0 : 0.06))
-      this.support.position.lerp(this.v, free)
-      this.support.quaternion.slerp(this.q.setFromEuler(new T.Euler(l.rx, l.ry, l.rz, 'YXZ')), free)
+      this.p.copy(this.v)
+      this.support.quaternion.slerp(this.wrap(1, l, l), free)
+      if (closed) this.p.sub(this.swung)
+      this.support.position.lerp(this.p, free)
       this.support.geometry = closed ? this.fist : this.grip
       this.support.visible = fit !== 'palm' || free > 0.02
     }

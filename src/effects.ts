@@ -62,6 +62,8 @@ export class Effects extends T.Group {
   private walls = 0
   private stand: { sim: Simulation; p: Player; city: Downtown } | undefined
   ray = new T.Raycaster()
+  // The bench asks for one surface after another here.
+  kindOf?: Surface
   constructor() {
     super()
     this.add(this.burst, this.scars, this.chips, this.brass, this.hulls, this.puffs)
@@ -263,8 +265,8 @@ export class Effects extends T.Group {
     else this.heat = Math.min(2, this.heat + 0.14 + 0.03 * smoke)
     const clear = mine && p.aim ? 0.55 : 1
     this.spray(smoke, flare ? 0xd9c0ba : 0xcfcbc2, (i) => ({
-      ...at, vx: dir.x * (1.2 + i * 0.7) + wobble(0.5), vy: dir.y * (1.2 + i * 0.7) + wobble(0.4) + 0.15, vz: dir.z * (1.2 + i * 0.7) + wobble(0.5),
-      size: 0.06 + 0.012 * smoke, grow: 6 + Math.random() * 4, life: 0.7 + Math.random() * 0.9, look: look.smoke + (i % 3), alpha: 0.24 * clear, drag: 4.5, fall: -0.12, roll: turn(), spin: wobble(1), wind: 1, rise: 0.08,
+      ...at, vx: dir.x * (1.6 + i * 1.1) + wobble(0.5), vy: dir.y * (1.6 + i * 1.1) + wobble(0.4) + 0.15, vz: dir.z * (1.6 + i * 1.1) + wobble(0.5),
+      size: 0.07 + 0.014 * smoke, grow: 7 + Math.random() * 5, life: 0.5 + Math.random() * 0.8, look: look.smoke + (i % 3), alpha: 0.17 * clear, drag: 3.6, fall: -0.12, roll: turn(), spin: wobble(1), wind: 1, rise: 0.08,
     }))
     if (w.kind === 'spread' || flare) this.sparks(at.clone().addScaledVector(dir, 0.1), flare ? 6 : 4, 9, flare ? 0xff8a70 : 0xffc070, 0.16, dir)
   }
@@ -366,6 +368,7 @@ export class Effects extends T.Group {
     else if (room) kind = normal.y > 0.7 ? 'concrete' : 'plaster'
     else if (hit) kind = wallSurface(hit)
     else kind = groundSurface(point.x, point.z, city.paving.height(point.x, point.z, point.y - 0.2) > point.y - 0.16)
+    kind = this.kindOf ?? kind
     const s = struck[kind], pellets = arms(e.name)?.kind === 'spread' || this.pelted()
     // Off the face and back towards the gun, as grit really comes.
     const off = normal.clone().addScaledVector(dir.clone().reflect(normal), 0.35).normalize()
@@ -472,16 +475,16 @@ export class Effects extends T.Group {
     // The flash, and the front that runs out ahead of the sound.
     this.puffs.emit(0xfff0d0, { ...at, size: 7 * k, life: 0.09, look: look.star, mode: glow, roll: turn(), r: 2.5, g: 2.5, b: 2.5 })
     this.puffs.emit(0xffb060, { ...at, size: 10 * k, life: 0.2, look: look.glow, mode: glow, alpha: 0.8 })
-    this.puffs.emit(0xfff2dc, { ...at, size: 1.5 * k, grow: 11, life: 0.26, look: look.ring, mode: glow, alpha: 0.22 })
+    this.puffs.emit(0xfff2dc, { ...at, size: 1.5 * k, grow: 11, life: 0.22, look: look.ring, mode: glow, alpha: 0.09 })
     this.scars.stamp(0xffe8c8, { x: e.x, y: ground + 0.05, z: e.z, n: this.slope(e.x, ground, e.z, 1.5), size: 15 * k, from: 0.1, spread: 0.3, life: 0.36, look: mark.ripple, add: 1, alpha: 0.2 })
     // Fire that rolls out, slows against the air and goes to smoke.
     this.spray(16, flames, (i) => {
       const v = V(wobble(2), Math.random() * 1.3 - 0.15, wobble(2)).normalize().multiplyScalar((5 + 8 * Math.random()) * k)
-      return { ...at, vx: v.x, vy: v.y, vz: v.z, size: (1 + 0.9 * Math.random()) * k, grow: 2.6, life: 0.42 + 0.45 * Math.random(), look: look.smoke + (i % 3), mode: fire, drag: 4.4, fall: -2.4, roll: turn(), spin: wobble(2.4), r: 1.3, g: 1.2, b: 1.1 }
+      return { ...at, vx: v.x, vy: v.y, vz: v.z, size: (1 + 0.9 * Math.random()) * k, grow: 2.6, life: 0.42 + 0.45 * Math.random(), look: look.smoke + (i % 3), mode: fire, drag: 4.4, fall: -2.4, roll: turn(), spin: wobble(2.4) }
     })
-    this.spray(13, [0x211d1a, 0x2f2a26, 0x3d3833], (i) => {
-      const a = turn(), out = (1 + 3.4 * Math.random()) * k
-      return { x: at.x + wobble(k), y: at.y + Math.random() * k, z: at.z + wobble(k), vx: Math.cos(a) * out, vy: (1.2 + 3 * Math.random()) * k, vz: Math.sin(a) * out, size: 1.7 * k, grow: 3, life: 3 + 2.8 * Math.random(), look: look.smoke + (i % 3), alpha: 0.62, drag: 1.5, fall: -0.35, roll: turn(), spin: wobble(0.7), wind: 1.2, rise: 0.12 }
+    this.spray(19, [0x1b1715, 0x292421, 0x383330], (i) => {
+      const a = turn(), out = (1 + 4 * Math.random()) * k
+      return { x: at.x + wobble(k), y: at.y + Math.random() * k, z: at.z + wobble(k), vx: Math.cos(a) * out, vy: (1.4 + 4.6 * Math.random()) * k, vz: Math.sin(a) * out, size: 2 * k, grow: 3.1, life: 4 + 3.5 * Math.random(), look: look.smoke + (i % 3), alpha: 0.78, drag: 1.7, fall: -0.4, roll: turn(), spin: wobble(0.6), wind: 0.9, rise: 0.07 }
     })
     // Dust driven along the street.
     this.spray(16, 0xa89f90, (i) => {

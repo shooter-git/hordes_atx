@@ -45,9 +45,9 @@ void main(){
 }`
 // How big each one burns: across, along, spikes, and its colour.
 const shapes: Record<string, [number, number, number, number]> = {
-  Pistol: [0.05, 0.1, 3, 0xffffff], Revolver: [0.085, 0.17, 4, 0xffffff], Rifle: [0.066, 0.17, 5, 0xffffff],
-  Shotgun: [0.1, 0.27, 4, 0xffffff], 'Double-barrel': [0.125, 0.3, 4, 0xffffff], 'Scoped rifle': [0.1, 0.24, 4, 0xffffff],
-  'Lever-action': [0.08, 0.2, 4, 0xffffff], 'Flare gun': [0.07, 0.16, 5, 0xff8c80],
+  Pistol: [0.075, 0.15, 3, 0xffffff], Revolver: [0.13, 0.27, 4, 0xffffff], Rifle: [0.115, 0.3, 5, 0xffffff],
+  Shotgun: [0.18, 0.48, 4, 0xffffff], 'Double-barrel': [0.22, 0.54, 4, 0xffffff], 'Scoped rifle': [0.17, 0.42, 4, 0xffffff],
+  'Lever-action': [0.14, 0.36, 4, 0xffffff], 'Flare gun': [0.12, 0.27, 5, 0xff8c80],
 }
 export class MuzzleFlash extends T.Mesh<T.BufferGeometry, T.ShaderMaterial> {
   private age = 1

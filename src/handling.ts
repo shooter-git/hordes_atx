@@ -241,6 +241,7 @@ export class Handling {
     if (w.feed) {
       const g = busy ? work.gun : (reload('gate', { u: 0, time: 1, empty: false, rounds: 1, well: this.well, long: true, has: this.has }).gun)
       if (busy || this.tube > 0.01) for (const k of ['x', 'y', 'z', 'rx', 'ry', 'rz'] as const) work.gun[k] = g[k] * this.tube
+      work.rightFree *= this.tube
     }
     this.work = work
 

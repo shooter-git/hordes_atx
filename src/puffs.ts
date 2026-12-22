@@ -194,13 +194,13 @@ void main(){
     add=0.;
   }else if(vKind.x<1.5){
     float left=smoothstep(worn*.8-.04,worn*.8+.22,t.r);
-    float heat=clamp(t.r*1.25-worn*.62+.08,0.,1.);
+    float heat=clamp(t.r*1.05*mix(.72,1.15,t.g)-worn*.72+.1,0.,1.);
     c=mix(vec3(.5,.035,.004),vec3(1.5,.36,.035),smoothstep(.05,.42,heat));
-    c=mix(c,vec3(2.6,1.35,.42),smoothstep(.4,.8,heat));
-    c=mix(c,vec3(3.4,2.7,1.7),smoothstep(.8,1.05,heat));
+    c=mix(c,vec3(2.3,1.02,.2),smoothstep(.45,.85,heat));
+    c=mix(c,vec3(3.,2.2,1.1),smoothstep(.85,1.05,heat));
     c*=vTint.rgb*clear;
     a=left*vTint.a;
-    add=.62;
+    add=.45;
   }else{
     c=vTint.rgb*clear; a=t.r*vTint.a; add=1.;
   }

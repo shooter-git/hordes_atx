@@ -47,11 +47,13 @@ export type Work = {
   leftFree: number
   fist: Fist
   right: Move
+  // The right hand off the grip, 0 to 1.
+  rightFree: number
   parts: Map<string, Move & { hide?: boolean }>
   // A round in the working hand.
   round?: Move
 }
-export const idle = (): Work => ({ gun: still(), left: still(), leftFree: 0, fist: 'support', right: still(), parts: new Map() })
+export const idle = (): Work => ({ gun: still(), left: still(), leftFree: 0, fist: 'support', right: still(), rightFree: 0, parts: new Map() })
 export type Job = {
   u: number
   time: number
@@ -90,7 +92,7 @@ export function reload(kind: Kind, j: Job): Work {
     const turn = hump(u, 0, 0.13, 0.62, 0.72), rack = j.empty ? hump(u, 0.64, 0.74, 0.86, 1) : 0
     // Tip the well in toward the left hand, then level off for the slide.
     w.gun = j.long
-      ? { x: -0.035 * turn, y: 0.02 * turn + 0.005 * rack, z: 0.045 * turn, rx: 0.17 * turn + 0.03 * rack, ry: 0.16 * turn + 0.1 * rack, rz: -0.36 * turn + 0.3 * rack }
+      ? { x: -0.03 * turn, y: 0.06 * turn + 0.02 * rack, z: 0.02 * turn, rx: 0.24 * turn + 0.03 * rack, ry: 0.16 * turn + 0.1 * rack, rz: -0.46 * turn + 0.22 * rack }
       : { x: -0.06 * turn - 0.05 * rack, y: 0.075 * turn + 0.045 * rack, z: 0.05 * turn + 0.05 * rack, rx: 0.4 * turn + 0.05 * rack, ry: 0.2 * turn + 0.16 * rack, rz: -0.34 * turn - 0.2 * rack }
     // The old magazine: let fall from an empty gun, drawn out of a loaded one.
     const mag = part(w, 'mag')
@@ -120,8 +122,8 @@ export function reload(kind: Kind, j: Job): Work {
       hand.x += (at.x - hand.x) * to + lift
       hand.y += (at.y - hand.y) * to
       hand.z += (at.z + travel * between(u, 0.74, 0.79) - hand.z) * to
-      hand.rx += ((j.long ? 0.1 : 0.2) - hand.rx) * to
-      hand.rz += ((j.long ? -0.5 : -1.1) - hand.rz) * to
+      hand.rx += ((j.long ? -0.9 : -1.35) - hand.rx) * to
+      hand.rz += ((j.long ? -0.2 : 0) - hand.rz) * to
       // Held open until it is let go.
       const open = j.long ? pull : Math.max(1 - between(u, 0.815, 0.835), pull)
       part(w, 'action').z = open
@@ -131,7 +133,7 @@ export function reload(kind: Kind, j: Job): Work {
   }
   if (kind === 'tube') {
     const roll = hump(u, 0, 0.1, 0.78, 0.88), pump = j.empty ? hump(u, 0.88, 0.91, 0.925, 0.955) : 0
-    w.gun = { x: -0.02 * roll, y: 0.055 * roll, z: 0.05 * roll, rx: 0.2 * roll, ry: 0.12 * roll, rz: 0.42 * roll }
+    w.gun = { x: -0.03 * roll, y: 0.085 * roll, z: 0.03 * roll, rx: 0.26 * roll, ry: 0.16 * roll, rz: -0.5 * roll }
     const n = Math.max(1, Math.min(4, j.rounds)), first = 0.1, step = 0.68 / n
     const i = Math.min(n - 1, Math.floor((u - first) / step)), v = (u - first - i * step) / step
     const inside = u > first && u < first + 0.68
@@ -161,6 +163,7 @@ export function reload(kind: Kind, j: Job): Work {
       [1, 0.07, -0.2, 0.05, 0.4, 0, 0.3],
     ], u)
     w.right = h
+    w.rightFree = 1
     if (u > 0.06 && u < 0.6) w.round = { ...h, x: h.x - 0.004, y: h.y - 0.02, z: h.z - 0.03, rx: 0, rz: 0 }
     return w
   }
@@ -278,11 +281,13 @@ export function stroke(kind: 'bolt' | 'lever' | 'pump', v: number, handle: { x: 
   bolt.z = back
   const at = hump(v, 0, 0.18, 0.84, 1)
   w.right = {
-    x: (handle.x + 0.012 - 0.03 * up) * at,
-    y: (handle.y + 0.07 + 0.035 * up) * at,
-    z: (handle.z + 0.02 + 0.075 * back) * at,
-    rx: 0.1 * at, ry: 0, rz: 0.55 * at,
+    x: handle.x + 0.012 - 0.03 * up,
+    y: handle.y + 0.07 + 0.035 * up,
+    z: handle.z + 0.075 * back,
+    // Palm over the handle, knuckles forward.
+    rx: 0.3, ry: 0, rz: 1.2,
   }
+  w.rightFree = at
   w.gun = { x: 0, y: -0.004 * at, z: 0.006 * back, rx: 0.012 * back, ry: 0.01 * at, rz: -0.07 * up - 0.03 * at }
   return w
 }

@@ -51,13 +51,13 @@ const cuts: Record<Style['swings'][number], { wind: Key; hit: Key; end: Key }> =
   over: {
     wind: { p: [0.17, 0.03, -0.3], d: [0.24, 0.8, 0.55], e: [-0.1, 0.55, -0.83] },
     hit: { p: [0.07, -0.13, -0.53], d: [-0.05, 0.1, -0.99], e: [-0.12, -0.99, 0] },
-    end: { p: [-0.02, -0.38, -0.44], d: [-0.2, -0.72, -0.66], e: [-0.1, -0.66, 0.74] },
+    end: { p: [-0.03, -0.31, -0.46], d: [-0.2, -0.42, -0.88], e: [-0.1, -0.88, 0.42] },
   },
   // High right to low left.
   slash: {
     wind: { p: [0.33, 0, -0.31], d: [0.6, 0.72, 0.34], e: [-0.45, 0.3, -0.84] },
     hit: { p: [0.12, -0.13, -0.53], d: [0.02, 0.14, -0.99], e: [-0.76, -0.64, 0] },
-    end: { p: [-0.15, -0.36, -0.42], d: [-0.76, -0.44, -0.48], e: [-0.4, -0.5, 0.77] },
+    end: { p: [-0.17, -0.27, -0.45], d: [-0.76, -0.2, -0.62], e: [-0.45, -0.5, 0.73] },
   },
   // Low left to high right.
   rise: {
@@ -165,6 +165,6 @@ export function toss(t: number, contact: number, delay: number, paired: boolean,
   const away = t < contact ? 0 : more ? ease(span(t, contact + 0.05, contact + 0.24)) * (1 - ease(span(t, delay - 0.3, delay))) : ease(span(t, contact + 0.05, contact + 0.24))
   const held = t < contact || (more && t > Math.max(contact + 0.24, delay - 0.32))
   return paired
-    ? { x: -0.02 * back, y: -0.16 * back + 0.17 * out - 0.5 * away, z: 0.13 * back - 0.24 * out, rx: 0.5 * back - 0.7 * out - 0.3 * away, ry: 0, rz: 0, held }
-    : { x: 0.1 * back - 0.15 * out, y: 0.13 * back + 0.05 * out - 0.5 * away, z: 0.24 * back - 0.26 * out, rx: 0.95 * back - 0.9 * out - 0.4 * away, ry: -0.25 * back + 0.3 * out, rz: -0.35 * back + 0.25 * out, held }
+    ? { x: -0.02 * back, y: -0.16 * back + 0.17 * out - 0.5 * away, z: 0.13 * back - 0.24 * out, rx: 0.5 * back + 0.25 * out + 0.2 * away, ry: 0, rz: 0, held }
+    : { x: 0.1 * back - 0.15 * out, y: 0.13 * back + 0.05 * out - 0.5 * away, z: 0.24 * back - 0.26 * out, rx: 0.95 * back + 0.2 * out + 0.3 * away, ry: -0.25 * back + 0.3 * out, rz: -0.35 * back + 0.25 * out, held }
 }

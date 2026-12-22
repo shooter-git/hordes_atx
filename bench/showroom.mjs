@@ -1,7 +1,9 @@
 // Close, repeatable views of the infected, weapons, vehicles and cockpits in the
 // built game, for judging art before and after a change:
 //   node bench/showroom.mjs <dist> <output directory> <Low|Medium|High|Ultra> [scene...]
-// Scenes: zombies faces uniforms crowd weapons vehicles fleet pace kits cockpits (all when none is named).
+// Scenes: zombies faces uniforms crowd weapons vehicles fleet pace kits cockpits
+// and, for how the arsenal moves, aims reloads swings shots marks blasts fires
+// (all when none is named). ONLY=Rifle,Pistol keeps a strip to those items.
 // PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH picks the browser; ATX_GPU=1 draws on a
 // real graphics card instead of the software renderer.
 import { chromium } from 'playwright'
@@ -101,7 +103,36 @@ await p.evaluate(async () => {
   }
   window.proto = structuredClone(s.zombies.find((z) => z.kind === 'shambler' && !z.inside))
   window.parked = s.vehicles
+  // The real rules at the real rate: n ticks of one command, all drawn.
+  window.live = (n, c = {}) => {
+    for (let i = 0; i < n; i++) atx.game.draw(sim, P, 1 / 60, sim.step({ [P.id]: c }))
+  }
+  window.ready = (name, o = {}) => {
+    s.hours = o.hour ?? 10
+    s.vehicles = []
+    s.pickups = []
+    s.fires = []
+    sim.sight = 80
+    s.nextWave = 1e9
+    s.waves = 0
+    s.zombies = o.zombies ?? []
+    sim.awake = [...s.zombies]
+    sim.recount?.()
+    Object.assign(P, at(0, 0), { yaw: base.yaw + (o.turn ?? 0), pitch: o.pitch ?? 0, vehicle: '', speed: 0, vy: 0, reload: 0, cooldown: 0, aim: false, hp: 100, hurt: 0, strike: undefined, recoil: undefined })
+    P.gear[P.slot] = { ...P.gear[P.slot], name, ammo: o.ammo ?? 9, reserve: o.reserve ?? 50 }
+    atx.game.hands.scale.setScalar(1)
+    atx.game.effects.puffs.empty()
+    atx.game.effects.scars.empty()
+    window.held = { yaw: P.yaw, pitch: P.pitch }
+  }
+  window.walker = (f, r = 0, more = {}) => ({ ...structuredClone(proto), id: 'w' + f + r, ...at(f, r), yaw: base.yaw + Math.PI, speed: 0, attack: 0, hit: 0, hp: 5000, dead: 0, phase: 1, alert: false, ...more })
 })
+const only = process.env.ONLY?.split(',')
+const some = (names) => (only ? names.filter((n) => only.includes(n)) : names)
+const file = (n) => n.replace(/ /g, '_')
+const guns = ['Pistol', 'Revolver', 'Rifle', 'Shotgun', 'Scoped rifle', 'Lever-action', 'Double-barrel', 'Crossbow', 'Nail gun', 'Flare gun', 'Compound bow']
+const clubs = ['Baseball bat', 'Fire axe', 'Machete', 'Crowbar', 'Sledgehammer', 'Shovel', 'Golf club', 'Guitar', 'Road sign', 'Chainsaw']
+const throws = ['Molotov', 'Pipe bomb', 'Propane tank', 'Cinder block', 'Fireworks']
 async function shot(name, fn, arg) {
   const r = await p.evaluate(fn, arg)
   await p.locator('#world').screenshot({ path: `${out}/${name}.png` })
@@ -283,6 +314,107 @@ const run = {
           { n, fire }
         )
   },
+  // A script of your own, run in the page: PROBE=file.js
+  async probe() {
+    console.log(JSON.stringify(await p.evaluate(await readFile(process.env.PROBE, 'utf8')), null, 1))
+  },
+  // Down each set of sights, with a body to aim at 14 m off.
+  async aims() {
+    for (const n of some([...guns, 'Chainsaw', 'Fire axe']))
+      await shot(`aim-${file(n)}`, (n) => {
+        ready(n, { zombies: [walker(14)] })
+        live(70, { aim: true, ...held })
+        return [atx.game.camera.fov, atx.game.hands.handling.aim]
+      }, n)
+  },
+  async reloads() {
+    for (const n of some(guns))
+      for (let i = 0; i < 10; i++)
+        await shot(`reload-${file(n)}-${i}`, ({ n, i }) => {
+          if (!i) {
+            ready(n, { ammo: 4 })
+            live(50, held)
+            if (n !== 'Rifle') P.gear[P.slot].ammo = 0
+            live(1, { reload: true, ...held })
+            window.full = P.reload
+          }
+          // One round of a tube, or the whole of the rest.
+          let guard = 0
+          while (P.reload > 0 && 1 - P.reload / full < (i + 0.5) / 10 && guard++ < 400) live(1, held)
+          return +(1 - P.reload / full).toFixed(2)
+        }, { n, i })
+  },
+  async swings() {
+    for (const n of some([...clubs, ...throws]))
+      for (let i = 0; i < 10; i++)
+        await shot(`swing-${file(n)}-${i}`, ({ n, i, thrown }) => {
+          if (!i) {
+            ready(n, { zombies: thrown ? [] : [walker(1.5)] })
+            live(50, held)
+          }
+          live(i ? 3 : 2, { fire: i < 9, ...held })
+        }, { n, i, thrown: throws.includes(n) })
+  },
+  async shots() {
+    for (const n of some(guns))
+      for (const [i, ticks] of [0, 1, 2, 3, 5, 8, 12, 14].entries())
+        await shot(`shot-${file(n)}-${i}`, ({ n, i, ticks }) => {
+          if (!i) {
+            ready(n, { hour: 10 })
+            live(50, held)
+            live(1, { fire: true, ...held })
+          } else live(ticks, held)
+        }, { n, i, ticks })
+  },
+  // The air at a strike, and what it leaves.
+  async marks() {
+    for (const [name, surface] of [['Rifle', 'concrete'], ['Rifle', 'brick'], ['Rifle', 'glass'], ['Rifle', 'metal'], ['Rifle', 'wood'], ['Rifle', 'grass'], ['Rifle', 'water'], ['Shotgun', 'concrete'], ['Rifle', 'body'], ['Shotgun', 'body']])
+      for (const [i, ticks] of [2, 6, 60].entries())
+        await shot(`mark-${name}-${surface}-${i}`, ({ surface, i, ticks, name }) => {
+          const fx = atx.game.effects
+          if (!i) {
+            ready(name, { pitch: surface === 'body' ? -0.12 : -0.35, zombies: surface === 'body' ? [walker(3.2)] : [] })
+            fx.kindOf = surface === 'body' ? undefined : surface
+            live(40, held)
+            if (surface === 'water') {
+              const q = at(4.2, 0)
+              atx.game.draw(atx.sim, P, 1 / 60, [{ type: 'impact', id: 'x', name: 'water', x: q.x, y: q.y, z: q.z }])
+            } else live(1, { fire: true, aim: true, ...held })
+          }
+          live(ticks, held)
+        }, { surface, i, ticks, name })
+  },
+  async blasts() {
+    for (const hour of [10, 21])
+      for (const n of some(['Pipe bomb', 'Propane tank', 'Fireworks', 'Flare gun', 'Molotov']))
+        for (const [i, ticks] of [2, 4, 8, 16, 30, 60, 100].entries())
+          await shot(`blast-${hour}-${file(n)}-${i}`, ({ n, i, ticks, hour }) => {
+            if (!i) {
+              ready('Pistol', { hour, pitch: 0.12 })
+              atx.game.hands.scale.setScalar(0.0001)
+              live(20, held)
+              const q = at(16, 0)
+              atx.game.draw(atx.sim, P, 1 / 60, [{ type: 'blast', id: P.id, name: n, x: q.x, y: q.y, z: q.z }])
+            }
+            live(ticks, held)
+            return { ...atx.game.effects.load, ...atx.stats() }
+          }, { n, i, ticks, hour })
+  },
+  async fires() {
+    for (const hour of [10, 21])
+      for (const kind of ['fuel', 'thermite'])
+        for (const [i, ticks] of [10, 25, 60, 120, 210].entries())
+          await shot(`fire-${hour}-${kind}-${i}`, ({ kind, i, ticks, hour }) => {
+            if (!i) {
+              ready('Pistol', { hour })
+              atx.game.hands.scale.setScalar(0.0001)
+              live(20, held)
+              atx.sim.state.fires = [{ id: 'f' + hour + kind, ...at(6, 0), r: kind === 'fuel' ? 2.6 : 2.5, left: kind === 'fuel' ? 6 : 40, owner: P.id, kind }]
+            }
+            live(ticks, held)
+            return { ...atx.game.effects.load, ...atx.stats() }
+          }, { kind, i, ticks, hour })
+  },
   async vehicles() {
     const names = [
       'Sedan',
@@ -461,7 +593,7 @@ const run = {
       )
   },
 }
-for (const s of scenes.length ? scenes : Object.keys(run)) {
+for (const s of scenes.length ? scenes : Object.keys(run).filter((s) => s !== 'probe')) {
   try {
     await run[s]()
   } catch (e) {
