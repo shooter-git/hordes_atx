@@ -57,7 +57,7 @@ export function setSky(dir: T.Vector3) {
 
 // How far the haze brightens toward the sun: a broad warm veil with a tighter
 // core. Shared by the dome and by the haze in front of the buildings.
-const veil = `
+export const veil = `
 #ifndef HAZE_VEIL
 #define HAZE_VEIL
 uniform vec3 hazeSun,hazeGlow;
@@ -87,36 +87,50 @@ vec3 clearSky(vec3 ray){
 #endif
 `
 
-// Haze by true distance, thinner with height, tinted toward the sun.
+// Haze by true distance, thinner with height, tinted toward the sun. Most of
+// it is worked out at the vertices: a street is painted several times over,
+// so every operation in here is paid for on every layer. The ray is scaled by
+// the mean density along it, for air that thins by e in 420 m: (1-exp(-x))/x,
+// as the first terms of its reciprocal. The camera's own height is already in
+// fogDensity (hazeAt).
+const vertexPars = `
+#ifdef USE_FOG
+  varying vec4 vHaze;
+  #ifdef FOG_EXP2
+    uniform float fogDensity;
+  #endif
+  ${veil}
+#endif`
+// View space back to world axes: v * M is transpose(M) * v.
+const vertexBody = `
+#ifdef USE_FOG
+  vec3 hazeRay=mvPosition.xyz*mat3(viewMatrix);
+  vHaze.w=hazeVeil(hazeRay*inversesqrt(max(1e-6,dot(hazeRay,hazeRay))));
+  #ifdef FOG_EXP2
+    float hazeRise=clamp(hazeRay.y/420.,-1.2,3.);
+    hazeRay*=fogDensity/(1.+hazeRise*(.5+hazeRise*.083333));
+  #endif
+  vHaze.xyz=hazeRay;
+#endif`
 const pars = `
 #ifdef USE_FOG
   uniform vec3 fogColor;
-  varying vec3 vHazeRay;
-  #ifdef FOG_EXP2
-    uniform float fogDensity;
-  #else
+  varying vec4 vHaze;
+  #ifndef FOG_EXP2
     uniform float fogNear;
     uniform float fogFar;
   #endif
-#endif
-#ifdef USE_FOG
-${veil}
+  ${veil}
 #endif`
 const body = `
 #ifdef USE_FOG
-  float hazeSquare=dot(vHazeRay,vHazeRay);
-  vec3 hazeDir=vHazeRay*inversesqrt(max(1e-6,hazeSquare));
+  float hazeSquare=dot(vHaze.xyz,vHaze.xyz);
   #ifdef FOG_EXP2
-    // Mean density along the ray for air that thins by e in 420 m:
-    // (1-exp(-x))/x, as the first terms of its reciprocal. The camera's own
-    // height is already in fogDensity (hazeAt).
-    float hazeRise=clamp(vHazeRay.y/420.,-1.2,3.);
-    float hazeDepth=fogDensity/(1.+hazeRise*(.5+hazeRise*.083333));
-    float fogFactor=1.-exp(-hazeDepth*hazeDepth*hazeSquare);
+    float fogFactor=1.-exp(-hazeSquare);
   #else
     float fogFactor=smoothstep(fogNear,fogFar,sqrt(hazeSquare));
   #endif
-  gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor+hazeGlow*hazeVeil(hazeDir),fogFactor);
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor+hazeGlow*vHaze.w,fogFactor);
 #endif`
 
 /** Density of the air at the camera, which thins by e in 420 m. */
@@ -129,9 +143,8 @@ export function patchHaze() {
   if (patched) return
   patched = true
   const chunk = T.ShaderChunk as Record<string, string>
-  chunk.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vHazeRay;\n#endif'
-  // View space back to world axes: v * M is transpose(M) * v.
-  chunk.fog_vertex = '#ifdef USE_FOG\n vHazeRay=mvPosition.xyz*mat3(viewMatrix);\n#endif'
+  chunk.fog_pars_vertex = vertexPars
+  chunk.fog_vertex = vertexBody
   chunk.fog_pars_fragment = pars
   chunk.fog_fragment = body
   for (const lib of Object.values(T.ShaderLib) as { uniforms?: Record<string, unknown> }[])

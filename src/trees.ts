@@ -7,7 +7,7 @@ import type {City} from './city'
 import {inLane} from './clearance'
 import type {Point,Road,World} from './world'
 import { weather } from './weathering'
-import { skyUniforms } from './skyLight'
+import { skyUniforms, veil } from './skyLight'
 
 // Four sprays share one sheet (pipeline/surfaces/make.py): live oak, cedar
 // elm, crape myrtle, and leaves on the ground. Alpha test writes depth so
@@ -56,8 +56,9 @@ function leaves(){
   foliage.onBeforeCompile=s=>{
     s.uniforms.wind=breeze
     s.uniforms.hazeSun=skyUniforms.hazeSun
+    s.uniforms.hazeGlow=skyUniforms.hazeGlow
     s.uniforms.leafSheet=leafSheet
-    s.vertexShader='uniform float wind; uniform vec3 hazeSun; attribute vec4 branch; attribute vec4 spread; varying vec3 vTint; varying vec2 vLeaf;\n'+s.vertexShader
+    s.vertexShader=veil+'uniform float wind; attribute vec4 branch; attribute vec4 spread; varying vec3 vTint; varying vec2 vLeaf;\n'+s.vertexShader
       .replace('#include <beginnormal_vertex>',`
         // Keep the sunlit side of the crown on the same branches as the eye turns.
         float direction=abs(branch.w);

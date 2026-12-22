@@ -80,7 +80,11 @@ export function shopPaint(night: { value: number }) {
         float hem=r<.6?1.-.7*fract(r*13.):2.;
         room=mix(room,vec3(.5,.47,.4)*(.3*day+.25*step(.72,r)*shopNight*gridPower),smoothstep(hem-.01,hem+.01,windowUV.y));
         vec3 bent=reflect(-E,normalize(N+right*(r-.5)*.022+vec3(0.,(fract(r*7.)-.5)*.024,0.)));
+        #ifdef FINE_DETAIL
         vec4 seen=townMirror(roadAtlas,streetRowAt(shopAt.xz),bent,shopAt.y,.012);
+        #else
+        vec4 seen=vec4(mix(vec3(.2,.185,.16)*hazeEdge.g*1.3,clearSky(bent),smoothstep(.16,.3,bent.y)),0.);
+        #endif
         float f=.085+.915*pow(1.-clamp(dot(E,N),0.,1.),5.);
         float dirt=.06+.16*ageFine.b+.1*(1.-smoothstep(0.,.15,windowUV.y));
         outgoingLight=mix(room,seen.rgb,f)*(1.-dirt)+outgoingLight*dirt*2.;
@@ -167,12 +171,19 @@ export function shopPaint(night: { value: number }) {
         // The street in the glass, and what a year of nobody leaves on it.
         float r2=fract(fate*31.7+dimmer*3.);
         vec3 bent=reflect(-E,normalize(N+right*(r2-.5)*.016+vec3(0.,(fate-.5)*.018,0.)));
+        #ifdef FINE_DETAIL
         vec4 seen=townMirror(roadAtlas,streetRowAt(shopAt.xz),bent,shopAt.y,.01);
+        #else
+        // A plain row of buildings across the street, without the survey.
+        vec4 seen=vec4(mix(vec3(.2,.185,.16)*hazeEdge.g*1.3,clearSky(bent),smoothstep(.16,.3,bent.y)),0.);
+        #endif
         float mirror=.075+.925*pow(1.-clamp(incidence,0.,1.),5.);
         float grime=.05+.2*ageFine.b+.14*smoothstep(.52,.74,ageFine.g)+.2*(1.-smoothstep(0.,.13,windowUV.y));
         vec3 pane=mix(room,seen.rgb,mirror);
         pane=mix(pane,vec3(.34,.32,.28)*(day*.55+.02),grime*.75);
+        #ifdef FINE_DETAIL
         pane+=vec3(1.,.88,.7)*4.*seen.a*pow(max(0.,dot(bent,hazeSun)),700.)*smoothstep(0.,.05,hazeSun.y);
+        #endif
         if(retail>.5&&width>2.2){
           vec2 metres=vec2((windowUV.x-.5)*width,(windowUV.y-.5)*2.6);
           if(r2<.085){
@@ -184,11 +195,16 @@ export function shopPaint(night: { value: number }) {
             float top=.95+.3*hashAt(vec2(n,r2));
             float cover=step(metres.y,top);
             vec2 g2=vec2(sheet.y*.31+n*.37,sheet.x*2.3);
-            vec3 grain=texture2D(weatherMap,g2).rgb;
+            vec3 grain=vec3(.5);
+            #ifdef FINE_DETAIL
+            grain=texture2D(weatherMap,g2).rgb;
+            #endif
             vec3 ply=vec3(.47,.345,.2)*(.62+.5*hashAt(vec2(n,3.))+.5*(grain.g-.5)+.4*(grain.r-.5))*(1.-.5*ageFine.b);
             vec3 lit=ply*(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/max(diffuseColor.rgb*(1.-metalnessFactor),vec3(.004));
             pane=mix(pane,lit*(.35+.65*gap),cover);
-          }else if(r2<.15){
+          }
+          #ifdef FINE_DETAIL
+          else if(r2<.15){
             // Smashed in: a ragged hole low down and cracks running from it.
             vec2 q=metres-vec2((fate-.5)*width*.4,-.35);
             float a=atan(q.y,q.x),l=length(q);
@@ -199,6 +215,7 @@ export function shopPaint(night: { value: number }) {
             pane+=web*.16*day;
             pane=mix(pane,room*1.25,hole);
           }
+          #endif
         }
         outgoingLight=pane;
       }
