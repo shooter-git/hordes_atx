@@ -191,7 +191,13 @@ function* survey(): Generator<void> {
     chunk[t / 3] = lengthAt((x[a] + x[b] + x[c]) / 3, (z[a] + z[b] + z[c]) / 3)
     if (kind[t / 3] === wall) {
       if (built((x[a] + x[b] + x[c]) / 3, (z[a] + z[b] + z[c]) / 3)) continue
-      look[t / 3] = earth
+      const [u, v] = [(x[a] + x[b] + x[c]) / 3, (z[a] + z[b] + z[c]) / 3]
+      const near = [0, 1, 2, 3, 4].some(
+        (k) =>
+          freewayDecks(u + (k ? Math.cos(k * 1.571) * 4 : 0), v + (k ? Math.sin(k * 1.571) * 4 : 0))
+            .length > 0
+      )
+      look[t / 3] = near ? slope : earth
     }
     const ux = x[b] - x[a],
       uy = y[b] - y[a],
@@ -264,6 +270,18 @@ function sheet(part: number, pick: (t: number, kind: number) => boolean, colored
       flat = flat.map((q) => (q * sign) / l)
       // Lidar leans a wall by its point spacing. Light it as if upright.
       flat[1] *= 0.25
+      // Along the road or across it: a wall keeps to one line, whatever the
+      // small triangles of its face do.
+      const here = freewayStation((x[a] + x[b] + x[c]) / 3, (z[a] + z[b] + z[c]) / 3)
+      if (here) {
+        const axis = freewayAt(here.s),
+          on = flat[0] * axis.dx + flat[2] * axis.dz,
+          by = flat[0] * axis.dz - flat[2] * axis.dx
+        flat =
+          Math.abs(by) > Math.abs(on)
+            ? [axis.dz * Math.sign(by), 0.12, -axis.dx * Math.sign(by)]
+            : [axis.dx * Math.sign(on), 0.12, axis.dz * Math.sign(on)]
+      }
       const m = Math.hypot(...flat) || 1
       flat = flat.map((q) => q / m)
     }
@@ -275,7 +293,12 @@ function sheet(part: number, pick: (t: number, kind: number) => boolean, colored
       if (at === undefined) {
         at = pos.length / 3
         if (!flat) seen.set(id, at)
-        pos.push(x[i], y[i] - (rim[i] ? 0.085 : 0), z[i])
+        // Below the slab that carries a bridge on to firm ground.
+        const under =
+          k === main || k === road || k === slope || k === earth
+            ? freewayDecks(x[i], z[i]).some((d) => d.y - y[i] < 0.3 && d.y - y[i] > -0.15)
+            : false
+        pos.push(x[i], y[i] - (rim[i] ? 0.085 : under ? 0.16 : 0), z[i])
         if (flat) nor.push(...flat)
         else {
           const from = k === earth || k === slope ? normal : level
@@ -294,7 +317,7 @@ function sheet(part: number, pick: (t: number, kind: number) => boolean, colored
         else uv.push(x[i] / 6, z[i] / 6)
         if (colored) {
           tint.setHex(surfaceColor[k])
-          const dim = shade[i] ** 0.75
+          const dim = shade[i] ** (k === main || k === road || k === lot ? 0.42 : 0.7)
           rgb.push(tint.r * dim, tint.g * dim, tint.b * dim)
         }
       }
@@ -355,6 +378,13 @@ function ribbon(into: (p: Point3) => Stone, line: Point3[], width: number, color
     )
   }
 }
+/** Stains and form marks follow the length of a member: metres along it and up. */
+const cast = (from: number, to: number, a: Point3, b: Point3, c: Point3, d: Point3) => [
+  [from, a[1]],
+  [to, b[1]],
+  [to, c[1]],
+  [from, d[1]],
+]
 /** A section carried along a line, capped at both ends. */
 function extrude(at: Mark, line: Point3[], section: [number, number][], color: number, shade = 1) {
   const rim = line.map((p, i) => {
@@ -365,16 +395,27 @@ function extrude(at: Mark, line: Point3[], section: [number, number][], color: n
       nz = (b[0] - a[0]) / l
     return section.map(([d, h]): Point3 => [p[0] + nx * d, p[1] + h, p[2] + nz * d])
   })
+  let run = 1000
   for (let i = 1; i < line.length; i++) {
     const k = shade * gloom(line[i][0], line[i][1] + 0.3, line[i][2]),
-      g = at(line[i - 1]).stone
+      g = at(line[i - 1]).stone,
+      from = run
+    run += Math.hypot(line[i][0] - line[i - 1][0], line[i][2] - line[i - 1][2])
     for (let j = 1; j < section.length; j++)
-      g.face(rim[i - 1][j - 1], rim[i][j - 1], rim[i][j], rim[i - 1][j], color, [
-        k * (section[j - 1][1] < 0.1 ? 0.7 : 1),
-        k * (section[j - 1][1] < 0.1 ? 0.7 : 1),
-        k * (section[j][1] < 0.1 ? 0.7 : 1),
-        k * (section[j][1] < 0.1 ? 0.7 : 1),
-      ])
+      g.face(
+        rim[i - 1][j - 1],
+        rim[i][j - 1],
+        rim[i][j],
+        rim[i - 1][j],
+        color,
+        [
+          k * (section[j - 1][1] < 0.1 ? 0.7 : 1),
+          k * (section[j - 1][1] < 0.1 ? 0.7 : 1),
+          k * (section[j][1] < 0.1 ? 0.7 : 1),
+          k * (section[j][1] < 0.1 ? 0.7 : 1),
+        ],
+        cast(from, run, rim[i - 1][j - 1], rim[i][j - 1], rim[i][j], rim[i - 1][j])
+      )
   }
   for (const [i, p] of [
     [0, line[0]],
@@ -479,7 +520,10 @@ function deckArt(at: Mark, d: Deck) {
     beams = Math.max(3, Math.round(width / 2.35))
   // A street over the lanes is paved in asphalt like its approaches.
   const paved = !d.freeway
+  let run = 1000
   for (let r = 1; r < d.rows; r++) {
+    const from = run,
+      to = (run += Math.hypot(...[0, 2].map((k) => rowAt(d, r, 0.5)[k] - rowAt(d, r - 1, 0.5)[k])))
     const g = at(middle(rowAt(d, r - 1, 0.5), rowAt(d, r, 0.5)))
     for (let c = 1; c < d.cols; c++) {
       const [p, q] = [(c - 1) / (d.cols - 1), c / (d.cols - 1)]
@@ -506,6 +550,16 @@ function deckArt(at: Mark, d: Deck) {
         pour,
         [k(p), k(q), k(q), k(p)].map((v) => v * 0.8)
       )
+      // Hidden inside the slab, to keep the sun off the girders: the road
+      // surface itself casts nothing, or it would shade itself in stripes.
+      g.stone.ceiling(
+        drop(quad[0], 0.12),
+        drop(quad[1], 0.12),
+        drop(quad[2], 0.12),
+        drop(quad[3], 0.12),
+        pour,
+        0.3
+      )
     }
     const underground = [r - 1, r].every((k) => {
       const p = rowAt(d, k, 0.5)
@@ -514,7 +568,15 @@ function deckArt(at: Mark, d: Deck) {
     for (const side of [0, 1]) {
       // Slab edge and parapet foot.
       const [a, b] = [rowAt(d, r - 1, side), rowAt(d, r, side)]
-      g.stone.face(drop(a, 0.42), drop(b, 0.42), b, a, 0xb3ada0, [0.78, 0.78, 1, 1])
+      g.stone.face(
+        drop(a, 0.42),
+        drop(b, 0.42),
+        b,
+        a,
+        0xb3ada0,
+        [0.78, 0.78, 1, 1],
+        cast(from, to, drop(a, 0.42), drop(b, 0.42), b, a)
+      )
       const [u, v] = [
         rowAt(d, r - 1, side ? 1 - 0.3 / width : 0.3 / width),
         rowAt(d, r, side ? 1 - 0.3 / width : 0.3 / width),
@@ -540,7 +602,11 @@ function deckArt(at: Mark, d: Deck) {
         drop(e, slab),
         drop(a, slab),
         pour,
-        n === 0 ? [0.92, 0.92, 0.72, 0.72] : [lit, lit, 0.3, 0.3]
+        n === 0 ? [0.92, 0.92, 0.72, 0.72] : [lit, lit, 0.3, 0.3],
+        cast(from, to, drop(a, d.depth), drop(e, d.depth), drop(e, slab), drop(a, slab)).map(([u, v]) => [
+          u + n * 37,
+          v,
+        ])
       )
       g.stone.face(
         drop(b, d.depth),
@@ -548,7 +614,11 @@ function deckArt(at: Mark, d: Deck) {
         drop(c, slab),
         drop(b, slab),
         pour,
-        n === beams - 1 ? [0.92, 0.92, 0.72, 0.72] : [lit, lit, 0.3, 0.3]
+        n === beams - 1 ? [0.92, 0.92, 0.72, 0.72] : [lit, lit, 0.3, 0.3],
+        cast(from, to, drop(b, d.depth), drop(c, d.depth), drop(c, slab), drop(b, slab)).map(([u, v]) => [
+          u + n * 37 + 11,
+          v,
+        ])
       )
       g.stone.ceiling(
         drop(a, d.depth),
@@ -577,7 +647,58 @@ function deckArt(at: Mark, d: Deck) {
     const [e, f] = [rowAt(d, r, 0.02), rowAt(d, r, 0.98)].map(back)
     seam(at, e, f, d, 0.16)
   }
+  abutments(at, d, width)
   if (!d.freeway) footways(at, d, width)
+}
+/** The seat and backwall where a deck comes off firm ground. */
+function abutments(at: Mark, d: Deck, width: number) {
+  const n = Math.max(4, Math.round(width / 4)),
+    last = d.rows - 1
+  for (const end of [0, 1]) {
+    const line: (Point3 | undefined)[] = []
+    for (let i = 0; i <= n; i++) {
+      const f = Math.min(1 - 0.05 / width, Math.max(0.05 / width, i / n))
+      let found: Point3 | undefined
+      // From the end inwards, to where the ground falls away.
+      search: for (let r = 0; r < last; r++) {
+        const [a, b] = [end ? last - r : r, end ? last - r - 1 : r + 1].map((k) => rowAt(d, k, f)),
+          l = Math.hypot(b[0] - a[0], b[2] - a[2])
+        for (let t = 0; t < l; t += 0.3) {
+          const p: Point3 = [0, 1, 2].map((k) => a[k] + ((b[k] - a[k]) * t) / l) as Point3,
+            y = freewayFloor(p[0], p[2])
+          if (y === undefined || y < p[1] - d.depth - 0.5) {
+            if (r || t) found = p
+            break search
+          }
+        }
+        if (r > 4) break
+      }
+      line.push(found)
+    }
+    for (let i = 1; i <= n; i++) {
+      const [a, b] = [line[i - 1], line[i]]
+      if (!a || !b || Math.hypot(a[0] - b[0], a[2] - b[2]) > (width / n) * 2) continue
+      const g = at(a).stone,
+        q = rowAt(d, end ? 0 : last, i / n),
+        l = Math.hypot(q[0] - a[0], q[2] - a[2]) || 1,
+        out = (p: Point3, h: number): Point3 => [
+          p[0] + ((q[0] - a[0]) / l) * 0.7,
+          p[1] - h,
+          p[2] + ((q[2] - a[2]) / l) * 0.7,
+        ],
+        low = d.depth + 0.75,
+        uv = cast(
+          1000 + ((i - 1) * width) / n,
+          1000 + (i * width) / n,
+          out(a, low),
+          out(b, low),
+          out(b, slab),
+          out(a, slab)
+        )
+      g.face(out(a, low), out(b, low), out(b, slab), out(a, slab), 0xa9a397, [0.62, 0.62, 0.42, 0.42], uv)
+      g.ceiling(drop(a, low), drop(b, low), out(b, low), out(a, low), pour, 0.5)
+    }
+  }
 }
 /** A joint across a deck: two steel edges and the dark gap between them. */
 function seam(at: Mark, a: Point3, b: Point3, d: Deck, width: number) {
@@ -828,6 +949,8 @@ function* verges(at: Mark): Generator<void> {
   const { x, y, z, index } = freewaySheet
   for (const [n, [p, q, other]] of kerbs.entries()) {
     if (n % 400 === 0) yield
+    // The streets beyond the border bring kerbs of their own.
+    if (ground().rim[p] || ground().rim[q]) continue
     const a: Point3 = [x[p], y[p], z[p]],
       b: Point3 = [x[q], y[q], z[q]],
       m = middle(a, b),

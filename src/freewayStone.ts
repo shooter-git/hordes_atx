@@ -7,7 +7,7 @@ import { baked } from './lighting'
 export const stone = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
 baked(stone)
 const light = stone.onBeforeCompile
-stone.customProgramCacheKey = () => 'freeway-stone-1'
+stone.customProgramCacheKey = () => 'freeway-stone-2'
 stone.onBeforeCompile = function (s, r) {
   light.call(this, s, r)
   s.vertexShader =
@@ -28,7 +28,9 @@ stone.onBeforeCompile = function (s, r) {
     vec3 n=normalize(stoneFace);
     float upright=1.-smoothstep(.45,.8,abs(n.y));
     vec2 along=normalize(vec2(-n.z,n.x)+vec2(1e-5,0.));
+    along*=along.x+along.y*.01<0.?-1.:1.;
     vec2 q=mix(stonePos.xz,vec2(dot(stonePos.xz,along),stonePos.y),step(.5,upright));
+    if(stoneCast.x>500.&&upright>.5)q=stoneCast;
     float far=max(fwidth(q.x),fwidth(q.y));
     float close=1.-smoothstep(.02,.14,far);
     float cloud=stoneNoise(q*.31)*.55+stoneNoise(q*1.27)*.3+stoneNoise(q*4.9)*.15*close+.075*(1.-close);
