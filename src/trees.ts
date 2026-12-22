@@ -7,6 +7,7 @@ import type {City} from './city'
 import {inLane} from './clearance'
 import type {Point,Road,World} from './world'
 import { weather } from './weathering'
+import { skyUniforms } from './skyLight'
 
 // Four sprays share one sheet (pipeline/surfaces/make.py): live oak, cedar
 // elm, crape myrtle, and leaves on the ground. Alpha test writes depth so
@@ -50,28 +51,36 @@ function leaves(){
   if(foliage)return foliage
   foliage=new T.MeshLambertMaterial({map:leafSheet.value,alphaTest:.42,side:T.DoubleSide})
   foliage.onBeforeRender=()=>{breeze.value=performance.now()*.001}
-  foliage.customProgramCacheKey=()=>'leaf-sprays-v2'
+  foliage.customProgramCacheKey=()=>'leaf-sprays-v3'
   foliage.onBeforeCompile=s=>{
     s.uniforms.wind=breeze
-    s.vertexShader='uniform float wind; attribute vec4 branch; attribute vec4 spread; varying vec3 vTint; varying float vLeafUp;\n'+s.vertexShader
+    s.uniforms.hazeSun=skyUniforms.hazeSun
+    s.vertexShader='uniform float wind; uniform vec3 hazeSun; attribute vec4 branch; attribute vec4 spread; varying vec3 vTint;\n'+s.vertexShader
       .replace('#include <beginnormal_vertex>',`
         // Keep the sunlit side of the crown on the same branches as the eye turns.
         float direction=abs(branch.w);
         vec3 slope=vec3(.72*sin(direction),.7,.72*cos(direction));
-        vec3 objectNormal=normalize(slope+vec3(vec4(position.xy*1.1,.24,0.)*viewMatrix));
+        vec3 objectNormal=normalize(slope+vec3(vec4(position.xy*.62,.24,0.)*viewMatrix));
       `)
       .replace('#include <begin_vertex>',cardPlace)
       .replace('#include <uv_vertex>','#include <uv_vertex>'+cardUv('vMapUv'))
+      .replace('#include <shadowmap_vertex>',`
+        #ifdef USE_SHADOWMAP
+          // A card facing the eye cuts straight through the same card facing
+          // the sun. Ask for the shade of each spray as a whole, from outside
+          // its own crown, so that only other trees and walls darken it.
+          worldPosition.xyz=center+normalize(vec3(hazeSun.x,abs(hazeSun.y)+.02,hazeSun.z))*abs(spread.y)*1.7;
+        #endif
+        #include <shadowmap_vertex>`)
       .replace('#include <color_vertex>',`
         #include <color_vertex>
         // A signed height distinguishes cool narrow crowns from broad oaks.
         // The lower leaf sprays stay darker inside the crown.
         vec3 tone=spread.y<0.?vec3(.93,.98,1.02):vec3(1.);
         if(branch.w<0.)tone*=vec3(.9,.95,1.02);
-        vTint=tone*mod(spread.w,${kindStep}.)*(.86+.5*position.y);
-        vLeafUp=position.y+.5;
+        vTint=tone*mod(spread.w,${kindStep}.)*(.88+.3*position.y);
       `)
-    s.fragmentShader='varying vec3 vTint; varying float vLeafUp;\n'+s.fragmentShader
+    s.fragmentShader='varying vec3 vTint;\n'+s.fragmentShader
       .replace('#include <map_fragment>',`
       #include <map_fragment>
       ${cardAlpha}
@@ -104,7 +113,7 @@ function leafShadow(){
   return m
 }
 
-const bark=new T.MeshLambertMaterial({vertexColors:true})
+const bark=new T.MeshLambertMaterial({vertexColors:true,shadowSide:T.DoubleSide})
 const up=new T.Vector3(0,1,0)
 const segment=new T.CylinderGeometry(.57,1,1,6,1,true)
 const plane=new T.PlaneGeometry()
@@ -224,12 +233,38 @@ export function grove(points:TreePoint[],ground:(x:number,z:number)=>number,dist
   const trunk=new T.Mesh(wood,bark), canopy=new T.Mesh(leaf,leaves())
   trunk.receiveShadow=canopy.receiveShadow=true
   if(!distant){
-    trunk.castShadow=canopy.castShadow=true
     trunk.customDepthMaterial=limbShadow()
     canopy.customDepthMaterial=leafShadow()
+    casts(trunk)
+    casts(canopy)
   }
   group.add(trunk,canopy)
   return group
+}
+// Trees shade the street from High up. Phones redraw their cached sun map as
+// the player walks, and keep the crown shade baked into the ground instead.
+let shading=true
+export function treeShadows(on:boolean,city?:T.Object3D){
+  if(on===shading)return
+  shading=on
+  city?.traverse(o=>{if(o.userData.treeShade)o.castShadow=on})
+}
+// The sun needs one flat strip per limb, and only the trees near the light's
+// view. The renderer reads both counts just after this call.
+function casts(mesh:T.Mesh<T.InstancedBufferGeometry>){
+  mesh.userData.treeShade=true
+  mesh.castShadow=shading
+  let all=0
+  mesh.onBeforeShadow=()=>{
+    const g=mesh.geometry
+    all=g.instanceCount
+    g.instanceCount=Math.min(all,g.userData.lit??all)
+    g.setDrawRange(0,6)
+  }
+  mesh.onAfterShadow=()=>{
+    mesh.geometry.instanceCount=all
+    mesh.geometry.setDrawRange(0,Infinity)
+  }
 }
 const limbFrame=`
       vec3 axis=normalize(tip-base.xyz);
@@ -242,7 +277,11 @@ function limbShadow(){
   limbShade=new T.MeshDepthMaterial()
   limbShade.customProgramCacheKey=()=>'limb-shadow'
   limbShade.onBeforeCompile=s=>{
-    s.vertexShader='attribute vec4 base; attribute vec3 tip;\n'+s.vertexShader.replace('#include <begin_vertex>',limbFrame+limbPlace)
+    s.vertexShader='attribute vec4 base; attribute vec3 tip;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+      // The first face of the tube, turned to stand square to the sun.
+      vec3 sunward=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);
+      vec3 across=normalize(cross(tip-base.xyz,sunward)+vec3(1e-5));
+      vec3 transformed=mix(base.xyz,tip,position.y+.5)+across*(uv.x<.08?-1.:1.)*(.785-.43*position.y)*base.w;`)
   }
   return limbShade
 }

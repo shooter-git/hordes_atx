@@ -211,7 +211,7 @@ const paving = finish(paint.clone())
 paving.customProgramCacheKey = () => 'walks-aged'
 paving.onBeforeCompile = (s) => {
   Object.assign(s.uniforms, weatherUniforms)
-  s.vertexShader = 'varying vec3 vAge;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + ageVertex)
+  s.vertexShader = '#ifdef FINE_DETAIL\nvarying vec3 vAge;\n#endif\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + ageVertex)
   s.fragmentShader =
     agePars +
     s.fragmentShader

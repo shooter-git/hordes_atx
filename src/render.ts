@@ -10,6 +10,7 @@ import { Background } from './background'
 import { groundLight, lampAtlas } from './lighting'
 import { dome, hazeAt, patchHaze, setSky, skyNow } from './skyLight'
 import { setFineDetail } from './weathering'
+import { treeShadows } from './trees'
 import * as T from 'three'
 import { Sky } from 'three/addons/objects/Sky.js'
 import {
@@ -177,6 +178,7 @@ export class GameView {
     if (x === w && y === h && r.getPixelRatio() === dpr && this.quality === q) return
     this.quality = q
     setFineDetail(q > (mobile ? 1 : 0))
+    treeShadows(q >= 2, this.city)
     this.actorDetail = mobile
       ? clamp((h * pixelRatio(w, h, devicePixelRatio, q, true, 1)) / 600, 1, 2.5)
       : 1

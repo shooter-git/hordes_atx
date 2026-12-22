@@ -46,7 +46,7 @@ export function probeWindows(g: Batch, start: number, row: number) {
 
 export function windowPaint(night: { value: number }, horizon: { value: Texture | null }, trailGrain: { value: Texture | null } = {value:null}) {
   const material = finish(paint.clone())
-  material.customProgramCacheKey = () => 'custom-lit-bays-v9'
+  material.customProgramCacheKey = () => 'custom-lit-bays-v10'
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uDarkness = night
     shader.uniforms.gridPower = gridPower
@@ -55,7 +55,7 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
     shader.uniforms.uTrailGrain = trailGrain
     Object.assign(shader.uniforms, skyUniforms, { ...weatherUniforms })
     shader.vertexShader =
-      'uniform float uWindTime; varying vec3 vAge; varying vec2 vSuite; flat varying float vHorizon;\n' +
+      'uniform float uWindTime;\n#ifdef FINE_DETAIL\nvarying vec3 vAge;\n#endif\nvarying vec2 vSuite; flat varying float vHorizon;\n' +
       shader.vertexShader.replace(
         '#include <begin_vertex>',
         `
@@ -191,6 +191,7 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
     // Keep the probe reflection but omit residential blinds and lit rooms.
     bool publicGlass=vSuite.x>=4600. && vSuite.x<4720.;
     if(vHorizon>0.){
+      #ifdef FINE_DETAIL
       vec3 paneOut=inverseTransformDirection(normal,viewMatrix);
       vec3 toEye=normalize(cameraPosition-vAge);
       vec2 tilt=vec2(hashAt(floor(vSuite)+vHorizon*91.),hashAt(floor(vSuite)+7.3))-.5;
@@ -199,6 +200,22 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       vec3 ray=reflect(-toEye,normalize(paneOut+paneRight*(tilt.x*.02)+vec3(0.,tilt.y*.024,0.)));
       vec4 seen=townMirror(uHorizon,vHorizon,ray,vAge.y,.012);
       float sky=seen.a;
+      #else
+      vec3 eyeRay=inverseTransformDirection(-vViewPosition,viewMatrix);
+      vec3 ray=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+      float bearing=atan(ray.x,ray.z)*.15915494+.5;
+      vec3 cell=texture2D(uHorizon,vec2(bearing,vHorizon)).rgb;
+      float dist=2400.*cell.g*cell.g;
+      float level=cameraPosition.y+eyeRay.y*length(vViewPosition)+dist*ray.y/max(.015,length(ray.xz));
+      float roof=400.*cell.r*cell.r-32.;
+      float fade=1.2+dist*.017;
+      float sky=dist<1.?1.:smoothstep(roof-fade,roof+fade,level);
+      vec3 surface=mix(vec3(.071,.104,.138),vec3(.37,.30,.208),cell.b);
+      float stripe=abs(fract(.277*level)-.5);
+      surface*=.73+.27*smoothstep(.22,.45,stripe);
+      surface=mix(surface,vec3(.072,.066,.061),smoothstep(.02,.61,-ray.y));
+      vec3 air=mix(hazeEdge,hazeZenith,smoothstep(.05,.76,ray.y))/max(.08,1.-.85*uDarkness);
+      #endif
       float glancing=1.-abs(dot(normalize(vViewPosition),normal));
       // A pane retains the same shade setting as the camera moves.
       // Fade narrow mullions before their pitch becomes subpixel.
@@ -213,6 +230,7 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       fabric*=1.-.28*slat*(1.-smoothstep(.015,.05,dxPane.y));
       vec2 jamb=smoothstep(vec2(.012,.024)-dxPane*.5,vec2(.033,.062)+dxPane*.5,edge);
       float frame=mix(1.,.43+.57*jamb.x*jamb.y,visible);
+      #ifdef FINE_DETAIL
       float fresnel=pow(glancing,5.);
       float glaze=publicGlass?mix(.12,1.,fresnel):mix(.2,1.,fresnel);
       float day=clamp(hazeEdge.g*1.5,0.,1.);
@@ -223,6 +241,11 @@ export function windowPaint(night: { value: number }, horizon: { value: Texture 
       vec3 into=-vec3(dot(toEye,paneRight),toEye.y,max(.06,dot(toEye,paneOut)));
       vec4 inside=roomBehind(bay*baySize,baySize,4.5,into,hashRoom);
       vec3 blind=mix(inside.rgb*.2*(1.-.7*max(0.,inside.a)),vec3(.36,.335,.285)*(1.-.28*slat*(1.-smoothstep(.015,.05,dxPane.y))),fabric)*.62*day/max(.08,1.-.85*uDarkness);
+      #else
+      float glaze=publicGlass?.155:.19+.35*glancing*glancing+.042*bay.y;
+      vec3 reflected=mix(surface,air,sky)*(.78+.37*hashRoom);
+      vec3 blind=vec3(.089,.078,.059)*fabric*(1.-.82*sky);
+      #endif
       totalEmissiveRadiance+=frame*(glaze*reflected+blind)*(1.-.85*uDarkness);
       reflectedLight.directDiffuse*=frame;
       reflectedLight.indirectDiffuse*=frame;

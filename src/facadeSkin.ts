@@ -84,7 +84,7 @@ vec4 roomBehind(vec2 from,vec2 size,float depth,vec3 into,float r){
 //   12 folded precast  13+ campus brick
 export function facadeSkin(night: { value: number }, horizon: { value: T.Texture | null }) {
   const m = finish(new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true }))
-  m.customProgramCacheKey = () => 'facade-v3'
+  m.customProgramCacheKey = () => 'facade-v4'
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, skyUniforms, { uNight: night, gridPower, skyline: horizon, ...weatherUniforms })
     s.vertexShader =
@@ -99,21 +99,118 @@ export function facadeSkin(night: { value: number }, horizon: { value: T.Texture
       skyGlsl +
       townGlass +
       s.fragmentShader
-        .replace('#include <color_fragment>', skin)
+        .replace('#include <color_fragment>', `#ifdef FINE_DETAIL\n${skin}\n#else\n${plainSkin}\n#endif\n`)
         .replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
-          normal=normalize(normal+mat3(viewMatrix)*relief);`
+          #ifdef FINE_DETAIL
+          normal=normalize(normal+mat3(viewMatrix)*relief);
+          #endif
+          `
         )
         .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
+          #ifndef FINE_DETAIL
+          float pane=mask;
+          vec3 glow=mask*(uNight*gridPower*step(.79,r)*vec3(1.,.61,.23)*.8+reflected*.085);
+          #endif
           if(style==14.)totalEmissiveRadiance+=uNight*gridPower*(1.-pane)*vec3(.69,.34,.095)*(.47+.53*cell.y);
           totalEmissiveRadiance+=glow;`
         )
   }
   return m
 }
+
+// The same walls for Low, and Medium on phones: one read of the skyline and
+// flat panes, with no recess, room, relief or stains.
+const plainSkin = `
+#include <color_fragment>
+ vec2 p=vec2(wall.x,mod(wall.y,256.0));
+ float style=floor(wall.y/256.0);
+ vec2 cell=fract(p);
+ float r=fract(sin(dot(floor(p),vec2(16.213,35.97))+seed)*4375.891);
+ float glass=float(style==2.||style==3.||style==10.);
+ vec2 inset=mix(vec2(.18,.17),vec2(.022,.055),glass);
+ if(style==1.)inset=vec2(.105,.23);
+ if(style==4.)inset=vec2(.25,.14);
+ if(style==5.)inset=vec2(.03,.16);
+ if(style==6.)inset=vec2(.09,.11);
+ if(style==7.)inset=vec2(.2,.09);
+ if(style==9.)inset=vec2(.165,.135);
+ if(style==10.)inset=vec2(.037,.18);
+ if(style==11.)inset=vec2(.16,.075);
+ if(style==12.)inset=vec2(.125,.138);
+ if(style>=13.)inset=vec2(.178,.165);
+ vec2 edge=min(cell,1.0-cell);
+ float aa=max(.001,min(.14,fwidth(p.x)+fwidth(p.y)));
+ float opening=min(edge.x-inset.x,edge.y-inset.y);
+ if(style==7.||style==9.)opening=min(opening,.31-length(vec2(cell.x-.5,max(0.,cell.y-.58))));
+ float mask=smoothstep(0.,aa,opening);
+ vec3 viewDir=normalize(wp-cameraPosition);
+ vec3 refl=reflect(viewDir,normalize(wallNormal));
+ float bearing=atan(refl.x,refl.z);
+ // The most prominent surveyed neighbor in this bearing, baked per footprint.
+ vec3 probe=texture2D(skyline, vec2(bearing*.15915494+.5,probeV)).rgb;
+ float range=2400.*probe.g*probe.g;
+ float surfaceY=wp.y+range*refl.y/max(.015,length(refl.xz));
+ float top=400.*probe.r*probe.r-32.;
+ float blur=.75+range*.025;
+ float sky=mix(1.,smoothstep(top-blur,top+blur,surfaceY),step(1.,range));
+ vec3 skyTint=mix(hazeEdge,hazeZenith,smoothstep(.04,.69,refl.y));
+ vec3 neighbor=mix(vec3(.043,.066,.078),vec3(.235,.218,.186),probe.b);
+ float band=abs(fract(surfaceY*.264)-.5);
+ float glassStrip=1.-smoothstep(.26,.44,band);
+ neighbor*=1.-.38*glassStrip*(1.-smoothstep(50.,225.,range));
+ neighbor=mix(neighbor,vec3(.034,.038,.036),smoothstep(.14,.76,-refl.y));
+ vec3 reflected=mix(neighbor*(1.1-.86*uNight),skyTint,sky);
+ vec3 glazing=reflected*(.38+r*.45+glass*.1);
+ float facing=abs(dot(viewDir,normalize(wallNormal)));
+ glazing*=mix(1.38,.72,facing);
+ // Vary the depth visible through individual panes. A high sky
+ // reflection obscures blinds while shaded rooms pick up the street.
+ float room=1.-smoothstep(.04,.74,sky);
+ float blind=1.-smoothstep(.22,.27,abs(r-.46));
+ float lower=.34+.52*fract(r*36.7);
+ float drape=blind*smoothstep(lower-aa,lower+aa,cell.y);
+ float slat=1.-smoothstep(.21,.46,abs(fract(p.y*19.)-.5));
+ vec3 interior=mix(vec3(.021,.035,.047),vec3(.117,.102,.078),r);
+ interior*=1.-.21*slat*(1.-smoothstep(.012,.047,aa));
+ glazing+=room*(1.-uNight)*interior*(.22+.68*drape);
+ glazing*=1.-(1.-glass)*.47*(1.-smoothstep(.0,.088+aa,1.-cell.y-inset.y));
+ if(style==5.) glazing=vec3(.025,.027,.028)+vec3(.02,.017,.014)*step(.48,cell.y);
+ if(style==7.) glazing=mix(vec3(.121,.034,.027),vec3(.025,.061,.11),step(.32,r));
+ if(style==6.) glazing*=mix(.39,1.,smoothstep(.27,.32,cell.y));
+ glazing*=1.-.5*step(.92,cell.y);
+ vec2 row=vec2(p.x*8.+.5*mod(floor(p.y*22.),2.),p.y*22.);
+ float brick=max(step(.94,fract(row.y)),step(.96,fract(row.x)))*float(style==0.||style==8.||style==9.||style==11.)*.22*(1.-smoothstep(12.,56.,distance(wp,cameraPosition)));
+ float border=step(.1,mask)*(1.-smoothstep(0.,.027,min(edge.x-inset.x,edge.y-inset.y)));
+ glazing*=1.-.52*border;
+ glazing*=1.-.52*(1.-smoothstep(0.,.012,abs(cell.x-.5)))*(1.-glass);
+ glazing+=vec3(.065,.058,.051)*smoothstep(.57,.61,cell.y)*step(r,.32);
+ float sill=1.-smoothstep(.0,.052+aa,abs(opening));
+ float shadow=1.-.4*smoothstep(.76,.96,cell.y);
+ if(style==1.||style==4.||style==8.)shadow*=1.-.35*(1.-smoothstep(0.,.033,edge.y));
+ vec3 cladding=diffuseColor.rgb*(1.-brick)*shadow;
+ if(style>=13.){
+   cladding/=mix(1.,shadow,.73);
+   glazing*=vec3(.54,.47,.44);
+   glazing=mix(glazing,cladding*.74,(1.-smoothstep(.013,.022+aa*.22,abs(cell.x-.5)))*(1.-smoothstep(.2,.6,aa)));
+   cladding*=1.-.43*(1.-smoothstep(.012,.04+aa,abs(cell.y-.15)))*step(.16,edge.x);
+ }
+ if(style==12.){
+   float direction=mod(floor(p.y)+floor(p.x),2.)*2.-1.;
+   float fold=smoothstep(-.05,.05,cell.y-.5+direction*(cell.x-.5));
+   cladding*=mix(.68,1.31,fold)*(.76+.57*smoothstep(0.,24.,p.y));
+   glazing*=.8+.2*step(.38,cell.y);
+ }
+ cladding*=1.+sill*.45;
+ cladding*=1.-(style>=13. ? .066 : .26)*(1.-smoothstep(.014,.055,edge.x));
+ glazing*=.60+.40*smoothstep(0.,.1,opening);
+ diffuseColor.rgb=mix(cladding,glazing,mask);
+ diffuseColor.rgb*=.76+.24*smoothstep(0.,1.,p.y);
+ if(style==3.)diffuseColor.rgb*=mix(vec3(1.),vec3(.51,.66,.73),mask);
+`
 
 const skin = `
 #include <color_fragment>
@@ -186,10 +283,7 @@ if(curtain)frameTone=mix(vec3(.07,.075,.08),vec3(.33,.35,.36),step(.5,fract(seed
 
 // The film and the wall maps are read outside the branch: a texture needs its
 // neighbours' coordinates. Everything behind the glass is skipped on masonry.
-vec3 film=vec3(.5,.5,.12);
-#ifdef FINE_DETAIL
-film=texture2D(weatherMap,vec2(at.x+wp.y*.13,at.y)/3.1).rgb;
-#endif
+vec3 film=texture2D(weatherMap,vec2(at.x+wp.y*.13,at.y)/3.1).rgb;
 float day=clamp(hazeEdge.g*1.5,0.,1.);
 vec4 seen=vec4(0.);
 vec3 glow=vec3(0.),coat=vec3(1.);
@@ -233,16 +327,13 @@ vec3 cloth=mix(vec3(.52,.49,.42),vec3(.62,.62,.6),r)*slats;
 interior=mix(interior,cloth*(.34*day+uNight*gridPower*float(on)*.34*bulb),blind);
 vec3 view=interior*(curtain?.45:.86)*coat;
 glow=mix(view,seen.rgb*coat,mirror);
-#ifdef FINE_DETAIL
 float sunGlint=pow(max(0.,dot(mirrored,hazeSun)),900.)*seen.a*smoothstep(0.,.05,hazeSun.y);
 glow+=vec3(1.,.88,.7)*sunGlint*(curtain?9.:5.);
-#endif
 // Dust on the outside of glass nobody has washed since the outbreak.
 float dust=.05+.16*film.b+.1*smoothstep(.5,.75,film.g)+.12*(1.-smoothstep(0.,.18,uvPane.y));
 glow*=1.-dust;
 
 // A few are smashed, a few low ones boarded over.
-#ifdef FINE_DETAIL
 if(homely&&fate<.011&&px<.25){
   vec2 q=(uvPane-vec2(.5,.48))*paneSize;
   float a=atan(q.y,q.x);
@@ -251,17 +342,13 @@ if(homely&&fate<.011&&px<.25){
   float web=1.-smoothstep(.0,.006+px,abs(fract(a*1.75+r+.3*sin(a*3.))-.5)*length(q)*.6);
   glow=mix(glow+.05*web*day,interior*.5+vec3(.006),gone);
 }
-#endif
 }
 float board=homely&&id.y<1.5&&fate>.955?1.:0.;
 
 // ---- the wall ----
 vec3 wallTone=diffuseColor.rgb;
 vec3 relief=vec3(0.);
-vec3 grit=vec3(.5,.5,.12);
-#ifdef FINE_DETAIL
-grit=texture2D(weatherMap,vec2(at.x+wp.y*.07,at.y)/2.3).rgb;
-#endif
+vec3 grit=texture2D(weatherMap,vec2(at.x+wp.y*.07,at.y)/2.3).rgb;
 vec3 aged=texture2D(weatherMap,vec2(at.x+seed*7.,wp.y)/11.7).rgb;
 if(brickwork){
   // Modular brick: 203 mm by 68 mm with its joint, half bond.

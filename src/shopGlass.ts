@@ -27,14 +27,14 @@ export function glassPane(g: Batch, width: number, seed: number) {
 const varying = 'varying vec2 vShop; varying vec3 vShopEye;\n'
 export function shopPaint(night: { value: number }) {
   const m = finish(paint.clone())
-  m.customProgramCacheKey = () => 'street-interiors-v4'
+  m.customProgramCacheKey = () => 'street-interiors-v5'
   m.onBeforeCompile = (s) => {
     s.uniforms.shopAtlas = { value: shopAtlas() }
     s.uniforms.shopNight = night
     s.uniforms.gridPower = gridPower
     Object.assign(s.uniforms, skyUniforms, streetUniforms, { ...weatherUniforms })
     s.vertexShader =
-      'varying vec3 vAge;\n' +
+      '#ifdef FINE_DETAIL\nvarying vec3 vAge;\n#endif\n' +
       varying +
       s.vertexShader.replace(
         '#include <begin_vertex>',
@@ -60,18 +60,19 @@ export function shopPaint(night: { value: number }) {
         '#include <opaque_fragment>',
         `
     if(vShop.x< -100.){
+      vec3 shopAt=cameraPosition-vShopEye;
       vec2 code=vec2(vShop.x+512.,vShop.y);
       vec2 windowUV=clamp((fract(code)-.01)/.98,0.,1.);
       float id=floor(code.x*.25);
       float dimmer=floor(code.y*.005)/28.;
       if(id>12.5){
-        vec3 N=normalize(cross(dFdx(vAge),dFdy(vAge)));
+        vec3 N=normalize(cross(dFdx(shopAt),dFdy(shopAt)));
         vec3 E=normalize(vShopEye);
         N*=sign(dot(N,E));
         vec3 right=normalize(vec3(N.z,0.,-N.x)+1e-6);
         float r=fract(code.y*.005*.371+id*.13);
         vec2 span=vec2(max(.6,mod(floor(code.y*.5),100.)*.5),0.);
-        span.y=clamp(fwidth(vAge.y)/max(1e-6,fwidth(windowUV.y)),.5,6.);
+        span.y=clamp(fwidth(shopAt.y)/max(1e-6,fwidth(windowUV.y)),.5,6.);
         vec3 into=-vec3(dot(E,right),E.y,max(.06,dot(E,N)));
         vec4 box=roomBehind(windowUV*span*vec2(.8,.9)+span*vec2(.1,.05),span,3.6,into,r);
         float day=clamp(hazeEdge.g*1.5,0.,1.);
@@ -79,7 +80,7 @@ export function shopPaint(night: { value: number }) {
         float hem=r<.6?1.-.7*fract(r*13.):2.;
         room=mix(room,vec3(.5,.47,.4)*(.3*day+.25*step(.72,r)*shopNight*gridPower),smoothstep(hem-.01,hem+.01,windowUV.y));
         vec3 bent=reflect(-E,normalize(N+right*(r-.5)*.022+vec3(0.,(fract(r*7.)-.5)*.024,0.)));
-        vec4 seen=townMirror(roadAtlas,streetRowAt(vAge.xz),bent,vAge.y,.012);
+        vec4 seen=townMirror(roadAtlas,streetRowAt(shopAt.xz),bent,shopAt.y,.012);
         float f=.085+.915*pow(1.-clamp(dot(E,N),0.,1.),5.);
         float dirt=.06+.16*ageFine.b+.1*(1.-smoothstep(0.,.15,windowUV.y));
         outgoingLight=mix(room,seen.rgb,f)*(1.-dirt)+outgoingLight*dirt*2.;
@@ -120,7 +121,7 @@ export function shopPaint(night: { value: number }) {
         float falloff=1.-.47*abs(2.*windowUV.y-1.);
         outgoingLight+=vec3(1.,.73,.40)*falloff*gridPower*(.21+1.7*shopNight);
       }else{
-        vec3 N=normalize(cross(dFdx(vAge),dFdy(vAge)));
+        vec3 N=normalize(cross(dFdx(shopAt),dFdy(shopAt)));
         vec3 E=normalize(vShopEye);
         N*=sign(dot(N,E));
         vec3 right=normalize(vec3(N.z,0.,-N.x)+1e-6);
@@ -131,7 +132,7 @@ export function shopPaint(night: { value: number }) {
         float fate=fract(dimmer*7.31+id*.377);
         float day=clamp(hazeEdge.g*1.5,0.,1.);
         vec2 stepUV=max(fwidth(windowUV),vec2(1e-6));
-        float shown=max(fwidth(vAge.x)+fwidth(vAge.z),fwidth(vAge.y));
+        float shown=max(fwidth(shopAt.x)+fwidth(shopAt.z),fwidth(shopAt.y));
         // A room 3 m high and 5 m deep behind the pane. The far wall and the
         // fittings halfway back are drawn; the shell between is a plain box.
         // A door leaf shows a slice of the same room.
@@ -166,7 +167,7 @@ export function shopPaint(night: { value: number }) {
         // The street in the glass, and what a year of nobody leaves on it.
         float r2=fract(fate*31.7+dimmer*3.);
         vec3 bent=reflect(-E,normalize(N+right*(r2-.5)*.016+vec3(0.,(fate-.5)*.018,0.)));
-        vec4 seen=townMirror(roadAtlas,streetRowAt(vAge.xz),bent,vAge.y,.01);
+        vec4 seen=townMirror(roadAtlas,streetRowAt(shopAt.xz),bent,shopAt.y,.01);
         float mirror=.075+.925*pow(1.-clamp(incidence,0.,1.),5.);
         float grime=.05+.2*ageFine.b+.14*smoothstep(.52,.74,ageFine.g)+.2*(1.-smoothstep(0.,.13,windowUV.y));
         vec3 pane=mix(room,seen.rgb,mirror);

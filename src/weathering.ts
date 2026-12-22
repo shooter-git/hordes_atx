@@ -71,14 +71,17 @@ vec2 streetFrame(vec2 site){return vec2(dot(site,vec2(.95354,.30124)),dot(site,v
 // Age for the painted batches, whose surfaces carry nothing but a colour.
 // Projected from the world: walls collect streaks and splash, level faces
 // collect dust and wear. 'aged' leaves the roughness to use further down.
-export const ageVertex = 'vAge=(modelMatrix*vec4(position,1.)).xyz;'
-export const agePars = 'varying vec3 vAge;\n' + weatherGlsl
+// Low goes without: half of every street is painted this way.
+const onlyFine = (glsl: string) => `\n#ifdef FINE_DETAIL\n${glsl}\n#endif\n`
+export const ageVertex = onlyFine('vAge=(modelMatrix*vec4(position,1.)).xyz;')
+export const agePars = onlyFine('varying vec3 vAge;') + weatherGlsl
 export const ageGlsl = `
-float paleness=dot(diffuseColor.rgb,vec3(.3,.6,.1));
-float masonry=smoothstep(.07,.2,paleness);
+float masonry=0.,aged=0.;
 vec3 ageFine=vec3(.5,.5,.12);
-float aged=0.,ageToll=1.,ageWorn=0.;
 #ifdef FINE_DETAIL
+float paleness=dot(diffuseColor.rgb,vec3(.3,.6,.1));
+float ageToll=1.,ageWorn=0.;
+masonry=smoothstep(.07,.2,paleness);
 {
   vec3 faceNow=normalize(cross(dFdx(vAge),dFdy(vAge))+vec3(1e-7));
   float levelFace=smoothstep(.72,.95,abs(faceNow.y));
@@ -93,23 +96,17 @@ float aged=0.,ageToll=1.,ageWorn=0.;
   // Lane paint and pale roofs wear through to what lies under them.
   ageWorn=levelFace*smoothstep(.3,.5,paleness)*smoothstep(.53,.7,ageFine.g*.55+ageWide.g*.3+ageFine.r*.25)*step(.5,faceNow.y*faceNow.y);
 }
-#else
-{
-  // One read of the mottling, slanted so that it never smears on any face.
-  aged=.9*(texture2D(weatherMap,(vAge.xz+vAge.y*vec2(.8,.6))/9.1).g-.5);
-  ageToll=1.+aged*.3*(.35+.65*masonry);
-}
 #endif
 `
-export const ageColor = `
+export const ageColor = onlyFine(`
 diffuseColor.rgb*=ageToll*mix(vec3(1.),vec3(1.02,1.,.96),masonry);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.15,.146,.138),ageWorn*.6);
-`
+`)
 // Masonry is matt and never metallic; dark painted steel keeps its sheen.
-export const ageRough = `
-roughnessFactor=mix(roughnessFactor,.9,masonry)+.12*aged;`
-export const ageMetal = `
-metalnessFactor*=1.-masonry;`
+export const ageRough = onlyFine(`
+roughnessFactor=mix(roughnessFactor,.9,masonry)+.12*aged;`)
+export const ageMetal = onlyFine(`
+metalnessFactor*=1.-masonry;`)
 
 // Fallen leaves on paving: one or none to a cell, thick where the mottling
 // gathers them. Returns colour and cover; fades to nothing before it shimmers.
