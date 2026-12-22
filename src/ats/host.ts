@@ -6,7 +6,6 @@ import { connect } from '@allthespaces/portal'
 import { Sound } from '../audio'
 import { countyPoint } from '../civicGrade'
 import { cfg, Input, loadPrefs } from '../input'
-import type { Downtown } from '../downtown'
 import type { GameView } from '../render'
 import { starts, type Player, type Role, type Simulation } from '../sim'
 import { store } from '../store'
@@ -169,23 +168,18 @@ export async function join() {
      * Builds the view, its city a slice at a time: the app takes a creation
      * that stops answering for a few seconds for a frozen one.
      */
-    async view(sim: Simulation, View: new (sim: Simulation, city?: Downtown) => GameView) {
+    async view(sim: Simulation, View: typeof GameView) {
       // Imported here: the city's modules load after ready().
-      const { Downtown } = await import('../downtown')
-      let steps: Generator<void, void> | undefined
-      const city = new Downtown(sim, (s) => (steps = s))
-      if (steps) await slices(steps)
-      return new View(sim, city)
+      const { slicedView } = await import('../memory')
+      return slicedView(sim, View)
     },
     /**
      * Streams the city in around a point, a slice at a time, dropping each
      * block's copies as it goes, so the page never holds the whole city twice.
      */
     async city(view: GameView, player: Player) {
-      const { lighten } = await import('./memory')
-      const memory = lighten(view)
-      await slices(view.city.streaming(player.x, player.z, cfg.quality, true))
-      memory.fresh()
+      const { slicedCity } = await import('../memory')
+      await slicedCity(view, player.x, player.z, cfg.quality)
       // And makes its shaders, one at a time, before the first frame needs them all.
       const { plainGear, warm } = await import('./warm')
       if (cpu) plainGear(view)
@@ -241,16 +235,6 @@ async function pack(text: string) {
 async function unpack(base64: string) {
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
-}
-
-// Runs steps for about 30 ms at a time, letting the page answer in between.
-async function slices(steps: Generator<unknown, unknown>, budget = 30) {
-  let start = performance.now()
-  for (let r = steps.next(); !r.done; r = steps.next())
-    if (performance.now() - start > budget) {
-      await new Promise((resolve) => setTimeout(resolve))
-      start = performance.now()
-    }
 }
 
 // The renderer's own name: SwiftShader, llvmpipe and the like draw on the processor.

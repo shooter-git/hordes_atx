@@ -1,7 +1,7 @@
 // The city's batches keep their vertex arrays after the graphics card has a
-// copy. Standalone that costs nothing visible; inside All the Spaces the app
-// measures a creation's script memory, and those copies are most of it. This
-// drops the copies the game never reads again, as soon as each batch is built:
+// copy. On a desktop that costs nothing visible. A phone's browser closes a
+// page that holds too much, and inside All the Spaces the app measures a
+// creation's script memory: there those copies are most of it. This drops the copies the game never reads again, as soon as each batch is built:
 // - ground, road and walk batches keep only their positions and indices,
 //   which vehicles settling on them and curb heights read (their rays go
 //   through a stand-in that has nothing else); facades stay whole, for the
@@ -12,11 +12,13 @@
 //   the first vertex of each fixture, kept aside;
 // - the modelled vehicles give up their vertices as they are drawn.
 import * as T from 'three'
-import { asphalt, concrete, earth, facade, fixtureHooks } from '../downtown'
-import { fleetArrays } from '../fleetModel'
-import { countyGarage } from '../garagePlan'
-import type { GameView } from '../render'
-import { cullDecor, type StreetVisibility } from '../streetVisibility'
+import { asphalt, concrete, Downtown, earth, facade, fixtureHooks } from './downtown'
+import { fleetArrays } from './fleetModel'
+import { countyGarage } from './garagePlan'
+import type { GameView } from './render'
+import type { Simulation } from './sim'
+import { slices } from './slices'
+import { cullDecor, type StreetVisibility } from './streetVisibility'
 
 type Piece = [id: string, paint0: number, paint1: number, lamp0: number, lamp1: number]
 type Kept = { buffer?: WebGLBuffer; firsts: Map<number, Float32Array> }
@@ -182,4 +184,22 @@ export function lighten(view: GameView) {
   upload([city.land, city.bands])
   fresh()
   return { fresh }
+}
+
+/** Builds the view with its city a slice at a time, as a host or a phone needs. */
+export async function slicedView(sim: Simulation, View: new (sim: Simulation, city?: Downtown) => GameView) {
+  let steps: Generator<void, void> | undefined
+  const city = new Downtown(sim, (s) => (steps = s))
+  if (steps) await slices(steps)
+  return new View(sim, city)
+}
+
+/**
+ * Streams the city in around a point, a slice at a time, dropping each block's
+ * copies as it goes, so the page never holds the whole city twice.
+ */
+export async function slicedCity(view: GameView, x: number, z: number, quality: number) {
+  const memory = lighten(view)
+  await slices(view.city.streaming(x, z, quality, true))
+  memory.fresh()
 }

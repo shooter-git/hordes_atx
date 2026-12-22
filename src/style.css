@@ -191,6 +191,13 @@ header p {
   font-weight: 600;
   letter-spacing: 0.02em;
 }
+#last-run {
+  max-width: 60ch;
+  margin: 10px 0 0;
+  color: #ffb08c;
+  font-size: 13px;
+  line-height: 1.35;
+}
 nav {
   display: grid;
   gap: 5px;
@@ -1498,4 +1505,14 @@ footer {
   .legend .hint {
     display: none;
   }
+}
+/* On a phone each blurred or animated layer is a full copy of a 3x screen. */
+@media (pointer: coarse) {
+  .tools button,
+  #mobileTop button,
+  #install-guide::backdrop,
+  #reconnect::backdrop,
+  #overlay {backdrop-filter:none}
+  #overlay {background:#060b0dd0}
+  #ashes {display:none}
 }

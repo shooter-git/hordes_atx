@@ -7,7 +7,8 @@ type InstallRequest = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
-export function homeScreen() {
+/** `busy` is true while a run is being played. */
+export function homeScreen(busy: () => boolean = () => false) {
   const guide = $('install-guide') as HTMLDialogElement
   const button = $('install') as HTMLButtonElement
   const mode = matchMedia('(display-mode: standalone)')
@@ -35,7 +36,8 @@ export function homeScreen() {
     status.textContent = 'Saving offline…'
     try {
       const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-      const worker = registration.active ?? registration.installing ?? registration.waiting
+      // The newest one: an update takes over as soon as it has the menu.
+      const worker = registration.installing ?? registration.waiting ?? registration.active
       if (!worker) throw Error()
       if (worker.state !== 'activated') {
         await new Promise<void>((resolve, reject) => {
@@ -47,6 +49,16 @@ export function homeScreen() {
           }
           worker.addEventListener('statechange', changed)
           changed()
+        })
+      }
+      // The rest is 100 MB: a few files at a time, and never during a run.
+      for (let left = 1; left; ) {
+        while (busy()) await new Promise((resolve) => setTimeout(resolve, 2000))
+        left = await new Promise<number>((resolve, reject) => {
+          const { port1, port2 } = new MessageChannel()
+          port1.onmessage = (e: MessageEvent<{ left?: number }>) =>
+            e.data.left === undefined ? reject() : resolve(e.data.left)
+          worker.postMessage('save', [port2])
         })
       }
       status.textContent = 'Offline ready'

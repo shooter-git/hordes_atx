@@ -5,64 +5,93 @@ const prefix = 'hordes-atx:' + encodeURIComponent(scope) + ':'
 const cacheName = prefix + version
 const files = new Map(resources.map(([path, integrity]) => [new URL(path, scope).href, integrity]))
 
-async function install() {
-  const cache = await caches.open(cacheName)
-  const entries = Array.from(files)
-  try {
-    // Fetch static bytes only. An incomplete upload or a full device must
-    // fail installation before the current release is eligible for eviction.
-    for (let i = 0; i < entries.length; i += 6) {
-      const requests = entries.slice(i, i + 6).map(
-        ([url, integrity]) =>
-          new Request(url, {
-            mode: 'same-origin',
-            credentials: 'omit',
-            cache: 'reload',
-            redirect: 'error',
-            referrerPolicy: 'no-referrer',
-            integrity,
-          })
-      )
-      // A connectivity change can cancel a whole group during installation.
-      // Retry only that group, preserving the integrity check on every fetch.
-      for (let attempt = 0; ; attempt++) {
-        try {
-          await cache.addAll(requests)
-          break
-        } catch (error) {
-          if (attempt >= 2 || error?.name !== 'TypeError') throw error
-          await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)))
-        }
+// What the menu needs. Installation saves only this, so an update is in place
+// within seconds even on a phone that can't hold the old build open for long;
+// the other 100 MB follow a few files at a time, when the page asks.
+const shell = /^(?:index\.html|manifest\.webmanifest|assets\/.+)$/
+const checked = ([url, integrity]) =>
+  new Request(url, {
+    mode: 'same-origin',
+    credentials: 'omit',
+    cache: 'reload',
+    redirect: 'error',
+    referrerPolicy: 'no-referrer',
+    integrity,
+  })
+
+async function save(cache, entries, size) {
+  for (let i = 0; i < entries.length; i += size) {
+    const requests = entries.slice(i, i + size).map(checked)
+    // A connectivity change can cancel a whole group during installation.
+    // Retry only that group, preserving the integrity check on every fetch.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await cache.addAll(requests)
+        break
+      } catch (error) {
+        if (attempt >= 2 || error?.name !== 'TypeError') throw error
+        await new Promise((resolve) => setTimeout(resolve, 350 * (attempt + 1)))
       }
     }
+  }
+}
+
+async function install() {
+  const cache = await caches.open(cacheName)
+  try {
+    // An incomplete upload or a full device must fail installation, and leave
+    // the current release as it was.
+    await save(cache, Array.from(files).filter(([url]) => shell.test(url.slice(scope.length))), 6)
   } catch (error) {
     await caches.delete(cacheName)
     throw error
   }
+  await self.skipWaiting()
+}
+
+const older = async () =>
+  (await caches.keys()).filter(
+    (key) => key.startsWith(prefix) && key !== cacheName && /^[a-f0-9]{64}$/.test(key.slice(prefix.length))
+  )
+
+// Save the next few files the cache lacks. The previous release goes only
+// when this one is complete. Returns how many are left.
+async function more() {
+  const cache = await caches.open(cacheName)
+  const kept = new Set((await cache.keys()).map((r) => r.url))
+  const missing = Array.from(files).filter(([url]) => !kept.has(url))
+  await save(cache, missing.slice(0, 4), 2)
+  if (missing.length <= 4) for (const key of await older()) await caches.delete(key)
+  return Math.max(0, missing.length - 4)
 }
 
 self.addEventListener('install', (event) => event.waitUntil(install()))
-
-// Let running sessions finish with their existing worker and matching files.
-self.addEventListener('activate', (event) => {
+self.addEventListener('activate', (event) => event.waitUntil((async () => self.clients.claim())()))
+self.addEventListener('message', (event) => {
+  if (event.data !== 'save') return
+  const [port] = event.ports
   event.waitUntil(
-    (async () => {
-      for (const key of await caches.keys()) {
-        if (
-          key.startsWith(prefix) &&
-          key !== cacheName &&
-          /^[a-f0-9]{64}$/.test(key.slice(prefix.length))
-        )
-          await caches.delete(key)
-      }
-      await self.clients.claim()
-    })()
+    more().then(
+      (left) => port.postMessage({ left }),
+      () => port.postMessage({ failed: true })
+    )
   )
 })
 
 self.addEventListener('fetch', (event) => {
   const request = event.request
   const key = request.url === scope ? new URL('index.html', scope).href : request.url
+  // A page of the previous release, still open, asks for its own code.
+  if (request.method === 'GET' && !files.has(key) && key.startsWith(scope + 'assets/'))
+    return event.respondWith(
+      older().then(async (keys) => {
+        for (const cacheName of keys) {
+          const hit = await caches.match(key, { cacheName })
+          if (hit) return hit
+        }
+        return fetch(request)
+      })
+    )
   if (
     request.method !== 'GET' ||
     !files.has(key) ||

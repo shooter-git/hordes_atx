@@ -21,7 +21,7 @@ All the Spaces build. The host module connects to the app through its SDK
   of about 30 ms at a time, because the app takes a creation that stops answering for a few
   seconds for a frozen one. `Downtown`'s constructor and `streaming()` are generators: on Pages
   they run straight through, as before (the city they build is identical); here the host runs their
-  steps between the page's other work. `src/ats/memory.ts` drops the copies of city geometry the
+  steps between the page's other work. `src/memory.ts` (phones on Pages use it too) drops the copies of city geometry the
   game never reads again once the graphics card has them, and `src/ats/warm.ts` draws each
   material once, alone, into one pixel, one per task, so the first frame of a run finds its
   shaders made.

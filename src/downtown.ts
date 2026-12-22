@@ -183,6 +183,7 @@ import { artsBlock, avenue, inAvenue } from './avenuePlan'
 import { TowerTime } from './towerTime'
 import { FarBuildings } from './farBuildings'
 import { Planting,cullGrove, grove, streetTrees, treePost, beds, boulevard } from './trees'
+import { dropAfterUpload, handheld, lean } from './device'
 import { baked, lampAtlas, lightingReady } from './lighting'
 import * as T from 'three'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
@@ -354,7 +355,9 @@ type Cell = {
   planted: Point[]
   group?: T.Group
   details?: T.Group
-  high: boolean
+  // How it was last built: 0 landmarks only, 1 every building in its plain
+  // form with the streets (phones), 2 in full.
+  level: 0 | 1 | 2
   builtQuality: number
 }
 const size = 240
@@ -415,6 +418,7 @@ export function surfaces(renderer: T.WebGLRenderer, world: World, mobile = false
         loader
           .loadAsync(import.meta.env.BASE_URL + 'surfaces/' + name + '_' + type + '.ktx2')
           .then((t) => {
+            dropAfterUpload(t)
             t.wrapS = t.wrapT = T.RepeatWrapping
             // Keep ordinary trilinear mip filtering on touch devices.
             if (!mobile) t.anisotropy = 4
@@ -643,8 +647,9 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
       coarse=firstEastTerrain(m.geometry,coarse,base)
       m.userData.fine=m.geometry.index
     }
+    let cuts: ArrayLike<number> = coarse
     if(x < -588 && x+dx*10 > -663 && z < 227 && z+dz*10 > 166 && w.buildings.some(b=>b.id===countyGarage)){
-      coarse=garageTerrain(m.geometry,coarse,undefined,save(countyGarage))
+      cuts=garageTerrain(m.geometry,cuts,undefined,save(countyGarage))
       m.userData.fine=m.geometry.index
     }
     for (const p of garages) {
@@ -653,10 +658,10 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
       const rx=(Math.abs(p.dx)*p.length+Math.abs(p.dz)*p.width)*.5,
         rz=(Math.abs(p.dz)*p.length+Math.abs(p.dx)*p.width)*.5
       if(X+rx<=x || X-rx>=x+dx*t.step || Z+rz<=z || Z-rz>=z+dz*t.step)continue
-      coarse=garageTerrain(m.geometry,coarse,p,save(p.building??p.id))
+      cuts=garageTerrain(m.geometry,cuts,p,save(p.building??p.id))
       m.userData.fine=m.geometry.index
     }
-    m.userData.coarse = m.geometry.attributes.position.count>65534 ? new T.Uint32BufferAttribute(coarse,1) : new T.Uint16BufferAttribute(coarse, 1)
+    m.userData.coarse = m.geometry.attributes.position.count>65534 ? new T.Uint32BufferAttribute(cuts,1) : new T.Uint16BufferAttribute(cuts, 1)
   }
   return { group, surface, fills }
 }
@@ -760,7 +765,7 @@ export class Downtown extends T.Group {
           signs: [],
           trees: [],
           planted: [],
-          high: false,
+          level: 0,
           builtQuality: -1,
         })
       return this.cells.get(i)!
@@ -970,28 +975,37 @@ export class Downtown extends T.Group {
     if (this.spans.updateDistance(bank)) this.revision++
     if (this.gardens.updateDistance(park)) this.revision++
     this.water.select(x, z, quality)
-    const far = [1370, 1870, 3540, 4440][quality]
+    const far = lean.on && !quality ? 1000 : [1370, 1870, 3540, 4440][quality]
     const downgrade = quality < this.previousQuality
     this.previousQuality = quality
-    const range = [440, 870, 1430, 2020][quality],
-      detail = [175, 335, 440, 580][quality]
+    // A session after a crash draws less of the distance (src/main.ts).
+    const close = lean.on && !quality ? 0.7 : 1
+    const range = [440, 870, 1430, 2020][quality] * close,
+      // On Low a phone builds only the nearest blocks in full and those beyond
+      // in their plain form: at 240 m a window sill is under a pixel.
+      full = handheld && !quality ? 240 * close : range,
+      detail = [175, 335, 440, 580][quality] * close
     for (const c of this.cells.values()) c.distance = c.extent.distance(x, z)
     const d = (c: Cell) => c.distance
     for (const c of [...this.cells.values()].sort((a, b) => d(a) - d(b))) {
       const distance = d(c),
-        near = distance < range,
+        near = distance < full,
+        plain = !near && distance < range,
+        level = near ? 2 : plain ? 1 : 0,
         high = distance < detail
       // Release cells that cannot contribute to this preset. On a quality
       // drop, skip the usual movement buffer around each detailed ring.
       if (c.group && distance > far + 160) {
         dispose(c.group)
         c.group = undefined
-        c.high = false
+        c.level = 0
         this.revision++
       }
-      const reduce = c.high && distance > range + (quality < c.builtQuality ? 0 : quality ? 350 : 135)
-      if ((!c.group || reduce || (near && !c.high)) && (immediate || n < 3)) {
-        const needed = near || (distance < far + 80 && c.buildings.some(
+      // Moving away, keep a block as it is for a while beyond each ring.
+      const slack = quality < c.builtQuality ? 0 : quality ? 350 : full < range ? 60 : 135
+      const reduce = (c.level === 2 && distance > full + slack) || (c.level === 1 && distance > range + slack)
+      if ((!c.group || reduce || level > c.level) && (immediate || n < 3)) {
+        const needed = near || plain || (distance < far + 80 && c.buildings.some(
           (b) =>
             b.landmark ||
             b.h >= (quality ? 30 : 70) ||
@@ -1005,13 +1019,13 @@ export class Downtown extends T.Group {
         if (c.group) {
           dispose(c.group)
           c.group = undefined
-          c.high = false
+          c.level = 0
           this.revision++
         }
         if (needed) {
-          c.group = yield* this.build(c, near)
+          c.group = yield* this.build(c, near, plain)
           this.settled?.(c.group)
-          c.high = near
+          c.level = level
           c.builtQuality = quality
           this.add(c.group)
           n++
@@ -1079,7 +1093,7 @@ export class Downtown extends T.Group {
     }
     return quality < 2 ? cover?.frustum : undefined
   }
-  *build(c: Cell, near: boolean) {
+  *build(c: Cell, near: boolean, plain = false) {
     const parcels: number[] = []
     const g = new T.Group(),
       mat = new Batch(),
@@ -1123,7 +1137,7 @@ export class Downtown extends T.Group {
       if(near && b.id==='567624')eleventhCafe(mat,this.ground)
       if(near && b.id==='732497')grangerStreet(mat,this.ground,lighting)
       if (
-        !near &&
+        !near && !plain &&
         !b.landmark &&
         b.h < 30 && !custom && b.id !== ninthWest && b.id !== bakery &&
         !isHall(b.id) &&
@@ -1447,7 +1461,7 @@ export class Downtown extends T.Group {
         pieces.push([id, paint0, mat.pos.length / 3, lamp0, lighting.pos.length / 3])
       }
     g.userData.fixtures = pieces
-    if (near)
+    if (near || plain)
       for (const r of c.roads) {
         this.road(r, road, mat, lighting, true)
         yield
@@ -1499,7 +1513,7 @@ export class Downtown extends T.Group {
       if (!(c.group?.userData.fixtures as Piece[] | undefined)?.some((a) => gone.has(a[0]))) continue
       dispose(c.group!)
       c.group = undefined
-      c.high = false
+      c.level = 0
       this.revision++
     }
   }
