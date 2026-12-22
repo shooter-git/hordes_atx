@@ -1,11 +1,13 @@
 import type { Building, Point } from './world'
 import { hash, type Batch } from './mesh'
 import type { Face } from './frontage'
-import { face, windows, stone, pier, shelf, parking, mechanical, type Ground, type Pass } from './lavacaDetails'
-import { probeWindows } from './windowGrid'
+import { face, windows, pier, shelf, mechanical, type Ground, type Pass } from './lavacaDetails'
+import { floodPool, floodWall, lateOffice, openLobby, probeWindows } from './windowGrid'
+import { openDecks, weathered } from './weathered'
 import { lettering } from './rioLetters'
 import { disc, siteProps } from './siteProps'
-import { siteFrame } from './siteFrame'
+import { stalls } from './policeYard'
+import { siteFrame, outward } from './siteFrame'
 import {
   annexRoof,
   annexTop,
@@ -14,6 +16,8 @@ import {
   bed,
   courtRoof,
   courtTop,
+  deckLevels,
+  deckRise,
   dockRoof,
   doorDepth,
   eastSteps,
@@ -32,6 +36,7 @@ import {
   patrolRoof,
   patrolTop,
   policeAngle,
+  policeLamps,
   policeGarage,
   policePoint,
   policeRings,
@@ -43,6 +48,7 @@ import {
 } from './policeHqPlan'
 
 const brick = 0xb99d7f,
+  bricks = [0xb99d7f, 0xb4967a, 0xbea388],
   brickDark = 0x9d846a,
   tan = 0xa98a62,
   cope = 0xc4b094,
@@ -54,7 +60,39 @@ const brick = 0xb99d7f,
   paver = [0xb4aa9b, 0xaca294, 0xb9af9f],
   navy = 0x20315c
 
-const masonry = (f: Face, y: number, Y: number, c = brick) => stone(f, c, y, Y, true)
+type Finish = { lamp?: number; rows?: number[]; c?: number | number[]; cast?: boolean; l?: number; r?: number; d?: number }
+const masonry = (o: Pass, f: Face, y: number, Y: number, w: Finish = {}) =>
+  weathered(f, { y, Y, c: bricks, near: o.near, grade: o.ground, rows: [16.2, 20.4, 24.6, 28.8, 33], ...w })
+// Runs of dirt at uneven spacing below a coping or along a sill.
+function weep(o: Pass, stain: ReturnType<typeof weathered>, l: number, r: number, y: number, seed: number, drop = 1.7) {
+  if (!o.near) return
+  for (let i = 0, t = l + 0.5; t < r - 0.3; i++) {
+    const k = (hash(seed + ':' + i) % 97) / 97
+    stain(t, y, 0.16 + 0.34 * k, drop * (0.55 + 0.6 * k), 0.16 + 0.24 * k)
+    t += 1.5 + 3.6 * ((hash(i + ':' + seed) % 89) / 89)
+  }
+}
+// Light whatever was drawn since vertex `start` as if fittings hung at `lamp`.
+function underLamps(g: Batch, start: number, lamp: number) {
+  for (let i = start; i < g.pos.length / 3; i++) {
+    g.uv[i * 2] = floodWall + 1.3
+    g.uv[i * 2 + 1] = g.pos[i * 3 + 1] - lamp
+  }
+}
+// Repaint what was drawn since `start` as ground under one pool of light.
+function pooled(g: Batch, start: number, u: number, v: number) {
+  const [x, z] = policePoint(u, v)
+  for (let i = start; i < g.pos.length / 3; i++) {
+    g.uv[i * 2] = floodPool + g.pos[i * 3] - x
+    g.uv[i * 2 + 1] = g.pos[i * 3 + 2] - z
+  }
+}
+// A soffit whose fittings run along the middle of its depth.
+function soffit(f: Face, y: number, d: number, D: number, c: number) {
+  f.g.quad(f.at(0, y, d), f.at(f.length, y, d), f.at(f.length, y, D), f.at(0, y, D), c)
+  const h = (D - d) / 2
+  f.g.uv.splice(-8, 8, floodWall, -h, floodWall + f.length, -h, floodWall + f.length, h, floodWall, h)
+}
 // The inside of a parapet and its coping, seen from the roofs around it.
 function parapet(g: Batch, ring: Point[], low: number, top: number, c = brickDark) {
   for (let i = 0; i < ring.length; i++) {
@@ -69,7 +107,7 @@ function ribbon(o: Pass, f: Face, l: number, r: number, y: number, h: number, se
   const m = (l + r) / 2,
     w = r - l,
     n = Math.max(1, Math.round(w / 1.5))
-  windows(f, glass, m, w, y, y + h, d, n, 1, seed)
+  windows(f, glass, m, w, y, y + h, d, n, 1, lateOffice + seed)
   if (!o.near) return
   for (let i = 0; i <= n; i++) f.plate(frame, l + (w * i) / n, y + h / 2, d + 0.03, 0.06, h)
   f.plate(frame, m, y + 0.03, d + 0.035, w, 0.06)
@@ -95,32 +133,34 @@ function front(o: Pass, f: Face) {
   const { near, light } = o,
     L = f.length,
     m = f.m
-  f.plate(tan, m, (towerTop + 35.0) / 2, 0.06, L, towerTop - 35.0)
+  const render = (y: number, Y: number, d: number, lamp?: number) =>
+    weathered(f, { y, Y, d, c: [tan, 0xa3845d, 0xae9069], cast: true, near, lamp })
+  weep(o, render(35, towerTop, 0.06), 0, L, towerTop - 0.01, 71)
   bullnose(f, 0, L, 34.9, 0.06)
   for (const [k, y] of [33.0, 28.75].entries()) {
     ribbon(o, f, 0, L, y, k ? 2.35 : 1.75, 40 + k * 19, -0.35)
-    f.plate(tan, m, y - 0.95, 0.02, L, 1.9)
+    weep(o, render(y - 1.9, y, 0.02), 0, L, y - 0.38, 73 + k, 1.2)
     bullnose(f, 0, L, y - 0.15, 0.02)
     f.g.quad(f.at(0, y, -0.36), f.at(L, y, -0.36), f.at(L, y, 0.02), f.at(0, y, 0.02), tan)
     if (near) f.plate(0x7f6748, m, y - 1.05, 0.035, L, 0.05)
   }
   // Undersides of the two setbacks.
-  f.g.quad(f.at(0, upperSoffit, -lowDepth), f.at(L, upperSoffit, -lowDepth), f.at(L, upperSoffit, 0.02), f.at(0, upperSoffit, 0.02), 0x6f5b42)
+  soffit(f, upperSoffit, -lowDepth, 0.02, 0x8d7657)
   f.plate(tan, m, (26.85 + upperSoffit) / 2, 0.02, L, 26.85 - upperSoffit)
   const d = -lowDepth
   for (const [k, y] of [23.9, 20.0].entries()) {
     ribbon(o, f, 0, L, y, 2.0, 85 + k * 23, d - 0.3)
-    f.plate(tan, m, y - 0.82, d, L, 1.65)
+    weep(o, render(y - 1.645, y + 0.005, d, k ? overhang + 0.2 : undefined), 0, L, y - 0.35, 79 + k, 1)
     bullnose(f, 0, L, y - 0.12, d)
   }
   f.plate(tan, m, (upperSoffit + 25.9) / 2, d, L, upperSoffit - 25.9)
   f.plate(tan, m, 22.3, d - 0.02, L, 0.9)
-  f.g.quad(f.at(0, overhang, -doorDepth), f.at(L, overhang, -doorDepth), f.at(L, overhang, d), f.at(0, overhang, d), 0x5f4e3a)
+  soffit(f, overhang, -doorDepth, d, 0x9a8262)
   if (light) for (let i = 0; i < 4; i++) f.plate(0xffe3b5, ((i + 0.5) * L) / 4, overhang - 0.02, -2.2, 1.1, 0.03, light)
   // Doors: five leaves of a glazed lobby, lit from inside.
   const e = -doorDepth + 0.03,
     base = terrace + 0.03
-  windows(f, 0x39454a, m, L, base, overhang, e, 9, 1, 131)
+  windows(f, 0x39454a, m, L, base, overhang, e, 9, 1, openLobby)
   if (light)
     for (const x of [0.22, 0.42, 0.62, 0.82]) f.plate(0xe8c58c, L * x, overhang - 0.62, e + 0.012, 1.5, 0.14, light)
   if (near) {
@@ -132,28 +172,37 @@ function front(o: Pass, f: Face) {
     f.plate(0xe9e6da, L * 0.27, base + 1.5, e + 0.12, 0.5, 0.66)
     f.plate(0x24406e, L * 0.72, base + 1.62, e + 0.12, 0.42, 0.42)
   }
-  for (const x of [0.33, 0.68]) f.box(tan, L * x, (base + overhang) / 2, d - 0.45, 0.55, overhang - base, 0.55)
+  // The lamps stand in the soffit just behind the two posts.
+  for (const x of [0.33, 0.68]) {
+    const from = f.g.uv.length / 2
+    f.box(tan, L * x, (base + overhang) / 2, d - 0.45, 0.55, overhang - base, 0.55)
+    underLamps(f.g, from, overhang)
+  }
 }
 function banner(o: Pass, f: Face) {
   const L = f.length,
     x = L * 0.5,
     y = 31.6
-  f.plate(navy, x, y, 0.07, L - 1.6, 8.6)
+  weathered(f, { y: y - 4.3, Y: y + 4.3, l: x - L / 2 + 0.8, r: x + L / 2 - 0.8, d: 0.07, c: navy, cast: true, near: false, lamp: y + 4.4 })
   if (!o.near) return
+  const from = f.g.pos.length / 3
   lettering(f, 'ONE AUSTIN', x + 1.6, y + 1.35, 0.09, 1.25, 0xe9edf0)
   f.plate(0xe9edf0, x + 1.6, y + 0.35, 0.09, 12.2, 0.1)
   lettering(f, 'SAFER TOGETHER', x + 1.6, y - 0.75, 0.09, 0.89, 0xe9edf0)
+  underLamps(f.g, from, y + 1.9)
   for (const s of [-1, 1]) f.plate(0x141e38, x + s * (L / 2 - 0.86), y, 0.085, 0.1, 8.6)
 }
 // Precast ribbons on the walls no photograph shows. Dimensions are estimates.
-function plain(o: Pass, f: Face, y: number, top: number, floors: number[], seed: number) {
-  masonry(f, y, top)
+function plain(o: Pass, f: Face, y: number, top: number, floors: number[], seed: number, lamp?: number) {
+  const stain = masonry(o, f, y, top, { lamp, rows: floors.length ? floors.map((h) => h - 0.3) : undefined })
   shelf(f, cope, f.m, f.length, top - 0.24, 0.24, 0.1)
+  weep(o, stain, 0, f.length, top - 0.24, seed + 3, 2.2)
   if (f.length < 5) return
   for (const [i, h] of floors.entries()) {
     if (h < y + 0.8 || h + 1.7 > top) continue
     ribbon(o, f, 1.6, f.length - 1.6, h, 1.55, seed + i * 17, 0.03)
     shelf(f, tan, f.m, f.length - 3.0, h - 0.3, 0.28, 0.13)
+    weep(o, stain, 1.5, f.length - 1.4, h - 0.3, seed + i * 7, 1.3)
     if (o.near) shelf(f, tan, f.m, f.length - 3.0, h + 1.57, 0.16, 0.09)
   }
 }
@@ -167,9 +216,9 @@ function headquarters(o: Pass) {
   parapet(g, r.tower, towerRoof, towerTop)
   // Brick returns either side of the setback, with the dark slot by the glass.
   const slot = T(10)
-  masonry(slot, 13, towerTop)
+  weep(o, masonry(o, slot, 13, towerTop), 0, slot.length - 1.6, towerTop - 0.24, 5, 3)
   shelf(slot, cope, slot.m, slot.length, towerTop - 0.24, 0.24, 0.1)
-  windows(slot, glass, slot.length - 0.85, 1.3, terrace + 0.2, 34.6, 0.03, 1, 5, 19)
+  windows(slot, glass, slot.length - 0.85, 1.3, terrace + 0.2, 34.6, 0.03, 1, 5, lateOffice + 19)
   if (near) for (const x of [slot.length - 1.52, slot.length - 0.18]) slot.plate(frame, x, 24.7, 0.05, 0.08, 19.8)
   for (const p of [r.tower[0], r.tower[1]]) {
     // Cheeks that close the recess at either end.
@@ -177,19 +226,19 @@ function headquarters(o: Pass) {
     g.quad([p[0], terrace - 1.6, p[1]], [q[0], terrace - 1.6, q[1]], [q[0], overhang + 8.1, q[1]], [p[0], overhang + 8.1, p[1]], brickDark)
   }
   const east = T(8)
-  masonry(east, 12.3, towerTop)
+  weep(o, masonry(o, east, 12.3, towerTop, { lamp: 13.4 }), 0, east.length, 27.3, 11, 2.4)
   shelf(east, cope, east.m, east.length, towerTop - 0.24, 0.24, 0.1)
   banner(o, east)
-  masonry(T(9), 12.6, towerTop)
-  masonry(T(1), annexTop - 0.3, towerTop)
-  masonry(T(2), courtRoof, towerTop)
-  masonry(T(3), courtRoof, towerTop)
+  masonry(o, T(9), 12.6, towerTop)
+  masonry(o, T(1), annexTop - 0.3, towerTop)
+  masonry(o, T(2), courtRoof, towerTop)
+  masonry(o, T(3), courtRoof, towerTop)
   plain(o, T(4), 12.2, towerTop, [], 0)
   plain(o, T(5), 12.4, towerTop, storeys, 211)
   plain(o, T(7), 12.4, towerTop, storeys, 251)
   for (let i = 0; i < 5; i++) {
     const f = face(g, r.stair, i)
-    masonry(f, 12.4, 38.55)
+    masonry(o, f, 12.4, 38.55)
     shelf(f, cope, f.m, f.length, 38.31, 0.24, 0.08)
   }
   g.cap(r.stair, 38.5, roof)
@@ -199,16 +248,14 @@ function headquarters(o: Pass) {
   g.cap(r.annex, annexRoof, roof)
   parapet(g, r.annex, annexRoof, annexTop)
   const name = A(8)
-  masonry(name, 12.4, annexTop)
+  weep(o, masonry(o, name, 12.4, annexTop, { lamp: 18.35 }), 0, name.length, annexTop - 0.2, 23, 2.6)
   shelf(name, cope, name.m, name.length, annexTop - 0.2, 0.2, 0.08)
-  lettering(name, 'POLICE HEADQUARTERS', name.m, 17.7, 0.07, 0.325, 0x4a3823, undefined, 0.62)
+  lettering(name, 'POLICE HEADQUARTERS', name.m, 17.62, 0.07, 0.36, 0x2f2215, undefined, 0.72)
   if (light) name.plate(0xffe6bd, name.m, 18.35, 0.16, 5.6, 0.05, light)
-  if (near) for (const y of [16.2, 20.4, 24.6, 28.8]) name.plate(brickDark, name.m, y, 0.012, name.length, 0.035)
   const north = A(0),
     N = north.length
   const lintel = 29.4
-  north.plate(brick, N / 2, (lintel + annexTop) / 2, 0, N, annexTop - lintel)
-  north.g.uv.splice(-8, 8, 1000, 363, 1000 + N / 0.244, 363, 1000 + N / 0.244, 406, 1000, 406)
+  weep(o, masonry(o, north, lintel, annexTop, { rows: [] }), 0, N, annexTop - 0.2, 29, 1.6)
   shelf(north, cope, N / 2, N, annexTop - 0.2, 0.2, 0.08)
   // Three planes step back behind each other under one long lintel.
   const folds = [
@@ -218,14 +265,11 @@ function headquarters(o: Pass) {
     [6.7, N, -1.7],
   ]
   for (const [l, R, d] of folds) {
-    const f = north,
-      u = 1000 + l / 0.244,
-      U = 1000 + R / 0.244
-    f.plate(d < -1 ? brickDark : brick, (l + R) / 2, (12.4 + lintel) / 2, d, R - l, lintel - 12.4)
-    g.uv.splice(-8, 8, u, 153, U, 153, U, 363, u, 363)
+    const f = north
+    masonry(o, f, 12.4, lintel, { l, r: R, d, c: d < -1 ? [brickDark, 0x97805f] : bricks, lamp: d < -1 ? 14.6 : undefined })
     if (d > -1.7) for (const x of [l, R]) g.quad(f.at(x, 12.4, -1.7), f.at(x, 12.4, d), f.at(x, lintel, d), f.at(x, lintel, -1.7), brickDark)
     if (d < -1) {
-      windows(f, glass, R - 0.62, 0.95, 14.2, lintel - 0.5, d + 0.03, 1, 4, 301 + Math.round(l))
+      windows(f, glass, R - 0.62, 0.95, 14.2, lintel - 0.5, d + 0.03, 1, 4, lateOffice + 301 + Math.round(l))
       if (near) f.plate(frame, R - 1.13, 21.6, d + 0.05, 0.07, lintel - 14.8)
     }
   }
@@ -233,11 +277,11 @@ function headquarters(o: Pass) {
   plain(o, A(1), 12.2, annexTop, [], 0)
   plain(o, A(3), lowRoof, annexTop, [23.6, 28.0], 331)
   plain(o, A(4), lowRoof, annexTop, [], 0)
-  masonry(A(5), courtRoof, annexTop)
-  masonry(A(6), courtRoof, annexTop)
+  masonry(o, A(5), courtRoof, annexTop)
+  masonry(o, A(6), courtRoof, annexTop)
   for (const i of [0, 1, 2]) {
     const f = face(g, r.stub, i)
-    masonry(f, i === 2 ? lowRoof : 12, 35.3)
+    masonry(o, f, i === 2 ? lowRoof : 12, 35.3)
     shelf(f, cope, f.m, f.length, 35.06, 0.24, 0.08)
   }
   g.cap(r.stub, 35.25, roof)
@@ -251,7 +295,12 @@ function dock(o: Pass, f: Face, x: number, w: number, y: number, h: number, sign
   }
   for (const s of [-1, 1]) f.box(cope, x + s * (w / 2 + 0.17), y + h / 2, 0.08, 0.34, h, 0.3)
   f.box(cope, x, y + h + 0.24, 0.08, w + 0.68, 0.48, 0.3)
-  if (sign && o.near) lettering(f, sign, x, y + h + 0.24, 0.25, 0.21, 0x3b3126, undefined, 0.55)
+  if (sign) {
+    // White on blue, wide enough to read from the far side of Eighth.
+    f.plate(0x1e3a66, x, y + h + 0.93, 0.13, w + 1.1, 0.78)
+    if (o.near) lettering(f, sign, x, y + h + 0.93, 0.15, (w + 0.7) / sign.length, 0xf1efe6, undefined, 0.95)
+    if (o.light) f.plate(0xfff0d0, x, y + h + 1.38, 0.3, w, 0.05, o.light)
+  }
   if (o.light) f.plate(0xffe2b2, x, y + h - 0.06, 0.28, 0.8, 0.05, o.light)
   if (o.near)
     for (const s of [-1, 1]) {
@@ -275,8 +324,7 @@ function municipal(o: Pass) {
       head = grade + 8.35,
       sill = grade + 4.35,
       w = pitch - 0.74
-    f.plate(brick, f.m, (head + courtTop) / 2, 0, L, courtTop - head)
-    g.uv.splice(-8, 8, 1000, head / 0.081, 1000 + L / 0.244, head / 0.081, 1000 + L / 0.244, courtTop / 0.081, 1000, courtTop / 0.081)
+    weep(o, masonry(o, f, head, courtTop, { rows: [head + 2.6], lamp: head - 0.4 }), 0, L, courtTop - 0.2, 41, 2.4)
     shelf(f, cope, f.m, L, courtTop - 0.2, 0.2, 0.07)
     for (let i = 0; i <= count; i++) {
       const x = Math.min(L - 0.37, Math.max(0.37, i * pitch))
@@ -286,10 +334,10 @@ function municipal(o: Pass) {
     for (let i = 0; i < count; i++) {
       const x = (i + 0.5) * pitch,
         door = names && (i === 2 || i === 3)
-      f.plate(tan, x, (head + sill) / 2, -0.38, w, head - sill)
+      weathered(f, { y: sill, Y: head, l: x - w / 2, r: x + w / 2, d: -0.38, c: names && (i === 2 || i === 3) ? 0xbb9c70 : tan, cast: true, near, lamp: head })
       g.quad(f.at(x - w / 2, sill, -1.7), f.at(x + w / 2, sill, -1.7), f.at(x + w / 2, sill, -0.38), f.at(x - w / 2, sill, -0.38), 0x7b6546)
       g.quad(f.at(x - w / 2, head, -0.38), f.at(x + w / 2, head, -0.38), f.at(x + w / 2, head, 0), f.at(x - w / 2, head, 0), 0x7b6546)
-      windows(f, glass, x, w, grade + 0.5, sill, -1.68, 3, 1, 400 + i * 7)
+      windows(f, glass, x, w, grade + 0.5, sill, -1.68, 3, 1, (door ? openLobby : lateOffice) + 400 + i * 7)
       if (light && door) f.plate(0xffe0ad, x, sill - 0.05, -1.1, 1.4, 0.05, light)
       if (near) {
         for (let j = 0; j <= 3; j++) f.plate(frame, x + w * (j / 3 - 0.5), grade + 2.42, -1.64, 0.07, 3.85)
@@ -300,13 +348,13 @@ function municipal(o: Pass) {
         for (let j = 0; j < 4; j++) {
           const t = x + (j - 1.5) * w * 0.225
           f.plate(0x7b6546, t, sill + 2.25, -0.365, w * 0.155, 1.72)
-          windows(f, glass, t, w * 0.13, sill + 1.45, sill + 3.05, -0.35, 1, 1, 430 + i * 5 + j)
+          windows(f, glass, t, w * 0.13, sill + 1.45, sill + 3.05, -0.35, 1, 1, lateOffice + 430 + i * 5 + j)
         }
       else if (i === 2) {
-        lettering(f, 'MUNICIPAL', x, sill + 2.35, -0.33, 0.33, 0x3f3021, undefined, 0.6)
-        lettering(f, 'COURT', x, sill + 1.88, -0.33, 0.33, 0x3f3021, undefined, 0.6)
+        lettering(f, 'MUNICIPAL', x, sill + 2.55, -0.33, 0.47, 0x21170d, undefined, 0.85)
+        lettering(f, 'COURT', x, sill + 1.75, -0.33, 0.6, 0x21170d, undefined, 0.85)
       } else {
-        disc(f, x, sill + 2.1, -0.34, 0.46, 0x3f3021, near ? 18 : 8)
+        disc(f, x, sill + 2.1, -0.34, 0.62, 0x3f3021, near ? 18 : 8)
       }
       // Planters between the piers; steps at the two door bays.
       const [px, , pz] = f.at(x, 0, 0)
@@ -323,9 +371,10 @@ function municipal(o: Pass) {
   bays(C(1), 5, true)
   const back = [15.6, 20.2]
   plain(o, C(0), 11.8, courtTop, [], 0)
-  plain(o, C(2), 11.8, courtTop, back, 461)
+  // Wall lamps over the lot and the yard light the brick behind them.
+  plain(o, C(2), 11.8, courtTop, back, 461, o.ground(...policePoint(-11, 74.5)) + 5.2)
   plain(o, C(3), 11.8, courtTop, [], 0)
-  plain(o, C(4), 11.8, courtTop, back, 481)
+  plain(o, C(4), 11.8, courtTop, back, 481, o.ground(...policePoint(-3.7, 56)) + 5.2)
   plain(o, C(5), 12.2, courtTop, [], 0)
   plain(o, C(11), dockRoof, courtTop, [], 0)
   plain(o, C(12), dockRoof - 0.4, courtTop, [], 0)
@@ -333,9 +382,9 @@ function municipal(o: Pass) {
   const D = (i: number) => face(g, r.dock, i)
   g.cap(r.dock, dockRoof, roof)
   g.cap(r.link, linkRoof, roof)
-  masonry(face(g, r.link, 1), dockRoof - 0.2, linkRoof + 0.4)
-  masonry(face(g, r.link, 3), lowRoof - 0.2, linkRoof + 0.4)
-  for (const i of [0, 1]) plain(o, D(i), 11.6, dockRoof + 0.4, [], 0)
+  masonry(o, face(g, r.link, 1), dockRoof - 0.2, linkRoof + 0.4)
+  masonry(o, face(g, r.link, 3), lowRoof - 0.2, linkRoof + 0.4)
+  for (const i of [0, 1]) plain(o, D(i), 11.6, dockRoof + 0.4, [], 0, 17)
   const south = D(1)
   dock(o, south, south.m, 4.6, 12.72, 3.6)
   const L = (i: number) => face(g, r.low, i)
@@ -350,24 +399,24 @@ function garage(o: Pass) {
   const { g, near, b } = o,
     r = policeRings(b),
     concrete = 0xb7a78d
-  const foot = 11.6
-  const side = (ring: Point[], i: number, top: number, low = foot, rows = 3) => {
+  // The levels are those of the garage players can drive into: its real decks
+  // show through these openings, so only the gap to its edge is drawn here.
+  const side = (ring: Point[], i: number, top: number, depth: number) => {
     const f = face(g, ring, i)
-    f.plate(brickDark, f.m, (low + 12.4) / 2, 0.03, f.length, 0.9)
-    parking(f, 12.35, top, rows, near, concrete)
+    openDecks(f, { near, foot: 11.4, floors: deckLevels, rise: deckRise, top, depth, concrete, back: false, grade: o.ground })
     shelf(f, cope, f.m, f.length, top - 0.02, 0.16, 0.12)
   }
   const W = garageWest + 1.0,
     E = garageEast + 1.0
-  side(r.decksWest, 0, W)
-  side(r.decksWest, 1, W)
-  side(r.decksWest, 2, W)
-  side(r.decksWest, 3, W)
-  side(r.decksWest, 5, W)
-  side(r.decksEast, 1, E)
-  side(r.decksEast, 4, E)
-  side(r.decksEast, 5, E)
-  masonry(face(g, r.decksEast, 3), lowRoof, E, concrete)
+  side(r.decksWest, 0, W, 0.32)
+  side(r.decksWest, 2, W, 0.32)
+  side(r.decksWest, 3, W, 1.05)
+  side(r.decksWest, 5, W, 0.14)
+  side(r.decksEast, 1, E, 1.0)
+  side(r.decksEast, 4, E, 2.75)
+  side(r.decksEast, 5, E, 0.14)
+  masonry(o, face(g, r.decksWest, 1), 11.4, W, { c: concrete, cast: true })
+  masonry(o, face(g, r.decksEast, 3), 11.4, E, { c: concrete, cast: true })
   const step = face(g, r.decksWest, 4)
   step.plate(concrete, step.m, (garageEast + W) / 2, 0, step.length, W - garageEast)
   g.cap(r.decksWest, garageWest, 0x8f8c84)
@@ -439,13 +488,18 @@ function grounds(o: Pass) {
     [2.7, 7.6],
     [4.98, 5.35],
   ]
+  const court0 = g.pos.length / 3
   g.cap(s.place(slab), terrace + 0.02, paver[0])
   const stone = 0xbcb09c
   s.flight(stone, [northSteps.u, 1.3], [12.4, 1.3], [northSteps.u, northSteps.foot], [17.45, northSteps.foot], terrace + 0.02, 10)
   s.flight(stone, [19.4, eastSteps.V], [19.0, 6.3], [eastSteps.foot + 0.2, eastSteps.V], [eastSteps.foot, 1.75], terrace + 0.02, 8)
   const soil = 0x4d3d2b
-  s.block(brick, s.place(prow), 12.2, 15.15, soil)
-  s.block(brick, s.place(bed), 12, 14.35, soil)
+  pooled(g, court0, 11.2, 9.4)
+  for (const [ring, y, Y] of [[prow, 12.2, 15.15], [bed, 12, 14.35]] as const) {
+    const p = outward(s.place(ring))
+    g.cap(p, Y, soil)
+    for (let i = 0; i < p.length; i++) masonry(o, face(g, p, i), y, Y, { rows: [], lamp: ring === prow ? Y + 0.3 : undefined })
+  }
   if (near) {
     const lip = (ring: Point[], y: number) =>
       ring.forEach(([u, v], i) => {
@@ -470,21 +524,27 @@ function grounds(o: Pass) {
   s.pave(walk, -36.3, -4.7, 1, -2.4, 0.058)
   s.pave(walk, 1, -4.7, 26, northSteps.foot, 0.058)
   s.pave(walk, eastSteps.foot, -2.3, 26.6, 12.4, 0.058)
-  const tar = [0x4c4d50, 0x4b4c4f]
   s.pave([0x99958b, 0x938f86], -43.2, -5.3, -36.3, 10.8, 0.055)
-  s.pave(tar, -3.8, 46.5, 12, 81.8, 0.05, 3)
-  s.pave(tar, 12, 57.2, 23.4, 81.8, 0.05, 3)
-  s.pave(tar, -3.8, 40, 3.6, 46.5, 0.05, 3)
-  s.pave(tar, -73, 65.6, -46.2, 82.4, 0.05, 3)
   s.pave([0x99958b, 0x938f86], 4.2, 81.8, 9.4, 87.2, 0.06)
+  // The asphalt itself is drawn with the streets, in policeYard.ts.
   if (near) {
-    const stripe = (u: number, v: number, U: number, V: number) => s.pave([0xd8d4c4], u, v, U, V, 0.066, 2.4)
+    const stripe = (u: number, v: number, U: number, V: number) => s.pave([0xc9c5b6, 0xbab6a8], u, v, U, V, 0.07, 1.3)
     for (let u = 12.6; u < 23.5; u += 2.7) {
       stripe(u, 58.4, u + 0.1, 63.4)
       stripe(u, 76.4, u + 0.1, 81.4)
     }
     for (let v = 58.6; v < 81; v += 2.7) stripe(-3.6, v, 1.2, v + 0.1)
     for (let u = -72; u < -48; u += 2.7) stripe(u, 77.2, u + 0.1, 82)
+    for (const [u, v, turn] of stalls) s.box(0xb9b3a5, u, s.height(u, v) + 0.11, v, 1.75, 0.13, 0.17, turn)
+  }
+  for (const { at: [u, v], h, arm: [a, b], pole } of policeLamps) {
+    const y = s.height(u + (pole ? 0 : a), v + (pole ? 0 : b)) + h,
+      reach = Math.hypot(a, b),
+      turn = Math.atan2(b, a)
+    if (pole) g.cyl(0x3a4043, ...s.at(u, y - h / 2, v), 0.075, h, 0, 0, near ? 8 : 5)
+    s.box(0x3a4043, u + a / 2, y, v + b / 2, reach, 0.07, 0.07, turn)
+    s.box(0x3a4043, u + a, y, v + b, 0.62, 0.11, 0.3, turn)
+    if (light) s.box(0xfff2d6, u + a, y - 0.065, v + b, 0.52, 0.03, 0.24, turn, light)
   }
   yard(o, s)
 }
@@ -521,7 +581,7 @@ function yard(o: Pass, s: ReturnType<typeof siteProps>) {
   run([gate.U, gate.v - 0.12], [gate.U - gate.open + 0.2, gate.v - 0.12], 0x4c5355, 0.06)
   for (const u of [gate.u - 0.2, gate.U + 0.2]) {
     const y = s.height(u, gate.v)
-    s.box(brick, u, y + 1.3, gate.v, 0.42, 2.8, 0.42)
+    s.box(brickDark, u, y + 1.3, gate.v, 0.42, 2.8, 0.42)
     if (light) s.box(0xffe0a8, u, y + 2.86, gate.v, 0.2, 0.2, 0.2, 0, light)
   }
   if (!near) return
@@ -566,7 +626,22 @@ function eighthGarage(o: Pass) {
         low = o.ground(x, z)
       f.plate(concrete, f.m, low - 0.1, 0.02, f.length, 1.3)
       if (f.length < 4.2) f.plate(concrete, f.m, (low + top) / 2, 0.01, f.length, top - low)
-      else parking(f, low + 0.4, top, Math.max(2, Math.round((top - low) / 3)), near, concrete)
+      else {
+        const rows = Math.max(2, Math.round((top - low) / 3)),
+          rise = (top - 1 - low) / rows
+        openDecks(f, {
+          near,
+          foot: low - 0.6,
+          floors: Array.from({ length: rows }, (_, k) => low + 0.1 + k * rise),
+          rise,
+          top,
+          depth: 6.4,
+          concrete,
+          back: true,
+          light: o.light,
+          grade: o.ground,
+        })
+      }
       shelf(f, cope, f.m, f.length, top - 0.03, 0.15, 0.1)
     }
   }

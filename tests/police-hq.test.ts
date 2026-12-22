@@ -14,6 +14,8 @@ import { courtsPoint, floor } from '../src/civilCourtsPlan'
 import {
   annexRoof,
   courtRoof,
+  deckLevels,
+  deckRise,
   eastSteps,
   fence,
   garageEast,
@@ -25,12 +27,16 @@ import {
   policeGarage,
   policeHqPlates,
   policeId,
+  policeLamps,
   policePoint,
   policePosts,
   policeRings,
   terrace,
   towerRoof,
 } from '../src/policeHqPlan'
+import { parkingInterior } from '../src/parkingInterior'
+import { policeYard, stalls } from '../src/policeYard'
+import { floodBrick, floodPool, floodWall } from '../src/windowGrid'
 import type { Point } from '../src/world'
 import { building, check, put, visit, walk, world } from './guardedWalk'
 
@@ -45,14 +51,14 @@ const model = (id: string, near: boolean) => {
 }
 test('Headquarters and both garages are sound, bounded meshes at both distances', () => {
   for (const [id, near, most] of [
-    [policeId, true, 9600],
+    [policeId, true, 12200],
     [policeId, false, 3800],
-    [policeGarage, true, 1300],
+    [policeGarage, true, 3900],
     [policeGarage, false, 800],
   ] as const) {
     const { g, light } = model(id, near)
     check(g, most, id + near)
-    check(light, 120, id + near + ' lamps')
+    check(light, 180, id + near + ' lamps')
   }
 })
 test('The named volumes tile the City outline without gaps', () => {
@@ -184,4 +190,66 @@ test('Older saves stand on the new steps and plaza; ids and order do not change'
   const saved = sim.save()
   sim.load(saved)
   assert.equal(sim.save(), saved)
+})
+
+test('The garage openings line up with the decks players can enter, and show them', () => {
+  const site = parkingSites.find((p) => p.id === policeId)!
+  assert.deepEqual(deckLevels, Array.from({ length: site.levels }, (_, k) => +(site.base + k * site.rise).toFixed(2)))
+  assert.equal(deckRise, site.rise)
+  const { g } = model(policeId, true)
+  parkingInterior(site, g, new Batch(), city.ground, true)
+  const tree = new MeshBVH(g.geo())
+  // Level sight lines from outside the west wall, at eye height on each deck.
+  for (const deck of deckLevels) {
+    let open = 0
+    for (let v = 20; v < 60; v += 0.5) {
+      const [x, z] = policePoint(-84, v),
+        [X, Z] = policePoint(-74, v)
+      const ray = new Ray(new Vector3(x, deck + 1.5, z), new Vector3(X - x, 0, Z - z).normalize())
+      if ((tree.raycastFirst(ray, DoubleSide)?.distance ?? 99) > 5) open++
+    }
+    assert.ok(open > 40, 'only ' + open + ' of 80 sight lines enter the deck at ' + deck)
+  }
+})
+test('The yard is street asphalt just above the grade, with its stops and lamps clear of the drive', () => {
+  for (const near of [true, false]) {
+    const road = new Batch()
+    policeYard(road, city.ground, near)
+    check(road, near ? 1500 : 60, 'yard')
+    for (let i = 0; i < road.pos.length; i += 3) {
+      const lift = road.pos[i + 1] - city.ground(road.pos[i], road.pos[i + 2])
+      assert.ok(lift > 0.04 && lift < 0.07, 'paving floats by ' + lift)
+      // Above 900 the asphalt would read a coordinate as a traffic lane.
+      assert.ok(road.uv[(i / 3) * 2] < 900)
+    }
+  }
+  const inDrive = (u: number, v: number) => u > gate.u - 0.4 && u < gate.U + 0.4 && v > 40 && v < 88
+  for (const [u, v] of stalls) assert.ok(!inDrive(u, v) && !inDrive(u + 0.9, v) && !inDrive(u - 0.9, v))
+  // A pole adds no obstacle of its own, so it has to stand in the fence.
+  for (const { at: [u, v], pole } of policeLamps) {
+    assert.ok(!inDrive(u, v))
+    if (!pole) continue
+    const gap = Math.min(...fence.flatMap((line) => line.slice(1).map(([U, V], i) => {
+      const [a, b] = line[i],
+        t = Math.max(0, Math.min(1, ((u - a) * (U - a) + (v - b) * (V - b)) / ((U - a) ** 2 + (V - b) ** 2)))
+      return Math.hypot(u - a - (U - a) * t, v - b - (V - b) * t)
+    })))
+    assert.ok(gap < 0.15, 'a lamp pole stands ' + gap + ' m from the fence')
+  }
+})
+test('Walls and floors lit at night stay inside the ranges the shader reserves', () => {
+  for (const near of [true, false]) {
+    const { g } = model(policeId, near)
+    let brick = 0,
+      pool = 0
+    for (let i = 0; i < g.uv.length; i += 2) {
+      const u = g.uv[i]
+      if (u < 14000) continue
+      assert.ok(u < 18000)
+      if (u >= floodBrick && u < 16000) brick++
+      else if (u >= floodPool - 40) pool++
+      else assert.ok(u >= floodWall - 0.01 && u < 17000, 'stray ' + u)
+    }
+    assert.ok(brick > 20 && pool > 20)
+  }
 })
