@@ -4,6 +4,7 @@ import {westEighthSigns,westEighthSignPosts} from './westEighthSigns'
 import {westNinthSigns,westNinthSignPosts} from './westNinthSigns'
 import { isWaterloo, waterlooPosts } from './waterlooPlan'
 import { isRaineyRow, raineyRowPosts } from './raineyRowPlan'
+import { cornerId as sixthCorner, eastSixthPosts, isEastSixth } from './eastSixthPlan'
 import {westSeventhHillStripes} from './westSeventhHillStreet'
 import {westEighthStripes} from './westEighthStreet'
 import {westNinthStripes} from './westNinthStreet'
@@ -847,6 +848,7 @@ export class Downtown extends T.Group {
     for (const b of w.buildings) {
       if (b.id==='552344') posts.push(...rioStreetPosts())
       if (isWaterloo(b.id)) posts.push(...waterlooPosts())
+      if (isEastSixth(b.id)) posts.push(...eastSixthPosts(b.id))
       if (isRaineyRow(b.id)) posts.push(...raineyRowPosts(b.id))
       if (isRioVilla(b.id)) posts.push(...rioVillaPosts(b))
       if(isWestNinthNorth(b.id)) posts.push(...westNinthNorthPosts(b))
@@ -1786,7 +1788,7 @@ export class Downtown extends T.Group {
     for (const room of this.rooms) {
       // The interactive points lie on the walk in front of the custom
       // glass entrances. Do not place a second freestanding door there.
-      if (room.id === austonian || room.id === frostId || room.id === '466199') continue
+      if (room.id === austonian || room.id === frostId || room.id === '466199' || room.id === sixthCorner) continue
       if (room.id === countyGarage || room.id === civicBlock || room.id === plant || room.name === 'capitol') continue // custom portico
       const { door: p } = room
       if (Math.abs(p.x - c.x) >= size / 2 || Math.abs(p.z - c.z) >= size / 2) continue

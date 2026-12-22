@@ -1,3 +1,4 @@
+import { cornerId, rows } from './eastSixthPlan'
 import { guadStack, skylineDeck } from './guadStackPlan'
 import { avenue } from './avenuePlan'
 import { east, eastId } from './jacintoSecondPlan'
@@ -27,5 +28,6 @@ export const streetDecks = new Map([
   [northId, landing(upper, 5, 264.3, 754.3, 30.520677625)],
   [seventyId, landing(towers[seventyId].plates, 2, 608, 1688, 134.1)],
   [windsorId, landing(towers[windsorId].plates, 1, 658, 1964, 111.36)],
+  [cornerId, landing(rows[cornerId].plates, 0, 559.7, 755.8, 25.606963200000003)],
   [annexId, landing(annex, 0, 132.4, 1439.3, 22.77766035)],
 ])

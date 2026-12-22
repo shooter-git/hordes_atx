@@ -139,12 +139,15 @@ export function stack(
       l = t - w / 2,
       r = t + w / 2
     f.plate(slab, t, y + 0.03, depth, w, 0.24)
-    f.g.quad(f.at(l, y - 0.09, 0), f.at(r, y - 0.09, 0), f.at(r, y - 0.09, depth), f.at(l, y - 0.09, depth), 0x8f8c84)
+    if (near) f.g.quad(f.at(l, y - 0.09, 0), f.at(r, y - 0.09, 0), f.at(r, y - 0.09, depth), f.at(l, y - 0.09, depth), 0x8f8c84)
     f.plate(guard, t, y + 0.66, depth - 0.05, w - 0.08, 0.96)
     if (!near) continue
-    f.plate(slab, t, y + 1.17, depth - 0.02, w, 0.06)
+    // Seen from the street, the rail caps and slab ends of high floors are
+    // thinner than a pixel.
+    const low = y < 55
+    if (low) f.plate(slab, t, y + 1.17, depth - 0.02, w, 0.06)
     for (const x of [l, r]) {
-      f.g.quad(f.at(x, y - 0.09, 0), f.at(x, y - 0.09, depth), f.at(x, y + 0.15, depth), f.at(x, y + 0.15, 0), slab)
+      if (low) f.g.quad(f.at(x, y - 0.09, 0), f.at(x, y - 0.09, depth), f.at(x, y + 0.15, depth), f.at(x, y + 0.15, 0), slab)
       f.g.quad(f.at(x, y + 0.18, 0), f.at(x, y + 0.18, depth), f.at(x, y + 1.14, depth), f.at(x, y + 1.14, 0), guard)
     }
   }
@@ -161,11 +164,11 @@ export function coping(g: Batch, p: BrazosPlate, c: number, h: number, near: boo
 // Low planting in a trough along a wall or terrace edge.
 export function planter(f: Face, t: number, y: number, d: number, w: number, trough: number, near: boolean, seed: number) {
   f.box(trough, t, y, d, w, 0.55, 0.7)
-  const n = Math.max(1, Math.round(w / (near ? 1.5 : 4)))
+  const n = Math.max(1, Math.round(w / (near ? (y > 24 ? 2.6 : 1.5) : 4)))
   for (let i = 0; i < n; i++) {
     const [x, h, z] = f.at(t + ((i + 0.5) / n - 0.5) * w, y + 0.42, d + 0.06)
     const k = noise(i, seed, 3)
-    f.g.oval([0x3d5a2d, 0x52703a, 0x68803f][Math.floor(k * 3)], x, h, z, 0.5 + k * 0.5, 0.35 + k * 0.4, 0.5, 0, k * 3, 0, true)
+    f.g.oval([0x3d5a2d, 0x52703a, 0x68803f][Math.floor(k * 3)], x, h, z, (y > 24 ? 0.85 : 0.5) + k * 0.5, 0.35 + k * 0.4, 0.5, 0, k * 3, 0, true)
   }
 }
 // Storeys of parked cars behind spandrels: a dark void, edge beams and lamps.

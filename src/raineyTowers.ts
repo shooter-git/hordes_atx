@@ -307,7 +307,13 @@ const builders: Record<string, (k: Kit) => void> = {
         for (let q = 0; q < n; q++) {
           const d = 0.5 + 1.1 * noise(q, j, i)
           f.plate([leaf, 0x5c7a3a, 0x37532a][q % 3], t - w / 2 + ((q + 0.5) * w) / n, y + 0.25 - d / 2, 0.88, (w / n) * 1.15, d)
-          if (near) f.g.oval(leaf, ...f.at(t - w / 2 + ((q + 0.5) * w) / n, y + 0.36, 0.5), 0.42, 0.3, 0.5, 0, q, 0, true)
+          // A leaning sheet of leaves closes the trough from below.
+          if (near) {
+            const a = t - w / 2 + (q * w) / n,
+              b = a + w / n,
+              h = y + 0.45 + 0.35 * noise(q, i, j)
+            f.g.quad(f.at(a, y + 0.2, 0.86), f.at(b, y + 0.2, 0.86), f.at(b, h, 0.4), f.at(a, h, 0.4), [0x5c7a3a, leaf, 0x4f6d35][q % 3])
+          }
         }
         if (j < 8 && near) {
           // A thin sloping rib joins one trough to the next.

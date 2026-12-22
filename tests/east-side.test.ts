@@ -3,13 +3,15 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
 import { Batch } from '../src/mesh'
-import { avenue } from '../src/avenuePlan'
+import { avenue, inAvenue } from '../src/avenuePlan'
 import { isRaineyRow, raineyRowPlates, raineyRowPosts, rowCleared } from '../src/raineyRowPlan'
 import { raineyRowDisplays, raineyRowExterior } from '../src/raineyRow'
 import { isRaineyTower, raineyTowerHeight, raineyTowerPlates } from '../src/raineyTowersPlan'
 import { raineyTowerDisplays, raineyTowerExterior } from '../src/raineyTowers'
 import { isVenue, venuePlates } from '../src/redRiverPlan'
 import { redRiverDisplays, redRiverExterior } from '../src/redRiver'
+import { barriers, eastSixthPlates, eastSixthPosts, isEastSixth, rows } from '../src/eastSixthPlan'
+import { eastSixthDisplays, eastSixthExterior } from '../src/eastSixth'
 import { creekBridge, isWaterloo, skywalk, waterlooCleared, waterlooDeck, waterlooPlates, waterlooPosts } from '../src/waterlooPlan'
 import { waterlooExterior } from '../src/waterloo'
 import { arenaId, isWaterlooBlock, waterlooBlockHeight, waterlooBlockPlates } from '../src/waterlooBlocksPlan'
@@ -33,11 +35,12 @@ type Set = {
   far: number
 }
 const sets: Record<string, Set> = {
-  'Rainey towers': { count: 18, matches: isRaineyTower, plates: raineyTowerPlates, exterior: raineyTowerExterior, displays: raineyTowerDisplays, y: 9, near: 145000, far: 52000 },
-  'Rainey bars': { count: 40, matches: isRaineyRow, plates: raineyRowPlates, exterior: raineyRowExterior, displays: raineyRowDisplays, y: 9, near: 60000, far: 6500 },
+  'Rainey towers': { count: 18, matches: isRaineyTower, plates: raineyTowerPlates, exterior: raineyTowerExterior, displays: raineyTowerDisplays, y: 9, near: 100000, far: 46000 },
+  'Rainey bars': { count: 40, matches: isRaineyRow, plates: raineyRowPlates, exterior: raineyRowExterior, displays: raineyRowDisplays, y: 9, near: 31000, far: 6500 },
   'Waterloo Park': { count: 1, matches: isWaterloo, plates: waterlooPlates, exterior: waterlooExterior, y: 15, near: 28000, far: 3400 },
   'Park blocks': { count: 9, matches: isWaterlooBlock, plates: waterlooBlockPlates, exterior: waterlooBlockExterior, displays: waterlooBlockDisplays, y: 22, near: 60000, far: 20000 },
   'Convention hotels': { count: 2, matches: isConventionHotel, plates: conventionHotelPlates, exterior: conventionHotelExterior, displays: conventionHotelDisplays, y: 10, near: 24000, far: 7500 },
+  'East Sixth rows': { count: 7, matches: isEastSixth, plates: eastSixthPlates, exterior: eastSixthExterior, displays: eastSixthDisplays, y: 14.2, near: 60000, far: 5000 },
   'Red River rooms': { count: 9, matches: isVenue, plates: venuePlates, exterior: redRiverExterior, displays: redRiverDisplays, y: 14.5, near: 28000, far: 4600 },
 }
 const finite = (g: Batch) => {
@@ -143,4 +146,31 @@ test('Posts of the bars stand clear of their own walls and trees keep off the ya
   for (const { r } of posts) assert.ok(r > 0 && r < 1.5)
   assert.ok(rowCleared(avenue(675, 1628)))
   assert.ok(!rowCleared(avenue(500, 1618)))
+})
+
+test('Sixth Street barriers leave ways through and stand clear of the roadway and wrecks', () => {
+  const list = Object.keys(rows).flatMap(barriers)
+  assert.ok(list.length > 80)
+  for (const b of list) {
+    for (const q of list) if (q.u === b.u && q !== b) assert.ok(Math.abs(q.v - b.v) > 8, 'two lanes stay open')
+    assert.ok(Math.hypot(b.u - 431.4, b.v - 790.7) >= 5 && Math.hypot(b.u - 471.5, b.v - 783.6) >= 5)
+  }
+  // No unbroken run is longer than three blocks.
+  for (const s of [-1, 1]) {
+    const us = list.filter((b) => Math.sign(b.v - 786.5) === s).map((b) => b.u).sort((a, b) => a - b)
+    for (let i = 3; i < us.length; i++) assert.ok(us[i] - us[i - 3] > 9.4)
+  }
+  // Every post stands on open pavement, outside the solid parts of the rows.
+  for (const id of Object.keys(rows))
+    for (const { x, z, r } of eastSixthPosts(id)) {
+      const [u, v] = inAvenue(x, z)
+      assert.ok(r < 0.4)
+      for (const [ring, base] of rows[id].plates) {
+        if (base !== null) continue
+        const p = ring.map(([a, b]) => inAvenue(a, b)),
+          U = p.map((q) => q[0]),
+          V = p.map((q) => q[1])
+        assert.ok(u < Math.min(...U) || u > Math.max(...U) || v < Math.min(...V) || v > Math.max(...V), [id, u, v].join())
+      }
+    }
 })

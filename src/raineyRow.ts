@@ -1,6 +1,6 @@
 import { avenue } from './avenuePlan'
 import { face, lamp, textured, type Ground } from './brazosFacade'
-import type { Face } from './frontage'
+import { radial, type Face } from './frontage'
 import type { Batch, V } from './mesh'
 import { display } from './shopGlass'
 import {
@@ -37,14 +37,17 @@ function front(g: Batch, h: House): Face {
 }
 const along = (h: House, v: number) => (h.side === 1 ? v - h.body[1] : h.body[3] - v)
 
-// Overlapping boards: one sheet with a thin shadow under each lap.
+// Overlapping boards, one quad. The city shader draws and filters the laps.
+const lap = (t: number, y: number) => [1000 + (t + 1) / 3.6, y / 0.17],
+  shake = (t: number, y: number) => [1000 + (t + 1) / 0.3, y / 0.21]
+// Upright ribs or battens on the wall panel drawn last.
+function ribbed(f: Face, pitch: number) {
+  const n = 1000 + Math.round(f.length / pitch)
+  f.g.uv.splice(-8, 8, 1000, 0.3, n, 0.3, n, 0.7, 1000, 0.7)
+}
 function siding(f: Face, c: number, lo: number, hi: number, near: boolean, a = 0, b = f.length) {
-  const w = b - a,
-    m = (a + b) / 2
-  f.plate(c, m, (lo + hi) / 2, 0, w, hi - lo)
-  if (!near) return
-  const shade = darker(c, 0.72)
-  for (let y = lo + 0.17; y < hi; y += 0.17) f.plate(shade, m, y, 0.012, w, 0.022)
+  f.plate(c, (a + b) / 2, (lo + hi) / 2, 0, b - a, hi - lo)
+  if (near) f.g.uv.splice(-8, 8, ...lap(a, lo), ...lap(b, lo), ...lap(b, hi), ...lap(a, hi))
 }
 export function darker(c: number, k: number) {
   const q = (s: number) => Math.round(((c >> s) & 255) * k) << s
@@ -55,17 +58,8 @@ function pediment(f: Face, c: number, a: number, b: number, y: number, rise: num
   const m = (a + b) / 2
   f.g.quad(f.at(a, y, d), f.at(b, y, d), f.at(m, y + rise, d), f.at(m, y + rise, d), c)
   if (!near) return
-  const step = shingle ? 0.21 : 0.17,
-    shade = darker(c, shingle ? 0.6 : 0.72)
-  for (let h = step; h < rise - 0.1; h += step) f.plate(shade, m, y + h, d + 0.012, (b - a) * (1 - h / rise), shingle ? 0.035 : 0.022)
-  if (shingle) {
-    let row = 0
-    for (let h = 0; h < rise - 0.3; h += step, row++) {
-      const w = (b - a) * (1 - (h + step) / rise)
-      for (let t = m - w / 2 + (row % 2) * 0.2; t < m + w / 2; t += 0.42)
-        f.plate(shade, t, y + h + step / 2, d + 0.013, 0.02, step)
-    }
-  }
+  const at = shingle ? shake : lap
+  f.g.uv.splice(-8, 8, ...at(a, y), ...at(b, y), ...at(m, y + rise), ...at(m, y + rise))
 }
 // Two slopes with the ridge running into the lot, fascias and an underside.
 export function gable(f: Face, c: number, trim: number, a: number, b: number, eave: number, rise: number, d0: number, d1: number, near: boolean, metal = false, over = 0.5) {
@@ -128,7 +122,10 @@ export function festoon(k: Kit, p: V, q: V, sag = 0.5, pitch = 0.75) {
     const a = at(i),
       b = at(i + 1)
     k.g.quad(a, b, [b[0], b[1] + 0.022, b[2]], [a[0], a[1] + 0.022, a[2]], 0x1d1d1d)
-    if (i) (k.l ?? k.g).oval(bulb, a[0], a[1] - 0.07, a[2], 0.03, 0.042, 0.03, 0, 0, 0, true)
+    // Two crossed diamonds read as a round bulb at a fifth of the triangles.
+    if (i && k.l)
+      for (const [e, o] of [[0.034, 0], [0, 0.034]])
+        k.l.quad([a[0] - e, a[1] - 0.07, a[2] - o], [a[0], a[1] - 0.12, a[2]], [a[0] + e, a[1] - 0.07, a[2] + o], [a[0], a[1] - 0.02, a[2]], bulb)
   }
 }
 function board(k: Kit, f: Face, word: string, t: number, y: number, d: number, size: number, c = dark, ink = 0xf4e6c4) {
@@ -175,7 +172,10 @@ function porch(k: Kit, h: House, f: Face, ground: Ground) {
     [x, , z] = f.at(m, 0, depth + 0.4),
     low = ground(x, z)
   f.box(0x8d8a82, m, (y + low - 0.5) / 2, depth / 2, b - a, y - low + 0.5, depth)
-  if (near) for (let d = 0.12; d < depth; d += 0.24) f.box(0x857562, m, y + 0.015, d, b - a, 0.03, 0.21)
+  if (near) {
+    f.g.quad(f.at(a, y + 0.02, depth), f.at(b, y + 0.02, depth), f.at(b, y + 0.02, 0), f.at(a, y + 0.02, 0), 0x857562)
+    f.g.uv.splice(-8, 8, ...lap(a, depth * 0.71), ...lap(b, depth * 0.71), ...lap(b, 0), ...lap(a, 0))
+  }
   // Tapered posts on masonry piers.
   const beam = y + (own ? 2.55 : 2.4)
   for (const t of b - a > 7.5 ? [a + 0.35, m, b - 0.35] : [a + 0.35, b - 0.35]) {
@@ -212,7 +212,12 @@ function porch(k: Kit, h: House, f: Face, ground: Ground) {
     for (let t = s; t <= e; t += 0.15) f.plate(h.trim, t, y + 0.52, depth - 0.3, 0.035, 0.66)
   }
   const steps = Math.max(1, Math.ceil((y - low) / 0.17))
-  for (let i = 0; i < steps; i++) f.box(0x9c988e, m, y - 0.17 * (i + 1) + 0.02, depth + 0.16 + i * 0.3, 1.5, 0.17, 0.34)
+  for (let i = 0; i < steps; i++) {
+    const h = y - 0.17 * i - 0.06,
+      d = depth + 0.33 + i * 0.3
+    f.plate(0x8a867d, m, h - 0.085, d, 1.5, 0.17)
+    f.g.quad(f.at(m - 0.75, h, d), f.at(m + 0.75, h, d), f.at(m + 0.75, h, d - 0.34), f.at(m - 0.75, h, d - 0.34), 0x9c988e)
+  }
   if (k.l) lamp(f, k.l, m, beam - 0.05, depth / 2, 0.24)
 }
 function house(k: Kit, h: House, ground: Ground, seed: number) {
@@ -239,7 +244,7 @@ function house(k: Kit, h: House, ground: Ground, seed: number) {
     const m = f.m,
       a = top + h.rise * 0.42
     f.plate(h.trim, m, a, 0.05, 1.3, 0.72)
-    for (let j = 0; j < 5; j++) f.box(darker(h.trim, 0.72), m, a - 0.22 + j * 0.11, 0.09, 1.08, 0.03, 0.08, 0.6)
+    for (let j = 0; j < 5; j++) f.plate(darker(h.trim, 0.6), m, a - 0.22 + j * 0.11, 0.06, 1.08, 0.045)
   }
   const p = h.porch
   if (p) {
@@ -351,8 +356,8 @@ function terrace(k: Kit) {
   for (const [i, s] of sides.entries()) {
     textured(s, 0x5b5c5a, s.m, 8.5, 18.6, 0, s.length)
     s.plate(timber, s.m, 14.95, 0.06, s.length, 0.5)
-    if (near) for (let t = 0.2; t < s.length; t += 0.3) s.plate(darker(timber, i ? 0.8 : 1), t, 16.9, 0.08, 0.22, 3.4)
-    else s.plate(timber, s.m, 16.9, 0.08, s.length, 3.4)
+    s.plate(darker(timber, i ? 0.8 : 1), s.m, 16.9, 0.08, s.length, 3.4)
+    if (near) ribbed(s, 0.3)
     if (i) for (let t = 3; t < s.length - 2; t += 5) glazing(s, 0x3a4a52, t, 15.8, 17.8, 0.14, 2.4, 2, 1, 90 + t + i * 31)
   }
   g.cap([avenue(658.8, 1580), avenue(658.8, 1595.4), avenue(687.6, 1595.4), avenue(687.6, 1580)], 18.6, 0x857562)
@@ -397,9 +402,8 @@ function trailer(k: Kit, [u, v, w, y, way, c, word]: [number, number, number, nu
   f.plate(darker(c, 0.7), f.m, y + 0.82, 0.01, w, 0.4)
   f.box(0x3c3e3f, f.m, y + 0.5, -1.15, w - 0.2, 0.2, 1.9)
   for (const t of [w * 0.42, w * 0.6]) {
-    const [x, , z] = f.at(t, 0, 0.02)
-    g.oval(0x1d1e1f, x, y + 0.36, z, 0.36, 0.36, 0.16)
-    g.oval(0xa9acad, x, y + 0.36, z, 0.17, 0.17, 0.2)
+    radial(f, 0x1d1e1f, t, y + 0.36, 0.05, 0.36, 0.36)
+    radial(f, 0xa9acad, t, y + 0.36, 0.07, 0.17, 0.17)
   }
   // Serving hatch, propped shutter, counter and menu.
   const s = Math.min(3, w * 0.56),
@@ -531,7 +535,7 @@ export function raineyRowExterior(b: Building, g: Batch, ground: Ground, near: b
     const [[u, v, U, V], lo, top, c] = sheds[b.id]
     for (const [i, s] of [face(g, u, v, u, V), face(g, u, V, U, V), face(g, U, V, U, v), face(g, U, v, u, v)].entries()) {
       s.plate(c, s.m, (lo + top) / 2, 0, s.length, top - lo)
-      if (near) for (let t = 0.12; t < s.length; t += 0.24) s.plate(darker(c, 0.78), t, (lo + top) / 2, 0.015, 0.035, top - lo)
+      if (near) ribbed(s, 0.24)
       s.plate(steel, s.m, top, 0.06, s.length + 0.12, 0.16)
       if (i === 2 && s.length > 3) s.plate(darker(c, 0.5), s.m, lo + 1.7, 0.03, 1.1, 2.3)
     }

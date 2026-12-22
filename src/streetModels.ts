@@ -10,6 +10,7 @@ import {sampsonHouse} from './sampsonHouse'
 import {regency} from './regency'
 import { conventionHotelDisplays, conventionHotelExterior } from './conventionHotels'
 import { redRiverDisplays, redRiverExterior } from './redRiver'
+import { eastSixthDisplays, eastSixthExterior } from './eastSixth'
 import { waterlooBlockDisplays, waterlooBlockExterior } from './waterlooBlocks'
 import { waterlooExterior } from './waterloo'
 import { raineyRowDisplays, raineyRowExterior } from './raineyRow'
@@ -45,6 +46,7 @@ import { streetSheet, type StreetSheet } from './streetSheets'
 
 const models = {
   conventionHotels: { exterior: conventionHotelExterior, displays: conventionHotelDisplays },
+  eastSixth: { exterior: eastSixthExterior, displays: eastSixthDisplays },
   redRiver: { exterior: redRiverExterior, displays: redRiverDisplays },
   waterlooBlocks: { exterior: waterlooBlockExterior, displays: waterlooBlockDisplays },
   waterloo: { exterior: waterlooExterior, displays: () => {} },

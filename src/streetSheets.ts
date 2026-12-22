@@ -10,6 +10,7 @@ import {isSampsonHouse,sampsonHousePlates} from './sampsonHousePlan'
 import {isRegency,regencyPlates} from './regencyPlan'
 import { conventionHotelPlates, isConventionHotel } from './conventionHotelsPlan'
 import { isVenue, venuePlates } from './redRiverPlan'
+import { eastSixthPlates, isEastSixth } from './eastSixthPlan'
 import { isWaterlooBlock, waterlooBlockHeight, waterlooBlockPlates } from './waterlooBlocksPlan'
 import { isWaterloo, waterlooPlates } from './waterlooPlan'
 import { isRaineyRow, raineyRowPlates } from './raineyRowPlan'
@@ -47,6 +48,7 @@ import type { World } from './world'
 // passes. Keep the renderer out of the simulation's import graph.
 const sheets = {
   conventionHotels: { matches: isConventionHotel, plates: conventionHotelPlates },
+  eastSixth: { matches: isEastSixth, plates: eastSixthPlates },
   redRiver: { matches: isVenue, plates: venuePlates },
   waterlooBlocks: { matches: isWaterlooBlock, plates: waterlooBlockPlates },
   waterloo: { matches: isWaterloo, plates: waterlooPlates },

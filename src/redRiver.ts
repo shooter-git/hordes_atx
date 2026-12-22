@@ -32,7 +32,7 @@ const cream = 0xdccfae,
   timber = 0x8a6242,
   grey = 0x5d5f66,
   tar = 0x77756f
-type Kit = { g: Batch; near: boolean; l?: Batch; ground: Ground; foot: number; p: (typeof venues)[string]['plates'] }
+export type Kit = { g: Batch; near: boolean; l?: Batch; ground: Ground; foot: number; p: (typeof venues)[string]['plates'] }
 
 // Highest pavement across a stretch of wall, so that no sill is buried.
 function level(k: Kit, f: Face, a = 0, b = f.length) {
@@ -48,7 +48,7 @@ function hall(k: Kit, i: number, wall: number, brick: boolean, cap = wall, rim =
   if (rim) coping(k.g, k.p[i], cap, rim, k.near)
 }
 // Raised parapet drawn as a run of trapezia between [t, height] points.
-function crown(f: Face, c: number, y: number, pts: [number, number][], d = 0.04, back = -0.35) {
+export function crown(f: Face, c: number, y: number, pts: [number, number][], d = 0.04, back = -0.35) {
   for (let i = 0; i + 1 < pts.length; i++) {
     const [a, h] = pts[i],
       [b, H] = pts[i + 1]
@@ -71,7 +71,7 @@ function sign(k: Kit, f: Face, word: string, t: number, y: number, size: number,
   lettering(f, word, t, y, d + 0.07, size, ink, k.near ? k.l : undefined)
 }
 // Blade sign with its letters stacked, readable from both directions.
-function blade(k: Kit, f: Face, word: string, t: number, top: number, size: number, back: number, ink: number) {
+export function blade(k: Kit, f: Face, word: string, t: number, top: number, size: number, back: number, ink: number) {
   const h = word.length * size * 1.18 + 0.4,
     d = 0.95
   f.box(back, t, top - h / 2, d, 0.22, h, 1)
@@ -97,7 +97,7 @@ function blade(k: Kit, f: Face, word: string, t: number, top: number, size: numb
   }
 }
 // Show bills, some half torn away.
-function bills(k: Kit, f: Face, a: number, b: number, y: number, seed: number) {
+export function bills(k: Kit, f: Face, a: number, b: number, y: number, seed: number) {
   if (!k.near) return
   const inks = [0xd7b23f, 0xc4493a, 0x3f7f86, 0xe5dfcf, 0x7a4d86, 0x4d8a55]
   for (let t = a, i = 0; t < b; t += 0.52, i++)
@@ -118,7 +118,7 @@ function shopWindow(k: Kit, f: Face, trim: number, t: number, lo: number, w: num
   for (let i = 1; i < rows; i++) f.plate(trim, t, lo + (h * i) / rows, 0.09, w, 0.07)
   f.box(trim, t, lo - 0.14, 0.12, w + 0.36, 0.08, 0.2)
 }
-function awning(k: Kit, f: Face, c: number, a: number, b: number, y: number, deep: number, posts = false) {
+export function awning(k: Kit, f: Face, c: number, a: number, b: number, y: number, deep: number, posts = false) {
   f.g.quad(f.at(a, y, deep), f.at(b, y, deep), f.at(b, y + 0.55, 0), f.at(a, y + 0.55, 0), c)
   f.g.quad(f.at(a, y - 0.08, deep), f.at(b, y - 0.08, deep), f.at(b, y + 0.47, 0), f.at(a, y + 0.47, 0), darker(c, 0.55))
   f.plate(darker(c, 0.8), (a + b) / 2, y - 0.04, deep + 0.01, b - a, 0.14)
