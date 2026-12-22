@@ -37,6 +37,8 @@ import { isJacintoSixth, jacintoSixthPlates } from './jacintoSixthPlan'
 import { isJacintoEighth, jacintoEighthPlates } from './jacintoEighthPlan'
 import { isJacintoTenth, jacintoTenthPlates } from './jacintoTenthPlan'
 import { isJacintoWaterfront, jacintoWaterfrontPlates } from './jacintoWaterfrontPlan'
+import { isUptown, uptownPlates } from './uptownPlan'
+import { isStrip } from './eastAvenuePlan'
 import type { World } from './world'
 
 // Share one classification between simulation, occlusion, facade and display
@@ -81,6 +83,8 @@ const sheets = {
   jacintoEighth: { matches: isJacintoEighth, plates: jacintoEighthPlates },
   jacintoTenth: { matches: isJacintoTenth, plates: jacintoTenthPlates },
   jacintoWaterfront: { matches: isJacintoWaterfront, plates: jacintoWaterfrontPlates },
+  uptown: { matches: isUptown, plates: uptownPlates },
+  eastAvenue: { matches: isStrip, plates: uptownPlates },
 }
 export type StreetSheet = keyof typeof sheets
 const keys = Object.keys(sheets) as StreetSheet[]

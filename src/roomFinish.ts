@@ -1,3 +1,4 @@
+import { dropAfterUpload } from './device'
 import * as T from 'three'
 import { paint, random, type Batch } from './mesh'
 
@@ -38,7 +39,7 @@ function grain() {
   atlas.minFilter = T.LinearMipmapLinearFilter
   atlas.magFilter = T.LinearFilter
   atlas.needsUpdate = true
-  return atlas
+  return dropAfterUpload(atlas)
 }
 
 // Panels marked using spare UVs get a cool, luminous glass finish.

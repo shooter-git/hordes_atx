@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { Defer } from './city'
+import { free } from './free'
 import { lend } from './lent'
 import { atOnce } from './slices'
 import type { StreetVisibility } from './streetVisibility'
@@ -63,6 +64,7 @@ export class TerrainBands extends T.Group {
         tile.geometry.computeBoundingBox()
         pieces.push({ tile, start, end, active: false })
       }
+      free(...locals)
       const g = new T.BufferGeometry()
       g.setAttribute('position', new T.BufferAttribute(xyz, 3))
       g.setAttribute('normal', new T.BufferAttribute(normals, 3))

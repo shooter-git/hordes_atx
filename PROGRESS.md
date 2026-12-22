@@ -6,6 +6,19 @@
 - The infected find their way round the terrace walls. Older saves are stood on the new levels.
 - The block edging, barriers, planting and finishes are estimates. Performance on physical phones remains open.
 
+## The blocks along Interstate 35
+
+- Rebuilt the [first row on both sides of the freeway](docs/east-avenue.md), from the hospital north of Dean Keeton to the lake, from the 2017 roof survey: hotels and motels, six filling stations, apartment blocks, churches, warehouses, houses, Palm School, the practice fields, ballpark, cemetery and community garden.
+- The City's lots, drives and pools are drawn at their surveyed edges with kerbs and stall lines. The ground beside the frontage roads follows the flight at 2.5 m. Players and infected walk on the same ground.
+- Added surveyed trees, fences, lot lamps, pole signs and billboards. Every business name and advert is invented.
+- Facades of ordinary houses and shops, and the wings of three apartment blocks finished after the flight, remain estimates.
+
+## Uptown: 15th Street to Dean Keeton
+
+- Rebuilt [1,097 buildings](docs/uptown.md) from the 2017 roof survey, with models of the state offices, the Blanton Museum and its plaza, "Austin", the stadium, Moody Center, the LBJ Library and seven blocks of shops on the Drag. Added 4,847 surveyed trees, 919 paths and the Speedway walking street.
+- Twenty-three roof landings follow the surveyed roofs; older saves are moved to them.
+- Individual fronts in West Campus and the medical district, campus entrances and the order of shops on the Drag remain estimates.
+
 ## West Seventh and Rio Grande, package 0.2.34
 
 - Added [twelve buildings](docs/west-seventh-hill.md), nine stair runs, the sloping lot and four parking shelters. Returning roof visitors at 717 West Avenue now land on the flat annex.
@@ -668,3 +681,7 @@ Exact historical appearance, current street-level evidence, a complete day and n
 ## South First Street
 
 Local revision 4bc51bd uses separate roadway, west and east walks, both Butler underpasses, two stair approaches and two outer ramps. Twelve crossing tests passed. Independent QA loaded older saves at 19 water positions and 165 roadway positions. Occupants recovered with their craft and a 0.50 m jump kept its offset. The [measurements](docs/drake.md) distinguish surveyed grades from the estimated concrete and ironwork. Hardware and late-2026 photo checks remain open.
+
+## Interstate 35
+
+The freeway from Dean Keeton to Riverside follows the 2017 lidar on [its own surveyed sheet](docs/interstate-35.md), with 24 bridges above it. Before this, all but the lake crossing lay flat on the 10 m terrain. Median error is 0.017 m on pavement and 0.014 m on the decks, against 0.351 m for the old terrain. Players, vehicles, bullets, dropped items and the infected keep their level below and above each deck, and older saves are moved to the nearest one. All 228 runs at a retaining wall were stopped, and one connected surface reaches every deck on foot and by car. Building ids, spawn order and the random sequence are unchanged. Column sections, girder depths, lane markings and sign wording are inferred. A current survey of the lanes under reconstruction remains open.
