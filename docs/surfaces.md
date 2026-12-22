@@ -21,7 +21,7 @@ The materials every block shares. All of the maps are drawn by code in this repo
 - `src/roadSurface.ts` adds wheel wear, oil drips, tarred and open cracks, utility cuts, iron covers and rare puddles.
 - `src/shopGlass.ts` puts a room behind shopfronts and mirrors the street in them. About one retail pane in twelve is boarded and one in fifteen smashed.
 - `src/rooftops.ts` gives ordinary roofs a parapet, patched membrane, cooling units, vents and a hatch. `src/litter.ts` leaves paper, cartons and cans in the gutters. Both join the painted batch of their block, so neither adds a draw call.
-- `src/trees.ts` tells live oak, cedar elm and crape myrtle apart. Leaves let the sun through. Street trees cast shadows on High and Ultra, where the sun's pass draws one flat strip a limb and stops after the trees near its view. Limbs and leaves share one shadow program. Each spray takes its own shade as a whole, because a card turned to the eye would cut through the same card turned to the sun.
+- `src/trees.ts` tells live oak, cedar elm and crape myrtle apart. Leaves let the sun through. Street trees cast shadows on High and Ultra, where the sun's pass draws one flat strip a limb and stops after the trees near its view. Limbs and leaves share one shadow program, and with the fine detail on, one drawing program. Each spray takes its own shade as a whole, because a card turned to the eye would cut through the same card turned to the sun.
 
 ## Low and phones
 

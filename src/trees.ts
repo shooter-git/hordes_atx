@@ -48,59 +48,108 @@ const cardAlpha=`
         vec2 leafTexel=vLeaf*vec2(textureSize(leafSheet,0));
         float leafLevel=max(0.,.5*log2(max(dot(dFdx(leafTexel),dFdx(leafTexel)),dot(dFdy(leafTexel),dFdy(leafTexel)))));
         if(spray.a*(1.+.34*leafLevel)<.42)discard;`
-function leaves(){
-  if(foliage)return foliage
-  foliage=finish(new T.MeshLambertMaterial({side:T.DoubleSide}))
-  foliage.onBeforeRender=()=>{breeze.value=performance.now()*.001}
-  foliage.customProgramCacheKey=()=>'leaf-sprays-v5'
-  foliage.onBeforeCompile=s=>{
+const limbFrame=`
+      vec3 axis=normalize(tip-base.xyz);
+      vec3 right=normalize(cross(axis,vec3(0.,0.,1.)));
+      frame=mat3(right,axis,cross(right,axis));`
+// Limbs and leaves differ only by which attributes their geometry has: a card
+// has no tip. With the fine detail on they share one program, to save
+// compiling two. Without it each gets its own half, because a software
+// renderer would pay for both.
+function wooded(kind:'limb'|'leaf'){
+  const m=finish(new T.MeshLambertMaterial({side:T.DoubleSide}))
+  const shared=()=>'FINE_DETAIL' in (m.defines??{})
+  m.customProgramCacheKey=()=>'tree-'+(shared()?'whole':kind)
+  m.onBeforeCompile=s=>{
+    const limb=(test:string)=>shared()?`bool limb=${test};`:`const bool limb=${kind==='limb'};`
     s.uniforms.wind=breeze
     s.uniforms.hazeSun=skyUniforms.hazeSun
     s.uniforms.hazeGlow=skyUniforms.hazeGlow
     s.uniforms.leafSheet=leafSheet
-    s.vertexShader=veil+'uniform float wind; attribute vec4 branch; attribute vec4 spread; varying vec3 vTint; varying vec2 vLeaf;\n'+s.vertexShader
+    s.uniforms.weatherMap=weather
+    s.vertexShader=veil+`uniform float wind; attribute vec4 branch,spread,base; attribute vec3 tip,color;
+      varying vec3 vTint; varying vec2 vLeaf,barkUV;\n`+s.vertexShader
+      .replace('#include <uv_vertex>',`#include <uv_vertex>
+        ${limb('dot(tip,tip)>0.')}
+        mat3 frame=mat3(1.);
+        if(limb)vLeaf=vec2(-9.);
+        else{${cardUv}}`)
       .replace('#include <beginnormal_vertex>',`
-        // Keep the sunlit side of the crown on the same branches as the eye turns.
-        float direction=abs(branch.w);
-        vec3 slope=vec3(.72*sin(direction),.7,.72*cos(direction));
-        vec3 objectNormal=normalize(slope+vec3(vec4(position.xy*.62,.24,0.)*viewMatrix));
+        vec3 objectNormal;
+        if(limb){${limbFrame}
+          objectNormal=frame*normal;
+        }else{
+          // Keep the sunlit side of the crown on the same branches as the eye turns.
+          float direction=abs(branch.w);
+          vec3 slope=vec3(.72*sin(direction),.7,.72*cos(direction));
+          objectNormal=normalize(slope+vec3(vec4(position.xy*.62,.24,0.)*viewMatrix));
+        }
       `)
-      .replace('#include <begin_vertex>',cardPlace)
-      .replace('#include <uv_vertex>','#include <uv_vertex>'+cardUv)
+      .replace('#include <begin_vertex>',`${cardPlace}
+        if(limb){
+          barkUV=vec2(uv.x*6.283185*base.w+base.x,uv.y*length(tip-base.xyz)+base.y);
+          transformed=mix(base.xyz,tip,position.y+.5)+frame*vec3(position.x,0.,position.z)*base.w;
+        }else barkUV=vec2(0.);`)
       .replace('#include <shadowmap_vertex>',`
         #ifdef USE_SHADOWMAP
           // A card facing the eye cuts straight through the same card facing
           // the sun. Ask for the shade of each spray as a whole, from outside
           // its own crown, so that only other trees and walls darken it.
-          worldPosition.xyz=center+normalize(vec3(hazeSun.x,abs(hazeSun.y)+.02,hazeSun.z))*abs(spread.y)*1.7;
+          if(!limb)worldPosition.xyz=center+normalize(vec3(hazeSun.x,abs(hazeSun.y)+.02,hazeSun.z))*abs(spread.y)*1.7;
         #endif
         #include <shadowmap_vertex>`)
       .replace('#include <color_vertex>',`
         #include <color_vertex>
-        // A signed height distinguishes cool narrow crowns from broad oaks.
-        // The lower leaf sprays stay darker inside the crown.
-        vec3 tone=spread.y<0.?vec3(.93,.98,1.02):vec3(1.);
-        if(branch.w<0.)tone*=vec3(.9,.95,1.02);
-        vTint=tone*mod(spread.w,${kindStep}.)*(.88+.3*position.y);
+        if(limb)vTint=color;
+        else{
+          // A signed height distinguishes cool narrow crowns from broad oaks.
+          // The lower leaf sprays stay darker inside the crown.
+          vec3 tone=spread.y<0.?vec3(.93,.98,1.02):vec3(1.);
+          if(branch.w<0.)tone*=vec3(.9,.95,1.02);
+          vTint=tone*mod(spread.w,${kindStep}.)*(.88+.3*position.y);
+        }
       `)
-    s.fragmentShader='varying vec3 vTint; varying vec2 vLeaf; uniform sampler2D leafSheet;\n'+s.fragmentShader
+    s.fragmentShader='varying vec3 vTint; varying vec2 vLeaf,barkUV; uniform sampler2D leafSheet,weatherMap;\n'+s.fragmentShader
       .replace('#include <map_fragment>',`
       #include <map_fragment>
-      ${cardAlpha}
-      diffuseColor.rgb*=spray.rgb*vTint;
+      ${limb('vLeaf.x<-1.')}
+      diffuseColor.rgb*=vTint;
+      if(limb){
+        // Blocky plates split by furrows along the grain, grey lichen where the
+        // rain runs. Both come from the shared mask, so mips keep them quiet.
+        float furrow=texture2D(weatherMap,barkUV*vec2(1.9,.42)).g;
+        vec3 fleck=vec3(.5);
+        #ifdef FINE_DETAIL
+        furrow=furrow*.6+texture2D(weatherMap,barkUV*vec2(5.3,1.5)).g*.4;
+        fleck=texture2D(weatherMap,barkUV*vec2(.9,.5)).rgb;
+        #endif
+        float deep=smoothstep(.56,.4,furrow);
+        diffuseColor.rgb*=1.12-.62*deep+.5*(fleck.r-.5);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.2,.17),smoothstep(.6,.8,fleck.g)*.35);
+      }else{
+        ${cardAlpha}
+        diffuseColor.rgb*=spray.rgb;
+      }
     `)
       .replace('#include <opaque_fragment>',`
       // Looking up into a crown against the sun, the leaves glow.
       #if NUM_DIR_LIGHTS > 0 && defined(FINE_DETAIL)
-        float through=max(0.,dot(normalize(vViewPosition),-directionalLights[0].direction));
-        vec3 lit=directionalLights[0].color*(through*through*through);
-        outgoingLight+=diffuseColor.rgb*vec3(1.06,1.1,.5)*lit*.16;
+        if(!limb){
+          float through=max(0.,dot(normalize(vViewPosition),-directionalLights[0].direction));
+          outgoingLight+=diffuseColor.rgb*vec3(1.06,1.1,.5)*directionalLights[0].color*(through*through*through)*.16;
+        }
       #endif
       #include <opaque_fragment>`)
   }
+  return m
+}
+const bark=wooded('limb')
+function leaves(){
+  if(foliage)return foliage
+  foliage=wooded('leaf')
+  foliage.onBeforeRender=()=>{breeze.value=performance.now()*.001}
   return foliage
 }
-const bark=finish(new T.MeshLambertMaterial({vertexColors:true,shadowSide:T.DoubleSide}))
 const up=new T.Vector3(0,1,0)
 const segment=new T.CylinderGeometry(.57,1,1,6,1,true)
 const plane=new T.PlaneGeometry()
@@ -252,11 +301,6 @@ function casts(mesh:T.Mesh<T.InstancedBufferGeometry>){
     mesh.geometry.setDrawRange(0,Infinity)
   }
 }
-const limbFrame=`
-      vec3 axis=normalize(tip-base.xyz);
-      vec3 right=normalize(cross(axis,vec3(0.,0.,1.)));
-      mat3 frame=mat3(right,axis,cross(right,axis));`
-const limbPlace='vec3 transformed=mix(base.xyz,tip,position.y+.5)+frame*vec3(position.x,0.,position.z)*base.w;'
 // Limbs and leaves as the sun sees them, in one program: a card has no tip.
 let shade:T.MeshDepthMaterial|undefined
 function treeShade(){
@@ -282,28 +326,6 @@ function treeShade(){
   }
   return shade
 }
-bark.onBeforeCompile=s=>{
-  s.uniforms.weatherMap=weather
-  s.vertexShader='varying vec2 barkUV; attribute vec4 base; attribute vec3 tip;\n'+s.vertexShader
-    .replace('#include <beginnormal_vertex>',limbFrame+'\nvec3 objectNormal=frame*normal;')
-    .replace('#include <begin_vertex>','barkUV=vec2(uv.x*6.283185*base.w+base.x,uv.y*length(tip-base.xyz)+base.y);'+limbPlace)
-  s.fragmentShader='varying vec2 barkUV; uniform sampler2D weatherMap;\n'+s.fragmentShader
-    .replace('#include <color_fragment>',`
-    #include <color_fragment>
-    // Blocky plates split by furrows along the grain, grey lichen where the
-    // rain runs. Both come from the shared mask, so mips keep them quiet.
-    float furrow=texture2D(weatherMap,barkUV*vec2(1.9,.42)).g;
-    vec3 fleck=vec3(.5);
-    #ifdef FINE_DETAIL
-    furrow=furrow*.6+texture2D(weatherMap,barkUV*vec2(5.3,1.5)).g*.4;
-    fleck=texture2D(weatherMap,barkUV*vec2(.9,.5)).rgb;
-    #endif
-    float deep=smoothstep(.56,.4,furrow);
-    diffuseColor.rgb*=1.12-.62*deep+.5*(fleck.r-.5);
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.2,.17),smoothstep(.6,.8,fleck.g)*.35);
-  `)
-}
-
 // Inferred planting is confined to a few conspicuously bare approach roads.
 // The existing tree inventory takes precedence over these visual accents.
 export function boulevard(r:Road) {
