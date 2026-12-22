@@ -1,4 +1,6 @@
-import { gateFloor, parkingBase, parkingKey, nearParkingGate, parkingMove, parkingPursuit, parkingRoom, slabThickness } from './parkingPlan'
+import { gateFloor, parkingBase, parkingKey, nearParkingGate, parkingMove, parkingPursuit, parkingRoom, slabThickness, walkParking } from './parkingPlan'
+import { byCourts, byPolice } from './guardedGround'
+import { policeId } from './policeHqPlan'
 import { parkingLocal, parkingPoint } from './parkingSites'
 import { packedWing, powerWing, pad, shores, type Wing } from './paramotor'
 import {guadStack} from './guadStackPlan'
@@ -628,9 +630,9 @@ export class Simulation extends City{
   delete s.players[id]
   this.stale=true
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,postRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:3,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,guardedRevision:1,postRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,postRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,guardedRevision,postRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -793,6 +795,20 @@ export class Simulation extends City{
    const rise=Math.max(0,actor.y-this.ground(actor.x,actor.z))
    Object.assign(actor,this.recoverWalker(actor.x,actor.z))
    actor.y+=rise
+  }
+  // Before the police and courts blocks were surveyed their ground was the
+  // bare street grade and the headquarters garage ran under the offices.
+  if(!guardedRevision)for(const actor of [...Object.values(this.state.players),...this.state.zombies]){
+   const site=parkingRoom(actor.roof)
+   if(site?.id===policeId){
+    const [u,v]=parkingLocal(site,actor.x,actor.z),entry=gateFloor(site,this.ground)
+    const floor=walkParking(site,u,v,actor.y,entry)
+    if(floor===undefined){
+     const [x,z]=parkingPoint(site,site.gate,3.8)
+     Object.assign(actor,{x,z,y:parkingBase(site,site.gate,3.8,entry)})
+    }else actor.y=Math.max(floor,Math.min(actor.y,floor+1.2))
+   }else if(!actor.inside&&!actor.roof&&!('vehicle' in actor&&actor.vehicle)&&(byCourts(actor.x,actor.z)||byPolice(actor.x,actor.z)))
+    actor.y=Math.max(actor.y,this.ground(actor.x,actor.z))
   }
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')

@@ -379,6 +379,13 @@ west_seventh_hill = {
     "623281": ('McNeal Home', 'timber', 'light', 'six porch posts', 'lower rear annex', 1),
 }
 blocks.update(west_seventh_hill)
+civic = {
+    "651650": ("Austin Police headquarters, former Municipal Court and garage", "brick and rounded concrete bands", "tan", "stepped glazed front between brick masses", "stair tower, plant and mast", 5),
+    "490474": ("Police garage north of East Eighth", "concrete", "buff", "flat east half and two sloping aisles", "four deck heights", 3),
+    "597128": ("Travis County Civil and Family Courts Facility", "precast panels and glazing", "pale grey and teal", "tower over an open porch with five columns", "raised core and screened plant", 12),
+    "683590": ("Civil courts plaza and garage", "concrete", "buff", "raised plaza with stair, shelters and lawn", "planted deck", 1),
+}
+blocks.update(civic)
 blocks.update(nueces_ninth)
 blocks.update(nueces_tenth)
 blocks.update(west_tenth)
@@ -460,6 +467,14 @@ middle_evidence.update({
     "567170": "Individual nomination, district survey and 2017 returns",
     "611644": "District survey and 2017 returns under trees",
     "623281": "District survey and 2017 returns",
+})
+middle_status.update({key: "matched / 2017 roof comparison, exterior inferred in part" for key in ("651650", "490474")})
+middle_status.update({key: "matched / City peak, layout from photographs" for key in ("597128", "683590")})
+middle_evidence.update({
+    "651650": "2005 public-domain photograph, OSM uses and 2017 roof returns",
+    "490474": "OSM garage outline and 2017 roof returns, walls inferred",
+    "597128": "City maximum, designer and builder photographs, 2022 completion",
+    "683590": "Builder photographs, OSM entrances and City survey",
 })
 middle_status.update({key: "matched / 2017 roof comparison, exterior inferred in part" for key in nueces_ninth})
 middle_evidence.update({
