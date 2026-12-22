@@ -1,4 +1,5 @@
 import { dist } from './city'
+import { decodeAudio, handheld, songRate } from './device'
 import { outageHour } from './gridPower'
 import type { Player, Simulation } from './sim'
 
@@ -28,6 +29,8 @@ export const pieces: Record<Cue, string> = {
 // Stings play once, at once, over whatever was playing.
 const stings = new Set<Cue>(['won', 'lost'])
 const fights = new Set<Cue>(['horde', 'gorger'])
+// Downloaded ahead of time.
+const urgent: Cue[] = ['horde', 'won', 'lost']
 
 // Infected within this many metres make a horde, as for the generated pulse.
 const hordeRange = 53
@@ -110,8 +113,8 @@ type Voice = {
  * Plays the songs on one bus. A change of cue waits for the next bar line of
  * what is playing, then crossfades: quickly into a fight, slowly out of one.
  * Songs are decoded, not streamed, so their loops join to the sample. Only the
- * songs still sounding stay decoded; the compressed files stay cached for the
- * next time.
+ * songs still sounding stay decoded, on a phone in mono at 32 kHz (17 MB at
+ * most, not 51); the compressed files stay cached for the next time.
  */
 export class Soundtrack {
   ready = false
@@ -132,7 +135,7 @@ export class Soundtrack {
       .then((m) => {
         this.ready = !!m && Object.keys(m.songs).length > 0
         // A fight or the end of a run must not wait for a download.
-        if (this.ready) for (const cue of ['horde', 'won', 'lost'] as Cue[]) this.file(pieces[cue])
+        if (this.ready) for (const cue of urgent) this.file(pieces[cue])
         return m
       })
   }
@@ -160,7 +163,7 @@ export class Soundtrack {
         const bytes = await this.file(piece)
         if (!bytes) return undefined
         try {
-          return await this.c.decodeAudioData(bytes.slice(0))
+          return await decodeAudio(this.c, bytes.slice(0), songRate)
         } catch {
           /* fall through to MP3 */
         }
@@ -169,7 +172,7 @@ export class Soundtrack {
         this.ext = '.mp3'
         this.files.clear()
         const mp3 = await this.file(piece)
-        return mp3 ? this.c.decodeAudioData(mp3.slice(0)).catch(() => undefined) : undefined
+        return mp3 ? decodeAudio(this.c, mp3.slice(0), songRate).catch(() => undefined) : undefined
       })()
       this.buffers.set(piece, b)
     }
@@ -180,7 +183,11 @@ export class Soundtrack {
       song = (await this.manifest)?.songs[piece]
     if (!song) return
     const buffer = await this.buffer(piece)
-    if (!buffer || this.wanted !== cue) return
+    if (!buffer || this.wanted !== cue) {
+      // The moment passed while this was decoding.
+      if (this.wanted !== cue) this.evict()
+      return
+    }
     const now = this.c.currentTime
     let current = this.voices.at(-1)
     // A change that hasn't sounded yet is taken back, and what it was replacing carries on.
@@ -210,6 +217,9 @@ export class Soundtrack {
   private evict() {
     for (const name of this.buffers.keys())
       if (!this.voices.some((v) => v.piece === name)) this.buffers.delete(name)
+    // A phone keeps only the files that can't wait for the browser's cache.
+    if (handheld)
+      for (const name of this.files.keys()) if (!urgent.some((cue) => pieces[cue] === name)) this.files.delete(name)
   }
   private start(piece: string, song: Song, buffer: AudioBuffer, at: number, rise: number) {
     const src = this.c.createBufferSource(),

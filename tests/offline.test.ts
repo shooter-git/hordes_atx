@@ -32,6 +32,9 @@ const files = [
 // Run the built classic worker against isolated CacheStorage doubles.
 function worker(source: string, stored: Set<string>, fail: boolean | 'transient' | 'persistent' = false) {
   const batches: Request[][] = []
+  const kept = new Map<string, Set<string>>()
+  let skipped = false
+  const registration: { scope: string; waiting?: object } = { scope }
   const listeners: Record<string, (event: unknown) => void> = {}
   let claimed = false
   runInNewContext(source, {
@@ -39,7 +42,10 @@ function worker(source: string, stored: Set<string>, fail: boolean | 'transient'
     Request,
     setTimeout: (callback: () => void) => callback(),
     self: {
-      registration: { scope },
+      async skipWaiting() {
+        skipped = true
+      },
+      registration,
       clients: {
         claim() {
           claimed = true
@@ -52,15 +58,19 @@ function worker(source: string, stored: Set<string>, fail: boolean | 'transient'
     caches: {
       open(key: string) {
         stored.add(key)
+        if (!kept.has(key)) kept.set(key, new Set())
+        const urls = kept.get(key)!
         return {
+          keys: async () => [...urls].map((url) => ({ url })),
           async addAll(batch: Request[]) {
             batches.push(batch)
             if (
-              (fail === 'persistent' && batches.length >= 2) ||
-              (fail === 'transient' && batches.length === 2)
+              (fail === 'persistent' && batches.length >= 1) ||
+              (fail === 'transient' && batches.length === 1)
             )
               throw new TypeError('Network request failed')
-            if (fail === true && batches.length === 2) throw Error('quota exceeded')
+            if (fail === true && batches.length === 1) throw Error('quota exceeded')
+            for (const req of batch) urls.add(req.url)
           },
         }
       },
@@ -92,7 +102,18 @@ function worker(source: string, stored: Set<string>, fail: boolean | 'transient'
     })
     return result
   }
-  return { batches, phase, load, claimed: () => claimed }
+  // One 'save' message, as src/install.ts sends them.
+  async function save() {
+    let answer: { left?: number; failed?: boolean } | undefined, done: Promise<void> | undefined
+    listeners.message({
+      data: 'save',
+      ports: [{ postMessage: (m: typeof answer) => (answer = m) }],
+      waitUntil: (value: Promise<void>) => (done = value),
+    })
+    await done
+    return answer!
+  }
+  return { batches, phase, load, save, claimed: () => claimed, skipped: () => skipped, registration }
 }
 
 test('standalone worker installs exact project assets and preserves the last complete build', async (t) => {
@@ -118,7 +139,19 @@ test('standalone worker installs exact project assets and preserves the last com
   const stored = new Set<string>()
   const first = worker(source, stored)
   await first.phase('install')
-  assert.ok(first.batches.every((batch) => batch.length <= 6))
+  // Installing takes only what the menu needs, so an update is ready in
+  // seconds. It never takes over a page still open on the previous release.
+  const menu = files.filter((file) => /^(index\.html|manifest\.webmanifest|assets\/)/.test(file))
+  assert.deepEqual(first.batches.flat().map((r) => r.url).sort(), menu.map((file) => scope + file).sort())
+  assert.equal(first.skipped(), false)
+  // The rest follows two files at a time, four for each message.
+  let left = files.length - menu.length
+  while (left) {
+    const answer = await first.save()
+    assert.equal(answer.left, Math.max(0, left - 4))
+    left = answer.left!
+  }
+  assert.ok(first.batches.slice(1).every((batch) => batch.length <= 2))
   const requests = first.batches.flat()
   assert.deepEqual(requests.map((r) => r.url).sort(), files.map((file) => scope + file).sort())
   for (const req of requests) {
@@ -158,19 +191,46 @@ test('standalone worker installs exact project assets and preserves the last com
   assert.deepEqual([...stored], [active, sibling, 'unrelated'])
   const interrupted = worker(updated, stored, 'persistent')
   await assert.rejects(interrupted.phase('install'), /Network request failed/)
-  assert.equal(interrupted.batches.length, 4)
+  assert.equal(interrupted.batches.length, 3)
   assert.deepEqual([...stored], [active, sibling, 'unrelated'])
   const next = worker(updated, stored, 'transient')
   await next.phase('install')
-  assert.equal(next.batches.length, Math.ceil(files.length / 6) + 1)
+  assert.equal(next.batches.length, 2)
   assert.deepEqual(
-    next.batches[1].map((r) => [r.url, r.integrity]),
-    next.batches[2].map((r) => [r.url, r.integrity])
+    next.batches[0].map((r) => [r.url, r.integrity]),
+    next.batches[1].map((r) => [r.url, r.integrity])
   )
   assert.equal(stored.size, 4)
   assert.equal(next.claimed(), false)
   assert.equal(await first.load(''), scope + 'index.html')
+  // The previous release stays whole while a page is still open on it, even
+  // once this one is complete.
+  next.registration.waiting = {}
+  while ((await next.save()).left);
+  assert.equal(stored.size, 4)
+  delete next.registration.waiting
   await next.phase('activate')
   assert.equal(stored.size, 3)
   assert.ok(!stored.has(active) && stored.has(sibling) && stored.has('unrelated'))
+})
+
+test('A new release that took over before it was complete keeps the previous one until it is', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'atx-worker-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  for (const file of files) {
+    mkdirSync(join(dir, file, '..'), { recursive: true })
+    writeFileSync(join(dir, file), 'v1')
+  }
+  writeWorker(dir)
+  const stored = new Set<string>()
+  const next = worker(readFileSync(join(dir, 'sw.js'), 'utf8'), stored)
+  await next.phase('install')
+  const [own] = stored,
+    previous = own.slice(0, -64) + 'a'.repeat(64)
+  stored.add(previous)
+  await next.phase('activate')
+  assert.ok(stored.has(previous))
+  assert.equal(await next.load('assets/previous.js'), scope + 'assets/previous.js')
+  while ((await next.save()).left);
+  assert.deepEqual([...stored], [own])
 })

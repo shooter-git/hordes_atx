@@ -21,17 +21,23 @@ All the Spaces build. The host module connects to the app through its SDK
   of about 30 ms at a time, because the app takes a creation that stops answering for a few
   seconds for a frozen one. `Downtown`'s constructor and `streaming()` are generators: on Pages
   they run straight through, as before (the city they build is identical); here the host runs their
-  steps between the page's other work. `src/ats/memory.ts` drops the copies of city geometry the
-  game never reads again once the graphics card has them, and `src/ats/warm.ts` draws each
-  material once, alone, into one pixel, one per task, so the first frame of a run finds its
-  shaders made.
+  steps between the page's other work, at full pace in a background tab too, and shows how far it is
+  on the button of a run waiting for it. A download that stalls for a minute brings up Try again.
+  `src/memory.ts` (phones on Pages use it too) drops the copies of city geometry the game never
+  reads again once the graphics card has them.
 - **Browsers drawing on the processor** (no graphics card, as in the publishing checks): the
   resolution stays as it starts, since every canvas resize there takes seconds, and held gear goes
-  without its reflection map, which three.js would filter for seconds in one go.
+  without its reflection map, which three.js would filter for seconds in one go. `src/ats/warm.ts`
+  draws each material once, alone, into one pixel, one per task, so the first frame of a run finds
+  its shaders made. With a graphics card that costs more time than it saves, so it is left out.
 - **Start:** every run begins under the canopy of the Blackwell-Thurman Criminal Justice Center
   (a start point added by the host module; the start picker is hidden).
 - **Screen:** the app's menu button keeps the top-left 56 px; touch targets are at least 44 px.
-- **Quality:** Low on the app's low tier, Medium on the others.
+- **Quality:** Low on phones and tablets, and on the app's low tier; Medium on the others. A phone
+  keeps settings of its own, so High picked on a computer doesn't follow the person there.
+- **A run cut short:** the note a phone keeps of how its last run ended goes with the player's
+  saved data, when the stage changes and every ten seconds. What happened since is lost with the
+  page. Trying a version that isn't live saves nothing, so there it never speaks up.
 
 ## Playing together
 
@@ -86,8 +92,8 @@ To run the publishing checks, use a clone of the All the Spaces repository:
 node packages/qa-browser/src/cli.ts check <path to .cache/ats/creation> <report folder>
 ```
 
-`ats.json` declares the high tier: the checks play the game at Medium on a phone, a tablet and a
-laptop and measure it against that tier's budgets.
+`ats.json` declares the high tier: the checks play the game at Low on a phone and a tablet and
+Medium on a laptop and measure it against that tier's budgets.
 
 ## Following the repository
 

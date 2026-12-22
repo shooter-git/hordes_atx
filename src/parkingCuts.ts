@@ -1,4 +1,5 @@
 import type { Batch, V } from './mesh'
+import { raw } from './column'
 import { parkingSites, type ParkingSite } from './parkingSites'
 import type { Ground } from './lavacaDetails'
 import {
@@ -31,6 +32,40 @@ export function parkingFor(buildings: ReadonlyArray<{ id: string }>) {
   return sites
 }
 
+// Runs of 64 neighbouring triangles, each with its bounds. A garage meets a
+// few of the hundreds in a block, so a cut passes over the rest unread.
+const runLength = 192
+type Runs = { ends: number[]; boxes: number[] }
+function runsOf(g: Batch, from = 0, runs: Runs = { ends: [], boxes: [] }) {
+  const pos = raw(g.pos),
+    idx = raw(g.idx),
+    count = g.idx.length
+  for (let k = from; k < count; k += runLength) {
+    const end = Math.min(count, k + runLength)
+    let l = Infinity,
+      r = -Infinity,
+      y = Infinity,
+      Y = -Infinity,
+      f = Infinity,
+      b = -Infinity
+    for (let j = k; j < end; j++) {
+      const i = idx[j] * 3,
+        X = pos[i],
+        h = pos[i + 1],
+        Z = pos[i + 2]
+      if (X < l) l = X
+      if (X > r) r = X
+      if (h < y) y = h
+      if (h > Y) Y = h
+      if (Z < f) f = Z
+      if (Z > b) b = Z
+    }
+    runs.ends.push(end)
+    runs.boxes.push(l, r, y, Y, f, b)
+  }
+  return runs
+}
+
 // Retain the four-vertex layout of untouched walls for software occlusion.
 // Interpolated fragments contribute to the depth buffer and BVH only.
 export type FacadeCuts = { count: number; open: Set<number> }
@@ -43,6 +78,7 @@ export function openParking(
 ) {
   if (!sites.length || !g.idx.length) return
   const limit = g.pos.length / 3
+  let runs = runsOf(g)
   const open = facade ? new Set<number>() : undefined
   for (const p of sites) {
     const sill = gateFloor(p, ground),
@@ -95,9 +131,39 @@ export function openParking(
     Y: number,
     slope: number
   ) {
-    const { pos, uv, rgb, idx } = g
+    const { uv, rgb } = g
+    let pos = raw(g.pos)
+    const idx = raw(g.idx)
+    // The flags below for a whole run: its nearest corner to each plane, by
+    // the same sums, so rounding can't tell the two apart.
+    const spans = (a: number, m: number, M: number, b: number, n: number, N: number) => {
+      const A = a * m,
+        B = a * M,
+        C = b * n,
+        D = b * N
+      return [Math.min(A, B) + Math.min(C, D), Math.max(A, B) + Math.max(C, D)]
+    }
+    const clear = (o: number) => {
+      const box = runs.boxes
+      const x = box[o] - p.x,
+        X = box[o + 1] - p.x,
+        z = box[o + 4] - p.z,
+        Z = box[o + 5] - p.z
+      const [u, U] = spans(p.dz, x, X, -p.dx, z, Z)
+      if (U <= l || u >= r) return true
+      const [v, V] = spans(p.dx, x, X, p.dz, z, Z)
+      return (
+        V <= f ||
+        v >= b ||
+        box[o + 3] <= y ||
+        (box[o + 2] > y && box[o + 2] >= Y + Math.max(slope * v, slope * V))
+      )
+    }
+    let first = 0
+    while (first < runs.ends.length && clear(first * 6)) first++
+    if (first === runs.ends.length) return
     const values: [number[], number][] = [
-      [pos, 3],
+      [g.pos, 3],
       [uv, 2],
       [rgb, 3],
     ]
@@ -113,12 +179,13 @@ export function openParking(
       if (side < 4) return side === 2 ? v - f : b - v
       return side === 4 ? pos[i * 3 + 1] - y : Y + slope * v - pos[i * 3 + 1]
     }
+    const { x: px, z: pz, dx, dz } = p
     const flags = (i: number) => {
-      const x = pos[i * 3] - p.x,
-        z = pos[i * 3 + 2] - p.z,
+      const x = pos[i * 3] - px,
+        z = pos[i * 3 + 2] - pz,
         h = pos[i * 3 + 1]
-      const u = p.dz * x - p.dx * z,
-        v = p.dx * x + p.dz * z
+      const u = dz * x - dx * z,
+        v = dx * x + dz * z
       return (
         (u <= l ? 1 : u >= r ? 2 : 0) |
         (v <= f ? 4 : v >= b ? 8 : 0) |
@@ -128,50 +195,73 @@ export function openParking(
     function cross(i: number, j: number, t: number) {
       if (t < 1e-8) return i
       if (t > 1 - 1e-8) return j
-      const n = pos.length / 3
-      for (const [a, d] of values)
-        for (let k = 0; k < d; k++) a.push(a[i * d + k] + t * (a[j * d + k] - a[i * d + k]))
+      const n = g.pos.length / 3
+      for (const [list, d] of values) {
+        const a = raw(list)
+        for (let k = 0; k < d; k++) list.push(a[i * d + k] + t * (a[j * d + k] - a[i * d + k]))
+      }
+      pos = raw(g.pos)
       return n
     }
-    let at = 0
+    let at = first && runs.ends[first - 1]
     const trim: number[] = []
-    for (let k = 0; k < idx.length; k += 3) {
-      const a = idx[k],
-        b = idx[k + 1],
-        c = idx[k + 2]
-      if (flags(a) & flags(b) & flags(c)) {
-        idx[at++] = a
-        idx[at++] = b
-        idx[at++] = c
-        continue
-      }
-      if (open) for (const i of [a, b, c]) if (i < limit) open.add(i - (i % 4))
-      let poly = [a, b, c]
-      for (let s = 0; s < 6 && poly.length >= 3; s++) {
-        const outside: number[] = [],
-          inside: number[] = []
-        let j = poly[poly.length - 1],
-          e = distance(j, s)
-        for (const i of poly) {
-          const d = distance(i, s)
-          if (d < 0 !== e < 0) {
-            const h = cross(i, j, d / (d - e))
-            inside.push(h)
-            outside.push(h)
+    // Untouched runs keep their bounds; a run that lost triangles is only
+    // smaller than its own.
+    const kept: Runs = { ends: runs.ends.slice(0, first), boxes: runs.boxes.slice(0, first * 6) }
+    const close = (run: number) => {
+      kept.ends.push(at)
+      for (let j = 0; j < 6; j++) kept.boxes.push(runs.boxes[run * 6 + j])
+    }
+    for (let run = first; run < runs.ends.length; run++) {
+      const from = run && runs.ends[run - 1],
+        end = runs.ends[run]
+      if (run > first && clear(run * 6)) {
+        if (at === from) at = end
+        else for (let k = from; k < end; k++) idx[at++] = idx[k]
+      } else split(from, end)
+      close(run)
+    }
+    g.idx.length = at
+    for (let k = 0; k < trim.length; k += 3) g.triangle(trim[k], trim[k + 1], trim[k + 2])
+    runs = trim.length ? runsOf(g, at, kept) : kept
+
+    function split(from: number, end: number) {
+      for (let k = from; k < end; k += 3) {
+        const a = idx[k],
+          b = idx[k + 1],
+          c = idx[k + 2]
+        if (flags(a) & flags(b) & flags(c)) {
+          idx[at++] = a
+          idx[at++] = b
+          idx[at++] = c
+          continue
+        }
+        if (open) for (const i of [a, b, c]) if (i < limit) open.add(i - (i % 4))
+        let poly = [a, b, c]
+        for (let s = 0; s < 6 && poly.length >= 3; s++) {
+          const outside: number[] = [],
+            inside: number[] = []
+          let j = poly[poly.length - 1],
+            e = distance(j, s)
+          for (const i of poly) {
+            const d = distance(i, s)
+            if (d < 0 !== e < 0) {
+              const h = cross(i, j, d / (d - e))
+              inside.push(h)
+              outside.push(h)
+            }
+            ;(d < 0 ? outside : inside).push(i)
+            j = i
+            e = d
           }
-          ;(d < 0 ? outside : inside).push(i)
-          j = i
-          e = d
+          for (let t = 2; t < outside.length; t++) {
+            const [i, j, h] = [outside[0], outside[t - 1], outside[t]]
+            if (i !== j && i !== h && j !== h) trim.push(i, j, h)
+          }
+          poly = inside
         }
-        for (let t = 2; t < outside.length; t++) {
-          const [i, j, h] = [outside[0], outside[t - 1], outside[t]]
-          if (i !== j && i !== h && j !== h) trim.push(i, j, h)
-        }
-        poly = inside
       }
     }
-    idx.length = at
-    for (const i of trim) idx.push(i)
   }
 }
 
