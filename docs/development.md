@@ -78,7 +78,9 @@ The budget on the phone preset (Low, touch) is **450 MB held and 600 MB at the h
 
 `src/device.ts` holds what a phone does differently. It decodes sound in mono at a lower rate, holds the survey maps at half size, skips the largest level of the infected's skins and drops its own copy of a picture once the graphics card has it. `src/memory.ts` does the same for the city's vertices. On Low, blocks over 240 m away are built in their plain form.
 
-On a phone or tablet the game also notes on the device, once a second, its stage, how long that has lasted, the build and the graphics memory (`src/trace.ts`). A start that finds the last note unfinished uses the lightest settings and says so in one line on the splash. It stays that way until a new build. Nothing is sent anywhere.
+On a phone or tablet the game also notes on the device, once a second, its stage, how long that has lasted, the build and the graphics memory (`src/trace.ts`). A start that finds the last note unfinished uses the lightest settings and says so in one line on the splash. It stays that way until a new build. The note stays in the browser's own storage. Inside All the Spaces, whose frame has none, it goes with the player's saved data ([ats/README.md](../ats/README.md)).
+
+Keep text in the bundle to Latin-1 and take arrows, bullets, curly quotes and ellipses from `src/glyphs.ts`. A single character past that makes Safari hold the script at two bytes a letter, 14 MB more for each copy it keeps.
 
 ## Home Screen releases
 

@@ -1,4 +1,5 @@
 import type { ZoomStep } from './focus'
+import { bars } from './glyphs'
 import type { Command, Player } from './sim'
 import { store } from './store'
 export const $ = (s: string) => document.querySelector<HTMLElement>('#' + s)!
@@ -216,7 +217,7 @@ export class Input {
         ['cycle', 'Swap', '23%', '28%'],
         ['jump', 'Jump', '25%', '9%'],
         ['map', 'Map', '12%', '82%'],
-        ['pause', 'Ⅱ', '3%', '82%'],
+        ['pause', bars, '3%', '82%'],
       ]
         .map(
           ([id, label, x, y]) =>

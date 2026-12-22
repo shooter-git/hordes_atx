@@ -1,5 +1,6 @@
 // Default import: All the Spaces rewrites package.json without a version.
 import pkg from '../package.json'
+import { apostrophe, dots } from './glyphs'
 import { $, mobile } from './input'
 
 type InstallRequest = Event & {
@@ -33,7 +34,7 @@ export function homeScreen(busy: () => boolean = () => false) {
       return
     }
     saving = true
-    status.textContent = 'Saving offline…'
+    status.textContent = 'Saving offline' + dots
     try {
       const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
       // The newest one: an update can save its files while it waits its turn.
@@ -96,7 +97,7 @@ export function homeScreen(busy: () => boolean = () => false) {
           'Turn on Open as Web App if shown, then tap Add.',
         ]
       : [
-          'Open this page in your browser’s main window.',
+          'Open this page in your browser' + apostrophe + 's main window.',
           'Open the browser menu and choose Install app or Add to Home screen.',
           'Confirm Install or Add.',
         ]

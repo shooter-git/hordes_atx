@@ -1,4 +1,5 @@
 import { parkingLabels, parkingPins, type LabelBox } from './parkingMap'
+import { bolt, dash, down, drop, minus, pin, up } from './glyphs'
 import { countyGarage } from './garagePlan'
 import type { CameraFocus } from './focus'
 import { svg, distress } from './symbols'
@@ -74,7 +75,7 @@ export function home(role: Role, input: Input) {
     ? 'Touch controls'
     : input.pad
       ? '<kbd>D-pad</kbd><span>Navigate</span><kbd>A</kbd>Select'
-      : '<kbd>↑</kbd><kbd>↓</kbd><span>Navigate</span><kbd>Enter</kbd>Select'
+      : '<kbd>' + up + '</kbd><kbd>' + down + '</kbd><span>Navigate</span><kbd>Enter</kbd>Select'
 }
 export function panel(title: string, html: string, subtitle = 'Hordes / ATX', css = '') {
   $('overlay').hidden = false
@@ -94,6 +95,21 @@ export function pause() {
       button('controls', 'Controls') +
       button('quit', 'Main menu')
   )
+}
+/** Says the graphics are gone, with a new page in place of the way into a run. */
+export function reload(where: HTMLElement) {
+  const run = where === $('panel')
+  const note = document.createElement('p')
+  note.textContent = 'This device stopped the graphics. ' + (run ? 'Save the game, then reload.' : 'Reload to play.')
+  const again = document.createElement('button')
+  again.className = 'primary'
+  again.id = 'reload'
+  again.innerHTML = svg('load') + 'Reload'
+  again.onclick = () => location.reload()
+  for (const way of where.querySelectorAll('#resume, #play, #load, #map')) way.remove()
+  // Saving comes first: a new page starts without the run.
+  if (run) where.querySelector('h2')?.after(note, $('save'), again)
+  else where.prepend(note, again)
 }
 export function result(p: Player, won: boolean) {
   panel(
@@ -230,7 +246,7 @@ export function controls() {
   panel(
     'Controls',
     '<p>Move with WASD. Look with your mouse, fire with left click and aim with right click. Use the wheel or number keys to switch gear. Space brakes while driving.</p>' +
-      '<p>Hold Aim to zoom the game camera. While zoomed, use the wheel, + and −, D-pad up or down, or the Zoom button. On touch, tap Aim again to leave zoom.</p>' +
+      '<p>Hold Aim to zoom the game camera. While zoomed, use the wheel, + and ' + minus + ', D-pad up or down, or the Zoom button. On touch, tap Aim again to leave zoom.</p>' +
       '<p>On touch, drag to look and push the stick fully to sprint. On a pad, use both sticks, RT to fire, LT to aim, X to interact, Y to reload, A to jump or brake, LB / RB for gear, L3 to sprint, View for the map and Start to pause.</p>' +
       '<p>Upgrade kits wait at real sites across the city, marked as orange triangles on the map. Carry one to the vehicle it fits and Use beside it to fit it. Kits that add equipment put it on Fire: switch with X, D-pad right or a tap on the weapon panel. On the paramotor, Reload drops a flare and X switches the crop duster on and off; a flare lights its fuel. With an ejector seat, Use at speed punches out of the car, which drives on and explodes. A mariachi speaker waits at the Mexic-Arte Museum: pick it up, Use to throw it, and the infected nearby stop to dance. Racks, trailers and the fire truck ladder work from behind the vehicle.</p>' +
       '<p>Paramotor · County garage roof, San Antonio and 10th. Hold W, Fire, RT or Power to launch and climb. Release to glide. Steer with A/D or the left stick. Tap Space, A or Flare to slow for landing. Holding the brakes too long stalls the wing.</p>' +
@@ -331,7 +347,7 @@ export function map(sim: Simulation, p: Player) {
     '<div class="atlas"><div class="survey"><svg viewBox="-2360 -1830 4200 4950" id="atlas" aria-label="Choose a waypoint">' +
       roads +
       markers +
-      '</svg><div class="scale"><button id="mapNear" aria-label="Zoom in">+</button><button id="mapFar" aria-label="Zoom out">−</button></div><span class="north">↑ N</span></div><div class="directory"><div class="range"><span>Districts</span><output id="shown"></output></div><div class="list">' +
+      '</svg><div class="scale"><button id="mapNear" aria-label="Zoom in">+</button><button id="mapFar" aria-label="Zoom out">' + minus + '</button></div><span class="north">' + up + ' N</span></div><div class="directory"><div class="range"><span>Districts</span><output id="shown"></output></div><div class="list">' +
       s.sectors
         .map(
           (a, i) =>
@@ -375,7 +391,7 @@ export function map(sim: Simulation, p: Player) {
     const low = visible[0],
       high = visible[visible.length - 1]
     $('shown').textContent =
-      (low > 1 ? '↑ ' : '') + low + '–' + high + ' / ' + rows.length + (high < rows.length ? ' ↓' : '')
+      (low > 1 ? up + ' ' : '') + low + dash + high + ' / ' + rows.length + (high < rows.length ? ' ' + down : '')
   }
   list.onscroll = show
   const pins = atlas.querySelector<SVGGElement>('#garage-pins')!
@@ -1028,10 +1044,10 @@ export function hud(
   for (const a of sim.access) {
     if (a.id === countyGarage) continue
     if (p.inside === a.id) {
-      mark({ ...a, z: a.z - a.d / 2 + 1 }, '↑ Roof', 50, 4)
+      mark({ ...a, z: a.z - a.d / 2 + 1 }, up + ' Roof', 50, 4)
       mark({ ...a, z: a.z + a.d / 2 - 1 }, 'Exit', 50, 2.3)
-    } else if (p.roof === a.id) mark({ x: a.roofX, y: a.roofY, z: a.roofZ }, '↓ Lobby', 100, 1.6)
-    else if (!p.inside && !p.roof) mark(a.door, '↑ Entry', 45, 3.6)
+    } else if (p.roof === a.id) mark({ x: a.roofX, y: a.roofY, z: a.roofZ }, down + ' Lobby', 100, 1.6)
+    else if (!p.inside && !p.roof) mark(a.door, up + ' Entry', 45, 3.6)
   }
   // The thermal camera reads warm bodies through roofs, walls and the dark.
   const ride0 = s.vehicles.find((v) => v.id === p.vehicle)
@@ -1053,11 +1069,11 @@ export function hud(
     .filter((a) => a.name === ammoCrate && !p.inside)
     .sort((a, b) => dist(a, p) - dist(b, p))
     .slice(0, flying ? 3 : 1)
-  for (const a of drops) mark(a, '▼ Ammo ' + Math.round(Math.hypot(dist(a, p), a.y - p.y)) + ' m', flying ? 1500 : 60, 1.2)
+  for (const a of drops) mark(a, drop + ' Ammo ' + Math.round(Math.hypot(dist(a, p), a.y - p.y)) + ' m', flying ? 1500 : 60, 1.2)
   // Powered charging pads within reach of the battery.
   if (flying)
     for (const c of sim.chargers.filter((c) => sim.powered(c)).sort((a, b) => dist(a, p) - dist(b, p)).slice(0, 2))
-      mark(c, '⚡ ' + c.name + ' ' + Math.round(Math.hypot(dist(c, p), c.y - p.y)) + ' m', 3000, 2)
+      mark(c, bolt + ' ' + c.name + ' ' + Math.round(Math.hypot(dist(c, p), c.y - p.y)) + ' m', 3000, 2)
   const lootVisible=(y:number)=>!p.roof||p.roof===countyGarage&&Math.abs(y-p.y)<2
   for (const a of s.pickups) if (a.name !== ammoCrate && p.inside === a.inside && lootVisible(a.y)) mark(a, a.name, 14, 1.1)
   // Caches are resupply points, so they are signposted from further away.
@@ -1072,7 +1088,7 @@ export function hud(
       const a = Math.atan2(target.x - p.x, p.z - target.z) - p.yaw
       const x = 50 + Math.min(42, Math.max(-42, Math.atan2(Math.sin(a), Math.cos(a)) * 56))
       markers +=
-        '<span class="pin destination" style="--position:' + x + '%">◆ ' + Math.round(dist(target, p)) + ' m</span>'
+        '<span class="pin destination" style="--position:' + x + '%">' + pin + ' ' + Math.round(dist(target, p)) + ' m</span>'
     }
   }
   html('markers', markers)

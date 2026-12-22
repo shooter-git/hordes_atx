@@ -1,4 +1,5 @@
 import { gridPower, redLight } from './gridPower'
+import { bullet } from './glyphs'
 import * as T from 'three'
 import { lit, type Batch } from './mesh'
 
@@ -106,7 +107,7 @@ function draw(canvas: HTMLCanvasElement) {
     if (id === 'coffee') {
       bar('#211e22', 0, 0, w, h)
       type(
-        'ESPRESSO       •       POUR OVER       •       COLD BREW',
+        'ESPRESSO       ' + bullet + '       POUR OVER       ' + bullet + '       COLD BREW',
         '#f3edd9',
         7,
         21,
@@ -220,7 +221,7 @@ function draw(canvas: HTMLCanvasElement) {
       bar('#dbb985', 0, 0, w, h)
       border(red, 3, 4)
       type('WHOLE PIES', red, 11, 38, 153)
-      type('SLICES   •   TO GO', ink, 59, 21, 141)
+      type('SLICES   ' + bullet + '   TO GO', ink, 59, 21, 141)
     } else if (id === 'mural') {
       // An invented Hill Country sunset. No imported illustrations or lettering.
       bar('#195962', 0, 0, w, h)
