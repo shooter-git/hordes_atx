@@ -28,3 +28,12 @@ test('a phone keeps no pixels of a sent picture, and others keep them all', () =
   assert.equal(desktop.onUpdate, null)
   assert.equal(desktop.image.data![63], 7)
 })
+
+test('what the browser will not give back is left as it was', () => {
+  const kept = new Float32Array(4)
+  Object.defineProperty(kept.buffer, 'transfer', { value: () => { throw new TypeError('kept') } })
+  const next = new Float32Array(4)
+  free(kept, next)
+  assert.equal(kept.length, 4)
+  assert.equal(next.length, 0)
+})
