@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
-import { makeBeast } from '../src/creatures/beast'
+import { every, makeBeast, roll } from '../src/creatures/beast'
 import { blank, sample } from '../src/creatures/limbs'
 import { on, spireMind, spireMoves, spireTune } from '../src/creatures/spireMind'
 import { spireClips, spireGait } from '../src/creatures/spireMoves'
@@ -179,4 +179,16 @@ test('killed while you hang, it gives you back the roof', async () => {
   spireMind.died!(sim.arena, m, { damage: 300, part: 'torso', by: p })
   run(3)
   assert.ok(!p.held && p.roof && Math.abs(p.y - 54) < 0.3 && p.x < -40, `${p.x} ${p.y}`)
+})
+
+test('something that rolls every tick still gets its turn to look', () => {
+  for (const id of ['a', 'b', 'spire-7', 'x12']) {
+    const b = makeBeast(id)
+    let turns = 0
+    for (let tick = 0; tick < 600; tick++) {
+      roll(b)
+      if (every(b, tick, 6)) turns++
+    }
+    assert.equal(turns, 100, id)
+  }
 })

@@ -16,7 +16,7 @@ downpipe. Its attacks are the rule opening.
   and along the ways it climbs. A marked wall is somebody's.
 - **The harness.** Its buckles clink when it moves off, and now and then when
   it feels the wall for footsteps.
-- **It holds still when it is looked at.** For two or three seconds a Spire you
+- **It holds still when it is looked at.** For four or five seconds a Spire you
   are looking at is a thing on a building. Then it comes anyway.
 
 ## What it does

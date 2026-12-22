@@ -457,7 +457,7 @@ const run = {
     for (const [kind, masses] of Object.entries(kinds)) {
       if (only && only !== kind) continue
       const known = await p.evaluate((k) => atx.game.horde.menagerie.moves(k) ?? [], kind)
-      const tall = (mass) => (kind === 'gorger' ? 1.64 * (1.25 + 0.07 * mass) : kind === 'spire' ? 2.4 : 1.8)
+      const tall = (mass) => (kind === 'gorger' ? 1.64 * (1.25 + 0.07 * mass) : kind === 'spire' ? 1.5 : 1.8)
       if (!moves)
         for (const mass of masses) {
           const h = tall(mass)
@@ -503,7 +503,7 @@ const run = {
       }
       // A Spire asleep on a face that can be seen from the street.
       window.den = (lowest = 18, highest = 70) => {
-        const list = sim.buildings.filter((b) => b.h > lowest && b.h < highest && Math.hypot(b.p[0][0] - base.x, b.p[0][1] - base.z) < 700)
+        const list = sim.world.buildings.filter((b) => b.h > lowest && b.h < highest && Math.hypot(b.p[0][0] - base.x, b.p[0][1] - base.z) < 700)
         for (const b of list)
           for (let i = 0; i < b.p.length; i++) {
             const [ax, az] = b.p[i], [bx, bz] = b.p[(i + 1) % b.p.length], l = Math.hypot(bx - ax, bz - az)
@@ -513,7 +513,8 @@ const run = {
               const q = (d) => ({ x: cx + nx * d, z: cz + nz * d, y: sim.ground(cx + nx * d, cz + nz * d) })
               const here = q(13)
               if ([2, 6, 10, 14, 18].some((d) => { const g = q(d); return sim.solid(g.x, g.y + 1, g.z) || sim.solid(g.x, g.y + 9, g.z) }) || Math.abs(here.y - q(2).y) > 1.5) continue
-              Object.assign(P, { x: base.x + 3000, z: base.z })
+              // It only takes to a wall while nobody is near.
+              Object.assign(P, q(90))
               const m = sim.spawn(q(2.5), '', 'spire')
               live(3)
               Object.assign(P, here, { yaw: face(here, m), pitch: 0.3 })
@@ -526,19 +527,23 @@ const run = {
     })
     const film = async (name, seconds, begin, each) => {
       if (only && only !== name) return
+      // Set the scene first: an encoder left waiting keeps the whole run open.
+      await p.evaluate(begin, +(process.env.HOUR ?? 10))
       const enc = spawn(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', 'pipe:0', '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '24', '-deadline', 'realtime', '-cpu-used', '6', '-row-mt', '1', '-pix_fmt', 'yuv420p', `${out}/hunt-${name}.webm`], { stdio: ['pipe', 'inherit', 'inherit'] })
       const done = new Promise((r) => { enc.on('close', r); enc.on('error', r) })
       enc.stdin.on('error', () => {})
-      await p.evaluate(begin, +(process.env.HOUR ?? 10))
       await mkdir(`${out}/hunt-${name}`, { recursive: true })
       const told = []
-      for (let i = 0; i < seconds * 30; i++) {
-        told.push(await p.evaluate(each, i / 30))
-        const f = await p.screenshot({ type: 'jpeg', quality: 92 })
-        enc.stdin.write(f)
-        if (i % 6 === 0) await writeFile(`${out}/hunt-${name}/${String(i).padStart(4, '0')}.jpg`, f)
+      try {
+        for (let i = 0; i < seconds * 30; i++) {
+          told.push(await p.evaluate(each, i / 30))
+          const f = await p.screenshot({ type: 'jpeg', quality: 92 })
+          enc.stdin.write(f)
+          if (i % 6 === 0) await writeFile(`${out}/hunt-${name}/${String(i).padStart(4, '0')}.jpg`, f)
+        }
+      } finally {
+        enc.stdin.end()
       }
-      enc.stdin.end()
       console.log('hunt', name, await done, [...new Set(told)].join(' '))
     }
     const say = () => {
@@ -552,7 +557,7 @@ const run = {
       window.away = { x: P.x * 2 - M.x + 6, z: P.z * 2 - M.z, y: P.y + 1.6 }
     }, (t) => {
       live(2)
-      watch(t > 5 && t < 7.5 ? away : { x: M.x, y: M.y + (M.beast.phase === 1 ? 1.1 : 0.8), z: M.z }, t > 7.5 ? 0.3 : 0.07)
+      watch(t > 3 && t < 4.6 ? away : { x: M.x, y: M.y + (M.beast.phase === 1 ? 1.1 : 0.8), z: M.z }, t > 4.6 ? 0.3 : 0.12)
       P.hp = Math.max(P.hp, 40)
       return said(M)
     })
@@ -637,7 +642,14 @@ async function strip(name, o) {
       const cols = Math.min(5, o.frames), w = 480, h = Math.round((w * world.height) / world.width)
       const sheet = Object.assign(document.createElement('canvas'), { width: cols * w, height: Math.ceil(o.frames / cols) * h })
       const g = sheet.getContext('2d')
+      // What walks is walked, with the eye going along beside it.
+      const pace = { creep: 1.3, run: 5.4, stalk: 1.1, walk: 1.2, retreat: 2, drift: 1.1 }[o.name] ?? 0
       const m = stand({ ...o, id: 'strip-' + o.kind + (o.move ?? ''), d, aim: o.h * 0.5 - 1.62, turn: 0.55, speed: o.speed ?? 0, dead: 0 })
+      const walk = (dt) => {
+        const x = Math.sin(m.yaw) * pace * dt, z = -Math.cos(m.yaw) * pace * dt
+        m.x += x; m.z += z; P.x += x; P.z += z
+        m.speed = pace || m.speed
+      }
       step(20, 1 / 30)
       const film_ = []
       const ticks = Math.round((o.spin ? 2 : o.time) * 60)
@@ -645,6 +657,7 @@ async function strip(name, o) {
       for (let i = 0; i < ticks; i++) {
         if (o.spin) m.yaw = base.yaw + Math.PI + 0.3 + (i / ticks) * Math.PI * 2
         else m.beast.t = i / 60
+        walk(1 / 60)
         if (/^(death|die)/.test(o.name ?? '')) { m.hp = 0; m.dead = i / 60 }
         const on = Math.floor((i / ticks) * o.frames) >= shown
         // Only the frames that will be looked at are drawn in full.

@@ -176,14 +176,17 @@ def spire():
     s = Paint('skin')
     p, q = s.p, side(s.p)
     # The colour of the stone it lives on.
-    dead(s, 0xa39a8b, 0x6a4a4e, 0x3c3a52, 100)
+    dead(s, 0x877c6d, 0x5e3b40, 0x322f49, 100)
     s.t = np.maximum(s.t, THIN[s.m] * step(2.42, 2.36, p[:, 1]) * (np.abs(p[:, 0]) < 0.13) * step(1.95, 2.0, p[:, 1]) * 0.6)
     # Rain has run down it for months, and dried chalk with it.
     limb = (np.abs(p[:, 0]) > 0.22) & (p[:, 1] > 1.2)
     along = np.where(limb, np.abs(p[:, 0]) * 0.8 + p[:, 1] * 0.55, p[:, 1])
     streak = fbm(np.stack([p[:, 0] * np.where(limb, 0.4, 1), along * 0.05, p[:, 2]], 1), 48, 4, 110)
-    s.lay(0x3a352e, step(0.52, 0.74, streak) * 0.62, 0.70)
-    s.lay(0xcfc8b8, step(0.60, 0.82, 1 - streak) * 0.50, 0.92)
+    s.lay(0x2b2721, step(0.46, 0.70, streak) * 0.72, 0.62)
+    s.lay(0xb9b09e, step(0.62, 0.84, 1 - streak) * 0.34, 0.92)
+    # Soaked dark in the hollows and along the back, where nothing dries.
+    s.lay(0x3b2b2a, step(0.80, 0.45, s.ao) * 0.55, 0.40)
+    s.lay(0x40302f, step(0.02, 0.10, p[:, 2]) * step(0.40, 0.66, fbm(p, 15, 4, 116)) * (p[:, 1] > 1.6) * 0.5, 0.5)
     # Hands and feet black with soot off the ledges, and what they have been in.
     reach = np.linalg.norm(q - j('wristR'), axis=1)
     out = step(0.05, 0.50, (q - j('wristR')) @ ((j('clawR') - j('wristR')) / np.linalg.norm(j('clawR') - j('wristR')))) * (limb & (reach < 1.0))
@@ -217,14 +220,15 @@ def spire():
     s_run = step(0.46, 0.62, run + 0.16 * step(0.10, 0.0, below)) * step(0.62, 0.10, below) * (f[:, 1] < tear) * step(0.03, -0.02, p[:, 2]) * (np.abs(p[:, 0]) < 0.10) * (p[:, 1] > 2.5)
     blood(s, s_run * 0.95, 123)
     # A crown of old scabs where it has hung by its hair.
-    s.lay(0x3b2219, step(3.335, 3.38, p[:, 1]) * step(0.48, 0.66, fbm(p, 60, 4, 124)) * 0.8, 0.7)
+    s.lay(0x35201a, step(3.30, 3.37, p[:, 1]) * step(0.50, 0.60, fbm(p, 120, 4, 124)) * 0.75, 0.6)
+    s.lay(0x4a2a33, step(3.26, 3.36, p[:, 1]) * step(0.84, 0.97, ridge(p, 26, 3, 125)) * 0.5)
     done(s, 0.72)
 
     s = Paint('flaps')
-    dead(s, 0x9a7a66, 0x74352f, 0x451a22, 130)
+    dead(s, 0x6d4640, 0x4f1f20, 0x2c1018, 130)
     vein = step(0.80, 0.97, ridge(s.p + 0.02 * fbm(s.p, 14, 2, 5)[:, None], 13, 4, 131))
     s.lay(0x4c1014, vein * 0.85)
-    s.t = 0.95 - 0.55 * vein
+    s.t = 0.62 - 0.42 * vein
     s.r = 0.42 + 0.3 * fbm(s.p, 30, 3, 132)
     done(s, 0.3)
 
@@ -443,9 +447,14 @@ for _ in range(24):
 full[~have] = full[baked].mean(0)
 srgb = lambda c: np.where(c < 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - 0.055)
 byte = lambda a: np.clip(np.round(a * 255), 0, 255).astype(np.uint8)[::-1]
-Image.fromarray(byte(np.concatenate([srgb(full[..., :3]), full[..., 3:4]], -1)), 'RGBA').save(f'{sheets}/{name}-body_color.png')
+# SHEET is the size the game gets; the bake is made larger and brought down to it.
+SHEET = int(os.environ.get('SHEET', SIZE))
+def sized(a):
+    # Each channel by itself: Pillow would weigh paint by its alpha, which here is not cover.
+    return Image.merge('RGBA', [Image.fromarray(a[..., i]).resize((SHEET, SHEET), Image.LANCZOS) for i in range(4)])
+sized(byte(np.concatenate([srgb(full[..., :3]), full[..., 3:4]], -1))).save(f'{sheets}/{name}-body_color.png')
 nn = full[..., 4:7] / np.maximum(np.linalg.norm(full[..., 4:7], axis=-1, keepdims=True), 1e-6)
-Image.fromarray(byte(np.concatenate([nn * 0.5 + 0.5, full[..., 7:8]], -1)), 'RGBA').save(f'{sheets}/{name}-body_normal.png')
+sized(byte(np.concatenate([nn * 0.5 + 0.5, full[..., 7:8]], -1))).save(f'{sheets}/{name}-body_normal.png')
 
 # ---- Mesh ----
 bones = [str(b) for b in g['bones']]

@@ -1,6 +1,6 @@
 import type { Player, Pos, Zombie } from '../sim'
 import type { Arena, Mind } from './arena'
-import { begin, makeBeast, passes, roll, type Beast, type Move } from './beast'
+import { begin, every, makeBeast, passes, roll, type Beast, type Move } from './beast'
 import { addCues } from './cues'
 import { howlerTiming as at } from './howlerTiming'
 
@@ -205,7 +205,7 @@ export const howlerMind: Mind = {
     if (bound.has(move) && b.t < time) return act(a, m, t, move), true
     if (time && b.t >= time) begin(b, howlerMoves, 'idle')
 
-    if ((a.tick + b.seed) % 5 === 0 && (n.sees = t.d < k.sight && sees(a, m, t) ? 1 : 0)) {
+    if (every(b, a.tick, 5) && (n.sees = t.d < k.sight && sees(a, m, t) ? 1 : 0)) {
       n.saw = 20
       Object.assign(n, { lx: t.at.x, ly: t.at.y, lz: t.at.z, last: a.tick })
     } else n.saw = Math.max(0, (n.saw ?? 0) - a.dt)

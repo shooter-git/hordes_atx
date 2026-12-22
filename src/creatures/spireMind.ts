@@ -1,6 +1,6 @@
 import type { Player, Pos, Vehicle, Zombie } from '../sim'
 import type { Arena, Mind } from './arena'
-import { begin, makeBeast, passes, roll, type Beast, type Move } from './beast'
+import { begin, every, makeBeast, passes, roll, type Beast, type Move } from './beast'
 import { addCues } from './cues'
 import { spireTiming as at } from './spireTiming'
 
@@ -330,7 +330,7 @@ export const spireMind: Mind = {
     if (move === 'coil') return launch(a, m, t), true
     if (time && b.t >= time) begin(b, spireMoves, b.phase === on.wall ? 'roost' : 'idle', t.p.id)
 
-    const near = t.d < k.notice && ((a.tick + b.seed) % 6 === 0 ? (n.sees = sees(a, m, t) ? 1 : 0) : n.sees)
+    const near = t.d < k.notice && (every(b, a.tick, 6) ? (n.sees = sees(a, m, t) ? 1 : 0) : n.sees)
     if (near) {
       n.lx = t.at.x
       n.ly = t.at.y
@@ -381,7 +381,7 @@ function home(a: Arena, m: Zombie, t: Mark) {
   if (named(b) === 'listen') return
   if (roll(b) < a.dt / 9) return begin(b, spireMoves, 'listen', t.p.id)
   // On the ground it looks for somewhere to be.
-  if ((a.tick + b.seed) % 90 === 0 && !m.roof) {
+  if (every(b, a.tick, 90) && !m.roof) {
     const w = wallNear(a, m.x, m.y + 6, m.z, 30, 1.5)
     if (w) Object.assign(n, { wx: w.x, wz: w.z, way: 1 })
   }
@@ -470,7 +470,7 @@ function stalk(a: Arena, m: Zombie, t: Mark) {
   const d = flat(m, t.at)
   const roof = t.up && !t.v && t.at.y > m.y + 0.5
   // Looked at, it stops, and is part of the building again: but not for ever.
-  if (watched(a, m, t) && (n.still ?? 0) < 2.6 && !m.hit && d > 7) {
+  if (watched(a, m, t) && (n.still ?? 0) < 4.5 && !m.hit && d > 7) {
     n.still = (n.still ?? 0) + a.dt
     m.speed = 0
     return play(b, 'roost', t.p.id, b.to)

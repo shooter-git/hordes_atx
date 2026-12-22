@@ -274,18 +274,91 @@ def flat(o):
     return out
 
 
+def middles(o):
+    c = np.empty(len(o.data.polygons) * 3, np.float32)
+    o.data.polygons.foreach_get('center', c)
+    return c.reshape(-1, 3)
+
+
+def halve(label, which, c):
+    """Cuts each named chart in two across its longest way."""
+    label, free = label.copy(), label.max() + 1
+    for i in which:
+        f = np.flatnonzero(label == i)
+        if len(f) < 4:
+            continue
+        q = c[f] - c[f].mean(0)
+        along = q @ np.linalg.svd(q, full_matrices=False)[2][0]
+        label[f[along > np.median(along)]] = free
+        free += 1
+    return label
+
+
+def seams(o, label):
+    """Marks every chart's edge; a chart in several pieces becomes several."""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bm.faces.ensure_lookup_table()
+    out = np.full(len(bm.faces), -1)
+    for f in bm.faces:
+        if out[f.index] >= 0:
+            continue
+        out[f.index] = f.index
+        stack = [f]
+        while stack:
+            for e in stack.pop().edges:
+                for g in e.link_faces:
+                    if out[g.index] < 0 and label[g.index] == label[f.index]:
+                        out[g.index] = f.index
+                        stack.append(g)
+    for e in bm.edges:
+        e.seam = len(e.link_faces) != 2 or out[e.link_faces[0].index] != out[e.link_faces[1].index]
+    bm.to_mesh(o.data)
+    bm.free()
+    return out
+
+
+def long(o, label, most):
+    c = middles(o)
+    return [i for i in np.unique(label) if np.ptp((q := c[label == i] - c[label == i].mean(0)) @ np.linalg.svd(q, full_matrices=False)[2][0]) > most]
+
+
+def unwrap():
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.select_all(action='SELECT')
+    bpy.ops.uv.unwrap(method='ANGLE_BASED', fill_holes=True, margin=0)
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+
+def folded(o, label):
+    s, bad = flat(o), []
+    for i in np.unique(label):
+        t = s[label == i]
+        t = t * np.sign(np.median(t) or 1)
+        if (t <= 0).mean() > 0.02 or np.percentile(t, 95) > 14 * max(np.percentile(t, 5), 1e-9):
+            bad.append(i)
+    return bad
+
+
 kept = []
 for lo, (k, *_) in zip(lows, plan):
     uv = np.empty(len(lo.data.loops) * 2, np.float32)
     lo.data.uv_layers['uv'].data.foreach_get('uv', uv)
     was = islands(lo)
     total = sum(f.area for f in lo.data.polygons)
-    kept.append((uv.reshape(-1, 2), was, sew(lo, was, min(0.0045, total * 0.08))))
-bpy.ops.object.mode_set(mode='EDIT')
-bpy.ops.mesh.select_all(action='SELECT')
-bpy.ops.uv.select_all(action='SELECT')
-bpy.ops.uv.unwrap(method='ANGLE_BASED', fill_holes=True, margin=0)
-bpy.ops.object.mode_set(mode='OBJECT')
+    now = sew(lo, was, min(0.0045, total * 0.08))
+    for _ in range(2):
+        now = halve(now, long(lo, now, 0.42), middles(lo))
+    kept.append((uv.reshape(-1, 2), was, seams(lo, now)))
+for _ in range(5):
+    unwrap()
+    bad = [folded(lo, now) for lo, (_, _, now) in zip(lows, kept)]
+    say('folded', [len(b) for b in bad])
+    if not any(bad):
+        break
+    kept = [(uv, was, seams(lo, halve(now, b, middles(lo)))) for lo, (uv, was, now), b in zip(lows, kept, bad)]
+unwrap()
 for lo, (k, *_), (uv, was, now) in zip(lows, plan, kept):
     # A chart that folded over itself goes back to the pieces it was.
     s, bad = flat(lo), []

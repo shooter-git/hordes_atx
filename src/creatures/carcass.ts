@@ -198,7 +198,7 @@ export class Carcass {
   wear(m: Zombie, s: Scene, velocity: T.Vector3) {
     const b = m.beast,
       u = this.skin
-    if (b) for (let i = 0; i < b.wounds.length; i++) u.wound.value[i] += (b.wounds[i] - u.wound.value[i]) * Math.min(1, s.dt * 9)
+    if (b) for (let i = 0; i < b.wounds.length; i++) u.wound.value[i] += (b.wounds[i] * worst - u.wound.value[i]) * Math.min(1, s.dt * 9)
     const gone = b?.gone ?? 0
     // One met with an arm already missing doesn't drop it again.
     const fresh = this.lost === undefined ? 0 : gone & ~this.lost
@@ -231,4 +231,6 @@ export function bearing(o: T.Object3D, from: T.Vector3, to: T.Vector3) {
   v.subVectors(to, from).applyQuaternion(q.copy(o.quaternion).invert())
   return { yaw: Math.atan2(-v.x, -v.z), pitch: Math.atan2(v.y, Math.hypot(v.x, v.z)), far: v.length() }
 }
+/** How far open the worst wound is drawn: some skin is always left round it. */
+const worst = 0.74
 export const ease = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt))
