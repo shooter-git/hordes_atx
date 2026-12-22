@@ -54,6 +54,8 @@ import { grangerStreet, grangerPosts } from './grangerStreet'
 import {posadaPlanting} from './posada'
 import {rioGrounds} from './rioGrounds'
 import {memorialGrade,oaks} from './woodmanseePlan'
+import {courtSoil} from './justiceCourtPlan'
+import {courtShrubs} from './justiceCourt'
 import {bremondGrounds} from './bremondGrounds'
 import { ninthSoil, westSoil } from './seventhGrade'
 import {plazaGrade as countyPlazaGrade} from './plazaGrade'
@@ -117,6 +119,9 @@ import {isFirst} from './firstPlan'
 import {byPfluger,byFirst,replacedSpan,underLamar,lowerGrade} from './bridgeGrade'
 import { ParkingFill } from './parkingFill'
 import {countyGarage,inGarage} from './garagePlan'
+import {garageWire} from './garageWire'
+import {sanAntonioPosts,atCornerLight} from './sanAntonioPlan'
+import {sanAntonioStreet,curvedLight} from './sanAntonioStreet'
 import {parkingPoint} from './parkingSites'
 import {parkingFor, openParking, parkingMouth} from './parkingCuts'
 import {parkingInterior} from './parkingInterior'
@@ -576,7 +581,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
         const recess = Math.min(u + 60, -35 - u, v + 39, -21 - v)
         const weight = Math.max(0, Math.min(1, Math.max(plaza, recess, memorial) / 3))
         const bed = Math.max(0, Math.min(1,(u-4)/1.8,(21-u)/1.6,(v-21)/2,(42.6-v)/2))
-        return dem + weight * (memorialGrade(u,v,countyPlazaGrade(u,v,avenueGrade(a,b,grade(a,b)))) - .092 - .24*bed - dem)
+        return courtSoil(u,v,dem + weight * (memorialGrade(u,v,countyPlazaGrade(u,v,avenueGrade(a,b,grade(a,b)))) - .092 - .24*bed - dem))
       })
       m.userData.fine = m.geometry.index
     }
@@ -905,6 +910,7 @@ export class Downtown extends T.Group {
       if (isWestTenthNorth(b.id)) posts.push(...westTenthNorthPosts(b))
       if (isPeaseCampus(b.id)) posts.push(...peasePosts(b))
       if (b.id==='507697') posts.push(...westTenthSignPosts())
+      if (b.id===countyGarage) posts.push(...sanAntonioPosts())
       if (b.id==='622559') posts.push(...yardPosts())
       if (isRioNorth(b.id)) posts.push(...rioNorthPosts(b))
     }
@@ -1140,6 +1146,7 @@ export class Downtown extends T.Group {
       }
       if(near && b.id==='462804') stoneGarden(mat,this.ground)
       if(near && b.id===courtsPlaza) courtsShrubs(planting)
+      if(near && b.id===civicBlock) courtShrubs(planting)
       if(near && b.id===policeId) policeShrubs(planting,this.ground)
       if(b.id==='502964') regencyGrounds(mat,this.ground,near,planting)
       if(near && (isWestSeventhHillNorth(b.id)||isWestSeventhHillSouth(b.id))) hillGardens(b.id,planting,this.ground)
@@ -1751,6 +1758,7 @@ export class Downtown extends T.Group {
               northLamp(extra,light,pt,a,b,s,reach,angle)
               return
             }
+            if (atCornerLight(pt(a,b,0))) return curvedLight(extra,light,pt,a,b,-s,reach)
             if (!reach) {
               const post = 0x353c38
               extra.cyl(post, ...pt(a, b, 1.98), 0.074, 3.96, 0, 0, 9)
@@ -1832,6 +1840,7 @@ export class Downtown extends T.Group {
     if(c.buildings.some(b=>b.id==='484770')) nuecesNinthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='502964')) nuecesTenthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='507697')) westTenthStripes(extra,this.ground)
+    if(c.buildings.some(b=>b.id===countyGarage)) sanAntonioStreet(extra,walk,parking,this.ground)
     if(c.buildings.some(b=>b.id==='734780')) peaseStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='552344')) rioStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='529730')) lotLines(extra,this.ground)
@@ -1857,6 +1866,7 @@ export class Downtown extends T.Group {
       for(const row of c.signs)roadside(row,extra,faces,this.ground)
       g.add(faces.mesh(signFinish()))
     }
+    if(c.buildings.some(b=>b.id===countyGarage))g.add(garageWire())
     if(c.buildings.some(b=>b.id===bakery))bakeryPlaza(extra,this.ground)
     yield
     shops(c.buildings, this.ground, extra, this.world)
