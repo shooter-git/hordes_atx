@@ -3058,7 +3058,7 @@ export class Simulation extends City{
     const [x,z]=parkingPursuit(site,m,target,this.ground)
     m.tx=x;m.tz=z
    }
-   const county=!site&&m.kind!=='spire'&&(target.roof===countyGarage?!m.roof&&dist(m,this.rooms.get(countyGarage)!)<75||m.roof===countyGarage:m.roof===countyGarage&&!target.roof&&!target.inside)
+   const county=!site&&m.kind!=='spire'&&(target.roof===countyGarage?!m.roof&&dist(m,this.rooms.get(countyGarage)!)<75||m.roof===countyGarage:m.roof===countyGarage&&!target.roof&&!target.inside)||!m.roof&&!m.inside&&!target.roof&&!target.inside&&!!lawnRise(m.x,m.z)!==!!lawnRise(target.x,target.z)&&dist(m,target)<75
    if(county){
     const next=garagePursuit(m,target)
     if(next){[m.tx,m.tz]=next;routed=true}

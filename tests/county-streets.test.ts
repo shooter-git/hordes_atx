@@ -57,18 +57,27 @@ test('The nine county approaches preserve both through lanes and each measured d
     })
   }
   assert.equal(cuts, 26)
-  assert.equal(lamps, 55)
+  // One light gave way to the planted bed beside the county garage.
+  assert.equal(lamps, 54)
 })
 
 test('Stop-controlled crossings trim separators and preserve the eastbound West Tenth approach', () => {
   let count = 0
   for (const row of roads) {
     const bars = new Set<number>(),
-      lines = new Set<number>()
+      lines = new Set<number>(),
+      worn = new Map<number, number[]>()
     const length = Math.hypot(row.start[0] - row.end[0], row.start[1] - row.end[1])
     const range = countyPaint(
       row,
       (a, d, b, e, width) => {
+        if (width === 0.56) {
+          // Bars along the lanes, at the garage corner only.
+          assert.equal(d, e)
+          assert.ok(Math.abs(a - b) <= 0.81)
+          worn.set(d, [...(worn.get(d) ?? []), a, b])
+          return
+        }
         assert.equal(a, b)
         assert.ok(Math.abs(d - e) <= 0.681)
         if (width === 0.34) bars.add(a)
@@ -79,9 +88,16 @@ test('Stop-controlled crossings trim separators and preserve the eastbound West 
     )!
     assert.ok(range.last - range.first > 60)
     assert.ok([...lines, ...bars].every((s) => s < range.first || s > range.last))
+    const crossings = lines.size / 2 + (worn.size ? 1 : 0)
+    assert.equal(worn.size > 0, [165, 262, 972].includes(row.id))
+    for (const [d, along] of worn) {
+      assert.ok(Math.abs(d) < row.width)
+      assert.ok(Math.abs(Math.max(...along) - Math.min(...along) - 2.4) < 0.01)
+      assert.ok(along.every((s) => s < range.first || s > range.last))
+    }
     if (row.id === 972) assert.ok(bars.size === 1 && [...bars][0] < 14)
-    else assert.equal(bars.size * 2, lines.size)
-    count += lines.size / 2
+    else assert.equal(bars.size, crossings)
+    count += crossings
   }
   assert.equal(count, 15)
   const signs = signsFor(display, city)

@@ -1,3 +1,4 @@
+import { inBed } from './sanAntonioPlan'
 import type { Pos } from './sim'
 import {
   countyGarage,
@@ -55,11 +56,14 @@ function regions(u: number, v: number, y: number, indoors: boolean): string[] {
   if (!indoors) {
     if (u > halfWidth) {
       // The planted bed on San Antonio opens only toward the sidewalk.
-      if (u < 33.3) out.push('walk')
-      if (v > -16 && v < -5.2 && u < 36.7) out.push('lawn')
+      // Its end walls slant, and each side keeps a body's width off them.
+      if (u < 32.9) out.push('walk')
+      if (u > 33.25 ? inBed(u, v) : v > -16 && v < -5.2) out.push('lawn')
       if (u > 37.2) out.push('curb')
-      if (v > -4.4) out.push('east south')
-      if (v < -16.7) out.push('east north')
+      if (v > -4.35 - 0.378 * (u - 33.25)) out.push('east south')
+      if (v < -16.93 + 0.865 * (u - 33.25)) out.push('east north')
+      // Brushing along a wall, follow it to the nearer end.
+      if (!out.length) out.push(v > -9.7 ? 'east south' : 'east north')
     }
     if (u < -halfWidth) out.push('west side')
     if (v < -halfLength) out.push('north side')
@@ -141,7 +145,7 @@ function build() {
     [32.6, -3.9],
     [37.7, -3.9],
     [32.6, -8],
-    [32.6, -17.2],
+    [32.6, -17.7],
     [37.7, -17.2],
   ])
     add(u, v, 0, false)
