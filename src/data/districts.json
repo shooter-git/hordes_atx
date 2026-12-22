@@ -51,7 +51,7 @@
   "Warehouse":{"pickup":[11,11],"pipe":[14,-8.5],"extra":[3,11.5],"ammo":[-6,-6.5]},
   "Seaholm":{"pickup":[-20,10],"pipe":[-21,-11],"extra":[-5,10],"ammo":[2,10]},
   "Convention Center":{"pickup":[-10,0.5],"pipe":[17,7.5],"extra":[-11,-7.5],"ammo":[-3,6.5]},
-  "Rainey":{"pickup":[-14,9.5],"pipe":[23,-8.5],"extra":[-7,13.5],"ammo":[0,7.5]},
+  "Rainey":{"pickup":[-14,9.5],"pipe":[22,8],"extra":[-7,13.5],"ammo":[0,7.5]},
   "Auditorium Shores":{"pickup":[12,10.5],"pipe":[-14,11],"extra":[3,10],"ammo":[-2,10]},
   "South First":{"pickup":[-13,-16],"pipe":[-18,12],"extra":[-5,-11],"ammo":[1,-11]},
   "SoCo":{"pickup":[5,-13.5],"pipe":[12,12.5],"extra":[-3,-13.5],"ammo":[0,11.5]}
