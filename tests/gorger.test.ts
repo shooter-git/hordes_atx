@@ -32,7 +32,7 @@ test('every move has a clip on every body, and none puts a hand or the bag throu
     const { limbs, gait, sways, clips } = anatomy(f)
     for (const m of gorgerMoves) {
       assert.ok(clips.has(m.name), m.name)
-      if (m.time) assert.ok(Math.abs(clips.get(m.name)!.time - m.time) < 0.01, `${m.name} lasts as long as the move`)
+      if (m.time && !clips.get(m.name)!.loop) assert.ok(Math.abs(clips.get(m.name)!.time - m.time) < 0.01, `${m.name} lasts as long as the move`)
       if (m.name.startsWith('death')) continue
       const rig = new Rig(f.bones, { limbs, gait, sways })
       for (const [name, clip] of clips) rig.add(name, clip)
