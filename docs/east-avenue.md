@@ -1,6 +1,6 @@
 # The blocks along Interstate 35
 
-The freeway follows the line of the old East Avenue. This sheet covers the first row on both sides, from the medical tower north of Dean Keeton to the lake, about 150 m either way of the frontage roads. The roadway, ramps and bridges are separate work. Police headquarters, the arena site, Rainey Street, the university blocks and the hill south of the lake have their own sheets.
+The freeway follows the line of the old East Avenue. This sheet covers the first row on both sides, from the medical tower north of Dean Keeton to the lake, about 150 m either way of the frontage roads. The roadway, ramps and bridges are in [their own study](interstate-35.md), which also says which I-35 this is. Police headquarters, the arena site, Rainey Street, the university blocks and the hill south of the lake have their own sheets.
 
 The world is dated before the Capital Express Central project. Buildings that [TxDOT's project](https://www.txdot.gov/mobility35/projects/capex-central.html) has cleared or will clear are drawn as they stood. No list of cleared addresses was found that could be matched to outlines, so none is marked individually.
 
@@ -8,7 +8,7 @@ The world is dated before the Capital Express Central project. Buildings that [T
 
 - **Outlines and heights**: City of Austin 2023 building footprints, unchanged in id and order. 90-odd first-row buildings past the play boundary came out of the distant skyline meshes and are drawn with the same kit. They have no collision because nobody can reach them.
 - **Roofs**: `pipeline/east_avenue.py roofs` fits nested flat levels or pitched wings to the 2017 USGS flight ([Central Texas B1](https://www.sciencebase.gov/catalog/item/5dcbcdc4e4b06957975ecce7)), as for the university blocks. A building newer than the flight takes the City height. Small ones get a gabled roof of the usual pitch, marked `n` in the data.
-- **Ground**: `ground` compares the 10 m terrain with class 2 returns. Cells that miss by 0.3 m or more get a 2.5 m correction, up to 5 m, on the banks, terraces and lots. Walkers, zombies and the drawn ground read the same values. It stops short of the roadway, police headquarters and Rainey Street, and fades to nothing where the refined cells end.
+- **Ground**: `ground` compares the 10 m terrain with class 2 returns. Cells that miss by 0.3 m or more get a 2.5 m correction, up to 5 m, on the banks, terraces and lots. Walkers, zombies and the drawn ground read the same values. It stops at the freeway's own ground sheet, police headquarters and Rainey Street, and fades to nothing where the refined cells end.
 - **Retaining walls**: `site` finds narrow steps of 1.15 m or more in the class 2 returns, clear of buildings, roads, the freeway's own ground and Waller Creek. The game draws them as limestone walls with a gravel bed behind, at the surveyed foot and crown, and they block the way. Their stone is inferred.
 - **Lots, drives, patios and pools**: City 2023 [impervious cover](https://maps.austintexas.gov/gis/rest/Shared/PlanimetricsSurvey_1/MapServer/1), cut along the terrain's own triangles.
 - **Trees**: crowns in the flight that the City inventory has no row for, clear of walls, roads and walks.
@@ -31,7 +31,7 @@ No photograph, texture or logo ships with the game. No Google imagery was used a
 - The wings and courts of the three large apartment blocks finished after the flight (597125, 656209, 505597).
 - Pump islands, canopy colours, stall lines, kerbs, wheel stops, lot lamps, pole signs, shrubs, garden beds, substation equipment and the headstones. Stall rows fit the shape of each lot. Headstones carry no names.
 - Business names, prices and all adverts are invented.
-- South of Riverside Drive and near the lake's south bank the saved tiles have no returns, so the ground there is the City terrain.
+- East of about x 450 and south of z 2,700 the saved tiles have no returns. The ground there is the City terrain. The missing tile is named in [the freeway study](interstate-35.md).
 
 ## Checks
 

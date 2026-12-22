@@ -12,6 +12,7 @@ import { beyond, canopies, pumpColumns, strip } from '../src/eastAvenuePlan'
 import { avenueLevel, levels, refinedCells, avenueTerrain, isRefined } from '../src/eastAvenueLevel'
 import { avenuePosts, graveRows, lotCells, lotSheets, roadsideWorks, site, wallRows } from '../src/eastAvenueGround'
 import { parkingPoint, parkingSites } from '../src/parkingSites'
+import { freewayCell, freewayKind, groundKinds } from '../src/freeway'
 import trees from '../src/data/eastAvenueTrees.json'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -160,4 +161,17 @@ test('retaining walls stand where the ground really steps, low side to the right
     if (city.ground(m[0] + nx, m[1] + nz) < city.ground(m[0] - nx, m[1] - nz)) right++
   }
   assert.ok(right > all * 0.9, [right, all].join())
+})
+
+test('the strip leaves the freeway sheet alone', () => {
+  for (let r = 0; r < levels.rows; r++)
+    for (let c = 0; c < levels.cols; c++) {
+      const x = levels.x + c * 10,
+        z = levels.z + r * 10
+      if (!freewayCell((x + 2500) / 10, (z + 2400) / 10)) continue
+      for (const [u, v] of [[0, 0], [5, 5], [9.9, 2.6], [2.6, 9.9]]) assert.ok(Math.abs(avenueLevel(x + u, z + v)) < 0.02, [x, z].join())
+    }
+  const paved = (x: number, z: number) => [groundKinds.main, groundKinds.road].includes(freewayKind(x, z) as 1)
+  for (const { x, z } of avenuePosts()) assert.ok(!paved(x, z), [x, z].join())
+  for (const [x, z] of trees as number[][]) assert.ok(!paved(x, z), [x, z].join())
 })
