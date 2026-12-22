@@ -69,7 +69,7 @@ await p.evaluate(async () => {
       c.object.traverse((o) => ((o.frustumCulled = false), (o.visible = true)))
     }
     atx.game.scene.traverse((o) => shown.some((q) => { let n = o; while (n && n !== q) n = n.parent; return n }) && ((o.visible = true), (o.frustumCulled = false)))
-    atx.game.renderer.render(atx.game.scene, atx.game.camera)
+    atx.game.render()
     for (const c of some) atx.game.horde.remove(c.object)
     window.kept = some
   }
