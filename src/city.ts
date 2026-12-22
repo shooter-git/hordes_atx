@@ -68,7 +68,7 @@ import {riverFor} from './riverPlan'
 import {creekDeck,creekRoad,isCreekSpan} from './creekSpans'
 import {firstDeck} from './firstGrade'
 import {isFirst} from './firstPlan'
-import {freewayDecks,freewayGround,hasFreeway} from './freeway'
+import {freewayDecks,freewayFloor,freewayGround,hasFreeway} from './freeway'
 import {freewayCrosses} from './freewayWalk'
 import {nearCreek,byPfluger,byFirst,underLamar,pflugerDeck,lowerGrade,replacedSpan} from './bridgeGrade'
 import {countyGarage,garageWalk,garageTop,garageSolid,garageInterior,byGarage,westY,landing,garageAccess,garageGrade} from './garagePlan'
@@ -329,6 +329,17 @@ export class City {
   }
   return best
  }
+ /** The lake trail where it runs above I-35's south bank. */
+ private boardwalk(x:number,z:number,floor:number,level=Infinity){
+  if(z<2650||floor>2)return
+  for(const road of this.bridges.get(key(x,z))??[]) if(road.foot&&road.bridge!>floor&&road.bridge!<=level+.6)
+   for(let i=1;i<road.p.length;i++)if(edgeDist(x,z,road.p[i-1],road.p[i])<=road.w/2)return road.bridge
+ }
+ /** Stepping along the boardwalk, whatever the bank below it does. */
+ protected afloat(y:number,x:number,z:number){
+  const h=this.boardwalk(x,z,freewayFloor(x,z)??2,y)
+  return h!==undefined&&Math.abs(y-h)<.6
+ }
  ground=(x:number,z:number,level?:number)=>{
   const h=this.streetHeight(x,z,level)
   return this.parking.approach(x,z,h,this.streetHeight)
@@ -337,7 +348,7 @@ export class City {
   // I-35's own surveyed sheet, its bridges and the streets beneath them.
   if(this.freeway){
    const h=freewayGround(x,z,level)
-   if(h!==undefined)return this.guarded&&byPolice(x,z)?guardedGround(x,z,h):h
+   if(h!==undefined)return this.guarded&&byPolice(x,z)?guardedGround(x,z,h):this.boardwalk(x,z,h,level)??h
   }
   const t=this.world.terrain
   const u=clamp((x-t.x)/t.step,0,t.cols-1.00001),v=clamp((z-t.z)/t.step,0,t.rows-1.00001)

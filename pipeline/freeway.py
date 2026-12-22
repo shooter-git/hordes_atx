@@ -526,6 +526,12 @@ def main():
     blend = blend * blend * (3 - 2 * blend)
     target = (dem + (ground - dem) * blend).astype(np.float32)
 
+    # The lake boardwalk passes the corner of the northbound abutment.
+    trail = LineString(place(*np.array([(4476, 33), (4480, 36), (4481, 38), (4483, 39.4), (4484.6, 41), (4487, 43), (4490, 46)], float).T))
+    J, I = np.nonzero(cells(trail.buffer(3.4)))
+    off = sh.distance(trail, sh.points(X0 + (I + 0.5) * C, Z0 + (J + 0.5) * C))
+    target[J, I] = np.minimum(target[J, I], 2 + np.clip(off - 1.2, 0, 0.9) + np.clip(off - 2.1, 0, None) * 6)
+
     pts, ys, tri, near_wall = mesh(target, cellset, terrain, pave, walls, decks)
     # store order: by strips of the corridor, so that chunks are contiguous
     kind = classify(pts, ys, tri, areas, decks)
