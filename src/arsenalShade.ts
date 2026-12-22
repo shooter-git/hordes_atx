@@ -13,7 +13,7 @@ import { streetReflection, streetUniforms } from './vehicleGlass'
 // steel), how readily it scratches, how much dust it holds.
 const table: [string, number[], number[]][] = [
   ['paint', [0.5, 0, 0.12, 0.2], [0.6, 0, 0.3, 0.6]],
-  ['steel', [0.47, 0.85, 0.12, 0.24], [0.85, 1, 0.5, 0.5]],
+  ['steel', [0.48, 0.5, 0.12, 0.24], [0.85, 1, 0.5, 0.5]],
   ['bright', [0.27, 1, 0.05, 0.22], [0.5, 0, 0.5, 0.35]],
   ['enamel', [0.52, 0.05, 0.16, 0.18], [1, 1, 0.6, 0.7]],
   ['polymer', [0.6, 0, 0.42, 0.14], [0.55, 0, 0.35, 0.8]],
@@ -36,6 +36,8 @@ const table: [string, number[], number[]][] = [
   ['liquid', [0.05, 0, 0, 0], [0, 0, 0, 0]],
   ['chequer', [0.55, 0, 0.1, 0.12], [0.5, 0, 0.2, 0.8]],
   ['knurl', [0.42, 0.85, 0.05, 0.2], [0.6, 1, 0.2, 0.7]],
+  ['stipple', [0.7, 0, 0.3, 0.1], [0.3, 0, 0.2, 0.9]],
+  ['cased', [0.36, 0.9, 0.08, 0.2], [0.6, 0, 0.5, 0.6]],
 ]
 export const finishNames = table.map(([name]) => name)
 const vec = (row: number[]) => new T.Vector4(...(row as [number, number, number, number]))
@@ -193,10 +195,9 @@ if(${is('wood', 'timber', 'chequer')}){
   base*=1.-.42*slit;
   tilt=vec3(0.);
   rough+=.10*slit-.05*late+.12*(1.-figure);
-  ${''}
   if(${is('timber')}) { base=mix(base,vec3(dot(base,vec3(.33)))*vec3(1.05,1.,.92),.25*blot); }
 }
-if(${is('chequer', 'knurl')}){
+if(${is('chequer', 'knurl', 'stipple')}){
   // Cut diamonds: two sets of grooves crossing at a slant.
   vec2 s=w3.x>.5?itemPoint.zy:(w3.y>.5?itemPoint.xz:itemPoint.xy);
   vec3 su=w3.x>.5?vec3(0.,0.,1.):vec3(1.,0.,0.),sv=w3.y>.5?vec3(0.,0.,1.):vec3(0.,1.,0.);
@@ -233,6 +234,13 @@ if(${is('cloth')}){
   base*=mix(.86,.66+.5*weave,seen);
 }
 if(${is('concrete')}){ base*=.72+.55*fine.x; base=mix(base,base*.35,smoothstep(.70,.80,fine.x*.6+wide.x*.5)); }
+if(${is('cased')}){
+  // Case hardening leaves clouds of straw, brown and blue in the steel.
+  vec3 soft=grainAt(where_*11.,w3,leanWide);
+  float t=clamp(wide.x*.55+soft.x*.6-.08,0.,1.);
+  vec3 cloud=mix(vec3(.80,.90,1.12),vec3(1.12,1.02,.82),smoothstep(.30,.50,t));
+  base*=mix(cloud,vec3(.80,.66,.58),smoothstep(.55,.78,t))*(.86+.28*soft.x);
+}
 if(${is('leather')}){ base*=.8+.4*wide.x; }
 if(${is('cast')}){ base*=.75+.5*blot; }
 // Handling: a sheen that comes and goes, and prints left in the oil.
@@ -249,7 +257,7 @@ if(${is('steel', 'bright', 'enamel', 'lens', 'brass', 'glass')}){
 }
 #endif
 // Edges rubbed by holsters, hands and walls, in patches.
-float rub=vHabit.x*(.25+1.25*smoothstep(.35,.75,wide.x));
+float rub=vHabit.x*(.10+1.35*smoothstep(.42,.80,wide.x));
 float line=max(.32,footprint*1100.);
 float bare=(1.-smoothstep(.0,line,edge-rub*(.10+1.1*max(0.,fine.x-.42))))*smoothstep(.05,.35,rub)*step(.001,vHabit.x)*open;
 float cut=smoothstep(.30,.85,wide.y)*.8+smoothstep(.45,.95,fine.y)*.35*smoothstep(.45,.7,wide.x);
@@ -264,7 +272,7 @@ if(vHabit.y>.5){
 }
 // Dirt in the corners, dust on what faces up, old blood where it splashed.
 float dusty=clamp((dirt*1.15+.20*smoothstep(.55,1.,up3.y)*smoothstep(.45,.75,wide.x))*vHabit.w*(.45+.9*fine.x)*(1.-.8*bare),0.,.75);
-base=mix(base,vec3(.115,.093,.070)*(.6+.8*fine.x),dusty*.75);
+base=mix(base,vec3(.112,.098,.080)*(.6+.8*fine.x),dusty*.75);
 rough=mix(rough,.95,dusty*.85); metal*=1.-.8*dusty; sheen*=1.-.75*dusty;
 float gore=smoothstep(.42,.60,vWear.z*1.05+.55*(blot-.5))*step(.004,vWear.z);
 base=mix(base,mix(vec3(.060,.0060,.0045),vec3(.022,.004,.003),fine.x),gore*.95);

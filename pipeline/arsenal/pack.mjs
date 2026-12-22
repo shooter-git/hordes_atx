@@ -73,7 +73,7 @@ function thin(v, index, error) {
   }
   // A tenth of a shade weighs as much as a millimetre out of place.
   const w = 0.012
-  return MeshoptSimplifier.simplifyWithAttributes(index, pos, 3, att, 9, [w, w, w, w, w * 0.7, w, w * 2, w * 2, w * 2], null, 3, error, ['ErrorAbsolute'])[0]
+  return MeshoptSimplifier.simplifyWithAttributes(index, pos, 3, att, 9, [w * 0.5, w * 0.5, w * 0.5, w * 1.5, w * 2.5, w, w * 2, w * 2, w * 2], null, 3, error, ['ErrorAbsolute'])[0]
 }
 
 function encode(v, index) {
@@ -111,6 +111,8 @@ function encode(v, index) {
   }
 }
 
+// In hand, and lying in the street.
+const allowance = { full: 60000, low: 6000 }
 const items = {}
 for (const file of readdirSync(raw).filter((f) => f.endsWith('.npz')).sort()) {
   const data = readNpz(join(raw, file))
@@ -119,7 +121,7 @@ for (const file of readdirSync(raw).filter((f) => f.endsWith('.npz')).sort()) {
   const before = offset,
     tally = {}
   for (const [level, parts] of Object.entries(head.levels)) {
-    // The copy in the street keeps to its allowance, coarser until it fits.
+    // Both copies keep to an allowance, coarser until they fit.
     for (let error = level === 'low' ? 0.0003 : 0.00003; ; error *= 1.4) {
       const thinned = []
       let total = 0
@@ -135,7 +137,7 @@ for (const file of readdirSync(raw).filter((f) => f.endsWith('.npz')).sort()) {
           thinned.push([part + sort, v, less])
         }
       }
-      if (level === 'low' && total > 6000) continue
+      if (total > allowance[level]) continue
       entry.levels[level] = Object.fromEntries(thinned.map(([key, v, less]) => [key, encode(v, less.slice())]))
       tally[level] = total
       break
