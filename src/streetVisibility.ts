@@ -247,7 +247,8 @@ export function cullDecor(m: T.Mesh, visibility?: StreetVisibility) {
   const known = parts.get(g)
   if (!visibility && !known) return
   const groups = known ?? atOnce(partition(g))
-  let dirty = !known
+  // A batch split ahead of time still draws everything until its first pass.
+  let dirty = !known || g.drawRange.count === Infinity
   for (const group of groups) {
     const showing = !visibility || visibility.visible(group.box)
     if (showing !== group.showing) {
