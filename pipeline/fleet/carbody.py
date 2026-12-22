@@ -15,6 +15,9 @@ class Shape:
         # taper: how much the cabin narrows to its ends. square: 2 is a round
         # wheel arch, more a squarer one.
         self.taper, self.square = .035, 2.
+        # bend: how far the back glass curves round the tail. narrow: how much
+        # the glasshouse draws in towards the roof, from one z to another.
+        self.bend, self.narrow = (.05, .8, 4), None
         self.__dict__.update(k)
 
     def arch(self, y, z):
@@ -63,10 +66,14 @@ class Shape:
         a = np.abs(x)
         top = (y - (self.roof(self.q(x, z)) - .028 * (a / .6) ** 2.5)) * self.lean
         side = a - self.rail(y) * (1 - self.taper * ((z - self.middle) / 1.3) ** 2) + .012
+        if self.narrow is not None:
+            by, z0, z1 = self.narrow
+            side = side + by * step(z0, z1, z) * np.clip((y - self.base - .10) / .6, 0, 1.2)
         g = smax(top, side * self.wall, self.round['roof'])
         if self.back is not None:
             z0, rake, k = self.back
-            g = smax(g, z - (z0 - rake * (y - self.base) - .05 * (a / .8) ** 4), k)
+            by, w, p = self.bend
+            g = smax(g, z - (z0 - rake * (y - self.base) - by * (a / w) ** p), k)
         reach = (self.rear - self.front) / 2 - .10
         return np.maximum(g, np.maximum(self.base - y, np.abs(z - (self.rear + self.front) / 2) - reach))
 
@@ -168,7 +175,7 @@ def shell(model, S, bounds, opening, panes, holes, seams, posts=(), sealed=.020,
     if privacy is not None:
         # A nearly flat back pane shows every wobble of its few corners.
         tail_ = pane.n[:, 2] > .7
-        n = np.stack([.10 * pane.p[:, 0], .0 * pane.p[:, 0] + .10, .0 * pane.p[:, 0] + 1], 1)
+        n = np.stack([.16 * pane.p[:, 0], .0 * pane.p[:, 0] + S.back[1], .0 * pane.p[:, 0] + 1], 1)
         pane.shade = np.where(tail_[:, None], n / np.linalg.norm(n, axis=1)[:, None], pane.n)
     glass.mesh(pane, None, .006)
     out.wall(pane, .012, GLOSS)

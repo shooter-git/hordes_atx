@@ -41,7 +41,7 @@ A vehicle is two draws near by (body and glass) and one beyond about 44 m. Under
 | E-scooter | 1,932 | 4,676 | 1,374 | 312 |
 | Kayak | 420 | 4,794 | 973 | 384 |
 | Pontoon boat | 1,972 | 15,988 | 4,267 | 1,202 |
-| State trooper SUV | – | 29,926 | 11,407 | 4,222 |
+| State trooper SUV | – | 29,606 | 11,304 | 4,188 |
 | Tesla Model 3 | – | 24,770 | 9,910 | 6,020 |
 | Tesla Model Y | – | 24,590 | 9,446 | 5,052 |
 | Cybertruck | – | 18,556 | 6,910 | 3,392 |
@@ -75,6 +75,9 @@ Looked at for proportion, colour and lettering. Nothing was traced, sampled or c
 | Austin Fire Engine 1 | Austin Fire Department - Station 1 - Engine 1 - 01, 02, 03 | Oleg Yunakov, CC BY-SA 4.0 |
 | Texas Highway Patrol | Texas Highway Patrol trooper in front of B-1B Lancer at Dyess Air Force Base | Staff Sgt. Leon Redfern, US Air Force, public domain |
 | Full-size police SUV, from behind | Dallas Area Rapid Transit Police Chevy Tahoe (Rear) | Jason Lawrence, CC BY 2.0 |
+| Full-size police SUV, from the side | Contra Costa County Sheriff Chevrolet Tahoe Sonoma 2026 | TaurusEmerald, CC BY-SA 4.0 |
+| Its tail and pillars | 2022 Chevrolet Tahoe RST, rear 3.7.22 | Kevauto, CC BY-SA 4.0 |
+| Its roof line | 2021 Chevy Tahoe | DestinationFearFan, CC BY-SA 4.0 |
 | Waymo | Waymo One Jaguar I-Pace - 02, 03 | Oleg Yunakov, CC BY-SA 4.0 |
 | Waymo's roof | Waymo Jaguar I-Pace - Roof Sensor Closeup | 9yz, CC BY 4.0 |
 | Zoox | Zoox Autonomous Robotaxi - San Francisco May 2025 (1) to (6) | 9yz, CC BY 4.0 |
