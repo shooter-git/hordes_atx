@@ -167,6 +167,7 @@ export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:n
   const cells=new Map<number,Point[]>()
   const paths={...world,roads:Object.values(landings.walks).map(p=>({p,w:5.8}))}
   for(const p of banks){
+    if(world.zilker?.has(...p))continue
     // Dense returns inside the spiral are represented by the lower measured crowns.
     if(Math.hypot(p[0]+1473.33,p[1]-948.36)<10.4)continue
     if(byFirst(...p)){

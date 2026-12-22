@@ -289,14 +289,21 @@ document.addEventListener('mouseover', (e) => {
   const el = (e.target as Element | null)?.closest?.('button')
   if (el && el !== (e.relatedTarget as Element | null)?.closest?.('button')) hover(e)
 })
-const city = () =>
-  Promise.all([
-    fetch(import.meta.env.BASE_URL + 'data/world.json').then((r) => {
-      if (!r.ok) throw Error('City download failed')
-      return r.json()
-    }),
-    import('./render'),
+const map = async (name: string) => {
+  const r = await fetch(import.meta.env.BASE_URL + 'data/' + name)
+  if (!r.ok) throw Error('City download failed')
+  return r
+}
+// The first map, and Zilker Park beside it (src/zilker.ts).
+const land = async () => {
+  const [world, park, { joinZilker, unpackZilker }] = await Promise.all([
+    map('world.json').then((r) => r.json()),
+    map('zilker.bin').then((r) => r.arrayBuffer()),
+    import('./zilker'),
   ])
+  return joinZilker(world, await unpackZilker(park))
+}
+const city = () => Promise.all([land(), import('./render')])
 // How far it has come, on the button of a run waiting for it.
 const waiting = (what: string, share: number) => {
   const button = document.querySelector('#play:disabled, #load:disabled')

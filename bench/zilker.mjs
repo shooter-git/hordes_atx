@@ -1,0 +1,95 @@
+// Pictures of Zilker Park in the built game, to judge it by and to compare:
+//   node bench/zilker.mjs <dist> <output directory> <Low|Medium|High|Ultra> [view...]
+// ATX_GPU=1 draws on the graphics card. ATX_PHONE=1 is a phone's screen and touch.
+import { chromium, devices } from 'playwright'
+import { createServer } from 'node:http'
+import { mkdir, readFile } from 'node:fs/promises'
+import { extname, join } from 'node:path'
+const [dist, out, quality = 'High', ...wanted] = process.argv.slice(2)
+await mkdir(out, { recursive: true })
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.svg': 'image/svg+xml' }
+const srv = createServer(async (q, r) => {
+  try {
+    const u = new URL(q.url, 'http://x').pathname
+    const f = join(dist, u === '/' ? 'index.html' : decodeURIComponent(u))
+    const d = await readFile(f)
+    r.setHeader('content-type', types[extname(f)] || 'application/octet-stream')
+    r.end(d)
+  } catch {
+    r.statusCode = 404
+    r.end()
+  }
+}).listen(0, '127.0.0.1')
+await new Promise((r) => srv.once('listening', r))
+const E = Math.PI / 2
+// name: x, eye above the ground or water, z, yaw (east is a quarter turn), pitch, hour, field of view
+export const views = {
+  'lawn-day': [-2860, 1.7, 850, E + 0.04, 0.03, 10.5, 60],
+  'lawn-dusk': [-2860, 1.7, 850, E + 0.04, 0.03, 17.6, 60],
+  'lawn-night': [-2860, 1.7, 850, E + 0.04, 0.03, 20, 60],
+  'skyline-day': [-2870, 1.7, 780, E + 0.03, 0.04, 14, 26],
+  'skyline-dusk': [-2870, 1.7, 780, E + 0.03, 0.04, 17.75, 26],
+  'skyline-night': [-2870, 1.7, 780, E + 0.03, 0.04, 21, 26],
+  balloon: [-2843, 1.7, 806, E + 0.02, 0.02, 9, 55],
+  rock: [-2672, 1.7, 812, -0.75, 0.02, 11, 62],
+  'rock-top': [-2712, 5, 771, E - 0.3, -0.12, 15.5, 62],
+  tower: [-2935, 1.7, 868, -E - 0.85, 0.32, 13, 62],
+  'tower-dusk': [-2890, 1.7, 880, -E - 0.38, 0.23, 17.9, 62],
+  'tower-night': [-2890, 1.7, 880, -E - 0.38, 0.23, 20, 62],
+  'tower-inside': [-2997, 1.7, 929, 0.4, 1.1, 20, 80],
+  'tower-far': [-2330, 1.7, 800, -E + 0.2, 0.05, 19.5, 40],
+  neff: [-2090, 1.7, 826, E - 0.1, 0.01, 9.5, 65],
+  'neff-water': [-1990, 1.2, 830, -E + 0.02, 0.03, 15, 62],
+  creek: [-2150, 1.2, 905, -E - 0.5, 0.05, 11, 65],
+  'creek-bridge': [-2375, 1.2, 1030, -E - 0.55, 0.08, 11.5, 70],
+  'barton-road': [-2230, 1.7, 1233, -0.86, 0, 9.5, 65],
+  shops: [-2075, 1.7, 1330, -0.2, 0.02, 10, 65],
+  'shops-air': [-2080, 45, 1420, -0.3, -0.35, 11, 65],
+  'barton-road-west': [-2560, 1.7, 1010, -1.2, 0.02, 14, 65],
+  'bridge-top': [-2400, 1.7, 1100, -0.95, 0, 16, 65],
+  'seam-road': [-1790, 1.7, 1478, -0.95, 0, 11, 65],
+  'seam-shore': [-1640, 1.7, 975, -1.4, 0, 11, 65],
+  'seam-air': [-1560, 60, 1250, -E, -0.32, 12, 65],
+  'air-east': [-1900, 150, 1250, -E + 0.35, -0.32, 11, 65],
+  'air-west': [-3420, 130, 1000, E - 0.1, -0.2, 16.4, 60],
+  'air-dusk': [-3420, 130, 1000, E - 0.1, -0.12, 17.7, 60],
+  'air-down': [-2650, 700, 820, 0, -1.45, 12, 70],
+  'air-bridge': [-2360, 22, 1140, -0.95, -0.25, 10, 65],
+  mopac: [-2900, 1.7, 260, -0.55, 0.03, 15, 65],
+  'lake-west': [-2560, 1.2, 420, -0.95, 0.03, 10, 65],
+  'from-downtown': [-1180, 12, 1100, -E, 0, 10, 40],
+}
+const phone = process.env.ATX_PHONE
+const b = await chromium.launch({
+  executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
+  args: process.env.ATX_GPU ? ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+})
+const context = await b.newContext(phone ? { ...devices['iPhone 14 landscape'], defaultBrowserType: undefined } : { viewport: { width: 1600, height: 900 } })
+const p = await context.newPage()
+p.on('pageerror', (e) => console.log('ERR', e.message.slice(0, 400)))
+p.on('console', (m) => {
+  if (m.type() === 'error' || /shader|program/i.test(m.text())) console.log('CON', m.text().slice(0, 1500))
+})
+await p.addInitScript(() => localStorage.setItem('atx-prefs', JSON.stringify({ adaptive: false, volume: false })))
+await p.goto(`http://127.0.0.1:${srv.address().port}/?debug=1&quality=${quality}`, { waitUntil: 'domcontentloaded', timeout: 120000 })
+await p.waitForFunction(() => window.atx?.sim, null, { polling: 250, timeout: 240000 })
+await p.addStyleTag({ content: 'body>*:not(#world):not(#game):not(canvas){visibility:hidden}' })
+await p.evaluate(async () => {
+  await atx.game.ready
+})
+for (const [name, v] of Object.entries(views)) {
+  if (wanted.length && !wanted.some((w) => name.startsWith(w))) continue
+  const r = await p.evaluate(async ([x, up, z, yaw, pitch, hour, fov]) => {
+    const y = Math.max(0.06, atx.sim.ground(x, z)) + up
+    const t = performance.now()
+    atx.view(x, y, z, yaw, pitch, hour, fov)
+    const built = Math.round(performance.now() - t)
+    await atx.skyline().catch(() => {})
+    atx.view(x, y, z, yaw, pitch, hour, fov)
+    return { y: +y.toFixed(1), built, ...atx.stats() }
+  }, v)
+  await p.locator('#world').screenshot({ path: `${out}/${name}.png` })
+  console.log(name, JSON.stringify(r))
+}
+await b.close()
+srv.close()

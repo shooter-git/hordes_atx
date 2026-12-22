@@ -22,7 +22,7 @@ function buildVersion() {
 // Read the final output, including Vite's copied public assets. Use explicit
 // runtime formats so hidden files, source maps and extra HTML routes stay out.
 const runtimeFiles = [
-  /^(?:index\.html|credits\.txt|manifest\.webmanifest|data\/world\.json)$/,
+  /^(?:index\.html|credits\.txt|manifest\.webmanifest|data\/(?:world\.json|zilker\.bin))$/,
   /^skyline\/(?:manifest\.json|[\w-][\w.-]*\.glb)$/,
   /^(?:assets|basis)\/[\w-][\w.-]*\.(?:js|css|wasm|woff2?)$/,
   /^models\/[\w-]+\/[\w-][\w.-]*\.(?:bin|gltf|jpg|ktx2)$/,

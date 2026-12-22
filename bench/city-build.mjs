@@ -9,6 +9,7 @@
 //   node bench/city-build.mjs --profile=out.cpuprofile for Chromium's performance panel
 //   node bench/city-build.mjs --same=../other          compare every array against another checkout
 //                                                  (normals may be kept in fewer bits there)
+//   node bench/city-build.mjs --first                  the first map alone, without Zilker Park
 //
 // Each run is a fresh process, as each visit is a fresh page: most of the
 // build runs before the engine has compiled it. The stages are the simulation
@@ -18,7 +19,7 @@
 import { build } from 'esbuild'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { Session } from 'node:inspector'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -37,7 +38,8 @@ async function bundle(root, out) {
     stdin: {
       contents:
         "export { Downtown } from './src/downtown'; export { createSim, starts } from './src/sim';" +
-        "export { countyPoint } from './src/civicGrade'; export * as T from 'three'",
+        "export { countyPoint } from './src/civicGrade'; export * as T from 'three';" +
+        (existsSync(join(root, 'src/zilker.ts')) ? "export { joinZilker, unpackZilker } from './src/zilker'" : ''),
       resolveDir: root,
     },
     bundle: true,
@@ -104,7 +106,7 @@ function gather(root) {
   return found
 }
 
-async function one({ file, root, quality, start, phone, alloc, profile, save }) {
+async function one({ file, root, quality, start, phone, alloc, profile, save, first }) {
   const context = new Proxy({}, { get: () => () => ({ addColorStop() {} }) })
   Object.assign(globalThis, {
     matchMedia: () => ({ matches: !!phone }),
@@ -117,7 +119,7 @@ async function one({ file, root, quality, start, phone, alloc, profile, save }) 
     fetch: () => new Promise(() => {}),
   })
   if (alloc) countArrays()
-  const { Downtown, createSim, starts, countyPoint } = await import(pathToFileURL(file).href)
+  const { Downtown, createSim, starts, countyPoint, joinZilker, unpackZilker } = await import(pathToFileURL(file).href)
   starts.push({
     id: 'plaza',
     name: 'Plaza',
@@ -129,6 +131,10 @@ async function one({ file, root, quality, start, phone, alloc, profile, save }) 
     advantage: '',
   })
   const world = JSON.parse(readFileSync(join(root, 'public/data/world.json'), 'utf8'))
+  if (joinZilker && !first) {
+    const park = readFileSync(join(root, 'public/data/zilker.bin'))
+    joinZilker(world, await unpackZilker(park.buffer.slice(park.byteOffset, park.byteOffset + park.length)))
+  }
   // Loading the physics module is a download, not part of the build.
   await (await import('@dimforge/rapier3d-compat')).init()
   const session = new Session()
@@ -355,7 +361,7 @@ else {
     const qualities = String(flags.quality ?? 1)
       .split(',')
       .map(Number)
-    const base = { file, root, phone: flags.phone }
+    const base = { file, root, phone: flags.phone, first: flags.first }
     if (flags.same) {
       const other = resolve(flags.same),
         otherFile = join(folder, 'other.mjs')

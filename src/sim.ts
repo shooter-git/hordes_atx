@@ -104,6 +104,7 @@ export type Line={id:string,ax:number,az:number,bx:number,bz:number,y:number,lef
 export type Speaker=Pos & {id:string,hp:number,left:number,owner:string}
 export type State={fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
 import { init } from '@dimforge/rapier3d-compat'
+import zilker from './data/zilker.json'
 import config from './data/districts.json'
 import catalog from './data/gear.json'
 import { City, clamp, dist, within, type Defer } from './city'
@@ -448,7 +449,7 @@ export class Simulation extends City{
    const a=this.free(x,z,1,true)
    if(this.wet(a.x,a.z))car(name,{...a,y:0},Math.PI/2)
   }
-  for(const a of this.access){
+  for(const a of this.access.slice(0,this.firstRooms)){
    for(let i=0;i<config.horde.inside*scale;i++){
     const pos=offset(a,0,this.random()*a.d*.45,(this.random()-.5)*a.w*.69)
     pos.y=lobbyY(a,pos.z)
@@ -519,6 +520,8 @@ export class Simulation extends City{
    this.enlist(m)
   }
   if(this.freeway)this.seatAll(true)
+  yield
+  this.openPark(origin.street)
   this.recount()
  }
  // Where the players begin: a street point, a lawn beside the Grackle or a
@@ -703,9 +706,9 @@ export class Simulation extends City{
   delete s.players[id]
   this.stale=true
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:3,speciesRevision:2,wingRevision:2,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -958,9 +961,40 @@ export class Simulation extends City{
   // Saves from before the troopers' cars gain them; the rest stay as saved.
   if(!patrolRevision)this.parkAt(config.patrol)
   if(!postRevision)for(const m of this.state.zombies)this.enlist(m)
+  if(!parkRevision)this.openPark()
   // Before I-35 was surveyed everything on it stood on one smoothed slope.
   if(!freewayRevision&&this.freeway)this.seatAll(false)
   this.events=[]
+ }
+ // Zilker Park joined the map later. Its district, vehicles, supplies and
+ // infected come after everything else, so that all of that stays where it
+ // was, and a save from before gains them.
+ private openPark(start?:Pos){
+  const s=this.state
+  if(!this.world.zilker||s.sectors.some(a=>a.name===zilker.name))return
+  const a=this.road(...zilker.centre as [number,number],zilker.road),scale=outbreaks[s.setup?.horde??'heavy']?.scale??1
+  s.sectors.push({...a,name:zilker.name,count:0,id:'s'+s.sectors.length,clear:false})
+  const clear=([x,z]:number[])=>Math.hypot(x-zilker.balloon[0],z-zilker.balloon[1])>zilker.balloon[2]&&(!start||Math.hypot(x-start.x,z-start.z)>60)
+  this.parkAt(zilker.vehicles)
+  for(const [id,name,x,z,yaw] of zilker.boats as [string,string,number,number,number][]){
+   const b=this.free(x,z,1,true)
+   if(this.wet(b.x,b.z)&&!s.vehicles.some(v=>v.id===id))s.vehicles.push({...body(id,{...b,y:0},yaw),name,driver:''})
+  }
+  for(const [name,x,z] of zilker.pickups as [string,number,number][])s.pickups.push({id:this.next(),...this.free(x,z,.6),name,inside:''})
+  for(const [x,z] of zilker.caches)s.caches.push({id:this.next(),...this.free(x,z,1),inside:'',ready:0})
+  for(const [x,z] of zilker.gas)s.gas.push(this.free(x,z,1.25))
+  for(const [x,z,r,n] of zilker.crowds)for(let i=0;i<n*scale;i++){
+   const turn=this.random()*Math.PI*2,out=r*Math.sqrt(this.random())
+   const at=[x+Math.cos(turn)*out,z+Math.sin(turn)*out]
+   if(clear(at))this.spawn(this.free(at[0],at[1]))
+  }
+  for(const [kind,x,z] of zilker.rare as [Kind,number,number][])if(clear([x,z]))this.spawn(this.free(x,z,.8),'',kind)
+  for(const room of this.access.slice(this.firstRooms??this.access.length))for(let i=0;i<config.horde.inside*scale;i++){
+   const pos=offset(room,0,this.random()*room.d*.45,(this.random()-.5)*room.w*.69)
+   pos.y=lobbyY(room,pos.z)
+   this.spawn(pos,room.id)
+  }
+  this.stale=true
  }
  // The old garage lobby was a separate room. Put its occupants on
  // the north aisle by the same driveway, without advancing the RNG.
@@ -1075,7 +1109,9 @@ export class Simulation extends City{
  private wave(){
   const s=this.state
   if(!s.infiltration||s.waves<=0||s.hours<s.nextWave)return
-  const groups=Object.values(config.waves),group=groups[s.waves%groups.length]
+  // They come in along the park's own edges while someone is out there.
+  const west=!!this.world.zilker&&Object.values(s.players).some(p=>p.hp>0&&p.x< -1850)
+  const groups=west?[zilker.waves]:Object.values(config.waves),group=groups[s.waves%groups.length]
   const [x,z]=group[Math.floor(this.random()*group.length)]
   const night=s.hours%24>=19||s.hours%24<6
   const scale=outbreaks[s.setup?.horde??'heavy']?.scale??1
@@ -1674,7 +1710,7 @@ export class Simulation extends City{
    if(this.state.tick%20===0)this.fx('crash',obstacle,'Shove')
    obstacle=undefined
   }
-  const leavesDeck=!k.water&&(byPfluger(v.x,v.z)||byFirst(v.x,v.z)||byRiver(v.x,v.z)||underLamar(v.x,v.z)||this.creeks&&byShoal(v.x,v.z))&&Math.abs(this.ground(a.x,a.z,v.y)-v.y)>.43
+  const leavesDeck=!k.water&&(this.world.zilker?.nearDeck(v.x,v.z)||byPfluger(v.x,v.z)||byFirst(v.x,v.z)||byRiver(v.x,v.z)||underLamar(v.x,v.z)||this.creeks&&byShoal(v.x,v.z))&&Math.abs(this.ground(a.x,a.z,v.y)-v.y)>.43
   const freewayWall=!k.water&&this.freeway&&freewayStops(v,a.x,a.z,Math.min(k.r,1.7))
   // Trees, lamp and sign posts never give; a fixture still standing holds too.
   const post=!k.water&&this.rams(v,a,speed)
@@ -2251,7 +2287,7 @@ export class Simulation extends City{
   // A walk-in bay is part of the world. Keep the current ramp in the
   // existing roof state so saves and concurrent walkers retain their level.
   const garage=ramp||(!room&&byGarage(a.x,a.z)&&this.rooms.has(countyGarage))
-  const span=!room&&(byPfluger(a.x,a.z)||byFirst(a.x,a.z)||byRiver(a.x,a.z)||underLamar(a.x,a.z))&&a.y>0
+  const span=!room&&(this.world.zilker?.nearDeck(a.x,a.z)||byPfluger(a.x,a.z)||byFirst(a.x,a.z)||byRiver(a.x,a.z)||underLamar(a.x,a.z))&&a.y>0
   const oldFloor=ramp?garageWalk(a.x,a.z,a.y,this.ground):span?this.ground(a.x,a.z,a.jumpFloor??a.y):undefined
   const valid=(x:number,z:number)=>{
    if(garage&&(ramp||garageMouth(x,z))){

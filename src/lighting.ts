@@ -2,9 +2,19 @@ import { gridPower } from './gridPower'
 import { loadLightImage } from './lightImage'
 import { canopyLight } from './canopy'
 import * as T from 'three'
+import { parkMark } from './parkSheet'
 import { dropAfterUpload, handheld, smallPicture } from './device'
 export const lampAtlas = { value: null as T.Texture | null }
 const time = { value: 7.25 }
+// Zilker Park's own picture of what covers the ground (src/zilkerArt.ts): red
+// where there is asphalt, green for walks, trails and gravel, blue from the
+// litter under trees through rough grass to mown fields. A single middling
+// texel stands in until someone comes near.
+const plain = new T.DataTexture(new Uint8Array([0, 0, 110, 255]), 1, 1)
+plain.needsUpdate = true
+export const parkCover = { value: plain as T.Texture }
+/** West and north edges, and one over its width and height. */
+export const parkFrame = { value: new T.Vector4(-3560, 130, 1, 1) }
 // These are maps of shade, land cover and paving with a texel every metre or
 // two. A phone holds them at half that: a quarter of 85 MB on its graphics card.
 const loader = handheld
@@ -36,8 +46,17 @@ const paved = `
   vec3 raw=textureGrad(surveyMap,atlas,dFdx(px)/size,dFdy(px)/size).rgb;
   float paving=(band<.5?raw.r:(band<1.5?raw.g:raw.b));
   if(any(lessThan(px,vec2(0.)))||any(greaterThan(px,vec2(3456.,4096.))))paving=0.;
+  vec2 parkAt=(metres-parkFrame.xy)*parkFrame.zw;
+  vec3 land=textureGrad(parkMap,parkAt,dFdx(metres)*parkFrame.zw,dFdy(metres)*parkFrame.zw).rgb;
+  bool inPark=vPark.x>.5;
+  if(inPark){
+    if(any(lessThan(parkAt,vec2(0.)))||any(greaterThan(parkAt,vec2(1.))))land=vec3(0.,0.,.4);
+    paving=max(land.r,land.g*.6);
+  }
   float sealed=smoothstep(.22,.64,paving);
   float parking=smoothstep(.75,.96,paving+min(.26,fwidth(paving)*.48));
+  // The park has a channel for each, so asphalt has no pale rim.
+  if(inPark)parking=smoothstep(.1,.4,land.r);
   vec3 pavingTint=mix(vec3(.35,.33,.30),vec3(.115,.119,.12),parking);
   #include <map_fragment>
   #ifdef USE_MAP
@@ -57,14 +76,18 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
         surveyMap: { value: pavement },
         pavingDiffuse: { value: road.map },
         pavingNormal: { value: road.normalMap },
+        parkMap: parkCover,
+        parkFrame,
       })
     s.vertexShader =
+      (land ? 'varying vec2 vPark;\n' : '') +
       'varying vec2 vLightUV;varying float alt;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
         `
    #include <begin_vertex>
    alt=position.y; vLightUV=(position.xz+vec2(2100.,1500.))/vec2(3600.,4650.);
+   ${land ? 'vPark=vec2(step(' + (parkMark * 0.7).toFixed(1) + ',uv.y),normal.y);' : ''}
   `
       )
     s.fragmentShader =
@@ -79,9 +102,21 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
    vec3 cover=texture2D(coverMap,(site+vec2(2500.,2400.))/vec2(5000.,5750.)).rgb;
    float dist=distance(cameraPosition.xz,site);
    float wide=smoothstep(40.,250.,dist);
+   float litter=0.;
+   if(inPark){
+     litter=1.-smoothstep(.06,.38,land.b);
+     cover=vec3(0.,1.-.5*litter,litter*.7);
+   }
    float low=1.-smoothstep(3.,11.,alt);
+   if(inPark)low=0.;
    float green=clamp(cover.g*.83+low*.36,0.,1.);
    float mottling=.51+.24*sin(site.x*.12+site.y*.09)+.25*cos(site.x*.081-site.y*.067);
+   if(inPark||site.x<-1700.){
+     // Uneven growth, read from a texture so that it neither repeats in rows
+     // nor crawls from the air.
+     float broad=dot(texture2D(pavingDiffuse,mat2(.8,.6,-.6,.8)*site/311.).rgb,vec3(2.1))+dot(texture2D(pavingDiffuse,site.yx/97.).rgb,vec3(1.1));
+     mottling=mix(mottling,clamp(broad-.55,0.,1.),inPark?1.:smoothstep(-1700.,-1950.,site.x));
+   }
    vec3 turf=mix(vec3(.106,.132,.047),vec3(.204,.231,.098),mottling);
    vec3 mineral=vec3(.226,.204,.17);
    vec3 lot=mix(mineral,turf,green)*(1.-cover.b*.52);
@@ -110,6 +145,32 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
      float strata=1.-.38*pow(abs(cos(bed*6.)),18.);
      soil=mix(soil,vec3(1.3,1.16,.91)*dot(soil,vec3(.24,.63,.13))*strata,ledge);
      lot=mix(lot,vec3(.27,.232,.178)*strata,ledge);
+   }
+   if(inPark){
+     // Winter fields between green and straw, and bare limestone wherever the
+     // survey is too steep to hold soil.
+     float field=smoothstep(.6,.92,land.b)*(1.-sealed);
+     float tuft=mix(clamp(dot(texture2D(pavingDiffuse,site/23.).rgb,vec3(2.)),0.,1.),.5,wide);
+     // Blades in place of the stones of the first map's bare ground: its light
+     // is kept, and little of its own pattern.
+     float pattern=max(dot(diffuseColor.rgb,vec3(.24,.63,.13)),.004);
+     float grain=dot(texture2D(pavingDiffuse,mat2(.6,.8,-.8,.6)*site/1.7).rgb,vec3(2.1));
+     vec3 blade=mix(vec3(.128,.158,.052),vec3(.185,.176,.082),.35*tuft+.45*mottling);
+     float bright=dot(soil,vec3(.24,.63,.13));
+     float light=bright/pattern;
+     float speckle=(.62+.38*grain)*(.7+.3*clamp(pattern/.07,.3,2.2));
+     vec3 rough=mix(vec3(.118,.135,.05),vec3(.176,.158,.082),.3*tuft+.6*mottling);
+     rough=mix(rough,vec3(.125,.092,.055),litter*(.55+.3*grain));
+     vec3 grass=mix(rough,blade,field);
+     soil=mix(soil,grass*light*speckle*1.12,(1.-sealed)*.9);
+     lot=mix(lot,blade*.92,field);
+     soil*=1.-.22*litter;
+     float bare=(1.-smoothstep(.74,.9,vPark.y+.05*sin(alt*5.1+site.x*.7)))*(1.-sealed);
+     float bed=alt+.05*sin(site.x*1.9)+.06*sin(site.y*1.3);
+     float strata=1.-.36*pow(abs(cos(bed*4.3)),14.);
+     strata*=.82+.18*sin(site.x*3.1+4.*sin(site.y*2.3));
+     soil=mix(soil,vec3(1.36,1.24,1.02)*dot(soil,vec3(.24,.63,.13))*1.35*strata,bare);
+     lot=mix(lot,vec3(.31,.285,.235)*strata,bare);
    }
    float luma=dot(soil,vec3(.24,.63,.13));
    soil=mix(soil,vec3(.39,.982,.244)*pow(max(luma,.00001),.86)*.69,lawn);
@@ -141,10 +202,11 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
     if (land) {
       const normal = T.ShaderChunk.normal_fragment_maps.replace(
         'texture2D( normalMap, vNormalMapUv ).xyz',
-        'mix(texture2D(normalMap,vNormalMapUv).xyz,texture2D(pavingNormal,metres/6.3).xyz,sealed)'
+        // Grass is softer than the stones of the pattern beneath it.
+        'mix(mix(texture2D(normalMap,vNormalMapUv).xyz,vec3(.5,.5,1.),inPark?.6*smoothstep(.8,.9,vPark.y):0.),texture2D(pavingNormal,metres/6.3).xyz,sealed)'
       )
       s.fragmentShader =
-        'uniform sampler2D surveyMap,pavingDiffuse,pavingNormal;\n' +
+        'varying vec2 vPark;uniform vec4 parkFrame;uniform sampler2D surveyMap,pavingDiffuse,pavingNormal,parkMap;\n' +
         s.fragmentShader
           .replace('#include <map_fragment>', paved)
           .replace('#include <normal_fragment_maps>', normal)

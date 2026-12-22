@@ -302,6 +302,12 @@ export class GameView {
       hazeScale *
       (1 + night.value * 0.85 + hot * 0.78) *
       [0.00127, 0.00095, 0.00069, 0.00048][this.quality]
+    // Downtown is seen from Zilker Park across two kilometres of clear air.
+    if (this.city.zilker) {
+      const west = T.MathUtils.smoothstep(-pos.x, 1700, 2200)
+      const clear = [0.00032, 0.00029, 0.00026, 0.00023][this.quality] * (1 + night.value * 0.3 + hot * 0.1)
+      fog.density += (Math.min(fog.density, clear) - fog.density) * west
+    }
   }
   private surfacesAt(x: number, z: number) {
     const meshes: T.Mesh[] = []
@@ -321,7 +327,7 @@ export class GameView {
       collect(c.details)
     }
     collect(this.city.land)
-    for (const g of this.city.freeway?.here ?? []) collect(g)
+    for (const g of [...(this.city.freeway?.here ?? []), ...(this.city.zilker?.here ?? [])]) collect(g)
     return meshes
   }
   private prop(id: string, make: () => T.Group) {

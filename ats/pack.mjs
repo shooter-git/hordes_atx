@@ -63,7 +63,7 @@ const sounds = [
 ]
 const polyHaven = { asphalt_02: 'https://polyhaven.com/a/asphalt_02', grass_path_2: 'https://polyhaven.com/a/grass_path_2' }
 function credit(path) {
-  if (path === 'public/data/world.json' || /^public\/skyline\//.test(path)) return { ...map, title: 'Downtown Austin' }
+  if (path === 'public/data/world.json' || path === 'public/data/zilker.bin' || /^public\/skyline\//.test(path)) return { ...map, title: 'Downtown Austin' }
   if (/^public\/surfaces\/(cover|skyline|pavement|lighting\d)\.png$/.test(path)) return { ...map, title: 'Downtown Austin' }
   const haven = /^public\/surfaces\/(asphalt_02|grass_path_2)_/.exec(path)
   if (haven) return { license: 'CC0-1.0', source: polyHaven[haven[1]], author: 'Poly Haven' }
