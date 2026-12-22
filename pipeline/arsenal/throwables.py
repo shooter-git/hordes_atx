@@ -109,7 +109,7 @@ def propane_tank():
         rubbed(lathe(white, 'enamel', low_ + [(-40, R), (8, R), (18, R), (24, R), (28, R)], 'y', n), chips)
         rubbed(lathe(white, 'enamel', [(39, R), (43, R), (50, R), (60, R), (90, R)] + up, 'y', n), chips)
         # The girth weld where the two halves meet.
-        lathe(white, 'enamel', [(27, R), (30, R + 1.1), (32.5, R + 2.1), (35, R + 1.1), (39.5, R)], 'y', n, shape=None if low() else (lambda a, u: 1 + .0035 * abs(sin(a * 58)) * (1 if 28 < u < 38 else 0)), smooth=.9)
+        lathe(white, 'enamel', [(27, R), (30, R + .5), (32.5, R + .9), (35, R + .5), (39.5, R)], 'y', n, shape=None if low() else (lambda a, u: 1 + .002 * abs(sin(a * 58)) * (1 if 28 < u < 38 else 0)), smooth=.9)
         # Foot ring, rolled at the floor.
         rows = [(-172, 88), (-172, 92), (-169, 94), (-164, 91.4), (-128, 88.4), (-128, 85), (-164, 87)]
         rubbed(solid(white, 'enamel', [[(r * cos(tau * j / seg(48)), y, r * sin(tau * j / seg(48))) for j in range(seg(48))] for y, r in rows], closed=True), lambda x, y, z: .9)
@@ -204,7 +204,7 @@ def fireworks():
             # Cone caps and the guide sticks that make them rockets.
             tint(lathe(b_, 'paper', [(100, r + 1.6), (102, r + 1.9), (103, r + 1.4), (138, 2.6), (140, .5)], 'y', 26), lambda x, y, z, b_=b_: mix(b_, 0x4a3626, .3 * step(120, 145, y)))
             with plain(60):
-                block(0xb38a55, 'timber', 0, -92, r + 1.4, 5, 246, 4.4, .5)
+                block(0xb38a55, 'timber', 14.7, -92, 10.3, 5, 246, 4.4, .5, ry=.95)
             fuse = curve([(0, -43, 0), (1, -56, 2), (4 - i, -66, -8), (0, -72 - i * 2, -20), (2, -84, -25)], 4)
             sweep(0x3f5a34, 'cloth', fuse, 1.7, 6)
     # Tied together: brown tape, then string.
@@ -214,8 +214,8 @@ def fireworks():
     if not low():
         for k in range(5):
             lathe(0x9b8a62, 'cloth', [(74 + k * 2.6 - 1.4, 43.2), (74 + k * 2.6, 44.5), (74 + k * 2.6 + 1.4, 43.2)], 'y', 60, shape=lobes, smooth=1)
-        sweep(0x9b8a62, 'cloth', curve([(20, 80, 39), (24, 70, 44), (18, 56, 47), (21, 40, 48)], 5), 1.2, 6)
-        sweep(0x9b8a62, 'cloth', curve([(20, 80, 39), (30, 76, 40), (36, 64, 40), (33, 50, 43)], 5), 1.2, 6)
+        sweep(0x9b8a62, 'cloth', curve([(-20, 80, 39), (-24, 70, 44), (-18, 56, 47), (-21, 40, 48)], 5), 1.2, 6)
+        sweep(0x9b8a62, 'cloth', curve([(-20, 80, 39), (-30, 76, 40), (-36, 64, 40), (-33, 50, 43)], 5), 1.2, 6)
     mark('wick', 2, -84, 2)
 closeups['Fireworks'] = ((.14, .3, .42), (0, .04, 0))
 
