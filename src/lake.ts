@@ -3,6 +3,7 @@ import { within } from './city'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { Batch, random } from './mesh'
+import type { StreetVisibility } from './streetVisibility'
 import type { Point } from './world'
 
 // Periodic height derivatives in two wavelength bands. Integer wave numbers
@@ -93,6 +94,30 @@ export function needsReflection(polygons: Point[][], eye: T.Vector3, quality: nu
   return polygons.some((p) => within(eye.x, eye.z, p, reflectionRange[quality] + 1))
 }
 
+const level = 0.064
+// The lake in squares, each as a flat box a little wider than its water.
+export function waterSquares(polygons: Point[][], size = 48) {
+  const boxes: T.Box3[] = []
+  for (const p of polygons) {
+    const xs = p.map(([x]) => x),
+      zs = p.map(([, z]) => z)
+    for (let x = Math.min(...xs); x < Math.max(...xs); x += size)
+      for (let z = Math.min(...zs); z < Math.max(...zs); z += size)
+        if (within(x + size / 2, z + size / 2, p, size * 0.71))
+          boxes.push(new T.Box3(new T.Vector3(x, level - 0.05, z), new T.Vector3(x + size, level + 0.05, z + size)))
+  }
+  return boxes
+}
+/** Whether any water near enough to reflect is in view. */
+export function seesWater(squares: T.Box3[], eye: T.Vector3, quality: number, view: StreetVisibility) {
+  const far = eye.y > 44 ? Infinity : (reflectionRange[quality] + 1) ** 2
+  return squares.some((b) => {
+    const x = Math.max(b.min.x - eye.x, 0, eye.x - b.max.x),
+      z = Math.max(b.min.z - eye.z, 0, eye.z - b.max.z)
+    return x * x + z * z <= far && view.open(b)
+  })
+}
+
 export function lake(polygons: Point[][], sunset: { value: number }) {
   const g = new Batch()
   for (const p of polygons) g.cap(p, 0, 0xffffff)
@@ -109,7 +134,7 @@ export function lake(polygons: Point[][], sunset: { value: number }) {
     clipBias: 0.0002,
   })
   mirror.rotation.x = -Math.PI / 2
-  mirror.position.y = 0.064
+  mirror.position.y = level
   const m = mirror.material as T.ShaderMaterial
   const clock = { value: 0 },
     reflect = { value: 0 },
@@ -188,6 +213,7 @@ export function lake(polygons: Point[][], sunset: { value: number }) {
   let q = 1,
     prev = -100
   let light: T.DirectionalLight | undefined
+  const squares = waterSquares(polygons)
   const orientation = new T.Quaternion(),
     eye = new T.Vector3()
   mirror.onBeforeRender = (...args) => {
@@ -217,7 +243,7 @@ export function lake(polygons: Point[][], sunset: { value: number }) {
       const shape = campus ? fountain : geo
       if (mirror.geometry !== shape) {
         mirror.geometry = shape
-        mirror.position.y = campus ? waterLevel : 0.064
+        mirror.position.y = campus ? waterLevel : level
         prev = -100
       }
       mirror.visible = campus || z > (quality > 1 ? -200 : 580)
@@ -226,7 +252,8 @@ export function lake(polygons: Point[][], sunset: { value: number }) {
     forget() {
       prev = -100
     },
-    update(quality: number, t: number, eye: T.Vector3) {
+    /** Whether to mirror the city this frame: only when some of the water shows. */
+    update(quality: number, t: number, eye: T.Vector3, look?: () => StreetVisibility) {
       q = quality
       clock.value = t
       const campus = mirror.geometry === fountain
@@ -234,7 +261,7 @@ export function lake(polygons: Point[][], sunset: { value: number }) {
         mirror.visible &&
         (campus
           ? quality >= 2 && eye.y > waterLevel && within(eye.x, eye.z, pool, 78)
-          : needsReflection(polygons, eye, quality))
+          : needsReflection(polygons, eye, quality) && (!look || seesWater(squares, eye, quality, look())))
       if (active && !reflect.value) prev = -100
       reflect.value = active ? (campus ? 76 : reflectionRange[q]) : 0
       return active
