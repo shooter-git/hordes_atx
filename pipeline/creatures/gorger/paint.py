@@ -139,7 +139,9 @@ def skin():
     lift = F.pressed(p, form) / F.MOST[form]
     shade, taut = step(0.02, 0.30, lift), step(0.45, 0.95, lift)
     hide = hide * (1 - 0.50 * shade * (1 - taut))[:, None]
-    hide = mix(hide, lin(0x8a7060) * (0.75 + 0.5 * fine)[:, None], taut * 0.55 * (1 - 0.7 * big))
+    hide = mix(hide, lin(0x9a7c69) * (0.75 + 0.5 * fine)[:, None], taut * 0.72 * (1 - 0.7 * big))
+    sunk_in = F.pressed(p, form, True)
+    hide = mix(hide, lin(0x140607), step(0.25, 0.9, sunk_in) * 0.85)
     c = mix(c, hide, bag * 0.96)
     h += bag * (big * 0.0040 + small * 0.0018 + web * 0.0007) * s
     r = r + (0.22 + 0.12 * sag - r) * bag * (0.72 + 0.28 * step(0.35, 0.6, mid))
@@ -212,7 +214,7 @@ def skin():
     wet = np.maximum(drip, step(0.10 * s, 0.02 * s, rim) * step(0.30, 0.52, mid + 0.15))
     mouth = np.linalg.norm((p - ring.mean(0)) / (ring[:, 0].max(), 0.30 * s, 0.45 * s), axis=1)
     gullet = step(1.0, 0.72, mouth) * step(0.55, 0.30, a)
-    c = mix(c, mix(flat(0x5a0e0a, n), lin(0x240705), step(0.4, 0.7, rag)), wet * 0.88)
+    c = mix(c, mix(flat(0x5a0e0a, n), lin(0x240705), step(0.4, 0.7, rag)), wet * (0.88 - 0.55 * bag * step(0.3, 0.7, lift)))
     c = mix(c, flat(0x3a0b0c, n), gullet * 0.85)
     r = r + (0.20 - r) * np.maximum(wet, gullet)
     h += wet * 0.0012 * s

@@ -179,8 +179,8 @@ POSES = {
 
 
 # Face and palms to the wall of the bag, climbing for its mouth.
-POSES['rise'] = dict(waist=(-14, 0, 3), neck=(-8, 0, 8), arm_l=(166, 0, 2), fore_l=(14, 0, 0), arm_r=(116, 0, -22), fore_r=(62, 0, 0))
-POSES['sink'] = dict(waist=(-12, 0, 0), neck=(-8, 8, -14), arm_l=(108, 0, 28), fore_l=(64, 0, 0), arm_r=(156, 0, -10), fore_r=(24, 0, 0))
+POSES['rise'] = dict(waist=(-14, 0, 3), neck=(-8, 0, 8), arm_l=(150, 0, -2), fore_l=(24, 0, -8), arm_r=(104, 0, -10), fore_r=(72, 0, 6))
+POSES['sink'] = dict(waist=(-12, 0, 0), neck=(-8, 8, -14), arm_l=(100, 0, 10), fore_l=(76, 0, -8), arm_r=(146, 0, 0), fore_r=(30, 0, 8))
 
 
 # What comes out through him; the rest of them stays in.
@@ -262,7 +262,7 @@ def soft(a, r):
 
 def emboss(b, pose, up, depth, most, only=OUT, step=0.005):
     """
-    How somebody lying under a sheet lifts it, as (heights, low corner, step):
+    How somebody lying under a sheet lifts it, as (heights, hollows, low corner, step):
     a posed body facing the sheet, its breastbone `depth` behind. Nothing
     lifts it much above `most`; the sheet hangs from peak to peak.
     """
@@ -279,9 +279,10 @@ def emboss(b, pose, up, depth, most, only=OUT, step=0.005):
     z = g.lo[2] + step * (first - np.clip(here / np.minimum(here - before, -1e-6), 0, 1))
     h = np.where(solid.any(2), np.maximum(-z - depth, 0), 0).astype(np.float32)
     broad = soft(h, 0.016 / step)
-    out = most * (1 - np.exp(-broad / most)) + np.clip(0.55 * (h - broad), -0.4 * most, 0.4 * most)
+    out = most * (1 - np.exp(-broad / most)) + np.clip(0.95 * (h - broad), -0.55 * most, 0.55 * most)
     out = np.maximum(out, 0.80 * soft(np.maximum(out, 0), 0.022 / step))
-    return soft(np.maximum(out, 0), 1), g.lo[:2], step
+    out = soft(np.maximum(out, 0), 1)
+    return out, np.clip((soft(out, 0.014 / step) - out) / (0.10 * most), 0, 1), g.lo[:2], step
 
 
 def limb(b, kind, a, z, roll=0.0, side=1, curl=None, foot=True):

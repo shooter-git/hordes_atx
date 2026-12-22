@@ -258,8 +258,11 @@ MOST = {'small': 0.02, 'grown': 0.052, 'huge': 0.082}
 _pressed = {}
 
 
-def pressed(p, form):
-    """How far whoever is in the bag pushes its skin out at each point, in metres."""
+def pressed(p, form, hollows=False):
+    """
+    How far whoever is in the bag pushes its skin out at each point, in metres;
+    or how far, 0 to 1, a point lies in an eye, a mouth or between fingers.
+    """
     s = {'small': 0.36, 'grown': 1.0, 'huge': 1.45}[form]
     radius = 0.45 * s
     if form not in _pressed:
@@ -270,7 +273,8 @@ def pressed(p, form):
                 side = np.cross(n, (0, 1, 0))
                 _pressed[form].append((*K.emboss(b, pose, (np.dot(up, side), up[1], 0), PRESS, MOST[form], out_of(form)), n, side, np.array(at) + n * (PRESS - radius)))
     out = np.zeros(p.shape[:-1], np.float32)
-    for h, lo, step, n, side, c in _pressed[form]:
+    for lifts, sinks, lo, step, n, side, c in _pressed[form]:
+        h = sinks if hollows else lifts
         # Unrolled round an upright axis through the bag.
         q = p - c.astype(np.float32)
         a, b = q @ n, q @ side
