@@ -5,7 +5,7 @@ import { rocket } from './balloonKits'
 import { dist } from './city'
 import type { Downtown } from './downtown'
 import type { Hands } from './hands'
-import { fromHand } from './flight'
+import { fromHand, type Leaves } from './flight'
 import { caseCaps, chip, chipCaps, Litter, spent } from './litter'
 import { fire, glow, lit, look, noise, Puffs, turn, type Puff } from './puffs'
 import { mark, Scars } from './scars'
@@ -22,6 +22,7 @@ import { groundSurface, namedSurface, struck, wallSurface, type Surface } from '
 // streak shortens to a few pixels; the burning head then carries the eye.
 const streakLength = 36,
   minWidth = 0.0045
+const ahead = new T.Vector3()
 const flames = [0xffffff, 0xffe2c0, 0xfff0dc]
 const magnesium = 0xff5040
 // Spent cases: metres across and long, and whether they are a hull.
@@ -58,6 +59,7 @@ export class Effects extends T.Group {
   private later: { t: number; run: () => void }[] = []
   private heard: { name: string; at: T.Vector3; gain: number }[] = []
   private burning = new Map<string, { age: number; owed: number; soot: number }>()
+  private leaves?: Leaves
   private lastShot = { t: -9, name: '' }
   private heat = 0
   private wisp = 0
@@ -134,7 +136,8 @@ export class Effects extends T.Group {
     for (let i = this.puffs.many(n); i > 0; i--) this.puffs.emit(Array.isArray(color) ? color[i % color.length] : color, make(i))
   }
 
-  update(sim: Simulation, p: Player, camera: T.PerspectiveCamera, city: Downtown, dt: number, events: Sfx[], room?: T.Mesh, hands?: Hands) {
+  update(sim: Simulation, p: Player, camera: T.PerspectiveCamera, city: Downtown, dt: number, events: Sfx[], room?: T.Mesh, hands?: Hands, leaves?: Leaves) {
+    this.leaves = leaves
     this.stand = { sim, p, city }
     if (this.activeRoom !== p.inside) {
       for (const pool of [this.puffs, this.scars, this.chips, this.brass, this.hulls]) pool.empty()
@@ -275,7 +278,11 @@ export class Effects extends T.Group {
       hands.updateWorldMatrix(true, false)
       at = hands.localToWorld(hands.muzzle.clone())
     } else if (mine) at = camera.localToWorld(V(0, -0.09, -0.9))
-    else at = V(e.x, e.y + 1.35, e.z).addScaledVector(dir, 0.75)
+    else {
+      // The end of the barrel they are seen to hold, or about there.
+      const off = this.leaves?.(q.id, V(0, 0, 0)), eye = sim.eyes(q)
+      at = off ? off.add(ahead.set(eye.x, eye.y, eye.z)) : V(e.x, e.y + 1.35, e.z).addScaledVector(dir, 0.75)
+    }
     // Held down, a rifle lights the street with a steady glow, not a strobe.
     const quick = Math.min(1, this.heat)
     // Lit from a stride ahead: at the muzzle it would bleach the hands, which
@@ -336,7 +343,7 @@ export class Effects extends T.Group {
       if (b.inside !== p.inside || b.name === mountedGun) continue
       const w = arms(b.name), at = V(b.x, b.y, b.z)
       if (!w) continue
-      const near = fromHand(b, p, camera, at)
+      const near = fromHand(b, p, camera, at, this.leaves)
       const was = this.from.get(b.id)
       now.set(b.id, at)
       if (b.name === 'Flare gun') {

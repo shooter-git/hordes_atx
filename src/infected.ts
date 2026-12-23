@@ -91,6 +91,7 @@ async function fetchBodies(renderer: T.WebGLRenderer, light: ActorLight, small: 
   return true
 }
 
+export type Bodies = ReturnType<typeof readBodies>
 type Decoder = { decodeGltfBuffer(target: Uint8Array, count: number, size: number, source: Uint8Array, mode: string): void }
 
 /** Unpack infected.bin (pipeline/infected/pack.mjs). */

@@ -18,9 +18,17 @@ const joins = 0.2
 // Let go of by hand, and not by a rack.
 const tossed = (s: Shot) => s.name !== bomb && thrown(arms(s.name)!)
 const ahead = new T.Vector3()
-export function fromHand(s: Shot, p: Player, camera: T.Camera, out: T.Vector3) {
+/** From somebody else's eye to their hand or the end of their barrel, as others see them. */
+export type Leaves = (id: string, out: T.Vector3) => T.Vector3 | undefined
+export function fromHand(s: Shot, p: Player, camera: T.Camera, out: T.Vector3, leaves?: Leaves) {
   out.set(s.x, s.y, s.z)
   const w = arms(s.name)
+  if (s.owner !== p.id && s.age < joins && w && s.name !== bomb && s.name !== rocket && s.name !== thermite) {
+    // Whatever another player lets go of leaves the thing they are seen to hold.
+    const off = leaves?.(s.owner, ahead)
+    if (off) out.addScaledVector(off, (1 - s.age / joins) ** 2)
+    return 0
+  }
   if (!w || !tossed(s) || s.owner !== p.id || s.age >= joins) return 0
   const left = (1 - s.age / joins) ** 2
   out.add(ahead.set(0.13 * left, -0.1 * left, -0.5 * left).applyQuaternion(camera.quaternion))
@@ -51,7 +59,7 @@ export class Flight extends T.Group {
     this.mark.rotation.x = -Math.PI / 2
     this.add(this.arc, this.mark)
   }
-  update(sim: Simulation, p: Player, camera: T.Camera) {
+  update(sim: Simulation, p: Player, camera: T.Camera, leaves?: Leaves) {
     const seen = new Set<string>()
     for (const s of sim.state.shots) {
       // Vehicle-mounted guns are not in the carried-weapon table.
@@ -64,7 +72,7 @@ export class Flight extends T.Group {
         this.bodies.set(s.id, o)
         this.add(o)
       }
-      o.scale.setScalar(1 - 0.45 * fromHand(s, p, camera, o.position))
+      o.scale.setScalar(1 - 0.45 * fromHand(s, p, camera, o.position, leaves))
       // Thrown stock tumbles end over end; bolts and flares point along the path.
       if (tossed(s)) o.rotation.set(s.age * 11, Math.atan2(s.vx, s.vz), 0, 'YXZ')
       // A bottle swings off its hook and rolls slowly over as it drops.

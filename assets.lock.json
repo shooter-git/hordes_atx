@@ -403,6 +403,18 @@
       "license": "own"
     },
     {
+      "path": "public/models/survivors/survivors-color.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/survivors/survivors-normal.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/models/survivors/survivors.bin",
+      "license": "own"
+    },
+    {
       "path": "public/music/austin-is-clear.mp3",
       "license": "own",
       "title": "austin-is-clear"

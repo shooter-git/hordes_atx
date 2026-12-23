@@ -27,7 +27,7 @@ varying vec3 vDetail;
 uniform vec4 panels[12];
 attribute vec3 region;
 attribute vec4 palette;
-uniform vec3 skinTones[26], hairTones[26], denim[26];
+uniform vec3 skinTones[32], hairTones[32], denim[32];
 vec3 posedNormal(highp float bits) {
   highp vec3 lanes = floor(bits * vec3(1., 1./256., 1./65536.));
   return mod(lanes,256.) / 127.5 - 1.;
@@ -46,7 +46,7 @@ objectNormal = mix(posedNormal(aPose.w),posedNormal(bPose.w),phase.z);
 // high visibility strips and the dark edge of a jacket.
 const dress = `
 #include <color_vertex>
-// Looks 12-23 wear new clothes on rigged body look%12.
+// Looks 12-25 wear new clothes on rigged body look%12, and so do the living, 26-31.
 int look = int(palette.w);
 int variant = look - 12 * (look / 12);
 int area = int(region.x);
@@ -70,7 +70,7 @@ else if (area==0 || area==5) {
   if (variant==6) dye=vec3(.25,.21,.166);
   if (variant==11) dye=vec3(.076,.058,.041);
 }
-if (look>=12 && area!=4) {
+if (look>=12 && look<26 && area!=4) {
   // Distant gore: blotches down the front, matching the near skins.
   float n = sin(position.x*21.+float(look))*sin(position.y*15.)*sin(position.z*27.+float(look)*1.3);
   dye = mix(dye*.88, vec3(.045,.006,.004), smoothstep(.2,.55,n+(position.z<0.?.22:0.))*.8);
@@ -158,7 +158,7 @@ float roughnessFactor = texture2D(normalMap, vNormalMapUv).a;
 `
 // Light passes a little way through dead skin and off the fuzz of cloth, so
 // neither goes black at the edge of the lit side.
-const softEdge = `
+export const softEdge = `
 float softRim = 1. - max(0., dot(normalize(vViewPosition), normal));
 outgoingLight += softRim * softRim * .5 * (reflectedLight.indirectDiffuse + .35 * reflectedLight.directDiffuse);
 `
