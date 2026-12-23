@@ -404,6 +404,23 @@ export const scenes = {
     film: allyFilm,
     seconds: 34,
   },
+  // One of them turning on the spot, from a camera that stays put: slowly,
+  // briskly the other way, about face, then only looking around.
+  'ally-turn': {
+    begin: allies(10),
+    shots: {},
+    film: async (t) => {
+      const turn = t < 1 ? 0 : t < 5.2 ? 1.5 : t < 6.2 ? 0 : t < 8.4 ? -2.9 : t < 9.4 ? 0 : t < 9.9 ? 6.3 : t < 11 ? 0 : 0.96 * Math.cos((t - 11) * 3)
+      if (t === 0) lineup()
+      const lead = mates[0]
+      for (let n = 0; n < 2; n++) {
+        cast(1 / 60, (i) => (i ? {} : { turn }))
+        mates.forEach((m, i) => i && (m.y = -50))
+        await look(lead.x + 0.5, ground + 1.25, lead.z + 2.7, lead.x, ground + 0.86, lead.z, 1)
+      }
+    },
+    seconds: 13,
+  },
   // Others in and on things: the pilot under a wing with the toggles and then
   // the gun, someone under a parachute and in free fall, a driver, a passenger
   // on the bus and one in the balloon.

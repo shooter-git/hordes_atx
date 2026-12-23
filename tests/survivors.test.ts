@@ -5,7 +5,7 @@ import { Box3, type Material, Mesh, Object3D, Triangle, Vector3 } from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { ActorLight } from '../src/actorLight'
 import { closeArsenal, openArsenal } from '../src/arsenal'
-import { ankle } from '../src/gait'
+import { ankle, Gait } from '../src/gait'
 import { model } from '../src/gear'
 import { Horde } from '../src/horde'
 import { people, personOf } from '../src/people'
@@ -184,6 +184,41 @@ test('stopping, starting and turning on the spot are done in steps', () => {
   // At rest both are down, and under the hips.
   const still = play({ speed: (t) => (t < 1.5 ? 7.2 : 0), time: 4 }, () => {})
   for (const f of still.gait.feet) assert.ok(f.t >= 1 && Math.hypot(f.x - still.position.x, f.z - still.position.z) < 0.24)
+})
+
+test('turning on the spot, the feet take turns, few steps, and land ahead of the turn', () => {
+  for (const rate of [0.7, 1.5, 3, -1.5, -3, 6]) {
+    const taken: number[] = [],
+      down = [true, true],
+      g = new Gait()
+    let late = 0
+    for (let k = 1; k <= 300; k++) {
+      const yaw = (rate * k) / 60
+      g.update({ x: 0, y: 0, z: 0, yaw, dt: 1 / 60, floor: () => 0 })
+      g.feet.forEach((f, i) => {
+        if (f.t < 1 && down[i]) taken.push(i)
+        // Set down where the body is about to face, not where it was. The toes
+        // point a little out.
+        if (f.t >= 1 && !down[i] && Math.sin(f.yaw - (i ? 0.13 : -0.13) - yaw) * Math.sign(rate) < 0.05) late++
+        down[i] = f.t >= 1
+      })
+    }
+    const rounds = Math.abs(rate * 5) / (Math.PI * 2)
+    assert.equal(taken[0], rate > 0 ? 1 : 0, 'the foot on the side of the turn opens it')
+    for (let i = 1; i < taken.length; i++) assert.notEqual(taken[i], taken[i - 1], `${rate}: the same foot twice`)
+    assert.ok(taken.length <= 5 + rounds * 9, `${rate}: ${taken.length} steps in ${rounds.toFixed(1)} rounds`)
+    assert.equal(late, 0, `${rate}: ${late} steps came down behind the turn`)
+  }
+  // Glancing about moves the body, not the feet.
+  let lifted = 0
+  const p = { yaw: 0 }
+  const g = new Gait()
+  for (let i = 0; i < 300; i++) {
+    p.yaw = 0.32 * Math.sin(i / 25)
+    g.update({ x: 0, y: 0, z: 0, yaw: p.yaw, dt: 1 / 60, floor: () => 0 })
+    if (g.feet.some((f) => f.t < 1)) lifted++
+  }
+  assert.equal(lifted, 0)
 })
 
 test('knees and elbows never bend backwards or through', () => {

@@ -79,6 +79,13 @@ export class Gait {
   private dipping = 0
   private fell = 0
   private low = 0
+  // How fast the body is turning (radians a second), since when it isn't, and
+  // the foot that last took a step round.
+  private spin = 0
+  private faced = 0
+  private settled = 1
+  private pause = 0
+  private last = -1
 
   /** Which leg is forward: 1 the left, -1 the right. */
   get swing() {
@@ -89,7 +96,10 @@ export class Gait {
     this.x = s.x
     this.z = s.z
     this.speed = this.vx = this.vz = this.ahead = this.aside = this.run = this.air = this.dip = this.dipping = 0
-    this.hipYaw = s.yaw
+    this.hipYaw = this.faced = s.yaw
+    this.spin = 0
+    this.settled = 1
+    this.last = -1
     this.ground = s.y
     this.going = false
     for (let i = 0; i < 2; i++) {
@@ -102,11 +112,11 @@ export class Gait {
   }
   // Where a foot stands when nobody is going anywhere: the left a little ahead
   // and the right turned out, more so behind a weapon.
-  private rest(s: Step, i: number, out: { x: number; z: number; yaw: number }) {
+  private rest(s: Step, i: number, out: { x: number; z: number; yaw: number }, yaw = s.yaw) {
     const side = i ? 1 : -1,
       b = s.bladed ?? 0
-    this.put(s, s.yaw, side * (0.105 + 0.03 * b), (i ? -0.05 : 0.04) + side * -0.09 * b, out)
-    out.yaw = s.yaw + side * 0.13 + (i ? 0.38 : 0.02) * b
+    this.put(s, yaw, side * (0.105 + 0.03 * b), (i ? -0.05 : 0.04) + side * -0.09 * b, out)
+    out.yaw = yaw + side * 0.13 + (i ? 0.38 : 0.02) * b
   }
   private put(s: Step, yaw: number, right: number, forward: number, out: { x: number; z: number }) {
     out.x = s.x + Math.cos(yaw) * right + Math.sin(yaw) * forward
@@ -144,6 +154,10 @@ export class Gait {
     this.aside = this.vx * cos + this.vz * sin
     this.run = smoothstep(v, 2.4, 6.4)
     this.ground += (s.y - this.ground) * (1 - Math.exp(-dt * (s.flying ? 60 : 14)))
+    this.spin += (turn(s.yaw - this.faced) / dt - this.spin) * (1 - Math.exp(-dt * 12))
+    this.faced = s.yaw
+    this.settled = Math.abs(this.spin) > 0.25 ? 0 : this.settled + dt
+    this.pause = Math.max(0, this.pause - dt)
     const still = !this.going
     this.going = v > (this.going ? 0.3 : 0.55)
     const dx = v > 0.05 ? this.vx / v : 0,
@@ -226,14 +240,35 @@ export class Gait {
         goal.z += dz * left
         goal.yaw = this.hipYaw + side * 0.09
       } else {
-        this.rest(s, i, goal)
-        if (f.t < 1) f.t = Math.min(1, f.t + dt / 0.27)
-        else if (other.t >= 1 && !falling) {
-          const err = (g: { x: number; z: number; yaw: number }, q: Foot) => Math.hypot(q.x - g.x, q.z - g.z) / 0.13 + Math.abs(turn(q.yaw - g.yaw)) / 0.6
-          const mine = err(goal, f),
-            theirs = { x: 0, z: 0, yaw: 0 }
+        // Turning on the spot, a foot is set down ahead of the turn, where the
+        // body is about to face, and left there until the body has come well
+        // round past it: a few whole steps, not a shuffle after every degree.
+        const takes = clamp(0.35 - 0.05 * Math.abs(this.spin), 0.15, 0.35)
+        const beyond = f.t < 1 ? clamp(this.spin * ((1 - f.t) * takes + 0.24), -0.75, 0.75) : 0
+        this.rest(s, i, goal, s.yaw + beyond)
+        if (f.t < 1) {
+          f.t = Math.min(1, f.t + dt / takes)
+          if (f.t >= 1) this.pause = 0.03
+        } else if (other.t >= 1 && !falling && !this.pause) {
+          // Once the turn is over, a last step squares up what is left of it.
+          const over = this.settled > 0.22,
+            apart = over ? 0.085 : 0.17,
+            twist = over ? 0.36 : 0.52
+          const err = (g: { x: number; z: number; yaw: number }, q: Foot) => Math.max(Math.hypot(q.x - g.x, q.z - g.z) / apart, Math.abs(turn(q.yaw - g.yaw)) / twist)
+          const theirs = { x: 0, z: 0, yaw: 0 }
           this.rest(s, 1 - i, theirs)
-          if (mine > 1 && mine >= err(theirs, other)) this.lift(f, 0)
+          const mine = err(goal, f),
+            yours = err(theirs, other),
+            opens = this.spin > 0 === !!i
+          // The foot on the side of the turn opens it, for they would cross the
+          // other way about, and then they take turns. Neither goes twice
+          // unless it is left far behind.
+          if (over) this.last = -1
+          const first = over ? mine >= yours : this.last < 0 ? opens : this.last !== i
+          if (mine > 1 && (first || mine > 2)) {
+            this.lift(f, 0)
+            this.last = i
+          }
         }
       }
       if (landing && f.t >= 1) f.y = s.floor(f.x, f.z)

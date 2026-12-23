@@ -560,6 +560,7 @@ export class Horde extends T.Group{
  private async recruit(){
   if(this.fetching||!this.renderer)return
   this.fetching=true
+  let wait=0
   try{
    const made=await import('./survivors')
    if(!await made.loadSurvivors(this.renderer,this.illumination,this.small))return
@@ -568,7 +569,13 @@ export class Horde extends T.Group{
    if(this.parent)await this.renderer.compileAsync(one,new T.PerspectiveCamera(),this.parent as T.Scene)
    one.dispose()
    this.maker=made
-  }finally{this.fetching=false}
+  }catch(e){
+   // Asked for again every frame somebody is there: wait before another try.
+   console.warn('The survivors failed to load',e);wait=30000
+  }finally{
+   if(wait)setTimeout(()=>{this.fetching=false},wait)
+   else this.fetching=false
+  }
  }
  /** The other players: people, whole and near at any distance they can be seen from. */
  private company(sim:Simulation,p:Player,quality:number,dt:number,view:T.Frustum|undefined,magnification:number,paving:Paving|undefined,frame:Company|undefined){
