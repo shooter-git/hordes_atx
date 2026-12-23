@@ -71,7 +71,7 @@ The browser checks rotate every short effect, force a failed Opus stream and a m
 
 The recorded soundtrack is live: `live` in `src/soundtrack.ts` is `true`, and `?music=0` in the address turns it off (`?music=1` turns it on whatever `live` says). While it is off, or when its files are missing, the generated horde pulse and win chord keep the music bus.
 
-The songs are composed and mixed in HO[LO]. Their sources live in the private `.holo/` repository, and `holo build` writes each one to `assets/music/` as a WAV with a `.cues.json` beside it. `npm run music` encodes them for the browser: `public/music/<piece>.webm` (Opus, 112 kb/s), `.mp3` (the fallback) and `music.json` with each song's length, bar and loop. Those encoded files are committed; the WAVs and the `.holo/` sources never are.
+The songs are composed and mixed in HO[LO]. Their sources live in the private `.holo/` repository, and `holo build` writes each one to `assets/music/` as a WAV with a `.cues.json` beside it. `npm run music` encodes them for the browser: `public/music/<piece>.webm` (Opus, 96 kb/s), `.mp3` (the fallback) and `music.json` with each song's length, bar and loop. Those encoded files are committed; the WAVs and the `.holo/` sources never are.
 
 | Moment | Song | Plays |
 | --- | --- | --- |
@@ -102,7 +102,8 @@ A moment whose song isn't in `music.json` is passed over, and the music carries 
 To change a song:
 
 1. Send it from the studio, then `holo build` (it rebuilds every song) and `npm run music` (or `node pipeline/music.mjs <folder of WAVs>`).
-2. Commit `public/music/` and run `npm run size`. The build budget is All the Spaces' whole-download limit for a creation: 120 MB of built files at full size, counted in 1024 × 1024-byte megabytes. In December 2026 the game is 76.1 MB and the nine songs add 24.9 MB in both formats, 101.0 MB together; with only the Opus files they'd add 13.0 MB. None of the songs load with the page: Breach and the two endings download after the first click, and the rest when their moment comes.
-3. The ATS pack credits each file in `public/music/` as the game's own (`ats/pack.mjs`).
+2. Commit `public/music/` and run `npm run size`. The build budget is All the Spaces' whole-download limit for a creation: 120 MB of built files at full size, counted in 1024 × 1024-byte megabytes. In December 2026 the game is 86.7 MB and the twelve songs add 29.5 MB in both formats, 116.3 MB together; with only the Opus files they'd add 14.4 MB. None of the songs load with the page: Breach and the two endings download after the first click, and the rest when their moment comes.
+3. The songs are mastered to sit together: −18 LUFS, with Hold the City at −16 and Curfew at −20, and true peaks no higher than about −1.5 dBTP. The levels are set in the studio, not here.
+4. The ATS pack credits each file in `public/music/` as the game's own (`ats/pack.mjs`).
 
 The offline cache doesn't keep the music (`runtimeFiles` in `vite.config.ts`), so a first visit stays light. Offline, it plays only songs the browser still holds, and when it can't fetch `music.json` the generated pulse keeps the music bus.
