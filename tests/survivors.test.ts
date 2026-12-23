@@ -301,6 +301,9 @@ for (const item of Object.keys(weapons))
       size = (b: Box3) => b.getSize(new Vector3()).getComponent(axis)
     // A break-action folds and a bow bends: those are shorter for a moment.
     const bends = item === 'Double-barrel' || item === 'Flare gun' || item === 'Compound bow' || item === 'Crossbow'
+    const s = new Survivor({ id: 'x', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, hp: 100, role: 'runner', gear: [{ name: item, ammo: 5, reserve: 40 }], slot: 0 } as unknown as Player)
+    // One piece or several, it stands in the same light.
+    assert.ok((s.arms.getObjectByName('weapon') as Mesh).receiveShadow)
     let flashes = 0,
       frame = 0
     for (const [state, act] of Object.entries(states(item))) {

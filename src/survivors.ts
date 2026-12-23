@@ -412,6 +412,8 @@ class Arms extends Hands {
     super(true)
     this.solid.name = 'weapon'
     this.solid.visible = false
+    // As the parts do, or it would change colour when they take over.
+    this.solid.receiveShadow = true
     this.add(this.solid)
     // The figure wears the gloves itself: its hands also have other things to do.
     this.remove(this.main, this.support)
