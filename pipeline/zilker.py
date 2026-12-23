@@ -31,7 +31,7 @@ cache = root / "raw/zilker"
 STEP, UNIT = 2.5, 0.02
 GX, GZ = -3720, -320
 COLS, ROWS = 861, 841
-TEX = dict(x=-3560, z=130, step=1.25, cols=1504, rows=1152)
+TEX = dict(x=-3560, z=130, step=1.25, cols=1524, rows=1320)
 LAKE = 0.064
 
 # Where the new ground takes over from the first map's ten metre terrain. The
@@ -45,6 +45,10 @@ SOUTH = [(-1820, 1560), (-1882, 1536), (-1960, 1512), (-2050, 1474), (-2128, 141
          (-2850, 1168), (-2930, 1150), (-3060, 1150), (-3150, 1140), (-3196, 1090), (-3300, 1092), (-3440, 1066),
          (-3530, 1000), (-3560, 860), (-3535, 775), (-3440, 672), (-3360, 575), (-3290, 520), (-3205, 440),
          (-3158, 350), (-3118, 262), (-3090, 175), (-3085, 95)]
+
+# South of the edge of play by Lamar, where the houses are near enough to be
+# seen between: the streets there have kerbs and lines too.
+SOUTHEAST = sh.box(-2060, 1500, -1800, 1780)
 
 local = lambda lon, lat: ((lon + 97.74) * 96200, (30.2747 - lat) * 110980)
 
@@ -202,8 +206,11 @@ def main():
     corner[1:] &= edge[:-1]
     corner[:, 1:] &= edge[:, :-1]
     corner[1:, 1:] &= edge[:-1, :-1]
-    away = distance_transform_edt(np.pad(corner, 1, mode="edge"))[1:-1, 1:-1] * STEP
-    # Nothing joins at the outer rim of the sheet.
+    # Nothing joins at the outer rim of the sheet, but the first map goes on
+    # south of its last row.
+    rim = np.pad(corner, 1, mode="edge")
+    rim[-1, 1:-1] &= gx < -2500
+    away = distance_transform_edt(rim)[1:-1, 1:-1] * STEP
     t = np.clip((away - STEP) / 17.5, 0, 1)
     t = t * t * (3 - 2 * t)
     ground = np.where(edge | corner, first(XX, ZZ) * (1 - t) + ground * t, first(XX, ZZ))
@@ -243,6 +250,10 @@ def main():
     # The trail along the lake is a mapped line where the survey drew no edge.
     trails = [LineString(p).buffer(1.7) for t, p in streets()
               if t.get("highway") in ("footway", "path", "cycleway") and "Butler" in t.get("name", "")]
+    # By the seam it takes the City's line, on which the first map has laid it.
+    old = next(LineString(r["p"]) for r in world["roads"] if r.get("foot") and r["p"][-1][0] < -1800 and r["p"][-1][1] > 900)
+    turn = sh.box(-1692, 1040, -1560, 1100)
+    trails = [t.difference(turn) for t in trails] + [old.intersection(turn.buffer(1)).buffer(1.75, cap_style="flat")]
     walk |= raster(trails, *args, 4)
     road &= ~raster([p for p in cover.get("Median > 10 Feet", [])], *args, 4)
 
@@ -250,8 +261,10 @@ def main():
     leaf[scan["roofs"] > 0] = 0
     # The game paints these outlines into the picture its ground is shaded from.
     frame = sh.box(tx["x"], tx["z"], tx["x"] + tx["cols"] * tx["step"], tx["z"] + tx["rows"] * tx["step"])
-    paved = outlines([p for k in hard for p in cover.get(k, [])], cover.get("Median > 10 Feet", []), frame)
-    light = outlines([p for k in pale for p in cover.get(k, [])] + trails, [], frame.intersection(area.buffer(40)))
+    # Past the first map's own streets in the south-east there is none of it to see.
+    hard_frame = frame.difference(sh.box(-1800, 1570, -1600, 1800))
+    paved = outlines([p for k in hard for p in cover.get(k, [])], cover.get("Median > 10 Feet", []), hard_frame)
+    light = outlines([p for k in pale for p in cover.get(k, [])] + trails, [], frame.intersection(area.buffer(40).union(SOUTHEAST)))
     # The survey files the Great Lawn under athletic fields.
     lawn = outlines(cover.get("Unpaved Athletic Field", []), [], frame.intersection(area.buffer(40)))
     print("pavement points", *(sum(map(len, k)) for k in (paved, light, lawn)))
@@ -263,6 +276,14 @@ def main():
     else:
         trees = crowns(leaf, level, scan, area, sheet, water, road, walk, world)
         np.save(store, trees)
+    # By the seam no trunk stands on the trail.
+    for t in trees:
+        d = trails[-1].centroid.distance(Point(t[0], t[1]))
+        if d < 60 and trails[-1].distance(Point(t[0], t[1])) < 0.6:
+            q = next(q for k in np.arange(0.5, 5, 0.25) for a in np.arange(0, 6.3, 0.35)
+                     if (q := Point(t[0] + k * np.cos(a), t[1] + k * np.sin(a))) and trails[-1].distance(q) >= 0.6 and not water.contains(q.buffer(1)))
+            print("tree off the trail", t[:2], "to", (q.x, q.y))
+            t[:2] = q.x, q.y
     # The moonlight tower and its wires are not trees.
     r = np.hypot(trees[:, 0] + 2999.1, trees[:, 1] - 923.2)
     trees = trees[(r > 6) & ((r > 34) | (trees[:, 2] < 15))]
@@ -298,7 +319,7 @@ def main():
     print("buildings", len(near), "in play,", len(far), "beyond")
 
     # ---- Streets and walks for the map, the infected and the traffic ----
-    lines = roads(area, road, tx)
+    lines = roads(area, road, tx, world)
     print("streets", sum(not r.get("foot") for r in lines), "walks", sum(bool(r.get("foot")) for r in lines))
 
     # ---- Bridges ----
@@ -307,7 +328,8 @@ def main():
     # ---- The rock ----
     rock = outcrop(level)
 
-    kerbs = edges(cover, area)
+    meets = joins(cover, lines, world, inside)
+    kerbs = edges(cover, area, meets)
 
     # ---- Pack ----
     header = dict(
@@ -315,7 +337,7 @@ def main():
         grid=dict(x=GX, z=GZ, step=STEP, cols=COLS, rows=ROWS, unit=UNIT),
         squares=dict(x=-3720, z=-320, step=10, cols=216, rows=210),
         picture=tx, boundary=[[round(x, 1), round(z, 1)] for x, z in play], water=outline,
-        buildings=near, roads=lines, decks=decks, rock=rock["at"], taken=len(taken),
+        buildings=near, roads=lines, joins=meets, decks=decks, rock=rock["at"], taken=len(taken),
     )
     planes = lambda v: np.concatenate([(v & 255), (v >> 8) & 255]).astype("u1").tobytes()
     zig = lambda v: np.where(v < 0, -2 * v - 1, 2 * v).astype(np.int64)
@@ -494,11 +516,12 @@ NAMES = {
     "Sterzing Street": "STERZING ST", "Lou Neff Road": "LOU NEFF RD", "Stratford Drive": "STRATFORD DR",
     "Andrew Zilker Road": "ANDREW ZILKER RD", "William Barton Drive": "WILLIAM BARTON DR",
     "Azie Morton Road": "AZIE MORTON RD", "Columbus Drive": "COLUMBUS DR", "Josephine Street": "JOSEPHINE ST",
-    "Kinney Avenue": "KINNEY AVE", "Sunset View Road": "SUNSET VIEW RD",
+    "Kinney Avenue": "KINNEY AVE", "Sunset View Road": "SUNSET VIEW RD", "Butler Road": "BUTLER RD",
+    "Hillmont Street": "HILLMONT ST",
 }
 
 
-def roads(area, road, tx):
+def roads(area, road, tx, world):
     """Named drives and the trails, joined end to end and cut at the seam."""
     d = distance_transform_edt(road) * tx["step"] / 4
     groups = {}
@@ -510,7 +533,7 @@ def roads(area, road, tx):
         elif name in NAMES:
             groups.setdefault((NAMES[name], False), []).append(p)
     out = []
-    zone = area.buffer(30).intersection(unary_union([SEAM.buffer(-2), sh.box(-3720, -320, -2500, 1780)]))
+    zone = area.buffer(30).union(SOUTHEAST).intersection(unary_union([SEAM.buffer(-2), sh.box(-3720, -320, -2500, 1780)]))
     for (name, foot), parts in sorted(groups.items()):
         merged = linemerge([LineString(p) for p in parts]) if len(parts) > 1 else LineString(parts[0])
         merged = merged.intersection(zone)
@@ -534,7 +557,117 @@ def roads(area, road, tx):
             if foot:
                 row["foot"] = True
             out.append(row)
+    # Lamar is the first map's as far as the seam.
+    old = next(r for r in world["roads"] if r.get("name") == "S LAMAR BLVD" and r["p"][0] == LAMAR)
+    out.append(dict(p=[[-1830.1, 1723.1], [-1831.3, 1732.1]] + SOUTHWARD[:4], w=old["w"], name="S LAMAR BLVD"))
     return out
+
+
+# The City's line for Lamar where the first map's list of streets ends.
+LAMAR = [-1782.9, 1535.1]
+SOUTHWARD = [[-1835.0, 1749.7], [-1837.2, 1758.5], [-1840.4, 1768.9], [-1844.6, 1779.9], [-1849.4, 1791.5], [-1854.4, 1802.0]]
+# The first map's streets that run on into the park: a name, the junction each
+# starts from, the street in OpenStreetMap whose line it follows, how far from
+# the junction its own width holds, and how far past the seam it is laid.
+MEETS = [
+    ("TOOMEY RD", [-1707.5, 1305.6], "Toomey Road", 23, 9),
+    ("BUTLER RD", [-1736.3, 1393.5], "Butler Road", 23, 3),
+    ("BARTON SPRINGS RD", LAMAR, "Barton Springs Road", 24, 9),
+    ("S LAMAR BLVD", LAMAR, None, 150, None),
+]
+
+
+def joins(cover, lines, world, squares):
+    """The streets cut at the seam, as wide as the City's survey has them there.
+
+    The first map draws a street at its nominal width along a drawn line. The
+    park shows the paving as surveyed. A street that crosses the seam is given
+    the surveyed kerbs and middle line from the last junction on."""
+    street = unary_union([p for k in ("Paved Road", "Bridge") for p in cover[k]])
+    drives = unary_union([p for k in ("Paved Driveway", "Paved Parking", "Unpaved Driveway", "Unpaved Parking")
+                          for p in cover.get(k, []) if p.distance(Point(-1790, 1500)) < 400]).buffer(0.8)
+    named = {}
+    for t, p in streets():
+        if t.get("highway"):
+            named.setdefault(t.get("name"), []).append(LineString(p))
+    has = lambda x, z: bool(squares[int((z + 320) // 10), int((x + 3720) // 10)]) if z < 1780 else True
+    out = []
+    for name, start, other, settled, lap in MEETS:
+        parts = [r for r in world["roads"] if r.get("name") == name]
+        first = next(r for r in parts if r["p"][0] == start and any(has(*p) for p in r["p"]))
+        p = [list(q) for q in first["p"]]
+        if other:
+            more = next((r for r in parts if r["p"][0] == p[-1]), None)
+            p += more["p"][1:] if more else []
+        else:
+            p = p[:-1] + SOUTHWARD
+        line, half = LineString(p), first["w"] / 2
+        steps = np.arange(0, line.length, 0.5)
+        end = next(s for s in steps if has(*line.interpolate(s).coords[0])) + lap if other else line.length
+        middle = unary_union(named[other]) if other else None
+
+        def across(s, shape):
+            """Where a line across the street meets a shape, to its left and right."""
+            a, b, q = line.interpolate(max(0, s - 1)), line.interpolate(min(line.length, s + 1)), line.interpolate(s)
+            u, v = np.array([b.x - a.x, b.y - a.y]) / a.distance(b)
+            met = LineString([(q.x - v * 25, q.y + u * 25), (q.x + v * 25, q.y - u * 25)]).intersection(shape)
+            off = lambda c: (c[0] - q.x) * v - (c[1] - q.y) * u
+            return [sorted((off(g.coords[0]), off(g.coords[-1]))) for g in getattr(met, "geoms", [met]) if not g.is_empty]
+
+        rows, gaps = [], {(side, open_): [] for side in (-1, 1) for open_ in (0, 1)}
+        was = None
+        width = lambda s: next(k for k in across(s, street) if k[0] - 0.5 <= 0 <= k[1] + 0.5)
+        for s in np.unique(np.append(np.arange(settled, end, 1.0), end)):
+            l, r = width(s)
+            soon = [width(min(line.length, s + k)) for k in (0, 1.5, 3, 4.5)]
+            c = across(s, middle)[0][0] if other else 0
+            for i, (side, d) in enumerate(((-1, l), (1, r))):
+                # The mouth of a side street, with its corners, is not a wider street.
+                mouth = was is not None and abs(d) > abs(was[i]) + 0.12 and max(abs(k[i]) for k in soon) > abs(was[i]) + 6
+                if mouth:
+                    d = was[i]
+                    l, r = (d, r) if side < 0 else (l, d)
+                x, z = place(line, s, d)
+                if mouth or sh.contains_xy(drives, x, z):
+                    gaps[side, int(mouth)].append(s)
+            was = (l, r)
+            rows.append([s, l, c, r])
+        # Kept to a hand's breadth.
+        keep = [0]
+        while keep[-1] < len(rows) - 1:
+            i = keep[-1]
+            j = i + 1
+            while j + 1 < len(rows) and all(
+                abs(rows[i][n] + (rows[j + 1][n] - rows[i][n]) * (rows[k][0] - rows[i][0]) / (rows[j + 1][0] - rows[i][0]) - rows[k][n]) < 0.12
+                for k in range(i + 1, j + 1) for n in (1, 2, 3)):
+                j += 1
+            keep.append(j)
+        rows = [rows[i] for i in keep]
+        # Up to the last junction as the first map has it, or as wide as the arm is.
+        rows = [[0, *rows[0][1:]]] + rows if other else [[0, -half, 0, half], [settled - 30, -half, 0, half]] + rows
+        mouths = []
+        for (side, open_), at in gaps.items():
+            for s in at:
+                if mouths and mouths[-1][0] == side and mouths[-1][3] == open_ and s - mouths[-1][2] < 2.5:
+                    mouths[-1][2] = s + 1
+                else:
+                    mouths.append([side, s - 1, s + 1, open_])
+        cut = [list(q) for q in p if line.project(Point(q)) < end - 0.5] + [list(line.interpolate(end).coords[0])]
+        row = dict(name=name, p=[[round(x, 2), round(z, 2)] for x, z in cut],
+                   rows=[[round(float(v), 2) for v in k] for k in rows],
+                   gaps=[[side, round(float(a), 1), round(float(b), 1), open_] for side, a, b, open_ in mouths])
+        if other:
+            on = min((r for r in lines if r.get("name") == name), key=lambda r: LineString(r["p"]).distance(Point(cut[-1])))
+            row["lanes"] = round(on["w"] / 4, 2) if on["w"] > 11 else 0
+        out.append(row)
+        print("join", name, "length", round(end, 1), "rows", len(rows), "gaps", row["gaps"], "ends", row["p"][-1], rows[-1])
+    return out
+
+
+def place(line, s, d):
+    a, b, q = line.interpolate(max(0, s - 1)), line.interpolate(min(line.length, s + 1)), line.interpolate(s)
+    u, v = np.array([b.x - a.x, b.y - a.y]) / a.distance(b)
+    return q.x + v * d, q.y - u * d
 
 
 # The walked bridges: a line from bank to bank and a width, from the lidar's
@@ -597,12 +730,19 @@ def outcrop(level):
     return dict(at=dict(x=x0, z=z0, step=c, cols=cols, rows=rows), grid=base * (1 - t) + grid * t)
 
 
-def edges(cover, area):
+def edges(cover, area, meets):
     """Kerb lines of the streets: the pavement's outline without its driveways."""
-    street = unary_union([p for p in cover["Paved Road"] if p.intersects(area)])
+    street = unary_union([p for p in cover["Paved Road"] if p.intersects(area.union(SOUTHEAST))])
     other = unary_union([p for k in ("Paved Driveway", "Paved Parking", "Unpaved Driveway", "Unpaved Parking", "Bridge")
-                         for p in cover.get(k, []) if p.intersects(area)]).buffer(0.8)
-    zone = area.intersection(unary_union([SEAM.buffer(-3), sh.box(-3720, -320, -2500, 1780)]))
+                         for p in cover.get(k, []) if p.intersects(area.union(SOUTHEAST))]).buffer(0.8)
+    zone = area.union(SOUTHEAST).intersection(unary_union([SEAM.buffer(-3), sh.box(-3720, -320, -2500, 1780)]))
+    # A street that is laid across the seam brings its own as far as it goes,
+    # and the park's begin there.
+    for m in meets:
+        line, end = LineString(m["p"]), Point(m["p"][-1])
+        if m["name"] != "S LAMAR BLVD":
+            zone = zone.union(end.buffer(16))
+        zone = zone.difference(line.buffer(15, cap_style="flat"))
     lines = street.boundary.intersection(zone).difference(other)
     merged = linemerge([g for g in getattr(lines, "geoms", [lines]) if g.geom_type == "LineString"])
     out = []

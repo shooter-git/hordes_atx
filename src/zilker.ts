@@ -1,4 +1,5 @@
 import type { Building, Point, Road, World } from './world'
+import type { Meet } from './seamStreets'
 
 // Zilker Park and the south shore from Lamar to MoPac: a sheet of its own,
 // beside the first map's ten metre terrain, with a height every two and a
@@ -21,6 +22,7 @@ interface Header {
   water: Point[]
   buildings: ParkBuilding[]
   roads: Road[]
+  joins: Meet[]
   decks: Deck[]
   rock: Frame
   arrays: Record<string, number>
@@ -67,6 +69,8 @@ export class Zilker {
   readonly water: Point[]
   readonly buildings: ParkBuilding[]
   readonly roads: Road[]
+  /** The first map's streets that run on into the park, as they are laid across the seam. */
+  readonly joins: Meet[]
   readonly decks: Deck[]
   readonly grid: Header['grid']
   readonly picture: Frame
@@ -98,6 +102,7 @@ export class Zilker {
     this.water = head.water
     this.buildings = head.buildings
     this.roads = head.roads
+    this.joins = head.joins
     this.decks = head.decks
     this.grid = grid
     this.picture = head.picture

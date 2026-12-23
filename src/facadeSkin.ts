@@ -15,6 +15,15 @@ float streetRowAt(vec2 site){return texture2D(roadRows,(site+${(reach / 2).toFix
 // What a pane sees along a ray: the clear sky, or the most prominent
 // surveyed neighbour on that bearing (pipeline/probes.py). The probe holds
 // 256 bearings; blending two of them keeps the skyline from stepping.
+// Notes on what follows, kept out of the text the page has to load, in order:
+// - Across the street stands another wall of windows, lit by the same sky.
+// - Below the horizon a pane mirrors the paving.
+// - A box behind the pane: ceiling, floor, two side walls and a back.
+//   'from' is where the eye meets the glass and 'into' its direction, in
+//   metres. Returns the surface and how deep it lies; a ceiling fixture
+//   comes back negative.
+// - Without the finest work, only the far wall.
+// - Furniture and doors, as dark blocks against the wall.
 export const townGlass = `
 vec3 townSide(sampler2D probes,float row,float at,float level,float rise,float spread){
   vec3 q=texture2D(probes,vec2((at+.5)/256.,row)).rgb;
@@ -35,7 +44,6 @@ vec4 townMirror(sampler2D probes,float row,vec3 ray,float level,float spread){
 #else
   vec2 q=here.xy;
 #endif
-  // Across the street stands another wall of windows, lit by the same sky.
   float seen=level+range*rise;
   vec2 bays=vec2(at*.0245*max(12.,range)/3.4,seen/3.6);
   vec2 cut=smoothstep(vec2(.18),vec2(.3),abs(fract(bays)-.5));
@@ -44,16 +52,11 @@ vec4 townMirror(sampler2D probes,float row,vec3 ray,float level,float spread){
   wall*=1.-.36*(1.-max(cut.x,cut.y))*close;
   wall=mix(wall,hazeEdge*.8,clamp(range/1500.,0.,.6));
   wall*=.25+.75*clamp(hazeEdge.g*1.7,0.,1.);
-  // Below the horizon a pane mirrors the paving.
   wall=mix(wall,vec3(.15,.145,.135)*hazeEdge.g,smoothstep(.0,.35,-ray.y));
   float open=q.x*smoothstep(-.02,.03,ray.y);
   return vec4(mix(wall,clearSky(vec3(ray.x,abs(ray.y),ray.z)),open),open);
 }
-// A box behind the pane: ceiling, floor, two side walls and a back. 'from' is
-// where the eye meets the glass and 'into' its direction, in metres. Returns
-// the surface and how deep it lies; a ceiling fixture comes back negative.
 #ifndef FINE_DETAIL
-// Without the finest work, only the far wall.
 vec4 roomBehind(vec2 from,vec2 size,float depth,vec3 into,float r){
   return vec4(mix(vec3(.5,.47,.41),vec3(.4,.43,.43),r),.999);
 }
@@ -69,7 +72,6 @@ vec4 roomBehind(vec2 from,vec2 size,float depth,vec3 into,float r){
     float lamp=smoothstep(.3,.24,fixture.x)*smoothstep(.16,.1,fixture.y);
     return into.y>0.?vec4(.62,.61,.57,lamp>.1?-lamp:back):vec4(.2,.165,.125,back);
   }
-  // Furniture and doors, as dark blocks against the wall.
   float n=floor(there.x*1.1);
   float low=step(there.y,(.8+1.1*fract(sin(n*7.1+r*40.)*91.))*step(.35,fract(sin(n*3.3+r*17.)*57.)));
   return vec4(mix(vec3(.52,.49,.43),vec3(.42,.45,.45),fract(r*91.7))*(1.-.62*low),back);
@@ -124,6 +126,11 @@ export function facadeSkin(night: { value: number }, horizon: { value: T.Texture
 
 // The same walls for Low, and Medium on phones: one read of the skyline and
 // flat panes, with no recess, room, relief or stains.
+// Notes on what follows, kept out of the text the page has to load, in order:
+// - The most prominent surveyed neighbor in this bearing, baked per
+//   footprint.
+// - Vary the depth visible through individual panes. A high sky reflection
+//   obscures blinds while shaded rooms pick up the street.
 const plainSkin = `
 #include <color_fragment>
  vec2 p=vec2(wall.x,mod(wall.y,256.0));
@@ -150,7 +157,6 @@ const plainSkin = `
  vec3 viewDir=normalize(wp-cameraPosition);
  vec3 refl=reflect(viewDir,normalize(wallNormal));
  float bearing=atan(refl.x,refl.z);
- // The most prominent surveyed neighbor in this bearing, baked per footprint.
  vec3 probe=texture2D(skyline, vec2(bearing*.15915494+.5,probeV)).rgb;
  float range=2400.*probe.g*probe.g;
  float surfaceY=wp.y+range*refl.y/max(.015,length(refl.xz));
@@ -167,8 +173,6 @@ const plainSkin = `
  vec3 glazing=reflected*(.24+r*.32+glass*.3);
  float facing=abs(dot(viewDir,normalize(wallNormal)));
  glazing*=mix(1.38,.72,facing);
- // Vary the depth visible through individual panes. A high sky
- // reflection obscures blinds while shaded rooms pick up the street.
  float room=1.-smoothstep(.04,.74,sky);
  float blind=1.-smoothstep(.22,.27,abs(r-.46));
  float lower=.34+.52*fract(r*36.7);
@@ -212,6 +216,29 @@ const plainSkin = `
  if(style==3.)diffuseColor.rgb*=mix(vec3(1.),vec3(.51,.66,.73),mask);
 `
 
+// Notes on what follows, kept out of the text the page has to load, in order:
+// - Metres in a bay and a storey, from the wall itself.
+// - The sill sits higher than the head is low.
+// - Look into the recess: shift by the eye's slant to where the pane is.
+// - Frames: a meeting rail or a centre mullion, and the sash round it.
+// - The film and the wall maps are read outside the branch: a texture needs
+//   its neighbours' coordinates. Everything behind the glass is skipped on
+//   masonry.
+// - Each pane is a hair out of true, so a tower never mirrors in one piece.
+// - The room behind: ceiling, floor, two side walls and a back, with the
+//   light dying away from the window.
+// - Blinds let down to a different height in half the windows.
+// - Dust on the outside of glass nobody has washed since the outbreak.
+// - A few are smashed, a few low ones boarded over.
+// - Modular brick: 203 mm by 68 mm with its joint, half bond.
+// - Ashlar, precast or stucco: joints at the module each really comes in.
+// - Lintel, stone sill and the shadow under it.
+// - Rain washes dirt off each end of a sill and down the wall.
+// - Splash and dust at the foot of the wall.
+// - Aluminium caps catch a line of light; back-painted glass at each floor.
+// - The head of a recess is dark, its sill bright.
+// - An open deck: the slab edge above, a guard rail, darkness and cars.
+// - Shade under the head where the wall overhangs the glass.
 const skin = `
 #include <color_fragment>
 vec2 p=vec2(wall.x,mod(wall.y,256.));
@@ -221,7 +248,6 @@ float r=fract(sin(dot(id,vec2(16.213,35.97))+seed)*4375.891);
 float r2=fract(r*91.7),r3=fract(r*713.3);
 bool curtain=style==2.||style==3.||style==10.;
 bool brickwork=style==0.||style==8.||style==9.||style==11.||style>=13.;
-// Metres in a bay and a storey, from the wall itself.
 vec2 pw=max(fwidth(p),vec2(1e-6));
 vec2 size=clamp(vec2(length(fwidth(wp.xz)),fwidth(wp.y))/pw,vec2(.6),vec2(12.));
 float px=max(pw.x*size.x,pw.y*size.y);
@@ -246,7 +272,6 @@ if(style==10.)inset=vec2(.03,.04);
 if(style==11.)inset=vec2(.18,.12);
 if(style==12.){inset=vec2(.14,.15);reveal=.3;}
 if(style>=13.)inset=vec2(.2,.18);
-// The sill sits higher than the head is low.
 vec2 lo=vec2(inset.x,inset.y*1.25),hi=vec2(1.-inset.x,1.-inset.y*.62);
 if(curtain||style==5.){lo=vec2(inset.x,inset.y);hi=1.-lo;}
 vec2 aa=min(pw,vec2(.5));
@@ -259,7 +284,6 @@ if(arched&&cell.y>bow)opening=min(opening,.5*(hi.x-lo.x)*size.x-length(vec2(cell
 float near=1.-smoothstep(.03,.16,px);
 float hole=smoothstep(-.5*px,.5*px+.004,opening);
 
-// Look into the recess: shift by the eye's slant to where the pane is.
 vec2 slide=-ray.xy/ray.z*reveal/size*near;
 vec2 deep=cell+slide;
 vec2 deepIn=min(deep-lo,hi-deep)*size;
@@ -269,7 +293,6 @@ float inPane=smoothstep(-.004-px*.5,.004+px*.5,paneEdge);
 vec2 uvPane=clamp((deep-lo)/(hi-lo),0.,1.);
 vec2 paneSize=(hi-lo)*size;
 
-// Frames: a meeting rail or a centre mullion, and the sash round it.
 float bar=.034;
 float sash=paneEdge;
 float split=curtain?1e3:abs(deep.x-.5)*size.x;
@@ -281,8 +304,6 @@ frame*=1.-smoothstep(.1,.5,px);
 vec3 frameTone=mix(vec3(.05,.048,.045),vec3(.5,.48,.43),step(.5,fract(seed*3.71)));
 if(curtain)frameTone=mix(vec3(.07,.075,.08),vec3(.33,.35,.36),step(.5,fract(seed*3.71)));
 
-// The film and the wall maps are read outside the branch: a texture needs its
-// neighbours' coordinates. Everything behind the glass is skipped on masonry.
 vec3 film=texture2D(weatherMap,vec2(at.x+wp.y*.13,at.y)/3.1).rgb;
 float day=clamp(hazeEdge.g*1.5,0.,1.);
 vec4 seen=vec4(0.);
@@ -291,7 +312,6 @@ float mirror=0.,lamp=0.;
 bool homely=!curtain&&style!=5.;
 float fate=fract(r*57.13+seed);
 if(hole>0.){
-// Each pane is a hair out of true, so a tower never mirrors in one piece.
 vec3 tip=along*((r-.5)*.021+.006*sin(uvPane.y*3.1+r*6.))+vec3(0.,(r2-.5)*.024+.007*sin(uvPane.x*3.1+r2*6.),0.);
 vec3 mirrored=reflect(-toEye,normalize(out3+tip));
 seen=townMirror(skyline,probeV,mirrored,wp.y,.012);
@@ -302,8 +322,6 @@ if(style==2.)coat=vec3(.78,.92,1.02);
 if(style==3.)coat=vec3(.68,.88,.95);
 if(style==10.)coat=vec3(.86,.93,.95);
 
-// The room behind: ceiling, floor, two side walls and a back, with the
-// light dying away from the window.
 float depth=curtain?6.:3.6;
 vec3 into=vec3(-ray.xy,-ray.z);
 vec2 spot=(curtain?cell:uvPane)*paneSize;
@@ -319,7 +337,6 @@ bool on=r3>.79;
 vec3 bulb=mix(vec3(1.,.66,.32),vec3(.82,.9,1.),step(.62,r2));
 vec3 lit=(room*(.52-.2*back)+lamp*2.2)*bulb*uNight*gridPower*float(on);
 vec3 interior=daylit+lit;
-// Blinds let down to a different height in half the windows.
 float shadeLine=r2<.55?1.-.78*fract(r2*17.):2.;
 float slats=.8+.2*smoothstep(.2,.45,abs(fract(uvPane.y*paneSize.y*18.)-.5))*(1.-smoothstep(.006,.03,px))+.0;
 float blind=curtain?0.:smoothstep(shadeLine-aa.y,shadeLine+aa.y,uvPane.y);
@@ -329,11 +346,9 @@ vec3 view=interior*(curtain?.45:.86)*coat;
 glow=mix(view,seen.rgb*coat,mirror);
 float sunGlint=pow(max(0.,dot(mirrored,hazeSun)),900.)*seen.a*smoothstep(0.,.05,hazeSun.y);
 glow+=vec3(1.,.88,.7)*sunGlint*(curtain?9.:5.);
-// Dust on the outside of glass nobody has washed since the outbreak.
 float dust=.05+.16*film.b+.1*smoothstep(.5,.75,film.g)+.12*(1.-smoothstep(0.,.18,uvPane.y));
 glow*=1.-dust;
 
-// A few are smashed, a few low ones boarded over.
 if(homely&&fate<.011&&px<.25){
   vec2 q=(uvPane-vec2(.5,.48))*paneSize;
   float a=atan(q.y,q.x);
@@ -345,13 +360,11 @@ if(homely&&fate<.011&&px<.25){
 }
 float board=homely&&id.y<1.5&&fate>.955?1.:0.;
 
-// ---- the wall ----
 vec3 wallTone=diffuseColor.rgb;
 vec3 relief=vec3(0.);
 vec3 grit=texture2D(weatherMap,vec2(at.x+wp.y*.07,at.y)/2.3).rgb;
 vec3 aged=texture2D(weatherMap,vec2(at.x+seed*7.,wp.y)/11.7).rgb;
 if(brickwork){
-  // Modular brick: 203 mm by 68 mm with its joint, half bond.
   vec2 b=at/vec2(.203,.0677);
   b.x+=.5*mod(floor(b.y),2.);
   vec2 bid=floor(b),bf=(fract(b)-.5)*vec2(.203,.0677);
@@ -363,7 +376,6 @@ if(brickwork){
   wallTone=mix(wallTone*(.97-.05*(1.-fine)),mix(wallTone,vec3(.46,.43,.37),.62)*.88,mortar);
   relief+=fine*(along*sign(bf.x)*(1.-smoothstep(.0,.006,joint.x))+vec3(0.,1.,0.)*sign(bf.y)*(1.-smoothstep(.0,.006,joint.y)))*.55*(1.-smoothstep(.004,.014,px));
 }else if(!curtain){
-  // Ashlar, precast or stucco: joints at the module each really comes in.
   vec2 module=style==6.?vec2(size.x,size.y):style==5.?vec2(size.x*2.,1.2):style==12.?size:vec2(1.22,.61);
   vec2 b=at/module;
   if(style==1.||style==4.||style==7.)b.x+=.5*mod(floor(b.y),2.);
@@ -373,7 +385,6 @@ if(brickwork){
   wallTone*=1.+(style==6.||style==5.?.04:.13)*(tint-.5);
   wallTone*=1.-.4*line;
 }
-// Lintel, stone sill and the shadow under it.
 if(homely&&px<.4){
   float x=min(cell.x-lo.x,hi.x-cell.x)*size.x;
   float under=(lo.y-cell.y)*size.y;
@@ -385,7 +396,6 @@ if(homely&&px<.4){
   relief+=vec3(0.,1.,0.)*(sill*(1.-smoothstep(0.,.05,under))-sill*smoothstep(.07,.11,under))*.8;
   float drop=smoothstep(-.12,-.05,x)*smoothstep(.1,.125,under)*(1.-smoothstep(.13,.34,under));
   wallTone*=1.-.36*drop;
-  // Rain washes dirt off each end of a sill and down the wall.
   float ends=1.-smoothstep(.0,.16,abs(x+.05));
   wallTone*=1.-.34*ends*smoothstep(.1,.2,under)*(1.-smoothstep(.3,1.6,under))*(.35+aged.b);
 }
@@ -396,17 +406,13 @@ if(style==12.){
 }
 float stone=curtain?.25:1.;
 wallTone*=1.+stone*((grit.r-.5)*.26*(1.-smoothstep(.02,.1,px))+(aged.g-.5)*.4-.26*aged.b);
-// Splash and dust at the foot of the wall.
 wallTone*=mix(vec3(.7,.66,.6),vec3(1.),smoothstep(0.,.9+.5*aged.g,at.y));
 if(curtain){
-  // Aluminium caps catch a line of light; back-painted glass at each floor.
   wallTone=frameTone*(1.+.3*(aged.g-.5));
 }
 
-// ---- together ----
 float side=1.-inPane;
 vec3 cheek=wallTone*(brickwork?.82:.9);
-// The head of a recess is dark, its sill bright.
 cheek*=deep.y>hi.y?.42:deep.y<lo.y?1.05:.74;
 vec3 filled=frameTone;
 float solid=max(side,frame);
@@ -416,7 +422,6 @@ if(curtain){
   glow=mix(glow,seen.rgb*coat*(mirror*.8)+vec3(.012,.016,.02)*day,spandrel);
 }
 if(style==5.){
-  // An open deck: the slab edge above, a guard rail, darkness and cars.
   float rail=smoothstep(.42+aa.y,.42-aa.y,uvPane.y);
   opaque=mix(wallTone*.92,vec3(.02),1.-rail);
   solid=max(side,rail);
@@ -429,7 +434,6 @@ if(board>0.){
   opaque=mix(opaque,vec3(.44,.31,.17)*(.7+.35*sheet+.5*(film.b)+.4*(film.r-.5))*(.4+.6*gap),inPane);
   solid=1.;
 }
-// Shade under the head where the wall overhangs the glass.
 float hood=1.-smoothstep(0.,reveal*1.6,(hi.y-deep.y)*size.y);
 glow*=1.-.45*hood*(1.-float(curtain));
 float pane=hole*(1.-solid);

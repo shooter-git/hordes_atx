@@ -17,6 +17,7 @@ import { firstLights, firstStreetLights } from './firstSites'
 import { isDrive } from './southCongress'
 import type { Road, World } from './world'
 import { inLane } from './clearance'
+import { meeting } from './seamStreets'
 import { inDrive, socoLamp } from './southStreet'
 import { quietStreet } from './southPlan'
 import { socoRoad } from './socoPlan'
@@ -51,6 +52,12 @@ export function lampSites(
   index: number,
   place: (a: number, b: number, side: number, reach: number) => void
 ) {
+  const fits = meeting(road, index)
+  if (fits) {
+    // By the kerb, wherever the street has it. The park's own begin at its end.
+    const put = place
+    place = (a, b, side, reach) => fits.left(a) > 14 && put(a, fits.across(a, b), side, reach)
+  }
   const deck = bridgeFixtures(road),
     half = road.w / 2
   if (road.foot || (!deck && half <= 4 && !boulevard(road))) return
