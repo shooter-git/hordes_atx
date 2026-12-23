@@ -24,6 +24,11 @@ await new Promise((r) => srv.once('listening', r))
 const E = Math.PI / 2
 // name: x, eye above the ground or water, z, yaw (east is a quarter turn), pitch, hour, field of view
 export const views = {
+  'strips-air': [-1380, 14, 1150, -0.35, -0.45, 10, 62],
+  'strips-far': [-1330, 60, 1230, -0.4, -0.35, 10, 62],
+  'strips-lamar': [-1610, 3, 965, 0.75, 0, 10, 62],
+  'strips-lamar-east': [-1535, 3, 965, -0.75, 0, 10, 62],
+  'strips-first': [-815, 3, 1250, E - 0.25, 0, 10, 62],
   'lawn-day': [-2860, 1.7, 850, E + 0.04, 0.03, 10.5, 60],
   'lawn-dusk': [-2860, 1.7, 850, E + 0.04, 0.03, 17.6, 60],
   'lawn-night': [-2860, 1.7, 850, E + 0.04, 0.03, 20, 60],

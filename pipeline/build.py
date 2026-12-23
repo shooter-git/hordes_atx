@@ -109,7 +109,12 @@ def terrain(links):
             1, window=w, out_shape=(rows, cols), resampling=Resampling.bilinear
         )
     x, z = np.meshgrid(np.arange(cols) * step - 2500, np.arange(rows) * step - 2400)
-    wet = sh.contains_xy(lake, x, z)
+    # The survey leaves islets out of the lake. Two by the railway bridge are
+    # narrower than three posts of this grid and would come out as zigzag strips,
+    # in water that `water` above has whole. Keep those under it.
+    bed = sh.union_all([sh.Polygon(p.exterior, [r for r in p.interiors if sh.Polygon(r).area > 1000])
+                        for p in parts(lake, sh.Polygon)])
+    wet = sh.contains_xy(bed, x, z)
     heights = gaussian_filter(dem - float(np.median(dem[wet])), sigma=0.65)
     heights = np.where(wet, -1.6, np.maximum(0.3, heights))
     # The DEM omits decks. Feather their landings into the street grade.
@@ -146,7 +151,7 @@ def terrain(links):
                 continue
             else:
                 f = np.clip((42 - distance) / 26, 0, 1)
-            f[wet[local] & (distance > 12)] = 0
+            f[wet[local]] = 0
             h += (level - h) * f
         heights[local] = h
     # On steep banks a 10 m DEM triangle can hide even the railings of
