@@ -1078,9 +1078,8 @@ export class Downtown extends T.Group {
         c.level = 0
         this.revision++
       }
-      // Moving away, keep a block as it is for a while beyond each ring. On Low
-      // a phone keeps it only far enough not to build it twice on the way past.
-      const slack = quality < c.builtQuality ? 0 : quality ? 350 : full < range ? 20 : 135
+      // Moving away, keep a block as it is for a while beyond each ring.
+      const slack = quality < c.builtQuality ? 0 : quality ? 350 : full < range ? 60 : 135
       const reduce = (c.level === 2 && distance > full + slack) || (c.level === 1 && distance > range + slack)
       if ((!c.group || reduce || level > c.level) && (immediate || n < 3)) {
         const needed = near || plain || (distance < far + 80 && c.buildings.some(
@@ -1117,7 +1116,7 @@ export class Downtown extends T.Group {
         this.add(c.details)
         this.fill.show(c.buildings,false)
         n++
-      } else if (c.details && distance > detail + (downgrade ? 0 : handheld && !quality ? 60 : 120)) {
+      } else if (c.details && distance > detail + (downgrade ? 0 : 120)) {
         this.revision++
         dispose(c.details)
         c.details = undefined
