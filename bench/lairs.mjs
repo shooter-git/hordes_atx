@@ -86,7 +86,9 @@ await p.evaluate(async () => {
   s.infiltration = false
   s.vehicles = s.vehicles.filter((v) => v.name === 'Kayak' || v.name === 'Pontoon boat')
   window.broods = s.zombies.filter((z) => z.kind === 'brood')
-  window.lake = s.zombies.filter((z) => z.kind === 'drowned')
+  // Those a player can reach: the lake runs on past the edge of play.
+  const within = (x, z, p) => p.reduce((k, [a, b], i) => { const [c, d] = p[(i || p.length) - 1]; return b > z !== d > z && x < ((c - a) * (z - b)) / (d - b) + a ? !k : k }, false)
+  window.lake = s.zombies.filter((z) => z.kind === 'drowned' && within(z.x, z.z, sim.world.boundary))
   window.proto = structuredClone(s.zombies.find((z) => z.kind === 'crawler') ?? broods[0])
   window.beast = (o = {}) => ({ phase: 0, move: 0, t: 0, wounds: Array(8).fill(0), gone: 0, aim: P.id, seed: 5, mind: {}, ...o })
   const all = (kind) => atx.game.horde.menagerie?.moves(kind) ?? []
