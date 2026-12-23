@@ -4,8 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { ActorLight } from '../src/actorLight'
 import { openArsenal } from '../src/arsenal'
 import { loadCast } from '../src/complexion'
-import { people } from '../src/people'
-import { personOf } from '../src/people'
+import { people, personOf } from '../src/people'
 import { weapons, type Player, type Sfx } from '../src/sim'
 import { readSurvivors, Survivor, useSurvivors } from '../src/survivors'
 
@@ -24,6 +23,8 @@ export type Act = {
   fire?: number
   reload?: number
   jump?: number
+  // Up a flight of steps.
+  stairs?: boolean
   // Seconds to run before the picture.
   t?: number
   // The camera: degrees round from behind, its height, distance, and what it looks at.
@@ -38,8 +39,13 @@ export type Act = {
 const idFor = (who: number) => {
   for (let i = 0; ; i++) if (personOf('p' + i).index === who) return 'p' + i
 }
+const steps = 9,
+  rise = 0.17,
+  tread = 0.32
+const flight = (_x: number, z: number) => Math.max(0, Math.min(steps, Math.floor((-z - 2) / tread))) * rise
 const flat = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
 type Stage = { p: Player; s: Survivor; act: Act; time: number; shot: number; tx: number; tz: number }
+const stairs = new T.Group()
 let renderer: T.WebGLRenderer, scene: T.Scene, sun: T.DirectionalLight, sky: T.HemisphereLight
 const load = async () => {
   renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
@@ -61,7 +67,13 @@ const load = async () => {
   ground.receiveShadow = true
   const lines = new T.GridHelper(400, 800, 0x5a5a55, 0x74736d)
   lines.position.y = 0.002
-  scene.add(sky, sun, sun.target, ground, lines)
+  for (let i = 1; i <= steps; i++) {
+    const box = new T.Mesh(new T.BoxGeometry(2.4, rise, i === steps ? 12 : tread), new T.MeshStandardMaterial({ color: i % 2 ? 0x9a958a : 0x8f8a80 }))
+    box.position.set(0, (i - 0.5) * rise, -2 - (i + 0.5) * tread - (i === steps ? 6 - tread / 2 : 0))
+    box.castShadow = box.receiveShadow = true
+    stairs.add(box)
+  }
+  scene.add(stairs, sky, sun, sun.target, ground, lines)
   await MeshoptDecoder.ready
   const bytes = async (f: string) => (await fetch(f)).arrayBuffer()
   openArsenal(await bytes('arsenal.bin'), MeshoptDecoder)
@@ -80,8 +92,9 @@ function begin(act: Act): Stage {
   const p = { id, x: 0, y: 0, z: 0, yaw: 0, pitch: act.pitch ?? 0, hp: 100, role: 'scout', gear: [{ name, ammo: 5, reserve: 50 }], slot: 0, aim: !!act.aim, reload: 0, cooldown: 0, speed: 0, vy: 0, vehicle: '', inside: '', roof: '' } as unknown as Player
   return { p, s: new Survivor(p), act, time: 0, shot: 0.5, tx: 0, tz: 0 }
 }
-function step(g: Stage, dt: number, floor = (_x: number, _z: number) => 0) {
+function step(g: Stage, dt: number) {
   const { p, act } = g,
+    floor = act.stairs ? flight : () => 0,
     a = p.yaw + ((act.way ?? 0) * Math.PI) / 180,
     v = act.speed ?? 0
   const before = g.time
@@ -122,6 +135,7 @@ function shoot(g: Stage, camera: T.PerspectiveCamera) {
   sun.target.position.copy(at)
   sun.intensity = act.night ? 0.15 : 3
   sky.intensity = act.night ? 0.25 : 1.5
+  stairs.visible = !!act.stairs
   scene.add(s)
   renderer.render(scene, camera)
   scene.remove(s)

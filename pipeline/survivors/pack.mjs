@@ -94,8 +94,8 @@ writeFileSync(join(out, 'survivors.bin'), Buffer.concat([size, head, pad, ...chu
 const weigh = (f) => console.log(f, statSync(join(out, f)).size)
 weigh('survivors.bin')
 for (const [kind, flags] of [
-  ['color', ['-q', process.env.COLOR ?? '150']],
-  ['normal', ['-normal_map', '-q', process.env.RELIEF ?? '150']],
+  ['color', ['-q', process.env.COLOR ?? '50']],
+  ['normal', ['-normal_map', '-q', process.env.RELIEF ?? '190']],
 ]) {
   if (process.env.SKIP_SHEETS) break
   execFileSync(basisu, ['-file', join(sheets, `${kind}.png`), '-ktx2', '-mipmap', ...flags, '-output_file', join(out, `survivors-${kind}.ktx2`)], { stdio: 'ignore' })

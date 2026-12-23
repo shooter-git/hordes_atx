@@ -258,7 +258,7 @@ export class Gait {
         // Up behind first when running, then through; clear of any step.
         const high = this.going ? lerp(0.075, 0.3, this.run) * lerp(1, 0.6, clamp(-forward, 0, 1)) : 0.055
         const rise = Math.max(0, floor - f.from[1])
-        f.y = lerp(f.from[1], floor, smoothstep(t, 0, rise > 0.05 ? 0.55 : 0.95)) + (high + rise * 0.35) * Math.sin(Math.PI * t ** lerp(0.85, 0.66, this.run))
+        f.y = lerp(f.from[1], floor, smoothstep(t, 0, rise > 0.05 ? 0.55 : 0.95)) + (high * (1 - 0.55 * Math.min(1, rise / 0.3)) + rise * 0.2) * Math.sin(Math.PI * t ** lerp(0.85, 0.66, this.run))
         const kick = lerp(0.45, 1.15, this.run) * Math.max(0, forward),
           toe = 0.24 * walk * Math.max(0, forward)
         tilt = this.going ? kick * (1 - smoothstep(t, 0.25, 0.8)) - toe * smoothstep(t, 0.6, 1) + 0.42 * Math.max(0, -forward) * smoothstep(t, 0.6, 1) : 0.3 * Math.sin(Math.PI * t)
@@ -277,7 +277,8 @@ export class Gait {
       const f = this.feet[i],
         side = i ? 1 : -1
       this.stand(f)
-      if (this.air > 0.99) continue
+      // Off the ground nothing holds the body down.
+      if (falling || this.air > 0.99) continue
       const hx = s.x + Math.cos(this.hipYaw) * side * 0.099,
         hz = s.z + Math.sin(this.hipYaw) * side * 0.099
       const want = this.ground + this.hip + bob - 0.03

@@ -84,36 +84,23 @@ test('jaw movement clears the lips, leaves the upper teeth anchored and never in
   })
 })
 
-test('a second player and an infected of the same identity use separate bodies and skins', () => {
+test('another player never wears a body of the dead', () => {
   const viewer = { id: 'a', x: 0, y: 0, z: -2 } as Player
   const other = { id: 'b', x: 0, y: 0, z: 0, speed: 0, yaw: 0 }
-  const sim = {
-    state: { players: { a: viewer, b: other }, zombies: [] },
-    ground: () => 0,
-  } as unknown as Simulation
+  const run = (state: object) => ({ state, ground: () => 0 }) as unknown as Simulation
   const h = new Horde()
-  h.update(sim, viewer, 1, 1 / 60)
-  const mesh = h.children.find((m): m is SkinnedMesh => m instanceof SkinnedMesh)!
-  const team = mesh.material
-  assert.equal(mesh.morphTargetInfluences![1], 0)
-  assert.equal(mesh.geometry.morphAttributes.normal!.length, 2)
-  for (const target of mesh.geometry.morphAttributes.normal!) {
+  const near = () => h.children.filter((m): m is SkinnedMesh => m instanceof SkinnedMesh && m.visible)
+  h.update(run({ players: { a: viewer, b: other }, zombies: [] }), viewer, 1, 1 / 60)
+  // Until their own is here (tests/survivors.test.ts) they stand in the distant crowd.
+  assert.equal(near().length, 0)
+  h.update(run({ players: { a: viewer }, zombies: [{ ...other, kind: 'shambler', phase: 0, hp: 90 }] }), viewer, 1, 1 / 60)
+  const [infected] = near()
+  assert.ok(infected.morphTargetInfluences![1] > 0)
+  assert.equal(infected.geometry.morphAttributes.normal!.length, 2)
+  for (const target of infected.geometry.morphAttributes.normal!) {
     assert.ok(target.array.every(Number.isFinite))
     assert.ok(target.array.some((x) => Math.abs(x) > 0.05))
   }
-  h.update(
-    {
-      state: { players: { a: viewer }, zombies: [{ ...other, kind: 'shambler', phase: 0, hp: 90 }] },
-      ground: () => 0,
-    } as unknown as Simulation,
-    viewer,
-    1,
-    1 / 60
-  )
-  assert.equal(mesh.visible, false)
-  const infected = h.children.find((m): m is SkinnedMesh => m instanceof SkinnedMesh && m.visible)!
-  assert.ok(infected.morphTargetInfluences![1] > 0)
-  assert.notEqual(infected.material, team)
 })
 
 test('both shoulders and the neck share weights with the chest across the full wardrobe', () => {

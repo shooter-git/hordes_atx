@@ -699,6 +699,9 @@ export class Survivor extends T.Group {
     if (tuck) inhand.add(tmp.set(0.036, -0.022, -0.02).multiplyScalar(tuck))
     const held = at.held.copy(h.quaternion)
     if (!club) held.premultiply(Q.setFromEuler(E.set(from[3], from[4], from[5], 'YXZ')).invert().premultiply(R.setFromEuler(E.set(from[3] + six[3] * calm, from[4] + six[4] * calm, from[5] + six[5] * calm, 'YXZ'))))
+    // A club ready to swing stands up in front of the face: at ease it leans
+    // out past the shoulder.
+    if (club) held.premultiply(R.setFromEuler(E.set(0.12 * calm * (1 - up), 0, -lerp(0.5, 0.85, clamp(g.speed / 3, 0, 1)) * calm * (1 - up))))
     if (stowed) {
       inhand.y -= 0.45 * stowed
       held.multiply(Q.setFromEuler(E.set(-0.9 * stowed, 0, 0)))

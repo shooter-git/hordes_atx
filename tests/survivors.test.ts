@@ -35,6 +35,8 @@ type Act = {
   fire?: number
   // A reload begins here, in seconds.
   reload?: number
+  // A jump begins here, in seconds.
+  jump?: number
   floor?: (x: number, z: number) => number
   time?: number
   id?: string
@@ -67,13 +69,19 @@ function play(act: Act, look: (s: Survivor, t: number, p: Player, dt: number) =>
     p.x += (aim.x - p.x) * k
     p.z += (aim.z - p.z) * k
     p.y = floor(p.x, p.z)
+    if (act.jump) {
+      const a = t - act.jump,
+        up = a > 0 && a < 0.73
+      p.vy = up ? 5.1 - 14 * a : 0
+      p.y = floor(p.x, p.z) + (up ? Math.max(0, 5.1 * a - 7 * a * a) : 0)
+    }
     p.yaw += (act.turning ?? 0) * dt
     const events: Sfx[] = []
     if (t > shot) {
       shot += act.fire!
       events.push({ type: 'shot', id: p.id, name, x: p.x, y: p.y, z: p.z } as Sfx)
     }
-    s.update(p, { dt, events, away: 3, small: false, level: p.y, floor } as Scene)
+    s.update(p, { dt, events, away: 3, small: false, level: floor(p.x, p.z), floor } as Scene)
     s.updateMatrixWorld(true)
     look(s, t, p, dt)
   }
@@ -240,6 +248,20 @@ test('no pose jumps to the next', () => {
     })
   }
   closeArsenal()
+})
+
+test('a jump carries the hips up and sets them down softly', () => {
+  for (const v of [0, 4.6, 7.2]) {
+    let was = 0
+    play({ speed: () => v, jump: 1.5, time: 3 }, (s, t, p) => {
+      const hips = s.position.y + s.gait.height
+      if (t > 1) {
+        assert.ok(Math.abs(hips - was) < 0.13, `${v}: hips move ${hips - was} at ${t}`)
+        assert.ok(s.gait.height > 0.6 && hips > p.y + 0.6, `${v}: hips at ${s.gait.height} at ${t}`)
+      }
+      was = hips
+    })
+  }
 })
 
 test('stairs: each foot stands on its own tread', () => {

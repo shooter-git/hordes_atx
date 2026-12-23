@@ -25,6 +25,6 @@ node pipeline/infected/pack.mjs arrays sheets
 
 ## In the game
 
-`Horde.dress` fetches the files behind the menu. Until they arrive, if they fail, and in Node, `src/horde.ts` builds the simpler bodies it always had; teammates keep those, so they never look like the infected. The first thirteen bones are the ones the poses, foot contacts and falls already drive. The new bodies add a jaw, hands and fingers (`gesture`), and a bearing of each one's own: a dead arm, a hunch, a lolling head, arms held out. Beyond 15 to 46 m, by quality, the crowd is still one instanced mesh (`src/crowd.ts`), slimmed to match.
+`Horde.dress` fetches the files behind the menu. Until they arrive, if they fail, and in Node, `src/horde.ts` builds the simpler bodies it always had. Other players have bodies of their own ([survivors.md](survivors.md)). The first thirteen bones are the ones the poses, foot contacts and falls already drive. The new bodies add a jaw, hands and fingers (`gesture`), and a bearing of each one's own: a dead arm, a hunch, a lolling head, arms held out. Beyond 15 to 46 m, by quality, the crowd is still one instanced mesh (`src/crowd.ts`), slimmed to match.
 
 `node bench/showroom.mjs` photographs every look, close-ups and a crowd in the built game. `tests/infected.test.ts` checks the packed file.

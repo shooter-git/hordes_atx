@@ -48,6 +48,74 @@ const handoverFilm = (t) => {
   live(1, c)
   live(1, { ...c, use: false })
 }
+// Six other players in the street. `cast` moves them on by dt as the network
+// would: a new place ten times a second, and an even pull toward it between.
+const allies = (hour) => `(async () => {
+  S.hours = ${hour}; S.zombies = []; atx.sim.recount()
+  const ground = (window.ground = atx.sim.ground(-272, 748))
+  Object.assign(P, { x: -272, z: 752, y: ground, roof: '', inside: '', vehicle: '' })
+  const ids = ['mate12', 'mate1', 'mate2', 'mate7', 'mate0', 'mate10'], items = ['Rifle', 'Pistol', 'Shotgun', 'Fire axe', 'Lever-action', 'Rifle']
+  window.mates = ids.map((id) => (S.players[id] = { ...structuredClone(P), id, speed: 0, vy: 0, reload: 0, cooldown: 0, aim: false, slot: 0 }))
+  window.lineup = () => mates.forEach((m, i) => {
+    Object.assign(m, { x: -272 + (i - 2.5) * 1.05, z: 744 + (i % 2) * 0.35, y: ground, yaw: Math.PI + (i - 2.5) * -0.12, pitch: 0, speed: 0, aim: i === 0 || i === 4, reload: 0, gear: [{ name: items[i], ammo: 5, reserve: 5 }] })
+    m.goal = { x: m.x, z: m.z }; m.real = { x: m.x, z: m.z }; m.age = 0
+  })
+  lineup()
+  window.cast = (dt, act) => mates.forEach((m, i) => {
+    const a = act(i) ?? {}, way = m.yaw + ((a.way ?? 0) * Math.PI) / 180
+    m.yaw += (a.turn ?? 0) * dt
+    m.real.x += Math.sin(way) * (a.v ?? 0) * dt; m.real.z -= Math.cos(way) * (a.v ?? 0) * dt
+    if ((m.age += dt) >= 0.1) {
+      m.age -= 0.1; Object.assign(m.goal, m.real)
+      m.speed = a.v ?? 0; m.aim = !!a.aim; m.pitch = a.pitch ?? 0
+    }
+    m.reload = a.reload ?? 0
+    const k = 1 - Math.exp(-dt * 12)
+    m.x += (m.goal.x - m.x) * k; m.z += (m.goal.z - m.z) * k
+    m.y = atx.sim.ground(m.x, m.z, m.y) + (a.up ?? 0); m.vy = a.vy ?? 0
+  })
+  window.group = (x, h, z, n = 30) => look(-272 + x, ground + h, 744 + z, Math.abs(z) > 20 ? -272 : x + -272 + (mates[1].x + 272 - x) * 0.999, ground + 1, Math.abs(z) > 20 ? 744 : mates[1].z, n)
+  // The others are fetched when they are first met.
+  for (let i = 0; i < 600 && !atx.game.horde.maker; i++) { await group(0, 1.6, 4, 1); await new Promise((r) => setTimeout(r, 50)) }
+})()`
+const allyFilm = async (t) => {
+  // One person leads and the camera goes along: side, front or behind.
+  const wide = t < 3.5
+  const plan = [
+    [3.5, {}, 'front'], [6.5, { v: 4.6 }, 'side'], [8.5, { v: 4.6 }, 'front'], [10.5, { v: 2.3, way: 90, aim: true }, 'front'], [12.5, { v: 2.3, way: -90, aim: true }, 'behind'],
+    [14.5, { v: 4.6, way: 180 }, 'side'], [18, { v: 7.2 }, 'side'], [19.5, { v: 7.2 }, 'behind'], [21, {}, 'side'], [23, { turn: 1.7 }, 'front'], [24.6, { v: 4.6, jump: 23.2 }, 'side'],
+    [26.5, { aim: true, shoot: 25 }, 'side'], [29, { reload: 26.6 }, 'front'], [31.5, { item: 'Fire axe', shoot: 29.8 }, 'side'], [34, { item: 'Molotov', shoot: 32.3 }, 'front'],
+  ]
+  const [, act, side] = plan.find(([end]) => t < end) ?? plan.at(-1)
+  const lead = mates[0]
+  const events = []
+  if (t === 0) lineup(), (window.shot = 0)
+  if (!wide) mates.forEach((m, i) => i && (m.y = -50))
+  const item = act.item ?? 'Rifle'
+  if (lead.gear[0].name !== item) lead.gear[0] = { name: item, ammo: 5, reserve: 5 }, (window.shot = 0)
+  if (act.shoot && t > act.shoot && t > (window.shot ?? 0)) {
+    window.shot = t + (item === 'Rifle' ? 0.13 : 9)
+    events.push({ type: 'shot', id: lead.id, name: item, x: lead.x, y: lead.y, z: lead.z })
+  }
+  const draw = atx.game.horde.update
+  for (let n = 0; n < 2; n++) {
+    const a = t - (act.jump ?? 99) + n / 60, air = a > 0 && a < 0.9
+    const step = (i) => (i && !wide ? {} : { ...act, v: wide ? 0 : act.v, reload: act.reload ? Math.max(0, 1.9 - (t - act.reload)) : 0, pitch: wide ? 0.2 * Math.sin(t * 2 + i) : 0, up: air ? 4.4 * a - 4.9 * a * a : 0, vy: air ? 4.4 - 9.8 * a : 0 })
+    cast(1 / 60, step)
+    if (!wide) mates.forEach((m, i) => i && (m.y = -50))
+    const s = Math.sin(lead.yaw), c = Math.cos(lead.yaw)
+    const g = atx.sim.ground(lead.x, lead.z)
+    // Smoothly round to the next side.
+    const to = side === 'side' ? [2.3, 0.5] : side === 'front' ? [0.7, 2.4] : [-0.8, -2.5]
+    window.cam ??= to
+    window.cam = [0, 1].map((k) => cam[k] + (to[k] - cam[k]) * 0.05)
+    const [r, f] = cam
+    atx.game.horde.update = function (sim, p, q, dt, v, m, w, frame) { return draw.call(this, sim, p, q, dt, v, m, w, { ...frame, events: n ? [] : events }) }
+    if (wide) await look(-272 + 1.6 - t * 0.9, ground + 1.55, 748.2, -272, ground + 1.05, 744, 1)
+    else await look(lead.x + c * r + s * f, g + 1.45, lead.z + s * r - c * f, lead.x, g + 0.98, lead.z, 1)
+    delete atx.game.horde.update
+  }
+}
 // On the Grackle's roof. at and to are ahead, right and up from the pad.
 const roof = (hour) => `(() => {
   S.hours = ${hour}
@@ -322,14 +390,50 @@ export const scenes = {
   'stow-wide': { phone: [844, 390], begin: stowed, shots: { controls: handover.controls, draw24: `live(24, { ...${JSON.stringify(glide)}, fire: true })`, draw60: `live(36, ${JSON.stringify(glide)})` } },
   // The pilot as other players see them.
   'stow-seen': { begin: `${stowed}; window.from = (out) => { const v = S.vehicles.find((v) => v.wing); v.wing.out = out; const s = Math.sin(v.yaw), c = Math.cos(v.yaw); return look(v.x + 2.1 * s + 1.1 * c, v.y + 1.7, v.z - 2.1 * c + 1.1 * s, v.x, v.y + 1.2, v.z, 4) }`, shots: { a: 'from(0)', b: 'from(0.28)', c: 'from(1)' } },
-  // Another player, as you see them: standing, walking, running, aiming.
+  // The other players, as you see them: standing, aiming, running, far off.
   ally: {
-    begin: `(() => { S.hours = 10; S.zombies = []; atx.sim.recount(); const g = atx.sim.ground(-272, 748); Object.assign(P, { x: -272, z: 748, y: g, roof: '', inside: '', vehicle: '' })
-      const mates = [[-1.6, 0, 0.2], [0, 0, 0], [1.6, 0, Math.PI], [3, -1, 1.2]].map(([x, z, yaw], i) => (S.players['mate' + i] = { ...structuredClone(P), id: 'mate' + i, x: -272 + x, z: 744 + z, y: g, yaw: Math.PI + yaw, speed: 0, gear: [{ name: ['Rifle', 'Pistol', 'Shotgun', 'Fire axe'][i], ammo: 5, reserve: 5 }], slot: 0, aim: i === 0 }))
-      window.mates = mates
-      window.group = (x, h, z, n = 30) => look(-272 + x, g + h, 744 + z, -272 + 0.6, g + 1, 744, n) })()`,
-    shots: { front: 'group(0.6, 1.6, 4.2)', near: 'look(-272, S.players.mate1.y + 1.6, 745.3, -272, S.players.mate1.y + 1.45, 744, 30)', far: 'group(4, 2, 14)', running: '(() => { for (const m of mates) m.speed = 6; return group(-3, 1.6, 3.4) })()' },
+    begin: allies(10),
+    shots: {
+      front: 'group(0.4, 1.6, 4.4)',
+      near: 'look(-272, ground + 1.62, 745.5, -272, ground + 1.35, 744, 30)',
+      behind: 'group(-0.6, 1.8, -4.2)',
+      running: '(async () => { for (let i = 0; i < 70; i++) { cast(1 / 60, () => ({ v: 7.2 })); await group(mates[1].x + 272 - 3.2, 1.5, mates[1].z - 744 + 2.6, 1) } })()',
+      far: '(async () => { lineup(); await group(6, 2, 24) })()',
+      afar: 'group(12, 3, 48)',
+    },
+    film: allyFilm,
+    seconds: 34,
   },
+  // Others in and on things: the pilot under a wing with the toggles and then
+  // the gun, someone under a parachute and in free fall, a driver, a passenger
+  // on the bus and one in the balloon.
+  'ally-ride': {
+    begin: `(async () => { ${stowed}; window.wing = S.vehicles.find((v) => v.wing); await ${allies(10)}
+      const [a, b, c, d, e, f] = mates
+      const put = (m, x, y, z, more) => Object.assign(m, { x, y, z, aim: false, roof: '', inside: '' }, more)
+      window.pilot = a; put(a, wing.x, wing.y, wing.z, { vehicle: wing.id, yaw: wing.yaw }); wing.driver = a.id
+      const rig = { t: 3, vx: 0, vz: 0, heading: 3, speed: 8, left: 0, right: 0, bank: 0, stall: 0 }
+      put(b, -272, ground + 30, 744, { rig: { phase: 'canopy', ...rig }, yaw: 3 }); put(c, -266, ground + 31, 744, { rig: { phase: 'freefall', ...rig }, yaw: 3 })
+      const car = S.vehicles.find((v) => v.name === 'Pickup') ?? S.vehicles.find((v) => v.name === 'Sedan'), bus = S.vehicles.find((v) => v.name === 'City bus'), bag = S.vehicles.find((v) => v.bag)
+      window.rides = { car, bus, bag }
+      if (car) put(d, car.x, car.y, car.z, { vehicle: car.id, yaw: car.yaw }), (car.driver = d.id)
+      if (bus) put(e, bus.x, bus.y + 0.9, bus.z, { seat: bus.id, yaw: bus.yaw + 1.2 }), (bus.riders = [e.id])
+      if (bag) put(f, bag.x + 0.4, bag.y + 0.3, bag.z, { seat: bag.id, yaw: 1 }), (bag.riders = [f.id])
+      window.by = (v, r, u, h, y = 1.2, n = 6) => { const s = Math.sin(v.yaw), c = Math.cos(v.yaw); return look(v.x + u * s + r * c, v.y + h, v.z - u * c + r * s, v.x, v.y + y, v.z, n) } })()`,
+    shots: {
+      toggles: '(wing.wing.out = 0, by(wing, 1.1, 2.1, 1.7, 1.2, 30))',
+      half: '(wing.wing.out = 0.4, by(wing, 1.1, 2.1, 1.7))',
+      gun: '(wing.wing.out = 1, by(wing, 1.3, 2.1, 1.7, 1.2, 40))',
+      side: 'by(wing, 2.6, 0.2, 1.5)',
+      canopy: 'by(mates[1], 1.5, 2.6, 1.6, 1.0)',
+      fall: 'by(mates[2], 2.2, 1.4, 1.8, 0.9)',
+      car: 'rides.car ? by(rides.car, -2.6, 2.2, 1.7) : 0',
+      through: 'rides.car ? by(rides.car, 0, 4.5, 1.6) : 0',
+      bus: 'rides.bus ? by(rides.bus, 4, 1, 2.2, 1.8) : 0',
+      balloon: 'rides.bag ? by(rides.bag, 2.6, 2.6, 2.4, 1.6) : 0',
+    },
+  },
+  'ally-night': { begin: allies(22.5), shots: { front: 'group(0.4, 1.6, 4.4)', behind: 'group(-0.6, 1.8, -4.2)' } },
   // On the garage before a launch.
   'stow-deck': { phone: [390, 844], begin: `${stowed}; (() => { const v = S.vehicles.find((v) => v.wing); Object.assign(v, { ...atx.pad ?? {}, speed: 0 }); Object.assign(v.wing, { landed: true, throttle: 0, vy: 0 }); v.y = atx.sim.support(v.x, v.z, 60).y })()`, shots: { ready: 'live(3, { pitch: -0.1 })' } },
   'wing-night': { begin: wing(22), shots: { rifle: shots.rifle, firing: shots.firing, shotgun: shots.shotgun } },

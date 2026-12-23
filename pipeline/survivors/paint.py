@@ -226,7 +226,7 @@ def shrink(a, size):
 
 
 srgb = lambda c: np.where(c < 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - 0.055)
-rgb = srgb(np.clip(shrink(spread(color, baked), 1024), 0, 1))
+rgb = srgb(np.clip(spread(color, baked), 0, 1))
 n3 = shrink(spread(nm, baked), SMALL)
 n3 = n3 / (np.linalg.norm(n3, axis=-1, keepdims=True) + 1e-9) * 0.5 + 0.5
 for a, k in ((rgb, 'color'), (n3, 'normal')):
@@ -306,6 +306,12 @@ def fuller(p):
 
 
 plug()
+# A bare forearm ended where the sleeve does: on a stretched arm there was air
+# between them. Its cut end goes 7 cm further up inside.
+arm_at = data['forearms_shirt_pos'].copy()
+end = arm_at[:, 1] > 1.104
+arm_at[end] += np.stack([-0.0086 * np.sign(arm_at[end, 0]), np.full(end.sum(), 0.07), np.zeros(end.sum())], 1)
+data['forearms_shirt_pos'] = arm_at
 for name in plan:
     group = name.split('_')[1]
     get = lambda k: data[f'{name}_{k}']
