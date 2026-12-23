@@ -428,12 +428,16 @@
     {
       "path": "public/music/curfew.mp3",
       "license": "own",
-      "title": "curfew"
+      "title": "curfew",
+      "author": "Hordes ATX, with the bitKlavier Grand piano samples by Princeton University (CC BY 4.0)",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/README.md#credits"
     },
     {
       "path": "public/music/curfew.webm",
       "license": "own",
-      "title": "curfew"
+      "title": "curfew",
+      "author": "Hordes ATX, with the bitKlavier Grand piano samples by Princeton University (CC BY 4.0)",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/README.md#credits"
     },
     {
       "path": "public/music/gorger.mp3",
@@ -468,12 +472,16 @@
     {
       "path": "public/music/hold-the-city.mp3",
       "license": "own",
-      "title": "hold-the-city"
+      "title": "hold-the-city",
+      "author": "Hordes ATX, with the bitKlavier Grand piano samples by Princeton University (CC BY 4.0)",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/README.md#credits"
     },
     {
       "path": "public/music/hold-the-city.webm",
       "license": "own",
-      "title": "hold-the-city"
+      "title": "hold-the-city",
+      "author": "Hordes ATX, with the bitKlavier Grand piano samples by Princeton University (CC BY 4.0)",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/README.md#credits"
     },
     {
       "path": "public/music/overrun.mp3",
