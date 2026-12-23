@@ -58,13 +58,18 @@ export async function smallPicture(url: string, share: number) {
   }
 }
 
-/** Let go of a texture's own copy of its pixels once the graphics card has one. */
+/**
+ * Let go of a texture's own copy of its pixels once the graphics card has one. A
+ * canvas must have been drawn for the last time: the browser keeps all of it
+ * for as long as it has a size.
+ */
 export function dropAfterUpload<X extends Texture>(texture: X, small = handheld) {
   if (small)
     texture.onUpdate = () => {
       texture.onUpdate = null
-      const image = texture.image as { close?(): void; data?: ArrayBufferView | null } | undefined
+      const image = texture.image as Partial<HTMLCanvasElement> & { close?(): void; data?: ArrayBufferView | null } | undefined
       image?.close?.()
+      if (image?.getContext) image.width = image.height = 1
       if (image?.data) {
         free(image.data)
         image.data = null

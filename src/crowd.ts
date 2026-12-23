@@ -187,7 +187,9 @@ export function crowdSample(
   attack: number,
   climb: number,
   dt: number,
-  prior?: Movement
+  prior?: Movement,
+  // One to write over, not the prior.
+  into?: Movement
 ): Movement {
   let clip: Clip
   let offset = ((time % stride) / stride) * frames
@@ -223,16 +225,19 @@ export function crowdSample(
   // changes. A halted walker should ease to rest rather than snap upright.
   if (elapsed < 0.12) {
     const t = elapsed / 0.12
-    return {
-      from: previous,
-      to: weight < 0.5 ? from : to,
-      weight: t * t * (3 - 2 * t),
-      start,
-      previous,
-      elapsed,
-    }
+    return moved(previous, weight < 0.5 ? from : to, t * t * (3 - 2 * t), start, previous, elapsed, into)
   }
-  return { from, to, weight, start, previous, elapsed: 1 }
+  return moved(from, to, weight, start, previous, 1, into)
+}
+function moved(from: number, to: number, weight: number, start: number, previous: number, elapsed: number, into?: Movement) {
+  if (!into) return { from, to, weight, start, previous, elapsed }
+  into.from = from
+  into.to = to
+  into.weight = weight
+  into.start = start
+  into.previous = previous
+  into.elapsed = elapsed
+  return into
 }
 
 export function clipPose(name: Clip, step: number) {

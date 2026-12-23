@@ -15,17 +15,19 @@
 //   the first vertex of each fixture, kept aside;
 // - the modelled vehicles give up their vertices as they are drawn.
 import * as T from 'three'
+import type { MeshBVH } from 'three-mesh-bvh'
 import { ahead } from './ahead'
 import { asphalt, concrete, Downtown, earth, facade, fixtureHooks } from './downtown'
 import { fleetArrays } from './fleetModel'
 import { free } from './free'
 import { countyGarage } from './garagePlan'
-import { lend } from './lent'
+import { isLent, lend } from './lent'
 import { normals } from './meshMath'
+import { dropTree } from './paving'
 import type { GameView } from './render'
 import type { Simulation } from './sim'
 import { slices } from './slices'
-import { cullDecor, lendIndex, type StreetVisibility } from './streetVisibility'
+import { cullDecor, dropIndex, lendIndex, type StreetVisibility } from './streetVisibility'
 import { uploader } from './upload'
 
 type Piece = [id: string, paint0: number, paint1: number, lamp0: number, lamp1: number]
@@ -74,8 +76,13 @@ export function lighten(view: GameView) {
   function prepare(group: T.Group) {
     const pieces = (group.userData.fixtures as Piece[] | undefined) ?? []
     for (const o of group.children) {
-      if (o instanceof T.Mesh && !(o instanceof T.InstancedMesh)) groundOnly(o)
-      if (!droppable(o) || kept.has(o.geometry)) continue
+      const drop = droppable(o)
+      if (o instanceof T.Mesh && !(o instanceof T.InstancedMesh)) {
+        groundOnly(o)
+        // A block left behind is never drawn again.
+        if (drop || read.has(o.material)) o.geometry.addEventListener('dispose', gone)
+      }
+      if (!drop || kept.has(o.geometry)) continue
       const g = o.geometry
       if (!g.boundingSphere) g.computeBoundingSphere()
       if (!g.boundingBox) g.computeBoundingBox()
@@ -99,6 +106,13 @@ export function lighten(view: GameView) {
     }
   }
 
+  function gone({ target: g }: { target: T.BufferGeometry }) {
+    dropIndex(g)
+    const { boundsTree } = g as { boundsTree?: MeshBVH }
+    if (boundsTree) dropTree(boundsTree)
+    else if (g.index && !isLent(g.index)) free(g.index.array)
+    for (const attribute of Object.values(g.attributes)) free(attribute.array)
+  }
   // Ground: only positions and indices are read again (src/settle.ts, src/paving.ts).
   function groundOnly(o: T.Mesh) {
     const g = o.geometry
@@ -172,6 +186,7 @@ export function lighten(view: GameView) {
           groups.push(group)
         }
     if (groups.length) upload(groups)
+    for (const o of city.gardens.children[0]?.children ?? []) if (o instanceof T.Mesh && !(o.geometry instanceof T.InstancedBufferGeometry)) drawnOnly(o)
   }
 
   fixtureHooks.collapse = (mesh, from, to) => {

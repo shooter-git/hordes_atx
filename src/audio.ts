@@ -7,7 +7,7 @@ import { arms, electric, thermite, thrown, type Player, type Pos, type Sfx, type
 import { kinds, racked } from './reloads'
 import { feelOf } from './recoil'
 import bank from './data/sfx.json'
-import { clipRate, decodeAudio } from './device'
+import { clipRate, decodeAudio, handheld } from './device'
 import { Ambience, soundscape } from './ambience'
 import { Director, Soundtrack, enabled as soundtrackOn } from './soundtrack'
 
@@ -26,6 +26,9 @@ const taper=(v:number)=>Math.max(0,Math.min(1,v))**2
 const voiceBudget=28
 // Clips the menus use, decoded ahead of the rest.
 const menuClips=['ui-click','mag-in','mag-out','pump','shell']
+// Long loops most runs never play: 12 MB decoded. A phone decodes them when one
+// first starts, a band or a motor that comes in a moment later.
+const rare=new Set(['mariachi','jingle','wing-motor','wing-prop','bells','car-alarm'])
 // Metres within which a zombie's idle growl can be heard.
 const growlRange=30
 const blades=new Set(['Machete','Fire axe','Chainsaw'])
@@ -167,7 +170,7 @@ export class Sound {
  private async load(c:AudioContext){
   if(!this.prefetched.size)this.locate()
   const prefetchedExt=this.ext
-  const get=async(name:string)=>{
+  this.get=async(name:string)=>{
    const early=this.ext===prefetchedExt&&this.prefetched.get(name)
    this.prefetched.delete(name)
    const bytes=early?await early.catch(()=>fetch(this.base+name+this.ext).then(r=>r.arrayBuffer())):
@@ -176,26 +179,38 @@ export class Sound {
   }
   // Long beds stream from their files instead of sitting decoded in memory.
   // Menu clips decode first so the click that started sound can be heard.
-  const all=Object.entries(bank as Record<string,number>).filter(([key])=>!key.startsWith('ambience-'))
-  const fill=async([key,count]:[string,number])=>{
-   const set:AudioBuffer[]=[]
-   this.clips.set(key,set)
-   for(let i=1;i<=count;i++){
-    const name=key+(count>1?'-'+i:'')
-    // Several parallel Opus requests may fail in the same decode batch.
-    // Each must retry its own MP3 even if another has changed the default.
-    const requested=this.ext
-    try{set.push(await get(name))}
-    catch{
-     if(requested==='.mp3')continue
-     this.ext='.mp3'
-     try{set.push(await get(name))}catch{/* a missing clip leaves that event quieter, never broken */}
-    }
+  const all=Object.keys(bank).filter(key=>!key.startsWith('ambience-')&&!(handheld&&rare.has(key)))
+  const fill=async(key:string)=>{this.clips.set(key,[]);await this.fill(key,this.clips.get(key)!)}
+  this.uiReady=Promise.all(all.filter(key=>menuClips.includes(key)).map(fill)).then(()=>{})
+  await this.uiReady
+  await Promise.all(all.filter(key=>!menuClips.includes(key)).map(fill))
+ }
+ private get?:(name:string)=>Promise<AudioBuffer>
+ private async fill(key:string,set:AudioBuffer[]){
+  const get=this.get!,count=(bank as Record<string,number>)[key]
+  for(let i=1;i<=count;i++){
+   const name=key+(count>1?'-'+i:'')
+   // Several parallel Opus requests may fail in the same decode batch.
+   // Each must retry its own MP3 even if another has changed the default.
+   const requested=this.ext
+   try{set.push(await get(name))}
+   catch{
+    if(requested==='.mp3')continue
+    this.ext='.mp3'
+    try{set.push(await get(name))}catch{/* a missing clip leaves that event quieter, never broken */}
    }
   }
-  this.uiReady=Promise.all(all.filter(([key])=>menuClips.includes(key)).map(fill)).then(()=>{})
-  await this.uiReady
-  await Promise.all(all.filter(([key])=>!menuClips.includes(key)).map(fill))
+ }
+ /** Decodes a phone's rare clips, all of a kind before the first is heard. */
+ private fetching=new Set<string>()
+ private async late(key:string){
+  if(!this.get||this.fetching.has(key))return
+  this.fetching.add(key)
+  const set:AudioBuffer[]=[]
+  await this.fill(key,set)
+  if(set.length)this.clips.set(key,set)
+  // Out of reach for now: ask again in a while.
+  else setTimeout(()=>this.fetching.delete(key),5000)
  }
  mute(muted:boolean){this.muted=muted;this.level()}
  pause(paused:boolean){this.paused=paused;this.level()}
@@ -234,6 +249,7 @@ export class Sound {
  }
  private pick(key:string){
   const set=this.clips.get(key)
+  if(!set&&handheld&&rare.has(key))void this.late(key)
   if(!set?.length)return
   // Round-robin with a random start so repeats never come back to back.
   const n=((this.last.get(key)??Math.floor(Math.random()*set.length))+1)%set.length

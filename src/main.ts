@@ -12,6 +12,7 @@ import { svg } from './symbols'
 import type { GameView } from './render'
 import { handheld, lean } from './device'
 import { store } from './store'
+import { mendGround } from './shoalSpans'
 import { slices } from './slices'
 import { device, explain, lastRun, lostGraphics, meter, plainError, startLean, Trace } from './trace'
 // Inside All the Spaces the game joins its host before it draws anything.
@@ -307,7 +308,8 @@ const land = async () => {
     map('zilker.bin').then((r) => r.arrayBuffer()),
     import('./zilker'),
   ])
-  return joinZilker(world, await unpackZilker(park))
+  // Mended here, so nothing goes on holding the ground as it came.
+  return joinZilker(mendGround(world), await unpackZilker(park))
 }
 const city = () => Promise.all([land(), import('./render')])
 // How far it has come, on the button of a run waiting for it.

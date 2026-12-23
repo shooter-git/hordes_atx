@@ -16,12 +16,13 @@ export function windowBand(g: Batch, cols: number, floor: number, phase: number)
 export function windowBox(g: Batch, stories: number, phase: number) {
   // BoxGeometry emits four distinct vertices for each face. Derive bay
   // count from the real edge length, including on rotated podiums.
-  const start = g.pos.length / 3 - 24
+  const start = g.pos.length / 3 - 24,
+    pos = raw(g.pos)
   for (let face = 0; face < 6; face++) {
     const j = start + face * 4,
       p = 3 * j
-    if (Math.abs(g.pos[p + 1] - g.pos[p + 7]) < 0.1) continue
-    const length = Math.hypot(g.pos[p] - g.pos[p + 3], g.pos[p + 2] - g.pos[p + 5])
+    if (Math.abs(pos[p + 1] - pos[p + 7]) < 0.1) continue
+    const length = Math.hypot(pos[p] - pos[p + 3], pos[p + 2] - pos[p + 5])
     const u = -10000 + phase + face * 43,
       v = u + Math.max(1, Math.round(length / 2.85))
     g.uv.splice(j * 2, 8, u, stories, v, stories, u, 0, v, 0)

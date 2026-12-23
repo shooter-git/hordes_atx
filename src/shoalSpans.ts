@@ -123,10 +123,15 @@ export class Deck {
     const [a, b, c, d] = this.bounds
     return x >= a && x <= c && z >= b && z <= d
   }
+  // Asked for every step of every walker: numbers, not pairs to throw away.
+  along(x: number, z: number) {
+    return (x - this.start[0]) * this.dx + (z - this.start[1]) * this.dz
+  }
+  across(x: number, z: number) {
+    return (x - this.start[0]) * this.dz - (z - this.start[1]) * this.dx
+  }
   local(x: number, z: number): Point {
-    const a = x - this.start[0],
-      b = z - this.start[1]
-    return [a * this.dx + b * this.dz, a * this.dz - b * this.dx]
+    return [this.along(x, z), this.across(x, z)]
   }
   at(s: number, d: number): Point {
     return [this.start[0] + s * this.dx + d * this.dz, this.start[1] + s * this.dz - d * this.dx]
@@ -144,34 +149,38 @@ export class Deck {
   // Inner and outer edges of a footway. Second Street's two walks bow
   // away from the roadway, outside the arches; the rest are level kerbs.
   walkway(s: number): Point {
-    const { road, walk, open, id } = this.span
-    if (id !== 'second') return [road, road + walk]
+    const inner = this.inner(s)
+    return [inner, inner + this.span.walk]
+  }
+  inner(s: number) {
+    const { road, open, id } = this.span
+    if (id !== 'second') return road
     const t = Math.max(0, Math.min(1, (s - open[0]) / (open[1] - open[0])))
-    const bow = 3.3 * Math.sin(Math.PI * t) ** 1.25
-    return [6.9 + bow, 6.9 + bow + walk]
+    return 6.9 + 3.3 * Math.sin(Math.PI * t) ** 1.25
   }
 }
 export const decks = spans.map((s) => new Deck(s))
 export const secondGuard = 6.15
 const clearance = 1.1
 
-function deckAt(x: number, z: number): [Deck, number, number, number] | undefined {
+function deckAt(x: number, z: number) {
   for (const deck of decks) {
     if (!deck.near(x, z)) continue
-    const [s, d] = deck.local(x, z)
+    const s = deck.along(x, z)
     if (s < 0 || s > deck.length) continue
-    const a = Math.abs(d),
-      [inner, outer] = deck.walkway(s)
-    if (a > outer) continue
+    const a = Math.abs(deck.across(x, z)),
+      inner = deck.inner(s)
+    if (a > inner + deck.span.walk) continue
     if (deck.over(s) && a > 6.85 && a < inner && deck.span.id === 'second') continue
-    return [deck, s, d, deck.height(s)]
+    return deck
   }
 }
 // The street surface. A walker on the creek trail keeps the ground below.
 export function shoalDeck(x: number, z: number, level?: number) {
-  const hit = deckAt(x, z)
-  if (!hit) return
-  const [deck, s, , y] = hit
+  const deck = deckAt(x, z)
+  if (!deck) return
+  const s = deck.along(x, z),
+    y = deck.height(s)
   if (level !== undefined && level < y - clearance && deck.over(s)) return
   return y
 }
@@ -180,10 +189,13 @@ export function shoalDeck(x: number, z: number, level?: number) {
 export function shoalBarrier(x: number, z: number, y: number, r: number) {
   for (const deck of decks) {
     if (!deck.near(x, z)) continue
-    const [s, d] = deck.local(x, z)
-    const [a, b] = deck.span.open
-    const side = Math.abs(d),
-      [inner, outer] = deck.walkway(s)
+    const s = deck.along(x, z),
+      { open, walk } = deck.span,
+      a = open[0],
+      b = open[1]
+    const side = Math.abs(deck.across(x, z)),
+      inner = deck.inner(s),
+      outer = inner + walk
     if (y < deck.height(s) - clearance) {
       if (side < outer + r && s > 0 && s < deck.length && (s < a + 0.6 + r || s > b - 0.6 - r))
         return true
@@ -216,13 +228,18 @@ export function mendGround<W extends World>(world: W): W {
   if (t.step !== 10 || !world.buildings.some((b) => b.id === '716408')) return world
   const known = corrected.get(world)
   if (known) return known as W
-  const heights = t.heights.slice()
+  // Copied at the first height that differs: ground already mended stays one list.
+  let heights = t.heights
   for (const [z, ...row] of rows)
     for (let i = 0; i < row.length; i += 2) {
-      const c = (row[i] - t.x) / t.step,
-        r = (z - t.z) / t.step
-      if (c >= 0 && r >= 0 && c < t.cols && r < t.rows) heights[r * t.cols + c] = row[i + 1]
+      const c: number = (row[i] - t.x) / t.step,
+        r: number = (z - t.z) / t.step,
+        at = r * t.cols + c
+      if (c < 0 || r < 0 || c >= t.cols || r >= t.rows || heights[at] === row[i + 1]) continue
+      if (heights === t.heights) heights = t.heights.slice()
+      heights[at] = row[i + 1]
     }
+  if (heights === t.heights) return world
   const mended = { ...world, terrain: { ...t, heights } }
   corrected.set(world, mended)
   corrected.set(mended, mended)

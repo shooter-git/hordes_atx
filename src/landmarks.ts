@@ -4,7 +4,9 @@ import { mainTower, southHall } from './university'
 import { windowBand, windowBox } from './windowGrid'
 import { museum } from './civic'
 import { garageScreen, garageTop, independentTower } from './independent'
-import { Batch, type V } from './mesh'
+import { CityBatch } from './cityBatch'
+import { raw } from './column'
+import type { Batch, V } from './mesh'
 import { atOnce } from './slices'
 import type { Building } from './world'
 const metal = 0x566269,
@@ -22,8 +24,8 @@ export function* raising(
 ): Generator<void, number> {
   const h = b.h,
     k = b.landmark,
-    g = new Batch(),
-    light = new Batch()
+    g = new CityBatch(),
+    light = new CityBatch()
   let base = h
   if (k === 'capitol') {
     base = yield* stateHouse(b, g, light, near)
@@ -174,17 +176,23 @@ export function* raising(
     [light, lights],
   ]) {
     const start = dest.pos.length / 3
+    const pos = raw(source.pos),
+      rgb = raw(source.rgb),
+      uv = raw(source.uv),
+      idx = raw(source.idx)
     for (let i = 0; i < source.pos.length; i += 3) {
       if (i % 90000 === 0) yield
-      const a = source.pos[i],
-        d = source.pos[i + 2]
-      dest.pos.push(x + a * cos + d * sin, y + source.pos[i + 1], z - a * sin + d * cos)
+      const a = pos[i],
+        d = pos[i + 2]
+      dest.pos.push(x + a * cos + d * sin, y + pos[i + 1], z - a * sin + d * cos)
     }
     if (start * 3 === dest.pos.length) continue
     yield
-    for (const val of source.rgb) dest.rgb.push(val)
-    for (const val of source.uv) dest.uv.push(val)
-    for (const idx of source.idx) dest.idx.push(idx + start)
+    for (let i = 0; i < source.rgb.length; i++) dest.rgb.push(rgb[i])
+    for (let i = 0; i < source.uv.length; i++) dest.uv.push(uv[i])
+    for (let i = 0; i < source.idx.length; i++) dest.idx.push(idx[i] + start)
   }
+  g.release()
+  light.release()
   return base
 }

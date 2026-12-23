@@ -463,6 +463,7 @@ function farBatch(light:ActorLight){
 const friendly=new T.Color(0x28ccb9)
 const lights=shirts.map(hex=>new T.Color(hex))
 const poses=(a:Pos,p:Pos)=>(a.x-p.x)**2+(a.z-p.z)**2
+type Clock={x:number,z:number,t:number,breath:number,pace:number,left:number,right:number,motion?:Movement,lx:number,lz:number,level?:number}
 export class Horde extends T.Group{
  readonly soles:Sole[]=[]
  private near:T.SkinnedMesh[][]=shirts.map(()=>[])
@@ -474,7 +475,10 @@ export class Horde extends T.Group{
  private material=new T.MeshLambertMaterial({vertexColors:true})
  private teammate=new T.MeshLambertMaterial({vertexColors:true,color:0x91fff6})
  private far=farBatch(this.illumination)
- private clocks=new Map<string,{x:number,z:number,t:number,breath:number,pace:number,left:number,right:number,motion?:Movement,lx?:number,lz?:number,level?:number}>()
+ private clocks=new Map<string,Clock>()
+ // Last frame's clocks, written over by the next: a new one for each body
+ // every frame is most of what builds up between a phone's collections.
+ private worn=new Map<string,Clock>()
  private world?: Simulation
  private fallen=new Map<string,Collapse>()
  private obj=new T.Object3D()
@@ -539,7 +543,7 @@ export class Horde extends T.Group{
   for(const [id,o] of this.broods)if(!seen.has(id)){this.remove(o);this.broods.delete(id)}
  }
  update(sim:Simulation,p:Player,quality:number,dt:number,view?:T.Frustum,magnification=1,paving?:Paving){
-  if(this.world!==sim){this.clocks.clear();this.fallen.clear();this.world=sim}
+  if(this.world!==sim){this.clocks.clear();this.worn.clear();this.fallen.clear();this.world=sim}
   const {mesh,phase,palette}=this.far
   mesh.count=0
   this.soles.length=0
@@ -585,8 +589,8 @@ export class Horde extends T.Group{
    // a third of a metre (more further out), where the change is invisible.
    const was=this.clocks.get(a.id)
    const settle=poses(a,p)<60*60?.35:1.5
-   const level=!street?a.y:was?.level!==undefined&&Math.abs(a.x-was.lx!)<settle&&Math.abs(a.z-was.lz!)<settle&&Math.abs(a.y-was.level)<.6?was.level:street.height(a.x,a.z,a.y)
-   const kerb=was?.level===level?{lx:was.lx,lz:was.lz,level}:{lx:a.x,lz:a.z,level}
+   const level=!street?a.y:was?.level!==undefined&&Math.abs(a.x-was.lx)<settle&&Math.abs(a.z-was.lz)<settle&&Math.abs(a.y-was.level)<.6?was.level:street.height(a.x,a.z,a.y)
+   const held=was!==undefined&&was.level===level,lx=held?was.lx:a.x,lz=held?was.lz:a.z
    const identity=hash(a.id),variant=z?.look??identity%looks
    const cycle=identity%looks%3
    const prior=this.clocks.get(a.id),speed=borne?0:Math.abs(a.speed)
@@ -596,9 +600,12 @@ export class Horde extends T.Group{
    const t=(prior?.t??z?.phase??0)+delta*rate/scale
    const breath=(prior?.breath??z?.phase??0)+dt*2.35
    const paceWeight=prior?T.MathUtils.damp(prior.pace,speed,18,dt):speed
-   const motion=rank>=nearCount?crowdSample(t,breath,paceWeight,cycle,rush,crawl,z?.dead??0,z?.attack??0,z?.climb??0,dt,prior?.motion):undefined
-   const clock={x:a.x,z:a.z,t,breath,pace:paceWeight,left:0,right:0,motion,...(street?kerb:{})}
+   const motion=rank>=nearCount?crowdSample(t,breath,paceWeight,cycle,rush,crawl,z?.dead??0,z?.attack??0,z?.climb??0,dt,prior?.motion,this.worn.get(a.id)?.motion):undefined
+   const clock=this.worn.get(a.id)??{x:0,z:0,t:0,breath:0,pace:0,left:0,right:0,motion:undefined,lx:0,lz:0,level:undefined}
+   clock.x=a.x;clock.z=a.z;clock.t=t;clock.breath=breath;clock.pace=paceWeight;clock.left=clock.right=0;clock.motion=motion
+   clock.lx=lx;clock.lz=lz;clock.level=street?level:undefined
    this.clocks.set(a.id,clock)
+   if(prior)this.worn.set(a.id,prior)
    if(rank<nearCount){
     const pool=(z?this.near:this.allies)[variant],index=(z?taken:helping)[variant]++
     let m=pool[index]

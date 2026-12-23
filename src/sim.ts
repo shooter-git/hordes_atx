@@ -28,6 +28,7 @@ import {freewayStops} from './freewayWalk'
 import {seatFreeway} from './freewaySeats'
 import {freewayRoutes} from './freewayRoute'
 import {uniformAt} from './posts'
+import {PostGrid,type Post} from './postGrid'
 import {countyGarage,garageWalk,byGarage,garageMouth,garagePoint,deckHeight,garageCeiling,garageAccess,garageInterior,garageTop,garageAxis} from './garagePlan'
 import {garagePursuit,garageRecover} from './garageRoute'
 import {byCivic,civicBlock} from './civicGrade'
@@ -391,7 +392,6 @@ const decay=(n:number)=>Math.max(0,n-dt)
 const districtKey=Symbol('district')
 type DistrictCache={i:number,x:number,z:number,slack:number}
 type Source=Pos & {id:string}
-type Post=Pos & {r:number,h?:number,w?:number}
 let ready:Promise<void>|undefined
 export const starts=config.starts
 export const outbreaks=config.outbreaks as Record<string,{name:string,scale:number,note:string}>
@@ -2615,23 +2615,20 @@ export class Simulation extends City{
  // ---- Solid street objects ----
  // Tree trunks and lamp and sign posts, as the renderer draws them, in an
  // 8 m grid. r is the trunk or post radius.
- private posts=new Map<number,Post[]>()
+ private posts=new PostGrid()
  private highestTree=-Infinity
  private crownReach=0
  plant(list:Omit<Post,'y'>[]){
-  this.posts.clear()
   this.highestTree=-Infinity;this.crownReach=0
-  for(const p of list){
+  this.posts=new PostGrid(list.map(p=>{
    // Rooted on the ground: a deck or roof above passes over.
    const o={...p,y:(this.freeway?freewayFloor(p.x,p.z):undefined)??this.ground(p.x,p.z)}
    if(p.h&&p.w){
     this.highestTree=Math.max(this.highestTree,o.y+p.h)
     this.crownReach=Math.max(this.crownReach,p.w)
    }
-   const k=Math.floor(o.x/8+4096)*8192+Math.floor(o.z/8+4096)
-   const cell=this.posts.get(k)
-   if(cell)cell.push(o);else this.posts.set(k,[o])
-  }
+   return o
+  }))
  }
  /** Trees and posts whose crowns may come within reach of x, z. */
  trees(x:number,y:number,z:number,reach:number){
@@ -2646,7 +2643,7 @@ export class Simulation extends City{
   const out:Post[]=[]
   for(let i=Math.floor((x-reach)/8+4096);i<=Math.floor((x+reach)/8+4096);i++)
    for(let j=Math.floor((z-reach)/8+4096);j<=Math.floor((z+reach)/8+4096);j++)
-    for(const o of this.posts.get(i*8192+j)??[])out.push(o)
+    for(const o of this.posts.near(i*8192+j))out.push(o)
   return out
  }
  // How far a walker of radius r at x,z would sink into a post or a standing
