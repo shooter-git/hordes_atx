@@ -281,6 +281,8 @@ export class Hands extends T.Group {
       this.position.z += 0.1 * down
     }
     this.quaternion.copy(h.quaternion)
+    // Out of the holster muzzle down, and turned up as it comes.
+    if (p.vehicle && this.stowed) this.quaternion.multiply(this.r.setFromEuler(this.e.set(-0.75 * this.stowed, 0.12 * this.stowed, 0.3 * this.stowed, 'YXZ')))
     this.held.visible = h.held
     if (h.flash) {
       this.flash.light(name)

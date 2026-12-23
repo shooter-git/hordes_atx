@@ -1,7 +1,7 @@
 import { clamp } from './city'
 import { lookout } from './balloon'
 import { feelOf } from './recoil'
-import type { Player, Pos, Vehicle } from './sim'
+import type { Command, Player, Pos, Vehicle } from './sim'
 
 // Craft with no cabin round the people in them: the paramotor's harness and
 // the balloon's basket. They look about freely, and shoot, reload and throw
@@ -75,9 +75,37 @@ const works = { wing: ['flares', 'duster'], bag: ['rimgun', 'bombs', 'fireworks'
 export const wingModes = (v: Vehicle): string[] => [hands, ...works[v.bag ? 'bag' : 'wing'].filter((k) => v.kits?.[k])]
 export const wingMode = (v: Vehicle) => (v.mode && wingModes(v).includes(v.mode) ? v.mode : hands)
 
+// ---- The controls or the gun ----
+// A pilot under a wing holds the brake toggles. To shoot they clip those to the
+// risers and draw; to go back they holster and reach up again. It takes a
+// moment each way, and only a gun that is all the way out fires.
+export const drawTime = 0.85
+const stowTime = 0.75,
+  pull = 0.6
+/** How far the gun is out: 0 on the controls, 1 ready to fire. */
+export const drawn = (v?: Vehicle) => (v?.wing ? (v.wing.out ?? 0) : 1)
+/**
+ * One tick of the pilot's hands. A press of what only a gun can do draws it, a
+ * press of Use changes over, and pulling the brakes goes back to them. Presses
+ * count, not holds: a trigger still down through a flare does not draw again.
+ * `own`: Fire works the pilot's own weapon, not a kit.
+ */
+export function changeOver(v: Vehicle, c: Command, own: boolean, dt: number) {
+  const w = v.wing!,
+    was = w.asked ?? 0
+  const wants = (own && c.fire) || c.aim || c.reload ? 1 : 0,
+    brakes = c.brake || (c.forward ?? 0) < -pull ? 2 : 0
+  if (c.use) w.gun = !w.gun
+  else if (brakes && !(was & 2)) w.gun = false
+  else if ((wants && !(was & 1)) || c.cycle || c.slot !== undefined) w.gun = true
+  w.asked = wants | brakes
+  w.out = clamp((w.out ?? 0) + (w.gun ? dt / drawTime : -dt / stowTime), 0, 1)
+  return w.out === 1
+}
+
 /** Whether this player's own weapon is in their hands, on foot or in an open craft. */
 export const armed = (p: Player, v?: Vehicle) => !p.vehicle || openCraft(v)
 /** The pilot is at the balloon's own gun. */
 export const gunning = (p: Player, v?: Vehicle) => !!v?.bag && v.driver === p.id && wingMode(v) === 'rimgun'
 /** Fire goes where the crosshair is, for whatever Fire works. */
-export const sighting = (p: Player, v?: Vehicle) => armed(p, v) && !(v?.bag && v.driver === p.id && ['bombs', 'anchor'].includes(wingMode(v)))
+export const sighting = (p: Player, v?: Vehicle) => armed(p, v) && (drawn(v) === 1 || wingMode(v!) !== hands) && !(v?.bag && v.driver === p.id && ['bombs', 'anchor'].includes(wingMode(v)))

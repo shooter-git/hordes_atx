@@ -10,7 +10,7 @@ import { store } from './store'
 import { dist } from './city'
 import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, fitted as kitFitted, vehicleModes, mariachi, weapons } from './sim'
 import { balloonName, balloonSpec, wind } from './balloon'
-import { openCraft, sighting, wingMode, wingModes } from './openCraft'
+import { drawn, hands, openCraft, sighting, wingMode, wingModes } from './openCraft'
 import { gear as kitGear, kitByName, kits as kitSpecs, modeName } from './upgrades'
 import config from './data/districts.json'
 import gear from './data/gear.json'
@@ -762,7 +762,7 @@ function strapped(v: Vehicle, p: Player, altitude: number, input: Input) {
   const w = v.wing!,
     muted = (s: string) => '<span class="muted">' + s + '</span>'
   const flight = !w.fuel ? 'No fuel' : w.landed ? (v.speed > 0.5 ? (w.throttle > 0.5 ? 'Launch' : 'Runout') :
-    'Hold ' + (input.touch ? 'Power' : input.pad ? 'RB' : key('forward')) + ' to launch') :
+    input.touch ? 'Stick up to launch' : 'Hold ' + (input.pad ? 'RB' : key('forward')) + ' to launch') :
     w.brake > 0.5 ? (v.speed < 7 ? 'Stall' : 'Flare') :
     w.throttle < 0.05 ? 'Glide' : input.touch ? '' : (w.vy > 0 ? '+' : '') + w.vy.toFixed(1) + ' m/s'
   return (
@@ -770,6 +770,7 @@ function strapped(v: Vehicle, p: Player, altitude: number, input: Input) {
     (v.dusting ? ' · spraying ' + Math.ceil(v.dust ?? 0) + ' s' : '') + '</small>' +
     (wingMode(v) === 'flares' ? muted('Flares ') + '<strong>' + (v.flares ?? 0) + '</strong> <b>/</b> ' + muted(String(kitGear.flares.count))
     : wingMode(v) === 'duster' ? muted('Spray ') + '<strong>' + (v.dusting ? 'on' : 'off') + '</strong> ' + muted(Math.ceil(v.dust ?? 0) + ' s')
+    : !w.gun && drawn(v) < 1 ? muted(p.gear[p.slot].name + (input.touch ? ' holstered' : ' · ' + (input.pad ? 'RT' : 'Fire') + ' to draw'))
     : inHand(p))
   )
 }
@@ -888,7 +889,7 @@ function pipper(sim: Simulation, p: Player, camera: Camera, zoomed: boolean, ass
   }
   // From a harness a round keeps the craft's own way: where it will go, once
   // that is far enough from the reticle to matter.
-  const lead = openCraft(ride) ? sim.lead(p.id, assisted) : undefined
+  const lead = openCraft(ride) && sighting(p, ride) ? sim.lead(p.id, assisted) : undefined
   if (lead) {
     const v = new Vector3(lead.x, lead.y, lead.z).project(camera)
     const off = Math.hypot((v.x * innerWidth) / 2, (v.y * innerHeight) / 2)
@@ -957,10 +958,15 @@ export function hud(
     const driving = ride?.wing ? 'wing' : ride?.bag ? 'bag' : ride?.air ? 'flying' : jumping || String(!!p.vehicle)
     if (panel.dataset.driving !== driving) {
       panel.dataset.driving = driving
-      panel.querySelector('.power')!.textContent = ride?.bag ? 'Burn' : 'Power'
       panel.querySelector('.jump')!.textContent = ride?.wing ? 'Flare' : ride?.bag ? 'Vent' : ride?.air ? 'Up' : ride ? 'Brake' : jumping === 'pull' ? 'Pull' : jumping === 'flare' ? 'Flare' : 'Jump'
-      panel.querySelector('.use')!.textContent = ride ? 'Exit' : 'Use'
       panel.querySelector('.cycle')!.textContent = ride?.air ? 'Down' : 'Swap'
+    }
+    // Under a wing the big button draws, then fires, and Stow gives the hands
+    // back to the controls.
+    const grip = !ride?.wing ? '' : ride.wing.gun ? 'gun' : wingMode(ride) === hands ? 'controls' : 'kit'
+    if (panel.dataset.grip !== grip) {
+      panel.dataset.grip = grip
+      panel.querySelector('.fire')!.textContent = grip === 'controls' ? 'Draw' : 'Fire'
     }
     const several = String(!!ride && openCraft(ride) && wingModes(ride).length > 1)
     if (panel.dataset.kits !== several) panel.dataset.kits = several
@@ -1163,7 +1169,13 @@ export function hud(
     text ? (usable ? '<kbd>' + (input.touch ? 'Use' : input.pad ? 'X' : key('use')) + '</kbd> ' : '') + text : ''
   )
   const use = $('touch').querySelector<HTMLElement>('.use')
-  if (use && use.hidden === usable) use.hidden = !usable
+  if (use) {
+    // In the air Use changes over from the gun to the controls.
+    const stow = !!wing?.gun && !usable,
+      label = stow ? 'Stow' : car ? 'Exit' : 'Use'
+    use.hidden = !usable && !stow
+    if (use.textContent !== label) use.textContent = label
+  }
   let markers = ''
   const mark = (o: Pos, label: string, range: number, raise: number) => {
     if (dist(o, p) > range) return

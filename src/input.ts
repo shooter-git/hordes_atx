@@ -96,6 +96,8 @@ export class Input {
   // Strapped into an open craft: power has a control of its own, and the
   // view keeps to what a turned head and shoulders can see.
   open = false
+  // A pilot under a wing has the controls in hand, the gun holstered.
+  private flying = false
   // How far they can turn their head and shoulders, and where a craft whose
   // view does not start straight ahead now points.
   reach = arc
@@ -229,7 +231,7 @@ export class Input {
         ['use', 'Use', '5%', '49%'],
         ['reload', 'Reload', '14%', '43%'],
         ['cycle', 'Swap', '23%', '28%'],
-        ['power', 'Power', '70%', '40%'],
+        ['power', 'Burn', '70%', '40%'],
         ['jump', 'Jump', '25%', '9%'],
         ['map', 'Map', '12%', '82%'],
         ['pause', bars, '3%', '82%'],
@@ -397,6 +399,11 @@ export class Input {
     this.high = gun ? stops.up : 1.47
     this.pitch = Math.min(this.high, Math.max(this.low, this.pitch))
     this.open = openCraft(v)
+    // Aim is a switch on touch: put it back as the gun goes away, or the next
+    // tap would only turn it off.
+    const flying = !!v?.wing && !v.wing.gun
+    if (flying && !this.flying) this.aim = false
+    this.flying = flying
     this.reach = reachOf(v)
     this.heading = v?.bag ? v.yaw : undefined
   }

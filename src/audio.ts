@@ -375,6 +375,14 @@ export class Sound {
    case 'reload':{
     // A payload selector click, and a grenade leaving the rack.
     if(e.name==='Payload'){this.play('bolt',b,t,.3,1.45,mine);break}
+    // A pilot's brake toggles, one after the other, onto their keepers and off,
+    // with the gun's holster before or after.
+    if(e.name==='Unclip'||e.name==='Clip'){
+     const out=e.name==='Unclip'
+     this.play('swing',b,t+(out?.45:0),.1,.55)
+     for(const at of out?[.27,.36]:[.46,.54])this.play('bolt',b,t+at,.16,1.9)
+     break
+    }
     if(e.name===thermite||e.name===bomb){this.play('bolt',b,t,.55,.75,mine);break}
     // Each sound falls on the beat the hands play it (see reloads.ts). An
     // empty gun also has its action worked; one with a round left does not.
