@@ -47,6 +47,10 @@ const stings = new Set<Cue>(['won', 'lost'])
 const fights = new Set<Cue>(['horde', 'gorger'])
 // Downloaded ahead of time.
 const urgent: Cue[] = ['horde', 'won', 'lost']
+/** Gives a decoded song's samples back at once. */
+const release = (buffer: AudioBuffer) => {
+  for (let i = 0; i < buffer.numberOfChannels; i++) free(buffer.getChannelData(i))
+}
 const keeps = (piece: string) => urgent.some((cue) => pieces[cue] === piece)
 
 // Infected within this many metres make a horde, as for the generated pulse.
@@ -341,6 +345,7 @@ export class Soundtrack {
     src.onended = () => {
       gain.disconnect()
       if (this.above?.src === src) this.above = undefined
+      if (handheld) release(buffer)
     }
     this.evict()
   }
@@ -407,6 +412,6 @@ export class Soundtrack {
     // Another voice may still be on the same copy, or about to be.
     const { buffer } = v.src
     if (handheld && buffer && buffer !== next && !this.voices.some((o) => o.src.buffer === buffer))
-      for (let i = 0; i < buffer.numberOfChannels; i++) free(buffer.getChannelData(i))
+      release(buffer)
   }
 }
