@@ -413,6 +413,16 @@
       "title": "austin-is-clear"
     },
     {
+      "path": "public/music/block-by-block.mp3",
+      "license": "own",
+      "title": "block-by-block"
+    },
+    {
+      "path": "public/music/block-by-block.webm",
+      "license": "own",
+      "title": "block-by-block"
+    },
+    {
       "path": "public/music/breach.mp3",
       "license": "own",
       "title": "breach"
@@ -489,6 +499,26 @@
       "title": "hold-the-city",
       "author": "Hordes ATX, with the bitKlavier Grand piano samples by Princeton University (CC BY 4.0)",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/README.md#credits"
+    },
+    {
+      "path": "public/music/hold-your-breath.mp3",
+      "license": "own",
+      "title": "hold-your-breath"
+    },
+    {
+      "path": "public/music/hold-your-breath.webm",
+      "license": "own",
+      "title": "hold-your-breath"
+    },
+    {
+      "path": "public/music/lady-bird.mp3",
+      "license": "own",
+      "title": "lady-bird"
+    },
+    {
+      "path": "public/music/lady-bird.webm",
+      "license": "own",
+      "title": "lady-bird"
     },
     {
       "path": "public/music/overrun.mp3",

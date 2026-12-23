@@ -5,6 +5,11 @@
    "seconds": 28,
    "bar": 2
   },
+  "block-by-block": {
+   "title": "Block by Block",
+   "seconds": 12,
+   "bar": 2
+  },
   "breach": {
    "title": "Breach",
    "seconds": 100,
@@ -72,6 +77,26 @@
    "loop": {
     "start": 0,
     "end": 128,
+    "tail": 4
+   }
+  },
+  "hold-your-breath": {
+   "title": "Hold Your Breath",
+   "seconds": 132,
+   "bar": 2,
+   "loop": {
+    "start": 0,
+    "end": 128,
+    "tail": 4
+   }
+  },
+  "lady-bird": {
+   "title": "Lady Bird",
+   "seconds": 100,
+   "bar": 2,
+   "loop": {
+    "start": 0,
+    "end": 96,
     "tail": 4
    }
   },
