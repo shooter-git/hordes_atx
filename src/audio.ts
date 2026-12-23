@@ -9,7 +9,7 @@ import { feelOf } from './recoil'
 import bank from './data/sfx.json'
 import { clipRate, decodeAudio, handheld } from './device'
 import { Ambience, soundscape } from './ambience'
-import { Director, Soundtrack, enabled as soundtrackOn } from './soundtrack'
+import { Director, Soundtrack, cleared, enabled as soundtrackOn, lakeLeft } from './soundtrack'
 
 type Bus=AudioNode
 type Loop={src:AudioBufferSourceNode,gain:GainNode,speaker:PannerNode,seen:number,key:string}
@@ -734,7 +734,9 @@ export class Sound {
   else if(t>=this.nextCue){
    // Four looks a second are plenty: a change waits for a bar line anyway.
    this.nextCue=t+.25
-   this.soundtrack.want(this.director.pick(s,p,t))
+   const shore=sim.water(p.x,p.z)?0:sim.shoreDistance(p.x,p.z,lakeLeft)
+   this.soundtrack.want(this.director.pick(s,p,t,shore,this.soundtrack.has))
+   if(this.director.clears(s,p))void this.soundtrack.over(cleared)
   }
  }
  // Generated horde pulse on the music bus while the soundtrack is off.
