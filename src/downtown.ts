@@ -1072,7 +1072,7 @@ export class Downtown extends T.Group {
         high = distance < detail
       // Release cells that cannot contribute to this preset. On a quality
       // drop, skip the usual movement buffer around each detailed ring.
-      if (c.group && distance > far + (handheld ? 100 : 160)) {
+      if (c.group && distance > far + 160) {
         dispose(c.group)
         c.group = undefined
         c.level = 0
