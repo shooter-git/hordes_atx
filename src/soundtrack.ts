@@ -13,19 +13,34 @@ export function enabled(search = globalThis.location?.search ?? '') {
   return flag === null ? live : flag !== '0'
 }
 
-export type Cue = 'menu' | 'day' | 'outage' | 'night' | 'horde' | 'flight' | 'gorger' | 'won' | 'lost'
+export type Cue =
+  | 'menu'
+  | 'day'
+  | 'outage'
+  | 'night'
+  | 'lake'
+  | 'horde'
+  | 'flight'
+  | 'gorger'
+  | 'last'
+  | 'won'
+  | 'lost'
 // The song for each moment: the piece names HO[LO] builds into assets/music.
 export const pieces: Record<Cue, string> = {
   menu: 'hold-the-city',
   day: 'congress-avenue',
   outage: 'grid-down',
   night: 'curfew',
+  lake: 'lady-bird',
   horde: 'breach',
   flight: 'grackle',
   gorger: 'gorger',
+  last: 'hold-your-breath',
   won: 'austin-is-clear',
   lost: 'overrun',
 }
+// Played over the song of the moment when a district nearby is cleared.
+export const cleared = 'block-by-block'
 // Stings play once, at once, over whatever was playing.
 const stings = new Set<Cue>(['won', 'lost'])
 const fights = new Set<Cue>(['horde', 'gorger'])
@@ -42,12 +57,46 @@ const gorgerMet = 70,
   gorgerLeft = 110
 // Seconds the fight music holds after the fight ends, so it doesn't flicker.
 const calm = 6
+// The last stretch of the clear streak: the final six game hours, and no more
+// than ten minutes of play, however slowly the game clock runs.
+const lastHours = 6,
+  lastSeconds = 600
+// The lake's song starts for someone who has been within 25 m of the water, and
+// under 14 m above it, for eight seconds. It stays with them out to 60 m.
+const lakeMet = 25,
+  lakeHigh = 14,
+  lakeStay = 8
+export const lakeLeft = 60
+// A district is cleared when it empties after holding this many infected, down
+// from the last few, with its middle this near in metres. A stray crossing an
+// empty district doesn't clear it, and neither does a saved game loading.
+const crowd = 5,
+  few = 12,
+  nearby = 400
 
-/** Picks the cue for a moment of play. The fight cues hold a few seconds after the fight. */
+/**
+ * Picks the cue for a moment of play. The fight cues hold a few seconds after
+ * the fight. `shore` is the distance to the lake in metres, 0 on it, and `has`
+ * says whether a cue has its song; the lake and the last stretch pass without.
+ */
 export class Director {
   cue?: Cue
   private fought = -Infinity
-  pick(s: Simulation['state'], p: Player, t: number): Cue {
+  private lakeside = false
+  private arrived?: number
+  private crowds?: { of: Simulation['state']['sectors']; most: number[]; last: number[] }
+  pick(
+    s: Simulation['state'],
+    p: Player,
+    t: number,
+    shore = Infinity,
+    has: (cue: Cue) => boolean = () => true
+  ): Cue {
+    const lake = this.atLake(p, t, shore)
+    // The streak only runs while no infected are left, so there is no fight to interrupt.
+    const left = 24 - s.streak
+    if (s.streak > 0 && left <= lastHours && left * s.secondsPerHour <= lastSeconds && has('last'))
+      return (this.cue = 'last')
     const v = p.vehicle ? s.vehicles.find((x) => x.id === p.vehicle) : undefined
     if (v?.name === 'Grackle' && v.air && !v.air.landed) return (this.cue = 'flight')
     let gorger = Infinity,
@@ -67,8 +116,40 @@ export class Director {
       return (this.cue = 'horde')
     }
     if (this.cue && fights.has(this.cue) && t - this.fought < calm) return this.cue
+    if (lake && has('lake')) return (this.cue = 'lake')
     const hour = s.hours % 24
     return (this.cue = hour >= 19 || hour < 6 ? 'night' : s.hours >= outageHour ? 'outage' : 'day')
+  }
+  private atLake(p: Player, t: number, shore: number) {
+    if (p.inside || p.y >= lakeHigh || shore >= (this.lakeside ? lakeLeft : lakeMet)) {
+      this.lakeside = false
+      this.arrived = undefined
+    } else {
+      this.arrived ??= t
+      this.lakeside ||= t - this.arrived >= lakeStay
+    }
+    return this.lakeside
+  }
+  /** Whether a district near the player has been cleared since the last look. */
+  clears(s: Simulation['state'], p: Player) {
+    if (this.crowds?.of !== s.sectors)
+      this.crowds = {
+        of: s.sectors,
+        // A saved game may hold a district's last few: clearing them counts.
+        most: s.sectors.map((a) => (a.count ? Math.max(a.count, crowd) : 0)),
+        last: s.sectors.map((a) => a.count),
+      }
+    const { most, last } = this.crowds
+    let hit = false
+    for (const [i, a] of s.sectors.entries()) {
+      if (a.count) most[i] = Math.max(most[i], a.count)
+      else {
+        if (most[i] >= crowd && last[i] <= few && p.hp > 0 && dist(a, p) < nearby) hit = true
+        most[i] = 0
+      }
+      last[i] = a.count
+    }
+    return hit
   }
 }
 
@@ -123,25 +204,35 @@ export class Soundtrack {
   private buffers = new Map<string, Promise<AudioBuffer | undefined>>()
   private voices: Voice[] = []
   private wanted?: Cue
+  private songs: Manifest['songs'] = {}
+  // The songs play through the bed, which sinks under a piece played over them.
+  private bed: GainNode
+  private above?: { src: AudioBufferSourceNode; gain: GainNode }
   constructor(
     private c: AudioContext,
     private out: AudioNode,
     private base: string,
     private ext: string
   ) {
+    this.bed = c.createGain()
+    this.bed.connect(out)
     this.manifest = fetch(base + 'music.json')
       .then((r) => (r.ok ? (r.json() as Promise<Manifest>) : undefined))
       .catch(() => undefined)
       .then((m) => {
-        this.ready = !!m && Object.keys(m.songs).length > 0
+        this.songs = m?.songs ?? {}
+        this.ready = Object.keys(this.songs).length > 0
         // A fight or the end of a run must not wait for a download.
         if (this.ready) for (const cue of urgent) this.file(pieces[cue])
         return m
       })
   }
+  /** Whether a cue's song is among the built ones. */
+  has = (cue: Cue) => pieces[cue] in this.songs
   want(cue: Cue) {
     if (cue === this.wanted) return
     this.wanted = cue
+    if (cue === 'menu' || stings.has(cue)) this.hush()
     void this.bring(cue)
   }
   private file(piece: string) {
@@ -213,6 +304,55 @@ export class Soundtrack {
     this.start(piece, song, buffer, at, fight || sting ? 0.02 : 1.2)
     this.evict()
   }
+  /**
+   * Plays a short piece once over the song of the moment. It starts on the
+   * song's next bar line; the song sinks under it by 20 dB, since the two may
+   * not share a key, and rises again as the piece rings out.
+   */
+  async over(piece: string) {
+    const asked = this.c.currentTime,
+      song = (await this.manifest)?.songs[piece]
+    if (!song || this.above) return
+    const buffer = await this.buffer(piece)
+    const now = this.c.currentTime,
+      cue = this.wanted
+    // Too late, or the run is over.
+    if (!buffer || this.above || now - asked > 4 || !cue || cue === 'menu' || stings.has(cue)) return this.evict()
+    const current = this.voices.at(-1),
+      at = Math.max(now + 0.05, current && current.t0 <= now ? now + toBar(current.song, now - current.t0) : 0),
+      src = this.c.createBufferSource(),
+      gain = this.c.createGain(),
+      bed = this.bed.gain,
+      rings = Math.max(at + 0.5, at + song.seconds - 4)
+    src.buffer = buffer
+    src.connect(gain).connect(this.out)
+    bed.setValueAtTime(1, at)
+    bed.linearRampToValueAtTime(0.1, at + 0.4)
+    bed.setValueAtTime(0.1, rings)
+    bed.linearRampToValueAtTime(1, rings + 3)
+    src.start(at)
+    this.above = { src, gain }
+    src.onended = () => {
+      gain.disconnect()
+      if (this.above?.src === src) this.above = undefined
+    }
+    this.evict()
+  }
+  /** Takes back a piece playing over the songs: the run has ended. */
+  private hush() {
+    if (!this.above) return
+    const { src, gain } = this.above,
+      now = this.c.currentTime,
+      bed = this.bed.gain,
+      level = bed.value
+    this.above = undefined
+    gain.gain.setValueAtTime(1, now)
+    gain.gain.linearRampToValueAtTime(0, now + 0.4)
+    src.stop(now + 0.45)
+    bed.cancelScheduledValues(now)
+    bed.setValueAtTime(level, now)
+    bed.linearRampToValueAtTime(1, now + 0.4)
+  }
   /** Lets go of every decoded song that isn't playing. */
   private evict() {
     for (const name of this.buffers.keys())
@@ -233,7 +373,7 @@ export class Soundtrack {
     }
     gain.gain.setValueAtTime(0, at)
     gain.gain.linearRampToValueAtTime(1, at + rise)
-    src.connect(gain).connect(this.out)
+    src.connect(gain).connect(this.bed)
     src.start(at)
     const v: Voice = { piece, song, src, gain, t0: at }
     // A sting ends by itself; afterwards nothing plays until the next cue.

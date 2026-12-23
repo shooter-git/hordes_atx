@@ -52,6 +52,8 @@ const map = {
   author: 'OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX',
 }
 const own = { license: 'own' }
+// Songs that play the bitKlavier Grand, whose makers are named in the README and public/credits.txt.
+const pianos = new Set(['curfew', 'hold-the-city'])
 const sounds = [
   [/^shot-/, 'docs/shot-recordings.md'],
   [/^(mag-in|mag-out|rack|pump|shell|bolt)$/, 'docs/reload-recordings.md'],
@@ -74,6 +76,8 @@ function credit(path) {
   }
   // The soundtrack was composed and mixed for the game (docs/sound.md).
   const song = /^public\/music\/([\w-]+)\.(webm|mp3)$/.exec(path)
+  if (song && pianos.has(song[1]))
+    return { ...own, title: song[1], author: 'Hordes ATX, with the bitKlavier Grand piano samples by Princeton University (CC BY 4.0)', source: repo + 'README.md#credits' }
   if (song) return { ...own, title: song[1] }
   // The icon, the title illustration, the character sheet and the Gorger
   // were made for the game (CREDITS.md, docs/artwork.md, docs/gorger.md).
