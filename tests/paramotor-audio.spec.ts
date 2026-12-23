@@ -38,9 +38,9 @@ for (const mode of ['opus', 'mp3', 'retry'] as const) {
           HTMLMediaElement.prototype.canPlayType = () => (mode === 'mp3' ? '' : 'probably')
           window.fetch = async (url) => {
             const file = String(url).split('/').pop()!
-            const wing = file.startsWith('wing-')
+            const wing = file.startsWith('wing-') || file.startsWith('fire-loop')
             if (wing) requests.push(file)
-            // Drop the three concurrent Opus requests, but let the menu play.
+            // Drop two concurrent Opus requests, wind and fire, but let the menu play.
             if (wing && mode === 'retry' && file.endsWith('.webm')) return new Response('bad codec')
             const clip = clips[file] ?? clips['ui-click-1.' + file.split('.').pop()]
             return new Response(Uint8Array.from(atob(clip), (c) => c.charCodeAt(0)))
@@ -93,6 +93,12 @@ for (const mode of ['opus', 'mp3', 'retry'] as const) {
             loops: Map<string, { key: string; src: AudioBufferSourceNode }>
             clips: Map<string, AudioBuffer[]>
           }
+          // A phone decodes the motor as its pilot walks up, ahead of the start.
+          p.vehicle = ''
+          sound.update(sim, p, [])
+          for (let i = 0; i < 400 && !(mixer.clips.has('wing-motor') && mixer.clips.has('wing-prop')); i++)
+            await new Promise((done) => setTimeout(done, 25))
+          p.vehicle = v.id
           for (let i = 0; i < 36 * 30; i++) {
             now = i / 30
             const elapsed = now % 12
@@ -133,8 +139,12 @@ for (const mode of ['opus', 'mp3', 'retry'] as const) {
       expect(result.active).toEqual([[], keys, keys, ['wing-wind'], []])
       for (const k of names) {
         expect(result.requests).toContain(k + (mode === 'opus' ? '.webm' : '.mp3'))
-        if (mode === 'retry' && k.endsWith('-1')) expect(result.requests).toContain(k + '.webm')
       }
+      // Both were asked for as Opus and each fell back by itself. The motor comes
+      // later, when MP3 is already the default.
+      if (mode === 'retry')
+        for (const k of ['wing-wind-1', 'fire-loop-1'])
+          for (const ext of ['.webm', '.mp3']) expect(result.requests).toContain(k + ext)
       expect(result.quiet).toBeLessThan(0.0001)
       for (const key of keys) expect(result.used[key].sort()).toEqual([0, 1, 2])
       const levels = result.levels

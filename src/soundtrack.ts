@@ -1,5 +1,6 @@
 import { dist } from './city'
 import { decodeAudio, handheld, songRate } from './device'
+import { free } from './free'
 import { outageHour } from './gridPower'
 import type { Player, Simulation } from './sim'
 
@@ -46,6 +47,11 @@ const stings = new Set<Cue>(['won', 'lost'])
 const fights = new Set<Cue>(['horde', 'gorger'])
 // Downloaded ahead of time.
 const urgent: Cue[] = ['horde', 'won', 'lost']
+/** Gives a decoded song's samples back at once. */
+const release = (buffer: AudioBuffer) => {
+  for (let i = 0; i < buffer.numberOfChannels; i++) free(buffer.getChannelData(i))
+}
+const keeps = (piece: string) => urgent.some((cue) => pieces[cue] === piece)
 
 // Infected within this many metres make a horde, as for the generated pulse.
 const hordeRange = 53
@@ -253,8 +259,12 @@ export class Soundtrack {
       b = (async () => {
         const bytes = await this.file(piece)
         if (!bytes) return undefined
+        // Decoding empties what it's given. A phone keeps the file only of a
+        // song that can't wait for the browser's cache.
+        const once = handheld && !keeps(piece)
+        if (once) this.files.delete(piece)
         try {
-          return await decodeAudio(this.c, bytes.slice(0), songRate)
+          return await decodeAudio(this.c, once ? bytes : bytes.slice(0), songRate)
         } catch {
           /* fall through to MP3 */
         }
@@ -283,7 +293,7 @@ export class Soundtrack {
     let current = this.voices.at(-1)
     // A change that hasn't sounded yet is taken back, and what it was replacing carries on.
     if (current && current.t0 > now) {
-      this.drop(current)
+      this.drop(current, buffer)
       current = this.voices.at(-1)
       if (current) {
         current.gain.gain.cancelScheduledValues(now)
@@ -335,6 +345,7 @@ export class Soundtrack {
     src.onended = () => {
       gain.disconnect()
       if (this.above?.src === src) this.above = undefined
+      if (handheld) release(buffer)
     }
     this.evict()
   }
@@ -359,7 +370,7 @@ export class Soundtrack {
       if (!this.voices.some((v) => v.piece === name)) this.buffers.delete(name)
     // A phone keeps only the files that can't wait for the browser's cache.
     if (handheld)
-      for (const name of this.files.keys()) if (!urgent.some((cue) => pieces[cue] === name)) this.files.delete(name)
+      for (const name of this.files.keys()) if (!keeps(name)) this.files.delete(name)
   }
   private start(piece: string, song: Song, buffer: AudioBuffer, at: number, rise: number) {
     const src = this.c.createBufferSource(),
@@ -386,7 +397,7 @@ export class Soundtrack {
     v.src.stop(at + length + 0.05)
     v.fadeAt = at
   }
-  private drop(v: Voice) {
+  private drop(v: Voice, next?: AudioBuffer) {
     const i = this.voices.indexOf(v)
     if (i < 0) return
     this.voices.splice(i, 1)
@@ -398,5 +409,9 @@ export class Soundtrack {
     }
     v.gain.disconnect()
     this.evict()
+    // Another voice may still be on the same copy, or about to be.
+    const { buffer } = v.src
+    if (handheld && buffer && buffer !== next && !this.voices.some((o) => o.src.buffer === buffer))
+      release(buffer)
   }
 }

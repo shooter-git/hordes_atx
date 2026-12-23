@@ -13,6 +13,20 @@
 - Added surveyed trees, fences, lot lamps, pole signs and billboards. Every business name and advert is invented.
 - Facades of ordinary houses and shops, and the wings of three apartment blocks finished after the flight, remain estimates.
 
+## Downtown west of Guadalupe
+
+- Modelled forty-one more buildings: the [Second Street towers](docs/second-towers.md), [Seaholm and the Central Library](docs/seaholm-west.md) and [West Fifth and Sixth](docs/west-sixth.md) out to Lamar. The Independent and the sail beside it were redrawn.
+- Added [decks over lower Shoal Creek](docs/shoal-creek.md) at Second, César Chávez, Fifth, Sixth and West Avenue, including the leaning arches at Second and the stone arches at Sixth. The trail passes beneath. Filled the old excavation at Second and Nueces.
+- Laid about 117,000 m² of surveyed walks, plazas, drives and lots from Guadalupe to Lamar.
+- Eight garages lost levels that rose through their modelled roofs. Roof error statistics, further night review and Judges Hill remain open.
+
+## South of the lake
+
+- Drew [South Congress from Academy to Monroe](docs/soco.md): shopfronts, two motels, the church, food trailers, painted signs, angled parking and its pavement.
+- Rebuilt 1,156 houses, sheds, shops, apartments and offices from their City outlines, with roof heights from the 2017 flight. Planted 3,872 crowns from the same flight. House streets no longer carry a highway stripe.
+- Added the stone pavilion and a bronze guitarist on Auditorium Shores, and the bat flight at dusk.
+- Current facades, rear elevations, distant neighborhoods and physical phone performance still need review.
+
 ## Uptown: 15th Street to Dean Keeton
 
 - Rebuilt [1,097 buildings](docs/uptown.md) from the 2017 roof survey, with models of the state offices, the Blanton Museum and its plaza, "Austin", the stadium, Moody Center, the LBJ Library and seven blocks of shops on the Drag. Added 4,847 surveyed trees, 919 paths and the Speedway walking street.
@@ -685,3 +699,15 @@ Local revision 4bc51bd uses separate roadway, west and east walks, both Butler u
 ## Interstate 35
 
 The freeway from Dean Keeton to Riverside follows the 2017 lidar on [its own surveyed sheet](docs/interstate-35.md), with 24 bridges above it. Before this, all but the lake crossing lay flat on the 10 m terrain. Median error is 0.017 m on pavement and 0.014 m on the decks, against 0.351 m for the old terrain. Players, vehicles, bullets, dropped items and the infected keep their level below and above each deck, and older saves are moved to the nearest one. All 228 runs at a retaining wall were stopped, and one connected surface reaches every deck on foot and by car. Building ids, spawn order and the random sequence are unchanged. Column sections, girder depths, lane markings and sign wording are inferred. A current survey of the lanes under reconstruction remains open.
+
+## The east side
+
+Rebuilt Rainey Street's eighteen towers and forty bar records, Waterloo Park, the hospital and Symphony Square blocks, nine Red River music rooms and the two convention hotels. Three towers had been drawn at the height of the buildings they replaced. The arena demolished in 2024 is now cleared ground. See the [towers](docs/rainey-towers.md), [bars](docs/rainey-street.md), [park and hospital](docs/waterloo-park.md), [Red River](docs/red-river.md) and [hotels](docs/convention-hotels.md).
+
+The new tests caught a wrong wall index that stopped the game from starting, and an old roof position on 735118 that hung over a lower wing. Both are fixed. Views were checked on desktop graphics at High, Medium and Low. No phone was tested. Colours, shop divisions and rear walls are largely inferred, and photographs of Red River date from 2019.
+
+East Sixth from Trinity to Sabine then got its [individual fronts](docs/east-sixth-rows.md), with real window depth, neon and the painted barriers of the widened-walk trial. Rainey Street's bars and towers lost about a third of their close triangles: the shader now draws siding, shingles and porch boards, and high balconies drop parts thinner than a pixel.
+
+## Streets, walls and sky
+
+New asphalt, turf, weathering and leaf maps are drawn by code and replace the scanned ones. Generic facades, shopfronts, roofs, paving, trees, haze and the sky dome share one palette by sun height. [The study](docs/surfaces.md) lists the modules, the cheaper path for Low and what is estimated. Checked by eye at all four presets on one desktop GPU; phones and real streets were not checked.

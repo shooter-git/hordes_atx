@@ -4,13 +4,15 @@ import { dots } from './glyphs'
 import { SessionProfile } from './performance'
 import { $, cfg, qualityNames, Input, mobile, persist, defaults } from './input'
 import { builtIn } from './graphics'
-import { createSim, type Simulation, type Role, type Sfx } from './sim'
+import { createSim, wrap, type Simulation, type Role, type Sfx } from './sim'
 import { Sound } from './audio'
 import * as ui from './ui'
+import { gunning } from './openCraft'
 import { svg } from './symbols'
 import type { GameView } from './render'
 import { handheld, lean } from './device'
 import { store } from './store'
+import { mendGround } from './shoalSpans'
 import { slices } from './slices'
 import { device, explain, lastRun, lostGraphics, meter, plainError, startLean, Trace } from './trace'
 // Inside All the Spaces the game joins its host before it draws anything.
@@ -230,8 +232,13 @@ function frame(now: number) {
   // sleep in the simulation until a player comes near.
   sim.sight = [180, 300, 490, 780][cfg.quality] + 60
   while (debt >= step - early) {
+    const craft = sim.state.vehicles.find((v) => v.id === (p().vehicle || p().seat)),
+      heading = craft?.yaw ?? 0
+    input.aboard(craft, gunning(p(), craft))
     const command = input.command(p())
     events.push(...sim.step(spaces?.together ? spaces.together.commands(sim, local, command) : { [local]: command }))
+    // A sight held on something stays on it as the craft turns underneath.
+    if (input.open && p().vehicle && (command.aim || command.fire)) input.turned(wrap(craft!.yaw - heading))
     debt -= step
   }
   spaces?.together?.frame(sim, local, events, dt)
@@ -289,14 +296,22 @@ document.addEventListener('mouseover', (e) => {
   const el = (e.target as Element | null)?.closest?.('button')
   if (el && el !== (e.relatedTarget as Element | null)?.closest?.('button')) hover(e)
 })
-const city = () =>
-  Promise.all([
-    fetch(import.meta.env.BASE_URL + 'data/world.json').then((r) => {
-      if (!r.ok) throw Error('City download failed')
-      return r.json()
-    }),
-    import('./render'),
+const map = async (name: string) => {
+  const r = await fetch(import.meta.env.BASE_URL + 'data/' + name)
+  if (!r.ok) throw Error('City download failed')
+  return r
+}
+// The first map, and Zilker Park beside it (src/zilker.ts).
+const land = async () => {
+  const [world, park, { joinZilker, unpackZilker }] = await Promise.all([
+    map('world.json').then((r) => r.json()),
+    map('zilker.bin').then((r) => r.arrayBuffer()),
+    import('./zilker'),
   ])
+  // Mended here, so nothing goes on holding the ground as it came.
+  return joinZilker(mendGround(world), await unpackZilker(park))
+}
+const city = () => Promise.all([land(), import('./render')])
 // How far it has come, on the button of a run waiting for it.
 const waiting = (what: string, share: number) => {
   const button = document.querySelector('#play:disabled, #load:disabled')
@@ -367,6 +382,9 @@ const ready = (spaces ? spaces.shown().then(city) : city())
             return sound
           },
           play,
+          // The interface over a frame that a bench has drawn itself.
+          hud: (from: Partial<Input>, events: Sfx[]) =>
+            ui.hud(sim, p(), Object.assign(Object.create(input) as Input, from), view.camera, events, 1 / 60, view.focus),
           pause: () => menu('pause'),
           bind: (id: string) => {
             if (sim.state.players[id]) {

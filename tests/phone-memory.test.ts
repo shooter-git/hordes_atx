@@ -10,7 +10,7 @@ test("a phone's infected sheets lose their largest level and nothing else", () =
   const file = readFileSync('public/models/infected/tee-color.ktx2')
   const bytes = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer
   const whole = read(new Uint8Array(bytes)),
-    less = read(new Uint8Array(dropTopLevel(bytes)))
+    less = read(new Uint8Array(dropTopLevel(bytes.slice(0))))
   assert.deepEqual([whole.pixelWidth, whole.levelCount], [2048, 12])
   assert.deepEqual([less.pixelWidth, less.pixelHeight, less.levelCount], [1024, 1024, 11])
   assert.deepEqual(

@@ -13,7 +13,7 @@ import { cues } from './cues'
 import { minds } from './minds'
 import { hearth } from './flesh'
 import { Mess } from './mess'
-import { loadModel, type Model } from './model'
+import { closeSheets, loadModel, type Model } from './model'
 import { Wake } from './wake'
 import { scars } from './scars'
 
@@ -94,6 +94,7 @@ export class Menagerie extends T.Group {
         console.warn('The ' + species.file + ' failed to load', e)
       }
     }
+    closeSheets()
   }
   ready(kind: Kind) {
     const species = bestiary[kind]

@@ -1,6 +1,7 @@
 import { cues } from './creatures/cues'
 import * as T from 'three'
 import { arms, gunAim, mountedGun, weapons, type Fire, type Player, type Simulation, type Sfx, type Zombie } from './sim'
+import { rocket } from './balloonKits'
 import { dist } from './city'
 import type { Downtown } from './downtown'
 import type { Hands } from './hands'
@@ -33,6 +34,8 @@ const reports: Record<string, [number, number]> = {
   Pistol: [2, 9], Revolver: [4, 14], Rifle: [2, 11], Shotgun: [6, 20], 'Double-barrel': [8, 24], 'Scoped rifle': [5, 18], 'Lever-action': [5, 14],
 }
 const blunt = new Set(['Baseball bat', 'Crowbar', 'Skateboard', 'Guitar', 'Sledgehammer', 'Shovel', 'Road sign', 'Cinder block'])
+// The two colours of a shell's stars.
+const sets = [[0xff3a2c, 0xffb347], [0x4a9bff, 0xe8f2ff], [0x54e070, 0xfff0a0], [0xc060ff, 0xff8ad0], [0xffc040, 0xfff0c8]]
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
 const wobble = (k: number) => (Math.random() - 0.5) * k
 
@@ -153,7 +156,7 @@ export class Effects extends T.Group {
     }
     for (const e of events) if (e.type === 'shot' && e.id === p.id) this.lastShot = { t: this.time, name: e.name }
     for (const e of events) this.react(e, sim, p, camera, city, room, hands)
-    if (hands?.visible) this.handle(p, hands, dt)
+    if (hands?.visible) this.handle(p, hands, dt, sim.state.vehicles.find((v) => v.id === (p.vehicle || p.seat))?.yaw)
     this.fly(sim, p, camera, dt)
     this.trace(sim, p, camera)
     this.blaze(sim, p, camera, dt)
@@ -254,6 +257,15 @@ export class Effects extends T.Group {
       this.brass.toss(port, V(wobble(1) + ride.speed * Math.sin(ride.yaw), -0.5, wobble(1) - ride.speed * Math.cos(ride.yaw)), 0xffffff, V(0.0118, 0.0118, 0.045), this.floor(port.x, port.y, port.z), 6)
       return
     }
+    if (e.name === rocket) {
+      // The lift charge: a gush of sparks and a roll of white smoke.
+      const at = V(e.x, e.y, e.z)
+      this.flare(at, 0xffc080, 26, 8)
+      this.puffs.emit(0xffd9a0, { ...at, size: 0.9, life: 0.09, look: look.star, mode: glow, roll: turn(), r: 2, g: 2, b: 2 })
+      this.sparks(at, 9, 5, [0xffd890, 0xffa040], 0.6)
+      this.spray(2, 0xcfcac2, (i) => ({ ...at, vx: wobble(1.6), vy: -0.6 - 0.6 * Math.random(), vz: wobble(1.6), size: 0.25, grow: 4, life: 0.8, look: look.smoke + (i % 3), alpha: 0.2, drag: 2, roll: turn(), wind: 1, rise: 0.1 }))
+      return
+    }
     if (!q || q.inside !== p.inside) return
     const flare = e.name === 'Flare gun', [smoke, bright] = flare ? [5, 12] : (reports[e.name] ?? [0, 0])
     if (!smoke) return
@@ -279,7 +291,7 @@ export class Effects extends T.Group {
     if (w.kind === 'spread' || flare) this.sparks(at.clone().addScaledVector(dir, 0.1), flare ? 6 : 4, 9, flare ? 0xff8a70 : 0xffc070, 0.16, dir)
   }
   // The brass the hands throw out, a hot barrel's smoke, a chainsaw's breath.
-  private handle(p: Player, hands: Hands, dt: number) {
+  private handle(p: Player, hands: Hands, dt: number, heading?: number) {
     const wants = hands.cues.length || this.heat > 0.55
     if (!wants) return
     hands.updateWorldMatrix(true, false)
@@ -299,9 +311,9 @@ export class Effects extends T.Group {
         if (c.count > 1) v.add(V(wobble(0.7), wobble(0.4), wobble(0.4)))
         v.applyQuaternion(turned)
         // It leaves with the pace of whoever fired.
-        const run = p.speed ?? 0
-        v.x += Math.sin(p.yaw) * run * 0.7
-        v.z -= Math.cos(p.yaw) * run * 0.7
+        const run = p.speed ?? 0, way = heading ?? p.yaw
+        v.x += Math.sin(way) * run * 0.7
+        v.z -= Math.cos(way) * run * 0.7
         const spot = at.clone().addScaledVector(v, 0.004 * i)
         const b = pool.toss(spot, v, 0xffffff, V(wide, wide, long), this.floor(spot.x, p.y, spot.z), 12 + Math.random() * 5, 0.38)
         // It starts lined up with the breech and tumbles from there.
@@ -335,6 +347,13 @@ export class Effects extends T.Group {
       } else if (b.name === 'Molotov') {
         if (Math.random() < dt * 45) this.puffs.emit(0xffffff, { ...at, vy: 0.5, vx: wobble(0.3), vz: wobble(0.3), size: 0.24 - 0.14 * near, life: 0.3, look: look.flame + 1, mode: fire })
         this.flare(at, 0xff9040, 5, 8)
+      } else if (b.name === rocket) {
+        // A gold tail that hangs behind it a moment.
+        const back = V(b.vx, b.vy, b.vz).normalize()
+        this.puffs.now(0xffb050, { ...at, size: Math.max(0.3, 0.012 * camera.position.distanceTo(at)), look: look.glow, mode: glow, r: 2, g: 2, b: 2 })
+        if (was) this.puffs.line(0xffb050, at.clone().addScaledVector(back, -3.2), at, 0.09, 0.8)
+        this.sparks(at.clone().addScaledVector(back, -0.4), 2, 1.6, [0xffd08a, 0xff9a40], 0.7)
+        if (b.age > 0.25 && Math.random() < dt * 34) this.puffs.emit(0xb9b2a8, { ...at, vx: wobble(0.4), vy: 0.2, vz: wobble(0.4), size: 0.22, grow: 5, life: 1.3, look: look.smoke, alpha: 0.2, roll: turn(), wind: 1 })
       } else if (b.name === 'Pipe bomb' || b.name === 'Fireworks') this.sparks(at, 1.6, 1.6, 0xffd08a, 0.35)
       else if (w.speed > 250 && was && b.age > 0) {
         // The eye catches a round as a short pale streak, brighter after dark.
@@ -474,10 +493,11 @@ export class Effects extends T.Group {
 
   // ---- Explosions ----
   private explode(e: Sfx, p: Player) {
-    const k = (weapons[e.name]?.radius ?? 9) / 9, far = Math.max(1, dist(e, p)), at = V(e.x, e.y + 0.8, e.z)
+    const k = (arms(e.name)?.radius ?? 9) / 9, far = Math.max(1, dist(e, p)), at = V(e.x, e.y + 0.8, e.z)
     const ground = this.floor(e.x, e.y, e.z)
     if (e.name === 'Flare gun') return this.star(at, k)
     if (e.name === 'Molotov') return this.splash(at, ground)
+    if (e.name === rocket) return this.bloom(at, ground, far)
     this.shake = Math.max(this.shake, Math.min(1, (e.name === 'Fireworks' ? 2 : 5) * k / far))
     if (e.name === 'Fireworks') return this.show(at)
     this.flare(at, 0xffa050, 1800 * k * k, 9)
@@ -533,7 +553,6 @@ export class Effects extends T.Group {
   }
   // A box of fireworks: it goes up on the ground, and the shells go up after it.
   private show(at: T.Vector3) {
-    const sets = [[0xff3a2c, 0xffb347], [0x4a9bff, 0xe8f2ff], [0x54e070, 0xfff0a0], [0xc060ff, 0xff8ad0], [0xffc040, 0xfff0c8]]
     this.flare(at, 0xffc080, 700, 6)
     this.puffs.emit(0xffe6c0, { ...at, size: 6, life: 0.13, look: look.star, mode: glow, roll: turn(), r: 2, g: 2, b: 2 })
     this.spray(8, flames, (i) => ({ ...at, vx: wobble(9), vy: 1.5 + 3 * Math.random(), vz: wobble(9), size: 1.1, grow: 2.2, life: 0.45, look: look.smoke + (i % 3), mode: fire, drag: 4, roll: turn() }))
@@ -548,13 +567,36 @@ export class Effects extends T.Group {
       this.after(wait + climb, () => this.shell(V(at.x + Math.cos(a) * lean * climb, at.y + rise * climb - 3 * climb * climb, at.z + Math.sin(a) * lean * climb), sets[(i + sets.indexOf(first) + 1) % sets.length], 40, 9 + 3 * Math.random()))
     }
   }
-  private shell(at: T.Vector3, tones: number[], n: number, speed: number) {
+  // One rocket of a salvo opens over where it struck: a ball of stars in two
+  // colours, a slower heart to it, and gold that weeps down after them.
+  private bloom(at: T.Vector3, ground: number, far: number) {
+    const tones = sets[Math.floor(Math.abs(at.x * 7.3 + at.z * 3.1)) % sets.length]
+    this.shake = Math.max(this.shake, Math.min(0.5, 1.6 / far))
+    const low = at.y - ground < 3,
+      high = low ? at.clone().setY(ground + 7) : at
+    // Its stars are as broad as the eye can still make out from the basket.
+    const broad = Math.max(0.09, 0.0034 * far)
+    if (low) {
+      this.puffs.emit(0xffe6c0, { ...at, size: 4.5, life: 0.1, look: look.star, mode: glow, roll: turn(), r: 2, g: 2, b: 2 })
+      this.spray(6, flames, (i) => ({ ...at, vx: wobble(8), vy: 1 + 2 * Math.random(), vz: wobble(8), size: 0.9, grow: 2.2, life: 0.4, look: look.smoke + (i % 3), mode: fire, drag: 4, roll: turn() }))
+      this.onGround(0xffffff, { x: at.x, y: at.y - 0.8, z: at.z, size: 2.6, life: 60, look: mark.scorch, alpha: 0.8, turn: turn() })
+    }
+    this.shell(high, tones, 66, 20, broad)
+    this.shell(high, [tones[1]], 18, 9, broad)
+    this.puffs.emit(tones[0], { ...high, size: 24, life: 0.8, look: look.glow, mode: glow, alpha: 0.42 })
+    this.spray(16, [0xffd27a, 0xffb347], () => {
+      const v = V(wobble(2), wobble(2), wobble(2)).normalize().multiplyScalar(5 + 2.5 * Math.random())
+      return { ...high, vx: v.x, vy: v.y + 2, vz: v.z, size: broad * 0.7, streak: 0.14, life: 2 + Math.random(), look: look.spark, mode: glow, drag: 1.1, fall: 2.6, floor: ground, r: 2.2, g: 2.2, b: 2.2 }
+    })
+    this.spray(5, 0xa8a29a, (i) => ({ ...high, vx: wobble(4), vy: wobble(3), vz: wobble(4), size: 1.6, grow: 2.6, life: 2.8, look: look.smoke + (i % 3), alpha: 0.16, drag: 1.5, roll: turn(), spin: wobble(0.5), wind: 1.2 }))
+  }
+  private shell(at: T.Vector3, tones: number[], n: number, speed: number, broad = 0) {
     this.flare(at, tones[0], 160, 5)
     this.puffs.emit(tones[1], { ...at, size: 2.4, life: 0.16, look: look.star, mode: glow, roll: turn() })
     this.spray(n, tones, () => {
       // Stars leave a shell at one speed: it opens as a ball.
       const v = V(wobble(2), wobble(2), wobble(2)).normalize().multiplyScalar(speed * (0.86 + 0.2 * Math.random()))
-      return { ...at, vx: v.x, vy: v.y + 1, vz: v.z, size: 0.07, streak: 0.075, life: 1.1 + 0.6 * Math.random(), look: look.spark, mode: glow, drag: 1.5, fall: 3.2, r: 2.6, g: 2.6, b: 2.6 }
+      return { ...at, vx: v.x, vy: v.y + 1, vz: v.z, size: broad || 0.07, streak: broad ? 0.13 : 0.075, life: (broad ? 1.5 : 1.1) + 0.6 * Math.random(), look: look.spark, mode: glow, drag: 1.5, fall: 3.2, r: 2.6, g: 2.6, b: 2.6 }
     })
     this.heard.push({ name: 'crackle', at: at.clone(), gain: 0.5 })
   }
@@ -667,7 +709,7 @@ export class Effects extends T.Group {
     const eye = camera.position, t = sim.state.tick / 60
     const lamp = (color: number, x: number, y: number, z: number, size: number, alpha = 1) => this.puffs.now(color, { x, y, z, size, look: look.glow, mode: glow, alpha })
     for (const l of sim.state.lures ?? []) {
-      if (l.kind === 'bells' || l.kind === 'speaker' || Math.hypot(l.x - eye.x, l.z - eye.z) > 320) continue
+      if (l.kind === 'bells' || l.kind === 'speaker' || l.kind === 'show' || Math.hypot(l.x - eye.x, l.z - eye.z) > 320) continue
       if (l.kind === 'alarm') {
         if (t % 1 < 0.08) {
           for (const s of [-1.2, 1.2]) lamp(0xffffff, l.x + s, l.y + 2.7, l.z, 2.6)

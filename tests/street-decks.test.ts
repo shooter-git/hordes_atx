@@ -9,6 +9,9 @@ import { northExterior } from '../src/northExterior'
 import { northPlan } from '../src/northPlan'
 import { streetDecks } from '../src/streetDecks'
 import { streetSheet } from '../src/streetSheets'
+import { isSoco } from '../src/socoPlan'
+import { isPavilion } from '../src/shores'
+import { isSouth } from '../src/southPlan'
 import { streetModel } from '../src/streetModels'
 import type { World } from '../src/world'
 
@@ -17,8 +20,9 @@ const city = new City(world)
 city.addAccess()
 
 test('street exteriors, collision, window probes and the removed parcel retain their indices', () => {
-  const sources = world.buildings.filter((b) => streetSheet(b.id))
-  assert.equal(sources.length, 1809)
+  // The set south of the lake has its own checks in south.test.ts.
+  const sources = world.buildings.filter((b) => streetSheet(b.id) && !isSouth(b.id) && !isSoco(b.id) && !isPavilion(b.id))
+  assert.equal(sources.length, 1934)
   assert.deepEqual(
     city.world.buildings.map((b) => b.id),
     world.buildings.map((b) => b.id)
@@ -26,13 +30,14 @@ test('street exteriors, collision, window probes and the removed parcel retain t
   for (const b of sources) {
     assert.ok(northExterior(b.id) && streetModel(b.id)?.displays)
     const plates = northPlan(b.id)!(b)
-    assert.equal(plates.length === 0, ['596899', '677951'].includes(b.id), b.id)
+    assert.equal(plates.length === 0, ['502069', '596899', '677951'].includes(b.id), b.id)
   }
   const expected = new Map([
     ['612352', 117.7],
     ['503420', 47.53],
     ['502206', 42.8],
     ['596899', 0],
+    ['502069', 0],
     ['677951', 0],
   ])
   for (const [id, h] of expected) assert.equal(city.world.buildings.find((b) => b.id === id)?.h, h)

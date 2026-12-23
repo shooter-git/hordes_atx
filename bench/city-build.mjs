@@ -9,6 +9,8 @@
 //   node bench/city-build.mjs --profile=out.cpuprofile for Chromium's performance panel
 //   node bench/city-build.mjs --same=../other          compare every array against another checkout
 //                                                  (normals may be kept in fewer bits there)
+//   node bench/city-build.mjs --first                  the first map alone, without Zilker Park
+//   node bench/city-build.mjs --beside                 what Zilker Park moves of the first map when it joins
 //
 // Each run is a fresh process, as each visit is a fresh page: most of the
 // build runs before the engine has compiled it. The stages are the simulation
@@ -18,7 +20,7 @@
 import { build } from 'esbuild'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { Session } from 'node:inspector'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -37,7 +39,8 @@ async function bundle(root, out) {
     stdin: {
       contents:
         "export { Downtown } from './src/downtown'; export { createSim, starts } from './src/sim';" +
-        "export { countyPoint } from './src/civicGrade'; export * as T from 'three'",
+        "export { countyPoint } from './src/civicGrade'; export * as T from 'three';" +
+        (existsSync(join(root, 'src/zilker.ts')) ? "export { joinZilker, unpackZilker } from './src/zilker'" : ''),
       resolveDir: root,
     },
     bundle: true,
@@ -104,7 +107,7 @@ function gather(root) {
   return found
 }
 
-async function one({ file, root, quality, start, phone, alloc, profile, save }) {
+async function one({ file, root, quality, start, phone, alloc, profile, save, first }) {
   const context = new Proxy({}, { get: () => () => ({ addColorStop() {} }) })
   Object.assign(globalThis, {
     matchMedia: () => ({ matches: !!phone }),
@@ -117,7 +120,7 @@ async function one({ file, root, quality, start, phone, alloc, profile, save }) 
     fetch: () => new Promise(() => {}),
   })
   if (alloc) countArrays()
-  const { Downtown, createSim, starts, countyPoint } = await import(pathToFileURL(file).href)
+  const { Downtown, createSim, starts, countyPoint, joinZilker, unpackZilker } = await import(pathToFileURL(file).href)
   starts.push({
     id: 'plaza',
     name: 'Plaza',
@@ -128,7 +131,11 @@ async function one({ file, root, quality, start, phone, alloc, profile, save }) 
     vehicle: '',
     advantage: '',
   })
-  const world = JSON.parse(readFileSync(join(root, 'public/data/world.json'), 'utf8'))
+  let world = JSON.parse(readFileSync(join(root, 'public/data/world.json'), 'utf8'))
+  if (joinZilker && !first) {
+    const park = readFileSync(join(root, 'public/data/zilker.bin'))
+    world = joinZilker(world, await unpackZilker(park.buffer.slice(park.byteOffset, park.byteOffset + park.length)))
+  }
   // Loading the physics module is a download, not part of the build.
   await (await import('@dimforge/rapier3d-compat')).init()
   const session = new Session()
@@ -269,7 +276,7 @@ function child(job) {
   return JSON.parse(line.slice(1))
 }
 
-function compare(a, b) {
+function compare(a, b, joined) {
   const types = {
     Float32Array,
     Float64Array,
@@ -304,6 +311,53 @@ function compare(a, b) {
     near = 0,
     rounded = 0
   const wrong = []
+  // With the park joined, what the first map drew has other neighbours in the
+  // tree, so each of its arrays is looked for by content.
+  if (joined) {
+    const others = {}
+    const lost = new Map()
+    const have = new Set(Object.values(B.list).map((e) => e.hash))
+    for (const [name, e] of Object.entries(A.list)) {
+      if (have.has(e.hash)) {
+        same++
+        continue
+      }
+      const list = /position$/.test(name) && view(A, e)
+      if (!list) {
+        if (!/^city\./.test(name)) wrong.push(name)
+        else {
+          const kind = name.split('/').pop()
+          others[kind] = (others[kind] ?? 0) + 1
+        }
+        continue
+      }
+      const box = [Infinity, Infinity, -Infinity, -Infinity]
+      for (let i = 0; i < list.length; i += 3) {
+        lost.set(`${list[i]},${list[i + 1]},${list[i + 2]}`, name)
+        box[0] = Math.min(box[0], list[i])
+        box[1] = Math.min(box[1], list[i + 2])
+        box[2] = Math.max(box[2], list[i])
+        box[3] = Math.max(box[3], list[i + 2])
+      }
+      wrong.push(`${name}: x ${Math.round(box[0])} to ${Math.round(box[2])}, z ${Math.round(box[1])} to ${Math.round(box[3])}`)
+    }
+    // A mesh across the park's edge is another one, though most of it stands
+    // where it did. These are the corners that are nowhere any more.
+    for (const [name, e] of Object.entries(B.list)) {
+      if (!/position$/.test(name)) continue
+      const list = view(B, e)
+      for (let i = 0; i < list.length; i += 3) lost.delete(`${list[i]},${list[i + 1]},${list[i + 2]}`)
+    }
+    const gone = new Map()
+    for (const [at, name] of lost) {
+      const [x, , z] = at.split(',').map(Number),
+        g = gone.get(name) ?? [0, Infinity, Infinity, -Infinity, -Infinity]
+      gone.set(name, [g[0] + 1, Math.min(g[1], x), Math.min(g[2], z), Math.max(g[3], x), Math.max(g[4], z)])
+    }
+    for (const [name, [n, x, z, X, Z]] of gone)
+      wrong.push(`  ${name}: ${n} corners gone, x ${x.toFixed(1)} to ${X.toFixed(1)}, z ${z.toFixed(1)} to ${Z.toFixed(1)}`)
+    return { same, near, rounded: JSON.stringify(others), wrong }
+  }
   for (const name of new Set([...Object.keys(A.list), ...Object.keys(B.list)])) {
     const p = A.list[name],
       q = B.list[name]
@@ -355,21 +409,25 @@ else {
     const qualities = String(flags.quality ?? 1)
       .split(',')
       .map(Number)
-    const base = { file, root, phone: flags.phone }
-    if (flags.same) {
-      const other = resolve(flags.same),
+    const base = { file, root, phone: flags.phone, first: flags.first }
+    if (flags.same || flags.beside) {
+      const other = flags.beside ? root : resolve(flags.same),
         otherFile = join(folder, 'other.mjs')
       await bundle(other, otherFile)
+      const park =
+        !!flags.beside || (!flags.first && existsSync(join(root, 'src/zilker.ts')) && !existsSync(join(other, 'src/zilker.ts')))
       let failed = false
       for (const start of starts)
         for (const quality of qualities) {
           child({ ...base, start, quality, save: join(folder, 'new') })
-          child({ ...base, file: otherFile, root: other, start, quality, save: join(folder, 'old') })
-          const { same, near, rounded, wrong } = compare(join(folder, 'old'), join(folder, 'new'))
+          child({ ...base, file: otherFile, root: other, start, quality, save: join(folder, 'old'), first: flags.first || flags.beside })
+          const { same, near, rounded, wrong } = compare(join(folder, 'old'), join(folder, 'new'), park)
           console.log(
-            `${start} ${names[quality]}: ${same} arrays identical, ${near} within 1e-4, ${rounded} normals equal but for rounding, ${wrong.length} different`
+            park
+              ? `${start} ${names[quality]}: ${same} of the old arrays kept, ${wrong.length} meshes or states changed, other arrays: ${rounded}`
+              : `${start} ${names[quality]}: ${same} arrays identical, ${near} within 1e-4, ${rounded} normals equal but for rounding, ${wrong.length} different`
           )
-          for (const w of wrong.slice(0, 20)) console.log('  ' + w)
+          for (const w of wrong.slice(0, 60)) console.log('  ' + w)
           failed ||= wrong.length > 0
         }
       if (failed) process.exitCode = 1

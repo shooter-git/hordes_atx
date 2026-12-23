@@ -1,4 +1,5 @@
 import { animateWing } from './wingModel'
+import { animateBalloon, balloonModel } from './balloonModel'
 import { gridPower, setGridTime } from './gridPower'
 import { StreetShadow } from './streetShadow'
 import { phoneScale, pixelRatio } from './resolution'
@@ -8,6 +9,9 @@ import { Contacts } from './contact'
 import { squareSun } from './canopy'
 import { Background } from './background'
 import { groundLight, lampAtlas } from './lighting'
+import { dome, hazeAt, patchHaze, setSky, skyNow } from './skyLight'
+import { setFineDetail } from './weathering'
+import { treeShadows } from './trees'
 import * as T from 'three'
 import { Sky } from 'three/addons/objects/Sky.js'
 import {
@@ -42,12 +46,15 @@ import { Batch, hash, lit } from './mesh'
 import { settle, wheelSpans, vehiclePose } from './settle'
 import { dist, clamp } from './city'
 import { ammoCrate, attitude, gunAim, payload, type Pickup, type Player, type Simulation, type Sfx, type Vehicle } from './sim'
+import { roost } from './roost'
+import { lightRoost, roostModel } from './roostModel'
 import { animateGrackle, chargePad, kitModel, lookThrough, supplyCrate } from './grackle'
 import { dressKits, kitCase, speakerModel, winchLine } from './kitArt'
 import { kitByName, mariachi } from './upgrades'
 import { Parachute } from './parachute'
 import { cfg, $, mobile } from './input'
 import { sightLine } from './recoil'
+import { eyeIn, gunning, hands as bare, openCraft, wingMode } from './openCraft'
 
 const rad = Math.PI / 180
 // Local solar hour angle, latitude and approximate declination for Dec 13.
@@ -62,16 +69,12 @@ export function sunlight(hour: number) {
     Math.sin(lat) * u - Math.cos(lat) * Math.sin(d)
   )
 }
+// How bright the picture is, everywhere but in a lobby something has taken.
+const exposure = 1.1
 const murk = new T.Color()
 const ember = new T.Color(0xff9a4a)
 const unlit = lit.clone()
 unlit.color.setScalar(0.09)
-const moonlight = new T.Color(0x99c3ff)
-const warm = new T.Color(0xffb074),
-  noon = new T.Color(0xffe9c5)
-const haze = new T.Color(0xbfcfd4),
-  dawn = new T.Color(0xffb484),
-  dark = new T.Color(0x17202f)
 export class GameView {
   ready: Promise<unknown>
   camera = new T.PerspectiveCamera(70, 1, 0.045, 5900)
@@ -144,6 +147,7 @@ export class GameView {
   // A host may build the city first (see Downtown's constructor).
   constructor(sim: Simulation, city?: Downtown) {
     const r = this.renderer
+    patchHaze()
     this.city = city ?? new Downtown(sim)
     this.scene.add(
       this.city,
@@ -175,25 +179,12 @@ export class GameView {
     this.scene.fog = new T.FogExp2(0xd6d3c2, 0.0007)
     this.sky.scale.setScalar(9500)
     this.sky.renderOrder = 1000
-    this.sky.material.fragmentShader = this.sky.material.fragmentShader.replace(
-      'gl_FragColor = vec4( texColor, 1.0 );',
-      `
-   float y=clamp(direction.y,0.,1.);
-   float sunHeight=vSunDirection.y;
-   float day=smoothstep(-.18,.025,sunHeight);
-   float dawn=1.-smoothstep(.04,.4,abs(sunHeight));
-   float glow=pow(1.-y,3.);
-   vec3 base=mix(vec3(.018,.031,.063),vec3(.12,.28,.56),day);
-   vec3 edge=mix(vec3(.061,.087,.14),mix(vec3(.71,.78,.87),vec3(1.45,.48,.19),dawn),day);
-   vec3 tint=mix(base,edge,glow);
-   gl_FragColor=vec4(texColor*.7+tint*(.8-.36*day*(1.-dawn)),1.);
-  `
-    )
+    dome(this.sky.material)
     this.headlamp.position.set(-0.14, 0.34, -1.59)
     this.headlamp.distance = 26
     this.headlamp.decay = 1.32
     r.toneMapping = T.ACESFilmicToneMapping
-    r.toneMappingExposure = 1.02
+    r.toneMappingExposure = exposure
     r.shadowMap.type = T.PCFShadowMap
     Object.assign(this.sun.shadow.camera, {
       left: -70,
@@ -223,6 +214,8 @@ export class GameView {
     // Reassigning the same width or height also clears the current frame.
     if (x === w && y === h && r.getPixelRatio() === dpr && this.quality === q) return
     this.quality = q
+    setFineDetail(q > (mobile ? 1 : 0))
+    treeShadows(q >= 2, this.city)
     this.actorDetail = mobile
       ? clamp((h * pixelRatio(w, h, devicePixelRatio, q, true, 1)) / 600, 1, 2.5)
       : 1
@@ -279,43 +272,39 @@ export class GameView {
     this.sky.visible = !inside
     indoors.value = +inside
     this.sky.position.copy(pos)
-    sky.sunPosition.value.copy(dir)
+    setSky(dir)
     sky.time.value = this.elapsed
-    sky.rayleigh.value = 1.7 + hot * 1.3
-    sky.turbidity.value = mobile ? 3.8 : 5.5
-    sky.mieCoefficient.value = 0.004
-    sky.cloudScale.value = mobile ? 0.00054 : 0.0002
-    sky.cloudCoverage.value = mobile ? 0.51 : this.quality === 0 ? 0 : 0.38
+    sky.cloudCoverage.value = !mobile && this.quality === 0 ? 0 : 0.42
     this.city.dome.intensity = inside ? 0 : night.value * gridPower.value * 9400
-    this.sun.color.copy(noon).lerp(warm, hot)
-    this.sun.intensity = inside ? 0.8 : day * 3.42 + (1 - day) * 0.51
+    this.sun.color.copy(skyNow.beam)
+    this.sun.intensity = inside ? 0.8 : day * 4 + (1 - day) * 0.51
     // Blend to a cool moon above the horizon, never light from under terrain.
     if (!inside && dir.y < 0) {
-      const moon = 1 - day
-      this.sun.color.lerp(moonlight, moon)
       dir.y = Math.abs(dir.y)
       dir.normalize()
     }
     this.sun.shadow.intensity = this.sun.shadow.autoUpdate ? 1 : inside ? 0 : 0.77
     this.sun.target.position.copy(pos)
     this.sun.position.copy(pos).addScaledVector(dir, 245)
-    this.hemi.intensity = inside ? 2.35 : 1.01 + day * (mobile ? 1.05 : 1.52)
-    this.hemi.color.setHex(inside ? 0xffe1c4 : 0xd3e4ff)
-    this.hemi.groundColor.setRGB(0.15 + 0.17 * day, 0.16 + 0.079 * day, 0.16 + 0.04 * day)
+    this.hemi.intensity = inside ? 2.35 : 1.01 + day * (mobile ? 1.15 : 1.5)
+    if (inside) this.hemi.color.setHex(0xffe1c4)
+    else this.hemi.color.copy(skyNow.fill)
+    this.hemi.groundColor.copy(skyNow.bounce)
     this.headlamp.intensity = inside ? 4.6 : (1 - day) * 6.3
     this.headlamp.color.setHex(inside ? 0xffdfb2 : 0xffedcf)
     const fog = this.scene.fog as T.FogExp2
-    fog.color
-      .copy(haze)
-      .lerp(dawn, hot * 0.67)
-      .lerp(dark, 1 - day)
+    fog.color.copy(skyNow.edge)
     // At High the far skyline reaches 2.35 km. Keep more contrast in the
     // daylight corridor while retaining the denser sunrise and night haze.
     const hazeScale = this.quality >= 2 ? 1 - (0.29 - 0.09 * hot) * day : mobile ? 1 - 0.21 * day : 1
-    fog.density =
-      hazeScale *
-      (1 + night.value * 0.85 + hot * 0.78) *
-      [0.00127, 0.00095, 0.00069, 0.00048][this.quality]
+    let thick = hazeScale * (1 + night.value * 0.85 + hot * 0.78) * [0.00127, 0.00095, 0.00069, 0.00048][this.quality]
+    // Downtown is seen from Zilker Park across two kilometres of clear air.
+    if (this.city.zilker) {
+      const west = T.MathUtils.smoothstep(-pos.x, 1700, 2200)
+      const clear = [0.00032, 0.00029, 0.00026, 0.00023][this.quality] * (1 + night.value * 0.3 + hot * 0.1)
+      thick += (Math.min(thick, clear) - thick) * west
+    }
+    fog.density = hazeAt(thick, pos.y)
   }
   private surfacesAt(x: number, z: number) {
     const meshes: T.Mesh[] = []
@@ -335,7 +324,7 @@ export class GameView {
       collect(c.details)
     }
     collect(this.city.land)
-    for (const g of this.city.freeway?.here ?? []) collect(g)
+    for (const g of [...(this.city.freeway?.here ?? []), ...(this.city.zilker?.here ?? [])]) collect(g)
     return meshes
   }
   private prop(id: string, make: () => T.Group) {
@@ -349,6 +338,8 @@ export class GameView {
     return obj
   }
   private stands(p: Player, v: Vehicle) {
+    // Those in the balloon's basket stand in the balloon itself.
+    if (v.bag) return dist(p, v) <= 2400
     return p.vehicle !== v.id && dist(p, v) <= (v.air || v.wing ? 900 : 320)
   }
   private loot(a: Pickup) {
@@ -381,6 +372,10 @@ export class GameView {
           o.position.set(v.x, v.y, v.z)
           o.rotation.set(0, -v.yaw, v.hp ? 0 : .48)
           animateWing(o, v, dt)
+          continue
+        }
+        if (v.bag) {
+          animateBalloon(o, v, dist(p, v), night.value, this.elapsed, dt, (x, z) => sim.ground(x, z))
           continue
         }
         if (v.air) {
@@ -436,8 +431,13 @@ export class GameView {
     }
     for (const c of sim.chargers) {
       if (p.inside || dist(c, p) > 700) continue
-      const o = prop('charger' + c.name, chargePad)
+      const home = Math.hypot(c.x - roost.x, c.z - roost.z) < 1
+      const o = prop('charger' + c.name, home ? roostModel : chargePad)
       o.position.set(c.x, c.y + 0.01, c.z)
+      if (home) {
+        o.rotation.y = -roost.yaw
+        lightRoost(o, night.value, this.elapsed)
+      }
       const powered = sim.powered(c)
       o.getObjectByName('on')!.visible = powered
       o.getObjectByName('off')!.visible = !powered
@@ -493,12 +493,13 @@ export class GameView {
       const v = seat!
       // The gun sight is a camera on the mount: no cockpit in its picture.
       this.cabin.visible = !(this.focus.kind === 'sight' && this.focus.progress > 0)
-      this.cabin.rotation.set(-p.pitch, p.yaw - v.yaw, 0, 'XYZ')
+      const line = openCraft(v) ? sightLine(p) : p
+      this.cabin.rotation.set(-line.pitch, line.yaw - v.yaw, 0, 'XYZ')
       this.cabin.position.y = Math.sin(this.elapsed * 15) * Math.min(0.018, Math.abs(v.speed) * 0.0009)
       driveCabin(this.cabin, v, this.toSun.subVectors(this.sun.position, this.sun.target.position), night.value, dt)
       if (v.wing) {
         this.cabin.position.y = 0
-        animateWing(this.cabin, v, dt, this.camera.aspect, p.pitch)
+        animateWing(this.cabin, v, dt, this.camera.aspect, p.pitch, 1 - this.hands.stowed)
       }
       if (v.air) {
         const tilt = this.cabin.children[0] as T.Group,
@@ -743,7 +744,7 @@ export class GameView {
     // One of each thing that may walk or drive into view, and a driver's seat.
     const gorger = new GorgerBody(),
       extras = new T.Group()
-    extras.add(gorger.object, sampler(), this.horde.sample(), this.hands.sample(handheld ? p.gear.map((g) => g.name) : undefined))
+    extras.add(gorger.object, sampler(), roostModel(), balloonModel(), this.horde.sample(), this.hands.sample(handheld ? p.gear.map((g) => g.name) : undefined))
     extras.traverse((o) => (o.frustumCulled = false))
     this.scene.add(extras)
     const pictures = new Set<T.Texture>()
@@ -824,15 +825,24 @@ export class GameView {
     const [ahead, eye, aside = 0] = (ride && seats[ride.name]) ?? [0, p.vehicle ? 1.46 : 1.62]
     const yaw = ride?.yaw ?? 0
     cam.position.set(p.x + Math.sin(yaw) * ahead + Math.cos(yaw) * aside, p.y + eye + (ride?.wing && !ride.wing.landed ? 0 : bob), p.z - Math.cos(yaw) * ahead + Math.sin(yaw) * aside)
+    // Out over the rim of a balloon's basket, or standing in the middle of it.
+    const craft = ride ?? (p.seat ? sim.state.vehicles.find((v) => v.id === p.seat) : undefined)
+    if (craft?.bag) cam.position.copy(eyeIn(craft, p))
     // The last shots' climb is part of where the player looks, and where the
     // next one goes. Shakes and the body's own sway ride on top.
-    const line = p.vehicle ? { pitch: p.pitch, yaw: p.yaw } : sightLine(p)
-    const head = this.hands.handling.head, jar = this.effects.jar, foot = p.vehicle ? 0 : 1
+    const open = openCraft(ride)
+    const line = p.vehicle && !open ? { pitch: p.pitch, yaw: p.yaw } : sightLine(p)
+    const head = this.hands.handling.head, jar = this.effects.jar, foot = p.vehicle && !open ? 0 : 1
     cam.position.y += head.dip * foot
     // A boat with something hanging off its side takes your eye down with it.
     const tip = ride && this.horde.menagerie.lean.get(ride.id)
-    cam.rotation.set(line.pitch + jar.x + head.pitch * foot + (tip?.pitch ?? 0) * 0.5, -line.yaw + jar.y, jar.z + head.roll * foot + (tip?.roll ?? 0) * 0.6 - (ride?.wing?.bank ?? 0) * .35, 'YXZ')
-    this.focus.update(p, dt, zoomStep, !!ride?.air && p.aim && ride.hp > 0)
+    cam.rotation.set(line.pitch + jar.x + head.pitch * foot + (tip?.pitch ?? 0) * 0.5, -line.yaw + jar.y, jar.z + head.roll * foot + (tip?.roll ?? 0) * 0.6 - (ride?.wing?.bank ?? 0) * .35 + (ride?.wing?.sway?.roll ?? 0) * 0.8, 'YXZ')
+    this.focus.update(p, dt, zoomStep, p.aim && ((!!ride?.air && ride.hp > 0) || gunning(p, ride)), open)
+    // On the brakes for a landing the pilot has both hands up; to aim, fire or
+    // reload they let the toggles go and take the gun.
+    const busy = p.aim || p.reload > 0 || p.cooldown > 0 || !!p.strike
+    const by = !open || (!!ride!.bag && wingMode(ride!) !== bare) || (!!ride!.wing && ride!.wing.brake > 0.35 && !busy)
+    this.hands.stowed = open ? clamp(this.hands.stowed + (by ? 1 : -1) * dt * (busy ? 9 : 4), 0, 1) : 1
     cam.fov = this.focus.fov
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
@@ -848,7 +858,7 @@ export class GameView {
       this.sun.intensity = 0.12
     }
     // The eye takes in less of a dark room, the daylight in its windows too.
-    this.renderer.toneMappingExposure = taken ? 0.6 : 1.02
+    this.renderer.toneMappingExposure = taken ? 0.6 : exposure
     // Pulled under by one of the Drowned: green dark, and nothing past your hands.
     const below = !p.inside && cam.position.y < 0.055 && sim.water(cam.position.x, cam.position.z)
     // From beneath, the lake's mirror would show a sky.

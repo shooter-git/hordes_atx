@@ -7,8 +7,11 @@ import { dist } from '../src/city'
 import { clearRoads, inLane } from '../src/clearance'
 import { vehicle } from '../src/fleet'
 import type { World } from '../src/world'
+import { joinZilker, unpackZilker } from '../src/zilker'
 
-const world: World = JSON.parse(readFileSync('public/data/world.json','utf8'))
+const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
+// With Zilker Park, where the balloon's kits wait.
+const whole = joinZilker(structuredClone(world), await unpackZilker(new Uint8Array(readFileSync('public/data/zilker.bin')).buffer))
 
 test('street equipment and utility props stay clear of traffic, vehicles and entrances', async()=>{
   const sim=await createSim(world,['one'])
@@ -16,10 +19,11 @@ test('street equipment and utility props stay clear of traffic, vehicles and ent
   const kits=carryables
   const outdoor=pickups.filter(p=>!p.inside&&p.name!==ammoCrate&&!kits.includes(p.name))
   // The Grackle's two upgrade kits lie at their sites on open ground too.
-  for(const kit of pickups.filter(p=>kits.includes(p.name))){
-    assert.ok(Math.abs(kit.y-sim.ground(kit.x,kit.z))<.001,kit.name)
-    assert.ok(!sim.wet(kit.x,kit.z)&&!sim.blocked(kit.x,kit.z,.6),kit.name)
-    assert.ok(!inLane(world,kit.x,kit.z),kit.name)
+  const all=await createSim(whole,['one'])
+  for(const kit of all.state.pickups.filter(p=>kits.includes(p.name))){
+    assert.ok(Math.abs(kit.y-all.ground(kit.x,kit.z))<.001,kit.name)
+    assert.ok(!all.wet(kit.x,kit.z)&&!all.blocked(kit.x,kit.z,.6),kit.name)
+    assert.ok(!inLane(whole,kit.x,kit.z),kit.name)
   }
   const trees=clearRoads(world).trees??[]
   const offsets=new Set<string>()

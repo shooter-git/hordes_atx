@@ -1,5 +1,5 @@
 {
-  "source": "bdd968a46f395e7418bf06334a9d0a522ce871ca374d30b7c711eb2b04114964",
+  "source": "17a217830ba7feb33bfaeb040dbecd16449cb1c5f668e065774a48744405f2e0",
   "size": 720,
   "axes": "x east, y up, z south",
   "tiles": [
@@ -208,18 +208,18 @@
         {
           "lod": 0,
           "path": "-4_2_lod0.glb",
-          "count": 378,
-          "triangles": 14613,
-          "bytes": 192308,
-          "sha256": "1e7c6432645bf1ecbbc259643490a7e8d1624e8d56a587ce38d1148f63f827b3"
+          "count": 375,
+          "triangles": 14469,
+          "bytes": 190468,
+          "sha256": "4513393c94260b9a6dd202c0a8c21ada2263e1597bacd6c82e5d60ef45311589"
         },
         {
           "lod": 1,
           "path": "-4_2_lod1.glb",
-          "count": 38,
-          "triangles": 2840,
-          "bytes": 37740,
-          "sha256": "70b26401a3351f8cf79d6d909eb025a956d62e892bf433b897550595c03ed8c6"
+          "count": 37,
+          "triangles": 2779,
+          "bytes": 36992,
+          "sha256": "f76bafb82efc3350ed52d26ee656a1c25fbca99b3437016172a74ea02485d668"
         }
       ]
     },
@@ -296,18 +296,18 @@
         {
           "lod": 0,
           "path": "-3_2_lod0.glb",
-          "count": 315,
-          "triangles": 11559,
-          "bytes": 154316,
-          "sha256": "a897e7638383e507df118b7e06623603dab855821224284338860697c33c627e"
+          "count": 310,
+          "triangles": 11401,
+          "bytes": 152264,
+          "sha256": "c5a1ec45b2a82c21312041056239f3811f73ac3c67e01a8bb91e6e7fba5f8642"
         },
         {
           "lod": 1,
           "path": "-3_2_lod1.glb",
-          "count": 39,
-          "triangles": 2982,
-          "bytes": 39768,
-          "sha256": "7f665812206d195327b15e22d53b2b7c01be029083daf31805840b3edec4af24"
+          "count": 37,
+          "triangles": 2866,
+          "bytes": 38356,
+          "sha256": "845d59d4024a20bb08bc8ca19068e1867ae962a1d51fb770986b32aafa494de2"
         }
       ]
     },
@@ -406,18 +406,18 @@
         {
           "lod": 0,
           "path": "-4_0_lod0.glb",
-          "count": 29,
-          "triangles": 1700,
-          "bytes": 24244,
-          "sha256": "ccd1087d242f0f7ef5f30066acc0d63983a2f42a232be2d47b1bdc146b9ddae3"
+          "count": 28,
+          "triangles": 1363,
+          "bytes": 20068,
+          "sha256": "6777b4921418081479e93d7bfb2bed2ff881334d11bd6df4ec0e80fe217a3126"
         },
         {
           "lod": 1,
           "path": "-4_0_lod1.glb",
-          "count": 4,
-          "triangles": 862,
-          "bytes": 13116,
-          "sha256": "3cc4759135873ddf546021e3cd640f3d5d5c74ed012aa17812c891dd658daf0d"
+          "count": 3,
+          "triangles": 525,
+          "bytes": 9184,
+          "sha256": "805c3de83880a57ce121272ca1b3864948acf19abf7a1b465982f415f7ad6f46"
         }
       ]
     },
@@ -494,40 +494,18 @@
         {
           "lod": 0,
           "path": "-4_1_lod0.glb",
-          "count": 90,
-          "triangles": 3330,
-          "bytes": 47240,
-          "sha256": "e671bef4765582900aad7c70c02f62823724440555b8ee5c8fef1a975c90e19d"
+          "count": 64,
+          "triangles": 2215,
+          "bytes": 32616,
+          "sha256": "3853839de371c2f5f6e1a1435c9feebc6a7d56d8ab00bc2ebe204dadae7ef859"
         },
         {
           "lod": 1,
           "path": "-4_1_lod1.glb",
-          "count": 13,
-          "triangles": 940,
-          "bytes": 14672,
-          "sha256": "ac1e5bc76a6e8c99cfdcc6a64727c53a71849025cb96e9637f9ae1a32a956e5a"
-        }
-      ]
-    },
-    {
-      "x": -3,
-      "z": 1,
-      "levels": [
-        {
-          "lod": 0,
-          "path": "-3_1_lod0.glb",
-          "count": 112,
-          "triangles": 4486,
-          "bytes": 60628,
-          "sha256": "50868af8fcae775ffb300fdb2dc303ded1da6f161bb712490a8392f1c52a5726"
-        },
-        {
-          "lod": 1,
-          "path": "-3_1_lod1.glb",
           "count": 9,
-          "triangles": 1443,
-          "bytes": 20852,
-          "sha256": "5358e72a6ddba711ea9896fdaedd1b1108767bf17e70227f6c2b310f4aa4d4b1"
+          "triangles": 489,
+          "bytes": 8848,
+          "sha256": "a06f6f1052ae848d0fa95c923e08aab59da5937e1f1f7607b7f0a4f55cc25a9f"
         }
       ]
     },
@@ -550,6 +528,20 @@
           "triangles": 134,
           "bytes": 4248,
           "sha256": "e02f8b65a38033993c067829330bf4ccec94b1087fb936a4ac7e647ab67d3cea"
+        }
+      ]
+    },
+    {
+      "x": -3,
+      "z": 1,
+      "levels": [
+        {
+          "lod": 0,
+          "path": "-3_1_lod0.glb",
+          "count": 3,
+          "triangles": 42,
+          "bytes": 2892,
+          "sha256": "f27c845b94b94821d75966402fade719328e0315a4a1e9c108a5798ad5f4fb58"
         }
       ]
     },

@@ -5,9 +5,10 @@ import { districts, soundscape } from '../src/ambience'
 import { City } from '../src/city'
 import type { Player, Simulation } from '../src/sim'
 import config from '../src/data/districts.json'
+import zilker from '../src/data/zilker.json'
 import sources from '../pipeline/sfx-sources.json'
 
-const sectors = config.sectors.map(([name, x, z]) => ({
+const sectors = [...config.sectors, [zilker.name, ...zilker.centre]].map(([name, x, z]) => ({
   name: String(name),
   x: Number(x),
   z: Number(z),

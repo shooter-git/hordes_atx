@@ -1,16 +1,22 @@
 import { dropAfterUpload } from './device'
 import * as T from 'three'
 import { random } from './mesh'
+import { waterlooCleared } from './waterlooPlan'
+import { rowCleared } from './raineyRowPlan'
+import { raineyCleared } from './raineyTowersPlan'
 import square from './data/square.json'
 import type { Point } from './world'
 
 // x, z, height estimate, spread, OSM node (zero for a local canopy peak).
 export const crowns = square.crowns as [number, number, number, number, number][]
 export const keepCityTree = ([x, z]: Point) =>
+  !raineyCleared([x, z]) && !rowCleared([x, z]) && !waterlooCleared([x, z]) &&
   // Two City canopy centres fall inside the newer surveyed walls.
   !(x === -509.2 && z === 69.5) && !(x === -476.9 && z === 60.9) &&
   // This crown point sits in the middle of City driveway 546456.
   !(x === -519.9 && z === 31) &&
+  // Three trees from the creek banks would stand up through the street decks.
+  !(x === -1088.7 && z === 449.8) && !(x === -1041.2 && z === 940.3) && !(x === -1086.1 && z === 672.3) &&
   (Math.abs(x) > 260 || Math.abs(z) > 280 || !square.remove.some(([a, b]) => a === x && b === z))
 
 // Pack three crown height bands and ambient occlusion into a single map.

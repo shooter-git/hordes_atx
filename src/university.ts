@@ -1,3 +1,4 @@
+import { raw } from './column'
 import { Batch, type V } from './mesh'
 import plan from './data/university.json'
 import { dials, clockHeight, shaftCenter } from './universityPlan'
@@ -179,11 +180,13 @@ export function mainTower(g: Batch, light: Batch, peak: number) {
   g.cyl(gold, topX, peak - 0.195, topZ, 0.56, 0.39)
   // Reserve a small UV band for the painted floodlight falloff. Use
   // local height so lighting follows the masonry on all four elevations.
+  const pos = raw(g.pos),
+    uv = raw(g.uv)
   for (let i = first; i < g.pos.length / 3; i++) {
-    const u = Math.abs(g.pos[3 * i] - x),
-      v = Math.abs(g.pos[3 * i + 2] - z)
-    g.uv[2 * i] = 5200 + Math.min(u, v)
-    g.uv[2 * i + 1] = g.pos[3 * i + 1]
+    const u = Math.abs(pos[3 * i] - x),
+      v = Math.abs(pos[3 * i + 2] - z)
+    uv[2 * i] = 5200 + Math.min(u, v)
+    uv[2 * i + 1] = pos[3 * i + 1]
   }
 }
 

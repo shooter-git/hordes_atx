@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { cullGrove, grove } from '../src/trees'
+import { cullGrove, grove, treeShadows } from '../src/trees'
 import { StreetVisibility } from '../src/streetVisibility'
 import { creekRuns } from '../src/visibleRuns'
 import { Horde } from '../src/horde'
@@ -76,8 +76,25 @@ test('tree attributes survive equal count swaps, skipped uploads, empty frames, 
   check([0, 1, 2, 3])
   cullGrove(trees, view())
   check([0, 2])
+  // The trees the light can see lead, and its pass stops after them.
   cullGrove(trees, view(0, 70, 0, view(-Math.PI).frustum))
-  check([0, 1, 2, 3])
+  check([1, 3, 0, 2])
+  assert.deepEqual([wood.userData.lit, leaf.userData.lit], [20, 30])
+  const [trunk, canopy] = trees.children as T.Mesh<T.InstancedBufferGeometry>[]
+  for (const m of [trunk, canopy]) {
+    const all = m.geometry.instanceCount
+    const pass = [null, null, null, null, m.geometry, null, null] as unknown as Parameters<T.Mesh['onBeforeShadow']>
+    m.onBeforeShadow(...pass)
+    assert.equal(m.geometry.instanceCount, all / 2)
+    assert.equal(m.geometry.drawRange.count, 6)
+    m.onAfterShadow(...pass)
+    assert.equal(m.geometry.instanceCount, all)
+    assert.equal(m.geometry.drawRange.count, Infinity)
+  }
+  treeShadows(false, trees)
+  assert.ok(!trunk.castShadow && !canopy.castShadow)
+  treeShadows(true, trees)
+  assert.ok(trunk.castShadow && canopy.castShadow)
   // At extreme angles even a card with its centre outside the view must
   // survive if wind or the furthest corner could bring it back on screen.
   const card = leaf.attributes.branch,

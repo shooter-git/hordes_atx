@@ -118,18 +118,36 @@ export function instrument(formats) {
     }
   }
 
-  // Decoded audio, for as long as anything can still reach it.
+  // Decoded audio, for as long as anything can still reach it. A channel the
+  // page has asked for is an array like any other from then on, and counted
+  // there: it was counted twice here once, and after it had been freed.
   const audio = new Map()
   let clips = 0
+  const taken = new WeakMap() // buffer -> { id, channels }
   const gone = new FinalizationRegistry((id) => audio.delete(id))
   const track = (b) => {
     const id = ++clips
     audio.set(id, { bytes: b.length * b.numberOfChannels * 4, seconds: b.duration })
     gone.register(b, id)
+    taken.set(b, { id, channels: new Map() })
     peak.audio = Math.max(peak.audio, audioNow())
     return b
   }
   const audioNow = () => [...audio.values()].reduce((a, b) => a + b.bytes, 0)
+  const channel = AudioBuffer.prototype.getChannelData
+  AudioBuffer.prototype.getChannelData = function (n) {
+    const data = channel.call(this, n),
+      own = taken.get(this)
+    if (own && !own.channels.has(n)) {
+      own.channels.set(n, new WeakRef(data))
+      const clip = audio.get(own.id)
+      clip.bytes -= data.byteLength
+      clip.taken = own.channels
+    }
+    return data
+  }
+  // Where the arrays can't be counted (WebKit), the channels are, until freed.
+  const takenNow = () => [...audio.values()].flatMap((a) => [...(a.taken?.values() ?? [])]).reduce((a, r) => a + (r.deref()?.byteLength ?? 0), 0)
   const decode = BaseAudioContext.prototype.decodeAudioData
   BaseAudioContext.prototype.decodeAudioData = function (...args) {
     return decode.apply(this, args).then(track)
@@ -138,6 +156,17 @@ export function instrument(formats) {
   BaseAudioContext.prototype.createBuffer = function (...args) {
     return track(create.apply(this, args))
   }
+
+  // Canvases that something still holds, but the game's own: a drawn one keeps
+  // its pixels until it's collected or given no size.
+  const drawings = []
+  const element = Document.prototype.createElement
+  Document.prototype.createElement = function (...args) {
+    const e = element.apply(this, args)
+    if (e instanceof HTMLCanvasElement) drawings.push(new WeakRef(e))
+    return e
+  }
+  const drawn = () => drawings.reduce((a, r) => a + (((c) => (c && c.width * c.height > 1 ? c.width * c.height * 4 : 0))(r.deref())), 0)
 
   // WebAssembly memories of the page (the physics).
   const wasm = new Set()
@@ -152,7 +181,7 @@ export function instrument(formats) {
 
   window.memoryProbe = {
     peak,
-    read() {
+    read(arrays = true) {
       canvas()
       const by = {}
       for (const { kind, label, bytes } of live.values()) {
@@ -162,8 +191,9 @@ export function instrument(formats) {
       }
       return {
         gpu: { ...totals },
-        audio: audioNow(),
+        audio: audioNow() + (arrays ? 0 : takenNow()),
         songs: [...audio.values()].filter((a) => a.seconds > 20.8).map((a) => [Math.round(a.seconds), Math.round(a.bytes / 1e6)]),
+        drawn: drawn(),
         wasm: [...wasm].reduce((a, m) => a + m.buffer.byteLength, 0),
         peakGpu: peak.gpu,
         peakAudio: peak.audio,
@@ -176,7 +206,7 @@ export function instrument(formats) {
   }
 }
 
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webm': 'audio/webm', '.mp3': 'audio/mpeg' }
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.webm': 'audio/webm', '.mp3': 'audio/mpeg' }
 export function serve(dist) {
   const server = createServer(async (q, r) => {
     try {
@@ -257,12 +287,13 @@ export async function session({ dist, seconds = 300, engine = chromium, formats 
     page.on('crash', () => errors.push('PAGE CRASHED'))
     await page.addInitScript(instrument, formats)
     const cdp = isChromium ? await context.newCDPSession(page) : undefined
+    const peaks = {}
     let peak = 0,
       peakAt = '',
       stage = 'load',
       busy = false
     const usage = async () => {
-      const probe = await page.evaluate(() => window.memoryProbe.read())
+      const probe = await page.evaluate((arrays) => window.memoryProbe.read(arrays), isChromium)
       const h = cdp ? await cdp.send('Runtime.getHeapUsage') : undefined
       const gpu = Object.values(probe.gpu).reduce((a, b) => a + b, 0)
       const js = h?.usedSize ?? 0,
@@ -275,9 +306,11 @@ export async function session({ dist, seconds = 300, engine = chromium, formats 
       busy = true
       try {
         const u = await usage()
+        const at = `gpu ${mb(u.gpuTotal)} js ${mb(u.js)} arrays ${mb(u.arrays)} audio ${mb(u.audio)}`
+        if (u.total > (peaks[stage]?.[0] ?? 0)) peaks[stage] = [u.total, at]
         if (u.total > peak) {
           peak = u.total
-          peakAt = `${stage}: gpu ${mb(u.gpuTotal)} js ${mb(u.js)} arrays ${mb(u.arrays)} audio ${mb(u.audio)}`
+          peakAt = stage + ': ' + at
         }
       } catch {
         /* between pages */
@@ -361,7 +394,7 @@ export async function session({ dist, seconds = 300, engine = chromium, formats 
         sizes: [gl.canvas.width, gl.canvas.height],
       }
     })
-    return { rows, peak, peakAt, errors, ...extra }
+    return { rows, peak, peakAt, peaks, errors, ...extra }
   } catch (e) {
     errors.push(String(e).slice(0, 300))
     return { rows: [], peak: 0, peakAt: '', errors }
@@ -374,7 +407,7 @@ export async function session({ dist, seconds = 300, engine = chromium, formats 
 
 const mb = (n) => Math.round((n ?? 0) / 1e6)
 function line(r) {
-  return `${r.name.padEnd(13)} total ${mb(r.total)}  gpu ${mb(r.gpuTotal)} (tex ${mb(r.gpu.textures)} buf ${mb(r.gpu.buffers)} rt ${mb(r.gpu.targets)} canvas ${mb(r.gpu.canvas)})  js ${mb(r.js)}  arrays ${mb(r.arrays)}  wasm ${mb(r.wasm)}  audio ${mb(r.audio)} songs ${JSON.stringify(r.songs)}  rss page ${mb(r.process.page)}/${mb(r.process.pagePeak)} gfx ${mb(r.process.graphics)}/${mb(r.process.graphicsPeak)}`
+  return `${r.name.padEnd(13)} total ${mb(r.total)}  gpu ${mb(r.gpuTotal)} (tex ${mb(r.gpu.textures)} buf ${mb(r.gpu.buffers)} rt ${mb(r.gpu.targets)} canvas ${mb(r.gpu.canvas)})  js ${mb(r.js)}  arrays ${mb(r.arrays)}  wasm ${mb(r.wasm)}  audio ${mb(r.audio)} songs ${JSON.stringify(r.songs)}  (beside it, canvases ${mb(r.drawn ?? 0)})  rss page ${mb(r.process.page)}/${mb(r.process.pagePeak)} gfx ${mb(r.process.graphics)}/${mb(r.process.graphicsPeak)}`
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -389,7 +422,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     query: flag('query') ?? '',
     log: console.log,
   })
-  const { rows, ...rest } = result
+  const { rows, peaks, ...rest } = result
+  for (const [stage, [total, at]] of Object.entries(peaks ?? {})) console.log(`peak ${stage.padEnd(6)} ${mb(total)} MB (${at})`)
   console.log(`PEAK ${mb(result.peak)} MB (${result.peakAt})`)
   if (flags.includes('--owners')) for (const [k, n, b] of rows.at(-1)?.owners ?? []) console.log(`  ${mb(b)} MB  x${n}  ${k}`)
   console.log(JSON.stringify(rest))

@@ -148,3 +148,58 @@ test("another player's unknown vehicle neither throws nor stays unknown", async 
     delete page.document
   }
 })
+
+test('a guest flies the balloon: their copy stays with the owner, who says what it has left', async () => {
+  type Hear = (body: unknown, from: string) => void
+  const ears = new Map<string, Map<string, Hear>>()
+  const portal = (id: string) => {
+    ears.set(id, new Map())
+    return {
+      me: { id },
+      session: {
+        players: [{ id: 'owner' }, { id: 'guest' }],
+        get: () => null,
+        set: async () => {},
+        onChange: () => {},
+        onPlayers: () => {},
+        on: (type: string, f: Hear) => ears.get(id)!.set(type, f),
+        send: (type: string, body: unknown, to: string) => ears.get(to)?.get(type)?.(JSON.parse(JSON.stringify(body)), id),
+      },
+    } as unknown as Portal
+  }
+  const page = globalThis as { document?: unknown }
+  page.document = { documentElement: { classList: { toggle() {} } } }
+  try {
+    const mine = new Together(portal('owner'), () => 'runner')
+    const theirs = new Together(portal('guest'), () => 'runner')
+    const sim = await createSim(world, ['owner', 'guest'], 'runner')
+    const copy = await createSim(world, ['owner', 'guest'], 'runner')
+    const [bag, twin] = [sim, copy].map((s) => {
+      s.state.infiltration = false
+      s.state.zombies = []
+      const v = s.state.vehicles.find((v) => v.bag)!
+      for (const p of Object.values(s.state.players)) Object.assign(p, { x: v.x, y: v.y, z: v.z + 1.4, roof: '', inside: '' })
+      return () => s.state.vehicles.find((v) => v.bag)!
+    })
+    mine.own(sim)
+    theirs.run = mine.run
+    theirs.follow(copy, mine.run!)
+    let worst = 0
+    for (let i = 0; i < 60 * 14; i++) {
+      const command = i === 40 ? { use: true } : i > 60 && i < 460 ? { power: true, yaw: 0.4 } : { yaw: 0.4 }
+      copy.step(theirs.commands(copy, 'guest', command))
+      theirs.frame(copy, 'guest', [], 1 / 60)
+      sim.step(mine.commands(sim, 'owner', {}))
+      mine.frame(sim, 'owner', [], 1 / 60)
+      if (i === 500) bag().bag!.leak = 0.3
+      if (i > 120) worst = Math.max(worst, Math.hypot(bag().x - twin().x, bag().y - twin().y, bag().z - twin().z))
+    }
+    assert.equal(bag().driver, 'guest')
+    assert.equal(copy.state.players.guest.vehicle, 'balloon')
+    assert.ok(bag().y - sim.ground(bag().x, bag().z) > 20, 'it flew')
+    assert.ok(worst < 1.5, 'apart by ' + worst)
+    assert.ok(Math.abs(twin().bag!.leak - 0.3) < 0.01 && Math.abs(twin().bag!.fuel - bag().bag!.fuel) < 0.6)
+  } finally {
+    delete page.document
+  }
+})

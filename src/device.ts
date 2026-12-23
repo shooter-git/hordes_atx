@@ -29,6 +29,8 @@ export async function decodeAudio(c: BaseAudioContext, bytes: ArrayBuffer, rate:
   for (let c = 0; c < buffer.numberOfChannels; c++) {
     const from = buffer.getChannelData(c)
     for (let i = 0; i < out.length; i++) out[i] += from[i] * share
+    // A song in stereo is 34 MB, and the browser may keep it for a long while.
+    free(from)
   }
   return mono
 }
@@ -56,13 +58,18 @@ export async function smallPicture(url: string, share: number) {
   }
 }
 
-/** Let go of a texture's own copy of its pixels once the graphics card has one. */
+/**
+ * Let go of a texture's own copy of its pixels once the graphics card has one. A
+ * canvas must have been drawn for the last time: the browser keeps all of it
+ * for as long as it has a size.
+ */
 export function dropAfterUpload<X extends Texture>(texture: X, small = handheld) {
   if (small)
     texture.onUpdate = () => {
       texture.onUpdate = null
-      const image = texture.image as { close?(): void; data?: ArrayBufferView | null } | undefined
+      const image = texture.image as Partial<HTMLCanvasElement> & { close?(): void; data?: ArrayBufferView | null } | undefined
       image?.close?.()
+      if (image?.getContext) image.width = image.height = 1
       if (image?.data) {
         free(image.data)
         image.data = null
@@ -75,8 +82,8 @@ export function dropAfterUpload<X extends Texture>(texture: X, small = handheld)
 
 /**
  * A KTX2 (BasisLZ) picture without its largest level, a quarter of the memory
- * to unpack. Only the header changes: the level's own bytes stay unread.
- * Anything else comes back as it was.
+ * to unpack. Only the header changes, in the file itself: the level's own bytes
+ * stay, unread. Anything else is left as it was.
  */
 export function dropTopLevel(file: ArrayBuffer) {
   const v = new DataView(file)
@@ -86,18 +93,16 @@ export function dropTopLevel(file: ArrayBuffer) {
     sgdSize = word(72)
   // One flat colour picture, several levels, BasisLZ.
   if (levels < 2 || word(28) || word(32) > 1 || word(36) !== 1 || word(44) !== 1 || !sgdSize) return file
-  const out = file.slice(0),
-    bytes = new Uint8Array(out),
-    w = new DataView(out)
-  w.setUint32(20, word(20) >> 1, true)
-  w.setUint32(24, word(24) >> 1, true)
-  w.setUint32(40, levels - 1, true)
+  const bytes = new Uint8Array(file)
+  v.setUint32(20, word(20) >> 1, true)
+  v.setUint32(24, word(24) >> 1, true)
+  v.setUint32(40, levels - 1, true)
   // 24 bytes a level from byte 80, largest first.
   bytes.copyWithin(80, 104, 80 + levels * 24)
   // The shared tables' own 20-byte header, then 20 bytes a level: slide the
   // header over the largest level's entry.
   bytes.copyWithin(sgd + 20, sgd, sgd + 20)
-  w.setUint32(64, sgd + 20, true)
-  w.setUint32(72, sgdSize - 20, true)
-  return out
+  v.setUint32(64, sgd + 20, true)
+  v.setUint32(72, sgdSize - 20, true)
+  return file
 }
