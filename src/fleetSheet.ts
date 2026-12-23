@@ -1,3 +1,4 @@
+import { dropAfterUpload } from './device'
 import * as T from 'three'
 
 // Number plates, lettering, dials and screens, drawn once with the page's own
@@ -381,5 +382,5 @@ export async function drawLettering() {
   const map = new T.CanvasTexture(canvas)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 8
-  lettering.value = map
+  lettering.value = dropAfterUpload(map)
 }

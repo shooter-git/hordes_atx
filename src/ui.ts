@@ -8,7 +8,9 @@ import { svg, distress } from './symbols'
 import { $, cfg, persist, key, qualityNames, type Input } from './input'
 import { store } from './store'
 import { dist } from './city'
-import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, fitted as kitFitted, vehicleModes, mariachi } from './sim'
+import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, fitted as kitFitted, vehicleModes, mariachi, weapons } from './sim'
+import { balloonName, balloonSpec, wind } from './balloon'
+import { openCraft, sighting, wingMode, wingModes } from './openCraft'
 import { gear as kitGear, kitByName, kits as kitSpecs, modeName } from './upgrades'
 import config from './data/districts.json'
 import gear from './data/gear.json'
@@ -245,14 +247,27 @@ export function settings() {
       persist()
     }
 }
+// How everything is played, and what each kit does: text for when the menu has
+// long been up, fetched apart from it.
+let help: typeof import('./help') | undefined,
+  asked = false
+function words() {
+  asked = true
+  if (!help)
+    void import('./help').then(
+      (m) => {
+        help = m
+        const page = document.getElementById('how')
+        if (page) page.innerHTML = m.help
+      },
+      () => {}
+    )
+}
 export function controls() {
+  words()
   panel(
     'Controls',
-    '<p>Move with WASD. Look with your mouse, fire with left click and aim with right click. Use the wheel or number keys to switch gear. Space brakes while driving.</p>' +
-      '<p>Hold Aim to zoom the game camera. While zoomed, use the wheel, + and ' + minus + ', D-pad up or down, or the Zoom button. On touch, tap Aim again to leave zoom.</p>' +
-      '<p>On touch, drag to look and push the stick fully to sprint. On a pad, use both sticks, RT to fire, LT to aim, X to interact, Y to reload, A to jump or brake, LB / RB for gear, L3 to sprint, View for the map and Start to pause.</p>' +
-      '<p>Upgrade kits wait at real sites across the city, marked as orange triangles on the map. Carry one to the vehicle it fits and Use beside it to fit it. Kits that add equipment put it on Fire: switch with X, D-pad right or a tap on the weapon panel. On the paramotor, Reload drops a flare and X switches the crop duster on and off; a flare lights its fuel. With an ejector seat, Use at speed punches out of the car, which drives on and explodes. A mariachi speaker waits at the Mexic-Arte Museum: pick it up, Use to throw it, and the infected nearby stop to dance. Racks, trailers and the fire truck ladder work from behind the vehicle.</p>' +
-      '<p>Paramotor · County garage roof, San Antonio and 10th. Hold W, Fire, RT or Power to launch and climb. Release to glide. Steer with A/D or the left stick. Tap Space, A or Flare to slow for landing. Holding the brakes too long stalls the wing.</p>' +
+    '<div id="how">' + (help?.help ?? '') + '</div>' +
       Object.keys(cfg.keys)
         .map(
           (k) =>
@@ -276,12 +291,30 @@ export function map(sim: Simulation, p: Player) {
   const w = sim.world,
     s = sim.state
   const path = (a: Point[]) => 'M' + a.map(([x, z]) => Math.round(x) + ',' + Math.round(z)).join(' ')
+  // Room for Zilker Park where the world has it.
+  const park = w.zilker,
+    west = park ? -3600 : -2360,
+    span = 1840 - west
   if (!roads)
     roads =
+      (park
+        ? '<path fill="#1d3a2a" d="' +
+          [...park.outlines('lawn')]
+            .map((l) => path(l) + 'Z')
+            .join('') +
+          '"/>'
+        : '') +
       '<path fill="#114153" d="' +
       w.water.map(path).join('') +
+      (park
+        ? '"/><path stroke="#47564f" stroke-width="5" d="' +
+          park.roads
+            .filter((r) => r.foot)
+            .map((r) => path(r.p))
+            .join('')
+        : '') +
       '"/><path stroke="#566466" stroke-width="8" d="' +
-      w.roads
+      [...w.roads, ...(park?.roads ?? [])]
         .filter((r) => !r.foot)
         .map((r) => path(r.p))
         .join('') +
@@ -296,7 +329,7 @@ export function map(sim: Simulation, p: Player) {
     sim.access.map((a) => dot(a.door, marks.entrance.color, 13)).join('') +
     s.vehicles
       .filter((a) => a.hp > 0)
-      .map((a) => a.wing ? glyph(a.x, a.z, 'wing', marks.wing.color, 31) : dot(a, marks.vehicle.color, 15))
+      .map((a) => a.wing ? glyph(a.x, a.z, 'wing', marks.wing.color, 31) : a.bag ? glyph(a.x, a.z, 'balloon', marks.balloon.color, 31) : dot(a, marks.vehicle.color, 15))
       .join('') +
     s.pickups
       .filter((a) => a.name === ammoCrate)
@@ -347,7 +380,9 @@ export function map(sim: Simulation, p: Player) {
     ')" d="M0 -103L64 55L0 32L-64 55Z" fill="#fff" stroke="#121315" stroke-width="13"/>'
   panel(
     'District map',
-    '<div class="atlas"><div class="survey"><svg viewBox="-2360 -1830 4200 4950" id="atlas" aria-label="Choose a waypoint">' +
+    '<div class="atlas"><div class="survey"><svg viewBox="' +
+      [west, -1830, span, 4950].join(' ') +
+      '" id="atlas" aria-label="Choose a waypoint">' +
       roads +
       markers +
       '</svg><div class="scale"><button id="mapNear" aria-label="Zoom in">+</button><button id="mapFar" aria-label="Zoom out">' + minus + '</button></div><span class="north">' + up + ' N</span></div><div class="directory"><div class="range"><span>Districts</span><output id="shown"></output></div><div class="list">' +
@@ -405,7 +440,7 @@ export function map(sim: Simulation, p: Player) {
   let lastUnit = -1
   function detail() {
     const box = atlas.getBoundingClientRect()
-    const unit = zoom >= 2 ? Math.max(4200 / box.width, 4950 / box.height) / zoom : 0
+    const unit = zoom >= 2 ? Math.max(span / box.width, 4950 / box.height) / zoom : 0
     if (lastUnit === unit || !Number.isFinite(unit)) return
     lastUnit = unit
     // Keep major labels readable without obscuring entire blocks at 8×.
@@ -435,9 +470,9 @@ export function map(sim: Simulation, p: Player) {
   watcher.observe(list)
   show()
   const scale = () => {
-    const width = 4200 / zoom,
+    const width = span / zoom,
       height = 4950 / zoom
-    const x = Math.max(-2360, Math.min(1840 - width, center.x - width / 2))
+    const x = Math.max(west, Math.min(1840 - width, center.x - width / 2))
     const z = Math.max(-1830, Math.min(3120 - height, center.z - height / 2))
     // Keep the centre on the map, so dragging past an edge doesn't build
     // up slack that must be dragged back first.
@@ -513,7 +548,7 @@ export function map(sim: Simulation, p: Player) {
     }
     // Map units per screen pixel: the view fits inside the box.
     const box = atlas.getBoundingClientRect()
-    const unit = Math.max(4200 / zoom / box.width, 4950 / zoom / box.height)
+    const unit = Math.max(span / zoom / box.width, 4950 / zoom / box.height)
     center = { x: drag.from.x - dx * unit, y: 0, z: drag.from.z - dy * unit }
     scale()
   })
@@ -597,7 +632,7 @@ const kitNames = [...Object.values(kitName), mariachi]
 // Every mark the district map draws, by shape and colour, so none is told
 // apart by colour alone; aircraft are vehicles like any other. The legend
 // draws the same glyphs.
-type Shape = 'parking' | 'wing' | 'circle' | 'square' | 'diamond' | 'triangle' | 'ring' | 'arrow'
+type Shape = 'parking' | 'wing' | 'balloon' | 'circle' | 'square' | 'diamond' | 'triangle' | 'ring' | 'arrow'
 const marks: Record<string, { label: string; shape: Shape; color: string }> = {
   you: { label: 'You', shape: 'arrow', color: '#ffffff' },
   infected: { label: 'Infected', shape: 'circle', color: '#ff6340' },
@@ -605,6 +640,7 @@ const marks: Record<string, { label: string; shape: Shape; color: string }> = {
   entrance: { label: 'Entrance', shape: 'circle', color: '#ffce77' },
   parking: { label: 'Parking', shape: 'parking', color: '#3b75db' },
   wing: { label: 'Paramotor', shape: 'wing', color: '#77f1e0' },
+  balloon: { label: 'Hot air balloon', shape: 'balloon', color: '#ffb14a' },
   vehicle: { label: 'Vehicle', shape: 'circle', color: '#7dbada' },
   crate: { label: 'Supply crate', shape: 'square', color: '#ffd34d' },
   cache: { label: 'Ammo cache', shape: 'diamond', color: '#d9c25a' },
@@ -624,6 +660,8 @@ function glyph(x: number, y: number, shape: Shape, color: string, r: number, out
       return `<g transform="translate(${x} ${y}) scale(${r/10})"><rect x="-10" y="-10" width="20" height="20" rx="4" fill="${color}" stroke="#091831" stroke-width="1.5"/><path fill="#fff" pointer-events="none" fill-rule="evenodd" d="M-5 7V-7H1Q6-7 6-2Q6 3 1 3H-1.5V7ZM-1.5-4V0H1Q2.6 0 2.6-2Q2.6-4 1-4Z"/></g>`
     case 'wing':
       return `<g transform="translate(${x} ${y}) scale(${r / 10})" fill="${color}"><path d="M-11 0 Q-10-11 0-11 Q10-11 11 0 Q0-6-11 0"/><path d="M-9-2L0 7L9-2 M0 7V-5" stroke="${color}" stroke-width="1.65" fill="none"/><circle cy="8" r="3"/></g>`
+    case 'balloon':
+      return `<g transform="translate(${x} ${y}) scale(${r / 10})" fill="${color}"><path d="M0-12C-12-12-11-1-3 5H3C11-1 12-12 0-12Z"/><path d="M-2.4 5L-1.8 8M2.4 5L1.8 8" stroke="${color}" stroke-width="1" fill="none"/><rect x="-2.6" y="8" width="5.2" height="3.8" rx=".8"/></g>`
     case 'square':
       return `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${color}"${stroke}/>`
     case 'diamond':
@@ -677,6 +715,7 @@ function legend() {
     item(marks.entrance) +
     item(marks.vehicle) +
     item(marks.wing) +
+    item(marks.balloon) +
     item(marks.crate) +
     item(marks.cache) +
     item(marks.pad) +
@@ -717,6 +756,76 @@ function equipped(v: Vehicle, sim: Simulation) {
     }
   }
 }
+// In a harness: how the wing flies on the small line, what is in the hands on
+// the large one.
+function strapped(v: Vehicle, p: Player, altitude: number, input: Input) {
+  const w = v.wing!,
+    muted = (s: string) => '<span class="muted">' + s + '</span>'
+  const flight = !w.fuel ? 'No fuel' : w.landed ? (v.speed > 0.5 ? (w.throttle > 0.5 ? 'Launch' : 'Runout') :
+    'Hold ' + (input.touch ? 'Power' : input.pad ? 'RB' : key('forward')) + ' to launch') :
+    w.brake > 0.5 ? (v.speed < 7 ? 'Stall' : 'Flare') :
+    w.throttle < 0.05 ? 'Glide' : input.touch ? '' : (w.vy > 0 ? '+' : '') + w.vy.toFixed(1) + ' m/s'
+  return (
+    '<small>' + Math.round(v.speed * 2.237) + ' mph · ' + Math.round(altitude * 3.281) + ' ft · ' + w.fuel.toFixed(1) + ' L' + (flight && ' · ') + flight +
+    (v.dusting ? ' · spraying ' + Math.ceil(v.dust ?? 0) + ' s' : '') + '</small>' +
+    (wingMode(v) === 'flares' ? muted('Flares ') + '<strong>' + (v.flares ?? 0) + '</strong> <b>/</b> ' + muted(String(kitGear.flares.count))
+    : wingMode(v) === 'duster' ? muted('Spray ') + '<strong>' + (v.dusting ? 'on' : 'off') + '</strong> ' + muted(Math.ceil(v.dust ?? 0) + ' s')
+    : inHand(p))
+  )
+}
+// In a basket: where the winds at hand would take it, over what is in the hands.
+const winds = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
+// What Fire works for the pilot of a balloon, and what is left of it.
+function racked(v: Vehicle, p: Player, sim: Simulation) {
+  const muted = (s: string) => '<span class="muted">' + s + '</span>',
+    of = (n: number | undefined, most: number) => '<strong>' + (n ?? 0) + '</strong> <b>/</b> ' + muted(String(most))
+  switch (v.driver === p.id ? wingMode(v) : '') {
+    case 'rimgun':
+      return muted('Rim gun ') + (v.gun!.reload ? 'Reloading' : of(v.gun!.ammo, v.gun!.reserve))
+    case 'bombs':
+      return muted('Bombs ') + of(v.bombs, kitGear.bombs.count) + (sim.predictDrop(p.id)?.low ? ' <strong class="warn">too low</strong>' : '')
+    case 'fireworks':
+      return muted('Fireworks ') + of(v.shells, kitGear.fireworks.count)
+    case 'anchor': {
+      const a = v.bag!.anchor,
+        most = kitGear.anchor.height
+      return muted('Anchor ') + (a ? '<strong>' + (a.on ? 'holding' : a.up ? 'coming up' : 'dropping') + '</strong>'
+        : v.y - sim.support(v.x, v.z, v.y + 0.4).y > most ? muted('· below ' + Math.round(most * 3.281) + ' ft') : '<strong>ready</strong>')
+    }
+    default:
+      return inHand(p)
+  }
+}
+function adrift(v: Vehicle, p: Player, altitude: number, sim: Simulation, input: Input) {
+  const { hours } = sim.state,
+    held = racked(v, p, sim)
+  const b = v.bag!,
+    toward = (up: number) => winds[(Math.round(wind(v.y + up, hours).toward / (Math.PI / 4)) + 16) % 8]
+  const how = b.landed
+    ? b.fuel ? 'Hold ' + (input.touch ? 'Burn' : input.pad ? 'RB' : key('forward')) + ' to rise' : 'No propane'
+    : Math.abs(b.vy) < 0.15 ? 'Level' : (b.vy > 0 ? '+' : '') + b.vy.toFixed(1) + ' m/s'
+  const feet = Math.round(altitude * 3.281) + ' ft',
+    fuel = Math.ceil(b.fuel) + ' L',
+    low = altitude > balloonSpec.look
+  // One line on a phone, where the buttons begin just above it.
+  if (input.touch)
+    return (
+      '<small>' + (b.landed ? '' : feet + ' · ') + how + ' · ' + fuel + (b.leak > 0.02 ? ' · leak ' + Math.ceil(b.leak * 100) + '%' : '') +
+      ' · to ' + toward(0) + ', up ' + toward(balloonSpec.look) + (low ? ', down ' + toward(-balloonSpec.look) : '') + '</small>' + held
+    )
+  return (
+    '<small>' + Math.round(v.speed * 2.237) + ' mph · ' + feet + ' · ' + how + ' · ' + fuel +
+    (b.leak > 0.02 ? ' · leaking ' + Math.ceil(b.leak * 100) + '%' : '') +
+    '<br>Wind to ' + toward(0) + ' · higher ' + toward(balloonSpec.look) + (low ? ' · lower ' + toward(-balloonSpec.look) : '') + '</small>' + held
+  )
+}
+// The weapon in the hands of someone aboard an open craft.
+function inHand(p: Player) {
+  const muted = (s: string) => '<span class="muted">' + s + '</span>',
+    a = p.gear[p.slot]
+  if (weapons[a.name].kind === 'melee') return muted(a.name + ' · no room to swing')
+  return muted(a.name + ' ') + (p.reload ? 'Reloading' : '<strong>' + a.ammo + '</strong> <b>/</b> ' + muted(String(a.reserve)))
+}
 function armed(air: Airframe) {
   const muted = (s: string) => '<span class="muted">' + s + '</span>'
   switch (air.arm ?? 'gun') {
@@ -742,7 +851,7 @@ function armed(air: Airframe) {
 // or a building, along the airframe when stowed or wherever the mount has
 // slewed to under the gun sight. With nothing in reach, 400 m out.
 let sight: HTMLElement | undefined
-function pipper(sim: Simulation, p: Player, camera: Camera, zoomed: boolean) {
+function pipper(sim: Simulation, p: Player, camera: Camera, zoomed: boolean, assisted: boolean) {
   if (!sight) {
     sight = document.createElement('span')
     sight.className = 'pipper'
@@ -777,6 +886,19 @@ function pipper(sim: Simulation, p: Player, camera: Camera, zoomed: boolean) {
       sight.style.top = ((1 - v.y) * 50).toFixed(2) + '%'
     }
   }
+  // From a harness a round keeps the craft's own way: where it will go, once
+  // that is far enough from the reticle to matter.
+  const lead = openCraft(ride) ? sim.lead(p.id, assisted) : undefined
+  if (lead) {
+    const v = new Vector3(lead.x, lead.y, lead.z).project(camera)
+    const off = Math.hypot((v.x * innerWidth) / 2, (v.y * innerHeight) / 2)
+    shown = v.z < 1 && off > 7 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05
+    if (shown) {
+      sight.style.left = ((v.x + 1) * 50).toFixed(2) + '%'
+      sight.style.top = ((1 - v.y) * 50).toFixed(2) + '%'
+    }
+  }
+  sight.classList.toggle('lead', !!lead)
   sight.hidden = !shown
 }
 let crossWide = 1
@@ -793,6 +915,8 @@ export function hud(
     item = p.gear[p.slot],
     now = performance.now()
   $('hud').dataset.player = p.id
+  // A kit in the hands is about to be fitted.
+  if (p.carry && !asked) words()
   $('touch').hidden = !input.touch
   const lens = $('scope')
   const zoomed = focus.progress > 0
@@ -805,19 +929,21 @@ export function hud(
   }
   lens.hidden = !zoomed
   $('zoom-step').hidden = !focus.adjustable
-  const flying = s.vehicles.find((v) => v.id === p.vehicle)?.air
+  const ride = s.vehicles.find((v) => v.id === p.vehicle),
+    flying = ride?.air,
+    own = sighting(p, ride)
   // On a phone in the air, the district box gives way to the aircraft panel;
   // the map still names the district.
   $('bearing').hidden = zoomed
   $('heading').hidden = zoomed || (input.touch && !!flying)
-  const sighted = zoomed || (!p.vehicle && p.aim && p.reload <= 0 && !!sightOf(item.name).line)
-  $('cross').hidden = !!p.vehicle || sighted
+  const sighted = zoomed || (own && p.aim && p.reload <= 0 && !!sightOf(item.name).line)
+  $('cross').hidden = !own || sighted
   if (zoomed && focus.kind === 'round') {
     lens.style.setProperty('--dx', focus.drift.x.toFixed(3))
     lens.style.setProperty('--dy', focus.drift.y.toFixed(3))
   }
   // The crosshair opens with the scatter the next shot would have.
-  if (!sighted && !p.vehicle) {
+  if (!sighted && own) {
     const wide = Math.round(Math.min(1.9, 1 + scatter(p) * 34) * 50) / 50
     if (wide !== crossWide) $('cross').style.setProperty('--wide', String((crossWide = wide)))
   }
@@ -826,17 +952,18 @@ export function hud(
   $('notice').hidden = zoomed && focus.kind !== 'sight'
   if (input.touch) {
     const panel = $('touch')
-    const ride = s.vehicles.find((v) => v.id === p.vehicle)
     const phase = p.rig?.phase
     const jumping = phase === 'freefall' ? 'pull' : phase === 'deploy' || phase === 'canopy' ? 'flare' : ''
-    const driving = ride?.wing ? 'wing' : ride?.air ? 'flying' : jumping || String(!!p.vehicle)
+    const driving = ride?.wing ? 'wing' : ride?.bag ? 'bag' : ride?.air ? 'flying' : jumping || String(!!p.vehicle)
     if (panel.dataset.driving !== driving) {
       panel.dataset.driving = driving
-      panel.querySelector('.fire')!.textContent = ride?.wing ? 'Power' : 'Fire'
-      panel.querySelector('.jump')!.textContent = ride?.wing ? 'Flare' : ride?.air ? 'Up' : ride ? 'Brake' : jumping === 'pull' ? 'Pull' : jumping === 'flare' ? 'Flare' : 'Jump'
+      panel.querySelector('.power')!.textContent = ride?.bag ? 'Burn' : 'Power'
+      panel.querySelector('.jump')!.textContent = ride?.wing ? 'Flare' : ride?.bag ? 'Vent' : ride?.air ? 'Up' : ride ? 'Brake' : jumping === 'pull' ? 'Pull' : jumping === 'flare' ? 'Flare' : 'Jump'
       panel.querySelector('.use')!.textContent = ride ? 'Exit' : 'Use'
       panel.querySelector('.cycle')!.textContent = ride?.air ? 'Down' : 'Swap'
     }
+    const several = String(!!ride && openCraft(ride) && wingModes(ride).length > 1)
+    if (panel.dataset.kits !== several) panel.dataset.kits = several
     const button = panel.querySelector('.aim')
     if (button?.getAttribute('aria-pressed') !== String(p.aim))
       button?.setAttribute('aria-pressed', String(p.aim))
@@ -860,7 +987,7 @@ export function hud(
   if (fitted) {
     const kit = kitByName.get(fitted.name.slice(7))
     info = 3
-    html('notice', fitted.name.slice(7) + ' fitted to the ' + (kit ? kitSpecs[kit].vehicle : 'Grackle') + (kit ? ' &nbsp; / &nbsp; ' + kitSpecs[kit].note : ''))
+    html('notice', fitted.name.slice(7) + ' fitted to the ' + (kit ? (kitSpecs[kit].vehicle === balloonName ? 'balloon' : kitSpecs[kit].vehicle) : 'Grackle') + (kit && help ? ' &nbsp; / &nbsp; ' + help.kitNotes[kit] : ''))
   }
   const note = events.find((e) => e.id === p.id && e.type === 'pickup' && e.name.startsWith('Note:'))
   if (note) {
@@ -885,7 +1012,6 @@ export function hud(
     info = 0.3
     html('notice', 'Fishing ' + Math.floor(((p.fish ?? 0) / kitGear.tackle.time) * 100) + '% &nbsp; / &nbsp; keep still')
   }
-  const ride = s.vehicles.find((v) => v.id === p.vehicle)
   if (ride?.air?.landed && info <= 0) {
     const pad = sim.charger(ride)
     if (pad && ride.air.battery < 1) {
@@ -903,10 +1029,10 @@ export function hud(
     html('notice', 'The Grackle has landed on the pad')
   } else if (word('Recovery requested')) {
     info = 4
-    html('notice', 'Recovery crew dispatched &nbsp; / &nbsp; a rebuilt Grackle reaches the Long Center pad in 30 min')
+    html('notice', 'Recovery crew dispatched &nbsp; / &nbsp; a rebuilt Grackle reaches the Sixth and Guadalupe roof in 30 min')
   } else if (word('Grackle rebuilt')) {
     info = 4
-    html('notice', 'Rebuilt Grackle waiting on the Long Center pad')
+    html('notice', 'Rebuilt Grackle waiting on the Sixth and Guadalupe roof')
   }
   const herd = events.find((e) => e.type === 'pickup' && e.id === 'herd')
   if (herd) {
@@ -961,7 +1087,7 @@ export function hud(
   $('blood').style.opacity = String(Math.max(damage, (30 - p.hp) / 50))
   html('hit', flash > 0 ? svg('hit') : '')
   if (info <= 0) html('notice', '')
-  pipper(sim, p, camera, zoomed && focus.kind !== 'sight')
+  pipper(sim, p, camera, zoomed && focus.kind !== 'sight', input.touch || input.pad)
   if (now - last < 80) return
   last = now
   const here = p.inside ? (sim.access.find((a) => a.id === p.inside)?.door ?? p) : p
@@ -986,16 +1112,13 @@ export function hud(
   const car = s.vehicles.find((v) => v.id === p.vehicle)
   const air = car?.air
   const wing = car?.wing
-  const altitude = air || wing ? Math.max(0, car!.y - sim.support(car!.x, car!.z, car!.y + 0.3).y) : 0
+  const altitude = air || wing || car?.bag ? Math.max(0, car!.y - sim.support(car!.x, car!.z, car!.y + 0.3).y) : 0
   html(
     'ammo',
     wing
-      ? '<small>' + Math.round(car!.speed * 2.237) + ' mph · ' + Math.round(altitude * 3.281) + ' ft · ' +
-        wing.fuel.toFixed(1) + ' L' + (kitFitted(car!, 'duster') ? ' · duster ' + Math.ceil(car!.dust ?? 0) + ' s' + (car!.dusting ? ' on' : '') : '') + (kitFitted(car!, 'flares') ? ' · ' + (car!.flares ?? 0) + ' flares' : '') + '</small>' +
-        (!wing.fuel ? 'No fuel' : wing.landed ? (car!.speed > .5 ? (wing.throttle > .5 ? 'Launch' : 'Runout') :
-          'Hold ' + (input.touch ? 'Power' : input.pad ? 'RT' : key('forward'))) :
-          wing.brake > .5 ? (car!.speed < 7 ? 'Stall' : 'Flare') :
-          wing.throttle < .05 ? 'Glide' : (wing.vy > 0 ? '+' : '') + wing.vy.toFixed(1) + ' m/s')
+      ? strapped(car!, p, altitude, input)
+      : car?.bag
+      ? adrift(car, p, altitude, sim, input)
       : air
       ? '<small>' +
           car!.name +
@@ -1033,7 +1156,7 @@ export function hud(
   )
   // The Use key hint, and the touch Use button, appear only when pressing it
   // would do something; a status line such as 'Grackle inbound' shows alone.
-  const text = wing && (!wing.landed || input.touch) ? '' : sim.prompt(p.id),
+  const text = wing && (!wing.landed || input.touch) || (car?.bag && input.touch && !sim.actionable(p.id)) ? '' : sim.prompt(p.id),
     usable = sim.actionable(p.id)
   html(
     'prompt',
@@ -1095,7 +1218,7 @@ export function hud(
     if (p.inside === a.inside && lootVisible(a.y) && !p.vehicle)
       mark(a, a.ready <= s.hours ? 'Ammo' : 'Ammo · restocking', 60, 1)
   if (!p.vehicle && !p.inside && !p.roof)
-    for (const v of s.vehicles) if (v.hp > 0) mark(v, v.name, v.wing ? 90 : 13, 2.3)
+    for (const v of s.vehicles) if (v.hp > 0) mark(v, v.name, v.wing || v.bag ? 90 : 13, 2.3)
   if (target) {
     if (dist(target, p) < 10) target = undefined
     else {

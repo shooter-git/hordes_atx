@@ -1,3 +1,5 @@
+import { bats } from './bats'
+import { guitarist } from './shores'
 import {cityLamps} from './signArt'
 import {byLattice,latticeClearance} from './lattice'
 import {byFirst} from './firstGrade'
@@ -103,7 +105,7 @@ function boardwalk(group:T.Group,r:Road){
   add(group,b,r.name!)
 }
 
-export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:number,z:number)=>number) {
+export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:number,z:number)=>number,earth?:T.Material) {
   railway(group)
   yield
   if(world.roads.some(isFirst)){
@@ -137,6 +139,13 @@ export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:n
     group.add(lights.mesh(cityLamps))
     yield
   }
+  if(world.roads.some(r=>riverFor(r)===riverPlans.find(p=>p.id!=='lamar'))){
+    const shore=new Batch()
+    guitarist(shore,grade)
+    add(group,shore,'Guitarist statue')
+    group.add(bats())
+    yield
+  }
   const t=world.terrain
   const ground=(x:number,z:number)=>{
     if(byFirst(x,z)||byRiver(x,z)||byLattice(x,z))return grade(x,z)
@@ -145,7 +154,7 @@ export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:n
     const y=(i:number)=>t.heights[i]*(1-a%1)+t.heights[i+1]*(a%1)
     return y(j)*(1-b%1)+y(j+t.cols)*(b%1)
   }
-  group.add(yield* shoring(world,ground))
+  group.add(yield* shoring(world,ground,earth))
   yield
   add(group,parkingLines(world,ground),'West Fifth and south bank parking')
   yield
@@ -158,6 +167,7 @@ export function* bridges(group:T.Group,world:World,asphalt:T.Material,grade:(x:n
   const cells=new Map<number,Point[]>()
   const paths={...world,roads:Object.values(landings.walks).map(p=>({p,w:5.8}))}
   for(const p of banks){
+    if(world.zilker?.has(...p))continue
     // Dense returns inside the spiral are represented by the lower measured crowns.
     if(Math.hypot(p[0]+1473.33,p[1]-948.36)<10.4)continue
     if(byFirst(...p)){

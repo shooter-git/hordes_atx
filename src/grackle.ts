@@ -249,8 +249,12 @@ function propeller() {
 
 // M249 in a fixed-gun configuration: no stock, feed cover up top, carry
 // handle, heat shield, gas tube, folded bipod and the 200-round box on the left.
-function machineGun() {
+export function machineGun() {
   const g = new Batch()
+  drawGun(g)
+  return g.mesh(shell)
+}
+export function drawGun(g: Batch) {
   // Receiver, rear grip and buffer.
   g.box(gunBlack, 0, 0, 0.02, 0.07, 0.11, 0.38)
   g.box(gunBlack, 0, 0.065, 0.0, 0.074, 0.03, 0.3)
@@ -277,7 +281,6 @@ function machineGun() {
   }
   // Hard-mount yoke that clamps the receiver.
   for (const s of [-1, 1]) g.box(metal, s * 0.05, 0.02, -0.05, 0.012, 0.08, 0.06)
-  return g.mesh(shell)
 }
 
 // AN-M14 TH3 incendiary grenade: a 6.4 cm by 14.6 cm grey can with a

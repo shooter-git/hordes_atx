@@ -1,4 +1,20 @@
-import { Vector3, type DirectionalLight, type Group } from 'three'
+import { RedFormat, Vector3, type DirectionalLight, type Group, type WebGLRenderTarget } from 'three'
+import { handheld } from './device'
+
+// A shadow is read from the depth alone, but three.js draws a colour picture
+// beside it, four bytes to a texel. On a phone it gets one: 3 MB less.
+function depthAlone(shadow: DirectionalLight['shadow']) {
+  let map = shadow.map
+  Object.defineProperty(shadow, 'map', {
+    configurable: true,
+    enumerable: true,
+    get: () => map,
+    set(made: WebGLRenderTarget | null) {
+      if (made) made.texture.format = RedFormat
+      map = made
+    },
+  })
+}
 
 // Share the sun map across frames on phones. Only static scenery enters the
 // cached depth pass, so a moving actor can never leave a frozen shadow.
@@ -10,6 +26,7 @@ export class StreetShadow {
 
   configure(light: DirectionalLight, cached: boolean) {
     const { shadow } = light
+    if (handheld) depthAlone(shadow)
     shadow.autoUpdate = !cached
     shadow.camera.layers.set(cached ? 1 : 0)
     this.revision = -1

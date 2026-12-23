@@ -15,17 +15,19 @@
 //   the first vertex of each fixture, kept aside;
 // - the modelled vehicles give up their vertices as they are drawn.
 import * as T from 'three'
+import type { MeshBVH } from 'three-mesh-bvh'
 import { ahead } from './ahead'
 import { asphalt, concrete, Downtown, earth, facade, fixtureHooks } from './downtown'
 import { fleetArrays } from './fleetModel'
 import { free } from './free'
 import { countyGarage } from './garagePlan'
-import { lend } from './lent'
+import { isLent, lend } from './lent'
 import { normals } from './meshMath'
+import { dropTree } from './paving'
 import type { GameView } from './render'
 import type { Simulation } from './sim'
 import { slices } from './slices'
-import { cullDecor, lendIndex, type StreetVisibility } from './streetVisibility'
+import { cullDecor, dropIndex, lendIndex, type StreetVisibility } from './streetVisibility'
 import { uploader } from './upload'
 
 type Piece = [id: string, paint0: number, paint1: number, lamp0: number, lamp1: number]
@@ -53,24 +55,11 @@ function lay(position: T.BufferAttribute, uv: T.TypedArray) {
     uv[i * 2 + 1] = position.array[i * 3 + 2] / 8
   }
 }
-function laid(uv: T.BufferAttribute, position: T.BufferAttribute) {
-  const expected = new Float32Array(uv.count * 2)
-  lay(position, expected)
-  const same = uv.array.every((v, i) => v === expected[i])
-  free(expected)
-  return same
-}
-// And its light follows its shape, but where a garage was cut into it.
-function shaped(into: T.TypedArray, position: T.BufferAttribute, index: T.BufferAttribute) {
+// And its light follows its shape, but where a garage or a street was cut in.
+function shaped(position: T.BufferAttribute, index: T.BufferAttribute, into: T.TypedArray) {
   const found = normals(position.array, index.array)
   into.set(found)
   free(found)
-}
-function plainly(normal: T.BufferAttribute, position: T.BufferAttribute, index: T.BufferAttribute) {
-  const found = normals(position.array, index.array)
-  const same = normal.array.every((v, i) => v === found[i])
-  free(found)
-  return same
 }
 
 export function lighten(view: GameView) {
@@ -87,8 +76,13 @@ export function lighten(view: GameView) {
   function prepare(group: T.Group) {
     const pieces = (group.userData.fixtures as Piece[] | undefined) ?? []
     for (const o of group.children) {
-      if (o instanceof T.Mesh && !(o instanceof T.InstancedMesh)) groundOnly(o)
-      if (!droppable(o) || kept.has(o.geometry)) continue
+      const drop = droppable(o)
+      if (o instanceof T.Mesh && !(o instanceof T.InstancedMesh)) {
+        groundOnly(o)
+        // A block left behind is never drawn again.
+        if (drop || read.has(o.material)) o.geometry.addEventListener('dispose', gone)
+      }
+      if (!drop || kept.has(o.geometry)) continue
       const g = o.geometry
       if (!g.boundingSphere) g.computeBoundingSphere()
       if (!g.boundingBox) g.computeBoundingBox()
@@ -112,6 +106,13 @@ export function lighten(view: GameView) {
     }
   }
 
+  function gone({ target: g }: { target: T.BufferGeometry }) {
+    dropIndex(g)
+    const { boundsTree } = g as { boundsTree?: MeshBVH }
+    if (boundsTree) dropTree(boundsTree)
+    else if (g.index && !isLent(g.index)) free(g.index.array)
+    for (const attribute of Object.values(g.attributes)) free(attribute.array)
+  }
   // Ground: only positions and indices are read again (src/settle.ts, src/paving.ts).
   function groundOnly(o: T.Mesh) {
     const g = o.geometry
@@ -125,9 +126,22 @@ export function lighten(view: GameView) {
     for (const [name, attribute] of Object.entries(g.attributes) as [string, T.BufferAttribute][])
       if (name !== 'position') attribute.onUpload(release)
   }
+  // What `fill` works out needs no keeping, only the vertices that differ from it.
   function give(attribute: T.BufferAttribute, fill: (into: T.TypedArray) => void) {
-    const { array } = attribute
-    lend(attribute, fill)
+    const { array, itemSize: n } = attribute,
+      found = array.slice(),
+      at = new Set<number>()
+    fill(found)
+    // Not in a function of its own: `at` would live as long as what is lent below.
+    for (let i = 0; i < array.length; i++) if (array[i] !== found[i]) at.add((i / n) | 0)
+    free(found)
+    if (at.size > attribute.count / 2) return
+    const places = [...at],
+      own = new Float32Array(places.flatMap((i) => [...array.slice(i * n, i * n + n)]))
+    lend(attribute, (into) => {
+      fill(into)
+      places.forEach((i, k) => into.set(own.subarray(k * n, k * n + n), i * n))
+    })
     free(array)
   }
   // Terrain keeps its arrays, less what can be told from the rest: many tiles
@@ -142,8 +156,8 @@ export function lighten(view: GameView) {
       else grids.set(index.count, [...known, index.array])
     }
     const { position, normal, uv } = attributes as Record<string, T.BufferAttribute>
-    if (laid(uv, position)) give(uv, (into) => lay(position, into))
-    if (index && plainly(normal, position, index)) give(normal, (into) => shaped(into, position, index))
+    give(uv, (into) => lay(position, into))
+    if (index) give(normal, (into) => shaped(position, index, into))
     // Only the far bands' making needed it.
     free(o.userData.coarse?.array)
     delete o.userData.coarse
@@ -172,6 +186,7 @@ export function lighten(view: GameView) {
           groups.push(group)
         }
     if (groups.length) upload(groups)
+    for (const o of city.gardens.children[0]?.children ?? []) if (o instanceof T.Mesh && !(o.geometry instanceof T.InstancedBufferGeometry)) drawnOnly(o)
   }
 
   fixtureHooks.collapse = (mesh, from, to) => {

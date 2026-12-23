@@ -8,7 +8,8 @@ import type { StreetVisibility } from './streetVisibility'
 // Keep a single, compact copy of the 30 m elevation grid per 960 m
 // neighborhood. Changing distance only uploads its visible index ranges.
 // Fine tiles and their raycast geometry remain separate near the camera.
-type Piece = { tile: T.Mesh; start: number; end: number; active: boolean }
+// A piece's triangles count from its first vertex, `base` in its region.
+type Piece = { tile: T.Mesh; triangles: Uint16Array | Uint32Array; base: number; active: boolean }
 type Region = { mesh: T.Mesh; pieces: Piece[] }
 export class TerrainBands extends T.Group {
   private regions: Region[] = []
@@ -42,15 +43,16 @@ export class TerrainBands extends T.Group {
         normals = new Float32Array(count * 3)
       // A region containing several fitted street grids can exceed
       // 65,535 shared vertices.
-      const source = count > 65535 ? new Uint32Array(total) : new Uint16Array(total)
       const pieces: Piece[] = []
-      let end = 0
+      let base = 0
       for (const [m, tile] of members.entries()) {
         const { position, normal, uv: tex } = tile.geometry.attributes
-        const start = end,
-          local = locals[m],
+        const local = locals[m],
           coarse = tile.userData.coarse.array
-        for (let i = 0; i < coarse.length; i++) source[end++] = local[coarse[i]]
+        let next = base
+        for (let i = 0; i < local.length; i++) if (local[i] >= next) next = local[i] + 1
+        const triangles = next - base > 65536 ? new Uint32Array(coarse.length) : new Uint16Array(coarse.length)
+        for (let i = 0; i < coarse.length; i++) triangles[i] = local[coarse[i]] - base
         for (let i = 0; i < local.length; i++) {
           const k = local[i]
           if (k < 0) continue
@@ -62,23 +64,21 @@ export class TerrainBands extends T.Group {
           uv[k * 2 + 1] = tex.array[i * 2 + 1]
         }
         tile.geometry.computeBoundingBox()
-        pieces.push({ tile, start, end, active: false })
+        pieces.push({ tile, triangles, base, active: false })
+        base = next
       }
       free(...locals)
       const g = new T.BufferGeometry()
       g.setAttribute('position', new T.BufferAttribute(xyz, 3))
       g.setAttribute('normal', new T.BufferAttribute(normals, 3))
       g.setAttribute('uv', new T.BufferAttribute(uv, 2))
-      const index = new T.BufferAttribute(source, 1).setUsage(T.DynamicDrawUsage)
+      const index = new T.BufferAttribute(count > 65535 ? new Uint32Array(total) : new Uint16Array(total), 1).setUsage(T.DynamicDrawUsage)
       // The pieces in view, one after another; everything before the first look.
       lend(index, (into) => {
+        const all = !pieces.some((part) => part.active)
         let used = 0
-        for (const part of pieces) {
-          if (!part.active) continue
-          into.set(source.subarray(part.start, part.end), used)
-          used += part.end - part.start
-        }
-        if (!used) into.set(source)
+        for (const { active, triangles, base } of pieces)
+          if (active || all) for (let i = 0; i < triangles.length; i++) into[used++] = triangles[i] + base
       })
       g.setIndex(index)
       g.computeBoundingSphere()
@@ -109,7 +109,7 @@ export class TerrainBands extends T.Group {
         index = g.index!
       let used = 0
       for (const part of pieces) {
-        if (part.active) used += part.end - part.start
+        if (part.active) used += part.triangles.length
       }
       g.setDrawRange(0, used)
       mesh.visible = used > 0

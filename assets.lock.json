@@ -12,6 +12,13 @@
       "title": "Downtown Austin"
     },
     {
+      "path": "public/data/zilker.bin",
+      "license": "ODbL-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
+      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
+      "title": "Downtown Austin"
+    },
+    {
       "path": "public/dusk.webp",
       "license": "own"
     },
@@ -3617,13 +3624,6 @@
       "title": "Downtown Austin"
     },
     {
-      "path": "public/skyline/-3_1_lod1.glb",
-      "license": "ODbL-1.0",
-      "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
-      "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
-      "title": "Downtown Austin"
-    },
-    {
       "path": "public/skyline/-3_2_lod0.glb",
       "license": "ODbL-1.0",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
@@ -4240,16 +4240,12 @@
       "title": "Downtown Austin"
     },
     {
-      "path": "public/surfaces/asphalt_02_diff.ktx2",
-      "license": "CC0-1.0",
-      "source": "https://polyhaven.com/a/asphalt_02",
-      "author": "Poly Haven"
+      "path": "public/surfaces/asphalt_diff.ktx2",
+      "license": "own"
     },
     {
-      "path": "public/surfaces/asphalt_02_nor_gl.ktx2",
-      "license": "CC0-1.0",
-      "source": "https://polyhaven.com/a/asphalt_02",
-      "author": "Poly Haven"
+      "path": "public/surfaces/asphalt_nor.ktx2",
+      "license": "own"
     },
     {
       "path": "public/surfaces/cast.ktx2",
@@ -4263,16 +4259,8 @@
       "title": "Downtown Austin"
     },
     {
-      "path": "public/surfaces/grass_path_2_diff.ktx2",
-      "license": "CC0-1.0",
-      "source": "https://polyhaven.com/a/grass_path_2",
-      "author": "Poly Haven"
-    },
-    {
-      "path": "public/surfaces/grass_path_2_nor_gl.ktx2",
-      "license": "CC0-1.0",
-      "source": "https://polyhaven.com/a/grass_path_2",
-      "author": "Poly Haven"
+      "path": "public/surfaces/leaves.ktx2",
+      "license": "own"
     },
     {
       "path": "public/surfaces/lighting0.png",
@@ -4289,7 +4277,7 @@
       "title": "Downtown Austin"
     },
     {
-      "path": "public/surfaces/pavement.png",
+      "path": "public/surfaces/pavement.webp",
       "license": "ODbL-1.0",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
       "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
@@ -4301,6 +4289,18 @@
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
       "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",
       "title": "Downtown Austin"
+    },
+    {
+      "path": "public/surfaces/turf_diff.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/surfaces/turf_nor.ktx2",
+      "license": "own"
+    },
+    {
+      "path": "public/surfaces/weather.ktx2",
+      "license": "own"
     }
   ]
 }

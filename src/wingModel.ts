@@ -382,7 +382,8 @@ export function wingModel(interior: boolean) {
   return model.clone()
 }
 
-const guide = new T.Vector3()
+const guide = new T.Vector3(),
+  parked = new T.Vector3()
 const span = new T.Object3D()
 function connect(mesh: T.Object3D) {
   mesh.position.lerpVectors(start, end, 0.5)
@@ -391,7 +392,7 @@ function connect(mesh: T.Object3D) {
 }
 const wristAxis = new T.Vector3(0.173, -0.199, 0.311).normalize()
 
-export function animateWing(model: T.Object3D, v: Vehicle, dt: number, aspect = 1.6, pitch = 0) {
+export function animateWing(model: T.Object3D, v: Vehicle, dt: number, aspect = 1.6, pitch = 0, armed = 0) {
   const frame = model.children[0],
     w = v.wing!
   const discover = (name: string) => frame.getObjectByName(name)!
@@ -404,6 +405,14 @@ export function animateWing(model: T.Object3D, v: Vehicle, dt: number, aspect = 
   // span and the sail rotates above the pilot onto its flying attitude.
   deployment.scale.set(0.44 + 0.56 * fill, 0.44 + 0.56 * fill, 0.083 + 0.917 * fill)
   deployment.rotation.set((1 - fill) * 1.55 + w.brake * 0.045, 0, -w.bank * 0.55, 'ZXY')
+  // The pilot swinging after a shot: the frame goes with the body, and the
+  // sail, seven metres up, hardly moves.
+  const sway = w.sway,
+    roll = sway?.roll ?? 0,
+    nod = sway?.nod ?? 0
+  frame.rotation.set(nod * 0.7, 0, 0)
+  deployment.rotation.x -= nod
+  deployment.rotation.z -= roll
   deployment.position.y = 0.118 + 1.072 * fill
   deployment.position.z = 0.49 * (1 - fill)
   // Trim the fabric and suspension together, before the nonuniform
@@ -453,6 +462,12 @@ export function animateWing(model: T.Object3D, v: Vehicle, dt: number, aspect = 
       1.417 - 0.173 * pull,
       -0.448 - 0.032 * narrow + 0.022 * pull
     )
+    // A pilot with a gun in both hands has let the toggles up to their keepers
+    // on the risers, and flies by leaning.
+    const kept = T.MathUtils.smoothstep(armed, 0.1, 0.9)
+    hand.children[0].visible = kept < 0.5
+    discover('upper' + s).visible = kept < 0.5
+    hand.position.lerp(parked.set(guide.x + s * 0.012, guide.y - 0.02, guide.z - 0.035), kept)
     hand.rotation.set(0.28 - 0.13 * pull, s * (-0.29 + 0.44 * narrow), s * (-0.06 + 0.28 * narrow))
     // The elbow follows the end of the tailored sleeve, keeping the upper arm
     // connected to the shoulder in portrait, through a bank and on full flare.

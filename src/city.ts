@@ -25,12 +25,14 @@ import {westWalk} from './bremondPlan'
 import {plazaGrade as countyPlazaGrade} from './plazaGrade'
 import {plazaFixtures,plazaRoof} from './justicePlan'
 import {cathedralWalk} from './cathedralSteps'
+import {inPond,pondBed,waterlooDeck} from './waterlooPlan'
 import {streetSheet,updateStreetHeights} from './streetSheets'
 import {byCourts,byPolice,guardedGround,hasGuarded} from './guardedGround'
 import {avenueLevel} from './eastAvenueLevel'
 import {isStrip} from './eastAvenuePlan'
 import {lowerTurnCut,westSeventhLane} from './sideStreets'
 import {streetDecks} from './streetDecks'
+import { roost,roostVolumes } from './roost'
 import {isUptown,uptownDeck} from './uptownPlan'
 import {civicWalk,civicFixtures} from './guadalupeEastPlan'
 import { isBrazosSixth } from './brazosSixthPlan'
@@ -64,6 +66,7 @@ import {avenueGrade} from './avenueGrade'
 import {ninthPlates,ninthWest} from './ninthPlan'
 import {bakery,offices,tenthObstacles} from './tenthPlan'
 import {resolveBikeway} from './bikeway'
+import {mendGround,shoalDeck} from './shoalSpans'
 import {byLattice,latticeDeck,replacesLattice} from './lattice'
 import {riverDeck,byRiver} from './riverGrade'
 import {riverFor} from './riverPlan'
@@ -160,6 +163,8 @@ export class City {
  private roofs=new Map<string,Building>()
  boundary!:Point[]
  access:Access[]=[]
+ /** How many rooms come before Zilker Park's, where the world has it. */
+ protected firstRooms?:number
  world!:World
  constructor(world:World & {boundary?:Point[]},defer:Defer=atOnce){
   defer(this.founding(world))
@@ -167,8 +172,8 @@ export class City {
  // The indices that walls, roads and water are looked up in.
  protected *founding(world:World & {boundary?:Point[]}):Generator<void,void>{
   world=updateStreetHeights(world)
-  yield
-  this.world=resolveBikeway(world)
+   yield
+   this.world=mendGround(resolveBikeway(world))
   this.hasCapitol=world.buildings.some(b=>b.id===capitol)
   yield
   this.parking=new ParkingIndex(new Set(world.buildings.map(b=>b.id)))
@@ -187,7 +192,7 @@ export class City {
   this.guarded=hasGuarded(world)
   this.freeway=hasFreeway(world)
   this.boundary=world.boundary??bounds
-  this.roads=(world.roads as MapRoad[]).filter(r=>!r.foot)
+  this.roads=[...world.roads as MapRoad[],...world.zilker?.roads??[]].filter(r=>!r.foot)
   for (const p of world.water) for(let i=0,j=p.length-1;i<p.length;j=i++){
     const a=p[i],b=p[j]
     for(let k=Math.floor(Math.min(a[1],b[1])/48);k<=Math.floor(Math.max(a[1],b[1])/48);k++){
@@ -289,6 +294,9 @@ export class City {
   if(takeout!==-1)obstacles.splice(takeout,1,...takeoutObstacles(obstacles[takeout]))
   const patio=obstacles.find(b=>b.id==='484073')
   if(patio)obstacles.push(...patioObstacles(patio))
+  // The Grackle's pad has a stairhouse, a charger and its cells on the roof.
+  const perch=streetDecks.get(roost.id)
+  if(perch&&world.buildings.some(b=>b.id===roost.id))obstacles.push(...roostVolumes(perch.y))
   for(const [i,b] of obstacles.entries()){
    if(i%500===0)yield
    let x0=Infinity,x1=-Infinity,z0=Infinity,z1=-Infinity
@@ -313,13 +321,19 @@ export class City {
  bridge(x:number,z:number,level?:number){
   // A pedestrian can be under a road. Select the nearest deck in height
   // for a moving actor. Initial road placements keep their road priority.
+  const creek=this.world.zilker?.deck(x,z,level)
+  if(creek!==undefined)return creek
   if(this.river&&byRiver(x,z)){
    const y=riverDeck(x,z,level)
    if(y!==undefined)return y
    if(atTrailBridge(x,z)&&within(x,z,spanPolygon,.025))return spanHeight
   }
   if(this.creeks){
-   const y=creekDeck(x,z,level)??creekRoad(x,z,level)
+   const y=creekDeck(x,z,level)??creekRoad(x,z,level)??shoalDeck(x,z,level)
+   if(y!==undefined)return y
+  }
+  if(this.hasCapitol){
+   const y=waterlooDeck(x,z,level)
    if(y!==undefined)return y
   }
   if(this.first&&byFirst(x,z)){
@@ -369,12 +383,16 @@ export class City {
    const h=freewayGround(x,z,level)
    if(h!==undefined)return this.guarded&&byPolice(x,z)?guardedGround(x,z,h):this.boardwalk(x,z,h,level)??h
   }
+  // Zilker Park stands on a finer sheet of its own.
+  const lawn=this.world.zilker?.level(x,z,level)
+  if(lawn!==undefined)return lawn
   const t=this.world.terrain
   const u=clamp((x-t.x)/t.step,0,t.cols-1.00001),v=clamp((z-t.z)/t.step,0,t.rows-1.00001)
   const i=Math.floor(v)*t.cols+Math.floor(u),s=u%1,q=v%1
   const a=t.heights
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)+(this.freeway?avenueLevel(x,z):0)
+  if(this.hasCapitol&&deck===undefined&&surface<pondBed&&inPond(x,z))return pondBed
   if(this.guarded&&deck===undefined&&(byCourts(x,z)||byPolice(x,z)))return guardedGround(x,z,surface)
   if(this.hasCapitol&&deck===undefined){
    if(x> -987&&x< -850&&z>289&&z<420){
@@ -680,7 +698,8 @@ export class City {
   if(h===undefined){
    const plates=setbacks[b.id],[x,z]=b.p[0],t=this.world.terrain
    const u=clamp((x-t.x)/t.step,0,t.cols-1.00001),v=clamp((z-t.z)/t.step,0,t.rows-1.00001),i=Math.floor(v)*t.cols+Math.floor(u)
-   const ground=Math.max(t.heights[i]||0,t.heights[i+1]||0,t.heights[i+t.cols]||0,t.heights[i+t.cols+1]||0)
+   const park=this.world.zilker
+   const ground=park?.has(x,z)?park.bare(x,z)+1:Math.max(t.heights[i]||0,t.heights[i+1]||0,t.heights[i+t.cols]||0,t.heights[i+t.cols+1]||0)
    h=Math.max(b.h,ground+b.h,...(plates?plates.map(s=>s.top):[]))
    this.tops.set(b,h)
   }
@@ -716,8 +735,10 @@ export class City {
  protected outlineGrid(cell:number){
   let g=this.outlines.get(cell)
   if(g)return g
-  const t=this.world.terrain,x0=t.x,z0=t.z
-  const cols=Math.ceil((t.cols-1)*t.step/cell),rows=Math.ceil((t.rows-1)*t.step/cell),top=new Float32Array(cols*rows)
+  // Zilker lies west of the terrain; the cells keep their places.
+  const t=this.world.terrain,west=this.world.zilker?Math.ceil((t.x-this.world.zilker.grid.x)/cell):0
+  const x0=t.x-west*cell,z0=t.z
+  const cols=west+Math.ceil((t.cols-1)*t.step/cell),rows=Math.ceil((t.rows-1)*t.step/cell),top=new Float32Array(cols*rows)
   const mark=(c:number,r:number,h:number)=>{
    if(c<0||r<0||c>=cols||r>=rows)return
    const i=r*cols+c
@@ -774,9 +795,18 @@ export class City {
     line[r*cols+c]=m
    }
   }
+  const park=this.world.zilker
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
    let m=0
    for(let d=0;d<=2*k;d++)if(line[(r+d)*cols+c]>m)m=line[(r+d)*cols+c]
+   if(park){
+    const x=o.x+(c0+c+.5)*cell,z=o.z+(r0+r+.5)*cell
+    if(park.has(x,z)){
+     for(const e of [-.5,.5])for(const f of [-.5,.5])m=Math.max(m,park.bare(x+e*cell,z+f*cell))
+     top[r*cols+c]=m
+     continue
+    }
+   }
    const u=clamp((o.x+(c0+c+.5)*cell-t.x)/t.step,0,t.cols-1.00001),v=clamp((o.z+(r0+r+.5)*cell-t.z)/t.step,0,t.rows-1.00001)
    const i=Math.floor(v)*t.cols+Math.floor(u)
    top[r*cols+c]=Math.max(m,a[i]||0,a[i+1]||0,a[i+t.cols]||0,a[i+t.cols+1]||0)
@@ -851,11 +881,19 @@ export class City {
  }
  addAccess(){
   const spec=districts.access
-  for(const b of [...this.world.buildings].sort((a,b)=>Number(!!b.landmark)-Number(!!a.landmark))){
+  // Rooms chosen before Zilker Park joined the map keep their places; its own
+  // come after them.
+  const park=this.world.zilker
+  const list=[...this.world.buildings].sort((a,b)=>Number(!!b.landmark)-Number(!!a.landmark))
+  for(const [b,edge] of [...list.map(b=>[b,park?.first?.boundary??this.boundary] as const),...park?list.filter(b=>!b.landmark).map(b=>[b,this.boundary] as const):[]]){
+   if(park&&edge===this.boundary){
+    if(!park.has(...b.p[0])||this.access.some(a=>a.id===b.id))continue
+    this.firstRooms??=this.access.length
+   }
    const xs=b.p.map(p=>p[0]),zs=b.p.map(p=>p[1])
    const x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs)
    const x=(x0+x1)/2,z=(z0+z1)/2
-   if(!b.landmark && (!within(x,z,b.p)||Math.min(x1-x0,z1-z0)<spec.minimum || b.h<4 || !within(x,z,this.boundary)||this.access.some(a=>dist(a,{x,z})<spec.distance)))continue
+   if(!b.landmark && (!within(x,z,b.p)||Math.min(x1-x0,z1-z0)<spec.minimum || b.h<4 || !within(x,z,edge)||this.access.some(a=>dist(a,{x,z})<spec.distance)))continue
    let door:Pos|undefined,best=-1
    for(let i=0,j=b.p.length-1;i<b.p.length;j=i++){
     const [ax,az]=b.p[i],[bx,bz]=b.p[j],l=Math.hypot(ax-bx,az-bz)

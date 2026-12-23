@@ -114,15 +114,16 @@ function belowLamar(s: number, d: number, bare: number) {
     const grade = lamar.grade(s, d)
     return blend(bare, grade, clamp((s - 186) / 10) * clamp((249 - s) / 13) * clamp((15 - a) / 6))
   }
-  if (s > 26) return bare
+  if (s > 40) return bare
   // The lower east-west road, bikeway and trail together occupy the
   // north bank below the first arch. The street crosses at station zero.
   const along = s - interpolate(chavezPlan, d)
   const h = interpolate(chavez, d)
+  // The street's fill ends at the abutment, and the bed takes over in the lake.
   const approach = blend(
     bare,
     lamar.grade(s, d) + 0.0036 * Math.min(0, s + 27),
-    clamp((s + 105) / 38) * clamp((19 - a) / 8)
+    clamp((s + 105) / 38) * clamp((19 - a) / 8) * clamp((25 - s) / 4)
   )
   const bank = blend(
     approach,
@@ -132,7 +133,7 @@ function belowLamar(s: number, d: number, bare: number) {
   const ground = blend(
     bank,
     Math.min(bank, blend(h, -1.6, (s - 12) / 10)),
-    clamp((s + 17) / 4) * clamp((25 - s) / 4) * clamp((33 - a) / 11)
+    clamp((s + 17) / 4) * clamp((33 - a) / 11)
   )
   return s < -14
     ? ground

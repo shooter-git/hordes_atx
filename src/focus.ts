@@ -52,9 +52,10 @@ export class CameraFocus {
   get close() {
     return this.scale ** 0.3 / this.scale
   }
-  // gunSight: the pilot is aiming the aircraft's mounted gun.
-  update(p: Player, dt: number, step: ZoomStep = 0, gunSight = false) {
-    const seated = !!p.vehicle && !gunSight
+  // gunSight: the pilot is aiming the aircraft's mounted gun. own: aboard an
+  // open craft, with their own gun in their hands.
+  update(p: Player, dt: number, step: ZoomStep = 0, gunSight = false, own = false) {
+    const seated = !!p.vehicle && !gunSight && !own
     if (p !== this.owner || seated || p.hp <= 0) {
       this.reset()
       this.owner = p

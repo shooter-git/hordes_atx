@@ -1,3 +1,6 @@
+import { besideZilker } from './zilker'
+import { meetStreets, onMeeting } from './seamStreets'
+import { resolveBikeway } from './bikeway'
 import {avenue} from './avenuePlan'
 import { westEighthBounds } from './westEighthRoad'
 import { westTenthBounds } from './westTenthRoad'
@@ -6,7 +9,7 @@ import type { Point, Road, World } from './world'
 import clearance from './data/clearance.json'
 
 type DisplayMap = World & { trees?: Point[], sidewalks?: Road[] }
-type Segment = { road: Road, x: number, z: number, dx: number, dz: number, l2: number, r: number, profile: ReturnType<typeof fittedRoad> }
+type Segment = { road: Road, x: number, z: number, dx: number, dz: number, l2: number, r: number, k: number, profile: ReturnType<typeof fittedRoad> }
 const cells = new WeakMap<World, Map<number, Segment[]>>()
 const key = (i: number, j: number) => i * 4096 + j
 const cell = (v: number) => Math.floor(v / 32)
@@ -19,12 +22,12 @@ function index(world: World) {
   for (const road of world.roads) {
     if ((road as Road & { foot?: boolean }).foot) continue
     const profile = fittedRoad(road)
-    const r = road.w / 2 + .24, pad = profile ? 13 : r
+    const r = road.w / 2 + .24, pad = profile ? 13 : road.meet ? 17 : r
     for (let k = 1; k < road.p.length; k++) {
       const [x, z] = road.p[k - 1], [bx, bz] = road.p[k]
       const dx = bx - x, dz = bz - z, l2 = dx * dx + dz * dz
       if (!l2) continue
-      const segment = { road, x, z, dx, dz, l2, r, profile }
+      const segment = { road, x, z, dx, dz, l2, r, k, profile }
       for (let i = cell(Math.min(x, bx) - pad); i <= cell(Math.max(x, bx) + pad); i++) {
         for (let j = cell(Math.min(z, bz) - pad); j <= cell(Math.max(z, bz) + pad); j++) {
           const id = key(i, j)
@@ -53,22 +56,33 @@ export function inLane(world: World, x: number, z: number, ownRoad?: Road) {
       if (d >= a.profile.offset(s, -a.r+.24) - .24 && d <= a.profile.offset(s, a.r-.24) + .24) return true
       continue
     }
+    if (a.road.meet && t > 0 && t < 1) {
+      const len = Math.sqrt(a.l2)
+      if (onMeeting(a.road, a.k, t * len, (u * a.dz - v * a.dx) / len, .24)) return true
+      continue
+    }
     if ((u - t * a.dx) ** 2 + (v - t * a.dz) ** 2 <= a.r ** 2) return true
   }
   return false
 }
 
 export function clearRoads(world: DisplayMap): DisplayMap {
+  // The edits below count along the first map's own lists.
+  const park = world.zilker
+  // They're the lists as they came, so what the city mends in them comes first.
+  if (park?.first) {
+    const left = besideZilker(clearRoads(resolveBikeway(park.first)), park)
+    return { ...world, ...left, roads: meetStreets(left.roads, park.joins) }
+  }
   const [roads, trees, sidewalks] = clearance.counts
   if (world.roads.length !== roads || world.trees?.length !== trees ||
       world.sidewalks?.length !== sidewalks) return { ...world }
   const removed = new Set(clearance.trees)
-  const edits = clearance.walks as unknown as Record<number, Point[][]>
   return {
     ...world,
     trees: world.trees.filter((_, i) => !removed.has(i)),
     sidewalks: world.sidewalks.flatMap((road, i) => {
-      const parts = edits[i]
+      const parts = (clearance.walks as unknown as Record<number, Point[][]>)[i]
       return parts ? parts.map(p => ({ ...road, p })) : [road]
     })
   }

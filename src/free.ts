@@ -11,5 +11,9 @@ type Freed = ArrayBuffer & { transfer?(size: number): ArrayBuffer }
 export function free(...arrays: (ArrayLike<number> | ArrayBufferView | null | undefined)[]) {
   for (const a of arrays)
     if (ArrayBuffer.isView(a) && a.byteLength && a.buffer instanceof ArrayBuffer && a.byteLength === a.buffer.byteLength)
-      (a.buffer as Freed).transfer?.(0)
+      try {
+        ;(a.buffer as Freed).transfer?.(0)
+      } catch {
+        // The browser keeps some of its own, such as a decoded song's in Safari.
+      }
 }

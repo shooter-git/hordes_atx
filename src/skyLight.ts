@@ -1,0 +1,232 @@
+import * as T from 'three'
+import { finish } from './weathering'
+
+// Austin's sky, sun and haze in one place. The sky dome, the haze on every
+// material and the reflections in the glass all read the same few colours,
+// so a street fades into the sky it stands under.
+//
+// Winter at 30°N: a deep dry blue overhead, a pale band at the horizon that
+// turns warm toward the sun, short copper sunsets and a blue dusk.
+
+type RGB = [number, number, number]
+type Key = { sun: number; zenith: RGB; edge: RGB; glow: RGB; beam: RGB; fill: RGB; bounce: RGB }
+// Sine of the sun's height, then linear colours: overhead, the horizon away
+// from the sun, what the haze adds toward it, the beam, skylight on upward
+// faces, and light thrown back up off pale paving and limestone.
+const keys: Key[] = [
+  { sun: -0.32, zenith: [0.006, 0.01, 0.026], edge: [0.028, 0.034, 0.052], glow: [0, 0, 0], beam: [0.6, 0.76, 1], fill: [0.62, 0.76, 1], bounce: [0.17, 0.16, 0.15] },
+  { sun: -0.17, zenith: [0.013, 0.024, 0.066], edge: [0.055, 0.066, 0.11], glow: [0.12, 0.05, 0.02], beam: [0.6, 0.76, 1], fill: [0.62, 0.76, 1], bounce: [0.17, 0.16, 0.15] },
+  { sun: -0.05, zenith: [0.045, 0.085, 0.165], edge: [0.25, 0.21, 0.22], glow: [0.95, 0.4, 0.11], beam: [1, 0.56, 0.3], fill: [0.78, 0.84, 1], bounce: [0.22, 0.19, 0.17] },
+  { sun: 0.03, zenith: [0.085, 0.165, 0.29], edge: [0.47, 0.38, 0.31], glow: [1.15, 0.55, 0.17], beam: [1, 0.56, 0.27], fill: [0.8, 0.86, 1], bounce: [0.3, 0.24, 0.19] },
+  { sun: 0.16, zenith: [0.1, 0.215, 0.46], edge: [0.55, 0.6, 0.65], glow: [0.75, 0.47, 0.2], beam: [1, 0.76, 0.5], fill: [0.84, 0.91, 1], bounce: [0.37, 0.31, 0.24] },
+  { sun: 0.4, zenith: [0.085, 0.215, 0.5], edge: [0.58, 0.7, 0.8], glow: [0.46, 0.38, 0.25], beam: [1, 0.87, 0.69], fill: [0.83, 0.91, 1], bounce: [0.4, 0.345, 0.275] },
+  { sun: 0.62, zenith: [0.075, 0.2, 0.49], edge: [0.58, 0.71, 0.82], glow: [0.36, 0.32, 0.24], beam: [1, 0.92, 0.79], fill: [0.83, 0.91, 1], bounce: [0.42, 0.365, 0.3] },
+]
+
+export const skyNow = {
+  zenith: new T.Color(),
+  edge: new T.Color(),
+  glow: new T.Color(),
+  beam: new T.Color(),
+  fill: new T.Color(),
+  bounce: new T.Color(),
+}
+// Typed arrays, not Vector3 or Color: three copies those into each material
+// when it makes the shader, but shares anything it doesn't recognise. One
+// write here then reaches every shader in the scene.
+const share = (n: number) => ({ value: new Float32Array(n) as unknown as number[] })
+export const skyUniforms = {
+  hazeSun: share(3),
+  hazeGlow: share(3),
+  hazeEdge: share(3),
+  hazeZenith: share(3),
+}
+
+export function setSky(dir: T.Vector3) {
+  let i = 1
+  while (i < keys.length - 1 && keys[i].sun < dir.y) i++
+  const a = keys[i - 1],
+    b = keys[i],
+    t = T.MathUtils.clamp((dir.y - a.sun) / (b.sun - a.sun), 0, 1)
+  for (const k of ['zenith', 'edge', 'glow', 'beam', 'fill', 'bounce'] as const)
+    skyNow[k].setRGB(...(a[k].map((v, j) => v + (b[k][j] - v) * t) as RGB))
+  dir.toArray(skyUniforms.hazeSun.value)
+  skyNow.glow.toArray(skyUniforms.hazeGlow.value)
+  skyNow.edge.toArray(skyUniforms.hazeEdge.value)
+  skyNow.zenith.toArray(skyUniforms.hazeZenith.value)
+}
+
+// How far the haze brightens toward the sun: a broad warm veil with a tighter
+// core. Shared by the dome and by the haze in front of the buildings.
+export const veil = `
+#ifndef HAZE_VEIL
+#define HAZE_VEIL
+uniform vec3 hazeSun,hazeGlow;
+float hazeVeil(vec3 ray){
+  float mu=max(0.,dot(ray,hazeSun));
+  float wide=mu*mu;wide*=wide;
+  return .42*wide+.58*wide*wide*wide;
+}
+#endif
+`
+export const skyGlsl = `
+${veil}
+uniform vec3 hazeEdge,hazeZenith;
+// The clear sky along a ray, without clouds or the disc.
+#ifdef FINE_DETAIL
+vec3 clearSky(vec3 ray){
+  float up=max(0.,ray.y);
+  float low=exp(-up*4.6);
+  vec3 c=mix(hazeZenith,hazeEdge,low*.86+.14*(1.-up));
+  return c+hazeGlow*hazeVeil(ray)*(.16+.84*exp(-up*2.7));
+}
+#else
+vec3 clearSky(vec3 ray){
+  float up=clamp(ray.y,0.,1.);
+  return mix(hazeEdge,hazeZenith,.9*up*(2.-up));
+}
+#endif
+`
+
+// Haze by true distance, thinner with height, tinted toward the sun. Most of
+// it is worked out at the vertices: a street is painted several times over,
+// so every operation in here is paid for on every layer. The ray is scaled by
+// the mean density along it, for air that thins by e in 420 m: (1-exp(-x))/x,
+// as the first terms of its reciprocal. The camera's own height is already in
+// fogDensity (hazeAt).
+const vertexPars = `
+#ifdef USE_FOG
+  varying vec4 vHaze;
+  #ifdef FOG_EXP2
+    uniform float fogDensity;
+  #endif
+  ${veil}
+#endif`
+// View space back to world axes: v * M is transpose(M) * v.
+const vertexBody = `
+#ifdef USE_FOG
+  vec3 hazeRay=mvPosition.xyz*mat3(viewMatrix);
+  vHaze.w=hazeVeil(hazeRay*inversesqrt(max(1e-6,dot(hazeRay,hazeRay))));
+  #ifdef FOG_EXP2
+    float hazeRise=clamp(hazeRay.y/420.,-1.2,3.);
+    hazeRay*=fogDensity/(1.+hazeRise*(.5+hazeRise*.083333));
+  #endif
+  vHaze.xyz=hazeRay;
+#endif`
+const pars = `
+#ifdef USE_FOG
+  uniform vec3 fogColor;
+  varying vec4 vHaze;
+  #ifndef FOG_EXP2
+    uniform float fogNear;
+    uniform float fogFar;
+  #endif
+  ${veil}
+#endif`
+const body = `
+#ifdef USE_FOG
+  float hazeSquare=dot(vHaze.xyz,vHaze.xyz);
+  #ifdef FOG_EXP2
+    float fogFactor=1.-exp(-hazeSquare);
+  #else
+    float fogFactor=smoothstep(fogNear,fogFar,sqrt(hazeSquare));
+  #endif
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor+hazeGlow*vHaze.w,fogFactor);
+#endif`
+
+/** Density of the air at the camera, which thins by e in 420 m. */
+export const hazeAt = (density: number, y: number) =>
+  density * Math.exp(-T.MathUtils.clamp(y - 30, 0, 900) / 420)
+
+let patched = false
+/** Give every built-in material the haze above. Call before the first draw. */
+export function patchHaze() {
+  if (patched) return
+  patched = true
+  const chunk = T.ShaderChunk as Record<string, string>
+  chunk.fog_pars_vertex = vertexPars
+  chunk.fog_vertex = vertexBody
+  chunk.fog_pars_fragment = pars
+  chunk.fog_fragment = body
+  for (const lib of Object.values(T.ShaderLib) as { uniforms?: Record<string, unknown> }[])
+    if (lib.uniforms?.fogColor) Object.assign(lib.uniforms, { hazeSun: skyUniforms.hazeSun, hazeGlow: skyUniforms.hazeGlow })
+}
+
+// The dome: that sky, high streaks and low fair-weather cloud, the disc,
+// and stars once it is dark. Replaces the fragment half of three's Sky.
+export function dome(material: T.ShaderMaterial) {
+  Object.assign(material.uniforms, skyUniforms)
+  material.vertexShader = `
+varying vec3 vRay;
+void main(){
+  vRay=(modelMatrix*vec4(position,0.)).xyz;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  gl_Position.z=gl_Position.w;
+}`
+  // Phones on the lower settings get softer clouds, under the same sky.
+  finish(material)
+  material.fragmentShader = `
+#ifdef FINE_DETAIL
+#define OCTAVES 5
+#else
+#define OCTAVES 3
+#define FINE_DETAIL
+#endif
+varying vec3 vRay;
+uniform float time,cloudCoverage;
+${skyGlsl}
+float hash12(vec2 p){
+  vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);
+  return fract((q.x+q.y)*q.z);
+}
+float value(vec2 p){
+  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash12(i),hash12(i+vec2(1.,0.)),f.x),mix(hash12(i+vec2(0.,1.)),hash12(i+1.),f.x),f.y);
+}
+float fbm(vec2 p){
+  float s=0.,a=.5;
+  for(int i=0;i<OCTAVES;i++){s+=a*value(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}
+  return s*.96875/(1.-2.*a);
+}
+void main(){
+  vec3 ray=normalize(vRay);
+  vec3 c=clearSky(ray);
+  float day=smoothstep(-.16,.06,hazeSun.y);
+  float mu=max(0.,dot(ray,hazeSun));
+  if(ray.y>.005&&cloudCoverage>0.){
+    vec2 plane=ray.xz/(ray.y+.09);
+    float drift=time*.0006;
+    // Cirrus drawn out along the winds aloft, then puffs well apart.
+    vec2 w=vec2(dot(plane,vec2(.86,.51)),dot(plane,vec2(-.51,.86)));
+    float streak=fbm(vec2(w.x*.75+drift,w.y*2.6)+2.*value(w*.7));
+    float high=smoothstep(.52,.86,streak)*.62;
+    float puffs=fbm(plane*1.55+vec2(drift*2.,4.7));
+    float field=value(plane*.52+11.);
+    float edge=1.02-cloudCoverage*(.62+.5*field);
+    float low=smoothstep(edge,edge+.17,puffs);
+    float thick=smoothstep(edge+.04,edge+.34,puffs);
+    // Toward the sun the rims light up; away from it the tops are white.
+    float rim=pow(mu,14.);
+    vec3 sunlit=mix(vec3(.05,.06,.085),mix(vec3(.98,.62,.42),vec3(1.02,1.,.97),smoothstep(.03,.3,hazeSun.y)),day);
+    vec3 under=mix(hazeEdge*.92,hazeZenith+hazeEdge*.35,.35);
+    vec3 cloud=mix(sunlit,under,thick*.62)+hazeGlow*rim*(1.-.7*thick);
+    float fade=smoothstep(.01,.16,ray.y);
+    c=mix(c,mix(c,sunlit,.75)+hazeGlow*rim*.4,high*fade*(.35+.65*day));
+    c=mix(c,cloud,low*fade*.93);
+    mu*=1.-.9*low*fade;
+  }
+  // Half a degree of disc, softened by the glare around it.
+  c+=vec3(1.,.86,.66)*(9.*smoothstep(.99993,.99997,mu)+.55*pow(mu,900.))*smoothstep(-.03,.02,hazeSun.y);
+  if(day<.7&&ray.y>0.){
+    vec3 q=ray*190.,id=floor(q);
+    float n=hash12(id.xy+id.z*57.3);
+    vec3 at=fract(q)-.5;
+    float star=step(.9925,n)*smoothstep(.34,.0,length(at))*(.25+30.*fract(n*913.)*fract(n*913.)*.05);
+    c+=vec3(.8,.88,1.)*star*(1.-day)*smoothstep(.02,.3,ray.y);
+  }
+  gl_FragColor=vec4(c,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`
+  material.needsUpdate = true
+}

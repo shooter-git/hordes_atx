@@ -5,8 +5,11 @@
 // bones. Loaded behind the menu; until then src/horde.ts draws a stand-in.
 import * as T from 'three'
 import type { ActorLight } from '../actorLight'
+import { free } from '../free'
+import { download, sheet as unpack, unpacker } from '../sheets'
 import { flesh, plainDetail } from './flesh'
 import type { BoneSpec } from './rig'
+import type { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 
 type Level = { vertices: number; indices: number; v: [number, number]; i: [number, number] }
 export type FormHead = {
@@ -40,6 +43,13 @@ export function skinDetail() {
   return detail
 }
 let detailLoading: Promise<void> | undefined
+// One for them all: each has a worker and two copies of the transcoder.
+let loader: Promise<KTX2Loader> | undefined
+/** Lets go of what unpacked the sheets, once every body is here. */
+export function closeSheets() {
+  loader?.then((l) => l.dispose()).catch(() => {})
+  loader = undefined
+}
 
 /** Unpacks <name>.bin. No page needed: the tests read it too. */
 export function readForms(file: ArrayBuffer, decoder: Decoder) {
@@ -90,32 +100,15 @@ export function readForms(file: ArrayBuffer, decoder: Decoder) {
 }
 
 export async function loadModel(name: string, renderer: T.WebGLRenderer, light: ActorLight, small: boolean): Promise<Model> {
-  const [{ MeshoptDecoder }, { KTX2Loader }, file] = await Promise.all([
+  const [{ MeshoptDecoder }, unpacking, file] = await Promise.all([
     import('three/addons/libs/meshopt_decoder.module.js'),
-    import('three/addons/loaders/KTX2Loader.js'),
-    fetch(base() + name + '.bin').then((r) => {
-      if (!r.ok) throw Error(name + '.bin: ' + r.status)
-      return r.arrayBuffer()
-    }),
+    (loader ??= unpacker(renderer)),
+    download(base() + name + '.bin'),
   ])
   await MeshoptDecoder.ready
   const forms = readForms(file, MeshoptDecoder)
-  const loader = new KTX2Loader()
-    .setTranscoderPath(import.meta.env.BASE_URL + 'basis/')
-    .setWorkerLimit(1)
-    .detectSupport(renderer)
-  const sheet = async (file: string, colour: boolean) => {
-    const t = await loader.loadAsync(base() + file + '.ktx2')
-    t.colorSpace = colour ? T.SRGBColorSpace : T.NoColorSpace
-    t.anisotropy = small ? 2 : 8
-    const levels = t.mipmaps as { width: number; height: number }[]
-    // A phone never sees the largest level at its size; don't upload it.
-    if (small && levels.length > 1 && levels[0].width > 1024) {
-      levels.shift()
-      Object.assign(t.image, { width: levels[0].width, height: levels[0].height })
-    }
-    return t
-  }
+  free(new Uint8Array(file))
+  const sheet = (file: string, colour: boolean) => unpack(unpacking, base() + file + '.ktx2', colour, small, 1024)
   detail.value ??= plainDetail()
   detailLoading ??= sheet('flesh-detail', false).then(
     (t) => {
@@ -130,7 +123,6 @@ export async function loadModel(name: string, renderer: T.WebGLRenderer, light: 
     const [map, normalMap] = await Promise.all([sheet(`${name}-${form}-color`, true), sheet(`${name}-${form}-normal`, false)])
     sheets.set(form, { map, normalMap, detail })
   }
-  loader.dispose()
   // Kept for the next creature: a browser drops a shader nothing uses, and
   // making it again as one comes round a corner would stop the picture.
   const spare = new Map<string, Skin[]>()

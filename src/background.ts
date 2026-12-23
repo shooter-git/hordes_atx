@@ -1,3 +1,4 @@
+import { handheld } from './device'
 import { gridPower, redLight } from './gridPower'
 import * as T from 'three'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
@@ -14,6 +15,8 @@ export class Background {
   })
   private configured = false
   private last = ''
+  // Frames since the eye last stood still.
+  private moving = 0
   private drawn = ''
   private size = new T.Vector2()
   private quad = new FullScreenQuad(
@@ -85,9 +88,12 @@ export class Background {
     if (this.last !== key) {
       this.last = key
       this.drawn = ''
+      // 14 MB of a phone's graphics memory, no use to anyone on the move.
+      if (handheld && ++this.moving === 60) this.image.setSize(1, 1)
       r.render(scene, camera)
       return
     }
+    this.moving = 0
     if (key !== this.drawn) {
       this.image.setSize(size.x, size.y)
       this.drawn = key

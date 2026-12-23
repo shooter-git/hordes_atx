@@ -262,9 +262,11 @@ export class Hands extends T.Group {
     this.swung.copy(fistAt).applyQuaternion(out).sub(fistAt)
     return out
   }
+  // How far the gun is put by, 0 to 1. Behind a wheel or a stick: wholly.
+  stowed = 0
   update(p: Player, dt: number, events: Sfx[]) {
     const name = p.gear[p.slot].name, w = weapons[name]
-    this.visible = !p.vehicle && p.hp > 0
+    this.visible = (!p.vehicle || this.stowed < 0.98) && p.hp > 0
     this.cues = []
     if (!this.visible) return
     if (name !== this.nameHeld || this.ready !== arsenalReady()) this.hold(name)
@@ -272,6 +274,12 @@ export class Hands extends T.Group {
     h.update(p, dt, events)
     this.cues = h.cues
     this.position.copy(h.position)
+    // Let hang on its sling while the hands are on the brakes.
+    if (p.vehicle && this.stowed) {
+      const down = this.stowed * this.stowed * (3 - 2 * this.stowed)
+      this.position.y -= 0.42 * down
+      this.position.z += 0.1 * down
+    }
     this.quaternion.copy(h.quaternion)
     this.held.visible = h.held
     if (h.flash) {

@@ -1,8 +1,11 @@
+import { withoutZilker } from './zilker'
 import { landings } from './landingPlan'
 import * as T from 'three'
-import { grove } from './trees'
+import { grove, Planting } from './trees'
 import { within } from './city'
 import { Batch, random, type V } from './mesh'
+import { normals, sphere } from './meshMath'
+import { finish, weather } from './weathering'
 import { atOnce } from './slices'
 import { inLane } from './clearance'
 import type { World, Point } from './world'
@@ -178,14 +181,125 @@ function riparian(stand: Stand[], ground: (x: number, z: number) => number) {
 // Only small visual additions at the waterline. Heights are sampled from the
 // world DEM and all distances are metres. No path or water collision changes.
 export const embankment = (world: World, ground: (x: number, z: number) => number) => atOnce(shoring(world, ground))
+
+/** The strip of bank between the coarse terrain and the water, in the ground's own material. */
+class Skirt {
+  private at: number[] = []
+  private uv: number[] = []
+  readonly idx: number[] = []
+  private posts = new Map<number, number>()
+  /** A post is shared by the lengths on both sides of it, so that no seam shows between them. */
+  post(id: number, [x, y, z]: V, u = x, v = z) {
+    let k = this.posts.get(id)
+    if (k === undefined) {
+      this.posts.set(id, (k = this.at.length / 3))
+      this.at.push(x, y, z)
+      this.uv.push(u / 8, v / 8)
+    }
+    return k
+  }
+  geometry() {
+    const g = new T.BufferGeometry(),
+      position = new Float32Array(this.at),
+      index = new (position.length / 3 > 65535 ? Uint32Array : Uint16Array)(this.idx)
+    const n = normals(position, index),
+      packed = new Int8Array((n.length / 3) * 4)
+    for (let i = 0, k = 0; i < n.length; i += 3, k += 4) for (let j = 0; j < 3; j++) packed[k + j] = Math.round(n[i + j] * 127)
+    g.setAttribute('position', new T.BufferAttribute(position, 3))
+    g.setAttribute('normal', new T.BufferAttribute(packed, 4, true))
+    g.setAttribute('uv', new T.BufferAttribute(new Float32Array(this.uv), 2))
+    g.setIndex(new T.BufferAttribute(index, 1))
+    g.boundingSphere = sphere(position)
+    return g
+  }
+}
+
+/** Small things by the water. The renderer asks here before it goes through the children. */
+class Near extends T.Group {
+  readonly isLOD = true
+  readonly autoUpdate = true
+  update(camera: T.Camera) {
+    for (const o of this.children) {
+      const { center, radius } = (o as T.Mesh).geometry.boundingSphere!
+      o.visible = camera.position.distanceToSquared(center) < (400 + radius) ** 2
+    }
+  }
+}
+
+/** Limestone by the water, marked in its first pattern coordinate, and the reeds beside it. */
+function stones() {
+  const m = finish(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }))
+  m.onBeforeCompile = (s) => {
+    s.uniforms.weatherMap = weather
+    s.vertexShader =
+      'varying vec4 bankPoint;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n bankPoint=vec4(position,uv.x);')
+    s.fragmentShader =
+      'varying vec4 bankPoint;uniform sampler2D weatherMap;\n' +
+      s.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          `
+      #include <color_fragment>
+      float rocky=step(.5,bankPoint.w),relief=0.;
+      vec3 facet=normalize(cross(dFdx(bankPoint.xyz),dFdy(bankPoint.xyz))+vec3(1e-7));
+      {
+        // Level faces are read from above, steep ones along their own run.
+        vec2 run=normalize(vec2(facet.z,-facet.x)+vec2(1e-6,0.));
+        float level=step(.6,abs(facet.y));
+        vec2 on=mix(vec2(dot(bankPoint.xz,run),bankPoint.y*1.6),bankPoint.xz,level);
+        vec3 pit=texture2D(weatherMap,on/.83).rgb;
+        vec3 worn=texture2D(weatherMap,on/3.1+.37).rgb;
+        // Beds a hand high, wandering, and washed out on top.
+        float bed=bankPoint.y*7.5+1.6*worn.g+.4*sin(bankPoint.x*1.3+bankPoint.z);
+        float seam=pow(abs(cos(bed)),9.)*(1.-.75*level);
+        relief=.12*pit.r+1.1*worn.g+.4*pit.g-.7*seam;
+        vec3 stone=diffuseColor.rgb*(.42+.3*pit.r+.4*pit.g+.6*worn.g)*(1.-.42*seam);
+        // Grey lichen above, iron stain where the rain runs.
+        stone=mix(stone,vec3(.2,.205,.185)*(.7+.6*pit.r),level*smoothstep(.5,.68,worn.g)*.55);
+        stone=mix(stone,stone*vec3(1.06,.9,.72),(1.-level)*worn.b);
+        diffuseColor.rgb=mix(diffuseColor.rgb,stone,rocky);
+      }
+      float dry=smoothstep(.09,.48,bankPoint.y);
+      diffuseColor.rgb*=mix(vec3(.42,.47,.45),vec3(1.),dry);
+    `
+        )
+        .replace(
+          '#include <normal_fragment_maps>',
+          `
+      #include <normal_fragment_maps>
+      #ifdef FINE_DETAIL
+      if(rocky>.5){
+        vec3 px=dFdx(vViewPosition),py=dFdy(vViewPosition),flat3=normalize(cross(px,py));
+        normal=normalize(mix(normal,flat3*sign(dot(flat3,normal)),.45));
+        // Pits and beds stand out of the light a little; none of it past a few metres.
+        vec2 rise=vec2(dFdx(relief),dFdy(relief))*.035*(1.-smoothstep(9.,30.,length(vViewPosition)));
+        vec3 r1=cross(py,normal),r2=cross(normal,px);
+        float area=dot(px,r1);
+        normal=normalize(abs(area)*normal-sign(area)*(rise.x*r1+rise.y*r2));
+      }
+      #endif
+    `
+        )
+  }
+  return m
+}
+
 /** Yields between stretches of shore. */
-export function* shoring(world: World, ground: (x: number, z: number) => number): Generator<void, T.Group> {
+export function* shoring(
+  world: World,
+  ground: (x: number, z: number) => number,
+  earth: T.Material = new T.MeshStandardMaterial()
+): Generator<void, T.Group> {
   const group = new T.Group()
   group.name = 'Lady Bird Lake margins'
-  const stand = riverStand(world, ground)
+  // The first map's shore is laid out as it was before the park joined it.
+  const park = world.zilker,
+    first = withoutZilker(world)
+  const stand = riverStand(first, ground)
   if (stand.length) group.add(riparian(stand, ground))
   yield
-  const east = eastStand(world, ground)
+  const east = eastStand(first, ground)
   yield
   if (east.length) {
     const canopy = riparian(east, ground)
@@ -193,225 +307,213 @@ export function* shoring(world: World, ground: (x: number, z: number) => number)
     group.add(canopy)
   }
   yield
-  const vegetation = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
-  vegetation.onBeforeCompile = (s) => {
-    s.vertexShader =
-      'varying vec3 bankPoint;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n bankPoint=position;')
-    s.fragmentShader =
-      'varying vec3 bankPoint;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `
-      #include <color_fragment>
-      vec3 patchCoord=floor(bankPoint*vec3(8.,21.,8.));
-      float fleck=fract(sin(dot(patchCoord,vec3(13.456,39.992,29.56)))*142.074);
-      float dry=smoothstep(.09,.48,bankPoint.y);
-      diffuseColor.rgb*=mix(vec3(.38,.49,.48),vec3(1.),dry);
-      diffuseColor.rgb*=1.+.31*(fleck-.5)*(1.-smoothstep(7.,65.,distance(bankPoint,cameraPosition)));
-    `
-      )
-  }
-  const rnd = random(36072)
-  // Keep shrubs, rock outcrops and reed clusters away from decks, trails
-  // and boat landings. Rail centreline comes from the existing OSM extract.
-  const keepClear = {
-    ...world,
-    roads: [
-      ...world.roads
-        .filter((r) => r.bridge != null || r.foot)
-        .map((r) => ({ ...r, foot: false, w: r.w + 4.8 })),
-      { p: shore.track as Point[], w: 10 },
-      ...Object.values(landings.walks).map((p) => ({ p, w: 5.8 })),
-      ...districts.docks.map(([x, z]) => ({
-        p: [
-          [+x - 0.5, +z],
-          [+x + 0.5, +z],
-        ] as Point[],
-        w: 15,
-      })),
-    ],
-  }
-  const cellIndices = new Map<Batch, { continuous: number[]; detail: number[] }>()
-  const cells = new Map<number, Batch>()
-  const cluster = (x: number, z: number) => {
-    const key = Math.floor(x / 640) * 1000 + Math.floor(z / 640)
-    if (!cells.has(key)) cells.set(key, new Batch())
-    return cells.get(key)!
-  }
-  const dry = (x: number, z: number) =>
-    !inLane(keepClear, x, z) &&
-    !inLane(world, x, z) &&
-    !landings.docks.some((d) => within(x, z, d.p, 1.4))
-  const palette = [0x8f8b77, 0xa69371, 0x93866d, 0x847b6a, 0xad9e82]
-  // Irregular, weathered limestone slabs with a darker undercut.
-  function outcrop(g: Batch, x: number, y: number, z: number, r: number) {
-    const first = g.pos.length / 3
-    const color = palette[Math.floor(rnd() * palette.length)]
-    const twist = rnd() * 6.28,
-      scale = 0.32 + 0.36 * rnd()
-    for (let j = 0; j < 6; j++) {
-      const t = twist + (j * Math.PI) / 3,
-        u = Math.cos(t) * r,
-        v = Math.sin(t) * r
-      const w = 0.69 + 0.21 * rnd()
-      g.vertex(x + u, y - 0.43 * r, z + v * 0.85, 0x5b584f)
-      g.vertex(x + u * w, y + scale * r * (0.67 + 0.35 * rnd()), z + v * w * 0.76, color)
-      const a = first + j * 2,
-        b = first + ((j + 1) % 6) * 2
-      g.idx.push(a, a + 1, b, b, a + 1, b + 1)
+  const vegetation = stones()
+  type Cell = { skirt: Skirt; stones: Batch; plants: Planting }
+  const cell = (): Cell => ({ skirt: new Skirt(), stones: new Batch(), plants: new Planting() })
+  const cells = new Map<number, Cell>()
+  function* dress(world: World, rnd: () => number, mine: (x: number, z: number) => boolean, later: boolean): Generator<void> {
+    // Keep shrubs, rock outcrops and reed clusters away from decks, trails
+    // and boat landings. Rail centreline comes from the existing OSM extract.
+    const keepClear = {
+      ...world,
+      roads: [
+        ...world.roads
+          .filter((r) => r.bridge != null || r.foot)
+          .map((r) => ({ ...r, foot: false, w: r.w + 4.8 })),
+        { p: shore.track as Point[], w: 10 },
+        ...Object.values(landings.walks).map((p) => ({ p, w: 5.8 })),
+        ...districts.docks.map(([x, z]) => ({
+          p: [
+            [+x - 0.5, +z],
+            [+x + 0.5, +z],
+          ] as Point[],
+          w: 15,
+        })),
+      ],
     }
-    for (let j = 1; j < 5; j++) g.idx.push(first + 1, first + 2 * j + 3, first + 2 * j + 1)
-  }
-  function rush(g: Batch, x: number, y: number, z: number, r: number) {
-    const turn = rnd() * Math.PI * 2
-    const bright = rnd() > 0.41
-    for (let j = 0; j < 7; j++) {
-      const t = turn + j * 2.39996,
-        dx = Math.cos(t),
-        dz = Math.sin(t)
-      const w = 0.048 + r * 0.068
-      const u = x + dx * r * 0.32,
-        v = z + dz * r * 0.32
-      const tipX = u + dx * r * 0.27 + 0.13,
-        tipZ = v + dz * r * 0.18 + 0.045
-      const high = y + r * (0.43 + 0.84 * rnd())
-      const k = g.pos.length / 3
-      g.vertex(u + w * dz, y - 0.23, v - w * dx, 0x39452c)
-      g.vertex(u - w * dz, y - 0.23, v + w * dx, 0x435030)
-      g.vertex(tipX, high, tipZ, bright ? 0xa89c51 : 0x7e924b)
-      g.idx.push(k, k + 1, k + 2)
+    const spare = cell()
+    const cluster = (x: number, z: number) => {
+      // Laid out all the same, so that the rest of this shore stays as it was.
+      if (!mine(x, z)) return spare
+      const key = Math.floor(x / 640) * 1000 + Math.floor(z / 640)
+      if (!cells.has(key)) cells.set(key, cell())
+      return cells.get(key)!
     }
-  }
-  // Follow the exact lake ring and give consecutive strips common end
-  // points. Cover negative DEM samples on the dry side of coarse cells.
-  for (const ring of world.water) {
-    const path: Point[] = []
-    for (let j = 0; j < ring.length; j++) {
-      const [x, z] = ring[j],
-        [X, Z] = ring[(j + 1) % ring.length]
-      const n = Math.ceil(Math.hypot(X - x, Z - z) / 4.45)
-      for (let k = 0; k < n; k++) path.push([x + ((X - x) * k) / n, z + ((Z - z) * k) / n])
-    }
-    const fit = ([x, z]: Point, i: number) => {
-      const [a, b] = path[(i + path.length - 1) % path.length],
-        [c, d] = path[(i + 1) % path.length]
-      if (x < -2350 || x > 680 || z < 410 || z > 2850) return { row: [] as V[], u: 0, v: 0, clear: false }
-      const len = Math.hypot(c - a, d - b) || 1
-      const u = (b - d) / len,
-        v = (c - a) / len
-      const clear = dry(x, z)
-      const wave = 0.11 * Math.sin(x * 0.43 + z * 0.23) + 0.068 * rnd()
-      const row: V[] = []
-      for (const r of [0, 1.23, 3.6, 7.5, 10.5]) {
-        const X = x + u * r,
-          Z = z + v * r
-        // Terminate the skirt before crossing a deck, path or tight bend.
-        if (!dry(X, Z)) break
-        const rough = r < 4
-        let y = ground(X, Z)
-        if (rough) y = Math.max(y + 0.11 + wave, 0.23 + 0.026 * r + wave)
-        else if (r < 4) y = Math.max(y - 0.055, 0.094)
-        else if (r < 8) y = Math.max(y - 0.075, 0.02)
-        else y -= 0.26
-        row.push([X, y, Z])
+    const dry = (x: number, z: number) =>
+      !inLane(keepClear, x, z) &&
+      !inLane(world, x, z) &&
+      !landings.docks.some((d) => within(x, z, d.p, 1.4))
+    const palette = [0x8f8b77, 0xa69371, 0x93866d, 0x847b6a, 0xad9e82]
+    // Irregular, weathered limestone slabs with a darker undercut.
+    function outcrop(g: Batch, x: number, y: number, z: number, r: number) {
+      const first = g.pos.length / 3
+      const color = palette[Math.floor(rnd() * palette.length)]
+      const twist = rnd() * 6.28,
+        scale = 0.32 + 0.36 * rnd()
+      for (let j = 0; j < 6; j++) {
+        const t = twist + (j * Math.PI) / 3,
+          u = Math.cos(t) * r,
+          v = Math.sin(t) * r
+        const w = 0.69 + 0.21 * rnd()
+        // On the park's steep banks each foot goes down to its own ground.
+        const foot = y - 0.43 * r
+        g.vertex(x + u, later ? Math.min(foot, park!.bare(x + u, z + v * 0.85) - 0.2) : foot, z + v * 0.85, 0x5b584f, 1)
+        g.vertex(x + u * w, y + scale * r * (0.67 + 0.35 * rnd()), z + v * w * 0.76, color, 1)
+        const a = first + j * 2,
+          b = first + ((j + 1) % 6) * 2
+        g.idx.push(a, a + 1, b, b, a + 1, b + 1)
       }
-      return { row, u, v, clear }
+      for (let j = 1; j < 5; j++) g.idx.push(first + 1, first + 2 * j + 3, first + 2 * j + 1)
     }
-    const profile: ReturnType<typeof fit>[] = []
-    for (const [i, p] of path.entries()) {
-      if (i % 200 === 199) yield
-      profile.push(fit(p, i))
+    function rush(g: Batch, x: number, y: number, z: number, r: number) {
+      const turn = rnd() * Math.PI * 2
+      const bright = rnd() > 0.41
+      for (let j = 0; j < 7; j++) {
+        const t = turn + j * 2.39996,
+          dx = Math.cos(t),
+          dz = Math.sin(t)
+        const w = 0.048 + r * 0.068
+        const u = x + dx * r * 0.32,
+          v = z + dz * r * 0.32
+        const tipX = u + dx * r * 0.27 + 0.13,
+          tipZ = v + dz * r * 0.18 + 0.045
+        const high = y + r * (0.43 + 0.84 * rnd())
+        const k = g.pos.length / 3
+        g.vertex(u + w * dz, y - 0.23, v - w * dx, 0x39452c)
+        g.vertex(u - w * dz, y - 0.23, v + w * dx, 0x435030)
+        g.vertex(tipX, high, tipZ, bright ? 0xa89c51 : 0x7e924b)
+        g.idx.push(k, k + 1, k + 2)
+      }
     }
-    let drift = 0.5
-    for (let j = 0; j < path.length; j++) {
-      if (j % 200 === 0) yield
-      const [x, z] = path[j]
-      if (x < -2320 || x > 640 || z < 430 || z > 2810) continue
-      const { row, u, v, clear } = profile[j],
-        next = profile[(j + 1) % path.length].row
-      if (!row.length || !next.length) continue
-      if (Math.abs(row[0][1]) > 6.2 || Math.abs(next[0][1]) > 6.2) continue
-      const g = cluster(x, z)
-      if (!cellIndices.has(g)) cellIndices.set(g, { continuous: [], detail: [] })
-      const parts = cellIndices.get(g)!
-      g.idx = parts.continuous
-      const colors = [0x655b47, 0x847c4c, 0x737c39, 0x84914c, 0x827e49]
-      const k = g.pos.length / 3
-      for (let i = 0; i < Math.min(row.length, next.length); i++) {
-        if (i > 0 && Math.hypot(row[i][0] - next[i][0], row[i][2] - next[i][2]) > 7.5) break
-        g.vertex(...row[i], colors[i], 0, 0, 0.77 + 0.34 * rnd())
-        g.vertex(...next[i], colors[i], 0, 0, 0.77 + 0.34 * rnd())
-        if (i > 0) {
-          const t = k + i * 2
-          g.idx.push(t - 2, t - 1, t, t, t - 1, t + 1)
+    const bare = later ? (x: number, z: number) => park!.bare(x, z) : ground
+    // Follow the exact lake ring and give consecutive strips common end
+    // points. Cover negative DEM samples on the dry side of coarse cells.
+    for (const ring of world.water) {
+      const path: Point[] = []
+      for (let j = 0; j < ring.length; j++) {
+        const [x, z] = ring[j],
+          [X, Z] = ring[(j + 1) % ring.length]
+        const n = Math.ceil(Math.hypot(X - x, Z - z) / 4.45)
+        for (let k = 0; k < n; k++) path.push([x + ((X - x) * k) / n, z + ((Z - z) * k) / n])
+      }
+      const fit = ([x, z]: Point, i: number) => {
+        const [a, b] = path[(i + path.length - 1) % path.length],
+          [c, d] = path[(i + 1) % path.length]
+        if (later ? !mine(x, z) || x < -2960 : x < -2350 || x > 680 || z < 410 || z > 2850)
+          return { row: [] as V[], u: 0, v: 0, clear: false }
+        const len = Math.hypot(c - a, d - b) || 1
+        const u = (b - d) / len,
+          v = (c - a) / len
+        const clear = dry(x, z)
+        const wave = 0.11 * Math.sin(x * 0.43 + z * 0.23) + 0.068 * rnd()
+        const row: V[] = []
+        for (const r of [0, 1.23, 3.6, 7.5, 10.5]) {
+          const X = x + u * r,
+            Z = z + v * r
+          // Terminate the skirt before crossing a deck, path or tight bend.
+          if (!dry(X, Z)) break
+          const rough = r < 4
+          let y = bare(X, Z)
+          if (rough) y = Math.max(y + 0.11 + wave, 0.23 + 0.026 * r + wave)
+          else if (r < 4) y = Math.max(y - 0.055, 0.094)
+          else if (r < 8) y = Math.max(y - 0.075, 0.02)
+          else y -= 0.26
+          row.push([X, y, Z])
+        }
+        return { row, u, v, clear }
+      }
+      const profile: ReturnType<typeof fit>[] = []
+      for (const [i, p] of path.entries()) {
+        if (i % 200 === 199) yield
+        profile.push(fit(p, i))
+      }
+      let drift = 0.5
+      for (let j = 0; j < path.length; j++) {
+        if (j % 200 === 0) yield
+        const [x, z] = path[j]
+        if (!later && (x < -2320 || x > 640 || z < 430 || z > 2810)) continue
+        const { row, u, v, clear } = profile[j],
+          next = profile[(j + 1) % path.length].row
+        if (!row.length || !next.length) continue
+        if (Math.abs(row[0][1]) > 6.2 || Math.abs(next[0][1]) > 6.2) continue
+        const { skirt, stones: g, plants } = cluster(x, z)
+        // The park's own sheet of ground runs on under the water.
+        if (!later) {
+          const post = (n: number, i: number, p: V) => skirt.post((n % path.length) * 8 + i, p)
+          for (let i = 0; i < Math.min(row.length, next.length); i++) {
+            if (i > 0 && Math.hypot(row[i][0] - next[i][0], row[i][2] - next[i][2]) > 7.5) break
+            // Each corner once had a shade of its own. What follows still counts on the numbers.
+            rnd()
+            rnd()
+            if (i > 0) {
+              const [a, b, c, d] = [post(j, i - 1, row[i - 1]), post(j + 1, i - 1, next[i - 1]), post(j, i, row[i]), post(j + 1, i, next[i])]
+              skirt.idx.push(a, c, b, c, d, b)
+            }
+          }
+          // Wet face at the seam between the lake and sloped terrain. Its
+          // pattern runs on from the bank's instead of straight down.
+          const foot = (n: number, [X, , Z]: V) =>
+            skirt.post((n % path.length) * 8 + 7, [X, -0.51, Z], X - 0.6 * profile[n % path.length].u, Z - 0.6 * profile[n % path.length].v)
+          const [a, b, c, d] = [post(j, 0, row[0]), post(j + 1, 0, next[0]), foot(j, row[0]), foot(j + 1, next[0])]
+          skirt.idx.push(a, b, c, c, b, d)
+        }
+        if (!clear || row[0][1] > 3.7) continue
+        drift = 0.74 * drift + 0.26 * rnd()
+        if (drift > 0.51 || rnd() < 0.17) {
+          outcrop(g, x, row[0][1] - 0.117, z, 0.49 + rnd() * 0.93)
+          if (rnd() < 0.4)
+            outcrop(
+              g,
+              x - u * 0.72 - v * 0.81,
+              row[0][1] - 0.26,
+              z - v * 0.72 + u * 0.81,
+              0.47 + rnd() * 0.59
+            )
+        } else {
+          for (let i = 0; i < 2; i++) {
+            const offset = 0.68 * rnd()
+            rush(
+              g,
+              x + u * offset - v * i * 0.547,
+              row[0][1] - 0.027,
+              z + v * offset + u * i * 0.547,
+              0.47 + rnd() * 0.76
+            )
+          }
+        }
+        // The park's own banks are mown to the rocks.
+        if (row.length < 3 || later) continue
+        const [X, Y, Z] = row[rnd() < 0.64 ? 2 : 1]
+        if (rnd() < 0.38) {
+          const size = 0.43 + rnd() * 1.05
+          // Two numbers more, for a tone and a turn that leaves do not need.
+          rnd()
+          rnd()
+          plants.shrub([X, Y - 0.1, Z], size * 1.05, size * 1.5)
+          if (rnd() < 0.53) rush(g, X - v * size, Y, Z + u * size, size * 0.81)
         }
       }
-      // Wet face at the seam between the lake and sloped terrain.
-      g.quad(row[0], next[0], [next[0][0], -0.51, next[0][2]], [x, -0.51, z], 0x62513e)
-      g.idx = parts.detail
-      if (!clear || row[0][1] > 3.7) continue
-      drift = 0.74 * drift + 0.26 * rnd()
-      if (drift > 0.51 || rnd() < 0.17) {
-        outcrop(g, x, row[0][1] - 0.117, z, 0.49 + rnd() * 0.93)
-        if (rnd() < 0.4)
-          outcrop(
-            g,
-            x - u * 0.72 - v * 0.81,
-            row[0][1] - 0.26,
-            z - v * 0.72 + u * 0.81,
-            0.47 + rnd() * 0.59
-          )
-      } else {
-        for (let i = 0; i < 2; i++) {
-          const offset = 0.68 * rnd()
-          rush(
-            g,
-            x + u * offset - v * i * 0.547,
-            row[0][1] - 0.027,
-            z + v * offset + u * i * 0.547,
-            0.47 + rnd() * 0.76
-          )
-        }
-      }
-      if (row.length < 3) continue
-      const [X, Y, Z] = row[rnd() < 0.64 ? 2 : 1]
-      if (rnd() < 0.38) {
-        const size = 0.43 + rnd() * 1.05
-        g.oval(
-          rnd() < 0.5 ? 0x596531 : 0x61783a,
-          X,
-          Y + 0.36 * size,
-          Z,
-          size * 1.52,
-          size * 0.86,
-          size * 1.21,
-          0.11,
-          rnd() * 6,
-          0.15,
-          true
-        )
-        if (rnd() < 0.53) rush(g, X - v * size, Y, Z + u * size, size * 0.81)
-      }
     }
   }
-  for (const batch of cells.values()) {
+  yield* dress(first, random(36072), (x, z) => !park?.has(x, z), false)
+  if (park) yield* dress(world, random(20417), (x, z) => park.has(x, z), true)
+  for (const { skirt, stones, plants } of cells.values()) {
     yield
-    const { continuous, detail } = cellIndices.get(batch)!
-    batch.idx = continuous.concat(detail)
-    const mesh = batch.mesh(vegetation)
-    // A single draw per visible patch. Distant reflections only need the
-    // continuous shoreline. Omit small detail beyond the patch range.
-    const nearCount = batch.idx.length,
-      farCount = continuous.length
-    const bounds = mesh.geometry.boundingSphere!
-    mesh.onBeforeRender = (_renderer, _scene, camera) => {
-      const far = camera.position.distanceToSquared(bounds.center) > (400 + bounds.radius) ** 2
-      mesh.geometry.setDrawRange(0, far ? farCount : nearCount)
+    if (skirt.idx.length) {
+      const bank = new T.Mesh(skirt.geometry(), earth)
+      bank.receiveShadow = true
+      bank.name = 'Lake bank'
+      group.add(bank)
     }
-    mesh.castShadow = false
-    mesh.name = 'Limestone, grasses and rushes'
-    group.add(mesh)
+    // Distant reflections only need the continuous shoreline. The rest is
+    // left out past the patch range.
+    const near = new Near()
+    if (stones.idx.length) near.add(stones.mesh(vegetation))
+    plants.attach(near)
+    if (!near.children.length) continue
+    for (const mesh of near.children) mesh.castShadow = false
+    near.name = 'Limestone, grasses and rushes'
+    group.add(near)
   }
   return group
 }

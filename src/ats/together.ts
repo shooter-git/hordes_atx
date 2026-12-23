@@ -13,6 +13,7 @@
 // on from their copy.
 import type { Portal } from '@allthespaces/portal'
 import { dist } from '../city'
+import { hands } from '../openCraft'
 import { known, type Command, type Player, type Role, type Setup, type Sfx, type Simulation, type Vehicle, type Zombie } from '../sim'
 import {
   extraKeys,
@@ -84,6 +85,7 @@ export class Together {
   private targets = new Map<string, Record>()
   private others = new Map<string, Player>()
   private gear = { text: '', since: 0 }
+  private kit = { text: '', since: 0 }
   private waiting = 0
   private idleAt = 0
   private idleDebt = 0
@@ -433,7 +435,10 @@ export class Together {
       const mine = s.vehicles.find((a) => a.id === v.id)
       if (!mine) s.vehicles.push(v)
       else if (v.id !== driving || v.driver !== local) Object.assign(mine, v)
-      else Object.assign(mine, { ...v, x: mine.x, y: mine.y, z: mine.z, yaw: mine.yaw, speed: mine.speed, air: mine.air, wing: mine.wing })
+      else {
+        const { x, y, z, yaw, speed, air, wing } = mine
+        Object.assign(mine, { ...v, x, y, z, yaw, speed, air, wing, ...this.rigged(mine, v) })
+      }
     }
     // Players: yourself corrected, the others eased toward the owner's.
     const present = new Set<string>()
@@ -490,6 +495,25 @@ export class Together {
     s.hurled = snap.h ?? []
     s.shots = s.shots.filter((b) => b.owner === local).concat(snap.s)
     for (const [type, id, name, x, y, z] of snap.e) events.push({ type, id, name, x, y, z })
+  }
+
+  // The balloon you fly. The owner says what has hit it and what is in its
+  // tanks. What Fire works and what is left of it are predicted: the owner's
+  // are taken once they have stood apart from yours for a while.
+  private rigged(mine: Vehicle, v: Vehicle): Partial<Vehicle> {
+    if (!mine.bag || !v.bag) return { bag: v.bag }
+    const bag = { ...mine.bag, leak: v.bag.leak, fuel: v.bag.fuel },
+      { mode, trigger, drop, salvo, bombs, shells, gun } = mine,
+      kept = { bag, mode, trigger, drop, salvo, bombs, shells, gun }
+    const text = works(v),
+      now = performance.now()
+    if (text === works(mine)) this.kit = { text, since: 0 }
+    else if (this.kit.text !== text) this.kit = { text, since: now }
+    else if (this.kit.since && now - this.kit.since > 700) {
+      this.kit.since = 0
+      return { ...kept, bag: { ...bag, anchor: v.bag.anchor }, mode: v.mode, bombs: v.bombs, shells: v.shells, gun: v.gun }
+    }
+    return kept
   }
 
   // Your own player: the owner's is where you were after the last command it
@@ -596,6 +620,9 @@ const turnOf = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 const pose = (a: Pose): Pose => ({ x: a.x, y: a.y, z: a.z, yaw: a.yaw })
 // Where a player is: which vehicle, room and roof.
 const seat = (p: Player) => [p.vehicle, p.inside, p.roof].join('|')
+
+// What a balloon's kits have to work with, to compare two copies of it.
+const works = (v: Vehicle) => JSON.stringify([v.mode ?? hands, v.bombs, v.shells, v.gun?.ammo, v.gun?.reserve, !!v.bag?.anchor && !v.bag.anchor.up])
 
 // Moves a predicted body by how far the owner's differs from where it was;
 // returns how far it moved it.

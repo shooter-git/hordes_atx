@@ -25,6 +25,7 @@ export const districts: Record<string, [number, number]> = {
   'Auditorium Shores': [1.16, 3340],
   'South First': [1.05, 2290],
   SoCo: [0.97, 2140],
+  Zilker: [1.22, 3500],
 }
 
 const unit = (n: number) => Math.max(0, Math.min(1, n))

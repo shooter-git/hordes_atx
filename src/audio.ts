@@ -1,3 +1,5 @@
+import { balloonName } from './balloon'
+import { bomb, rocket } from './balloonKits'
 import {cues} from './creatures/cues'
 import { howlerTune } from './creatures/howlerMind'
 import { dist } from './city'
@@ -5,7 +7,7 @@ import { arms, electric, thermite, thrown, type Player, type Pos, type Sfx, type
 import { kinds, racked } from './reloads'
 import { feelOf } from './recoil'
 import bank from './data/sfx.json'
-import { clipRate, decodeAudio } from './device'
+import { clipRate, decodeAudio, handheld } from './device'
 import { Ambience, soundscape } from './ambience'
 import { Director, Soundtrack, cleared, enabled as soundtrackOn, lakeLeft } from './soundtrack'
 
@@ -24,6 +26,10 @@ const taper=(v:number)=>Math.max(0,Math.min(1,v))**2
 const voiceBudget=28
 // Clips the menus use, decoded ahead of the rest.
 const menuClips=['ui-click','mag-in','mag-out','pump','shell']
+// Long loops most runs never play: 12 MB decoded. A phone decodes them when one
+// first starts, a band that comes in a moment later, or a flying machine's motor
+// as its pilot walks up.
+const rare=new Set(['mariachi','jingle','wing-motor','wing-prop','bells','car-alarm'])
 // Metres within which a zombie's idle growl can be heard.
 const growlRange=30
 const blades=new Set(['Machete','Fire axe','Chainsaw'])
@@ -165,7 +171,7 @@ export class Sound {
  private async load(c:AudioContext){
   if(!this.prefetched.size)this.locate()
   const prefetchedExt=this.ext
-  const get=async(name:string)=>{
+  this.get=async(name:string)=>{
    const early=this.ext===prefetchedExt&&this.prefetched.get(name)
    this.prefetched.delete(name)
    const bytes=early?await early.catch(()=>fetch(this.base+name+this.ext).then(r=>r.arrayBuffer())):
@@ -174,26 +180,38 @@ export class Sound {
   }
   // Long beds stream from their files instead of sitting decoded in memory.
   // Menu clips decode first so the click that started sound can be heard.
-  const all=Object.entries(bank as Record<string,number>).filter(([key])=>!key.startsWith('ambience-'))
-  const fill=async([key,count]:[string,number])=>{
-   const set:AudioBuffer[]=[]
-   this.clips.set(key,set)
-   for(let i=1;i<=count;i++){
-    const name=key+(count>1?'-'+i:'')
-    // Several parallel Opus requests may fail in the same decode batch.
-    // Each must retry its own MP3 even if another has changed the default.
-    const requested=this.ext
-    try{set.push(await get(name))}
-    catch{
-     if(requested==='.mp3')continue
-     this.ext='.mp3'
-     try{set.push(await get(name))}catch{/* a missing clip leaves that event quieter, never broken */}
-    }
+  const all=Object.keys(bank).filter(key=>!key.startsWith('ambience-')&&!(handheld&&rare.has(key)))
+  const fill=async(key:string)=>{this.clips.set(key,[]);await this.fill(key,this.clips.get(key)!)}
+  this.uiReady=Promise.all(all.filter(key=>menuClips.includes(key)).map(fill)).then(()=>{})
+  await this.uiReady
+  await Promise.all(all.filter(key=>!menuClips.includes(key)).map(fill))
+ }
+ private get?:(name:string)=>Promise<AudioBuffer>
+ private async fill(key:string,set:AudioBuffer[]){
+  const get=this.get!,count=(bank as Record<string,number>)[key]
+  for(let i=1;i<=count;i++){
+   const name=key+(count>1?'-'+i:'')
+   // Several parallel Opus requests may fail in the same decode batch.
+   // Each must retry its own MP3 even if another has changed the default.
+   const requested=this.ext
+   try{set.push(await get(name))}
+   catch{
+    if(requested==='.mp3')continue
+    this.ext='.mp3'
+    try{set.push(await get(name))}catch{/* a missing clip leaves that event quieter, never broken */}
    }
   }
-  this.uiReady=Promise.all(all.filter(([key])=>menuClips.includes(key)).map(fill)).then(()=>{})
-  await this.uiReady
-  await Promise.all(all.filter(([key])=>!menuClips.includes(key)).map(fill))
+ }
+ /** Decodes a phone's rare clips, all of a kind before the first is heard. */
+ private fetching=new Set<string>()
+ private async late(key:string){
+  if(!this.get||this.fetching.has(key))return
+  this.fetching.add(key)
+  const set:AudioBuffer[]=[]
+  await this.fill(key,set)
+  if(set.length)this.clips.set(key,set)
+  // Out of reach for now: ask again in a while.
+  else setTimeout(()=>this.fetching.delete(key),5000)
  }
  mute(muted:boolean){this.muted=muted;this.level()}
  pause(paused:boolean){this.paused=paused;this.level()}
@@ -230,8 +248,10 @@ export class Sound {
   this.wind?.silence(silent)
   this.lake?.silence(silent)
  }
+ private ready(key:string){if(handheld&&rare.has(key)&&!this.clips.has(key))void this.late(key)}
  private pick(key:string){
   const set=this.clips.get(key)
+  if(!set)this.ready(key)
   if(!set?.length)return
   // Round-robin with a random start so repeats never come back to back.
   const n=((this.last.get(key)??Math.floor(Math.random()*set.length))+1)%set.length
@@ -355,7 +375,7 @@ export class Sound {
    case 'reload':{
     // A payload selector click, and a grenade leaving the rack.
     if(e.name==='Payload'){this.play('bolt',b,t,.3,1.45,mine);break}
-    if(e.name===thermite){this.play('bolt',b,t,.55,.75,mine);break}
+    if(e.name===thermite||e.name===bomb){this.play('bolt',b,t,.55,.75,mine);break}
     // Each sound falls on the beat the hands play it (see reloads.ts). An
     // empty gun also has its action worked; one with a round left does not.
     const r=arms(e.name)?.reload??1
@@ -410,6 +430,8 @@ export class Sound {
    case 'lure':
     // Recorded loops: an electric fire alarm bell, a church peal, a car alarm.
     // The loudspeaker's tone uses the siren; a road flare hisses.
+    // A show in the sky makes its own noise.
+    if(e.name==='show')break
     if(e.name==='flare')this.hold(e,'fire-loop','lure:'+e.id,.3,1.9,occluded)
     else this.hold(e,e.name==='car'?'car-alarm':e.name==='speaker'?'siren':e.name,'lure:'+e.id,e.name==='bells'?1:e.name==='alarm'?.8:.7,e.name==='speaker'?.8:1,occluded)
     break
@@ -427,6 +449,8 @@ export class Sound {
      this.play('glass',b,t,.8,1,true)
      this.play('fire',b,t+.05,.9,1,true)
     }else if(e.name==='Fireworks')this.play('fireworks',b,t,1,1,true)
+    // A shell bursting: the bang, a duller one under it, then its crackle.
+    else if(e.name===rocket){this.play('fireworks',b,t,.9,.8+Math.random()*.25,true);this.play('boom',b,t+.01,.55,1.5)}
     else if(e.name==='Flare gun'){
      this.play('fireworks',b,t,.7,.85,true)
      this.play('fire',b,t+.05,.6,1.2)
@@ -448,6 +472,9 @@ export class Sound {
     break
    case 'crash':
     if(e.name==='Breach')this.play('breach',b,t,.8,1,true)
+    // Cloth dragged along something, or wicker set down hard.
+    else if(e.name==='Cloth'){this.play('swing',b,t,.7,.4);this.play('debris',b,t+.05,.3,.7)}
+    else if(e.name===balloonName){this.play('hit-blunt',b,t,.6,.5,true);this.play('debris',b,t+.03,.4,.8)}
     else{
      this.play('crash',b,t,.9,1,true)
      this.play('glass',b,t+.04,.45)
@@ -535,6 +562,7 @@ export class Sound {
    case 'enter':
    case 'exit':{
     if(e.name==='Paramotor')this.play('pickup',b,t,.3,.95)
+    else if(e.name===balloonName){this.play('step',b,t,.45,.8);this.play('hit-blunt',b,t+.12,.14,.6)}
     else if(pedal.has(e.name)||boats.has(e.name))this.play('step',b,t,.4)
     else if(cars.has(e.name))this.play('car-door',b,t+(e.type==='exit'?.15:.3),.6)
     else this.play('door',b,t,.6)
@@ -671,6 +699,8 @@ export class Sound {
    if(++count>24)break
    this.event(sim,p,e,e.id===p.id)
   }
+  // The motor someone may be about to start, or already sits behind.
+  for(const v of sim.state.vehicles)if((v.wing||v.bag?.fans)&&(!p.vehicle||p.vehicle===v.id)&&dist(v,p)<40){this.ready('wing-motor');this.ready('wing-prop')}
   if(p.vehicle==='paramotor'){
    const v=sim.state.vehicles.find(v=>v.id===p.vehicle)
    if(v?.wing){
@@ -680,6 +710,22 @@ export class Sound {
     if(flow>.1)this.hold(p,'wing-wind','slipstream',.35*flow*flow,.74+.37*flow,false)
     else this.stop('slipstream')
    }
+  }
+  // A balloon's burner: the fire itself, over a deeper rush of gas. Between
+  // burns there is only the air.
+  for(const v of sim.state.vehicles)if(v.bag&&v.bag.flame>.05&&dist(v,p)<260){
+   const at={x:v.x,y:v.y+1.6,z:v.z},f=v.bag.flame,shut=!!p.inside
+   this.hold(at,'fire-loop','burner:'+v.id,.95*f,1.05+.4*f,shut)
+   this.hold(at,'fire-loop','gas:'+v.id,.75*f,2.5,shut)
+  }
+  // Its steering fans, and the drum of its anchor line running out or in.
+  for(const v of sim.state.vehicles)if(v.bag&&dist(v,p)<260){
+   const spin=v.bag.fans?.spin??0,a=v.bag.anchor,at={x:v.x,y:v.y+2.6,z:v.z},shut=!!p.inside
+   if(spin>.03){
+    this.hold(at,'wing-prop','fans:'+v.id,.34*spin,.7+.75*spin,shut)
+    this.hold(at,'wing-motor','fan-motor:'+v.id,.2*spin,1.1+.6*spin,shut)
+   }
+   if(a&&!a.on){this.synthesize();this.hold(at,'whine','drum:'+v.id,.12,a.up?.8:1.35,shut)}
   }
   // The nearest burning ground roars while it lasts.
   let blaze:Pos|undefined,near=70
