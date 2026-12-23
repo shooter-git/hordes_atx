@@ -54,6 +54,12 @@ def arm(b, p):
     return t, np.linalg.norm(q - t[:, None] * d, axis=1)
 
 
+def cheeks(p):
+    """The sides of the face, from the jaw to the temples: 1 there."""
+    x, y, z = np.abs(p[..., 0]), p[..., 1], p[..., 2]
+    return step(0.020, 0.040, x) * step(1.490, 1.525, y) * step(1.725, 1.690, y) * step(0.020, -0.005, z)
+
+
 def finish(m, p, v, bump, seed, wear=1.0):
     """Shade in the folds, dust low down, sun on the shoulders."""
     v = v * (0.34 + 0.66 * step(0.08, 0.92, ao[m]))[:, None]
@@ -80,7 +86,11 @@ for i, name in enumerate(plan):
         pores = fbm(p, 620, 2, seed)
         v = np.repeat((0.90 + 0.10 * (pores - 0.5) + 0.10 * (fbm(p, 60, 3, seed) - 0.5))[:, None], 3, 1)
         bump = (pores - 0.5) * 0.0002 + (fbm(p, 200, 3, seed) - 0.5) * 0.0003
-        v = v * (0.45 + 0.55 * step(0.05, 0.85, ao[m]))[:, None]
+        # The sculpt was made gaunt and its cheeks have since been filled out
+        # (`fuller`): the shade baked into the hollows would read as bruises.
+        full = cheeks(p) if k == 'head' else 0
+        dark = step(0.05, 0.85, ao[m])
+        v = v * (0.45 + 0.55 * (dark + (1 - dark) * 0.92 * full))[:, None]
         color[m], height[m] = v, bump
         continue
     if k == 'bottom':
@@ -203,6 +213,9 @@ nm[~baked] = (0, 0, 1)
 nm[..., 0] -= np.clip(dx, -1.2, 1.2)
 nm[..., 1] -= np.clip(dy, -1.2, 1.2)
 nm /= np.linalg.norm(nm, axis=-1, keepdims=True) + 1e-9
+# The gaunt sculpt's relief does not fit the fuller head, and showed at the seam
+# behind the ear. The photograph has what the face needs.
+nm[part == plan.index('head_head')] = (0, 0, 1)
 
 
 def spread(a, mask):
@@ -285,6 +298,54 @@ def plug():
         data[k] = np.concatenate([rows, np.full((len(rows), 12), v, rows.dtype)], 1)
 
 
+def ears():
+    """The sculpt's ears are stubs. A rim, a hollow and a lobe on either side,
+    set on each of the six heads where that one ends."""
+    n = 8
+    a = np.arange(n) * 2 * np.pi / n
+    c, s = np.cos(a), np.sin(a)
+    rings = []
+    for size, out in ((0.9, lambda c: 0 * c - 0.008), (1.0, lambda c: 0.005 + 0.007 * c), (0.68, lambda c: 0.0045 + 0.006 * c), (0.34, lambda c: 0 * c + 0.0005)):
+        y = 0.0315 * s * size
+        z = 0.0175 * c * size * (1 + 0.28 * s) + 0.16 * y
+        rings.append(np.stack([out(c), y, z], 1))
+    # Each colour is one spot of the sheet, so a corner has one or the other: the
+    # hollow has its own.
+    rings = rings[:3] + [rings[2], rings[3]]
+    one = np.concatenate(rings)
+    tri = [t for r in (0, 1, 3) for i in range(n) for j in [(i + 1) % n] for t in ((r * n + i, r * n + j, r * n + n + i), (r * n + j, r * n + n + j, r * n + n + i))]
+    tri += [(4 * n, 4 * n + i, 4 * n + i + 1) for i in range(1, n - 1)]
+    tri = np.array(tri)
+    shade = np.array(Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)))
+    uv = data['head_head_uv']
+    lit = shade[np.clip((uv[:, 1] * SIZE).astype(int), 0, SIZE - 1), np.clip((uv[:, 0] * SIZE).astype(int), 0, SIZE - 1)].mean(1)
+    base = data['head_head_pos']
+    skin = np.argmin(np.linalg.norm(base - (0.07, 1.60, -0.02), axis=1))
+    deep = np.argmin(np.abs(lit - 0.74 * lit[skin]))
+    pick = np.where(np.arange(5 * n) >= 3 * n, deep, skin)
+    count = len(base)
+    place = []
+    for h in data['heads']:
+        x, sides = np.abs(h[:, 0]), []
+        edge = np.max(x[(np.abs(h[:, 1] - 1.62) < 0.02) & (np.abs(h[:, 2] - 0.008) < 0.016)])
+        for side in (1, -1):
+            sides.append((one + (edge, 1.617, 0.012)) * (side, 1, 1))
+        place.append(np.concatenate(sides))
+    # Wound to face out: the bottom of the hollow must look along +x.
+    p, q, r = one[tri[-1]]
+    out = np.cross(q - p, r - p)[0] > 0
+    both = np.concatenate([tri if out else tri[:, ::-1], (tri[:, ::-1] if out else tri) + 5 * n])
+    more = {'pos': place[0], 'nor': np.tile([1.0, 0, 0], (10 * n, 1)) * np.repeat([1, -1], 5 * n)[:, None], 'uv': uv[np.tile(pick, 2)], 'w': data['head_head_w'][np.full(10 * n, skin)]}
+    for k, v in more.items():
+        data['head_head_' + k] = np.concatenate([data['head_head_' + k], v])
+    shape = data['head_head_idx'].shape
+    data['head_head_idx'] = np.concatenate([data['head_head_idx'].reshape(-1, 3), both + count]).reshape((-1,) + shape[1:])
+    data['heads'] = np.concatenate([data['heads'], np.stack(place)], 1)
+    for k in ('hairy', 'seen'):
+        rows = data[k].reshape(len(data['heads']), -1)
+        data[k] = np.concatenate([rows, np.zeros((len(rows), 10 * n), rows.dtype)], 1)
+
+
 def fuller(p):
     """A living cheek is not hollow, and a neck goes down inside its collar."""
     p = p.copy()
@@ -306,6 +367,7 @@ def fuller(p):
 
 
 plug()
+ears()
 # A bare forearm ended where the sleeve does: on a stretched arm there was air
 # between them. Its cut end goes 7 cm further up inside.
 arm_at = data['forearms_shirt_pos'].copy()
@@ -322,7 +384,9 @@ for name in plan:
 np.stack([fuller(h) for h in data['heads']]).astype(np.float32).tofile(f'{to}/heads')
 # The bake found the sides of the nose in its own shade: they too are the photograph's.
 nose = (np.abs(data['heads'][..., 0]) < 0.022) & (data['heads'][..., 1] > 1.588) & (data['heads'][..., 1] < 1.642) & (data['heads'][..., 2] < -0.085)
-seen = np.where(nose.reshape(data['seen'].shape), 1, data['seen'])
+# Nor may plain skin show between the lips, where the sculpt goes inward.
+lips = (np.abs(data['heads'][..., 0]) < 0.034) & (data['heads'][..., 1] > 1.525) & (data['heads'][..., 1] < 1.585) & (data['heads'][..., 2] < -0.05)
+seen = np.where((nose | lips).reshape(data['seen'].shape), 1, data['seen'])
 for k, a in (('hairy', data['hairy']), ('seen', seen)):
     np.round(np.clip(a, 0, 1) * 255).astype(np.uint8).tofile(f'{to}/{k}')
 json.dump(index, open(f'{to}/index.json', 'w'))

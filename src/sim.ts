@@ -2519,7 +2519,8 @@ export class Simulation extends City{
   const id=p.vehicle||p.seat,v=id?this.state.vehicles.find(a=>a.id===id):undefined
   return openCraft(v)?v:undefined
  }
- private eyes(p:Player):Pos{const v=this.craft(p);return v?eyeIn(v,p):eye(p)}
+ /** Where somebody's shots and throws start. */
+ eyes(p:Player):Pos{const v=this.craft(p);return v?eyeIn(v,p):eye(p)}
  // held: with a thumb on glass or a stick there is no leading a shot for the
  // craft's own drift, so an assisted round leaves crabbed into it and flies
  // down the line of sight.

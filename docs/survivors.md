@@ -12,14 +12,15 @@ python3 pipeline/survivors/paint.py raw painted
 node pipeline/survivors/pack.mjs painted/arrays painted              # needs npm ci in pipeline/
 ```
 
-Everything else is reused: the faces are the photographs on `public/surfaces/cast.ktx2`, the gloves are the first person's with a quarter of the faces, and the weapons are the arsenal's lighter level.
+Everything else is reused: the faces are the photographs on `public/surfaces/cast.ktx2` (from the front only; toward the ears the head's own even skin takes over), the gloves are the first person's with a quarter of the faces, and the weapons are the arsenal's lighter level.
 
 ## In the game
 
 `src/horde.ts` fetches `src/survivors.ts` and the three files in `public/models/survivors/` the first time somebody else is there, never when playing alone. Until they arrive, or if they can't be had, the others stand in the distant crowd in their own colours, without blood. Phones skip the largest level of both sheets and draw the lighter copy, as everyone does beyond 26 m.
 
 - **Legs** (`src/gait.ts`). Only a place and a heading arrive, ten times a second. The gait smooths them, works out which way the legs must go, and sets each foot down at a place in the street, where it stays until it is lifted. Stride, cadence, hip height and heel and toe follow the speed. Someone turning on the spot steps round.
-- **Arms** (`src/survivors.ts`). The first person's own handling (`src/handling.ts`, `src/hands.ts`) runs for each player: aim, recoil, reloads, swings and throws. Its poses are brought down from the eye to where others see people carry things, and the arms are bent to reach the gloves. What is out of reach comes nearer, so no hand leaves its grip. Elbows go round the ribs.
+- **Arms** (`src/survivors.ts`). The first person's own handling (`src/handling.ts`, `src/hands.ts`) runs for each player: aim, recoil, reloads, swings and throws. Its poses are brought down from the eye to where others see people carry things, and the arms are bent to reach the gloves. What is out of reach comes nearer, so no hand leaves its grip. Elbows hang beside the ribs and go round them. A weapon with nothing moving on it is drawn as one mesh, otherwise in its parts.
+- **Shots** leave the barrel, and throws the hand, that others see. The simulation has them start at the eye, so `src/flight.ts` and `src/effects.ts` bring what is drawn onto its true path within a fifth of a second.
 - **Aboard.** Drivers and passengers sit or stand in their places, a paramotor's pilot holds the toggles or the weapon, and riders in the balloon stand at the rim.
 
-`tests/survivors.test.ts` measures feet that slip, knees and elbows that bend the wrong way, the distance from each wrist to its glove through every weapon's poses, and jumps between poses. `node bench/company.mjs` photographs them in a plain studio, and the `ally` scenes of `bench/aloft.mjs` in the built game (`film:ally` films them).
+`tests/survivors.test.ts` measures feet that slip, knees and elbows that bend the wrong way, the distance from each wrist to its glove through every weapon's poses, and jumps between poses. For each weapon in each state it also checks that the whole of it is drawn, that the gloves touch it, and that the flash stands at the end of the barrel. `node bench/company.mjs` photographs them in a plain studio, and the `ally` scenes of `bench/aloft.mjs` in the built game (`film:ally` films them).

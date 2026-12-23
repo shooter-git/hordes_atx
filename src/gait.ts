@@ -12,13 +12,13 @@ const ease = (t: number) => t * t * (3 - 2 * t)
 // Speed (m/s), one full stride of both feet (m), the way the body covers over a
 // foot that is down (m), hip height (m).
 const paces = [
-  [0, 0.7, 0.42, 0.884],
+  [0, 0.7, 0.42, 0.888],
   [1, 1.15, 0.62, 0.88],
-  [2.3, 1.66, 0.7, 0.868],
-  [2.85, 1.95, 0.68, 0.86],
-  [4.6, 2.75, 0.64, 0.85],
-  [7.2, 3.8, 0.66, 0.845],
-  [9.1, 4.4, 0.68, 0.842],
+  [2.3, 1.66, 0.78, 0.874],
+  [2.85, 1.95, 0.72, 0.872],
+  [4.6, 2.75, 0.6, 0.872],
+  [7.2, 3.8, 0.62, 0.866],
+  [9.1, 4.4, 0.64, 0.862],
 ]
 function paceAt(v: number) {
   let i = 1
@@ -270,8 +270,8 @@ export class Gait {
     // Walking they are highest over the foot that is down; running, lowest.
     const beat = Math.cos((this.phase - down / 2) * tau * 2),
       amount = clamp(v / 1.4, 0, 1) * (1 - this.air)
-    const bob = beat * lerp(0.016, -0.036, smoothstep(v, 2.3, 4.2)) * amount
-    this.hip += (pace.hip - 0.012 * (s.bladed ?? 0) - this.hip) * (1 - Math.exp(-dt * 10))
+    const bob = beat * lerp(0.016, -0.028, smoothstep(v, 2.3, 4.2)) * amount
+    this.hip += (pace.hip - 0.005 * (s.bladed ?? 0) - this.hip) * (1 - Math.exp(-dt * 10))
     let most = Infinity
     for (let i = 0; i < 2; i++) {
       const f = this.feet[i],

@@ -25,3 +25,18 @@ test('a thrown item leaves the hand and is on its true path a fifth of a second 
     assert.deepEqual(at.toArray(), [1, 2, -3])
   }
 })
+
+test("another player's shots and throws leave the barrel or the hand they are seen with", () => {
+  const camera = new T.PerspectiveCamera(), at = new T.Vector3(), p = { id: 'p', inside: '' } as unknown as Player
+  const shot = (name: string, age: number, owner = 'other') => ({ id: 's', owner, name, x: 1, y: 2, z: -3, vx: 0, vy: 0, vz: -15, age, inside: '' }) as unknown as Shot
+  const leaves = (id: string, out: T.Vector3) => (id === 'other' ? out.set(0.25, -0.25, -0.5) : undefined)
+  for (const name of ['Rifle', 'Molotov']) {
+    fromHand(shot(name, 0), p, camera, at, leaves)
+    assert.deepEqual(at.toArray(), [1.25, 1.75, -3.5], name)
+    fromHand(shot(name, 0.2), p, camera, at, leaves)
+    assert.deepEqual(at.toArray(), [1, 2, -3], name + ' on its true path')
+    // Somebody who is not drawn: straight from where the simulation has it.
+    fromHand(shot(name, 0, 'nobody'), p, camera, at, leaves)
+    assert.deepEqual(at.toArray(), [1, 2, -3], name)
+  }
+})

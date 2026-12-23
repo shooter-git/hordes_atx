@@ -19,6 +19,9 @@ export type Act = {
   turning?: number
   pitch?: number
   aim?: boolean
+  // Raise it then, and what they had out until 0.6 s.
+  aimAt?: number
+  before?: string
   // Shoot this often, in seconds; how far into a reload to stop, 0 to 1.
   fire?: number
   reload?: number
@@ -62,6 +65,7 @@ const load = async () => {
   sun.shadow.mapSize.set(2048, 2048)
   Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 20 })
   sun.shadow.bias = -0.0004
+  sun.shadow.normalBias = 0.02
   const ground = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshStandardMaterial({ color: 0x8a8880 }))
   ground.rotation.x = -Math.PI / 2
   ground.receiveShadow = true
@@ -88,7 +92,7 @@ const load = async () => {
 const ready = load()
 function begin(act: Act): Stage {
   const id = idFor(act.who ?? 0) ?? 'p0',
-    name = act.item ?? 'Rifle'
+    name = act.before ?? act.item ?? 'Rifle'
   const p = { id, x: 0, y: 0, z: 0, yaw: 0, pitch: act.pitch ?? 0, hp: 100, role: 'scout', gear: [{ name, ammo: 5, reserve: 50 }], slot: 0, aim: !!act.aim, reload: 0, cooldown: 0, speed: 0, vy: 0, vehicle: '', inside: '', roof: '' } as unknown as Player
   return { p, s: new Survivor(p), act, time: 0, shot: 0.5, tx: 0, tz: 0 }
 }
@@ -108,6 +112,8 @@ function step(g: Stage, dt: number) {
   p.x += (g.tx - p.x) * k
   p.z += (g.tz - p.z) * k
   p.speed = v
+  if (act.aimAt !== undefined) p.aim = g.time > act.aimAt
+  if (act.before && g.time > 0.6) p.gear[0].name = act.item ?? 'Rifle'
   p.yaw += (act.turning ?? 0) * dt
   const events: Sfx[] = []
   if (act.fire && g.time > g.shot) {
@@ -131,7 +137,7 @@ function shoot(g: Stage, camera: T.PerspectiveCamera) {
   const at = flat(s.position.x, s.position.y + (act.at ?? 0.95), s.position.z)
   camera.position.set(at.x + Math.sin(r) * far, s.position.y + (act.high ?? 1.4), at.z + Math.cos(r) * far)
   camera.lookAt(at)
-  sun.position.copy(at).add(flat(-3, 7, -4))
+  sun.position.copy(at).add(flat(Math.sign(camera.position.x - at.x + 0.3) * 3, 7, -4))
   sun.target.position.copy(at)
   sun.intensity = act.night ? 0.15 : 3
   sky.intensity = act.night ? 0.25 : 1.5

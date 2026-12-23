@@ -555,6 +555,8 @@ export class Horde extends T.Group{
   }
   for(const [id,o] of this.broods)if(!seen.has(id)){this.remove(o);this.broods.delete(id)}
  }
+ /** Where another player's shots and throws are seen to leave. */
+ leaves(id:string,out:T.Vector3){return this.others.get(id)?.leaves(out)}
  private async recruit(){
   if(this.fetching||!this.renderer)return
   this.fetching=true

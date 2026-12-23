@@ -52,7 +52,7 @@ export const hip = (name: string): Six => {
   return [0.125, -0.145, -0.33, 0.045, 0.085, -0.035]
 }
 // Carried on the run: muzzle down and across for long guns, up for handguns.
-const run = (name: string): Six => {
+export const run = (name: string): Six => {
   if (name === 'Compound bow') return [-0.02, -0.1, 0.06, -0.15, 0.25, 0.5]
   if (compacts.has(name)) return [0.03, -0.045, 0.06, 0.42, 0.12, 0.05]
   if (thrown(weapons[name])) return [0, -0.05, 0.05, -0.1, 0.1, -0.1]
@@ -97,7 +97,8 @@ export class Handling {
   private stride = 0
   private lastStep = 0
   private raise = 0
-  private sprint = 0
+  // 1 while it is carried as a sprinter does.
+  sprint = 0
   private tube = 0
   private lying = 0
   private seen?: { x: number; z: number; yaw: number; pitch: number; vy: number }

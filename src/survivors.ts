@@ -8,7 +8,7 @@ import type { Fit } from './fit'
 import { free } from './free'
 import { ankle as sole, Gait } from './gait'
 import { glove } from './gloves'
-import { compacts, hip } from './handling'
+import { compacts, hip, run as running } from './handling'
 import { Hands } from './hands'
 import { readBodies, sculptedBones, type Bodies } from './infected'
 import { eyeIn } from './openCraft'
@@ -133,6 +133,15 @@ const middles = [258, 258, 257, 259, 257, 256],
   eyelines = [193, 199, 192, 192, 199, 181]
 const pixel = 0.000492,
   eyeY = 1.64
+// Half the width of a photographed face, in its pixels, so far below the eyes.
+function outline(down: number) {
+  const at = [[-140, 96], [-60, 112], [40, 112], [110, 104], [165, 92], [210, 72], [250, 44]]
+  let i = 1
+  while (i < at.length - 1 && at[i][0] < down) i++
+  const [y, w] = at[i - 1],
+    [Y, W] = at[i]
+  return lerp(w, W, clamp((down - y) / (Y - y), 0, 1))
+}
 const rough: Record<string, number> = { head: 0.56, forearms: 0.56, boots: 0.62, armour: 0.8, straps: 0.8, cap: 0.88, tail: 0.6 }
 type Built = { geometry: T.BufferGeometry; shoulder: number; near: number; packed: number; less: number; lessPacked: number }
 const built = new Map<string, Built>()
@@ -210,8 +219,13 @@ function bodyFor(look: Look): Built {
       color[(at + i) * 4 + 3] = shine + h * 12000
       if (!head) continue
       const o = (at + i) * 3
-      visage[o] = ((look.face % 3) * 512 + middles[look.face] + position[o] / pixel) / 1536
-      visage[o + 1] = (Math.floor(look.face / 3) * 512 + eyelines[look.face] - (position[o + 1] - eyeY) / pixel) / 1024
+      // The head is wider than the photograph's face: past its outline would lie
+      // the ear, the shadow under the jaw and the wall behind.
+      const down = (eyeY - position[o + 1]) / pixel,
+        wide = outline(down),
+        across = Math.abs(position[o]) / pixel
+      visage[o] = ((look.face % 3) * 512 + middles[look.face] + Math.sign(position[o]) * (across < wide * 0.7 ? across : wide * (1 - 0.3 * Math.exp(-(across / wide - 0.7) / 0.3)))) / 1536
+      visage[o + 1] = (Math.floor(look.face / 3) * 512 + eyelines[look.face] + down) / 1024
       visage[o + 2] = head.seen[i] / 248
     }
     for (const [list, index] of [[near, g.index!], [far, g.userData.less as T.BufferAttribute]] as const) {
@@ -276,10 +290,21 @@ function smooth(position: Float32Array, normal: Int8Array, visage: Float32Array,
   own.forEach((s, i) => {
     // The photograph has its own shadows. Lit again by every hollow of the head
     // they would add up to a skull: a rounder face takes the light.
-    const seen = visage[(first + i) * 3 + 2]
-    if (seen) s = a.fromArray(position, (first + i) * 3).sub(centre).multiply(round).normalize().lerp(s, 1 - 0.6 * seen).normalize()
+    // So do the cheeks behind it, or what is left of their hollows would.
+    const seen = visage[(first + i) * 3 + 2],
+      [x, y, z] = [0, 1, 2].map((k) => position[(first + i) * 3 + k])
+    const cheek = smoothstep(Math.abs(x), 0.02, 0.04) * smoothstep(y, 1.5, 1.53) * (1 - smoothstep(y, 1.69, 1.72)) * (1 - smoothstep(z, -0.03, 0.07)),
+      even = Math.max(0.6 * seen, 0.85 * cheek)
+    if (even) s = a.fromArray(position, (first + i) * 3).sub(centre).multiply(round).normalize().lerp(s, 1 - even).normalize()
     if (s.lengthSq() < 0.5) s = a.fromArray(position, (first + i) * 3).sub(centre).normalize()
     for (let k = 0; k < 3; k++) normal[(first + i) * 4 + k] = Math.round(s.getComponent(k) * 127)
+    // A photograph from the front says nothing of the sides, and smears there:
+    // toward the ears the head's own even skin takes over.
+    if (seen) {
+      const nose = Math.abs(x) < 0.022 && y > 1.585 && y < 1.645
+      a.set(x, 0, z).sub(b.set(0, 0, -0.01)).multiply(c.set(1 / 0.075 ** 2, 0, 1 / 0.1 ** 2)).normalize()
+      if (!nose) visage[(first + i) * 3 + 2] = seen * smoothstep(-a.z, 0.34, 0.74)
+    }
   })
 }
 
@@ -416,10 +441,10 @@ class Arms extends Hands {
     this.moving = busy ? 0.3 : this.moving - dt
     const one = !!this.solid.userData.name && (!close || this.moving <= 0)
     this.solid.visible = one && h.held
-    // Glass and lamps are parts of their own: they stay.
-    for (const m of this.held.children) if (one && m instanceof T.Mesh && m.material === armoury) m.visible = m.children.length > 0
-    if (one) for (const m of this.held.children) if (m instanceof T.Mesh && m.children.length) m.material = nothing
-    if (!one) for (const m of this.held.children) if (m instanceof T.Mesh && m.material === nothing) m.material = armoury
+    // The parts give way by what they are painted with. Whether each is there at
+    // all (`visible`) is the handling's to say: turned off here, only those it
+    // moves would ever come back. Glass and lamps are parts of their own: they stay.
+    for (const m of this.held.children) if (m instanceof T.Mesh && m.material === (one ? armoury : nothing)) m.material = one ? nothing : armoury
   }
   dispose() {
     this.flash.geometry.dispose()
@@ -525,6 +550,13 @@ export class Survivor extends T.Group {
   // What is left of the last jump of the hand under the weapon.
   private slip = vec()
   private last = vec()
+  // Where the right hand was, and what is left of the way from there to the next thing.
+  private had = ''
+  private palm = vec()
+  private shift = vec()
+  private tilt = new T.Quaternion()
+  private grip = new T.Quaternion()
+  private working = false
 
   constructor(p: Player) {
     super()
@@ -605,8 +637,10 @@ export class Survivor extends T.Group {
       club = !!styles[name],
       toss = thrown(weapons[name]),
       pair = name === 'Propane tank' || name === 'Cinder block'
-    const busy = p.aim || p.reload > 0 || h.since < 0.9 || !!h.swing?.active || (afoot && g.speed > 5.6)
-    this.eager = clamp(this.eager + (busy ? dt / 0.24 : -dt / 0.6), 0, 1)
+    const busy = p.aim || p.reload > 0 || h.since < 0.9 || !!h.swing?.active,
+      ahead = busy ? 1 : afoot && g.speed > 5.6 ? 0.3 : 0
+    // Word of a shot comes with the shot: up with it at once.
+    this.eager = this.eager < ahead ? Math.min(ahead, this.eager + dt / (h.since < 0.12 && !toss && !club ? 0.05 : 0.24)) : Math.max(ahead, this.eager - dt / 0.6)
     const up = smoothstep(this.eager, 0, 1)
 
     // ---- Hips ----
@@ -615,7 +649,7 @@ export class Survivor extends T.Group {
     let sit = 0,
       hipY = g.height,
       hipZ = 0,
-      hipTurn = turn(g.hipYaw - yaw) + 0.07 * swing
+      hipTurn = turn(g.hipYaw - yaw) + lerp(0.075, 0.11, run) * swing
     if (!afoot) {
       hipTurn = 0
       hipY = 0.87
@@ -664,16 +698,21 @@ export class Survivor extends T.Group {
     this.wound = damp(this.wound, clamp(windup, -0.75, 0.8), 30, dt)
     const breath = Math.sin(this.time * 1.4 + this.look.index),
       kick = h.since < 1 && !club && !toss ? Math.exp(-h.since * 13) * 0.045 : 0
-    const chestYaw = this.blade + this.wound - swing * lerp(0.1, 0.2, run) * (1 - 0.6 * a)
-    const lean = -0.035 - 0.23 * run * (g.ahead >= 0 ? 1 : 0.2) - 0.07 * a - 0.05 * up + kick + 0.007 * breath + (sit ? 0.1 * sit : 0) + g.dipped * 0.9
+    // Hips and shoulders turn against each other with every step, over the leg
+    // that carries; the head stays all but still, and steadier behind the sights.
+    const freely = 1 - 0.7 * a,
+      sway = swing * lerp(0.13, 0.23, run) * freely,
+      over = Math.sin(g.phase * Math.PI * 2) * clamp(g.speed / 1.6, 0, 1) * (afoot ? 1 - g.air : 0)
+    const chestYaw = this.blade + this.wound - sway
+    const lean = -0.065 - 0.23 * run * (g.ahead >= 0 ? 1 : 0.2) - 0.07 * a - 0.05 * up + kick + 0.007 * breath + (sit ? 0.1 * sit : 0) + g.dipped * 0.9
     const nod = this.pitch
-    bones[0].position.set(0.012 * Math.sin(g.phase * Math.PI * 2) * clamp(g.speed, 0, 1) * (1 - run), hipY, hipZ)
+    bones[0].position.set(-lerp(0.016, 0.009, run) * over, hipY, hipZ)
     world[0].setFromEuler(E.set(tip + lean * 0.35 + (sit ? 0.12 * sit : 0), -hipTurn, 0.035 * swing * (1 - run), 'YXZ'))
     const f = this.fall
-    world[1].setFromEuler(E.set((tip + lean + nod * lerp(0.28, 0.4, a)) * (1 - f) + f * 1.5, -chestYaw * (1 - f), clamp(g.aside, -5, 5) * -0.012 * (1 - f), 'YXZ'))
+    world[1].setFromEuler(E.set((tip + lean + nod * lerp(0.28, 0.4, a)) * (1 - f) + f * 1.5, -chestYaw * (1 - f), (clamp(g.aside, -5, 5) * -0.012 - lerp(0.02, 0.035, run) * over * freely) * (1 - f), 'YXZ'))
     const tuck = long && !club && name !== 'Compound bow' ? a : 0
     const look = clamp(nod, -1.2, 1.2) * 0.92
-    world[2].setFromEuler(E.set(f ? lerp(look, 1.5, f) : look - 0.06 * tuck, -clamp(gaze, -1.2, 1.2), -0.13 * tuck, 'YXZ'))
+    world[2].setFromEuler(E.set(f ? lerp(look, 1.5, f) : look - 0.06 * tuck, -clamp(gaze, -1.2, 1.2) + 0.2 * sway, -0.13 * tuck - 0.008 * over * freely, 'YXZ'))
     bones[0].quaternion.copy(world[0])
     place(1, world[1])
     place(2, world[2])
@@ -699,16 +738,43 @@ export class Survivor extends T.Group {
     if (tuck) inhand.add(tmp.set(0.036, -0.022, -0.02).multiplyScalar(tuck))
     const held = at.held.copy(h.quaternion)
     if (!club) held.premultiply(Q.setFromEuler(E.set(from[3], from[4], from[5], 'YXZ')).invert().premultiply(R.setFromEuler(E.set(from[3] + six[3] * calm, from[4] + six[4] * calm, from[5] + six[5] * calm, 'YXZ'))))
+    // Running, the first person turns it right across the picture: no wrist does
+    // that at the chest. Most of the way back.
+    const cross = running(name),
+      dash = h.sprint * h.sprint * (3 - 2 * h.sprint) * 0.85
+    if (dash && !compacts.has(name)) held.premultiply(R.setFromEuler(E.set(cross[3] * dash, cross[4] * dash, cross[5] * dash, 'YXZ')).invert())
     // A club ready to swing stands up in front of the face: at ease it leans
     // out past the shoulder.
-    if (club) held.premultiply(R.setFromEuler(E.set(0.12 * calm * (1 - up), 0, -lerp(0.5, 0.85, clamp(g.speed / 3, 0, 1)) * calm * (1 - up))))
+    if (club) held.premultiply(R.setFromEuler(E.set(0.12 * calm * (1 - up), 0, -lerp(0.8, 0.95, clamp(g.speed / 3, 0, 1)) * calm * (1 - up))))
     if (stowed) {
       inhand.y -= 0.45 * stowed
       held.multiply(Q.setFromEuler(E.set(-0.9 * stowed, 0, 0)))
     }
     const line = Q.setFromEuler(E.set(nod * lerp(0.3, 1, Math.max(a, up * 0.85)), -gaze, 0, 'YXZ'))
+    // It goes along with the shoulders it hangs from.
+    line.premultiply(R.setFromAxisAngle(thumb, 0.6 * sway * (1 - a)))
     inhand.applyQuaternion(line).add(eye)
     held.premultiply(line)
+    // Something else in the hand starts where the hand was, not where the first
+    // person's comes up from. And word of a reload comes when it is already a
+    // tenth of a second old: from where the weapon was, too.
+    const working = h.work.leftFree > 0 || h.work.rightFree > 0,
+      other = name !== this.had
+    const palm = at.palm.copy(arms.hand(1).position).applyQuaternion(held).add(inhand)
+    const fade = Math.exp(-dt * 9)
+    this.shift.multiplyScalar(fade)
+    this.tilt.slerp(Q.identity(), 1 - fade)
+    if (this.had && (other || (working && !this.working))) {
+      this.shift.subVectors(this.palm, palm).clampLength(0, 0.6)
+      if (!other) this.tilt.copy(this.grip).multiply(Q.copy(held).invert())
+    }
+    this.had = name
+    this.working = working
+    // It turns about the hand.
+    inhand.sub(palm).applyQuaternion(this.tilt).add(palm).add(this.shift)
+    held.premultiply(this.tilt)
+    this.palm.copy(palm).add(this.shift)
+    this.grip.copy(held)
 
     // ---- Shoulders, and hands on what they hold ----
     const goals = at.goals
@@ -735,15 +801,17 @@ export class Survivor extends T.Group {
         else this.pull.add(push.multiplyScalar(0.2))
       }
       // A snapshot can bring a reload that is already under way, and another
-      // shape of hand has its wrist elsewhere: ease over from where it was.
+      // shape of hand has its wrist elsewhere: ease over from where it was on
+      // the weapon, which it goes along with however fast that is raised.
       if (side < 0) {
-        this.wrist(i, goal, w)
+        this.wrist(i, goal, w).sub(inhand).applyQuaternion(R.copy(held).invert())
         const jump = tmp4.subVectors(this.last, w),
           far = jump.length(),
-          slack = 0.012 + dt * 1.4
+          slack = 0.012 + dt
+        this.slip.multiplyScalar(Math.exp(-dt * 13))
         if (this.last.lengthSq() && !club && !free && far > slack && far < 0.9) this.slip.addScaledVector(jump, 1 - slack / far)
         this.last.copy(w)
-        goal.p.add(this.slip.multiplyScalar(Math.exp(-dt * 13)))
+        goal.p.add(tmp4.copy(this.slip).applyQuaternion(held))
       }
       this.fists[i].material = glove.material
       this.shoulder(i, chest)
@@ -788,6 +856,16 @@ export class Survivor extends T.Group {
       bare = wing || seated
     if (near) this.body.geometry.setDrawRange(0, bare ? m.packed : m.near)
     else this.body.geometry.setDrawRange(m.near, bare ? m.lessPacked : m.less)
+  }
+
+  /** Where what they fire or throw leaves, in the street: the end of the barrel others see, or the hand. */
+  leaves(out: V3) {
+    // Put by, behind a wheel: nothing to show for it.
+    if (this.hold[1] < 0.5) return
+    this.updateWorldMatrix(true, false)
+    if (thrown(weapons[this.arms.handling.name])) return out.copy(this.palm).applyMatrix4(this.matrixWorld)
+    this.arms.updateMatrix()
+    return out.copy(this.arms.muzzle).applyMatrix4(this.arms.matrix).applyMatrix4(this.matrixWorld)
   }
 
   // On something that tilts and sways: at a point in the craft's own space.
@@ -868,11 +946,11 @@ export class Survivor extends T.Group {
     const axis = tmp3.copy((this.fists[i].geometry.userData.wrist as Wrist).axis).applyQuaternion(goal.q)
     const reach = tmp2.subVectors(tip, root).normalize()
     axis.addScaledVector(reach, -axis.dot(reach))
-    const pole = tmp5.set(side * 0.62, -1, 0.3).addScaledVector(axis, 1.1)
+    const pole = tmp5.set(side * 0.45, -1, 0.3).addScaledVector(axis, 0.35)
     pole.addScaledVector(reach, -pole.dot(reach)).normalize()
     // Never across the body.
     if (pole.x * side < 0.12) pole.x = side * 0.12
-    const kept = this.poles[i].lerp(pole, 1 - Math.exp(-dt * 22)).normalize()
+    const kept = this.poles[i].lerp(pole, 1 - Math.exp(-dt * 18)).normalize()
     bend(root, tip, upperArm, foreArm, kept, j.elbow[i])
     // Nor into the ribs or what is worn over them: it slides round the outside.
     for (let n = 0; n < 5; n++) {
@@ -970,7 +1048,7 @@ const longest = armLength - 0.018
 const parents = [-1, 0, 1]
 const world = Array.from({ length: 13 }, () => new T.Quaternion())
 type Goal = { p: V3; q: T.Quaternion }
-const at = { chest: vec(), neck: vec(), eye: vec(), gun: vec(), held: new T.Quaternion(), goals: [0, 1].map((): Goal => ({ p: vec(), q: new T.Quaternion() })) }
+const at = { chest: vec(), neck: vec(), eye: vec(), gun: vec(), palm: vec(), held: new T.Quaternion(), goals: [0, 1].map((): Goal => ({ p: vec(), q: new T.Quaternion() })) }
 const loose = { p: vec(), q: new T.Quaternion(), w: vec(), d: vec(), u: vec() }
 const thumb = vec(0, 1, 0)
 const tmp2 = vec(), tmp3 = vec(), tmp4 = vec(), tmp5 = vec(), tmp6 = vec()

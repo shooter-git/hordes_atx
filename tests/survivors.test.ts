@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { before, test } from 'node:test'
-import { Vector3 } from 'three'
+import { Box3, type Material, Mesh, Object3D, Triangle, Vector3 } from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { ActorLight } from '../src/actorLight'
 import { closeArsenal, openArsenal } from '../src/arsenal'
 import { ankle } from '../src/gait'
+import { model } from '../src/gear'
 import { Horde } from '../src/horde'
+import { styles } from '../src/strikes'
 import { people, personOf } from '../src/people'
-import { createSim, weapons, type Player, type Sfx } from '../src/sim'
+import { createSim, thrown, weapons, type Player, type Sfx } from '../src/sim'
 import type { World } from '../src/world'
 import { readSurvivors, Survivor, useSurvivors, type Scene } from '../src/survivors'
 
@@ -35,6 +37,9 @@ type Act = {
   fire?: number
   // A reload begins here, in seconds.
   reload?: number
+  // Rounds in it, and what they had out for the first 0.6 s.
+  ammo?: number
+  before?: string
   // A jump begins here, in seconds.
   jump?: number
   floor?: (x: number, z: number) => number
@@ -47,7 +52,7 @@ function play(act: Act, look: (s: Survivor, t: number, p: Player, dt: number) =>
   const name = act.item ?? 'Rifle',
     floor = act.floor ?? (() => 0),
     dt = 1 / 60
-  const p = { id: act.id ?? 'someone', x: 0, y: floor(0, 0), z: 0, yaw: 0.4, pitch: 0, hp: 100, role: 'runner', gear: [{ name, ammo: 5, reserve: 40 }], slot: 0, aim: false, reload: 0, cooldown: 0, speed: 0, vy: 0, vehicle: '', inside: '', roof: '' } as unknown as Player
+  const p = { id: act.id ?? 'someone', x: 0, y: floor(0, 0), z: 0, yaw: 0.4, pitch: 0, hp: 100, role: 'runner', gear: [{ name: act.before ?? name, ammo: act.ammo ?? 5, reserve: 40 }], slot: 0, aim: false, reload: 0, cooldown: 0, speed: 0, vy: 0, vehicle: '', inside: '', roof: '' } as unknown as Player
   const s = new Survivor(p)
   const aim = { x: 0, z: 0 },
     real = { x: 0, z: 0 }
@@ -76,6 +81,7 @@ function play(act: Act, look: (s: Survivor, t: number, p: Player, dt: number) =>
       p.y = floor(p.x, p.z) + (up ? Math.max(0, 5.1 * a - 7 * a * a) : 0)
     }
     p.yaw += (act.turning ?? 0) * dt
+    if (act.before && t > 0.6) p.gear[0].name = name
     const events: Sfx[] = []
     if (t > shot) {
       shot += act.fire!
@@ -229,6 +235,130 @@ for (const item of Object.keys(weapons))
       assert.ok(worst < 0.006, `${JSON.stringify(act)} ${reload}: a hand is ${(worst * 1000).toFixed(1)} mm from its wrist`)
     }
   })
+
+// What is really drawn of the thing in their hands, in its own space: every mesh
+// that neither it, its parents nor its material hides.
+const corner = new Vector3()
+function drawn(from: Object3D, but: string[] = []) {
+  const box = new Box3(),
+    points: Vector3[] = []
+  const walk = (o: Object3D) => {
+    if (!o.visible || o.name === 'flash' || o.name === 'round' || but.includes(o.name)) return
+    if (o instanceof Mesh && (o.material as Material).visible) {
+      const at = o.geometry.attributes.position,
+        index = o.geometry.index?.array ?? Array.from({ length: at.count }, (_, i) => i)
+      const all = Array.from({ length: at.count }, (_, i) => from.worldToLocal(o.localToWorld(corner.fromBufferAttribute(at, i))).clone())
+      for (const i of index) points.push(all[i])
+    }
+    for (const c of o.children) walk(c)
+  }
+  from.updateMatrixWorld(true)
+  walk(from)
+  return { box: box.setFromPoints(points), points }
+}
+/** How far a glove is from the faces drawn, at its nearest finger. */
+const face = new Triangle(),
+  near = new Vector3()
+function reach(fist: Mesh, from: Object3D, points: Vector3[]) {
+  const at = fist.geometry.attributes.position
+  let best = 9
+  for (let i = 0; i < at.count; i += 3) {
+    const q = from.worldToLocal(fist.localToWorld(corner.fromBufferAttribute(at, i)))
+    for (let k = 0; k < points.length; k += 3) {
+      face.set(points[k], points[k + 1], points[k + 2])
+      best = Math.min(best, face.closestPointToPoint(q, near).distanceTo(q))
+      if (best < 0.004) return best
+    }
+  }
+  return best
+}
+const longest = (b: Box3) => {
+  const s = b.getSize(new Vector3()).toArray()
+  return s.indexOf(Math.max(...s))
+}
+// Every state, sampled from its first frame to its last.
+const states = (item: string): Record<string, Act> => {
+  const w = weapons[item],
+    moves: Record<string, Act> = {
+      carry: { time: 1 },
+      walk: { speed: () => 2.3, time: 1.4 },
+      sprint: { speed: () => 7.2, time: 1.8 },
+      aim: { aim: (t) => t > 0.2 && t < 1.2, time: 1.8 },
+      'hip fire': { fire: 0.7, time: 0.7 + Math.max(1.6, w.delay * 1.4) },
+      'aimed fire': { aim: () => true, fire: 0.9, time: 0.9 + Math.max(1.6, w.delay * 1.4) },
+      // Out of the bag, in place of something else.
+      swap: { before: item === 'Pistol' ? 'Rifle' : 'Pistol', time: 1.6 },
+    }
+  if (w.reload) {
+    moves.reload = { reload: 0.3, time: w.reload + 1 }
+    moves['empty reload'] = { reload: 0.3, ammo: 0, time: w.reload + 1 }
+  }
+  return moves
+}
+for (const item of Object.keys(weapons))
+  test(item + ': the whole of it is drawn, in their hands, whatever they do with it', () => {
+    const real = drawn(model(item, 'low')).box,
+      axis = longest(real),
+      size = (b: Box3) => b.getSize(new Vector3()).getComponent(axis)
+    // A break-action folds and a bow bends: those are shorter for a moment.
+    const bends = item === 'Double-barrel' || item === 'Flare gun' || item === 'Compound bow' || item === 'Crossbow'
+    let flashes = 0,
+      frame = 0
+    for (const [state, act] of Object.entries(states(item))) {
+      let busy = -1
+      play({ ...act, item }, (s, t, p) => {
+        const h = s.arms.handling,
+          name = p.gear[0].name,
+          where = `${state} at ${t.toFixed(2)}`
+        if (name !== item) return
+        if (!h.held) {
+          // Only a throw empties the hand.
+          assert.ok(thrown(weapons[item]) && h.since < weapons[item].delay + 0.1, where + ': nothing in the hand')
+          return
+        }
+        // What a reload carries about is not the length of the weapon.
+        const { box, points } = drawn(s.arms, h.work.leftFree || h.work.rightFree ? ['mag', 'load', 'loader'] : []),
+          long = points.length ? size(box) : 0
+        assert.ok(long > size(real) * (bends ? 0.82 : 0.97) && long < size(real) * (bends ? 1.25 : state.includes('reload') || state.includes('fire') ? 1.2 : 1.03), `${where}: ${long.toFixed(3)} m of ${size(real).toFixed(3)} drawn`)
+        // The hands that hold it touch it.
+        for (const side of frame++ % 9 ? [] : [-1, 1]) {
+          const i = side < 0 ? 0 : 1,
+            free = side < 0 ? h.work.leftFree : h.work.rightFree
+          // The left takes a moment to find its place: on another weapon, after
+          // a reload, or coming up to a flare gun that is being aimed.
+          if (side < 0 && (free > 0 || (item === 'Flare gun' && h.aim < 1))) busy = t
+          if (side < 0 && ((act.before && t < 0.95) || t < busy + 0.3)) continue
+          if (s.hold[i] < 1 || free > 0 || !s.arms.hand(side).visible) continue
+          assert.ok(s.fists[i].visible)
+          const gap = reach(s.fists[i], s.arms, points)
+          assert.ok(gap < 0.012, `${where}: hand ${i} is ${(gap * 1000).toFixed(0)} mm from it`)
+        }
+        // The light of a shot stands at the end of the barrel that is drawn.
+        const flash = s.arms.getObjectByName('flash')!
+        if (!flash.visible) return
+        flashes++
+        assert.ok(Math.abs(flash.position.z - box.min.z) < 0.045, `${where}: flash at ${flash.position.z}, barrel to ${box.min.z}`)
+        const muzzle = s.leaves(new Vector3())
+        assert.ok(muzzle!.distanceTo(flash.getWorldPosition(new Vector3())) < 1e-6)
+      })
+    }
+    if (['shot', 'scope', 'spread'].includes(weapons[item].kind) && !['Crossbow', 'Compound bow', 'Nail gun'].includes(item)) assert.ok(flashes > 2, 'flashes ' + flashes)
+  })
+
+test('at the low ready the right elbow hangs beside the ribs', () => {
+  for (const item of ['Rifle', 'Shotgun', 'SMG'].filter((k) => weapons[k]))
+    for (const v of [0, 2.3, 4.6])
+      play({ item, speed: () => v, time: 2 }, (s, t) => {
+        if (t < 1) return
+        const chest = s.body.skeleton.bones[1],
+          at = (p: Vector3) => chest.worldToLocal(s.localToWorld(p.clone()))
+        const arm = at(s.joints.elbow[1]).sub(at(s.joints.shoulder[1])).normalize(),
+          drop = (Math.acos(-arm.y) * 180) / Math.PI,
+          out = (Math.atan2(arm.x, -arm.y) * 180) / Math.PI
+        // Moving, the weapon is carried further ahead, and the arm with it.
+        assert.ok(drop < (v ? 56 : 46) && out > 10 && out < 33, `${item} at ${v} m/s: ${drop.toFixed(0)} degrees off the ribs, ${out.toFixed(0)} sideways`)
+      })
+})
 
 test('no pose jumps to the next', () => {
   for (const act of [
