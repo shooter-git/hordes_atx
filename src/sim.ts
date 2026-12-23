@@ -3,7 +3,7 @@ import { byCourts, byPolice } from './guardedGround'
 import { policeId } from './policeHqPlan'
 import { parkingLocal, parkingPoint } from './parkingSites'
 import { packedWing, powerWing, pad, shores, type Wing } from './paramotor'
-import { aloft, carried, eyeIn, hands, openCraft, shoved, wingMode, wingModes } from './openCraft'
+import { aloft, carried, changeOver, eyeIn, hands, openCraft, shoved, wingMode, wingModes } from './openCraft'
 import { aboard, balloonName, balloonSpec, drift as float, envelopeHit, moored, mooring, stood, type Bag } from './balloon'
 import { bomb, gunAt, hung, manned, parked, placed, reel, rocket, tooLow, tube } from './balloonKits'
 import {guadStack} from './guadStackPlan'
@@ -2896,15 +2896,21 @@ export class Simulation extends City{
    return
   }
   if(v?.wing){
-   const own=this.wingKits(p,v,c)
-   const damage=powerWing(this,v,p,c)
+   const own=this.wingKits(p,v,c),was=v.wing.gun
+   const ready=changeOver(v,c,wingMode(v)===hands,dt)
+   // The first turn of the wheel brings out the gun last carried.
+   if(!!was!==v.wing.gun)this.fx('reload',p,v.wing.gun?'Unclip':'Clip')
+   const damage=powerWing(this,v,p,ready?c:{...c,aim:false})
    if(damage){this.fx('crash',v,v.name);this.wreck(v,p,damage)}
    if(v.hp>0&&v.wing.throttle>0){
     this.engineNoise(v,60*v.wing.throttle)
     if(s.tick%12===0)this.fx('drive',v,v.name)
    }
-   // The pilot's hands are free: the brakes stow on the risers for a shot.
-   if(p.vehicle===v.id&&p.hp>0)this.handle(p,own,true)
+   if(p.vehicle===v.id&&p.hp>0){
+    const hold=was?own:{...own,cycle:undefined}
+    if(ready)this.handle(p,hold,true)
+    else{p.reload=0;this.choose(p,hold,true)}
+   }
    return
   }
   if(v?.air){this.pilot(p,v,c);return}
@@ -2956,9 +2962,9 @@ export class Simulation extends City{
   if(!p.hurt&&s.tick%(p.perk==='medic'?4:12)===0)p.hp=Math.min(100,p.hp+1)
   this.handle(p,c,!!seat?.bag)
  }
- // The weapon in a player's hands: switching, reloading, firing and throwing.
- // strapped: seated in an open craft, with no room to swing a club.
- private handle(p:Player,c:Command,strapped=false){
+ // Which weapon it is. strapped: seated in an open craft, with no room to
+ // swing a club. False when there is nothing else to hold.
+ private choose(p:Player,c:Command,strapped:boolean){
   const n=p.gear.length,club=(i:number)=>strapped&&weapons[p.gear[i].name].kind==='melee'
   if(c.cycle||c.slot!==undefined){
    let i=c.slot??(p.slot+(c.cycle??0)+n)%n
@@ -2967,9 +2973,14 @@ export class Simulation extends City{
   }
   if(club(p.slot)&&!p.strike){
    const usable=p.gear.findIndex((a,i)=>!club(i)&&(a.ammo||a.reserve)),i=usable<0?p.gear.findIndex((_,i)=>!club(i)):usable
-   if(i<0)return
+   if(i<0)return false
    p.slot=i;p.reload=0
   }
+  return true
+ }
+ // The weapon in a player's hands: switching, reloading, firing and throwing.
+ private handle(p:Player,c:Command,strapped=false){
+  if(!this.choose(p,c,strapped))return
   const loot=p.gear[p.slot],w=weapons[loot.name]
   p.idle=!p.speed&&!loot.ammo&&!loot.reserve?p.idle+dt:0
   if(p.idle>=5){

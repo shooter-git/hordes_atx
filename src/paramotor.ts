@@ -24,7 +24,11 @@ export const packedWing = () => ({
   fuel: 8,
   phase: 0,
   strike: 0,
+  out: 0,
+  gun: false,
+  asked: 0,
 })
+// out, gun, asked: the pilot's hands between the brakes and the gun (changeOver).
 // sway: the pilot swinging on the lines after a shot.
 export type Wing = ReturnType<typeof packedWing> & { sway?: Sway }
 

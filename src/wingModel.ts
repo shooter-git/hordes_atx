@@ -390,12 +390,14 @@ function connect(mesh: T.Object3D) {
   mesh.scale.y = start.distanceTo(end)
   mesh.quaternion.setFromUnitVectors(up, end.sub(start).normalize())
 }
+const turned = new T.Quaternion()
 const wristAxis = new T.Vector3(0.173, -0.199, 0.311).normalize()
 
-export function animateWing(model: T.Object3D, v: Vehicle, dt: number, aspect = 1.6, pitch = 0, armed = 0) {
+export function animateWing(model: T.Object3D, v: Vehicle, dt: number, aspect = 1.6, pitch = 0) {
   const frame = model.children[0],
     w = v.wing!
   const discover = (name: string) => frame.getObjectByName(name)!
+  const inside = model.name.startsWith('cockpit')
   const fan = discover('pusher'),
     deployment = discover('deployment'),
     lines = discover('risers')
@@ -462,18 +464,27 @@ export function animateWing(model: T.Object3D, v: Vehicle, dt: number, aspect = 
       1.417 - 0.173 * pull,
       -0.448 - 0.032 * narrow + 0.022 * pull
     )
-    // A pilot with a gun in both hands has let the toggles up to their keepers
-    // on the risers, and flies by leaning.
-    const kept = T.MathUtils.smoothstep(armed, 0.1, 0.9)
-    hand.children[0].visible = kept < 0.5
-    discover('upper' + s).visible = kept < 0.5
-    hand.position.lerp(parked.set(guide.x + s * 0.012, guide.y - 0.02, guide.z - 0.035), kept)
+    // To shoot, each hand lifts its toggle to the keeper on the riser, the right
+    // one first, lets go and drops to the holster. The toggles hang there while
+    // the pilot flies by leaning.
+    const out = (w.out ?? 0) - (s < 0 ? 0.09 : 0),
+      kept = T.MathUtils.smoothstep(out, 0, 0.24),
+      gone = T.MathUtils.smoothstep(out, 0.25, 0.46)
+    hand.position.lerp(parked.set(s * (0.272 - 0.1 * narrow), 1.8 + 0.16 * narrow, -0.4), kept)
     hand.rotation.set(0.28 - 0.13 * pull, s * (-0.29 + 0.44 * narrow), s * (-0.06 + 0.28 * narrow))
+    const fist = hand.children[0]
+    fist.visible = !inside || gone < 1
+    discover('upper' + s).visible = fist.visible
+    // Down to the thigh, or, seen from outside, together before the chest.
+    fist.position
+      .set(s * (inside ? 0.25 : 0.05) - hand.position.x, (inside ? 0.93 : 1.24) - hand.position.y, (inside ? -0.17 : -0.45) - hand.position.z)
+      .multiplyScalar(gone)
+      .applyQuaternion(turned.copy(hand.quaternion).invert())
     // The elbow follows the end of the tailored sleeve, keeping the upper arm
     // connected to the shoulder in portrait, through a bank and on full flare.
     start.set(0.03, -0.069, 0.042).addScaledVector(wristAxis, 0.31)
     start.x *= s
-    start.applyQuaternion(hand.quaternion).add(hand.position)
+    start.add(fist.position).applyQuaternion(hand.quaternion).add(hand.position)
     end.set(s * 0.205, 1.172, 0.008)
     const upper = discover('upper' + s)
     connect(upper)

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { createSim, gear, weapons, type Command } from '../src/sim'
-import { arc, armed, carried, eyeIn, wingEye, wingModes } from '../src/openCraft'
+import { arc, armed, carried, drawTime, drawn, eyeIn, sighting, wingEye, wingModes } from '../src/openCraft'
 import { held, packCommand, unpackCommand } from '../src/ats/wire'
 import type { World } from '../src/world'
 
@@ -17,7 +17,8 @@ async function aloft(name = 'Rifle', height = 90) {
   s.zombies = []
   s.nextWave = 1e9
   Object.assign(v, { x: -700, z: 1330, y: height, yaw: Math.PI / 2, speed: 11, driver: 'p' })
-  Object.assign(v.wing!, { landed: false, inflation: 1 })
+  // With the gun drawn, unless a test puts it back.
+  Object.assign(v.wing!, { landed: false, inflation: 1, out: 1, gun: true })
   Object.assign(p, { x: v.x, y: v.y, z: v.z, vehicle: v.id, roof: '', slot: 0 })
   p.gear = [
     { name, ammo: weapons[name].mag, reserve: 60 },
@@ -31,7 +32,7 @@ async function aloft(name = 'Rifle', height = 90) {
   return { sim, s, p, v, w: v.wing!, fly }
 }
 
-test('Fire fires from the harness and Power alone works the throttle', async () => {
+test('Fire fires a drawn gun and power alone works the throttle', async () => {
   const { p, w, v, fly } = await aloft()
   fly(1, { fire: true })
   assert.equal(p.gear[0].ammo, weapons.Rifle.mag - 1)
@@ -47,6 +48,95 @@ test('Fire fires from the harness and Power alone works the throttle', async () 
   fly(60, { power: true, fire: true, aim: true })
   assert.ok(p.gear[0].ammo < ammo && v.y > y + 2 && w.throttle > 0.99)
   assert.equal(p.aim, true)
+})
+
+test('the pilot flies with the controls in hand, and a press of Fire draws before it fires', async () => {
+  const { p, v, w, fly } = await aloft()
+  Object.assign(w, { out: 0, gun: false })
+  const full = p.gear[0].ammo
+  fly(30, { forward: 1 })
+  assert.equal(drawn(v), 0)
+  assert.equal(sighting(p, v), false)
+  // A tap: the gun comes out and nothing is fired.
+  fly(1, { fire: true })
+  fly(Math.round(drawTime * 60) - 3)
+  assert.ok(drawn(v) > 0.9 && drawn(v) < 1)
+  assert.equal(sighting(p, v), false)
+  fly(5)
+  assert.equal(drawn(v), 1)
+  assert.equal(p.gear[0].ammo, full)
+  assert.equal(sighting(p, v), true)
+  fly(1, { fire: true })
+  assert.equal(p.gear[0].ammo, full - 1)
+  // Forward still climbs with the gun out.
+  fly(60, { forward: 1 })
+  assert.ok(w.throttle > 0.95 && drawn(v) === 1)
+  // Held through the draw, it fires as soon as it can.
+  fly(1, { use: true })
+  fly(70)
+  assert.equal(drawn(v), 0)
+  const left = p.gear[0].ammo
+  fly(Math.round(drawTime * 60) - 2, { fire: true })
+  assert.equal(p.gear[0].ammo, left)
+  fly(6, { fire: true })
+  assert.ok(p.gear[0].ammo < left)
+})
+
+test('Use stows the gun, the brakes take the hands back, and a held trigger does not draw again', async () => {
+  const { p, v, w, fly } = await aloft()
+  fly(1, { use: true })
+  assert.equal(p.vehicle, v.id, 'Use does not leave the wing in the air')
+  fly(60)
+  assert.equal(drawn(v), 0)
+  fly(1, { use: true })
+  fly(60)
+  assert.equal(drawn(v), 1)
+  // A flare with the trigger and Aim still down.
+  fly(10, { fire: true, aim: true })
+  fly(60, { fire: true, aim: true, brake: true })
+  assert.ok(w.brake > 0.9 && drawn(v) === 0 && !p.aim)
+  fly(60, { fire: true, aim: true })
+  assert.equal(drawn(v), 0)
+  fly(1)
+  fly(70, { aim: true })
+  assert.ok(drawn(v) === 1 && p.aim)
+  // The stick hauled right back is the same; a little back is not.
+  fly(30, { forward: -0.4 })
+  assert.equal(drawn(v), 1)
+  fly(60, { forward: -1 })
+  assert.equal(drawn(v), 0)
+})
+
+test('a reload stops as the gun is put by, the wheel brings the same gun back, and a number its own', async () => {
+  const { p, v, fly } = await aloft()
+  p.gear[0].ammo = 2
+  fly(5, { reload: true })
+  assert.ok(p.reload > 0)
+  fly(1, { use: true })
+  assert.equal(p.reload, 0)
+  fly(60)
+  assert.equal(p.gear[0].ammo, 2)
+  fly(1, { cycle: 1 })
+  fly(20)
+  assert.equal(p.gear[p.slot].name, 'Rifle')
+  fly(1, { use: true })
+  fly(60)
+  fly(1, { slot: 2 })
+  fly(60)
+  assert.equal(p.gear[p.slot].name, 'Molotov')
+  assert.equal(drawn(v), 1)
+})
+
+test('a kit on Fire works from the controls without the gun', async () => {
+  const { v, w, fly } = await aloft()
+  Object.assign(w, { out: 0, gun: false })
+  v.kits = { flares: true }
+  v.flares = 3
+  fly(1, { arm: 1 })
+  fly(5, { fire: true })
+  assert.equal(v.flares, 2)
+  fly(60)
+  assert.equal(drawn(v), 0)
 })
 
 test('a round keeps the speed of the wing, and an assisted one still flies down the line of sight', async () => {
@@ -215,7 +305,7 @@ test('a run saved with a gun half loaded and a pilot still swinging goes on the 
   // A wing from a save made before any of this has neither field.
   const old = JSON.parse(sim.save())
   const w = old.state.vehicles.find((a: { wing?: object }) => a.wing)
-  delete w.wing.sway
+  for (const k of ['sway', 'out', 'gun', 'asked']) delete w.wing[k]
   delete w.mode
   delete w.trigger
   other.load(JSON.stringify(old))
