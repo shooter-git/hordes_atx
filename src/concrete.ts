@@ -44,11 +44,14 @@ concrete.onBeforeCompile = function (s, r) {
     float metre=max(fwidth(walkSite.x),fwidth(walkSite.y));
     diffuseColor.rgb*=vec3(1.05,1.,.93)*(.86+.13*aging+.34*(fineGrit.r-.5)+.42*(soot.g-.5)+.1*(fineGrit.g-.5));
     #ifdef FINE_DETAIL
+    // The undersides of decks and stairs share the slabs' plan. Nothing is
+    // dropped, trodden or split on those.
+    float trodden=step(.3,dot(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),viewMatrix[1].xyz));
     vec2 spot=walkSite*2.3,home=floor(spot);
     float gum=step(.8,hashAt(home))*(1.-smoothstep(.03,.045+metre*2.,length(fract(spot)-.2-.6*vec2(hashAt(home+2.),hashAt(home+5.)))));
-    diffuseColor.rgb*=1.-.3*gum*(1.-smoothstep(.02,.12,metre));
+    diffuseColor.rgb*=1.-.3*trodden*gum*(1.-smoothstep(.02,.12,metre));
     float broken=step(.72,aging)*smoothstep(.9-metre*9.,.97,texture2D(weatherMap,walkSite/6.1).a)*(1.-smoothstep(.01,.06,metre));
-    diffuseColor.rgb*=1.-.45*broken;
+    diffuseColor.rgb*=1.-.45*trodden*broken;
     #endif
     // Grit settles in the joints and darkens the edges beside them.
     vec2 beside=1.-smoothstep(vec2(.0),vec2(.05),edge);
@@ -56,7 +59,7 @@ concrete.onBeforeCompile = function (s, r) {
     diffuseColor.rgb*=1.-.46*max(seam.x,seam.y)*close;
     #ifdef FINE_DETAIL
     vec4 leaf=fallen(walkSite,metre,.015+.2*smoothstep(.56,.72,soot.g));
-    diffuseColor.rgb=mix(diffuseColor.rgb,leaf.rgb,leaf.a);
+    diffuseColor.rgb=mix(diffuseColor.rgb,leaf.rgb,trodden*leaf.a);
     #endif
     }
   `
