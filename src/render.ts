@@ -884,7 +884,8 @@ export class GameView {
       dt,
       visible,
       this.actorDetail * (this.focus.kind ? this.focus.scale : 1),
-      this.city.paving
+      this.city.paving,
+      { events, model: (v) => this.props.get(v.id + v.name), seat: (v) => seats[v.name] }
     )
     this.contacts.update(sim, p, this.props, this.city.paving, this.horde.soles)
     this.hands.update(p, dt, events)

@@ -328,7 +328,9 @@ function pilot(interior: boolean) {
       g.oval(carbon, s * 0.125, 1.511, -0.022, 0.032, 0.071, 0.052)
       rod(g, carbon, [s * 0.164, 1.261, -0.135], [s * 0.08, 0.749, -0.22], 0.036)
     }
-    person.add(g.mesh())
+    const body = g.mesh()
+    body.name = 'torso'
+    person.add(body)
   }
   for (const s of [-1, 1]) {
     const kit = new Batch()
@@ -398,6 +400,10 @@ export function animateWing(model: T.Object3D, v: Vehicle, dt: number, aspect = 
     w = v.wing!
   const discover = (name: string) => frame.getObjectByName(name)!
   const inside = model.name.startsWith('cockpit')
+  // Somebody's own body sits in the harness (src/survivors.ts): keep the wing's
+  // plain pilot, who stands in until those are here, out of it.
+  const manned = !inside && !!model.userData.manned
+  if (!inside) discover('torso').visible = !manned
   const fan = discover('pusher'),
     deployment = discover('deployment'),
     lines = discover('risers')
@@ -473,7 +479,8 @@ export function animateWing(model: T.Object3D, v: Vehicle, dt: number, aspect = 
     hand.position.lerp(parked.set(s * (0.272 - 0.1 * narrow), 1.8 + 0.16 * narrow, -0.4), kept)
     hand.rotation.set(0.28 - 0.13 * pull, s * (-0.29 + 0.44 * narrow), s * (-0.06 + 0.28 * narrow))
     const fist = hand.children[0]
-    fist.visible = !inside || gone < 1
+    fist.visible = !manned && (!inside || gone < 1)
+    discover('hip' + s).visible = !manned
     discover('upper' + s).visible = fist.visible
     // Down to the thigh, or, seen from outside, together before the chest.
     fist.position

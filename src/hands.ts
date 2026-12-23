@@ -1,10 +1,10 @@
 import * as T from 'three'
 import { arsenalReady, type Pivot } from './arsenal'
 import { armoury, cheek } from './arsenalShade'
-import { loads, palmX } from './carry'
+import { loads, palmX, type Carry } from './carry'
 import { Coated } from './coatings'
 import { contactShade, movingShade } from './contactShade'
-import { supportFits, supportOffset, type SupportFit } from './fit'
+import { supportFits, supportOffset, type Fit, type SupportFit } from './fit'
 import { MuzzleFlash } from './flash'
 import { flexible } from './flex'
 import { armor, model } from './gear'
@@ -40,10 +40,10 @@ const elbow = [new T.Vector3(0.42, -0.62, 0.02), new T.Vector3(-0.4, -0.62, 0.02
 export class Hands extends T.Group {
   readonly handling = new Handling()
   cues: Cue[] = []
-  private held = new T.Group()
+  protected held = new T.Group()
   private primaryFit?: T.BufferGeometry
-  private main = glove(1)
-  private support = glove(-1)
+  protected main: T.Mesh
+  protected support: T.Mesh
   private fist: T.BufferGeometry
   private cup?: T.BufferGeometry
   private grip: T.BufferGeometry
@@ -51,7 +51,7 @@ export class Hands extends T.Group {
   private gloves: Map<string, [T.BufferGeometry, T.BufferGeometry]>
   private nameHeld = ''
   private ready = false
-  private flash = new MuzzleFlash()
+  protected flash = new MuzzleFlash()
   // Falls off gently, or the hands nearest it would burn out to white.
   // Public: src/steadyLights.ts stands in for it. Never add another or hide it,
   // a changed number of lights makes every shader again.
@@ -72,44 +72,52 @@ export class Hands extends T.Group {
   private x = new T.Vector3()
   private p = new T.Vector3()
   private swung = new T.Vector3()
-  constructor() {
+  // afar: somebody else's, seen from outside (src/survivors.ts). They bring no
+  // light of their own and leave alone what belongs to the player's own eye.
+  constructor(private afar = false) {
     super()
+    this.main = this.sew(1)
+    this.support = this.sew(-1)
     this.fist = this.grip = this.support.geometry
     this.gloves = new Map([['standard', [this.main.geometry, this.support.geometry]]])
-    this.add(this.main, this.support, this.flash, this.light)
+    this.add(this.main, this.support, this.flash)
+    if (!afar) this.add(this.light)
+  }
+  protected sew(side: number, pose?: Carry, fit?: Fit): T.Mesh {
+    return glove(side, pose, fit)
   }
   // Where the shot leaves, for smoke and tracers, in the group's space.
   get muzzle() {
     return this.handling.muzzle
   }
-  private hold(name: string) {
+  protected hold(name: string) {
     const pose = loads.get(name), fit = supportFits.get(name) ?? (name === 'Chainsaw' ? 'palm' : undefined)
     this.ready = arsenalReady()
     const key = fit ?? (pose ? name : 'standard')
     const standard = this.gloves.get('standard')!
     let pair = this.gloves.get(key)
     if (!pair && fit) {
-      this.primaryFit ??= glove(1, undefined, 'palm').geometry
-      pair = [this.primaryFit, fit === 'palm' ? standard[1] : glove(-1, undefined, fit).geometry]
+      this.primaryFit ??= this.sew(1, undefined, 'palm').geometry
+      pair = [this.primaryFit, fit === 'palm' ? standard[1] : this.sew(-1, undefined, fit).geometry]
       this.gloves.set(key, pair)
     }
     if (!pair && pose) {
-      pair = [glove(1, pose).geometry, pose.paired ? glove(-1, pose).geometry : standard[1]]
+      pair = [this.sew(1, pose).geometry, pose.paired ? this.sew(-1, pose).geometry : standard[1]]
       this.gloves.set(name, pair)
     }
     pair ??= standard
     this.main.geometry = pair[0]
     this.support.geometry = this.grip = pair[1]
     // Sculpted once somebody holds a thing that needs them.
-    if (kinds[name] && this.fist === standard[1]) this.fist = glove(-1, undefined, 'mag').geometry
+    if (kinds[name] && this.fist === standard[1]) this.fist = this.sew(-1, undefined, 'mag').geometry
     if (cupped[name]) {
       // Drawn in close, its thumb along the frame.
-      this.cup ??= glove(-1, undefined, 'cup').geometry.applyMatrix4(new T.Matrix4().makeRotationY(-0.2).scale(new T.Vector3(0.74, 1, 0.94)))
+      this.cup ??= this.sew(-1, undefined, 'cup').geometry.applyMatrix4(new T.Matrix4().makeRotationY(-0.2).scale(new T.Vector3(0.74, 1, 0.94)))
       this.grip = this.cup
     }
     this.remove(this.held)
-    this.held = model(name)
-    if (pose || fit) {
+    this.held = model(name, this.afar ? 'low' : 'full')
+    if ((pose || fit) && !this.afar) {
       // The code-built and the modelled items each have a finish of their own.
       for (const [plain, tag] of [[armor, ''], [armoury, '*']] as const) {
         const parts = this.held.children.filter((m): m is T.Mesh => m instanceof T.Mesh && m.material === plain)
@@ -294,7 +302,9 @@ export class Hands extends T.Group {
     this.light.intensity *= h.flash ? 1 : Math.exp(-dt * 43)
     // The stock slides past the cheek as the eye comes down to the sights.
     const stop = sightOf(name).cheek, near = T.MathUtils.smoothstep(h.aim, 0.1, 0.95)
-    if (stop) cheek.value.set(T.MathUtils.lerp(0.42, stop, near), 0.07 * (1 - near) + 1e-4)
+    if (this.afar) {
+      // Not this player's cheek.
+    } else if (stop) cheek.value.set(T.MathUtils.lerp(0.42, stop, near), 0.07 * (1 - near) + 1e-4)
     else cheek.value.set(9, 0.01)
     this.pose(name)
     if (!styles[name] && !thrown(w)) this.work(name, dt)

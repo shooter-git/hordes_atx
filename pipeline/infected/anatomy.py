@@ -197,7 +197,8 @@ def face(i):
 def head_field(b, step=0.0016):
     q = face(b['face'])
     g, w = b['gaunt'], b['fat']
-    f = Field((-0.105, 1.42, -0.165), (0.105, 1.785, 0.115), step)
+    # A living neck runs down inside the collar.
+    f = Field((-0.105, 1.36 if b.get('living') else 1.42, -0.165), (0.105, 1.785, 0.115), step)
     e, ny, ly, cy = q['eye'], q['nose'], q['lips'], q['chin']
     ck, jw = q['cheek'] * 0.97, q['jaw'] * 0.93
     both = lambda s, k: (f.add(s, k), f.add(mirror(s), k))
@@ -229,6 +230,9 @@ def head_field(b, step=0.0016):
     both(ball((e, ey, ez), 0.0143), 0.006)
     cut2(ball((e, ey - 0.0004, ez - 0.013), (0.0128, 0.0046 + b['stare'] * 0.0022, 0.0115)), 0.0012)
     cut2(ball((e, ey, ez), 0.01265), 0.0)
+    if b.get('living'):
+        # The eye itself: the photograph paints it, so it needs no part of its own.
+        both(ball((e, ey, ez), 0.0129), 0.0)
     both(bone((e - 0.014, ey - 0.009, ez - 0.010), (e + 0.013, ey - 0.0105, ez - 0.006), 0.0024, 0.0022), 0.012)
     # Nose.
     f.add(bone((0, EYE_Y + 0.006, -0.1035), (0, ny + 0.013, -0.1235), 0.0060, 0.0082), 0.014)
@@ -237,15 +241,19 @@ def head_field(b, step=0.0016):
     cut2(ball((q['nostril'] * 0.44, ny + 0.0005, -0.1175), (0.0036, 0.0045, 0.0062), (0.4, 0.2, 0)), 0.002)
     f.cut(ball((0, ny - 0.008, -0.1165), (0.0030, 0.0065, 0.0035)), 0.004)
     # Lips around a mouth hanging open; the cavity behind holds the teeth.
-    gape = 0.0040 + 0.0050 * b['gape']
+    gape = 0.0004 if b.get('living') else 0.0040 + 0.0050 * b['gape']
     mz = -0.1085
     for s in (1, -1):
         for y0, y1, r, bow in ((ly + gape + 0.0035, ly + 0.0005, 0.0042, 0.0012), (ly - gape - 0.0045, ly - 0.0010, 0.0050, 0)):
             pts = [(s * q['mouth'] * t, y0 + (y1 - y0) * t ** 2.2 - bow * (t < 0.1), mz + 0.021 * t ** 2 - (0.0015 if y0 < ly else 0.0025)) for t in np.linspace(0, 0.97, 6)]
             for i, (a, c) in enumerate(zip(pts, pts[1:])):
                 f.add(bone(a, c, r * (1 - 0.10 * i), r * (1 - 0.10 * (i + 1))), 0.005)
-    f.cut(ball((0, ly - 0.0005, -0.090), (q['mouth'] * 0.80, gape + 0.0095, 0.0195)), 0.003)
-    f.cut(ball((0, ly - 0.0005, mz - 0.002), (q['mouth'] * 0.86, gape, 0.022)), 0.002)
+    if b.get('living'):
+        for s in (1, -1):
+            f.cut(bone((0, ly - 0.0008, mz - 0.0065), (s * q['mouth'] * 0.92, ly - 0.0012, mz + 0.0125), 0.0009, 0.0005), 0.004)
+    else:
+        f.cut(ball((0, ly - 0.0005, -0.090), (q['mouth'] * 0.80, gape + 0.0095, 0.0195)), 0.003)
+        f.cut(ball((0, ly - 0.0005, mz - 0.002), (q['mouth'] * 0.86, gape, 0.022)), 0.002)
     f.cut(ball((0, ly - 0.0130, -0.1185), (0.020, 0.0035, 0.0060)), 0.010)
     # Folds from nose to mouth and under the eye.
     cut2(bone((q['nostril'] * 1.18, ny + 0.007, -0.1105), (q['mouth'] * 1.16, ly + 0.002, -0.0975), 0.0011, 0.0011), 0.007)

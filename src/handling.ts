@@ -29,7 +29,7 @@ export class Spring {
   }
 }
 
-const compacts = new Set(['Pistol', 'Revolver', 'Flare gun'])
+export const compacts = new Set(['Pistol', 'Revolver', 'Flare gun'])
 // How heavy a thing feels to turn and lift, 0 to 1.
 const hefts: Record<string, number> = {
   Pistol: 0.12, Revolver: 0.22, 'Flare gun': 0.12, 'Nail gun': 0.45, Rifle: 0.45, Shotgun: 0.5, 'Scoped rifle': 0.7,
@@ -38,9 +38,9 @@ const hefts: Record<string, number> = {
   'Road sign': 0.6, Guitar: 0.45, 'Baseball bat': 0.35, Shovel: 0.5, 'Golf club': 0.25, Crowbar: 0.35, Machete: 0.15,
 }
 export const heftOf = (name: string) => hefts[name] ?? 0.4
-type Six = [number, number, number, number, number, number]
+export type Six = [number, number, number, number, number, number]
 // At the hip: place, then pitch, yaw and roll.
-const hip = (name: string): Six => {
+export const hip = (name: string): Six => {
   if (name === 'Compound bow') return [0.145, -0.15, -0.6, 0.1, 0.3, 0.1]
   // Low on the right hip and rolled over, engine and top hand in the corner,
   // so the whole guide bar and what it cuts are in plain view.
