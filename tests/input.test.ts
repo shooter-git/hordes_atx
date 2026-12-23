@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test, type TestContext } from 'node:test'
-import type { Player } from '../src/sim'
+import type { Player, Vehicle } from '../src/sim'
 
 // Only the browser event surface used by Input. Exercise the actual key and
 // stick handlers without a canvas, asset loading or a running render loop.
@@ -246,13 +246,34 @@ test('a mouse press fires, but not the one a phone synthesizes after a tap', asy
   assert.equal(input.touch, true, 'stays in touch mode')
 })
 
-test('in an open craft Power is a control of its own on touch and gamepad', async (t) => {
+test('the Aim switch lets go when a pilot takes the controls again', async (t) => {
+  const { input, p, press, release } = await controls(t)
+  Object.assign(p, { vehicle: 'paramotor' })
+  const { packedWing } = await import('../src/paramotor')
+  const craft = { name: 'Paramotor', wing: { ...packedWing(), landed: false, gun: true, out: 1 } } as unknown as Vehicle
+  input.aboard(craft)
+  input.command(p)
+  press('aim', 3)
+  release(3)
+  input.aboard(craft)
+  assert.equal(input.command(p).aim, true)
+  craft.wing!.gun = false
+  input.aboard(craft)
+  assert.equal(input.command(p).aim, false)
+  // One tap asks for the gun again.
+  press('aim', 4)
+  release(4)
+  input.aboard(craft)
+  assert.equal(input.command(p).aim, true)
+})
+
+test('in an open craft the burner is a control of its own on touch and gamepad', async (t) => {
   const { input, p, press, release, win } = await controls(t)
   const { Input } = await import('../src/input')
   Object.assign(p, { vehicle: 'paramotor' })
   input.open = true
   input.command(p)
-  // The left thumb holds Power and slides to bank; the right one fires.
+  // The left thumb holds Burn and slides to push sideways; the right one fires.
   press('power', 3)
   press('fire', 5)
   const slide = (clientX: number) => {

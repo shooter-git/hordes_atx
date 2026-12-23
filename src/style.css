@@ -1271,10 +1271,10 @@ article a {
 }
 #touch button {min-width:44px;min-height:44px;touch-action:none}
 #touch .fire {min-width:76px;min-height:76px}
-/* Power: held by the left thumb while the right one aims and fires. It
-   slides under that thumb to bank, as the marks at its sides show. */
+/* A balloon's burner: held by the left thumb while the right one aims and
+   fires. It slides under that thumb to bank, as the marks at its sides show. */
 #touch .power {display:none}
-#touch:is([data-driving=wing],[data-driving=bag]) .power {
+#touch[data-driving=bag] .power {
   display:grid;place-items:center;
   right:auto !important;
   width:84px;height:84px;font-size:15px;
@@ -1286,6 +1286,7 @@ article a {
 #touch .power::after {content:'\203A';right:8px}
 #touch .power:active {background:#36b3a6}
 #touch[data-driving=true] :is(.aim,.fire,.cycle,.reload) {display:none}
+#touch:is([data-grip=controls],[data-grip=kit]) :is(.aim,.cycle,.reload) {display:none}
 #touch[data-driving=true] .jump {right:5% !important;bottom:26% !important;width:62px;height:62px}
 #touch :is(.pause,.map) {top:12px;bottom:auto !important}
 #touch .map {right:calc(3% + 58px) !important}

@@ -5,11 +5,13 @@ Choose **Start → County garage roof** for a run beside a rescue paramotor on t
 | In the game | Keyboard and mouse | Controller | Touch |
 |---|---|---|---|
 | Board or dismount | Use | X | Use or Exit |
-| Launch and climb | Hold W | Hold RB or push forward | Hold Power or push forward |
-| Bank | A / D | Left stick | Movement stick, or slide the thumb on Power |
+| Launch and climb | Hold W | Hold RB or push forward | Push the stick forward |
+| Bank | A / D | Left stick | Movement stick |
 | Look around | Mouse | Right stick | Drag |
-| Glide | Release power | Release power | Release power |
+| Glide | Release W | Release RB or the stick | Release the stick |
 | Flare | Space or S | A or pull back | Flare or pull back |
+| Draw the weapon | Fire, Aim, R, wheel or 1-9 | RT, LT, Y or LB | Draw |
+| Back to the controls | Use, or flare | X, or flare | Stow, or flare |
 | Fire / aim | Left / right click | RT / LT | Fire / Aim |
 | Reload | R | Y | Reload |
 | Next weapon | Wheel, Q or 1-9 | LB | Swap |
@@ -21,14 +23,14 @@ Let the wing slow for a landing. A brief flare checks the descent. Holding it to
 
 ## Shooting from the harness
 
-The pilot's hands are their own. Fire fires what they carry, and power has a control of its own on every device, so one hand flies while the other fights. Nothing here changes the wing: a glide with the motor off is still the quiet way in, and every shot is heard on the ground below as it is from the street.
+The pilot flies with a brake toggle in each hand and the weapon holstered. The first press of Fire, Aim, Reload or a weapon key draws: each hand lifts its toggle to the keeper on the riser, the right one first, and the weapon comes up. That takes 0.85 s and nothing fires until it is done; a trigger held through it fires then. Use puts the weapon back in 0.75 s. With it out, the same stick or keys still climb and steer: the throttle is strapped to the hand, and the pilot flies by leaning. `changeOver` in `src/openCraft.ts` has the rules. Nothing here changes the wing: a glide with the motor off is still the quiet way in, and every shot is heard on the ground below as it is from the street.
 
 - **Looking and aiming.** The view turns 150 degrees to either side, past the shoulder to the cage. While Aim or Fire is held, the sight stays on what it points at as the wing turns underneath. The canopy, the lines and the cage never stop the pilot's own shots.
 - **The wing's way.** Whatever leaves the hands keeps the speed of the wing. At 11 m/s abeam a pistol round lands about a metre and a half to the side at fifty metres; a rifle round, half a metre. With a mouse, a small ring shows where the next round will pass whenever that is clear of the crosshair. On touch and gamepads the shot is held into the drift instead, and goes where the reticle points, with the same assistance as on foot. Scatter counts the arms, not the flight: it is a little wider than standing still.
 - **Throwing.** Bottles, pipe bombs, propane and cinder blocks fall ahead along the wing's path. The drawn arc includes that, to the ground.
 - **Recoil.** A shot pushes the pilot the other way under the wing, and they swing back. A pistol hardly shows; a shotgun heels the view by about three degrees, turns the wing a fraction of a degree and, fired ahead, takes a little of its speed. Held automatic fire leans on it.
 - **No clubs.** There is no room to swing in a harness. Switching passes over them, and a pilot who boards with one in hand draws the first gun or bottle that has something in it.
-- **Both hands.** With a gun up the brake toggles hang on their keepers and the pilot flies by leaning. On the brakes for a landing the gun drops on its sling and the hands go back to the toggles; aiming, firing or reloading brings it straight up again.
+- **Both hands.** Braking needs both. Flare, S or the stick pulled well back holsters the weapon and takes the toggles again, and a trigger still held does not draw it. The wing answers the brakes at once, so a late flare still works. Putting the weapon by stops a reload.
 
 Fitted flares and the crop duster share Fire. X goes round the weapon, the flares and the spray; choosing a weapon goes back to it. With flares picked, each press drops one. With the duster picked, a press opens or shuts the spray, which runs on while the hands are busy with a gun.
 

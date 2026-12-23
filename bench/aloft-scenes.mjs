@@ -12,6 +12,7 @@ const wing = (hour) => `(() => {
   s.zombies = Array.from({ length: 150 }, (_, i) => { const z = 725 - ((i * 29) % 260); return body(-z * 0.35 + ((i * 37) % 16) - 17, z, { kind: i % 5 ? 'shambler' : 'runner', yaw: i }) })
   atx.sim.recount()
   hold('Rifle')
+  Object.assign(v.wing, { out: 1, gun: true })
   live(20, { forward: 0.35, pitch: -0.3 })
 })()`
 const shots = {
@@ -27,6 +28,25 @@ const shots = {
   flare: () => { hold('Shotgun', 7); live(60, { pitch: -0.2, brake: true }) },
   turning: () => { live(70, { pitch: -0.1, right: 1, forward: 1 }) },
   up: () => live(20, { pitch: 1.1, forward: 1 }),
+}
+// The change from the controls to the gun and back, a moment at a time.
+const stowed = wing(10).replace('out: 1, gun: true', 'out: 0, gun: false')
+const glide = { forward: 0.35, pitch: -0.12, yaw: 0.1 }
+const handover = {
+  controls: `live(10, ${JSON.stringify(glide)})`,
+  ...Object.fromEntries([8, 16, 24, 32, 40, 48, 60].map((t, i, all) => ['draw' + t, `live(${t - (all[i - 1] ?? 0)}, { ...${JSON.stringify(glide)}, fire: ${!i} })`])),
+  ...Object.fromEntries([10, 20, 30, 40, 50].map((t, i, all) => ['stow' + t, `for (let i = ${all[i - 1] ?? 0}; i < ${t}; i++) live(1, { ...${JSON.stringify(glide)}, use: i === 0 })`])),
+}
+// Fly, draw, shoot, aim, stow, bank, draw again and flare with the gun out.
+const handoverFilm = (t) => {
+  const k = Math.round(t * 30), at = (s) => k === Math.round(s * 30)
+  const c = { forward: 0.45, pitch: -0.14, yaw: 0.08, right: t < 2 ? 0.35 * Math.sin(t * 3) : t > 7 && t < 8.6 ? 0.5 * Math.sin((t - 7) * 3.9) : 0 }
+  if (at(2) || (t > 3.3 && t < 4.3) || at(8.8) || (t > 10 && t < 10.7)) c.fire = true
+  if (t > 4.5 && t < 5.6) Object.assign(c, { aim: true, fire: t > 5 && t < 5.4 })
+  if (at(6)) c.use = true
+  if (t > 11.2) Object.assign(c, { brake: true, forward: 0 })
+  live(1, c)
+  live(1, { ...c, use: false })
 }
 // On the Grackle's roof. at and to are ahead, right and up from the pad.
 const roof = (hour) => `(() => {
@@ -130,7 +150,7 @@ const film = async (t) => {
     if (enter(0)) {
       F.clear(); S.hours = 10
       Object.assign(wing, { x: -272, z: 748, y: atx.sim.ground(-272, 748) + 18, yaw: 0.345, speed: 11 })
-      Object.assign(wing.wing, { landed: false, inflation: 1, throttle: 0.5, vy: 0 })
+      Object.assign(wing.wing, { landed: false, inflation: 1, throttle: 0.5, vy: 0, out: 1, gun: true })
       F.sit(wing); hold('Rifle')
       const list = []
       for (let i = 0; i < 170; i++) { const z = 716 - ((i * 29) % 260); list.push([-z * 0.35 + ((i * 37) % 16) - 17, z]) }
@@ -297,6 +317,21 @@ export const scenes = {
     },
   },
   wing: { begin: wing(10), shots },
+  stow: { begin: stowed, shots: handover, film: handoverFilm, seconds: 13 },
+  'stow-tall': { phone: [390, 844], begin: stowed, shots: handover, film: handoverFilm, seconds: 13 },
+  'stow-wide': { phone: [844, 390], begin: stowed, shots: { controls: handover.controls, draw24: `live(24, { ...${JSON.stringify(glide)}, fire: true })`, draw60: `live(36, ${JSON.stringify(glide)})` } },
+  // The pilot as other players see them.
+  'stow-seen': { begin: `${stowed}; window.from = (out) => { const v = S.vehicles.find((v) => v.wing); v.wing.out = out; const s = Math.sin(v.yaw), c = Math.cos(v.yaw); return look(v.x + 2.1 * s + 1.1 * c, v.y + 1.7, v.z - 2.1 * c + 1.1 * s, v.x, v.y + 1.2, v.z, 4) }`, shots: { a: 'from(0)', b: 'from(0.28)', c: 'from(1)' } },
+  // Another player, as you see them: standing, walking, running, aiming.
+  ally: {
+    begin: `(() => { S.hours = 10; S.zombies = []; atx.sim.recount(); const g = atx.sim.ground(-272, 748); Object.assign(P, { x: -272, z: 748, y: g, roof: '', inside: '', vehicle: '' })
+      const mates = [[-1.6, 0, 0.2], [0, 0, 0], [1.6, 0, Math.PI], [3, -1, 1.2]].map(([x, z, yaw], i) => (S.players['mate' + i] = { ...structuredClone(P), id: 'mate' + i, x: -272 + x, z: 744 + z, y: g, yaw: Math.PI + yaw, speed: 0, gear: [{ name: ['Rifle', 'Pistol', 'Shotgun', 'Fire axe'][i], ammo: 5, reserve: 5 }], slot: 0, aim: i === 0 }))
+      window.mates = mates
+      window.group = (x, h, z, n = 30) => look(-272 + x, g + h, 744 + z, -272 + 0.6, g + 1, 744, n) })()`,
+    shots: { front: 'group(0.6, 1.6, 4.2)', near: 'look(-272, S.players.mate1.y + 1.6, 745.3, -272, S.players.mate1.y + 1.45, 744, 30)', far: 'group(4, 2, 14)', running: '(() => { for (const m of mates) m.speed = 6; return group(-3, 1.6, 3.4) })()' },
+  },
+  // On the garage before a launch.
+  'stow-deck': { phone: [390, 844], begin: `${stowed}; (() => { const v = S.vehicles.find((v) => v.wing); Object.assign(v, { ...atx.pad ?? {}, speed: 0 }); Object.assign(v.wing, { landed: true, throttle: 0, vy: 0 }); v.y = atx.sim.support(v.x, v.z, 60).y })()`, shots: { ready: 'live(3, { pitch: -0.1 })' } },
   'wing-night': { begin: wing(22), shots: { rifle: shots.rifle, firing: shots.firing, shotgun: shots.shotgun } },
   'wing-phone': {
     phone: [844, 390], begin: wing(10),
