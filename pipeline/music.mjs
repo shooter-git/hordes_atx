@@ -11,9 +11,9 @@ import { join } from 'node:path'
 
 const from = process.argv[2] ?? 'assets/music'
 const out = 'public/music'
-// Opus at 112 kb/s is close to transparent for these orchestral mixes; the MP3 is VBR at about 130 kb/s.
+// Opus at 96 kb/s stays clean on these orchestral mixes and leaves room under the download limit; the MP3 is VBR at about 130 kb/s.
 const codecs = [
-  ['.webm', ['-c:a', 'libopus', '-b:a', '112k', '-vbr', 'on', '-application', 'audio', '-f', 'webm']],
+  ['.webm', ['-c:a', 'libopus', '-b:a', '96k', '-vbr', 'on', '-application', 'audio', '-f', 'webm']],
   ['.mp3', ['-c:a', 'libmp3lame', '-q:a', '5']],
 ]
 
