@@ -27,7 +27,8 @@ const voiceBudget=28
 // Clips the menus use, decoded ahead of the rest.
 const menuClips=['ui-click','mag-in','mag-out','pump','shell']
 // Long loops most runs never play: 12 MB decoded. A phone decodes them when one
-// first starts, a band or a motor that comes in a moment later.
+// first starts, a band that comes in a moment later, or a flying machine's motor
+// as its pilot walks up.
 const rare=new Set(['mariachi','jingle','wing-motor','wing-prop','bells','car-alarm'])
 // Metres within which a zombie's idle growl can be heard.
 const growlRange=30
@@ -247,9 +248,10 @@ export class Sound {
   this.wind?.silence(silent)
   this.lake?.silence(silent)
  }
+ private ready(key:string){if(handheld&&rare.has(key)&&!this.clips.has(key))void this.late(key)}
  private pick(key:string){
   const set=this.clips.get(key)
-  if(!set&&handheld&&rare.has(key))void this.late(key)
+  if(!set)this.ready(key)
   if(!set?.length)return
   // Round-robin with a random start so repeats never come back to back.
   const n=((this.last.get(key)??Math.floor(Math.random()*set.length))+1)%set.length
@@ -697,6 +699,8 @@ export class Sound {
    if(++count>24)break
    this.event(sim,p,e,e.id===p.id)
   }
+  // The motor someone may be about to start, or already sits behind.
+  for(const v of sim.state.vehicles)if((v.wing||v.bag?.fans)&&(!p.vehicle||p.vehicle===v.id)&&dist(v,p)<40){this.ready('wing-motor');this.ready('wing-prop')}
   if(p.vehicle==='paramotor'){
    const v=sim.state.vehicles.find(v=>v.id===p.vehicle)
    if(v?.wing){
