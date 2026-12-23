@@ -399,7 +399,7 @@ export const scenes = {
       behind: 'group(-0.6, 1.8, -4.2)',
       running: '(async () => { for (let i = 0; i < 70; i++) { cast(1 / 60, () => ({ v: 7.2 })); await group(mates[1].x + 272 - 3.2, 1.5, mates[1].z - 744 + 2.6, 1) } })()',
       far: '(async () => { lineup(); await group(6, 2, 24) })()',
-      afar: 'group(12, 3, 48)',
+      afar: 'group(-14, 3, 48)',
     },
     film: allyFilm,
     seconds: 34,
