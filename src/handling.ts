@@ -29,7 +29,7 @@ export class Spring {
   }
 }
 
-const compacts = new Set(['Pistol', 'Revolver', 'Flare gun'])
+export const compacts = new Set(['Pistol', 'Revolver', 'Flare gun'])
 // How heavy a thing feels to turn and lift, 0 to 1.
 const hefts: Record<string, number> = {
   Pistol: 0.12, Revolver: 0.22, 'Flare gun': 0.12, 'Nail gun': 0.45, Rifle: 0.45, Shotgun: 0.5, 'Scoped rifle': 0.7,
@@ -38,9 +38,9 @@ const hefts: Record<string, number> = {
   'Road sign': 0.6, Guitar: 0.45, 'Baseball bat': 0.35, Shovel: 0.5, 'Golf club': 0.25, Crowbar: 0.35, Machete: 0.15,
 }
 export const heftOf = (name: string) => hefts[name] ?? 0.4
-type Six = [number, number, number, number, number, number]
+export type Six = [number, number, number, number, number, number]
 // At the hip: place, then pitch, yaw and roll.
-const hip = (name: string): Six => {
+export const hip = (name: string): Six => {
   if (name === 'Compound bow') return [0.145, -0.15, -0.6, 0.1, 0.3, 0.1]
   // Low on the right hip and rolled over, engine and top hand in the corner,
   // so the whole guide bar and what it cuts are in plain view.
@@ -52,7 +52,7 @@ const hip = (name: string): Six => {
   return [0.125, -0.145, -0.33, 0.045, 0.085, -0.035]
 }
 // Carried on the run: muzzle down and across for long guns, up for handguns.
-const run = (name: string): Six => {
+export const run = (name: string): Six => {
   if (name === 'Compound bow') return [-0.02, -0.1, 0.06, -0.15, 0.25, 0.5]
   if (compacts.has(name)) return [0.03, -0.045, 0.06, 0.42, 0.12, 0.05]
   if (thrown(weapons[name])) return [0, -0.05, 0.05, -0.1, 0.1, -0.1]
@@ -97,7 +97,8 @@ export class Handling {
   private stride = 0
   private lastStep = 0
   private raise = 0
-  private sprint = 0
+  // 1 while it is carried as a sprinter does.
+  sprint = 0
   private tube = 0
   private lying = 0
   private seen?: { x: number; z: number; yaw: number; pitch: number; vy: number }

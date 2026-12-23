@@ -102,9 +102,6 @@ if (vFace.z * portraitStrength > .001) {
   float corner = .05*vFeature.x*(castId-.5);
   float cavity = 1.-smoothstep(.64,1.05,length(vec2(x*(.214+.074*castId),(y-6.+corner)*(.84+.18*castId))));
   skin = mix(skin,vec3(.016,.006,.007),cavity);
-  #ifdef TEAMMATE
-    skin = pigment * vFace.w;
-  #endif
   diffuseColor.rgb = mix(diffuseColor.rgb,skin,vFace.z * portraitStrength);
 }
 `

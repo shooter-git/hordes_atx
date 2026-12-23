@@ -13,7 +13,9 @@ import {Batch,random,hash} from './mesh'
 import {broodModel,breathe} from './brood'
 import {Menagerie} from './creatures/menagerie'
 import {gesture,infectedReady,loadInfected,sculpted} from './infected'
-import {build,lobbyY,type Access,type Zombie,type Simulation,type Player,type Pos} from './sim'
+import {people,personOf} from './people'
+import {build,lobbyY,type Access,type Sfx,type Vehicle,type Zombie,type Simulation,type Player,type Pos} from './sim'
+import type {Survivor} from './survivors'
 import {clamp} from './city'
 import {atOnce} from './slices'
 
@@ -37,6 +39,14 @@ export const looks=24
 export const styles=shirts.length
 const colors=(list:number[])=>list.map(hex=>new T.Color(hex))
 const textiles={skin:colors(skin),hair:colors(hairColors),pants:colors(lookPants)}
+// The other players stand in the distant crowd until their own bodies are here
+// (src/survivors.ts), after the last of the dead's looks and in no blood. Each
+// takes the clothes of that row nearest their own, and the face where it can.
+const living=[5,1,2,4,0,3]
+for(const look of [...living.keys()]){
+ const who=people[living.indexOf(look)]
+ textiles.skin.push(new T.Color(who.skin));textiles.hair.push(new T.Color(who.hair));textiles.pants.push(new T.Color(0x4a4a44))
+}
 const stride=Math.PI*2
 let atlas:T.DataTexture|undefined
 const Vec=T.Vector3
@@ -460,20 +470,25 @@ function farBatch(light:ActorLight){
  for(const a of [phase,palette,mesh.instanceMatrix])a.setUsage(T.DynamicDrawUsage)
  return {mesh,phase,palette,envelope}
 }
-const friendly=new T.Color(0x28ccb9)
 const lights=shirts.map(hex=>new T.Color(hex))
 const poses=(a:Pos,p:Pos)=>(a.x-p.x)**2+(a.z-p.z)**2
+// What the other players need of the frame around them.
+export type Company={events:Sfx[],model:(v:Vehicle)=>T.Object3D|undefined,seat:(v:Vehicle)=>readonly (number|undefined)[]|undefined}
+const shirt=new T.Color()
 type Clock={x:number,z:number,t:number,breath:number,pace:number,left:number,right:number,motion?:Movement,lx:number,lz:number,level?:number}
 export class Horde extends T.Group{
  readonly soles:Sole[]=[]
  private near:T.SkinnedMesh[][]=shirts.map(()=>[])
- // Teammates keep the plain bodies: living people, in the clothes they had.
- private allies:T.SkinnedMesh[][]=shirts.map(()=>[])
+ // The other players, and what makes them: fetched when there is one.
+ private others=new Map<string,Survivor>()
+ private maker?:typeof import('./survivors')
+ private fetching=false
+ private renderer?:T.WebGLRenderer
+ private small=false
  private illumination=new ActorLight()
  /** The rare creatures with bodies of their own (src/creatures). */
  readonly menagerie=new Menagerie(this.illumination)
  private material=new T.MeshLambertMaterial({vertexColors:true})
- private teammate=new T.MeshLambertMaterial({vertexColors:true,color:0x91fff6})
  private far=farBatch(this.illumination)
  private clocks=new Map<string,Clock>()
  // Last frame's clocks, written over by the next: a new one for each body
@@ -489,9 +504,6 @@ export class Horde extends T.Group{
   // individual skin construction until each style first enters the near set.
   this.material.map=atlas??=surfaceAtlas()
   this.illumination.apply(this.material)
-  this.teammate.map=this.material.map
-  this.teammate.defines={TEAMMATE:1}
-  this.illumination.apply(this.teammate)
   this.add(this.far.mesh,this.menagerie)
  }
  /**
@@ -499,6 +511,7 @@ export class Horde extends T.Group{
   * in until then, and for good if the files can't be had.
   */
  async dress(renderer:T.WebGLRenderer,small:boolean){
+  this.renderer=renderer;this.small=small
   this.menagerie.loading=loadInfected(renderer,this.illumination,small).then(()=>this.menagerie.load(renderer,small))
   if(!await loadInfected(renderer,this.illumination,small))return
   for(const pool of this.near){
@@ -542,12 +555,56 @@ export class Horde extends T.Group{
   }
   for(const [id,o] of this.broods)if(!seen.has(id)){this.remove(o);this.broods.delete(id)}
  }
- update(sim:Simulation,p:Player,quality:number,dt:number,view?:T.Frustum,magnification=1,paving?:Paving){
+ /** Where another player's shots and throws are seen to leave. */
+ leaves(id:string,out:T.Vector3){return this.others.get(id)?.leaves(out)}
+ private async recruit(){
+  if(this.fetching||!this.renderer)return
+  this.fetching=true
+  let wait=0
+  try{
+   const made=await import('./survivors')
+   if(!await made.loadSurvivors(this.renderer,this.illumination,this.small))return
+   // Their shaders are made ahead, or the first one met would stop the picture.
+   const one=new made.Survivor({id:'',yaw:0,pitch:0,gear:[],slot:0} as unknown as Player)
+   if(this.parent)await this.renderer.compileAsync(one,new T.PerspectiveCamera(),this.parent as T.Scene)
+   one.dispose()
+   this.maker=made
+  }catch(e){
+   // Asked for again every frame somebody is there: wait before another try.
+   console.warn('The survivors failed to load',e);wait=30000
+  }finally{
+   if(wait)setTimeout(()=>{this.fetching=false},wait)
+   else this.fetching=false
+  }
+ }
+ /** The other players: people, whole and near at any distance they can be seen from. */
+ private company(sim:Simulation,p:Player,quality:number,dt:number,view:T.Frustum|undefined,magnification:number,paving:Paving|undefined,frame:Company|undefined){
+  const room=p.inside?sim.access.find(a=>a.id===p.inside):undefined,here=new Set<string>()
+  for(const q of Object.values(sim.state.players)){
+   if(q.id===p.id||q.inside!==p.inside)continue
+   here.add(q.id)
+   let o=this.others.get(q.id)
+   if(!o){o=new this.maker!.Survivor(q);this.others.set(q.id,o);this.add(o)}
+   const ride=q.vehicle||q.seat,craft=ride?sim.state.vehicles.find(v=>v.id===ride):undefined
+   const street=paving&&!q.inside&&!q.roof&&q.y>=0&&!craft?paving:undefined
+   const floor=(x:number,z:number)=>{
+    const y=room?lobbyY(room,z):q.roof||q.y<0||craft?q.y:sim.ground(x,z,q.y)
+    return street?.height(x,z,y)??y
+   }
+   const away=Math.sqrt(poses(q,p))/magnification
+   o.update(q,{dt,events:frame?.events??[],away,small:quality===0||this.small,level:street?.height(q.x,q.z,q.y)??q.y,floor,craft,model:craft&&frame?.model(craft),seat:craft&&frame?.seat(craft)})
+   o.visible=away<900&&(!view||view.intersectsSphere(this.bounds.set(this.obj.position.copy(o.position).setY(o.position.y+1),2.4)))
+   // The dark under a sole that is down (src/contact.ts).
+   if(street&&!q.vy&&q.hp>0)for(const f of o.gait.feet)if(f.t>=1)this.soles.push({x:f.x,y:f.y,z:f.z,yaw:f.yaw,scale:1,opacity:1-Math.min(1,Math.abs(f.tilt)*1.4)})
+  }
+  for(const [id,o] of this.others)if(!here.has(id)){this.remove(o);o.dispose();this.others.delete(id)}
+ }
+ update(sim:Simulation,p:Player,quality:number,dt:number,view?:T.Frustum,magnification=1,paving?:Paving,frame?:Company){
   if(this.world!==sim){this.clocks.clear();this.worn.clear();this.fallen.clear();this.world=sim}
   const {mesh,phase,palette}=this.far
   mesh.count=0
   this.soles.length=0
-  const taken=new Uint16Array(shirts.length),helping=new Uint16Array(shirts.length)
+  const taken=new Uint16Array(shirts.length)
   const room=p.inside?sim.access.find(a=>a.id===p.inside):undefined
   const limit=[180,300,490,780][quality]
   // Only bodies awake in the simulation can be within the crowd range.
@@ -556,7 +613,12 @@ export class Horde extends T.Group{
   // A Brood is a mound of flesh, drawn apart from the crowd.
   this.nest(near.filter(a=>a.kind==='brood'))
   const entities:(Zombie|Player)[]=near.filter(a=>a.kind!=='brood')
-  for(const other of Object.values(sim.state.players))if(other.id!==p.id&&other.inside===p.inside)entities.push(other)
+  const together=Object.values(sim.state.players).some(q=>q.id!==p.id)
+  if(this.maker&&(together||this.others.size))this.company(sim,p,quality,dt,view,magnification,paving,frame)
+  else if(together){
+   void this.recruit()
+   for(const other of Object.values(sim.state.players))if(other.id!==p.id&&other.inside===p.inside)entities.push(other)
+  }
   const corpses=new Set<string>()
   // During zoom, spend the existing skin budget on actors enlarged on
   // screen. Keep clocks for the remaining actors so the motion continues.
@@ -591,7 +653,7 @@ export class Horde extends T.Group{
    const settle=poses(a,p)<60*60?.35:1.5
    const level=!street?a.y:was?.level!==undefined&&Math.abs(a.x-was.lx)<settle&&Math.abs(a.z-was.lz)<settle&&Math.abs(a.y-was.level)<.6?was.level:street.height(a.x,a.z,a.y)
    const held=was!==undefined&&was.level===level,lx=held?was.lx:a.x,lz=held?was.lz:a.z
-   const identity=hash(a.id),variant=z?.look??identity%looks
+   const identity=hash(a.id),variant=z?z.look??identity%looks:styles+living[personOf(a.id).index]
    const cycle=identity%looks%3
    const prior=this.clocks.get(a.id),speed=borne?0:Math.abs(a.speed)
    const moved=prior?Math.hypot(prior.x-a.x,prior.z-a.z):0
@@ -600,17 +662,17 @@ export class Horde extends T.Group{
    const t=(prior?.t??z?.phase??0)+delta*rate/scale
    const breath=(prior?.breath??z?.phase??0)+dt*2.35
    const paceWeight=prior?T.MathUtils.damp(prior.pace,speed,18,dt):speed
-   const motion=rank>=nearCount?crowdSample(t,breath,paceWeight,cycle,rush,crawl,z?.dead??0,z?.attack??0,z?.climb??0,dt,prior?.motion,this.worn.get(a.id)?.motion):undefined
+   const motion=rank>=nearCount||!z?crowdSample(t,breath,paceWeight,cycle,rush,crawl,z?.dead??0,z?.attack??0,z?.climb??0,dt,prior?.motion,this.worn.get(a.id)?.motion):undefined
    const clock=this.worn.get(a.id)??{x:0,z:0,t:0,breath:0,pace:0,left:0,right:0,motion:undefined,lx:0,lz:0,level:undefined}
    clock.x=a.x;clock.z=a.z;clock.t=t;clock.breath=breath;clock.pace=paceWeight;clock.left=clock.right=0;clock.motion=motion
    clock.lx=lx;clock.lz=lz;clock.level=street?level:undefined
    this.clocks.set(a.id,clock)
    if(prior)this.worn.set(a.id,prior)
-   if(rank<nearCount){
-    const pool=(z?this.near:this.allies)[variant],index=(z?taken:helping)[variant]++
+   if(z&&rank<nearCount){
+    const pool=this.near[variant],index=taken[variant]++
     let m=pool[index]
     if(!m){
-     m=index?clone(pool[0]) as T.SkinnedMesh:z?this.figure(variant):body(variant,this.teammate)
+     m=index?clone(pool[0]) as T.SkinnedMesh:this.figure(variant)
      pool.push(m);this.add(m)
     }
     const carved=!!m.userData.sculpted
@@ -629,7 +691,7 @@ export class Horde extends T.Group{
      const surface=street?.height(x,depth,floor)??floor
      // Use the same contact as the leg solve. The dark patch lightens
      // through the swing and vanishes when the foot leaves the ground.
-     if(street&&z&&!crawl&&!z.dead&&!z.climb&&f.lift<.115){
+     if(street&&!crawl&&!z.dead&&!z.climb&&f.lift<.115){
        this.soles.push({x,y:surface,z:depth,yaw:a.yaw,scale,opacity:(1-f.lift/.115)**2})
      }
      f.floor=clamp((surface-level)/scale,-.27,.32)
@@ -640,17 +702,17 @@ export class Horde extends T.Group{
      m.skeleton.pose()
      m.userData.fallen=false
     }
-    pose(bones,t,rush,crawl,cycle,z?.hit??0,z?.attack??0,z?.climb??0,paceWeight,feet,z?.reaction,breath)
+    pose(bones,t,rush,crawl,cycle,z.hit??0,z.attack??0,z.climb??0,paceWeight,feet,z.reaction,breath)
     const phase=(Math.imul(identity,0x9e3779b1)>>>0)/4294967296
-    const gape=Math.sin(clamp((z?.attack??0)/(rush?.86:1.26),0,1)*Math.PI)
+    const gape=Math.sin(clamp((z.attack??0)/(rush?.86:1.26),0,1)*Math.PI)
     const pant=.5+.5*Math.sin(breath*(1.08+.24*phase)+phase*stride)
-    const open=!z?0:z.dead?.17:Math.min(1,.055+.16*phase+(rush?.41:.19)*pant+.73*gape)
-    if(carved)gesture(bones,phase,breath,open,gape,!!z?.dead,crawl)
+    const open=z.dead?.17:Math.min(1,.055+.16*phase+(rush?.41:.19)*pant+.73*gape)
+    if(carved)gesture(bones,phase,breath,open,gape,!!z.dead,crawl)
     else{
-     m.morphTargetInfluences![0]=z?.dead?0:eyelidWeight(breath/2.35,phase)
+     m.morphTargetInfluences![0]=z.dead?0:eyelidWeight(breath/2.35,phase)
      m.morphTargetInfluences![1]=open
     }
-    if(!crawl&&!z?.dead){
+    if(!crawl&&!z.dead){
      // An independent head turn and uneven arm lead keep adjacent idle
      // silhouettes moving without disturbing the foot targets or contacts.
      const drift=breath*(.47+.36*phase)+phase*stride
@@ -665,7 +727,7 @@ export class Horde extends T.Group{
      shoulderRoom(a,clock,entities,nearCount,moved<.8?prior:undefined,dt)
      if(clock.left||clock.right)yieldShoulder(bones,clock)
     }
-    if(z?.dead){
+    if(z.dead){
      let drop=this.fallen.get(a.id)
      if(!drop){
       drop=new Collapse(bones,z,crawl?undefined:room,scale)
@@ -676,8 +738,8 @@ export class Horde extends T.Group{
      drop.update(bones,dt)
      m.userData.fallen=true
     }
-    if(room&&!z?.dead&&!z?.climb)plantContact(m,room,crawl)
-    if(street&&crawl&&!z?.dead&&!z?.climb){
+    if(room&&!z.dead&&!z.climb)plantContact(m,room,crawl)
+    if(street&&crawl&&!z.dead&&!z.climb){
       // A prone body spans more than two metres. Fit its length to
       // the street grade before bringing the grounded hand into contact.
       const dx=Math.sin(a.yaw),dz=-Math.cos(a.yaw)
@@ -689,11 +751,11 @@ export class Horde extends T.Group{
       m.rotation.set(clamp(Math.atan((front-rear)/2),-.18,.18),-a.yaw,0,'YXZ')
       m.position.y=Math.max(level,(front+rear)*.5)+.018
     }
-    if(room&&z?.dead)this.fallen.get(a.id)!.seat(m,room,z.dead)
+    if(room&&z.dead)this.fallen.get(a.id)!.seat(m,room,z.dead)
     // Keep animation, neighbour contacts and pool order independent of
     // the camera. Allow full climbing height plus the outstretched arm.
     // Fallen bodies can travel away from the original floor contact.
-    if(view&&!z?.dead)m.visible=view.intersectsSphere(this.bounds.set(m.position,3.2*scale))
+    if(view&&!z.dead)m.visible=view.intersectsSphere(this.bounds.set(m.position,3.2*scale))
    }else if(motion&&mesh.count<2048){
     const o=this.obj
     orient(o,a,crawl||z?.dead?room:undefined);o.scale.set(scale*form.width,scale,scale*form.width)
@@ -701,7 +763,7 @@ export class Horde extends T.Group{
     o.updateMatrix()
     if(view&&!view.intersectsSphere(this.bounds.copy(this.far.envelope).applyMatrix4(o.matrix)))continue
     phase.setXYZ(mesh.count,motion.from,motion.to,motion.weight)
-    const tint=z?lights[variant]:friendly
+    const tint=z?lights[variant]:shirt.setHex(personOf(a.id).dyes.top)
     palette.setXYZW(mesh.count,tint.r,tint.g,tint.b,variant)
     mesh.setMatrixAt(mesh.count++,o.matrix)
    }
@@ -709,7 +771,6 @@ export class Horde extends T.Group{
   for(const key of this.fallen.keys())if(!corpses.has(key))this.fallen.delete(key)
   for(let j=0;j<this.near.length;j++){
    for(let i=taken[j];i<this.near[j].length;i++)this.near[j][i].visible=false
-   for(let i=helping[j];i<this.allies[j].length;i++)this.allies[j][i].visible=false
   }
   // Ranges count components rather than instances. Reset even on an empty
   // frame in case the previous draw never reached the GPU.

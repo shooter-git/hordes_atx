@@ -884,7 +884,8 @@ export class GameView {
       dt,
       visible,
       this.actorDetail * (this.focus.kind ? this.focus.scale : 1),
-      this.city.paving
+      this.city.paving,
+      { events, model: (v) => this.props.get(v.id + v.name), seat: (v) => seats[v.name] }
     )
     this.contacts.update(sim, p, this.props, this.city.paving, this.horde.soles)
     this.hands.update(p, dt, events)
@@ -897,12 +898,19 @@ export class GameView {
     // Pull the resting pose inward without stretching it or changing aim.
     if (cam.aspect < 1) this.hands.position.x *= T.MathUtils.lerp(Math.max(0.6, Math.sqrt(cam.aspect)), 1, sway.aim)
     if (this.focus.concealed) this.hands.visible = false
+    // The simulation shoots from the eye. What others are seen to fire leaves their barrels.
+    const leaves = (id: string, out: T.Vector3) => {
+      const q = sim.state.players[id]
+      if (!q || !this.horde.leaves(id, out)) return
+      const eye = sim.eyes(q)
+      return out.sub(new T.Vector3(eye.x, eye.y, eye.z))
+    }
     this.effects.light(this.hemi, this.sun, night.value, this.scene.fog as T.FogExp2, this.quality, this.renderer.domElement.height)
-    this.effects.update(sim, p, cam, this.city, dt, events, room, this.hands)
+    this.effects.update(sim, p, cam, this.city, dt, events, room, this.hands, leaves)
     // The sounds of handling join the frame's events, after everything that
     // is shared with other players has gone out.
     for (const c of this.hands.cues) if (c.type === 'foley') events.push({ type: 'foley', id: p.id, name: c.name, x: p.x, y: p.y, z: p.z, gain: c.volume, rate: c.rate })
-    this.flight.update(sim, p, cam)
+    this.flight.update(sim, p, cam, leaves)
     this.poseChutes(sim, p)
     this.searchlight(sim)
     this.present(sim.state.hours)
