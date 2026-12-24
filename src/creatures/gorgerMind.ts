@@ -1116,7 +1116,7 @@ addCues({
   'gorger-slam': { sounds: [['boom', 0.8, 0.8], ['debris', 0.7, 0.8, 0.05], ['body-fall', 1, 0.6]], shake: 0.5, dust: [14, 2.6], startle: 90 },
   'gorger-crash': { sounds: [['crash', 1, 0.8], ['debris', 0.9, 0.8, 0.08], ['gorger-growl', 0.9, 0.8, 0.35]], shake: 0.4, dust: [12, 1.8], startle: 80 },
   'gorger-skid': { sounds: [['debris', 0.5, 1.2]], dust: [8, 1.5] },
-  'gorger-metal': { sounds: [['crash', 0.9, 0.95], ['glass', 0.6, 0.9, 0.08]], shake: 0.25 },
+  'gorger-metal': { sounds: [['crash', 0.8, 0.95], ['crash-bump', 0.6, 0.85, 0.05]], shake: 0.25 },
   'gorger-throw': { sounds: [['gorger-growl', 0.8, 1.25]] },
   'gorger-retch': { sounds: [['gorger-growl', 1, 0.6], ['gorger-eat', 0.7, 0.55, 0.5]] },
   'gorger-vomit': { sounds: [['gorger-eat', 1.1, 0.5], ['gorger-death', 0.5, 1.3, 0.1]], spray: [26, 0x4a3d1a, 4.5] },
@@ -1132,6 +1132,6 @@ addCues({
   'gorger-step': { sounds: [['step', 1, 0.5], ['body-fall', 0.4, 0.55]], shake: 0.14, dust: [3, 0.7], every: 0.12 },
   'gorger-knuckle': { sounds: [['body-fall', 0.3, 0.8]], dust: [2, 0.5], every: 0.12 },
   'hurl-hit': { sounds: [['hit-flesh', 1, 0.7], ['body-fall', 0.8, 0.9]], shake: 0.3, spray: [16, 0x4a0906, 2.6] },
-  'hurl-metal': { sounds: [['crash', 0.8, 1], ['body-fall', 0.8, 0.8]], spray: [10, 0x4a0906, 2.2] },
+  'hurl-metal': { sounds: [['crash-bump', 1, 0.85], ['body-fall', 0.8, 0.8]], spray: [10, 0x4a0906, 2.2] },
   'hurl-land': { sounds: [['body-fall', 0.9, 0.75]], dust: [5, 0.9], spray: [8, 0x4a0906, 1.8] },
 })

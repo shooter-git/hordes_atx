@@ -55,10 +55,6 @@ Every row links to its publisher's [CC0](https://creativecommons.org/publicdomai
 | 1735 | [Raspberry Mouse, Single Click](https://bigsoundbank.com/raspberry-mouse-single-click-s1735.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Rode NT5 | ui-click |
 | 1737 | [Raspberry mouse, double click #2](https://bigsoundbank.com/raspberry-mouse-double-click-2-s1737.html) | Joseph Sardin | Studio, MixPre-3 + Rode NT5 | ui-click |
 | 1742 | [Apple Magic Mouse, Single Click](https://bigsoundbank.com/apple-magic-mouse-simple-clic-s1742.html) | Joseph Sardin | Studio, MixPre-3 + Rode NT5 | ui-click |
-| 1771 | [Falling sheet steel bar #1](https://bigsoundbank.com/falling-sheet-steel-bar-1-s1771.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | crash |
-| 1776 | [Fall 2 sheet steel bars #1](https://bigsoundbank.com/fall-2-sheet-steel-bars-1-s1776.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | crash |
-| 1777 | [Fall 2 sheet steel bars #2](https://bigsoundbank.com/fall-2-sheet-steel-bars-2-s1777.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | crash |
-| 1778 | [Fall 2 sheet steel bars #3](https://bigsoundbank.com/fall-2-sheet-steel-bars-3-s1778.html) | Joseph Sardin | Outdoor, SoundDevices MixPre-3 + Sennheiser ME66 | crash |
 | 1795 | [Whoosh #3](https://bigsoundbank.com/whoosh-3-s1795.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Rode NT5 | swing |
 | 1796 | [Whoosh #4](https://bigsoundbank.com/whoosh-4-s1796.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Rode NT5 | swing |
 | 1800 | [Whoosh #7](https://bigsoundbank.com/whoosh-7-s1800.html) | Joseph Sardin | Studio, SoundDevices MixPre-3 + Rode NT5 | swing |
@@ -114,3 +110,7 @@ Every row links to its publisher's [CC0](https://creativecommons.org/publicdomai
 - [Vocal performances](voice-recordings.md) cover attacks, deaths and player pain.
 - [Reloads](reload-recordings.md) use physical magazine, slide, pump and shell movements.
 - [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) supplies the recorded firearm reports. The [rebuild notes](sound.md#rebuilding-the-clips) identify the CC0 archive.
+
+## Crashes
+
+Vehicle crashes and knocked-over street furniture come from the USC School of Cinematic Arts and Sunset Editorial effects libraries on the Internet Archive ([destruction](https://archive.org/details/SSE_Library_DESTRUCTION), [vehicles](https://archive.org/details/SSE_Library_VEHICLES), [metal](https://archive.org/details/SSE_Library_METAL), [gold tape 26](https://archive.org/details/GOLD_TAPE_26_Crashes)), each marked CC0. See [impact recordings](impact-recordings.md) for the takes.

@@ -1,6 +1,6 @@
 # Impact recordings
 
-Each of these effects cycles through four takes, starting with a randomly chosen take. All 11 sources are recordings by Joseph Sardin, released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Each link opens the publisher's page with the individual license and recording conditions. These sounds serve as foley for events in the game.
+Each of these effects cycles through four takes, starting with a randomly chosen take. The debris, glass and breach takes are recordings by Joseph Sardin, released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Each link opens the publisher's page with the individual license and recording conditions. These sounds serve as foley for events in the game.
 
 ## Debris
 
@@ -37,23 +37,45 @@ Two interior doors slam and a heavy wooden barn door supplies two separate impac
 
 ## Crash
 
-One or two pieces of sheet steel fall on a path. The game uses these for vehicles and street fixtures.
+Cars crashing, recorded for film, from the effects libraries of the USC School of Cinematic Arts and Sunset Editorial. The Internet Archive's own staff account published them, each item marked [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+How hard a crash was, 0 to 1, comes with it from the game (`struck` in `src/sim.ts`, full at 18 m/s). Below 0.42 it is a bump: a dented wing or a scrape. Above, a wreck with a bump under it, louder the faster. Big vehicles play lower, small ones higher, and what has no bodywork only bumps.
 
 | Take | Recording | Source range (s) | Clip (s) |
 | --- | --- | ---: | ---: |
-| 1 | [1776 · Fall 2 sheet steel bars #1](https://bigsoundbank.com/fall-2-sheet-steel-bars-1-s1776.html) | 0.029–1.011 | 0.862 |
-| 2 | [1777 · Fall 2 sheet steel bars #2](https://bigsoundbank.com/fall-2-sheet-steel-bars-2-s1777.html) | 0.039–0.737 | 0.579 |
-| 3 | [1778 · Fall 2 sheet steel bars #3](https://bigsoundbank.com/fall-2-sheet-steel-bars-3-s1778.html) | 0.072–0.482 | 0.398 |
-| 4 | [1771 · Falling sheet steel bar #1](https://bigsoundbank.com/falling-sheet-steel-bar-1-s1771.html) | 0.040–0.452 | 0.406 |
+| 1 | [Heavy automobile crash](https://archive.org/details/SSE_Library_VEHICLES) | 0.290–1.990 | 1.70 |
+| 2 | [Big auto car crash with glass](https://archive.org/details/SSE_Library_DESTRUCTION) | 0.030–1.630 | 1.61 |
+| 3 | [Heavy short car crash](https://archive.org/details/SSE_Library_VEHICLES) | 0.280–1.730 | 1.49 |
+| 4 | [Car Crashes; four versions](https://archive.org/details/SSE_Library_METAL) | 0.480–2.230 | 1.75 |
+
+## Bump
+
+| Take | Recording | Source range (s) | Clip (s) |
+| --- | --- | ---: | ---: |
+| 1 | [Car crash sweetener; sideswiping fender](https://archive.org/details/SSE_Library_METAL) | 0.000–0.600 | 0.62 |
+| 2 | [Car crash sweetener; sideswiping fender](https://archive.org/details/SSE_Library_METAL) | 1.130–1.930 | 0.82 |
+| 3 | [Car crash metal sweetener](https://archive.org/details/SSE_Library_METAL) | 0.480–1.230 | 0.79 |
+| 4 | [Two cars crash foley; good metallic bump](https://archive.org/details/SSE_Library_METAL) | 0.060–1.010 | 0.98 |
+
+## Street furniture
+
+Bins, booths and signs knocked over.
+
+| Take | Recording | Source range (s) | Clip (s) |
+| --- | --- | ---: | ---: |
+| 1 | [Car hits two phone booths; metal & glass](https://archive.org/details/SSE_Library_DESTRUCTION) | 2.820–3.570 | 0.79 |
+| 2 | [Car hits two phone booths; metal & glass](https://archive.org/details/SSE_Library_DESTRUCTION) | 3.680–4.480 | 0.84 |
+| 3 | [Car in; breaks; hits trash can](https://archive.org/details/SSE_Library_DESTRUCTION) | 1.940–2.790 | 0.89 |
+| 4 | [Garbage Cans](https://archive.org/details/GOLD_TAPE_26_Crashes) | 7.330–8.180 | 0.89 |
 
 ## Rebuild
 
-Use the Ogg files from the [download list](../pipeline/sfx-downloads.tsv). Save the 11 numbered originals as `raw/sfx/x/bsb-NNNN.ogg`. The [edit list](../pipeline/sfx-sources.json) pins their SHA-256 digests, start times, lengths and gain settings. The builder validates the originals for each effect before writing its variants. It trims silence and fades the edges, so playback durations differ from source ranges.
+Use the files in the [download list](../pipeline/sfx-downloads.tsv). Save each under `raw/sfx/x/` with the name listed there. The [edit list](../pipeline/sfx-sources.json) pins their SHA-256 digests, start times, lengths and gain settings. The builder validates the originals for each effect before writing its variants. It trims silence and fades the edges, so playback durations differ from source ranges.
 
 ```sh
-node pipeline/sfx.mjs debris glass breach crash
+node pipeline/sfx.mjs debris glass breach crash crash-bump crash-scrap
 npm run smoke -- tests/recordings.spec.ts
 npm run test:mix
 ```
 
-Each format contains about 7.66 seconds of 48 kHz mono audio, or 1.40 MiB of decoded 32-bit samples. The two compressed formats together use about 132 KiB. Chromium decoded all 16 takes in both WebM/Opus and MP3. The scripted 24-second mix measured −15.9 LUFS and −1.6 dB true peak before and after the change. This mix check excludes the streamed ambience.
+The recordings and peaks tests decode every take in both formats and check that close blasts stay below full scale.

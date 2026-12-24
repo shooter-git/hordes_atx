@@ -3,7 +3,7 @@ import { bomb, rocket } from './balloonKits'
 import {cues} from './creatures/cues'
 import { howlerTune } from './creatures/howlerMind'
 import { dist } from './city'
-import { arms, electric, thermite, thrown, type Player, type Pos, type Sfx, type Simulation } from './sim'
+import { arms, electric, thermite, thrown, vehicles, type Player, type Pos, type Sfx, type Simulation } from './sim'
 import { kinds, racked } from './reloads'
 import { feelOf } from './recoil'
 import bank from './data/sfx.json'
@@ -474,8 +474,8 @@ export class Sound {
     }
     break
    case 'break':
-    // A lighter, higher crash for street furniture; shelters shed glass.
-    this.play('crash',b,t,.5,e.name==='bin'||e.name==='stop'?1.35:1.15)
+    // Bins, booths and signs knocked flat; shelters shed glass.
+    this.play('crash-scrap',b,t,.42,e.name==='bin'||e.name==='stop'?1.1:.95)
     if(e.name==='shelter')this.play('glass',b,t+.03,.7)
     break
    case 'crash':
@@ -483,9 +483,18 @@ export class Sound {
     // Cloth dragged along something, or wicker set down hard.
     else if(e.name==='Cloth'){this.play('swing',b,t,.7,.4);this.play('debris',b,t+.05,.3,.7)}
     else if(e.name===balloonName){this.play('hit-blunt',b,t,.6,.5,true);this.play('debris',b,t+.03,.4,.8)}
+    // A canoe rolling over is water and a knock, not bodywork.
+    else if(e.name==='Capsized'){this.play('step-water',b,t,1,.6,true);this.play('hit-blunt',b,t,.5,.6)}
     else{
-     this.play('crash',b,t,.9,1,true)
-     this.play('glass',b,t+.04,.45)
+     // How hard, 0 to 1: a scrape along a wall, a dented wing, a wreck. A bus
+     // is heavier than a cart and sounds it; what has no bodywork only knocks.
+     const hard=e.gain??.7,size=vehicles[e.name]?.r??2,light=size<1.2
+     const rate=Math.min(1.25,Math.max(.8,1.24-size*.12))
+     if(light||hard<.42)this.play('crash-bump',b,t,.35+hard*.75,rate,true)
+     else{
+      this.play('crash',b,t,.4+hard*.6,rate,true)
+      this.play('crash-bump',b,t,hard*.6,rate*.9)
+     }
     }
     break
    case 'growl':{
