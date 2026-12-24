@@ -120,6 +120,7 @@ export function fallen(sim: Simulation, p: Player) {
       ? `<strong>${nameOf(helper.id)} is helping you up</strong>` + bar((p.help ?? 0) / rescue.hold)
       : `<strong>You${apostrophe}re down</strong><span>A friend can help you up · ${Math.ceil(p.down!)} s</span>` + bar(p.down! / rescue.time, 'left')
   } else if (friend?.down) text = `<strong>Helping ${nameOf(friend.id)} up</strong><span>Keep holding</span>` + bar((friend.help ?? 0) / rescue.hold)
+  else if (friend) text = `<strong>Patching up ${nameOf(friend.id)}</strong><span>${Math.ceil(friend.hp)} health</span>` + bar(friend.hp / 100)
   if (text === last) return
   last = text
   if (!card) {
@@ -130,7 +131,7 @@ export function fallen(sim: Simulation, p: Player) {
   }
   card.innerHTML = text
   $('hud').classList.toggle('down', down)
-  $('hud').classList.toggle('helping', !!friend?.down)
+  $('hud').classList.toggle('helping', !!friend)
 }
 // Says once when a friend goes down.
 const known = new Set<string>()
@@ -143,8 +144,9 @@ export function news(sim: Simulation, p: Player, say: (text: string) => void) {
     }
   }
 }
-/** The prompt beside someone who is down names them. */
-export function helpPrompt(sim: Simulation, p: Player) {
+/** The prompt beside someone who is down, or whom a medic can patch up, names them. */
+export function helpPrompt(sim: Simulation, p: Player, patch = false) {
+  if (patch) return 'Hold to patch up ' + nameOf(sim.patient(p)?.id ?? '')
   const q = others(sim, p)
     .filter((q) => q.down && q.inside === p.inside)
     .sort((a, b) => dist(a, p) - dist(b, p))[0]
