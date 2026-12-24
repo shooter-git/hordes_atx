@@ -383,7 +383,80 @@ const park = async (t) => {
   for (let i = 0; i < 2; i++) atx.sim.step({ [P.id]: { power: t % 3 < 1.7 } })
   return around(mix(-1.9, -1.3, (t - 28) / 8), 40, 2.5 - (bag.y - home.y), 9, 1)
 }
+// Windows of buildings: from a spot in the street, look round for one of each
+// kind, then shoot it out. `kind` is 'shop', 'tower' or 'wall'.
+const panes = `
+  const G = atx.game, O = G.effects.openings, ray = G.effects.ray, V3 = G.camera.position.constructor
+  window.gun = (from, to) => {
+    const way = to.clone().sub(from).normalize()
+    ray.set(from, way); ray.far = 80
+    return ray.intersectObjects(G.city.collision, false)[0]
+  }
+  window.kindOf = (p) => (p.look[2] >= 0 ? 'shop' : p.look[1] === 4.5 ? 'tower' : 'wall')
+  // Spots from which a window of this kind is a few strides away and at eye level or above.
+  window.seek = (kind, rise = 0.12, nearest = 5, farthest = 15) => {
+    for (let r = 0; r < 260; r += 9)
+      for (let a = 0; a < 6.28; a += Math.max(0.12, 9 / Math.max(9, r))) {
+        const x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r, eye = new V3(x, sim.ground(x, z) + 1.62, z)
+        for (let b = 0; b < 6.28; b += 0.39) {
+          const hit = gun(eye, eye.clone().add(new V3(Math.cos(b), rise, Math.sin(b))))
+          if (!hit || hit.distance < nearest || hit.distance > farthest) continue
+          const f = O.strike(eye, hit.point, hit, G.city)
+          O.empty()
+          if (f && kindOf(f.pane) === kind && f.pane.wide > 0.7 && f.pane.tall > 0.9 && Math.abs(f.pane.out.x * Math.cos(b) + f.pane.out.z * Math.sin(b)) > 0.8) return { eye, at: f.pane.at, pane: f.pane }
+        }
+      }
+  }
+  window.shotAt = (to, name = 'Rifle') => { const h = gun(spot.eye, to), q = h?.point ?? to; bang.push({ type: 'impact', name, id: 'x' + Math.random(), x: q.x, y: q.y, z: q.z }) }
+  window.bang = []
+  // Look at the window from the side by this much, from this share of the way.
+  window.gaze = async (side = 0, share = 0, n = 3) => {
+    const { eye, at, pane } = spot, e = eye.clone().lerp(at, share)
+    e.y = Math.max(e.y, eye.y)
+    await look(e.x + pane.along.x * side, e.y, e.z + pane.along.z * side, at.x, at.y, at.z, n)
+  }
+`
+const kinds = (kind, rise) => ({
+  [kind + '-before']: `(async () => { const sim = atx.sim; window.spot = seek('${kind}', ${rise}); if (!spot) return 'none'; await gaze(0, 0, 40); return [spot.eye, spot.pane.wide, spot.pane.tall] })()`,
+  [kind + '-now']: `(async () => { if (!spot) return; shotAt(spot.at); await gaze(0, 0, 9); return atx.game.effects.load })()`,
+  [kind + '-after']: `(async () => { if (!spot) return; for (const k of [-1, 1, 2]) { shotAt(spot.at.clone().addScaledVector(spot.pane.along, k * spot.pane.wide * 1.4)); await gaze(0, 0, 5) } await gaze(0, 0, 60); return atx.game.effects.openings.live })()`,
+  [kind + '-side']: `(async () => { if (!spot) return; await gaze(2.4, 0.45, 20) })()`,
+})
+// The street from its middle with every window it may lose gone, and with none.
+const panesCost = `(async () => {
+  const G = atx.game, O = G.effects.openings, V3 = G.camera.position.constructor
+  window.spot = seek('shop', 0.02)
+  await gaze(0, -0.4, 40)
+  const { eye, at, pane } = spot, back = eye.clone().lerp(at, -0.4)
+  for (let r = 0; r < 24; r++) for (let c = 0; c < 60; c++) {
+    const h = gun(back, at.clone().addScaledVector(pane.along, (c - 30) * 0.9).add(new V3(0, r * 0.9 - 1, 0)))
+    if (h) O.strike(back, h.point, h, G.city)
+  }
+  const full = O.held, me = { ...structuredClone(P), x: back.x, y: back.y - 1.62, z: back.z, yaw: Math.atan2(at.x - back.x, back.z - at.z), pitch: 0.08, vehicle: '', seat: '', roof: 'sky', inside: '', speed: 0 }
+  G.hands.update = () => (G.hands.visible = false)
+  const gl = document.querySelector('canvas').getContext('webgl2'), dot = new Uint8Array(4), mid = (v) => v.sort((p, q) => p - q)[v.length >> 1], got = { whole: [], shot: [] }
+  const run = (n) => Array.from({ length: n }, () => { const t = performance.now(); G.draw(atx.sim, me, 1 / 60, []); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); return performance.now() - t })
+  run(120)
+  for (let round = 0; round < 16; round++) for (const who of round % 2 ? ['shot', 'whole'] : ['whole', 'shot']) {
+    O.held = who === 'shot' ? full : new Map(); O.stale = true; run(6)
+    const all = run(24)
+    if (round) got[who].push(mid(all))
+    await new Promise((r) => setTimeout(r, 20))
+  }
+  O.held = full; O.stale = true; run(3)
+  const each = got.shot.map((v, i) => v - got.whole[i])
+  return { open: full.size, whole: mid(got.whole), shot: mid(got.shot), more: mid(each) }
+})()`
 export const scenes = {
+  panes: {
+    begin: `(() => { const sim = atx.sim; S.zombies = []; ${panes} })()`,
+    shots: {
+      ...kinds('wall', 0.2), ...kinds('tower', 0.2), ...kinds('shop', 0.02),
+      'blast-before': `(async () => { atx.game.effects.openings.empty(); await gaze(0, -0.4, 5) })()`,
+      'blast-now': `(async () => { const { eye, at } = spot, m = eye.clone().lerp(at, 0.55); bang.push({ type: 'blast', name: 'Pipe bomb', id: 'nobody', x: m.x, y: m.y - 1.4, z: m.z }); await gaze(0, -0.4, 14); return atx.game.effects.openings.live })()`,
+      'blast-after': `(async () => { await gaze(0, -0.4, 500); return atx.game.effects.openings.live })()`,
+    },
+  },
   ...balloonScenes,
   park: { begin: parkBegin, film: park, seconds: 36 },
   parkcuts: { begin: parkBegin, shots: Object.fromEntries([1, 5, 8, 11, 15, 18, 21, 25, 27.5, 30, 35].map((t, i, all) => ['p' + String(t).replace('.', '_'), `(async () => { const film = ${park}; for (let k = ${i ? Math.round(all[i - 1] * 30) + 1 : 0}; k <= ${Math.round(t * 30)}; k++) await film(k / 30); return [R.bag.x | 0, R.bag.z | 0, R.bag.y | 0] })()`])) },
@@ -610,4 +683,11 @@ export const scenes = {
     shots: { fly: () => live(30, { forward: 0.35, pitch: -0.35, yaw: 0.2 }), fire: () => live(8, { forward: 0.35, pitch: -0.35, yaw: 0.2, fire: true }) },
   },
 }
+const near = Object.fromEntries(['wall', 'tower', 'shop'].map((k) => [k + '-near', `(async () => { window.spot = seek('${k}', ${k === 'shop' ? 0.02 : 0.2}, 3, 9); if (!spot) return 'none'; await gaze(0, 0, 30); for (const i of [0, 1]) shotAt(spot.at.clone().addScaledVector(spot.pane.along, i * spot.pane.wide * 1.4)); await gaze(1, 0.35, 90) })()`]))
+const street = scenes.panes.shots
+scenes['panes-near'] = { begin: scenes.panes.begin, shots: near }
+scenes['panes-night'] = { begin: scenes.panes.begin.replace('S.zombies = [];', 'S.zombies = []; S.hours = 21;'), shots: { ...near, 'shop-before': street['shop-before'], 'blast-now': street['blast-now'], 'blast-after': street['blast-after'] } }
+scenes['panes-phone'] = { phone: [844, 390], begin: scenes.panes.begin, shots: { ...near, 'shop-before': street['shop-before'], 'blast-now': street['blast-now'], 'blast-after': street['blast-after'] } }
+scenes['panes-cost'] = { begin: scenes.panes.begin, shots: { cost: panesCost } }
+scenes['panes-cost-phone'] = { phone: [844, 390], begin: scenes.panes.begin, shots: { cost: panesCost } }
 for (const name of ['holes-cost', 'holes-cost-phone']) scenes[name].begin = scenes['ally-windows'].begin
