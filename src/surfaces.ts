@@ -27,9 +27,8 @@ export const struck: Record<Surface, Struck> = {
 
 const c = new T.Color(), hsl = { h: 0, s: 0, l: 0 }
 // Buildings carry their colour on their corners: red clay is brick, the rest
-// stone. The window grid sits in their texture coordinates.
+// stone. Their windows are src/panes.ts's to find.
 export function wallSurface(hit: T.Intersection): Surface {
-  if (hit.uv && (hit.uv.y > 512 || Math.abs((hit.uv.x % 1) - 0.5) < 0.3)) return 'glass'
   const a = (hit.object as T.Mesh).geometry?.getAttribute('color')
   if (!a || !hit.face) return 'concrete'
   c.setRGB(a.getX(hit.face.a), a.getY(hit.face.a), a.getZ(hit.face.a)).getHSL(hsl, T.SRGBColorSpace)

@@ -53,6 +53,14 @@ oldest place. `puffs.ts` also adds up how many screenfuls its sprites cover and 
 quality. `src/surfaces.ts` says what a hit surface is made of and what that throws off. All shapes are worked out in
 code. Flashes grow and fade once; nothing repeats fast enough to strobe.
 
+Windows of buildings break too (`src/panes.ts`). One round takes the whole pane; a blast takes the nearest that face it.
+The walls' own shaders know nothing of this, because they fill most of the screen and would pay for it everywhere.
+Instead a patch covers each opening and draws the room behind it, one draw call for all, ahead of the walls so that they
+need not be painted there. The latest 40 to 200 openings are kept, by quality, and older ones are glazed again. A plain
+wall's windows are read off its pattern coordinates where a ray strikes. Those of modelled towers and shopfronts are
+noted while a block is built, about 0.7 MB around the start on a phone, since a phone lets go of the vertices. It is
+drawing only: nobody can climb or shoot through, it is neither saved nor sent, and a new run starts whole.
+
 ## Looking at it
 
 `bench/showroom.mjs` has strips: `aims line scopes reloads swings shots marks blasts fires`. `ONLY=Rifle,Pistol` narrows them.
