@@ -56,6 +56,15 @@ test('all thirteen animation clips are reachable, including attack and climb sta
   assert.deepEqual(seen, new Set(clips))
 })
 
+test('a distant attack strikes at the moment its own blow falls, however slow that is', () => {
+  const at = (into: number, blow: number) => {
+    const m = crowdSample(0, 0, 0, 0, false, false, 0, 1.26 - into, 0, 0.04, undefined, undefined, { at: blow, end: 1.26 })
+    return m.from + m.weight
+  }
+  assert.ok(Math.abs(at(0.54, 0.54) - at(0.76, 0.76)) < 1e-3)
+  assert.ok(at(0.54, 0.76) < at(0.54, 0.54))
+})
+
 function pave(floor: Paving, y: number, width = 20) {
   const model = new T.PlaneGeometry(width, 30, 4, 6).rotateX(-Math.PI / 2).translate(0, y, 0)
   const original = model.index!.array.slice()

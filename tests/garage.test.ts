@@ -238,7 +238,7 @@ test('garage combat respects the sloping floors, bay jambs and divider at the lo
   sim.state.zombies = []
   const close = sim.spawn(place(x, -7, onAisle.y))
   close.roof = countyGarage
-  sim.step({ walker: {} })
+  for (let i = 0; i < 45; i++) sim.step({ walker: {} })
   assert.ok(p.hp < 100)
   assert.ok(sim.visible(place(x, -8, onAisle.y + 1), place(x, -2, onAisle.y + 1)))
   assert.ok(!sim.visible(place(x, -8, onAisle.y + 1), place(x, -8, onAisle.y + 4)))
