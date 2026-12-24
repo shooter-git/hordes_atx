@@ -116,6 +116,59 @@ export function findPanes(position: ArrayLike<number>, normal: ArrayLike<number>
   return kept.map(([, { face, lo, hi }]): Pane => ({ face, lo, hi }))
 }
 
+// The bodies are modelled as a skin. Round each window runs the trim that
+// gives its pillars, sills and header their depth, or with the glass out they
+// would be sheets of metal, seen edge-on as wires.
+const deep = 0.05
+export function reveals(p: FleetPart): FleetPart {
+  const mark = p.surf.slice(), { position, normal } = p
+  // A lone screen on a cart or a boat has no pillars.
+  if (!findPanes(position, normal, mark, p.index.flatMap((i) => [...i]), 1.2, 0.2).some((w) => w.face === 'side')) mark.fill(0)
+  const at: number[] = [], facing: number[] = [], surf: number[] = [], made = new Map<number, number>()
+  const key = (i: number) => [0, 1, 2].map((k) => Math.round(position[i * 3 + k] * 1000)).join()
+  const a = new T.Vector3(), b = new T.Vector3(), n = new T.Vector3()
+  const rim = (i: number) => {
+    let v = made.get(i)
+    if (v === undefined) {
+      made.set(i, (v = at.length / 3))
+      for (const back of [0, deep]) {
+        for (let k = 0; k < 3; k++) at.push(position[i * 3 + k] - (normal[i * 3 + k] / 32767) * back)
+        facing.push(0, 0, 0)
+        surf.push(finish('trim'), back ? 120 : 190, 255, 0)
+      }
+    }
+    return v
+  }
+  const index = p.index.map((list, level) => {
+    const out: number[] = [], edges = new Map<string, [number, number] | undefined>()
+    // Far off the panes are opaque and nobody sees behind them.
+    if (level > 1) return new Uint32Array(0)
+    for (let i = 0; i < list.length; i += 3)
+      for (let k = 0; k < 3; k++) {
+        const from = list[i + k], to = list[i + ((k + 1) % 3)]
+        if (!mark[from * 4 + 3] || !mark[to * 4 + 3]) continue
+        const name = [key(from), key(to)].sort().join(' ')
+        edges.set(name, edges.has(name) ? undefined : [from, to])
+      }
+    for (const e of edges.values()) {
+      if (!e) continue
+      const [from, to] = e
+      // Not where the two halves of a mirrored pane meet.
+      if (p.mirror && !position[from * 3] && !position[to * 3]) continue
+      const f = rim(from), t = rim(to)
+      a.fromArray(position, from * 3)
+      b.fromArray(position, to * 3).sub(a)
+      n.fromArray(normal, from * 3).cross(b).normalize()
+      for (const v of [f, f + 1, t, t + 1]) for (let k = 0; k < 3; k++) facing[v * 3 + k] += n.getComponent(k)
+      out.push(f, t, t + 1, f, t + 1, f + 1)
+    }
+    return new Uint32Array(out)
+  })
+  for (let i = 0; i < facing.length; i += 3) n.fromArray(facing, i).normalize().multiplyScalar(32767).toArray(facing, i)
+  const count = at.length / 3
+  return { name: p.name + ' trim', mirror: p.mirror, kind: 'body', first: 0, count, levels: [], position: new Float32Array(at), normal: new Int16Array(facing), surf: new Uint8Array(surf), sheet: new Uint8Array(count * 2), index }
+}
+
 type Range = [start: number, count: number]
 /** Shared buffers for one kind of vehicle, and which triangles make what. */
 export type Fitted = {
@@ -178,7 +231,7 @@ class Pool {
 export function assemble(files: FleetFile[]): Fitted {
   const pool = new Pool()
   const body: number[][] = [[], [], []], round: number[][] = [[], [], []], panes: number[][] = [[], [], []]
-  const parts = files.flatMap((f) => f.parts)
+  const parts = files.flatMap((f) => f.parts.flatMap((p) => (p.kind === 'glass' ? [p, reveals(p)] : [p])))
   const hubs = files.flatMap((f) => f.wheels)
   for (const p of parts) {
     const into = p.kind === 'glass' ? panes : p.kind === 'wheel' ? round : body

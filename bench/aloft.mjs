@@ -128,6 +128,7 @@ for (const entry of wanted.length ? wanted : Object.keys(scenes)) {
     console.log('film', name, await done)
   } else
     for (const [label, step] of Object.entries(scene.shots)) {
+      if (process.env.ONLY && !process.env.ONLY.split(",").some((n) => label.startsWith(n))) continue
       const said = await page.evaluate(step)
       await page.screenshot({ path: `${out}/${name}-${label}.png` })
       console.log(name, label, JSON.stringify(said ?? null))

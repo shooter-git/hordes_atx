@@ -1,5 +1,7 @@
 import * as T from 'three'
-import { cabined, cushion } from './seating'
+import { berthOf, cabined, cushion } from './seating'
+import { panesOf } from './fleetModel'
+import { windowOf } from './windows'
 import { nightLight, softEdge, type ActorLight } from './actorLight'
 import { arsenal } from './arsenal'
 import { armoury } from './arsenalShade'
@@ -701,7 +703,12 @@ export class Survivor extends T.Group {
         this.settled = -round + wall * clamp(wall * (round + hipTurn), -0.9, 0.04)
       }
       if (craft) {
-        this.place(s, craft, aside, height, -ahead + 0.06)
+        // Shooting out, they lean to the middle of their window, clear of its pillars,
+        // and duck a little: the roof is lower there.
+        const panes = cabined(craft, p) ? panesOf(craft.name) : undefined,
+          own = panes?.[windowOf(panes, berthOf(craft, p)!.at[0], aside)],
+          middle = own ? clamp((own.lo[2] + own.hi[2]) / 2 + ahead - 0.06, -0.19, 0.19) * smoothstep(Math.sin(round) * Math.sign(aside), 0.2, 0.9) : 0
+        this.place(s, craft, aside, height - 0.4 * Math.abs(middle), -ahead + 0.06 + middle)
         if (!s.model) this.rotation.set(0, -craft.yaw, 0, 'YXZ')
         this.quaternion.multiply(R.setFromAxisAngle(upward, -round))
       }

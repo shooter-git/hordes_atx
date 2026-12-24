@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
-import { assemble, decodeFleet, install, panesOf, sources, without } from '../src/fleetModel'
+import { assemble, decodeFleet, install, panesOf, reveals, sources, without } from '../src/fleetModel'
 import { berths, seated } from '../src/seating'
 import type { Player, Sfx, Vehicle } from '../src/sim'
 import { gone, most, open, windowOf, Windows } from '../src/windows'
@@ -88,4 +88,20 @@ test('a windscreen cracks, then goes; a window already down is left alone', () =
   // The same car in a new run is whole again.
   w.update({ vehicles: [v], players: {}, tick: 1 }, [], 1 / 60)
   assert.equal(w.of('Sedan'), undefined)
+})
+
+test('window openings have depth all the way round, for few triangles', () => {
+  for (const name of closed)
+    for (const part of sources[name].flatMap((f) => file(f).parts)) {
+      if (part.kind !== 'glass') continue
+      const trim = reveals(part), [near, middle, far] = trim.index
+      assert.equal(far.length, 0)
+      assert.ok(near.length && near.length / 3 < 900 && middle.length <= near.length, name + ' ' + near.length / 3)
+      for (const i of [...near, ...middle]) {
+        assert.ok(i < trim.count)
+        // Corners come in pairs, the second one a thumb's length inward.
+        const o = i - (i % 2), d = Math.hypot(...[0, 1, 2].map((k) => trim.position[o * 3 + k] - trim.position[(o + 1) * 3 + k]))
+        assert.ok(Math.abs(d - 0.05) < 0.002)
+      }
+    }
 })
