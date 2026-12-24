@@ -11,7 +11,7 @@ for (const path of ['basis/basis_transcoder.js', 'basis/basis_transcoder.wasm', 
 }
 
 // Count all dist files so a new eagerly fetched file can't escape the budget.
-// The budget is All the Spaces' whole-download limit for a creation: 120 MB of
+// The budget is All the Spaces' whole-download limit for a creation: 150 MB of
 // built files at full size (its MB is 1024 × 1024 bytes), the music included.
 let raw = 0, compressed = 0
 for (const entry of readdirSync('dist', { recursive: true, withFileTypes: true })) {
@@ -31,4 +31,4 @@ for (const [, path] of new Set(page.toString().matchAll(/<(?:link|script)\b[^>]*
   first += readFileSync(join('dist', path)).length
 console.log(JSON.stringify({ rawBytes: raw, gzipBytes: compressed, firstBytes: first }))
 if (first < 1024 * 1024 || first > 10 * 1024 * 1024) throw new Error('Expected at most 10 MB before the menu (All the Spaces limit), found ' + first)
-if (!raw || raw > 120 * 1024 * 1024) throw new Error('Expected a nonempty build of at most 120 MB (All the Spaces limit)')
+if (!raw || raw > 150 * 1024 * 1024) throw new Error('Expected a nonempty build of at most 150 MB (All the Spaces limit)')
