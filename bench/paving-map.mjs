@@ -79,7 +79,9 @@ function lay(root) {
       const turn = (bx - ax) * (cz - az) - (bz - az) * (cx - ax)
       if (Math.abs(turn) < 0.002) continue
       // Verges are drawn with the walks and told apart by where they read the texture.
-      if (uv && uv.getY(a) >= 31 && uv.getY(b) >= 31 && uv.getY(c) >= 31) continue
+      // Asphalt reads it by its place on the map, which can be as far along.
+      const asphalt = uv && Math.abs(uv.getY(a) - (p.getZ(a) + o.position.z) / 6) < 0.01
+      if (uv && !asphalt && uv.getY(a) >= 31 && uv.getY(b) >= 31 && uv.getY(c) >= 31) continue
       const x = (ax + bx + cx) / 3,
         z = (az + bz + cz) / 3,
         y = (p.getY(a) + p.getY(b) + p.getY(c)) / 3 + o.position.y

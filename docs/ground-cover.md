@@ -6,10 +6,10 @@ Between the streets and the buildings most of the ground was one flat tint, with
 
 | Ground                                             | Pieces | Area    |
 | -------------------------------------------------- | ------ | ------- |
-| Parking lots, with 12,965 stall lines              | 914    | 75.6 ha |
-| Sidewalks, plazas, patios, courts and paved drives | 8,732  | 55.2 ha |
-| Gravel and bare drives and lots                    | 241    | 5.2 ha  |
-| Pools                                              | 89     | 0.7 ha  |
+| Parking lots, with 11,728 stall lines              | 936    | 67.5 ha |
+| Sidewalks, plazas, patios, courts and paved drives | 8,603  | 54.4 ha |
+| Gravel and bare drives and lots                    | 235    | 5.2 ha  |
+| Pools                                              | 86     | 0.7 ha  |
 
 ## Nothing where the city has changed
 
