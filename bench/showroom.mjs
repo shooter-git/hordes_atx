@@ -47,7 +47,7 @@ const root = `http://127.0.0.1:${srv.address().port}/`
 const b = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
   args: process.env.ATX_GPU
-    ? ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist']
+    ? ['--use-angle=vulkan', '--ignore-gpu-blocklist']
     : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
 })
 const [wide, tall] = (process.env.VIEW ?? '1600x900').split('x').map(Number)

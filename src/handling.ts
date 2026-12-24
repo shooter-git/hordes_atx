@@ -67,10 +67,14 @@ export class Handling {
   // The hands' group in the camera's space.
   readonly position = new T.Vector3()
   readonly quaternion = new T.Quaternion()
+  // The same without its small moves, for whoever holds things another way (src/survivors.ts).
+  readonly stay = { position: new T.Vector3(), quaternion: new T.Quaternion() }
   // Small moves of the head with the body: pitch, yaw, roll and a dip.
   readonly head = { pitch: 0, yaw: 0, roll: 0, dip: 0 }
   // Where the eye sits behind a scope, for the shadow at the picture's edge.
   readonly lens = { x: 0, y: 0 }
+  // Somebody else's hands, seen from outside.
+  constructor(readonly afar = false) {}
   work: Work = idle()
   name = ''
   // 0 at the hip, 1 with the eye on the sights.
@@ -138,7 +142,7 @@ export class Handling {
     this.turnX.rate = this.turnY.rate = 15 - 6 * heft
     this.side.rate = 11 - 4 * heft
     const w = weapons[name]
-    this.swing = w.kind === 'melee' && name !== 'Chainsaw' ? new Swing(name, w.delay) : undefined
+    this.swing = w.kind === 'melee' && name !== 'Chainsaw' ? new Swing(name, w.delay, this.afar) : undefined
     this.foley('cloth', 0.35 + 0.25 * heft)
   }
   private foley(name: string, volume = 0.5, rate = 1) {
@@ -278,6 +282,9 @@ export class Handling {
     // The path to the eye swings under it rather than straight across.
     const arc = Math.sin(this.aim * Math.PI)
     pos.y -= arc * 0.016
+    e.set(h[3] * free + eye.rx * a + arc * 0.03, h[4] * free + eye.ry * a, h[5] * free - arc * (0.05 + 0.05 * heft))
+    this.stay.position.set(pos.x + s * sprint[0], pos.y + s * sprint[1], pos.z + s * sprint[2])
+    this.stay.quaternion.setFromEuler(this.euler.set(e.x + s * sprint[3], e.y + s * sprint[4], e.z + s * sprint[5]))
     e.set(h[3] * free + eye.rx * a + arc * 0.03, h[4] * free + eye.ry * a, h[5] * free - arc * (0.05 + 0.05 * heft))
     // Running: across the body, swinging with each stride.
     const leg = this.stride, beat = Math.sin(leg), two = Math.cos(leg * 2)

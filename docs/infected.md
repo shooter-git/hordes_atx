@@ -28,3 +28,23 @@ node pipeline/infected/pack.mjs arrays sheets
 `Horde.dress` fetches the files behind the menu. Until they arrive, if they fail, and in Node, `src/horde.ts` builds the simpler bodies it always had. Other players have bodies of their own ([survivors.md](survivors.md)). The first thirteen bones are the ones the poses, foot contacts and falls already drive. The new bodies add a jaw, hands and fingers (`gesture`), and a bearing of each one's own: a dead arm, a hunch, a lolling head, arms held out. Beyond 15 to 46 m, by quality, the crowd is still one instanced mesh (`src/crowd.ts`), slimmed to match.
 
 `node bench/showroom.mjs` photographs every look, close-ups and a crowd in the built game. `tests/infected.test.ts` checks the packed file.
+
+## Attacks
+
+`src/attacks.ts` holds every attack: when it lands, how long the strike takes and three poses (wound up, at the blow, past it). The simulation, the bodies and the sound all read it, so what is seen, heard and felt agree.
+
+| Attack | Who | Lands after |
+| --- | --- | --- |
+| Overhead claw, two-handed grab with a bite, wide swipe | shamblers | 0.54–0.62 s |
+| Leap from up to 1.8 m away, claw at a run | runners | 0.38–0.42 s |
+| Snatch along the ground at the ankles | crawlers | 0.56 s |
+| Both fists overhead, slow swipe | heavies | 0.68–0.76 s |
+
+- **Whose.** The attack, the leading hand and a few hundredths of a second either way come from the body's id. A group is out of step, and every page of a shared run shows the same thing without being sent it.
+- **Landing.** `Zombie.attack` counts down as it always did. `Zombie.blow` is set while the blow is still to come. When it is due, whoever is in reach is hurt (`land` in `src/sim.ts`); if nobody is, it misses. The time from one blow to the next and the damage are as before, so standing still costs the same.
+- **Avoiding it.** Stepping back in time is enough. A runner closes in as it leaps, so it takes a quicker step or a sprint. A shot or a knock during the wind-up breaks it off. A heavy stops only for what makes it stagger.
+- **Vehicles.** A parked one is struck when the blow arrives. One going by faster than 3 m/s is struck at once.
+- **Drawing.** `hurl` in `src/horde.ts` lays the attack over the walk: feet, trunk, head, jaw, hands and fingers. The distant crowd has a clip each for the claw, the leap and the snatch, timed to the individual's own blow.
+- **A friend's page** shows attacks ahead by as much as it shows the infected themselves, so stepping out of the way on their own screen works.
+
+`node bench/attacks.mjs <out.jpg|out.mp4> <acts.json>` draws any of them as a strip or a film without the game. `tests/attacks.test.ts` covers the timing, the reach, interruptions, damage and old saves.

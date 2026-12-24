@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { before, test } from 'node:test'
-import { Box3, type Material, Mesh, Object3D, Triangle, Vector3 } from 'three'
+import { Box3, type Material, Mesh, Object3D, Quaternion, Ray, Triangle, Vector3 } from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { ActorLight } from '../src/actorLight'
 import { closeArsenal, openArsenal } from '../src/arsenal'
-import { ankle, Gait } from '../src/gait'
+import { Gait } from '../src/gait'
 import { model } from '../src/gear'
 import { Horde } from '../src/horde'
 import { people, personOf } from '../src/people'
@@ -116,20 +116,30 @@ test('alone, nobody else is fetched', async () => {
   assert.equal(asked, 1)
 })
 
-test('every head is closed at the back: no point is dragged through to the other side', () => {
-  const at = parts.bodies.get('head_head')!.geometry.attributes.position
-  parts.heads.forEach((head, face) => {
-    for (let i = 0; i < at.count; i++) {
-      if (at.getZ(i) < 0.045 || at.getY(i) < 1.5) continue
-      const moved = Math.hypot(head.shift[i * 3], head.shift[i * 3 + 1], head.shift[i * 3 + 2])
-      assert.ok(moved < 0.02, `head ${face}, point ${i} at ${[at.getX(i), at.getY(i), at.getZ(i)].map((v) => v.toFixed(3))}: ${(moved * 1000).toFixed(0)} mm away`)
+const idOf = (who: number) => Array.from({ length: 200 }, (_, i) => 'x' + i).find((x) => personOf(x).index === who)!
+
+test('every head is closed: from inside it, there is something to see all round, near and far', () => {
+  for (const who of people.keys())
+    for (const away of [3, 40]) {
+      const s = new Survivor({ id: idOf(who), x: 0, y: 0, z: 0, yaw: 0, pitch: 0, hp: 100, gear: [{ name: 'Rifle', ammo: 5 }], slot: 0 } as unknown as Player)
+      s.update({ id: idOf(who), x: 0, y: 0, z: 0, yaw: 0, pitch: 0, hp: 100, gear: [{ name: 'Rifle', ammo: 5 }], slot: 0 } as unknown as Player, { dt: 1 / 60, events: [], away, small: false, level: 0, floor: () => 0 } as Scene)
+      const g = s.body.geometry,
+        at = g.attributes.position,
+        eye = s.rig.at[20].clone().add(s.rig.at[21]).multiplyScalar(0.5).add(new Vector3(0, 0.025, 0.075)),
+        corners = Array.from({ length: at.count }, (_, i) => new Vector3().fromBufferAttribute(at, i)),
+        near = Array.from({ length: g.drawRange.count / 3 }, (_, i) => [0, 1, 2].map((k) => corners[g.index!.getX(i * 3 + k)])).filter((t) => t[0].distanceTo(eye) < 0.4)
+      for (let turn = 0; turn < 24; turn++)
+        for (const up of [-0.3, 0, 0.4, 0.9, 1.4]) {
+          const a = (turn / 24) * Math.PI * 2,
+            ray = new Ray(eye, new Vector3(Math.sin(a) * Math.cos(up), Math.sin(up), Math.cos(a) * Math.cos(up)))
+          assert.ok(near.some((t) => ray.intersectTriangle(t[0], t[1], t[2], false, corner)), `person ${who} at ${away} m: a hole at ${((a * 180) / Math.PI).toFixed(0)}, ${up}`)
+        }
     }
-  })
 })
 
 test('every person is whole, weighted and light enough', () => {
   for (const who of people.keys()) {
-    const id = Array.from({ length: 200 }, (_, i) => 'x' + i).find((x) => personOf(x).index === who)!
+    const id = idOf(who)
     const s = play({ time: 0.1, id }, () => {}),
       g = s.body.geometry,
       { position, skinWeight, normal } = g.attributes
@@ -142,14 +152,15 @@ test('every person is whole, weighted and light enough', () => {
       assert.ok(Math.abs(n.fromBufferAttribute(normal, i).length() - 1) < 0.06)
       assert.ok(Math.abs(skinWeight.getX(i) + skinWeight.getY(i) + skinWeight.getZ(i) + skinWeight.getW(i) - 1) < 0.02)
     }
-    assert.ok(low > -0.01 && low < 0.02 && high > 1.7 && high < 1.83, `${low} ${high}`)
+    assert.ok(low > -0.01 && low < 0.02 && high > 1.6 && high < 1.92, `${low} ${high}`)
     assert.ok(g.drawRange.count / 3 < 12500, String(g.drawRange.count / 3))
   }
 })
 
-const sole = new Vector3()
+const sole = new Vector3(),
+  turned = new Quaternion()
 /** Where the ball and the heel of a foot touch, in the street. */
-const touch = (s: Survivor, i: number, z: number) => s.body.skeleton.bones[11 + i].localToWorld(sole.set(0, -ankle, z)).clone()
+const touch = (s: Survivor, i: number, z: number) => s.body.skeleton.bones[11 + i].localToWorld(sole.set(0, -s.rig.build.ankle, z).applyQuaternion(turned.copy(s.rig.rests.foot[i]).invert())).clone()
 const slid = (a: Vector3, b: Vector3) => Math.hypot(a.x - b.x, a.z - b.z)
 const speeds = [1, 2.3, 2.85, 4.6, 7.2, 9.1]
 for (const v of speeds)
@@ -162,7 +173,7 @@ for (const v of speeds)
       play({ speed: () => v, way, aim: () => v === 2.3 }, (s, t) => {
         frames++
         s.gait.feet.forEach((f, i) => {
-          const now = { ball: touch(s, i, -0.115), heel: touch(s, i, 0.06) },
+          const now = { ball: touch(s, i, -s.rig.build.ball), heel: touch(s, i, s.rig.build.heel) },
             was = last[i]
           last[i] = f.t >= 1 ? now : undefined
           if (f.t < 1 || !was || t < 1) return
@@ -183,7 +194,7 @@ test('stopping, starting and turning on the spot are done in steps', () => {
   const check = (s: Survivor, t: number) => {
     if (t < 0.02) last = []
     s.gait.feet.forEach((f, i) => {
-      const now = touch(s, i, -0.115)
+      const now = touch(s, i, -s.rig.build.ball)
       if (f.t >= 1 && last[i] && f.tilt >= 0) assert.ok(slid(now, last[i]!) < 0.004, `slips ${slid(now, last[i]!)}`)
       if (f.t < 1 && last[i]) lifted++
       last[i] = f.t >= 1 ? now : undefined
@@ -237,8 +248,10 @@ test('knees and elbows never bend backwards or through', () => {
     play(act, (s) => {
       const { bones } = s.body.skeleton
       for (const i of [0, 1]) {
-        const knee = bones[6 + 4 * i].quaternion,
-          elbow = bones[4 + 4 * i].quaternion
+        // Against how each limb was modelled, about its own hinge.
+        const { rests } = s.rig,
+          knee = rests.thigh[i].clone().multiply(bones[6 + 4 * i].quaternion).multiply(turned.copy(rests.shin[i]).invert()),
+          elbow = rests.upper[i].clone().multiply(bones[4 + 4 * i].quaternion).multiply(turned.copy(rests.fore[i]).invert())
         const angle = (q: { x: number; w: number }) => 2 * Math.atan(q.x / q.w)
         // A little is the bend the arm was modelled with.
         assert.ok(angle(knee) < 0.01 && angle(knee) > -2.5, `knee ${angle(knee)} ${JSON.stringify(act)}`)
@@ -273,7 +286,8 @@ for (const item of Object.keys(weapons))
             chest = s.body.skeleton.bones[1]
           if (t < 0.2) continue
           // Elbows stay out of the ribs.
-          const e = chest.worldToLocal(s.localToWorld(at.elbow[i].clone()))
+          const e = chest.worldToLocal(s.localToWorld(at.elbow[i].clone())).add(s.rig.at[1])
+          e.y -= 0.94 * s.rig.size
           if (e.y > 0 && e.y < 0.36) assert.ok((e.x / 0.15) ** 2 + (e.z / 0.105) ** 2 > 1, `${JSON.stringify(act)} elbow ${i} in the chest at ${e.toArray().map((x) => x.toFixed(3))}`)
         }
       })

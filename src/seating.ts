@@ -82,7 +82,7 @@ export function lap(v: Vehicle, p: Player) {
 }
 /** Under the vehicle's roof with its cabin all round them. */
 export const cabined = (v: Vehicle | undefined, p: Player) => !!v && p.seat === v.id && !v.bag && !berthOf(v, p)?.open
-const spot = (v: Vehicle, ahead: number, aside: number): Pos => {
+export const spot = (v: Vehicle, ahead: number, aside: number): Pos => {
   const s = Math.sin(v.yaw),
     c = Math.cos(v.yaw)
   return { x: v.x + ahead * s + aside * c, y: v.y, z: v.z - ahead * c + aside * s }

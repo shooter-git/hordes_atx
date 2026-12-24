@@ -70,6 +70,105 @@ function release(this: T.BufferAttribute) {
   this.array = null as unknown as T.TypedArray
 }
 
+/** One window: its box in the vehicle's own space, x right and z back. */
+export type Pane = { face: 'front' | 'back' | 'side'; lo: [number, number, number]; hi: [number, number, number] }
+// Glass that touches is one pane. Each corner of a window is marked with its
+// number, from 1, in the spare byte beside its finish; lamps and roofs keep 0.
+export function findPanes(position: ArrayLike<number>, normal: ArrayLike<number>, surf: Uint8Array, index: ArrayLike<number>, lowest: number, least: number) {
+  const up = new Map<number, number>(), here = new Map<string, number>()
+  const root = (i: number) => {
+    while (up.get(i) !== i) i = up.get(i)!
+    return i
+  }
+  const corner = (i: number) => {
+    if (up.has(i)) return root(i)
+    const key = [0, 1, 2].map((k) => Math.round(position[i * 3 + k] * 1000)).join()
+    const twin = here.get(key) ?? i
+    here.set(key, twin)
+    up.set(i, i)
+    if (twin !== i) up.set(i, root(twin))
+    return root(i)
+  }
+  for (let i = 0; i < index.length; i += 3) {
+    const a = corner(index[i])
+    up.set(corner(index[i + 1]), a)
+    up.set(corner(index[i + 2]), root(a))
+  }
+  const made = new Map<number, Pane & { across: number; n: number }>()
+  for (const i of up.keys()) {
+    const r = root(i)
+    let p = made.get(r)
+    if (!p) made.set(r, (p = { face: 'side', lo: [9, 9, 9], hi: [-9, -9, -9], across: 0, n: 0 }))
+    for (let k = 0; k < 3; k++) {
+      p.lo[k] = Math.min(p.lo[k], position[i * 3 + k])
+      p.hi[k] = Math.max(p.hi[k], position[i * 3 + k])
+    }
+    p.across += Math.abs(normal[i * 3]) / 32767
+    p.n++
+  }
+  const kept = [...made].filter(([, p]) => p.hi[1] > lowest && p.hi[1] - p.lo[1] > least && Math.max(p.hi[0] - p.lo[0], p.hi[2] - p.lo[2]) > 0.25).slice(0, 16)
+  const number = new Map<number, number>()
+  kept.forEach(([r, p], k) => {
+    number.set(r, k + 1)
+    if (p.across < 0.6 * p.n) p.face = p.lo[2] + p.hi[2] < 0 ? 'front' : 'back'
+  })
+  for (const i of up.keys()) surf[i * 4 + 3] = number.get(root(i)) ?? 0
+  return kept.map(([, { face, lo, hi }]): Pane => ({ face, lo, hi }))
+}
+
+// The bodies are modelled as a skin. Round each window runs the trim that
+// gives its pillars, sills and header their depth, or with the glass out they
+// would be sheets of metal, seen edge-on as wires.
+const deep = 0.05
+export function reveals(p: FleetPart): FleetPart {
+  const mark = p.surf.slice(), { position, normal } = p
+  // A lone screen on a cart or a boat has no pillars.
+  if (!findPanes(position, normal, mark, p.index.flatMap((i) => [...i]), 1.2, 0.2).some((w) => w.face === 'side')) mark.fill(0)
+  const at: number[] = [], facing: number[] = [], surf: number[] = [], made = new Map<number, number>()
+  const key = (i: number) => [0, 1, 2].map((k) => Math.round(position[i * 3 + k] * 1000)).join()
+  const a = new T.Vector3(), b = new T.Vector3(), n = new T.Vector3()
+  const rim = (i: number) => {
+    let v = made.get(i)
+    if (v === undefined) {
+      made.set(i, (v = at.length / 3))
+      for (const back of [0, deep]) {
+        for (let k = 0; k < 3; k++) at.push(position[i * 3 + k] - (normal[i * 3 + k] / 32767) * back)
+        facing.push(0, 0, 0)
+        surf.push(finish('trim'), back ? 120 : 190, 255, 0)
+      }
+    }
+    return v
+  }
+  const index = p.index.map((list, level) => {
+    const out: number[] = [], edges = new Map<string, [number, number] | undefined>()
+    // Far off the panes are opaque and nobody sees behind them.
+    if (level > 1) return new Uint32Array(0)
+    for (let i = 0; i < list.length; i += 3)
+      for (let k = 0; k < 3; k++) {
+        const from = list[i + k], to = list[i + ((k + 1) % 3)]
+        if (!mark[from * 4 + 3] || !mark[to * 4 + 3]) continue
+        const name = [key(from), key(to)].sort().join(' ')
+        edges.set(name, edges.has(name) ? undefined : [from, to])
+      }
+    for (const e of edges.values()) {
+      if (!e) continue
+      const [from, to] = e
+      // Not where the two halves of a mirrored pane meet.
+      if (p.mirror && !position[from * 3] && !position[to * 3]) continue
+      const f = rim(from), t = rim(to)
+      a.fromArray(position, from * 3)
+      b.fromArray(position, to * 3).sub(a)
+      n.fromArray(normal, from * 3).cross(b).normalize()
+      for (const v of [f, f + 1, t, t + 1]) for (let k = 0; k < 3; k++) facing[v * 3 + k] += n.getComponent(k)
+      out.push(f, t, t + 1, f, t + 1, f + 1)
+    }
+    return new Uint32Array(out)
+  })
+  for (let i = 0; i < facing.length; i += 3) n.fromArray(facing, i).normalize().multiplyScalar(32767).toArray(facing, i)
+  const count = at.length / 3
+  return { name: p.name + ' trim', mirror: p.mirror, kind: 'body', first: 0, count, levels: [], position: new Float32Array(at), normal: new Int16Array(facing), surf: new Uint8Array(surf), sheet: new Uint8Array(count * 2), index }
+}
+
 type Range = [start: number, count: number]
 /** Shared buffers for one kind of vehicle, and which triangles make what. */
 export type Fitted = {
@@ -79,6 +178,7 @@ export type Fitted = {
   glass: T.BufferGeometry[]
   wheels: { hub: T.Vector3; geometry: T.BufferGeometry }[]
   triangles: number[]
+  panes: Pane[]
 }
 
 class Pool {
@@ -131,7 +231,7 @@ class Pool {
 export function assemble(files: FleetFile[]): Fitted {
   const pool = new Pool()
   const body: number[][] = [[], [], []], round: number[][] = [[], [], []], panes: number[][] = [[], [], []]
-  const parts = files.flatMap((f) => f.parts)
+  const parts = files.flatMap((f) => f.parts.flatMap((p) => (p.kind === 'glass' ? [p, reveals(p)] : [p])))
   const hubs = files.flatMap((f) => f.wheels)
   for (const p of parts) {
     const into = p.kind === 'glass' ? panes : p.kind === 'wheel' ? round : body
@@ -158,6 +258,7 @@ export function assemble(files: FleetFile[]): Fitted {
   })
   const clear = panes.slice(0, solid).map(add)
   const attributes = pool.attributes()
+  const windows = findPanes(attributes.position.array, attributes.normal.array, attributes.surf.array as Uint8Array, panes.flat(), 1.2, 0.2)
   const index = new T.BufferAttribute(pool.count > 65535 ? new Uint32Array(all) : new Uint16Array(all), 1)
   const whole = new T.BufferGeometry()
   whole.setAttribute('position', attributes.position)
@@ -194,6 +295,7 @@ export function assemble(files: FleetFile[]): Fitted {
     wheels: parts
       .filter((p) => p.kind === 'wheel')
       .flatMap((p) => (p.at ?? hubs).map((at) => ({ hub: new T.Vector3(...at), geometry: wheel(p, at[0] < 0 ? -1 : 1) }))),
+    panes: windows,
     triangles: levels.map((l, i) => (l.body[1] + l.wheels[1] + (clear[i]?.[1] ?? 0)) / 3),
   }
 }
@@ -223,6 +325,8 @@ const fitted = new Map<string, Fitted>()
 export const install = (name: string, kind: Fitted) => fitted.set(name, kind)
 /** 'sedan!wheel' is the sedan's file without its wheel. */
 export const without = (file: FleetFile, part?: string): FleetFile => (part ? { ...file, wheels: part === 'wheel' ? [] : file.wheels, parts: file.parts.filter((p) => p.name !== part) } : file)
+/** A modelled vehicle's windows, once its model has arrived. */
+export const panesOf = (name: string): readonly Pane[] | undefined => fitted.get(name)?.panes
 export const fleetReady = (name: string) => fitted.has(name)
 
 const base = () => new URL('models/fleet/', new URL(import.meta.env.BASE_URL, document.baseURI))
@@ -315,6 +419,8 @@ function dressed(name: string, id: string) {
 
 type State = { kind: Fitted; wear: Wear; body: T.Mesh; glass?: T.Mesh; frame?: T.Mesh; glow?: T.Mesh; level: number; speed: number; brake: number; scar: number }
 const stateOf = (o: T.Object3D) => o.userData.fleet as State | undefined
+export const vehicleWear = (o: T.Object3D) => stateOf(o)?.wear
+export const cabinWear = (o: T.Object3D) => (o.userData.cabin as CabinState | undefined)?.wear
 
 // Let a coarser cut stand in while the shadow map is drawn: nobody can tell,
 // and the sun passes over every parked car a second time.
@@ -555,14 +661,20 @@ const cabins = new Map<string, CabinKind>()
 
 export function assembleCabin(files: FleetFile[]): CabinKind {
   const parts = files.flatMap((f) => f.parts)
-  const pool = (list: FleetPart[]) => {
+  const pool = (list: FleetPart[], glazed = false) => {
     const p = new Pool(), index: number[] = []
     for (const part of list) {
       p.add(part)(part.index[0], index)
       if (part.mirror) p.add(part, -1)(part.index[0], index)
     }
-    const g = new T.BufferGeometry()
-    for (const [name, a] of Object.entries(p.attributes())) g.setAttribute(name, a)
+    const g = new T.BufferGeometry(), made = p.attributes()
+    if (glazed) {
+      // Seen from inside: ahead, behind, left and right (src/windows.ts).
+      const surf = made.surf.array as Uint8Array
+      const found = findPanes(made.position.array, made.normal.array, surf, index, 0.2, 0.5).map((w) => (w.face === 'front' ? 1 : w.face === 'back' ? 2 : w.lo[0] < 0 ? 3 : 4))
+      for (let i = 3; i < surf.length; i += 4) surf[i] = surf[i] && found[surf[i] - 1]
+    }
+    for (const [name, a] of Object.entries(made)) g.setAttribute(name, a)
     g.setIndex(index)
     g.computeBoundingSphere()
     return g
@@ -571,7 +683,7 @@ export function assembleCabin(files: FleetFile[]): CabinKind {
   return {
     digits: files.flatMap((f) => f.digits),
     body: pool(parts.filter((p) => p.kind === 'body')),
-    glass: glass.length ? pool(glass) : undefined,
+    glass: glass.length ? pool(glass, true) : undefined,
     moving: parts
       .filter((p) => p.kind === 'moving')
       .map((p) => ({ name: p.name, hub: new T.Vector3(...p.at![0]), tilt: p.tilt ?? 0, geometry: pool([p]) })),

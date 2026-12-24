@@ -3,7 +3,6 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { ActorLight } from '../src/actorLight'
 import { openArsenal } from '../src/arsenal'
-import { loadCast } from '../src/complexion'
 import { people, personOf } from '../src/people'
 import { weapons, type Player, type Sfx } from '../src/sim'
 import { readSurvivors, Survivor, useSurvivors } from '../src/survivors'
@@ -26,6 +25,9 @@ export type Act = {
   fire?: number
   reload?: number
   jump?: number
+  // Struck then, and killed then.
+  hurt?: number
+  dead?: number
   // Up a flight of steps.
   stairs?: boolean
   // Seconds to run before the picture.
@@ -83,11 +85,13 @@ const load = async () => {
   openArsenal(await bytes('arsenal.bin'), MeshoptDecoder)
   const ktx = new KTX2Loader().setTranscoderPath('basis/').detectSupport(renderer)
   const color = await ktx.loadAsync('survivors-color.ktx2'),
+    skins = await ktx.loadAsync('survivors-skin.ktx2'),
     normal = await ktx.loadAsync('survivors-normal.ktx2')
-  color.colorSpace = T.SRGBColorSpace
-  color.anisotropy = 8
-  loadCast(await ktx.loadAsync('cast.ktx2'))
-  useSurvivors(readSurvivors(await bytes('survivors.bin'), MeshoptDecoder), new ActorLight(), color, normal)
+  for (const t of [color, skins]) {
+    t.colorSpace = T.SRGBColorSpace
+    t.anisotropy = 8
+  }
+  useSurvivors(readSurvivors(await bytes('survivors.bin'), MeshoptDecoder), new ActorLight(), color, skins, normal)
 }
 const ready = load()
 function begin(act: Act): Stage {
@@ -115,6 +119,8 @@ function step(g: Stage, dt: number) {
   if (act.aimAt !== undefined) p.aim = g.time > act.aimAt
   if (act.before && g.time > 0.6) p.gear[0].name = act.item ?? 'Rifle'
   p.yaw += (act.turning ?? 0) * dt
+  if (act.hurt && g.time > act.hurt) p.hp = 78
+  if (act.dead && g.time > act.dead) p.hp = 0
   const events: Sfx[] = []
   if (act.fire && g.time > g.shot) {
     g.shot += act.fire
