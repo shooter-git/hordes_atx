@@ -59,6 +59,12 @@
 | School, gym and service buildings | Original geometry from [municipal and federal data](docs/pease-campus.md), project license | 15,898 near or 5,036 distant, plus 38 lighting triangles, vertex colors | Two levels, minor fixtures estimated |
 | School grounds and supplemental signs | Original geometry from [survey and reference photos](docs/pease.md), project license | 67,708 triangles including 954 court triangles, shared 256 px foliage atlas | Near detail, paving streams separately, placement checked |
 
+## The other players
+
+| Asset | Source and license | Triangles and materials | Status |
+| --- | --- | --- | --- |
+| [Six people](docs/survivors.md) in `public/models/survivors/` | Body, face and build targets, skins, eyes, brows, hair, shoes and clothes from the [MakeHuman sources](https://github.com/makehumancommunity/makehuman) (commit a8bc2d54) and its [system assets](https://static.makehumancommunity.org/) (`makehuman_system_assets_cc0.zip`), CC0 1.0. Fitted, repainted and dyed by this project. Caps, beanie, curls, pack, plate carrier, straps and armband are original work, project license | About 10,000 triangles each near by and 3,000 for phones and the distance. One material: 2,048 x 2,048 cloth, 2,048 x 1,536 skin, 1,024 x 1,024 relief, half size on phones. About 2.1 MB | Fetched only when somebody else is in the game |
+
 ## Installed sound bank
 
 | Assets | License and source | Format | Status |

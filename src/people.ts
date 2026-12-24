@@ -21,11 +21,12 @@ const tops: Record<Top, number[]> = {
   hoodie: [0x74777a, 0x7a413a, 0x3a5546, 0x8f7548],
   shirt: [0xb0523f, 0x4d6c94, 0x748552, 0xb8934f],
 }
+const unders = [0xb9b2a2, 0x55606b, 0x7d5a4a, 0x8a8f86]
 const bottoms = [0x43505f, 0x73674f, 0x3b3e42, 0x57543f]
 const packs = [0x5b5038, 0x4a4f55, 0x57603f, 0x6e4f36]
 const hats = [0x3d4650, 0x70402f, 0x565a3e, 0x6b6456]
 
-export type Look = Person & { index: number; dyes: { top: number; bottom: number; pack: number; hat: number; boots: number; webbing: number } }
+export type Look = Person & { index: number; dyes: { top: number; under: number; bottom: number; pack: number; hat: number; boots: number; webbing: number } }
 const known = new Map<string, Look>()
 /** The person behind a player's id. */
 export function personOf(id: string): Look {
@@ -42,7 +43,7 @@ export function personOf(id: string): Look {
     look = {
       ...people[who],
       index: who,
-      dyes: { top: tops[people[who].top][set], bottom: bottoms[other], pack: packs[(set + other) & 3], hat: hats[(other + 1) & 3], boots: h & 0x10000 ? 0x59402d : 0x332d29, webbing: h & 0x20000 ? 0x4a4738 : 0x343633 },
+      dyes: { top: tops[people[who].top][set], under: unders[(set + 2 * other) & 3], bottom: bottoms[other], pack: packs[(set + other) & 3], hat: hats[(other + 1) & 3], boots: h & 0x10000 ? 0x59402d : 0x332d29, webbing: h & 0x20000 ? 0x4a4738 : 0x343633 },
     }
     known.set(id, look)
   }

@@ -628,7 +628,7 @@ export class Horde extends T.Group{
    const made=await import('./survivors')
    if(!await made.loadSurvivors(this.renderer,this.illumination,this.small))return
    // Their shaders are made ahead, or the first one met would stop the picture.
-   const one=new made.Survivor({id:'',yaw:0,pitch:0,gear:[],slot:0} as unknown as Player)
+   const one=new made.Survivor({id:'',yaw:0,pitch:0,gear:[],slot:0} as unknown as Player,this.small)
    if(this.parent)await this.renderer.compileAsync(one,new T.PerspectiveCamera(),this.parent as T.Scene)
    one.dispose()
    this.maker=made
@@ -647,7 +647,7 @@ export class Horde extends T.Group{
    if(q.id===p.id||q.inside!==p.inside)continue
    here.add(q.id)
    let o=this.others.get(q.id)
-   if(!o){o=new this.maker!.Survivor(q);this.others.set(q.id,o);this.add(o)}
+   if(!o){o=new this.maker!.Survivor(q,quality===0||this.small);this.others.set(q.id,o);this.add(o)}
    const ride=q.vehicle||q.seat,craft=ride?sim.state.vehicles.find(v=>v.id===ride):undefined
    const street=paving&&!q.inside&&!q.roof&&q.y>=0&&!craft?paving:undefined
    const floor=(x:number,z:number)=>{
