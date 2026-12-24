@@ -69,6 +69,7 @@ import {ninthPlates,ninthWest} from './ninthPlan'
 import {bakery,offices,tenthObstacles} from './tenthPlan'
 import {resolveBikeway} from './bikeway'
 import {mendGround,shoalDeck} from './shoalSpans'
+import {byLamar,lamarGrade} from './lamarPlan'
 import {byLattice,latticeDeck,replacesLattice} from './lattice'
 import {riverDeck,byRiver} from './riverGrade'
 import {riverFor} from './riverPlan'
@@ -395,6 +396,7 @@ export class City {
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)+(this.freeway?avenueLevel(x,z):0)
   if(this.hasCapitol&&deck===undefined&&surface<pondBed&&inPond(x,z))return pondBed
+  if(this.creeks&&deck===undefined&&byLamar(x,z))return lamarGrade(x,z,surface)
   if(this.guarded&&deck===undefined&&(byCourts(x,z)||byPolice(x,z)))return guardedGround(x,z,surface)
   if(this.hasCapitol&&deck===undefined){
    if(x> -1020&&x< -878&&z>395&&z<520){
