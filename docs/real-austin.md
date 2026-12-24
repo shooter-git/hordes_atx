@@ -21,7 +21,9 @@ A survey of the whole map against the city as it stood in December 2026, and the
 
 No Google or Yelp imagery was used. No photograph is in the repository. The aerials were for looking, not tracing. Facades, signs and animals can hardly be judged from above, so most of those rows say "likely" or are missing: the survey is weakest there. Thirty-nine rows note what looked broken in the game itself, not only different from the city.
 
-Two things are kept on purpose: Interstate 35 as it was before the rebuild ([notes](interstate-35.md)), and invented business names.
+One thing is kept on purpose: Interstate 35 as it was before the rebuild ([notes](interstate-35.md)). Business names were invented when the survey was made. They are to become the real ones, set in the game's own lettering, never a logo.
+
+From here on, openly licensed street photographs (Mapillary, Panoramax, KartaView, Wikimedia Commons) are looked at too, for the fronts and signs the survey could not judge. They are for looking: none goes into the repository.
 
 ## Where it started
 
@@ -42,7 +44,7 @@ Ranked by how much of a run shows it, how sure the evidence is, and cost. Bytes 
 | | Piece | What is wrong | Budget | State |
 |---|---|---|---|---|
 | 1 | Street paint | A double yellow line on nearly 28 km of one-way street; no turn lanes, bicycle lanes, bus lanes or arrows; crossings only at signals | 0.16 MB | [done](street-paint.md) |
-| 2 | Street widths and medians | Widths went by road class. Of 103 km compared, 51 km are off by more than 2 m and 24 km by more than 5 m. Riverside, Lamar, 12th and 15th are one slab where there are two roadways and a planted median. Dean Keeton is missing west of the stadium | 0.3 MB | |
+| 2 | Street widths and medians | Widths went by road class. Of 103 km compared, 51 km are off by more than 2 m and 24 km by more than 5 m. Riverside, Lamar, 12th and 15th are one slab where there are two roadways and a planted median. Dean Keeton is missing west of the stadium | 0.3 MB | [widths and medians done](street-widths.md), Dean Keeton open |
 | 3 | Sidewalks, drives and lots | Missing or in shards in 92 squares | 0.6 MB | |
 | 4 | Faults of the game | Torn paving beside freeway ramps, black patches at four garages, lake banks in square steps, trees in lanes, a roof that nearly touches the ground | none | |
 | 5 | Trees | Bare lawn where creek woods, Travis Heights, the north bank and planted medians should be | 0.25 MB | |
@@ -54,6 +56,7 @@ Ranked by how much of a run shows it, how sure the evidence is, and cost. Bytes 
 | 11 | Fronts and roofs | Jester under one red roof, the Topfer Theatre and Mexican American Cultural Center as brick blocks, garages dressed as shops, roofs in the wrong colour or material | 0.2 MB | |
 | 12 | Street furniture | Two moonlight towers, the City's signs, posts and kerbs of bicycle lanes, cars standing in real bays, statues | 0.15 MB | |
 | 13 | Animals | Not judged by the survey. To be read up: grackles, squirrels, the bats' season, turtles and swans on the lake | 0.1 MB | |
+| 14 | Business names | Shops, bars, hotels and offices carry invented names | 0.1 MB | |
 
 Pieces 2, 3, 8 and 11 are too big for one change each and go district by district: downtown, Capitol and campus, West Campus, east side, south, Zilker.
 

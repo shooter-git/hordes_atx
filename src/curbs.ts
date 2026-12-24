@@ -232,7 +232,7 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
   }
   const garden = boulevard(r)
   const soco = socoRoad(r)
-  if (r.foot || r.bridge != null || (r.w < 8 && !garden) || /IH 35|RAMP|EXPY/.test(r.name ?? '')) return
+  if (r.foot || r.bridge != null || ((r.measured?.before ?? r.w) < 8 && !garden) || /IH 35|RAMP|EXPY/.test(r.name ?? '')) return
   const w = r.w * 0.5
   let start = 0
   for (let i = 1; i < r.p.length; i++) {
@@ -352,7 +352,7 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
           // width at crossing streets and follow the same road sample spacing.
           const end = r.w < 8 ? 6.4 : 8.5
           const cuts = [0.94, 2.6, 4.6, end]
-          const colors = [0x69693d, 0x879349, 0x92964b, 0x94884c]
+          const colors = [0x5c5e38, 0x6a7440, 0x71773f, 0x73703f]
           for (let m = 1; m < cuts.length; m++) {
             const l = cuts[m - 1],
               h = cuts[m]

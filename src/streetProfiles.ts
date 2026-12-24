@@ -19,7 +19,7 @@ const plans: Plan[] = [
 ]
 type Ground = (x: number, z: number) => number
 const same = ([x, z]: Point, [a, b]: Point) => Math.abs(x - a) < 0.06 && Math.abs(z - b) < 0.06
-function match(road: Road) {
+export function match(road: Road) {
   if (road.name !== 'E 6TH ST' || road.p.length !== 2 || road.foot || road.bridge != null) return
   return plans.find((p) => same(p.start, road.p[0]) && same(p.end, road.p[1]))
 }
