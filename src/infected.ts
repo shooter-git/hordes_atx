@@ -212,9 +212,10 @@ export function sculpted(look: number) {
 /**
  * Jaw, wrists and fingers, which only these bodies have, and a bearing of
  * each one's own: a dead arm, a hunch, a broken neck, arms held out. Hips and
- * legs stay as the contact solver left them.
+ * legs stay as the contact solver left them. `swipe` is how much of the body
+ * an attack has, `spread` how far it opens the fingers (below 0, a fist).
  */
-export function gesture(bones: T.Bone[], seed: number, breath: number, open: number, swipe: number, dead: boolean, crawl: boolean) {
+export function gesture(bones: T.Bone[], seed: number, breath: number, open: number, swipe: number, dead: boolean, crawl: boolean, spread = 1) {
   if (!dead && !crawl) {
     const own = (seed * 97) % 1,
       calm = 1 - swipe
@@ -250,6 +251,6 @@ export function gesture(bones: T.Bone[], seed: number, breath: number, open: num
       crawl ? 0 : -s * raised * (0.9 + 0.35 * own),
       -s * (0.06 + 0.08 * own)
     )
-    bones[extraBones.fingers[j]].rotation.set(0, 0, -s * (0.18 + 0.32 * own + 0.45 * twitch - 0.75 * swipe))
+    bones[extraBones.fingers[j]].rotation.set(0, 0, -s * (0.18 + 0.32 * own + 0.45 * twitch - 0.75 * swipe * spread))
   }
 }

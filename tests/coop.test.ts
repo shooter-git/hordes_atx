@@ -392,3 +392,61 @@ test('a friend who is grabbed is held on their own screen too, and can tear free
   assert.ok(knew > held * 0.8 && !s.players.p2.held && !me.s.players.p2.held, `knew of ${knew} of ${held}`)
   assert.ok(off < 1.2, `${off} m from where they are held`)
 })
+
+test('a friend sees an attack coming, is told when it lands, and can step out of its way', async () => {
+  const strike = async (dodge: boolean) => {
+    const room = await Room.open(['p1', 'p2'])
+    quiet(room)
+    const { sim, s } = room.at('p1'),
+      me = room.at('p2'),
+      at = street(sim)
+    Object.assign(s.players.p1, { ...at(300), inside: '', roof: '' })
+    Object.assign(s.players.p2, { ...at(0), inside: '', roof: '' })
+    await room.go(60)
+    const m = sim.spawn(at(-6), '', 'shambler'),
+      { p2 } = s.players
+    Object.assign(m, { alert: 60, tx: p2.x, tz: p2.z })
+    const told: string[] = [],
+      frame = me.together.frame.bind(me.together)
+    me.together.frame = (a, b, events, dt) => {
+      const heard = frame(a, b, events, dt)
+      for (const e of [...events, ...((heard as unknown as typeof events) ?? [])]) if (e.type === 'hurt' && e.id === 'p2') told.push(e.type)
+      return heard
+    }
+    let began = -1,
+      shown = -1,
+      landed = -1,
+      step = 0,
+      jump = 0,
+      was = 0
+    await room.go(
+      420,
+      (id) => {
+        if (id !== 'p2' || !dodge || shown < 0) return {}
+        const z = me.s.zombies.find((o) => o.id === m.id)
+        // A quarter of a second to see it, then straight away from it.
+        return z && step - shown > 15 ? { forward: 1, sprint: true, yaw: Math.atan2(p2.x - m.x, m.z - p2.z) } : {}
+      },
+      (i) => {
+        step = i
+        const z = me.s.zombies.find((o) => o.id === m.id)
+        if (began < 0 && m.attack) began = i
+        if (shown < 0 && z?.attack) shown = i
+        // On the friend's screen it runs down evenly, not ten times a second.
+        if (z && landed < 0 && was && z.attack && z.attack < was) jump = Math.max(jump, was - z.attack)
+        was = z?.attack ?? 0
+        if (landed < 0 && p2.hp < 100) {
+          landed = i
+          s.zombies = []
+        }
+        if (dodge && began >= 0 && i - began > 70) s.zombies = []
+      },
+    )
+    return { began, shown, landed, told: told.length, hp: p2.hp, jump }
+  }
+  const [still, away] = await Promise.all([strike(false), strike(true)])
+  assert.ok(still.landed - still.shown > 12, `shown ${still.shown}, landed ${still.landed}`)
+  assert.equal(still.told, 1, 'the flash and the cry come once')
+  assert.ok(still.jump < 0.1, `${still.jump} s at once`)
+  assert.ok(away.shown >= 0 && away.landed < 0 && away.hp === 100, `hurt at ${away.landed} after it was shown at ${away.shown}`)
+})

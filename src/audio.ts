@@ -1,9 +1,10 @@
 import { balloonName } from './balloon'
 import { bomb, rocket } from './balloonKits'
+import {blowAt,period,strike,styleOf} from './attacks'
 import {cues} from './creatures/cues'
 import { howlerTune } from './creatures/howlerMind'
 import { dist } from './city'
-import { arms, electric, thermite, thrown, vehicles, type Player, type Pos, type Sfx, type Simulation } from './sim'
+import { arms, electric, thermite, thrown, vehicles, type Player, type Pos, type Sfx, type Simulation, type Zombie } from './sim'
 import { kinds, racked } from './reloads'
 import { feelOf } from './recoil'
 import bank from './data/sfx.json'
@@ -32,6 +33,9 @@ const menuClips=['ui-click','mag-in','mag-out','pump','shell']
 const rare=new Set(['mariachi','jingle','wing-motor','wing-prop','bells','car-alarm'])
 // Metres within which a zombie's idle growl can be heard.
 const growlRange=30
+// Metres within which one attacking is heard, and how many may snarl at once.
+const attackRange=22,chorus=3
+const common=new Set(['shambler','runner','crawler','heavy'])
 const blades=new Set(['Machete','Fire axe','Chainsaw'])
 const heavySwings=new Set(['Fire axe','Road sign','Sledgehammer','Shovel'])
 const pedal=new Set(['Bike','Pedicab','E-scooter'])
@@ -81,6 +85,11 @@ export class Sound {
  // When each Gorger may roar again.
  private roared=new Map<string,number>()
  private nextGrowl=0
+ // How far into its attack each of the infected was last heard, and when the
+ // latest snarls end.
+ private attacks=new Map<string,{into:number,seen:number}>()
+ private snarls:number[]=[]
+ private pass=0
  private nextAmbient=0
  private melee={name:'',t:-9}
  private beat=0
@@ -540,10 +549,30 @@ export class Sound {
    case 'hurt':
     // The player is the target; the attacker is beside them.
     if(e.id===p.id)this.play('player-hurt',this.effects,c.currentTime,.5,1,true)
+    // An ordinary blow is heard as it lands (below), a fall as the ground.
+    if(common.has(e.name)||!e.name)break
+    if(e.name==='Landing'||e.name==='Wall'||e.name==='Fall'){this.play('body-fall',b,t,.6,.9,true);break}
+    if(e.name==='Blast'||e.name==='drowning')break
     // A Gorger's blow lands with a snap of bone.
     if(e.name==='gorger'){this.play('gorger-crunch',b,t,.9,.7,true);this.play('body-fall',b,t,.7,.6,true);break}
     this.play('zombie-attack',b,t,.45,e.name==='heavy'?.82:1,true)
     break
+   case 'blow':{
+    // Claws and teeth arriving: in flesh, on bodywork, or on nothing.
+    const m=sim.state.zombies.find(z=>z.id===e.id),heavy=m?.kind==='heavy'
+    if(d>attackRange)break
+    if(e.name==='hit'){
+     this.play('zombie-maul',b,t,heavy?.9:.75,heavy?.78:1,true)
+     this.play('hit-blunt',b,t,heavy?.8:.35,heavy?.62:.9,true)
+     if(!heavy)this.play('zombie-attack',b,t+.05,.3)
+    }else if(e.name==='car')this.play('crash-bump',b,t,heavy?.65:.35,heavy?.8:1.15,d<8)
+    else{
+     // Its jaws shut on the air.
+     this.play('zombie-snap',b,t+.02,.6,heavy?.75:1,d<4)
+     if(heavy)this.play('body-fall',b,t+.04,.35,.8)
+    }
+    break
+   }
    case 'hit':{
     if(e.name==='blast')break
     const swung=t-this.melee.t<.6
@@ -597,6 +626,47 @@ export class Sound {
    }
   }
   if(!group.pending)speaker.disconnect()
+ }
+ // The snarl as one of them winds up and the rush of its arm as it strikes. Both
+ // come from how far along its attack is, not from an event, so a friend's page
+ // makes them at the moment it shows them.
+ private menace(sim:Simulation,p:Player,t:number){
+  const pass=++this.pass,from:{z:Zombie,d:number,warn:boolean}[]=[]
+  for(const z of sim.active??sim.state.zombies){
+   if(!z.attack||z.hp<=0||z.climb||z.meal||z.inside!==p.inside||!common.has(z.kind))continue
+   const d=Math.hypot(z.x-p.x,z.y-p.y,z.z-p.z)
+   if(d>attackRange)continue
+   const into=period(z.kind)-z.attack,swings=blowAt(z)-strike[styleOf(z)]-.03
+   let was=this.attacks.get(z.id)
+   if(!was||into<was.into-.05){
+    if(into<.3)from.push({z,d,warn:true})
+    this.attacks.set(z.id,was={into:-1,seen:pass})
+   }
+   if(was.into<swings&&into>=swings&&into<swings+.25)from.push({z,d,warn:false})
+   was.into=into;was.seen=pass
+  }
+  for(const [id,a] of this.attacks)if(a.seen!==pass)this.attacks.delete(id)
+  if(!from.length)return
+  // The nearest first: a crowd is a few voices, not a wall of noise.
+  from.sort((a,b)=>a.d-b.d)
+  this.snarls=this.snarls.filter(end=>end>t)
+  for(const {z,d,warn} of from){
+   if(warn&&this.snarls.length>=chorus)continue
+   const out=this.speaker(z,false),group={speaker:out,pending:0}
+   this.groups.set(out,group)
+   // Loudest from where the player isn't looking.
+   const ahead=((z.x-p.x)*Math.sin(p.yaw)-(z.z-p.z)*Math.cos(p.yaw))/Math.max(d,.1)
+   const near=d<3.5,loud=ahead<.35?1.35:1,own=.93+hash(z.id)%15/100
+   if(!warn)this.play('swing',out,t,.6*loud,z.kind==='heavy'?.66:z.kind==='runner'?1.2:z.kind==='crawler'?1.05:.92,near)
+   else{
+    this.snarls.push(t+.45)
+    if(z.kind==='heavy'){
+     this.play('zombie-heave',out,t,.95*loud,.8*own,near)
+     this.play('zombie-snarl',out,t+.12,.3*loud,.66*own)
+    }else this.play('zombie-snarl',out,t,.62*loud,own*(z.mother?1.45:z.kind==='runner'?1.22:z.kind==='crawler'?1.08:.96),near)
+   }
+   if(!group.pending)out.disconnect()
+  }
  }
  private drive(sim:Simulation,e:Sfx,occluded:boolean){
   const v=sim.state.vehicles.find(a=>a.id===e.id)
@@ -716,6 +786,7 @@ export class Sound {
    if(++count>24)break
    this.event(sim,p,e,e.id===p.id)
   }
+  this.menace(sim,p,t)
   // The motor someone may be about to start, or already sits behind.
   for(const v of sim.state.vehicles)if((v.wing||v.bag?.fans)&&(!p.vehicle||p.vehicle===v.id)&&dist(v,p)<40){this.ready('wing-motor');this.ready('wing-prop')}
   if(p.vehicle==='paramotor'){

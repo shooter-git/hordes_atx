@@ -1,6 +1,6 @@
 # Zombie and player voices
 
-Six attack snarls, four death calls and five player pain reactions play as short one-shots. The first fourteen cuts below replace the [ArcadeParty voice pack](https://opengameart.org/content/zombie-skeleton-monster-voice-effects). That pack is CC0, but its page and WAV metadata did not establish how the sounds were made. The fifth player cry is unchanged.
+Six attack snarls, four death calls and five player pain reactions play as short one-shots. Eighteen more sounds tell a player that an attack is coming, landing or missing ([below](#attacks)). The first fourteen cuts below replace the [ArcadeParty voice pack](https://opengameart.org/content/zombie-skeleton-monster-voice-effects). That pack is CC0, but its page and WAV metadata did not establish how the sounds were made. The fifth player cry is unchanged.
 
 ## Recordings
 
@@ -42,3 +42,36 @@ Download the five files in the [source list](../pipeline/sfx-downloads.tsv) into
 The fifteen mono 48 kHz sounds total 55,204 bytes in Opus WebM or 66,603 bytes in MP3. Decoding one set to 48 kHz floats takes about 1.32 MiB. Mean integrated loudness for each group in each format stayed within 0.4 LU of the prior mix. The FFmpeg EBU R128 check padded sounds shorter than 400 milliseconds with silence for measurement only.
 
 Chromium decoded all thirty files. The game mixer rendered an attack, a death and a hit on the player with Opus, MP3 and an induced Opus decode failure that triggered MP3 recovery.
+
+## Attacks
+
+An attack has a warning, a blow and a miss, each with its own recordings. All five source pages showed [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) when checked on 24 December 2026. The inputs are the public high-quality MP3 previews. What each contributor says of the recording:
+
+- haratman, [Zombie Pack(Clean Record)](https://freesound.org/people/haratman/sounds/393749/): a pack of zombie voices, titled as a clean recording.
+- lolamadeus, [Zombie Vocals - Grunts.wav](https://freesound.org/people/lolamadeus/sounds/181068/): their own grunts, made as a layer for a zombie's attacks.
+- MrPokephile, [Zombie Flesh Bites](https://freesound.org/people/MrPokephile/sounds/155973/): a bag of candy worked in front of a Blue Yeti.
+- LucasDuff, [Teeth Snapping.mp3](https://freesound.org/people/LucasDuff/sounds/527489/): chomping at the microphone, for zombies that bite at people and miss.
+- Wigglesworth, [Jaw or teeth bite at air](https://freesound.org/people/Wigglesworth/sounds/830093/).
+
+| Cue | Heard | Slot | Input | Start to end |
+| --- | --- | --- | --- | --- |
+| `zombie-snarl` | As the wind-up begins | 1 | fs-393749.mp3 | 0.490–1.140 |
+| | | 2 | fs-393749.mp3 | 2.020–2.620 |
+| | | 3 | fs-393749.mp3 | 5.510–6.120 |
+| | | 4 | fs-393749.mp3 | 14.520–15.090 |
+| | | 5 | fs-393749.mp3 | 17.630–18.020 |
+| | | 6 | fs-393749.mp3 | 20.730–21.270 |
+| `zombie-heave` | As a heavy lifts its fists | 1 | fs-181068.mp3 | 14.590–15.050 |
+| | | 2 | fs-181068.mp3 | 17.670–18.190 |
+| | | 3 | fs-181068.mp3 | 19.890–20.370 |
+| | | 4 | fs-181068.mp3 | 21.940–22.440 |
+| `zombie-maul` | As a blow lands on someone | 1 | fs-155973.mp3 | 0.170–0.520 |
+| | | 2 | fs-155973.mp3 | 1.950–2.220 |
+| | | 3 | fs-155973.mp3 | 4.820–5.160 |
+| | | 4 | fs-155973.mp3 | 10.710–11.080 |
+| `zombie-snap` | As a blow meets nothing | 1 | fs-527489.mp3 | 3.200–3.330 |
+| | | 2 | fs-527489.mp3 | 3.670–3.800 |
+| | | 3 | fs-527489.mp3 | 5.965–6.095 |
+| | | 4 | fs-830093.mp3 | 9.065–9.200 |
+
+The edits filter low rumble and harsh highs, limit all but the snaps and fade the ends. The rush of the arm is the game's own `swing`, and bodywork under a fist is `crash-bump`. How they are placed and limited is in [sound.md](sound.md). The eighteen sounds total 128,915 bytes in both formats. Rebuild them with `node pipeline/sfx.mjs zombie-snarl zombie-heave zombie-maul zombie-snap`.

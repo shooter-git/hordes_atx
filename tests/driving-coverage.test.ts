@@ -197,7 +197,8 @@ test('a kayak rider below a bridge cannot draw contact away from a nearby player
   infected.kind = 'shambler'
   const initial = sim.save()
   const run = () => {
-    const contacts = sim.step().filter((event) => event.type === 'hurt')
+    // From the start of the attack until its blow lands.
+    const contacts = Array.from({ length: 45 }, () => sim.step()).flat().filter((event) => event.type === 'hurt')
     const { driver, other } = sim.state.players
     assert.deepEqual(
       contacts.map((event) => event.id),

@@ -2,6 +2,7 @@
 // the floor, up the wall and out along the web. The moves are chosen in
 // src/creatures/broodlingMind.ts; see docs/brood.md.
 import * as T from 'three'
+import { blowAt, period } from '../attacks'
 import type { Access, Zombie } from '../sim'
 import { Body, type Anatomy } from './body'
 import { broodlingMoves } from './broodlingMind'
@@ -188,16 +189,21 @@ export class BroodlingView implements CreatureView {
     if (clip === 'run') rig.time += dt * (Math.max(0.5, speed / 2.1) - 1)
     else if (b && !dead && clip === move && clip !== 'hang') rig.time = Math.max(rig.time, b.t - dt)
     const arms = clip === 'run' || clip === 'idle' || clip === 'land' || clip === 'unfold' ? 1 : 0
-    // The ordinary walker's bite, as one long rake of the right hand.
-    const bite = !dead && m.attack > 0 ? Math.sin(Math.min(1, m.attack / 1.26) * Math.PI) : 0
-    rig.plant('R', bite > 0.15 ? 0 : arms)
+    // The ordinary walker's attack: it rears on one hand, the other drawn up
+    // and its jaw dropping, then rakes down as the blow lands.
+    const into = !dead && m.attack > 0 ? period(m.kind) - m.attack : 0,
+      at = blowAt(m),
+      down = T.MathUtils.smoothstep(into, at - 0.13, at),
+      rear = into ? T.MathUtils.smoothstep(into, 0, at * 0.65) * (1 - down) : 0,
+      rake = down * (1 - T.MathUtils.smoothstep(into, at + 0.12, period(m.kind)))
+    rig.plant('R', rear + rake > 0.15 ? 0 : arms)
     rig.plant('L', arms)
-    if (bite) {
-      rig.tilt('jaw', -52 * bite, 0, 0)
-      rig.tilt('chest', 26 * bite, 0, 0)
-      rig.tilt('neck', 10 * bite, 0, 0)
-      rig.tilt('upperR', 100 * bite, 0, 24 * bite)
-      rig.tilt('foreR', 30 - 30 * bite, 0, 0)
+    if (rear + rake) {
+      rig.tilt('jaw', -34 * rear - 52 * rake, 0, 0)
+      rig.tilt('chest', 26 * rear - 8 * rake, 0, 0)
+      rig.tilt('neck', 10 * rear + 14 * rake, 0, 0)
+      rig.tilt('upperR', 118 * rear + 52 * rake, 0, 30 * rear)
+      rig.tilt('foreR', 24 * rear, 0, 0)
     }
     if (m.hit > 0.14 && !dead) rig.jolt('chest', 3 * (Math.random() - 0.2), 4 * (Math.random() - 0.5), 4 * (Math.random() - 0.5))
     // It cannot keep its head still: it shivers, stops, shivers.
