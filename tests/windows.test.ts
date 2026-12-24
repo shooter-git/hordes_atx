@@ -151,3 +151,31 @@ test('a blast blows out the windows near it, and petrol does not', () => {
   assert.equal(w.of(far.id), undefined)
   assert.ok(heard.length && heard.length <= 12 && heard.every(Boolean))
 })
+
+test('repaired in full or brought back from a wreck, a vehicle has its glass and its skin again', () => {
+  const v = car('Sedan'), w = new Windows(), panes = panesOf('Sedan')!
+  const p = { id: 'p', x: v.x + 4, y: v.y, z: v.z, yaw: -Math.PI / 2, pitch: 0, hp: 100 } as unknown as Player
+  const step = (events: Sfx[] = []) => w.update({ vehicles: [v], players: { p }, tick: 100 }, events, 1 / 60)
+  const wreck = () => step([{ type: 'blast', id: 'p', name: 'Pipe bomb', x: v.x + 2, y: v.y, z: v.z }] as Sfx[])
+  const broken = () => panes.filter((_, i) => w.of(v.id)!.panes[i] === gone).length
+  wreck()
+  assert.equal(broken(), panes.length)
+  w.of(v.id)!.panes[0] = open
+  // Hurt, and only patched up part of the way: still broken.
+  for (const hp of [40, 60, 99]) {
+    v.hp = hp
+    step()
+    assert.ok(broken())
+  }
+  v.hp = 100
+  step()
+  assert.equal(broken(), 0)
+  assert.equal(w.of(v.id)!.panes[0], open, 'what is wound down stays down')
+  wreck()
+  v.hp = 0
+  step()
+  assert.ok(broken())
+  v.hp = 35
+  step()
+  assert.equal(broken(), 0)
+})

@@ -8,7 +8,7 @@ import { closeArsenal, openArsenal } from '../src/arsenal'
 import { Gait } from '../src/gait'
 import { model } from '../src/gear'
 import { Horde } from '../src/horde'
-import { people, personOf } from '../src/people'
+import { people, personOf, trades } from '../src/people'
 import { createSim, thrown, weapons, type Player, type Sfx } from '../src/sim'
 import type { World } from '../src/world'
 import { readSurvivors, Survivor, useSurvivors, type Scene } from '../src/survivors'
@@ -475,5 +475,132 @@ test('someone whose vehicle is not there is drawn on foot', () => {
     const lost = feet(ride)
     assert.ok(lost.every(Number.isFinite))
     assert.deepEqual(lost, feet({}))
+  }
+})
+
+const lowest = (s: Survivor) => {
+  s.updateMatrixWorld(true)
+  const g = s.body.geometry,
+    v = new Vector3()
+  let low = 9
+  for (const i of new Set(g.index!.array.slice(0, g.drawRange.count))) low = Math.min(low, s.body.localToWorld(s.body.getVertexPosition(i, v)).y)
+  return low
+}
+const someone = (id: string, more: object = {}) =>
+  ({ id, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, hp: 100, role: 'runner', gear: [{ name: 'Rifle', ammo: 5, reserve: 40 }], slot: 0, speed: 0, ...more }) as unknown as Player
+const street = (more: object = {}) => ({ dt: 1 / 60, events: [], away: 3, small: false, level: 0, floor: () => 0, ...more }) as Scene
+const run = (s: Survivor, p: Player, n: number, more: object = {}) => {
+  for (let i = 0; i < n; i++) s.update(p, street(more))
+}
+
+test('hurt, they sit against their pack and look about; a friend kneels close and both hands reach them; then they get up', () => {
+  for (const who of people.keys()) {
+    const p = someone(idOf(who)),
+      s = new Survivor(p)
+    run(s, p, 20)
+    Object.assign(p, { hp: 0, down: 40 })
+    let was = s.heart.clone(),
+      jump = 0
+    const step = () => {
+      run(s, p, 1)
+      jump = Math.max(jump, s.heart.distanceTo(was))
+      was = s.heart.clone()
+    }
+    for (let i = 0; i < 150; i++) step()
+    assert.ok(lowest(s) > -0.09, `person ${who} is ${lowest(s)} in the ground`)
+    assert.ok(s.heart.y > 0.45 && s.heart.y < 0.75, String(s.heart.y))
+    const head = () => new Vector3(0, 0, -1).applyQuaternion(s.body.skeleton.bones[2].getWorldQuaternion(new Quaternion()))
+    s.updateMatrixWorld(true)
+    const before = head(),
+      feet = s.joints.ankle.map((a) => a.clone())
+    p.yaw = 0.8
+    for (let i = 0; i < 60; i++) step()
+    s.updateMatrixWorld(true)
+    assert.ok(before.angleTo(head()) > 0.4, 'the head turns')
+    s.joints.ankle.forEach((a, i) => assert.ok(a.distanceTo(feet[i]) < 0.02, 'the body does not'))
+    p.yaw = 0
+
+    for (const [x, z] of [[1.3, 0.4], [-0.2, 2], [0.4, -0.6]]) {
+      const h = someone('x99', { x, z, yaw: Math.atan2(-x, z) }),
+        k = new Survivor(h)
+      run(k, h, 20)
+      h.helping = p.id
+      run(k, h, 120, { friend: { at: s.heart, down: true } })
+      assert.ok(lowest(k) > -0.03, String(lowest(k)))
+      assert.ok(k.joints.knee[1].y < 0.16 && k.joints.knee[0].y > 0.35, 'on one knee')
+      for (const w of k.joints.wrist) assert.ok(k.localToWorld(w.clone()).distanceTo(s.heart) < 0.4, `from ${x} ${z}: ${k.localToWorld(w.clone()).distanceTo(s.heart)}`)
+      assert.ok(!k.arms.visible)
+      delete h.helping
+      run(k, h, 60)
+      assert.ok(k.arms.visible && k.joints.hip[0].y > 0.8)
+    }
+    Object.assign(p, { hp: 40, down: undefined })
+    for (let i = 0; i < 90; i++) {
+      step()
+      // No hand closes on a weapon that is still on the ground.
+      for (const h of s.hold) assert.ok(h < 0.5 || s.arms.position.y > 0.6, `${h} at ${s.arms.position.y}`)
+    }
+    assert.ok(s.hold[1] === 1 && s.joints.hip[0].y > 0.8 && s.heart.y > 1.1, 'up again')
+    assert.ok(jump < 0.09, 'a jump of ' + jump)
+
+    // Nobody came.
+    Object.assign(p, { hp: 0, down: 40 })
+    for (let i = 0; i < 90; i++) step()
+    p.down = 0
+    for (let i = 0; i < 180; i++) step()
+    assert.ok(lowest(s) > -0.09, String(lowest(s)))
+  }
+})
+
+test('a friend still on their feet is seen to standing up', () => {
+  const h = someone('x99', { z: 1.2 }),
+    k = new Survivor(h),
+    friend = { at: new Vector3(0, 1.3, 0), down: false }
+  run(k, h, 20, { friend })
+  h.helping = 'x1'
+  run(k, h, 120, { friend })
+  assert.ok(k.joints.hip[0].y > 0.8)
+  for (const w of k.joints.wrist) assert.ok(k.localToWorld(w.clone()).distanceTo(friend.at) < 0.35)
+})
+
+test('a trade shows on the pack, near and far; one nobody has heard of does not', () => {
+  const made = (role: string, small: boolean) => {
+    const p = someone('x1', { role }),
+      s = new Survivor(p, small)
+    s.update(p, street({ away: small ? 40 : 3, small }))
+    return s.body.geometry
+  }
+  for (const small of [false, true]) {
+    const plain = made('runner', small),
+      packed = (g: typeof plain) => g.drawRange.count - plain.drawRange.count
+    assert.equal(made('astronaut', small).attributes.color, plain.attributes.color)
+    assert.equal(made('constructor', small).attributes.color, plain.attributes.color)
+    for (const role of Object.keys(trades)) assert.notDeepEqual(made(role, small).attributes.color.array.slice(), plain.attributes.color.array.slice(), role)
+    assert.equal(packed(made('mechanic', small)), 0)
+    // The cross: twenty squares, each of them outside the pack.
+    const g = made('medic', small)
+    assert.equal(packed(g), 20 * 6)
+    const deep = g.attributes.position.array.slice(-49 * 3).filter((_, i) => i % 3 === 2)
+    assert.ok(Math.min(...deep) > 0.15, String(Math.min(...deep)))
+  }
+  // And it changes with them.
+  const p = someone('x1'),
+    s = new Survivor(p)
+  s.update(p, street())
+  p.role = 'medic' as Player['role']
+  s.update(p, street())
+  assert.equal(s.body.geometry.attributes.color, made('medic', false).attributes.color)
+})
+
+test('from afar people keep their packs and their hair', () => {
+  for (const who of people.keys()) {
+    const { parts: names, full, less } = parts.people[who]
+    const kinds = (level: typeof full) => {
+      const raw = new Uint8Array(level.vertices * parts.stride)
+      MeshoptDecoder.decodeGltfBuffer(raw, level.vertices, parts.stride, parts.data.subarray(level.v[0], level.v[0] + level.v[1]), 'ATTRIBUTES')
+      const v = new DataView(raw.buffer)
+      return new Set(Array.from({ length: level.vertices }, (_, i) => names[v.getUint16(i * parts.stride + 6, true)]))
+    }
+    assert.deepEqual([...kinds(less)].sort(), [...kinds(full)].sort(), 'person ' + who)
   }
 })

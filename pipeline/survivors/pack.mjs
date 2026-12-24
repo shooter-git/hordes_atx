@@ -31,6 +31,9 @@ const STRIDE = 24,
   SCALE = 1 / 16000
 const types = [['pos', Float32Array], ['nor', Float32Array], ['uv', Float32Array], ['part', Uint8Array], ['joint', Uint8Array], ['weight', Uint8Array], ['idx', Uint32Array]]
 
+// Made of pieces that hang free: pruning would take the whole of them away.
+const loose = new Set(['pack', 'straps', 'hair', 'hat', 'team'])
+
 function level(pieces, want) {
   const index = []
   let count = 0,
@@ -55,7 +58,7 @@ function level(pieces, want) {
       }
       const lock = new Uint8Array(n)
       const w = p.kind === 'skin' ? [0.4, 0.4, 0.4, 2, 2, 0.2, 0.8, 0.2] : p.kind === 'hair' ? [0.1, 0.1, 0.1, 1.5, 1.5, 0, 0, 0] : [0.35, 0.35, 0.35, 2, 2, 0.3, 0, 0.3]
-      idx = MeshoptSimplifier.simplifyWithAttributes(idx, src.pos, 3, a, 8, w, lock, p[want] * 3, 1, want === 'less' ? ['Prune'] : [])[0]
+      idx = MeshoptSimplifier.simplifyWithAttributes(idx, src.pos, 3, a, 8, w, lock, p[want] * 3, 1, want === 'less' && !loose.has(p.kind) ? ['Prune'] : [])[0]
     }
     for (const i of idx) index.push(i + count)
     if (!p.back) bare = index.length
@@ -98,6 +101,16 @@ function level(pieces, want) {
 }
 const entries = people.map(({ parts, bones, hands, feet, pieces }, k) => {
   for (const p of pieces) p.src = Object.fromEntries(types.map(([t, Type]) => [t, read(`${p.name}.${t}`, Type)]))
+  // The boots' tops are inside the trousers, and come out through them when an
+  // ankle bends: they end a little above the hem.
+  const suit = pieces.find((p) => p.kind === 'suit').src.pos,
+    boots = pieces.find((p) => p.kind === 'shoes').src
+  let hem = 9
+  for (let i = 1; i < suit.length; i += 3) hem = Math.min(hem, suit[i])
+  if (hem < 0.12) {
+    const low = (i) => boots.pos[i * 3 + 1] < hem + 0.045
+    boots.idx = boots.idx.filter((_, i, all) => [0, 1, 2].some((k) => low(all[i - (i % 3) + k])))
+  }
   const full = level(pieces, 'full'),
     less = level(pieces, 'less')
   console.log(k, full.vertices, 'corners', full.indices / 3, 'triangles, less', less.vertices, less.indices / 3, '-', full.v[1] + full.i[1], '+', less.v[1] + less.i[1], 'bytes')
