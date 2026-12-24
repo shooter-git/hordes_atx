@@ -48,11 +48,28 @@ jobs:
           retention-days: 3
           overwrite: true
 
+  friends:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Two pages playing together
+        run: npm run smoke:friends
+
   # The branch an All the Spaces creation follows (ats/README.md): main's
   # creation project, once main has passed. The one job that may push; it runs
   # ats/branch.sh and git, none of the packages npm installs.
   ats-branch:
-    needs: game
+    needs: [game, friends]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10

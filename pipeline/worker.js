@@ -93,7 +93,9 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request
-  const key = request.url === scope ? new URL('index.html', scope).href : request.url
+  // An invitation's room code follows a #: the page is the same one.
+  const [url] = request.url.split('#')
+  const key = url === scope ? new URL('index.html', scope).href : url
   // A page of the previous release, still open, asks for its own code.
   if (request.method === 'GET' && !files.has(key) && key.startsWith(scope + 'assets/'))
     return event.respondWith(

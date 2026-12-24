@@ -10,3 +10,4 @@ npm run build
 npm run size
 npm run privacy
 npm run smoke
+npm run smoke:friends

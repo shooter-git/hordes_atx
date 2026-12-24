@@ -4,6 +4,7 @@ const paths = [
   'postprocessing',
   'three-mesh-bvh',
   '@dimforge/rapier3d-compat',
+  'uqr',
   '@fontsource/anton',
   '@fontsource/barlow-condensed',
   '@fontsource/ibm-plex-mono',

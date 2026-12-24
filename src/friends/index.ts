@@ -1,0 +1,317 @@
+// Playing with friends from the public page: the room, the invitation and the
+// panel they're managed from. The run itself is shared by Together, as it is
+// inside All the Spaces. Only a build that knows a relay (VITE_RELAY) has this.
+import { encode } from 'uqr'
+import { Together } from '../ats/together'
+import { apostrophe, dots } from '../glyphs'
+import { mobile } from '../input'
+import type { Role } from '../sim'
+import { svg } from '../symbols'
+import * as ui from '../ui'
+import { forget, Link, remembered, type Trouble, type Watch } from './link'
+import { invitation, invited, myName, otherName } from './names'
+import { readCode, sayName, seats, showCode, type Friend, type Room, type RunValue } from './protocol'
+
+export type Game = {
+  role(): Role
+  /** The panel is up. */
+  showing(): boolean
+  /** Puts the panel up, or draws it again. */
+  open(): void
+  /** Into the run a friend has going, once the city is ready. */
+  enter(): void
+  /** On the menu, with no run under way here. */
+  idle(): boolean
+  /** A download or a start is under way. */
+  busy(): boolean
+  /** Shares the run under way here, if there is one. */
+  offer(): void
+}
+
+const troubles: { [why in Trouble]: string } = {
+  code: 'No room has that code. Check it, or ask for a new invitation.',
+  full: `That room already has ${seats} players.`,
+  locked: 'That room is locked. Ask its host to unlock it.',
+  older: 'Your copy of the game is older than theirs. Close every tab of it, open it again and retry.',
+  newer: 'Their copy of the game is older than yours. Ask them to close it, open it again and send a new invitation.',
+  protocol: 'This copy of the game is out of date. Close every tab of it and open it again.',
+  tries: 'Too many tries. Wait ten minutes, then try again.',
+  busy: 'Every room is taken right now. Try again later, or play alone.',
+  removed: 'The host took you out of the room.',
+  gone: 'That room has closed.',
+  elsewhere: 'You joined this room from another tab.',
+  offline: `Playing with friends isn${apostrophe}t available right now. Check your connection, or play alone.`,
+}
+
+export class Friends {
+  together?: Together
+  private link?: Link
+  private code: string | undefined
+  private note = ''
+  private working = false
+  private typed = ''
+  // The run being followed here, and one left on purpose: not walked back into.
+  private followed = ''
+  private left = ''
+
+  constructor(
+    private readonly address: string,
+    private readonly build: string,
+    private readonly game: Game
+  ) {
+    this.code = invited(location.hash)
+    window.addEventListener('hashchange', () => {
+      const code = invited(location.hash)
+      if (!code || this.link) return
+      this.code = code
+      if (game.idle()) game.open()
+    })
+  }
+
+  /** This player's id in the room, once in one. */
+  get me() {
+    return this.link?.me.id
+  }
+  /** What the menu's button says beside its title. */
+  get label() {
+    const n = this.link?.room.friends.length
+    return n ? `${n} of ${seats}` : ''
+  }
+
+  /** With the menu up for the first time: back to a room, or to an invitation. */
+  async arrive() {
+    const token = remembered()
+    if (token) {
+      try {
+        this.enter(await Link.resume(this.address, this.build, token, this.watch))
+        if (this.game.idle()) this.game.open()
+        return
+      } catch {
+        forget()
+      }
+    }
+    if (this.code && this.game.idle()) this.game.open()
+  }
+
+  /** This copy follows the run with this id. */
+  follow(id: string) {
+    this.followed = id
+  }
+  /** To the main menu, still in the room. */
+  leaveRun() {
+    this.left = this.together?.run?.id ?? ''
+    this.followed = ''
+    this.together?.leave()
+  }
+
+  // ---- The room ----------------------------------------------------------------
+
+  private readonly watch: Watch = {
+    room: (room) => {
+      if (this.link) this.news(this.known, room)
+      this.known = room.friends
+      this.draw()
+    },
+    lost: (lost) => ui.toast(lost ? `Connection lost. Reconnecting${dots}` : 'Connected again'),
+    ended: (why) => {
+      this.out()
+      this.note = troubles[why]
+      ui.toast(this.note)
+      this.draw()
+    },
+  }
+  private known: Friend[] = []
+
+  // Says who came, went or stepped away.
+  private news(before: Friend[], { friends }: Room) {
+    const was = new Map(before.map((f) => [f.id + f.name, f]))
+    const others = friends.filter((f) => f.id !== this.me)
+    for (const f of others) {
+      const old = was.get(f.id + f.name)
+      if (!old) ui.toast(sayName(f.name) + ' joined')
+      else if (f.away && !old.away) ui.toast(sayName(f.name) + ' stepped away')
+      else if (!f.away && old.away) ui.toast(sayName(f.name) + ' is back')
+      was.delete(f.id + f.name)
+    }
+    for (const f of was.values()) if (f.id !== this.me) ui.toast(sayName(f.name) + ' left')
+  }
+
+  private enter(link: Link) {
+    this.link = link
+    this.known = link.room.friends
+    this.code = undefined
+    this.note = ''
+    this.left = this.followed = ''
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search)
+    // Before the watcher below: it reads what Together has made of the news.
+    const together = (this.together = new Together(link, this.game.role))
+    let owner = together.run?.owner
+    link.session.onChange<RunValue>('run', (run) => {
+      const before = owner
+      owner = run.owner
+      if (run.ended) return this.draw()
+      this.draw()
+      if (run.owner === this.me) {
+        if (before && before !== this.me && this.followed === run.id) ui.toast(`You${apostrophe}re running the game now`)
+      } else if (this.followed ? run.id !== this.followed : this.game.idle() && run.id !== this.left) this.game.enter()
+    })
+  }
+  private out() {
+    this.together?.part()
+    this.together = this.link = undefined
+    this.followed = this.left = ''
+  }
+
+  private async connect(code?: string) {
+    if (this.working || this.link) return
+    this.working = true
+    this.note = ''
+    this.draw()
+    try {
+      const way = { build: this.build, name: myName(), code }
+      this.enter(await Link.enter(this.address, way, this.watch))
+      if (!code) this.game.offer()
+    } catch (why) {
+      this.note = troubles[why as Trouble] ?? troubles.offline
+    }
+    this.working = false
+    this.draw()
+    if (code && this.together?.open()) this.game.enter()
+  }
+
+  // ---- The panel ---------------------------------------------------------------
+
+  private draw() {
+    if (this.game.showing() && !this.game.busy()) this.panel()
+  }
+  /** The panel's own buttons (data-friends). */
+  act(what: string, id = '') {
+    const { link } = this
+    switch (what) {
+      case 'name':
+        otherName()
+        return this.draw()
+      case 'invite':
+        return void this.connect()
+      case 'join': {
+        const code = this.code ?? readCode(this.typed)
+        if (code) return void this.connect(code)
+        this.note = 'A code has eight letters and numbers, like ABCD-2345.'
+        return this.draw()
+      }
+      case 'other':
+        this.code = undefined
+        history.replaceState(null, '', location.pathname + location.search)
+        return this.draw()
+      case 'share':
+        // Closing the phone's share menu rejects too.
+        return void navigator
+          .share({ title: 'Hordes ATX', text: 'Play Hordes ATX with me', url: this.url })
+          .catch(() => {})
+      case 'copy':
+        return void navigator.clipboard.writeText(this.url).then(
+          () => ui.toast('Link copied'),
+          () => ui.toast(`Couldn${apostrophe}t copy. Read out the code instead.`)
+        )
+      case 'lock':
+        return link?.lock(!link.room.locked)
+      case 'remove':
+        return link?.remove(id)
+      case 'leave':
+        link?.leave()
+        this.out()
+        return this.game.open()
+    }
+  }
+  private get url() {
+    return invitation(this.link!.room.code, location)
+  }
+
+  panel() {
+    const { link, note, working } = this
+    const say = note ? '<p class="friends-note" role="alert">' + note + '</p>' : ''
+    const wait = working ? ' disabled' : ''
+    const act = (what: string, title: string, css = 'row', end = '') =>
+      `<button data-friends="${what}" class="${css}"${wait}>${title}${end}</button>`
+    const back = '<button id="back" class="back">' + svg('back') + 'Back</button>'
+    if (link) return this.lobby(link, say, act, back)
+    const name = act('name', sayName(myName()), 'row', '<small>Another name</small>')
+    if (this.code)
+      return ui.panel(
+        `You${apostrophe}re invited`,
+        `<p>Join a friend${apostrophe}s run through downtown. You${apostrophe}ll play as:</p>` +
+          name +
+          say +
+          act('join', working ? `Joining${dots}` : 'Join the game', 'primary') +
+          act('other', 'Use another code') +
+          back,
+        'Room ' + showCode(this.code)
+      )
+    ui.panel(
+      'Play with friends',
+      `<p>Up to four in one run. You${apostrophe}ll play as:</p>` +
+        name +
+        say +
+        act('invite', working ? `Connecting${dots}` : 'Invite friends', 'primary') +
+        '<label class="row friends-code">Have a code?<input id="friends-code" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-2345"></label>' +
+        act('join', 'Join') +
+        back
+    )
+    const field = document.getElementById('friends-code') as HTMLInputElement
+    field.value = this.typed
+    field.oninput = () => (this.typed = field.value)
+    // Typed letters are not the game's keys.
+    field.onkeydown = (e) => {
+      if (e.code === 'Enter') this.act('join')
+      if (!['Escape', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.stopPropagation()
+    }
+  }
+
+  private lobby(link: Link, say: string, act: (what: string, title: string, css?: string, end?: string) => string, back: string) {
+    const { room, hosting } = link
+    const run = this.together?.open()
+    const playing = this.followed || this.together?.shared || !this.game.idle()
+    const host = room.friends.find((f) => f.id === room.host)
+    const list = room.friends.map((f) => {
+      const what = [f.id === link.me.id && 'you', f.id === room.host && 'host', f.away && 'away'].filter(Boolean).join(' · ')
+      return (
+        '<div class="row">' + sayName(f.name) + '<small>' + what + '</small>' +
+        (hosting && f.id !== link.me.id
+          ? `<button data-friends="remove" data-id="${f.id}" class="bound" aria-label="Remove ${sayName(f.name)}">Remove</button>`
+          : '') +
+        '</div>'
+      )
+    })
+    const go = playing
+      ? ''
+      : run
+        ? '<button id="play" class="primary">Join the game</button>'
+        : hosting
+          ? '<button id="play" class="primary">Start the game</button>'
+          : '<p>Waiting for ' + (host ? sayName(host.name) : 'the host') + ' to start.</p>'
+    const open = !room.locked && room.friends.length < seats
+    ui.panel(
+      open ? 'Invite friends' : 'Your room',
+      (open
+        ? '<div class="friends-invite">' + picture(this.url) +
+          '<div><p>Scan this, or open the game and type:</p><strong>' + showCode(room.code) + '</strong>' +
+          ('share' in navigator && mobile ? act('share', 'Share link', 'bound') : '') +
+          act('copy', 'Copy link', 'bound') +
+          '</div></div>'
+        : '<p>' + (room.locked ? 'The room is locked.' : 'The room is full.') + '</p>') +
+        say + go + list.join('') +
+        (hosting ? act('lock', room.locked ? 'Unlock the room' : 'Lock the room', 'row', '<small>' + (room.locked ? 'Nobody can join' : 'Anyone with the code can join') + '</small>') : '') +
+        act('leave', 'Leave the room') +
+        back,
+      `${room.friends.length} of ${seats} players`,
+      'friends'
+    )
+  }
+}
+
+/** The address as a QR code, dark on light with the clear edge cameras need. */
+export function picture(text: string) {
+  const { data, size } = encode(text, { ecc: 'M', border: 4 })
+  const d = data.flatMap((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : ''))).join('')
+  return `<svg class="friends-qr" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR code of the invitation"><path fill="#fff" d="M0 0h${size}v${size}H0z"/><path fill="#080e0e" d="${d}"/></svg>`
+}

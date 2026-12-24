@@ -1,6 +1,21 @@
 # Simulation and co-op
 
-The current game runs locally. No room service, networking or remote authentication ships with this build.
+Alone, the game runs locally. Inside All the Spaces, and on the public page when its build knows a relay, up to four people share a run.
+
+## Playing together
+
+One player's browser owns the run and steps the real simulation. The others predict their own player, send their commands and take the rest from the owner's snapshots (`src/ats/together.ts`). All the Spaces carries those messages itself. For the public page, `src/friends` opens a room on a small relay ([relay/README.md](../relay/README.md)).
+
+- **Invitations.** A room has an eight-character code. The link is the page's own address with `#join=` and the code, also shown as a QR code. The part after `#` never reaches the web server.
+- **What players can say.** Nothing: names are picked from two lists, there is no chat, and both the relay and the page drop any message that isn't one of the game's.
+- **Versions.** Friends need the same build. The relay says whose copy is older.
+- **Stepping away.** A hidden or dropped page keeps its place for five minutes. After eight seconds the next player carries the run on, and whoever comes back returns with their health, gear and kills.
+- **The host** (whoever opened the room) can lock it or remove someone. Removing changes the code.
+- **Saves.** Only the player running the game can save it, since a guest's copy holds just what is near them.
+
+Set `VITE_RELAY` to the relay's `wss://` address when building to turn this on. Without it the menu has no **Play with friends** and the build leaves the code out. The Pages workflow reads it from the repository variable `ATX_RELAY`.
+
+`npm test` covers the relay and the handover of a run. `npm run smoke:friends` plays it in real pages with a relay between them.
 
 ## Local protocol
 
