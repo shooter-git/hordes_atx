@@ -2,9 +2,9 @@
 // All the Spaces session that Together uses, so playing together works the
 // same way on the public page. It finds its own way back after a drop: a phone
 // closes the connection whenever the player looks at a message.
-import type { Company } from '../ats/together'
+import type { Company, Mate } from '../ats/together'
 import {
-  isBroken, isMessage, isRun, plain, protocol, type FromRelay, type Json, type Refusal, type Room, type ToRelay,
+  isBroken, isMessage, isRun, plain, protocol, sayName, type FromRelay, type Json, type Refusal, type Room, type ToRelay,
 } from './protocol'
 
 export type Trouble = Refusal | 'offline'
@@ -51,17 +51,17 @@ export class Link implements Company {
   private readonly values = new Map<string, Json>()
   private readonly changes = new Map<string, Ear<[Json, string | null]>[]>()
   private readonly ears = new Map<string, Ear<[Json, string]>[]>()
-  private readonly crowd: Ear<[{ id: string }[]]>[] = []
+  private readonly crowd: Ear<[Mate[]]>[] = []
 
   private constructor(
     private readonly address: string,
     private readonly build: string,
     private readonly watch: Watch
   ) {
-    const players = () => this.room.friends.filter((f) => f.present)
+    const present = () => this.mates()
     this.session = {
       get players() {
-        return players()
+        return present()
       },
       get: <T extends Json>(key: string) => (this.values.get(key) as T | undefined) ?? null,
       set: async (key, value) => {
@@ -163,8 +163,13 @@ export class Link implements Company {
   }
   private gather(room: Room) {
     this.room = room
-    for (const ear of this.crowd) ear(room.friends.filter((f) => f.present))
+    for (const ear of this.crowd) ear(this.mates())
     this.watch.room(room)
+  }
+  // A place in the room goes to whoever comes next, so what is kept for a
+  // friend is kept under their name.
+  private mates(): Mate[] {
+    return this.room.friends.filter((f) => f.present).map(({ id, name, away }) => ({ id, away, name: sayName(name), who: sayName(name) }))
   }
   private change(key: string, value: Json, by: string | null) {
     if (key === 'run' ? !isRun(value) : key !== 'broken' || !isBroken(value)) return

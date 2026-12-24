@@ -5,7 +5,7 @@ import { packBeast, unpackBeast } from '../creatures/beast'
 import type { Command, Kind, Zombie } from '../sim'
 
 export const kinds: Kind[] = ['shambler', 'runner', 'crawler', 'heavy', 'gorger', 'howler', 'spire', 'brood', 'drowned']
-const flags = ['fire', 'aim', 'sprint', 'jump', 'reload', 'use', 'brake', 'assist', 'descend', 'power'] as const
+const flags = ['fire', 'aim', 'sprint', 'jump', 'reload', 'use', 'brake', 'assist', 'descend', 'power', 'hold'] as const
 // Pressed once, not held: a repeated command must not press them again.
 const edges = ['jump', 'reload', 'use'] as const
 

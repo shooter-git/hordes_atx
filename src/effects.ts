@@ -9,6 +9,7 @@ import { fromHand, type Leaves } from './flight'
 import { caseCaps, chip, chipCaps, Litter, spent } from './litter'
 import { fire, glow, lit, look, noise, Puffs, turn, type Puff } from './puffs'
 import { mark, Scars } from './scars'
+import { Openings, type Pane } from './panes'
 import { groundSurface, namedSurface, struck, wallSurface, type Surface } from './surfaces'
 
 // What fighting does to the air, the street and the light. Everything here is
@@ -43,6 +44,8 @@ const wobble = (k: number) => (Math.random() - 0.5) * k
 export class Effects extends T.Group {
   readonly puffs = new Puffs()
   readonly scars = new Scars()
+  // Windows of buildings that are out.
+  readonly openings = new Openings()
   readonly chips = new Litter(chip(), new T.MeshLambertMaterial(), chipCaps)
   readonly brass = new Litter(spent(false), new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), caseCaps, true, (b) => this.rang(b.p, 'casing'))
   readonly hulls = new Litter(spent(true), new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), caseCaps, true, (b) => this.rang(b.p, 'hull'))
@@ -67,13 +70,14 @@ export class Effects extends T.Group {
   private quality = 2
   private height = 1080
   private walls = 0
+  private tick = 0
   private stand: { sim: Simulation; p: Player; city: Downtown } | undefined
   ray = new T.Raycaster()
   // The bench asks for one surface after another here.
   kindOf?: Surface
   constructor() {
     super()
-    this.add(this.burst, this.scars, this.chips, this.brass, this.hulls, this.puffs)
+    this.add(this.burst, this.openings, this.scars, this.chips, this.brass, this.hulls, this.puffs)
     this.ray.firstHitOnly = true
   }
   // The light and haze everything drawn here should sit in.
@@ -82,9 +86,10 @@ export class Effects extends T.Group {
     this.height = height
     if (quality !== this.quality) {
       this.quality = quality
-      for (const pool of [this.puffs, this.scars, this.chips, this.brass, this.hulls]) pool.setQuality(quality)
+      for (const pool of [this.puffs, this.scars, this.chips, this.brass, this.hulls, this.openings]) pool.setQuality(quality)
     }
-    for (const m of [this.puffs.material, this.scars.material]) {
+    this.openings.material.uniforms.dusk.value = night
+    for (const m of [this.puffs.material, this.scars.material, this.openings.material]) {
       const u = m.uniforms
       ;(u.ambient.value as T.Color).copy(hemi.color).multiplyScalar(hemi.intensity * 0.27)
       const k = sun.intensity * 0.2
@@ -97,9 +102,9 @@ export class Effects extends T.Group {
   }
   // How many draws and specks are in use, for tests and the bench.
   get load() {
-    return { puffs: this.puffs.live, scars: this.scars.live, chips: this.chips.live, cases: this.brass.live + this.hulls.live }
+    return { puffs: this.puffs.live, scars: this.scars.live, openings: this.openings.live, chips: this.chips.live, cases: this.brass.live + this.hulls.live }
   }
-  /** A vehicle's window going, or one round through its windscreen. */
+  /** A window going, or one round through a windscreen. */
   shatter(at: { x: number; y: number; z: number }, out: { x: number; y: number; z: number }, whole: boolean) {
     if (!this.stand) return
     const p = V(at.x, at.y, at.z), n = V(out.x, out.y, out.z)
@@ -110,7 +115,15 @@ export class Effects extends T.Group {
         const a = wobble(0.6), from = V(p.x - n.z * a, p.y + wobble(0.3), p.z + n.x * a)
         this.scraps(from, 5, 1.7, i % 2 ? 0xb9d6de : 0x9dc2cc, 0.015, i % 3 ? n : V(-n.x, 0, -n.z))
       }
-    this.heard.push({ name: 'strike-glass', at: p, gain: whole ? 1.7 : 0.7 })
+    if (this.heard.length < 5) this.heard.push({ name: 'strike-glass', at: p, gain: whole ? 1.7 : 0.7 })
+  }
+  // A building's window, bigger than a car's: out over the pavement, and down.
+  private cascade({ at, along, up, out, wide, tall }: Pane, bursts: number) {
+    for (let i = 0; i < bursts; i++) {
+      const from = at.clone().addScaledVector(along, wobble(wide)).addScaledVector(up, wobble(tall)).addScaledVector(out, 0.05)
+      this.scraps(from, 5, 1.6, i % 2 ? 0xb9d6de : 0x9dc2cc, 0.026, i % 4 ? out : out.clone().negate())
+    }
+    if (this.heard.length < 5) this.heard.push({ name: 'strike-glass', at: at.clone(), gain: 1.9 })
   }
   private rang(at: T.Vector3, name: string) {
     if (this.heard.length < 4) this.heard.push({ name, at: at.clone(), gain: 0.3 })
@@ -159,6 +172,9 @@ export class Effects extends T.Group {
       this.activeRoom = p.inside
       this.burst.intensity = 0
     }
+    // The clock went back: another run, in a city still whole.
+    if (sim.state.tick < this.tick - 60) this.openings.empty()
+    this.tick = sim.state.tick
     this.time += dt
     this.walls = 0
     this.shake *= Math.exp(-dt * 7)
@@ -180,6 +196,7 @@ export class Effects extends T.Group {
     this.kits(sim, p, camera, dt)
     this.puffs.update(dt, camera, this.height)
     this.scars.update(dt)
+    this.openings.update(camera.position, !!p.inside)
     this.chips.update(dt)
     this.brass.update(dt)
     this.hulls.update(dt)
@@ -193,11 +210,11 @@ export class Effects extends T.Group {
   }
 
   private react(e: Sfx, sim: Simulation, p: Player, camera: T.PerspectiveCamera, city: Downtown, room?: T.Mesh, hands?: Hands) {
-    if (e.type === 'blast') this.explode(e, p)
+    if (e.type === 'blast') this.explode(e, sim, p, city)
     else if (e.type === 'hit') this.wound(e, sim, p, city)
     else if (e.type === 'death') this.fall(e, sim)
     else if (e.type === 'shot') this.report(e, sim, p, camera, hands)
-    else if (e.type === 'impact') this.strike(e, p, camera, city, room)
+    else if (e.type === 'impact') this.strike(e, sim, p, camera, city, room)
     else if (e.type === 'brood') {
       // A crawler slides out of its caul in a spray of fluid.
       this.spray(12, [0x5c0d08, 0x8a6a48], () => ({ x: e.x, y: e.y + 0.7, z: e.z, vx: wobble(3), vy: 0.6 + Math.random() * 2, vz: wobble(3), size: 0.14, grow: 2.4, life: 0.6, look: look.drop, fall: 8, roll: turn(), floor: e.y }))
@@ -385,7 +402,22 @@ export class Effects extends T.Group {
   }
 
   // ---- What a round does where it stops ----
-  private strike(e: Sfx, p: Player, camera: T.PerspectiveCamera, city: Downtown, room?: T.Mesh) {
+  private muzzle(e: Sfx, sim: Simulation, camera: T.Camera) {
+    const was = this.from.get(e.id)
+    if (was && dist(e, was) > 0.3) return was
+    let best = 0.995,
+      from = camera.position
+    for (const q of Object.values(sim.state.players)) {
+      const eye = V(q.x, q.y + 1.62, q.z), to = V(e.x, e.y, e.z).sub(eye).normalize()
+      const close = to.dot(V(Math.sin(q.yaw) * Math.cos(q.pitch), Math.sin(q.pitch), -Math.cos(q.yaw) * Math.cos(q.pitch)))
+      if (close > best) {
+        best = close
+        from = eye
+      }
+    }
+    return from
+  }
+  private strike(e: Sfx, sim: Simulation, p: Player, camera: T.PerspectiveCamera, city: Downtown, room?: T.Mesh) {
     // The simulation reports where a round actually came down after its
     // drop. Find the struck face from the camera for the mark's normal.
     const point = V(e.x, e.y, e.z), dir = point.clone().sub(camera.position)
@@ -411,12 +443,20 @@ export class Effects extends T.Group {
     const world = !!arms(e.name), named = world ? undefined : namedSurface(e.name)
     const normal = hit?.face?.normal.clone().transformDirection(hit.object.matrixWorld) ?? (named ? dir.clone().negate() : V(0, 1, 0))
     if (normal.dot(dir) > 0) normal.negate()
+    // The way the round itself came, which may have been a friend's.
+    const pane = world && !room ? this.openings.strike(this.muzzle(e, sim, camera), point, hit, city) : undefined
     let kind: Surface
     if (named) kind = named
     else if (room) kind = normal.y > 0.7 ? 'concrete' : 'plaster'
+    else if (pane) kind = 'glass'
     else if (hit) kind = wallSurface(hit)
     else kind = groundSurface(point.x, point.z, city.paving.height(point.x, point.z, point.y - 0.2) > point.y - 0.16)
     kind = this.kindOf ?? kind
+    if (pane) {
+      // The whole window goes. The next round has nothing left to hit.
+      if (pane.whole) this.cascade(pane.pane, 7)
+      return
+    }
     const s = struck[kind], pellets = arms(e.name)?.kind === 'spread' || this.pelted()
     // Off the face and back towards the gun, as grit really comes.
     const off = normal.clone().addScaledVector(dir.clone().reflect(normal), 0.35).normalize()
@@ -512,13 +552,18 @@ export class Effects extends T.Group {
   }
 
   // ---- Explosions ----
-  private explode(e: Sfx, p: Player) {
+  private explode(e: Sfx, sim: Simulation, p: Player, city: Downtown) {
     const k = (arms(e.name)?.radius ?? 9) / 9, far = Math.max(1, dist(e, p)), at = V(e.x, e.y + 0.8, e.z)
     const ground = this.floor(e.x, e.y, e.z)
     if (e.name === 'Flare gun') return this.star(at, k)
     if (e.name === 'Molotov') return this.splash(at, ground)
     if (e.name === rocket) return this.bloom(at, ground, far)
     this.shake = Math.max(this.shake, Math.min(1, (e.name === 'Fireworks' ? 2 : 5) * k / far))
+    if (!p.inside && !sim.state.players[e.id]?.inside) {
+      // Windows at the reach of the bang, the farther ones a moment later.
+      const out = this.openings.blast(at, 13 * k, city)
+      out.slice(0, 10).forEach((pane, i) => this.after(0.02 + pane.at.distanceTo(at) / 340, () => this.cascade(pane, i < 4 ? 6 : 3)))
+    }
     if (e.name === 'Fireworks') return this.show(at)
     this.flare(at, 0xffa050, 1800 * k * k, 9)
     // The flash, and the front that runs out ahead of the sound.

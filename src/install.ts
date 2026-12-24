@@ -22,7 +22,89 @@ export function homeScreen(busy: () => boolean = () => false) {
   let installed = false,
     prepared = false,
     saving = false
+  // Set once the menu can say whether a new version may take over now.
+  let idle: (() => boolean) | undefined
+  let say: (text: string) => void = () => {}
+  let followed: ServiceWorkerRegistration | undefined
+  let looked = -Infinity,
+    stale = false,
+    asking = false,
+    told = false
   $('version').textContent = 'v' + (import.meta.env.VITE_BUILD ?? pkg.version ?? '')
+
+  // ---- New versions ------------------------------------------------------------
+  // An installed game is served from its own files, so a reload alone brings
+  // back the same version, and a phone hardly ever closes it: it is left in the
+  // background and picked up again. So it looks for a new version when it opens,
+  // whenever it comes back into view and now and then on the menu, and changes
+  // over by itself, on the main menu only: never in a run or a friend's room.
+
+  function follow(registration: ServiceWorkerRegistration) {
+    if (followed === registration) return
+    followed = registration
+    const watch = (worker: ServiceWorker | null) => worker?.addEventListener('statechange', () => void settle())
+    registration.addEventListener('updatefound', () => watch(registration.installing))
+    watch(registration.installing)
+  }
+  async function look(wait = 60_000) {
+    if (!idle || !import.meta.env.PROD || !import.meta.env.ATX_STANDALONE || !('serviceWorker' in navigator)) return
+    try {
+      const here = new URL('./', location.href).href
+      const registration = await navigator.serviceWorker.getRegistration(here)
+      if (registration?.scope !== here) return
+      follow(registration)
+      if (navigator.onLine && performance.now() - looked > wait) {
+        looked = performance.now()
+        await registration.update()
+      }
+    } catch {
+      /* offline, or a release still being published: the next look finds it */
+    }
+    await settle()
+  }
+  async function settle() {
+    const next = followed?.waiting
+    if (!idle || asking || (!stale && !next)) return
+    if (!idle()) {
+      if (!told && !busy()) say('A new version is ready. It starts when you go back to the main menu.')
+      told ||= !busy()
+      return
+    }
+    // Another page let the new version in: this one is still the old one.
+    if (stale) {
+      asking = true
+      $('offline').textContent = 'Updating' + dots
+      location.reload()
+      return
+    }
+    asking = true
+    const taken = await new Promise<boolean>((resolve) => {
+      const { port1, port2 } = new MessageChannel()
+      port1.onmessage = (e: MessageEvent<{ taken?: boolean }>) => resolve(!!e.data.taken)
+      // A release from before this could be asked never answers.
+      setTimeout(resolve, 4000, false)
+      next!.postMessage('take', [port2])
+    })
+    asking = false
+    if (!taken && !stale) $('offline').textContent = 'Update ready: close other tabs'
+    if (stale) void settle()
+  }
+  if (import.meta.env.ATX_STANDALONE && 'serviceWorker' in navigator) {
+    let controlled = !!navigator.serviceWorker.controller
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      // The first one ever only comes to look after the page as it is.
+      stale ||= controlled
+      controlled = true
+      void settle()
+    })
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) void look()
+    })
+    window.addEventListener('online', () => void look())
+    // A friend's copy is newer.
+    window.addEventListener('atx-older', () => void look(0))
+    setInterval(() => void (idle?.() ? look(600_000) : settle()), 5000)
+  }
 
   // Ordinary play streams outlying districts on demand. Only download the
   // complete area after installation and after the initial scene is ready.
@@ -37,6 +119,7 @@ export function homeScreen(busy: () => boolean = () => false) {
     status.textContent = 'Saving offline' + dots
     try {
       const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      follow(registration)
       // The newest one: an update can save its files while it waits its turn.
       const worker = registration.installing ?? registration.waiting ?? registration.active
       if (!worker) throw Error()
@@ -136,6 +219,12 @@ export function homeScreen(busy: () => boolean = () => false) {
   refresh()
   return {
     guide,
+    /** From now on new versions are looked for, and may take over whenever `menu` is true. */
+    keepUp(menu: () => boolean, toast: (text: string) => void) {
+      idle = menu
+      say = toast
+      void look()
+    },
     cityReady() {
       prepared = true
       void keepOffline()

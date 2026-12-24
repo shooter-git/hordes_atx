@@ -1,6 +1,6 @@
 import { within } from './city'
 import { CityBatch } from './cityBatch'
-import { emptyRooms } from './column'
+import { emptyRooms, raw } from './column'
 import { remember } from './remember'
 import { guardedGround } from './guardedGround'
 import { clearedByCourts, courtsId, courtsPlaza, courtsPoint, courtsPosts, courtsTrees } from './civilCourtsPlan'
@@ -117,6 +117,8 @@ import { offices, bakery } from './tenthPlan'
 import { tenthExterior } from './tenth'
 import { Paving } from './paving'
 import { streetWear, laneTag } from './roadSurface'
+import { layMedians } from './medians'
+import { measureStreets, measuringStreets } from './streetWidths'
 import { layPaint, markStreets, paintStreet, sectionAt, streetPaint, surveyedAt } from './streetPaint'
 import { Scenery } from './scenery'
 import { bikewayBuilding, bikewayExterior } from './bikeway'
@@ -229,6 +231,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'
 import { Batch, hash, type V } from './mesh'
 import { raising } from './landmarks'
+import { glazing, span } from './panes'
 import type { World, Road, Point, Building } from './world'
 import type { Access, Simulation } from './sim'
 
@@ -702,6 +705,21 @@ function castFacade(this: T.Mesh, ray: T.Raycaster, hits: T.Intersection[]) {
   acceleratedRaycast.call(this, ray, hits)
 }
 
+// The windows a block has besides those of its plain walls (src/panes.ts), as
+// `reach` finds them: the numbers, and the box they fit in.
+type Glass = { list: Float32Array; box: T.Box3 }
+function noteGlass({ pos, uv, idx }: Batch): Glass | undefined {
+  const [p, u, i] = [pos, uv, idx].map(raw)
+  const list = glazing({ pos: p, uv: u, idx: i } as Parameters<typeof glazing>[0], idx.length)
+  if (!list.length) return
+  const box = new T.Box3(),
+    v = new T.Vector3()
+  for (let j = 0; j < list.length; j += span)
+    for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]])
+      box.expandByPoint(v.set(...([0, 1, 2].map((k) => list[j + k] + a * list[j + 3 + k] + b * list[j + 6 + k]) as V)))
+  return { list: new Float32Array(list), box }
+}
+
 export class Downtown extends T.Group {
   cells = new Map<number, Cell>()
   paving = new Paving()
@@ -750,11 +768,12 @@ export class Downtown extends T.Group {
   settled?: (group: T.Group) => void
   private *setup(sim: Simulation) {
     markStreets(sim.world.zilker?.first ?? sim.world)
+    measureStreets(sim.world.zilker?.first ?? sim.world)
     const cleared = clearRoads(sim.world)
     yield
     const profiled = yield* profilingStreets(cleared, sim.world)
     yield
-    const w = (this.world = riverDisplay(firstDisplay(profiled)))
+    const w = (this.world = riverDisplay(firstDisplay(yield* measuringStreets(profiled, sim.world))))
     this.garages=parkingFor(w.buildings)
     this.rooms = sim.access
     yield
@@ -1151,6 +1170,30 @@ export class Downtown extends T.Group {
             if(o.material===facade)this.solidWalls.push(o)
             if(o.material===facade||o.name===countyGarage)this.collision.push(o)
           }
+  }
+  /** The noted windows within `reach` metres of a point, for src/panes.ts. */
+  glassAt(x: number, y: number, z: number, reach: number) {
+    const found: number[] = [],
+      at = new T.Vector3(x, y, z)
+    for (const c of this.cells.values())
+      for (const g of [c.group, c.details]) {
+        const glass = g?.userData.glass as Glass | undefined
+        if (!glass || glass.box.distanceToPoint(at) > reach) continue
+        const { list } = glass
+        for (let j = 0; j < list.length; j += span) {
+          // Most are on other floors.
+          if (list[j + 1] - reach > y || list[j + 1] + list[j + 4] + list[j + 7] + reach < y) continue
+          const n = (k: number) => list[j + k],
+            wide = Math.hypot(n(3), n(4), n(5)),
+            tall = Math.hypot(n(6), n(7), n(8))
+          const along = ((x - n(0)) * n(3) + (y - n(1)) * n(4) + (z - n(2)) * n(5)) / wide,
+            up = ((x - n(0)) * n(6) + (y - n(1)) * n(7) + (z - n(2)) * n(8)) / tall
+          if (along < -reach || along > wide + reach || up < -reach || up > tall + reach) continue
+          const off = (x - n(0)) ** 2 + (y - n(1)) ** 2 + (z - n(2)) ** 2 - along ** 2 - up ** 2
+          if (off < reach * reach) for (let k = 0; k < span; k++) found.push(n(k))
+        }
+      }
+    return found
   }
   private canopy = new Canopy()
   // Set when the world holds the blocks along Interstate 35.
@@ -1634,6 +1677,7 @@ export class Downtown extends T.Group {
     if (near) southArt(c.buildings, g, this.ground, night)
     yield
     if (mat.pos.length) g.add((g.userData.paint = mat.mesh(cityPaint)))
+    if (near) g.userData.glass = noteGlass(mat)
     yield
     if (road.pos.length) g.add(this.paving.track(yield* this.surface(road, asphalt)))
     if (lighting.pos.length) g.add((g.userData.lamps = lighting.mesh(signLamps(lighting, night))))
@@ -1989,6 +2033,7 @@ export class Downtown extends T.Group {
     yield
     middlePaving(c.buildings,walk,parking,this.ground)
     if (this.avenue) lotSheets(c.x, c.z, walk, parking, extra, this.ground)
+    layMedians(this.world, c.x - size / 2, c.z - size / 2, size, walk, this.ground)
     if(c.buildings.some(b=>b.id==='466199')) westSeventhHillStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='485447')) westEighthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='569514')) westNinthStripes(extra,this.ground)
@@ -2065,6 +2110,7 @@ export class Downtown extends T.Group {
     }
     yield
     if (extra.pos.length) g.add(extra.mesh(detailPaint))
+    g.userData.glass = noteGlass(extra)
     for (const batch of [extra, walk, parking]) batch.release()
     return g
   }
