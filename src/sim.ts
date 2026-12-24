@@ -2962,7 +2962,8 @@ export class Simulation extends City{
   p.yaw=c.yaw??p.yaw;p.pitch=clamp(c.pitch??p.pitch,-1.49,1.49);p.aim=!!c.aim
   if(seat)this.perch(p,seat)
   else if(!(p.rig&&this.skydive(p,p.rig,c))){
-  if(p.held&&p.held.until<s.tick)delete p.held
+  // In a copy of a run, its owner says when they are let go.
+  if(p.held&&!this.puppet&&p.held.until<s.tick)delete p.held
   const held=p.held
   const f=held?0:clamp(c.forward??0),r=held?0:clamp(c.right??0)
   const wet=!p.inside&&!p.roof&&this.swimming(p)
@@ -4381,7 +4382,8 @@ export class Simulation extends City{
   if(after)(s.resupply??=[]).push({...spot,name:mariachi,at:s.hours+after})
   else s.pickups.push({id:this.next(),...spot,name:mariachi,inside:''})
  }
- step(commands:Record<string,Command>={}):Sfx[]{
+ /** One tick. A player may have several commands to catch up on, or none yet (an empty list): then they wait. */
+ step(commands:Record<string,Command|Command[]>={}):Sfx[]{
   this.events=[]
   const s=this.state
   if(s.won)return this.events
@@ -4393,7 +4395,13 @@ export class Simulation extends City{
   // meets a body that has left the roster.
   if(this.stale||s.zombies!==this.roster||s.zombies.length!==this.rosterSize||s.tick%30===0)this.wake(players)
   if(!this.puppet)this.unseat(players)
-  for(const p of players)if(!this.puppet||commands[p.id])this.input(p,commands[p.id]??{})
+  for(const p of players){
+   const c=commands[p.id]
+   if(Array.isArray(c)){
+    for(const one of c)this.input(p,one)
+    if(!c.length)this.settle(p.id)
+   }else if(!this.puppet||c)this.input(p,c??{})
+  }
   // A puppet follows a run kept elsewhere: the infected, the clock and the
   // waves come from there.
   if(this.puppet){if(s.hurled)drift(s.hurled,dt);return this.events}

@@ -651,6 +651,8 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   if ((e.target as HTMLElement).id === 'hour' && sim) sim.state.secondsPerHour = cfg.hour
 })
+// A hidden page stops, and a run shared from it with it: someone else takes it.
+document.addEventListener('visibilitychange', () => party()?.hidden(document.hidden))
 spaces?.wire({
   pause: () => {
     if (screen === 'play') menu('pause')

@@ -12,6 +12,8 @@ import { forget, Link, remembered, type Trouble, type Watch } from './link'
 import { invitation, invited, myName, otherName } from './names'
 import { readCode, sayName, seats, showCode, type Friend, type Room, type RunValue } from './protocol'
 
+const running = `You${apostrophe}re running the game now`
+
 export type Game = {
   role(): Role
   /** The panel is up. */
@@ -122,18 +124,22 @@ export class Friends {
   }
   private known: Friend[] = []
 
+  // When the run last came to this player: said together with who left it to them.
+  private took = -Infinity
+
   // Says who came, went or stepped away.
   private news(before: Friend[], { friends }: Room) {
     const was = new Map(before.map((f) => [f.id + f.name, f]))
     const others = friends.filter((f) => f.id !== this.me)
+    const mine = performance.now() - this.took < 5000 ? '. ' + running : ''
     for (const f of others) {
       const old = was.get(f.id + f.name)
       if (!old) ui.toast(sayName(f.name) + ' joined')
-      else if (f.away && !old.away) ui.toast(sayName(f.name) + ' stepped away')
+      else if (f.away && !old.away) ui.toast(sayName(f.name) + ' stepped away' + mine)
       else if (!f.away && old.away) ui.toast(sayName(f.name) + ' is back')
       was.delete(f.id + f.name)
     }
-    for (const f of was.values()) if (f.id !== this.me) ui.toast(sayName(f.name) + ' left')
+    for (const f of was.values()) if (f.id !== this.me) ui.toast(sayName(f.name) + ' left' + mine)
   }
 
   private enter(link: Link) {
@@ -152,7 +158,10 @@ export class Friends {
       if (run.ended) return this.draw()
       this.draw()
       if (run.owner === this.me) {
-        if (before && before !== this.me && this.followed === run.id) ui.toast(`You${apostrophe}re running the game now`)
+        if (before && before !== this.me && this.followed === run.id) {
+          this.took = performance.now()
+          ui.toast(running)
+        }
       } else if (this.followed ? run.id !== this.followed : this.game.idle() && run.id !== this.left) this.game.enter()
     })
   }
