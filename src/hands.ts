@@ -38,7 +38,7 @@ const fistAt = new T.Vector3(0, -0.07, 0)
 const elbow = [new T.Vector3(0.42, -0.62, 0.02), new T.Vector3(-0.4, -0.62, 0.02)]
 
 export class Hands extends T.Group {
-  readonly handling = new Handling()
+  readonly handling: Handling
   cues: Cue[] = []
   protected held = new T.Group()
   private primaryFit?: T.BufferGeometry
@@ -76,6 +76,7 @@ export class Hands extends T.Group {
   // light of their own and leave alone what belongs to the player's own eye.
   constructor(private afar = false) {
     super()
+    this.handling = new Handling(afar)
     this.main = this.sew(1)
     this.support = this.sew(-1)
     this.fist = this.grip = this.support.geometry

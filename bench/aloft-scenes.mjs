@@ -78,29 +78,34 @@ const allies = (hour) => `(async () => {
   // The others are fetched when they are first met.
   for (let i = 0; i < 600 && !atx.game.horde.maker; i++) { await group(0, 1.6, 4, 1); await new Promise((r) => setTimeout(r, 50)) }
 })()`
-const allyFilm = async (t) => {
+// `moves`, then `arms`: what they do until when, and from which side it is seen.
+const allyMoves = `[
+  [3.5, {}, 'front'], [5, { v: 1.6 }, 'side'], [7, { v: 4.6 }, 'side'], [8.5, { v: 4.6 }, 'front'], [10.3, { v: 2.3, way: 90, aim: true }, 'front'], [12, { v: 2.3, way: -90, aim: true }, 'behind'],
+  [13.5, { v: 4.6, way: 180 }, 'side'], [16, { v: 7.2 }, 'side'], [17.3, { v: 7.2 }, 'behind'], [18.8, {}, 'side'], [20.4, { turn: 1.7 }, 'front'], [22, { v: 4.6, jump: 20.7 }, 'side'],
+]`
+const allyArms = `[
+  [2.2, { aim: true, shoot: 0.8 }, 'side'], [4.6, { reload: 2.3 }, 'front'], [6.4, { item: 'Pistol', aim: true, shoot: 5.4 }, 'front'], [8, { item: 'Pistol', v: 7.2 }, 'side'], [10.2, { item: 'Fire axe', shoot: 8.6, every: 0.95 }, 'side'],
+  [12.4, { item: 'Baseball bat', shoot: 10.9, every: 0.7 }, 'front'], [14.2, { item: 'Machete', shoot: 12.9, every: 0.5 }, 'front'], [16.2, { item: 'Molotov', shoot: 15 }, 'side'], [18, { hurt: 16.6 }, 'front'], [21, { v: 4.6, dead: 18.8 }, 'side'],
+]`
+const allyFilm = (script, first) => `async (t) => {
   // One person leads and the camera goes along: side, front or behind.
-  const wide = t < 3.5
-  const plan = [
-    [3.5, {}, 'front'], [6.5, { v: 4.6 }, 'side'], [8.5, { v: 4.6 }, 'front'], [10.5, { v: 2.3, way: 90, aim: true }, 'front'], [12.5, { v: 2.3, way: -90, aim: true }, 'behind'],
-    [14.5, { v: 4.6, way: 180 }, 'side'], [18, { v: 7.2 }, 'side'], [19.5, { v: 7.2 }, 'behind'], [21, {}, 'side'], [23, { turn: 1.7 }, 'front'], [24.6, { v: 4.6, jump: 23.2 }, 'side'],
-    [26.5, { aim: true, shoot: 25 }, 'side'], [29, { reload: 26.6 }, 'front'], [31.5, { item: 'Fire axe', shoot: 29.8 }, 'side'], [34, { item: 'Molotov', shoot: 32.3 }, 'front'],
-  ]
+  const wide = t < ${first}, plan = ${script}
   const [, act, side] = plan.find(([end]) => t < end) ?? plan.at(-1)
   const lead = mates[0]
   const events = []
+  lead.hp = act.dead && t > act.dead ? 0 : act.hurt && t > act.hurt ? 78 : 100
   if (t === 0) lineup(), (window.shot = 0)
   if (!wide) mates.forEach((m, i) => i && (m.y = -50))
   const item = act.item ?? 'Rifle'
   if (lead.gear[0].name !== item) lead.gear[0] = { name: item, ammo: 5, reserve: 5 }, (window.shot = 0)
   if (act.shoot && t > act.shoot && t > (window.shot ?? 0)) {
-    window.shot = t + (item === 'Rifle' ? 0.13 : 9)
+    window.shot = t + (act.every ?? (item === 'Rifle' ? 0.13 : item === 'Pistol' ? 0.4 : 9))
     events.push({ type: 'shot', id: lead.id, name: item, x: lead.x, y: lead.y, z: lead.z })
   }
   const draw = atx.game.horde.update
   for (let n = 0; n < 2; n++) {
     const a = t - (act.jump ?? 99) + n / 60, air = a > 0 && a < 0.9
-    const step = (i) => (i && !wide ? {} : { ...act, v: wide ? 0 : act.v, reload: act.reload ? Math.max(0, 1.9 - (t - act.reload)) : 0, pitch: wide ? 0.2 * Math.sin(t * 2 + i) : 0, up: air ? 4.4 * a - 4.9 * a * a : 0, vy: air ? 4.4 - 9.8 * a : 0 })
+    const step = (i) => (i && !wide ? {} : { ...act, v: wide || lead.hp <= 0 ? 0 : act.v, reload: act.reload ? Math.max(0, 1.9 - (t - act.reload)) : 0, pitch: wide ? 0.2 * Math.sin(t * 2 + i) : 0, up: air ? 4.4 * a - 4.9 * a * a : 0, vy: air ? 4.4 - 9.8 * a : 0 })
     cast(1 / 60, step)
     if (!wide) mates.forEach((m, i) => i && (m.y = -50))
     const s = Math.sin(lead.yaw), c = Math.cos(lead.yaw)
@@ -115,7 +120,62 @@ const allyFilm = async (t) => {
     else await look(lead.x + c * r + s * f, g + 1.45, lead.z + s * r - c * f, lead.x, g + 0.98, lead.z, 1)
     delete atx.game.horde.update
   }
-}
+}`
+const costOf = `(async () => {
+  const [a, b, c, ...rest] = mates, trio = [a, b, c], x = -272, z = 744
+  rest.forEach((m) => delete S.players[m.id])
+  trio.forEach((m, i) => { m.x = m.goal.x = m.real.x = x + (i - 1) * 1.3; m.z = m.goal.z = m.real.z = z - i * 0.6; m.yaw = 3 + i })
+  const eye = { ...structuredClone(P), x, y: ground, z: z + 4, yaw: 0, pitch: -0.08, vehicle: '', seat: '', roof: '', inside: '', speed: 0 }
+  atx.game.hands.update = () => (atx.game.hands.visible = false)
+  const gl = document.querySelector('canvas').getContext('webgl2'), dot = new Uint8Array(4)
+  const frames = (n) => {
+    const all = [], cpu = []
+    for (let i = 0; i < n; i++) {
+      cast(1 / 60, (k) => (k < 3 ? { v: 1.6, turn: 1.4, aim: k === 1 } : {}))
+      const t = performance.now()
+      atx.game.draw(atx.sim, eye, 1 / 60, [])
+      const u = performance.now()
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot)
+      all.push(performance.now() - t); cpu.push(u - t)
+    }
+    return [all, cpu]
+  }
+  const mid = (v) => v.sort((p, q) => p - q)[v.length >> 1]
+  const got = { with: [[], []], without: [[], []] }, calls = {}
+  for (let round = 0; round < 9; round++) for (const who of ['with', 'without']) {
+    for (const m of trio) if (who === 'with') S.players[m.id] = m; else delete S.players[m.id]
+    frames(6)
+    const [all, cpu] = frames(40)
+    calls[who] = [atx.stats().calls, atx.stats().triangles]
+    if (round) got[who][0].push(mid(all)), got[who][1].push(mid(cpu))
+    await new Promise((r) => setTimeout(r, 20))
+  }
+  const r = (v) => Math.round(v * 100) / 100, out = {}
+  for (const who of ['without', 'with']) out[who] = { frame: r(mid(got[who][0])), script: r(mid(got[who][1])), calls: calls[who][0], triangles: calls[who][1] }
+  const each = got.with[0].map((v, i) => v - got.without[0][i])
+  return { ...out, three: r(mid(each)) }
+})()`
+// A car close enough to fill the picture, untouched and with all the holes it can
+// keep, in turn. Each frame is waited for.
+const holesCost = `(async () => {
+  ride('Sedan', [])
+  const whole = car, shot = { ...structuredClone(car), id: 'shot' }
+  S.vehicles = [shot]; window.car = shot
+  shootAt(3.4, 0, 'Rifle', Array.from({ length: 20 }, (_, i) => [0.9, 0.5 + 0.09 * (i % 5), -1.4 + 0.7 * (i >> 2) + 0.1 * (i % 3)]))
+  await view(1.7, 0.2, 1.1, 0.7, 8)
+  const eye = { ...structuredClone(P), x: car.x + 1.7, y: car.y + 1.1 - 1.62, z: car.z - 0.2, yaw: -Math.PI / 2, pitch: -0.23, vehicle: '', seat: '', roof: 'sky', inside: '', speed: 0 }
+  atx.game.hands.update = () => (atx.game.hands.visible = false)
+  const gl = document.querySelector('canvas').getContext('webgl2'), dot = new Uint8Array(4), mid = (v) => v.sort((p, q) => p - q)[v.length >> 1], got = { whole: [], shot: [] }
+  const run = (n) => Array.from({ length: n }, () => { const t = performance.now(); atx.game.draw(atx.sim, eye, 1 / 60, []); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); return performance.now() - t })
+  for (let round = 0; round < 10; round++) for (const [who, v] of [['whole', whole], ['shot', shot]]) {
+    S.vehicles = [v]; run(6)
+    const all = run(30)
+    if (round) got[who].push(mid(all))
+    await new Promise((r) => setTimeout(r, 20))
+  }
+  const each = got.shot.map((v, i) => v - got.whole[i])
+  return { whole: mid(got.whole), shot: mid(got.shot), more: mid(each) }
+})()`
 // On the Grackle's roof. at and to are ahead, right and up from the pad.
 const roof = (hour) => `(() => {
   S.hours = ${hour}
@@ -401,8 +461,86 @@ export const scenes = {
       far: '(async () => { lineup(); await group(6, 2, 24) })()',
       afar: 'group(-14, 3, 48)',
     },
-    film: allyFilm,
-    seconds: 34,
+    film: allyFilm(allyMoves, 3.5),
+    seconds: 22,
+  },
+  'ally-arms': { begin: allies(10), shots: {}, film: allyFilm(allyArms, 0), seconds: 21 },
+  // Shooting from a car, a bus and a pod: a door's window goes down, fixed
+  // glass bursts, a windscreen cracks and then drops out.
+  'ally-windows': {
+    begin: `(async () => { await ${allies(10)}
+      const lead = mates[0], here = { x: lead.x, y: ground, z: lead.z }, all = S.vehicles
+      window.bang = []
+      window.ride = (name, seats) => {
+        const v = { ...structuredClone(all.find((a) => a.name === name) ?? { ...all.find((a) => a.name === 'Sedan'), name }), id: 'ride ' + name + Math.random(), ...here, yaw: 0, driver: mates[0].id, speed: 0, hp: 100, riders: [] }
+        S.vehicles = [v]
+        for (const m of mates) { delete m.seat; delete m.berth; m.vehicle = ''; m.y = -50; m.aim = false }
+        mates[0].vehicle = v.id; Object.assign(mates[0], { x: v.x, y: v.y, z: v.z, yaw: 0 })
+        seats.forEach(([berth, gun], i) => { const m = mates[i + 1]; Object.assign(m, { seat: v.id, berth, pitch: 0, gear: [{ name: gun, ammo: 9, reserve: 9 }], slot: 0 }); v.riders.push(m.id) })
+        window.car = v
+      }
+      window.turnTo = (i, round, pitch = 0) => { const m = mates[i + 1]; Object.assign(m, { yaw: car.yaw + round, pitch }); atx.sim.settle(m.id) }
+      window.fire = (i) => { const m = mates[i + 1]; bang.push({ type: 'shot', id: m.id, name: m.gear[0].name, x: m.x, y: m.y, z: m.z }) }
+      window.shootAt = (r, u, gun, spots) => { const m = mates[5], c = [car.x + r, car.y, car.z - u]; Object.assign(m, { x: c[0], y: c[1], z: c[2] }); for (const [x, y, z] of spots) {
+        const d = [car.x + x - c[0], y - 1.62, car.z + z - c[2]]; Object.assign(m, { yaw: Math.atan2(d[0], -d[2]), pitch: Math.atan2(d[1], Math.hypot(d[0], d[2])) })
+        bang.push({ type: 'shot', id: m.id, name: gun, x: m.x, y: m.y, z: m.z }, { type: 'impact', id: 'b', name: 'vehicle', x: car.x + x, y: car.y + y, z: car.z + z }) }
+        atx.game.draw(atx.sim, P, 1 / 60, bang.splice(0)); m.y = -50 }
+      window.view = (r, u, h, y = 1.1, n = 1, ur = 0) => look(car.x + r, car.y + h, car.z - u, car.x + ur, car.y + y, car.z, n) })()`,
+    shots: {
+      up: '(ride("Sedan", [[0, "Rifle"], [2, "Pistol"]]), turnTo(0, 0.7), turnTo(1, 1.2), view(3, 1.6, 1.5, 1, 9))',
+      half: 'view(3, 1.6, 1.5, 1, 32)',
+      down: 'view(3, 1.6, 1.5, 1, 60)',
+      crack: '(turnTo(0, 0), fire(0), view(1.5, 3.4, 1.7, 1.1, 6))',
+      out: '(fire(0), view(1.5, 3.4, 1.7, 1.1, 10))',
+      burst: '(ride("City bus", [[1, "Rifle"], [3, "Pistol"]]), turnTo(0, 1.35), turnTo(1, 1.5), (async () => { await view(5, 1.5, 2.2, 1.9, 40); fire(0); await view(5, 1.5, 2.2, 1.9, 7) })())',
+      after: 'view(5, 1.5, 2.2, 1.9, 60)',
+      pod: '(ride("Zoox", [[1, "Rifle"]]), turnTo(0, 1.3), (async () => { await view(3.4, 1.2, 1.6, 1.1, 40); fire(0); await view(3.4, 1.2, 1.6, 1.1, 60) })())',
+      truck: '(ride("Fire truck", [[0, "Rifle"], [2, "Shotgun"]]), turnTo(0, 0.9), turnTo(1, 1.4), view(4.6, 5, 2.4, 1.9, 100))',
+      posts: '(ride("Sedan", [[0, "Rifle"]]), turnTo(0, 0), fire(0), view(0.9, 2.3, 1.5, 1.1, 10), fire(0), view(0.9, 2.3, 1.5, 1.1, 70))',
+      'posts-side': '(turnTo(0, 1.3), view(2, 0.9, 1.35, 1.1, 12))',
+      'posts-far': 'view(-1.9, 1.5, 1.45, 1.1, 12)',
+      'posts-suv': '(ride("State trooper SUV", [[0, "Rifle"]]), turnTo(0, 0), fire(0), view(1, 2.6, 1.7, 1.3, 10), fire(0), view(1, 2.6, 1.7, 1.3, 70), turnTo(0, 1.3), view(1.9, 1.6, 1.7, 1.3, 12))',
+      'posts-pickup': '(ride("Pickup", [[0, "Rifle"]]), turnTo(0, 0), fire(0), view(1, 2.6, 1.7, 1.3, 10), fire(0), view(1, 2.6, 1.7, 1.3, 70), turnTo(0, 1.3), view(1.9, 1.6, 1.7, 1.3, 12))',
+      'posts-tesla': '(ride("Tesla Model Y", [[0, "Rifle"]]), turnTo(0, 0), fire(0), view(1, 2.6, 1.7, 1.3, 10), fire(0), view(1, 2.6, 1.7, 1.3, 70), turnTo(0, 1.3), view(1.9, 1.6, 1.7, 1.3, 12))',
+      holes: '(ride("Sedan", []), shootAt(3.4, -2.6, "Rifle", [[0.9, 0.75, -0.3], [0.9, 0.62, 0.3], [0.9, 0.7, 0.8], [0.9, 0.55, -1.2], [0.9, 0.8, 1.5], [0.6, 0.95, -1.6]]), view(2, 0.7, 1.3, 0.75, 110))',
+      'holes-glass': '(shootAt(3.4, -1.4, "Rifle", [[0.9, 1.15, -0.3], [0.9, 1.18, 0.5]]), view(2.4, 0.9, 1.4, 0.9, 110))',
+      'holes-shotgun': '(ride("State trooper SUV", []), shootAt(4, 0.6, "Shotgun", [[1, 0.9, -0.2], [1, 0.8, 1.2]]), view(2.4, 0.2, 1.4, 0.9, 110))',
+      'holes-front': '(ride("Pickup", []), shootAt(0.8, 7, "Rifle", [[0.3, 1, -2.7], [-0.2, 0.8, -2.7], [0.5, 1.35, -2.7], [0.1, 1.4, -2.7]]), view(1, 4.2, 1.6, 1, 110))',
+      'holes-bus': '(ride("City bus", []), shootAt(7, 2, "Rifle", [[1.3, 1.9, -2], [1.3, 1, -1], [1.3, 0.9, 0.6], [1.3, 1.9, 1]]), view(3.4, 1.2, 1.7, 1.3, 110))',
+      'blast-before': '(ride("Sedan", []), S.vehicles.push({ ...structuredClone(car), id: "far", x: car.x + 4.6, z: car.z + 1, yaw: 0.5, driver: "", name: "Tesla Model Y" }), view(6, 5.5, 2.2, 0.9, 8))',
+      'blast-now': '(bang.push({ type: "blast", id: mates[1].id, name: "Pipe bomb", x: car.x + 2.3, y: car.y, z: car.z - 2.4 }), view(6, 5.5, 2.2, 0.9, 5))',
+      'blast-after': 'view(5, 4, 1.9, 0.9, 260)',
+      mine: '(ride("Sedan", []), window.sit = (berth, round, shots, n) => { Object.assign(P, { seat: car.id, berth, vehicle: "", roof: "", inside: "", yaw: car.yaw + round, pitch: 0, hp: 100 }); if (!car.riders.includes(P.id)) car.riders.push(P.id); atx.sim.settle(P.id); for (let i = 0; i < n; i++) atx.game.draw(atx.sim, P, 1 / 60, i === n - 8 && shots ? [{ type: "shot", id: P.id, name: P.gear[P.slot].name, x: P.x, y: P.y, z: P.z }] : []) }, sit(0, 0.1, 1, 30))',
+      'mine-out': 'sit(0, 0.1, 1, 30)',
+      'mine-post': 'sit(0, 0.6, 0, 30)',
+      'mine-side': 'sit(0, 1.3, 0, 90)',
+      'mine-pod': '(delete P.seat, ride("Zoox", []), sit(1, 0.9, 0, 30))',
+      'mine-pod-out': '(sit(1, 1.3, 1, 30), sit(1, 0.9, 0, 30), delete P.seat)',
+      trooper: '(ride("State trooper SUV", [[0, "Rifle"], [2, "Shotgun"], [1, "Pistol"]]), turnTo(0, 0.4), turnTo(1, 2.2), turnTo(2, -1.4), view(3.4, 0.6, 1.8, 1.2, 100))',
+    },
+    film: async (t) => {
+      const f = Math.round(t * 30), every = (a, b, n) => t >= a && t < b && (f - Math.round(a * 30)) % n === 0
+      if (f === 0) ride('Sedan', [[0, 'Rifle'], [2, 'Pistol']])
+      if (t < 6) {
+        turnTo(0, 0.2 + 1.1 * Math.min(1, Math.max(0, (t - 1.4) / 0.6)))
+        turnTo(1, 1.2 + 0.25 * Math.sin(t))
+        if (every(2.6, 2.95, 5) || every(4.4, 4.75, 5)) fire(0)
+        if (every(3.6, 4.1, 14)) fire(1)
+        return view(2.3, 1.1 - 0.1 * t, 1.5, 1.1, 2)
+      }
+      if (t < 9.6) {
+        turnTo(0, 0.04)
+        if (every(7, 9.2, t < 7.9 ? 27 : 12)) fire(0)
+        return view(1.1, 2.7, 1.7, 1.15, 2)
+      }
+      if (f === Math.round(9.6 * 30)) ride('City bus', [[1, 'Rifle'], [3, 'Pistol']])
+      turnTo(0, 1.35)
+      turnTo(1, 1.5)
+      if (every(10.8, 11.2, 5) || every(12.8, 13.2, 5)) fire(0)
+      if (every(11.8, 13.6, 14)) fire(1)
+      return view(3.9, 2.2, 2.2, 1.9, 2, 0.4)
+    },
+    seconds: 14.5,
   },
   // One of them turning on the spot, from a camera that stays put: slowly,
   // briskly the other way, about face, then only looking around.
@@ -450,6 +588,12 @@ export const scenes = {
       balloon: 'rides.bag ? by(rides.bag, 2.6, 2.6, 2.4, 1.6) : 0',
     },
   },
+  // What three of them cost near by: blocks of frames with them and without, in
+  // turn. Each frame is waited for, so it is the work of both processors.
+  'holes-cost': { begin: () => 0, shots: { cost: holesCost } },
+  'holes-cost-phone': { phone: [844, 390], begin: () => 0, shots: { cost: holesCost } },
+  'ally-cost': { begin: allies(10), shots: { cost: costOf } },
+  'ally-cost-phone': { phone: [844, 390], begin: allies(10), shots: { cost: costOf } },
   'ally-night': { begin: allies(22.5), shots: { front: 'group(0.4, 1.6, 4.4)', behind: 'group(-0.6, 1.8, -4.2)' } },
   // On the garage before a launch.
   'stow-deck': { phone: [390, 844], begin: `${stowed}; (() => { const v = S.vehicles.find((v) => v.wing); Object.assign(v, { ...atx.pad ?? {}, speed: 0 }); Object.assign(v.wing, { landed: true, throttle: 0, vy: 0 }); v.y = atx.sim.support(v.x, v.z, 60).y })()`, shots: { ready: 'live(3, { pitch: -0.1 })' } },
@@ -463,3 +607,4 @@ export const scenes = {
     shots: { fly: () => live(30, { forward: 0.35, pitch: -0.35, yaw: 0.2 }), fire: () => live(8, { forward: 0.35, pitch: -0.35, yaw: 0.2, fire: true }) },
   },
 }
+for (const name of ['holes-cost', 'holes-cost-phone']) scenes[name].begin = scenes['ally-windows'].begin

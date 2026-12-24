@@ -113,7 +113,18 @@ export type Wear = {
   room: { value: T.Vector4 }
   // The driver sits this far left of the cabin's middle.
   berth: { value: number }
+  // Its windows: metres each is wound down, 7 all the way, 9 shot out
+  // (src/windows.ts). Then where the windscreen was struck, and how hard.
+  panes: { value: Float32Array }
+  blow: { value: T.Vector4 }
+  // Bullet holes: how many, where each round met the hull and how broad it
+  // is, and the way it was going.
+  holed: { value: number }
+  holeAt: { value: Float32Array }
+  holeTo: { value: Float32Array }
 }
+/** Holes a vehicle keeps; the oldest makes way for the next. */
+export const mostHoles = 20
 export const newWear = (): Wear => ({
   coat: { value: [new T.Color(), new T.Color(), new T.Color()] },
   wear: { value: new T.Vector4(0, 0, 0, 0.5) },
@@ -121,6 +132,11 @@ export const newWear = (): Wear => ({
   sun: { value: new T.Vector3(0, 1, 0) },
   room: { value: new T.Vector4(1, -0.36, 0.5, -0.6) },
   berth: { value: 0 },
+  panes: { value: new Float32Array(16) },
+  blow: { value: new T.Vector4() },
+  holed: { value: 0 },
+  holeAt: { value: new Float32Array(mostHoles * 4) },
+  holeTo: { value: new Float32Array(mostHoles * 3) },
 })
 
 const K = Object.fromEntries(kinds.map((k, i) => [k, i.toFixed(1)]))
@@ -180,6 +196,16 @@ vec3 dented(vec3 n,float h){
 }
 `
 
+const holeHead = `uniform float holed; uniform vec4 holeAt[${mostHoles}]; uniform vec3 holeTo[${mostHoles}];\n`
+
+// A pane slides down into its door, or is gone altogether once shot out.
+const slideHead = 'uniform float panes[16]; varying float vDrop;\n'
+const slide = `
+int pane_=int(surf.w+.5);
+vDrop=pane_>0?panes[pane_-1]:0.;
+if(vDrop<6.) transformed.y-=vDrop;
+`
+
 function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = false) {
   m.onBeforeCompile = (s) => {
     let f0 = ''
@@ -190,7 +216,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       sheetMap: lettering,
     })
     if (inside) f0 = '#define CABIN\n'
-    s.vertexShader = vertexHead + s.vertexShader.replace('#include <begin_vertex>', vertexBody).replace('#include <project_vertex>', nearer)
+    s.vertexShader = vertexHead + (glass ? slideHead : '') + s.vertexShader.replace('#include <begin_vertex>', vertexBody + (glass ? slide : '')).replace('#include <project_vertex>', nearer)
     let f = s.fragmentShader
     const swap = (chunk: string, code: string) => (f = f.replace(`#include <${chunk}>`, code))
     swap(
@@ -302,6 +328,33 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         char_=mix(char_,vec3(.16,.15,.14),smoothstep(.35,.85,cloud.r*.5+pebble*.5)*.55*max(vFacing.y,.12));
         base=mix(base,char_,b); rough=mix(rough,.96,b); metal*=1.-b; gloss*=1.-.94*b;
       }
+      float dent=0.;
+      #ifndef CABIN
+      // Where a round went in: the hull is only a box, so follow its line to
+      // the skin. Bare metal round a black hole, in a shallow dent.
+      float grain_=max(length(dFdx(vLocal)),length(dFdy(vLocal)));
+      if(holed>.5&&inside<.5){
+        float pit=0.,bare=0.;
+        for(int i=0;i<${mostHoles};i++){
+          if(float(i)>=holed) break;
+          vec3 way=holeTo[i],off=vLocal-holeAt[i].xyz;
+          float along=dot(off,way);
+          if(along<-.25||along>2.6||dot(vFacing,way)>-.1) continue;
+          float r=length(off-way*along)/holeAt[i].w;
+          if(r>.05) continue;
+          // Never thinner than a pixel, only fainter.
+          float wide=max(.0065,grain_*.6),seen=min(1.,.0085/wide);
+          pit=max(pit,(1.-smoothstep(wide*.75,wide*1.25,r))*seen);
+          bare=max(bare,(1.-smoothstep(.0095,.0125,r*(.55+.9*pebble)))*min(1.,.02/max(grain_,.001)));
+          dent=min(dent,-.0045*(1.-smoothstep(.005,.032,r)));
+        }
+        if(!(${is('tyre')}||${is('cloth')}||${is('grain')}||${is('glass')})){
+          base=mix(base,vec3(.34,.345,.35)*(.6+.8*pebble),bare); rough=mix(rough,.5,bare);
+          metal=mix(metal,.35,bare); gloss*=1.-bare;
+        }
+        base=mix(base,vec3(.003),pit); rough=mix(rough,1.,pit); metal*=1.-pit; gloss*=1.-pit;
+      }
+      #endif
       base*=1.-gap*.96; gloss*=1.-gap;
       `
       }
@@ -322,6 +375,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       float bumps=-.0030*lip*(1.-smoothstep(.002,.0085,vSurf.w*.014));
       bumps+=(${is('grain')}?.00022:0.)*pebble*clamp(1.-400.*footprint,0.,1.);
       bumps+=(${is('tyre')}?.0012:0.)*speck.r*clamp(1.-60.*footprint,0.,1.);
+      bumps+=dent;
       vec3 tilted=dented(normal,bumps);
       normal=normalize(mix(tilted,normal,smoothstep(.0016,.0045,footprint)));
       `
@@ -380,12 +434,14 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       float lit=dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,vec3(.3333))/max(.02,dot(base,vec3(.3333)));
       float veil=mix(mix(.22,.44,smoothstep(.1,.5,vLocal.z)),.93,tint);
       vec3 through=base*lit*.05;
-      float hurt=max(wear.y,step(.83,fract(own*11.3))*.35);
+      if(vDrop>6.) discard;
+      float hurt=max(max(wear.y,step(.83,fract(own*11.3))*.35),blow.w);
       #ifdef CABIN
       vec3 chip=vec3(sin(own*31.)>0.?.62:-.62,.12+.2*sin(own*9.),-.85);
       #else
       vec3 chip=vec3(sin(own*9.)*.4,1.15,vLocal.z>.6?1.2:(sin(own*31.)>0.?-.75:.2));
       #endif
+      if(blow.w>0.) chip=blow.xyz;
       // A struck pane: cracks run out from the blow, crossed by a few rings.
       vec3 off=vLocal-chip;
       vec2 hit=flat3.x>.62?off.zy:off.xy;
@@ -399,6 +455,12 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       float fine=.0005+.32*px;
       float web=(1.-smoothstep(fine*.6,fine*1.5,ray_))*step(far_,reach)+(1.-smoothstep(fine*.6,fine*1.4,ring))*step(far_,reach*.55)*step(.45,fract(id*.37));
       web=min(1.,web*.0016/fine*.9)*(1.-.55*far_/.5)+smoothstep(.030,.0,far_)*.6;
+      if(blow.w>0.){
+        // The one shot through the windscreen, and no other pane.
+        float struck=step(flat3.x,.62)*step(abs(off.z),.8);
+        if(struck>.5&&far_<.011) discard;
+        web*=struck;
+      }
       web*=step(.05,hurt)*(.45+hurt)*step(abs(off.x)*step(flat3.x,.62)+abs(off.z)*step(.62,flat3.x),.7);
       if(wear.z>.4&&texture2D(grit,tile*.7+own).r<.60) discard;
       #ifdef CABIN
@@ -488,7 +550,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       `
     )
     if (glass) f = f.replace('#include <premultiplied_alpha_fragment>', '')
-    s.fragmentShader = f0 + varyings + 'uniform sampler2D sheetMap;\n' + f.replace('void main() {', streetReflection + relief.replace('faceDirection', '(gl_FrontFacing?1.:-1.)') + 'void main() {')
+    s.fragmentShader = f0 + varyings + (glass ? 'varying float vDrop; uniform vec4 blow;\n' : holeHead) + 'uniform sampler2D sheetMap;\n' + f.replace('void main() {', streetReflection + relief.replace('faceDirection', '(gl_FrontFacing?1.:-1.)') + 'void main() {')
   }
   m.customProgramCacheKey = () => (glass ? 'fleet-glass' : 'fleet-body') + (inside ? '-in' : '') + (m.defines?.CRUMPLE !== undefined ? 1 : 0)
 }

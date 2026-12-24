@@ -5,7 +5,7 @@ import { feelOf } from './recoil'
 // the grip's place, the way the shaft points and the way its working edge
 // leads. The simulation lands the blow at the feel's contact time.
 type V3 = [number, number, number]
-type Key = { p: V3; d: V3; e: V3 }
+export type Key = { p: V3; d: V3; e: V3 }
 export type Stance = { pos: T.Vector3; quat: T.Quaternion }
 type Style = {
   rest: Key
@@ -66,8 +66,52 @@ const cuts: Record<Style['swings'][number], { wind: Key; hit: Key; end: Key }> =
     end: { p: [0.33, -0.04, -0.42], d: [0.62, 0.74, -0.25], e: [0.35, 0.3, 0.88] },
   },
 }
+// Seen from outside (src/survivors.ts) the same blows go further than an eye
+// behind them would like: hands over the head and down past the belt, round from
+// behind one shoulder to the other. The beats are the same.
+const wide: typeof cuts = {
+  fore: {
+    wind: { p: [0.3, -0.32, -0.12], d: [0.4, 0.82, 0.4], e: [-0.25, 0.1, -0.96] },
+    hit: { p: [0.04, -0.4, -0.55], d: [0.12, 0.04, -1], e: [-1, 0, 0] },
+    end: { p: [-0.26, -0.24, -0.27], d: [-0.68, 0.45, 0.58], e: [-0.3, -0.1, 0.95] },
+  },
+  back: {
+    wind: { p: [-0.24, -0.3, -0.2], d: [-0.76, 0.5, 0.4], e: [0.2, 0.1, -0.97] },
+    hit: { p: [0.06, -0.38, -0.55], d: [-0.05, 0.05, -1], e: [1, 0, 0] },
+    end: { p: [0.36, -0.26, -0.26], d: [0.8, 0.5, 0.2], e: [0.3, 0, 0.95] },
+  },
+  over: {
+    wind: { p: [0.08, 0.14, -0.2], d: [0.12, 0.4, 0.9], e: [-0.1, 0.85, -0.4] },
+    hit: { p: [0.02, -0.36, -0.56], d: [0, 0.02, -1], e: [-0.05, -1, 0] },
+    end: { p: [0, -0.62, -0.42], d: [-0.05, -0.55, -0.83], e: [0, -0.83, 0.55] },
+  },
+  slash: {
+    wind: { p: [0.27, 0.02, -0.18], d: [0.38, 0.66, 0.64], e: [-0.45, 0.3, -0.84] },
+    hit: { p: [0.05, -0.36, -0.56], d: [0, 0, -1], e: [-0.76, -0.64, 0] },
+    end: { p: [-0.24, -0.6, -0.32], d: [-0.72, -0.58, -0.38], e: [-0.45, -0.5, 0.73] },
+  },
+  rise: {
+    wind: { p: [-0.18, -0.58, -0.24], d: [-0.75, -0.5, 0.2], e: [0.3, -0.5, -0.8] },
+    hit: { p: [0.06, -0.5, -0.5], d: [0, -0.3, -1], e: [0.8, 0.6, 0] },
+    end: { p: [0.3, -0.02, -0.26], d: [0.5, 0.78, 0.2], e: [0.35, 0.3, 0.88] },
+  },
+}
+/** How far round to the right the chest is, how far back it leans, and how far the knees give (radians, radians, metres). */
+type Body = readonly [turn: number, lean: number, sink: number]
+const bodies: Record<Style['swings'][number], [Body, Body, Body]> = {
+  fore: [[0.62, 0.04, 0.05], [-0.08, -0.1, 0.08], [-0.72, -0.08, 0.05]],
+  back: [[-0.7, -0.02, 0.06], [0.02, -0.1, 0.08], [0.5, -0.05, 0.04]],
+  over: [[0.38, 0.2, 0.0], [0.02, -0.3, 0.09], [-0.16, -0.62, 0.19]],
+  slash: [[0.6, 0.12, 0.02], [-0.04, -0.2, 0.09], [-0.68, -0.36, 0.13]],
+  rise: [[-0.62, -0.32, 0.13], [-0.02, -0.12, 0.07], [0.52, 0.1, 0.01]],
+}
+const easy: Body = [0, 0, 0]
+const guards: Record<1 | 2, Key> = {
+  1: { p: [0.24, -0.36, -0.32], d: [-0.1, 0.75, -0.6], e: [-0.9, -0.1, -0.35] },
+  2: { p: [0.16, -0.46, -0.2], d: [0.12, 0.92, 0.26], e: [-0.85, 0.05, -0.5] },
+}
 const X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), M = new T.Matrix4()
-function stance(k: Key, face = false, out: Stance = { pos: new T.Vector3(), quat: new T.Quaternion() }) {
+export function stance(k: Key, face = false, out: Stance = { pos: new T.Vector3(), quat: new T.Quaternion() }) {
   Y.set(...k.d).normalize()
   Z.set(...k.e)
   Z.addScaledVector(Y, -Z.dot(Y)).normalize()
@@ -86,6 +130,9 @@ const span = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a
 export class Swing {
   readonly rest: Stance
   now: Stance = { pos: new T.Vector3(), quat: new T.Quaternion() }
+  /** The body behind it: the hips and shoulders lead, the hands follow and the weapon comes last. */
+  readonly body: [number, number, number] = [0, 0, 0]
+  private readonly held: [number, number, number] = [0, 0, 0]
   private from: Stance = { pos: new T.Vector3(), quat: new T.Quaternion() }
   private keys: [Stance, Stance, Stance]
   private order = 0
@@ -94,15 +141,15 @@ export class Swing {
   // Frozen for a moment as the blow connects, then dragging through.
   private stop = 0
   private drag = 0
-  constructor(readonly name: string, private delay: number) {
-    this.rest = stance(styleOf(name).rest)
+  constructor(readonly name: string, private delay: number, private afar = false) {
+    this.rest = stance(afar ? guards[styleOf(name).hands] : styleOf(name).rest)
     this.keys = this.cut()
     this.now.pos.copy(this.rest.pos)
     this.now.quat.copy(this.rest.quat)
   }
   private cut(): [Stance, Stance, Stance] {
     const s = styleOf(this.name)
-    const c = cuts[s.swings[this.order % s.swings.length]]
+    const c = (this.afar ? wide : cuts)[s.swings[this.order % s.swings.length]]
     return [stance(c.wind, s.face), stance(c.hit, s.face), stance(c.end, s.face)]
   }
   get active() {
@@ -118,6 +165,7 @@ export class Swing {
     this.keys = this.cut()
     this.from.pos.copy(this.now.pos)
     this.from.quat.copy(this.now.quat)
+    for (const i of [0, 1, 2]) this.held[i] = this.body[i]
     this.t = this.since = this.stop = this.drag = 0
   }
   connect() {
@@ -146,6 +194,16 @@ export class Swing {
       this.now.quat.slerpQuaternions(a.quat, b.quat, k)
     }
     const t = this.t
+    if (this.afar) {
+      const b = bodies[styleOf(this.name).swings[this.order % styleOf(this.name).swings.length]],
+        hard = (styleOf(this.name).hands === 1 ? 0.7 : 0.85) + 0.15 * heft
+      const to = (from: Body, next: Body, a: number, k: number) => from.forEach((v, i) => (this.body[i] = v * a + (next[i] * hard - v * a) * k))
+      if (t >= home) to(easy, easy, 1, 1)
+      else if (t < wind) to(this.held, b[0], 1, ease(span(t, 0, wind)))
+      else if (t < contact) to(b[0], b[1], hard, span(t, wind, contact) ** 0.8)
+      else if (t < end) to(b[1], b[2], hard, 1 - (1 - span(t, contact, end)) ** 1.6)
+      else to(b[2], easy, hard, ease(span(t, end + 0.05 * heft, home)))
+    }
     if (t >= home) mix(this.rest, this.rest, 0)
     else if (t < wind) mix(this.from, w, ease(span(t, 0, wind)))
     // The head lags, then whips through.

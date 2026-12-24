@@ -17,6 +17,7 @@ import {people,personOf} from './people'
 import {build,lobbyY,type Access,type Sfx,type Vehicle,type Zombie,type Simulation,type Player,type Pos} from './sim'
 import type {Survivor} from './survivors'
 import {clamp} from './city'
+import {blowAt,handOf,period,styleOf,swingAt,type Swing} from './attacks'
 import {atOnce} from './slices'
 
 // Twelve rigged bodies. Looks 12-23 reuse body look%12 in the clothes of
@@ -224,16 +225,23 @@ function support(bone:T.Bone,axis:T.Vector3,end:T.Vector3,rise:number){
   return axis.dot(linkEnd.copy(end).applyQuaternion(bone.quaternion))
 }
 const fingers=new Vec(0,-.428,-.039)
-function crawlHands(b:T.Bone[],swing:number,swipe:number){
+function crawlHands(b:T.Bone[],swing:number,free=0,loose=0){
   upAxis.set(0,1,0).applyQuaternion(inverse.copy(b[0].quaternion).invert())
   const chest=b[0].position.y+upAxis.dot(b[1].position)
   upAxis.applyQuaternion(inverse.copy(b[1].quaternion).invert())
   for(const j of [3,7]){
+    // A hand that strikes is off the ground, by as much as it strikes.
+    if(j===free&&loose>=1)continue
+    const held=b[j].rotation.x,bent=b[j+1].rotation.x
     const shoulder=chest+upAxis.dot(b[j].position)
-    const lift=Math.max(0,(j===3?-1:1)*swing)*.106+(j===3?.12:.04)*swipe
+    const lift=Math.max(0,(j===3?-1:1)*swing)*.106
     const elbow=shoulder+support(b[j],upAxis,b[j+1].position,.074+lift-shoulder)
     localAxis.copy(upAxis).applyQuaternion(inverse.copy(b[j].quaternion).invert())
     support(b[j+1],localAxis,fingers,.051+lift-elbow)
+    if(j===free){
+      b[j].rotation.x+=(held-b[j].rotation.x)*loose
+      b[j+1].rotation.x+=(bent-b[j+1].rotation.x)*loose
+    }
   }
 }
 
@@ -284,20 +292,43 @@ function plantContact(mesh:T.SkinnedMesh,room:Access,crawl:boolean){
   mesh.position.y+=clamp(.002-gap,-.195,.195)
 }
 
-function pose(b:T.Bone[],t:number,rush:boolean,crawl:boolean,cycle:number,hit:number,attack:number,climb:number,speed:number,feet?:Foot[],part='',breath=t){
+// The step that goes with a blow: the foot opposite the leading hand comes
+// forward, the other stays. The body itself moves by `on`.
+function lunge(feet:Foot[],a:Swing,hand:number,on:number){
+ const lead=hand>0?0:1,far=Math.max(0,on)*a.weight
+ const back=Math.min(0,on)*a.weight
+ feet[lead].reach+=far*.42-back*.3
+ feet[1-lead].reach-=far*.78+back
+ feet[1-lead].roll-=.5*far
+}
+// Bring an attack over the pose beneath it.
+function hurl(b:T.Bone[],a:Swing,hand:number,on:number,crawl:boolean){
+ const w=a.weight,mix=(r:T.Euler,x:number,y:number,z:number)=>{r.x+=(x-r.x)*w;r.y+=(y-r.y)*w;r.z+=(z-r.z)*w}
+ mix(b[1].rotation,a.chestX,a.chestY*hand,a.chestZ*hand)
+ mix(b[2].rotation,a.headX,a.headY*hand,a.headZ*hand)
+ for(const [i,x,y,z,e] of [[hand>0?7:3,a.aX,a.aY,a.aZ,a.aE],[hand>0?3:7,a.bX,a.bY,a.bZ,a.bE]]){
+  // A crawler's other arm holds it up.
+  if(crawl&&i===(hand>0?3:7)){b[i].rotation.x-=Math.max(0,a.chestX+.19)*1.3*w;continue}
+  const s=i===7?1:-1
+  mix(b[i].rotation,x,y*s,z*s)
+  mix(b[i+1].rotation,e,0,0)
+ }
+ if(!crawl)b[0].rotation.y=a.hip*hand*w
+ b[0].position.z=-on*w
+}
+function pose(b:T.Bone[],t:number,rush:boolean,crawl:boolean,cycle:number,hit:number,a:Swing|undefined,hand:number,climb:number,speed:number,feet?:Foot[],part='',breath=t,on=a?.on??0){
  const swing=Math.sin(t),limp=cycle===1?.107:0,run=rush?1.42:1,weight=clamp(speed*1.41,0)
  const bend=climb>0?Math.sin(Math.min(1,climb/1.4)*Math.PI):0
  const flinch=Math.sin(clamp(hit/.22,0)*Math.PI),buckled=part==='leg'?flinch:0
- const swipe=Math.sin(clamp(attack/(rush?.86:1.26),0)*Math.PI)
  const idle=Math.sin(breath)*.033
  b[0].position.y=.266+Math.sin(t*2)*.016*weight+.68*bend-.018*buckled
  b[0].rotation.set(crawl?-1.35:0,0,0)
- b[1].rotation.set(-.189+flinch*.4+(rush?-.21:0)+.052*swing-.181*swipe+idle,Math.sin(t)*.143+flinch*.12,.069*swing+limp)
+ b[1].rotation.set(-.189+flinch*.4+(rush?-.21:0)+.052*swing+idle,Math.sin(t)*.143+flinch*.12,.069*swing+limp)
  b[2].rotation.set((crawl?.8:.2)+.14*Math.cos(t)+flinch*(part==='head'?.67:.25),Math.sin(t*.5)*.23+idle*2,.18-cycle*.15+flinch*.17)
  for(let j=0;j<2;j++){
   const s=j?1:-1,i=3+4*j,step=s*swing*weight
   const reach=crawl?2.64:.34+cycle*.19
-  b[i].rotation.set(reach+swipe*(crawl?.29:.94)-step*(crawl?.128:.46*run)+.76*bend+idle,-.15*s,s*(.18+flinch*.19))
+  b[i].rotation.set(reach-step*(crawl?.128:.46*run)+.76*bend+idle,-.15*s,s*(.18+flinch*.19))
   b[i+1].rotation.x=.43+(rush?.79:0)+Math.cos(t)*.15
   if(crawl){
     b[i+2].position.y=-.03
@@ -306,11 +337,25 @@ function pose(b:T.Bone[],t:number,rush:boolean,crawl:boolean,cycle:number,hit:nu
     b[11+j].rotation.set(1.18+step*.14,0,0)
   }
  }
- if(crawl&&!climb)crawlHands(b,swing*weight,swipe)
+ b[0].position.z=0
+ if(a)hurl(b,a,hand,on,crawl)
+ if(crawl&&!climb)crawlHands(b,swing*weight,a?hand>0?7:3:0,a?.weight)
  if(!crawl){
    const targets=feet??[0,1].map(i=>strideFoot(t,i,rush,cycle,weight))
+   if(a&&!feet)lunge(targets,a,hand,on)
    const limpDip=cycle===1?.037*Math.max(0,swing)*weight:0
-   plant(b,targets,.118*buckled+limpDip+.015*swipe,bend)
+   plant(b,targets,.118*buckled+limpDip+(a?a.dip*a.weight:0),bend)
+   if(a?.hop){
+    // Off the ground, legs trailing.
+    const h=a.hop*a.weight,k=Math.min(1,h/.2)
+    b[0].position.y+=h
+    for(let i=0;i<2;i++){
+     const lead=i===(hand>0?0:1),leg=5+4*i
+     b[leg].rotation.x+=((lead?.55:-.35)-b[leg].rotation.x)*k
+     b[leg+1].rotation.x+=((lead?-1.05:-.85)-b[leg+1].rotation.x)*k
+     b[11+i].rotation.x+=(-.35-b[11+i].rotation.x)*k
+    }
+   }
  }
 }
 // Local-space point masses are initialized from the current skinned pose.
@@ -427,8 +472,9 @@ function* baking():Generator<void,Bake>{
  for(const [mode,name] of clips.entries())for(let j=0;j<frames;j++){
   if(j%8===0)yield
   const {time,breath,rush,crawl,cycle,attack,climb,weight,fall}=clipPose(name,j)
+  const swing=attack&&swingAt(attack.style,attack.into,attack.at,attack.end)||undefined
   const b=model.skeleton.bones
-  pose(b,time,rush,crawl,cycle,0,attack,climb,weight,undefined,'',breath)
+  pose(b,time,rush,crawl,cycle,0,swing,1,climb,weight,undefined,'',breath)
   if(fall){
    const f=Math.min(1,j/17)
    b[0].position.y=(crawl?.21:.89)*(1-f)+.16*f
@@ -475,7 +521,24 @@ const poses=(a:Pos,p:Pos)=>(a.x-p.x)**2+(a.z-p.z)**2
 // What the other players need of the frame around them.
 export type Company={events:Sfx[],model:(v:Vehicle)=>T.Object3D|undefined,seat:(v:Vehicle,p:Player)=>readonly (number|undefined)[]|undefined}
 const shirt=new T.Color()
-type Clock={x:number,z:number,t:number,breath:number,pace:number,left:number,right:number,motion?:Movement,lx:number,lz:number,level?:number}
+// When an attack's blow falls and is over, for the distant crowd's clip of it.
+const blow=(z:Zombie)=>({at:blowAt(z),end:period(z.kind)})
+// How far into its attack a body is shown (seconds), and what is left of one
+// broken off. Another player's copy may hear of an attack a little late, so
+// that catches up over a few frames; one cut short lets go rather than snaps.
+function along(clock:Clock,prior:Clock|undefined,z:Zombie|null,dt:number){
+ const left=z&&!z.dead&&!z.climb?z.attack??0:0
+ if(!z||!left){
+  clock.into=prior?.into??0
+  clock.ebb=clock.into?Math.max(0,(prior?.ebb??0)-dt/.14):0
+  if(!clock.ebb)clock.into=0
+  return
+ }
+ const into=Math.max(0,period(z.kind)-left),was=prior?.ebb===1&&prior.into<=into+.12?prior.into:0
+ clock.into=prior?Math.min(into,was+dt*2.4):into
+ clock.ebb=1
+}
+type Clock={x:number,z:number,t:number,breath:number,pace:number,left:number,right:number,motion?:Movement,lx:number,lz:number,level?:number,into:number,ebb:number}
 export class Horde extends T.Group{
  readonly soles:Sole[]=[]
  private near:T.SkinnedMesh[][]=shirts.map(()=>[])
@@ -565,7 +628,7 @@ export class Horde extends T.Group{
    const made=await import('./survivors')
    if(!await made.loadSurvivors(this.renderer,this.illumination,this.small))return
    // Their shaders are made ahead, or the first one met would stop the picture.
-   const one=new made.Survivor({id:'',yaw:0,pitch:0,gear:[],slot:0} as unknown as Player)
+   const one=new made.Survivor({id:'',yaw:0,pitch:0,gear:[],slot:0} as unknown as Player,this.small)
    if(this.parent)await this.renderer.compileAsync(one,new T.PerspectiveCamera(),this.parent as T.Scene)
    one.dispose()
    this.maker=made
@@ -584,7 +647,7 @@ export class Horde extends T.Group{
    if(q.id===p.id||q.inside!==p.inside)continue
    here.add(q.id)
    let o=this.others.get(q.id)
-   if(!o){o=new this.maker!.Survivor(q);this.others.set(q.id,o);this.add(o)}
+   if(!o){o=new this.maker!.Survivor(q,quality===0||this.small);this.others.set(q.id,o);this.add(o)}
    const ride=q.vehicle||q.seat,craft=ride?sim.state.vehicles.find(v=>v.id===ride):undefined
    const street=paving&&!q.inside&&!q.roof&&q.y>=0&&!craft?paving:undefined
    const floor=(x:number,z:number)=>{
@@ -662,10 +725,11 @@ export class Horde extends T.Group{
    const t=(prior?.t??z?.phase??0)+delta*rate/scale
    const breath=(prior?.breath??z?.phase??0)+dt*2.35
    const paceWeight=prior?T.MathUtils.damp(prior.pace,speed,18,dt):speed
-   const motion=rank>=nearCount||!z?crowdSample(t,breath,paceWeight,cycle,rush,crawl,z?.dead??0,z?.attack??0,z?.climb??0,dt,prior?.motion,this.worn.get(a.id)?.motion):undefined
-   const clock=this.worn.get(a.id)??{x:0,z:0,t:0,breath:0,pace:0,left:0,right:0,motion:undefined,lx:0,lz:0,level:undefined}
+   const motion=rank>=nearCount||!z?crowdSample(t,breath,paceWeight,cycle,rush,crawl,z?.dead??0,z?.attack??0,z?.climb??0,dt,prior?.motion,this.worn.get(a.id)?.motion,z?.attack?blow(z):undefined):undefined
+   const clock=this.worn.get(a.id)??{x:0,z:0,t:0,breath:0,pace:0,left:0,right:0,motion:undefined,lx:0,lz:0,level:undefined,into:0,ebb:0}
    clock.x=a.x;clock.z=a.z;clock.t=t;clock.breath=breath;clock.pace=paceWeight;clock.left=clock.right=0;clock.motion=motion
    clock.lx=lx;clock.lz=lz;clock.level=street?level:undefined
+   along(clock,prior,z,dt)
    this.clocks.set(a.id,clock)
    if(prior)this.worn.set(a.id,prior)
    if(z&&rank<nearCount){
@@ -697,17 +761,25 @@ export class Horde extends T.Group{
      f.floor=clamp((surface-level)/scale,-.27,.32)
      return f
     })
+    const swing=clock.ebb&&!z.climb?swingAt(styleOf(z),clock.into,blowAt(z),period(z.kind)):undefined
+    const hand=swing?handOf(z):1
+    // It steps in as far as there is room: not through whoever is watching.
+    const on=swing?Math.min(swing.on,Math.max(0,Math.sqrt(poses(a,p))/scale-.86)):0
+    if(swing){
+     swing.weight*=clock.ebb
+     if(!crawl)lunge(feet,swing,hand,on)
+    }
     const bones=m.skeleton.bones
     if(m.userData.fallen){
      m.skeleton.pose()
      m.userData.fallen=false
     }
-    pose(bones,t,rush,crawl,cycle,z.hit??0,z.attack??0,z.climb??0,paceWeight,feet,z.reaction,breath)
+    pose(bones,t,rush,crawl,cycle,z.hit??0,swing,hand,z.climb??0,paceWeight,feet,z.reaction,breath,on)
     const phase=(Math.imul(identity,0x9e3779b1)>>>0)/4294967296
-    const gape=Math.sin(clamp((z.attack??0)/(rush?.86:1.26),0,1)*Math.PI)
+    const held=swing?.weight??0,gape=held*(swing?.jaw??0)
     const pant=.5+.5*Math.sin(breath*(1.08+.24*phase)+phase*stride)
-    const open=z.dead?.17:Math.min(1,.055+.16*phase+(rush?.41:.19)*pant+.73*gape)
-    if(carved)gesture(bones,phase,breath,open,gape,!!z.dead,crawl)
+    const open=z.dead?.17:Math.min(1,(.055+.16*phase+(rush?.41:.19)*pant)*(1-held)+gape)
+    if(carved)gesture(bones,phase,breath,open,held,!!z.dead,crawl,swing?.open)
     else{
      m.morphTargetInfluences![0]=z.dead?0:eyelidWeight(breath/2.35,phase)
      m.morphTargetInfluences![1]=open
@@ -716,16 +788,16 @@ export class Horde extends T.Group{
      // An independent head turn and uneven arm lead keep adjacent idle
      // silhouettes moving without disturbing the foot targets or contacts.
      const drift=breath*(.47+.36*phase)+phase*stride
-     const settle=1-.68*clamp(paceWeight,0,1)
+     const calm=1-held,settle=(1-.68*clamp(paceWeight,0,1))*calm
      const glance=Math.sin(drift)+.24*Math.sin(drift*3.4)
      bones[2].rotation.y+=glance*.19*settle
      bones[2].rotation.x+=Math.cos(drift*1.28)*.071*settle
-     bones[2].rotation.z+=Math.sin(drift*.64)*.068
-     const reach=(phase-.5)*.39+.081*glance
+     bones[2].rotation.z+=Math.sin(drift*.64)*.068*calm
+     const reach=((phase-.5)*.39+.081*glance)*calm
      bones[3].rotation.x+=reach
      bones[7].rotation.x-=reach
      shoulderRoom(a,clock,entities,nearCount,moved<.8?prior:undefined,dt)
-     if(clock.left||clock.right)yieldShoulder(bones,clock)
+     if((clock.left||clock.right)&&!swing)yieldShoulder(bones,clock)
     }
     if(z.dead){
      let drop=this.fallen.get(a.id)

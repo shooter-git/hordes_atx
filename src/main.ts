@@ -89,6 +89,7 @@ const friends =
       })
     : undefined
 const party = () => spaces?.together ?? friends?.together
+installation.keepUp(() => screen === 'home' && !paused && !loading && !party(), ui.toast)
 function navigate(code: string) {
   if (($('reconnect') as HTMLDialogElement).open) {
     if (code === 'Enter' || code === 'Space') $('try-again').click()

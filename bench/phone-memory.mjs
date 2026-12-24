@@ -1,9 +1,10 @@
 // What a play session costs a phone in memory, by owner, over time:
-//   node bench/phone-memory.mjs <dist> [seconds=300] [--webkit] [--formats=etc|astc|none] [--query=music=0] [--json=file]
+//   node bench/phone-memory.mjs <dist> [seconds=300] [--webkit] [--formats=etc|astc|none] [--query=music=0] [--mates=3] [--json=file]
 // Counts every graphics buffer, texture and render target the page allocates,
 // the script heap, array buffers, WebAssembly memory and decoded audio, while a
 // touch player walks, fights and then crosses the city at driving speed.
 // --formats leaves the page only those compressed texture formats, as a phone would.
+// --mates puts that many other players beside them.
 // This is not iOS: it measures what the game asks for, not what Safari adds.
 // ATX_GPU=1 draws on a real graphics card.
 import { chromium, webkit } from 'playwright'
@@ -257,7 +258,7 @@ async function processes(root) {
   return out
 }
 
-export async function session({ dist, seconds = 300, engine = chromium, formats = '', query = '', log = () => {} }) {
+export async function session({ dist, seconds = 300, engine = chromium, formats = '', query = '', mates = 0, log = () => {} }) {
   const server = await serve(dist)
   const isChromium = engine === chromium
   const own = await engine.launchServer({
@@ -266,7 +267,7 @@ export async function session({ dist, seconds = 300, engine = chromium, formats 
       ? [
           '--autoplay-policy=no-user-gesture-required',
           '--enable-precise-memory-info',
-          ...(process.env.ATX_GPU ? ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']),
+          ...(process.env.ATX_GPU ? ['--use-angle=vulkan', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']),
         ]
       : [],
   })
@@ -333,7 +334,7 @@ export async function session({ dist, seconds = 300, engine = chromium, formats 
     stage = 'start'
     await sample('first frames')
     log('started at ' + (await page.evaluate(() => Math.round(performance.now()))) + ' ms')
-    await page.evaluate(() => {
+    await page.evaluate((mates) => {
       // A player who does not die, moved along the city's own sector points.
       const start = performance.now()
       let last = start,
@@ -348,6 +349,11 @@ export async function session({ dist, seconds = 300, engine = chromium, formats 
           p = player()
         last = now
         p.hp = 100
+        for (let i = 0; i < mates; i++) {
+          const id = 'mate' + [12, 1, 2, 7, 0, 10][i % 6],
+            m = (atx.sim.state.players[id] ??= { ...structuredClone(p), id })
+          Object.assign(m, { x: p.x + Math.sin(p.yaw + i - 1) * 4, z: p.z - Math.cos(p.yaw + i - 1) * 4, y: p.y, hp: 100, yaw: p.yaw + 3, inside: '', vehicle: '' })
+        }
         const s = atx.sim.state.sectors
         if (!window.tour.speed || !s.length) return
         const to = s[(leg * 7) % s.length],
@@ -361,7 +367,7 @@ export async function session({ dist, seconds = 300, engine = chromium, formats 
         p.inside = ''
         window.tour.metres += step
       }, 50)
-    })
+    }, mates)
     const began = Date.now()
     const until = async (s) => {
       while (Date.now() - began < Math.min(s, seconds) * 1000) await page.waitForTimeout(500)
@@ -420,6 +426,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     engine: flags.includes('--webkit') ? webkit : chromium,
     formats: flag('formats') ?? '',
     query: flag('query') ?? '',
+    mates: Number(flag('mates') ?? 0),
     log: console.log,
   })
   const { rows, peaks, ...rest } = result

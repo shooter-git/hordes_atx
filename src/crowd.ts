@@ -1,5 +1,6 @@
 import { Float32BufferAttribute, Vector3, type SkinnedMesh } from 'three'
 import type { Batch } from './mesh'
+import type { Style } from './attacks'
 
 // Shared indexed sections in bind space, in millimetres. A ring can span a
 // joint, so the bending elbow and knee keep the same silhouette from either
@@ -165,6 +166,12 @@ export const clips = [
   'rush',
 ] as const
 type Clip = (typeof clips)[number]
+// The attacks among them: which, when the blow lands and when it is over.
+const attacks: { [K in Clip]?: { style: Style; at: number; end: number } } & Record<'swipe' | 'lunge' | 'rush', { style: Style; at: number; end: number }> = {
+  swipe: { style: 'claw', at: 0.56, end: 1.26 },
+  lunge: { style: 'snatch', at: 0.56, end: 1.26 },
+  rush: { style: 'leap', at: 0.42, end: 0.86 },
+}
 const first = (name: Clip) => clips.indexOf(name) * frames
 const stride = 2 * Math.PI
 export type Movement = {
@@ -189,7 +196,9 @@ export function crowdSample(
   dt: number,
   prior?: Movement,
   // One to write over, not the prior.
-  into?: Movement
+  into?: Movement,
+  // When this one's own blow falls and is over.
+  blow?: { at: number; end: number }
 ): Movement {
   let clip: Clip
   let offset = ((time % stride) / stride) * frames
@@ -204,7 +213,13 @@ export function crowdSample(
     loop = false
   } else if (attack) {
     clip = crawler ? 'lunge' : runner ? 'rush' : 'swipe'
-    offset = (1 - attack / (runner ? 0.86 : 1.26)) * (frames - 1)
+    // The clip's blow falls when this one's does.
+    const { at, end } = attacks[clip],
+      whole = blow?.end ?? end,
+      gone = whole - attack,
+      mine = blow?.at ?? at
+    const own = gone < mine ? (gone / mine) * at : at + ((gone - mine) / (whole - mine)) * (end - at)
+    offset = (own / end) * (frames - 1)
     loop = false
   } else if (speed < 0.12) {
     clip = crawler ? 'rest' : 'idle'
@@ -247,11 +262,11 @@ export function clipPose(name: Clip, step: number) {
   const rush = name === 'run' || name === 'rush'
   const fall = name === 'fall' || name === 'proneFall'
   const idle = name === 'idle' || name === 'rest'
-  const attacking = name === 'swipe' || name === 'lunge' || name === 'rush'
-  const attack = attacking ? (1 - progress) * (rush ? 0.86 : 1.26) : 0
+  const kind = attacks[name]
+  const attack = kind && { ...kind, into: progress * kind.end }
   const climb = name === 'climb' ? (1 - progress) * 1.4 : 0
   const cycle = name === 'limp' ? 1 : name === 'reach' ? 2 : 0
-  const weight = idle || attacking || name === 'climb' ? 0 : 1
+  const weight = idle || attack || name === 'climb' ? 0 : 1
   return {
     crawl,
     rush,
