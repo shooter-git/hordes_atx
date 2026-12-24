@@ -434,18 +434,31 @@ const panesCost = `(async () => {
   }
   const full = O.held, me = { ...structuredClone(P), x: back.x, y: back.y - 1.62, z: back.z, yaw: Math.atan2(at.x - back.x, back.z - at.z), pitch: 0.08, vehicle: '', seat: '', roof: 'sky', inside: '', speed: 0 }
   G.hands.update = () => (G.hands.visible = false)
-  const gl = document.querySelector('canvas').getContext('webgl2'), dot = new Uint8Array(4), mid = (v) => v.sort((p, q) => p - q)[v.length >> 1], got = { whole: [], shot: [] }
-  const run = (n) => Array.from({ length: n }, () => { const t = performance.now(); G.draw(atx.sim, me, 1 / 60, []); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); return performance.now() - t })
-  run(120)
-  for (let round = 0; round < 16; round++) for (const who of round % 2 ? ['shot', 'whole'] : ['whole', 'shot']) {
-    O.held = who === 'shot' ? full : new Map(); O.stale = true; run(6)
-    const all = run(24)
-    if (round) got[who].push(mid(all))
-    await new Promise((r) => setTimeout(r, 20))
+  const gl = document.querySelector('canvas').getContext('webgl2'), dot = new Uint8Array(4), mid = (v) => v.sort((p, q) => p - q)[v.length >> 1]
+  // Every other frame without them, so that whatever else the machine does falls on both.
+  const clock = gl.getExtension('EXT_disjoint_timer_query_webgl2'), queries = [], took = { whole: [], shot: [] }, more = []
+  const frame = (shown) => {
+    O.visible = shown
+    const q = clock && gl.createQuery(), t = performance.now()
+    if (q) gl.beginQuery(clock.TIME_ELAPSED_EXT, q)
+    G.draw(atx.sim, me, 1 / 60, [])
+    if (q) { gl.endQuery(clock.TIME_ELAPSED_EXT); queries.push([shown, q]) }
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot)
+    return performance.now() - t
   }
-  O.held = full; O.stale = true; run(3)
-  const each = got.shot.map((v, i) => v - got.whole[i])
-  return { open: full.size, whole: mid(got.whole), shot: mid(got.shot), more: mid(each) }
+  for (let i = 0; i < 60; i++) frame(true)
+  O.update = () => {}
+  queries.length = 0
+  for (let i = 0; i < 400; i++) {
+    const first = i % 2 === 0, a = frame(first), b = frame(!first), [shot, whole] = first ? [a, b] : [b, a]
+    took.shot.push(shot); took.whole.push(whole); more.push(shot - whole)
+    if (i % 40 === 0) await new Promise((r) => setTimeout(r, 10))
+  }
+  await new Promise((r) => setTimeout(r, 500))
+  const card = { true: [], false: [] }
+  for (const [shown, q] of queries) if (gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) card[shown].push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6)
+  O.visible = true
+  return { open: full.size, whole: mid(took.whole), shot: mid(took.shot), more: mid(more), card: [mid(card.false), mid(card.true)] }
 })()`
 export const scenes = {
   panes: {
