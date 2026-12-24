@@ -1,4 +1,4 @@
-"""Fetch the open street data behind street_paint.py into raw/real-austin.
+"""Fetch the open data behind street_paint.py and street_widths.py into raw/real-austin.
 
 City of Austin layers and an OpenStreetMap extract, for the edge of play.
 A file that is already there is kept: move it aside to refresh it. The City's
@@ -51,3 +51,26 @@ if not (raw / 'roads.json').exists():
     west, south, east, north = box
     query = f'[out:json][timeout:90];way["highway"]({south},{west},{north},{east});out tags geom;'
     (raw / 'roads.json').write_text(json.dumps(get(source['overpass'], {'data': query})))
+
+
+def paving(tile):
+    """One of 64 tiles of the impervious cover survey: the whole map is too much for one answer."""
+    i, j = tile
+    west, south, east, north = box
+    wide, tall = (east - west) / 8, (north - south) / 8
+    part, rows = [west + wide * i, south + tall * j, west + wide * (i + 1), south + tall * (j + 1)], []
+    while True:
+        page = get(source['services'] + source['paving'] + '/FeatureServer/0/query', dict(
+            where='1=1', geometry=','.join(map(str, part)), geometryType='esriGeometryEnvelope', inSR=4326, outSR=4326,
+            outFields='OBJECTID,FEATURE,SOURCE,MODIFY_TYPE,MAX_HEIGHT,ELEVATION,BASE_ELEVATION',
+            resultOffset=len(rows), resultRecordCount=2000, geometryPrecision=7, f='geojson'))
+        rows += page['features']
+        if len(page['features']) < 2000:
+            return rows
+
+
+if not (raw / 'cover25.json').exists():
+    with ThreadPoolExecutor(4) as pool:
+        cover = {f['properties']['OBJECTID']: f for t in pool.map(paving, [(i, j) for i in range(8) for j in range(8)]) for f in t}
+    (raw / 'cover25.json').write_text(json.dumps(list(cover.values())))
+    print('paving', len(cover))
