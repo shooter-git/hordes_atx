@@ -10,6 +10,8 @@ export default defineConfig({
   ...base,
   fullyParallel: true,
   workers: 2,
+  // Two pages at a time, each drawn without a graphics card on GitHub's machines.
+  timeout: 360_000,
   testMatch: '**/friends.browser.ts',
   use: { ...base.use, baseURL: page },
   webServer: [

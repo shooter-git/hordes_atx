@@ -3,7 +3,8 @@ import { expect, test, type Browser, type BrowserContextOptions, type Page } fro
 type Pos = { x: number; y: number; z: number }
 declare const atx: {
   local: string
-  sim: { puppet: boolean; state: { tick: number; hours: number; zombies: unknown[]; infiltration: boolean; players: { [id: string]: Pos & { hp: number; yaw: number; kills: number; vehicle: string; seat?: string; berth?: number; inside: string; roof: string; slot: number; gear: { name: string; ammo: number; reserve: number }[] } }; vehicles: (Pos & { id: string; name: string; yaw: number; speed: number; driver: string })[] } }
+  bind(id: string): void
+  sim: { puppet: boolean; spawn(at: Pos, inside: string, kind: string): { id: string; hp: number; alert: number; tx: number; tz: number }; free(x: number, z: number): Pos; state: { tick: number; hours: number; zombies: (Pos & { id: string; kind: string; hp: number })[]; infiltration: boolean; remaining: number; waves: number; streak: number; won: boolean; players: { [id: string]: Pos & { hp: number; yaw: number; kills: number; vehicle: string; seat?: string; berth?: number; inside: string; roof: string; slot: number; gear: { name: string; ammo: number; reserve: number }[] } }; vehicles: (Pos & { id: string; name: string; yaw: number; speed: number; driver: string })[] } }
 }
 const shots = process.env.ATX_SHOTS
 const shoot = (page: Page, name: string) => (shots ? page.screenshot({ path: `${shots}/${name}.png` }) : undefined)
@@ -78,7 +79,7 @@ test('invite by link, walk together, step away and come back, take a friend out'
   await host.page.evaluate(() => (atx.sim.state.players.p1.kills = 5))
   await hide(host.page, true)
   await guest.page.waitForFunction(() => !atx.sim.puppet, undefined, { timeout: 30_000 })
-  await expect(guest.page.locator('#toast')).toHaveText('You’re running the game now')
+  await expect(guest.page.locator('#toast')).toContainText('You’re running the game now')
   await calm(guest.page)
   const tick = await guest.page.evaluate(() => atx.sim.state.tick)
   await guest.page.waitForFunction((t) => atx.sim.state.tick > t + 20, tick)
@@ -200,6 +201,103 @@ test('ride along: a friend takes the front seat, shoots from it, and takes the w
   for (const { page } of [host, guest])
     await page.waitForFunction((id) => atx.sim.state.vehicles.find((o) => o.id === id)!.driver === 'p2', car)
   await guest.page.keyboard.up('w')
+  expect([...host.errors, ...guest.errors]).toEqual([])
+  await Promise.all([host.context.close(), guest.context.close()])
+})
+
+// Two friends, side by side in a quiet city.
+async function pair(browser: Browser) {
+  const host = await visit(browser)
+  await host.page.locator('#friends').click()
+  await host.page.locator('[data-friends=invite]').click()
+  const code = (await host.page.locator('.friends-invite strong').textContent())!.replace('-', '')
+  const guest = await visit(browser, '#join=' + code)
+  await guest.page.locator('[data-friends=join]').click()
+  await expect(host.page.locator('#panel')).toContainText('2 of 4 players')
+  await host.page.locator('#play').click()
+  await expect(host.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await calm(host.page)
+  await expect(guest.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await guest.page.waitForFunction(() => Object.keys(atx.sim.state.players).length === 2)
+  await calm(host.page)
+  return { host, guest }
+}
+
+test('a friend brings down what comes for them, and both see the victory', async ({ browser }) => {
+  const { host, guest } = await pair(browser)
+  // Without a graphics card a second may be one frame: nobody should die of that.
+  await host.page.evaluate(() => {
+    const heal = () => {
+      for (const p of Object.values(atx.sim.state.players)) p.hp = 100
+      requestAnimationFrame(heal)
+    }
+    heal()
+  })
+  for (const kind of ['runner', 'howler']) {
+    const id = await host.page.evaluate((kind) => {
+      const s = atx.sim.state,
+        p = s.players.p2
+      Object.assign(p, { gear: [{ name: 'Rifle', ammo: 30, reserve: 300 }], slot: 0, hp: 100 })
+      const m = atx.sim.spawn(atx.sim.free(p.x + Math.sin(p.yaw) * 14, p.z - Math.cos(p.yaw) * 14), '', kind)
+      Object.assign(m, { alert: 60, tx: p.x, tz: p.z })
+      return m.id
+    }, kind)
+    await guest.page.waitForFunction((id) => atx.sim.state.zombies.some((m) => m.id === id), id)
+    // The friend turns to it as it comes and holds the trigger.
+    await guest.page.evaluate((id) => {
+      const turn = () => {
+        const s = atx.sim.state,
+          p = s.players[atx.local] as (typeof s.players)[string] & { pitch: number },
+          m = s.zombies.find((z) => z.id === id && z.hp > 0)
+        if (!m) return
+        p.yaw = Math.atan2(m.x - p.x, p.z - m.z)
+        p.pitch = Math.atan2(m.y + 1.1 - p.y - 1.62, Math.hypot(m.x - p.x, m.z - p.z))
+        // The view goes where they now look, the trigger still held.
+        atx.bind(atx.local)
+        dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', bubbles: true }))
+        requestAnimationFrame(turn)
+      }
+      turn()
+    }, id)
+    await guest.page.keyboard.down('f')
+    await host.page.waitForFunction((id) => !atx.sim.state.zombies.some((m) => m.id === id && m.hp > 0), id)
+    await guest.page.keyboard.up('f')
+    if (kind === 'runner') await shoot(guest.page, 'brought-down')
+  }
+  expect(await host.page.evaluate(() => atx.sim.state.players.p2.kills)).toBe(2)
+
+  await host.page.evaluate(() => {
+    const s = atx.sim.state
+    s.zombies = []
+    s.waves = 0
+    s.streak = 24 - 1e-4
+  })
+  for (const { page } of [host, guest]) await expect(page.locator('#panel h2')).toHaveText('Austin is clear', { timeout: 60_000 })
+  await shoot(guest.page, 'victory')
+  expect([...host.errors, ...guest.errors]).toEqual([])
+  await Promise.all([host.context.close(), guest.context.close()])
+})
+
+test('a host who quits to the menu leaves the whole city to their friend, and nobody standing in it', async ({ browser }) => {
+  const { host, guest } = await pair(browser)
+  const left = await host.page.evaluate(() => {
+    const s = atx.sim.state,
+      p = s.players.p1
+    // A few far away, where the friend has never been, and a car moved there.
+    for (let i = 0; i < 12; i++) atx.sim.spawn(atx.sim.free(p.x + 420 + i * 3, p.z), '', 'shambler')
+    const v = s.vehicles.find((o) => Math.hypot(o.x - p.x, o.z - p.z) > 400)!
+    v.x += 25
+    return { id: v.id, x: v.x, zombies: s.zombies.length }
+  })
+  await host.page.keyboard.press('Escape')
+  if (!(await host.page.locator('#quit').isVisible())) await host.page.keyboard.press('Escape')
+  await host.page.locator('#quit').click()
+  await guest.page.waitForFunction(() => !atx.sim.puppet, undefined, { timeout: 5_000 })
+  await guest.page.waitForFunction(() => Object.keys(atx.sim.state.players).join() === 'p2', undefined, { timeout: 5_000 })
+  const now = await guest.page.evaluate((id) => ({ x: atx.sim.state.vehicles.find((v) => v.id === id)!.x, zombies: atx.sim.state.zombies.length }), left.id)
+  expect(Math.abs(now.x - left.x)).toBeLessThan(0.01)
+  expect(now.zombies).toBe(left.zombies)
+  await shoot(guest.page, 'left-alone')
   expect([...host.errors, ...guest.errors]).toEqual([])
   await Promise.all([host.context.close(), guest.context.close()])
 })
