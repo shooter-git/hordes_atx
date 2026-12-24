@@ -38,6 +38,9 @@
  "roles":{
   "runner":["Pistol","Baseball bat","Fireworks"],
   "marksman":["Scoped rifle","Rifle","Crowbar"],
-  "clearer":["Shotgun","Pistol","Machete"]
+  "clearer":["Shotgun","Pistol","Machete"],
+  "medic":["Pistol","Flare gun","Shovel"],
+  "mechanic":["Nail gun","Sledgehammer","Cinder block"],
+  "demolitionist":["Revolver","Pipe bomb","Fire axe"]
  }
 }

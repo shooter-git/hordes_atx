@@ -371,6 +371,24 @@ article .primary {
   font-size: 13px;
   text-align: right;
 }
+/* A class: its name, what it is for, and what it starts with. */
+.loadout .row {
+  display: grid;
+  grid-template-columns: 6.4em 1fr;
+  text-align: left;
+  min-height: 58px;
+  padding-block: 0.35em;
+}
+.loadout .row small {
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.loadout .row b {
+  display: block;
+  font-weight: 500;
+  color: #e6e7e0;
+}
 .row.active {
   color: var(--ember);
   box-shadow: inset 3px 0 currentColor;
