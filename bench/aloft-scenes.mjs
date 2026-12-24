@@ -460,6 +460,9 @@ export const scenes = {
       }
       window.turnTo = (i, round, pitch = 0) => { const m = mates[i + 1]; Object.assign(m, { yaw: car.yaw + round, pitch }); atx.sim.settle(m.id) }
       window.fire = (i) => { const m = mates[i + 1]; bang.push({ type: 'shot', id: m.id, name: m.gear[0].name, x: m.x, y: m.y, z: m.z }) }
+      window.shootAt = (r, u, gun, spots) => { const m = mates[9], c = [car.x + r, car.y, car.z - u]; Object.assign(m, { x: c[0], y: c[1], z: c[2] }); for (const [x, y, z] of spots) {
+        const d = [car.x + x - c[0], y - 1.62, car.z + z - c[2]]; Object.assign(m, { yaw: Math.atan2(d[0], -d[2]), pitch: Math.atan2(d[1], Math.hypot(d[0], d[2])) })
+        bang.push({ type: 'shot', id: m.id, name: gun, x: m.x, y: m.y, z: m.z }, { type: 'impact', id: 'b', name: 'vehicle', x: car.x + x, y: car.y + y, z: car.z + z }) } }
       window.view = (r, u, h, y = 1.1, n = 1, ur = 0) => look(car.x + r, car.y + h, car.z - u, car.x + ur, car.y + y, car.z, n) })()`,
     shots: {
       up: '(ride("Sedan", [[0, "Rifle"], [2, "Pistol"]]), turnTo(0, 0.7), turnTo(1, 1.2), view(3, 1.6, 1.5, 1, 9))',
@@ -477,6 +480,14 @@ export const scenes = {
       'posts-suv': '(ride("State trooper SUV", [[0, "Rifle"]]), turnTo(0, 0), fire(0), view(1, 2.6, 1.7, 1.3, 10), fire(0), view(1, 2.6, 1.7, 1.3, 70), turnTo(0, 1.3), view(1.9, 1.6, 1.7, 1.3, 12))',
       'posts-pickup': '(ride("Pickup", [[0, "Rifle"]]), turnTo(0, 0), fire(0), view(1, 2.6, 1.7, 1.3, 10), fire(0), view(1, 2.6, 1.7, 1.3, 70), turnTo(0, 1.3), view(1.9, 1.6, 1.7, 1.3, 12))',
       'posts-tesla': '(ride("Tesla Model Y", [[0, "Rifle"]]), turnTo(0, 0), fire(0), view(1, 2.6, 1.7, 1.3, 10), fire(0), view(1, 2.6, 1.7, 1.3, 70), turnTo(0, 1.3), view(1.9, 1.6, 1.7, 1.3, 12))',
+      holes: '(ride("Sedan", []), shootAt(3.4, -2.6, "Rifle", [[0.9, 0.75, -0.3], [0.9, 0.62, 0.3], [0.9, 0.7, 0.8], [0.9, 0.55, -1.2], [0.9, 0.8, 1.5], [0.6, 0.95, -1.6]]), view(2.7, 1.6, 1.4, 0.75, 8))',
+      'holes-glass': '(shootAt(3.4, -1.4, "Rifle", [[0.9, 1.15, -0.3], [0.9, 1.18, 0.5]]), view(3.2, 1.2, 1.5, 0.9, 8))',
+      'holes-shotgun': '(ride("State trooper SUV", []), shootAt(4, 0.6, "Shotgun", [[1, 0.9, -0.2], [1, 0.8, 1.2]]), view(3.2, 1.2, 1.5, 0.9, 8))',
+      'holes-front': '(ride("Pickup", []), shootAt(0.8, 7, "Rifle", [[0.3, 1, -2.7], [-0.2, 0.8, -2.7], [0.5, 1.35, -2.7], [0.1, 1.4, -2.7]]), view(1.6, 5, 1.7, 1, 8))',
+      'holes-bus': '(ride("City bus", []), shootAt(7, 2, "Rifle", [[1.3, 1.9, -2], [1.3, 1, -1], [1.3, 0.9, 0.6], [1.3, 1.9, 1]]), view(5, 1.5, 2, 1.4, 8))',
+      'blast-before': '(ride("Sedan", []), S.vehicles.push({ ...structuredClone(car), id: "far", x: car.x + 4.6, z: car.z + 1, yaw: 0.5, driver: "", name: "Tesla Model Y" }), view(6, 5.5, 2.2, 0.9, 8))',
+      'blast-now': '(bang.push({ type: "blast", id: mates[1].id, name: "Pipe bomb", x: car.x + 2.3, y: car.y, z: car.z - 2.4 }), view(6, 5.5, 2.2, 0.9, 5))',
+      'blast-after': 'view(5, 4, 1.9, 0.9, 260)',
       mine: '(ride("Sedan", []), window.sit = (berth, round, shots, n) => { Object.assign(P, { seat: car.id, berth, vehicle: "", roof: "", inside: "", yaw: car.yaw + round, pitch: 0, hp: 100 }); if (!car.riders.includes(P.id)) car.riders.push(P.id); atx.sim.settle(P.id); for (let i = 0; i < n; i++) atx.game.draw(atx.sim, P, 1 / 60, i === n - 8 && shots ? [{ type: "shot", id: P.id, name: P.gear[P.slot].name, x: P.x, y: P.y, z: P.z }] : []) }, sit(0, 0.1, 1, 30))',
       'mine-out': 'sit(0, 0.1, 1, 30)',
       'mine-post': 'sit(0, 0.6, 0, 30)',
