@@ -14,7 +14,7 @@ import { eyeIn } from './openCraft'
 import { personOf, type Look } from './people'
 import { download, sheet as unpack, unpacker } from './sheets'
 import { thrown, weapons, type Player, type Sfx, type Vehicle } from './sim'
-import { stance, styles, type Stance } from './strikes'
+import { stance, styles } from './strikes'
 
 // The other players, seen from outside: living people with the weapon they
 // carry in both hands (docs/survivors.md). Fetched once somebody else is there.
@@ -454,6 +454,7 @@ const short: Hold = {
   up: [0.012, -0.09, -0.52, 0, 0.02, 0],
   work: [0.035, -0.16, -0.31, 0.3, 0.12, -0.05],
 }
+const sill: Six = [0.03, 0.05, -0.3, 0.04, 0.02, 0]
 const holdOf = (name: string) => (compacts.has(name) || name === 'Nail gun' ? short : styles[name] || thrown(weapons[name]) || name === 'Chainsaw' || name === 'Compound bow' ? undefined : long)
 // The rest are carried from the eye as before, lower.
 const ready = (name: string): Six => {
@@ -809,6 +810,8 @@ export class Survivor extends T.Group {
       for (let i = 0; i < 6; i++) pose[i] = hold.rest[i]
       toward(hold.run, dash * (1 - up))
       toward(hold.up, up)
+      // Seated, there is a door in front: up to the window, close in.
+      if (bench && !hold.stock) toward(sill, 1)
       toward(hold.work, this.labour)
       if (hold.stock) toward(aimed, a)
       // The small moves of the first person's hands ride on it: kick, breath, loading.
@@ -954,15 +957,19 @@ export class Survivor extends T.Group {
     }
     // An arm is only so long: what is out of reach comes nearer.
     this.pull.multiplyScalar(Math.exp(-dt * 14))
-    for (let n = 0; n < 10; n++)
+    for (let n = 0, far = true; n < 10 && far; n++) {
+      far = false
       for (const i of [0, 1]) {
         if (this.hold[i] < 0.5) continue
         const w = this.wrist(i, goals[i], tmp2).add(this.pull),
           d = tmp3.subVectors(w, this.joints.shoulder[i]),
           l = d.length()
         const longest = this.rig.upper + this.rig.fore - 0.012
-        if (l > longest) this.pull.addScaledVector(d, -(l - longest) / l)
+        if (l <= longest) continue
+        this.pull.addScaledVector(d, -(l - longest) / l)
+        far ||= l > longest + 1e-4
       }
+    }
     arms.position.copy(inhand).add(this.pull)
     arms.quaternion.copy(held)
     if (t) {
@@ -1212,7 +1219,7 @@ export class Survivor extends T.Group {
       tip.set(side * 0.19, 1.1, 0.68)
       tilt = 1.2
     } else {
-      tip.set(side * 0.13, mode === 'drive' ? -0.18 : -0.29, mode === 'drive' ? -0.7 : -0.47)
+      tip.set(side * 0.13, mode === 'drive' ? -0.16 : -0.23, mode === 'drive' ? -0.7 : -0.47)
       tilt = mode === 'drive' ? -0.35 : 0
       if (mode === 'bench') {
         // Knees and feet stay with the hips while the back turns.

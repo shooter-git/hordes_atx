@@ -121,6 +121,40 @@ const allyFilm = (script, first) => `async (t) => {
     delete atx.game.horde.update
   }
 }`
+const costOf = `(async () => {
+  const [a, b, c, ...rest] = mates, trio = [a, b, c], x = -272, z = 744
+  rest.forEach((m) => delete S.players[m.id])
+  trio.forEach((m, i) => { m.x = m.goal.x = m.real.x = x + (i - 1) * 1.3; m.z = m.goal.z = m.real.z = z - i * 0.6; m.yaw = 3 + i })
+  const eye = { ...structuredClone(P), x, y: ground, z: z + 4, yaw: 0, pitch: -0.08, vehicle: '', seat: '', roof: '', inside: '', speed: 0 }
+  atx.game.hands.update = () => (atx.game.hands.visible = false)
+  const gl = document.querySelector('canvas').getContext('webgl2'), dot = new Uint8Array(4)
+  const frames = (n) => {
+    const all = [], cpu = []
+    for (let i = 0; i < n; i++) {
+      cast(1 / 60, (k) => (k < 3 ? { v: 1.6, turn: 1.4, aim: k === 1 } : {}))
+      const t = performance.now()
+      atx.game.draw(atx.sim, eye, 1 / 60, [])
+      const u = performance.now()
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot)
+      all.push(performance.now() - t); cpu.push(u - t)
+    }
+    return [all, cpu]
+  }
+  const mid = (v) => v.sort((p, q) => p - q)[v.length >> 1]
+  const got = { with: [[], []], without: [[], []] }, calls = {}
+  for (let round = 0; round < 9; round++) for (const who of ['with', 'without']) {
+    for (const m of trio) if (who === 'with') S.players[m.id] = m; else delete S.players[m.id]
+    frames(6)
+    const [all, cpu] = frames(40)
+    calls[who] = [atx.stats().calls, atx.stats().triangles]
+    if (round) got[who][0].push(mid(all)), got[who][1].push(mid(cpu))
+    await new Promise((r) => setTimeout(r, 20))
+  }
+  const r = (v) => Math.round(v * 100) / 100, out = {}
+  for (const who of ['without', 'with']) out[who] = { frame: r(mid(got[who][0])), script: r(mid(got[who][1])), calls: calls[who][0], triangles: calls[who][1] }
+  const each = got.with[0].map((v, i) => v - got.without[0][i])
+  return { ...out, three: r(mid(each)) }
+})()`
 // On the Grackle's roof. at and to are ahead, right and up from the pad.
 const roof = (hour) => `(() => {
   S.hours = ${hour}
@@ -456,6 +490,10 @@ export const scenes = {
       balloon: 'rides.bag ? by(rides.bag, 2.6, 2.6, 2.4, 1.6) : 0',
     },
   },
+  // What three of them cost near by: blocks of frames with them and without, in
+  // turn. Each frame is waited for, so it is the work of both processors.
+  'ally-cost': { begin: allies(10), shots: { cost: costOf } },
+  'ally-cost-phone': { phone: [844, 390], begin: allies(10), shots: { cost: costOf } },
   'ally-night': { begin: allies(22.5), shots: { front: 'group(0.4, 1.6, 4.4)', behind: 'group(-0.6, 1.8, -4.2)' } },
   // On the garage before a launch.
   'stow-deck': { phone: [390, 844], begin: `${stowed}; (() => { const v = S.vehicles.find((v) => v.wing); Object.assign(v, { ...atx.pad ?? {}, speed: 0 }); Object.assign(v.wing, { landed: true, throttle: 0, vy: 0 }); v.y = atx.sim.support(v.x, v.z, 60).y })()`, shots: { ready: 'live(3, { pitch: -0.1 })' } },
