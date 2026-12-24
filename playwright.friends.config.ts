@@ -1,6 +1,7 @@
-// Playing with friends, in two or more real pages with a relay between them:
-// npm run smoke:friends. It needs a build that knows the relay's address, so
-// it makes one of its own beside dist.
+// Playing with friends, in two or more real pages with a relay between them,
+// and an installed game changing over to a new release: npm run smoke:friends.
+// It needs a build that knows the relay's address, so it makes one of its own
+// beside dist.
 import { defineConfig } from '@playwright/test'
 import base from './playwright.config'
 
@@ -12,7 +13,7 @@ export default defineConfig({
   workers: 2,
   // Two pages at a time, each drawn without a graphics card on GitHub's machines.
   timeout: 360_000,
-  testMatch: '**/friends.browser.ts',
+  testMatch: ['**/friends.browser.ts', '**/update.browser.ts'],
   use: { ...base.use, baseURL: page },
   webServer: [
     {

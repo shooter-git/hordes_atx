@@ -30,9 +30,16 @@ const files = [
 ]
 
 // Run the built classic worker against isolated CacheStorage doubles.
-function worker(source: string, stored: Set<string>, fail: boolean | 'transient' | 'persistent' = false) {
+// `stored`: each cache's files by address. `disk`: what the server has.
+type Stored = Map<string, Map<string, string>>
+const hit = (url: string, body: string) => ({
+  url,
+  clone: () => hit(url, body),
+  arrayBuffer: async () => new TextEncoder().encode(body).buffer,
+})
+function worker(source: string, stored: Stored, fail: boolean | 'transient' | 'persistent' = false, disk: (url: string) => string = () => 'v1') {
   const batches: Request[][] = []
-  const kept = new Map<string, Set<string>>()
+  const open: { url: string; visibilityState: string }[] = [{ url: scope, visibilityState: 'visible' }]
   let skipped = false
   const registration: { scope: string; waiting?: object } = { scope }
   const listeners: Record<string, (event: unknown) => void> = {}
@@ -40,6 +47,9 @@ function worker(source: string, stored: Set<string>, fail: boolean | 'transient'
   runInNewContext(source, {
     URL,
     Request,
+    crypto: globalThis.crypto,
+    btoa,
+    Uint8Array,
     setTimeout: (callback: () => void) => callback(),
     self: {
       async skipWaiting() {
@@ -50,6 +60,7 @@ function worker(source: string, stored: Set<string>, fail: boolean | 'transient'
         claim() {
           claimed = true
         },
+        matchAll: async () => open,
       },
       addEventListener(name: string, callback: (event: unknown) => void) {
         listeners[name] = callback
@@ -57,11 +68,13 @@ function worker(source: string, stored: Set<string>, fail: boolean | 'transient'
     },
     caches: {
       open(key: string) {
-        stored.add(key)
-        if (!kept.has(key)) kept.set(key, new Set())
-        const urls = kept.get(key)!
+        if (!stored.has(key)) stored.set(key, new Map())
+        const urls = stored.get(key)!
         return {
-          keys: async () => [...urls].map((url) => ({ url })),
+          keys: async () => [...urls.keys()].map((url) => ({ url })),
+          async put(url: string, a: ReturnType<typeof hit>) {
+            urls.set(url, new TextDecoder().decode(await a.arrayBuffer()))
+          },
           async addAll(batch: Request[]) {
             batches.push(batch)
             if (
@@ -70,15 +83,15 @@ function worker(source: string, stored: Set<string>, fail: boolean | 'transient'
             )
               throw new TypeError('Network request failed')
             if (fail === true && batches.length === 1) throw Error('quota exceeded')
-            for (const req of batch) urls.add(req.url)
+            for (const req of batch) urls.set(req.url, disk(req.url))
           },
         }
       },
-      keys: () => [...stored],
+      keys: () => [...stored.keys()],
       delete: (key: string) => stored.delete(key),
       match: async (url: string, options: { cacheName: string }) => {
-        assert.ok(stored.has(options.cacheName))
-        return url
+        const body = stored.get(options.cacheName)!.get(url)
+        return body === undefined ? undefined : hit(url, body)
       },
     },
   })
@@ -93,27 +106,28 @@ function worker(source: string, stored: Set<string>, fail: boolean | 'transient'
     return done
   }
   function load(path: string, init?: RequestInit) {
-    let result: Promise<string> | undefined
+    let result: Promise<{ url: string }> | undefined
     listeners.fetch({
       request: new Request(new URL(path, scope), init),
-      respondWith(p: Promise<string>) {
+      respondWith(p: Promise<{ url: string }>) {
         result = p
       },
     })
-    return result
+    return result?.then((a) => a.url)
   }
-  // One 'save' message, as src/install.ts sends them.
-  async function save() {
-    let answer: { left?: number; failed?: boolean } | undefined, done: Promise<void> | undefined
+  // One message, as src/install.ts sends them.
+  async function ask(data: string) {
+    let answer: { left?: number; failed?: boolean; taken?: boolean } | undefined, done: Promise<void> | undefined
     listeners.message({
-      data: 'save',
+      data,
       ports: [{ postMessage: (m: typeof answer) => (answer = m) }],
       waitUntil: (value: Promise<void>) => (done = value),
     })
     await done
     return answer!
   }
-  return { batches, phase, load, save, claimed: () => claimed, skipped: () => skipped, registration }
+  const save = () => ask('save')
+  return { batches, open, phase, load, save, take: () => ask('take'), claimed: () => claimed, skipped: () => skipped, registration }
 }
 
 test('standalone worker installs exact project assets and preserves the last complete build', async (t) => {
@@ -136,7 +150,7 @@ test('standalone worker installs exact project assets and preserves the last com
   }
   const source = build()
   assert.equal(build(), source)
-  const stored = new Set<string>()
+  const stored: Stored = new Map()
   const first = worker(source, stored)
   await first.phase('install')
   // Installing takes only what the menu needs, so an update is ready in
@@ -181,20 +195,21 @@ test('standalone worker installs exact project assets and preserves the last com
   for (const path of files.filter((path) => path.startsWith('sfx/')))
     assert.equal(await first.load(path), scope + path)
 
-  const [active] = stored
+  const [active] = stored.keys()
   const sibling = active.replace(encodeURIComponent(scope), encodeURIComponent(scope + 'other/'))
-  stored.add(sibling)
-  stored.add('unrelated')
-  writeFileSync(join(dir, 'skyline/tile.glb'), 'v2')
+  stored.set(sibling, new Map())
+  stored.set('unrelated', new Map())
+  for (const file of ['index.html', 'skyline/tile.glb']) writeFileSync(join(dir, file), 'v2')
+  const disk = (url: string) => readFileSync(join(dir, url.slice(scope.length)), 'utf8')
   const updated = build()
   assert.notEqual(updated, source)
   await assert.rejects(worker(updated, stored, true).phase('install'), /quota/)
-  assert.deepEqual([...stored], [active, sibling, 'unrelated'])
+  assert.deepEqual([...stored.keys()], [active, sibling, 'unrelated'])
   const interrupted = worker(updated, stored, 'persistent')
   await assert.rejects(interrupted.phase('install'), /Network request failed/)
   assert.equal(interrupted.batches.length, 3)
-  assert.deepEqual([...stored], [active, sibling, 'unrelated'])
-  const next = worker(updated, stored, 'transient')
+  assert.deepEqual([...stored.keys()], [active, sibling, 'unrelated'])
+  const next = worker(updated, stored, 'transient', disk)
   await next.phase('install')
   assert.equal(next.batches.length, 2)
   assert.deepEqual(
@@ -209,7 +224,21 @@ test('standalone worker installs exact project assets and preserves the last com
   next.registration.waiting = {}
   while ((await next.save()).left);
   assert.equal(stored.size, 4)
+  // Only what changed was downloaded: the page once cut off, then the tile.
+  assert.equal(next.batches.map((b) => b.map((r) => r.url.slice(scope.length)).join()).join(' '), 'index.html index.html skyline/tile.glb')
+  assert.equal(stored.get([...stored.keys()].at(-1)!)!.size, files.length)
+  // It takes over when the only page in view asks, not over another one.
+  next.open.push({ url: scope + 'index.html', visibilityState: 'visible' })
+  assert.deepEqual({ ...(await next.take()) }, { taken: false })
+  assert.equal(next.skipped(), false)
+  next.open[1].visibilityState = 'hidden'
+  assert.deepEqual({ ...(await next.take()) }, { taken: true })
+  assert.ok(next.skipped())
   delete next.registration.waiting
+  // The page left in the background still has the files of its own release.
+  await next.phase('activate')
+  assert.equal(stored.size, 4)
+  next.open.pop()
   await next.phase('activate')
   assert.equal(stored.size, 3)
   assert.ok(!stored.has(active) && stored.has(sibling) && stored.has('unrelated'))
@@ -223,15 +252,15 @@ test('A new release that took over before it was complete keeps the previous one
     writeFileSync(join(dir, file), 'v1')
   }
   writeWorker(dir)
-  const stored = new Set<string>()
+  const stored: Stored = new Map()
   const next = worker(readFileSync(join(dir, 'sw.js'), 'utf8'), stored)
   await next.phase('install')
-  const [own] = stored,
+  const [own] = stored.keys(),
     previous = own.slice(0, -64) + 'a'.repeat(64)
-  stored.add(previous)
+  stored.set(previous, new Map([[scope + 'assets/previous.js', 'old']]))
   await next.phase('activate')
   assert.ok(stored.has(previous))
   assert.equal(await next.load('assets/previous.js'), scope + 'assets/previous.js')
   while ((await next.save()).left);
-  assert.deepEqual([...stored], [own])
+  assert.deepEqual([...stored.keys()], [own])
 })
