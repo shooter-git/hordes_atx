@@ -2,11 +2,11 @@
 
 # Hordes ATX
 
-**[▶ Play now](https://shooter-git.github.io/hordes_atx/)** · [First run](#your-first-run) · [Controls](#controls) · [Play on your phone](#play-on-your-phone)
+**[▶ Play now](https://shooter-git.github.io/hordes_atx/)** · [First run](#your-first-run) · [Controls](#controls) · [Play with friends](#play-with-friends) · [Play on your phone](#play-on-your-phone)
 
 It’s 10 AM on Congress Avenue. The Capitol is straight ahead, the streets are full, and you’ve got **22 districts** to clear. Get the last infected off the map and keep Austin clear for **24 straight game hours**. One new arrival resets the clock.
 
-Single-player · First-person survival · Free to play · No account required
+Solo or up to four friends · First-person survival · Free to play · No account required
 
 | ![Street-level gameplay looking north on Congress Avenue](docs/play/downtown.jpg) | ![The district map showing infected counts and access points](docs/play/districts.jpg) |
 | --- | --- |
@@ -32,6 +32,16 @@ Single-player · First-person survival · Free to play · No account required
 **Watch the traffic lights.** Red signals flash once a second until 10 AM on day two. When the grid goes down, streetlights, shop windows and the Capitol go dark. Your headlamp still works. Saving and resuming preserves the outage.
 
 > **Playing tonight?** Choose **Settings → Game clock → 30×**. Each game hour takes two real minutes, so the final hold takes 48 minutes. At the default 2× it takes 12 hours. Pausing stops the clock.
+
+## Play with friends
+
+Up to four people can share a run, with no account.
+
+1. Choose **Play with friends** on the main menu, then **Invite friends**. Already playing? Pause and choose **Invite friends**.
+2. Someone beside you can scan the QR code. For anyone else, send the link or read out the eight-character code.
+3. Friends open the link and join. Everyone needs the same version of the game, so reload if it says yours is older.
+
+There’s no chat, and names come from a list. If whoever is running the game leaves, someone else carries it on. Whoever invited you can lock the room or remove a player.
 
 ## Controls
 
@@ -180,7 +190,7 @@ Launch the new icon while online. Wait for **Offline ready** on the main menu be
 
 Cross Lady Bird Lake, walk the Capitol grounds or head north past Littlefield Fountain to the UT Tower. On the west side, follow the water past the Central Library to the Pfluger pedestrian bridge. Keep going up the south bank to Barton Creek and [Zilker Park](docs/zilker.md), where the Great Lawn looks back at the whole skyline and the holiday tree lights at dusk.
 
-This is a **playable development build**. The map uses public survey data alongside estimated facades and fictional interiors. Multiplayer and cloud saves aren’t available. [See how Austin was built](ACCURACY.md) · [Known issues](POLISH.md) · [Credits](CREDITS.md)
+This is a **playable development build**. The map uses public survey data alongside estimated facades and fictional interiors. Cloud saves aren’t available. [See how Austin was built](ACCURACY.md) · [Known issues](POLISH.md) · [Credits](CREDITS.md)
 
 ## Credits
 
@@ -194,4 +204,4 @@ With Node 22, npm and Git LFS installed, run `git lfs pull` followed by `npm ins
 
 For Blender, use meters, +Y up and −Z forward. Name collision meshes with the `_col` suffix and use `spawn_*`, `entry_*`, `roof_*`, `weapon_*` and `vehicle_*` for placement empties.
 
-[Development log](PROGRESS.md) · [Assets and licenses](ASSETS.md) · [Map pipeline](pipeline/README.md) · [Co-op plans](docs/coop.md)
+[Development log](PROGRESS.md) · [Assets and licenses](ASSETS.md) · [Map pipeline](pipeline/README.md) · [How co-op works](docs/coop.md)
