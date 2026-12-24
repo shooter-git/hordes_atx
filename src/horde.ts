@@ -544,6 +544,7 @@ export class Horde extends T.Group{
  private near:T.SkinnedMesh[][]=shirts.map(()=>[])
  // The other players, and what makes them: fetched when there is one.
  private others=new Map<string,Survivor>()
+ private heart=new T.Vector3()
  private maker?:typeof import('./survivors')
  private fetching=false
  private renderer?:T.WebGLRenderer
@@ -655,10 +656,15 @@ export class Horde extends T.Group{
     return street?.height(x,z,y)??y
    }
    const away=Math.sqrt(poses(q,p))/magnification
-   o.update(q,{dt,events:frame?.events??[],away,small:quality===0||this.small,level:street?.height(q.x,q.z,q.y)??q.y,floor,craft,model:craft&&frame?.model(craft),seat:craft&&frame?.seat(craft,q)})
+   // Whoever they help, as drawn; you yourself, the one who isn't, by your eyes.
+   const mate=q.helping?sim.state.players[q.helping]:undefined,flat=!!mate&&mate.hp<=0
+   const at=mate&&(this.others.get(mate.id)?.heart??this.heart.set(mate.x,mate.y+(flat?.3:1.25),mate.z))
+   o.update(q,{dt,events:frame?.events??[],away,small:quality===0||this.small,level:street?.height(q.x,q.z,q.y)??q.y,floor,craft,friend:at&&{at,down:flat},model:craft&&frame?.model(craft),seat:craft&&frame?.seat(craft,q)})
    o.visible=away<900&&(!view||view.intersectsSphere(this.bounds.set(this.obj.position.copy(o.position).setY(o.position.y+1),2.4)))
    // The dark under a sole that is down (src/contact.ts).
-   if(street&&!q.vy&&q.hp>0)for(const f of o.gait.feet)if(f.t>=1)this.soles.push({x:f.x,y:f.y,z:f.z,yaw:f.yaw,scale:1,opacity:1-Math.min(1,Math.abs(f.tilt)*1.4)})
+   const lies=o.touches.some(c=>c.wide)
+   if(street&&!q.vy)for(const c of o.touches)if(c.wide)this.soles.push({x:c.at.x,y:street.height(c.at.x,c.at.z,o.position.y),z:c.at.z,yaw:-o.rotation.y,scale:c.wide,opacity:1/Math.sqrt(c.wide)})
+   if(street&&!q.vy&&q.hp>0&&!lies)for(const f of o.gait.feet)if(f.t>=1)this.soles.push({x:f.x,y:f.y,z:f.z,yaw:f.yaw,scale:1,opacity:1-Math.min(1,Math.abs(f.tilt)*1.4)})
   }
   for(const [id,o] of this.others)if(!here.has(id)){this.remove(o);o.dispose();this.others.delete(id)}
  }

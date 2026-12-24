@@ -44,7 +44,7 @@ import {lawnRise} from './sanAntonioPlan'
 import type { World } from './world'
 import { gear, kitBody, kitByName, kitIds, kitName, kits, kitSites, mariachi, mariachiSite, modes, type Kit } from './upgrades'
 export { gear, kitName, kits, kitSites, mariachi, modes, modeName, type Kit } from './upgrades'
-export type Role='runner'|'marksman'|'clearer'
+export type Role='runner'|'marksman'|'clearer'|'medic'|'mechanic'|'demolitionist'
 // power: the paramotor's throttle or the balloon's burner, on a control of its own.
 export type Command={power?:boolean,arm?:number,forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean,descend?:boolean,hold?:boolean}
 export type Pos={x:number,y:number,z:number}
@@ -100,7 +100,7 @@ export type Gun={ammo:number,reserve:number,reload:number,cooldown:number}
 // The balloon's: bombs on the rack, salvos in the battery, and one going up:
 // rockets still to go, seconds to the next, and the side they leave from.
 export type Salvo={left:number,wait:number,side:number}
-export type Vehicle=Body & {alarmed?:boolean,name:string,driver:string,air?:Airframe,wing?:Wing,bag?:Bag,
+export type Vehicle=Body & {mend?:number,alarmed?:boolean,name:string,driver:string,air?:Airframe,wing?:Wing,bag?:Bag,
  kits?:Partial<Record<Kit,boolean>>,fitting?:{kit:Kit,by:string,t:number},mode?:string,trigger?:boolean,
  water?:number,foam?:number,flares?:number,bombs?:number,shells?:number,salvo?:Salvo,can?:boolean,lights?:boolean,lamp?:boolean,grill?:boolean,cargo?:boolean,
  jingle?:boolean,runaway?:number,dust?:number,dusting?:boolean,
@@ -165,8 +165,24 @@ export const restock=1
 // farther and a breach is this much larger, building up over this many
 // seconds, but never past this many of them within this distance.
 export const helpUp='Hold to help up'
+export const patchUp='Hold to patch up'
 type Chance={label:string,run:()=>void,info?:boolean}
 export const rescue={time:40,reach:2.2,hold:4,hp:40}
+// What the last three classes can do. Medic: helps up this many times as fast
+// and to this health, heals themself this soon (seconds of being hurt left)
+// and this often (ticks a point), and others at this rate (ticks a point).
+// Mechanic: standing beside a vehicle mends it (ticks a point), a wreck in
+// this many seconds to this much, and what they ride in takes this share of
+// its damage. Demolitionist: blasts reach this much farther, a pipe bomb is
+// ready every so many seconds up to this many, and sprinting is slower.
+export const trades={
+ medic:{speed:2,hp:70,hurt:2,own:6,others:5},
+ mechanic:{own:12,wreck:15,hull:35,damage:.65,speed:2},
+ demolitionist:{blast:1.25,every:20,carry:6,sprint:6.6},
+}
+const bombs='Pipe bomb'
+const classOf=(role:unknown):Role=>Object.hasOwn(catalog.roles,role as string)?role as Role:'runner'
+const kitOf=(role:Role):Item[]=>catalog.roles[role].map(name=>name===bombs?{...item(name),ammo:trades.demolitionist.carry}:item(name))
 const company={senses:.12,breach:.3,settle:120,near:220,most:220}
 // Vehicle-mounted guns are never carried. M249: 200-round belt, about 750
 // rounds a minute, 5.56 mm at 915 m/s, 800 m area-target range, five-second
@@ -465,7 +481,7 @@ export class Simulation extends City{
   for(const [i,id] of ids.entries()){
    const a=origin.roof?origin:offset(origin,origin.yaw,0,i*1.4)
    const spot=origin.roof?a:this.free(a.x,a.z)
-   const p:Player={...body(id,spot,origin.yaw),roof:origin.roof,pitch:choice.id==='shores'?-.205:0,role,gear:catalog.roles[role].map(item),slot:0,aim:false,kills:0,cooldown:0,reload:0,vehicle:'',vy:0,hurt:0,idle:0}
+   const p:Player={...body(id,spot,origin.yaw),roof:origin.roof,pitch:choice.id==='shores'?-.205:0,role,gear:kitOf(role),slot:0,aim:false,kills:0,cooldown:0,reload:0,vehicle:'',vy:0,hurt:0,idle:0}
    if(choice.perk)p.perk=choice.perk
    for(const [name,extra] of choice.gear as [string,number][]){
     const held=p.gear.find(w=>w.name===name)
@@ -769,7 +785,8 @@ export class Simulation extends City{
  // given and the shots in flight; the run's owner sends it everything else.
  puppet=false
  /** Brings a player into the run beside another (or at the start), fresh. */
- join(id:string,role:Role,beside?:string){
+ join(id:string,wanted:Role,beside?:string){
+  const role=classOf(wanted)
   const s=this.state
   const living=Object.values(s.players).filter(p=>p.id!==id&&p.hp>0)
   const anchor=(beside?s.players[beside]:undefined)??living[0]
@@ -789,7 +806,7 @@ export class Simulation extends City{
    spot=origin.roof?origin:this.free(origin.x,origin.z)
    roof=origin.roof
   }
-  const p:Player={...body(id,spot,yaw),roof,pitch:0,role,gear:catalog.roles[role].map(item),slot:0,aim:false,kills:0,cooldown:0,reload:0,vehicle:'',vy:0,hurt:0,idle:0}
+  const p:Player={...body(id,spot,yaw),roof,pitch:0,role,gear:kitOf(role),slot:0,aim:false,kills:0,cooldown:0,reload:0,vehicle:'',vy:0,hurt:0,idle:0}
   this.leave(id)
   s.players[id]=p
   this.stale=true
@@ -810,7 +827,7 @@ export class Simulation extends City{
  restore(id:string,was:Guest){
   const s=this.state,p=s.players[id],{role,hp,gear,slot,kills,perk,carry}=was
   if(!p)return
-  Object.assign(p,{role,hp,gear,slot,kills})
+  Object.assign(p,{role:classOf(role),hp,gear,slot,kills})
   if(perk)p.perk=perk
   if(!carry)return
   if(kitNames.has(carry)){
@@ -1541,9 +1558,37 @@ export class Simulation extends City{
  // do here as well, it is the friend if that is where this player looks.
  private interaction(p:Player):Chance|undefined{
   const friend=this.fallenBy(p),help={label:helpUp,run:()=>{}}
-  if(!friend)return this.chance(p)
+  if(!friend)return this.trade(p)
   const facing=dist(p,friend)<.6?p.pitch<-.5:Math.cos(Math.atan2(friend.x-p.x,p.z-friend.z)-p.yaw)>.6
   return facing||p.helping===friend.id?help:this.chance(p)??help
+ }
+ // What a medic or a mechanic can do here, along with the rest.
+ private trade(p:Player):Chance|undefined{
+  const hurt=p.role==='medic'?this.patient(p):undefined,rest=this.chance(p)
+  if(hurt&&(!rest||p.helping===hurt.id||Math.cos(Math.atan2(hurt.x-p.x,p.z-hurt.z)-p.yaw)>.9))return {label:patchUp,run:()=>{}}
+  const v=p.role==='mechanic'?this.mendable(p):undefined
+  if(!v)return rest
+  const text=(v.hp>0?'repairing ':'repairing the wreck ')+Math.floor(v.hp>0?v.hp:(v.mend??0)/trades.mechanic.wreck*100)+'%'
+  return rest?{...rest,label:rest.label+' · '+text}:{label:called(v)+' · '+text,run:()=>{},info:true}
+ }
+ // A friend on their feet who could do with a medic.
+ patient(p:Player){
+  if(p.vehicle||p.seat||p.held||p.rig&&p.rig.phase!=='spent')return
+  let best:Player|undefined
+  for(const q of Object.values(this.state.players))
+   if(q.hp>0&&q.hp<100&&q!==p&&!q.vehicle&&!q.seat&&q.inside===p.inside&&sameLevel(p,q)&&dist(p,q)<rescue.reach&&(!best||q.hp<best.hp))best=q
+  return best
+ }
+ // The damaged vehicle a mechanic stands beside, with both hands free.
+ private mendable(p:Player){
+  if(p.hp<=0||p.vehicle||p.seat||p.held||p.inside||p.helping||p.rig&&p.rig.phase!=='spent')return
+  let best:Vehicle|undefined,gap=1.6
+  for(const v of this.state.vehicles){
+   if(v.hp>=100||v.bag||v.runaway||v.slung||Math.abs(v.speed)>.5||Math.abs(p.x-v.x)>8||Math.abs(p.z-v.z)>8||!sameLevel(p,v)||v.air&&(!v.air.landed||v.air.salvage!==undefined))continue
+   const g=hullGap(v,p.x,p.z)
+   if(g<gap){best=v;gap=g}
+  }
+  return best
  }
  private chance(p:Player):Chance|undefined{
   if(p.held)return {label:(p.held.ledge?'Pull yourself up · ':'Tear free · ')+Math.min(99,Math.floor(p.held.grip*100))+'%',run:()=>this.heave(p.held!)}
@@ -1584,7 +1629,11 @@ export class Simulation extends City{
    const i=p.gear.findIndex(w=>w.name===pick.name)
    const loot=item(pick.name)
    if(i===-1)p.gear.push(loot)
-   else {loot.reserve+=p.gear[i].reserve;p.gear[i]=loot}
+   else {
+    loot.reserve+=p.gear[i].reserve
+    if(p.role==='demolitionist'&&loot.name===bombs)loot.ammo=Math.max(p.gear[i].ammo,Math.min(trades.demolitionist.carry,p.gear[i].ammo+loot.ammo))
+    p.gear[i]=loot
+   }
    p.slot=i===-1?p.gear.length-1:i;p.reload=0
    s.pickups.splice(s.pickups.indexOf(pick),1)
    this.fx('pickup',p,pick.name)
@@ -1682,7 +1731,7 @@ export class Simulation extends City{
     this.fx('pickup',p,batteryPack)
    }}
    const job=this.repairJob(craft)
-   if(job&&air.mechanic!==p.id)return {label:(craft.hp>0?'Repair ':'Field-repair ')+craft.name,run:()=>{air.mechanic=p.id}}
+   if(job&&air.mechanic!==p.id&&p.role!=='mechanic')return {label:(craft.hp>0?'Repair ':'Field-repair ')+craft.name,run:()=>{air.mechanic=p.id}}
   }
   // A crate on the ground can be broken open on foot for its spare pack.
   const crate=s.pickups.find(a=>a.name===ammoCrate&&!a.inside&&sameLevel(p,a)&&dist(p,a)<2.6)
@@ -1846,14 +1895,42 @@ export class Simulation extends City{
    if(!up)p.down=0
    if(!p.down){delete p.help;continue}
    // The time stands still while a friend is at it.
-   if(players.some(q=>q.hp>0&&q.helping===p.id)){
-    p.help=(p.help??0)+dt
+   const by=players.filter(q=>q.hp>0&&q.helping===p.id)
+   if(by.length){
+    const medic=by.some(q=>q.role==='medic')
+    p.help=(p.help??0)+dt*(medic?trades.medic.speed:1)
     if(p.help<rescue.hold)continue
-    p.hp=rescue.hp;p.hurt=4
+    p.hp=medic?trades.medic.hp:rescue.hp;p.hurt=4
     delete p.down;delete p.help
    }else{
     p.down=decay(p.down)
     if(p.help&&!(p.help=Math.max(0,p.help-2*dt)))delete p.help
+   }
+  }
+ }
+ // What a class does for others, or in time: only where the run is kept.
+ private ply(players:Player[]){
+  const {tick}=this.state,{medic,mechanic,demolitionist}=trades
+  for(const p of players){
+   if(p.hp<=0)continue
+   if(p.role==='medic'&&p.helping&&tick%medic.others===0){
+    const q=this.state.players[p.helping]
+    if(q?.hp>0)q.hp=Math.min(100,q.hp+1)
+   }else if(p.role==='mechanic'&&!p.cooldown&&!p.reload&&p.hurt<=3.5){
+    const v=this.mendable(p)
+    if(!v)continue
+    if(tick%45===0)this.fx('reload',p,'Repair')
+    if(v.hp>0){
+     if(tick%mechanic.own===0&&(v.hp=Math.min(100,v.hp+1))===100)this.fx('pickup',p,'Note:'+called(v)+' repaired')
+    }else if((v.mend=(v.mend??0)+dt)>=mechanic.wreck){
+     v.hp=mechanic.hull
+     delete v.mend
+     this.fx('pickup',p,'Note:'+called(v)+' runs again')
+    }
+   }else if(p.role==='demolitionist'&&tick%(demolitionist.every*60)===0){
+    const some=p.gear.find(g=>g.name===bombs)
+    if(!some)p.gear.push({name:bombs,ammo:1,reserve:0})
+    else if(some.ammo<demolitionist.carry)some.ammo++
    }
   }
  }
@@ -1902,7 +1979,7 @@ export class Simulation extends City{
  }
  private blast(p:Player,a:Pos,name:string){
   this.fx('blast',{...at(a),id:p.id},name)
-  const w=arms(name),r=w?.radius??9,hurt=w?.damage??300
+  const w=arms(name),r=(w?.radius??9)*(w&&p.role==='demolitionist'?trades.demolitionist.blast:1),hurt=w?.damage??300
   for(const m of this.state.zombies){
    const d=Math.hypot(m.y-a.y,dist(m,a))
    if(d<r && m.inside===p.inside&&
@@ -1934,6 +2011,7 @@ export class Simulation extends City{
    this.sound('car:'+v.id,'car',v,{...at(v),y:v.y+1})
   }
   if(fitted(v,'armor'))amount*=gear.armor.damage
+  if([v.driver,...v.riders??[]].some(id=>this.state.players[id]?.role==='mechanic'))amount*=trades.mechanic.damage
   // Run-flats keep a crashed car going: a crash never takes the last of it.
   if(crash&&fitted(v,'runflat')){v.hp=Math.max(Math.min(v.hp,gear.runflat.floor),v.hp-amount*gear.runflat.crash);return}
   v.hp=Math.max(0,v.hp-amount)
@@ -3054,7 +3132,8 @@ export class Simulation extends City{
    return
   }
   // Both hands on a friend: not while shooting.
-  const friend=c.hold&&!c.fire&&!v&&this.interaction(p)?.label===helpUp?this.fallenBy(p):undefined
+  const does=c.hold&&!c.fire&&!v?this.interaction(p)?.label:''
+  const friend=does===helpUp?this.fallenBy(p):does===patchUp?this.patient(p):undefined
   if(friend){p.helping=friend.id;c={...c,aim:false}}
   else if(p.helping)delete p.helping
   if(c.use){const interaction=this.interaction(p);if(interaction&&!((openCraft(v)||seat?.bag)&&interaction.info)){interaction.run();return}}
@@ -3094,7 +3173,7 @@ export class Simulation extends City{
   const held=p.held
   const f=held?0:clamp(c.forward??0),r=held?0:clamp(c.right??0)
   const wet=!p.inside&&!p.roof&&this.swimming(p)
-  const top=wet?2.85:(p.aim?2.3:c.sprint?(p.role==='runner'?9.1:7.2):4.6)*feelOf(p.gear[p.slot].name).carry
+  const top=wet?2.85:(p.aim?2.3:c.sprint?(p.role==='runner'?9.1:p.role==='demolitionist'?trades.demolitionist.sprint:7.2):4.6)*feelOf(p.gear[p.slot].name).carry
   const d=top*pace(s.slicks,p)*dt/Math.max(1,Math.hypot(f,r))
   const a=offset(p,p.yaw,f*d,r*d)
   const x=p.x,z=p.z
@@ -3131,7 +3210,8 @@ export class Simulation extends City{
   if(p.speed>.2&&s.tick%(c.sprint?18:27)===0&&p.vy===0)this.fx('step',p,wet?'water':'street')
   }
   // A field medic heals three times as fast.
-  if(!p.hurt&&s.tick%(p.perk==='medic'?4:12)===0)p.hp=Math.min(100,p.hp+1)
+  const medic=p.role==='medic'
+  if(p.hurt<=(medic?trades.medic.hurt:0)&&s.tick%(p.perk==='medic'?medic?3:4:medic?trades.medic.own:12)===0)p.hp=Math.min(100,p.hp+1)
   // No room to swing a club in a cabin.
   this.handle(p,c,!!seat?.bag||cabined(seat,p))
  }
@@ -4000,7 +4080,7 @@ export class Simulation extends City{
   if(b.mender){
    const m=s.players[b.mender]
    if(!m||m.hp<=0||m.vehicle||m.seat||!b.landed||!b.leak){delete b.mender;delete b.patch}
-   else if(dist(m,v)<service.reach+.8&&sameLevel(m,v)&&m.hurt<=3.5&&(b.patch=(b.patch??0)+dt)>=balloonSpec.patch){
+   else if(dist(m,v)<service.reach+.8&&sameLevel(m,v)&&m.hurt<=3.5&&(b.patch=(b.patch??0)+dt*(m.role==='mechanic'?trades.mechanic.speed:1))>=balloonSpec.patch){
     delete b.mender;delete b.patch
     b.leak=0;v.hp=100
     this.fx('pickup',m,'Note:The envelope is sound again')
@@ -4554,6 +4634,7 @@ export class Simulation extends City{
   this.wave()
   this.restock()
   this.upkeep()
+  this.ply(players)
   this.kitUpkeep()
   if(this.stale)this.wake(players)
   this.hushed.clear()

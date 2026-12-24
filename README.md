@@ -14,7 +14,7 @@ Solo or up to four friends · First-person survival · Free to play · No accoun
 
 ## Your first run
 
-1. **Pick a loadout.** Choose **Runner** for speed, **Marksman** for rooftops or **Clearer** for tight spaces. Hit **New game**.
+1. **Pick a loadout.** Choose **Runner** for speed, **Marksman** for rooftops, **Clearer** for tight spaces, **Medic** to heal, **Mechanic** to keep vehicles going or **Demolitionist** for bigger blasts. Hit **New game**.
 2. **Start with one district.** Open **Map**, select a numbered marker or district name, then follow the bearing and distance on your HUD. Look for orange entrance canopies. Inside, the far end leads to the roof where available.
 3. **Watch the wave count.** Infected follow noise. Nine waves can bring them back through the creeks, drains, lakeshore and underpasses. The gaps between waves get shorter at night.
 4. **Hold the whole city.** A clear district is progress. The 24-hour streak starts when the citywide count hits zero.
