@@ -42,13 +42,18 @@ test('All installed effects match the bank and have a reviewed source', () => {
       const path = take.file
       const number = path.match(/^x\/bsb-(\d{4})\.ogg$/)?.[1]
       const sample = path.match(/^x\/fs-(\d+)\.mp3$/)?.[1]
-      if (sample || number) used.add(path.slice(2))
+      const film = /^x\/(sse|usc)-[a-z0-9-]+\.flac$/.test(path)
+      if (sample || number || film) used.add(path.slice(2))
       if (number) {
         assert.ok(bsb.includes('-s' + number + '.html)'), path)
         assert.ok(downloads.get(path.slice(2))?.startsWith('https://bigsoundbank.com/'), path)
       } else if (sample) {
         assert.ok(recordings.includes('/sounds/' + sample + '/'), path)
         assert.ok(downloads.get(path.slice(2))?.startsWith('https://cdn.freesound.org/'), path)
+        assert.match(take.sha256 ?? '', /^[0-9a-f]{64}$/)
+      } else if (film) {
+        const item = downloads.get(path.slice(2))?.match(/^https:\/\/archive\.org\/download\/(\w+)\//)?.[1]
+        assert.ok(item && docs('impact-recordings').includes('https://archive.org/details/' + item + ')'), path)
         assert.match(take.sha256 ?? '', /^[0-9a-f]{64}$/)
       } else {
         assert.match(path, /^x\/firearms\/Prepared SFX Library\//)

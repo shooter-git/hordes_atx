@@ -28,9 +28,9 @@ try{
   const sound=new window.client.Sound()
   sound.start()
   await sound.loaded
-  const player={id:'p1',x:0,y:4,z:0,yaw:0,inside:'',speed:5}
+  const player={id:'p1',x:0,y:4,z:0,yaw:0,inside:'',speed:5,hp:100,gear:[],slot:0}
   const crowd=Array.from({length:12},(_,i)=>({...player,id:'z'+i,hp:90,z:-i-4,x:i*.32}))
-  const sim={visible:()=>true,state:{hours:9,sectors:[{x:1,z:1,name:'Congress'}],zombies:crowd,vehicles:[]}}
+  const sim={visible:()=>true,state:{hours:9,sectors:[{x:1,z:1,name:'Congress'}],zombies:crowd,vehicles:[],players:{p1:player}}}
   for(let i=0;i<1440;i++){
    now=i/60
    const events=[]

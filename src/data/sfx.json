@@ -28,6 +28,8 @@
  "fire": 3,
  "breach": 4,
  "crash": 4,
+ "crash-bump": 4,
+ "crash-scrap": 4,
  "zombie-growl": 12,
  "zombie-attack": 6,
  "zombie-death": 4,

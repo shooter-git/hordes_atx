@@ -207,6 +207,12 @@ def head_field(b, step=0.0016):
     for s, k in torso_shapes(b)[4:]:
         if s[1][1] > 1.44 and s[0][1] < 1.6:
             f.add(s, k)
+    if b.get('living'):
+        # The muscles up the back of the neck, to the base of the skull: seen
+        # from behind, a head without them stands out over a hollow.
+        thin = 1 - 0.10 * b['female']
+        f.add(bone((0, 1.490, 0.020), (0, 1.628, 0.024), 0.047 * thin, 0.046 * thin), 0.022)
+        both(bone((0.024, 1.500, 0.030), (0.027, 1.622, 0.030), 0.034 * thin, 0.036 * thin), 0.018)
     f.add(ball((0, 1.672, -0.004), (0.0735, 0.083, 0.094)), 0.03)
     f.add(ball((0, 1.685, -0.040), (0.063, 0.058, 0.066)), 0.03)
     f.add(ball((0, (EYE_Y + cy) / 2 + 0.012, -0.046), (ck * 0.82, 0.070, 0.050)), 0.04)

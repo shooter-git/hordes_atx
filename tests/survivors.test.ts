@@ -116,6 +116,17 @@ test('alone, nobody else is fetched', async () => {
   assert.equal(asked, 1)
 })
 
+test('every head is closed at the back: no point is dragged through to the other side', () => {
+  const at = parts.bodies.get('head_head')!.geometry.attributes.position
+  parts.heads.forEach((head, face) => {
+    for (let i = 0; i < at.count; i++) {
+      if (at.getZ(i) < 0.045 || at.getY(i) < 1.5) continue
+      const moved = Math.hypot(head.shift[i * 3], head.shift[i * 3 + 1], head.shift[i * 3 + 2])
+      assert.ok(moved < 0.02, `head ${face}, point ${i} at ${[at.getX(i), at.getY(i), at.getZ(i)].map((v) => v.toFixed(3))}: ${(moved * 1000).toFixed(0)} mm away`)
+    }
+  })
+})
+
 test('every person is whole, weighted and light enough', () => {
   for (const who of people.keys()) {
     const id = Array.from({ length: 200 }, (_, i) => 'x' + i).find((x) => personOf(x).index === who)!

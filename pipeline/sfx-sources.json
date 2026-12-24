@@ -810,35 +810,101 @@
  "crash": {
   "variants": [
    {
-    "file": "x/bsb-1776.ogg",
-    "start": 0.029,
-    "duration": 0.982,
-    "sha256": "d616c82d7106a99456da48ca5d88e2ec909f3edb7d78c947b3a93f4b0f8aa5eb"
+    "file": "x/sse-heavy-automobile-crash.flac",
+    "start": 0.29,
+    "duration": 1.7,
+    "sha256": "895ac62428e4bea657907161636a51224f719b34a69ae66e3b8133f354b59ee7"
    },
    {
-    "file": "x/bsb-1777.ogg",
-    "start": 0.039,
-    "duration": 0.698,
-    "sha256": "d572b03552cedee7433c0a6e76170962c439707d00fa8bf1f2fe0bfb37a7fb22"
+    "file": "x/sse-big-auto-crash-glass.flac",
+    "start": 0.03,
+    "duration": 1.6,
+    "sha256": "5d5afca5ed8f9534a69650af9084a12a84357acec632f13f47d073c822daf914"
    },
    {
-    "file": "x/bsb-1778.ogg",
-    "start": 0.072,
-    "duration": 0.41,
-    "sha256": "2b7b092276ebfa7b86c01795fe322cdca72dce10c12ee757a1e7b7d0f3aa6084",
-    "gain": 1
+    "file": "x/sse-heavy-short-crash.flac",
+    "start": 0.28,
+    "duration": 1.45,
+    "sha256": "2ec2747788da94963c25c0578788de0f50f2248d6dfe140706f812bc56322bd3"
    },
    {
-    "file": "x/bsb-1771.ogg",
-    "start": 0.04,
-    "duration": 0.412,
-    "sha256": "d743a17444a6941880af65162f59dcfe3356ef4e3f577efb91cc53547295baf1",
-    "gain": -5.1
+    "file": "x/sse-car-crashes-four.flac",
+    "start": 0.48,
+    "duration": 1.75,
+    "sha256": "ff93404b7c37f11e36964d23e9fb6fca76fc89f6cafb22077884368b031ce84a"
    }
   ],
-  "threshold": -43,
+  "threshold": -40,
   "peak": -2.6,
-  "drive": 6
+  "filter": "highpass=f=45",
+  "drive": 5,
+  "fade": 0.7
+ },
+ "crash-bump": {
+  "variants": [
+   {
+    "file": "x/sse-sideswipe-fender.flac",
+    "start": 0,
+    "duration": 0.6,
+    "sha256": "30a423499c262a33efca394a0a3c907c3f2d5b1240b842c8cc3156b4fc46c442"
+   },
+   {
+    "file": "x/sse-sideswipe-fender.flac",
+    "start": 1.13,
+    "duration": 0.8,
+    "sha256": "30a423499c262a33efca394a0a3c907c3f2d5b1240b842c8cc3156b4fc46c442"
+   },
+   {
+    "file": "x/sse-crash-metal.flac",
+    "start": 0.48,
+    "duration": 0.75,
+    "sha256": "bc80aef94c0766a30251f6fb34ce85e5040babd81b4cae5b9f32ce63d2bc48d4"
+   },
+   {
+    "file": "x/sse-two-cars-foley.flac",
+    "start": 0.06,
+    "duration": 0.95,
+    "sha256": "17a803d699ed53111e73ade6a296f7e7d3fab3996dfb8038bfc6e600da07cc00"
+   }
+  ],
+  "threshold": -40,
+  "peak": -2.6,
+  "filter": "highpass=f=45",
+  "drive": 4,
+  "fade": 0.25
+ },
+ "crash-scrap": {
+  "variants": [
+   {
+    "file": "x/sse-phone-booths.flac",
+    "start": 2.82,
+    "duration": 0.75,
+    "sha256": "08b2033999e28566bceef7d71aedbd5f92151817f905d6e9d16d9b370a06d439"
+   },
+   {
+    "file": "x/sse-phone-booths.flac",
+    "start": 3.68,
+    "duration": 0.8,
+    "sha256": "08b2033999e28566bceef7d71aedbd5f92151817f905d6e9d16d9b370a06d439"
+   },
+   {
+    "file": "x/sse-hits-trash-can.flac",
+    "start": 1.94,
+    "duration": 0.85,
+    "sha256": "f5ed4926b777e6e24399eb8066095dbd392e46d7d2f3422d8eb559bb5bb3f807"
+   },
+   {
+    "file": "x/usc-g26-08-garbage-cans.flac",
+    "start": 7.33,
+    "duration": 0.85,
+    "sha256": "8a46d8185071efc710b717b87fb37386e71aeaa56122444316bb85a9b132fb65"
+   }
+  ],
+  "threshold": -40,
+  "peak": -2.6,
+  "filter": "highpass=f=45",
+  "drive": 4,
+  "fade": 0.3
  },
  "zombie-growl": {
   "variants": [
