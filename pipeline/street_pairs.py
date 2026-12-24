@@ -4,8 +4,9 @@
     node bench/survey.mjs <dist> <shots> High --size=960x720 $(cat raw/real-austin/photos/K8/places.txt)
     python pipeline/street_pairs.py --sheet K8 <shots>
 
-For each block front in a square it takes the newest photograph that looks at
-its middle. Pictures, credits and sheets stay in raw/real-austin/photos: they
+For each block front in a square it takes the best photograph from the last
+year, and none from before any building work there: an old picture is no
+reference. Pictures, credits and sheets stay in raw/real-austin/photos: they
 are for looking at, and nothing in the game is made from them. See
 street_photos.py, which finds out where the photographs are.
 """
@@ -21,7 +22,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy.spatial import cKDTree
 
-from street_photos import faces, kept
+from street_photos import faces, kept, last_change, today
 
 fields = 'id,captured_at,creator,thumb_1024_url,camera_parameters,camera_type,width,height,computed_rotation,quality_score'
 
@@ -36,7 +37,8 @@ def choose(square):
     rows = [(k, *v) for k, v in json.loads(kept.read_bytes()).items() if v[2] is not None and not v[4]]
     where, look = np.array([r[1:3] for r in rows]), np.radians([r[3] for r in rows])
     look = np.c_[np.sin(look), -np.cos(look)]
-    year = np.array([1970 + r[4] / 31556952 for r in rows])
+    day = np.array([r[4] / 86400 for r in rows])
+    last = last_change()
     tree = cKDTree(where)
     for i, road, line, out, points in faces():
         middle = line.interpolate(.5, normalized=True)
@@ -51,10 +53,9 @@ def choose(square):
             far = np.linalg.norm(to, axis=1)
             to /= np.maximum(far, .1)[:, None]
             turn, face = (to * look[near]).sum(1), to @ n
-            good = (far > 6) & (face > .3) & (turn > .82)
+            good = (far > 6) & (face > .3) & (turn > .82) & (day[near] > max(today() - 366, last(p, n)))
             if good.any():
-                # Two years newer is worth as much as a view a third squarer.
-                score = np.where(good, year[near] / 6 + face + turn, -9)
+                score = np.where(good, face + turn, -9)
                 k = int(score.argmax())
                 if best is None or score[k] > best[0]:
                     best = float(score[k]), rows[near[k]]
@@ -99,6 +100,8 @@ def fetch(square):
 def sheet(square, shots):
     folder, font = kept.parent / square, ImageFont.load_default(18)
     rows = json.loads((folder / 'pairs.json').read_bytes())
+    # Nothing can be judged from a picture taken at night.
+    rows = [r for r in rows if np.asarray(Image.open(folder / f"{r['id']}.jpg").convert('L')).mean() > 60]
     for part in range(0, len(rows), 6):
         some = rows[part:part + 6]
         page = Image.new('RGB', (1650, 440 * ((len(some) + 1) // 2)), (20, 20, 22))

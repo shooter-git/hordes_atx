@@ -85,6 +85,23 @@ for f in json.loads((root / 'raw/real-austin/cover25.json').read_bytes()):
             layers[kind].append(shape)
 
 
+# Sites torn down, or with a building begun or finished, since the survey was
+# flown, from the City's permits as read on 24 December 2026. What was surveyed
+# there is no longer proof of what is there, so nothing is laid within 12 m.
+changed = [
+    (-723, 1514),  # 127 S 1st: permitted July 2025, no current picture found
+    (32, 1387), (78, 1070),  # the convention center, being rebuilt until 2029
+    (-732, 847),  # 401 W 4th, finished 2025
+    (106, 1717), (168, 1537), (136, 1592), (103, 2082),  # Rainey Street
+    (349, 974), (-3, 968), (-523, 806),  # 512 Sabine, 311 E 5th, 415 Lavaca
+    (-943, -91), (-600, -311),  # 812 W 11th, 607 W 14th
+    (-403, -946), (-424, -930), (-274, -960), (-223, -997),  # Nueces, San Antonio and Guadalupe
+    (-824, -1044), (-827, -1009),  # 1900 to 1904 San Gabriel
+    (-428, -1416), (-432, -1441), (-651, -1429), (-935, -1470),  # Rio Grande, W 23rd and W 24th
+    (-797, -1721), (-188, -1810),  # 1008 W 25th 1/2, 2610 Hume
+]
+doubtful = sh.MultiPoint(changed)
+
 
 def tiles(rows, step=120):
     """Squares of a grid with some of the layer in each: a town's walks are otherwise a single outline."""
@@ -144,6 +161,7 @@ for kind in (3, 0, 1, 2):
     whole = sh.get_parts(sh.union_all(layers[kind]).buffer(.06).simplify(.14)) if kind in (0, 3) else tiles(layers[kind])
     with multiprocessing.get_context('fork').Pool(3) as pool:
         laid = [p for pieces in pool.imap(lay, [(kind, g) for g in whole], 16) for p in pieces]
+    laid = [p for p in laid if p.distance(doubtful) > 12]
     for p in laid:
         c = p.representative_point()
         row = out.setdefault(f'{math.floor(c.x / 240)},{math.floor(c.y / 240)}', {})

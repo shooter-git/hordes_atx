@@ -6,10 +6,14 @@ Between the streets and the buildings most of the ground was one flat tint, with
 
 | Ground                                             | Pieces | Area    |
 | -------------------------------------------------- | ------ | ------- |
-| Parking lots, with 13,398 stall lines              | 923    | 77.7 ha |
-| Sidewalks, plazas, patios, courts and paved drives | 8,741  | 55.5 ha |
-| Gravel and bare drives and lots                    | 244    | 5.4 ha  |
+| Parking lots, with 12,965 stall lines              | 914    | 75.6 ha |
+| Sidewalks, plazas, patios, courts and paved drives | 8,732  | 55.2 ha |
+| Gravel and bare drives and lots                    | 241    | 5.2 ha  |
 | Pools                                              | 89     | 0.7 ha  |
+
+## Nothing where the city has changed
+
+The survey is nearly two years old. Where the City's permits show a site torn down, or a building begun or finished, since the aerials were flown, nothing is laid: 21 sheets, 2.6 hectares. The largest is the lot at 127 South 1st, where a large building was permitted in July 2025 and no current picture has been found.
 
 ## Nothing twice
 

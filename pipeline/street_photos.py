@@ -168,6 +168,27 @@ def changes():
     return out
 
 
+def today():
+    return (date.fromisoformat(read) - date(1970, 1, 1)).days
+
+
+def last_change():
+    """A function giving the day work beside a stretch of front last ended, the day after tomorrow if it is open, 0 if none."""
+    work = changes()
+    sites = cKDTree([w[:2] for w in work])
+    ended = np.array([today() + 2 if w[2] == '2999' else (date.fromisoformat(w[2]) - date(1970, 1, 1)).days for w in work])
+    reach = np.array([w[3] for w in work])
+
+    def last(p, n):
+        by = np.array(sites.query_ball_point(p, 60), int)
+        if len(by):
+            off = sites.data[by] - p
+            by = by[(np.linalg.norm(off, axis=1) <= reach[by]) & (off @ n > -8)]
+        return ended[by].max() if len(by) else 0
+    last.count = len(work)
+    return last
+
+
 if __name__ == '__main__':
     if not kept.exists():
         fetch()
@@ -180,11 +201,7 @@ if __name__ == '__main__':
     taken = np.array([r[4] for r in rows]) / 86400  # days
     pano = np.array([bool(r[5]) for r in rows])
     tree = cKDTree(where)
-    work = changes()
-    sites = cKDTree([w[:2] for w in work])
-    today = max(taken.max(), (date.fromisoformat(read) - date(1970, 1, 1)).days)
-    ended = np.array([today + 1 if w[2] == '2999' else (date.fromisoformat(w[2]) - date(1970, 1, 1)).days for w in work])
-    reach = np.array([w[3] for w in work])
+    last = last_change()
     table, length = [], Counter()
     for i, road, line, out, points in faces():
         newest, state = [], []
@@ -199,12 +216,8 @@ if __name__ == '__main__':
                 near = near[good]
             day = taken[near].max() if len(near) else 0
             newest.append(day)
-            by = np.array(sites.query_ball_point(p, 60), int)
-            if len(by):
-                off = sites.data[by] - p
-                by = by[(np.linalg.norm(off, axis=1) <= reach[by]) & (off @ n > -8)]
-            state.append('none' if not day else 'changed' if len(by) and ended[by].max() > day else
-                         'recent' if today - day < 366 else 'unchanged')
+            state.append('none' if not day else 'changed' if last(p, n) > day else
+                         'recent' if today() - day < 366 else 'unchanged')
         middle = line.interpolate(.5, normalized=True)
         square = chr(65 + int((middle.x + 3150) // 300)) + str(int((middle.y + 1650) // 300) + 1)
         x, z = out[len(out) // 2]
@@ -222,7 +235,7 @@ if __name__ == '__main__':
     out.writerow(['square', 'street', 'x', 'z', 'front_faces', 'metres', 'newest_photo', *(k + '_percent' for k in kinds)])
     out.writerows(table)
     total = sum(length.values())
-    print(len(rows), 'photographs,', len(work), 'changes,', len(table), 'block fronts,', round(total / 1000), 'km')
+    print(len(rows), 'photographs,', last.count, 'changes,', len(table), 'block fronts,', round(total / 1000), 'km')
     for k in kinds:
         print(k, f'{length[k] / 1000:.1f} km, {100 * length[k] / total:.0f}%')
     if '--check' in sys.argv:
