@@ -1,0 +1,106 @@
+// An installed game picks up a new release by itself: npm run smoke:friends.
+// Two releases that differ in their page alone are served from one address.
+import { execFileSync } from 'node:child_process'
+import { createServer, type Server } from 'node:http'
+import { cpSync, createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { extname, join } from 'node:path'
+import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+
+const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' }
+let dir = '',
+  server: Server,
+  address = '',
+  asked: string[] = []
+
+test.beforeAll(async () => {
+  dir = mkdtempSync(join(tmpdir(), 'atx-update-'))
+  cpSync(process.env.ATX_BUILD_DIR ?? '.cache/friends', dir, { recursive: true })
+  server = createServer((req, res) => {
+    const path = decodeURIComponent(new URL(req.url!, 'http://a').pathname).slice(1) || 'index.html',
+      file = join(dir, path)
+    asked.push(path)
+    if (path.includes('..') || !existsSync(file) || !statSync(file).isFile()) return void res.writeHead(404).end()
+    res.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'max-age=600' })
+    createReadStream(file).pipe(res)
+  })
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+  const a = server.address()
+  address = `http://127.0.0.1:${typeof a === 'object' && a ? a.port : 0}/`
+})
+test.afterAll(() => {
+  server?.closeAllConnections()
+  server?.close()
+  if (dir) rmSync(dir, { recursive: true, force: true })
+})
+
+// The page says which release it is; nothing else changes.
+function release(name: string) {
+  const file = join(dir, 'index.html')
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/<html( data-release="[^"]*")?/, `<html data-release="${name}"`))
+  // In a process of its own: Playwright cannot load the build's settings.
+  const code = "import { writeWorker } from './vite.config.ts'; writeWorker(process.argv[1])"
+  execFileSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', code, dir])
+}
+const shown = (page: Page) => page.evaluate(() => document.documentElement.dataset.release).catch(() => '')
+async function installed(context: BrowserContext) {
+  await context.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+  const page = await context.newPage()
+  await page.goto(address)
+  await expect(page.locator('#offline')).toHaveText('Offline ready', { timeout: 240_000 })
+  // The worker looks after the page from its next start on, as on a phone.
+  await page.reload()
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller)
+  return page
+}
+const resume = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+
+test('an installed game changes over to a new release on its menu, and never during a run', async ({ browser }) => {
+  release('one')
+  const context = await browser.newContext({ viewport: { width: 640, height: 480 } })
+  const page = await installed(context)
+  expect(await shown(page)).toBe('one')
+
+  // Published while the game lies in the background; it is picked up again.
+  release('two')
+  asked = []
+  await page.evaluate(() => (performance.now = ((now) => () => now() + 120_000)(performance.now.bind(performance))))
+  await resume(page)
+  await expect.poll(() => shown(page), { timeout: 60_000 }).toBe('two')
+  await expect(page.locator('#offline')).toHaveText('Offline ready', { timeout: 240_000 })
+  // The other 100 MB were here already.
+  expect([...new Set(asked)].filter((path) => !['sw.js', 'index.html'].includes(path))).toEqual([])
+
+  // Another one comes out during a run: that goes on, and the menu brings it.
+  await page.goto(address + '#')
+  await page.locator('#play').click()
+  await expect(page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  release('three')
+  await page.evaluate(() => (performance.now = ((now) => () => now() + 120_000)(performance.now.bind(performance))))
+  await resume(page)
+  await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting, undefined, { timeout: 60_000 })
+  await page.waitForTimeout(6000)
+  expect(await shown(page)).toBe('two')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#toast')).toContainText('A new version is ready', { timeout: 30_000 })
+  await page.locator('#quit').click()
+  await expect.poll(() => shown(page), { timeout: 60_000 }).toBe('three')
+  await context.close()
+})
+
+test('a new release waits while another page of the game is in view', async ({ browser }) => {
+  release('one')
+  const context = await browser.newContext({ viewport: { width: 640, height: 480 } })
+  const page = await installed(context)
+  const other = await context.newPage()
+  await other.goto(address)
+  await other.waitForFunction(() => !!navigator.serviceWorker.controller)
+  release('two')
+  await page.evaluate(() => (performance.now = ((now) => () => now() + 120_000)(performance.now.bind(performance))))
+  await resume(page)
+  await expect(page.locator('#offline')).toHaveText('Update ready: close other tabs', { timeout: 60_000 })
+  expect(await shown(page)).toBe('one')
+  await other.close()
+  await expect.poll(() => shown(page), { timeout: 60_000 }).toBe('two')
+  await context.close()
+})
