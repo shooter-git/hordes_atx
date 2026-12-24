@@ -1,17 +1,19 @@
 import './style.css'
 import { homeScreen } from './install'
-import { dots } from './glyphs'
 import { SessionProfile } from './performance'
 import { $, cfg, qualityNames, Input, mobile, persist, defaults } from './input'
 import { builtIn } from './graphics'
 import { createSim, wrap, type Simulation, type Role, type Sfx } from './sim'
 import { Sound } from './audio'
 import * as ui from './ui'
+import { mates, plain } from './mates'
+import { apostrophe, dots } from './glyphs'
 import { gunning } from './openCraft'
 import { svg } from './symbols'
 import type { GameView } from './render'
 import { handheld, lean } from './device'
 import { store } from './store'
+import { under } from './under'
 import { mendGround } from './shoalSpans'
 import { slices } from './slices'
 import { device, explain, lastRun, lostGraphics, meter, plainError, startLean, Trace } from './trace'
@@ -89,6 +91,7 @@ const friends =
       })
     : undefined
 const party = () => spaces?.together ?? friends?.together
+mates.name = (id) => party()?.name(id) ?? ''
 installation.keepUp(() => screen === 'home' && !paused && !loading && !party(), ui.toast)
 function navigate(code: string) {
   if (($('reconnect') as HTMLDialogElement).open) {
@@ -157,8 +160,20 @@ function play() {
   debt = since = 0
   party()?.resume()
 }
+// What a save keeps of a run with friends in it, and whose it is.
+function kept() {
+  const together = party()
+  if (!together?.shared) return ''
+  const { owner } = together,
+    name = friends ? ' under the same name' : ''
+  if (owner)
+    return `${plain(owner)} is running the game, so only they can save it. Your health, gear and kills are kept in their save, and here if you leave and come back${name}.`
+  return p().hp > 0
+    ? `Saving keeps your friends${apostrophe} health, gear and kills too, for when they join you again${name}.`
+    : `You can${apostrophe}t save while you${apostrophe}re down.`
+}
 function pausePanel() {
-  ui.pause(friends?.label)
+  ui.pause(friends?.label, kept(), p().hp > 0)
   if (blind) ui.reload($('panel'))
   profile?.button($('panel'))
 }
@@ -217,8 +232,12 @@ function menu(s: string) {
       friends?.panel()
       break
     case 'result':
-      ui.result(p(), sim.state.won)
-      if (friends?.together?.shared && !sim.state.won) $('play').lastChild!.textContent = 'Back to your friends'
+      victory = sim.state.won
+      ui.result(p(), victory)
+      if (party()?.shared && !sim.state.won) {
+        $('play').lastChild!.textContent = 'Back to your friends'
+        $('play').insertAdjacentHTML('afterend', `<p class="friends-keep">You${apostrophe}ll start again beside them, with new gear.</p>`)
+      }
       sound.scene('result', sim.state.won)
       profile?.button($('panel'))
       break
@@ -232,12 +251,24 @@ function menu(s: string) {
       ui.home(role, input, friends?.label)
   }
 }
+let charted = 0
+// Whether the result on the screen is a victory.
+let victory = false
 function frame(now: number) {
   requestAnimationFrame(frame)
   input.axes = input.poll()
   if (!sim || !view) return
   // A run shared with others goes on behind the menus.
-  if (!input.active) return void party()?.idle(sim, local, now)
+  if (!input.active) {
+    party()?.idle(sim, local, now)
+    // The friends of someone who has died can still win it, for them too.
+    if (screen === 'result' && sim.state.won && !victory) menu('result')
+    if (screen === 'map' && now - charted > 400) {
+      charted = now
+      ui.friendsOnMap?.()
+    }
+    return
+  }
   const passed = Math.max(0, (now - time) / 1000)
   time = now
   since += passed
@@ -287,7 +318,7 @@ function frame(now: number) {
   input.magnification = view.focus.scale
   ui.hud(sim, p(), input, view.camera, events, dt, view.focus)
   sound.update(sim, p(), events)
-  if (sim.state.won || (p().hp <= 0 && !party()?.rejoining)) menu('result')
+  if (sim.state.won || (sim.lost(local) && !party()?.rejoining)) menu('result')
 }
 // A passenger looks about from their seat, so a turn of the car turns their
 // view too, unless they are holding it on something to shoot.
@@ -480,12 +511,6 @@ function graphicsLost() {
   if (screen === 'play' || screen === 'pause' || screen === 'map') play()
   else if (screen === 'home') ui.reload($('menu'))
 }
-// A run under way alone, or loaded from a save, can hold the player under
-// another id than the one the room gives them.
-function under(snapshot: string, id: string) {
-  const ids = Object.keys(JSON.parse(snapshot).state.players)
-  return ids.length && !ids.includes(id) ? snapshot.replaceAll(`"${ids[0]}"`, `"${id}"`) : snapshot
-}
 // The run under way here, opened to a room just made from its pause menu.
 async function offer() {
   const id = friends?.me
@@ -550,8 +575,10 @@ async function start(load: boolean, entering = false) {
       next.load(friends ? under(snapshot, id) : snapshot)
       local = next.state.players[id] ? id : Object.keys(next.state.players)[0]
       if (!next.state.players[local]) throw new Error()
-      // Friends from the evening it was saved aren't in it any more.
-      if (friends && !debug) for (const other of Object.keys(next.state.players)) if (other !== local) next.leave(other)
+      // Friends from the evening it was saved aren't in it any more. What they
+      // had is, for when they join.
+      if ((friends || next.state.saver) && !debug) for (const other of Object.keys(next.state.players)) if (other !== local) next.leave(other)
+      delete next.state.saver
       sim = next
       cfg.hour = next.state.secondsPerHour
     } catch {
@@ -629,7 +656,7 @@ document.addEventListener('click', (e) => {
       break
     case 'save':
       try {
-        store.setItem(ui.slot, sim.save())
+        store.setItem(ui.slot, party()?.save(sim, local) ?? sim.save())
         pausePanel()
         ui.toast(spaces ? 'Progress saved' : 'Progress saved on this device')
       } catch {

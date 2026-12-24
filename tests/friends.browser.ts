@@ -1,10 +1,11 @@
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
+import { sayName } from '../src/friends/protocol'
 
 type Pos = { x: number; y: number; z: number }
 declare const atx: {
   local: string
   bind(id: string): void
-  sim: { puppet: boolean; spawn(at: Pos, inside: string, kind: string): { id: string; hp: number; alert: number; tx: number; tz: number }; free(x: number, z: number): Pos; state: { tick: number; hours: number; zombies: (Pos & { id: string; kind: string; hp: number })[]; infiltration: boolean; remaining: number; waves: number; streak: number; won: boolean; players: { [id: string]: Pos & { hp: number; yaw: number; kills: number; vehicle: string; seat?: string; berth?: number; inside: string; roof: string; slot: number; gear: { name: string; ammo: number; reserve: number }[] } }; vehicles: (Pos & { id: string; name: string; yaw: number; speed: number; driver: string })[] } }
+  sim: { puppet: boolean; spawn(at: Pos, inside: string, kind: string): { id: string; hp: number; alert: number; tx: number; tz: number }; free(x: number, z: number): Pos; state: { tick: number; hours: number; zombies: (Pos & { id: string; kind: string; hp: number })[]; infiltration: boolean; remaining: number; waves: number; streak: number; won: boolean; players: { [id: string]: Pos & { hp: number; down?: number; help?: number; helping?: string; yaw: number; kills: number; vehicle: string; seat?: string; berth?: number; inside: string; roof: string; slot: number; gear: { name: string; ammo: number; reserve: number }[] } }; vehicles: (Pos & { id: string; name: string; yaw: number; speed: number; driver: string })[] } }
 }
 const shots = process.env.ATX_SHOTS
 const shoot = (page: Page, name: string) => (shots ? page.screenshot({ path: `${shots}/${name}.png` }) : undefined)
@@ -303,6 +304,95 @@ test('a host who quits to the menu leaves the whole city to their friend, and no
   expect(Math.abs(now.x - left.x)).toBeLessThan(0.01)
   expect(now.zombies).toBe(left.zombies)
   await shoot(guest.page, 'left-alone')
+  expect([...host.errors, ...guest.errors]).toEqual([])
+  await Promise.all([host.context.close(), guest.context.close()])
+})
+
+test('names over friends and on the map; down, helped up from a phone, and their things kept', async ({ browser }) => {
+  const host = await visit(browser)
+  await host.page.locator('#friends').click()
+  await host.page.locator('[data-friends=invite]').click()
+  const code = (await host.page.locator('.friends-invite strong').textContent())!.replace('-', '')
+  const phone = await visit(browser, '#join=' + code, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
+  await phone.page.locator('[data-friends=join]').tap()
+  await expect(host.page.locator('#panel')).toContainText('2 of 4 players')
+  await host.page.locator('#play').click()
+  await expect(host.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await calm(host.page)
+  await expect(phone.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await phone.page.waitForFunction(() => Object.keys(atx.sim.state.players).length === 2)
+  const name = async (page: Page) => {
+    const [a, b] = await page.evaluate(() => JSON.parse(localStorage.getItem('atx-name')!) as [number, number])
+    return sayName([a, b])
+  }
+  const names = { host: await name(host.page), phone: await name(phone.page) }
+
+  // A few steps apart, each looking at the other.
+  await host.page.evaluate(() => {
+    const s = atx.sim.state,
+      { p1, p2 } = s.players
+    s.zombies = []
+    Object.assign(p2, atx.sim.free(p1.x + 1.3, p1.z), { inside: '', roof: '', hp: 100 })
+  })
+  await expect.poll(() => apart(host.page, phone.page, 'p2')).toBeLessThan(0.6)
+  const face = (page: Page, id: string) => page.evaluate((id) => {
+    const { players } = atx.sim.state,
+      p = players[atx.local],
+      q = players[id]
+    p.yaw = Math.atan2(q.x - p.x, p.z - q.z)
+  }, id)
+  await face(host.page, 'p2')
+  await face(phone.page, 'p1')
+  await expect(host.page.locator('.mate')).toContainText(names.phone)
+  await expect(phone.page.locator('.mate')).toContainText(names.host)
+  await host.page.keyboard.press('m')
+  await expect(host.page.locator('#map-mates')).toContainText(names.phone)
+  await host.page.keyboard.press('m')
+
+  // The host falls; the phone holds Help.
+  await host.page.evaluate(() => Object.assign(atx.sim.state.players.p1, { hp: 0, kills: 8 }))
+  await expect(host.page.locator('#fallen')).toContainText('You’re down')
+  await expect(phone.page.locator('.mate.down')).toContainText(names.host)
+  await expect(phone.page.locator('#prompt')).toContainText('Hold to help ' + names.host + ' up')
+  const help = phone.page.locator('#touch .use')
+  await expect(help).toHaveText('Help')
+  await shoot(host.page, 'down')
+  const finger = await phone.context.newCDPSession(phone.page),
+    button = (await help.boundingBox())!
+  await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: button.x + button.width / 2, y: button.y + button.height / 2 }] })
+  await expect(host.page.locator('#fallen')).toContainText(names.phone + ' is helping you up')
+  await expect(phone.page.locator('#fallen')).toContainText('Helping ' + names.host + ' up')
+  await shoot(phone.page, 'helping')
+  await host.page.waitForFunction(() => atx.sim.state.players.p1.hp > 0, undefined, { timeout: 60_000 })
+  await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect(host.page.locator('#fallen')).toBeEmpty()
+  expect(await host.page.evaluate(() => atx.sim.state.players.p1.kills)).toBe(8)
+
+  // The phone leaves the room, comes back by the code, and has what it had.
+  await host.page.evaluate(() => Object.assign(atx.sim.state.players.p2, { kills: 6, hp: 71 }))
+  await phone.page.waitForFunction(() => atx.sim.state.players.p2.kills === 6)
+  await phone.page.locator('#touch .pause').tap()
+  await expect(phone.page.locator('.friends-keep')).toContainText(names.host + ' is running the game')
+  await shoot(phone.page, 'kept')
+  await phone.page.locator('#panel #friends').tap()
+  await phone.page.locator('[data-friends=leave]').tap()
+  await host.page.waitForFunction(() => !atx.sim.state.players.p2)
+  await phone.page.locator('#friends-code').fill(code)
+  await phone.page.locator('[data-friends=join]').tap()
+  await phone.page.waitForFunction(() => atx.sim.state.players[atx.local]?.kills === 6)
+  expect([...host.errors, ...phone.errors]).toEqual([])
+  await Promise.all([host.context.close(), phone.context.close()])
+})
+
+test('someone who has died sees the victory their friend wins', async ({ browser }) => {
+  const { host, guest } = await pair(browser)
+  // Past helping up.
+  await host.page.evaluate(() => Object.assign(atx.sim.state.players.p2, { hp: 0, down: 0 }))
+  await expect(guest.page.locator('#panel h2')).toHaveText('Overrun')
+  await host.page.evaluate(() => Object.assign(atx.sim.state, { zombies: [], waves: 0, streak: 24 - 1e-4 }))
+  for (const { page } of [host, guest]) await expect(page.locator('#panel h2')).toHaveText('Austin is clear', { timeout: 60_000 })
+  await expect(guest.page.locator('#play')).toHaveText('New game')
+  await shoot(guest.page, 'victory-dead')
   expect([...host.errors, ...guest.errors]).toEqual([])
   await Promise.all([host.context.close(), guest.context.close()])
 })

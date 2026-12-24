@@ -509,6 +509,8 @@ export class Input {
       assist: this.pad || this.touch,
       power: !!h('power') || (this.open && !!this.btn[5]),
       brake: !!h('jump') || !!this.btn[0],
+      // Use held down: helping a friend up.
+      hold: !!h('use') || !!this.btn[2],
       // Aircraft sink: Shift or Q, a held Swap button, LB or a pressed left stick.
       descend: !!h('sprint') || !!h('cycle') || !!this.btn[4] || !!this.btn[10],
       ...e,
