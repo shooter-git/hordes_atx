@@ -83,8 +83,11 @@ export function clearRoads(world: DisplayMap): DisplayMap {
     trees: world.trees.filter((_, i) => !removed.has(i)),
     sidewalks: world.sidewalks.flatMap((road, i) => {
       const parts = (clearance.walks as unknown as Record<number, Point[][]>)[i]
-      return parts ? parts.map(p => ({ ...road, p })) : [road]
+      return parts ? parts.map(p => ({ ...road, p, cut: i })) : [road]
     })
   }
 }
+/** What the class widths of the streets cost the map: walks cut short, trees left out, by number. */
+export const cutWalks = Object.keys(clearance.walks).map(Number)
+export const cutTrees = clearance.trees
 

@@ -117,6 +117,8 @@ import { offices, bakery } from './tenthPlan'
 import { tenthExterior } from './tenth'
 import { Paving } from './paving'
 import { streetWear, laneTag } from './roadSurface'
+import { layMedians } from './medians'
+import { measureStreets, measuringStreets } from './streetWidths'
 import { layPaint, markStreets, paintStreet, sectionAt, streetPaint, surveyedAt } from './streetPaint'
 import { Scenery } from './scenery'
 import { bikewayBuilding, bikewayExterior } from './bikeway'
@@ -750,11 +752,12 @@ export class Downtown extends T.Group {
   settled?: (group: T.Group) => void
   private *setup(sim: Simulation) {
     markStreets(sim.world.zilker?.first ?? sim.world)
+    measureStreets(sim.world.zilker?.first ?? sim.world)
     const cleared = clearRoads(sim.world)
     yield
     const profiled = yield* profilingStreets(cleared, sim.world)
     yield
-    const w = (this.world = riverDisplay(firstDisplay(profiled)))
+    const w = (this.world = riverDisplay(firstDisplay(yield* measuringStreets(profiled, sim.world))))
     this.garages=parkingFor(w.buildings)
     this.rooms = sim.access
     yield
@@ -1989,6 +1992,7 @@ export class Downtown extends T.Group {
     yield
     middlePaving(c.buildings,walk,parking,this.ground)
     if (this.avenue) lotSheets(c.x, c.z, walk, parking, extra, this.ground)
+    layMedians(this.world, c.x - size / 2, c.z - size / 2, size, walk, this.ground)
     if(c.buildings.some(b=>b.id==='466199')) westSeventhHillStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='485447')) westEighthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='569514')) westNinthStripes(extra,this.ground)

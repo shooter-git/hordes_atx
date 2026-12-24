@@ -4,6 +4,7 @@ import * as T from 'three'
 import { lampSites } from './lampSites'
 import { policeId, policePoint, policePools } from './policeHqPlan'
 import { atOnce } from './slices'
+import { lampStreets } from './streetWidths'
 import type { World } from './world'
 // Bake street lamp footprints into a single-channel map once, in the same
 // frame as the solar maps. This avoids thousands of dynamic point lights.
@@ -14,7 +15,8 @@ export function* pooling(world: World): Generator<void, T.DataTexture> {
   const width = 1800,
     height = 2325,
     bytes = new Uint8Array(width * height)
-  for (const [n, road] of world.roads.entries()) {
+  const lit = lampStreets(world)
+  for (const [n, road] of lit.roads.entries()) {
     if (n % 100 === 99) yield
     for (let i = 1; i < road.p.length; i++) {
       const [x, z] = road.p[i - 1],
@@ -23,7 +25,7 @@ export function* pooling(world: World): Generator<void, T.DataTexture> {
       if (len <= 0) continue
       const u = (X - x) / len,
         v = (Z - z) / len
-      lampSites(world, road, i, (a, b, side, reach) => {
+      lampSites(lit, road, i, (a, b, side, reach) => {
         const cx = (x + u * a + v * (b - reach * side) + 2100) / 2,
           cy = (z + v * a - u * (b - reach * side) + 1500) / 2
         for (let y = Math.floor(cy) - 6; y < cy + 7; y++)
