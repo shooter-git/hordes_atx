@@ -51,3 +51,11 @@ export function personOf(id: string): Look {
 }
 /** The band on the arm and the patch on the pack: the teammates' colour on the map. */
 export const team = 0x28ccb9
+
+// A trade shows on the pack: white with a green cross, yellow, orange-red. No
+// red cross, which belongs to the real one. Any other wears the pack they came with.
+export const trades: Record<string, { pack: number; cross?: number }> = {
+  medic: { pack: 0xe6e4da, cross: 0x1f8a4c },
+  mechanic: { pack: 0xc9961c },
+  demolitionist: { pack: 0xc8551a },
+}
