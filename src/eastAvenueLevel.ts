@@ -1,4 +1,4 @@
-import data from './data/eastAvenueLevel.json'
+import data from './data/eastAvenueLevel'
 import { raster } from './eastAvenuePack'
 
 // The 10 m terrain cuts across the banks and terraces beside the freeway.

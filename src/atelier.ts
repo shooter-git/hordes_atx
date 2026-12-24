@@ -1,5 +1,5 @@
-import walnut from './data/atelier.json'
-import enamel from './data/enamel.json'
+import walnut from './data/atelier'
+import enamel from './data/enamel'
 import type { Batch } from './mesh'
 
 // Load the evaluated Blender artwork once into the existing foreground batch.

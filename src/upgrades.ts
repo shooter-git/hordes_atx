@@ -1,4 +1,4 @@
-import config from './data/districts.json'
+import config from './data/districts'
 
 // Upgrade kits for every vehicle. Each waits at a real Austin site, taken from
 // OpenStreetMap, is carried there on foot and fitted beside its vehicle. A

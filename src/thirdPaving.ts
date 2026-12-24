@@ -1,6 +1,6 @@
 import { avenue } from './avenuePlan'
 import type { Batch, V } from './mesh'
-import plan from './data/thirdPaving.json'
+import plan from './data/thirdPaving'
 import type { Road } from './world'
 
 type Ground = (x: number, z: number) => number

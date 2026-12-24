@@ -1,21 +1,22 @@
-import hill from './data/westSeventhHillRoads.json'
-import westEighth from './data/westEighthRoads.json'
-import westNinth from './data/westNinthRoads.json'
-import ninth from './data/nuecesNinthRoads.json'
+import westSixth from './data/westSixthHillRoads'
+import hill from './data/westSeventhHillRoads'
+import westEighth from './data/westEighthRoads'
+import westNinth from './data/westNinthRoads'
+import ninth from './data/nuecesNinthRoads'
 import approach from './data/nuecesTenthRoads.json'
-import tenth from './data/westTenthRoads.json'
-import pease from './data/peaseRoads.json'
-import rioEleventh from './data/rioEleventhRoads.json'
+import tenth from './data/westTenthRoads'
+import pease from './data/peaseRoads'
+import rioEleventh from './data/rioEleventhRoads'
 import nueces from './data/nuecesRoads.json'
-import earle from './data/earleRoads.json'
-import rio from './data/rioRoads.json'
-import existing from './data/sideRoads.json'
-import west from './data/westRoads.json'
-import county from './data/countyRoads.json'
+import earle from './data/earleRoads'
+import rio from './data/rioRoads'
+import existing from './data/sideRoads'
+import west from './data/westRoads'
+import county from './data/countyRoads'
 import { avenue } from './avenuePlan'
 import type { Point, Road } from './world'
 
-const rows = [...existing, ...county, ...west, ...rio, ...earle, ...nueces, ...rioEleventh, ...pease, ...tenth, ...approach, ...ninth, ...westNinth, ...westEighth, ...hill]
+const rows = [...existing, ...county, ...west, ...rio, ...earle, ...nueces, ...rioEleventh, ...pease, ...tenth, ...approach, ...ninth, ...westNinth, ...westEighth, ...hill, ...westSixth]
 
 // The three turning polylines are measured against the chord between
 // their endpoints. Retain both City junction keys for crossings, but
@@ -30,7 +31,7 @@ export function westChord(r: Road): Road {
   return id === 352 || id === 1213 || id === 1214 ? { ...r, p } : r
 }
 export const sideRoads = rows
-const westIds = new Set([...west, ...rio, ...earle, ...nueces, ...rioEleventh, ...pease, ...tenth, ...approach, ...ninth, ...westNinth, ...westEighth, ...hill].map((row) => row.id))
+const westIds = new Set([...west, ...rio, ...earle, ...nueces, ...rioEleventh, ...pease, ...tenth, ...approach, ...ninth, ...westNinth, ...westEighth, ...hill, ...westSixth].map((row) => row.id))
 export const westRoad = (id: number) => id === 100 || id === 463 || westIds.has(id)
 type Profile = (typeof rows)[number]
 // Several adjacent numbered streets and avenues share their first

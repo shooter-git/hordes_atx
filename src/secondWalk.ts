@@ -3,7 +3,7 @@ import { avenue } from './avenuePlan'
 import { bicycleDocks } from './fourthWalk'
 import type { Fixture } from './furniture'
 import type { Batch, V } from './mesh'
-import layout from './data/secondStreet.json'
+import layout from './data/secondStreet'
 
 type Ground = (x: number, z: number) => number
 const a = 0.306

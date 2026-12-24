@@ -1,5 +1,5 @@
 import { dropAfterUpload } from './device'
-import furniture from './data/furniture.json'
+import furniture from './data/furniture'
 import * as T from 'three'
 import { lampSites } from './lampSites'
 import { policeId, policePoint, policePools } from './policeHqPlan'

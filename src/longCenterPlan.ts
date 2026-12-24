@@ -1,4 +1,4 @@
-import data from './data/longCenter.json'
+import data from './data/longCenter'
 import type { BrazosPlate } from './brazosPairPlan'
 import type { Building, Point } from './world'
 

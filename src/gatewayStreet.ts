@@ -1,7 +1,7 @@
 import { avenue } from './avenuePlan'
 import { along } from './secondStreet'
 import type { Batch, V } from './mesh'
-import layout from './data/firstStreet.json'
+import layout from './data/firstStreet'
 
 type Ground = (x: number, z: number) => number
 const white = 0xe3e0d4
@@ -97,7 +97,7 @@ export function firstMarkings(g: Batch, ground: Ground) {
   }
 }
 
-import paving from './data/gatewayPaving.json'
+import paving from './data/gatewayPaving'
 
 // City planimetric edges, sampled in rows. Share the same slope at
 // every vertex of adjoining strips, including the loading loop.

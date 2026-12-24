@@ -1,6 +1,6 @@
 import { Batch } from './mesh'
 import { shaftCenter } from './universityPlan'
-import plan from './data/university.json'
+import plan from './data/university'
 
 // Late 2026, based on the university's September and October project reports.
 // Keep the temporary work separate from the permanent masonry for comparisons.

@@ -1,5 +1,5 @@
 import { avenue } from './avenuePlan'
-import survey from './data/westNinthPaving.json'
+import survey from './data/westNinthPaving'
 import { wall } from './frontage'
 import type { Ground } from './lavacaDetails'
 import type { Batch } from './mesh'

@@ -1,5 +1,5 @@
 import { avenue, inAvenue } from './avenuePlan'
-import lanes from './data/serviceLanes.json'
+import lanes from './data/serviceLanes'
 import type { Batch, V } from './mesh'
 
 // The two parallel alleys are in a different city cell from the lots.

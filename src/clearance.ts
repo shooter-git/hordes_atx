@@ -6,7 +6,7 @@ import { westEighthBounds } from './westEighthRoad'
 import { westTenthBounds } from './westTenthRoad'
 import { paving as fittedRoad } from './pavedEdges'
 import type { Point, Road, World } from './world'
-import clearance from './data/clearance.json'
+import clearance from './data/clearance'
 
 type DisplayMap = World & { trees?: Point[], sidewalks?: Road[] }
 type Segment = { road: Road, x: number, z: number, dx: number, dz: number, l2: number, r: number, k: number, profile: ReturnType<typeof fittedRoad> }

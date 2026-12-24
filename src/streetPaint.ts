@@ -1,4 +1,4 @@
-import table from './data/streetPaint.json'
+import table from './data/streetPaint'
 import type { Batch, V } from './mesh'
 import type { Point, Road, World } from './world'
 

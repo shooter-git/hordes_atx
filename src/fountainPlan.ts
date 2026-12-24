@@ -1,4 +1,4 @@
-import garden from './data/gardens.json'
+import garden from './data/gardens'
 import type { Building, Point } from './world'
 
 export const pool = garden.basin.slice(2) as Point[]

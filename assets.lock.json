@@ -5,7 +5,7 @@
       "license": "own"
     },
     {
-      "path": "public/data/world.json",
+      "path": "public/data/world.bin",
       "license": "ODbL-1.0",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/CREDITS.md",
       "author": "OpenStreetMap contributors, with City of Austin and USGS data; modelled for Hordes ATX",

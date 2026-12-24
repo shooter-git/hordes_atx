@@ -1,6 +1,6 @@
 import type { Building, Point } from './world'
 import type { Plates } from './lavacaDetails'
-import data from './data/uptown.json'
+import data from './data/uptown'
 import { special } from './uptownSites'
 import { strip } from './eastAvenuePlan'
 

@@ -1,5 +1,5 @@
 import { clockHeight, dials } from './universityPlan'
-import plan from './data/university.json'
+import plan from './data/university'
 import * as T from 'three'
 
 const smallDials = [

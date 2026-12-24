@@ -1,4 +1,4 @@
-import records from './data/parkingSites.json'
+import records from './data/parkingSites'
 import { avenue } from './avenuePlan'
 import type { Point } from './world'
 

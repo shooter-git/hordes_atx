@@ -1,4 +1,4 @@
-import districts from './data/districts.json'
+import districts from './data/districts'
 import { avenue } from './avenuePlan'
 import type { Building, Point } from './world'
 

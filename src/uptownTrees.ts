@@ -1,5 +1,5 @@
 import * as T from 'three'
-import data from './data/uptownTrees.json'
+import data from './data/uptownTrees'
 import { grove } from './trees'
 
 type Row = [number, number, number, number, number]

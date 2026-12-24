@@ -1,11 +1,11 @@
 import { approachesOfMall } from './approach'
 import { campusPaving, aprons, welchFlight, westMall } from './hallsPlan'
 import { universityPoint } from './universityPlan'
-import campus from './data/university.json'
+import campus from './data/university'
 import { cx, cz } from './extensionPlan'
 import { Batch, type V } from './mesh'
 import type { Point } from './world'
-import data from './data/gardens.json'
+import data from './data/gardens'
 import { littlefield } from './littlefield'
 
 type Ground = (x: number, z: number) => number

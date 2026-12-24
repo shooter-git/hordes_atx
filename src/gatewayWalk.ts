@@ -3,7 +3,7 @@ import { avenue } from './avenuePlan'
 import { along } from './secondStreet'
 import type { Fixture } from './furniture'
 import type { Batch, V } from './mesh'
-import layout from './data/firstStreet.json'
+import layout from './data/firstStreet'
 
 type Height = (x: number, z: number) => number
 const a = 0.306

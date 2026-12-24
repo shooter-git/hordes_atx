@@ -1,5 +1,5 @@
 import { stateHouse } from './capitol'
-import campus from './data/university.json'
+import campus from './data/university'
 import { mainTower, southHall } from './university'
 import { windowBand, windowBox } from './windowGrid'
 import { museum } from './civic'

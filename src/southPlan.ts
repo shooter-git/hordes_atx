@@ -1,4 +1,4 @@
-import rows from './data/southBuildings.json'
+import rows from './data/southBuildings'
 import type { BrazosPlate } from './brazosPairPlan'
 import { avenue, inAvenue } from './avenuePlan'
 import { setbacks } from './roofPlan'

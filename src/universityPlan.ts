@@ -1,4 +1,4 @@
-import plan from './data/university.json'
+import plan from './data/university'
 import type { Building, Point } from './world'
 
 export function universityPoint(dx: number, dz: number, x = plan.origin[0], z = plan.origin[1]): Point {

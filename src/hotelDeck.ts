@@ -13,7 +13,7 @@ import {
   topDeck,
   toWorld,
 } from './hotelDeckPlan'
-import deck from './data/hotelDeck.json'
+import deck from './data/hotelDeck'
 
 const at = (u: number, v: number, h: number): V => {
   const [x, z] = avenue(u, v)

@@ -9,7 +9,8 @@ import { berthOf, cabined, spot, stature } from './seating'
 // windows burst at once and whole, a windscreen is laminated, so the first
 // round cracks it and the second takes all of it out. A round from outside
 // goes through the glass the same way and leaves its hole in the bodywork; a
-// blast blows the windows out. Nothing here is part of the
+// blast blows the windows out. Repaired in full, or brought back from a wreck,
+// a vehicle has all its glass again. Nothing here is part of the
 // shared run: everyone sees the same riders and the same shots, and works it
 // out for themselves.
 
@@ -24,7 +25,7 @@ const rounds = 2
 const sealed = new Set(['City bus', 'Zoox'])
 
 type Point = [x: number, y: number, z: number]
-type Glass = { panes: Float32Array; blow: number[]; hits: number; holes: number; at: Float32Array; to: Float32Array }
+type Glass = { panes: Float32Array; blow: number[]; hits: number; holes: number; at: Float32Array; to: Float32Array; /** How sound the vehicle was when last seen. */ hp?: number }
 /** Each one's last shot: from where and which way, to know a round's line when it lands. */
 type Aim = { id: string; name: string; eye: Point; way: Point; left: number }
 export type Shatter = (at: { x: number; y: number; z: number }, out: { x: number; y: number; z: number }, whole: boolean) => void
@@ -107,6 +108,18 @@ export class Windows {
       this.aims = []
     }
     this.tick = tick
+    for (const [id, g] of this.known) {
+      const v = vehicles.find((a) => a.id === id)
+      if (!v) continue
+      // Put right again, or a wreck brought back: new glass and no holes. What
+      // someone has wound down stays down.
+      if (g.hp !== undefined && v.hp > g.hp && (v.hp >= 100 || g.hp <= 0)) {
+        g.panes.forEach((n, i) => n >= gone && (g.panes[i] = 0))
+        g.blow = [0, 0, 0, 0]
+        g.hits = g.holes = 0
+      }
+      g.hp = v.hp
+    }
     for (const v of vehicles) {
       if (!v.riders?.length || !(v.hp > 0)) continue
       const panes = panesOf(v.name)

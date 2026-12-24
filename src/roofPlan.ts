@@ -1,5 +1,5 @@
 import type { Point } from './world'
-import data from './data/setbacks.json'
+import data from './data/setbacks'
 
 type Layer = { parent: number; top: number; floors: number; finish: string; p?: Point[] }
 export const setbacks = data as unknown as Record<string, Layer[]>

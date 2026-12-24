@@ -1,4 +1,4 @@
-import districts from './data/districts.json'
+import districts from './data/districts'
 import type { Volume } from './northPlan'
 import type { Point } from './world'
 

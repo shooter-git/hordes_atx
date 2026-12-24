@@ -1,4 +1,4 @@
-import terrain from './data/rioGrade.json'
+import terrain from './data/rioGrade'
 import { inAvenue } from './avenuePlan'
 import { sample } from './seventhGrade'
 

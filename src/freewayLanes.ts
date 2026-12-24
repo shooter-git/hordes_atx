@@ -1,4 +1,4 @@
-import strips from './data/freewayLanes.json'
+import strips from './data/freewayLanes'
 import { freewayDecks, freewayFloor, freewayKind, groundKinds, structures } from './freeway'
 import { along, freewayAt, freewayStation, medianAt, type Point3 } from './freewayPlan'
 import type { Point, World } from './world'

@@ -2,7 +2,7 @@ import { avenue } from './avenuePlan'
 import type { Batch, V } from './mesh'
 import { clipWalks, pavingSheets, type PavingGrade } from './sidePaving'
 import type { Building, Road } from './world'
-import sheets from './data/upperPaving.json'
+import sheets from './data/upperPaving'
 
 // Match the limits of the older panels at Fifth Street exactly. Leave
 // through lines on the neighboring strips intact in both directions.

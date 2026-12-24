@@ -1,7 +1,7 @@
 import { sideThumb, finger, fitLeather, forwardThumb, upright, type Fit } from './fit'
 import { loads, fingerArc, thumbArc, pressLeather, type Carry } from './carry'
-import fitShade from './data/fitShade.json'
-import gloveShade from './data/gloveShade.json'
+import fitShade from './data/fitShade'
+import gloveShade from './data/gloveShade'
 import * as T from 'three'
 import { Batch } from './mesh'
 

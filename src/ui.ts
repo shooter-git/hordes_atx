@@ -9,12 +9,12 @@ import { $, cfg, persist, key, qualityNames, type Input } from './input'
 import { store } from './store'
 import * as mates from './mates'
 import { dist } from './city'
-import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, helpUp, fitted as kitFitted, vehicleModes, mariachi, weapons } from './sim'
+import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, helpUp, patchUp, fitted as kitFitted, vehicleModes, mariachi, weapons } from './sim'
 import { balloonName, balloonSpec, wind } from './balloon'
 import { drawn, hands, openCraft, sighting, wingMode, wingModes } from './openCraft'
 import { gear as kitGear, kitByName, kits as kitSpecs, modeName } from './upgrades'
-import config from './data/districts.json'
-import gear from './data/gear.json'
+import config from './data/districts'
+import gear from './data/gear'
 import type { Point } from './world'
 import { Vector3, type Camera } from 'three'
 
@@ -135,6 +135,15 @@ export function result(p: Player, won: boolean) {
       button('quit', 'Main menu')
   )
 }
+// What each class is for, in a sentence.
+const traits: Record<Role, string> = {
+  runner: 'Runs fastest.',
+  marksman: 'Starts with a scope for rooftop shots.',
+  clearer: 'Carries a shotgun for tight spaces.',
+  medic: 'Heals, and helps the fallen up twice as fast, but is lightly armed.',
+  mechanic: 'Repairs any vehicle by standing beside it, even a wreck, but has only short-range tools.',
+  demolitionist: 'Has bigger blasts and a new pipe bomb every 20 seconds, but the slowest sprint.'
+}
 export function roles(role: Role) {
   panel(
     'Loadout',
@@ -148,13 +157,16 @@ export function roles(role: Role) {
           '">' +
           name +
           '<small>' +
+          '<b>' +
+          traits[name as Role] +
+          '</b>' +
           e.join(' · ') +
           '</small></button>'
       )
       .join('') +
-      '<p>Runners move fastest. Marksmen start with a scope for rooftop shots. Clearers carry a shotgun for tight spaces.</p>' +
       back,
-    'Choose a starting role'
+    'Choose a starting role',
+    'loadout'
   )
 }
 // Each start trades the classic opening for one clear advantage.
@@ -1185,16 +1197,17 @@ export function hud(
   // would do something; a status line such as 'Grackle inbound' shows alone.
   const text = wing && (!wing.landed || input.touch) || (car?.bag && input.touch && !sim.actionable(p.id)) ? '' : sim.prompt(p.id),
     usable = sim.actionable(p.id),
-    helps = text === helpUp
+    patches = text === patchUp,
+    helps = text === helpUp || patches
   html(
     'prompt',
-    p.helping ? '' : text ? (usable ? '<kbd>' + (input.touch ? (helps ? 'Help' : 'Use') : input.pad ? 'X' : key('use')) + '</kbd> ' : '') + (helps ? mates.helpPrompt(sim, p) : text) : ''
+    p.helping ? '' : text ? (usable ? '<kbd>' + (input.touch ? (patches ? 'Heal' : helps ? 'Help' : 'Use') : input.pad ? 'X' : key('use')) + '</kbd> ' : '') + (helps ? mates.helpPrompt(sim, p, patches) : text) : ''
   )
   const use = $('touch').querySelector<HTMLElement>('.use')
   if (use) {
     // In the air Use changes over from the gun to the controls.
     const stow = !!wing?.gun && !usable,
-      label = stow ? 'Stow' : car ? 'Exit' : helps ? 'Help' : 'Use'
+      label = stow ? 'Stow' : car ? 'Exit' : patches ? 'Heal' : helps ? 'Help' : 'Use'
     use.hidden = !usable && !stow
     if (use.textContent !== label) use.textContent = label
   }

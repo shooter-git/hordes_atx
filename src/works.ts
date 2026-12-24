@@ -1,4 +1,4 @@
-import excavation from './data/excavation.json'
+import excavation from './data/excavation'
 import { type Batch, type V } from './mesh'
 import type { Building, Point } from './world'
 

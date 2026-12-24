@@ -1,7 +1,7 @@
 import type { Batch } from './mesh'
 import type { Point, Road } from './world'
 import type { Ground } from './lavacaDetails'
-import data from './data/uptownWalks.json'
+import data from './data/uptownWalks'
 
 /** Paths across the campus that the City sidewalk layer leaves out. */
 export const uptownWalks = (data as unknown as [number, Point[]][]).map(([w, p]) => ({ p, w }))

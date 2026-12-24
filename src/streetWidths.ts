@@ -1,4 +1,4 @@
-import table from './data/streetWidths.json'
+import table from './data/streetWidths'
 import { resolveBikeway } from './bikeway'
 import { cutTrees, cutWalks, inLane } from './clearance'
 import { congressBlock } from './congressStreet'

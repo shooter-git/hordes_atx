@@ -1,6 +1,6 @@
 import { ShapeUtils, Vector2 } from 'three'
-import styles from './data/exteriors.json'
-import frontages from './data/frontage.json'
+import styles from './data/exteriors'
+import frontages from './data/frontage'
 import type { Batch, V } from './mesh'
 import type { Building, Point } from './world'
 

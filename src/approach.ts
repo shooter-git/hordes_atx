@@ -1,4 +1,4 @@
-import data from './data/gardens.json'
+import data from './data/gardens'
 import { campusPoint, campusAngle } from './mulvaPlan'
 import type { Batch, V } from './mesh'
 import type { Point } from './world'

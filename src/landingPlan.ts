@@ -1,6 +1,6 @@
 import { riverFor } from './riverPlan'
 import type { Point, Road } from './world'
-import data from './data/landings.json'
+import data from './data/landings'
 export const landings = data as unknown as {
   docks: { id: number; p: Point[] }[]
   bank: Point[]

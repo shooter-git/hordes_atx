@@ -1,6 +1,6 @@
 import { avenue } from './avenuePlan'
 import type { Batch, V } from './mesh'
-import layout from './data/secondStreet.json'
+import layout from './data/secondStreet'
 type Height = (x: number, z: number) => number
 
 // The City design shows the through route on each side of the

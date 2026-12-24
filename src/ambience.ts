@@ -1,4 +1,4 @@
-import bank from './data/sfx.json'
+import bank from './data/sfx'
 import type { Player, Simulation } from './sim'
 
 // Exposure and high-frequency cutoff in Hz. These are mix decisions for

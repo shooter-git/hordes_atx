@@ -1,6 +1,6 @@
 import { ShapeUtils, Vector2 } from 'three'
 import { glass, type Ground } from './brazosFacade'
-import data from './data/longCenter.json'
+import data from './data/longCenter'
 import {
   columnRadius,
   columns,

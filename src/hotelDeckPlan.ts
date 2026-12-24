@@ -1,6 +1,6 @@
 import { avenue, inAvenue } from './avenuePlan'
 import type { Building, Point } from './world'
-import deck from './data/hotelDeck.json'
+import deck from './data/hotelDeck'
 
 // City impervious cover 555153 (patio) and 555873 (water). Coordinates
 // follow the downtown axes. Use the measured curve rather than an ellipse.

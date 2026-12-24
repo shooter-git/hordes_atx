@@ -60,7 +60,7 @@ export { historicRow } from './historicRow'
 import sixth from './data/sixth.json'
 import {hash,random,type Batch,type V} from './mesh'
 import type { Building, World } from './world'
-import frontage from './data/frontage.json'
+import frontage from './data/frontage'
 
 // Indices in each building ring and the distance to the modeled curb.
 const edges:Record<string,number[][]>=frontage

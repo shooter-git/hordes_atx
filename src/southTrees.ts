@@ -1,4 +1,4 @@
-import flat from './data/southTrees.json'
+import flat from './data/southTrees'
 import { inAvenue } from './avenuePlan'
 import type { City } from './city'
 import { blocks, center, isSoco } from './socoPlan'

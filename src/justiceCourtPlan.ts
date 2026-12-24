@@ -1,5 +1,5 @@
 import { countyPoint, inCounty } from './civicGrade'
-import soilData from './data/justiceCourt.json'
+import soilData from './data/justiceCourt'
 import type { Point } from './world'
 
 // Woodmansee Plaza between the skywalk and the steps of the old courthouse,

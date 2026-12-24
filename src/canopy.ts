@@ -4,7 +4,7 @@ import { random } from './mesh'
 import { waterlooCleared } from './waterlooPlan'
 import { rowCleared } from './raineyRowPlan'
 import { raineyCleared } from './raineyTowersPlan'
-import square from './data/square.json'
+import square from './data/square'
 import type { Point } from './world'
 
 // x, z, height estimate, spread, OSM node (zero for a local canopy peak).

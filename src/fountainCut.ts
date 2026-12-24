@@ -1,5 +1,5 @@
 import * as T from 'three'
-import garden from './data/gardens.json'
+import garden from './data/gardens'
 
 // Key the grid triangles by their vertices. At both detail levels the
 // campus retains its original 10 m lattice around the South Mall.

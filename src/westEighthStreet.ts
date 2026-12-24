@@ -1,7 +1,7 @@
 import { bankEdges } from './westEighthBank'
 import { wall } from './frontage'
 import { avenue } from './avenuePlan'
-import survey from './data/westEighthPaving.json'
+import survey from './data/westEighthPaving'
 import type { Ground } from './lavacaDetails'
 import type { Batch, V } from './mesh'
 import { pavingSheets, type PavingGrade } from './sidePaving'

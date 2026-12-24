@@ -2,7 +2,7 @@ import { capitolPoint } from './capitolPlan'
 import { Batch, type V, random } from './mesh'
 import type { Building } from './world'
 import { cx, cz, radius, ring, collar, pavilionTop, houses } from './extensionPlan'
-import data from './data/gardens.json'
+import data from './data/gardens'
 
 type Ground = (x: number, z: number) => number
 const granite = 0xbc8b76,

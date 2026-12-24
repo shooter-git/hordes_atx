@@ -376,7 +376,10 @@ const map = async (name: string) => {
 // The first map, and Zilker Park beside it (src/zilker.ts).
 const land = async () => {
   const [world, park, { joinZilker, unpackZilker }] = await Promise.all([
-    map('world.json').then((r) => r.json()),
+    // A build carries the map packed (pipeline/pack-data.mjs).
+    import.meta.env.DEV
+      ? map('world.json').then((r) => r.json())
+      : map('world.bin').then((r) => new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).json()),
     map('zilker.bin').then((r) => r.arrayBuffer()),
     import('./zilker'),
   ])

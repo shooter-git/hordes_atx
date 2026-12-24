@@ -3,7 +3,7 @@ import type { Building, Point } from './world'
 import type { Face } from './frontage'
 import type { Ground } from './lavacaDetails'
 import { probeWindows } from './windowGrid'
-import frontage from './data/frontage.json'
+import frontage from './data/frontage'
 import { deckTop, fits, hasStair, hasTerrace, terrace, uptownPlates, wallTop, within } from './uptownPlan'
 import { styleOf, type Style } from './uptownLooks'
 import {

@@ -1,7 +1,7 @@
 import { ball, basket } from './basket'
 import { blown, gunnerEye, outside, stops, tied, trim, type Anchor, type Fans } from './balloonKits'
 import { clamp, within } from './city'
-import districts from './data/districts.json'
+import districts from './data/districts'
 import { simulationHz } from './gridPower'
 import { looking } from './openCraft'
 import type { Command, Player, Pos, Simulation, Vehicle } from './sim'

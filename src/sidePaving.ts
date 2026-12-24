@@ -1,7 +1,7 @@
 import { avenue, inAvenue } from './avenuePlan'
 import type { Batch, V } from './mesh'
 import type { Building, Point, Road } from './world'
-import sheets from './data/sidePaving.json'
+import sheets from './data/sidePaving'
 
 // The measured curb returns and new walk panels fully replace these two
 // stretches of the older sidewalk layer. Clip through lines at the limits

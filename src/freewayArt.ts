@@ -1,5 +1,5 @@
 import * as T from 'three'
-import data from './data/freeway.json'
+import data from './data/freeway'
 import {
   freewayCeiling,
   freewayCell,

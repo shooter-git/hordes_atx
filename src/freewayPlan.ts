@@ -1,4 +1,4 @@
-import data from './data/freeway.json'
+import data from './data/freeway'
 import {
   freewayDecks,
   freewayFloor,

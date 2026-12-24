@@ -1,6 +1,6 @@
 import { dropAfterUpload } from './device'
 import * as T from 'three'
-import table from './data/finish.json'
+import table from './data/finish'
 import { streetReflection, streetUniforms } from './vehicleGlass'
 import { lettering } from './fleetSheet'
 import { random } from './mesh'

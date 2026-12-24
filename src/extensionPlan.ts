@@ -1,4 +1,4 @@
-import data from './data/gardens.json'
+import data from './data/gardens'
 import type { Building, Point } from './world'
 
 // Rail and drain center fitted to the TX Central 2017 returns.

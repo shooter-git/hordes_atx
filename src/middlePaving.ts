@@ -1,3 +1,4 @@
+import {westSixthHillWalks,westSixthHillStreet} from './westSixthHillStreet'
 import {westSeventhHillWalks,westSeventhHillStreet} from './westSeventhHillStreet'
 import {westEighthWalks,westEighthStreet} from './westEighthStreet'
 import {westNinthWalks,westNinthStreet} from './westNinthStreet'
@@ -6,19 +7,19 @@ import {nuecesTenthWalks,nuecesTenthStreet} from './nuecesTenthStreet'
 import {westTenthStreet,westTenthWalks} from './westTenthStreet'
 import { peaseStreet, peaseWalks } from './peaseStreet'
 import { sevenForecourt, towerBeds } from './rioWalk'
-import eleventh from './data/rioEleventhPaving.json'
-import nueces from './data/nuecesPaving.json'
-import earle from './data/earlePaving.json'
-import twelfth from './data/twelfthPaving.json'
-import rio from './data/rioPaving.json'
-import west from './data/westPaving.json'
+import eleventh from './data/rioEleventhPaving'
+import nueces from './data/nuecesPaving'
+import earle from './data/earlePaving'
+import twelfth from './data/twelfthPaving'
+import rio from './data/rioPaving'
+import west from './data/westPaving'
 import { clipWalks, pavingSheets, type PavingGrade } from './sidePaving'
 import type { Batch } from './mesh'
 import type { Building, Road } from './world'
 import { avenue, inAvenue } from './avenuePlan'
-import county from './data/countyPaving.json'
-import returns from './data/middleReturns.json'
-import sheets from './data/middlePaving.json'
+import county from './data/countyPaving'
+import returns from './data/middleReturns'
+import sheets from './data/middlePaving'
 import { westBlocks } from './westBlocksPaving'
 
 // Surveyed curb returns at the outside corners. Keep each small patch
@@ -41,6 +42,7 @@ export function middleWalks(walks: Road[]) {
   const west = walks.flatMap((r) => (r.bridge === undefined ? clipWalks([r], westLimits) : [r]))
   return clipWalks(west, [
     ...westTenthWalks,
+    ...westSixthHillWalks,
     ...westSeventhHillWalks,
     ...westEighthWalks,
     ...westNinthWalks,
@@ -69,6 +71,7 @@ export function middlePaving(
   parking: Batch,
   grade: PavingGrade
 ) {
+  if (buildings.some(b=>b.id==='1328995')) westSixthHillStreet(walk,parking,grade)
   if (buildings.some(b=>b.id==='466199')) westSeventhHillStreet(walk,parking,grade)
   if (buildings.some(b=>b.id==='485447')) westEighthStreet(walk,parking,grade)
   if (buildings.some(b=>b.id==='569514')) westNinthStreet(walk,parking,grade)

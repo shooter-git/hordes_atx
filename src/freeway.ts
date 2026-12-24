@@ -1,4 +1,4 @@
-import data from './data/freeway.json'
+import data from './data/freeway'
 import type { World } from './world'
 
 // I-35 as surveyed: the ground of the corridor (main lanes, ramps, frontage

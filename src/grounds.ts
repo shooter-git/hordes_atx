@@ -1,6 +1,6 @@
 import { greatWalk, walkOffset, memorials } from './greatWalk'
 import { steps, stepDepth } from './universityPlan'
-import campus from './data/university.json'
+import campus from './data/university'
 import { gardenPaths } from './mall'
 import { mall } from './civic'
 import { canopyLight, crowns } from './canopy'

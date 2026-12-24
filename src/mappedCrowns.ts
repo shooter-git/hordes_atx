@@ -1,7 +1,7 @@
 import { peaseCrown } from './peaseTrees'
 import type { Point } from './world'
 import { treeByShop } from './avenuePlan'
-import survey from './data/canopy.json'
+import survey from './data/canopy'
 
 type Crown = [number, number, number, number, number]
 const key = ([x, z]: Point) => Math.round(x * 1000) * 10000000 + Math.round(z * 1000)

@@ -1,4 +1,4 @@
-import survey from './data/eighth.json'
+import survey from './data/eighth'
 import type { Building, Point } from './world'
 import { avenue } from './avenuePlan'
 

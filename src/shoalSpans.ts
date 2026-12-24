@@ -1,6 +1,6 @@
 import type { Point, World } from './world'
 import { avenue, inAvenue } from './avenuePlan'
-import rows from './data/westGround.json'
+import rows from './data/westGround'
 
 // Five streets over lower Shoal Creek. The county raster has no bridge
 // decks, so Second Street used to drop ten metres to the water and climb

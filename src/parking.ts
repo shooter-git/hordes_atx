@@ -1,5 +1,5 @@
 import { Batch, type V } from './mesh'
-import parking from './data/parking.json'
+import parking from './data/parking'
 import type { World } from './world'
 import { inLane } from './clearance'
 

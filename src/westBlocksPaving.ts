@@ -1,4 +1,4 @@
-import packed from './data/westBlocksPaving.json'
+import packed from './data/westBlocksPaving'
 
 // The sheets are 33,000 faces, so the file holds them as text: numbers in
 // groups of five bits, lowest first, in the 64 characters from "0" (with "~"

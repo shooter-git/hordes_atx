@@ -8,7 +8,7 @@ import { arms, electric, fitted, thermite, thrown, vehicles, type Player, type P
 import { kinds, racked } from './reloads'
 import { feelOf } from './recoil'
 import { follow, layers, takes, voices, type Motor } from './motors'
-import bank from './data/sfx.json'
+import bank from './data/sfx'
 import { clipRate, decodeAudio, handheld } from './device'
 import { Ambience, soundscape } from './ambience'
 import { Director, Soundtrack, cleared, enabled as soundtrackOn, lakeLeft } from './soundtrack'

@@ -1,5 +1,5 @@
 import { ShapeUtils, Vector2 } from 'three'
-import table from './data/streetWidths.json'
+import table from './data/streetWidths'
 import { inLane } from './clearance'
 import { drape } from './eastAvenueGround'
 import type { Batch } from './mesh'

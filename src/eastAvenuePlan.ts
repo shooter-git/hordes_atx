@@ -1,6 +1,6 @@
 import type { Building, Point } from './world'
 import type { Plates } from './lavacaDetails'
-import data from './data/eastAvenue.json'
+import data from './data/eastAvenue'
 import { siteFrame, outward, solid } from './siteFrame'
 
 // The blocks that face either frontage road of Interstate 35, once East

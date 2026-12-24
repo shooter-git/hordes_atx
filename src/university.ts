@@ -1,6 +1,6 @@
 import { raw } from './column'
 import { Batch, type V } from './mesh'
-import plan from './data/university.json'
+import plan from './data/university'
 import { dials, clockHeight, shaftCenter } from './universityPlan'
 import type { Point } from './world'
 

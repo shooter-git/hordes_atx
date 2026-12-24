@@ -1,4 +1,4 @@
-import data from './data/halls.json'
+import data from './data/halls'
 import offsets from './data/campusRoofOffsets.json'
 import { universityPoint } from './universityPlan'
 import type { Point, Building } from './world'

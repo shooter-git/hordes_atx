@@ -1,5 +1,5 @@
-import planting from './data/wooldridgePark.json'
-import square from './data/wooldridge.json'
+import planting from './data/wooldridgePark'
+import square from './data/wooldridge'
 import type { Point } from './world'
 export const civicBlock = '677681'
 const c = Math.cos(0.306),

@@ -9,8 +9,8 @@ import { finish, weather } from './weathering'
 import { atOnce } from './slices'
 import { inLane } from './clearance'
 import type { World, Point } from './world'
-import shore from './data/lakeside.json'
-import districts from './data/districts.json'
+import shore from './data/lakeside'
+import districts from './data/districts'
 
 // Inferred cover along the north bank visible from Lou Neff and Pfluger.
 // The City shoreline controls placement; individual trees aren't surveyed.

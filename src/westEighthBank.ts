@@ -1,4 +1,4 @@
-import profile from './data/westEighthBank.json'
+import profile from './data/westEighthBank'
 
 // [v, u, lower y, upper y] picks from both sides of the ground-return
 // discontinuity. The eastward return continues to the end of the high lot.

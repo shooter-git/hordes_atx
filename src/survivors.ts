@@ -13,7 +13,7 @@ import { glove } from './gloves'
 import { compacts, hip, Spring } from './handling'
 import { Hands } from './hands'
 import { eyeIn } from './openCraft'
-import { personOf, type Look } from './people'
+import { personOf, trades, type Look } from './people'
 import { download, sheet as unpack, unpacker } from './sheets'
 import { thrown, weapons, type Player, type Sfx, type Vehicle } from './sim'
 import { stance, styles } from './strikes'
@@ -146,6 +146,8 @@ type Rig = {
   fore: number
   /** Against a man of 1.77 m. */
   size: number
+  /** The lowest edge of the pack, from the chest. */
+  pack: V3
   rests: { thigh: T.Quaternion[]; shin: T.Quaternion[]; upper: T.Quaternion[]; fore: T.Quaternion[]; foot: T.Quaternion[]; collar: V3[] }
 }
 type Built = { near?: Mesh; far: Mesh; rig: Rig }
@@ -154,24 +156,53 @@ const built = new Map<string, Built>()
 const tone = new T.Color(),
   grey = new T.Color()
 
-function unpacked(file: File, who: Entry, level: Level, look: Look): Mesh {
+// A cross on the back of the pack, laid over whatever bulges there: squares of
+// a grid seven corners wide. One more scrap of the same body, so nothing more to draw.
+const wide = 7,
+  arm = 0.115
+function cross(corner: (i: number) => V3, faces: ArrayLike<number>, middle: V3) {
+  const at: V3[] = [],
+    ray = new T.Ray(vec(), vec(0, 0, -1)),
+    hit = vec(),
+    cells: number[] = []
+  const tris = Array.from({ length: faces.length / 3 }, (_, t) => [0, 1, 2].map((k) => corner(faces[t * 3 + k])))
+  for (let i = 0; i < wide * wide; i++) {
+    const c = vec(((i % wide) / 3 - 1) * arm + middle.x, (Math.floor(i / wide) / 3 - 1) * arm + middle.y, middle.z)
+    ray.origin.copy(c).setZ(2)
+    for (const [a, b, d] of tris) if (ray.intersectTriangle(a, b, d, false, hit)) c.z = Math.max(c.z, hit.z)
+    c.z += 0.005
+    at.push(c)
+  }
+  for (let y = 0; y < wide - 1; y++)
+    for (let x = 0; x < wide - 1; x++) {
+      if ((x < 2 || x > 3) && (y < 2 || y > 3)) continue
+      const a = y * wide + x
+      cells.push(a, a + 1, a + wide, a + 1, a + wide + 1, a + wide)
+    }
+  return { at, cells }
+}
+
+function unpacked(file: File, who: Entry, level: Level, look: Look, role = ''): Mesh {
+  const trade = trades[role],
+    sewn = trade?.cross === undefined ? 0 : wide * wide
   const n = level.vertices,
+    all = n + sewn,
     raw = new Uint8Array(n * file.stride),
     index = new Uint8Array(level.indices * 2)
   const from = ([offset, length]: Span) => file.data.subarray(offset, offset + length)
   file.decoder.decodeGltfBuffer(raw, n, file.stride, from(level.v), 'ATTRIBUTES')
   file.decoder.decodeGltfBuffer(index, level.indices, 2, from(level.i), 'TRIANGLES')
   const v = new DataView(raw.buffer)
-  const position = new Float32Array(n * 3),
-    normal = new Int8Array(n * 4),
-    uv = new Uint16Array(n * 2),
-    joint = new Uint8Array(n * 4),
-    weight = new Uint8Array(n * 4),
-    color = new Uint16Array(n * 4),
-    kind = new Uint8Array(n)
+  const position = new Float32Array(all * 3),
+    normal = new Int8Array(all * 4),
+    uv = new Uint16Array(all * 2),
+    joint = new Uint8Array(all * 4),
+    weight = new Uint8Array(all * 4),
+    color = new Uint16Array(all * 4),
+    kind = new Uint8Array(all)
   const dyes = who.parts.map((name) => {
     const p = parts[name],
-      hex = p.dye?.(look)
+      hex = (name === 'pack' ? trade?.pack : undefined) ?? p.dye?.(look)
     tone.setHex(hex ?? 0xffffff)
     // Months outdoors have taken the edge off every dye.
     if (hex !== undefined && p.kind % 4 === 0) tone.lerp(grey.setScalar(0.3 * tone.r + 0.59 * tone.g + 0.11 * tone.b), 0.18)
@@ -191,6 +222,25 @@ function unpacked(file: File, who: Entry, level: Level, look: Look): Mesh {
     uv[i * 2] = v.getUint16(o + 12, true)
     uv[i * 2 + 1] = v.getUint16(o + 14, true)
   }
+  let faces = new Uint16Array(index.buffer)
+  if (sewn) {
+    const own = (i: number, name: string) => who.parts[v.getUint16(i * file.stride + 6, true)] === name,
+      corner = (i: number) => vec().fromArray(position, i * 3)
+    const back = [...faces.subarray(level.bare)],
+      patch = new T.Box3().setFromPoints(back.filter((i) => own(i, 'team')).map(corner))
+    const { at, cells } = cross(corner, back.filter((i) => own(i, 'pack')), patch.getCenter(vec()))
+    tone.setHex(trade!.cross!)
+    at.forEach((c, k) => {
+      const i = n + k
+      c.toArray(position, i * 3)
+      normal.set([0, 0, 127, 0], i * 4)
+      joint[i * 4] = 1
+      weight[i * 4] = 255
+      color.set([tone.r * 65535, tone.g * 65535, tone.b * 65535, 0.7 * 65535], i * 4)
+      kind[i] = 3
+    })
+    faces = new Uint16Array([...faces, ...cells.map((i) => i + n)])
+  }
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.BufferAttribute(position, 3))
   g.setAttribute('normal', new T.BufferAttribute(normal, 4, true))
@@ -199,9 +249,9 @@ function unpacked(file: File, who: Entry, level: Level, look: Look): Mesh {
   g.setAttribute('skinWeight', new T.BufferAttribute(weight, 4, true))
   g.setAttribute('color', new T.BufferAttribute(color, 4, true))
   g.setAttribute('kind', new T.BufferAttribute(kind, 1))
-  g.setIndex(new T.BufferAttribute(new Uint16Array(index.buffer), 1))
+  g.setIndex(new T.BufferAttribute(faces, 1))
   free(raw)
-  return { geometry: g, whole: level.indices, bare: level.bare }
+  return { geometry: g, whole: faces.length, bare: level.bare }
 }
 function rigOf(e: Entry): Rig {
   const at = e.bones.map((b) => vec(...b)),
@@ -221,6 +271,7 @@ function rigOf(e: Entry): Rig {
     upper: far(7, 8),
     fore: at[8].distanceTo(hands[1]),
     size: (thigh + shin + sole) / 0.972,
+    pack: vec(),
     build: { leg: thigh + shin, ankle: sole, ball, heel, half: at[9].x },
     rests: {
       thigh: side.map((i) => basis(way(at[5 + 4 * i], at[6 + 4 * i]), ahead, new T.Quaternion()).invert()),
@@ -235,14 +286,22 @@ function rigOf(e: Entry): Rig {
     },
   }
 }
-function bodyFor(look: Look, small: boolean): Built {
-  const key = JSON.stringify([look.index, look.dyes])
+function bodyFor(look: Look, small: boolean, role: string): Built {
+  // A trade this version hasn't heard of looks like nothing in particular.
+  if (!Object.hasOwn(trades, role)) role = ''
+  const key = JSON.stringify([look.index, look.dyes, role])
   let b = built.get(key)
   const { file } = kit!,
     who = file.people[look.index]
-  if (!b) built.set(key, (b = { far: unpacked(file, who, who.less, look), rig: rigOf(who) }))
+  if (!b) {
+    built.set(key, (b = { far: unpacked(file, who, who.less, look, role), rig: rigOf(who) }))
+    const { geometry: g, bare, whole } = b.far,
+      load = new T.Box3()
+    for (let i = bare; i < whole; i++) load.expandByPoint(tmp.fromBufferAttribute(g.attributes.position, g.index!.getX(i)))
+    b.rig.pack.set(0, load.min.y + 0.03, load.max.z - 0.03).sub(b.rig.at[1])
+  }
   // Phones never draw the full one, and never unpack it.
-  if (!small) b.near ??= unpacked(file, who, who.full, look)
+  if (!small) b.near ??= unpacked(file, who, who.full, look, role)
   return b
 }
 
@@ -507,6 +566,8 @@ export type Scene = {
   /** The surface they stand on, and the one under each foot. */
   level: number
   floor: (x: number, z: number) => number
+  /** Where the friend is whom they are helping: the middle of the chest, and whether that friend is down. */
+  friend?: { at: V3; down: boolean }
   /** What they ride in, and how it is drawn. */
   craft?: Vehicle
   model?: T.Object3D
@@ -526,7 +587,8 @@ export class Survivor extends T.Group {
   /** Knees and elbows in the figure's space, for the tests: left, right. */
   readonly joints = { knee: [vec(), vec()], elbow: [vec(), vec()], shoulder: [vec(), vec()], wrist: [vec(), vec()], hip: [vec(), vec()], ankle: [vec(), vec()], gap: [0, 0] }
   private near?: Mesh
-  private readonly far: Mesh
+  private far: Mesh
+  private role: string
   private seen: Player
   private pitch = 0
   private eager = 0
@@ -540,8 +602,15 @@ export class Survivor extends T.Group {
   private fallen = 0
   // The way someone fell: looking about from the ground doesn't turn them.
   private lying = 0
-  // On one knee beside a friend.
+  // Hurt and waiting for a friend they lie back on their pack, 1; dead they lie
+  // on their face. And how much strength is left to hold the head up.
+  private back = 0
+  private hurt = 0
+  // At work on a friend, and on one knee for it when that friend is on the ground.
+  private tend = 0
   private kneel = 0
+  private low = 0
+  private friend = vec(0, 0.4, -0.7)
   private time = 0
   private breath = 0
   // Busy loading, 0 to 1: the eyes are on it.
@@ -550,6 +619,10 @@ export class Survivor extends T.Group {
   private was = ''
   private poles = [vec(-0.6, -1, 0.3), vec(0.6, -1, 0.3)]
   private pull = vec()
+  /** What touches the ground besides a foot that stands: where, and how wide against a sole. */
+  readonly touches = Array.from({ length: 4 }, () => ({ at: vec(), wide: 0 }))
+  /** The middle of the chest, in the street. */
+  readonly heart = vec()
   // What is left of the last jump of the hand under the weapon.
   private slip = vec()
   private last = vec()
@@ -581,7 +654,8 @@ export class Survivor extends T.Group {
   constructor(p: Player, small = false) {
     super()
     this.look = personOf(p.id)
-    const made = bodyFor(this.look, small)
+    this.role = p.role
+    const made = bodyFor(this.look, small, this.role)
     this.rig = made.rig
     this.gait = new Gait(made.rig.build)
     this.seen = { ...p }
@@ -624,16 +698,28 @@ export class Survivor extends T.Group {
       driving = !!craft && !!p.vehicle && !wing && !basket
     const mode = p.hp <= 0 ? 'down' : wing ? 'wing' : driving ? 'drive' : bench ? 'bench' : falling ? 'fall' : hanging ? 'hang' : basket ? 'ride' : 'foot'
     const afoot = mode === 'foot' || mode === 'ride' || mode === 'down'
+    const down = mode === 'down'
+    // Helped up, they take their time, unless they are off at once.
+    const rise = this.back && !((p.speed ?? 0) > 1) ? 1.05 : 2.5
+    this.fallen = down ? Math.min(1.3, this.fallen + dt) : Math.max(0, Math.min(this.fallen, 0.84) - dt * rise)
+    if (down && this.fallen < 0.25) this.back = p.down === undefined ? 0 : 1
+    this.hurt = damp(this.hurt, !down || p.down ? 1 : 0, 3.2, dt)
+    this.pitch = damp(this.pitch, p.pitch, 16, dt)
+    const seated = mode === 'drive' || mode === 'bench',
+      seatedYaw = mode === 'drive' || wing ? craft!.yaw : undefined
+    if (!down && !this.fallen) this.lying = p.yaw
+    const yaw = seatedYaw ?? (down ? this.lying : this.lying + turn(p.yaw - this.lying) * (1 - ease(this.fallen / 0.84)))
     if (mode !== this.was) {
       this.was = mode
-      this.gait.reset({ x: p.x, y: s.level, z: p.z, yaw: p.yaw, dt, floor: s.floor })
+      this.gait.reset({ x: p.x, y: s.level, z: p.z, yaw, dt, floor: s.floor })
     }
-    const down = mode === 'down'
-    this.fallen = clamp(this.fallen + (down ? dt : -dt * 2.5), 0, 1.3)
-    this.pitch = damp(this.pitch, p.pitch, 16, dt)
-    const seated = mode === 'drive' || mode === 'bench'
-    const yaw = mode === 'drive' ? craft!.yaw : wing ? craft!.yaw : mode === 'down' ? this.lying : (this.lying = p.yaw)
-    this.kneel = damp(this.kneel, p.helping ? 1 : 0, 9, dt)
+    const tending = !!p.helping && mode === 'foot'
+    this.tend = clamp(this.tend + (tending ? dt : -dt) / 0.45, 0, 1)
+    const tend = ease(this.tend)
+    if (tending && s.friend) this.low = damp(this.low, s.friend.down ? 1 : 0, 8, dt)
+    // On one knee once they have got there.
+    this.kneel = clamp(this.kneel + (tending && s.friend?.down !== false && this.gait.speed < 0.9 ? dt : -dt) / 0.5, 0, 1)
+    const kneel = ease(this.kneel)
     const gaze = turn(p.yaw - yaw)
 
     // Snapshots come ten times a second: let the clock of a reload run between.
@@ -650,6 +736,14 @@ export class Survivor extends T.Group {
       const eye = eyeIn(craft!, p)
       spot = { ...p, x: eye.x - 0.1 * Math.sin(p.yaw), z: eye.z + 0.1 * Math.cos(p.yaw) }
     }
+    if (tend && s.friend && mode === 'foot') {
+      // Help reaches two metres and arms do not: they are seen to step up close.
+      const dx = s.friend.at.x - p.x,
+        dz = s.friend.at.z - p.z,
+        d = Math.hypot(dx, dz) || 1,
+        step = clamp(d - 0.74, 0, 0.7) * tend
+      spot = { ...p, x: p.x + (dx / d) * step, z: p.z + (dz / d) * step }
+    }
     const flying = mode === 'foot' && !!p.vy && p.y > s.level + 0.02
     const base = flying || !afoot || p.y - s.level > 0.5 ? p.y : s.level
     const bladed = this.blade
@@ -658,7 +752,7 @@ export class Survivor extends T.Group {
       swing = afoot ? g.swing : 0
 
     // ---- The weapon, as its owner feels it ----
-    const stowed = mode === 'drive' || p.helping ? 1 : wing ? 1 - clamp(((craft!.wing!.out ?? 0) - 0.36) / 0.64, 0, 1) : 0
+    const stowed = mode === 'drive' ? 1 : tend ? tend : wing ? 1 - clamp(((craft!.wing!.out ?? 0) - 0.36) / 0.64, 0, 1) : 0
     const arms = this.arms,
       h = arms.handling
     arms.stowed = 0
@@ -734,19 +828,23 @@ export class Survivor extends T.Group {
       tip = -1.1
       hipY = 1.02
     }
-    if (this.kneel > 0.01) {
-      hipY -= 0.4 * this.kneel
-      tip = -0.5 * this.kneel
+    if (kneel) {
+      hipY = lerp(hipY, 0.53 * size, kneel)
+      hipZ = 0.05 * kneel
+      tip = -0.24 * kneel
+      hipTurn *= 1 - kneel
     }
     // The knees go first, then the whole of them, forward and a little to one side.
     const t = this.fallen,
       buckle = ease(t / 0.42),
       drop = ease((t - 0.2) / 0.62)
     if (t) {
-      hipY = lerp(lerp(hipY, 0.5 * size, buckle), 0.135, drop)
-      hipZ = lerp(-0.06 * buckle, 0.12, drop)
-      tip = -1.42 * drop
+      hipY = lerp(lerp(hipY, 0.5 * size, buckle), this.back ? 0.125 : 0.135, drop)
+      hipZ = this.back ? lerp(0.2 * buckle, 0.34, drop) : lerp(-0.06 * buckle, 0.12, drop)
+      tip = this.back ? lerp(1, 0.34, this.hurt) * drop - 0.3 * buckle * (1 - drop) : -1.42 * drop
     }
+    // Lying back, still with it: what is left of the strength, and of the pose.
+    const alive = this.back * this.hurt * drop
 
     // ---- Back and head ----
     // The chest turns side on behind a long gun, a bow or a club, less so when
@@ -762,7 +860,7 @@ export class Survivor extends T.Group {
     const windup = fling * (fling > 0 ? 0.72 : 0.5)
     this.wound = club ? coil : damp(this.wound, clamp(windup, -0.75, 0.8), 30, dt)
     // Out of breath after a run, for a while.
-    this.puff += clamp(run - this.puff, -dt * 0.09, dt * 0.16)
+    this.puff += clamp(Math.max(run, 0.55 * alive) - this.puff, -dt * 0.09, dt * 0.16)
     this.breath += dt * lerp(1.35, 3.6, this.puff)
     const breath = Math.sin(this.breath + this.look.index) * lerp(1, 2.6, this.puff),
       kick = h.since < 1 && !club && !toss ? Math.exp(-h.since * 13) * 0.06 : 0
@@ -795,7 +893,7 @@ export class Survivor extends T.Group {
     const surge = afoot ? clamp(g.surge * 0.02, -0.17, 0.2) : 0,
       bank = afoot ? clamp(g.sway * 0.016, -0.15, 0.15) : 0
     const weak = afoot && !down ? 0.09 * (1 - smoothstep(p.hp, 12, 45)) : 0
-    const lean = -0.03 - 0.23 * run * (g.ahead >= 0 ? 1 : 0.2) - 0.07 * a - 0.06 * up + kick + 0.006 * breath + (sit ? 0.07 * sit : 0) + g.dipped * 0.9 - surge + bow - weak
+    const lean = -0.03 - 0.23 * run * (g.ahead >= 0 ? 1 : 0.2) - 0.07 * a - 0.06 * up + kick + 0.006 * breath + (sit ? 0.07 * sit : 0) + g.dipped * 0.9 - surge + bow - weak - 0.34 * kneel - 0.1 * tend
     const nod = this.pitch
     // Back under what is lifted over the head, and down with it; back and through with a throw.
     const heave = club ? stoop : toss && !pair ? clamp(h.position.z + 0.433, -0.2, 0.3) * 0.7 : 0
@@ -803,17 +901,23 @@ export class Survivor extends T.Group {
     const { rig: body } = this
     const pelvis = spots[0].set(-lerp(0.02, 0.012, run) * over + 0.022 * lounge, hipY - 0.006 * Math.abs(lounge) + 0.12 * sag - give * (afoot ? 1 : 0), hipZ - 0.1 * give)
     const f = drop
-    turns[0].setFromEuler(E.set(tip + lean * 0.35 * (1 - f) + (sit ? 0.12 * sit : 0) - 0.12 * buckle * (1 - f), -hips + 0.25 * f, (0.05 * swing * (1 - run) - 0.045 * lounge - bank * 0.6) * (1 - f) + 0.16 * f, 'YXZ'))
-    turns[1].setFromEuler(E.set((tip + lean + heave + nod * lerp(0.28, 0.4, a)) * (1 - f) - 0.42 * buckle * (1 - f) - 1.5 * f, -chestYaw * (1 - f) + 0.32 * f, (clamp(g.aside, -5, 5) * -0.01 - bank - lerp(0.02, 0.04, run) * over * freely + 0.03 * lounge) * (1 - f) + 0.06 * f, 'YXZ'))
+    turns[0].setFromEuler(E.set(tip + lean * 0.35 * (1 - f) + (sit ? 0.12 * sit : 0) - 0.12 * buckle * (1 - f), -hips + (this.back ? 0.1 : 0.25) * f, (0.05 * swing * (1 - run) - 0.045 * lounge - bank * 0.6) * (1 - f) + (this.back ? 0.05 : 0.16) * f, 'YXZ'))
+    turns[1].setFromEuler(E.set((tip + lean + heave + nod * lerp(0.28, 0.4, a)) * (1 - f) - (this.back ? 0.2 : 0.42) * buckle * (1 - f) + (this.back ? lerp(1.2, 0.4, this.hurt) + 0.012 * breath * this.hurt : -1.5) * f, -chestYaw * (1 - f) + (this.back ? 0.12 : 0.32) * f, (clamp(g.aside, -5, 5) * -0.01 - bank - lerp(0.02, 0.04, run) * over * freely + 0.03 * lounge) * (1 - f) + 0.06 * f, 'YXZ'))
     turns[14].slerpQuaternions(turns[0], turns[1], 0.5)
     const tuck = longer && !club && name !== 'Compound bow' ? a : 0
     const gazed = clamp(nod, -1.2, 1.2) * 0.92
     this.watch(dt, this.rest * (1 - a), busy)
     const [aside, above] = this.glance
-    turns[2].setFromEuler(E.set(lerp(gazed - 0.06 * tuck - 0.7 * bow + 0.006 * breath - 0.25 * weak + 0.35 * above * this.rest - 0.42 * this.labour, -1.35, f) - 0.35 * buckle * (1 - f), -clamp(gaze, -1.2, 1.2) * (1 - f) + 0.2 * sway - 0.75 * aside * this.rest - 0.12 * this.labour + 1.15 * f, -0.13 * tuck - 0.008 * over * freely - bank * 0.35 - 0.3 * wrench - 0.02 * lounge, 'YXZ'))
+    turns[2].setFromEuler(E.set(lerp(gazed - 0.06 * tuck - 0.7 * bow + 0.006 * breath - 0.25 * weak + 0.35 * above * this.rest - 0.42 * this.labour - 0.25 * kneel, this.back ? lerp(1.3, 0.04 + 0.6 * clamp(nod, -0.6, 0.6), this.hurt) : -1.35, f) - 0.35 * buckle * (1 - f), -clamp(gaze, -1.2, 1.2) * (1 - f + 0.9 * alive) + 0.2 * sway - 0.75 * aside * this.rest - 0.12 * this.labour + (this.back ? 0.7 * (1 - this.hurt) : 1.15) * f, -0.13 * tuck - 0.008 * over * freely - bank * 0.35 - 0.3 * wrench - 0.02 * lounge, 'YXZ'))
     turns[15].slerpQuaternions(turns[1], turns[2], 0.45)
     for (const i of [14, 1, 15, 2, 16, 17]) spots[i].copy(body.off[i]).applyQuaternion(turns[parents[i]]).add(spots[parents[i]])
     void pelvis
+    if (this.back && f) {
+      // The pack is under them: it stays on the ground and they rest on it.
+      // The bedroll under it gives.
+      const sunk = -0.05 - tmp.copy(body.pack).applyQuaternion(turns[1]).add(spots[1]).y
+      if (sunk > 0) for (const i of [0, 14, 1, 15, 2, 16, 17]) spots[i].y += sunk * f
+    }
     // Where the ribs are, from a point at the belt: what elbows and hands go round.
     const chest = at.chest.set(0, 0.94 * size, 0).sub(body.at[1]).applyQuaternion(turns[1]).add(spots[1])
     const eye = at.eye.subVectors(body.at[21], body.at[2]).applyQuaternion(turns[2]).add(spots[2])
@@ -916,7 +1020,7 @@ export class Survivor extends T.Group {
       spots[2].copy(body.off[2]).applyQuaternion(turns[15]).add(spots[15]).add(crane)
     }
     this.body.skeleton.bones[2].position.copy(body.off[2]).add(crane.applyQuaternion(R.copy(turns[15]).invert()))
-    this.face(aside, above, breath, f)
+    this.face(aside, above, breath, f - alive)
     // Something else in the hand starts where the hand was, not where the first
     // person's comes up from. And word of a reload comes when it is already a
     // tenth of a second old: from where the weapon was, too.
@@ -938,12 +1042,16 @@ export class Survivor extends T.Group {
     this.palm.copy(palm).add(this.shift)
     this.grip.copy(held)
 
+    // Where the hands are wanted on a friend, on their own side of the figure.
+    if (tending && s.friend) this.friend.lerp(tmp.copy(s.friend.at).sub(this.position).applyAxisAngle(upward, yaw), this.tend < 0.3 ? 1 : 1 - Math.exp(-dt * 12))
+
     // ---- Shoulders, and hands on what they hold ----
     const goals = at.goals
     for (const side of [-1, 1]) {
       const i = side < 0 ? 0 : 1,
         glove = arms.hand(side)
-      const free = stowed > 0.5 || !glove.visible || down || (side < 0 && hold === short && dash > 0.4 && !busy)
+      // Getting up, they use them, until the weapon is back.
+      const free = stowed > 0.5 || !glove.visible || down || t > 0.3 || (side < 0 && hold === short && dash > 0.4 && !busy)
       this.hold[i] = clamp(this.hold[i] + (free ? -dt : dt) * 3.8, 0, 1)
       const goal = goals[i]
       goal.q.copy(held).multiply(glove.quaternion)
@@ -998,7 +1106,7 @@ export class Survivor extends T.Group {
     if (t) {
       // Let go, it falls beside them and lies flat.
       const loose = clamp((t - 0.12) / 0.5, 0, 1)
-      arms.position.lerp(tmp.set(0.42, 0.05, -0.62), ease(loose)).setY(lerp(arms.position.y, 0.05, loose * loose))
+      arms.position.lerp(tmp.set(this.back ? 0.62 : 0.42, 0.05, this.back ? -0.2 : -0.62), ease(loose)).setY(lerp(arms.position.y, 0.05, loose * loose))
       arms.quaternion.slerp(Q.setFromEuler(E.set(0.03, 0.9, -1.5, 'YXZ')), ease(loose))
     }
     arms.visible = stowed < 0.98 && s.away < (s.small ? 60 : 140)
@@ -1009,7 +1117,7 @@ export class Survivor extends T.Group {
         firm = this.hold[i] * this.hold[i] * (3 - 2 * this.hold[i])
       goal.p.add(this.pull)
       if (firm < 1) {
-        this.idle(i, s, p.helping ? 'help' : mode, swing, run, chest)
+        this.idle(i, s, tend ? 'help' : t && afoot ? 'down' : mode, swing, run, chest)
         goal.p.lerp(loose.p, 1 - firm)
         goal.q.slerp(loose.q, 1 - firm)
         // On its way from one to the other it goes no further than the arm does.
@@ -1025,13 +1133,37 @@ export class Survivor extends T.Group {
     }
 
     // ---- Legs ----
-    for (const i of [0, 1]) this.leg(i, mode, sit, s, yaw, buckle, drop)
+    for (const i of [0, 1]) this.leg(i, mode, sit, s, yaw, buckle, drop, kneel)
     this.settle()
+    this.heart.set(0, 0.17, -0.15).applyQuaternion(turns[1]).add(spots[1]).applyQuaternion(this.quaternion).add(this.position)
+
+    const { joints: j } = this
+    const touch = (i: number, on: number, from: V3, wide: number) => {
+      const c = this.touches[i]
+      c.wide = on > 0.5 ? wide : 0
+      if (c.wide) c.at.copy(from).setY(0).applyQuaternion(this.quaternion).add(this.position)
+    }
+    if (drop > 0.5) {
+      touch(0, 1, spots[0], 2.6)
+      touch(1, 1, spots[1], this.back && this.hurt > 0.5 ? 1.7 : 2.8)
+      touch(2, 1, j.ankle[0], 1)
+      touch(3, 1, j.ankle[1], 1)
+    } else {
+      touch(0, kneel, j.knee[1], 1.2)
+      touch(1, kneel, j.ankle[0], 1)
+      touch(2, kneel, j.ankle[1], 1)
+      touch(3, 0, j.hip[0], 0)
+    }
 
     // ---- What to draw ----
     const close = !s.small && s.away < 26,
       bare = wing || seated
-    if (close) this.near ??= own(bodyFor(this.look, false).near!)
+    if (p.role !== this.role) {
+      this.role = p.role
+      this.far = own(bodyFor(this.look, true, p.role).far)
+      this.near = undefined
+    }
+    if (close) this.near ??= own(bodyFor(this.look, false, this.role).near!)
     const m = close ? this.near! : this.far
     this.body.geometry = m.geometry
     m.geometry.setDrawRange(0, bare ? m.bare : m.whole)
@@ -1127,6 +1259,22 @@ export class Survivor extends T.Group {
       loose.w.set(side * 0.17, chest.y + 0.2, -0.43)
       loose.d.set(side * 0.12, -0.25, 0.4)
       loose.u.set(side * -0.35, 1, -0.35)
+    } else if (mode === 'down' && this.back) {
+      // One hand behind them on the ground, the other pressed to the side that
+      // hurts; with the last of the strength both slip down.
+      const lie = ease((this.fallen - 0.15) / 0.6),
+        hold = this.hurt
+      if (i) {
+        const ribs = tmp3.set(0.07 + 0.02 * Math.sin(this.breath), 0.02, -0.165).applyQuaternion(turns[1]).add(spots[1])
+        loose.w.set(0.5, 0.07, spots[0].z + 0.02).lerp(ribs, hold)
+        loose.d.set(1, 0, 0.45).applyQuaternion(turns[1]).lerp(tmp.set(-0.4, 0.1, 1), 1 - hold)
+        loose.u.set(0, 1, 0).applyQuaternion(turns[1]).lerp(tmp.set(0, 1, 0), 1 - hold)
+      } else {
+        loose.w.set(-0.43, 0.075, spots[0].z + lerp(0.1, 0.36, hold))
+        loose.d.set(0.5, lerp(0.05, 0.35, hold), 0.8)
+        loose.u.set(1, 0, -0.6)
+      }
+      loose.w.lerp(tmp.set(side * 0.34, -0.2, -0.1).applyQuaternion(turns[1]).add(root), 1 - lie)
     } else if (mode === 'down') {
       // Out in front to break the fall, then where they end up.
       const lie = ease((this.fallen - 0.3) / 0.6)
@@ -1135,9 +1283,13 @@ export class Survivor extends T.Group {
       loose.d.set(side * -0.35, 0.02, i ? 0.4 : -0.5)
       loose.u.set(0, 1, 0)
     } else if (mode === 'help') {
-      loose.w.set(side * 0.14, 0.24, -0.5)
-      loose.d.set(side * 0.2, 0.7, 0.5)
-      loose.u.set(0, 0.4, -1)
+      // On the ground: both hands press, one after the other. On their feet: one
+      // steadies the shoulder and the other sees to it.
+      const { low } = this,
+        beat = Math.sin(this.time * 5.2 + i * 2.4)
+      loose.w.copy(this.friend).add(tmp.set(side * lerp(0.13, 0.085, low), lerp(i ? -0.04 : 0.1, 0.05, low) + 0.018 * beat, lerp(0.05, 0.03, low) + (i ? 0.02 * beat * (1 - low) : 0)))
+      loose.d.set(side * lerp(0.35, 0.3, low), lerp(-0.45, 0.55, low), 1)
+      loose.u.set(side * lerp(-0.2, -1, low), lerp(1, 0.2, low), lerp(0, -0.35, low))
     } else if (mode === 'fall') {
       loose.w.set(side * 0.3, 0.12, -0.22).applyQuaternion(turns[1]).add(root)
       loose.d.set(side * -0.4, -0.1, 0.4)
@@ -1201,7 +1353,7 @@ export class Survivor extends T.Group {
     basis(along, hinge, turns[b]).multiply(this.rig.rests.upper[i])
     basis(fore, hinge, turns[b + 1]).multiply(this.rig.rests.fore[i])
   }
-  private leg(i: number, mode: string, sit: number, s: Scene, yaw: number, buckle: number, drop: number) {
+  private leg(i: number, mode: string, sit: number, s: Scene, yaw: number, buckle: number, drop: number, kneel: number) {
     const side = i ? 1 : -1,
       { rig } = this,
       b = 5 + 4 * i,
@@ -1221,7 +1373,19 @@ export class Survivor extends T.Group {
       tip.set(x * c + z * n, f.at[1] - g.ground, -x * n + z * c)
       toe = turn(f.yaw - yaw)
       tilt = f.tilt
-      if (buckle) {
+      if (kneel) {
+        // One knee down, that foot on its toes behind; the other foot flat ahead.
+        const up = Math.sin(kneel * Math.PI) * 0.05
+        tip.lerp(i ? tmp.set(0.13, 0.175, 0.44) : tmp.set(-0.15, rig.build.ankle, -0.3), kneel).setY(tip.y + up)
+        tilt = lerp(tilt, i ? 1.15 : 0, kneel)
+        toe = lerp(toe, side * 0.12, kneel)
+      }
+      if (buckle && this.back) {
+        // They sit down where they stand and slide out: one leg long, one knee up.
+        tip.lerp(i ? tmp.set(0.2, rig.build.ankle, spots[0].z - 0.5) : tmp.set(-0.17, 0.075, spots[0].z - 0.97 * rig.build.leg), drop)
+        tilt = lerp(tilt, i ? 0 : -1.2, drop)
+        toe = lerp(toe, side * (i ? 0.15 : 0.45), drop)
+      } else if (buckle) {
         // Kneeling, the heels come up; then the legs lie out behind.
         tip.lerp(tmp.set(side * 0.12, 0.14, 0.3), buckle).lerp(tmp.set(side * (i ? 0.2 : 0.13), 0.1, i ? 0.72 : 0.93), drop)
         tilt = lerp(tilt, i ? 1.35 : 1.5, buckle)
@@ -1256,7 +1420,7 @@ export class Survivor extends T.Group {
     }
     // The knee goes the way the toes and the hips point, between them.
     const way = grounded ? lerp(turn(g.hipYaw - yaw), toe, 0.5) : toe
-    const pole = tmp5.set(Math.sin(way) + side * 0.06, grounded ? 0 : 0.5, -Math.cos(way))
+    const pole = tmp5.set(Math.sin(way) + side * 0.06, grounded ? 2 * this.back * drop : 0.5, -Math.cos(way))
     bend(root, tip, rig.thigh, rig.shin, pole, j.knee[i])
     const along = tmp2.subVectors(j.knee[i], root).normalize(),
       low = tmp3.subVectors(tip, j.knee[i]).normalize(),
@@ -1265,7 +1429,7 @@ export class Survivor extends T.Group {
     basis(low, hinge, turns[b + 1]).multiply(rig.rests.shin[i])
     turns[11 + i].setFromEuler(E.set(-tilt, -toe, 0, 'YXZ')).multiply(rig.rests.foot[i])
     // Rolling off a foot, the toes stay flat on the ground behind it.
-    const flat = grounded && tilt > 0 && !buckle ? (f.t >= 1 ? 1 : Math.max(0, 1 - f.t * 6)) : 0
+    const flat = grounded && tilt > 0 && !buckle ? Math.max(kneel, f.t >= 1 ? 1 : 1 - f.t * 6) : 0
     turns[18 + i].setFromEuler(E.set(-tilt + Math.min(0.85, tilt) * flat, -toe, 0, 'YXZ')).multiply(rig.rests.foot[i])
   }
   dispose() {

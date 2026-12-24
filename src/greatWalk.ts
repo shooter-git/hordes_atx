@@ -1,5 +1,5 @@
 import { type Batch, type V, random } from './mesh'
-import square from './data/square.json'
+import square from './data/square'
 
 const c = Math.cos(0.32),
   s = Math.sin(0.32)

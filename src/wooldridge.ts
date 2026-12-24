@@ -1,4 +1,4 @@
-import park from './data/wooldridgePark.json'
+import park from './data/wooldridgePark'
 import { countyPoint as map, inCounty } from './civicGrade'
 import { bandstandMesh } from './bandstand'
 import type { Batch, V } from './mesh'
