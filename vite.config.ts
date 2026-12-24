@@ -1,9 +1,10 @@
 import { execSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import { defineConfig } from 'vite'
 import pkg from './package.json'
+import { packedModule, packWorld } from './pipeline/pack-data.mjs'
 
 // The splash shows major.minor from package.json and a build number from git:
 // one per commit on main's first-parent line, so every merged PR advances it.
@@ -22,7 +23,7 @@ function buildVersion() {
 // Read the final output, including Vite's copied public assets. Use explicit
 // runtime formats so hidden files, source maps and extra HTML routes stay out.
 const runtimeFiles = [
-  /^(?:index\.html|credits\.txt|manifest\.webmanifest|data\/(?:world\.json|zilker\.bin))$/,
+  /^(?:index\.html|credits\.txt|manifest\.webmanifest|data\/(?:world|zilker)\.bin)$/,
   /^skyline\/(?:manifest\.json|[\w-][\w.-]*\.glb)$/,
   /^(?:assets|basis)\/[\w-][\w.-]*\.(?:js|css|wasm|woff2?)$/,
   /^models\/[\w-]+\/[\w-][\w.-]*\.(?:bin|gltf|jpg|ktx2)$/,
@@ -49,6 +50,8 @@ export function writeWorker(dir: string) {
   writeFileSync(join(dir, 'sw.js'), `const version = '${version}'\nconst resources = ${list}\n${worker}`)
 }
 
+const packed = new Map<string, string>()
+
 export default defineConfig({
   base: './',
   // All the Spaces builds the game with its own settings, so ATX_STANDALONE
@@ -59,11 +62,28 @@ export default defineConfig({
   },
   plugins: [
     {
+      name: 'packed-data',
+      apply: 'build',
+      enforce: 'pre',
+      resolveId(source, importer) {
+        if (!importer || !/\/data\/\w+\.json$/.test(source)) return
+        const path = join(dirname(importer), source)
+        const code = packedModule(path, join(import.meta.dirname, 'src/unpack.ts'))
+        if (!code) return
+        const id = '\0packed:' + path.replace(/json$/, 'js')
+        packed.set(id, code)
+        return id
+      },
+      load: (id) => packed.get(id),
+    },
+    {
       name: 'standalone-offline',
       apply: 'build',
       enforce: 'post',
       writeBundle({ dir }) {
-        if (dir) writeWorker(dir)
+        if (!dir) return
+        packWorld(dir)
+        writeWorker(dir)
       },
     },
   ],
