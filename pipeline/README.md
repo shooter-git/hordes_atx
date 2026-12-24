@@ -57,6 +57,10 @@ The City of Austin Watershed Protection Department, Austin Technology Services G
 
 Run `python pipeline/signals.py --check` to compare the pinned traffic inventory and the exported street geometry to the runtime table. The script requests public signal IDs, junction names, status, type and position. It does not use live control data. A changed download stops the bake before the local table is replaced. The resulting rows are [east, south, source ID, metres from inventory point]. The City marks the location as approximate. Only active traffic signals within five metres of a shared cross-street node are eligible. The in-game positions of individual poles, stop lines and crossing paint are illustrations.
 
+## Street paint
+
+Run `python pipeline/street_sources.py` to fetch the City's markings and parking inventories and the OpenStreetMap streets, then `python pipeline/street_paint.py` to match them to the streets of `world.json` and write `src/data/streetPaint.json`. `--check` compares without writing. [How it is used](../docs/street-paint.md).
+
 The [north Capitol study](../docs/avenue.md#capitol-extension-and-the-north-garden) uses the same pinned north extract. The terrain build levels the pedestrian rim independently of the sunken court floor. The gardens build exports the court center, glass bounds and versions. It preserves original public path points alongside the adjusted paving. Run the two builds in the order shown above.
 
 Run `python pipeline/square.py` without the check flag to regenerate the [Capitol Square data](../src/data/square.json). It needs the north OSM extract, 3097433c1.laz, world, garden and clearance exports. The script separates mapped trees from peaks of a smoothed one-metre height grid. The [site notes](../docs/avenue.md#capitol-square-and-the-great-walk) describe the method and source IDs. Retain raw observations locally.

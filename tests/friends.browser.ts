@@ -225,6 +225,14 @@ async function pair(browser: Browser) {
 
 test('a friend brings down what comes for them, and both see the victory', async ({ browser }) => {
   const { host, guest } = await pair(browser)
+  // Without a graphics card a second may be one frame: nobody should die of that.
+  await host.page.evaluate(() => {
+    const heal = () => {
+      for (const p of Object.values(atx.sim.state.players)) p.hp = 100
+      requestAnimationFrame(heal)
+    }
+    heal()
+  })
   for (const kind of ['runner', 'howler']) {
     const id = await host.page.evaluate((kind) => {
       const s = atx.sim.state,

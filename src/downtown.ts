@@ -117,6 +117,7 @@ import { offices, bakery } from './tenthPlan'
 import { tenthExterior } from './tenth'
 import { Paving } from './paving'
 import { streetWear, laneTag } from './roadSurface'
+import { layPaint, markStreets, paintStreet, sectionAt, streetPaint, surveyedAt } from './streetPaint'
 import { Scenery } from './scenery'
 import { bikewayBuilding, bikewayExterior } from './bikeway'
 import {crossesLanding,latticePaving,latticeClearance,replacesLattice} from './lattice'
@@ -184,7 +185,7 @@ import { marketTower, monarch, shoal } from './marketTowers'
 import { loadRoadReflections, vehicleNight } from './vehicleGlass'
 import { campusTower, westgate, union24 } from './campusTowers'
 import { StreamRange } from './streamRange'
-import { approaches, mast, registeringPedestrians } from './junction'
+import { approaches, paintBounds, mast, registeringPedestrians } from './junction'
 import { congressBlock, avenuePaint, avenuePaving, treeGrate } from './congressStreet'
 import { ZilkerArt } from './zilkerArt'
 import { windowPaint, probeWindows } from './windowGrid'
@@ -748,6 +749,7 @@ export class Downtown extends T.Group {
   /** A host's hook: each block (and each block's details) as soon as it's built. */
   settled?: (group: T.Group) => void
   private *setup(sim: Simulation) {
+    markStreets(sim.world.zilker?.first ?? sim.world)
     const cleared = clearRoads(sim.world)
     yield
     const profiled = yield* profilingStreets(cleared, sim.world)
@@ -1712,10 +1714,13 @@ export class Downtown extends T.Group {
       const lane = section ? section.span : avenueStripes ? 3.2 : 3.4
       const offset = section && section.lanes % 2 ? 0.5 : 0
       const shoulder = section ? section.lanes * lane * 0.5 : w
-      const traffic = mark && !r.foot && !customPaint && (w >= 7 || crossing && crossing>=12) && r.bridge == null
+      const traffic = mark && !r.foot && !customPaint && (w >= 7 || crossing && crossing>=12 || w >= 4 && r.paint) && r.bridge == null
       if(avenueStripes)avenuePaint(r,extra,this.ground,stripeStart,to)
       const join = cut(r, i)
       const parkLines = meet && mark && meet.meet.lanes !== undefined
+      // Streets with no fitted plan take the City's survey of their paint.
+      const survey = mark && !r.foot && !customPaint && !avenueStripes && !crossing && !soco && !divided && !parkLines
+        ? streetPaint(r, i) : undefined
       if (parkLines) meetLines(extra, r, i, i === 1 ? stripeStart : 0, (a, d, up) => pt(a + join(a, d), d, up))
       const trailEnd = i === r.p.length - 1 ? connection : undefined
       const approach = connection && i >= r.p.length - 2
@@ -1760,6 +1765,12 @@ export class Downtown extends T.Group {
           else if (r.foot) batch.vertex(p[0],p[1],p[2], color, along, side, byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
           else if (traffic && batch === paving && left >= -shoulder && right <= shoulder) {
             const fade = Math.max(0, Math.min(1, (along - stripeStart) / 5, (to - along) / 5))
+            if (survey) {
+              const { mid, lane, lanes } = sectionAt(survey, (a + b) / 2)
+              const driven = Math.abs((left + right) / 2 - mid) < (lanes.length * lane) / 2
+              batch.vertex(p[0],p[1],p[2], color, laneTag + (side - mid) / lane + (lanes.length % 2 ? 0.5 : 0), driven ? fade : 0)
+              continue
+            }
             batch.vertex(p[0],p[1],p[2], color, laneTag + side / lane + (crossing===12 ? .5*fourthPocket(r,along) : offset), fade)
           } else batch.vertex(p[0],p[1],p[2], color, p[0] / 6, p[2] / 6)
         }
@@ -1802,7 +1813,22 @@ export class Downtown extends T.Group {
               strip(paving, lo, hi, left + k * step, left + (k + 1) * step, 0xededef)
           }
         }
-        for (let m = -strips; m < strips; m++){
+        if (survey) {
+          // Asphalt in strips that end where the driven lanes do.
+          const { mid, lane, lanes, red } = sectionAt(survey, (lo + hi) / 2)
+          const reach = (lanes.length * lane) / 2, parts = Math.ceil(reach / 2.25)
+          const sides = [-w, ...Array.from({ length: parts + 1 }, (_, k) => mid - reach + (2 * reach * k) / parts), w]
+          const inRed = red && lo >= stripeStart && hi <= to
+          if (inRed) {
+            sides.push(...red)
+            sides.sort((p, q) => p - q)
+          }
+          for (let k = 1; k < sides.length; k++) {
+            const [left, right] = [sides[k - 1], sides[k]], middle = (left + right) / 2
+            if (right - left > 0.02)
+              strip(paving, lo, hi, left, right, inRed && middle > red[0] && middle < red[1] ? 0xfa9494 : 0xededef)
+          }
+        } else for (let m = -strips; m < strips; m++){
           // A three-lane section puts the red cut through a second
           // asphalt strip. Split only the portion inside the bus lane.
           if (bus && hi > bus.first && lo < bus.last) {
@@ -1831,7 +1857,7 @@ export class Downtown extends T.Group {
         if (divided && main && i===2 && a>2 && b<len-2 && a%6<3) {
           strip(extra,lo,hi,-.065,.065,0xe3ded2,.026)
         }
-        if (!divided && !quiet && !parkLines && main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
+        if (!survey && !divided && !quiet && !parkLines && main && w >= 4 && !customPaint && !avenueStripes && !crossing) {
           const lo = Math.max(a, stripeStart),
             hi = Math.min(b, to)
           if (soco) {
@@ -1892,9 +1918,26 @@ export class Downtown extends T.Group {
             light.box(0xffe0ac, ...pt(a, b - reach * s, 8.25), 1, 0.14, 0.43, angle)
           })
       }
+      if (survey) {
+        const edge = paintBounds(this.world, r, i)
+        for (const arm of [bounds?.start, bounds?.end])
+          if (arm && !surveyedAt(survey, arm.start)) edge[arm.sign > 0 ? 'from' : 'to'] = arm.end + arm.sign * 0.8
+        paintStreet(
+          survey,
+          len,
+          edge,
+          (a, b, left, right, color, height) => strip(extra, a, b, left, right, color, height),
+          (points, color, height) => layPaint(extra, points.map(([a, b]) => pt(a + join(a, b), b, height)), color)
+        )
+      }
       if (bounds)
         for (const arm of [bounds.start, bounds.end]) {
           if (!arm) continue
+          if (survey && surveyedAt(survey, arm.start)) {
+            const flow = survey.runs[0].section.lanes.every((l) => l.way === arm.sign) ? 0 : 1
+            if (flow || survey.runs[0].section.lanes.some((l) => l.way === arm.sign)) mast(extra, light, pt, arm, angle, r.name)
+            continue
+          }
           const width = w - 0.48
           const pitch = (width * 2) / Math.floor((width * 2) / 0.97)
           for (let j = 0; j < Math.floor((width * 2) / 0.97); j++) {
