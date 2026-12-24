@@ -160,22 +160,24 @@ const costOf = `(async () => {
 const holesCost = `(async () => {
   ride('Sedan', [])
   mates[0].vehicle = ''; mates[0].y = -50; car.driver = ''
-  const whole = car, shot = { ...structuredClone(car), id: 'shot' }
-  S.vehicles = [shot]; window.car = shot
   shootAt(3.4, 0, 'Rifle', Array.from({ length: 20 }, (_, i) => [0.9, 0.5 + 0.09 * (i % 5), -1.4 + 0.7 * (i >> 2) + 0.1 * (i % 3)]))
   await view(1.7, 0.2, 1.1, 0.7, 8)
   const eye = { ...structuredClone(P), x: car.x + 1.7, y: car.y + 1.1 - 1.62, z: car.z - 0.2, yaw: -Math.PI / 2, pitch: -0.23, vehicle: '', seat: '', roof: 'sky', inside: '', speed: 0 }
   atx.game.hands.update = () => (atx.game.hands.visible = false)
   const gl = document.querySelector('canvas').getContext('webgl2'), dot = new Uint8Array(4), mid = (v) => v.sort((p, q) => p - q)[v.length >> 1], got = { whole: [], shot: [] }
   const run = (n) => Array.from({ length: n }, () => { const t = performance.now(); atx.game.draw(atx.sim, eye, 1 / 60, []); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); return performance.now() - t })
-  for (let round = 0; round < 10; round++) for (const [who, v] of [['whole', whole], ['shot', shot]]) {
-    S.vehicles = [v]; run(6)
+  // The same car with its holes and without.
+  const marks = atx.game.windows.known.get(car.id), many = 20
+  for (let i = marks.holes; i < many; i++) { marks.at.copyWithin(i * 4, (i % marks.holes) * 4, (i % marks.holes) * 4 + 4); marks.to.copyWithin(i * 3, (i % marks.holes) * 3, (i % marks.holes) * 3 + 3); marks.at[i * 4 + 1] += 0.06; marks.at[i * 4 + 2] += 0.09 }
+  run(200)
+  for (let round = 0; round < 16; round++) for (const who of round % 2 ? ['shot', 'whole'] : ['whole', 'shot']) {
+    marks.holes = who === 'shot' ? many : 0; run(6)
     const all = run(30)
     if (round) got[who].push(mid(all))
     await new Promise((r) => setTimeout(r, 20))
   }
   const each = got.shot.map((v, i) => v - got.whole[i])
-  return { whole: mid(got.whole), shot: mid(got.shot), more: mid(each) }
+  return { holes: many, whole: mid(got.whole), shot: mid(got.shot), more: mid(each) }
 })()`
 // On the Grackle's roof. at and to are ahead, right and up from the pad.
 const roof = (hour) => `(() => {
