@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import test from 'node:test'
+import { avenue } from '../src/avenuePlan'
 import { City } from '../src/city'
 import { coverCells, coverRings, lotSheets } from '../src/eastAvenueGround'
 import { Batch } from '../src/mesh'
 import { within } from '../src/uptownPlan'
+import { westBlocks } from '../src/westBlocksPaving'
 import type { Point, World } from '../src/world'
 
 const world = JSON.parse(readFileSync('public/data/world.json', 'utf8')) as World
@@ -72,4 +74,43 @@ test('no lot, drive or plaza runs into a building', () => {
     }
   }
   assert.ok(checked > 10000, `${checked} pieces`)
+})
+
+test('no lot is laid over one the game already paves by hand', () => {
+  const folder = new URL('../src/data/', import.meta.url)
+  let laid = 0,
+    twice = 0
+  const over = new Map<string, number>(),
+    rings = new Map<string, [Point[], number[]][]>()
+  for (const name of readdirSync(folder)) {
+    if (!name.endsWith('Paving.json')) continue
+    const data = name === 'westBlocksPaving.json' ? westBlocks : JSON.parse(readFileSync(new URL(name, folder), 'utf8'))
+    for (const group of [data, data.sheets])
+      for (const patches of Object.values(group ?? {}))
+        for (const { kind, p, i } of Array.isArray(patches) ? patches : []) {
+          if (kind !== 1 || !p || !i) continue
+          for (let k = 0; k < i.length; k += 3) {
+            const [a, b, c] = [0, 1, 2].map((n) => [p[i[k + n] * 2] / 100, p[i[k + n] * 2 + 1] / 100]),
+              area = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2,
+              [x, z] = avenue((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3),
+              key = `${Math.floor(x / 240)},${Math.floor(z / 240)}`
+            if (!rings.has(key))
+              rings.set(
+                key,
+                coverRings(key).map((r) => {
+                  const [xs, zs] = [r.map((q) => q[0]), r.map((q) => q[1])]
+                  return [r, [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]]
+                })
+              )
+            laid += area
+            if (!rings.get(key)!.some(([r, [l, h, n, s]]) => x > l && x < h && z > n && z < s && within(x, z, r))) continue
+            twice += area
+            const place = `${name} ${Math.round(x / 10) * 10},${Math.round(z / 10) * 10}`
+            over.set(place, (over.get(place) ?? 0) + area)
+          }
+        }
+  }
+  const worst = [...over].sort((a, b) => b[1] - a[1]).slice(0, 6)
+  assert.ok(laid > 50000, String(laid))
+  assert.ok(twice < laid * 0.03, `${twice.toFixed()} of ${laid.toFixed()} m2: ${worst.map(([k, v]) => `${k} ${v.toFixed()}`).join(' | ')}`)
 })
