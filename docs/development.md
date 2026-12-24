@@ -65,6 +65,8 @@ The High review writes a video, stills and comparison gallery to `.cache/gallery
 
 ### Mobile checks
 
+Run `node bench/survey.mjs dist .cache/survey` to photograph the whole map from fixed places: 128 squares of 300 m from above, from the air and along a street. Give squares or kinds (`K4 L4-ahead`, `down`) for a few of them, `--time` for frame times, and `--at=name:x,z,yaw,up,pitch` for a place of your own. [The survey of the city](real-austin.md) uses its names.
+
 Run `node --expose-gc bench/scene-memory.mjs` to measure retained geometry and JavaScript allocations in the city without graphics drivers, UI or textures. Run `node bench/phone.mjs` after building for a Chromium touch tour. The test restores player health so movement and memory samples cover the same locations. To measure your own GPU, use `ATX_NATIVE=1 node bench/phone.mjs`. Test on physical phones before drawing conclusions from an emulated viewport.
 
 ### How long the city takes to build
