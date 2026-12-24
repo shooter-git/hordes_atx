@@ -23,7 +23,7 @@ float streetRowAt(vec2 site){return texture2D(roadRows,(site+${(reach / 2).toFix
 //   metres. Returns the surface and how deep it lies; a ceiling fixture
 //   comes back negative.
 // - Without the finest work, only the far wall.
-// - Furniture and doors, as dark blocks against the wall.
+// - Furniture and doors, as dark blocks against the wall, set out along it.
 export const townGlass = `
 vec3 townSide(sampler2D probes,float row,float at,float level,float rise,float spread){
   vec3 q=texture2D(probes,vec2((at+.5)/256.,row)).rgb;
@@ -72,7 +72,7 @@ vec4 roomBehind(vec2 from,vec2 size,float depth,vec3 into,float r){
     float lamp=smoothstep(.3,.24,fixture.x)*smoothstep(.16,.1,fixture.y);
     return into.y>0.?vec4(.62,.61,.57,lamp>.1?-lamp:back):vec4(.2,.165,.125,back);
   }
-  float n=floor(there.x*1.1);
+  float n=floor((to.x<end?-hit*into.z:there.x)*1.1);
   float low=step(there.y,(.8+1.1*fract(sin(n*7.1+r*40.)*91.))*step(.35,fract(sin(n*3.3+r*17.)*57.)));
   return vec4(mix(vec3(.52,.49,.43),vec3(.42,.45,.45),fract(r*91.7))*(1.-.62*low),back);
 }
@@ -86,7 +86,7 @@ vec4 roomBehind(vec2 from,vec2 size,float depth,vec3 into,float r){
 //   12 folded precast  13+ campus brick
 export function facadeSkin(night: { value: number }, horizon: { value: T.Texture | null }) {
   const m = finish(new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true }))
-  m.customProgramCacheKey = () => 'facade-v4'
+  m.customProgramCacheKey = () => 'facade-v5'
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, skyUniforms, { uNight: night, gridPower, skyline: horizon, ...weatherUniforms })
     s.vertexShader =

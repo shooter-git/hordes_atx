@@ -4,9 +4,10 @@ import {blowAt,period,strike,styleOf} from './attacks'
 import {cues} from './creatures/cues'
 import { howlerTune } from './creatures/howlerMind'
 import { dist } from './city'
-import { arms, electric, thermite, thrown, vehicles, type Player, type Pos, type Sfx, type Simulation, type Zombie } from './sim'
+import { arms, electric, fitted, thermite, thrown, vehicles, type Player, type Pos, type Sfx, type Simulation, type Zombie } from './sim'
 import { kinds, racked } from './reloads'
 import { feelOf } from './recoil'
+import { follow, layers, takes, voices, type Motor } from './motors'
 import bank from './data/sfx.json'
 import { clipRate, decodeAudio, handheld } from './device'
 import { Ambience, soundscape } from './ambience'
@@ -31,6 +32,10 @@ const menuClips=['ui-click','mag-in','mag-out','pump','shell']
 // first starts, a band that comes in a moment later, or a flying machine's motor
 // as its pilot walks up.
 const rare=new Set(['mariachi','jingle','wing-motor','wing-prop','bells','car-alarm'])
+// Recordings that each belong to one vehicle. None is decoded until one that
+// needs it is this near (metres), and each is fetched on its own.
+const perVehicle=new Set(['motor-idle','motor-run','motor-start'])
+const motorRange=70
 // Metres within which a zombie's idle growl can be heard.
 const growlRange=30
 // Metres within which one attacking is heard, and how many may snarl at once.
@@ -40,7 +45,6 @@ const blades=new Set(['Machete','Fire axe','Chainsaw'])
 const heavySwings=new Set(['Fire axe','Road sign','Sledgehammer','Shovel'])
 const pedal=new Set(['Bike','Pedicab','E-scooter'])
 const boats=new Set(['Kayak','Pontoon boat'])
-const heavyVehicles=new Set(['City bus','Fire truck','Pontoon boat'])
 const cars=new Set(['Sedan','Pickup','City bus','Police cruiser','State trooper SUV','Fire truck','Golf cart',...electric])
 const shotClip:Record<string,string>={
  Pistol:'shot-pistol',Rifle:'shot-rifle',Shotgun:'shot-shotgun','Scoped rifle':'shot-sniper',
@@ -71,6 +75,11 @@ export class Sound {
  private clips=new Map<string,AudioBuffer[]>()
  private last=new Map<string,number>()
  private loops=new Map<string,Loop>()
+ private motors=new Map<string,Motor&{seen:number,since:number,skid:number,top:number,shut:boolean,look:number}>()
+ /** Vehicles last seen standing with nobody at the wheel. */
+ private parked=new Set<string>()
+ private fleet?:Simulation
+ private nextFleet=0
  private wind?:Ambience
  private lake?:Ambience
  private ext='.webm'
@@ -189,7 +198,7 @@ export class Sound {
   }
   // Long beds stream from their files instead of sitting decoded in memory.
   // Menu clips decode first so the click that started sound can be heard.
-  const all=Object.keys(bank).filter(key=>!key.startsWith('ambience-')&&!(handheld&&rare.has(key)))
+  const all=Object.keys(bank).filter(key=>!key.startsWith('ambience-')&&!perVehicle.has(key)&&!(handheld&&rare.has(key)))
   const fill=async(key:string)=>{this.clips.set(key,[]);await this.fill(key,this.clips.get(key)!)}
   this.uiReady=Promise.all(all.filter(key=>menuClips.includes(key)).map(fill)).then(()=>{})
   await this.uiReady
@@ -197,9 +206,10 @@ export class Sound {
  }
  private get?:(name:string)=>Promise<AudioBuffer>
  private async fill(key:string,set:AudioBuffer[]){
-  const get=this.get!,count=(bank as Record<string,number>)[key]
+  const get=this.get!,count=(bank as Record<string,number>)[key]??1
   for(let i=1;i<=count;i++){
-   const name=key+(count>1?'-'+i:'')
+   // One take of a group is named with a hash: motor-run#3.
+   const name=key.includes('#')?key.replace('#','-'):key+(count>1?'-'+i:'')
    // Several parallel Opus requests may fail in the same decode batch.
    // Each must retry its own MP3 even if another has changed the default.
    const requested=this.ext
@@ -211,7 +221,7 @@ export class Sound {
    }
   }
  }
- /** Decodes a phone's rare clips, all of a kind before the first is heard. */
+ /** Decodes a phone's rare clips, all of a kind before the first is heard, or one vehicle's take. */
  private fetching=new Set<string>()
  private async late(key:string){
   if(!this.get||this.fetching.has(key))return
@@ -257,7 +267,7 @@ export class Sound {
   this.wind?.silence(silent)
   this.lake?.silence(silent)
  }
- private ready(key:string){if(handheld&&rare.has(key)&&!this.clips.has(key))void this.late(key)}
+ private ready(key:string){if((key.includes('#')||handheld&&rare.has(key))&&!this.clips.has(key))void this.late(key)}
  private pick(key:string){
   const set=this.clips.get(key)
   if(!set)this.ready(key)
@@ -670,31 +680,72 @@ export class Sound {
  }
  private drive(sim:Simulation,e:Sfx,occluded:boolean){
   const v=sim.state.vehicles.find(a=>a.id===e.id)
-  const speed=Math.abs(v?.speed??0)
   if(e.name==='Kayak'){
    if(this.serial++%3===0)this.play('paddle',this.speaker(e,false),this.context!.currentTime,.4)
    return
   }
-  if(v?.wing){
-   this.propulsion(e,e.id,v.wing.throttle,occluded)
-   return
+  if(v?.wing)this.propulsion(e,e.id,v.wing.throttle,occluded)
+ }
+ // Engines follow the vehicles themselves rather than events, so one idles
+ // while its driver waits, and everyone in a shared game hears the same.
+ private traffic(sim:Simulation,p:Player,t:number){
+  if(this.fleet!==sim){this.fleet=sim;this.motors.clear();this.parked.clear();this.nextFleet=0}
+  const look=t>=this.nextFleet
+  if(look)this.nextFleet=t+.5
+  for(const v of sim.state.vehicles){
+   const voice=voices[v.name]
+   if(!voice)continue
+   const on=v.hp>0&&(v.air?!v.air.landed:!!v.driver||v.runaway!==undefined)&&!fitted(v,'silencer')
+   if(!on&&!look)continue
+   const d=dist(v,p)
+   if(d>(on?220:motorRange))continue
+   if(look)for(const key of takes(voice))this.ready(key)
+   if(on)this.motor(sim,p,v,d,t)
+   else this.parked.add(v.id)
   }
-  if(e.name==='Grackle'){
-   // Eight electric rotors: a high, fast motor whine that climbs with airspeed.
-   this.hold(e,'engine',e.id,.5,1.75+Math.min(1,speed/28)*.45,occluded)
-   return
+  for(const [id,m] of this.motors)if(t-m.seen>.5)this.motors.delete(id)
+ }
+ private motor(sim:Simulation,p:Player,v:Simulation['state']['vehicles'][number],d:number,t:number){
+  const voice=voices[v.name],spec=vehicles[v.name],speed=Math.abs(v.speed)
+  let m=this.motors.get(v.id)
+  const once=(key:string,volume:number,rate:number,occluded:boolean)=>{
+   const out=this.speaker(v,false),group={speaker:out,pending:0}
+   this.groups.set(out,group)
+   if(!this.play(key,out,t,volume*(occluded?.45:1),rate,v.id===p.vehicle))out.disconnect()
   }
-  if(electric.has(e.name)){
-   // Motor whine and tyre hiss, both climbing with speed.
-   this.synthesize()
-   this.hold(e,'whine',e.id,.10+Math.min(.22,speed/120),.45+speed/34*1.35,occluded)
-   return
+  if(!m){
+   // Only one seen parked is being started: another has merely come into earshot.
+   m={speed,load:0,gear:0,seen:t,since:this.parked.delete(v.id)?t:-1,skid:0,top:0,shut:false,look:0}
+   this.motors.set(v.id,m)
+   if(voice.start&&m.since>=0)once('motor-start#'+voice.start[0],.42,voice.start[1],false)
   }
-  const bike=pedal.has(e.name),heavy=heavyVehicles.has(e.name),cart=e.name==='Golf cart'
-  const key=bike?'bike':heavy?'engine-heavy':'engine'
-  const rate=bike?.7+speed/16:(heavy?.8:cart?1.3:.85)+Math.min(1,speed/30)*.75
-  const volume=bike?.25+Math.min(.3,speed/40):heavy?.55:cart?.3:.45
-  this.hold(e,key,e.id,volume,rate,occluded)
+  if(t>=m.look){
+   m.look=t+.2
+   m.shut=d>4&&(!!p.inside||!sim.visible({x:p.x,z:p.z,y:p.y+1.58},{x:v.x,z:v.z,y:v.y+1.25},p.roof))
+  }
+  const was=m.speed,dt=Math.min(.25,t-m.seen)
+  if(dt>0){
+   follow(m,voice,speed,spec.speed,spec.accel,dt)
+   m.seen=t
+   m.top=Math.max(speed,m.top-dt*4)
+   // The brake sheds several times a car's speed each second. Letting off never
+   // sheds even one and a half, however fast it goes, and a wall takes most of
+   // it at once. A friend's speed arrives in tenths of a second.
+   const shed=(was-speed)/dt
+   if(voice.skid&&was>9&&shed>was*2.5&&speed>was*.4&&dt<.2&&t>m.skid){
+    m.skid=t+1.6
+    once('skid',Math.min(.5,.16+was/90),1,m.shut)
+   }
+   if(speed<.4&&m.top>3){m.top=0;if(voice.air)once('air-brake',.34,voice.air,m.shut)}
+  }
+  // The starter turns before the engine catches.
+  const woken=voice.start&&m.since>=0?Math.min(1,Math.max(0,(t-m.since-.7)/.9)):1
+  const {idle,run}=layers(m,voice,spec.speed)
+  for(const [part,layer] of [['idle',idle],['run',run]] as const){
+   const id=part+':'+v.id
+   if(layer&&this.clips.get(layer.key)?.length)this.hold(v,layer.key,id,layer.volume*woken,layer.rate,m.shut)
+   else if(!layer)this.stop(id)
+  }
  }
  // A second of electric drive, made rather than recorded: a few whole-number
  // partials of the motor, so the loop closes, over filtered tyre noise.
@@ -787,6 +838,7 @@ export class Sound {
    this.event(sim,p,e,e.id===p.id)
   }
   this.menace(sim,p,t)
+  this.traffic(sim,p,t)
   // The motor someone may be about to start, or already sits behind.
   for(const v of sim.state.vehicles)if((v.wing||v.bag?.fans)&&(!p.vehicle||p.vehicle===v.id)&&dist(v,p)<40){this.ready('wing-motor');this.ready('wing-prop')}
   if(p.vehicle==='paramotor'){
