@@ -1071,6 +1071,102 @@
       "title": "crash"
     },
     {
+      "path": "public/sfx/crash-bump-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash-bump"
+    },
+    {
+      "path": "public/sfx/crash-bump-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash-bump"
+    },
+    {
+      "path": "public/sfx/crash-bump-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash-bump"
+    },
+    {
+      "path": "public/sfx/crash-bump-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash-bump"
+    },
+    {
+      "path": "public/sfx/crash-bump-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash-bump"
+    },
+    {
+      "path": "public/sfx/crash-bump-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash-bump"
+    },
+    {
+      "path": "public/sfx/crash-bump-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash-bump"
+    },
+    {
+      "path": "public/sfx/crash-bump-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash-bump"
+    },
+    {
+      "path": "public/sfx/crash-scrap-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash-scrap"
+    },
+    {
+      "path": "public/sfx/crash-scrap-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash-scrap"
+    },
+    {
+      "path": "public/sfx/crash-scrap-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash-scrap"
+    },
+    {
+      "path": "public/sfx/crash-scrap-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash-scrap"
+    },
+    {
+      "path": "public/sfx/crash-scrap-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash-scrap"
+    },
+    {
+      "path": "public/sfx/crash-scrap-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash-scrap"
+    },
+    {
+      "path": "public/sfx/crash-scrap-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash-scrap"
+    },
+    {
+      "path": "public/sfx/crash-scrap-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "crash-scrap"
+    },
+    {
       "path": "public/sfx/debris-1.mp3",
       "license": "CC0-1.0",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",

@@ -691,9 +691,10 @@ export class Survivor extends T.Group {
 
     // ---- Back and head ----
     // The chest turns side on behind a long gun, a bow or a club, less so when
-    // the hips already point the other way.
+    // the hips already point the other way. The hips come round some of the way
+    // with it: a back that twists at the belt alone carries its pack out sideways.
     const long = !compacts.has(name) && !toss && name !== 'Chainsaw'
-    const want = (club ? 0.3 + 0.12 * up : long ? lerp(0.42, 0.62, up) : pair || name === 'Chainsaw' ? 0 : toss ? 0.12 : 0.16) * (1 - stowed) * (1 - 0.55 * smoothstep(-hipTurn, 0.1, 0.8))
+    const want = (club ? 0.3 + 0.12 * up : long ? lerp(0.3, 0.54, up) : pair || name === 'Chainsaw' ? 0 : toss ? 0.12 : 0.16) * (1 - stowed) * (1 - 0.55 * smoothstep(-hipTurn, 0.1, 0.8))
     this.blade = damp(this.blade, mode === 'drive' ? 0 : want, 9, dt)
     const home = h.swing?.rest.pos
     const windup = club && home ? (h.position.x - home.x) * 1.5 : toss ? clamp(h.position.z + 0.43, -0.2, 0.5) * 1.5 : 0
@@ -708,8 +709,9 @@ export class Survivor extends T.Group {
     const chestYaw = this.blade + this.wound - sway
     const lean = -0.065 - 0.23 * run * (g.ahead >= 0 ? 1 : 0.2) - 0.07 * a - 0.05 * up + kick + 0.007 * breath + (sit ? 0.1 * sit : 0) + g.dipped * 0.9
     const nod = this.pitch
+    const hips = hipTurn + (afoot ? 0.4 * this.blade : 0)
     bones[0].position.set(-lerp(0.016, 0.009, run) * over, hipY, hipZ)
-    world[0].setFromEuler(E.set(tip + lean * 0.35 + (sit ? 0.12 * sit : 0), -hipTurn, 0.035 * swing * (1 - run), 'YXZ'))
+    world[0].setFromEuler(E.set(tip + lean * 0.35 + (sit ? 0.12 * sit : 0), -hips, 0.035 * swing * (1 - run), 'YXZ'))
     const f = this.fall
     world[1].setFromEuler(E.set((tip + lean + nod * lerp(0.28, 0.4, a)) * (1 - f) + f * 1.5, -chestYaw * (1 - f), (clamp(g.aside, -5, 5) * -0.012 - lerp(0.02, 0.035, run) * over * freely) * (1 - f), 'YXZ'))
     const tuck = long && !club && name !== 'Compound bow' ? a : 0
@@ -948,7 +950,7 @@ export class Survivor extends T.Group {
     const axis = tmp3.copy((this.fists[i].geometry.userData.wrist as Wrist).axis).applyQuaternion(goal.q)
     const reach = tmp2.subVectors(tip, root).normalize()
     axis.addScaledVector(reach, -axis.dot(reach))
-    const pole = tmp5.set(side * 0.45, -1, 0.3).addScaledVector(axis, 0.35)
+    const pole = tmp5.set(side * 0.42, -1, 0.3).addScaledVector(axis, 0.35)
     pole.addScaledVector(reach, -pole.dot(reach)).normalize()
     // Never across the body.
     if (pole.x * side < 0.12) pole.x = side * 0.12

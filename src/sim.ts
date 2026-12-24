@@ -202,6 +202,8 @@ export const mounted:Record<string,Weapon>={[mariachi]:{kind:'throw',mag:1,reloa
  [bomb]:{kind:'blast',mag:gear.bombs.count,reload:0,range:5000,delay:gear.bombs.gap,damage:gear.bombs.damage,radius:gear.bombs.radius,feed:false,speed:0,drag:.002},
  [rocket]:{kind:'blast',mag:gear.fireworks.shells,reload:1,range:gear.fireworks.reach,delay:gear.fireworks.gap,damage:gear.fireworks.damage,radius:gear.fireworks.radius,feed:false,speed:gear.fireworks.speed,drag:0}}
 export const arms=(name:string):Weapon|undefined=>weapons[name]??mounted[name]
+// How hard a crash at so many metres a second sounds, 0 to 1.
+export const struck=(speed:number)=>Math.round(Math.min(1,Math.max(.15,speed/18))*100)/100
 export const vehicles:Record<string,{speed:number,water:boolean,accel:number,r:number}>=Object.fromEntries(Object.entries(catalog.vehicles).map(([k,[speed,water,accel,r]])=>[k,{speed,water:!!water,accel,r}]))
 export const aircraft=new Set(['Grackle','Paramotor',balloonName])
 // A vehicle from a newer build becomes the nearest kind this one knows.
@@ -414,7 +416,8 @@ export class Simulation extends City{
  private rooms=new Map<string,Access>()
  private next(){return 'e'+this.state.serial++}
  private random(){return (this.state.seed=(Math.imul(this.state.seed,1664525)+1013904223)>>>0)/4294967296}
- private fx(type:Sfx['type'],a:Source,name=''){this.events.push({type,id:a.id,...at(a),name})}
+ // gain: how hard, 0 to 1, for a crash.
+ private fx(type:Sfx['type'],a:Source,name='',gain?:number){this.events.push({type,id:a.id,...at(a),name,...gain===undefined?{}:{gain}})}
  constructor(world:World,ids:string[],role:Role,options:Partial<Setup>={},defer:Defer=atOnce){
   let city:Generator<void,void>|undefined
   super(world,steps=>{city=steps})
@@ -1719,6 +1722,28 @@ export class Simulation extends City{
   v.driver='';v.speed=0
   this.fx('exit',p,v.name)
  }
+ // The dead keep no seat that somebody still alive could take. Alone, a run
+ // ends where it ended.
+ private unseat(players:Player[]){
+  if(!players.some(p=>p.hp>0))return
+  for(const p of players){
+   if(p.hp>0||!p.vehicle&&!p.seat)continue
+   const v=this.state.vehicles.find(a=>a.id===(p.vehicle||p.seat))
+   if(v?.riders)v.riders=v.riders.filter(id=>id!==p.id)
+   if(v?.driver===p.id){
+    v.driver=''
+    if(!v.bag)v.speed=0
+    // An aircraft lets itself down, as it does after a bail-out.
+    if(v.air&&!v.air.landed&&v.hp>0)v.air.ferry={x:v.x,y:this.support(v.x,v.z,v.y).y,z:v.z,cruise:v.y,phase:'descend'}
+    if(v.wing){
+     Object.assign(v.wing,packedWing(),{fuel:v.wing.fuel})
+     v.y=this.support(v.x,v.z,v.y).y
+    }
+   }
+   if(v)Object.assign(p,v.air||v.wing||v.bag?this.alight(v):this.dismount(v),{speed:0,vy:0})
+   p.vehicle='';delete p.seat;delete p.jumpFloor
+  }
+ }
  // name and from: the weapon, and where the blow came from, for its force.
  private damage(m:Zombie,p:Player,d:number,part='torso',name='',from:{x:number,z:number}=p,force=1){
   if(m.hp<=0)return
@@ -1828,7 +1853,7 @@ export class Simulation extends City{
   let obstacle=this.state.vehicles.find(o=>o.id!==v.id&&sameLevel(o,v)&&dist(o,a)<k.r+vehicles[o.name].r &&dist(o,a)<dist(o,v))
   // A plow blade shoves a car in the way ahead of it.
   if(obstacle&&plow&&speed>.5&&!obstacle.air&&!obstacle.wing&&this.budge(obstacle,(a.x-v.x)*1.6,(a.z-v.z)*1.6)){
-   if(this.state.tick%20===0)this.fx('crash',obstacle,'Shove')
+   if(this.state.tick%20===0)this.fx('crash',obstacle,'Shove',.2)
    obstacle=undefined
   }
   const leavesDeck=!k.water&&(this.world.zilker?.nearDeck(v.x,v.z)||byPfluger(v.x,v.z)||byFirst(v.x,v.z)||byRiver(v.x,v.z)||underLamar(v.x,v.z)||this.creeks&&byShoal(v.x,v.z))&&Math.abs(this.ground(a.x,a.z,v.y)-v.y)>.43
@@ -1838,7 +1863,7 @@ export class Simulation extends City{
   if(post||obstacle||leavesDeck||freewayWall||this.river&&riverBarrier(a.x,a.z,v.y,k.r)||this.first&&firstBarrier(a.x,a.z,v.y,k.r)||this.creeks&&shoalBarrier(a.x,a.z,v.y,k.r)||this.blocked(a.x,a.z,k.r)||(k.water?!this.water(a.x,a.z)||this.dock(a.x,a.z,k.r):this.wet(a.x,a.z))||this.sweep(v,a.x-v.x,a.z-v.z,k.r)){
    v.speed*=-.29
    if(speed>3){
-    this.fx('crash',v,v.name)
+    this.fx('crash',v,v.name,struck(speed))
     if(obstacle)this.wreck(obstacle,p,speed*2)
     this.wreck(v,p,speed*1.4*(bump?gear.bumper.crash:plow?gear.plow.crash:1),true)
    }
@@ -1962,7 +1987,7 @@ export class Simulation extends City{
    const speed=Math.hypot(a.vx,a.vz)
    // The map edge is a soft limit. Buildings and decks are not.
    if(speed>7&&!this.hull(v,nx,nz,v.y+step).edge){
-    this.fx('crash',v,v.name)
+    this.fx('crash',v,v.name,struck(speed))
     this.wreck(v,p,(speed-5)*4)
     if(v.hp<=0)return
    }
@@ -1982,7 +2007,7 @@ export class Simulation extends City{
    const impact=-a.vy
    v.y=below;a.vy=0
    if(impact>4.5){
-    this.fx('crash',v,v.name)
+    this.fx('crash',v,v.name,struck(impact*2))
     this.wreck(v,p,(impact-4)*9)
     if(v.hp<=0)return
    }
@@ -3157,7 +3182,7 @@ export class Simulation extends City{
    if(v.hp<=0||Math.abs(v.x-m.x)>g+4||Math.abs(v.z-m.z)>g+4)continue
    const d=Math.hypot(v.x-m.x,v.z-m.z)
    if(aloft(v)){
-    if(d<g+2.5&&v.y<top&&v.y>m.y-1){this.wreck(v,s.players[v.driver]??blame,20+(m.mass??0));this.fx('crash',v,'Swat')}
+    if(d<g+2.5&&v.y<top&&v.y>m.y-1){this.wreck(v,s.players[v.driver]??blame,20+(m.mass??0));this.fx('crash',v,'Swat',.8)}
     continue
    }
    if(d>g+1.6)continue
@@ -3192,7 +3217,7 @@ export class Simulation extends City{
   const push=step*.8
   if(!this.budge(v,(ux-uz*off)*push,(uz+ux*off)*push))return false
   if((s.tick+Number(m.id.slice(1)))%45===0){
-   this.fx('crash',v,'Shove')
+   this.fx('crash',v,'Shove',.25)
    const blame=s.players[v.driver]??target??Object.values(s.players)[0]
    if(blame)this.wreck(v,blame,1)
   }
@@ -3743,7 +3768,7 @@ export class Simulation extends City{
   delete v.fall
   const owner=s.players[v.dropper??'']??Object.values(s.players)[0]
   delete v.dropper
-  this.fx('crash',v,'Drop')
+  this.fx('crash',v,'Drop',struck(impact*2))
   if(!owner)return
   for(const m of s.zombies)if(m.hp>0&&!m.inside&&Math.abs(m.x-v.x)<7&&Math.abs(m.z-v.z)<7&&Math.abs(m.y-v.y)<2.5&&hullGap(v,m.x,m.z)<.25)this.damage(m,owner,impact*gear.winch.crush,'ram')
   const water=vehicles[v.name].water
@@ -4242,7 +4267,7 @@ export class Simulation extends City{
   this.drive(owner,v,{forward:1})
   v.runaway=(v.runaway??0)-dt
   if(v.hp>0&&(v.speed<0||v.speed<was*.5||v.runaway<=0)){
-   this.fx('crash',v,v.name)
+   this.fx('crash',v,v.name,1)
    this.wreck(v,owner,999)
   }
   if(v.hp<=0){delete v.runaway;delete v.dropper}
@@ -4352,6 +4377,7 @@ export class Simulation extends City{
   // Refresh the sleepers before anything acts, so a shot or a contact never
   // meets a body that has left the roster.
   if(this.stale||s.zombies!==this.roster||s.zombies.length!==this.rosterSize||s.tick%30===0)this.wake(players)
+  if(!this.puppet)this.unseat(players)
   for(const p of players)if(!this.puppet||commands[p.id])this.input(p,commands[p.id]??{})
   // A puppet follows a run kept elsewhere: the infected, the clock and the
   // waves come from there.

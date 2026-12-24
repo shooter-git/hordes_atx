@@ -533,7 +533,7 @@ addCues({
   'drowned-swipe': {
     sounds: [
       ['swing', 0.9, 0.7],
-      ['crash', 0.45, 0.8, 0.08],
+      ['crash-bump', 0.45, 0.8, 0.08],
     ],
   },
   'drowned-grab': {
