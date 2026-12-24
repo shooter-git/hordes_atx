@@ -29,7 +29,7 @@ Model 3 and Model Y.
 | Police cruiser | Push bumper | APD Garage, East 8th | 12 s | rams barely hurt the car and throw the infected aside |
 | Police cruiser | Light bar and PA | APD Downtown Patrol | 12 s | turns the infected within about 150 m toward the car |
 | Police cruiser | Road flare kit | Travis County Constable, Lavaca | 8 s | a line of flares behind the car the infected will not walk through |
-| City bus | Bus armor plating | Flixbus stop, East 9th | 20 s | takes a third of the damage, heavies cannot shove it, four riders |
+| City bus | Bus armor plating | Flixbus stop, East 9th | 20 s | takes a third of the damage, heavies cannot shove it |
 | City bus | Plow blade | Megabus stop, San Jacinto | 20 s | pushes cars, crowds and street fixtures aside |
 | Pickup | Truck searchlight | Yeti, South Congress | 12 s | a roof lamp that marks rare infected it lights |
 | Pickup | Portable generator | Chevron by I-35 | 12 s | powers a charging pad after the grid fails |
@@ -39,7 +39,7 @@ Model 3 and Model Y.
 | Golf cart | Ammo trailer | University Police Building | 12 s | carries a crate to restock the Grackle where it lands |
 | E-scooter | Scooter battery | CapMetro Transit Store | 8 s | faster, and quicker off the mark |
 | Bike | Bike rack | Mellow Johnny's Bike Shop | 8 s | carries one item so your hands are free |
-| Pedicab | Passenger seat | Austin Tri Cyclist | 12 s | a second player rides and shoots |
+| Pedicab | Passenger seat | Austin Tri Cyclist | 12 s | room for a third passenger, who shoots too |
 | Kayak | Fishing tackle | Austin Rowing Club | 8 s | sit still on the water to catch a meal and heal |
 | Kayak | Dry bag | Capital Cruises dock | 8 s | a capsize keeps what you carry |
 | Pontoon boat | Bow gun mount | Lamar boat ramp | 20 s | an M249 on the bow |
@@ -81,15 +81,20 @@ downtown.
     where it lands, and at its mooring. A battery pack brings belts too.
   - Drive the golf cart over a supply crate to load it onto the trailer. A
     Grackle that lands beside the cart takes the crate.
-- **Passengers.** The armored bus seats four riders and the pedicab's added
-  seat one. Riders shoot their own weapons; Use gets them off.
+- **Passengers.** No kit needed: every vehicle has the seats it would really
+  have, listed in `src/seating.ts`. Cars, the SUV and the fire truck take three
+  passengers, the pickup one in the cab and two in the bed, the city bus four,
+  the pontoon boat three, the pedicab two, the golf cart and the Cybercab one.
+  Two-wheelers, the kayak and the single-seat aircraft take none. Riders shoot
+  their own weapons and Use gets them out. With nobody at the wheel, a rider who
+  pushes forward or back takes it.
 - **Loudspeaker and flares.** The infected they call keep heading for them,
   even past a player driving by, until they are within a few metres.
 - **Kayak.** A capsize without the dry bag sinks what you carry. A kit sinks
   back to its site.
 - **Ice cream jingle.** Its own Fire selection on the cruiser. While it plays,
   everything within 250 m chases the car itself.
-- **Fortress deck.** Four railed seats on the bus roof, filled first, out of
+- **Fortress deck.** Four railed seats on the bus roof, on top of the four inside, filled first, out of
   reach of the street. Rope ladders let a player grab on from up to 2.6 m
   beside the moving bus.
 - **Ejector seat.** Above about 15 km/h, Use reads Eject. The seat throws you

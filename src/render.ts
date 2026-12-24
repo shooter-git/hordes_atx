@@ -38,6 +38,7 @@ import { SteadyLights } from './steadyLights'
 import { Effects } from './effects'
 import { RoomCache } from './roomCache'
 import { vehicle, cockpit, seats } from './fleet'
+import { cabined, lap, stature } from './seating'
 import { cabinReady, dressVehicle, driveCabin, fleetReady, loadFleet, sampler } from './fleetModel'
 import { Flight } from './flight'
 import { Hands, ammoCache, loadGear, pickup } from './gear'
@@ -340,7 +341,8 @@ export class GameView {
   private stands(p: Player, v: Vehicle) {
     // Those in the balloon's basket stand in the balloon itself.
     if (v.bag) return dist(p, v) <= 2400
-    return p.vehicle !== v.id && dist(p, v) <= (v.air || v.wing ? 900 : 320)
+    // Friends aboard are drawn on the vehicle, so it has to be put in its place.
+    return (p.vehicle !== v.id || !!v.riders?.length) && dist(p, v) <= (v.air || v.wing ? 900 : 320)
   }
   private loot(a: Pickup) {
     const kit = kitByName.get(a.name)
@@ -411,6 +413,9 @@ export class GameView {
           else o.rotation.order = 'XYZ'
         }
       }
+      // From inside there is only the cabin.
+      const round = sim.state.vehicles.find((v) => (v.id === p.vehicle && !v.bag) || cabined(v, p))
+      if (round && this.props.has(round.id + round.name)) this.props.get(round.id + round.name)!.visible = false
       for (const a of sim.state.gas) {
         if (dist(a, p) > 125) continue
         const o = prop('gas' + a.x, () => {
@@ -480,23 +485,32 @@ export class GameView {
         o.userData.stamp = stamp
       }
     }
-    const seat = p.vehicle ? sim.state.vehicles.find((v) => v.id === p.vehicle) : undefined
-    if (this.car !== p.vehicle || (seat && this.cabin && !this.cabin.userData.cabin && cabinReady(seat.name))) {
-      this.car = p.vehicle
+    const seat = p.vehicle ? sim.state.vehicles.find((v) => v.id === p.vehicle) : sim.state.vehicles.find((v) => cabined(v, p))
+    if (this.car !== (seat?.id ?? '') || (seat && this.cabin && !this.cabin.userData.cabin && cabinReady(seat.name))) {
+      this.car = seat?.id ?? ''
       if (this.cabin) this.camera.remove(this.cabin)
       if (this.car) {
         this.cabin = cockpit(seat!.name, seat!.id)
         this.camera.add(this.cabin)
       }
     }
-    if (this.cabin && p.vehicle) {
-      const v = seat!
+    if (this.cabin && seat) {
+      const v = seat
       // The gun sight is a camera on the mount: no cockpit in its picture.
       this.cabin.visible = !(this.focus.kind === 'sight' && this.focus.progress > 0)
-      const line = openCraft(v) ? sightLine(p) : p
+      const line = openCraft(v) || !p.vehicle ? sightLine(p) : p
       this.cabin.rotation.set(-line.pitch, line.yaw - v.yaw, 0, 'XYZ')
-      this.cabin.position.y = Math.sin(this.elapsed * 15) * Math.min(0.018, Math.abs(v.speed) * 0.0009)
+      this.cabin.position.set(0, Math.sin(this.elapsed * 15) * Math.min(0.018, Math.abs(v.speed) * 0.0009), 0)
       driveCabin(this.cabin, v, this.toSun.subVectors(this.sun.position, this.sun.target.position), night.value, dt)
+      // It is modelled round the driver's eye: a passenger sees it from their own.
+      if (!p.vehicle) {
+        const [ahead, eye, aside = 0] = seats[v.name] ?? [0, 1.46],
+          s = Math.sin(v.yaw),
+          c = Math.cos(v.yaw),
+          dx = p.x - v.x,
+          dz = p.z - v.z
+        this.cabin.position.add(new T.Vector3(aside - (dx * c + dz * s), v.y + eye - p.y - stature, dx * s - dz * c - ahead).applyQuaternion(this.cabin.quaternion))
+      }
       if (v.wing) {
         this.cabin.position.y = 0
         animateWing(this.cabin, v, dt, this.camera.aspect, p.pitch)
@@ -885,7 +899,7 @@ export class GameView {
       visible,
       this.actorDetail * (this.focus.kind ? this.focus.scale : 1),
       this.city.paving,
-      { events, model: (v) => this.props.get(v.id + v.name), seat: (v) => seats[v.name] }
+      { events, model: (v) => this.props.get(v.id + v.name), seat: (v, q) => (q.seat ? lap(v, q) : seats[v.name]) }
     )
     this.contacts.update(sim, p, this.props, this.city.paving, this.horde.soles)
     this.hands.update(p, dt, events)

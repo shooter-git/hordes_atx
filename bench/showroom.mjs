@@ -962,6 +962,73 @@ const run = {
       return said(M)
     })
   },
+  // Friends in every seat: from the kerb, and what each of them sees.
+  // `seats` for all, ONLY=Sedan,Zoox for some, EYES=0 for the outside alone.
+  async seats() {
+    const names = some(['Sedan', 'Police cruiser', 'State trooper SUV', 'Tesla Model 3', 'Tesla Model Y', 'Cybertruck', 'Cybercab', 'Waymo', 'Zoox', 'Pickup', 'Fire truck', 'City bus', 'Golf cart', 'Pedicab', 'Pontoon boat'])
+    // Straight off the canvas: a frozen page never settles for a screenshot.
+    const shot = async (name, fn, arg) => {
+      await p.evaluate(fn, arg)
+      const url = await p.evaluate(() => {
+        step(1, 1 / 60)
+        return document.getElementById('world').toDataURL('image/jpeg', 0.92)
+      })
+      await writeFile(`${out}/${name}.jpg`, Buffer.from(url.split(',')[1], 'base64'))
+      console.log(name)
+    }
+    for (const name of names) {
+      const n = await p.evaluate((name) => {
+        ready('Rifle')
+        window.load = (seat) => {
+          const s = atx.sim.state
+          const v = { ...structuredClone(parked.find((a) => a.name === name)), id: 'ride', ...at(0, 0), yaw: base.yaw, driver: 'd', speed: 0, hp: 100, riders: [] }
+          s.vehicles = [v]
+          for (const id of Object.keys(s.players)) if (id !== atx.local) delete s.players[id]
+          const guns = ['Rifle', 'Shotgun', 'Pistol', 'Lever-action']
+          const free = atx.sim.berths(v).slice(0, 4)
+          delete P.seat
+          delete P.berth
+          free.forEach((_, i) => {
+            const id = i === seat ? P.id : 'friend' + i
+            if (i !== seat) s.players[id] = { ...structuredClone(P), id, gear: [{ name: guns[i], ammo: 9, reserve: 9 }], slot: 0 }
+            const side = free[i].at[2] < 0 ? -1 : 1
+            Object.assign(s.players[id], { seat: v.id, berth: i, vehicle: '', yaw: v.yaw + side * [0.7, 1.3, 1.5, 0.9][i], pitch: 0 })
+            v.riders.push(id)
+          })
+          s.players.d = { ...structuredClone(P), id: 'd', vehicle: v.id, yaw: v.yaw, pitch: 0 }
+          delete s.players.d.seat
+          for (const id of v.riders) atx.sim.settle(id)
+          return free.length
+        }
+        const n = load(-1)
+        window.outside = (f, r, up, turn, pitch) => {
+          Object.assign(P, at(f, r), { yaw: base.yaw + turn, pitch })
+          P.y += up
+          atx.game.hands.scale.setScalar(0.0001)
+        }
+        return n
+      }, name)
+      // The people come after the vehicles.
+      for (let k = 0; k < 40 && !(await p.evaluate(() => (step(1), !!atx.game.horde.maker))); k++) await p.waitForTimeout(500)
+      const far = { 'City bus': 1.9, 'Fire truck': 1.7, 'Pontoon boat': 1.3 }[name] ?? 1
+      for (const [view, f, r, turn] of [['front', 2.5, 3.1, Math.PI + 0.9], ['back', -3.1, -2.7, 0.72], ['side', -0.3, 3.6, -Math.PI / 2]])
+        await shot(`seats-${file(name)}-${view}`, ({ f, r, turn, far }) => {
+          outside(f * far, r * far, 0.1, turn, -0.14)
+          step(9, 0.09)
+        }, { f, r, turn, far })
+      if (process.env.EYES === '0') continue
+      for (let i = 0; i < n; i++)
+        for (const [view, turn] of [['ahead', 0], ['out', 1.35], ['behind', 2.7]])
+          await shot(`seats-${file(name)}-${i}-${view}`, ({ i, turn }) => {
+            load(i)
+            const v = atx.sim.state.vehicles[0], side = atx.sim.berths(v)[i].at[2] < 0 ? -1 : 1
+            atx.game.hands.scale.setScalar(1)
+            Object.assign(P, { yaw: v.yaw + side * turn, pitch: -0.03 })
+            atx.sim.settle(P.id)
+            step(9, 0.09)
+          }, { i, turn })
+    }
+  },
   async cockpits() {
     for (const n of ['Sedan', 'Police cruiser', 'Pickup', 'City bus', 'Fire truck', 'Golf cart', 'Bike', 'E-scooter', 'Pedicab', 'Kayak', 'Pontoon boat', 'Tesla Model 3', 'Tesla Model Y', 'Cybertruck', 'Cybercab', 'Waymo', 'Zoox', 'State trooper SUV', 'Grackle'])
       await shot(

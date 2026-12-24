@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { balloonName } from '../src/balloon'
 import { dist } from '../src/city'
+import { berths } from '../src/seating'
 import { createSim, hullGap, hulls, vehicles, type Command } from '../src/sim'
 import type { World } from '../src/world'
 
@@ -69,9 +70,17 @@ test('all transport types respond to approach, steering, braking, reverse and di
     for (let i = 0; i < 56; i++) step({ forward: 1 })
     assert.equal(sim.prompt('driver'), 'Drive ' + name)
     const events = sim.step({ driver: { use: true }, other: { use: true } })
-    assert.equal(events.filter((e) => e.type === 'enter').length, 1)
+    // Both reach for it at once: one drives, and the other rides if it has a seat for them.
+    const rides = berths(v).length > 0
+    assert.equal(events.filter((e) => e.type === 'enter').length, rides ? 2 : 1, name)
     assert.equal(other.vehicle, '', name)
-    assert.equal(sim.prompt('other'), '', name)
+    assert.equal(other.seat || '', rides ? v.id : '', name)
+    if (rides) {
+      sim.step({ other: { use: true } })
+      assert.equal(other.seat || '', '', name)
+      Object.assign(other, start, { x: start.x - 2, vy: 0 })
+    }
+    assert.equal(/^Ride /.test(sim.prompt('other')), rides, name)
     assert.equal(sim.prompt('driver'), 'Exit ' + name)
     let driveEvents = 0
     for (let i = 0; i < 360; i++) {

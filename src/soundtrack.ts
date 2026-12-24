@@ -103,7 +103,8 @@ export class Director {
     const left = 24 - s.streak
     if (s.streak > 0 && left <= lastHours && left * s.secondsPerHour <= lastSeconds && has('last'))
       return (this.cue = 'last')
-    const v = p.vehicle ? s.vehicles.find((x) => x.id === p.vehicle) : undefined
+    const ride = p.vehicle || p.seat,
+      v = ride ? s.vehicles.find((x) => x.id === ride) : undefined
     if (v?.name === 'Grackle' && v.air && !v.air.landed) return (this.cue = 'flight')
     let gorger = Infinity,
       horde = 0

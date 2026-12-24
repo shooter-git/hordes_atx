@@ -266,6 +266,7 @@ function frame(now: number) {
     debt -= step
   }
   party()?.frame(sim, local, events, dt)
+  carry()
   view.draw(sim, p(), dt, events, input.zoomStep)
   input.zoomStep = 0
   slow(elapsed)
@@ -286,6 +287,20 @@ function frame(now: number) {
   ui.hud(sim, p(), input, view.camera, events, dt, view.focus)
   sound.update(sim, p(), events)
   if (sim.state.won || (p().hp <= 0 && !party()?.rejoining)) menu('result')
+}
+// A passenger looks about from their seat, so a turn of the car turns their
+// view too, unless they are holding it on something to shoot.
+let riding = { id: '', yaw: 0 }
+function carry() {
+  const q = p(),
+    v = q.seat ? sim.state.vehicles.find((a) => a.id === q.seat && !a.bag) : undefined
+  if (v && v.id === riding.id && !input.holding) {
+    const by = wrap(v.yaw - riding.yaw)
+    input.carried(by)
+    q.yaw += by
+    sim.settle(local)
+  }
+  riding = { id: v?.id ?? '', yaw: v?.yaw ?? 0 }
 }
 // Ten seconds at under 18 frames a second: say what helps, once.
 let watched = 0,

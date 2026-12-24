@@ -113,7 +113,7 @@ function think(a: Arena, m: Zombie, players: Player[]) {
       begin(b, moves, 'land')
       a.cue('broodling-land', m)
       for (const p of guests)
-        if (Math.hypot(p.x - m.x, p.z - m.z) < 0.95 && !p.vehicle) a.hurt(p, broodling.hit, m)
+        if (Math.hypot(p.x - m.x, p.z - m.z) < 0.95 && !p.vehicle && !p.seat) a.hurt(p, broodling.hit, m)
     }
   } else if (now === 'land') {
     if (b.t > 0.7) begin(b, moves, 'hunt')

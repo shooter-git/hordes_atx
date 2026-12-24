@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { dist } from '../src/city'
 import { outageHour } from '../src/gridPower'
+import { deck } from '../src/seating'
 import { ammoCrate, batteryPack, createSim, fitted, gear, kitName, kits, kitSites, mariachi, seats, type Command, type Kit, type Pos, type Simulation, type Vehicle } from '../src/sim'
 import config from '../src/data/districts.json'
 import type { World } from '../src/world'
@@ -558,7 +559,7 @@ test('the fortress deck seats shooters on the roof, out of reach, boarded from a
   place(sim, bus, c, c.yaw)
   fit(sim, bus, 'fortress')
   seat(sim, 'd', bus)
-  assert.equal(seats(bus), gear.fortress.seats)
+  assert.equal(seats(bus), 8, 'four on the deck and four in the saloon')
   run(60, { d: { forward: 0.4 }, r: {} })
   assert.ok(bus.speed > 1, 'rolling')
   const r = s.players.r
@@ -566,7 +567,7 @@ test('the fortress deck seats shooters on the roof, out of reach, boarded from a
   assert.equal(sim.prompt('r'), 'Ride in the City bus')
   run(1, { d: { forward: 0.4 }, r: { use: true } })
   assert.equal(r.seat, bus.id)
-  assert.ok(Math.abs(r.y - bus.y - gear.fortress.deck) < 0.01, 'on the deck')
+  assert.ok(Math.abs(r.y - bus.y - deck) < 0.01, 'on the deck')
   run(60, { d: { brake: true }, r: {} })
   // Infected at the side of the bus beat on it, never on the deck.
   const m = sim.spawn({ ...ahead(bus as Pos & { yaw: number }, 0, 2), y: bus.y })

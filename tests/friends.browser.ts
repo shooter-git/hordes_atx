@@ -3,7 +3,7 @@ import { expect, test, type Browser, type BrowserContextOptions, type Page } fro
 type Pos = { x: number; y: number; z: number }
 declare const atx: {
   local: string
-  sim: { puppet: boolean; state: { tick: number; hours: number; zombies: unknown[]; infiltration: boolean; players: { [id: string]: Pos & { hp: number; yaw: number; kills: number } } } }
+  sim: { puppet: boolean; state: { tick: number; hours: number; zombies: unknown[]; infiltration: boolean; players: { [id: string]: Pos & { hp: number; yaw: number; kills: number; vehicle: string; seat?: string; berth?: number; inside: string; roof: string; slot: number; gear: { name: string; ammo: number; reserve: number }[] } }; vehicles: (Pos & { id: string; name: string; yaw: number; speed: number; driver: string })[] } }
 }
 const shots = process.env.ATX_SHOTS
 const shoot = (page: Page, name: string) => (shots ? page.screenshot({ path: `${shots}/${name}.png` }) : undefined)
@@ -138,4 +138,68 @@ test('open a run under way to a friend on a phone, who types the code', async ({
   await expect(phone.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
   expect([...host.errors, ...phone.errors]).toEqual([])
   await Promise.all([host.context.close(), phone.context.close()])
+})
+
+test('ride along: a friend takes the front seat, shoots from it, and takes the wheel', async ({ browser }) => {
+  const host = await visit(browser)
+  await host.page.locator('#friends').click()
+  await host.page.locator('[data-friends=invite]').click()
+  const code = (await host.page.locator('.friends-invite strong').textContent())!.replace('-', '')
+  const guest = await visit(browser, '#join=' + code)
+  await guest.page.locator('[data-friends=join]').click()
+  await expect(host.page.locator('#panel')).toContainText('2 of 4 players')
+  await host.page.locator('#play').click()
+  await expect(host.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await calm(host.page)
+  await expect(guest.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await guest.page.waitForFunction(() => Object.keys(atx.sim.state.players).length === 2)
+  await calm(host.page)
+
+  // One at each front door of a parked car.
+  const car = await host.page.evaluate(() => {
+    const s = atx.sim.state
+    const v = s.vehicles.find((o) => o.name === 'Sedan' && !o.driver)!
+    for (const [id, d] of [['p1', -2], ['p2', 2]] as const)
+      Object.assign(s.players[id], { x: v.x + Math.cos(v.yaw) * d, y: v.y, z: v.z + Math.sin(v.yaw) * d, inside: '', roof: '' })
+    Object.assign(s.players.p2, { gear: [{ name: 'Rifle', ammo: 30, reserve: 90 }], slot: 0 })
+    return v.id
+  })
+  await host.page.keyboard.press('e', { delay: 150 })
+  await host.page.waitForFunction((id) => atx.sim.state.players.p1.vehicle === id, car)
+  await expect.poll(() => apart(host.page, guest.page, 'p2')).toBeLessThan(0.6)
+  await expect(guest.page.locator('#prompt')).toContainText('Ride in the Sedan')
+  await guest.page.keyboard.press('e', { delay: 150 })
+  for (const { page } of [host, guest])
+    await page.waitForFunction((id) => atx.sim.state.players.p2.seat === id && atx.sim.state.players.p2.berth === 0, car)
+
+  // Under way, the passenger goes with the car on both screens, and their shots count.
+  const from = (await place(host.page, 'p2'))!
+  await host.page.keyboard.down('w')
+  await host.page.waitForFunction((a) => {
+    const p = atx.sim.state.players.p2
+    return Math.hypot(p.x - a.x, p.z - a.z) > 3
+  }, from)
+  await guest.page.keyboard.press('f', { delay: 400 })
+  await host.page.waitForFunction(() => atx.sim.state.players.p2.gear[0].ammo < 30)
+  await host.page.keyboard.up('w')
+  for (const { page } of [host, guest])
+    expect(await page.evaluate((id) => {
+      const s = atx.sim.state
+      const v = s.vehicles.find((o) => o.id === id)!
+      return Math.hypot(v.x - s.players.p2.x, v.z - s.players.p2.z)
+    }, car)).toBeLessThan(1.5)
+  await shoot(guest.page, 'riding')
+
+  // The driver gets out; the passenger presses forward and drives.
+  await host.page.keyboard.down('Space')
+  await host.page.waitForFunction((id) => Math.abs(atx.sim.state.vehicles.find((o) => o.id === id)!.speed) < 2, car)
+  await host.page.keyboard.up('Space')
+  await host.page.keyboard.press('e', { delay: 150 })
+  await host.page.waitForFunction(() => !atx.sim.state.players.p1.vehicle)
+  await guest.page.keyboard.down('w')
+  for (const { page } of [host, guest])
+    await page.waitForFunction((id) => atx.sim.state.vehicles.find((o) => o.id === id)!.driver === 'p2', car)
+  await guest.page.keyboard.up('w')
+  expect([...host.errors, ...guest.errors]).toEqual([])
+  await Promise.all([host.context.close(), guest.context.close()])
 })

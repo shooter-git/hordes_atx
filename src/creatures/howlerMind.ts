@@ -320,7 +320,7 @@ function keep(a: Arena, m: Zombie, t: Mark) {
     away = toward(t.at, m)
   b.phase = stage.perform
   b.aim = t.p.id
-  if (t.d < k.shriek.reach && !n.hoarse && n.sees && !t.p.vehicle) {
+  if (t.d < k.shriek.reach && !n.hoarse && n.sees && !t.p.vehicle && !t.p.seat) {
     n.hoarse = k.shriek.rest
     m.speed = 0
     return begin(b, howlerMoves, 'shriek', t.p.id)
@@ -385,7 +385,7 @@ function act(a: Arena, m: Zombie, t: Mark, move: string) {
     a.cue('howler-shriek', { x: m.x, y: m.y + 1.6, z: m.z, id: m.id })
     for (const p of a.players) {
       const d = flat(p, m)
-      if (p.hp <= 0 || p.inside || p.vehicle || d > k.shriek.reach || Math.abs(p.y - m.y) > 3 || !a.visible({ x: m.x, y: m.y + 1.6, z: m.z }, { x: p.x, y: p.y + 1.5, z: p.z })) continue
+      if (p.hp <= 0 || p.inside || p.vehicle || p.seat || d > k.shriek.reach || Math.abs(p.y - m.y) > 3 || !a.visible({ x: m.x, y: m.y + 1.6, z: m.z }, { x: p.x, y: p.y + 1.5, z: p.z })) continue
       // It hurts nothing. It moves you, and for a moment you hear next to nothing.
       const [u, v] = into(toward(m, p)),
         f = 6.5 * (1 - 0.6 * (d / k.shriek.reach))
@@ -394,7 +394,7 @@ function act(a: Arena, m: Zombie, t: Mark, move: string) {
   }
   if ((move === 'lash' && passes(b, at.lashBlow, a.dt)) || (move === 'clutch' && passes(b, at.clutchBlow, a.dt)))
     for (const p of a.players) {
-      if (p.hp <= 0 || p.inside || p.vehicle || Math.abs(p.y - m.y) > 1.8 || flat(p, m) > spec.reach || Math.abs(turn(toward(m, p) - m.yaw)) > (move === 'lash' ? 1.1 : 0.7)) continue
+      if (p.hp <= 0 || p.inside || p.vehicle || p.seat || Math.abs(p.y - m.y) > 1.8 || flat(p, m) > spec.reach || Math.abs(turn(toward(m, p) - m.yaw)) > (move === 'lash' ? 1.1 : 0.7)) continue
       a.hurt(p, spec.hit, m, 'howler')
       a.cue('howler-hit', p)
       const [u, v] = into(toward(m, p))
