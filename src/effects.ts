@@ -103,8 +103,13 @@ export class Effects extends T.Group {
   shatter(at: { x: number; y: number; z: number }, out: { x: number; y: number; z: number }, whole: boolean) {
     if (!this.stand) return
     const p = V(at.x, at.y, at.z), n = V(out.x, out.y, out.z)
-    this.scraps(p, whole ? 30 : 7, 2.4, 0xc8e4ec, whole ? 0.034 : 0.018, n)
-    if (whole) this.scraps(p, 14, 1.6, 0xa9cdd6, 0.026, n.negate())
+    // Crumbs the size of a pea, from all over the pane, some of them inward.
+    if (!whole) this.scraps(p, 6, 2, 0xb9d6de, 0.01, n)
+    else
+      for (let i = 0; i < 9; i++) {
+        const a = wobble(0.6), from = V(p.x - n.z * a, p.y + wobble(0.3), p.z + n.x * a)
+        this.scraps(from, 5, 1.7, i % 2 ? 0xb9d6de : 0x9dc2cc, 0.015, i % 3 ? n : V(-n.x, 0, -n.z))
+      }
     this.heard.push({ name: 'strike-glass', at: p, gain: whole ? 1.7 : 0.7 })
   }
   private rang(at: T.Vector3, name: string) {

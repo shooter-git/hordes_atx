@@ -888,7 +888,7 @@ export class GameView {
       this.sky.visible = false
       this.scene.background = murk.copy(fog.color)
     } else if (this.scene.background === murk) this.scene.background = null
-    this.windows.update(sim.state.vehicles, sim.state.players, events, dt, (at, out, whole) => this.effects.shatter(at, out, whole))
+    this.windows.update(sim.state, events, dt, (at, out, whole) => this.effects.shatter(at, out, whole))
     const room = this.place(sim, p, dt)
     const lamps = room?.getObjectByName('lamps') as T.Mesh | undefined
     if (lamps) lamps.material = taken ? unlit : lit

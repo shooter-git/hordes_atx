@@ -41,14 +41,14 @@ test('everyone in a cabin has a window beside them, which winds down and stays d
       assert.ok(own >= 0 && panes[own].lo[2] - 0.05 <= -b.at[0] && panes[own].hi[2] + 0.05 >= -b.at[0], name + i)
       let last = 0
       for (let t = 0; t < 2; t += 1 / 60) {
-        w.update([v], { [p.id]: p }, [], 1 / 60)
+        w.update({ vehicles: [v], players: { [p.id]: p }, tick: 100 }, [], 1 / 60)
         const now = w.of(v.id)?.panes[own] ?? 0
         assert.ok(now >= last)
         last = now
       }
       assert.equal(last, name === 'City bus' || name === 'Zoox' ? 0 : open, name + i)
       v.riders = []
-      w.update([v], {}, [], 1)
+      w.update({ vehicles: [v], players: {}, tick: 100 }, [], 1)
       assert.equal(w.of(v.id)?.panes[own] ?? 0, last)
     }
 })
@@ -60,12 +60,12 @@ test('a shot takes out the glass in its way and nothing else', () => {
       for (const yaw of [0, 2.1, -1.3]) {
         const v = car(name, yaw), p = rider(v, i, Math.sign(b.at[2]) * 1.4), w = new Windows(), burst: { at: { x: number; z: number }; whole: boolean }[] = []
         const hit = (at: { x: number; z: number }, _: unknown, whole: boolean) => void burst.push({ at, whole })
-        w.update([v], { [p.id]: p }, shot(p), 1 / 60, hit)
+        w.update({ vehicles: [v], players: { [p.id]: p }, tick: 100 }, shot(p), 1 / 60, hit)
         const own = windowOf(panesOf(name)!, b.at[0], b.at[2]), { panes } = w.of(v.id)!
         assert.equal(panes[own], gone, name + i)
         assert.equal(panes.filter((x) => x === gone).length, 1)
         assert.ok(Math.hypot(burst[0].at.x - p.x, burst[0].at.z - p.z) < 1.2, name + i)
-        w.update([v], { [p.id]: p }, shot(p), 1 / 60, hit)
+        w.update({ vehicles: [v], players: { [p.id]: p }, tick: 100 }, shot(p), 1 / 60, hit)
         assert.equal(burst.length, 1)
       }
     }
@@ -73,16 +73,19 @@ test('a shot takes out the glass in its way and nothing else', () => {
 
 test('a windscreen cracks, then goes; a window already down is left alone', () => {
   const v = car('Sedan'), p = rider(v, 0, 0), w = new Windows(), heard: boolean[] = [], panes = panesOf('Sedan')!, front = panes.findIndex((x) => x.face === 'front')
-  const fire = () => w.update([v], { [p.id]: p }, shot(p), 1 / 60, (_, __, whole) => void heard.push(whole))
+  const fire = () => w.update({ vehicles: [v], players: { [p.id]: p }, tick: 100 }, shot(p), 1 / 60, (_, __, whole) => void heard.push(whole))
   fire()
   const { blow } = w.of('Sedan')!
   assert.ok(blow[3] > 0 && Math.abs(blow[0] - 0.37) < 0.02 && blow[1] > 1.2 && blow[2] < -0.3)
   for (let i = 0; i < 5; i++) fire()
   assert.deepEqual(heard, [false, true])
   assert.equal(w.of('Sedan')!.panes[front], gone)
-  for (let i = 0; i < 90; i++) w.update([v], { [p.id]: p }, [], 1 / 60)
+  for (let i = 0; i < 90; i++) w.update({ vehicles: [v], players: { [p.id]: p }, tick: 100 }, [], 1 / 60)
   Object.assign(p, { yaw: v.yaw + 1.5 })
   Object.assign(p, seated(v, p))
   fire()
   assert.equal(heard.length, 2)
+  // The same car in a new run is whole again.
+  w.update({ vehicles: [v], players: {}, tick: 1 }, [], 1 / 60)
+  assert.equal(w.of('Sedan'), undefined)
 })

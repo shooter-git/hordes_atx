@@ -484,21 +484,21 @@ export const scenes = {
       if (t < 6) {
         turnTo(0, 0.2 + 1.1 * Math.min(1, Math.max(0, (t - 1.4) / 0.6)))
         turnTo(1, 1.2 + 0.25 * Math.sin(t))
-        if (every(2.6, 5.4, 5)) fire(0)
-        if (every(3.4, 5.6, 14)) fire(1)
-        return view(3.1, 1.5 - 0.12 * t, 1.5, 1.05, 2)
+        if (every(2.6, 2.95, 5) || every(4.4, 4.75, 5)) fire(0)
+        if (every(3.6, 4.1, 14)) fire(1)
+        return view(2.3, 1.1 - 0.1 * t, 1.5, 1.1, 2)
       }
       if (t < 9.6) {
         turnTo(0, 0.04)
         if (every(7, 9.2, t < 7.9 ? 27 : 12)) fire(0)
-        return view(1.7, 3.3, 1.65, 1.15, 2)
+        return view(1.1, 2.7, 1.7, 1.15, 2)
       }
       if (f === Math.round(9.6 * 30)) ride('City bus', [[1, 'Rifle'], [3, 'Pistol']])
       turnTo(0, 1.35)
       turnTo(1, 1.5)
-      if (every(10.8, 13.4, 5)) fire(0)
+      if (every(10.8, 11.2, 5) || every(12.8, 13.2, 5)) fire(0)
       if (every(11.8, 13.6, 14)) fire(1)
-      return view(4.6, 1.2, 2.2, 1.9, 2)
+      return view(3.9, 2.2, 2.2, 1.9, 2, 0.4)
     },
     seconds: 14.5,
   },

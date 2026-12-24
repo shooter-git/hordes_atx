@@ -65,6 +65,7 @@ const cabinPane = ({ face, lo }: Pane) => (face === 'front' ? 0 : face === 'back
 export class Windows {
   private known = new Map<string, Glass>()
   private age = 0
+  private tick = 0
   /** For tests. */
   of(id: string) {
     return this.known.get(id)
@@ -75,7 +76,13 @@ export class Windows {
     return g
   }
 
-  update(vehicles: readonly Vehicle[], players: Record<string, Player>, events: readonly Sfx[], dt: number, shatter?: Shatter) {
+  update({ vehicles, players, tick }: { vehicles: readonly Vehicle[]; players: Record<string, Player>; tick: number }, events: readonly Sfx[], dt: number, shatter?: Shatter) {
+    // The clock went back: another run, in which these cars are whole again.
+    if (tick < this.tick - 60) {
+      for (const g of this.known.values()) g.panes.fill(0)
+      this.known.clear()
+    }
+    this.tick = tick
     for (const v of vehicles) {
       if (!v.riders?.length || !(v.hp > 0)) continue
       const panes = panesOf(v.name)
@@ -150,10 +157,10 @@ export class Windows {
   /** Hands a drawn vehicle its windows. */
   dress(o: T.Object3D, v: Vehicle) {
     const g = this.known.get(v.id),
-      wear = g && vehicleWear(o)
-    if (!g || !wear) return
-    wear.panes.value = g.panes
-    wear.blow.value.fromArray(g.blow)
+      wear = vehicleWear(o)
+    if (!wear) return
+    if (g) wear.panes.value = g.panes
+    if (g || wear.blow.value.w) wear.blow.value.fromArray(g?.blow ?? [0, 0, 0, 0])
   }
   /** The same for the view from inside, laid out round the driver's eye. */
   line(o: T.Object3D, v: Vehicle, eye: readonly (number | undefined)[]) {
