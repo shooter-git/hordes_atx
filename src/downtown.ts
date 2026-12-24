@@ -1808,6 +1808,19 @@ export class Downtown extends T.Group {
         color: number,
         height = 0
       ) => {
+        if (batch === extra && !r.foot && !water) {
+          // Paint follows the crown in short pieces. One long piece would dip under it.
+          const across = Math.ceil(Math.abs(right - left) / 2.2),
+            along = refineAcross ? Math.ceil((b - a) / 1.6) : 1
+          if (across * along > 1) {
+            const s = (b - a) / along,
+              d = (right - left) / across
+            for (let k = 0; k < along; k++)
+              for (let m = 0; m < across; m++)
+                strip(batch, a + k * s, a + (k + 1) * s, left + m * d, left + (m + 1) * d, color, height)
+            return
+          }
+        }
         const j = batch.pos.length / 3
         for (let corner = 0; corner < 4; corner++) {
           const along = corner < 2 ? a : b,

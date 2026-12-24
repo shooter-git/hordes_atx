@@ -116,7 +116,10 @@ function officeFront(g: Batch, body: Point[], near: boolean, light?: Batch) {
   }
 }
 
-const addresses = ['720', '718', '710', '710', '706', '706', '706']
+const addresses = ['720', '718', '716', '710', '706', '706', '706']
+// Who holds the bar license at each number, December 2026. The strips in
+// between belong to the same houses. Plain letters, no logos.
+const names = ['GREEN LIGHT SOCIAL', 'MARFA LIGHTS', 'TRAVIS COUNTY COUNTRY CLUB', 'THE RANCH', '', 'MEDUSA', '']
 const colors = [0x985a45, 0xd3c3a7, 0x9f5941, 0x8e4f38, 0x644139, 0xa49783, 0x8a7865]
 const accent = [0x295044, 0x4e5960, 0x674135, 0x694335, 0x463938, 0x3e484a, 0x505d62]
 function porch(f: Face, y: number, Y: number, i: number, near: boolean, light?: Batch) {
@@ -170,7 +173,7 @@ function frontage(f: Face, i: number, y: number, Y: number, near: boolean, light
   const w = (L - 0.64) / n,
     lintel = Math.min(y + 3.29, Y - 0.93)
   f.box(c, m, lintel, -0.015, L, 0.24, 0.36)
-  const entrance = i === 0 ? 1 : i === 1 ? 2 : i === 2 ? 0 : i === 3 ? -1 : i === 5 ? 1 : -1
+  const entrance = i === 0 ? 1 : i === 1 ? 2 : i === 2 ? 0 : i === 3 ? 1 : i === 5 ? 1 : -1
   for (let j = 0; j < n; j++) {
     const t = 0.32 + w * (j + 0.5)
     f.plate(iron, t, (lintel + y) / 2, 0.041, w - 0.28, lintel - y)
@@ -210,15 +213,11 @@ function frontage(f: Face, i: number, y: number, Y: number, near: boolean, light
     f.box(c, m, lintel + 0.173, d * 0.5, L - 0.52, 0.123, d)
     f.box(c, m, lintel + 0.044, d, L - 0.51, 0.25, 0.092)
     f.plate(0xe1c089, m, lintel - 0.026, d + 0.052, L - 0.6, 0.024)
-    lettering(
-      f,
-      ['PATIO', 'MUSIC', 'HALL', '', '', 'SOCIAL'][i],
-      m,
-      lintel + 0.061,
-      d + 0.064,
-      0.138,
-      cream
-    )
+    // The name stands on the front edge of the canopy.
+    const size = Math.min(0.37, (L - 1.3) / names[i].length),
+      board = size * names[i].length + 0.42
+    f.box(c, m, lintel + 0.235 + size * 0.8, d + 0.02, board, size * 1.6, 0.07)
+    lettering(f, names[i], m, lintel + 0.235 + size * 0.8, d + 0.062, size, cream, light)
     for (let j = 0; j <= n; j++)
       f.box(iron, 0.32 + j * w, lintel + 0.378, d * 0.5, 0.027, 0.039, d * 1.073, -0.383)
   }
