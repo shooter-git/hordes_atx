@@ -230,11 +230,12 @@ export class Windows {
       const k = g.holes++ % mostHoles,
         a = Math.random() * 2 * Math.PI,
         r = loose * Math.sqrt(Math.random())
+      // Drawn near twice life size, or nobody would notice them.
       // Across the line of flight, which is never straight down on a car.
       const flat = Math.hypot(to[0], to[2]) || 1,
         aside = Math.cos(a) * r,
         up = Math.sin(a) * r
-      g.at.set([at[0] + (aside * to[2]) / flat, at[1] + up, at[2] - (aside * to[0]) / flat, pellets > 1 ? 0.75 : (gun?.damage ?? 0) > 60 ? 1.35 : 1], k * 4)
+      g.at.set([at[0] + (aside * to[2]) / flat, at[1] + up, at[2] - (aside * to[0]) / flat, pellets > 1 ? 1.25 : (gun?.damage ?? 0) > 60 ? 2.3 : 1.8], k * 4)
       g.to.set(to, k * 3)
     }
     const panes = panesOf(v.name)

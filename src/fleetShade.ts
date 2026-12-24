@@ -345,12 +345,12 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
           // Never thinner than a pixel, only fainter.
           float wide=max(.0065,grain_*.6),seen=min(1.,.0085/wide);
           pit=max(pit,(1.-smoothstep(wide*.75,wide*1.25,r))*seen);
-          bare=max(bare,(1.-smoothstep(.011,.0145,r*(.7+.6*pebble)))*min(1.,.02/max(grain_,.001)));
+          bare=max(bare,(1.-smoothstep(.0095,.0125,r*(.55+.9*pebble)))*min(1.,.02/max(grain_,.001)));
           dent=min(dent,-.0045*(1.-smoothstep(.005,.032,r)));
         }
         if(!(${is('tyre')}||${is('cloth')}||${is('grain')}||${is('glass')})){
-          base=mix(base,vec3(.40,.41,.42)*(.75+.5*pebble),bare); rough=mix(rough,.5,bare);
-          metal=mix(metal,.55,bare); gloss*=1.-bare;
+          base=mix(base,vec3(.34,.345,.35)*(.6+.8*pebble),bare); rough=mix(rough,.5,bare);
+          metal=mix(metal,.35,bare); gloss*=1.-bare;
         }
         base=mix(base,vec3(.003),pit); rough=mix(rough,1.,pit); metal*=1.-pit; gloss*=1.-pit;
       }
