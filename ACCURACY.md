@@ -15,6 +15,7 @@ The [Civil and Family Courts Facility](docs/civil-courts.md) was built after the
 [Five streets over lower Shoal Creek](docs/shoal-creek.md) now cross on decks at 2017 lidar heights. The structure beneath and beside them is estimated from photographs. The same change fills the excavation the county raster recorded at Second and Nueces. No roof error statistics have been computed for these western blocks yet.
 
 [South Congress, Bouldin and Travis Heights](docs/soco.md) cover 39 individually drawn structures and 1,156 classified outlines with roof heights from the 2017 flight. Kinds of building, facades, porches and hidden roofs are inferred. The two stepped blocks at 504145 and 610779 keep the setback survey.
+[Block 0283, West Sixth to Seventh](docs/west-sixth-hill.md) has four City outlines, 11,075 paired roof cells and 92 street samples. Roof level changes and current patio alterations still need stronger evidence.
 
 [West Seventh to Eighth, block 0266](docs/west-seventh-hill.md) has twelve City outlines, 4,253 measured cells on nine roofs and 93 paired road samples. Two outbuildings and 704 Rio Grande have insufficient roof coverage. Current conditions at the southwest lot remain partly inferred.
 
@@ -232,7 +233,7 @@ Source map SHA-256 `17a217830ba7feb33bfaeb040dbecd16449cb1c5f668e065774a48744405
 |1328991||COA|MAX|5.03|matched / pending|
 |1328993||COA|MAX|12.48|matched / pending|
 |1328994||COA|MAX|6.99|matched / pending|
-|1328995||COA|MAX|14.06|matched / pending|
+|1328995|706 to 720 West Sixth|COA|MAX|14.06|matched / 2017 roof comparison, exterior inferred in part|
 |1329038||COA|MAX|24.51|matched / pending|
 |1329044||COA|MAX|8.05|matched / pending|
 |1329087||COA|MAX|12.92|matched / pending|
@@ -1739,7 +1740,7 @@ Source map SHA-256 `17a217830ba7feb33bfaeb040dbecd16449cb1c5f668e065774a48744405
 |525668||COA|MAX|7.88|matched / pending|
 |525712||COA|MAX|3.70|matched / 2017 roof comparison, exterior inferred|
 |525738||COA|MAX|57.74|matched / pending|
-|525784||COA|MAX|7.74|matched / pending|
+|525784|701 and 703 West Seventh|COA|MAX|7.74|matched / 2017 roof comparison, exterior inferred in part|
 |525837||COA|MAX|8.00|matched / pending|
 |525877||COA|MAX|3.26|matched / pending|
 |525930||COA|MAX|8.36|matched / pending|
@@ -3707,7 +3708,7 @@ Source map SHA-256 `17a217830ba7feb33bfaeb040dbecd16449cb1c5f668e065774a48744405
 |714121||COA|MAX|15.13|matched / pending|
 |714158||COA|MAX|10.84|matched / pending|
 |714182||COA|MAX|17.33|matched / 2017 roof comparison, exterior inferred|
-|714215||COA|MAX|16.29|matched / pending|
+|714215|700 West Sixth|COA|MAX|16.29|matched / 2017 roof comparison, exterior inferred in part|
 |714240||COA|MAX|7.89|matched / pending|
 |714247||COA|MAX|2.76|matched / pending|
 |714257||COA|MAX|12.47|matched / pending|
@@ -3862,7 +3863,7 @@ Source map SHA-256 `17a217830ba7feb33bfaeb040dbecd16449cb1c5f668e065774a48744405
 |718034||COA|MAX|3.29|matched / pending|
 |718081||COA|estimate|4.00|matched / pending|
 |718089||COA|MAX|3.04|matched / 2017 roof comparison, exterior inferred|
-|718092||COA|MAX|10.11|matched / pending|
+|718092|711 West Seventh|COA|MAX|10.11|matched / 2017 roof comparison, exterior inferred in part|
 |718102||COA|MAX|11.87|matched / pending|
 |718120||COA|MAX|6.20|matched / pending|
 |718135||COA|MAX|11.23|matched / pending|

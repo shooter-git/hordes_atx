@@ -1,5 +1,7 @@
 # Hordes ATX
 
+[Block 0283](docs/west-sixth-hill.md) continues the West Avenue survey through Sixth. Recheck the venue partitions and far western street grade. Continue south to Fifth, separating the tower at 501 West Avenue from the shops in the same outline.
+
 [West Seventh to Eighth, block 0266](docs/west-seventh-hill.md) joins West Avenue to Rio Grande. Check the porch vegetation, reconcile the three under-observed roofs with a later survey and inspect both approaches to all four streets after each grade change.
 
 [West Eighth to Ninth, block 0251](docs/west-eighth-hill.md) connects both sides of the Rio Grande circle. Check the day and night comparisons before release. Continue south across Eighth to the twelve outlines on block 0266 and verify the continuation of the lower West Avenue grade.

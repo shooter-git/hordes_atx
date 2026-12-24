@@ -31,7 +31,7 @@ registerPedestrians(w, beds, occupied)
 
 test('The cross streets preserve mapped nodes and draw the correct directions and crossing on W Ninth', () => {
   const roads = w.roads.filter(crossStreet)
-  assert.equal(roads.length, 172)
+  assert.equal(roads.length, 174)
   for (const road of roads) {
     const index = w.roads.indexOf(road),
       n = crossStreet(road)
@@ -39,7 +39,7 @@ test('The cross streets preserve mapped nodes and draw the correct directions an
     assert.equal(road.w, n>=16 ? sideRoads[n-16].width*2 : n===15 ? 16 : n>=12 ? 11 : n <= 8 ? 16 : n === 9 ? 15 : n === 10 || index === 161 ? 15.8 : 20.5)
     const dir = direction(road)
     if(n>=16){
-      const dirExpected = [527,648,658,1039,692,927,550,551,321,900,890,295,546,649,1040,483,802,871].includes(index) ? 1
+      const dirExpected = [527,648,658,1039,692,927,550,551,321,900,890,295,546,649,1040,483,802,871,475].includes(index) ? 1
         : [1045,487,601,869,350,698,659,538,480,1042,694,677,329,870,697,39,97,239,479,693,800,847,972,352,1213,1214].includes(index) ? -1
         : road.name==='LAVACA ST'||road.name==='TRINITY ST'?1:road.name==='GUADALUPE ST'||road.name==='SAN JACINTO BLVD'||index===684?-1:0
       assert.equal(dir,dirExpected, String(index))
@@ -79,7 +79,7 @@ test('Local grade correction follows the survey and fades out at the perimeter',
     }
   }
   for (let z = 112; z <= 1360; z += 4) {
-    for (const x of [-1024, 276]) assert.equal(avenueGrade(x, z, 10), 10)
+    for (const x of [-1064, 276]) assert.equal(avenueGrade(x, z, 10), 10)
   }
   const rise = city.ground(...w.roads[108].p[1]) - city.ground(...w.roads[108].p[0])
   assert.ok(rise > 8 && rise < 8.5)

@@ -386,6 +386,13 @@ civic = {
     "683590": ("Civil courts plaza and garage", "concrete", "buff", "raised plaza with stair, shelters and lawn", "planted deck", 1),
 }
 blocks.update(civic)
+west_sixth_hill = {
+    "718092": ('711 West Seventh', 'masonry', 'ivory', 'double door in three glass bays', 'low slope and rear bump', 2),
+    "1328995": ('706 to 720 West Sixth', 'masonry and metal', 'mixed', 'multiple storefronts inferred', 'stepped terraces and shed', 2),
+    "525784": ('701 and 703 West Seventh', 'masonry', 'pale', 'paired approaches', 'low with equipment', 1),
+    "714215": ('700 West Sixth', 'masonry', 'warm', 'diagonal corner', 'clock gable and terrace', 2),
+}
+blocks.update(west_sixth_hill)
 blocks.update(nueces_ninth)
 blocks.update(nueces_tenth)
 blocks.update(west_tenth)
@@ -475,6 +482,12 @@ middle_evidence.update({
     "490474": "OSM garage outline and 2017 roof returns, walls inferred",
     "597128": "City maximum, designer and builder photographs, 2022 completion",
     "683590": "Builder photographs, OSM entrances and City survey",
+middle_status.update({key: "matched / 2017 roof comparison, exterior inferred in part" for key in west_sixth_hill})
+middle_evidence.update({
+    "718092": "Endeavor office photographs, roof permit and 2017 returns",
+    "1328995": "City patio permits, broker listing and 2017 returns",
+    "525784": "City outlines and 2017 returns",
+    "714215": "City awning record and 2017 returns",
 })
 middle_status.update({key: "matched / 2017 roof comparison, exterior inferred in part" for key in nueces_ninth})
 middle_evidence.update({

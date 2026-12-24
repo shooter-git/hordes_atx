@@ -81,7 +81,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 1328991,,play,5.03,masonry,#d3c49e,1,3 3 3 3,extrusion,flat,W MONROE ST,procedural estimate
 1328993,,backdrop,12.48,masonry,#c4b39e,4,4 1 3 2 1 4 3 2 2 3 3 2 1 1 48 1 22 26 2 2 2 3 4 4 2 3 3 3 3 4 4,extrusion,flat,NELLIE ST,procedural estimate
 1328994,,play,6.99,masonry,#c3937c,2,13 3 3 3 3 1 1 2 1 1 2 3 3 3 2 1 1 2,extrusion,mechanical units,W 6TH ST,procedural estimate
-1328995,,play,14.06,masonry,#d3ccc1,4,5 4 8 18 13 14,extrusion,mechanical units,W 6TH ST,procedural estimate
+1328995,706 to 720 West Sixth,play,14.06,masonry and metal,mixed,2,5 4 8 18 13 14,multiple storefronts inferred,stepped terraces and shed,W 6TH ST,"City patio permits, broker listing and 2017 returns"
 1329038,,backdrop,24.51,masonry,#986358,7,4 1 1 5 1 4 8 3 1 2 3 2 15 4 6 4 5 4 8 4 1 4 1 1 4 1 2 1 7 3 4 1 2 1 1 1 1 1 3 2 4 2 4 2 1 1 2 3 1 1 3 1,extrusion,mechanical units,NEWTON ST,procedural estimate
 1329044,,play,8.05,masonry,#d3ccc1,2,4 2 1 3 3 4 1 2,extrusion,flat,W 22ND ST,procedural estimate
 1329087,,backdrop,12.92,masonry,#986358,4,8 3 2 1 1 1 2 1 1 1 2 3,extrusion,mechanical units,W 25TH ST,procedural estimate
@@ -1588,7 +1588,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 525668,,backdrop,7.88,masonry,#986358,2,2 3 2 3,extrusion,mechanical units,BONHAM TER,procedural estimate
 525712,,backdrop,3.7,masonry,#d3c49e,1,2 2 2 2,extrusion,flat,SAN MARCOS ST,procedural estimate
 525738,,play,57.74,glass,#4e6774,15,14 45 14 45,extrusion,mechanical units,GUADALUPE ST,procedural estimate
-525784,,play,7.74,masonry,#c4b39e,2,4 18 4 18,extrusion,mechanical units,W 7TH ST,procedural estimate
+525784,701 and 703 West Seventh,play,7.74,masonry,pale,1,4 18 4 18,paired approaches,low with equipment,W 7TH ST,City outlines and 2017 returns
 525837,,backdrop,8.0,masonry,#9b8271,2,1 1 2 3 1 4 2 1 2 7,extrusion,mechanical units,BICKLER RD,procedural estimate
 525877,,backdrop,3.26,masonry,#d3ccc1,1,1 1 1 1 1 1 1 1,extrusion,flat,E RIVERSIDE DR,procedural estimate
 525930,,play,8.36,masonry,#aaaba3,2,6 4 6 4,extrusion,mechanical units,W 16TH ST,procedural estimate
@@ -3556,7 +3556,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 714121,,play,15.13,masonry,#d3ccc1,4,1 2 1 1 8 4 3 1 3 1 2 1,extrusion,mechanical units,W 18TH ST,procedural estimate
 714158,,play,10.84,masonry,#9b8271,3,1 1 4 1 1 1 3 1 1 2 1 1 2 1 5 1 1 1,extrusion,mechanical units,PEARL ST,procedural estimate
 714182,,play,17.33,masonry,#c4b39e,5,2 1 3 1 2 1 1 2 2 1 1 4 1 1 1 3 1 1 5 13,extrusion,flat,OLANDER ST,procedural estimate
-714215,,play,16.29,masonry,#d3c49e,5,5 1 2 10 1 2 1 1 1 1 1 1 2 2 2 2 3 1 2 2 2 1 1 2 2 7 1 1 1 1,extrusion,mechanical units,RIO GRANDE ST,procedural estimate
+714215,700 West Sixth,play,16.29,masonry,warm,2,5 1 2 10 1 2 1 1 1 1 1 1 2 2 2 2 3 1 2 2 2 1 1 2 2 7 1 1 1 1,diagonal corner,clock gable and terrace,RIO GRANDE ST,City awning record and 2017 returns
 714240,,backdrop,7.89,masonry,#d3ccc1,2,2 2 1 1 1 1 1 1 1 2 1 1 4 1 1 2 1 1 1 2,extrusion,mechanical units,AVONDALE RD,procedural estimate
 714247,,play,2.76,masonry,#d3ccc1,1,1 2 1 2,extrusion,flat,RED RIVER ST,procedural estimate
 714257,,backdrop,12.47,masonry,#d3c49e,4,8 3 2 1 1 1 2 1 1 1 2 3,extrusion,mechanical units,W 25TH ST,procedural estimate
@@ -3711,7 +3711,7 @@ building_id,landmark,scope,height_m,facade_target,color_target,estimated_wall_fl
 718034,,backdrop,3.29,masonry,#d3ccc1,1,2 2 2 2,extrusion,flat,RAVINE DR,procedural estimate
 718081,,play,4,masonry,#c4b39e,1,2 1 2 1,extrusion,flat,W 17TH ST,procedural estimate
 718089,,backdrop,3.04,masonry,#c3937c,1,3 1 3 1,extrusion,flat,JUNIPER ST,procedural estimate
-718092,,play,10.11,masonry,#9b8271,3,6 4 1 1 1 1 5 6,extrusion,mechanical units,WEST AVE,procedural estimate
+718092,711 West Seventh,play,10.11,masonry,ivory,2,6 4 1 1 1 1 5 6,double door in three glass bays,low slope and rear bump,WEST AVE,"Endeavor office photographs, roof permit and 2017 returns"
 718102,,play,11.87,masonry,#c4b39e,3,12 3 1 1 2 1 1 1 2 1 3 1 1 7 1 2 1 1 2 12,extrusion,flat,RIO GRANDE ST,procedural estimate
 718120,,play,6.2,masonry,#9b8271,2,9 4 9 4,extrusion,flat,NUECES ST,procedural estimate
 718135,,play,11.23,masonry,#d3c49e,3,3 1 1 6 4 7,extrusion,flat,W 22ND ST,procedural estimate
