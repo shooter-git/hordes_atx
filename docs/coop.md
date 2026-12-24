@@ -9,13 +9,17 @@ One player's browser owns the run and steps the real simulation. The others pred
 - **Invitations.** A room has an eight-character code. The link is the page's own address with `#join=` and the code, also shown as a QR code. The part after `#` never reaches the web server.
 - **What players can say.** Nothing: names are picked from two lists, there is no chat, and both the relay and the page drop any message that isn't one of the game's.
 - **Versions.** Friends need the same build. The relay says whose copy is older.
-- **Stepping away.** A hidden or dropped page keeps its place for five minutes. After eight seconds the next player carries the run on, and whoever comes back returns with their health, gear and kills.
+- **Stepping away.** A page keeps its place for five minutes after it is hidden or loses its connection, and whoever comes back returns with their health, gear and kills. If the player running the game hides the page or quits to the menu, it hands the run to a friend who is looking at theirs at once. If their connection dies, the relay waits eight seconds first.
+- **The whole run travels.** Snapshots hold what is near each friend. A piece of everything else goes with each one, so every friend has a copy of the whole city a few seconds old and can carry it on: who is left, where the cars are and what is fitted to them. A page that hands over sends a fresh copy first.
+- **Shooting.** A friend sees the infected where they will be when a shot reaches the player running the game, carried on along the way they are running. That goes for every kind, and one that grabs a friend holds them on their own screen too.
+- **Stalls.** When a friend's commands stop for a moment they wait, up to half a second, and are then worked through quickly rather than skipped.
+- **Winning.** Everyone gets the victory before the run closes.
 - **The host** (whoever opened the room) can lock it or remove someone. Removing changes the code.
 - **Saves.** Only the player running the game can save it, since a guest's copy holds just what is near them.
 
 Set `VITE_RELAY` to the relay's `wss://` address when building to turn this on. Without it the menu has no **Play with friends** and the build leaves the code out. The Pages workflow reads it from the repository variable `ATX_RELAY`.
 
-`npm test` covers the relay and the handover of a run. `npm run smoke:friends` plays it in real pages with a relay between them.
+`npm test` covers the relay, the handover of a run and fighting each kind of infected as a friend (`tests/coop.test.ts`). `npm run smoke:friends` plays it in real pages with a relay between them.
 
 ## Local protocol
 
