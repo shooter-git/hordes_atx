@@ -60,7 +60,7 @@ for (const entry of wanted.length ? wanted : Object.keys(scenes)) {
     window.freeze = () => (frozen = true)
     window.touching = touch
   }, !!phone)
-  await page.goto(`http://127.0.0.1:${server.address().port}/?debug=1&quality=${phone ? 'Low' : quality}`, { waitUntil: 'domcontentloaded', timeout: 120000 })
+  await page.goto(`${process.env.SITE ?? `http://127.0.0.1:${server.address().port}/`}?debug=1&quality=${phone ? 'Low' : quality}`, { waitUntil: 'domcontentloaded', timeout: 120000 })
   await page.waitForFunction(() => window.atx?.sim, null, { polling: 250, timeout: 180000 })
   await page.evaluate(async () => {
     atx.play()

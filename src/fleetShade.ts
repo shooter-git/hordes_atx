@@ -117,7 +117,14 @@ export type Wear = {
   // (src/windows.ts). Then where the windscreen was struck, and how hard.
   panes: { value: Float32Array }
   blow: { value: T.Vector4 }
+  // Bullet holes: how many, where each round met the hull and how broad it
+  // is, and the way it was going.
+  holed: { value: number }
+  holeAt: { value: Float32Array }
+  holeTo: { value: Float32Array }
 }
+/** Holes a vehicle keeps; the oldest makes way for the next. */
+export const mostHoles = 20
 export const newWear = (): Wear => ({
   coat: { value: [new T.Color(), new T.Color(), new T.Color()] },
   wear: { value: new T.Vector4(0, 0, 0, 0.5) },
@@ -127,6 +134,9 @@ export const newWear = (): Wear => ({
   berth: { value: 0 },
   panes: { value: new Float32Array(16) },
   blow: { value: new T.Vector4() },
+  holed: { value: 0 },
+  holeAt: { value: new Float32Array(mostHoles * 4) },
+  holeTo: { value: new Float32Array(mostHoles * 3) },
 })
 
 const K = Object.fromEntries(kinds.map((k, i) => [k, i.toFixed(1)]))
@@ -185,6 +195,8 @@ vec3 dented(vec3 n,float h){
   return normalize(abs(det)*n-g);
 }
 `
+
+const holeHead = `uniform float holed; uniform vec4 holeAt[${mostHoles}]; uniform vec3 holeTo[${mostHoles}];\n`
 
 // A pane slides down into its door, or is gone altogether once shot out.
 const slideHead = 'uniform float panes[16]; varying float vDrop;\n'
@@ -316,6 +328,33 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         char_=mix(char_,vec3(.16,.15,.14),smoothstep(.35,.85,cloud.r*.5+pebble*.5)*.55*max(vFacing.y,.12));
         base=mix(base,char_,b); rough=mix(rough,.96,b); metal*=1.-b; gloss*=1.-.94*b;
       }
+      float dent=0.;
+      #ifndef CABIN
+      // Where a round went in: the hull is only a box, so follow its line to
+      // the skin. Bare metal round a black hole, in a shallow dent.
+      float grain_=max(length(dFdx(vLocal)),length(dFdy(vLocal)));
+      if(holed>.5&&inside<.5){
+        float pit=0.,bare=0.;
+        for(int i=0;i<${mostHoles};i++){
+          if(float(i)>=holed) break;
+          vec3 way=holeTo[i],off=vLocal-holeAt[i].xyz;
+          float along=dot(off,way);
+          if(along<-.25||along>2.6||dot(vFacing,way)>-.1) continue;
+          float r=length(off-way*along)/holeAt[i].w;
+          if(r>.05) continue;
+          // Never thinner than a pixel, only fainter.
+          float wide=max(.0065,grain_*.6),seen=min(1.,.0085/wide);
+          pit=max(pit,(1.-smoothstep(wide*.75,wide*1.25,r))*seen);
+          bare=max(bare,(1.-smoothstep(.0095,.0125,r*(.55+.9*pebble)))*min(1.,.02/max(grain_,.001)));
+          dent=min(dent,-.0045*(1.-smoothstep(.005,.032,r)));
+        }
+        if(!(${is('tyre')}||${is('cloth')}||${is('grain')}||${is('glass')})){
+          base=mix(base,vec3(.34,.345,.35)*(.6+.8*pebble),bare); rough=mix(rough,.5,bare);
+          metal=mix(metal,.35,bare); gloss*=1.-bare;
+        }
+        base=mix(base,vec3(.003),pit); rough=mix(rough,1.,pit); metal*=1.-pit; gloss*=1.-pit;
+      }
+      #endif
       base*=1.-gap*.96; gloss*=1.-gap;
       `
       }
@@ -336,6 +375,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       float bumps=-.0030*lip*(1.-smoothstep(.002,.0085,vSurf.w*.014));
       bumps+=(${is('grain')}?.00022:0.)*pebble*clamp(1.-400.*footprint,0.,1.);
       bumps+=(${is('tyre')}?.0012:0.)*speck.r*clamp(1.-60.*footprint,0.,1.);
+      bumps+=dent;
       vec3 tilted=dented(normal,bumps);
       normal=normalize(mix(tilted,normal,smoothstep(.0016,.0045,footprint)));
       `
@@ -510,7 +550,7 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       `
     )
     if (glass) f = f.replace('#include <premultiplied_alpha_fragment>', '')
-    s.fragmentShader = f0 + varyings + (glass ? 'varying float vDrop; uniform vec4 blow;\n' : '') + 'uniform sampler2D sheetMap;\n' + f.replace('void main() {', streetReflection + relief.replace('faceDirection', '(gl_FrontFacing?1.:-1.)') + 'void main() {')
+    s.fragmentShader = f0 + varyings + (glass ? 'varying float vDrop; uniform vec4 blow;\n' : holeHead) + 'uniform sampler2D sheetMap;\n' + f.replace('void main() {', streetReflection + relief.replace('faceDirection', '(gl_FrontFacing?1.:-1.)') + 'void main() {')
   }
   m.customProgramCacheKey = () => (glass ? 'fleet-glass' : 'fleet-body') + (inside ? '-in' : '') + (m.defines?.CRUMPLE !== undefined ? 1 : 0)
 }
