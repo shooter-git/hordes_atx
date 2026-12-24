@@ -1589,3 +1589,43 @@ nav #friends {text-align:left;white-space:nowrap;letter-spacing:.05em}
   #home nav:has(#friends) button.primary {margin-bottom:0}
   #home nav:not(:has(#load)) #play {grid-column:1/-1}
 }
+
+/* Friends (src/mates.ts): a name over each, at the edge of the view for one
+   out of it, and the words for whoever is down. */
+.mate {
+  position:var(--screen-layer, fixed);
+  transform:translate(-50%, calc(-100% - 9px));
+  display:flex;gap:.45em;align-items:baseline;
+  padding:2px 6px 3px;
+  font:600 12px/1.2 var(--bar);letter-spacing:.02em;white-space:nowrap;
+  color:#7ff0e2;background:#07101099;
+  border-bottom:2px solid #28ccb9;
+  pointer-events:none;
+}
+.mate[hidden] {display:none}
+.mate span {max-width:11em;overflow:hidden;text-overflow:ellipsis}
+.mate b {font:500 10px var(--mono);color:#e9e4d6}
+.mate.down {color:#ffd0bd;background:#3b120bd9;border-color:#ff6a3d}
+.mate.dead {color:#bdb8ab;border-color:#6d6a5c}
+.mate.west {transform:translate(calc(var(--safe-l) + 8px), -100%)}
+.mate.east {transform:translate(calc(-100% - var(--safe-r) - 8px), -100%)}
+#fallen {
+  position:var(--screen-layer, fixed);
+  left:50%;top:60%;transform:translate(-50%, 0);
+  box-sizing:border-box;width:min(300px, 78vw);
+  padding:10px 14px 12px;
+  text-align:center;background:#091112e0;pointer-events:none;
+}
+#fallen:empty {display:none}
+#fallen strong {display:block;font:600 19px/1.2 var(--bar);color:#fff6e6}
+#fallen span {display:block;margin-top:2px;font:500 14px var(--bar);color:#cfc9ba}
+#fallen i {display:block;height:4px;margin-top:9px;background:linear-gradient(90deg, #28ccb9 var(--done), #ffffff26 var(--done))}
+#fallen i.left {background:linear-gradient(90deg, #ff6a3d var(--done), #ffffff26 var(--done))}
+#hud.down :is(#ammo, #cross, #prompt), #hud.helping #cross {visibility:hidden}
+#hud.down #touch :is(.fire, .aim, .use, .reload, .cycle, .power, .jump, #stick) {display:none}
+@media (max-height:550px) and (orientation:landscape) {
+  .mate {font-size:11px}
+  #fallen {top:56%;padding:7px 12px 9px}
+  #fallen strong {font-size:16px}
+}
+.friends-keep {margin:4px 0 10px;font-size:13px;line-height:1.45;color:#b9b4a6}

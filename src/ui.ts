@@ -7,8 +7,9 @@ import { sightOf } from './sights'
 import { svg, distress } from './symbols'
 import { $, cfg, persist, key, qualityNames, type Input } from './input'
 import { store } from './store'
+import * as mates from './mates'
 import { dist } from './city'
-import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, fitted as kitFitted, vehicleModes, mariachi, weapons } from './sim'
+import { ammoCrate, batteryPack, chute, gunAim, kitName, payload, type Airframe, outbreaks, service, starts, type Player, type Role, type Simulation, type Sfx, type Pos, type Sighting, type Vehicle, helpUp, fitted as kitFitted, vehicleModes, mariachi, weapons } from './sim'
 import { balloonName, balloonSpec, wind } from './balloon'
 import { drawn, hands, openCraft, sighting, wingMode, wingModes } from './openCraft'
 import { gear as kitGear, kitByName, kits as kitSpecs, modeName } from './upgrades'
@@ -91,13 +92,15 @@ export function panel(title: string, html: string, subtitle = 'Hordes / ATX', cs
   el.innerHTML = '<div class="eyebrow">' + subtitle + '</div><h2>' + title + '</h2>' + html
   el.scrollTop = 0
 }
-export function pause(friends?: string) {
+/** `note`: what saving keeps, in a run with friends. `save`: off while down. */
+export function pause(friends?: string, note = '', save = true) {
   panel(
     'Paused',
     button('resume', 'Resume', 'play', svg('arrows'), 'primary') +
       button('map', 'District map', 'map') +
       (friends === undefined ? '' : button('friends', friends ? 'Friends' : 'Invite friends', 'friends', '<small>' + friends + '</small>')) +
-      button('save', 'Save game') +
+      (save ? button('save', 'Save game') : '') +
+      (note && '<p class="friends-keep">' + note + '</p>') +
       (hasSave() ? button('load', 'Load save') : '') +
       button('settings', 'Settings') +
       button('controls', 'Controls') +
@@ -289,6 +292,8 @@ export function controls() {
   )
 }
 let roads = ''
+/** Friends move on while the map is up. */
+export let friendsOnMap: (() => void) | undefined
 export let target: Pos | undefined
 export function map(sim: Simulation, p: Player) {
   const w = sim.world,
@@ -374,6 +379,7 @@ export function map(sim: Simulation, p: Player) {
       )
       .join('') +
     (target ? `<circle id="map-waypoint" cx="${target.x}" cy="${target.z}" r="66" fill="${marks.waypoint.color}"/>` : '') +
+    '<g id="map-mates"></g>' +
     '<path id="map-player" transform="translate(' +
     p.x +
     ' ' +
@@ -407,7 +413,7 @@ export function map(sim: Simulation, p: Player) {
         )
         .join('') +
       '</div></div></div>' +
-      legend() +
+      legend(mates.any(sim, p)) +
       back,
     s.remaining + ' remaining / ' + s.waves + ' waves pending',
     'map'
@@ -441,8 +447,15 @@ export function map(sim: Simulation, p: Player) {
   const mapWaypoint = atlas.querySelector<SVGCircleElement>('#map-waypoint')
   const sized = [...badges, player].map((el) => ({ el, base: el.getAttribute('transform')! }))
   let lastUnit = -1
+  const company = atlas.querySelector<SVGGElement>('#map-mates')!
+  friendsOnMap = () => {
+    if (!atlas.isConnected) return void (friendsOnMap = undefined)
+    const box = atlas.getBoundingClientRect()
+    if (box.width) company.innerHTML = mates.marks(sim, p, Math.max(span / box.width, 4950 / box.height) / zoom)
+  }
   function detail() {
     const box = atlas.getBoundingClientRect()
+    friendsOnMap?.()
     const unit = zoom >= 2 ? Math.max(span / box.width, 4950 / box.height) / zoom : 0
     if (lastUnit === unit || !Number.isFinite(unit)) return
     lastUnit = unit
@@ -652,6 +665,7 @@ const marks: Record<string, { label: string; shape: Shape; color: string }> = {
   alarm: { label: 'Fire alarm', shape: 'square', color: '#ff3b3b' },
   bells: { label: 'Church bells', shape: 'diamond', color: '#c9b2ff' },
   sounding: { label: 'Sounding', shape: 'ring', color: '#ffffff' },
+  mate: { label: 'Friend', shape: 'circle', color: mates.color },
   waypoint: { label: 'Waypoint', shape: 'circle', color: '#ffad5a' },
 }
 // Spent caches and pads without power turn grey.
@@ -705,13 +719,14 @@ function sightings(all: Record<string, Sighting> | undefined, tick: number, labe
 // A faint dashed circle, as drawn on the map.
 const sighted = () =>
   `<span><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="9" fill="${marks.sighting.color}" fill-opacity=".2" stroke="${marks.sighting.color}" stroke-opacity=".85" stroke-width="1.8" stroke-dasharray="3.4 2.2"/></svg>${marks.sighting.label}</span>`
-function legend() {
+function legend(friends: boolean) {
   const item = (m: { label: string; shape: Shape; color: string }, outline = '') =>
     (m === marks.parking ? '<span id="parking-key" hidden>' : '<span>') +
     '<svg viewBox="-12 -12 24 24" aria-hidden="true">' + glyph(0, 0, m.shape, m.color, m.shape === 'ring' ? 7 : 8, outline) + '</svg>' + m.label + '</span>'
   return (
     '<div class="legend">' +
     item(marks.you) +
+    (friends ? item(marks.mate) : '') +
     item(marks.parking) +
     item(marks.infected) +
     sighted() +
@@ -935,7 +950,7 @@ export function hud(
   $('zoom-step').hidden = !focus.adjustable
   const ride = s.vehicles.find((v) => v.id === p.vehicle),
     flying = ride?.air,
-    own = sighting(p, ride)
+    own = p.hp > 0 && sighting(p, ride)
   // On a phone in the air, the district box gives way to the aircraft panel;
   // the map still names the district.
   $('bearing').hidden = zoomed
@@ -1096,6 +1111,9 @@ export function hud(
   $('blood').style.opacity = String(Math.max(damage, (30 - p.hp) / 50))
   html('hit', flash > 0 ? svg('hit') : '')
   if (info <= 0) html('notice', '')
+  mates.follow(sim, p, camera, zoomed)
+  mates.fallen(sim, p)
+  mates.news(sim, p, toast)
   pipper(sim, p, camera, zoomed && focus.kind !== 'sight', input.touch || input.pad)
   if (now - last < 80) return
   last = now
@@ -1166,16 +1184,17 @@ export function hud(
   // The Use key hint, and the touch Use button, appear only when pressing it
   // would do something; a status line such as 'Grackle inbound' shows alone.
   const text = wing && (!wing.landed || input.touch) || (car?.bag && input.touch && !sim.actionable(p.id)) ? '' : sim.prompt(p.id),
-    usable = sim.actionable(p.id)
+    usable = sim.actionable(p.id),
+    helps = text === helpUp
   html(
     'prompt',
-    text ? (usable ? '<kbd>' + (input.touch ? 'Use' : input.pad ? 'X' : key('use')) + '</kbd> ' : '') + text : ''
+    p.helping ? '' : text ? (usable ? '<kbd>' + (input.touch ? (helps ? 'Help' : 'Use') : input.pad ? 'X' : key('use')) + '</kbd> ' : '') + (helps ? mates.helpPrompt(sim, p) : text) : ''
   )
   const use = $('touch').querySelector<HTMLElement>('.use')
   if (use) {
     // In the air Use changes over from the gun to the controls.
     const stow = !!wing?.gun && !usable,
-      label = stow ? 'Stow' : car ? 'Exit' : 'Use'
+      label = stow ? 'Stow' : car ? 'Exit' : helps ? 'Help' : 'Use'
     use.hidden = !usable && !stow
     if (use.textContent !== label) use.textContent = label
   }
