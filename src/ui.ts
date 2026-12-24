@@ -63,7 +63,8 @@ export function init() {
   ).join('')
   $('cross').innerHTML = svg('cross')
 }
-export function home(role: Role, input: Input) {
+/** `friends`: what the button beside Play with friends says; none without a relay. */
+export function home(role: Role, input: Input, friends?: string) {
   $('home').hidden = false
   $('overlay').hidden = $('hud').hidden = true
   const saved = hasSave()
@@ -71,6 +72,7 @@ export function home(role: Role, input: Input) {
   $('menu').innerHTML =
     (saved ? button('load', 'Continue', 'load', svg('arrows'), 'primary') : '') +
     button('play', 'New game', 'play', saved ? '' : svg('arrows'), saved ? '' : 'primary') +
+    (friends === undefined ? '' : button('friends', 'Play with friends', 'friends', (friends && '<small>' + friends + '</small>') + svg('forward'), '')) +
     button('roles', 'Loadout', 'bag', '<small>' + role + '</small>' + svg('forward'), '') +
     button('starts', 'Start', 'map', '<small>' + start.name + '</small>' + svg('forward'), '') +
     button('outbreak', 'Outbreak', 'skull', '<small>' + (outbreaks[cfg.horde]?.name ?? '') + '</small>' + svg('forward'), '') +
@@ -89,11 +91,12 @@ export function panel(title: string, html: string, subtitle = 'Hordes / ATX', cs
   el.innerHTML = '<div class="eyebrow">' + subtitle + '</div><h2>' + title + '</h2>' + html
   el.scrollTop = 0
 }
-export function pause() {
+export function pause(friends?: string) {
   panel(
     'Paused',
     button('resume', 'Resume', 'play', svg('arrows'), 'primary') +
       button('map', 'District map', 'map') +
+      (friends === undefined ? '' : button('friends', friends ? 'Friends' : 'Invite friends', 'friends', '<small>' + friends + '</small>')) +
       button('save', 'Save game') +
       (hasSave() ? button('load', 'Load save') : '') +
       button('settings', 'Settings') +
@@ -111,7 +114,7 @@ export function reload(where: HTMLElement) {
   again.id = 'reload'
   again.innerHTML = svg('load') + 'Reload'
   again.onclick = () => location.reload()
-  for (const way of where.querySelectorAll('#resume, #play, #load, #map')) way.remove()
+  for (const way of where.querySelectorAll('#resume, #play, #load, #map, #friends')) way.remove()
   // Saving comes first: a new page starts without the run.
   if (run) where.querySelector('h2')?.after(note, $('save'), again)
   else where.prepend(note, again)

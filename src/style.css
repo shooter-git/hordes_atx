@@ -1557,3 +1557,35 @@ footer {
   #ashes {display:none}
 }
 #hud .warn {color:#ff8a6a}
+
+/* Playing with friends (src/friends). A guest's copy of a run holds only what
+   is near them, so only the one running it can save it. */
+html.atx-guest #panel :is(#save,#load) {display:none}
+.friends-invite {display:grid;grid-template-columns:minmax(120px,42%) 1fr;gap:18px;align-items:center;margin-bottom:14px}
+.friends-invite p {margin:0 0 6px;font-size:13px;line-height:1.45}
+.friends-invite strong {display:block;font:500 clamp(21px,3.4vh,30px) var(--mono);letter-spacing:.04em;white-space:nowrap;user-select:text}
+.friends-invite button {margin-top:8px;min-height:44px;width:100%;justify-content:center}
+.friends-qr {display:block;width:100%;height:auto;stroke:none;fill:none}
+.friends-note {color:#ffb08c}
+.friends-code input {flex:1;min-width:0;max-width:12em;min-height:44px;padding:0 .6em;background:#ffffff0f;font:500 16px var(--mono);text-transform:uppercase;text-align:right;user-select:text}
+.friends-code input:focus-visible {outline:2px solid var(--ember)}
+nav #friends {text-align:left;white-space:nowrap;letter-spacing:.05em}
+@media (max-width:480px) and (orientation:portrait) {
+  .friends-invite {grid-template-columns:1fr;gap:10px;text-align:center}
+  .friends-qr {width:min(230px,64%);margin:auto}
+}
+#panel button[disabled] {opacity:.65;cursor:default}
+@media (max-height:550px) and (orientation:landscape) {
+  #panel.friends {width:min(660px,92vw)}
+  .friends-invite {grid-template-columns:minmax(120px,34%) 1fr}
+}
+/* One more row in the menu than the sizes above were drawn for. */
+@media (min-height:681px) and (orientation:landscape) {
+  #home nav:has(#friends) {margin-top:3.6vh}
+  #home nav:has(#friends) button:not(.primary) {min-height:max(38px,5.2vh)}
+}
+@media (max-height:680px) and (orientation:landscape) {
+  #home nav:has(#friends) {grid-template-columns:1fr 1fr;column-gap:18px;width:min(560px,86vw)}
+  #home nav:has(#friends) button.primary {margin-bottom:0}
+  #home nav:not(:has(#load)) #play {grid-column:1/-1}
+}

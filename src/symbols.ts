@@ -16,6 +16,7 @@ const shapes: Record<string, string> = {
   clock: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 6v6l4 2',
   health: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z',
   map: 'M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3zM9 2v17m6-14v17',
+  friends: 'M12 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M2 20q0-6 6.5-6t6.5 6M15 4.8a3.5 3.5 0 0 1 0 6.4M17.5 14.4Q22 15.5 22 20',
   skull: 'M7 20v-3a8 8 0 1 1 10 0v3zM9 11h.2m5.8 0h.2M11 20v-2m2 0v2',
 }
 export function svg(id: string) {
