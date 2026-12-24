@@ -38,6 +38,8 @@ Openly licensed street photographs are looked at for the fronts, signs, trees an
 
 Around Congress Avenue and Sixth Street seven in ten are out of date. No permit is not proof that nothing changed, so an older photograph never stands alone. The table says that a photograph looks that way, not that a tree or a van is not in it, and it leaves out Zilker Park.
 
+For 162 fronts a photograph from the last month was found with no work since. About a third are night pictures and of no use. The rest were compared with the game one by one, and what differed is in [real-austin-seen.csv](real-austin-seen.csv) with each photograph's link, author, licence and date. A phone's position can be some metres out, so widths and distances are not taken from them. Seen everywhere: pale steel signal arms and street lights where the game's are black, overhead lines on wooden poles outside downtown, live oaks and pecans far larger than the game's trees, and fronts of glass or stucco drawn as brick.
+
 ## Where it started
 
 | | At 9db4aa9 | Never more than |
