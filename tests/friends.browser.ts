@@ -5,7 +5,7 @@ type Pos = { x: number; y: number; z: number }
 declare const atx: {
   local: string
   bind(id: string): void
-  sim: { puppet: boolean; spawn(at: Pos, inside: string, kind: string): { id: string; hp: number; alert: number; tx: number; tz: number }; free(x: number, z: number): Pos; state: { tick: number; hours: number; zombies: (Pos & { id: string; kind: string; hp: number })[]; infiltration: boolean; remaining: number; waves: number; streak: number; won: boolean; players: { [id: string]: Pos & { hp: number; down?: number; help?: number; helping?: string; yaw: number; kills: number; vehicle: string; seat?: string; berth?: number; inside: string; roof: string; slot: number; gear: { name: string; ammo: number; reserve: number }[] } }; vehicles: (Pos & { id: string; name: string; yaw: number; speed: number; driver: string })[] } }
+  sim: { puppet: boolean; spawn(at: Pos, inside: string, kind: string): { id: string; hp: number; alert: number; tx: number; tz: number }; free(x: number, z: number): Pos; state: { tick: number; hours: number; zombies: (Pos & { id: string; kind: string; hp: number })[]; infiltration: boolean; remaining: number; waves: number; streak: number; won: boolean; players: { [id: string]: Pos & { role: string; hp: number; down?: number; help?: number; helping?: string; yaw: number; kills: number; vehicle: string; seat?: string; berth?: number; inside: string; roof: string; slot: number; gear: { name: string; ammo: number; reserve: number }[] } }; vehicles: (Pos & { id: string; name: string; yaw: number; hp: number; speed: number; driver: string })[] } }
 }
 const shots = process.env.ATX_SHOTS
 const shoot = (page: Page, name: string) => (shots ? page.screenshot({ path: `${shots}/${name}.png` }) : undefined)
@@ -395,4 +395,104 @@ test('someone who has died sees the victory their friend wins', async ({ browser
   await shoot(guest.page, 'victory-dead')
   expect([...host.errors, ...guest.errors]).toEqual([])
   await Promise.all([host.context.close(), guest.context.close()])
+})
+
+test('classes picked with keys and by touch: a medic heals and a mechanic mends, on both pages', async ({ browser }) => {
+  const host = await visit(browser, '', { viewport: { width: 1280, height: 720 } })
+  await host.page.locator('#menu #roles').click()
+  await expect(host.page.locator('#panel [data-role]')).toHaveCount(6)
+  await shoot(host.page, 'classes')
+  await host.page.locator('[data-role=mechanic]').focus()
+  await host.page.keyboard.press('Enter')
+  await expect(host.page.locator('#menu #roles')).toContainText('mechanic')
+  await host.page.locator('#friends').click()
+  await host.page.locator('[data-friends=invite]').click()
+  const code = (await host.page.locator('.friends-invite strong').textContent())!
+  const phone = await visit(browser, '', { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
+  await phone.page.locator('#menu #roles').tap()
+  await shoot(phone.page, 'classes-phone')
+  await phone.page.setViewportSize({ width: 390, height: 844 })
+  await shoot(phone.page, 'classes-portrait')
+  await phone.page.setViewportSize({ width: 844, height: 390 })
+  await phone.page.locator('[data-role=medic]').tap()
+  await expect(phone.page.locator('#menu #roles')).toContainText('medic')
+  await phone.page.locator('#friends').tap()
+  await phone.page.locator('#friends-code').fill(code)
+  await phone.page.locator('[data-friends=join]').tap()
+  await expect(host.page.locator('#panel')).toContainText('2 of 4 players')
+  await host.page.locator('#play').click()
+  await expect(host.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await calm(host.page)
+  await expect(phone.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
+  await phone.page.waitForFunction(() => Object.keys(atx.sim.state.players).length === 2)
+  for (const { page } of [host, phone]) expect(await page.evaluate(() => [atx.sim.state.players.p1.role, atx.sim.state.players.p2.role])).toEqual(['mechanic', 'medic'])
+
+  // The host is hurt, and the phone holds Heal beside them.
+  await host.page.evaluate(() => {
+    const s = atx.sim.state,
+      { p1, p2 } = s.players
+    s.zombies = []
+    Object.assign(p2, atx.sim.free(p1.x + Math.sin(p1.yaw) * 1.9, p1.z - Math.cos(p1.yaw) * 1.9), { inside: '', roof: '', hp: 100 })
+    Object.assign(p1, { hp: 5, hurt: 4 })
+  })
+  const heal = phone.page.locator('#touch .use')
+  await expect(heal).toHaveText('Heal')
+  await expect(phone.page.locator('#prompt')).toContainText('Hold to patch up')
+  const finger = await phone.context.newCDPSession(phone.page),
+    button = (await heal.boundingBox())!
+  await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: button.x + button.width / 2, y: button.y + button.height / 2 }] })
+  await expect(phone.page.locator('#fallen')).toContainText('Patching up')
+  await shoot(phone.page, 'patching')
+  await host.page.waitForTimeout(700)
+  await shoot(host.page, 'patched')
+  await host.page.waitForFunction(() => atx.sim.state.players.p1.hp === 100, undefined, { timeout: 60_000 })
+  await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await expect(phone.page.locator('#fallen')).toBeEmpty()
+
+  // The host stands by a wreck until it runs again.
+  const id = await host.page.evaluate(() => {
+    const s = atx.sim.state,
+      { p1 } = s.players,
+      v = s.vehicles.find((c) => c.name === 'Sedan' && !c.driver)!
+    Object.assign(v, atx.sim.free(p1.x + 4, p1.z), { yaw: 0, hp: 0, speed: 0 })
+    Object.assign(p1, { x: v.x - 1.9, z: v.z, yaw: Math.PI / 2, pitch: -0.2 })
+    return v.id
+  })
+  await expect(host.page.locator('#prompt')).toContainText('repairing the wreck')
+  await shoot(host.page, 'raising')
+  const runs = (page: Page) => page.waitForFunction((id) => atx.sim.state.vehicles.find((v) => v.id === id)!.hp > 40, id, { timeout: 90_000 })
+  await runs(host.page)
+  await runs(phone.page)
+  await expect(host.page.locator('#prompt')).toContainText('repairing')
+  await shoot(host.page, 'mending')
+  expect([...host.errors, ...phone.errors]).toEqual([])
+  await Promise.all([host.context.close(), phone.context.close()])
+})
+
+test('a class is picked with a gamepad', async ({ browser }) => {
+  const { page, context, errors } = await visit(browser)
+  await page.evaluate(() => {
+    const pad = { connected: true, mapping: 'standard', id: 'pad', index: 0, timestamp: 0, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) }
+    Object.assign(window, { pad })
+    navigator.getGamepads = () => [pad as unknown as Gamepad]
+  })
+  const press = async (n: number) => {
+    for (const down of [true, false]) {
+      await page.evaluate(([n, down]) => {
+        const { buttons } = (window as unknown as { pad: { buttons: { pressed: boolean; value: number }[] } }).pad
+        Object.assign(buttons[n as number], { pressed: down, value: down ? 1 : 0 })
+      }, [n, down] as const)
+      await page.waitForTimeout(120)
+    }
+  }
+  const to = async (selector: string) => {
+    for (let i = 0; i < 12 && !(await page.locator(selector).evaluate((e) => e === document.activeElement)); i++) await press(13)
+    await press(0)
+  }
+  await to('#menu #roles')
+  await expect(page.locator('#panel [data-role]')).toHaveCount(6)
+  await to('[data-role=demolitionist]')
+  await expect(page.locator('#menu #roles')).toContainText('demolitionist')
+  expect(errors).toEqual([])
+  await context.close()
 })

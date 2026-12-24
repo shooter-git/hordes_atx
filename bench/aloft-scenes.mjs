@@ -631,6 +631,52 @@ export const scenes = {
     },
     seconds: 14.5,
   },
+  // Down and hurt, a friend's help, back on their feet, and the end; then what
+  // each trade looks like, near and far.
+  'ally-help': {
+    begin: `(async () => { await ${allies(10)}
+      const [a, b] = mates
+      mates.forEach((m, i) => i > 1 && (m.y = -50))
+      Object.assign(a, { x: -272, z: 744, yaw: 2.6, hp: 100 }); a.real = { x: a.x, z: a.z }; a.goal = { ...a.real }
+      Object.assign(b, { x: -270.7, z: 744.1, yaw: 4.8, hp: 100, aim: false, gear: [{ name: 'Shotgun', ammo: 5, reserve: 5 }] }); b.real = { x: b.x, z: b.z }; b.goal = { ...b.real }
+      window.run = async (n, x = 1.9, h = 1.5, z = 2.6, y = 0.6) => { for (let i = 0; i < n; i++) atx.game.draw(atx.sim, P, 1 / 60, []); await look(-271.5 + x, ground + h, 744.3 + z, -271.6, ground + y, 744.3, 1) } })()`,
+    shots: {
+      stand: 'run(40)',
+      drop1: '(Object.assign(mates[0], { hp: 0, down: 40 }), run(12, 0.3, 1.1, 2.1, 0.6))',
+      drop2: 'run(10, 0.3, 1.1, 2.1, 0.6)',
+      drop3: 'run(12, 0.3, 1.1, 2.1, 0.6)',
+      hurt: 'run(110)',
+      'hurt-near': 'run(1, 0.3, 1.1, 1.9, 0.5)',
+      'hurt-side': 'run(1, -2.4, 1, 0.6, 0.5)',
+      'hurt-look': '((mates[0].yaw += 0.8), run(50, 0.3, 1.1, 1.9, 0.5))',
+      help: '((mates[0].yaw -= 0.8), (mates[1].helping = mates[0].id), run(80))',
+      'help-behind': 'run(4, 2.2, 1.6, -1.6)',
+      'help-near': 'run(4, -0.3, 1.2, 2.1, 0.5)',
+      'help-far': 'run(1, 9, 1.8, 14)',
+      rising: '(Object.assign(mates[0], { hp: 40, down: undefined }), delete mates[1].helping, run(14, 0.3, 1.3, 2.1, 0.7))',
+      rising2: 'run(14, 0.3, 1.3, 2.1, 0.7)',
+      rising3: 'run(14, 0.3, 1.3, 2.1, 0.7)',
+      up: 'run(70)',
+      heal: '((mates[0].hp = 40), (mates[1].helping = mates[0].id), run(80, 1.9, 1.6, 2.6, 1))',
+      'heal-near': 'run(6, -0.6, 1.6, 2.2, 1.1)',
+      last: '(delete mates[1].helping, Object.assign(mates[0], { hp: 0, down: 40 }), run(120), (mates[0].down = 0), run(150))',
+      'last-near': 'run(1, 0.3, 1.1, 1.9, 0.3)',
+    },
+  },
+  'ally-trades': {
+    begin: `(async () => { await ${allies(10)}
+      const roles = ['medic', 'mechanic', 'demolitionist', 'runner', 'medic', 'mechanic']
+      lineup(); mates.forEach((m, i) => Object.assign(m, { role: roles[i] }))
+      window.run = async (n, ...at) => { for (let i = 0; i < n; i++) atx.game.draw(atx.sim, P, 1 / 60, []); await group(...at, 1) } })()`,
+    shots: {
+      front: 'run(40, 0.2, 1.6, 4.6)',
+      behind: 'run(2, -0.4, 1.8, -4.2)',
+      'behind-near': 'look(-273.4, ground + 1.5, 742.2, -273.8, ground + 1.2, 744.2, 2)',
+      far: 'run(1, 4, 2, -27)',
+      afar: 'run(1, 8, 3, -60)',
+      'far-front': 'run(1, 4, 2, 27)',
+    },
+  },
   // One of them turning on the spot, from a camera that stays put: slowly,
   // briskly the other way, about face, then only looking around.
   'ally-turn': {

@@ -54,7 +54,7 @@ const unsafe = /[<>\\&]|__proto__/
 /** Whether a message's raw text holds only what the game itself writes. */
 export const plain = (text: string) => !unsafe.test(text)
 
-const roles = new Set<unknown>(['runner', 'marksman', 'clearer'])
+const roles = new Set<unknown>(['runner', 'marksman', 'clearer', 'medic', 'mechanic', 'demolitionist'])
 const snapKeys = new Set(['a', 'hd', 'c', 'p', 'z', 'zx', 'v', 'k', 'q', 'f', 'l', 's', 'g', 'h', 'e'])
 const shapes: { [kind: string]: (b: unknown) => boolean } = {
   // A few ticks of commands: numbers only.

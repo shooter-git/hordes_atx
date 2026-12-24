@@ -21,13 +21,24 @@ One player's browser owns the run and steps the real simulation. The others pred
 - **What friends keep.** Whoever leaves gets their health, gear and kills back when they return. The run itself remembers them (`guests`, for up to 12), so it holds whoever is running it by then. The relay's places go to whoever comes next, so there they are remembered by name: the same name brings the same things. Leaving while down counts as dying. A kit or a boombox, of which there is only one, goes back to where it is found and is theirs again only if nobody has taken it.
 - **Saves.** Only the player running the game can save it, since a guest's copy holds just what is near them. The save keeps the friends' health, gear and kills for when they join it again. Everyone else's pause menu says who can save. Saves from before this load as they did.
 
+### Classes
+
+The kits are `roles` in `src/data/gear.json`, the numbers `trades` in `src/sim.ts`. All of it is decided where the run is kept, and nothing needs a new control: what a class does with its hands is **Use**, held, or happens by standing there.
+
+- **Runner, Marksman, Clearer** are as they were: the fastest sprint, a scope, a shotgun.
+- **Medic** (Pistol, Flare gun, Shovel). Helps the fallen up in two seconds instead of four, with 70 health instead of 40. Holding **Use** beside a hurt friend heals them by 12 a second. Alone, their own wounds start to close two seconds after a blow instead of four, and twice as fast. The cost is a light kit.
+- **Mechanic** (Nail gun, Sledgehammer, Cinder block). Standing beside a damaged vehicle with idle hands mends it by 5 a second, and raises a wreck in 15 seconds. Whatever they ride in takes 35% less damage, and they patch the balloon twice as fast. The work stops while they are hurt, shooting or reloading. The cost is a kit with no range.
+- **Demolitionist** (Revolver, Pipe bomb, Fire axe). What they set off reaches 25% farther, they start with six pipe bombs and get another every 20 seconds up to that many. The cost is the slowest sprint: 6.6 m/s, against 7.2 for most and 9.1 for a runner.
+
+The relay lets through only the classes listed in `src/friends/protocol.ts`, so a new one needs the relay updated before the game. A class this copy has never heard of counts as a runner.
+
 Set `VITE_RELAY` to the relay's `wss://` address when building to turn this on. Without it the menu has no **Play with friends** and the build leaves the code out. The Pages workflow reads it from the repository variable `ATX_RELAY`.
 
-`npm test` covers the relay, the handover of a run and fighting each kind of infected as a friend (`tests/coop.test.ts`), and helping up, difficulty and what friends keep (`tests/coop-features.test.ts`). `npm run smoke:friends` plays it in real pages with a relay between them.
+`npm test` covers the relay, the handover of a run and fighting each kind of infected as a friend (`tests/coop.test.ts`), and helping up, difficulty and what friends keep (`tests/coop-features.test.ts`), and the classes (`tests/classes.test.ts`). `npm run smoke:friends` plays it in real pages with a relay between them.
 
 ## Local protocol
 
-`createSim(world, ids, role)` constructs a simulation from immutable map data, unique player IDs and a starting role. The first role applies to everyone at creation. Each player owns an independent inventory, pose, cooldowns, movement, damage, vehicle link, room and roof link. `runner` has the fastest sprint. `marksman` starts with long-range equipment. `clearer` starts with close-range equipment.
+`createSim(world, ids, role)` constructs a simulation from immutable map data, unique player IDs and a starting role. The first role applies to everyone at creation. Each player owns an independent inventory, pose, cooldowns, movement, damage, vehicle link, room and roof link. `runner` has the fastest sprint. `marksman` starts with long-range equipment. `clearer` starts with close-range equipment. `medic`, `mechanic` and `demolitionist` are described under [Classes](#classes).
 
 Run one `sim.step(commands)` per 1/60 second. Each record key identifies a player. Missing keys produce neutral input. Commands contain only JSON primitives. View angles are absolute radians on foot, with yaw relative to the chassis while driving. Positive forward heads down world −Z at yaw zero. Positive right turns or strafes east. Movement axes range from −1 to +1. Aiming, firing, sprinting and braking are held states. Jump, use, cycling and direct slot selection are edges. A slot is zero-based.
 

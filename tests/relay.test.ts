@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net'
 import test, { type TestContext } from 'node:test'
 import WebSocket from 'ws'
 import { relay, type Options } from '../relay/server'
+import gear from '../src/data/gear.json'
 import {
   buildNumber, isMessage, isRun, newCode, plain, protocol, readCode, sayName, showCode, type FromRelay, type Room,
 } from '../src/friends/protocol'
@@ -78,6 +79,7 @@ test('codes and names say nothing but themselves', () => {
   assert.ok(!plain('{"name":"<img onerror=x>"}') && !plain('{"a":"\\u003cimg"}') && !plain('{"__proto__":1}'))
   assert.ok(isMessage('snap', snap) && isMessage('in', { s: 1, c: [[1, null, 0.5]] }) && isMessage('leave', null))
   assert.ok(!isMessage('chat', 'hello') && !isMessage('in', { s: 1, c: [['hello']] }) && !isMessage('constructor', {}))
+  for (const role of Object.keys(gear.roles)) assert.ok(isMessage('join', { role }) && isMessage('join', { role, back: true }), role)
   assert.ok(!isMessage('join', { role: 'admin' }) && !isMessage('snap', { ...snap, note: 'hello' }))
   assert.ok(isRun(run('p1')) && !isRun({ ...run('p1'), note: 'x' }) && !isRun(run('not a word')))
 })
