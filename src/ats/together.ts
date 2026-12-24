@@ -697,6 +697,9 @@ export class Together {
     for (const q of snap.p) {
       present.add(q.id)
       if (q.id === local) {
+        // Nobody else sends what happened to this player themselves.
+        const p = s.players[local]
+        if (p && p.hp > 0 && q.hp < p.hp && q.hurt > p.hurt) events.push({ type: 'hurt', id: local, name: '', x: p.x, y: p.y, z: p.z })
         this.correct(sim, local, q, snap.a, snap.v)
         continue
       }
@@ -721,6 +724,9 @@ export class Together {
         s.zombies.push(m)
         byId.set(r.id, m)
       } else dress(m, r, snap.zx[r.id])
+      // An attack is shown that much ahead too, so that whoever is out of reach
+      // when the blow falls on their own screen is out of reach for the owner.
+      if (m.attack) m.attack = Math.max(0, m.attack - Math.min(foresight, this.lag))
       // Shown where they will be when what this player does now reaches the
       // owner, or a shot at someone running would pass behind them.
       const course = heading(plot(this.targets.get(r.id), r, gap), this.targets.get(r.id), gap)
@@ -827,6 +833,7 @@ export class Together {
     for (const [id, course] of this.targets) {
       const m = byId.get(id)
       if (!m) continue
+      if (m.attack) m.attack = Math.max(0, m.attack - dt)
       if (course.still) follow(m, course, k)
       else {
         keepTo(m, course, dt, k, false)

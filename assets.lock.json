@@ -411,6 +411,10 @@
       "license": "own"
     },
     {
+      "path": "public/models/survivors/survivors-skin.ktx2",
+      "license": "own"
+    },
+    {
       "path": "public/models/survivors/survivors.bin",
       "license": "own"
     },
@@ -3529,6 +3533,222 @@
       "license": "CC0-1.0",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
       "title": "zombie-growl"
+    },
+    {
+      "path": "public/sfx/zombie-heave-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-heave"
+    },
+    {
+      "path": "public/sfx/zombie-heave-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-heave"
+    },
+    {
+      "path": "public/sfx/zombie-heave-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-heave"
+    },
+    {
+      "path": "public/sfx/zombie-heave-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-heave"
+    },
+    {
+      "path": "public/sfx/zombie-heave-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-heave"
+    },
+    {
+      "path": "public/sfx/zombie-heave-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-heave"
+    },
+    {
+      "path": "public/sfx/zombie-heave-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-heave"
+    },
+    {
+      "path": "public/sfx/zombie-heave-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-heave"
+    },
+    {
+      "path": "public/sfx/zombie-maul-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-maul"
+    },
+    {
+      "path": "public/sfx/zombie-maul-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-maul"
+    },
+    {
+      "path": "public/sfx/zombie-maul-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-maul"
+    },
+    {
+      "path": "public/sfx/zombie-maul-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-maul"
+    },
+    {
+      "path": "public/sfx/zombie-maul-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-maul"
+    },
+    {
+      "path": "public/sfx/zombie-maul-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-maul"
+    },
+    {
+      "path": "public/sfx/zombie-maul-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-maul"
+    },
+    {
+      "path": "public/sfx/zombie-maul-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-maul"
+    },
+    {
+      "path": "public/sfx/zombie-snap-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snap"
+    },
+    {
+      "path": "public/sfx/zombie-snap-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snap"
+    },
+    {
+      "path": "public/sfx/zombie-snap-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snap"
+    },
+    {
+      "path": "public/sfx/zombie-snap-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snap"
+    },
+    {
+      "path": "public/sfx/zombie-snap-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snap"
+    },
+    {
+      "path": "public/sfx/zombie-snap-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snap"
+    },
+    {
+      "path": "public/sfx/zombie-snap-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snap"
+    },
+    {
+      "path": "public/sfx/zombie-snap-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snap"
+    },
+    {
+      "path": "public/sfx/zombie-snarl-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snarl"
+    },
+    {
+      "path": "public/sfx/zombie-snarl-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snarl"
+    },
+    {
+      "path": "public/sfx/zombie-snarl-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snarl"
+    },
+    {
+      "path": "public/sfx/zombie-snarl-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snarl"
+    },
+    {
+      "path": "public/sfx/zombie-snarl-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snarl"
+    },
+    {
+      "path": "public/sfx/zombie-snarl-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snarl"
+    },
+    {
+      "path": "public/sfx/zombie-snarl-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snarl"
+    },
+    {
+      "path": "public/sfx/zombie-snarl-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snarl"
+    },
+    {
+      "path": "public/sfx/zombie-snarl-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snarl"
+    },
+    {
+      "path": "public/sfx/zombie-snarl-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snarl"
+    },
+    {
+      "path": "public/sfx/zombie-snarl-6.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snarl"
+    },
+    {
+      "path": "public/sfx/zombie-snarl-6.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "zombie-snarl"
     },
     {
       "path": "public/skyline/-1_-3_lod0.glb",
