@@ -2,10 +2,12 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { SkinnedMesh } from 'three'
+import { blowAt, period } from '../src/attacks'
 import { Horde } from '../src/horde'
 import type { Simulation, Player } from '../src/sim'
 
-function cast(attack = 0) {
+// `attacking`: each caught as its own blow lands.
+function cast(attacking = false) {
   const viewer = { id: 'p', x: 0, y: 0, z: -2 } as Player
   const zombies = Array.from('abcdefghijkl', (id) => ({
     id,
@@ -16,7 +18,7 @@ function cast(attack = 0) {
     yaw: 0,
     kind: 'shambler',
     hp: 90,
-    attack,
+    attack: attacking ? period('shambler') - blowAt({ id, kind: 'shambler' }) : 0,
   }))
   const sim = { state: { zombies, players: { p: viewer } }, ground: () => 0 } as unknown as Simulation
   const group = new Horde()
@@ -61,7 +63,7 @@ test('all twelve skins use a single bounded face cell, confined to the head', ()
 
 test('jaw movement clears the lips, leaves the upper teeth anchored and never intersects the blink target', () => {
   const resting = cast(),
-    lunging = cast(0.63)
+    lunging = cast(true)
   resting.forEach((actor, id) => {
     const { position, feature, skinIndex } = actor.geometry.attributes
     const [blink, jaw] = actor.geometry.morphAttributes.position!

@@ -69,7 +69,8 @@ export type Kind='shambler'|'runner'|'crawler'|'heavy'|'gorger'|'howler'|'spire'
 // beast: a rare creature's move, wounds and memory (src/creatures/beast.ts).
 // stun: seconds off balance after a hard hit. shove: metres it is still being
 // driven back. legs: damage its legs have taken.
-export type Zombie=Body & {beast?:Beast,way?:[number,number],stun?:number,shove?:{x:number,z:number},legs?:number,look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
+// attack: seconds left of an attack (src/attacks.ts). blow: it has yet to land.
+export type Zombie=Body & {blow?:boolean,beast?:Beast,way?:[number,number],stun?:number,shove?:{x:number,z:number},legs?:number,look?:number,drawn?:number,mother?:string,birth?:number,flesh?:number,meal?:string,pile?:string,rank?:number,trek?:{x:number,z:number},burn?:number,burner?:string,kind:Kind,mass?:number,shout?:number,wall?:{top:number,roof:string,yaw:number},hit:number,reaction?:string,dead:number,phase:number,climb:number,alert:number,tx:number,tz:number,attack:number}
 // Multirotor state. Velocity is world-space; ax/az hold the thrust tilt the
 // flight computer has reached, expressed as horizontal acceleration.
 // ferry: flying itself to a charging pad after a call, from ox, oz through
@@ -105,7 +106,7 @@ export type Pickup=Pos & {id:string,name:string,inside:string}
 export type Cache=Pos & {id:string,inside:string,ready:number}
 export type Sector=Pos & {id:string,yaw:number,name:string,count:number,clear:boolean}
 export type Access=Pos & {id:string,name:string,door:Pos,roofX:number,roofY:number,roofZ:number,w:number,d:number}
-export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam'|'dust'|'music'|'beast'|'foley',id:string,name:string,gain?:number,rate?:number}
+export type Sfx=Pos & {type:'shot'|'reload'|'hit'|'death'|'blast'|'pickup'|'step'|'hurt'|'enter'|'exit'|'drive'|'growl'|'crash'|'spawn'|'win'|'impact'|'break'|'ignite'|'flame'|'siren'|'lure'|'howl'|'brood'|'water'|'foam'|'dust'|'music'|'beast'|'foley'|'blow',id:string,name:string,gain?:number,rate?:number}
 // A launched body in flight: bullet, bolt, flare or thrown stock. cone widens
 // the hit radius with distance for spread charges and aim assist.
 export type Shot=Pos & {id:string,owner:string,name:string,vx:number,vy:number,vz:number,travel:number,age:number,inside:string,roof:string,hits:string[],cone:number}
@@ -133,6 +134,7 @@ import catalog from './data/gear.json'
 import { City, clamp, dist, within, type Defer } from './city'
 import { atOnce, slices } from './slices'
 import { courseTop, searching, type Waypoint } from './airway'
+import { blowAt, leaps, lunging, period as spell, reels } from './attacks'
 import { feelOf, footingOf, kick, legless, roll, scatter, settle, sightLine, stray, type Recoil } from './recoil'
 import { advance, boxHit, breakables, cylinderHit, durability, gravity, lob, throwSpeed, type Breakable } from './ballistics'
 
@@ -3462,6 +3464,20 @@ export class Simulation extends City{
   return known.way
  }
  private ramps=new WeakMap<Zombie,{target:string,tick:number,way?:[number,number]}>()
+ // The tick until which one that struck a passing vehicle has no blow left.
+ private spent=new WeakMap<Zombie,number>()
+ // A blow lands on someone, or on what they are in.
+ private land(m:Zombie,target:Player){
+  const v=this.state.vehicles.find(a=>a.id===(target.vehicle||target.seat)),mass=m.mass??0
+  this.fx('blow',m,v&&!v.bag?'car':'hit')
+  // A basket's rim is no cabin: they reach over it for whoever is inside.
+  if(v&&!v.bag)this.wreck(v,target,m.kind==='gorger'?30+2*mass:m.kind==='heavy'?14:4)
+  else{
+   target.hp=Math.max(0,target.hp-(m.kind==='gorger'?species.gorger.hit+species.gorger.hitGrow*mass:m.kind==='heavy'?23:9))
+   target.hurt=4
+   this.fx('hurt',target,m.kind)
+  }
+ }
  private think(m:Zombie,players:Player[],i:number){
   if(m.hp<=0){m.dead+=dt;return}
   const s=this.state
@@ -3477,6 +3493,9 @@ export class Simulation extends City{
   if(m.shout)m.shout=decay(m.shout)
   m.attack=decay(m.attack);m.hit=decay(m.hit);m.alert=decay(m.alert)
   if(m.drawn)m.drawn=decay(m.drawn)
+  // Shot or knocked back before the blow: it comes to nothing. A Heavy shrugs
+  // off all but what makes it stagger.
+  if(m.blow&&((m.stun??0)>reels||m.hit&&m.kind!=='heavy')){delete m.blow;m.attack=0}
   let distance=Infinity,target:Player|undefined,contact=false
   for(const p of players){
    if(p.hp<=0||p.inside!==m.inside)continue
@@ -3491,6 +3510,11 @@ export class Simulation extends City{
    const reach=(car?hullGap(car,m.x,m.z)<.9+big:!p.vehicle&&d<1.56+big)&&(!p.roof||!!m.roof||!!parkingRoom(p.roof))&&(ride?sameLevel(p,m):Math.abs(p.y-m.y)<2.3)
    const touch=reach&&(!!m.inside||this.visible({...at(m),y:m.y+1},{...at(p),y:p.y+1}))
    if(touch||(!contact&&d<distance)){distance=d;target=p;contact=touch}
+  }
+  // The hand or the teeth arrive: on whoever is still there.
+  if(m.blow&&m.attack<=spell(m.kind)-blowAt(m)){
+   delete m.blow
+   if(contact&&target)this.land(m,target);else this.fx('blow',m,'miss')
   }
   if(m.inside&&m.alert&&!target){
    const a=this.rooms.get(m.inside)!
@@ -3522,22 +3546,18 @@ export class Simulation extends City{
   const active=target&&(sameDecks||distance<(target.vehicle?this.hushed.get(target.id)??89:target.speed>5?48:31)*(m.meal?.5:1)||m.alert)
   if(target&&active){
    if((distance<31||target.vehicle||target.speed>5)&&!(m.drawn&&distance>12)){m.tx=target.x;m.tz=target.z}
+   // A runner is in the air before it is within arm's reach.
+   const ready=!m.attack&&!m.hit&&!m.stun&&s.tick>=(this.spent.get(m)??0)
+   if(ready&&(contact||m.kind==='runner'&&distance<leaps&&!target.vehicle&&!target.seat&&!target.roof===!m.roof&&Math.abs(target.y-m.y)<1.2&&this.visible({...at(m),y:m.y+1},{...at(target),y:target.y+1}))){
+    m.attack=spell(m.kind);m.blow=true
+    if(m.kind==='gorger'){this.fx('growl',m,'gorger-roar');this.sighted(m)}
+    // What drives past within reach is struck as it goes by.
+    const v=contact&&s.vehicles.find(a=>a.id===(target.vehicle||target.seat))
+    if(v&&Math.abs(v.speed)>3){m.attack-=blowAt(m);delete m.blow;this.spent.set(m,s.tick+spell(m.kind)*60);this.land(m,target)}
+   }
    if(contact){
     m.speed=0
     m.yaw=Math.atan2(target.x-m.x,m.z-target.z)
-    if(!m.attack&&!m.hit&&!m.stun){
-     m.attack=m.kind==='runner'?.86:1.26
-     if(m.kind==='gorger'){this.fx('growl',m,'gorger-roar');this.sighted(m)}
-     const v=s.vehicles.find(a=>a.id===(target.vehicle||target.seat))
-     const mass=m.mass??0
-     // A basket's rim is no cabin: they reach over it for whoever is inside.
-     if(v&&!v.bag)this.wreck(v,target,m.kind==='gorger'?30+2*mass:m.kind==='heavy'?14:4)
-     else{
-      target.hp=Math.max(0,target.hp-(m.kind==='gorger'?species.gorger.hit+species.gorger.hitGrow*mass:m.kind==='heavy'?23:9))
-      target.hurt=4
-      this.fx('hurt',target,m.kind)
-     }
-    }
     return
    }
    // A Gorger on the hunt roars rather than growls, and is heard.
@@ -3573,7 +3593,7 @@ export class Simulation extends City{
   if((parking||routed)&&active||steered)m.yaw=angle
   else m.yaw+=clamp(turn,-elapsed*5,elapsed*5)
   const heft=m.kind==='gorger'?Math.max(.5,1-species.gorger.slow*(m.mass??0)):1
-  m.speed=(active?mindOf(m)?.pace??velocities[m.kind]:m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit||m.stun?.15:1)*this.temper()*heft
+  m.speed=(active?mindOf(m)?.pace??velocities[m.kind]:m.trek?horde.trek.speed:.54)*(.92+.17*Math.sin(m.phase))*(m.hit||m.stun?.15:1)*(m.blow?lunging(m):1)*this.temper()*heft
   // Foam underfoot takes most of a body's pace.
   if(s.foam?.length&&this.inFoam(m))m.speed*=gear.foam.slow
   const d=m.speed*elapsed
