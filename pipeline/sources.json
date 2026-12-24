@@ -501,6 +501,19 @@
     "version": "2026-12-15, 346 records before clipping",
     "sha256": "c50f73f25b5bf66b4ba35d2f65c73dc9950081df1bdf5ab4c6b6c56007c008ff"
   },
+  "streetPaint": {
+    "provider": "City of Austin Transportation and Public Works; OpenStreetMap contributors, ODbL",
+    "catalog": "https://data.austintexas.gov/stories/s/ranj-cccq",
+    "services": "https://services.arcgis.com/0L95CJ0VTaxqcmED/arcgis/rest/services/",
+    "layers": [
+      "Markings_Long_Line_Read_Only",
+      "Markings_Short_Line_Read_Only",
+      "Markings_Specialty_Point_Read_Only",
+      "Parking_Inventory"
+    ],
+    "overpass": "https://overpass-api.de/api/interpreter",
+    "version": "2026-12-24"
+  },
   "trafficSignals": {
     "provider": "City of Austin Transportation and Public Works",
     "catalog": "https://catalog.data.gov/dataset/traffic-signals-and-pedestrian-signals",
