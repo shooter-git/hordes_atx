@@ -26,30 +26,36 @@ import {
   type Extra,
   type Packed,
   type Record,
+  serial,
   unpackCommand,
   unpackZombies,
 } from './wire'
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json }
+type Mate = { id: string; away?: boolean }
 /** What this needs of the app's portal, or of the relay's link (src/friends/link.ts). */
 export type Company = {
   me: { id: string }
   session: {
-    readonly players: readonly { id: string }[]
+    /** `away`: still in the list, but not looking at the game. */
+    readonly players: readonly Mate[]
     get<T extends Json>(key: string): T | null
     set(key: string, value: Json): Promise<void>
     onChange<T extends Json>(key: string, listener: (value: T, by: string | null) => void): unknown
     on<T extends Json>(kind: string, listener: (body: T, from: string) => void): unknown
-    onPlayers(listener: (players: { id: string }[]) => void): unknown
+    onPlayers(listener: (players: Mate[]) => void): unknown
     send(kind: string, body?: Json, to?: string): void
   }
 }
 export type Run = { id: string; owner: string; setup: Setup; ended?: boolean }
 type Pose = { x: number; y: number; z: number; yaw: number }
 type Input = { s: number; c: Packed[] }
+// A piece of the whole run, sent a little at a time (see `parcel`): which
+// copy it belongs to, its place in it, how many there are, and the text.
+type Part = [copy: number, at: number, of: number, text: string]
 type Snapshot = {
   a: number
-  hd: { h: number; sp: number; st: number; w: boolean; r: number; wv: number; nw: number; inf: boolean; sec: [number, number][] }
+  hd: { t: number; h: number; sp: number; st: number; w: boolean; r: number; wv: number; nw: number; inf: boolean; sec: [number, number][]; si: NonNullable<Simulation['state']['sightings']>; b?: Part }
   c: [number, number, number]
   p: Player[]
   z: string
@@ -71,6 +77,18 @@ type Snapshot = {
 const reach = 220
 const crowd = 220
 const largest = 12_000
+// The whole run goes to each of the others in pieces of this many characters,
+// one with every snapshot, and in the largest that fit when it changes hands.
+const piece = 2000
+const crate = 13_000
+// Commands waiting from a player: past `ahead` they are used two and three a
+// tick, and past `most` the oldest are given up. With none left, the player
+// waits this many ticks for them.
+const ahead = 6
+const most = 60
+const patience = 30
+// The infected are shown at most this far ahead of the last snapshot (seconds).
+const foresight = 0.3
 // Snapshots to each player ten times a second; commands sent twenty.
 const snapEvery = 1 / 10
 const sendEvery = 0.05
@@ -83,7 +101,7 @@ export class Together {
   private sim?: Simulation
   private readonly me: string
   // The owner: commands waiting from each player, the one last used and its number.
-  private queues = new Map<string, { list: { seq: number; c: Command }[]; last: Command; seq: number }>()
+  private queues = new Map<string, { list: { seq: number; c: Command }[]; last: Command; seq: number; dry: number }>()
   private sent = new Map<string, number>()
   private events: Sfx[] = []
   private dropped = 0
@@ -96,11 +114,14 @@ export class Together {
   private history = new Map<number, { p: Pose; v?: Pose; seat: string }>()
   private sendClock = 0
   private latest?: Snapshot
-  private targets = new Map<string, Record>()
+  private targets = new Map<string, Course>()
   private others = new Map<string, Player>()
   // Vehicles others drive: where the owner last had each, and its way since the time before.
   private cars = new Map<string, Course>()
+  // Where whatever has hold of this player has them.
+  private grip?: Pose
   private clock = 0
+  private lag = 0
   private gear = { text: '', since: 0 }
   private kit = { text: '', since: 0 }
   private waiting = 0
@@ -110,6 +131,19 @@ export class Together {
   private here = true
   // The owner: players who dropped out of the session, as they were, in case they come back.
   private kept = new Map<string, Player>()
+  // The owner: the copy of the run being sent, and how far each player has it.
+  private whole = { copy: 0, text: '' }
+  private given = new Map<string, { copy: number; at: number }>()
+  // Everyone else: the last copy of it that arrived complete, and the one arriving.
+  private stored = ''
+  private arriving: { copy: number; parts: string[]; count: number } = { copy: 0, parts: [], count: 0 }
+  // What the last snapshot covered.
+  private covered?: { x: number; z: number; radius: number; vehicles: Set<string> }
+  // The owner stepped aside while out of sight; or left for good, as the next one hears it.
+  private aside = false
+  private gone = ''
+  // How long the run has been won (seconds).
+  private over = 0
 
   constructor(
     private readonly portal: Company,
@@ -122,8 +156,9 @@ export class Together {
       const was = this.run?.owner
       this.run = run
       if (this.sim && run?.owner === this.me && was !== this.me) {
-        this.sim.puppet = false
-        this.reset()
+        this.takeOver(this.sim)
+        if (this.gone === was) this.drop(was)
+        this.gone = ''
       }
       // Carried on by someone else while this player was away.
       if (this.sim && run && !run.ended && was === this.me && run.owner !== this.me) {
@@ -135,6 +170,12 @@ export class Together {
     s.on<Input>('in', (body, from) => this.receive(from, body))
     s.on<{ role: Role; back?: boolean }>('join', (body, from) => {
       if (!this.owns() || !this.sim) return
+      // Back before anyone missed them: they are still where they were.
+      if (body?.back && this.sim.state.players[from]?.hp > 0) {
+        this.queues.delete(from)
+        this.sent.set(from, this.dropped + this.events.length)
+        return
+      }
       const p = this.sim.join(from, body?.role ?? 'runner', this.me)
       const kept = body?.back ? this.kept.get(from) : undefined
       this.kept.delete(from)
@@ -144,17 +185,21 @@ export class Together {
     })
     s.on<null>('leave', (_, from) => {
       if (this.owns()) this.drop(from)
+      else if (from === this.run?.owner) this.gone = from
       this.kept.delete(from)
     })
     s.on<Snapshot>('snap', (snap, from) => {
-      if (this.run?.owner === from && !this.owns()) this.latest = snap
+      if (this.run?.owner !== from || this.owns()) return
+      if (snap.hd?.b) this.collect(snap.hd.b)
+      // The rest of a run being handed over comes without a picture of the moment.
+      if (snap.z !== undefined) this.latest = snap
     })
     s.onChange<string[]>('broken', (list) => this.broken(list))
     s.onPlayers((players) => {
       const ids = players.map((p) => p.id)
       const back = !this.here && ids.includes(this.me)
       this.here = ids.includes(this.me)
-      this.arrivals(ids)
+      this.arrivals(players)
       if (back) this.back()
     })
   }
@@ -211,6 +256,7 @@ export class Together {
       setup: sim.state.setup ?? { start: 'plaza', horde: 'heavy' },
     }
     this.brokenCount = 0
+    this.over = 0
     this.kept.clear()
     void this.portal.session.set('run', this.run).catch(() => {})
     void this.portal.session.set('broken', sim.state.broken.slice(-2000)).catch(() => {})
@@ -246,25 +292,76 @@ export class Together {
     this.sim = undefined
     if (!sim || !this.run || this.run.ended) return
     if (this.owns()) {
-      const next = Object.keys(sim.state.players).find((id) => id !== this.me && this.present(id))
-      this.run = next ? { ...this.run, owner: next } : { ...this.run, ended: true }
-      void this.portal.session.set('run', this.run).catch(() => {})
+      const next = sim.state.won ? undefined : this.next(sim)
+      const told = next ? this.pass(sim, next) : this.end()
+      if (next) void told.then(() => this.portal.session.send('leave', null, next))
     } else this.portal.session.send('leave', null, this.run.owner)
   }
 
+  /**
+   * The page went out of sight, or came back. A hidden page stops, and the run
+   * with it, so its owner hands it to someone who is looking, at once.
+   */
+  hidden(on: boolean) {
+    const sim = this.sim
+    if (!on) {
+      if (this.aside) this.back()
+      this.aside = false
+      return
+    }
+    if (!sim || !this.owns()) return
+    if (sim.state.won) return void this.end()
+    const next = this.next(sim)
+    if (!next) return
+    void this.pass(sim, next)
+    this.aside = true
+    sim.puppet = true
+    this.reset()
+  }
+
+  // Who carries the run on: of the others in it, one who is looking and alive if there is one.
+  private next(sim: Simulation, players = this.portal.session.players) {
+    const rank = (p: Mate) => (p.away ? 2 : 0) + (sim.state.players[p.id].hp > 0 ? 0 : 1)
+    return players
+      .filter((p) => p.id !== this.run?.owner && sim.state.players[p.id])
+      .sort((a, b) => rank(a) - rank(b) || (a.id < b.id ? -1 : 1))[0]?.id
+  }
+  // Hands the run over with everything in it.
+  private pass(sim: Simulation, next: string) {
+    this.snapshots(sim, this.me)
+    const text = this.parcel(sim),
+      copy = sim.state.tick
+    const count = Math.ceil(text.length / crate)
+    for (let i = 0; i < count; i++) {
+      const b: Part = [copy, i, count, text.slice(i * crate, (i + 1) * crate)]
+      this.portal.session.send('snap', { p: [], hd: { b } }, next)
+    }
+    this.run = { ...this.run!, owner: next }
+    return this.portal.session.set('run', this.run).catch(() => {})
+  }
+  private end() {
+    this.run = { ...this.run!, ended: true }
+    return this.portal.session.set('run', this.run).catch(() => {})
+  }
+
   /** The commands for one tick of the simulation. */
-  commands(sim: Simulation, local: string, command: Command): { [id: string]: Command } {
+  commands(sim: Simulation, local: string, command: Command): { [id: string]: Command | Command[] } {
     if (sim !== this.sim || !this.run || this.run.ended) return { [local]: command }
     if (this.owns()) {
-      const all: { [id: string]: Command } = { [local]: command }
+      const all: { [id: string]: Command | Command[] } = { [local]: command }
       for (const [id, q] of this.queues) {
-        if (!sim.state.players[id]) continue
-        const next = q.list.shift()
-        if (next) {
-          q.last = next.c
-          q.seq = next.seq
-        }
-        all[id] = next ? next.c : held(q.last)
+        const p = sim.state.players[id]
+        if (!p) continue
+        // Every command is used, in order, so a player ends up where their own
+        // copy has them. After a stall they stand for a moment and catch up.
+        const n = q.list.length
+        const now = q.list.splice(0, n > ahead * 2.5 ? 3 : n > ahead ? 2 : 1)
+        if (now.length) {
+          const { c, seq } = now[now.length - 1]
+          Object.assign(q, { last: c, seq, dry: 0 })
+          all[id] = now.map((a) => a.c)
+        } else if (++q.dry <= patience) all[id] = []
+        else all[id] = p.vehicle ? held(q.last) : {}
       }
       return all
     }
@@ -296,10 +393,8 @@ export class Together {
         this.snapshots(sim, local)
       }
       this.share(sim)
-      if (sim.state.won) {
-        this.run = { ...this.run, ended: true }
-        void this.portal.session.set('run', this.run).catch(() => {})
-      }
+      // The others hear of the victory from the snapshots: a few more of them first.
+      if (sim.state.won && (!this.shared || (this.over += dt) > 1)) void this.end()
       return
     }
     this.sendClock += dt
@@ -343,13 +438,12 @@ export class Together {
   private receive(from: string, body: Input) {
     if (!this.owns() || !this.sim?.state.players[from] || !Array.isArray(body?.c)) return
     let q = this.queues.get(from)
-    if (!q) this.queues.set(from, (q = { list: [], last: {}, seq: body.s - 1 }))
+    if (!q) this.queues.set(from, (q = { list: [], last: {}, seq: body.s - 1, dry: 0 }))
     body.c.forEach((c, i) => q.list.push({ seq: body.s + i, c: unpackCommand(c) }))
-    // Behind by more than a few ticks (a slow frame here): catch up, folding
-    // the presses of the ticks skipped into the next, and let their
-    // correction take up the difference in movement.
-    if (q.list.length > 8) {
-      const skipped = q.list.splice(0, q.list.length - 3)
+    // Too far behind to catch up on: fold the presses of the ticks skipped
+    // into the next, and let their correction take up the difference in movement.
+    if (q.list.length > most) {
+      const skipped = q.list.splice(0, q.list.length - ahead)
       q.list[0] = { seq: q.list[0].seq, c: fold([...skipped.map((a) => a.c), q.list[0].c]) }
       q.seq = skipped[skipped.length - 1].seq
       q.last = skipped[skipped.length - 1].c
@@ -366,6 +460,7 @@ export class Together {
       }
       const since = this.sent.get(id) ?? this.dropped + this.events.length
       const body = this.snapshot(sim, id, this.queues.get(id)?.seq ?? 0, since)
+      body.hd.b = this.portion(sim, id)
       this.sent.set(id, this.dropped + this.events.length)
       this.portal.session.send('snap', body as unknown as Json, id)
     }
@@ -389,6 +484,7 @@ export class Together {
     const common = {
       a: ack,
       hd: {
+        t: s.tick,
         h: s.hours,
         sp: s.secondsPerHour,
         st: s.streak,
@@ -397,6 +493,7 @@ export class Together {
         wv: s.waves,
         nw: s.nextWave,
         inf: s.infiltration,
+        si: s.sightings ?? {},
         sec: s.sectors.map((a) => [a.count, a.clear ? 1 : 0] as [number, number]),
       },
       p: Object.values(s.players),
@@ -432,6 +529,27 @@ export class Together {
     return body
   }
 
+  // A snapshot holds what is near its player. Whoever carries the run on needs
+  // the rest too, so all of it goes to everyone as one text, a piece with each
+  // snapshot: about five seconds for a copy, and then the next one.
+  private portion(sim: Simulation, id: string): Part {
+    let g = this.given.get(id)
+    if (!g || g.at * piece >= this.whole.text.length || g.copy !== this.whole.copy) {
+      // The players are served together, so one copy does for all of them.
+      if (!this.whole.text || g?.copy === this.whole.copy) this.whole = { copy: sim.state.tick, text: this.parcel(sim) }
+      this.given.set(id, (g = { copy: this.whole.copy, at: 0 }))
+    }
+    const at = g.at++
+    return [g.copy, at, Math.ceil(this.whole.text.length / piece), this.whole.text.slice(at * piece, (at + 1) * piece)]
+  }
+  private parcel(sim: Simulation) {
+    const { zombies, players: _, ...rest } = sim.state
+    const zx = Object.fromEntries(zombies.map((m) => [m.id, extraOf(m)]).filter((a) => a[1]))
+    const all = { ...rest, shots: [], broken: [], zombies: packZombies(zombies), zx, kept: Object.fromEntries(this.kept) }
+    // A message may hold no escapes (src/friends/protocol.ts), which quotes inside a text would need.
+    return JSON.stringify(all, (_, v) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v)).replaceAll('"', '~')
+  }
+
   // Broken street fixtures, as one list for everyone (newcomers too).
   private share(sim: Simulation) {
     const broken = sim.state.broken
@@ -449,6 +567,7 @@ export class Together {
     this.sim?.leave(id)
     this.queues.delete(id)
     this.sent.delete(id)
+    this.given.delete(id)
   }
 
   private present(id: string) {
@@ -457,16 +576,13 @@ export class Together {
 
   // The owner left the session: the first of the others still in the run
   // carries it on, from their copy.
-  private arrivals(ids: string[]) {
+  private arrivals(players: Mate[]) {
     const run = this.run
     const sim = this.sim
+    const ids = players.map((p) => p.id)
     if (!run || run.ended || !sim || run.owner === this.me || ids.includes(run.owner) || !ids.includes(this.me)) return
-    const next = Object.keys(sim.state.players)
-      .filter((id) => ids.includes(id))
-      .sort()[0]
-    if (next !== this.me) return
-    sim.puppet = false
-    this.reset()
+    if (this.next(sim, players) !== this.me) return
+    this.takeOver(sim)
     for (const id of Object.keys(sim.state.players))
       if (!ids.includes(id)) {
         this.keep(id)
@@ -476,7 +592,54 @@ export class Together {
     void this.portal.session.set('run', this.run).catch(() => {})
   }
 
+  // From here on this copy is the run. Near this player it is up to date;
+  // beyond, it still has the city as it was when they joined, so that comes
+  // from the last whole copy the owner sent.
+  private takeOver(sim: Simulation) {
+    if (this.latest) this.apply(sim, this.me, this.latest, [])
+    const s = sim.state,
+      near = this.covered
+    if (near && this.stored) {
+      const { zombies, zx, vehicles, pickups, caches, kept, ...rest } = JSON.parse(this.stored.replaceAll('~', '"')) as Omit<typeof s, 'zombies'> & {
+        zombies: string
+        zx: Snapshot['zx']
+        kept: { [id: string]: Player }
+      }
+      const beyond = (a: { x: number; z: number }) => dist(a, near) > reach
+      s.zombies = s.zombies.filter((m) => this.targets.has(m.id))
+      for (const r of unpackZombies(zombies))
+        if (!this.targets.has(r.id) && dist(r, near) > near.radius) s.zombies.push(body(r, zx[r.id]))
+      const mine = new Map(s.vehicles.map((v) => [v.id, v]))
+      s.vehicles = vehicles.map(known).map((v) => (near.vehicles.has(v.id) ? (mine.get(v.id) ?? v) : v))
+      const listed = new Set(s.vehicles.map((v) => v.id))
+      for (const [id, v] of mine) if (near.vehicles.has(id) && !listed.has(id)) s.vehicles.push(v)
+      const held = new Set(s.pickups.filter((k) => !beyond(k)).map((k) => k.id))
+      s.pickups = s.pickups.filter((k) => held.has(k.id)).concat(pickups.filter((k) => beyond(k) && !held.has(k.id)))
+      s.caches = caches.map((c) => (beyond(c) ? c : (s.caches.find((a) => a.id === c.id) ?? c)))
+      // The rest of what a snapshot has is newer there.
+      const newer = new Set([
+        'tick', 'sightings', 'hours', 'secondsPerHour', 'streak', 'won', 'remaining', 'waves', 'nextWave', 'infiltration', 'sectors',
+        'fires', 'lures', 'shots', 'slicks', 'hurled', 'broken',
+      ])
+      for (const [k, v] of Object.entries(rest)) if (!newer.has(k)) (s as unknown as { [key: string]: unknown })[k] = v
+      for (const [id, p] of Object.entries(kept)) if (!s.players[id]) this.kept.set(id, p)
+    }
+    // Nothing made from now on may have the number of something made since.
+    s.serial = [...s.zombies, ...s.vehicles, ...s.pickups].reduce((n, a) => (/^e\d+$/.test(a.id) ? Math.max(n, serial(a.id) + 1) : n), s.serial) + 1000
+    for (const v of s.vehicles) if (v.driver && !s.players[v.driver]) v.driver = ''
+    sim.puppet = false
+    this.reset()
+  }
+
   // ---- Everyone else -----------------------------------------------------------
+
+  private collect([copy, at, of, text]: Part) {
+    if (this.arriving.copy !== copy || this.arriving.parts.length !== of) this.arriving = { copy, parts: Array<string>(of).fill(''), count: 0 }
+    const { parts } = this.arriving
+    if (!text || parts[at]) return
+    parts[at] = text
+    if (++this.arriving.count === of) this.stored = parts.join('')
+  }
 
   private apply(sim: Simulation, local: string, snap: Snapshot, events: Sfx[]) {
     const s = sim.state
@@ -491,6 +654,9 @@ export class Together {
       nextWave: hd.nw,
       infiltration: hd.inf,
     })
+    s.sightings = hd.si
+    // Some of what the owner sends is counted in its ticks. A few either way don't matter.
+    if (Math.abs(s.tick - hd.t) > 30) s.tick = hd.t
     hd.sec.forEach(([count, clear], i) => {
       if (s.sectors[i]) Object.assign(s.sectors[i], { count, clear: !!clear })
     })
@@ -503,7 +669,10 @@ export class Together {
     // takes to act on a command: the ones sent but not yet used.
     const gap = (hd.h - this.clock) * hd.sp,
       lag = Math.min(0.35, Math.max(0, this.seq - snap.a) * tick)
+    // Commands go in batches, so that goes up and down a little: evened out for the infected.
+    this.lag += (lag - this.lag) * (Math.abs(lag - this.lag) > 0.15 ? 1 : 0.15)
     this.clock = hd.h
+    this.covered = { ...center, radius, vehicles: new Set(snap.v.map((v) => v.id)) }
     for (const v of snap.v.map(known)) {
       const mine = s.vehicles.find((a) => a.id === v.id)
       if (!mine) s.vehicles.push(v)
@@ -548,20 +717,16 @@ export class Together {
       seen.add(r.id)
       let m = byId.get(r.id)
       if (!m) {
-        m = { ...r, inside: '', roof: '', tx: r.x, tz: r.z } as Zombie
+        m = body(r, snap.zx[r.id])
         s.zombies.push(m)
         byId.set(r.id, m)
-      }
-      Object.assign(m, { hp: r.hp, kind: r.kind, dead: r.dead, speed: r.speed, attack: r.attack, climb: r.climb, alert: r.alert, hit: r.hit })
-      const extra = snap.zx[r.id]
-      const fields = m as unknown as { [key: string]: unknown }
-      for (const k of extraKeys) {
-        if (extra?.[k] !== undefined) fields[k] = extra[k]
-        else if (k === 'inside' || k === 'roof') fields[k] = ''
-        else delete fields[k]
-      }
-      takeBeast(m, r, extra?.beast)
-      this.targets.set(r.id, r)
+      } else dress(m, r, snap.zx[r.id])
+      // Shown where they will be when what this player does now reaches the
+      // owner, or a shot at someone running would pass behind them.
+      const course = heading(plot(this.targets.get(r.id), r, gap), this.targets.get(r.id), gap)
+      if (r.hp > 0) course.lead = Math.min(foresight, this.lag)
+      else course.still = true
+      this.targets.set(r.id, course)
     }
     let kept = 0
     for (const m of s.zombies) if (seen.has(m.id) || dist(m, center) > radius) s.zombies[kept++] = m
@@ -621,8 +786,9 @@ export class Together {
     }
     // Commands the owner hasn't used yet left the player where they were,
     // plus whatever this correction moves them by.
-    // A passenger is wherever their seat is.
-    const moved = p.seat ? { x: 0, y: 0, z: 0 } : ease(p, q, was.p)
+    // A passenger is wherever their seat is, and someone held where they are held.
+    this.grip = q.held && pose(q)
+    const moved = p.seat || q.held ? { x: 0, y: 0, z: 0 } : ease(p, q, was.p)
     const theirs = q.vehicle ? vehicles.find((v) => v.id === q.vehicle && v.driver === local) : undefined
     const mine = theirs && s.vehicles.find((v) => v.id === theirs.id)
     const drove = theirs && mine && was.v ? ease(mine, theirs, was.v) : undefined
@@ -657,9 +823,16 @@ export class Together {
   private smooth(sim: Simulation, dt: number) {
     const k = 1 - Math.exp(-dt * 12)
     const byId = new Map(sim.state.zombies.map((m) => [m.id, m]))
-    for (const [id, r] of this.targets) {
+    const people = Object.values(sim.state.players).filter((p) => p.hp > 0)
+    for (const [id, course] of this.targets) {
       const m = byId.get(id)
-      if (m) follow(m, r, k)
+      if (!m) continue
+      if (course.still) follow(m, course, k)
+      else {
+        keepTo(m, course, dt, k, false)
+        // They stop at the people they run for, not beyond.
+        for (const p of people) stopAt(m, p, course)
+      }
     }
     for (const [id, q] of this.others) {
       const p = sim.state.players[id]
@@ -668,6 +841,11 @@ export class Together {
     for (const v of sim.state.vehicles) {
       const course = this.cars.get(v.id)
       if (course) keepTo(v, course, dt, k)
+    }
+    const me = sim.state.players[this.me]
+    if (me?.held && this.grip) {
+      const { x, y, z } = this.grip
+      shift(me, { x: (x - me.x) * k, y: (y - me.y) * k, z: (z - me.z) * k })
     }
     if (this.sim) sim.settle(this.me)
   }
@@ -690,6 +868,11 @@ export class Together {
     this.others.clear()
     this.cars.clear()
     this.latest = undefined
+    this.covered = this.grip = undefined
+    this.stored = ''
+    this.arriving = { copy: 0, parts: [], count: 0 }
+    this.whole = { copy: 0, text: '' }
+    this.given.clear()
     this.firstUnsent = this.seq + 1
   }
 }
@@ -739,10 +922,17 @@ function plot(last: Course | undefined, v: Pose, gap: number): Course {
     spin = turnOf(v.yaw - last.yaw) / gap
   return { ...at, vx, vy, vz, spin, still: !vx && !vy && !vz && !spin }
 }
+// The infected swing about, and don't always face the way they run: for them
+// what counts is how fast their way itself is turning.
+function heading(c: Course, last: Course | undefined, gap: number): Course {
+  const running = last && Math.hypot(last.vx, last.vz) > 1 && Math.hypot(c.vx, c.vz) > 1
+  c.spin = running ? Math.max(-4, Math.min(4, turnOf(Math.atan2(c.vz, c.vx) - Math.atan2(last.vz, last.vx)) / gap)) : 0
+  return c
+}
 // Carries a vehicle on along its course, bent as it was turning, and eases out
 // what the last snapshot said it was off by. Ten positions a second are drawn
 // as one smooth drive.
-function keepTo(v: Pose, c: Course, dt: number, k: number) {
+function keepTo(v: Pose, c: Course, dt: number, k: number, turns = true) {
   if (c.still && Math.hypot(v.x - c.x, v.y - c.y, v.z - c.z) < 0.01 && Math.abs(turnOf(v.yaw - c.yaw)) < 0.002) {
     Object.assign(v, { x: c.x, y: c.y, z: c.z, yaw: c.yaw })
     return
@@ -763,8 +953,41 @@ function keepTo(v: Pose, c: Course, dt: number, k: number) {
   v.x += now.x * on
   v.y += c.vy * on
   v.z += now.z * on
-  v.yaw += c.spin * on
-  follow(v, { x: c.x + whole.x * t, y: c.y + c.vy * t, z: c.z + whole.z * t, yaw: c.yaw + c.spin * t }, k)
+  const spin = turns ? c.spin : 0
+  v.yaw += spin * on
+  follow(v, { x: c.x + whole.x * t, y: c.y + c.vy * t, z: c.z + whole.z * t, yaw: c.yaw + spin * t }, k)
+}
+// Someone running at a player, carried on past them: back to arm's length on the side they came from.
+const arm = 1.45
+function stopAt(m: Pose, p: Pose, c: Course) {
+  if (Math.abs(p.y - m.y) > 2 || Math.hypot(c.x - p.x, c.z - p.z) < arm) return
+  const wx = m.x - c.x,
+    wz = m.z - c.z,
+    way = wx * wx + wz * wz
+  if (way < 1e-4) return
+  const t = Math.max(0, Math.min(1, ((p.x - c.x) * wx + (p.z - c.z) * wz) / way))
+  const off = Math.hypot(c.x + wx * t - p.x, c.z + wz * t - p.z)
+  if (off >= arm) return
+  const s = Math.max(0, t - Math.sqrt(arm * arm - off * off) / Math.sqrt(way))
+  m.x = c.x + wx * s
+  m.z = c.z + wz * s
+}
+
+// One of the infected as the owner sent it.
+function body(r: Record, extra?: Extra) {
+  const m = { ...r, inside: '', roof: '', tx: r.x, tz: r.z } as Zombie
+  dress(m, r, extra)
+  return m
+}
+function dress(m: Zombie, r: Record, extra?: Extra) {
+  Object.assign(m, { hp: r.hp, kind: r.kind, dead: r.dead, speed: r.speed, attack: r.attack, climb: r.climb, alert: r.alert, hit: r.hit })
+  const fields = m as unknown as { [key: string]: unknown }
+  for (const k of extraKeys) {
+    if (extra?.[k] !== undefined) fields[k] = extra[k]
+    else if (k === 'inside' || k === 'roof') fields[k] = ''
+    else delete fields[k]
+  }
+  takeBeast(m, r, extra?.beast)
 }
 
 // Eases a body toward a target, or puts it there if it's far.
