@@ -48,6 +48,7 @@ To rebuild:
 - `attack` overrides the default 64-sample fade-in for short effects and decoded loops. Set it in seconds.
 - `threshold` sets how far below the peak silence is trimmed.
 - `peak` and `rms` set the normalization targets.
+- `bits` lowers the encoding rates of sounds with little treble. The vehicles use it: 28 kbit/s Opus and 32 kbit/s MP3, or more for the bicycles, rotors and air brakes.
 
 The script replaces the requested clips in `public/sfx/` and writes the full `src/data/sfx.json` manifest. Rebuilding `fire` preserves `fire-loop` files. Each source with a pinned hash must match before that group is encoded.
 

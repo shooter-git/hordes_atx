@@ -11,7 +11,7 @@ Every vehicle has its own voice. All but the kayak, the paramotor and the balloo
 - An electric car hums at a crawl, then its motor's note climbs with speed. The two Teslas share recordings three to four semitones apart.
 - The quiet motor kit still silences whatever it is fitted to.
 
-Each of these 34 engine recordings loads on its own when a vehicle that needs it comes within 70 m, so a walk past a parked bus costs that bus and nothing else.
+Each of these 34 engine recordings loads on its own when a vehicle that needs it comes within 70 m, so a walk past a parked bus costs that bus and nothing else. With the skids and air brakes, the clips take 1.21 MB in both formats together, 0.38 MB more than the three groups they replaced.
 
 ## Recordings
 
