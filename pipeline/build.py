@@ -375,6 +375,15 @@ if __name__ == "__main__":
         city[f.__name__] = list(f())
         print(f.__name__, len(city[f.__name__]), flush=True)
     city["buildings"].extend(additions(cache, city["buildings"]))
+    # West Third Street on its bridge over North Lamar, 5 m north of the street
+    # file, and the two walks in the dip: 2017 USGS returns and OpenStreetMap of
+    # December 2026. See docs/lamar-underpass.md.
+    ends = {(-1444.0, 629.3): [-1441.4, 624.1], (-1470.8, 616.7): [-1469.5, 611.0]}
+    for r in city["roads"]:
+        r["p"] = [ends.get(tuple(p), p) for p in r["p"]]
+    moved = json.loads((root / "pipeline/lamar-walks.json").read_bytes())
+    for r in city["sidewalks"]:
+        r["p"] = next((new for old, new in moved if old == [list(p) for p in r["p"]]), r["p"])
     (out / "world.json").write_text(
         json.dumps(city, separators=(",", ":"), allow_nan=False) + "\n"
     )

@@ -147,7 +147,7 @@ These three buildings are exterior studies. Reported elevations refer to publish
 
 <!-- building index -->
 
-Source map SHA-256 `17a217830ba7feb33bfaeb040dbecd16449cb1c5f668e065774a48744405f2e0`
+Source map SHA-256 `a98f91887696d83c8b7f1ca7b55e6306b3fced964b158a462c864cf223ed5646`
 
 |Source ID|Landmark|Footprint|Height source|Metres|Plan / height|
 |---|---|---|---|---:|---|
