@@ -614,9 +614,11 @@ export class Survivor extends T.Group {
       hanging = rig === 'canopy'
     const wing = !!craft?.wing && p.vehicle === craft.id,
       basket = !!craft?.bag,
-      bench = !!p.seat && !basket,
-      driving = !!p.vehicle && !wing && !basket
-    const mode = p.hp <= 0 ? 'down' : wing ? 'wing' : driving ? 'drive' : bench ? 'bench' : falling ? 'fall' : hanging ? 'hang' : basket || p.seat ? 'ride' : 'foot'
+      // For a moment a page may have the player and not yet, or no longer, the
+      // vehicle they are in: then they are on foot.
+      bench = !!craft && !!p.seat && !basket,
+      driving = !!craft && !!p.vehicle && !wing && !basket
+    const mode = p.hp <= 0 ? 'down' : wing ? 'wing' : driving ? 'drive' : bench ? 'bench' : falling ? 'fall' : hanging ? 'hang' : basket ? 'ride' : 'foot'
     const afoot = mode === 'foot' || mode === 'ride' || mode === 'down'
     if (mode !== this.was) {
       this.was = mode

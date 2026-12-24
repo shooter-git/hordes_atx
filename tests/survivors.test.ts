@@ -463,3 +463,17 @@ test('stairs: each foot stands on its own tread', () => {
     assert.ok(s.gait.height > 0.6, String(s.gait.height))
   })
 })
+
+test('someone whose vehicle is not there is drawn on foot', () => {
+  for (const ride of [{ vehicle: 'gone' }, { seat: 'gone', berth: 1 }]) {
+    const p = { id: 'x', x: 3, y: 0, z: 2, yaw: 0.4, pitch: 0, hp: 100, role: 'runner', gear: [{ name: 'Rifle', ammo: 5, reserve: 40 }], slot: 0 } as unknown as Player
+    const feet = (more: object) => {
+      const s = new Survivor(p)
+      for (let i = 0; i < 30; i++) s.update({ ...p, ...more }, { dt: 1 / 60, events: [], away: 3, small: false, level: 0, floor: () => 0 } as Scene)
+      return [...s.position.toArray(), ...s.gait.feet.map((f) => f.y)]
+    }
+    const lost = feet(ride)
+    assert.ok(lost.every(Number.isFinite))
+    assert.deepEqual(lost, feet({}))
+  }
+})

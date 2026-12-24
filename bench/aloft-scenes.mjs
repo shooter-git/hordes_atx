@@ -159,6 +159,7 @@ const costOf = `(async () => {
 // keep, in turn. Each frame is waited for.
 const holesCost = `(async () => {
   ride('Sedan', [])
+  mates[0].vehicle = ''; mates[0].y = -50; car.driver = ''
   const whole = car, shot = { ...structuredClone(car), id: 'shot' }
   S.vehicles = [shot]; window.car = shot
   shootAt(3.4, 0, 'Rifle', Array.from({ length: 20 }, (_, i) => [0.9, 0.5 + 0.09 * (i % 5), -1.4 + 0.7 * (i >> 2) + 0.1 * (i % 3)]))
