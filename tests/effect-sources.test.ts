@@ -21,6 +21,7 @@ test('All installed effects match the bank and have a reviewed source', () => {
     docs('reload-recordings'),
     docs('district-audio'),
     docs('shot-recordings'),
+    docs('vehicle-recordings'),
   ].join('\n')
   const downloads = new Map(
     readFileSync('pipeline/sfx-downloads.tsv', 'utf8')
@@ -64,8 +65,8 @@ test('All installed effects match the bank and have a reviewed source', () => {
   assert.deepEqual(readdirSync('public/sfx').sort(), exported.sort())
 })
 
-test('Gasoline, heavy engine, wheel and saw loops use separate cuts of each pinned recording', () => {
-  for (const key of ['engine', 'engine-heavy', 'bike', 'chainsaw']) {
+test('Saw loops use separate cuts of one pinned recording', () => {
+  for (const key of ['chainsaw']) {
     const variants = sources[key].variants
     assert.equal(variants.length, 3)
     let end = 0

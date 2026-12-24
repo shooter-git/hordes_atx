@@ -11,10 +11,10 @@ effects bus ─┐
 music bus  ──┼─ master (mute and pause) ─ safety limiter ─ output trim ─ soft ceiling ─ speakers
 ```
 
-- After the first click or key press, the short clips listed in `src/data/sfx.json` load from `public/sfx/` and are decoded once. Browsers that play Opus get the `.webm` files. Any other browser, or one that fails to decode Opus, gets `.mp3`.
-- Each event plays one clip through a 3D panner and a distance and occlusion low-pass filter. Each of the 60 groups rotates through at least three different takes from a random start. One-shots vary their playback rate by up to ±5%. Continuous loops keep their take until they stop, with speed controlled by the game.
+- After the first click or key press, the short clips listed in `src/data/sfx.json` load from `public/sfx/` and are decoded once. Engines are the exception: each loads when a vehicle that needs it is near. Browsers that play Opus get the `.webm` files. Any other browser, or one that fails to decode Opus, gets `.mp3`.
+- Each event plays one clip through a 3D panner and a distance and occlusion low-pass filter. Each of the 70 groups holds at least three takes. All but the engines rotate through them from a random start. One-shots vary their playback rate by up to ±5%. Continuous loops keep their take until they stop, with speed controlled by the game.
 - At 28 occupied voices, priority clips such as shots and explosions can still play. The mix uses the audio clock to count active clips. Each event holds its panner until its last scheduled layer ends. After the compressor a 1.16 dB trim feeds a stereo soft ceiling. It leaves amplitudes through 0.68 unchanged and rounds off the highest transients with 2× oversampling.
-- Vehicle engines, the bicycle, a held chainsaw, the Grackle siren and the lures use recorded loops. A gasoline engine, a truck, a bicycle wheel and a chainsaw each have three takes. The lures play [building alarms and church peals](lure-recordings.md) or one of [three recorded car alarms](car-alarm-recordings.md).
+- [Every vehicle has its own recordings](vehicle-recordings.md): an idle and a running loop, joined by a gearbox. A held chainsaw, the Grackle siren and the lures use recorded loops too. The lures play [building alarms and church peals](lure-recordings.md) or one of [three recorded car alarms](car-alarm-recordings.md).
 - A sika deer supplies the Howler's scream. The [Gorger](gorger-recordings.md) layers tiger and lion calls. Its idle uses performed grunts. Grapefruit and pepper foley supply feeding and crunch sounds, and a slowed body drop adds weight to its steps.
 - [District ambience](district-audio.md) follows local time, exposure, indoor shelter and distance from the lake. Three wind beds alternate across the city. Three wave beds play by the shore or on the water. There is no traffic or insect loop.
 - Every zombie growls on a timer wherever it is. Only growls within 30 m are heard, or 13.5 m when a wall or building is in between, and at most one starts every 0.8 s.
@@ -39,7 +39,7 @@ To rebuild:
 1. Download each file into `raw/sfx/dl/`. Copy the loose `.ogg`, `.wav` and `.mp3` files to `raw/sfx/x/`, and extract the firearm archive into `raw/sfx/x/firearms/`.
 2. Run `node pipeline/sfx.mjs`, or name keys to rebuild only those, for example `node pipeline/sfx.mjs step pump`.
 
-[pipeline/sfx-sources.json](../pipeline/sfx-sources.json) maps each game sound to the excerpts it uses. Each entry gives a file, a start and a length in seconds, and an optional gain in dB. Per-key settings:
+[pipeline/sfx-sources.json](../pipeline/sfx-sources.json) maps each game sound to the excerpts it uses. Each entry gives a file, a start and a length in seconds, and an optional gain in dB or filter of its own. Per-key settings:
 
 - `loop` makes a seamless loop with an equal-power crossfade.
 - `drive` and `recover` push gunshots and blasts into a look-ahead limiter, so their body is as loud as the crack.
@@ -48,8 +48,9 @@ To rebuild:
 - `attack` overrides the default 64-sample fade-in for short effects and decoded loops. Set it in seconds.
 - `threshold` sets how far below the peak silence is trimmed.
 - `peak` and `rms` set the normalization targets.
+- `bits` lowers the encoding rates of sounds with little treble. The vehicles use it: 28 kbit/s Opus and 32 kbit/s MP3, or more for the bicycles, rotors and air brakes.
 
-The script replaces the requested clips in `public/sfx/` and writes the full `src/data/sfx.json` manifest. Rebuilding `engine` preserves `engine-heavy` files. Each source with a pinned hash must match before that group is encoded.
+The script replaces the requested clips in `public/sfx/` and writes the full `src/data/sfx.json` manifest. Rebuilding `fire` preserves `fire-loop` files. Each source with a pinned hash must match before that group is encoded.
 
 ## Checking the mix
 
