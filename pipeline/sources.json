@@ -511,6 +511,7 @@
       "Markings_Specialty_Point_Read_Only",
       "Parking_Inventory"
     ],
+    "paving": "PLANNINGCADASTRE_impervious_cover_2025",
     "overpass": "https://overpass-api.de/api/interpreter",
     "version": "2026-12-24"
   },
