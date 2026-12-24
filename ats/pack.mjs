@@ -6,6 +6,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { packedModule, packWorld } from '../pipeline/pack-data.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const out = process.argv[2] ?? join(root, '.cache/ats/creation')
@@ -34,6 +35,25 @@ const project = { name: pkg.name, private: true, type: 'module', version: pkg.ve
 writeFileSync(join(out, 'package.json'), JSON.stringify(project, null, 2) + '\n')
 cpSync(join(root, 'ats/ats.json'), join(out, 'ats.json'))
 cpSync(join(root, 'ats/qa'), join(out, 'qa'), { recursive: true })
+
+// All the Spaces builds with its own settings, so the city's data is packed here.
+packWorld(join(out, 'public'))
+const data = join(out, 'src/data')
+const small = new Set()
+for (const name of readdirSync(data)) {
+  const code = name.endsWith('.json') && packedModule(join(data, name), '../unpack')
+  if (!code) continue
+  small.add(name)
+  writeFileSync(join(data, name.replace(/json$/, 'ts')), code.replace(/\n$/, ' as any\n'))
+  rmSync(join(data, name))
+}
+for (const e of readdirSync(join(out, 'src'), { recursive: true, withFileTypes: true })) {
+  if (!e.isFile() || !e.name.endsWith('.ts')) continue
+  const path = join(e.parentPath, e.name)
+  const code = readFileSync(path, 'utf8')
+  const next = code.replace(/(['"][./]+\/data\/)(\w+)\.json(?=['"])/g, (all, folder, name) => (small.has(name + '.json') ? folder + name : all))
+  if (next !== code) writeFileSync(path, next)
+}
 
 const files = readdirSync(out, { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile())
@@ -64,7 +84,7 @@ const sounds = [
   [/^(jingle|mariachi)$/, 'docs/music-recordings.md'],
 ]
 function credit(path) {
-  if (path === 'public/data/world.json' || path === 'public/data/zilker.bin' || /^public\/skyline\//.test(path)) return { ...map, title: 'Downtown Austin' }
+  if (path === 'public/data/world.bin' || path === 'public/data/zilker.bin' || /^public\/skyline\//.test(path)) return { ...map, title: 'Downtown Austin' }
   if (/^public\/surfaces\/(pavement\.webp|(cover|skyline|lighting\d)\.png)$/.test(path)) return { ...map, title: 'Downtown Austin' }
   const clip = /^public\/sfx\/([\w-]+?)-\d+\.(webm|mp3)$/.exec(path)
   if (clip) {
