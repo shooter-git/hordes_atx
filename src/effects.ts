@@ -110,7 +110,7 @@ export class Effects extends T.Group {
         const a = wobble(0.6), from = V(p.x - n.z * a, p.y + wobble(0.3), p.z + n.x * a)
         this.scraps(from, 5, 1.7, i % 2 ? 0xb9d6de : 0x9dc2cc, 0.015, i % 3 ? n : V(-n.x, 0, -n.z))
       }
-    this.heard.push({ name: 'strike-glass', at: p, gain: whole ? 1.7 : 0.7 })
+    if (this.heard.length < 5) this.heard.push({ name: 'strike-glass', at: p, gain: whole ? 1.7 : 0.7 })
   }
   private rang(at: T.Vector3, name: string) {
     if (this.heard.length < 4) this.heard.push({ name, at: at.clone(), gain: 0.3 })

@@ -34,7 +34,7 @@ const troubles: { [why in Trouble]: string } = {
   code: 'No room has that code. Check it, or ask for a new invitation.',
   full: `That room already has ${seats} players.`,
   locked: 'That room is locked. Ask its host to unlock it.',
-  older: 'Your copy of the game is older than theirs. Close every tab of it, open it again and retry.',
+  older: 'Your copy of the game is older than theirs. Go back to the main menu and it updates by itself, or reload the page. Then retry.',
   newer: 'Their copy of the game is older than yours. Ask them to close it, open it again and send a new invitation.',
   protocol: 'This copy of the game is out of date. Close every tab of it and open it again.',
   tries: 'Too many tries. Wait ten minutes, then try again.',
@@ -118,6 +118,7 @@ export class Friends {
     ended: (why) => {
       this.out()
       this.note = troubles[why]
+      if (why === 'older') window.dispatchEvent(new Event('atx-older'))
       ui.toast(this.note)
       this.draw()
     },
@@ -182,6 +183,7 @@ export class Friends {
       if (!code) this.game.offer()
     } catch (why) {
       this.note = troubles[why as Trouble] ?? troubles.offline
+      if (why === 'older') window.dispatchEvent(new Event('atx-older'))
     }
     this.working = false
     this.draw()

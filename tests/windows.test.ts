@@ -5,6 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { assemble, decodeFleet, install, panesOf, reveals, sources, without } from '../src/fleetModel'
 import { berths, seated } from '../src/seating'
 import type { Player, Sfx, Vehicle } from '../src/sim'
+import { mostHoles } from '../src/fleetShade'
 import { gone, most, open, windowOf, Windows } from '../src/windows'
 
 await MeshoptDecoder.ready
@@ -104,4 +105,49 @@ test('window openings have depth all the way round, for few triangles', () => {
         assert.ok(Math.abs(d - 0.05) < 0.002)
       }
     }
+})
+
+const outside = (v: Vehicle, from: [number, number, number], at: [number, number, number], name = 'Rifle') => {
+  const c = Math.cos(v.yaw), s = Math.sin(v.yaw), out = ([x, y, z]: number[]) => ({ x: v.x + x * c - z * s, y: v.y + y, z: v.z + x * s + z * c })
+  const eye = out(from), to = out(at), d = [to.x - eye.x, to.y - eye.y, to.z - eye.z]
+  const p = { id: 'far', ...eye, y: eye.y - 1.62, yaw: Math.atan2(d[0], -d[2]), pitch: Math.atan2(d[1], Math.hypot(d[0], d[2])) } as unknown as Player
+  return { p, events: [...shot(p).map((e) => ({ ...e, name })), { type: 'impact', id: 'b', name: 'vehicle', ...to }] as Sfx[] }
+}
+
+test('a round from outside leaves its hole on the line it flew, or takes a window', () => {
+  for (const yaw of [0, 2.2, -0.8]) {
+    const v = car('Sedan', yaw), w = new Windows(), panes = panesOf('Sedan')!
+    const low = outside(v, [6, 1.6, 0], [0.95, 0.6, 0.2])
+    w.update({ vehicles: [v], players: { far: low.p }, tick: 100 }, low.events, 1 / 60)
+    const g = w.of(v.id)!
+    assert.equal(g.holes, 1)
+    assert.ok(Math.abs(g.at[0] - 0.95) < 1e-4 && Math.abs(g.at[1] - 0.6) < 1e-4 && Math.abs(g.at[2] - 0.2) < 1e-4)
+    assert.ok(g.to[0] < -0.9 && Math.abs(Math.hypot(...g.to.slice(0, 3)) - 1) < 1e-5)
+    assert.ok(g.panes.every((x) => !x))
+    const high = outside(v, [6, 1.6, 0.3], [0.95, 1.2, 0.3])
+    w.update({ vehicles: [v], players: { far: high.p }, tick: 101 }, high.events, 1 / 60)
+    const gone_ = panes.filter((_, i) => g.panes[i] === gone)
+    assert.equal(gone_.length, 1)
+    assert.ok(gone_[0].face === 'side' && gone_[0].lo[0] > 0)
+    // A charge of shot leaves several, and the count has a limit.
+    for (let i = 0; i < 9; i++) {
+      const pellets = outside(v, [6, 1.6, 0], [0.95, 0.6, 0.2], 'Shotgun')
+      w.update({ vehicles: [v], players: { far: pellets.p }, tick: 102 }, pellets.events, 1 / 60)
+    }
+    assert.equal(g.holes, 56)
+    assert.ok(g.at.every(Number.isFinite) && g.at.length === mostHoles * 4)
+  }
+})
+
+test('a blast blows out the windows near it, and petrol does not', () => {
+  const near = car('Sedan'), side = { ...car('Tesla Model Y', 0), x: near.x + 7.5 }, far = { ...car('Pickup'), x: near.x + 40 }
+  const at = (name: string) => [{ type: 'blast', id: 'p', name, x: near.x, y: near.y, z: near.z }] as Sfx[]
+  const w = new Windows(), heard: boolean[] = [], all = { vehicles: [near, side, far], players: {}, tick: 100 }
+  w.update(all, at('Molotov'), 1 / 60)
+  assert.equal(w.of(near.id), undefined)
+  w.update(all, at('Gas line'), 1 / 60, (_, __, whole) => void heard.push(whole))
+  assert.ok(panesOf('Sedan')!.every((_, i) => w.of(near.id)!.panes[i] === gone))
+  panesOf(side.name)!.forEach((p, i) => p.face === 'side' && assert.equal(w.of(side.id)!.panes[i] === gone, p.lo[0] < 0))
+  assert.equal(w.of(far.id), undefined)
+  assert.ok(heard.length && heard.length <= 12 && heard.every(Boolean))
 })

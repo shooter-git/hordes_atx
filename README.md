@@ -176,7 +176,7 @@ Every survivor carries a BASE rig. Walk to any roof edge at least 12 m above wha
 
 Launch the new icon while online. Wait for **Offline ready** on the main menu before disconnecting. For browser play, use a WebGL 2 browser with hardware acceleration enabled.
 
-**Get an update.** Open the game online and leave it on the menu while the update downloads. Close the game and any other tabs running it, then reopen it. Check the version in the corner. Keep your Home Screen icon and saved data in place.
+**Get an update.** Open the game online, or switch back to it, and stay on the main menu. It looks for a new version and changes over by itself, never during a run. If it says **Update ready: close other tabs**, close the other tabs running it. Check the version in the corner. Copies installed before this was added need closing completely and reopening once. Keep your Home Screen icon and saved data in place.
 
 **Prefer a sharper view?** In **Settings**, choose **Resolution → Fixed**. If movement feels less smooth, switch back to **Adaptive**.
 
