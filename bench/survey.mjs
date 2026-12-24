@@ -8,7 +8,8 @@
 //   E7 E7-air             only these squares or views
 //   --time                frame times too: run it alone on the machine
 //   --hour=10 --size=1280x720
-//   --at=name:x,z,yaw,up,pitch  one more place, in metres and degrees, alone
+//   --at=name:x,z,yaw,up,pitch,fov  one more place, in metres and degrees, alone
+//                         (yaw 0 looks north, 90 east; fov is the picture's height)
 // Writes <view>.jpg and views.json with the draw calls, triangles and times.
 // ATX_GPU=1 draws on a real graphics card.
 import { chromium } from 'playwright'
@@ -152,8 +153,8 @@ async function run() {
     .filter((f) => f.startsWith('--at='))
     .map((f) => {
       const [name, at] = f.slice(5).split(':'),
-        [x, z, yaw = 0, up = 1.7, pitch = 0] = at.split(',').map(Number)
-      return { name, x, z, up, yaw: (yaw * Math.PI) / 180, pitch: (pitch * Math.PI) / 180, fov: 65 }
+        [x, z, yaw = 0, up = 1.7, pitch = 0, fov = 65] = at.split(',').map(Number)
+      return { name, x, z, up, yaw: (yaw * Math.PI) / 180, pitch: (pitch * Math.PI) / 180, fov }
     })
   const fixed = own.length && !wanted.length ? [] : survey(streets, edge)
   const views = fixed.filter((v) => {

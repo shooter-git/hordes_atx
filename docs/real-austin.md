@@ -23,7 +23,24 @@ No Google or Yelp imagery was used. No photograph is in the repository. The aeri
 
 One thing is kept on purpose: Interstate 35 as it was before the rebuild ([notes](interstate-35.md)). Business names were invented when the survey was made. They are to become the real ones, set in the game's own lettering, never a logo.
 
-From here on, openly licensed street photographs (Mapillary, Panoramax, KartaView, Wikimedia Commons) are looked at too, for the fronts and signs the survey could not judge. They are for looking: none goes into the repository.
+## Seen from the street
+
+Openly licensed street photographs are looked at for the fronts, signs, trees and lanes that the survey could not judge from above. `pipeline/street_photos.py` works out which photographs on [Mapillary](https://www.mapillary.com/) look at each block front, and `pipeline/street_pairs.py` sets the newest one beside the game, seen from the same spot. They are for looking: none goes into the repository or the game.
+
+**An old picture is not a reference unless nothing has changed there since.** That goes for photographs, aerials and surveys alike. Every stretch of front is held against the City's building, demolition and driveway permits. Work that was still open, or ended, after the newest photograph makes it out of date there. [real-austin-streets.csv](real-austin-streets.csv) has both sides of 816 stretches of street. Of 198 km of front inside the edge of play, on 24 December 2026:
+
+| The newest photograph | Share | What it is good for |
+|---|---|---|
+| under a year old, no work since | 8% | a reference |
+| older, no work on record since | 61% | only with a second, current source that agrees |
+| out of date: work on record since | 29% | nothing |
+| none | 2% | |
+
+![Each block front, coloured by what its newest photograph can prove](real-austin-streets.png)
+
+Around Congress Avenue and Sixth Street seven in ten are out of date. No permit is not proof that nothing changed, so an older photograph never stands alone. The table says that a photograph looks that way, not that a tree or a van is not in it, and it leaves out Zilker Park.
+
+For 162 fronts a photograph from the last month was found with no work since. About a third are night pictures and of no use. The rest were compared with the game one by one, and what differed is in [real-austin-seen.csv](real-austin-seen.csv) with each photograph's link, author, licence and date. A phone's position can be some metres out, so widths and distances are not taken from them. Seen everywhere: pale steel signal arms and street lights where the game's are black, overhead lines on wooden poles outside downtown, live oaks and pecans far larger than the game's trees, and fronts of glass or stucco drawn as brick.
 
 ## Where it started
 
@@ -45,7 +62,7 @@ Ranked by how much of a run shows it, how sure the evidence is, and cost. Bytes 
 |---|---|---|---|---|
 | 1 | Street paint | A double yellow line on nearly 28 km of one-way street; no turn lanes, bicycle lanes, bus lanes or arrows; crossings only at signals | 0.16 MB | [done](street-paint.md) |
 | 2 | Street widths and medians | Widths went by road class. Of 103 km compared, 51 km are off by more than 2 m and 24 km by more than 5 m. Riverside, Lamar, 12th and 15th are one slab where there are two roadways and a planted median. Dean Keeton is missing west of the stadium | 0.3 MB | [widths and medians done](street-widths.md), Dean Keeton open |
-| 3 | Sidewalks, drives and lots | Missing or in shards in 92 squares | 0.6 MB | |
+| 3 | Sidewalks, drives and lots | Missing or in shards in 92 squares | 0.6 MB | [done](ground-cover.md) |
 | 4 | Faults of the game | Torn paving beside freeway ramps, black patches at four garages, lake banks in square steps, trees in lanes, a roof that nearly touches the ground | none | |
 | 5 | Trees | Bare lawn where creek woods, Travis Heights, the north bank and planted medians should be | 0.25 MB | |
 | 6 | Creeks and shore | Waller and Shoal Creek are flat ribbons on the grass; the beds lie 1 to 4 m lower. West Bouldin Creek and two ponds are missing | 0.15 MB | |
