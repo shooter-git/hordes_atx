@@ -7,6 +7,7 @@
 //   node pipeline/sfx.mjs            build every key
 //   node pipeline/sfx.mjs step pump  build only these keys
 // A key's optional `filter` is an FFmpeg audio filter chain applied on decode.
+// A variant's own `filter` replaces it. `bits` works the same way; see encode().
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs'
@@ -30,12 +31,14 @@ function decode(file, start = 0, duration, filter) {
   return new Float32Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length))
 }
 
-function encode(pcm, name) {
+// `bits` sets lower rates for sounds with little treble, in kbit/s: [Opus, MP3,
+// and the MP3's sample rate].
+function encode(pcm, name, bits) {
   const input = Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength)
   const base = ['-v', 'error', '-y', '-f', 'f32le', '-ar', String(rate), '-ac', '1', '-i', 'pipe:0']
   for (const [ext, codec] of [
-    ['.webm', ['-c:a', 'libopus', '-b:a', '48k', '-vbr', 'on', '-application', 'audio', '-f', 'webm']],
-    ['.mp3', ['-c:a', 'libmp3lame', '-q:a', '6']],
+    ['.webm', ['-c:a', 'libopus', '-b:a', (bits?.[0] ?? 48) + 'k', '-vbr', 'on', '-application', 'audio', '-f', 'webm']],
+    ['.mp3', ['-c:a', 'libmp3lame', ...(bits ? ['-ar', String(bits[2]), '-b:a', bits[1] + 'k'] : ['-q:a', '6'])]],
   ]) {
     const r = spawnSync('ffmpeg', [...base, ...codec, join(out, name + ext)], { input })
     if (r.status !== 0) throw Error(name + ext + ': ' + r.stderr.toString())
@@ -148,11 +151,11 @@ for (const [key, spec] of Object.entries(sources)) {
     if (hash !== v.sha256) throw Error('Recording checksum mismatch for ' + v.file)
   }
   // Only obsolete variants of this exact key can be removed. In
-  // particular, rebuilding engine must leave engine-heavy intact.
+  // particular, rebuilding fire must leave fire-loop intact.
   const prior = readdirSync(out).filter(f => f.replace(/(?:-\d+)?\.(?:mp3|webm)$/, '') === key)
   const written = new Set()
   variants.forEach((v, i) => {
-    let a = decode(join('raw/sfx', v.file), v.start, v.duration, spec.filter)
+    let a = decode(join('raw/sfx', v.file), v.start, v.duration, v.filter ?? spec.filter)
     if (spec.loop) a = seamless(a, spec.crossfade)
     // Only streamed beds need it: decoded loops repeat sample-accurately.
     if (spec.streamed) a = quietSeam(a)
@@ -160,7 +163,7 @@ for (const [key, spec] of Object.entries(sources)) {
     a = normalize(limit(a, spec.drive, spec.recover), { loop: spec.loop, peak: spec.peak, rms: spec.rms })
     if (v.gain) for (let j = 0; j < a.length; j++) a[j] *= db(v.gain)
     const name = key + (variants.length > 1 ? '-' + (i + 1) : '')
-    encode(a, name)
+    encode(a, name, v.bits ?? spec.bits)
     for (const ext of ['.webm','.mp3']) written.add(name + ext)
     console.log(name.padEnd(20), (a.length / rate).toFixed(2) + ' s')
   })

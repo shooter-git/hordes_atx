@@ -45,7 +45,7 @@ import { gear, kitBody, kitByName, kitIds, kitName, kits, kitSites, mariachi, ma
 export { gear, kitName, kits, kitSites, mariachi, modes, modeName, type Kit } from './upgrades'
 export type Role='runner'|'marksman'|'clearer'
 // power: the paramotor's throttle or the balloon's burner, on a control of its own.
-export type Command={power?:boolean,arm?:number,forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean,descend?:boolean}
+export type Command={power?:boolean,arm?:number,forward?:number,right?:number,yaw?:number,pitch?:number,fire?:boolean,aim?:boolean,sprint?:boolean,jump?:boolean,reload?:boolean,use?:boolean,cycle?:number,slot?:number,brake?:boolean,assist?:boolean,descend?:boolean,hold?:boolean}
 export type Pos={x:number,y:number,z:number}
 export type Body=Pos & {jumpFloor?:number,id:string,yaw:number,hp:number,inside:string,roof:string,speed:number}
 export type Item={name:string,ammo:number,reserve:number}
@@ -59,7 +59,10 @@ export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:n
 // flung: metres a second it is still being thrown at.
 // recoil: how far the last shots have lifted the view. strike: a swing on its
 // way, landing in t seconds, or a throw leaving the hand then.
-export type Player=Body & {held?:{by:string,at:Pos,grip:number,until:number,heave?:number,ledge?:boolean},flung?:{x:number,z:number},recoil?:Recoil,strike?:{t:number,name:string,assist?:boolean},seat?:string,berth?:number,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
+// In a shared run, down: seconds left for a friend to come, none once dead for
+// good. help: seconds a friend has been at it. helping: who this player is
+// helping up.
+export type Player=Body & {down?:number,help?:number,helping?:string,held?:{by:string,at:Pos,grip:number,until:number,heave?:number,ledge?:boolean},flung?:{x:number,z:number},recoil?:Recoil,strike?:{t:number,name:string,assist?:boolean},seat?:string,berth?:number,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
 // flesh: what is left of a body to feed on (1 when it falls). meal: the body
 // this one is feeding on. pile and rank: the climbing pile it is part of.
 // trek: where a migrating herd is bound.
@@ -120,7 +123,12 @@ export type Patch=Pos & {id:string,r:number,left:number}
 export type Line={id:string,ax:number,az:number,bx:number,bz:number,y:number,left:number}
 // fuel: unlit crop-duster patches; speakers: mariachi boomboxes playing.
 export type Speaker=Pos & {id:string,hp:number,left:number,owner:string}
-export type State={slicks?:Slick[],hurled?:Hurled[],fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+// A friend who is out of a shared run, as they were. who is what tells them
+// from the others wherever the run is played next, id their place in this room.
+export type Guest={who:string,id:string}&Pick<Player,'role'|'hp'|'gear'|'slot'|'kills'|'perk'|'carry'>
+// guests: friends to come back. crew: how many the city has got used to
+// facing, none for one alone. saver: whose player is the one who saved.
+export type State={guests?:Guest[],crew?:number,saver?:string,slicks?:Slick[],hurled?:Hurled[],fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
 import { makeBeast, type Beast } from './creatures/beast'
 import type { Arena, Hurled, Slick } from './creatures/arena'
 import { mindOf } from './creatures/minds'
@@ -150,6 +158,15 @@ export const weapons:Record<string,Weapon>=Object.fromEntries(Object.entries(cat
 export const thrown=(w:Weapon)=>(w.kind==='throw'||w.kind==='blast')&&!w.reload
 // Game hours before an emptied ammo cache can be used again.
 export const restock=1
+// Shared runs. A fallen friend can be helped up for this many seconds, from
+// this near (metres), by holding Use this long, and gets up with this much
+// health. For every player past the first the infected hear and see this much
+// farther and a breach is this much larger, building up over this many
+// seconds, but never past this many of them within this distance.
+export const helpUp='Hold to help up'
+type Chance={label:string,run:()=>void,info?:boolean}
+export const rescue={time:40,reach:2.2,hold:4,hp:40}
+const company={senses:.12,breach:.3,settle:120,near:220,most:220}
 // Vehicle-mounted guns are never carried. M249: 200-round belt, about 750
 // rounds a minute, 5.56 mm at 915 m/s, 800 m area-target range, five-second
 // belt change.
@@ -779,10 +796,34 @@ export class Simulation extends City{
  }
  /** Takes a player out of the run, out of any seat. */
  leave(id:string){
-  const s=this.state
+  const s=this.state,p=s.players[id],kit=p?.carry&&kitByName.get(p.carry)
+  if(p?.vehicle||p?.seat)this.evict(p)
   for(const v of s.vehicles)if(v.driver===id){v.driver='';if(!v.air&&!v.wing&&!v.bag)v.speed=0}
   delete s.players[id]
+  // What there is only one of goes back to where it is found.
+  if(kit)this.returnKit(kit)
+  else if(p?.carry===mariachi)this.placeMariachi()
   this.stale=true
+ }
+ /** Gives a player who is back what they had when they left. */
+ restore(id:string,was:Guest){
+  const s=this.state,p=s.players[id],{role,hp,gear,slot,kills,perk,carry}=was
+  if(!p)return
+  Object.assign(p,{role,hp,gear,slot,kills})
+  if(perk)p.perk=perk
+  if(!carry)return
+  if(kitNames.has(carry)){
+   // Unless somebody has taken it since.
+   const list=[s.pickups,s.resupply??[]].find(a=>a.some(k=>k.name===carry))
+   if(!list)return
+   list.splice(list.findIndex(k=>k.name===carry),1)
+  }
+  p.carry=carry
+ }
+ /** Whether this player's run is over: not while a friend could still help them up. */
+ lost(id:string){
+  const {players}=this.state,p=players[id]
+  return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
  save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,state:this.state})}
  load(json:string){
@@ -1199,7 +1240,15 @@ export class Simulation extends City{
   const [x,z]=group[Math.floor(this.random()*group.length)]
   const night=s.hours%24>=19||s.hours%24<6
   const scale=outbreaks[s.setup?.horde??'heavy']?.scale??1
-  for(let i=0;i<(night?7:4)*scale;i++)this.spawn(this.free(x+this.random()*8*Math.sqrt(scale),z+this.random()*8*Math.sqrt(scale)))
+  // More for more players, as far as there is room for them near where they come in.
+  const usual=(night?7:4)*scale,crew=s.crew??1
+  let extra=0
+  if(crew>1){
+   let about=0
+   for(const m of this.awake)if(m.hp>0&&Math.hypot(m.x-x,m.z-z)<company.near)about++
+   extra=clamp(Math.round(usual*company.breach*(crew-1)),0,Math.max(0,company.most-about-usual))
+  }
+  for(let i=0;i<usual+extra;i++)this.spawn(this.free(x+this.random()*8*Math.sqrt(scale),z+this.random()*8*Math.sqrt(scale)))
   s.waves--
   s.nextWave=s.hours+config.horde.interval*(night?.5:1)*(1+this.random())
  }
@@ -1476,7 +1525,23 @@ export class Simulation extends City{
   if(this.state.tick-(held.heave??-99)<6)return
   held.heave=this.state.tick;held.grip+=species.pry
  }
- private interaction(p:Player):{label:string,run:()=>void,info?:boolean}|undefined{
+ // A friend who is down within this player's reach.
+ private fallenBy(p:Player){
+  if(p.vehicle||p.seat||p.held||p.rig&&p.rig.phase!=='spent')return
+  let best:Player|undefined
+  for(const q of Object.values(this.state.players))
+   if(q.down&&q!==p&&q.inside===p.inside&&sameLevel(p,q)&&dist(p,q)<rescue.reach&&(!best||dist(p,q)<dist(p,best)))best=q
+  return best
+ }
+ // Someone often falls beside the car the others need: with something else to
+ // do here as well, it is the friend if that is where this player looks.
+ private interaction(p:Player):Chance|undefined{
+  const friend=this.fallenBy(p),help={label:helpUp,run:()=>{}}
+  if(!friend)return this.chance(p)
+  const facing=dist(p,friend)<.6?p.pitch<-.5:Math.cos(Math.atan2(friend.x-p.x,p.z-friend.z)-p.yaw)>.6
+  return facing||p.helping===friend.id?help:this.chance(p)??help
+ }
+ private chance(p:Player):Chance|undefined{
   if(p.held)return {label:(p.held.ledge?'Pull yourself up · ':'Tear free · ')+Math.min(99,Math.floor(p.held.grip*100))+'%',run:()=>this.heave(p.held!)}
   const s=this.state
   const v=s.vehicles.find(v=>v.id===p.vehicle)
@@ -1688,7 +1753,7 @@ export class Simulation extends City{
  // Whether pressing Use would do anything for this player right now.
  actionable(id:string){const p=this.state.players[id];const a=p?.hp>0?this.interaction(p):undefined;return !!a&&!a.info}
  // Step off the skids onto whatever carries them: a roof, a deck or the street.
- private alight(v:Vehicle){
+ private alight(v:Pos & {yaw:number}){
   const here=this.support(v.x,v.z,v.y+.6)
   // The Roost has a stair, so a pilot who lands there can walk down again.
   const roofOf=(t:{y:number,id:string})=>t.id&&t.y>this.ground(v.x,v.z)+.3?t.id===roost.id?t.id:sky:''
@@ -1739,22 +1804,61 @@ export class Simulation extends City{
  private unseat(players:Player[]){
   if(!players.some(p=>p.hp>0))return
   for(const p of players){
-   if(p.hp>0||!p.vehicle&&!p.seat)continue
-   const v=this.state.vehicles.find(a=>a.id===(p.vehicle||p.seat))
-   if(v?.riders)v.riders=v.riders.filter(id=>id!==p.id)
-   if(v?.driver===p.id){
-    v.driver=''
-    if(!v.bag)v.speed=0
-    // An aircraft lets itself down, as it does after a bail-out.
-    if(v.air&&!v.air.landed&&v.hp>0)v.air.ferry={x:v.x,y:this.support(v.x,v.z,v.y).y,z:v.z,cruise:v.y,phase:'descend'}
-    if(v.wing){
-     Object.assign(v.wing,packedWing(),{fuel:v.wing.fuel})
-     v.y=this.support(v.x,v.z,v.y).y
-    }
-   }
-   if(v)Object.assign(p,v.air||v.wing||v.bag?this.alight(v):this.dismount(v),{speed:0,vy:0})
-   p.vehicle='';delete p.seat;delete p.berth;delete p.jumpFloor
+   if(p.hp<=0&&(p.vehicle||p.seat))this.evict(p)
   }
+ }
+ // Out of whatever they are in, and onto the ground.
+ private evict(p:Player){
+  const v=this.state.vehicles.find(a=>a.id===(p.vehicle||p.seat))
+  if(v?.riders)v.riders=v.riders.filter(id=>id!==p.id)
+  if(v?.driver===p.id){
+   v.driver=''
+   if(!v.bag)v.speed=0
+   // An aircraft lets itself down, as it does after a bail-out.
+   if(v.air&&!v.air.landed&&v.hp>0)v.air.ferry={x:v.x,y:this.support(v.x,v.z,v.y).y,z:v.z,cruise:v.y,phase:'descend'}
+   if(v.wing){
+    Object.assign(v.wing,packedWing(),{fuel:v.wing.fuel})
+    v.y=this.support(v.x,v.z,v.y).y
+   }
+  }
+  if(v)Object.assign(p,v.air||v.wing||v.bag?this.alight(v):this.dismount(v),{speed:0,vy:0})
+  p.vehicle='';delete p.seat;delete p.berth;delete p.jumpFloor
+ }
+ // In a shared run whoever falls goes down first, for a friend to help up.
+ // With nobody left standing it is over for them all. Alone, falling is the end.
+ private fallen(players:Player[]){
+  const up=players.some(p=>p.hp>0)
+  for(const p of players){
+   if(p.hp>0){delete p.down;delete p.help;continue}
+   if(p.down===undefined){
+    if(players.length<2)continue
+    p.down=rescue.time
+    const flying=p.rig&&['freefall','deploy','canopy'].includes(p.rig.phase)
+    if(flying)Object.assign(p,this.alight(p),{vy:0})
+    if(flying)Object.assign(p.rig!,{phase:'down',t:1.2})
+    delete p.flung;delete p.strike;delete p.helping
+    Object.assign(p,{reload:0,aim:false,speed:0,idle:0,fish:0})
+   }
+   if(!up)p.down=0
+   if(!p.down){delete p.help;continue}
+   // The time stands still while a friend is at it.
+   if(players.some(q=>q.hp>0&&q.helping===p.id)){
+    p.help=(p.help??0)+dt
+    if(p.help<rescue.hold)continue
+    p.hp=rescue.hp;p.hurt=4
+    delete p.down;delete p.help
+   }else{
+    p.down=decay(p.down)
+    if(p.help&&!(p.help=Math.max(0,p.help-2*dt)))delete p.help
+   }
+  }
+ }
+ // The city gets used to how many there are of them, a little at a time.
+ private muster(players:Player[]){
+  const s=this.state,was=s.crew??1,now=players.reduce((n,p)=>n+(p.hp>0||p.down?1:0),0)
+  const crew=was+clamp(Math.max(1,now)-was,-dt/company.settle,dt/company.settle)
+  if(crew>1)s.crew=crew
+  else delete s.crew
  }
  // name and from: the weapon, and where the blow came from, for its force.
  private damage(m:Zombie,p:Player,d:number,part='torso',name='',from:{x:number,z:number}=p,force=1){
@@ -2897,11 +3001,24 @@ export class Simulation extends City{
   if(!m&&!hit.gas)this.fx('impact',{...q,id:b.id},hit.kind==='water'?'water':hit.kind==='world'?b.name:hit.kind)
   done()
  }
+ // Down: they can look about, and that is all.
+ private lie(p:Player,c:Command){
+  delete p.held
+  p.yaw=c.yaw??p.yaw;p.pitch=clamp(c.pitch??p.pitch,-1.49,1.49)
+  if(p.vehicle||p.seat)return
+  const y=this.move(p,0,0)
+  p.vy-=dt*14
+  p.y=Math.max(y,p.y+p.vy*dt)
+  if(p.y<=y)p.vy=0
+ }
  private input(p:Player,c:Command){
   const s=this.state
   p.cooldown=decay(p.cooldown);p.hurt=decay(p.hurt)
   if(p.recoil)settle(p,dt)
-  if(p.hp<=0)return
+  if(p.hp<=0){
+   if(p.down)this.lie(p,c)
+   return
+  }
   const v=s.vehicles.find(a=>a.id===p.vehicle)
   if(p.strike){
    const free=!p.vehicle||openCraft(v)
@@ -2932,6 +3049,10 @@ export class Simulation extends City{
    Object.assign(p,at(seat),{yaw:seat.yaw,pitch:0})
    return
   }
+  // Both hands on a friend: not while shooting.
+  const friend=c.hold&&!c.fire&&!v&&this.interaction(p)?.label===helpUp?this.fallenBy(p):undefined
+  if(friend){p.helping=friend.id;c={...c,aim:false}}
+  else if(p.helping)delete p.helping
   if(c.use){const interaction=this.interaction(p);if(interaction&&!((openCraft(v)||seat?.bag)&&interaction.info)){interaction.run();return}}
   if(v?.bag){
    const gun=wingMode(v)==='rimgun'
@@ -3543,9 +3664,10 @@ export class Simulation extends City{
   if(calm&&(s.tick+i)%period!==0)return
   const elapsed=calm?period/60:dt
   let routed=false
-  const active=target&&(sameDecks||distance<(target.vehicle?this.hushed.get(target.id)??89:target.speed>5?48:31)*(m.meal?.5:1)||m.alert)
+  const keen=1+company.senses*((s.crew??1)-1)
+  const active=target&&(sameDecks||distance<(target.vehicle?this.hushed.get(target.id)??89:target.speed>5?48:31)*keen*(m.meal?.5:1)||m.alert)
   if(target&&active){
-   if((distance<31||target.vehicle||target.speed>5)&&!(m.drawn&&distance>12)){m.tx=target.x;m.tz=target.z}
+   if((distance<31*keen||target.vehicle||target.speed>5)&&!(m.drawn&&distance>12)){m.tx=target.x;m.tz=target.z}
    // A runner is in the air before it is within arm's reach.
    const ready=!m.attack&&!m.hit&&!m.stun&&s.tick>=(this.spent.get(m)??0)
    if(ready&&(contact||m.kind==='runner'&&distance<leaps&&!target.vehicle&&!target.seat&&!target.roof===!m.roof&&Math.abs(target.y-m.y)<1.2&&this.visible({...at(m),y:m.y+1},{...at(target),y:target.y+1}))){
@@ -4414,7 +4536,7 @@ export class Simulation extends City{
   // Refresh the sleepers before anything acts, so a shot or a contact never
   // meets a body that has left the roster.
   if(this.stale||s.zombies!==this.roster||s.zombies.length!==this.rosterSize||s.tick%30===0)this.wake(players)
-  if(!this.puppet)this.unseat(players)
+  if(!this.puppet){this.fallen(players);this.unseat(players);this.muster(players)}
   for(const p of players){
    const c=commands[p.id]
    if(Array.isArray(c)){

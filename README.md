@@ -43,6 +43,14 @@ Up to four people can share a run, with no account.
 
 **Ride together.** Most cars and trucks carry as many friends as they have seats for. Press **Use** at the door while a friend is driving. Everyone aboard can aim, shoot, reload and throw from their seat. If nobody is driving, a passenger who pushes forward takes the wheel.
 
+**Find each other.** Names float over your friends, with a distance when they’re far off and an arrow when they’re out of view. The district map marks them too.
+
+**Help each other up.** Fall with friends around and you go down instead of dying. A friend has 40 seconds to reach you and hold **Use** for four. If everyone is down, the run is over.
+
+**Keep your gear.** Leave and come back under the same name, and your health, gear and kills are waiting. Whoever is running the game can save it, with everyone’s things in it. If you die, you start again with new gear.
+
+The city pushes back a little harder with more of you, and eases off when friends leave.
+
 There’s no chat, and names come from a list. If whoever is running the game leaves, someone else carries it on. Whoever invited you can lock the room or remove a player.
 
 ## Controls
