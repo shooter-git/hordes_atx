@@ -23,7 +23,20 @@ No Google or Yelp imagery was used. No photograph is in the repository. The aeri
 
 One thing is kept on purpose: Interstate 35 as it was before the rebuild ([notes](interstate-35.md)). Business names were invented when the survey was made. They are to become the real ones, set in the game's own lettering, never a logo.
 
-From here on, openly licensed street photographs (Mapillary, Panoramax, KartaView, Wikimedia Commons) are looked at too, for the fronts and signs the survey could not judge. They are for looking: none goes into the repository.
+## Seen from the street
+
+Openly licensed street photographs are looked at for the fronts, signs, trees and lanes that the survey could not judge from above. `pipeline/street_photos.py` works out which photographs on [Mapillary](https://www.mapillary.com/) look at each block front, and `pipeline/street_pairs.py` sets the newest one beside the game, seen from the same spot. They are for looking: none goes into the repository or the game.
+
+**An old picture is not a reference unless nothing has changed there since.** That goes for photographs, aerials and surveys alike. Every stretch of front is held against the City's building, demolition and driveway permits. Work that was still open, or ended, after the newest photograph makes it out of date there. [real-austin-streets.csv](real-austin-streets.csv) has both sides of 816 stretches of street. Of 198 km of front inside the edge of play, on 24 December 2026:
+
+| The newest photograph | Share | What it is good for |
+|---|---|---|
+| under a year old, no work since | 8% | a reference |
+| older, no work on record since | 61% | only with a second, current source that agrees |
+| out of date: work on record since | 29% | nothing |
+| none | 2% | |
+
+Around Congress Avenue and Sixth Street seven in ten are out of date. No permit is not proof that nothing changed, so an older photograph never stands alone. The table says that a photograph looks that way, not that a tree or a van is not in it, and it leaves out Zilker Park.
 
 ## Where it started
 

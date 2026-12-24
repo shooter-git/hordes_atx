@@ -65,6 +65,8 @@ Run `python pipeline/street_sources.py` to fetch the City's markings and parking
 
 `node bench/paving-map.mjs` and `python pipeline/ground_cover.py` lay the lots, drives and walks the game had left bare. [How](../docs/ground-cover.md).
 
+`python pipeline/street_photos.py` finds which block fronts open street photographs show, and whether they are out of date. `python pipeline/street_pairs.py` sets them beside the game. Both need a Mapillary token and make nothing the game uses. [Rules](../docs/real-austin.md#seen-from-the-street).
+
 The [north Capitol study](../docs/avenue.md#capitol-extension-and-the-north-garden) uses the same pinned north extract. The terrain build levels the pedestrian rim independently of the sunken court floor. The gardens build exports the court center, glass bounds and versions. It preserves original public path points alongside the adjusted paving. Run the two builds in the order shown above.
 
 Run `python pipeline/square.py` without the check flag to regenerate the [Capitol Square data](../src/data/square.json). It needs the north OSM extract, 3097433c1.laz, world, garden and clearance exports. The script separates mapped trees from peaks of a smoothed one-metre height grid. The [site notes](../docs/avenue.md#capitol-square-and-the-great-walk) describe the method and source IDs. Retain raw observations locally.
