@@ -66,7 +66,7 @@ Ranked by how much of a run shows it, how sure the evidence is, and cost. Bytes 
 | 4 | Faults of the game | Torn paving beside freeway ramps, black patches at four garages, lake banks in square steps, trees in lanes, a roof that nearly touches the ground | none | |
 | 5 | Trees | Bare lawn where creek woods, Travis Heights, the north bank and planted medians should be | 0.25 MB | |
 | 6 | Creeks and shore | Waller and Shoal Creek are flat ribbons on the grass; the beds lie 1 to 4 m lower. West Bouldin Creek and two ponds are missing | 0.15 MB | |
-| 7 | Street levels | Lamar dips under Third and the railway; 15th crosses over Lamar; 24th and 12th cross Shoal Creek on bridges | 0.05 MB | |
+| 7 | Street levels | Lamar dips under Third and the railway; 15th crosses over Lamar; 24th and 12th cross Shoal Creek on bridges | 0.05 MB | [Lamar done](lamar-underpass.md) |
 | 8 | Buildings, new and gone | The Capitol's north blocks, towers of West Campus, Horizon Bank, Zilker Point and One Lady Bird Lake are missing; about ten demolished buildings still stand; some heights are wrong | 0.4 MB | |
 | 9 | Places | Barton Springs Pool, House Park, Myers Stadium, Clark Field, Pitch and Putt, Butler Shores, the skate park, Kingsbury Commons, Caswell Courts, the LBJ fountain | 0.3 MB | |
 | 10 | Railways and the convention site | The Union Pacific line stops at both ends of its bridge; there is no Downtown Station; the convention pit is too small and shallow | 0.2 MB | |

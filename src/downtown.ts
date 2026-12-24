@@ -131,6 +131,8 @@ import {butlerJoin, riverDisplay} from './riverSurface'
 import {riverFor} from './riverPlan'
 import { shoalCrossings } from './shoalBridges'
 import { shoalDeck } from './shoalSpans'
+import { byLamar, isLamarSpan, isLamarWalk, lamarGrade } from './lamarPlan'
+import { lamarPatches, lamarSoil, lamarUnderpass, refineLamar } from './lamarUnderpass'
 import {creekCrossings,onCreekRoad,isCreekSpan,onCreekSpan} from './creekSpans'
 import {firstSoil} from './firstGrade'
 import {firstDisplay,firstShade} from './firstStreet'
@@ -398,6 +400,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
     group = new T.Group(),
     count = 24
   const extension = w.buildings.some((b) => b.landmark === 'capitol') && t.step === 10
+  const lamar = t.step === 10 && w.roads.some(isCreekSpan)
   for (let r = 0; r < t.rows - 1; r += count)
     for (let c = 0; c < t.cols - 1; c += count) {
       const dx = Math.min(t.cols - c - 1, count),
@@ -409,10 +412,11 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
           const x = t.x + (c + i) * t.step,
             z = t.z + (r + j) * t.step,
             k = j * (dx + 1) + i
+          const h = t.heights[(j + r) * t.cols + i + c]
           position.setXYZ(
             k,
             x,
-            t.heights[(j + r) * t.cols + i + c] -
+            (lamar ? lamarGrade(x, z, h) : h) -
               Math.max(inLane(w, x, z) ? 0.33 : 0.085, extension ? roadbedCut(x, z) : 0) - creekGrade(x, z),
             z
           )
@@ -471,6 +475,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
           x+10*i+30>l && x+10*i<r && z+10*j+30>t && z+10*j<b)) ||
         (extension && (upperSoil(x+10*i+15,z+10*j+15,24)||refineSixth(x+10*i,z+10*j)||refineCedar(x+10*i,z+10*j)||refineFirstEast(x+10*i,z+10*j)||refineFirstRamp(x+10*i,z+10*j))) ||
         (t.step===10 && refineBank(x+10*i,z+10*j)) ||
+        (lamar && refineLamar(x+10*i,z+10*j)) ||
         (freeway && refineAvenue(x+10*i,z+10*j)) ||
         (civic && x + 10 * i >= -640 && x + 10 * i <= -460 && z + 10 * j >= 150 && z + 10 * j <= 330) ||
         trail(c + i, r + j) ||
@@ -567,6 +572,13 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
         const w=Math.min(1,Math.max(0,edge/3,Math.min(x-l,r-x,z-top,b-z)/3))
         return dem+(Y-Math.max(.094,bare-dem)-dem)*w
       })
+      m.userData.fine=m.geometry.index
+      yield
+    }
+    if(lamar)for (const patch of lamarPatches){
+      const [l,top,r,b]=patch
+      if(x>=r||x+10*dx<=l||z>=b||z+10*dz<=top)continue
+      coarse=gradePatch(m.geometry,coarse,patch,(a,b,dem)=>lamarSoil(a,b,dem,inLane(w,a,b)?.33:.085))
       m.userData.fine=m.geometry.index
       yield
     }
@@ -784,7 +796,9 @@ export class Downtown extends T.Group {
     const hotelPool = w.terrain.step === 10 && w.buildings.some((b) => b.id === hotelId)
     const site = w.terrain.step === 10 && w.buildings.some((b) => b.id === longCenterId)
     this.avenue = alongFreeway(w)
-    const bare = (x: number, z: number) => grid(w, x, z) + (this.avenue ? avenueLevel(x, z) : 0)
+    const spans = w.roads.some(isCreekSpan)
+    const bare = (x: number, z: number) =>
+      spans && byLamar(x, z) ? lamarGrade(x, z, grid(w, x, z)) : grid(w, x, z) + (this.avenue ? avenueLevel(x, z) : 0)
     const land = (x: number, z: number) =>
       hotelPool && nearPool(x, z) ? sim.ground(x, z) :
       site && inSite(x, z) ? siteGround(x, z, grid(w, x, z)) :
@@ -797,8 +811,8 @@ export class Downtown extends T.Group {
     const street = freeway ? (x: number, z: number) => freewayFloor(x, z) ?? land(x, z) : land
     const park = w.zilker
     this.bank = remember(park ? (x, z) => (park.has(x, z) ? park.bare(x, z) : street(x, z)) : street)
-    const spans = w.roads.some(isCreekSpan)
-    this.ground = spans ? (x, z) => shoalDeck(x, z) ?? this.bank(x, z) : this.bank
+    // North Lamar's lanes and islands stay below; its two bridges are drawn whole.
+    this.ground = spans ? (x, z) => (byLamar(x, z) ? undefined : shoalDeck(x, z)) ?? this.bank(x, z) : this.bank
     const cell = ([x, z]: Point) => {
       const a = Math.floor(x / size),
         b = Math.floor(z / size),
@@ -859,8 +873,8 @@ export class Downtown extends T.Group {
         cell(b.p[0]).buildings.push(b)
       }
     yield
-    for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !replacedSpan(r)) for (const part of freeway ? outsideFreeway(r) : [r]) cell(part.p[Math.floor(part.p.length / 2)]).roads.push(part)
-    const side = sideWalks(w.sidewalks ?? [])
+    for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !isLamarSpan(r) && !replacedSpan(r)) for (const part of freeway ? outsideFreeway(r) : [r]) cell(part.p[Math.floor(part.p.length / 2)]).roads.push(part)
+    const side = sideWalks((w.sidewalks ?? []).filter((r) => !isLamarWalk(r)))
     yield
     const upper = upperWalks(side)
     yield
@@ -1024,7 +1038,7 @@ export class Downtown extends T.Group {
     yield
     // Creek crossings extend far north of the lake streaming boundary.
     // Give each its own bounding sphere and keep it outside the lake group.
-    if (w.roads.some(isCreekSpan)) this.add(...creekCrossings(), ...shoalCrossings())
+    if (w.roads.some(isCreekSpan)) this.add(...creekCrossings(), ...shoalCrossings(), lamarUnderpass(asphalt))
     for (const p of w.creeks ?? []) this.road({ p, w: 4, foot: true }, water, water, water, false, true)
     const { group, surface, fills } = yield* terrain(w, water, (x, z) => grid(w, x, z))
     if (w.buildings.some((b) => b.landmark === 'capitol')) this.add(northCourt(this.ground).mesh())

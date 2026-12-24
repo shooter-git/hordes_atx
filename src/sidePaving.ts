@@ -1,3 +1,4 @@
+import { straddles } from './lamarPlan'
 import { avenue, inAvenue } from './avenuePlan'
 import type { Batch, V } from './mesh'
 import type { Building, Point, Road } from './world'
@@ -169,7 +170,12 @@ export function pavingSheets(
         else if (kind === 5 || kind === 7 || kind === 8) g.vertex(x, y, z, shade, u * 0.72, 32 + (v - origin) * 0.53)
         else g.vertex(x, y, z, shade, u * 0.72, (origin - v) * 0.53)
       }
-      for (const j of i) g.idx.push(base + j)
+      // The street has since been cut down between walls past one of these blocks.
+      const spot = (j: number) => avenue(p[j * 2] / 100, p[j * 2 + 1] / 100)
+      for (let j = 0; j < i.length; j += 3) {
+        const [a, b, c] = [i[j], i[j + 1], i[j + 2]]
+        if (!straddles([spot(a), spot(b), spot(c)])) g.idx.push(base + a, base + b, base + c)
+      }
       // Use exactly the same subdivision for deck and wall, including the
       // long tapered grade on César Chávez. A single chord cuts the crown.
       const at = (j: number, h: number) => point(p[j * 2] / 100, p[j * 2 + 1] / 100, h)
