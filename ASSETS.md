@@ -7,6 +7,12 @@
 | [South Congress](docs/soco.md) | Original geometry and runtime-drawn signs from City outlines and USGS returns, project license | 39 structures, one shared 2,048 × 1,024 sign sheet, half size on phones | Fronts from photographs, rears estimated |
 | [Houses, apartments and offices](docs/soco.md) | Original procedural work from the same surveys, project license | 1,156 outlines, small ones drawn near only | Kinds and facades inferred |
 | [Pavilion, guitarist and bats](docs/soco.md) | Original work, project license | Vertex-colored batches and one 8,000-triangle flight | Estimated from photographs |
+## West Avenue to Rio Grande between Sixth and Seventh
+
+| Asset | Source and license | Triangles and materials | Status |
+| --- | --- | --- | --- |
+| [711 and the stepped venue row](docs/west-sixth-hill.md) | Original work from City outlines, 2017 USGS points and owner and broker references, project license | 9,230 near and 3,360 distant including lights, shared facade shader | Four entry steps, clerestory, terraces and shed. Street partitions estimated. |
+| [Offices and diagonal corner](docs/west-sixth-hill-east.md) | Original work from City outlines, permit evidence and USGS points, project license | 16,931 near and 4,641 distant including lights, shared facade shader | Six approach runs and covered terrace. Current enclosure uncertain. |
 
 ## West Avenue to Rio Grande between Seventh and Eighth
 

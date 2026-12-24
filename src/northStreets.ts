@@ -214,9 +214,16 @@ export function northStreets(w: World, source: World) {
   return result
 }
 
+// The two chords west of West Avenue form one three-lane, westbound
+// exit. The next block east uses the surveyed four-lane profile.
+export function westSixthExit(r: Road) {
+  return r.name === 'W 6TH ST' && !r.foot && r.p.length === 3 && same(r.p[0], [-1019.1, 488.1])
+}
+
 // Seventh and Ninth run east, Eighth and Tenth west. City chords start at Congress.
 // The sign is positive when the lane travels away from the avenue.
 export function direction(r: Road) {
+  if (westSixthExit(r)) return 1
   const street = crossStreet(r)
   if(street>=16)return sideRoads[street-16].direction
   if (street === 1) return 1

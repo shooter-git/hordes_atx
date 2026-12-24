@@ -6,10 +6,6 @@ import {
   agency,
   agencyLevels,
   bankPlaza,
-  bar,
-  barn,
-  bars,
-  beerGarden,
   bookshop,
   chip,
   chips,
@@ -45,7 +41,6 @@ import type { Building, Point } from './world'
 
 const cream = 0xe3d9c2,
   lime = 0xd8c7a3,
-  brick = 0x9c5a42,
   lead = 0x4a5054
 
 /** Coursed blocks in a few close tones, for walls seen at arm's length. */
@@ -189,105 +184,6 @@ function chipOffices(o: Pass) {
   }
   plantRoom(o, -862, 640, -842, 690, chip.northTop, 86)
   plantRoom(o, -864, 714, -842, 752, chip.southTop, 87)
-}
-
-/** A string of warm lamps between two points on a roof deck. */
-function festoon(o: Pass, a: Point, e: Point, y: number) {
-  const n = 12
-  for (let i = 0; i <= n; i++) {
-    const t = i / n,
-      [x, h, z] = at3(a[0] + (e[0] - a[0]) * t, a[1] + (e[1] - a[1]) * t, y - 1.6 * t * (1 - t))
-    o.g.box(0x2a2a28, x, h + 0.1, z, 0.05, 0.12, 0.05)
-    o.light?.box(0xffc56e, x, h, z, 0.09, 0.11, 0.09)
-  }
-}
-function railing(o: Pass, f: Face, y: number, c = 0x2f3335) {
-  f.plate(c, f.m, y + 1.08, 0.02, f.length, 0.07)
-  if (o.near) {
-    for (let h = 0.22; h < 1; h += 0.2) f.plate(c, f.m, y + h, 0.02, f.length, 0.025)
-    for (let t = 0.05; t < f.length; t += 1.6) f.plate(c, t, y + 0.54, 0.03, 0.06, 1.08)
-  }
-}
-// West Sixth's beer garden: a brick front house in a deck of picnic tables.
-function gardenBar(o: Pass) {
-  const { b, g, near } = o
-  each(o, b.p, (f, j) => {
-    const w = f.length,
-      low = Math.min(level(f, 0.1, o.ground), level(f, w - 0.1, o.ground))
-    if ([12, 14, 16, 18, 19, 25].includes(j) && w > 4.5) storefront(o, f, barn.low - 0.2, 540 + j, 0x31302c, 4.2)
-    if (o.displayOnly) return
-    skirt(o, f, low + 0.4, 0x5b4638)
-    if (![12, 14, 16, 18, 19, 25].includes(j) || w <= 4.5) {
-      f.plate(brick, f.m, (low + barn.low) / 2, 0.04, w, barn.low - low)
-      if (w > 12) for (let t = 4; t < w - 2; t += 6) windows(f, 0x3f525a, t, 1.7, low + 1.2, low + 3.4, 0.07, 2, 2, 560 + j)
-    }
-    shelf(f, 0x3a3634, f.m, w, barn.low - 0.2, 0.3, 0.3)
-    railing(o, f, barn.low + 0.1)
-  })
-  if (o.displayOnly) return
-  g.cap(b.p, barn.low + 0.1, 0x94765a)
-  each(o, barn.house, (f, j) => {
-    punched(o, f, barn.low, barn.houseTop - 0.6, 1, brick, { bay: 4.2, wide: 2.4, high: 2.3, sill: 0.8, deep: 0.24, glass: 0x506871, trim: 0xd0c0a0 }, 580 + j)
-    shelf(f, 0xcab58f, f.m, f.length, barn.houseTop - 0.6, 0.6, 0.4)
-    if (j === 1) lettering(f, 'BEER HALL', f.m, barn.houseTop - 1.25, 0.44, 1.05, 0xe9ddc0, o.light)
-  })
-  deck(o, barn.house, barn.houseTop, 0xa9a698, brick, 0.5)
-  festoon(o, [-731, 752], [-725, 765], barn.low + 3.4)
-  festoon(o, [-750, 760], [-728, 764], barn.low + 3.4)
-  if (near)
-    for (const [u, v] of [[-730.4, 757], [-728.6, 763], [-737, 763.6]]) {
-      g.cyl(0x74777a, ...at3(u, v, barn.low + 1.3), 0.03, 2.4, 0, 0, 5)
-      g.cyl(0xb8432f, ...at3(u, v, barn.low + 2.55), 1.5, 0.12, 0, 0, 8)
-      g.box(0x8a6643, ...at3(u, v, barn.low + 0.75), 1.9, 0.08, 0.9, -0.306)
-    }
-}
-// A row of bars: brick, plaster and corrugated fronts with terraces on top.
-function barRow(o: Pass) {
-  const { b, g } = o,
-    fronts: [number, number, number, string][] = [
-      [0, 14.6, 0x2f4a43, 'GREEN ROOM'],
-      [14.6, 30, 0xc7b794, 'SALOON'],
-      [30, 43, brick, 'BAR AND GRILL'],
-      [43, 57, 0x8a5741, 'RANCH HOUSE'],
-    ]
-  each(o, b.p, (f, j) => {
-    const w = f.length,
-      low = Math.min(level(f, 0.1, o.ground), level(f, w - 0.1, o.ground))
-    if (j === 3) {
-      for (const [a, e, c, name] of fronts) {
-        const E = Math.min(e, w)
-        storefront(o, f, low + 4.2, 600 + a, 0x2d2c2a, 4.8, a + 0.3, E - 0.3)
-        if (o.displayOnly) continue
-        const top = a > 40 ? bar.eastTop : bar.low + (a > 14 ? 1.2 : 0.8)
-        pier(f, c, (a + E) / 2, E - a - 0.06, low + 4.2, top, 0.2)
-        shelf(f, 0x34302c, (a + E) / 2, E - a, top - 0.3, 0.3, 0.42)
-        // The tall east front has two rows of loft windows.
-        if (a > 40)
-          for (let y = low + 6.4; y < top - 2.6; y += 3.6)
-            for (let t = a + 2; t < E - 1; t += 3.3) windows(f, 0x44565e, t, 1.8, y, y + 2.1, 0.24, 2, 2, 640 + t)
-        lettering(f, name, (a + E) / 2, low + 5.1, 0.28, name.length > 9 ? 0.72 : 0.86, 0xefe4c8, o.light)
-      }
-      if (!o.displayOnly) skirt(o, f, low + 0.2, 0x4a433c)
-      return
-    }
-    if (o.displayOnly) return
-    const c = j === 0 || j === 2 ? 0x7f8a86 : 0x8f5a44
-    skirt(o, f, bar.low, c)
-    if (o.near && w > 12) for (let t = 3; t < w - 3; t += 7.4) windows(f, 0x3d4d55, t, 2, low + 1.4, low + 3.2, 0.06, 3, 2, 620 + j)
-    railing(o, f, bar.low)
-  })
-  if (o.displayOnly) return
-  g.cap(b.p, bar.low, 0x8f755c)
-  for (const [p, Y, c, s] of [
-    [bar.middle, bar.middleTop, 0xb7aa8b, 640],
-    [bar.east, bar.eastTop, 0x8a5741, 660],
-  ] as const) {
-    each(o, p, (f, j) => punched(o, f, bar.low, Y, 1, c, { bay: 5, wide: 3.4, high: 2.6, sill: 1, deep: 0.2, glass: 0x4a626c }, s + j))
-    deck(o, p, Y, 0x9c9a90, c, 0.8)
-  }
-  festoon(o, [-809, 742], [-795, 763], bar.low + 3.6)
-  festoon(o, [-809, 763], [-795, 742], bar.low + 3.6)
-  plantRoom(o, -792, 744, -772, 762, bar.middleTop, 88)
 }
 
 // 500 West Fifth. Rose-buff precast with ribbon glass, stepped at both ends.
@@ -488,8 +384,6 @@ const drawings: Record<string, (o: Pass) => void> = {
   [creekWalk]: creekOffices,
   [creekTerrace]: creekLowrise,
   [chips]: chipOffices,
-  [beerGarden]: gardenBar,
-  [bars]: barRow,
   [bankPlaza]: bankTower,
   [corner]: (o) =>
     plain(o, { low: 18.4, top: 23.6, floors: 2, retail: [0, 2, 4, 6, 9, 10], c: 0x8e4d3b, trim: 0xd3c2a0, glass: 0x45616c, bay: 3.8, wide: 2.3, high: 1.5, sign: [9, 'KITCHEN AND BAR', 0.9], roof: [-528, 798, -513, 826] }, 1500),

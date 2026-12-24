@@ -6,6 +6,8 @@ import { secondTowers, secondTowerDisplays } from './secondTowers'
 import { pavilionExterior } from './shores'
 import { southDisplays, southExterior } from './southHouses'
 import { soco, socoDisplays } from './soco'
+import {westSixthHillWest} from './westSixthHillWest'
+import {westSixthHillEast} from './westSixthHillEast'
 import {westSeventhHillNorth} from './westSeventhHillNorth'
 import {westEighthNorth} from './westEighthNorth'
 import {westSeventhHillSouth} from './westSeventhHillSouth'
@@ -72,6 +74,8 @@ const models = {
   nuecesEast: { exterior: nuecesEast, displays: () => {} },
   rioVillas: { exterior: rioVillas, displays: () => {} },
   westNinthNorth: { exterior:westNinthNorth,displays:()=>{} },
+  westSixthHillWest: { exterior:westSixthHillWest,displays:()=>{} },
+  westSixthHillEast: { exterior:westSixthHillEast,displays:()=>{} },
   westSeventhHillNorth: { exterior:westSeventhHillNorth,displays:()=>{} },
   westEighthNorth: { exterior:westEighthNorth,displays:()=>{} },
   westSeventhHillSouth: { exterior:westSeventhHillSouth,displays:()=>{} },

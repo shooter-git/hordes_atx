@@ -1,3 +1,5 @@
+import { apronGrade, gateFloor } from './parkingPlan'
+import { parkingLocal, parkingSites } from './parkingSites'
 import { avenue } from './avenuePlan'
 import survey from './data/westSeventhHillPaving.json'
 import type { Ground } from './lavacaDetails'
@@ -11,9 +13,22 @@ export const westSeventhHillWalks = [
 ]
 const owner = [{ id: '466199' }]
 
+// Driveway 413708 spans two blocks. Use one sill and crossfall for both
+// pieces so the natural uphill shoulder cannot break through the ramp.
+const acrossWest = parkingSites.find((site) => site.id === '1329363')!
+export function westAvenueReturn(grade: PavingGrade): PavingGrade {
+  const sill = gateFloor(acrossWest, grade)
+  return (x, z) => {
+    const h = grade(x, z) - 0.008
+    const [u, v] = parkingLocal(acrossWest, x, z)
+    if (v < -2.8 || v > 0.01) return h
+    return apronGrade(acrossWest, u, v, h, sill - 0.008)
+  }
+}
+
 export function westSeventhHillStreet(walk: Batch, parking: Batch, grade: PavingGrade) {
   pavingSheets(owner, walk, parking, grade, survey.sheets, 576)
-  pavingSheets(owner, walk, parking, (x, z) => grade(x, z) - 0.008, survey.joins, 576)
+  pavingSheets(owner, walk, parking, westAvenueReturn(grade), survey.joins, 576)
 }
 
 export function westSeventhHillStripes(g: Batch, ground: Ground) {

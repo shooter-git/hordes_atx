@@ -9,8 +9,6 @@ export const market = '57623',
   creekWalk = '124303',
   creekTerrace = '262730',
   chips = '1329363',
-  beerGarden = '714215',
-  bars = '1328995',
   bankPlaza = '653654',
   corner = '506704',
   drivethru = '663192',
@@ -59,18 +57,6 @@ export const chip = {
   northTop: 39.7,
   south: poly([-874.4, 759], [-836, 763], [-836, 706.6], [-868, 706.6]),
   southTop: 38.1,
-}
-export const barn = {
-  low: 17.6,
-  house: poly([-753, 757.8], [-733.4, 757.8], [-733.4, 727.6], [-748.8, 727.6], [-753, 728]),
-  houseTop: 22.6,
-}
-export const bar = {
-  low: 17.2,
-  middle: rect(-794, 740, -768.8, 765),
-  middleTop: 22.4,
-  east: rect(-768.8, 727, -753.9, 765.2),
-  eastTop: 24.8,
 }
 export const ibc = {
   low: 33.4,
@@ -122,8 +108,6 @@ const plans: Record<string, (b: Building) => Plates> = {
   [creekWalk]: (b) => stack(b, walk.low, [walk.shaft, walk.low, walk.shaftTop], [walk.core, walk.shaftTop, walk.coreTop]),
   [creekTerrace]: (b) => stack(b, terrace.upper),
   [chips]: (b) => stack(b, chip.low, [chip.north, chip.low, chip.northTop], [chip.south, chip.low, chip.southTop]),
-  [beerGarden]: (b) => stack(b, barn.low, [barn.house, barn.low, barn.houseTop]),
-  [bars]: (b) => stack(b, bar.low, [bar.middle, bar.low, bar.middleTop], [bar.east, bar.low, bar.eastTop]),
   [bankPlaza]: (b) =>
     stack(b, ibc.low, [ibc.step, ibc.low, ibc.stepTop], [ibc.tower, ibc.low, ibc.towerTop], [ibc.crown, ibc.towerTop, ibc.crownTop]),
   [corner]: (b) => stack(b, 23.6),

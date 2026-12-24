@@ -1,5 +1,12 @@
 # Development log
 
+## West Sixth and West Avenue
+
+- Added two office frontages, the diagonal corner, the stepped [West Sixth venues](docs/west-sixth-hill.md), four street approaches, the through alley, raised planting beds and 25 sign positions.
+- Independent checks covered 277,605 hard surface samples, 92 movement cases, 27 drives and 10 garage approach round trips. Compared 11,075 roof cells and 92 street grades with the 2017 flight.
+- Current patio enclosures, storefronts and the grade farther west remain uncertain. Physical phone and integrated graphics checks remain open.
+- Written in pull request 65 and brought onto the later city, where it replaces an earlier model of the bars. The bars carry their real names from the State's license register. Stop lines now follow the crown of the street everywhere.
+
 ## The courtyard between the county courthouses
 
 - Replaced the smooth mound east of the Woodmansee Plaza walk with [the steps, terrace, sign, planted bank and three ways through](docs/county.md#the-courtyard-between-the-two-courthouses). The jail now overhangs its planted strip, and the block at the east end of the skywalk stands on the ground.
@@ -32,7 +39,6 @@
 - Rebuilt [1,097 buildings](docs/uptown.md) from the 2017 roof survey, with models of the state offices, the Blanton Museum and its plaza, "Austin", the stadium, Moody Center, the LBJ Library and seven blocks of shops on the Drag. Added 4,847 surveyed trees, 919 paths and the Speedway walking street.
 - Twenty-three roof landings follow the surveyed roofs; older saves are moved to them.
 - Individual fronts in West Campus and the medical district, campus entrances and the order of shops on the Drag remain estimates.
-
 ## West Seventh and Rio Grande, package 0.2.34
 
 - Added [twelve buildings](docs/west-seventh-hill.md), nine stair runs, the sloping lot and four parking shelters. Returning roof visitors at 717 West Avenue now land on the flat annex.
