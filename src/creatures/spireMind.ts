@@ -671,7 +671,7 @@ function act(a: Arena, m: Zombie, t: Mark, move: string) {
     const spec = move === 'rake' ? k.rake : move === 'unfold' ? k.unfold : k.shove
     if (move === 'rake') a.cue('spire-swing', m)
     for (const p of a.players) {
-      if (p.hp <= 0 || p.inside || p.vehicle || Math.abs(p.y - m.y) > 1.8) continue
+      if (p.hp <= 0 || p.inside || p.vehicle || p.seat || Math.abs(p.y - m.y) > 1.8) continue
       const d = flat(m, p)
       if (d > spec.reach || (d > 0.8 && Math.abs(turn(toward(m, p) - m.yaw)) > (move === 'unfold' ? 0.3 : 0.95)) || !a.visible({ x: m.x, y: m.y + 1, z: m.z }, { x: p.x, y: p.y + 1, z: p.z })) continue
       a.cue('spire-hit', p)
@@ -750,7 +750,7 @@ function fly(a: Arena, m: Zombie) {
   m.speed = Math.hypot(n.vx, n.vz)
   if (!n.hitp && b.t > 0.1) {
     for (const p of a.players) {
-      if (p.hp <= 0 || p.inside || p.vehicle || Math.hypot(p.x - x, p.z - z) > 1.25 || Math.abs(p.y + 0.8 - y) > 1.5) continue
+      if (p.hp <= 0 || p.inside || p.vehicle || p.seat || Math.hypot(p.x - x, p.z - z) > 1.25 || Math.abs(p.y + 0.8 - y) > 1.5) continue
       n.hitp = 1
       a.hurt(p, k.leap.hit, m, 'spire')
       a.cue('spire-hit', p)

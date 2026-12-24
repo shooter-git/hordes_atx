@@ -41,6 +41,8 @@ Up to four people can share a run, with no account.
 2. Someone beside you can scan the QR code. For anyone else, send the link or read out the eight-character code.
 3. Friends open the link and join. Everyone needs the same version of the game, so reload if it says yours is older.
 
+**Ride together.** Most cars and trucks carry as many friends as they have seats for. Press **Use** at the door while a friend is driving. Everyone aboard can aim, shoot, reload and throw from their seat. If nobody is driving, a passenger who pushes forward takes the wheel.
+
 There’s no chat, and names come from a list. If whoever is running the game leaves, someone else carries it on. Whoever invited you can lock the room or remove a player.
 
 ## Controls

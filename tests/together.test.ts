@@ -204,6 +204,90 @@ test('a guest flies the balloon: their copy stays with the owner, who says what 
   }
 })
 
+test("a guest rides in the owner's car: a smooth ride, and shots leave from where they see", async () => {
+  type Hear = (body: unknown, from: string) => void
+  const ears = new Map<string, Map<string, Hear>>()
+  // Six ticks each way: about 200 ms there and back.
+  const wire: { at: number; go: () => void }[] = []
+  let now = 0
+  const portal = (id: string) => {
+    ears.set(id, new Map())
+    return {
+      me: { id },
+      session: {
+        players: [{ id: 'owner' }, { id: 'guest' }],
+        get: () => null,
+        set: async () => {},
+        onChange: () => {},
+        onPlayers: () => {},
+        on: (type: string, f: Hear) => ears.get(id)!.set(type, f),
+        send: (type: string, body: unknown, to: string) => {
+          const text = JSON.stringify(body)
+          wire.push({ at: now + 6, go: () => ears.get(to)?.get(type)?.(JSON.parse(text), id) })
+        },
+      },
+    } as unknown as Portal
+  }
+  const page = globalThis as { document?: unknown }
+  page.document = { documentElement: { classList: { toggle() {} } } }
+  try {
+    const mine = new Together(portal('owner'), () => 'runner')
+    const theirs = new Together(portal('guest'), () => 'runner')
+    const sim = await createSim(world, ['owner', 'guest'], 'runner')
+    const copy = await createSim(world, ['owner', 'guest'], 'runner')
+    const [car, twin] = [sim, copy].map((s) => {
+      s.state.infiltration = false
+      s.state.zombies = []
+      const v = s.state.vehicles.find((v) => v.name === 'Sedan')!,
+        c = s.state.sectors.find((a) => a.name === 'Congress')! as unknown as { x: number; z: number; yaw: number }
+      s.state.vehicles = [v]
+      Object.assign(v, { x: c.x, z: c.z, y: s.ground(c.x, c.z), yaw: c.yaw, driver: 'owner' })
+      Object.assign(s.state.players.owner, { x: v.x, y: v.y, z: v.z, vehicle: v.id, roof: '', inside: '' })
+      Object.assign(s.state.players.guest, { x: v.x + 2 * Math.cos(v.yaw), y: v.y, z: v.z + 2 * Math.sin(v.yaw), roof: '', inside: '' })
+      return () => s.state.vehicles[0]
+    })
+    mine.own(sim)
+    theirs.run = mine.run
+    theirs.follow(copy, mine.run!)
+    // Where the guest saw the car as they gave each command, and where it was when that was used.
+    const saw = new Map<number, { x: number; z: number }>()
+    let last = { x: twin().x, z: twin().z },
+      jolt = 0,
+      off = 0,
+      fast = 0,
+      was = 0
+    for (let i = 0; i < 60 * 8; i++, now++) {
+      for (const m of wire.splice(0).filter((m) => (m.at <= now ? (m.go(), false) : true))) wire.push(m)
+      copy.step(theirs.commands(copy, 'guest', i === 20 ? { use: true } : { yaw: 1 }))
+      const seq = (theirs as unknown as { seq: number }).seq
+      theirs.frame(copy, 'guest', [], 1 / 60)
+      saw.set(seq + 1, { x: twin().x, z: twin().z })
+      sim.step(mine.commands(sim, 'owner', i > 60 ? { forward: 1, right: 0.12 * Math.sin(i / 40) } : {}))
+      mine.frame(sim, 'owner', [], 1 / 60)
+      const speed = Math.hypot(twin().x - last.x, twin().z - last.z) * 60
+      last = { x: twin().x, z: twin().z }
+      if (i > 150 && car().speed > 5) {
+        jolt = Math.max(jolt, Math.abs(speed - was))
+        const used = (mine as unknown as { queues: Map<string, { seq: number }> }).queues.get('guest')!.seq,
+          then = saw.get(used)
+        if (then) off = Math.max(off, Math.hypot(then.x - car().x, then.z - car().z))
+        fast = Math.max(fast, car().speed)
+        const p = copy.state.players.guest
+        assert.ok(Math.hypot(p.x - twin().x, p.z - twin().z) < 1.3, 'in their seat')
+      }
+      was = speed
+    }
+    assert.equal(sim.state.players.guest.seat, car().id)
+    assert.equal(copy.state.players.guest.seat, car().id)
+    assert.ok(fast > 12, 'it went ' + fast)
+    // Drawn as it came, ten times a second, the car would stand still and leap 1.2 m.
+    assert.ok(jolt < fast * 0.35, `from one frame to the next its pace changed by ${jolt} at ${fast} m/s`)
+    assert.ok(off < 0.8, 'their view of the car was off by ' + off)
+  } finally {
+    delete page.document
+  }
+})
+
 test('an owner who steps away finds the run carried on, and comes back into it as they were', async () => {
   // A session that says who is present and keeps the run, as the relay does.
   type Hear = (body: unknown, from: string) => void

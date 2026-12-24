@@ -22,7 +22,7 @@ export const underfoot = (list: readonly Slick[] | undefined, p: Pos) =>
 
 /** How fast someone on foot goes where they stand. */
 export function pace(list: readonly Slick[] | undefined, p: Player) {
-  if (!list?.length || p.vehicle || p.inside) return 1
+  if (!list?.length || p.vehicle || p.seat || p.inside) return 1
   const under = underfoot(list, p)
   return under ? (slicks[under.kind]?.pace ?? 1) : 1
 }
@@ -35,7 +35,7 @@ export function fallout(sim: Simulation) {
     if (s.slicks.some((k) => k.left <= 0)) s.slicks = s.slicks.filter((k) => k.left > 0)
     if (s.tick % 12 === 0)
       for (const p of a.players) {
-        if (p.hp <= 0 || p.vehicle || p.inside) continue
+        if (p.hp <= 0 || p.vehicle || p.seat || p.inside) continue
         const dps = slicks[underfoot(s.slicks, p)?.kind ?? '']?.dps
         if (dps) p.hp = Math.max(0, p.hp - (dps * 12) / 60)
       }
@@ -63,7 +63,8 @@ function fly(sim: Simulation, h: Hurled) {
   const thrower = a.find(h.by).zombie
   for (const p of a.players) {
     if (p.hp <= 0 || p.inside || Math.abs(p.y + 0.9 - h.y) > 1.3 || Math.hypot(p.x - h.x, p.z - h.z) > r + 0.35) continue
-    const v = p.vehicle ? a.find(p.vehicle).vehicle : undefined
+    const ride = p.vehicle || p.seat,
+      v = ride ? a.find(ride).vehicle : undefined
     if (v) a.wreck(v, damage, p)
     else {
       p.hp = Math.max(0, p.hp - Math.min(h.hit, damage))

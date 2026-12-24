@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { cushion } from './seating'
 import { nightLight, softEdge, type ActorLight } from './actorLight'
 import { arsenal } from './arsenal'
 import { armoury } from './arsenalShade'
@@ -470,7 +471,8 @@ const chain = vec(),
   M = new T.Matrix4(),
   E = new T.Euler(),
   Q = new T.Quaternion(),
-  R = new T.Quaternion()
+  R = new T.Quaternion(),
+  upward = new T.Vector3(0, 1, 0)
 /** The knee or elbow of a limb from root to tip, bent toward `pole`. A tip out of reach is brought back. */
 export function bend(root: V3, tip: V3, a: number, b: number, pole: V3, mid: V3) {
   chain.subVectors(tip, root)
@@ -529,6 +531,7 @@ export type Scene = {
 
 export class Survivor extends T.Group {
   readonly gait = new Gait()
+  private settled = 0
   readonly look: Look
   readonly body: T.SkinnedMesh
   readonly arms = new Arms()
@@ -592,7 +595,7 @@ export class Survivor extends T.Group {
       hanging = rig === 'canopy'
     const wing = !!craft?.wing && p.vehicle === craft.id,
       basket = !!craft?.bag,
-      bench = !!p.seat && !basket && (craft?.name !== 'City bus' || p.y > craft.y + 2),
+      bench = !!p.seat && !basket,
       driving = !!p.vehicle && !wing && !basket
     const mode = p.hp <= 0 ? 'down' : wing ? 'wing' : driving ? 'drive' : bench ? 'bench' : falling ? 'fall' : hanging ? 'hang' : basket || p.seat ? 'ride' : 'foot'
     const afoot = mode === 'foot' || mode === 'ride' || mode === 'down'
@@ -639,7 +642,7 @@ export class Survivor extends T.Group {
       club = !!styles[name],
       toss = thrown(weapons[name]),
       pair = name === 'Propane tank' || name === 'Cinder block'
-    const busy = p.aim || p.reload > 0 || h.since < 0.9 || !!h.swing?.active,
+    const busy = bench || p.aim || p.reload > 0 || h.since < 0.9 || !!h.swing?.active,
       ahead = busy ? 1 : afoot && g.speed > 5.6 ? 0.3 : 0
     // Word of a shot comes with the shot: up with it at once.
     this.eager = this.eager < ahead ? Math.min(ahead, this.eager + dt / (h.since < 0.12 && !toss && !club ? 0.05 : 0.24)) : Math.max(ahead, this.eager - dt / 0.6)
@@ -663,10 +666,20 @@ export class Survivor extends T.Group {
       const [ahead = 0, eye = 1.46, aside = 0] = s.seat ?? []
       sit = 1
       hipY = 0.1
-      this.place(s, craft!, aside, eye - 0.86, -ahead + 0.06)
+      this.place(s, craft!, aside, cushion(craft!.name, eye), -ahead + 0.06)
     } else if (mode === 'bench') {
+      // Hips to the front of the vehicle, the back turning to where they look;
+      // past what a back can do they come round on the seat.
+      const [ahead = 0, height = 0.6, aside = 0] = s.seat ?? [],
+        round = turn(p.yaw - (craft?.yaw ?? p.yaw))
       sit = 1
-      hipY = 0.12
+      hipY = 0.1
+      hipTurn = this.settled = clamp(-round, -1.1, 1.1)
+      if (craft) {
+        this.place(s, craft, aside, height, -ahead + 0.06)
+        if (!s.model) this.rotation.set(0, -craft.yaw, 0, 'YXZ')
+        this.quaternion.multiply(R.setFromAxisAngle(upward, -round))
+      }
     } else if (wing) {
       const w = craft!.wing!
       sit = this.fly = damp(this.fly, w.landed ? 0 : 1, 7, dt)
@@ -1026,6 +1039,11 @@ export class Survivor extends T.Group {
     } else {
       tip.set(side * 0.13, mode === 'drive' ? -0.18 : -0.3, mode === 'drive' ? -0.62 : -0.44)
       tilt = mode === 'drive' ? -0.35 : 0
+      if (mode === 'bench') {
+        // Knees and feet stay with the hips while the back turns.
+        tip.applyAxisAngle(upward, -this.settled)
+        toe = this.settled
+      }
     }
     // The knee goes the way the toes and the hips point, between them.
     const way = grounded ? lerp(turn(g.hipYaw - yaw), toe, 0.5) : toe

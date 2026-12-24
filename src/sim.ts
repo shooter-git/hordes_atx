@@ -4,6 +4,7 @@ import { policeId } from './policeHqPlan'
 import { parkingLocal, parkingPoint } from './parkingSites'
 import { packedWing, powerWing, pad, shores, type Wing } from './paramotor'
 import { aloft, carried, changeOver, eyeIn, hands, openCraft, shoved, wingMode, wingModes } from './openCraft'
+import { berthOf, berths, cabined, seated, vacancy } from './seating'
 import { aboard, balloonName, balloonSpec, drift as float, envelopeHit, moored, mooring, stood, type Bag } from './balloon'
 import { bomb, gunAt, hung, manned, parked, placed, reel, rocket, tooLow, tube } from './balloonKits'
 import {guadStack} from './guadStackPlan'
@@ -58,7 +59,7 @@ export type Rig={phase:'freefall'|'deploy'|'canopy'|'down'|'spent',t:number,vx:n
 // flung: metres a second it is still being thrown at.
 // recoil: how far the last shots have lifted the view. strike: a swing on its
 // way, landing in t seconds, or a throw leaving the hand then.
-export type Player=Body & {held?:{by:string,at:Pos,grip:number,until:number,heave?:number,ledge?:boolean},flung?:{x:number,z:number},recoil?:Recoil,strike?:{t:number,name:string,assist?:boolean},seat?:string,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
+export type Player=Body & {held?:{by:string,at:Pos,grip:number,until:number,heave?:number,ledge?:boolean},flung?:{x:number,z:number},recoil?:Recoil,strike?:{t:number,name:string,assist?:boolean},seat?:string,berth?:number,fish?:number,rig?:Rig,carry?:string,perk?:string,role:Role,pitch:number,gear:Item[],slot:number,reload:number,cooldown:number,vehicle:string,kills:number,aim:boolean,vy:number,hurt:number,idle:number}
 // flesh: what is left of a body to feed on (1 when it falls). meal: the body
 // this one is feeding on. pile and rank: the climbing pile it is part of.
 // trek: where a migrating herd is bound.
@@ -193,8 +194,8 @@ const holder=(v:Vehicle):{kits?:Partial<Record<Kit,boolean>>,fitting?:{kit:Kit,b
 export const fitted=(v:Vehicle,k:Kit)=>!!holder(v).kits?.[k]
 // The Fire selections a ground vehicle's kits add, in kit order.
 export const vehicleModes=(v:Vehicle)=>kitIds.flatMap(k=>fitted(v,k)?modes[k]??[]:[])
-// Passenger seats: the armored bus carries four, the pedicab's added seat one.
-export const seats=(v:Vehicle)=>v.hp>0?(fitted(v,'fortress')?gear.fortress.seats:0)+(fitted(v,'armor')?gear.armor.riders:fitted(v,'seat')?gear.seat.riders:v.bag?balloonSpec.riders:0):0
+// Passenger seats, as the vehicle really has them (src/seating.ts).
+export const seats=(v:Vehicle)=>v.hp>0?v.bag?balloonSpec.riders:berths(v).length:0
 // The mariachi speaker is lobbed by hand like a cinder block.
 export const mounted:Record<string,Weapon>={[mariachi]:{kind:'throw',mag:1,reload:0,range:22,delay:.9,damage:0,radius:0,feed:false,speed:0,drag:.002},[thermite]:{kind:'fire',mag:6,reload:0,range:5000,delay:.45,damage:30,radius:2.5,feed:false,speed:0,drag:.004},M249:{kind:'shot',mag:200,reload:5.4,range:800,delay:.08,damage:57,radius:0,feed:false,speed:915,drag:.0013},
  // The balloon's: a 9 kg bottle let go to fall, and a rocket that bursts where
@@ -754,7 +755,7 @@ export class Simulation extends City{
   const anchor=(beside?s.players[beside]:undefined)??living[0]
   let spot:Pos,yaw:number,roof=''
   if(anchor&&anchor.hp>0){
-   const v=s.vehicles.find(a=>a.id===anchor.vehicle)
+   const v=s.vehicles.find(a=>a.id===(anchor.vehicle||anchor.seat))
    const near=v??anchor
    yaw=near.yaw
    const t=offset(near,yaw,-1.2,1.6)
@@ -777,7 +778,7 @@ export class Simulation extends City{
  /** Takes a player out of the run, out of any seat. */
  leave(id:string){
   const s=this.state
-  for(const v of s.vehicles)if(v.driver===id)v.driver=''
+  for(const v of s.vehicles)if(v.driver===id){v.driver='';if(!v.air&&!v.wing&&!v.bag)v.speed=0}
   delete s.players[id]
   this.stale=true
  }
@@ -1498,7 +1499,7 @@ export class Simulation extends City{
   // A passenger gets off; anything else waits until they do.
   const seat=p.seat?s.vehicles.find(a=>a.id===p.seat):undefined
   if(seat?.bag&&aloft(seat))return this.overboard(p,seat)
-  if(seat)return {label:'Get off '+(seat.bag?called(seat):'the '+seat.name),run:()=>this.alightSeat(p,seat)}
+  if(seat)return {label:!seat.bag&&!seat.driver?'Get out / move to drive':(cabined(seat,p)&&seat.name!=='City bus'?'Get out of ':'Get off ')+(seat.bag?called(seat):'the '+seat.name),run:()=>this.alightSeat(p,seat)}
   // An upgrade kit is carried to the aircraft and fitted there.
   const kit=s.pickups.find(a=>kitNames.has(a.name)&&a.inside===p.inside&&sameLevel(p,a)&&dist(p,a)<2.6)
   const canCollect=!p.roof||p.roof===countyGarage
@@ -1629,6 +1630,14 @@ export class Simulation extends City{
    const g=hullGap(a,p.x,p.z)
    if(g<gap&&(g<1.6||dist(p,a)<4)){car=a;gap=g}
   }
+  // A passenger seat in a vehicle someone else is driving, if that is nearer.
+  let bench:Vehicle|undefined,reach=Infinity
+  for(const a of s.vehicles){
+   if(!a.driver||seats(a)<=(a.riders?.length??0)||!sameLevel(p,a)||Math.abs(p.x-a.x)>8||Math.abs(p.z-a.z)>8)continue
+   const g=hullGap(a,p.x,p.z)
+   if(g<reach&&g<(fitted(a,'fortress')?gear.fortress.grab:1.6)){bench=a;reach=g}
+  }
+  if(bench&&reach<gap)car=undefined
   const tend=car?.bag&&this.groundCrew(p,car,car.bag)
   if(tend)return tend
   if(car)return {label:(car.air||car.wing||car.bag?'Fly ':'Drive ')+called(car),run:()=>{
@@ -1639,9 +1648,10 @@ export class Simulation extends City{
    Object.assign(p,at(car),{yaw:car.yaw,pitch:0})
    this.fx('enter',p,car.name)
   }}
-  // A passenger seat in a vehicle someone else is driving.
-  const bench=s.vehicles.find(a=>a.driver&&seats(a)>(a.riders?.length??0)&&sameLevel(p,a)&&Math.abs(p.x-a.x)<8&&Math.abs(p.z-a.z)<8&&hullGap(a,p.x,p.z)<(fitted(a,'fortress')?gear.fortress.grab:1.6))
   if(bench)return {label:'Ride in '+(bench.bag?called(bench):'the '+bench.name),run:()=>{
+   const berth=bench.bag?undefined:vacancy(bench,p,s.players)
+   if(berth===undefined)delete p.berth
+   else{p.berth=berth;p.yaw=bench.yaw;p.pitch=0}
    ;(bench.riders??=[]).push(p.id);p.seat=bench.id;p.vy=0;p.roof='';p.reload=0
    delete p.jumpFloor
    this.perch(p,bench)
@@ -1692,12 +1702,12 @@ export class Simulation extends City{
   }
   return {...at(v),y:here.inside?v.y:here.y,roof:here.inside?'':roofOf(here)}
  }
- private dismount(v:Vehicle){
+ private dismount(v:Vehicle,right=false){
   const spec=vehicles[v.name]
   // Try both sides first, then the corners and ends. Searching the whole
   // map for dry terrain can move a boater to the far shore or onto a bridge.
   for(const turn of [0,Math.PI,.62,-.62,Math.PI+.62,Math.PI-.62,Math.PI/2,-Math.PI/2]){
-   const a=offset(v,v.yaw+turn,0,-spec.r-1.1)
+   const a=offset(v,v.yaw+turn+(right?Math.PI:0),0,-spec.r-1.1)
    if(hullGap(v,a.x,a.z)<walker+.1||this.blocked(a.x,a.z,.4)||this.sweep(v,a.x-v.x,a.z-v.z,.35))continue
    if(!spec.water&&this.wet(a.x,a.z))continue
    a.y=spec.water&&this.water(a.x,a.z)?swimY:this.ground(a.x,a.z,v.y)
@@ -1741,7 +1751,7 @@ export class Simulation extends City{
     }
    }
    if(v)Object.assign(p,v.air||v.wing||v.bag?this.alight(v):this.dismount(v),{speed:0,vy:0})
-   p.vehicle='';delete p.seat;delete p.jumpFloor
+   p.vehicle='';delete p.seat;delete p.berth;delete p.jumpFloor
   }
  }
  // name and from: the weapon, and where the blow came from, for its force.
@@ -2912,6 +2922,14 @@ export class Simulation extends City{
    this.input(p,c)
    return
   }
+  // With nobody at the wheel, whoever reaches for the pedals first slides over.
+  if(seat&&!seat.bag&&!seat.driver&&!seat.slung&&Math.abs(c.forward??0)>.5){
+   seat.riders=seat.riders?.filter(id=>id!==p.id)
+   seat.driver=p.id;p.vehicle=seat.id;p.reload=0;p.aim=false
+   delete p.seat;delete p.berth
+   Object.assign(p,at(seat),{yaw:seat.yaw,pitch:0})
+   return
+  }
   if(c.use){const interaction=this.interaction(p);if(interaction&&!((openCraft(v)||seat?.bag)&&interaction.info)){interaction.run();return}}
   if(v?.bag){
    const gun=wingMode(v)==='rimgun'
@@ -2986,7 +3004,8 @@ export class Simulation extends City{
   }
   // A field medic heals three times as fast.
   if(!p.hurt&&s.tick%(p.perk==='medic'?4:12)===0)p.hp=Math.min(100,p.hp+1)
-  this.handle(p,c,!!seat?.bag)
+  // No room to swing a club in a cabin.
+  this.handle(p,c,!!seat?.bag||cabined(seat,p))
  }
  // Which weapon it is. strapped: seated in an open craft, with no room to
  // swing a club. False when there is nothing else to hold.
@@ -3688,28 +3707,24 @@ export class Simulation extends City{
   return best
  }
  private alightSeat(p:Player,v:Vehicle){
+  // Out of the door on their own side.
+  const right=(berthOf(v,p)?.at[2]??0)>0
   if(v.riders)v.riders=v.riders.filter(id=>id!==p.id)
-  delete p.seat
-  Object.assign(p,{speed:0,vy:0,roof:'',inside:''},v.bag?this.alight(v):this.dismount(v))
+  delete p.seat;delete p.berth
+  Object.assign(p,{speed:0,vy:0,roof:'',inside:''},v.bag?this.alight(v):this.dismount(v,right))
   delete p.jumpFloor
   this.fx('exit',p,v.name)
  }
- // A passenger rides in their seat: along the bus aisle, or the pedicab's bench.
+ // A passenger rides in their seat, or stands in the balloon's basket.
  private perch(p:Player,v:Vehicle){
-  if(v.bag){Object.assign(p,stood(v,p.id),{speed:0,vy:0,roof:'',inside:''});return}
-  let i=Math.max(0,v.riders?.indexOf(p.id)??0)
-  const bus=v.name==='City bus'
-  // The fortress deck's four railed seats come first, along the roof.
-  if(bus&&fitted(v,'fortress')){
-   if(i<gear.fortress.seats){
-    const a=offset(v,v.yaw,3.2-2.6*Math.floor(i/2),i%2?.7:-.7)
-    Object.assign(p,{x:a.x,z:a.z,y:v.y+gear.fortress.deck,speed:Math.abs(v.speed),vy:0,roof:'',inside:''})
-    return
-   }
-   i-=gear.fortress.seats
-  }
-  const a=bus?offset(v,v.yaw,1.5-1.9*Math.floor(i/2),i%2?.55:-.55):offset(v,v.yaw,-.85)
-  Object.assign(p,{x:a.x,z:a.z,y:v.y+(bus?.95:.45),speed:Math.abs(v.speed),vy:0,roof:'',inside:''})
+  Object.assign(p,v.bag?stood(v,p.id):seated(v,p),{speed:v.bag?0:Math.abs(v.speed),vy:0,roof:'',inside:''})
+ }
+ /** The places a vehicle has for passengers. */
+ berths(v:Vehicle){return berths(v)}
+ /** Puts a passenger back in their seat after their vehicle has been moved. */
+ settle(id:string){
+  const p=this.state.players[id],v=p?.seat?this.state.vehicles.find(a=>a.id===p.seat):undefined
+  if(p&&v)this.perch(p,v)
  }
  // ---- The winch ----
  // Hook the car or crate hanging below the aircraft, or let the load go.
