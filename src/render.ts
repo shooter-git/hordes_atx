@@ -39,6 +39,7 @@ import { Effects } from './effects'
 import { RoomCache } from './roomCache'
 import { vehicle, cockpit, seats } from './fleet'
 import { cabined, lap, stature } from './seating'
+import { Windows } from './windows'
 import { cabinReady, dressVehicle, driveCabin, fleetReady, loadFleet, sampler } from './fleetModel'
 import { Flight } from './flight'
 import { Hands, ammoCache, loadGear, pickup } from './gear'
@@ -99,6 +100,7 @@ export class GameView {
   props = new Map<string, T.Group>()
   private interiors = new RoomCache(this.scene)
   effects = new Effects()
+  private windows = new Windows()
   private flight = new Flight()
   private chutes = new Map<string, Parachute>()
   // The searchlight: a faint beam and a pool where it lands at every quality,
@@ -370,6 +372,7 @@ export class GameView {
         const o = prop(key, () => vehicle(v.name, v.id))
         dressVehicle(o, v, dist(p, v) / this.focus.scale, this.quality, night.value, this.elapsed, dt)
         dressKits(o, v, this.elapsed)
+        this.windows.dress(o, v)
         if (v.wing) {
           o.position.set(v.x, v.y, v.z)
           o.rotation.set(0, -v.yaw, v.hp ? 0 : .48)
@@ -501,6 +504,7 @@ export class GameView {
       const line = openCraft(v) || !p.vehicle ? sightLine(p) : p
       this.cabin.rotation.set(-line.pitch, line.yaw - v.yaw, 0, 'XYZ')
       this.cabin.position.set(0, Math.sin(this.elapsed * 15) * Math.min(0.018, Math.abs(v.speed) * 0.0009), 0)
+      this.windows.line(this.cabin, v, seats[v.name] ?? [0, 1.46])
       driveCabin(this.cabin, v, this.toSun.subVectors(this.sun.position, this.sun.target.position), night.value, dt)
       // It is modelled round the driver's eye: a passenger sees it from their own.
       if (!p.vehicle) {
@@ -884,6 +888,7 @@ export class GameView {
       this.sky.visible = false
       this.scene.background = murk.copy(fog.color)
     } else if (this.scene.background === murk) this.scene.background = null
+    this.windows.update(sim.state.vehicles, sim.state.players, events, dt, (at, out, whole) => this.effects.shatter(at, out, whole))
     const room = this.place(sim, p, dt)
     const lamps = room?.getObjectByName('lamps') as T.Mesh | undefined
     if (lamps) lamps.material = taken ? unlit : lit

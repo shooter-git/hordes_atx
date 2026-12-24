@@ -99,6 +99,14 @@ export class Effects extends T.Group {
   get load() {
     return { puffs: this.puffs.live, scars: this.scars.live, chips: this.chips.live, cases: this.brass.live + this.hulls.live }
   }
+  /** A vehicle's window going, or one round through its windscreen. */
+  shatter(at: { x: number; y: number; z: number }, out: { x: number; y: number; z: number }, whole: boolean) {
+    if (!this.stand) return
+    const p = V(at.x, at.y, at.z), n = V(out.x, out.y, out.z)
+    this.scraps(p, whole ? 30 : 7, 2.4, 0xc8e4ec, whole ? 0.034 : 0.018, n)
+    if (whole) this.scraps(p, 14, 1.6, 0xa9cdd6, 0.026, n.negate())
+    this.heard.push({ name: 'strike-glass', at: p, gain: whole ? 1.7 : 0.7 })
+  }
   private rang(at: T.Vector3, name: string) {
     if (this.heard.length < 4) this.heard.push({ name, at: at.clone(), gain: 0.3 })
   }

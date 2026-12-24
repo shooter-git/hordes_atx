@@ -98,7 +98,7 @@ for (const entry of wanted.length ? wanted : Object.keys(scenes)) {
       hud.style.visibility = 'hidden'
       hands.update = () => (hands.visible = false)
       for (let i = 0; i < n; i++) {
-        atx.game.draw(sim, eye, 1 / 60, [])
+        atx.game.draw(sim, eye, 1 / 60, window.bang?.splice(0) ?? [])
         if (i < 2 && n < 9) await atx.skyline().catch(() => {})
       }
       hands.update = update

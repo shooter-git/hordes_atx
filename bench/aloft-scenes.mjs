@@ -444,6 +444,64 @@ export const scenes = {
     seconds: 22,
   },
   'ally-arms': { begin: allies(10), shots: {}, film: allyFilm(allyArms, 0), seconds: 21 },
+  // Shooting from a car, a bus and a pod: a door's window goes down, fixed
+  // glass bursts, a windscreen cracks and then drops out.
+  'ally-windows': {
+    begin: `(async () => { await ${allies(10)}
+      const lead = mates[0], here = { x: lead.x, y: ground, z: lead.z }, all = S.vehicles
+      window.bang = []
+      window.ride = (name, seats) => {
+        const v = { ...structuredClone(all.find((a) => a.name === name) ?? { ...all.find((a) => a.name === 'Sedan'), name }), id: 'ride ' + name + Math.random(), ...here, yaw: 0, driver: mates[0].id, speed: 0, hp: 100, riders: [] }
+        S.vehicles = [v]
+        for (const m of mates) { delete m.seat; delete m.berth; m.vehicle = ''; m.y = -50; m.aim = false }
+        mates[0].vehicle = v.id; Object.assign(mates[0], { x: v.x, y: v.y, z: v.z, yaw: 0 })
+        seats.forEach(([berth, gun], i) => { const m = mates[i + 1]; Object.assign(m, { seat: v.id, berth, pitch: 0, gear: [{ name: gun, ammo: 9, reserve: 9 }], slot: 0 }); v.riders.push(m.id) })
+        window.car = v
+      }
+      window.turnTo = (i, round, pitch = 0) => { const m = mates[i + 1]; Object.assign(m, { yaw: car.yaw + round, pitch }); atx.sim.settle(m.id) }
+      window.fire = (i) => { const m = mates[i + 1]; bang.push({ type: 'shot', id: m.id, name: m.gear[0].name, x: m.x, y: m.y, z: m.z }) }
+      window.view = (r, u, h, y = 1.1, n = 1, ur = 0) => look(car.x + r, car.y + h, car.z - u, car.x + ur, car.y + y, car.z, n) })()`,
+    shots: {
+      up: '(ride("Sedan", [[0, "Rifle"], [2, "Pistol"]]), turnTo(0, 0.7), turnTo(1, 1.2), view(3, 1.6, 1.5, 1, 9))',
+      half: 'view(3, 1.6, 1.5, 1, 32)',
+      down: 'view(3, 1.6, 1.5, 1, 60)',
+      crack: '(turnTo(0, 0), fire(0), view(1.5, 3.4, 1.7, 1.1, 6))',
+      out: '(fire(0), view(1.5, 3.4, 1.7, 1.1, 10))',
+      burst: '(ride("City bus", [[1, "Rifle"], [3, "Pistol"]]), turnTo(0, 1.35), turnTo(1, 1.5), (async () => { await view(5, 1.5, 2.2, 1.9, 40); fire(0); await view(5, 1.5, 2.2, 1.9, 7) })())',
+      after: 'view(5, 1.5, 2.2, 1.9, 60)',
+      pod: '(ride("Zoox", [[1, "Rifle"]]), turnTo(0, 1.3), (async () => { await view(3.4, 1.2, 1.6, 1.1, 40); fire(0); await view(3.4, 1.2, 1.6, 1.1, 60) })())',
+      truck: '(ride("Fire truck", [[0, "Rifle"], [2, "Shotgun"]]), turnTo(0, 0.9), turnTo(1, 1.4), view(4.6, 5, 2.4, 1.9, 100))',
+      mine: '(ride("Sedan", []), window.sit = (berth, round, shots, n) => { Object.assign(P, { seat: car.id, berth, vehicle: "", roof: "", inside: "", yaw: car.yaw + round, pitch: 0, hp: 100 }); if (!car.riders.includes(P.id)) car.riders.push(P.id); atx.sim.settle(P.id); for (let i = 0; i < n; i++) atx.game.draw(atx.sim, P, 1 / 60, i === n - 8 && shots ? [{ type: "shot", id: P.id, name: P.gear[P.slot].name, x: P.x, y: P.y, z: P.z }] : []) }, sit(0, 0.1, 1, 30))',
+      'mine-out': 'sit(0, 0.1, 1, 30)',
+      'mine-side': 'sit(0, 1.3, 0, 90)',
+      'mine-pod': '(delete P.seat, ride("Zoox", []), sit(1, 0.9, 0, 30))',
+      'mine-pod-out': '(sit(1, 1.3, 1, 30), sit(1, 0.9, 0, 30), delete P.seat)',
+      trooper: '(ride("State trooper SUV", [[0, "Rifle"], [2, "Shotgun"], [1, "Pistol"]]), turnTo(0, 0.4), turnTo(1, 2.2), turnTo(2, -1.4), view(3.4, 0.6, 1.8, 1.2, 100))',
+    },
+    film: async (t) => {
+      const f = Math.round(t * 30), every = (a, b, n) => t >= a && t < b && (f - Math.round(a * 30)) % n === 0
+      if (f === 0) ride('Sedan', [[0, 'Rifle'], [2, 'Pistol']])
+      if (t < 6) {
+        turnTo(0, 0.2 + 1.1 * Math.min(1, Math.max(0, (t - 1.4) / 0.6)))
+        turnTo(1, 1.2 + 0.25 * Math.sin(t))
+        if (every(2.6, 5.4, 5)) fire(0)
+        if (every(3.4, 5.6, 14)) fire(1)
+        return view(3.1, 1.5 - 0.12 * t, 1.5, 1.05, 2)
+      }
+      if (t < 9.6) {
+        turnTo(0, 0.04)
+        if (every(7, 9.2, t < 7.9 ? 27 : 12)) fire(0)
+        return view(1.7, 3.3, 1.65, 1.15, 2)
+      }
+      if (f === Math.round(9.6 * 30)) ride('City bus', [[1, 'Rifle'], [3, 'Pistol']])
+      turnTo(0, 1.35)
+      turnTo(1, 1.5)
+      if (every(10.8, 13.4, 5)) fire(0)
+      if (every(11.8, 13.6, 14)) fire(1)
+      return view(4.6, 1.2, 2.2, 1.9, 2)
+    },
+    seconds: 14.5,
+  },
   // One of them turning on the spot, from a camera that stays put: slowly,
   // briskly the other way, about face, then only looking around.
   'ally-turn': {

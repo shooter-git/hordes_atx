@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { cushion } from './seating'
+import { cabined, cushion } from './seating'
 import { nightLight, softEdge, type ActorLight } from './actorLight'
 import { arsenal } from './arsenal'
 import { armoury } from './arsenalShade'
@@ -695,6 +695,11 @@ export class Survivor extends T.Group {
       sit = 1
       hipY = 0.1
       hipTurn = this.settled = clamp(-round, -1.1, 1.1)
+      // Beside a wall the legs stay ahead of them, however far the hips come round.
+      if (cabined(craft, p)) {
+        const wall = Math.sign(aside)
+        this.settled = -round + wall * clamp(wall * (round + hipTurn), -0.9, 0.04)
+      }
       if (craft) {
         this.place(s, craft, aside, height, -ahead + 0.06)
         if (!s.model) this.rotation.set(0, -craft.yaw, 0, 'YXZ')
