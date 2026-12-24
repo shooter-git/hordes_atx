@@ -4,78 +4,62 @@ import { nightLight, softEdge, type ActorLight } from './actorLight'
 import { arsenal } from './arsenal'
 import { armoury } from './arsenalShade'
 import type { Carry } from './carry'
-import { portraits, portraitStrength } from './complexion'
 import type { Fit } from './fit'
 import { free } from './free'
-import { ankle as sole, Gait } from './gait'
+import { Gait, type Build } from './gait'
 import { glove } from './gloves'
-import { compacts, hip, run as running } from './handling'
+import { compacts, hip, Spring } from './handling'
 import { Hands } from './hands'
-import { readBodies, sculptedBones, type Bodies } from './infected'
 import { eyeIn } from './openCraft'
 import { personOf, type Look } from './people'
 import { download, sheet as unpack, unpacker } from './sheets'
 import { thrown, weapons, type Player, type Sfx, type Vehicle } from './sim'
-import { styles } from './strikes'
+import { stance, styles, type Stance } from './strikes'
 
 // The other players, seen from outside: living people with the weapon they
 // carry in both hands (docs/survivors.md). Fetched once somebody else is there.
 //
-// The clothes and heads come from pipeline/survivors and are dyed here. Their
-// faces are the photographs the infected use, and their gloves, weapons and the
-// handling of them are the first person's own, so every grip fits. What is new
-// is the body between: feet that stay where they are put (src/gait.ts), and
-// arms and legs bent to reach what they hold and stand on.
+// Six whole people come from pipeline/survivors, each with a skeleton of their
+// own, and are dyed here. Their gloves, weapons and the handling of them are the
+// first person's own, so every grip fits. What is new is the body between: feet
+// that stay where they are put (src/gait.ts), arms and legs bent to reach what
+// they hold and stand on, and a back, neck, eyes and lids that go along.
 
 const { clamp, lerp, smoothstep } = T.MathUtils
 type V3 = T.Vector3
 const vec = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 
 // ---- Files ----
-type Faces = { count: number; stride: number; vertices: number; at: [number, number][] }
-type Kit = { bodies: Bodies; heads: { shift: Float32Array; hair: Uint8Array; seen: Uint8Array }[]; material: T.MeshStandardMaterial }
-let kit: Kit | undefined
+type Span = [offset: number, length: number]
+type Level = { vertices: number; indices: number; /** Without what is on their back. */ bare: number; v: Span; i: Span }
+type Entry = { parts: string[]; bones: [number, number, number][]; hands: [number, number, number][]; feet: number[]; full: Level; less: Level }
+type File = { stride: number; scale: number; people: Entry[]; data: Uint8Array; decoder: Decoder }
+type Decoder = {
+  decodeGltfBuffer(target: Uint8Array, count: number, size: number, source: Uint8Array, mode: string, filter?: string): void
+}
+let kit: { file: File; material: T.MeshStandardMaterial } | undefined
 let loading: Promise<boolean> | undefined
 const base = () => new URL('models/survivors/', new URL(import.meta.env.BASE_URL, document.baseURI)).href
-type Decoder = Parameters<typeof readBodies>[2]
 
-/** Unpack survivors.bin (pipeline/survivors/pack.mjs). */
-export function readSurvivors(file: ArrayBuffer, decoder: Decoder) {
-  const bodies = readBodies(file, false, decoder),
-    less = readBodies(file, true, decoder)
+/** Open survivors.bin (pipeline/survivors/pack.mjs). Nobody is unpacked until they are met. */
+export function readSurvivors(file: ArrayBuffer, decoder: Decoder): File {
   const size = new DataView(file).getUint32(0, true)
-  const { faces } = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, size))) as { faces: Faces }
-  const heads = faces.at.map(([offset, length]) => {
-    const raw = new Uint8Array(faces.vertices * faces.stride)
-    decoder.decodeGltfBuffer(raw, faces.vertices, faces.stride, new Uint8Array(file, 4 + size + offset, length), 'ATTRIBUTES')
-    const v = new DataView(raw.buffer),
-      shift = new Float32Array(faces.vertices * 3),
-      hair = new Uint8Array(faces.vertices),
-      seen = new Uint8Array(faces.vertices)
-    for (let i = 0; i < faces.vertices; i++) {
-      for (let a = 0; a < 3; a++) shift[i * 3 + a] = v.getInt16(i * 8 + a * 2, true) / 4000
-      hair[i] = raw[i * 8 + 6]
-      seen[i] = raw[i * 8 + 7]
-    }
-    return { shift, hair, seen }
-  })
-  // The nearer and the further copy share their corners: keep the second's list.
-  for (const [name, b] of bodies) b.geometry.userData.less = less.get(name)!.geometry.index
-  return { bodies, heads }
+  const head = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, size))) as Omit<File, 'data' | 'decoder'>
+  return { ...head, data: new Uint8Array(file, 4 + size), decoder }
 }
 
 export const survivorsReady = () => !!kit
 export function loadSurvivors(renderer: T.WebGLRenderer, light: ActorLight, small: boolean) {
   if (typeof document === 'undefined') return Promise.resolve(false)
   loading ??= (async () => {
-    const [{ MeshoptDecoder }, loader, file] = await Promise.all([import('three/addons/libs/meshopt_decoder.module.js'), unpacker(renderer), download(base() + 'survivors.bin')])
+    const [{ MeshoptDecoder }, loader, bytes] = await Promise.all([import('three/addons/libs/meshopt_decoder.module.js'), unpacker(renderer), download(base() + 'survivors.bin')])
     await MeshoptDecoder.ready
-    const parts = readSurvivors(file, MeshoptDecoder)
-    free(new Uint8Array(file))
+    const file = readSurvivors(bytes, MeshoptDecoder)
     const map = await unpack(loader, base() + 'survivors-color.ktx2', true, small)
+    const skins = await unpack(loader, base() + 'survivors-skin.ktx2', true, small)
     const normalMap = await unpack(loader, base() + 'survivors-normal.ktx2', false, small)
     loader.dispose()
-    kit = { ...parts, material: cloth(light, map, normalMap) }
+    kit = { file, material: cloth(light, map, skins, normalMap) }
     return true
   })().catch((e) => {
     console.warn('The survivors failed to load', e)
@@ -86,41 +70,45 @@ export function loadSurvivors(renderer: T.WebGLRenderer, light: ActorLight, smal
   return loading
 }
 /** For benches and tests, which read the files themselves. */
-export function useSurvivors(parts: ReturnType<typeof readSurvivors>, light: ActorLight, map: T.Texture | null = null, normalMap: T.Texture | null = null) {
-  kit = { ...parts, material: cloth(light, map, normalMap) }
+export function useSurvivors(file: File, light: ActorLight, map: T.Texture | null = null, skins: T.Texture | null = null, normalMap: T.Texture | null = null) {
+  built.clear()
+  kit = { file, material: cloth(light, map, skins, normalMap) }
 }
 
-function cloth(light: ActorLight, map: T.Texture | null, normalMap: T.Texture | null) {
-  // Hems and cuffs are one layer thick: both sides of them show.
+function cloth(light: ActorLight, map: T.Texture | null, skins: T.Texture | null, normalMap: T.Texture | null) {
+  // Hems, cuffs and hair are one layer thick: both sides of them show.
   const mat = new T.MeshStandardMaterial({ vertexColors: true, map, normalMap, metalness: 0, side: T.DoubleSide, shadowSide: T.DoubleSide })
   mat.normalScale.set(1, -1)
-  mat.customProgramCacheKey = () => 'survivors-v1'
+  mat.customProgramCacheKey = () => 'survivors-v2'
+  const skin = { value: skins }
   mat.onBeforeCompile = (s) => {
     light.lend(s.uniforms)
-    s.uniforms.portraits = portraits
-    s.uniforms.portraitStrength = portraitStrength
-    s.vertexShader = 'attribute vec3 visage;varying vec3 vVisage;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvVisage=visage;')
+    s.uniforms.skins = skin
+    s.vertexShader = 'attribute float kind;varying float vKind;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvKind=kind;')
+      // Webbing lies on cloth that folds under it: it wins by three centimetres.
+      .replace('#include <project_vertex>', '#include <project_vertex>\nif(kind>3.5){vec4 nearer=projectionMatrix*(mvPosition+vec4(0.,0.,.03,0.));gl_Position.z=nearer.z/nearer.w*gl_Position.w;}')
     s.fragmentShader =
-      'uniform sampler2D actorLamps,portraits;uniform float actorNight,portraitStrength;varying vec3 vVisage;\n' +
+      'uniform sampler2D actorLamps,skins;uniform float actorNight;varying float vKind;\n' +
       s.fragmentShader
         .replace(
           '#include <color_fragment>',
           `
-// Only the team's band is painted in colour. It keeps it; the rest takes the
-// dye, up to the very edge between the two.
-vec3 team = vec3(.021,.604,.485);
-vec3 band = team*clamp((sampledDiffuseColor.g-sampledDiffuseColor.r)/(team.g-team.r)*1.04-.03,0.,1.);
-diffuseColor.rgb = max(sampledDiffuseColor.rgb-band,0.)*vColor.rgb+band;
+// What a corner is: 0 cloth, 1 skin and eyes, 2 hair, 3 plain colour, 4 webbing.
+#ifdef USE_MAP
+if (vKind > 3.5) diffuseColor.rgb *= 2.;
+else if (vKind > 2.5) diffuseColor.rgb = vec3(1.);
+else if (vKind > 1.5) {
+  // Locks are painted light on black, and the black is not there.
+  if (sampledDiffuseColor.g < .14) discard;
+  diffuseColor.rgb = vec3((max(sampledDiffuseColor.g,.46)-.17)*1.9);
+} else if (vKind > .5) diffuseColor.rgb = texture2D(skins,vMapUv).rgb;
+else diffuseColor.rgb *= 2.;
+#endif
+diffuseColor.rgb *= vColor.rgb;
 diffuseColor.a = 1.;
-float face = vVisage.z*portraitStrength;
-if(face > .004) {
-  vec3 photo = texture2D(portraits,vVisage.xy).rgb;
-  // The studio's grey wall beside the cheeks is no part of the face.
-  face *= smoothstep(-.012,.014,photo.r-photo.b);
-  diffuseColor.rgb = mix(diffuseColor.rgb, photo*(.8+.2*sampledDiffuseColor.g), face);
-}
 `
         )
+        .replace('#include <normal_fragment_maps>', 'vec3 unmarked = normal;\n#include <normal_fragment_maps>\nif (vKind > .5 && vKind < 3.5) normal = unmarked;')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vColor.a;')
         .replace('#include <opaque_fragment>', softEdge + nightLight)
   }
@@ -128,185 +116,132 @@ if(face > .004) {
 }
 
 // ---- One person's body ----
-// Where each photograph's middle and eye line lie (src/complexion.ts), and how
-// large a pixel of it is on a head, in metres.
-const middles = [258, 258, 257, 259, 257, 256],
-  eyelines = [193, 199, 192, 192, 199, 181]
-const pixel = 0.000492,
-  eyeY = 1.64
-// Half the width of a photographed face, in its pixels, so far below the eyes.
-function outline(down: number) {
-  const at = [[-140, 96], [-60, 112], [40, 112], [110, 104], [165, 92], [210, 72], [250, 44]]
-  let i = 1
-  while (i < at.length - 1 && at[i][0] < down) i++
-  const [y, w] = at[i - 1],
-    [Y, W] = at[i]
-  return lerp(w, W, clamp((down - y) / (Y - y), 0, 1))
+// What each part is made of and dyed with, and how rough it is.
+const parts: Record<string, { kind: number; rough: number; dye?: (l: Look) => number }> = {
+  skin: { kind: 1, rough: 0.55 },
+  eyes: { kind: 1, rough: 0.12 },
+  arms: { kind: 1, rough: 0.6 },
+  hair: { kind: 2, rough: 0.72, dye: (l) => l.hair },
+  top: { kind: 0, rough: 0.92, dye: (l) => l.dyes.top },
+  under: { kind: 0, rough: 0.9, dye: (l) => l.dyes.under },
+  bottom: { kind: 0, rough: 0.92, dye: (l) => l.dyes.bottom },
+  boots: { kind: 0, rough: 0.6, dye: (l) => l.dyes.boots },
+  hat: { kind: 0, rough: 0.9, dye: (l) => l.dyes.hat },
+  webbing: { kind: 4, rough: 0.82, dye: (l) => l.dyes.webbing },
+  pack: { kind: 0, rough: 0.9, dye: (l) => l.dyes.pack },
+  metal: { kind: 3, rough: 0.38, dye: () => 0x6e6a62 },
+  team: { kind: 3, rough: 0.7, dye: () => 0x28ccb9 },
 }
-const rough: Record<string, number> = { head: 0.56, forearms: 0.56, boots: 0.62, armour: 0.8, straps: 0.8, cap: 0.88, tail: 0.6 }
-type Built = { geometry: T.BufferGeometry; shoulder: number; near: number; packed: number; less: number; lessPacked: number }
+/** Where each bone turns in the pose the body was made in, and what follows from it. */
+type Rig = {
+  at: V3[]
+  off: V3[]
+  hands: V3[]
+  build: Build
+  thigh: number
+  shin: number
+  upper: number
+  fore: number
+  /** Against a man of 1.77 m. */
+  size: number
+  rests: { thigh: T.Quaternion[]; shin: T.Quaternion[]; upper: T.Quaternion[]; fore: T.Quaternion[]; foot: T.Quaternion[]; collar: V3[] }
+}
+type Built = { near?: Mesh; far: Mesh; rig: Rig }
+type Mesh = { geometry: T.BufferGeometry; whole: number; bare: number }
 const built = new Map<string, Built>()
 const tone = new T.Color(),
-  second = new T.Color()
+  grey = new T.Color()
 
-function bodyFor(look: Look): Built {
+function unpacked(file: File, who: Entry, level: Level, look: Look): Mesh {
+  const n = level.vertices,
+    raw = new Uint8Array(n * file.stride),
+    index = new Uint8Array(level.indices * 2)
+  const from = ([offset, length]: Span) => file.data.subarray(offset, offset + length)
+  file.decoder.decodeGltfBuffer(raw, n, file.stride, from(level.v), 'ATTRIBUTES')
+  file.decoder.decodeGltfBuffer(index, level.indices, 2, from(level.i), 'TRIANGLES')
+  const v = new DataView(raw.buffer)
+  const position = new Float32Array(n * 3),
+    normal = new Int8Array(n * 4),
+    uv = new Uint16Array(n * 2),
+    joint = new Uint8Array(n * 4),
+    weight = new Uint8Array(n * 4),
+    color = new Uint16Array(n * 4),
+    kind = new Uint8Array(n)
+  const dyes = who.parts.map((name) => {
+    const p = parts[name],
+      hex = p.dye?.(look)
+    tone.setHex(hex ?? 0xffffff)
+    // Months outdoors have taken the edge off every dye.
+    if (hex !== undefined && p.kind % 4 === 0) tone.lerp(grey.setScalar(0.3 * tone.r + 0.59 * tone.g + 0.11 * tone.b), 0.18)
+    return [tone.r * 65535, tone.g * 65535, tone.b * 65535, p.rough * 65535, p.kind]
+  })
+  for (let i = 0; i < n; i++) {
+    const o = i * file.stride,
+      dye = dyes[v.getUint16(o + 6, true)]
+    for (let a = 0; a < 3; a++) position[i * 3 + a] = v.getInt16(o + a * 2, true) * file.scale
+    for (let a = 0; a < 4; a++) {
+      if (a < 3) normal[i * 4 + a] = v.getInt8(o + 8 + a)
+      joint[i * 4 + a] = raw[o + 16 + a]
+      weight[i * 4 + a] = raw[o + 20 + a]
+      color[i * 4 + a] = dye[a]
+    }
+    kind[i] = dye[4]
+    uv[i * 2] = v.getUint16(o + 12, true)
+    uv[i * 2 + 1] = v.getUint16(o + 14, true)
+  }
+  const g = new T.BufferGeometry()
+  g.setAttribute('position', new T.BufferAttribute(position, 3))
+  g.setAttribute('normal', new T.BufferAttribute(normal, 4, true))
+  g.setAttribute('uv', new T.BufferAttribute(uv, 2, true))
+  g.setAttribute('skinIndex', new T.BufferAttribute(joint, 4))
+  g.setAttribute('skinWeight', new T.BufferAttribute(weight, 4, true))
+  g.setAttribute('color', new T.BufferAttribute(color, 4, true))
+  g.setAttribute('kind', new T.BufferAttribute(kind, 1))
+  g.setIndex(new T.BufferAttribute(new Uint16Array(index.buffer), 1))
+  free(raw)
+  return { geometry: g, whole: level.indices, bare: level.bare }
+}
+function rigOf(e: Entry): Rig {
+  const at = e.bones.map((b) => vec(...b)),
+    hands = e.hands.map((b) => vec(...b)),
+    off = at.map((p, i) => (parents[i] < 0 ? p.clone() : p.clone().sub(at[parents[i]])))
+  const way = (a: V3, b: V3) => b.clone().sub(a).normalize(),
+    far = (a: number, b: number) => at[a].distanceTo(at[b])
+  const side = [0, 1],
+    limb = (i: number) => 3 + 4 * i
+  const ahead = vec(1, 0, 0)
+  const elbow = side.map((i) => way(at[limb(i)], at[limb(i) + 1]).cross(way(at[limb(i) + 1], hands[i])).normalize())
+  const [sole, ball, heel] = e.feet
+  const thigh = far(9, 10),
+    shin = far(10, 12)
+  return {
+    at, off, hands, thigh, shin,
+    upper: far(7, 8),
+    fore: at[8].distanceTo(hands[1]),
+    size: (thigh + shin + sole) / 0.972,
+    build: { leg: thigh + shin, ankle: sole, ball, heel, half: at[9].x },
+    rests: {
+      thigh: side.map((i) => basis(way(at[5 + 4 * i], at[6 + 4 * i]), ahead, new T.Quaternion()).invert()),
+      shin: side.map((i) => basis(way(at[6 + 4 * i], at[11 + i]), ahead, new T.Quaternion()).invert()),
+      upper: side.map((i) => basis(way(at[limb(i)], at[limb(i) + 1]), elbow[i], new T.Quaternion()).invert()),
+      fore: side.map((i) => basis(way(at[limb(i) + 1], hands[i]), elbow[i], new T.Quaternion()).invert()),
+      foot: side.map((i) => {
+        const d = off[18 + i]
+        return new T.Quaternion().setFromAxisAngle(upward, Math.atan2(d.x, -d.z))
+      }),
+      collar: side.map((i) => off[3 + 4 * i].clone().normalize()),
+    },
+  }
+}
+function bodyFor(look: Look, small: boolean): Built {
   const key = JSON.stringify([look.index, look.dyes])
   let b = built.get(key)
-  if (b) return b
-  const { bodies, heads } = kit!
-  const names = ['head_head', 'bottom_lower', 'boots_lower', 'top_' + look.top, 'collar_' + look.top]
-  if (look.top === 'hoodie') names.push('armour_hoodie')
-  if (look.top === 'shirt') names.push('forearms_shirt')
-  if (look.hat) names.push(`${look.hat}_${look.hat}`)
-  if (look.tail) names.push('tail_tail')
-  // What sits on the back comes last, to be left out in a seat or a harness.
-  names.push(look.top === 'hoodie' ? 'pack_pack' : 'straps_' + look.top)
-  if (look.top !== 'hoodie') names.push('pack_pack')
-  const parts = names.flatMap((name) => {
-    const [part] = name.split('_'),
-      body = bodies.get(name)!
-    const one = { part, body, mirror: false }
-    return part === 'bottom' || part === 'boots' ? [one, { ...one, mirror: true }] : [one]
-  })
-  const count = parts.reduce((n, p) => n + p.body.geometry.attributes.position.count, 0)
-  const position = new Float32Array(count * 3),
-    normal = new Int8Array(count * 4),
-    uv = new Uint16Array(count * 2),
-    joint = new Uint8Array(count * 4),
-    weight = new Uint8Array(count * 4),
-    color = new Uint16Array(count * 4),
-    visage = new Float32Array(count * 3)
-  const near: number[] = [],
-    far: number[] = []
-  let at = 0,
-    packed = 0,
-    lessPacked = 0
-  const { dyes } = look
-  const hue: Record<string, number> = { head: look.skin, forearms: look.skin, bottom: dyes.bottom, boots: dyes.boots, top: dyes.top, collar: dyes.top, armour: dyes.webbing, straps: dyes.webbing, pack: dyes.pack, cap: dyes.hat, beanie: dyes.hat, tail: look.hair }
-  for (const { part, body, mirror } of parts) {
-    const g = body.geometry,
-      n = g.attributes.position.count,
-      a = g.attributes
-    if (part === 'straps' || part === 'pack') {
-      packed ||= near.length
-      lessPacked ||= far.length
-    }
-    position.set(a.position.array, at * 3)
-    normal.set(a.normal.array, at * 4)
-    uv.set(a.uv.array, at * 2)
-    joint.set(a.skinIndex.array, at * 4)
-    weight.set(a.skinWeight.array, at * 4)
-    if (mirror)
-      for (let i = at; i < at + n; i++) {
-        position[i * 3] *= -1
-        normal[i * 4] *= -1
-        for (let k = i * 4; k < i * 4 + 4; k++) joint[k] = joint[k] === 9 ? 5 : joint[k] === 10 ? 6 : joint[k] === 12 ? 11 : joint[k]
-      }
-    tone.setHex(hue[part])
-    // Months outdoors have taken the edge off every dye.
-    if (hue[part] !== look.skin && hue[part] !== look.hair) tone.lerp(second.setScalar(0.3 * tone.r + 0.59 * tone.g + 0.11 * tone.b), 0.3)
-    const shine = Math.round((rough[part] ?? 0.93) * 65535)
-    const head = part === 'head' ? heads[look.face] : undefined
-    if (head) {
-      for (let i = 0; i < n * 3; i++) position[at * 3 + i] += head.shift[i]
-      if (look.hat) pressed(position, at, n)
-    }
-    second.setHex(look.hair)
-    for (let i = 0; i < n; i++) {
-      const h = head ? smoothstep(head.hair[i] / 248, 0.12, 0.7) : 0
-      color[(at + i) * 4] = lerp(tone.r, second.r, h) * 65535
-      color[(at + i) * 4 + 1] = lerp(tone.g, second.g, h) * 65535
-      color[(at + i) * 4 + 2] = lerp(tone.b, second.b, h) * 65535
-      color[(at + i) * 4 + 3] = shine + h * 12000
-      if (!head) continue
-      const o = (at + i) * 3
-      // The head is wider than the photograph's face: past its outline would lie
-      // the ear, the shadow under the jaw and the wall behind.
-      const down = (eyeY - position[o + 1]) / pixel,
-        wide = outline(down),
-        across = Math.abs(position[o]) / pixel
-      visage[o] = ((look.face % 3) * 512 + middles[look.face] + Math.sign(position[o]) * (across < wide * 0.7 ? across : wide * (1 - 0.3 * Math.exp(-(across / wide - 0.7) / 0.3)))) / 1536
-      visage[o + 1] = (Math.floor(look.face / 3) * 512 + eyelines[look.face] + down) / 1024
-      visage[o + 2] = head.seen[i] / 248
-    }
-    for (const [list, index] of [[near, g.index!], [far, g.userData.less as T.BufferAttribute]] as const) {
-      const s = index.array
-      for (let i = 0; i < s.length; i += 3) list.push(at + s[i], at + s[i + (mirror ? 2 : 1)], at + s[i + (mirror ? 1 : 2)])
-    }
-    if (head) smooth(position, normal, visage, g.index!.array, at, n)
-    at += n
-  }
-  const geometry = new T.BufferGeometry()
-  geometry.setAttribute('position', new T.BufferAttribute(position, 3))
-  geometry.setAttribute('normal', new T.BufferAttribute(normal, 4, true))
-  geometry.setAttribute('uv', new T.BufferAttribute(uv, 2, true))
-  geometry.setAttribute('skinIndex', new T.BufferAttribute(joint, 4))
-  geometry.setAttribute('skinWeight', new T.BufferAttribute(weight, 4, true))
-  geometry.setAttribute('color', new T.BufferAttribute(color, 4, true))
-  geometry.setAttribute('visage', new T.BufferAttribute(visage, 3))
-  // Both levels in one list: a figure draws the stretch it needs.
-  geometry.setIndex(new T.BufferAttribute(new Uint16Array(near.concat(far)), 1))
-  b = { geometry, shoulder: bodies.get('top_' + look.top)!.shoulder, near: near.length, packed, less: far.length, lessPacked }
-  built.set(key, b)
+  const { file } = kit!,
+    who = file.people[look.index]
+  if (!b) built.set(key, (b = { far: unpacked(file, who, who.less, look), rig: rigOf(who) }))
+  // Phones never draw the full one, and never unpack it.
+  if (!small) b.near ??= unpacked(file, who, who.full, look)
   return b
-}
-// A hat was made for one head: whatever of another's would stand out of it is
-// pressed down inside.
-const crown = vec(0, 1.69, -0.002),
-  inside = vec(0.0775, 0.073, 0.0985)
-function pressed(position: Float32Array, first: number, n: number) {
-  const p = vec()
-  for (let i = first; i < first + n; i++) {
-    p.fromArray(position, i * 3)
-    const k = smoothstep(p.y, 1.655, 1.7)
-    if (!k) continue
-    p.sub(crown)
-    const far = Math.hypot(p.x / inside.x, p.y / inside.y, p.z / inside.z)
-    if (far > 1) p.multiplyScalar(lerp(1, 1 / far, k))
-    p.add(crown).toArray(position, i * 3)
-  }
-}
-// The normals of a head that has been given another shape. Corners split by a
-// seam of the sheet lie in one place and share theirs.
-const centre = vec(0, 1.63, -0.01),
-  round = vec(1 / 0.08 ** 2, 1 / 0.125 ** 2, 1 / 0.1 ** 2)
-function smooth(position: Float32Array, normal: Int8Array, visage: Float32Array, index: ArrayLike<number>, first: number, n: number) {
-  const sums = new Map<string, V3>()
-  const key = (i: number) => [0, 1, 2].map((k) => Math.round(position[(first + i) * 3 + k] * 5000)).join()
-  const own = Array.from({ length: n }, (_, i) => {
-    const k = key(i)
-    let s = sums.get(k)
-    if (!s) sums.set(k, (s = vec()))
-    return s
-  })
-  const a = vec(), b = vec(), c = vec()
-  for (let i = 0; i < index.length; i += 3) {
-    a.fromArray(position, (first + index[i]) * 3)
-    b.fromArray(position, (first + index[i + 1]) * 3).sub(a)
-    c.fromArray(position, (first + index[i + 2]) * 3).sub(a)
-    b.cross(c)
-    for (let k = 0; k < 3; k++) own[index[i + k]].add(b)
-  }
-  for (const s of sums.values()) s.normalize()
-  own.forEach((s, i) => {
-    // The photograph has its own shadows. Lit again by every hollow of the head
-    // they would add up to a skull: a rounder face takes the light.
-    // So do the cheeks behind it, or what is left of their hollows would.
-    const seen = visage[(first + i) * 3 + 2],
-      [x, y, z] = [0, 1, 2].map((k) => position[(first + i) * 3 + k])
-    const cheek = smoothstep(Math.abs(x), 0.02, 0.04) * smoothstep(y, 1.5, 1.53) * (1 - smoothstep(y, 1.69, 1.72)) * (1 - smoothstep(z, -0.03, 0.07)),
-      even = Math.max(0.6 * seen, 0.85 * cheek)
-    if (even) s = a.fromArray(position, (first + i) * 3).sub(centre).multiply(round).normalize().lerp(s, 1 - even).normalize()
-    if (s.lengthSq() < 0.5) s = a.fromArray(position, (first + i) * 3).sub(centre).normalize()
-    for (let k = 0; k < 3; k++) normal[(first + i) * 4 + k] = Math.round(s.getComponent(k) * 127)
-    // A photograph from the front says nothing of the sides, and smears there:
-    // toward the ears the head's own even skin takes over.
-    if (seen) {
-      const nose = Math.abs(x) < 0.022 && y > 1.585 && y < 1.645
-      a.set(x, 0, z).sub(b.set(0, 0, -0.01)).multiply(c.set(1 / 0.075 ** 2, 0, 1 / 0.1 ** 2)).normalize()
-      if (!nose) visage[(first + i) * 3 + 2] = seen * smoothstep(-a.z, 0.34, 0.74)
-    }
-  })
 }
 
 // ---- Hands seen from outside ----
@@ -460,11 +395,15 @@ class Arms extends Hands {
 const nothing = new T.MeshBasicMaterial({ visible: false })
 
 // ---- Bones ----
-const thigh = 0.4,
-  shin = 0.383
-const upperArm = Math.hypot(0.036, 0.292),
-  foreArm = Math.hypot(0.004, 0.245, 0.012)
-export const armLength = upperArm + foreArm
+// The first thirteen are the crowd's (src/horde.ts): hips, chest, head, then arm,
+// forearm, thigh and shin of the left and of the right, and the feet. Then jaw,
+// belly, neck, collarbones, toes, eyes and upper lids (pipeline/survivors/human.py).
+const parents = [-1, 14, 15, 16, 3, 0, 5, 17, 7, 0, 9, 6, 10, 2, 0, 1, 1, 1, 11, 12, 2, 2, 2, 2]
+// Parents before children.
+const order = parents.map((_, i) => i).sort((a, b) => depth(a) - depth(b))
+function depth(i: number): number {
+  return parents[i] < 0 ? 0 : 1 + depth(parents[i])
+}
 const chain = vec(),
   outward = vec(),
   tmp = vec(),
@@ -490,27 +429,69 @@ function basis(along: V3, hinge: V3, out: T.Quaternion) {
     x = outward.copy(hinge).addScaledVector(y, -hinge.dot(y)).normalize()
   return out.setFromRotationMatrix(M.makeBasis(x, y, tmp.crossVectors(x, y)))
 }
-const rest = (x: number, y: number, z: number) => basis(vec(x, y, z).normalize(), vec(1, 0, 0), new T.Quaternion()).invert()
-const rests = { leg: rest(0, -1, 0), upper: [rest(-0.036, -0.292, 0), rest(0.036, -0.292, 0)], fore: [rest(-0.004, -0.245, -0.012), rest(0.004, -0.245, -0.012)] }
-
-// Where things are carried when nobody is about to fire: place from the eye,
-// then pitch, yaw and roll.
+// ---- How people hold things ----
+// The first person has everything up in front of the eye; nobody carries it so.
+// A long gun lives in the pocket of the shoulder: its butt stays there, muzzle
+// down when all is quiet, level to fire, and the head comes down to the stock.
+// To load, the muzzle goes up and the eyes go to the well. Running, it is held
+// across the chest. A handgun hangs low in front of the belt, arms easy, and is
+// pushed out to the eye. Clubs rest on the shoulder; what fits one hand hangs.
 type Six = [number, number, number, number, number, number]
-const ready = (name: string): Six => {
-  if (name === 'Compound bow') return [0.1, -0.44, -0.4, -0.35, 0.5, 0.35]
-  if (name === 'Chainsaw') return [0.2, -0.6, -0.26, 0.1, 0.45, -0.1]
-  if (compacts.has(name)) return [0.035, -0.47, -0.33, -0.62, 0.05, 0]
-  if (name === 'Nail gun') return [0.1, -0.46, -0.3, -0.5, 0.2, 0]
-  if (thrown(weapons[name])) return name === 'Propane tank' || name === 'Cinder block' ? [0, -0.56, -0.36, 0, 0, 0] : [0.23, -0.5, -0.3, -0.1, 0.15, -0.05]
-  return [0.115, -0.4, -0.25, -0.58, 0.5, 0.12]
+type Hold = { stock?: boolean; rest: Six; run: Six; up: Six; work: Six }
+// Place (of the butt from the shoulder's pocket, or of the grip from between the
+// shoulders), then pitch, yaw and roll.
+const long: Hold = {
+  stock: true,
+  rest: [-0.012, -0.05, 0.004, -0.74, 0.46, 0.14],
+  run: [-0.01, -0.33, -0.05, 0.5, 1, 0.3],
+  up: [-0.008, 0.012, 0, 0, 0.02, 0],
+  work: [-0.03, -0.155, -0.03, 0.2, 0.18, -0.04],
 }
-// Up and about to: from the hip, reloading, or running with it.
+const aimed: Six = [-0.03, 0.045, 0, 0, 0, 0]
+const short: Hold = {
+  rest: [0.015, -0.44, -0.27, -0.92, 0.1, 0],
+  run: [0.15, -0.3, -0.25, -0.2, 0.3, 0.12],
+  up: [0.012, -0.09, -0.52, 0, 0.02, 0],
+  work: [0.035, -0.16, -0.31, 0.3, 0.12, -0.05],
+}
+const holdOf = (name: string) => (compacts.has(name) || name === 'Nail gun' ? short : styles[name] || thrown(weapons[name]) || name === 'Chainsaw' || name === 'Compound bow' ? undefined : long)
+// The rest are carried from the eye as before, lower.
+const ready = (name: string): Six => {
+  if (name === 'Compound bow') return [0.02, -0.56, -0.34, -0.5, 0.55, 0.5]
+  if (name === 'Chainsaw') return [0.19, -0.67, -0.2, 0.12, 0.4, -0.1]
+  return name === 'Propane tank' || name === 'Cinder block' ? [0, -0.56, -0.36, 0, 0, 0] : [0.25, -0.72, -0.12, -0.1, 0.15, -0.05]
+}
 const raised = (name: string): Six => {
   if (name === 'Chainsaw') return [0.2, -0.52, -0.28, 0.2, 0.45, -0.15]
-  if (compacts.has(name)) return [0.04, -0.27, -0.42, 0, 0.03, 0]
-  if (thrown(weapons[name])) return [0.24, -0.3, -0.3, -0.1, 0.15, -0.05]
-  return [0.115, -0.285, -0.27, 0.02, 0.1, -0.03]
+  if (name === 'Compound bow') return [0.115, -0.285, -0.27, 0.02, 0.1, -0.03]
+  return [0.24, -0.3, -0.3, -0.1, 0.15, -0.05]
 }
+// Clubs, from between the shoulders: on the shoulder or hanging, and at a run.
+const slung = stance({ p: [0.15, -0.25, -0.265], d: [0.05, 0.74, 0.67], e: [1, 0, 0] }),
+  ported = stance({ p: [0.12, -0.42, -0.24], d: [-0.5, 0.84, -0.12], e: [-0.8, -0.5, -0.1] }),
+  hung = stance({ p: [0.255, -0.5, -0.1], d: [-0.05, -0.42, -0.9], e: [0, -0.9, 0.42] }),
+  pumped = stance({ p: [0.23, -0.33, -0.24], d: [-0.1, 0.5, -0.85], e: [0, -0.85, -0.5] })
+/** The middle of a stock's end, on the weapon. */
+const butts = new Map<string, V3>()
+function buttOf(name: string) {
+  let b = butts.get(name)
+  const g = !b && whole(name)?.attributes.position
+  if (b || !g) return b ?? vec(0, 0.0, 0.26)
+  let back = -9,
+    low = 9,
+    high = -9
+  for (let i = 0; i < g.count; i++) back = Math.max(back, g.getZ(i))
+  for (let i = 0; i < g.count; i++)
+    if (g.getZ(i) > back - 0.03) {
+      low = Math.min(low, g.getY(i))
+      high = Math.max(high, g.getY(i))
+    }
+  butts.set(name, (b = vec(0, lerp(low, high, 0.6), back)))
+  return b
+}
+const pose: Six = [0, 0, 0, 0, 0, 0],
+  still = [0, 0, 0] as const
+const toward = (to: Six, k: number) => k && to.forEach((v, i) => (pose[i] += (v - pose[i]) * k))
 const turn = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 const damp = (from: number, to: number, rate: number, dt: number) => from + (to - from) * (1 - Math.exp(-rate * dt))
 
@@ -530,7 +511,8 @@ export type Scene = {
 }
 
 export class Survivor extends T.Group {
-  readonly gait = new Gait()
+  readonly gait: Gait
+  readonly rig: Rig
   private settled = 0
   readonly look: Look
   readonly body: T.SkinnedMesh
@@ -540,14 +522,23 @@ export class Survivor extends T.Group {
   readonly hold = [1, 1]
   /** Knees and elbows in the figure's space, for the tests: left, right. */
   readonly joints = { knee: [vec(), vec()], elbow: [vec(), vec()], shoulder: [vec(), vec()], wrist: [vec(), vec()], hip: [vec(), vec()], ankle: [vec(), vec()], gap: [0, 0] }
-  private readonly made: Built
+  private near?: Mesh
+  private readonly far: Mesh
   private seen: Player
   private pitch = 0
   private eager = 0
+  private sight = 0
   private blade = 0
   private wound = 0
-  private fall = 0
+  private dash = 0
+  // The free arm goes out ahead while the other is drawn back to throw.
+  private point = 0
+  // Seconds since they fell, up to when they lie still.
+  private fallen = 0
   private time = 0
+  private breath = 0
+  // Busy loading, 0 to 1: the eyes are on it.
+  private labour = 0
   private fly = 0
   private was = ''
   private poles = [vec(-0.6, -1, 0.3), vec(0.6, -1, 0.3)]
@@ -562,19 +553,44 @@ export class Survivor extends T.Group {
   private tilt = new T.Quaternion()
   private grip = new T.Quaternion()
   private working = false
+  // How far the chest is behind a turn of the head, how still they stand, how
+  // out of breath they are, and what a blow has done to them.
+  private trail = 0
+  private faced = 0
+  private rest = 0
+  private puff = 0
+  private hp = 100
+  private flinch = [new Spring(17, 0.42), new Spring(15, 0.4), new Spring(14, 0.5)]
+  // Where the eyes have gone, where they are, and when they and the lids move next.
+  private glance = [0, 0, 0, 0]
+  private stare = 1
+  private wink = 2
+  private seed: number
+  private rnd() {
+    this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0
+    return this.seed / 4294967296
+  }
 
-  constructor(p: Player) {
+  constructor(p: Player, small = false) {
     super()
     this.look = personOf(p.id)
-    this.made = bodyFor(this.look)
+    const made = bodyFor(this.look, small)
+    this.rig = made.rig
+    this.gait = new Gait(made.rig.build)
     this.seen = { ...p }
     this.pitch = p.pitch
-    // Own list of what is drawn, on corners everyone dressed alike shares.
-    const g = new T.BufferGeometry()
-    for (const [name, a] of Object.entries(this.made.geometry.attributes)) g.setAttribute(name, a)
-    g.setIndex(this.made.geometry.index)
-    this.body = new T.SkinnedMesh(g, kit!.material)
-    const bones = sculptedBones(this.made.shoulder)
+    this.faced = p.yaw
+    this.hp = p.hp
+    this.seed = (this.look.index + 1) * 7919
+    this.far = own(made.far)
+    this.near = made.near && own(made.near)
+    this.body = new T.SkinnedMesh((this.near ?? this.far).geometry, kit!.material)
+    const bones = this.rig.off.map((at) => {
+      const b = new T.Bone()
+      b.position.copy(at)
+      return b
+    })
+    bones.forEach((b, i) => parents[i] >= 0 && bones[parents[i]].add(b))
     this.body.add(bones[0])
     this.body.updateMatrixWorld(true)
     this.body.bind(new T.Skeleton(bones))
@@ -603,7 +619,8 @@ export class Survivor extends T.Group {
       this.was = mode
       this.gait.reset({ x: p.x, y: s.level, z: p.z, yaw: p.yaw, dt, floor: s.floor })
     }
-    this.fall = clamp(this.fall + (mode === 'down' ? dt / 0.7 : -dt * 3), 0, 1)
+    const down = mode === 'down'
+    this.fallen = clamp(this.fallen + (down ? dt : -dt * 2.5), 0, 1.3)
     this.pitch = damp(this.pitch, p.pitch, 16, dt)
     const seated = mode === 'drive' || mode === 'bench'
     const yaw = mode === 'drive' ? craft!.yaw : wing ? craft!.yaw : p.yaw
@@ -631,33 +648,35 @@ export class Survivor extends T.Group {
       swing = afoot ? g.swing : 0
 
     // ---- The weapon, as its owner feels it ----
-    const stowed = mode === 'drive' || mode === 'down' ? 1 : wing ? 1 - clamp(((craft!.wing!.out ?? 0) - 0.36) / 0.64, 0, 1) : 0
+    const stowed = mode === 'drive' ? 1 : wing ? 1 - clamp(((craft!.wing!.out ?? 0) - 0.36) / 0.64, 0, 1) : 0
     const arms = this.arms,
       h = arms.handling
     arms.stowed = 0
-    const lent = { ...seen, vehicle: '', hp: 1 } as Player
+    const lent = { ...seen, vehicle: '', hp: 1, aim: seen.aim && !down } as Player
     arms.update(lent, dt, s.events)
     arms.settle(dt, s.away < 14)
-    const a = h.aim * h.aim * (3 - 2 * h.aim),
+    // Up to the eye takes an arm longer than a first person cares to wait.
+    this.sight += clamp(h.aim - this.sight, -dt / 0.3, dt / 0.36)
+    const a = this.sight * this.sight * (3 - 2 * this.sight),
       club = !!styles[name],
       toss = thrown(weapons[name]),
       pair = name === 'Propane tank' || name === 'Cinder block'
     const busy = bench || p.aim || p.reload > 0 || h.since < 0.9 || !!h.swing?.active,
       ahead = busy ? 1 : afoot && g.speed > 5.6 ? 0.3 : 0
     // Word of a shot comes with the shot: up with it at once.
-    this.eager = this.eager < ahead ? Math.min(ahead, this.eager + dt / (h.since < 0.12 && !toss && !club ? 0.05 : 0.24)) : Math.max(ahead, this.eager - dt / 0.6)
+    this.eager = this.eager < ahead ? Math.min(ahead, this.eager + dt / (h.since < 0.12 && !toss && !club ? 0.05 : 0.28)) : Math.max(ahead, this.eager - dt / 0.6)
     const up = smoothstep(this.eager, 0, 1)
+    this.labour = damp(this.labour, p.reload > 0 && !down && !stowed ? 1 : 0, 9, dt)
 
     // ---- Hips ----
-    const { bones } = this.body.skeleton
-    const place = (i: number, q: T.Quaternion) => bones[i].quaternion.copy(R.copy(world[parents[i]]).invert()).multiply(q)
     let sit = 0,
       hipY = g.height,
       hipZ = 0,
-      hipTurn = turn(g.hipYaw - yaw) + lerp(0.075, 0.11, run) * swing
+      hipTurn = turn(g.hipYaw - yaw) + lerp(0.09, 0.16, run) * swing
+    const { size } = this.rig
     if (!afoot) {
       hipTurn = 0
-      hipY = 0.87
+      hipY = 0.95 * size
     }
     this.position.set(afoot ? g.x : p.x, afoot ? g.ground : p.y, afoot ? g.z : p.z)
     this.rotation.set(0, -yaw, 0, 'YXZ')
@@ -683,7 +702,7 @@ export class Survivor extends T.Group {
     } else if (wing) {
       const w = craft!.wing!
       sit = this.fly = damp(this.fly, w.landed ? 0 : 1, 7, dt)
-      hipY = lerp(0.8, 0.72, sit)
+      hipY = lerp(0.88 * size, 0.72, sit)
       hipZ = lerp(0, -0.04, sit)
       this.place(s, craft!, 0, 0, 0)
       // The harness nods with the pilot after a shot.
@@ -693,85 +712,185 @@ export class Survivor extends T.Group {
       }
     } else if (mode === 'fall') {
       tip = -1.1
-      hipY = 0.95
+      hipY = 1.02
     }
-    if (this.fall) {
-      const f = this.fall * this.fall * (3 - 2 * this.fall)
-      hipY = lerp(hipY, 0.13, f)
-      hipZ = 0.35 * f
-      tip = 1.45 * f
+    // The knees go first, then the whole of them, forward and a little to one side.
+    const t = this.fallen,
+      buckle = ease(t / 0.42),
+      drop = ease((t - 0.2) / 0.62)
+    if (t) {
+      hipY = lerp(lerp(hipY, 0.5 * size, buckle), 0.135, drop)
+      hipZ = lerp(-0.06 * buckle, 0.12, drop)
+      tip = -1.42 * drop
     }
 
     // ---- Back and head ----
     // The chest turns side on behind a long gun, a bow or a club, less so when
     // the hips already point the other way. The hips come round some of the way
     // with it: a back that twists at the belt alone carries its pack out sideways.
-    const long = !compacts.has(name) && !toss && name !== 'Chainsaw'
-    const want = (club ? 0.3 + 0.12 * up : long ? lerp(0.3, 0.54, up) : pair || name === 'Chainsaw' ? 0 : toss ? 0.12 : 0.16) * (1 - stowed) * (1 - 0.55 * smoothstep(-hipTurn, 0.1, 0.8))
+    const longer = !compacts.has(name) && !toss && name !== 'Chainsaw'
+    const want = (club ? 0.3 + 0.12 * up : longer ? lerp(0.24, 0.5, up) : pair || name === 'Chainsaw' ? 0 : toss ? 0.12 : 0.1) * (1 - stowed) * (1 - 0.55 * smoothstep(-hipTurn, 0.1, 0.8))
     this.blade = damp(this.blade, mode === 'drive' ? 0 : want, 9, dt)
-    const home = h.swing?.rest.pos
-    const windup = club && home ? (h.position.x - home.x) * 1.5 : toss ? clamp(h.position.z + 0.43, -0.2, 0.5) * 1.5 : 0
-    this.wound = damp(this.wound, clamp(windup, -0.75, 0.8), 30, dt)
-    const breath = Math.sin(this.time * 1.4 + this.look.index),
-      kick = h.since < 1 && !club && !toss ? Math.exp(-h.since * 13) * 0.045 : 0
+    const [coil, stoop, give] = h.swing?.body ?? still
+    // Drawn back behind the ear, and through: 1 to -1.
+    const fling = toss && !pair && !down ? clamp((h.position.z + 0.433) / (h.position.z > -0.433 ? 0.24 : 0.14), -1, 1) : 0
+    this.point = damp(this.point, Math.max(0, fling), 16, dt)
+    const windup = fling * (fling > 0 ? 0.72 : 0.5)
+    this.wound = club ? coil : damp(this.wound, clamp(windup, -0.75, 0.8), 30, dt)
+    // Out of breath after a run, for a while.
+    this.puff += clamp(run - this.puff, -dt * 0.09, dt * 0.16)
+    this.breath += dt * lerp(1.35, 3.6, this.puff)
+    const breath = Math.sin(this.breath + this.look.index) * lerp(1, 2.6, this.puff),
+      kick = h.since < 1 && !club && !toss ? Math.exp(-h.since * 13) * 0.06 : 0
+    // A blow: the chest gives and twists, the knees too, and all of it comes back.
+    if (p.hp < this.hp - 0.5 && p.hp > 0 && this.hp > 0) {
+      const hard = clamp((this.hp - p.hp) / 22, 0.35, 1.1),
+        way = this.rnd() < 0.5 ? -1 : 1
+      this.flinch[0].v -= 5.4 * hard
+      this.flinch[1].v += 7.5 * hard * way
+      this.flinch[2].v -= 5 * hard
+    }
+    this.hp = p.hp
+    const [bow, wrench, sag] = this.flinch.map((f) => f.step(0, dt))
+    // The head turns first and the chest comes after it.
+    this.trail = clamp(this.trail * Math.exp(-dt * 8) + turn(p.yaw - this.faced), -0.5, 0.5)
+    this.faced = p.yaw
+    // Standing about, the weight goes from one leg to the other.
+    const quiet = afoot && !down && !g.going && !g.air ? 1 : 0
+    this.rest = damp(this.rest, quiet * (1 - 0.8 * Math.max(a, up * 0.6)), quiet ? 1.6 : 9, dt)
+    const slow = this.time + this.look.index * 2.7,
+      ease1 = Math.sin(slow * 0.47) + 0.6 * Math.sin(slow * 0.29 + 1.3),
+      lounge = this.rest * clamp(ease1 * 1.4, -1, 1)
     // Hips and shoulders turn against each other with every step, over the leg
     // that carries; the head stays all but still, and steadier behind the sights.
     const freely = 1 - 0.7 * a,
-      sway = swing * lerp(0.13, 0.23, run) * freely,
+      sway = swing * lerp(0.15, 0.27, run) * freely,
       over = Math.sin(g.phase * Math.PI * 2) * clamp(g.speed / 1.6, 0, 1) * (afoot ? 1 - g.air : 0)
-    const chestYaw = this.blade + this.wound - sway
-    const lean = -0.065 - 0.23 * run * (g.ahead >= 0 ? 1 : 0.2) - 0.07 * a - 0.05 * up + kick + 0.007 * breath + (sit ? 0.1 * sit : 0) + g.dipped * 0.9
+    const chestYaw = this.blade + this.wound - sway - 0.6 * this.trail * (1 - 0.7 * a) + wrench * 0.5
+    // Into a start, back from a stop, and into a turn at speed.
+    const surge = afoot ? clamp(g.surge * 0.02, -0.17, 0.2) : 0,
+      bank = afoot ? clamp(g.sway * 0.016, -0.15, 0.15) : 0
+    const weak = afoot && !down ? 0.09 * (1 - smoothstep(p.hp, 12, 45)) : 0
+    const lean = -0.03 - 0.23 * run * (g.ahead >= 0 ? 1 : 0.2) - 0.07 * a - 0.06 * up + kick + 0.006 * breath + (sit ? 0.07 * sit : 0) + g.dipped * 0.9 - surge + bow - weak
     const nod = this.pitch
-    const hips = hipTurn + (afoot ? 0.4 * this.blade : 0)
-    bones[0].position.set(-lerp(0.016, 0.009, run) * over, hipY, hipZ)
-    world[0].setFromEuler(E.set(tip + lean * 0.35 + (sit ? 0.12 * sit : 0), -hips, 0.035 * swing * (1 - run), 'YXZ'))
-    const f = this.fall
-    world[1].setFromEuler(E.set((tip + lean + nod * lerp(0.28, 0.4, a)) * (1 - f) + f * 1.5, -chestYaw * (1 - f), (clamp(g.aside, -5, 5) * -0.012 - lerp(0.02, 0.035, run) * over * freely) * (1 - f), 'YXZ'))
-    const tuck = long && !club && name !== 'Compound bow' ? a : 0
-    const look = clamp(nod, -1.2, 1.2) * 0.92
-    world[2].setFromEuler(E.set(f ? lerp(look, 1.5, f) : look - 0.06 * tuck, -clamp(gaze, -1.2, 1.2) + 0.2 * sway, -0.13 * tuck - 0.008 * over * freely, 'YXZ'))
-    bones[0].quaternion.copy(world[0])
-    place(1, world[1])
-    place(2, world[2])
-    const chest = at.chest.copy(bones[1].position).applyQuaternion(world[0]).add(bones[0].position),
-      neck = at.neck.copy(bones[2].position).applyQuaternion(world[1]).add(chest)
-    const eye = at.eye.set(0.031, 0.16, -0.085).applyQuaternion(world[2]).add(neck)
+    // Back under what is lifted over the head, and down with it; back and through with a throw.
+    const heave = club ? stoop : toss && !pair ? clamp(h.position.z + 0.433, -0.2, 0.3) * 0.7 : 0
+    const hips = hipTurn + (afoot ? 0.4 * this.blade + 0.5 * (club ? coil : this.wound) : 0)
+    const { rig: body } = this
+    const pelvis = spots[0].set(-lerp(0.02, 0.012, run) * over + 0.022 * lounge, hipY - 0.006 * Math.abs(lounge) + 0.12 * sag - give * (afoot ? 1 : 0), hipZ - 0.1 * give)
+    const f = drop
+    turns[0].setFromEuler(E.set(tip + lean * 0.35 * (1 - f) + (sit ? 0.12 * sit : 0) - 0.12 * buckle * (1 - f), -hips + 0.25 * f, (0.05 * swing * (1 - run) - 0.045 * lounge - bank * 0.6) * (1 - f) + 0.16 * f, 'YXZ'))
+    turns[1].setFromEuler(E.set((tip + lean + heave + nod * lerp(0.28, 0.4, a)) * (1 - f) - 0.42 * buckle * (1 - f) - 1.5 * f, -chestYaw * (1 - f) + 0.32 * f, (clamp(g.aside, -5, 5) * -0.01 - bank - lerp(0.02, 0.04, run) * over * freely + 0.03 * lounge) * (1 - f) + 0.06 * f, 'YXZ'))
+    turns[14].slerpQuaternions(turns[0], turns[1], 0.5)
+    const tuck = longer && !club && name !== 'Compound bow' ? a : 0
+    const gazed = clamp(nod, -1.2, 1.2) * 0.92
+    this.watch(dt, this.rest * (1 - a), busy)
+    const [aside, above] = this.glance
+    turns[2].setFromEuler(E.set(lerp(gazed - 0.06 * tuck - 0.7 * bow + 0.006 * breath - 0.25 * weak + 0.35 * above * this.rest - 0.42 * this.labour, -1.35, f) - 0.35 * buckle * (1 - f), -clamp(gaze, -1.2, 1.2) * (1 - f) + 0.2 * sway - 0.75 * aside * this.rest - 0.12 * this.labour + 1.15 * f, -0.13 * tuck - 0.008 * over * freely - bank * 0.35 - 0.3 * wrench - 0.02 * lounge, 'YXZ'))
+    turns[15].slerpQuaternions(turns[1], turns[2], 0.45)
+    for (const i of [14, 1, 15, 2, 16, 17]) spots[i].copy(body.off[i]).applyQuaternion(turns[parents[i]]).add(spots[parents[i]])
+    void pelvis
+    // Where the ribs are, from a point at the belt: what elbows and hands go round.
+    const chest = at.chest.set(0, 0.94 * size, 0).sub(body.at[1]).applyQuaternion(turns[1]).add(spots[1])
+    const eye = at.eye.subVectors(body.at[21], body.at[2]).applyQuaternion(turns[2]).add(spots[2])
 
     // ---- The weapon, as others see it ----
-    // The first person holds everything up in front of the eye. Seen from
-    // outside that looks like a salute: bring it down to where people carry it,
-    // and all the way up only on the sights.
-    const from = hip(name),
-      low = ready(name),
-      high = raised(name)
-    const calm = (1 - a) * (h.swing?.active ? 0 : 1)
-    const six = from.map((v, i) => (club ? (i === 1 ? -0.2 * (1 - up) - 0.06 : i === 2 ? 0.08 : i === 3 ? 0 : 0) : lerp(low[i], high[i], up) - v)) as Six
-    const inhand = at.gun.copy(h.position)
-    inhand.x += six[0] * calm
-    inhand.y += six[1] * calm
-    inhand.z += six[2] * calm
-    // Through the player's own eye the stock is a blur. From outside it would run
-    // through the jaw: it goes beside the cheek, a little further out.
-    if (tuck) inhand.add(tmp.set(0.036, -0.022, -0.02).multiplyScalar(tuck))
-    const held = at.held.copy(h.quaternion)
-    if (!club) held.premultiply(Q.setFromEuler(E.set(from[3], from[4], from[5], 'YXZ')).invert().premultiply(R.setFromEuler(E.set(from[3] + six[3] * calm, from[4] + six[4] * calm, from[5] + six[5] * calm, 'YXZ'))))
-    // Running, the first person turns it right across the picture: no wrist does
-    // that at the chest. Most of the way back.
-    const cross = running(name),
-      dash = h.sprint * h.sprint * (3 - 2 * h.sprint) * 0.85
-    if (dash && !compacts.has(name)) held.premultiply(R.setFromEuler(E.set(cross[3] * dash, cross[4] * dash, cross[5] * dash, 'YXZ')).invert())
-    // A club ready to swing stands up in front of the face: at ease it leans
-    // out past the shoulder.
-    if (club) held.premultiply(R.setFromEuler(E.set(0.12 * calm * (1 - up), 0, -lerp(0.8, 0.95, clamp(g.speed / 3, 0, 1)) * calm * (1 - up))))
+    const hold = holdOf(name),
+      dash = (this.dash = damp(this.dash, afoot ? h.sprint * h.sprint * (3 - 2 * h.sprint) : 0, 14, dt))
+    const inhand = at.gun,
+      held = at.held,
+      { stay } = h
+    const line = at.line.setFromEuler(E.set(nod * lerp(0.3, 1, Math.max(a, up * 0.85, this.labour)), -gaze, 0, 'YXZ'))
+    // It goes along with the shoulders it hangs from.
+    line.premultiply(R.setFromAxisAngle(thumb, 0.6 * sway * (1 - a)))
+    // Between the shoulders.
+    const between = at.between.addVectors(body.at[3], body.at[7]).multiplyScalar(0.5).sub(body.at[1]).applyQuaternion(turns[1]).add(spots[1])
+    if (hold) {
+      for (let i = 0; i < 6; i++) pose[i] = hold.rest[i]
+      toward(hold.run, dash * (1 - up))
+      toward(hold.up, up)
+      toward(hold.work, this.labour)
+      if (hold.stock) toward(aimed, a)
+      // The small moves of the first person's hands ride on it: kick, breath, loading.
+      held.setFromEuler(E.set(pose[3], pose[4], pose[5], 'YXZ')).premultiply(Q.copy(h.quaternion).multiply(R.copy(stay.quaternion).invert())).premultiply(line)
+      const small = tmp.subVectors(h.position, stay.position).multiplyScalar(0.8).applyQuaternion(line)
+      if (hold.stock) {
+        const pocket = tmp2.subVectors(body.at[7], body.at[1])
+        pocket.x += pose[0] - 0.04
+        pocket.y += pose[1]
+        pocket.z += pose[2] - 0.088
+        inhand.copy(pocket).applyQuaternion(turns[1]).add(spots[1]).add(small).sub(tmp3.copy(buttOf(name)).applyQuaternion(held))
+      } else {
+        inhand.set(pose[0], pose[1], pose[2]).multiplyScalar(size).applyQuaternion(Q.slerpQuaternions(turns[1], line, Math.max(up, a))).add(between).add(small)
+        if (a) {
+          // Out to the eye, on the sights.
+          inhand.lerp(tmp.copy(h.position).add(tmp4.set(0, -0.004, -0.15)).applyQuaternion(line).add(eye), a)
+          held.slerp(Q.copy(line).multiply(h.quaternion), a)
+        }
+      }
+    } else if (club) {
+      const one = styles[name].hands === 1,
+        calm = one ? hung : slung,
+        moved = one ? pumped : ported,
+        easy = 1 - up,
+        beat = swing * lerp(0.1, 0.2, run)
+      inhand.copy(h.position).applyQuaternion(line).add(eye)
+      held.copy(line).multiply(h.quaternion)
+      if (easy) {
+        const k = dash
+        const rest = tmp.lerpVectors(calm.pos, moved.pos, k).multiplyScalar(size)
+        if (one) rest.z += beat
+        if (one) rest.y += Math.abs(beat) * 0.25
+        inhand.lerp(rest.applyQuaternion(turns[1]).add(between), easy)
+        const lie = Q.slerpQuaternions(calm.quat, moved.quat, k).premultiply(turns[1])
+        // Rolled in the palms until the wrists follow on from the forearms.
+        const shaft = tmp2.set(0, 1, 0).applyQuaternion(lie),
+          cuff = tmp3.set(0, 0, 0),
+          arm = tmp4.set(0, 0, 0)
+        for (const i of [0, 1]) {
+          const hand = arms.hand(i ? 1 : -1),
+            w = hand.geometry.userData.wrist as Wrist | undefined
+          if (!hand.visible || !w) continue
+          cuff.add(tmp5.copy(w.axis).applyQuaternion(hand.quaternion).applyQuaternion(lie))
+          arm.add(tmp5.copy(body.at[4 + 4 * i]).setY(body.at[1].y - 0.12).sub(body.at[1]).applyQuaternion(turns[1]).add(spots[1]).sub(rest))
+        }
+        cuff.addScaledVector(shaft, -cuff.dot(shaft)).normalize()
+        arm.addScaledVector(shaft, -arm.dot(shaft)).normalize()
+        const roll = Math.atan2(tmp5.crossVectors(cuff, arm).dot(shaft), cuff.dot(arm))
+        lie.premultiply(R.setFromAxisAngle(shaft, roll))
+        held.slerp(lie, easy)
+      }
+    } else {
+      const from = hip(name),
+        low = ready(name),
+        high = raised(name),
+        calm = 1 - a
+      const six = from.map((v, i) => lerp(low[i], high[i], up) - v) as Six
+      inhand.copy(h.position)
+      inhand.x += six[0] * calm
+      inhand.y += six[1] * calm
+      inhand.z += six[2] * calm
+      if (fling > 0) inhand.add(tmp.set(0.03, 0.1, 0.11).multiplyScalar(fling))
+      held.copy(h.quaternion).premultiply(Q.setFromEuler(E.set(from[3], from[4], from[5], 'YXZ')).invert().premultiply(R.setFromEuler(E.set(from[3] + six[3] * calm, from[4] + six[4] * calm, from[5] + six[5] * calm, 'YXZ'))))
+      inhand.applyQuaternion(line).add(eye)
+      held.premultiply(line)
+    }
     if (stowed) {
       inhand.y -= 0.45 * stowed
       held.multiply(Q.setFromEuler(E.set(-0.9 * stowed, 0, 0)))
     }
-    const line = Q.setFromEuler(E.set(nod * lerp(0.3, 1, Math.max(a, up * 0.85)), -gaze, 0, 'YXZ'))
-    // It goes along with the shoulders it hangs from.
-    line.premultiply(R.setFromAxisAngle(thumb, 0.6 * sway * (1 - a)))
-    inhand.applyQuaternion(line).add(eye)
-    held.premultiply(line)
+    // The cheek comes down to the stock: the neck bends until the eye is behind the sights.
+    const crane = at.crane.set(0, 0, 0)
+    if (hold?.stock && a && !down) {
+      crane.copy(stay.position).negate().applyQuaternion(R.copy(stay.quaternion).invert()).applyQuaternion(held).add(inhand).add(tmp.set(-0.03, 0.016, 0.02).applyQuaternion(line)).sub(eye).multiplyScalar(a).clampLength(0, 0.085)
+      const neck = tmp.copy(body.off[2]).applyQuaternion(turns[15]),
+        to = tmp2.copy(neck).add(crane)
+      turns[15].premultiply(Q.identity().slerp(R.setFromUnitVectors(neck.clone().normalize(), tmp3.copy(to).normalize()), 0.8))
+      crane.copy(to).sub(tmp.copy(body.off[2]).applyQuaternion(turns[15])).clampLength(0, 0.03)
+      spots[2].copy(body.off[2]).applyQuaternion(turns[15]).add(spots[15]).add(crane)
+    }
+    this.body.skeleton.bones[2].position.copy(body.off[2]).add(crane.applyQuaternion(R.copy(turns[15]).invert()))
+    this.face(aside, above, breath, f)
     // Something else in the hand starts where the hand was, not where the first
     // person's comes up from. And word of a reload comes when it is already a
     // tenth of a second old: from where the weapon was, too.
@@ -798,8 +917,8 @@ export class Survivor extends T.Group {
     for (const side of [-1, 1]) {
       const i = side < 0 ? 0 : 1,
         glove = arms.hand(side)
-      const free = stowed > 0.5 || !glove.visible
-      this.hold[i] = clamp(this.hold[i] + (free ? -dt : dt) * 6, 0, 1)
+      const free = stowed > 0.5 || !glove.visible || down || (side < 0 && hold === short && dash > 0.4 && !busy)
+      this.hold[i] = clamp(this.hold[i] + (free ? -dt : dt) * 3.8, 0, 1)
       const goal = goals[i]
       goal.q.copy(held).multiply(glove.quaternion)
       goal.p.copy(glove.position).applyQuaternion(held).add(inhand)
@@ -808,13 +927,13 @@ export class Survivor extends T.Group {
       // The hand that works a reload was made for an eye above it: from outside
       // it would go through the ribs on its way. Round the front instead.
       const w = this.wrist(i, goal, tmp2),
-        c = tmp3.copy(w).sub(chest).applyQuaternion(R.copy(world[1]).invert())
+        c = tmp3.copy(w).sub(chest).applyQuaternion(R.copy(turns[1]).invert())
       const tall = smoothstep(c.y, -0.3, -0.16) * (1 - smoothstep(c.y, 0.38, 0.5)),
         x = clamp(c.x, -0.27, 0.27),
         front = -0.2 * Math.sqrt(1 - (x / 0.29) ** 2)
       if (tall && c.z > front && (side < 0 || x < 0.1)) {
-        const push = tmp4.set(0, 0, (front - c.z) * tall).applyQuaternion(world[1])
-        if (side < 0) goal.p.add(push)
+        const push = tmp4.set(0, 0, (front - c.z) * tall).applyQuaternion(turns[1])
+        if (side < 0 && h.work.leftFree > 0) goal.p.add(push)
         else this.pull.add(push.multiplyScalar(0.2))
       }
       // A snapshot can bring a reload that is already under way, and another
@@ -835,16 +954,23 @@ export class Survivor extends T.Group {
     }
     // An arm is only so long: what is out of reach comes nearer.
     this.pull.multiplyScalar(Math.exp(-dt * 14))
-    for (let n = 0; n < 4; n++)
+    for (let n = 0; n < 10; n++)
       for (const i of [0, 1]) {
         if (this.hold[i] < 0.5) continue
         const w = this.wrist(i, goals[i], tmp2).add(this.pull),
           d = tmp3.subVectors(w, this.joints.shoulder[i]),
           l = d.length()
+        const longest = this.rig.upper + this.rig.fore - 0.012
         if (l > longest) this.pull.addScaledVector(d, -(l - longest) / l)
       }
     arms.position.copy(inhand).add(this.pull)
     arms.quaternion.copy(held)
+    if (t) {
+      // Let go, it falls beside them and lies flat.
+      const loose = clamp((t - 0.12) / 0.5, 0, 1)
+      arms.position.lerp(tmp.set(0.42, 0.05, -0.62), ease(loose)).setY(lerp(arms.position.y, 0.05, loose * loose))
+      arms.quaternion.slerp(Q.setFromEuler(E.set(0.03, 0.9, -1.5, 'YXZ')), ease(loose))
+    }
     arms.visible = stowed < 0.98 && s.away < (s.small ? 60 : 140)
 
     for (const side of [-1, 1]) {
@@ -856,6 +982,10 @@ export class Survivor extends T.Group {
         this.idle(i, s, mode, swing, run, chest)
         goal.p.lerp(loose.p, 1 - firm)
         goal.q.slerp(loose.q, 1 - firm)
+        // On its way from one to the other it goes no further than the arm does.
+        const d = this.wrist(i, goal, tmp2).sub(this.joints.shoulder[i]),
+          over = d.length() - (this.rig.upper + this.rig.fore - 0.012)
+        if (over > 0) goal.p.addScaledVector(d.normalize(), -over)
       }
       this.arm(i, goal, dt)
       const fist = this.fists[i]
@@ -865,14 +995,50 @@ export class Survivor extends T.Group {
     }
 
     // ---- Legs ----
-    for (const i of [0, 1]) this.leg(i, mode, sit, s, yaw, p)
+    for (const i of [0, 1]) this.leg(i, mode, sit, s, yaw, buckle, drop)
+    this.settle()
 
     // ---- What to draw ----
-    const m = this.made,
-      near = !s.small && s.away < 26,
+    const close = !s.small && s.away < 26,
       bare = wing || seated
-    if (near) this.body.geometry.setDrawRange(0, bare ? m.packed : m.near)
-    else this.body.geometry.setDrawRange(m.near, bare ? m.lessPacked : m.less)
+    if (close) this.near ??= own(bodyFor(this.look, false).near!)
+    const m = close ? this.near! : this.far
+    this.body.geometry = m.geometry
+    m.geometry.setDrawRange(0, bare ? m.bare : m.whole)
+  }
+  /** Every bone's turn against its parent's. */
+  private settle() {
+    const { bones } = this.body.skeleton
+    bones[0].position.copy(spots[0])
+    bones[0].quaternion.copy(turns[0])
+    for (const i of order) if (i) bones[i].quaternion.copy(R.copy(turns[parents[i]]).invert()).multiply(turns[i])
+  }
+  // The eyes go somewhere, stay, and go on; standing about, the head follows.
+  private watch(dt: number, idle: number, busy: boolean) {
+    const g = this.glance
+    if ((this.stare -= dt) < 0) {
+      const far = this.rnd() < 0.35 * idle
+      this.stare = far ? 1 + 2.2 * this.rnd() : 0.35 + 1.6 * this.rnd()
+      g[2] = busy ? 0 : (this.rnd() - 0.5) * (far ? 1 : 0.22)
+      g[3] = busy ? 0 : (this.rnd() - 0.6) * (far ? 0.24 : 0.12)
+      if (far && this.wink > 0.3) this.wink = 0.05
+    }
+    const k = 1 - Math.exp(-dt * 6)
+    g[0] += (g[2] - g[0]) * k
+    g[1] += (g[3] - g[1]) * k
+    if ((this.wink -= dt) < -0.17) this.wink = 1.4 + 4 * this.rnd()
+  }
+  private face(aside: number, above: number, breath: number, gone: number) {
+    const g = this.glance
+    // The eyes get there first; what is left for them is what the head has not done.
+    const yaw = clamp(g[2] - 0.75 * aside * this.rest + 0.5 * this.trail, -0.45, 0.45) * (1 - gone),
+      pitch = clamp(g[3] - 0.35 * above * this.rest, -0.3, 0.25)
+    const shut = Math.max(gone, this.wink < 0 ? Math.sin((Math.min(0.17, -this.wink) / 0.17) * Math.PI) : 0)
+    for (const i of [0, 1]) {
+      turns[20 + i].copy(turns[2]).multiply(Q.setFromEuler(E.set(pitch, -yaw, 0, 'YXZ')))
+      turns[22 + i].copy(turns[2]).multiply(Q.setFromAxisAngle(sideways, -0.62 * shut + 0.5 * pitch))
+    }
+    turns[13].copy(turns[2]).multiply(Q.setFromAxisAngle(sideways, -0.05 * this.puff * (0.6 + 0.4 * breath) - 0.1 * gone))
   }
 
   /** Where what they fire or throw leaves, in the street: the end of the barrel others see, or the hand. */
@@ -893,14 +1059,19 @@ export class Survivor extends T.Group {
       this.quaternion.copy(s.model.quaternion)
     } else this.position.set(v.x + Math.cos(v.yaw) * x - Math.sin(v.yaw) * z, v.y + y, v.z + Math.sin(v.yaw) * x + Math.cos(v.yaw) * z)
   }
-  // Shoulders come forward with a reach.
+  // Shoulders come forward with a reach, and the collarbone with them.
   private shoulder(i: number, chest: V3) {
-    const side = i ? 1 : -1,
-      out = this.joints.shoulder[i]
-    out.set(this.made.shoulder * side, 0.425, 0).applyQuaternion(world[1]).add(chest)
+    const out = this.joints.shoulder[i],
+      b = 3 + 4 * i,
+      c = 16 + i
+    void chest
+    out.copy(this.rig.off[b]).applyQuaternion(turns[1]).add(spots[c])
     const w = this.wrist(i, at.goals[i], tmp2).sub(out),
       l = w.length()
-    out.addScaledVector(w, (0.045 * this.hold[i] * smoothstep(l, 0.36, 0.56)) / Math.max(l, 1e-3))
+    out.addScaledVector(w, (0.05 * this.hold[i] * smoothstep(l, 0.32, 0.54)) / Math.max(l, 1e-3))
+    tmp3.copy(this.rig.rests.collar[i]).applyQuaternion(turns[1])
+    turns[c].setFromUnitVectors(tmp3, tmp2.subVectors(out, spots[c]).normalize()).multiply(turns[1])
+    this.body.skeleton.bones[b].position.subVectors(out, spots[c]).applyQuaternion(R.copy(turns[c]).invert())
   }
   private wrist(i: number, goal: Goal, out: V3) {
     const w = this.fists[i].geometry.userData.wrist as Wrist
@@ -927,22 +1098,26 @@ export class Survivor extends T.Group {
       loose.d.set(side * 0.12, -0.25, 0.4)
       loose.u.set(side * -0.35, 1, -0.35)
     } else if (mode === 'down') {
-      loose.w.set(side * 0.42, 0.1, 0.5)
-      loose.d.set(side * -0.2, 0.1, 0.4)
-      loose.u.set(0, 0.2, -1)
+      // Out in front to break the fall, then where they end up.
+      const lie = ease((this.fallen - 0.3) / 0.6)
+      loose.w.set(side * 0.3, -0.12, -0.3).applyQuaternion(turns[1]).add(root)
+      loose.w.lerp(tmp.set(side * (i ? 0.44 : 0.36), 0.06, (i ? -0.72 : -0.1) - 0.1), lie)
+      loose.d.set(side * -0.35, 0.02, i ? 0.4 : -0.5)
+      loose.u.set(0, 1, 0)
     } else if (mode === 'fall') {
-      loose.w.set(side * 0.3, 0.12, -0.22).applyQuaternion(world[1]).add(root)
+      loose.w.set(side * 0.3, 0.12, -0.22).applyQuaternion(turns[1]).add(root)
       loose.d.set(side * -0.4, -0.1, 0.4)
       loose.u.set(0, 0.3, -1)
     } else {
       // Swinging opposite the legs, the elbow closing up as they run.
       const beat = swing * side * -1
-      const lift = beat * lerp(0.42, 0.78, run) + lerp(0.06, 0.12, run),
+      const ahead = i ? 0 : this.point
+      const lift = beat * lerp(0.42, 0.78, run) + lerp(0.06, 0.12, run) + 1.25 * ahead,
         bent = lerp(0.3, 1.45, run) + Math.max(0, beat) * 0.35 + 0.25 * g.air
       const out = side * (0.13 + 0.05 * run + 0.5 * g.air)
-      tmp2.set(Math.sin(out), -Math.cos(out) * Math.cos(lift), -Math.sin(lift)).multiplyScalar(upperArm)
+      tmp2.set(Math.sin(out), -Math.cos(out) * Math.cos(lift), -Math.sin(lift)).multiplyScalar(this.rig.upper)
       loose.d.set(side * (0.04 - 0.35 * smoothstep(bent, 0.6, 1.5)), -Math.cos(lift + bent), -Math.sin(lift + bent)).normalize()
-      loose.w.copy(root).add(tmp2).addScaledVector(loose.d, foreArm)
+      loose.w.copy(root).add(tmp2).addScaledVector(loose.d, this.rig.fore)
       loose.d.negate()
       loose.u.set(side * -0.25, Math.sin(lift + bent) + 0.05, -Math.cos(lift + bent))
     }
@@ -963,48 +1138,43 @@ export class Survivor extends T.Group {
     const axis = tmp3.copy((this.fists[i].geometry.userData.wrist as Wrist).axis).applyQuaternion(goal.q)
     const reach = tmp2.subVectors(tip, root).normalize()
     axis.addScaledVector(reach, -axis.dot(reach))
-    const pole = tmp5.set(side * 0.42, -1, 0.3).addScaledVector(axis, 0.35)
+    const pole = tmp5.set(side * 0.3, -1, 0.22).addScaledVector(axis, 0.2)
     pole.addScaledVector(reach, -pole.dot(reach)).normalize()
     // Never across the body.
     if (pole.x * side < 0.12) pole.x = side * 0.12
     const kept = this.poles[i].lerp(pole, 1 - Math.exp(-dt * 18)).normalize()
-    bend(root, tip, upperArm, foreArm, kept, j.elbow[i])
+    bend(root, tip, this.rig.upper, this.rig.fore, kept, j.elbow[i])
     // Nor into the ribs or what is worn over them: it slides round the outside.
     for (let n = 0; n < 5; n++) {
-      const e = tmp3.copy(j.elbow[i]).sub(at.chest).applyQuaternion(R.copy(world[1]).invert())
+      const e = tmp3.copy(j.elbow[i]).sub(at.chest).applyQuaternion(R.copy(turns[1]).invert())
       const deep = 1 - Math.hypot(e.x / 0.2, (e.z + 0.012) / 0.172)
       const tall = smoothstep(e.y, -0.12, -0.02) * (1 - smoothstep(e.y, 0.3, 0.42))
       if (deep <= 0 || !tall) break
       const astray = e.x * side < 0
-      e.set(side * 1.5 + (astray ? 0 : e.x / 0.04), 0, astray ? -2 : Math.min(0, e.z + 0.012) / 0.0296).normalize().multiplyScalar(deep * tall * 0.2).applyQuaternion(world[1])
+      e.set(side * 1.5 + (astray ? 0 : e.x / 0.04), 0, astray ? -2 : Math.min(0, e.z + 0.012) / 0.0296).normalize().multiplyScalar(deep * tall * 0.2).applyQuaternion(turns[1])
       const line = tmp5.subVectors(tip, root).normalize()
       e.add(j.elbow[i]).sub(root)
       kept.copy(e).addScaledVector(line, -e.dot(line)).normalize()
-      bend(root, tip, upperArm, foreArm, kept, j.elbow[i])
+      bend(root, tip, this.rig.upper, this.rig.fore, kept, j.elbow[i])
     }
     j.gap[i] = wanted.distanceTo(tip)
-    const { bones } = this.body.skeleton,
-      b = 3 + 4 * i
-    // The shoulder's own place, which a reach moves.
-    bones[b].position.copy(root).sub(at.chest).applyQuaternion(R.copy(world[1]).invert())
+    const b = 3 + 4 * i
     const along = tmp2.subVectors(j.elbow[i], root).normalize(),
       fore = tmp3.subVectors(tip, j.elbow[i]).normalize(),
       hinge = tmp4.crossVectors(along, fore)
     if (hinge.lengthSq() < 1e-6) hinge.crossVectors(kept, along)
     hinge.normalize()
-    basis(along, hinge, world[b]).multiply(rests.upper[i])
-    basis(fore, hinge, world[b + 1]).multiply(rests.fore[i])
-    bones[b].quaternion.copy(R.copy(world[1]).invert()).multiply(world[b])
-    bones[b + 1].quaternion.copy(R.copy(world[b]).invert()).multiply(world[b + 1])
+    basis(along, hinge, turns[b]).multiply(this.rig.rests.upper[i])
+    basis(fore, hinge, turns[b + 1]).multiply(this.rig.rests.fore[i])
   }
-  private leg(i: number, mode: string, sit: number, s: Scene, yaw: number, p: Player) {
+  private leg(i: number, mode: string, sit: number, s: Scene, yaw: number, buckle: number, drop: number) {
     const side = i ? 1 : -1,
-      { bones } = this.body.skeleton,
+      { rig } = this,
       b = 5 + 4 * i,
       j = this.joints,
       g = this.gait,
       f = g.feet[i]
-    const root = j.hip[i].copy(bones[b].position).applyQuaternion(world[0]).add(bones[0].position),
+    const root = j.hip[i].copy(rig.off[b]).applyQuaternion(turns[0]).add(spots[0]),
       tip = j.ankle[i]
     let toe = 0,
       tilt = 0
@@ -1017,7 +1187,12 @@ export class Survivor extends T.Group {
       tip.set(x * c + z * n, f.at[1] - g.ground, -x * n + z * c)
       toe = turn(f.yaw - yaw)
       tilt = f.tilt
-      if (this.fall) tip.lerp(tmp.set(side * 0.13, 0.1, -0.42), this.fall)
+      if (buckle) {
+        // Kneeling, the heels come up; then the legs lie out behind.
+        tip.lerp(tmp.set(side * 0.12, 0.14, 0.3), buckle).lerp(tmp.set(side * (i ? 0.2 : 0.13), 0.1, i ? 0.72 : 0.93), drop)
+        tilt = lerp(tilt, i ? 1.35 : 1.5, buckle)
+        toe = lerp(toe, side * 0.5, drop)
+      }
     } else if (mode === 'wing') {
       const w = s.craft!.wing!,
         speed = clamp(Math.abs(s.craft!.speed) / 5, 0, 1),
@@ -1025,7 +1200,7 @@ export class Survivor extends T.Group {
       // A run-up in the harness, then the knees up over the seat's edge.
       const go = Math.sin(wave) * speed,
         lift = Math.max(0, Math.cos(wave)) * speed
-      tip.set(side * 0.11, sole + 0.02 + 0.2 * lift, -0.02 - 0.36 * go)
+      tip.set(side * 0.11, rig.build.ankle + 0.02 + 0.2 * lift, -0.02 - 0.36 * go)
       tilt = 0.5 * Math.max(0, -go) + 0.4 * lift
       tip.lerp(tmp.set(side * 0.125, 0.33 + 0.012 * Math.sin(this.time * 1.7 + i), -0.47), sit)
       tilt = lerp(tilt, 0.25, sit)
@@ -1033,11 +1208,11 @@ export class Survivor extends T.Group {
       tip.set(side * 0.1, 0.13 + 0.03 * Math.sin(this.time * 1.3 + i * 1.7), -0.06 - 0.05 * i)
       tilt = 0.45
     } else if (mode === 'fall') {
-      tip.set(side * 0.2, 0.42, 0.42).applyQuaternion(world[0]).add(tmp.set(0, 0.15, 0.1))
+      tip.set(side * 0.2, 0.42, 0.42).applyQuaternion(turns[0]).add(tmp.set(0, 0.15, 0.1))
       tip.set(side * 0.19, 1.1, 0.68)
       tilt = 1.2
     } else {
-      tip.set(side * 0.13, mode === 'drive' ? -0.18 : -0.3, mode === 'drive' ? -0.62 : -0.44)
+      tip.set(side * 0.13, mode === 'drive' ? -0.18 : -0.29, mode === 'drive' ? -0.7 : -0.47)
       tilt = mode === 'drive' ? -0.35 : 0
       if (mode === 'bench') {
         // Knees and feet stay with the hips while the back turns.
@@ -1048,17 +1223,16 @@ export class Survivor extends T.Group {
     // The knee goes the way the toes and the hips point, between them.
     const way = grounded ? lerp(turn(g.hipYaw - yaw), toe, 0.5) : toe
     const pole = tmp5.set(Math.sin(way) + side * 0.06, grounded ? 0 : 0.5, -Math.cos(way))
-    bend(root, tip, thigh, shin, pole, j.knee[i])
+    bend(root, tip, rig.thigh, rig.shin, pole, j.knee[i])
     const along = tmp2.subVectors(j.knee[i], root).normalize(),
       low = tmp3.subVectors(tip, j.knee[i]).normalize(),
       hinge = tmp4.crossVectors(tmp6.subVectors(tip, root), pole).normalize()
-    basis(along, hinge, world[b]).multiply(rests.leg)
-    basis(low, hinge, world[b + 1]).multiply(rests.leg)
-    bones[b].quaternion.copy(R.copy(world[0]).invert()).multiply(world[b])
-    bones[b + 1].quaternion.copy(R.copy(world[b]).invert()).multiply(world[b + 1])
-    Q.setFromEuler(E.set(-tilt, -toe, 0, 'YXZ'))
-    bones[11 + i].quaternion.copy(R.copy(world[b + 1]).invert()).multiply(Q)
-    void p
+    basis(along, hinge, turns[b]).multiply(rig.rests.thigh[i])
+    basis(low, hinge, turns[b + 1]).multiply(rig.rests.shin[i])
+    turns[11 + i].setFromEuler(E.set(-tilt, -toe, 0, 'YXZ')).multiply(rig.rests.foot[i])
+    // Rolling off a foot, the toes stay flat on the ground behind it.
+    const flat = grounded && tilt > 0 && !buckle ? (f.t >= 1 ? 1 : Math.max(0, 1 - f.t * 6)) : 0
+    turns[18 + i].setFromEuler(E.set(-tilt + Math.min(0.85, tilt) * flat, -toe, 0, 'YXZ')).multiply(rig.rests.foot[i])
   }
   dispose() {
     this.body.skeleton.dispose()
@@ -1066,11 +1240,23 @@ export class Survivor extends T.Group {
     this.arms.dispose()
   }
 }
-const longest = armLength - 0.018
-const parents = [-1, 0, 1]
-const world = Array.from({ length: 13 }, () => new T.Quaternion())
+// Every bone's turn, and where the trunk's are, in the space of the figure at hand.
+const turns = parents.map(() => new T.Quaternion()),
+  spots = parents.map(() => vec())
+const sideways = vec(1, 0, 0)
+const ease = (t: number) => {
+  const k = clamp(t, 0, 1)
+  return k * k * (3 - 2 * k)
+}
+// Corners belong to everyone dressed alike; how much of the list is drawn does not.
+function own(m: Mesh): Mesh {
+  const g = new T.BufferGeometry()
+  for (const [name, a] of Object.entries(m.geometry.attributes)) g.setAttribute(name, a)
+  g.setIndex(m.geometry.index)
+  return { ...m, geometry: g }
+}
 type Goal = { p: V3; q: T.Quaternion }
-const at = { chest: vec(), neck: vec(), eye: vec(), gun: vec(), palm: vec(), held: new T.Quaternion(), goals: [0, 1].map((): Goal => ({ p: vec(), q: new T.Quaternion() })) }
+const at = { chest: vec(), neck: vec(), eye: vec(), gun: vec(), palm: vec(), held: new T.Quaternion(), goals: [0, 1].map((): Goal => ({ p: vec(), q: new T.Quaternion() })), line: new T.Quaternion(), between: vec(), crane: vec() }
 const loose = { p: vec(), q: new T.Quaternion(), w: vec(), d: vec(), u: vec() }
 const thumb = vec(0, 1, 0)
 const tmp2 = vec(), tmp3 = vec(), tmp4 = vec(), tmp5 = vec(), tmp6 = vec()

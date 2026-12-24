@@ -3,17 +3,16 @@
 // acts.json: { columns, width, height, acts: [...] }, or { act, moments: [...] }
 // for one act at several moments (see Act in bench/company.ts).
 import { createServer } from 'node:http'
-import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { build } from 'esbuild'
 import { chromium } from 'playwright'
 const [out, spec, models = 'public/models/survivors'] = process.argv.slice(2)
-const dir = '.cache/company'
+const dir = '.cache/company-' + process.pid
 mkdirSync(dir, { recursive: true })
 await build({ entryPoints: ['bench/company.ts'], bundle: true, format: 'esm', outfile: join(dir, 'page.js'), logLevel: 'warning', define: { 'import.meta.env.BASE_URL': '"/"' } })
-for (const f of ['survivors.bin', 'survivors-color.ktx2', 'survivors-normal.ktx2']) cpSync(join(models, f), join(dir, f))
+for (const f of ['survivors.bin', 'survivors-color.ktx2', 'survivors-skin.ktx2', 'survivors-normal.ktx2']) cpSync(join(models, f), join(dir, f))
 cpSync('public/models/arsenal/arsenal.bin', join(dir, 'arsenal.bin'))
-cpSync('public/surfaces/cast.ktx2', join(dir, 'cast.ktx2'))
 cpSync('node_modules/three/examples/jsm/libs/basis', join(dir, 'basis'), { recursive: true })
 writeFileSync(join(dir, 'index.html'), '<!doctype html><body style="margin:0"><script type="module" src="page.js"></script>')
 const types = { js: 'text/javascript', html: 'text/html', wasm: 'application/wasm' }
@@ -31,7 +30,7 @@ const server = createServer((q, r) => {
 await new Promise((done) => server.once('listening', done))
 const browser = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
-  args: process.env.ATX_GPU ? ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+  args: process.env.ATX_GPU ? ['--use-angle=vulkan', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
 })
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } })
 page.on('pageerror', (e) => console.log('ERR', e.message.slice(0, 600)))
@@ -47,3 +46,4 @@ for (const [i, { acts, act, moments, columns = 4, width = 400, height = 500 }] o
 }
 await browser.close()
 server.close()
+rmSync(dir, { recursive: true })

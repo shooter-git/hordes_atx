@@ -266,7 +266,7 @@ export async function session({ dist, seconds = 300, engine = chromium, formats 
       ? [
           '--autoplay-policy=no-user-gesture-required',
           '--enable-precise-memory-info',
-          ...(process.env.ATX_GPU ? ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']),
+          ...(process.env.ATX_GPU ? ['--use-angle=vulkan', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']),
         ]
       : [],
   })

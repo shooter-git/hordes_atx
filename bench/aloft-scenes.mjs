@@ -78,29 +78,34 @@ const allies = (hour) => `(async () => {
   // The others are fetched when they are first met.
   for (let i = 0; i < 600 && !atx.game.horde.maker; i++) { await group(0, 1.6, 4, 1); await new Promise((r) => setTimeout(r, 50)) }
 })()`
-const allyFilm = async (t) => {
+// `moves`, then `arms`: what they do until when, and from which side it is seen.
+const allyMoves = `[
+  [3.5, {}, 'front'], [5, { v: 1.6 }, 'side'], [7, { v: 4.6 }, 'side'], [8.5, { v: 4.6 }, 'front'], [10.3, { v: 2.3, way: 90, aim: true }, 'front'], [12, { v: 2.3, way: -90, aim: true }, 'behind'],
+  [13.5, { v: 4.6, way: 180 }, 'side'], [16, { v: 7.2 }, 'side'], [17.3, { v: 7.2 }, 'behind'], [18.8, {}, 'side'], [20.4, { turn: 1.7 }, 'front'], [22, { v: 4.6, jump: 20.7 }, 'side'],
+]`
+const allyArms = `[
+  [2.2, { aim: true, shoot: 0.8 }, 'side'], [4.6, { reload: 2.3 }, 'front'], [6.4, { item: 'Pistol', aim: true, shoot: 5.4 }, 'front'], [8, { item: 'Pistol', v: 7.2 }, 'side'], [10.2, { item: 'Fire axe', shoot: 8.6, every: 0.95 }, 'side'],
+  [12.4, { item: 'Baseball bat', shoot: 10.9, every: 0.7 }, 'front'], [14.2, { item: 'Machete', shoot: 12.9, every: 0.5 }, 'front'], [16.2, { item: 'Molotov', shoot: 15 }, 'side'], [18, { hurt: 16.6 }, 'front'], [21, { v: 4.6, dead: 18.8 }, 'side'],
+]`
+const allyFilm = (script, first) => `async (t) => {
   // One person leads and the camera goes along: side, front or behind.
-  const wide = t < 3.5
-  const plan = [
-    [3.5, {}, 'front'], [6.5, { v: 4.6 }, 'side'], [8.5, { v: 4.6 }, 'front'], [10.5, { v: 2.3, way: 90, aim: true }, 'front'], [12.5, { v: 2.3, way: -90, aim: true }, 'behind'],
-    [14.5, { v: 4.6, way: 180 }, 'side'], [18, { v: 7.2 }, 'side'], [19.5, { v: 7.2 }, 'behind'], [21, {}, 'side'], [23, { turn: 1.7 }, 'front'], [24.6, { v: 4.6, jump: 23.2 }, 'side'],
-    [26.5, { aim: true, shoot: 25 }, 'side'], [29, { reload: 26.6 }, 'front'], [31.5, { item: 'Fire axe', shoot: 29.8 }, 'side'], [34, { item: 'Molotov', shoot: 32.3 }, 'front'],
-  ]
+  const wide = t < ${first}, plan = ${script}
   const [, act, side] = plan.find(([end]) => t < end) ?? plan.at(-1)
   const lead = mates[0]
   const events = []
+  lead.hp = act.dead && t > act.dead ? 0 : act.hurt && t > act.hurt ? 78 : 100
   if (t === 0) lineup(), (window.shot = 0)
   if (!wide) mates.forEach((m, i) => i && (m.y = -50))
   const item = act.item ?? 'Rifle'
   if (lead.gear[0].name !== item) lead.gear[0] = { name: item, ammo: 5, reserve: 5 }, (window.shot = 0)
   if (act.shoot && t > act.shoot && t > (window.shot ?? 0)) {
-    window.shot = t + (item === 'Rifle' ? 0.13 : 9)
+    window.shot = t + (act.every ?? (item === 'Rifle' ? 0.13 : item === 'Pistol' ? 0.4 : 9))
     events.push({ type: 'shot', id: lead.id, name: item, x: lead.x, y: lead.y, z: lead.z })
   }
   const draw = atx.game.horde.update
   for (let n = 0; n < 2; n++) {
     const a = t - (act.jump ?? 99) + n / 60, air = a > 0 && a < 0.9
-    const step = (i) => (i && !wide ? {} : { ...act, v: wide ? 0 : act.v, reload: act.reload ? Math.max(0, 1.9 - (t - act.reload)) : 0, pitch: wide ? 0.2 * Math.sin(t * 2 + i) : 0, up: air ? 4.4 * a - 4.9 * a * a : 0, vy: air ? 4.4 - 9.8 * a : 0 })
+    const step = (i) => (i && !wide ? {} : { ...act, v: wide || lead.hp <= 0 ? 0 : act.v, reload: act.reload ? Math.max(0, 1.9 - (t - act.reload)) : 0, pitch: wide ? 0.2 * Math.sin(t * 2 + i) : 0, up: air ? 4.4 * a - 4.9 * a * a : 0, vy: air ? 4.4 - 9.8 * a : 0 })
     cast(1 / 60, step)
     if (!wide) mates.forEach((m, i) => i && (m.y = -50))
     const s = Math.sin(lead.yaw), c = Math.cos(lead.yaw)
@@ -115,7 +120,7 @@ const allyFilm = async (t) => {
     else await look(lead.x + c * r + s * f, g + 1.45, lead.z + s * r - c * f, lead.x, g + 0.98, lead.z, 1)
     delete atx.game.horde.update
   }
-}
+}`
 // On the Grackle's roof. at and to are ahead, right and up from the pad.
 const roof = (hour) => `(() => {
   S.hours = ${hour}
@@ -401,9 +406,10 @@ export const scenes = {
       far: '(async () => { lineup(); await group(6, 2, 24) })()',
       afar: 'group(-14, 3, 48)',
     },
-    film: allyFilm,
-    seconds: 34,
+    film: allyFilm(allyMoves, 3.5),
+    seconds: 22,
   },
+  'ally-arms': { begin: allies(10), shots: {}, film: allyFilm(allyArms, 0), seconds: 21 },
   // One of them turning on the spot, from a camera that stays put: slowly,
   // briskly the other way, about face, then only looking around.
   'ally-turn': {
