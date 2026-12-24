@@ -103,6 +103,8 @@ export class GameView {
   private windows = new Windows()
   private flight = new Flight()
   private chutes = new Map<string, Parachute>()
+  // How far down the eye has gone: 1 lying, less on one knee.
+  private low = 0
   // The searchlight: a faint beam and a pool where it lands at every quality,
   // and a real spotlight above Low once a pod is fitted.
   private beam = new T.Mesh(
@@ -842,7 +844,10 @@ export class GameView {
     const ride = p.vehicle ? sim.state.vehicles.find((v) => v.id === p.vehicle) : undefined
     const [ahead, eye, aside = 0] = (ride && seats[ride.name]) ?? [0, p.vehicle ? 1.46 : 1.62]
     const yaw = ride?.yaw ?? 0
-    cam.position.set(p.x + Math.sin(yaw) * ahead + Math.cos(yaw) * aside, p.y + eye + (ride?.wing && !ride.wing.landed ? 0 : bob), p.z - Math.cos(yaw) * ahead + Math.sin(yaw) * aside)
+    // Down on the ground, or on one knee beside a friend who is.
+    this.low += clamp((p.down ? 1 : p.helping ? 0.45 : 0) - this.low, -dt * 1.8, dt * 1.8)
+    const height = eye - 1.08 * this.low * this.low * (3 - 2 * this.low)
+    cam.position.set(p.x + Math.sin(yaw) * ahead + Math.cos(yaw) * aside, p.y + height + (ride?.wing && !ride.wing.landed ? 0 : bob), p.z - Math.cos(yaw) * ahead + Math.sin(yaw) * aside)
     // Out over the rim of a balloon's basket, or standing in the middle of it.
     const craft = ride ?? (p.seat ? sim.state.vehicles.find((v) => v.id === p.seat) : undefined)
     if (craft?.bag) cam.position.copy(eyeIn(craft, p))
@@ -854,7 +859,7 @@ export class GameView {
     cam.position.y += head.dip * foot
     // A boat with something hanging off its side takes your eye down with it.
     const tip = ride && this.horde.menagerie.lean.get(ride.id)
-    cam.rotation.set(line.pitch + jar.x + head.pitch * foot + (tip?.pitch ?? 0) * 0.5, -line.yaw + jar.y, jar.z + head.roll * foot + (tip?.roll ?? 0) * 0.6 - (ride?.wing?.bank ?? 0) * .35 + (ride?.wing?.sway?.roll ?? 0) * 0.8, 'YXZ')
+    cam.rotation.set(line.pitch + jar.x + head.pitch * foot + (tip?.pitch ?? 0) * 0.5, -line.yaw + jar.y, jar.z + head.roll * foot + (tip?.roll ?? 0) * 0.6 - (ride?.wing?.bank ?? 0) * .35 + (ride?.wing?.sway?.roll ?? 0) * 0.8 + (p.down ? 0.2 * this.low : 0), 'YXZ')
     this.focus.update(p, dt, zoomStep, p.aim && ((!!ride?.air && ride.hp > 0) || gunning(p, ride)), open)
     // At a balloon's own gear the pilot's weapon is put by. Under a wing it is
     // holstered until both brake toggles are on their keepers.
@@ -916,7 +921,7 @@ export class GameView {
     // A narrow viewport crops the foreground at a fixed vertical FOV.
     // Pull the resting pose inward without stretching it or changing aim.
     if (cam.aspect < 1) this.hands.position.x *= T.MathUtils.lerp(Math.max(0.6, Math.sqrt(cam.aspect)), 1, sway.aim)
-    if (this.focus.concealed) this.hands.visible = false
+    if (this.focus.concealed || p.helping) this.hands.visible = false
     // The simulation shoots from the eye. What others are seen to fire leaves their barrels.
     const leaves = (id: string, out: T.Vector3) => {
       const q = sim.state.players[id]

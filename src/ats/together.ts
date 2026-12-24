@@ -15,7 +15,7 @@
 // like anyone else.
 import { dist } from '../city'
 import { hands } from '../openCraft'
-import { known, type Command, type Player, type Role, type Setup, type Sfx, type Simulation, type Vehicle, type Zombie } from '../sim'
+import { known, rescue, type Command, type Guest, type Player, type Role, type Setup, type Sfx, type Simulation, type Vehicle, type Zombie } from '../sim'
 import {
   extraKeys,
   extraOf,
@@ -32,7 +32,8 @@ import {
 } from './wire'
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json }
-type Mate = { id: string; away?: boolean }
+/** `name`: what the others see. `who`: what tells this person from others another day, their id if absent. */
+export type Mate = { id: string; away?: boolean; name?: string; who?: string }
 /** What this needs of the app's portal, or of the relay's link (src/friends/link.ts). */
 export type Company = {
   me: { id: string }
@@ -95,6 +96,8 @@ const sendEvery = 0.05
 // A correction larger than this (metres) is made at once, not eased in.
 const jump = 2
 const tick = 1 / 60
+// Friends whose things a run remembers.
+const guests = 12
 
 export class Together {
   run: Run | null
@@ -129,8 +132,10 @@ export class Together {
   private idleDebt = 0
   // Whether this player was in the session's list when it was last sent.
   private here = true
-  // The owner: players who dropped out of the session, as they were, in case they come back.
-  private kept = new Map<string, Player>()
+  // Everyone seen in the session, by id: a place can go to someone else later.
+  private mates = new Map<string, Mate>()
+  // Just into the run: the owner's word on this player is taken whole.
+  private fresh = false
   // The owner: the copy of the run being sent, and how far each player has it.
   private whole = { copy: 0, text: '' }
   private given = new Map<string, { copy: number; at: number }>()
@@ -151,13 +156,17 @@ export class Together {
   ) {
     const s = portal.session
     this.me = portal.me.id
+    this.meet(s.players)
     this.run = s.get<Run>('run')
     s.onChange<Run>('run', (run) => {
       const was = this.run?.owner
       this.run = run
       if (this.sim && run?.owner === this.me && was !== this.me) {
         this.takeOver(this.sim)
-        if (this.gone === was) this.drop(was)
+        if (this.gone === was) {
+          this.keep(was)
+          this.drop(was)
+        }
         this.gone = ''
       }
       // Carried on by someone else while this player was away.
@@ -169,24 +178,23 @@ export class Together {
     })
     s.on<Input>('in', (body, from) => this.receive(from, body))
     s.on<{ role: Role; back?: boolean }>('join', (body, from) => {
-      if (!this.owns() || !this.sim) return
-      // Back before anyone missed them: they are still where they were.
-      if (body?.back && this.sim.state.players[from]?.hp > 0) {
-        this.queues.delete(from)
-        this.sent.set(from, this.dropped + this.events.length)
-        return
-      }
-      const p = this.sim.join(from, body?.role ?? 'runner', this.me)
-      const kept = body?.back ? this.kept.get(from) : undefined
-      this.kept.delete(from)
-      if (kept) Object.assign(p, { role: kept.role, hp: kept.hp, gear: kept.gear, slot: kept.slot, kills: kept.kills, perk: kept.perk, carry: kept.carry })
+      const sim = this.sim
+      if (!this.owns() || !sim) return
       this.queues.delete(from)
       this.sent.set(from, this.dropped + this.events.length)
+      // Back before anyone missed them: they are still where they were.
+      const p = sim.state.players[from]
+      if (p && (p.hp > 0 || p.down)) return
+      sim.join(from, body?.role ?? 'runner', this.me)
+      // Whoever died starts over. Whoever left has what they left with.
+      const was = p ? undefined : this.unpack(sim, from)
+      if (was) sim.restore(from, was)
     })
     s.on<null>('leave', (_, from) => {
-      if (this.owns()) this.drop(from)
-      else if (from === this.run?.owner) this.gone = from
-      this.kept.delete(from)
+      if (this.owns()) {
+        this.keep(from)
+        this.drop(from)
+      } else if (from === this.run?.owner) this.gone = from
     })
     s.on<Snapshot>('snap', (snap, from) => {
       if (this.run?.owner !== from || this.owns()) return
@@ -199,7 +207,15 @@ export class Together {
       const ids = players.map((p) => p.id)
       const back = !this.here && ids.includes(this.me)
       this.here = ids.includes(this.me)
+      // Someone else in the place of a friend who left: that friend's things first.
+      if (this.owns() && this.sim)
+        for (const p of players)
+          if (this.sim.state.players[p.id] && this.who(p.id) !== (p.who ?? p.id)) {
+            this.keep(p.id)
+            this.drop(p.id)
+          }
       this.arrivals(players)
+      this.meet(players)
       if (back) this.back()
     })
   }
@@ -212,6 +228,21 @@ export class Together {
   /** Waiting for the owner to bring you back after a death. */
   get rejoining() {
     return this.waiting > performance.now()
+  }
+
+  /** What to call a player, to show the others. */
+  name(id: string) {
+    return this.mates.get(id)?.name ?? ''
+  }
+  /** Who can save this run, for everyone but them. */
+  get owner() {
+    return this.shared && !this.owns() ? this.name(this.run!.owner) || 'Whoever is running the game' : ''
+  }
+  private who(id: string) {
+    return this.mates.get(id)?.who ?? id
+  }
+  private meet(players: readonly Mate[]) {
+    for (const p of players) this.mates.set(p.id, p)
   }
 
   owns() {
@@ -230,6 +261,7 @@ export class Together {
     this.sim = sim
     sim.puppet = true
     this.reset()
+    this.fresh = true
     this.broken(this.portal.session.get<string[]>('broken'))
     this.waiting = performance.now() + 20_000
     this.portal.session.send('join', { role: this.role() }, run.owner)
@@ -250,6 +282,14 @@ export class Together {
     this.sim = sim
     sim.puppet = false
     this.reset()
+    // From a save: whoever else was in it comes back to their own things, and
+    // the city gets used to them again from the start.
+    delete sim.state.crew
+    for (const id of Object.keys(sim.state.players))
+      if (id !== this.me) {
+        this.keep(id)
+        sim.leave(id)
+      }
     this.run = {
       id: Math.random().toString(36).slice(2, 10),
       owner: this.me,
@@ -257,7 +297,6 @@ export class Together {
     }
     this.brokenCount = 0
     this.over = 0
-    this.kept.clear()
     void this.portal.session.set('run', this.run).catch(() => {})
     void this.portal.session.set('broken', sim.state.broken.slice(-2000)).catch(() => {})
   }
@@ -273,6 +312,7 @@ export class Together {
     }
     if (!this.open()) return false
     this.reset()
+    this.fresh = true
     this.waiting = performance.now() + 20_000
     this.portal.session.send('join', { role: this.role() }, this.run.owner)
     return true
@@ -282,8 +322,29 @@ export class Together {
   private back() {
     if (!this.sim || !this.run || this.run.ended || this.owns()) return
     this.reset()
+    this.fresh = true
     this.waiting = performance.now() + 20_000
     this.portal.session.send('join', { role: this.role(), back: true }, this.run.owner)
+  }
+
+  /** The run as text, with what the others in it have, so they can come back to it. */
+  save(sim: Simulation, local: string) {
+    const s = sim.state,
+      { guests, saver } = s,
+      others = Object.keys(s.players).filter((id) => id !== local)
+    if (sim !== this.sim || (!others.length && !guests)) return sim.save()
+    try {
+      s.guests = [...(guests ?? [])]
+      // Someone down as it is saved has been helped up when it is loaded.
+      for (const id of others) if (s.players[id].hp > 0 || s.players[id].down) s.guests.push(this.guest(s.players[id]))
+      s.saver = local
+      return sim.save()
+    } finally {
+      s.guests = guests
+      s.saver = saver
+      if (!guests) delete s.guests
+      if (!saver) delete s.saver
+    }
   }
 
   /** Out of the run, to the main menu: the owner hands it on. */
@@ -321,7 +382,7 @@ export class Together {
 
   // Who carries the run on: of the others in it, one who is looking and alive if there is one.
   private next(sim: Simulation, players = this.portal.session.players) {
-    const rank = (p: Mate) => (p.away ? 2 : 0) + (sim.state.players[p.id].hp > 0 ? 0 : 1)
+    const rank = (p: Mate) => (p.away ? 3 : 0) + (sim.state.players[p.id].hp > 0 ? 0 : sim.state.players[p.id].down ? 1 : 2)
     return players
       .filter((p) => p.id !== this.run?.owner && sim.state.players[p.id])
       .sort((a, b) => rank(a) - rank(b) || (a.id < b.id ? -1 : 1))[0]?.id
@@ -545,7 +606,7 @@ export class Together {
   private parcel(sim: Simulation) {
     const { zombies, players: _, ...rest } = sim.state
     const zx = Object.fromEntries(zombies.map((m) => [m.id, extraOf(m)]).filter((a) => a[1]))
-    const all = { ...rest, shots: [], broken: [], zombies: packZombies(zombies), zx, kept: Object.fromEntries(this.kept) }
+    const all = { ...rest, shots: [], broken: [], zombies: packZombies(zombies), zx }
     // A message may hold no escapes (src/friends/protocol.ts), which quotes inside a text would need.
     return JSON.stringify(all, (_, v) => (typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v)).replaceAll('"', '~')
   }
@@ -558,9 +619,27 @@ export class Together {
     void this.portal.session.set('broken', broken.slice(-2000)).catch(() => {})
   }
 
+  // What a friend who is out of the run comes back to. It is part of the run,
+  // so it goes wherever the run does. Leaving while down is dying.
   private keep(id: string) {
-    const p = this.sim?.state.players[id]
-    if (p && p.hp > 0) this.kept.set(id, structuredClone(p))
+    const s = this.sim?.state,
+      p = s?.players[id]
+    if (!s || !p || p.hp <= 0) return
+    const mine = this.guest(p)
+    // Two friends may have the same name: they are told apart by their places.
+    s.guests = [...(s.guests ?? []).filter((g) => g.who !== mine.who || g.id !== id), mine].slice(-guests)
+  }
+  private guest(p: Player): Guest {
+    const { id, role, hp, gear, slot, kills, perk, carry } = p
+    return structuredClone({ who: this.who(id), id, role, hp: hp > 0 ? hp : rescue.hp, gear, slot, kills, perk, carry })
+  }
+  // And back out again, once: their own place first, then any under their name.
+  private unpack(sim: Simulation, id: string) {
+    const list = sim.state.guests?.filter((g) => g.who === this.who(id)) ?? [],
+      was = list.find((g) => g.id === id) ?? list[0]
+    if (was) sim.state.guests = sim.state.guests!.filter((g) => g !== was)
+    if (!sim.state.guests?.length) delete sim.state.guests
+    return was
   }
 
   private drop(id: string) {
@@ -600,10 +679,9 @@ export class Together {
     const s = sim.state,
       near = this.covered
     if (near && this.stored) {
-      const { zombies, zx, vehicles, pickups, caches, kept, ...rest } = JSON.parse(this.stored.replaceAll('~', '"')) as Omit<typeof s, 'zombies'> & {
+      const { zombies, zx, vehicles, pickups, caches, ...rest } = JSON.parse(this.stored.replaceAll('~', '"')) as Omit<typeof s, 'zombies'> & {
         zombies: string
         zx: Snapshot['zx']
-        kept: { [id: string]: Player }
       }
       const beyond = (a: { x: number; z: number }) => dist(a, near) > reach
       s.zombies = s.zombies.filter((m) => this.targets.has(m.id))
@@ -622,7 +700,9 @@ export class Together {
         'fires', 'lures', 'shots', 'slicks', 'hurled', 'broken',
       ])
       for (const [k, v] of Object.entries(rest)) if (!newer.has(k)) (s as unknown as { [key: string]: unknown })[k] = v
-      for (const [id, p] of Object.entries(kept)) if (!s.players[id]) this.kept.set(id, p)
+      // The copy is a few seconds old: some of them may be back by now.
+      const back = (g: Guest) => !!s.players[g.id] && this.who(g.id) === g.who
+      if (s.guests) s.guests = s.guests.filter((g) => !back(g))
     }
     // Nothing made from now on may have the number of something made since.
     s.serial = [...s.zombies, ...s.vehicles, ...s.pickups].reduce((n, a) => (/^e\d+$/.test(a.id) ? Math.max(n, serial(a.id) + 1) : n), s.serial) + 1000
@@ -706,7 +786,11 @@ export class Together {
       this.others.set(q.id, q)
       const mine = s.players[q.id]
       if (!mine) s.players[q.id] = q
-      else Object.assign(mine, { ...q, x: mine.x, y: mine.y, z: mine.z, yaw: mine.yaw })
+      else {
+        // What the owner no longer mentions is over: a seat, a grip, a fall.
+        for (const k of Object.keys(mine) as (keyof Player)[]) if (!(k in q)) delete mine[k]
+        Object.assign(mine, { ...q, x: mine.x, y: mine.y, z: mine.z, yaw: mine.yaw })
+      }
     }
     for (const id of Object.keys(s.players))
       if (!present.has(id) && id !== local) {
@@ -776,12 +860,15 @@ export class Together {
     const s = sim.state
     const p = s.players[local]
     const was = this.history.get(ack)
-    if (q.hp > 0) this.waiting = 0
+    if (q.hp > 0 || q.down) this.waiting = 0
     // Seats, doors, deaths and arrivals are the owner's to decide: where the
     // owner disagrees with what this copy did with the same command, take
     // the owner's player whole and start predicting afresh.
-    if (!p || p.hp <= 0 || q.hp <= 0 || (was && seat(q) !== was.seat)) {
+    if (!p || p.hp <= 0 || q.hp <= 0 || this.fresh || (was && seat(q) !== was.seat)) {
+      if (q.hp > 0 || q.down) this.fresh = false
       s.players[local] = structuredClone(q)
+      // Down, they still look about as they please.
+      if (p && q.down) Object.assign(s.players[local], { yaw: p.yaw, pitch: p.pitch })
       this.history.clear()
       return
     }

@@ -538,6 +538,10 @@ export class Survivor extends T.Group {
   private point = 0
   // Seconds since they fell, up to when they lie still.
   private fallen = 0
+  // The way someone fell: looking about from the ground doesn't turn them.
+  private lying = 0
+  // On one knee beside a friend.
+  private kneel = 0
   private time = 0
   private breath = 0
   // Busy loading, 0 to 1: the eyes are on it.
@@ -628,7 +632,8 @@ export class Survivor extends T.Group {
     this.fallen = clamp(this.fallen + (down ? dt : -dt * 2.5), 0, 1.3)
     this.pitch = damp(this.pitch, p.pitch, 16, dt)
     const seated = mode === 'drive' || mode === 'bench'
-    const yaw = mode === 'drive' ? craft!.yaw : wing ? craft!.yaw : p.yaw
+    const yaw = mode === 'drive' ? craft!.yaw : wing ? craft!.yaw : mode === 'down' ? this.lying : (this.lying = p.yaw)
+    this.kneel = damp(this.kneel, p.helping ? 1 : 0, 9, dt)
     const gaze = turn(p.yaw - yaw)
 
     // Snapshots come ten times a second: let the clock of a reload run between.
@@ -653,7 +658,7 @@ export class Survivor extends T.Group {
       swing = afoot ? g.swing : 0
 
     // ---- The weapon, as its owner feels it ----
-    const stowed = mode === 'drive' ? 1 : wing ? 1 - clamp(((craft!.wing!.out ?? 0) - 0.36) / 0.64, 0, 1) : 0
+    const stowed = mode === 'drive' || p.helping ? 1 : wing ? 1 - clamp(((craft!.wing!.out ?? 0) - 0.36) / 0.64, 0, 1) : 0
     const arms = this.arms,
       h = arms.handling
     arms.stowed = 0
@@ -728,6 +733,10 @@ export class Survivor extends T.Group {
     } else if (mode === 'fall') {
       tip = -1.1
       hipY = 1.02
+    }
+    if (this.kneel > 0.01) {
+      hipY -= 0.4 * this.kneel
+      tip = -0.5 * this.kneel
     }
     // The knees go first, then the whole of them, forward and a little to one side.
     const t = this.fallen,
@@ -1000,7 +1009,7 @@ export class Survivor extends T.Group {
         firm = this.hold[i] * this.hold[i] * (3 - 2 * this.hold[i])
       goal.p.add(this.pull)
       if (firm < 1) {
-        this.idle(i, s, mode, swing, run, chest)
+        this.idle(i, s, p.helping ? 'help' : mode, swing, run, chest)
         goal.p.lerp(loose.p, 1 - firm)
         goal.q.slerp(loose.q, 1 - firm)
         // On its way from one to the other it goes no further than the arm does.
@@ -1125,6 +1134,10 @@ export class Survivor extends T.Group {
       loose.w.lerp(tmp.set(side * (i ? 0.44 : 0.36), 0.06, (i ? -0.72 : -0.1) - 0.1), lie)
       loose.d.set(side * -0.35, 0.02, i ? 0.4 : -0.5)
       loose.u.set(0, 1, 0)
+    } else if (mode === 'help') {
+      loose.w.set(side * 0.14, 0.24, -0.5)
+      loose.d.set(side * 0.2, 0.7, 0.5)
+      loose.u.set(0, 0.4, -1)
     } else if (mode === 'fall') {
       loose.w.set(side * 0.3, 0.12, -0.22).applyQuaternion(turns[1]).add(root)
       loose.d.set(side * -0.4, -0.1, 0.4)
