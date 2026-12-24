@@ -118,7 +118,7 @@ import { tenthExterior } from './tenth'
 import { Paving } from './paving'
 import { streetWear, laneTag } from './roadSurface'
 import { layMedians } from './medians'
-import { measuredStreets, measureStreets } from './streetWidths'
+import { measureStreets, measuringStreets } from './streetWidths'
 import { layPaint, markStreets, paintStreet, sectionAt, streetPaint, surveyedAt } from './streetPaint'
 import { Scenery } from './scenery'
 import { bikewayBuilding, bikewayExterior } from './bikeway'
@@ -757,7 +757,7 @@ export class Downtown extends T.Group {
     yield
     const profiled = yield* profilingStreets(cleared, sim.world)
     yield
-    const w = (this.world = riverDisplay(firstDisplay(measuredStreets(profiled))))
+    const w = (this.world = riverDisplay(firstDisplay(yield* measuringStreets(profiled, sim.world))))
     this.garages=parkingFor(w.buildings)
     this.rooms = sim.access
     yield

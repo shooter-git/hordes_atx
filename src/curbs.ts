@@ -352,7 +352,7 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
           // width at crossing streets and follow the same road sample spacing.
           const end = r.w < 8 ? 6.4 : 8.5
           const cuts = [0.94, 2.6, 4.6, end]
-          const colors = [0x5c5e38, 0x6a7440, 0x71773f, 0x73703f]
+          const colors = [0x55583a, 0x59603a, 0x5c6138, 0x5d5c38]
           for (let m = 1; m < cuts.length; m++) {
             const l = cuts[m - 1],
               h = cuts[m]

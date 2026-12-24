@@ -71,7 +71,7 @@ export function layMedians(
       for (const q of drape(up ? [a, b, c] : [a, c, b], 10)) {
         const k = g.pos.length / 3
         for (const [px, pz] of q)
-          if (planted) g.vertex(px, ground(px, pz) + lift - 0.012, pz, 0x6a7440, px, 32 + (pz - z))
+          if (planted) g.vertex(px, ground(px, pz) + lift - 0.012, pz, 0x525a34, px, 32 + (pz - z))
           else g.vertex(px, ground(px, pz) + lift - 0.012, pz, 0xb5afa2, px * 0.72, pz * 0.53)
         for (let n = 2; n < q.length; n++) g.idx.push(k, k + n - 1, k + n)
       }

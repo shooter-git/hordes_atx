@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { clearRoads } from '../src/clearance'
+import { clearRoads, inLane } from '../src/clearance'
 import { layMedians, mediansOf } from '../src/medians'
 import { Batch } from '../src/mesh'
 import { crossStreet } from '../src/northStreets'
@@ -14,7 +14,7 @@ const world = JSON.parse(readFileSync('public/data/world.json', 'utf8')) as Worl
 const before = JSON.stringify(world.roads)
 measureStreets(world)
 const profiled = profileStreets(clearRoads(world), world)
-const display = measuredStreets(profiled)
+const display = measuredStreets(profiled, world)
 const moved = display.roads
   .map((r, i) => [profiled.roads[i], r] as [Road, Road])
   .filter(([a, b]) => a !== b)
@@ -91,4 +91,14 @@ test('median islands face up, stay out of hand-fitted streets and cost little', 
     assert.ok(up > -1e-6, `triangle ${i / 3} at ${a}`)
   }
   assert.ok(Math.max(...islands.flat().map(([, z]) => Math.abs(z))) < 4000)
+})
+
+test('walks and trees the old widths had hidden are back, and none stands in a lane', () => {
+  const metres = (w: World) => w.sidewalks!.reduce((s, r) => s + length(r), 0)
+  const gained = metres(display) - metres(profiled),
+    trees = display.trees!.length - profiled.trees!.length
+  assert.ok(gained > 10000, `${Math.round(gained)} m of walk`)
+  assert.ok(trees > 500, `${trees} trees`)
+  const lanes = { ...display, roads: moved.map(([, b]) => b) }
+  for (const p of display.trees!) assert.ok(!inLane(lanes, ...p), `tree at ${p}`)
 })
