@@ -1,6 +1,7 @@
 // Offline release hygiene. Report the file and class of finding, never its contents.
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { basename, join } from 'node:path'
 import { strict as assert } from 'node:assert'
 
@@ -16,7 +17,19 @@ const checks = [
     'credential in URL',
     /(?:https?:\/\/[^\s/:]+:[^\s/]+@|[?&](?:access_token|token|api_key)=[\w.-]{5,})/i,
   ],
+  // Home, office and Tailscale networks: whose machines these are is nobody's business.
+  [
+    'private network address',
+    /(?<![\w.])(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01])|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d{1,3}\.\d{1,3}(?![\w.]*\d)/,
+  ],
+  ['private network name', /[\w-]+\.ts\.net\b/i],
 ]
+// Names of one's own servers can't be listed here, where everyone reads them:
+// one to a line in a file outside the project.
+const terms = process.env.ATX_PRIVATE_TERMS ?? join(homedir(), '.config/hordes-atx/private-terms.txt')
+if (existsSync(terms))
+  for (const term of readFileSync(terms, 'utf8').split('\n').map((a) => a.trim()).filter(Boolean))
+    checks.push(['private term', new RegExp('(?<!\\w)' + term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?!\\w)', 'i')])
 const failures = []
 const check = (file, data) => {
   for (const [kind, pattern] of checks) if (pattern.test(data)) failures.push({ file, kind })

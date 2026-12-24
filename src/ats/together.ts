@@ -1,4 +1,5 @@
-// Playing Hordes ATX together inside All the Spaces.
+// Playing Hordes ATX together, inside All the Spaces or through the relay for
+// the public page (src/friends).
 //
 // One person owns the run: their browser steps the real simulation, with
 // every player in it. Everyone else keeps a puppet copy built from the same
@@ -10,8 +11,8 @@
 // other players and sounds, and their own player as the owner has it with the
 // number of the last command it used, so their prediction can be corrected
 // without a jump. If the owner leaves, the next player in the run carries it
-// on from their copy.
-import type { Portal } from '@allthespaces/portal'
+// on from their copy; an owner who was only away for a while comes back to it
+// like anyone else.
 import { dist } from '../city'
 import { hands } from '../openCraft'
 import { known, type Command, type Player, type Role, type Setup, type Sfx, type Simulation, type Vehicle, type Zombie } from '../sim'
@@ -30,6 +31,19 @@ import {
 } from './wire'
 
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json }
+/** What this needs of the app's portal, or of the relay's link (src/friends/link.ts). */
+export type Company = {
+  me: { id: string }
+  session: {
+    readonly players: readonly { id: string }[]
+    get<T extends Json>(key: string): T | null
+    set(key: string, value: Json): Promise<void>
+    onChange<T extends Json>(key: string, listener: (value: T, by: string | null) => void): unknown
+    on<T extends Json>(kind: string, listener: (body: T, from: string) => void): unknown
+    onPlayers(listener: (players: { id: string }[]) => void): unknown
+    send(kind: string, body?: Json, to?: string): void
+  }
+}
 export type Run = { id: string; owner: string; setup: Setup; ended?: boolean }
 type Pose = { x: number; y: number; z: number; yaw: number }
 type Input = { s: number; c: Packed[] }
@@ -89,9 +103,13 @@ export class Together {
   private waiting = 0
   private idleAt = 0
   private idleDebt = 0
+  // Whether this player was in the session's list when it was last sent.
+  private here = true
+  // The owner: players who dropped out of the session, as they were, in case they come back.
+  private kept = new Map<string, Player>()
 
   constructor(
-    private readonly portal: Portal,
+    private readonly portal: Company,
     private readonly role: () => Role,
   ) {
     const s = portal.session
@@ -104,22 +122,38 @@ export class Together {
         this.sim.puppet = false
         this.reset()
       }
+      // Carried on by someone else while this player was away.
+      if (this.sim && run && !run.ended && was === this.me && run.owner !== this.me) {
+        this.sim.puppet = true
+        this.reset()
+        if (this.here) this.back()
+      }
     })
     s.on<Input>('in', (body, from) => this.receive(from, body))
-    s.on<{ role: Role }>('join', (body, from) => {
+    s.on<{ role: Role; back?: boolean }>('join', (body, from) => {
       if (!this.owns() || !this.sim) return
-      this.sim.join(from, body?.role ?? 'runner', this.me)
+      const p = this.sim.join(from, body?.role ?? 'runner', this.me)
+      const kept = body?.back ? this.kept.get(from) : undefined
+      this.kept.delete(from)
+      if (kept) Object.assign(p, { role: kept.role, hp: kept.hp, gear: kept.gear, slot: kept.slot, kills: kept.kills, perk: kept.perk, carry: kept.carry })
       this.queues.delete(from)
       this.sent.set(from, this.dropped + this.events.length)
     })
     s.on<null>('leave', (_, from) => {
       if (this.owns()) this.drop(from)
+      this.kept.delete(from)
     })
     s.on<Snapshot>('snap', (snap, from) => {
       if (this.run?.owner === from && !this.owns()) this.latest = snap
     })
     s.onChange<string[]>('broken', (list) => this.broken(list))
-    s.onPlayers((players) => this.arrivals(players.map((p) => p.id)))
+    s.onPlayers((players) => {
+      const ids = players.map((p) => p.id)
+      const back = !this.here && ids.includes(this.me)
+      this.here = ids.includes(this.me)
+      this.arrivals(ids)
+      if (back) this.back()
+    })
   }
 
   /** In a run: the simulation keeps going under the menus while others are in it. */
@@ -148,8 +182,19 @@ export class Together {
     this.sim = sim
     sim.puppet = true
     this.reset()
+    this.broken(this.portal.session.get<string[]>('broken'))
     this.waiting = performance.now() + 20_000
     this.portal.session.send('join', { role: this.role() }, run.owner)
+  }
+
+  /** The others are gone for good: the run goes on here, alone. */
+  part() {
+    const sim = this.sim
+    this.sim = undefined
+    document.documentElement.classList.remove('atx-guest')
+    if (!sim) return
+    sim.puppet = false
+    for (const id of Object.keys(sim.state.players)) if (id !== this.me) sim.leave(id)
   }
 
   /** Owns this run: a new one, or a saved one carried on. */
@@ -163,6 +208,7 @@ export class Together {
       setup: sim.state.setup ?? { start: 'plaza', horde: 'heavy' },
     }
     this.brokenCount = 0
+    this.kept.clear()
     void this.portal.session.set('run', this.run).catch(() => {})
     void this.portal.session.set('broken', sim.state.broken.slice(-2000)).catch(() => {})
   }
@@ -181,6 +227,14 @@ export class Together {
     this.waiting = performance.now() + 20_000
     this.portal.session.send('join', { role: this.role() }, this.run.owner)
     return true
+  }
+
+  /** Back in the session after dropping out of it: into the run again, as they were. */
+  private back() {
+    if (!this.sim || !this.run || this.run.ended || this.owns()) return
+    this.reset()
+    this.waiting = performance.now() + 20_000
+    this.portal.session.send('join', { role: this.role(), back: true }, this.run.owner)
   }
 
   /** Out of the run, to the main menu: the owner hands it on. */
@@ -303,6 +357,7 @@ export class Together {
     for (const id of Object.keys(sim.state.players)) {
       if (id === local) continue
       if (!this.present(id)) {
+        this.keep(id)
         this.drop(id)
         continue
       }
@@ -382,6 +437,11 @@ export class Together {
     void this.portal.session.set('broken', broken.slice(-2000)).catch(() => {})
   }
 
+  private keep(id: string) {
+    const p = this.sim?.state.players[id]
+    if (p && p.hp > 0) this.kept.set(id, structuredClone(p))
+  }
+
   private drop(id: string) {
     this.sim?.leave(id)
     this.queues.delete(id)
@@ -397,14 +457,18 @@ export class Together {
   private arrivals(ids: string[]) {
     const run = this.run
     const sim = this.sim
-    if (!run || run.ended || !sim || run.owner === this.me || ids.includes(run.owner)) return
+    if (!run || run.ended || !sim || run.owner === this.me || ids.includes(run.owner) || !ids.includes(this.me)) return
     const next = Object.keys(sim.state.players)
       .filter((id) => ids.includes(id))
       .sort()[0]
     if (next !== this.me) return
     sim.puppet = false
     this.reset()
-    for (const id of Object.keys(sim.state.players)) if (!ids.includes(id)) sim.leave(id)
+    for (const id of Object.keys(sim.state.players))
+      if (!ids.includes(id)) {
+        this.keep(id)
+        sim.leave(id)
+      }
     this.run = { ...run, owner: this.me }
     void this.portal.session.set('run', this.run).catch(() => {})
   }

@@ -18,6 +18,7 @@ import { device, explain, lastRun, lostGraphics, meter, plainError, startLean, T
 // Inside All the Spaces the game joins its host before it draws anything.
 // The standalone build defines ATX_STANDALONE, which drops this branch.
 const spaces = import.meta.env.ATX_STANDALONE ? undefined : await (await import('./ats/host')).join()
+const address: string | undefined = import.meta.env.VITE_RELAY
 const query = new URLSearchParams(location.search),
   debug = query.has('debug')
 const profile = query.get('profile') === '1' ? new SessionProfile() : undefined
@@ -72,6 +73,22 @@ let time = 0,
   // The graphics are gone: every way into a run leads to the pause menu.
   blind = false
 const installation = homeScreen(() => screen === 'play')
+// On the public page, friends play together through a relay (src/friends). The
+// game itself starts without it if that part doesn't arrive.
+const company = import.meta.env.ATX_STANDALONE && address ? await import('./friends').catch(() => undefined) : undefined
+const friends =
+  company && address
+    ? new company.Friends(address, build, {
+        role: () => role,
+        showing: () => screen === 'friends',
+        open: () => menu('friends'),
+        enter: () => void start(false, true),
+        idle: () => !paused && ['home', 'friends', 'roles', 'starts', 'outbreak', 'settings', 'controls'].includes(screen),
+        busy: () => loading,
+        offer: () => void offer(),
+      })
+    : undefined
+const party = () => spaces?.together ?? friends?.together
 function navigate(code: string) {
   if (($('reconnect') as HTMLDialogElement).open) {
     if (code === 'Enter' || code === 'Space') $('try-again').click()
@@ -137,10 +154,10 @@ function play() {
   sound.scene('play')
   time = performance.now()
   debt = since = 0
-  spaces?.together?.resume()
+  party()?.resume()
 }
 function pausePanel() {
-  ui.pause()
+  ui.pause(friends?.label)
   if (blind) ui.reload($('panel'))
   profile?.button($('panel'))
 }
@@ -193,8 +210,14 @@ function menu(s: string) {
     case 'outbreak':
       ui.outbreakPicker(cfg.horde)
       break
+    case 'friends':
+      // Its own way into a run stands in for the menu's.
+      if (!paused) $('menu').innerHTML = ''
+      friends?.panel()
+      break
     case 'result':
       ui.result(p(), sim.state.won)
+      if (friends?.together?.shared && !sim.state.won) $('play').lastChild!.textContent = 'Back to your friends'
       sound.scene('result', sim.state.won)
       profile?.button($('panel'))
       break
@@ -204,7 +227,8 @@ function menu(s: string) {
       paused = false
       sound.scene('home')
       spaces?.together?.leave()
-      ui.home(role, input)
+      friends?.leaveRun()
+      ui.home(role, input, friends?.label)
   }
 }
 function frame(now: number) {
@@ -212,7 +236,7 @@ function frame(now: number) {
   input.axes = input.poll()
   if (!sim || !view) return
   // A run shared with others goes on behind the menus.
-  if (!input.active) return void spaces?.together?.idle(sim, local, now)
+  if (!input.active) return void party()?.idle(sim, local, now)
   const passed = Math.max(0, (now - time) / 1000)
   time = now
   since += passed
@@ -236,12 +260,12 @@ function frame(now: number) {
       heading = craft?.yaw ?? 0
     input.aboard(craft, gunning(p(), craft))
     const command = input.command(p())
-    events.push(...sim.step(spaces?.together ? spaces.together.commands(sim, local, command) : { [local]: command }))
+    events.push(...sim.step(party()?.commands(sim, local, command) ?? { [local]: command }))
     // A sight held on something stays on it as the craft turns underneath.
     if (input.open && p().vehicle && (command.aim || command.fire)) input.turned(wrap(craft!.yaw - heading))
     debt -= step
   }
-  spaces?.together?.frame(sim, local, events, dt)
+  party()?.frame(sim, local, events, dt)
   view.draw(sim, p(), dt, events, input.zoomStep)
   input.zoomStep = 0
   slow(elapsed)
@@ -261,7 +285,7 @@ function frame(now: number) {
   input.magnification = view.focus.scale
   ui.hud(sim, p(), input, view.camera, events, dt, view.focus)
   sound.update(sim, p(), events)
-  if (sim.state.won || (p().hp <= 0 && !spaces?.together?.rejoining)) menu('result')
+  if (sim.state.won || (p().hp <= 0 && !party()?.rejoining)) menu('result')
 }
 // Ten seconds at under 18 frames a second: say what helps, once.
 let watched = 0,
@@ -277,7 +301,8 @@ function slow(elapsed: number) {
   if (poor) ui.toast('Running slowly here. Low graphics, in Settings, will help.')
 }
 ui.init()
-ui.home(role, input)
+ui.home(role, input, friends?.label)
+void friends?.arrive()
 sound.mute(!cfg.volume)
 sound.volumes(cfg.sfx, cfg.music)
 sound.prefetch()
@@ -439,35 +464,63 @@ function graphicsLost() {
   if (screen === 'play' || screen === 'pause' || screen === 'map') play()
   else if (screen === 'home') ui.reload($('menu'))
 }
-async function start(load: boolean) {
+// A run under way alone, or loaded from a save, can hold the player under
+// another id than the one the room gives them.
+function under(snapshot: string, id: string) {
+  const ids = Object.keys(JSON.parse(snapshot).state.players)
+  return ids.length && !ids.includes(id) ? snapshot.replaceAll(`"${ids[0]}"`, `"${id}"`) : snapshot
+}
+// The run under way here, opened to a room just made from its pause menu.
+async function offer() {
+  const id = friends?.me
+  if (!id || !paused || p().hp <= 0 || sim.state.won) return
+  if (local !== id) {
+    const next = await createSim(sim.world, [id], role)
+    next.load(under(sim.save(), id))
+    sim = next
+    local = id
+  }
+  friends!.together?.own(sim)
+}
+// `entering`: only into a friend's run, never one of your own instead.
+async function start(load: boolean, entering = false) {
   if (loading) return
+  if (load && friends?.together?.open()) return ui.toast('Leave the room first to play your own save')
   loading = true
   if (!prepared) {
-    const button = $(load ? 'load' : 'play')
-    button.textContent = 'Loading downtown' + dots
-    button.setAttribute('disabled', '')
+    const button = document.getElementById(load ? 'load' : 'play')
+    if (button) {
+      button.textContent = 'Loading downtown' + dots
+      button.setAttribute('disabled', '')
+    }
   }
   const world = await ready
   loading = false
   $('toast').hidden = true
   if (!world) {
-    ui.home(role, input)
+    ui.home(role, input, friends?.label)
     return
   }
-  // Inside All the Spaces a run someone else is playing is joined, not started,
-  // and after a death in a shared run you come back beside the others.
-  const together = spaces?.together
-  if (!load && together?.rejoin(local)) {
+  // A run someone else is playing is joined, not started, and after a death in
+  // a shared run you come back beside the others.
+  const together = party(),
+    team = friends?.me ? [friends.me] : ids
+  if (!load && !entering && together?.rejoin(local)) {
     play()
     return
   }
   const run = !load && together?.open()
+  if (entering && !run) {
+    if (screen === 'friends') friends?.panel()
+    return
+  }
   if (together && run) {
-    local = ids[0]
+    local = team[0]
     const setup = sim.state.setup
-    if (sim.state.tick || p().role !== role || setup?.start !== run.setup.start || setup?.horde !== run.setup.horde)
-      sim = await createSim(world, ids, role, run.setup)
+    if (sim.state.tick || !p() || p().role !== role || setup?.start !== run.setup.start || setup?.horde !== run.setup.horde)
+      sim = await createSim(world, team, role, run.setup)
     together.follow(sim, run)
+    friends?.follow(run.id)
     ui.setTarget(sim, undefined)
     play()
     return
@@ -476,10 +529,13 @@ async function start(load: boolean) {
     try {
       const snapshot = store.getItem(ui.slot)
       if (!snapshot) throw new Error()
-      const next = await createSim(world, ids, role)
-      next.load(snapshot)
-      if (!next.state.players[local]) local = Object.keys(next.state.players)[0]
+      const next = await createSim(world, team, role)
+      const id = friends ? team[0] : local
+      next.load(friends ? under(snapshot, id) : snapshot)
+      local = next.state.players[id] ? id : Object.keys(next.state.players)[0]
       if (!next.state.players[local]) throw new Error()
+      // Friends from the evening it was saved aren't in it any more.
+      if (friends && !debug) for (const other of Object.keys(next.state.players)) if (other !== local) next.leave(other)
       sim = next
       cfg.hour = next.state.secondsPerHour
     } catch {
@@ -487,10 +543,10 @@ async function start(load: boolean) {
       return
     }
   } else {
-    local = ids[0]
+    local = team[0]
     const setup = sim.state.setup
-    if (sim.state.tick || p().role !== role || setup?.start !== cfg.start || setup?.horde !== cfg.horde)
-      sim = await createSim(world, ids, role, { start: cfg.start, horde: cfg.horde })
+    if (sim.state.tick || !p() || p().role !== role || setup?.start !== cfg.start || setup?.horde !== cfg.horde)
+      sim = await createSim(world, team, role, { start: cfg.start, horde: cfg.horde })
     sim.state.secondsPerHour = cfg.hour
   }
   together?.own(sim)
@@ -503,6 +559,10 @@ document.addEventListener('click', (e) => {
   sound.start()
   sound.ui(b.id === 'back' ? 'back' : b.id === 'play' || b.id === 'load' ? 'start' : 'select')
   if (loading) return
+  if (b.dataset.friends) {
+    friends?.act(b.dataset.friends, b.dataset.id)
+    return
+  }
   if (b.dataset.role) {
     role = b.dataset.role as Role
     menu('back')

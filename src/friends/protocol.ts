@@ -1,0 +1,122 @@
+// What the game and the relay (relay/server.ts) agree on for playing with
+// friends from the public page. Players never type anything another player
+// reads: a room has a code, a player has a name picked from the two lists
+// here, and the only messages are the game's own (src/ats/together.ts).
+export type Json = string | number | boolean | null | Json[] | { [key: string]: Json }
+
+/** Bumped when either side would misread the other. */
+export const protocol = 1
+
+/** Players in one room, the one who opened it included. */
+export const seats = 4
+
+// No letter or digit that reads as another: no 0/O, 1/I/L.
+const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+export const codeLength = 8
+const codePattern = new RegExp(`^[${alphabet}]{${codeLength}}$`)
+
+/** A room code as typed or linked, tidied; undefined if it can't be one. */
+export function readCode(text: string): string | undefined {
+  const code = text.toUpperCase().replace(/[\s-]/g, '')
+  return codePattern.test(code) ? code : undefined
+}
+/** The code in two halves, easier to read out. */
+export const showCode = (code: string) => code.slice(0, codeLength / 2) + '-' + code.slice(codeLength / 2)
+/** `random` gives a whole number below its argument, from a secure source. */
+export const newCode = (random: (below: number) => number) =>
+  Array.from({ length: codeLength }, () => alphabet[random(alphabet.length)]).join('')
+
+const first = [
+  'Red', 'Blue', 'Green', 'Gold', 'Silver', 'Copper', 'Violet', 'Amber', 'Quiet', 'Lucky', 'Dusty', 'Swift',
+  'Sunny', 'Brave', 'Lone', 'Midnight', 'Neon', 'Electric', 'Cosmic', 'Humble',
+]
+const second = [
+  'Grackle', 'Armadillo', 'Longhorn', 'Mustang', 'Coyote', 'Roadrunner', 'Bobcat', 'Heron', 'Falcon', 'Jackrabbit',
+  'Raccoon', 'Otter', 'Turtle', 'Catfish', 'Cicada', 'Firefly', 'Mockingbird', 'Pecan', 'Cactus', 'Bluebonnet',
+]
+/** A name, as its places in the two lists: it can say nothing else. */
+export type Name = [number, number]
+export const isName = (a: unknown): a is Name =>
+  Array.isArray(a) && a.length === 2 && within(a[0], first.length) && within(a[1], second.length)
+export const sayName = (a: Name) => first[a[0]] + ' ' + second[a[1]]
+export const newName = (random: (below: number) => number): Name => [random(first.length), random(second.length)]
+
+const within = (v: unknown, end: number) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < end
+const isObject = (v: unknown): v is { [key: string]: unknown } => !!v && typeof v === 'object' && !Array.isArray(v)
+
+/** The most one message may weigh (characters of JSON), by what it carries. */
+export const sizes = { in: 8_000, join: 100, leave: 100, snap: 16_000, run: 400, broken: 48_000 } as const
+export const largest = 50_000
+
+// The page builds parts of its display from names in the run, so nothing that
+// could be markup or an escape goes through, in either direction.
+const unsafe = /[<>\\&]|__proto__/
+/** Whether a message's raw text holds only what the game itself writes. */
+export const plain = (text: string) => !unsafe.test(text)
+
+const roles = new Set<unknown>(['runner', 'marksman', 'clearer'])
+const snapKeys = new Set(['a', 'hd', 'c', 'p', 'z', 'zx', 'v', 'k', 'q', 'f', 'l', 's', 'g', 'h', 'e'])
+const shapes: { [kind: string]: (b: unknown) => boolean } = {
+  // A few ticks of commands: numbers only.
+  in: (b) =>
+    isObject(b) &&
+    Object.keys(b).length === 2 &&
+    Number.isInteger(b.s) &&
+    Array.isArray(b.c) &&
+    b.c.length <= 120 &&
+    b.c.every((c) => Array.isArray(c) && c.length <= 8 && c.every((v) => v === null || typeof v === 'number')),
+  join: (b) =>
+    isObject(b) &&
+    roles.has(b.role) &&
+    Object.keys(b).every((k) => k === 'role' || k === 'back') &&
+    (b.back === undefined || typeof b.back === 'boolean'),
+  leave: (b) => b === null,
+  snap: (b) => isObject(b) && Object.keys(b).every((k) => snapKeys.has(k)) && Array.isArray(b.p) && b.p.length <= seats,
+}
+const word = /^[\w-]{1,24}$/
+/** Whether this is a message the game sends. */
+export const isMessage = (kind: unknown, body: unknown): kind is 'in' | 'join' | 'leave' | 'snap' =>
+  typeof kind === 'string' && Object.hasOwn(shapes, kind) && shapes[kind](body)
+
+export type RunValue = { id: string; owner: string; setup: { start: string; horde: string }; ended?: boolean }
+export const isRun = (v: unknown): v is RunValue =>
+  isObject(v) &&
+  Object.keys(v).every((k) => k === 'id' || k === 'owner' || k === 'setup' || k === 'ended') &&
+  [v.id, v.owner].every((a) => typeof a === 'string' && word.test(a)) &&
+  isObject(v.setup) &&
+  Object.keys(v.setup).length === 2 &&
+  [v.setup.start, v.setup.horde].every((a) => typeof a === 'string' && word.test(a)) &&
+  (v.ended === undefined || typeof v.ended === 'boolean')
+/** The street fixtures broken so far, by id. */
+export const isBroken = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.length <= 2000 && v.every((a) => typeof a === 'string' && a.length <= 40)
+
+export type Friend = { id: string; name: Name; away: boolean; present: boolean }
+export type Room = { code: string; host: string; locked: boolean; friends: Friend[] }
+
+/** Why the relay turned someone away or closed their place. */
+export type Refusal =
+  | 'code' | 'full' | 'locked' | 'older' | 'newer' | 'tries' | 'busy' | 'removed' | 'gone' | 'elsewhere' | 'protocol'
+
+export type ToRelay =
+  | { t: 'open'; v: number; build: string; name: Name }
+  | { t: 'join'; v: number; build: string; name: Name; code: string }
+  // Back after a drop; `fresh` when the page was loaded again and holds no run.
+  | { t: 'back'; v: number; build: string; token: string; fresh: boolean }
+  | { t: 'set'; k: 'run' | 'broken'; b: Json }
+  | { t: 'm'; k: string; b: Json; to: string }
+  | { t: 'away'; on: boolean }
+  | { t: 'lock'; on: boolean }
+  | { t: 'remove'; id: string }
+  | { t: 'bye' }
+  | { t: 'p' }
+export type FromRelay =
+  | { t: 'in'; you: string; token: string; room: Room; values: [string, Json][] }
+  | { t: 'room'; room: Room }
+  | { t: 'set'; k: string; b: Json; by: string }
+  | { t: 'm'; k: string; b: Json; from: string }
+  | { t: 'no'; why: Refusal }
+  | { t: 'p' }
+
+/** The number a build shows after its last dot (0.2.97 is 97), to say whose is older. */
+export const buildNumber = (build: string) => Number(/^\d+\.\d+\.(\d+)/.exec(build)?.[1] ?? NaN)

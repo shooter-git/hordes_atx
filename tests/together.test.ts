@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { createSim, known, type Zombie } from '../src/sim'
 import type { World } from '../src/world'
 import type { Portal } from '@allthespaces/portal'
-import { Together } from '../src/ats/together'
+import { Together, type Company } from '../src/ats/together'
 import { held, packCommand, packZombies, unpackCommand, unpackZombies } from '../src/ats/wire'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -199,6 +199,91 @@ test('a guest flies the balloon: their copy stays with the owner, who says what 
     assert.ok(bag().y - sim.ground(bag().x, bag().z) > 20, 'it flew')
     assert.ok(worst < 1.5, 'apart by ' + worst)
     assert.ok(Math.abs(twin().bag!.leak - 0.3) < 0.01 && Math.abs(twin().bag!.fuel - bag().bag!.fuel) < 0.6)
+  } finally {
+    delete page.document
+  }
+})
+
+test('an owner who steps away finds the run carried on, and comes back into it as they were', async () => {
+  // A session that says who is present and keeps the run, as the relay does.
+  type Hear = (body: unknown, from: string) => void
+  const people = new Map<string, { ears: Map<string, Hear>; changes: Map<string, (v: unknown) => void>; list?: (a: { id: string }[]) => void }>()
+  let present = ['p1', 'p2']
+  const values = new Map<string, unknown>()
+  const company = (id: string): Company => {
+    const me = { ears: new Map<string, Hear>(), changes: new Map<string, (v: unknown) => void>(), list: undefined as ((a: { id: string }[]) => void) | undefined }
+    people.set(id, me)
+    return {
+      me: { id },
+      session: {
+        get players() {
+          return present.map((id) => ({ id }))
+        },
+        get: (key) => (values.get(key) as never) ?? null,
+        set: async (key, value) => {
+          values.set(key, value)
+          for (const p of people.values()) p.changes.get(key)?.(structuredClone(value))
+        },
+        onChange: (key, listener) => me.changes.set(key, listener as unknown as (v: unknown) => void),
+        on: (kind, listener) => me.ears.set(kind, listener as unknown as Hear),
+        onPlayers: (listener) => (me.list = listener),
+        send: (kind, body, to) => people.get(to!)?.ears.get(kind)?.(structuredClone(body), id),
+      },
+    }
+  }
+  const only = (...ids: string[]) => {
+    present = ids
+    for (const p of people.values()) p.list?.(ids.map((id) => ({ id })))
+  }
+  const page = globalThis as { document?: unknown }
+  page.document = { documentElement: { classList: { toggle() {}, remove() {} } } }
+  try {
+    const first = new Together(company('p1'), () => 'runner')
+    const second = new Together(company('p2'), () => 'marksman')
+    const sim = await createSim(world, ['p1'], 'runner')
+    const copy = await createSim(world, ['p2'], 'marksman')
+    for (const s of [sim, copy]) {
+      s.state.infiltration = false
+      s.state.zombies = []
+    }
+    const go = (ticks: number, who: [Together, typeof sim, string][] = [[first, sim, 'p1'], [second, copy, 'p2']]) => {
+      for (let i = 0; i < ticks; i++)
+        for (const [t, s, id] of who) {
+          s.step(t.commands(s, id, {}))
+          t.frame(s, id, [], 1 / 60)
+        }
+    }
+    first.own(sim)
+    second.follow(copy, first.run!)
+    go(30)
+    assert.deepEqual(Object.keys(copy.state.players).sort(), ['p1', 'p2'])
+    Object.assign(sim.state.players.p1, { kills: 7, hp: 61 })
+    go(30)
+    // The owner's phone is put away: the other carries the run on.
+    only('p2')
+    go(30, [[second, copy, 'p2']])
+    assert.ok(second.owns() && !copy.puppet && sim.puppet)
+    assert.deepEqual(Object.keys(copy.state.players), ['p2'])
+    // Back: in the other's run now, with what they had.
+    only('p1', 'p2')
+    go(60)
+    assert.ok(!first.owns() && second.owns())
+    assert.equal(copy.state.players.p1.kills, 7)
+    // Not the 100 of a fresh start, though a quiet second or two heals a little.
+    assert.ok(sim.state.players.p1.hp >= 61 && sim.state.players.p1.hp < 80)
+    assert.ok(Math.hypot(copy.state.players.p1.x - copy.state.players.p2.x, copy.state.players.p1.z - copy.state.players.p2.z) < 6)
+    // The other way round: a guest who drops out and returns.
+    copy.state.players.p1.kills = 9
+    only('p2')
+    go(30, [[second, copy, 'p2']])
+    only('p1', 'p2')
+    go(60)
+    assert.equal(copy.state.players.p1.kills, 9)
+    assert.ok(second.owns())
+    // The room is gone: what is here goes on alone.
+    first.part()
+    assert.ok(!sim.puppet)
+    assert.deepEqual(Object.keys(sim.state.players), ['p1'])
   } finally {
     delete page.document
   }

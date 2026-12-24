@@ -1,0 +1,34 @@
+# The relay
+
+Lets friends on the public page share a run ([how that works](../docs/coop.md)). It introduces up to four players by a room code and passes the game's own messages between them. It runs none of the game and stores nothing: rooms live in memory and end with their last player, and it logs nobody.
+
+## Run it
+
+```sh
+ORIGINS=http://127.0.0.1:4173 npm run relay
+VITE_RELAY=ws://127.0.0.1:8787/ npm run build && npm run preview
+```
+
+`npm run relay:build` writes `.cache/relay/server.mjs`, one file that needs only Node 22 or later.
+
+| Setting | Default | |
+| --- | --- | --- |
+| `ORIGINS` | none; required | Pages that may connect, separated by commas |
+| `PORT`, `HOST` | `8787`, `127.0.0.1` | Where it listens |
+| `IP_HEADER` | none | The header a proxy in front puts each person's address in. Set it only behind a proxy that always overwrites that header. |
+| `ROOMS` | `25` | Rooms open at once |
+
+`GET /health` answers `ok`. A page served over HTTPS needs a `wss://` address, so put a proxy with a certificate in front.
+
+## What it refuses
+
+- Pages not in `ORIGINS`, and more than 16 connections from one address.
+- Any message that isn't one the game sends, sent the way the game sends it, including anything that could be markup.
+- More than ten wrong codes or twelve new rooms from one address in ten minutes.
+- Floods: a connection has a budget of messages and characters a second. What goes over is dropped, and a connection that keeps at it is closed.
+
+Addresses are kept in memory for these limits only. `ORIGINS` stops other websites, not a determined person with their own program: the limits are what hold against those.
+
+## What it needs
+
+With 25 full rooms (100 players) sending near the largest usual snapshots, it used 30% of one 2014 server core, 86 MB of memory and 68 Mbit/s out.

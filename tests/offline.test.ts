@@ -163,6 +163,7 @@ test('standalone worker installs exact project assets and preserves the last com
   await first.phase('activate')
   assert.ok(first.claimed())
   assert.equal(await first.load(''), scope + 'index.html')
+  assert.equal(await first.load('#join=ABCD2345'), scope + 'index.html')
   assert.equal(await first.load('skyline/tile.glb'), scope + 'skyline/tile.glb')
   for (const path of [
     '?debug=1',

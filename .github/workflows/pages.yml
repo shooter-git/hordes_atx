@@ -31,6 +31,9 @@ jobs:
       - run: git lfs fsck
       - run: npm ci
       - run: npm run build
+        env:
+          # Playing with friends: the relay's wss:// address. Empty leaves it out.
+          VITE_RELAY: ${{ vars.ATX_RELAY }}
       - run: npm run size
       - run: npm run privacy
       - uses: actions/upload-pages-artifact@v4
