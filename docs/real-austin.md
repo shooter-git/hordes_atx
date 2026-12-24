@@ -75,6 +75,8 @@ Ranked by how much of a run shows it, how sure the evidence is, and cost. Bytes 
 | 13 | Animals | Not judged by the survey. To be read up: grackles, squirrels, the bats' season, turtles and swans on the lake | 0.1 MB | |
 | 14 | Business names | Shops, bars, hotels and offices carry invented names | 0.1 MB | |
 
+Brought in along the way: the block at West Sixth and Rio Grande ([pull request 65](https://github.com/shooter-git/hordes_atx/pull/65)). A later local branch by the same author, `codex/fifth-and-west`, has two garages at 501 West Avenue measured from the building's design sheets (90dd862); they are for piece 7. Piece 14 can take names from the State's [register of alcohol licenses](https://data.texas.gov/d/7hf9-qc9f), which has addresses and dates.
+
 Pieces 2, 3, 8 and 11 are too big for one change each and go district by district: downtown, Capitol and campus, West Campus, east side, south, Zilker.
 
 ## Not to be built
