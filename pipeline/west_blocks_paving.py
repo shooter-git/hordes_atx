@@ -97,8 +97,11 @@ def paving():
     lanes = sh.union_all(lanes)
     street = lanes | sh.union_all(kerbs)
     done = []
-    for name in finished:
-        for sheets in json.loads((root / f'src/data/{name}Paving.json').read_bytes()).values():
+    laid = [json.loads((root / f'src/data/{name}Paving.json').read_bytes()) for name in finished]
+    # The bars at Sixth and Rio Grande keep their own fitted sheets.
+    laid += json.loads((root / 'src/data/westSixthHillPaving.json').read_bytes()).values()
+    for data in laid:
+        for sheets in data.values():
             for s in sheets:
                 q = [(s['p'][i] / 100, s['p'][i + 1] / 100) for i in range(0, len(s['p']), 2)]
                 faces = sh.polygons([[q[k] for k in s['i'][j:j + 3]] for j in range(0, len(s['i']), 3)])
