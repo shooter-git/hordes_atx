@@ -104,7 +104,7 @@ A moment whose song isn't in `music.json` is passed over, and the music carries 
 To change a song:
 
 1. Send it from the studio, then `holo build` (it rebuilds every song) and `npm run music` (or `node pipeline/music.mjs <folder of WAVs>`).
-2. Commit `public/music/` and run `npm run size`. The build budget is All the Spaces' whole-download limit for a creation: 120 MB of built files at full size, counted in 1024 × 1024-byte megabytes. In December 2026 the game is 86.7 MB and the twelve songs add 29.5 MB in both formats, 116.3 MB together; with only the Opus files they'd add 14.4 MB. None of the songs load with the page: Breach and the two endings download after the first click, and the rest when their moment comes.
+2. Commit `public/music/` and run `npm run size`. The build budget is All the Spaces' whole-download limit for a creation: 150 MB of built files at full size, counted in 1024 × 1024-byte megabytes. In December 2026 the game is 86.7 MB and the twelve songs add 29.5 MB in both formats, 116.3 MB together; with only the Opus files they'd add 14.4 MB. None of the songs load with the page: Breach and the two endings download after the first click, and the rest when their moment comes.
 3. The songs are mastered to sit together: −18 LUFS, with Hold the City at −16 and Curfew at −20, and true peaks no higher than about −1.5 dBTP. The levels are set in the studio, not here.
 4. The ATS pack credits each file in `public/music/` as the game's own (`ats/pack.mjs`).
 
