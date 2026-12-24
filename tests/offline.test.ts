@@ -17,7 +17,7 @@ const files = [
   'assets/text.woff2',
   'assets/main.css',
   'basis/basis_transcoder.wasm',
-  'data/world.json',
+  'data/world.bin',
   'skyline/manifest.json',
   'skyline/tile.glb',
   'surfaces/walls.ktx2',
@@ -182,7 +182,7 @@ test('standalone worker installs exact project assets and preserves the last com
   for (const path of [
     '?debug=1',
     '?profile=1',
-    'data/world.json?fresh',
+    'data/world.bin?fresh',
     'other/index.html',
     '../index.html',
     'https://other.invalid/index.html',
@@ -190,7 +190,7 @@ test('standalone worker installs exact project assets and preserves the last com
     assert.equal(first.load(path), undefined)
   assert.equal(first.load('index.html', { method: 'POST' }), undefined)
   assert.equal(first.load('index.html', { headers: { Range: 'bytes=0-1' } }), undefined)
-  assert.equal(first.load('data/world.json', { referrer: scope + '?debug=1' }), undefined)
+  assert.equal(first.load('data/world.bin', { referrer: scope + '?debug=1' }), undefined)
 
   for (const path of files.filter((path) => path.startsWith('sfx/')))
     assert.equal(await first.load(path), scope + path)
