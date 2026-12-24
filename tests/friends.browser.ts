@@ -233,7 +233,7 @@ test('a friend brings down what comes for them, and both see the victory', async
     }
     heal()
   })
-  for (const kind of ['runner', 'howler']) {
+  for (const kind of ['runner', 'heavy']) {
     const id = await host.page.evaluate((kind) => {
       const s = atx.sim.state,
         p = s.players.p2
@@ -243,9 +243,14 @@ test('a friend brings down what comes for them, and both see the victory', async
       return m.id
     }, kind)
     await guest.page.waitForFunction((id) => atx.sim.state.zombies.some((m) => m.id === id), id)
-    // The friend turns to it as it comes and holds the trigger.
+    // The friend turns to it as it comes and holds the trigger. Their own page
+    // may take it for dead a moment before the host says otherwise: aim on.
     await guest.page.evaluate((id) => {
+      const aim = window as unknown as { foe: string }
+      aim.foe = id
       const turn = () => {
+        if (aim.foe !== id) return
+        requestAnimationFrame(turn)
         const s = atx.sim.state,
           p = s.players[atx.local] as (typeof s.players)[string] & { pitch: number },
           m = s.zombies.find((z) => z.id === id && z.hp > 0)
@@ -255,12 +260,12 @@ test('a friend brings down what comes for them, and both see the victory', async
         // The view goes where they now look, the trigger still held.
         atx.bind(atx.local)
         dispatchEvent(new KeyboardEvent('keydown', { key: 'f', code: 'KeyF', bubbles: true }))
-        requestAnimationFrame(turn)
       }
       turn()
     }, id)
     await guest.page.keyboard.down('f')
     await host.page.waitForFunction((id) => !atx.sim.state.zombies.some((m) => m.id === id && m.hp > 0), id)
+    await guest.page.evaluate(() => ((window as unknown as { foe: string }).foe = ''))
     await guest.page.keyboard.up('f')
     if (kind === 'runner') await shoot(guest.page, 'brought-down')
   }

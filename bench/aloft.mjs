@@ -36,7 +36,7 @@ const server = createServer(async (q, r) => {
 await new Promise((r) => server.once('listening', r))
 const browser = await chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
-  args: process.env.ATX_GPU ? ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+  args: process.env.ATX_GPU ? ['--use-angle=vulkan', '--ignore-gpu-blocklist'] : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
 })
 for (const entry of wanted.length ? wanted : Object.keys(scenes)) {
   const filming = entry.startsWith('film:'),
@@ -98,7 +98,7 @@ for (const entry of wanted.length ? wanted : Object.keys(scenes)) {
       hud.style.visibility = 'hidden'
       hands.update = () => (hands.visible = false)
       for (let i = 0; i < n; i++) {
-        atx.game.draw(sim, eye, 1 / 60, [])
+        atx.game.draw(sim, eye, 1 / 60, window.bang?.splice(0) ?? [])
         if (i < 2 && n < 9) await atx.skyline().catch(() => {})
       }
       hands.update = update
@@ -121,13 +121,14 @@ for (const entry of wanted.length ? wanted : Object.keys(scenes)) {
     const enc = spawn(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', 'pipe:0', '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', process.env.CRF || '27', '-deadline', 'realtime', '-cpu-used', '6', '-row-mt', '1', '-pix_fmt', 'yuv420p', `${out}/${name}.webm`], { stdio: ['pipe', 'inherit', 'inherit'] })
     const done = new Promise((r) => enc.on('close', r))
     for (let i = 0; i < scene.seconds * 30; i++) {
-      await page.evaluate(scene.film, i / 30)
+      await page.evaluate(`(${scene.film})(${i / 30})`)
       enc.stdin.write(await page.screenshot({ type: 'jpeg', quality: 92 }))
     }
     enc.stdin.end()
     console.log('film', name, await done)
   } else
     for (const [label, step] of Object.entries(scene.shots)) {
+      if (process.env.ONLY && !process.env.ONLY.split(",").some((n) => label.startsWith(n))) continue
       const said = await page.evaluate(step)
       await page.screenshot({ path: `${out}/${name}-${label}.png` })
       console.log(name, label, JSON.stringify(said ?? null))
