@@ -7,6 +7,7 @@
 //   node pipeline/sfx.mjs            build every key
 //   node pipeline/sfx.mjs step pump  build only these keys
 // A key's optional `filter` is an FFmpeg audio filter chain applied on decode.
+// A variant's own `filter` replaces it.
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync, readdirSync } from 'node:fs'
@@ -148,11 +149,11 @@ for (const [key, spec] of Object.entries(sources)) {
     if (hash !== v.sha256) throw Error('Recording checksum mismatch for ' + v.file)
   }
   // Only obsolete variants of this exact key can be removed. In
-  // particular, rebuilding engine must leave engine-heavy intact.
+  // particular, rebuilding fire must leave fire-loop intact.
   const prior = readdirSync(out).filter(f => f.replace(/(?:-\d+)?\.(?:mp3|webm)$/, '') === key)
   const written = new Set()
   variants.forEach((v, i) => {
-    let a = decode(join('raw/sfx', v.file), v.start, v.duration, spec.filter)
+    let a = decode(join('raw/sfx', v.file), v.start, v.duration, v.filter ?? spec.filter)
     if (spec.loop) a = seamless(a, spec.crossfade)
     // Only streamed beds need it: decoded loops repeat sample-accurately.
     if (spec.streamed) a = quietSeam(a)
