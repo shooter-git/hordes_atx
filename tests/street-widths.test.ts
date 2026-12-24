@@ -7,7 +7,7 @@ import { Batch } from '../src/mesh'
 import { crossStreet } from '../src/northStreets'
 import { socoRoad } from '../src/socoPlan'
 import { profileStreets } from '../src/streetProfiles'
-import { measuredStreets, measureStreets } from '../src/streetWidths'
+import { lampStreets, measuredStreets, measureStreets } from '../src/streetWidths'
 import type { Road, World } from '../src/world'
 
 const world = JSON.parse(readFileSync('public/data/world.json', 'utf8')) as World
@@ -101,4 +101,10 @@ test('walks and trees the old widths had hidden are back, and none stands in a l
   assert.ok(trees > 500, `${trees} trees`)
   const lanes = { ...display, roads: moved.map(([, b]) => b) }
   for (const p of display.trees!) assert.ok(!inLane(lanes, ...p), `tree at ${p}`)
+})
+
+test('the light of the street lamps is made along the same streets the lamps stand on', () => {
+  const lit = lampStreets(world).roads
+  for (const [i, r] of display.roads.entries())
+    if (moved.some(([, b]) => b === r)) assert.deepEqual([lit[i].p, lit[i].w], [r.p, r.w], r.name)
 })

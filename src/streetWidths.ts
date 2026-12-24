@@ -46,6 +46,19 @@ export const isFitted = (r: Road) =>
   // Split by a planted island, one record to each side.
   (r.name === 'W 12TH ST' && r.w < 9)
 
+/** A street in its measured shape, unless something else has a plan for it. */
+function asMeasured(r: Road): Road {
+  const m = r.measured
+  // A street already cut, moved or widened has a plan of its own.
+  if (!m || r.p !== m.was || r.w !== m.before || r.meet || r.bridge != null || isFitted(r)) return r
+  return { ...r, p: m.p, w: m.w }
+}
+/** The streets as the lamps stand along them, for what is made before the city is drawn. */
+export function lampStreets(world: World): World {
+  measureStreets(world.zilker?.first ?? world)
+  return { ...world, roads: world.roads.map(asMeasured) }
+}
+
 /** The stretches of a walk clear of every lane, from half a metre up. */
 function clearOf(lanes: World, r: Road): Point[][] {
   const out: Point[][] = []
@@ -105,16 +118,8 @@ function besideKerb([x, z]: Point, streets: Road[]): Point | undefined {
 export const measuredStreets = (display: World, source: World) =>
   atOnce(measuringStreets(display, source))
 export function* measuringStreets(display: World, source: World): Generator<void, World> {
-  let changed = 0
-  const roads = display.roads.map((r) => {
-    const m = r.measured
-    // A street already cut, moved or widened has a plan of its own.
-    if (!m || r.p !== m.was || r.w !== m.before || r.meet || r.bridge != null) return r
-    if (isFitted(r)) return r
-    changed++
-    return { ...r, p: m.p, w: m.w }
-  })
-  if (!changed) return display
+  const roads = display.roads.map(asMeasured)
+  if (roads.every((r, i) => r === display.roads[i])) return display
   const park = source.zilker,
     first = park?.first ?? source,
     walks = resolveBikeway(first).sidewalks ?? [],
