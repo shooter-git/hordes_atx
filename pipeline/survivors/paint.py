@@ -359,7 +359,8 @@ def fuller(p):
     p[:, 0] = side * np.where(want > x, x + (want - x) * m, x)
     # The bridge of the nose stood clear of the face behind it: no light through.
     ax = np.abs(p[:, 0])
-    under = (ax < 0.016) & (y > 1.594) & (y < 1.640) & (z > -0.114)
+    # Only at the front: the nape lies at the same height.
+    under = (ax < 0.016) & (y > 1.594) & (y < 1.640) & (z > -0.114) & (z < -0.05)
     p[:, 2] = np.where(under, np.minimum(z, -0.119 + 1.65 * ax + 0.4 * np.maximum(0, y - 1.622)), z)
     lim = np.interp(y, [1.455, 1.48, 1.515], [0.056, 0.062, 0.076])
     p[:, 0] = np.where(y < 1.512, np.clip(p[:, 0], -lim, lim), p[:, 0])
