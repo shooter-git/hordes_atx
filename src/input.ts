@@ -411,6 +411,14 @@ export class Input {
   turned(by: number) {
     this.yaw = Math.max(-this.reach, Math.min(this.reach, this.yaw - by))
   }
+  /** Keeping their sight on something. */
+  get holding() {
+    return this.aim || this.held.has('aim') || this.held.has('fire') || !!this.btn[6] || !!this.btn[7]
+  }
+  /** The vehicle a passenger sits in came round: their view goes with it. */
+  carried(by: number) {
+    this.yaw += by
+  }
   private centerStick() {
     this.stickPointer = -1
     this.sx = this.sz = 0
@@ -438,7 +446,7 @@ export class Input {
     this.cancelControls(keepMovement)
     this.magnification = 1
     this.canZoom = false
-    this.vehicle = p.vehicle
+    this.vehicle = p.vehicle || p.seat || ''
     this.room = p.inside
     this.roof = p.roof
     this.yaw = !p.vehicle ? p.yaw : this.heading === undefined ? 0 : p.yaw - this.heading
@@ -482,7 +490,7 @@ export class Input {
   }
   axes = [0, 0, 0, 0]
   command(p: Player): Command {
-    if (this.vehicle !== p.vehicle || this.room !== p.inside || this.roof !== p.roof) this.reset(p, true)
+    if (this.vehicle !== (p.vehicle || p.seat || '') || this.room !== p.inside || this.roof !== p.roof) this.reset(p, true)
     const h = (s: string) => Number(this.held.has(s)),
       [x = 0, z = 0, u = 0, v = 0] = this.axes
     this.look(u, v, 0.041)

@@ -107,7 +107,7 @@ export const gear = {
   lights: { radius: 150 },
   // Six flares across a 12 m carriageway behind the car, burning 30 s.
   spikes: { count: 3, width: 12, back: 3.5, time: 30 },
-  armor: { damage: 0.35, riders: 4 },
+  armor: { damage: 0.35 },
   plow: { crash: 0.4 },
   lamp: { range: 120, cone: 0.16 },
   // Run a cable up to the pad from the street: about 40 m.
@@ -118,7 +118,6 @@ export const gear = {
   // An electric car's tyres still carry, but not half as far as an engine.
   electric: { hearing: 52 },
   battery: { speed: 14, accel: 8.5 },
-  seat: { riders: 1 },
   // Bass and catfish bite in Lady Bird Lake: half a minute still on the water.
   tackle: { time: 30, heal: 30 },
   bowgun: { mag: 200, reserve: 800 },
@@ -127,7 +126,7 @@ export const gear = {
   jingle: { radius: 250 },
   // Four railed seats on the roof, out of reach of the street; rope ladders
   // let a player grab on from beside the moving bus.
-  fortress: { seats: 4, deck: 3.45, grab: 2.6 },
+  fortress: { grab: 2.6 },
   // A rocket-catapult seat: up at 15 m/s under its own canopy. The car runs
   // on at full throttle for up to 10 s and explodes where it stops.
   ejector: { speed: 4, up: 15, run: 10 },

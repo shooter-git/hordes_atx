@@ -473,7 +473,7 @@ function farBatch(light:ActorLight){
 const lights=shirts.map(hex=>new T.Color(hex))
 const poses=(a:Pos,p:Pos)=>(a.x-p.x)**2+(a.z-p.z)**2
 // What the other players need of the frame around them.
-export type Company={events:Sfx[],model:(v:Vehicle)=>T.Object3D|undefined,seat:(v:Vehicle)=>readonly (number|undefined)[]|undefined}
+export type Company={events:Sfx[],model:(v:Vehicle)=>T.Object3D|undefined,seat:(v:Vehicle,p:Player)=>readonly (number|undefined)[]|undefined}
 const shirt=new T.Color()
 type Clock={x:number,z:number,t:number,breath:number,pace:number,left:number,right:number,motion?:Movement,lx:number,lz:number,level?:number}
 export class Horde extends T.Group{
@@ -592,7 +592,7 @@ export class Horde extends T.Group{
     return street?.height(x,z,y)??y
    }
    const away=Math.sqrt(poses(q,p))/magnification
-   o.update(q,{dt,events:frame?.events??[],away,small:quality===0||this.small,level:street?.height(q.x,q.z,q.y)??q.y,floor,craft,model:craft&&frame?.model(craft),seat:craft&&frame?.seat(craft)})
+   o.update(q,{dt,events:frame?.events??[],away,small:quality===0||this.small,level:street?.height(q.x,q.z,q.y)??q.y,floor,craft,model:craft&&frame?.model(craft),seat:craft&&frame?.seat(craft,q)})
    o.visible=away<900&&(!view||view.intersectsSphere(this.bounds.set(this.obj.position.copy(o.position).setY(o.position.y+1),2.4)))
    // The dark under a sole that is down (src/contact.ts).
    if(street&&!q.vy&&q.hp>0)for(const f of o.gait.feet)if(f.t>=1)this.soles.push({x:f.x,y:f.y,z:f.z,yaw:f.yaw,scale:1,opacity:1-Math.min(1,Math.abs(f.tilt)*1.4)})

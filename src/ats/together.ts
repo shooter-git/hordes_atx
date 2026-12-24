@@ -98,6 +98,9 @@ export class Together {
   private latest?: Snapshot
   private targets = new Map<string, Record>()
   private others = new Map<string, Player>()
+  // Vehicles others drive: where the owner last had each, and its way since the time before.
+  private cars = new Map<string, Course>()
+  private clock = 0
   private gear = { text: '', since: 0 }
   private kit = { text: '', since: 0 }
   private waiting = 0
@@ -494,12 +497,28 @@ export class Together {
     const [cx, cz, radius] = snap.c
     const center = { x: cx, z: cz }
     // Vehicles first: the one you drive is yours, corrected below.
-    const driving = s.players[local]?.vehicle
+    const driving = s.players[local]?.vehicle,
+      riding = s.players[local]?.seat
+    // The run's own seconds since the last snapshot, and how long the owner
+    // takes to act on a command: the ones sent but not yet used.
+    const gap = (hd.h - this.clock) * hd.sp,
+      lag = Math.min(0.35, Math.max(0, this.seq - snap.a) * tick)
+    this.clock = hd.h
     for (const v of snap.v.map(known)) {
       const mine = s.vehicles.find((a) => a.id === v.id)
       if (!mine) s.vehicles.push(v)
-      else if (v.id !== driving || v.driver !== local) Object.assign(mine, v)
-      else {
+      else if (v.id !== driving || v.driver !== local) {
+        const { x, y, z, yaw } = mine
+        const course = plot(this.cars.get(v.id), v, gap)
+        Object.assign(mine, v)
+        if (course.still && Math.hypot(v.x - x, v.z - z) < 0.01) this.cars.delete(v.id)
+        else if (Math.hypot(v.x - x, v.z - z) < 8) Object.assign(mine, { x, y, z, yaw })
+        // The vehicle this player rides in is shown where it will be when
+        // what they do now reaches the owner, so shots leave from where they see.
+        course.lead = v.id === riding ? lag : 0
+        this.cars.set(v.id, course)
+      } else {
+        this.cars.delete(v.id)
         const { x, y, z, yaw, speed, air, wing } = mine
         Object.assign(mine, { ...v, x, y, z, yaw, speed, air, wing, ...this.rigged(mine, v) })
       }
@@ -602,7 +621,8 @@ export class Together {
     }
     // Commands the owner hasn't used yet left the player where they were,
     // plus whatever this correction moves them by.
-    const moved = ease(p, q, was.p)
+    // A passenger is wherever their seat is.
+    const moved = p.seat ? { x: 0, y: 0, z: 0 } : ease(p, q, was.p)
     const theirs = q.vehicle ? vehicles.find((v) => v.id === q.vehicle && v.driver === local) : undefined
     const mine = theirs && s.vehicles.find((v) => v.id === theirs.id)
     const drove = theirs && mine && was.v ? ease(mine, theirs, was.v) : undefined
@@ -645,6 +665,11 @@ export class Together {
       const p = sim.state.players[id]
       if (p) follow(p, q, k)
     }
+    for (const v of sim.state.vehicles) {
+      const course = this.cars.get(v.id)
+      if (course) keepTo(v, course, dt, k)
+    }
+    if (this.sim) sim.settle(this.me)
   }
 
   private broken(list: string[] | null) {
@@ -663,6 +688,7 @@ export class Together {
     this.history.clear()
     this.targets.clear()
     this.others.clear()
+    this.cars.clear()
     this.latest = undefined
     this.firstUnsent = this.seq + 1
   }
@@ -683,7 +709,7 @@ function fold(list: Command[]): Command {
 const turnOf = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 const pose = (a: Pose): Pose => ({ x: a.x, y: a.y, z: a.z, yaw: a.yaw })
 // Where a player is: which vehicle, room and roof.
-const seat = (p: Player) => [p.vehicle, p.inside, p.roof].join('|')
+const seat = (p: Player) => [p.vehicle, p.inside, p.roof, p.seat ?? '', p.seat ? (p.berth ?? '') : ''].join('|')
 
 // What a balloon's kits have to work with, to compare two copies of it.
 const works = (v: Vehicle) => JSON.stringify([v.mode ?? hands, v.bombs, v.shells, v.gun?.ammo, v.gun?.reserve, !!v.bag?.anchor && !v.bag.anchor.up])
@@ -700,6 +726,45 @@ function shift(body: { x: number; y: number; z: number }, by: { x: number; y: nu
   body.x += by.x
   body.y += by.y
   body.z += by.z
+}
+
+// A vehicle's way between two snapshots: metres and radians a second.
+type Course = Pose & { vx: number; vy: number; vz: number; spin: number; age: number; lead: number; still: boolean }
+function plot(last: Course | undefined, v: Pose, gap: number): Course {
+  const at = { x: v.x, y: v.y, z: v.z, yaw: v.yaw, age: 0, lead: 0 }
+  if (!last || gap < tick / 2 || gap > 1 || Math.hypot(v.x - last.x, v.z - last.z) > 60 * gap) return { ...at, vx: 0, vy: 0, vz: 0, spin: 0, still: true }
+  const vx = (v.x - last.x) / gap,
+    vy = (v.y - last.y) / gap,
+    vz = (v.z - last.z) / gap,
+    spin = turnOf(v.yaw - last.yaw) / gap
+  return { ...at, vx, vy, vz, spin, still: !vx && !vy && !vz && !spin }
+}
+// Carries a vehicle on along its course, bent as it was turning, and eases out
+// what the last snapshot said it was off by. Ten positions a second are drawn
+// as one smooth drive.
+function keepTo(v: Pose, c: Course, dt: number, k: number) {
+  if (c.still && Math.hypot(v.x - c.x, v.y - c.y, v.z - c.z) < 0.01 && Math.abs(turnOf(v.yaw - c.yaw)) < 0.002) {
+    Object.assign(v, { x: c.x, y: c.y, z: c.z, yaw: c.yaw })
+    return
+  }
+  // When snapshots stop coming it goes no further than a quarter of a second.
+  const on = Math.min(0.25, c.age + dt) - Math.min(0.25, c.age)
+  c.age += dt
+  const t = Math.min(0.25, c.age) + c.lead
+  // How far round it has turned since halfway between the two snapshots.
+  const along = (since: number) => {
+    const a = c.spin * since,
+      s = Math.sin(a),
+      n = Math.cos(a)
+    return { x: c.vx * n - c.vz * s, z: c.vx * s + c.vz * n }
+  }
+  const whole = along((t + snapEvery) / 2),
+    now = along(t + snapEvery / 2)
+  v.x += now.x * on
+  v.y += c.vy * on
+  v.z += now.z * on
+  v.yaw += c.spin * on
+  follow(v, { x: c.x + whole.x * t, y: c.y + c.vy * t, z: c.z + whole.z * t, yaw: c.yaw + c.spin * t }, k)
 }
 
 // Eases a body toward a target, or puts it there if it's far.

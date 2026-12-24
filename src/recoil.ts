@@ -105,7 +105,7 @@ export function scatter(p: Player, name = p.gear[p.slot].name) {
   const w = feelOf(name)
   const still = p.aim ? w.aimed : w.hip
   // Carried by a craft, the arms are steady however fast it goes.
-  const moving = p.vehicle ? 0.35 : Math.min(1.6, Math.abs(p.speed) / 4.6) + (p.vy ? 1.2 : 0)
+  const moving = p.vehicle || p.seat ? 0.35 : Math.min(1.6, Math.abs(p.speed) / 4.6) + (p.vy ? 1.2 : 0)
   return still * (1 + (p.recoil?.heat ?? 0)) + w.move * moving * (p.aim ? 0.4 : 1)
 }
 // Turn a line of sight by the shot's scatter, evenly over its disc.

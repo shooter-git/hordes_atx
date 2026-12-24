@@ -798,7 +798,7 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
       lunge(0.2, 0.7)
       if (landing(b, move)) {
         const p = aimed.player
-        if (p && p.hp > 0 && !p.vehicle && !p.inside && !p.held && Math.abs(p.y - m.y) < 1.6 && dist(p, m) < wide(m) + 0.95 + h * 0.32 && Math.abs(wrap(toward(m, p) - m.yaw)) < 0.65) {
+        if (p && p.hp > 0 && !p.vehicle && !p.seat && !p.inside && !p.held && Math.abs(p.y - m.y) < 1.6 && dist(p, m) < wide(m) + 0.95 + h * 0.32 && Math.abs(wrap(toward(m, p) - m.yaw)) < 0.65) {
           start(b, 'shake', p.id)
           b.mind.crushed = 0
           a.hurt(p, gorger.toss, m, 'gorger')
