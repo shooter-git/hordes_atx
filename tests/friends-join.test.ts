@@ -54,7 +54,7 @@ test('a friend whose city is ready while the host is out of reach goes in once t
   // run if someone is running it, and otherwise back to the panel.
   let ready = false, loading = false, tries = 0, inside = ''
   const friends = new Friends(url, build, {
-    role: () => 'survivor', showing: () => false, open() {}, offer() {}, idle: () => !inside, busy: () => loading,
+    role: () => 'runner', showing: () => false, open() {}, offer() {}, idle: () => !inside, busy: () => loading,
     enter: () => {
       if (loading) return
       loading = true
