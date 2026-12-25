@@ -62,7 +62,7 @@ test('every block builds near and far without broken numbers, and stays light', 
 
 test('styles are stable and named landmarks keep their kind', () => {
   assert.equal(styleOf(by('551554')).kind, 'hall')
-  assert.equal(styleOf(by('463679')).kind, 'garage')
+  assert.equal(styleOf(city.world.buildings.find((b) => b.id === '463679')!).kind, 'garage')
   assert.ok(blocks.filter((b) => styleOf(b).kind === 'house').length > 200)
 })
 

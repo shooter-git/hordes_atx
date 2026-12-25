@@ -176,6 +176,8 @@ import { countryside, felled, rooting } from './woods'
 import { beyond } from './eastAvenuePlan'
 import { changedRings, isAdded, isGone, isNow } from './nowPlan'
 import { avenuePosts, lotSheets, roadsideWorks, verge } from './eastAvenueGround'
+import { playing } from './sports'
+import { offPlay, onPlay, sportPosts } from './sportsPlan'
 import { avenueLevel, avenueTerrain, isRefined, refineAvenue } from './eastAvenueLevel'
 import avenueCrowns from './data/eastAvenueTrees.json'
 import { crowns } from './eastAvenuePack'
@@ -921,7 +923,7 @@ export class Downtown extends T.Group {
       }
     yield
     for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !isLamarSpan(r) && !replacedSpan(r)) for (const part of freeway ? outsideFreeway(r) : [r]) cell(part.p[Math.floor(part.p.length / 2)]).roads.push(part)
-    const side = sideWalks((w.sidewalks ?? []).filter((r) => !isLamarWalk(r)).flatMap((r) => spans ? walksBeside(r) : [r]))
+    const side = sideWalks((w.sidewalks ?? []).filter((r) => !isLamarWalk(r)).flatMap((r) => spans ? walksBeside(r) : [r]).flatMap((r) => this.avenue ? offPlay(r) : [r]))
     yield
     const upper = upperWalks(side)
     yield
@@ -997,7 +999,7 @@ export class Downtown extends T.Group {
     if (w.buildings.some((b) => b.id === '655373')) {
       // Nor may one stand where a building has gone up since the list was made.
       const sites = changedRings().filter((a) => a.built)
-      const under = (x: number, z: number) => sites.some((a) => x > a.x && x < a.X && z > a.z && z < a.Z && within(x, z, a.p))
+      const under = (x: number, z: number) => onPlay(x, z) || sites.some((a) => x > a.x && x < a.X && z > a.z && z < a.Z && within(x, z, a.p))
       for (const c of this.cells.values()) {
         c.trees = c.trees.filter((t) => !felled(t[0], t[1]) && !under(t[0], t[1]))
         c.planted = c.planted.filter((t) => !felled(...t) && !under(...t))
@@ -1005,7 +1007,7 @@ export class Downtown extends T.Group {
       yield
       const taken = [...this.cells.values()].flatMap((c) => [...c.trees, ...c.signs.map((s) => [s[0], s[1]]), ...c.fixtures.map((f) => [f.row[0], f.row[1]])])
       for (const t of yield* rooting(w, sim, taken))
-        if (!(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]) || stream(t[0], t[1], 0.35) !== undefined)))
+        if (!onPlay(t[0], t[1]) && !(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]) || stream(t[0], t[1], 0.35) !== undefined)))
           cell([t[0], t[1]]).trees.push(t)
     }
     yield
@@ -1074,7 +1076,7 @@ export class Downtown extends T.Group {
       }
     }
     if (w.buildings.some(b=>b.id==='732497')) posts.push(...grangerPosts.map(([x,z])=>({x,z,r:.08})))
-    if (this.avenue) posts.push(...avenuePosts())
+    if (this.avenue) posts.push(...avenuePosts(), ...sportPosts())
     yield
     sim.plant(posts)
     yield
@@ -1733,6 +1735,7 @@ export class Downtown extends T.Group {
     g.userData.fixtures = pieces
     if (this.avenue) {
       roadsideWorks(c.x, c.z, mat, lighting, this.ground, near)
+      playing(c.x, c.z, mat, this.ground, near)
       if (near) verge(c.x, c.z, planting, this.ground)
     }
     if (near || plain)

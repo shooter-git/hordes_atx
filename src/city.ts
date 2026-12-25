@@ -867,7 +867,8 @@ export class City {
    const floor=Math.max(ground-1,best?.y??-Infinity)
    let empty=h
    while(h>floor&&!test(h)){empty=h;h-=.45}
-   if(h<=floor)continue
+   // The rows of a stand rise by less than one such step.
+   if(h<=floor&&(!best||!test(h=floor+.02)))continue
    for(let i=0;i<9;i++){
     const mid=(h+empty)/2
     if(test(mid))h=mid
