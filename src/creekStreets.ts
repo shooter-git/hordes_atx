@@ -1,4 +1,5 @@
 import rows from './data/creekStreets.json'
+import viaduct from './data/viaduct.json'
 import type { Point, Road } from './world'
 
 // The streets over Waller Creek and upper Shoal Creek. The elevation raster
@@ -23,10 +24,14 @@ type Row = {
   rails: number[]
   // How far the street's middle strays from the straight line, where it does.
   bend?: number[]
+  // Stations of the piers of a viaduct, which has other streets beneath it.
+  piers?: number[]
 }
 /** Nobody walks under a deck lower than this. */
 const headroom = 2.1,
   below = 1.1
+/** Radius of a viaduct's columns. */
+export const girth = 0.42
 
 export class CreekStreet {
   readonly name: string
@@ -42,6 +47,8 @@ export class CreekStreet {
   readonly bridged: boolean
   readonly clear: number
   readonly bounds: [number, number, number, number]
+  /** Round columns under a viaduct, four to a row. */
+  readonly columns: Point[]
   private readonly ends: number[]
   constructor(readonly row: Row) {
     this.name = row.name
@@ -54,6 +61,9 @@ export class CreekStreet {
     this.bridged = !!row.open
     this.ends = row.open ?? [0, 0, 0, 0]
     this.passable = this.bridged && row.clear > headroom
+    this.columns = (row.piers ?? []).flatMap((s) =>
+      [0, 1, 2, 3].map((k): Point => [s, this.left + 1.7 + ((this.right - this.left - 3.4) * k) / 3])
+    )
     const c = [this.from, this.to].flatMap((s) => [this.left, this.right].map((d) => this.at(s, d))),
       r = 14
     this.bounds = [
@@ -110,7 +120,37 @@ export class CreekStreet {
     return a + (b - a) * (q - i)
   }
 }
-export const creekStreets = (rows as Row[]).map((r) => new CreekStreet(r))
+// West Fifteenth comes last: pipeline/fifteenth_viaduct.py, docs/fifteenth-viaduct.md.
+export const creekStreets = [...(rows as Row[]), ...(viaduct as unknown as Row[])].map((r) => new CreekStreet(r))
+const viaducts = creekStreets.filter((c) => c.row.piers)
+/** Under a viaduct or up to 14 m beside it, where streets, walks and grass keep to the ground. */
+export const byViaduct = (x: number, z: number, beyond = 0) =>
+  viaducts.some((c) => {
+    if (!c.near(x, z)) return false
+    const s = c.along(x, z),
+      d = c.across(x, z)
+    return d > c.left - beyond && d < c.right + beyond && s > c.from - beyond && s < c.to + beyond
+  })
+const lower = new WeakMap<Road, boolean>()
+/** Whether a street passes beneath a viaduct. */
+export function passesUnder(r: Road) {
+  let under = lower.get(r)
+  if (under === undefined) lower.set(r, (under = crossesUnder(r)))
+  return under
+}
+function crossesUnder(r: Road) {
+  return viaducts.some((c) => r.name !== c.name && r.p.some(([x, z], i) => {
+    if (!i) return false
+    const [a, b] = r.p[i - 1],
+      n = Math.ceil(Math.hypot(x - a, z - b) / 4)
+    for (let k = 0; k <= n; k++) {
+      const X = a + ((x - a) * k) / n,
+        Z = b + ((z - b) * k) / n
+      if (c.near(X, Z) && c.over(c.along(X, Z), 0) && Math.abs(c.across(X, Z)) < c.right) return true
+    }
+    return false
+  }))
+}
 
 // Asked for every step of everybody: only the streets of that 64 m square.
 const square = 64,
@@ -149,7 +189,7 @@ export function creekStreetBarrier(x: number, z: number, y: number, r: number) {
     if (s < c.from || s > c.to || d < c.left - r || d > c.right + r) continue
     const open = c.passable && s > c.start(d) + 0.5 + r && s < c.stop(d) - 0.5 - r
     if (y < c.height(s, d) - below) {
-      if (!open) return true
+      if (!open || c.columns.some(([a, b]) => Math.abs(a - s) < girth + r && (a - s) ** 2 + (b - d) ** 2 < (girth + r) ** 2)) return true
       continue
     }
     if (!c.over(s, d)) continue
@@ -161,6 +201,7 @@ export function creekStreetBarrier(x: number, z: number, y: number, r: number) {
 /** Paving that would reach out past the wall, drawn in to the edge. */
 export function keepOn(x: number, z: number): Point {
   for (const c of beside(x, z)) {
+    if (c.row.piers) continue
     const s = c.along(x, z),
       d = c.across(x, z),
       side = d < 0 ? 0 : 1,
@@ -182,6 +223,7 @@ export function overCreek(x: number, z: number, beyond = 0) {
 /** On the raised part of a street, or close beside it: no tree grows up through it, no old kerb runs down there. */
 export function byRaised(x: number, z: number, beyond = 0) {
   return beside(x, z).some((c) => {
+    if (c.row.piers) return false
     const s = c.along(x, z),
       d = c.across(x, z),
       wall = c.walls[d < (c.left + c.right) / 2 ? 0 : 1]
@@ -197,6 +239,7 @@ function sideOf(c: CreekStreet, x: number, z: number) {
 /** Whether a piece of paving would hang from the edge of a street down its wall. */
 export function hangs(ring: readonly Point[]) {
   for (const c of beside(...ring[0])) {
+    if (c.row.piers) continue
     const on = ring.map(([x, z]) => sideOf(c, x, z))
     if (!on.some(Boolean)) continue
     // On the bridge itself there is a footway of its own.

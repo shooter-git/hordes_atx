@@ -204,6 +204,19 @@ for k, (n, r, line, lanes) in enumerate(streets):
         continue
     out[n] = [round(width * 10), *[round(float(v) * 10) for p in fine.coords for v in p]]
     why['measured'] += 1
+# The aerial behind the paving survey leans a viaduct to one side. West Fifteenth
+# keeps to the middle of its deck: see pipeline/fifteenth_viaduct.py.
+deck = json.loads((root / 'src/data/viaduct.json').read_text())[0]
+if deck['road'] in out:
+    ends = world['roads'][deck['road']]['p']
+    along = [[deck['o'][i] + deck['u'][i] * s for i in (0, 1)] for s in (deck['span'][1], deck['span'][0], deck['span'][0] - 29)]
+    out[deck['road']] = [round(deck['kerb'] * 20), *[round(v * 10) for q in (ends[0], [-962.8, -576.6], *along, ends[-1]) for v in q]]
+# East of it the two carriageways run on side by side for twenty metres before
+# an island parts them. The map joins them in one point at its middle.
+loose = {182: [-948.5, -568.2], 428: [-946.3, -575.5]}
+for n, q in loose.items():
+    if n in out:
+        out[n][-2:] = [round(v * 10) for v in q]
 # Islands of the city's streets. Interstate 35 has its own ground.
 medians = []
 for m in islands:
@@ -218,7 +231,7 @@ print(dict(why))
 print('blocked by buildings', sorted(moved, reverse=True)[:25])
 ds = [(abs(v[0] / 10 - world['roads'][n]['w']), sh.LineString(world['roads'][n]['p']).length) for n, v in out.items()]
 print('changed by more than 1, 2, 5 m:', [round(sum(l for d, l in ds if d > t) / 1000, 1) for t in (1, 2, 5)], 'km')
-text = json.dumps({'count': len(world['roads']), 'streets': out, 'medians': medians}, separators=(',', ':')) + '\n'
+text = json.dumps({'count': len(world['roads']), 'loose': [*loose], 'streets': out, 'medians': medians}, separators=(',', ':')) + '\n'
 print(len(text), 'bytes')
 if '--check' in sys.argv:
     if text != output.read_text():

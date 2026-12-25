@@ -14,7 +14,7 @@ const bridges = creekStreets.filter((c) => c.bridged)
 const id = (c: (typeof creekStreets)[number], ...more: unknown[]) => [c.name, c.row.road, ...more].join(' ')
 
 test('Every street crosses its creek without dropping into it', () => {
-  assert.equal(bridges.length, 30)
+  assert.equal(bridges.length, 31)
   for (const c of bridges)
     for (const d of [-c.kerb / 2, c.kerb / 2]) {
       let last = city.ground(...c.at(c.from - 6, d), 60)
@@ -91,7 +91,7 @@ test('A walker crosses on foot, and wades through below', async () => {
   for (const c of bridges) {
     const [x, z] = c.at(c.from + 1, 0),
       [X, Z] = c.at(c.to - 1, 0)
-    // Two of them lie past the edge of play.
+    // Two of them lie past the edge of play, and the viaduct's far end does.
     if (sim.blocked(x, z, 0.4) || sim.blocked(X, Z, 0.4)) continue
     crossed++
     Object.assign(p, { x, z, y: c.height(c.from + 1, 0), hp: 100 })
