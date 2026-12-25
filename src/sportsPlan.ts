@@ -108,7 +108,7 @@ export function corners(x: number, z: number, l: number, w: number, turn: number
 export const onPlay = (x: number, z: number) => bare.some((a) => x > a.x && x < a.X && z > a.z && z < a.Z && inside(x, z, a.p))
 
 /** A path without the stretches that a pitch or a court has taken since. */
-export function offPlay(r: Road): Road[] {
+export function offPlay(r: Road, on = onPlay): Road[] {
   const out: Point[][] = [[]]
   let cut = false
   r.p.forEach((b, i) => {
@@ -117,10 +117,10 @@ export function offPlay(r: Road): Road[] {
     for (let k = i ? 1 : 0; k <= (i ? n : 0); k++) {
       const q: Point = k === n && i ? b : [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n],
         run = out[out.length - 1]
-      if (onPlay(...q)) {
+      if (on(...q)) {
         cut = true
         if (run.length) out.push([])
-      } else if (k === n || !i || !run.length || onPlay(a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n)) run.push(q)
+      } else if (k === n || !i || !run.length || on(a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n)) run.push(q)
     }
   })
   return cut ? out.filter((p) => p.length > 1).map((p) => ({ ...r, p })) : [r]

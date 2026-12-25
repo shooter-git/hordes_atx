@@ -2,6 +2,7 @@ import data from './data/creekBeds'
 import { sports } from './sportsPlan'
 import { bed, stream as moved } from './confluencePlan'
 import { ground as terrace } from './lbjPlan'
+import stadium from './data/stadium'
 
 // The creeks lie in beds two to five metres below the 10 m terrain, which
 // smooths them into shallow dips. This layer holds what is missing on a 2.5 m
@@ -22,9 +23,10 @@ cells.reduce((k, d, i) => {
   return k + d
 }, 0)
 // The skate park on Shoal Creek has its bowl and its upper deck the same way,
-// the Confluence its banks, and the LBJ Library the lawn below its terrace.
+// the Confluence its banks, the LBJ Library the lawn below its terrace, and the
+// stadium's stands the earth beneath them (pipeline/stadium-ground.mjs).
 let gone = 0
-const layers = [sports.bed, { cells: bed.cells.map((d) => (gone += d)), cuts: bed.cuts }, terrace]
+const layers = [sports.bed, { cells: bed.cells.map((d) => (gone += d)), cuts: bed.cuts }, terrace, stadium]
 let count = cuts.length
 for (const { cells } of layers)
   for (const k of cells)

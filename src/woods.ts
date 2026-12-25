@@ -3,6 +3,7 @@ import type { City } from './city'
 import { inLane } from './clearance'
 import { stream } from './creekBeds'
 import { isDrive } from './southCongress'
+import { offBuses } from './groundsPlan'
 import type { Stand } from './farTrees'
 import type { Point, World } from './world'
 
@@ -23,7 +24,7 @@ function crowns(flat: number[]): Crown[] {
   return rows
 }
 /** Crowns inside the map's edge and a few steps past it. */
-export const standing = crowns(data.near)
+export const standing = crowns(data.near).map(([x, z, ...t]): Crown => [...offBuses(x, z), ...t])
 /** The country round the city, where nobody walks, with none in the water of a creek. */
 export const country = crowns(data.far).filter((t) => stream(t[0], t[1], 0.35) === undefined)
 
