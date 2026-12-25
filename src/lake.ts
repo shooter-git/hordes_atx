@@ -222,7 +222,8 @@ export function lake(polygons: Point[][], sunset: { value: number }, before?: Po
   // Smoke and fog hide the water as they do its banks (src/skyLight.ts).
   float over=max(0.,cameraPosition.y-hazeLow.z)*hazeLow.y;
   float lost=d*(weatherHaze+hazeLow.x*(over<.02?1.:(1.-exp(-over))/over));
-  gl_FragColor.rgb=mix(gl_FragColor.rgb,hazeEdge+hazeGlow*hazeVeil(sight),1.-exp(-lost*lost));
+  // three.js hands other materials the haze's colour in the screen's own space.
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(hazeEdge,1.)).rgb+hazeGlow*hazeVeil(sight),1.-exp(-lost*lost));
  }`
   const render = mirror.onBeforeRender.bind(mirror)
   let q = 1,
