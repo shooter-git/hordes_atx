@@ -3,13 +3,15 @@ import type { Plates } from './lavacaDetails'
 import data from './data/uptown.json'
 import { special } from './uptownSites'
 import { strip } from './eastAvenuePlan'
+import { nowRows, type NowRow } from './nowPlan'
 
 // Measured roofs north of 15th Street, from the 2017 flight: nested flat
 // levels (t) or pitched wings (r), with the grade at the middle (y).
-type Row = { y: number; t?: [number, Point[] | null][]; r?: number[][] }
+type Row = NowRow
 export const survey = data as unknown as Record<string, Row>
-// The blocks along the freeway share the form of these rows and the kit.
-export const fits: Record<string, Row> = { ...survey, ...strip }
+// The blocks along the freeway and those measured since share the form of
+// these rows and the kit.
+export const fits: Record<string, Row> = { ...survey, ...strip, ...nowRows }
 export const isUptown = (id: string) => Object.hasOwn(survey, id)
 
 /** Top of the main wall under a pitched roof, and the wings above it. */
@@ -31,7 +33,7 @@ const ring = ([x, z, l, w, a]: number[]): Point[] => {
 
 // Pitched roofs that a public stair reaches carry a small flat terrace on the
 // main ridge, so the landing is level.
-const terraces = new Set(['120121', '463093', '463180', '463418', '463452', '464587', '464938', '501737', '575894', '656127', '1329532'])
+const terraces = new Set(['120121', '122294', '463093', '463180', '463418', '463452', '463774', '464587', '464938', '465718', '501737', '551602', '575894', '587941', '656127', '1329532'])
 export const deckTop = (row: Row) => Math.max(...row.r!.map((w) => w[6])) + 0.35
 const cache = new Map<string, Plates>()
 export function uptownPlates(b: Building): Plates {
@@ -44,6 +46,7 @@ export function uptownPlates(b: Building): Plates {
     const top = wallTop(row)
     plates = [[b.p, null, top]]
     for (const w of row.r) if (w[6] - top > 0.6) plates.push([ring(w), top, Math.max(w[5], top) + (w[6] - Math.max(w[5], top)) * 0.45])
+    for (const [h, p] of row.u ?? []) plates.push([p, null, h])
   } else if (row.t) plates = row.t.map(([h, p]) => [p ?? b.p, null, h])
   else plates = [[b.p, null, row.y + b.h]]
   if (terraces.has(b.id) && row.r && !own) plates.push([terrace(row), null, deckTop(row)])
@@ -55,7 +58,7 @@ export function terrace(row: Row): Point[] {
   const [x, z, l, w, a] = [...row.r!].sort((p, q) => q[6] - p[6])[0]
   return ring([x, z, Math.min(3.1, l), Math.max(2.9, Math.min(3.1, w)), a])
 }
-const stairs = new Set(['124503', '156244', '219325', '463679', '464270', '466129', '486277', '502366', '503045', '504518', '529861', '590259', '466589', '508206', '549469', '549486'])
+const stairs = new Set(['119940', '123302', '124503', '156244', '219325', '462975', '463679', '464270', '466129', '486277', '502366', '503045', '504518', '529639', '529861', '590259', '466589', '508206'])
 export const hasStair = (id: string) => stairs.has(id) || terraces.has(id)
 export const hasTerrace = (id: string) => terraces.has(id)
 export const within = (x: number, z: number, p: Point[]) => {

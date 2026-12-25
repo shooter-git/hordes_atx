@@ -1,12 +1,12 @@
 # West Fifth and Sixth, from Guadalupe to Lamar
 
-Nineteen City outlines are modelled in `src/westSixthPlan.ts` and `src/westSixth.ts`: the food market at Sixth and Lamar with its curved wall, planted roof and offices, the limestone bookshop corner, the two office blocks at 800 West Sixth, the tower at 835, the bank tower at 500 West Fifth, the blade at Fifth and West, the first tall lofts, the creekside advertising house, the painted music hall and the downtown post office.
+Eighteen City outlines are modelled in `src/westSixthPlan.ts` and `src/westSixth.ts`: the food market at Sixth and Lamar with its curved wall, planted roof and offices, the limestone bookshop corner, the two office blocks at 800 West Sixth, the tower at 835, the bank tower at 500 West Fifth, the blade at Fifth and West, the first tall lofts, the creekside advertising house, the painted music hall and the downtown post office.
 
 Roof levels come from 2017 USGS returns unless a building is newer. The bars from 700 to 720 West Sixth have [their own sheet](west-sixth-hill.md). The tower at Fifth and West uses the OpenStreetMap height of 140 m and thirty-nine floors.
 
 ## What is inferred
 
-- The upper roof of 262730 (35.4 m) and the building form at 663192. Both had weak or changed returns.
+- The upper roof of 262730 (35.4 m), which had weak returns. The drive-in bank at 663192 has given way to [the Horizon Bank tower](buildings-now.md).
 - Signs give a plain trade such as FOOD MARKET, BOOKS or OUTDOOR GEAR. No logo or brand lettering is used.
 - The mural on the music hall is our own abstract design. It does not reproduce the painting on the real wall.
 - Window counts, canopies, terrace furniture and string lights.
