@@ -12,7 +12,7 @@ import { uptownDisplays, uptownExterior } from '../src/uptown'
 import { styleOf } from '../src/uptownLooks'
 import { survey, uptownPlates, wallTop, within } from '../src/uptownPlan'
 import { isNow } from '../src/nowPlan'
-import { arcades, blanton, bowl, inPlaza, museumColumns, outline, petals, ribs, section } from '../src/uptownSites'
+import { arcades, blanton, inPlaza, museumColumns, petals } from '../src/uptownSites'
 import { uptownTrees } from '../src/uptownTrees'
 import { parkingPoint, parkingSites } from '../src/parkingSites'
 import { parkingKey } from '../src/parkingPlan'
@@ -80,17 +80,6 @@ test('the museum arcades and plaza stay walkable around their columns', () => {
   let free = 0
   for (let z = -676; z > -742; z -= 2) if ([197, 199.6, 201.5, 205, 208].some((x) => !city.blocked(x, z, 0.4))) free++
   assert.ok(free >= 32)
-})
-
-test('stadium terraces follow the measured section around the field', () => {
-  const all = ribs()
-  assert.equal(all.length, 11 + 6 + 7 + 6 + 11)
-  for (const r of all) {
-    const s = section(r)
-    assert.ok(s.foot < s.low && s.low < s.front && s.front <= s.top && s.step < s.rim)
-  }
-  assert.ok(Math.abs(section(all[4]).top - 80) < 0.1)
-  assert.ok(outline(by(bowl.id)).length > 100)
 })
 
 test('campus trees and paths are clear of walls, plaza and each other', () => {

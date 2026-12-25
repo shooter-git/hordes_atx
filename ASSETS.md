@@ -144,6 +144,8 @@ The [Seaholm substation, the Alliance Children's Garden and Kingsbury Commons](d
 
 [The LBJ Library's terrace](docs/lbj.md), the library, Sid Richardson Hall and the fountain are original procedural geometry. The ground comes from the public-domain 1 m grid of the USGS 3D Elevation Program, places from the City's outlines and its aerial of 2025. Four Wikimedia Commons photographs (CC BY 4.0 and public domain, credited there) were looked at for shapes and colours. None of them is included.
 
+[Memorial Stadium](docs/stadium.md), its plazas and its bronzes are original procedural geometry. Heights come from the public-domain 2017 USGS returns, places from the City's outlines and its aerial of 2025. Wikimedia Commons and Mapillary photographs (CC BY 4.0 and CC BY-SA 4.0, credited there) were looked at for fronts, parts and colours. None of them is included, and no team or sponsor logo is drawn.
+
 [West Fifteenth's viaduct](docs/fifteenth-viaduct.md) is original procedural geometry too, fitted to the same returns. Four Mapillary photographs (CC BY-SA 4.0, linked there) were looked at for its parts. Neither they nor the aerial are included.
 
 Triangle counts describe generated geometry before visibility culling unless otherwise noted. Original work stays under the project owner's control pending a license decision. Art direction, geometry and audio are still under review. [Credits](CREDITS.md) covers the source terms. [Polish](POLISH.md) tracks quality gaps.

@@ -23,8 +23,8 @@ Fifteen of the game's walkable garages stand under these roofs. Their deck count
 |George H.W. Bush 570925|outline only|glass office of similar kind|the split between tower and lower wing|
 |Blanton 592266 and 568540|eaves 44.4, ridges 52|arcades, stone panels, deep timber eaves, yellow windows, twelve petals|wall 2.8 m inside the roof line, arcade 3.4 m deep, petal places|
 |"Austin" 570651|outline, register height 8.78|double vault, nine squares, ring of squares, sunburst|vault springing, glass colours in each position|
-|Stadium 655373|seventeen sections: terraces 32 to 49.6, decks 62 to 72 and 58.6 to 80, lights to 98|brick bays, round stair towers, light bank|bay widths, window layout, seat colours|
-|South end 504014|outline only|video board, brick and stone|57 m roof, all openings|
+|[Stadium](stadium.md) 655373|terraces 32 to 49.6, decks 62 to 81, lights to 98|open to walk in: ribs, brick piers, round towers, halls, light bank|halls and undersides|
+|[South end](stadium.md) 504014|outline only|bowl of 2021, board, brick and stone|heights, corner structures|
 |Moody Center 726134|outline only|tilted oval roof, timber soffit, dark fins, glass hall|roof heights 62.5 to 52.5 and the 9 m overhang|
 |[LBJ Library](lbj.md) 590259|roof 77.03|swelling travertine walls set back under one overhanging storey|inner walls and overhang, to half a metre|
 |University Baptist Church 699548|nave and wing ridges at 61.3|none found|stone, arched windows|

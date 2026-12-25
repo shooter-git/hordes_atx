@@ -60,9 +60,9 @@ test('cars with fixed places leave the numbered roster as it was and stand apart
       if (o !== v) assert.ok(Math.hypot(o.x - x, o.z - z) > 4.5, id)
   }
   // The spawner's own numbers run on without a gap where these were added,
-  // the paramotor and the balloon.
+  // the paramotor, the balloon and the stadium's cart.
   const numbered = sim.state.vehicles.filter((v) => /^e\d+$/.test(v.id))
-  assert.equal(numbered.length + rows.length + 2, sim.state.vehicles.length)
+  assert.equal(numbered.length + rows.length + 3, sim.state.vehicles.length)
   // Some sedans were changed for newer cars where they stood; most remain.
   const swapped = numbered.filter((v) => fresh.includes(v.name)).length
   const sedans = numbered.filter((v) => v.name === 'Sedan').length
