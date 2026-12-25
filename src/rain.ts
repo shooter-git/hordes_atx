@@ -23,7 +23,7 @@ void main(){
   vFar=far;
   vAt=position.xy+.5;
   // Nothing falls inside the shelter you stand in.
-  float gone=step(length(at.xz),shelter)+step(far,.7);
+  float gone=step(length(at.xz),shelter)+step(far,1.7);
   vec3 p=cameraPosition+at+along*position.y*(.42+.4*seed.w)+side*position.x*wide;
   gl_Position=gone>0.?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(p,1.);
 }`
@@ -34,7 +34,7 @@ void main(){
   float shape=(1.-abs(2.*vAt.x-1.))*smoothstep(0.,.25,vAt.y)*smoothstep(1.,.6,vAt.y);
   float a=amount*shape*min(1.,vShare*1.7)*.5*(1.-smoothstep(8.,13.,vFar));
   if(a<.004)discard;
-  gl_FragColor=vec4(tint+vec3(1.,.93,.81)*lamp/(1.+.5*vFar*vFar),a);
+  gl_FragColor=vec4(tint+vec3(1.,.93,.81)*lamp*.5/(1.+.3*vFar*vFar),a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`
