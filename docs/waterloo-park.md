@@ -47,6 +47,7 @@ Heights of the stage (19.8 m), the foot before it (18.5), the walls (24.5) and t
 - **The infected get everywhere** a player can: tests walk 756 pairs of places, and real ones come at a player on the stage, in the rooms, on the plaza, on the skywalk and in the pond.
 - **The pond** can be waded. One gets out by the creek at its north end.
 - Cars can use the lawn, the wide paths, the bridge and the yard. Walls, rails, columns and trees stop them.
+- **Older saves load.** Whoever and whatever stood here is set on the floors and the ground of today, once (`bedRevision` and `roofRevision` 6).
 
 ### Not exact
 

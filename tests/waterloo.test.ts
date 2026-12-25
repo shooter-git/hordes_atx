@@ -246,12 +246,24 @@ test('a game saved in the old park puts nobody in a wall or under a floor', asyn
     next = await createSim(world, ['p'], 'runner')
   const spots = [[356, 24], [376, 5], [345, 22], [360, 44], [389, -19], [366, -5], [411, 161], [436, 90], [343.6, 148], [440, -7], [372, 71], [400, 170], [349, 116]]
   for (const [x, z] of spots) {
-    const saved = JSON.parse(sim.save())
+    const saved = JSON.parse(sim.save()),
+      car = saved.state.vehicles.find((v: { name: string }) => v.name === 'Sedan'),
+      find = saved.state.pickups[0]
+    Object.assign(saved, { bedRevision: 5, roofRevision: 5 })
     Object.assign(saved.state.players.p, { x, z, y: 19, roof: '', inside: '', vehicle: '' })
+    Object.assign(car, { x, z, y: 19, driver: '' })
+    Object.assign(find, { x, z, y: 19, inside: '' })
     next.load(JSON.stringify(saved))
+    // Everything stands on what is there now at once, and nothing in a wall.
+    const p = next.state.players.p,
+      v = next.state.vehicles.find((q) => q.id === car.id)!,
+      left = next.state.pickups.find((q) => q.id === find.id)!
+    for (const q of [p, v, left]) assert.ok(Math.abs(q.y - next.ground(q.x, q.z, q.y)) < 0.05, [x, z, q.x, q.z, q.y].join())
+    assert.ok(!next.blocked(p.x, p.z, 0.35) && !next.blocked(v.x, v.z, 0.9) && !next.blocked(left.x, left.z, 0.2), [x, z].join())
     for (let i = 0; i < 30; i++) next.step({ p: {} })
-    const p = next.state.players.p
     assert.ok(Math.abs(p.y - next.ground(p.x, p.z, p.y)) < 0.05, [x, z, p.y].join())
+    // A save made now keeps the revision, so nothing is moved twice.
+    assert.equal(JSON.parse(next.save()).bedRevision, 6)
   }
 })
 
