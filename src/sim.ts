@@ -34,6 +34,8 @@ import {freewayStops} from './freewayWalk'
 import {seatFreeway} from './freewaySeats'
 import {onTerrace} from './lbjPlan'
 import {bowl,byStadium} from './stadiumPlan'
+import {afloat} from './springsGround'
+import {bySprings,springsCeiling} from './springsWalls'
 import * as gameDay from './stadiumCrowd'
 import {freewayRoutes} from './freewayRoute'
 import {uniformAt} from './posts'
@@ -3330,7 +3332,7 @@ export class Simulation extends City{
   if(p.held&&!this.puppet&&p.held.until<s.tick)delete p.held
   const held=p.held
   const f=held?0:clamp(c.forward??0),r=held?0:clamp(c.right??0)
-  const wet=!p.inside&&!p.roof&&this.swimming(p)
+  const wet=!p.inside&&!p.roof&&(this.swimming(p)||p.y<1.2&&afloat(p.x,p.z))
   const top=wet?2.85:(p.aim?2.3:c.sprint?(p.role==='runner'?9.1:p.role==='demolitionist'?trades.demolitionist.sprint:7.2):4.6)*feelOf(p.gear[p.slot].name).carry
   const d=top*pace(s.slicks,p)*dt/Math.max(1,Math.hypot(f,r))
   const a=offset(p,p.yaw,f*d,r*d)
@@ -3356,7 +3358,7 @@ export class Simulation extends City{
    if(p.y>limit){p.y=Math.max(y,limit);p.vy=Math.min(0,p.vy)}
   }
   if(this.freeway&&p.y>y&&!p.roof&&!p.inside){
-   const soffit=freewayCeiling(p.x,p.z,y)
+   const soffit=freewayCeiling(p.x,p.z,y)??springsCeiling(p.x,p.z,y)
    if(soffit!==undefined&&p.y>soffit-1.76&&p.y<soffit+.6){p.y=Math.max(y,soffit-1.76);p.vy=Math.min(0,p.vy)}
   }
   if(p.y<=y)p.vy=0

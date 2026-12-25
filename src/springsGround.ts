@@ -70,6 +70,7 @@ export function mendLawns(heights: Int16Array) {
 /** The height of the lawns, told by the park once it is unpacked. */
 let land: (x: number, z: number) => number = () => 0
 export const landAt = (of: typeof land) => (land = of)
+export const landHere = (x: number, z: number) => land(x, z)
 /** As high as one can climb without stairs, out of the water too. */
 export const reach = 0.85
 /** A wall too high to step up on from where one stands or swims. Down one may always go. */
@@ -79,5 +80,10 @@ export function tooHigh(x: number, z: number, y: number) {
   if (y < 0.1 && !shapeAt(x, z)) return false
   // One who swims or wades has the water's surface to lift from.
   const from = y < 0 ? 0 : y >= swimLevel - 0.05 && y < waterline ? waterline : y
-  return land(x, z) - from > reach
+  const up = land(x, z) - from
+  if (up > reach) return true
+  // The cliff is no slope to walk up, though the ground's posts make one of it.
+  if (x > -2968 || z < 1238 || up < 0.02 || shapeAt(x, z)) return false
+  return Math.hypot(land(x + 0.4, z) - land(x - 0.4, z), land(x, z + 0.4) - land(x, z - 0.4)) > steep * 0.8
 }
+const steep = 1.3

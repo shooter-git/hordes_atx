@@ -108,7 +108,7 @@ export const shelf: Way = [
   [-2986, 1247.2, 4.35], [-3000, 1248.2, 4.4], [-3010, 1248.8, 4.6], [-3025, 1249.4, 4.7], [-3040, 1251.2, 4.5], [-3048, 1251.7, 4.7],
   [-3056, 1252.4, 4.95], [-3062, 1254, 5], [-3070, 1255, 5.2], [-3084, 1254.5, 4.9], [-3096, 1254, 3.5], [-3104, 1252.4, 3.4], [-3111.5, 1252, 3.45],
 ]
-/** Two flights from the lawn, and four into the water, each from its top step to its bottom one. */
+/** Two flights from the lawn, and four with a ramp into the water, each from its top step to its bottom one. */
 export const lawnStairs: { line: Way; half: number }[] = [
   { line: [[-3016.4, 1197.6, 7.15], [-3013.1, 1205, 4.95], [-3012.5, 1206.4, 4.95], [-3009.4, 1213.4, 2.34]], half: 1.9 },
   { line: [[-2959.6, 1185.8, 7.1], [-2959.2, 1190.2, 4.85], [-2959.1, 1191.6, 4.85], [-2958.8, 1196.5, 2.12]], half: 1.8 },
@@ -118,6 +118,8 @@ export const poolStairs: { line: Way; half: number }[] = [
   { line: [[-3014.5, 1220.3, 2.35], [-3018.4, 1221, 1], [-3021.4, 1221.5, 0.1]], half: 0.65 },
   { line: [[-2952.8, 1200.3, 2.09], [-2949.2, 1199.3, 1], [-2946.4, 1198.5, 0.1]], half: 0.6 },
   { line: [[-2962.4, 1203.4, 2.14], [-2966, 1204.5, 1], [-2968.8, 1205.4, 0.1]], half: 0.6 },
+  // A ramp for wheelchairs into the shallow end.
+  { line: [[-3060.6, 1224.9, 2.78], [-3052, 1224.4, 1.75], [-3046.4, 1224, 1.05]], half: 0.7 },
 ]
 
 /** The bathhouse's own directions: along its front from its north-west corner, and back towards the pool. */
@@ -203,3 +205,107 @@ export const inside = (x: number, z: number, p: readonly (readonly number[])[]) 
     if (p[i][1] > z !== p[j][1] > z && x < ((p[j][0] - p[i][0]) * (z - p[i][1])) / (p[j][1] - p[i][1]) + p[i][0]) is = !is
   return is
 }
+
+// ---- Walls, all in the house's directions: from, to, and the top above the lake ----
+export type Wall = [a: number, b: number, c: number, d: number, top: number]
+/** Tops of the courts, the west block, the south wing and its low end. */
+export const tops = { court: 10.05, strip: 10.8, block: 12.95, wing: 12.9, end: 10.5, porch: 11.3, drum: 13.9, awning: 10.94 }
+export const wallThick = 0.38
+const run = (top: number, ...p: number[]): Wall[] => Array.from({ length: p.length / 2 - 1 }, (_, i) => [p[i * 2], p[i * 2 + 1], p[i * 2 + 2], p[i * 2 + 3], top])
+const { court, strip: low, block, wing, end } = tops
+/** The rubble limestone outside, with a gap for every way in. */
+export const outer: Wall[] = [
+  // The west court.
+  ...run(court, 26.4, 0, 0, 0, 0, 18, 20.4, 18), ...run(court, 22.8, 18, 26.4, 18, 26.4, 14),
+  // The west block, now the exhibition.
+  ...run(low, 26.4, 0, 26.4, -1, 46.8, -1, 46.8, 1.8), ...run(block, 46.8, 1.8, 46.8, 7), ...run(block, 46.8, 11.8, 46.8, 14),
+  ...run(block, 26.4, 0, 26.4, 7.9), ...run(block, 26.4, 10.1, 26.4, 14, 33.8, 14), ...run(block, 36.2, 14, 46.8, 14),
+  // The south wing.
+  ...run(wing, 46.8, 14, 49.2, 14), ...run(wing, 52, 14, 58.5, 14, 58.5, 18.7), ...run(wing, 58.5, 20.9, 58.5, 27.8), ...run(wing, 46.8, 14, 46.8, 16.2), ...run(wing, 46.8, 18.4, 46.8, 27.8),
+  ...run(end, 46.8, 27.8, 46.8, 31, 51.4, 31), ...run(end, 54, 31, 58.5, 31, 58.5, 27.8),
+  // The east court.
+  ...run(court, 58.5, 13, 81, 13, 81, 30.4, 77, 30.4), ...run(court, 74.6, 30.4, 67, 30.4, 67, 28.5, 64.1, 28.5), ...run(court, 61.7, 28.5, 58.5, 28.5),
+]
+/** Thinner ones within, plastered and painted. */
+export const inner: Wall[] = [
+  ...run(9.75, 3, 5.4, 3, 2.9, 24, 2.9, 24, 5.4), ...[8.25, 13.5, 18.75].flatMap((a) => run(9.75, a, 2.9, a, 5.4)),
+  ...run(9.75, 3.8, 12.8, 3.8, 15.4, 24, 15.4, 24, 12.8), ...[8.9, 14, 19].flatMap((a) => run(9.75, a, 15.4, a, 12.8)),
+  ...run(9.75, 58.5, 17, 60.7, 17), ...run(9.75, 62.8, 17, 66, 17, 66, 13),
+  ...run(9.75, 67, 18.4, 67, 15.9, 78, 15.9, 78, 18.4), ...[70.7, 74.3].flatMap((a) => run(9.75, a, 15.9, a, 18.4)),
+  ...run(9.75, 67, 28.5, 67, 23.5, 70.7, 23.5), ...run(9.75, 72.8, 23.5, 81, 23.5),
+  // Panels of the exhibition, to walk between.
+  ...run(10, 30, 6.4, 36, 6.4), ...run(10, 40, 3.4, 40, 9),
+]
+/** The glass round the drum, and the thin posts of its porch. */
+const onDrum = (deg: number, r: number): Point => [drum.a + Math.cos((deg * Math.PI) / 180) * r, drum.b + Math.sin((deg * Math.PI) / 180) * r]
+const arc = (from: number, to: number) => {
+  const n = Math.ceil((to - from) / 15)
+  return Array.from({ length: n + 1 }, (_, i) => onDrum(from + ((to - from) * i) / n, drum.r))
+}
+/** In front, on the east side, and towards the exhibition. Behind, the hall goes on into the wing. */
+export const glass: Point[][] = [arc(-148, -102), arc(-78, -44), [...arc(-20, 51), [53.4, 14]], [[47.8, 14], ...arc(129, 148)]]
+export const porchPosts = [-168, -143, -118, -62, -37, -12, 13].map((deg) => onDrum(deg, drum.posts))
+/** Awning posts over the terrace, and those of the roofed walks round the courts. */
+export const awningPosts: Point[] = [60, 65, 70, 75, 80, 85, 90].map((a) => [a, 34.4])
+export const courtPosts: Point[] = [
+  ...[2, 8, 14, 20].flatMap((a): Point[] => [[a, 7.2], [a, 11.2]]), [60.4, 21.5], [65, 21.5], [79.3, 21.9],
+]
+/** What is waist-high: middle, half sides, height above the floor. */
+export type Low = { a: number; b: number; u: number; v: number; h: number; look: 'counter' | 'bench' | 'case' | 'planter' | 'lockers' }
+export const lows: Low[] = [
+  { a: 53.2, b: 23.8, u: 3, v: 0.4, h: 1.08, look: 'counter' }, { a: 49.4, b: 19.4, u: 0.3, v: 1, h: 0.46, look: 'bench' }, { a: 49.4, b: 26.6, u: 0.35, v: 1.4, h: 1.9, look: 'lockers' },
+  { a: 13.4, b: 9, u: 2.2, v: 1, h: 0.5, look: 'planter' }, { a: 7, b: 9, u: 1.4, v: 0.28, h: 0.46, look: 'bench' }, { a: 19.4, b: 9, u: 1.4, v: 0.28, h: 0.46, look: 'bench' },
+  { a: 23.6, b: 10.6, u: 0.9, v: 0.9, h: 0.45, look: 'planter' }, { a: 71.5, b: 20.9, u: 1.4, v: 0.28, h: 0.46, look: 'bench' }, { a: 65.5, b: 24.6, u: 0.35, v: 1.4, h: 1.9, look: 'lockers' },
+  { a: 77.5, b: 27, u: 1.4, v: 0.28, h: 0.46, look: 'bench' }, { a: 69.2, b: 29.6, u: 1.5, v: 0.35, h: 1.9, look: 'lockers' },
+  { a: 32, b: 10.6, u: 1.1, v: 0.5, h: 1.05, look: 'case' }, { a: 43.4, b: 6.6, u: 0.5, v: 1.1, h: 1.05, look: 'case' }, { a: 36.4, b: 2.4, u: 1.4, v: 0.45, h: 1.05, look: 'case' },
+  { a: 54.2, b: 10.6, u: 0.28, v: 1, h: 0.46, look: 'bench' }, { a: 47.7, b: 6.6, u: 0.2, v: 0.2, h: 1.1, look: 'case' },
+]
+/** Roofs: outline, underside and top. */
+export type Roof = { p: Point[]; lo: number; hi: number }
+const slab = (a: number, b: number, c: number, d: number, lo: number, hi: number): Roof => ({ p: [[a, b], [c, b], [c, d], [a, d]], lo, hi })
+const c0 = tops.court,
+  ringRoof = (a: number, b: number, c: number, d: number) => slab(a, b, c, d, c0 - 0.3, c0)
+export const roofs: Roof[] = [
+  ringRoof(-0.3, -0.3, 26.2, 1.9), ringRoof(-0.3, 1.9, 1.9, 16.1), ringRoof(-0.3, 16.1, 26.4, 18.3), ringRoof(3, 2.6, 24.2, 5.8), ringRoof(3.6, 12.4, 24.2, 15.7),
+  slab(26, -1.4, 46.9, 1.8, 10.45, tops.strip), slab(26, 1.8, 47.2, 14.4, 12.5, tops.block),
+  slab(46.4, 14, 58.9, 27.9, 12.45, tops.wing), slab(46.4, 27.9, 58.9, 31.4, 10.15, tops.end),
+  ringRoof(58.6, 12.7, 81.3, 14.9), ringRoof(58.6, 14.9, 66.2, 17.2), ringRoof(79.1, 14.9, 81.3, 23.4), ringRoof(66.8, 15.6, 78.2, 18.8), ringRoof(58.6, 17.2, 60.6, 28.8), ringRoof(60.6, 26.6, 66.8, 28.8),
+  slab(66.8, 23.2, 81.3, 30.7, 10.25, 10.6), slab(58.9, 30.7, 90.7, 34.7, 10.8, tops.awning),
+]
+/** The porch is a ring, open where the drum stands up through it. */
+export const porchRing: Point[] = Array.from({ length: 31 }, (_, i) => onDrum(-206 + i * 7.8, drum.porch))
+export const drumRoof: Roof = { p: Array.from({ length: 24 }, (_, i) => onDrum(i * 15, drum.r + 0.6)), lo: 13.55, hi: tops.drum }
+
+// ---- Small buildings beside the pool ----
+export const sheds: { id: string; p: Point[]; h: number; look: 'grill' | 'hut' | 'kiosk' | 'ticket' }[] = [
+  { id: 'grill', p: [[-2925.6, 1156.8], [-2915.6, 1155.4], [-2914, 1168], [-2924, 1169.4]], h: 10.55, look: 'grill' },
+  { id: 'hut', p: [[-3075.6, 1184], [-3063, 1183.4], [-3062.8, 1187.4], [-3075.4, 1188]], h: 10.85, look: 'hut' },
+  { id: 'kiosk', p: [[-3063.8, 1191.6], [-3061, 1191], [-3060.2, 1194.4], [-3063, 1195]], h: 10.2, look: 'kiosk' },
+]
+
+// ---- Fences and rails: a line on the ground, its height, and what it is ----
+export type Fence = { p: Point[]; h: number; look: 'iron' | 'rail' | 'low'; closed?: boolean }
+export const mainGate: [Point, Point] = [house(84, 26.2), house(87.6, 26.4)]
+/** The oval of Eliza Spring and its stream down to the pool, which nobody may enter. */
+export const eliza: Point[] = [
+  [-2906, 1152.6], [-2902, 1148.8], [-2896, 1148.2], [-2889.4, 1151], [-2885.6, 1155.4], [-2884, 1160.6], [-2877.6, 1166], [-2871.4, 1170.4], [-2873, 1172.9],
+  [-2876.6, 1172.6], [-2882, 1168.6], [-2888, 1163.4], [-2896, 1162.6], [-2902.6, 1160.2],
+]
+export const fences: Fence[] = [
+  { p: [[-3055, 1194.9], [-3060.2, 1194.4]], h: 1.9, look: 'iron' },
+  { p: [[-3063, 1195], [-3076, 1193], [-3098, 1195.6], [-3124, 1198.6]], h: 1.9, look: 'iron' },
+  { p: [[-3126.6, 1205.8], [-3125.6, 1208.6], [-3111.6, 1211.9]], h: 1.9, look: 'iron' },
+  { p: [house(81.2, 26), house(84, 26.2)], h: 1.9, look: 'iron' },
+  { p: [house(87.6, 26.4), house(92, 27), [-2957, 1182.4], [-2944, 1181.2], [-2927, 1177], [-2924, 1169.6]], h: 1.9, look: 'iron' },
+  { p: [[-2915.4, 1155.6], [-2906, 1152.6]], h: 1.9, look: 'iron' },
+  { p: eliza, h: 1.5, look: 'iron', closed: true },
+  { p: [[-2885.4, 1156], [-2866, 1156.6], [-2846, 1159.4], [-2832.2, 1159.2]], h: 1.9, look: 'iron' },
+  { p: [[-2828.6, 1158.6], [-2826.4, 1164.2]], h: 1.9, look: 'iron' },
+  { p: [[-2816.4, 1219.4], [-2809.4, 1235]], h: 1.9, look: 'iron' },
+  { p: [[-2821.2, 1208.2], [-2819.2, 1214]], h: 1.9, look: 'iron' },
+  { p: [[-3111, 1213.4], [-3111, 1250.8]], h: 1.05, look: 'rail' },
+  ...lawnStairs.flatMap(({ line, half }): Fence[] => {
+    const p = ribbon(line, half + 0.12)
+    return [{ p: p.slice(0, 4), h: 0.95, look: 'rail' }, { p: p.slice(4).reverse(), h: 0.95, look: 'rail' }]
+  }),
+]
