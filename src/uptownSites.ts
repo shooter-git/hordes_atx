@@ -1,3 +1,4 @@
+import { dome, roof } from './lbjPlan'
 import type { Building, Point } from './world'
 import type { Plates } from './lavacaDetails'
 import { stripSites } from './eastAvenuePlan'
@@ -195,7 +196,10 @@ export const sites: Record<string, (b: Building, y: number) => Plates> = {
   [bush.id]: (b) => bushParts(b).map((p, i) => [p, null, i ? bush.low : bush.high]),
   [bowl.id]: (b) => [[b.p, null, 49]],
   [southEnd.id]: (b) => [[b.p, null, southEnd.top]],
-  [library.id]: (b) => [[b.p, null, 77.03]],
+  [library.id]: (b) => [
+    [b.p, null, roof],
+    [dome.ring, roof, dome.top],
+  ],
   [arena.id]: (b) => {
     const p = outline(b)
     return [

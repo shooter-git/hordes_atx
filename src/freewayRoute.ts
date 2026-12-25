@@ -4,6 +4,7 @@ import { freewayStops } from './freewayWalk'
 import { creekWays } from './creekWay'
 import { byLamar, lamarWay } from './lamarPlan'
 import { yardWay } from './substationPlan'
+import { terraceWay } from './lbjPlan'
 import { confluenceDeck } from './confluencePlan'
 import { confluenceWay } from './confluenceRoute'
 
@@ -176,7 +177,7 @@ export function freewayRoutes(world: Footing) {
   /** The next corner to walk to, or nothing when the straight line serves. */
   return (m: Place, target: Place): [number, number] | undefined => {
     if (byLamar(m.x, m.z)) return lamarWay(m, target)
-    const round = confluenceWay(m, target, world) ?? creeks(m, target) ?? yardWay(m, target)
+    const round = confluenceWay(m, target, world) ?? creeks(m, target) ?? yardWay(m, target) ?? terraceWay(m, target)
     if (round) return round
     if (Math.min(m.x, target.x) > 1700 || Math.max(m.x, target.x) < 100) return
     if (Math.min(m.z, target.z) > 3260 || Math.max(m.z, target.z) < -1540) return

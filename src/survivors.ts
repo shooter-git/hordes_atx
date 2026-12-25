@@ -14,6 +14,7 @@ import { glove } from './gloves'
 import { compacts, hip, Spring } from './handling'
 import { Hands } from './hands'
 import { eyeIn } from './openCraft'
+import { bodily } from './wornLamp'
 import { personOf, trades, type Look } from './people'
 import { download, sheet as unpack, unpacker } from './sheets'
 import { thrown, weapons, type Player, type Sfx, type Vehicle } from './sim'
@@ -83,7 +84,7 @@ function cloth(light: ActorLight, map: T.Texture | null, skins: T.Texture | null
   // Hems, cuffs and hair are one layer thick: both sides of them show.
   const mat = new T.MeshStandardMaterial({ vertexColors: true, map, normalMap, metalness: 0, side: T.DoubleSide, shadowSide: T.DoubleSide })
   mat.normalScale.set(1, -1)
-  mat.customProgramCacheKey = () => 'survivors-v2'
+  mat.customProgramCacheKey = () => 'survivors-v3'
   const skin = { value: skins }
   mat.onBeforeCompile = (s) => {
     light.lend(s.uniforms)
@@ -92,7 +93,7 @@ function cloth(light: ActorLight, map: T.Texture | null, skins: T.Texture | null
       // Webbing lies on cloth that folds under it: it wins by three centimetres.
       .replace('#include <project_vertex>', '#include <project_vertex>\nif(kind>3.5){vec4 nearer=projectionMatrix*(mvPosition+vec4(0.,0.,.03,0.));gl_Position.z=nearer.z/nearer.w*gl_Position.w;}')
     s.fragmentShader =
-      'uniform sampler2D actorLamps,skins;uniform float actorNight;varying float vKind;\n' +
+      bodily + 'uniform sampler2D actorLamps,skins;uniform float actorNight;varying float vKind;\n' +
       s.fragmentShader
         .replace(
           '#include <color_fragment>',

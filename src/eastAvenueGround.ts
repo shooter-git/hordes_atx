@@ -11,6 +11,7 @@ import { isRefined, pitch } from './eastAvenueLevel'
 import { freewayCell } from './freeway'
 import { inBed } from './creekBeds'
 import { onPlay } from './sportsPlan'
+import { onTerrace, paved } from './lbjPlan'
 import { byCreekStreet } from './creekStreets'
 import { byLamar, straddles } from './lamarPlan'
 import { isGone } from './nowPlan'
@@ -146,6 +147,8 @@ function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, 
           // The skate bowl was taken for a pool, and its slab lies too steep to cover old paving.
           const at = [middle(r, 0), middle(r, 1)] as const
           if (straddles(r) || ((kind === 3 || inBed(...at)) && onPlay(...at))) continue
+          // The LBJ Library's plaza, court and fountain have paving of their own.
+          if (r.some((p) => onTerrace(...p, 0.05)) || paved(...at)) continue
           const k = r.map(put)
           for (let n = 2; n < k.length; n++) if (k[0] !== k[n - 1] && k[n - 1] !== k[n] && k[n] !== k[0]) g.idx.push(k[0], k[n - 1], k[n])
         }
@@ -188,6 +191,7 @@ function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, 
         const t = (k + 0.5) / n,
           u = a + (c - a) * t,
           v = b + (d - b) * t
+        if (onTerrace(u, v, 0.6)) continue
         const y0 = ground(a + ((c - a) * k) / n, b + ((d - b) * k) / n),
           y1 = ground(a + ((c - a) * (k + 1)) / n, b + ((d - b) * (k + 1)) / n)
         paint.box(0xb9b4a7, u, (y0 + y1) / 2 + 0.06, v, l / n + 0.02, 0.24, 0.15, -Math.atan2(d - b, c - a), 0, Math.atan2(y1 - y0, l / n))

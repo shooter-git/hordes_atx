@@ -5,7 +5,7 @@ import { rocket } from './balloonKits'
 import { dist } from './city'
 import type { Downtown } from './downtown'
 import type { Hands } from './hands'
-import { fromHand, type Leaves } from './flight'
+import { flareGun, fromHand, type Leaves } from './flight'
 import { caseCaps, chip, chipCaps, Litter, spent } from './litter'
 import { fire, glow, lit, look, noise, Puffs, turn, type Puff } from './puffs'
 import { mark, Scars } from './scars'
@@ -39,6 +39,8 @@ const reports: Record<string, [number, number]> = {
 const blunt = new Set(['Baseball bat', 'Crowbar', 'Skateboard', 'Guitar', 'Sledgehammer', 'Shovel', 'Road sign', 'Cinder block'])
 // The two colours of a shell's stars.
 const sets = [[0xff3a2c, 0xffb347], [0x4a9bff, 0xe8f2ff], [0x54e070, 0xfff0a0], [0xc060ff, 0xff8ad0], [0xffc040, 0xfff0c8]]
+// How far beyond the muzzle its light stands, with nobody there.
+const stride = 1.4
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
 const wobble = (k: number) => (Math.random() - 0.5) * k
 
@@ -301,7 +303,7 @@ export class Effects extends T.Group {
       return
     }
     if (!q || q.inside !== p.inside) return
-    const flare = e.name === 'Flare gun', [smoke, bright] = flare ? [5, 12] : (reports[e.name] ?? [0, 0])
+    const flare = e.name === flareGun, [smoke, bright] = flare ? [5, 12] : (reports[e.name] ?? [0, 0])
     if (!smoke) return
     const yaw = q.yaw, c = Math.cos(q.pitch ?? 0), dir = V(Math.sin(yaw) * c, Math.sin(q.pitch ?? 0), -Math.cos(yaw) * c)
     let at: T.Vector3
@@ -318,7 +320,33 @@ export class Effects extends T.Group {
     const quick = Math.min(1, this.heat)
     // Lit from a stride ahead: at the muzzle it would bleach the hands, which
     // have a small light of their own.
-    this.flare(mine ? at.clone().addScaledVector(dir, 1.4) : at, flare ? 0xff6a5a : 0xffb066, bright * (1 - 0.5 * quick), 15 - 8 * quick)
+    // Someone at arm's length would be bleached by it, so it stops short of them,
+    // and rises over the barrel the closer to the hands that leaves it.
+    const light = at.clone()
+    let glare = bright * (1 - 0.5 * quick)
+    if (mine) {
+      let near = Infinity
+      for (const m of sim.active) {
+        if (m.hp <= 0 || m.inside !== p.inside || Math.abs(m.x - at.x) > 4 || Math.abs(m.z - at.z) > 4) continue
+        const x = m.x - at.x, z = m.z - at.z, along = x * dir.x + z * dir.z
+        if (along > 0) near = Math.min(near, Math.hypot(x, z))
+      }
+      const ahead = Math.min(stride, Math.max(0, near - 1.5)), lift = 0.35 * (1 - ahead / stride)
+      light.addScaledVector(dir, ahead).add(V(0, lift, 0).applyQuaternion(camera.quaternion))
+      if (w.kind !== 'spread' && !flare) {
+        // The round's own light, off the barrel toward what it is aimed at. What
+        // the shooter sees of its path is nearly all in the first few metres.
+        const way = camera.position.clone().addScaledVector(dir, 15).sub(at).normalize()
+        const long = Math.min(3.2, near - 0.4) - 0.25
+        if (long > 0.3) this.puffs.emit(0xffd08a, { ...at.clone().addScaledVector(way, 0.25 + long / 2), vx: way.x, vy: way.y, vz: way.z, size: 0.03, streak: long, life: 0.05, look: look.glow, mode: glow, alpha: 0.6 + 0.35 * this.night, r: 2, g: 2, b: 2 })
+      }
+      const gap = Math.max(0.3, near - at.distanceTo(light) - 0.25)
+      // Nor does it get any brighter on the hands, a little behind the muzzle,
+      // than it is with nobody near.
+      const reach = Math.hypot(ahead + 0.25, lift) / (stride + 0.25)
+      glare = Math.min(glare * reach ** 2, 4.5 * gap * gap)
+    }
+    this.flare(light, flare ? 0xff6a5a : 0xffb066, glare, 15 - 8 * quick)
     if (!mine) this.puffs.emit(0xffb866, { ...at, size: 0.3 + 0.02 * bright, life: 0.05, look: look.star, mode: glow, roll: turn(), r: 2, g: 2, b: 2 })
     else this.heat = Math.min(2, this.heat + 0.14 + 0.03 * smoke)
     const clear = mine && p.aim ? 0.55 : 1
@@ -377,8 +405,11 @@ export class Effects extends T.Group {
       const near = fromHand(b, p, camera, at, this.leaves)
       const was = this.from.get(b.id)
       now.set(b.id, at)
-      if (b.name === 'Flare gun') {
-        this.puffs.now(0xff4a34, { ...at, size: 1.1, look: look.glow, mode: glow, r: 2, g: 2, b: 2 })
+      if (b.name === flareGun) {
+        // Its glare grows with the distance, or it would fill the view as it leaves the barrel.
+        const glare = Math.min(1.1, 0.16 * camera.position.distanceTo(at))
+        this.puffs.now(0xff4a34, { ...at, size: glare, look: look.glow, mode: glow, r: 2, g: 2, b: 2 })
+        this.puffs.now(0xffd9c4, { ...at, size: glare * 0.3, look: look.glow, mode: glow, r: 2, g: 2, b: 2 })
         this.flare(at, 0xff5a44, 14, 8)
         this.sparks(at, 2, 2, 0xff7a5c, 0.5)
         this.puffs.emit(0xc9aaa4, { ...at, vx: wobble(0.4), vy: 0.2, vz: wobble(0.4), size: 0.1, grow: 6, life: 1.8, look: look.smoke, alpha: 0.35, roll: turn(), wind: 1 })
@@ -393,7 +424,12 @@ export class Effects extends T.Group {
         this.sparks(at.clone().addScaledVector(back, -0.4), 2, 1.6, [0xffd08a, 0xff9a40], 0.7)
         if (b.age > 0.25 && Math.random() < dt * 34) this.puffs.emit(0xb9b2a8, { ...at, vx: wobble(0.4), vy: 0.2, vz: wobble(0.4), size: 0.22, grow: 5, life: 1.3, look: look.smoke, alpha: 0.2, roll: turn(), wind: 1 })
       } else if (b.name === 'Pipe bomb' || b.name === 'Fireworks') this.sparks(at, 1.6, 1.6, 0xffd08a, 0.35)
-      else if (w.speed > 250 && was && b.age > 0) {
+      else if (w.speed > 250 && b.owner === p.id && w.kind !== 'spread') {
+        // The shooter looks along its path, where a streak shrinks to a dot: a
+        // bright point going away, after the streak off the barrel (report).
+        const far = camera.position.distanceTo(at), bright = 0.5 + 0.4 * this.night
+        this.puffs.now(0xffdca0, { ...at, size: Math.max(0.03, 0.009 * far), look: look.glow, mode: glow, alpha: bright, r: 2, g: 2, b: 2 })
+      } else if (w.speed > 250 && was && b.age > 0) {
         // The eye catches a round as a short pale streak, brighter after dark.
         const back = at.clone().sub(was), d = back.length()
         if (d > 0.5) this.puffs.line(0xffdca0, at.clone().addScaledVector(back, -Math.min(5, d) / d), at, 0.014, 0.16 + 0.4 * this.night)
@@ -560,7 +596,7 @@ export class Effects extends T.Group {
   private explode(e: Sfx, sim: Simulation, p: Player, city: Downtown) {
     const k = (arms(e.name)?.radius ?? 9) / 9, far = Math.max(1, dist(e, p)), at = V(e.x, e.y + 0.8, e.z)
     const ground = this.floor(e.x, e.y, e.z)
-    if (e.name === 'Flare gun') return this.star(at, k)
+    if (e.name === flareGun) return this.star(at, k)
     if (e.name === 'Molotov') return this.splash(at, ground)
     if (e.name === rocket) return this.bloom(at, ground, far)
     this.shake = Math.max(this.shake, Math.min(1, (e.name === 'Fireworks' ? 2 : 5) * k / far))
