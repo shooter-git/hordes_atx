@@ -13,7 +13,6 @@ export class Background {
     minFilter: T.NearestFilter,
     magFilter: T.NearestFilter,
   })
-  private configured = false
   private last = ''
   // Frames since the eye last stood still.
   private moving = 0
@@ -31,11 +30,16 @@ export class Background {
    void main(){
     gl_FragDepth=texture2D(z,v).x;
     gl_FragColor=texture2D(street,v);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
    }`,
     })
   )
+  constructor() {
+    // Kept as the screen shows it: three.js grades what it draws into a target
+    // marked like this. Haze is mixed in after the grading, so a street kept
+    // ungraded would turn brighter in fog each time you stood still, and every
+    // material would need a second shader for it.
+    Object.assign(this.image, { isXRRenderTarget: true })
+  }
   invalidate() {
     this.last = this.drawn = ''
   }
@@ -63,14 +67,6 @@ export class Background {
     lights?: { group: T.Object3D; keep(): void; restore(): void },
     air = ''
   ) {
-    // Preserve highlights for the final ACES pass when HDR targets are supported.
-    if (!this.configured) {
-      this.configured = true
-      if (r.extensions?.has('EXT_color_buffer_float')) {
-        this.image.texture.type = T.HalfFloatType
-        this.image.texture.colorSpace = T.LinearSRGBColorSpace
-      }
-    }
     const size = r.getDrawingBufferSize(this.size)
     const key = [
       ...camera.position.toArray(),
@@ -85,12 +81,13 @@ export class Background {
       revision,
       redLight.value,
       gridPower.value,
+      Math.round(r.toneMappingExposure * 100),
       air,
     ].join(',')
     if (this.last !== key) {
       this.last = key
       this.drawn = ''
-      // 14 MB of a phone's graphics memory, no use to anyone on the move.
+      // 7 MB of a phone's graphics memory, no use to anyone on the move.
       if (handheld && ++this.moving === 60) this.image.setSize(1, 1)
       r.render(scene, camera)
       return

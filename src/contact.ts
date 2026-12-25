@@ -14,6 +14,7 @@ export class Contacts extends T.InstancedMesh {
   private scaleVector = new T.Vector3()
   constructor() {
     const material = new T.ShaderMaterial({
+      uniforms: { fog: { value: 0 } },
       transparent: true,
       depthWrite: false,
       side: T.DoubleSide,
@@ -22,12 +23,14 @@ export class Contacts extends T.InstancedMesh {
       polygonOffsetFactor: -0.75,
       vertexShader: `
         attribute float density;
+        uniform float fog;
         varying vec2 v;
         varying float alpha;
         void main(){
-          alpha=density;
           v=uv*2.-1.;
-          gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+          vec4 seen=modelViewMatrix*instanceMatrix*vec4(position,1.);
+          alpha=density*exp(-fog*fog*dot(seen.xyz,seen.xyz));
+          gl_Position=projectionMatrix*seen;
         }`,
       fragmentShader: `
         varying vec2 v;
@@ -45,7 +48,9 @@ export class Contacts extends T.InstancedMesh {
     this.instanceMatrix.setUsage(T.DynamicDrawUsage)
     this.count = 0
   }
-  update(sim: Simulation, p: Player, props: Map<string, T.Group>, paving?: Paving, soles: Sole[] = []) {
+  /** fog: per metre, at the eye. */
+  update(sim: Simulation, p: Player, props: Map<string, T.Group>, paving?: Paving, soles: Sole[] = [], fog = 0) {
+    ;(this.material as T.ShaderMaterial).uniforms.fog.value = fog
     this.density.array.fill(1)
     let n = 0
     const add = (x: number, y: number, z: number, angle: number, w: number, h: number, sole?: Sole) => {

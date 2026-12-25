@@ -120,7 +120,7 @@ export function airAt(run: number | undefined, tick: number, hour: number, only?
   if (!only && n && into < drying && moodOf(run!, n - 1) === 'storm') air = { ...air, wet: Math.max(air.wet, 1 - into / drying) }
   if (broken > 0) {
     const shut = broken * (1 - gap(run ?? 1, seconds))
-    air = { ...air, beam: air.beam * (1 - 0.9 * shut), soft: Math.max(air.soft, 0.85 * shut), exposure: air.exposure * (1 + 0.05 * shut) }
+    air = { ...air, beam: air.beam * (1 - 0.9 * shut), disc: air.disc * (1 - 0.9 * shut), soft: Math.max(air.soft, 0.85 * shut), exposure: air.exposure * (1 + 0.05 * shut) }
   }
   // Fog burns off toward midday and gathers again in the evening.
   if (air.low > 0) {

@@ -10,7 +10,7 @@ import { squareSun } from './canopy'
 import { Background } from './background'
 import { clouded, groundLight, lampAtlas, soaked } from './lighting'
 import { Rain } from './rain'
-import { dome, hazeAt, patchHaze, setSky, skyNow } from './skyLight'
+import { dome, fogAt, hazeAt, patchHaze, setSky, skyNow, weatherHaze } from './skyLight'
 import { airAt, moods, type Air, type Mood } from './skyMood'
 import { setFineDetail } from './weathering'
 import { treeShadows } from './trees'
@@ -287,8 +287,10 @@ export class GameView {
     this.sky.visible = !inside
     indoors.value = +inside
     this.sky.position.copy(pos)
-    this.level = Math.abs(street - this.level) < 6 ? this.level + (street - this.level) * 0.04 : street
-    setSky(dir, air, this.level)
+    // Followed slowly: a bridge overhead or below is a street too.
+    const gap = street - this.level
+    this.level = Math.abs(gap) < 40 ? this.level + clamp(gap * 0.04, -0.05, 0.05) : street
+    setSky(dir, inside ? { ...air, low: 0, drain: 0 } : air, this.level)
     clouded.value = air.soft
     soaked.value = air.wet
     sky.time.value = this.elapsed
@@ -324,7 +326,24 @@ export class GameView {
     }
     // What the weather adds is the same for everyone. Low and Medium start from
     // thicker air, and mix it in after the picture is graded, where it shows more.
-    fog.density = hazeAt(thick + 0.00049 * (air.haze - 1) * (this.quality < 2 ? 0.55 : 1), pos.y)
+    weatherHaze.value = 0.00049 * (air.haze - 1) * (this.quality < 2 ? 0.55 : 1)
+    fog.density = hazeAt(thick + weatherHaze.value, pos.y)
+  }
+  // Metres round the eye that stay dry in the rain.
+  private shelter(sim: Simulation, p: Player, below: boolean, cabin?: Vehicle) {
+    this.rain.roof.fill(0)
+    if (p.inside || below) return 99
+    const { x, y, z } = this.camera.position,
+      covered = (dx: number, dz: number) => sim.support(x + dx, z + dz, Infinity).y > y + 0.4
+    // Under a bridge or in a garage, rain shows only where the roof ends.
+    if (covered(0, 0)) {
+      for (let i = 0; i < 8; i++) this.rain.roof[i] = +covered(9 * Math.cos((i * Math.PI) / 4), 9 * Math.sin((i * Math.PI) / 4))
+      return 7
+    }
+    const craft = cabin ?? (p.seat ? sim.state.vehicles.find((v) => cabined(v, p)) : undefined)
+    // A scope would make bars of the nearest drops.
+    const near = this.focus.kind ? 1.7 * this.focus.scale : 0
+    return Math.max(near, craft?.name === 'City bus' ? 4 : craft ? 1.7 : 0)
   }
   private surfacesAt(x: number, z: number) {
     const meshes: T.Mesh[] = []
@@ -680,7 +699,7 @@ export class GameView {
         this.quality,
         this.stillLights,
         // Clouds pass faster than the clock's minutes.
-        Math.round(this.air.beam * 12) + ',' + Math.round((this.air.haze + 90 * this.air.low + this.air.wet) * 20)
+        [this.air.beam * 12, this.air.haze * 20, this.air.low * 1800, this.air.wet * 20].map(Math.round).join()
       )
     else r.render(this.scene, this.camera)
     this.frames++
@@ -886,9 +905,10 @@ export class GameView {
     cam.fov = this.focus.fov
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
-    this.light(sim.state.hours, !!p.inside, sim.state.tick, sim.state.skies, sim.ground(cam.position.x, cam.position.z))
-    // A roof overhead keeps the rain off for some metres round, and a cabin off you.
-    const dry = p.inside ? 99 : sim.support(cam.position.x, cam.position.z, Infinity).y > cam.position.y + 0.4 ? 7 : ride && !open ? 1.7 : 0
+    this.light(sim.state.hours, !!p.inside, sim.state.tick, sim.state.skies, sim.ground(cam.position.x, cam.position.z, cam.position.y))
+    // Pulled under by one of the Drowned: green dark, and nothing past your hands.
+    const below = !p.inside && cam.position.y < 0.055 && sim.water(cam.position.x, cam.position.z)
+    const dry = this.air.rain > 0 ? this.shelter(sim, p, below, open ? undefined : ride) : 0
     this.rain.update(this.air.rain, dry, sim.state.tick / 60, this.quality, mobile, skyNow.edge, this.headlamp.intensity * 0.09, (2 * Math.tan((cam.fov * Math.PI) / 360)) / this.renderer.domElement.height, dt)
     // A lobby something has taken: its lamps are out, and what light there is
     // comes from the thing itself.
@@ -902,8 +922,6 @@ export class GameView {
     }
     // The eye takes in less of a dark room, the daylight in its windows too.
     this.renderer.toneMappingExposure = taken ? 0.6 : p.inside ? exposure : exposure * this.air.exposure
-    // Pulled under by one of the Drowned: green dark, and nothing past your hands.
-    const below = !p.inside && cam.position.y < 0.055 && sim.water(cam.position.x, cam.position.z)
     // From beneath, the lake's mirror would show a sky.
     ;(this.city.water.mirror.material as T.Material).visible = !below
     if (below) {
@@ -932,7 +950,8 @@ export class GameView {
       this.city.paving,
       { events, model: (v) => this.props.get(v.id + v.name), seat: (v, q) => (q.seat ? lap(v, q) : seats[v.name]) }
     )
-    this.contacts.update(sim, p, this.props, this.city.paving, this.horde.soles)
+    const haze = (this.scene.fog as T.FogExp2).density + fogAt(cam.position.y)
+    this.contacts.update(sim, p, this.props, this.city.paving, this.horde.soles, haze)
     this.hands.update(p, dt, events)
     this.grip.scale.set(this.focus.close, this.focus.close, 1)
     const sway = this.hands.handling
@@ -950,7 +969,7 @@ export class GameView {
       const eye = sim.eyes(q)
       return out.sub(new T.Vector3(eye.x, eye.y, eye.z))
     }
-    this.effects.light(this.hemi, this.sun, night.value, this.scene.fog as T.FogExp2, this.quality, this.renderer.domElement.height)
+    this.effects.light(this.hemi, this.sun, night.value, this.scene.fog as T.FogExp2, haze, this.quality, this.renderer.domElement.height)
     this.effects.update(sim, p, cam, this.city, dt, events, room, this.hands, leaves)
     // The sounds of handling join the frame's events, after everything that
     // is shared with other players has gone out.

@@ -3,6 +3,7 @@ import { within } from './city'
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { Batch, random } from './mesh'
+import { skyUniforms, veil, weatherHaze } from './skyLight'
 import type { StreetVisibility } from './streetVisibility'
 import type { Point } from './world'
 
@@ -152,6 +153,8 @@ export function lake(polygons: Point[][], sunset: { value: number }, before?: Po
     solar: sun,
     waves: { value: waves },
     shore: { value: edge },
+    weatherHaze,
+    ...skyUniforms,
   })
   m.addEventListener('dispose', () => {
     fountain.dispose()
@@ -165,8 +168,10 @@ export function lake(polygons: Point[][], sunset: { value: number }, before?: Po
   m.fragmentShader = `
  varying vec3 wp;
  varying vec4 vUv;
- uniform float clock, reflecting, dusk;
- uniform vec3 solar;
+ uniform float clock, reflecting, dusk, weatherHaze;
+ uniform vec3 solar, hazeEdge;
+ uniform vec4 hazeLow, skyDeck;
+ ${veil}
  uniform sampler2D tDiffuse, waves, shore;
  #include <logdepthbuf_pars_fragment>
  void main(){
@@ -187,6 +192,8 @@ export function lake(polygons: Point[][], sunset: { value: number }, before?: Po
   float cosine=abs(dot(sight,normalW));
   float fresnel=.032+.968*pow(clamp(1.-cosine,0.,1.),5.);
   vec3 sky=mix(vec3(.40,.52,.60),vec3(.032,.053,.1),dusk);
+  // Under a closed sky the water has that sky's colour, and no sun in it.
+  sky=mix(sky,hazeEdge*.72,skyDeck.w);
   vec3 deep=mix(vec3(.030,.062,.052),vec3(.004,.015,.022),dusk);
   deep=mix(deep,mix(vec3(.062,.088,.052),vec3(.008,.021,.015),dusk),bank);
   if(still)deep=mix(vec3(.063,.154,.103),vec3(.006,.021,.014),dusk);
@@ -208,10 +215,14 @@ export function lake(polygons: Point[][], sunset: { value: number }, before?: Po
   vec3 surface=mix(deep,env,.104+.64*fresnel);
   if(still)surface=mix(deep,env,.14+.71*fresnel);
   surface*=1.-.26*bank+.44*slope.x;
-  surface+=sunColor*glint*smoothstep(-.02,.11,solar.y)*(2.3-1.82*bank);
+  surface+=sunColor*glint*smoothstep(-.02,.11,solar.y)*(2.3-1.82*bank)*skyDeck.y;
   gl_FragColor=vec4(mix(surface,sky,smoothstep(920.,3150.,d)),1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  // Smoke and fog hide the water as they do its banks (src/skyLight.ts).
+  float over=max(0.,cameraPosition.y-hazeLow.z)*hazeLow.y;
+  float lost=d*(weatherHaze+hazeLow.x*(over<.02?1.:(1.-exp(-over))/over));
+  gl_FragColor.rgb=mix(gl_FragColor.rgb,hazeEdge+hazeGlow*hazeVeil(sight),1.-exp(-lost*lost));
  }`
   const render = mirror.onBeforeRender.bind(mirror)
   let q = 1,

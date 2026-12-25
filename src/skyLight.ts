@@ -44,10 +44,17 @@ export const skyUniforms = {
   // Fog on the ground: density per metre, one over the height it thins by e in,
   // the level it lies on. Last, the colour taken out of the picture.
   hazeLow: share(4),
+  // A closed deck of cloud, the strength of the sun's disc, how light the clouds
+  // are, and how far the sky has left its clear colours.
+  skyDeck: share(4),
 }
-// The dome's own: a closed deck of cloud, the strength of the disc, and how
-// light the clouds are.
-const domeUniforms = { skyDeck: share(4) }
+/** What the weather adds to the haze, per metre, for water: it has a haze of its own. */
+export const weatherHaze = { value: 0 }
+/** Ground fog at a height, per metre, for what doesn't use three's fog. */
+export const fogAt = (y: number) => {
+  const [low, thin, level] = skyUniforms.hazeLow.value
+  return low * Math.exp(-Math.max(0, y - level) * thin)
+}
 
 const bright = (c: T.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
 const noon = bright(new T.Color(...keys[keys.length - 1].edge))
@@ -75,10 +82,10 @@ export function setSky(dir: T.Vector3, air: Air = moods.clear, level = 0) {
   skyUniforms.hazeLow.value[1] = 1 / air.deep
   skyUniforms.hazeLow.value[2] = level
   skyUniforms.hazeLow.value[3] = air.drain
-  domeUniforms.skyDeck.value[0] = air.deck
-  domeUniforms.skyDeck.value[1] = air.disc
-  domeUniforms.skyDeck.value[2] = T.MathUtils.lerp(1, 0.86, air.cover)
-  domeUniforms.skyDeck.value[3] = air.cover * air.cover
+  skyUniforms.skyDeck.value[0] = air.deck
+  skyUniforms.skyDeck.value[1] = air.disc
+  skyUniforms.skyDeck.value[2] = T.MathUtils.lerp(1, 0.86, air.cover)
+  skyUniforms.skyDeck.value[3] = air.cover * air.cover
   dir.toArray(skyUniforms.hazeSun.value)
   skyNow.glow.toArray(skyUniforms.hazeGlow.value)
   skyNow.edge.toArray(skyUniforms.hazeEdge.value)
@@ -100,7 +107,7 @@ float hazeVeil(vec3 ray){
 `
 export const skyGlsl = `
 ${veil}
-uniform vec3 hazeEdge,hazeZenith;
+uniform vec3 hazeEdge,hazeZenith;uniform vec4 skyDeck;
 // The clear sky along a ray, without clouds or the disc.
 #ifdef FINE_DETAIL
 vec3 clearSky(vec3 ray){
@@ -196,7 +203,7 @@ export function patchHaze() {
 // The dome: that sky, high streaks and low fair-weather cloud, the disc,
 // and stars once it is dark. Replaces the fragment half of three's Sky.
 export function dome(material: T.ShaderMaterial) {
-  Object.assign(material.uniforms, skyUniforms, domeUniforms)
+  Object.assign(material.uniforms, skyUniforms)
   material.vertexShader = `
 varying vec3 vRay;
 void main(){
@@ -214,7 +221,7 @@ void main(){
 #define FINE_DETAIL
 #endif
 varying vec3 vRay;
-uniform float time,cloudCoverage;uniform vec4 skyDeck,hazeLow;
+uniform float time,cloudCoverage;uniform vec4 hazeLow;
 ${skyGlsl}
 float hash12(vec2 p){
   vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);
@@ -234,7 +241,7 @@ void main(){
   vec3 c=clearSky(ray);
   float day=smoothstep(-.16,.06,hazeSun.y);
   float mu=max(0.,dot(ray,hazeSun));
-  if(ray.y>.005&&cloudCoverage>0.){
+  if(ray.y>.005&&cloudCoverage>0.&&skyDeck.x<1.){
     vec2 plane=ray.xz/(ray.y+.09);
     float drift=time*.0006;
     // Cirrus drawn out along the winds aloft, then puffs well apart.

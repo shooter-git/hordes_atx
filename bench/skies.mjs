@@ -1,6 +1,6 @@
 // The same places under every sky (src/skyMood.ts), from the built game:
 //   node bench/skies.mjs <dist> <out dir> <quality> [scene,scene] [mood,mood]
-// Scenes: street, dusk, night, lake, roof, near. PHONE=1 draws a phone's screen.
+// Scenes: street, dusk, night, lake, roof, near, south, under. PHONE=1 draws a phone's screen.
 import { chromium } from 'playwright'
 import { createServer } from 'node:http'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
@@ -62,7 +62,21 @@ await p.evaluate(async () => {
     street: () => { stand(-170, 420, 0.32, 10); crowd(some, 0.32) },
     dusk: () => { stand(-170, 420, 0.32, 17.25); crowd(some, 0.32) },
     night: () => { stand(-170, 420, 0.32, 21); crowd(some, 0.32) },
-    lake: () => { stand(-500, 1318, 0.32, 14); crowd([], 0) },
+    // Over the water below the Congress Avenue bridge, toward the sun.
+    lake: () => { stand(-370, 1520, 2.48, 14); P.y = 7; crowd([], 0) },
+    // Well under a roof: a garage or a deck.
+    under: () => {
+      const over = (x, z) => sim.support(x, z, Infinity).y > sim.ground(x, z, 0) + 3
+      for (let x = -600; x < 600; x += 8)
+        for (let z = 0; z < 1200; z += 8)
+          if ([[0, 0], [11, 11], [-11, 11], [11, -11], [-11, -11]].every(([a, b]) => over(x + a, z + b)) && !sim.blocked?.(x, z, 1)) {
+            stand(x, z, 0.32, 14)
+            P.y = sim.ground(x, z, 0)
+            crowd([], 0)
+            return
+          }
+      throw new Error('no roof found')
+    },
     south: () => { stand(-170, 420, 0.32 + Math.PI, 14); crowd(some, 0.32 + Math.PI) },
     roof: () => { stand(-170, 420, 0.32, 10, { up: 70, pitch: -0.12 }); crowd(some, 0.32) },
     near: () => { stand(-170, 420, 0.32, 10); crowd([[3.2, -1], [3.8, 1.1], [5, 0]], 0.32) },

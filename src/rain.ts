@@ -10,7 +10,7 @@ export const gust = { x: 1.5, y: -9.2, z: 2.4 }
 
 const vertex = `
 attribute vec4 seed;
-uniform vec3 speed,box;uniform float time,pixel,shelter;
+uniform vec3 speed,box;uniform float time,pixel,shelter,roof[8];
 varying vec2 vAt;varying float vFar;varying float vShare;
 void main(){
   vec3 at=mod(seed.xyz*box+speed*time*(.88+.24*seed.w)-cameraPosition,box)-.5*box;
@@ -22,8 +22,9 @@ void main(){
   vShare=.0055/wide;
   vFar=far;
   vAt=position.xy+.5;
-  // Nothing falls inside the shelter you stand in.
-  float gone=step(length(at.xz),shelter)+step(far,1.7);
+  // Nothing falls inside the shelter you stand in, nor on that side if its
+  // roof goes on.
+  float gone=step(length(at.xz),shelter)+step(far,1.7)+roof[int(mod(floor(atan(at.z,at.x)/.7853982+.5)+8.,8.))];
   vec3 p=cameraPosition+at+along*position.y*(.42+.4*seed.w)+side*position.x*wide;
   gl_Position=gone>0.?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(p,1.);
 }`
@@ -41,6 +42,8 @@ void main(){
 
 export class Rain extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial> {
   private roofed = 0
+  /** 1 where a roof goes on, in eight directions from the eye: east, then toward the south. */
+  readonly roof = new Array<number>(8).fill(0)
   constructor() {
     const g = new T.InstancedBufferGeometry(), quad = new T.PlaneGeometry(1, 1), most = counts[3]
     g.index = quad.index
@@ -55,11 +58,12 @@ export class Rain extends T.Mesh<T.InstancedBufferGeometry, T.ShaderMaterial> {
       vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false, side: T.DoubleSide,
       uniforms: {
         speed: { value: new T.Vector3(gust.x, gust.y, gust.z) }, box: { value: new T.Vector3(...box) }, time: { value: 0 },
-        pixel: { value: 0.001 }, shelter: { value: 0 }, tint: { value: new T.Color() }, amount: { value: 0 }, lamp: { value: 0 },
+        pixel: { value: 0.001 }, shelter: { value: 0 }, tint: { value: new T.Color() }, amount: { value: 0 }, lamp: { value: 0 }, roof: { value: [] as number[] },
       },
     }))
     this.frustumCulled = false
     this.renderOrder = 6
+    this.material.uniforms.roof.value = this.roof
   }
   /** shelter: metres round the eye that a roof or a cabin keeps dry. */
   update(amount: number, shelter: number, seconds: number, quality: number, phone: boolean, sky: T.Color, lamp: number, pixel: number, dt: number) {
