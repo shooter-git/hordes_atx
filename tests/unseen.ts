@@ -6,10 +6,11 @@
 // and carries out none. That the city is drawn right is for `npm run smoke`.
 import type { BrowserContext } from '@playwright/test'
 
-export async function unseen(context: BrowserContext) {
-  await context.addInitScript(() => {
+/** `prefs`: settings of the game to start with, over the ones here. */
+export async function unseen(context: BrowserContext, prefs: object = {}) {
+  await context.addInitScript((prefs) => {
     // The smallest outbreak, a quarter of the usual one: moving them all costs the most after drawing.
-    localStorage.setItem('atx-prefs', localStorage.getItem('atx-prefs') ?? JSON.stringify({ quality: 0, horde: 'heavy', volume: false }))
+    localStorage.setItem('atx-prefs', localStorage.getItem('atx-prefs') ?? JSON.stringify({ quality: 0, horde: 'heavy', volume: false, ...prefs }))
 
     const open = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, kind: string, options?: unknown) => RenderingContext | null
     const standIns = new WeakMap<HTMLCanvasElement, WebGL2RenderingContext>()
@@ -57,5 +58,5 @@ export async function unseen(context: BrowserContext) {
     const plain = new CSSStyleSheet()
     plain.replaceSync('*, ::before, ::after, ::backdrop { animation: none !important; transition: none !important; backdrop-filter: none !important }')
     addEventListener('DOMContentLoaded', () => (document.adoptedStyleSheets = [plain]))
-  })
+  }, prefs)
 }

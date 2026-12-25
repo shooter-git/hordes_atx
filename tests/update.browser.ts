@@ -45,7 +45,9 @@ function release(name: string) {
 }
 const shown = (page: Page) => page.evaluate(() => document.documentElement.dataset.release).catch(() => '')
 async function installed(context: BrowserContext) {
-  await unseen(context)
+  // Out of reach on the tower: nobody plays here, and down in the street a run
+  // is over within fifteen seconds. The game may then change over, as it should.
+  await unseen(context, { start: 'tower' })
   await context.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
   const page = await context.newPage()
   await page.goto(address)
