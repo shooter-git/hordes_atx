@@ -67,15 +67,15 @@ const cols = box.w / box.step,
 const map = new Uint8Array(cols * rows),
   high = kinds && new Float32Array(cols * rows).fill(-99)
 let triangles = 0
-// Lawns and beds laid by hand are told from paving by their colour: green, or
-// the brown of bare soil. The blue-green of a tennis court is neither.
+// Lawns, verges and beds are told from paving by their colour: green, olive, or
+// the brown of bare soil. The blue-green of a tennis court is none of them.
 const shown = (v) => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)
 function kindOf(colour, ids) {
-  if (!colour) return 1
   const [r, g, b] = [0, 1, 2].map((j) => shown(ids.reduce((s, i) => s + colour.getComponent(i, j), 0) / 3))
   const green = g > r + 4 && g > b + 20 && b < r + 15,
+    olive = g > r - 8 && b < 0.75 * g,
     soil = r > g + 10 && g > b + 10 && r < 130
-  return green || soil ? 2 : 1
+  return green || olive || soil ? 2 : 1
 }
 function lay(root) {
   root.updateMatrixWorld?.()
@@ -97,8 +97,10 @@ function lay(root) {
       // Verges are drawn with the walks and told apart by where they read the texture.
       // Asphalt reads it by its place on the map, which can be as far along.
       const asphalt = uv && Math.abs(uv.getY(a) - (p.getZ(a) + o.position.z) / 6) < 0.01
-      const verge = uv && !asphalt && uv.getY(a) >= 31 && uv.getY(b) >= 31 && uv.getY(c) >= 31
-      if (verge && !kinds) continue
+      if (!kinds && uv && !asphalt && uv.getY(a) >= 31 && uv.getY(b) >= 31 && uv.getY(c) >= 31) continue
+      // Land cut finer has no colour of its own: it wears the picture of the City's paving.
+      const colour = o.geometry.attributes.color
+      if (kinds && !colour) continue
       // The hike and bike trail alone reads its grain by its place on the map.
       const trail = uv && Math.abs(uv.getX(a) - 22000 - p.getX(a)) < 0.01 && Math.abs(uv.getY(a) - p.getZ(a)) < 0.01
       const x = (ax + bx + cx) / 3,
@@ -106,7 +108,7 @@ function lay(root) {
         y = (p.getY(a) + p.getY(b) + p.getY(c)) / 3 + o.position.y
       if (Math.abs(y - city.ground(x, z) - 0.1) > 0.3) continue
       triangles++
-      const kind = kinds && (trail ? 3 : verge ? 2 : kindOf(o.geometry.attributes.color, [a, b, c]))
+      const kind = kinds && (trail ? 3 : kindOf(colour, [a, b, c]))
       const at = (q, from) => (q - from) / box.step
       const X = [at(ax, box.x), at(bx, box.x), at(cx, box.x)],
         Z = [at(az, box.z), at(bz, box.z), at(cz, box.z)]
@@ -132,9 +134,10 @@ function lay(root) {
           if (to > from) map.fill(1, r * cols + from, r * cols + to)
           continue
         }
-        // The highest sheet is the one that is seen.
+        // The highest sheet is the one that is seen. A walk laid along the trail
+        // lies level with it to a finger's width: there the trail is kept whole.
         for (let i = r * cols + from; i < r * cols + to; i++)
-          if (y >= high[i] - 0.004) {
+          if (y >= high[i] - (kind === 3 ? 0.02 : map[i] === 3 ? -0.02 : 0.004)) {
             high[i] = y
             map[i] = kind
           }

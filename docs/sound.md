@@ -37,7 +37,7 @@ A step is heard as the ground it falls on is drawn. `src/footing.ts` looks at th
 | --- | --- | ---: |
 | Streets, walks, floors, roofs, bridges, anything not known | `step` | 0 dB |
 | Lawns and verges | `step-grass` | −3 dB |
-| Under the trees by the lake, the creeks and in Zilker Park | `step-brush` | −2.5 dB |
+| Under the trees by the lake, the creeks and in Zilker Park, and the bark of the playground in Waterloo Park | `step-brush` | −2.5 dB |
 | The granite trail, gravel lots and the creeks' dry stones | `step-gravel` | −1 dB |
 | Landings on the lake, two timber bridges | `step-wood` | 0 dB |
 | Water to the shin | `step-wet` | −1 dB |

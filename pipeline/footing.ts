@@ -16,6 +16,7 @@ import { paving } from '../src/eastAvenueGround'
 import { kinds } from '../src/footing'
 import { freewayKind, groundKinds } from '../src/freeway'
 import { isGone } from '../src/nowPlan'
+import { woodchips } from '../src/waterlooPlan'
 import { standing } from '../src/woods'
 import type { Point, World } from '../src/world'
 import { joinZilker, unpackZilker } from '../src/zilker'
@@ -126,6 +127,8 @@ for (const sheets of [covers, lots] as unknown as Record<string, Record<string, 
     const [left, top] = key.split(',').map((v) => Number(v) * 240)
     if (row[2]) fill(paving(row[2], left, top), lay(gravel, (i, x, z) => map[i] === hard && !park.has(x, z)))
   }
+// The playground in Waterloo Park lies deep in bark.
+fill([woodchips as Point[]], lay(brush))
 // Interstate 35 and its banks are drawn from their own sheet.
 for (let r = 0; r < rows; r++)
   for (let c = Math.floor(100 - west); c < cols; c++) {
@@ -139,7 +142,18 @@ const inPark = (i: number, x: number, z: number) => map[i] > 0 && park.has(x, z)
 fill([world.boundary], lay(grass, inPark))
 fill(park.crowns().map(([x, z, , r]) => disc(x, z, r * 1.05)), lay(brush, inPark))
 fill(park.outlines('lawn'), lay(grass, inPark), true)
-fill(park.outlines('light'), lay(hard, inPark), true)
+const pale = new Uint8Array(map.length)
+fill(park.outlines('light'), (i, x, z) => {
+  if (inPark(i, x, z)) map[i] = pale[i] = hard
+}, true)
+// Pale strips are walks. Pale ground with room for a square of 9 m is an
+// unpaved lot, or the bare granite of Lou Neff Point.
+const room = new Uint16Array(map.length)
+for (let i = cols + 1; i < map.length; i++) if (pale[i]) room[i] = Math.min(room[i - 1], room[i - cols], room[i - cols - 1]) + 1
+for (let i = map.length - cols - 2; i >= 0; i--) room[i] = Math.max(room[i] < 9 ? 0 : room[i], Math.max(room[i + 1], room[i + cols], room[i + cols + 1], 1) - 1)
+for (let edge = 0; edge < 4; edge++)
+  for (const i of [...room.keys()].filter((i) => pale[i] && !room[i] && (room[i - 1] || room[i + 1] || room[i - cols] || room[i + cols]))) room[i] = 1
+for (let i = 0; i < map.length; i++) if (pale[i] && room[i]) map[i] = gravel
 // Its one trail by name is the western loop of the hike and bike trail. The
 // survey's line runs a little beside the walk that is painted.
 for (const r of park.roads) if (r.name === 'LAKE TRAIL') for (const p of bands(r.p, r.w + 5)) fill([p], lay(gravel, (i, x, z) => map[i] === hard && park.has(x, z)))

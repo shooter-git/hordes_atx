@@ -90,6 +90,14 @@ test('Auditorium Shores: lawn, trail, then lapping by the water', () => {
 test('The hike and bike trail crunches where it is drawn in granite', () => {
   for (const [x, z] of [[-1274, 993], [-1106, 1105], [-1201, 1215], [-76, 1720], [-283, 2007], [145, 2372]]) treads(x, z, 'step-gravel')
 })
+test('Surveyed walks and plazas are hard, and their lawns are not', () => {
+  // The plaza by the trail, the oval at Palmer Pond, the docks, a white walk in Waterloo Park.
+  for (const [x, z] of [[-1230, 1016], [-1174, 1478], [-172, 1610], [386, 75]]) treads(x, z, 'step')
+  for (const [x, z] of [[-1240, 958], [-1180, 1452], [372, 92]]) treads(x, z, 'step-grass')
+  // Bark in the playground, and the bare lots beside the lawn at Zilker.
+  treads(355, 109, 'step-brush')
+  treads(-2900, 500, 'step-gravel')
+})
 test('Congress Avenue, a lobby and a roof are hard, dry and out of earshot of water', () => {
   for (const [x, z] of walk([-10, 700], [70, 440])) {
     quiet(x, z)
