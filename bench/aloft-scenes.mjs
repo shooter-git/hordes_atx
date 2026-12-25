@@ -633,6 +633,25 @@ export const scenes = {
     },
     seconds: 14.5,
   },
+  // Friends in cars that were hit from the side: arms and weapons go over the
+  // bent sill, and nobody sits in the door.
+  'ally-dents': {
+    begin: '0',
+    shots: Object.fromEntries(
+      [
+        ['sedan', 'Sedan', 0.95, 1.1, ['wall', 90]],
+        ['tesla', 'Tesla Model Y', 0.99, 1.2, ['blast', 500]],
+        ['trooper', 'State trooper SUV', 1.08, 1.35, ['post', 250]],
+        ['pickup', 'Pickup', 1.02, 1.25, ['wall', 250]],
+      ].flatMap(([key, name, wide, y, [by, harm]]) => [
+        [key, `(ride('${name}', [[0, 'Rifle'], ${name === 'Pickup' ? '' : "[2, 'Pistol']"}]), car.dents = [[${wide * 10}, 1, 6, ${harm}, '${by}', 27]], turnTo(0, 1.5), ${name === 'Pickup' ? '0' : 'turnTo(1, 1.4)'}, fire(0), ${name === 'Pickup' ? '0' : 'fire(1)'}, view(2.6, 1.4, ${y + 0.4}, ${y - 0.1}, 100))`],
+        [key + '-side', `view(2.3, -0.4, ${y + 0.15}, ${y - 0.05}, 2)`],
+        [key + '-front', `view(1.5, 2.5, ${y + 0.4}, ${y}, 2, 0.4)`],
+        [key + '-top', `view(1.7, 0.3, ${y + 1.3}, ${y - 0.1}, 2, 0.3)`],
+        [key + '-ahead', `(turnTo(0, 0), view(1.9, 1.5, ${y + 0.4}, ${y - 0.05}, 60))`],
+      ])
+    ),
+  },
   // Down and hurt, a friend's help, back on their feet, and the end; then what
   // each trade looks like, near and far.
   'ally-help': {
@@ -751,4 +770,4 @@ scenes['panes-night'] = { begin: scenes.panes.begin.replace('S.zombies = [];', '
 scenes['panes-phone'] = { phone: [844, 390], begin: scenes.panes.begin, shots: { ...near, 'shop-before': street['shop-before'], 'blast-now': street['blast-now'], 'blast-after': street['blast-after'] } }
 scenes['panes-cost'] = { begin: scenes.panes.begin, shots: { cost: panesCost } }
 scenes['panes-cost-phone'] = { phone: [844, 390], begin: scenes.panes.begin, shots: { cost: panesCost } }
-for (const name of ['holes-cost', 'holes-cost-phone']) scenes[name].begin = scenes['ally-windows'].begin
+for (const name of ['holes-cost', 'holes-cost-phone', 'ally-dents']) scenes[name].begin = scenes['ally-windows'].begin

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { berthOf, cabined, cushion } from './seating'
-import { panesOf } from './fleetModel'
+import { metalOf, panesOf, type Pane } from './fleetModel'
 import { windowOf } from './windows'
 import { nightLight, softEdge, type ActorLight } from './actorLight'
 import { arsenal } from './arsenal'
@@ -16,6 +16,7 @@ import { eyeIn } from './openCraft'
 import { personOf, trades, type Look } from './people'
 import { download, sheet as unpack, unpacker } from './sheets'
 import { thrown, weapons, type Player, type Sfx, type Vehicle } from './sim'
+import type { SoftBody } from './softBody'
 import { stance, styles } from './strikes'
 
 // The other players, seen from outside: living people with the weapon they
@@ -352,6 +353,33 @@ function sunk({ front }: Rig, x: number, y: number, z: number) {
     (1 - up) * ((1 - right) * clamp(z - front[n], 0, 0.2) + right * clamp(z - front[n + 1], 0, 0.2)) +
     up * ((1 - right) * clamp(z - front[n + chestWide], 0, 0.2) + right * clamp(z - front[n + chestWide + 1], 0, 0.2))
   )
+}
+/** A window as the metal round it stands now: where the skin of the door is and
+ * how high its sill, in steps from the front pillar to the rear one. */
+type Opening = { pane: Pane; metal?: SoftBody; version: number; front: number; rear: number; skin: number[]; sill: number[] }
+const steps = 7
+function opening(pane: Pane, side: number, metal: SoftBody | undefined): Opening {
+  const { lo, hi } = pane,
+    skin = Math.max(Math.abs(lo[0]), Math.abs(hi[0])),
+    o: Opening = { pane, metal, version: metal?.version ?? 0, front: lo[2], rear: hi[2], skin: [], sill: [] }
+  for (let i = 0; i < (metal ? steps : 1); i++) {
+    const [x, y] = metal?.moved(side * skin, lo[1], lerp(lo[2], hi[2], i / (steps - 1))) ?? still
+    o.skin.push(skin + x * side)
+    o.sill.push(lo[1] + y)
+  }
+  if (metal) {
+    const tall = (lo[1] + hi[1]) / 2
+    o.front += metal.moved(side * skin, tall, lo[2])[2]
+    o.rear += metal.moved(side * skin, tall, hi[2])[2]
+  }
+  return o
+}
+/** What a list of the above says at a place along the window. */
+function there({ pane: { lo, hi } }: Opening, list: number[], z: number) {
+  if (list.length < 2) return list[0]
+  const u = clamp((z - lo[2]) / (hi[2] - lo[2]), 0, 0.9999) * (steps - 1),
+    i = Math.floor(u)
+  return lerp(list[i], list[i + 1], u - i)
 }
 // The outline of a weapon in steps along its longest side: what has to be kept
 // out of a chest and above a car's door.
@@ -722,9 +750,12 @@ export class Survivor extends T.Group {
   // Where each hand has slid to along a handle, and round it.
   private along = [0, 0]
   private twist = [0, 0]
-  // The window they shoot from: its corners in the vehicle's own space, and
-  // where the figure sits in that.
-  private door?: { lo: readonly number[]; hi: readonly number[]; side: number; at: V3; round: number }
+  // The window beside them, and the one they shoot from, with where the figure
+  // sits in the vehicle's own space.
+  private window?: Opening
+  private door?: { open: Opening; side: number; at: V3; round: number }
+  // How far a door that was pushed in keeps a driver from the middle of the wheel.
+  private aside = 0
   /** The neck as drawn. */
   private readonly nape = vec()
   /** What touches the ground besides a foot that stands: where, and how wide against a sole. */
@@ -913,7 +944,10 @@ export class Survivor extends T.Group {
       const [ahead = 0, eye = 1.46, aside = 0] = s.seat ?? []
       sit = 1
       hipY = 0.1
-      this.place(s, craft!, aside, cushion(craft!.name, eye), -ahead + 0.06)
+      const panes = panesOf(craft!.name),
+        own = panes?.[windowOf(panes, ahead, aside)]
+      this.aside = own ? this.crowded(s, own, aside, 0.06 - ahead) : 0
+      this.place(s, craft!, aside + this.aside, cushion(craft!.name, eye), -ahead + 0.06)
     } else if (mode === 'bench') {
       // Hips to the front of the vehicle, the back turning to where they look;
       // past what a back can do they come round on the seat.
@@ -928,14 +962,15 @@ export class Survivor extends T.Group {
         // Shooting out, they sit back from their window, for the hands to stay
         // inside, and lean to where the barrel goes out between its pillars.
         const beam = Math.max(0.35, Math.sin(round) * wall),
-          out = smoothstep(Math.sin(round) * wall, 0.15, 0.9),
-          skin = Math.max(Math.abs(own.lo[0]), Math.abs(own.hi[0]))
+          out = smoothstep(Math.sin(round) * wall, 0.15, 0.9)
         x -= wall * out * lerp(0.17, 0.06, smoothstep(-Math.cos(round), 0.1, 0.6))
-        const room = skin - Math.abs(x),
+        x += this.crowded(s, own, x, z)
+        const open = this.window!,
+          room = there(open, open.skin, z) - Math.abs(x),
           // What they hold is to the right of them.
           right = clamp(this.palm.x, 0, 0.26) * Math.sin(round),
           along = (room * -Math.cos(round)) / beam + right,
-          [front, rear] = [own.lo[2], own.hi[2]]
+          { front, rear } = open
         z += smoothstep(Math.sin(round) * wall, 0, 0.8) * clamp(clamp(z, Math.min(front + 0.2 - along, rear), Math.max(rear - 0.2 - along, front + 0.24)) - z, -0.42, 0.05)
         // Nobody shoots through their own car: as far round as the window lets them.
         const most = Math.PI / 2 + Math.atan2(rear - 0.15 - z - right, room),
@@ -954,7 +989,7 @@ export class Survivor extends T.Group {
       if (craft) {
         // They duck a little: the roof is lower at the sides.
         const at = tmp.set(x, height - 0.4 * Math.min(0.19, Math.abs(z - 0.06 + ahead)), z)
-        if (own) this.door = { lo: own.lo, hi: own.hi, side: wall, at: at.clone(), round: -round }
+        if (own) this.door = { open: this.window!, side: wall, at: at.clone(), round: -round }
         this.place(s, craft, at.x, at.y, at.z)
         if (!s.model) this.rotation.set(0, -craft.yaw, 0, 'YXZ')
         this.quaternion.multiply(R.setFromAxisAngle(upward, -round))
@@ -1297,7 +1332,7 @@ export class Survivor extends T.Group {
         for (const i of [0, 1])
           if (this.hold[i] > 0.5) {
             under = Math.max(under, this.under(tmp2.copy(goals[i].p).add(this.pull), 0.06), this.under(this.wrist(i, goals[i], tmp2).add(this.pull), 0.05))
-            astray = Math.max(astray, this.beside(tmp2.copy(goals[i].p).add(this.pull)), this.beside(this.wrist(i, goals[i], tmp2).add(this.pull)))
+            astray = Math.max(astray, this.astray(tmp2.copy(goals[i].p).add(this.pull)), this.astray(this.wrist(i, goals[i], tmp2).add(this.pull)))
           }
         if (under > 0.002) {
           this.pull.y += Math.min(under, 0.3)
@@ -1438,38 +1473,51 @@ export class Survivor extends T.Group {
     const { at: seat, round } = this.door!
     return q.applyAxisAngle(upward, round).add(seat)
   }
+  /** Looks at the window beside a seat, and says how far a door that has been
+   * pushed in sends whoever sits there toward the middle. */
+  private crowded(s: Scene, own: Pane, x: number, z: number) {
+    const metal = s.model && metalOf(s.model),
+      side = Math.sign(x) || 1
+    if (this.window?.pane !== own || this.window.metal !== metal || this.window.version !== (metal?.version ?? 0)) this.window = opening(own, side, metal)
+    if (!metal) return 0
+    const skin = Math.max(Math.abs(own.lo[0]), Math.abs(own.hi[0])),
+      near = Math.min(...[-0.25, 0, 0.25].map((k) => metal.moved(side * skin, own.lo[1], z + k)[0] * side)),
+      room = skin - Math.abs(x)
+    return -side * clamp(Math.min(room, elbows) - room - near, 0, Math.max(0, Math.abs(x) - 0.14))
+  }
   /** How far a point in the skin of the door is below its window, and `room` more. */
   private under(q: V3, room: number) {
-    const { lo, hi, side } = this.door!,
-      { x, y } = this.inCraft(q),
-      out = x * side - Math.max(Math.abs(lo[0]), Math.abs(hi[0]))
-    return out > -0.06 && out < 0.03 ? lo[1] + room - y : 0
+    const { open, side } = this.door!,
+      { x, y, z } = this.inCraft(q),
+      out = x * side - there(open, open.skin, z)
+    return out > -0.06 && out < 0.03 ? there(open, open.sill, z) + room - y : 0
   }
   /** How far a hand that is in the skin of the car, or out of it, has to come in to be clear of the pillars. */
-  private beside(q: V3) {
-    const { lo, hi, side } = this.door!,
+  private astray(q: V3) {
+    const { open, side } = this.door!,
       { x, z } = this.inCraft(q)
-    return z < lo[2] + 0.04 || z > hi[2] - 0.04 ? Math.max(0, x * side - Math.max(Math.abs(lo[0]), Math.abs(hi[0])) + 0.07) : 0
+    return z < open.front + 0.04 || z > open.rear - 0.04 ? Math.max(0, x * side - there(open, open.skin, z) + 0.07) : 0
   }
   /** How far below its window a weapon goes through the door: `traced` is its outline there, moved by so much. */
   private through(points: number, by: V3) {
-    const { lo, hi, side } = this.door!,
-      skin = Math.max(Math.abs(lo[0]), Math.abs(hi[0])) - by.x * side
-    let least = 9
+    const { open, side } = this.door!
+    let most = -9
     for (let i = 0; i < points; i += 4) {
       // Four corners at every step along it: inside the door's skin, in it, or out of it.
       let inside = 0,
         out = 0,
         low = 9
+      const z = traced[i].z + by.z,
+        skin = there(open, open.skin, z) - by.x * side
       for (let k = i; k < i + 4; k++) {
         const d = traced[k].x * side - skin
         if (d < -0.06) inside++
         else if (d > 0.03) out++
         low = Math.min(low, traced[k].y)
       }
-      if (inside < 4 && out < 4) least = Math.min(least, low)
+      if (inside < 4 && out < 4) most = Math.max(most, there(open, open.sill, z) - low)
     }
-    return lo[1] + 0.01 - least - by.y
+    return most + 0.01 - by.y
   }
   // On something that tilts and sways: at a point in the craft's own space.
   private place(s: Scene, v: Vehicle, x: number, y: number, z: number) {
@@ -1515,7 +1563,7 @@ export class Survivor extends T.Group {
     }
     if (this.hold[i] < 0.5) fist.geometry = mitten(side, undefined, side < 0 ? 'mag' : 'palm')
     if (mode === 'drive') {
-      loose.w.set(side * 0.17, chest.y + 0.2, -0.43)
+      loose.w.set(side * 0.17 - this.aside, chest.y + 0.2, -0.43)
       loose.d.set(side * 0.12, -0.25, 0.4)
       loose.u.set(side * -0.35, 1, -0.35)
     } else if (mode === 'down' && this.back) {
@@ -1617,18 +1665,19 @@ export class Survivor extends T.Group {
     }
     if (this.door) {
       // Nor through the door: the elbow comes up until the arm goes out over the sill.
-      const { lo, hi, side: way } = this.door,
-        skin = Math.max(Math.abs(lo[0]), Math.abs(hi[0]))
+      const { open, side: way } = this.door,
+        // From the inside of the door: it has a thickness.
+        out = (q: V3) => q.x * way - there(open, open.skin, q.z) + 0.03
       const crossing = (from: V3, to: V3) => {
         const a = this.inCraft(tmp3.copy(from)),
           b = this.inCraft(tmp2.copy(to)),
-          k = (skin - a.x * way) / ((b.x - a.x) * way || 1e-6)
-        return k > 0 && k < 1 && lerp(a.y, b.y, k) < lo[1] + 0.045
+          k = -out(a) / (out(b) - out(a) || 1e-6)
+        return k > 0 && k < 1 && lerp(a.y, b.y, k) < there(open, open.sill, lerp(a.z, b.z, k)) + 0.045
       }
       const line = tmp5.subVectors(tip, root).normalize().clone()
       // Up, or for a hand that stays in the car, in.
       const lift = vec(side * 0.4, 1, 0)
-      if (this.inCraft(tmp3.copy(tip)).x * way < skin) lift.set(-way, 0.3, 0).applyAxisAngle(upward, -this.door.round)
+      if (out(this.inCraft(tmp3.copy(tip))) < 0) lift.set(-way, 0.3, 0).applyAxisAngle(upward, -this.door.round)
       lift.addScaledVector(line, -lift.dot(line)).normalize()
       for (let n = 0; n < 8 && (crossing(root, j.elbow[i]) || crossing(j.elbow[i], tip)); n++) {
         kept.addScaledVector(lift, 0.3).normalize()
@@ -1748,6 +1797,8 @@ const onward = vec(0, 0, 1)
 const traced: V3[] = []
 // How far from a friend's chest they kneel to see to it.
 const beside = 0.66
+// The room somebody in a car keeps between the middle of them and the door.
+const elbows = 0.36
 // The wrist above a palm that is flat on the ground.
 const palmed = 0.053
 /** The angle from one direction to another, seen along an axis. */
