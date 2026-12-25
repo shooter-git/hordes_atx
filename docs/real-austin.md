@@ -17,6 +17,7 @@ A survey of the whole map against the city as it stood in December 2026, and the
 | OpenStreetMap | extract of 24 December 2026 | ODbL |
 | StratMap aerials 6 in, and lidar flown 5 to 7 March 2021 | January and March 2021 | CC0, Texas Geographic Information Office |
 | NAIP aerials, 60 cm | August 2024 | public domain, USDA |
+| City of Austin tree canopy outlines | June and September 2022 | [published by the City](https://www.arcgis.com/home/item.html?id=c1ddb89287b447a18fde94e350a7f458) |
 | Owners', architects' and agencies' pages, news | dated in the tables | facts only |
 
 No Google or Yelp imagery was used. No photograph is in the repository. The aerials were for looking, not tracing. Facades, signs and animals can hardly be judged from above, so most of those rows say "likely" or are missing: the survey is weakest there. Thirty-nine rows note what looked broken in the game itself, not only different from the city.
@@ -64,7 +65,7 @@ Ranked by how much of a run shows it, how sure the evidence is, and cost. Bytes 
 | 2 | Street widths and medians | Widths went by road class. Of 103 km compared, 51 km are off by more than 2 m and 24 km by more than 5 m. Riverside, Lamar, 12th and 15th are one slab where there are two roadways and a planted median. Dean Keeton is missing west of the stadium | 0.3 MB | [widths and medians done](street-widths.md), Dean Keeton open |
 | 3 | Sidewalks, drives and lots | Missing or in shards in 92 squares | 0.6 MB | [done](ground-cover.md) |
 | 4 | Faults of the game | Torn paving beside freeway ramps, black patches at four garages, trees in lanes, roofs that nearly touch the ground | none | [done](city-faults.md) |
-| 5 | Trees | Bare lawn where creek woods, Travis Heights, the north bank and planted medians should be | 0.25 MB | |
+| 5 | Trees | Bare lawn where creek woods, Travis Heights, the north bank and planted medians should be | 0.25 MB | [done](tree-canopy.md) |
 | 6 | Creeks and shore | Waller and Shoal Creek are flat ribbons on the grass; the beds lie 1 to 4 m lower. West Bouldin Creek and two ponds are missing. The lake's north bank turns in square steps | 0.15 MB | |
 | 7 | Street levels | Lamar dips under Third and the railway; 15th crosses over Lamar; 24th and 12th cross Shoal Creek on bridges | 0.05 MB | [Lamar](lamar-underpass.md) and [25 streets over the creeks](creek-streets.md) done; 15th over Lamar open |
 | 8 | Buildings, new and gone | The Capitol's north blocks, towers of West Campus, Horizon Bank, Zilker Point and One Lady Bird Lake are missing; about ten demolished buildings still stand; some heights are wrong | 0.4 MB | |
