@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { DoubleSide, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three'
 import { City, within as inside } from '../src/city'
+import { congressWalls } from '../src/congressWalls'
 import { Batch } from '../src/mesh'
 import { northExterior } from '../src/northExterior'
 import data from '../src/data/buildingsNow.json'
@@ -120,6 +121,18 @@ test('walls reach the ground all round', () => {
   }
 })
 
+test('measured buildings hide what stands behind them, from any street', () => {
+  // A wall that starts above the eye hides nothing, and the lower streets lie
+  // twenty metres under Congress.
+  let hiding = 0
+  for (const b of built) {
+    const g = new Batch()
+    congressWalls(b, g)
+    hiding += +(g.pos.length > 0)
+    for (let i = 0; i < g.pos.length; i += 12) assert.ok(g.pos[i + 1] <= city.ground(g.pos[i], g.pos[i + 2]), b.id)
+  }
+  assert.ok(hiding > built.length * 0.95, `${hiding} of ${built.length}`)
+})
 test('the roof a visitor stands on is the roof they see', () => {
   let seen = 0
   for (const b of built) {
