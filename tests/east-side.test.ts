@@ -13,7 +13,7 @@ import { redRiverDisplays, redRiverExterior } from '../src/redRiver'
 import { barriers, eastSixthPlates, eastSixthPosts, isEastSixth, rows } from '../src/eastSixthPlan'
 import { eastSixthDisplays, eastSixthExterior } from '../src/eastSixth'
 import { City } from '../src/city'
-import { creekBridge, inPond, isWaterloo, pond, pondLevel, skywalk, waterlooCleared, waterlooDeck, waterlooPlates, waterlooPosts } from '../src/waterlooPlan'
+import { inPond, isWaterloo, pondLevel, waterlooPlates } from '../src/waterlooPlan'
 import { waterlooExterior } from '../src/waterloo'
 import { arenaId, isWaterlooBlock, waterlooBlockHeight, waterlooBlockPlates } from '../src/waterlooBlocksPlan'
 import { waterlooBlockDisplays, waterlooBlockExterior } from '../src/waterlooBlocks'
@@ -38,7 +38,7 @@ type Set = {
 const sets: Record<string, Set> = {
   'Rainey towers': { count: 18, matches: isRaineyTower, plates: raineyTowerPlates, exterior: raineyTowerExterior, displays: raineyTowerDisplays, y: 9, near: 100000, far: 46000 },
   'Rainey bars': { count: 40, matches: isRaineyRow, plates: raineyRowPlates, exterior: raineyRowExterior, displays: raineyRowDisplays, y: 9, near: 31000, far: 6500 },
-  'Waterloo Park': { count: 1, matches: isWaterloo, plates: waterlooPlates, exterior: waterlooExterior, y: 15, near: 28000, far: 3400 },
+  'Waterloo Park': { count: 1, matches: isWaterloo, plates: waterlooPlates, exterior: waterlooExterior, y: 19, near: 40000, far: 5600 },
   'Park blocks': { count: 9, matches: isWaterlooBlock, plates: waterlooBlockPlates, exterior: waterlooBlockExterior, displays: waterlooBlockDisplays, y: 22, near: 60000, far: 20000 },
   'Convention hotels': { count: 2, matches: isConventionHotel, plates: conventionHotelPlates, exterior: conventionHotelExterior, displays: conventionHotelDisplays, y: 10, near: 24000, far: 7500 },
   'East Sixth rows': { count: 7, matches: isEastSixth, plates: eastSixthPlates, exterior: eastSixthExterior, displays: eastSixthDisplays, y: 14.2, near: 60000, far: 5000 },
@@ -126,20 +126,6 @@ test('The arena is gone and the later towers have their real heights', () => {
   assert.equal(raineyTowerHeight('702890'), 172.8)
   assert.equal(raineyTowerHeight('nothing'), undefined)
 })
-test('The raised walk and creek bridge are continuous decks that can be passed beneath', () => {
-  for (const line of [skywalk, creekBridge])
-    for (let i = 1; i < line.length; i++)
-      for (let t = 0; t <= 1; t += 0.1) {
-        const x = line[i - 1][0] + (line[i][0] - line[i - 1][0]) * t,
-          z = line[i - 1][1] + (line[i][1] - line[i - 1][1]) * t,
-          y = waterlooDeck(x, z, 25)
-        assert.ok(y !== undefined && Math.abs(y - line[i][2]) < 0.4, [x, z, y].join())
-        assert.equal(waterlooDeck(x, z, y - 3), undefined)
-        assert.ok(waterlooCleared([x, z]))
-      }
-  assert.equal(waterlooDeck(300, 300, 25), undefined)
-  for (const { x, z } of waterlooPosts()) assert.equal(waterlooDeck(x, z, 25), undefined)
-})
 test('Posts of the bars stand clear of their own walls and trees keep off the yards', () => {
   const ids = world.buildings.filter((b) => isRaineyRow(b.id)).map((b) => b.id)
   const posts = ids.flatMap(raineyRowPosts)
@@ -187,6 +173,7 @@ test('the pond in Waterloo Park can be waded, and its water meets the bank or a 
       assert.ok(under <= 0.51, `${x},${z} is ${under.toFixed(2)} m deep`)
     }
   assert.ok(wet > 900, `${wet} square metres of water`)
-  // Along the open east bank the ground comes up to the water.
-  for (let z = 92; z < 146; z += 2) assert.ok(city.ground(pond[4][0] + 0.4, z, 17) > pondLevel - 0.35, `bank at ${z}`)
+  // The east side is walled, and the shore on the west comes up to the water.
+  for (let z = 62; z < 146; z += 2) assert.ok(city.ground(447, z, 17) > pondLevel + 0.5, `bank at ${z}`)
+  for (const [x, z] of [[392, 143], [396.6, 128], [404.6, 120.4]]) assert.ok(city.ground(x, z) > pondLevel - 0.35, `shore at ${[x, z]}`)
 })
