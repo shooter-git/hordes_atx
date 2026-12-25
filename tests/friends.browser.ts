@@ -35,8 +35,7 @@ const calm = (page: Page) => page.evaluate(() => {
 })
 // The city is there and drawn once. With four pages on a slow machine without
 // a graphics card that has taken a phone over three minutes, and longer beside
-// a host who is already playing. Who comes late is for the runs that are under
-// way, and for tests/friends-join.test.ts.
+// a host who is already playing. Who comes late is for the runs under way.
 const loaded = (page: Page) => page.waitForFunction(() => 'atx' in window, undefined, { timeout: 270_000 })
 const hide = (page: Page, hidden: boolean) => page.evaluate((hidden) => {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })

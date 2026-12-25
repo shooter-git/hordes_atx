@@ -55,10 +55,6 @@ export class Friends {
   // The run being followed here, and one left on purpose: not walked back into.
   private followed = ''
   private left = ''
-  // One on the way into. Whoever runs it may be out of reach just as the city
-  // is ready here: a slow computer says nothing for a while as its own run
-  // begins, and the relay hangs up on it.
-  private wanted = ''
 
   constructor(
     private readonly address: string,
@@ -102,12 +98,11 @@ export class Friends {
   /** This copy follows the run with this id. */
   follow(id: string) {
     this.followed = id
-    this.wanted = ''
   }
   /** To the main menu, still in the room. */
   leaveRun() {
     this.left = this.together?.run?.id ?? ''
-    this.followed = this.wanted = ''
+    this.followed = ''
     this.together?.leave()
   }
 
@@ -118,8 +113,6 @@ export class Friends {
       if (this.link) this.news(this.known, room)
       this.known = room.friends
       this.draw()
-      // Whoever runs it is back.
-      if (this.wanted && this.together?.open()?.id === this.wanted && this.game.idle()) this.join()
     },
     lost: (lost) => ui.toast(lost ? `Connection lost. Reconnecting${dots}` : 'Connected again'),
     ended: (why) => {
@@ -155,7 +148,7 @@ export class Friends {
     this.known = link.room.friends
     this.code = undefined
     this.note = ''
-    this.left = this.followed = this.wanted = ''
+    this.left = this.followed = ''
     if (location.hash) history.replaceState(null, '', location.pathname + location.search)
     // Before the watcher below: it reads what Together has made of the news.
     const together = (this.together = new Together(link, this.game.role))
@@ -170,17 +163,13 @@ export class Friends {
           this.took = performance.now()
           ui.toast(running)
         }
-      } else if (this.followed ? run.id !== this.followed : this.game.idle() && run.id !== this.left) this.join()
+      } else if (this.followed ? run.id !== this.followed : this.game.idle() && run.id !== this.left) this.game.enter()
     })
-  }
-  private join() {
-    this.wanted = this.together?.run?.id ?? ''
-    this.game.enter()
   }
   private out() {
     this.together?.part()
     this.together = this.link = undefined
-    this.followed = this.left = this.wanted = ''
+    this.followed = this.left = ''
   }
 
   private async connect(code?: string) {
@@ -198,7 +187,7 @@ export class Friends {
     }
     this.working = false
     this.draw()
-    if (code && this.together?.open()) this.join()
+    if (code && this.together?.open()) this.game.enter()
   }
 
   // ---- The panel ---------------------------------------------------------------
