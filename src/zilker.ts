@@ -184,9 +184,28 @@ export class Zilker {
     const out: Crown[] = []
     let a = 0,
       b = 0
-    for (let i = 0; i < n; i++)
-      out.push([this.grid.x + (a += signed(x[i])) / 4, this.grid.z + (b += signed(z[i])) / 4, signed(h[i]) / 5, signed(r[i]) / 10])
+    for (let i = 0; i < n; i++) {
+      const t: Crown = [this.grid.x + (a += signed(x[i])) / 4, this.grid.z + (b += signed(z[i])) / 4, signed(h[i]) / 5, signed(r[i]) / 10]
+      if (!this.bridged(t)) out.push(t)
+    }
     return out
+  }
+  /** A crown that would stand up through a road bridge. The survey's branches there hang over its edge. */
+  private bridged([x, z, h, r]: Crown) {
+    return this.decks.some(
+      (d) =>
+        d.w > 10 &&
+        d.p.some(([bx, bz, by], i) => {
+          if (!i) return false
+          const [ax, az, ay] = d.p[i - 1],
+            u = bx - ax,
+            v = bz - az,
+            l = Math.hypot(u, v),
+            s = ((x - ax) * u + (z - az) * v) / l,
+            off = Math.abs((x - ax) * v - (z - az) * u) / l - d.w / 2
+          return s > -0.01 && s < l + 0.01 && off < r * 0.6 && this.bare(x, z) + h > ay + ((by - ay) * s) / l - 1
+        })
+    )
   }
   houses(): House[] {
     const bytes = this.part('far'),

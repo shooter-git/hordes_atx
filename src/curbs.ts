@@ -323,6 +323,8 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
         // Nor may one just off the side of a bridge run down across the creek.
         const [ox, , oz] = p((a + b) / 2, 0.9, 0)
         if (byRaised(ox, oz, 4) && !byRaised(ox, oz)) continue
+        // The lawn inside the Sandra Muraida Way roundabout, whose kerb is 8.5 m out.
+        if ((ox + 1461.5) ** 2 + (oz - 828.6) ** 2 < 55) continue
         // Break for cross streets and bridge approaches. These narrow, modeled
         // curb bands supplement the separately mapped sidewalk centerlines.
         if (garden && !soco) {

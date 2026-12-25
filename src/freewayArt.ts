@@ -1294,7 +1294,7 @@ function* sort(world: World) {
 function* distant() {
   const { x, y, z, index } = drawn
   const { shade, rim, look: kind } = ground()
-  // Gather the sheet's points into five-metre squares, two metres deep.
+  // Gather the sheet's points into six-metre squares, two metres deep.
   const group = new Map<string, number>(),
     of = new Uint32Array(x.length),
     sum: number[][] = []
@@ -1302,7 +1302,7 @@ function* distant() {
   for (let i = 0; i < surveyed; i++) {
     const k = rim[i]
       ? 'r' + i
-      : Math.floor(x[i] / 6) + '/' + Math.floor(z[i] / 6) + '/' + Math.round(y[i] / 2.4)
+      : Math.floor(x[i] / 6.4) + '/' + Math.floor(z[i] / 6.4) + '/' + Math.round(y[i] / 2.4)
     let g = group.get(k)
     if (g === undefined) group.set(k, (g = sum.push([0, 0, 0, 0, 0]) - 1))
     of[i] = g
