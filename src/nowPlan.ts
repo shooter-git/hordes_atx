@@ -1,4 +1,5 @@
 import type { Building, Point, World } from './world'
+import { sports } from './sportsPlan'
 import data from './data/buildingsNow'
 
 // What has changed since the City drew the outlines in world.json: buildings
@@ -8,7 +9,14 @@ import data from './data/buildingsNow'
 // Nothing here may import the renderer.
 /** As the rows of uptownPlan, with flat towers (u) that stand in pitched wings, a kind and a number of floors. */
 export type NowRow = { y: number; t?: [number, Point[] | null][]; r?: number[][]; u?: [number, Point[]][]; k?: number; f?: number }
-const now = data as unknown as { gone: string[]; outlines: Record<string, Point[]>; new: Building[]; rows: Record<string, NowRow>; far: Record<string, number> }
+const drawn = data as unknown as { gone: string[]; outlines: Record<string, Point[]>; new: Building[]; rows: Record<string, NowRow>; far: Record<string, number> }
+// The stands of the sports grounds are solid like any building: src/sportsPlan.ts.
+const now = {
+  ...drawn,
+  outlines: { ...drawn.outlines, ...sports.outlines },
+  new: [...drawn.new, ...sports.stands],
+  rows: { ...drawn.rows, ...sports.rows },
+}
 export const nowRows = now.rows
 const gone = new Set(now.gone),
   added = new Set(now.new.map((b) => b.id))

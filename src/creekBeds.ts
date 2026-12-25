@@ -1,4 +1,5 @@
 import data from './data/creekBeds'
+import { sports } from './sportsPlan'
 
 // The creeks lie in beds two to five metres below the 10 m terrain, which
 // smooths them into shallow dips. This layer holds what is missing on a 2.5 m
@@ -18,7 +19,13 @@ cells.reduce((k, d, i) => {
   squares.set(k + d, i * n * n)
   return k + d
 }, 0)
-const cut = Int16Array.from(cuts)
+// The skate park on Shoal Creek has its bowl and its upper deck the same way.
+const more = sports.bed.cells.filter((k) => !squares.has(k)).map((k, i) => squares.set(k, cuts.length + i * n * n))
+const cut = new Int16Array(cuts.length + more.length * n * n)
+cut.set(cuts)
+sports.bed.cells.forEach((k, i) => {
+  for (let j = 0; j < n * n; j++) cut[squares.get(k)! + j] += sports.bed.cuts[i * n * n + j]
+})
 const post = (a: number, b: number) => {
   const at = squares.get((b >> 2) * 1000 + (a >> 2))
   return at === undefined ? 0 : cut[at + (b & 3) * n + (a & 3)] * step
