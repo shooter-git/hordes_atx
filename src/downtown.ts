@@ -132,6 +132,7 @@ import { byCreekStreet, byRaised, byViaduct, keepOn, overCreek, passesUnder, wal
 import { shoalCrossings } from './shoalBridges'
 import { shoalDeck } from './shoalSpans'
 import { byLamar, isLamarSpan, isLamarWalk, lamarGrade } from './lamarPlan'
+import { byStadium } from './stadiumPlan'
 import { lamarPatches, lamarSoil, lamarUnderpass, refineLamar } from './lamarUnderpass'
 import {creekCrossings,onCreekRoad,isCreekSpan,onCreekSpan} from './creekSpans'
 import {firstSoil} from './firstGrade'
@@ -863,7 +864,8 @@ export class Downtown extends T.Group {
     const park = w.zilker
     this.bank = remember(park ? (x, z) => (park.has(x, z) ? park.bare(x, z) : street(x, z)) : street)
     // North Lamar's lanes and islands stay below; its two bridges are drawn whole.
-    this.ground = spans ? (x, z) => (byLamar(x, z) ? undefined : shoalDeck(x, z)) ?? this.bank(x, z) : this.bank
+    // The stadium's floors are drawn whole too, over the ground.
+    this.ground = spans ? (x, z) => (byLamar(x, z) || byStadium(x, z) ? undefined : shoalDeck(x, z)) ?? this.bank(x, z) : this.bank
     const top = this.ground
     if (spans) this.below = (x, z) => (byViaduct(x, z) ? this.bank : top)(x, z)
     else this.below = top

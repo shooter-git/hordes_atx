@@ -5,11 +5,11 @@ import type { Batch, V } from './mesh'
 import type { Model } from './uptownModels'
 import { wall, type Face } from './frontage'
 import { lettering } from './rioLetters'
-import { edgeFace, facing, ledge, openings, pane, skin, tint, type Look, type Stage } from './uptownKit'
+import { edgeFace, facing, ledge, openings, pane, post, skin, tint, type Look, type Stage } from './uptownKit'
 import { pieces, upto, type Bank, type Slab, type Wall } from './stadiumKit'
 import {
-  alongE, alongW, annex, backs, banks, bowl, brow, corner, drum, field, goals, lamps, lanterns, level, lifts, low, mouths, onField, piers, ring, roofS, rounds, screenS, south, southEnd,
-  squares, stacks, wing, yard,
+  alongE, alongW, annex, backs, banks, bowl, brow, corner, drum, entry, facade, field, goals, lamps, lanterns, level, lifts, low, mouths, onField, onFront, passages, pierAt, piers, porch,
+  ring, roofS, rounds, screens, screenS, south, southEnd, squares, stacks, tunnel, wing, yard,
 } from './stadiumPlan'
 
 // Memorial Stadium: rows, aisles, floors, stairs and rails from the plan that
@@ -30,6 +30,10 @@ const concrete = 0x9d978c,
   brick = 0xb07a4a,
   lime = 0xcfc4ac,
   dark = 0x20282c
+const chance = (k: number) => {
+  const n = Math.imul(k ^ (k >>> 13), 0x5bd1e995)
+  return ((n ^ (n >>> 15)) >>> 0) / 2 ** 32
+}
 const middle = (p: ArrayLike<number>[], k: number) => Array.from(p).reduce((s, v) => s + v[k], 0) / p.length
 
 // ---- Rows ------------------------------------------------------------------------------------
@@ -135,7 +139,16 @@ function stand(file: File, { bank, aisles, colour }: Band) {
               const c0 = seat((s + E) / 2, c),
                 d0 = b - 0.4 * metre
               g.quad(at(s, d0, y + 0.3), at(E, d0, y + 0.3), at(E, d0 + 0.3 * metre, y + 0.43), at(s, d0 + 0.3 * metre, y + 0.43), c0 ?? metal)
-              if (c0) g.quad(at(s, d0 + 0.31 * metre, y + 0.44), at(E, d0 + 0.31 * metre, y + 0.44), at(E, d0 + 0.38 * metre, y + 0.83), at(s, d0 + 0.38 * metre, y + 0.83), tint(c0, 0.9))
+              const back = (a: number, b: number, k: number) => g.quad(at(a, d0 + 0.31 * metre, y + 0.44), at(b, d0 + 0.31 * metre, y + 0.44), at(b, d0 + 0.38 * metre, y + 0.83), at(a, d0 + 0.38 * metre, y + 0.83), k)
+              if (c0) back(s, E, tint(c0, 0.9))
+              // Hired chair backs, here and there along the benches.
+              else
+                for (let a = s, k = 0; a < E; k++) {
+                  const n = chance(r * 911 + k * 37 + Math.round(p * 5077) + bank.rows * 13),
+                    w = (0.9 + (n * 97) % 2.6) / wide
+                  if (n < 0.2) back(a, Math.min(E, a + w), tint(rust, 0.92))
+                  a += w + 1.6 / wide
+                }
             }
             s = Math.max(s, n)
           }
@@ -186,7 +199,7 @@ function floorOf(file: File, s: Slab) {
     if (near && Math.min(...s.v.map((v) => v[1])) > low + 1.5) sheet(g, s.v.map(([x, y, z]): V => [x, y - (s.look === 'floor' ? 0.55 : 0.3), z]).reverse(), 0x7f7a70)
   })
 }
-const faces: Record<string, [number, 'concrete' | 'brick' | 'plain']> = { concrete: [0xb0a692, 'concrete'], brick: [brick, 'brick'], pad: [orange, 'plain'], white: [white, 'plain'], glass: [dark, 'plain'] }
+const faces: Record<string, [number, 'concrete' | 'brick' | 'stone' | 'plain']> = { concrete: [0xb0a692, 'concrete'], brick: [brick, 'brick'], pad: [orange, 'plain'], white: [white, 'plain'], glass: [dark, 'plain'], stone: [lime, 'stone'], steel: [0x8d969a, 'plain'] }
 /** An upright whose edges may slope. */
 function panel(g: Batch, f: Face, lo: Point, hi: Point, c: number, clad: string, d: number) {
   const L = f.length
@@ -229,17 +242,77 @@ function wallOf(file: File, w: Wall) {
     if (w.skin === 'glass') for (let k = 1.6; k < L - 0.5; k += 1.6) for (const s of [-1, 1]) g.quad(f.at(k - 0.04, lo[0], s * 0.07), f.at(k + 0.04, lo[0], s * 0.07), f.at(k + 0.04, hi[0], s * 0.07), f.at(k - 0.04, hi[0], s * 0.07), 0xa9a79e)
   })
 }
-function pierOf(file: File, p: (typeof piers)[number]) {
-  const { at: [x, z], half: h, lo, hi, brick: b } = p
+function pierOf(file: File, { p, lo, hi, skin: k }: (typeof piers)[number]) {
+  const x = middle(p, 0),
+    z = middle(p, 1)
   file(x, z, (g, _, near, bare) => {
     const y = Math.max(lo, bare(x, z) - 0.6),
-      c: Point[] = [[x - h, z - h], [x - h, z + h], [x + h, z + h], [x + h, z - h]]
-    c.forEach((q, i) => {
-      const f = wall(g, q, c[(i + 1) % 4], 0)
-      if (b && near) skin(f, 'stone', lime, 0, f.length, y, y + 2)
-      skin(f, b ? 'brick' : 'concrete', b ? brick : 0xa89f8e, 0, f.length, b && near ? y + 2 : y, hi)
+      [c, clad] = faces[k],
+      r = facing(p)
+    r.forEach((_, i) => {
+      const f = edgeFace(g, r, i),
+        stone = k === 'brick' ? y + 4.8 : y
+      if (stone > y) skin(f, 'stone', lime, 0, f.length, y, stone, 0.06)
+      skin(f, clad, c, 0, f.length, stone, hi)
     })
+    if (k === 'brick') g.cap(r, hi, lime)
   })
+}
+
+// ---- Fronts ----------------------------------------------------------------------------------
+const blue = 0x2c4a78,
+  bronze = 0x4b3b2e,
+  steel = 0x7f8d99
+/** Glass in a grid of bars. */
+function curtain(f: Face, near: boolean, t: number, T: number, y: number, Y: number, d: number, wide = 1.5, tall = 1.5, key = 4600) {
+  pane(f, blue, t, T, y, Y, d, Math.max(1, Math.round((T - t) / wide)), 0, key)
+  if (!near) return
+  const rows = Math.max(1, Math.round((Y - y) / tall)),
+    cols = Math.max(1, Math.round((T - t) / wide))
+  for (let i = 0; i <= rows; i++) skin(f, 'plain', steel, t, T, y + ((Y - y) * i) / rows - 0.05, y + ((Y - y) * i) / rows + 0.05, d + 0.05)
+  for (let i = 0; i <= cols; i++) skin(f, 'plain', steel, t + ((T - t) * i) / cols - 0.05, t + ((T - t) * i) / cols + 0.05, y, Y, d + 0.05)
+}
+/** A band from pier to pier, with its underside and its top. */
+function beam(f: Face, clad: 'brick' | 'stone' | 'concrete', c: number, t: number, T: number, y: number, Y: number, d: number, D: number) {
+  const { g, at } = f
+  skin(f, clad, c, t, T, y, Y, d)
+  skin(f, clad, tint(c, 0.85), t, T, y, Y, D)
+  g.quad(at(t, Y, d), at(T, Y, d), at(T, Y, D), at(t, Y, D), tint(c, 1.05))
+  g.quad(at(t, y, D), at(T, y, D), at(T, y, d), at(t, y, d), tint(c, 0.6))
+}
+/** What hangs between the brick piers; the piers themselves are among the columns. */
+function screenOf(file: File, f: (typeof screens)[number]) {
+  const at = pierAt(f),
+    east = f.name.startsWith('REESE'),
+    L = at[at.length - 1] + f.wide / 2
+  for (let i = 0; i < f.bays; i++) {
+    const [t, T] = [at[i] + f.wide / 2, at[i + 1] - f.wide / 2],
+      [x, z] = onFront(f, (t + T) / 2, 0)
+    file(x, z, (g, _, near) => {
+      const w = wall(g, f.a, f.b, 0),
+        back = -f.deep + 0.2
+      if (east) {
+        // Gates below, a band with the name, tall glass, and the slot under the deck.
+        beam(w, 'stone', lime, t, T, 47.1, 47.4, 0.05, back)
+        beam(w, 'brick', brick, t, T, 47.4, 50.4, -0.12, back)
+        beam(w, 'stone', lime, t, T, 50.4, 50.75, 0.05, back)
+        curtain(w, near, t, T, 50.75, 56.2, back + 0.3, 1.6, 1.1)
+        beam(w, 'stone', lime, t, T, 56.2, 57.8, -0.12, back)
+        beam(w, 'concrete', 0xb5ac99, t, T, 59.6, 61.4, -0.12, back)
+        if (near) for (let k = t + 0.8; k < T; k += 1.2) w.box(0xb5ac99, k, 58.7, -0.6, 0.25, 1.9, 0.4)
+      } else {
+        const y = f.foot + 24.6
+        beam(w, 'brick', brick, t, T, y, y + 3.1, -0.12, back)
+        beam(w, 'stone', lime, t, T, y - 0.3, y, 0.02, back)
+        beam(w, 'concrete', 0xb5ac99, t, T, f.hi - 1.3, f.hi - 0.1, -0.12, back)
+      }
+    })
+  }
+  if (f.name)
+    file(...onFront(f, L / 2, 0), (g, _, near) => {
+      const w = wall(g, f.a, f.b, 0)
+      if (near) lettering(w, f.name, east ? L - 22 : L / 2, east ? 48.3 : f.foot + 25.6, 0.01, east ? 0.85 : 0.98, bronze, undefined, 0.9)
+    })
 }
 
 // ---- The grass -------------------------------------------------------------------------------
@@ -320,6 +393,7 @@ export function stadiumWorks(file: File) {
   for (const s of yard.slabs) if (!seats.has(s.look)) floorOf(file, s)
   for (const w of yard.walls) wallOf(file, w)
   for (const p of piers) pierOf(file, p)
+  for (const f of screens) screenOf(file, f)
   file(718, -995, (g, ground, near) => {
     grass(g, ground, near)
     for (const p of goals) goal(g, p, near)
@@ -373,45 +447,112 @@ function round(s: Stage, at: Point, r: number, n: number, y: number, Y: number, 
 }
 const disc = (at: Point, r: number, n = 24): Point[] => Array.from({ length: n }, (_, i) => [at[0] + r * Math.cos((i * 2 * Math.PI) / n), at[1] + r * Math.sin((i * 2 * Math.PI) / n)])
 
+/** A round or eight-sided tower of brick with little square windows, and a lantern of glass under a flat brim. */
+function tower(s: Stage, at: Point, r: number, n: number, foot: number, eave: number, top: number, open?: (i: number) => boolean) {
+  const { g, near } = s,
+    turn = n === 8 ? 0.5 : 0,
+    spot = (R: number, k: number): Point => [at[0] + R * Math.cos(((k + turn) * 2 * Math.PI) / n), at[1] + R * Math.sin(((k + turn) * 2 * Math.PI) / n)]
+  for (let i = 0; i < n; i++) {
+    if (open?.(i)) continue
+    const f = wall(g, spot(r, i + 1), spot(r, i), 0),
+      L = f.length
+    skin(f, 'stone', lime, 0, L, foot, foot + 5.6, 0.05)
+    skin(f, 'brick', brick, 0, L, foot + 5.6, eave)
+    if (!near) continue
+    skin(f, 'stone', lime, 0, L, eave - 0.35, eave, 0.12)
+    for (let y = foot + 9; i % 2 && y < eave - 3; y += 4.4)
+      for (const h of [0, 1.15]) for (const k of [-1.35, -0.45, 0.45, 1.35]) if (L > 3.2) f.plate(0x1c2734, L / 2 + k, y + h, 0.015, 0.5, 0.5)
+  }
+  if (open) g.cap(disc(at, r).reverse(), eave - 0.1, 0x6f6a61)
+  g.cap(Array.from({ length: n }, (_, i) => spot(r, i)), eave, 0xa39d90)
+  const R = r - 0.9
+  for (let i = 0; i < n; i++) {
+    const f = wall(g, spot(R, i + 1), spot(R, i), 0),
+      L = f.length,
+      w = L * 0.17
+    skin(f, 'brick', brick, 0, w, eave, top - 2.2)
+    skin(f, 'brick', brick, L - w, L, eave, top - 2.2)
+    curtain(f, near, w, L - w, eave + 0.4, top - 2.3, -0.12, 1.2, 1.3)
+    skin(f, 'stone', lime, 0, L, top - 2.2, top - 0.9, 0.05)
+  }
+  round(s, at, r + 0.5, 24, top - 0.9, top, white, 'plain')
+  g.cap(disc(at, r + 0.5).reverse(), top - 0.9, 0xaaa393)
+  g.cap(disc(at, r + 0.5), top, 0xa39d90)
+}
+/** Brick with tall strips of glass, a pale sill at every floor. */
+function strips(s: Stage, f: Face, y: number, Y: number, at: [number, number][], base = 5) {
+  const L = f.length
+  skin(f, 'stone', lime, 0, L, y - 5, y + base, 0.05)
+  let t = 0
+  for (const [a, b] of [...at, [L, L]]) {
+    skin(f, 'brick', brick, t, a, y + base, Y)
+    t = b
+  }
+  for (const [a, b] of at) {
+    const n = Math.round((Y - y - base - 1.5) / 4.4),
+      h = (Y - 1.5 - y - base) / n
+    for (let k = 0; k < n; k++) {
+      const v = y + base + k * h
+      skin(f, 'stone', lime, a, b, v, v + 0.8, -0.15)
+      curtain(f, s.near, a, b, v + 0.8, v + h, -0.3, 1.1, 1.2)
+    }
+    skin(f, 'brick', brick, a, b, Y - 1.5, Y)
+    if (s.near) for (const e of [a, b]) f.g.quad(f.at(e, y + base, -0.3), f.at(e, y + base, 0), f.at(e, Y - 1.5, 0), f.at(e, Y - 1.5, -0.3), tint(brick, 0.8))
+  }
+  if (s.near) ledge(f, lime, -0.1, L + 0.1, Y - 0.5, Y, 0.14)
+}
 function horseshoe(s: Stage) {
   const { g, near } = s
-  for (const p of squares) hall(s, p, { ...tan, pitch: 4.2, w: 0.55, h: 0.7, sill: 0.15, roof: 0x55585a }, 31.8, 71.1 + 0.9, 4.5)
-  hall(s, lifts, tan, 41, 66.2, 3)
-  // The drums the ramps turn in: brick with a slot at every landing, a pale collar and a flat lid.
+  for (const p of squares) {
+    const r = facing(p)
+    r.forEach((_, i) => {
+      const f = edgeFace(g, r, i),
+        L = f.length
+      strips(s, f, 31.8, 72, L > 11 ? [[L / 2 - 1.8, L / 2 + 1.8]] : [])
+      // A banner in the school's colour on either side of the gate.
+      if (near && L > 11 && f.at(0, 0, 1)[2] < f.at(0, 0, 0)[2] - 0.8) {
+        f.plate(orange, L / 2 + (p === squares[0] ? -4.2 : 4.2), 45, 0.12, 2, 13)
+        const v = { at: (t: number, h: number, d: number): V => f.at(L / 2 + (p === squares[0] ? -4.2 : 4.2) - h, 45 + t, 0.14 + d) as V, g } as unknown as Face
+        lettering(v, 'TEXAS', 0, -0.55, 0, 2, white, undefined, 0.95)
+      }
+    })
+    g.cap(r, 71.2, 0x55585a)
+  }
+  {
+    // The east side's tower of lifts and clubs: three strips of windows in pairs.
+    const r = facing(lifts)
+    r.forEach((_, i) => {
+      const f = edgeFace(g, r, i),
+        L = f.length
+      strips(s, f, 41, 66.2, L > 30 ? [0.2, 0.5, 0.8].map((k): [number, number] => [L * k - 2.6, L * k + 2.6]) : [])
+      if (L > 30)
+        for (const k of [0.2, 0.5, 0.8]) {
+          skin(f, 'plain', steel, L * k - 0.25, L * k + 0.25, 46, 64.7, 0.1)
+          curtain(f, near, L * k - 2.4, L * k + 2.4, 41, 44.2, 0.08, 1.2, 3.2)
+          if (near) ledge(f, lime, L * k - 2.7, L * k + 2.7, 44.4, 44.9, 0.3)
+        }
+      if (near && L > 30)
+        for (const k of [0.05, 0.35, 0.65, 0.95]) {
+          f.box(lime, L * k, 63.4, 0.15, 2.4, 0.45, 0.3)
+          f.box(lime, L * k, 62.4, 0.15, 0.45, 1.6, 0.3)
+        }
+    })
+    g.cap(r, 65.4, 0x8f8a80)
+  }
+  // The drums the ramps turn in, open towards them.
   rounds.forEach(({ at, r, ramp }, k) => {
     const st = stacks.find((q) => q.id === ramp),
-      n = 12,
       foot = [29.4, 28, 36.5, 37.8, 37.4][k] - 1.2
-    const open = (i: number) => {
-      if (!st) return false
-      const a = ((i + 0.5) * 2 * Math.PI) / n,
+    tower(s, at, r, 12, foot, drum - 9, drum, st && ((i) => {
+      const a = ((i + 0.5) * 2 * Math.PI) / 12,
         q: Point = [at[0] + r * Math.cos(a) - st.at[0], at[1] + r * Math.sin(a) - st.at[1]]
       return q[0] * st.u[0] + q[1] * st.u[1] < st.half + st.tower && Math.abs(q[0] * st.n[0] + q[1] * st.n[1]) < st.lane * 2 + 0.4
-    }
-    round(s, at, r, n, foot, foot + 4, lime, 'stone', open)
-    const first = foot + 4,
-      storeys = Math.round((drum - 1.6 - first) / 4.4),
-      h = (drum - 1.6 - first) / storeys
-    if (!near) round(s, at, r, n, first, drum - 1.6, brick, 'brick', open)
-    for (let k = 0; near && k < storeys; k++) {
-      const y = first + k * h
-      round(s, at, r, n, y, y + h * 0.42, brick, 'brick', open)
-      round(s, at, r - 0.35, n, y + h * 0.42, y + h * 0.78, dark, 'plain', open)
-      round(s, at, r, n, y + h * 0.78, y + h, brick, 'brick', open)
-      for (let i = 0; i < n; i++) {
-        const a = (i * 2 * Math.PI) / n
-        if (!open(i) || !open((i + n - 1) % n)) g.box(brick, at[0] + r * Math.cos(a), y + h * 0.6, at[1] + r * Math.sin(a), 0.7, h * 0.4, 0.7, -a)
-      }
-    }
-    round(s, at, r + 0.1, 24, drum - 1.6, drum, lime, 'concrete')
-    g.cap(disc(at, r + 0.1), drum - 0.05, 0x99948a)
-    if (st) g.cap(disc(at, r).reverse(), drum - 1.6, 0x6f6a61)
+    }))
   })
+  hallway(s)
+  street(s)
   for (const id of ['club-nw', 'club-n', 'club-e']) hall(s, block(id).p, glazed, block(id).lo, 62.2)
   hall(s, block('suites').p, { ...glazed, floor: 3.8, paint: 0xc3beb2 }, block('suites').lo, block('suites').hi)
-  for (const id of ['office-s', 'office-m', 'office-n']) hall(s, block(id).p, precast, 26.6, block(id).hi, 5)
-  for (const id of ['office-a', 'office-b']) hall(s, block(id).p, precast, block(id).lo, block(id).hi)
-  hall(s, block('office-porch').p, { ...precast, w: 0.2 }, 26.6, block('office-porch').hi, 5)
   // The great raked frames that carry the west deck out over the lower seats.
   const { d: [d0, d1] } = banks.wing
   for (let i = 0; i < 7; i++)
@@ -448,6 +589,113 @@ function horseshoe(s: Stage) {
   }
 }
 
+/** Between the square towers: glass from floor to roof far back, and three bays of it above, in front of two brick columns. */
+function hallway({ g, near }: Stage) {
+  const [a, b] = entry.glass,
+    f = wall(g, b, a, 0),
+    L = f.length,
+    // Where the way for lorries comes out.
+    [p, q] = tunnel.t.map((t) => ring.at(t, 72.5)).map(([x, z]) => Math.hypot(x - b[0], z - b[1])).sort((x, y) => x - y)
+  for (const [t, T, y] of [[0, p, 29], [p, q, 36], [q, L, 29]]) curtain(f, near, t, T, y, 44.4, 0, 1.6, 1.8)
+  skin(f, 'plain', 0xa9adb0, 0, L, 44.4, 46.4, 0.05)
+  curtain(f, near, 0, L, 46.4, entry.soffit, 0, 1.6, 1.7)
+  const [c, d] = entry.face,
+    e = wall(g, d, c, 0),
+    W = e.length
+  curtain(e, near, 0, W, entry.soffit + 0.9, entry.top, 0.02, 1.7, 1.5)
+  skin(e, 'plain', 0xb9bcbd, 0, W, entry.soffit, entry.soffit + 0.9, 0.06)
+  g.cap([a, b, d, c], entry.soffit, 0x74777a)
+}
+/** The front on San Jacinto: tall fins of pale concrete, the bands of the ramps behind them at both ends and ribbed panels between. */
+function street(s: Stage) {
+  const { g, near, ground } = s,
+    line = [porch[3], ...facade.slice(2)],
+    far = [0]
+  line.slice(1).forEach((p, i) => far.push(far[i] + Math.hypot(p[0] - line[i][0], p[1] - line[i][1])))
+  const total = far[far.length - 1],
+    on = (l: number): Point => {
+      const past = far.findIndex((v) => v > l),
+        i = past < 0 ? line.length - 2 : Math.max(0, past - 1),
+        k = (l - far[i]) / (far[i + 1] - far[i])
+      return [line[i][0] + (line[i + 1][0] - line[i][0]) * k, line[i][1] + (line[i + 1][1] - line[i][1]) * k]
+    },
+    bays = 19,
+    pitch = total / bays,
+    top = 64.9,
+    pale = 0xd3caae,
+    cast = 0xb9b4a4,
+    gaps = passages.map((p) => p.map((v) => {
+      const [x, z] = ring.at(alongW(v), 87)
+      let best = 0
+      for (let l = 0; l < total; l += 0.25) if (Math.hypot(on(l)[0] - x, on(l)[1] - z) < Math.hypot(on(best)[0] - x, on(best)[1] - z)) best = l
+      return best
+    }).sort((a, b) => a - b))
+  for (let i = 0; i < bays; i++) {
+    const [l, m] = [i * pitch, (i + 1) * pitch],
+      f = wall(g, on(m), on(l), 0),
+      L = f.length,
+      foot = Math.min(ground(...on(l)), ground(...on(m))) - 1.2
+    if (i < 4 || i > 15) {
+      skin(f, 'plain', 0x1b1e20, 0, L, foot, top, -0.05)
+      const n = 11,
+        h = (top - 27.4) / n,
+        along = (k: number) => (i < 4 ? i + 1 - k : i - 16 + (1 - k)) / 4
+      for (let j = 0; j <= n; j++) {
+        // Each turn falls half its height along the front.
+        const y = (k: number) => Math.min(top - 1.7, 26.2 + j * h + along(k) * h * 0.5),
+          [v, V] = [y(0), y(1)],
+          [r, R] = j ? [v, V] : [foot, foot]
+        g.quad(f.at(0, r, 0.5), f.at(L, R, 0.5), f.at(L, V + 1.7, 0.5), f.at(0, v + 1.7, 0.5), cast)
+        g.uv.splice(-8, 8, 11000, r, 11000 + L, R, 11000 + L, V + 1.7, 11000, v + 1.7)
+        g.quad(f.at(0, v + 1.7, 0.5), f.at(L, V + 1.7, 0.5), f.at(L, V + 1.7, -0.05), f.at(0, v + 1.7, -0.05), tint(cast, 1.06))
+        if (j) g.quad(f.at(0, v, -0.05), f.at(L, V, -0.05), f.at(L, V, 0.5), f.at(0, v, 0.5), tint(cast, 0.55))
+        if (near) g.quad(f.at(0, v + 1.05, 0.54), f.at(L, V + 1.05, 0.54), f.at(L, V + 1.17, 0.54), f.at(0, v + 1.17, 0.54), tint(cast, 0.72))
+      }
+    } else {
+      const hole = gaps.map(([p, q]): [number, number] => [Math.max(0, m - q), Math.min(L, m - p)]).find(([p, q]) => q > p + 0.05)
+      const low = (t: number, T: number) => {
+        skin(f, 'concrete', cast, t, T, foot, 28.6)
+        curtain(f, near, t, T, 28.6, 31.4, 0.02, 1.5, 2.8)
+        skin(f, 'concrete', cast, t, T, 31.4, 40)
+        // A roof of brown metal over the pavement.
+        if (T - t > 2) g.quad(f.at(t + 0.2, 31.2, 2), f.at(T - 0.2, 31.2, 2), f.at(T - 0.2, 32.5, 0.03), f.at(t + 0.2, 32.5, 0.03), 0x5a463a)
+      }
+      if (hole) {
+        if (hole[0] > 0.1) low(0, hole[0])
+        if (hole[1] < L - 0.1) low(hole[1], L)
+      } else low(0, L)
+      skin(f, 'concrete', cast, 0, L, 40, 46.2)
+      curtain(f, near, 0, L, 46.2, 48.8, -0.25, 1.4, 2.6)
+      skin(f, 'concrete', cast, 0, L, 48.8, top)
+      for (const [y, Y] of [[hole ? 40.6 : 33.6, 45.3], [50.6, 61.6]])
+        if (near) for (let t = 1.5; t < L - 1.3; t += 0.85) post(f, 'plain', tint(cast, 1.06), t, t + 0.36, y, Y, 0.3)
+        else skin(f, 'plain', tint(cast, 0.86), 1.4, L - 1.2, y, Y, 0.05)
+    }
+    if (near) ledge(f, pale, 0, L, top, top + 0.5, 0.55, -0.6)
+  }
+  for (let i = 0; i <= bays; i++) {
+    const l = Math.min(total - 0.7, Math.max(0.7, i * pitch)),
+      f = wall(g, on(Math.min(total, l + 0.65)), on(l - 0.65), 0),
+      y = ground(...on(l)) - 1.2
+    post(f, 'plain', pale, 0, f.length, y, 66.6, 1.25, -0.4)
+    g.quad(f.at(0, 66.6, 1.25), f.at(f.length, 66.6, 1.25), f.at(f.length, 66.6, -0.4), f.at(0, 66.6, -0.4), pale)
+  }
+  // The other sides of the building, and its passages.
+  for (const id of ['office-s', 'office-m', 'office-n', 'office-a', 'office-b', 'office-porch']) {
+    const { p, lo, hi } = block(id),
+      r = facing(p)
+    r.forEach((_, i) => {
+      const f = edgeFace(g, r, i),
+        m = f.at(f.length / 2, 0, 0)
+      let near = Infinity
+      for (let l = 0; l < total; l += 1) near = Math.min(near, Math.hypot(on(l)[0] - m[0], on(l)[1] - m[2]))
+      if (near > 2.2) skin(f, 'concrete', cast, 0, f.length, lo < 25 ? 25 : lo, hi)
+    })
+    g.cap(r, hi - 0.02, 0x938d82)
+    if (lo > 30) g.cap([...r].reverse(), lo, 0x6f6a61)
+  }
+}
+
 function closed(s: Stage) {
   const { g, near } = s
   hall(s, block('south-body').p, { ...tan, pitch: 6.4, floor: 5.4, w: 0.74, h: 0.6, sill: 0.2, deep: 0.5, panes: 4, roof: 0xa09a8d }, 31, roofS, 5)
@@ -455,30 +703,7 @@ function closed(s: Stage) {
   for (const id of ['south-wing-0', 'south-wing-1']) hall(s, block(id).p, { ...glazed, paint: white, floor: 3.8, roof: 0xa8a294 }, block(id).lo, block(id).hi)
   for (const id of ['press-w', 'press-e']) hall(s, block(id).p, { ...precast, paint: white, w: 0.5, pitch: 4 }, block(id).lo, block(id).hi)
   annex.forEach(({ p, y }, i) => hall(s, p, { ...tan, paint: i ? 0x9c7350 : brick, pitch: 5, floor: 5.2, w: 0.5, h: 0.4, roof: i === 1 ? 0x46604a : 0x6d3f33 }, 35, y, 3))
-  // The corner towers: eight sides of brick, then round and glazed under a wide pale brim.
-  for (const at of lanterns) {
-    const r = 7.4,
-      eight = Array.from({ length: 8 }, (_, i): Point => [at[0] + r * Math.cos(((i + 0.5) * Math.PI) / 4), at[1] + r * Math.sin(((i + 0.5) * Math.PI) / 4)])
-    hall(s, eight, { ...tan, pitch: 2.9, w: 0.62, h: 0.52 }, at === lanterns[0] ? 30 : 37, 56.4, 5)
-    const R = 6.5,
-      n = 12
-    for (let i = 0; i < n; i++) {
-      const p = (k: number): Point => [at[0] + R * Math.cos((k * 2 * Math.PI) / n), at[1] + R * Math.sin((k * 2 * Math.PI) / n)],
-        f = wall(g, p(i + 1), p(i), 0),
-        L = f.length
-      if (i % 3) pane(f, 0x22303a, 0, L, 56.4, 64, -0.1, 2, 0, 4600)
-      else skin(f, 'brick', brick, 0, L, 56.4, 64)
-      skin(f, 'plain', lime, 0, L, 64, 65, 0.12)
-      pane(f, 0x22303a, 0, L, 65, 67.2, 0, 3, 0, 4600)
-      if (near) {
-        for (let y = 58; y < 64; y += 1.5) if (i % 3) skin(f, 'plain', 0x83898a, 0, L, y, y + 0.09, -0.06)
-        for (let t = 0; t < L; t += L / 3) skin(f, 'plain', 0x83898a, t, t + 0.08, 65, 67.2, 0.04)
-      }
-    }
-    round(s, at, 8.4, 24, 67.2, 68.3, white, 'plain')
-    g.cap(disc(at, 8.4).reverse(), 67.2, 0xaaa393)
-    g.cap(disc(at, 8.4), 68.3, 0xa39d90)
-  }
+  lanterns.forEach((at, i) => tower(s, at, 7.4, 8, i ? 32 : 25, 56.4, 68.3))
   // The screen over the south end, dark now, on a burnt-orange back that rises to its middle.
   const total = brow.slice(1).reduce((l, p, i) => l + Math.hypot(p[0] - brow[i][0], p[1] - brow[i][1]), 0),
     crown = (l: number) => screenS.top - 5 * ((2 * l) / total - 1) ** 2

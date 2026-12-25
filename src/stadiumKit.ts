@@ -108,7 +108,7 @@ export function slab(v: V[], look: Look): Slab {
 }
 export const over = (s: Slab, x: number, z: number) => s.a + s.b * x + s.c * z
 
-export type Skin = 'concrete' | 'brick' | 'pad' | 'white' | 'glass' | 'none'
+export type Skin = 'concrete' | 'brick' | 'stone' | 'steel' | 'pad' | 'white' | 'glass' | 'none'
 /** An upright from one level to another at each end. Rails stop bodies, not shots. */
 export type Wall = { a: Point; b: Point; lo: Point; hi: Point; rail: boolean; skin: Skin }
 /** A closed mass; lo is where its underside hangs, or well below the ground. A whole one has nothing to walk on above it. */

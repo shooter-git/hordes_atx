@@ -454,10 +454,8 @@ for (const s of stacks) {
 // ---- The bay between the square towers, and the corner by the east lifts -------------------
 export const bay: Point[] = [ring.at(alongN(22), 72.5), ring.at(alongN(55.6), 72.5), [749, -1136.1], [714.5, -1138.9]]
 const gate27: Point[] = [[827.3, -1058.6], [834.2, -1058], [838.4, -1055], [839, -1038.2], [829.4, -1037.6], [828, -1037.7], [827.4, -1044]]
-for (const y of [mid, high]) {
-  flat(bay, y)
-  edge(bay[2], bay[3], y, [], 'concrete')
-}
+flat(bay, high)
+edge(bay[2], bay[3], high, [], 'concrete')
 flat(gate27, high)
 flat(gate27, mid)
 for (const y of [mid, high]) {
@@ -716,15 +714,36 @@ annex.forEach(({ p, y }, i) => mass(`annex-${i}`, p, deep, y, 'brick'))
 export const lamps = { low: 93.4, high: 98 }
 mass('lamps', [...backs, ...[...backs].reverse().map(([x, z]): Point => [x - 1, z])], lamps.low, lamps.high, 'none')
 
-// ---- Columns: under the edge of the upper floor, in the hall below the north stand, behind the west deck
-export type Pier = { at: Point; half: number; lo: number; hi: number; brick: boolean }
+// ---- Fronts: brick piers before the ramps and along the street in the east, a wall of glass in the north ----
+/** A row of piers from a to b, seen from its left; `open` are the bays without a wall at their foot. */
+export type Front = { a: Point; b: Point; bays: number; deep: number; wide: number; open: number[]; foot: number; hi: number; name: string }
+export const screens: Front[] = []
+const before = 5.4
+for (const [id, from, to, bays, open, foot, name] of [
+  ['nw', -20, 18.9, 4, [0], 30.7, 'DARRELL K ROYAL-TEXAS MEMORIAL STADIUM'],
+  ['ne', 19.9, -18.6, 4, [3], 33.3, 'DARRELL K ROYAL-TEXAS MEMORIAL STADIUM'],
+  ['e', -15.4, 14.6, 3, [0], 39.8, ''],
+  ['se', 9, -15, 3, [2], 39.2, ''],
+] as [string, number, number, number, number[], number, string][]) {
+  const s = stacks.find((q) => q.id === id)!
+  screens.push({ a: onStack(s, from, before), b: onStack(s, to, before), bays, deep: 1.3, wide: 2.1, open, foot, hi: 65.6, name })
+}
+screens.push({ a: ring.at(alongE(-1.9), 75.4), b: ring.at(alongE(73), 75.4), bays: 8, deep: 1.3, wide: 1.9, open: [0, 1, 2, 3, 4, 5, 6, 7], foot: 39.6, hi: 61.6, name: 'REESE M ROWLING HALL' })
+/** Along a front and back from its face. */
+export const onFront = ({ a, b }: Front, t: number, d: number): Point => {
+  const l = span(a, b),
+    [x, z] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+  return [a[0] + x * t + z * d, a[1] + z * t - x * d]
+}
+/** Columns: under the edge of the upper floor, in the hall below the north stand, behind the west deck. */
+export type Pier = { p: Point[]; lo: number; hi: number; skin: Skin }
 export const piers: Pier[] = []
 const clear = new Yard([588, 852, -1152, -836], [...slabs, ...floors.filter((f) => f.look !== 'floor').flatMap((f) => pieces(f).map((v) => slab(v, f.look)))], walls, blocks)
-const pier = (at: Point, half: number, lo: number, hi: number, brick: boolean) => {
+const pier = (at: Point, half: number, lo: number, hi: number, skin: Skin) => {
   // Out of the way of ramps, stairs, doors and anything closed.
-  const level = Math.max(lo, 31)
-  if (clear.barrier(...at, brick ? level : lo + 0.2, half + 0.9) || (lo < 40 && clear.slabs.some((s) => (s.look === 'stair' || s.look === 'ramp') && Math.min(...s.v.map((v) => v[1])) < 45 && s.p.some(([x, z]) => Math.hypot(x - at[0], z - at[1]) < 2.4)))) return
-  piers.push({ at, half, lo, hi, brick })
+  const level = Math.max(lo + 0.2, 31)
+  if (clear.barrier(...at, level, half + 0.9) || (lo < 40 && clear.slabs.some((s) => (s.look === 'stair' || s.look === 'ramp') && Math.min(...s.v.map((v) => v[1])) < 45 && s.p.some(([x, z]) => Math.hypot(x - at[0], z - at[1]) < 2.4)))) return
+  piers.push({ p: circle(at, half, 6), lo, hi, skin })
 }
 const row = (from: number, to: number, d: number, put: (at: Point) => void) => {
   let left = 4
@@ -734,10 +753,30 @@ const row = (from: number, to: number, d: number, put: (at: Point) => void) => {
     left -= l
   })
 }
-for (const [a, b, d] of reach) row(upto(a, 0), upto(b, 0), d - 0.9, (p) => pier(p, 0.5, deep, 62.2, true))
-row(corner.nw + 0.1, corner.e - 0.1, 48, (p) => pier(p, 0.35, low - 0.3, mid - 0.4, false))
-for (let i = 1; i < 7; i++) for (const f of [0.02, 0.5]) pier(wing.at(i + f, 0.965, i), 0.35, west, 79.6, false)
-for (const { at: [x, z], half: h, lo, hi, brick } of piers) mass(`pier-${piers.length}`, [[x - h, z - h], [x + h, z - h], [x + h, z + h], [x - h, z + h]], lo, hi, brick ? 'brick' : 'concrete', false)
+for (const [a, b, d] of reach) if (upto(b, 0) <= corner.e) row(upto(a, 0), upto(b, 0), d - 0.9, (p) => pier(p, 0.5, deep, 62.2, 'steel'))
+row(corner.nw + 0.1, corner.e - 0.1, 48, (p) => pier(p, 0.35, low - 0.3, mid - 0.4, 'concrete'))
+for (let i = 1; i < 7; i++) for (const f of [0.02, 0.5]) pier(wing.at(i + f, 0.965, i), 0.35, west, 79.6, 'concrete')
+/** How far along a front the middles of its piers stand; those at the ends stand against something else. */
+export const pierAt = (f: Front) => Array.from({ length: f.bays + 1 }, (_, i) => Math.min(span(f.a, f.b) - f.wide / 2, Math.max(f.wide / 2, (span(f.a, f.b) * i) / f.bays)))
+for (const f of screens) {
+  const at = pierAt(f)
+  for (const t of at) piers.push({ p: [onFront(f, t - f.wide / 2, 0), onFront(f, t + f.wide / 2, 0), onFront(f, t + f.wide / 2, f.deep), onFront(f, t - f.wide / 2, f.deep)], lo: deep, hi: f.hi, skin: 'brick' })
+  for (let i = 0; i < f.bays; i++) if (!f.open.includes(i)) upright(onFront(f, at[i], 0.4), onFront(f, at[i + 1], 0.4), f.foot - 2, f.foot + 4.4, 'stone')
+}
+/** Between the square towers: two brick columns before a hall of glass, and more glass above. */
+export const entry = { glass: [bay[0], bay[1]] as [Point, Point], face: [bay[3], bay[2]] as [Point, Point], wide: 2.2, soffit: 51.4, top: 62.2, door: [31.5, 43.5] as Point }
+{
+  const [a, b] = entry.face,
+    l = span(a, b),
+    [x, z] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+  for (const k of [0.32, 0.68]) {
+    const at = (t: number, d: number): Point => [a[0] + x * (l * k + t) - z * d, a[1] + z * (l * k + t) + x * d]
+    piers.push({ p: [at(-1.1, 0), at(1.1, 0), at(1.1, 2.6), at(-1.1, 2.6)], lo: deep, hi: high - 0.6, skin: 'brick' })
+  }
+  screen(ring, alongN(22), alongN(55.6), 72.5, [tunnel.t], (p, q) => upright(p, q, 29, high - 0.6, 'none'))
+  screen(ring, tunnel.t[0], tunnel.t[1], 72.5, [], (p, q) => upright(p, q, 36, high - 0.6, 'none'))
+}
+piers.forEach(({ p, lo, hi, skin }, i) => mass(`pier-${i}`, p, lo, hi, skin, false))
 /** Where a goal's post stands, a couple of metres behind each end line. */
 export const pitchFrame = { at: [718.2, -994.6] as Point, u: [0.0819, -0.9966] as Point, v: [0.9966, 0.0819] as Point }
 export const onField = (u: number, v: number): Point => [pitchFrame.at[0] + pitchFrame.u[0] * u + pitchFrame.v[0] * v, pitchFrame.at[1] + pitchFrame.u[1] * u + pitchFrame.v[1] * v]
@@ -746,7 +785,7 @@ for (const [x, z] of goals) mass('goal', [[x - 0.15, z - 0.15], [x + 0.15, z - 0
 
 // ---- Gates on Robert Dedman Drive, and a parapet wherever a floor ends in the air ------------
 export const streetE = [41.1, 40.1]
-for (const [i, [s0, s1]] of ([[56, 66], [18, 28]] as Point[]).entries()) {
+for (const [i, [s0, s1]] of ([[55.4, 62.4], [18, 25]] as Point[]).entries()) {
   const d: Point = [75, 81.5]
   floor(ring, alongE(s1), alongE(s0), d, [east, streetE[i]], [], 'stair')
   steps.push({ track: ring, t: [alongE(s1), alongE(s0)], d, y: [east, streetE[i]] })
