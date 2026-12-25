@@ -68,7 +68,7 @@ test('Looking down leans over the jacket and keeps the pack out of the lap view'
       ray.setFromCamera(new T.Vector2(x, -0.94), camera)
       const hit = ray.intersectObject(cab)[0]
       assert.ok(hit)
-      assert.ok(hit.object !== cab.getObjectByName('pack'))
+      cab.getObjectByName('pack')!.traverse((o) => assert.ok(hit.object !== o))
     }
   }
 })

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { basket } from './basket'
 import { loose, pose, rig, rod } from './balloonGear'
+import { machineGun } from './grackle'
 import { Batch, type V } from './mesh'
 import { wash } from './roostModel'
 import type { Vehicle } from './sim'
@@ -342,7 +343,7 @@ const fire = wash.clone()
 const heat = wash.clone()
 let model: T.Group | undefined
 export function balloonModel(): T.Group {
-  if (model) return model.clone()
+  if (model) return armed(model.clone())
   model = new T.Group()
   model.name = 'balloon'
   const add = (name: string, make: (g: Batch) => void, material: T.Material, y = 0) => {
@@ -362,7 +363,11 @@ export function balloonModel(): T.Group {
   rig(model, cloth)
   add('flame', flames, fire, 2.55).renderOrder = 3
   add('pool', pool, heat).renderOrder = 2
-  return model.clone()
+  return armed(model.clone())
+}
+function armed(o: T.Group) {
+  o.getObjectByName('barrel')!.add(machineGun())
+  return o
 }
 /** A bomb or a rocket in the air. */
 export const missile = (kind: 'bomb' | 'rocket', n: number) => loose(kind, cloth, n)

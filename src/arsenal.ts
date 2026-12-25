@@ -1,9 +1,10 @@
 import * as T from 'three'
 import { armoury, etched } from './arsenalShade'
 
-// The modelled weapons: made by pipeline/arsenal, packed into one file, and
-// unpacked an item at a time when somebody holds or drops it. Until the file
-// arrives, in Node, or if it can't be had, src/gear.ts keeps its own models.
+// The modelled weapons and gear: made by pipeline/arsenal, packed into two
+// files, and unpacked an item at a time when somebody holds or drops it. Until
+// they arrive, in Node, or if they can't be had, src/gear.ts, src/kitArt.ts and
+// src/grackle.ts keep their own models.
 //
 // A model is a set of named parts in the hands' space (metres, the grip at the
 // origin, the muzzle toward -z) and the points they turn on or line up with.
@@ -22,28 +23,32 @@ type Decoder = {
   decodeGltfBuffer(target: Uint8Array, count: number, size: number, source: Uint8Array, mode: string): void
 }
 
-let pack: { head: Head; file: ArrayBuffer; base: number; decoder: Decoder } | undefined
+type Pack = { head: Head; file: ArrayBuffer; base: number; decoder: Decoder }
+const packs = new Map<string, Pack>()
+const files = ['arsenal', 'gear']
 let loading: Promise<boolean> | undefined
 const made = new Map<string, Weapon>()
 
-export const arsenalReady = () => !!pack
+export const arsenalReady = () => packs.size === files.length
 
 /** Fetch every model. False when they can't be had. */
 export function loadArsenal() {
   if (typeof document === 'undefined') return Promise.resolve(false)
   loading ??= (async () => {
-    const [{ MeshoptDecoder }, file] = await Promise.all([
+    const [{ MeshoptDecoder }, ...got] = await Promise.all([
       import('three/addons/libs/meshopt_decoder.module.js'),
-      fetch(new URL('models/arsenal/arsenal.bin', new URL(import.meta.env.BASE_URL, document.baseURI))).then((r) => {
-        if (!r.ok) throw Error('arsenal.bin: ' + r.status)
-        return r.arrayBuffer()
-      }),
+      ...files.map((name) =>
+        fetch(new URL('models/arsenal/' + name + '.bin', new URL(import.meta.env.BASE_URL, document.baseURI))).then((r) => {
+          if (!r.ok) throw Error(name + '.bin: ' + r.status)
+          return r.arrayBuffer()
+        })
+      ),
     ])
     await MeshoptDecoder.ready
-    openArsenal(file, MeshoptDecoder)
+    files.forEach((name, i) => openArsenal(got[i], MeshoptDecoder, name))
     return true
   })().catch((e) => {
-    console.warn('The modelled weapons failed to load', e)
+    console.warn('The modelled weapons and gear failed to load', e)
     // Asked again every frame: wait before another try.
     setTimeout(() => (loading = undefined), 30000)
     return false
@@ -52,35 +57,36 @@ export function loadArsenal() {
 }
 
 /** Read the directory of a packed file (pipeline/arsenal/pack.mjs). */
-export function openArsenal(file: ArrayBuffer, decoder: Decoder) {
+export function openArsenal(file: ArrayBuffer, decoder: Decoder, name = 'arsenal') {
   const size = new DataView(file).getUint32(0, true)
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 4, size))) as Head
   made.clear()
-  pack = { head, file, base: 4 + size, decoder }
+  packs.set(name, { head, file, base: 4 + size, decoder })
   return Object.keys(head.items)
 }
 export function closeArsenal() {
-  pack = undefined
+  packs.clear()
   made.clear()
 }
 
 /** One item's parts and pivots; `low` is the copy that lies in the street. */
 export function arsenal(name: string, level: Level = 'full'): Weapon | undefined {
-  const item = pack?.head.items[name]
-  if (!item) return
+  const pack = [...packs.values()].find((p) => p.head.items[name])
+  if (!pack) return
+  const item = pack.head.items[name]
   const key = name + level
   let w = made.get(key)
   if (!w) {
     w = { parts: new Map(), pivots: item.pivots }
-    for (const [part, block] of Object.entries(item.levels[level])) w.parts.set(part, unpack(block, part.endsWith('/glow')))
+    for (const [part, block] of Object.entries(item.levels[level])) w.parts.set(part, unpack(pack, block, part.endsWith('/glow')))
     made.set(key, w)
   }
   return w
 }
 
 const tone = new T.Color()
-function unpack(b: Block, lit: boolean) {
-  const { head, file, base, decoder } = pack!
+function unpack(pack: Pack, b: Block, lit: boolean) {
+  const { head, file, base, decoder } = pack
   const read = (at: [number, number], count: number, size: number, mode: string) => {
     const out = new Uint8Array(count * size)
     decoder.decodeGltfBuffer(out, count, size, new Uint8Array(file, base + at[0], at[1]), mode)

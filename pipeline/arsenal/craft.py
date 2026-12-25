@@ -324,6 +324,8 @@ capitals = {
     'P': '0,0 0,6 3,6 4,5.1 4,3.6 3,2.7 0,2.7', 'Q': '1.2,0 0,1.4 0,4.6 1.2,6 2.8,6 4,4.6 4,1.4 2.8,0 1.2,0|2.6,1.6 4.2,-.3', 'R': '0,0 0,6 3,6 4,5.1 4,3.7 3,2.8 0,2.8|2.2,2.8 4,0',
     'S': '4,4.8 3,6 1,6 0,5.1 0,4 1,3.2 3,2.8 4,2 4,.9 3,0 1,0 0,1.2', 'T': '0,6 4,6|2,6 2,0', 'U': '0,6 0,1.3 1.1,0 2.9,0 4,1.3 4,6', 'V': '0,6 2,0 4,6', 'X': '0,0 4,6|0,6 4,0', 'Y': '0,6 2,3 4,6|2,3 2,0',
     '1': '.7,4.7 2.2,6 2.2,0', '5': '4,6 0,6 0,3.5 2.9,3.5 4,2.5 4,1.1 2.9,0 1,0 0,1', '6': '3.8,5.2 2.9,6 1.1,6 0,4.7 0,1.2 1.1,0 2.9,0 4,1.1 4,2.4 2.9,3.4 0,3.4', '7': '0,6 4,6 1.4,0',
+    'J': '4,6 4,1.3 2.9,0 1.1,0 0,1.3', 'K': '0,0 0,6|4,6 .4,2.7|1.4,3.6 4,0', 'W': '0,6 .9,0 2,4.4 3.1,0 4,6', 'Z': '0,6 4,6 0,0 4,0', '-': '.6,3 3.4,3',
+    '0': '1.2,0 0,1.4 0,4.6 1.2,6 2.8,6 4,4.6 4,1.4 2.8,0 1.2,0', '2': '0,4.8 1,6 3,6 4,5 4,3.9 0,0 4,0', '3': '0,6 4,6 2,3.6 4,2.4 4,1.1 2.9,0 1,0 0,1', '4': '3,0 3,6 0,1.7 4,1.7', '9': '.2,.8 1.1,0 2.9,0 4,1.3 4,4.8 2.9,6 1.1,6 0,4.9 0,3.6 1.1,2.6 4,2.6',
     '8': '1,3.2 .1,4 .1,5.2 1,6 3,6 3.9,5.2 3.9,4 3,3.2 1,3.2 0,2.3 0,.9 1,0 3,0 4,.9 4,2.3 3,3.2', ' ': ''}
 
 
@@ -332,13 +334,16 @@ def print_(c, text, x, y, z, height, side=1, f='paint', weight=.15, axis='x', wi
     if low():
         return
     half = weight * height / 2
-    w, h = wide * height - 2 * half, height - 2 * half
-    adv = wide * height + .15 * height
-    start = -(len(text) * adv - .15 * height) / 2 + half
+    h = height - 2 * half
+    gap = .15 * height
+    # A W needs the room of a letter and a half.
+    spans = [(1.55 if ch == 'W' else 1) * wide * height for ch in text]
+    start = -(sum(spans) + gap * (len(text) - 1)) / 2 + half
     bm = bmesh.new()
     for i, ch in enumerate(text):
+        left, w = start + sum(spans[:i]) + gap * i, spans[i] - 2 * half
         for run in filter(None, capitals[ch].split('|')):
-            pts = [Vector((start + i * adv + float(a) / 4 * w, float(b) / 6 * h - h / 2)) for a, b in (q.split(',') for q in run.split())]
+            pts = [Vector((left + float(a) / 4 * w, float(b) / 6 * h - h / 2)) for a, b in (q.split(',') for q in run.split())]
             loop = (pts[0] - pts[-1]).length < 1e-6
             if loop:
                 pts.pop()
@@ -391,9 +396,12 @@ def plain(fine=34):
 soft = {finishes.index(k) for k in ('cloth', 'paper', 'paint', 'glow', 'glass', 'liquid', 'rubber')}
 
 
-def tidy(items, wear=1):
+def tidy(items, wear=1, step=34, clean=()):
     """Spend corners where they show: soft stuff has no edges to wear bright,
-    and long faces are cut across so that none is a sliver."""
+    and long faces are cut across, every `step` mm, so that none is a sliver.
+    A big thing takes a big step: its light and dirt are sampled as coarsely.
+    Its worn edges would then be a hand wide: name the finishes to keep `clean`."""
+    spared = {finishes.index(f) for f in clean}
     def wrapped(model):
         def make():
             model()
@@ -404,7 +412,9 @@ def tidy(items, wear=1):
                 if s.finish in soft and not s.rub:
                     s.wear, s.fine = 0, max(s.fine, 20)
                 elif s.fine == 7:
-                    s.fine = 11
+                    s.fine = max(11, step * .32)
+                if s.finish in spared:
+                    s.wear = 0
                 if s.wear == 1 and s.finish == finishes.index('steel'):
                     s.wear = wear
                 if (low() and s.finish != finishes.index('enamel')) or not s.wear:
@@ -414,7 +424,7 @@ def tidy(items, wear=1):
                     a, b = min(at0), max(at0)
                     if b - a < 60:
                         continue
-                    m = round((b - a) / 34)
+                    m = round((b - a) / step)
                     no = [0, 0, 0]
                     no[i] = 1
                     for k in range(1, m):

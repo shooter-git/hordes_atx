@@ -6,6 +6,7 @@ import { cpSync, createReadStream, existsSync, mkdtempSync, readFileSync, rmSync
 import { tmpdir } from 'node:os'
 import { extname, join } from 'node:path'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { unseen } from './unseen'
 
 const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' }
 let dir = '',
@@ -44,6 +45,9 @@ function release(name: string) {
 }
 const shown = (page: Page) => page.evaluate(() => document.documentElement.dataset.release).catch(() => '')
 async function installed(context: BrowserContext) {
+  // Out of reach on the tower: nobody plays here, and down in the street a run
+  // is over within fifteen seconds. The game may then change over, as it should.
+  await unseen(context, { start: 'tower' })
   await context.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
   const page = await context.newPage()
   await page.goto(address)
@@ -52,6 +56,26 @@ async function installed(context: BrowserContext) {
   await page.reload()
   await page.waitForFunction(() => !!navigator.serviceWorker.controller)
   return page
+}
+// A file asked for just as the new release takes over keeps the old one's
+// worker awake. Chromium puts it to sleep half a minute after the last file,
+// but never with a testing tool attached: past that time, this does.
+async function sleep(page: Page) {
+  const browser = await page.context().newCDPSession(page)
+  await browser.send('ServiceWorker.enable')
+  await browser.send('ServiceWorker.stopAllWorkers')
+  await browser.detach()
+}
+async function changed(page: Page, name: string) {
+  let late = Date.now() + 40_000
+  await expect.poll(async () => {
+    if (Date.now() > late) {
+      late = Date.now() + 40_000
+      // The page may be changing over at this very moment.
+      await sleep(page).catch(() => {})
+    }
+    return shown(page)
+  }, { timeout: 120_000 }).toBe(name)
 }
 const resume = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
 
@@ -76,7 +100,7 @@ test('an installed game changes over to a new release on its menu, and never dur
     })
   })
   await resume(page)
-  await expect.poll(() => shown(page), { timeout: 120_000 }).toBe('two')
+  await changed(page, 'two')
   await expect(page.locator('#offline')).toHaveText('Offline ready', { timeout: 240_000 })
   // The other 100 MB were here already.
   expect([...new Set(asked)].filter((path) => !['sw.js', 'index.html'].includes(path))).toEqual([])
@@ -94,7 +118,7 @@ test('an installed game changes over to a new release on its menu, and never dur
   await page.keyboard.press('Escape')
   await expect(page.locator('#toast')).toContainText('A new version is ready', { timeout: 30_000 })
   await page.locator('#quit').click()
-  await expect.poll(() => shown(page), { timeout: 120_000 }).toBe('three')
+  await changed(page, 'three')
   await context.close()
 })
 
@@ -111,6 +135,6 @@ test('a new release waits while another page of the game is in view', async ({ b
   await expect(page.locator('#offline')).toHaveText('Update ready: close other tabs', { timeout: 120_000 })
   expect(await shown(page)).toBe('one')
   await other.close()
-  await expect.poll(() => shown(page), { timeout: 120_000 }).toBe('two')
+  await changed(page, 'two')
   await context.close()
 })
