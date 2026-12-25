@@ -1,5 +1,6 @@
 import type { Building, Point, World } from './world'
 import { sports } from './sportsPlan'
+import { shedRows } from './substationPlan'
 import data from './data/buildingsNow'
 
 // What has changed since the City drew the outlines in world.json: buildings
@@ -11,11 +12,12 @@ import data from './data/buildingsNow'
 export type NowRow = { y: number; t?: [number, Point[] | null][]; r?: number[][]; u?: [number, Point[]][]; k?: number; f?: number }
 const drawn = data as unknown as { gone: string[]; outlines: Record<string, Point[]>; new: Building[]; rows: Record<string, NowRow>; far: Record<string, number> }
 // The stands of the sports grounds are solid like any building: src/sportsPlan.ts.
+// The substation's sheds keep their size and only lose their windows.
 const now = {
   ...drawn,
   outlines: { ...drawn.outlines, ...sports.outlines },
   new: [...drawn.new, ...sports.stands],
-  rows: { ...drawn.rows, ...sports.rows },
+  rows: { ...drawn.rows, ...sports.rows, ...shedRows },
 }
 export const nowRows = now.rows
 const gone = new Set(now.gone),

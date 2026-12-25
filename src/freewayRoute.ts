@@ -3,6 +3,7 @@ import { freewayDecks, freewayFloor } from './freeway'
 import { freewayStops } from './freewayWalk'
 import { creekWays } from './creekWay'
 import { byLamar, lamarWay } from './lamarPlan'
+import { yardWay } from './substationPlan'
 
 // The way round for the infected. Everywhere else they walk straight at what
 // they hunt. At I-35 a straight line can end at a retaining wall or under the
@@ -168,7 +169,7 @@ export function freewayRoutes(world: Footing) {
   /** The next corner to walk to, or nothing when the straight line serves. */
   return (m: Place, target: Place): [number, number] | undefined => {
     if (byLamar(m.x, m.z)) return lamarWay(m, target)
-    const round = creeks(m, target)
+    const round = creeks(m, target) ?? yardWay(m, target)
     if (round) return round
     if (Math.min(m.x, target.x) > 1700 || Math.max(m.x, target.x) < 100) return
     if (Math.min(m.z, target.z) > 3260 || Math.max(m.z, target.z) < -1540) return

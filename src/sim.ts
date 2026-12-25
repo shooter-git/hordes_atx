@@ -772,12 +772,12 @@ export class Simulation extends City{
  }
  // Buildings gone, built or measured anew since the save (src/nowPlan.ts):
  // whoever and whatever was on, in or under one gets a level to stand on.
- private standOnRoofs(){
+ private standOnRoofs(revision:number){
   const {players,zombies,vehicles:cars,pickups,caches,shots}=this.state
   this.state.shots=shots.filter(a=>!isGone(a.inside))
   for(const a of [...Object.values(players),...zombies,...pickups,...caches]){
    if(isGone(a.inside))Object.assign(a,this.free(a.x,a.z,.35),{inside:''})
-   if(a.inside===lobby.id){a.x+=lobby.by[0];a.y+=lobby.by[1];a.z+=lobby.by[2]}
+   if(revision<2&&a.inside===lobby.id){a.x+=lobby.by[0];a.y+=lobby.by[1];a.z+=lobby.by[2]}
   }
   for(const a of [...Object.values(players),...zombies]){
    if(a.inside||'vehicle' in a&&a.vehicle)continue
@@ -911,7 +911,7 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:3,roofRevision:2,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:3,roofRevision:3,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
@@ -1153,7 +1153,7 @@ export class Simulation extends City{
   }
   // The beds of the creeks lay metres higher.
   if(this.creeks&&(bedRevision??0)<3)this.lowerToBeds()
-  if((roofRevision??0)<2)this.standOnRoofs()
+  if((roofRevision??0)<3)this.standOnRoofs(roofRevision??0)
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){

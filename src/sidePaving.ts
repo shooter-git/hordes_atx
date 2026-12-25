@@ -1,6 +1,7 @@
 import { straddles } from './lamarPlan'
 import { avenue, inAvenue } from './avenuePlan'
 import type { Batch, V } from './mesh'
+import { inYard } from './substationPlan'
 import type { Building, Point, Road } from './world'
 import sheets from './data/sidePaving'
 
@@ -170,11 +171,13 @@ export function pavingSheets(
         else if (kind === 5 || kind === 7 || kind === 8) g.vertex(x, y, z, shade, u * 0.72, 32 + (v - origin) * 0.53)
         else g.vertex(x, y, z, shade, u * 0.72, (origin - v) * 0.53)
       }
-      // The street has since been cut down between walls past one of these blocks.
+      // The street has since been cut down between walls past one of these blocks,
+      // and the substation lies on gravel.
       const spot = (j: number) => avenue(p[j * 2] / 100, p[j * 2 + 1] / 100)
       for (let j = 0; j < i.length; j += 3) {
         const [a, b, c] = [i[j], i[j + 1], i[j + 2]]
-        if (!straddles([spot(a), spot(b), spot(c)])) g.idx.push(base + a, base + b, base + c)
+        const q = [spot(a), spot(b), spot(c)]
+        if (!straddles(q) && !inYard((q[0][0] + q[1][0] + q[2][0]) / 3, (q[0][1] + q[1][1] + q[2][1]) / 3)) g.idx.push(base + a, base + b, base + c)
       }
       // Use exactly the same subdivision for deck and wall, including the
       // long tapered grade on César Chávez. A single chord cuts the crown.
