@@ -1,5 +1,7 @@
 import type { Building, Point, Road, World } from './world'
 import type { Meet } from './seamStreets'
+import { gone, inside, lowered, withCreek, withPool } from './springsPlan'
+import { landAt, mendLawns, shapeAt, springsGround } from './springsGround'
 
 // Zilker Park and the south shore from Lamar to MoPac: a sheet of its own,
 // beside the first map's ten metre terrain, with a height every two and a
@@ -94,13 +96,16 @@ export class Zilker {
     this.heights = heights(parts.get('heights')!, grid.cols, grid.rows)
     this.rock = { ...rock, heights: heights(parts.get('rock')!, rock.cols, rock.rows) }
     this.squares = { ...squares, bits: parts.get('squares')!.slice() }
+    // Barton Springs Pool is joined in here, so that the file stays as it is.
+    mendLawns(this.heights)
+    landAt((x, z) => this.bare(x, z))
     // Only what is still to be read stays, apart from the big buffer.
     for (const name of ['heights', 'rock', 'squares']) parts.delete(name)
     for (const [name, bytes] of parts) parts.set(name, bytes.slice())
     this.part = (name) => parts.get(name)!
-    this.boundary = head.boundary
-    this.water = head.water
-    this.buildings = head.buildings
+    this.boundary = withPool(head.boundary)
+    this.water = withCreek(head.water)
+    this.buildings = head.buildings.filter((b) => !gone.has(b.id)).map((b) => (lowered[b.id] ? { ...b, h: lowered[b.id] } : b))
     this.roads = head.roads
     this.joins = head.joins
     this.decks = head.decks
@@ -141,6 +146,8 @@ export class Zilker {
   }
   /** The bare ground, whoever's it is: bridges and the first map left out. */
   bare(x: number, z: number) {
+    const pool = springsGround(x, z)
+    if (pool !== undefined) return pool
     return this.onRock(x, z) ? this.read(this.rock, this.rock.heights, x, z) : this.read(this.grid, this.heights, x, z)
   }
   /** A height as surveyed, by its place in the grid. */
@@ -186,7 +193,7 @@ export class Zilker {
       b = 0
     for (let i = 0; i < n; i++) {
       const t: Crown = [this.grid.x + (a += signed(x[i])) / 4, this.grid.z + (b += signed(z[i])) / 4, signed(h[i]) / 5, signed(r[i]) / 10]
-      if (!this.bridged(t)) out.push(t)
+      if (!this.bridged(t) && !shapeAt(t[0], t[1]) && !(t[0] < -2674 && t[0] > -2826 && t[1] > 1150 && inside(t[0], t[1], this.water))) out.push(t)
     }
     return out
   }
