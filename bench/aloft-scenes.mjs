@@ -1,5 +1,6 @@
 // What each scene of bench/aloft.mjs plays. Everything here runs in the page.
 import { balloonScenes } from './balloon-scenes.mjs'
+import { crashScenes } from './crash-scenes.mjs'
 const wing = (hour) => `(() => {
   const s = S, v = s.vehicles.find((v) => v.wing)
   s.hours = ${hour}
@@ -471,6 +472,7 @@ export const scenes = {
     },
   },
   ...balloonScenes,
+  ...crashScenes,
   park: { begin: parkBegin, film: park, seconds: 36 },
   parkcuts: { begin: parkBegin, shots: Object.fromEntries([1, 5, 8, 11, 15, 18, 21, 25, 27.5, 30, 35].map((t, i, all) => ['p' + String(t).replace('.', '_'), `(async () => { const film = ${park}; for (let k = ${i ? Math.round(all[i - 1] * 30) + 1 : 0}; k <= ${Math.round(t * 30)}; k++) await film(k / 30); return [R.bag.x | 0, R.bag.z | 0, R.bag.y | 0] })()`])) },
   // Every second or so of the film, as stills to look over first.

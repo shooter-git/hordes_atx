@@ -249,6 +249,8 @@ test("a guest rides in the owner's car: a smooth ride, and shots leave from wher
     mine.own(sim)
     theirs.run = mine.run
     theirs.follow(copy, mine.run!)
+    const hit = (s: typeof sim, v: typeof sim.state.vehicles[0], harm: number) =>
+      (s as unknown as { wreck: (...a: unknown[]) => void }).wreck(v, s.state.players.owner, harm, 'crash', { at: { x: v.x + 9 * Math.sin(v.yaw), z: v.z - 9 * Math.cos(v.yaw) }, by: 'wall' })
     // Where the guest saw the car as they gave each command, and where it was when that was used.
     const saw = new Map<number, { x: number; z: number }>()
     let last = { x: twin().x, z: twin().z },
@@ -259,6 +261,11 @@ test("a guest rides in the owner's car: a smooth ride, and shots leave from wher
     for (let i = 0; i < 60 * 8; i++, now++) {
       for (const m of wire.splice(0).filter((m) => (m.at <= now ? (m.go(), false) : true))) wire.push(m)
       copy.step(theirs.commands(copy, 'guest', i === 20 ? { use: true } : { yaw: 1 }))
+      // Struck on the owner's page, it is bent on the guest's; what the guest's
+      // own copy makes of a crash bends nothing.
+      if (i === 60 * 7) hit(sim, car(), 10)
+      if (i === 60 * 7 - 20) hit(copy, twin(), 30)
+      if (i === 60 * 7 - 1) assert.ok(!twin().dents?.some((d) => d[3] === 300))
       const seq = (theirs as unknown as { seq: number }).seq
       theirs.frame(copy, 'guest', [], 1 / 60)
       saw.set(seq + 1, { x: twin().x, z: twin().z })
@@ -279,6 +286,8 @@ test("a guest rides in the owner's car: a smooth ride, and shots leave from wher
     }
     assert.equal(sim.state.players.guest.seat, car().id)
     assert.equal(copy.state.players.guest.seat, car().id)
+    assert.ok(car().dents!.some((d) => d[4] === 'wall' && d[3] >= 100))
+    assert.deepEqual(twin().dents, car().dents, 'both see the same damage')
     assert.ok(fast > 12, 'it went ' + fast)
     // Drawn as it came, ten times a second, the car would stand still and leap 1.2 m.
     assert.ok(jolt < fast * 0.35, `from one frame to the next its pace changed by ${jolt} at ${fast} m/s`)
