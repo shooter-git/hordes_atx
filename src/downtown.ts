@@ -172,8 +172,10 @@ import { convention, conventionWorks, constructionCut, worksiteFloor } from './w
 import { plant } from './roofPlan'
 import { setbacks, steppedBuilding } from './setbacks'
 import { campusTrees, refineCampus, isHall } from './hallsPlan'
-import { Canopy, uptownTrees } from './uptownTrees'
+import { uptownTrees } from './uptownTrees'
 import { inPlaza } from './uptownSites'
+import { FarTrees, type Row as FarTree } from './farTrees'
+import { countryside, felled, rooting } from './woods'
 import { beyond } from './eastAvenuePlan'
 import { avenuePosts, lotSheets, roadsideWorks, verge } from './eastAvenueGround'
 import { avenueLevel, avenueTerrain, refineAvenue } from './eastAvenueLevel'
@@ -954,6 +956,22 @@ export class Downtown extends T.Group {
       c.planted.push(p)
     }
     for (const c of this.cells.values()) if (c.trees.some((t) => inPlaza(t[0], t[1]))) c.trees = c.trees.filter((t) => !inPlaza(t[0], t[1]))
+    // What the aerials show: trees that have gone, and crowns that no list had.
+    if (w.buildings.some((b) => b.id === '655373')) {
+      for (const c of this.cells.values()) {
+        c.trees = c.trees.filter((t) => !felled(t[0], t[1]))
+        c.planted = c.planted.filter((t) => !felled(...t))
+      }
+      yield
+      const taken = [...this.cells.values()].flatMap((c) => [...c.trees, ...c.signs.map((s) => [s[0], s[1]]), ...c.fixtures.map((f) => [f.row[0], f.row[1]])])
+      for (const t of yield* rooting(w, sim, taken))
+        if (!(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]))))
+          cell([t[0], t[1]]).trees.push(t)
+    }
+    yield
+    // Past the reach of street detail the crowns stay, as light trees.
+    const stands = [...this.cells.values()].map((c) => ({ x: c.x, z: c.z, rows: c.trees.filter((t): t is FarTree => t.length === 5), near: () => !!c.details }))
+    this.far = new FarTrees(w.terrain.step === 10 ? [...stands, ...countryside()] : stands, this.ground)
     // The simulation collides with exactly the trunks and posts drawn here.
     const posts: { x: number; z: number; r: number }[] = []
     for (const c of this.cells.values()) {
@@ -1042,7 +1060,8 @@ export class Downtown extends T.Group {
       group.add(yield* laying(ground))
     }, 50)
     this.dome.position.set(-48, this.ground(-33, 2) + 68, 45)
-    this.add(this.dome, this.outskirts, this.canopy.group)
+    this.add(this.dome, this.outskirts)
+    if (this.far) this.add(this.far.group)
     this.spans = new Scenery((group) => bridges(group, w, asphalt, ground, earth), 140)
     this.add(this.water.mirror, this.gardens, this.spans)
     yield
@@ -1185,7 +1204,7 @@ export class Downtown extends T.Group {
     )
       this.revision++
     this.fill.update()
-    this.canopy.update(this.cells.values(), this.ground, quality, immediate)
+    this.far?.update(x, z, Math.min(far, [300, 1500, 2600, 3400][quality]), quality ? 600 : -1, immediate)
     emptyRooms()
     if (n) this.revision++
     this.collision = []
@@ -1226,7 +1245,7 @@ export class Downtown extends T.Group {
       }
     return found
   }
-  private canopy = new Canopy()
+  private far?: FarTrees
   // Set when the world holds the blocks along Interstate 35.
   private avenue = false
   private creeks!: ReturnType<typeof creekRuns>
