@@ -29,7 +29,8 @@ test('every plain entrance hangs on its building, at a spot measured on the draw
   assert.ok(plain.length > 60)
   for (const a of plain) {
     assert.ok(a.id in spots, a.id + ' has no measured spot')
-    const b = whole.buildings.find((b) => b.id === a.id)!,
+    // The outline as it stands today, which world.json may not have.
+    const b = sim.world.buildings.find((b) => b.id === a.id)!,
       ring = b.id === boothId ? payBooth(b).rect : b.p
     assert.ok(toOutline(ring, a.front!.x, a.front!.z) < 1.3, `${a.id} hangs ${toOutline(ring, a.front!.x, a.front!.z).toFixed(2)} m off its wall`)
   }
