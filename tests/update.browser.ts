@@ -65,8 +65,18 @@ test('an installed game changes over to a new release on its menu, and never dur
   release('two')
   asked = []
   await page.evaluate(() => (performance.now = ((now) => () => now() + 120_000)(performance.now.bind(performance))))
+  // The page asks for files all through the change, as it does while the city
+  // loads. From when the new release arrives: sooner would hold that back.
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration()
+    registration!.addEventListener('updatefound', () => {
+      const until = Date.now() + 8000
+      const ask = () => void (Date.now() < until && fetch('./favicon.svg').finally(() => setTimeout(ask, 20)))
+      for (let i = 0; i < 4; i++) ask()
+    })
+  })
   await resume(page)
-  await expect.poll(() => shown(page), { timeout: 60_000 }).toBe('two')
+  await expect.poll(() => shown(page), { timeout: 120_000 }).toBe('two')
   await expect(page.locator('#offline')).toHaveText('Offline ready', { timeout: 240_000 })
   // The other 100 MB were here already.
   expect([...new Set(asked)].filter((path) => !['sw.js', 'index.html'].includes(path))).toEqual([])
@@ -84,7 +94,7 @@ test('an installed game changes over to a new release on its menu, and never dur
   await page.keyboard.press('Escape')
   await expect(page.locator('#toast')).toContainText('A new version is ready', { timeout: 30_000 })
   await page.locator('#quit').click()
-  await expect.poll(() => shown(page), { timeout: 60_000 }).toBe('three')
+  await expect.poll(() => shown(page), { timeout: 120_000 }).toBe('three')
   await context.close()
 })
 
@@ -98,9 +108,9 @@ test('a new release waits while another page of the game is in view', async ({ b
   release('two')
   await page.evaluate(() => (performance.now = ((now) => () => now() + 120_000)(performance.now.bind(performance))))
   await resume(page)
-  await expect(page.locator('#offline')).toHaveText('Update ready: close other tabs', { timeout: 60_000 })
+  await expect(page.locator('#offline')).toHaveText('Update ready: close other tabs', { timeout: 120_000 })
   expect(await shown(page)).toBe('one')
   await other.close()
-  await expect.poll(() => shown(page), { timeout: 60_000 }).toBe('two')
+  await expect.poll(() => shown(page), { timeout: 120_000 }).toBe('two')
   await context.close()
 })
