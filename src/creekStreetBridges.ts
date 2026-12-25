@@ -1,0 +1,152 @@
+import * as T from 'three'
+import { type CreekStreet, creekStreets } from './creekStreets'
+import { Batch, type V } from './mesh'
+
+// What carries the streets over the creeks: a slab on girders between two
+// abutments, footways, rails, and walls along the approaches. The street
+// renderer lays asphalt, kerbs and paint on top. Plan and levels are measured
+// (creekStreets.ts). Girders, piers and rails are estimates, one plain kind for
+// all but the two streets seen in photographs: see docs/creek-streets.md.
+const cast = 0xb8b1a3,
+  castShade = 0x938c80,
+  walk = 0xbab5aa,
+  dark = 0x4b4f50,
+  white = 0xd9d8d0
+
+// The 10 m squares of terrain under the raised streets, redrawn at 1 m so that
+// no slope comes up through the asphalt. One box to a 10 m row.
+export const creekPatches: [number, number, number, number][] = []
+const fine = new Set<string>()
+for (const c of creekStreets) {
+  if (!c.bridged) continue
+  const rows = new Map<number, [number, number]>()
+  for (let s = c.from; s <= c.to; s += 1)
+    for (let d = c.left; d <= c.right; d += 1) {
+      const [x, z] = c.at(s, d),
+        k = Math.floor(z / 10),
+        i = Math.floor(x / 10),
+        old = rows.get(k)
+      rows.set(k, old ? [Math.min(old[0], i), Math.max(old[1], i)] : [i, i])
+    }
+  for (const [k, [a, b]] of rows) {
+    // A square belongs to one patch only.
+    let from = a
+    for (let i = a; i <= b + 1; i++) {
+      const id = i + ',' + k
+      if (i <= b && !fine.has(id)) {
+        fine.add(id)
+        continue
+      }
+      if (i > from) creekPatches.push([from * 10, k * 10, i * 10, k * 10 + 10])
+      from = i + 1
+    }
+  }
+}
+export const refineCreek = (x: number, z: number) => {
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (fine.has(Math.floor(x / 10) + i + ',' + (Math.floor(z / 10) + j))) return true
+  return false
+}
+/** Soil kept out of the slab and the asphalt, a metre in from the walls. */
+export function creekSoil(x: number, z: number, dem: number) {
+  let y = dem
+  for (const c of creekStreets) {
+    if (!c.bridged || !c.near(x, z)) continue
+    const s = c.along(x, z),
+      d = c.across(x, z)
+    if (s < c.from || s > c.to || d < c.left + 0.4 || d > c.right - 0.4) continue
+    y = Math.min(y, c.height(s, d) - (c.over(s, d) ? 1 : 0.33))
+  }
+  return y
+}
+
+const stations = (a: number, b: number, step: number) => {
+  const n = Math.max(1, Math.ceil((b - a) / step))
+  return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n)
+}
+function bar(g: Batch, a: V, b: V, w: number, h: number, tint: number) {
+  const x = b[0] - a[0],
+    y = b[1] - a[1],
+    z = b[2] - a[2]
+  g.box(tint, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, w, h, Math.hypot(x, y, z) + 0.01, Math.atan2(x, z), -Math.atan2(y, Math.hypot(x, z)))
+}
+
+function draw(g: Batch, c: CreekStreet, taken: (x: number, z: number) => boolean) {
+  const at = (s: number, d: number, h: number): V => {
+    const [x, z] = c.at(s, d)
+    return [x, c.height(s, d) + h, z]
+  }
+  // The outer face of the fill, down into the bank, and the footway on it.
+  for (const side of [0, 1]) {
+    const out = side ? 1 : -1,
+      edge = side ? c.right : c.left,
+      wall = c.walls[side],
+      row = stations(c.from, c.to, 3)
+    for (let i = 1; i < row.length; i++) {
+      const [a, b] = [row[i - 1], row[i]],
+        m = (a + b) / 2
+      if (wall && b > wall[0] && a < wall[1] && !(c.bridged && a > c.start(edge) && b < c.stop(edge)))
+        bar(g, at(a, edge - out * 0.17, -c.clear / 2 - 0.9), at(b, edge - out * 0.17, -c.clear / 2 - 0.9), 0.34, c.clear + 1.9, cast)
+      const inner = (s: number) => c.middle(s) + out * (c.kerb + 0.35),
+        width = (edge - (inner(a) + inner(b)) / 2) * out
+      if (width < 0.5 || !wall || b < wall[0] || a > wall[1] || !c.rails[side] || taken(...c.at(m, (edge + inner(m)) / 2))) continue
+      bar(g, at(a, (edge + inner(a)) / 2, 0.03), at(b, (edge + inner(b)) / 2, 0.03), width, 0.23, walk)
+    }
+  }
+  if (!c.bridged) return
+  // The slab and its girders, cut to the slant of the abutments.
+  const lines = stations(c.left + 0.5, c.right - 0.5, 2.1)
+  for (const d of lines) {
+    const row = stations(c.start(d) - 0.3, c.stop(d) + 0.3, 8),
+      wide = (c.right - c.left - 1) / (lines.length - 1)
+    for (let i = 1; i < row.length; i++) {
+      bar(g, at(row[i - 1], d, -0.26), at(row[i], d, -0.26), wide + 0.02, 0.34, castShade)
+      if (c.clear > 2.6) bar(g, at(row[i - 1], d, -0.66), at(row[i], d, -0.66), 0.5, 0.5, castShade)
+    }
+  }
+  const middle = (c.left + c.right) / 2,
+    long = c.stop(middle) - c.start(middle),
+    deep = c.clear + 1.4
+  // Abutments, and a row of piers under each longer span.
+  const n = Math.round(long / 13)
+  for (let k = 0; k <= n; k++) {
+    const f = k / n,
+      s = (d: number) => c.start(d) + (c.stop(d) - c.start(d)) * f
+    if (k === 0 || k === n) {
+      const back = k ? 0.35 : -0.35
+      bar(g, at(s(c.left) + back, c.left, -deep / 2 - 0.12), at(s(c.right) + back, c.right, -deep / 2 - 0.12), 0.8, deep, cast)
+    } else if (c.passable) {
+      bar(g, at(s(c.left), c.left + 0.4, -0.95), at(s(c.right), c.right - 0.4, -0.95), 0.8, 0.55, cast)
+      for (const d of stations(c.left + 1.4, c.right - 1.4, 4.5)) {
+        const [x, y, z] = at(s(d), d, -0.9 - deep / 2)
+        g.cyl(cast, x, y, z, 0.36, deep, 0, 0, 10)
+      }
+    }
+  }
+  // Kerb beams and rails along both edges.
+  for (const side of [0, 1]) {
+    if (!c.rails[side]) continue
+    const edge = side ? c.right - 0.15 : c.left + 0.15,
+      a = c.start(edge),
+      b = c.stop(edge),
+      tint = c.name === 'E 8TH ST' ? white : dark,
+      row = stations(a, b, 2.4)
+    for (let i = 0; i < row.length; i++) {
+      g.box(tint, ...at(row[i], edge, 0.72), 0.07, 0.95, 0.07, 0)
+      if (!i) continue
+      bar(g, at(row[i - 1], edge, 0.02), at(row[i], edge, 0.02), 0.32, 0.5, cast)
+      for (const h of [0.5, 0.84, 1.18]) bar(g, at(row[i - 1], edge, h), at(row[i], edge, h), 0.06, 0.06, tint)
+    }
+  }
+}
+
+/** Every bridge, one group for each so that only those near are drawn. */
+export function creekStreetBridges(taken: (x: number, z: number) => boolean) {
+  return creekStreets.map((c) => {
+    const g = new Batch()
+    draw(g, c, taken)
+    const group = new T.Group()
+    group.name = 'Creek bridge ' + c.name
+    if (g.pos.length) group.add(g.mesh())
+    return group
+  })
+}

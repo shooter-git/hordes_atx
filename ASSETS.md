@@ -132,6 +132,8 @@ The [lake crossings](docs/river-bridges.md) use original procedural meshes, exis
 
 The [North Lamar underpass](docs/lamar-underpass.md) uses one original procedural model of about 15,600 triangles, fitted to 2017 USGS returns and checked against Mapillary photographs of December 2026 by aHS (CC BY-SA 4.0), which are not included. The painted walls are original designs, not the real mural.
 
+The [bridges over Waller and Shoal Creek](docs/creek-streets.md) are original procedural geometry fitted to 2017 USGS returns and compared with the City of Austin's 2025 aerial, which is not included. They add no image or texture.
+
 Triangle counts describe generated geometry before visibility culling unless otherwise noted. Original work stays under the project owner's control pending a license decision. Art direction, geometry and audio are still under review. [Credits](CREDITS.md) covers the source terms. [Polish](POLISH.md) tracks quality gaps.
 
 ## Guadalupe and Trinity
