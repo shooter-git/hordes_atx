@@ -177,7 +177,8 @@ def main():
         p = sh.Point(x, z)
         if slope.contains(p):
             q, r = front.distance(p), crest.distance(p)
-            return foot + (head - foot) * q / (q + r), 1
+            # The slope starts behind the front wall, or it would lift the track.
+            return TRACK if q < 3 else foot + (head - foot) * q / (q + r), 1
         d = infield.distance(p)
         if d < 6 and slope.distance(p) > d:
             return TRACK, 1 - d / 6
