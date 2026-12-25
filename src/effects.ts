@@ -38,6 +38,8 @@ const reports: Record<string, [number, number]> = {
 const blunt = new Set(['Baseball bat', 'Crowbar', 'Skateboard', 'Guitar', 'Sledgehammer', 'Shovel', 'Road sign', 'Cinder block'])
 // The two colours of a shell's stars.
 const sets = [[0xff3a2c, 0xffb347], [0x4a9bff, 0xe8f2ff], [0x54e070, 0xfff0a0], [0xc060ff, 0xff8ad0], [0xffc040, 0xfff0c8]]
+// How far beyond the muzzle its light stands, with nobody there.
+const stride = 1.4
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
 const wobble = (k: number) => (Math.random() - 0.5) * k
 
@@ -317,7 +319,8 @@ export class Effects extends T.Group {
     const quick = Math.min(1, this.heat)
     // Lit from a stride ahead: at the muzzle it would bleach the hands, which
     // have a small light of their own.
-    // Someone at arm's length would be bleached by it, so it stops short of them.
+    // Someone at arm's length would be bleached by it, so it stops short of them,
+    // and rises over the barrel the closer to the hands that leaves it.
     const light = at.clone()
     let glare = bright * (1 - 0.5 * quick)
     if (mine) {
@@ -327,7 +330,8 @@ export class Effects extends T.Group {
         const x = m.x - at.x, z = m.z - at.z, along = x * dir.x + z * dir.z
         if (along > 0) near = Math.min(near, Math.hypot(x, z))
       }
-      light.addScaledVector(dir, Math.min(1.4, Math.max(0, near - 1.5)))
+      const ahead = Math.min(stride, Math.max(0, near - 1.5)), lift = 0.35 * (1 - ahead / stride)
+      light.addScaledVector(dir, ahead).add(V(0, lift, 0).applyQuaternion(camera.quaternion))
       if (w.kind !== 'spread' && !flare) {
         // The round's own light, off the barrel toward what it is aimed at. What
         // the shooter sees of its path is nearly all in the first few metres.
@@ -336,7 +340,10 @@ export class Effects extends T.Group {
         if (long > 0.3) this.puffs.emit(0xffd08a, { ...at.clone().addScaledVector(way, 0.25 + long / 2), vx: way.x, vy: way.y, vz: way.z, size: 0.03, streak: long, life: 0.05, look: look.glow, mode: glow, alpha: 0.6 + 0.35 * this.night, r: 2, g: 2, b: 2 })
       }
       const gap = Math.max(0.3, near - at.distanceTo(light) - 0.25)
-      glare = Math.min(glare, 4.5 * gap * gap)
+      // Nor does it get any brighter on the hands, a little behind the muzzle,
+      // than it is with nobody near.
+      const reach = Math.hypot(ahead + 0.25, lift) / (stride + 0.25)
+      glare = Math.min(glare * reach ** 2, 4.5 * gap * gap)
     }
     this.flare(light, flare ? 0xff6a5a : 0xffb066, glare, 15 - 8 * quick)
     if (!mine) this.puffs.emit(0xffb866, { ...at, size: 0.3 + 0.02 * bright, life: 0.05, look: look.star, mode: glow, roll: turn(), r: 2, g: 2, b: 2 })
