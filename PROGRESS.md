@@ -1,5 +1,11 @@
 # Development log
 
+## Bridges over Waller and Shoal Creek
+
+- [Twenty-five streets](docs/creek-streets.md) now cross the creeks level on bridges. Each used to drop 1 to 5 m into the bed and climb out again.
+- Players and the infected cross above and, where there is room, below. Older saves are set on the bridges.
+- Levels are from the 2017 flight and the outlines were compared with the City's 2025 aerial. Girders, piers and railings are estimates.
+
 ## North Lamar under Third Street
 
 - North Lamar now drops between [retaining walls](docs/lamar-underpass.md) and passes under West Third Street, its footway and the railway. It was a shallow valley with both bridges missing.

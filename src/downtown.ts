@@ -129,6 +129,8 @@ import { bikewayBuilding, bikewayExterior } from './bikeway'
 import {crossesLanding,latticePaving,latticeClearance,replacesLattice} from './lattice'
 import {butlerJoin, riverDisplay} from './riverSurface'
 import {riverFor} from './riverPlan'
+import { creekPatches, creekSoil, creekStreetBridges, refineCreek } from './creekStreetBridges'
+import { byCreekStreet, keepOn, overCreek, walksBeside } from './creekStreets'
 import { shoalCrossings } from './shoalBridges'
 import { shoalDeck } from './shoalSpans'
 import { byLamar, isLamarSpan, isLamarWalk, lamarGrade } from './lamarPlan'
@@ -475,7 +477,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
           x+10*i+30>l && x+10*i<r && z+10*j+30>t && z+10*j<b)) ||
         (extension && (upperSoil(x+10*i+15,z+10*j+15,24)||refineSixth(x+10*i,z+10*j)||refineCedar(x+10*i,z+10*j)||refineFirstEast(x+10*i,z+10*j)||refineFirstRamp(x+10*i,z+10*j))) ||
         (t.step===10 && refineBank(x+10*i,z+10*j)) ||
-        (lamar && refineLamar(x+10*i,z+10*j)) ||
+        (lamar && (refineLamar(x+10*i,z+10*j) || refineCreek(x+10*i,z+10*j))) ||
         (freeway && refineAvenue(x+10*i,z+10*j)) ||
         (civic && x + 10 * i >= -640 && x + 10 * i <= -460 && z + 10 * j >= 150 && z + 10 * j <= 330) ||
         trail(c + i, r + j) ||
@@ -579,6 +581,13 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
       const [l,top,r,b]=patch
       if(x>=r||x+10*dx<=l||z>=b||z+10*dz<=top)continue
       coarse=gradePatch(m.geometry,coarse,patch,(a,b,dem)=>lamarSoil(a,b,dem,inLane(w,a,b)?.33:.085))
+      m.userData.fine=m.geometry.index
+      yield
+    }
+    if(lamar)for (const patch of creekPatches){
+      const [l,top,r,b]=patch
+      if(x>=r||x+10*dx<=l||z>=b||z+10*dz<=top)continue
+      coarse=gradePatch(m.geometry,coarse,patch,creekSoil)
       m.userData.fine=m.geometry.index
       yield
     }
@@ -874,7 +883,7 @@ export class Downtown extends T.Group {
       }
     yield
     for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !isLamarSpan(r) && !replacedSpan(r)) for (const part of freeway ? outsideFreeway(r) : [r]) cell(part.p[Math.floor(part.p.length / 2)]).roads.push(part)
-    const side = sideWalks((w.sidewalks ?? []).filter((r) => !isLamarWalk(r)))
+    const side = sideWalks((w.sidewalks ?? []).filter((r) => !isLamarWalk(r)).flatMap((r) => spans ? walksBeside(r) : [r]))
     yield
     const upper = upperWalks(side)
     yield
@@ -897,7 +906,7 @@ export class Downtown extends T.Group {
       const p=policePoint(u,v)
       cell(p).trees.push([...p,h,r,0])
     }
-    for (const t of w.trees ?? []) if (!(freeway && onFreeway(t[0], t[1])) && !(courts && clearedByCourts(t)) && keepCityTree(t) && !replacedTree(t) && !latticeClearance(t[0],t[1],4)) {
+    for (const t of w.trees ?? []) if (!(freeway && onFreeway(t[0], t[1])) && !(courts && clearedByCourts(t)) && keepCityTree(t) && !replacedTree(t) && !(spans && overCreek(t[0], t[1])) && !latticeClearance(t[0],t[1],4)) {
       const place=treeSize(t)
       // Separate surveyed tree centres from the gallery and end wall.
       if(place[0]> -750 && place[0]< -674 && place[1]>18 && place[1]<70){
@@ -1038,7 +1047,7 @@ export class Downtown extends T.Group {
     yield
     // Creek crossings extend far north of the lake streaming boundary.
     // Give each its own bounding sphere and keep it outside the lake group.
-    if (w.roads.some(isCreekSpan)) this.add(...creekCrossings(), ...shoalCrossings(), lamarUnderpass(asphalt))
+    if (w.roads.some(isCreekSpan)) this.add(...creekCrossings(), ...shoalCrossings(), lamarUnderpass(asphalt), ...creekStreetBridges((x, z) => inLane(w, x, z)))
     for (const p of w.creeks ?? []) this.road({ p, w: 4, foot: true }, water, water, water, false, true)
     const { group, surface, fills } = yield* terrain(w, water, (x, z) => grid(w, x, z))
     if (w.buildings.some((b) => b.landmark === 'capitol')) this.add(northCourt(this.ground).mesh())
@@ -1747,6 +1756,7 @@ export class Downtown extends T.Group {
         v = (Z - z) / len,
         bank = r.foot && r.bridge===undefined && (connection || (x>=-563&&x<=-490&&z>=1277&&z<1330) || byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
         landing = !water && r.foot && r.bridge === undefined && crossesLanding(x,z,u,v,len),
+        raised = !water && !r.foot && r.bridge === undefined && (byCreekStreet(x, z) || byCreekStreet(X, Z) || byCreekStreet((x + X) / 2, (z + Z) / 2)),
         lowerTurn = lowerTurnCut(r),
         divided = r.name==='W 12TH ST' && r.w<9 && (r.p[0][0]===-397.7 || r.p[0][0]===-501.4 || r.p[0][0]===-604.2 || r.p[0][0]===-708.4),
         eighthJoin = r.name === 'W 8TH ST' && x === -745.3 && z === 355.9,
@@ -1758,8 +1768,9 @@ export class Downtown extends T.Group {
         angle = Math.atan2(u, v),
         meet = water ? undefined : meeting(r, i)
       const pt = (a: number, b: number, offset = 0): V => {
-        const dx = x + u * a + v * b,
+        let dx = x + u * a + v * b,
           dz = z + v * a - u * b
+        if (raised) [dx, dz] = keepOn(dx, dz)
         const h = (r.bridge ?? (r.foot ? this.bank : this.ground)(dx, dz)) + (water ? 0.035 : r.foot ? 0.038 : meet ? 0.073 - 0.11 * meet.sunk(a) : 0.073) + offset
         return [dx, landing ? latticePaving(dx, dz, h) : h, dz]
       }

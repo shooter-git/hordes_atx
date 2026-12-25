@@ -1,0 +1,34 @@
+# The streets over the creeks
+
+Twenty-five streets cross Waller Creek and Shoal Creek on low bridges. The 10 m elevation raster has no bridges in it, so in the game each of these streets dropped 1 to 5 m into the creek and climbed out on the other side. They now run level, with walls, abutments, piers, rails and footways, and the creek passes below.
+
+| Creek | Streets |
+|---|---|
+| Waller | East Cesar Chavez, Third, Fourth, Eighth, Ninth, Tenth, Eleventh, Twelfth and Fifteenth (two roadways each), Eighteenth, Twenty-first and Twenty-fourth; Martin Luther King; Red River twice; Trinity; San Jacinto twice |
+| Shoal | West Ninth, Tenth, Twelfth and Twenty-fourth; North Lamar |
+
+- `src/creekStreets.ts` holds the levels, walls and rules for movement, from `src/data/creekStreets.json` (15 KB).
+- `src/creekStreetBridges.ts` draws the bridges. The street renderer lays its usual asphalt, kerbs and paint.
+- `src/creekWay.ts` finds the way round for the infected.
+
+## Where it comes from
+
+- **Levels, edges and slanted ends:** the 2017 USGS flight, which marks bridge decks apart from ground. `bench/creek-axes.ts` lists the streets that sink at a creek, and `pipeline/creek_streets.py` fits a deck to each.
+- **Whether they still stand:** all 25 were compared with the City's aerial of early 2025. All are there with the same outline except one: the bridge at East Fourth was widened about 5 m to the north for the new railway station, and is drawn that wide. Its ends on that side are read from the picture and approximate.
+- **Street photographs:** open ones from December 2026 show only East Eighth and East Cesar Chavez. At the others the newest are from 2016 to 2019, too old to rely on.
+- **Estimated:** girder depth, the number and place of piers, the pattern of the railings and the thickness of the walls.
+
+At East Twenty-fourth half of the bridge was closed for work in the 2025 aerial. What it looks like since is not known.
+
+## Movement
+
+- People, cars and the infected cross level. Where there is more than 2.1 m below the deck they can also walk or wade beneath. The lowest bridges have no way under until the creek beds are cut to their real depth.
+- Rails hold on the bridge itself. Beside the raised street next to it one can step off the edge.
+- Round each bridge lies a small field of steps for the infected, tried against the same walls and ground that stop a walker. It is laid out in short slices the first time one of them comes near.
+- Cars in an older save that stood in the dip are set on the bridge.
+
+## Still open
+
+- West Fifteenth crosses over North Lamar on a viaduct, and East Second is mapped over Waller Creek where there is no bridge. Both are pieces of their own.
+- The creeks are still flat ribbons on the grass.
+- The railway beside East Fourth is not there yet.

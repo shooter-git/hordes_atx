@@ -1,4 +1,5 @@
 import fit from './data/lamarGrade.json'
+import { hangs } from './creekStreets'
 import type { Point, Road } from './world'
 
 // North Lamar dips under West Third Street and the Union Pacific railway,
@@ -128,6 +129,7 @@ export function lamarBarrier(x: number, z: number, y: number, r: number) {
 
 /** Whether a piece of paving lies across one of the walls. */
 export function straddles(ring: Point[]) {
+  if (hangs(ring)) return true
   if (!ring.every(([x, z]) => byLamar(x, z))) return false
   const own = ring.map(([x, z]) => {
     const [s, d] = inLamar(x, z)
