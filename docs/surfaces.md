@@ -29,6 +29,15 @@ Low, and Medium on phones, compile the same materials without `FINE_DETAIL` (`fi
 
 A new material that uses `weatherGlsl`, `skyGlsl` or `townGlass` should be passed through `finish`, or it always draws the Low version. End a shared shader piece with a newline if its last line is a directive.
 
+## Changing skies
+
+A run turns through six kinds of day: clear, broken cloud, overcast, smoke, fog and storm. `src/skyMood.ts` holds a table of them and deals an order from a number kept with the run (`skies` in the state), so a saved game and everyone in a shared run have the same sky. Each lasts six and a half minutes and takes 70 seconds to turn into the next. Clear and broken cloud come up twice as often as the rest.
+
+- The palette by sun height still decides the light of the hour. A sky bends those colours and scales the sun, the fill light, the haze and the exposure.
+- Fog lies on the street and thins with height, so it can be seen from a rooftop or the air. It halves toward midday. Smoke and storms thicken the ordinary haze.
+- A storm brings rain (`src/rain.ts`, drawn on the graphics card around the camera, none under a roof or in a cabin) and wet streets, which dry over the next five and a half minutes.
+- A page opened with `debug` keeps the clear sky, so pictures and measurements can be compared. `atx.game.only = 'fog'` holds one sky, and `node bench/skies.mjs <dist> <out> High` pictures the same places under all six.
+
 ## What is estimated
 
 Colours and wear were judged by eye against photographs of downtown Austin on Wikimedia Commons, among them [Austin downtown](https://commons.wikimedia.org/wiki/File:Austin_downtown.jpg) and [Downtown Austin from Pfluger Pedestrian Bridge, October 2022](https://commons.wikimedia.org/wiki/File:Downtown_Austin_from_Pfluger_Pedestrian_Bridge,_October_2022.jpg). None was measured or copied. The place of each crack, patch, cover, leaf, rooftop unit and boarded window is invented, as is the species of a tree where the survey doesn't give one.

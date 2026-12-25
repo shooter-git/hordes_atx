@@ -346,16 +346,19 @@ test('an owner who steps away finds the run carried on, and comes back into it a
           t.frame(s, id, [], 1 / 60)
         }
     }
+    sim.state.skies = 7
     first.own(sim)
     second.follow(copy, first.run!)
     go(30)
     assert.deepEqual(Object.keys(copy.state.players).sort(), ['p1', 'p2'])
+    assert.equal(copy.state.skies, 7, 'friends stand under the same sky')
     Object.assign(sim.state.players.p1, { kills: 7, hp: 61 })
     go(30)
     // The owner's phone is put away: the other carries the run on.
     only('p2')
     go(30, [[second, copy, 'p2']])
     assert.ok(second.owns() && !copy.puppet && sim.puppet)
+    assert.equal(copy.state.skies, 7, 'and it stays over the run they carry on')
     assert.deepEqual(Object.keys(copy.state.players), ['p2'])
     // Back: in the other's run now, with what they had.
     only('p1', 'p2')
