@@ -148,6 +148,8 @@ type Rig = {
   size: number
   /** The lowest edge of the pack, from the chest. */
   pack: V3
+  /** How far the chest and what is worn on it come forward. */
+  front: Float32Array
   rests: { thigh: T.Quaternion[]; shin: T.Quaternion[]; upper: T.Quaternion[]; fore: T.Quaternion[]; foot: T.Quaternion[]; collar: V3[] }
 }
 type Built = { near?: Mesh; far: Mesh; rig: Rig }
@@ -272,6 +274,7 @@ function rigOf(e: Entry): Rig {
     fore: at[8].distanceTo(hands[1]),
     size: (thigh + shin + sole) / 0.972,
     pack: vec(),
+    front: new Float32Array(chestWide * chestTall).fill(9),
     build: { leg: thigh + shin, ankle: sole, ball, heel, half: at[9].x },
     rests: {
       thigh: side.map((i) => basis(way(at[5 + 4 * i], at[6 + 4 * i]), ahead, new T.Quaternion()).invert()),
@@ -299,10 +302,98 @@ function bodyFor(look: Look, small: boolean, role: string): Built {
       load = new T.Box3()
     for (let i = bare; i < whole; i++) load.expandByPoint(tmp.fromBufferAttribute(g.attributes.position, g.index!.getX(i)))
     b.rig.pack.set(0, load.min.y + 0.03, load.max.z - 0.03).sub(b.rig.at[1])
+    relief(b.far.geometry, b.rig)
   }
   // Phones never draw the full one, and never unpack it.
   if (!small) b.near ??= unpacked(file, who, who.full, look, role)
   return b
+}
+
+// The chest seen from ahead, as a grid of depths: what is carried against it lies
+// on the cloth, the straps and the vest, whoever wears them.
+const cell = 0.025,
+  chestWide = 24,
+  chestTall = 28,
+  chestFoot = -0.32
+function relief(g: T.BufferGeometry, { front, at }: Rig) {
+  const { position: p, skinIndex: j, skinWeight: w } = g.attributes,
+    index = g.index!,
+    a = [vec(), vec(), vec()],
+    c = vec()
+  for (let t = 0; t < index.count; t += 3) {
+    let trunk = 0
+    for (const k of [0, 1, 2]) {
+      const i = index.getX(t + k)
+      a[k].fromBufferAttribute(p, i).sub(at[1])
+      for (let b = 0; b < 4; b++) if ([1, 14, 16, 17].includes(j.getComponent(i, b))) trunk += w.getComponent(i, b) / 3
+    }
+    if (trunk < 0.7 || Math.min(a[0].z, a[1].z, a[2].z) > 0.02) continue
+    const n = Math.max(1, Math.ceil(Math.max(a[0].distanceTo(a[1]), a[1].distanceTo(a[2]), a[2].distanceTo(a[0])) / (cell * 0.7)))
+    for (let u = 0; u <= n; u++)
+      for (let v = 0; u + v <= n; v++) {
+        c.copy(a[0]).multiplyScalar(u / n).addScaledVector(a[1], v / n).addScaledVector(a[2], 1 - (u + v) / n)
+        const x = Math.floor(c.x / cell + chestWide / 2),
+          y = Math.floor((c.y - chestFoot) / cell)
+        if (x >= 0 && y >= 0 && x < chestWide && y < chestTall) front[y * chestWide + x] = Math.min(front[y * chestWide + x], c.z)
+      }
+  }
+}
+/** How deep a point stands in the chest, from the front, between the middles of the grid's cells. */
+function sunk({ front }: Rig, x: number, y: number, z: number) {
+  const v = (y - chestFoot) / cell - 0.5
+  if (z < -0.32 || v < 0 || v >= chestTall - 1) return 0
+  const u = clamp(x / cell + chestWide / 2 - 0.5, 0, chestWide - 1.001),
+    i = Math.floor(u),
+    k = Math.floor(v),
+    n = k * chestWide + i,
+    right = u - i,
+    up = v - k
+  return (
+    (1 - up) * ((1 - right) * clamp(z - front[n], 0, 0.2) + right * clamp(z - front[n + 1], 0, 0.2)) +
+    up * ((1 - right) * clamp(z - front[n + chestWide], 0, 0.2) + right * clamp(z - front[n + chestWide + 1], 0, 0.2))
+  )
+}
+// The outline of a weapon in steps along its longest side: what has to be kept
+// out of a chest and above a car's door.
+const outlines = new Map<string, V3[]>()
+function outline(name: string) {
+  let o = outlines.get(name)
+  const g = !o && whole(name)
+  if (o || !g) return o ?? []
+  g.computeBoundingBox()
+  const { min, max } = g.boundingBox!,
+    axis = max.y - min.y > max.z - min.z ? 'y' : 'z',
+    across = axis === 'y' ? 'z' : 'y',
+    p = g.attributes.position,
+    index = g.index!,
+    a = [vec(), vec(), vec()],
+    c = vec(),
+    steps = 24,
+    low = new Array<number>(steps).fill(9),
+    high = new Array<number>(steps).fill(-9),
+    half = new Array<number>(steps).fill(0)
+  for (let t = 0; t < index.count; t += 3) {
+    for (const k of [0, 1, 2]) a[k].fromBufferAttribute(p, index.getX(t + k))
+    for (let u = 0; u <= 6; u++)
+      for (let v = 0; u + v <= 6; v++) {
+        c.copy(a[0]).multiplyScalar(u / 6).addScaledVector(a[1], v / 6).addScaledVector(a[2], 1 - (u + v) / 6)
+        const i = Math.min(steps - 1, Math.floor(((c[axis] - min[axis]) / (max[axis] - min[axis])) * steps))
+        low[i] = Math.min(low[i], c[across])
+        high[i] = Math.max(high[i], c[across])
+        half[i] = Math.max(half[i], Math.abs(c.x))
+      }
+  }
+  outlines.set(name, (o = []))
+  for (let i = 0; i < steps; i++)
+    if (high[i] >= low[i])
+      for (const side of [-1, 1])
+        for (const n of [low[i], high[i]]) {
+          const q = vec(side * half[i])
+          q[axis] = min[axis] + ((i + 0.5) / steps) * (max[axis] - min[axis])
+          q[across] = n
+          o.push(q)
+        }
+  return o
 }
 
 // ---- Hands seen from outside ----
@@ -529,6 +620,10 @@ const raised = (name: string): Six => {
   return [0.24, -0.3, -0.3, -0.1, 0.15, -0.05]
 }
 // Clubs, from between the shoulders: on the shoulder or hanging, and at a run.
+// What has a head on a long handle goes across the body, one hand well up toward
+// the head and the other near the end: metres along it from the grip of a swing.
+const spread: Record<string, [left: number, right: number]> = { 'Fire axe': [-0.13, 0.25], Sledgehammer: [-0.14, 0.24], Shovel: [-0.18, 0.2], 'Road sign': [-0.17, 0.1] }
+const crossed = stance({ p: [-0.02, -0.4, -0.29], d: [0.62, 0.78, -0.05], e: [0.25, -0.2, -1] })
 const slung = stance({ p: [0.15, -0.25, -0.265], d: [0.05, 0.74, 0.67], e: [1, 0, 0] }),
   ported = stance({ p: [0.12, -0.42, -0.24], d: [-0.5, 0.84, -0.12], e: [-0.8, -0.5, -0.1] }),
   hung = stance({ p: [0.255, -0.5, -0.1], d: [-0.05, -0.42, -0.9], e: [0, -0.9, 0.42] }),
@@ -567,7 +662,7 @@ export type Scene = {
   level: number
   floor: (x: number, z: number) => number
   /** Where the friend is whom they are helping: the middle of the chest, and whether that friend is down. */
-  friend?: { at: V3; down: boolean }
+  friend?: { at: V3; down: boolean; yaw?: number }
   /** What they ride in, and how it is drawn. */
   craft?: Vehicle
   model?: T.Object3D
@@ -610,6 +705,8 @@ export class Survivor extends T.Group {
   private tend = 0
   private kneel = 0
   private low = 0
+  // From which side of them, and how far their own yaw is from it.
+  private bearing = 0
   private friend = vec(0, 0.4, -0.7)
   private time = 0
   private breath = 0
@@ -619,6 +716,17 @@ export class Survivor extends T.Group {
   private was = ''
   private poles = [vec(-0.6, -1, 0.3), vec(0.6, -1, 0.3)]
   private pull = vec()
+  // Put by in the air, 0 to 1, and how far a weapon is held off the chest it would sink into.
+  private put = 0
+  private off = 0
+  // Where each hand has slid to along a handle, and round it.
+  private along = [0, 0]
+  private twist = [0, 0]
+  // The window they shoot from: its corners in the vehicle's own space, and
+  // where the figure sits in that.
+  private door?: { lo: readonly number[]; hi: readonly number[]; side: number; at: V3; round: number }
+  /** The neck as drawn. */
+  private readonly nape = vec()
   /** What touches the ground besides a foot that stands: where, and how wide against a sole. */
   readonly touches = Array.from({ length: 4 }, () => ({ at: vec(), wide: 0 }))
   /** The middle of the chest, in the street. */
@@ -657,6 +765,7 @@ export class Survivor extends T.Group {
     this.role = p.role
     const made = bodyFor(this.look, small, this.role)
     this.rig = made.rig
+    this.nape.copy(made.rig.off[2]).multiplyScalar(1 - (this.look.neck ?? 0) / made.rig.off[2].length())
     this.gait = new Gait(made.rig.build)
     this.seen = { ...p }
     this.pitch = p.pitch
@@ -708,19 +817,34 @@ export class Survivor extends T.Group {
     const seated = mode === 'drive' || mode === 'bench',
       seatedYaw = mode === 'drive' || wing ? craft!.yaw : undefined
     if (!down && !this.fallen) this.lying = p.yaw
-    const yaw = seatedYaw ?? (down ? this.lying : this.lying + turn(p.yaw - this.lying) * (1 - ease(this.fallen / 0.84)))
+    let yaw = seatedYaw ?? (down ? this.lying : this.lying + turn(p.yaw - this.lying) * (1 - ease(this.fallen / 0.84)))
     if (mode !== this.was) {
       this.was = mode
       this.gait.reset({ x: p.x, y: s.level, z: p.z, yaw, dt, floor: s.floor })
     }
     const tending = !!p.helping && mode === 'foot'
-    this.tend = clamp(this.tend + (tending ? dt : -dt) / 0.45, 0, 1)
+    // Help reaches two metres and arms do not: they are seen to step up close, to
+    // the side of someone on the ground, clear of the legs and of the pack.
+    let near = 0
+    if (tending && s.friend) {
+      const { at, down: flat, yaw: facing = 0 } = s.friend,
+        dx = p.x - at.x,
+        dz = p.z - at.z,
+        d = Math.hypot(dx, dz),
+        from = turn((d > 0.05 ? Math.atan2(dx, -dz) : p.yaw + Math.PI) - facing)
+      const to = flat ? (from < 0 ? -1 : 1) * clamp(Math.abs(from), 0.95, 1.7) : from
+      if (!this.tend) this.bearing = to
+      this.bearing += turn(to - this.bearing) * (1 - Math.exp(-dt * 6))
+      near = Math.hypot(at.x + Math.sin(facing + this.bearing) * beside - p.x, at.z - Math.cos(facing + this.bearing) * beside - p.z)
+      this.low = damp(this.low, flat ? 1 : 0, 8, dt)
+    }
+    this.tend = clamp(this.tend + (tending ? dt : -dt) / Math.max(0.45, near / 3), 0, 1)
     const tend = ease(this.tend)
-    if (tending && s.friend) this.low = damp(this.low, s.friend.down ? 1 : 0, 8, dt)
     // On one knee once they have got there.
     this.kneel = clamp(this.kneel + (tending && s.friend?.down !== false && this.gait.speed < 0.9 ? dt : -dt) / 0.5, 0, 1)
     const kneel = ease(this.kneel)
-    const gaze = turn(p.yaw - yaw)
+    if (tend && s.friend && mode === 'foot') yaw += turn((s.friend.yaw ?? 0) + this.bearing + Math.PI - yaw) * tend
+    const gaze = turn(p.yaw - yaw) * (1 - tend)
 
     // Snapshots come ten times a second: let the clock of a reload run between.
     const seen = this.seen,
@@ -737,12 +861,8 @@ export class Survivor extends T.Group {
       spot = { ...p, x: eye.x - 0.1 * Math.sin(p.yaw), z: eye.z + 0.1 * Math.cos(p.yaw) }
     }
     if (tend && s.friend && mode === 'foot') {
-      // Help reaches two metres and arms do not: they are seen to step up close.
-      const dx = s.friend.at.x - p.x,
-        dz = s.friend.at.z - p.z,
-        d = Math.hypot(dx, dz) || 1,
-        step = clamp(d - 0.74, 0, 0.7) * tend
-      spot = { ...p, x: p.x + (dx / d) * step, z: p.z + (dz / d) * step }
+      const { at, yaw: facing = 0 } = s.friend
+      spot = { ...p, x: lerp(p.x, at.x + Math.sin(facing + this.bearing) * beside, tend), z: lerp(p.z, at.z - Math.cos(facing + this.bearing) * beside, tend) }
     }
     const flying = mode === 'foot' && !!p.vy && p.y > s.level + 0.02
     const base = flying || !afoot || p.y - s.level > 0.5 ? p.y : s.level
@@ -752,9 +872,12 @@ export class Survivor extends T.Group {
       swing = afoot ? g.swing : 0
 
     // ---- The weapon, as its owner feels it ----
-    const stowed = mode === 'drive' ? 1 : tend ? tend : wing ? 1 - clamp(((craft!.wing!.out ?? 0) - 0.36) / 0.64, 0, 1) : 0
     const arms = this.arms,
-      h = arms.handling
+      h = arms.handling,
+      using = p.aim || p.reload > 0 || h.since < 0.9 || !!h.swing?.active
+    // Falling, the arms steer, and under a canopy they are on its lines.
+    this.put = clamp(this.put + ((mode === 'fall' || mode === 'hang') && !using ? dt : -dt) / 0.4, 0, 1)
+    const stowed = mode === 'drive' ? 1 : tend ? tend : this.put ? ease(this.put) : wing ? 1 - clamp(((craft!.wing!.out ?? 0) - 0.36) / 0.64, 0, 1) : 0
     arms.stowed = 0
     const lent = { ...seen, vehicle: '', hp: 1, aim: seen.aim && !down } as Player
     arms.update(lent, dt, s.events)
@@ -763,9 +886,10 @@ export class Survivor extends T.Group {
     this.sight += clamp(h.aim - this.sight, -dt / 0.3, dt / 0.36)
     const a = this.sight * this.sight * (3 - 2 * this.sight),
       club = !!styles[name],
+      both = spread[name],
       toss = thrown(weapons[name]),
       pair = name === 'Propane tank' || name === 'Cinder block'
-    const busy = bench || p.aim || p.reload > 0 || h.since < 0.9 || !!h.swing?.active,
+    const busy = bench || using,
       ahead = busy ? 1 : afoot && g.speed > 5.6 ? 0.3 : 0
     // Word of a shot comes with the shot: up with it at once.
     this.eager = this.eager < ahead ? Math.min(ahead, this.eager + dt / (h.since < 0.12 && !toss && !club ? 0.05 : 0.28)) : Math.max(ahead, this.eager - dt / 0.6)
@@ -794,22 +918,44 @@ export class Survivor extends T.Group {
       // Hips to the front of the vehicle, the back turning to where they look;
       // past what a back can do they come round on the seat.
       const [ahead = 0, height = 0.6, aside = 0] = s.seat ?? [],
-        round = turn(p.yaw - (craft?.yaw ?? p.yaw))
+        wall = Math.sign(aside) || 1,
+        panes = craft && cabined(craft, p) ? panesOf(craft.name) : undefined,
+        own = panes?.[windowOf(panes, berthOf(craft!, p)!.at[0], aside)]
+      let round = turn(p.yaw - (craft?.yaw ?? p.yaw)),
+        x = aside,
+        z = 0.06 - ahead
+      if (own) {
+        // Shooting out, they sit back from their window, for the hands to stay
+        // inside, and lean to where the barrel goes out between its pillars.
+        const beam = Math.max(0.35, Math.sin(round) * wall),
+          out = smoothstep(Math.sin(round) * wall, 0.15, 0.9),
+          skin = Math.max(Math.abs(own.lo[0]), Math.abs(own.hi[0]))
+        x -= wall * out * lerp(0.17, 0.06, smoothstep(-Math.cos(round), 0.1, 0.6))
+        const room = skin - Math.abs(x),
+          // What they hold is to the right of them.
+          right = clamp(this.palm.x, 0, 0.26) * Math.sin(round),
+          along = (room * -Math.cos(round)) / beam + right,
+          [front, rear] = [own.lo[2], own.hi[2]]
+        z += smoothstep(Math.sin(round) * wall, 0, 0.8) * clamp(clamp(z, Math.min(front + 0.2 - along, rear), Math.max(rear - 0.2 - along, front + 0.24)) - z, -0.42, 0.05)
+        // Nobody shoots through their own car: as far round as the window lets them.
+        const most = Math.PI / 2 + Math.atan2(rear - 0.15 - z - right, room),
+          least = Math.PI / 2 - Math.atan2(z + right - front - 0.05, room),
+          to = round * wall
+        if (out) round = wall * lerp(to, clamp(to, Math.min(least, 1.2), Math.max(most, 1.75)), out)
+      }
       sit = 1
       hipY = 0.1
       hipTurn = this.settled = clamp(-round, -1.1, 1.1)
       // Beside a wall the legs stay ahead of them, however far the hips come round.
       if (cabined(craft, p)) {
-        const wall = Math.sign(aside)
         this.settled = -round + wall * clamp(wall * (round + hipTurn), -0.9, 0.04)
       }
+      this.door = undefined
       if (craft) {
-        // Shooting out, they lean to the middle of their window, clear of its pillars,
-        // and duck a little: the roof is lower there.
-        const panes = cabined(craft, p) ? panesOf(craft.name) : undefined,
-          own = panes?.[windowOf(panes, berthOf(craft, p)!.at[0], aside)],
-          middle = own ? clamp((own.lo[2] + own.hi[2]) / 2 + ahead - 0.06, -0.19, 0.19) * smoothstep(Math.sin(round) * Math.sign(aside), 0.2, 0.9) : 0
-        this.place(s, craft, aside, height - 0.4 * Math.abs(middle), -ahead + 0.06 + middle)
+        // They duck a little: the roof is lower at the sides.
+        const at = tmp.set(x, height - 0.4 * Math.min(0.19, Math.abs(z - 0.06 + ahead)), z)
+        if (own) this.door = { lo: own.lo, hi: own.hi, side: wall, at: at.clone(), round: -round }
+        this.place(s, craft, at.x, at.y, at.z)
         if (!s.model) this.rotation.set(0, -craft.yaw, 0, 'YXZ')
         this.quaternion.multiply(R.setFromAxisAngle(upward, -round))
       }
@@ -825,9 +971,9 @@ export class Survivor extends T.Group {
         s.model.userData.manned = true
       }
     } else if (mode === 'fall') {
-      tip = -1.1
       hipY = 1.02
     }
+    if (mode !== 'bench') this.door = undefined
     if (kneel) {
       hipY = lerp(hipY, 0.53 * size, kneel)
       hipZ = 0.05 * kneel
@@ -837,11 +983,12 @@ export class Survivor extends T.Group {
     // The knees go first, then the whole of them, forward and a little to one side.
     const t = this.fallen,
       buckle = ease(t / 0.42),
-      drop = ease((t - 0.2) / 0.62)
+      // Hurt, they are on one knee before they sit back, and again on the way up.
+      drop = ease(this.back ? (t - 0.3) / 0.54 : (t - 0.2) / 0.62)
     if (t) {
-      hipY = lerp(lerp(hipY, 0.5 * size, buckle), this.back ? 0.125 : 0.135, drop)
-      hipZ = this.back ? lerp(0.2 * buckle, 0.34, drop) : lerp(-0.06 * buckle, 0.12, drop)
-      tip = this.back ? lerp(1, 0.34, this.hurt) * drop - 0.3 * buckle * (1 - drop) : -1.42 * drop
+      hipY = lerp(lerp(hipY, (this.back ? 0.53 : 0.5) * size, buckle), this.back ? 0.125 : 0.135, drop)
+      hipZ = this.back ? lerp(0.05 * buckle, 0.34, drop) : lerp(-0.06 * buckle, 0.12, drop)
+      tip = this.back ? lerp(1, 0.34, this.hurt) * drop - 0.2 * buckle * (1 - drop) : -1.42 * drop
     }
     // Lying back, still with it: what is left of the strength, and of the pose.
     const alive = this.back * this.hurt * drop
@@ -893,7 +1040,7 @@ export class Survivor extends T.Group {
     const surge = afoot ? clamp(g.surge * 0.02, -0.17, 0.2) : 0,
       bank = afoot ? clamp(g.sway * 0.016, -0.15, 0.15) : 0
     const weak = afoot && !down ? 0.09 * (1 - smoothstep(p.hp, 12, 45)) : 0
-    const lean = -0.03 - 0.23 * run * (g.ahead >= 0 ? 1 : 0.2) - 0.07 * a - 0.06 * up + kick + 0.006 * breath + (sit ? 0.07 * sit : 0) + g.dipped * 0.9 - surge + bow - weak - 0.34 * kneel - 0.1 * tend
+    const lean = -0.03 - 0.23 * run * (g.ahead >= 0 ? 1 : 0.2) - 0.07 * a - 0.06 * up + kick + 0.006 * breath + (sit ? 0.07 * sit : 0) + g.dipped * 0.9 - surge + bow - weak - 0.2 * kneel - 0.1 * tend
     const nod = this.pitch
     // Back under what is lifted over the head, and down with it; back and through with a throw.
     const heave = club ? stoop : toss && !pair ? clamp(h.position.z + 0.433, -0.2, 0.3) * 0.7 : 0
@@ -902,15 +1049,29 @@ export class Survivor extends T.Group {
     const pelvis = spots[0].set(-lerp(0.02, 0.012, run) * over + 0.022 * lounge, hipY - 0.006 * Math.abs(lounge) + 0.12 * sag - give * (afoot ? 1 : 0), hipZ - 0.1 * give)
     const f = drop
     turns[0].setFromEuler(E.set(tip + lean * 0.35 * (1 - f) + (sit ? 0.12 * sit : 0) - 0.12 * buckle * (1 - f), -hips + (this.back ? 0.1 : 0.25) * f, (0.05 * swing * (1 - run) - 0.045 * lounge - bank * 0.6) * (1 - f) + (this.back ? 0.05 : 0.16) * f, 'YXZ'))
-    turns[1].setFromEuler(E.set((tip + lean + heave + nod * lerp(0.28, 0.4, a)) * (1 - f) - (this.back ? 0.2 : 0.42) * buckle * (1 - f) + (this.back ? lerp(1.2, 0.4, this.hurt) + 0.012 * breath * this.hurt : -1.5) * f, -chestYaw * (1 - f) + (this.back ? 0.12 : 0.32) * f, (clamp(g.aside, -5, 5) * -0.01 - bank - lerp(0.02, 0.04, run) * over * freely + 0.03 * lounge) * (1 - f) + 0.06 * f, 'YXZ'))
+    turns[1].setFromEuler(E.set((tip + lean + heave + nod * lerp(0.28, 0.4, a)) * (1 - f) - (this.back ? 0.2 : 0.42) * buckle * (1 - f) + (this.back ? lerp(1.2, 0.5, this.hurt) + 0.012 * breath * this.hurt : -1.5) * f, -chestYaw * (1 - f) + (this.back ? 0.12 : 0.32) * f, (clamp(g.aside, -5, 5) * -0.01 - bank - lerp(0.02, 0.04, run) * over * freely + 0.03 * lounge) * (1 - f) + (0.06 + 0.14 * alive) * f, 'YXZ'))
+    if (mode === 'fall') {
+      // Belly to the ground and hollow-backed, as a jumper falls: the hips lowest.
+      turns[0].setFromEuler(E.set(-1.5, 0, 0.03 * Math.sin(this.time * 1.9), 'YXZ'))
+      turns[1].setFromEuler(E.set(-1.16 + 0.12 * nod, 0, 0.05 * Math.sin(this.time * 1.9 + 0.6), 'YXZ'))
+    }
     turns[14].slerpQuaternions(turns[0], turns[1], 0.5)
     const tuck = longer && !club && name !== 'Compound bow' ? a : 0
-    const gazed = clamp(nod, -1.2, 1.2) * 0.92
+    let gazed = clamp(nod, -1.2, 1.2) * 0.92,
+      sidelong = 0
+    if (tend) {
+      // On what the hands are doing.
+      const to = tmp.copy(this.friend).sub(tmp2.set(0, hipY + 0.62 * size, hipZ - 0.2 * kneel)),
+        down = clamp(Math.atan2(to.y + 0.08, Math.hypot(to.x, to.z)), -0.95, 0.2)
+      gazed = lerp(gazed, down + 0.25 * kneel, tend)
+      sidelong = clamp(Math.atan2(to.x, -to.z), -0.6, 0.6) * tend
+    }
+    if (mode === 'fall') gazed = clamp(-0.4 + 0.7 * nod, -1, 0.1)
     this.watch(dt, this.rest * (1 - a), busy)
     const [aside, above] = this.glance
-    turns[2].setFromEuler(E.set(lerp(gazed - 0.06 * tuck - 0.7 * bow + 0.006 * breath - 0.25 * weak + 0.35 * above * this.rest - 0.42 * this.labour - 0.25 * kneel, this.back ? lerp(1.3, 0.04 + 0.6 * clamp(nod, -0.6, 0.6), this.hurt) : -1.35, f) - 0.35 * buckle * (1 - f), -clamp(gaze, -1.2, 1.2) * (1 - f + 0.9 * alive) + 0.2 * sway - 0.75 * aside * this.rest - 0.12 * this.labour + (this.back ? 0.7 * (1 - this.hurt) : 1.15) * f, -0.13 * tuck - 0.008 * over * freely - bank * 0.35 - 0.3 * wrench - 0.02 * lounge, 'YXZ'))
+    turns[2].setFromEuler(E.set(lerp(gazed - 0.06 * tuck - 0.7 * bow + 0.006 * breath - 0.25 * weak + 0.35 * above * this.rest - 0.42 * this.labour - 0.25 * kneel, this.back ? lerp(1.3, 0.04 + 0.6 * clamp(nod, -0.6, 0.6), this.hurt) : -1.35, f) - 0.35 * buckle * (1 - f), -(clamp(gaze, -1.2, 1.2) + sidelong) * (1 - f + 0.9 * alive) + 0.2 * sway - 0.75 * aside * this.rest - 0.12 * this.labour + (this.back ? 0.7 * (1 - this.hurt) : 1.15) * f, -0.13 * tuck - 0.008 * over * freely - bank * 0.35 - 0.3 * wrench - 0.02 * lounge, 'YXZ'))
     turns[15].slerpQuaternions(turns[1], turns[2], 0.45)
-    for (const i of [14, 1, 15, 2, 16, 17]) spots[i].copy(body.off[i]).applyQuaternion(turns[parents[i]]).add(spots[parents[i]])
+    for (const i of [14, 1, 15, 2, 16, 17]) spots[i].copy(i === 2 ? this.nape : body.off[i]).applyQuaternion(turns[parents[i]]).add(spots[parents[i]])
     void pelvis
     if (this.back && f) {
       // The pack is under them: it stays on the ground and they rest on it.
@@ -960,8 +1121,8 @@ export class Survivor extends T.Group {
       }
     } else if (club) {
       const one = styles[name].hands === 1,
-        calm = one ? hung : slung,
-        moved = one ? pumped : ported,
+        calm = one ? hung : both ? crossed : slung,
+        moved = one ? pumped : both ? crossed : ported,
         easy = 1 - up,
         beat = swing * lerp(0.1, 0.2, run)
       inhand.copy(h.position).applyQuaternion(line).add(eye)
@@ -980,14 +1141,13 @@ export class Survivor extends T.Group {
         for (const i of [0, 1]) {
           const hand = arms.hand(i ? 1 : -1),
             w = hand.geometry.userData.wrist as Wrist | undefined
-          if (!hand.visible || !w) continue
-          cuff.add(tmp5.copy(w.axis).applyQuaternion(hand.quaternion).applyQuaternion(lie))
-          arm.add(tmp5.copy(body.at[4 + 4 * i]).setY(body.at[1].y - 0.12).sub(body.at[1]).applyQuaternion(turns[1]).add(spots[1]).sub(rest))
+          // One that is elsewhere has no say.
+          const say = i ? 1 : this.hold[0]
+          if (!hand.visible || !w || both || !say) continue
+          cuff.add(tmp5.copy(w.axis).applyQuaternion(hand.quaternion).applyQuaternion(lie).multiplyScalar(say))
+          arm.addScaledVector(tmp5.copy(body.at[4 + 4 * i]).setY(body.at[1].y - 0.12).sub(body.at[1]).applyQuaternion(turns[1]).add(spots[1]).sub(rest), say)
         }
-        cuff.addScaledVector(shaft, -cuff.dot(shaft)).normalize()
-        arm.addScaledVector(shaft, -arm.dot(shaft)).normalize()
-        const roll = Math.atan2(tmp5.crossVectors(cuff, arm).dot(shaft), cuff.dot(arm))
-        lie.premultiply(R.setFromAxisAngle(shaft, roll))
+        if (!both) lie.premultiply(R.setFromAxisAngle(shaft, about(shaft, cuff, arm)))
         held.slerp(lie, easy)
       }
     } else {
@@ -1005,6 +1165,29 @@ export class Survivor extends T.Group {
       inhand.applyQuaternion(line).add(eye)
       held.premultiply(line)
     }
+    // Against the chest, not in it: what leans on the shoulder goes up onto it,
+    // the rest forward.
+    let sunken = 0
+    if (!stowed && !t && s.away < 30 && (hold?.stock || club)) {
+      const over = club && !both && styles[name].hands > 1 ? 1 - dash : 0,
+        way = tmp4.set(0, over, over - 1).normalize()
+      R.copy(turns[1]).invert()
+      const at = tmp3.copy(inhand).sub(spots[1]).applyQuaternion(R),
+        lies = Q.multiplyQuaternions(R, held),
+        points = outline(name)
+      points.forEach((q, i) => (traced[i] ??= vec()).copy(q).applyQuaternion(lies).add(at))
+      // Straight ahead, the second time is for what lies between two cells.
+      for (let n = 0; n < (over ? 3 : 2); n++) {
+        let deep = 0
+        for (let i = 0; i < points.length; i++) deep = Math.max(deep, sunk(body, traced[i].x, traced[i].y + way.y * sunken, traced[i].z + way.z * sunken))
+        if (deep < 0.002) break
+        sunken += deep
+      }
+      // And a little more: the shoulder comes forward with the arm.
+      if (sunken) sunken += 0.015
+      this.off = Math.max(Math.min(sunken, 0.16), damp(this.off, sunken, 10, dt))
+      inhand.add(tmp2.copy(way).multiplyScalar(this.off * (1 - 0.6 * a)).applyQuaternion(turns[1]))
+    } else this.off = damp(this.off, 0, 10, dt)
     if (stowed) {
       inhand.y -= 0.45 * stowed
       held.multiply(Q.setFromEuler(E.set(-0.9 * stowed, 0, 0)))
@@ -1013,19 +1196,21 @@ export class Survivor extends T.Group {
     const crane = at.crane.set(0, 0, 0)
     if (hold?.stock && a && !down) {
       crane.copy(stay.position).negate().applyQuaternion(R.copy(stay.quaternion).invert()).applyQuaternion(held).add(inhand).add(tmp.set(-0.03, 0.016, 0.02).applyQuaternion(line)).sub(eye).multiplyScalar(a).clampLength(0, 0.085)
-      const neck = tmp.copy(body.off[2]).applyQuaternion(turns[15]),
+      const neck = tmp.copy(this.nape).applyQuaternion(turns[15]),
         to = tmp2.copy(neck).add(crane)
       turns[15].premultiply(Q.identity().slerp(R.setFromUnitVectors(neck.clone().normalize(), tmp3.copy(to).normalize()), 0.8))
-      crane.copy(to).sub(tmp.copy(body.off[2]).applyQuaternion(turns[15])).clampLength(0, 0.03)
-      spots[2].copy(body.off[2]).applyQuaternion(turns[15]).add(spots[15]).add(crane)
+      crane.copy(to).sub(tmp.copy(this.nape).applyQuaternion(turns[15])).clampLength(0, 0.03)
+      spots[2].copy(this.nape).applyQuaternion(turns[15]).add(spots[15]).add(crane)
     }
-    this.body.skeleton.bones[2].position.copy(body.off[2]).add(crane.applyQuaternion(R.copy(turns[15]).invert()))
+    this.body.skeleton.bones[2].position.copy(this.nape).add(crane.applyQuaternion(R.copy(turns[15]).invert()))
     this.face(aside, above, breath, f - alive)
     // Something else in the hand starts where the hand was, not where the first
     // person's comes up from. And word of a reload comes when it is already a
     // tenth of a second old: from where the weapon was, too.
     const working = h.work.leftFree > 0 || h.work.rightFree > 0,
       other = name !== this.had
+    // In a car a bow lies flat, over the door.
+    if (this.door && name === 'Compound bow') held.multiply(R.setFromAxisAngle(onward, 1.3 * (1 - a)))
     const palm = at.palm.copy(arms.hand(1).position).applyQuaternion(held).add(inhand)
     const fade = Math.exp(-dt * 9)
     this.shift.multiplyScalar(fade)
@@ -1051,11 +1236,23 @@ export class Survivor extends T.Group {
       const i = side < 0 ? 0 : 1,
         glove = arms.hand(side)
       // Getting up, they use them, until the weapon is back.
-      const free = stowed > 0.5 || !glove.visible || down || t > 0.3 || (side < 0 && hold === short && dash > 0.4 && !busy)
+      const free = stowed > 0.5 || !glove.visible || down || t > 0.3 || (side < 0 && hold === short && dash > 0.4 && !busy) || (side < 0 && club && !both && dash < 0.4 && !busy)
       this.hold[i] = clamp(this.hold[i] + (free ? -dt : dt) * 3.8, 0, 1)
       const goal = goals[i]
-      goal.q.copy(held).multiply(glove.quaternion)
-      goal.p.copy(glove.position).applyQuaternion(held).add(inhand)
+      if (both) {
+        // Along the handle to where it is carried, the wrist following the forearm round it.
+        const w = glove.geometry.userData.wrist as Wrist | undefined,
+          shaft = tmp2.set(0, 1, 0).applyQuaternion(held)
+        this.along[i] = both[i] * (1 - up)
+        goal.p.copy(glove.position).setY(glove.position.y + this.along[i]).applyQuaternion(held).add(inhand)
+        const to = w ? about(shaft, tmp3.copy(w.axis).applyQuaternion(glove.quaternion).applyQuaternion(held), tmp4.copy(body.at[4 + 4 * i]).setY(body.at[1].y - 0.1).sub(body.at[1]).applyQuaternion(turns[1]).add(spots[1]).sub(goal.p)) : 0
+        this.twist[i] = damp(this.twist[i], clamp(to, -2.2, 2.2) * (1 - up), 16, dt)
+      } else this.along[i] = this.twist[i] = 0
+      Q.setFromAxisAngle(upward, this.twist[i])
+      goal.q.copy(held).multiply(Q).multiply(glove.quaternion)
+      goal.p.copy(glove.position).applyQuaternion(Q)
+      goal.p.y += this.along[i]
+      goal.p.applyQuaternion(held).add(inhand)
       const fist = this.fists[i]
       if (glove.visible || !fist.geometry.userData.wrist) fist.geometry = glove.geometry
       // The hand that works a reload was made for an eye above it: from outside
@@ -1088,8 +1285,31 @@ export class Survivor extends T.Group {
     }
     // An arm is only so long: what is out of reach comes nearer.
     this.pull.multiplyScalar(Math.exp(-dt * 14))
+    const points = this.door && !stowed ? outline(name) : []
+    points.forEach((q, i) => this.inCraft((traced[i] ??= vec()).copy(q).applyQuaternion(held).add(inhand)))
     for (let n = 0, far = true; n < 10 && far; n++) {
       far = false
+      if (this.door && !stowed) {
+        // Over the sill, whatever goes out of the window.
+        let under = 0
+        if (n < 6) under = Math.max(0, this.through(points.length, tmp6.copy(this.pull).applyAxisAngle(upward, this.door.round)))
+        let astray = 0
+        for (const i of [0, 1])
+          if (this.hold[i] > 0.5) {
+            under = Math.max(under, this.under(tmp2.copy(goals[i].p).add(this.pull), 0.06), this.under(this.wrist(i, goals[i], tmp2).add(this.pull), 0.05))
+            astray = Math.max(astray, this.beside(tmp2.copy(goals[i].p).add(this.pull)), this.beside(this.wrist(i, goals[i], tmp2).add(this.pull)))
+          }
+        if (under > 0.002) {
+          this.pull.y += Math.min(under, 0.3)
+          // As high as the arms go, and still in the door: further in, then.
+          if (n > 1) astray = Math.max(astray, 0.05)
+          far = true
+        }
+        if (astray > 0.002) {
+          this.pull.add(tmp2.set(-Math.min(astray, 0.2) * this.door.side, 0, 0).applyAxisAngle(upward, -this.door.round))
+          far = true
+        }
+      }
       for (const i of [0, 1]) {
         if (this.hold[i] < 0.5) continue
         const w = this.wrist(i, goals[i], tmp2).add(this.pull),
@@ -1125,7 +1345,7 @@ export class Survivor extends T.Group {
           over = d.length() - (this.rig.upper + this.rig.fore - 0.012)
         if (over > 0) goal.p.addScaledVector(d.normalize(), -over)
       }
-      this.arm(i, goal, dt)
+      this.arm(i, goal, dt, 1 - firm)
       const fist = this.fists[i]
       fist.position.copy(goal.p)
       fist.quaternion.copy(goal.q)
@@ -1213,6 +1433,44 @@ export class Survivor extends T.Group {
     return out.copy(this.arms.muzzle).applyMatrix4(this.arms.matrix).applyMatrix4(this.matrixWorld)
   }
 
+  /** From the figure's space to the vehicle's own. */
+  private inCraft(q: V3) {
+    const { at: seat, round } = this.door!
+    return q.applyAxisAngle(upward, round).add(seat)
+  }
+  /** How far a point in the skin of the door is below its window, and `room` more. */
+  private under(q: V3, room: number) {
+    const { lo, hi, side } = this.door!,
+      { x, y } = this.inCraft(q),
+      out = x * side - Math.max(Math.abs(lo[0]), Math.abs(hi[0]))
+    return out > -0.06 && out < 0.03 ? lo[1] + room - y : 0
+  }
+  /** How far a hand that is in the skin of the car, or out of it, has to come in to be clear of the pillars. */
+  private beside(q: V3) {
+    const { lo, hi, side } = this.door!,
+      { x, z } = this.inCraft(q)
+    return z < lo[2] + 0.04 || z > hi[2] - 0.04 ? Math.max(0, x * side - Math.max(Math.abs(lo[0]), Math.abs(hi[0])) + 0.07) : 0
+  }
+  /** How far below its window a weapon goes through the door: `traced` is its outline there, moved by so much. */
+  private through(points: number, by: V3) {
+    const { lo, hi, side } = this.door!,
+      skin = Math.max(Math.abs(lo[0]), Math.abs(hi[0])) - by.x * side
+    let least = 9
+    for (let i = 0; i < points; i += 4) {
+      // Four corners at every step along it: inside the door's skin, in it, or out of it.
+      let inside = 0,
+        out = 0,
+        low = 9
+      for (let k = i; k < i + 4; k++) {
+        const d = traced[k].x * side - skin
+        if (d < -0.06) inside++
+        else if (d > 0.03) out++
+        low = Math.min(low, traced[k].y)
+      }
+      if (inside < 4 && out < 4) least = Math.min(least, low)
+    }
+    return lo[1] + 0.01 - least - by.y
+  }
   // On something that tilts and sways: at a point in the craft's own space.
   private place(s: Scene, v: Vehicle, x: number, y: number, z: number) {
     if (s.model) {
@@ -1246,6 +1504,7 @@ export class Survivor extends T.Group {
     const g = this.gait,
       model = mode === 'wing' ? s.model : undefined
     const fist = this.fists[i]
+    loose.e.set(0, 0, 0)
     if (model) {
       // On the brake toggles, wherever the wing has them.
       const t = model.getObjectByName('toggle' + side)!
@@ -1270,9 +1529,12 @@ export class Survivor extends T.Group {
         loose.d.set(1, 0, 0.45).applyQuaternion(turns[1]).lerp(tmp.set(-0.4, 0.1, 1), 1 - hold)
         loose.u.set(0, 1, 0).applyQuaternion(turns[1]).lerp(tmp.set(0, 1, 0), 1 - hold)
       } else {
-        loose.w.set(-0.43, 0.075, spots[0].z + lerp(0.1, 0.36, hold))
-        loose.d.set(0.5, lerp(0.05, 0.35, hold), 0.8)
-        loose.u.set(1, 0, -0.6)
+        // As far out as an arm goes that has to get down to the ground.
+        const drop = root.y - palmed,
+          out = Math.sqrt(Math.max(0.001, (0.985 * (this.rig.upper + this.rig.fore)) ** 2 - drop * drop))
+        loose.w.set(-0.43, 0.075, spots[0].z + 0.1).lerp(tmp.set(root.x - 0.76 * Math.min(out, 0.26), palmed, root.z + 0.65 * Math.min(out, 0.26)), hold)
+        loose.d.set(0.5, 0.05, 0.8).lerp(tmp.set(0.76, 0.22, -0.65), hold)
+        loose.u.set(1, 0, -0.6).lerp(tmp.set(-0.65, 0, -0.76), hold)
       }
       loose.w.lerp(tmp.set(side * 0.34, -0.2, -0.1).applyQuaternion(turns[1]).add(root), 1 - lie)
     } else if (mode === 'down') {
@@ -1291,9 +1553,18 @@ export class Survivor extends T.Group {
       loose.d.set(side * lerp(0.35, 0.3, low), lerp(-0.45, 0.55, low), 1)
       loose.u.set(side * lerp(-0.2, -1, low), lerp(1, 0.2, low), lerp(0, -0.35, low))
     } else if (mode === 'fall') {
-      loose.w.set(side * 0.3, 0.12, -0.22).applyQuaternion(turns[1]).add(root)
-      loose.d.set(side * -0.4, -0.1, 0.4)
-      loose.u.set(0, 0.3, -1)
+      // Out and bent, the hands beside the head: they ride on the wind.
+      const wave = 0.05 * Math.sin(this.time * 2.3 + i * 1.7)
+      loose.w.set(side * (0.93 * this.rig.upper + 0.12 * this.rig.fore), 0.2 * this.rig.upper + 0.95 * this.rig.fore, 0.02 + wave).applyQuaternion(turns[1]).add(root)
+      loose.d.set(side * -0.12, -0.95, 0.05).applyQuaternion(turns[1])
+      loose.u.set(-side, 0, 0).applyQuaternion(turns[1])
+      loose.e.set(side, -0.75, 0).applyQuaternion(turns[1])
+    } else if (mode === 'hang') {
+      // Up on the lines, either side of the head.
+      loose.w.set(side * 0.05, 0.36 + 0.015 * Math.sin(this.time * 1.1 + i), -0.16).add(root)
+      loose.d.set(side * 0.1, -1, 0.1)
+      loose.u.set(-side, 0, -0.4)
+      loose.e.set(side, -0.3, -0.5)
     } else {
       // Swinging opposite the legs, the elbow closing up as they run.
       const beat = swing * side * -1
@@ -1314,7 +1585,7 @@ export class Survivor extends T.Group {
     loose.q.copy(Q).multiply(R.invert())
     loose.p.copy(loose.w).sub(tmp2.copy(w.at).applyQuaternion(loose.q))
   }
-  private arm(i: number, goal: Goal, dt: number) {
+  private arm(i: number, goal: Goal, dt: number, free: number) {
     const side = i ? 1 : -1,
       j = this.joints,
       root = j.shoulder[i],
@@ -1325,6 +1596,7 @@ export class Survivor extends T.Group {
     const reach = tmp2.subVectors(tip, root).normalize()
     axis.addScaledVector(reach, -axis.dot(reach))
     const pole = tmp5.set(side * 0.3, -1, 0.22).addScaledVector(axis, 0.2)
+    if (free && loose.e.lengthSq()) pole.lerp(loose.e, free)
     pole.addScaledVector(reach, -pole.dot(reach)).normalize()
     // Never across the body.
     if (pole.x * side < 0.12) pole.x = side * 0.12
@@ -1342,6 +1614,26 @@ export class Survivor extends T.Group {
       e.add(j.elbow[i]).sub(root)
       kept.copy(e).addScaledVector(line, -e.dot(line)).normalize()
       bend(root, tip, this.rig.upper, this.rig.fore, kept, j.elbow[i])
+    }
+    if (this.door) {
+      // Nor through the door: the elbow comes up until the arm goes out over the sill.
+      const { lo, hi, side: way } = this.door,
+        skin = Math.max(Math.abs(lo[0]), Math.abs(hi[0]))
+      const crossing = (from: V3, to: V3) => {
+        const a = this.inCraft(tmp3.copy(from)),
+          b = this.inCraft(tmp2.copy(to)),
+          k = (skin - a.x * way) / ((b.x - a.x) * way || 1e-6)
+        return k > 0 && k < 1 && lerp(a.y, b.y, k) < lo[1] + 0.045
+      }
+      const line = tmp5.subVectors(tip, root).normalize().clone()
+      // Up, or for a hand that stays in the car, in.
+      const lift = vec(side * 0.4, 1, 0)
+      if (this.inCraft(tmp3.copy(tip)).x * way < skin) lift.set(-way, 0.3, 0).applyAxisAngle(upward, -this.door.round)
+      lift.addScaledVector(line, -lift.dot(line)).normalize()
+      for (let n = 0; n < 8 && (crossing(root, j.elbow[i]) || crossing(j.elbow[i], tip)); n++) {
+        kept.addScaledVector(lift, 0.3).normalize()
+        bend(root, tip, this.rig.upper, this.rig.fore, kept, j.elbow[i])
+      }
     }
     j.gap[i] = wanted.distanceTo(tip)
     const b = 3 + 4 * i
@@ -1381,9 +1673,12 @@ export class Survivor extends T.Group {
         toe = lerp(toe, side * 0.12, kneel)
       }
       if (buckle && this.back) {
-        // They sit down where they stand and slide out: one leg long, one knee up.
+        // Down on one knee, then back onto the ground: the foot that is planted
+        // stays, and the other leg comes round to lie out ahead.
+        tip.lerp(i ? tmp.set(0.17, rig.build.ankle, -0.2) : tmp.set(-0.13, 0.175, 0.44), buckle)
         tip.lerp(i ? tmp.set(0.2, rig.build.ankle, spots[0].z - 0.5) : tmp.set(-0.17, 0.075, spots[0].z - 0.97 * rig.build.leg), drop)
-        tilt = lerp(tilt, i ? 0 : -1.2, drop)
+        if (!i) tip.x -= 0.24 * Math.sin(drop * Math.PI)
+        tilt = lerp(lerp(tilt, i ? 0 : 1.15, buckle), i ? 0 : -1.2, drop)
         toe = lerp(toe, side * (i ? 0.15 : 0.45), drop)
       } else if (buckle) {
         // Kneeling, the heels come up; then the legs lie out behind.
@@ -1406,9 +1701,10 @@ export class Survivor extends T.Group {
       tip.set(side * 0.1, 0.13 + 0.03 * Math.sin(this.time * 1.3 + i * 1.7), -0.06 - 0.05 * i)
       tilt = 0.45
     } else if (mode === 'fall') {
-      tip.set(side * 0.2, 0.42, 0.42).applyQuaternion(turns[0]).add(tmp.set(0, 0.15, 0.1))
-      tip.set(side * 0.19, 1.1, 0.68)
-      tilt = 1.2
+      // Knees apart and bent, the shins up in the wind.
+      const beat = 0.03 * Math.sin(this.time * 2.1 + i * 2)
+      tip.copy(root).add(tmp.set(side * 0.36, beat - 0.06, 0.93).normalize().multiplyScalar(rig.thigh)).add(tmp.set(side * 0.04, 0.88, 0.47).normalize().multiplyScalar(rig.shin))
+      tilt = 2.8
     } else {
       tip.set(side * 0.13, mode === 'drive' ? -0.16 : -0.23, mode === 'drive' ? -0.7 : -0.47)
       tilt = mode === 'drive' ? -0.35 : 0
@@ -1421,6 +1717,7 @@ export class Survivor extends T.Group {
     // The knee goes the way the toes and the hips point, between them.
     const way = grounded ? lerp(turn(g.hipYaw - yaw), toe, 0.5) : toe
     const pole = tmp5.set(Math.sin(way) + side * 0.06, grounded ? 2 * this.back * drop : 0.5, -Math.cos(way))
+    if (mode === 'fall') pole.set(side * 0.35, -1, 0)
     bend(root, tip, rig.thigh, rig.shin, pole, j.knee[i])
     const along = tmp2.subVectors(j.knee[i], root).normalize(),
       low = tmp3.subVectors(tip, j.knee[i]).normalize(),
@@ -1429,7 +1726,7 @@ export class Survivor extends T.Group {
     basis(low, hinge, turns[b + 1]).multiply(rig.rests.shin[i])
     turns[11 + i].setFromEuler(E.set(-tilt, -toe, 0, 'YXZ')).multiply(rig.rests.foot[i])
     // Rolling off a foot, the toes stay flat on the ground behind it.
-    const flat = grounded && tilt > 0 && !buckle ? Math.max(kneel, f.t >= 1 ? 1 : 1 - f.t * 6) : 0
+    const flat = grounded && tilt > 0 ? (buckle ? this.back * (1 - drop) : Math.max(kneel, f.t >= 1 ? 1 : 1 - f.t * 6)) : 0
     turns[18 + i].setFromEuler(E.set(-tilt + Math.min(0.85, tilt) * flat, -toe, 0, 'YXZ')).multiply(rig.rests.foot[i])
   }
   dispose() {
@@ -1446,6 +1743,19 @@ const ease = (t: number) => {
   const k = clamp(t, 0, 1)
   return k * k * (3 - 2 * k)
 }
+const onward = vec(0, 0, 1)
+// A weapon's outline, moved to where it is.
+const traced: V3[] = []
+// How far from a friend's chest they kneel to see to it.
+const beside = 0.66
+// The wrist above a palm that is flat on the ground.
+const palmed = 0.053
+/** The angle from one direction to another, seen along an axis. */
+function about(axis: V3, from: V3, to: V3) {
+  const a = tmp6.copy(from).addScaledVector(axis, -from.dot(axis)).normalize(),
+    b = chain.copy(to).addScaledVector(axis, -to.dot(axis)).normalize()
+  return Math.atan2(outward.crossVectors(a, b).dot(axis), a.dot(b))
+}
 // Corners belong to everyone dressed alike; how much of the list is drawn does not.
 function own(m: Mesh): Mesh {
   const g = new T.BufferGeometry()
@@ -1455,7 +1765,7 @@ function own(m: Mesh): Mesh {
 }
 type Goal = { p: V3; q: T.Quaternion }
 const at = { chest: vec(), neck: vec(), eye: vec(), gun: vec(), palm: vec(), held: new T.Quaternion(), goals: [0, 1].map((): Goal => ({ p: vec(), q: new T.Quaternion() })), line: new T.Quaternion(), between: vec(), crane: vec() }
-const loose = { p: vec(), q: new T.Quaternion(), w: vec(), d: vec(), u: vec() }
+const loose = { p: vec(), q: new T.Quaternion(), w: vec(), d: vec(), u: vec(), /** Which way the elbow points, if it matters. */ e: vec() }
 const thumb = vec(0, 1, 0)
 const tmp2 = vec(), tmp3 = vec(), tmp4 = vec(), tmp5 = vec(), tmp6 = vec()
 // A turn that carries z along one direction and y toward another.

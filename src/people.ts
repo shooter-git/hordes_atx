@@ -6,13 +6,13 @@ import { hash } from './mesh'
 // they can't be had, src/horde.ts gives its distant bodies the same colours.
 
 export type Top = 'jacket' | 'hoodie' | 'shirt'
-type Person = { face: number; top: Top; hat?: 'cap' | 'beanie'; tail?: boolean; skin: number; hair: number }
+type Person = { face: number; top: Top; hat?: 'cap' | 'beanie'; tail?: boolean; /** Metres off a neck that was made long. */ neck?: number; skin: number; hair: number }
 export const people: Person[] = [
   { face: 0, top: 'jacket', skin: 0xb8846a, hair: 0x6e6860 },
-  { face: 1, top: 'shirt', skin: 0x9c6b57, hair: 0x2c2522 },
+  { face: 1, top: 'shirt', neck: 0.022, skin: 0x9c6b57, hair: 0x2c2522 },
   { face: 2, top: 'hoodie', skin: 0xb6836c, hair: 0x3a322c },
   { face: 3, top: 'jacket', hat: 'cap', skin: 0xad7e6c, hair: 0xa49d94 },
-  { face: 4, top: 'shirt', hat: 'cap', tail: true, skin: 0xbf927f, hair: 0x2b2320 },
+  { face: 4, top: 'shirt', hat: 'cap', tail: true, neck: 0.012, skin: 0xbf927f, hair: 0x2b2320 },
   { face: 5, top: 'hoodie', hat: 'beanie', skin: 0x855f50, hair: 0x4a4541 },
 ]
 // Months outdoors: nothing bright but the team's band.
