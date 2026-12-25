@@ -54,6 +54,7 @@ Each struck vehicle gets a cage of 450 weights joined by springs (108 for a bike
 - **How deep.** Crash investigators find that lasting crush grows in a straight line with impact speed ([Campbell, SAE 740565](https://saemobilus.sae.org/content/740565)). The game uses such a line. Its slope is our estimate: about half a metre at 35 mph.
 - **How it is drawn.** The cage is a small 3D texture. The shader moves each point of the body, its glass and its shadow with the cage, folds the paint and scuffs it where it was struck. This adds no draws and no download. The driver sees the same bonnet from inside.
 - **What it costs.** With a desktop graphics card, three vehicles crumpling at once added 1 to 4 ms a frame for the first 0.4 s after a blow, and nothing once they were still. Vehicles that come into view already bent are worked out a little at a time. Phones have not been measured.
+- **From the side.** A blow to a door goes in about half the car's half-width at most, because people sit there. The dark inside of the doors is cut into small pieces when a vehicle loads, so that it bends too: as one flat piece it came through the metal.
 - **What it leaves out.** Bending does not change how a vehicle drives or what it collides with. Parts do not come off, and lamps keep working.
 - Mending a vehicle beats its dents out as its health comes back.
 
@@ -62,4 +63,5 @@ Each struck vehicle gets a cage of 450 weights joined by springs (108 for a bike
 - `node --import tsx bench/toughness.ts` prints the tables above. `SRC=<another checkout>/src` measures an older version, and `ONLY=drive` runs only the city drives.
 - `node bench/turntable.mjs <out.png> <views.json>` draws a damaged vehicle: give a view `hp`, `dents` and, to see it mid-crash, `after` in seconds.
 - `node bench/aloft.mjs <dist> <out> High crash film:crash-film crash-cost` drives cars into a wall in the built game, films one and times the frames (`bench/crash-scenes.mjs`).
-- `tests/toughness.test.ts` and `tests/softBody.test.ts` hold the numbers and the shapes.
+- `node bench/aloft.mjs <dist> <out> High ally-dents` pictures friends shooting from four vehicles that were hit from the side.
+- `tests/toughness.test.ts` and `tests/softBody.test.ts` hold the numbers and the shapes. `tests/doors.test.ts` keeps people and what they hold out of bent doors.
