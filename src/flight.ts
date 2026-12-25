@@ -15,6 +15,7 @@ const dots = 48
 // the hand, a little ahead, right and low, and joins its true path within a
 // fifth of a second. Returns how much of that is left.
 const joins = 0.2
+export const flareGun = 'Flare gun'
 // Let go of by hand, and not by a rack.
 const tossed = (s: Shot) => s.name !== bomb && thrown(arms(s.name)!)
 const ahead = new T.Vector3()
@@ -29,8 +30,14 @@ export function fromHand(s: Shot, p: Player, camera: T.Camera, out: T.Vector3, l
     if (off) out.addScaledVector(off, (1 - s.age / joins) ** 2)
     return 0
   }
-  if (!w || !tossed(s) || s.owner !== p.id || s.age >= joins) return 0
+  if (!w || s.owner !== p.id || s.age >= joins) return 0
   const left = (1 - s.age / joins) ** 2
+  if (s.name === flareGun) {
+    // It leaves the barrel, low and to the right unless the sights are up.
+    out.add(ahead.set((p.aim ? 0 : 0.15) * left, (p.aim ? -0.05 : -0.12) * left, 0).applyQuaternion(camera.quaternion))
+    return 0
+  }
+  if (!tossed(s)) return 0
   out.add(ahead.set(0.13 * left, -0.1 * left, -0.5 * left).applyQuaternion(camera.quaternion))
   return left
 }
@@ -129,10 +136,10 @@ function make(s: Shot): T.Object3D {
     const can = thermiteGrenade()
     can.rotation.x = Math.PI / 2
     group.add(can)
-  } else if (s.name === 'Flare gun') {
+  } else if (s.name === flareGun) {
+    // The star out of a 26.5 mm cartridge, burning too bright to have a colour.
     const b = new Batch()
-    b.oval(0xff4a32, 0, 0, 0, 0.05, 0.05, 0.09)
-    b.oval(0xffd2b8, 0, 0, 0.03, 0.025, 0.025, 0.04)
+    b.oval(0xffe2d2, 0, 0, 0, 0.012, 0.012, 0.018)
     group.add(b.mesh(lit))
   } else {
     // A bolt or nail: shaft along +z with dark vanes at the tail.
