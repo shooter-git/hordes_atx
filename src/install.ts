@@ -29,7 +29,8 @@ export function homeScreen(busy: () => boolean = () => false) {
   let looked = -Infinity,
     stale = false,
     asking = false,
-    told = false
+    told = false,
+    files = 0
   $('version').textContent = 'v' + (import.meta.env.VITE_BUILD ?? pkg.version ?? '')
 
   // ---- New versions ------------------------------------------------------------
@@ -62,6 +63,17 @@ export function homeScreen(busy: () => boolean = () => false) {
     }
     await settle()
   }
+  // A file asked for just as the new version takes over wakes the old worker
+  // again, and the browser then keeps it until half a minute after the last
+  // file. So the change waits for a gap between them, though not for ever.
+  // Counted in checks, not seconds: a slow frame can hide files for a second.
+  async function gap() {
+    for (let seen = files, calm = 0, checks = 0; calm < 4 && checks < 240; checks++) {
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      calm = files === seen ? calm + 1 : 0
+      seen = files
+    }
+  }
   async function settle() {
     const next = followed?.waiting
     if (!idle || asking || (!stale && !next)) return
@@ -78,19 +90,26 @@ export function homeScreen(busy: () => boolean = () => false) {
       return
     }
     asking = true
-    const taken = await new Promise<boolean>((resolve) => {
+    await gap()
+    // A run may have started meanwhile, or another page let it in.
+    if (stale || !idle() || followed?.waiting !== next) {
+      asking = false
+      return settle()
+    }
+    const taken = await new Promise<boolean | undefined>((resolve) => {
       const { port1, port2 } = new MessageChannel()
       port1.onmessage = (e: MessageEvent<{ taken?: boolean }>) => resolve(!!e.data.taken)
-      // A release from before this could be asked never answers.
-      setTimeout(resolve, 4000, false)
+      // No answer: the browser is still holding on to the old one.
+      setTimeout(resolve, 4000)
       next!.postMessage('take', [port2])
     })
     asking = false
-    if (!taken && !stale) $('offline').textContent = 'Update ready: close other tabs'
+    if (!taken && !stale) $('offline').textContent = taken === false ? 'Update ready: close other tabs' : 'Updating' + dots
     if (stale) void settle()
   }
   if (import.meta.env.ATX_STANDALONE && 'serviceWorker' in navigator) {
     let controlled = !!navigator.serviceWorker.controller
+    new PerformanceObserver((list) => (files += list.getEntries().length)).observe({ type: 'resource' })
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       // The first one ever only comes to look after the page as it is.
       stale ||= controlled
@@ -143,7 +162,8 @@ export function homeScreen(busy: () => boolean = () => false) {
           const { port1, port2 } = new MessageChannel()
           port1.onmessage = (e: MessageEvent<{ left?: number }>) =>
             e.data.left === undefined ? reject() : resolve(e.data.left)
-          worker.postMessage('save', [port2])
+          // A new version waiting its turn saves its own, and the old one rests.
+          ;(registration.waiting ?? worker).postMessage('save', [port2])
         })
       }
       status.textContent = 'Offline ready'
