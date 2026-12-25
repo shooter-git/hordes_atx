@@ -55,15 +55,14 @@ export function soundscape(sim: Simulation, p: Player) {
   const water = waterside(sim, p)
   return {
     wind: ((water.under ? 0.02 : 0.098 + day * 0.062) * shelter * exposure) / sum,
-    cutoff: water.under ? water.hz : ((p.inside ? 0.36 : 1) * (0.55 + 0.45 * day) * brightness) / sum,
-    lake: (0.21 - day * 0.03) * shelter * water.lake,
+    cutoff: water.under ? 400 : ((p.inside ? 0.36 : 1) * (0.55 + 0.45 * day) * brightness) / sum,
     creek: 0.2 * shelter * water.creek,
     /** The most treble that comes through from the water. */
-    clear: p.inside ? 780 : water.hz,
+    clear: water.under ? 400 : p.inside ? 780 : 6500,
   }
 }
 
-type Layer = 'ambience-wind' | 'ambience-lake' | 'ambience-creek'
+type Layer = 'ambience-wind' | 'ambience-creek'
 // Some mobile browsers permit the first media element started by a tap
 // but block later ones. Decode only the active take on those devices.
 // Both recordings are band-limited below 8 kHz.

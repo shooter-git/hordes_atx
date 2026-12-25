@@ -84,7 +84,6 @@ export class Sound {
  private fleet?:Simulation
  private nextFleet=0
  private wind?:Ambience
- private lake?:Ambience
  private creek?:Ambience
  private ext='.webm'
  private base='./sfx/'
@@ -275,7 +274,6 @@ export class Sound {
   this.interface.gain.setTargetAtTime(this.muted?0:taper(this.levels.sfx)*mixGain,c.currentTime,.022)
   this.songs?.gain.setTargetAtTime(this.songLevel(),c.currentTime,.15)
   this.wind?.silence(silent)
-  this.lake?.silence(silent)
   this.creek?.silence(silent)
  }
  private ready(key:string){if((key.includes('#')||handheld&&rare.has(key))&&!this.clips.has(key))void this.late(key)}
@@ -876,8 +874,6 @@ export class Sound {
   const mix=soundscape(sim,p)
   this.wind??=new Ambience(c,'ambience-wind',this.base,this.ext,this.effects)
   this.wind.update(mix.wind,mix.cutoff)
-  if(mix.lake>0)this.lake??=new Ambience(c,'ambience-lake',this.base,this.ext,this.effects)
-  this.lake?.update(mix.lake,mix.clear)
   if(mix.creek>0)this.creek??=new Ambience(c,'ambience-creek',this.base,this.ext,this.effects)
   this.creek?.update(mix.creek,mix.clear)
  }

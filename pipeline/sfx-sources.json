@@ -2661,36 +2661,6 @@
   "rms": -23,
   "peak": -3
  },
- "ambience-lake": {
-  "loop": true,
-  "crossfade": 1.9,
-  "drive": 11,
-  "recover": 0.12,
-  "rms": -24,
-  "peak": -2,
-  "filter": "highpass=f=230,highpass=f=140,lowpass=f=7400,volume=23dB,acompressor=threshold=-32dB:ratio=3:attack=30:release=450",
-  "variants": [
-   {
-    "file": "x/fs-326097.mp3",
-    "start": 1.85,
-    "duration": 20.4,
-    "sha256": "8f48f89bf04dd530f47c1f7f83ad44d1e4d7d12c88682424fc56985ea5a990e0"
-   },
-   {
-    "file": "x/fs-326097.mp3",
-    "start": 26.3,
-    "duration": 20.4,
-    "sha256": "8f48f89bf04dd530f47c1f7f83ad44d1e4d7d12c88682424fc56985ea5a990e0"
-   },
-   {
-    "file": "x/fs-326097.mp3",
-    "start": 63.8,
-    "duration": 20.4,
-    "sha256": "8f48f89bf04dd530f47c1f7f83ad44d1e4d7d12c88682424fc56985ea5a990e0"
-   }
-  ],
-  "streamed": true
- },
  "ambience-creek": {
   "loop": true,
   "crossfade": 1.6,

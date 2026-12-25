@@ -44,9 +44,6 @@ export function waterAt(c: Shore, x: number, z: number): { y: number; bed: numbe
 const cell = 2,
   wide = 8,
   side = 32
-/** How far out the waves of the open lake are heard, and those of a still creek. */
-const far = 22,
-  close = 9
 /** The squares about one, from the nearest out. */
 const rings = Array.from({ length: 31 * 31 }, (_, k) => [(k % 31) - 15, Math.floor(k / 31) - 15])
   .map(([i, j]) => [i, j, Math.hypot(i, j)])
@@ -85,7 +82,7 @@ class Shores {
     }
     return at && { d: Math.max(0.1, best - cell / 2), ...at }
   }
-  /** 1 by water wide enough for waves, 0 in Barton Creek and the other narrow inlets. */
+  /** 1 by the open lake, 0 in Barton Creek and the other narrow inlets. */
   open(x: number, z: number) {
     let best = 64
     const I = Math.floor(x / wide),
@@ -163,28 +160,13 @@ function running(c: Shore, p: Place) {
 }
 
 /**
- * The water as it is heard from a place. `lake` and `creek` run from 0 to 1,
- * and only the louder of the two sounds. `hz` is the most treble that comes
- * through, and `under` says the head is beneath the surface.
+ * The water as it is heard from a place. Lady Bird Lake is held level by a dam:
+ * it has no waves on its banks and no current to hear, so it makes no sound of
+ * its own. `creek`, from 0 to 1, is water that runs or falls, and `under` says
+ * the head is beneath the lake's surface.
  */
 export function waterside(c: Shore, p: Place) {
-  const s = shores(c),
-    at = s.near(p.x, p.z, far + 1),
-    up = p.y - 1.2
-  let lake = 0,
-    open = 1
-  if (at) {
-    open = s.open(at.x, at.z)
-    const wash = unit(1 - slant(at.d, up) / (close + (far - close) * open)) ** 2,
-      // The shore is louder than open water, but a boat hears water mid-channel.
-      afloat = at.d ? 0 : 0.63 * unit(1 - (p.y - 1) / 5)
-    lake = (0.35 + 0.65 * open) * Math.max(wash, afloat)
-    // Out on the water the waves on the bank carry further.
-    if (!at.d) lake = (0.35 + 0.65 * open) * Math.max(afloat, wash * unit(1 - c.shoreDistance(p.x, p.z, 65) / 65) ** 2)
-  }
-  const creek = 0.6 * running(c, p),
-    under = !!at && !at.d && p.y + 1.6 < lakeLevel
-  return { lake: lake >= creek ? lake : 0, creek: creek > lake ? creek : 0, hz: under ? 400 : 2600 + 3900 * open, under }
+  return { creek: 0.6 * running(c, p), under: p.y + 1.6 < lakeLevel && lakeAt(c, p.x, p.z) }
 }
 
 /**

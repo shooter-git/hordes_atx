@@ -105,7 +105,7 @@ Every row links to its publisher's [CC0](https://creativecommons.org/publicdomai
 
 ## Additional recorded sources
 
-- [Wind and lake water](district-audio.md) use three wind recordings and three excerpts from a lakeshore recording by kvgarlic. The creeks use one brook, below.
+- [Wind and running water](district-audio.md) use three wind recordings, and one brook for the creeks, below.
 - [100 CC0 SFX #2](https://opengameart.org/content/100-cc0-sfx-2) by rubberduck, CC0, supplies the boards (`step-wood`: sfx100v2_footstep_wood_01, sfx100v2_footstep_wood_02, sfx100v2_footstep_wood_03 and sfx100v2_footstep_wood_04), wet ground (`step-wet`: sfx100v2_footstep_wet_01, sfx100v2_footstep_wet_02 and sfx100v2_footstep_wet_03) and the running creeks (`ambience-creek`: sfx100v2_loop_water_02).
 - [Recorded shots](shot-recordings.md) include bow releases, nailer and stapler actions, a second revolver and distant blast tails.
 - [Lures and sirens](lure-recordings.md) include three loops each for vehicle sirens, building alarms and bells.

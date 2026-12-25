@@ -25,8 +25,7 @@ before(async () => {
 const at = (x: number, z: number, y?: number) => ({ x, z, y: y ?? (city.water(x, z) && city.bridge(x, z) === undefined ? -0.7 : city.ground(x, z)) })
 const heard = (x: number, z: number, y?: number) => waterside(city, at(x, z, y))
 const quiet = (x: number, z: number, y?: number) => {
-  const { lake, creek } = heard(x, z, y)
-  assert.deepEqual([lake, creek], [0, 0], `water at ${x}, ${z}`)
+  assert.equal(heard(x, z, y).creek, 0, `water at ${x}, ${z}`)
 }
 const treads = (x: number, z: number, sole: Sole, y?: number) => assert.equal(underfoot(city, at(x, z, y)), sole, `at ${x}, ${z}`)
 /** Everywhere on foot between two places, a metre and a half apart. */
@@ -47,45 +46,29 @@ test('Across the Great Lawn at Zilker there is grass underfoot and no water to h
   // There are a few small slabs in it.
   assert.ok(grass > all * 0.98, `${grass} of ${all}`)
 })
-test('Lou Neff Point hears the lake at its edge and not from the street behind it', () => {
-  // Down the bank from the walk at the point.
-  const [up, down] = [heard(-2110, 830), heard(-2110, 850)]
-  assert.equal(up.lake, 0)
-  assert.ok(down.lake > 0.3)
+test('Lou Neff Point stands over still water', () => {
+  // Down the bank from the walk at the point, and in.
+  for (const z of [830, 838, 850, 801, 760]) quiet(-2110, z)
   treads(-2110, 838, 'step-gravel')
   treads(-2110, 801, 'step-water')
   treads(-2110, 760, 'paddle')
 })
-test('Barton Creek is quiet water: a little at its edge, nothing up the bank', () => {
-  let edges = 0
+test('Barton Creek stands level with the lake and is as quiet', () => {
   for (const [x, z] of walk([-2250, 890], [-2289, 968])) {
-    const p = at(x, z),
-      { lake, creek, hz } = waterside(city, p)
-    assert.equal(creek, 0)
+    const p = at(x, z)
+    quiet(x, z)
     assert.ok(lakeside(city, p, 60) > 25, 'its song starts by the lake')
-    if (p.y > 3.5) assert.equal(lake, 0, `${x}, ${z}`)
-    if (lake) {
-      edges++
-      assert.ok(lake < 0.36 && hz < 3000)
-    }
     assert.ok(!wet(underfoot(city, p)))
   }
-  assert.ok(edges > 1)
   // The middle of the creek is out of anyone's depth.
   treads(-2300, 985, 'paddle')
 })
-test('Auditorium Shores: lawn, trail, then lapping by the water', () => {
+test('Auditorium Shores: a lawn, and a shore with no waves on it', () => {
   for (const [x, z] of walk([-1000, 1400], [-900, 1430])) {
     quiet(x, z)
     treads(x, z, 'step-grass')
   }
-  let last = 0
-  for (const z of [1290, 1280, 1270, 1260, 1252]) {
-    const { lake } = heard(-1100, z)
-    assert.ok(lake >= last)
-    last = lake
-  }
-  assert.ok(last > 0.6)
+  for (const z of [1290, 1280, 1270, 1260, 1252, 1240, 1200]) quiet(-1100, z)
 })
 test('The hike and bike trail crunches where it is drawn in granite', () => {
   for (const [x, z] of [[-1274, 993], [-1106, 1105], [-1201, 1215], [-76, 1720], [-283, 2007], [145, 2372]]) treads(x, z, 'step-gravel')
@@ -144,21 +127,22 @@ test('Along the edge of a path the feet keep to one sound', () => {
   assert.equal(tread(city, walked, { ...lawn, edge: true }).sole, 'step')
   assert.equal(tread(city, at(-2110, 801), lawn).sole, 'step-water')
 })
-test('Docks are boards over lapping water', () => {
+test('Docks are boards over still water', () => {
   for (const [x, z] of [[-250, 1564], [-218, 1603], [-174, 1631]]) {
     treads(x, z, 'step-wood')
-    assert.ok(heard(x, z).lake > 0.4)
+    quiet(x, z)
   }
   // Swimming beside one is still swimming.
   assert.ok(wet(underfoot(city, { x: -195, z: 1640, y: -0.7 })))
 })
-test('High on a bridge over the lake there is no lapping, and its deck is dry', () => {
+test('A bridge over the lake is dry, and the water under it is wet', () => {
   for (const [x, z] of [[-530, 1539], [-793, 1387], [-1534, 1033]]) {
     quiet(x, z)
     treads(x, z, 'step')
-    // Someone in the water below still swims and hears it.
+    // Someone in the water below still swims.
     const below = { x, z, y: -0.7 }
-    assert.ok(wet(underfoot(city, below)) && waterside(city, below).lake > 0.5)
+    assert.ok(wet(underfoot(city, below)))
+    quiet(x, z, -0.7)
   }
 })
 test('The creeks splash in their beds and run close by, and are gone up the bank', () => {
@@ -173,12 +157,12 @@ test('The creeks splash in their beds and run close by, and are gone up the bank
       bed++
       // The lowest reaches stand level with the lake.
       if (s.y < 0.3) continue
-      const { creek, lake } = waterside(city, p)
-      assert.ok(creek > 0.25 || lake > creek, `${s.x}, ${s.z}: ${creek}`)
+      const { creek } = waterside(city, p)
+      assert.ok(creek > 0.25, `${s.x}, ${s.z}: ${creek}`)
       beside++
       // The inlet's falls at Waterloo Park are higher than the creek beside them.
       const over = waterside(city, { ...p, y: p.y + 7 })
-      assert.ok(!over.lake && (over.creek < 0.01 || s.x > 400 && Math.abs(s.z - 165) < 20), `${s.x}, ${s.z}`)
+      assert.ok(over.creek < 0.01 || s.x > 400 && Math.abs(s.z - 165) < 20, `${s.x}, ${s.z}`)
     }
   assert.ok(bed > 800 && beside > 700, `${bed}, ${beside}`)
 })
@@ -202,8 +186,7 @@ test('Nowhere on dry land splashes, or hears water that is more than 25 m from a
       if (!dry) continue
       land++
       assert.ok(!wet(underfoot(city, p)), `splash at ${x}, ${z}`)
-      const { lake, creek } = waterside(city, p)
-      if (!lake && !creek) continue
+      if (!waterside(city, p).creek) continue
       sounding++
       assert.ok(near(x, z, 25), `water heard at ${x}, ${z}`)
     }
