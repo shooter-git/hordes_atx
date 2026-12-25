@@ -10,7 +10,7 @@ import { feelOf } from './recoil'
 import { follow, layers, takes, voices, type Motor } from './motors'
 import bank from './data/sfx.json'
 import { clipRate, decodeAudio, handheld } from './device'
-import { Ambience, soundscape } from './ambience'
+import { Ambience, soundscape, gust } from './ambience'
 import { Fall } from './fall'
 import { grounded, layGround, soft, tread, underfoot, wet, type Footfall } from './footing'
 import { lakeside, waterAt } from './waterside'
@@ -873,7 +873,8 @@ export class Sound {
   this.nextAmbient=t+.2
   const mix=soundscape(sim,p)
   this.wind??=new Ambience(c,'ambience-wind',this.base,this.ext,this.effects)
-  this.wind.update(mix.wind,mix.cutoff)
+  const blow=gust(c.currentTime)
+  this.wind.update(mix.wind*blow.level,mix.cutoff*blow.hz)
   if(mix.creek>0)this.creek??=new Ambience(c,'ambience-creek',this.base,this.ext,this.effects)
   this.creek?.update(mix.creek,mix.clear)
  }

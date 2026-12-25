@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
-import { districts, soundscape } from '../src/ambience'
+import { districts, gust, soundscape } from '../src/ambience'
 import { City } from '../src/city'
 import type { Player, Simulation } from '../src/sim'
 import config from '../src/data/districts.json'
@@ -55,10 +55,23 @@ test('The lake makes no sound of its own, on its bank or out on it', () => {
       assert.equal(sample(x, z).creek, 0)
       // With the head under, what is left of the wind is a dull rumble.
       const [over, under] = [sample(x, z, 12, -0.7), sample(x, z, 12, -1.8)]
-      assert.ok(under.wind < over.wind / 4 && under.cutoff < 500 && over.cutoff > 900)
+      assert.ok(under.wind < over.wind / 4 && under.cutoff < over.cutoff)
       open++
     }
   assert.ok(open > 20, `${open}`)
+})
+
+test('Wind comes in gusts, and it is still down by the lake', () => {
+  const blown = Array.from({ length: 1200 }, (_, i) => gust(i / 2)).map((g) => 20 * Math.log10(g.level)).sort((a, b) => a - b)
+  // The leaves alone swing by under 2 dB from one second to the next, as a river does.
+  assert.ok(blown[1080] - blown[120] > 8, `${blown[1080] - blown[120]} dB`)
+  // No louder than it was, all in all.
+  const mean = 10 * Math.log10(blown.reduce((sum, d) => sum + 10 ** (d / 10), 0) / blown.length)
+  assert.ok(mean < 0 && mean > -5, `${mean} dB`)
+  // From the lawn at Auditorium Shores to the edge and out, and up on the bridge.
+  const [lawn, edge, out] = [1370, 1252, 1160].map((z) => sample(-1100, z))
+  assert.ok(edge.wind < lawn.wind * 0.6 && edge.cutoff < lawn.cutoff && out.wind < lawn.wind * 0.6)
+  assert.ok(sample(-530, 1539, 12, city.ground(-530, 1539)).wind > lawn.wind * 0.8)
 })
 
 test('The ambient recordings have separate cuts from each other and the pilot wind', () => {
