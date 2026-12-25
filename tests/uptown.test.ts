@@ -11,6 +11,7 @@ import { streetSheet } from '../src/streetSheets'
 import { uptownDisplays, uptownExterior } from '../src/uptown'
 import { styleOf } from '../src/uptownLooks'
 import { survey, uptownPlates, wallTop, within } from '../src/uptownPlan'
+import { isNow } from '../src/nowPlan'
 import { arcades, blanton, bowl, inPlaza, museumColumns, outline, petals, ribs, section } from '../src/uptownSites'
 import { uptownTrees } from '../src/uptownTrees'
 import { parkingPoint, parkingSites } from '../src/parkingSites'
@@ -24,7 +25,8 @@ const blocks = world.buildings.filter((b) => streetSheet(b.id) === 'uptown')
 const by = (id: string) => blocks.find((b) => b.id === id)!
 
 test('the roof survey covers known buildings north of 15th Street and nothing else', () => {
-  assert.equal(blocks.length, Object.keys(survey).length)
+  // Those that have gone or been measured again are in buildings-now.test.ts.
+  assert.equal(blocks.length, Object.keys(survey).filter((id) => !isNow(id)).length)
   assert.ok(blocks.length > 1000)
   assert.ok(!survey['597128'], 'the courts block has its own model')
   for (const b of blocks) {
@@ -59,7 +61,7 @@ test('every block builds near and far without broken numbers, and stays light', 
 })
 
 test('styles are stable and named landmarks keep their kind', () => {
-  assert.equal(styleOf(by('526723')).kind, 'hall')
+  assert.equal(styleOf(by('551554')).kind, 'hall')
   assert.equal(styleOf(by('463679')).kind, 'garage')
   assert.ok(blocks.filter((b) => styleOf(b).kind === 'house').length > 200)
 })

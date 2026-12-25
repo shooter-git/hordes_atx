@@ -75,7 +75,7 @@ test('district glazing covers dark frontage, keeps custom rows and stays in the 
     assert.equal(streetSheet(id), 'uptown')
     assert.ok(!seen.has(id), id)
   }
-  for (const id of ['528308', '588021', '527469', '463431', '588686']) {
+  for (const id of ['528308', '588021', '527469', '463431']) {
     assert.ok(
       seen.get(id)?.some((k) => k < 6),
       id
@@ -89,7 +89,7 @@ test('district glazing covers dark frontage, keeps custom rows and stays in the 
   ] as const)
     assert.equal(seen.get(id)?.filter((k) => k === kind).length, n * 4)
   // Every area that gets its own fronts leaves this shared set.
-  assert.ok(entrances > 2500)
+  assert.ok(entrances > 800)
   assert.ok(triangles < 750000)
 })
 

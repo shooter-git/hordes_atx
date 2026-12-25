@@ -56,6 +56,7 @@ import { uptownDisplays, uptownExterior } from './uptown'
 import { streetSheet, type StreetSheet } from './streetSheets'
 
 const models = {
+  now: { exterior: uptownExterior, displays: uptownDisplays },
   conventionHotels: { exterior: conventionHotelExterior, displays: conventionHotelDisplays },
   eastSixth: { exterior: eastSixthExterior, displays: eastSixthDisplays },
   redRiver: { exterior: redRiverExterior, displays: redRiverDisplays },

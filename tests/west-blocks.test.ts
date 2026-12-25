@@ -27,8 +27,8 @@ const area = (p: Point[]) =>
     return s + (x * v - z * u) / 2
   }, 0)
 
-test('The western blocks replace 39 City shells, each with its surveyed outline on the ground', () => {
-  assert.equal(blocks.length, 39)
+test('The western blocks replace 38 City shells, each with its surveyed outline on the ground', () => {
+  assert.equal(blocks.length, 38)
   for (const b of blocks) {
     const plates = streetPlan(b.id)!(b)
     const low = plates.filter(([, base]) => base === null)

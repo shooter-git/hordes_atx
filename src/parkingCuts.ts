@@ -1,3 +1,4 @@
+import { isGone } from './nowPlan'
 import type { Batch, V } from './mesh'
 import { raw } from './column'
 import { parkingSites, type ParkingSite } from './parkingSites'
@@ -27,7 +28,7 @@ export function parkingFor(buildings: ReadonlyArray<{ id: string }>) {
   const sites: ParkingSite[] = []
   for (const { id } of buildings) {
     const p = byId.get(id)
-    if (p) sites.push(...p)
+    if (p && !isGone(id)) sites.push(...p)
   }
   return sites
 }

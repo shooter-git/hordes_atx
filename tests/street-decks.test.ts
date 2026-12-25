@@ -13,6 +13,7 @@ import { isSoco } from '../src/socoPlan'
 import { isPavilion } from '../src/shores'
 import { isSouth } from '../src/southPlan'
 import { streetModel } from '../src/streetModels'
+import { isAdded, isNow } from '../src/nowPlan'
 import type { World } from '../src/world'
 
 const world: World = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
@@ -21,10 +22,10 @@ city.addAccess()
 
 test('street exteriors, collision, window probes and the removed parcel retain their indices', () => {
   // The set south of the lake has its own checks in south.test.ts.
-  const sources = world.buildings.filter((b) => streetSheet(b.id) && !isSouth(b.id) && !isSoco(b.id) && !isPavilion(b.id))
-  assert.equal(sources.length, 1936)
+  const sources = world.buildings.filter((b) => streetSheet(b.id) && !isNow(b.id) && !isSouth(b.id) && !isSoco(b.id) && !isPavilion(b.id))
+  assert.equal(sources.length, 1855)
   assert.deepEqual(
-    city.world.buildings.map((b) => b.id),
+    city.world.buildings.filter((b) => !isAdded(b.id)).map((b) => b.id),
     world.buildings.map((b) => b.id)
   )
   for (const b of sources) {
@@ -87,6 +88,7 @@ test('saved visitors retain jump height, walk and return to each corrected roof'
     const save = JSON.parse(sim.save())
     if (id === '466199') save.streetRevision = 2
     else delete save.streetRevision
+    delete save.roofRevision
     Object.assign(save.state.players.walker, {
       roof: id,
       inside: '',
@@ -107,8 +109,10 @@ test('saved visitors retain jump height, walk and return to each corrected roof'
     const { walker, visitor, outside } = sim.state.players
     assert.deepEqual(outside, save.state.players.outside)
     assert.equal(walker.y, room.roofY)
-    assert.equal(visitor.x, room.roofX)
-    assert.equal(visitor.z, room.roofZ)
+    // Forty-five metres aside is past every edge but those of the widest roofs.
+    const kept = sim.onRoof(room.x + 45, room.z, id)
+    assert.equal(visitor.x, kept ? room.x + 45 : room.roofX)
+    assert.equal(visitor.z, kept ? room.z : room.roofZ)
     assert.equal(visitor.vy, 2.5)
     assert.ok(Math.abs(visitor.y - room.roofY - 0.6) < 1e-6)
     const saved = sim.save()
