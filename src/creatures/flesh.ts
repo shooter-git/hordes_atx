@@ -10,6 +10,7 @@
 // them share one shader.
 import * as T from 'three'
 import { nightLight, type ActorLight } from '../actorLight'
+import { bodily } from '../wornLamp'
 import { regions } from './beast'
 
 export type FleshUniforms = {
@@ -215,12 +216,13 @@ export function flesh(sheets: { map: T.Texture | null; normalMap: T.Texture | nu
   const mat = new T.MeshStandardMaterial({ map: sheets.map, normalMap: sheets.normalMap, metalness: 0 })
   // The sheets' first row is their top, which turns the relief's green over.
   mat.normalScale.set(1, -1)
-  mat.customProgramCacheKey = () => 'creature-flesh-v9'
+  mat.customProgramCacheKey = () => 'creature-flesh-v10'
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u, { detail: sheets.detail, hearth })
     light.lend(s.uniforms)
     s.vertexShader = vertexHead + s.vertexShader.replace('#include <begin_vertex>', vertexBody).replace('#include <project_vertex>', '#include <project_vertex>' + hearthVertex)
     s.fragmentShader =
+      bodily +
       fragmentHead +
       s.fragmentShader
         .replace('#include <color_fragment>', '#include <color_fragment>\n' + colour)
