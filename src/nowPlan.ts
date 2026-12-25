@@ -8,7 +8,7 @@ import data from './data/buildingsNow.json'
 // Nothing here may import the renderer.
 /** As the rows of uptownPlan, with flat towers (u) that stand in pitched wings, a kind and a number of floors. */
 export type NowRow = { y: number; t?: [number, Point[] | null][]; r?: number[][]; u?: [number, Point[]][]; k?: number; f?: number }
-const now = data as unknown as { gone: string[]; outlines: Record<string, Point[]>; new: Building[]; rows: Record<string, NowRow> }
+const now = data as unknown as { gone: string[]; outlines: Record<string, Point[]>; new: Building[]; rows: Record<string, NowRow>; far: Record<string, number> }
 export const nowRows = now.rows
 const gone = new Set(now.gone),
   added = new Set(now.new.map((b) => b.id))
@@ -25,6 +25,9 @@ const before = new Map<string, Building>()
 export const registered = (id: string) => before.get(id)
 /** One building as it stands today. */
 export function current(b: Building): Building {
+  // Beyond the edge of play only a height that was far off is put right.
+  const h = now.far[b.id]
+  if (h) return b.h === h ? b : { ...b, h }
   if (!isNow(b.id) || isAdded(b.id)) return b
   let own = plans.get(b.id)
   if (!own) before.set(b.id, b)

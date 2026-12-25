@@ -333,15 +333,17 @@ def main():
     names = list(mapped(args.osm))
     known = sh.STRtree([s for s, _ in names])
     edge = Polygon(world["boundary"]).buffer(60)
+    seen = Polygon(world["boundary"]).buffer(400)
     hand = json.loads((root / "pipeline/buildings-now.json").read_bytes())
-    gone, rows, notes = [], {}, []
+    gone, rows, distant, notes = [], {}, {}, []
     redrawn = dict(hand["outlines"])
     for b in world["buildings"]:
         if len(b["p"]) < 3 or b.get("landmark") or b["id"] not in points:
             continue
         outline = Polygon(b["p"]).buffer(0)
-        if not edge.intersects(outline):
+        if not seen.intersects(outline):
             continue
+        far = not edge.intersects(outline)
         if outline.geom_type != "Polygon":
             outline = max(outline.geoms, key=lambda p: p.area)
         over = [city[i] for i in lookup.query(outline, "intersects")]
@@ -354,7 +356,7 @@ def main():
             ring = max(uptown.polygons(ring), key=lambda p: p.area).simplify(0.2)
             redrawn[key] = [[round(x, 2), round(z, 2)] for x, z in ring.exterior.coords[:-1]]
             outline = ring
-        elif key not in KEEP and outline.area > 18 and (cover < 0.45 or key in SINCE) or key in hand["gone"]:
+        elif not far and key not in KEEP and outline.area > 18 and (cover < 0.45 or key in SINCE) or key in hand["gone"]:
             gone.append(key)
             continue
         how = points[key]["how"]
@@ -370,6 +372,14 @@ def main():
         if sample is not None and sample[5] > 0.55 and now:
             peak = float(np.nanpercentile(sample[3], 98))
             same = abs(now - peak) < max(4, 0.2 * (peak - middle))
+        if key in hand["low"]:
+            same = True
+        if far and not (how == "plain" and same and abs(float(np.median(sample[4][sample[2]])) - middle - b["h"]) > 4):
+            continue
+        if far:
+            # Only seen from a distance: one height, put right where it is far off.
+            distant[key] = round(float(np.median(sample[4][sample[2]])) - middle, 1)
+            continue
         if how == "plan":
             # Only where the module's own fit has gone wrong, and only its kit's rows.
             if not same or key not in hand["refit"]:
@@ -441,7 +451,7 @@ def main():
         rows[key] = {"y": y, "t": [[top, None]]}
         notes.append((key, "from the flight", round(top - y, 1), "cover", sample and round(sample[5], 2)))
     assert not redrawn.keys() - rows.keys(), redrawn.keys() - rows.keys()
-    out = {"gone": sorted(gone), "outlines": redrawn, "new": new, "rows": rows}
+    out = {"gone": sorted(gone), "outlines": redrawn, "new": new, "rows": rows, "far": distant}
     path = root / "src/data/buildingsNow.json"
     path.write_text(json.dumps(out, separators=(",", ":")) + "\n")
     print(len(gone), "gone,", len(new), "new,", len(rows), "rows,", path.stat().st_size, "bytes")

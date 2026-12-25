@@ -7,7 +7,7 @@ import type { Look } from './uptownKit'
 // follow street photographs of 2025 and 2026 and their architects' own pages;
 // the older blocks follow street photographs of 2017 to 2025, and only where
 // the City has recorded no work since (docs/buildings-now.md).
-const granite = 0x9c6a5c, // Sunset red, as on the Capitol.
+const granite = 0xb18d7f, // Sunset red, as on the Capitol.
   pale = 0xd9d0bf,
   white = 0xe6e5df,
   bronze = 0x4a3f38
@@ -26,10 +26,14 @@ let rows: Record<string, Style> | undefined
 const table = (): Record<string, Style> => {
   const redOffice = (rest: Partial<Look> = {}): Style => ({
     kind: 'office',
-    look: office(granite, { clad: 'stone', pitch: 2.9, floor: 4.6, w: 0.68, h: 0.8, sill: 0.1, deep: 0.34, panes: 2, glass: 0x4d626d, frame: bronze, fins: 1.45, parapet: 1.4, foot: { clad: 'plain', paint: 0x5b5450, h: 8.6 }, ...rest }),
+    look: office(granite, { clad: 'stone', pitch: 2.9, floor: 4.6, w: 0.68, h: 0.8, sill: 0.1, deep: 0.34, panes: 2, glass: 0x4d626d, frame: bronze, fins: 2.9, parapet: 1.4, foot: { clad: 'plain', paint: 0x5b5450, h: 8.6 }, ...rest }),
   })
   const plant = blank(0xb9bab4, { parapet: 0.2 })
   const teal = curtain(0x2d5666, 0x79b9b0, { pitch: 1.55, floor: 4.55, foot: { clad: 'stone', paint: 0xc6b797, h: 5 }, street: 'shops' })
+  const unionTower = (id: string) => {
+    const slab: Style = { kind: 'tower', look: flats(0xd8d5cd, 0x5a3b30, { w: 0.62, h: 0.62, sill: 0.18, pitch: 3, floor: 3.05, balcony: 0, parapet: 1.2 }) }
+    return steps(id, slab, [14, { kind: 'office', look: office(0xa06a50, { clad: 'brick', pitch: 3.6, floor: 4.2, w: 0.6, h: 0.6 }) }], [99, slab], [120, plant])
+  }
   return {
     // Two State offices in red granite and glass: finished outside, not yet moved into.
     'now-1501': steps('now-1501', redOffice(), [28, redOffice({ glass: 0x5f7884 })], [38, redOffice()], [99, plant]),
@@ -79,6 +83,18 @@ const table = (): Record<string, Style> => {
       [64, { kind: 'office', split: [27, { kind: 'office', look: curtain(0x1f2529, 0x7f9bb4, { floor: 3.5, h: 0.52, sill: 0.3, foot: { clad: 'concrete', paint: 0xa6a49d, h: 5.6 } }) }], look: curtain(0x4a6791, 0x7f97bd, { floor: 4, h: 0.8, sill: 0.1, parapet: 1.8 }) }],
       [99, plant]
     ),
+    // Union on San Antonio and Waterloo Tower: slabs of flats over their garages.
+    '512858': unionTower('512858'),
+    '696525': unionTower('696525'),
+    '594352': steps(
+      '594352',
+      { kind: 'tower', look: flats(0xdcd9d0, 0x55585a, { w: 0.56, h: 0.6, sill: 0.2, pitch: 3, floor: 2.95, balcony: 0, glass: 0x4d6675, parapet: 1.2 }) },
+      [23, { kind: 'garage', look: garage('concrete', 0x8f8c86, { street: 'lobby' }) }],
+      [95, { kind: 'tower', look: flats(0xdcd9d0, 0x55585a, { w: 0.56, h: 0.6, sill: 0.2, pitch: 3, floor: 2.95, balcony: 0, glass: 0x4d6675, parapet: 1.2 }) }],
+      [99, plant]
+    ),
+    // The old opera house on Academy Drive: a tall hall under a plain white roof.
+    '652537': { kind: 'store', look: store('plain', 0xb7a48c, 0x6f6558, { w: 0.16, h: 0.3, sill: 0.5, pitch: 6, floor: 5.4, street: 'blank', roof: 0xe2e0da, parapet: 0.5 }) },
     // State offices about the Capitol, most of them in the same red granite.
     '486339': { kind: 'office', look: office(0xe0d8c8, { clad: 'stone', pitch: 3.4, floor: 4.1, w: 0.62, h: 0.4, sill: 0.34, deep: 0.5, glass: 0x23292d, foot: { clad: 'stone', paint: 0xb48e76, h: 8 }, parapet: 1.2 }) },
     '570309': { kind: 'office', look: office(0xbd9a68, { clad: 'brick', pitch: 4.6, floor: 5, w: 0.16, h: 0.92, sill: 0.04, deep: 0.2, panes: 1, glass: 0x2a2e30 }) },
