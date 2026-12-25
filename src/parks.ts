@@ -14,17 +14,23 @@ type Work = (g: Batch, ground: Ground, near: boolean) => void
 type Lay = (g: Batch, ground: Ground, near: boolean, ring: Point[], kind: string, more?: number) => void
 const lime = [0xcfc6b2, 0xc6bca6, 0xd6cebc],
   shadeSide = 0xb7ac96,
+  side = [0xb7ac96, 0xaba089, 0xc2b8a3, 0xb1a48a, 0xbdb29c],
   timber = [0x9a7550, 0x8a6746, 0xa98560],
   dark = 0x30363a,
   mast = 0xd5d8d4
 
+/** A point 2 cm from one towards another. */
+const mix = (a: V, b: V): V => {
+  const t = 0.02 / Math.max(0.02, Math.hypot(b[0] - a[0], b[2] - a[2]))
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
+}
 /** A low wall along a line, its corners cut to fit. */
 function wall(g: Batch, ground: Ground, near: boolean, high: number, wide: number, line: Point[]) {
   const p: Point[] = []
   line.forEach((b, i) => {
     if (!i) return void p.push(b)
     const a = line[i - 1],
-      n = near ? Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.4)) : 1
+      n = near ? Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.35)) : 1
     for (let k = 1; k <= n; k++) p.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n])
   })
   const at = (i: number, s: number, h: number): V => {
@@ -38,8 +44,17 @@ function wall(g: Batch, ground: Ground, near: boolean, high: number, wide: numbe
     const j = i - 1,
       c = lime[hash(`${i}/${line[0][0]}`) % 3]
     g.quad(at(j, -w, high), at(j, w, high), at(i, w, high), at(i, -w, high), c)
-    g.quad(at(j, w, -0.2), at(i, w, -0.2), at(i, w, high), at(j, w, high), shadeSide, 1, 1, 0.8)
-    g.quad(at(i, -w, -0.2), at(j, -w, -0.2), at(j, -w, high), at(i, -w, high), shadeSide, 1, 1, 0.8)
+    // Courses of cut blocks, each its own tone over a dark joint.
+    const n = near ? Math.max(1, Math.round(high / 0.45)) : 1
+    for (let k = 0; k < n; k++) {
+      const [y, Y] = [k ? (high * k) / n : -0.2, (high * (k + 1)) / n - (near && k < n - 1 ? 0.025 : 0)]
+      for (const [a, b, s] of [[j, i, w], [i, j, -w]] as const) {
+        const tone = side[hash(`${k}/${i}/${s}/${line[0][1]}`) % side.length]
+        g.quad(at(a, s, y), at(b, s, y), at(b, s, Y), at(a, s, Y), tone, 1, 1, 0.9)
+        if (near && k < n - 1) g.quad(at(a, s, Y), at(b, s, Y), at(b, s, Y + 0.025), at(a, s, Y + 0.025), 0x6f675a)
+        if (near) g.quad(at(b, s * 1.004, y), at(b, s * 1.004, Y), mix(at(b, s * 1.004, Y), at(a, s * 1.004, Y)), mix(at(b, s * 1.004, y), at(a, s * 1.004, y)), 0x6f675a)
+      }
+    }
   }
   for (const [i, s] of [[0, 1], [p.length - 1, -1]] as const) g.quad(at(i, -w * s, -0.2), at(i, w * s, -0.2), at(i, w * s, high), at(i, -w * s, high), shadeSide, 1, 1, 0.8)
 }

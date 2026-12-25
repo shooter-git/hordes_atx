@@ -49,7 +49,7 @@ const surfaces: Record<string, [number[], number]> = {
   mulch: [[0x8a6a50, 0x83654c, 0x907056], 0.076],
   granite: [[0xa8906f, 0xa28b6b, 0xae9675], 0.077],
   rubber: [[0x3d403f, 0x414443], 0.08],
-  play: [[0x56628f, 0x5a6693], 0.081],
+  play: [[0x5d6883, 0x616c87], 0.081],
   leaf: [[0x71906a], 0.081],
   maze: [[0x86766b, 0x807066], 0.08],
   pit: [[0x7b7870, 0x75726a], 0.1],
@@ -305,7 +305,11 @@ const pitches: Record<string, (g: Batch, ground: Ground, near: boolean, f: Frame
     }
   },
 }
-pitches.hoop = pitches.hoops
+// The half court in Pease Park is painted green.
+pitches.hoop = (g, ground, near, f, l, w, ...more) => {
+  lay(g, ground, near, [f.point(-l, -w), f.point(l, -w), f.point(l, w), f.point(-l, w)], 'wall')
+  pitches.hoops(g, ground, near, f, l, w, ...more)
+}
 
 function chainLink(g: Batch, ground: Ground, tall: number, [x, z]: Point, [X, Z]: Point) {
   const l = Math.hypot(X - x, Z - z)
