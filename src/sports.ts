@@ -11,6 +11,7 @@ import { corners, goalBack, pairs, sports } from './sportsPlan'
 import { parkWorks } from './parks'
 import { confluenceWorks } from './confluence'
 import { lbjWorks } from './lbj'
+import { stadiumWorks } from './stadium'
 import { substation } from './substation'
 import { yard } from './substationPlan'
 
@@ -419,6 +420,7 @@ function collect() {
   parkWorks(file, lay)
   confluenceWorks(file, lay)
   lbjWorks(file)
+  stadiumWorks(file)
   for (const [kind, ...q] of sports.areas) {
     const p = pairs(q)
     file(...middle(p), (g, ground, near) => lay(g, ground, near, p, kind, kind === 'fairway' ? 0 : 0.004))

@@ -763,7 +763,7 @@ export class Simulation extends City{
   return this.free(x,z,.6)
  }
  // Everybody and everything on the open ground beside a creek, down to its bed
- // or up on its bank, and on the LBJ Library's terrace.
+ // or up on its bank, on the LBJ Library's terrace and in the stadium.
  private lowerToBeds(){
   const {players,zombies,vehicles:cars,pickups,caches,gas}=this.state
   const low=(a:Pos)=>{if(inBed(a.x,a.z)||onTerrace(a.x,a.z))a.y=this.ground(a.x,a.z,a.y)}
@@ -797,7 +797,7 @@ export class Simulation extends City{
     a.y=top.y
     if(!top.id)a.roof=''
    }else{
-    if(!a.roof&&this.rebuilt(a.x,a.z,.35)&&this.blocked(a.x,a.z,.35))Object.assign(a,this.recoverWalker(a.x,a.z))
+    if(!a.roof&&this.rebuilt(a.x,a.z,.35)&&(this.blocked(a.x,a.z,.35)||this.inStands(a.x,a.z,a.y,.35)))Object.assign(a,this.recoverWalker(a.x,a.z))
     continue
    }
    if('vy' in a)a.vy=0
@@ -809,7 +809,7 @@ export class Simulation extends City{
     const parked=v.air?.landed||v.wing?.landed||v.bag?.landed,under=this.support(v.x,v.z,v.y+.6)
     if(!under.inside&&(!parked||Math.abs(under.y-v.y)<.3))continue
     v.y=this.support(v.x,v.z,Infinity).y+(parked?0:3)
-   }else if(!this.parking.at(v.x,v.z)&&this.blocked(v.x,v.z,r))Object.assign(v,this.free(v.x,v.z,r))
+   }else if(!this.parking.at(v.x,v.z)&&(this.blocked(v.x,v.z,r)||this.inStands(v.x,v.z,v.y,r)))Object.assign(v,this.free(v.x,v.z,r))
    if(v.driver&&players[v.driver])Object.assign(players[v.driver],at(v))
   }
   // Crates lie on the roof at their place, and nothing inside a wall.
@@ -818,7 +818,7 @@ export class Simulation extends City{
    if(site&&a.y<site.base+site.rise*site.levels-.5)continue
    if(!top)a.y=this.ground(a.x,a.z)
    else if(a.y>this.ground(a.x,a.z)+2)a.y=top.y
-   else if(this.blocked(a.x,a.z,.3))Object.assign(a,this.free(a.x,a.z,.6))
+   else if(this.blocked(a.x,a.z,.3)||this.inStands(a.x,a.z,a.y,.3))Object.assign(a,this.free(a.x,a.z,.6))
   }
  }
  private routes?:ReturnType<typeof freewayRoutes>
@@ -914,7 +914,7 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:4,roofRevision:4,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:5,roofRevision:5,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
@@ -1155,8 +1155,8 @@ export class Simulation extends City{
    if(y!==undefined&&(byViaduct(v.x,v.z)?v.y>y-3.5:!bedRevision))v.y=Math.max(v.y,y)
   }
   // The beds of the creeks lay metres higher.
-  if(this.creeks&&(bedRevision??0)<4)this.lowerToBeds()
-  if((roofRevision??0)<4)this.standOnRoofs(roofRevision??0)
+  if(this.creeks&&(bedRevision??0)<5)this.lowerToBeds()
+  if((roofRevision??0)<5)this.standOnRoofs(roofRevision??0)
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){

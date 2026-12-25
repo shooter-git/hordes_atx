@@ -2,6 +2,7 @@ import { dome, roof } from './lbjPlan'
 import type { Building, Point } from './world'
 import type { Plates } from './lavacaDetails'
 import { stripSites } from './eastAvenuePlan'
+import { bowl, farBowl, farSouth, southEnd } from './stadiumPlan'
 
 // Collision and sight volumes of the buildings that have their own model, and
 // the plan geometry the models share. Nothing here may import the renderer.
@@ -128,49 +129,6 @@ const split = (p: Point[], a: Point, b: Point) => [clip(p, a, b), clip(p, b, a)]
 export const jordanParts = (b: Building) => split(outline(b), [156.1, -361.3], [136.0 + (174.1 - 136) * 0.66, -430.6 + 11.9 * 0.66])
 export const bushParts = (b: Building) => split(outline(b), [226.6, -531.5], [255.5, -620])
 
-// Royal-Memorial Stadium. Terraces follow measured sections through the 2017
-// flight, at right angles to each side of the field.
-export const bowl = {
-  id: '655373',
-  a: [675, -930] as Point,
-  b: [686, -1056] as Point,
-  c: [761, -1052] as Point,
-  d: [750, -923] as Point,
-  terrace: 61.5,
-}
-export type Rib = { x: number; z: number; dx: number; dz: number; west: number; deck: boolean }
-export function ribs(): Rib[] {
-  const out: Rib[] = [],
-    { a, b, c, d } = bowl
-  const t = 0.0785
-  const dir = (deg: number) => {
-    // 0 faces west, 90 north, 180 east, in the frame of the field.
-    const r = (deg * Math.PI) / 180
-    return [-Math.cos(t) * Math.cos(r) + Math.sin(t) * Math.sin(r), -Math.sin(t) * Math.cos(r) - Math.cos(t) * Math.sin(r)]
-  }
-  const run = (p: Point, q: Point, n: number, deg: number, west: number) => {
-    for (let i = 0; i <= n; i++) out.push({ x: p[0] + ((q[0] - p[0]) * i) / n, z: p[1] + ((q[1] - p[1]) * i) / n, dx: dir(deg)[0], dz: dir(deg)[1], west, deck: true })
-  }
-  const fan = (p: Point, from: number, to: number, west: (k: number) => number, deck: (d: number) => boolean) => {
-    for (let k = 1; k < 7; k++) {
-      const deg = from + ((to - from) * k) / 7
-      out.push({ x: p[0], z: p[1], dx: dir(deg)[0], dz: dir(deg)[1], west: west(k / 7), deck: deck(deg) })
-    }
-  }
-  run(a, b, 10, 0, 1)
-  fan(b, 0, 90, (k) => Math.max(0, 1 - k * 1.6), (deg) => deg < 27 || deg > 62)
-  run(b, c, 6, 90, 0)
-  fan(c, 90, 180, () => 0, () => true)
-  run(c, d, 10, 180, 0)
-  return out
-}
-/** Section through the terraces: distance from the field edge and height. */
-export function section(r: Rib) {
-  const w = r.west,
-    m = (a: number, b: number) => a + (b - a) * w
-  return { foot: 32, step: m(50, 41), low: m(49.6, 45.4), front: m(62, 58.6), rim: m(68.5, 77), top: r.deck ? m(72.2, 80) : m(63, 60) }
-}
-
 // Moody Center: a dark drum behind glass below one tilted oval roof.
 export const arena = { id: '726134', high: 62.5, low: 52.5, wall: 51.5, set: 9 }
 /** Draw a rounded ring towards its middle by a fixed distance. */
@@ -182,9 +140,6 @@ export function shrink(p: Point[], by: number): Point[] {
     return [x + (a - x) * k, z + (b - z) * k]
   })
 }
-// The athletics block that closed the south end of the stadium in 2021. No
-// flight has seen it: 57 m keeps its roof below the decks, as in photographs.
-export const southEnd = { id: '504014', top: 57 }
 export const library = { id: '590259' }
 export const portals = ['615315', '625636', '724584', '552406', '573939', '702962', '531887', '531548', '468112']
 
@@ -194,8 +149,8 @@ export const sites: Record<string, (b: Building, y: number) => Plates> = {
   [chapel.id]: (b, y) => [[b.p, null, y + 5.2]],
   [jordan.id]: (b) => jordanParts(b).map((p, i) => [p, null, i ? jordan.high : jordan.low]),
   [bush.id]: (b) => bushParts(b).map((p, i) => [p, null, i ? bush.low : bush.high]),
-  [bowl.id]: (b) => [[b.p, null, 49]],
-  [southEnd.id]: (b) => [[b.p, null, southEnd.top]],
+  [bowl]: () => farBowl,
+  [southEnd]: () => farSouth,
   [library.id]: (b) => [
     [b.p, null, roof],
     [dome.ring, roof, dome.top],
