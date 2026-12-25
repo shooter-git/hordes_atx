@@ -150,7 +150,7 @@ import {parkingFor, openParking, parkingMouth} from './parkingCuts'
 import {parkingInterior} from './parkingInterior'
 import { GarageCuts } from './garageTerrain'
 import {sixth,townClock,clockHeight} from './sixthPlan'
-import { squareTerrain, gradePatch, bankPatches, refineBank, holdNormals, releaseNormals } from './squareTerrain'
+import { squareTerrain, gradePatch, bankPatches, farNormals, refineBank, holdNormals, releaseNormals } from './squareTerrain'
 import { civicBlock, byCivic, inCounty } from './civicGrade'
 import { yardMesh } from './yard'
 import { squareTrees, wooldridge, replacedTree } from './wooldridge'
@@ -690,6 +690,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
         m.geometry.deleteAttribute('normal')
         m.geometry.setIndex(cut.fine)
         m.geometry.computeVertexNormals()
+        farNormals(m.geometry,cut.coarse)
         m.geometry.computeBoundingSphere()
         coarse=cut.coarse
         m.userData.fine=m.geometry.index
