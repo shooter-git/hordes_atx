@@ -999,7 +999,7 @@ export class Downtown extends T.Group {
     yield
     // Past the reach of street detail the crowns stay, as light trees.
     const stands = [...this.cells.values()].map((c) => ({ x: c.x, z: c.z, rows: c.trees.filter((t): t is FarTree => t.length === 5), near: () => !!c.details }))
-    this.far = new FarTrees(w.terrain.step === 10 ? [...stands, ...countryside()] : stands, this.ground)
+    this.far = new FarTrees(w.terrain.step === 10 ? [...stands, ...countryside()] : stands, this.below)
     // The simulation collides with exactly the trunks and posts drawn here.
     const posts: { x: number; z: number; r: number }[] = []
     for (const c of this.cells.values()) {
@@ -2188,7 +2188,8 @@ export class Downtown extends T.Group {
     shops(c.buildings, this.ground, extra, this.world)
     beds(c.planted, this.ground, extra)
     yield
-    g.add(grove(c.trees, this.ground))
+    // A leaf over a viaduct's edge hangs from a tree on the ground below.
+    g.add(grove(c.trees, this.below))
     yield
     for (const room of this.rooms) {
       // The interactive points lie on the walk in front of the custom

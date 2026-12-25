@@ -373,7 +373,8 @@ def main():
     firm = ((kind & 4) > 0) & ~under | ((kind & 24) > 0)
     far = lambda m: nd.distance_transform_edt(~m) * 2.5
     ease = np.clip((26 - away) / 12, 0, 1) * np.clip(far(lane) / 2.5, 0, 1) * np.clip(far(firm) / 5, 0, 1)
-    # Neither flight saw how the ground falls away under a viaduct's ends.
+    # Neither flight saw how the ground falls away under a viaduct's ends: what
+    # they have there was drawn from the abutment to the first ground beyond.
     for v in json.loads((root / "src/data/viaduct.json").read_text()):
         s = (px - v["o"][0]) * v["u"][0] + (pz - v["o"][1]) * v["u"][1]
         d = (px - v["o"][0]) * v["u"][1] - (pz - v["o"][1]) * v["u"][0]
@@ -381,7 +382,12 @@ def main():
         a, b = s - v["open"][0], v["open"][2] - s
         roofed = (a > 0) & (b > 0) & (abs(d) < v["edge"][1] + 1.3)
         inside = np.minimum(a, b)
-        real = np.where(roofed & (inside < 8), np.minimum(real, top - 1.9 - 0.5 * inside), real)
+        # It lies as it does in the open on either side, eleven metres out.
+        t = np.clip((d + 11) / 22, 0, 1)
+        left, right = (read(y, v["o"][0] + s * v["u"][0] + e * v["u"][1], v["o"][1] + s * v["u"][1] - e * v["u"][0]) for e in (-11, 11))
+        flat = np.minimum(left * (1 - t) + right * t, top - 1.9 - 0.2 * inside)
+        k = np.clip((26 - inside) / 6, 0, 1) * roofed
+        real = real * (1 - k) + flat * k
     # The banks of earth up to a viaduct, with all that runs on and beside them.
     # They end where the ground was right already.
     bank = np.clip((BANK - read(beside(game["banks"]), px, pz)) / 12, 0, 1) * np.clip(far(firm) / 5, 0, 1)

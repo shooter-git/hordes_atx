@@ -16,7 +16,7 @@ import type { Point, Road, World } from './world'
 // the City's paving survey of early 2025: see pipeline/street_widths.py. The
 // map gave every street the width of its class. Only what is drawn changes,
 // with the lamps, trees and kerbs that stand by it.
-const { count, streets } = table as unknown as { count: number; streets: Record<string, number[]> }
+const { count, loose, streets } = table as unknown as { count: number; loose: number[]; streets: Record<string, number[]> }
 
 /** Ties each street of the first map to its measure. Copies made for display keep the tie. */
 export function measureStreets(world: World) {
@@ -27,7 +27,8 @@ export function measureStreets(world: World) {
     for (let k = 0; k < line.length; k += 2) p.push([line[k] / 10, line[k + 1] / 10])
     // Junctions are found by the very numbers of the first map.
     p[0] = r.p[0]
-    p[p.length - 1] = r.p[r.p.length - 1]
+    // Two carriageways that end side by side at a viaduct keep an end of their own.
+    if (!loose.includes(+n)) p[p.length - 1] = r.p[r.p.length - 1]
     r.measured ??= { was: r.p, before: r.w, p, w: w / 10 }
   }
 }
