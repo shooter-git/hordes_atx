@@ -33,6 +33,11 @@ const calm = (page: Page) => page.evaluate(() => {
   s.zombies = []
   for (const p of Object.values(s.players)) p.hp = 100
 })
+// The city is there and drawn once. Beside a host who is already playing, on a
+// machine without a graphics card, a phone page can take minutes over its last
+// few per cent; who comes late is for the runs that are under way, and for
+// tests/friends-join.test.ts.
+const loaded = (page: Page) => page.waitForFunction(() => 'atx' in window, undefined, { timeout: 180_000 })
 const hide = (page: Page, hidden: boolean) => page.evaluate((hidden) => {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
   document.dispatchEvent(new Event('visibilitychange'))
@@ -316,6 +321,7 @@ test('names over friends and on the map; down, helped up from a phone, and their
   const phone = await visit(browser, '#join=' + code, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
   await phone.page.locator('[data-friends=join]').tap()
   await expect(host.page.locator('#panel')).toContainText('2 of 4 players')
+  await loaded(phone.page)
   await host.page.locator('#play').click()
   await expect(host.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
   await calm(host.page)
@@ -424,6 +430,7 @@ test('classes picked with keys and by touch: a medic heals and a mechanic mends,
   await phone.page.locator('#friends-code').fill(code)
   await phone.page.locator('[data-friends=join]').tap()
   await expect(host.page.locator('#panel')).toContainText('2 of 4 players')
+  await loaded(phone.page)
   await host.page.locator('#play').click()
   await expect(host.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
   await calm(host.page)
