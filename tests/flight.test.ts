@@ -26,6 +26,20 @@ test('a thrown item leaves the hand and is on its true path a fifth of a second 
   }
 })
 
+test("the shooter's flare leaves the barrel, low and to the right unless the sights are up", () => {
+  const camera = new T.PerspectiveCamera(), at = new T.Vector3()
+  const shot = (name: string, age: number) => ({ id: 's', owner: 'p', name, x: 1, y: 2, z: -3, vx: 0, vy: 0, vz: -60, age, inside: '' }) as unknown as Shot
+  const from = (name: string, age: number, aim = false) => {
+    // Nothing is held out in the hand: it is a round, not a throw.
+    assert.equal(fromHand(shot(name, age), { id: 'p', inside: '', aim } as unknown as Player, camera, at), 0)
+    return at.toArray().map((v) => +v.toFixed(3))
+  }
+  assert.deepEqual(from('Flare gun', 0), [1.15, 1.88, -3])
+  assert.deepEqual(from('Flare gun', 0, true), [1, 1.95, -3])
+  assert.deepEqual(from('Flare gun', 0.2), [1, 2, -3], 'on its true path')
+  assert.deepEqual(from('Rifle', 0), [1, 2, -3], 'other rounds keep theirs')
+})
+
 test("another player's shots and throws leave the barrel or the hand they are seen with", () => {
   const camera = new T.PerspectiveCamera(), at = new T.Vector3(), p = { id: 'p', inside: '' } as unknown as Player
   const shot = (name: string, age: number, owner = 'other') => ({ id: 's', owner, name, x: 1, y: 2, z: -3, vx: 0, vy: 0, vz: -15, age, inside: '' }) as unknown as Shot
