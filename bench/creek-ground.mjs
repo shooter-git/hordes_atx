@@ -16,7 +16,7 @@ await build({
     contents: `
       export { Simulation } from './src/sim'
       export { joinZilker, unpackZilker } from './src/zilker'; export { inLane } from './src/clearance'
-      export { freewayGround } from './src/freeway'; export { isRefined } from './src/eastAvenueLevel'; export { inPond } from './src/waterlooPlan'`,
+      export { freewayGround } from './src/freeway'; export { isRefined } from './src/eastAvenueLevel'; export { inPond } from './src/waterlooPlan'; export { creekStreets } from './src/creekStreets'`,
     resolveDir: '.',
   },
   bundle: true,
@@ -39,14 +39,15 @@ await build({
     },
   ],
 })
-const { Simulation, joinZilker, unpackZilker, inLane, freewayGround, isRefined, inPond } = await import(
+const { Simulation, joinZilker, unpackZilker, inLane, creekStreets, freewayGround, isRefined, inPond } = await import(
   pathToFileURL(file).href
 )
 const bin = readFileSync('public/data/zilker.bin')
 const park = await unpackZilker(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length))
 const world = joinZilker(JSON.parse(await readFile('public/data/world.json', 'utf8')), park)
 const sim = new Simulation(world, ['p1'], 'runner')
-const extra = JSON.parse(await readFile('.cache/creek-extra.json', 'utf8').catch(() => '[]'))
+// West Bouldin Creek is not on the game's map: © OpenStreetMap contributors (ODbL).
+const extra = JSON.parse(await readFile('pipeline/west_bouldin.json', 'utf8'))
 const lines = [...world.creeks, ...extra]
 const reach = 34,
   cells = new Set()
@@ -63,6 +64,15 @@ for (const c of lines)
           cells.add(p + ',' + q)
     }
   }
+// Beside a bridge nothing is a lane: the creek is open there, and between twin
+// roadways too.
+const besideBridge = (x, z) =>
+  creekStreets.some((c) => {
+    if (!c.near(x, z)) return false
+    const s = c.along(x, z),
+      d = c.across(x, z)
+    return d > c.left - 4.5 && d < c.right + 4.5 && c.over(s - 0.5, d) && c.over(s + 0.5, d)
+  })
 const round = (v) => Math.round(v * 1000) / 1000
 const rows = []
 const lanes = { ...world, roads: world.roads.filter((r) => !r.foot) }
@@ -88,10 +98,10 @@ for (const k of [...cells].sort()) {
       sim.bridge = () => undefined
       soil.push(round(sim.ground(x, z)))
       sim.bridge = bridge
-      // 1 a lane, 2 a bridge above, 4 beside a wall, 8 the lake, 16 the freeway, a pond or Zilker Park, 32 the finer sheet beside the freeway
+      // 1 a lane, 2 a bridge above or close beside, 4 beside a wall, 8 the lake, 16 the freeway, a pond or Zilker Park, 32 the finer sheet beside the freeway
       kind.push(
         (inLane(lanes, x, z) ? 1 : 0) +
-          (sim.bridge(x, z) !== undefined ? 2 : 0) +
+          (sim.bridge(x, z) !== undefined || besideBridge(x, z) ? 2 : 0) +
           (sim.blocked(x, z, 1.5) ? 4 : 0) +
           (sim.water(x, z) ? 8 : 0) +
           (freewayGround(x, z) !== undefined || inPond(x, z) || world.zilker?.has(x, z) ? 16 : 0) +

@@ -978,7 +978,7 @@ export class Downtown extends T.Group {
     }
     for (const c of this.cells.values()) if (c.trees.some((t) => inPlaza(t[0], t[1]))) c.trees = c.trees.filter((t) => !inPlaza(t[0], t[1]))
     // Nor in the water of a creek.
-    if (spans) for (const c of this.cells.values()) c.trees = c.trees.filter((t) => stream(t[0], t[1], -0.4) === undefined)
+    if (spans) for (const c of this.cells.values()) c.trees = c.trees.filter((t) => stream(t[0], t[1], 0.35) === undefined)
     // What the aerials show: trees that have gone, and crowns that no list had.
     if (w.buildings.some((b) => b.id === '655373')) {
       for (const c of this.cells.values()) {
@@ -988,7 +988,7 @@ export class Downtown extends T.Group {
       yield
       const taken = [...this.cells.values()].flatMap((c) => [...c.trees, ...c.signs.map((s) => [s[0], s[1]]), ...c.fixtures.map((f) => [f.row[0], f.row[1]])])
       for (const t of yield* rooting(w, sim, taken))
-        if (!(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]) || stream(t[0], t[1], -0.4) !== undefined)))
+        if (!(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]) || stream(t[0], t[1], 0.35) !== undefined)))
           cell([t[0], t[1]]).trees.push(t)
     }
     yield

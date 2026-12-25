@@ -23,7 +23,7 @@ from scipy.spatial import cKDTree
 
 from city_scan import lake, root
 
-GROUND, WATER, DECK = 2, 9, 13
+GROUND, WATER, DECK, ARCH = 2, 9, 13, 14
 REACH = 76
 # Fifteenth Street stands on tall piers over Lamar and the creek, a piece of its
 # own. East Second is mapped across the creek where there is no bridge.
@@ -37,6 +37,8 @@ KEPT = {"E 4TH ST": (-7.7, 5.9)}
 # of the hotel.
 EDGES = {"E 4TH ST": (-7.7, 11.0), "E 21ST ST": (-9.5, None), "RED RIVER ST 951": (None, 12.4)}
 ENDS = {"E 4TH ST": (-11.5, 0.5, 10.0, 0.3)}
+# Arches under a fill, which the flight files as culverts.
+ARCHED = {"E 5TH ST", "E 6TH ST", "E 7TH ST", "BARTON SPRINGS RD"}
 # No street leans more than this from its middle to its side.
 LEAN = 0.05
 # Shoal Creek Boulevard comes up to Twelfth beside the bridge. The street goes on
@@ -64,7 +66,7 @@ def cut(folder, rows):
                 continue
             for p in f.chunk_iterator(4_000_000):
                 X, Y, c = np.asarray(p.x), np.asarray(p.y), np.asarray(p.classification)
-                known = np.isin(c, (GROUND, WATER, DECK)) & (np.asarray(p.withheld) == 0)
+                known = np.isin(c, (GROUND, WATER, DECK, ARCH)) & (np.asarray(p.withheld) == 0)
                 for n, x, y in boxes:
                     k = known & (abs(X - x) < REACH) & (abs(Y - y) < REACH)
                     if k.any():
@@ -73,9 +75,9 @@ def cut(folder, rows):
     return [np.concatenate(v) for v in out]
 
 
-def own_deck(p, s, d):
+def own_deck(p, s, d, kind):
     """The returns of the deck this street runs on, out of all decks near it."""
-    k = p[:, 3] == DECK
+    k = p[:, 3] == kind
     n, label = connected_components(cKDTree(p[k, :2]).sparse_distance_matrix(cKDTree(p[k, :2]), 1.1) > 0, directed=False)
     on = (abs(d[k]) < 4) & (abs(s[k]) < 14)
     out = np.zeros(len(p), bool)
@@ -121,7 +123,7 @@ def fit(r, p):
     u = np.array(r["u"])
     q = p[:, :2] - r["o"]
     s, d = q @ u, q @ [u[1], -u[0]]
-    deck = own_deck(p, s, d)
+    deck = own_deck(p, s, d, ARCH if r["name"] in ARCHED else DECK)
     if r["name"] in KEPT:
         deck &= (d > KEPT[r["name"]][0]) & (d < KEPT[r["name"]][1])
     a, ka, b, kb = ends(s[deck], d[deck])
@@ -144,6 +146,9 @@ def fit(r, p):
             low = max(low, at + w / 2 + 1)
         elif at > b + 1:
             high = min(high, at - w / 2 - 1)
+    if r["name"] in ARCHED:
+        # The raster has the street itself, up to half a metre off. Ease into it soon.
+        low, high = max(low, a - 14), min(high, b + 14)
     near = sorted(r["row"])
     for t, off in near:
         if abs(off) > 4:
@@ -167,6 +172,9 @@ def fit(r, p):
     real = [measured(lines[0], 1.2), measured(0, 2.5), measured(lines[2], 1.2)]
     game = [np.interp(at, S, g) for g in ground]
     gap = real[1] - game[1]
+    if r["name"] in ARCHED:
+        # The raster sags at the sides of the dam first.
+        gap = np.max([abs(a - b) for a, b in zip(real, game)], axis=0)
     wide = max(-left, right)
 
     def reach(way):

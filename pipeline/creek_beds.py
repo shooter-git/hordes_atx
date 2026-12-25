@@ -369,6 +369,28 @@ def main():
     cut = np.where(nd.binary_dilation(under), np.minimum(cut, 0), cut)
     cut[np.abs(cut) < np.where((kind & 32) > 0, 0.4, 0.08)] = 0
     cut[~np.isfinite(have)] = 0
+    # A stream narrower than the posts still needs a way through: whichever posts
+    # hold the ground above its water go down.
+    still = (far(lane) > 1) & (far(firm) > 1) & np.isfinite(have)
+    for _ in range(3):
+        for q, level, sides in water:
+            for k in range(1, len(q)):
+                for t in (0, 0.25, 0.5, 0.75):
+                    x, z = q[k - 1, :2] * (1 - t) + q[k, :2] * t
+                    u, v = (q[k, :2] - q[k - 1, :2]) / (np.hypot(*(q[k, :2] - q[k - 1, :2])) or 1)
+                    y = level[k - 1] * (1 - t) + level[k] * t - 0.1
+                    for d in (-0.8 * sides[0][k], -0.4 * sides[0][k], 0, 0.4 * sides[1][k], 0.8 * sides[1][k]):
+                        e, f = (x - d * v - X0) / 2.5, (z + d * u - Z0) / 2.5
+                        a, b = int(e), int(f)
+                        e, f = e - a, f - b
+                        hold = [(b, a, (1 - e) * (1 - f)), (b, a + 1, e * (1 - f)), (b + 1, a, (1 - e) * f), (b + 1, a + 1, e * f)]
+                        if not all(np.isfinite(have[j, i]) for j, i, _ in hold):
+                            continue
+                        over = sum(w * (have[j, i] + cut[j, i]) for j, i, w in hold) - y
+                        if over > 0:
+                            for j, i, w in hold:
+                                if w > 0.1 and still[j, i]:
+                                    cut[j, i] = max(-8, min(cut[j, i], y - have[j, i]))
     np.savez(root / ".cache/creek-cut.npz", cut=cut, have=have, real=real, kind=kind, away=away)
 
     # Squares that have a post to move, and no seam at the rim: a post counts
