@@ -1,3 +1,4 @@
+import { bedCut } from './creekBeds'
 import data from './data/eastAvenueLevel'
 import { raster } from './eastAvenuePack'
 
@@ -67,10 +68,11 @@ export function avenueTerrain(tile: Tile) {
       s = i / n - a,
       t = j / n - b,
       c = b * stride + a,
-      y = (q: number) => position[q * 3 + 1]
+      // A creek's bed is dug already, but only at the posts of the tile.
+      y = (q: number) => position[q * 3 + 1] - bedCut(position[q * 3], position[q * 3 + 2])
     const h = (y(c) * (1 - s) + y(c + 1) * s) * (1 - t) + (y(c + stride) * (1 - s) + y(c + stride + 1) * s) * t
     k = old + xyz.length / 3
-    xyz.push(x + i * pitch, h + node(A + i, B + j), z + j * pitch)
+    xyz.push(x + i * pitch, h + node(A + i, B + j) + bedCut(x + i * pitch, z + j * pitch), z + j * pitch)
     seen[key] = k
     return k
   }
