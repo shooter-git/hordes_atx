@@ -659,7 +659,7 @@ export class Horde extends T.Group{
    // Whoever they help, as drawn; you yourself, the one who isn't, by your eyes.
    const mate=q.helping?sim.state.players[q.helping]:undefined,flat=!!mate&&mate.hp<=0
    const at=mate&&(this.others.get(mate.id)?.heart??this.heart.set(mate.x,mate.y+(flat?.3:1.25),mate.z))
-   o.update(q,{dt,events:frame?.events??[],away,small:quality===0||this.small,level:street?.height(q.x,q.z,q.y)??q.y,floor,craft,friend:at&&{at,down:flat},model:craft&&frame?.model(craft),seat:craft&&frame?.seat(craft,q)})
+   o.update(q,{dt,events:frame?.events??[],away,small:quality===0||this.small,level:street?.height(q.x,q.z,q.y)??q.y,floor,craft,friend:at&&{at,down:flat,yaw:mate.yaw},model:craft&&frame?.model(craft),seat:craft&&frame?.seat(craft,q)})
    o.visible=away<900&&(!view||view.intersectsSphere(this.bounds.set(this.obj.position.copy(o.position).setY(o.position.y+1),2.4)))
    // The dark under a sole that is down (src/contact.ts).
    const lies=o.touches.some(c=>c.wide)

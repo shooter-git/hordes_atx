@@ -755,8 +755,13 @@ export class Together {
     this.covered = { ...center, radius, vehicles: new Set(snap.v.map((v) => v.id)) }
     for (const v of snap.v.map(known)) {
       const mine = s.vehicles.find((a) => a.id === v.id)
-      if (!mine) s.vehicles.push(v)
-      else if (v.id !== driving || v.driver !== local) {
+      if (!mine) {
+        s.vehicles.push(v)
+        continue
+      }
+      // The dents are the owner's to say: none it doesn't mention.
+      if (!v.dents) delete mine.dents
+      if (v.id !== driving || v.driver !== local) {
         const { x, y, z, yaw } = mine
         const course = plot(this.cars.get(v.id), v, gap)
         Object.assign(mine, v)

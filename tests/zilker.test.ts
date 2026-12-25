@@ -43,6 +43,24 @@ test('the ground carries on across the old edge without a step', () => {
   assert.ok(count > 100)
 })
 
+test("no land lies in the lake where the two maps' ground meets", () => {
+  // An 80 m bar did, along the first map's outer posts.
+  for (let z = 530; z < 1000; z += 4)
+    for (let x = -2540; x < -1620; x += 2) {
+      if (!city.water(x, z) || city.shoreDistance(x, z, 14) < 14) continue
+      assert.ok(city.ground(x, z) < 0, `${city.ground(x, z)} at ${x},${z}`)
+    }
+})
+
+test('no tree of the park stands up through a road bridge', () => {
+  for (const [x, z, h] of park.crowns())
+    for (const d of park.decks) {
+      if (d.w < 10) continue
+      const deck = park.deck(x, z)
+      assert.ok(deck === undefined || park.bare(x, z) + h < deck, `${x},${z}`)
+    }
+})
+
 test('downtown is the same with and without the park', () => {
   const before = new City(plain())
   before.addAccess()

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { rollingFrame } from './fleet'
-import { modelledFrame } from './fleetModel'
+import { knocked, modelledFrame } from './fleetModel'
 import type { Pos, Vehicle } from './sim'
 import { eachPortion } from './streetVisibility'
 
@@ -280,6 +280,12 @@ export function vehiclePose(
     const offset = (w.y - m.y - w.x * lateral.y - w.z * forward.y) / normal.y
     const travel = Math.min(w.radius * 0.39, 0.16)
     w.mesh.position.y = w.radius + clamp(offset, -travel, travel)
+    // Knocked back with the metal round it.
+    const knock = knocked(object, w.x, w.radius, w.z)
+    if (knock) {
+      w.mesh.position.x = w.x + knock[0]
+      w.mesh.position.z = w.z + knock[2]
+    }
     w.mesh.rotation.set(w.spin, steer, 0, 'YXZ')
   }
   m.x = v.x

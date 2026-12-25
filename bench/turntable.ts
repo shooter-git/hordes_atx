@@ -3,20 +3,22 @@
 // car's outline.
 import * as T from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
-import { assemble, assembleCabin, decodeFleet, install, installCabin, modelled, modelledCabin, without } from '../src/fleetModel'
+import { assemble, assembleCabin, decodeFleet, dressVehicle, install, driveCabin, installCabin, installKits, modelled, without } from '../src/fleetModel'
 import { vehicleNight } from '../src/vehicleGlass'
 import { drawLettering } from '../src/fleetSheet'
-import { vehicle } from '../src/fleet'
+import { cockpit, vehicle } from '../src/fleet'
 import { dressKits } from '../src/kitArt'
+import type { Dent } from '../src/dents'
 import type { Vehicle } from '../src/sim'
 
-type View = { name: string; id?: string; at: [number, number, number]; look: [number, number, number]; fov?: number; night?: number; level?: number; damage?: number; wreck?: number; lamps?: [number, number, number, number]; kits?: string[]; cockpit?: boolean; debug?: boolean; pale?: boolean }
+type View = { name: string; id?: string; at: [number, number, number]; look: [number, number, number]; fov?: number; night?: number; level?: number; damage?: number; wreck?: number; lamps?: [number, number, number, number]; kits?: string[]; cockpit?: boolean; debug?: boolean; pale?: boolean; hp?: number; dents?: Dent[]; after?: number }
 const wide = 800, tall = 500
 async function shoot(files: Record<string, string[]>, views: View[], columns = 2, cabins: Record<string, string[]> = {}) {
   const read = (list: string[]) => Promise.all(list.map(async (f) => without(decodeFleet(await (await fetch('models/fleet/' + f.split('!')[0] + '.bin')).arrayBuffer(), MeshoptDecoder), f.split('!')[1])))
   await MeshoptDecoder.ready
   await drawLettering()
   for (const [name, list] of Object.entries(files)) install(name, assemble(await read(list)))
+  installKits((await read(['kits']))[0])
   for (const [name, list] of Object.entries(cabins)) installCabin(name, assembleCabin(await read(list)))
   const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
   renderer.setSize(wide * columns, tall * Math.ceil(views.length / columns))
@@ -47,11 +49,12 @@ async function shoot(files: Record<string, string[]>, views: View[], columns = 2
     const camera = new T.PerspectiveCamera(v.fov ?? 45, wide / tall, 0.045, 500)
     camera.position.set(...v.at)
     camera.lookAt(...v.look)
-    const o = v.cockpit ? modelledCabin(v.name, v.id)! : (modelled(v.name, v.id) ?? vehicle(v.name))
+    const o = v.cockpit ? cockpit(v.name, v.id) : (modelled(v.name, v.id) ?? vehicle(v.name))
     if (v.cockpit) {
       o.position.set(...v.at)
       o.updateMatrixWorld(true)
       o.userData.cabin.wear.sun.value.copy(sun.position).normalize()
+      if (v.dents) driveCabin(o, { name: v.name, hp: v.hp ?? 100, dents: v.dents, driver: 'x', speed: 0, yaw: 0 }, sun.position, night, 0)
     }
     const s = o.userData.fleet
     if (s) {
@@ -61,6 +64,13 @@ async function shoot(files: Record<string, string[]>, views: View[], columns = 2
       }
       s.wear.wear.value.y = v.damage ?? 0
       s.wear.wear.value.z = v.wreck ?? 0
+      if (v.dents || v.hp !== undefined) {
+        const seen = { name: v.name, hp: v.hp ?? 100, dents: v.dents, driver: v.night ? 'x' : '', speed: 0 }
+        // So many seconds into the crash, or long after it.
+        if (v.after !== undefined) dressVehicle(o, { ...seen, dents: [] }, 5, 3, night, 0, 0)
+        dressVehicle(o, seen, 5, 3, night, 0, 0)
+        for (let t = 0; t < (v.after ?? 0); t += 1 / 60) dressVehicle(o, seen, 5, 3, night, 0, 1 / 60)
+      }
       if (v.lamps) s.wear.lamps.value.set(...v.lamps)
       if (v.debug) o.traverse((m) => ((m as T.Mesh).material as T.Material) && (((m as T.Mesh).material as T.Material).side = T.FrontSide))
     }

@@ -150,7 +150,7 @@ import {parkingFor, openParking, parkingMouth} from './parkingCuts'
 import {parkingInterior} from './parkingInterior'
 import { GarageCuts } from './garageTerrain'
 import {sixth,townClock,clockHeight} from './sixthPlan'
-import { squareTerrain, gradePatch, bankPatches, refineBank, holdNormals, releaseNormals } from './squareTerrain'
+import { squareTerrain, gradePatch, bankPatches, farNormals, refineBank, holdNormals, releaseNormals } from './squareTerrain'
 import { civicBlock, byCivic, inCounty } from './civicGrade'
 import { yardMesh } from './yard'
 import { squareTrees, wooldridge, replacedTree } from './wooldridge'
@@ -690,6 +690,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
         m.geometry.deleteAttribute('normal')
         m.geometry.setIndex(cut.fine)
         m.geometry.computeVertexNormals()
+        farNormals(m.geometry,cut.coarse)
         m.geometry.computeBoundingSphere()
         coarse=cut.coarse
         m.userData.fine=m.geometry.index
@@ -935,7 +936,7 @@ export class Downtown extends T.Group {
       for (const [x, z, h, r] of park.crowns())
         if (within(x, z, park.boundary)) cell([x, z]).trees.push([x, z, h, r, 0])
     yield
-    const surveyedSouth = southTrees(w, sim)
+    const surveyedSouth = southTrees(w, sim).filter((t) => !(freeway && onFreeway(t[0], t[1])))
     yield
     const planted = streetTrees(w, sim).filter((p) => !surveyedSouth.length || p[1] < southernLine)
     for (const t of surveyedSouth) cell([t[0], t[1]]).trees.push(t)

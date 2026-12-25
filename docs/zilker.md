@@ -67,4 +67,6 @@ python pipeline/zilker_check.py
 node pipeline/tiles.mjs --skyline
 ```
 
+`python pipeline/lake_seam.py` was run once on the finished files: it lays the lakebed under the first map's outer posts, where an 80 m bar of land stood in the lake by Austin High School. `pipeline/build.py` now does so itself.
+
 The last step leaves the buildings listed in `pipeline/zilker_taken.json` out of the distant skyline tiles, so that none is drawn twice. Checks and pictures: `node --import tsx --test tests/zilker.test.ts` and `node bench/zilker.mjs dist OUT High`.
