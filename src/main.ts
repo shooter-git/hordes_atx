@@ -528,7 +528,7 @@ async function offer() {
 }
 // `entering`: only into a friend's run, never one of your own instead.
 // Each run has its own order of skies. Under test it stays a clear day.
-const newSkies = () => (debug ? undefined : Math.floor(Math.random() * 1e6))
+const newSkies = () => (debug || navigator.webdriver ? undefined : Math.floor(Math.random() * 1e6))
 async function start(load: boolean, entering = false) {
   if (loading) return
   if (load && friends?.together?.open()) return ui.toast('Leave the room first to play your own save')
