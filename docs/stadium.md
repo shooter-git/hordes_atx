@@ -39,6 +39,8 @@ The photographs and the aerial were looked at and measured from. None of them is
 
 - **In from anywhere.** The plazas lead to the halls, the halls to the ramps and seats. A test walks the whole place in half-metre steps, reaches the grass, every ramp and the top row, and falls from nowhere.
 - **Cars drive in** by the tunnel, round the goal and out again.
+- **Lorries go in by the north.** The way for vehicles passes on either side of the bronze before the glass hall, between two brick piers and down the tunnel to the grass. The ground beneath the stands is bare concrete.
+- **One sees from seat to seat.** Only the towers and closed blocks count as cover when the game leaves out what cannot be seen (`src/congressWalls.ts`). The stands, decks and glass do not.
 - **The infected know the way.** They follow a net of 3,750 places over all five floors to whoever hides there.
 - **A last crowd** of 24 stands on the grass, in the halls and on the decks. They are drawn from the two districts beside the stadium, so the city holds as many as before.
 - **Finds:** a scoped rifle in the top rows of the west deck, fireworks high in the north, a shotgun in the main hall, a bat on the field, a pipe bomb in the south, two crates of ammunition and a golf cart on the sideline.

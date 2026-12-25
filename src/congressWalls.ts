@@ -3,6 +3,7 @@ import type { Batch } from './mesh'
 import { ninthPlates, ninthWest } from './ninthPlan'
 import { bakery, offices, rect, tenthPlates } from './tenthPlan'
 import { isStand } from './sportsPlan'
+import { bowl, solids, southEnd } from './stadiumPlan'
 import type { Building, Point } from './world'
 
 // Retain the occlusion and effect surfaces of replaced procedural walls.
@@ -19,6 +20,9 @@ export function congressWalls(b: Building, g: Batch) {
   }
   // One looks through under the seats of a stand.
   if (isStand(b.id)) return
+  // Nor do the stadium's decks hide the field. Its towers and closed blocks do.
+  if (b.id === southEnd) return
+  if (b.id === bowl) return solids.forEach((s) => shell(s.p, s.hi - 0.04))
   const plates = northPlan(b.id)
   if (plates) {
     for (const [p, base, top] of plates(b)) if (base === null) shell(p, top - 0.04)

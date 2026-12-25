@@ -1231,8 +1231,9 @@ export class Simulation extends City{
  private openStadium(start?:Pos){
   const s=this.state
   if(!this.creeks||!this.world.buildings.some(b=>b.id===bowl))return
-  for(const [id,name,x,z,y] of gameDay.finds)if(!s.pickups.some(a=>a.id===id))s.pickups.push({id,x,y,z,name,inside:''})
-  for(const [id,x,z,y] of gameDay.ammo)if(!s.caches.some(a=>a.id===id))s.caches.push({id,x,y,z,inside:'',ready:0})
+  // The heights as listed name the floor; stand each thing on it exactly, as loading a save does.
+  for(const [id,name,x,z,y] of gameDay.finds)if(!s.pickups.some(a=>a.id===id))s.pickups.push({id,x,y:this.ground(x,z,y),z,name,inside:''})
+  for(const [id,x,z,y] of gameDay.ammo)if(!s.caches.some(a=>a.id===id))s.caches.push({id,x,y:this.ground(x,z,y),z,inside:'',ready:0})
   this.parkAt(gameDay.cart)
   if(!start)return
   const beside=s.sectors.flatMap((a,i)=>gameDay.districts.includes(a.name)?[i]:[])
@@ -1242,7 +1243,7 @@ export class Simulation extends City{
    const m=pool[Math.floor(i*stride)]
    if(!m)break
    if(dist(start,{x,z})<60)continue
-   Object.assign(m,{x,z,y,tx:x,tz:z})
+   Object.assign(m,{x,z,y:this.ground(x,z,y),tx:x,tz:z})
    delete m.look
    this.enlist(m)
   }

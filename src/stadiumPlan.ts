@@ -185,7 +185,7 @@ for (const at of tunnel.t) {
 }
 screen(ring, tunnel.t[0], tunnel.t[1], tunnel.notch, [], (a, b) => {
   const y = level(banks.front, tunnel.notch)
-  upright(a, b, low - 0.4, y)
+  upright(a, b, low - 0.4, y + 0.3)
   rails(a, b, y)
 })
 floor(ring, tunnel.t[0], tunnel.t[1], [0, 24], field)
@@ -616,7 +616,8 @@ for (const t of teams.t) {
   rails(S(t, 0), S(t, teams.d), [curb, seatsS(teams.d)])
 }
 screen(south, teams.t[0], teams.t[1], teams.d, [], (a, b) => {
-  upright(a, b, low - 0.5, seatsS(teams.d))
+  // A kerb's height over the rows, which step up behind it: no light between.
+  upright(a, b, low - 0.5, seatsS(teams.d) + 0.3)
   rails(a, b, seatsS(teams.d))
 })
 screen(south, 0, 8, 0, [teams.t], (a, b, t, T) => {
@@ -861,6 +862,8 @@ for (const [a, b] of rims) {
 walls.push(...found)
 export const strips = floors
 export const yard = new Yard(box, slabs, walls, blocks)
+/** The masses that are closed from the ground up: one sees neither over nor through them. */
+export const solids = blocks.filter((b) => b.whole && b.skin !== 'none')
 /** What aircraft and shots meet: every closed mass. Those with a floor above them stop walkers by their height alone. */
 export const stadiumVolumes = blocks.map(({ id, p, lo, hi, whole }) => ({ id, p, h: hi, ...(whole ? {} : { underside: lo }) }))
 export const inStadium = (id: string) => id.startsWith('dkr-')

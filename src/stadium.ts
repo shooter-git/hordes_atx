@@ -658,7 +658,19 @@ function street(s: Stage) {
         curtain(f, near, t, T, 28.6, 31.4, 0.02, 1.5, 2.8)
         skin(f, 'concrete', cast, t, T, 31.4, 40)
         // A roof of brown metal over the pavement.
-        if (T - t > 2) g.quad(f.at(t + 0.2, 31.2, 2), f.at(T - 0.2, 31.2, 2), f.at(T - 0.2, 32.5, 0.03), f.at(t + 0.2, 32.5, 0.03), 0x5a463a)
+        if (T - t > 2) {
+          const [u, U, brown] = [t + 0.2, T - 0.2, 0x5a463a]
+          g.quad(f.at(u, 31.2, 2), f.at(U, 31.2, 2), f.at(U, 32.5, 0.03), f.at(u, 32.5, 0.03), brown)
+          if (near) {
+            g.quad(f.at(u, 32.3, 0.03), f.at(U, 32.3, 0.03), f.at(U, 31, 2), f.at(u, 31, 2), 0x9a8b7c)
+            g.quad(f.at(u, 30.92, 2), f.at(U, 30.92, 2), f.at(U, 31.22, 2), f.at(u, 31.22, 2), tint(brown, 1.25))
+            for (const [k, turn] of [[u, 0], [U, 1]]) {
+              const end = [f.at(k, 32.3, 0.03), f.at(k, 31, 2), f.at(k, 31.2, 2), f.at(k, 32.5, 0.03)]
+              const [a, b, c, d] = turn ? end.reverse() : end
+              g.quad(a, b, c, d, brown)
+            }
+          }
+        }
       }
       if (hole) {
         if (hole[0] > 0.1) low(0, hole[0])

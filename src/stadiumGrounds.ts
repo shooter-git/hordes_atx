@@ -11,7 +11,7 @@ import { flagpole } from './flags'
 import { inside } from './siteFrame'
 import { facing, tint } from './uptownKit'
 import type { Planting } from './trees'
-import { areas, bars, booths, bronzes, gems, globes, islands, masts, plantBeds, strips, type Paving } from './groundsPlan'
+import { aprons, areas, bars, booths, bronzes, gems, globes, islands, masts, plantBeds, strips, type Paving } from './groundsPlan'
 
 // Paving, beds, islands, lamps, flags and bronzes round Memorial Stadium.
 type Work = (g: Batch, ground: Ground, near: boolean, bare: Ground) => void
@@ -27,8 +27,9 @@ const roll = (k: string) => {
 }
 
 /** Tones, height above the ground, and the size of the slabs. */
-const looks: Record<Paving | 'track' | 'brick', [number[], number, number]> = {
+const looks: Record<Paving | 'track' | 'brick' | 'apron', [number[], number, number]> = {
   tar: [[0xededef], 0.05, 0],
+  apron: [[0x9d988c, 0x969185, 0xa39e92], 0.07, 1],
   slab: [[0xb4aea1, 0xaca698, 0xbbb5a7], 0.078, 1],
   stone: [[0xb5a893, 0xaea18c, 0xbbae99], 0.082, 1],
   drive: [[0xb9b9b5, 0xb2b2ae], 0.086, 0.8],
@@ -81,6 +82,7 @@ export function groundsPaving(x: number, z: number, walk: Batch, lots: Batch, gr
     return cell(a) === cell(x) && cell(b) === cell(z)
   }
   for (const { kind, p } of areas) if (here(p)) sheet(kind === 'tar' ? lots : walk, ground, p, kind)
+  for (const p of aprons) if (here(p)) sheet(walk, ground, p, 'apron')
   for (const { kind, wide, p } of strips) if (kind !== 'yellow') for (const q of band(p, wide)) if (here(q)) sheet(walk, ground, q, kind as 'track')
 }
 

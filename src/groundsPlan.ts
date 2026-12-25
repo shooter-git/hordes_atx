@@ -7,10 +7,12 @@ import data from './data/stadiumGrounds.json'
 // aerial of early 2025 shows them: pipeline/stadium_grounds.py and
 // docs/stadium.md. Nothing here may import the renderer.
 type Named = [string, ...number[]]
-const drawn = data as unknown as { areas: Named[]; strips: Named[]; beds: number[][]; islands: number[][]; bars: number[]; gems: number[]; globes: number[] }
+const drawn = data as unknown as { areas: Named[]; under: number[][]; strips: Named[]; beds: number[][]; islands: number[][]; bars: number[]; gems: number[]; globes: number[] }
 
 export type Paving = 'tar' | 'slab' | 'stone' | 'paver' | 'drive'
 export const areas = drawn.areas.map(([kind, ...q]) => ({ kind: kind as Paving, p: pairs(q) }))
+/** Bare concrete beneath the stands, where no plaza or floor lies. */
+export const aprons = drawn.under.map(pairs)
 export const strips = drawn.strips.map(([kind, wide, ...q]) => ({ kind, wide: wide, p: pairs(q) }))
 export const plantBeds = drawn.beds.map(([kerb, thick, tall, ...q]) => ({ kerb, thick, tall, p: pairs(q) }))
 export const islands = drawn.islands.map(pairs)

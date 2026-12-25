@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import * as T from 'three'
+import { congressWalls } from '../src/congressWalls'
+import { Batch } from '../src/mesh'
+import { StreetVisibility } from '../src/streetVisibility'
 import { createSim } from '../src/sim'
-import { areas } from '../src/groundsPlan'
+import { areas, groundsPosts } from '../src/groundsPlan'
 import { shoalBarrier } from '../src/shoalSpans'
 import { inside } from '../src/siteFrame'
 import { links, nodes, stadiumWay } from '../src/stadiumRoute'
@@ -13,6 +17,8 @@ import type { World } from '../src/world'
 
 const world = JSON.parse(readFileSync(new URL('../public/data/world.json', import.meta.url), 'utf8')) as World,
   sim = await createSim(world, ['p'], 'runner')
+// Lamps, flagpoles and bronzes, which the city's view plants in play.
+sim.plant(groundsPosts())
 
 let toured: ReturnType<typeof walk> | undefined
 /** The walk from San Jacinto, which several tests ask about. */
@@ -167,21 +173,24 @@ test('the last crowd and the finds stand on floors one can walk to, in new games
   assert.equal(next.state.pickups.filter(ours).length, finds.length)
 })
 
-test('any car can be driven down the tunnel to the grass and out again', async () => {
+test('any car can be driven from the street round the bronze, down the tunnel to the grass and out again', async () => {
   const drive = await createSim(world, ['p'], 'runner'),
     s = drive.state,
     p = s.players.p,
     [v] = s.vehicles
   s.vehicles = [v]
   s.infiltration = false
-  const way = [[731.6, -1150], [730.5, -1134], [727.9, -1105], [727, -1064], [729, -1046], [720, -1020], [714, -950]]
+  drive.plant(groundsPosts())
+  const down = [[731.4, -1136], [730.2, -1125], [728, -1105], [727, -1064], [729, -1046], [720, -1020], [714, -950]],
+    east = [[748, -1168], [741, -1156], [735.5, -1146], ...down],
+    west = [[712, -1168], [719, -1156], [726.3, -1146], ...down]
   for (const name of ['Sedan', 'City bus', 'Fire truck'])
-    for (const [y, line] of [[31, way], [field, [...way].reverse()]] as const) {
+    for (const [y, line] of [[31, east], [field, [...west].reverse()]] as const) {
       const [[x, z], ...path] = line
       Object.assign(v, { name, x, z, y: drive.ground(x, z, y), yaw: Math.atan2(path[0][0] - x, z - path[0][1]), hp: 100, speed: 0 })
       Object.assign(p, { x, z, y: v.y, vehicle: v.id, hp: 100 })
       let k = 0
-      for (let t = 0; t < 2700 && k < path.length; t++) {
+      for (let t = 0; t < 3300 && k < path.length; t++) {
         const [a, b] = [path[k][0] - v.x, v.z - path[k][1]]
         if (Math.hypot(a, b) < 3.5) k++
         const turn = ((Math.atan2(a, b) - v.yaw + 9 * Math.PI) % (2 * Math.PI)) - Math.PI
@@ -190,4 +199,25 @@ test('any car can be driven down the tunnel to the grass and out again', async (
       }
       assert.equal(k, path.length, [name, v.x, v.z, v.y].join())
     }
+})
+
+test('the decks hide nothing of the stadium from one another, and its towers still hide the street', () => {
+  const g = new Batch()
+  for (const id of [bowl, southEnd]) congressWalls(sim.world.buildings.find((b) => b.id === id)!, g)
+  const walls = new T.Mesh(new T.BufferGeometry())
+  walls.geometry.setAttribute('position', new T.Float32BufferAttribute(g.pos, 3))
+  const eye = new T.PerspectiveCamera(90, 1.8, 0.1, 2000),
+    view = new StreetVisibility()
+  const sees = (from: [number, number, number], to: [number, number, number], r: number) => {
+    eye.position.set(...from)
+    eye.lookAt(...to)
+    eye.updateMatrixWorld()
+    view.begin(eye, [walls])
+    return view.open(new T.Box3().setFromCenterAndSize(new T.Vector3(...to), new T.Vector3(r, 4, r)))
+  }
+  const seats: [number, number, number][] = [[612, 75.4, -1000], [716, 32, -944], [716, 32, -1040], [800, 60, -960], [725, 70, -1117], [640, 47, -1080], [712, 37, -912]]
+  const parts: [number, number, number][] = [[700, 31, -950], [740, 31, -940], [735, 31, -1040], [790, 40, -930], [650, 40, -960], [720, 48, -1090], [815, 72, -1000], [610, 75, -1010], [712, 38, -915]]
+  for (const from of seats) for (const to of parts) if (Math.hypot(from[0] - to[0], from[2] - to[2]) > 20) assert.ok(sees(from, to, 8), `${from} to ${to}`)
+  // From the street in the north the brick tower stands before a car's length of the seats.
+  assert.ok(!sees([706, 33, -1165], [707.5, 40, -1100], 3))
 })

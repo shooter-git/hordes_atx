@@ -110,6 +110,22 @@ for t in (SW((565, 385), (612, 335), (690, 425), (620, 470)), SW((640, 497), (71
     area('paver', t)
 area('slab', SW((655, 280), (655, 240), (690, 217), (755, 225), (860, 180), (900, 230), (975, 385), (960, 470), (960, 600), (1000, 640), (1100, 640), (1060, 800), (1050, 1200), (970, 1200), (975, 800), (940, 700), (850, 585), (830, 560), (810, 525), (665, 330)))
 area('drive', SW((738, 640), (768, 627), (905, 782), (822, 592), (850, 585), (950, 785), (893, 828)))
+# Bare concrete under the stands, from front to front, wherever no walk or plaza lies already.
+# It is open to the street in places, and the way in for vehicles crosses it. Cut along the
+# map's cells of 240 metres; the turf in the middle has a floor of its own.
+under = []
+foot = Polygon([(652, -1129), (660, -1137), (700, -1138.5), (760, -1134.5), (806, -1130), (814, -1119), (828, -1089), (838.3, -1071.5), (841, -1036.6), (843, -975),
+                (833.5, -935), (818, -896), (807, -896), (803.5, -911.5), (780, -910), (770, -896), (655, -903), (630, -912), (606, -921), *front[::-1], (628, -1106), (640, -1118)])
+turf = Polygon([(718.2 + 0.0819 * u + 0.9966 * v, -994.6 - 0.9966 * u + 0.0819 * v) for u, v in ((55, -33), (55, 33), (-55, 33), (-55, -33))])
+laid = unary_union([Polygon(list(zip(a[1::2], a[2::2]))).buffer(0) for a in areas])
+bare = foot.buffer(0.4, join_style='mitre').difference(unary_union([laid, turf, street, drums]))
+for x in (480, 720):
+    for z in (-1200, -960):
+        q = bare.intersection(Polygon([(x, z), (x + 240, z), (x + 240, z + 240), (x, z + 240)]))
+        for r in getattr(q, 'geoms', [q]):
+            if r.geom_type == 'Polygon' and r.area > 2:
+                for s in whole(r.simplify(0.1)):
+                    under.append([round(v, 1) + 0.0 for xy in s.exterior.coords[:-1] for v in xy])
 # A band of brick sweeps across the plaza in the north-west; the path over the lawn in the north-east.
 strips = []
 
@@ -225,6 +241,7 @@ for (x, z), rows in {
 
 out = {
     'areas': areas,
+    'under': under,
     'bars': bars,
     'strips': strips,
     'beds': beds,
