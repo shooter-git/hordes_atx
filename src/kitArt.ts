@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { sample } from './balloonGear'
 import { Batch, lit } from './mesh'
-import { modelledKit } from './fleetModel'
+import { modelledKit, noseOf } from './fleetModel'
 import { hulls, kits, type Kit, type Vehicle } from './sim'
 import { kitBody } from './upgrades'
 
@@ -227,6 +227,14 @@ export function dressKits(o: T.Object3D, v: Vehicle, t: number) {
       part = list[k] = made
     }
     if (part) part.visible = on
+  }
+  // What is bolted to the nose goes back with it.
+  for (const part of [list.bumper, list.plow]) {
+    const nose = part?.visible ? noseOf(o, v.name) : undefined
+    if (!nose || part.userData.nose === nose.version) continue
+    part.userData.nose = nose.version
+    part.position.set(nose.at[0], nose.at[1], nose.at[2])
+    part.rotation.y = nose.yaw
   }
   const bar = list.lights
   if (bar?.visible) {

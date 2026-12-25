@@ -42,6 +42,8 @@ import {plant} from './roofPlan'
 import {mallRise} from './universityPlan'
 import {lawnRise} from './sanAntonioPlan'
 import type { World } from './world'
+import { beaten, press, type Blow, type Dent } from './dents'
+import { crashed, impact, share, type Cause } from './toughness'
 import { gear, kitBody, kitByName, kitIds, kitName, kits, kitSites, mariachi, mariachiSite, modes, type Kit } from './upgrades'
 export { gear, kitName, kits, kitSites, mariachi, modes, modeName, type Kit } from './upgrades'
 export type Role='runner'|'marksman'|'clearer'|'medic'|'mechanic'|'demolitionist'
@@ -100,7 +102,7 @@ export type Gun={ammo:number,reserve:number,reload:number,cooldown:number}
 // The balloon's: bombs on the rack, salvos in the battery, and one going up:
 // rockets still to go, seconds to the next, and the side they leave from.
 export type Salvo={left:number,wait:number,side:number}
-export type Vehicle=Body & {mend?:number,alarmed?:boolean,name:string,driver:string,air?:Airframe,wing?:Wing,bag?:Bag,
+export type Vehicle=Body & {dents?:Dent[],mend?:number,alarmed?:boolean,name:string,driver:string,air?:Airframe,wing?:Wing,bag?:Bag,
  kits?:Partial<Record<Kit,boolean>>,fitting?:{kit:Kit,by:string,t:number},mode?:string,trigger?:boolean,
  water?:number,foam?:number,flares?:number,bombs?:number,shells?:number,salvo?:Salvo,can?:boolean,lights?:boolean,lamp?:boolean,grill?:boolean,cargo?:boolean,
  jingle?:boolean,runaway?:number,dust?:number,dusting?:boolean,
@@ -1921,9 +1923,9 @@ export class Simulation extends City{
     if(!v)continue
     if(tick%45===0)this.fx('reload',p,'Repair')
     if(v.hp>0){
-     if(tick%mechanic.own===0&&(v.hp=Math.min(100,v.hp+1))===100)this.fx('pickup',p,'Note:'+called(v)+' repaired')
+     if(tick%mechanic.own===0&&this.mendTo(v,v.hp+1)===100)this.fx('pickup',p,'Note:'+called(v)+' repaired')
     }else if((v.mend=(v.mend??0)+dt)>=mechanic.wreck){
-     v.hp=mechanic.hull
+     this.mendTo(v,mechanic.hull)
      delete v.mend
      this.fx('pickup',p,'Note:'+called(v)+' runs again')
     }
@@ -1992,7 +1994,7 @@ export class Simulation extends City{
   if(!p.inside)for(const v of this.state.vehicles){
    const d=Math.hypot(v.y-a.y,dist(v,a))
    if(v.bag&&name===bomb){this.shoveBag(v,v.bag,d);continue}
-   if(v.hp>0&&d<r-1)this.wreck(v,p,190*r/9*(1-d/r))
+   if(v.hp>0&&d<r-1)this.wreck(v,p,190*r/9*(1-d/r),'blast',{at:a,by:'blast'})
   }
   if(!p.inside&&this.state.fuel?.length)this.kindleFuel(a,r)
   if(!p.inside)for(const s of [...this.state.speakers??[]])if(Math.hypot(s.x-a.x,s.z-a.z,s.y-a.y)<r)this.smash(s)
@@ -2001,10 +2003,12 @@ export class Simulation extends City{
    if(d<r)this.wearProp(b,hurt*1.3*(1-d/(r+1)))
   }
  }
- // crash: struck while driving, a ram, a wall or a fixture.
- private wreck(v:Vehicle,p:Player,amount:number,crash=false){
+ // cause: how much of it this vehicle feels (src/toughness.ts). blow: where it
+ // struck and what did, for the way the body bends (src/dents.ts).
+ private wreck(v:Vehicle,p:Player,amount:number,cause:Cause='other',blow?:Blow){
   if(v.hp<=0)return
   if(v.bag){this.tear(v,v.bag,amount);return}
+  amount*=share(v.name,cause)
   // A parked car's alarm goes off the first time it is struck.
   if(!v.driver&&!v.alarmed&&alarmed.has(v.name)){
    v.alarmed=true
@@ -2012,8 +2016,10 @@ export class Simulation extends City{
   }
   if(fitted(v,'armor'))amount*=gear.armor.damage
   if([v.driver,...v.riders??[]].some(id=>this.state.players[id]?.role==='mechanic'))amount*=trades.mechanic.damage
+  // A friend's page waits for the owner's word: two tellings would bend it twice.
+  if(blow&&!this.puppet&&!v.air&&!v.wing&&hulls[v.name])press(v,blow,Math.min(amount,v.hp),hulls[v.name])
   // Run-flats keep a crashed car going: a crash never takes the last of it.
-  if(crash&&fitted(v,'runflat')){v.hp=Math.max(Math.min(v.hp,gear.runflat.floor),v.hp-amount*gear.runflat.crash);return}
+  if((cause==='crash'||cause==='ram')&&fitted(v,'runflat')){v.hp=Math.max(Math.min(v.hp,gear.runflat.floor),v.hp-amount*gear.runflat.crash);return}
   v.hp=Math.max(0,v.hp-amount)
   if(!v.hp){
    if(v.air?.sling)this.letGo(v,v.air)
@@ -2039,6 +2045,36 @@ export class Simulation extends City{
    if(!v.wing)this.blast(p,v,v.name)
   }
  }
+ // Put right to this much health, its dents beaten out as far.
+ private mendTo(v:Vehicle,hp:number){
+  const was=v.hp
+  v.hp=Math.min(100,hp)
+  beaten(v,was,v.hp)
+  return v.hp
+ }
+ // How squarely a vehicle stopped by a wall was going at it: the sine of the
+ // least turn that would have taken it clear, and which side the wall is on.
+ private graze(v:Vehicle,r:number){
+  // Tried a car's length on, not one step: a hair short of a wall, a slight turn
+  // always leaves room for one more step.
+  const far=Math.sign(v.speed)*Math.max(1.5,Math.abs(v.speed)*dt*4)
+  const clear=(q:number)=>{
+   const b=offset(v,v.yaw+q,far)
+   return !(this.blocked(b.x,b.z,r)||this.wet(b.x,b.z)!==this.wet(v.x,v.z)||this.sweep(v,b.x-v.x,b.z-v.z,r)||this.freeway&&freewayStops(v,b.x,b.z,Math.min(r,1.7)))
+  }
+  for(const deg of [10,20,30,45,60]){
+   const q=deg*Math.PI/180,right=clear(q),left=clear(-q)
+   // Clear to the right: the wall is on the left. Backing up it is the other way about.
+   if(right||left)return {square:Math.sin(q),side:right===left?0:(right?-1:1)*Math.sign(v.speed)}
+  }
+  return {square:1,side:0}
+ }
+ // The big one nearest a vehicle: whose blow it was, when only the blow is known.
+ private bigOneBy(v:Vehicle){
+  let best=9,one:Zombie|undefined
+  for(const m of this.awake)if(m.hp>0&&special.has(m.kind)&&Math.abs(m.x-v.x)<best&&Math.abs(m.z-v.z)<best){const d=dist(m,v);if(d<best){best=d;one=m}}
+  return one
+ }
  private drive(p:Player,v:Vehicle,c:Command){
   const k=this.spec(v),bump=fitted(v,'bumper'),plow=fitted(v,'plow')
   const gas=clamp(c.forward??0),turn=clamp(c.right??0)
@@ -2059,12 +2095,18 @@ export class Simulation extends City{
   // Trees, lamp and sign posts never give; a fixture still standing holds too.
   const post=!k.water&&this.rams(v,a,speed)
   if(post||obstacle||leavesDeck||freewayWall||this.river&&riverBarrier(a.x,a.z,v.y,k.r)||this.first&&firstBarrier(a.x,a.z,v.y,k.r)||this.creeks&&shoalBarrier(a.x,a.z,v.y,k.r)||this.blocked(a.x,a.z,k.r)||(k.water?!this.water(a.x,a.z)||this.dock(a.x,a.z,k.r):this.wet(a.x,a.z))||this.sweep(v,a.x-v.x,a.z-v.z,k.r)){
-   v.speed*=-.29
+   const way=Math.sign(v.speed)
    if(speed>3){
-    this.fx('crash',v,v.name,struck(speed))
-    if(obstacle)this.wreck(obstacle,p,speed*2)
-    this.wreck(v,p,speed*1.4*(bump?gear.bumper.crash:plow?gear.plow.crash:1),true)
+    const [wide,front,rear]=hulls[v.name],soft=bump?gear.bumper.crash:plow?gear.plow.crash:1
+    // Along a wall it scrapes; a post or another vehicle it meets head on.
+    const {square,side}=post||obstacle||leavesDeck?{square:1,side:0}:this.graze(v,k.r)
+    // The wall lies aslant when it wasn't square on.
+    const nose=offset(v,v.yaw,way>0?front:-rear,wide*side),heading=way>0?v.yaw:v.yaw+Math.PI,lean=way*(Math.PI/2-Math.asin(square))
+    this.fx('crash',v,v.name,struck(speed*Math.max(.4,square)))
+    if(obstacle)this.wreck(obstacle,p,crashed(obstacle.name,speed,1,v.name),'crash',{at:nose,by:'wall',way:heading})
+    this.wreck(v,p,crashed(v.name,speed,square,obstacle?.name)*soft,'crash',{at:nose,by:post?'post':'wall',way:heading+Math.PI+lean*side})
    }
+   v.speed*=-.29
   }else{
    Object.assign(v,a,{y:k.water?0:this.ground(a.x,a.z,v.y)})
   }
@@ -2076,7 +2118,7 @@ export class Simulation extends City{
    this.wearProp(b,speed*45*(plow?4:1))
    if(plow)continue
    v.speed*=.9
-   this.wreck(v,p,.6,true)
+   this.wreck(v,p,impact.fixture,'ram',{at:b,by:'body'})
    if(!v.hp)return
   }
   for(const m of this.state.zombies){
@@ -2094,7 +2136,7 @@ export class Simulation extends City{
     const side=Math.sign((m.x-v.x)*Math.cos(v.yaw)+(m.z-v.z)*Math.sin(v.yaw))||1,t=gear.bumper.throw
     m.y=this.move(m,Math.cos(v.yaw)*side*t,Math.sin(v.yaw)*side*t)
    }else v.speed*=.94
-   this.wreck(v,p,1.2*(bump?gear.bumper.ram:1),true)
+   this.wreck(v,p,impact.ram*(bump?gear.bumper.ram:1),'ram',{at:m,by:'body',up:.85})
    if(!v.hp)return
   }
   if(this.state.tick%12===0&&speed>.1&&!fitted(v,'silencer'))this.fx('drive',v,v.name)
@@ -2781,7 +2823,7 @@ export class Simulation extends City{
   if(pipe){
    s.gas.splice(s.gas.indexOf(pipe),1)
    this.blast(p,pipe,'Gas line')
-  }else if(vehicle)this.wreck(vehicle,p,w.damage*.42)
+  }else if(vehicle)this.wreck(vehicle,p,w.damage*.42,'shot',{at:p,by:'body',up:.9})
   else if(candidates.length)for(const [i,{m,part}] of candidates.slice(0,feel.cleave).entries()){
    // The first body takes the weight of the swing; those behind it less.
    this.damage(m,p,w.damage*(part==='leg'&&!mindOf(m)?.struck?.8:1),mindOf(m)?.part?.(m,{x:p.x+x*w.range*.6,y:from.y+Math.tan(p.pitch)*dist(m,p),z:p.z+z*w.range*.6})??part,name,p,1/(1+i*.6))
@@ -3072,7 +3114,7 @@ export class Simulation extends City{
     return
    }
   }else if(hit.vehicle){
-   if(hit.vehicle.hp>0)this.wreck(hit.vehicle,p,w.damage*.42)
+   if(hit.vehicle.hp>0)this.wreck(hit.vehicle,p,w.damage*.42,'shot')
   }else if(hit.speaker){
    hit.speaker.hp-=w.damage
    if(hit.speaker.hp<=0)this.smash(hit.speaker)
@@ -3344,7 +3386,7 @@ export class Simulation extends City{
    topple(p,x,z){delete p.held;delete p.flung;sim.leap(p,at(p),p.yaw,x,.5,z)},
    crowd:(x,z,r)=>sim.state.zombies.filter(o=>o.hp>0&&!o.inside&&Math.abs(o.x-x)<=r&&Math.abs(o.z-z)<=r&&dist(o,{x,z})<=r),
    howl(m){sim.fx('howl',m,'howler');sim.sighted(m)},
-   wreck(v,amount,by){const q=by??sim.state.players[v.driver]??Object.values(sim.state.players)[0];if(q)sim.wreck(v,q,amount)},
+   wreck(v,amount,by){const q=by??sim.state.players[v.driver]??Object.values(sim.state.players)[0];if(!q)return;const m=sim.bigOneBy(v);sim.wreck(v,q,amount,'beast',m&&{at:m,by:'body',up:1})},
    budge:(v,dx,dz)=>sim.budge(v,dx,dz),
    alarm(v){
     if(v.hp<=0||v.driver||v.alarmed||!alarmed.has(v.name))return
@@ -3409,11 +3451,11 @@ export class Simulation extends City{
    if(v.hp<=0||Math.abs(v.x-m.x)>g+4||Math.abs(v.z-m.z)>g+4)continue
    const d=Math.hypot(v.x-m.x,v.z-m.z)
    if(aloft(v)){
-    if(d<g+2.5&&v.y<top&&v.y>m.y-1){this.wreck(v,s.players[v.driver]??blame,20+(m.mass??0));this.fx('crash',v,'Swat',.8)}
+    if(d<g+2.5&&v.y<top&&v.y>m.y-1){this.wreck(v,s.players[v.driver]??blame,20+(m.mass??0),'beast');this.fx('crash',v,'Swat',.8)}
     continue
    }
    if(d>g+1.6)continue
-   this.wreck(v,s.players[v.driver]??blame,3+(m.mass??0)*.3)
+   this.wreck(v,s.players[v.driver]??blame,3+(m.mass??0)*.3,'beast',{at:m,by:'body',up:1})
    // Shoved aside, a little further the bigger it has grown.
    const push=.25*size.scale,ux=(v.x-m.x)/(d||1),uz=(v.z-m.z)/(d||1)
    this.budge(v,ux*push,uz*push)
@@ -3446,7 +3488,7 @@ export class Simulation extends City{
   if((s.tick+Number(m.id.slice(1)))%45===0){
    this.fx('crash',v,'Shove',.25)
    const blame=s.players[v.driver]??target??Object.values(s.players)[0]
-   if(blame)this.wreck(v,blame,1)
+   if(blame)this.wreck(v,blame,1,'blow',{at:m,by:'body',up:.9})
   }
   return true
  }
@@ -3676,7 +3718,7 @@ export class Simulation extends City{
   const v=this.state.vehicles.find(a=>a.id===(target.vehicle||target.seat)),mass=m.mass??0
   this.fx('blow',m,v&&!v.bag?'car':'hit')
   // A basket's rim is no cabin: they reach over it for whoever is inside.
-  if(v&&!v.bag)this.wreck(v,target,m.kind==='gorger'?30+2*mass:m.kind==='heavy'?14:4)
+  if(v&&!v.bag)this.wreck(v,target,m.kind==='gorger'?30+2*mass:m.kind==='heavy'?14:4,m.kind==='gorger'||m.kind==='heavy'?'beast':'blow',{at:m,by:'body',up:.9})
   else{
    target.hp=Math.max(0,target.hp-(m.kind==='gorger'?species.gorger.hit+species.gorger.hitGrow*mass:m.kind==='heavy'?23:9))
    target.hurt=4

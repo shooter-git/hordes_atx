@@ -291,10 +291,10 @@ test('the sedan remote sets its alarm off from a block away, and run-flats survi
   run(1, { use: true })
   assert.ok(s.lures?.some((l) => l.id === 'car:' + car.id && l.kind === 'car'))
   fit(sim, car, 'runflat')
-  const wreck = (sim as unknown as { wreck: (v: Vehicle, p: unknown, n: number, crash: boolean) => void }).wreck.bind(sim)
-  for (let i = 0; i < 10; i++) wreck(car, p, 40, true)
+  const wreck = (sim as unknown as { wreck: (v: Vehicle, p: unknown, n: number, cause: string) => void }).wreck.bind(sim)
+  for (let i = 0; i < 10; i++) wreck(car, p, 40, 'crash')
   assert.equal(car.hp, gear.runflat.floor, 'crashes never finish it')
-  wreck(car, p, 40, false)
+  wreck(car, p, 40, 'blast')
   assert.equal(car.hp, 0, 'a blast still does')
 })
 

@@ -681,7 +681,12 @@ export function vehicle(name:string,id=''):T.Group {
 
 export function cockpit(name:string,id=''):T.Group {
   const better=modelledCabin(name,id)
-  if(better)return better
+  if(better){
+    // Where the eye is in the vehicle, for the bonnet to bend as it does outside.
+    const [ahead,eye,aside=0]=seats[name]??[0,1.46]
+    better.userData.cabin.wear.softEye.value.set(aside,eye,-ahead)
+    return better
+  }
   const key='cockpit '+name,existing=models.get(key)
   if(existing)return existing.clone()
   if(name==='Paramotor')return wingModel(true)
