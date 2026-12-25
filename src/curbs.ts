@@ -1,3 +1,4 @@
+import { byRaised } from './creekStreets'
 import { straddles } from './lamarPlan'
 import { westEighthBounds } from './westEighthRoad'
 import { westTenthBounds } from './westTenthRoad'
@@ -319,6 +320,9 @@ export function curbLine(batch: Batch, r: Road, world: World, ground: (x: number
         if (!clear(a, 0.27) || !clear(b, 0.27) || !clear((a + b) * 0.5, 0.92)) continue
         // A kerb at the head of a retaining wall would hang down its face.
         if (straddles([p(a, 0.1, 0), p((a + b) / 2, 1.7, 0)].map(([x, , z]) => [x, z]))) continue
+        // Nor may one just off the side of a bridge run down across the creek.
+        const [ox, , oz] = p((a + b) / 2, 0.9, 0)
+        if (byRaised(ox, oz, 4) && !byRaised(ox, oz)) continue
         // Break for cross streets and bridge approaches. These narrow, modeled
         // curb bands supplement the separately mapped sidewalk centerlines.
         if (garden && !soco) {

@@ -23,6 +23,7 @@ import {byRiver,riverDeck,riverBarrier,recoverRiver} from './riverGrade'
 import {firstDeck,firstBarrier,recoverFirstWater} from './firstGrade'
 import {byFill,byShoal,shoalBarrier} from './shoalSpans'
 import {byLamar} from './lamarPlan'
+import {creekStreet} from './creekStreets'
 import {firstAt,firstLocal,firstRoadHalf,firstRoadY} from './firstPlan'
 import {byPfluger,byFirst,underLamar,recoverSpan,pflugerDeck} from './bridgeGrade'
 import {freewayCeiling,freewayFloor} from './freeway'
@@ -1077,6 +1078,11 @@ export class Simulation extends City{
   // North Lamar was a shallow valley before it had its walls and bridges.
   if(this.creeks)for(const a of [...this.state.vehicles,...this.state.pickups])
    if(!('inside' in a&&a.inside)&&byLamar(a.x,a.z)&&a.y<16&&!('air' in a&&a.air)&&!('wing' in a&&a.wing)&&!('bag' in a&&a.bag))a.y=this.ground(a.x,a.z,a.y)
+  // Streets over the other creeks ran through their beds: cars left there go up.
+  if(this.creeks)for(const v of this.state.vehicles){
+   const y=v.air||v.wing||v.bag?undefined:creekStreet(v.x,v.z)
+   if(y!==undefined)v.y=Math.max(v.y,y)
+  }
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){

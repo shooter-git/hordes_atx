@@ -9,6 +9,7 @@ import { siteProps } from './siteProps'
 import { billboard } from './eastAvenueBoards'
 import { isRefined, pitch } from './eastAvenueLevel'
 import { freewayCell } from './freeway'
+import { byCreekStreet } from './creekStreets'
 import { byLamar, straddles } from './lamarPlan'
 import { ShapeUtils, Vector2 } from 'three'
 import { lines } from './eastAvenuePack'
@@ -65,7 +66,7 @@ export const coverCells = Object.keys(covers)
 const gravel = [0xa79f8f, 0x9c9484]
 const pale = [0xb8b2a5, 0xaea89b, 0xc0b9ab]
 /** Lots, drives and yards of one cell, over the ground both renderers share. */
-const finer = (x: number, z: number) => byLamar(x, z) || isRefined(x, z) || freewayCell(Math.floor((x + 2500) / 10), Math.floor((z + 2400) / 10))
+const finer = (x: number, z: number) => byLamar(x, z) || byCreekStreet(x, z) || isRefined(x, z) || freewayCell(Math.floor((x + 2500) / 10), Math.floor((z + 2400) / 10))
 const middle = (q: Point[], k: 0 | 1) => q.reduce((s, p) => s + p[k], 0) / q.length
 /** Cut a convex ring along the ground's rows, columns and diagonals. */
 export function drape(ring: Point[], step: number) {

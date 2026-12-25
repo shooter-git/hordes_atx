@@ -1,3 +1,4 @@
+import { overCreek } from './creekStreets'
 import { westTenthBounds } from './westTenthRoad'
 import { parkingSites, parkingPoint } from './parkingSites'
 import sideLights from './data/sideLights'
@@ -67,6 +68,9 @@ export function lampSites(
   if (!deck && length <= 24) return
   const u = (endX - x) / length,
     v = (endZ - z) / length
+  // No post stands in a creek beside a narrow bridge.
+  const stand = place
+  place = (a, b, side, reach) => overCreek(x + u * a + v * b, z + v * a - u * b, 2) || stand(a, b, side, reach)
   const plan = riverFor(road)
   if (plan) {
     if (index !== 1 || road.name === 'S CONGRESS AVE') return
