@@ -36,6 +36,7 @@ import {streetDecks} from './streetDecks'
 import { roost,roostVolumes } from './roost'
 import {fits,uptownDeck} from './uptownPlan'
 import {changedRings,isAdded,isGone,registered} from './nowPlan'
+import {yard} from './substationPlan'
 import {civicWalk,civicFixtures} from './guadalupeEastPlan'
 import { isBrazosSixth } from './brazosSixthPlan'
 import { isBrazosEighth } from './brazosEighthPlan'
@@ -566,9 +567,10 @@ export class City {
   const [a,b]=avenue(u,1088.1)
   if(!this.blocked(a,b,r)&&!this.wet(a,b))return this.pos(a,b)
  }
- // Whether a building at this place has gone, come or been measured anew.
+ // Whether a building at this place has gone, come or been measured anew, or
+ // the substation's wall and frames now stand here.
  protected rebuilt(x:number,z:number,r=0){
-  return this.world.terrain.step===10&&changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r))
+  return this.world.terrain.step===10&&(within(x,z,yard,1+r)||changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r)))
  }
  protected recoverWalker(x:number,z:number){
   const aisle=this.recoverTrailer(x,z,.35)

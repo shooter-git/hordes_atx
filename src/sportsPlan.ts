@@ -1,6 +1,7 @@
 import type { Building, Point, Road } from './world'
 import type { NowRow } from './nowPlan'
 import { inside } from './siteFrame'
+import { yard } from './substationPlan'
 import data from './data/sports.json'
 
 // Playing fields, courts, greens and stands: pipeline/sports.py and
@@ -94,6 +95,7 @@ const bare = [
   }),
   ...sports.stands.map((b) => b.p),
   bankRing(),
+  yard,
   // Nor before the scoreboard, which looks north over the field.
   corners(drawn.board[0], drawn.board[1] - 6, 6, 8, 0),
 ].map((p) => ({ p, x: Math.min(...p.map((a) => a[0])), z: Math.min(...p.map((a) => a[1])), X: Math.max(...p.map((a) => a[0])), Z: Math.max(...p.map((a) => a[1])) }))
@@ -102,7 +104,7 @@ export function corners(x: number, z: number, l: number, w: number, turn: number
     s = Math.sin(turn)
   return ([[-l, -w], [l, -w], [l, w], [-l, w]] as Point[]).map(([u, v]) => [x + u * c - v * s, z + u * s + v * c])
 }
-/** Whether a tree there would stand on a pitch, a court, a track or a stand. */
+/** Whether a tree there would stand on a pitch, a court, a track, a stand or in the substation. */
 export const onPlay = (x: number, z: number) => bare.some((a) => x > a.x && x < a.X && z > a.z && z < a.Z && inside(x, z, a.p))
 
 /** A path without the stretches that a pitch or a court has taken since. */
