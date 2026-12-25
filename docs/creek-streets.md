@@ -32,5 +32,4 @@ At East Twenty-fourth half of the bridge was closed for work in the 2025 aerial.
 
 ## Still open
 
-- East Second is mapped over Waller Creek where there is no bridge. It is a piece of its own.
 - The railway beside East Fourth is not there yet.

@@ -39,6 +39,5 @@ Away from streets, walls and the lake, the ground within 14 m of the creeks used
 
 ## Still open
 
-- East Second Street is mapped across Waller Creek, where today there is only a hotel's drive, and dams the stream.
 - The ponds of Butler Park and at the Lamar loop.
 - The lake's north bank turns in steps of 5 to 10 m in places.

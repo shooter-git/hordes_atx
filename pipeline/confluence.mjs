@@ -165,6 +165,8 @@ const shaped = (x, z, old) => {
 const landings = [
   [15.6, 1416.4, 7.45, 2.6], [17, 1424.2, 7.45, 2.4], [24.2, 1463.6, 6.9, 2.4], [202.4, 1331.7, 7.4, 2.4], [307.2, 1169.9, 9.25, 3], [207, 1287.4, 8.55, 2.2], [256.4, 1261.4, 8.6, 2],
 ]
+// The Corgan crossing's eastern end keeps the ground it was fitted to.
+const kept = [[-24.8, 1575.2, 3.6]]
 // The new course of the creek, and the bed it lies in.
 const moved = [
   [16.5, 1441.6], [11.7, 1440], [6.7, 1439.6], [1.8, 1440.4], [-3, 1442.4], [-7.6, 1445.4], [-12, 1449], [-15.8, 1453.2], [-18.4, 1457.8], [-20.2, 1462.8], [-21, 1467.8], [-21.2, 1472.6], [-20.8, 1477.4], [-19.6, 1482.4], [-18, 1487.4], [-16.2, 1492.2],
@@ -190,6 +192,7 @@ const put = (x, z) => {
     const d = Math.max(0, Math.hypot(x - a, z - b) - r)
     if (d < 6) y = Math.min(Math.max(y, h - d * 0.8), h + d * 0.8)
   }
+  for (const [a, b, r] of kept) y = Math.max(y, old - Math.max(0, Math.hypot(x - a, z - b) - r) * 0.9)
   return y - old
 }
 const cells = [],
