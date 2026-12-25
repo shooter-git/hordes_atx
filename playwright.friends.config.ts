@@ -10,9 +10,13 @@ const relay = 47990
 export default defineConfig({
   ...base,
   fullyParallel: true,
-  workers: 2,
-  // Two pages at a time, each drawn without a graphics card on GitHub's machines.
+  // One test at a time has the whole machine. With two, a page could stand still
+  // for so long that the relay took it for gone, and its friend ran the game.
+  workers: 1,
+  // Generous limits: GitHub's machines can be half as fast from one run to the
+  // next, and these are here to end what is stuck, not what is slow.
   timeout: 360_000,
+  expect: { timeout: 60_000 },
   testMatch: ['**/friends.browser.ts', '**/update.browser.ts'],
   use: { ...base.use, baseURL: page },
   webServer: [

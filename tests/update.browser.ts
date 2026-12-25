@@ -6,6 +6,7 @@ import { cpSync, createReadStream, existsSync, mkdtempSync, readFileSync, rmSync
 import { tmpdir } from 'node:os'
 import { extname, join } from 'node:path'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { unseen } from './unseen'
 
 const types: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' }
 let dir = '',
@@ -44,6 +45,7 @@ function release(name: string) {
 }
 const shown = (page: Page) => page.evaluate(() => document.documentElement.dataset.release).catch(() => '')
 async function installed(context: BrowserContext) {
+  await unseen(context)
   await context.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
   const page = await context.newPage()
   await page.goto(address)

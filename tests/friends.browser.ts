@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type BrowserContextOptions, type Page } from '@playwright/test'
 import { sayName } from '../src/friends/protocol'
+import { unseen } from './unseen'
 
 type Pos = { x: number; y: number; z: number }
 declare const atx: {
@@ -12,6 +13,7 @@ const shoot = (page: Page, name: string) => (shots ? page.screenshot({ path: `${
 
 async function visit(browser: Browser, hash = '', options: BrowserContextOptions = {}) {
   const context = await browser.newContext({ viewport: { width: 640, height: 480 }, ...options })
+  if (!shots) await unseen(context)
   const page = await context.newPage()
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(String(e)))
@@ -302,8 +304,8 @@ test('a host who quits to the menu leaves the whole city to their friend, and no
   await host.page.keyboard.press('Escape')
   if (!(await host.page.locator('#quit').isVisible())) await host.page.keyboard.press('Escape')
   await host.page.locator('#quit').click()
-  await guest.page.waitForFunction(() => !atx.sim.puppet, undefined, { timeout: 5_000 })
-  await guest.page.waitForFunction(() => Object.keys(atx.sim.state.players).join() === 'p2', undefined, { timeout: 5_000 })
+  await guest.page.waitForFunction(() => !atx.sim.puppet, undefined, { timeout: 60_000 })
+  await guest.page.waitForFunction(() => Object.keys(atx.sim.state.players).join() === 'p2', undefined, { timeout: 60_000 })
   const now = await guest.page.evaluate((id) => ({ x: atx.sim.state.vehicles.find((v) => v.id === id)!.x, zombies: atx.sim.state.zombies.length }), left.id)
   expect(Math.abs(now.x - left.x)).toBeLessThan(0.01)
   expect(now.zombies).toBe(left.zombies)
@@ -436,8 +438,8 @@ test('classes picked with keys and by touch: a medic heals and a mechanic mends,
   await expect(host.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
   await calm(host.page)
   await expect(phone.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
-  await phone.page.waitForFunction(() => Object.keys(atx.sim.state.players).length === 2)
-  for (const { page } of [host, phone]) expect(await page.evaluate(() => [atx.sim.state.players.p1.role, atx.sim.state.players.p2.role])).toEqual(['mechanic', 'medic'])
+  // A page that stood still for long while loading drops out, and comes back.
+  for (const { page } of [host, phone]) await expect.poll(() => page.evaluate(() => [atx.sim.state.players.p1?.role, atx.sim.state.players.p2?.role]), { timeout: 90_000 }).toEqual(['mechanic', 'medic'])
 
   // The host is hurt, and the phone holds Heal beside them.
   await host.page.evaluate(() => {
