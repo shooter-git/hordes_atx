@@ -150,7 +150,7 @@ import {parkingFor, openParking, parkingMouth} from './parkingCuts'
 import {parkingInterior} from './parkingInterior'
 import { GarageCuts } from './garageTerrain'
 import {sixth,townClock,clockHeight} from './sixthPlan'
-import { squareTerrain, gradePatch, bankPatches, farNormals, refineBank, holdNormals, releaseNormals } from './squareTerrain'
+import { squareTerrain, gradePatch, bankPatches, farNormals, refineBank, regrade, holdNormals, releaseNormals } from './squareTerrain'
 import { civicBlock, byCivic, inCounty } from './civicGrade'
 import { yardMesh } from './yard'
 import { squareTrees, wooldridge, replacedTree } from './wooldridge'
@@ -178,7 +178,7 @@ import { FarTrees, type Row as FarTree } from './farTrees'
 import { countryside, felled, rooting } from './woods'
 import { beyond } from './eastAvenuePlan'
 import { avenuePosts, lotSheets, roadsideWorks, verge } from './eastAvenueGround'
-import { avenueLevel, avenueTerrain, refineAvenue } from './eastAvenueLevel'
+import { avenueLevel, avenueTerrain, isRefined, refineAvenue } from './eastAvenueLevel'
 import avenueCrowns from './data/eastAvenueTrees.json'
 import { crowns } from './eastAvenuePack'
 import { isMall, planterPosts, speedway, uptownWalks } from './uptownGround'
@@ -189,8 +189,8 @@ import { lightCourts, northCourt, pavilion } from './extension'
 import { houses, courtCut, refineCourt } from './extensionPlan'
 import { boardwalkCells, pierClear } from './boardwalk'
 import { corridor } from './corridor'
-import { creekGrade } from './creekGrades'
-import { fittingCreeks, creekMaterial } from './creekFit'
+import { bedTerrain, refineBed, stream } from './creekBeds'
+import { creekMaterial, creekWater } from './creekWater'
 import { creekRuns } from './visibleRuns'
 import { loadCast } from './complexion'
 import { marketTower, monarch, shoal } from './marketTowers'
@@ -398,7 +398,22 @@ function dropLevel(t: T.CompressedTexture) {
 }
 /** The first map's buildings, which the reflection probes were baked for. */
 const surveyed = (w: World) => (w.zilker ? w.buildings.slice(0, w.buildings.length - w.zilker.buildings.length) : w.buildings)
-function* terrain(w: World, water: Batch, grade: (x: number, z: number) => number) {
+// More vertices at the end of a terrain tile.
+function grow(g: T.BufferGeometry, more: ArrayLike<number>) {
+  const { position, uv } = g.attributes
+  const xyz = new Float32Array(position.array.length + more.length),
+    tex = new Float32Array((xyz.length / 3) * 2)
+  xyz.set(position.array)
+  xyz.set(more, position.array.length)
+  tex.set(uv.array)
+  for (let k = position.count; k < tex.length / 2; k++) {
+    tex[k * 2] = xyz[k * 3] / 8
+    tex[k * 2 + 1] = xyz[k * 3 + 2] / 8
+  }
+  g.setAttribute('position', new T.BufferAttribute(xyz, 3))
+  g.setAttribute('uv', new T.BufferAttribute(tex, 2))
+}
+function* terrain(w: World, grade: (x: number, z: number) => number) {
   const rebuilding = w.buildings.some((b) => b.id === convention) && w.terrain.step === 10
   const t = w.terrain,
     group = new T.Group(),
@@ -421,7 +436,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
             k,
             x,
             (lamar ? lamarGrade(x, z, h) : h) -
-              Math.max(inLane(w, x, z) ? 0.33 : 0.085, extension ? roadbedCut(x, z) : 0) - creekGrade(x, z),
+              Math.max(inLane(w, x, z) ? 0.33 : 0.085, extension ? roadbedCut(x, z) : 0),
             z
           )
           uv.setXY(k, x / 8, z / 8)
@@ -441,7 +456,6 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
   }
   const garages=parkingFor(w.buildings)
   const gates=garages.map(p=>parkingPoint(p,p.gate,0))
-  const { surface, refine } = yield* fittingCreeks(water, t, group)
   const trail = boardwalkCells(w)
   const park = t.step === 10 ? w.zilker : undefined
   // Keep complete 10 m triangles around these cuts even in the far
@@ -469,7 +483,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
       dx,
       dz,
       (i, j) =>
-        refine(c + i, r + j) ||
+        lamar && refineBed(x + i * 10, z + j * 10) ||
         (freeway && [0, 1, 2].some((a) => [0, 1, 2].some((b) => freewayCell(c + i + a, r + j + b)))) ||
         (siteTerrain && x+i*10+30>terrainBox[0] && x+i*10<terrainBox[2] &&
          z+j*10+30>terrainBox[1] && z+j*10<terrainBox[3]) ||
@@ -635,6 +649,18 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
       coarse=firstEastTerrain(m.geometry,coarse,base)
       m.userData.fine=m.geometry.index
     }
+    if(lamar){
+      const dug=bedTerrain({x,z,dx,dz,position:m.geometry.attributes.position.array as Float32Array,fine:m.geometry.index!.array,coarse,other:isRefined})
+      if(dug){
+        const before=[m.geometry.attributes.position.array,m.geometry.attributes.uv.array,m.geometry.index!.array,coarse]
+        grow(m.geometry,dug.xyz)
+        free(...before)
+        m.geometry.setIndex(dug.fine)
+        regrade(m.geometry)
+        coarse=dug.coarse
+        m.userData.fine=m.geometry.index
+      }
+    }
     yield
     releaseNormals(m.geometry)
     let tile: GarageCuts | undefined
@@ -681,14 +707,8 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
       const cut=avenueTerrain({x,z,dx,dz,position:m.geometry.attributes.position.array,fine:m.geometry.index!.array,coarse})
       if(cut){
         const {position,uv,normal}=m.geometry.attributes
-        const xyz=new Float32Array(position.array.length+cut.xyz.length),tex=new Float32Array(xyz.length/3*2)
-        xyz.set(position.array)
-        xyz.set(cut.xyz,position.array.length)
-        tex.set(uv.array)
-        for(let k=position.count;k<tex.length/2;k++){tex[k*2]=xyz[k*3]/8;tex[k*2+1]=xyz[k*3+2]/8}
+        grow(m.geometry,cut.xyz)
         free(position.array,uv.array,normal.array)
-        m.geometry.setAttribute('position',new T.BufferAttribute(xyz,3))
-        m.geometry.setAttribute('uv',new T.BufferAttribute(tex,2))
         m.geometry.deleteAttribute('normal')
         m.geometry.setIndex(cut.fine)
         m.geometry.computeVertexNormals()
@@ -700,7 +720,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
     }
     m.userData.coarse = new T.BufferAttribute(m.geometry.attributes.position.count>65534 ? new Uint32Array(coarse) : new Uint16Array(coarse), 1)
   }
-  return { group, surface, fills }
+  return { group, fills }
 }
 function dispose(group: T.Group) {
   group.traverse((obj) => {
@@ -956,6 +976,8 @@ export class Downtown extends T.Group {
       c.planted.push(p)
     }
     for (const c of this.cells.values()) if (c.trees.some((t) => inPlaza(t[0], t[1]))) c.trees = c.trees.filter((t) => !inPlaza(t[0], t[1]))
+    // Nor in the water of a creek.
+    if (spans) for (const c of this.cells.values()) c.trees = c.trees.filter((t) => stream(t[0], t[1], -0.4) === undefined)
     // What the aerials show: trees that have gone, and crowns that no list had.
     if (w.buildings.some((b) => b.id === '655373')) {
       for (const c of this.cells.values()) {
@@ -965,7 +987,7 @@ export class Downtown extends T.Group {
       yield
       const taken = [...this.cells.values()].flatMap((c) => [...c.trees, ...c.signs.map((s) => [s[0], s[1]]), ...c.fixtures.map((f) => [f.row[0], f.row[1]])])
       for (const t of yield* rooting(w, sim, taken))
-        if (!(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]))))
+        if (!(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]) || stream(t[0], t[1], -0.4) !== undefined)))
           cell([t[0], t[1]]).trees.push(t)
     }
     yield
@@ -1038,7 +1060,6 @@ export class Downtown extends T.Group {
     yield
     sim.plant(posts)
     yield
-    const water = new Batch()
     for (const c of this.cells.values()) {
       for (const r of c.roads) c.extent.add(r.p, r.w / 2 + 2)
       for(const [x,z] of c.trees)c.extent.add([[x,z]],4)
@@ -1068,8 +1089,7 @@ export class Downtown extends T.Group {
     // Creek crossings extend far north of the lake streaming boundary.
     // Give each its own bounding sphere and keep it outside the lake group.
     if (w.roads.some(isCreekSpan)) this.add(...creekCrossings(), ...shoalCrossings(), lamarUnderpass(asphalt), ...creekStreetBridges((x, z) => inLane(w, x, z)))
-    for (const p of w.creeks ?? []) this.road({ p, w: 4, foot: true }, water, water, water, false, true)
-    const { group, surface, fills } = yield* terrain(w, water, (x, z) => grid(w, x, z))
+    const { group, fills } = yield* terrain(w, (x, z) => grid(w, x, z))
     if (w.buildings.some((b) => b.landmark === 'capitol')) this.add(northCourt(this.ground).mesh())
     if (w.terrain.step === 10 && w.buildings.some((b) => b.id === convention)) {
       const floor = new Batch()
@@ -1086,7 +1106,7 @@ export class Downtown extends T.Group {
     yield* packing!
     yield
     this.add(this.bands)
-    const creek = surface.mesh(creekMaterial(this.water.mirror.material as T.ShaderMaterial))
+    const creek = creekWater(w).mesh(creekMaterial(this.water.mirror.material as T.ShaderMaterial))
     this.creeks = creekRuns(creek.geometry)
     this.add(this.land, creek)
     if (freeway) {
@@ -1760,23 +1780,23 @@ export class Downtown extends T.Group {
       this.revision++
     }
   }
-  road(r: Road, paving: Batch, extra: Batch, light: Batch, mark: boolean, water = false) {
-    if(!water&&isTrailBridge(r))return butlerSpan(extra, light)
+  road(r: Road, paving: Batch, extra: Batch, light: Batch, mark: boolean) {
+    if(isTrailBridge(r))return butlerSpan(extra, light)
     const w = r.w * 0.5
     const customPaint = mark && paintSixth(r, extra, this.ground)
     const sixthExit = westSixthExit(r)
-    const connection = !water && r.bridge === undefined ? butlerJoin(r) : undefined
+    const connection = r.bridge === undefined ? butlerJoin(r) : undefined
     for (let i = 1; i < r.p.length; i++) {
       const [x, z] = r.p[i - 1],
         [X, Z] = r.p[i],
         len = Math.hypot(X - x, Z - z)
       if (len < 0.05) continue
-      const cap = !water ? trailLanding(r,i) : undefined
+      const cap = trailLanding(r,i)
       const u = (X - x) / len,
         v = (Z - z) / len,
         bank = r.foot && r.bridge===undefined && (connection || (x>=-563&&x<=-490&&z>=1277&&z<1330) || byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
-        landing = !water && r.foot && r.bridge === undefined && crossesLanding(x,z,u,v,len),
-        raised = !water && !r.foot && r.bridge === undefined && (byCreekStreet(x, z) || byCreekStreet(X, Z) || byCreekStreet((x + X) / 2, (z + Z) / 2)),
+        landing = r.foot && r.bridge === undefined && crossesLanding(x,z,u,v,len),
+        raised = !r.foot && r.bridge === undefined && (byCreekStreet(x, z) || byCreekStreet(X, Z) || byCreekStreet((x + X) / 2, (z + Z) / 2)),
         lowerTurn = lowerTurnCut(r),
         divided = r.name==='W 12TH ST' && r.w<9 && (r.p[0][0]===-397.7 || r.p[0][0]===-501.4 || r.p[0][0]===-604.2 || r.p[0][0]===-708.4),
         eighthJoin = r.name === 'W 8TH ST' && x === -745.3 && z === 355.9,
@@ -1786,12 +1806,12 @@ export class Downtown extends T.Group {
         n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (divided ? .62 : eighthJoin || ninthJoin || westJoin ? .85 : landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
         step = len / n,
         angle = Math.atan2(u, v),
-        meet = water ? undefined : meeting(r, i)
+        meet = meeting(r, i)
       const pt = (a: number, b: number, offset = 0): V => {
         let dx = x + u * a + v * b,
           dz = z + v * a - u * b
         if (raised) [dx, dz] = keepOn(dx, dz)
-        const h = (r.bridge ?? (r.foot ? this.bank : this.ground)(dx, dz)) + (water ? 0.035 : r.foot ? 0.038 : meet ? 0.073 - 0.11 * meet.sunk(a) : 0.073) + offset
+        const h = (r.bridge ?? (r.foot ? this.bank : this.ground)(dx, dz)) + (r.foot ? 0.038 : meet ? 0.073 - 0.11 * meet.sunk(a) : 0.073) + offset
         return [dx, landing ? latticePaving(dx, dz, h) : h, dz]
       }
       const bounds = mark && !r.foot && !customPaint && w >= 3 ? approaches(this.world, r, i) : undefined
@@ -1827,19 +1847,19 @@ export class Downtown extends T.Group {
       const patch = bevel(r, i)
       const lowerTrail = (u: number, v: number) =>
         (r.name === 'Ann and Roy Butler Hike and Bike Trail'||r.name==='LAB') && (underCongress(u,v)||byFirst(u,v)||byPfluger(u,v)||underLamar(u,v))
-      if (patch && (water || !r.foot || approach || lowerTrail(x, z) || !inLane(this.world, x, z, r))) {
+      if (patch && (!r.foot || approach || lowerTrail(x, z) || !inLane(this.world, x, z, r))) {
         const main = !r.foot && mark
         const batch = main ? paving : extra
         const base = batch.pos.length / 3
         for (const [xx, zz] of patch) {
-          const h = this.ground(xx, zz) + (water ? 0.035 : main ? 0.073 : 0.038)
+          const h = this.ground(xx, zz) + (main ? 0.073 : 0.038)
           batch.vertex(
             xx,
             landing ? latticePaving(xx, zz, h) : h,
             zz,
-            water ? 0x517477 : main ? 0xededef : 0xb2aa97,
+            main ? 0xededef : 0xb2aa97,
             xx / 6,
-            water ? Number(xx !== x || zz !== z) : zz / 6
+            zz / 6
           )
         }
         batch.idx.push(base, base + 1, base + 2)
@@ -1853,7 +1873,7 @@ export class Downtown extends T.Group {
         color: number,
         height = 0
       ) => {
-        if (batch === extra && !r.foot && !water) {
+        if (batch === extra && !r.foot) {
           // Paint follows the crown in short pieces. One long piece would dip under it.
           const across = Math.ceil(Math.abs(right - left) / 2.2)
           if (across > 1) {
@@ -1867,8 +1887,7 @@ export class Downtown extends T.Group {
           const along = corner < 2 ? a : b,
             side = corner === 1 || corner === 2 ? right : left
           const p = cap && (cap.west ? along >= len : along <= 0) ? cap.point(side) : trailEnd && along >= len ? trailEnd(side) : meet ? pt(along + join(along, meet.across(along, side)), meet.across(along, side), height) : pt(along + join(along, side), fitted ? fitted.offset(along, side) : side, height)
-          if (water) batch.vertex(p[0],p[1],p[2], color, along, Math.abs(side) / w)
-          else if (mark && r.foot && r.name === 'Ann and Roy Butler Hike and Bike Trail' && r.bridge === undefined) {
+          if (mark && r.foot && r.name === 'Ann and Roy Butler Hike and Bike Trail' && r.bridge === undefined) {
             batch.vertex(p[0],p[1],p[2],color,22000+p[0],p[2],byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
           }
           else if (r.foot) batch.vertex(p[0],p[1],p[2], color, along, side, byFirst(p[0],p[2]) ? firstShade(p[0],p[2]) : 1)
@@ -1898,7 +1917,7 @@ export class Downtown extends T.Group {
         const cx=x+u*(a+b)/2,cz=z+v*(a+b)/2
         if(r.name==='W RIVERSIDE DR'&&onCreekRoad(cx,cz))continue
         if(r.foot&&!r.name&&onCreekSpan(cx,cz))continue
-        if (r.foot && !water && r.bridge === undefined) {
+        if (r.foot && r.bridge === undefined) {
           const mid = (a + b) * 0.5
           const mx = x + u * mid,
             mz = z + v * mid
@@ -1960,7 +1979,7 @@ export class Downtown extends T.Group {
             hi,
             (m * shoulder) / strips,
             ((m + 1) * shoulder) / strips,
-            water ? 0x517477 : main ? 0xededef : 0xb2aa97
+            main ? 0xededef : 0xb2aa97
           )
         }
         if (divided && main && i===2 && a>2 && b<len-2 && a%6<3) {

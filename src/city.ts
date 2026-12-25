@@ -74,6 +74,7 @@ import {byLattice,latticeDeck,replacesLattice} from './lattice'
 import {riverDeck,byRiver} from './riverGrade'
 import {riverFor} from './riverPlan'
 import {creekDeck,creekRoad,isCreekSpan} from './creekSpans'
+import {bedCut,inBed} from './creekBeds'
 import {firstDeck} from './firstGrade'
 import {isFirst} from './firstPlan'
 import {freewayDecks,freewayFloor,freewayGround,hasFreeway} from './freeway'
@@ -381,6 +382,11 @@ export class City {
   return this.parking.approach(x,z,h,this.streetHeight)
  }
  private streetHeight=(x:number,z:number,level?:number)=>{
+  const h=this.landHeight(x,z,level)
+  // The creeks' beds, which the terrain smooths over.
+  return this.creeks&&inBed(x,z)&&this.bridge(x,z,level)===undefined?h+bedCut(x,z):h
+ }
+ private landHeight(x:number,z:number,level?:number){
   // I-35's own surveyed sheet, its bridges and the streets beneath them.
   if(this.freeway){
    const h=freewayGround(x,z,level)
