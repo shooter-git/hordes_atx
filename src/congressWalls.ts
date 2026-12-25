@@ -12,7 +12,8 @@ export function congressWalls(b: Building, g: Batch) {
     for (let j = 0; j < p.length; j++) {
       const [x, z] = p[j],
         [X, Z] = p[(j + 1) % p.length]
-      g.quad([x, 22, z], [X, 22, Z], [X, top, Z], [x, top, z], 0xffffff)
+      // From under the lake up: the lower streets lie far below Congress.
+      g.quad([x, -3, z], [X, -3, Z], [X, top, Z], [x, top, z], 0xffffff)
     }
   }
   const plates = northPlan(b.id)

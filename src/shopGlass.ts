@@ -184,7 +184,7 @@ export function shopPaint(night: { value: number }) {
         float grime=.05+.2*ageFine.b+.14*smoothstep(.52,.74,ageFine.g)+.2*(1.-smoothstep(0.,.13,windowUV.y));
         vec3 pane=mix(room,seen.rgb,mirror);
         pane=mix(pane,vec3(.34,.32,.28)*(day*.55+.02),grime*.75);
-        pane+=vec3(1.,.88,.7)*4.*seen.a*pow(max(0.,dot(bent,hazeSun)),700.)*smoothstep(0.,.05,hazeSun.y);
+        pane+=vec3(1.,.88,.7)*4.*seen.a*pow(max(0.,dot(bent,hazeSun)),700.)*smoothstep(0.,.05,hazeSun.y)*skyDeck.y;
         if(retail>.5&&width>2.2){
           vec2 metres=vec2((windowUV.x-.5)*width,(windowUV.y-.5)*2.6);
           if(r2<.085){

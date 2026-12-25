@@ -9,6 +9,7 @@ import { uptownDisplays, uptownExterior } from '../src/uptown'
 import { styleOf } from '../src/uptownLooks'
 import { uptownPlates, within } from '../src/uptownPlan'
 import { beyond, boothId, canopies, pumpColumns, strip } from '../src/eastAvenuePlan'
+import { isGone, isNow } from '../src/nowPlan'
 import { avenueLevel, levels, refinedCells, avenueTerrain, isRefined } from '../src/eastAvenueLevel'
 import { avenuePosts, graveRows, lotCells, lotSheets, roadsideWorks, site, wallRows } from '../src/eastAvenueGround'
 import { parkingPoint, parkingSites } from '../src/parkingSites'
@@ -23,7 +24,7 @@ const known = new Set(world.buildings.map((b) => b.id))
 
 const trees = crowns(planted)
 test('the freeway strip covers its own buildings once', () => {
-  assert.equal(blocks.length + beyond.length, Object.keys(strip).length)
+  assert.equal(blocks.length + beyond.length, Object.keys(strip).filter((id) => !isNow(id)).length)
   assert.ok(blocks.length > 400, String(blocks.length))
   for (const b of beyond) assert.ok(!known.has(b.id), b.id)
   for (const b of [...blocks, ...beyond]) {
@@ -65,7 +66,7 @@ test('doors and walls meet the ground: every footing lies at or below the walk',
 })
 
 test('cars drive under the pump canopies and stop at their columns', () => {
-  for (const id of canopies) {
+  for (const id of canopies.filter((id) => !isGone(id))) {
     const b = blocks.find((q) => q.id === id)!
     const [deck, ...columns] = uptownPlates(b)
     assert.ok(deck[1]! - strip[id].y > 3.4, id)

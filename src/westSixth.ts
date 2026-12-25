@@ -13,7 +13,6 @@ import {
   corner,
   creekTerrace,
   creekWalk,
-  drivethru,
   fifthWest,
   gable,
   ibc,
@@ -387,8 +386,6 @@ const drawings: Record<string, (o: Pass) => void> = {
   [bankPlaza]: bankTower,
   [corner]: (o) =>
     plain(o, { low: 18.4, top: 23.6, floors: 2, retail: [0, 2, 4, 6, 9, 10], c: 0x8e4d3b, trim: 0xd3c2a0, glass: 0x45616c, bay: 3.8, wide: 2.3, high: 1.5, sign: [9, 'KITCHEN AND BAR', 0.9], roof: [-528, 798, -513, 826] }, 1500),
-  [drivethru]: (o) =>
-    plain(o, { low: 16.9, top: 22.9, floors: 1, retail: [5, 6], c: 0xc9b48b, trim: 0xeadfc6, glass: 0x4a7178, bay: 5, wide: 3.6, high: 2.6, doors: { 7: [12] }, sign: [6, 'BANK', 1.1], roof: [-650, 846, -628, 868] }, 1540),
   [limestoneBank]: (o) =>
     plain(o, { low: 17.4, top: 34.4, floors: 4, retail: [0, 1], c: 0xd6c39b, trim: 0xefe5cc, glass: 0x477380, bay: 4.4, wide: 3, high: 2.2, doors: { 3: [20] }, sign: [1, 'BANK', 1.2], roof: [-698, 842, -668, 868] }, 1580),
   [smallBank]: (o) =>

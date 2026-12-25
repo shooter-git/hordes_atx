@@ -6,6 +6,10 @@ import { parkMark } from './parkSheet'
 import { dropAfterUpload, handheld, smallPicture } from './device'
 export const lampAtlas = { value: null as T.Texture | null }
 const time = { value: 7.25 }
+/** How far cloud has taken the sun's own shade off the ground, 0 to 1. */
+export const clouded = { value: 0 }
+/** How wet the ground is, 0 to 1. */
+export const soaked = { value: 0 }
 // Zilker Park's own picture of what covers the ground (src/zilkerArt.ts): red
 // where there is asphalt, green for walks, trails and gravel, blue from the
 // litter under trees through rough grass to mown fields. A single middling
@@ -165,7 +169,7 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
   const land = !!road
   m.customProgramCacheKey = () => (land ? 'terrain-cover' : 'paved-road')
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { mapA: textures[0], mapB: textures[1], solarHour: time, gridPower, lamps: lampAtlas })
+    Object.assign(s.uniforms, { mapA: textures[0], mapB: textures[1], solarHour: time, clouded, soaked, gridPower, lamps: lampAtlas })
     if (road)
       Object.assign(s.uniforms, {
         coverMap: { value: cover },
@@ -187,7 +191,7 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
   `
       )
     s.fragmentShader =
-      'varying vec2 vLightUV;varying float alt;uniform sampler2D mapA,mapB,lamps,coverMap;uniform float solarHour,gridPower;\n' +
+      'varying vec2 vLightUV;varying float alt;uniform sampler2D mapA,mapB,lamps,coverMap;uniform float solarHour,gridPower,clouded,soaked;\n' +
       s.fragmentShader.replace(
         '#include <opaque_fragment>',
         `
@@ -292,13 +296,15 @@ export function baked(m: T.Material, road?: T.MeshStandardMaterial) {
    occlusion=mix(occlusion,B.x,smoothstep(16.,17.1,solarHour));
    occlusion=mix(occlusion,B.y,smoothstep(17.1,18.2,solarHour));
    occlusion=mix(occlusion,B.z,smoothstep(18.2,19.,solarHour));
+   // Without a sun the shade is what the sky leaves: the day's hours together.
+   occlusion=mix(occlusion,(dot(A,vec3(1.))+B.x+B.y)*.2,clouded);
    float bakeBorder=min(min(vLightUV.x,1.-vLightUV.x),min(vLightUV.y,1.-vLightUV.y));
    occlusion=mix(.84,occlusion,smoothstep(0.,.025,bakeBorder));
    float darkness=1.-smoothstep(6.35,7.9,solarHour)+smoothstep(16.95,18.45,solarHour);
    // In daylight the shadow map already removes the direct beam. Keep
    // diffuse sky and reflected wall light in the baked street canyons.
    vec3 shade=mix(vec3(.68,.74,.82),vec3(.27,.32,.4),darkness);
-   outgoingLight*=mix(shade,vec3(1.15,1.05,.95),occlusion);
+   outgoingLight*=mix(shade,vec3(1.15,1.05,.95),occlusion)*(1.-.36*soaked);
    outgoingLight+=diffuseColor.rgb*vec3(1.2,.7,.28)*gridPower*texture2D(lamps,vLightUV).r*darkness*smoothstep(0.,.015,bakeBorder);
    #include <opaque_fragment>
   `

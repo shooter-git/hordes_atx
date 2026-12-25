@@ -134,6 +134,8 @@ The [North Lamar underpass](docs/lamar-underpass.md) uses one original procedura
 
 The [bridges over Waller and Shoal Creek](docs/creek-streets.md) are original procedural geometry fitted to 2017 USGS returns and compared with the City of Austin's 2025 aerial, which is not included. They add no image or texture.
 
+The [buildings changed since 2017](docs/buildings-now.md) are original procedural geometry. Roofs are fitted to 2017 USGS returns, or built from published heights and floors where a building is newer. City of Austin outlines and aerials, OpenStreetMap and Mapillary photographs were looked at, and are credited there. None is included. The painted wall at 21st Street carries our own design, not the real mural.
+
 [West Fifteenth's viaduct](docs/fifteenth-viaduct.md) is original procedural geometry too, fitted to the same returns. Four Mapillary photographs (CC BY-SA 4.0, linked there) were looked at for its parts. Neither they nor the aerial are included.
 
 Triangle counts describe generated geometry before visibility culling unless otherwise noted. Original work stays under the project owner's control pending a license decision. Art direction, geometry and audio are still under review. [Credits](CREDITS.md) covers the source terms. [Polish](POLISH.md) tracks quality gaps.
