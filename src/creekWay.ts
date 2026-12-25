@@ -251,6 +251,11 @@ const away = (c: CreekStreet, { x, z }: Place) => {
     d = c.across(x, z)
   return s < c.from - margin || s > c.to + margin || d < c.left - margin || d > c.right + margin
 }
+const aloft = (c: CreekStreet, { x, y, z }: Place) => {
+  const s = c.along(x, z),
+    d = c.across(x, z)
+  return d > c.left && d < c.right && s > c.from && s < c.to && y > c.height(s, d) - 1.1
+}
 export function creekWays(ground: Ground) {
   const fields = new Map<CreekStreet, Field>()
   // Where each is making for, kept until it gets there or the hunted moves on.
@@ -273,9 +278,11 @@ export function creekWays(ground: Ground) {
       let f = fields.get(c)
       if (!f) fields.set(c, (f = new Field(c, ground)))
       const ready = f.ready()
+      // A viaduct is so long that the way up lies far from the line between them.
+      const apart = !!c.row.piers && ready && f.has(m) && f.has(target) && aloft(c, m) !== aloft(c, target)
       const x = m.x + (target.x - m.x) * part,
         z = m.z + (target.z - m.z) * part,
-        y = walk(ground, m, x, z)
+        y = apart ? undefined : walk(ground, m, x, z)
       if (y !== undefined && (part < 1 || Math.abs(y - target.y) < 0.9)) continue
       if (!ready || !f.has(m)) continue
       const last = bound.get(m)

@@ -23,7 +23,7 @@ import {byRiver,riverDeck,riverBarrier,recoverRiver} from './riverGrade'
 import {firstDeck,firstBarrier,recoverFirstWater} from './firstGrade'
 import {byFill,byShoal,shoalBarrier} from './shoalSpans'
 import {byLamar} from './lamarPlan'
-import {creekStreet} from './creekStreets'
+import {byViaduct,creekStreet} from './creekStreets'
 import {inBed} from './creekBeds'
 import {firstAt,firstLocal,firstRoadHalf,firstRoadY} from './firstPlan'
 import {byPfluger,byFirst,underLamar,recoverSpan,pflugerDeck} from './bridgeGrade'
@@ -860,7 +860,7 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:2,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
@@ -1095,12 +1095,13 @@ export class Simulation extends City{
   if(this.creeks)for(const a of [...this.state.vehicles,...this.state.pickups])
    if(!('inside' in a&&a.inside)&&byLamar(a.x,a.z)&&a.y<16&&!('air' in a&&a.air)&&!('wing' in a&&a.wing)&&!('bag' in a&&a.bag))a.y=this.ground(a.x,a.z,a.y)
   // Streets over the other creeks ran through their beds: cars left there go up.
-  if(this.creeks&&!bedRevision)for(const v of this.state.vehicles){
+  // West Fifteenth dipped to North Lamar's level: only what stood high goes up.
+  if(this.creeks&&(bedRevision??0)<2)for(const v of this.state.vehicles){
    const y=v.air||v.wing||v.bag?undefined:creekStreet(v.x,v.z)
-   if(y!==undefined)v.y=Math.max(v.y,y)
+   if(y!==undefined&&(byViaduct(v.x,v.z)?v.y>y-3.5:!bedRevision))v.y=Math.max(v.y,y)
   }
   // The beds of the creeks lay metres higher.
-  if(this.creeks&&!bedRevision)this.lowerToBeds()
+  if(this.creeks&&(bedRevision??0)<2)this.lowerToBeds()
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){

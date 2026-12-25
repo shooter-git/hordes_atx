@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { type CreekStreet, creekStreets } from './creekStreets'
+import { type CreekStreet, creekStreets, girth } from './creekStreets'
 import { Batch, type V } from './mesh'
 
 // What carries the streets over the creeks: a slab on girders between two
@@ -11,14 +11,15 @@ const cast = 0xb8b1a3,
   castShade = 0x938c80,
   walk = 0xbab5aa,
   dark = 0x4b4f50,
-  white = 0xd9d8d0
+  white = 0xd9d8d0,
+  metal = 0xaeb3b2
 
 // The 10 m squares of terrain under the raised streets, redrawn at 1 m so that
 // no slope comes up through the asphalt. One box to a 10 m row.
 export const creekPatches: [number, number, number, number][] = []
 const fine = new Set<string>()
 for (const c of creekStreets) {
-  if (!c.bridged) continue
+  if (!c.bridged || c.row.piers) continue
   const rows = new Map<number, [number, number]>()
   for (let s = c.from; s <= c.to; s += 1)
     for (let d = c.left; d <= c.right; d += 1) {
@@ -139,11 +140,84 @@ function draw(g: Batch, c: CreekStreet, taken: (x: number, z: number) => boolean
   }
 }
 
+/**
+ * West Fifteenth's viaduct: girders on rows of round columns, paved slopes at
+ * its ends and two tubes for a rail, as street photographs show it.
+ */
+function viaduct(g: Batch, c: CreekStreet, ground: (x: number, z: number) => number) {
+  const at = (s: number, d: number, h: number): V => {
+    const [x, z] = c.at(s, d)
+    return [x, c.height(s, d) + h, z]
+  }
+  const from = (d: number) => c.start(d) - 0.3,
+    to = (d: number) => c.stop(d) + 0.3,
+    cuts = [c.start(0), ...c.row.piers!, c.stop(0)],
+    wide = c.right - c.left
+  // The slab in lengths of eight metres, the girders from pier to pier.
+  for (const d of stations(c.left + wide / 8, c.right - wide / 8, wide / 4)) {
+    const row = stations(from(d), to(d), 8)
+    for (let i = 1; i < row.length; i++) bar(g, at(row[i - 1], d, -0.2), at(row[i], d, -0.2), wide / 4 + 0.02, 0.3, castShade)
+  }
+  for (const d of stations(c.left + 0.75, c.right - 0.75, 2.56)) {
+    const outer = Math.abs(d) > wide / 2 - 1
+    for (let i = 1; i < cuts.length; i++) {
+      const a = i === 1 ? from(d) : cuts[i - 1],
+        b = i === cuts.length - 1 ? to(d) : cuts[i]
+      bar(g, at(a, d, -0.85), at(b, d, -0.85), 0.42, 1, outer ? cast : castShade)
+      // The flange along the foot.
+      bar(g, at(a, d, -1.28), at(b, d, -1.28), 0.66, 0.16, outer ? cast : castShade)
+    }
+  }
+  // Frames between the girders at the thirds of each span.
+  for (let i = 1; i < cuts.length; i++)
+    for (const f of [1 / 3, 2 / 3]) {
+      const s = cuts[i - 1] + (cuts[i] - cuts[i - 1]) * f
+      bar(g, at(s, c.left + 0.8, -0.8), at(s, c.right - 0.8, -0.8), 0.22, 0.6, castShade)
+    }
+  for (const s of c.row.piers!) bar(g, at(s, c.left + 0.5, -1.75), at(s, c.right - 0.5, -1.75), 0.95, 0.8, cast)
+  for (const [s, d] of c.columns) {
+    const [x, y, z] = at(s, d, -2.1),
+      foot = ground(x, z) - 0.4
+    g.cyl(cast, x, (y + foot) / 2, z, girth, y - foot, 0, 0, 12)
+  }
+  // Abutments, and the slope of concrete that runs down from under each.
+  for (const [end, way] of [
+    [(d: number) => c.start(d), 1],
+    [(d: number) => c.stop(d), -1],
+  ] as const) {
+    bar(g, at(end(c.left) - way * 0.35, c.left, -1.6), at(end(c.right) - way * 0.35, c.right, -1.6), 0.8, 3, cast)
+    const lay = (a: number, d: number): V => {
+      const [x, z] = c.at(end(d) + way * a, d)
+      return [x, Math.min(ground(x, z) + 0.07, c.height(end(d), d) - 1.5), z]
+    }
+    const across = stations(c.left - 0.6, c.right + 0.6, 2.5),
+      down = stations(0, 11, 1.4)
+    for (let i = 1; i < down.length; i++)
+      for (let j = 1; j < across.length; j++) {
+        const q = [lay(down[i - 1], across[j - 1]), lay(down[i], across[j - 1]), lay(down[i], across[j]), lay(down[i - 1], across[j])] as const
+        if (way > 0) g.quad(q[0], q[3], q[2], q[1], 0xcfcabd)
+        else g.quad(q[0], q[1], q[2], q[3], 0xcfcabd)
+      }
+  }
+  // A concrete kerb with two tubes above it.
+  for (const side of [0, 1]) {
+    const edge = side ? c.right - 0.15 : c.left + 0.15,
+      row = stations(c.start(edge) - 1, c.stop(edge) + 1, 2.6)
+    for (let i = 0; i < row.length; i++) {
+      g.box(metal, ...at(row[i], edge, 0.66), 0.09, 0.62, 0.12, 0)
+      if (!i) continue
+      bar(g, at(row[i - 1], edge, 0.06), at(row[i], edge, 0.06), 0.34, 0.72, cast)
+      for (const h of [0.68, 0.95]) bar(g, at(row[i - 1], edge, h), at(row[i], edge, h), 0.09, 0.09, metal)
+    }
+  }
+}
+
 /** Every bridge, one group for each so that only those near are drawn. */
-export function creekStreetBridges(taken: (x: number, z: number) => boolean) {
+export function creekStreetBridges(taken: (x: number, z: number) => boolean, ground: (x: number, z: number) => number) {
   return creekStreets.map((c) => {
     const g = new Batch()
-    draw(g, c, taken)
+    if (c.row.piers) viaduct(g, c, ground)
+    else draw(g, c, taken)
     const group = new T.Group()
     group.name = 'Creek bridge ' + c.name
     if (g.pos.length) group.add(g.mesh())

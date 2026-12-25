@@ -13,7 +13,7 @@ const file = 'src/data/creekStreets.json',
   rows = JSON.parse(readFileSync(file, 'utf8')) as { clear: number; walls: (number[] | null)[] }[]
 const tenth = (v: number) => Math.round(v * 10) / 10
 creekStreets.forEach((c, i) => {
-  if (!c.bridged) return
+  if (!c.bridged || c.row.piers) return
   const middle = (c.start(0) + c.stop(0)) / 2
   let under = Infinity
   for (let s = c.start(0) + 1.5; s <= c.stop(0) - 1.5; s += 0.5)

@@ -204,6 +204,13 @@ for k, (n, r, line, lanes) in enumerate(streets):
         continue
     out[n] = [round(width * 10), *[round(float(v) * 10) for p in fine.coords for v in p]]
     why['measured'] += 1
+# The aerial behind the paving survey leans a viaduct to one side. West Fifteenth
+# keeps to the middle of its deck: see pipeline/fifteenth_viaduct.py.
+deck = json.loads((root / 'src/data/viaduct.json').read_text())[0]
+if deck['road'] in out:
+    ends = world['roads'][deck['road']]['p']
+    along = [[deck['o'][i] + deck['u'][i] * s for i in (0, 1)] for s in (deck['span'][1], deck['span'][0], deck['span'][0] - 29)]
+    out[deck['road']] = [round(deck['kerb'] * 20), *[round(v * 10) for q in (ends[0], [-962.8, -576.6], *along, ends[-1]) for v in q]]
 # Islands of the city's streets. Interstate 35 has its own ground.
 medians = []
 for m in islands:
