@@ -236,6 +236,8 @@ print('changed by more than 1, 2, 5 m:', [round(sum(l for d, l in ds if d > t) /
 # drive, some fifteen metres further south. Its start is not a junction of the map.
 free = [1285]
 out[1285] = [70, 1324, 13455, 1418, 13447, 1645, 13424, 1820, 13404, 2040, 13479, 2257, 13550, 2413, 13594]
+# DeLoss Dodds Way's last block bent across the buses' carriageway; read from the aerial of early 2025.
+out[759] = [95, 6925, -11693, 7088, -11708, 8346, -11587, 8630, -11560, 8790, -11545, 8890, -11515, 8916, -11457]
 out = dict(sorted(out.items(), key=lambda q: int(q[0])))
 text = json.dumps({'count': len(world['roads']), 'loose': [*loose], 'free': free, 'streets': out, 'medians': medians}, separators=(',', ':')) + '\n'
 print(len(text), 'bytes')
