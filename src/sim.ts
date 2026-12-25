@@ -134,7 +134,8 @@ export type Speaker=Pos & {id:string,hp:number,left:number,owner:string}
 export type Guest={who:string,id:string}&Pick<Player,'role'|'hp'|'gear'|'slot'|'kills'|'perk'|'carry'>
 // guests: friends to come back. crew: how many the city has got used to
 // facing, none for one alone. saver: whose player is the one who saved.
-export type State={guests?:Guest[],crew?:number,saver?:string,slicks?:Slick[],hurled?:Hurled[],fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
+// skies: which order of skies the run goes through (src/skyMood.ts).
+export type State={skies?:number,guests?:Guest[],crew?:number,saver?:string,slicks?:Slick[],hurled?:Hurled[],fuel?:Patch[],speakers?:Speaker[],foam?:Patch[],lines?:Line[],sightings?:Record<string,Sighting>,piles?:Pile[],migrated?:number,lures?:Lure[],rung?:Record<string,number>,fires?:Fire[],setup?:Setup,resupply?:Resupply[],tick:number,shots:Shot[],wear:Record<string,number>,broken:string[],hours:number,secondsPerHour:number,streak:number,won:boolean,remaining:number,gas:Pos[],players:Record<string,Player>,zombies:Zombie[],vehicles:Vehicle[],pickups:Pickup[],caches:Cache[],sectors:Sector[],infiltration:boolean,waves:number,nextWave:number,seed:number,serial:number}
 import { makeBeast, type Beast } from './creatures/beast'
 import type { Arena, Hurled, Slick } from './creatures/arena'
 import { mindOf } from './creatures/minds'

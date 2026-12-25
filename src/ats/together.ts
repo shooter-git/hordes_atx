@@ -56,7 +56,7 @@ type Input = { s: number; c: Packed[] }
 type Part = [copy: number, at: number, of: number, text: string]
 type Snapshot = {
   a: number
-  hd: { t: number; h: number; sp: number; st: number; w: boolean; r: number; wv: number; nw: number; inf: boolean; sec: [number, number][]; si: NonNullable<Simulation['state']['sightings']>; b?: Part }
+  hd: { t: number; h: number; sp: number; st: number; w: boolean; r: number; wv: number; nw: number; inf: boolean; sk?: number; sec: [number, number][]; si: NonNullable<Simulation['state']['sightings']>; b?: Part }
   c: [number, number, number]
   p: Player[]
   z: string
@@ -554,6 +554,7 @@ export class Together {
         wv: s.waves,
         nw: s.nextWave,
         inf: s.infiltration,
+        sk: s.skies,
         si: s.sightings ?? {},
         sec: s.sectors.map((a) => [a.count, a.clear ? 1 : 0] as [number, number]),
       },
@@ -733,6 +734,7 @@ export class Together {
       waves: hd.wv,
       nextWave: hd.nw,
       infiltration: hd.inf,
+      skies: hd.sk,
     })
     s.sightings = hd.si
     // Some of what the owner sends is counted in its ticks. A few either way don't matter.

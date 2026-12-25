@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { duskFlight, windTime } from './gridPower'
 import { random } from './mesh'
+import { skyUniforms } from './skyLight'
 
 // At dusk the colony under the Congress Avenue bridge streams out down
 // the lake. Real winter flights are far smaller than the summer ones; this one
@@ -70,6 +71,7 @@ export function bats() {
         #include <fog_fragment>
       }`,
   })
+  Object.assign(material.uniforms, skyUniforms)
   material.uniforms.batTime = windTime
   material.uniforms.flight = duskFlight
   const mesh = new T.Mesh(geometry, material)

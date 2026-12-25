@@ -148,7 +148,7 @@ test('stationary street captures retain camera lights, exclude actors and expire
   const targets = new Set<T.WebGLRenderTarget>()
   const renderer = {
     autoClear: true,
-    extensions: { has: (name: string) => name === 'EXT_color_buffer_float' },
+    toneMappingExposure: 1.1,
     getDrawingBufferSize: (v: T.Vector2) => v.set(width, 540),
     setRenderTarget: (image: T.WebGLRenderTarget | null) => {
       target = image
@@ -171,8 +171,10 @@ test('stationary street captures retain camera lights, exclude actors and expire
       if (target) {
         assert.ok(target.depthTexture && visible.has(city))
         assert.equal(target.width, width)
-        assert.equal(target.texture.type, T.HalfFloatType)
-        assert.equal(target.texture.colorSpace, T.LinearSRGBColorSpace)
+        // Kept graded, by the very shaders that draw to the screen: haze is mixed
+        // in after grading, and in fog an ungraded street would flash.
+        assert.equal((target as { isXRRenderTarget?: boolean }).isXRRenderTarget, true)
+        assert.equal(target.texture.colorSpace, T.SRGBColorSpace)
         records.push('street')
       } else records.push(visible.has(city) ? 'full' : 'actors')
     },
@@ -204,6 +206,11 @@ test('stationary street captures retain camera lights, exclude actors and expire
   assert.equal(draw(10), 'full')
   assert.equal(draw(10), 'street quad actors')
   assert.equal(draw(10.01), 'quad actors')
+  renderer.toneMappingExposure = 0.95
+  assert.equal(draw(10.01), 'full', 'the eye adapting makes a new picture')
+  renderer.toneMappingExposure = 1.1
+  assert.equal(draw(10), 'full')
+  assert.equal(draw(10), 'street quad actors')
   // Cached sun depth can expire before the clock rolls over to a new minute.
   cache.invalidate()
   assert.equal(draw(10 + 59.9 / 3600), 'full')
