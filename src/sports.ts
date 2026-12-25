@@ -8,6 +8,8 @@ import { inBed, pitch } from './creekBeds'
 import { siteFrame } from './siteFrame'
 import { bank } from './stands'
 import { corners, goalBack, pairs, sports } from './sportsPlan'
+import { substation } from './substation'
+import { yard } from './substationPlan'
 
 // Sports grounds as they stand today: turf and tracks, courts with their nets
 // and hoops, greens, diamonds, fences and light masts. Filed under the 240 m
@@ -42,6 +44,8 @@ const surfaces: Record<string, [number[], number]> = {
   tee: [[0x647b4e], 0.082],
   water: [[0x27424b], 0.08],
   blue: [[0x505c6e, 0x4d596b], 0.09],
+  gravel: [[0xada18d, 0xa79b88, 0xb3a895], 0.079],
+  pit: [[0x7b7870, 0x75726a], 0.1],
 }
 const middle = (q: Point[]): Point => [q.reduce((s, p) => s + p[0], 0) / q.length, q.reduce((s, p) => s + p[1], 0) / q.length]
 
@@ -397,6 +401,7 @@ const brick = 0x93493a
 
 function collect() {
   works = new Map()
+  file(...middle(yard), (g, ground, near) => substation(g, ground, near, lay))
   for (const [kind, ...q] of sports.areas) {
     const p = pairs(q)
     file(...middle(p), (g, ground, near) => lay(g, ground, near, p, kind, kind === 'fairway' ? 0 : 0.004))

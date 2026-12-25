@@ -181,6 +181,7 @@ import { changedRings, isAdded, isGone, isNow } from './nowPlan'
 import { avenuePosts, lotSheets, roadsideWorks, verge } from './eastAvenueGround'
 import { playing } from './sports'
 import { offPlay, onPlay, sportPosts } from './sportsPlan'
+import { powerPosts } from './substationPlan'
 import { avenueLevel, avenueTerrain, isRefined, refineAvenue } from './eastAvenueLevel'
 import avenueCrowns from './data/eastAvenueTrees.json'
 import { crowns } from './eastAvenuePack'
@@ -1079,7 +1080,7 @@ export class Downtown extends T.Group {
       }
     }
     if (w.buildings.some(b=>b.id==='732497')) posts.push(...grangerPosts.map(([x,z])=>({x,z,r:.08})))
-    if (this.avenue) posts.push(...avenuePosts(), ...sportPosts())
+    if (this.avenue) posts.push(...avenuePosts(), ...sportPosts(), ...powerPosts())
     yield
     sim.plant(posts)
     yield

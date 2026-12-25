@@ -2,6 +2,7 @@ import type { Building } from './world'
 import { isGone, nowHeight, nowRows } from './nowPlan'
 import { garage, hall, house, laboratory, limestone, office, store, tower, walkup, type Style } from './uptownLooks'
 import type { Look } from './uptownKit'
+import { isShed } from './substationPlan'
 
 // Materials of the buildings in src/data/buildingsNow.json. The new towers
 // follow street photographs of 2025 and 2026 and their architects' own pages;
@@ -136,7 +137,8 @@ const table = (): Record<string, Style> => {
   }
 }
 const pick = <T,>(list: T[], n: number) => list[Math.abs(n) % list.length]
-export const nowNamed = (id: string) => (rows ??= table())[id]
+const metal = blank(0xb6bbb8, { parapet: 0.12, fins: 0.9, trim: 0xa4aaa7, roof: 0xc3c7c4 })
+export const nowNamed = (id: string) => (isShed(id) ? metal : (rows ??= table())[id])
 // Halls under clay tile, whose flat levels here stand for its slopes. Only the
 // levels between these two heights above the street are gravel (the City's
 // aerial photograph of early 2025).
