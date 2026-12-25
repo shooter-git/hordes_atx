@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { before, test } from 'node:test'
-import { Box3, type Material, Mesh, Object3D, Quaternion, Ray, Triangle, Vector3 } from 'three'
+import { Box3, type Material, MathUtils, Mesh, Object3D, Quaternion, Ray, Triangle, Vector3 } from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { ActorLight } from '../src/actorLight'
 import { closeArsenal, openArsenal } from '../src/arsenal'
@@ -668,5 +668,55 @@ test('from afar people keep their packs and their hair', () => {
       return new Set(Array.from({ length: level.vertices }, (_, i) => names[v.getUint16(i * parts.stride + 6, true)]))
     }
     assert.deepEqual([...kinds(less)].sort(), [...kinds(full)].sort(), 'person ' + who)
+  }
+})
+
+test('no hat shows its lining through the crown', () => {
+  for (const who of people.keys()) {
+    const { parts: names, full, less } = parts.people[who]
+    const hat = names.indexOf('hat')
+    if (hat < 0) continue
+    for (const [name, level] of Object.entries({ full, less })) {
+      const raw = new Uint8Array(level.vertices * parts.stride),
+        list = new Uint8Array(level.indices * 2)
+      MeshoptDecoder.decodeGltfBuffer(raw, level.vertices, parts.stride, parts.data.subarray(level.v[0], level.v[0] + level.v[1]), 'ATTRIBUTES')
+      MeshoptDecoder.decodeGltfBuffer(list, level.indices, 2, parts.data.subarray(level.i[0], level.i[0] + level.i[1]), 'TRIANGLES')
+      const v = new DataView(raw.buffer),
+        index = new Uint16Array(list.buffer)
+      const at = (i: number) => new Vector3(...[0, 2, 4].map((k) => v.getInt16(i * parts.stride + k, true) * parts.scale))
+      const sides: Vector3[][] = []
+      const box = new Box3()
+      for (let i = 0; i < index.length; i += 3) {
+        if (v.getUint16(index[i] * parts.stride + 6, true) !== hat) continue
+        const side = [0, 1, 2].map((k) => at(index[i + k]))
+        side.forEach((p) => box.expandByPoint(p))
+        sides.push(side)
+      }
+      const middle = new Vector3(0, box.min.y, box.max.z - 0.1)
+      const ray = new Ray(),
+        hit = new Vector3(),
+        normal = new Vector3()
+      let seen = 0,
+        inside = 0
+      for (let round = 0; round < 360; round += 6)
+        for (let up = 35; up < 90; up += 5) {
+          const out = new Vector3().setFromSphericalCoords(1, MathUtils.degToRad(90 - up), MathUtils.degToRad(round))
+          ray.set(middle.clone().add(out), out.clone().negate())
+          let first = Infinity,
+            facing = 0
+          for (const [a, b, c] of sides) {
+            if (!ray.intersectTriangle(a, b, c, false, hit)) continue
+            const far = hit.distanceTo(ray.origin)
+            if (far >= first) continue
+            first = far
+            facing = normal.crossVectors(b.clone().sub(a), c.clone().sub(a)).dot(out)
+          }
+          if (first === Infinity) continue
+          seen++
+          if (facing < 0) inside++
+        }
+      assert.ok(seen > 600, `person ${who}, ${name}: the crown is there from ${seen} sides`)
+      assert.equal(inside, 0, `person ${who}, ${name}: the lining shows from ${inside} of ${seen} sides`)
+    }
   }
 })
