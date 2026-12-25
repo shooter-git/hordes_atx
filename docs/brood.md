@@ -44,9 +44,20 @@ reach of everything but the snatch.
 | Slam | A limb goes up to the web and hangs there; it picks its line at 0.62 s, lands at 0.9 s | 18, along a line 1.2 m wide and 7.6 m long | Step aside after it stops following |
 | Sweep | A limb drawn out to one side for a second | 14, across the front out to 6.2 m | Jump it, or stand back |
 | Snatch | An upper limb folds back; it aims until 0.95 s, throws at 1.28 s | Takes hold up to 15 m off and pulls at 2.2 m a second; 8 if it gets you in | Walk away from it: three metres won, 60 damage or four seconds snaps it |
-| Swell | A sac near you fills for 1.35 s | 16 within 2.7 m | Leave, or shoot it first |
+| Swell | A sac near you fills for 1.35 s, the floor under it lit | 16 within 2.7 m | Leave, or shoot it first |
 | Birth | It heaves for 1.3 s | One crawler, every 20 seconds, ten alive at most | |
 | Cry | Every mouth open | Calls its crawlers to you | |
+
+**Where the floor lights up is where it will hit.** The cords in the floor come alight
+along the slam's line and the snatch's, all across the front for a sweep, and in a ring
+round a sac about to burst, growing from its source and brightest before the blow. A limb
+drawn back is over your head or lost against the mass, so light also runs down that limb
+into its hands. The strengths and times are in `warn` in `src/creatures/brood.ts`; the
+lines and rings come from the same numbers in `nest` that decide who is hit.
+
+The slam, the sweep and the snatch each sound different as they draw back: a limb
+hauled up with a groan, skin stretching twice along the wall, and a run of cracks and
+snarls as the hands open. Hauling you in, it heaves hand over hand every 0.8 s.
 
 - **Sacs** burst when shot: 40 to the Brood, 60 to any crawler beneath.
 - **Stages** at two thirds and one third of its 900 health. The gate of arms

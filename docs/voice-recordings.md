@@ -75,3 +75,46 @@ An attack has a warning, a blow and a miss, each with its own recordings. All fi
 | | | 4 | fs-830093.mp3 | 9.065–9.200 |
 
 The edits filter low rumble and harsh highs, limit all but the snaps and fade the ends. The rush of the arm is the game's own `swing`, and bodywork under a fist is `crash-bump`. How they are placed and limited is in [sound.md](sound.md). The eighteen sounds total 128,915 bytes in both formats. Rebuild them with `node pipeline/sfx.mjs zombie-snarl zombie-heave zombie-maul zombie-snap`.
+
+## Special infected
+
+What the five [rare creatures](creatures.md) sound like as they draw back for a blow, beside their voices. The nine source pages showed [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) when checked on 24 December 2026.
+
+- Karma-Ron, [Dragon Sounds Heavy Breathing Sliced.wav](https://freesound.org/people/Karma-Ron/sounds/547826/): themselves breathing hard, with no effects, equalising or change of pitch.
+- ThabzMalik, [Knuckle cracking](https://freesound.org/people/ThabzMalik/sounds/767056/): knuckles cracking indoors, on a Zoom H6 and a NTG2.
+- roisin.gleeson, [Foley-Neck-Crack-finger-crack.WAV](https://freesound.org/people/roisin.gleeson/sounds/653113/): a friend cracking their neck and fingers.
+- khenshom, [Finger bones crack](https://freesound.org/people/khenshom/sounds/500797/): real fingers cracking, on a shotgun microphone and a Tascam DR-60D.
+- Vrymaa, [Harness Armour straps - Baldric or military equipment](https://freesound.org/people/Vrymaa/sounds/805470/): a harness handled so that its straps catch on the carabiners and hooks.
+- IENBA, [Whooshes](https://freesound.org/people/IENBA/sounds/875462/): a rope swung fast, on a Sennheiser MKH-50.
+- Nox_Sound, [Foley_Leather_Stress_Mono.wav](https://freesound.org/people/Nox_Sound/sounds/559079/): leather under strain, on a Rode NTG4+.
+- Ben_0815, [Gargling Throat Cut](https://freesound.org/people/Ben_0815/sounds/868793/): gargling, as a throat being cut.
+- Jamsponge, [Water Bubbles and Gurgles](https://freesound.org/people/Jamsponge/sounds/411761/): a little water bubbling, on a Yeti Blue Pro.
+
+| Cue | Heard | Slot | Input | Start to end |
+| --- | --- | --- | --- | --- |
+| `beast-breath` | The Howler filling its lungs, and gasping before a shriek; the Gorger rearing for a slam | 1 | fs-547826.mp3 | 14.960–15.540 |
+| | | 2 | fs-547826.mp3 | 13.020–13.560 |
+| | | 3 | fs-547826.mp3 | 1.030–1.630 |
+| `beast-crack` | The Spire's joints; the Brood's hands opening | 1 | fs-767056.mp3 | 1.710–2.020 |
+| | | 2 | fs-653113.mp3 | 8.010–8.360 |
+| | | 3 | fs-500797.mp3 | 1.900–2.750 |
+| | | 4 | fs-767056.mp3 | 0.170–0.550 |
+| `beast-gear` | The Spire's harness | 1 | fs-805470.mp3 | 3.140–3.960 |
+| | | 2 | fs-805470.mp3 | 12.500–12.860 |
+| | | 3 | fs-805470.mp3 | 14.740–15.300 |
+| `beast-rush` | A long arm going by, and the Howler's microphone going round on its cable | 1 | fs-875462.mp3 | 0.040–0.260 |
+| | | 2 | fs-875462.mp3 | 2.070–2.420 |
+| | | 3 | fs-875462.mp3 | 3.030–3.280 |
+| | | 4 | fs-875462.mp3 | 4.000–4.270 |
+| | | 5 | fs-875462.mp3 | 4.990–5.240 |
+| `beast-stretch` | Skin pulled tight as a limb draws back | 1 | fs-559079.mp3 | 0.620–1.600 |
+| | | 2 | fs-559079.mp3 | 14.200–15.200 |
+| | | 3 | fs-559079.mp3 | 17.000–18.000 |
+| `beast-gargle` | The Gorger before a grab, the Drowned before a swipe, the Brood before a sweep | 1 | fs-868793.mp3 | 8.600–8.940 |
+| | | 2 | fs-868793.mp3 | 14.080–14.620 |
+| | | 3 | fs-868793.mp3 | 16.040–16.600 |
+| `beast-bubbles` | The Drowned letting out its air to sink | 1 | fs-411761.mp3 | 2.800–3.650 |
+| | | 2 | fs-411761.mp3 | 8.420–9.320 |
+| | | 3 | fs-411761.mp3 | 10.000–10.900 |
+
+Which of them play for which move, how loud and how slowed down is in each creature's `addCues` (`src/creatures/*Mind.ts`). The 24 sounds total 263,541 bytes in both formats. Rebuild them with `node pipeline/sfx.mjs beast-breath beast-crack beast-gear beast-rush beast-stretch beast-gargle beast-bubbles`.

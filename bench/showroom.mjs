@@ -765,7 +765,7 @@ const run = {
     for (const [kind, masses] of Object.entries(kinds)) {
       if (only && only !== kind) continue
       const known = await p.evaluate((k) => atx.game.horde.menagerie?.moves(k) ?? [], kind)
-      const tall = (mass) => (kind === 'gorger' ? 1.64 * (1.25 + 0.07 * mass) : kind === 'spire' ? 1.5 : 1.8)
+      const tall = (mass) => (kind === 'gorger' ? 1.64 * (1.25 + 0.07 * mass) : kind === 'spire' ? 1.5 : kind === 'brood' ? 4.4 : 1.8)
       if (!moves)
         for (const mass of masses) {
           const h = tall(mass)

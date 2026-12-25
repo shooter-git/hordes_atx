@@ -135,6 +135,9 @@ export class BroodView implements CreatureView {
   private beat: number
   private light = 0.6
   private heave = 0
+  private lamp = 0
+  private threat = 0
+  private readonly firstOf: number[]
   private first = true
   constructor(model: Model, m: Zombie) {
     this.body = new Body(model, 'whole', { clips: new Map() })
@@ -148,6 +151,7 @@ export class BroodView implements CreatureView {
       const names = Array.from({ length: segments }, (_, k) => `limb${i}${k}`)
       return new Limb(i, names.map((n) => this.bone[n]), names.map((n) => this.rest[n]))
     })
+    this.firstOf = limbRoots.map((_, i) => rig.names.indexOf(`limb${i}0`))
     this.beat = ((m.beast?.seed ?? 0) % 1000) / 50
     this.skinOf = tissue(actors!)
     this.body.without(0)
@@ -203,6 +207,7 @@ export class BroodView implements CreatureView {
     this.core(move, t, phase, dead, after)
     for (const l of this.limbs) this.pose(l, m, s, move, t, dead, after)
     this.swell(m, move, t, dt, dead, after)
+    this.warn(m, move, t, dt, dead)
 
     if (b) for (let i = 0; i < 8; i++) skin.wound.value[i] = b.wounds[i]
     skin.wet.value = 0.5 - 0.3 * slack
@@ -224,6 +229,42 @@ export class BroodView implements CreatureView {
     if (s.player.inside === m.inside) hearth.value.set(...v.set(0, 1.22, -1.05).applyMatrix4(o.matrixWorld).toArray(), this.light * [2.7, 3.4, 4][phase])
     if (!dead && move === 'birth' && t > 1.1 && t < 1.5 && Math.random() < dt * 40) s.mess.spray(v.set(0, 0.5, -1.6).applyMatrix4(o.matrixWorld), 3, 0x5e1712, 2)
     this.first = false
+  }
+
+  /**
+   * What is about to hit you, and where. A limb drawn back is over your head or
+   * lost against the mass, so its lamp shows it: light runs down the limb into
+   * its hands, and the cords in the floor come up wherever the blow will land.
+   */
+  private warn(m: Zombie, move: string, t: number, dt: number, dead: boolean) {
+    const to = m.beast?.to,
+      { lamp } = this.body.skin,
+      { mark, threat } = this.skinOf.uniforms
+    const goes = !dead && to && (move === 'slam' || move === 'sweep' || move === 'snatch' || move === 'haul')
+    const lit = !goes ? 0 : move === 'slam' ? bump(t, 0.05, 0.5, 1.05, 1.4) : move === 'sweep' ? bump(t, 0.1, 0.7, 1.45, 1.8) : move === 'snatch' ? bump(t, 0.1, 0.8, 1.05, 1.35) : 0.35 + 0.2 * Math.sin(t * 7.85)
+    this.lamp += (lit - this.lamp) * Math.min(1, dt * 14)
+    if (goes) {
+      const i = limbFor(m, to, move === 'snatch' || move === 'haul')
+      lamp.value.set(this.firstOf[i], segments, 0, move === 'slam' ? smooth(t, 0.05, 0.6) : move === 'haul' ? 1 : smooth(t, 0.1, 0.85))
+    }
+    lamp.value.z = this.lamp < 0.01 ? 0 : this.lamp
+    const falls = dead || !to || !this.room ? 0 : move === 'slam' ? bump(t, 0.05, 0.4, 0.95, 1.3) : move === 'snatch' ? bump(t, 0.1, 0.6, 1.3, 1.6) : move === 'sweep' ? 0.6 * bump(t, 0.1, 0.6, 1.45, 1.8) : move === 'swell' ? bump(t, 0.05, 0.6, 1.35, 1.6) : 0
+    this.threat += (falls - this.threat) * Math.min(1, dt * 14)
+    if (falls && to && this.room) {
+      const x = m.x - this.room.x,
+        z = m.z - this.room.z
+      if (move === 'slam' || move === 'snatch') {
+        const k = nest[move],
+          long = Math.hypot(to.x - m.x, to.z - m.z) || 1
+        mark.value.set(x, z, ((to.x - m.x) / long) * k.far, ((to.z - m.z) / long) * k.far)
+        threat.value.set(k.wide, 0, move === 'slam' ? smooth(t, 0.05, 0.55) : smooth(t, 0.1, 0.9))
+      } else {
+        if (move === 'sweep') mark.value.set(x, z, 0, 0)
+        else mark.value.set(to.x - this.room.x, to.z - this.room.z, 0, 0)
+        threat.value.set(move === 'sweep' ? nest.sweep.far : nest.swell.r, 0, smooth(t, 0.05, 0.6))
+      }
+    }
+    threat.value.y = this.threat < 0.01 ? 0 : this.threat
   }
 
   // Every face has its own dream until there is somebody there. Then they are one.
@@ -360,7 +401,8 @@ export class BroodView implements CreatureView {
         } else if (t < 1.35) {
           const x = ux * r,
             z = uz * r
-          l.want({ x: root.x + ux * 1.6, y: t < 0.9 ? 3.4 : 0.9, z: root.z + uz * 1.6 }, { x: ux * r * 0.62, y: ground(ux * r * 0.62, uz * r * 0.62) + 0.22, z: uz * r * 0.62 }, { x, y: ground(x, z) + 0.14, z }, 34)
+          // Over from its shoulder and onto the line it hits along, the whole way out.
+          l.want({ x: root.x * 0.1 + ux * r * 0.3, y: t < 0.9 ? 3.4 : 0.9, z: root.z * 0.1 + uz * r * 0.3 }, { x: ux * r * 0.62, y: ground(ux * r * 0.62, uz * r * 0.62) + 0.22, z: uz * r * 0.62 }, { x, y: ground(x, z) + 0.14, z }, 34)
         } else idle(3.2)
       } else if (move === 'sweep') {
         const s0 = limbFor(m, to, false) > 1 ? 1 : -1,

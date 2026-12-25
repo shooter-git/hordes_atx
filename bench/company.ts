@@ -28,6 +28,13 @@ export type Act = {
   // Struck then, and killed then.
   hurt?: number
   dead?: number
+  // Down with a friend about then, and up again then.
+  down?: number
+  up?: number
+  // In free fall, or under a canopy.
+  rig?: 'freefall' | 'canopy'
+  // Seeing to a friend who is down: who, how far ahead and to the right, and the way they face, in degrees.
+  help?: { who: number; ahead: number; right?: number; faces?: number }
   // Up a flight of steps.
   stairs?: boolean
   // Seconds to run before the picture.
@@ -49,7 +56,7 @@ const steps = 9,
   tread = 0.32
 const flight = (_x: number, z: number) => Math.max(0, Math.min(steps, Math.floor((-z - 2) / tread))) * rise
 const flat = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
-type Stage = { p: Player; s: Survivor; act: Act; time: number; shot: number; tx: number; tz: number }
+type Stage = { p: Player; s: Survivor; act: Act; time: number; shot: number; tx: number; tz: number; friend?: { p: Player; s: Survivor } }
 const stairs = new T.Group()
 let renderer: T.WebGLRenderer, scene: T.Scene, sun: T.DirectionalLight, sky: T.HemisphereLight
 const load = async () => {
@@ -98,7 +105,12 @@ function begin(act: Act): Stage {
   const id = idFor(act.who ?? 0) ?? 'p0',
     name = act.before ?? act.item ?? 'Rifle'
   const p = { id, x: 0, y: 0, z: 0, yaw: 0, pitch: act.pitch ?? 0, hp: 100, role: 'scout', gear: [{ name, ammo: 5, reserve: 50 }], slot: 0, aim: !!act.aim, reload: 0, cooldown: 0, speed: 0, vy: 0, vehicle: '', inside: '', roof: '' } as unknown as Player
-  return { p, s: new Survivor(p), act, time: 0, shot: 0.5, tx: 0, tz: 0 }
+  const g: Stage = { p, s: new Survivor(p), act, time: 0, shot: 0.5, tx: 0, tz: 0 }
+  if (act.help) {
+    const q = { ...p, id: idFor(act.help.who), x: act.help.right ?? 0, z: -act.help.ahead, yaw: ((act.help.faces ?? 0) * Math.PI) / 180, hp: 0, down: 40, aim: false } as Player
+    g.friend = { p: q, s: new Survivor(q) }
+  }
+  return g
 }
 function step(g: Stage, dt: number) {
   const { p, act } = g,
@@ -121,6 +133,8 @@ function step(g: Stage, dt: number) {
   p.yaw += (act.turning ?? 0) * dt
   if (act.hurt && g.time > act.hurt) p.hp = 78
   if (act.dead && g.time > act.dead) p.hp = 0
+  if (act.down && g.time > act.down) Object.assign(p, act.up && g.time > act.up ? { hp: 40, down: undefined } : { hp: 0, down: 40 })
+  if (act.rig) p.rig = { phase: act.rig } as Player['rig']
   const events: Sfx[] = []
   if (act.fire && g.time > g.shot) {
     g.shot += act.fire
@@ -134,7 +148,10 @@ function step(g: Stage, dt: number) {
     p.vy = t > 0 && t < 0.73 ? 5.1 - 14 * t : 0
     p.y = level + (p.vy ? Math.max(0, 5.1 * t - 7 * t * t) : 0)
   } else p.y = level
-  g.s.update(p, { dt, events, away: act.small ? 40 : 3, small: !!act.small, level, floor })
+  g.friend?.s.update(g.friend.p, { dt, events: [], away: 3, small: false, level, floor })
+  if (g.friend) p.helping = g.friend.p.id
+  const friend = g.friend && { at: g.friend.s.heart, down: true, yaw: g.friend.p.yaw }
+  g.s.update(p, { dt, events, away: act.small ? 40 : 3, small: !!act.small, level, floor, friend })
 }
 function shoot(g: Stage, camera: T.PerspectiveCamera) {
   const { act, p, s } = g,
@@ -148,9 +165,10 @@ function shoot(g: Stage, camera: T.PerspectiveCamera) {
   sun.intensity = act.night ? 0.15 : 3
   sky.intensity = act.night ? 0.25 : 1.5
   stairs.visible = !!act.stairs
-  scene.add(s)
+  const all = g.friend ? [s, g.friend.s] : [s]
+  scene.add(...all)
   renderer.render(scene, camera)
-  scene.remove(s)
+  scene.remove(...all)
 }
 async function sheet(acts: Act[], columns: number, w: number, h: number) {
   await ready

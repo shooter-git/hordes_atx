@@ -267,7 +267,9 @@ const run = {
       if (picked('strips') && !picked('strips').includes(move)) continue
       await strip('brood-' + move, ({ d, move }) => {
         const { m } = enter(0, d, 0.8, { beast: { phase: move === 'open' ? 2 : 0 } })
-        m.beast.to = { x: P.x, y: P.y, z: P.z }
+        // A sac bursts beside you; everything else comes for where you stand.
+        const k = move === 'swell' ? 0.45 : 0
+        m.beast.to = { x: P.x + (m.x - P.x) * k, y: P.y, z: P.z + (m.z - P.z) * k }
         return m
       }, { kind: 'brood', move, time, d })
     }
