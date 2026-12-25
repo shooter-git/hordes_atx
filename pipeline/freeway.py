@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 import shapely as sh
 from scipy.interpolate import CubicSpline, LinearNDInterpolator
-from scipy.ndimage import binary_dilation, gaussian_filter, map_coordinates, median_filter
+from scipy.ndimage import binary_dilation, binary_propagation, distance_transform_edt, gaussian_filter, map_coordinates, median_filter
 from scipy.spatial import Delaunay, cKDTree
 from shapely.geometry import LineString, Polygon
 
@@ -373,18 +373,25 @@ def mesh(target, zone_cells, terrain, pave, walls, decks):
     near_wall = cells(sh.union_all(faces).buffer(1.05))
     wt = cKDTree(np.array(wallpts))
     # Kerbs.
-    kerb = []
+    kerb, after = [], []
     for poly in pave.geoms if hasattr(pave, "geoms") else [pave]:
         for ring in [poly.exterior, *poly.interiors]:
             line = ring.simplify(0.18)
             # keep the corners, then divide the long sides
             c = np.array(line.coords)
+            start = len(kerb)
             for a, b in zip(c[:-1], c[1:]):
                 m = max(1, int(np.ceil(np.hypot(*(b - a)) / 7)))
                 for f in range(m):
+                    after.append(len(kerb) + 1)
                     kerb.append(a + (b - a) * f / m)
-    kerb = np.array(kerb)
-    kerb = kerb[sh.contains_xy(inner, kerb[:, 0], kerb[:, 1]) & (wt.query(kerb)[0] > 1.1)]
+            after[-1] = start
+    kerb, after = np.array(kerb), np.array(after)
+    keep = sh.contains_xy(inner, kerb[:, 0], kerb[:, 1]) & (wt.query(kerb)[0] > 1.1)
+    # The sides of the pavement, by their ends' places among the points.
+    place_of = np.cumsum(keep) - 1 + len(fixed)
+    sides = [(int(place_of[k]), int(place_of[after[k]])) for k in np.nonzero(keep & keep[after])[0]]
+    kerb = kerb[keep]
     pts = np.vstack([np.array(list(fixed)), kerb])
     ys = np.concatenate([np.array(list(fixed.values())), sample(target, kerb)])
     # Error grid.
@@ -416,10 +423,52 @@ def mesh(target, zone_cells, terrain, pave, walls, decks):
         new = new[[i for i in range(len(new)) if i not in drop]]
         pts, ys = np.vstack([pts, E[new]]), np.concatenate([ys, EY[new]])
         print("pass", step, len(pts), "over", len(bad), "worst", round(float(e.max()), 2), flush=True)
+    # Every side of the pavement an edge of the triangles, so that it ends in a
+    # line and not in their teeth: halve what the triangles cross until none does.
+    for step in range(12):
+        D = Delaunay(pts)
+        t = D.simplices
+        held = {(min(a, b), max(a, b)) for k in ((0, 1), (1, 2), (2, 0)) for a, b in t[:, k].tolist()}
+        lost = [e for e in sides if (min(e), max(e)) not in held and np.hypot(*(pts[e[0]] - pts[e[1]])) > 0.6]
+        if not lost:
+            break
+        e = np.array(lost)
+        mid = (pts[e[:, 0]] + pts[e[:, 1]]) / 2
+        gone = set(lost)
+        sides = [e for e in sides if e not in gone]
+        for k, (a, b) in enumerate(lost):
+            sides += [(a, len(pts) + k), (len(pts) + k, b)]
+        pts, ys = np.vstack([pts, mid]), np.concatenate([ys, sample(target, mid)])
+        print("kerb", step, "halved", len(lost), flush=True)
     tri = D.simplices
     c = pts[tri].mean(1)
     tri = tri[sh.contains_xy(zone, c[:, 0], c[:, 1])]
     return pts, ys, tri, near_wall
+
+
+def levelled(target, pave, walls, decks):
+    """The lanes level out to their kerb, and the bank beside them begins there.
+    The plan's sides lie up to three metres inside a bank, whose foot the lanes
+    would else climb. A wall's foot and what lies below a bridge stay as they are."""
+    gz, gx = np.gradient(target, C)
+    on = cells(pave)
+    face = cells(sh.union_all([LineString(q) for _, q in walls]).buffer(1.6)) | cells(sh.union_all([outline(k) for k in decks]).buffer(0.5))
+    steep = on & ~face & (np.hypot(gx, gz) > 0.13) & (distance_transform_edt(on) * C <= 3)
+    # Only what is reached from the side: a hump in the lanes is not a bank.
+    bad = binary_propagation(~on & ~face, mask=(~on & ~face) | steep) & steep
+    off, (j, i) = distance_transform_edt(~(on & ~bad), return_indices=True)
+    off *= C
+    level = target[j, i]
+    out = np.where(bad & (off <= 3.5), level + np.clip(target - level, -0.05 * off, 0.05 * off), target)
+    near = binary_dilation(bad, iterations=6) & on & ~face
+    w = gaussian_filter((on & ~face).astype(np.float32), 1.4)
+    even = gaussian_filter(np.where(on & ~face, out, 0).astype(np.float32), 1.4) / np.maximum(w, 1e-6)
+    out = np.where(near & (np.abs(even - out) < 0.35), even, out)
+    # The bank, no steeper than two in three where it now begins.
+    off, (j, i) = distance_transform_edt(~bad, return_indices=True)
+    off *= C
+    foot = out[j, i]
+    return np.where(~on & ~face & (off <= 6), np.clip(target, foot - 0.67 * off, foot + 0.67 * off), out).astype(np.float32)
 
 
 def classify(pts, ys, tri, areas, decks):
@@ -518,13 +567,13 @@ def main():
     even = np.where(on & (w > 0.05), g / np.maximum(w, 1e-6), ground)
     ground = np.where(on & (np.abs(even - ground) < 0.35), even, ground).astype(np.float32)
     # The border keeps the old terrain, and so does the ground under a building.
-    from scipy.ndimage import distance_transform_edt
     houses = sh.union_all([sh.make_valid(Polygon(b["p"])) for b in world["buildings"] if Polygon(b["p"]).intersects(zone)])
     old = cells(houses.buffer(0.6)) | ~cells(zone)
     dist = distance_transform_edt(~old) * C
     blend = np.clip(dist / 5, 0, 1)
     blend = blend * blend * (3 - 2 * blend)
     target = (dem + (ground - dem) * blend).astype(np.float32)
+    target = (target + (levelled(target, pave, walls, decks) - target) * blend).astype(np.float32)
 
     # The lake boardwalk passes the corner of the northbound abutment.
     trail = LineString(place(*np.array([(4476, 33), (4480, 36), (4481, 38), (4483, 39.4), (4484.6, 41), (4487, 43), (4490, 46)], float).T))

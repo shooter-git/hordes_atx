@@ -7,6 +7,7 @@ import {
   freewayDecks,
   freewayFloor,
   freewayGround,
+  freewaySheet,
   structures,
 } from '../src/freeway'
 import type { World } from '../src/world'
@@ -85,4 +86,36 @@ test('the sheet joins the terrain round its edge and has no holes', () => {
       )
     }
   assert.ok(edge > 300)
+})
+
+test('the lanes end in lines, not in the teeth of the surveyed triangles', () => {
+  const { x, z, index, kind } = freewaySheet
+  // Sides with a lane or street on one hand and open ground on the other.
+  const sides = new Map<string, number>()
+  for (let t = 0; t < kind.length; t++)
+    for (let e = 0; e < 3; e++) {
+      const [a, b] = [index[t * 3 + e], index[t * 3 + ((e + 1) % 3)]],
+        key = Math.min(a, b) + ',' + Math.max(a, b)
+      const what = kind[t] === 1 || kind[t] === 2 ? 1 : kind[t] === 0 ? 16 : 256
+      sides.set(key, (sides.get(key) ?? 0) + what)
+    }
+  const ends = new Map<number, number[]>()
+  for (const [key, what] of sides)
+    if (what === 17) {
+      const [a, b] = key.split(',').map(Number)
+      ends.set(a, [...(ends.get(a) ?? []), b])
+      ends.set(b, [...(ends.get(b) ?? []), a])
+    }
+  let points = 0,
+    sharp = 0
+  for (const [p, near] of ends) {
+    if (near.length !== 2) continue
+    const [a, b] = near,
+      u = [x[p] - x[a], z[p] - z[a]],
+      v = [x[b] - x[p], z[b] - z[p]]
+    points++
+    if ((u[0] * v[0] + u[1] * v[1]) / Math.hypot(...u) / Math.hypot(...v) < Math.SQRT1_2) sharp++
+  }
+  // One in six turned by more than 45 degrees before the kerbs were edges.
+  assert.ok(points > 8000 && sharp / points < 0.06, `${sharp} of ${points} turn sharply`)
 })

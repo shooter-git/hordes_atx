@@ -114,7 +114,8 @@ def terrain(links):
     # in water that `water` above has whole. Keep those under it.
     bed = sh.union_all([sh.Polygon(p.exterior, [r for r in p.interiors if sh.Polygon(r).area > 1000])
                         for p in parts(lake, sh.Polygon)])
-    wet = sh.contains_xy(bed, x, z)
+    # The frame ends on the outer columns, and what is on an outline is not in it.
+    wet = sh.contains_xy(bed, np.clip(x, -2499.9, 2499.9), z)
     heights = gaussian_filter(dem - float(np.median(dem[wet])), sigma=0.65)
     heights = np.where(wet, -1.6, np.maximum(0.3, heights))
     # The DEM omits decks. Feather their landings into the street grade.

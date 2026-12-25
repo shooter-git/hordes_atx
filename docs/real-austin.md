@@ -63,9 +63,9 @@ Ranked by how much of a run shows it, how sure the evidence is, and cost. Bytes 
 | 1 | Street paint | A double yellow line on nearly 28 km of one-way street; no turn lanes, bicycle lanes, bus lanes or arrows; crossings only at signals | 0.16 MB | [done](street-paint.md) |
 | 2 | Street widths and medians | Widths went by road class. Of 103 km compared, 51 km are off by more than 2 m and 24 km by more than 5 m. Riverside, Lamar, 12th and 15th are one slab where there are two roadways and a planted median. Dean Keeton is missing west of the stadium | 0.3 MB | [widths and medians done](street-widths.md), Dean Keeton open |
 | 3 | Sidewalks, drives and lots | Missing or in shards in 92 squares | 0.6 MB | [done](ground-cover.md) |
-| 4 | Faults of the game | Torn paving beside freeway ramps, black patches at four garages, lake banks in square steps, trees in lanes, a roof that nearly touches the ground | none | |
+| 4 | Faults of the game | Torn paving beside freeway ramps, black patches at four garages, trees in lanes, roofs that nearly touch the ground | none | [done](city-faults.md) |
 | 5 | Trees | Bare lawn where creek woods, Travis Heights, the north bank and planted medians should be | 0.25 MB | |
-| 6 | Creeks and shore | Waller and Shoal Creek are flat ribbons on the grass; the beds lie 1 to 4 m lower. West Bouldin Creek and two ponds are missing | 0.15 MB | |
+| 6 | Creeks and shore | Waller and Shoal Creek are flat ribbons on the grass; the beds lie 1 to 4 m lower. West Bouldin Creek and two ponds are missing. The lake's north bank turns in square steps | 0.15 MB | |
 | 7 | Street levels | Lamar dips under Third and the railway; 15th crosses over Lamar; 24th and 12th cross Shoal Creek on bridges | 0.05 MB | [Lamar](lamar-underpass.md) and [25 streets over the creeks](creek-streets.md) done; 15th over Lamar open |
 | 8 | Buildings, new and gone | The Capitol's north blocks, towers of West Campus, Horizon Bank, Zilker Point and One Lady Bird Lake are missing; about ten demolished buildings still stand; some heights are wrong | 0.4 MB | |
 | 9 | Places | Barton Springs Pool, House Park, Myers Stadium, Clark Field, Pitch and Putt, Butler Shores, the skate park, Kingsbury Commons, Caswell Courts, the LBJ fountain | 0.3 MB | |

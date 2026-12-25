@@ -28,10 +28,10 @@ The freeway was a set of street ribbons laid on the city's 10 m terrain grid. Of
 
 | Surface | Median error (m) | 90th percentile (m) |
 | --- | ---: | ---: |
-| Lanes, ramps, frontage roads, streets | 0.017 | 0.052 |
+| Lanes, ramps, frontage roads, streets | 0.018 | 0.053 |
 | Bridge decks | 0.014 | 0.036 |
-| All ground, banks and walls included | 0.025 | 0.094 |
-| Before: the 10 m terrain | 0.351 | 8.018 |
+| All ground, banks and walls included | 0.025 | 0.096 |
+| Before: the 10 m terrain | 0.350 | 8.039 |
 
 The last row is the old terrain under the same pavement and bridge returns.
 
@@ -43,6 +43,7 @@ Headroom below every bridge is in [freeway-clearances.csv](freeway-clearances.cs
 
 - Ground hidden below a deck is joined across it from the nearest returns on both sides.
 - Column sections, spacing, bent caps, girders (I-beams about 2.35 m apart), joints between spans, drains, rails and lamp poles.
+- Where a kerb of the plan lies up to 3 m inside a bank, the lanes level out to it and the bank begins there.
 - Lane widths of 3.6 m, tapers and gore markings, fitted between the measured edges.
 - Paved slopes below the bridge ends, 17 m long with straight edges.
 - The bank where the lake boardwalk rounds the northbound abutment. The trail is mapped through it, so a strip about 4 m wide is cut down to the boardwalk's 2 m.

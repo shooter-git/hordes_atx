@@ -193,3 +193,36 @@ export const bankPatches = [
 export function refineBank(x: number, z: number) {
   return bankPatches.some(([l, t, r, b]) => x + 30 > l && x <= r && z + 30 > t && z <= b)
 }
+
+/** Vertices only the distant mesh uses get their normal from that one. Without any they draw black. */
+export function farNormals(g: T.BufferGeometry, coarse: ArrayLike<number>) {
+  const { position, normal } = g.attributes,
+    n = normal.array,
+    missing = new Map<number, [number, number, number]>()
+  for (let k = 0; k < coarse.length; k++) {
+    const v = coarse[k] * 3
+    if (!n[v] && !n[v + 1] && !n[v + 2]) missing.set(coarse[k], [0, 0, 0])
+  }
+  if (!missing.size) return
+  const p = position.array
+  for (let k = 0; k < coarse.length; k += 3) {
+    const [a, b, c] = [coarse[k], coarse[k + 1], coarse[k + 2]]
+    if (!missing.has(a) && !missing.has(b) && !missing.has(c)) continue
+    const [i, j, l] = [a * 3, b * 3, c * 3],
+      [ux, uy, uz] = [p[j] - p[i], p[j + 1] - p[i + 1], p[j + 2] - p[i + 2]],
+      [vx, vy, vz] = [p[l] - p[i], p[l + 1] - p[i + 1], p[l + 2] - p[i + 2]]
+    for (const v of [a, b, c]) {
+      const sum = missing.get(v)
+      if (!sum) continue
+      sum[0] += uy * vz - uz * vy
+      sum[1] += uz * vx - ux * vz
+      sum[2] += ux * vy - uy * vx
+    }
+  }
+  for (const [v, [x, y, z]] of missing) {
+    const l = Math.hypot(x, y, z)
+    // A sliver with no area is level ground.
+    if (l > 1e-9) normal.setXYZ(v, x / l, y / l, z / l)
+    else normal.setXYZ(v, 0, 1, 0)
+  }
+}
