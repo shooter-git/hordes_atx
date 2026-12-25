@@ -114,7 +114,8 @@ export function streetWear(material: MeshStandardMaterial) {
          }
          // A little standing water where the paving dips and no drain reaches.
          float dip = lie + .16 * (local.g - .5);
-         float wet = smoothstep(.06, .045, dip) * (1. - iron);
+         // After rain it lies in every hollow, with a film between.
+         float wet = max(smoothstep(.06, .045, dip), soaked * mix(.16, 1., smoothstep(.47, .37, dip))) * (1. - iron);
          float damp = smoothstep(.12, .055, dip);
          diffuseColor.rgb *= 1. - .4 * damp - .2 * wet;
          #endif
@@ -152,7 +153,7 @@ export function streetWear(material: MeshStandardMaterial) {
          outgoingLight = mix(outgoingLight, mix(vec3(dot(overhead, vec3(.3, .6, .1))), overhead, .3) * (.3 + .55 * occlusion), wet * (.04 + .8 * graze));
          }
          #else
-         outgoingLight += hazeEdge * occlusion * .055 * graze;
+         outgoingLight += hazeEdge * occlusion * (.055 + .4 * soaked) * graze;
          #endif
          #include <opaque_fragment>`
         )

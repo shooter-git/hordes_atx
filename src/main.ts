@@ -527,6 +527,8 @@ async function offer() {
   friends!.together?.own(sim)
 }
 // `entering`: only into a friend's run, never one of your own instead.
+// Each run has its own order of skies. Under test it stays a clear day.
+const newSkies = () => (debug ? undefined : Math.floor(Math.random() * 1e6))
 async function start(load: boolean, entering = false) {
   if (loading) return
   if (load && friends?.together?.open()) return ui.toast('Leave the room first to play your own save')
@@ -583,6 +585,7 @@ async function start(load: boolean, entering = false) {
       if ((friends || next.state.saver) && !debug) for (const other of Object.keys(next.state.players)) if (other !== local) next.leave(other)
       delete next.state.saver
       sim = next
+      sim.state.skies ??= newSkies()
       cfg.hour = next.state.secondsPerHour
     } catch {
       ui.toast('Could not read this save')
@@ -594,6 +597,7 @@ async function start(load: boolean, entering = false) {
     if (sim.state.tick || !p() || p().role !== role || setup?.start !== cfg.start || setup?.horde !== cfg.horde)
       sim = await createSim(world, team, role, { start: cfg.start, horde: cfg.horde })
     sim.state.secondsPerHour = cfg.hour
+    sim.state.skies = newSkies()
   }
   together?.own(sim)
   ui.setTarget(sim, undefined)

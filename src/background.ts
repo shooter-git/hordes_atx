@@ -60,7 +60,8 @@ export class Background {
     hour: number,
     revision: number,
     quality = 0,
-    lights?: { group: T.Object3D; keep(): void; restore(): void }
+    lights?: { group: T.Object3D; keep(): void; restore(): void },
+    air = ''
   ) {
     // Preserve highlights for the final ACES pass when HDR targets are supported.
     if (!this.configured) {
@@ -84,6 +85,7 @@ export class Background {
       revision,
       redLight.value,
       gridPower.value,
+      air,
     ].join(',')
     if (this.last !== key) {
       this.last = key

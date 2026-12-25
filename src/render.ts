@@ -8,8 +8,10 @@ import { CameraFocus, type ZoomStep } from './focus'
 import { Contacts } from './contact'
 import { squareSun } from './canopy'
 import { Background } from './background'
-import { groundLight, lampAtlas } from './lighting'
+import { clouded, groundLight, lampAtlas, soaked } from './lighting'
+import { Rain } from './rain'
 import { dome, hazeAt, patchHaze, setSky, skyNow } from './skyLight'
+import { airAt, moods, type Air, type Mood } from './skyMood'
 import { setFineDetail } from './weathering'
 import { treeShadows } from './trees'
 import * as T from 'three'
@@ -134,6 +136,7 @@ export class GameView {
   private streetShadow = new StreetShadow()
   private composer?: EffectComposer
   private bloom?: EffectPass
+  private rain = new Rain()
   private viewport = new T.Vector2()
   private quality = -1
   private adaptive = cfg.adaptive
@@ -163,6 +166,7 @@ export class GameView {
       this.camera,
       this.sun,
       this.sun.target,
+      this.rain,
       this.hemi,
       this.horde,
       this.contacts,
@@ -259,10 +263,16 @@ export class GameView {
     if (this.bloom) this.bloom.enabled = q === 3
     this.composer?.setSize(w, h, false)
   }
-  light(hour: number, inside = false, tick = 0) {
+  /** The air now, and one kind of day held for a picture. */
+  air: Air = moods.clear
+  only?: Mood
+  // The level ground fog lies on: the street's, also seen from a roof above it.
+  private level = NaN
+  light(hour: number, inside = false, tick = 0, run?: number, street = 0) {
     setGridTime(hour, tick)
     const dir = sunlight(hour % 24),
       pos = this.camera.position,
+      air = (this.air = airAt(run, tick, hour, this.only)),
       day = clamp((dir.y + 0.18) * 5.6, 0),
       hot = clamp(1 - Math.abs(dir.y) * 2.65, 0)
     night.value = 1 - day
@@ -277,12 +287,15 @@ export class GameView {
     this.sky.visible = !inside
     indoors.value = +inside
     this.sky.position.copy(pos)
-    setSky(dir)
+    this.level = Math.abs(street - this.level) < 6 ? this.level + (street - this.level) * 0.04 : street
+    setSky(dir, air, this.level)
+    clouded.value = air.soft
+    soaked.value = air.wet
     sky.time.value = this.elapsed
-    sky.cloudCoverage.value = !mobile && this.quality === 0 ? 0 : 0.42
+    sky.cloudCoverage.value = !mobile && this.quality === 0 ? 0 : air.cloud
     this.city.dome.intensity = inside ? 0 : night.value * gridPower.value * 9400
     this.sun.color.copy(skyNow.beam)
-    this.sun.intensity = inside ? 0.8 : day * 4 + (1 - day) * 0.51
+    this.sun.intensity = inside ? 0.8 : (day * 4 + (1 - day) * 0.51) * air.beam
     // Blend to a cool moon above the horizon, never light from under terrain.
     if (!inside && dir.y < 0) {
       dir.y = Math.abs(dir.y)
@@ -291,7 +304,7 @@ export class GameView {
     this.sun.shadow.intensity = this.sun.shadow.autoUpdate ? 1 : inside ? 0 : 0.77
     this.sun.target.position.copy(pos)
     this.sun.position.copy(pos).addScaledVector(dir, 245)
-    this.hemi.intensity = inside ? 2.35 : 1.01 + day * (mobile ? 1.15 : 1.5)
+    this.hemi.intensity = inside ? 2.35 : (1.01 + day * (mobile ? 1.15 : 1.5)) * air.fill
     if (inside) this.hemi.color.setHex(0xffe1c4)
     else this.hemi.color.copy(skyNow.fill)
     this.hemi.groundColor.copy(skyNow.bounce)
@@ -309,7 +322,9 @@ export class GameView {
       const clear = [0.00032, 0.00029, 0.00026, 0.00023][this.quality] * (1 + night.value * 0.3 + hot * 0.1)
       thick += (Math.min(thick, clear) - thick) * west
     }
-    fog.density = hazeAt(thick, pos.y)
+    // What the weather adds is the same for everyone. Low and Medium start from
+    // thicker air, and mix it in after the picture is graded, where it shows more.
+    fog.density = hazeAt(thick + 0.00049 * (air.haze - 1) * (this.quality < 2 ? 0.55 : 1), pos.y)
   }
   private surfacesAt(x: number, z: number) {
     const meshes: T.Mesh[] = []
@@ -663,7 +678,9 @@ export class GameView {
         hour,
         this.city.revision + this.city.outskirts.revision,
         this.quality,
-        this.stillLights
+        this.stillLights,
+        // Clouds pass faster than the clock's minutes.
+        Math.round(this.air.beam * 12) + ',' + Math.round((this.air.haze + 90 * this.air.low + this.air.wet) * 20)
       )
     else r.render(this.scene, this.camera)
     this.frames++
@@ -681,6 +698,7 @@ export class GameView {
     this.horde.visible = false
     this.contacts.visible = false
     this.effects.visible = false
+    this.rain.geometry.instanceCount = 0
     for (const o of this.props.values()) o.visible = false
     this.interiors.show()
     this.city.visible = true
@@ -868,7 +886,10 @@ export class GameView {
     cam.fov = this.focus.fov
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
-    this.light(sim.state.hours, !!p.inside, sim.state.tick)
+    this.light(sim.state.hours, !!p.inside, sim.state.tick, sim.state.skies, sim.ground(cam.position.x, cam.position.z))
+    // A roof overhead keeps the rain off for some metres round, and a cabin off you.
+    const dry = p.inside ? 99 : sim.support(cam.position.x, cam.position.z, Infinity).y > cam.position.y + 0.4 ? 7 : ride && !open ? 1.7 : 0
+    this.rain.update(this.air.rain, dry, sim.state.tick / 60, this.quality, mobile, skyNow.edge, this.headlamp.intensity * 0.09, (2 * Math.tan((cam.fov * Math.PI) / 360)) / this.renderer.domElement.height, dt)
     // A lobby something has taken: its lamps are out, and what light there is
     // comes from the thing itself.
     const taken = !!p.inside && this.horde.menagerie.taken(sim, p.inside),
@@ -880,7 +901,7 @@ export class GameView {
       this.sun.intensity = 0.12
     }
     // The eye takes in less of a dark room, the daylight in its windows too.
-    this.renderer.toneMappingExposure = taken ? 0.6 : exposure
+    this.renderer.toneMappingExposure = taken ? 0.6 : p.inside ? exposure : exposure * this.air.exposure
     // Pulled under by one of the Drowned: green dark, and nothing past your hands.
     const below = !p.inside && cam.position.y < 0.055 && sim.water(cam.position.x, cam.position.z)
     // From beneath, the lake's mirror would show a sky.

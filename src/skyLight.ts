@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { moods, type Air } from './skyMood'
 import { finish } from './weathering'
 
 // Austin's sky, sun and haze in one place. The sky dome, the haze on every
@@ -40,9 +41,18 @@ export const skyUniforms = {
   hazeGlow: share(3),
   hazeEdge: share(3),
   hazeZenith: share(3),
+  // Fog on the ground: density per metre, one over the height it thins by e in,
+  // the level it lies on. Last, the colour taken out of the picture.
+  hazeLow: share(4),
 }
+// The dome's own: a closed deck of cloud, the strength of the disc, and how
+// light the clouds are.
+const domeUniforms = { skyDeck: share(4) }
 
-export function setSky(dir: T.Vector3) {
+const bright = (c: T.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
+const noon = bright(new T.Color(...keys[keys.length - 1].edge))
+const over = new T.Color()
+export function setSky(dir: T.Vector3, air: Air = moods.clear, level = 0) {
   let i = 1
   while (i < keys.length - 1 && keys[i].sun < dir.y) i++
   const a = keys[i - 1],
@@ -50,6 +60,25 @@ export function setSky(dir: T.Vector3) {
     t = T.MathUtils.clamp((dir.y - a.sun) / (b.sun - a.sun), 0, 1)
   for (const k of ['zenith', 'edge', 'glow', 'beam', 'fill', 'bounce'] as const)
     skyNow[k].setRGB(...(a[k].map((v, j) => v + (b[k][j] - v) * t) as RGB))
+  // Another kind of day: its colours are given for noon, and follow the light of
+  // the hour. Some of a low sun's own colour comes through whatever is above.
+  const light = bright(skyNow.edge) / noon,
+    cover = air.cover * (1 - 0.3 * T.MathUtils.clamp(1 - Math.abs(dir.y - 0.02) * 5, 0, 1))
+  if (cover > 0) {
+    for (const k of ['zenith', 'edge', 'glow'] as const) skyNow[k].lerp(over.setRGB(...air[k]).multiplyScalar(light), cover)
+    skyNow.fill.lerp(over.setRGB(...air.tint), cover)
+    // Light comes back off the ground in the colour that fell on it.
+    skyNow.bounce.lerp(over.setRGB(...air.tint).multiplyScalar(bright(skyNow.bounce) * 0.8), 0.7 * cover)
+  }
+  skyNow.beam.multiply(over.setRGB(...air.sun))
+  skyUniforms.hazeLow.value[0] = air.low
+  skyUniforms.hazeLow.value[1] = 1 / air.deep
+  skyUniforms.hazeLow.value[2] = level
+  skyUniforms.hazeLow.value[3] = air.drain
+  domeUniforms.skyDeck.value[0] = air.deck
+  domeUniforms.skyDeck.value[1] = air.disc
+  domeUniforms.skyDeck.value[2] = T.MathUtils.lerp(1, 0.86, air.cover)
+  domeUniforms.skyDeck.value[3] = air.cover * air.cover
   dir.toArray(skyUniforms.hazeSun.value)
   skyNow.glow.toArray(skyUniforms.hazeGlow.value)
   skyNow.edge.toArray(skyUniforms.hazeEdge.value)
@@ -97,6 +126,7 @@ vec3 clearSky(vec3 ray){
 const vertexPars = `
 #ifdef USE_FOG
   varying vec4 vHaze;
+  uniform vec4 hazeLow;
   #ifdef FOG_EXP2
     uniform float fogDensity;
   #endif
@@ -109,13 +139,21 @@ const vertexBody = `
   vHaze.w=hazeVeil(hazeRay*inversesqrt(max(1e-6,dot(hazeRay,hazeRay))));
   #ifdef FOG_EXP2
     float hazeRise=clamp(hazeRay.y/420.,-1.2,3.);
-    hazeRay*=fogDensity/(1.+hazeRise*(.5+hazeRise*.083333));
+    float hazeThick=fogDensity/(1.+hazeRise*(.5+hazeRise*.083333));
+    if(hazeLow.x>0.){
+      // Fog on the ground, by its mean density between the eye and the point.
+      float eyeUp=max(0.,cameraPosition.y-hazeLow.z)*hazeLow.y,atUp=max(0.,cameraPosition.y+hazeRay.y-hazeLow.z)*hazeLow.y;
+      float climb=atUp-eyeUp;
+      hazeThick+=hazeLow.x*(abs(climb)<.02?exp(-eyeUp):(exp(-eyeUp)-exp(-atUp))/climb);
+    }
+    hazeRay*=hazeThick;
   #endif
   vHaze.xyz=hazeRay;
 #endif`
 const pars = `
 #ifdef USE_FOG
   uniform vec3 fogColor;
+  uniform vec4 hazeLow;
   varying vec4 vHaze;
   #ifndef FOG_EXP2
     uniform float fogNear;
@@ -131,7 +169,10 @@ const body = `
   #else
     float fogFactor=smoothstep(fogNear,fogFar,sqrt(hazeSquare));
   #endif
-  gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor+hazeGlow*vHaze.w,fogFactor);
+  // A grey day takes the colour out of everything but blood.
+  vec3 hazeTone=gl_FragColor.rgb;
+  hazeTone=mix(hazeTone,vec3(dot(hazeTone,vec3(.2126,.7152,.0722))),hazeLow.w*(1.-smoothstep(2.4,4.2,hazeTone.r/(max(hazeTone.g,hazeTone.b)+.004))));
+  gl_FragColor.rgb=mix(hazeTone,fogColor+hazeGlow*vHaze.w,fogFactor);
 #endif`
 
 /** Density of the air at the camera, which thins by e in 420 m. */
@@ -149,13 +190,13 @@ export function patchHaze() {
   chunk.fog_pars_fragment = pars
   chunk.fog_fragment = body
   for (const lib of Object.values(T.ShaderLib) as { uniforms?: Record<string, unknown> }[])
-    if (lib.uniforms?.fogColor) Object.assign(lib.uniforms, { hazeSun: skyUniforms.hazeSun, hazeGlow: skyUniforms.hazeGlow })
+    if (lib.uniforms?.fogColor) Object.assign(lib.uniforms, { hazeSun: skyUniforms.hazeSun, hazeGlow: skyUniforms.hazeGlow, hazeLow: skyUniforms.hazeLow })
 }
 
 // The dome: that sky, high streaks and low fair-weather cloud, the disc,
 // and stars once it is dark. Replaces the fragment half of three's Sky.
 export function dome(material: T.ShaderMaterial) {
-  Object.assign(material.uniforms, skyUniforms)
+  Object.assign(material.uniforms, skyUniforms, domeUniforms)
   material.vertexShader = `
 varying vec3 vRay;
 void main(){
@@ -173,7 +214,7 @@ void main(){
 #define FINE_DETAIL
 #endif
 varying vec3 vRay;
-uniform float time,cloudCoverage;
+uniform float time,cloudCoverage;uniform vec4 skyDeck,hazeLow;
 ${skyGlsl}
 float hash12(vec2 p){
   vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);
@@ -207,22 +248,43 @@ void main(){
     float thick=smoothstep(edge+.04,edge+.34,puffs);
     // Toward the sun the rims light up; away from it the tops are white.
     float rim=pow(mu,14.);
-    vec3 sunlit=mix(vec3(.05,.06,.085),mix(vec3(.98,.62,.42),vec3(1.02,1.,.97),smoothstep(.03,.3,hazeSun.y)),day);
-    vec3 under=mix(hazeEdge*.92,hazeZenith+hazeEdge*.35,.35);
-    vec3 cloud=mix(sunlit,under,thick*.62)+hazeGlow*rim*(1.-.7*thick);
+    vec3 sunlit=mix(vec3(.05,.06,.085),mix(vec3(.98,.62,.42),vec3(1.02,1.,.97),smoothstep(.03,.3,hazeSun.y)),day)*skyDeck.z;
+    // Under smoke the clouds take its colour.
+    sunlit=mix(sunlit,hazeEdge*1.45,skyDeck.w);
+    // The more of them there are, the deeper and darker they get below.
+    float heavy=smoothstep(.42,.62,cloudCoverage);
+    vec3 under=mix(hazeEdge*.92,hazeZenith+hazeEdge*.35,.35+.4*heavy)*(1.-.3*heavy);
+    vec3 cloud=mix(sunlit,under,thick*(.62+.3*heavy))+hazeGlow*rim*(1.-.7*thick);
     float fade=smoothstep(.01,.16,ray.y);
     c=mix(c,mix(c,sunlit,.75)+hazeGlow*rim*.4,high*fade*(.35+.65*day));
     c=mix(c,cloud,low*fade*.93);
     mu*=1.-.9*low*fade;
   }
+  if(skyDeck.x>0.&&ray.y>-.02){
+    // A closed deck: long folds of it, lighter toward the horizon.
+    vec3 lid=mix(hazeEdge,hazeZenith,.5);
+    if(cloudCoverage>0.){
+      vec2 under=ray.xz/(max(0.,ray.y)+.19);
+      float drift=time*.004;
+      float fold=fbm(under*vec2(.62,.86)+vec2(drift,-drift*.6));
+      float tuft=fbm(under*1.9+1.7*fold+vec2(drift*1.7,3.1));
+      lid=mix(hazeEdge*1.04,hazeZenith,smoothstep(.27,.72,.62*fold+.4*tuft));
+    }
+    lid=mix(hazeEdge,lid,smoothstep(.0,.3,ray.y))+hazeGlow*hazeVeil(ray);
+    c=mix(c,lid,skyDeck.x);
+  }
   // Half a degree of disc, softened by the glare around it.
-  c+=vec3(1.,.86,.66)*(9.*smoothstep(.99993,.99997,mu)+.55*pow(mu,900.))*smoothstep(-.03,.02,hazeSun.y);
-  if(day<.7&&ray.y>0.){
+  c+=skyDeck.y*vec3(1.,.86,.66)*(9.*smoothstep(.99993,.99997,mu)+.55*pow(mu,900.))*smoothstep(-.03,.02,hazeSun.y);
+  if(day<.7&&skyDeck.x<.9&&ray.y>0.){
     vec3 q=ray*190.,id=floor(q);
     float n=hash12(id.xy+id.z*57.3);
     vec3 at=fract(q)-.5;
     float star=step(.9925,n)*smoothstep(.34,.0,length(at))*(.25+30.*fract(n*913.)*fract(n*913.)*.05);
-    c+=vec3(.8,.88,1.)*star*(1.-day)*smoothstep(.02,.3,ray.y);
+    c+=vec3(.8,.88,1.)*star*(1.-day)*(1.-skyDeck.x)*smoothstep(.02,.3,ray.y);
+  }
+  if(hazeLow.x>0.){
+    float up=max(.004,ray.y),through=hazeLow.x*exp(-max(0.,cameraPosition.y-hazeLow.z)*hazeLow.y)/(hazeLow.y*up);
+    c=mix(c,hazeEdge+hazeGlow*hazeVeil(ray),1.-exp(-through*through));
   }
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
