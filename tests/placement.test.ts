@@ -16,10 +16,10 @@ const whole = joinZilker(structuredClone(world), await unpackZilker(new Uint8Arr
 test('street equipment and utility props stay clear of traffic, vehicles and entrances', async()=>{
   const sim=await createSim(world,['one'])
   const {sectors,pickups,gas,vehicles}=sim.state
-  const caches=sim.state.caches.filter(c=>!c.id.startsWith('dkr:'))
+  const caches=sim.state.caches.filter(c=>!/^(dkr|moody):/.test(c.id))
   const kits=carryables
-  // What lies in the stadium has fixed places on its floors (tests/stadium.test.ts).
-  const outdoor=pickups.filter(p=>!p.inside&&p.name!==ammoCrate&&!kits.includes(p.name)&&!p.id.startsWith('dkr:'))
+  // What lies in the stadium and at the amphitheater has fixed places on their floors (tests/stadium.test.ts, tests/waterloo.test.ts).
+  const outdoor=pickups.filter(p=>!p.inside&&p.name!==ammoCrate&&!kits.includes(p.name)&&!/^(dkr|moody):/.test(p.id))
   // The Grackle's two upgrade kits lie at their sites on open ground too.
   const all=await createSim(whole,['one'])
   for(const kit of all.state.pickups.filter(p=>kits.includes(p.name))){

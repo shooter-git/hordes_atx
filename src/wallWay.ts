@@ -7,9 +7,9 @@ export type Wall = { a: Point; b: Point; gate?: boolean }
 type Spot = { x: number; z: number }
 
 const side = (p: Point, q: Point, r: Point) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
-const crosses = (a: Point, b: Point, c: Point, d: Point) => side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0
+export const crosses = (a: Point, b: Point, c: Point, d: Point) => side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0
 /** The square of a point's distance from a stretch. */
-function off(p: Point, q: Point, r: Point) {
+export function off(p: Point, q: Point, r: Point) {
   const x = q[0] - p[0],
     z = q[1] - p[1],
     t = Math.max(0, Math.min(1, ((r[0] - p[0]) * x + (r[1] - p[1]) * z) / (x * x + z * z || 1))),
