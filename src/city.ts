@@ -31,11 +31,11 @@ import {inPond,pondBed,waterlooDeck} from './waterlooPlan'
 import {streetSheet,updateStreetHeights} from './streetSheets'
 import {byCourts,byPolice,guardedGround,hasGuarded} from './guardedGround'
 import {avenueLevel} from './eastAvenueLevel'
-import {isStrip} from './eastAvenuePlan'
 import {lowerTurnCut,westSeventhLane} from './sideStreets'
 import {streetDecks} from './streetDecks'
 import { roost,roostVolumes } from './roost'
-import {isUptown,uptownDeck} from './uptownPlan'
+import {fits,uptownDeck} from './uptownPlan'
+import {isAdded,isGone} from './nowPlan'
 import {civicWalk,civicFixtures} from './guadalupeEastPlan'
 import { isBrazosSixth } from './brazosSixthPlan'
 import { isBrazosEighth } from './brazosEighthPlan'
@@ -180,7 +180,7 @@ export class City {
    this.world=mendGround(resolveBikeway(world))
   this.hasCapitol=world.buildings.some(b=>b.id===capitol)
   yield
-  this.parking=new ParkingIndex(new Set(world.buildings.map(b=>b.id)))
+  this.parking=new ParkingIndex(new Set(world.buildings.filter(b=>!isGone(b.id)).map(b=>b.id)))
   yield
   this.hasGarage=world.buildings.some(b=>b.id===countyGarage)
   this.hasCivic=world.buildings.some(b=>b.id===civicBlock)
@@ -902,7 +902,8 @@ export class City {
   // Rooms chosen before Zilker Park joined the map keep their places; its own
   // come after them.
   const park=this.world.zilker
-  const list=[...this.world.buildings].sort((a,b)=>Number(!!b.landmark)-Number(!!a.landmark))
+  // Nor do buildings newer than the register take the place of an older room.
+  const list=this.world.buildings.filter(b=>!isAdded(b.id)&&!isGone(b.id)).sort((a,b)=>Number(!!b.landmark)-Number(!!a.landmark))
   for(const [b,edge] of [...list.map(b=>[b,park?.first?.boundary??this.boundary] as const),...park?list.filter(b=>!b.landmark).map(b=>[b,this.boundary] as const):[]]){
    if(park&&edge===this.boundary){
     if(!park.has(...b.p[0])||this.access.some(a=>a.id===b.id))continue
@@ -931,7 +932,7 @@ export class City {
    const y=this.ground(x,z)
    const decks:Record<string,{x:number,z:number,rise?:number,factor?:number,offset?:number}>=districts.decks
    const deck=decks[b.landmark??'']
-   if(isUptown(b.id)||isStrip(b.id))streetDecks.set(b.id,uptownDeck(b,y+b.h))
+   if(fits[b.id])streetDecks.set(b.id,uptownDeck(b,y+b.h))
    const landingSheet=streetDecks.get(b.id)
    const roofX=landingSheet?landingSheet.point[0]:b.id===austonian?austonianLanding[0]:b.id===frostId?frostLanding[0]:b.id===countyGarage?landing[0]:x+(deck?.x??0),roofZ=landingSheet?landingSheet.point[1]:b.id===austonian?austonianLanding[1]:b.id===frostId?frostLanding[1]:b.id===countyGarage?landing[1]:z+(deck?.z??0)
    const roofY=landingSheet?landingSheet.y:b.id===austonian?austonianDeckY:b.id===frostId?frostDeckY:b.id===countyGarage?westY:b.id===plant?plantDeck.top:y+(deck?.rise??(b.h*(deck?.factor??1)+(deck?.offset??0)))

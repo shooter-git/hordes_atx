@@ -6,6 +6,7 @@ import { socoSigns } from './soco'
 import { signMaterial } from './southSigns'
 import { isSouth } from './southPlan'
 import { southLayer } from './southHouses'
+import { isNow } from './nowPlan'
 import { isSouthBlock, southBlockLayer } from './southBlocks'
 import type { Building } from './world'
 
@@ -13,6 +14,7 @@ import type { Building } from './world'
 export function southArt(buildings: Building[], group: Group, ground: Ground, night: { value: number }) {
   const signs = new Batch()
   for (const b of buildings) {
+    if (isNow(b.id)) continue
     if (isSoco(b.id)) socoSigns(b, signs, ground)
     else if (isSouth(b.id)) southLayer(b, ground, { signs })
     else if (isSouthBlock(b.id)) southBlockLayer(b, ground, { signs })

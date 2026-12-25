@@ -3,6 +3,7 @@ import { area, bounds, tint, type Clad, type Look } from './uptownKit'
 import { fits } from './uptownPlan'
 import { isStrip } from './eastAvenuePlan'
 import { avenueGuess, avenueNamed } from './eastAvenueLooks'
+import { nowStyle } from './nowLooks'
 
 // Materials and rhythm for the ordinary blocks north of 15th Street. Named
 // buildings follow photographs; the rest follow their kind and street, which
@@ -42,8 +43,9 @@ export const store = (clad: Clad, paint: number, trim: number, rest: Partial<Loo
   L(clad, paint, trim, { pitch: 3.2, floor: 3.9, w: 0.42, h: 0.5, sill: 0.28, street: 'shops', parapet: 0.9, bands: false, ...rest })
 
 export type Kind = 'hall' | 'lab' | 'office' | 'tower' | 'walkup' | 'house' | 'garage' | 'store' | 'church' | 'shed'
-/** `tier` restyles the stacked parts of one building by their roof height. */
-export type Style = { kind: Kind; look: Look; tier?: (top: number) => Style }
+/** `tier` restyles the stacked parts of one building by their roof height;
+ * `split` gives the walls below a height above the street a look of their own. */
+export type Style = { kind: Kind; look: Look; tier?: (top: number) => Style; split?: [number, Style] }
 const brown = 0x8a6248,
   red = 0x8c4a39,
   gold = 0xc9ad80
@@ -122,7 +124,7 @@ const pick = <T,>(list: T[], n: number) => list[Math.abs(n) % list.length]
 const cache = new Map<string, Style>()
 export function styleOf(b: Building): Style {
   let style = cache.get(b.id)
-  if (!style) cache.set(b.id, (style = isStrip(b.id) ? (avenueNamed(b.id) ?? avenueGuess(b, Math.abs(area(b.p)) / 2)) : (named[b.id] ?? guess(b))))
+  if (!style) cache.set(b.id, (style = nowStyle(b) ?? (isStrip(b.id) ? (avenueNamed(b.id) ?? avenueGuess(b, Math.abs(area(b.p)) / 2)) : (named[b.id] ?? guess(b)))))
   return style
 }
 function guess(b: Building): Style {

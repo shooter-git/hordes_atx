@@ -3,13 +3,15 @@ import type { Plates } from './lavacaDetails'
 import data from './data/uptown.json'
 import { special } from './uptownSites'
 import { strip } from './eastAvenuePlan'
+import { nowRows, type NowRow } from './nowPlan'
 
 // Measured roofs north of 15th Street, from the 2017 flight: nested flat
 // levels (t) or pitched wings (r), with the grade at the middle (y).
-type Row = { y: number; t?: [number, Point[] | null][]; r?: number[][] }
+type Row = NowRow
 export const survey = data as unknown as Record<string, Row>
-// The blocks along the freeway share the form of these rows and the kit.
-export const fits: Record<string, Row> = { ...survey, ...strip }
+// The blocks along the freeway and those measured since share the form of
+// these rows and the kit.
+export const fits: Record<string, Row> = { ...survey, ...strip, ...nowRows }
 export const isUptown = (id: string) => Object.hasOwn(survey, id)
 
 /** Top of the main wall under a pitched roof, and the wings above it. */
@@ -44,6 +46,7 @@ export function uptownPlates(b: Building): Plates {
     const top = wallTop(row)
     plates = [[b.p, null, top]]
     for (const w of row.r) if (w[6] - top > 0.6) plates.push([ring(w), top, Math.max(w[5], top) + (w[6] - Math.max(w[5], top)) * 0.45])
+    for (const [h, p] of row.u ?? []) plates.push([p, null, h])
   } else if (row.t) plates = row.t.map(([h, p]) => [p ?? b.p, null, h])
   else plates = [[b.p, null, row.y + b.h]]
   if (terraces.has(b.id) && row.r && !own) plates.push([terrace(row), null, deckTop(row)])

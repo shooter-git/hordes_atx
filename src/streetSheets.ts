@@ -54,11 +54,14 @@ import { isJacintoTenth, jacintoTenthPlates } from './jacintoTenthPlan'
 import { isJacintoWaterfront, jacintoWaterfrontPlates } from './jacintoWaterfrontPlan'
 import { isUptown, uptownPlates } from './uptownPlan'
 import { isStrip } from './eastAvenuePlan'
-import type { World } from './world'
+import { current, isGone, isNow, standing } from './nowPlan'
+import type { Building, World } from './world'
 
 // Share one classification between simulation, occlusion, facade and display
 // passes. Keep the renderer out of the simulation's import graph.
 const sheets = {
+  // What has gone, come or been measured since the register goes before every older plan.
+  now: { matches: isNow, plates: (b: Building) => (isGone(b.id) ? [] : uptownPlates(b)) },
   conventionHotels: { matches: isConventionHotel, plates: conventionHotelPlates },
   eastSixth: { matches: isEastSixth, plates: eastSixthPlates },
   redRiver: { matches: isVenue, plates: venuePlates },
@@ -135,8 +138,14 @@ export function streetPlan(id: string) {
 // Retain the original order for probe rows, saves and comparisons to the
 // 2023 map. A removed building has zero height and an empty plate list.
 export function updateStreetHeights(world: World) {
-  let changed = false
-  const buildings = world.buildings.map((b) => {
+  const all = standing(world)
+  let changed = all !== world.buildings
+  const buildings = all.map((was) => {
+    const b = current(was)
+    if (b !== was) {
+      changed = true
+      return b
+    }
     const h = b.id === '677951' ? 0 : jacintoSecondHeight(b.id) ?? jacintoFourthHeight(b.id) ?? raineyTowerHeight(b.id) ?? waterlooBlockHeight(b.id)
     if (h === undefined || h === b.h) return b
     changed = true

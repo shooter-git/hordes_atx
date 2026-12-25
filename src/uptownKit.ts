@@ -36,6 +36,9 @@ export type Look = {
   tile?: boolean
   overhang?: number
   parapet?: number
+  // Upright blades this far apart, and a roof edge that oversails the walls.
+  fins?: number
+  brim?: number
 }
 export type Stage = {
   g: Batch
@@ -253,7 +256,8 @@ export function flatRoof(s: Stage, ring: Point[], Y: number, look: Look, plant =
   for (let i = 0; i < ring.length; i++) {
     const f = edgeFace(s.g, ring, i)
     if (f.length < 0.8) continue
-    ledge(f, look.trim, -0.06, f.length + 0.06, top - 0.16, top + 0.04, 0.07, -0.34)
+    const out = look.brim ?? 0.07
+    ledge(f, look.trim, -out, f.length + out, top - (look.brim ? 0.42 : 0.16), top + 0.04, out, -0.34)
     if (lip > 0.3) s.g.quad(f.at(0, Y, -0.34), f.at(f.length, Y, -0.34), f.at(f.length, top, -0.34), f.at(0, top, -0.34), tint(look.paint, 0.8))
   }
   if (plant) equipment(s, ring, Y)

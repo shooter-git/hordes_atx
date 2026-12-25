@@ -63,6 +63,24 @@ function streetHead(s: Stage, f: Face, look: Look, top: number) {
 }
 /** One full-height wall from the pavement to the eave or parapet. */
 export function rise(s: Stage, f: Face, style: Style, base: number | null, top: number, key: number, street: boolean, band = 0.55) {
+  const part = base === null && style.split,
+    y = part ? fits[s.b.id].y + part[0] : 0
+  if (part && top - y > 4) {
+    panel(s, f, part[1], null, y, key, street, 0)
+    panel(s, f, style, y, top, key, false, band)
+  } else panel(s, f, style, base, top, key, street, band)
+  const { look } = style
+  if (!look.fins || !s.near || f.length < 2) return
+  // Blades start above the ground floor, and thin out where nobody can count them.
+  const from = (base ?? slope(s, f)[1]) + (base === null ? look.foot?.h ?? 0 : 0),
+    n = Math.round(f.length / look.fins)
+  for (let i = 0; i <= n; i++) {
+    const c = Math.min(f.length - 0.05, Math.max(0.05, (i * f.length) / n))
+    f.g.quad(f.at(c, from, 0.02), f.at(c, from, 0.3), f.at(c, top, 0.3), f.at(c, top, 0.02), tint(look.paint, 0.86))
+    f.g.quad(f.at(c, from, 0.3), f.at(c, from, 0.02), f.at(c, top, 0.02), f.at(c, top, 0.3), tint(look.paint, 1.05))
+  }
+}
+function panel(s: Stage, f: Face, style: Style, base: number | null, top: number, key: number, street: boolean, band: number) {
   const { look, kind } = style,
     L = f.length
   if (L < 0.05 || top - (base ?? -99) < 0.05) return
@@ -145,6 +163,14 @@ export function generic(s: Stage, style: Style, skip?: (i: number) => boolean) {
       if (w[6] < top + 0.3) continue
       if (eave > top + 0.5) for (let i = 0, p = facing(wingRing(w)); i < 4; i++) rise(s, edgeFace(s.g, p, i), style, top, eave, (s.seed + i * 53) % 4000, false, 0.35)
       pitchedRoof(s, eave < top ? [...w.slice(0, 5), top, ...w.slice(6)] : w, look)
+    }
+    // Flat towers that stand in the wings rise from the lowest eave around them.
+    for (const [h, p] of row.u ?? []) {
+      const q = facing(p),
+        own = style.tier?.(h) ?? style,
+        lip = own.look.parapet ?? 0.7
+      walls(q, top, h + lip, lip + 0.25, own)
+      flatRoof(s, q, h, own.look)
     }
     if (style.kind === 'house' && near) chimney(s, row.r[0])
     if (style.kind === 'church') spire(s, row.r)
