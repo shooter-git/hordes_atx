@@ -848,7 +848,9 @@ export class Sound {
  }
  // A friend's page hears its own knees give; here their fall is seen, not told.
  private friends(sim:Simulation,p:Player,t:number){
+  // The clock of the sound moves in lumps, and between two of them nobody has moved.
   const dt=t-this.heardAt
+  if(dt<.03)return
   this.heardAt=t
   for(const [id,a] of Object.entries(sim.state.players??{})){
    if(id===p.id||a.vehicle||a.seat||a.rig||a.hp<=0||dist(a,p)>40){this.falls.delete(id);continue}

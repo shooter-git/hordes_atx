@@ -1,10 +1,14 @@
 // Tells a landing from a foot set down on a slope. Walking down a bank drops a
-// body a little at every step, which is not a fall.
+// body a little at every step, and running down a steep one takes it off the
+// ground again and again. Neither is a fall.
 export class Fall {
   private last?: { x: number; y: number; z: number }
   private from?: { x: number; y: number; z: number }
   /** Seconds since they were last going up as fast as a jump does. */
   private leapt = 9
+  /** Seconds since they last came down, and whether this drop began soon after. */
+  private since = 9
+  private soon = false
   private speed = 0
   /**
    * Call it once a frame. Gives the speed in metres a second at which somebody
@@ -22,7 +26,9 @@ export class Fall {
       return 0
     }
     this.leapt = rate > 2.2 ? 0 : this.leapt + dt
+    this.since += dt
     if (rate < -0.6) {
+      if (!this.from) this.soon = this.since < 0.5
       this.from ??= was
       this.speed = Math.max(this.speed, -rate)
     }
@@ -33,7 +39,10 @@ export class Fall {
     this.from = undefined
     this.speed = 0
     // A jump at a run ends far from where it was highest, so it is known by its start.
-    const jumped = this.leapt < drop / 2 + 0.5
-    return speed > 2 && drop > 0.3 && (jumped || drop > 0.35 * ran) ? speed : 0
+    const jumped = this.leapt < Math.min(drop / 2 + 0.5, this.since)
+    if (speed <= 2 || drop <= 0.3) return 0
+    this.since = 0
+    if (jumped) return speed
+    return drop > (this.soon ? Math.max(1.2, 0.8 * ran) : 0.35 * ran) ? speed : 0
   }
 }

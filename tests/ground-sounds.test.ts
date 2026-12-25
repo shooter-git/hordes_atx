@@ -214,10 +214,11 @@ test('Every kind of ground has takes enough not to repeat', () => {
   assert.ok(soft('step-grass') && !soft('step-wood'))
 })
 test('A jump and a drop land once; walking down a bank does not', () => {
-  const run = (path: (t: number) => { x: number; y: number }) => {
+  // Looks are taken at every frame, or as the clock of the sound allows.
+  const run = (path: (t: number) => { x: number; y: number }, every = 1) => {
     const fall = new Fall()
     let n = 0
-    for (let i = 0; i < 180; i++) if (fall.land({ ...path(i / 60), z: 0 }, 1 / 60)) n++
+    for (let i = 0; i < 180; i += every) if (fall.land({ ...path(i / 60), z: 0 }, every / 60)) n++
     return n
   }
   const jump = (t: number) => Math.max(0, 5.1 * t - 7 * t * t)
@@ -226,4 +227,26 @@ test('A jump and a drop land once; walking down a bank does not', () => {
   assert.equal(run((t) => ({ x: 4.6 * t, y: 3 - Math.min(3, 7 * Math.max(0, t - 1) ** 2) })), 1)
   assert.equal(run((t) => ({ x: 9.1 * t, y: -Math.min(4, 9.1 * 0.3 * t) })), 0)
   assert.equal(run((t) => ({ x: 4.6 * t, y: -0.17 * Math.floor(4.6 * t * 2) })), 0)
+  for (const every of [2, 3]) {
+    assert.equal(run((t) => ({ x: 9.1 * t, y: jump(t - 1) }), every), 1)
+    assert.equal(run((t) => ({ x: 9.1 * t, y: -9.1 * 0.3 * t }), every), 0)
+  }
+  // Down a bank of three in five the body leaves the ground at every stride. Only
+  // the first drop, over its brow, can be a ledge.
+  const bank = (speed: number) => {
+    const fall = new Fall()
+    let n = 0,
+      y = 0,
+      vy = 0
+    for (let i = 0; i < 240; i++) {
+      const x = (speed * i) / 60,
+        floor = -0.6 * x
+      vy -= 14 / 60
+      y = Math.max(floor, y + vy / 60)
+      if (y === floor) vy = 0
+      if (fall.land({ x, y, z: 0 }, 1 / 60, vy === 0)) n++
+    }
+    return n
+  }
+  assert.ok(bank(4.6) <= 1 && bank(9.1) <= 1)
 })

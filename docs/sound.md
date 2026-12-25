@@ -48,7 +48,7 @@ The levels compare the loudest eighth of a second of each take, K-weighted, with
 
 Water counts only where it can be seen (`src/waterside.ts`): the City's outline of the lake climbs its banks in places, and the ground there is drawn dry. The kinds of ground come from `public/data/ground.bin`, a metre to a square, 0.4 MB to download and 0.6 MB in memory. `pipeline/footing.ts` writes it from what the game draws. Until it arrives, or if it doesn't, every step is on pavement.
 
-A landing uses the same recordings with a body's weight over them, less of it on soft ground. A jump or a drop of a foot or more is a landing; walking down a bank is not. Bodies fall softer on grass and splash in water. Spent cases are nearly silent in grass and silent in water. A blast over water throws up water, a round into a creek or a pond splashes as it does in the lake, and tyres that lock on soft ground plough instead of howling.
+A landing uses the same recordings with a body's weight over them, less of it on soft ground. A jump or a drop of a foot or more is a landing (`src/fall.ts`); walking down a bank is not. Down a very steep one the body leaves the ground at every stride, and only the first drop is heard, over the brow. Bodies fall softer on grass and splash in water. Spent cases are nearly silent in grass and silent in water. A blast over water throws up water, a round into a creek or a pond splashes as it does in the lake, and tyres that lock on soft ground plough instead of howling.
 
 ## Rebuilding the clips
 
