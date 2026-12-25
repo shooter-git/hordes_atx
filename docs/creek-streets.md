@@ -18,7 +18,7 @@ Thirty streets cross Waller, Shoal and West Bouldin Creek on low bridges. The 10
 - **Levels, edges and slanted ends:** the 2017 USGS flight, which marks bridge decks apart from ground. `bench/creek-axes.ts` lists the streets that sink at a creek, and `pipeline/creek_streets.py` fits a deck to each. East Fifth, Sixth and Seventh and Barton Springs Road are arches under a fill, which the flight files as culverts.
 - **Height above the bed:** measured in the game by `bench/creek-clear.ts`, after the [beds](creek-beds.md) were cut.
 - **Whether they still stand:** all 30 were compared with the City's aerial of early 2025. All are there with the same outline except one: the bridge at East Fourth was widened about 5 m to the north for the new railway station, and is drawn that wide. Its ends on that side are read from the picture and approximate.
-- **Street photographs:** open ones from December 2026 show only East Eighth and East Cesar Chavez. At the others the newest are from 2016 to 2019, too old to rely on.
+- **Street photographs:** open ones from December 2026 show only East Eighth and East Cesar Chavez. A photograph of August 2026 shows East Third's concrete balusters and T-shaped piers ([The Confluence](confluence.md)). At the others the newest are from 2016 to 2019, too old to rely on.
 - **Estimated:** that all are flat decks, the four arches too, girder depth, the number and place of piers, the pattern of the railings and the thickness of the walls.
 
 At East Twenty-fourth half of the bridge was closed for work in the 2025 aerial. What it looks like since is not known.

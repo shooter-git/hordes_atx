@@ -140,6 +140,8 @@ The [sports grounds](docs/sports.md) are original procedural geometry, laid out 
 
 The [Seaholm substation, the Alliance Children's Garden and Kingsbury Commons](docs/parks.md) are original procedural geometry, traced from the City of Austin's aerial of 2025 with OpenStreetMap (© OpenStreetMap contributors, ODbL) and, for the substation, heights in the 2017 USGS returns. Mapillary photographs (CC BY-SA 4.0, credited there) were looked at for parts and colours. None of them is included.
 
+[The Confluence](docs/confluence.md) on lower Waller Creek is original procedural geometry on lines from OpenStreetMap (© OpenStreetMap contributors, ODbL). Four Wikimedia Commons photographs (CC BY 4.0 and CC0, credited there) and the City's aerial of 2025 were looked at for levels, parts and colours. None of them is included.
+
 [West Fifteenth's viaduct](docs/fifteenth-viaduct.md) is original procedural geometry too, fitted to the same returns. Four Mapillary photographs (CC BY-SA 4.0, linked there) were looked at for its parts. Neither they nor the aerial are included.
 
 Triangle counts describe generated geometry before visibility culling unless otherwise noted. Original work stays under the project owner's control pending a license decision. Art direction, geometry and audio are still under review. [Credits](CREDITS.md) covers the source terms. [Polish](POLISH.md) tracks quality gaps.
