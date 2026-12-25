@@ -5,6 +5,7 @@ import { windowOf } from './windows'
 import { nightLight, softEdge, type ActorLight } from './actorLight'
 import { arsenal } from './arsenal'
 import { armoury } from './arsenalShade'
+import { Burden } from './burden'
 import type { Carry } from './carry'
 import type { Fit } from './fit'
 import { free } from './free'
@@ -704,6 +705,7 @@ export class Survivor extends T.Group {
   readonly look: Look
   readonly body: T.SkinnedMesh
   readonly arms = new Arms()
+  private readonly burden = new Burden(true)
   /** The gloves, left then right, and how firmly each has hold of the weapon. */
   readonly fists = [new T.Mesh(), new T.Mesh()]
   readonly hold = [1, 1]
@@ -813,6 +815,10 @@ export class Survivor extends T.Group {
     })
     bones.forEach((b, i) => parents[i] >= 0 && bones[parents[i]].add(b))
     this.body.add(bones[0])
+    // On the left hip, by a strap from the shoulder over it.
+    this.burden.position.set(-0.35, -0.36, 0.03)
+    this.burden.scale.setScalar(0.8)
+    bones[0].add(this.burden)
     this.body.updateMatrixWorld(true)
     this.body.bind(new T.Skeleton(bones))
     this.body.frustumCulled = false
@@ -826,6 +832,7 @@ export class Survivor extends T.Group {
     const { dt, craft } = s,
       name = p.gear[p.slot].name
     this.time += dt
+    this.burden.carry(p.hp > 0 && !p.vehicle && !p.seat ? p.carry : '')
     // ---- Where they are and what they are at ----
     const rig = p.rig?.phase,
       falling = rig === 'freefall' || rig === 'deploy',

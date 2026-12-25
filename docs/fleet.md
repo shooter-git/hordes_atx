@@ -1,6 +1,6 @@
 # Vehicles and driver's views
 
-Every street and lake vehicle, its driver's view and its fitted upgrade kits are modelled by script and loaded from `public/models/fleet/`. Most designs, names and liveries are fictional. The Austin Police cruiser, Austin Fire's Engine 1, the Texas Highway Patrol SUV, the Teslas, the Waymo and the Zoox are drawn after the real ones ([references](#references)). The Grackle and the paramotor have models of their own in code ([paramotor](paramotor.md)).
+Every street and lake vehicle, its driver's view and its fitted upgrade kits are modelled by script and loaded from `public/models/fleet/`. Most designs, names and liveries are fictional. The Austin Police cruiser, Austin Fire's Engine 1, the Texas Highway Patrol SUV, the Teslas, the Waymo and the Zoox are drawn after the real ones ([references](#references)). The Grackle and the paramotor come from the [weapons and gear](arsenal.md) pipeline ([paramotor](paramotor.md)).
 
 ## Making them
 

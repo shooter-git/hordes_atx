@@ -1,6 +1,6 @@
-# The weapons
+# The weapons and gear
 
-Everything held in the hands is modelled by code in `pipeline/arsenal/`, original and fictional: no maker's model,
+Everything held in the hands, the upgrade kits, the two aircraft and a few things in the street are modelled by code in `pipeline/arsenal/`, original and fictional: no maker's model,
 name or mark, and only the outside. Nothing is downloaded, copied or traced.
 
 ## Making them
@@ -8,6 +8,7 @@ name or mark, and only the outside. Nothing is downloaded, copied or traced.
 ```
 blender -b --factory-startup -P pipeline/arsenal/build.py -- <raw> ["Item name" | module]...
 node pipeline/arsenal/pack.mjs <raw>          # needs meshoptimizer; writes public/models/arsenal/arsenal.bin
+node pipeline/arsenal/pack.mjs <raw>/gear public/models/arsenal/gear.bin   # the second file: kits, aircraft, street
 node bench/armoury.mjs out.png views.json     # studio pictures in the game's own finish, in seconds
 ```
 
@@ -71,6 +72,36 @@ named `loader` starts hidden.
 on, and `fine` is how far apart (mm) the corners that carry light and dirt may lie. `tests/salvage.test.ts` holds the
 packed file to its allowance and the gloves to the grips. `src/carry.ts` gives the girth of each thrown item: after
 changing it, run `pipeline/propShade.ts` again.
+
+## Kits, aircraft and street items
+
+A module with `pack = 'gear'` bakes into `<raw>/gear` and goes to a file of its own, `gear.bin`, so that a change there
+leaves the weapons as they are. `src/arsenal.ts` opens both.
+
+| module | items |
+| --- | --- |
+| `cases.py` | `Kit <id>`: one transit case for each upgrade in `src/upgrades.ts`, in its vehicle's colour, its name on both sides and the thing itself on the lid |
+| `aircraft.py` | the Grackle, the paramotor, their propellers, the M249 and everything fitted to either |
+| `places.py` | the ammunition crate, the mariachi speaker, the charging pad and the building entrance, which hangs on a wall |
+| `shapes.py` | parts that several of them share |
+
+The origins are where the game hangs them: `src/grackle.ts`, `src/wingModel.ts` and the table `aboard` in
+`src/kitArt.ts`. Give large models a large `step` in `tidy()`: light and dirt are sampled as coarsely, and the bake is
+that much faster.
+
+`src/filling.ts` swaps models in: `fill(group, make)` builds a group now and once more when the files arrive, and
+`twofold(name, far)` gives the whole item near by and its light copy beyond. A kit, battery pack or speaker that a
+player carries hangs from the left shoulder (`src/burden.ts`), so both hands stay free to shoot.
+
+Seventy-one buildings are entered by the plain orange-topped doors. The outline of a building and its walls as drawn
+differ by up to a metre or more, and awnings, porches, railings and trees stand before many of them, so each pair of
+doors has a measured spot in `src/data/entrances.json`: x, z and the heading in degrees. When a building's front is
+redrawn, move its spot with it. `bench/entrances.mjs` measures and pictures every one in the built
+game, and `tests/entrances.test.ts` checks that each hangs within reach of its building's outline
+and that a player can stand before it. The one station whose shop lies beyond the edge of the map has a pay booth
+under its canopy.
+
+`tests/gear-models.test.ts` holds all of it to its allowance and its place.
 
 ## The ammunition cache
 

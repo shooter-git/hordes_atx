@@ -21,7 +21,7 @@ import {westEighthSigns,westEighthSignPosts} from './westEighthSigns'
 import {westNinthSigns,westNinthSignPosts} from './westNinthSigns'
 import { isWaterloo, waterlooPosts } from './waterlooPlan'
 import { isRaineyRow, raineyRowPosts } from './raineyRowPlan'
-import { cornerId as sixthCorner, eastSixthPosts, isEastSixth } from './eastSixthPlan'
+import { eastSixthPosts, isEastSixth } from './eastSixthPlan'
 import {westSixthHillStripes} from './westSixthHillStreet'
 import {westSeventhHillStripes} from './westSeventhHillStreet'
 import {westEighthStripes} from './westEighthStreet'
@@ -94,8 +94,6 @@ import {firstRampGround} from './firstRampPlan'
 import {secondLot,secondLotRoad} from './secondLot'
 import {secondArrival,secondArrivalRoad} from './secondArrival'
 import {secondWalk} from './secondWalk'
-import {austonian} from './secondWestPlan'
-import {frostId} from './fourthEastPlan'
 import { thirdWalk } from './thirdWalk'
 import {thirdRefuges,thirdWorks} from "./thirdPaving"
 import { fourthWalk,bicycleDocks } from './fourthWalk'
@@ -169,7 +167,6 @@ import { dobieGarage, perimeter } from './mulvaPlan'
 import { mulvaHall } from './mulvaHall'
 import { cityLamps, signLamps } from './signArt'
 import { convention, conventionWorks, constructionCut, worksiteFloor } from './works'
-import { plant } from './roofPlan'
 import { setbacks, steppedBuilding } from './setbacks'
 import { campusTrees, refineCampus, isHall } from './hallsPlan'
 import { uptownTrees } from './uptownTrees'
@@ -2212,26 +2209,15 @@ export class Downtown extends T.Group {
     g.add(grove(c.trees, this.below))
     yield
     for (const room of this.rooms) {
-      // The interactive points lie on the walk in front of the custom
-      // glass entrances. Do not place a second freestanding door there.
-      if (room.id === austonian || room.id === frostId || room.id === '466199' || room.id === sixthCorner) continue
-      if (room.id === countyGarage || room.id === civicBlock || room.id === plant || room.name === 'capitol') continue // custom portico
-      const { door: p } = room
-      if (Math.abs(p.x - c.x) >= size / 2 || Math.abs(p.z - c.z) >= size / 2) continue
-      const angle = Math.atan2(p.x - room.x, p.z - room.z)
-      extra.box(0x1e2c2f, p.x, p.y + 1.61, p.z, 2.6, 3.22, 0.27, angle)
+      const p = room.front
+      if (!p || Math.abs(p.x - c.x) >= size / 2 || Math.abs(p.z - c.z) >= size / 2) continue
+      // The far view of it: close by, src/render.ts hangs the modelled one round this.
+      const nx = Math.sin(p.yaw),
+        nz = Math.cos(p.yaw)
+      extra.box(0x3b4448, p.x - 0.17 * nx, p.y + 1.61, p.z - 0.17 * nz, 2.5, 3.1, 0.4, p.yaw)
       for (const s of [-1, 1])
-        extra.box(
-          0x91a5a0,
-          p.x + s * 0.62 * Math.cos(angle),
-          p.y + 1.98,
-          p.z - s * 0.62 * Math.sin(angle),
-          1.07,
-          1.8,
-          0.29,
-          angle
-        )
-      extra.box(0xd78238, p.x, p.y + 3.28, p.z, 3.1, 0.19, 1.6, angle)
+        extra.box(0x91a5a0, p.x + s * 0.62 * nz, p.y + 1.98, p.z - s * 0.62 * nx, 1.07, 1.8, 0.08, p.yaw)
+      extra.box(0xd87a34, p.x + 0.41 * nx, p.y + 3.31, p.z + 0.41 * nz, 3.0, 0.12, 0.76, p.yaw)
     }
     if(sites.length){
       openParking(extra,sites,this.ground)
