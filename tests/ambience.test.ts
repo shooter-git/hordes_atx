@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { districts, soundscape } from '../src/ambience'
 import { City } from '../src/city'
 import type { Player, Simulation } from '../src/sim'
+import { lakeAt } from '../src/waterside'
 import config from '../src/data/districts.json'
 import zilker from '../src/data/zilker.json'
 import sources from '../pipeline/sfx-sources.json'
@@ -15,14 +16,7 @@ const sectors = [...config.sectors, [zilker.name, ...zilker.centre]].map(([name,
 }))
 const city = new City(JSON.parse(readFileSync('public/data/world.json', 'utf8')))
 const sample = (x: number, z: number, hours = 12, y = 0, inside = '') =>
-  soundscape(
-    {
-      state: { hours, sectors },
-      water: city.water.bind(city),
-      shoreDistance: city.shoreDistance.bind(city),
-    } as Simulation,
-    { x, y, z, inside } as Player
-  )
+  soundscape(Object.assign(Object.create(city), { state: { hours, sectors } }) as Simulation, { x, y, z, inside } as Player)
 
 test('All district centres have a daytime and nocturnal mix with indoor attenuation', () => {
   assert.deepEqual(Object.keys(districts).sort(), sectors.map((s) => s.name).sort())
@@ -45,24 +39,26 @@ test('All district centres have a daytime and nocturnal mix with indoor attenuat
   assert.ok(Math.abs(left.cutoff - right.cutoff) < 1)
 })
 
-test('Water follows real shoreline segments and drops out on land or above the lake', () => {
+test('Waves follow the water that is drawn and drop out on land or above the lake', () => {
   const edge = city.world.water[0]
   let tested = 0
   for (let i = 1; i < edge.length; i++) {
     const [a, b] = edge[i - 1],
-      [c, d] = edge[i]
-    const x = (a + c) / 2,
-      z = (b + d) / 2
-    if (x < -1600 || x > 250) continue
-    assert.ok(city.shoreDistance(x, z, 65) < 1e-6)
+      [c, d] = edge[i],
+      l = Math.hypot(c - a, d - b)
+    // Three metres out from the middle of each side of the City's outline.
+    const x = (a + c) / 2 + ((d - b) / l) * 3,
+      z = (b + d) / 2 - ((c - a) / l) * 3
+    if (x < -1600 || x > 250 || !lakeAt(city, x, z) || city.bridge(x, z) !== undefined) continue
     const day = sample(x, z)
-    assert.ok(day.lake > 0.17 && sample(x, z, 23).lake > day.lake)
-    assert.ok(sample(x, z, 12, 10).lake < day.lake)
-    assert.equal(sample(x, z, 12, 100).lake, 0)
+    if (day.clear < 6500) continue // An inlet: no waves.
+    assert.ok(day.lake > 0.14 && sample(x, z, 23).lake > day.lake, `${x}, ${z}: ${day.lake}`)
+    assert.ok(sample(x, z, 12, 5).lake < day.lake)
+    assert.equal(sample(x, z, 12, 12).lake, 0)
     assert.equal(sample(x, z, 12, 0, 'garage').lake, day.lake / 4)
     tested++
   }
-  assert.ok(tested > 150)
+  assert.ok(tested > 100, `${tested}`)
   assert.equal(sample(-162, 468).lake, 0)
   let openWater = 0
   for (let x = -1450; x <= 0; x += 80)
@@ -77,6 +73,10 @@ test('Water follows real shoreline segments and drops out on land or above the l
 
 test('The ambient recordings have separate cuts from each other and the pilot wind', () => {
   const prior = [...sources['wing-wind'].variants]
+  // The creek's three takes are one short recording, laid end to end at other speeds.
+  const creek = sources['ambience-creek']
+  assert.ok(creek.streamed && creek.loop)
+  assert.equal(new Set(creek.variants.map((v) => v.filter)).size, 3)
   for (const group of [sources['ambience-lake'], sources['ambience-wind']]) {
     assert.ok(group.streamed && group.loop && group.variants.length >= 3)
     for (const clip of group.variants) {

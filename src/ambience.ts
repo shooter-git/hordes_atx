@@ -1,5 +1,6 @@
 import bank from './data/sfx.json'
 import type { Player, Simulation } from './sim'
+import { waterside } from './waterside'
 
 // Exposure and high-frequency cutoff in Hz. These are mix decisions for
 // shelter and foliage, not measured acoustic properties of the districts.
@@ -22,10 +23,11 @@ export const districts: Record<string, [number, number]> = {
   Seaholm: [1, 1990],
   'Convention Center': [0.76, 1050],
   Rainey: [0.9, 1800],
-  'Auditorium Shores': [1.16, 3340],
+  // Bright wind over a lawn beside the lake is taken for running water.
+  'Auditorium Shores': [1.04, 1500],
   'South First': [1.05, 2290],
   SoCo: [0.97, 2140],
-  Zilker: [1.22, 3500],
+  Zilker: [1.05, 1500],
 }
 
 const unit = (n: number) => Math.max(0, Math.min(1, n))
@@ -50,20 +52,18 @@ export function soundscape(sim: Simulation, p: Player) {
     sum += w
   }
   const shelter = p.inside ? 0.25 : 1
-  const height = Math.max(0, p.y)
-  const shore = sim.shoreDistance(p.x, p.z, 65)
-  const wash = unit(1 - Math.hypot(shore, height) / 65)
-  // The shore is louder than open water. A boat still hears water
-  // mid-channel, while someone crossing far overhead hears only wind.
-  const afloat = height < 14 && sim.water(p.x, p.z) ? 0.63 * (1 - height / 14) : 0
+  const water = waterside(sim, p)
   return {
-    wind: ((0.098 + day * 0.062) * shelter * exposure) / sum,
-    cutoff: ((p.inside ? 0.36 : 1) * (0.55 + 0.45 * day) * brightness) / sum,
-    lake: (0.21 - day * 0.03) * shelter * Math.max(afloat, wash * wash),
+    wind: ((water.under ? 0.02 : 0.098 + day * 0.062) * shelter * exposure) / sum,
+    cutoff: water.under ? water.hz : ((p.inside ? 0.36 : 1) * (0.55 + 0.45 * day) * brightness) / sum,
+    lake: (0.21 - day * 0.03) * shelter * water.lake,
+    creek: 0.2 * shelter * water.creek,
+    /** The most treble that comes through from the water. */
+    clear: p.inside ? 780 : water.hz,
   }
 }
 
-type Layer = 'ambience-wind' | 'ambience-lake'
+type Layer = 'ambience-wind' | 'ambience-lake' | 'ambience-creek'
 // Some mobile browsers permit the first media element started by a tap
 // but block later ones. Decode only the active take on those devices.
 // Both recordings are band-limited below 8 kHz.

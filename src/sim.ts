@@ -3338,7 +3338,8 @@ export class Simulation extends City{
   // the layer tolerance before the player returns to the ground.
   if(p.vy&&!p.inside&&(parking||!p.roof&&byPfluger(p.x,p.z)))p.jumpFloor=y
   else if(p.jumpFloor!==undefined)delete p.jumpFloor
-  if(p.speed>.2&&s.tick%(c.sprint?18:27)===0&&p.vy===0)this.fx('step',p,wet?'water':'street')
+  // Going downhill the ground is always a hand lower by the next tick.
+  if(p.speed>.2&&s.tick%(c.sprint?18:27)===0&&p.vy<=0&&p.y-y<.3)this.fx('step',p,wet?'water':'street')
   }
   // A field medic heals three times as fast.
   const medic=p.role==='medic'

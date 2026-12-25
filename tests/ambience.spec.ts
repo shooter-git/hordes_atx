@@ -12,7 +12,7 @@ for (const codec of ['webm', 'mp3'] as const) {
       globalName: 'mix',
     })
     await page.addScriptTag({ content: bundle.outputFiles[0].text })
-    const names = ['ambience-wind', 'ambience-lake'] as const
+    const names = ['ambience-wind', 'ambience-lake', 'ambience-creek'] as const
     const files: Record<string, string> = {}
     for (const name of names)
       for (let i = 1; i <= 3; i++) {
@@ -142,11 +142,12 @@ for (const codec of ['webm', 'mp3'] as const) {
       },
       { names, files, codec }
     )
-    expect(results.maxOpen).toBe(4)
+    expect(results.maxOpen).toBe(6)
     expect(results.requests.sort()).toEqual(Object.keys(files).sort())
-    for (const [wind, lake] of results.times) {
+    for (const [wind, lake, creek] of results.times) {
       expect(Math.abs(wind - 40)).toBeLessThan(0.1)
       expect(Math.abs(lake - 18.5)).toBeLessThan(0.1)
+      expect(Math.abs(creek - 21.9)).toBeLessThan(0.4)
     }
   })
 }

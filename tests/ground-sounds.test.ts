@@ -1,0 +1,221 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { before, test } from 'node:test'
+import { cues } from '../src/creatures/cues'
+import '../src/creatures/drownedMind'
+import { City, within } from '../src/city'
+import { courses, stream } from '../src/creekBeds'
+import bank from '../src/data/sfx.json'
+import { Fall } from '../src/fall'
+import { drawn, grounded, kinds, layGround, soft, underfoot, wet, type Sole } from '../src/footing'
+import { fountains } from '../src/longCenterPlan'
+import { isGone } from '../src/nowPlan'
+import { joinZilker, unpackZilker } from '../src/zilker'
+import { lakeAt, lakeLevel, lakeside, waterAt, waterside } from '../src/waterside'
+
+const open = (path: string) => new Uint8Array(readFileSync(path)).buffer
+let city: City
+before(async () => {
+  const world = JSON.parse(readFileSync('public/data/world.json', 'utf8'))
+  city = new City(joinZilker(world, await unpackZilker(open('public/data/zilker.bin'))))
+  city.addAccess()
+  await layGround(open('public/data/ground.bin'))
+})
+/** Somebody on foot, or swimming where the run has them swim. */
+const at = (x: number, z: number, y?: number) => ({ x, z, y: y ?? (city.water(x, z) && city.bridge(x, z) === undefined ? -0.7 : city.ground(x, z)) })
+const heard = (x: number, z: number, y?: number) => waterside(city, at(x, z, y))
+const quiet = (x: number, z: number, y?: number) => {
+  const { lake, creek } = heard(x, z, y)
+  assert.deepEqual([lake, creek], [0, 0], `water at ${x}, ${z}`)
+}
+const treads = (x: number, z: number, sole: Sole, y?: number) => assert.equal(underfoot(city, at(x, z, y)), sole, `at ${x}, ${z}`)
+/** Everywhere on foot between two places, a metre and a half apart. */
+function* walk([x, z]: number[], [X, Z]: number[]) {
+  const n = Math.ceil(Math.hypot(X - x, Z - z) / 1.5)
+  for (let i = 0; i <= n; i++) yield [x + ((X - x) * i) / n, z + ((Z - z) * i) / n]
+}
+
+test('Across the Great Lawn at Zilker there is grass underfoot and no water to hear', () => {
+  let grass = 0,
+    all = 0
+  for (const [x, z] of walk([-2850, 730], [-2350, 830])) {
+    quiet(x, z)
+    assert.ok(lakeside(city, at(x, z), 60) > 25)
+    all++
+    if (underfoot(city, at(x, z)) === 'step-grass') grass++
+  }
+  // There are a few small slabs in it.
+  assert.ok(grass > all * 0.98, `${grass} of ${all}`)
+})
+test('Lou Neff Point hears the lake at its edge and not from the street behind it', () => {
+  // Down the bank from the walk at the point.
+  const [up, down] = [heard(-2110, 830), heard(-2110, 850)]
+  assert.equal(up.lake, 0)
+  assert.ok(down.lake > 0.3)
+  treads(-2110, 838, 'step-gravel')
+  treads(-2110, 801, 'step-water')
+  treads(-2110, 760, 'paddle')
+})
+test('Barton Creek is quiet water: a little at its edge, nothing up the bank', () => {
+  let edges = 0
+  for (const [x, z] of walk([-2250, 890], [-2289, 968])) {
+    const p = at(x, z),
+      { lake, creek, hz } = waterside(city, p)
+    assert.equal(creek, 0)
+    assert.ok(lakeside(city, p, 60) > 25, 'its song starts by the lake')
+    if (p.y > 3.5) assert.equal(lake, 0, `${x}, ${z}`)
+    if (lake) {
+      edges++
+      assert.ok(lake < 0.36 && hz < 3000)
+    }
+    assert.ok(!wet(underfoot(city, p)))
+  }
+  assert.ok(edges > 1)
+  // The middle of the creek is out of anyone's depth.
+  treads(-2300, 985, 'paddle')
+})
+test('Auditorium Shores: lawn, trail, then lapping by the water', () => {
+  for (const [x, z] of walk([-1000, 1400], [-900, 1430])) {
+    quiet(x, z)
+    treads(x, z, 'step-grass')
+  }
+  let last = 0
+  for (const z of [1290, 1280, 1270, 1260, 1252]) {
+    const { lake } = heard(-1100, z)
+    assert.ok(lake >= last)
+    last = lake
+  }
+  assert.ok(last > 0.6)
+})
+test('The hike and bike trail crunches where it is drawn in granite', () => {
+  for (const [x, z] of [[-1274, 993], [-1106, 1105], [-1201, 1215], [-76, 1720], [-283, 2007], [145, 2372]]) treads(x, z, 'step-gravel')
+})
+test('Congress Avenue, a lobby and a roof are hard, dry and out of earshot of water', () => {
+  for (const [x, z] of walk([-10, 700], [70, 440])) {
+    quiet(x, z)
+    if (drawn(x, z) !== kinds.grass) treads(x, z, 'step')
+  }
+  let rooms = 0
+  for (const b of city.world.buildings) {
+    const x = b.p.reduce((s, p) => s + p[0], 0) / b.p.length,
+      z = b.p.reduce((s, p) => s + p[1], 0) / b.p.length
+    // Well inside the walls: the map's squares are a metre wide.
+    if (isGone(b.id) || !drawn(x, z) || [-1.5, 0, 1.5].some((d) => !within(x + d, z, b.p) || !within(x, z + d, b.p))) continue
+    // The floor inside, and the roof over it, by the lake as anywhere.
+    if (city.dock(x, z) || waterAt(city, x, z)) continue
+    treads(x, z, 'step')
+    treads(x, z, 'step', city.ground(x, z) + b.h)
+    rooms++
+  }
+  assert.ok(rooms > 1000, `${rooms}`)
+})
+test('Docks are boards over lapping water', () => {
+  for (const [x, z] of [[-250, 1564], [-218, 1603], [-174, 1631]]) {
+    treads(x, z, 'step-wood')
+    assert.ok(heard(x, z).lake > 0.4)
+  }
+  // Swimming beside one is still swimming.
+  assert.ok(wet(underfoot(city, { x: -195, z: 1640, y: -0.7 })))
+})
+test('High on a bridge over the lake there is no lapping, and its deck is dry', () => {
+  for (const [x, z] of [[-530, 1539], [-793, 1387], [-1534, 1033]]) {
+    quiet(x, z)
+    treads(x, z, 'step')
+    // Someone in the water below still swims and hears it.
+    const below = { x, z, y: -0.7 }
+    assert.ok(wet(underfoot(city, below)) && waterside(city, below).lake > 0.5)
+  }
+})
+test('The creeks splash in their beds and run close by, and are gone up the bank', () => {
+  let bed = 0,
+    beside = 0
+  for (const c of courses)
+    for (const s of c) {
+      if (!within(s.x, s.z, city.boundary) || city.bridge(s.x, s.z) !== undefined || city.water(s.x, s.z)) continue
+      const p = at(s.x, s.z)
+      if (!waterAt(city, s.x, s.z)) continue
+      assert.ok(wet(underfoot(city, p)), `${s.x}, ${s.z}`)
+      bed++
+      // The lowest reaches stand level with the lake.
+      if (s.y < 0.3) continue
+      const { creek, lake } = waterside(city, p)
+      assert.ok(creek > 0.25 || lake > creek, `${s.x}, ${s.z}: ${creek}`)
+      beside++
+      // The inlet's falls at Waterloo Park are higher than the creek beside them.
+      const over = waterside(city, { ...p, y: p.y + 7 })
+      assert.ok(!over.lake && (over.creek < 0.01 || s.x > 400 && Math.abs(s.z - 165) < 20), `${s.x}, ${s.z}`)
+    }
+  assert.ok(bed > 800 && beside > 700, `${bed}, ${beside}`)
+})
+test('Nowhere on dry land splashes, or hears water that is more than 25 m from any', () => {
+  const plays = fountains.map((p) => p.reduce(([a, b], [x, z]) => [a + x / p.length, b + z / p.length], [0, 0]))
+  let land = 0,
+    sounding = 0
+  // Any water drawn within so many metres, asked for in rings from the nearest out.
+  const near = (x: number, z: number, reach: number) => {
+    for (let r = 0; r <= reach; r += 2)
+      for (let k = 0, n = Math.max(1, Math.ceil(r * 3.2)); k < n; k++)
+        if (waterAt(city, x + r * Math.cos((2 * Math.PI * k) / n), z + r * Math.sin((2 * Math.PI * k) / n))) return true
+    return plays.some(([a, b]) => Math.hypot(a - x, b - z) < 25) || Math.hypot(x + 73, z - 124) < 40 || Math.hypot(x - 411, z - 161) < 32
+  }
+  for (let x = -3557; x < 1430; x += 11)
+    for (let z = -1557; z < 3060; z += 11) {
+      if (!within(x, z, city.boundary)) continue
+      const p = at(x, z)
+      // As the land is drawn: above the lake's sheet, and in no creek or pond.
+      const dry = !waterAt(city, x, z) || p.y > lakeLevel + 0.4 && city.bridge(x, z) !== undefined
+      if (!dry) continue
+      land++
+      assert.ok(!wet(underfoot(city, p)), `splash at ${x}, ${z}`)
+      const { lake, creek } = waterside(city, p)
+      if (!lake && !creek) continue
+      sounding++
+      assert.ok(near(x, z, 25), `water heard at ${x}, ${z}`)
+    }
+  assert.ok(land > 60000 && sounding > 500 && sounding < land * 0.04, `${sounding} of ${land}`)
+})
+test("Inside the City's outline of the lake, a bank that is drawn dry is dry", () => {
+  let banks = 0
+  for (const zilker of [false, true])
+    for (let x = zilker ? -3500 : -1650; x < (zilker ? -1700 : 550); x += 7)
+      for (let z = zilker ? 0 : 850; z < (zilker ? 1200 : 2900); z += 7) {
+        if (!city.water(x, z) || lakeAt(city, x, z) || stream(x, z) !== undefined || city.bridge(x, z, -0.7) !== undefined) continue
+        const bed = city.ground(x, z, -0.7)
+        assert.ok(bed > lakeLevel - 1e-6, `${x}, ${z}: ${bed}`)
+        // The run has them swim here all the same.
+        assert.ok(!wet(underfoot(city, { x, z, y: -0.7 })), `${x}, ${z}`)
+        banks++
+      }
+  assert.ok(banks > 50, `${banks}`)
+})
+test('What falls sounds of what it falls on', () => {
+  const lawn = at(-2610, 770),
+    street = at(-10, 700),
+    lake = at(-2110, 760)
+  assert.deepEqual(grounded(city, 'body-fall', street), ['body-fall', 1, 1])
+  assert.equal(grounded(city, 'body-fall', lake)[0], 'step-water')
+  assert.equal(grounded(city, 'casing', lake)[1], 0)
+  assert.ok(grounded(city, 'casing', lawn)[1] < 0.3)
+  assert.equal(grounded(city, 'step', lawn)[0], 'step-grass')
+  assert.deepEqual(grounded(city, 'glass', lake), ['glass', 1, 1])
+  // A Drowned dragging itself over land drips. It does not wade.
+  assert.ok(!cues['drowned-haul'].sounds.some(([key]) => key === 'step-water'))
+})
+test('Every kind of ground has takes enough not to repeat', () => {
+  for (const s of ['step', 'step-grass', 'step-brush', 'step-gravel', 'step-wood', 'step-wet', 'step-water', 'ambience-creek'] as const) assert.ok(bank[s] >= 3, s)
+  assert.ok(soft('step-grass') && !soft('step-wood'))
+})
+test('A jump and a drop land once; walking down a bank does not', () => {
+  const run = (path: (t: number) => { x: number; y: number }) => {
+    const fall = new Fall()
+    let n = 0
+    for (let i = 0; i < 180; i++) if (fall.land({ ...path(i / 60), z: 0 }, 1 / 60)) n++
+    return n
+  }
+  const jump = (t: number) => Math.max(0, 5.1 * t - 7 * t * t)
+  assert.equal(run((t) => ({ x: 0, y: jump(t - 1) })), 1)
+  assert.equal(run((t) => ({ x: 9.1 * t, y: jump(t - 1) })), 1)
+  assert.equal(run((t) => ({ x: 4.6 * t, y: 3 - Math.min(3, 7 * Math.max(0, t - 1) ** 2) })), 1)
+  assert.equal(run((t) => ({ x: 9.1 * t, y: -Math.min(4, 9.1 * 0.3 * t) })), 0)
+  assert.equal(run((t) => ({ x: 4.6 * t, y: -0.17 * Math.floor(4.6 * t * 2) })), 0)
+})
