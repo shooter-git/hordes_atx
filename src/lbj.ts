@@ -5,7 +5,7 @@ import { wall, type Face } from './frontage'
 import { lettering } from './rioLetters'
 import { edgeFace, equipment, facing, pane, skin, slope, tint, type Stage } from './uptownKit'
 import { uptownPlates } from './uptownPlan'
-import { beds, bed, body, cheek, court, foot, fountain, front, hall, inner, overhang, parapets, place, plinth, end, poles, ramp, rampLevel, roof, top, west, back } from './lbjPlan'
+import { beds, bed, body, cheek, court, dome, foot, fountain, front, hall, inner, overhang, parapets, place, plinth, end, poles, ramp, rampLevel, roof, top, west, back } from './lbjPlan'
 import { rod } from './substation'
 import type { Planting } from './trees'
 
@@ -426,6 +426,30 @@ export function library({ g, near }: Stage) {
         }
   }
   g.cap([place(0, 0), place(D, 0), place(D, T), place(0, T)].reverse(), high, 0xd9d6cc)
+  // On the white roof the low dome over the great hall, and grilles round the plant behind it.
+  const white = 0xe2e0d8,
+    { d: u, t: v, r } = dome,
+    n = near ? 32 : 16
+  const ring = (R: number, y: number, i: number) => at(u + R * Math.cos((i * 2 * Math.PI) / n), v + R * Math.sin((i * 2 * Math.PI) / n), high + y)
+  sheet(g, u - 9.5, v - 9.5, u + 9.5, v + 9.5, high + 0.03, 0xcfccc2)
+  const profile: Point[] = [
+    [r, 0],
+    [r, 0.4],
+    [r * 0.72, 0.8],
+    [r * 0.38, 1.05],
+    [0, 1.12],
+  ]
+  for (let k = 1; k < profile.length; k++)
+    for (let i = 0; i < n; i++) {
+      const [[R, y], [S, Y]] = [profile[k - 1], profile[k]]
+      g.quad(ring(R, y, i + 1), ring(R, y, i), ring(S, Y, i), ring(S, Y, i + 1), k > 1 ? white : tint(white, 0.88))
+    }
+  for (const [a, b, A, B] of [
+    [11, 30, 12.4, 43.4],
+    [24.8, 30, 26.2, 43.4],
+    [12.4, 43.4, 24.8, 44.8],
+  ])
+    sheet(g, a, b, A, B, high + 0.03, 0x34322e)
 }
 const ceilingOf = (f: Face, t: number, T: number, y: number, d: number, D: number) => f.g.quad(f.at(t, y, d), f.at(T, y, d), f.at(T, y, D), f.at(t, y, D), tint(stone, 0.55))
 
@@ -480,14 +504,15 @@ export function richardson(s: Stage) {
     ceilingOf(f, 0, L, e, -1.2, 0)
     if (near) for (let k = 0; k <= n; k += 3) g.cyl(tint(concrete, 1.04), ...f.at(k * w + 0.45, (lo - 0.3 + e) / 2, -0.4), 0.33, e - lo + 0.3)
   })
-  g.cap(p, low, 0xb9b4a8)
+  // Dark gravel, as the aerial shows it.
+  g.cap(p, low, 0x6b645a)
   if (upper) {
     const q = facing(upper[0])
     q.forEach((_, i) => {
       const f = edgeFace(g, q, i)
       if (f.length > 0.2) skin(f, 'concrete', tint(concrete, 0.96), 0, f.length, low, upper[2])
     })
-    g.cap(q, upper[2], 0xb3aea2)
+    g.cap(q, upper[2], 0x6f685e)
   }
   if (near) equipment(s, p, low, 0.4)
 }

@@ -116,6 +116,15 @@ export const bodyWalls = {
 }
 export const polePosts = () => poles.map(([d, t]) => ({ x: place(d, t)[0], z: place(d, t)[1], r: 0.2 }))
 
+/** The dome over the great hall, low on the library's roof. */
+export const dome = {
+  d: 18.7,
+  t: 17.1,
+  r: 7.8,
+  top: roof + 0.8,
+  ring: Array.from({ length: 16 }, (_, i) => place(18.7 + 7.8 * Math.cos((i * Math.PI) / 8), 17.1 + 7.8 * Math.sin((i * Math.PI) / 8))),
+}
+
 /** Whether trees and paths of the older map have to give way here. */
 export function onTerrace(x: number, z: number, reach = 0) {
   if (Math.hypot(x - fountain.x, z - fountain.z) < fountain.r + 1.4 + reach) return true
