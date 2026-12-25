@@ -428,8 +428,8 @@ test('classes picked with keys and by touch: a medic heals and a mechanic mends,
   await expect(host.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
   await calm(host.page)
   await expect(phone.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
-  await phone.page.waitForFunction(() => Object.keys(atx.sim.state.players).length === 2)
-  for (const { page } of [host, phone]) expect(await page.evaluate(() => [atx.sim.state.players.p1.role, atx.sim.state.players.p2.role])).toEqual(['mechanic', 'medic'])
+  // A page that stood still for long while loading drops out, and comes back.
+  for (const { page } of [host, phone]) await expect.poll(() => page.evaluate(() => [atx.sim.state.players.p1?.role, atx.sim.state.players.p2?.role]), { timeout: 90_000 }).toEqual(['mechanic', 'medic'])
 
   // The host is hurt, and the phone holds Heal beside them.
   await host.page.evaluate(() => {
