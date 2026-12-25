@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { courses } from './creekBeds'
 import { Batch } from './mesh'
+import { skyGlsl, skyUniforms } from './skyLight'
 import { inPond } from './waterlooPlan'
 import type { World } from './world'
 
@@ -36,6 +37,7 @@ export function creekMaterial(mirror: T.ShaderMaterial) {
   material.onBeforeCompile = (shader) => {
     shader.uniforms.streamTime = mirror.uniforms.clock
     shader.uniforms.streamWaves = mirror.uniforms.waves
+    Object.assign(shader.uniforms, skyUniforms)
     shader.vertexShader =
       'varying vec4 streamPoint;\n' +
       shader.vertexShader.replace(
@@ -50,6 +52,7 @@ export function creekMaterial(mirror: T.ShaderMaterial) {
      uniform float streamTime;
      uniform sampler2D streamWaves;
      varying vec4 streamPoint;
+     ${skyGlsl}
    ` +
       shader.fragmentShader
         .replace(
@@ -70,11 +73,12 @@ export function creekMaterial(mirror: T.ShaderMaterial) {
     if(streamPoint.w>.5){
       float deep=streamPoint.w-1.;
       vec4 broad=texture2D(streamWaves,flow/71.)-.502,patches=texture2D(streamWaves,flow/17.+ripple.xy*.03)-.502;
-      float weed=smoothstep(-.06,.2,broad.x+.7*patches.y+.25*gravel.x),rock=smoothstep(.1,.34,broad.z+.6*patches.w+.3*gravel.y);
+      vec4 stones=texture2D(streamWaves,flow/5.3+ripple.xy*.05,1.5)-.502;
+      float weed=smoothstep(-.06,.2,broad.x+.7*patches.y+.25*stones.x),rock=smoothstep(.1,.34,broad.z+.6*patches.w+.3*stones.y);
       vec3 floor=mix(vec3(.21,.215,.15),vec3(.045,.085,.028),weed);
-      floor=mix(floor,vec3(.36,.37,.29),rock*(1.-.6*weed))*(1.+.5*gravel.z);
-      vec3 through=exp(-deep*vec3(.92,.2,.25));
-      diffuseColor.rgb=floor*through+vec3(.004,.058,.056)*(1.-through.g)*1.35;
+      floor=mix(floor,vec3(.36,.37,.29),rock*(1.-.6*weed))*(1.+.5*stones.z);
+      vec3 through=exp(-deep*vec3(1.05,.3,.42));
+      diffuseColor.rgb=floor*through+vec3(.003,.034,.027)*(1.-through.g)*1.3;
       shore=0.;wet=0.;
     }
    `
@@ -92,6 +96,24 @@ export function creekMaterial(mirror: T.ShaderMaterial) {
           `
     #include <roughnessmap_fragment>
     roughnessFactor+=wet*.45;
+   `
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `
+    // Wide water between tall trees: they stand in it upside down, under the sky.
+    if(streamPoint.w>.5){
+      vec3 toward=normalize(vViewPosition);
+      vec3 ray=inverseTransformDirection(reflect(-toward,normal),viewMatrix);
+      ray.y=abs(ray.y);
+      float bearing=atan(ray.z,ray.x);
+      float crowns=(.19+.07*sin(bearing*9.+streamPoint.x*.06)+.045*sin(bearing*23.-streamPoint.x*.11)+.02*sin(bearing*61.))*(.5+.65*abs(ray.z));
+      float tree=1.-smoothstep(crowns-.03,crowns+.045,ray.y);
+      vec3 seen=mix(clearSky(ray),hazeEdge*vec3(.075,.105,.04)*(.6+2.*ray.y),tree);
+      float glancing=1.-max(0.,dot(toward,normal));
+      outgoingLight=mix(outgoingLight,seen,.02+.9*glancing*glancing*glancing*glancing*glancing);
+    }
+    #include <opaque_fragment>
    `
         )
   }

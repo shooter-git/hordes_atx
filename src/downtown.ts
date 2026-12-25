@@ -1148,7 +1148,7 @@ export class Downtown extends T.Group {
       this.add(this.freeway)
     }
     if (park) {
-      this.zilker = new ZilkerArt(park, { earth, asphalt, stone: concrete, paint: cityPaint, lamps: cityLamps, distant, water: flowing }, night)
+      this.zilker = new ZilkerArt(park, { earth, asphalt, stone: concrete, paint: cityPaint, lamps: cityLamps, distant, water: flowing, film: tentFilm }, night)
       this.add(this.zilker)
     }
   }

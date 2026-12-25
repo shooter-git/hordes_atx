@@ -155,6 +155,15 @@ const strip = (z0: number, z1: number): Point[] => {
   const face = (z: number, back: number): Point => [-2828.2 + (z - 1164.9) * 0.1159 + back, z]
   return [face(z0, 0), face(z1, 0), face(z1, 1.6), face(z0, 1.6)]
 }
+/** Eliza Spring: the bed, the walk round it and the steps, each an oval, and the stream that has run open to the pool since 2017. */
+export const ovals: [long: number, short: number, y: number][] = [[6.4, 3.5, 2.05], [7.5, 4.5, 2.95], [8.4, 5.3, 3.4], [8.9, 6, 3.85]]
+export const oval = (long: number, short: number): Point[] =>
+  Array.from({ length: 20 }, (_, i) => {
+    const t = (i / 20) * Math.PI * 2,
+      [u, v] = [Math.cos(t) * long, Math.sin(t) * short]
+    return [-2897.4 + u * 0.868 - v * 0.497, Math.max(1150.7, 1155 + u * 0.497 + v * 0.868)]
+  })
+export const stream: Way = [[-2893, 1156.6, 2.05], [-2887.4, 1159.6, 2], [-2884.6, 1163.8, 1.85], [-2881, 1167.8, 1.6], [-2877.4, 1170.4, 1.45], [-2874.6, 1172.2, 1.3]]
 /** Every made floor, the first that holds a point counting. Anywhere else the lawns' own heights go on. */
 export const floors: Floor[] = [
   ...lawnStairs.map(({ line, half }, i): Floor => ({ id: 'flight' + i, kind: 'step', p: ribbon(line, half), y: along(line) })),
@@ -169,6 +178,8 @@ export const floors: Floor[] = [
   { id: 'south walk', kind: 'walk', p: [...southEdge, ...southBack], y: byX([[-2950, 2.19], [-2925, 2.15], [-2900, 2.11], [-2880, 2.07], [-2850, 2.12], [-2823, 2.1]]) },
   { id: 'shelf', kind: 'rock', p: ribbon(shelf, 1), y: along(shelf) },
   { id: 'apron', kind: 'walk', p: [[-2823.5, 1190.8], [-2808, 1189.4], [-2806.2, 1197.5], [-2806.8, 1203.6], [-2821.7, 1207.4]], y: byX([[-2822, 1.05], [-2811, 0.92], [-2806.2, 0.3]]) },
+  { id: 'stream', kind: 'bed', p: ribbon(stream, 1), y: along(stream) },
+  ...ovals.map(([long, short, y], i): Floor => ({ id: 'eliza' + i, kind: 'bed', p: oval(long, short), y: flat(y) })),
   { id: 'terrace', kind: 'floor', p: terrace.map(([a, b]) => house(a, b)), y: flat(terraceLevel) },
   { id: 'house', kind: 'floor', p: plinth.map(([a, b]) => house(a, b)), y: flat(floorLevel) },
 ]
@@ -196,9 +207,8 @@ const between = (ring: Point[], a: Point, b: Point, line: Point[]) => {
 export const withPool = (boundary: Point[]) => between(boundary, [-2640, 1190], [-3196, 1090], edge)
 export const withCreek = (lake: Point[]) => between(lake, [-2672.5, 1163.3], [-2673.3, 1193.3], [...creek].reverse())
 
-/** The survey's outlines that stand otherwise now: an open shelter, taken down here and built by src/springs.ts, and a shed whose height was a tree's. */
-export const gone = new Set(['188558'])
-export const lowered: Record<string, number> = { 122618: 3.1 }
+/** Outlines of the survey that src/springsYard.ts draws instead: an open picnic shelter, the train's depot and the boat rental, whose height was a tree's. */
+export const gone = new Set(['188558', '185461', '122618'])
 export const inside = (x: number, z: number, p: readonly (readonly number[])[]) => {
   let is = false
   for (let i = 0, j = p.length - 1; i < p.length; j = i++)
@@ -218,13 +228,13 @@ export const outer: Wall[] = [
   // The west court.
   ...run(court, 26.4, 0, 0, 0, 0, 18, 20.4, 18), ...run(court, 22.8, 18, 26.4, 18, 26.4, 14),
   // The west block, now the exhibition.
-  ...run(low, 26.4, 0, 26.4, -1, 46.8, -1, 46.8, 1.8), ...run(block, 46.8, 1.8, 46.8, 7), ...run(block, 46.8, 11.8, 46.8, 14),
-  ...run(block, 26.4, 0, 26.4, 7.9), ...run(block, 26.4, 10.1, 26.4, 14, 33.8, 14), ...run(block, 36.2, 14, 46.8, 14),
+  ...run(low, 26.4, 1.8, 26.4, -1, 46.8, -1, 46.8, 1.8), ...run(block, 46.8, 1.8, 46.8, 7), ...run(block, 46.8, 11.8, 46.8, 14),
+  ...run(block, 26.4, 1.8, 26.4, 7.9), ...run(block, 26.4, 10.1, 26.4, 14, 33.8, 14), ...run(block, 36.2, 14, 46.8, 14),
   // The south wing.
   ...run(wing, 46.8, 14, 49.2, 14), ...run(wing, 52, 14, 58.5, 14, 58.5, 18.7), ...run(wing, 58.5, 20.9, 58.5, 27.8), ...run(wing, 46.8, 14, 46.8, 16.2), ...run(wing, 46.8, 18.4, 46.8, 27.8),
   ...run(end, 46.8, 27.8, 46.8, 31, 51.4, 31), ...run(end, 54, 31, 58.5, 31, 58.5, 27.8),
   // The east court.
-  ...run(court, 58.5, 13, 81, 13, 81, 30.4, 77, 30.4), ...run(court, 74.6, 30.4, 67, 30.4, 67, 28.5, 64.1, 28.5), ...run(court, 61.7, 28.5, 58.5, 28.5),
+  ...run(court, 58.5, 14, 58.5, 13, 81, 13, 81, 30.4, 77, 30.4), ...run(court, 74.6, 30.4, 67, 30.4, 67, 28.5, 64.1, 28.5), ...run(court, 61.7, 28.5, 58.5, 28.5),
 ]
 /** Thinner ones within, plastered and painted. */
 export const inner: Wall[] = [
@@ -235,6 +245,12 @@ export const inner: Wall[] = [
   ...run(9.75, 67, 28.5, 67, 23.5, 70.7, 23.5), ...run(9.75, 72.8, 23.5, 81, 23.5),
   // Panels of the exhibition, to walk between.
   ...run(10, 30, 6.4, 36, 6.4), ...run(10, 40, 3.4, 40, 9),
+]
+/** What closes a wall over a door, and the two high walls that stand on roofs lower than their own: with the underside last. */
+export const heads: [...Wall, number][] = [
+  [20.4, 18, 22.8, 18, court, 9.85], [77, 30.4, 74.6, 30.4, court, 9.85], [64.1, 28.5, 61.7, 28.5, court, 9.85], [46.8, 7, 46.8, 11.8, block, 10.3],
+  [26.4, 7.9, 26.4, 10.1, block, 9.9], [33.8, 14, 36.2, 14, block, 9.9], [49.2, 14, 52, 14, wing, 10.3], [58.5, 18.7, 58.5, 20.9, wing, 9.9],
+  [46.8, 16.2, 46.8, 18.4, wing, 9.9], [51.4, 31, 54, 31, end, 9.9], [26.4, 1.8, 46.8, 1.8, block, 10.45], [46.8, 27.8, 58.5, 27.8, wing, 10.15],
 ]
 /** The glass round the drum, and the thin posts of its porch. */
 const onDrum = (deg: number, r: number): Point => [drum.a + Math.cos((deg * Math.PI) / 180) * r, drum.b + Math.sin((deg * Math.PI) / 180) * r]
@@ -251,7 +267,7 @@ export const courtPosts: Point[] = [
   ...[2, 8, 14, 20].flatMap((a): Point[] => [[a, 7.2], [a, 11.2]]), [60.4, 21.5], [65, 21.5], [79.3, 21.9],
 ]
 /** What is waist-high: middle, half sides, height above the floor. */
-export type Low = { a: number; b: number; u: number; v: number; h: number; look: 'counter' | 'bench' | 'case' | 'planter' | 'lockers' }
+export type Low = { a: number; b: number; u: number; v: number; h: number; look: 'counter' | 'bench' | 'case' | 'planter' | 'lockers' | 'pier' | 'bed' }
 export const lows: Low[] = [
   { a: 53.2, b: 23.8, u: 3, v: 0.4, h: 1.08, look: 'counter' }, { a: 49.4, b: 19.4, u: 0.3, v: 1, h: 0.46, look: 'bench' }, { a: 49.4, b: 26.6, u: 0.35, v: 1.4, h: 1.9, look: 'lockers' },
   { a: 13.4, b: 9, u: 2.2, v: 1, h: 0.5, look: 'planter' }, { a: 7, b: 9, u: 1.4, v: 0.28, h: 0.46, look: 'bench' }, { a: 19.4, b: 9, u: 1.4, v: 0.28, h: 0.46, look: 'bench' },
@@ -259,6 +275,9 @@ export const lows: Low[] = [
   { a: 77.5, b: 27, u: 1.4, v: 0.28, h: 0.46, look: 'bench' }, { a: 69.2, b: 29.6, u: 1.5, v: 0.35, h: 1.9, look: 'lockers' },
   { a: 32, b: 10.6, u: 1.1, v: 0.5, h: 1.05, look: 'case' }, { a: 43.4, b: 6.6, u: 0.5, v: 1.1, h: 1.05, look: 'case' }, { a: 36.4, b: 2.4, u: 1.4, v: 0.45, h: 1.05, look: 'case' },
   { a: 54.2, b: 10.6, u: 0.28, v: 1, h: 0.46, look: 'bench' }, { a: 47.7, b: 6.6, u: 0.2, v: 0.2, h: 1.1, look: 'case' },
+  // Outside: the beds along the front, and the pier of the pool's gate.
+  { a: 13, b: -1.4, u: 11, v: 0.9, h: 0.5, look: 'bed' }, { a: 36.6, b: -2.3, u: 8, v: 0.8, h: 0.5, look: 'bed' }, { a: 70, b: 11.7, u: 9.6, v: 0.9, h: 0.5, look: 'bed' },
+  { a: 82.9, b: 26.1, u: 0.45, v: 0.45, h: 3, look: 'pier' },
 ]
 /** Roofs: outline, underside and top. */
 export type Roof = { p: Point[]; lo: number; hi: number }
@@ -277,10 +296,12 @@ export const porchRing: Point[] = Array.from({ length: 31 }, (_, i) => onDrum(-2
 export const drumRoof: Roof = { p: Array.from({ length: 24 }, (_, i) => onDrum(i * 15, drum.r + 0.6)), lo: 13.55, hi: tops.drum }
 
 // ---- Small buildings beside the pool ----
-export const sheds: { id: string; p: Point[]; h: number; look: 'grill' | 'hut' | 'kiosk' | 'ticket' }[] = [
+export const sheds: { id: string; p: Point[]; h: number; look: 'grill' | 'hut' | 'kiosk' | 'depot' | 'boats' }[] = [
   { id: 'grill', p: [[-2925.6, 1156.8], [-2915.6, 1155.4], [-2914, 1168], [-2924, 1169.4]], h: 10.55, look: 'grill' },
   { id: 'hut', p: [[-3075.6, 1184], [-3063, 1183.4], [-3062.8, 1187.4], [-3075.4, 1188]], h: 10.85, look: 'hut' },
   { id: 'kiosk', p: [[-3063.8, 1191.6], [-3061, 1191], [-3060.2, 1194.4], [-3063, 1195]], h: 10.2, look: 'kiosk' },
+  { id: 'depot', p: [[-2915.6, 1136.6], [-2908.9, 1135.5], [-2909.7, 1131.3], [-2916.4, 1132.4]], h: 10.2, look: 'depot' },
+  { id: 'boats', p: [[-2648.6, 1136.7], [-2643.7, 1136.2], [-2644.2, 1131.2], [-2649, 1131.7]], h: 6.35, look: 'boats' },
 ]
 
 // ---- Fences and rails: a line on the ground, its height, and what it is ----
@@ -288,7 +309,7 @@ export type Fence = { p: Point[]; h: number; look: 'iron' | 'rail' | 'low'; clos
 export const mainGate: [Point, Point] = [house(84, 26.2), house(87.6, 26.4)]
 /** The oval of Eliza Spring and its stream down to the pool, which nobody may enter. */
 export const eliza: Point[] = [
-  [-2906, 1152.6], [-2902, 1148.8], [-2896, 1148.2], [-2889.4, 1151], [-2885.6, 1155.4], [-2884, 1160.6], [-2877.6, 1166], [-2871.4, 1170.4], [-2873, 1172.9],
+  [-2907.2, 1152.6], [-2904, 1148.4], [-2896, 1148.2], [-2889.4, 1151], [-2885.6, 1155.4], [-2884, 1160.6], [-2877.6, 1166], [-2871.4, 1170.4], [-2873, 1172.9],
   [-2876.6, 1172.6], [-2882, 1168.6], [-2888, 1163.4], [-2896, 1162.6], [-2902.6, 1160.2],
 ]
 export const fences: Fence[] = [
@@ -297,15 +318,51 @@ export const fences: Fence[] = [
   { p: [[-3126.6, 1205.8], [-3125.6, 1208.6], [-3111.6, 1211.9]], h: 1.9, look: 'iron' },
   { p: [house(81.2, 26), house(84, 26.2)], h: 1.9, look: 'iron' },
   { p: [house(87.6, 26.4), house(92, 27), [-2957, 1182.4], [-2944, 1181.2], [-2927, 1177], [-2924, 1169.6]], h: 1.9, look: 'iron' },
-  { p: [[-2915.4, 1155.6], [-2906, 1152.6]], h: 1.9, look: 'iron' },
+  { p: [[-2915.4, 1155.6], [-2907.2, 1152.6]], h: 1.9, look: 'iron' },
   { p: eliza, h: 1.5, look: 'iron', closed: true },
   { p: [[-2885.4, 1156], [-2866, 1156.6], [-2846, 1159.4], [-2832.2, 1159.2]], h: 1.9, look: 'iron' },
   { p: [[-2828.6, 1158.6], [-2826.4, 1164.2]], h: 1.9, look: 'iron' },
   { p: [[-2816.4, 1219.4], [-2809.4, 1235]], h: 1.9, look: 'iron' },
   { p: [[-2821.2, 1208.2], [-2819.2, 1214]], h: 1.9, look: 'iron' },
   { p: [[-3111, 1213.4], [-3111, 1250.8]], h: 1.05, look: 'rail' },
+  // Low walls to sit on: the round bed before the gate.
+  { p: Array.from({ length: 14 }, (_, i): Point => [-2952.7 + 8.5 * Math.cos((i * Math.PI) / 7), 1169.3 + 8.5 * Math.sin((i * Math.PI) / 7)]), h: 0.5, look: 'low', closed: true },
   ...lawnStairs.flatMap(({ line, half }): Fence[] => {
     const p = ribbon(line, half + 0.12)
     return [{ p: p.slice(0, 4), h: 0.95, look: 'rail' }, { p: p.slice(4).reverse(), h: 0.95, look: 'rail' }]
   }),
+]
+
+// ---- By the pool and in the playground ----
+/** Lifeguards' stands: place, and the way they look over the water, clockwise from the north. */
+export const stands: [x: number, z: number, look: number][] = [
+  [-2911.6, 1186.7, 165], [-2863.9, 1172.9, 165], [-3007.6, 1214.3, 200], [-2969.4, 1202.4, 165],
+  [-2924, 1223, -10], [-2881.3, 1216.8, -10], [-2844, 1212.6, -10], [-2967.4, 1226.8, 20],
+]
+/** Light masts, taller than the trees. */
+export const masts: Point[] = [[-2988.4, 1203.8], [-2938.7, 1189.3], [-2894.9, 1176.8], [-3034.6, 1214.9], [-3089, 1218.4], [-2928, 1227.6], [-2848, 1216.6]]
+/** The kerb between the car park and the tan paving before the bathhouse. */
+export const kerb: Point[] = [[-3036, 1166.8], [-3030, 1160.6], [-3022, 1156.2], [-3010, 1153.6], [-2994, 1152.8], [-2976, 1153.8], [-2941, 1154.6], [-2928.4, 1155.2]]
+/** The train as it stands at its platform, its engine first: middle, half length, half width, turn, height. */
+const track = { x: -2849.4, z: 1136.1, X: -2886, Z: 1139.3 }
+const along2 = (d: number): Point => {
+  const l = Math.hypot(track.X - track.x, track.Z - track.z)
+  return [track.x + ((track.X - track.x) * d) / l, track.z + ((track.Z - track.z) * d) / l]
+}
+export const train = Array.from({ length: 6 }, (_, i) => ({ at: along2(i ? 5.6 + i * 6.2 - 3 : 2.9), half: i ? 2.75 : 2.9, wide: 0.72, h: i ? 1.35 : 2.6, y: 8.02 - i * 0.13 }))
+export const trainTurn = Math.atan2(track.Z - track.z, track.X - track.x)
+/** The picnic shelter: its roof, whose posts stand a metre in. */
+export const shelter = { p: [[-2862.7, 1143.4], [-2849.8, 1140.7], [-2848, 1149.1], [-2861.4, 1151.8]] as Point[], lo: 10.05, hi: 10.46 }
+export const shelterPosts: Point[] = [[-2861.3, 1144.4], [-2855.8, 1143.2], [-2850.4, 1142], [-2849.4, 1148.2], [-2854.8, 1149.4], [-2860.2, 1150.6]]
+/** Posts of the swings, the climbing towers and their roof. */
+export const playPosts: Point[] = [[-2853.6, 1127.4], [-2847.2, 1125.4], [-2840.8, 1122], [-2850.4, 1117.6], [-2847.6, 1114.4], [-2839.6, 1108.4], [-2836.8, 1105.4]]
+/** The miniature railway: its loop here, and its line along the creek and the lake to the other. */
+export const rails: Point[] = [
+  [-2798.2, 1127.9], [-2805.7, 1129], [-2833, 1120.5], [-2870.7, 1105.8], [-2885.3, 1102], [-2902.9, 1104.1], [-2916.1, 1107.4], [-2925.1, 1114.2], [-2928.7, 1119.2],
+  [-2930.9, 1126.3], [-2931.4, 1130.8], [-2930.1, 1135.4], [-2924.6, 1140.2], [-2919.9, 1141.5], [-2882.1, 1139.4], [-2831, 1135.1], [-2805.7, 1129], [-2798.2, 1127.9],
+]
+export const line: Point[] = [
+  [-2798.2, 1127.9], [-2759.4, 1123.2], [-2735.8, 1120.1], [-2694.6, 1116.8], [-2612.9, 1110], [-2593.5, 1106], [-2551.7, 1094.7], [-2532.4, 1089.9], [-2522.7, 1085.4],
+  [-2513.3, 1075.9], [-2504.7, 1072.2], [-2487.5, 1069.9], [-2469.6, 1062.5], [-2448, 1045.9], [-2410.8, 1019.3], [-2331.7, 964.9], [-2197.6, 878.1], [-2132.3, 843.3],
+  [-2128.1, 834.1], [-2132.1, 824.7], [-2142.1, 821.7], [-2149.5, 825.4], [-2152.2, 833.7], [-2153.5, 844.6], [-2160.1, 854.9], [-2171.1, 863.9],
 ]

@@ -28,6 +28,8 @@ export interface ParkMaterials {
   distant: T.Material
   /** The creeks' water, for the pool. */
   water?: T.Material
+  /** Glass that one sees through. */
+  film?: T.Material
 }
 type Heights = (x: number, z: number) => number
 
@@ -514,8 +516,9 @@ export class ZilkerArt extends T.Group {
     }
     ctx.globalCompositeOperation = 'lighter'
     fill('light', 'rgb(0,255,0)')
-    paintSprings(ctx, 'walk')
     fill('paved', 'rgb(255,0,0)')
+    paintSprings(ctx, 'walk')
+    paintSprings(ctx, 'bare')
     const t = new T.CanvasTexture(canvas)
     t.flipY = false
     t.anisotropy = handheld ? 1 : 4

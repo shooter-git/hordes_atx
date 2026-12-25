@@ -3,7 +3,7 @@ import { Batch } from './mesh'
 import { parkMark, rockMark } from './parkSheet'
 import { rtin } from './rtin'
 import { poolBed, shapeAt, shapes } from './springsGround'
-import { frame, waterline, type Floor } from './springsPlan'
+import { frame, oval, ovals, ribbon, stream, waterline, type Floor } from './springsPlan'
 import type { Zilker } from './zilker'
 
 // The ground of Barton Springs as it is drawn. Out on the lawns it is the
@@ -53,8 +53,8 @@ function through(p: P2[], a: P2, b: P2) {
 }
 
 /** Tan concrete full of pebbles, and what else is underfoot. */
-const tones: Record<Floor['kind'], number> = { walk: 0xb9a58d, dam: 0xb4a48f, step: 0xc0ac92, floor: 0xa99a86, rock: 0xffffff, bed: 0xffffff }
-export const wallTone = 0xa79d8c
+const tones: Record<Floor['kind'], number> = { walk: 0x9c8772, dam: 0x988772, step: 0xa28e78, floor: 0x978a78, rock: 0xffffff, bed: 0x6f6653 }
+export const wallTone = 0x8f8370
 /** Marks of the city's paint: aggregate in metres, and formed concrete. */
 export const pebbles = 22000,
   formed = 11000
@@ -210,6 +210,25 @@ export function* springsSheet(park: Zilker): Generator<void, Sheet> {
       for (const p of pieces) face({ p, at: shapeAt(...centre(p)) })
     }
   }
+  // The water of Eliza Spring, of its stream, and of the pit where that goes under the walk.
+  const still = (p: P2[], y: (i: number) => number, deep: number) => {
+    const j = wet.pos.length / 3
+    p.forEach(([x, z], i) => {
+      wet.pos.push(x, y(i), z)
+      wet.uv.push(1 + deep, 0)
+    })
+    return j
+  }
+  const fan = (p: P2[], y: number, deep: number) => {
+    const j = still(p, () => y, deep)
+    for (let i = 2; i < p.length; i++) wet.index.push(j, j + i, j + i - 1)
+  }
+  fan(oval(ovals[0][0] - 0.02, ovals[0][1] - 0.02), 2.6, 1.5)
+  fan([[-2879, 1170], [-2871, 1170], [-2870.6, 1174.8], [-2878.6, 1176.6]], 1.5, 0.7)
+  const banks = ribbon(stream, 0.98),
+    n = stream.length,
+    k = still(banks, (i) => stream[i < n ? i : 2 * n - 1 - i][2] + 0.24, 0.3)
+  for (let i = 1; i < n; i++) wet.index.push(k + i - 1, k + i, k + 2 * n - 1 - i, k + i - 1, k + 2 * n - 1 - i, k + 2 * n - i)
   // Down from the rim, so that no gap shows between this sheet and the park's.
   for (const [n, at] of [[cols, (i: number) => [i, 0]], [cols, (i: number) => [i, rows]], [rows, (i: number) => [0, i]], [rows, (i: number) => [cols, i]]] as [number, (i: number) => P2][])
     for (let i = 0; i < n; i++) {

@@ -58,9 +58,11 @@ test('one can walk and swim all round the pool, and nobody is ever caught there'
   const { free, there, back } = tour()
   const lost = listed((k) => !!there[k] && !back[k])
   assert.ok(lost.length === 0, `no way back from ${lost.length}: ${lost.slice(0, 12).join(' ')}`)
-  const shut = listed((k) => !!free[k] && !there[k])
+  // The planted round bed is behind a wall to sit on, which one can only jump.
+  const shut = listed((k) => !!free[k] && !there[k] && Math.hypot(spot(k)[0] + 2952.7, spot(k)[1] - 1169.3) > 8.5)
   assert.ok(shut.length < 60, `${shut.length} never reached: ${shut.filter((_, i) => i % Math.ceil(shut.length / 12) === 0).join(' ')}`)
-  for (const f of floors) {
+  // Nobody comes into the fenced spring.
+  for (const f of floors.filter((o) => o.kind !== 'bed')) {
     let [all, reached] = [0, 0]
     listed((k) => {
       if (shapeAt(...spot(k))?.floor === f && free[k]) reached += Number(!!there[k]) * Math.sign(++all)

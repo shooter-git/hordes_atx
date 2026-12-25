@@ -1,6 +1,6 @@
 import type { Building, Point, Road, World } from './world'
 import type { Meet } from './seamStreets'
-import { gone, inside, lowered, withCreek, withPool } from './springsPlan'
+import { gone, inside, withCreek, withPool } from './springsPlan'
 import { landAt, mendLawns, shapeAt, springsGround } from './springsGround'
 
 // Zilker Park and the south shore from Lamar to MoPac: a sheet of its own,
@@ -105,7 +105,7 @@ export class Zilker {
     this.part = (name) => parts.get(name)!
     this.boundary = withPool(head.boundary)
     this.water = withCreek(head.water)
-    this.buildings = head.buildings.filter((b) => !gone.has(b.id)).map((b) => (lowered[b.id] ? { ...b, h: lowered[b.id] } : b))
+    this.buildings = head.buildings.filter((b) => !gone.has(b.id))
     this.roads = head.roads
     this.joins = head.joins
     this.decks = head.decks
