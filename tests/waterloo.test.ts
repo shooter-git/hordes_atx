@@ -5,8 +5,9 @@ import { City } from '../src/city'
 import { bedCut } from '../src/creekBeds'
 import { createSim } from '../src/sim'
 import { shoalBarrier } from '../src/shoalSpans'
+import { ammo, crowd, finds } from '../src/waterlooCrowd'
 import {
-  bridge, court, doors, drum, floor, front, inRooms, inside, isWaterloo, nearest, onPark, onSpan, parkTrees, parkWalls, paved, pondLevel, rim, ring, rooms, skywalk, steps, top, waterlooDeck,
+  bridge, court, doors, drum, floor, front, inRooms, inside, isWaterloo, nearest, onPark, onSpan, parkTrees, parkWalls, paved, pond, pondLevel, rim, ring, rooms, service, skywalk, spits, steps, top, waterlooDeck,
   waterlooPlates, waterlooPosts,
 } from '../src/waterlooPlan'
 import { layersAt, parkWay, stops } from '../src/waterlooWay'
@@ -109,7 +110,7 @@ test('the skywalk and the old bridge carry on top and leave the way free beneath
   }
 })
 
-test('no earth stands above a floor of the park', () => {
+test('no earth stands above a floor of the park, nor out of the walls of the pond', () => {
   const t = world.terrain,
     h = t.heights
   const bare = (x: number, z: number) => {
@@ -125,6 +126,15 @@ test('no earth stands above a floor of the park', () => {
       const deck = inside(x, z, rooms) ? floor : waterlooDeck(x, z)
       if (deck !== undefined) assert.ok(bare(x, z) < deck + 0.2, `${(bare(x, z) - deck).toFixed(2)} m at ${x}, ${z}`)
     }
+  // North of it the creek comes in between banks of earth.
+  let wet = 0
+  for (let x = 385; x < 450; x += 0.5)
+    for (let z = 52; z < 170; z += 0.5) {
+      if (!inside(x, z, pond) || waterlooDeck(x, z) !== undefined || inside(x, z, service[0]) || spits.some((p) => inside(x, z, p))) continue
+      assert.ok(bare(x, z) < pondLevel, `${(bare(x, z) - pondLevel).toFixed(2)} m out of the water at ${x}, ${z}`)
+      wet++
+    }
+  assert.ok(wet > 8000, String(wet))
 })
 
 test('posts and trees stand clear of walls, paving and water', () => {
@@ -140,6 +150,28 @@ test('posts and trees stand clear of walls, paving and water', () => {
   assert.ok(ring.line.every(([, , y]) => y > pondLevel + 4))
 })
 
+/** Walks from one place to the other as the infected are led, and says how long it took. */
+type Place = { x: number; y: number; z: number }
+function chase(sim: Awaited<ReturnType<typeof createSim>>, a: Place, t: Place) {
+  const m = { ...a }
+  let there = false,
+    n = 0,
+    [X, Z] = [t.x, t.z]
+  for (; n < 6000 && !there; n++) {
+    there = Math.hypot(m.x - t.x, m.z - t.z) < 1.3 && Math.abs(m.y - t.y) < 1.5
+    if (n % 6 === 0) [X, Z] = parkWay(m, t) ?? [t.x, t.z]
+    const l = Math.hypot(X - m.x, Z - m.z) || 1,
+      x = m.x + ((X - m.x) / l) * Math.min(l, 0.12),
+      z = m.z + ((Z - m.z) / l) * Math.min(l, 0.12),
+      shut = (p: number, q: number) => shoalBarrier(p, q, m.y, 0.32) || sim.blocked(p, q, 0.35)
+    if (!shut(x, z)) Object.assign(m, { x, z })
+    else if (!shut(x, m.z)) m.x = x
+    else if (!shut(m.x, z)) m.z = z
+    m.y = sim.ground(m.x, m.z, m.y)
+  }
+  return { there, n, at: [m.x, m.z, m.y].map((v) => v.toFixed(1)).join(', ') }
+}
+
 test('whoever chases somebody finds the way to every place in the park', async () => {
   const sim = await createSim(world, ['p'], 'runner'),
     failed: string[] = []
@@ -148,27 +180,58 @@ test('whoever chases somebody finds the way to every place in the park', async (
   for (const [from, a] of Object.entries(places))
     for (const [to, t] of Object.entries(places)) {
       if (from === to) continue
-      const m = { ...a }
-      let there = false,
-        n = 0,
-        [X, Z] = [t.x, t.z]
-      for (; n < 6000 && !there; n++) {
-        there = Math.hypot(m.x - t.x, m.z - t.z) < 1.3 && Math.abs(m.y - t.y) < 1.5
-        if (n % 6 === 0) [X, Z] = parkWay(m, t) ?? [t.x, t.z]
-        const l = Math.hypot(X - m.x, Z - m.z) || 1,
-          x = m.x + ((X - m.x) / l) * Math.min(l, 0.12),
-          z = m.z + ((Z - m.z) / l) * Math.min(l, 0.12),
-          shut = (p: number, q: number) => shoalBarrier(p, q, m.y, 0.32) || sim.blocked(p, q, 0.35)
-        if (!shut(x, z)) Object.assign(m, { x, z })
-        else if (!shut(x, m.z)) m.x = x
-        else if (!shut(m.x, z)) m.z = z
-        m.y = sim.ground(m.x, m.z, m.y)
-      }
+      const { there, n, at } = chase(sim, a, t)
       long = Math.max(long, n)
-      if (!there) failed.push(`${from} to ${to}, now ${m.x.toFixed(1)}, ${m.z.toFixed(1)}, ${m.y.toFixed(1)}`)
+      if (!there) failed.push(`${from} to ${to}, now ${at}`)
     }
   assert.deepEqual(failed, [], `${failed.length} never arrive`)
   assert.ok(long < 5200, String(long))
+})
+
+test('the last crowd and the finds stand on floors one can walk to, in new games and in older saves', async () => {
+  const sim = await createSim(world, ['p'], 'runner'),
+    ours = (a: { id: string }) => a.id.startsWith('moody:')
+  sim.plant(waterlooPosts())
+  const spots = [...crowd, ...[...finds, ...ammo].map((f) => f.slice(-3) as [number, number, number])]
+  for (const [x, z, y] of spots) {
+    const spot = { x, z, y: sim.ground(x, z, y) }
+    assert.ok(Math.abs(spot.y - y) < 0.12, [x, z, y, spot.y].join())
+    assert.ok(!sim.blocked(x, z, 0.45) && !shoalBarrier(x, z, spot.y, 0.45), `no room at ${x}, ${z}`)
+    // From the lawn, and back out again.
+    for (const [a, b] of [[places.lawn, spot], [spot, places.lawn]]) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < 1.3 || chase(sim, a, b).there, `no way between the lawn and ${x}, ${z}`)
+  }
+  // Not one heap: nobody stands within three metres of another.
+  crowd.forEach(([x, z, y], i) => crowd.slice(i + 1).forEach(([u, v, w]) => assert.ok(Math.hypot(x - u, z - v, y - w) > 3)))
+
+  // Taken from the districts beside, so the city holds as many as without them.
+  const stood = sim.state.zombies.filter((m) => crowd.some(([x, z]) => m.x === x && m.z === z))
+  assert.equal(stood.length, crowd.length)
+  for (const m of stood) assert.equal(m.y, sim.ground(m.x, m.z, m.y))
+  assert.equal(new Set(sim.state.zombies.map((m) => m.id)).size, sim.state.zombies.length)
+  const bare = structuredClone(world)
+  bare.buildings.find((b) => isWaterloo(b.id))!.id = 'elsewhere'
+  const without = await createSim(bare, ['p'], 'runner'),
+    ids = (s: typeof sim) => s.state.zombies.map((m) => `${m.id} ${m.kind}`)
+  assert.deepEqual(ids(sim), ids(without))
+
+  // A game saved now comes back as it was, to the last digit.
+  const next = await createSim(world, ['p'], 'runner')
+  next.load(sim.save())
+  assert.deepEqual(JSON.parse(next.save()).state, JSON.parse(sim.save()).state)
+
+  // One from before gains the finds, and nobody is moved into the park.
+  const saved = JSON.parse(without.save())
+  Object.assign(saved, { bedRevision: 5, roofRevision: 5 })
+  next.load(JSON.stringify(saved))
+  const left = () => [next.state.pickups, next.state.caches].map((l) => l.filter(ours))
+  assert.deepEqual(left().map((l) => l.length), [finds.length, ammo.length])
+  for (const a of left().flat()) assert.ok(a.y === next.ground(a.x, a.z, a.y) && !next.blocked(a.x, a.z, 0.3), a.id)
+  assert.equal(next.state.zombies.filter((m) => crowd.some(([x, z]) => m.x === x && m.z === z)).length, 0)
+  assert.deepEqual(ids(next), ids(without))
+  // A second load brings nothing twice, and what was taken stays away.
+  next.state.pickups = next.state.pickups.filter((a) => a.id !== 'moody:rooms')
+  next.load(next.save())
+  assert.deepEqual(left().map((l) => l.length), [finds.length - 1, ammo.length])
 })
 
 test('real infected come at somebody on the stage from every side', async () => {

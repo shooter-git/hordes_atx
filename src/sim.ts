@@ -35,8 +35,11 @@ import {seatFreeway} from './freewaySeats'
 import {onTerrace} from './lbjPlan'
 import {bowl,byStadium} from './stadiumPlan'
 import {afloat} from './springsGround'
-import {bySprings,springsCeiling} from './springsWalls'
+import {rebuiltHere,springsCeiling} from './springsWalls'
 import * as gameDay from './stadiumCrowd'
+import {inletId} from './waterlooPlan'
+import * as lastShow from './waterlooCrowd'
+import * as lastSwim from './springsCrowd'
 import {freewayRoutes} from './freewayRoute'
 import {uniformAt} from './posts'
 import {PostGrid,type Post} from './postGrid'
@@ -611,7 +614,9 @@ export class Simulation extends City{
   if(this.freeway)this.seatAll(true)
   yield
   this.openPark(origin.street)
-  this.openStadium(origin.street)
+  this.openPlace(bowl,gameDay,origin.street)
+  this.openPlace(inletId,lastShow,origin.street)
+  this.openPlace(lastSwim.beside,lastSwim,origin.street)
   this.recount()
  }
  // Where the players begin: a street point, a lawn beside the Grackle or a
@@ -768,10 +773,14 @@ export class Simulation extends City{
   return this.free(x,z,.6)
  }
  // Everybody and everything on the open ground beside a creek, down to its bed
- // or up on its bank, on the LBJ Library's terrace and in the stadium.
+ // or up on its bank, on the LBJ Library's terrace, in the stadium and by Barton Springs.
  private lowerToBeds(){
   const {players,zombies,vehicles:cars,pickups,caches,gas}=this.state
-  const low=(a:Pos)=>{if(inBed(a.x,a.z)||onTerrace(a.x,a.z)||byStadium(a.x,a.z))a.y=this.ground(a.x,a.z,a.y)}
+  const low=(a:Pos)=>{
+   const pool=this.world.zilker&&rebuiltHere(a.x,a.z)
+   if(pool&&this.blocked(a.x,a.z))Object.assign(a,this.free(a.x,a.z,.6))
+   else if(pool||inBed(a.x,a.z)||onTerrace(a.x,a.z)||byStadium(a.x,a.z))a.y=this.ground(a.x,a.z,a.y)
+  }
   for(const m of zombies)if(!m.inside&&!m.roof&&!m.wall&&m.kind!=='drowned')low(m)
   for(const v of cars)if(!vehicles[v.name].water&&!v.bag&&(!v.air||v.air.landed)&&(!v.wing||v.wing.landed))low(v)
   for(const a of [...pickups,...caches])if(!a.inside)low(a)
@@ -919,9 +928,9 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:6,roofRevision:6,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:6,roofRevision:6,poolRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision,poolRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -1160,9 +1169,11 @@ export class Simulation extends City{
    if(y!==undefined&&(byViaduct(v.x,v.z)?v.y>y-3.5:!bedRevision))v.y=Math.max(v.y,y)
   }
   // The beds of the creeks lay metres higher.
-  if(this.creeks&&(bedRevision??0)<6)this.lowerToBeds()
+  if(this.creeks&&((bedRevision??0)<6||!poolRevision))this.lowerToBeds()
   if((roofRevision??0)<6)this.standOnRoofs(roofRevision??0)
-  if((bedRevision??0)<5)this.openStadium()
+  if((bedRevision??0)<5)this.openPlace(bowl,gameDay)
+  if((bedRevision??0)<6)this.openPlace(inletId,lastShow)
+  if(!poolRevision)this.openPlace(lastSwim.beside,lastSwim)
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){
@@ -1228,20 +1239,20 @@ export class Simulation extends City{
   }
   this.stale=true
  }
- // Memorial Stadium opened later still. What lies there has IDs of its own; its
- // crowd are infected of the districts beside it, so roster, IDs and RNG stay.
- private openStadium(start?:Pos){
+ // Memorial Stadium opened later still, then Waterloo Park, then Barton Springs. What lies there
+ // has IDs of its own; the crowd are infected of the districts beside it, so roster, IDs and RNG stay.
+ private openPlace(id:string,place:Omit<typeof gameDay,'cart'>&Partial<typeof gameDay>,start?:Pos){
   const s=this.state
-  if(!this.creeks||!this.world.buildings.some(b=>b.id===bowl))return
+  if(!this.creeks||!this.world.buildings.some(b=>b.id===id))return
   // The heights as listed name the floor; stand each thing on it exactly, as loading a save does.
-  for(const [id,name,x,z,y] of gameDay.finds)if(!s.pickups.some(a=>a.id===id))s.pickups.push({id,x,y:this.ground(x,z,y),z,name,inside:''})
-  for(const [id,x,z,y] of gameDay.ammo)if(!s.caches.some(a=>a.id===id))s.caches.push({id,x,y:this.ground(x,z,y),z,inside:'',ready:0})
-  this.parkAt(gameDay.cart)
+  for(const [id,name,x,z,y] of place.finds)if(!s.pickups.some(a=>a.id===id))s.pickups.push({id,x,y:this.ground(x,z,y),z,name,inside:''})
+  for(const [id,x,z,y] of place.ammo)if(!s.caches.some(a=>a.id===id))s.caches.push({id,x,y:this.ground(x,z,y),z,inside:'',ready:0})
+  if(place.cart)this.parkAt(place.cart)
   if(!start)return
-  const beside=s.sectors.flatMap((a,i)=>gameDay.districts.includes(a.name)?[i]:[])
+  const beside=s.sectors.flatMap((a,i)=>place.districts.includes(a.name)?[i]:[])
   const pool=s.zombies.filter(m=>m.kind!=='drowned'&&!special.has(m.kind)&&!m.roof&&!m.inside&&!m.wall&&dist(start,m)>140&&beside.includes(this.district(m)))
-  const stride=Math.max(1,pool.length/gameDay.crowd.length)
-  for(const [i,[x,z,y]] of gameDay.crowd.entries()){
+  const stride=Math.max(1,pool.length/place.crowd.length)
+  for(const [i,[x,z,y]] of place.crowd.entries()){
    const m=pool[Math.floor(i*stride)]
    if(!m)break
    if(dist(start,{x,z})<60)continue

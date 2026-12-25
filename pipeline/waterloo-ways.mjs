@@ -13,6 +13,7 @@ const corners = [
   [...parkWalls, ...roomWalls].flatMap((w) => [w.a, w.b]).filter(([x, z]) => x > 352 && x < 380 && z < 12 && z > -20),
 ]
 corners[0].push(...Array.from({ length: 16 }, (_, i) => [drum.x + drum.r * Math.cos((i * Math.PI) / 8), drum.z + drum.r * Math.sin((i * Math.PI) / 8)]))
+for (const s of [skywalk, bridge]) for (const c of s.columns) for (const d of [-0.27, 0.27]) corners[0].push(s.at(c - 0.27, d), s.at(c + 0.27, d))
 for (const s of [skywalk, bridge]) for (const t of [0, ...s.row.open, s.length]) for (const d of [-s.w, s.w]) corners[0].push(s.at(t, d))
 const plates = waterlooPlates({ id: inletId }).filter((p) => p[1] === null)
 const inWall = (x, z) => inside(x, z, restroom) || plates.some(([p]) => inside(x, z, p))
@@ -39,8 +40,6 @@ for (const p of ports) for (const k of [0, 1]) fixed.push([k, +p[0].toFixed(2), 
     if (i === 0 || i === m) fixed.push([0, ...p])
   }
 })
-let all = [...fixed, ...nodes]
-console.error(fixed.length, 'fixed and', nodes.length, 'corners')
 
 // Somebody in every corner of the park, who must see a stop, and a few whose ways are measured.
 const people = []
@@ -51,7 +50,17 @@ for (let x = 306; x < 460; x += 3.1)
     if (open(0, [x, z], [x + 0.01, z], 0.45) && layersAt({ x, y: deck ?? 19, z }).includes(0)) people.push([0, x, z])
     if (inside(x, z, rooms) && open(1, [x, z], [x + 0.01, z], 0.45)) people.push([1, x, z])
   }
-console.error(people.length, 'people')
+// Whoever stands in an alley may see none of them round its ends: places in its middle too.
+const sees = ([k, x, z]) => [...fixed, ...nodes].some(([m, u, v]) => k === m && open(k, [x, z], [u, v], 0.34 + half))
+const leaves = ([k, x, z], [m, u, v]) => k === m && open(k, [x, z], [u, v], 0.34 + half, -1, true)
+for (const p of people.filter((p) => !sees(p)))
+  for (let a = -5; a <= 5; a++)
+    for (let b = -5; b <= 5; b++) {
+      const q = [+(p[1] + a / 5).toFixed(1), +(p[2] + b / 5).toFixed(1)]
+      if (open(p[0], q, [q[0] + 0.01, q[1]], room) && leaves(p, [p[0], ...q]) && nodes.every((n) => n[0] !== p[0] || Math.hypot(n[1] - q[0], n[2] - q[1]) > 0.3)) nodes.push([p[0], ...q])
+    }
+const all = [...fixed, ...nodes]
+console.error(fixed.length, 'fixed and', nodes.length, 'corners,', people.length, 'people')
 const links = (list) => {
   const n = list.length,
     w = new Float64Array(n * n)
@@ -60,10 +69,14 @@ const links = (list) => {
 }
 const direct = links(all),
   N = all.length
-const few = people.filter((_, i) => i % 37 === 0)
 const see = (list) => list.map(([k, x, z]) => all.map(([m, u, v]) => (k === m && open(k, [x, z], [u, v], 0.34 + half) ? Math.hypot(x - u, z - v) : Infinity)))
-const seenAll = see(people),
-  seenFew = see(few)
+const seenAll = see(people)
+// One who stands too near a wall for that may still leave it, and his way is measured too.
+const near = people.map((p, i) => i).filter((i) => seenAll[i].every((l) => l === Infinity))
+for (const i of near) seenAll[i] = all.map((q) => (leaves(people[i], q) ? Math.hypot(people[i][1] - q[1], people[i][2] - q[2]) : Infinity))
+const fewAt = people.map((_, i) => i).filter((i) => i % 37 === 0 || near.includes(i))
+const few = fewAt.map((i) => people[i]),
+  seenFew = fewAt.map((i) => seenAll[i])
 const lost = people.filter((_, i) => seenAll[i].every((l) => l === Infinity))
 console.error(lost.length, 'see nothing', lost.slice(0, 12).map((p) => p.map((v) => +v.toFixed(1)).join()).join(' '))
 const solve = (keep) => {

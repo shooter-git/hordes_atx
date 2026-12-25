@@ -124,9 +124,9 @@ export const ring: Band = {
 }
 export const southBand: Band = { line: southWall.map(([x, z], i) => [x, z, i < 5 ? 23.2 : i < 6 ? 22.9 : 22.5]), wide: 4 }
 /** The walls of the pond: east below the creek's own bank, south-east below the path, west below the loose rock, where one can drop into the water but not climb out. */
-export const eastBank: Band = { line: [[445.8, 153, 15.9, 17.4], [446, 110, 15.6, 15.9], [446.3, 64, 15.4, 16.5], [447.6, 47, 15.4, 15.5]], wide: 3.4, rail: true }
-export const pathBank: Band = { line: [[429, 166.5, 17.3], [434, 163.6, 17.2], [437, 161.2, 17.1], [441, 157.9, 17.1], [445.8, 153.9, 17.15]], wide: 4.4, rail: true }
-export const westBank: Band = { line: [[408.4, 117, 17.8, 20], [403, 122.6, 17.7, 18.9], [397.4, 128.6, 17.7, 18.5], [394.3, 135.6, 17.7, 18.7], [393, 141, 17.7, 18.6], [394.4, 147, 17.7, 18.5], [397.6, 152.4, 17.8, 18.9]], wide: 2.8 }
+export const eastBank: Band = { line: [[445.8, 153, 15.9, 17.4], [445.83, 146, 15.85, 16.55], [445.87, 138, 15.8, 16.05], [446, 110, 15.6, 15.9], [446.3, 64, 15.4, 16.5], [447.6, 47, 15.4, 16.1]], wide: 3.6, rail: true }
+export const pathBank: Band = { line: [[427.3, 166.6, 17.3], [429, 166.3, 17.3], [434, 163.6, 17.2], [437, 161.2, 17.1], [441, 157.9, 17.1], [445.8, 153.9, 17.15], [445.8, 153, 17.15]], wide: 4.4, rail: true }
+export const westBank: Band = { line: [[408.4, 117, 17.8, 20.9], [403, 122.6, 17.7, 19.3], [397.4, 128.6, 17.7, 18.8], [394.3, 135.6, 17.7, 18.8], [393, 141, 17.7, 19], [394.4, 147, 17.7, 18.9], [397.6, 152.4, 17.8, 19.2]], wide: 3.6 }
 export const bands = [ring, southBand, eastBank, pathBank, westBank]
 
 /** The skywalk above the garden and the old Fourteenth Street bridge, both free beneath. */
@@ -403,6 +403,8 @@ export const waterlooPosts = () => [
 ]
 
 export const inPond = (x: number, z: number) => x > 393 && x < 448.5 && z > 55 && z < 167 && inside(x, z, pond)
+/** Where the creek has become the pond: from the apron it comes down over, and under the pond's east bank, where its middle once ran. */
+export const stillWater = (x: number, z: number) => x > 393 && x < 450 && z > 43 && z < 167
 /** Whether something of the park now stands here, or its own floor lies over the ground. */
 export const onPark = (x: number, z: number) => byPark(x, z) && (waterlooDeck(x, z) !== undefined || inletPlates.some(([p, base]) => base === null && inside(x, z, p)))
 
@@ -428,6 +430,8 @@ export const lawn: Point[] = [
 export const pavers: Point[] = [[400.8, 9], [405.8, 11], [404.8, 16], [404.4, 26], [406, 36], [399.6, 38.4], [400.4, 30], [401.3, 18]]
 export const rock: Point[] = [[391.7, 116.8], [408.2, 117.2], [403, 122.6], [397.4, 128.6], [394.3, 135.6], [393, 141], [394.4, 147], [397.6, 152.4], [394, 155.4], [385.4, 154], [383.3, 141.7], [386.7, 126.7]]
 export const lebermann = { x: 360, z: 149.2, r: 8.7 }
+/** Along the creek behind the inlet's hall, level on its bank. */
+export const creekWalk: Point[] = [[432, 167.4], [431, 174], [428.2, 184], [423.6, 197]]
 /** Paths on the ground: width, then their middle. */
 export const walks: [number, Point[]][] = [
   [2.4, [[376.6, 17.4], [388, 19.8], [400.4, 19.2]]],
@@ -440,7 +444,7 @@ export const walks: [number, Point[]][] = [
   [2.6, [[350.4, 147], [345.6, 148.6]]],
   [6.4, [[419.4, 1], [424, 14], [427.4, 28], [427, 47]]],
   [4, [[443, 158.6], [448.4, 154.4], [458, 144], [473, 138]]],
-  [3, [[432.4, 167.4], [431.6, 174], [428.8, 184], [424, 197]]],
+  [3, creekWalk],
   [3.4, [[343.6, 44], [343.8, 56], [346, 66]]],
 ]
 const under = [promenade, apron, courtFloor, crescent, yard, commons, mulch, playLawn, lawn, rock, circle(lebermann.x, lebermann.z, 9), stage, pond, ...ramps.map((r) => r.p)]

@@ -63,6 +63,8 @@ for (const b of bars) {
 }
 /** By the pool, the bathhouse and their fences, where walls of one's own height count. */
 export const bySprings = (x: number, z: number) => x > frame.x && x < frame.X && z > 1146 && z < frame.Z
+/** Wherever something stands now that was not there before: the pool, and the train and the playground above it. */
+export const rebuiltHere = (x: number, z: number) => x > frame.x && x < frame.X && z > 1100 && z < frame.Z
 export function springsBarrier(x: number, z: number, y: number, r: number) {
   if (x < frame.x || x > frame.X || z < 1100 || z > frame.Z) return false
   // Within the ring of the spring no one is to come at all.
