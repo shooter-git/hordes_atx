@@ -80,8 +80,8 @@ export class Effects extends T.Group {
     this.add(this.burst, this.openings, this.scars, this.chips, this.brass, this.hulls, this.puffs)
     this.ray.firstHitOnly = true
   }
-  // The light and haze everything drawn here should sit in.
-  light(hemi: T.HemisphereLight, sun: T.DirectionalLight, night: number, fog: T.FogExp2 | T.Fog | null, quality: number, height: number) {
+  // The light and haze everything drawn here should sit in. `haze`: per metre, at the eye.
+  light(hemi: T.HemisphereLight, sun: T.DirectionalLight, night: number, fog: T.FogExp2 | T.Fog | null, haze: number, quality: number, height: number) {
     this.night = night
     this.height = height
     if (quality !== this.quality) {
@@ -97,7 +97,7 @@ export class Effects extends T.Group {
       u.ambient.value.g += sun.color.g * k
       u.ambient.value.b += sun.color.b * k
       if (fog) (u.haze.value as T.Color).copy(fog.color)
-      u.fog.value = fog instanceof T.FogExp2 ? fog.density : 0
+      u.fog.value = haze
     }
   }
   // How many draws and specks are in use, for tests and the bench.
