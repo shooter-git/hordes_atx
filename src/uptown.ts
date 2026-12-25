@@ -11,6 +11,7 @@ import {
   slope, tint, wingRing, type Look, type Stage,
 } from './uptownKit'
 import { models } from './uptownModels'
+import { isGone } from './nowPlan'
 import { facingRoad } from './eastAvenueLooks'
 
 const streets = frontage as unknown as Record<string, [number, number][]>
@@ -35,6 +36,7 @@ export function fronts(b: Building) {
 }
 
 export function uptownExterior(b: Building, g: Batch, ground: Ground, near: boolean, probe = 0, light: Batch = g) {
+  if (isGone(b.id)) return
   const s = stageFor(g, b, ground, near, light),
     start = g.uv.length
   const model = models[b.id]
@@ -43,6 +45,7 @@ export function uptownExterior(b: Building, g: Batch, ground: Ground, near: bool
   if (near) probeWindows(g, start, probe)
 }
 export function uptownDisplays(b: Building, g: Batch, ground: Ground) {
+  if (isGone(b.id)) return
   const s = stageFor(g, b, ground, true, g)
   const model = models[b.id]
   if (model) return model.displays?.(s)
@@ -63,6 +66,24 @@ function streetHead(s: Stage, f: Face, look: Look, top: number) {
 }
 /** One full-height wall from the pavement to the eave or parapet. */
 export function rise(s: Stage, f: Face, style: Style, base: number | null, top: number, key: number, street: boolean, band = 0.55) {
+  const part = base === null && style.split,
+    y = part ? fits[s.b.id].y + part[0] : 0
+  if (part && top - y > 4) {
+    panel(s, f, part[1], null, y, key, street, 0)
+    panel(s, f, style, y, top, key, false, band)
+  } else panel(s, f, style, base, top, key, street, band)
+  const { look } = style
+  if (!look.fins || !s.near || f.length < 2) return
+  // Blades start above the ground floor, and thin out where nobody can count them.
+  const from = (base ?? slope(s, f)[1]) + (base === null ? look.foot?.h ?? 0 : 0),
+    n = Math.round(f.length / look.fins)
+  for (let i = 0; i <= n; i++) {
+    const c = Math.min(f.length - 0.05, Math.max(0.05, (i * f.length) / n))
+    f.g.quad(f.at(c, from, 0.02), f.at(c, from, 0.3), f.at(c, top, 0.3), f.at(c, top, 0.02), tint(look.paint, 0.86))
+    f.g.quad(f.at(c, from, 0.3), f.at(c, from, 0.02), f.at(c, top, 0.02), f.at(c, top, 0.3), tint(look.paint, 1.05))
+  }
+}
+function panel(s: Stage, f: Face, style: Style, base: number | null, top: number, key: number, street: boolean, band: number) {
   const { look, kind } = style,
     L = f.length
   if (L < 0.05 || top - (base ?? -99) < 0.05) return
@@ -121,9 +142,9 @@ export function generic(s: Stage, style: Style, skip?: (i: number) => boolean) {
     { look } = style
   const street = new Set(fronts(b))
   const front = [...street].sort((i, j) => edgeFace(s.g, ring, j).length - edgeFace(s.g, ring, i).length)[0] ?? longest(ring)
-  const walls = (p: Point[], base: number | null, top: number, band?: number, own = style) => {
+  const walls = (p: Point[], base: number | null, top: number, band?: number, own = style, hidden?: (i: number) => boolean) => {
     for (let i = 0; i < p.length; i++) {
-      if (base === null && skip?.(i)) continue
+      if (base === null && skip?.(i) || hidden?.(i)) continue
       rise(s, edgeFace(s.g, p, i), own, base, top, (s.seed + i * 37) % 4000, base === null && !skip && street.has(i), band)
     }
   }
@@ -145,6 +166,14 @@ export function generic(s: Stage, style: Style, skip?: (i: number) => boolean) {
       if (w[6] < top + 0.3) continue
       if (eave > top + 0.5) for (let i = 0, p = facing(wingRing(w)); i < 4; i++) rise(s, edgeFace(s.g, p, i), style, top, eave, (s.seed + i * 53) % 4000, false, 0.35)
       pitchedRoof(s, eave < top ? [...w.slice(0, 5), top, ...w.slice(6)] : w, look)
+    }
+    // Flat towers that stand in the wings rise from the lowest eave around them.
+    for (const [h, p] of row.u ?? []) {
+      const q = facing(p),
+        own = style.tier?.(h) ?? style,
+        lip = own.look.parapet ?? 0.7
+      walls(q, top, h + lip, lip + 0.25, own)
+      flatRoof(s, q, h, own.look)
     }
     if (style.kind === 'house' && near) chimney(s, row.r[0])
     if (style.kind === 'church') spire(s, row.r)
@@ -171,15 +200,23 @@ export function generic(s: Stage, style: Style, skip?: (i: number) => boolean) {
     // Small raised blocks are plant screens and stair heads. Taller slim
     // wings are part of the building, except the stair towers of garages.
     const size = Math.abs(area(q)) / 2
+    // Nothing shows along an edge that another level covers.
+    const hidden = (j: number) => {
+      const f = edgeFace(s.g, q, j)
+      return i > 0 && f.length > 0.3 && [0.08, 0.5, 0.92].every((t) => {
+        const [x, , z] = f.at(t * f.length, 0, 0.25)
+        return plates.some(([o, , h], k) => k && k !== i && h > top - 0.15 && inside([x, z], o))
+      })
+    }
     if (i && (top - base! < 2.6 || (size < 90 && (top - base! < 10 || style.kind === 'garage')))) {
-      for (let j = 0; j < q.length; j++) skin(edgeFace(s.g, q, j), look.clad === 'plain' ? 'plain' : look.clad, tint(look.paint, 0.94), 0, edgeFace(s.g, q, j).length, base!, top + 0.12)
-      flatRoof(s, q, top, { ...look, parapet: 0.12 }, false)
+      for (let j = 0; j < q.length; j++) if (!hidden(j)) skin(edgeFace(s.g, q, j), look.clad === 'plain' ? 'plain' : look.clad, tint(look.paint, 0.94), 0, edgeFace(s.g, q, j).length, base!, top + 0.12)
+      flatRoof(s, q, top, { ...look, parapet: 0.12 }, false, hidden)
       return
     }
     const own = style.tier?.(top) ?? style,
       lip = own.look.parapet ?? 0.7
-    walls(q, base, top + lip, own.kind === 'garage' ? 0 : lip + 0.25, own)
-    flatRoof(s, q, top, own.look, own.kind !== 'garage' && !hasStair(b.id))
+    walls(q, base, top + lip, own.kind === 'garage' ? 0 : lip + 0.25, own, hidden)
+    flatRoof(s, q, top, own.look, own.kind !== 'garage' && !hasStair(b.id), hidden)
   })
   door(plates[0][2])
 }

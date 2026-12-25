@@ -177,6 +177,7 @@ import { inPlaza } from './uptownSites'
 import { FarTrees, type Row as FarTree } from './farTrees'
 import { countryside, felled, rooting } from './woods'
 import { beyond } from './eastAvenuePlan'
+import { changedRings, isAdded, isGone, isNow } from './nowPlan'
 import { avenuePosts, lotSheets, roadsideWorks, verge } from './eastAvenueGround'
 import { avenueLevel, avenueTerrain, isRefined, refineAvenue } from './eastAvenueLevel'
 import avenueCrowns from './data/eastAvenueTrees.json'
@@ -397,7 +398,17 @@ function dropLevel(t: T.CompressedTexture) {
   Object.assign(t.image as object, { width: levels[0].width, height: levels[0].height })
 }
 /** The first map's buildings, which the reflection probes were baked for. */
-const surveyed = (w: World) => (w.zilker ? w.buildings.slice(0, w.buildings.length - w.zilker.buildings.length) : w.buildings)
+const surveyed = (w: World) => (w.zilker ? w.buildings.slice(0, w.buildings.length - w.zilker.buildings.length) : w.buildings).filter((b) => !isAdded(b.id))
+/** The register's building nearest to one put up since, whose reflections it borrows. */
+function neighbour(w: World, { p: [[x, z]] }: Building) {
+  let best = Infinity,
+    found = w.buildings[0]
+  for (const b of w.buildings) {
+    const d = isAdded(b.id) || isGone(b.id) ? Infinity : Math.hypot(b.p[0][0] - x, b.p[0][1] - z)
+    if (d < best) [best, found] = [d, b]
+  }
+  return found
+}
 // More vertices at the end of a terrain tile.
 function grow(g: T.BufferGeometry, more: ArrayLike<number>) {
   const { position, uv } = g.attributes
@@ -895,7 +906,8 @@ export class Downtown extends T.Group {
         this.works = restoration(x, this.ground(x, z), z)
         this.add(this.clock, this.works)
       }
-      rowFor.set(b, i < probed ? (i + 0.5) / probed : 0.5)
+      rowFor.set(b, i < probed ? (i + 0.5) / probed : isAdded(b.id) ? rowFor.get(neighbour(w, b))! : 0.5)
+      if (isGone(b.id)) return
       if (b.id==='677951') return // Removed service structure remains in the historical inventory.
       if(b.id==="677392")return // Gabled public canopy streamed with the county complex.
       // Use a neighboring reflection probe without changing the public outline order.
@@ -986,9 +998,12 @@ export class Downtown extends T.Group {
     if (spans) for (const c of this.cells.values()) c.trees = c.trees.filter((t) => stream(t[0], t[1], 0.35) === undefined)
     // What the aerials show: trees that have gone, and crowns that no list had.
     if (w.buildings.some((b) => b.id === '655373')) {
+      // Nor may one stand where a building has gone up since the list was made.
+      const sites = changedRings().filter((a) => a.built)
+      const under = (x: number, z: number) => sites.some((a) => x > a.x && x < a.X && z > a.z && z < a.Z && within(x, z, a.p))
       for (const c of this.cells.values()) {
-        c.trees = c.trees.filter((t) => !felled(t[0], t[1]))
-        c.planted = c.planted.filter((t) => !felled(...t))
+        c.trees = c.trees.filter((t) => !felled(t[0], t[1]) && !under(t[0], t[1]))
+        c.planted = c.planted.filter((t) => !felled(...t) && !under(...t))
       }
       yield
       const taken = [...this.cells.values()].flatMap((c) => [...c.trees, ...c.signs.map((s) => [s[0], s[1]]), ...c.fixtures.map((f) => [f.row[0], f.row[1]])])
@@ -1384,7 +1399,7 @@ export class Downtown extends T.Group {
       if (
         !near && !plain &&
         !b.landmark &&
-        b.h < 30 && !custom && b.id !== ninthWest && b.id !== bakery &&
+        b.h < 30 && (!custom || isNow(b.id)) && b.id !== ninthWest && b.id !== bakery &&
         !isHall(b.id) &&
         !houses.has(b.id) &&
         b.id !== dobieGarage &&

@@ -12,6 +12,7 @@ import { freewayCell } from './freeway'
 import { inBed } from './creekBeds'
 import { byCreekStreet } from './creekStreets'
 import { byLamar, straddles } from './lamarPlan'
+import { isGone } from './nowPlan'
 import { ShapeUtils, Vector2 } from 'three'
 import { lines } from './eastAvenuePack'
 import sheets from './data/eastAvenueLots'
@@ -251,7 +252,7 @@ function rectangle(p: Point[]) {
 function collect() {
   works = new Map()
   for (const [x, z, turn] of site.board) file(x, z, (g, light, ground, near) => billboard(g, light, ground, near, x, z, turn))
-  for (const [id, x, z, turn] of site.sign) file(x, z, (g, light, ground, near) => pylon(g, light, ground, near, id, x, z, turn))
+  for (const [id, x, z, turn] of site.sign) if (!isGone(id)) file(x, z, (g, light, ground, near) => pylon(g, light, ground, near, id, x, z, turn))
   for (const [x, z, turn] of site.lamp)
     file(x, z, (g, light, ground, near) => {
       const y = ground(x, z),
