@@ -250,6 +250,9 @@ test('keyboard can complete the final encounter', async ({page}) => {
   await finishEncounter(page, 'keyboard')
   await checkProfile(page)
   await page.locator('#panel #play').click()
+  // The HUD never left. The finished game stays until the new one is built.
+  await page.waitForFunction(() => !atx.sim.state.won)
+  await expect(page.locator('#panel h2')).toHaveCount(0)
   await expect(page.locator('#hud')).toBeVisible()
   await page.evaluate(() => { atx.sim.state.players[atx.local].hp = 0 })
   await expect(page.locator('#panel h2')).toHaveText('Overrun')

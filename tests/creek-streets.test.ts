@@ -14,7 +14,7 @@ const bridges = creekStreets.filter((c) => c.bridged)
 const id = (c: (typeof creekStreets)[number], ...more: unknown[]) => [c.name, c.row.road, ...more].join(' ')
 
 test('Every street crosses its creek without dropping into it', () => {
-  assert.equal(bridges.length, 25)
+  assert.equal(bridges.length, 30)
   for (const c of bridges)
     for (const d of [-c.kerb / 2, c.kerb / 2]) {
       let last = city.ground(...c.at(c.from - 6, d), 60)
@@ -103,7 +103,7 @@ test('A walker crosses on foot, and wades through below', async () => {
     assert.ok(Math.hypot(p.x - X, p.z - Z) < 2, id(c, 'stopped at', c.along(p.x, p.z).toFixed(1)))
     assert.ok(least > -0.6, id(c, 'fell', least))
   }
-  assert.equal(crossed, 23)
+  assert.equal(crossed, 28)
 })
 test('The infected get round to somebody on a bridge or beyond it', () => {
   const failed: string[] = [],
@@ -150,7 +150,9 @@ test('A car an earlier save left in the creek bed stands on the bridge', async (
     v = sim.state.vehicles.find((a) => !a.wing && !a.air && !a.bag)!,
     [x, z] = c.at(8, 2)
   Object.assign(v, { x, z, y: 10 })
-  const later = await createSim(world, ['p'], 'runner')
-  later.load(sim.save())
+  const later = await createSim(world, ['p'], 'runner'),
+    saved = JSON.parse(sim.save())
+  delete saved.bedRevision
+  later.load(JSON.stringify(saved))
   assert.ok(Math.abs(later.state.vehicles.find((a) => a.id === v.id)!.y - c.height(8, 2)) < 0.05)
 })

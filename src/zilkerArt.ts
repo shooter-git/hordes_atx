@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { within } from './city'
+import { stream } from './creekBeds'
 import { handheld } from './device'
 import { parkCover, parkFrame } from './lighting'
 import { Batch, hash, type V } from './mesh'
@@ -520,7 +521,8 @@ export class ZilkerArt extends T.Group {
   }
   private seen?: Crown[]
   private get crowns() {
-    return (this.seen ??= this.park.crowns())
+    // None of them in the water of West Bouldin Creek.
+    return (this.seen ??= this.park.crowns().filter((t) => stream(t[0], t[1], 0.35) === undefined))
   }
   /**
    * The woods in blocks: in play by the city's own, so that they give way to

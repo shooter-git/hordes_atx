@@ -24,6 +24,7 @@ import {firstDeck,firstBarrier,recoverFirstWater} from './firstGrade'
 import {byFill,byShoal,shoalBarrier} from './shoalSpans'
 import {byLamar} from './lamarPlan'
 import {creekStreet} from './creekStreets'
+import {inBed} from './creekBeds'
 import {firstAt,firstLocal,firstRoadHalf,firstRoadY} from './firstPlan'
 import {byPfluger,byFirst,underLamar,recoverSpan,pflugerDeck} from './bridgeGrade'
 import {freewayCeiling,freewayFloor} from './freeway'
@@ -755,6 +756,17 @@ export class Simulation extends City{
   if(top&&!top.inside&&top.y>this.ground(x,z)+.3)return {x,y:top.y,z}
   return this.free(x,z,.6)
  }
+ // Everybody and everything on the open ground beside a creek, down to its bed
+ // or up on its bank.
+ private lowerToBeds(){
+  const {players,zombies,vehicles:cars,pickups,caches,gas}=this.state
+  const low=(a:Pos)=>{if(inBed(a.x,a.z))a.y=this.ground(a.x,a.z,a.y)}
+  for(const m of zombies)if(!m.inside&&!m.roof&&!m.wall&&m.kind!=='drowned')low(m)
+  for(const v of cars)if(!vehicles[v.name].water&&!v.bag&&(!v.air||v.air.landed)&&(!v.wing||v.wing.landed))low(v)
+  for(const a of [...pickups,...caches])if(!a.inside)low(a)
+  gas.forEach(low)
+  for(const p of Object.values(players))if(!p.inside&&!p.roof&&!p.vehicle&&!p.seat&&!p.vy)low(p)
+ }
  private routes?:ReturnType<typeof freewayRoutes>
  // Every body, vehicle and find beside I-35 on the level it belongs to, clear
  // of its walls and columns. In list order and without the random stream, so
@@ -848,9 +860,9 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -1083,10 +1095,12 @@ export class Simulation extends City{
   if(this.creeks)for(const a of [...this.state.vehicles,...this.state.pickups])
    if(!('inside' in a&&a.inside)&&byLamar(a.x,a.z)&&a.y<16&&!('air' in a&&a.air)&&!('wing' in a&&a.wing)&&!('bag' in a&&a.bag))a.y=this.ground(a.x,a.z,a.y)
   // Streets over the other creeks ran through their beds: cars left there go up.
-  if(this.creeks)for(const v of this.state.vehicles){
+  if(this.creeks&&!bedRevision)for(const v of this.state.vehicles){
    const y=v.air||v.wing||v.bag?undefined:creekStreet(v.x,v.z)
    if(y!==undefined)v.y=Math.max(v.y,y)
   }
+  // The beds of the creeks lay metres higher.
+  if(this.creeks&&!bedRevision)this.lowerToBeds()
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){

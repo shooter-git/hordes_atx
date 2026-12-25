@@ -357,8 +357,8 @@ Original procedural poses in `src/carry.ts` reuse the 5,000-triangle glove mesh 
 
 Six more items use the profiles in `src/fit.ts`. The four new profiles include a shared primary glove and three different supporting hands. The compact pose uses one hand. Each additional visible glove per cached profile contributes a 40 × 40 × 40 R8 contact map. The seven maps together take 448,000 bytes before driver overhead. Their projection follows each wrist as it moves. The fingers keep a fixed curl. These maps approximate the local shading.
 
-### Creek mesh
-The existing creek lines and elevation samples feed a procedural mesh in `src/creekFit.ts`. It contains 32,666 triangles before camera filtering. Both terrain levels retain the original 10 m grid at the water and match the edges of neighboring cells. The shader reuses the lake's generated 128 × 128 wave slope texture with no new fetches. Its shallow edge treatment is approximate. The 15 local terrain edits in `src/creekGrades.ts` range from 7 to 231 mm and affect only rendered ground. The 4 m width is a modeling assumption.
+### Creeks
+The [beds of Waller, Shoal and West Bouldin Creek](docs/creek-beds.md) are cut to the 2017 USGS lidar (public domain) and the City of Austin's 2021 contours. The line of West Bouldin Creek is © OpenStreetMap contributors (ODbL). The land is drawn at 2.5 m there nearby and at 5 m farther off, and meets the 10 m grid without a seam. The water is an original mesh in `src/creekWater.ts`, and its shader reuses the lake's generated 128 × 128 wave slope texture with no new fetches. The water's width and level are estimates.
 
 ## Live camera overlay
 
