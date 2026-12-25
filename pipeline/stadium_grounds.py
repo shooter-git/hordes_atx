@@ -7,7 +7,7 @@ with its middle, half its side in metres, and the side in pixels.
 """
 import json
 from shapely.geometry import LineString, Point, Polygon
-from shapely.ops import unary_union
+from shapely.ops import substring, unary_union
 
 
 def view(x, z, half, side):
@@ -63,10 +63,16 @@ def whole(p):
 areas = []
 
 
-def area(kind, ring, trim=True):
+# The corner where San Jacinto meets DeLoss Dodds Way is round, not sharp.
+turn = Point(606.6, -1163.5).buffer(9)
+
+
+def area(kind, ring):
     p = Polygon(ring).buffer(0)
-    if trim:
-        p = p.difference(street)
+    # Asphalt runs on beneath the streets' own, so that no grass shows between them.
+    p = p.difference(street if kind != 'tar' else street.buffer(-0.9))
+    if kind == 'slab':
+        p = p.difference(turn).union(p.buffer(-4.5).buffer(4.5).intersection(turn))
     # The round towers stand on what is laid round them.
     p = p.difference(drums)
     # A sliver on the far side of a street is no part of a walk.
@@ -81,7 +87,7 @@ def area(kind, ring, trim=True):
 
 
 # The carriageway of the buses, which the road layer leaves out.
-area('tar', [(602, -1160), (604, -1174), (690, -1170), (760, -1166), (834, -1158), (880, -1142), (884, -1128)] + curb[:3:-1] + curb[3::-1])
+bus = area('tar', [(602, -1150), (604, -1174), (690, -1170), (760, -1166), (834, -1160), (889, -1156), (889, -1140), (886, -1128)] + curb[:3:-1] + curb[3:0:-1] + [(613, -1150)])
 plazas = {
     'nw': area('slab', [(602, -1158)] + curb[:3] + [(652, -1129), (640, -1118), (628, -1106)] + NW((700, 650), (592, 800)) + NW((440, 800), (460, 600), (510, 380))),
     'ne': area('slab', NE((245, 490), (270, 478), (450, 490), (500, 497), (532, 499), (536, 560), (541, 800), (549, 1200), (495, 1200), (380, 1010), (370, 890), (240, 710))),
@@ -126,7 +132,8 @@ strip('track', 2.3, NE((908, 780), (850, 985), (790, 1200)) + E((655, 120), (628
 strip('track', 2.3, NE((1090, 600), (1040, 800), (990, 960), (935, 1190)) + E((790, 60), (760, 200), (738, 300)), True)
 strip('track', 2.3, E((690, 490), (665, 590), (640, 690), (605, 800), (575, 900), (545, 1010), (515, 1110)) + SE((680, 50), (640, 180), (600, 300), (570, 420), (545, 530), (530, 640), (510, 760), (480, 850), (460, 950), (440, 1050), (425, 1200)), True)
 # Yellow along the kerbs where no one may stop.
-strip('yellow', 0.16, curb[:3])
+edge = plazas['nw'].exterior
+strip('yellow', 0.16, substring(edge, *sorted(edge.project(Point(p)) for p in ((604.8, -1117), curb[2])) ).simplify(0.05).coords)
 strip('yellow', 0.16, curb[4:7])
 strip('yellow', 0.16, curb[6:-2])
 
@@ -199,8 +206,26 @@ for name, ((x, z), (u, v), (s, t)) in {
             if room.contains(p) and not within.contains(p) and not (name == 'nw' and p.y > -1108):
                 gems += [round(p.x, 1), round(p.y, 1)]
 
+# Crosswalks: first bar, last bar, how many, and the way a bar lies.
+bars = []
+for (x, z), rows in {
+    (606, -1180): [((246, 232), (432, 262), 9, (-8, 46)), ((190, 287), (186, 350), 4, (48, 2)), ((170, 437), (158, 507), 4, (54, 6)),
+                   ((460, 287), (455, 378), 5, (66, 4)), ((440, 454), (430, 548), 5, (80, 4)), ((187, 552), (372, 583), 10, (-10, 72))],
+    (888, -1145): [((321, 144), (298, 242), 7, (34, 4)), ((277, 322), (232, 490), 11, (38, 4))],
+    (868, -1022): [((272, 142), (370, 175), 7, (-10, 34)), ((194, 470), (286, 490), 7, (-10, 34)), ((402, 283), (370, 400), 9, (28, 3))],
+    (572, -948): [((234, 265), (424, 258), 9, (4, 46)), ((212, 295), (240, 432), 9, (56, 0)), ((283, 467), (478, 474), 11, (14, 56))],
+}.items():
+    at = view(x, z, 25, 640)
+    for a, b, n, (u, v) in rows:
+        for i in range(n):
+            m = [a[k] + (b[k] - a[k]) * i / (n - 1) for k in (0, 1)]
+            bar = LineString(at((m[0] - u / 2, m[1] - v / 2), (m[0] + u / 2, m[1] + v / 2))).intersection(street.buffer(-0.6).union(bus.buffer(-0.4)))
+            if bar.geom_type == 'LineString' and bar.length > 1.2:
+                bars += [round(c, 1) + 0.0 for xy in (bar.coords[0], bar.coords[-1]) for c in xy]
+
 out = {
     'areas': areas,
+    'bars': bars,
     'strips': strips,
     'beds': beds,
     'islands': islands,

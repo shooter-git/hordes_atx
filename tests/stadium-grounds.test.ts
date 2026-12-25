@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { inLane } from '../src/clearance'
-import { areas, booths, bronzes, globes, islands, masts, onGrounds, plantBeds } from '../src/groundsPlan'
+import { areas, booths, bronzes, globes, islands, masts, onBuses, onGrounds, plantBeds } from '../src/groundsPlan'
 import { createSim } from '../src/sim'
+import { inside } from '../src/siteFrame'
 import { onPlay } from '../src/sportsPlan'
 import { standing } from '../src/woods'
 import { uptownTrees } from '../src/uptownTrees'
@@ -35,7 +36,10 @@ test('the plazas keep off the stadium floors and the streets, and older walks st
   for (const p of islands) assert.ok(!sim.blocked(middle(p, 0), middle(p, 1), 0.2), 'an island one cannot cross')
 })
 
-test('no tree stands in the stadium stairs, walls or streets beside it', () => {
+test('no tree stands in the stadium stairs, its walls or the lane of the buses', () => {
   for (const [x, z] of [...uptownTrees, ...standing])
-    if (x > 560 && x < 900 && z > -1185 && z < -815) assert.ok(!sim.blocked(x, z, 0.15), `${x},${z}`)
+    if (x > 560 && x < 900 && z > -1185 && z < -815) {
+      assert.ok(!sim.blocked(x, z, 0.15), `${x},${z}`)
+      assert.ok(!onBuses(x, z) || islands.some((p) => inside(x, z, p)), `among the buses ${x},${z}`)
+    }
 })

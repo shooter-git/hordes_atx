@@ -11,7 +11,7 @@ import { flagpole } from './flags'
 import { inside } from './siteFrame'
 import { facing, tint } from './uptownKit'
 import type { Planting } from './trees'
-import { areas, booths, bronzes, gems, globes, islands, masts, plantBeds, strips, type Paving } from './groundsPlan'
+import { areas, bars, booths, bronzes, gems, globes, islands, masts, plantBeds, strips, type Paving } from './groundsPlan'
 
 // Paving, beds, islands, lamps, flags and bronzes round Memorial Stadium.
 type Work = (g: Batch, ground: Ground, near: boolean, bare: Ground) => void
@@ -28,7 +28,7 @@ const roll = (k: string) => {
 
 /** Tones, height above the ground, and the size of the slabs. */
 const looks: Record<Paving | 'track' | 'brick', [number[], number, number]> = {
-  tar: [[0xb0adaa], 0.07, 0],
+  tar: [[0xededef], 0.05, 0],
   slab: [[0xb4aea1, 0xaca698, 0xbbb5a7], 0.078, 1],
   stone: [[0xb5a893, 0xaea18c, 0xbbae99], 0.082, 1],
   drive: [[0xb9b9b5, 0xb2b2ae], 0.086, 0.8],
@@ -260,6 +260,13 @@ export function groundsWorks(file: File, lay: Lay) {
           at = (s: number, t: number): V => [a + s - 0.18 * t, bare(a + s - 0.18 * t, b + t) + 0.125, b + t]
         for (const t of [0, 2.1]) g.quad(at(-0.05, t), at(-0.05, t + 2.1), at(0.05, t + 2.1), at(0.05, t), 0xc7c3af)
       })
+  for (let i = 0; i < bars.length; i += 2) {
+    const [a, b] = [bars[i], bars[i + 1]]
+    file(...middle([a, b]), (g, _, near, bare) => {
+      if (!near) return
+      for (const q of band([a, middle([a, b]), b], 0.6)) g.quad(...(q.reverse().map(([x, z]) => [x, bare(x, z) + 0.112, z]) as [V, V, V, V]), 0xb9b7ae)
+    })
+  }
   // The booths' low roofs of dark red.
   for (const [x, z, l, w, turn] of booths)
     file(x, z, (g, _, near, bare) => {

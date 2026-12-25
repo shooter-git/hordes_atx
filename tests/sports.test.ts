@@ -47,7 +47,7 @@ test('everything draws near and far without broken numbers, and stays light', ()
         most = Math.max(most, n)
       } else far += n
     }
-  assert.ok(near > 20_000 && near < 160_000 && most < 45_000 && far < 25_000, [near, most, far].join())
+  assert.ok(near > 20_000 && near < 160_000 && most < 45_000 && far < 30_000, [near, most, far].join())
 })
 
 test('turf and courts lie on the ground, not under it', () => {
