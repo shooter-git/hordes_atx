@@ -142,9 +142,9 @@ export function generic(s: Stage, style: Style, skip?: (i: number) => boolean) {
     { look } = style
   const street = new Set(fronts(b))
   const front = [...street].sort((i, j) => edgeFace(s.g, ring, j).length - edgeFace(s.g, ring, i).length)[0] ?? longest(ring)
-  const walls = (p: Point[], base: number | null, top: number, band?: number, own = style) => {
+  const walls = (p: Point[], base: number | null, top: number, band?: number, own = style, hidden?: (i: number) => boolean) => {
     for (let i = 0; i < p.length; i++) {
-      if (base === null && skip?.(i)) continue
+      if (base === null && skip?.(i) || hidden?.(i)) continue
       rise(s, edgeFace(s.g, p, i), own, base, top, (s.seed + i * 37) % 4000, base === null && !skip && street.has(i), band)
     }
   }
@@ -200,15 +200,23 @@ export function generic(s: Stage, style: Style, skip?: (i: number) => boolean) {
     // Small raised blocks are plant screens and stair heads. Taller slim
     // wings are part of the building, except the stair towers of garages.
     const size = Math.abs(area(q)) / 2
+    // Nothing shows along an edge that another level covers.
+    const hidden = (j: number) => {
+      const f = edgeFace(s.g, q, j)
+      return i > 0 && f.length > 0.3 && [0.08, 0.5, 0.92].every((t) => {
+        const [x, , z] = f.at(t * f.length, 0, 0.25)
+        return plates.some(([o, , h], k) => k && k !== i && h > top - 0.15 && inside([x, z], o))
+      })
+    }
     if (i && (top - base! < 2.6 || (size < 90 && (top - base! < 10 || style.kind === 'garage')))) {
-      for (let j = 0; j < q.length; j++) skin(edgeFace(s.g, q, j), look.clad === 'plain' ? 'plain' : look.clad, tint(look.paint, 0.94), 0, edgeFace(s.g, q, j).length, base!, top + 0.12)
-      flatRoof(s, q, top, { ...look, parapet: 0.12 }, false)
+      for (let j = 0; j < q.length; j++) if (!hidden(j)) skin(edgeFace(s.g, q, j), look.clad === 'plain' ? 'plain' : look.clad, tint(look.paint, 0.94), 0, edgeFace(s.g, q, j).length, base!, top + 0.12)
+      flatRoof(s, q, top, { ...look, parapet: 0.12 }, false, hidden)
       return
     }
     const own = style.tier?.(top) ?? style,
       lip = own.look.parapet ?? 0.7
-    walls(q, base, top + lip, own.kind === 'garage' ? 0 : lip + 0.25, own)
-    flatRoof(s, q, top, own.look, own.kind !== 'garage' && !hasStair(b.id))
+    walls(q, base, top + lip, own.kind === 'garage' ? 0 : lip + 0.25, own, hidden)
+    flatRoof(s, q, top, own.look, own.kind !== 'garage' && !hasStair(b.id), hidden)
   })
   door(plates[0][2])
 }

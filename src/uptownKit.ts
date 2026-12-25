@@ -248,14 +248,14 @@ export function balcony(f: Face, t: number, T: number, y: number, slab: number, 
 }
 
 /** A flat roof at its surveyed height behind a parapet, with a coping and scattered plant. */
-export function flatRoof(s: Stage, ring: Point[], Y: number, look: Look, plant = true) {
+export function flatRoof(s: Stage, ring: Point[], Y: number, look: Look, plant = true, hidden?: (i: number) => boolean) {
   const lip = look.parapet ?? 0.7,
     top = Y + lip
   s.g.cap(ring, Y, look.roof && !look.tile ? look.roof : 0x9a958b)
   if (!s.near) return
   for (let i = 0; i < ring.length; i++) {
     const f = edgeFace(s.g, ring, i)
-    if (f.length < 0.8) continue
+    if (f.length < 0.8 || hidden?.(i)) continue
     const out = look.brim ?? 0.07
     ledge(f, look.trim, -out, f.length + out, top - (look.brim ? 0.42 : 0.16), top + 0.04, out, -0.34)
     if (lip > 0.3) s.g.quad(f.at(0, Y, -0.34), f.at(f.length, Y, -0.34), f.at(f.length, top, -0.34), f.at(0, top, -0.34), tint(look.paint, 0.8))

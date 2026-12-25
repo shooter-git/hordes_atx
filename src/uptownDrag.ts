@@ -5,7 +5,7 @@ import { lettering } from './rioLetters'
 import { uptownPlates, within } from './uptownPlan'
 import { generic } from './uptown'
 import { styleOf } from './uptownLooks'
-import { edgeFace, facing, footing, ledge, openings, pane, post, shops, skin, slope, tint, type Clad, type Look, type Stage } from './uptownKit'
+import { edgeFace, facing, flatRoof, footing, ledge, openings, pane, post, shops, skin, slope, tint, type Clad, type Look, type Stage } from './uptownKit'
 import { outline } from './uptownSites'
 import { patch } from './eastAvenueGround'
 
@@ -197,7 +197,7 @@ function mural(s: Stage, f: Face, y: number, Y: number) {
     for (let k = 0; k < n; k++) {
       const a = (k / n) * 0.96 + 0.02,
         b = ((k + 1) / n) * 0.96 + 0.02
-      g.quad(f.at(a * L, y, d + 0.01 + r * 0.008), f.at(b * L, y, d + 0.01 + r * 0.008), f.at(b * L, y + h(b * 6), d + 0.01 + r * 0.008), f.at(a * L, y + h(a * 6), d + 0.01 + r * 0.008), c)
+      g.quad(f.at(a * L, y, d + 0.01 + r * 0.008), f.at(b * L, y, d + 0.01 + r * 0.008), f.at(b * L, y + h(b * 3), d + 0.01 + r * 0.008), f.at(a * L, y + h(a * 3), d + 0.01 + r * 0.008), c)
     }
   }
   const sx = L * 0.68,
@@ -214,10 +214,10 @@ function mural(s: Stage, f: Face, y: number, Y: number) {
   g.vertex(...f.at(sx, sy, d + 0.008), paint[2])
   for (let k = 0; k <= 20; k++) g.vertex(...f.at(sx + R * Math.cos((k * Math.PI) / 10), sy + R * Math.sin((k * Math.PI) / 10), d + 0.008), paint[2])
   for (let k = 1; k <= 20; k++) g.idx.push(i, i + k, i + k + 1)
-  for (let k = 0; k < 6; k++) {
-    const x = L * (0.16 + 0.07 * k),
+  for (let k = 0; k < 4; k++) {
+    const x = L * (0.1 + 0.11 * k),
       h = y + H * (0.78 + 0.09 * Math.sin(k * 2.1))
-    for (const p of [-1, 1]) g.quad(f.at(x, h, d + 0.05), f.at(x + p * 0.5, h + 0.3, d + 0.05), f.at(x + p * 0.55, h + 0.24, d + 0.05), f.at(x, h - 0.09, d + 0.05), 0x23282b)
+    for (const p of [-1, 1]) g.quad(f.at(x, h, d + 0.05), f.at(x + p * 0.22, h + 0.13, d + 0.05), f.at(x + p * 0.25, h + 0.1, d + 0.05), f.at(x, h - 0.05, d + 0.05), 0x23282b)
   }
 }
 export const drag: Record<string, Model> = Object.fromEntries(
@@ -255,13 +255,17 @@ const checks: Point[][] = [
 ]
 drag['now-21'] = {
   exterior(s) {
-    generic(s, styleOf(s.b))
-    const { g, ground } = s
+    const { g, ground } = s,
+      { look } = styleOf(s.b),
+      ring = facing(s.b.p),
+      Y = uptownPlates(s.b)[0][2],
+      walls = ring.map((_, i) => edgeFace(g, ring, i))
+    for (const f of walls) skin(f, look.clad, look.paint, 0, f.length, slope(s, f)[0] - 0.6, Y)
+    flatRoof(s, ring, Y, look, false)
     for (const q of floors) patch(g, ground, q, (i, j) => tint(0xa29b8f, 0.94 + ((i * 7 + j * 5) % 4) * 0.03), 0.06)
     if (s.near) for (const q of checks) patch(g, ground, q, (i, j) => ((i + j) % 2 ? 0x34332f : 0xcfcabd), 0.08, 0.6)
     // The painted side faces 21st Street, to the south.
-    const ring = facing(s.b.p),
-      f = ring.map((_, i) => edgeFace(g, ring, i)).find((f) => f.length > 3 && f.at(0, 0, 1)[2] > f.at(0, 0, 0)[2])!
-    mural(s, f, slope(s, f)[1] + 0.25, uptownPlates(s.b)[0][2])
+    const f = walls.find((f) => f.length > 3 && f.at(0, 0, 1)[2] > f.at(0, 0, 0)[2])!
+    mural(s, f, slope(s, f)[1] + 0.25, Y)
   },
 }

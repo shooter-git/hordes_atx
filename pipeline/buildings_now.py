@@ -29,7 +29,10 @@ from pathlib import Path
 
 import numpy as np
 import shapely as sh
+from affine import Affine
+from rasterio import features
 from scipy import ndimage as nd
+from shapely import affinity
 from shapely.geometry import Polygon, box
 
 import uptown
@@ -194,15 +197,71 @@ def turrets(outline, sample, model, angle):
     return rows
 
 
+def halves(shape):
+    """A shape without its holes: cut in two through each one."""
+    for part in uptown.polygons(shape):
+        if not part.interiors:
+            yield part
+            continue
+        a, b, c, d = part.bounds
+        x = Polygon(part.interiors[0]).centroid.x
+        yield from halves(part.intersection(box(a - 1, b - 1, x, d + 1)))
+        yield from halves(part.intersection(box(x, b - 1, c + 1, d + 1)))
+
+
+def courts(outline, sample, angle):
+    """Flat levels as uptown.levels has them, but with courtyards left open and
+    roofs that stop short of the outer wall left there."""
+    x, z, inside, _, full, _ = sample
+    values = full[inside]
+    count, edges = np.histogram(values, np.arange(np.floor(values.min()) - 1, values.max() + 2, 0.5))
+    count = np.convolve(count, [0.5, 1, 0.5], "same")
+    peaks = []
+    for i in np.argsort(-count):
+        if count[i] < max(60, 0.02 * inside.sum()):
+            break
+        if all(abs(edges[i] + 0.25 - p) > 2.2 for p in peaks):
+            peaks.append(edges[i] + 0.25)
+    peaks = np.array(sorted(peaks) or [float(np.median(values))])
+    label = nd.median_filter(np.abs(full[..., None] - peaks).argmin(-1), 9)
+    pivot = outline.centroid
+    turn = lambda shape, by: affinity.rotate(shape, by, origin=pivot, use_radians=True)
+    local = turn(outline, -angle)
+    outside = box(*local.buffer(20).bounds).difference(local)
+    first = inside & (label == 0)
+    rows = [[float(np.median(full[first])) if first.any() else float(peaks[0]), None]]
+    grid = Affine(cell, 0, x[0, 0] - cell / 2, 0, cell, z[0, 0] - cell / 2)
+    for k in range(1, len(peaks)):
+        zones, n = nd.label(nd.binary_opening(inside & (label >= k), iterations=2))
+        for t in range(1, n + 1):
+            zone = zones == t
+            own = zone & (label == k)
+            if zone.sum() * cell**2 < 22 or own.sum() * cell**2 < 12:
+                continue
+            shapes = [s["coordinates"] for s, _ in features.shapes(zone.astype(np.uint8), mask=zone, transform=grid)]
+            edge, *holes = max(shapes, key=lambda c: Polygon(c[0]).area)
+            ring = uptown.square(turn(Polygon(edge), -angle))
+            for hole in holes:
+                if Polygon(hole).area > 25:
+                    ring = ring.difference(uptown.square(turn(Polygon(hole), -angle)))
+            ring = ring.union(outside).buffer(0.6, join_style=2).buffer(-0.6, join_style=2).intersection(local)
+            for part in halves(ring):
+                rows.append([float(np.median(full[own])), list(turn(part.simplify(0.25), angle).exterior.coords)[:-1]])
+    return rows
+
+
 def tidy(levels, outline):
     """Outlines that do not cross themselves, without spikes, slivers or specks."""
     least = max(20, 0.006 * outline.area)
+    whole = sh.set_precision(outline, 0.01).buffer(0)
+    fine = min(0.9, max(0.45, math.sqrt(outline.area) / 110))
     out = []
     for h, ring in levels:
         if ring is None:
             out.append([h, None])
             continue
-        shape = sh.make_valid(Polygon(ring)).buffer(-0.7, join_style="mitre").buffer(0.7, join_style="mitre").intersection(outline).simplify(0.45)
+        shape = sh.make_valid(Polygon(ring)).buffer(-0.7, join_style="mitre").buffer(0.7, join_style="mitre")
+        shape = sh.intersection(sh.union_all(uptown.polygons(sh.make_valid(shape))), whole, grid_size=0.01).simplify(fine)
         for part in getattr(shape, "geoms", [shape]):
             if part.geom_type != "Polygon" or part.area < least:
                 continue
@@ -234,9 +293,11 @@ def fit(outline, sample, y):
     """The simplest of flat levels, wings, and wings with towers that suits the scan."""
     x, z, inside, _, full, _ = sample
     angle = uptown.heading(outline)
-    worst = lambda model: float(np.minimum(np.abs(model - full)[inside], 9).mean())
-    flat = uptown.levels(outline, sample, angle)
-    best = ({"t": flat}, worst(raster(flat, outline, x, z)) + 0.02 * len(flat))
+    worst = lambda model: float(np.minimum(np.abs(model - full)[inside], 40).mean())
+    price = lambda flat: worst(raster(flat, outline, x, z)) + 0.02 * len(flat)
+    corners = lambda flat: sum(len(ring) for _, ring in flat if ring)
+    flat = min((read(outline, sample, angle) for read in (uptown.levels, courts)), key=lambda flat: price(flat) + 0.002 * corners(flat))
+    best = ({"t": flat}, price(flat))
     dz, dx = np.gradient(nd.uniform_filter(full, 5), cell)
     slope = np.hypot(dx, dz)
     inner = nd.binary_erosion(inside, iterations=3)
@@ -338,7 +399,7 @@ def main():
         rows[key] = row
     for row in rows.values():
         for part in ("t", "u"):
-            row[part] = [[round(h, 1), ring and [[round(a, 1), round(b, 1)] for a, b in ring]] for h, ring in row.get(part, [])]
+            row[part] = [[round(h, 1), ring and [[round(a, 1) + 0.0, round(b, 1) + 0.0] for a, b in ring]] for h, ring in row.get(part, [])]
             if not row[part]:
                 del row[part]
         if "r" in row:
