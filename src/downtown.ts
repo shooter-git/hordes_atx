@@ -21,7 +21,7 @@ import {westEighthSigns,westEighthSignPosts} from './westEighthSigns'
 import {westNinthSigns,westNinthSignPosts} from './westNinthSigns'
 import { isWaterloo, waterlooPosts } from './waterlooPlan'
 import { isRaineyRow, raineyRowPosts } from './raineyRowPlan'
-import { cornerId as sixthCorner, eastSixthPosts, isEastSixth } from './eastSixthPlan'
+import { eastSixthPosts, isEastSixth } from './eastSixthPlan'
 import {westSixthHillStripes} from './westSixthHillStreet'
 import {westSeventhHillStripes} from './westSeventhHillStreet'
 import {westEighthStripes} from './westEighthStreet'
@@ -94,8 +94,6 @@ import {firstRampGround} from './firstRampPlan'
 import {secondLot,secondLotRoad} from './secondLot'
 import {secondArrival,secondArrivalRoad} from './secondArrival'
 import {secondWalk} from './secondWalk'
-import {austonian} from './secondWestPlan'
-import {frostId} from './fourthEastPlan'
 import { thirdWalk } from './thirdWalk'
 import {thirdRefuges,thirdWorks} from "./thirdPaving"
 import { fourthWalk,bicycleDocks } from './fourthWalk'
@@ -169,7 +167,6 @@ import { dobieGarage, perimeter } from './mulvaPlan'
 import { mulvaHall } from './mulvaHall'
 import { cityLamps, signLamps } from './signArt'
 import { convention, conventionWorks, constructionCut, worksiteFloor } from './works'
-import { plant } from './roofPlan'
 import { setbacks, steppedBuilding } from './setbacks'
 import { campusTrees, refineCampus, isHall } from './hallsPlan'
 import { uptownTrees } from './uptownTrees'
@@ -2192,24 +2189,15 @@ export class Downtown extends T.Group {
     g.add(grove(c.trees, this.below))
     yield
     for (const room of this.rooms) {
-      if (!plainDoor(room)) continue
-      const { door: p } = room
-      if (Math.abs(p.x - c.x) >= size / 2 || Math.abs(p.z - c.z) >= size / 2) continue
-      const angle = Math.atan2(p.x - room.x, p.z - room.z)
-      // The far view of it: close by, src/render.ts stands the modelled one round this.
-      extra.box(0x3b4448, p.x, p.y + 1.61, p.z, 2.5, 3.1, 0.06, angle)
+      const p = room.front
+      if (!p || Math.abs(p.x - c.x) >= size / 2 || Math.abs(p.z - c.z) >= size / 2) continue
+      // The far view of it: close by, src/render.ts hangs the modelled one round this.
+      const nx = Math.sin(p.yaw),
+        nz = Math.cos(p.yaw)
+      extra.box(0x3b4448, p.x - 0.17 * nx, p.y + 1.61, p.z - 0.17 * nz, 2.5, 3.1, 0.4, p.yaw)
       for (const s of [-1, 1])
-        extra.box(
-          0x91a5a0,
-          p.x + s * 0.62 * Math.cos(angle),
-          p.y + 1.98,
-          p.z - s * 0.62 * Math.sin(angle),
-          1.07,
-          1.8,
-          0.08,
-          angle
-        )
-      extra.box(0xd87a34, p.x, p.y + 3.31, p.z, 3.0, 0.12, 1.5, angle)
+        extra.box(0x91a5a0, p.x + s * 0.62 * nz, p.y + 1.98, p.z - s * 0.62 * nx, 1.07, 1.8, 0.08, p.yaw)
+      extra.box(0xd87a34, p.x + 0.41 * nx, p.y + 3.31, p.z + 0.41 * nz, 3.0, 0.12, 0.76, p.yaw)
     }
     if(sites.length){
       openParking(extra,sites,this.ground)
@@ -2229,11 +2217,5 @@ export class Downtown extends T.Group {
     return g
   }
 }
-
-/** Whether a building is entered by the free-standing door in front of it. The
- * others have glass entrances or a portico of their own, with the interactive
- * point on the walk before them. */
-export const plainDoor = (room: { id: string; name: string }) =>
-  ![austonian, frostId, '466199', sixthCorner, countyGarage, civicBlock, plant].includes(room.id) && room.name !== 'capitol'
 
 export { asphalt, concrete, earth, facade }

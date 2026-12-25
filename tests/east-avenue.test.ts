@@ -8,7 +8,7 @@ import { streetSheet } from '../src/streetSheets'
 import { uptownDisplays, uptownExterior } from '../src/uptown'
 import { styleOf } from '../src/uptownLooks'
 import { uptownPlates, within } from '../src/uptownPlan'
-import { beyond, canopies, pumpColumns, strip } from '../src/eastAvenuePlan'
+import { beyond, boothId, canopies, pumpColumns, strip } from '../src/eastAvenuePlan'
 import { avenueLevel, levels, refinedCells, avenueTerrain, isRefined } from '../src/eastAvenueLevel'
 import { avenuePosts, graveRows, lotCells, lotSheets, roadsideWorks, site, wallRows } from '../src/eastAvenueGround'
 import { parkingPoint, parkingSites } from '../src/parkingSites'
@@ -69,7 +69,7 @@ test('cars drive under the pump canopies and stop at their columns', () => {
     const b = blocks.find((q) => q.id === id)!
     const [deck, ...columns] = uptownPlates(b)
     assert.ok(deck[1]! - strip[id].y > 3.4, id)
-    assert.equal(columns.length, pumpColumns(b).length)
+    assert.equal(columns.length, pumpColumns(b).length + +(id === boothId))
   }
 })
 

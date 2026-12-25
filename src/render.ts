@@ -24,7 +24,7 @@ import {
   ToneMappingEffect,
   ToneMappingMode,
 } from 'postprocessing'
-import { Downtown, night, plainDoor, surfaces, asphalt, concrete, earth } from './downtown'
+import { Downtown, night, surfaces, asphalt, concrete, earth } from './downtown'
 import { GorgerBody, loadGorger } from './gorger'
 import { Horde } from './horde'
 import { handheld } from './device'
@@ -456,10 +456,10 @@ export class GameView {
     }
     // Close by, the way into a building is more than the shape in the street's mesh.
     for (const a of p.inside ? [] : sim.access) {
-      if (dist(a.door, p) > 120 || !plainDoor(a)) continue
+      if (!a.front || dist(a.front, p) > 120) continue
       const o = prop('door' + a.id, streetEntrance)
-      o.position.set(a.door.x, a.door.y, a.door.z)
-      o.rotation.y = Math.atan2(a.door.x - a.x, a.door.z - a.z)
+      o.position.set(a.front.x, a.front.y, a.front.z)
+      o.rotation.y = a.front.yaw
     }
     // Mariachi speakers playing where they landed, bouncing to the beat.
     for (const a of sim.state.speakers ?? []) {

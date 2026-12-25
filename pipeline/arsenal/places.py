@@ -39,10 +39,11 @@ def supply_crate():
         pipe(0xcdbb8f, 'cloth', [(s * 448, 300, -90), (s * 480, 262, -76), (s * 488, 246, 0), (s * 480, 262, 76), (s * 448, 300, 90)], 13, 10, 5)
         # A stencilled panel on each long side.
         with at(0, 0, 0, ry=0 if s > 0 else pi):
+            # Between the belts, and proud of the ribs.
             with at(0, 208, 0):
-                flat(plate(0xe2d9b4, 'paint', rounded(248, 130, 8, 3), 274.5, 276, 0, 'z'))
-                print_(0x2a2c1f, 'M249 AMMO', 0, 24, 276.6, 39, 1, 'paint', axis='z')
-                print_(0x8c2418, '800 RDS LINKED', 0, -34, 276.6, 25, 1, 'paint', axis='z')
+                flat(plate(0xe2d9b4, 'paint', rounded(236, 130, 8, 3), 274.5, 290, 0, 'z'))
+                print_(0x2a2c1f, 'M249 AMMO', 0, 24, 290.6, 34, 1, 'paint', axis='z')
+                print_(0x8c2418, '800 RDS LINKED', 0, -34, 290.6, 21, 1, 'paint', axis='z')
     # Two webbing belts right round, and the riser ring they meet at.
     for x in (-150, 150):
         strap([(x, 50, 292), (x, 300, 294), (x, 440, 294), (x, 474, 262), (x, 476, 0), (x, 474, -262), (x, 440, -294), (x, 300, -294), (x, 50, -292)], 48, 5, 0x3c4042)
@@ -190,7 +191,8 @@ def charger():
                 print_(0x9fe6c0, '63V 90A', 0, -26, 10.4, 24, 1, 'paint', axis='z')
                 for name, c in (('on', 0x55f08a), ('off', 0xff3a28)):
                     with layer(name):
-                        plate(c, 'glow', rounded(210, 34, 14, 5), 8, 14, 0, 'z')
+                        with at(0, -66, 0):
+                            plate(c, 'glow', rounded(210, 16, 7, 5), 8, 14, 0, 'z')
                         with at(0, 170, 0):
                             plate(c, 'glow', rounded(210, 60, 18, 5), 8, 15, 0, 'z')
             for k in range(3):
@@ -218,73 +220,74 @@ def charger():
 def entrance():
     """The door to a building whose rooms are elsewhere: a free-standing portal of
     glazed double doors, 2.6 m wide and 3.22 high, under an orange canopy. The
-    street is toward +z; the back is the same, as people walk round it."""
+    wall it hangs on is at z 0 and the street toward +z; the frame runs 0.4 m
+    back into the building, so that no gap shows where a wall is uneven."""
     frame_, dark_, coral = 0x565d61, 0x24292c, 0xd87a34
     with dusty(lambda x, y, z: .55 * step(420, 0, y)):
-        plate(0x8d8f8c, 'concrete', rounded(2720, 620, 30, 3), 0, 34, 6, 'y', segments=2).fine = 90
+        with at(0, 0, 5):
+            plate(0x8d8f8c, 'concrete', rounded(2720, 810, 30, 3), 0, 34, 6, 'y', segments=2).fine = 90
         for s in (-1, 1):
-            block(frame_, 'steel', s * 1240, 1627, 0, 150, 3186, 300, 8, 2).grain = 'y'
-            block(dark_, 'steel', s * 1240, 170, 0, 162, 270, 312, 6, 2)
-        block(frame_, 'steel', 0, 3130, 0, 2620, 190, 300, 8, 2).grain = 'x'
-        block(frame_, 'steel', 0, 2440, 0, 2340, 90, 210, 5, 2).grain = 'x'
-        block(0xa7acae, 'galvanised', 0, 42, 0, 2330, 16, 210, 4)
+            block(frame_, 'steel', s * 1240, 1627, -125, 150, 3186, 550, 8, 2).grain = 'y'
+            block(dark_, 'steel', s * 1240, 170, -122, 162, 270, 556, 6, 2)
+        block(frame_, 'steel', 0, 3130, -125, 2620, 190, 550, 8, 2).grain = 'x'
+        block(frame_, 'steel', 0, 2440, 52, 2340, 90, 106, 5, 2).grain = 'x'
+        block(0xa7acae, 'galvanised', 0, 42, 52, 2330, 16, 106, 4)
     if not low():
-        for k in range(9):
-            block(0x5f6568, 'galvanised', 0, 51, -80 + k * 20, 2320, 3, 7, 1)
-    for f in (0, 1):
-        with at(ry=pi * f):
-            # The transom, with its lit sign.
-            plate(0x1a2529, 'enamel', [(-1160, 2486), (1160, 2486), (1160, 3034), (-1160, 3034)], 60, 72, 1, 'z').fine = 90
-            with at(0, 2760, 74):
-                plate(dark_, 'enamel', rounded(1500, 330, 30, 5), 0, 46, 8, 'z', segments=2)
-                plate(0xffe9bd, 'glow', rounded(1450, 280, 20, 5), 46, 47, 0, 'z')
-                print_(0x20272a, 'ENTRANCE', 0, 0, 48, 176, 1, 'paint', .19, axis='z')
-            for s in (-1, 1):
-                with at(s * 583, 0, 0):
-                    # One leaf: stiles and rails round two panes.
-                    for x in (-541, 541):
-                        block(dark_, 'steel', x, 1222, 60, 84, 2340, 58, 5, 2)
-                    for y, h in ((190, 276), (1010, 90), (2340, 104)):
-                        block(dark_, 'steel', 0, y, 60, 1000, h, 54, 5, 2)
-                    block(0xa7acae, 'bright', 0, 190, 90, 940, 230, 4, 1)
-                    for lo_, hi_ in ((330, 966), (1054, 2290)):
-                        # What shows through it: a lit ceiling far in, a dim floor.
-                        g_ = plate(0x31434a, 'enamel', [(-500, lo_), (500, lo_), (500, hi_), (-500, hi_)], 50, 62, 0, 'z')
-                        g_.fine = 70
-                        tint(g_, lambda x, y, z: mix(mix(0x1d2628, 0x3c4a4c, step(300, 1200, y)), 0xc9b98e, .75 * step(1560, 1700, y) * step(2060, 1900, y) * step(.35, .65, .5 + .5 * sin(x * .0125 + 1))))
-                    # The pull: a long bright bar on two standoffs.
-                    X = -s * 420
-                    lathe(0xc9cdce, 'bright', [(820, 14), (824, 18), (1636, 18), (1640, 14)], 'y', 18, x=X, z=150)
-                    for y in (900, 1560):
-                        bar(0xc9cdce, 'bright', (X, y, 86), (X, y, 150), 10, 12)
-                        lathe(0xc9cdce, 'bright', [(86, 22), (94, 20)], 'z', 16, x=X, y=y)
-                    if not low():
-                        for y in (240, 1222, 2210):
-                            lathe(0xa7acae, 'steel', [(y - 70, 13), (y + 70, 13)], 'y', 14, x=s * 588, z=94)
-                        block(0x9aa0a2, 'enamel', s * 300, 2350, 104, 330, 62, 44, 8, 2)
-                        bar(0x9aa0a2, 'steel', (s * 180, 2384, 118), (s * -40, 2420, 150), 8, 8)
+        for k in range(5):
+            block(0x5f6568, 'galvanised', 0, 51, 12 + k * 20, 2320, 3, 7, 1)
+    # The transom, with its lit sign.
+    plate(0x1a2529, 'enamel', [(-1160, 2486), (1160, 2486), (1160, 3034), (-1160, 3034)], 60, 72, 1, 'z').fine = 90
+    with at(0, 2760, 74):
+        plate(dark_, 'enamel', rounded(1500, 330, 30, 5), 0, 46, 8, 'z', segments=2)
+        plate(0xffe9bd, 'glow', rounded(1450, 280, 20, 5), 46, 47, 0, 'z')
+        print_(0x20272a, 'ENTRANCE', 0, 0, 48, 176, 1, 'paint', .19, axis='z')
+    for s in (-1, 1):
+        with at(s * 583, 0, 0):
+            # One leaf: stiles and rails round two panes.
+            for x in (-541, 541):
+                block(dark_, 'steel', x, 1222, 60, 84, 2340, 58, 5, 2)
+            for y, h in ((190, 276), (1010, 90), (2340, 104)):
+                block(dark_, 'steel', 0, y, 60, 1000, h, 54, 5, 2)
+            block(0xa7acae, 'bright', 0, 190, 90, 940, 230, 4, 1)
+            for lo_, hi_ in ((330, 966), (1054, 2290)):
+                # What shows through it: a lit ceiling far in, a dim floor.
+                g_ = plate(0x31434a, 'enamel', [(-500, lo_), (500, lo_), (500, hi_), (-500, hi_)], 50, 62, 0, 'z')
+                g_.fine = 70
+                tint(g_, lambda x, y, z: mix(mix(0x1d2628, 0x3c4a4c, step(300, 1200, y)), 0xc9b98e, .75 * step(1560, 1700, y) * step(2060, 1900, y) * step(.35, .65, .5 + .5 * sin(x * .0125 + 1))))
+            # The pull: a long bright bar on two standoffs.
+            X = -s * 420
+            lathe(0xc9cdce, 'bright', [(820, 14), (824, 18), (1636, 18), (1640, 14)], 'y', 18, x=X, z=150)
+            for y in (900, 1560):
+                bar(0xc9cdce, 'bright', (X, y, 86), (X, y, 150), 10, 12)
+                lathe(0xc9cdce, 'bright', [(86, 22), (94, 20)], 'z', 16, x=X, y=y)
             if not low():
-                # A paper notice and the opening hours.
-                with at(-560, 1430, 63.5, rz=.03):
-                    flat(plate(0xe9e2cc, 'paper', rounded(300, 400, 4, 2), 0, 1.5, 0, 'z'))
-                    print_(0xa8281c, 'SAFE', 0, 110, 2, 78, 1, 'paper', axis='z')
-                    print_(0xa8281c, 'INSIDE', 0, 10, 2, 60, 1, 'paper', axis='z')
-                    print_(0x2b2e30, 'KEEP SHUT', 0, -96, 2, 38, 1, 'paper', axis='z')
-                with at(700, 1500, 63.5):
-                    print_(0xe8e4d8, 'OPEN', 0, 60, 0, 60, 1, 'paint', axis='z')
-                    print_(0xe8e4d8, '24 HOURS', 0, -20, 0, 42, 1, 'paint', axis='z')
+                for y in (240, 1222, 2210):
+                    lathe(0xa7acae, 'steel', [(y - 70, 13), (y + 70, 13)], 'y', 14, x=s * 588, z=94)
+                block(0x9aa0a2, 'enamel', s * 300, 2350, 104, 330, 62, 44, 8, 2)
+                bar(0x9aa0a2, 'steel', (s * 180, 2384, 118), (s * -40, 2420, 150), 8, 8)
+    if not low():
+        # A paper notice and the opening hours.
+        with at(-560, 1430, 63.5, rz=.03):
+            flat(plate(0xe9e2cc, 'paper', rounded(300, 400, 4, 2), 0, 1.5, 0, 'z'))
+            print_(0xa8281c, 'SAFE', 0, 110, 2, 78, 1, 'paper', axis='z')
+            print_(0xa8281c, 'INSIDE', 0, 10, 2, 60, 1, 'paper', axis='z')
+            print_(0x2b2e30, 'KEEP SHUT', 0, -96, 2, 38, 1, 'paper', axis='z')
+        with at(700, 1500, 63.5):
+            print_(0xe8e4d8, 'OPEN', 0, 60, 0, 60, 1, 'paint', axis='z')
+            print_(0xe8e4d8, '24 HOURS', 0, -20, 0, 42, 1, 'paint', axis='z')
     # The canopy: a folded steel tray on two brackets, lamps let into its underside.
     with dusty(lambda x, y, z: .4 * step(3340, 3390, y)):
-        plate(coral, 'enamel', rounded(3140, 1640, 24, 4), 3232, 3400, 8, 'y', segments=2).fine = 90
-        plate(mix(coral, 0, .35), 'enamel', rounded(3060, 1560, 14, 3), 3398, 3402, 0, 'y').fine = 160
-    plate(0xe9e4d6, 'enamel', rounded(3040, 1540, 14, 3), 3226, 3234, 0, 'y').fine = 120
+        with at(0, 0, 210):
+            plate(coral, 'enamel', rounded(3140, 1220, 24, 4), 3232, 3400, 8, 'y', segments=2).fine = 90
+            plate(mix(coral, 0, .35), 'enamel', rounded(3060, 1140, 14, 3), 3398, 3402, 0, 'y').fine = 160
+    with at(0, 0, 210):
+        plate(0xe9e4d6, 'enamel', rounded(3040, 1120, 14, 3), 3226, 3234, 0, 'y').fine = 120
     for x in (-900, 0, 900):
-        for z in (-500, 500):
+        for z in (500,):
             lathe(0xc9cdce, 'bright', [(3214, 70), (3218, 82), (3228, 84)], 'y', 24, x=x, z=z)
             lathe(0xfff0cc, 'glow', [(3216, 3), (3217, 66), (3222, 68)], 'y', 22, x=x, z=z)
     for s in (-1, 1):
-        for z in (-1, 1):
-            plate(frame_, 'steel', [(z * 150, 2960), (z * 150, 3230), (z * 640, 3230), (z * 610, 3200)], *sorted((s * 1215, s * 1235)), 3, segments=2)
+        plate(frame_, 'steel', [(150, 2960), (150, 3230), (640, 3230), (610, 3200)], *sorted((s * 1215, s * 1235)), 3, segments=2)
 
 
 items = tidy({'Mariachi speaker': mariachi}) | tidy({'Supply crate': supply_crate}, step=60) | tidy({'Charging pad': charger, 'Street entrance': entrance}, step=300, clean=('enamel', 'steel', 'galvanised', 'bright', 'polymer', 'concrete'))

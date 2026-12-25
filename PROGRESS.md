@@ -2,8 +2,9 @@
 
 ## Upgrade kits, aircraft and entrances
 
-- Remodelled the [forty upgrade cases](docs/arsenal.md#kits-aircraft-and-street-items), the Grackle, the paramotor and everything fitted to them, the rim gun, the ammunition crate, the mariachi speaker, the charging pads and the free-standing building entrances. They load from a second file, `gear.bin`.
+- Remodelled the [forty upgrade cases](docs/arsenal.md#kits-aircraft-and-street-items), the Grackle, the paramotor and everything fitted to them, the rim gun, the ammunition crate, the mariachi speaker, the charging pads and the building entrances. They load from a second file, `gear.bin`.
 - A carried kit, battery pack or speaker now hangs from the shoulder, in the player's own view and on friends.
+- The entrances now hang on the walls of their buildings. They used to stand 1.4 m out from the outline, and many were turned away from the wall. All 71 spots were measured against the walls as drawn.
 - Painted metal no longer looks patched from a distance. All designs are original, and the look on a physical phone remains open.
 
 ## Bridges over Waller and Shoal Creek

@@ -82,7 +82,7 @@ leaves the weapons as they are. `src/arsenal.ts` opens both.
 | --- | --- |
 | `cases.py` | `Kit <id>`: one transit case for each upgrade in `src/upgrades.ts`, in its vehicle's colour, its name on both sides and the thing itself on the lid |
 | `aircraft.py` | the Grackle, the paramotor, their propellers, the M249 and everything fitted to either |
-| `places.py` | the ammunition crate, the mariachi speaker, the charging pad and the free-standing building entrance |
+| `places.py` | the ammunition crate, the mariachi speaker, the charging pad and the building entrance, which hangs on a wall |
 | `shapes.py` | parts that several of them share |
 
 The origins are where the game hangs them: `src/grackle.ts`, `src/wingModel.ts` and the table `aboard` in
@@ -92,6 +92,15 @@ that much faster.
 `src/filling.ts` swaps models in: `fill(group, make)` builds a group now and once more when the files arrive, and
 `twofold(name, far)` gives the whole item near by and its light copy beyond. A kit, battery pack or speaker that a
 player carries hangs from the left shoulder (`src/burden.ts`), so both hands stay free to shoot.
+
+Seventy-one buildings are entered by the plain orange-topped doors. The outline of a building and its walls as drawn
+differ by up to a metre or more, and awnings, porches, railings and trees stand before many of them, so each pair of
+doors has a measured spot in `src/data/entrances.json`: x, z and the heading in degrees. When a building's front is
+redrawn, move its spot with it. `bench/entrances.mjs` measures and pictures every one in the built
+game, and `tests/entrances.test.ts` checks that each hangs within reach of its building's outline
+and that a player can stand before it. The one station whose shop lies beyond the edge of the map has a pay booth
+under its canopy.
+
 `tests/gear-models.test.ts` holds all of it to its allowance and its place.
 
 ## The ammunition cache
