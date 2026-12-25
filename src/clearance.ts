@@ -1,4 +1,5 @@
 import { besideZilker } from './zilker'
+import { byViaduct, passesUnder } from './creekStreets'
 import { meetStreets, onMeeting } from './seamStreets'
 import { resolveBikeway } from './bikeway'
 import {avenue} from './avenuePlan'
@@ -44,8 +45,10 @@ const garden=avenue(-712.78,561.26)
 const center=avenue(-711.27,343.34)
 export function inLane(world: World, x: number, z: number, ownRoad?: Road) {
   const grid = cells.get(world) ?? index(world)
+  // Beneath a viaduct a street has nothing to do with the one above.
+  const level = ownRoad && byViaduct(x, z) ? passesUnder(ownRoad) : undefined
   for (const a of grid.get(key(cell(x), cell(z))) ?? []) {
-    if (a.road === ownRoad) continue
+    if (a.road === ownRoad || (level !== undefined && passesUnder(a.road) !== level)) continue
     // The four original centerlines converge inside a landscaped disk.
     if ((x-center[0])**2+(z-center[1])**2<4.2**2 && westTenthBounds(a.road))continue
     if ((x-garden[0])**2+(z-garden[1])**2<4.12**2 && westEighthBounds(a.road))continue

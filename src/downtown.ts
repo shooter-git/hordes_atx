@@ -130,7 +130,7 @@ import {crossesLanding,latticePaving,latticeClearance,replacesLattice} from './l
 import {butlerJoin, riverDisplay} from './riverSurface'
 import {riverFor} from './riverPlan'
 import { creekPatches, creekSoil, creekStreetBridges, refineCreek } from './creekStreetBridges'
-import { byCreekStreet, byRaised, keepOn, overCreek, walksBeside } from './creekStreets'
+import { byCreekStreet, byRaised, byViaduct, keepOn, overCreek, passesUnder, walksBeside } from './creekStreets'
 import { shoalCrossings } from './shoalBridges'
 import { shoalDeck } from './shoalSpans'
 import { byLamar, isLamarSpan, isLamarWalk, lamarGrade } from './lamarPlan'
@@ -775,6 +775,8 @@ export class Downtown extends T.Group {
   ground!: (x: number, z: number) => number
   // Below the street decks over Shoal Creek.
   private bank!: (x: number, z: number) => number
+  // As `ground`, but under West Fifteenth's viaduct rather than on it.
+  private below!: (x: number, z: number) => number
   private garages!: ReturnType<typeof parkingFor>
   rooms!: Access[]
   dome = new T.PointLight(0xffc589, 0, 155, 1.7)
@@ -846,6 +848,9 @@ export class Downtown extends T.Group {
     this.bank = remember(park ? (x, z) => (park.has(x, z) ? park.bare(x, z) : street(x, z)) : street)
     // North Lamar's lanes and islands stay below; its two bridges are drawn whole.
     this.ground = spans ? (x, z) => (byLamar(x, z) ? undefined : shoalDeck(x, z)) ?? this.bank(x, z) : this.bank
+    const top = this.ground
+    if (spans) this.below = (x, z) => (byViaduct(x, z) ? this.bank : top)(x, z)
+    else this.below = top
     const cell = ([x, z]: Point) => {
       const a = Math.floor(x / size),
         b = Math.floor(z / size),
@@ -994,7 +999,7 @@ export class Downtown extends T.Group {
     yield
     // Past the reach of street detail the crowns stay, as light trees.
     const stands = [...this.cells.values()].map((c) => ({ x: c.x, z: c.z, rows: c.trees.filter((t): t is FarTree => t.length === 5), near: () => !!c.details }))
-    this.far = new FarTrees(w.terrain.step === 10 ? [...stands, ...countryside()] : stands, this.ground)
+    this.far = new FarTrees(w.terrain.step === 10 ? [...stands, ...countryside()] : stands, this.below)
     // The simulation collides with exactly the trunks and posts drawn here.
     const posts: { x: number; z: number; r: number }[] = []
     for (const c of this.cells.values()) {
@@ -1089,7 +1094,7 @@ export class Downtown extends T.Group {
     yield
     // Creek crossings extend far north of the lake streaming boundary.
     // Give each its own bounding sphere and keep it outside the lake group.
-    if (w.roads.some(isCreekSpan)) this.add(...creekCrossings(), ...shoalCrossings(), lamarUnderpass(asphalt), ...creekStreetBridges((x, z) => inLane(w, x, z)))
+    if (w.roads.some(isCreekSpan)) this.add(...creekCrossings(), ...shoalCrossings(), lamarUnderpass(asphalt), ...creekStreetBridges((x, z) => inLane(w, x, z), this.bank))
     const { group, fills } = yield* terrain(w, (x, z) => grid(w, x, z))
     if (w.buildings.some((b) => b.landmark === 'capitol')) this.add(northCourt(this.ground).mesh())
     if (w.terrain.step === 10 && w.buildings.some((b) => b.id === convention)) {
@@ -1723,7 +1728,7 @@ export class Downtown extends T.Group {
         if (isMall(r)) speedway(r, mat, this.ground)
         else this.road(r, road, mat, lighting, true)
         socoApron(r, road, mat, this.ground)
-        litter(mat, r, this.ground, (x, z) => inLane(this.world, x, z, r))
+        litter(mat, r, this.under(r), (x, z) => inLane(this.world, x, z, r))
         yield
       }
     if (shells.pos.length) {
@@ -1783,7 +1788,18 @@ export class Downtown extends T.Group {
       this.revision++
     }
   }
+  /** The surface a street lies on: the one below where it runs beneath a viaduct. */
+  private under(r: Road) {
+    return this.dug && passesUnder(r) ? this.below : this.ground
+  }
   road(r: Road, paving: Batch, extra: Batch, light: Batch, mark: boolean) {
+    // Everything on a street asks for the same ground.
+    const top = this.ground
+    this.ground = this.under(r)
+    this.lay(r, paving, extra, light, mark)
+    this.ground = top
+  }
+  private lay(r: Road, paving: Batch, extra: Batch, light: Batch, mark: boolean) {
     if(isTrailBridge(r))return butlerSpan(extra, light)
     const w = r.w * 0.5
     const customPaint = mark && paintSixth(r, extra, this.ground)
@@ -1799,7 +1815,7 @@ export class Downtown extends T.Group {
         v = (Z - z) / len,
         bank = r.foot && r.bridge===undefined && (connection || (x>=-563&&x<=-490&&z>=1277&&z<1330) || byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
         landing = r.foot && r.bridge === undefined && crossesLanding(x,z,u,v,len),
-        raised = !r.foot && r.bridge === undefined && (byCreekStreet(x, z) || byCreekStreet(X, Z) || byCreekStreet((x + X) / 2, (z + Z) / 2)),
+        raised = !r.foot && r.bridge === undefined && !passesUnder(r) && (byCreekStreet(x, z) || byCreekStreet(X, Z) || byCreekStreet((x + X) / 2, (z + Z) / 2)),
         // Over a creek's bed the ground has posts every 2.5 m.
         dug = this.dug && r.foot && r.bridge === undefined && [0, 0.25, 0.5, 0.75, 1].some((t) => inBed(x + (X - x) * t, z + (Z - z) * t)),
         lowerTurn = lowerTurnCut(r),
@@ -2108,7 +2124,7 @@ export class Downtown extends T.Group {
       yield
     }
     for (const r of c.roads) {
-      curbLine(walk, r, this.world, this.ground)
+      curbLine(walk, r, this.world, this.under(r))
       yield
     }
     for (const r of c.roads) {
@@ -2130,8 +2146,8 @@ export class Downtown extends T.Group {
     upperPaving(c.buildings,walk,parking,extra,this.ground)
     yield
     middlePaving(c.buildings,walk,parking,this.ground)
-    if (this.avenue) lotSheets(c.x, c.z, walk, parking, extra, this.ground)
-    layMedians(this.world, c.x - size / 2, c.z - size / 2, size, walk, this.ground)
+    if (this.avenue) lotSheets(c.x, c.z, walk, parking, extra, this.below)
+    layMedians(this.world, c.x - size / 2, c.z - size / 2, size, walk, this.below)
     if(c.buildings.some(b=>b.id==='1328995')) westSixthHillStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='466199')) westSeventhHillStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='485447')) westEighthStripes(extra,this.ground)
@@ -2172,7 +2188,8 @@ export class Downtown extends T.Group {
     shops(c.buildings, this.ground, extra, this.world)
     beds(c.planted, this.ground, extra)
     yield
-    g.add(grove(c.trees, this.ground))
+    // A leaf over a viaduct's edge hangs from a tree on the ground below.
+    g.add(grove(c.trees, this.below))
     yield
     for (const room of this.rooms) {
       // The interactive points lie on the walk in front of the custom
