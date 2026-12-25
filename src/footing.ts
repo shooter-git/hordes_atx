@@ -63,7 +63,7 @@ export async function layGround(file: ArrayBuffer) {
 export const drawn = (x: number, z: number) => laid?.at(x, z) ?? 0
 
 export type Sole = 'step' | 'step-grass' | 'step-brush' | 'step-gravel' | 'step-wood' | 'step-wet' | 'step-water' | 'paddle'
-type Place = { x: number; y: number; z: number }
+type Place = { x: number; y: number; z: number; inside?: string }
 type Streets = Shore & Pick<City, 'dock'>
 
 const pond = strips.filter((s) => s.id === 'pond')
@@ -85,7 +85,8 @@ function wooden(c: Streets, { x, y, z }: Place) {
 
 /** The recording for a foot set down at a place; `paddle` where it is out of their depth. */
 export function underfoot(c: Streets, p: Place): Sole {
-  if (!c.world) return 'step'
+  // The floor of a room is hard, whatever is drawn around the building.
+  if (!c.world || p.inside) return 'step'
   const w = waterAt(c, p.x, p.z)
   if (w && p.y < w.y - 0.03) {
     const deep = w.y - w.bed
@@ -94,13 +95,28 @@ export function underfoot(c: Streets, p: Place): Sole {
   if (wooden(c, p)) return 'step-wood'
   const deck = c.bridge(p.x, p.z, p.y)
   if (deck !== undefined && Math.abs(deck - p.y) < 0.8) return 'step'
-  // Roofs, and whatever else stands a metre clear of the ground.
-  if (p.y > c.ground(p.x, p.z, p.y) + 1) return 'step'
+  // Roofs, garages, and whatever else is a metre clear of the ground or under it.
+  if (Math.abs(p.y - c.ground(p.x, p.z, p.y)) > 1) return 'step'
   const kind = drawn(p.x, p.z)
   return kind === kinds.grass ? 'step-grass' : kind === kinds.brush ? 'step-brush' : kind === kinds.gravel ? 'step-gravel' : 'step'
 }
 export const soft = (s: Sole) => s === 'step-grass' || s === 'step-brush' || s === 'step-gravel'
 export const wet = (s: Sole) => s === 'step-wet' || s === 'step-water' || s === 'paddle'
+
+/** Somebody's last footfall. `edge` says the ground had just changed under it. */
+export type Footfall = { t: number; sole: Sole; edge?: boolean }
+/**
+ * As underfoot(), for one walker's next step. Along the edge of a path the feet
+ * would sound of both sides by turns, so a new kind of ground is believed at
+ * the second step, or at once where nothing of the old is within reach.
+ */
+export function tread(c: Streets, p: Place, last?: Footfall): Pick<Footfall, 'sole' | 'edge'> {
+  const sole = underfoot(c, p),
+    was = last?.sole
+  if (!was || sole === was || last.edge || wet(sole) || wet(was)) return { sole }
+  const beside = [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]].some(([x, z]) => underfoot(c, { ...p, x: p.x + x, z: p.z + z }) === was)
+  return beside ? { sole: was, edge: true } : { sole }
+}
 
 type Layer = readonly [key: string, gain: number, rate: number]
 /** A recording made on pavement, as it is to be heard where it falls. */

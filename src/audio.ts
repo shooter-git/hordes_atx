@@ -12,7 +12,7 @@ import bank from './data/sfx.json'
 import { clipRate, decodeAudio, handheld } from './device'
 import { Ambience, soundscape } from './ambience'
 import { Fall } from './fall'
-import { grounded, layGround, soft, underfoot, wet } from './footing'
+import { grounded, layGround, soft, tread, underfoot, wet, type Footfall } from './footing'
 import { lakeside, waterAt } from './waterside'
 import { Director, Soundtrack, cleared, enabled as soundtrackOn, lakeLeft } from './soundtrack'
 
@@ -102,9 +102,9 @@ export class Sound {
  // latest snarls end.
  private attacks=new Map<string,{into:number,seen:number}>()
  private snarls:number[]=[]
- // How each friend is falling, and when each swimmer's arms last came round.
+ // How each friend is falling, and everybody's last footfall or stroke.
  private falls=new Map<string,Fall>()
- private strokes=new Map<string,number>()
+ private feet=new Map<string,Footfall>()
  private heardAt=0
  private pass=0
  private nextAmbient=0
@@ -318,15 +318,15 @@ export class Sound {
   return gain>0&&this.play(on,out,t,volume*gain,rate*speed,important)
  }
  private tread(sim:Simulation,e:Sfx,out:Bus,t:number,volume:number){
-  const sole=underfoot(sim,e)
-  if(sole!=='paddle')return this.play(sole,out,t,volume)
-  // A swimmer strokes; the run still counts their steps.
-  if(t-(this.strokes.get(e.id)??-9)<.85)return false
-  this.strokes.set(e.id,t)
-  return this.play('paddle',out,t,volume*1.1,.92)
+  const last=this.feet.get(e.id),now=tread(sim,e,last),swims=now.sole==='paddle'
+  // A swimmer strokes; the run still counts their steps. And nobody steps as they land.
+  if(t-(last?.t??-9)<(swims?.85:.12))return false
+  this.feet.set(e.id,{t,...now})
+  return this.play(now.sole,out,t,volume*(swims?1.1:1),swims?.92:1)
  }
- private touchdown(sim:Simulation,at:Pos,out:Bus,t:number,g:number){
+ private touchdown(sim:Simulation,at:Player,out:Bus,t:number,g:number){
   const sole=underfoot(sim,at)
+  this.feet.set(at.id,{t,sole})
   if(wet(sole)){this.play('step-water',out,t,sole==='step-wet'?.5*g:g,.72);return}
   this.play(sole,out,t,.5*g,sole==='step'?.8:.86)
   this.play('body-fall',out,t,(soft(sole)?.15:.22)*g,1.3)
@@ -383,6 +383,8 @@ export class Sound {
   const occluded=d>4&&!!(p.inside?!sim.state.zombies.some(z=>z.id===e.id&&z.inside===p.inside):
    !sim.visible({x:p.x,z:p.z,y:p.y+1.58},{x:e.x,z:e.z,y:e.y+1.25},p.roof))
   const t=c.currentTime+d/342
+  // With somebody in a room, or beside them there, is a floor.
+  const at=sim.state.players?.[e.id]?.inside??(occluded?'':p.inside)?{...e,inside:'room'}:e
   if(e.type==='drive'){
    // The pilot's engine and slipstream follow the controls each frame.
    if(e.id!=='paramotor'||e.id!==p.vehicle)this.drive(sim,e,occluded)
@@ -465,8 +467,8 @@ export class Sound {
     const g=e.gain??.5,k=e.rate??1
     if(e.name==='cloth')this.play('swing',b,t,.14*g,.55*k)
     else if(e.name==='land')this.touchdown(sim,p,b,t,g)
-    else if(e.name==='casing')this.land(sim,'casing',e,b,t,g)
-    else if(e.name==='hull')this.land(sim,'casing',e,b,t,g*.7,.6)
+    else if(e.name==='casing')this.land(sim,'casing',at,b,t,g)
+    else if(e.name==='hull')this.land(sim,'casing',at,b,t,g*.7,.6)
     else if(e.name==='crackle')this.play('fireworks',b,t,g,1.12)
     else if(e.name==='strike-glass')this.play('glass',b,t,.4*g,1.3)
     else if(e.name==='strike-metal')this.play('hit-blunt',b,t,.4*g,1.7)
@@ -583,13 +585,13 @@ export class Sound {
      // A deep bellow, slowed, dying away; then its weight hits the street.
      this.play('gorger-death',b,t,1,.6,true)
      this.play('gorger-growl',b,t+.2,.5,.6)
-     this.land(sim,'body-fall',e,b,t+1.1,1,.4,true)
-     this.land(sim,'body-fall',e,b,t+1.45,.7,.5)
+     this.land(sim,'body-fall',at,b,t+1.1,1,.4,true)
+     this.land(sim,'body-fall',at,b,t+1.45,.7,.5)
      break
     }
     const rate=e.name==='heavy'?.8:1
     this.play('zombie-death',b,t,.55,rate,d<25)
-    this.land(sim,'body-fall',e,b,t+.55,.45,rate)
+    this.land(sim,'body-fall',at,b,t+.55,.45,rate)
     break
    }
    case 'hurt':
@@ -597,7 +599,7 @@ export class Sound {
     if(e.id===p.id)this.play('player-hurt',this.effects,c.currentTime,.5,1,true)
     // An ordinary blow is heard as it lands (below), a fall as the ground.
     if(common.has(e.name)||!e.name)break
-    if(e.name==='Landing'||e.name==='Wall'||e.name==='Fall'){if(e.name==='Wall')this.play('body-fall',b,t,.6,.9,true);else this.land(sim,'body-fall',e,b,t,.6,.9,true);break}
+    if(e.name==='Landing'||e.name==='Wall'||e.name==='Fall'){if(e.name==='Wall')this.play('body-fall',b,t,.6,.9,true);else this.land(sim,'body-fall',at,b,t,.6,.9,true);break}
     if(e.name==='Blast'||e.name==='drowning')break
     // A Gorger's blow lands with a snap of bone.
     if(e.name==='gorger'){this.play('gorger-crunch',b,t,.9,.7,true);this.play('body-fall',b,t,.7,.6,true);break}
@@ -628,8 +630,8 @@ export class Sound {
    }
    case 'step':
     // A Gorger's tread lands like a dropped body.
-    if(e.name==='gorger'){this.land(sim,'body-fall',e,b,t,.8,.55,true);break}
-    this.tread(sim,e,b,t,mine?.26:.34)
+    if(e.name==='gorger'){this.land(sim,'body-fall',at,b,t,.8,.55,true);break}
+    this.tread(sim,at,b,t,mine?.26:.34)
     break
    case 'brood':
     // A wet tearing as a crawler slides out of its caul.
@@ -638,7 +640,7 @@ export class Sound {
     break
    case 'beast':
     // A creature's own noises: recordings already here, layered in src/creatures/cues.ts.
-    for(const [key,gain,rate,after=0] of cues[e.name]?.sounds??[])this.land(sim,key,e,b,t+after,gain,rate*(.97+Math.random()*.06),true)
+    for(const [key,gain,rate,after=0] of cues[e.name]?.sounds??[])this.land(sim,key,at,b,t+after,gain,rate*(.97+Math.random()*.06),true)
     // A Howler's shriek close to: the street goes dull, then comes back. Quieter, never louder.
     if(e.name==='howler-shriek'&&Math.hypot(e.x-p.x,e.z-p.z)<howlerTune.shriek.reach&&!p.vehicle&&!p.inside){
      const g=this.ears.gain
@@ -655,7 +657,9 @@ export class Sound {
    case 'exit':{
     if(e.name==='Paramotor')this.play('pickup',b,t,.3,.95)
     else if(e.name===balloonName){this.land(sim,'step',e,b,t,.45,.8);this.play('hit-blunt',b,t+.12,.14,.6)}
-    else if(pedal.has(e.name)||boats.has(e.name))this.land(sim,'step',p,b,t,.4)
+    // A hull knocks under whoever steps aboard.
+    else if(boats.has(e.name)&&e.type==='enter')this.play('step-wood',b,t,.45,.7)
+    else if(pedal.has(e.name)||boats.has(e.name))this.land(sim,'step',at,b,t,.4)
     else if(cars.has(e.name))this.play('car-door',b,t+(e.type==='exit'?.15:.3),.6)
     else this.play('door',b,t,.6)
     break

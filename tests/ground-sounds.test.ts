@@ -7,7 +7,7 @@ import { City, within } from '../src/city'
 import { courses, stream } from '../src/creekBeds'
 import bank from '../src/data/sfx.json'
 import { Fall } from '../src/fall'
-import { drawn, grounded, kinds, layGround, soft, underfoot, wet, type Sole } from '../src/footing'
+import { drawn, grounded, kinds, layGround, soft, tread, underfoot, wet, type Footfall, type Sole } from '../src/footing'
 import { fountains } from '../src/longCenterPlan'
 import { isGone } from '../src/nowPlan'
 import { joinZilker, unpackZilker } from '../src/zilker'
@@ -116,6 +116,33 @@ test('Congress Avenue, a lobby and a roof are hard, dry and out of earshot of wa
     rooms++
   }
   assert.ok(rooms > 1000, `${rooms}`)
+})
+test('A room, a garage under a lawn and a deck over one are hard', () => {
+  const [x, z] = [-2610, 770]
+  treads(x, z, 'step-grass')
+  assert.equal(underfoot(city, { ...at(x, z), inside: 'lobby' }), 'step')
+  treads(x, z, 'step', city.ground(x, z) - 3)
+  treads(x, z, 'step', city.ground(x, z) + 3)
+})
+test('Along the edge of a path the feet keep to one sound', () => {
+  const changes = (steady: boolean) => {
+    let last: Footfall | undefined,
+      n = 0
+    // Down the north shore, a stride at a time.
+    for (const [a, b] of [[[-1100, 1048], [-841, 1142]], [[-841, 1142], [-585, 1223]]])
+      for (const [x, z] of walk(a, b)) {
+        const now = steady ? tread(city, at(x, z), last) : { sole: underfoot(city, at(x, z)) }
+        if (last && now.sole !== last.sole) n++
+        last = { t: 0, ...now }
+      }
+    return n
+  }
+  assert.ok(changes(true) < changes(false) * 0.7, `${changes(true)} of ${changes(false)}`)
+  // A narrow walk is still heard, a step late, and water at once.
+  const lawn: Footfall = { t: 0, sole: 'step-grass' },
+    walked = at(-1230, 1016)
+  assert.equal(tread(city, walked, { ...lawn, edge: true }).sole, 'step')
+  assert.equal(tread(city, at(-2110, 801), lawn).sole, 'step-water')
 })
 test('Docks are boards over lapping water', () => {
   for (const [x, z] of [[-250, 1564], [-218, 1603], [-174, 1631]]) {

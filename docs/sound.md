@@ -46,9 +46,11 @@ A step is heard as the ground it falls on is drawn. `src/footing.ts` looks at th
 
 The levels compare the loudest eighth of a second of each take, K-weighted, with the pavement's. Every take is within half a decibel of its row. No take is a repeat of the one before it.
 
-Water counts only where it can be seen (`src/waterside.ts`): the City's outline of the lake climbs its banks in places, and the ground there is drawn dry. The kinds of ground come from `public/data/ground.bin`, a metre to a square, 0.4 MB to download and 0.6 MB in memory. `pipeline/footing.ts` writes it from what the game draws. Until it arrives, or if it doesn't, every step is on pavement.
+Water counts only where it can be seen (`src/waterside.ts`): the City's outline of the lake climbs its banks in places, and the ground there is drawn dry. The kinds of ground come from `public/data/ground.bin`, a metre to a square, 0.4 MB to download and 0.6 MB in memory. `pipeline/footing.ts` writes it from what the game draws. Until it arrives, or if it doesn't, every step is on pavement. A room, a garage and anything a metre clear of the ground or under it have hard floors, whatever is drawn there.
 
-A landing uses the same recordings with a body's weight over them, less of it on soft ground. A jump or a drop of a foot or more is a landing (`src/fall.ts`); walking down a bank is not. Down a very steep one the body leaves the ground at every stride, and only the first drop is heard, over the brow. Bodies fall softer on grass and splash in water. Spent cases are nearly silent in grass and silent in water. A blast over water throws up water, a round into a creek or a pond splashes as it does in the lake, and tyres that lock on soft ground plough instead of howling.
+Along the edge of a path a walker's feet would sound of both sides by turns. A new kind of ground is therefore believed at the second step, or at once where nothing of the old is within 0.8 m. Water is believed at once.
+
+A landing uses the same recordings with a body's weight over them, less of it on soft ground. A jump or a drop of a foot or more is a landing (`src/fall.ts`); walking down a bank is not. Down a very steep one the body leaves the ground at every stride, and only the first drop is heard, over the brow. No step sounds within 0.12 s of a landing. Stepping aboard a boat knocks on its boards. Bodies fall softer on grass and splash in water. Spent cases are nearly silent in grass and silent in water. A blast over water throws up water, a round into a creek or a pond splashes as it does in the lake, and tyres that lock on soft ground plough instead of howling.
 
 ## Rebuilding the clips
 
