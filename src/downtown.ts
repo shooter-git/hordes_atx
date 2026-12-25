@@ -177,7 +177,7 @@ import { inPlaza } from './uptownSites'
 import { FarTrees, type Row as FarTree } from './farTrees'
 import { countryside, felled, rooting } from './woods'
 import { beyond } from './eastAvenuePlan'
-import { isAdded, isGone, isNow } from './nowPlan'
+import { changedRings, isAdded, isGone, isNow } from './nowPlan'
 import { avenuePosts, lotSheets, roadsideWorks, verge } from './eastAvenueGround'
 import { avenueLevel, avenueTerrain, isRefined, refineAvenue } from './eastAvenueLevel'
 import avenueCrowns from './data/eastAvenueTrees.json'
@@ -998,9 +998,12 @@ export class Downtown extends T.Group {
     if (spans) for (const c of this.cells.values()) c.trees = c.trees.filter((t) => stream(t[0], t[1], 0.35) === undefined)
     // What the aerials show: trees that have gone, and crowns that no list had.
     if (w.buildings.some((b) => b.id === '655373')) {
+      // Nor may one stand where a building has gone up since the list was made.
+      const sites = changedRings().filter((a) => a.built)
+      const under = (x: number, z: number) => sites.some((a) => x > a.x && x < a.X && z > a.z && z < a.Z && within(x, z, a.p))
       for (const c of this.cells.values()) {
-        c.trees = c.trees.filter((t) => !felled(t[0], t[1]))
-        c.planted = c.planted.filter((t) => !felled(...t))
+        c.trees = c.trees.filter((t) => !felled(t[0], t[1]) && !under(t[0], t[1]))
+        c.planted = c.planted.filter((t) => !felled(...t) && !under(...t))
       }
       yield
       const taken = [...this.cells.values()].flatMap((c) => [...c.trees, ...c.signs.map((s) => [s[0], s[1]]), ...c.fixtures.map((f) => [f.row[0], f.row[1]])])

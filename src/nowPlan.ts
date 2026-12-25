@@ -20,10 +20,14 @@ export const isNow = (id: string) => gone.has(id) || Object.hasOwn(nowRows, id)
 /** Height above the street of the highest roof in a row. */
 export const nowHeight = ({ y, t = [], r = [], u = [] }: NowRow) => Math.max(...[...t, ...u].map((a) => a[0]), ...r.map((w) => w[6])) - y
 const plans = new Map<string, Building>()
+const before = new Map<string, Building>()
+/** A changed building as the register has it. */
+export const registered = (id: string) => before.get(id)
 /** One building as it stands today. */
 export function current(b: Building): Building {
   if (!isNow(b.id) || isAdded(b.id)) return b
   let own = plans.get(b.id)
+  if (!own) before.set(b.id, b)
   if (!own) plans.set(b.id, (own = { ...b, p: now.outlines[b.id] ?? b.p, h: gone.has(b.id) ? 0 : Math.round(nowHeight(nowRows[b.id]) * 100) / 100 }))
   return own
 }
@@ -34,3 +38,15 @@ export function standing(world: World) {
   const end = buildings.length - (zilker?.buildings.length ?? 0)
   return [...buildings.slice(0, end), ...now.new, ...buildings.slice(end)]
 }
+type Ring = { p: Point[]; x: number; z: number; X: number; Z: number; built: boolean }
+let rings: Ring[] | undefined
+/** Every outline that has changed, old and new, with its bounds: what a game saved before may stand on or in. */
+export const changedRings = () =>
+  (rings ??= [
+    ...[...before.values()].map((b) => [b.p, false] as const).filter(([p]) => p.length > 2),
+    ...[...Object.values(now.outlines), ...now.new.map((b) => b.p)].map((p) => [p, true] as const),
+  ].map(([p, built]) => {
+    const xs = p.map((a) => a[0]),
+      zs = p.map((a) => a[1])
+    return { p, x: Math.min(...xs), z: Math.min(...zs), X: Math.max(...xs), Z: Math.max(...zs), built }
+  }))

@@ -114,17 +114,29 @@ const table = (): Record<string, Style> => {
     'now-1': blank(0x8d948f, { roof: 0x6f7472, parapet: 0.9 }),
     'now-3': blank(0x9aa09a, { roof: 0x6f7472, parapet: 0.9 }),
     'now-4': blank(0xd4d1c6, { roof: 0xc9c8c0, parapet: 0.3 }),
+    'now-21': blank(0xcfc6b2, { parapet: 0.04 }),
     'now-522': blank(0xb39a7c, { clad: 'brick' }),
     '567913': blank(0x8a908c, { roof: 0x6f7472, parapet: 0.9 }),
   }
 }
 const pick = <T,>(list: T[], n: number) => list[Math.abs(n) % list.length]
-/** The look of a measured building: its own, or one by the kind OpenStreetMap gives it. */
-export function nowStyle(b: Building): Style | undefined {
+export const nowNamed = (id: string) => (rows ??= table())[id]
+// Halls under clay tile, whose flat levels here stand for its slopes. Only the
+// levels between these two heights above the street are gravel (the City's
+// aerial photograph of early 2025).
+const clay: Record<string, [number, number]> = {
+  '526723': [14, 40], '526236': [10, 99], '625251': [99, 99], '655081': [99, 99], '656127': [99, 99], '549050': [99, 99], '575728': [18, 99],
+}
+export function tiled({ id }: Building, style?: Style): Style | undefined {
+  const gravel = clay[id]
+  if (!style || !gravel) return style
+  const red: Style = { ...style, look: { ...style.look, tile: false, roof: 0x8c5a46 } }
+  return { ...style, tier: (top) => (top - nowRows[id].y < gravel[0] || top - nowRows[id].y > gravel[1] ? red : style) }
+}
+/** A look by the kind that OpenStreetMap gives a building. */
+export function nowGuess(b: Building): Style | undefined {
   const row = nowRows[b.id]
   if (!row || isGone(b.id)) return
-  const own = (rows ??= table())[b.id]
-  if (own) return own
   const h = nowHeight(row),
     n = +b.id.replace(/\D/g, '') || 7,
     k = (n * 31 + (n >> 5)) % 9973,
@@ -145,7 +157,7 @@ export function nowStyle(b: Building): Style | undefined {
     case 6:
       return { kind: row.r ? 'church' : 'hall', look: hall({ clad: pick(['stone', 'brick'] as const, k), paint: pick([0xd3c6aa, 0xa9704f], k), arched: true, foot: undefined, pitch: 4.6, floor: Math.max(5, h * 0.6), w: 0.3, h: 0.68, sill: 0.16, glass: 0x3a3550, tile: false, roof: 0x6a5a4c }) }
     case 7:
-      return { kind: 'hall', look: hall({ paint: pick([0xb39a7c, 0xab8f70, 0xc3a77e], k), tile: !!row.r, ...floor }) }
+      return { kind: 'hall', look: hall({ paint: pick([0xb39a7c, 0xab8f70, 0xc3a77e], k), ...(row.r ? {} : { roof: undefined }), ...floor }) }
     case 8:
       return blank(pick([0xb9ad9a, 0x9a958c, 0xc9bfae], k))
     case 9:

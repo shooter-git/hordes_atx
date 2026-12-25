@@ -35,7 +35,7 @@ import {lowerTurnCut,westSeventhLane} from './sideStreets'
 import {streetDecks} from './streetDecks'
 import { roost,roostVolumes } from './roost'
 import {fits,uptownDeck} from './uptownPlan'
-import {isAdded,isGone} from './nowPlan'
+import {changedRings,isAdded,isGone,registered} from './nowPlan'
 import {civicWalk,civicFixtures} from './guadalupeEastPlan'
 import { isBrazosSixth } from './brazosSixthPlan'
 import { isBrazosEighth } from './brazosEighthPlan'
@@ -566,6 +566,10 @@ export class City {
   const [a,b]=avenue(u,1088.1)
   if(!this.blocked(a,b,r)&&!this.wet(a,b))return this.pos(a,b)
  }
+ // Whether a building at this place has gone, come or been measured anew.
+ protected rebuilt(x:number,z:number,r=0){
+  return this.world.terrain.step===10&&changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r))
+ }
  protected recoverWalker(x:number,z:number){
   const aisle=this.recoverTrailer(x,z,.35)
   if(aisle)return aisle
@@ -932,7 +936,7 @@ export class City {
    const y=this.ground(x,z)
    const decks:Record<string,{x:number,z:number,rise?:number,factor?:number,offset?:number}>=districts.decks
    const deck=decks[b.landmark??'']
-   if(fits[b.id])streetDecks.set(b.id,uptownDeck(b,y+b.h))
+   if(fits[b.id])streetDecks.set(b.id,uptownDeck(b,y+(registered(b.id)??b).h))
    const landingSheet=streetDecks.get(b.id)
    const roofX=landingSheet?landingSheet.point[0]:b.id===austonian?austonianLanding[0]:b.id===frostId?frostLanding[0]:b.id===countyGarage?landing[0]:x+(deck?.x??0),roofZ=landingSheet?landingSheet.point[1]:b.id===austonian?austonianLanding[1]:b.id===frostId?frostLanding[1]:b.id===countyGarage?landing[1]:z+(deck?.z??0)
    const roofY=landingSheet?landingSheet.y:b.id===austonian?austonianDeckY:b.id===frostId?frostDeckY:b.id===countyGarage?westY:b.id===plant?plantDeck.top:y+(deck?.rise??(b.h*(deck?.factor??1)+(deck?.offset??0)))

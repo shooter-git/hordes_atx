@@ -5,8 +5,9 @@ import { lettering } from './rioLetters'
 import { uptownPlates, within } from './uptownPlan'
 import { generic } from './uptown'
 import { styleOf } from './uptownLooks'
-import { edgeFace, footing, ledge, openings, pane, post, shops, skin, slope, tint, type Clad, type Look, type Stage } from './uptownKit'
+import { edgeFace, facing, footing, ledge, openings, pane, post, shops, skin, slope, tint, type Clad, type Look, type Stage } from './uptownKit'
 import { outline } from './uptownSites'
+import { patch } from './eastAvenueGround'
 
 // The Drag: Guadalupe Street opposite the campus. Each city outline holds a
 // whole row of shops, so the street wall is cut into its separate fronts here.
@@ -33,8 +34,6 @@ const rows: Record<string, Front[]> = {
   // 1900 block, south to north.
   '505467': [F(14, 'brick', sand, cream, 'VINTAGE', { sign: 0xb0482f }), F(9, 'plain', teal, cream, 'TATTOO', { lit: true }), F(12, 'brick', brick, cream, 'NOODLES'), F(16, 'stone', cream, dark, 'CAFE', { kind: 'arch' })],
   '734384': [F(8, 'brick', brick, cream, 'TEA', { sign: 0x2f5a49 }), F(9, 'plain', cream, dark, 'KITCHEN', { lit: true })],
-  // 21st to 22nd.
-  '588941': [F(11, 'plain', cream, 0x6b5a48, 'RECORDS'), F(9, 'brick', brick, cream, 'PIZZA', { lit: true }), F(13, 'brick', sand, dark, 'SHOES'), F(10, 'plain', grey, dark, undefined, { kind: 'boarded' }), F(14, 'brick', dark, cream, 'BURGERS', { lit: true }), F(10, 'stone', cream, brick, 'COPIES')],
   // 22nd to 24th: the student bookstore fills the middle of the block.
   '733792': [
     F(12, 'brick', brick, cream, 'BANK', { kind: 'stone' }), F(9, 'plain', sand, dark, 'TACOS', { lit: true }), F(13, 'brick', dark, sand, 'OPTICAL'),
@@ -186,7 +185,7 @@ function mural(s: Stage, f: Face, y: number, Y: number) {
   const { g } = s,
     L = f.length,
     d = 0.03
-  if (L < 9 || Y - y < 2.6) return
+  if (L < 5 || Y - y < 2.6) return
   const H = Y - y,
     paint = [0x2f6f7a, 0xd98e3a, 0xb8452f, 0xe6cf94, 0x40596b, 0x7f9a55]
   f.plate(0xe7dcc2, L / 2, y + H / 2, d, L * 0.96, H)
@@ -231,14 +230,6 @@ export const drag: Record<string, Model> = Object.fromEntries(
           along = (i: number) => off(ring[i], a, b) > -5 && off(ring[(i + 1) % ring.length], a, b) > -5
         generic(s, styleOf(s.b), along)
         for (const item of lots(s, id)) front(s, item)
-        if (id !== '588941') return
-        // The south wall of this block faces 21st Street.
-        const roof = uptownPlates(s.b)[0][2]
-        ring.forEach((_, i) => {
-          const f = edgeFace(s.g, ring, i)
-          if (along(i) || f.length < 9 || f.at(0, 0, 1)[2] - f.at(0, 0, 0)[2] < 0.8) return
-          mural(s, f, slope(s, f)[1] + 0.35, roof + 0.3)
-        })
       },
       displays(s) {
         for (const item of lots(s, id)) {
@@ -249,3 +240,28 @@ export const drag: Record<string, Model> = Object.fromEntries(
     },
   ])
 )
+
+// Of the shops at 21st Street only their floors and one painted wall are left
+// (the City's aerial photograph of early 2025).
+const floors: Point[][] = [
+  [[-236.4, -1024.4], [-201.6, -1021.7], [-203.6, -1037.2], [-235.4, -1037.4]],
+  [[-217, -1038.4], [-203.6, -1037.4], [-198.3, -1064.6], [-211.6, -1065.6]],
+  [[-229.8, -1067.8], [-198.3, -1065.4], [-196.8, -1085.2], [-228.4, -1087.6]],
+]
+const checks: Point[][] = [
+  [[-225.4, -1024.6], [-220.6, -1024.2], [-221.2, -1028.6], [-225.6, -1029]],
+  [[-218.2, -1023.9], [-212.8, -1023.5], [-213.2, -1027.6], [-217.4, -1027.9]],
+  [[-232.2, -1031.9], [-230, -1031.7], [-230.4, -1035.6], [-232.6, -1035.8]],
+]
+drag['now-21'] = {
+  exterior(s) {
+    generic(s, styleOf(s.b))
+    const { g, ground } = s
+    for (const q of floors) patch(g, ground, q, (i, j) => tint(0xa29b8f, 0.94 + ((i * 7 + j * 5) % 4) * 0.03), 0.06)
+    if (s.near) for (const q of checks) patch(g, ground, q, (i, j) => ((i + j) % 2 ? 0x34332f : 0xcfcabd), 0.08, 0.6)
+    // The painted side faces 21st Street, to the south.
+    const ring = facing(s.b.p),
+      f = ring.map((_, i) => edgeFace(g, ring, i)).find((f) => f.length > 3 && f.at(0, 0, 1)[2] > f.at(0, 0, 0)[2])!
+    mural(s, f, slope(s, f)[1] + 0.25, uptownPlates(s.b)[0][2])
+  },
+}

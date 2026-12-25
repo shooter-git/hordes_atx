@@ -11,6 +11,7 @@ import {
   slope, tint, wingRing, type Look, type Stage,
 } from './uptownKit'
 import { models } from './uptownModels'
+import { isGone } from './nowPlan'
 import { facingRoad } from './eastAvenueLooks'
 
 const streets = frontage as unknown as Record<string, [number, number][]>
@@ -35,6 +36,7 @@ export function fronts(b: Building) {
 }
 
 export function uptownExterior(b: Building, g: Batch, ground: Ground, near: boolean, probe = 0, light: Batch = g) {
+  if (isGone(b.id)) return
   const s = stageFor(g, b, ground, near, light),
     start = g.uv.length
   const model = models[b.id]
@@ -43,6 +45,7 @@ export function uptownExterior(b: Building, g: Batch, ground: Ground, near: bool
   if (near) probeWindows(g, start, probe)
 }
 export function uptownDisplays(b: Building, g: Batch, ground: Ground) {
+  if (isGone(b.id)) return
   const s = stageFor(g, b, ground, true, g)
   const model = models[b.id]
   if (model) return model.displays?.(s)

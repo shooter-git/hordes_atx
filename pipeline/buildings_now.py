@@ -194,6 +194,42 @@ def turrets(outline, sample, model, angle):
     return rows
 
 
+def tidy(levels, outline):
+    """Outlines that do not cross themselves, without spikes, slivers or specks."""
+    least = max(20, 0.006 * outline.area)
+    out = []
+    for h, ring in levels:
+        if ring is None:
+            out.append([h, None])
+            continue
+        shape = sh.make_valid(Polygon(ring)).buffer(-0.7, join_style="mitre").buffer(0.7, join_style="mitre").intersection(outline).simplify(0.45)
+        for part in getattr(shape, "geoms", [shape]):
+            if part.geom_type != "Polygon" or part.area < least:
+                continue
+            points = [[round(a, 1), round(b, 1)] for a, b in part.exterior.coords[:-1]]
+            points = [p for i, p in enumerate(points) if p != points[i - 1]]
+            if len(points) > 2 and Polygon(points).is_valid:
+                out.append([h, points])
+    return out
+
+
+def fewer(levels, outline, spare=0.12):
+    """Leave out the steps that change the roof's mean height by a few centimetres."""
+    levels = [[h, ring, Polygon(ring) if ring else outline] for h, ring in levels]
+    while len(levels) > 1:
+        costs = []
+        for i, (h, ring, shape) in enumerate(levels):
+            if ring is None:
+                continue
+            seen = shape.difference(sh.unary_union([q for k, _, q in levels if k > h]))
+            below = [k for k, _, q in levels if k < h and q.contains(seen.representative_point())] if seen.area > 1 else [h]
+            costs.append((seen.area * (h - max(below, default=h - 9)) / outline.area, i))
+        if not costs or min(costs)[0] > spare:
+            break
+        del levels[min(costs)[1]]
+    return [[h, ring] for h, ring, _ in levels]
+
+
 def fit(outline, sample, y):
     """The simplest of flat levels, wings, and wings with towers that suits the scan."""
     x, z, inside, _, full, _ = sample
@@ -285,7 +321,12 @@ def main():
                 notes.append((key, round(off, 2)))
         elif how == "plain" and sample is not None and sample[5] > 0.55:
             notes.append((key, "changed since 2017?", round(outline.area), round(b["h"], 1), now and round(now - middle, 1)))
-        if "r" not in row and "t" not in row:
+        for part in ("t", "u"):
+            if part in row:
+                row[part] = tidy(row[part], outline)
+        if "t" in row:
+            row["t"] = fewer(row["t"], outline)
+        if "r" not in row and not row.get("t"):
             row["t"] = [[round(y + b["h"], 2), None]]
         near = [t for s, t in (names[i] for i in known.query(outline, "intersects")) if s.intersection(outline).area > 0.4 * max(s.area, outline.area)]
         if near:
@@ -307,6 +348,22 @@ def main():
     for key, row in hand["rows"].items():
         y = street(outline[key])
         rows[key] = {**row, "y": y, "t": [[round(y + h, 2), ring] for h, ring in row["t"]]}
+    # No roof may cut through a garage that can be driven: raise what lies over one.
+    for site in json.loads((root / "src/data/parkingSites.json").read_text()):
+        key = site.get("building", site["id"])
+        if key not in rows or "t" not in rows[key]:
+            continue
+        x, z, dx, dz, half = (site[k] for k in ("x", "z", "dx", "dz", "width"))
+        n = math.hypot(dx, dz)
+        dx, dz, half, long = dx / n, dz / n, half / 2, site["length"]
+        bay = Polygon([(x + s * half * dz + v * dx, z - s * half * dx + v * dz) for s, v in ((-1, 0), (1, 0), (1, long), (-1, long))])
+        top = round(site["base"] + site["rise"] * site["levels"] + 0.13, 1)
+        shape = [(h, Polygon(ring or outline[key]).buffer(0)) for h, ring in rows[key]["t"]]
+        for level, (h, ring) in zip(rows[key]["t"], shape):
+            above = sh.unary_union([q for k, q in shape if k > h])
+            if h < top and ring.intersection(bay).difference(above).area > 5:
+                notes.append((key, "raised over its garage", level[0], top))
+                level[0] = top
     new = list(hand["new"])
     for key, x, z, h in hand["small"]:
         shape = city[min(lookup.query(sh.Point(x, z).buffer(12), "intersects"), key=lambda i: city[i][0].centroid.distance(sh.Point(x, z)))][0]
@@ -322,6 +379,7 @@ def main():
         new.append({"id": key, "p": ring, "h": round(top - y, 2)})
         rows[key] = {"y": y, "t": [[top, None]]}
         notes.append((key, "from the flight", round(top - y, 1), "cover", sample and round(sample[5], 2)))
+    assert not redrawn.keys() - rows.keys(), redrawn.keys() - rows.keys()
     out = {"gone": sorted(gone), "outlines": redrawn, "new": new, "rows": rows}
     path = root / "src/data/buildingsNow.json"
     path.write_text(json.dumps(out, separators=(",", ":")) + "\n")

@@ -33,7 +33,7 @@ const ring = ([x, z, l, w, a]: number[]): Point[] => {
 
 // Pitched roofs that a public stair reaches carry a small flat terrace on the
 // main ridge, so the landing is level.
-const terraces = new Set(['120121', '463093', '463180', '463418', '463452', '464587', '464938', '501737', '575894', '656127', '1329532'])
+const terraces = new Set(['120121', '122294', '463093', '463180', '463418', '463452', '463774', '464587', '464938', '465718', '501737', '551602', '575894', '587941', '656127', '1329532'])
 export const deckTop = (row: Row) => Math.max(...row.r!.map((w) => w[6])) + 0.35
 const cache = new Map<string, Plates>()
 export function uptownPlates(b: Building): Plates {
@@ -58,7 +58,7 @@ export function terrace(row: Row): Point[] {
   const [x, z, l, w, a] = [...row.r!].sort((p, q) => q[6] - p[6])[0]
   return ring([x, z, Math.min(3.1, l), Math.max(2.9, Math.min(3.1, w)), a])
 }
-const stairs = new Set(['124503', '156244', '219325', '463679', '464270', '466129', '486277', '502366', '503045', '504518', '529861', '590259', '466589', '508206', '549469', '549486'])
+const stairs = new Set(['119940', '123302', '124503', '156244', '219325', '462975', '463679', '464270', '466129', '486277', '502366', '503045', '504518', '529639', '529861', '590259', '466589', '508206'])
 export const hasStair = (id: string) => stairs.has(id) || terraces.has(id)
 export const hasTerrace = (id: string) => terraces.has(id)
 export const within = (x: number, z: number, p: Point[]) => {

@@ -3,7 +3,7 @@ import { area, bounds, tint, type Clad, type Look } from './uptownKit'
 import { fits } from './uptownPlan'
 import { isStrip } from './eastAvenuePlan'
 import { avenueGuess, avenueNamed } from './eastAvenueLooks'
-import { nowStyle } from './nowLooks'
+import { nowGuess, nowNamed, tiled } from './nowLooks'
 
 // Materials and rhythm for the ordinary blocks north of 15th Street. Named
 // buildings follow photographs; the rest follow their kind and street, which
@@ -98,7 +98,6 @@ const named: Record<string, Style> = {
   '551631': { kind: 'lab', look: laboratory({ clad: 'stone', paint: 0xd9cbae, w: 0.34, h: 0.75, sill: 0.1, bands: false, pitch: 2.8 }) },
   // The Drag and West Campus.
   '733792': { kind: 'store', look: store('stone', 0xd6c8ad, 0x9c7a55, { w: 0.6, h: 0.55 }) },
-  '588941': { kind: 'store', look: store('brick', 0x9b6a4d, 0xd9ccb3) },
   '657418': { kind: 'tower', look: tower(0xb79873, 0xded3bf, { clad: 'brick', w: 0.5, balcony: 0 }) },
   '554717': { kind: 'tower', look: tower(0xe3e1da, 0x3b4f63, { w: 0.76, h: 0.74, balcony: 3 }) },
   '512858': { kind: 'tower', look: tower(0xd8d5cd, 0x5a3b30, { w: 0.68 }) },
@@ -124,7 +123,7 @@ const pick = <T,>(list: T[], n: number) => list[Math.abs(n) % list.length]
 const cache = new Map<string, Style>()
 export function styleOf(b: Building): Style {
   let style = cache.get(b.id)
-  if (!style) cache.set(b.id, (style = nowStyle(b) ?? (isStrip(b.id) ? (avenueNamed(b.id) ?? avenueGuess(b, Math.abs(area(b.p)) / 2)) : (named[b.id] ?? guess(b)))))
+  if (!style) cache.set(b.id, (style = nowNamed(b.id) ?? tiled(b, (isStrip(b.id) ? avenueNamed(b.id) : named[b.id])) ?? nowGuess(b) ?? (isStrip(b.id) ? avenueGuess(b, Math.abs(area(b.p)) / 2) : guess(b))))
   return style
 }
 function guess(b: Building): Style {

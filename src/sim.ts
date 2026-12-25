@@ -14,6 +14,7 @@ import {streetDecks} from './streetDecks'
 import { roost,way as stairWay } from './roost'
 import {isUptown} from './uptownPlan'
 import {isStrip} from './eastAvenuePlan'
+import {isGone,isNow} from './nowPlan'
 import {avenueLevel} from './eastAvenueLevel'
 import {atTrailBridge, recoverTrail, spanHeight, trailBarrier} from './butlerPlan'
 import {austonian} from './secondWestPlan'
@@ -767,6 +768,52 @@ export class Simulation extends City{
   gas.forEach(low)
   for(const p of Object.values(players))if(!p.inside&&!p.roof&&!p.vehicle&&!p.seat&&!p.vy)low(p)
  }
+ // Buildings gone, built or measured anew since the save (src/nowPlan.ts):
+ // whoever and whatever was on, in or under one gets a level to stand on.
+ private standOnRoofs(){
+  const {players,zombies,vehicles:cars,pickups,caches,shots}=this.state
+  this.state.shots=shots.filter(a=>!isGone(a.inside))
+  for(const a of [...Object.values(players),...zombies,...pickups,...caches])
+   if(isGone(a.inside))Object.assign(a,this.free(a.x,a.z,.35),{inside:''})
+  for(const a of [...Object.values(players),...zombies]){
+   if(a.inside||'vehicle' in a&&a.vehicle)continue
+   const room=isNow(a.roof)?this.rooms.get(a.roof):undefined
+   if(room){
+    // Keep the phase of a jump, whether or not an older rule already moved it.
+    if(a.y<room.roofY||a.y>room.roofY+1.2)a.y=room.roofY+clamp(a.y-streetDecks.get(room.id)!.oldY,0,1.2)
+    if(!this.onRoof(a.x,a.z,a.roof)){a.x=room.roofX;a.z=room.roofZ}
+    continue
+   }
+   if(isGone(a.roof))Object.assign(a,this.free(a.x,a.z,.35),{roof:''})
+   else if(a.roof===sky&&this.rebuilt(a.x,a.z)){
+    const top=this.support(a.x,a.z,Infinity)
+    a.y=top.y
+    if(!top.id)a.roof=''
+   }else{
+    if(!a.roof&&this.rebuilt(a.x,a.z,.35)&&this.blocked(a.x,a.z,.35))Object.assign(a,this.recoverWalker(a.x,a.z))
+    continue
+   }
+   if('vy' in a)a.vy=0
+  }
+  for(const v of cars){
+   const {r,water}=vehicles[v.name]
+   if(water||!this.rebuilt(v.x,v.z,r))continue
+   if(aircraft.has(v.name)){
+    const parked=v.air?.landed||v.wing?.landed||v.bag?.landed,under=this.support(v.x,v.z,v.y+.6)
+    if(!under.inside&&(!parked||Math.abs(under.y-v.y)<.3))continue
+    v.y=this.support(v.x,v.z,Infinity).y+(parked?0:3)
+   }else if(!this.parking.at(v.x,v.z)&&this.blocked(v.x,v.z,r))Object.assign(v,this.free(v.x,v.z,r))
+   if(v.driver&&players[v.driver])Object.assign(players[v.driver],at(v))
+  }
+  // Crates lie on the roof at their place, and nothing inside a wall.
+  for(const a of [...pickups,...caches])if(!a.inside&&this.rebuilt(a.x,a.z)){
+   const site=this.parking.at(a.x,a.z),top=this.roofTop(a.x,a.z,600)
+   if(site&&a.y<site.base+site.rise*site.levels-.5)continue
+   if(!top)a.y=this.ground(a.x,a.z)
+   else if(a.y>this.ground(a.x,a.z)+2)a.y=top.y
+   else if(this.blocked(a.x,a.z,.3))Object.assign(a,this.free(a.x,a.z,.6))
+  }
+ }
  private routes?:ReturnType<typeof freewayRoutes>
  // Every body, vehicle and find beside I-35 on the level it belongs to, clear
  // of its walls and columns. In list order and without the random stream, so
@@ -860,9 +907,9 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:2,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:2,roofRevision:1,state:this.state})}
  load(json:string){
-  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision}=JSON.parse(json)
+  const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
   // Saves from before the ammo caches receive full ones.
   state.caches??=this.state.caches.map(a=>({...a,ready:0}))
@@ -880,11 +927,11 @@ export class Simulation extends City{
   }
   // Ten garages lost decks that stood above their surveyed roofs. Bring
   // anyone up there down by whole storeys, keeping the phase of a jump.
-  if(streetRevision!==4||!avenueRevision){
+  if(streetRevision!==4||!avenueRevision||!roofRevision){
    const lower=(a:Pos & {jumpFloor?:number},site=this.parking.at(a.x,a.z))=>{
     if(!site)return
     const id=site.building??site.id
-    if(!isStrip(id)&&(streetRevision===4||!isUptown(id)))return
+    if(!(isStrip(id)&&!avenueRevision)&&!(isUptown(id)&&streetRevision!==4)&&!(isNow(id)&&!roofRevision))return
     const drop=spareStoreys(site,a.x,a.z,a.y,gateFloor(site,this.ground))*site.rise
     if(!drop)return
     a.y-=drop
@@ -1102,6 +1149,7 @@ export class Simulation extends City{
   }
   // The beds of the creeks lay metres higher.
   if(this.creeks&&(bedRevision??0)<2)this.lowerToBeds()
+  if(!roofRevision)this.standOnRoofs()
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){
