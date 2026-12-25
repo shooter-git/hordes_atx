@@ -16,7 +16,8 @@ await build({
     contents: `
       export { Simulation } from './src/sim'
       export { joinZilker, unpackZilker } from './src/zilker'; export { inLane } from './src/clearance'
-      export { freewayGround } from './src/freeway'; export { isRefined } from './src/eastAvenueLevel'; export { inPond } from './src/waterlooPlan'; export { creekStreets } from './src/creekStreets'`,
+      export { freewayGround } from './src/freeway'; export { isRefined } from './src/eastAvenueLevel'; export { inPond } from './src/waterlooPlan'; export { creekStreets } from './src/creekStreets'
+      export { latticeGround } from './src/lattice'; export { parkingSites, parkingLocal } from './src/parkingSites'`,
     resolveDir: '.',
   },
   bundle: true,
@@ -39,9 +40,19 @@ await build({
     },
   ],
 })
-const { Simulation, joinZilker, unpackZilker, inLane, creekStreets, freewayGround, isRefined, inPond } = await import(
-  pathToFileURL(file).href
-)
+const {
+  Simulation,
+  joinZilker,
+  unpackZilker,
+  inLane,
+  creekStreets,
+  freewayGround,
+  isRefined,
+  inPond,
+  latticeGround,
+  parkingSites,
+  parkingLocal,
+} = await import(pathToFileURL(file).href)
 const bin = readFileSync('public/data/zilker.bin')
 const park = await unpackZilker(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length))
 const world = joinZilker(JSON.parse(await readFile('public/data/world.json', 'utf8')), park)
@@ -73,6 +84,18 @@ const besideBridge = (x, z) =>
       d = c.across(x, z)
     return d > c.left - 4.5 && d < c.right + 4.5 && c.over(s - 0.5, d) && c.over(s + 0.5, d)
   })
+// Fitted to the ground as it is, with the post beyond that slopes into it: the
+// landings of the crossings at the lattice bridge, the mouths of garages,
+// doorsteps and the rim of Waterloo Park's pond.
+const doors = [...(sim.access ?? [])].map((a) => a.door)
+const fitted = (x, z) =>
+  latticeGround(x, z, -99) !== -99 ||
+  parkingSites.some((p) => {
+    const [u, v] = parkingLocal(p, x, z)
+    return Math.abs(u - p.gate) < p.span / 2 + 2.5 && v > -9 && v < 2.5
+  }) ||
+  doors.some((d) => Math.hypot(d.x - x, d.z - z) < 3) ||
+  [-2.5, 0, 2.5].some((i) => [-2.5, 0, 2.5].some((j) => inPond(x + i, z + j)))
 const round = (v) => Math.round(v * 1000) / 1000
 const rows = []
 const lanes = { ...world, roads: world.roads.filter((r) => !r.foot) }
@@ -98,13 +121,13 @@ for (const k of [...cells].sort()) {
       sim.bridge = () => undefined
       soil.push(round(sim.ground(x, z)))
       sim.bridge = bridge
-      // 1 a lane, 2 a bridge above or close beside, 4 beside a wall, 8 the lake, 16 the freeway, a pond or Zilker Park, 32 the finer sheet beside the freeway
+      // 1 a lane, 2 a bridge above or close beside, 4 beside a wall, 8 the lake, 16 the freeway, Zilker Park or something fitted to the ground, 32 the finer sheet beside the freeway
       kind.push(
         (inLane(lanes, x, z) ? 1 : 0) +
           (sim.bridge(x, z) !== undefined || besideBridge(x, z) ? 2 : 0) +
           (sim.blocked(x, z, 1.5) ? 4 : 0) +
           (sim.water(x, z) ? 8 : 0) +
-          (freewayGround(x, z) !== undefined || inPond(x, z) || world.zilker?.has(x, z) ? 16 : 0) +
+          (freewayGround(x, z) !== undefined || fitted(x, z) || world.zilker?.has(x, z) ? 16 : 0) +
           (fine(x, z) ? 32 : 0)
       )
     }

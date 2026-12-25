@@ -1,6 +1,7 @@
 import data from './data/woods.json'
 import type { City } from './city'
 import { inLane } from './clearance'
+import { stream } from './creekBeds'
 import { isDrive } from './southCongress'
 import type { Stand } from './farTrees'
 import type { Point, World } from './world'
@@ -88,6 +89,7 @@ export function countryside(): Stand[] {
   const side = 160,
     stands = new Map<string, Stand>()
   for (const t of country) {
+    if (stream(t[0], t[1], 0.35) !== undefined) continue
     const i = Math.floor(t[0] / side),
       j = Math.floor(t[1] / side),
       k = i + ',' + j
