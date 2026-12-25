@@ -96,6 +96,7 @@ test('The creek keeps its fall where it was moved, and its bed lies below the wa
       if (b.x < -100 || b.x > 340 || b.z < 1150 || b.z > 1620) continue
       assert.ok(b.y <= a.y + 0.02, `${b.x}, ${b.z}`)
       assert.ok(Math.hypot(b.x - a.x, b.z - a.z) < 14, `${b.x}, ${b.z}`)
+      if (b.x < 327 && b.z > 1190) assert.ok(city.ground(b.x, b.z, 0) < b.y, `dry at ${b.x}, ${b.z}`)
       const deck = confluenceDeck(b.x, b.z)
       if (deck !== undefined) assert.ok(deck - b.y > 1.9, `${b.x}, ${b.z} ${deck} ${b.y}`)
     }

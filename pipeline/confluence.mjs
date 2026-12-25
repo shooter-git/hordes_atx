@@ -173,16 +173,32 @@ const moved = [
 ]
 const course = courses.findIndex((c) => c.some((s) => Math.hypot(s.x - 16.5, s.z - 1447.1) < 0.6))
 const first = courses[course].findIndex((s) => Math.hypot(s.x - 16.5, s.z - 1447.1) < 0.6)
-const stream = moved.map(([x, z], i) => [course, first + i, x, z, i < 2 || i > 13 ? 2.4 : 3])
+// Below Third it runs between the tilted beds and the path's wall, as the aerial of 2025 has it.
+const below = [
+  [279.9, 1259.4], [277.4, 1264], [274.3, 1268.4], [271, 1272.6], [267.4, 1276.5], [263.7, 1280.1], [260, 1283.6], [256.3, 1287], [252.7, 1290.3], [249.2, 1293.5], [245.7, 1296.6], [242.2, 1299.6], [238.9, 1302.4], [235.8, 1304.9],
+]
+const third = courses[course].findIndex((s) => Math.hypot(s.x - 280.5, s.z - 1259.5) < 0.6)
+if (first < 0 || third < 0) throw new Error('The course of the creek has changed.')
+const stream = [
+  ...below.map(([x, z], i) => [course, third + i, x, z, i < 1 ? 2.2 : 2]),
+  ...moved.map(([x, z], i) => [course, first + i, x, z, i < 2 || i > 13 ? 2.4 : 3]),
+]
+const dam = courses[course].filter((q, i, l) => !stream.some(([, k]) => k === i) && q.x < 327 && q.z > 1190 && q.z < 1600 && [i - 1, i, i + 1].some((k) => l[k] && natural(l[k].x, l[k].z) > l[k].y - 0.08))
 const squares = new Map()
 const put = (x, z) => {
   const old = natural(x, z)
   let y = old
-  for (const [, , a, b, w] of stream) {
-    const s = courses[course][first],
+  for (const [, i, a, b, w] of stream) {
+    const s = courses[course][i],
       d = Math.max(0, Math.hypot(x - a, z - b) - w - 1),
       want = s.y - 0.35 + d * 0.9
     y = Math.min(y, want < y ? want : y)
+  }
+  // Banks across the stream beside Red River and below Third, where a street and a path once crossed.
+  for (const q of dam) {
+    const o = Math.abs((x - q.x) * -q.v + (z - q.z) * q.u),
+      t = Math.abs((x - q.x) * q.u + (z - q.z) * q.v)
+    if (t < 5) y = Math.min(y, q.y - 0.2 + Math.max(0, o - 2.6) * 0.9)
   }
   // Room for the creek and for walkers under the boardwalk.
   const n = nearest(strips[0].p, x, z)
