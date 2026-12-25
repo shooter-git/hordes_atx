@@ -37,6 +37,8 @@ const drawn = data as unknown as {
 }
 export const pairs = (q: readonly number[]): Point[] => Array.from({ length: q.length / 2 }, (_, i) => [q[2 * i], q[2 * i + 1]])
 
+export const isStand = (id: string) => Object.hasOwn(drawn.frames, id)
+
 /** The press box of House Park in the frame of its stand, and its roof. */
 export const pressBox = [-6.5, 6.9, 14.4, 17.5, 27.2]
 /** A stand in its frame: how far it reaches to either side, and the height of its rows. */
