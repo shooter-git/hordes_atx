@@ -228,7 +228,7 @@ function think(a: Arena, m: Zombie, players: Player[]) {
         break
       }
       go(next, prey.id, spot(prey))
-      a.cue(next === 'cry' ? 'brood-cry' : 'brood-raise', m)
+      a.cue(next === 'cry' ? 'brood-cry' : `brood-${next}-back`, m)
       if (next === 'cry') callHome(a, m, prey)
       break
     }
@@ -250,7 +250,7 @@ function think(a: Arena, m: Zombie, players: Player[]) {
         if (prey && !mind.again && roll(b) < 0.35 * b.phase) {
           mind.again = 1
           go('slam', prey.id, spot(prey))
-          a.cue('brood-raise', m)
+          a.cue('brood-slam-back', m)
         } else {
           mind.again = 0
           rest(1.6)
@@ -313,9 +313,12 @@ function think(a: Arena, m: Zombie, players: Player[]) {
         a.cue('brood-snap', { ...b.to, id: m.id })
         rest(2)
       } else if (d < k.near) {
+        a.cue('brood-crush', { ...b.to, id: m.id })
         a.hurt(prey, k.hit, m)
         rest(2)
       } else {
+        // Hand over hand.
+        if (Math.floor(b.t / 0.8) > Math.floor((b.t - dt) / 0.8)) a.cue('brood-haul', { ...b.to, id: m.id })
         mind.reach = Math.min(mind.reach ?? d, d)
         a.push(prey, ((m.x - prey.x) / d) * k.pull * dt, ((m.z - prey.z) / d) * k.pull * dt)
       }
@@ -463,11 +466,41 @@ addCues({
       ['gorger-growl', 0.8, 0.5],
     ],
   },
-  'brood-raise': {
+  // A limb goes up; a limb goes back along the wall; or the hands all open at once.
+  'brood-slam-back': {
     sounds: [
-      ['gorger-crunch', 0.6, 0.6],
+      ['gorger-crunch', 0.7, 0.6],
+      ['beast-stretch', 1, 0.62, 0.05],
       ['zombie-growl', 0.6, 0.6],
     ],
+  },
+  'brood-sweep-back': {
+    sounds: [
+      ['beast-stretch', 0.9, 0.9],
+      ['beast-gargle', 1, 0.6, 0.1],
+      ['beast-stretch', 0.8, 0.8, 0.45],
+    ],
+  },
+  'brood-snatch-back': {
+    sounds: [
+      ['beast-crack', 0.8, 0.8],
+      ['zombie-snarl', 0.8, 0.7],
+      ['zombie-snarl', 0.7, 0.85, 0.28],
+      ['zombie-snarl', 0.6, 0.6, 0.5],
+    ],
+  },
+  'brood-haul': {
+    sounds: [
+      ['beast-stretch', 0.8, 0.8],
+      ['zombie-heave', 0.7, 0.72, 0.1],
+    ],
+  },
+  'brood-crush': {
+    sounds: [
+      ['gorger-crunch', 1, 0.8],
+      ['hit-flesh', 1, 0.6],
+    ],
+    shake: 0.25,
   },
   'brood-slam': {
     sounds: [

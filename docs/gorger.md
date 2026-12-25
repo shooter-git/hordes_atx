@@ -44,6 +44,11 @@ in the `gorger` table at its top.
   each with a stride into it. Past a couple of bodies, a sweep can turn into a grab.
   Held, you can still shoot, and heaving or hurting the bag makes him let go. The
   shaking never takes the last of your health.
+- **In a garage.** He goes in at the gate and up the ramps as any walker does, but
+  what he does to you there is his own: he stops in reach and sweeps or slams, told
+  as on the street and with the same rest after. He doesn't charge, grab or throw
+  under a ceiling. Standing in front of him there costs 11, 27 or 43 health a second
+  with 0, 9 or 20 eaten.
 - **At a distance.** He pulls somebody off his own back and throws them.
 - **Vehicles.** He tears at the one you are in, shoulders parked ones aside, and
   swats at an aircraft hovering in reach.
@@ -57,7 +62,20 @@ in the `gorger` table at its top.
 
 Every blow has a wind-up you can see and hear, more than half a second long, one
 moment in which it lands, and a recovery that shortens as he grows. No single one
-kills from full health. `tests/gorger.test.ts` holds him to all of it.
+kills from full health. `tests/gorger.test.ts` holds him to all of it, and
+`tests/special-attacks.test.ts` to being heard first, on the street, at a garage's
+gate and up on its decks.
+
+Each blow draws back with a noise of its own, because each has a different answer:
+
+| Blow | Drawing back | What to do |
+| --- | --- | --- |
+| Sweep | A growl and skin stretching | Step back |
+| Slam | A long breath in as he rears, under a low growl | Get away from his hands, or jump the ring |
+| Grab | A wet gargle | Sidestep: he reaches straight ahead |
+| Throw | Somebody tearing loose | Move across |
+
+His arm is heard going by whether or not it meets you.
 
 | Bodies eaten | 0 | 9 | 20 |
 | --- | --- | --- | --- |

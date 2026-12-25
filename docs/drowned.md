@@ -36,6 +36,9 @@ so at night they gather. Only one at a time goes for each person; the rest circl
 | Aboard | It hauls itself up, over the rail if there is one | Two swipes, each drawn back first: 10 to the hull, 5 to you. Tips a kayak after 3.2 s | 28 damage, or get under way |
 | Bank | Two lights in the shallows; they sink for 0.95 s | Throws itself up to 4.5 m up the bank: 14, and knocks you back | Stay back from the edge |
 
+It lets out air to sink, so bubbles break the surface, and are heard, before a lunge
+or a rush up the bank. Aboard, it gargles as its arm goes back, 0.7 s before each swipe.
+
 - After a missed lunge it flounders for 1.7 s. After any attack it dives and
   leaves you alone for several seconds.
 - On the bank it can only haul itself back, slowly, looking at you.

@@ -48,6 +48,10 @@ Hits to a slack lung only bruise it. The head takes 1.8 times the damage.
 It dies two ways: deflating to its knees on one long flat note, or, caught
 mid-call, bursting.
 
+The breath before a call is two real ones, half way and then full, over his ribs
+stretching. He gasps before the shriek, the cable whirls before the lash, and the
+clutch comes with a snarl. The microphone and his arms are heard going by when they miss.
+
 ## The body
 
 Made as the Spire is (`docs/spire.md`), from `pipeline/creatures/howler/form.py`.
@@ -60,6 +64,6 @@ hair hang (`carcass.ts`).
 ## Recordings it still wants
 
 Its calls are the game's one howl at different pitches, layered. Better, once
-recorded: a long wet breath drawn in (its tell); a sung low call, a hunting call
+recorded: a sung low call, a hunting call
 and a broken one, each a different voice of the same throat; gut strings let go
 one after another (cut off mid-call); a bellows tearing.

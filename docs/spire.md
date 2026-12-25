@@ -40,6 +40,10 @@ downpipe. Its attacks are the rule opening.
 | The ledge | You catch the edge | One reach over it for 18 | Heave (use or jump) within 5 s, or have a friend shoot it. Climb back and it goes off over the roof's edge, and won't try that again for 20 s |
 | Riding | Lands on the roof | 7 to the vehicle, every 1.2 s, for 8 s | Brake, swerve, or hit something |
 
+You hear which is coming: a snarl and the harness swinging for the rake, joints
+cracking shut one after another for the rule, a heave for the shove, and all of its
+joints and a hiss for the pounce. Each arm is heard going by, hit or miss.
+
 Hard blows (120 inside a second or so) knock it off a wall, out of the air or off
 a car. The head takes 1.9 times the damage, limbs 0.8. Its left forearm comes off
 at 180 damage to that arm: it can't climb away any more, drags itself, and fights
@@ -68,7 +72,6 @@ simulation reads; `tests/spire.test.ts` holds the two together.
 
 ## Recordings it still wants
 
-Its harness is a falling cartridge case, its joints a shotgun's rack, its hold on
-a wall a scrape of glass. Better, once recorded: carabiners knocking on a loose
-harness; knuckles and tent poles cracking; nails on stone, dragged slowly and
-fast; a throat clicking with no voice behind it.
+Its harness and its joints are [real ones](voice-recordings.md#special-infected),
+but its hold on a wall is still a scrape of glass. Better, once recorded: nails on
+stone, dragged slowly and fast; a throat clicking with no voice behind it.

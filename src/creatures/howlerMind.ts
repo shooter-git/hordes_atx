@@ -62,17 +62,23 @@ const named = (b: Beast) => howlerMoves[b.move].name
 const bound = new Set<string>([...calls, 'alert', 'swell', 'shriek', 'lash', 'clutch', 'stagger', 'burst'])
 
 addCues({
-  'howler-breath': { sounds: [['ambience-wind', 0.9, 2.2], ['zombie-growl', 0.55, 0.45, 0.2], ['bolt', 0.2, 0.5, 0.75]] },
+  // Two breaths, as the lungs fill (swell in howlerMoves.ts): half way, and then the rest.
+  'howler-breath': { sounds: [['beast-breath', 0.6, 0.95, 0.16], ['beast-breath', 0.85, 0.72, 0.72], ['beast-stretch', 0.45, 0.8, 0.6], ['zombie-growl', 0.45, 0.45, 0.2], ['bolt', 0.2, 0.5, 0.75]] },
   // Four calls from one recording: long and low, straight at you, broken, and thrown.
   'howler-gather': { sounds: [['howl', 1, 0.62], ['howl', 0.5, 0.93, 0.35]], startle: 60, shake: 0.35 },
   'howler-hunt': { sounds: [['howl', 1, 0.98], ['howl', 0.55, 1.47, 0.02]], startle: 60, shake: 0.35 },
   'howler-scatter': { sounds: [['howl', 0.9, 1.3], ['howl', 0.8, 1.05, 0.32], ['howl', 0.8, 1.36, 0.62]], startle: 60, shake: 0.35 },
   'howler-send': { sounds: [['howl', 0.9, 0.78], ['howl', 0.8, 1.22, 0.55]], startle: 60, shake: 0.35 },
+  'howler-gasp': { sounds: [['beast-breath', 0.85, 1.08], ['beast-stretch', 0.4, 1.3, 0.05]] },
   // src/audio.ts dulls what you hear after this one, for a few seconds.
   'howler-shriek': { sounds: [['howl', 1, 1.7], ['glass', 0.35, 0.9, 0.05]], startle: 40, shake: 0.7 },
   // Cut off: the air goes, the strings let go one by one, and then nothing.
   'howler-cut': { sounds: [['hit-flesh', 1, 0.5], ['fire', 0.8, 1.5], ['bolt', 0.5, 0.9, 0.08], ['bolt', 0.45, 0.7, 0.2], ['bolt', 0.4, 0.5, 0.37]], spray: [26, 0x6d1016, 4.5] },
-  'howler-swing': { sounds: [['swing', 1, 0.8], ['swing', 0.6, 1.1, 0.22]] },
+  // The microphone goes round its head on the cable, and then comes down.
+  'howler-swing': { sounds: [['zombie-snarl', 0.7, 0.85], ['beast-rush', 0.4, 0.6, 0.06], ['beast-rush', 0.5, 0.7, 0.27], ['beast-rush', 0.6, 0.82, 0.45]] },
+  'howler-lash': { sounds: [['beast-rush', 1, 0.85], ['swing', 0.7, 0.8]] },
+  'howler-reach': { sounds: [['zombie-snarl', 1, 0.7], ['beast-stretch', 0.5, 1.2]] },
+  'howler-clutch': { sounds: [['beast-rush', 0.8, 1.1], ['zombie-snap', 0.8, 0.8, 0.04]] },
   'howler-hit': { sounds: [['hit-blunt', 1, 1.1], ['casing', 0.4, 0.5]] },
   'howler-hurt': { sounds: [['zombie-growl', 0.9, 1.5]], every: 0.6 },
   'howler-step': { sounds: [['step', 0.35, 1]], every: 0.2 },
@@ -323,7 +329,8 @@ function keep(a: Arena, m: Zombie, t: Mark) {
   if (t.d < k.shriek.reach && !n.hoarse && n.sees && !t.p.vehicle && !t.p.seat) {
     n.hoarse = k.shriek.rest
     m.speed = 0
-    return begin(b, howlerMoves, 'shriek', t.p.id)
+    begin(b, howlerMoves, 'shriek', t.p.id)
+    return a.cue('howler-gasp', { x: m.x, y: m.y + 1.6, z: m.z, id: m.id })
   }
   if (t.d < k.cornered || (n.pinned ?? 0) > 0.6) {
     if (t.d < k.lash.reach + 0.6) return strike(a, m, t)
@@ -364,7 +371,7 @@ function strike(a: Arena, m: Zombie, t: Mark) {
   b.phase = stage.cornered
   m.speed = 0
   begin(b, howlerMoves, t.d < k.clutch.reach && roll(b) < 0.6 ? 'clutch' : 'lash', t.p.id)
-  if (named(b) === 'lash') a.cue('howler-swing', m)
+  a.cue(named(b) === 'lash' ? 'howler-swing' : 'howler-reach', { x: m.x, y: m.y + 1.6, z: m.z, id: m.id })
 }
 // Nothing left to sing with. It comes for you itself.
 function desperate(a: Arena, m: Zombie, t: Mark) {
@@ -392,6 +399,8 @@ function act(a: Arena, m: Zombie, t: Mark, move: string) {
       a.fling(p, u * f, v * f)
     }
   }
+  // The rush of it, just before it arrives, whether or not anybody is there.
+  if ((move === 'lash' && passes(b, at.lashBlow - 0.05, a.dt)) || (move === 'clutch' && passes(b, at.clutchBlow - 0.05, a.dt))) a.cue('howler-' + move, { x: m.x, y: m.y + 1.3, z: m.z, id: m.id })
   if ((move === 'lash' && passes(b, at.lashBlow, a.dt)) || (move === 'clutch' && passes(b, at.clutchBlow, a.dt)))
     for (const p of a.players) {
       if (p.hp <= 0 || p.inside || p.vehicle || p.seat || Math.abs(p.y - m.y) > 1.8 || flat(p, m) > spec.reach || Math.abs(turn(toward(m, p) - m.yaw)) > (move === 'lash' ? 1.1 : 0.7)) continue
