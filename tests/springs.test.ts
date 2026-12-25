@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { createSim } from '../src/sim'
 import { shoalBarrier } from '../src/shoalSpans'
-import { afloat, inPool, shapeAt } from '../src/springsGround'
-import { eliza, floors, frame, house, inside, pool, swimLevel, waterline } from '../src/springsPlan'
+import { shapeAt } from '../src/springsGround'
+import { floors, house } from '../src/springsPlan'
 import { links, nodes, springsWay, swum } from '../src/springsWay'
 import { footing, reaches } from '../src/stepNet'
 import type { World } from '../src/world'
@@ -63,7 +63,7 @@ test('one can walk and swim all round the pool, and nobody is ever caught there'
   for (const f of floors) {
     let [all, reached] = [0, 0]
     listed((k) => {
-      if (shapeAt(...spot(k))?.floor === f && free[k]) (all++, there[k] && reached++)
+      if (shapeAt(...spot(k))?.floor === f && free[k]) reached += Number(!!there[k]) * Math.sign(++all)
       return false
     })
     assert.ok(all > 0 && reached >= all * 0.97, `${f.id}: ${reached} of ${all}`)
@@ -93,7 +93,7 @@ test('one hunted anywhere at the pool is found from the car park, and from the w
       const goal = { x, z, y: own.ground(x, z) },
         by: string[] = []
       assert.ok(!sim.blocked(x, z, 0.35) && !shoalBarrier(x, z, goal.y, 0.32), name)
-      let m = { x: from[0], z: from[1], y: own.ground(...from) } as { x: number; y: number; z: number },
+      let m = { x: from[0], z: from[1], y: own.ground(from[0], from[1]) } as { x: number; y: number; z: number },
         n = 0
       for (; n < 200; n++) {
         const next = springsWay(m, goal, sim)
@@ -106,4 +106,3 @@ test('one hunted anywhere at the pool is found from the car park, and from the w
       assert.ok(Math.hypot(m.x - x, m.z - z) < 13 && reaches(m, goal, own), `${name}: at ${m.x},${m.z},${m.y} after ${n} by ${by.slice(-12).join(' ')}`)
     }
 })
-void afloat, inPool, eliza, frame, inside, pool, swimLevel, waterline
