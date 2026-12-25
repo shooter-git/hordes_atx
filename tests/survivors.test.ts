@@ -509,6 +509,9 @@ test('hurt, they sit against their pack and look about; a friend kneels close an
     for (let i = 0; i < 150; i++) step()
     assert.ok(lowest(s) > -0.09, `person ${who} is ${lowest(s)} in the ground`)
     assert.ok(s.heart.y > 0.45 && s.heart.y < 0.75, String(s.heart.y))
+    // They prop themselves up on a hand that is flat on the ground.
+    const palm = s.joints.wrist[0].y
+    assert.ok(palm > 0.04 && palm < 0.075 && s.joints.gap[0] < 0.01, `person ${who} leans on a hand ${palm} up`)
     const head = () => new Vector3(0, 0, -1).applyQuaternion(s.body.skeleton.bones[2].getWorldQuaternion(new Quaternion()))
     s.updateMatrixWorld(true)
     const before = head(),
@@ -520,15 +523,20 @@ test('hurt, they sit against their pack and look about; a friend kneels close an
     s.joints.ankle.forEach((a, i) => assert.ok(a.distanceTo(feet[i]) < 0.02, 'the body does not'))
     p.yaw = 0
 
-    for (const [x, z] of [[1.3, 0.4], [-0.2, 2], [0.4, -0.6]]) {
+    for (const [x, z] of [[1.3, 0.4], [-0.2, 2], [0.4, -0.6], [0, -1.95], [-1.4, -1.3]]) {
       const h = someone('x99', { x, z, yaw: Math.atan2(-x, z) }),
         k = new Survivor(h)
       run(k, h, 20)
       h.helping = p.id
-      run(k, h, 120, { friend: { at: s.heart, down: true } })
+      run(k, h, 120, { friend: { at: s.heart, down: true, yaw: 0 } })
       assert.ok(lowest(k) > -0.03, String(lowest(k)))
       assert.ok(k.joints.knee[1].y < 0.16 && k.joints.knee[0].y > 0.35, 'on one knee')
       for (const w of k.joints.wrist) assert.ok(k.localToWorld(w.clone()).distanceTo(s.heart) < 0.4, `from ${x} ${z}: ${k.localToWorld(w.clone()).distanceTo(s.heart)}`)
+      // They look at what their hands are doing.
+      const eyes = k.body.skeleton.bones[2],
+        gaze = new Vector3(0, 0, -1).applyQuaternion(eyes.getWorldQuaternion(new Quaternion()))
+      const off = (gaze.angleTo(s.heart.clone().sub(eyes.getWorldPosition(new Vector3()))) * 180) / Math.PI
+      assert.ok(off < 22, `from ${x} ${z} they look ${off.toFixed(0)} degrees past their friend`)
       assert.ok(!k.arms.visible)
       delete h.helping
       run(k, h, 60)
@@ -561,6 +569,64 @@ test('a friend still on their feet is seen to standing up', () => {
   run(k, h, 120, { friend })
   assert.ok(k.joints.hip[0].y > 0.8)
   for (const w of k.joints.wrist) assert.ok(k.localToWorld(w.clone()).distanceTo(friend.at) < 0.35)
+})
+
+test('falling, they lie on the wind with nothing in their hands, unless they shoot', () => {
+  for (const who of people.keys()) {
+    const p = someone(idOf(who), { gear: [{ name: 'Shotgun', ammo: 5, reserve: 40 }], rig: { phase: 'freefall' } }),
+      s = new Survivor(p)
+    run(s, p, 90)
+    s.updateMatrixWorld(true)
+    const { shoulder, elbow, wrist, hip, knee, ankle } = s.joints
+    assert.ok(!s.arms.visible)
+    for (const i of [0, 1]) {
+      const way = i ? 1 : -1
+      // Chest above the hips, arms out to the sides and bent, hands ahead of the elbows, knees bent.
+      assert.ok(shoulder[i].y > hip[i].y + 0.08)
+      assert.ok((elbow[i].x - shoulder[i].x) * way > 0.15 && wrist[i].z < elbow[i].z - 0.1, `person ${who} arm ${i}`)
+      assert.ok(ankle[i].y > knee[i].y + 0.25 && knee[i].z > hip[i].z + 0.3, `person ${who} leg ${i}`)
+    }
+    p.aim = true
+    run(s, p, 60)
+    assert.ok(s.arms.visible && s.hold[1] === 1)
+  }
+})
+
+test('long weapons are carried across the body, a hand at either end; no stock or handle goes into the chest', () => {
+  for (const who of people.keys())
+    for (const item of ['Fire axe', 'Sledgehammer', 'Shovel', 'Road sign', 'Baseball bat', 'Shotgun', 'Rifle', 'Lever-action']) {
+      const p = someone(idOf(who), { gear: [{ name: item, ammo: 5, reserve: 40 }] }),
+        s = new Survivor(p)
+      run(s, p, 90)
+      const [left, right] = s.joints.wrist
+      if (['Fire axe', 'Sledgehammer', 'Shovel', 'Road sign'].includes(item)) assert.ok(left.distanceTo(right) > 0.3 && right.y > left.y + 0.15, `${item}: hands ${left.distanceTo(right)} apart`)
+      if (item === 'Baseball bat') {
+        // On the shoulder, in one hand.
+        assert.equal(s.hold[0], 0)
+        continue
+      }
+      // How far the front of the body is ahead of each point of the weapon.
+      s.updateMatrixWorld(true)
+      const g = s.body.geometry,
+        index = g.index!.array,
+        skin = Array.from({ length: g.attributes.position.count }, (_, i) => s.body.getVertexPosition(i, new Vector3())),
+        trunk = Array.from(skin, (_, i) => [1, 14, 16, 17].includes(g.attributes.skinIndex.getX(i)))
+      const { points } = drawn(s.arms),
+        ray = new Ray(undefined, new Vector3(0, 0, -1))
+      let deep = 0
+      for (let i = 0; i < points.length; i += Math.ceil(points.length / 160)) {
+        ray.origin.copy(s.body.worldToLocal(s.arms.localToWorld(points[i].clone())))
+        const { x, y } = ray.origin
+        for (let t = 0; t < g.drawRange.count; t += 3) {
+          const [a, b, c] = [index[t], index[t + 1], index[t + 2]]
+          if (!trunk[a] || Math.min(skin[a].x, skin[b].x, skin[c].x) > x || Math.max(skin[a].x, skin[b].x, skin[c].x) < x || Math.min(skin[a].y, skin[b].y, skin[c].y) > y || Math.max(skin[a].y, skin[b].y, skin[c].y) < y) continue
+          const hit = ray.intersectTriangle(skin[a], skin[b], skin[c], false, corner)
+          // Not the back of someone the weapon is behind.
+          if (hit && ray.origin.z - hit.z < 0.16) deep = Math.max(deep, ray.origin.z - hit.z)
+        }
+      }
+      assert.ok(deep < 0.035, `person ${who}: ${item} is ${(deep * 100).toFixed(1)} cm into the chest`)
+    }
 })
 
 test('a trade shows on the pack, near and far; one nobody has heard of does not', () => {
