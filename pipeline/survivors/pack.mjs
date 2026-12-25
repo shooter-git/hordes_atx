@@ -34,6 +34,26 @@ const types = [['pos', Float32Array], ['nor', Float32Array], ['uv', Float32Array
 // Made of pieces that hang free: pruning would take the whole of them away.
 const loose = new Set(['pack', 'straps', 'hair', 'hat', 'team'])
 
+/** A hat without its lining, which would come through the crown once there is little left of both. */
+function unlined({ pos, nor, idx }) {
+  const low = [9, 9, 9],
+    high = [-9, -9, -9]
+  pos.forEach((q, i) => {
+    low[i % 3] = Math.min(low[i % 3], q)
+    high[i % 3] = Math.max(high[i % 3], q)
+  })
+  // Seen from the middle of the head, at the band.
+  const middle = [0, low[1], high[2] - 0.1],
+    // Caps are lower than a beanie, and the underside of their brims is seen.
+    brim = high[1] - low[1] < 0.12 ? low[2] + 0.085 : -9
+  const lining = (i) => {
+    if (nor[i * 3 + 1] < -0.4 && pos[i * 3 + 2] < brim && pos[i * 3 + 1] < low[1] + 0.036) return false
+    const d = [0, 1, 2].map((k) => pos[i * 3 + k] - middle[k])
+    return d.reduce((t, q, k) => t + q * nor[i * 3 + k], 0) < -0.2 * Math.hypot(...d)
+  }
+  return idx.filter((_, i, all) => [0, 1, 2].filter((k) => lining(all[i - (i % 3) + k])).length < 2)
+}
+
 function level(pieces, want) {
   const index = []
   let count = 0,
@@ -45,6 +65,7 @@ function level(pieces, want) {
     const { src } = p,
       n = p.vertices
     let idx = src.idx
+    if (want === 'less' && p.kind === 'hat') idx = unlined(src)
     if (idx.length / 3 > p[want]) {
       // The sheet, the light and the bones all have a say in what may go.
       const a = new Float32Array(n * 8)

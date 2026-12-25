@@ -18,7 +18,7 @@ node pipeline/survivors/pack.mjs made public/models/survivors         # needs np
 - `build.py` fits the clothes to each body, takes away the skin they cover, lays straps over the cloth, and works out how much light reaches each corner.
 - `sheets.py` lays everybody's pieces out on shared sheets: one pale sheet of cloth and hair (2048 pixels) that the game dyes, one of skin and eyes (2048 by 1536) and one of relief (1024). Brows, stubble, beards and hairlines are painted on. It also cuts each person down twice, to about 10,000 triangles near by and 3,000 for the distance.
 
-The gloves are the first person's with a quarter of the faces, and the weapons are the arsenal's lighter level.
+The gloves are the first person's with a quarter of the faces, and the weapons are the arsenal's lighter level. The lighter bodies' hats have no lining: with so few faces it came through the crown as black shards.
 
 ## In the game
 
