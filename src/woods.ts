@@ -24,8 +24,8 @@ function crowns(flat: number[]): Crown[] {
 }
 /** Crowns inside the map's edge and a few steps past it. */
 export const standing = crowns(data.near)
-/** The country round the city, where nobody walks. */
-export const country = crowns(data.far)
+/** The country round the city, where nobody walks, with none in the water of a creek. */
+export const country = crowns(data.far).filter((t) => stream(t[0], t[1], 0.35) === undefined)
 
 const cut = new Map<number, Point[]>()
 const square = (x: number, z: number) => Math.floor(x / 4) * 4096 + Math.floor(z / 4)
@@ -89,7 +89,6 @@ export function countryside(): Stand[] {
   const side = 160,
     stands = new Map<string, Stand>()
   for (const t of country) {
-    if (stream(t[0], t[1], 0.35) !== undefined) continue
     const i = Math.floor(t[0] / side),
       j = Math.floor(t[1] / side),
       k = i + ',' + j
