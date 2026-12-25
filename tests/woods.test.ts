@@ -5,7 +5,8 @@ import test from 'node:test'
 import { pathToFileURL } from 'node:url'
 import * as T from 'three'
 import { inLane } from '../src/clearance'
-import { country, felled, standing } from '../src/woods'
+import { FarTrees, type Row } from '../src/farTrees'
+import { country, countryside, felled, standing } from '../src/woods'
 import type { World } from '../src/world'
 
 test('the list of found crowns opens to trees of a likely size', () => {
@@ -14,6 +15,48 @@ test('the list of found crowns opens to trees of a likely size', () => {
     assert.ok(x > -2500 && x < 2500 && z > -1800 && z < 3300, `${x}, ${z}`)
     assert.ok(h >= 3 && h <= 28 && r > 0.9 && r < 7.2, `${h} m high, ${r} m wide`)
   }
+})
+
+test('the trees in the distance share a few draws and make way for the street in full', () => {
+  let near = false
+  const rows: Row[] = [
+      [10, 10, 9, 3, 1],
+      [30, 40, 7, 2, 1],
+    ],
+    trees = new FarTrees(
+      [
+        { x: 20, z: 20, rows: [[100, 100, 8, 3, 0]] },
+        { x: 120, z: 120, rows, near: () => near },
+        ...countryside(),
+      ],
+      () => 3
+    ),
+    shown = () => {
+      let sprays = 0,
+        trunks = 0
+      for (const o of trees.group.children as T.Mesh<T.InstancedBufferGeometry>[]) {
+        const g = o.geometry,
+          a = g.attributes.spread ?? g.attributes.base
+        for (let i = 0; i < g.instanceCount; i++) {
+          if (g.attributes.spread) sprays += +(a.getX(i) !== 0)
+          else trunks += +(a.getW(i) > 0)
+        }
+      }
+      return [sprays, trunks]
+    }
+  trees.update(0, 0, 1e5, 1e5, true)
+  const all = country.length + 3
+  assert.deepEqual(shown(), [3 * all, all])
+  assert.ok(trees.group.children.length < 90, `${trees.group.children.length} draws`)
+  near = true
+  trees.update(0, 0, 1e5, 1e5)
+  assert.deepEqual(shown(), [3 * all - 6, all - 2])
+  // Nothing comes back while the square is out of reach, and all of it after.
+  near = false
+  trees.update(9e4, 0, 900, 600)
+  assert.ok(trees.group.children.every((m) => !m.visible))
+  trees.update(0, 0, 1e5, 1e5)
+  assert.deepEqual(shown(), [3 * all, all])
 })
 
 test('found trees stand clear of lanes, water, walls and doors, and gone ones are left out', async () => {

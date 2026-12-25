@@ -1,9 +1,8 @@
-import * as T from 'three'
 import data from './data/woods.json'
 import type { City } from './city'
 import { inLane } from './clearance'
 import { isDrive } from './southCongress'
-import { grove } from './trees'
+import type { Stand } from './farTrees'
 import type { Point, World } from './world'
 
 // What pipeline/woods.py found in the 2017 lidar, the City's canopy of 2022
@@ -84,43 +83,17 @@ export function* rooting(
   return kept
 }
 
-const size = 320
-type Block = { x: number; z: number; rows: Crown[]; made?: T.Group }
-/**
- * Woods and gardens beyond the map's edge, a crown of three leaf sprays each.
- * One draw a block; the trunks of the nearest are a second.
- */
-export class Country {
-  readonly group = new T.Group()
-  private blocks: Block[]
-  constructor(private ground: (x: number, z: number) => number) {
-    this.group.name = 'Country round the city'
-    const blocks = new Map<number, Block>()
-    for (const t of country) {
-      const i = Math.floor(t[0] / size),
-        j = Math.floor(t[1] / size),
-        k = i * 4096 + j
-      let b = blocks.get(k)
-      if (!b) blocks.set(k, (b = { x: (i + 0.5) * size, z: (j + 0.5) * size, rows: [] }))
-      b.rows.push(t)
-    }
-    this.blocks = [...blocks.values()]
+/** The country in stands of 160 m, for src/farTrees.ts to draw. */
+export function countryside(): Stand[] {
+  const side = 160,
+    stands = new Map<string, Stand>()
+  for (const t of country) {
+    const i = Math.floor(t[0] / side),
+      j = Math.floor(t[1] / side),
+      k = i + ',' + j
+    let s = stands.get(k)
+    if (!s) stands.set(k, (s = { x: (i + 0.5) * side, z: (j + 0.5) * side, rows: [] }))
+    s.rows.push(t)
   }
-  update(x: number, z: number, quality: number, far: number, all = false) {
-    const reach = Math.min(far, [900, 1500, 2600, 3400][quality])
-    let left = all ? Infinity : 1
-    for (const b of this.blocks) {
-      const away = Math.hypot(b.x - x, b.z - z) - size * 0.6,
-        show = away < reach
-      if (show && !b.made && left > 0) {
-        b.made = grove(b.rows, this.ground, true)
-        for (const m of b.made.children) m.receiveShadow = false
-        this.group.add(b.made)
-        left--
-      }
-      if (!b.made) continue
-      b.made.visible = show
-      b.made.children[0].visible = away < 320
-    }
-  }
+  return [...stands.values()]
 }

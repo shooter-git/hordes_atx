@@ -172,9 +172,10 @@ import { convention, conventionWorks, constructionCut, worksiteFloor } from './w
 import { plant } from './roofPlan'
 import { setbacks, steppedBuilding } from './setbacks'
 import { campusTrees, refineCampus, isHall } from './hallsPlan'
-import { Canopy, uptownTrees } from './uptownTrees'
+import { uptownTrees } from './uptownTrees'
 import { inPlaza } from './uptownSites'
-import { Country, felled, rooting } from './woods'
+import { FarTrees, type Row as FarTree } from './farTrees'
+import { countryside, felled, rooting } from './woods'
 import { beyond } from './eastAvenuePlan'
 import { avenuePosts, lotSheets, roadsideWorks, verge } from './eastAvenueGround'
 import { avenueLevel, avenueTerrain, refineAvenue } from './eastAvenueLevel'
@@ -966,9 +967,11 @@ export class Downtown extends T.Group {
       for (const t of yield* rooting(w, sim, taken))
         if (!(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]))))
           cell([t[0], t[1]]).trees.push(t)
-      this.country = new Country(this.ground)
     }
     yield
+    // Past the reach of street detail the crowns stay, as light trees.
+    const stands = [...this.cells.values()].map((c) => ({ x: c.x, z: c.z, rows: c.trees.filter((t): t is FarTree => t.length === 5), near: () => !!c.details }))
+    this.far = new FarTrees(w.terrain.step === 10 ? [...stands, ...countryside()] : stands, this.ground)
     // The simulation collides with exactly the trunks and posts drawn here.
     const posts: { x: number; z: number; r: number }[] = []
     for (const c of this.cells.values()) {
@@ -1057,8 +1060,8 @@ export class Downtown extends T.Group {
       group.add(yield* laying(ground))
     }, 50)
     this.dome.position.set(-48, this.ground(-33, 2) + 68, 45)
-    this.add(this.dome, this.outskirts, this.canopy.group)
-    if (this.country) this.add(this.country.group)
+    this.add(this.dome, this.outskirts)
+    if (this.far) this.add(this.far.group)
     this.spans = new Scenery((group) => bridges(group, w, asphalt, ground, earth), 140)
     this.add(this.water.mirror, this.gardens, this.spans)
     yield
@@ -1201,8 +1204,7 @@ export class Downtown extends T.Group {
     )
       this.revision++
     this.fill.update()
-    this.canopy.update(this.cells.values(), this.ground, quality, immediate)
-    this.country?.update(x, z, quality, far, immediate)
+    this.far?.update(x, z, Math.min(far, [900, 1500, 2600, 3400][quality]), 600, immediate)
     emptyRooms()
     if (n) this.revision++
     this.collision = []
@@ -1243,8 +1245,7 @@ export class Downtown extends T.Group {
       }
     return found
   }
-  private canopy = new Canopy()
-  private country?: Country
+  private far?: FarTrees
   // Set when the world holds the blocks along Interstate 35.
   private avenue = false
   private creeks!: ReturnType<typeof creekRuns>
