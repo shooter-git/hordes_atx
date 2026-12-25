@@ -1,7 +1,10 @@
 import * as T from 'three'
 import { free } from './free'
 import { hash } from './mesh'
-import { bodyFinish, finish, newWear, paneFinish, type Wear } from './fleetShade'
+import type { Dent } from './dents'
+import { SoftBody } from './softBody'
+import { hulls } from './sim'
+import { bending, bodyFinish, caged, finish, firstHub, mostHubs, newWear, paneFinish, shadowFinish, type Wear } from './fleetShade'
 import { digitCell, drawLettering, sweep } from './fleetSheet'
 
 // The vehicles modelled by pipeline/fleet (docs/fleet.md). They load in the
@@ -184,7 +187,8 @@ export type Fitted = {
 class Pool {
   chunks: { position: Float32Array; normal: Int16Array; surf: Uint8Array; sheet: Uint8Array }[] = []
   count = 0
-  add(p: FleetPart, sx = 1, at?: number[]) {
+  /** `mark` tells a wheel's points which hub they turn on. */
+  add(p: FleetPart, sx = 1, at?: number[], mark = 0) {
     const first = this.count
     const position = p.position.slice(), normal = p.normal.slice()
     // Half a turn puts a wheel on the left; a mirrored panel only flips x.
@@ -197,7 +201,12 @@ class Pool {
         position[i + 2] += at[2]
       }
     }
-    this.chunks.push({ position, normal, surf: p.surf, sheet: p.sheet })
+    let { surf } = p
+    if (mark) {
+      surf = surf.slice()
+      for (let i = 3; i < surf.length; i += 4) surf[i] = mark
+    }
+    this.chunks.push({ position, normal, surf, sheet: p.sheet })
     this.count += p.count
     return (index: Uint32Array, out: number[]) => {
       for (let i = 0; i < index.length; i += 3)
@@ -233,11 +242,12 @@ export function assemble(files: FleetFile[]): Fitted {
   const body: number[][] = [[], [], []], round: number[][] = [[], [], []], panes: number[][] = [[], [], []]
   const parts = files.flatMap((f) => f.parts.flatMap((p) => (p.kind === 'glass' ? [p, reveals(p)] : [p])))
   const hubs = files.flatMap((f) => f.wheels)
+  let wheelsPut = 0
   for (const p of parts) {
     const into = p.kind === 'glass' ? panes : p.kind === 'wheel' ? round : body
     const copies =
       p.kind === 'wheel'
-        ? (p.at ?? hubs).map((at) => pool.add(p, at[0] < 0 ? -1 : 1, at))
+        ? (p.at ?? hubs).map((at) => pool.add(p, at[0] < 0 ? -1 : 1, at, firstHub + wheelsPut++))
         : p.mirror
           ? [pool.add(p), pool.add(p, -1)]
           : [pool.add(p)]
@@ -417,7 +427,7 @@ function dressed(name: string, id: string) {
   return wear
 }
 
-type State = { kind: Fitted; wear: Wear; body: T.Mesh; glass?: T.Mesh; frame?: T.Mesh; glow?: T.Mesh; level: number; speed: number; brake: number; scar: number }
+type State = { kind: Fitted; body: T.Mesh; glass?: T.Mesh; frame?: T.Mesh; glow?: T.Mesh; level: number; speed: number; brake: number; scar: number } & Bends
 const stateOf = (o: T.Object3D) => o.userData.fleet as State | undefined
 export const vehicleWear = (o: T.Object3D) => stateOf(o)?.wear
 export const cabinWear = (o: T.Object3D) => (o.userData.cabin as CabinState | undefined)?.wear
@@ -436,6 +446,7 @@ export function modelled(name: string, id = ''): T.Group | undefined {
   const group = new T.Group()
   group.name = name
   const wear = dressed(name, id)
+  kind.wheels.slice(0, mostHubs).forEach(({ hub }, i) => hub.toArray(wear.hubs.value, i * 3))
   const body = new T.Mesh(kind.parked[0], bodyFinish(wear))
   body.castShadow = body.receiveShadow = true
   thinShadow(body, kind.parked[0], kind.parked[1])
@@ -472,6 +483,7 @@ export function modelledFrame(group: T.Object3D): T.Group | undefined {
     out.add(wheel)
   }
   s.frame = frame
+  if (s.bent) frame.customDepthMaterial = s.body.customDepthMaterial
   return out
 }
 
@@ -498,13 +510,16 @@ const glowFinish = new T.ShaderMaterial({
   transparent: true,
   depthWrite: false,
   blending: T.AdditiveBlending,
-  uniforms: { power: { value: new T.Vector2() } },
+  uniforms: { power: { value: new T.Vector2() }, ...caged(newWear()) },
   vertexShader: `
+    ${bending}
     attribute vec3 lamp;
     varying vec2 v; varying float kind;
     void main(){
       v=uv; kind=lamp.x;
-      vec4 at=modelViewMatrix*vec4(position,1.);
+      vec3 lens=position;
+      if(kind<1.5&&softLo.w>.5) lens+=carried(position).xyz;
+      vec4 at=modelViewMatrix*vec4(lens,1.);
       if(kind<1.5){
         // Turned to the eye, a little in front of the lens, and only seen
         // from the side the lamp shines to.
@@ -569,8 +584,65 @@ function glowFor(name: string) {
   return mesh
 }
 
+type Bent = { body: SoftBody; map: T.Data3DTexture }
+type Bends = { wear: Wear; seen?: boolean; bent?: Bent; version?: number }
+// Working out a shape nobody saw made takes 5 to 30 ms. Far off it can wait its
+// turn: this many steps of it are done a frame, over the whole street.
+const patience = 24
+let spare = patience,
+  frameAt = -1
+/** The cage a struck vehicle bends with, and its shape as the shader reads it. */
+function bend(s: Bends, v: Seen, away: number, t: number, dt: number) {
+  const hull = hulls[v.name]
+  if (!hull || (!s.bent && !v.dents?.length)) return
+  // Bent before anyone here saw it happen, or too far off to see it.
+  const past = !s.seen || away > 70
+  if (!s.bent) {
+    const body = new SoftBody(v.name, hull),
+      map = new T.Data3DTexture(new Uint16Array(body.offset.length), body.nx, body.ny, body.nz)
+    map.type = T.HalfFloatType
+    map.minFilter = map.magFilter = T.LinearFilter
+    s.bent = { body, map }
+    cage(s.wear, s.bent)
+  }
+  const { body, map } = s.bent
+  body.take(v.dents, past)
+  if (t !== frameAt) [frameAt, spare] = [t, patience]
+  if (body.behind) {
+    if (away < 40) body.catchUp()
+    else if (spare > 0) spare -= body.catchUp(spare)
+  }
+  body.run(dt)
+  if (body.version === s.version) return
+  s.version = body.version
+  const data = map.image.data as Uint16Array
+  for (let i = 0; i < data.length; i++) data[i] = T.DataUtils.toHalfFloat(body.offset[i])
+  map.needsUpdate = true
+}
+function cage(w: Wear, { body, map }: Bent) {
+  w.soft.value = map
+  w.softLo.value.set(...body.lo, 1)
+  w.softSize.value.set(...body.size)
+  w.softNodes.value.set(body.nx, body.ny, body.nz)
+}
+/** How far a wheel has been knocked back: as in `wheelTo` of the shader. */
+export function knocked(o: T.Object3D, x: number, radius: number, z: number) {
+  const body = stateOf(o)?.bent?.body
+  if (!body) return
+  const fore = body.moved(x, radius, z - radius * 0.9),
+    aft = body.moved(x, radius, z + radius * 0.9)
+  return Math.abs(fore[2]) > Math.abs(aft[2]) ? fore : aft
+}
+/** How far the nose has been pushed back, and turned, for what is bolted to it. */
+export function noseOf(o: T.Object3D, name: string) {
+  const body = stateOf(o)?.bent?.body,
+    hull = hulls[name]
+  if (!body || !hull) return
+  const [left, middle, right] = [-0.7, 0, 0.7].map((k) => body.moved(k * hull[0], 0.55, -hull[1]))
+  return { version: body.version, at: [0, 1, 2].map((k) => (left[k] + middle[k] + right[k]) / 3), yaw: Math.atan2(left[2] - right[2], 1.4 * hull[0]) }
+}
 const robotaxis = new Set(['Cybercab', 'Waymo', 'Zoox'])
-type Seen = { name: string; hp: number; driver: string; speed: number; lights?: boolean }
+type Seen = { dents?: Dent[]; name: string; hp: number; driver: string; speed: number; lights?: boolean }
 /** Level of detail, lamps and damage for one vehicle, once a frame. */
 export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: number, night: number, t: number, dt: number) {
   const s = stateOf(o)
@@ -592,6 +664,13 @@ export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: numb
   const { wear, lamps } = s.wear
   wear.value.y = Math.max(s.scar, 1 - v.hp / 100)
   wear.value.z = v.hp > 0 ? 0 : 1
+  const whole = !s.bent
+  bend(s, v, away, t, dt)
+  s.seen = true
+  if (whole && s.bent) {
+    s.body.customDepthMaterial = shadowFinish(s.wear)
+    if (s.frame) s.frame.customDepthMaterial = s.body.customDepthMaterial
+  }
   const slowing = on && dt > 0 && (Math.abs(v.speed) < 0.2 || (Math.abs(s.speed) - Math.abs(v.speed)) / dt > 2.2)
   s.brake += ((slowing ? 1 : 0) - s.brake) * Math.min(1, dt * 14)
   s.speed = v.speed
@@ -605,6 +684,7 @@ export function dressVehicle(o: T.Object3D, v: Seen, away: number, quality: numb
   if (on && night > 0.15 && level < 2 + quality) {
     if (!s.glow && (s.glow = glowFor(v.name))) {
       s.glow.onBeforeRender = () => {
+        for (const [k, u] of Object.entries(caged(s.wear))) glowFinish.uniforms[k].value = u.value
         glowFinish.uniforms.power.value.set(lamps.value.x * night * 0.62, lamps.value.y * night * 0.8)
         glowFinish.uniformsNeedUpdate = true
       }
@@ -714,7 +794,7 @@ function write(g: T.BufferGeometry, n: number) {
 export const installCabin = (name: string, kind: CabinKind) => cabins.set(name, kind)
 export const cabinReady = (name: string) => cabins.has(name)
 
-export type CabinState = { wear: Wear; steer?: T.Object3D; speed?: T.Object3D; hull?: T.Object3D; figures: T.BufferGeometry[]; shown?: number; yaw?: number; turn: number; pace: number; push: number }
+export type CabinState = Bends & { steer?: T.Object3D; speed?: T.Object3D; hull?: T.Object3D; figures: T.BufferGeometry[]; shown?: number; yaw?: number; turn: number; pace: number; push: number }
 export function modelledCabin(name: string, id = ''): T.Group | undefined {
   const kind = cabins.get(name)
   if (!kind) return
@@ -803,6 +883,8 @@ const inverse = new T.Quaternion()
 export function driveCabin(o: T.Object3D, v: Seen & { yaw: number }, toSun: T.Vector3, night: number, dt: number) {
   const s = o.userData.cabin as CabinState | undefined
   if (!s) return
+  bend(s, v, 0, frameAt, dt)
+  s.seen = true
   const soon = 1 - Math.exp(-dt * 9)
   const turned = s.yaw === undefined ? 0 : Math.atan2(Math.sin(v.yaw - s.yaw), Math.cos(v.yaw - s.yaw))
   const rate = dt > 0 ? turned / dt : 0

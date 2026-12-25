@@ -122,9 +122,26 @@ export type Wear = {
   holed: { value: number }
   holeAt: { value: Float32Array }
   holeTo: { value: Float32Array }
+  // The cage its bodywork bends with (src/softBody.ts): how far the metal has
+  // moved at each node and how crushed it is. Then the corner the cage starts
+  // from and whether there is one, its size, its nodes each way, and where the
+  // origin of what is drawn lies in it: the driver's eye, for the cabin.
+  soft: { value: T.Data3DTexture }
+  softLo: { value: T.Vector4 }
+  softSize: { value: T.Vector3 }
+  softNodes: { value: T.Vector3 }
+  softEye: { value: T.Vector3 }
+  // Its wheels' hubs: a wheel is pushed about whole and stays round.
+  hubs: { value: Float32Array }
 }
+/** Wheels a vehicle can have, and the number its first one's points carry. */
+export const mostHubs = 10,
+  firstHub = 100
 /** Holes a vehicle keeps; the oldest makes way for the next. */
 export const mostHoles = 20
+const unbent = new T.Data3DTexture(new Uint16Array(4), 1, 1, 1)
+unbent.type = T.HalfFloatType
+unbent.needsUpdate = true
 export const newWear = (): Wear => ({
   coat: { value: [new T.Color(), new T.Color(), new T.Color()] },
   wear: { value: new T.Vector4(0, 0, 0, 0.5) },
@@ -137,19 +154,63 @@ export const newWear = (): Wear => ({
   holed: { value: 0 },
   holeAt: { value: new Float32Array(mostHoles * 4) },
   holeTo: { value: new Float32Array(mostHoles * 3) },
+  soft: { value: unbent },
+  softLo: { value: new T.Vector4() },
+  softSize: { value: new T.Vector3(1, 1, 1) },
+  softNodes: { value: new T.Vector3(1, 1, 1) },
+  softEye: { value: new T.Vector3() },
+  hubs: { value: new Float32Array(mostHubs * 3) },
 })
+
+/** Only what `bending` reads. */
+export const caged = ({ soft, softLo, softSize, softNodes, softEye }: Wear) => ({ soft, softLo, softSize, softNodes, softEye })
 
 const K = Object.fromEntries(kinds.map((k, i) => [k, i.toFixed(1)]))
 const is = (k: string) => `(abs(vSurf.y-${K[k]})<.5)`
 const varyings = `
-varying vec4 vTone; varying vec4 vSurf; varying vec3 vLocal; varying vec3 vFacing; varying vec2 vSheet;
+varying vec4 vTone; varying vec4 vSurf; varying vec3 vLocal; varying vec3 vFacing; varying vec2 vSheet; varying float vBent; varying float vScraped;
 uniform vec4 wear; uniform vec4 lamps; uniform sampler2D grit;
 uniform vec3 sun; uniform vec4 room; uniform float berth;
 `
+// How far the cage has carried a point, and how crushed the metal is there.
+export const bending = `
+uniform highp sampler3D soft; uniform vec4 softLo; uniform vec3 softSize; uniform vec3 softNodes; uniform vec3 softEye;
+vec4 carried(vec3 p){
+  return textureLod(soft,(clamp((p-softLo.xyz)/softSize,0.,1.)*(softNodes-1.)+.5)/softNodes,0.);
+}
+`
+const crumple = `
+// The rest of it, only a little out of true until it is a wreck.
+float harm=max(wear.y*.3,wear.z);
+if(harm>.02){
+  // Broad dents pushed inward, deepest at the corners of a wreck.
+  vec3 q=position*2.3+wear.x*37.;
+  vec3 k=vec3(sin(q.y*1.7+q.z*1.3)+sin(q.z*3.1+q.x),sin(q.x*1.9+q.z*2.3),sin(q.x*2.7+q.y*2.1)+sin(q.y*4.3));
+  float hit=smoothstep(.2,1.5,k.x+k.y*.7);
+  // Toward the middle and never along the normal, which would open seams.
+  vec3 middle=vec3(0.,.55,clamp(position.z,-3.8,3.8)*.8);
+  transformed-=normalize(position-middle)*harm*hit*.085*smoothstep(.1,.5,length(position-middle));
+  transformed+=k*vec3(.010,.013,.012)*harm;
+}
+`
+const wheeled = `
+attribute vec4 surf; uniform vec3 hubs[${mostHubs}];
+// Where a wheel's middle has gone, level with where it was. w: is it one?
+vec4 wheelTo(){
+  int n=int(surf.w+.5)-${firstHub};
+  if(n<0||n>=${mostHubs}) return vec4(0.);
+  // As far as the metal at its leading or its trailing edge, whichever is
+  // pushed further. The hub is as high as the wheel is round.
+  vec3 r=vec3(0.,0.,hubs[n].y*.9),fore=carried(hubs[n]-r).xyz,aft=carried(hubs[n]+r).xyz;
+  vec3 far_=abs(fore.z)>abs(aft.z)?fore:aft;
+  return vec4(far_.x,0.,far_.z,1.);
+}
+`
 const vertexHead = `
-attribute vec4 surf; attribute vec2 sheet;
+attribute vec2 sheet;
 uniform vec4 finishA[${table.length}]; uniform vec4 finishB[${table.length}]; uniform vec3 coat[3];
 ${varyings}
+${bending}${wheeled}
 `
 const vertexBody = `
 #include <begin_vertex>
@@ -161,20 +222,32 @@ vSurf=vec4(more.xy,surf.y/255.,surf.z/255.);
 vLocal=position;
 vFacing=normal;
 vSheet=sheet;
-#ifdef CRUMPLE
-float harm=max(wear.y*.55,wear.z);
-if(harm>.02){
-  // Broad dents pushed inward, deepest at the corners of a wreck.
-  vec3 q=position*2.3+wear.x*37.;
-  vec3 k=vec3(sin(q.y*1.7+q.z*1.3)+sin(q.z*3.1+q.x),sin(q.x*1.9+q.z*2.3),sin(q.x*2.7+q.y*2.1)+sin(q.y*4.3));
-  float hit=smoothstep(.2,1.5,k.x+k.y*.7);
-  // Toward the middle and never along the normal, which would open seams.
-  vec3 middle=vec3(0.,.55,clamp(position.z,-3.8,3.8)*.8);
-  transformed-=normalize(position-middle)*harm*hit*.085*smoothstep(.1,.5,length(position-middle));
-  transformed+=k*vec3(.010,.013,.012)*harm;
-  // Lettering has its own few corners: hold it clear of the bent panel.
-  if(${is('decal')}||${is('letter')}) transformed+=normal*.045*harm;
+vBent=0.;vScraped=0.;
+// The metal goes with the cage. A wheel drawn by itself is laid out round its
+// hub, keeps its shape and is left alone.
+vec3 inCage=position+softEye;
+vec4 rolls=softLo.w>.5?wheelTo():vec4(0.);
+if(rolls.w>.5) transformed+=rolls.xyz;
+else if(softLo.w>.5&&dot(inCage,inCage)>.36){
+  vec4 far_=carried(inCage);
+  vBent=far_.w;
+  // The slope of it, for how the panel now takes the light.
+  const float e=.09;
+  vec3 ax=vec3(e,0.,0.),ay=ax.yxy,az=ax.yyx;
+  vec3 tx=ax*2.+carried(inCage+ax).xyz-carried(inCage-ax).xyz;
+  vec3 ty=ay*2.+carried(inCage+ay).xyz-carried(inCage-ay).xyz;
+  vec3 tz=az*2.+carried(inCage+az).xyz-carried(inCage-az).xyz;
+  vec3 bent=cross(ty,tz)*normal.x+cross(tz,tx)*normal.y+cross(tx,ty)*normal.z;
+  transformed+=far_.xyz;
+  // What faced the blow and was driven back has lost its paint.
+  float went=length(far_.xyz);
+  vScraped=smoothstep(.10,.42,went)*smoothstep(.25,.85,-dot(normal,far_.xyz)/max(went,.001));
+  if(dot(bent,bent)>1e-12) vNormal=normalize(normalMatrix*bent);
 }
+#ifdef CRUMPLE
+${crumple}
+// Lettering has its own few corners: hold it clear of the bent panel.
+if(${is('decal')}||${is('letter')}) transformed+=normal*.045*max(wear.y*.3,wear.z);
 #endif
 `
 
@@ -187,6 +260,17 @@ if(${is('decal')}||${is('letter')}) gl_Position=projectionMatrix*vec4(mvPosition
 
 // Tilt a surface by the slope of a height field that is only known here.
 const relief = `
+// Three sets of folds in crushed sheet, each along the line where it is nought.
+vec3 foldAt(vec3 p,float own){
+  vec3 q=p+own*vec3(3.,5.,7.);
+  q+=.10*sin(q.yzx*5.3+1.3)+.05*sin(q.zxy*11.1);
+  return vec3(sin(q.z*13.+q.x*3.1),sin(q.x*8.3-q.z*7.1+q.y*5.),sin(q.y*15.+q.x*6.7+q.z*4.));
+}
+float foldHeight(vec3 p,float own){
+  vec3 a=foldAt(p,own);
+  a=sqrt(a*a+vec3(.02,.03,.03));
+  return -a.x-.7*a.y-.45*a.z;
+}
 vec3 dented(vec3 n,float h){
   vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);
   vec3 a=cross(py,n),b=cross(n,px);
@@ -304,9 +388,34 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
         nick=smoothstep(.25,.75,texture2D(grit,tile*.83+own*vec2(.9,.4)).g)*(.25+.75*max(wear.w-.3,wear.y));
         base=mix(base,mix(base*1.5+.06,vec3(.30,.29,.28),step(.5,fract(own*7.3))*.6),nick*.55);
       }
+      // Paint gone where the metal was struck: primer round bare steel, and
+      // the smears of whatever it met.
+      float raw=0.;
+      #ifndef CABIN
+      if(vBent+vScraped>.02&&inside<.5&&(${is('paint')}||${is('gloss')}||${is('grain')})){
+        // Most of the paint stays on. It goes in streaks where it was dragged
+        // along what it met, and in thin lines where a fold is sharpest.
+        float fine=texture2D(grit,tile*5.3+own*vec2(.6,.2)).r;
+        float streak=texture2D(grit,tile*vec2(.9,6.5)+own*vec2(.2,.7)).r*.7+fine*.3;
+        float score=max(texture2D(grit,tile*vec2(.55,1.6)+own*vec2(.3,.8)).g,.8*texture2D(grit,tile*vec2(1.3,2.7)+own).g);
+        score=smoothstep(.12,.6,score)*vScraped;
+        float chipped=vScraped*.42+(streak-.5)*1.7-.40+score*.3;
+        raw=smoothstep(0.,.16,chipped);
+        float primer=smoothstep(-.16,.02,chipped);
+        vec3 q=foldAt(vLocal,own);
+        float crack=(1.-smoothstep(.02,.09,min(abs(q.x),abs(q.y)*1.3)))*smoothstep(.45,.95,vBent)*smoothstep(.46,.62,fine);
+        crack*=1.-smoothstep(.006,.03,length(fwidth(vLocal)));
+        primer=max(primer,crack*.8); raw=max(raw,crack*.5);
+        if(!${is('paint')}) { raw*=.35; primer*=.25; score*=.5; }
+        base=mix(base,base*.55+.02,score*.7);
+        base=mix(base,base*.35+vec3(.085,.08,.076),primer*.7);
+        base=mix(base,mix(vec3(.17,.165,.16),vec3(.36,.36,.37),fine),raw*.7);
+      }
+      #endif
       base=mix(base,vec3(.172,.154,.130)*(.7+.5*cloud.r),dust*.86);
       rough=mix(rough,.95,dust);
       metal*=1.-dust*.9;
+      rough=mix(rough,.58,raw*.7); metal=mix(metal,.45,raw*.6); gloss*=1.-raw*.75;
       gloss*=(1.-dust)*(1.-dust);
       // Old blood: one patch, on about half of them.
       vec3 mark=vec3(sin(own*51.)*.8,.62+.3*sin(own*23.),sin(own*91.)>0.?-1.7+.5*sin(own*17.):.4+sin(own*37.));
@@ -378,6 +487,15 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       bumps+=dent;
       vec3 tilted=dented(normal,bumps);
       normal=normalize(mix(tilted,normal,smoothstep(.0016,.0045,footprint)));
+      if(vBent>.03&&!${is('tyre')}){
+        // Crushed sheet folds in creases. Their slope is worked out here and not
+        // from the next pixel, which shows as steps along a bonnet.
+        const float e=.004;
+        float h0=foldHeight(vLocal,own);
+        vec3 slope=vec3(foldHeight(vLocal+vec3(e,0.,0.),own),foldHeight(vLocal+vec3(0.,e,0.),own),foldHeight(vLocal+vec3(0.,0.,e),own))-h0;
+        slope=normalMatrix*slope*(.018/e)*smoothstep(.3,.62,cloud.r)*smoothstep(.05,.7,vBent)*(1.-smoothstep(.03,.09,footprint));
+        normal=normalize(normal-slope+normal*dot(slope,normal));
+      }
       `
     )
     swap(
@@ -550,9 +668,25 @@ function patch(m: T.MeshStandardMaterial, w: Wear, glass: boolean, inside = fals
       `
     )
     if (glass) f = f.replace('#include <premultiplied_alpha_fragment>', '')
-    s.fragmentShader = f0 + varyings + (glass ? 'varying float vDrop; uniform vec4 blow;\n' : holeHead) + 'uniform sampler2D sheetMap;\n' + f.replace('void main() {', streetReflection + relief.replace('faceDirection', '(gl_FrontFacing?1.:-1.)') + 'void main() {')
+    s.fragmentShader = f0 + varyings + (glass ? 'varying float vDrop; uniform vec4 blow;\n' : holeHead) + 'uniform sampler2D sheetMap; uniform mat3 normalMatrix;\n' + f.replace('void main() {', streetReflection + relief.replace('faceDirection', '(gl_FrontFacing?1.:-1.)') + 'void main() {')
   }
   m.customProgramCacheKey = () => (glass ? 'fleet-glass' : 'fleet-body') + (inside ? '-in' : '') + (m.defines?.CRUMPLE !== undefined ? 1 : 0)
+}
+
+/** Shadows of a bent vehicle: its own depth, bent the same way. */
+export function shadowFinish(w: Wear) {
+  const m = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side: T.DoubleSide })
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, caged(w), { wear: w.wear, hubs: w.hubs })
+    const bent = `#include <begin_vertex>
+vec4 rolls=softLo.w>.5?wheelTo():vec4(0.);
+if(rolls.w>.5) transformed+=rolls.xyz;
+else if(softLo.w>.5&&dot(position,position)>.36) transformed+=carried(position).xyz;
+${crumple}`
+    s.vertexShader = 'uniform vec4 wear;\n' + bending + wheeled + s.vertexShader.replace('#include <begin_vertex>', bent)
+  }
+  m.customProgramCacheKey = () => 'fleet-shadow'
+  return m
 }
 
 export function bodyFinish(w: Wear, inside = false) {
