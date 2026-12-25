@@ -190,6 +190,30 @@ function courseWork(g: Batch, s: Strip, from: number, to: number, near: boolean,
   }
 }
 
+/** The low wall on the other side, level with the path and backed by the bank. */
+function seatWall(g: Batch, s: Strip, from: number, to: number, near: boolean, bare: Ground) {
+  const side = -s.row.side!,
+    row = cuts(from, to, near ? 2.1 : 6)
+  for (let i = 1; i < row.length; i++) {
+    const [a, b] = side > 0 ? [row[i - 1], row[i]] : [row[i], row[i - 1]],
+      m = (a + b) / 2,
+      high = 0.42 + (near ? 0.05 * roll(`${s.id}/seat/${from}/${i}`) : 0),
+      foot = Math.min(s.height(m), bare(...s.at(m, side * (s.w + 0.6)))) - 0.4,
+      at = (t: 0 | 1, d: number, h: number): V => {
+        const u = t ? b : a,
+          [x, z] = s.at(u, side * (s.w + d))
+        return [x, h < 0 ? foot : s.height(u) + high, z]
+      },
+      c = pick(stone, `${s.id}/seat/${i}/${from}`)
+    g.quad(at(0, 0.08, 1), at(0, 0.56, 1), at(1, 0.56, 1), at(1, 0.08, 1), pick(stone, `${i}/top/${from}`))
+    g.quad(at(1, 0.08, -1), at(0, 0.08, -1), at(0, 0.08, 1), at(1, 0.08, 1), c, 1, 1, 0.86)
+    g.quad(at(0, 0.56, -1), at(1, 0.56, -1), at(1, 0.56, 1), at(0, 0.56, 1), c, 1, 1, 0.86)
+    // The ends show where the wall begins and stops, and as joints between.
+    if (near || i === 1) g.quad(at(0, 0.08, -1), at(0, 0.56, -1), at(0, 0.56, 1), at(0, 0.08, 1), shade)
+    if (i === row.length - 1) g.quad(at(1, 0.56, -1), at(1, 0.08, -1), at(1, 0.08, 1), at(1, 0.56, 1), shade)
+  }
+}
+
 /** Rows of blocks that step down a bank, some of them tilted beds. */
 function terrace(file: File, [rows, apart, lean, ...q]: number[]) {
   const p = pairs(q)
@@ -231,14 +255,14 @@ function terrace(file: File, [rows, apart, lean, ...q]: number[]) {
 function boulder(g: Batch, x: number, y: number, z: number, r: number, k: string, near: boolean) {
   const n = near ? 7 : 5,
     first = g.pos.length / 3,
-    c = pick([0xcbbda6, 0xbfb09a, 0xd3c6b1, 0xc7ab92], k),
+    c = pick([0xa89880, 0x9c8d76, 0xb3a48b, 0xa58f77], k),
     turn = roll(k) * 6.28,
     high = r * (0.55 + 0.45 * roll(k + 'h'))
   for (let j = 0; j < n; j++) {
     const t = turn + (j / n) * Math.PI * 2,
       wide = r * (0.82 + 0.36 * roll(`${k}/${j}`)),
       [a, b] = [Math.cos(t) * wide, Math.sin(t) * wide * 0.8]
-    g.vertex(x + a, y - 0.35 * r, z + b, 0x7d7362, 1)
+    g.vertex(x + a, y - 0.35 * r, z + b, 0x6a604f, 1)
     g.vertex(x + a * 0.94, y + high * (0.42 + 0.25 * roll(`${k}/${j}m`)), z + b * 0.94, c, 1, 0, 0.9)
     g.vertex(x + a * 0.52, y + high * (0.86 + 0.2 * roll(`${k}/${j}t`)), z + b * 0.52, c, 1)
   }
@@ -300,8 +324,7 @@ export function confluenceWorks(file: File, lay: Lay) {
         if (s.row.open && !s.columns.length) chords(g, s, Math.max(a, s.row.open![0] - 1), Math.min(b, s.row.open![1] + 1), near)
         if (s.row.side) {
           courseWork(g, s, a, b, near, bare)
-          const inner = pieces(s, a, b).flatMap(([p, q], k) => (k ? [s.at(q, -s.row.side! * (s.w + 0.3))] : [s.at(p, -s.row.side! * (s.w + 0.3)), s.at(q, -s.row.side! * (s.w + 0.3))]))
-          wall(g, bare, near, 0.5, 0.45, inner)
+          seatWall(g, s, a, b, near, bare)
         }
       })
     }
@@ -334,14 +357,17 @@ export function confluenceWorks(file: File, lay: Lay) {
   for (const course of courses)
     course.forEach((s, i) => {
       if (s.x < -30 || s.x > 326 || s.z < 1200 || s.z > 1522) return
-      const many = s.z < 1312 ? 5 : s.z > 1435 ? 4 : 3
+      // In heaps, with open bank between them.
+      const heap = roll(`heap/${Math.floor(i / 3)}/${course.length}`)
+      if (heap < 0.4) return
+      const many = Math.round((s.z < 1312 ? 7 : s.z > 1435 ? 6 : 4) * heap)
       for (let k = 0; k < many; k++) {
         const id = `${i}/${k}/${s.x}`,
-          e = roll(id) < 0.5 ? -1 : 1,
+          e = roll(`side/${Math.floor(i / 3)}`) < 0.5 === roll(id) < 0.8 ? -1 : 1,
           o = e * ((e < 0 ? s.left : s.right) * (0.45 + 0.75 * roll(id + 'o'))),
           t = (roll(id + 't') - 0.5) * 5,
           [x, z] = [s.x + s.u * t - s.v * o, s.z + s.v * t + s.u * o],
-          r = 0.3 + 0.75 * roll(id + 'r') ** 2
+          r = 0.25 + 0.95 * roll(id + 'r') ** 2.5
         if (onConfluence(x, z, r + 0.5)) continue
         file(x, z, (g, _, near, bare) => {
           if (near || r > 0.55) boulder(g, x, Math.max(bare(x, z), s.y - 0.35), z, r, id, near)

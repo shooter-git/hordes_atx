@@ -26,17 +26,19 @@ const inside = (x, z) => spine.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < re
 const nodes = []
 const free = (x, z, y) =>
   !sim.blocked(x, z, 0.45) && !shoalBarrier(x, z, y, 0.45) && !latticeRail(x, z, y, 0.45) && !(y <= 0.05 && sim.wet(x, z))
-const add = (x, z, y, rim = false) => {
+const add = (x, z, y, rim = false, deck = false) => {
   // As it is stored, so that every step is tried from the very place.
   const [a, b] = [Math.round(x * 10) / 10, Math.round(z * 10) / 10],
     h = sim.ground(a, b, y)
-  if (free(a, b, h)) nodes.push({ x: a, z: b, y: Math.round(h * 10) / 10, rim })
+  // Never on the brink of something, where a hair's breadth decides the level.
+  const brink = !deck && Array.from({ length: 8 }, (_, k) => sim.ground(a + Math.cos((k * Math.PI) / 4) * 0.6, b + Math.sin((k * Math.PI) / 4) * 0.6, h)).some((g) => Math.abs(g - h) > 0.95)
+  if (!brink && free(a, b, h)) nodes.push({ x: a, z: b, y: Math.round(h * 10) / 10, rim })
 }
 for (const s of strips) {
   const n = Math.ceil(s.length / 5)
   for (let i = 0; i <= n; i++) {
     const t = Math.min(s.length - 0.4, Math.max(0.4, (i * s.length) / n))
-    add(...s.at(t), s.height(t))
+    add(...s.at(t), s.height(t), false, true)
   }
 }
 for (let x = -96; x < 354; x += pitch)

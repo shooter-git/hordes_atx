@@ -1,5 +1,6 @@
 import data from './data/confluenceRoutes.json'
 import type { Point } from './world'
+import { confluenceDeck } from './confluencePlan'
 import { shoalBarrier } from './shoalSpans'
 import { latticeRail } from './lattice'
 import { freewayStops } from './freewayWalk'
@@ -16,13 +17,20 @@ export interface Footing {
 }
 const stride = 0.25,
   climb = 0.85
-/** The height come to by walking there in a straight line, or nothing if something stops it. */
-export function footing(a: Place, X: number, Z: number, world: Footing, r = 0.34) {
-  const n = Math.max(1, Math.ceil(Math.hypot(X - a.x, Z - a.z) / stride))
+/**
+ * The height come to by walking there in a straight line, or nothing if
+ * something stops it. It is tried at even distances from the far end, so that
+ * a line once found open stays so all along it.
+ */
+export function footing(a: Place, X: number, Z: number, world: Footing, wide = 0.33) {
+  const l = Math.hypot(X - a.x, Z - a.z)
   let from = a
-  for (let k = 1; k <= n; k++) {
-    const x = a.x + ((X - a.x) * k) / n,
-      z = a.z + ((Z - a.z) * k) / n
+  for (let k = Math.ceil(l / stride) - 1; k >= 0; k--) {
+    const t = (k * stride) / l,
+      x = X + (a.x - X) * t,
+      z = Z + (a.z - Z) * t,
+      // One who leans on a rail or a corner may step away from it.
+      r = l - k * stride < 0.6 ? Math.min(wide, 0.3) : wide
     if (shoalBarrier(x, z, from.y, r) || latticeRail(x, z, from.y, r) || freewayStops(from, x, z, r) || world.blocked(x, z, r)) return
     const y = world.ground(x, z, from.y)
     if (Math.abs(y - from.y) > climb) return
@@ -52,6 +60,7 @@ for (let i = 0, k = 0; i < nodes.length; i++)
     links[i].push(j)
     links[j].push(i)
   }
+const rim = new Set(net.rim)
 const square = 8,
   key = (x: number, z: number) => Math.floor(x / square) * 4096 + Math.floor(z / square),
   squares = new Map<number, number[]>()
@@ -59,6 +68,9 @@ nodes.forEach((q, i) => {
   const k = key(q.x, q.z)
   squares.set(k, [...(squares.get(k) ?? []), i])
 })
+/** Where the net is near enough to matter: its squares and those beside them. */
+const about = new Set<number>()
+for (const { x, z } of nodes) for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) about.add(key(x + i * square, z + j * square))
 const apart = (a: number, b: number) => Math.hypot(nodes[a].x - nodes[b].x, nodes[a].z - nodes[b].z, nodes[a].y - nodes[b].y)
 
 const fields = new Map<string, Float32Array>()
@@ -111,43 +123,49 @@ function field(goal: number, to: Place) {
   fields.set(id, f)
   return f
 }
-/** The place a body goes by: the nearest one it can walk to or, on its way, the one that leaves the least to go. */
+/**
+ * The place a body goes by, of those it can walk straight to: the nearest or,
+ * on its way, the one that leaves the least to go. What is left shrinks with
+ * every step towards it, so nobody turns back halfway.
+ */
 function locate(p: Place, world: Footing, f?: Float32Array) {
   const list: [number, number][] = []
   for (let i = -1; i <= 1; i++)
     for (let j = -1; j <= 1; j++)
       for (const n of squares.get(key(p.x + i * square, p.z + j * square)) ?? []) {
         const q = nodes[n],
-          l = Math.hypot(q.x - p.x, q.z - p.z)
-        if (l > 11 || Math.abs(q.y - p.y) > 5 || (f && f[n] === Infinity)) continue
-        list.push([n, l + Math.abs(q.y - p.y) + (f ? f[n] : 0)])
+          l = Math.hypot(q.x - p.x, q.z - p.z),
+          h = Math.abs(q.y - p.y)
+        if (l > 9 || h > 1 + 1.4 * l || (f && f[n] === Infinity)) continue
+        list.push([n, Math.hypot(l, h) + (f ? f[n] : 0)])
       }
   list.sort((a, b) => a[1] - b[1] || a[0] - b[0])
-  return list.find(([n]) => reaches(p, nodes[n], world, 0.33))?.[0] ?? -1
+  for (const [n] of list) if (reaches(p, nodes[n], world)) return n
+  // Somebody hunted may be in the air or on a car: the nearest place will do.
+  return f || !list.length ? -1 : list[0][0]
 }
 /** The next corner to walk to, or nothing when the straight line serves or the park is not in the way. */
 export function confluenceWay(m: Place, target: Place, world: Footing): Point | undefined {
-  if (!squares.has(key(m.x, m.z))) return
+  if (!about.has(key(m.x, m.z))) return
   const far = Math.hypot(m.x - target.x, m.z - target.z)
-  if (far > 220 || (far < 13 && reaches(m, target, world, 0.33))) return
-  const to = squares.has(key(target.x, target.z)) ? locate(target, world) : -1,
-    f = field(to, target),
-    from = locate(m, world, f)
-  if (from < 0) return
-  const onward = (n: number) => {
-    let best = n
-    for (const q of links[n]) if (f[q] + apart(n, q) < f[best] + (best === n ? 0 : apart(n, best)) + 1e-2 && f[q] < f[n]) best = q
-    return best
+  if (far > 600 || (far < 13 && reaches(m, target, world))) return
+  const goal = about.has(key(target.x, target.z)) ? locate(target, world) : -1,
+    f = field(goal, target)
+  let n = locate(m, world, f)
+  if (n < 0) return
+  const off = Math.hypot(nodes[n].x - m.x, nodes[n].z - m.z)
+  if (off < 0.4) {
+    let next = n
+    for (const q of links[n]) if (f[q] + apart(n, q) < f[n] + 0.01 && (next === n || f[q] + apart(n, q) < f[next] + apart(n, next))) next = q
+    // At the goal, or at the rim: the straight line leads on.
+    if (next === n) return
+    // Round a tight corner only from the very place the step was tried from.
+    if (off < 0.12 || reaches(m, nodes[next], world)) n = next
   }
-  // Beyond the last place the straight line leads on.
-  if (from === onward(from) && Math.hypot(nodes[from].x - m.x, nodes[from].z - m.z) < 1.2) return
-  // As far along as the way stays open, else to the first place itself.
-  let next = from
-  for (let k = 0, n = from; k < 4; k++) {
-    const q = onward(n)
-    if (q === n || !reaches(m, nodes[q], world, 0.4)) break
-    next = n = q
+  // Past the rim it goes on straight, and does not turn back for the last place.
+  if (goal < 0 && rim.has(n) && (nodes[n].x - m.x) * (target.x - m.x) + (nodes[n].z - m.z) * (target.z - m.z) < 0) {
+    const walk = confluenceDeck(m.x, m.z, m.y)
+    if (walk === undefined || Math.abs(walk - m.y) > 0.4) return
   }
-  if (next === from && Math.hypot(nodes[from].x - m.x, nodes[from].z - m.z) < 0.3) next = onward(from)
-  return [nodes[next].x, nodes[next].z]
+  return [nodes[n].x, nodes[n].z]
 }
