@@ -1,5 +1,6 @@
 import data from './data/creekBeds.json'
 import { sports } from './sportsPlan'
+import { bed, stream as moved } from './confluencePlan'
 
 // The creeks lie in beds two to five metres below the 10 m terrain, which
 // smooths them into shallow dips. This layer holds what is missing on a 2.5 m
@@ -19,13 +20,23 @@ cells.reduce((k, d, i) => {
   squares.set(k + d, i * n * n)
   return k + d
 }, 0)
-// The skate park on Shoal Creek has its bowl and its upper deck the same way.
-const more = sports.bed.cells.filter((k) => !squares.has(k)).map((k, i) => squares.set(k, cuts.length + i * n * n))
-const cut = new Int16Array(cuts.length + more.length * n * n)
+// The skate park on Shoal Creek has its bowl and its upper deck the same way,
+// and the Confluence its banks.
+let gone = 0
+const layers = [sports.bed, { cells: bed.cells.map((d) => (gone += d)), cuts: bed.cuts }]
+let count = cuts.length
+for (const { cells } of layers)
+  for (const k of cells)
+    if (!squares.has(k)) {
+      squares.set(k, count)
+      count += n * n
+    }
+const cut = new Int16Array(count)
 cut.set(cuts)
-sports.bed.cells.forEach((k, i) => {
-  for (let j = 0; j < n * n; j++) cut[squares.get(k)! + j] += sports.bed.cuts[i * n * n + j]
-})
+for (const { cells, cuts } of layers)
+  cells.forEach((k, i) => {
+    for (let j = 0; j < n * n; j++) cut[squares.get(k)! + j] += cuts[i * n * n + j]
+  })
 const post = (a: number, b: number) => {
   const at = squares.get((b >> 2) * 1000 + (a >> 2))
   return at === undefined ? 0 : cut[at + (b & 3) * n + (a & 3)] * step
@@ -155,7 +166,7 @@ export type Station = {
   u: number
   v: number
 }
-export const courses: Station[][] = water.map((row) => {
+export const courses: Station[][] = water.map((row, n) => {
   const list: Station[] = []
   for (let k = 0; k < row.length; k += 5)
     list.push({
@@ -167,6 +178,8 @@ export const courses: Station[][] = water.map((row) => {
       u: 0,
       v: 0,
     })
+  // The Confluence laid Waller Creek a few metres to the west.
+  for (const [c, i, x, z, half] of moved) if (c === n) Object.assign(list[i], { x, z, left: half, right: half })
   list.forEach((p, i) => {
     const a = list[Math.max(0, i - 1)],
       b = list[Math.min(list.length - 1, i + 1)],

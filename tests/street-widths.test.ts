@@ -26,7 +26,9 @@ test('measured streets keep their order, their names and the points where they m
   assert.ok(moved.length > 600, `${moved.length} streets`)
   for (const [a, b] of moved) {
     assert.equal(a.name, b.name)
-    assert.deepEqual(b.p[0], a.p[0])
+    // East Second stops short of Waller Creek: a hotel's drive leaves Red River further south.
+    if (a !== profiled.roads[1285]) assert.deepEqual(b.p[0], a.p[0])
+    else assert.ok(Math.hypot(b.p[0][0] - a.p[0][0], b.p[0][1] - a.p[0][1]) < 21)
     // West Fifteenth's two carriageways reach the viaduct side by side.
     if (a !== profiled.roads[182] && a !== profiled.roads[428]) assert.deepEqual(b.p.at(-1), a.p.at(-1))
     else assert.ok(Math.hypot(b.p.at(-1)![0] - a.p.at(-1)![0], b.p.at(-1)![1] - a.p.at(-1)![1]) < 4.2)

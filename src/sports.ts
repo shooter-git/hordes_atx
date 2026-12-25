@@ -9,13 +9,14 @@ import { siteFrame } from './siteFrame'
 import { bank } from './stands'
 import { corners, goalBack, pairs, sports } from './sportsPlan'
 import { parkWorks } from './parks'
+import { confluenceWorks } from './confluence'
 import { substation } from './substation'
 import { yard } from './substationPlan'
 
 // Sports grounds as they stand today: turf and tracks, courts with their nets
 // and hoops, greens, diamonds, fences and light masts. Filed under the 240 m
 // cell that draws it, like the works beside the freeway.
-type Work = (g: Batch, ground: Ground, near: boolean) => void
+type Work = (g: Batch, ground: Ground, near: boolean, bare: Ground) => void
 let works: Map<string, Work[]> | undefined
 const size = 240
 const keyOf = (x: number, z: number) => `${Math.floor(x / size)},${Math.floor(z / size)}`
@@ -23,9 +24,10 @@ const file = (x: number, z: number, work: Work) => {
   const k = keyOf(x, z)
   works!.set(k, [...(works!.get(k) ?? []), work])
 }
-export function playing(x: number, z: number, g: Batch, ground: Ground, near: boolean) {
+/** `bare` is the ground without its decks and bridges. */
+export function playing(x: number, z: number, g: Batch, ground: Ground, near: boolean, bare: Ground) {
   if (!works) collect()
-  for (const work of works!.get(keyOf(x, z)) ?? []) work(g, ground, near)
+  for (const work of works!.get(keyOf(x, z)) ?? []) work(g, ground, near, bare)
 }
 
 const line = 0xd9dcd2
@@ -414,6 +416,7 @@ function collect() {
   works = new Map()
   file(...middle(yard), (g, ground, near) => substation(g, ground, near, lay))
   parkWorks(file, lay)
+  confluenceWorks(file, lay)
   for (const [kind, ...q] of sports.areas) {
     const p = pairs(q)
     file(...middle(p), (g, ground, near) => lay(g, ground, near, p, kind, kind === 'fairway' ? 0 : 0.004))

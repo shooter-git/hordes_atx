@@ -36,8 +36,9 @@ const north = route(
     // Ways 1503654937 v8, 1355763778 v11, 1503654936 v6.
     [-31.14, 1482.648, 5.85],
     [-28.966, 1486.744, 5.65],
-    [2.694, 1517.407, 5.25],
-    [3.848, 1518.451, 5.46],
+    // Up to the level of the path behind the new wall, src/confluencePlan.ts.
+    [2.694, 1517.407, 6.02],
+    [3.848, 1518.451, 6.2],
     [7.667, 1521.88, 6.52],
   ],
   2.42,
@@ -210,14 +211,14 @@ function tube(g: Batch, a: V, b: V, r: number) {
   for (let i = 0; i < 8; i++) g.quad(p(a, i), p(b, i), p(b, i + 1), p(a, i + 1), i < 3 ? rim : steel)
 }
 
-function truss(g: Batch, leg: Leg) {
+function truss(g: Batch, leg: Leg, deep: number) {
   const { r, at, u, v, length } = leg
   const stations = 14
   const upper = r * 0.81,
     lower = r * 0.34
   const bottom = (i: number, side: number) => {
     const t = i / stations
-    return at(t * length, lower * side, -0.37 - 1.49 * 4 * t * (1 - t))
+    return at(t * length, lower * side, -0.37 - deep * 4 * t * (1 - t))
   }
   const yaw = Math.atan2(u, v)
   for (let i = 0; i <= stations; i++) {
@@ -285,6 +286,7 @@ export function latticeBridges(g: Batch) {
       if (main) railing(g, leg, side)
     }
     g.quad(at(a, -r, -0.231), at(a, r, -0.231), at(b, r, -0.231), at(b, -r, -0.231), 0x968c7b)
-    if (main) truss(g, leg)
+    // The lower path of the Confluence passes beneath the Corgan crossing.
+    if (main) truss(g, leg, corgan.includes(leg) ? 0.62 : 1.49)
   }
 }

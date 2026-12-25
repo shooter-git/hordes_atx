@@ -72,6 +72,7 @@ import {resolveBikeway} from './bikeway'
 import {mendGround,shoalDeck} from './shoalSpans'
 import {byLamar,lamarGrade} from './lamarPlan'
 import {byLattice,latticeDeck,replacesLattice} from './lattice'
+import {onConfluence} from './confluencePlan'
 import {riverDeck,byRiver} from './riverGrade'
 import {riverFor} from './riverPlan'
 import {creekDeck,creekRoad,isCreekSpan} from './creekSpans'
@@ -336,7 +337,11 @@ export class City {
   }
   if(this.creeks){
    const y=creekDeck(x,z,level)??creekRoad(x,z,level)??shoalDeck(x,z,level)
-   if(y!==undefined)return y
+   if(y!==undefined){
+    // The Corgan crossing runs above the lower path of the Confluence.
+    const above=this.waterfront?latticeDeck(x,z,level):undefined
+    return above!==undefined&&above>y&&(level===undefined||level>above-1.45)?above:y
+   }
   }
   if(this.hasCapitol){
    const y=waterlooDeck(x,z,level)
@@ -897,7 +902,7 @@ export class City {
     const [ax,az]=path[i-1],[bx,bz]=path[i],dx=bx-ax,dz=bz-az
     const t=clamp(((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,cut?1-cut/Math.hypot(dx,dz):1)
     const u=ax+t*dx,v=az+t*dz,d=Math.hypot(u-x,v-z)
-    if(d<best && !this.blocked(u,v,2)&&!this.wet(u,v)){
+    if(d<best && !this.blocked(u,v,2)&&!this.wet(u,v)&&!onConfluence(u,v,2)){
      const dir=!lane&&dz>0?-1:1
      best=d; goal={...this.pos(u,v),yaw:Math.atan2(dx*dir,-dz*dir)}
     }

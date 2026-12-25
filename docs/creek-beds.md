@@ -32,13 +32,12 @@ Away from streets, walls and the lake, the ground within 14 m of the creeks used
 ## Not exact
 
 - The width and the level of the water are estimates: 0.16 m above the lowest ground, as wide as the bed is there. The creeks are drawn as on a dry day. The water is only drawn and does not slow anyone.
-- **Waller Creek south of Fourth Street is out of date.** Its banks were rebuilt for [The Confluence](https://www.austintexas.gov/watershed-protection/news/waterloo-greenway-phase-ii-grand-opening-celebration), which opened on 6 June 2026, after both surveys. The bed there is the one of 2021 until that park gets a piece of its own.
+- Waller Creek south of Fourth Street was rebuilt after both surveys. [The Confluence](confluence.md) has its new banks and course, with estimated heights.
 - A web search found no other bank rebuilt on these stretches since 2021, which is no proof that there is none.
 - Banks are grass. The limestone ledges and concrete walls of the real ones are not there yet.
 - In Waterloo Park the ground follows the park's own plan, which is newer than both surveys.
 
 ## Still open
 
-- East Second Street is mapped across Waller Creek, where today there is only a hotel's drive, and dams the stream.
 - The ponds of Butler Park and at the Lamar loop.
 - The lake's north bank turns in steps of 5 to 10 m in places.

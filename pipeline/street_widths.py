@@ -231,7 +231,13 @@ print(dict(why))
 print('blocked by buildings', sorted(moved, reverse=True)[:25])
 ds = [(abs(v[0] / 10 - world['roads'][n]['w']), sh.LineString(world['roads'][n]['p']).length) for n, v in out.items()]
 print('changed by more than 1, 2, 5 m:', [round(sum(l for d, l in ds if d > t) / 1000, 1) for t in (1, 2, 5)], 'km')
-text = json.dumps({'count': len(world['roads']), 'loose': [*loose], 'streets': out, 'medians': medians}, separators=(',', ':')) + '\n'
+# By hand: the map has East Second cross Waller Creek beside Red River, where
+# the City's aerial of 2025 and today's OpenStreetMap have only a hotel's paved
+# drive, some fifteen metres further south. Its start is not a junction of the map.
+free = [1285]
+out[1285] = [70, 1324, 13455, 1418, 13447, 1645, 13424, 1820, 13404, 2040, 13479, 2257, 13550, 2413, 13594]
+out = dict(sorted(out.items(), key=lambda q: int(q[0])))
+text = json.dumps({'count': len(world['roads']), 'loose': [*loose], 'free': free, 'streets': out, 'medians': medians}, separators=(',', ':')) + '\n'
 print(len(text), 'bytes')
 if '--check' in sys.argv:
     if text != output.read_text():

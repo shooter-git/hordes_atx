@@ -19,7 +19,7 @@ test('the substation and the parks draw near and far, and stay light', () => {
   for (const [i, j] of cells) {
     const count = [true, false].map((near) => {
       const g = new Batch()
-      playing(i * 240 + 1, j * 240 + 1, g, city.ground, near)
+      playing(i * 240 + 1, j * 240 + 1, g, city.ground, near, city.ground)
       assert.ok(g.pos.every(Number.isFinite) && g.idx.every((k) => k < g.pos.length / 3), [i, j].join())
       return g.idx.length / 3
     })

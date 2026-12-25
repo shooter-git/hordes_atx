@@ -25,7 +25,7 @@ const mix = (a: V, b: V): V => {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 }
 /** A low wall along a line, its corners cut to fit. */
-function wall(g: Batch, ground: Ground, near: boolean, high: number, wide: number, line: Point[]) {
+export function wall(g: Batch, ground: Ground, near: boolean, high: number, wide: number, line: Point[]) {
   const p: Point[] = []
   line.forEach((b, i) => {
     if (!i) return void p.push(b)
