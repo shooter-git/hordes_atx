@@ -6,6 +6,8 @@ export type Row = [x: number, z: number, height: number, spread: number, kind: n
 export type Stand = { x: number; z: number; rows: Row[]; near?: () => boolean }
 
 const size = 960
+// The trunk of a tree in full has six sides.
+const pole = new T.CylinderGeometry(0.57, 1, 1, 3, 1, true)
 type Held = Stand & { at: number; spans?: Float32Array; roots?: Float32Array; hidden: boolean }
 type Square = {
   box: [number, number, number, number]
@@ -86,9 +88,10 @@ export class FarTrees {
       [wood, leaf] = one.children as T.Mesh<T.InstancedBufferGeometry>[]
     if (!q.leaf || !q.wood) {
       for (const [m, count] of [[wood, q.trees] as const, [leaf, 3 * q.trees] as const]) {
-        const g = new T.InstancedBufferGeometry()
-        g.index = m.geometry.index
-        for (const [name, a] of Object.entries(m.geometry.attributes))
+        const g = new T.InstancedBufferGeometry(),
+          shape = m === wood ? pole : m.geometry
+        g.index = shape.index
+        for (const [name, a] of Object.entries({ ...m.geometry.attributes, ...shape.attributes }))
           g.setAttribute(
             name,
             a instanceof T.InstancedBufferAttribute

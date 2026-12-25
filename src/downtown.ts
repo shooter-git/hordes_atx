@@ -1204,7 +1204,7 @@ export class Downtown extends T.Group {
     )
       this.revision++
     this.fill.update()
-    this.far?.update(x, z, Math.min(far, [900, 1500, 2600, 3400][quality]), 600, immediate)
+    this.far?.update(x, z, Math.min(far, [700, 1500, 2600, 3400][quality]), quality ? 600 : 100, immediate)
     emptyRooms()
     if (n) this.revision++
     this.collision = []
