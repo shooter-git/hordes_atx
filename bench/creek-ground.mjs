@@ -31,12 +31,17 @@ await build({
       name: 'uncut',
       setup(b) {
         // The beds themselves are what is to be made.
-        b.onLoad({ filter: /creekBeds\.json$/ }, () => ({ contents: '{"cells":[],"cuts":[],"water":[]}', loader: 'json' }))
+        b.onLoad({ filter: /creekBeds\.json$/ }, () => ({
+          contents: '{"cells":[],"cuts":[],"water":[]}',
+          loader: 'json',
+        }))
       },
     },
   ],
 })
-const { Simulation, joinZilker, unpackZilker, inLane, freewayGround, isRefined, inPond } = await import(pathToFileURL(file).href)
+const { Simulation, joinZilker, unpackZilker, inLane, freewayGround, isRefined, inPond } = await import(
+  pathToFileURL(file).href
+)
 const bin = readFileSync('public/data/zilker.bin')
 const park = await unpackZilker(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length))
 const world = joinZilker(JSON.parse(await readFile('public/data/world.json', 'utf8')), park)
@@ -54,13 +59,21 @@ for (const c of lines)
       const u = a + ((x - a) * i) / n,
         v = b + ((z - b) * i) / n
       for (let p = Math.floor((u - reach) / 10); p <= Math.floor((u + reach) / 10); p++)
-        for (let q = Math.floor((v - reach) / 10); q <= Math.floor((v + reach) / 10); q++) cells.add(p + ',' + q)
+        for (let q = Math.floor((v - reach) / 10); q <= Math.floor((v + reach) / 10); q++)
+          cells.add(p + ',' + q)
     }
   }
 const round = (v) => Math.round(v * 1000) / 1000
 const rows = []
 const lanes = { ...world, roads: world.roads.filter((r) => !r.foot) }
 const bridge = sim.bridge
+// Walls only: beyond the edge of play the beds are dug as well.
+sim.boundary = [
+  [-1e5, -1e5],
+  [1e5, -1e5],
+  [1e5, 1e5],
+  [-1e5, 1e5],
+]
 // A post belongs to four squares.
 const fine = (x, z) => [-1, 1].some((i) => [-1, 1].some((j) => isRefined(x + i, z + j)))
 for (const k of [...cells].sort()) {
@@ -75,13 +88,13 @@ for (const k of [...cells].sort()) {
       sim.bridge = () => undefined
       soil.push(round(sim.ground(x, z)))
       sim.bridge = bridge
-      // 1 a lane, 2 a bridge above, 4 beside a wall, 8 the lake, 16 the freeway or a pond, 32 the finer sheet beside the freeway
+      // 1 a lane, 2 a bridge above, 4 beside a wall, 8 the lake, 16 the freeway, a pond or Zilker Park, 32 the finer sheet beside the freeway
       kind.push(
         (inLane(lanes, x, z) ? 1 : 0) +
           (sim.bridge(x, z) !== undefined ? 2 : 0) +
           (sim.blocked(x, z, 1.5) ? 4 : 0) +
           (sim.water(x, z) ? 8 : 0) +
-          (freewayGround(x, z) !== undefined || inPond(x, z) ? 16 : 0) +
+          (freewayGround(x, z) !== undefined || inPond(x, z) || world.zilker?.has(x, z) ? 16 : 0) +
           (fine(x, z) ? 32 : 0)
       )
     }

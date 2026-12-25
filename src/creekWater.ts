@@ -10,12 +10,18 @@ export function creekWater(w: World) {
   for (const course of courses)
     course.forEach(({ x, z, y, left, right, u, v }, i) => {
       const k = g.pos.length / 3
-      // The last number is how near the bank it is, for creekMaterial.
-      g.vertex(x + left * v, y, z - left * u, 0x517477, 0, 1)
-      g.vertex(x, y, z, 0x517477, 0, 0)
-      g.vertex(x - right * v, y, z + right * u, 0x517477, 0, 1)
-      if (!i) return
-      for (const e of [0, 1]) g.idx.push(k + e - 3, k + e, k + e - 2, k + e - 2, k + e, k + e + 1)
+      // The last number is how near the bank it is, for creekMaterial. The rim
+      // goes down into the bank, so that no light shows under it.
+      for (const [d, h, e] of [
+        [-left - 0.5, 0.35, 1],
+        [-left, 0, 0.93],
+        [0, 0, 0],
+        [right, 0, 0.93],
+        [right + 0.5, 0.35, 1],
+      ])
+        g.vertex(x - d * v, y - h, z + d * u, 0x517477, 0, e)
+      if (i)
+        for (const e of [0, 1, 2, 3]) g.idx.push(k + e - 5, k + e, k + e - 4, k + e - 4, k + e, k + e + 1)
     })
   return g
 }
@@ -24,7 +30,7 @@ export function creekWater(w: World) {
 // reflector is outside the view. The standard shader lights the small waves
 // using the current sun, probes and shadow maps.
 export function creekMaterial(mirror: T.ShaderMaterial) {
-  const material = new T.MeshStandardMaterial({ side: T.DoubleSide, metalness: 0.08, roughness: 0.21 })
+  const material = new T.MeshStandardMaterial({ side: T.DoubleSide, metalness: 0.08, roughness: 0.14 })
   material.onBeforeCompile = (shader) => {
     shader.uniforms.streamTime = mirror.uniforms.clock
     shader.uniforms.streamWaves = mirror.uniforms.waves
@@ -54,7 +60,7 @@ export function creekMaterial(mirror: T.ShaderMaterial) {
     vec4 gravel=texture2D(streamWaves,flow/2.7)-.502;
     float shore=smoothstep(.43,.99,streamPoint.z+.16*gravel.x+.07*ripple.y);
     float wet=smoothstep(.86,1.,streamPoint.z+.099*gravel.w);
-    diffuseColor.rgb=mix(vec3(.024,.091,.083),vec3(.117,.13,.077),shore);
+    diffuseColor.rgb=mix(vec3(.062,.088,.058),vec3(.19,.176,.118),shore);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.079,.061,.035),wet);
     diffuseColor.rgb*=1.+.16*ripple.z+(.22+.66*shore)*gravel.z;
    `
@@ -63,7 +69,7 @@ export function creekMaterial(mirror: T.ShaderMaterial) {
           '#include <normal_fragment_maps>',
           `
     #include <normal_fragment_maps>
-    vec2 slope=(.134*ripple.xy+.09*ripple.zw+.082*smallWave)*(1.-.65*shore);
+    vec2 slope=(.05*ripple.xy+.03*ripple.zw+.03*smallWave)*(1.-.65*shore);
     normal=normalize(normal+mat3(viewMatrix)*vec3(slope.x,0.,slope.y));
    `
         )

@@ -189,7 +189,7 @@ import { lightCourts, northCourt, pavilion } from './extension'
 import { houses, courtCut, refineCourt } from './extensionPlan'
 import { boardwalkCells, pierClear } from './boardwalk'
 import { corridor } from './corridor'
-import { bedTerrain, refineBed, stream } from './creekBeds'
+import { bedCut, bedTerrain, inBed, refineBed, stream } from './creekBeds'
 import { creekMaterial, creekWater } from './creekWater'
 import { creekRuns } from './visibleRuns'
 import { loadCast } from './complexion'
@@ -828,7 +828,7 @@ export class Downtown extends T.Group {
     const hotelPool = w.terrain.step === 10 && w.buildings.some((b) => b.id === hotelId)
     const site = w.terrain.step === 10 && w.buildings.some((b) => b.id === longCenterId)
     this.avenue = alongFreeway(w)
-    const spans = w.roads.some(isCreekSpan)
+    const spans = (this.dug = w.roads.some(isCreekSpan))
     const bare = (x: number, z: number) =>
       spans && byLamar(x, z) ? lamarGrade(x, z, grid(w, x, z)) : grid(w, x, z) + (this.avenue ? avenueLevel(x, z) : 0)
     const land = (x: number, z: number) =>
@@ -840,7 +840,8 @@ export class Downtown extends T.Group {
       (x > -640 && x < -517 && z > 64 && z < 161) || byCivic(x, z) || atCourt(x, z) || atPlaza(x, z) ? sim.ground(x, z) : guardedGround(x,z,sixthGround(x,z,cedarGround(x,z,firstEastGround(x,z,firstRampGround(x,z,lowerGrade(x,z,avenueGrade(x,z,bare(x, z))))))))
     const freeway = w.terrain.step === 10 && hasFreeway(w)
     // Street level on I-35's own sheet; its bridges are drawn apart.
-    const street = freeway ? (x: number, z: number) => freewayFloor(x, z) ?? land(x, z) : land
+    const dug = this.dug ? (x: number, z: number) => land(x, z) + bedCut(x, z) : land
+    const street = freeway ? (x: number, z: number) => freewayFloor(x, z) ?? dug(x, z) : dug
     const park = w.zilker
     this.bank = remember(park ? (x, z) => (park.has(x, z) ? park.bare(x, z) : street(x, z)) : street)
     // North Lamar's lanes and islands stay below; its two bridges are drawn whole.
@@ -1266,6 +1267,8 @@ export class Downtown extends T.Group {
     return found
   }
   private far?: FarTrees
+  /** Whether the creeks have beds here. */
+  private dug = false
   // Set when the world holds the blocks along Interstate 35.
   private avenue = false
   private creeks!: ReturnType<typeof creekRuns>
@@ -1797,13 +1800,15 @@ export class Downtown extends T.Group {
         bank = r.foot && r.bridge===undefined && (connection || (x>=-563&&x<=-490&&z>=1277&&z<1330) || byPfluger(x,z)||byFirst(x,z)||underLamar(x,z)),
         landing = r.foot && r.bridge === undefined && crossesLanding(x,z,u,v,len),
         raised = !r.foot && r.bridge === undefined && (byCreekStreet(x, z) || byCreekStreet(X, Z) || byCreekStreet((x + X) / 2, (z + Z) / 2)),
+        // Over a creek's bed the ground has posts every 2.5 m.
+        dug = this.dug && r.foot && r.bridge === undefined && [0, 0.25, 0.5, 0.75, 1].some((t) => inBed(x + (X - x) * t, z + (Z - z) * t)),
         lowerTurn = lowerTurnCut(r),
         divided = r.name==='W 12TH ST' && r.w<9 && (r.p[0][0]===-397.7 || r.p[0][0]===-501.4 || r.p[0][0]===-604.2 || r.p[0][0]===-708.4),
         eighthJoin = r.name === 'W 8TH ST' && x === -745.3 && z === 355.9,
         ninthJoin = r.name === 'W 9TH ST' && x === -815.6 && z === 216.6,
         westJoin = (sixthExit && i === 1) || (r.name === 'WEST AVE' && X === -1019.1 && Z === 488.1),
         fitted = fittedRoad(r),
-        n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (divided ? .62 : eighthJoin || ninthJoin || westJoin ? .85 : landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
+        n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (divided ? .62 : eighthJoin || ninthJoin || westJoin ? .85 : landing ? .4 : bank ? .7 : dug ? 1.2 : r.foot ? 2.8 : 4)),
         step = len / n,
         angle = Math.atan2(u, v),
         meet = meeting(r, i)
@@ -1923,7 +1928,7 @@ export class Downtown extends T.Group {
             mz = z + v * mid
           if (!approach && !lowerTrail(mx, mz) && inLane(this.world, mx, mz, r)) continue
         }
-        const strips = main ? Math.ceil(w / (divided || eighthJoin && a < 14 ? .5 : (segment === 1273 || segment === 463) ? .37 : refineAcross ? 1.15 : 4.5)) : landing ? Math.ceil(w / 0.4) : 1
+        const strips = main ? Math.ceil(w / (divided || eighthJoin && a < 14 ? .5 : (segment === 1273 || segment === 463) ? .37 : refineAcross ? 1.15 : 4.5)) : landing ? Math.ceil(w / 0.4) : dug && inBed(cx, cz) ? Math.ceil(w / 0.7) : 1
         // The fitted walk shares the asphalt's stations. Seat the asphalt
         // just inside its raised face to close the seam at sharp tapers.
         const lo = (fitted || cap) && j ? a : a - 0.025

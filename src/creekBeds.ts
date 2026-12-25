@@ -24,7 +24,8 @@ const post = (a: number, b: number) => {
   return at === undefined ? 0 : cut[at + (b & 3) * n + (a & 3)] * step
 }
 /** Whether the 10 m square of the terrain here is drawn at 2.5 m. */
-export const inBed = (x: number, z: number) => squares.has(Math.floor((z - z0) / side) * 1000 + Math.floor((x - x0) / side))
+export const inBed = (x: number, z: number) =>
+  squares.has(Math.floor((z - z0) / side) * 1000 + Math.floor((x - x0) / side))
 /** Metres to add to the ground. */
 export function bedCut(x: number, z: number) {
   if (!inBed(x, z)) return 0
@@ -34,15 +35,28 @@ export function bedCut(x: number, z: number) {
     b = Math.floor(v),
     s = u - a,
     t = v - b
-  return (post(a, b) * (1 - s) + post(a + 1, b) * s) * (1 - t) + (post(a, b + 1) * (1 - s) + post(a + 1, b + 1) * s) * t
+  return (
+    (post(a, b) * (1 - s) + post(a + 1, b) * s) * (1 - t) +
+    (post(a, b + 1) * (1 - s) + post(a + 1, b + 1) * s) * t
+  )
 }
 /** For coarseIndices: the corner of a block three squares across. */
 export function refineBed(x: number, z: number) {
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if (inBed(x + i * side + 5, z + j * side + 5)) return true
+  for (let i = 0; i < 3; i++)
+    for (let j = 0; j < 3; j++) if (inBed(x + i * side + 5, z + j * side + 5)) return true
   return false
 }
 
-type Tile = { x: number; z: number; dx: number; dz: number; position: Float32Array; fine: ArrayLike<number>; coarse: ArrayLike<number>; other: (x: number, z: number) => boolean }
+type Tile = {
+  x: number
+  z: number
+  dx: number
+  dz: number
+  position: Float32Array
+  fine: ArrayLike<number>
+  coarse: ArrayLike<number>
+  other: (x: number, z: number) => boolean
+}
 /**
  * Dig the beds out of a tile of the drawn terrain. Squares of two triangles
  * are drawn anew, at 2.5 m nearby and 5 m far off. Where a bridge has its own
@@ -89,21 +103,30 @@ export function bedTerrain({ x, z, dx, dz, position, fine, coarse, other }: Tile
     if (v < 0) {
       v = seen[b * wide + a] = old + xyz.length / 3
       // The neighbouring tile may be drawn at 5 m: keep the posts between on its line.
-      const along = (a === 0 || a === dx * n) && b % 2 ? [0, 1] : (b === 0 || b === dz * n) && a % 2 ? [1, 0] : null
-      const y = along ? (height(a - along[0], b - along[1]) + height(a + along[0], b + along[1])) / 2 : height(a, b)
+      const along =
+        (a === 0 || a === dx * n) && b % 2 ? [0, 1] : (b === 0 || b === dz * n) && a % 2 ? [1, 0] : null
+      const y = along
+        ? (height(a - along[0], b - along[1]) + height(a + along[0], b + along[1])) / 2
+        : height(a, b)
       xyz.push(x + a * pitch, y, z + b * pitch)
     }
     return v
   }
   const dig = (index: ArrayLike<number>, by: number) => {
     const out: number[] = []
-    for (let k = 0; k < index.length; k += 3) if (count[squareOf(index, k)] !== 2) out.push(index[k], index[k + 1], index[k + 2])
+    for (let k = 0; k < index.length; k += 3)
+      if (count[squareOf(index, k)] !== 2) out.push(index[k], index[k + 1], index[k + 2])
     for (let j = 0; j < dz; j++)
       for (let i = 0; i < dx; i++) {
         if (count[j * dx + i] !== 2) continue
         for (let b = j * n; b < (j + 1) * n; b += by)
           for (let a = i * n; a < (i + 1) * n; a += by) {
-            const [p, q, r, s] = [vertex(a, b), vertex(a, b + by), vertex(a + by, b), vertex(a + by, b + by)]
+            const [p, q, r, s] = [
+              vertex(a, b),
+              vertex(a, b + by),
+              vertex(a + by, b),
+              vertex(a + by, b + by),
+            ]
             out.push(p, q, r, r, q, s)
           }
       }
@@ -116,10 +139,27 @@ export function bedTerrain({ x, z, dx, dz, position, fine, coarse, other }: Tile
 }
 
 // Water: courses of stations downstream, 5 m apart.
-export type Station = { x: number; z: number; y: number; left: number; right: number; u: number; v: number }
+export type Station = {
+  x: number
+  z: number
+  y: number
+  left: number
+  right: number
+  u: number
+  v: number
+}
 export const courses: Station[][] = water.map((row) => {
   const list: Station[] = []
-  for (let k = 0; k < row.length; k += 5) list.push({ x: row[k], z: row[k + 1], y: row[k + 2], left: row[k + 3], right: row[k + 4], u: 0, v: 0 })
+  for (let k = 0; k < row.length; k += 5)
+    list.push({
+      x: row[k],
+      z: row[k + 1],
+      y: row[k + 2],
+      left: row[k + 3],
+      right: row[k + 4],
+      u: 0,
+      v: 0,
+    })
   list.forEach((p, i) => {
     const a = list[Math.max(0, i - 1)],
       b = list[Math.min(list.length - 1, i + 1)],

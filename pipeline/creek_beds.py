@@ -33,6 +33,8 @@ root = Path(__file__).resolve().parents[1]
 lake = 130.42039489746094
 foot = 1200 / 3937
 X0, Z0, W, H = -2000, -1800, 2900, 4100
+# Of the game's lake, and a little over.
+LAKE = 0.08
 agent = {"User-Agent": "open-data-reader"}
 CONTOURS = "https://services.arcgis.com/0L95CJ0VTaxqcmED/arcgis/rest/services/ELEVATION_contours_2021/FeatureServer/0/query"
 # West Bouldin Creek, which the first map left out: © OpenStreetMap contributors.
@@ -248,6 +250,30 @@ def through(y, lines, hidden):
     return y
 
 
+def banks(y, q, level):
+    """How far the water reaches to the left and right of its course."""
+    u = np.gradient(q, axis=0)
+    u /= np.maximum(np.hypot(*u.T), 1e-9)[:, None]
+    off = np.arange(0, 9.1, 0.5)
+    sides = []
+    for s in (-1, 1):
+        h = read(y, q[:, :1] - s * u[:, 1:] * off, q[:, 1:] + s * u[:, :1] * off)
+        dry = h > level[:, None]
+        sides.append(np.where(dry.any(1), off[dry.argmax(1)], 9))
+    return np.clip(nd.gaussian_filter1d(np.array(sides, float), 3, axis=1, mode="nearest"), 1.1, 9)
+
+
+def across(q, x, z):
+    """How far to the right of a course each place is, and beside which station."""
+    u = np.gradient(q, axis=0)
+    u /= np.maximum(np.hypot(*u.T), 1e-9)[:, None]
+    far, i = cKDTree(q).query(np.c_[x.ravel(), z.ravel()], distance_upper_bound=14)
+    ok = np.isfinite(far)
+    i = np.where(ok, i, 0)
+    d = (z.ravel() - q[i, 1]) * u[i, 0] - (x.ravel() - q[i, 0]) * u[i, 1]
+    return np.where(ok, d, np.nan).reshape(x.shape), i.reshape(x.shape)
+
+
 def surface(raw, data, lines):
     """The ground along the creeks as the two surveys have it, and where decks stood."""
     im = Image.new("1", (W, H))
@@ -316,8 +342,18 @@ def main():
         bed = nd.minimum_filter1d(read(y, *q.T), 5)
         if bed[:8].mean() < bed[-8:].mean():
             q, bed = q[::-1], bed[::-1]
-        water.append((q, falling(nd.gaussian_filter1d(bed, 3, mode="nearest"))))
+        level = falling(nd.gaussian_filter1d(bed, 3, mode="nearest")) + 0.16
+        # The last stretch is the lake's own backwater.
+        level = np.where(level < 0.65, LAKE, level)
+        water.append((q, level, banks(y, q, level)))
     away = read(nd.distance_transform_edt(middle), px, pz)
+
+    # Under the water the bed lies clear of it from bank to bank, so that the
+    # water's edge is a line of its own and not the raster's.
+    for q, level, sides in water:
+        off, i = across(q, px, pz)
+        wet = np.isfinite(off) & (off > -sides[0][i] - 1.1) & (off < sides[1][i] + 1.1)
+        real = np.where(wet, np.minimum(real, level[i] - 0.2), real)
 
     # Streets on the ground, walls, the lake and finer sheets stay as they are.
     # The land eases off to them, within a post of a street.
@@ -326,7 +362,9 @@ def main():
     firm = ((kind & 4) > 0) & ~under | ((kind & 24) > 0)
     far = lambda m: nd.distance_transform_edt(~m) * 2.5
     ease = np.clip((26 - away) / 12, 0, 1) * np.clip(far(lane) / 2.5, 0, 1) * np.clip(far(firm) / 5, 0, 1)
-    cut = np.clip(np.nan_to_num((real - have) * ease), -8, 2.5)
+    cut = np.clip(np.nan_to_num((real - have) * ease), -8, 1.2)
+    # Waterloo Park has a plan of its own, later than both surveys.
+    cut = np.where((px > 330) & (px < 456) & (pz > -62) & (pz < 172), np.minimum(cut, 0), cut)
     # Nothing rises into a deck or through the fill of a raised street.
     cut = np.where(nd.binary_dilation(under), np.minimum(cut, 0), cut)
     cut[np.abs(cut) < np.where((kind & 32) > 0, 0.4, 0.08)] = 0
@@ -346,20 +384,10 @@ def main():
         keys.append(int(b) * 1000 + int(a))
         posts += [round(v / 0.05) for v in cut[4 * b : 4 * b + 4, 4 * a : 4 * a + 4].ravel()]
     out = dict(cells=[k - (keys[n - 1] if n else 0) for n, k in enumerate(keys)], cuts=posts, water=[])
-    for q, level in water:
-        u = np.gradient(q, axis=0)
-        u /= np.maximum(np.hypot(*u.T), 1e-9)[:, None]
-        surface_y = level + 0.16
-        sides = []
-        for s in (-1, 1):
-            off = np.arange(0, 11.1, 0.5)
-            h = read(y, q[:, :1] - s * u[:, 1:] * off, q[:, 1:] + s * u[:, :1] * off)
-            dry = h > surface_y[:, None]
-            sides.append(np.where(dry.any(1), off[dry.argmax(1)], 11))
-        sides = nd.gaussian_filter1d(nd.maximum_filter1d(np.array(sides), 3, axis=1), 1, axis=1)
+    for q, level, sides in water:
         flat = []
         for k in range(0, len(q), 2):
-            flat += [round(q[k, 0], 1), round(q[k, 1], 1), round(surface_y[k], 2), round(max(0.8, sides[0][k]) + 0.8, 1), round(max(0.8, sides[1][k]) + 0.8, 1)]
+            flat += [round(q[k, 0], 1), round(q[k, 1], 1), round(level[k], 2), round(sides[0][k], 1), round(sides[1][k], 1)]
         out["water"].append([float(v) for v in flat])
     path = root / "src/data/creekBeds.json"
     path.write_text(json.dumps(out, separators=(",", ":")).replace("-0.0,", "0.0,") + "\n")
