@@ -936,7 +936,7 @@ export class Downtown extends T.Group {
       for (const [x, z, h, r] of park.crowns())
         if (within(x, z, park.boundary)) cell([x, z]).trees.push([x, z, h, r, 0])
     yield
-    const surveyedSouth = southTrees(w, sim)
+    const surveyedSouth = southTrees(w, sim).filter((t) => !(freeway && onFreeway(t[0], t[1])))
     yield
     const planted = streetTrees(w, sim).filter((p) => !surveyedSouth.length || p[1] < southernLine)
     for (const t of surveyedSouth) cell([t[0], t[1]]).trees.push(t)

@@ -254,6 +254,15 @@ def ridges(outline, sample, angle):
     return wings
 
 
+def lifted(wing, grade):
+    """A steep wing with its eave near the ground: the rim samples fell past
+    the wall. Keep the ridge and give it a pitch of 45 degrees."""
+    half, eave, ridge = wing[3], wing[5], wing[6]
+    if eave - grade < 2.4 and ridge - eave > 1.2 * half:
+        return [*wing[:5], round(ridge - half, 2), *wing[6:]]
+    return wing
+
+
 def canopy(world, planes, existing):
     """Crowns on the campus and its streets where the City inventory has none."""
     ground = planes[2]
@@ -359,7 +368,7 @@ def main():
         if pitched > (0.5 if outline.area < 900 else 0.42):
             wings = ridges(outline, sample, angle)
             if wings and max(w[6] - w[5] for w in wings) > 0.7:
-                row["r"] = wings
+                row["r"] = [lifted(w, row["y"]) for w in wings]
         if "r" not in row:
             row["t"] = levels(outline, sample, angle)
     path = root / "src/data/uptown.json"
