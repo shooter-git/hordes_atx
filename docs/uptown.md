@@ -9,7 +9,7 @@ This covers the state blocks and Texas Mall, the museums at Martin Luther King J
 3. `src/uptownLooks.ts` gives every building a kind and a facade: campus hall, laboratory, office, tower, walk-up, house, garage, shop or church. `src/uptownKit.ts` draws them, with real reveals below 15 m and a light version for the distance.
 4. Landmarks have their own models: `uptownMall.ts`, `uptownArena.ts` and `uptownDrag.ts`, with shared plan geometry in `uptownSites.ts`.
 5. `pipeline/uptown.py` also finds crowns in the class 5 returns where the City tree inventory has none: 4,847 trees, mostly campus live oaks. Trees within the areas rebuilt since the flight are left out. `src/uptownTrees.ts` keeps a light version of the canopy in the distance.
-6. `pipeline/uptown_walks.py` adds 919 stretches of footway from OpenStreetMap that the City sidewalk layer omits. Speedway from 21st Street to Dean Keeton is a brick walking street, not a road.
+6. `pipeline/uptown_walks.py` adds the footways of OpenStreetMap that the City sidewalk layer omits. `pipeline/trim-campus-walks.mjs` then takes out what the City's paving draws already, which leaves 756 stretches, 19 km. Speedway from 21st Street to Dean Keeton is a brick walking street, not a road.
 
 Fifteen of the game's walkable garages stand under these roofs. Their deck counts came from the City heights, and eight rose up to 14 m above the surveyed roof. Those eight now have fewer decks: 463006 (2), 465421 (5), 503847 (5), 505680 (4), 525515 (3), 549828 (5), 550724 (6) and 626512 (4). The number of sentries is unchanged. Anyone saved on a removed deck comes down by whole storeys.
 
@@ -26,7 +26,7 @@ Fifteen of the game's walkable garages stand under these roofs. Their deck count
 |Stadium 655373|seventeen sections: terraces 32 to 49.6, decks 62 to 72 and 58.6 to 80, lights to 98|brick bays, round stair towers, light bank|bay widths, window layout, seat colours|
 |South end 504014|outline only|video board, brick and stone|57 m roof, all openings|
 |Moody Center 726134|outline only|tilted oval roof, timber soffit, dark fins, glass hall|roof heights 62.5 to 52.5 and the 9 m overhang|
-|LBJ Library 590259|roof 77.03|blank stone, overhanging top storey|recesses at the base|
+|[LBJ Library](lbj.md) 590259|roof 77.03|swelling travertine walls set back under one overhanging storey|inner walls and overhang, to half a metre|
 |University Baptist Church 699548|nave and wing ridges at 61.3|none found|stone, arched windows|
 |Guadalupe shops|roof tiers|two-storey brick and stone fronts, a gabled bookstore|front widths, colours and order of trades|
 

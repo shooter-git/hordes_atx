@@ -182,6 +182,8 @@ import { powerPosts } from './substationPlan'
 import { parkPosts, underSail } from './parksPlan'
 import { confluencePosts, onConfluence, replacesTrail } from './confluencePlan'
 import { creekside } from './confluence'
+import { onTerrace, polePosts } from './lbjPlan'
+import { lbjPlanting } from './lbj'
 import { avenueLevel, avenueTerrain, isRefined, refineAvenue } from './eastAvenueLevel'
 import avenueCrowns from './data/eastAvenueTrees.json'
 import { crowns } from './eastAvenuePack'
@@ -932,7 +934,7 @@ export class Downtown extends T.Group {
     const upper = upperWalks(side)
     yield
     for (const r of middleWalks(upper)) if (r.p.length) for (const part of freeway ? outsideFreeway(r, true) : [r]) cell(part.p[0]).walks.push(part)
-    if (w.buildings.some((b) => b.id === '655373')) for (const r of uptownWalks) cell(r.p[0]).walks.push(r)
+    if (w.buildings.some((b) => b.id === '655373')) for (const r of uptownWalks) if (!onTerrace((r.p[0][0] + r.p[1][0]) / 2, (r.p[0][1] + r.p[1][1]) / 2)) cell(r.p[0]).walks.push(r)
     yield
     if(w.buildings.some(b=>b.id===civicBlock))
       for(const tree of oaks)cell([tree[0],tree[1]]).trees.push(tree)
@@ -1003,7 +1005,7 @@ export class Downtown extends T.Group {
     if (w.buildings.some((b) => b.id === '655373')) {
       // Nor may one stand where a building has gone up since the list was made.
       const sites = changedRings().filter((a) => a.built)
-      const under = (x: number, z: number) => onPlay(x, z) || onConfluence(x, z, 0.7) || sites.some((a) => x > a.x && x < a.X && z > a.z && z < a.Z && within(x, z, a.p))
+      const under = (x: number, z: number) => onPlay(x, z) || onConfluence(x, z, 0.7) || onTerrace(x, z, 0.7) || sites.some((a) => x > a.x && x < a.X && z > a.z && z < a.Z && within(x, z, a.p))
       for (const c of this.cells.values()) {
         c.trees = c.trees.filter((t) => !felled(t[0], t[1]) && !under(t[0], t[1]))
         c.planted = c.planted.filter((t) => !felled(...t) && !under(...t))
@@ -1011,7 +1013,7 @@ export class Downtown extends T.Group {
       yield
       const taken = [...this.cells.values()].flatMap((c) => [...c.trees, ...c.signs.map((s) => [s[0], s[1]]), ...c.fixtures.map((f) => [f.row[0], f.row[1]])])
       for (const t of yield* rooting(w, sim, taken))
-        if (!onPlay(t[0], t[1]) && !onConfluence(t[0], t[1], 0.7) && !underSail(t[0], t[1]) && !(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]) || stream(t[0], t[1], 0.35) !== undefined)))
+        if (!onPlay(t[0], t[1]) && !onConfluence(t[0], t[1], 0.7) && !onTerrace(t[0], t[1], 0.7) && !underSail(t[0], t[1]) && !(freeway && onFreeway(t[0], t[1])) && !inPlaza(t[0], t[1]) && !latticeClearance(t[0], t[1], 4) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]) || stream(t[0], t[1], 0.35) !== undefined)))
           cell([t[0], t[1]]).trees.push(t)
     }
     yield
@@ -1080,7 +1082,7 @@ export class Downtown extends T.Group {
       }
     }
     if (w.buildings.some(b=>b.id==='732497')) posts.push(...grangerPosts.map(([x,z])=>({x,z,r:.08})))
-    if (this.avenue) posts.push(...avenuePosts(), ...sportPosts(), ...powerPosts(), ...parkPosts(), ...confluencePosts())
+    if (this.avenue) posts.push(...avenuePosts(), ...sportPosts(), ...powerPosts(), ...parkPosts(), ...confluencePosts(), ...polePosts())
     yield
     sim.plant(posts)
     yield
@@ -1742,6 +1744,7 @@ export class Downtown extends T.Group {
       playing(c.x, c.z, mat, this.ground, near, this.bank)
       if (near) verge(c.x, c.z, planting, this.ground)
       if (near) creekside(c.x, c.z, planting, this.bank)
+      if (near) lbjPlanting(c.x, c.z, planting)
     }
     if (near || plain)
       for (const r of c.roads) {

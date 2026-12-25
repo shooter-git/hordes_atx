@@ -6,6 +6,7 @@ import { dist } from '../src/city'
 import { inLane } from '../src/clearance'
 import { boothId, payBooth } from '../src/eastAvenuePlan'
 import { plainDoor } from '../src/entrances'
+import { bodyWalls, library } from '../src/lbjPlan'
 import spots from '../src/data/entrances.json'
 import type { Point, World } from '../src/world'
 import { joinZilker, unpackZilker } from '../src/zilker'
@@ -31,7 +32,7 @@ test('every plain entrance hangs on its building, at a spot measured on the draw
     assert.ok(a.id in spots, a.id + ' has no measured spot')
     // The outline as it stands today, which world.json may not have.
     const b = sim.world.buildings.find((b) => b.id === a.id)!,
-      ring = b.id === boothId ? payBooth(b).rect : b.p
+      ring = b.id === boothId ? payBooth(b).rect : b.id === library ? bodyWalls.p : b.p
     assert.ok(toOutline(ring, a.front!.x, a.front!.z) < 1.3, `${a.id} hangs ${toOutline(ring, a.front!.x, a.front!.z).toFixed(2)} m off its wall`)
   }
   assert.deepEqual(Object.keys(spots).filter((id) => !plain.some((a) => a.id === id)), [])

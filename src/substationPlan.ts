@@ -1,6 +1,7 @@
 import type { Point } from './world'
 import type { NowRow } from './nowPlan'
 import { inside } from './siteFrame'
+import { wallWay } from './wallWay'
 
 // The electric substation beside the Seaholm plant: a yard behind a wall of
 // coloured pickets. Outline and equipment follow OpenStreetMap, the City's
@@ -72,72 +73,20 @@ export function powerPosts() {
   return out
 }
 
-const side = (p: Point, q: Point, r: Point) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
-const crosses = (a: Point, b: Point, c: Point, d: Point) => side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0
-/** The square of a point's distance from a stretch. */
-function off(p: Point, q: Point, r: Point) {
-  const x = q[0] - p[0],
-    z = q[1] - p[1],
-    t = Math.max(0, Math.min(1, ((r[0] - p[0]) * x + (r[1] - p[1]) * z) / (x * x + z * z || 1))),
-    u = p[0] + x * t - r[0],
-    v = p[1] + z * t - r[1]
-  return u * u + v * v
-}
-const shut = walls.filter((w) => !w.gate)
-const through = (a: Point, b: Point) => shut.some((w) => crosses(a, b, w.a, w.b))
-/** Whether a straight line keeps its distance from the wall. */
-const clear = (a: Point, b: Point, room: number) =>
-  !through(a, b) && !shut.some((w) => off(a, b, w.a) < room * room || off(a, b, w.b) < room * room || off(w.a, w.b, a) < room * room || off(w.a, w.b, b) < room * room)
-
-type Way = { at: Point[]; far: Float64Array }
-let way: Way | undefined
-// Corners to walk by, a step off the wall on either side and in the gates, and
-// the shortest way from each to each.
-function plan(): Way {
-  const at: Point[] = []
-  walls.forEach(({ a, b, gate }, i) => {
+// Corners to walk by, a step off the wall on either side and in the gates.
+const corners = () =>
+  walls.flatMap(({ a, b, gate }, i) => {
     const w = walls[(i + walls.length - 1) % walls.length],
       l = Math.hypot(b[0] - a[0], b[1] - a[1]),
       L = Math.hypot(w.b[0] - w.a[0], w.b[1] - w.a[1]),
       [x, z] = [(b[1] - a[1]) / l + (w.b[1] - w.a[1]) / L, -(b[0] - a[0]) / l - (w.b[0] - w.a[0]) / L],
       k = 1.15 / Math.hypot(x, z)
-    for (const s of [-k, k]) at.push([a[0] + x * s, a[1] + z * s])
-    if (!gate) return
+    const at = [-k, k].map((s): Point => [a[0] + x * s, a[1] + z * s])
+    if (!gate) return at
     const m: Point = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-    for (const s of [-1.6, 0, 1.6]) at.push([m[0] + ((b[1] - a[1]) / l) * s, m[1] - ((b[0] - a[0]) / l) * s])
+    return [...at, ...[-1.6, 0, 1.6].map((s): Point => [m[0] + ((b[1] - a[1]) / l) * s, m[1] - ((b[0] - a[0]) / l) * s])]
   })
-  const n = at.length,
-    far = new Float64Array(n * n).fill(Infinity)
-  for (let i = 0; i < n; i++)
-    for (let j = 0; j <= i; j++) if (i === j || clear(at[i], at[j], 0.62)) far[i * n + j] = far[j * n + i] = Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1])
-  for (let k = 0; k < n; k++)
-    for (let i = 0; i < n; i++) {
-      const l = far[i * n + k]
-      if (l < Infinity) for (let j = 0; j < n; j++) if (l + far[k * n + j] < far[i * n + j]) far[i * n + j] = l + far[k * n + j]
-    }
-  return { at, far }
-}
 const [west, east, north, south] = [Math.min(...yard.map((p) => p[0])), Math.max(...yard.map((p) => p[0])), Math.min(...yard.map((p) => p[1])), Math.max(...yard.map((p) => p[1]))]
-const near = (x: number, z: number, d: number) => x > west - d && x < east + d && z > north - d && z < south + d
-export const inYard = (x: number, z: number) => near(x, z, 0) && inside(x, z, yard)
+export const inYard = (x: number, z: number) => x > west && x < east && z > north && z < south && inside(x, z, yard)
 /** The next corner to walk to for whoever has the wall between them and their quarry. */
-export function yardWay(m: { x: number; z: number }, target: { x: number; z: number }): Point | undefined {
-  if (!near(m.x, m.z, 45) || !near(target.x, target.z, 60)) return
-  const from: Point = [m.x, m.z],
-    to: Point = [target.x, target.z]
-  if (clear(from, to, 0.28)) return
-  const { at, far } = (way ??= plan()),
-    n = at.length,
-    ends = at.map((p) => (through(p, to) ? Infinity : Math.hypot(p[0] - to[0], p[1] - to[1])))
-  // One who hugs the wall may leave it at a slant.
-  const gap = Math.sqrt(Math.min(...shut.map((w) => off(w.a, w.b, from)))),
-    room = Math.min(0.5, Math.max(0.02, gap - 0.05))
-  const list = at.map((p, i): [number, number] => {
-    const l = Math.hypot(p[0] - from[0], p[1] - from[1])
-    let rest = Infinity
-    for (let j = 0; j < n; j++) rest = Math.min(rest, far[i * n + j] + ends[j])
-    return [l < 0.45 ? Infinity : l + rest, i]
-  })
-  const next = list.sort((a, b) => a[0] - b[0] || a[1] - b[1]).find(([l, i]) => l < Infinity && clear(from, at[i], room))?.[1] ?? -1
-  return next < 0 ? undefined : at[next]
-}
+export const yardWay = wallWay(walls, { near: 45, far: 60, at: corners })
