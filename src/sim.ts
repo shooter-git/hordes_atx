@@ -32,6 +32,7 @@ import {byPfluger,byFirst,underLamar,recoverSpan,pflugerDeck} from './bridgeGrad
 import {freewayCeiling,freewayFloor} from './freeway'
 import {freewayStops} from './freewayWalk'
 import {seatFreeway} from './freewaySeats'
+import {onTerrace} from './lbjPlan'
 import {freewayRoutes} from './freewayRoute'
 import {uniformAt} from './posts'
 import {PostGrid,type Post} from './postGrid'
@@ -762,10 +763,10 @@ export class Simulation extends City{
   return this.free(x,z,.6)
  }
  // Everybody and everything on the open ground beside a creek, down to its bed
- // or up on its bank.
+ // or up on its bank, and on the LBJ Library's terrace.
  private lowerToBeds(){
   const {players,zombies,vehicles:cars,pickups,caches,gas}=this.state
-  const low=(a:Pos)=>{if(inBed(a.x,a.z))a.y=this.ground(a.x,a.z,a.y)}
+  const low=(a:Pos)=>{if(inBed(a.x,a.z)||onTerrace(a.x,a.z))a.y=this.ground(a.x,a.z,a.y)}
   for(const m of zombies)if(!m.inside&&!m.roof&&!m.wall&&m.kind!=='drowned')low(m)
   for(const v of cars)if(!vehicles[v.name].water&&!v.bag&&(!v.air||v.air.landed)&&(!v.wing||v.wing.landed))low(v)
   for(const a of [...pickups,...caches])if(!a.inside)low(a)
@@ -913,7 +914,7 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:3,roofRevision:3,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:4,roofRevision:4,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
@@ -1154,8 +1155,8 @@ export class Simulation extends City{
    if(y!==undefined&&(byViaduct(v.x,v.z)?v.y>y-3.5:!bedRevision))v.y=Math.max(v.y,y)
   }
   // The beds of the creeks lay metres higher.
-  if(this.creeks&&(bedRevision??0)<3)this.lowerToBeds()
-  if((roofRevision??0)<3)this.standOnRoofs(roofRevision??0)
+  if(this.creeks&&(bedRevision??0)<4)this.lowerToBeds()
+  if((roofRevision??0)<4)this.standOnRoofs(roofRevision??0)
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){

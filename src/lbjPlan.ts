@@ -117,7 +117,7 @@ export const terraceWay = wallWay(
     ...beds.flatMap(([d, t]) => ring(rect(d, t, d + bed, t + bed))),
     ...rowhouse.slice(1).map((p, i) => ({ a: place(...rowhouse[i]), b: place(...p) })),
   ],
-  { near: 40, far: 60, wide: thick * Math.SQRT2 }
+  { near: 40, far: 60, wide: 0.4 }
 )
 
 let gone = 0

@@ -73,7 +73,7 @@ import {mendGround,shoalDeck} from './shoalSpans'
 import {byLamar,lamarGrade} from './lamarPlan'
 import {byLattice,latticeDeck,replacesLattice} from './lattice'
 import {onConfluence} from './confluencePlan'
-import {bodyWalls,library as lbjLibrary,overhang,roof as lbjRoof,terraceVolumes} from './lbjPlan'
+import {bodyWalls,library as lbjLibrary,onTerrace,overhang,roof as lbjRoof,terraceVolumes} from './lbjPlan'
 import {riverDeck,byRiver} from './riverGrade'
 import {riverFor} from './riverPlan'
 import {creekDeck,creekRoad,isCreekSpan} from './creekSpans'
@@ -579,9 +579,9 @@ export class City {
   if(!this.blocked(a,b,r)&&!this.wet(a,b))return this.pos(a,b)
  }
  // Whether a building at this place has gone, come or been measured anew, or
- // the substation's wall and frames now stand here.
+ // the substation's wall and frames or the LBJ Library's terrace now stand here.
  protected rebuilt(x:number,z:number,r=0){
-  return this.world.terrain.step===10&&(within(x,z,yard,1+r)||changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r)))
+  return this.world.terrain.step===10&&(within(x,z,yard,1+r)||onTerrace(x,z,1+r)||changedRings().some(a=>x>a.x-r&&x<a.X+r&&z>a.z-r&&z<a.Z+r&&within(x,z,a.p,r)))
  }
  protected recoverWalker(x:number,z:number){
   const aisle=this.recoverTrailer(x,z,.35)

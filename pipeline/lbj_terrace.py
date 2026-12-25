@@ -86,6 +86,7 @@ def level(d, t):
         near = [(d - WEST, (WEST - 2.6, t))] if t < NORTH - 0.1 else []
         if d < 37.5:
             near.append((t - SOUTH, (d, SOUTH - 2.6)))
+            near.append((math.hypot(37.5 - d, max(0, t - INNER)), (40.1, min(t, INNER - 2.6))))
         elif d < PLINTH:
             near.append((t - INNER, (d, INNER - 2.6)))
             near.append((math.hypot(d - 37.5, max(0, t - INNER)), (d, INNER - 2.6)))
