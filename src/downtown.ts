@@ -2175,14 +2175,12 @@ export class Downtown extends T.Group {
     g.add(grove(c.trees, this.ground))
     yield
     for (const room of this.rooms) {
-      // The interactive points lie on the walk in front of the custom
-      // glass entrances. Do not place a second freestanding door there.
-      if (room.id === austonian || room.id === frostId || room.id === '466199' || room.id === sixthCorner) continue
-      if (room.id === countyGarage || room.id === civicBlock || room.id === plant || room.name === 'capitol') continue // custom portico
+      if (!plainDoor(room)) continue
       const { door: p } = room
       if (Math.abs(p.x - c.x) >= size / 2 || Math.abs(p.z - c.z) >= size / 2) continue
       const angle = Math.atan2(p.x - room.x, p.z - room.z)
-      extra.box(0x1e2c2f, p.x, p.y + 1.61, p.z, 2.6, 3.22, 0.27, angle)
+      // The far view of it: close by, src/render.ts stands the modelled one round this.
+      extra.box(0x3b4448, p.x, p.y + 1.61, p.z, 2.5, 3.1, 0.06, angle)
       for (const s of [-1, 1])
         extra.box(
           0x91a5a0,
@@ -2191,10 +2189,10 @@ export class Downtown extends T.Group {
           p.z - s * 0.62 * Math.sin(angle),
           1.07,
           1.8,
-          0.29,
+          0.08,
           angle
         )
-      extra.box(0xd78238, p.x, p.y + 3.28, p.z, 3.1, 0.19, 1.6, angle)
+      extra.box(0xd87a34, p.x, p.y + 3.31, p.z, 3.0, 0.12, 1.5, angle)
     }
     if(sites.length){
       openParking(extra,sites,this.ground)
@@ -2214,5 +2212,11 @@ export class Downtown extends T.Group {
     return g
   }
 }
+
+/** Whether a building is entered by the free-standing door in front of it. The
+ * others have glass entrances or a portico of their own, with the interactive
+ * point on the walk before them. */
+export const plainDoor = (room: { id: string; name: string }) =>
+  ![austonian, frostId, '466199', sixthCorner, countyGarage, civicBlock, plant].includes(room.id) && room.name !== 'capitol'
 
 export { asphalt, concrete, earth, facade }

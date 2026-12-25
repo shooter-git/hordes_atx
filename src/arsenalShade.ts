@@ -280,7 +280,9 @@ if(${is('steel', 'bright', 'enamel', 'lens', 'brass', 'glass')}){
 #endif
 // Edges rubbed by holsters, hands and walls, in patches.
 float rub=vHabit.x*(.10+1.35*smoothstep(.42,.80,wide.x));
-float line=max(.32,footprint*1100.);
+// As wide as a pixel, but short of the 6 mm that stand for "no edge near": from
+// afar whole panels would come out patched otherwise.
+float line=clamp(footprint*1100.,.32,4.);
 float bare=(1.-smoothstep(.0,line,edge-rub*(.10+1.1*max(0.,fine.x-.42))))*smoothstep(.05,.35,rub)*step(.001,vHabit.x)*open;
 float cut=smoothstep(.30,.85,wide.y)*.8+smoothstep(.45,.95,fine.y)*.35*smoothstep(.45,.7,wide.x);
 cut*=vHabit.z;
@@ -300,7 +302,7 @@ float gore=smoothstep(.42,.60,vWear.z*1.05+.55*(blot-.5))*step(.004,vWear.z);
 base=mix(base,mix(vec3(.060,.0060,.0045),vec3(.022,.004,.003),fine.x),gore*.95);
 rough=mix(rough,.34+.3*fine.x,gore); metal*=1.-gore;
 base*=mix(1.,.72+.28*open,.8);
-diffuseColor=vec4(base,1.);
+diffuseColor=vec4(base,diffuseColor.a);
 `
 const lens = `
 if(${is('lens')}){
@@ -392,5 +394,12 @@ function patch(m: T.MeshStandardMaterial, clear: boolean) {
 }
 export const armoury = new T.MeshStandardMaterial({ roughness: 0.5, metalness: 0 })
 patch(armoury, false)
+/** The same finish on a material of its own that can thin out. */
+export function thinned(m: T.MeshStandardMaterial) {
+  const own = m.clone()
+  own.transparent = true
+  if (m === armoury) patch(own, false)
+  return own
+}
 export const etched = new T.MeshStandardMaterial({ roughness: 0.1, metalness: 0, transparent: true, depthWrite: false })
 patch(etched, true)

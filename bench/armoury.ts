@@ -51,7 +51,8 @@ async function shoot(views: View[], columns: number, w: number, h: number) {
   renderer.toneMappingExposure = 1.02
   renderer.setScissorTest(true)
   await MeshoptDecoder.ready
-  const known = openArsenal(await (await fetch('arsenal.bin')).arrayBuffer(), MeshoptDecoder)
+  const known: string[] = []
+  for (const name of ['arsenal', 'gear']) known.push(...openArsenal(await (await fetch(name + '.bin')).arrayBuffer(), MeshoptDecoder, name))
   const rows = Math.ceil(views.length / columns)
   renderer.setSize(columns * w, rows * h)
   const report: string[] = []
@@ -69,7 +70,7 @@ async function shoot(views: View[], columns: number, w: number, h: number) {
     const scene = new T.Scene(),
       light = v.light ?? 'day'
     scene.background = new T.Color({ day: 0x8c98a0, shade: 0x6d767c, night: 0x0b0d12, room: 0x4a4138 }[light])
-    const camera = new T.PerspectiveCamera(v.fov ?? (v.held === undefined ? 30 : 70), w / h, 0.01, 20)
+    const camera = new T.PerspectiveCamera(v.fov ?? (v.held === undefined ? 30 : 70), w / h, 0.01, 60)
     if (v.from && v.at) {
       camera.position.set(...v.from).multiplyScalar(0.001)
       camera.lookAt(new T.Vector3(...v.at).multiplyScalar(0.001))
