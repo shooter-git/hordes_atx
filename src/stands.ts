@@ -9,14 +9,14 @@ import type { Stage } from './uptownKit'
 // The stands of House Park and Myers Stadium: rows of aluminium benches on
 // concrete terraces, open underneath where people walk behind them. Their
 // rake is the 2017 flight's; src/data/sports.json has them as solid levels.
-type Look = { fascia: number; frame: number; seat: number; tread: number; tall: number; open: boolean; aisle: number; bay: number; box?: number[] }
+type Look = { fascia: number; frame: number; seat: number; tread: number; tall: number; open: boolean; aisle: number; bay: number; box?: number[]; store?: number }
 const cream = 0xcdb58d,
   brick = 0x93493a,
   pale = 0xb3ada0,
   steel = 0x8f9493
 const looks: Record<string, Look> = {
-  'now-1301': { fascia: brick, frame: cream, seat: 0xb9b4a6, tread: 0x9b9484, tall: 1.7, open: true, aisle: 10.4, bay: 4.55, box: pressBox },
-  'now-1302': { fascia: brick, frame: cream, seat: 0xb9b4a6, tread: 0x9b9484, tall: 1.7, open: true, aisle: 10.4, bay: 4.55 },
+  'now-1301': { fascia: brick, frame: cream, seat: 0xb9b4a6, tread: 0x9b9484, tall: 1.7, open: true, aisle: 10.4, bay: 4.55, box: pressBox, store: 0xa8946a },
+  'now-1302': { fascia: brick, frame: cream, seat: 0xb9b4a6, tread: 0x9b9484, tall: 1.7, open: true, aisle: 10.4, bay: 4.55, store: 0xa8946a },
   'now-1303': { fascia: 0xa5a39b, frame: steel, seat: 0xb4b8b8, tread: 0x9d9a92, tall: 1.2, open: true, aisle: 11.6, bay: 7.2 },
   'now-1304': { fascia: pale, frame: pale, seat: 0xb4b8b8, tread: 0x9d9a92, tall: 0.6, open: false, aisle: 12.3, bay: 6 },
 }
@@ -84,7 +84,7 @@ function stand(s: Stage, look: Look) {
     g.quad(at(lo(1.5), 1.5, slab(1.5)), at(hi(1.5), 1.5, slab(1.5)), at(hi(deep), deep, slab(deep)), at(lo(deep), deep, slab(deep)), dark)
     // A closed store runs along the low side, where nobody could stand.
     const v = top * 0.36
-    g.quad(at(lo(v), v, base(lo(v), v)), at(hi(v), v, base(hi(v), v)), at(hi(v), v, slab(v)), at(lo(v), v, slab(v)), 0xb59a5e, 1, 1, 0.75)
+    g.quad(at(lo(v), v, base(lo(v), v)), at(hi(v), v, base(hi(v), v)), at(hi(v), v, slab(v)), at(lo(v), v, slab(v)), look.store ?? look.frame, 1, 1, 0.75)
     for (const e of ends) {
       wall(e(0), 0, e(v), v, base(e(0), 0), low, base(e(v), v), rise(v), look.frame, 0.92)
       wall(e(v), v, e(deep), deep, rise(v) - 1.1, rise(v) + 0.1, high - 1.1, high + 0.1, look.fascia)

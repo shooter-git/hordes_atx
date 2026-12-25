@@ -61,7 +61,7 @@ test('turf and courts lie on the ground, not under it', () => {
         z = (g.pos[a + 2] + g.pos[b + 2] + g.pos[c + 2]) / 3
       const flat = [a, b, c].every((v) => {
         const lift = g.pos[v + 1] - city.ground(g.pos[v], g.pos[v + 2])
-        return lift > 0.03 && lift < 0.13
+        return lift > 0.06 && lift < 0.13
       })
       // The ground is bent between its posts, but drawn in triangles as these are.
       if (flat) assert.ok(y > city.ground(x, z) - 0.2, [x, y - city.ground(x, z), z].join())

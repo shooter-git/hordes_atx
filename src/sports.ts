@@ -28,18 +28,20 @@ export function playing(x: number, z: number, g: Batch, ground: Ground, near: bo
 const line = 0xd9dcd2
 // Colour and height above the ground: what is painted on lies above what it covers.
 const surfaces: Record<string, [number[], number]> = {
-  turf: [[0x3a6b38, 0x3d6f3b], 0.062],
-  track: [[0x8a473d, 0x874439, 0x8d4a40], 0.05],
-  court: [[0x64805a, 0x617c57], 0.055],
-  wall: [[0x4d5a4c], 0.055],
-  slab: [[0xb3aca0, 0xaca599, 0xb8b1a5], 0.055],
-  sand: [[0xcbb68f, 0xc6b089, 0xd0bb95], 0.07],
-  dirt: [[0xa37c55, 0x9d7650], 0.06],
-  fairway: [[0x738c3f, 0x6f883c], 0.045],
-  green: [[0x5f9a4a, 0x5c9647], 0.06],
-  tee: [[0x639448], 0.06],
-  water: [[0x27424b], 0.06],
-  blue: [[0x465a78, 0x435774], 0.072],
+  turf: [[0x4a5f45, 0x4d6348], 0.08],
+  grass: [[0x4b6340, 0x4e6643], 0.084],
+  lawn: [[0x66734a, 0x626f46], 0.076],
+  track: [[0x7f574c, 0x7b5449, 0x835b50], 0.072],
+  court: [[0x67785f, 0x64745c], 0.075],
+  wall: [[0x4d5a4c], 0.078],
+  slab: [[0xb3aca0, 0xaca599, 0xb8b1a5], 0.075],
+  sand: [[0xb9aa8c, 0xb5a587, 0xbeaf91], 0.082],
+  dirt: [[0x937761, 0x8d725c], 0.076],
+  fairway: [[0x6d7a4b, 0x697647], 0.072],
+  green: [[0x5f7a50, 0x5c764d], 0.082],
+  tee: [[0x647b4e], 0.082],
+  water: [[0x27424b], 0.08],
+  blue: [[0x505c6e, 0x4d596b], 0.09],
 }
 const middle = (q: Point[]): Point => [q.reduce((s, p) => s + p[0], 0) / q.length, q.reduce((s, p) => s + p[1], 0) / q.length]
 
@@ -73,25 +75,26 @@ function lay(g: Batch, ground: Ground, near: boolean, ring: Point[], kind: strin
 
 type Frame = ReturnType<typeof siteFrame>
 /** Paint and fixtures in the frame of one pitch: u along it, v across. */
-function marker(g: Batch, ground: Ground, f: Frame, lift = 0.085) {
+function marker(g: Batch, ground: Ground, f: Frame, lift = 0.11) {
   const at = (u: number, v: number, h = lift): V => {
     const [x, z] = f.point(u, v)
     return [x, ground(x, z) + h, z]
   }
-  function stroke(u: number, v: number, U: number, V: number, wide = 0.08, c = line) {
+  /** A painted line that follows the folds of the ground; `over` runs it past its ends, to close a bend. */
+  function stroke(u: number, v: number, U: number, V: number, wide = 0.08, c = line, over = 0) {
     const l = Math.hypot(U - u, V - v),
-      n = Math.max(1, Math.ceil(l / 5)),
-      a = (-(V - v) / l) * (wide / 2),
-      b = ((U - u) / l) * (wide / 2)
-    for (let k = 0; k < n; k++) {
-      const [s, t] = [k / n, (k + 1) / n],
-        [p, q, P, Q] = [u + (U - u) * s, v + (V - v) * s, u + (U - u) * t, v + (V - v) * t]
-      g.quad(at(p + a, q + b), at(P + a, Q + b), at(P - a, Q - b), at(p - a, q - b), c)
-    }
+      [a, b] = [((U - u) / l) * wide, ((V - v) / l) * wide],
+      ring = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([s, t]) => f.point((s < 0 ? u : U) + a * over * s - (b * t) / 2, (s < 0 ? v : V) + b * over * s + (a * t) / 2))
+    for (const q of drape(ring, 10))
+      for (const r of inBed(...middle(q)) ? drape(q, 2.5) : [q]) {
+        const start = g.pos.length / 3
+        for (const [x, z] of r) g.vertex(x, ground(x, z) + lift, z, c)
+        for (let n = 2; n < r.length; n++) g.idx.push(start, start + n - 1, start + n)
+      }
   }
   const box = (u: number, v: number, U: number, V: number, wide?: number, c?: number) => {
-    stroke(u, v, U, v, wide, c)
-    stroke(u, V, U, V, wide, c)
+    stroke(u, v, U, v, wide, c, 0.5)
+    stroke(u, V, U, V, wide, c, 0.5)
     stroke(u, v, u, V, wide, c)
     stroke(U, v, U, V, wide, c)
   }
@@ -112,7 +115,7 @@ function marker(g: Batch, ground: Ground, f: Frame, lift = 0.085) {
               b = way * (3 - Number(run[k + 1])) * s
             return along === 'u' ? [u + a, v + b] : [u - b, v + a]
           }
-          stroke(...place(j - 2), ...place(j), wide, c)
+          stroke(...place(j - 2), ...place(j), wide, c, 0.21)
         }
   }
   const pole = (c: number, u: number, v: number, high: number, r: number, n = 6) => {
@@ -141,7 +144,7 @@ function net(m: ReturnType<typeof marker>, g: Batch, half: number, low: number, 
 
 const pitches: Record<string, (g: Batch, ground: Ground, near: boolean, f: Frame, l: number, w: number) => void> = {
   football(g, ground, near, f, l, w) {
-    const m = marker(g, ground, f, near ? 0.085 : 0.3),
+    const m = marker(g, ground, f, near ? 0.105 : 0.3),
       end = 54.86,
       side = 24.38,
       yard = 0.9144
@@ -152,7 +155,7 @@ const pitches: Record<string, (g: Batch, ground: Ground, near: boolean, f: Frame
       m.stroke(-25 * yard, s * (w + 0.8), 25 * yard, s * (w + 0.8), 1.5, 0x9fa6a4)
       m.word('AISD', s * 50 + 0, 0, 3.6, near ? 0.62 : 0.8, s as 1 | -1, 'v', 0xc4c8c0)
     }
-    for (let k = -10; k <= 10; k++) if (near || k % 2 === 0) m.stroke(k * 5 * yard, -side, k * 5 * yard, side, near ? 0.11 : 0.3)
+    for (let k = -10; k <= 10; k++) if (near || k % 2 === 0) m.stroke(k * 5 * yard, -side, k * 5 * yard, side, near ? 0.15 : 0.3)
     if (near) {
       for (let k = -49; k < 50; k++) if (k % 5) for (const v of [-8.13, 8.13]) m.stroke(k * yard, v - 0.3, k * yard, v + 0.3, 0.1)
       for (let k = -4; k <= 4; k++) for (const s of [-1, 1] as const) m.word(String(50 - Math.abs(k) * 10), k * 10 * yard, s * 15.2, 1.83, 0.24, s, 'u', 0xc4c8c0)
@@ -167,8 +170,8 @@ const pitches: Record<string, (g: Batch, ground: Ground, near: boolean, f: Frame
     }
   },
   goals(g, ground, near, f, l, w) {
-    lay(g, ground, near, [f.point(-l, -w), f.point(l, -w), f.point(l, w), f.point(-l, w)], 'green', 0.012)
-    const m = marker(g, ground, f, near ? 0.09 : 0.32)
+    lay(g, ground, near, [f.point(-l, -w), f.point(l, -w), f.point(l, w), f.point(-l, w)], 'grass')
+    const m = marker(g, ground, f, near ? 0.11 : 0.32)
     if (near) {
       const [L, W] = [l - 2.4, w - 2]
       m.box(-L, -W, L, W, 0.12)
@@ -189,7 +192,7 @@ const pitches: Record<string, (g: Batch, ground: Ground, near: boolean, f: Frame
     for (let k = near ? 0 : 8; k <= 8; k += near ? 1 : 8) {
       const r = inner + k * lane,
         n = near ? 26 : 14,
-        wide = near ? 0.07 : 0.2
+        wide = near ? 0.11 : 0.2
       for (const s of [-1, 1]) {
         m.stroke(-run, s * r, run, s * r, wide, 0xcfc9bf)
         for (let i = 0; i < n; i++) {
@@ -201,8 +204,8 @@ const pitches: Record<string, (g: Batch, ground: Ground, near: boolean, f: Frame
     if (near) m.stroke(run, inner, run, inner + 8 * lane, 0.12)
   },
   field(g, ground, near, f, l, w) {
-    const m = marker(g, ground, f, near ? 0.085 : 0.3),
-      wide = near ? 0.12 : 0.24
+    const m = marker(g, ground, f, near ? 0.105 : 0.3),
+      wide = near ? 0.15 : 0.24
     m.box(-l, -w, l, w, wide)
     m.stroke(0, -w, 0, w, wide)
     if (!near) return
@@ -214,7 +217,7 @@ const pitches: Record<string, (g: Batch, ground: Ground, near: boolean, f: Frame
   tennis(g, ground, near, f, l, w) {
     lay(g, ground, near, [f.point(-l, -w), f.point(l, -w), f.point(l, w), f.point(-l, w)], 'blue')
     if (!near) return
-    const m = marker(g, ground, f, 0.09),
+    const m = marker(g, ground, f, 0.112),
       alley = w - 1.37
     m.box(-l, -w, l, w, 0.07)
     for (const v of [-alley, alley]) m.stroke(-l, v, l, v, 0.06)
@@ -224,7 +227,7 @@ const pitches: Record<string, (g: Batch, ground: Ground, near: boolean, f: Frame
   },
   hoops(g, ground, near, f, l, w) {
     if (near) {
-      const m = marker(g, ground, f, 0.09)
+      const m = marker(g, ground, f, 0.112)
       m.box(-l, -w, l, w, 0.07)
       m.stroke(0, -w, 0, w, 0.07)
       m.arc(0, 0, 1.8, 0, Math.PI * 2, 0.07, 16)
@@ -265,18 +268,18 @@ const pitches: Record<string, (g: Batch, ground: Ground, near: boolean, f: Frame
       }
     lay(g, ground, near, ring, 'sand')
     if (!near) return
-    const m = marker(g, ground, f, 0.1)
+    const m = marker(g, ground, f, 0.112)
     m.box(-8, -4, 8, 4, 0.05, 0x3c5f86)
     net(m, g, w - 0.6, 1.43, 2.43, 0.06)
   },
   sands(g, ground, near, f, l, w) {
     lay(g, ground, near, [f.point(-l, -w), f.point(l, -w), f.point(l, w), f.point(-l, w)], 'sand')
     if (!near) return
-    const m = marker(g, ground, f, 0.1)
+    const m = marker(g, ground, f, 0.112)
     for (const v of [-w / 2, w / 2]) {
       m.box(-8, v - 4, 8, v + 4, 0.05, 0x3c5f86)
       const [x, z] = f.point(0, v)
-      net(marker(g, ground, siteFrame([x, z], f.angle)), g, 5, 1.43, 2.43, 0.06)
+      net(marker(g, ground, siteFrame([x, z], f.angle), 0.112), g, 5, 1.43, 2.43, 0.06)
     }
   },
 }
@@ -343,9 +346,9 @@ function diamond(g: Batch, ground: Ground, near: boolean, [x, z, mx, mz, reach, 
   lay(g, ground, near, ring, 'dirt')
   const d = base * 0.7071,
     i = 2.6
-  lay(g, ground, near, [f.point(i * 1.6, 0), f.point(d, -d + i), f.point(2 * d - i * 1.2, 0), f.point(d, d - i)], 'turf', 0.03)
-  lay(g, ground, near, disc(m, 0, 2.7), 'dirt', 0.06)
-  lay(g, ground, near, disc(0, 0, 3.9), 'dirt', 0.06)
+  lay(g, ground, near, [f.point(i * 1.6, 0), f.point(d, -d + i), f.point(2 * d - i * 1.2, 0), f.point(d, d - i)], 'lawn', 0.012)
+  lay(g, ground, near, disc(m, 0, 2.7), 'dirt', 0.025)
+  lay(g, ground, near, disc(0, 0, 3.9), 'dirt', 0.025)
 }
 
 function scoreboard(g: Batch, ground: Ground, near: boolean) {

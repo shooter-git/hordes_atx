@@ -10,6 +10,7 @@ import { billboard } from './eastAvenueBoards'
 import { isRefined, pitch } from './eastAvenueLevel'
 import { freewayCell } from './freeway'
 import { inBed } from './creekBeds'
+import { onPlay } from './sportsPlan'
 import { byCreekStreet } from './creekStreets'
 import { byLamar, straddles } from './lamarPlan'
 import { isGone } from './nowPlan'
@@ -142,7 +143,8 @@ function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, 
       // The terrain bends along these lines, and more finely where refined.
       for (const q of drape(ring, 10))
         for (const r of finer(middle(q, 0), middle(q, 1)) ? drape(q, pitch) : [q]) {
-          if (straddles(r)) continue
+          // The skate bowl was taken for a pool.
+          if (straddles(r) || (kind === 3 && onPlay(middle(r, 0), middle(r, 1)))) continue
           const k = r.map(put)
           for (let n = 2; n < k.length; n++) if (k[0] !== k[n - 1] && k[n - 1] !== k[n] && k[n] !== k[0]) g.idx.push(k[0], k[n - 1], k[n])
         }

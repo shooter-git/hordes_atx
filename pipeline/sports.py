@@ -141,6 +141,11 @@ def main():
             x, z = s if isinstance(s, tuple) else there(ways[s])
             a = aim[name]
             poles.append(["mast", round(x, 1), round(z, 1), tall, round(math.atan2(a[1] - z, a[0] - x), 2)])
+    # Those of Myers Stadium rise through the stands and the garage to one level.
+    soil = json.loads(Path(args.ground).read_bytes())["myers"]
+    for x, z in [(1028.7, -805.3), (1052.7, -902.9), (897.4, -946.6), (869.7, -840.1)]:
+        y = soil["ground"][round((z - soil["z"]) / 2.5) * (4 * soil["wide"] + 1) + round((x - soil["x"]) / 2.5)]
+        poles.append(["mast", x, z, round(88 - y, 1), round(math.atan2(MYERS[1] - z, MYERS[0] - x), 2)])
 
     # Benches of three to five rows, too low to be buildings.
     benches = [[*frame(ring(k)), 1 if k in (1453294053, 1453294054) else -1] for k in (1453294053, 1453294054, 1558736896, 1558736897, 1558736898)]

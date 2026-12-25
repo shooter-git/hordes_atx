@@ -1,4 +1,4 @@
-import type { Building, Point } from './world'
+import type { Building, Point, Road } from './world'
 import type { NowRow } from './nowPlan'
 import { inside } from './siteFrame'
 import data from './data/sports.json'
@@ -90,6 +90,8 @@ const bare = [
   }),
   ...sports.stands.map((b) => b.p),
   bankRing(),
+  // Nor before the scoreboard, which looks north over the field.
+  corners(drawn.board[0], drawn.board[1] - 6, 6, 8, 0),
 ].map((p) => ({ p, x: Math.min(...p.map((a) => a[0])), z: Math.min(...p.map((a) => a[1])), X: Math.max(...p.map((a) => a[0])), Z: Math.max(...p.map((a) => a[1])) }))
 export function corners(x: number, z: number, l: number, w: number, turn: number): Point[] {
   const c = Math.cos(turn),
@@ -99,6 +101,25 @@ export function corners(x: number, z: number, l: number, w: number, turn: number
 /** Whether a tree there would stand on a pitch, a court, a track or a stand. */
 export const onPlay = (x: number, z: number) => bare.some((a) => x > a.x && x < a.X && z > a.z && z < a.Z && inside(x, z, a.p))
 
+/** A path without the stretches that a pitch or a court has taken since. */
+export function offPlay(r: Road): Road[] {
+  const out: Point[][] = [[]]
+  let cut = false
+  r.p.forEach((b, i) => {
+    const a = r.p[i ? i - 1 : 0],
+      n = i ? Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]))) : 1
+    for (let k = i ? 1 : 0; k <= (i ? n : 0); k++) {
+      const q: Point = k === n && i ? b : [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n],
+        run = out[out.length - 1]
+      if (onPlay(...q)) {
+        cut = true
+        if (run.length) out.push([])
+      } else if (k === n || !i || !run.length || onPlay(a[0] + ((b[0] - a[0]) * (k + 1)) / n, a[1] + ((b[1] - a[1]) * (k + 1)) / n)) run.push(q)
+    }
+  })
+  return cut ? out.filter((p) => p.length > 1).map((p) => ({ ...r, p })) : [r]
+}
+
 /** Masts, goals, hoops, benches and ledges, for the simulation's list of posts. */
 export function sportPosts() {
   const out: { x: number; z: number; r: number }[] = []
@@ -107,7 +128,9 @@ export function sportPosts() {
       n = Math.max(1, Math.round(l / (1.7 * r)))
     for (let k = 0; k < n; k++) out.push({ x: a + ((c - a) * (k + 0.5)) / n, z: b + ((d - b) * (k + 0.5)) / n, r })
   }
-  for (const [kind, x, z] of sports.poles) out.push({ x, z, r: kind === 'mast' ? 0.36 : 0.13 })
+  // A mast that rises through a stand or a garage has nobody beside it.
+  const solid = [...sports.stands.map((b) => b.p), ...Object.values(sports.outlines)]
+  for (const [kind, x, z] of sports.poles) if (!solid.some((p) => inside(x, z, p))) out.push({ x, z, r: kind === 'mast' ? 0.36 : 0.13 })
   for (const [kind, x, z, l, w, turn] of sports.rects) {
     const at = (u: number, v: number) => out.push({ x: x + u * Math.cos(turn) - v * Math.sin(turn), z: z + u * Math.sin(turn) + v * Math.cos(turn), r: 0.1 })
     if (kind === 'football') for (const s of [-1, 1]) at(s * (l + goalBack), 0)
