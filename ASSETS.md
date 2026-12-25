@@ -130,6 +130,8 @@ The project generated the meshes at both detail levels and reused the existing t
 
 The [lake crossings](docs/river-bridges.md) use original procedural meshes, existing pavement and shared lighting. They have no added image downloads. Member profiles and bridge finishes remain estimates.
 
+The [North Lamar underpass](docs/lamar-underpass.md) uses one original procedural model of about 15,600 triangles, fitted to 2017 USGS returns and checked against Mapillary photographs of December 2026 by aHS (CC BY-SA 4.0), which are not included. The painted walls are original designs, not the real mural.
+
 Triangle counts describe generated geometry before visibility culling unless otherwise noted. Original work stays under the project owner's control pending a license decision. Art direction, geometry and audio are still under review. [Credits](CREDITS.md) covers the source terms. [Polish](POLISH.md) tracks quality gaps.
 
 ## Guadalupe and Trinity

@@ -1,5 +1,11 @@
 # Development log
 
+## North Lamar under Third Street
+
+- North Lamar now drops between [retaining walls](docs/lamar-underpass.md) and passes under West Third Street, its footway and the railway. It was a shallow valley with both bridges missing.
+- People, cars and the infected use both levels. Older saves are set on the new ground.
+- Levels are from the 2017 flight, and photographs of December 2026 show the same walls and bridges. Girder depth, pier openings and railings are estimates.
+
 ## West Sixth and West Avenue
 
 - Added two office frontages, the diagonal corner, the stepped [West Sixth venues](docs/west-sixth-hill.md), four street approaches, the through alley, raised planting beds and 25 sign positions.
