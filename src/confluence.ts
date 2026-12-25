@@ -20,8 +20,8 @@ type Lay = (g: Batch, ground: Ground, near: boolean, ring: Point[], kind: string
 const plank = [0xc3b9a5, 0xbbb19c, 0xcac1ae, 0xb5aa95],
   board = [0x80705f, 0x776857, 0x8a7a68, 0x6e6051],
   slab = [0xbfb7a8, 0xb9b1a2],
-  stone = [0xc9b48f, 0xbda680, 0xd4c3a0, 0xb29c78, 0xc4b397],
-  worn = [0xa3947a, 0x9a8b72, 0xaa9c84],
+  stone = [0xb59a72, 0xa98d66, 0xbfa67e, 0x9c835e, 0xb39c79],
+  worn = [0x928469, 0x897b63, 0x9a8c74],
   steel = 0x2a3238,
   shade = 0x6f6555,
   concrete = 0xc9c7bf
@@ -256,7 +256,7 @@ function terrace(file: File, [rows, apart, lean, ...q]: number[]) {
 /** A boulder, split and pale, every side a face of its own. */
 function boulder(g: Batch, x: number, y: number, z: number, r: number, k: string, near: boolean) {
   const n = near ? (r > 0.5 ? 6 : 5) : 4,
-    c = pick([0xc3b59d, 0xb7a88f, 0xccbfa8, 0xbda78c], k),
+    c = pick([0xad9f88, 0xa2947c, 0xb6a891, 0xa89277], k),
     turn = roll(k) * 6.28,
     high = r * (0.5 + 0.45 * roll(k + 'h')),
     lean = (roll(k + 'l') - 0.5) * 0.5 * r
@@ -309,13 +309,13 @@ function plants() {
     course.forEach((s, i) => {
       if (s.x < -30 || s.x > 326 || s.z < 1200 || s.z > 1522) return
       for (const e of [-1, 1])
-        for (let k = 0; k < 7; k++) {
+        for (let k = 0; k < 16; k++) {
           const id = `plant/${i}/${e}/${k}`,
-            o = e * ((e < 0 ? s.left : s.right) + 0.2 + 6.5 * roll(id) ** 1.6),
+            o = e * ((e < 0 ? s.left : s.right) + 0.2 + 7.5 * roll(id) ** 1.5),
             t = (roll(id + 't') - 0.5) * 5,
             [x, z] = [s.x + s.u * t - s.v * o, s.z + s.v * t + s.u * o]
-          if (roll(`gap/${Math.floor(i / 2)}/${e}`) < 0.18 || !clear(x, z)) continue
-          planted!.push([x, z, 0.45 + 0.6 * roll(id + 'r'), roll(id + 'g') < 0.5, id])
+          if (roll(`gap/${Math.floor(i / 2)}/${e}`) < 0.14 || !clear(x, z)) continue
+          planted!.push([x, z, 0.4 + 0.8 * roll(id + 'r') ** 1.6, roll(id + 'g') < 0.45, id])
         }
     })
   return planted

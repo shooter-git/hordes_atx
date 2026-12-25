@@ -150,7 +150,8 @@ const shaped = (x, z, old) => {
   for (const s of strips) {
     if (s.kind !== 'path') continue
     const n = nearest(s.p, x, z),
-      d = Math.max(0, n.far - s.w - bench)
+      // On the bank's side it stays level far enough for a grid of 2.5 m to keep it off the path.
+      d = Math.max(0, n.far - s.w - (n.side === s.side || n.end ? bench : 1.6))
     // Past its end the ground is right already, but for the one that ends over the creek.
     if (n.end && n.far > 0.1 && (n.s > 1 || s.id !== 'bend')) continue
     const soil = n.y - under * Math.min(1, n.left / 5),
