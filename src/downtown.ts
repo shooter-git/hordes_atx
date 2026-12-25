@@ -132,6 +132,9 @@ import { byCreekStreet, byRaised, byViaduct, keepOn, overCreek, passesUnder, wal
 import { shoalCrossings } from './shoalBridges'
 import { shoalDeck } from './shoalSpans'
 import { byLamar, isLamarSpan, isLamarWalk, lamarGrade } from './lamarPlan'
+import { byStadium } from './stadiumPlan'
+import { groundsPosts, onGrounds } from './groundsPlan'
+import { groundsPaving, groundsPlanting } from './stadiumGrounds'
 import { lamarPatches, lamarSoil, lamarUnderpass, refineLamar } from './lamarUnderpass'
 import {creekCrossings,onCreekRoad,isCreekSpan,onCreekSpan} from './creekSpans'
 import {firstSoil} from './firstGrade'
@@ -863,7 +866,8 @@ export class Downtown extends T.Group {
     const park = w.zilker
     this.bank = remember(park ? (x, z) => (park.has(x, z) ? park.bare(x, z) : street(x, z)) : street)
     // North Lamar's lanes and islands stay below; its two bridges are drawn whole.
-    this.ground = spans ? (x, z) => (byLamar(x, z) ? undefined : shoalDeck(x, z)) ?? this.bank(x, z) : this.bank
+    // The stadium's floors are drawn whole too, over the ground.
+    this.ground = spans ? (x, z) => (byLamar(x, z) || byStadium(x, z) ? undefined : shoalDeck(x, z)) ?? this.bank(x, z) : this.bank
     const top = this.ground
     if (spans) this.below = (x, z) => (byViaduct(x, z) ? this.bank : top)(x, z)
     else this.below = top
@@ -929,12 +933,12 @@ export class Downtown extends T.Group {
       }
     yield
     for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !replacesTrail(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !isLamarSpan(r) && !replacedSpan(r)) for (const part of freeway ? outsideFreeway(r) : [r]) cell(part.p[Math.floor(part.p.length / 2)]).roads.push(part)
-    const side = sideWalks((w.sidewalks ?? []).filter((r) => !isLamarWalk(r)).flatMap((r) => spans ? walksBeside(r) : [r]).flatMap((r) => this.avenue ? offPlay(r) : [r]))
+    const side = sideWalks((w.sidewalks ?? []).filter((r) => !isLamarWalk(r)).flatMap((r) => spans ? walksBeside(r) : [r]).flatMap((r) => this.avenue ? offPlay(r).flatMap((q) => offPlay(q, onGrounds)) : [r]))
     yield
     const upper = upperWalks(side)
     yield
     for (const r of middleWalks(upper)) if (r.p.length) for (const part of freeway ? outsideFreeway(r, true) : [r]) cell(part.p[0]).walks.push(part)
-    if (w.buildings.some((b) => b.id === '655373')) for (const r of uptownWalks) if (!onTerrace((r.p[0][0] + r.p[1][0]) / 2, (r.p[0][1] + r.p[1][1]) / 2)) cell(r.p[0]).walks.push(r)
+    if (w.buildings.some((b) => b.id === '655373')) for (const r of uptownWalks.flatMap((r) => offPlay(r, onGrounds))) if (!onTerrace((r.p[0][0] + r.p[1][0]) / 2, (r.p[0][1] + r.p[1][1]) / 2)) cell(r.p[0]).walks.push(r)
     yield
     if(w.buildings.some(b=>b.id===civicBlock))
       for(const tree of oaks)cell([tree[0],tree[1]]).trees.push(tree)
@@ -1082,7 +1086,7 @@ export class Downtown extends T.Group {
       }
     }
     if (w.buildings.some(b=>b.id==='732497')) posts.push(...grangerPosts.map(([x,z])=>({x,z,r:.08})))
-    if (this.avenue) posts.push(...avenuePosts(), ...sportPosts(), ...powerPosts(), ...parkPosts(), ...confluencePosts(), ...polePosts())
+    if (this.avenue) posts.push(...avenuePosts(), ...sportPosts(), ...powerPosts(), ...parkPosts(), ...confluencePosts(), ...polePosts(), ...groundsPosts())
     yield
     sim.plant(posts)
     yield
@@ -1745,6 +1749,7 @@ export class Downtown extends T.Group {
       if (near) verge(c.x, c.z, planting, this.ground)
       if (near) creekside(c.x, c.z, planting, this.bank)
       if (near) lbjPlanting(c.x, c.z, planting)
+      if (near) groundsPlanting(c.x, c.z, planting, this.bank)
     }
     if (near || plain)
       for (const r of c.roads) {
@@ -2170,6 +2175,7 @@ export class Downtown extends T.Group {
     yield
     middlePaving(c.buildings,walk,parking,this.ground)
     if (this.avenue) lotSheets(c.x, c.z, walk, parking, extra, this.below)
+    if (this.avenue) groundsPaving(c.x, c.z, walk, parking, this.bank)
     layMedians(this.world, c.x - size / 2, c.z - size / 2, size, walk, this.below)
     if(c.buildings.some(b=>b.id==='1328995')) westSixthHillStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='466199')) westSeventhHillStripes(extra,this.ground)

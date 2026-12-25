@@ -33,6 +33,8 @@ import {freewayCeiling,freewayFloor} from './freeway'
 import {freewayStops} from './freewayWalk'
 import {seatFreeway} from './freewaySeats'
 import {onTerrace} from './lbjPlan'
+import {bowl,byStadium} from './stadiumPlan'
+import * as gameDay from './stadiumCrowd'
 import {freewayRoutes} from './freewayRoute'
 import {uniformAt} from './posts'
 import {PostGrid,type Post} from './postGrid'
@@ -607,6 +609,7 @@ export class Simulation extends City{
   if(this.freeway)this.seatAll(true)
   yield
   this.openPark(origin.street)
+  this.openStadium(origin.street)
   this.recount()
  }
  // Where the players begin: a street point, a lawn beside the Grackle or a
@@ -763,10 +766,10 @@ export class Simulation extends City{
   return this.free(x,z,.6)
  }
  // Everybody and everything on the open ground beside a creek, down to its bed
- // or up on its bank, and on the LBJ Library's terrace.
+ // or up on its bank, on the LBJ Library's terrace and in the stadium.
  private lowerToBeds(){
   const {players,zombies,vehicles:cars,pickups,caches,gas}=this.state
-  const low=(a:Pos)=>{if(inBed(a.x,a.z)||onTerrace(a.x,a.z))a.y=this.ground(a.x,a.z,a.y)}
+  const low=(a:Pos)=>{if(inBed(a.x,a.z)||onTerrace(a.x,a.z)||byStadium(a.x,a.z))a.y=this.ground(a.x,a.z,a.y)}
   for(const m of zombies)if(!m.inside&&!m.roof&&!m.wall&&m.kind!=='drowned')low(m)
   for(const v of cars)if(!vehicles[v.name].water&&!v.bag&&(!v.air||v.air.landed)&&(!v.wing||v.wing.landed))low(v)
   for(const a of [...pickups,...caches])if(!a.inside)low(a)
@@ -797,7 +800,7 @@ export class Simulation extends City{
     a.y=top.y
     if(!top.id)a.roof=''
    }else{
-    if(!a.roof&&this.rebuilt(a.x,a.z,.35)&&this.blocked(a.x,a.z,.35))Object.assign(a,this.recoverWalker(a.x,a.z))
+    if(!a.roof&&this.rebuilt(a.x,a.z,.35)&&(this.blocked(a.x,a.z,.35)||this.inStands(a.x,a.z,a.y,.35)))Object.assign(a,this.recoverWalker(a.x,a.z))
     continue
    }
    if('vy' in a)a.vy=0
@@ -809,7 +812,7 @@ export class Simulation extends City{
     const parked=v.air?.landed||v.wing?.landed||v.bag?.landed,under=this.support(v.x,v.z,v.y+.6)
     if(!under.inside&&(!parked||Math.abs(under.y-v.y)<.3))continue
     v.y=this.support(v.x,v.z,Infinity).y+(parked?0:3)
-   }else if(!this.parking.at(v.x,v.z)&&this.blocked(v.x,v.z,r))Object.assign(v,this.free(v.x,v.z,r))
+   }else if(!this.parking.at(v.x,v.z)&&(this.blocked(v.x,v.z,r)||this.inStands(v.x,v.z,v.y,r)))Object.assign(v,this.free(v.x,v.z,r))
    if(v.driver&&players[v.driver])Object.assign(players[v.driver],at(v))
   }
   // Crates lie on the roof at their place, and nothing inside a wall.
@@ -818,7 +821,7 @@ export class Simulation extends City{
    if(site&&a.y<site.base+site.rise*site.levels-.5)continue
    if(!top)a.y=this.ground(a.x,a.z)
    else if(a.y>this.ground(a.x,a.z)+2)a.y=top.y
-   else if(this.blocked(a.x,a.z,.3))Object.assign(a,this.free(a.x,a.z,.6))
+   else if(this.blocked(a.x,a.z,.3)||this.inStands(a.x,a.z,a.y,.3))Object.assign(a,this.free(a.x,a.z,.6))
   }
  }
  private routes?:ReturnType<typeof freewayRoutes>
@@ -914,7 +917,7 @@ export class Simulation extends City{
   const {players}=this.state,p=players[id]
   return !!p&&p.hp<=0&&(p.down===0||Object.keys(players).length<2)
  }
- save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:4,roofRevision:4,state:this.state})}
+ save(){return JSON.stringify({version:1,bridgeRevision:1,firstRevision:1,riverRevision:2,streetRevision:4,outbreakRevision:1,kitRevision:4,speciesRevision:2,wingRevision:2,roostRevision:1,balloonRevision:1,guardedRevision:1,avenueRevision:1,courtRevision:1,postRevision:1,freewayRevision:1,patrolRevision:1,parkRevision:1,bedRevision:5,roofRevision:5,state:this.state})}
  load(json:string){
   const {version,state,bridgeRevision,firstRevision,riverRevision,streetRevision,outbreakRevision,kitRevision,speciesRevision,wingRevision,roostRevision,balloonRevision,guardedRevision,avenueRevision,courtRevision,postRevision,freewayRevision,patrolRevision,parkRevision,bedRevision,roofRevision}=JSON.parse(json)
   if(version!==1||!state?.players||!Array.isArray(state.zombies))throw new Error('Incompatible save')
@@ -1155,8 +1158,9 @@ export class Simulation extends City{
    if(y!==undefined&&(byViaduct(v.x,v.z)?v.y>y-3.5:!bedRevision))v.y=Math.max(v.y,y)
   }
   // The beds of the creeks lay metres higher.
-  if(this.creeks&&(bedRevision??0)<4)this.lowerToBeds()
-  if((roofRevision??0)<4)this.standOnRoofs(roofRevision??0)
+  if(this.creeks&&(bedRevision??0)<5)this.lowerToBeds()
+  if((roofRevision??0)<5)this.standOnRoofs(roofRevision??0)
+  if((bedRevision??0)<5)this.openStadium()
   // Older saves could put a player above the newly opened east court.
   const ut=this.access.find(r=>r.name==='ut')
   if(ut)for(const p of Object.values(this.state.players)){
@@ -1221,6 +1225,28 @@ export class Simulation extends City{
    this.spawn(pos,room.id)
   }
   this.stale=true
+ }
+ // Memorial Stadium opened later still. What lies there has IDs of its own; its
+ // crowd are infected of the districts beside it, so roster, IDs and RNG stay.
+ private openStadium(start?:Pos){
+  const s=this.state
+  if(!this.creeks||!this.world.buildings.some(b=>b.id===bowl))return
+  // The heights as listed name the floor; stand each thing on it exactly, as loading a save does.
+  for(const [id,name,x,z,y] of gameDay.finds)if(!s.pickups.some(a=>a.id===id))s.pickups.push({id,x,y:this.ground(x,z,y),z,name,inside:''})
+  for(const [id,x,z,y] of gameDay.ammo)if(!s.caches.some(a=>a.id===id))s.caches.push({id,x,y:this.ground(x,z,y),z,inside:'',ready:0})
+  this.parkAt(gameDay.cart)
+  if(!start)return
+  const beside=s.sectors.flatMap((a,i)=>gameDay.districts.includes(a.name)?[i]:[])
+  const pool=s.zombies.filter(m=>m.kind!=='drowned'&&!special.has(m.kind)&&!m.roof&&!m.inside&&!m.wall&&dist(start,m)>140&&beside.includes(this.district(m)))
+  const stride=Math.max(1,pool.length/gameDay.crowd.length)
+  for(const [i,[x,z,y]] of gameDay.crowd.entries()){
+   const m=pool[Math.floor(i*stride)]
+   if(!m)break
+   if(dist(start,{x,z})<60)continue
+   Object.assign(m,{x,z,y:this.ground(x,z,y),tx:x,tz:z})
+   delete m.look
+   this.enlist(m)
+  }
  }
  // The old garage lobby was a separate room. Put its occupants on
  // the north aisle by the same driveway, without advancing the RNG.
