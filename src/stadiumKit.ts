@@ -53,10 +53,10 @@ export class Track {
 }
 export type Hole = { t: Point; d: Point }
 export type Look = 'bench' | 'chair' | 'club' | 'floor' | 'turf' | 'ramp' | 'stair'
-/** Seats, or with no rows a floor: a strip of the track between two distances. */
-export type Bank = { track: Track; from: End; to: End; d: Point; y: Point; rows: number; holes: Hole[]; look: Look }
+/** Seats, or with no rows a floor: a strip of the track between two distances, in `parts` where the track turns too sharply for one plane. */
+export type Bank = { track: Track; from: End; to: End; d: Point; y: Point; rows: number; holes: Hole[]; look: Look; parts?: number }
 /** The four corners of every flat piece of a strip, its holes left out. */
-export function pieces({ track, from, to, d: [d0, d1], y: [y0, y1], holes }: Bank): V[][] {
+export function pieces({ track, from, to, d: [d0, d1], y: [y0, y1], holes, parts = 1 }: Bank): V[][] {
   const out: V[][] = [],
     level = (d: number) => y0 + ((y1 - y0) * (d - d0)) / (d1 - d0),
     first = Math.min(upto(from, d0), upto(from, d1)),
@@ -65,7 +65,7 @@ export function pieces({ track, from, to, d: [d0, d1], y: [y0, y1], holes }: Ban
     const start = i === track.sector(first) ? from : i,
       end = i === track.sector(last - 1e-9) ? to : i + 1
     const mine = holes.filter((h) => h.t[1] > upto(start, h.d[0]) && h.t[0] < upto(end, h.d[0]))
-    const cuts = [...new Set([d0, d1, ...mine.flatMap((h) => h.d).filter((d) => d > d0 && d < d1)])].sort((a, b) => a - b)
+    const cuts = [...new Set([...Array.from({ length: parts + 1 }, (_, k) => d0 + ((d1 - d0) * k) / parts), ...mine.flatMap((h) => h.d).filter((d) => d > d0 && d < d1)])].sort((a, b) => a - b)
     for (let k = 1; k < cuts.length; k++) {
       const [a, b] = [cuts[k - 1], cuts[k]]
       let left: End = start

@@ -82,7 +82,7 @@ export const banks: Record<'front' | 'rake' | 'corner' | 'side' | 'tier' | 'rail
   rail: { track: ring, from: half, to: cutHigh, d: [50.5, 53], y: [61.2, high], rows: 4, holes: [], look: 'chair' },
   deck: { track: ring, from: half, to: cutHigh, d: [55.5, 69], y: [64.6, 72.6], rows: 20, holes: [], look: 'bench' },
   wing: { track: wing, from: 0, to: 7, d: [0, 1], y: [wingFoot, wingTop], rows: 55, holes: [], look: 'bench' },
-  south: { track: south, from: 0, to: 8, d: [0, 1], y: [curb, mid], rows: 30, holes: [], look: 'chair' },
+  south: { track: south, from: 0, to: 8, d: [0, 1], y: [curb, mid], rows: 30, holes: [], look: 'chair', parts: 6 },
 }
 export const level = ({ d, y }: Bank, at: number) => y[0] + ((y[1] - y[0]) * (at - d[0])) / (d[1] - d[0])
 const sideW = (d: number): Point => ring.at(upto(cutW, d), d),
@@ -397,7 +397,7 @@ for (const i of [0, 7]) {
 export type Stack = { id: string; at: Point; u: Point; n: Point; half: number; land: number; tower: number; turns: number; ground: number; joins: number[]; top: number; fall: number; lane: number }
 const ramps: Omit<Stack, 'top' | 'fall' | 'lane'>[] = [
   { id: 'nw', at: [678.15, -1134.4], u: [-0.9966, -0.0824], n: [0.0824, -0.9966], half: 14.5, land: 4.6, tower: 5.5, turns: 7, ground: 30.7, joins: [0, 4] },
-  { id: 'ne', at: [781.2, -1126.1], u: [0.9966, 0.0824], n: [0.0824, -0.9966], half: 16, land: 2.8, tower: 5.5, turns: 6, ground: 33.3, joins: [0, 4] },
+  { id: 'ne', at: [781.2, -1126.1], u: [0.9966, 0.0824], n: [0.0824, -0.9966], half: 16, land: 3.5, tower: 5.5, turns: 6, ground: 33.3, joins: [0, 4] },
   { id: 'e', at: [832, -1073], u: [0.0824, -0.9966], n: [0.9966, 0.0824], half: 11, land: 4.6, tower: 5.5, turns: 5, ground: 39.8, joins: [0, 4] },
   { id: 'se', at: [810.8, -902], u: [-0.28, 0.96], n: [0.96, 0.28], half: 8.5, land: 6.6, tower: 4.5, turns: 5, ground: 39.2, joins: [0, 4] },
 ]
@@ -428,7 +428,9 @@ for (const s of stacks) {
     lay([at(-h, -W), at(h, -W), at(h, 0), at(-h, 0)], [top, turn, turn, top], steep)
     lay([at(h, 0), at(-h, 0), at(-h, W), at(h, W)], [turn, foot, foot, turn], steep)
     lay([at(h, -W), at(h + s.tower, -W), at(h + s.tower, W), at(h, W)], [turn, turn, turn, turn], 'floor')
-    lay([at(-h - s.land, -W), at(-h, -W), at(-h, W), at(-h - s.land, W)], [top, top, top, top], 'floor')
+    // One that joins a floor goes on a little way over it.
+    const over = s.joins.includes(k) ? 0.5 : 0
+    lay([at(-h - s.land, -W - over), at(-h, -W - over), at(-h, W + over), at(-h - s.land, W + over)], [top, top, top, top], 'floor')
     // Parapets: outer lane, between the lanes, inner lane, the tower's three sides, the landing's end.
     const parapet = (a: Point, b: Point, y: number, Y: number) => upright(a, b, base === null ? [y - 0.35, Y - 0.35] : [base, base], [y + guard, Y + guard])
     parapet(at(h, W), at(-h, W), turn, foot)
@@ -451,7 +453,7 @@ for (const s of stacks) {
 
 // ---- The bay between the square towers, and the corner by the east lifts -------------------
 export const bay: Point[] = [ring.at(alongN(22), 72.5), ring.at(alongN(55.6), 72.5), [749, -1136.1], [714.5, -1138.9]]
-const gate27: Point[] = [[827.3, -1058.6], [835, -1058], [838.4, -1055], [839, -1038.2], [829.4, -1037.6], [828.6, -1044]]
+const gate27: Point[] = [[827.3, -1058.6], [834.2, -1058], [838.4, -1055], [839, -1038.2], [829.4, -1037.6], [828, -1037.7], [827.4, -1044]]
 for (const y of [mid, high]) {
   flat(bay, y)
   edge(bay[2], bay[3], y, [], 'concrete')
@@ -595,6 +597,7 @@ for (const f of [sideW, sideE]) {
 // East of the field the higher rows end over the terrace.
 screen(ring, alongE(-1), cutE, 50, [], (a, b) => upright(a, b, 49.4, 51.3))
 upright(sideE(38), sideE(50), [mid - 0.9, 49.6], [mid, 50.1])
+upright(sideW(38), sideW(46), mid - 0.5, mid + guard)
 rails(sideE(38), sideE(50), [mid, 50.1])
 for (const t of [0, 8]) {
   upright(S(t, 0), S(t, 0.8), field - 1, [curb, level(banks.south, 0.8)])
@@ -785,9 +788,10 @@ reach.forEach(([a, b, d], i) => {
   if (next && next[2] !== d) rims.push(next[2] > d ? [ring.at(upto(b, 0), next[2]), ring.at(upto(b, 0), d)] : [ring.at(upto(b, 0), next[2]), ring.at(upto(b, 0), d)])
 })
 for (const s of stacks) {
-  const [a, b, W] = [-s.half - s.land, -s.half, s.lane * 2]
+  const [a, b, W] = [-s.half - s.land, -s.half, s.lane * 2 + 0.5]
   rims.push([onStack(s, a, -W), onStack(s, a, W)], [onStack(s, a, W), onStack(s, b, W)], [onStack(s, a, -W), onStack(s, b, -W)])
 }
+for (const d of [55.5, 58.4]) upright(ring.at(upto(cutHigh, d) - 0.01, d), ring.at(upto(alongE(-2.4), d), d), high - 0.6, high + guard)
 const trial = new Yard(box, slabs, walls, blocks),
   found: Wall[] = []
 for (const [a, b] of rims) {

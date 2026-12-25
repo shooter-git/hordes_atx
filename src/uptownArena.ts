@@ -1,17 +1,9 @@
 import type { V } from './mesh'
 import type { Point } from './world'
 import type { Model } from './uptownModels'
-import { wall } from './frontage'
-import { lettering } from './rioLetters'
 import { stadiumModels } from './stadium'
 import { arena, outline, shrink } from './uptownSites'
-import { edgeFace, flatRoof, ledge, openings, pane, post, skin, slope, tint, type Look, type Stage } from './uptownKit'
-
-const buff = 0xaf9270,
-  lime = 0xcfc4ac,
-  seat = 0xb9bcbc,
-  orange = 0xa06038,
-  shade = 0x1b1e20
+import { edgeFace, ledge, pane, post, skin, slope, type Stage } from './uptownKit'
 
 /** Moody Center: one oval roof tilted over a dark finned drum and a glass hall. */
 function moody(s: Stage) {

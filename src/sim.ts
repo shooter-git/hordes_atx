@@ -33,6 +33,7 @@ import {freewayCeiling,freewayFloor} from './freeway'
 import {freewayStops} from './freewayWalk'
 import {seatFreeway} from './freewaySeats'
 import {onTerrace} from './lbjPlan'
+import {byStadium} from './stadiumPlan'
 import {freewayRoutes} from './freewayRoute'
 import {uniformAt} from './posts'
 import {PostGrid,type Post} from './postGrid'
@@ -766,7 +767,7 @@ export class Simulation extends City{
  // or up on its bank, on the LBJ Library's terrace and in the stadium.
  private lowerToBeds(){
   const {players,zombies,vehicles:cars,pickups,caches,gas}=this.state
-  const low=(a:Pos)=>{if(inBed(a.x,a.z)||onTerrace(a.x,a.z))a.y=this.ground(a.x,a.z,a.y)}
+  const low=(a:Pos)=>{if(inBed(a.x,a.z)||onTerrace(a.x,a.z)||byStadium(a.x,a.z))a.y=this.ground(a.x,a.z,a.y)}
   for(const m of zombies)if(!m.inside&&!m.roof&&!m.wall&&m.kind!=='drowned')low(m)
   for(const v of cars)if(!vehicles[v.name].water&&!v.bag&&(!v.air||v.air.landed)&&(!v.wing||v.wing.landed))low(v)
   for(const a of [...pickups,...caches])if(!a.inside)low(a)
