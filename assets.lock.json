@@ -691,6 +691,294 @@
       "title": "ambience-wind"
     },
     {
+      "path": "public/sfx/beast-breath-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-breath"
+    },
+    {
+      "path": "public/sfx/beast-breath-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-breath"
+    },
+    {
+      "path": "public/sfx/beast-breath-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-breath"
+    },
+    {
+      "path": "public/sfx/beast-breath-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-breath"
+    },
+    {
+      "path": "public/sfx/beast-breath-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-breath"
+    },
+    {
+      "path": "public/sfx/beast-breath-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-breath"
+    },
+    {
+      "path": "public/sfx/beast-bubbles-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-bubbles"
+    },
+    {
+      "path": "public/sfx/beast-bubbles-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-bubbles"
+    },
+    {
+      "path": "public/sfx/beast-bubbles-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-bubbles"
+    },
+    {
+      "path": "public/sfx/beast-bubbles-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-bubbles"
+    },
+    {
+      "path": "public/sfx/beast-bubbles-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-bubbles"
+    },
+    {
+      "path": "public/sfx/beast-bubbles-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-bubbles"
+    },
+    {
+      "path": "public/sfx/beast-crack-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-crack"
+    },
+    {
+      "path": "public/sfx/beast-crack-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-crack"
+    },
+    {
+      "path": "public/sfx/beast-crack-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-crack"
+    },
+    {
+      "path": "public/sfx/beast-crack-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-crack"
+    },
+    {
+      "path": "public/sfx/beast-crack-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-crack"
+    },
+    {
+      "path": "public/sfx/beast-crack-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-crack"
+    },
+    {
+      "path": "public/sfx/beast-crack-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-crack"
+    },
+    {
+      "path": "public/sfx/beast-crack-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-crack"
+    },
+    {
+      "path": "public/sfx/beast-gargle-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-gargle"
+    },
+    {
+      "path": "public/sfx/beast-gargle-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-gargle"
+    },
+    {
+      "path": "public/sfx/beast-gargle-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-gargle"
+    },
+    {
+      "path": "public/sfx/beast-gargle-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-gargle"
+    },
+    {
+      "path": "public/sfx/beast-gargle-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-gargle"
+    },
+    {
+      "path": "public/sfx/beast-gargle-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-gargle"
+    },
+    {
+      "path": "public/sfx/beast-gear-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-gear"
+    },
+    {
+      "path": "public/sfx/beast-gear-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-gear"
+    },
+    {
+      "path": "public/sfx/beast-gear-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-gear"
+    },
+    {
+      "path": "public/sfx/beast-gear-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-gear"
+    },
+    {
+      "path": "public/sfx/beast-gear-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-gear"
+    },
+    {
+      "path": "public/sfx/beast-gear-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-gear"
+    },
+    {
+      "path": "public/sfx/beast-rush-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-rush"
+    },
+    {
+      "path": "public/sfx/beast-rush-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-rush"
+    },
+    {
+      "path": "public/sfx/beast-rush-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-rush"
+    },
+    {
+      "path": "public/sfx/beast-rush-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-rush"
+    },
+    {
+      "path": "public/sfx/beast-rush-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-rush"
+    },
+    {
+      "path": "public/sfx/beast-rush-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-rush"
+    },
+    {
+      "path": "public/sfx/beast-rush-4.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-rush"
+    },
+    {
+      "path": "public/sfx/beast-rush-4.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-rush"
+    },
+    {
+      "path": "public/sfx/beast-rush-5.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-rush"
+    },
+    {
+      "path": "public/sfx/beast-rush-5.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-rush"
+    },
+    {
+      "path": "public/sfx/beast-stretch-1.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-stretch"
+    },
+    {
+      "path": "public/sfx/beast-stretch-1.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-stretch"
+    },
+    {
+      "path": "public/sfx/beast-stretch-2.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-stretch"
+    },
+    {
+      "path": "public/sfx/beast-stretch-2.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-stretch"
+    },
+    {
+      "path": "public/sfx/beast-stretch-3.mp3",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-stretch"
+    },
+    {
+      "path": "public/sfx/beast-stretch-3.webm",
+      "license": "CC0-1.0",
+      "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",
+      "title": "beast-stretch"
+    },
+    {
       "path": "public/sfx/bells-1.mp3",
       "license": "CC0-1.0",
       "source": "https://github.com/shooter-git/hordes_atx/blob/main/docs/effect-sources.md",

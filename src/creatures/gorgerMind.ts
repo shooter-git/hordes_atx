@@ -281,12 +281,13 @@ function watched(m: Zombie, players: Player[]) {
 }
 
 function think(a: Arena, m: Zombie, players: Player[]): boolean {
-  if (m.inside || m.roof || m.pile) return false
+  if (m.inside || m.pile) return false
   const b = m.beast!,
     dt = a.dt
   b.t += dt
   b.mind.most = full(m)
   for (const k of ['cool', 'chargeIn', 'throwIn', 'vomitIn', 'devourIn', 'grabIn', 'fidget'] as const) if (b.mind[k] > 0) b.mind[k] -= dt
+  if (m.roof) return upstairs(a, m, b, players)
   m.attack = Math.max(0, m.attack - dt)
   if (m.drawn) m.drawn = Math.max(0, m.drawn - dt)
   // Stunned, or made to dance.
@@ -302,6 +303,7 @@ function think(a: Arena, m: Zombie, players: Player[]): boolean {
   // Into a garage it goes as every walker does: in at the gate, and up the ramps.
   // The same up the freeway's ramps, for somebody on another level whom it can't see, or is tired of watching.
   if (near && !busy(b) && m.alert && (a.decks(near.p.roof) || (!near.p.roof && Math.abs(near.p.y - m.y) > 0.7 && (!near.seen || (b.mind.stared ?? 0) > patience))) && a.route(m, near.p)) {
+    if (corner(a, m, b, players)) return true
     go(b, 'walk', near.p.id)
     return false
   }
@@ -318,6 +320,64 @@ function think(a: Arena, m: Zombie, players: Player[]): boolean {
   return true
 }
 const busy = (b: Beast) => gorgerMoves[b.move].time > 0
+
+/** Up on a garage's decks the ordinary walker finds the way; the rest is still its own. */
+function upstairs(a: Arena, m: Zombie, b: Beast, players: Player[]) {
+  if (m.climb > 0) {
+    if (busy(b)) start(b, 'stagger')
+    return false
+  }
+  if (busy(b)) {
+    if (act(a, m, b, gorgerMoves[b.move], undefined, players)) return true
+    if (busy(b)) start(b, 'idle')
+  }
+  if (corner(a, m, b, players)) return true
+  go(b, m.speed > 0.3 ? 'walk' : 'idle')
+  return false
+}
+/**
+ * Somebody in reach while the ordinary walker has it. That one's blows are for
+ * smaller things: they come with no wind-up and hit as hard as a car. So it stands
+ * and does its own, and the walker gets it back once there is nobody to hit.
+ */
+function corner(a: Arena, m: Zombie, b: Beast, players: Player[]) {
+  const h = tall(m),
+    g = wide(m),
+    touch = 1.56 + g * 0.8 // as near as the walker comes before it strikes
+  let n: { p: Player; d: number; ride?: Vehicle } | undefined
+  for (const p of players) {
+    if (p.hp <= 0 || p.inside || Math.abs(p.y - m.y) > storey) continue
+    const ride = p.vehicle || p.seat ? a.find(p.vehicle || p.seat).vehicle : undefined
+    const d = ride ? a.gap(ride, m.x, m.z) + touch - 0.9 - g * 0.8 : dist(p, m)
+    if (d < Math.max(touch, g + 0.7 + h * 0.34) && (!n || d < n.d) && a.visible({ x: m.x, y: m.y + 1, z: m.z }, { x: p.x, y: p.y + 1, z: p.z })) n = { p, d, ride }
+  }
+  if (!n) return false
+  track(m, b, n.p, a.dt)
+  const aim = n.ride ? toward(m, n.ride) : bearing(m, b, n.p, 0.75)
+  if (!(b.mind.cool > 0) && Math.abs(wrap(aim - m.yaw)) < 1) {
+    const armed = (b.gone & (torn.armR | torn.armL)) !== (torn.armR | torn.armL)
+    b.mind.cool = (0.35 + roll(b) * 0.5) * haste(m, b)
+    b.mind.landed = 0
+    if (n.ride) wind(a, m, b, 'tear', n.ride.id)
+    else if (armed && (roll(b) < 0.5 || Math.abs(n.p.y - m.y) > 0.9)) wind(a, m, b, 'sweep', n.p.id)
+    else wind(a, m, b, 'slam', n.p.id, ahead(m, 0.42, 0))
+    return true
+  }
+  if (n.d >= touch) return false
+  m.speed = 0
+  go(b, 'walk', n.p.id)
+  turn(m, aim, 2.4 / heft(m), a.dt)
+  return true
+}
+/** Under this much apart in height, two are on the same deck of a garage. */
+const storey = 2.3
+/** How long it is between blows. A starved man has to get his breath; one with twenty in him doesn't. */
+const haste = (m: Zombie, b: Beast) => (b.phase >= enraged ? 0.6 : 1) * (mass(m) < gorger.grown ? 4 : 1 - 0.7 * keen(m))
+/** Draws back for a blow, and makes the noise that says which. */
+function wind(a: Arena, m: Zombie, b: Beast, name: 'sweep' | 'slam' | 'grab' | 'throw' | 'tear' | 'swat', aim?: string, to?: Pos) {
+  start(b, name, aim, to)
+  a.cue('gorger-' + name + '-back', { ...ahead(m, 0.2, 0.7), id: m.id })
+}
 
 /** Whether it knows about them. */
 function notice(a: Arena, m: Zombie, b: Beast, n: Prey) {
@@ -445,8 +505,7 @@ function swat(a: Arena, m: Zombie, b: Beast) {
   const v = a.vehicles.find((v) => v.hp > 0 && aloft(v) && dist(v, m) < h * 0.55 + 2 && v.y < m.y + h + 1.2 && v.y > m.y - 1)
   if (!v) return false
   b.mind.cool = 1.4
-  start(b, 'swat', v.id)
-  a.cue('gorger-heave', { ...ahead(m, 0.2, 0.8), id: m.id })
+  wind(a, m, b, 'swat', v.id)
   return true
 }
 function grow(m: Zombie, by: number) {
@@ -511,15 +570,13 @@ function hunt(a: Arena, m: Zombie, b: Beast, n: Prey, players: Player[]) {
     off = Math.abs(wrap(aim - m.yaw)),
     level = Math.abs(p.y - m.y) < h * 0.8
   const reach = wide(m) + 0.7 + h * 0.34
-  // A starved man has to get his breath; one with twenty in him doesn't.
-  const quick = (b.phase >= enraged ? 0.6 : 1) * (mass(m) < gorger.grown ? 4 : 1 - 0.7 * keen(m))
+  const quick = haste(m, b)
   const ready = !(b.mind.cool > 0)
   const flyer = !!n.ride && aloft(n.ride)
   if (n.ride && !flyer && ready && level && a.gap(n.ride, m.x, m.z) < wide(m) + 0.9 + h * 0.15) {
     // The roof first, then whoever is under it.
     b.mind.cool = 1.2 * quick
-    start(b, 'tear', n.ride.id)
-    a.cue('gorger-heave', { ...ahead(m, 0.2, 0.7), id: m.id })
+    wind(a, m, b, 'tear', n.ride.id)
     return
   } else if (!n.ride && ready && level && !p.roof && n.d < reach + 0.5 + 0.7 * keen(m) && off < (mass(m) >= gorger.huge ? 1.8 : 1)) {
     b.mind.cool = (0.35 + roll(b) * 0.5) * quick
@@ -531,10 +588,9 @@ function hunt(a: Arena, m: Zombie, b: Beast, n: Prey, players: Player[]) {
     }
     if (!(b.mind.grabIn > 0) && arms && r < 0.34 && !p.held && off < 0.5) {
       b.mind.grabIn = 9 - 3 * keen(m)
-      start(b, 'grab', p.id)
-    } else if (r < 0.66 && arms) start(b, 'sweep', p.id)
-    else start(b, 'slam', p.id, ahead(m, 0.42, 0))
-    a.cue('gorger-heave', { ...ahead(m, 0.2, 0.7), id: m.id })
+      wind(a, m, b, 'grab', p.id)
+    } else if (r < 0.66 && arms) wind(a, m, b, 'sweep', p.id)
+    else wind(a, m, b, 'slam', p.id, ahead(m, 0.42, 0))
     return
   }
   // From a distance: a body in the air, a mouthful of bile, or all of it at once.
@@ -554,12 +610,11 @@ function hunt(a: Arena, m: Zombie, b: Beast, n: Prey, players: Player[]) {
       b.mind.throwIn = (7 + roll(b) * 5) * Math.min(1, quick)
       b.mind.cool = 0.8
       const c = a.corpses.filter((c) => !c.inside && dist(c, m) < 3.5 + wide(m)).sort((u, v) => dist(u, m) - dist(v, m))[0]
-      start(b, 'throw', p.id)
+      wind(a, m, b, 'throw', p.id)
       // One off the ground if there is one; otherwise it pulls one out of itself.
       b.mind.look = c?.look ?? Math.floor(roll(b) * 24)
       if (c) a.consume(c)
       else m.mass = Math.max(0, mass(m) - 1)
-      a.cue('gorger-heave', { ...ahead(m, 0.2, 0.7), id: m.id })
       return
     }
   }
@@ -649,16 +704,25 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
     const x = m.x,
       z = m.z,
       y = m.y
-    const d = dist(p, m)
-    a.stride(m, ((p.x - m.x) / d) * v * dt, ((p.z - m.z) / d) * v * dt, Math.min(1.3, wide(m) * 0.8))
+    const d = dist(p, m),
+      dx = ((p.x - m.x) / d) * v * dt,
+      dz = ((p.z - m.z) / d) * v * dt
+    if (m.roof) a.walk(m, dx, dz)
+    else a.stride(m, dx, dz, Math.min(1.3, wide(m) * 0.8))
     if (a.fenced(m, x, z)) Object.assign(m, { x, y, z })
   }
+  /** Breaks what stands on the street, not what is under the deck it is on. */
+  const smash = (at: { x: number; z: number }, r: number, amount: number) => {
+    if (!m.roof) a.smash(at.x, at.z, r, amount)
+  }
+  /** What its arm makes of the air, whether or not it meets anybody. */
+  const rush = (side: number) => a.cue('gorger-rush', { ...ahead(m, 0.35, 0.4, side), id: m.id })
   /** It gathers itself faster the more it has in it. */
   const over = b.t >= move.time - (mass(m) < gorger.grown ? 0 : 0.25 + 0.35 * keen(m))
-  const rush = gorger.charge * Math.max(gorger.rush, heft(m))
+  const gallop = gorger.charge * Math.max(gorger.rush, heft(m))
   const near = (r: number, arc: number, each: (p: Player, d: number, i: number) => void) =>
     players.forEach((p, i) => {
-      if (p.hp <= 0 || p.inside || p.vehicle || p.seat || p.held || Math.abs(p.y - m.y) > h * 0.7) return
+      if (p.hp <= 0 || p.inside || p.vehicle || p.seat || p.held || Math.abs(p.y - m.y) > (m.roof || a.decks(p.roof) ? Math.min(storey, h * 0.7) : h * 0.7)) return
       const d = dist(p, m)
       if (d < r && (d < 0.7 || Math.abs(wrap(toward(m, p) - m.yaw)) < arc)) each(p, d, i)
     })
@@ -676,11 +740,11 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
   m.speed = 0
   switch (move.name) {
     case 'charge-tell':
-      if (aimed.player) turn(m, toward(m, meet(m, b, aimed.player, rush * 0.85)), 3.2, dt)
+      if (aimed.player) turn(m, toward(m, meet(m, b, aimed.player, gallop * 0.85)), 3.2, dt)
       if (done) {
         const p = aimed.player
         b.mind.landed = 0
-        b.mind.lane = p ? toward(m, meet(m, b, p, rush * 0.85)) : m.yaw
+        b.mind.lane = p ? toward(m, meet(m, b, p, gallop * 0.85)) : m.yaw
         m.yaw = b.mind.lane
         const lead = Math.min(40, (p ? dist(m, p) : 14) + 9)
         start(b, 'charge', b.aim, { x: m.x + Math.sin(m.yaw) * lead, y: m.y, z: m.z - Math.cos(m.yaw) * lead })
@@ -688,7 +752,7 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
       }
       return true
     case 'charge': {
-      const v = rush * Math.min(1, 0.35 + b.t * 1.6) * (a.mired(m) ? 0.4 : 1)
+      const v = gallop * Math.min(1, 0.35 + b.t * 1.6) * (a.mired(m) ? 0.4 : 1)
       const p = aimed.player
       // It leans at first, and swings in as it nears. The last stride is
       // committed: a change of direction then leaves it going the wrong way.
@@ -749,6 +813,7 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
     case 'sweep':
       if (b.t < 0.62) lead(3.2, 0.84)
       lunge(0.15, 0.8)
+      if (passes(b, 0.68, dt)) rush(0.25)
       if (landing(b, move))
         near(wide(m) + 0.8 + h * 0.4, 1.25, (p, _d, i) =>
           once(i, () => {
@@ -756,14 +821,13 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
             shove(p, 7, 2)
           })
         )
-      if (passes(b, 0.8, dt)) a.smash(ahead(m, 0.35, 0).x, ahead(m, 0.35, 0).z, h * 0.25, 50)
+      if (passes(b, 0.8, dt)) smash(ahead(m, 0.35, 0), h * 0.25, 50)
       // The hand that went past you comes back open.
       if (over && !(b.mind.grabIn > 1.5) && big >= 2) {
         const p = aimed.player
         if (p && p.hp > 0 && !p.held && !p.vehicle && !p.seat && !p.inside && !p.roof && !(b.gone & torn.armR) && dist(p, m) < wide(m) + 1.6 + h * 0.34 && roll(b) < 0.35 + 0.3 * keen(m)) {
           b.mind.grabIn = 9 - 3 * keen(m)
-          start(b, 'grab', p.id)
-          a.cue('gorger-heave', { ...ahead(m, 0.2, 0.7), id: m.id })
+          wind(a, m, b, 'grab', p.id)
           return true
         }
       }
@@ -776,7 +840,7 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
         at.y = m.y
         const r = 2.1 + h * 0.42
         a.cue('gorger-slam', { ...at, id: m.id })
-        a.smash(at.x, at.z, r * 0.8, 90)
+        smash(at, r * 0.8, 90)
         for (const p of players) {
           if (p.hp <= 0 || p.inside || p.vehicle || p.seat || p.held || Math.abs(p.y - m.y) > 1.1) continue
           const d = dist(p, at)
@@ -786,7 +850,7 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
           a.hurt(p, (gorger.slam[0] + gorger.slam[1] * big) * fall, m, 'gorger')
           shove(p, 6 * fall, 3)
         }
-        for (const v of a.vehicles) if (v.hp > 0 && dist(v, at) < r + 6) {
+        for (const v of a.vehicles) if (v.hp > 0 && dist(v, at) < r + 6 && Math.abs(v.y - m.y) < 2.5) {
           a.alarm(v)
           if (a.gap(v, at.x, at.z) < 1) a.wreck(v, 18 + big)
         }
@@ -796,6 +860,7 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
     case 'grab':
       if (b.t < 0.58) lead(3.2, 0.72)
       lunge(0.2, 0.7)
+      if (passes(b, 0.56, dt)) rush(0.1)
       if (landing(b, move)) {
         const p = aimed.player
         if (p && p.hp > 0 && !p.vehicle && !p.seat && !p.inside && !p.held && Math.abs(p.y - m.y) < 1.6 && dist(p, m) < wide(m) + 0.95 + h * 0.32 && Math.abs(wrap(toward(m, p) - m.yaw)) < 0.65) {
@@ -930,7 +995,7 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
         const p = a.find(v.driver).player
         a.wreck(v, 24 + big * 1.5, p)
         a.cue('gorger-metal', { x: v.x, y: v.y + 1, z: v.z, id: m.id })
-        if (passes(b, 1.7, dt)) {
+        if (passes(b, 1.7, dt) && !m.roof) {
           // Off it comes, over its shoulder.
           const from = ahead(m, 0.1, 0.8)
           a.hurl({ by: m.id, what: 'door', ...from, vx: -Math.sin(m.yaw) * 4, vy: 5, vz: Math.cos(m.yaw) * 4, hit: 20 })
@@ -941,6 +1006,7 @@ function act(a: Arena, m: Zombie, b: Beast, move: Move, n: Prey | undefined, pla
     case 'swat': {
       const v = aimed.vehicle
       face(3.4)
+      if (passes(b, 0.45, dt)) rush(0.2)
       if (v && passes(b, 0.55, dt) && dist(v, m) < h * 0.6 + 2.8 && v.y < m.y + h + 1.6) {
         a.wreck(v, 34 + big * 1.5, a.find(v.driver).player)
         a.cue('gorger-metal', { x: v.x, y: v.y, z: v.z, id: m.id })
@@ -1109,7 +1175,14 @@ addCues({
   'gorger-roar': { sounds: [['gorger-roar', 1.2, 0.86]], shake: 0.12, startle: 90 },
   'gorger-rage': { sounds: [['gorger-roar', 1.3, 0.72], ['gorger-roar', 0.6, 1.1, 0.35]], shake: 0.2, startle: 110 },
   'gorger-charge': { sounds: [['gorger-roar', 1.1, 1.05]], shake: 0.1, startle: 80 },
-  'gorger-heave': { sounds: [['gorger-growl', 0.9, 1.15]] },
+  // Each blow draws back with a noise of its own, since each is got out of a different way.
+  'gorger-sweep-back': { sounds: [['gorger-growl', 0.9, 1.15], ['beast-stretch', 0.8, 0.75, 0.08]] },
+  'gorger-slam-back': { sounds: [['beast-breath', 0.85, 0.62, 0.02], ['gorger-growl', 1, 0.72, 0.1]] },
+  'gorger-grab-back': { sounds: [['beast-gargle', 0.95, 0.62], ['gorger-growl', 0.9, 1.35]] },
+  'gorger-throw-back': { sounds: [['gorger-growl', 0.8, 0.95], ['gorger-crunch', 1, 0.7, 0.45]] },
+  'gorger-tear-back': { sounds: [['gorger-growl', 1, 0.9], ['beast-stretch', 0.8, 0.6, 0.3]] },
+  'gorger-swat-back': { sounds: [['gorger-growl', 0.9, 1.3]] },
+  'gorger-rush': { sounds: [['beast-rush', 1.1, 0.42], ['swing', 0.9, 0.55]] },
   'gorger-seize': { sounds: [['gorger-growl', 1, 0.95], ['hit-flesh', 0.7, 0.7, 0.35]] },
   'gorger-grab': { sounds: [['hit-flesh', 0.9, 0.7], ['gorger-growl', 0.9, 1.2, 0.05]], shake: 0.2 },
   'gorger-shake': { sounds: [['hit-flesh', 0.8, 0.8], ['gorger-crunch', 0.5, 1.1]], shake: 0.22 },
