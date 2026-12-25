@@ -172,6 +172,74 @@ export function reveals(p: FleetPart): FleetPart {
   return { name: p.name + ' trim', mirror: p.mirror, kind: 'body', first: 0, count, levels: [], position: new Float32Array(at), normal: new Int16Array(facing), surf: new Uint8Array(surf), sheet: new Uint8Array(count * 2), index }
 }
 
+// The dark inside of a door is one flat piece with a corner at each end. Only
+// corners bend with the metal (src/softBody.ts), so a door that is pushed in
+// would go through it: near by it is made of pieces about as big as the cage's.
+const piece = 0.3
+export function supple(p: FleetPart): FleetPart {
+  const dark = finish('panel'), { position, normal, surf, sheet } = p
+  // The new corners, each between two others.
+  const at: number[] = [], facing: number[] = [], from: number[] = [], halves = new Map<number, number>()
+  const place = (i: number, k: number) => (i < p.count ? position[i * 3 + k] : at[(i - p.count) * 3 + k])
+  const way = (i: number, k: number) => (i < p.count ? normal[i * 3 + k] : facing[(i - p.count) * 3 + k])
+  const long = (a: number, b: number) => Math.hypot(place(a, 0) - place(b, 0), place(a, 1) - place(b, 1), place(a, 2) - place(b, 2))
+  const half = (a: number, b: number) => {
+    const key = Math.min(a, b) * 65536 + Math.max(a, b)
+    let v = halves.get(key)
+    if (v === undefined) {
+      halves.set(key, (v = p.count + from.length))
+      for (let k = 0; k < 3; k++) {
+        at.push((place(a, k) + place(b, k)) / 2)
+        facing.push((way(a, k) + way(b, k)) / 2)
+      }
+      from.push(a < p.count ? a : from[a - p.count])
+    }
+    return v
+  }
+  const cut = (a: number, b: number, c: number, out: number[]) => {
+    const ab = long(a, b), bc = long(b, c), ca = long(c, a), most = Math.max(ab, bc, ca)
+    if (most <= piece) return void out.push(a, b, c)
+    // Always the longest side, so that two pieces that share it agree.
+    const [u, v, w] = most === ab ? [a, b, c] : most === bc ? [b, c, a] : [c, a, b], m = half(u, v)
+    cut(u, m, w, out)
+    cut(m, v, w, out)
+  }
+  const index = p.index.map((list, level) => {
+    if (level > 1) return list
+    const out: number[] = [], kept = new Uint32Array(list.length)
+    let n = 0
+    for (let i = 0; i < list.length; i += 3) {
+      const a = list[i], b = list[i + 1], c = list[i + 2]
+      if (surf[a * 4] === dark && Math.max(long(a, b), long(b, c), long(c, a)) > piece) cut(a, b, c, out)
+      else {
+        kept[n++] = a
+        kept[n++] = b
+        kept[n++] = c
+      }
+    }
+    if (!out.length) return list
+    const all = new Uint32Array(n + out.length)
+    all.set(kept.subarray(0, n))
+    all.set(out, n)
+    return all
+  })
+  if (!from.length) return p
+  const count = p.count + from.length
+  const grown = <A extends Float32Array | Int16Array | Uint8Array>(list: A, size: number, more: (i: number, k: number) => number) => {
+    const all = new (list.constructor as new (n: number) => A)(count * size)
+    all.set(list)
+    from.forEach((_, i) => { for (let k = 0; k < size; k++) all[(p.count + i) * size + k] = more(i, k) })
+    return all
+  }
+  return {
+    ...p, count, index,
+    position: grown(position, 3, (i, k) => at[i * 3 + k]),
+    normal: grown(normal, 3, (i, k) => facing[i * 3 + k]),
+    surf: grown(surf, 4, (i, k) => surf[from[i] * 4 + k]),
+    sheet: grown(sheet, 2, (i, k) => sheet[from[i] * 2 + k]),
+  }
+}
+
 type Range = [start: number, count: number]
 /** Shared buffers for one kind of vehicle, and which triangles make what. */
 export type Fitted = {
@@ -240,7 +308,7 @@ class Pool {
 export function assemble(files: FleetFile[]): Fitted {
   const pool = new Pool()
   const body: number[][] = [[], [], []], round: number[][] = [[], [], []], panes: number[][] = [[], [], []]
-  const parts = files.flatMap((f) => f.parts.flatMap((p) => (p.kind === 'glass' ? [p, reveals(p)] : [p])))
+  const parts = files.flatMap((f) => f.parts.flatMap((p) => (p.kind === 'glass' ? [p, reveals(p)] : p.kind === 'body' ? [supple(p)] : [p])))
   const hubs = files.flatMap((f) => f.wheels)
   let wheelsPut = 0
   for (const p of parts) {
@@ -625,6 +693,8 @@ function cage(w: Wear, { body, map }: Bent) {
   w.softSize.value.set(...body.size)
   w.softNodes.value.set(body.nx, body.ny, body.nz)
 }
+/** The bent metal of a vehicle that has been hit, for whoever sits in it. */
+export const metalOf = (o: T.Object3D) => stateOf(o)?.bent?.body
 /** How far a wheel has been knocked back: as in `wheelTo` of the shader. */
 export function knocked(o: T.Object3D, x: number, radius: number, z: number) {
   const body = stateOf(o)?.bent?.body

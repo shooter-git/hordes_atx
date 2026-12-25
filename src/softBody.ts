@@ -169,7 +169,8 @@ export class SoftBody {
           yaw = (way * Math.PI) / 18,
           dx = Math.sin(yaw),
           dz = -Math.cos(yaw),
-          reach = dz > 0 ? front : rear
+          // From the side there is only half a car to go through, and people in it.
+          reach = Math.min(dz > 0 ? front : rear, (1.5 * wide) / Math.max(0.01, Math.abs(dx)))
         const depth = crush(this.name, d, reach, wide),
           from = old ? crush(this.name, [x, z, y, old.harm, shape, way], reach, wide) : 0
         const time = shape === 'body' ? 0.05 : shape === 'blast' ? 0.03 : Math.max(0.05, Math.min(0.11, depth * 0.17))
