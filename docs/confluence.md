@@ -8,15 +8,16 @@ Waterloo Greenway's second park opened on 6 June 2026 along Waller Creek, from E
 | Footbridges | Trailhead Bridge above Fourth, the timber bridge at Third, the footbridge south of Cesar Chavez |
 | Paths | The path under East Third, the one behind the wall down to the north lattice bridge, and the walk beside the creek under the Corgan lattice bridge |
 | Banks | Stepped courses of limestone under the paths, terraces and tilted beds of it in the banks, boulders in heaps, shrubs and long grass |
-| Creek | Its course south of Second Street moved a few metres west, as the new banks have it |
+| Creek | Its course below Third and south of Cesar Chavez moved a few metres west, as the new banks have it. Two old crossings no longer dam it |
+| Hotel's drive | East Second Street no longer crosses the creek beside Red River: there is only a paved drive, 15 m further south |
 | Canopy Walk | The Fairmont's winding walk above the creek, on three tall piers. Scenery only: nobody can get up there on foot |
 | East Third Street | Its bridge with concrete balusters and T-shaped piers |
 
 ## Files
 
-- `pipeline/confluence.mjs` holds the whole plan: lines, levels, walls, terraces, the moved creek. It writes `src/data/confluence.json`, 10 KB, which includes the ground dug and filled for it.
+- `pipeline/confluence.mjs` holds the whole plan: lines, levels, walls, terraces, the moved creek. It writes `src/data/confluence.json`, 11 KB, which includes the ground dug and filled for it.
 - `src/confluencePlan.ts` reads that for the simulation and the picture: where one stands, what stops one, where nothing may grow. `src/confluence.ts` draws it.
-- `pipeline/confluence-routes.mjs` tries 3,862 short steps between 1,220 places on the walks, the banks and the bed, and writes `src/data/confluenceRoutes.json`, 30 KB. `src/confluenceRoute.ts` sends the infected along them. Run it again after any change to walls, streets or ground there.
+- `pipeline/confluence-routes.mjs` tries 3,851 short steps between 1,219 places on the walks, the banks and the bed, and writes `src/data/confluenceRoutes.json`, 30 KB. `src/confluenceRoute.ts` sends the infected along them. Run it again after any change to walls, streets or ground there.
 
 ## Where it comes from
 
@@ -25,7 +26,7 @@ Waterloo Greenway's second park opened on 6 June 2026 along Waller Creek, from E
 | © OpenStreetMap contributors, ODbL | December 2026 | Lines of the walks, bridges, walls and terraces |
 | Photographs by Nv8200pa, CC BY 4.0: [at 3rd Street](https://commons.wikimedia.org/wiki/File:Waller_Creek_at_3rd_Street_Austin_Texas_2026.jpg), [at Palm Park](https://commons.wikimedia.org/wiki/File:Waller_Creek_at_Palm_Park_Austin_Texas_2026.jpg) | 15 August 2026 | Courses and tilted beds of limestone, boulders, planting, the bridge at Third |
 | Photographs by Fastmole, CC0: [from Cesar Chavez](https://commons.wikimedia.org/wiki/File:WaterlooGreenwayAtECC.jpg), [from Red River](https://commons.wikimedia.org/wiki/File:WaterlooGreenwayAtRedRiver.jpg) | 25 March 2025 | Planks and rails, the boardwalk's level, the Canopy Walk |
-| [City of Austin aerial](https://data.austintexas.gov/stories/s/ranj-cccq) | early 2025 | The path behind the wall, the terraces, the brown footbridge. The park was still being built |
+| [City of Austin aerial](https://data.austintexas.gov/stories/s/ranj-cccq) | early 2025 | The path behind the wall, the terraces, the brown footbridge, the streambed below Third, the hotel's drive. The park was still being built |
 | [City project page](https://www.austintexas.gov/watershed-protection/projects/confluence), [opening](https://www.austintexas.gov/watershed-protection/news/waterloo-greenway-phase-ii-grand-opening-celebration), [Waterloo Greenway](https://waterloogreenway.org/confluence-update-may-2024/) | 2024 to 2026 | What the park has, the boardwalk's 800 feet, the day it opened |
 
 No photograph or aerial is in the repository.
