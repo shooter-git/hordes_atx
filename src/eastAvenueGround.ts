@@ -9,9 +9,11 @@ import { siteProps } from './siteProps'
 import { billboard } from './eastAvenueBoards'
 import { isRefined, pitch } from './eastAvenueLevel'
 import { freewayCell } from './freeway'
+import { byLamar, straddles } from './lamarPlan'
 import { ShapeUtils, Vector2 } from 'three'
 import { lines } from './eastAvenuePack'
 import sheets from './data/eastAvenueLots.json'
+import cover from './data/groundCover.json'
 import data from './data/eastAvenueSite.json'
 
 // Everything on the ground beside the freeway: measured lots with kerbs and
@@ -39,6 +41,8 @@ export function paving(text: string, left: number, top: number) {
   return out
 }
 const lots = sheets as unknown as Record<string, Lot>
+// The same for the rest of the map: pipeline/ground_cover.py.
+const covers = cover as unknown as Record<string, Lot>
 export const site = data as unknown as {
   fence: number[][]
   court: number[][]
@@ -56,11 +60,12 @@ const size = 240
 const keyOf = (x: number, z: number) => `${Math.floor(x / size)},${Math.floor(z / size)}`
 const pairs = (q: number[]): Point[] => Array.from({ length: q.length / 2 }, (_, i) => [q[2 * i], q[2 * i + 1]])
 export const lotCells = Object.keys(lots)
+export const coverCells = Object.keys(covers)
 
 const gravel = [0xa79f8f, 0x9c9484]
 const pale = [0xb8b2a5, 0xaea89b, 0xc0b9ab]
 /** Lots, drives and yards of one cell, over the ground both renderers share. */
-const finer = (x: number, z: number) => isRefined(x, z) || freewayCell(Math.floor((x + 2500) / 10), Math.floor((z + 2400) / 10))
+const finer = (x: number, z: number) => byLamar(x, z) || isRefined(x, z) || freewayCell(Math.floor((x + 2500) / 10), Math.floor((z + 2400) / 10))
 const middle = (q: Point[], k: 0 | 1) => q.reduce((s, p) => s + p[k], 0) / q.length
 /** Cut a convex ring along the ground's rows, columns and diagonals. */
 export function drape(ring: Point[], step: number) {
@@ -96,9 +101,19 @@ export function drape(ring: Point[], step: number) {
   return out
 }
 
+/** The convex pieces of one cell's surveyed ground. */
+export function coverRings(key: string) {
+  const [left, top] = key.split(',').map((v) => Number(v) * size)
+  return ([0, 1, 2, 3] as const).flatMap((kind) => {
+    const sheet = covers[key]?.[kind]
+    return sheet ? paving(sheet, left, top) : []
+  })
+}
+
 export function lotSheets(x: number, z: number, walk: Batch, parking: Batch, paint: Batch, ground: Ground) {
-  const row = lots[keyOf(x, z)]
-  if (!row) return
+  for (const row of [lots[keyOf(x, z)], covers[keyOf(x, z)]]) if (row) laySheets(row, x, z, walk, parking, paint, ground)
+}
+function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, paint: Batch, ground: Ground) {
   const left = Math.floor(x / size) * size,
     top = Math.floor(z / size) * size
   const lift = [0.05, 0.062, 0.044, 0.04]
@@ -124,6 +139,7 @@ export function lotSheets(x: number, z: number, walk: Batch, parking: Batch, pai
       // The terrain bends along these lines, and more finely where refined.
       for (const q of drape(ring, 10))
         for (const r of finer(middle(q, 0), middle(q, 1)) ? drape(q, pitch) : [q]) {
+          if (straddles(r)) continue
           const k = r.map(put)
           for (let n = 2; n < k.length; n++) if (k[0] !== k[n - 1] && k[n - 1] !== k[n] && k[n] !== k[0]) g.idx.push(k[0], k[n - 1], k[n])
         }

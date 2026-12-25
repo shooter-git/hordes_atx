@@ -22,7 +22,7 @@ city.addAccess()
 test('street exteriors, collision, window probes and the removed parcel retain their indices', () => {
   // The set south of the lake has its own checks in south.test.ts.
   const sources = world.buildings.filter((b) => streetSheet(b.id) && !isSouth(b.id) && !isSoco(b.id) && !isPavilion(b.id))
-  assert.equal(sources.length, 1934)
+  assert.equal(sources.length, 1936)
   assert.deepEqual(
     city.world.buildings.map((b) => b.id),
     world.buildings.map((b) => b.id)

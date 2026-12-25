@@ -1,5 +1,10 @@
 # QA and release review
 
+## West Sixth and West Avenue
+
+- Corrected a sloping shed that crossed a flat terrace, the high edges of the Seventh Street landing, three garage driveway samples, the one-way lane drop at West Avenue and a sign intruding into the street.
+- Recheck the changes of level in [the terrace row](docs/west-sixth-hill.md), the west approach to Sixth beyond the block and the actual extent of the recent patio work.
+
 ## West Seventh and Rio Grande
 
 - Corrected the tree in the Rio Grande drive, the east alley gap, a missing Eighth Street parking arrow, the projected fascia at 706 and the floating roof access at 717. A regression covers standing and airborne visitors returning to the corrected deck.

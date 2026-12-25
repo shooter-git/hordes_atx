@@ -1,3 +1,5 @@
+import {isFitted, fittedTop, westSixthHillWestWalk} from './westSixthHillWestPlan'
+import {westSixthHillEastWalk} from './westSixthHillEastPlan'
 import { isWestSeventhHillNorth, westSeventhHillNorthWalk, hillRoof, buildings as hillHouses } from './westSeventhHillNorthPlan'
 import { westSeventhHillSouthWalk } from './westSeventhHillSouthPlan'
 import { isWestEighthNorth, westEighthNorthWalk, eighthRoof, buildings as eighthHouses } from './westEighthNorthPlan'
@@ -67,6 +69,7 @@ import {ninthPlates,ninthWest} from './ninthPlan'
 import {bakery,offices,tenthObstacles} from './tenthPlan'
 import {resolveBikeway} from './bikeway'
 import {mendGround,shoalDeck} from './shoalSpans'
+import {byLamar,lamarGrade} from './lamarPlan'
 import {byLattice,latticeDeck,replacesLattice} from './lattice'
 import {riverDeck,byRiver} from './riverGrade'
 import {riverFor} from './riverPlan'
@@ -393,8 +396,16 @@ export class City {
   const deck=this.bridge(x,z,level)
   const surface=deck??(((a[i]*(1-s)+a[i+1]*s)*(1-q)+(a[i+t.cols]*(1-s)+a[i+t.cols+1]*s)*q)||0)+(this.freeway?avenueLevel(x,z):0)
   if(this.hasCapitol&&deck===undefined&&surface<pondBed&&inPond(x,z))return pondBed
+  if(this.creeks&&deck===undefined&&byLamar(x,z))return lamarGrade(x,z,surface)
   if(this.guarded&&deck===undefined&&(byCourts(x,z)||byPolice(x,z)))return guardedGround(x,z,surface)
   if(this.hasCapitol&&deck===undefined){
+   if(x> -1020&&x< -878&&z>395&&z<520){
+    const [u,v]=inAvenue(x,z)
+    if(u> -818&&u< -718&&v>674&&v<770){
+     const h=avenueGrade(x,z,surface)
+     return u< -791&&v<685?westSixthHillWestWalk(u,v,h):westSixthHillEastWalk(x,z,h)
+    }
+   }
    if(x> -987&&x< -850&&z>289&&z<420){
     const [u,v]=inAvenue(x,z)
     if(u> -818&&u< -718&&v>565&&v<664){
@@ -483,7 +494,7 @@ export class City {
    const weight=clamp(Math.min((x+610)/8,(-456-x)/8,(z-130)/8,(330-z)/8,(119-east)/4,(east-16)/3,(161-south)/3,Math.abs(south-57)/3-2),0,1)
    return garageGrade(x,z,civicGrade(x,z,street+(surface-street)*weight))
   }
-  if(this.hasCapitol&&deck===undefined&&(z>68||x< -400&&z>4||x> -922&&x< -263&&z> -192)&&z<1416&&x> -1024&&x<276)return avenueGrade(x,z,surface)
+  if(this.hasCapitol&&deck===undefined&&(z>68||x< -400&&z>4||x> -922&&x< -263&&z> -192)&&z<1416&&x> -1064&&x<276)return avenueGrade(x,z,surface)
   if(this.hasCapitol&&((x> -55&&x< -38&&z>34&&z<50)||(x> -31&&x< -4&&z< -38&&z> -57)))return frontGrade(x,z,surface)
   if(this.hasLibrary&&atPlaza(x,z))return plazaGrade(x,z,surface)
   if(this.campusCourt&&atCourt(x,z))return courtyard(x,z,surface)
@@ -644,6 +655,7 @@ export class City {
    if(b.id==='woodmansee-span')return y>=35&&within(x,z,b.p)&&y<skywalkHeight(inCounty(x,z)[0])
    if(b.id==='woodmansee-return')return within(x,z,b.p)&&y<returnHeight(...inCounty(x,z))
    if(b.id===westCottage&&b.underside!==undefined)return y>=b.underside&&within(x,z,b.p)&&y<pedimentTop(inAvenue(x,z)[0])
+   if(b.underside===undefined&&isFitted(b.id,b.h))return within(x,z,b.p)&&y<fittedTop(b.id,inAvenue(x,z)[1])
    if(isWestSeventhHillNorth(b.id)&&b.h===hillHouses[b.id].eave)return (b.underside===undefined||y>=b.underside)&&within(x,z,b.p)&&y<hillRoof(b.id,...inAvenue(x,z))
    if(isWestEighthNorth(b.id)&&b.h===eighthHouses[b.id].eave)return within(x,z,b.p)&&y<eighthRoof(b.id,...inAvenue(x,z))
    if(isWestNinthNorth(b.id)&&b.id!==westCanopy&&b.h===westNinthEave(b.id))return within(x,z,b.p)&&y<westNinthTop(b.id,...inAvenue(x,z))

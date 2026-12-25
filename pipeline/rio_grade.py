@@ -9,7 +9,7 @@ from city_scan import base, cell, empty, lake, root, scan
 
 
 def fit(twelfth=False):
-    x0, z0, cols, rows = (-1028, -200, 1570, 1320) if twelfth else (-960, 140, 950, 1160)
+    x0, z0, cols, rows = (-1070, -200, 1654, 1560) if twelfth else (-960, 140, 950, 1160)
     section = np.full((rows, cols), empty, dtype=np.int16)
     name = '3097433c1.laz'
     sources = json.loads((root / 'pipeline/sources.json').read_bytes())
@@ -100,6 +100,11 @@ def fit(twelfth=False):
         x, z = (k + .5) * cell + x0, (r + .5) * cell + z0
         tree = cKDTree(np.column_stack((c * x + s * z, c * z - s * x)))
         observed = section[r, k] * .01 + base - lake
+        # Keep the Seventh sample extent, then restore the larger
+        # two-tile grid for the downhill block to Sixth.
+        full_tree, full_observed = tree, observed
+        crop = (x >= -1028) & (z < 460)
+        tree, observed = cKDTree(tree.data[crop]), observed[crop]
         hill = patch(-846, 546, 148, 150, 2)
         # The 2017 survey shows a demolished foundation in today's
         # covered parking lot. The two bare pads put a metre-high step
@@ -112,6 +117,8 @@ def fit(twelfth=False):
                 y = 1372 + 5.4*(u+808) - 1.2*(v-640)
                 hill['cm'][i] = round(weight*y + (1-weight)*hill['cm'][i])
         blocks.append(hill)
+        tree, observed = full_tree, full_observed
+        blocks.append(patch(-850, 648, 158, 156, 2))
         return blocks
     return [patch(-734, 434, 134, 370, 2), patch(-624, 670, 248, 138, 2)]
 

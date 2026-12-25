@@ -23,7 +23,24 @@ No Google or Yelp imagery was used. No photograph is in the repository. The aeri
 
 One thing is kept on purpose: Interstate 35 as it was before the rebuild ([notes](interstate-35.md)). Business names were invented when the survey was made. They are to become the real ones, set in the game's own lettering, never a logo.
 
-From here on, openly licensed street photographs (Mapillary, Panoramax, KartaView, Wikimedia Commons) are looked at too, for the fronts and signs the survey could not judge. They are for looking: none goes into the repository.
+## Seen from the street
+
+Openly licensed street photographs are looked at for the fronts, signs, trees and lanes that the survey could not judge from above. `pipeline/street_photos.py` works out which photographs on [Mapillary](https://www.mapillary.com/) look at each block front, and `pipeline/street_pairs.py` sets the newest one beside the game, seen from the same spot. They are for looking: none goes into the repository or the game.
+
+**An old picture is not a reference unless nothing has changed there since.** That goes for photographs, aerials and surveys alike. Every stretch of front is held against the City's building, demolition and driveway permits. Work that was still open, or ended, after the newest photograph makes it out of date there. [real-austin-streets.csv](real-austin-streets.csv) has both sides of 816 stretches of street. Of 198 km of front inside the edge of play, on 24 December 2026:
+
+| The newest photograph | Share | What it is good for |
+|---|---|---|
+| under a year old, no work since | 8% | a reference |
+| older, no work on record since | 61% | only with a second, current source that agrees |
+| out of date: work on record since | 29% | nothing |
+| none | 2% | |
+
+![Each block front, coloured by what its newest photograph can prove](real-austin-streets.png)
+
+Around Congress Avenue and Sixth Street seven in ten are out of date. No permit is not proof that nothing changed, so an older photograph never stands alone. The table says that a photograph looks that way, not that a tree or a van is not in it, and it leaves out Zilker Park.
+
+For 162 fronts a photograph from the last month was found with no work since. About a third are night pictures and of no use. The rest were compared with the game one by one, and what differed is in [real-austin-seen.csv](real-austin-seen.csv) with each photograph's link, author, licence and date. A phone's position can be some metres out, so widths and distances are not taken from them. Seen everywhere: pale steel signal arms and street lights where the game's are black, overhead lines on wooden poles outside downtown, live oaks and pecans far larger than the game's trees, and fronts of glass or stucco drawn as brick.
 
 ## Where it started
 
@@ -45,11 +62,11 @@ Ranked by how much of a run shows it, how sure the evidence is, and cost. Bytes 
 |---|---|---|---|---|
 | 1 | Street paint | A double yellow line on nearly 28 km of one-way street; no turn lanes, bicycle lanes, bus lanes or arrows; crossings only at signals | 0.16 MB | [done](street-paint.md) |
 | 2 | Street widths and medians | Widths went by road class. Of 103 km compared, 51 km are off by more than 2 m and 24 km by more than 5 m. Riverside, Lamar, 12th and 15th are one slab where there are two roadways and a planted median. Dean Keeton is missing west of the stadium | 0.3 MB | [widths and medians done](street-widths.md), Dean Keeton open |
-| 3 | Sidewalks, drives and lots | Missing or in shards in 92 squares | 0.6 MB | |
+| 3 | Sidewalks, drives and lots | Missing or in shards in 92 squares | 0.6 MB | [done](ground-cover.md) |
 | 4 | Faults of the game | Torn paving beside freeway ramps, black patches at four garages, lake banks in square steps, trees in lanes, a roof that nearly touches the ground | none | |
 | 5 | Trees | Bare lawn where creek woods, Travis Heights, the north bank and planted medians should be | 0.25 MB | |
 | 6 | Creeks and shore | Waller and Shoal Creek are flat ribbons on the grass; the beds lie 1 to 4 m lower. West Bouldin Creek and two ponds are missing | 0.15 MB | |
-| 7 | Street levels | Lamar dips under Third and the railway; 15th crosses over Lamar; 24th and 12th cross Shoal Creek on bridges | 0.05 MB | |
+| 7 | Street levels | Lamar dips under Third and the railway; 15th crosses over Lamar; 24th and 12th cross Shoal Creek on bridges | 0.05 MB | [Lamar done](lamar-underpass.md) |
 | 8 | Buildings, new and gone | The Capitol's north blocks, towers of West Campus, Horizon Bank, Zilker Point and One Lady Bird Lake are missing; about ten demolished buildings still stand; some heights are wrong | 0.4 MB | |
 | 9 | Places | Barton Springs Pool, House Park, Myers Stadium, Clark Field, Pitch and Putt, Butler Shores, the skate park, Kingsbury Commons, Caswell Courts, the LBJ fountain | 0.3 MB | |
 | 10 | Railways and the convention site | The Union Pacific line stops at both ends of its bridge; there is no Downtown Station; the convention pit is too small and shallow | 0.2 MB | |
@@ -57,6 +74,8 @@ Ranked by how much of a run shows it, how sure the evidence is, and cost. Bytes 
 | 12 | Street furniture | Two moonlight towers, the City's signs, posts and kerbs of bicycle lanes, cars standing in real bays, statues | 0.15 MB | |
 | 13 | Animals | Not judged by the survey. To be read up: grackles, squirrels, the bats' season, turtles and swans on the lake | 0.1 MB | |
 | 14 | Business names | Shops, bars, hotels and offices carry invented names | 0.1 MB | |
+
+Brought in along the way: the block at West Sixth and Rio Grande ([pull request 65](https://github.com/shooter-git/hordes_atx/pull/65)). A later local branch by the same author, `codex/fifth-and-west`, has two garages at 501 West Avenue measured from the building's design sheets (90dd862); they are for piece 7. Piece 14 can take names from the State's [register of alcohol licenses](https://data.texas.gov/d/7hf9-qc9f), which has addresses and dates.
 
 Pieces 2, 3, 8 and 11 are too big for one change each and go district by district: downtown, Capitol and campus, West Campus, east side, south, Zilker.
 

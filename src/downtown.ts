@@ -15,16 +15,20 @@ import { southernLine, southTrees } from './southTrees'
 import { socoApron, socoLines, socoWalk } from './southStreet'
 import { socoRoad } from './socoPlan'
 import {hillGardens} from './westSeventhHillGardens'
+import {westSixthHillBeds,westSixthHillSigns,westSixthHillSignPosts} from './westSixthHillSigns'
 import {westSeventhHillSigns,westSeventhHillSignPosts} from './westSeventhHillSigns'
 import {westEighthSigns,westEighthSignPosts} from './westEighthSigns'
 import {westNinthSigns,westNinthSignPosts} from './westNinthSigns'
 import { isWaterloo, waterlooPosts } from './waterlooPlan'
 import { isRaineyRow, raineyRowPosts } from './raineyRowPlan'
 import { cornerId as sixthCorner, eastSixthPosts, isEastSixth } from './eastSixthPlan'
+import {westSixthHillStripes} from './westSixthHillStreet'
 import {westSeventhHillStripes} from './westSeventhHillStreet'
 import {westEighthStripes} from './westEighthStreet'
 import {westNinthStripes} from './westNinthStreet'
 import {isWestNinthNorth,westNinthNorthPosts} from './westNinthNorthPlan'
+import {westSixthHillWestPosts,office as westSeventhOffice} from './westSixthHillWestPlan'
+import {isWestSixthHillEast,westSixthHillEastPosts} from './westSixthHillEastPlan'
 import {isWestSeventhHillNorth,westSeventhHillNorthPosts} from './westSeventhHillNorthPlan'
 import {isWestEighthNorth,westEighthNorthPosts} from './westEighthNorthPlan'
 import {isWestSeventhHillSouth,westSeventhHillSouthPosts} from './westSeventhHillSouthPlan'
@@ -107,7 +111,7 @@ import { poolBox, poolSoil, nearPool } from './hotelDeckPlan'
 import { inSite, longCenterId, siteGround, terrainBox } from './longCenterPlan'
 import {northLamp} from './northLamp'
 import { avenueGrade, roadbedCut, upperSoil } from './avenueGrade'
-import { fourthPocket, crossPaint, crossSection, crossStreet,direction } from './northStreets'
+import { fourthPocket, crossPaint, crossSection, crossStreet,direction, westSixthExit } from './northStreets'
 import { bakeryPlaza } from './bakeryPlaza'
 import { celebrate, wayfinding,roadside,signsFor,signFinish } from './streetSigns'
 import { congressWalls } from './congressWalls'
@@ -127,6 +131,8 @@ import {butlerJoin, riverDisplay} from './riverSurface'
 import {riverFor} from './riverPlan'
 import { shoalCrossings } from './shoalBridges'
 import { shoalDeck } from './shoalSpans'
+import { byLamar, isLamarSpan, isLamarWalk, lamarGrade } from './lamarPlan'
+import { lamarPatches, lamarSoil, lamarUnderpass, refineLamar } from './lamarUnderpass'
 import {creekCrossings,onCreekRoad,isCreekSpan,onCreekSpan} from './creekSpans'
 import {firstSoil} from './firstGrade'
 import {firstDisplay,firstShade} from './firstStreet'
@@ -394,6 +400,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
     group = new T.Group(),
     count = 24
   const extension = w.buildings.some((b) => b.landmark === 'capitol') && t.step === 10
+  const lamar = t.step === 10 && w.roads.some(isCreekSpan)
   for (let r = 0; r < t.rows - 1; r += count)
     for (let c = 0; c < t.cols - 1; c += count) {
       const dx = Math.min(t.cols - c - 1, count),
@@ -405,10 +412,11 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
           const x = t.x + (c + i) * t.step,
             z = t.z + (r + j) * t.step,
             k = j * (dx + 1) + i
+          const h = t.heights[(j + r) * t.cols + i + c]
           position.setXYZ(
             k,
             x,
-            t.heights[(j + r) * t.cols + i + c] -
+            (lamar ? lamarGrade(x, z, h) : h) -
               Math.max(inLane(w, x, z) ? 0.33 : 0.085, extension ? roadbedCut(x, z) : 0) - creekGrade(x, z),
             z
           )
@@ -467,6 +475,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
           x+10*i+30>l && x+10*i<r && z+10*j+30>t && z+10*j<b)) ||
         (extension && (upperSoil(x+10*i+15,z+10*j+15,24)||refineSixth(x+10*i,z+10*j)||refineCedar(x+10*i,z+10*j)||refineFirstEast(x+10*i,z+10*j)||refineFirstRamp(x+10*i,z+10*j))) ||
         (t.step===10 && refineBank(x+10*i,z+10*j)) ||
+        (lamar && refineLamar(x+10*i,z+10*j)) ||
         (freeway && refineAvenue(x+10*i,z+10*j)) ||
         (civic && x + 10 * i >= -640 && x + 10 * i <= -460 && z + 10 * j >= 150 && z + 10 * j <= 330) ||
         trail(c + i, r + j) ||
@@ -541,7 +550,7 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
       m.userData.fine = m.geometry.index
       yield
     }
-    if(extension)for(const bounds of [[-990,180,-610,330],[-1020,240,-990,330],[-1020,330,-950,450],[-950,330,-520,550],[-950,550,-550,680]]){
+    if(extension)for(const bounds of [[-990,180,-610,330],[-1020,240,-990,330],[-1060,330,-950,580],[-950,330,-520,550],[-950,550,-550,680]]){
       const [l,t,r,b]=bounds
       if(x>=r||x+10*dx<=l||z>=b||z+10*dz<=t)continue
       coarse=gradePatch(m.geometry,coarse,bounds,(a,b,dem)=>westSoil(a,b,dem,avenueGrade(a,b,grade(a,b))))
@@ -563,6 +572,13 @@ function* terrain(w: World, water: Batch, grade: (x: number, z: number) => numbe
         const w=Math.min(1,Math.max(0,edge/3,Math.min(x-l,r-x,z-top,b-z)/3))
         return dem+(Y-Math.max(.094,bare-dem)-dem)*w
       })
+      m.userData.fine=m.geometry.index
+      yield
+    }
+    if(lamar)for (const patch of lamarPatches){
+      const [l,top,r,b]=patch
+      if(x>=r||x+10*dx<=l||z>=b||z+10*dz<=top)continue
+      coarse=gradePatch(m.geometry,coarse,patch,(a,b,dem)=>lamarSoil(a,b,dem,inLane(w,a,b)?.33:.085))
       m.userData.fine=m.geometry.index
       yield
     }
@@ -780,7 +796,9 @@ export class Downtown extends T.Group {
     const hotelPool = w.terrain.step === 10 && w.buildings.some((b) => b.id === hotelId)
     const site = w.terrain.step === 10 && w.buildings.some((b) => b.id === longCenterId)
     this.avenue = alongFreeway(w)
-    const bare = (x: number, z: number) => grid(w, x, z) + (this.avenue ? avenueLevel(x, z) : 0)
+    const spans = w.roads.some(isCreekSpan)
+    const bare = (x: number, z: number) =>
+      spans && byLamar(x, z) ? lamarGrade(x, z, grid(w, x, z)) : grid(w, x, z) + (this.avenue ? avenueLevel(x, z) : 0)
     const land = (x: number, z: number) =>
       hotelPool && nearPool(x, z) ? sim.ground(x, z) :
       site && inSite(x, z) ? siteGround(x, z, grid(w, x, z)) :
@@ -793,8 +811,8 @@ export class Downtown extends T.Group {
     const street = freeway ? (x: number, z: number) => freewayFloor(x, z) ?? land(x, z) : land
     const park = w.zilker
     this.bank = remember(park ? (x, z) => (park.has(x, z) ? park.bare(x, z) : street(x, z)) : street)
-    const spans = w.roads.some(isCreekSpan)
-    this.ground = spans ? (x, z) => shoalDeck(x, z) ?? this.bank(x, z) : this.bank
+    // North Lamar's lanes and islands stay below; its two bridges are drawn whole.
+    this.ground = spans ? (x, z) => (byLamar(x, z) ? undefined : shoalDeck(x, z)) ?? this.bank(x, z) : this.bank
     const cell = ([x, z]: Point) => {
       const a = Math.floor(x / size),
         b = Math.floor(z / size),
@@ -855,8 +873,8 @@ export class Downtown extends T.Group {
         cell(b.p[0]).buildings.push(b)
       }
     yield
-    for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !replacedSpan(r)) for (const part of freeway ? outsideFreeway(r) : [r]) cell(part.p[Math.floor(part.p.length / 2)]).roads.push(part)
-    const side = sideWalks(w.sidewalks ?? [])
+    for (const r of w.roads) if (r.p.length && !replacesLattice(r) && !isFirst(r) && !riverFor(r) && !isCreekSpan(r) && !isLamarSpan(r) && !replacedSpan(r)) for (const part of freeway ? outsideFreeway(r) : [r]) cell(part.p[Math.floor(part.p.length / 2)]).roads.push(part)
+    const side = sideWalks((w.sidewalks ?? []).filter((r) => !isLamarWalk(r)))
     yield
     const upper = upperWalks(side)
     yield
@@ -944,11 +962,14 @@ export class Downtown extends T.Group {
       if (isRaineyRow(b.id)) posts.push(...raineyRowPosts(b.id))
       if (isRioVilla(b.id)) posts.push(...rioVillaPosts(b))
       if(isWestNinthNorth(b.id)) posts.push(...westNinthNorthPosts(b))
+      if(b.id===westSeventhOffice) posts.push(...westSixthHillWestPosts())
+      if(isWestSixthHillEast(b.id)) posts.push(...westSixthHillEastPosts(b))
       if(isWestSeventhHillNorth(b.id)) posts.push(...westSeventhHillNorthPosts(b))
       if(isWestEighthNorth(b.id)) posts.push(...westEighthNorthPosts(b))
       if(isWestSeventhHillSouth(b.id)) posts.push(...westSeventhHillSouthPosts(b))
       if(isWestEighthSouth(b.id)) posts.push(...westEighthSouthPosts(b))
       if(isWestNinthSouth(b.id)) posts.push(...westNinthSouthPosts(b))
+      if(b.id==='1328995') posts.push(...westSixthHillSignPosts())
       if(b.id==='466199') posts.push(...westSeventhHillSignPosts())
       if(b.id==='485447') posts.push(...westEighthSignPosts())
       if(b.id==='569514') posts.push(...westNinthSignPosts())
@@ -1017,7 +1038,7 @@ export class Downtown extends T.Group {
     yield
     // Creek crossings extend far north of the lake streaming boundary.
     // Give each its own bounding sphere and keep it outside the lake group.
-    if (w.roads.some(isCreekSpan)) this.add(...creekCrossings(), ...shoalCrossings())
+    if (w.roads.some(isCreekSpan)) this.add(...creekCrossings(), ...shoalCrossings(), lamarUnderpass(asphalt))
     for (const p of w.creeks ?? []) this.road({ p, w: 4, foot: true }, water, water, water, false, true)
     const { group, surface, fills } = yield* terrain(w, water, (x, z) => grid(w, x, z))
     if (w.buildings.some((b) => b.landmark === 'capitol')) this.add(northCourt(this.ground).mesh())
@@ -1283,6 +1304,8 @@ export class Downtown extends T.Group {
       if(near && b.id===policeId) policeShrubs(planting,this.ground)
       if(b.id==='502964') regencyGrounds(mat,this.ground,near,planting)
       if(near && (isWestSeventhHillNorth(b.id)||isWestSeventhHillSouth(b.id))) hillGardens(b.id,planting,this.ground)
+      if(near && b.id==='1328995') westSixthHillBeds(planting,this.ground)
+      if(near && b.id==='1328995') westSixthHillSigns(mat,this.ground)
       if(near && b.id==='466199') westSeventhHillSigns(mat,this.ground)
       if(near && b.id==='485447') westEighthSigns(mat,this.ground)
       if(near && b.id==='569514') westNinthSigns(mat,this.ground)
@@ -1712,6 +1735,7 @@ export class Downtown extends T.Group {
     if(!water&&isTrailBridge(r))return butlerSpan(extra, light)
     const w = r.w * 0.5
     const customPaint = mark && paintSixth(r, extra, this.ground)
+    const sixthExit = westSixthExit(r)
     const connection = !water && r.bridge === undefined ? butlerJoin(r) : undefined
     for (let i = 1; i < r.p.length; i++) {
       const [x, z] = r.p[i - 1],
@@ -1727,8 +1751,9 @@ export class Downtown extends T.Group {
         divided = r.name==='W 12TH ST' && r.w<9 && (r.p[0][0]===-397.7 || r.p[0][0]===-501.4 || r.p[0][0]===-604.2 || r.p[0][0]===-708.4),
         eighthJoin = r.name === 'W 8TH ST' && x === -745.3 && z === 355.9,
         ninthJoin = r.name === 'W 9TH ST' && x === -815.6 && z === 216.6,
+        westJoin = (sixthExit && i === 1) || (r.name === 'WEST AVE' && X === -1019.1 && Z === 488.1),
         fitted = fittedRoad(r),
-        n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (divided ? .62 : eighthJoin || ninthJoin ? .85 : landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
+        n = cap ? 1 : fitted ? fitted.cuts.length - 1 : Math.ceil(len / (divided ? .62 : eighthJoin || ninthJoin || westJoin ? .85 : landing ? .4 : bank ? .7 : r.foot ? 2.8 : 4)),
         step = len / n,
         angle = Math.atan2(u, v),
         meet = water ? undefined : meeting(r, i)
@@ -1746,7 +1771,7 @@ export class Downtown extends T.Group {
       // The lateral slope changes within a single lane near the squares and West Seventh.
       // Keep the same curb and paint stations, with shorter cross sections.
       const segment = crossing && sideRoads[crossing - 16]?.id
-      const refineAcross = ninthJoin || (segment && westRoad(segment)) || segment === 390 || segment === 420 || segment === 473 || segment === 762 || segment === 109 || segment === 165 || segment === 946 || segment === 49 || segment === 734 || segment === 972
+      const refineAcross = westJoin || ninthJoin || (segment && westRoad(segment)) || segment === 390 || segment === 420 || segment === 473 || segment === 762 || segment === 109 || segment === 165 || segment === 946 || segment === 49 || segment === 734 || segment === 972
       const bus = crossing && busLane(crossing, stripeStart, to)
       if(crossing)crossPaint(r,extra,this.ground,stripeStart,to)
       const avenueStripes=mark&&congressBlock(r)
@@ -1754,7 +1779,7 @@ export class Downtown extends T.Group {
       const quiet=mark&&quietStreet(r)
       // Track the painted carriageway only. No wheel bands in the
       // protected cycle lanes, curb parking or across stop lines.
-      const section = soco ? {lanes:5,span:3.05}:avenueStripes===100 ? {lanes:4,span:3.05}:avenueStripes===500 ? {lanes:5,span:2.8}:(avenueStripes===200||avenueStripes===300||avenueStripes===400) ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing >= 12) ? crossSection(crossing, r) : undefined
+      const section = soco ? {lanes:5,span:3.05}:sixthExit ? {lanes:3,span:3.2}:avenueStripes===100 ? {lanes:4,span:3.05}:avenueStripes===500 ? {lanes:5,span:2.8}:(avenueStripes===200||avenueStripes===300||avenueStripes===400) ? {lanes:4,span:3.2}:crossing && (crossing <= 8 || crossing >= 12) ? crossSection(crossing, r) : undefined
       const lane = section ? section.span : avenueStripes ? 3.2 : 3.4
       const offset = section && section.lanes % 2 ? 0.5 : 0
       const shoulder = section ? section.lanes * lane * 0.5 : w
@@ -1797,6 +1822,15 @@ export class Downtown extends T.Group {
         color: number,
         height = 0
       ) => {
+        if (batch === extra && !r.foot && !water) {
+          // Paint follows the crown in short pieces. One long piece would dip under it.
+          const across = Math.ceil(Math.abs(right - left) / 2.2)
+          if (across > 1) {
+            const d = (right - left) / across
+            for (let m = 0; m < across; m++) strip(batch, a, b, left + m * d, left + (m + 1) * d, color, height)
+            return
+          }
+        }
         const j = batch.pos.length / 3
         for (let corner = 0; corner < 4; corner++) {
           const along = corner < 2 ? a : b,
@@ -1910,6 +1944,15 @@ export class Downtown extends T.Group {
           }
           if (hi > lo + 0.03)
             for (const s of [-1, 1]) {
+              if (sixthExit) {
+                // Preserve the dash length through the finer grade cuts.
+                const period = 7.2
+                for (let start = Math.floor(lo / period) * period; start < hi; start += period) {
+                  const from = Math.max(lo, start), end = Math.min(hi, start + 2.9)
+                  if (from < end) strip(extra, from, end, s * 1.54, s * 1.66, 0xd5d2bd, 0.031)
+                }
+                continue
+              }
               strip(extra, lo, hi, s * 0.052, s * 0.16, 0xdbac57, 0.026)
               const dash = Math.min(hi, a + step * 0.49)
               if (w >= 7 && step > 2 && dash > lo + 0.12)
@@ -2034,6 +2077,7 @@ export class Downtown extends T.Group {
     middlePaving(c.buildings,walk,parking,this.ground)
     if (this.avenue) lotSheets(c.x, c.z, walk, parking, extra, this.ground)
     layMedians(this.world, c.x - size / 2, c.z - size / 2, size, walk, this.ground)
+    if(c.buildings.some(b=>b.id==='1328995')) westSixthHillStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='466199')) westSeventhHillStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='485447')) westEighthStripes(extra,this.ground)
     if(c.buildings.some(b=>b.id==='569514')) westNinthStripes(extra,this.ground)
