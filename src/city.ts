@@ -73,6 +73,7 @@ import {mendGround,shoalDeck} from './shoalSpans'
 import {byLamar,lamarGrade} from './lamarPlan'
 import {byLattice,latticeDeck,replacesLattice} from './lattice'
 import {onConfluence} from './confluencePlan'
+import {bodyWalls,library as lbjLibrary,overhang,roof as lbjRoof,terraceVolumes} from './lbjPlan'
 import {riverDeck,byRiver} from './riverGrade'
 import {riverFor} from './riverPlan'
 import {creekDeck,creekRoad,isCreekSpan} from './creekSpans'
@@ -279,6 +280,10 @@ export class City {
     if(i%200===0)yield
     if(northPlan(b.id))obstacles.splice(i,1,...northVolumes(b),...firstRampObstacles(b.id),...lavacaFixtures(b.id),...sixthFixtures(b.id),...civicFixtures(b.id))
   }
+  // The LBJ Library's walls stand well inside the storey that overhangs them,
+  // on a plaza held up by walls of its own.
+  const lbj=obstacles.findIndex(b=>b.id===lbjLibrary)
+  if(lbj!==-1&&this.creeks)obstacles.splice(lbj,1,{...obstacles[lbj],h:lbjRoof,underside:overhang},bodyWalls,...terraceVolumes)
   if(this.world.buildings.some(b=>b.id==='622559'))obstacles.push(...peaseBarriers())
   if(this.world.buildings.some(b=>b.id==='596897'))obstacles.push(...courtBank)
   const west=obstacles.findIndex(b=>b.id===ninthWest)
@@ -692,6 +697,7 @@ export class City {
     const depth=((x-a[0])*(c[1]-a[1])-(z-a[1])*(c[0]-a[0]))/Math.hypot(c[1]-a[1],c[0]-a[0])
     return y<base+(depth<towerDepth?podium:b.h)
    }
+   if(b.id.startsWith('lbj-'))return b.h>y&&within(x,z,b.p)
    if(b.id===stacks)return topOfStack(...inLibrary(x,z))>y&&within(x,z,b.p)
    if(houses.has(b.id))return pavilionTop(b.id)>y&&within(x,z,b.p)
    if(b.id===capitol)return capitolHeight(x,z)>y&&within(x,z,b.p)

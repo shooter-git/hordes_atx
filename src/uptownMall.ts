@@ -4,6 +4,7 @@ import type { Face } from './frontage'
 import type { Model } from './uptownModels'
 import { uptownPlates } from './uptownPlan'
 import { museumPlaza } from './uptownGround'
+import { library, richardson } from './lbj'
 import {
   arcades, bay, blanton, bush, bushParts, chapel, jordan, jordanParts, museumColumns, museumCore, museumWall, outline, petals, portals,
 } from './uptownSites'
@@ -512,36 +513,6 @@ function portal(s: Stage) {
   const f = edgeFace(g, ring, longest(ring))
   if (s.near && f.length > 3) entry(s, f, f.m, footing(s, f, f.m) + 0.08, Math.min(3.4, f.length * 0.6), 2.5, 0xd8d5cc)
 }
-/** The presidential library: blank travertine under one overhanging storey. */
-function library(s: Stage) {
-  const { g, near: close } = s,
-    ring = outline(s.b),
-    top = uptownPlates(s.b)[0][2],
-    stone = 0xd9ceb6
-  ring.forEach((_, i) => {
-    const f = edgeFace(g, ring, i),
-      L = f.length,
-      [lo, hi] = slope(s, f),
-      Y = top - 6.4
-    if (L < 0.2) return
-    // The end walls are blank; the long sides show a tall recess of glass.
-    skin(f, 'stone', stone, 0, L, lo - 0.6, Y)
-    if (L > 20) {
-      pane(f, 0x2d3639, L * 0.12, L * 0.88, hi + 0.2, hi + 5, 0.02, Math.round(L / 2.2), 0, 4600)
-      if (close) for (let t = L * 0.12; t <= L * 0.881; t += L * 0.0951) post(f, 'stone', stone, t - 0.5, t + 0.5, hi - 0.4, hi + 5, 0.5)
-      ledge(f, 0xe2d8c2, L * 0.1, L * 0.9, hi + 5, hi + 5.9, 0.6)
-    }
-    pane(f, 0x2d3639, 0, L, Y, Y + 3.2, -2.4, Math.round(L / 1.9), 0, 4600)
-    g.quad(f.at(0, Y, 0), f.at(L, Y, 0), f.at(L, Y, -2.4), f.at(0, Y, -2.4), 0xcabfa8)
-    g.quad(f.at(-1.6, Y + 3.2, 1.6), f.at(L + 1.6, Y + 3.2, 1.6), f.at(L, Y + 3.2, -2.4), f.at(0, Y + 3.2, -2.4), 0x9b8f7a)
-    g.quad(f.at(-1.6, Y + 3.2, 1.6), f.at(L + 1.6, Y + 3.2, 1.6), f.at(L + 1.6, top + 0.9, 1.6), f.at(-1.6, top + 0.9, 1.6), stone)
-    g.quad(f.at(-1.6, top + 0.9, 1.6), f.at(L + 1.6, top + 0.9, 1.6), f.at(L, top + 0.9, -0.8), f.at(0, top + 0.9, -0.8), stone)
-    g.quad(f.at(0, top, -0.8), f.at(L, top, -0.8), f.at(L, top + 0.9, -0.8), f.at(0, top + 0.9, -0.8), stone)
-    if (close) for (let t = 1.2; t < L; t += 3.4) g.quad(f.at(t, Y + 3.16, 1.5), f.at(t + 0.35, Y + 3.16, 1.5), f.at(t + 0.35, Y + 3.16, -2.3), f.at(t, Y + 3.16, -2.3), 0x6f6555)
-  })
-  g.cap(ring, top, 0xb7ad9b)
-}
-
 export const mall: Record<string, Model> = {
   '502010': { exterior: austin },
   '567901': { exterior: travis },
@@ -551,5 +522,6 @@ export const mall: Record<string, Model> = {
   [blanton.michener]: { exterior: museum },
   [chapel.id]: { exterior: austinChapel },
   '590259': { exterior: library },
+  '551631': { exterior: richardson },
   ...Object.fromEntries(portals.map((id) => [id, { exterior: portal }])),
 }
