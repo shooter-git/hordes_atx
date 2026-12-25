@@ -22,7 +22,7 @@ Neither the pictures nor the outlines are in the repository or the build. The li
 
 ## How they are drawn
 
-Trees inside the edge are full trees like the others, with trunks that stop people and cars. Past the range of fine detail the found ones are drawn as light trees of 18 triangles. The country outside is drawn in squares of 320 m, one draw each, out to 900 m on Low and 3,400 m on Ultra, and nobody can walk there.
+Trees inside the edge are full trees like the others, with trunks that stop people and cars. Past the range of fine detail they are drawn as light trees of 18 triangles, and so is the country outside, where nobody can walk. All light trees of a 960 m square go into one draw, or two within 600 m where their trunks show, out to 900 m on Low and 3,400 m on Ultra (`src/farTrees.ts`).
 
 ## Checked against the 2025 aerial
 
