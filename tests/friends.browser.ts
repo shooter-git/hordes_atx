@@ -33,6 +33,10 @@ const calm = (page: Page) => page.evaluate(() => {
   s.zombies = []
   for (const p of Object.values(s.players)) p.hp = 100
 })
+// The city is there and drawn once. With four pages on a slow machine without
+// a graphics card that has taken a phone over three minutes, and longer beside
+// a host who is already playing. Who comes late is for the runs under way.
+const loaded = (page: Page) => page.waitForFunction(() => 'atx' in window, undefined, { timeout: 270_000 })
 const hide = (page: Page, hidden: boolean) => page.evaluate((hidden) => {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
   document.dispatchEvent(new Event('visibilitychange'))
@@ -309,6 +313,7 @@ test('a host who quits to the menu leaves the whole city to their friend, and no
 })
 
 test('names over friends and on the map; down, helped up from a phone, and their things kept', async ({ browser }) => {
+  test.setTimeout(540_000)
   const host = await visit(browser)
   await host.page.locator('#friends').click()
   await host.page.locator('[data-friends=invite]').click()
@@ -316,6 +321,7 @@ test('names over friends and on the map; down, helped up from a phone, and their
   const phone = await visit(browser, '#join=' + code, { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
   await phone.page.locator('[data-friends=join]').tap()
   await expect(host.page.locator('#panel')).toContainText('2 of 4 players')
+  await loaded(phone.page)
   await host.page.locator('#play').click()
   await expect(host.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
   await calm(host.page)
@@ -398,6 +404,7 @@ test('someone who has died sees the victory their friend wins', async ({ browser
 })
 
 test('classes picked with keys and by touch: a medic heals and a mechanic mends, on both pages', async ({ browser }) => {
+  test.setTimeout(540_000)
   // Drawn without a graphics card on GitHub's machines: small pages, unless
   // there are pictures to take, and nothing here waits out a whole repair.
   const host = await visit(browser, '', shots ? { viewport: { width: 1280, height: 720 } } : {})
@@ -424,6 +431,7 @@ test('classes picked with keys and by touch: a medic heals and a mechanic mends,
   await phone.page.locator('#friends-code').fill(code)
   await phone.page.locator('[data-friends=join]').tap()
   await expect(host.page.locator('#panel')).toContainText('2 of 4 players')
+  await loaded(phone.page)
   await host.page.locator('#play').click()
   await expect(host.page.locator('#hud')).toBeVisible({ timeout: 120_000 })
   await calm(host.page)
