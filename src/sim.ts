@@ -15,6 +15,7 @@ import { roost,way as stairWay } from './roost'
 import {isUptown} from './uptownPlan'
 import {isStrip} from './eastAvenuePlan'
 import {isGone,isNow} from './nowPlan'
+import {lobby} from './sportsPlan'
 import {avenueLevel} from './eastAvenueLevel'
 import {atTrailBridge, recoverTrail, spanHeight, trailBarrier} from './butlerPlan'
 import {austonian} from './secondWestPlan'
@@ -774,8 +775,10 @@ export class Simulation extends City{
  private standOnRoofs(){
   const {players,zombies,vehicles:cars,pickups,caches,shots}=this.state
   this.state.shots=shots.filter(a=>!isGone(a.inside))
-  for(const a of [...Object.values(players),...zombies,...pickups,...caches])
+  for(const a of [...Object.values(players),...zombies,...pickups,...caches]){
    if(isGone(a.inside))Object.assign(a,this.free(a.x,a.z,.35),{inside:''})
+   if(a.inside===lobby.id){a.x+=lobby.by[0];a.y+=lobby.by[1];a.z+=lobby.by[2]}
+  }
   for(const a of [...Object.values(players),...zombies]){
    if(a.inside||'vehicle' in a&&a.vehicle)continue
    const room=isNow(a.roof)?this.rooms.get(a.roof):undefined

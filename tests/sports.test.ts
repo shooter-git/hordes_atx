@@ -6,7 +6,7 @@ import { bedCut, inBed } from '../src/creekBeds'
 import { Batch } from '../src/mesh'
 import { createSim } from '../src/sim'
 import { playing } from '../src/sports'
-import { onPlay, pairs, sportPosts, sports, standPlan } from '../src/sportsPlan'
+import { lobby, onPlay, pairs, sportPosts, sports, standPlan } from '../src/sportsPlan'
 import { uptownPlates } from '../src/uptownPlan'
 import type { Point, World } from '../src/world'
 
@@ -107,6 +107,17 @@ test('the lower seats of Myers Stadium are a slope that can be walked', async ()
       y = sim.ground(x + u * Math.cos(turn) - v * Math.sin(turn), z + u * Math.sin(turn) + v * Math.cos(turn))
     assert.ok(Math.abs(y - 45.2) < 0.25, [k, y].join())
   }
+})
+
+test('whoever was saved in the garage lobby moves along with it', async () => {
+  const sim = await createSim(world, ['p'], 'runner'),
+    old = JSON.parse(sim.save())
+  old.roofRevision = 1
+  Object.assign(old.state.players.p, { x: 871.61, y: 42.61, z: -887.91, inside: lobby.id, roof: '' })
+  sim.load(JSON.stringify(old))
+  const room = sim.access.find((r) => r.id === lobby.id)!,
+    { p } = sim.state.players
+  assert.ok(p.inside === lobby.id && Math.hypot(p.x - room.x, p.y - room.y, p.z - room.z) < 0.05, [p.x, p.y, p.z].join())
 })
 
 test('the skate park has its bowl, and nothing grows or stands in the way', async () => {

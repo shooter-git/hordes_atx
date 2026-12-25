@@ -37,6 +37,8 @@ const drawn = data as unknown as {
 }
 export const pairs = (q: readonly number[]): Point[] => Array.from({ length: q.length / 2 }, (_, i) => [q[2 * i], q[2 * i + 1]])
 
+/** The lobby of the garage behind the west stand of Myers Stadium, and how far it moved with its wall. */
+export const lobby = { id: '463679', by: [-5.8, -0.8, -1.46] }
 export const isStand = (id: string) => Object.hasOwn(drawn.frames, id)
 
 /** The press box of House Park in the frame of its stand, and its roof. */
