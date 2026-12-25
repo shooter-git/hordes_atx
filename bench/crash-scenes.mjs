@@ -93,16 +93,17 @@ function cost() {
     const frame = async () => { const t = performance.now(); await beside(${sides.front}); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); return performance.now() - t }
     const middle = (list) => list.sort((a, b) => a - b)[list.length >> 1]
     for (let i = 0; i < 60; i++) await frame()
-    const whole = [], crumpling = [], bent = []
+    const whole = [], first = [], crumpling = [], bent = []
     for (let round = 0; round < 6; round++) {
       for (const o of all) o.dents = undefined
       for (let i = 0; i < 12; i++) await frame()
       for (let i = 0; i < 20; i++) whole.push(await frame())
       for (const o of all) o.dents = [[0, -23, 6, 150 + round, 'wall', 18]]
+      first.push(await frame())
       for (let i = 0; i < 20; i++) crumpling.push(await frame())
       for (let i = 0; i < 90; i++) await frame()
       for (let i = 0; i < 20; i++) bent.push(await frame())
     }
-    return { vehicles: all.map((o) => o.name), ms: { whole: middle(whole).toFixed(2), crumpling: middle(crumpling).toFixed(2), worst: Math.max(...crumpling).toFixed(1), bent: middle(bent).toFixed(2) } }
+    return { vehicles: all.map((o) => o.name), ms: { whole: middle(whole).toFixed(2), crumpling: middle(crumpling).toFixed(2), bent: middle(bent).toFixed(2) }, first: first.map((n) => +n.toFixed(1)), worst: { whole: +Math.max(...whole).toFixed(1), crumpling: +Math.max(...crumpling).toFixed(1), bent: +Math.max(...bent).toFixed(1) } }
   })()`
 }

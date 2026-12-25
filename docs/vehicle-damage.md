@@ -28,7 +28,7 @@ Health lost, or how much it takes to destroy one. The old figures were the same 
 | Shotgun shells | 2 | 8 | 10 | 22 | 5 | 4 |
 | Pipe bomb against it | wrecked | wrecked | wrecked | 67 lost | wrecked | wrecked |
 
-In automatic drives through the city a sedan loses 11 health a minute, down from 31, and 28 while hunting the infected, down from 78.
+In automatic drives through the city, five of nearly two minutes each way, a sedan loses 12 health a minute, down from 34, and 29 while hunting the infected, down from 74. A pickup loses 9, down from 40, and 28 while hunting, down from 63. A bike is as fragile as it was.
 
 - **Crashes** cost by the square of the speed into the wall, as energy does. Along a wall only the part of the speed that goes into it counts. When two vehicles meet, the lighter one takes more.
 - **The nose stops.** A vehicle used to stop only when its middle came near a wall, so its nose went in: over a metre on a sedan, four on a bus. Now the middle of its nose or tail stops it. The corners can still go in, as they could before. A nose that has swung into a wall in a turn is let go, so nobody gets stuck.
@@ -53,7 +53,7 @@ Each struck vehicle gets a cage of 450 weights joined by springs (108 for a bike
 
 - **How deep.** Crash investigators find that lasting crush grows in a straight line with impact speed ([Campbell, SAE 740565](https://saemobilus.sae.org/content/740565)). The game uses such a line. Its slope is our estimate: about half a metre at 35 mph.
 - **How it is drawn.** The cage is a small 3D texture. The shader moves each point of the body, its glass and its shadow with the cage, folds the paint and scuffs it where it was struck. This adds no draws and no download. The driver sees the same bonnet from inside.
-- **What it costs.** On a desktop computer, about 1 ms a frame for the first 0.4 s after a blow and nothing once it is still. Vehicles that come into view already bent are worked out a little at a time. Phones have not been measured.
+- **What it costs.** With a desktop graphics card, three vehicles crumpling at once added 1 to 4 ms a frame for the first 0.4 s after a blow, and nothing once they were still. Vehicles that come into view already bent are worked out a little at a time. Phones have not been measured.
 - **What it leaves out.** Bending does not change how a vehicle drives or what it collides with. Parts do not come off, and lamps keep working.
 - Mending a vehicle beats its dents out as its health comes back.
 
