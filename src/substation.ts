@@ -17,8 +17,8 @@ const steel = 0x9ea5a4,
   // One street photograph of December 2019: greens, with orange, brown and tan.
   pickets = [0x2e4636, 0x3a5a3f, 0x587a4b, 0x7f9a66, 0x2b3d33, 0xb2652f, 0x74492f, 0xa78a63, 0x4c6b45, 0x35503c]
 
-/** A round bar from one point to another. */
-function rod(g: Batch, c: number, [a, b, d]: V, [A, B, D]: V, wide: number) {
+/** A bar from one point to another. */
+export function rod(g: Batch, c: number, [a, b, d]: V, [A, B, D]: V, wide: number) {
   const [x, y, z] = [A - a, B - b, D - d],
     flat = Math.hypot(x, z)
   g.box(c, (a + A) / 2, (b + B) / 2, (d + D) / 2, wide, wide, Math.hypot(flat, y), Math.atan2(x, z), -Math.atan2(y, flat))

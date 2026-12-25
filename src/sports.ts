@@ -8,6 +8,7 @@ import { inBed, pitch } from './creekBeds'
 import { siteFrame } from './siteFrame'
 import { bank } from './stands'
 import { corners, goalBack, pairs, sports } from './sportsPlan'
+import { parkWorks } from './parks'
 import { substation } from './substation'
 import { yard } from './substationPlan'
 
@@ -45,6 +46,12 @@ const surfaces: Record<string, [number[], number]> = {
   water: [[0x27424b], 0.08],
   blue: [[0x505c6e, 0x4d596b], 0.09],
   gravel: [[0xada18d, 0xa79b88, 0xb3a895], 0.079],
+  mulch: [[0x8a6a50, 0x83654c, 0x907056], 0.076],
+  granite: [[0xa8906f, 0xa28b6b, 0xae9675], 0.077],
+  rubber: [[0x3d403f, 0x414443], 0.08],
+  play: [[0x56628f, 0x5a6693], 0.081],
+  leaf: [[0x71906a], 0.081],
+  maze: [[0x86766b, 0x807066], 0.08],
   pit: [[0x7b7870, 0x75726a], 0.1],
 }
 const middle = (q: Point[]): Point => [q.reduce((s, p) => s + p[0], 0) / q.length, q.reduce((s, p) => s + p[1], 0) / q.length]
@@ -402,6 +409,7 @@ const brick = 0x93493a
 function collect() {
   works = new Map()
   file(...middle(yard), (g, ground, near) => substation(g, ground, near, lay))
+  parkWorks(file, lay)
   for (const [kind, ...q] of sports.areas) {
     const p = pairs(q)
     file(...middle(p), (g, ground, near) => lay(g, ground, near, p, kind, kind === 'fairway' ? 0 : 0.004))
