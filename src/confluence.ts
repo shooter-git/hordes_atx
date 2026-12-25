@@ -17,7 +17,8 @@ type Work = (g: Batch, ground: Ground, near: boolean, bare: Ground) => void
 type File = (x: number, z: number, work: Work) => void
 type Lay = (g: Batch, ground: Ground, near: boolean, ring: Point[], kind: string, more?: number) => void
 
-const plank = [0xc3b9a5, 0xbbb19c, 0xcac1ae, 0xb5aa95],
+// Any paler, and the level ones would wear through to asphalt as old lane paint does.
+const plank = [0xa59c8b, 0x9e9584, 0xaaa292, 0x999080],
   board = [0x80705f, 0x776857, 0x8a7a68, 0x6e6051],
   slab = [0xbfb7a8, 0xb9b1a2],
   stone = [0xb59a72, 0xa98d66, 0xbfa67e, 0x9c835e, 0xb39c79],
@@ -351,7 +352,7 @@ function canopyWalk(g: Batch, near: boolean, from: number, to: number) {
   for (let k = from * m; k < to * m; k++) {
     const [a, b] = [k / m, Math.min(n - 1.0001, (k + 1) / m)]
     for (const [y, deep, grow] of [[canopyFloor, 0.4, 0], [canopyRoof, 0.3, 0.35]]) {
-      g.quad(at(a, -1, y, grow), at(a, 1, y, grow), at(b, 1, y, grow), at(b, -1, y, grow), concrete)
+      g.quad(at(a, -1, y, grow), at(a, 1, y, grow), at(b, 1, y, grow), at(b, -1, y, grow), 0xa9a79f)
       g.quad(at(a, 1, y - deep, grow), at(a, -1, y - deep, grow), at(b, -1, y - deep, grow), at(b, 1, y - deep, grow), 0xb2afa6, 1, 1, 0.8)
       g.quad(at(a, 1, y - deep, grow), at(b, 1, y - deep, grow), at(b, 1, y, grow), at(a, 1, y, grow), concrete, 1, 1, 0.9)
       g.quad(at(b, -1, y - deep, grow), at(a, -1, y - deep, grow), at(a, -1, y, grow), at(b, -1, y, grow), concrete, 1, 1, 0.9)

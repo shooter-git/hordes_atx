@@ -19,7 +19,13 @@ const stone = 0xd8cdb8,
   slate = 0x2b3236,
   joint = 0x8f8674,
   granite = 0x55524f
-const roll = (k: string) => (hash(k) % 1000) / 1000
+/** A number from 0 to 1 for a name. Names that differ in one letter must not come out alike. */
+const roll = (k: string) => {
+  let h = hash(k)
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d)
+  h = Math.imul(h ^ (h >>> 12), 0x297a2d39)
+  return ((h ^ (h >>> 15)) >>> 0) / 2 ** 32
+}
 const at = (d: number, t: number, y: number): V => {
   const [x, z] = place(d, t)
   return [x, y, z]
@@ -250,24 +256,25 @@ function basin(file: File) {
     }
     // The column in the middle, ragged at its edge, then the spray that falls
     // round it: dense and close above, thin and wide below.
-    const m = near ? 11 : 6,
-      rows = near ? 14 : 6,
+    const m = near ? 12 : 6,
+      rows = near ? 18 : 7,
       core = (i: number, j: number): V => {
         const h = i / rows,
           a = (j * 2 * Math.PI) / m + i * 0.35,
-          R = (0.2 + 0.62 * Math.sin(Math.PI * Math.min(1, h * 0.75 + 0.16)) ** 2) * (h > 0.99 ? 0.05 : 0.72 + 0.56 * roll(`core/${i}/${j % m}`))
-        return [x + R * Math.cos(a), rim + jet * h, z + R * Math.sin(a)]
+          R = i === rows ? 0.03 : (0.24 + 0.85 * Math.sin(Math.PI * h ** 0.8)) * (0.6 + 0.75 * roll(`core/${i}/${j % m}`))
+        return [x + R * Math.cos(a), rim + jet * (h - (i === rows ? 0 : 0.03 * roll(`rag/${i}/${j % m}`) * Math.min(1, i))), z + R * Math.sin(a)]
       }
     for (let i = 0; i < rows; i++)
       for (let j = 0; j < m; j++) g.quad(core(i, j + 1), core(i, j), core(i + 1, j), core(i + 1, j + 1), [0xf4f8f8, 0xe6eeef, 0xdbe6e8][hash(`${i}|${j}`) % 3])
-    for (let k = 0; k < (near ? 620 : 110); k++) {
+    for (let k = 0; k < (near ? 900 : 130); k++) {
       const id = `spray/${k}`,
-        h = roll(id) ** 1.15,
-        wide = 0.5 + 2.5 * (1 - h) ** 0.75,
-        R = wide * roll(id + 'r') ** 0.8,
-        y = rim + 0.1 + jet * (1.02 - 0.03 * R) * h,
-        l = 0.35 + 1.1 * roll(id + 'l')
-      streak(roll(id + 'a') * 6.283, R, Math.max(rim, y - l), y, (near ? 0.035 : 0.09) + 0.05 * roll(id + 's') * (1.3 - R / 3), [0xf6fafa, 0xe4eeee, 0xd4e2e3][k % 3], -0.08)
+        h = roll(id) ** 0.9,
+        wide = 0.35 + 3 * (1 - h) ** 0.6,
+        out = roll(id + 'r') ** 0.75,
+        R = wide * out,
+        y = rim + 0.1 + jet * h * (1 - 0.12 * out * out),
+        l = 0.25 + 1.2 * roll(id + 'l') * (1 - 0.5 * out)
+      streak(roll(id + 'a') * 6.283, R, Math.max(rim, y - l), y, ((near ? 0.05 : 0.13) + 0.07 * roll(id + 's')) * (1.25 - 0.6 * out), [0xf6fafa, 0xe4eeee, 0xd4e2e3][k % 3], -0.1)
     }
   })
 }
@@ -340,8 +347,8 @@ export function library({ g, near }: Stage) {
         else g.quad(at(e, t, y), at(e, U, y), at(e, U, Y), at(e, t, Y), tint(stone, 0.86))
     }
     if (near && s > 0) {
-      lettering(f, 'THE LYNDON BAINES JOHNSON', 6.6, top + 3.35, 0.5, 0.36, 0x4a453d)
-      lettering(f, 'LIBRARY AND MUSEUM', 6.6, top + 2.8, 0.52, 0.36, 0x4a453d)
+      lettering(f, 'THE LYNDON BAINES JOHNSON', 6.6, top + 3.35, 0.52, 0.36, 0x3d3932, undefined, 0.52)
+      lettering(f, 'LIBRARY AND MUSEUM', 6.6, top + 2.8, 0.55, 0.36, 0x3d3932, undefined, 0.52)
     }
     // Dark glass between the wall and the storey above.
     skin(f, 'plain', slate, 0, f.length, crown, overhang + 2, -0.3)
@@ -466,8 +473,8 @@ export function richardson(s: Stage) {
     }
     // The school's name on the band, towards the library.
     if (near && L > 60 && f.at(0, 0, 1)[0] < f.at(0, 0, 0)[0]) {
-      lettering(f, 'LYNDON B. JOHNSON', L * 0.5, (d + e) / 2 + 0.24, 0.04, 0.3, 0x5a554b)
-      lettering(f, 'SCHOOL OF PUBLIC AFFAIRS', L * 0.5, (d + e) / 2 - 0.24, 0.04, 0.3, 0x5a554b)
+      lettering(f, 'LYNDON B. JOHNSON', L * 0.5, (d + e) / 2 + 0.24, 0.04, 0.3, 0x46423a, undefined, 0.52)
+      lettering(f, 'SCHOOL OF PUBLIC AFFAIRS', L * 0.5, (d + e) / 2 - 0.24, 0.04, 0.3, 0x46423a, undefined, 0.52)
     }
     pane(f, 0x232d31, 0, L, lo - 0.3, e, -1.2, Math.max(1, Math.round(L / 1.9)), 0, 5300 + i)
     ceilingOf(f, 0, L, e, -1.2, 0)
