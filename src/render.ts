@@ -36,6 +36,7 @@ import { studio } from './propArt'
 import { paintingShops } from './shopAtlas'
 import { slices } from './slices'
 import { uploader } from './upload'
+import { lampDecay, patchLamp } from './wornLamp'
 import { SteadyLights } from './steadyLights'
 import { Effects } from './effects'
 import { RoomCache } from './roomCache'
@@ -158,6 +159,7 @@ export class GameView {
   constructor(sim: Simulation, city?: Downtown) {
     const r = this.renderer
     patchHaze()
+    patchLamp()
     this.city = city ?? new Downtown(sim)
     this.scene.add(
       this.city,
@@ -193,7 +195,7 @@ export class GameView {
     dome(this.sky.material)
     this.headlamp.position.set(-0.14, 0.34, -1.59)
     this.headlamp.distance = 26
-    this.headlamp.decay = 1.32
+    this.headlamp.decay = lampDecay
     r.toneMapping = T.ACESFilmicToneMapping
     r.toneMappingExposure = exposure
     r.shadowMap.type = T.PCFShadowMap

@@ -1,6 +1,7 @@
 import { cast, portraits, portraitStrength, faceColor } from './complexion'
 import { outfit } from './garments'
 import { atlasU, atlasV } from './surface'
+import { bodily } from './wornLamp'
 import * as T from 'three'
 
 // The fourth animation channel was unused. Pack the signed unit vector in
@@ -179,12 +180,12 @@ export class ActorLight {
   }
 
   sculpt(mat: T.MeshStandardMaterial) {
-    mat.customProgramCacheKey = () => 'infected-sculpt-v1'
+    mat.customProgramCacheKey = () => 'infected-sculpt-v2'
     mat.onBeforeCompile = (s) => {
       s.uniforms.actorLamps = this.lamps
       s.uniforms.actorNight = this.night
       s.fragmentShader =
-        'uniform sampler2D actorLamps;uniform float actorNight;\n' +
+        bodily + 'uniform sampler2D actorLamps;uniform float actorNight;\n' +
         s.fragmentShader
           .replace('#include <color_fragment>', dyed)
           .replace('#include <roughnessmap_fragment>', sheetRoughness)
@@ -202,12 +203,12 @@ export class ActorLight {
       pants: T.Color[]
     }
   ) {
-    mat.customProgramCacheKey = () => (animation ? 'infected-crowd-v2' : 'infected-near-v2')
+    mat.customProgramCacheKey = () => (animation ? 'infected-crowd-v3' : 'infected-near-v3')
     mat.onBeforeCompile = (s) => {
       s.uniforms.actorLamps = this.lamps
       s.uniforms.actorNight = this.night
       s.fragmentShader =
-        'uniform sampler2D actorLamps;uniform float actorNight;\n' +
+        bodily + 'uniform sampler2D actorLamps;uniform float actorNight;\n' +
         s.fragmentShader.replace('#include <opaque_fragment>', nightLight)
       s.uniforms.portraits = portraits
       s.uniforms.portraitStrength = portraitStrength
