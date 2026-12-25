@@ -179,6 +179,15 @@ export function overCreek(x: number, z: number, beyond = 0) {
     return d > c.left - beyond && d < c.right + beyond && s > c.start(d) - 0.6 && s < c.stop(d) + 0.6 && c.bridged
   })
 }
+/** On the raised part of a street, or close beside it: no tree grows up through it, no old kerb runs down there. */
+export function byRaised(x: number, z: number, beyond = 0) {
+  return beside(x, z).some((c) => {
+    const s = c.along(x, z),
+      d = c.across(x, z),
+      wall = c.walls[d < (c.left + c.right) / 2 ? 0 : 1]
+    return !!wall && s > wall[0] && s < wall[1] && d > c.left - beyond && d < c.right + beyond
+  })
+}
 /** The street whose raised side a place is on or beside. */
 function sideOf(c: CreekStreet, x: number, z: number) {
   const s = c.along(x, z),

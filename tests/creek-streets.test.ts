@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { City } from '../src/city'
 import { createSim } from '../src/sim'
-import { creekStreet, creekStreetBarrier, creekStreets, hangs, keepOn, overCreek, walksBeside } from '../src/creekStreets'
+import { byRaised, creekStreet, creekStreetBarrier, creekStreets, hangs, keepOn, overCreek, walksBeside } from '../src/creekStreets'
 import { creekSoil } from '../src/creekStreetBridges'
 import { creekWays } from '../src/creekWay'
 import type { World } from '../src/world'
@@ -71,6 +71,8 @@ test('Paving, walks, trees and lamps keep off the bridges', () => {
   assert.ok(hangs([c.at(s, c.right - 1), c.at(s, c.right + 1), c.at(s + 1, c.right + 1)]))
   assert.ok(!hangs([c.at(s, c.right + 3), c.at(s, c.right + 5), c.at(s + 1, c.right + 5)]))
   assert.ok(overCreek(...c.at(s, c.right + 1), 2) && !overCreek(...c.at(c.from + 1, 0), 2))
+  // A tree stands neither on the raised street nor does a kerb run down beside it.
+  assert.ok(byRaised(...c.at(s, c.right - 1)) && !byRaised(...c.at(s, c.right + 2)) && byRaised(...c.at(s, c.right + 2), 4))
   // A walk along the bridge loses that stretch; the creek trail under it stays whole.
   const along = { p: [c.at(c.from - 30, c.right - 1), c.at(c.to + 30, c.right - 1)], w: 1.5 }
   const parts = walksBeside(along as never)

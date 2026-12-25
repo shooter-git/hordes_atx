@@ -130,7 +130,7 @@ import {crossesLanding,latticePaving,latticeClearance,replacesLattice} from './l
 import {butlerJoin, riverDisplay} from './riverSurface'
 import {riverFor} from './riverPlan'
 import { creekPatches, creekSoil, creekStreetBridges, refineCreek } from './creekStreetBridges'
-import { byCreekStreet, keepOn, overCreek, walksBeside } from './creekStreets'
+import { byCreekStreet, byRaised, keepOn, overCreek, walksBeside } from './creekStreets'
 import { shoalCrossings } from './shoalBridges'
 import { shoalDeck } from './shoalSpans'
 import { byLamar, isLamarSpan, isLamarWalk, lamarGrade } from './lamarPlan'
@@ -906,7 +906,7 @@ export class Downtown extends T.Group {
       const p=policePoint(u,v)
       cell(p).trees.push([...p,h,r,0])
     }
-    for (const t of w.trees ?? []) if (!(freeway && onFreeway(t[0], t[1])) && !(courts && clearedByCourts(t)) && keepCityTree(t) && !replacedTree(t) && !(spans && overCreek(t[0], t[1])) && !latticeClearance(t[0],t[1],4)) {
+    for (const t of w.trees ?? []) if (!(freeway && onFreeway(t[0], t[1])) && !(courts && clearedByCourts(t)) && keepCityTree(t) && !replacedTree(t) && !(spans && (overCreek(t[0], t[1]) || byRaised(t[0], t[1]))) && !latticeClearance(t[0],t[1],4)) {
       const place=treeSize(t)
       // Separate surveyed tree centres from the gallery and end wall.
       if(place[0]> -750 && place[0]< -674 && place[1]>18 && place[1]<70){

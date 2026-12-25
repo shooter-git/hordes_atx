@@ -88,7 +88,7 @@ function draw(g: Batch, c: CreekStreet, taken: (x: number, z: number) => boolean
         bar(g, at(a, edge - out * 0.17, -c.clear / 2 - 0.9), at(b, edge - out * 0.17, -c.clear / 2 - 0.9), 0.34, c.clear + 1.9, cast)
       const inner = (s: number) => c.middle(s) + out * (c.kerb + 0.35),
         width = (edge - (inner(a) + inner(b)) / 2) * out
-      if (width < 0.5 || !c.rails[side] || taken(...c.at(m, (edge + inner(m)) / 2))) continue
+      if (width < 0.5 || !wall || b < wall[0] || a > wall[1] || !c.rails[side] || taken(...c.at(m, (edge + inner(m)) / 2))) continue
       bar(g, at(a, (edge + inner(a)) / 2, 0.03), at(b, (edge + inner(b)) / 2, 0.03), width, 0.23, walk)
     }
   }

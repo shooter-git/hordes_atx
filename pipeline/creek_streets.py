@@ -11,6 +11,7 @@ src/data/creekStreets.json.
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -241,5 +242,7 @@ if __name__ == "__main__":
         off = float(np.dot(np.subtract(other["o"], r["o"]), [r["u"][1], -r["u"][0]]))
         r["edge"][off > 0], r["rails"][off > 0] = round(off / 2 + (0.4 if off > 0 else -0.4), 1), 0
     out += [ramps(r, side) for r in rows if "ramps" in r for side in (-1, 1)]
-    (root / "src/data/creekStreets.json").write_text(json.dumps(out, separators=(",", ":")) + "\n")
+    # Minus nought is nought.
+    text = re.sub(r"-0\.0(?=[,\]])", "0.0", json.dumps(out, separators=(",", ":")))
+    (root / "src/data/creekStreets.json").write_text(text + "\n")
     print(len(out), "streets")
