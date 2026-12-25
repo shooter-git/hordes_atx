@@ -31,7 +31,10 @@ function nearest(meshes: T.Mesh[]) {
   for (const mesh of meshes) {
     const g = mesh.geometry
     const position = g.attributes.position as T.BufferAttribute
-    if (!still.equals(mesh.matrixWorld) || !g.index || !(mesh.material instanceof T.Material) || !position.array) {
+    // A phone lets go of vertices nobody should ask for again (src/memory.ts).
+    // Resting a few centimetres off beats losing the whole frame.
+    if (!position.array) continue
+    if (!still.equals(mesh.matrixWorld) || !g.index || !(mesh.material instanceof T.Material)) {
       for (const hit of probe.intersectObject(mesh, false)) {
         if (hit.distance >= best || !hit.face) continue
         normal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld)

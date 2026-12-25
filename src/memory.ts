@@ -2,8 +2,8 @@
 // copy. On a desktop that costs nothing visible. A phone's browser closes a
 // page that holds too much, and inside All the Spaces the app measures a
 // creation's script memory: there those copies are most of it. This drops the copies the game never reads again, as soon as each batch is built:
-// - road and walk batches keep only their positions and indices, which
-//   vehicles settling on them and curb heights read; facades stay whole, for the effects' rays;
+// - road and walk batches and the freeway's decks keep only their positions and
+//   indices, which vehicles settling on them and curb heights read; facades stay whole, for the effects' rays;
 // - terrain tiles go the other way: only those near enough to be drawn are on
 //   the graphics card, and leave it again when the player has moved on;
 // - big decoration batches are split for street culling first, which reads the
@@ -35,11 +35,13 @@ type Kept = { buffer?: WebGLBuffer; firsts: Map<number, Float32Array> }
 
 const read = new Set<T.Material>([asphalt, concrete, earth, facade])
 const ground = new Set<T.Material>([asphalt, concrete, earth])
+// What things rest on. The decks share their material with walls and columns.
+const floor = (o: T.Mesh) => !!o.userData.deck || (o.material instanceof T.Material && ground.has(o.material))
 const everything = { visible: () => true } as unknown as StreetVisibility
 
 function droppable(o: T.Object3D): o is T.Mesh {
   if (!(o instanceof T.Mesh) || o instanceof T.InstancedMesh || o instanceof T.SkinnedMesh) return false
-  if ([o.material].flat().some((m) => read.has(m)) || o.name === countyGarage) return false
+  if ([o.material].flat().some((m) => read.has(m)) || floor(o) || o.name === countyGarage) return false
   const g = o.geometry
   if (g instanceof T.InstancedBufferGeometry || g.userData.fine || o.userData.fine) return false
   if (Object.keys(g.morphAttributes).length) return false
@@ -80,7 +82,7 @@ export function lighten(view: GameView) {
       if (o instanceof T.Mesh && !(o instanceof T.InstancedMesh)) {
         groundOnly(o)
         // A block left behind is never drawn again.
-        if (drop || read.has(o.material)) o.geometry.addEventListener('dispose', gone)
+        if (drop || read.has(o.material) || floor(o)) o.geometry.addEventListener('dispose', gone)
       }
       if (!drop || kept.has(o.geometry)) continue
       const g = o.geometry
@@ -116,7 +118,7 @@ export function lighten(view: GameView) {
   // Ground: only positions and indices are read again (src/settle.ts, src/paving.ts).
   function groundOnly(o: T.Mesh) {
     const g = o.geometry
-    if (kept.has(g) || !(o.material instanceof T.Material) || !ground.has(o.material)) return
+    if (kept.has(g) || !floor(o)) return
     if (Object.values(g.attributes).some((a) => !(a instanceof T.BufferAttribute) || a.usage !== T.StaticDrawUsage)) return
     if (!g.boundingSphere) g.computeBoundingSphere()
     if (!g.boundingBox) g.computeBoundingBox()
