@@ -82,7 +82,7 @@ STANDS = {
 # from the middle of the pitch, which has the track round it.
 MYERS = (956, -875)
 TRACK = 45.2
-BANK = [19, 45.6, 50.8, [(78.7, 50.5), (-62, 51), (-77, 48.5), (-95, 33)], [(80, 65.5), (-62, 65.5), (-82, 60), (-99, 43)]]
+BANK = [19, 45.2, 50.8, [(78.7, 50.5), (-62, 51), (-77, 48.5), (-95, 33)], [(80, 65.5), (-62, 65.5), (-82, 60), (-99, 43)]]
 # The garage behind the west stand, without the stand.
 GARAGE = "463679"
 
@@ -177,8 +177,8 @@ def main():
         p = sh.Point(x, z)
         if slope.contains(p):
             q, r = front.distance(p), crest.distance(p)
-            # The slope starts behind the front wall, or it would lift the track.
-            return TRACK if q < 3 else foot + (head - foot) * q / (q + r), 1
+            # The slope starts a step behind the front, or it would lift the track.
+            return foot + (head - foot) * max(0, q - 1.2) / (q + r - 1.2), 1
         d = infield.distance(p)
         if d < 6 and slope.distance(p) > d:
             return TRACK, 1 - d / 6

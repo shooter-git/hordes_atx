@@ -89,7 +89,7 @@ test('the lower seats of Myers Stadium are a slope that can be walked', async ()
   const p = pairs(sports.bank.slice(1)),
     [a, b] = [0, 4].map((k): Point => [(p[k][0] + p[k + 1][0]) / 2, (p[k][1] + p[k + 1][1]) / 2])
   let last = sim.ground(...a)
-  assert.ok(Math.abs(last - 45.6) < 0.4, String(last))
+  assert.ok(Math.abs(last - 45.2) < 0.2, String(last))
   for (let t = 0; t <= 1; t += 0.05) {
     const [x, z] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
     assert.ok(!sim.blocked(x, z, 0.35), [x, z].join())

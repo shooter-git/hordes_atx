@@ -4,7 +4,7 @@ import type { Ground } from './lavacaDetails'
 import { hash, type Batch, type V } from './mesh'
 import { capitals } from './capitals'
 import { drape } from './eastAvenueGround'
-import { inBed } from './creekBeds'
+import { inBed, pitch } from './creekBeds'
 import { siteFrame } from './siteFrame'
 import { bank } from './stands'
 import { corners, goalBack, pairs, sports } from './sportsPlan'
@@ -45,18 +45,28 @@ const surfaces: Record<string, [number[], number]> = {
 }
 const middle = (q: Point[]): Point => [q.reduce((s, p) => s + p[0], 0) / q.length, q.reduce((s, p) => s + p[1], 0) / q.length]
 
+/** The ground as it is drawn: in a bed, two flat triangles to every 2.5 m. */
+const drawn = (ground: Ground) => (x: number, z: number) => {
+  if (!inBed(x, z)) return ground(x, z)
+  const [a, b] = [Math.floor(x / pitch) * pitch, Math.floor(z / pitch) * pitch],
+    [s, t] = [(x - a) / pitch, (z - b) / pitch],
+    [p, q] = [ground(a, b + pitch), ground(a + pitch, b)]
+  if (s + t < 1) return ground(a, b) * (1 - s - t) + q * s + p * t
+  return ground(a + pitch, b + pitch) * (s + t - 1) + p * (1 - s) + q * (1 - t)
+}
 /** Lay an outline on the ground, cut where the ground bends. */
 function lay(g: Batch, ground: Ground, near: boolean, ring: Point[], kind: string, more = 0) {
   const [colours, up] = surfaces[kind],
     // Far off the ground itself is drawn more coarsely.
     lift = up + more + (near ? 0 : 0.16)
-  const seen = new Map<string, number>()
+  const seen = new Map<string, number>(),
+    height = drawn(ground)
   const put = ([x, z]: Point) => {
     const k = x.toFixed(2) + ',' + z.toFixed(2)
     let i = seen.get(k)
     if (i === undefined) {
       seen.set(k, (i = g.pos.length / 3))
-      g.vertex(x, ground(x, z) + lift, z, colours[hash(`${Math.round(x / 7)}/${Math.round(z / 7)}`) % colours.length])
+      g.vertex(x, height(x, z) + lift, z, colours[hash(`${Math.round(x / 7)}/${Math.round(z / 7)}`) % colours.length])
     }
     return i
   }
@@ -66,7 +76,7 @@ function lay(g: Batch, ground: Ground, near: boolean, ring: Point[], kind: strin
       turn = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
     if (Math.abs(turn) < 1e-6) continue
     for (const q of drape(turn < 0 ? [a, b, c] : [a, c, b], 10))
-      for (const r of near && inBed(...middle(q)) ? drape(q, 2.5) : [q]) {
+      for (const r of near && inBed(...middle(q)) ? drape(q, pitch) : [q]) {
         const k = r.map(put)
         for (let n = 2; n < k.length; n++) if (k[0] !== k[n - 1] && k[n - 1] !== k[n] && k[n] !== k[0]) g.idx.push(k[0], k[n - 1], k[n])
       }
@@ -75,7 +85,8 @@ function lay(g: Batch, ground: Ground, near: boolean, ring: Point[], kind: strin
 
 type Frame = ReturnType<typeof siteFrame>
 /** Paint and fixtures in the frame of one pitch: u along it, v across. */
-function marker(g: Batch, ground: Ground, f: Frame, lift = 0.11) {
+function marker(g: Batch, soil: Ground, f: Frame, lift = 0.11) {
+  const ground = drawn(soil)
   const at = (u: number, v: number, h = lift): V => {
     const [x, z] = f.point(u, v)
     return [x, ground(x, z) + h, z]
@@ -86,7 +97,7 @@ function marker(g: Batch, ground: Ground, f: Frame, lift = 0.11) {
       [a, b] = [((U - u) / l) * wide, ((V - v) / l) * wide],
       ring = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([s, t]) => f.point((s < 0 ? u : U) + a * over * s - (b * t) / 2, (s < 0 ? v : V) + b * over * s + (a * t) / 2))
     for (const q of drape(ring, 10))
-      for (const r of inBed(...middle(q)) ? drape(q, 2.5) : [q]) {
+      for (const r of inBed(...middle(q)) ? drape(q, pitch) : [q]) {
         const start = g.pos.length / 3
         for (const [x, z] of r) g.vertex(x, ground(x, z) + lift, z, c)
         for (let n = 2; n < r.length; n++) g.idx.push(start, start + n - 1, start + n)

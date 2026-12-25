@@ -143,8 +143,9 @@ function laySheets(row: Lot, x: number, z: number, walk: Batch, parking: Batch, 
       // The terrain bends along these lines, and more finely where refined.
       for (const q of drape(ring, 10))
         for (const r of finer(middle(q, 0), middle(q, 1)) ? drape(q, pitch) : [q]) {
-          // The skate bowl was taken for a pool.
-          if (straddles(r) || (kind === 3 && onPlay(middle(r, 0), middle(r, 1)))) continue
+          // The skate bowl was taken for a pool, and its slab lies too steep to cover old paving.
+          const at = [middle(r, 0), middle(r, 1)] as const
+          if (straddles(r) || ((kind === 3 || inBed(...at)) && onPlay(...at))) continue
           const k = r.map(put)
           for (let n = 2; n < k.length; n++) if (k[0] !== k[n - 1] && k[n - 1] !== k[n] && k[n] !== k[0]) g.idx.push(k[0], k[n - 1], k[n])
         }
