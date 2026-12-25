@@ -39,7 +39,7 @@ test('everything draws near and far without broken numbers, and stays light', ()
   for (const [i, j] of cells())
     for (const close of [true, false]) {
       const g = new Batch()
-      playing(i * 240 + 1, j * 240 + 1, g, city.ground, close)
+      playing(i * 240 + 1, j * 240 + 1, g, city.ground, close, city.ground)
       assert.ok(g.pos.every(Number.isFinite) && g.idx.every((k) => k < g.pos.length / 3), [i, j].join())
       const n = g.idx.length / 3
       if (close) {
@@ -53,7 +53,7 @@ test('everything draws near and far without broken numbers, and stays light', ()
 test('turf and courts lie on the ground, not under it', () => {
   for (const [i, j] of cells()) {
     const g = new Batch()
-    playing(i * 240 + 1, j * 240 + 1, g, city.ground, true)
+    playing(i * 240 + 1, j * 240 + 1, g, city.ground, true, city.ground)
     for (let k = 0; k < g.idx.length; k += 3) {
       const [a, b, c] = [0, 1, 2].map((n) => g.idx[k + n] * 3),
         x = (g.pos[a] + g.pos[b] + g.pos[c]) / 3,

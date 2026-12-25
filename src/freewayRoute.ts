@@ -4,6 +4,8 @@ import { freewayStops } from './freewayWalk'
 import { creekWays } from './creekWay'
 import { byLamar, lamarWay } from './lamarPlan'
 import { yardWay } from './substationPlan'
+import { confluenceDeck } from './confluencePlan'
+import { confluenceWay } from './confluenceRoute'
 
 // The way round for the infected. Everywhere else they walk straight at what
 // they hunt. At I-35 a straight line can end at a retaining wall or under the
@@ -124,7 +126,12 @@ function field(goal: number) {
 }
 
 export function freewayRoutes(world: Footing) {
-  const creeks = creekWays((x, z, level) => world.ground(x, z, level ?? 0))
+  // The creek's bed under a street, also where a walk of the Confluence runs above it.
+  const creeks = creekWays((x, z, level = 0) => {
+    const y = world.ground(x, z, level),
+      walk = confluenceDeck(x, z, level)
+    return walk !== undefined && Math.abs(walk - y) < 0.01 ? world.ground(x, z, walk - 1.2) : y
+  })
   const seen = new Map<number, boolean>()
   const straight = (a: number, b: number) => {
     const k = a * 65536 + b
@@ -169,7 +176,7 @@ export function freewayRoutes(world: Footing) {
   /** The next corner to walk to, or nothing when the straight line serves. */
   return (m: Place, target: Place): [number, number] | undefined => {
     if (byLamar(m.x, m.z)) return lamarWay(m, target)
-    const round = creeks(m, target) ?? yardWay(m, target)
+    const round = confluenceWay(m, target, world) ?? creeks(m, target) ?? yardWay(m, target)
     if (round) return round
     if (Math.min(m.x, target.x) > 1700 || Math.max(m.x, target.x) < 100) return
     if (Math.min(m.z, target.z) > 3260 || Math.max(m.z, target.z) < -1540) return
