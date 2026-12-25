@@ -45,6 +45,10 @@ Hits to a slack lung only bruise it. The head takes 1.8 times the damage.
 | Lash | 0.74 s, microphone round its head | 14 at 3.2 m | Step back |
 | Clutch | 0.5 s, both arms out | 11 at 1.7 m | Don't corner it by hand |
 
+He swings at who he can reach, and runs from anybody further off. His shriek
+throws you just past his reach, so what follows it is him leaving, unless you go
+after him or he has nowhere to run.
+
 It dies two ways: deflating to its knees on one long flat note, or, caught
 mid-call, bursting.
 

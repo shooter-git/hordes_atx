@@ -99,6 +99,23 @@ test('its close shriek throws you back and hurts nothing; cornered, it fights', 
   assert.ok(p.hp < 100 && p.hp >= 100 - howlerTune.lash.hit - howlerTune.clutch.hit)
 })
 
+test('having thrown you out of its reach it runs, and does not lash at the air', async () => {
+  for (const d of [2, 2.5, 3]) {
+    const { sim, p } = await setup()
+    const m = sim.spawn({ x: 0, y: 4, z: 100 - d }, '', 'howler')
+    let was = '', shrieked = false
+    for (let i = 0; i < 60 * 12; i++) {
+      p.hp = 100
+      sim.step({ one: { yaw: Math.atan2(m.x - p.x, p.z - m.z) } })
+      const now = doing(m), away = Math.hypot(p.x - m.x, p.z - m.z)
+      if (now === 'shriek') shrieked = true
+      if (now !== was && (now === 'lash' || now === 'clutch')) assert.ok(away < howlerTune.lash.reach, `from ${d} m it swung at ${away.toFixed(2)} m`)
+      was = now
+    }
+    assert.ok(shrieked, `no shriek from ${d} m`)
+  }
+})
+
 test('losing you, it sends them where you were; and it keeps its distance', async () => {
   const { p, run, add } = await setup()
   const m = add(0, 74),

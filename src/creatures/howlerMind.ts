@@ -332,9 +332,8 @@ function keep(a: Arena, m: Zombie, t: Mark) {
     begin(b, howlerMoves, 'shriek', t.p.id)
     return a.cue('howler-gasp', { x: m.x, y: m.y + 1.6, z: m.z, id: m.id })
   }
-  if (t.d < k.cornered || (n.pinned ?? 0) > 0.6) {
-    if (t.d < k.lash.reach + 0.6) return strike(a, m, t)
-  }
+  // It swings at who it can reach and runs from the rest, unless it has nowhere to go.
+  if (t.d < k.lash.reach + ((n.pinned ?? 0) > 0.6 ? 0.6 : -0.2)) return strike(a, m, t)
   if (t.d < k.keep[0]) {
     // Off, behind whoever is nearest; and if it can't, it has to turn round.
     const near = a.crowd(m.x, m.z, 22).filter((o) => o !== m && flat(o, t.at) > 4)
