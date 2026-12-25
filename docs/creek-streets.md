@@ -11,6 +11,7 @@ Thirty streets cross Waller, Shoal and West Bouldin Creek on low bridges. The 10
 - `src/creekStreets.ts` holds the levels, walls and rules for movement, from `src/data/creekStreets.json` (15 KB).
 - `src/creekStreetBridges.ts` draws the bridges. The street renderer lays its usual asphalt, kerbs and paint.
 - `src/creekWay.ts` finds the way round for the infected.
+- [West Fifteenth's viaduct](fifteenth-viaduct.md) over Shoal Creek and Lamar came later and uses the same code.
 
 ## Where it comes from
 
@@ -31,5 +32,5 @@ At East Twenty-fourth half of the bridge was closed for work in the 2025 aerial.
 
 ## Still open
 
-- West Fifteenth crosses over North Lamar on a viaduct, and East Second is mapped over Waller Creek where there is no bridge. Both are pieces of their own.
+- East Second is mapped over Waller Creek where there is no bridge. It is a piece of its own.
 - The railway beside East Fourth is not there yet.

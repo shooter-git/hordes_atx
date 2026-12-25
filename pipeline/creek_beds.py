@@ -35,6 +35,8 @@ foot = 1200 / 3937
 X0, Z0, W, H = -2000, -1800, 2900, 4100
 # Of the game's lake, and a little over.
 LAKE = 0.08
+# How far the survey goes to each side of a street on an embankment.
+BANK = 44
 agent = {"User-Agent": "open-data-reader"}
 CONTOURS = "https://services.arcgis.com/0L95CJ0VTaxqcmED/arcgis/rest/services/ELEVATION_contours_2021/FeatureServer/0/query"
 # West Bouldin Creek, which the first map left out: © OpenStreetMap contributors.
@@ -274,15 +276,24 @@ def across(q, x, z):
     return np.where(ok, d, np.nan).reshape(x.shape), i.reshape(x.shape)
 
 
-def surface(raw, data, lines):
-    """The ground along the creeks as the two surveys have it, and where decks stood."""
+def beside(lines):
+    """Metres from the nearest of some lines."""
     im = Image.new("1", (W, H))
     pen = ImageDraw.Draw(im)
     for c in lines:
         pen.line([(x - X0, z - Z0) for x, z in c], fill=1)
-    near = nd.distance_transform_edt(~np.asarray(im)) < 40
+    return nd.distance_transform_edt(~np.asarray(im))
+
+
+def surface(raw, data, lines, banks):
+    """The ground along the creeks as the two surveys have it, and where decks stood."""
+    creek = beside(lines)
+    near = (creek < 40) | (beside(banks) < 60)
     low, deck = flight(raw, root / ".cache/creek-flight.npz")
-    new = contours(data / "contours21", near)
+    # Along the banks of a viaduct nothing has changed, and the contours have
+    # no line where its deck begins.
+    late = (creek < 40) & ((creek < 20) | (beside(banks) >= 60))
+    new = contours(data / "contours21", late)
     holes = low > 900
     old = fill(low, holes, near)
     new = np.where(np.isfinite(new), new, old)
@@ -309,7 +320,7 @@ def main():
         fetch(args.data, game["lines"])
     kept = root / ".cache/creek-surface.npz"
     if args.fetch or not kept.exists():
-        y, near = surface(args.raw, args.data, game["lines"])
+        y, near = surface(args.raw, args.data, game["lines"], game["banks"])
         np.savez_compressed(kept, y=y.astype("f4"))
     y = np.load(kept)["y"].astype(float)
     lines = chains(game["lines"])
@@ -362,7 +373,26 @@ def main():
     firm = ((kind & 4) > 0) & ~under | ((kind & 24) > 0)
     far = lambda m: nd.distance_transform_edt(~m) * 2.5
     ease = np.clip((26 - away) / 12, 0, 1) * np.clip(far(lane) / 2.5, 0, 1) * np.clip(far(firm) / 5, 0, 1)
-    cut = np.clip(np.nan_to_num((real - have) * ease), -8, 1.2)
+    # Neither flight saw how the ground falls away under a viaduct's ends: what
+    # they have there was drawn from the abutment to the first ground beyond.
+    for v in json.loads((root / "src/data/viaduct.json").read_text()):
+        s = (px - v["o"][0]) * v["u"][0] + (pz - v["o"][1]) * v["u"][1]
+        d = (px - v["o"][0]) * v["u"][1] - (pz - v["o"][1]) * v["u"][0]
+        top = np.interp(s, np.linspace(*v["span"], len(v["y"][1])), v["y"][1])
+        a, b = s - v["open"][0], v["open"][2] - s
+        roofed = (a > 0) & (b > 0) & (abs(d) < v["edge"][1] + 1.3)
+        inside = np.minimum(a, b)
+        # It lies as it does in the open on either side, eleven metres out.
+        t = np.clip((d + 11) / 22, 0, 1)
+        left, right = (read(y, v["o"][0] + s * v["u"][0] + e * v["u"][1], v["o"][1] + s * v["u"][1] - e * v["u"][0]) for e in (-11, 11))
+        flat = np.minimum(left * (1 - t) + right * t, top - 1.9 - 0.2 * inside)
+        k = np.clip((26 - inside) / 6, 0, 1) * roofed
+        real = real * (1 - k) + flat * k
+    # The banks of earth up to a viaduct, with all that runs on and beside them.
+    # They end where the ground was right already.
+    bank = np.clip((BANK - read(beside(game["banks"]), px, pz)) / 12, 0, 1) * np.clip(far(firm) / 5, 0, 1)
+    ease = np.maximum(ease, bank)
+    cut = np.clip(np.nan_to_num((real - have) * ease), -8, np.where(bank > 0, 9, 1.2))
     # Waterloo Park has a plan of its own, later than both surveys.
     cut = np.where((px > 330) & (px < 456) & (pz > -62) & (pz < 172), np.minimum(cut, 0), cut)
     # Nothing rises into a deck or through the fill of a raised street.

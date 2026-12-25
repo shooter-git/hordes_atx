@@ -23,4 +23,5 @@ Places where the city looked wrong because of how it is drawn, not because the s
 ## Still open
 
 - The lake's north bank still turns in steps of 5 to 10 m in places.
-- West Fifteenth's viaduct over North Lamar, the street mapped over Waller Creek at East Second, and doubled trees near x 316, z 2113.
+- The street mapped over Waller Creek at East Second, and doubled trees near x 316, z 2113.
+- Where a kerb stops short of a junction its end is open, and one sees that it is hollow.

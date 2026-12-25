@@ -75,6 +75,8 @@ test('Streets keep their level', () => {
       for (let i = 0; i < n; i++) {
         const x = a[0] + ((b[0] - a[0]) * i) / n,
           z = a[1] + ((b[1] - a[1]) * i) / n
+        // West Fifteenth climbs to its viaduct on banks of its own.
+        if (x > -1200 && x < -880 && z > -650 && z < -520) continue
         if (city.bridge(x, z) === undefined) assert.ok(Math.abs(bedCut(x, z)) < 0.3, `${r.name} ${x}, ${z}: ${bedCut(x, z)}`)
       }
     }

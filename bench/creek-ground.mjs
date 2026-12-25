@@ -16,7 +16,7 @@ await build({
     contents: `
       export { Simulation } from './src/sim'
       export { joinZilker, unpackZilker } from './src/zilker'; export { inLane } from './src/clearance'
-      export { freewayGround } from './src/freeway'; export { isRefined } from './src/eastAvenueLevel'; export { inPond } from './src/waterlooPlan'; export { creekStreets } from './src/creekStreets'
+      export { freewayGround } from './src/freeway'; export { isRefined } from './src/eastAvenueLevel'; export { inPond } from './src/waterlooPlan'; export { byViaduct, creekStreets } from './src/creekStreets'
       export { latticeGround } from './src/lattice'; export { parkingSites, parkingLocal } from './src/parkingSites'`,
     resolveDir: '.',
   },
@@ -45,6 +45,7 @@ const {
   joinZilker,
   unpackZilker,
   inLane,
+  byViaduct,
   creekStreets,
   freewayGround,
   isRefined,
@@ -60,9 +61,18 @@ const sim = new Simulation(world, ['p1'], 'runner')
 // West Bouldin Creek is not on the game's map: © OpenStreetMap contributors (ODbL).
 const extra = JSON.parse(await readFile('pipeline/west_bouldin.json', 'utf8'))
 const lines = [...world.creeks, ...extra]
-const reach = 34,
-  cells = new Set()
-for (const c of lines)
+// West Fifteenth runs up to its viaduct on two banks of earth. The line ends so
+// that the last of them fades where the ground was right already.
+const banks = [
+  [
+    [-1140, -595.4],
+    [-979.5, -580.2],
+    [-929, -568],
+  ],
+]
+const cells = new Set()
+for (const c of [...lines, ...banks]) {
+  const reach = banks.includes(c) ? 52 : 34
   for (let k = 1; k < c.length; k++) {
     const [a, b] = c[k - 1],
       [x, z] = c[k],
@@ -75,11 +85,12 @@ for (const c of lines)
           cells.add(p + ',' + q)
     }
   }
+}
 // Beside a bridge nothing is a lane: the creek is open there, and between twin
 // roadways too.
 const besideBridge = (x, z) =>
   creekStreets.some((c) => {
-    if (!c.near(x, z)) return false
+    if (c.row.piers || !c.near(x, z)) return false
     const s = c.along(x, z),
       d = c.across(x, z)
     return d > c.left - 4.5 && d < c.right + 4.5 && c.over(s - 0.5, d) && c.over(s + 0.5, d)
@@ -121,11 +132,12 @@ for (const k of [...cells].sort()) {
       sim.bridge = () => undefined
       soil.push(round(sim.ground(x, z)))
       sim.bridge = bridge
+      // A viaduct leaves the ground beneath it free, and its own ends are not walls to it.
       // 1 a lane, 2 a bridge above or close beside, 4 beside a wall, 8 the lake, 16 the freeway, Zilker Park or something fitted to the ground, 32 the finer sheet beside the freeway
       kind.push(
         (inLane(lanes, x, z) ? 1 : 0) +
-          (sim.bridge(x, z) !== undefined || besideBridge(x, z) ? 2 : 0) +
-          (sim.blocked(x, z, 1.5) ? 4 : 0) +
+          ((sim.bridge(x, z) !== undefined && !byViaduct(x, z)) || besideBridge(x, z) ? 2 : 0) +
+          (sim.blocked(x, z, 1.5) && !byViaduct(x, z, 2.5) ? 4 : 0) +
           (sim.water(x, z) ? 8 : 0) +
           (freewayGround(x, z) !== undefined || fitted(x, z) || world.zilker?.has(x, z) ? 16 : 0) +
           (fine(x, z) ? 32 : 0)
@@ -133,6 +145,6 @@ for (const k of [...cells].sort()) {
     }
   rows.push([p, q, soil, kind])
 }
-writeFileSync(out, JSON.stringify({ lines, rows }))
+writeFileSync(out, JSON.stringify({ lines, banks, rows }))
 console.log(rows.length, 'squares')
 process.exit(0)
